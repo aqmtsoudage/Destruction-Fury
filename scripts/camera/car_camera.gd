@@ -28,6 +28,18 @@ func next_mode() -> void:
 		target.set_interior_visible(mode == 3)
 
 
+## Change de voiture suivie (mode spectateur).
+func set_target(c: Car) -> void:
+	if target == c:
+		return
+	if target:
+		target.set_interior_visible(false)
+	target = c
+	_ready_once = false
+	if target:
+		target.set_interior_visible(mode == 3)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("camera"):
 		next_mode()

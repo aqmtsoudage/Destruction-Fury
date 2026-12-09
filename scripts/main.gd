@@ -1,38 +1,104 @@
 extends Node3D
-## Étape 1 du portage : le Stade, une voiture pilotable, la physique et la caméra.
+## Étape 2 du portage : un match dans le Stade contre des adversaires pilotés par l'IA.
+## Collisions entre voitures et contre le mur, dégâts par zone, élimination,
+## règle des 60 s (un contact avec un adversaire est obligatoire toutes les 60 s).
 ## Toute la scène est construite ici par le code (scenes/main.tscn ne contient que ce nœud).
 
-const START_CAR := "rc"     # Fusée ; essayer "x4", "ht", "tr"... (voir scripts/data/vehicle_types.gd)
+# ---------------------------------------------------------------- réglages du match
+const PLAYER_CAR := "rc"      # Fusée ; essayer "x4", "ht", "tr"... (voir scripts/data/vehicle_types.gd)
+const OPPONENTS := 7          # adversaires (11 au maximum dans le Stade)
+const DIFFICULTY := "medium"  # "easy", "medium" ou "hard"
+const NO_HIT_LIMIT := 60.0    # secondes sans contact avant disqualification
+
+const NAMES := ["Le Ferrailleur", "Big Momo", "La Taupe", "Mad Kevin", "Pépé Turbo", "Tonton Diesel",
+	"La Bétonnière", "Gros Jacky", "Rouille", "Le Baron", "Mémé Gasoil", "Le Sanglier"]
+const COLORS := [0xc2412d, 0xe0b12b, 0x2f6fa8, 0x3f7a3a, 0x7b3fa0, 0xece6d8, 0x1f8f8a, 0x9a9a96,
+	0x1d1d1f, 0x9c1e4a, 0x1d4f9c, 0x15703d]
+
+enum State { COUNT, PLAY, DEAD, END }
 
 var arena: Arena
-var car: Car
+var cars: Array[Car] = []
+var player: Car
 var cam: CarCamera
+var state := State.COUNT
+var count := 3.6
+var match_t := 0.0
+var winner: Car = null
+var spec_idx := 0
+
 var hud: Label
+var stats: Label
+var nohit: Label
+var big: Label
+var big_t := 0.0
+var feed_box: VBoxContainer
+var dmg_view: DamageView
+var hp_label: Label
 var pause_label: Label
 var touch: TouchControls
 
 
 func _ready() -> void:
+	randomize()
+	Car.sim_t = 0.0
 	_build_environment()
 	arena = Arena.new()
 	arena.name = "Stade"
 	add_child(arena)
-
-	car = Car.new()
-	car.setup(START_CAR, arena, Color(0.5, 0.03, 0.02))
-	add_child(car)
-	var start := Vector3(0.0, 0.0, -12.0)
-	start.y = arena.height_at(start.x, start.z) + 0.15
-	car.global_position = start
-	car.reset_physics_interpolation()
+	_spawn_cars()
 
 	cam = CarCamera.new()
-	cam.target = car
+	cam.target = player
 	cam.arena = arena
 	add_child(cam)
 	cam.make_current()
 
 	_build_ui()
+	_big("3")
+
+
+# ---------------------------------------------------------------- mise en place
+
+func _spawn_cars() -> void:
+	var n := clampi(OPPONENTS, 1, 11) + 1
+	var ids: Array = VehicleTypes.TYPES.keys()
+	var pool: Array = []
+	while pool.size() < n:
+		var s := ids.duplicate()
+		s.shuffle()
+		pool.append_array(s)
+	var names := NAMES.duplicate()
+	names.shuffle()
+	var cols := COLORS.duplicate()
+	cols.shuffle()
+	for i in n:
+		var is_p := i == 0
+		var car := Car.new()
+		car.is_player = is_p
+		car.difficulty = DIFFICULTY
+		car.driver_name = "Toi" if is_p else names[(i - 1) % names.size()]
+		var col := Color(0.5, 0.03, 0.02) if is_p else Color.hex((int(cols[(i - 1) % cols.size()]) << 8) | 0xff)
+		car.setup(PLAYER_CAR if is_p else pool[i], arena, col)
+		if not is_p:
+			car.pw = VehicleTypes.DIFFS[DIFFICULTY]["pw"]
+			car.ai = AIDriver.new(car, arena, DIFFICULTY)
+		car.hold = true
+		add_child(car)
+		if not is_p:
+			car.add_name_label()
+		# Placés en cercle, tournés vers le centre (comme le jeu web).
+		var ang := -PI * 0.5 + float(i) / n * TAU
+		var x := cos(ang) * arena.data.half_x * 0.7
+		var z := sin(ang) * arena.data.half_z * 0.64
+		var h := atan2(-x, -z) + (0.0 if is_p else randf_range(-0.06, 0.06))
+		car.global_transform = Transform3D(Basis(Vector3.UP, h), Vector3(x, arena.height_at(x, z) + 0.15, z))
+		car.reset_physics_interpolation()
+		car.eliminated.connect(_on_eliminated)
+		car.notice.connect(func(t: String) -> void: _feed(t, true))
+		cars.append(car)
+		if is_p:
+			player = car
 
 
 func _build_environment() -> void:
@@ -67,24 +133,64 @@ func _build_environment() -> void:
 	sun.directional_shadow_max_distance = 90.0
 
 
+static func _label(fs: int, outline := 6) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", fs)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", outline)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	hud = Label.new()
+
+	hud = _label(20)
 	hud.position = Vector2(16, 12)
-	hud.add_theme_font_size_override("font_size", 20)
-	hud.add_theme_color_override("font_outline_color", Color.BLACK)
-	hud.add_theme_constant_override("outline_size", 6)
 	layer.add_child(hud)
 
-	pause_label = Label.new()
+	stats = _label(20)
+	stats.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_place(stats, -416, 12, -16, 80)
+	layer.add_child(stats)
+
+	dmg_view = DamageView.new()
+	dmg_view.car = player
+	dmg_view.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_place(dmg_view, 20, -150, 86, -40)
+	layer.add_child(dmg_view)
+	hp_label = _label(22)
+	hp_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_place(hp_label, 96, -110, 300, -40)
+	layer.add_child(hp_label)
+
+	nohit = _label(30, 8)
+	nohit.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	nohit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(nohit, -400, 70, 400, 120)
+	nohit.add_theme_color_override("font_color", Color(1.0, 0.42, 0.25))
+	layer.add_child(nohit)
+
+	feed_box = VBoxContainer.new()
+	feed_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_place(feed_box, -400, 120, 400, 400)
+	feed_box.alignment = BoxContainer.ALIGNMENT_BEGIN
+	feed_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(feed_box)
+
+	big = _label(72, 12)
+	big.set_anchors_preset(Control.PRESET_FULL_RECT)
+	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	big.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	layer.add_child(big)
+
+	pause_label = _label(64, 10)
 	pause_label.text = "PAUSE"
 	pause_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pause_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pause_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	pause_label.add_theme_font_size_override("font_size", 64)
-	pause_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	pause_label.add_theme_constant_override("outline_size", 10)
 	pause_label.visible = false
 	layer.add_child(pause_label)
 
@@ -95,24 +201,253 @@ func _build_ui() -> void:
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS   # l'interface reste active pendant la pause
 
 
+## Position d'un élément par rapport à ses ancres (coin ou bord de l'écran).
+static func _place(c: Control, l: float, t: float, r: float, b: float) -> void:
+	c.offset_left = l
+	c.offset_top = t
+	c.offset_right = r
+	c.offset_bottom = b
+
+
+# ---------------------------------------------------------------- messages
+
+## Gros texte au centre de l'écran. dur = 0 : reste affiché.
+func _big(text: String, dur := 1.2, fs := 72) -> void:
+	big.text = text
+	big.add_theme_font_size_override("font_size", fs)
+	big_t = dur if dur > 0.0 else 1e9
+
+
+## Ligne de message en haut (éliminations, pneus...). hot = concerne le joueur.
+func _feed(text: String, hot := false) -> void:
+	var l := _label(22)
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if hot:
+		l.add_theme_color_override("font_color", Color(1.0, 0.75, 0.3))
+	feed_box.add_child(l)
+	if feed_box.get_child_count() > 5:
+		feed_box.get_child(0).queue_free()
+	get_tree().create_timer(4.5).timeout.connect(l.queue_free)
+
+
+func _on_eliminated(c: Car, by: Car, dq: bool) -> void:
+	var msg: String
+	if dq:
+		msg = "Disqualifié : aucun contact en 60 s" if c.is_player else "%s disqualifié (aucun contact)" % c.driver_name
+	elif by:
+		if c.is_player:
+			msg = "Détruit par %s" % by.driver_name
+		elif by.is_player:
+			msg = "Tu as détruit %s !" % c.driver_name
+		else:
+			msg = "%s a détruit %s" % [by.driver_name, c.driver_name]
+	else:
+		msg = "Moteur HS !" if c.is_player else "%s est HS" % c.driver_name
+	_feed(msg, c.is_player or (by != null and by.is_player and not dq))
+	if c.is_player and state == State.PLAY:
+		player.place = _alive_count() + 1
+		state = State.DEAD
+		_big("HS !", 2.0)
+		get_tree().create_timer(2.0).timeout.connect(_spectate_next)
+
+
+# ---------------------------------------------------------------- boucle de jeu
+
 func _toggle_pause() -> void:
 	get_tree().paused = not get_tree().paused
 	pause_label.visible = get_tree().paused
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("reset_car"):
-		car.reset_upright()
+	# Échap (pause) est géré par TouchControls, qui tourne aussi pendant la pause.
+	if event.is_action_pressed("reset_car") and player.alive:
+		player.reset_upright()
+	elif event is InputEventKey and event.is_pressed() and not event.is_echo():
+		var k := (event as InputEventKey).physical_keycode
+		if k == KEY_ENTER or k == KEY_KP_ENTER:
+			get_tree().paused = false
+			get_tree().reload_current_scene()     # nouveau match
+		elif k == KEY_TAB and state != State.PLAY:
+			_spectate_next()
 
 
-func _physics_process(_dt: float) -> void:
-	car.in_steer = Controls.steer()
-	car.in_thr = Controls.throttle()
-	car.in_brk = Controls.brake()
-	car.in_hb = Controls.handbrake()
+func _spectate_next() -> void:
+	var al := cars.filter(func(c: Car) -> bool: return c.alive)
+	if al.is_empty():
+		return
+	spec_idx = (spec_idx + 1) % al.size()
+	cam.set_target(al[spec_idx])
 
 
-func _process(_dt: float) -> void:
-	var g := "R" if car.gear < 0 else str(car.gear)
-	hud.text = "%d km/h   rapport %s   %d tr/min\nvue : %s   %d i/s" % [
-		roundi(absf(car.speed) * 3.6), g, roundi(car.rpm), CarCamera.NAMES[cam.mode], Engine.get_frames_per_second()]
+func _alive_count() -> int:
+	var n := 0
+	for c in cars:
+		if c.alive:
+			n += 1
+	return n
+
+
+func _physics_process(dt: float) -> void:
+	Car.sim_t += dt
+	if state == State.COUNT:
+		count -= dt
+		var nb := ceili(count)
+		if nb >= 1 and nb <= 3 and big.text != str(nb):
+			_big(str(nb))
+		if count <= 0.0:
+			state = State.PLAY
+			for c in cars:
+				c.hold = false
+				c.last_hit_t = Car.sim_t
+			_big("GO !", 0.9)
+	elif state == State.PLAY:
+		match_t += dt
+
+	# Commandes : clavier / tactile pour le joueur, IA pour les autres.
+	if player.alive and (state == State.PLAY or state == State.COUNT):
+		player.in_steer = Controls.steer()
+		player.in_thr = Controls.throttle()
+		player.in_brk = Controls.brake()
+		player.in_hb = Controls.handbrake()
+	else:
+		player.in_steer = 0.0
+		player.in_thr = 0.0
+		player.in_brk = 0.0
+		player.in_hb = state == State.END
+	for c in cars:
+		if c.ai:
+			c.ai.think(cars, dt)
+
+	_process_contacts()
+	_rules()
+
+
+## Transforme les contacts du dernier pas de physique en dégâts (collide et walls du jeu web).
+func _process_contacts() -> void:
+	for p in cars:
+		for c in p.contacts:
+			var other: Object = c["other"]
+			if other is Car:
+				# Chaque paire est vue par les deux voitures : on ne la traite qu'une fois.
+				if p.get_instance_id() < other.get_instance_id():
+					_car_hit(p, other as Car, c)
+			else:
+				_world_hit(p, c)
+
+
+static func _com(c: Car) -> Vector3:
+	return c.global_transform * c.center_of_mass
+
+
+static func _vel_at(c: Car, pos: Vector3) -> Vector3:
+	return c.hit_lv + c.hit_av.cross(pos - _com(c))
+
+
+func _car_hit(p: Car, q: Car, c: Dictionary) -> void:
+	var pos: Vector3 = c["pos"]
+	var n: Vector3 = Vector3(c["normal"]).normalized()
+	if n == Vector3.ZERO:
+		n = (_com(q) - _com(p)).normalized()
+	if n.dot(_com(q) - _com(p)) < 0.0:
+		n = -n
+	var rv := _vel_at(q, pos) - _vel_at(p, pos)
+	var vn := rv.dot(n)
+	if vn > -0.05:
+		return
+	var imp := -vn
+	var sp := maxf(0.0, p.hit_lv.dot(n))
+	var sq := maxf(0.0, -q.hit_lv.dot(n))
+	var sh_p := (sp + 0.05) / (sp + sq + 0.1)      # part de P dans le choc (celui qui fonce)
+	var ip := 1.0 / p.mass_kg
+	var iq := 1.0 / q.mass_kg
+	var rp := pos - _com(p)
+	var rq := pos - _com(q)
+	var cr_p := rp.x * n.z - rp.z * n.x
+	var cr_q := rq.x * n.z - rq.z * n.x
+	var e := 0.25 - 0.17 * minf(1.0, imp / 16.0)
+	var j := (1.0 + e) * imp / (ip + iq + cr_p * cr_p / p.inertia.y + cr_q * cr_q / q.inertia.y)
+	var tl := (rv - n * vn).length()
+	var et := 0.0
+	if tl > 1e-4:
+		var jt := minf(tl / (ip + iq), 0.45 * j)
+		et = 0.5 * jt * tl
+	var en := 0.5 * j * imp * (1.0 - e) + et * 0.6
+	var kp := p.armor * pow(p.mass_kg, 0.32)
+	var kq := q.armor * pow(q.mass_kg, 0.32)
+	p.hurt(pos, en * kq / (kp + kq) * (0.4 + 1.05 * (1.0 - sh_p)), q, false, j)
+	q.hurt(pos, en * kp / (kp + kq) * (0.4 + 1.05 * sh_p), p, false, j)
+	if imp > 2.0 and p.alive and q.alive:
+		p.last_hit_t = Car.sim_t
+		q.last_hit_t = Car.sim_t
+
+
+func _world_hit(p: Car, c: Dictionary) -> void:
+	var pos: Vector3 = c["pos"]
+	var n: Vector3 = Vector3(c["normal"]).normalized()
+	var r := pos - _com(p)
+	if n.dot(r) < 0.0:
+		n = -n                     # n pointe de la voiture vers l'obstacle
+	var v := _vel_at(p, pos)
+	var vn := v.dot(n)
+	if vn <= 0.05:
+		return
+	if n.y < -0.6:
+		p.body_hit(pos, vn)        # la carrosserie tape le sol
+		return
+	var ew := 0.2 - 0.14 * minf(1.0, vn / 16.0)
+	var cr := r.x * n.z - r.z * n.x
+	var j := (1.0 + ew) * vn / (1.0 / p.mass_kg + cr * cr / p.inertia.y)
+	var vt := (v - n * vn).length()
+	var jt := minf(vt * p.mass_kg, 0.4 * j)
+	p.hurt(pos, 0.5 * j * vn * (1.0 - ew) + 0.3 * jt * vt, null, true, j)
+
+
+## Élimination (moteur à 0) et règle des 60 s ; fin du match.
+func _rules() -> void:
+	var last: Car = null
+	for c in cars:
+		if c.alive:
+			if c.hp <= 0.0:
+				c.die()
+			elif state != State.COUNT and state != State.END and Car.sim_t - c.last_hit_t > NO_HIT_LIMIT:
+				c.die(true)
+		if c.alive:
+			last = c
+	var al := _alive_count()
+	if state == State.PLAY and player.alive and al <= 1:
+		state = State.END
+		winner = player
+		player.place = 1
+		_big("VAINQUEUR !\n\n%s\nEntrée : rejouer" % _summary(), 0.0, 40)
+	elif state == State.DEAD and al <= 1 and winner == null:
+		winner = last
+		state = State.END
+		if winner:
+			cam.set_target(winner)
+		_big("%s GAGNE\n\n%s\nEntrée : rejouer" % [winner.driver_name.to_upper() if winner else "PERSONNE NE", _summary()], 0.0, 40)
+
+
+func _summary() -> String:
+	return "Place : %d / %d   ·   %d élim.   ·   %d pts" % [player.place, cars.size(), player.kills, roundi(player.dealt)]
+
+
+func _process(dt: float) -> void:
+	big_t -= dt
+	if big_t <= 0.0:
+		big.text = ""
+	if state == State.DEAD and big_t <= 0.0:
+		_big("Tu es HS · place %d / %d\n\n\n\n\n\nTab : changer de voiture suivie · Entrée : rejouer" % [player.place, cars.size()], 0.5, 26)
+
+	var f := cam.target if cam.target else player
+	var g := "R" if f.gear < 0 else str(f.gear)
+	hud.text = "%d km/h   rapport %s   %d tr/min\nvue : %s   %d i/s%s" % [
+		roundi(absf(f.speed) * 3.6), g, roundi(f.rpm), CarCamera.NAMES[cam.mode], Engine.get_frames_per_second(),
+		"" if f == player else "\nSpectateur : %s" % f.driver_name]
+	stats.text = "En course : %d / %d\n%d:%02d · %d élim. · %d pts" % [
+		_alive_count(), cars.size(), int(match_t) / 60, int(match_t) % 60, player.kills, roundi(player.dealt)]
+	var hpv := maxi(0, roundi(player.hp))
+	hp_label.text = "Moteur\n%d %%" % hpv
+	hp_label.add_theme_color_override("font_color", DamageView.dcol(100.0 - hpv))
+	var left := NO_HIT_LIMIT - (Car.sim_t - player.last_hit_t)
+	nohit.text = "Contact obligatoire : %d s" % maxi(0, ceili(left)) if (state == State.PLAY and player.alive and left < 15.0) else ""
