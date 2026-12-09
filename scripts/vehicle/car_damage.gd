@@ -112,6 +112,15 @@ func setup(p_car: Car, model: Node3D) -> void:
 		_build_burn_points(body)
 
 
+## Ajoute une pièce détachable (accessoires Fury et Nawak) : elle tombe quand les dégâts
+## de la zone dépassent th. off est appelé au moment où elle se détache.
+func add_part(node: Node3D, zone: int, th: float, r: float, off := Callable()) -> void:
+	var p := {"m": node, "z": zone, "th": th, "r": r, "done": false}
+	if off.is_valid():
+		p["off"] = off
+	_parts.append(p)
+
+
 # ================================================================ maillages déformables
 
 ## Remplace le maillage d'un MeshInstance3D par une copie propre à cette voiture, modifiable.

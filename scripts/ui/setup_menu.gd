@@ -1,15 +1,21 @@
 class_name SetupMenu
 extends Control
 ## Écran de préparation du match (provisoire : les vrais menus arrivent à l'étape 6).
-## Choix de l'arène, du véhicule, du nombre d'adversaires et de la difficulté.
+## Choix du mode, de l'arène, du véhicule, du nombre d'adversaires et de la difficulté.
 ## Raccourcis : Entrée = lancer.
 
-signal start(arena: int, vehicle: String, opponents: int, difficulty: String)
+signal start(arena: int, vehicle: String, opponents: int, difficulty: String, mode: String)
 
 const DIFFS := ["easy", "medium", "hard"]
 const DIFF_NAMES := ["Facile", "Moyen", "Difficile"]
+const MODES := ["classic", "fury", "nawak"]
+const MODE_NAMES := ["Classique  ·  véhicules d'origine", "Fury  ·  pointes, béliers et lance-flammes",
+	"Nawak  ·  bonus : flammes, grenades, huile, TNT"]
+const MODE_COLORS := [Color(1.0, 0.42, 0.07), Color(0.85, 0.19, 0.11), Color(1.0, 0.18, 0.66)]
 
+var _mode: OptionButton
 var _arena: OptionButton
+var _title: Label
 var _vehicle: OptionButton
 var _opp: SpinBox
 var _diff: OptionButton
@@ -17,7 +23,7 @@ var _info: Label
 var _ids: Array = []
 
 
-func _init(arena: int, vehicle: String, opponents: int, difficulty: String) -> void:
+func _init(arena: int, vehicle: String, opponents: int, difficulty: String, mode := "classic") -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
 	bg.color = Color(0.05, 0.035, 0.025, 0.55)
@@ -34,18 +40,24 @@ func _init(arena: int, vehicle: String, opponents: int, difficulty: String) -> v
 	box.add_theme_constant_override("separation", 14)
 	panel.add_child(box)
 
-	var title := Label.new()
-	title.text = "DESTRUCTION FURY !"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 40)
-	title.add_theme_color_override("font_color", Color(1.0, 0.42, 0.07))
-	box.add_child(title)
+	_title = Label.new()
+	_title.text = "DESTRUCTION FURY !"
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.add_theme_font_size_override("font_size", 40)
+	box.add_child(_title)
 
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 10)
 	box.add_child(grid)
+
+	_mode = OptionButton.new()
+	for i in MODES.size():
+		_mode.add_item(MODE_NAMES[i], i)
+	_mode.select(maxi(0, MODES.find(mode)))
+	_mode.item_selected.connect(func(_i: int) -> void: _update_info())
+	_row(grid, "Mode", _mode)
 
 	_arena = OptionButton.new()
 	for i in Arena.TITLES.size():
@@ -90,7 +102,7 @@ func _init(arena: int, vehicle: String, opponents: int, difficulty: String) -> v
 
 
 func _ready() -> void:
-	_arena.grab_focus()
+	_mode.grab_focus()
 
 
 func _row(grid: GridContainer, label: String, c: Control) -> void:
@@ -109,13 +121,14 @@ func _clamp_opp() -> void:
 
 
 func _update_info() -> void:
+	_title.add_theme_color_override("font_color", MODE_COLORS[_mode.selected])
 	var t: Dictionary = VehicleTypes.TYPES[_ids[_vehicle.selected]]
 	_info.text = "%s · %d kg · %s · %s" % [t["name"], int(t["mass"]), VehicleTypes.DRV[t["drive"]]["n"],
 		"diesel" if t.get("diesel", false) else "%d cylindres" % int(t["cyl"])]
 
 
 func _go() -> void:
-	start.emit(_arena.selected, String(_ids[_vehicle.selected]), int(_opp.value), DIFFS[_diff.selected])
+	start.emit(_arena.selected, String(_ids[_vehicle.selected]), int(_opp.value), DIFFS[_diff.selected], MODES[_mode.selected])
 
 
 func _unhandled_input(event: InputEvent) -> void:

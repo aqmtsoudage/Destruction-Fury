@@ -26,6 +26,7 @@ const BRIDGES := [
 var data: ArenaData
 var kind := STADE
 var decor: ArenaDecor
+var props: ArenaProps
 
 
 ## Choisit l'arène (0 à 4). À appeler avant add_child().
@@ -44,7 +45,7 @@ func _ready() -> void:
 		_build_bridges()
 	decor = ArenaDecor.new(self)
 	add_child(decor)
-	var props := ArenaProps.new(self)
+	props = ArenaProps.new(self)
 	add_child(props)
 
 

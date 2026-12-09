@@ -4,6 +4,7 @@ extends Node3D
 ## Collisions entre voitures et contre le mur, dégâts par zone, élimination,
 ## règle des 60 s (un contact avec un adversaire est obligatoire toutes les 60 s).
 ## Dégâts visuels : tôle enfoncée, pièces qui tombent, vitres, feu et fumée (car_damage.gd, fx.gd).
+## Étape 5 : modes Classique, Fury (équipement Mad Max, mode_kit.gd) et Nawak (bonus et armes, nawak.gd).
 ## Toute la scène est construite ici par le code (scenes/main.tscn ne contient que ce nœud).
 
 # ---------------------------------------------------------------- réglages du match
@@ -12,11 +13,19 @@ static var arena_kind := 0           # 0 Stade, 1 Clairière, 2 Skatepark, 3 Dô
 static var player_car := "rc"        # voir scripts/data/vehicle_types.gd
 static var opponents := 7            # 11 au maximum (19 dans le Stade XL)
 static var difficulty := "medium"    # "easy", "medium" ou "hard"
+static var game_mode := "classic"    # "classic", "fury" ou "nawak"
 static var skip_menu := false        # true : relancer directement un match
 const NO_HIT_LIMIT := 60.0    # secondes sans contact avant disqualification
 
 const NAMES := ["Le Ferrailleur", "Big Momo", "La Taupe", "Mad Kevin", "Pépé Turbo", "Tonton Diesel",
 	"La Bétonnière", "Gros Jacky", "Rouille", "Le Baron", "Mémé Gasoil", "Le Sanglier"]
+const FURY_NAMES := ["Le Vautour", "Tête de Boulon", "La Veuve Rouillée", "Gros Piston", "Chrome-Mâchoire", "Moignon",
+	"Nitro Nanard", "La Carcasse", "Pique-Bitume", "Le Boucher des Dunes", "Croc-Jante", "Mémé Carnage"]
+const FURY_COLORS := [0x6e6a64, 0xa58a62, 0x26241f, 0x7a3420, 0x5b5e3a, 0xc2a878, 0x4f5d68, 0xcfc6ae, 0x3b2f27,
+	0x8a7a5a, 0x5a2a1a, 0x707a60]
+## Couleurs des bandes de guerre Fury.
+const WAR_COLORS := [0x141210, 0x141210, 0xe8e0cc, 0x8f1d14]
+const NAWAK_COLORS := [0xff2fa8, 0x39e61a, 0x00c8ff, 0xffe11a, 0xff6a13, 0xa64dff, 0x00e0b0, 0xff3b3b, 0xffffff, 0x1d1d1f]
 const COLORS := [0xc2412d, 0xe0b12b, 0x2f6fa8, 0x3f7a3a, 0x7b3fa0, 0xece6d8, 0x1f8f8a, 0x9a9a96,
 	0x1d1d1f, 0x9c1e4a, 0x1d4f9c, 0x15703d]
 
@@ -42,6 +51,8 @@ var dmg_view: DamageView
 var hp_label: Label
 var pause_label: Label
 var touch: TouchControls
+var nawak: Nawak
+var item_label: Label
 
 
 func _ready() -> void:
@@ -57,9 +68,10 @@ func _show_menu() -> void:
 	_build_environment()
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	var menu := SetupMenu.new(arena_kind, player_car, opponents, difficulty)
+	var menu := SetupMenu.new(arena_kind, player_car, opponents, difficulty, game_mode)
 	layer.add_child(menu)
-	menu.start.connect(func(a: int, v: String, o: int, d: String) -> void:
+	menu.start.connect(func(a: int, v: String, o: int, d: String, m: String) -> void:
+		game_mode = m
 		arena_kind = a
 		player_car = v
 		opponents = o
@@ -79,6 +91,11 @@ func _start_match() -> void:
 	fx.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(fx)
 	_spawn_cars()
+	if game_mode == "nawak":
+		nawak = Nawak.new(arena)
+		nawak.cars = cars
+		nawak.message.connect(_feed)
+		add_child(nawak)
 
 	cam = CarCamera.new()
 	cam.target = player
@@ -100,9 +117,10 @@ func _spawn_cars() -> void:
 		var s := ids.duplicate()
 		s.shuffle()
 		pool.append_array(s)
-	var names := NAMES.duplicate()
+	var fury := game_mode == "fury"
+	var names := (FURY_NAMES if fury else NAMES).duplicate()
 	names.shuffle()
-	var cols := COLORS.duplicate()
+	var cols := (FURY_COLORS if fury else (NAWAK_COLORS if game_mode == "nawak" else COLORS)).duplicate()
 	cols.shuffle()
 	for i in n:
 		var is_p := i == 0
@@ -110,10 +128,18 @@ func _spawn_cars() -> void:
 		car.is_player = is_p
 		car.difficulty = difficulty
 		car.driver_name = "Toi" if is_p else names[(i - 1) % names.size()]
-		var col := Color(0.5, 0.03, 0.02) if is_p else Color.hex((int(cols[(i - 1) % cols.size()]) << 8) | 0xff)
-		car.setup(player_car if is_p else pool[i], arena, col)
+		var col := Color.hex((int(cols[(i - 1) % cols.size()]) << 8) | 0xff)
+		if is_p:
+			col = {"classic": Color(0.5, 0.03, 0.02), "fury": Color(1.0, 0.42, 0.07), "nawak": Color(1.0, 0.18, 0.66)}[game_mode]
+		car.setup(player_car if is_p else pool[i], arena, col, game_mode)
+		if fury:
+			# Peinture de guerre : griffures pour le joueur, au hasard pour les autres.
+			car.damage.paint.set_shader_parameter("war_style", 2 if is_p else [0, 1, 2, 2].pick_random())
+			car.damage.paint.set_shader_parameter("war_color", Color.hex((int(WAR_COLORS.pick_random() if not is_p else 0x141210) << 8) | 0xff))
 		if not is_p:
 			car.pw = VehicleTypes.DIFFS[difficulty]["pw"]
+		if car.nawak:
+			car.pw *= 1.25
 			car.ai = AIDriver.new(car, arena, difficulty)
 		car.hold = true
 		add_child(car)
@@ -243,6 +269,12 @@ func _build_ui() -> void:
 	pause_label.visible = false
 	layer.add_child(pause_label)
 
+	item_label = _label(24)
+	item_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_place(item_label, 20, -200, 520, -160)
+	item_label.visible = game_mode == "nawak"
+	layer.add_child(item_label)
+
 	touch = TouchControls.new()
 	layer.add_child(touch)
 	touch.camera_pressed.connect(cam.next_mode)
@@ -315,6 +347,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("reset_car") and player.alive:
 		player.reset_upright()
+	elif event.is_action_pressed("use_item") and nawak and state == State.PLAY:
+		nawak.use_item(player)
 	elif event is InputEventKey and event.is_pressed() and not event.is_echo():
 		var k := (event as InputEventKey).physical_keycode
 		if k == KEY_ENTER or k == KEY_KP_ENTER:
@@ -460,6 +494,8 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 	var j := (1.0 + ew) * vn / (1.0 / p.mass_kg + cr * cr / p.inertia.y)
 	var vt := (v - n * vn).length()
 	var jt := minf(vt * p.mass_kg, 0.4 * j)
+	if p.turbo > 0.0:
+		return                     # en turbo, le mur n'abîme pas (comme le jeu web)
 	p.hurt(pos, 0.5 * j * vn * (1.0 - ew) + 0.3 * jt * vt, null, true, j, -n)
 
 
@@ -511,5 +547,11 @@ func _process(dt: float) -> void:
 	var hpv := maxi(0, roundi(player.hp))
 	hp_label.text = "Moteur\n%d %%" % hpv
 	hp_label.add_theme_color_override("font_color", DamageView.dcol(100.0 - hpv))
+	if nawak:
+		item_label.text = "Objet : %s  (E)" % Nawak.NAMES[player.item] if player.item != "" else "Objet : aucun"
+		item_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.8) if player.item != "" else Color(0.75, 0.72, 0.68))
+		if nawak.shake > 0.0:
+			cam.shake = maxf(cam.shake, nawak.shake)
+			nawak.shake = 0.0
 	var left := NO_HIT_LIMIT - (Car.sim_t - player.last_hit_t)
 	nohit.text = "Contact obligatoire : %d s" % maxi(0, ceili(left)) if (state == State.PLAY and player.alive and left < 15.0) else ""
