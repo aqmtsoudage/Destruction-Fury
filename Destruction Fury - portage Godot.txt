@@ -1,0 +1,109 @@
+DESTRUCTION FURY ! - RÉSUMÉ POUR LE PORTAGE GODOT
+=================================================
+
+CONCEPT
+-------
+Destruction derby 3D en arcade : le dernier véhicule encore capable de rouler gagne.
+Un contact avec un adversaire est obligatoire toutes les 60 s. Points et éliminations comptent.
+Plateformes visées : Android (Galaxy A34) et PC.
+
+
+CONTENU DU JEU ACTUEL
+---------------------
+Modes
+  - Classique : les 12 véhicules réalistes.
+  - Fury : versions blindées (pics, plaques, barres).
+  - Nawak : bonus à ramasser (lance-flammes, grenade, flaque d'huile, caisse de TNT,
+    turbo, réparation, missile, missile téléguidé).
+
+Arènes
+  - Stade, Clairière, Skatepark, Dôme, Stade XL.
+  - Stade XL : jusqu'à 20 voitures ; les autres arènes : jusqu'à 12.
+
+Adversaires
+  - Nombre réglable, IA en 3 niveaux (Easy, Medium, Hard).
+
+Véhicules (12)
+  - Fusée (coupé fastback), Paquebot (berline 70s), Puce (citadine 80s), Familiale (break).
+  - Brute (4x4 de luxe), Rocheuse (tout-terrain court), Baroudeur (4x4 d'expédition),
+    Bouseux (pick-up de raid).
+  - Mastodonte (fourgon), Benne (camion benne), Dépanneuse (plateau et grue), Bahut (autocar).
+  - Chacun est en propulsion, traction ou 4x4, avec un comportement différent,
+    et utilise un des 4 sons moteur (4 cylindres, 6 cylindres, V8, diesel).
+
+Physique
+  - Suspension par roue, roulis et tangage, sauts sur les bosses.
+  - Tonneaux, avec des commissaires qui remettent la voiture sur ses roues.
+  - Adhérence différente sur goudron, herbe et boue ; ornières.
+  - Bottes de paille et plots physiques.
+
+Dégâts
+  - Par zone (avant, arrière, côtés), avec un pourcentage de moteur qui baisse.
+  - La carrosserie se déforme au point d'impact.
+  - Le capot, les portes, les ailes et le coffre pendent puis tombent ;
+    les pare-chocs, rétros et galeries se détachent.
+  - Les vitres se fissurent puis éclatent ; les phares se cassent.
+  - Le moteur prend feu sous 10 % ou après un gros choc de face ; les épaves brûlent.
+
+Décor
+  - Public animé avec pancartes et drapeaux, tribunes, projecteurs.
+  - Jour et nuit, pluie avec flaques.
+  - Ville autour du stade, forêt pour la Clairière.
+
+Progression
+  - Pilote : un personnage avec son casque, et des points à gagner.
+  - Garage : peinture, livrées (police, gendarmerie, ambulance...),
+    kits (aileron, prise d'air, rampe de gyrophares...) et une boutique.
+
+Multijoueur
+  - Téléphones et PC ensemble, avec ou sans bots.
+  - Il passe aujourd'hui par Claude et doit être entièrement refait avec le réseau de Godot.
+
+Contrôles
+  - Tactile : à gauche, glisser pour braquer ; à droite, gaz, frein
+    (marche arrière à l'arrêt) et frein à main.
+  - Clavier : flèches ou ZQSD, Espace pour le frein à main, C pour la vue, Échap pour la pause.
+  - 4 caméras : poursuite, proche, aérienne éloignée, cockpit.
+
+Qualité
+  - Préréglages Low, Standard, High et xHigh.
+  - Curseurs manuels : résolution, ombres, reflets, herbe, public, décors, particules,
+    éclairages, textures, vue éloignée.
+
+
+RESSOURCES EXISTANTES RÉUTILISABLES
+-----------------------------------
+  - Scripts Blender : ils génèrent les 12 véhicules et les textures : sol (herbe, goudron,
+    boue, sable, en 1K, 2K ou 4K), béton, pneus, jantes, phares, usure de carrosserie,
+    public, façades, toits, bottes de paille, feu et fumée, gouttes de pluie.
+    Ils peuvent être adaptés pour exporter en .glb, que Godot importe directement.
+  - Sons : les 4 sons moteur en WAV.
+  - Valeurs de réglage : physique, IA, dégâts et difficultés, à reprendre telles quelles
+    comme référence.
+
+
+CHOIX TECHNIQUES CONSEILLÉS
+---------------------------
+  - Moteur : Godot 4 (dernière version stable), en GDScript.
+  - Rendu : "Mobile" pour Android et "Forward+" pour PC, dans le même projet.
+  - Voitures : RigidBody3D avec une suspension par rayons, codée à la main pour garder
+    le comportement actuel, plutôt que le VehicleBody3D intégré.
+  - Déformations : modifier les sommets du mesh au moment du choc seulement.
+  - Public et herbe : MultiMeshInstance3D (instanciation, très économe).
+  - Export :
+      Android : depuis l'éditeur Godot, avec le SDK Android et un JDK installés sur le PC.
+      PC : Windows, Linux et macOS directement.
+      iPhone : demande un Mac avec Xcode et un compte développeur Apple.
+
+
+PLAN PAR ÉTAPES (tester sur l'A34 à chaque étape)
+-------------------------------------------------
+  1. Prototype : Stade, une voiture pilotable, la physique et la caméra.
+     Valider la fluidité sur l'A34.
+  2. Combat : IA, collisions, dégâts par zone, élimination et règle des 60 s.
+  3. Dégâts visuels : déformations, pièces qui tombent, vitres, feu et fumée.
+  4. Contenu : les 12 véhicules, les 5 arènes, le décor et le public.
+  5. Modes : Fury et Nawak.
+  6. Interface : menus, garage, pilote, boutique et sauvegarde.
+  7. Finitions : réglages de qualité et son.
+  8. En ligne : multijoueur.
