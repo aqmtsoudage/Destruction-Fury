@@ -1,0 +1,19 @@
+class_name ArenaData
+extends Resource
+## Terrain précalculé d'une arène (généré par tools/gen_arenas.py, ne pas modifier à la main).
+## Grilles rangées ligne par ligne, de -origin_z à +origin_z, chaque ligne de -origin_x à +origin_x.
+
+@export var half_x := 75.0          ## demi-longueur de l'arène (m)
+@export var half_z := 50.0          ## demi-largeur (m)
+@export var corner_r := 21.0        ## rayon des coins (m)
+@export var bank := 2.6             ## hauteur du virage relevé au bord (m)
+@export var origin_x := 77.0        ## le terrain va de -origin_x à +origin_x
+@export var origin_z := 52.0
+@export var cells_x := 154          ## grilles boue / goudron : 1 case par mètre
+@export var cells_z := 104
+@export var height_res := 2         ## points de hauteur par mètre
+@export var height_x := 309
+@export var height_z := 209
+@export var height := PackedFloat32Array()
+@export var mud := PackedFloat32Array()
+@export var tar := PackedFloat32Array()

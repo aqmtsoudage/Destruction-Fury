@@ -1,0 +1,37 @@
+; Fichier de configuration du projet Godot.
+; Ouvrir ce dossier avec Godot 4 (Importer > choisir ce fichier).
+
+config_version=5
+
+[application]
+
+config/name="Destruction Fury !"
+config/description="Destruction derby 3D arcade"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+config/icon="res://icon.svg"
+
+[autoload]
+
+Controls="*res://scripts/core/controls.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[physics]
+
+common/physics_ticks_per_second=120
+common/max_physics_steps_per_frame=6
+common/physics_interpolation=true
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
