@@ -13,6 +13,16 @@ const RAY_UP := 0.35      # le rayon part 35 cm au-dessus du centre de la roue a
 const ROLL_K := 0.55      # part de la hauteur du centre de gravité qui fait rouler / tanguer la caisse
 const LAYER_WORLD := 1
 const LAYER_CARS := 2
+const ZONE_K := [0.82, 0.42, 0.62, 0.62]   # part des dégâts d'une zone qui touche le moteur (hp)
+const RES := 1.0          # résistance générale (3 en mode Nawak, étape 5)
+
+## Émis quand la voiture est éliminée. by = responsable (ou null), dq = disqualifiée (règle des 60 s).
+signal eliminated(car: Car, by: Car, dq: bool)
+## Petits messages pour le joueur (pneu crevé, roue arrachée...).
+signal notice(text: String)
+
+## Horloge du match en secondes, partagée par toutes les voitures (avancée par main.gd).
+static var sim_t := 0.0
 
 var type_id := "rc"
 var arena: Arena
@@ -45,6 +55,33 @@ var tar := 0.0
 var speed := 0.0          # vitesse longitudinale (m/s, négative en marche arrière)
 var flip_t := 0.0
 var pw := 1.0             # puissance (difficulté de l'IA, turbo...)
+var hold := false         # immobilisée (compte à rebours)
+
+# --- combat (étape 2)
+var driver_name := "Toi"
+var is_player := false
+var difficulty := "medium"
+var ai: AIDriver          # null pour le joueur
+var armor := 1.2
+var rad := 2.5            # rayon englobant au sol (m)
+var kills := 0
+var dealt := 0.0          # points : dégâts infligés
+var dmg_tot := 0.0
+var last_hit_t := 0.0     # dernier contact avec un adversaire (règle des 60 s)
+var last_by: Car = null
+var last_by_t := -99.0
+var place := 0
+## Contacts du dernier pas de physique, lus par main.gd : [{other, pos, normal}],
+## et vitesses juste avant ce pas (avant que le choc ne les modifie).
+var contacts: Array[Dictionary] = []
+var hit_lv := Vector3.ZERO
+var hit_av := Vector3.ZERO
+var _pre_lv := Vector3.ZERO
+var _pre_av := Vector3.ZERO
+var _air_t := 0.0
+var _vy_min := 0.0
+var _paint: StandardMaterial3D
+var _label: Label3D
 
 # --- caractéristiques (copiées depuis VehicleTypes au montage)
 var mass_kg := 1000.0
@@ -102,6 +139,8 @@ func setup(id: String, p_arena: Arena, color: Color) -> void:
 	cd = t["cd"]
 	drive_type = t["drive"]
 	drv = VehicleTypes.DRV[drive_type]
+	armor = t["armor"]
+	rad = Vector2(float(t["L"]), float(t["W"])).length() * 0.5 + 0.05
 	rpm = idle
 
 	# Corps rigide
@@ -114,6 +153,8 @@ func setup(id: String, p_arena: Arena, color: Color) -> void:
 	inertia = Vector3(mass_kg * (H * H + L * L) / 12.0, mass_kg * (L * L + W * W) / 12.0 * 1.15, mass_kg * (W * W + H * H) / 12.0)
 	can_sleep = false
 	continuous_cd = true
+	contact_monitor = true
+	max_contacts_reported = 12
 	collision_layer = LAYER_CARS
 	collision_mask = LAYER_WORLD | LAYER_CARS
 	var pm := PhysicsMaterial.new()
@@ -175,6 +216,7 @@ func _build_model() -> void:
 	paint.clearcoat = 1.0
 	paint.vertex_color_use_as_albedo = true
 	paint.cull_mode = BaseMaterial3D.CULL_DISABLED   # visible de l'intérieur (vue cockpit)
+	_paint = paint
 	for n in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		var parts := String(mi.name).split("__")
@@ -264,6 +306,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	var m := mass_kg
 	var space := st.get_space_state()
 	var wf := clampf((up.y - 0.3) / 0.25, 0.0, 1.0)   # roues inefficaces quand la voiture est couchée
+	_collect_contacts(st)
 
 	# ---------------------------------------------------------- suspension (un rayon par roue)
 	var ytop := wr + RAY_UP
@@ -309,6 +352,15 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	nr = minf(nr, m * G * 1.3)
 	gnd = clampf(fw_sum / (m * G), 0.0, 1.3)
 	var air := gnd < 0.05
+	# Réception d'un saut : grosse chute = dégâts (Car.land du jeu web).
+	if air:
+		_air_t += dt
+		_vy_min = minf(_vy_min, lv.y)
+	else:
+		if _air_t > 0.2 and -_vy_min > 7.5:
+			land.call_deferred(-_vy_min)
+		_air_t = 0.0
+		_vy_min = 0.0
 
 	# ---------------------------------------------------------- repère au sol
 	var gup := n_sum.normalized() if fw_sum > 0.0 else Vector3.UP
@@ -320,7 +372,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	var yaw := av.dot(gup)
 	speed = vf
 	var flipped := up.y < 0.35
-	var act := alive and not flipped
+	var act := alive and not flipped and not hold
 
 	# ---------------------------------------------------------- direction
 	steer += clampf((in_steer if act else 0.0) - steer, -7.0 * dt, 7.0 * dt)
@@ -485,8 +537,40 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		st.apply_central_force(Vector3.UP * m * G * 0.3)
 		av = av.limit_length(2.4)
 
+	# Compte à rebours : la voiture reste sur place.
+	if hold and not air:
+		lv.x *= exp(-dt * 8.0)
+		lv.z *= exp(-dt * 8.0)
+
 	st.linear_velocity = lv
 	st.angular_velocity = av
+	_pre_lv = lv
+	_pre_av = av
+
+
+## Relève les contacts de la carrosserie (autres voitures, mur, sol) pour main.gd.
+func _collect_contacts(st: PhysicsDirectBodyState3D) -> void:
+	contacts.clear()
+	hit_lv = _pre_lv
+	hit_av = _pre_av
+	var by_obj := {}
+	for i in st.get_contact_count():
+		var obj := st.get_contact_collider_object(i)
+		if obj == null:
+			continue
+		var id := obj.get_instance_id()
+		var pos := st.get_contact_local_position(i)
+		var nrm := st.get_contact_local_normal(i)
+		if by_obj.has(id):
+			var c: Dictionary = by_obj[id]
+			c["pos"] += pos
+			c["normal"] += nrm
+			c["n"] += 1
+		else:
+			by_obj[id] = {"other": obj, "pos": pos, "normal": nrm, "n": 1}
+	for c in by_obj.values():
+		c["pos"] /= float(c["n"])
+		contacts.append(c)
 
 
 func _physics_process(dt: float) -> void:
@@ -501,3 +585,138 @@ func _physics_process(dt: float) -> void:
 			p.rotation.y = -delta if w["front"] else 0.0
 			(p.get_child(0) as Node3D).rotation.x = w["spin"]
 			p.visible = not lost[i]
+
+
+# ================================================================ dégâts (étape 2)
+# Repris de Car.hurt / bodyHit / land / die du jeu web. Zones : 0 avant, 1 arrière,
+# 2 gauche, 3 droite. hp = état du moteur (0 = HS). zd = dégâts de chaque zone (0 à 100).
+
+## Étiquette avec le nom du pilote au-dessus des adversaires.
+func add_name_label() -> void:
+	_label = Label3D.new()
+	_label.text = driver_name
+	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_label.fixed_size = true
+	_label.pixel_size = 0.0011
+	_label.font_size = 26
+	_label.outline_size = 8
+	_label.no_depth_test = true
+	_label.modulate = Color(1.0, 0.93, 0.8)
+	var t: Dictionary = VehicleTypes.TYPES[type_id]
+	_label.position = Vector3(0.0, float(t["ride"]) + float(t["H"]) + float(t["cabH"]) + 0.9, 0.0)
+	add_child(_label)
+
+
+## Zone touchée par un point du monde.
+func zone_at(p: Vector3) -> int:
+	var t: Dictionary = VehicleTypes.TYPES[type_id]
+	var lp := global_transform.affine_inverse() * p
+	var fz := lp.z / (float(t["L"]) * 0.5)
+	var fx := lp.x / (float(t["W"]) * 0.5)
+	if absf(fz) > absf(fx) * 0.85:
+		return 0 if fz > 0.0 else 1
+	return 2 if fx > 0.0 else 3
+
+
+## Encaisse un choc d'énergie e (joules) au point p. o = voiture responsable (ou null),
+## wall = mur ou décor, j = impulsion du choc (N·s).
+func hurt(p: Vector3, e: float, o: Car, wall: bool, _j: float) -> void:
+	var zone := zone_at(p)
+	var zf: float = ZONE_K[zone]
+	var d := e / (armor * pow(mass_kg, 0.32) * 205.0 * RES) * (0.75 if wall else 1.0)
+	var df: Dictionary = VehicleTypes.DIFFS[difficulty]
+	if is_player:
+		d *= df["take"]
+	elif o and o.is_player:
+		d *= df["deal"]
+	if d < 0.15:
+		return
+	if alive:
+		hp -= d * zf
+	zd[zone] = minf(100.0, zd[zone] + d * 1.5)
+	dmg_tot += d
+	# Roues proches du point d'impact : jante tordue, pneu crevé ou arraché, roue perdue.
+	var lp := global_transform.affine_inverse() * p
+	for k in 4:
+		var w: Dictionary = wheels[k]
+		var dd := Vector2(lp.x - float(w["x"]), lp.z - float(w["z"])).length()
+		if dd >= 1.4:
+			continue
+		var inc := d * (1.4 - dd) * 1.8
+		var sev := inc * (1.0 if zone >= 2 else 0.45)
+		wd[k] = minf(100.0, wd[k] + inc)
+		if not lost[k] and tf[k] < 2:
+			if tf[k] == 0 and randf() < clampf((sev - 10.0) / 30.0, 0.0, 0.9):
+				tire(k, 2 if (sev > 42.0 and randf() < 0.5) else 1)
+			elif tf[k] == 1 and randf() < clampf((sev - 16.0) / 30.0, 0.0, 0.8):
+				tire(k, 2)
+		if wd[k] >= 100.0 and not lost[k]:
+			lose_wheel(k)
+	if o:
+		last_by = o
+		last_by_t = sim_t
+		if o.alive:
+			o.dealt += d * zf
+	if alive and hp <= 0.0:
+		die()
+
+
+## Carrosserie qui tape le sol (tonneau, chute sur le toit...). v = vitesse d'impact (m/s).
+func body_hit(p: Vector3, v: float) -> void:
+	if v <= 2.8 or not alive:
+		return
+	var e := 0.5 * mass_kg * v * v
+	var d := minf(7.0, 0.4 + e / 22000.0) / RES
+	var zone := zone_at(p)
+	hp -= d
+	dmg_tot += d
+	zd[zone] = minf(100.0, zd[zone] + d * 1.5)
+	if hp <= 0.0:
+		die()
+
+
+## Réception d'un saut sur les roues, v = vitesse verticale (m/s).
+func land(v: float) -> void:
+	if v <= 7.5 or not alive:
+		return
+	var d := (v - 7.5) * 1.5 / RES
+	hp -= d
+	dmg_tot += d
+	for k in 4:
+		wd[k] = minf(99.0, wd[k] + d * 0.8)
+	if hp <= 0.0:
+		die()
+
+
+## Pneu : 1 crevé (à plat), 2 arraché (sur la jante).
+func tire(k: int, lv: int) -> void:
+	if lost[k] or lv <= tf[k]:
+		return
+	tf[k] = lv
+	if is_player:
+		notice.emit("Pneu crevé !" if lv == 1 else "Pneu arraché !")
+
+
+func lose_wheel(k: int) -> void:
+	lost[k] = true
+	if is_player:
+		notice.emit("Roue arrachée !")
+
+
+## Élimination : moteur HS, ou disqualification (dq) faute de contact en 60 s.
+func die(dq := false) -> void:
+	if not alive:
+		return
+	alive = false
+	hp = 0.0
+	var by: Car = last_by if (last_by and last_by != self and sim_t - last_by_t < 5.0) else null
+	if by and not dq:
+		by.kills += 1
+	# Épave : peinture noircie en attendant le feu et la fumée (étape 3).
+	if _paint:
+		_paint.albedo_color = paint_color.darkened(0.75)
+		_paint.clearcoat = 0.0
+	if _label:
+		_label.modulate = Color(0.6, 0.6, 0.6)
+		_label.text = driver_name + " (HS)"
+	eliminated.emit(self, by, dq)

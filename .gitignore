@@ -23,3 +23,8 @@ mono_crash.*.json
 *.exe
 # Uncomment if your project does not version PCK files as runtime dependencies.
 # *.pck
+
+# Fichiers générés par Godot à l'import (recréés à l'ouverture du projet)
+*.import
+*.uid
+assets/vehicles/*_[0-9].jpg
