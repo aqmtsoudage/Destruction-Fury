@@ -1,7 +1,8 @@
 extends Node3D
-## Étape 2 du portage : un match dans le Stade contre des adversaires pilotés par l'IA.
+## Étapes 2 et 3 du portage : un match dans le Stade contre des adversaires pilotés par l'IA.
 ## Collisions entre voitures et contre le mur, dégâts par zone, élimination,
 ## règle des 60 s (un contact avec un adversaire est obligatoire toutes les 60 s).
+## Dégâts visuels : tôle enfoncée, pièces qui tombent, vitres, feu et fumée (car_damage.gd, fx.gd).
 ## Toute la scène est construite ici par le code (scenes/main.tscn ne contient que ce nœud).
 
 # ---------------------------------------------------------------- réglages du match
@@ -46,6 +47,10 @@ func _ready() -> void:
 	arena = Arena.new()
 	arena.name = "Stade"
 	add_child(arena)
+	# Particules, débris et lumières des feux (étape 3) ; déplacés à chaque image, sans interpolation.
+	var fx := Fx.new(arena)
+	fx.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(fx)
 	_spawn_cars()
 
 	cam = CarCamera.new()
@@ -375,8 +380,8 @@ func _car_hit(p: Car, q: Car, c: Dictionary) -> void:
 	var en := 0.5 * j * imp * (1.0 - e) + et * 0.6
 	var kp := p.armor * pow(p.mass_kg, 0.32)
 	var kq := q.armor * pow(q.mass_kg, 0.32)
-	p.hurt(pos, en * kq / (kp + kq) * (0.4 + 1.05 * (1.0 - sh_p)), q, false, j)
-	q.hurt(pos, en * kp / (kp + kq) * (0.4 + 1.05 * sh_p), p, false, j)
+	p.hurt(pos, en * kq / (kp + kq) * (0.4 + 1.05 * (1.0 - sh_p)), q, false, j, -n)
+	q.hurt(pos, en * kp / (kp + kq) * (0.4 + 1.05 * sh_p), p, false, j, n)
 	if imp > 2.0 and p.alive and q.alive:
 		p.last_hit_t = Car.sim_t
 		q.last_hit_t = Car.sim_t
@@ -400,7 +405,7 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 	var j := (1.0 + ew) * vn / (1.0 / p.mass_kg + cr * cr / p.inertia.y)
 	var vt := (v - n * vn).length()
 	var jt := minf(vt * p.mass_kg, 0.4 * j)
-	p.hurt(pos, 0.5 * j * vn * (1.0 - ew) + 0.3 * jt * vt, null, true, j)
+	p.hurt(pos, 0.5 * j * vn * (1.0 - ew) + 0.3 * jt * vt, null, true, j, -n)
 
 
 ## Élimination (moteur à 0) et règle des 60 s ; fin du match.

@@ -80,7 +80,8 @@ var _pre_lv := Vector3.ZERO
 var _pre_av := Vector3.ZERO
 var _air_t := 0.0
 var _vy_min := 0.0
-var _paint: StandardMaterial3D
+## Dégâts visuels : tôle, pièces, vitres, feu et fumée (étape 3).
+var damage: CarDamage
 var _label: Label3D
 
 # --- caractéristiques (copiées depuis VehicleTypes au montage)
@@ -208,15 +209,10 @@ func _build_model() -> void:
 	var scene: PackedScene = load("res://assets/vehicles/%s.glb" % type_id)
 	model = scene.instantiate()
 	add_child(model)
-	var paint := StandardMaterial3D.new()
-	paint.albedo_color = paint_color
-	paint.metallic = 0.35
-	paint.roughness = 0.32
-	paint.clearcoat_enabled = true
-	paint.clearcoat = 1.0
-	paint.vertex_color_use_as_albedo = true
-	paint.cull_mode = BaseMaterial3D.CULL_DISABLED   # visible de l'intérieur (vue cockpit)
-	_paint = paint
+	# Peinture, carrosserie déformable, pièces détachables, vitres (voir car_damage.gd).
+	damage = CarDamage.new()
+	damage.setup(self, model)
+	add_child(damage)
 	for n in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		var parts := String(mi.name).split("__")
@@ -226,8 +222,6 @@ func _build_model() -> void:
 			mi.visible = false
 			interior.append(mi)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if parts[2] == "paint":
-			mi.material_override = paint
 
 
 func _build_wheels(t: Dictionary) -> void:
@@ -619,8 +613,9 @@ func zone_at(p: Vector3) -> int:
 
 
 ## Encaisse un choc d'énergie e (joules) au point p. o = voiture responsable (ou null),
-## wall = mur ou décor, j = impulsion du choc (N·s).
-func hurt(p: Vector3, e: float, o: Car, wall: bool, _j: float) -> void:
+## wall = mur ou décor, j = impulsion du choc (N·s), n_in = direction du choc vers l'intérieur
+## de la voiture (pour enfoncer la tôle dans le bon sens).
+func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZERO) -> void:
 	var zone := zone_at(p)
 	var zf: float = ZONE_K[zone]
 	var d := e / (armor * pow(mass_kg, 0.32) * 205.0 * RES) * (0.75 if wall else 1.0)
@@ -652,6 +647,8 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, _j: float) -> void:
 				tire(k, 2)
 		if wd[k] >= 100.0 and not lost[k]:
 			lose_wheel(k)
+	if damage:
+		damage.on_hurt(lp, global_basis.inverse() * n_in, d, zone, zf, o, j / mass_kg)
 	if o:
 		last_by = o
 		last_by_t = sim_t
@@ -663,7 +660,11 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, _j: float) -> void:
 
 ## Carrosserie qui tape le sol (tonneau, chute sur le toit...). v = vitesse d'impact (m/s).
 func body_hit(p: Vector3, v: float) -> void:
-	if v <= 2.8 or not alive:
+	if v <= 2.8:
+		return
+	if damage:
+		damage.on_body_hit(global_transform.affine_inverse() * p, v)
+	if not alive:
 		return
 	var e := 0.5 * mass_kg * v * v
 	var d := minf(7.0, 0.4 + e / 22000.0) / RES
@@ -699,6 +700,8 @@ func tire(k: int, lv: int) -> void:
 
 func lose_wheel(k: int) -> void:
 	lost[k] = true
+	if damage:
+		damage.on_lose_wheel(k)
 	if is_player:
 		notice.emit("Roue arrachée !")
 
@@ -712,10 +715,9 @@ func die(dq := false) -> void:
 	var by: Car = last_by if (last_by and last_by != self and sim_t - last_by_t < 5.0) else null
 	if by and not dq:
 		by.kills += 1
-	# Épave : peinture noircie en attendant le feu et la fumée (étape 3).
-	if _paint:
-		_paint.albedo_color = paint_color.darkened(0.75)
-		_paint.clearcoat = 0.0
+	# Épave : les vitres éclatent, puis elle brûle et noircit (car_damage.gd).
+	if damage:
+		damage.on_die()
 	if _label:
 		_label.modulate = Color(0.6, 0.6, 0.6)
 		_label.text = driver_name + " (HS)"

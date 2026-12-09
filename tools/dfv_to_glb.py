@@ -11,6 +11,7 @@ un .json pour qu'il soit toujours inclus dans les exports Android et PC.
 Chaque groupe du format d'origine devient un nœud nommé "<k>__<key>__<mat>__<n>" :
   k = def (carrosserie déformable), part (pièce détachable), static, light, int (intérieur).
 Les pièces et feux sont placés à leur point d'accroche (champ p), le reste à l'origine.
+Pour chaque pièce, vehicles_meta.gd donne sa zone (z), son seuil d'arrachage (th) et son rayon (r).
 L'origine du véhicule est au sol, à l'aplomb du centre de gravité ; l'avant regarde vers +Z.
 """
 import base64
@@ -161,6 +162,7 @@ def convert(raw, v, tex_dir, out_dir):
     base = v["b"]
     nodes, meshes, children = [], [], []
     boxes = {}
+    parts = {}
     count = {}
     for grp in v["groups"]:
         pos, nor, uv, occ, idx = read_group(raw, base, grp)
@@ -185,6 +187,9 @@ def convert(raw, v, tex_dir, out_dir):
             node["translation"] = list(off)
         nodes.append(node)
         children.append(len(nodes) - 1)
+        if grp["k"] == "part" and grp["key"] not in parts:
+            # Zone qui l'arrache (z), seuil de dégâts (th), rayon pour rebondir au sol (r).
+            parts[grp["key"]] = {k: grp[k] for k in ("z", "th", "r", "bump") if k in grp}
         if grp["k"] == "def" or (grp["k"] == "static" and grp["mat"] == "glass"):
             key = grp["key"]
             b = aabb(pos, off)
@@ -214,6 +219,7 @@ def convert(raw, v, tex_dir, out_dir):
     meta = {k: v[k] for k in v if k not in ("groups", "b", "mats")}
     meta["mats"] = mats
     meta["boxes"] = boxes
+    meta["parts"] = parts
     return meta
 
 
