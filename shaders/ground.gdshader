@@ -6,6 +6,7 @@ render_mode cull_back;
 uniform sampler2D atlas_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D atlas_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float tiles_per_meter = 0.22;
+uniform vec3 sand_tint = vec3(1.0);   // teinte de la terre battue (Dôme)
 
 varying vec3 world_pos;
 
@@ -35,7 +36,7 @@ void fragment() {
 		r = mix(r, 0.62, mud);
 	}
 	if (sand > 0.001) {
-		a = mix(a, tile(atlas_albedo, uv, vec2(1.0, 1.0)).rgb, sand);
+		a = mix(a, tile(atlas_albedo, uv, vec2(1.0, 1.0)).rgb * sand_tint, sand);
 		n = mix(n, tile(atlas_normal, uv, vec2(1.0, 1.0)).rgb, sand);
 	}
 	if (tar > 0.001) {

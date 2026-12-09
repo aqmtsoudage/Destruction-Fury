@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
-"""Précalcule les terrains des arènes (hauteur, boue, goudron) et les écrit en ressources Godot.
+"""Précalcule les terrains des 5 arènes (hauteur, boue, goudron) et les écrit en ressources Godot.
 
 Usage :
     python3 tools/gen_arenas.py          (depuis la racine du projet)
 
-Les formules sont celles du jeu web (reference/web/index.html : sdf, bumpFn, bankFn, mudBase,
-tarFn). Le calcul est fait ici une fois pour toutes, car il prendrait plusieurs secondes
-en GDScript au lancement sur téléphone.
+Les formules sont celles du jeu web (reference/web/index.html : sdf, bumpFn, bankFn, skateFn,
+mudBase, tarFn). Le calcul est fait ici une fois pour toutes, car il prendrait plusieurs secondes
+en GDScript au lancement.
 Sortie : assets/arenas/<nom>.tres (ressource ArenaData, voir scripts/arena/arena_data.gd).
+
+Arènes (numéro ARN du jeu web) :
+    0 stade      rectangle 150 x 100 m, virage relevé goudronné, bosses, tremplins
+    1 clairiere  cercle de 64 m de rayon, sol plat (pas de virage), goudron et terre
+    2 skatepark  tout en béton : ponts sur remblais, cuvettes, spines, funbox, tremplins
+    3 dome       arène couverte, terre battue, virage relevé raide
+    4 stade_xl   le Stade agrandi 1,6 fois (jusqu'à 20 voitures)
 """
 import sys
 from pathlib import Path
@@ -46,15 +53,57 @@ def fbm(x, y):
     return vnoise(x, y) * .55 + vnoise(x * 2.1 + 7.3, y * 2.1 + 3.1) * .28 + vnoise(x * 4.3 + 11.7, y * 4.3 + 5.9) * .17
 
 
-class Stade:
-    """Arène 0 du jeu web."""
-    name = "stade"
-    AX, AZ, AR, BANK = 75.0, 50.0, 21.0, 2.6
-    TZ = [[0, 0, 15, 9.5, 4], [10, 33, 30, 3.5, 2], [-10, -33, 30, 3.5, 2]]
-    MOUNDS = [[-30, -17, 7, 7, .95], [30, 17, 7, 7, .95], [-22, 25, 5.6, 8.4, .7], [22, -25, 5.6, 8.4, .7],
-              [-58, 24, 8.4, 5.6, .78], [58, -24, 8.4, 5.6, .78], [-62, -14, 5.6, 5.6, .6], [62, 14, 5.6, 5.6, .6]]
-    WASH = [[-6, -19], [0, -19], [6, -19], [-6, 19], [0, 19], [6, 19]]
-    RAMPS = [[-46, -4, 1], [46, 4, -1]]
+NAMES = ["stade", "clairiere", "skatepark", "dome", "stade_xl"]
+TITLES = ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL"]
+
+
+class ArenaDef:
+    def __init__(self, arn):
+        self.arn = arn
+        self.name = NAMES[arn]
+        A2, A3, A4, XL = arn == 1, arn == 2, arn == 3, arn == 4
+        self.A2, self.A3, self.A4 = A2, A3, A4
+        self.AS = AS = 1.6 if XL else 1.0
+        self.AX = [75, 64, 92, 66, 120][arn]
+        self.AZ = [50, 64, 61, 44, 80][arn]
+        self.AR = [21, 64, 26, 24, 34][arn]
+        self.MAXC = 20 if XL else 12
+        self.BANK = 0 if A2 else 4.6 if A3 else 3.3 if A4 else 2.6
+        self.TZ = [] if (A2 or A3 or A4) else [[v * AS for v in t] for t in [[0, 0, 15, 9.5, 4], [10, 33, 30, 3.5, 2], [-10, -33, 30, 3.5, 2]]]
+        if A4:
+            self.MOUNDS = [[-28, -13, 7, 7, .9], [28, 13, 7, 7, .9], [-18, 21, 5.6, 8, .7], [18, -21, 5.6, 8, .7], [-46, 8, 6, 6, .75], [46, -8, 6, 6, .75]]
+        elif A2:
+            self.MOUNDS = [[29.4, 17, 7, 7, .9], [0, 34, 7, 7, .8], [-29.4, 17, 7, 7, .9], [-29.4, -17, 7, 7, .8], [0, -34, 7, 7, .9], [29.4, -17, 7, 7, .8]]
+        else:
+            m0 = [[-30, -17, 7, 7, .95], [30, 17, 7, 7, .95], [-22, 25, 5.6, 8.4, .7], [22, -25, 5.6, 8.4, .7],
+                  [-58, 24, 8.4, 5.6, .78], [58, -24, 8.4, 5.6, .78], [-62, -14, 5.6, 5.6, .6], [62, 14, 5.6, 5.6, .6]]
+            self.MOUNDS = [[m[0] * AS, m[1] * AS, m[2] * 1.3, m[3] * 1.3, m[4] * 1.15] for m in m0] if AS > 1 else m0
+        if A2:
+            self.WASH = [[-6, -47], [0, -47], [6, -47], [-6, 47], [0, 47], [6, 47]]
+        else:
+            self.WASH = [[w[0] * AS, w[1] * AS] for w in [[-6, -19], [0, -19], [6, -19], [-6, 19], [0, 19], [6, 19]]]
+        self.RAMPS = [[12, -44, 1], [-12, 44, -1]] if A3 else [[-46 * AS, -4 * AS, 1], [46 * AS, 4 * AS, -1]]
+        # Skatepark : ponts (avec un tablier sous lequel on passe), cuvettes, funbox, spines.
+        self.BRIDGES = [dict(ax='x', o=0, c=0, H=5, w2=4.5, sw=4, dl=26, tl=8, rl=22, pil=[-13, 0, 13]),
+                        dict(ax='z', o=0, c=76, H=4.2, w2=4, sw=3, dl=18, tl=6, rl=18, pil=[-9, 0, 9]),
+                        dict(ax='z', o=0, c=-76, H=4.2, w2=4, sw=3, dl=18, tl=6, rl=18, pil=[-9, 0, 9])] if A3 else []
+        self.BOWLS = [[-40, -30, 13, 3.2], [40, 30, 13, 3.2]] if A3 else []
+        self.BOXES = [[-40, 30, 5, 3, 2.1, 5], [40, -30, 5, 3, 2.1, 5]] if A3 else []
+        self.SPINES = [[0, 26, 24, 2.2], [0, -26, 24, 2.2]] if A3 else []
+        self.TQ = 0.0
+        if A2:
+            # Clairière : terre là où ce bruit est dans son quart supérieur, goudron ailleurs.
+            v = []
+            x = -self.AR
+            while x <= self.AR:
+                z = -self.AR
+                while z <= self.AR:
+                    if x * x + z * z < (self.AR - 2) ** 2:
+                        v.append(float(fbm(np.array([x * .03 + 5.3]), np.array([z * .03 + 1.7]))[0]))
+                    z += 1.5
+                x += 1.5
+            v.sort()
+            self.TQ = v[int(len(v) * .75)]
 
     def sdf(self, x, z):
         qx = np.abs(x) - (self.AX - self.AR)
@@ -62,18 +111,30 @@ class Stade:
         return np.hypot(np.maximum(qx, 0), np.maximum(qz, 0)) + np.minimum(np.maximum(qx, qz), 0) - self.AR
 
     def bank_w(self, x, z):
+        if self.A3:
+            return np.full_like(x, 9.0)
+        if self.A4:
+            return np.full_like(x, 7.5)
         return lerp(11, 7.5, smooth(-6, 0, np.abs(x) - (self.AX - self.AR)) * smooth(-6, 0, np.abs(z) - (self.AZ - self.AR)))
 
     def bank_band(self, x, z):
+        if self.A2 or self.A3 or self.A4:
+            return np.zeros_like(x)
         w = self.bank_w(x, z)
         return smooth(-w - 1.6, -w - 1, self.sdf(x, z))
 
     def bank_fn(self, x, z):
         w = self.bank_w(x, z)
         t = np.clip((self.sdf(x, z) + w) / w, 0, 1)
-        return self.BANK * t ** 1.7
+        return self.BANK * t ** (2.3 if self.A3 else 2.6 if self.A4 else 1.7)
 
     def tar_fn(self, x, z):
+        if self.A3:
+            return np.ones_like(x)
+        if self.A4:
+            return np.zeros_like(x)
+        if self.A2:
+            return np.maximum(np.clip((self.TQ - fbm(x * .03 + 5.3, z * .03 + 1.7)) / .02 + .5, 0, 1), 1 - smooth(13, 15, np.hypot(x, z)))
         t = np.zeros_like(x)
         for cx, cz, hx, hz, r in self.TZ:
             qx = np.abs(x - cx) - (hx - r)
@@ -83,12 +144,50 @@ class Stade:
         return np.maximum(t, self.bank_band(x, z))
 
     def mud_base(self, x, z):
+        if self.A4:
+            f = fbm(x * .06 + 7.3, z * .06 + 2.1)
+            return np.clip(.22 + (f - .45) * 1.6, .12, .85) * (1 - smooth(-9, -4, self.sdf(x, z)) * .5)
+        AS = self.AS
         m = fbm(x * .045 + 3.1, z * .045 + 9.7)
-        m = np.clip((m - .4) * 2.5, 0, 1)
-        c = np.exp(-(((x + 42) / 13) ** 2 + ((z - 16) / 8) ** 2)) + np.exp(-(((x - 44) / 13) ** 2 + ((z + 14) / 8) ** 2))
+        m = np.clip((m - (.34 if self.A2 else .4)) * 2.5, 0, 1)
+        c = np.exp(-(((x / AS + 42) / 13) ** 2 + ((z / AS - 16) / 8) ** 2)) + np.exp(-(((x / AS - 44) / 13) ** 2 + ((z / AS + 14) / 8) ** 2))
         return np.clip(m + c * .7, 0, 1) * (1 - self.tar_fn(x, z)) * (1 - smooth(-11, -5, self.sdf(x, z)))
 
+    def _ramp(self, x, z, bx, bz, dr):
+        u = (x - bx) * dr
+        lat = 1 - smooth(2.2, 3.6, np.abs(z - bz))
+        ramp = np.where(u < 0, smooth(-7, 0, u), 1 - smooth(0, 2.4, u))
+        return np.where(lat > 0, lat * ramp, 0)
+
+    def skate_fn(self, x, z):
+        h = np.zeros_like(x)
+        for B in self.BRIDGES:
+            a, b = (x - B['o'], z - B['c']) if B['ax'] == 'x' else (z - B['o'], x - B['c'])
+            aa = np.abs(a)
+            lat = np.clip(1 - (np.abs(b) - B['w2']) / B['sw'], 0, 1)
+            t = np.clip((aa - B['dl'] - B['tl']) / B['rl'], 0, 1)
+            e = np.where((aa >= B['dl']) & (aa <= B['dl'] + B['tl']), B['H'],
+                         np.where((aa > B['dl'] + B['tl']) & (aa < B['dl'] + B['tl'] + B['rl']), B['H'] * (1 - t * t * (3 - 2 * t)), 0))
+            h = np.maximum(h, e * lat)
+        for bx, bz, hx, hz, H2, sl in self.BOXES:
+            d = np.maximum(np.maximum(np.abs(x - bx) - hx, np.abs(z - bz) - hz), 0)
+            h = np.maximum(h, H2 * np.clip(1 - d / sl, 0, 1))
+        for bx, bz, ln, H2 in self.SPINES:
+            dz, dx = np.abs(z - bz), np.abs(x - bx)
+            m = (dz < 4.5) & (dx < ln / 2 + 3)
+            v = H2 * np.power(np.clip(1 - dz / 4.5, 0, 1), 1.6) * np.clip((ln / 2 + 3 - dx) / 3, 0, 1)
+            h = np.where(m, np.maximum(h, v), h)
+        for bx, bz, dr in self.RAMPS:
+            h = np.maximum(h, 1.6 * self._ramp(x, z, bx, bz, dr))
+        for bx, bz, R, D in self.BOWLS:
+            r = np.hypot(x - bx, z - bz)
+            t = np.clip((r - R * .38) / (R * .62), 0, 1)
+            h = h - np.where(r < R, D * (1 - t * t), 0)
+        return h
+
     def bump_fn(self, x, z):
+        if self.A3:
+            return self.skate_fn(x, z) + self.bank_fn(x, z)
         h = np.zeros_like(x)
         for bx, bz, rx, rz, hh in self.MOUNDS:
             u, v = (x - bx) / rx, (z - bz) / rz
@@ -97,12 +196,10 @@ class Stade:
             u, v = (x - bx) / 1.4, (z - bz) / 4.5
             h += .32 * np.exp(-2 * (u * u + v * v * v * v))
         for bx, bz, dr in self.RAMPS:
-            u = (x - bx) * dr
-            lat = 1 - smooth(2.2, 3.6, np.abs(z - bz))
-            ramp = np.where(u < 0, smooth(-7, 0, u), 1 - smooth(0, 2.4, u))
-            h += np.where(lat > 0, 1.25 * lat * ramp, 0)
+            h += 1.25 * self._ramp(x, z, bx, bz, dr)
         h += (fbm(x * .08 + 20, z * .08 + 4) - .15) * .3
-        return np.maximum(0, h) * np.clip(-self.sdf(x, z) / 9, 0, 1) * (1 - self.tar_fn(x, z)) + self.bank_fn(x, z)
+        k = 1.0 if self.A2 else 1 - self.tar_fn(x, z)
+        return np.maximum(0, h) * np.clip(-self.sdf(x, z) / 9, 0, 1) * k + self.bank_fn(x, z)
 
     def grids(self):
         ox, oz = self.AX + 2, self.AZ + 2
@@ -118,10 +215,10 @@ class Stade:
 
 
 def packed(a):
-    return "PackedFloat32Array(" + ", ".join("%.5g" % v for v in a.ravel()) + ")"
+    return "PackedFloat32Array(" + ", ".join("%.4g" % v for v in a.ravel()) + ")"
 
 
-def write_tres(g, path):
+def write_tres(arena, g, path):
     lines = [
         '[gd_resource type="Resource" script_class="ArenaData" load_steps=2 format=3]',
         "",
@@ -129,6 +226,9 @@ def write_tres(g, path):
         "",
         "[resource]",
         'script = ExtResource("1_data")',
+        "kind = %d" % arena.arn,
+        'title = "%s"' % TITLES[arena.arn],
+        "max_cars = %d" % arena.MAXC,
         "half_x = %s" % g["half_x"],
         "half_z = %s" % g["half_z"],
         "corner_r = %s" % g["corner_r"],
@@ -152,16 +252,11 @@ def main():
     root = Path(__file__).resolve().parent.parent
     out = root / "assets" / "arenas"
     out.mkdir(parents=True, exist_ok=True)
-    for arena in [Stade()]:
+    for arn in range(5):
+        arena = ArenaDef(arn)
         g = arena.grids()
-        write_tres(g, out / (arena.name + ".tres"))
-        if len(sys.argv) > 2 and sys.argv[1] == "--compare":
-            import json
-            js = json.loads(Path(sys.argv[2]).read_text())
-            for k, a in (("HGT", g["height"]), ("MUD", g["mud"]), ("TAR", g["tar"])):
-                d = np.abs(np.array(js[k]) - a.ravel()).max()
-                print("%s écart max avec le jeu web : %.2e" % (k, d))
-        print("ok", arena.name, g["hw"], "x", g["hh"])
+        write_tres(arena, g, out / (arena.name + ".tres"))
+        print("ok", arena.name, g["hw"], "x", g["hh"], "hauteur %.2f à %.2f" % (g["height"].min(), g["height"].max()))
 
 
 if __name__ == "__main__":

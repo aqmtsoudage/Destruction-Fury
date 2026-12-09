@@ -1,0 +1,960 @@
+class_name ArenaDecor
+extends Node3D
+## Décor autour de l'arène, repris du jeu web (« arena dressing » dans reference/web/index.html) :
+## tribunes en gradins avec bandeau publicitaire, toit, poteaux, public animé (MultiMesh),
+## pancartes, drapeaux, projecteurs, grands panneaux, pneus empilés, puis les alentours :
+## route, parkings pleins de voitures, ville / banlieue / village, arbres et forêt (Clairière).
+## Dôme : murs, plafond, rampes de lampes et écran géant. Skatepark : toit translucide.
+##
+## Tout est généré au lancement, avec un tirage aléatoire fixe pour chaque arène.
+## Le public est en MultiMesh (une seule commande de dessin pour des milliers de spectateurs).
+
+const NC := 16              # points par quart de virage dans les anneaux des tribunes
+const D0 := 3.2             # distance entre le bord de l'arène et le pied des gradins (m)
+const TD := 1.4             # profondeur d'un gradin (m)
+
+var arena: Arena
+var d: ArenaData
+var kind := 0
+var rng := RandomNumberGenerator.new()
+
+# Dimensions des tribunes (calculées comme dans le jeu web)
+var AX := 75.0
+var AZ := 50.0
+var AR := 21.0
+var BANK := 2.6
+var AS := 1.0
+var NT := 13
+var TR := 0.8
+var H0 := 4.3
+var DB := 21.4
+var HB := 13.9
+var RB := 18.5
+var RF := 19.6
+var RD := -10.2
+## Niveau du sol autour de l'arène : plus bas au Skatepark pour ne pas recouvrir les cuvettes.
+var OY := 0.0
+
+var _rings := {}
+## Zones occupées au sol (parkings, maisons) : [x, z, demi-largeur x, demi-largeur z].
+var _occ: Array = []
+var _crowd_mats: Array[ShaderMaterial] = []
+var _jump := 0.04
+var _jump_target := 0.04
+var _wave := 0.0
+var _wave_t := 0.0
+
+
+func _init(p_arena: Arena) -> void:
+	arena = p_arena
+	d = arena.data
+	kind = arena.kind
+	name = "Decor"
+	rng.seed = 1234 + kind
+	AX = d.half_x
+	AZ = d.half_z
+	AR = d.corner_r
+	BANK = d.bank
+	AS = 1.6 if kind == Arena.STADE_XL else 1.0
+	NT = 21 if AS > 1.0 else 13
+	TR = 0.95 if kind == Arena.DOME else 0.8
+	H0 = BANK + 1.7
+	DB = D0 + NT * TD
+	HB = H0 + (NT - 1) * TR
+	RB = HB + 4.6
+	RF = RB + 1.1
+	RD = -36.0 if kind == Arena.SKATEPARK else -10.2
+	OY = -5.0 if kind == Arena.SKATEPARK else 0.0
+
+
+func _ready() -> void:
+	_build_stands()
+	_build_roof()
+	if kind == Arena.DOME:
+		_build_dome()
+	_build_crowd()
+	_build_lights()
+	_build_signs()
+	_build_tires()
+	_build_outskirts()
+	_build_trees()
+	if kind == Arena.CLAIRIERE:
+		_build_forest()
+
+
+## Le public saute plus fort pendant quelques secondes (0 à 1) ; au-delà de 0,8 il fait la ola.
+func cheer(amount: float) -> void:
+	_jump_target = maxf(_jump_target, clampf(amount, 0.0, 1.0) * 0.6)
+	if amount >= 0.8:
+		_wave_t = 7.0
+
+
+func _process(dt: float) -> void:
+	_jump_target = maxf(0.04, _jump_target - dt * 0.12)
+	_jump = lerpf(_jump, _jump_target, 1.0 - exp(-dt * 3.0))
+	_wave_t -= dt
+	_wave = move_toward(_wave, 1.0 if _wave_t > 0.0 else 0.0, dt * 0.8)
+	for m in _crowd_mats:
+		m.set_shader_parameter("jump", _jump)
+		m.set_shader_parameter("wave", _wave)
+
+
+# ---------------------------------------------------------------- outils
+
+## Anneau décalé de d mètres vers l'extérieur du bord de l'arène (rectangle aux coins arrondis) :
+## liste de [x, z, nx, nz, abscisse curviligne].
+func ring(off: float) -> Array:
+	if _rings.has(off):
+		return _rings[off]
+	var R := maxf(3.0, AR + off)
+	var cx := maxf(0.0, AX + off - R)
+	var cz := maxf(0.0, AZ + off - R)
+	var out: Array = []
+	var s := 0.0
+	var px := 0.0
+	var pz := 0.0
+	for qd in 4:
+		var sx := 1.0 if (qd == 0 or qd == 3) else -1.0
+		var sz := 1.0 if qd < 2 else -1.0
+		for i in NC + 1:
+			var a := (qd + float(i) / NC) * PI * 0.5
+			var nx := cos(a)
+			var nz := sin(a)
+			var x := sx * cx + nx * R
+			var z := sz * cz + nz * R
+			if not out.is_empty():
+				s += Vector2(x - px, z - pz).length()
+			px = x
+			pz = z
+			out.append([x, z, nx, nz, s])
+	var f: Array = out[0]
+	s += Vector2(f[0] - px, f[1] - pz).length()
+	out.append([f[0], f[1], f[2], f[3], s])
+	_rings[off] = out
+	return out
+
+
+## Point de l'anneau à l'abscisse s : [x, z, nx, nz]. j = indice de départ de la recherche
+## (tableau d'un élément, mis à jour pour parcourir l'anneau dans l'ordre).
+static func ring_at(r: Array, s: float, j: Array) -> Array:
+	var k: int = j[0]
+	while k < r.size() - 2 and float(r[k + 1][4]) < s:
+		k += 1
+	j[0] = k
+	var A: Array = r[k]
+	var B: Array = r[k + 1]
+	var den := float(B[4]) - float(A[4])
+	var f := clampf((s - float(A[4])) / den, 0.0, 1.0) if den > 0.0 else 0.0
+	return [lerpf(A[0], B[0], f), lerpf(A[1], B[1], f), lerpf(A[2], B[2], f), lerpf(A[3], B[3], f)]
+
+
+## Dans la Clairière, il n'y a des tribunes que du côté sud (la forêt est au nord).
+func _north_cut(nz: float) -> bool:
+	return kind == Arena.CLAIRIERE and nz > 0.01
+
+
+## Balaye des profils [[d0, y0], [d1, y1]] tout autour de l'arène (gradins, murs, toit).
+func sweep(segs: Array, mat: Material, u_scale: float, cast := false) -> MeshInstance3D:
+	var verts := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
+	var base := 0
+	for seg in segs:
+		var a: Array = seg[0]
+		var b: Array = seg[1]
+		var ra := ring(a[0])
+		var rb := ring(b[0])
+		var n := ra.size()
+		for i in n:
+			verts.append(Vector3(ra[i][0], a[1], ra[i][1]))
+			uvs.append(Vector2(float(ra[i][4]) / u_scale, 0.0))
+		for i in n:
+			verts.append(Vector3(rb[i][0], b[1], rb[i][1]))
+			uvs.append(Vector2(float(rb[i][4]) / u_scale, 1.0))
+		for i in n - 1:
+			if _north_cut(ra[i][3]) or _north_cut(ra[i + 1][3]):
+				continue
+			var p := base + i
+			var w := p + n
+			idx.append_array([p, w, p + 1, p + 1, w, w + 1])
+		base += 2 * n
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in verts.size():
+		st.set_uv(uvs[i])
+		st.add_vertex(verts[i])
+	for i in idx:
+		st.add_index(i)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
+
+
+static func mat(hex: int, rough := 0.85, metal := 0.0, double := true) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color.hex((hex << 8) | 0xff)
+	m.roughness = rough
+	m.metallic = metal
+	if double:
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
+static func concrete_mat(hex: int, rough := 0.9) -> StandardMaterial3D:
+	var m := mat(hex, rough)
+	m.albedo_texture = preload("res://assets/textures/concrete.jpg")
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3(0.3, 0.3, 0.3)
+	return m
+
+
+static func emissive_mat(hex: int, energy: float) -> StandardMaterial3D:
+	var m := mat(0xffffff, 0.5)
+	m.emission_enabled = true
+	m.emission = Color.hex((hex << 8) | 0xff)
+	m.emission_energy_multiplier = energy
+	return m
+
+
+func _multimesh(mesh: Mesh, m: Material, n: int, colors := false, custom := false, shadows := false) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = colors
+	mm.use_custom_data = custom
+	mm.mesh = mesh
+	mm.instance_count = n
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = m
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
+	return mm
+
+
+static func srgb(hex: int) -> Color:
+	return Color.hex((hex << 8) | 0xff).srgb_to_linear()
+
+
+func _pick(a: Array) -> Variant:
+	return a[rng.randi() % a.size()]
+
+
+func _occupied(x: float, z: float, margin: float) -> bool:
+	for r in _occ:
+		if absf(x - r[0]) < r[2] + margin and absf(z - r[1]) < r[3] + margin:
+			return true
+	return false
+
+
+# ---------------------------------------------------------------- tribunes
+
+func _build_stands() -> void:
+	# Bande de béton derrière la barrière, mur avant, bandeau publicitaire.
+	sweep([[[0.75, BANK + 0.015], [D0, BANK + 0.015]]], concrete_mat(0x4d473f, 0.95), 4.0)
+	sweep([[[D0, 0.0], [D0, BANK]]], concrete_mat(0x5a544c), 4.0)
+	var ads := StandardMaterial3D.new()
+	ads.albedo_texture = preload("res://assets/textures/ads.png")
+	ads.cull_mode = BaseMaterial3D.CULL_DISABLED
+	ads.roughness = 0.7
+	sweep([[[D0, BANK], [D0, H0]]], ads, -(H0 - BANK) * 16.0)   # négatif : texte lisible depuis l'arène
+	# Gradins : marches (assises) et contremarches.
+	var tr: Array = []
+	var rs: Array = []
+	for t in NT:
+		var dd := D0 + t * TD
+		var h := H0 + t * TR
+		tr.append([[dd, h], [dd + TD, h]])
+		if t < NT - 1:
+			rs.append([[dd + TD, h], [dd + TD, h + TR]])
+	sweep(tr, concrete_mat(0x323845, 0.85), 4.0, true)
+	sweep(rs, concrete_mat(0x5e5852), 4.0, true)
+	# Mur du fond.
+	sweep([[[DB, HB], [DB, HB + 1.3]], [[DB, HB + 1.3], [DB + 0.5, HB + 1.3]], [[DB + 0.5, HB + 1.3], [DB + 0.5, OY]]],
+		concrete_mat(0x4b4038), 4.0, true)
+	if kind == Arena.CLAIRIERE:
+		# Flancs des tribunes, là où elles s'arrêtent.
+		for s in [-1.0, 1.0]:
+			var ln := DB + 0.5 - 0.75
+			var bm := BoxMesh.new()
+			bm.size = Vector3(ln, HB + 1.3, 0.5)
+			var mi := MeshInstance3D.new()
+			mi.mesh = bm
+			mi.material_override = concrete_mat(0x4b4038)
+			mi.position = Vector3(s * (AR + 0.75 + ln * 0.5), (HB + 1.3) * 0.5, -0.25)
+			add_child(mi)
+
+
+func _build_roof() -> void:
+	# Toit en porte-à-faux : tôle ondulée, sous-face sombre, bandeau lumineux, poteaux et poutres.
+	var roof := StandardMaterial3D.new()
+	roof.albedo_texture = preload("res://assets/textures/roof_a.jpg")
+	roof.normal_enabled = true
+	roof.normal_texture = preload("res://assets/textures/roof_n.jpg")
+	roof.roughness = 0.48
+	roof.metallic = 0.6
+	roof.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var cast := true
+	if kind == Arena.SKATEPARK:
+		# Verrière translucide.
+		roof.albedo_texture = null
+		roof.normal_enabled = false
+		roof.albedo_color = Color(0.89, 0.93, 0.94, 0.42)
+		roof.metallic = 0.1
+		roof.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		cast = false
+	sweep([[[DB + 0.6, RB], [RD, RF]]], roof, 1.6, cast)
+	if kind != Arena.SKATEPARK:
+		sweep([[[DB + 0.6, RB - 0.32], [RD, RF - 0.32]]], mat(0x2e2b28, 0.8), 4.0)
+	sweep([[[RD, RF - 0.9], [RD, RF + 0.06]], [[RD, RF - 0.9], [RD + 0.5, RF - 0.9]]], mat(0x26231f, 0.7), 4.0)
+	sweep([[[RD - 0.03, RF - 1.02], [RD - 0.03, RF - 0.9]]], emissive_mat(0xffe0aa, 1.8), 4.0)
+
+	# Poteaux à l'arrière des gradins et poutres qui tiennent le toit.
+	var r := ring(DB + 0.25)
+	var tot: float = r[r.size() - 1][4]
+	var n := int(tot / 14.0)
+	var steel := mat(0x3a3632, 0.6)
+	var ch := RB - HB - 1.3
+	var col_mesh := BoxMesh.new()
+	col_mesh.size = Vector3(0.5, ch, 0.5)
+	var beam_mesh := BoxMesh.new()
+	beam_mesh.size = Vector3(0.32, 0.5, 1.0)
+	var cols := _multimesh(col_mesh, steel, n, false, false, true)
+	var beams := _multimesh(beam_mesh, steel, n * 2, false, false, true)
+	var span := DB + 0.25 - RD - 0.3
+	var j := [0]
+	var nc := 0
+	var nb := 0
+	for k in n:
+		var p := ring_at(r, k * tot / n, j)
+		if _north_cut(p[3]):
+			continue
+		var x: float = p[0]
+		var z: float = p[1]
+		cols.set_instance_transform(nc, Transform3D(Basis(), Vector3(x, HB + 1.3 + ch * 0.5, z)))
+		nc += 1
+		for yy in [[RB - 0.55, RF - 0.55], [HB + 1.6, RF - 0.95]]:
+			var A := Vector3(x, yy[0], z)
+			var B := Vector3(x - float(p[2]) * span, yy[1], z - float(p[3]) * span)
+			var bas := Basis.looking_at(B - A, Vector3.UP).scaled_local(Vector3(1.0, 1.0, A.distance_to(B)))
+			beams.set_instance_transform(nb, Transform3D(bas, (A + B) * 0.5))
+			nb += 1
+	cols.visible_instance_count = nc
+	beams.visible_instance_count = nb
+
+	# Drapeaux au bord du toit (pas dans le Dôme).
+	if kind != Arena.DOME:
+		var rf := ring(RD + 0.6)
+		var tf: float = rf[rf.size() - 1][4]
+		var nf := int(tf / 26.0)
+		var flag := PlaneMesh.new()
+		flag.size = Vector2(1.7, 1.05)
+		flag.subdivide_width = 10
+		flag.orientation = PlaneMesh.FACE_Z
+		flag.center_offset = Vector3(0.85, 0.4, 0.0)
+		var fm := ShaderMaterial.new()
+		fm.shader = preload("res://shaders/flag.gdshader")
+		var flags := _multimesh(flag, fm, nf, true)
+		var pole := CylinderMesh.new()
+		pole.top_radius = 0.05
+		pole.bottom_radius = 0.05
+		pole.height = 2.4
+		pole.radial_segments = 6
+		var poles := _multimesh(pole, steel, nf)
+		var FC := [0xff6a13, 0xd8301c, 0xf2c418, 0x2f6fa8, 0xf3ead8, 0x15703d]
+		var jf := [0]
+		var k2 := 0
+		for k in nf:
+			var p := ring_at(rf, k * tf / nf, jf)
+			if _north_cut(p[3]):
+				continue
+			var y := RF + 0.1
+			poles.set_instance_transform(k2, Transform3D(Basis(), Vector3(p[0], y + 1.2, p[1])))
+			var yaw := atan2(float(p[2]), float(p[3])) + PI * 0.5
+			flags.set_instance_transform(k2, Transform3D(Basis(Vector3.UP, yaw), Vector3(p[0], y + 1.3, p[1])))
+			flags.set_instance_color(k2, srgb(FC[k2 % FC.size()]))
+			k2 += 1
+		flags.visible_instance_count = k2
+		poles.visible_instance_count = k2
+
+	# Rampes de lampes sous le toit (Skatepark et Dôme).
+	if kind == Arena.SKATEPARK or kind == Arena.DOME:
+		var pts: Array = []
+		var ds := [-6.0, -14.0, -22.0, -30.0] if kind == Arena.DOME else [-8.0, -18.0, -28.0]
+		for dd: float in ds:
+			var rr := ring(dd)
+			var tt: float = rr[rr.size() - 1][4]
+			var y := RB + (RF - RB) * (DB + 0.6 - dd) / (DB + 0.6 - RD) - 0.75
+			var jj := [0]
+			var s2 := 0.0
+			while s2 < tt:
+				var p := ring_at(rr, s2, jj)
+				pts.append(Vector3(p[0], y, p[1]))
+				s2 += 11.0
+		var lm := BoxMesh.new()
+		lm.size = Vector3(2.4, 0.22, 0.9)
+		var lamps := _multimesh(lm, emissive_mat(0xfff0c8, 2.0), pts.size())
+		for i in pts.size():
+			var v: Vector3 = pts[i]
+			lamps.set_instance_transform(i, Transform3D(Basis(Vector3.UP, atan2(v.x, v.z)), v))
+
+
+func _build_dome() -> void:
+	# Murs jusqu'au plafond, talus extérieur, plafond à caissons et écran géant.
+	sweep([[[DB + 0.5, HB + 1.3], [DB + 0.6, HB + 7.4]]], concrete_mat(0x2c2a28), 4.0, true)
+	sweep([[[DB + 0.6, HB + 7.3], [DB + 20.0, 0.0]]], mat(0x3f5a26, 1.0), 4.0)
+	var W := 2.0 * (AX + DB + 1.5)
+	var D := 2.0 * (AZ + DB + 1.5)
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(W, D)
+	pm.flip_faces = true
+	var cm := concrete_mat(0x26272a, 0.85)
+	cm.metallic = 0.3
+	var ceil := MeshInstance3D.new()
+	ceil.mesh = pm
+	ceil.material_override = cm
+	ceil.position.y = HB + 7.5
+	ceil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ceil)
+	var nt := int(W / 9.0)
+	var tm := BoxMesh.new()
+	tm.size = Vector3(0.5, 1.1, D)
+	var truss := _multimesh(tm, mat(0x4a4c50, 0.6, 0.6), nt)
+	for k in nt:
+		truss.set_instance_transform(k, Transform3D(Basis(), Vector3(-W * 0.5 + (k + 0.5) * W / nt, HB + 6.85, 0.0)))
+	# Écran géant suspendu au centre.
+	var jm := StandardMaterial3D.new()
+	jm.albedo_texture = preload("res://assets/textures/jumbo.png")
+	jm.emission_enabled = true
+	jm.emission_texture = jm.albedo_texture
+	jm.emission_energy_multiplier = 0.9
+	var g := Node3D.new()
+	g.position = Vector3(0.0, HB + 0.6, 0.0)
+	add_child(g)
+	for i in 4:
+		var q := QuadMesh.new()
+		q.size = Vector2(10.0, 5.6)
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.material_override = jm
+		var yaw := i * PI * 0.5
+		mi.transform = Transform3D(Basis(Vector3.UP, yaw), Basis(Vector3.UP, yaw) * Vector3(0, 0, 5.0))
+		g.add_child(mi)
+	var frame := mat(0x1d1e21, 0.5, 0.6)
+	var cap := BoxMesh.new()
+	cap.size = Vector3(9.98, 0.1, 9.98)
+	for y in [2.8, -2.8]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = cap
+		mi.material_override = frame
+		mi.position.y = y
+		g.add_child(mi)
+	var low := CylinderMesh.new()
+	low.top_radius = 4.0
+	low.bottom_radius = 5.0
+	low.height = 1.6
+	low.radial_segments = 24
+	var lw := MeshInstance3D.new()
+	lw.mesh = low
+	lw.material_override = frame
+	lw.position.y = -3.6
+	g.add_child(lw)
+
+
+# ---------------------------------------------------------------- public
+
+func _build_crowd() -> void:
+	var TINTS := [0xc0392b, 0x2e5e8c, 0xe0b12b, 0xdedad0, 0x3f7a3a, 0x7a4a2a, 0x222222, 0xff6a13, 0x6b5b95, 0x1f8f8a]
+	var xf: Array[Transform3D] = []
+	var cols: Array[Color] = []
+	var signs: Array[Transform3D] = []
+	var spacing := 1.4 if AS > 1.0 else 1.0
+	for t in NT:
+		var dd := D0 + t * TD + TD * 0.5
+		var h := H0 + t * TR
+		var r := ring(dd)
+		var tot: float = r[r.size() - 1][4]
+		var j := [0]
+		var s := rng.randf_range(0.0, 0.6)
+		while s < tot:
+			var here := s
+			s += rng.randf_range(0.56, 0.74) * spacing
+			if rng.randf() < 0.13 + t * 0.012 + (0.2 if kind == Arena.SKATEPARK else 0.0):
+				continue
+			var p := ring_at(r, here, j)
+			if _north_cut(p[3]):
+				continue
+			var up := 1.45 if rng.randf() < 0.3 else 1.0
+			var yaw := atan2(-float(p[2]), -float(p[3])) + rng.randf_range(-0.3, 0.3)
+			var pos := Vector3(float(p[0]) + rng.randf_range(-0.1, 0.1), h + 0.3 * up + 0.02, float(p[1]) + rng.randf_range(-0.1, 0.1))
+			var b := Basis(Vector3.UP, yaw).scaled_local(Vector3(rng.randf_range(0.9, 1.1), up, 1.0))
+			xf.append(Transform3D(b, pos))
+			cols.append(srgb(_pick(TINTS)))
+			if rng.randf() < 0.06:
+				signs.append(Transform3D(Basis(Vector3.UP, yaw + rng.randf_range(-0.15, 0.15)), Vector3(pos.x, h + 0.6 * up + 0.16, pos.z)))
+
+	var q := QuadMesh.new()
+	q.size = Vector2(0.64, 1.1)
+	q.center_offset = Vector3(0.0, 0.25, 0.0)
+	var cm := ShaderMaterial.new()
+	cm.shader = preload("res://shaders/crowd.gdshader")
+	cm.set_shader_parameter("atlas", preload("res://assets/textures/crowd.png"))
+	_crowd_mats.append(cm)
+	var mm := _multimesh(q, cm, xf.size(), true)
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i])
+		mm.set_instance_color(i, cols[i])
+
+	# Pancartes : panneau + manche, case de l'atlas choisie par instance.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var W := 1.2
+	var H := W * 0.5
+	var S := 0.7
+	var board := [Vector3(-W / 2, S, 0.16), Vector3(W / 2, S, 0.16), Vector3(W / 2, S + H, 0.16), Vector3(-W / 2, S + H, 0.16)]
+	var buv := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+	for i in [0, 2, 1, 0, 3, 2]:
+		st.set_uv(buv[i])
+		st.add_vertex(board[i])
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.05, S + 0.15, 0.05)
+	var arr := bm.get_mesh_arrays()
+	var bv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var bi: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	for i in bi:
+		st.set_uv(Vector2(-1.0, -1.0))         # manche : couleur bois (voir shaders/sign.gdshader)
+		st.add_vertex(bv[i] + Vector3(0.0, (S + 0.15) * 0.5 - 0.1, 0.14))
+	st.generate_normals()
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/sign.gdshader")
+	sm.set_shader_parameter("atlas", preload("res://assets/textures/signs.png"))
+	_crowd_mats.append(sm)
+	var sg := _multimesh(st.commit(), sm, signs.size(), false, true)
+	for i in signs.size():
+		sg.set_instance_transform(i, signs[i].scaled_local(Vector3.ONE * rng.randf_range(0.9, 1.1)))
+		var c := rng.randi() % 16
+		sg.set_instance_custom_data(i, Color((c % 4) * 0.25, (c / 4) * 0.25, rng.randf(), 0.0))
+
+
+# ---------------------------------------------------------------- projecteurs, panneaux, pneus
+
+func _build_lights() -> void:
+	var CX := AX - AR
+	var CZ := AZ - AR
+	var R := AR + DB + 5.0
+	var k := 1.35 if AS > 1.0 else 1.0
+	var pole_m := mat(0x5a5a58, 0.6, 0.6, false)
+	var lamp_m := emissive_mat(0xfff0c8, 2.0)
+	var glow := GradientTexture2D.new()
+	glow.fill = GradientTexture2D.FILL_RADIAL
+	glow.fill_from = Vector2(0.5, 0.5)
+	glow.fill_to = Vector2(1.0, 0.5)
+	var gr := Gradient.new()
+	gr.set_color(0, Color(1.0, 0.94, 0.78, 1.0))
+	gr.set_color(1, Color(1.0, 0.78, 0.47, 0.0))
+	gr.add_point(0.25, Color(1.0, 0.82, 0.55, 0.6))
+	glow.gradient = gr
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var dome := kind == Arena.DOME
+			var x: float = sx * AX * 0.42 if dome else sx * (CX + R * 0.7071)
+			var z: float = sz * AZ * 0.42 if dome else sz * (CZ + R * 0.7071)
+			var ty := HB + 6.2 if dome else 32.4 * k
+			if not dome:
+				var cyl := CylinderMesh.new()
+				cyl.top_radius = 0.3
+				cyl.bottom_radius = 0.45
+				cyl.height = 32.0 * k
+				cyl.radial_segments = 8
+				var p := MeshInstance3D.new()
+				p.mesh = cyl
+				p.material_override = pole_m
+				p.position = Vector3(x, 16.0 * k, z)
+				add_child(p)
+			var hb := BoxMesh.new()
+			hb.size = Vector3(5.0, 2.4, 0.5)
+			var hd := MeshInstance3D.new()
+			hd.mesh = hb
+			hd.material_override = lamp_m
+			add_child(hd)
+			var tgt := Vector3(x * 0.3, 0.0, z * 0.3) if dome else Vector3.ZERO
+			hd.look_at_from_position(Vector3(x, ty, z), tgt, Vector3.UP)
+			var sp := Sprite3D.new()
+			sp.texture = glow
+			sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			sp.shaded = false
+			sp.no_depth_test = false
+			sp.pixel_size = 13.0 / 64.0
+			sp.modulate = Color(1, 1, 1, 0.9)
+			sp.position = Vector3(x, ty, z)
+			sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+			sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(sp)
+			var sm := StandardMaterial3D.new()
+			sm.albedo_texture = glow
+			sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			sm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			sm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+			sm.disable_fog = true
+			sp.material_override = sm
+
+
+func _build_signs() -> void:
+	if kind == Arena.DOME:
+		return
+	var sg := StandardMaterial3D.new()
+	sg.albedo_texture = preload("res://assets/textures/bigsign.png")
+	sg.emission_enabled = true
+	sg.emission_texture = sg.albedo_texture
+	sg.emission_energy_multiplier = 0.35
+	sg.roughness = 0.6
+	sg.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for s in [-1.0, 1.0]:
+		if kind == Arena.CLAIRIERE and s > 0.0:
+			continue
+		var q := QuadMesh.new()
+		q.size = Vector2(30.0, 3.75)
+		var a := MeshInstance3D.new()
+		a.mesh = q
+		a.material_override = sg
+		a.position = Vector3(0.0, RB + 2.3, s * (AZ + DB + 0.4))
+		a.rotation.y = PI if s > 0.0 else 0.0
+		add_child(a)
+		if kind != Arena.CLAIRIERE:
+			var q2 := QuadMesh.new()
+			q2.size = Vector2(18.0, 2.25)
+			var b := MeshInstance3D.new()
+			b.mesh = q2
+			b.material_override = sg
+			b.position = Vector3(s * (AX + DB + 0.4), RB + 1.6, 0.0)
+			b.rotation.y = -s * PI * 0.5
+			add_child(b)
+
+
+func _build_tires() -> void:
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.24
+	tm.outer_radius = 0.6
+	tm.rings = 16
+	tm.ring_segments = 8
+	var mm := _multimesh(tm, mat(0x151413, 0.95, 0.0, false), 36, false, false, true)
+	var i := 0
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			for k in 3:
+				for h in 3:
+					var a := (atan2(sz, sx) if kind == Arena.CLAIRIERE else atan2(sz * (AZ - AR), sx * (AX - AR))) + (k - 1) * 0.12
+					var cx: float = sx * (AX - AR) + cos(a) * (AR + 2.0)
+					var cz: float = sz * (AZ - AR) + sin(a) * (AR + 2.0)
+					mm.set_instance_transform(i, Transform3D(Basis(), Vector3(cx, BANK + 0.18 + h * 0.36, cz)))
+					i += 1
+
+
+# ---------------------------------------------------------------- alentours
+
+func _build_outskirts() -> void:
+	var city := kind == Arena.SKATEPARK or kind == Arena.DOME
+	var vil := kind == Arena.CLAIRIERE
+	var SD := DB + (21.0 if kind == Arena.DOME else 2.5)
+
+	# Sol autour de l'arène.
+	var outer := PlaneMesh.new()
+	var size := 700.0 * (1.25 if AS > 1.0 else 1.0)
+	outer.size = Vector2(size, size)
+	var om := mat(0x2a3419, 1.0, 0.0, false)
+	var g := MeshInstance3D.new()
+	g.mesh = outer
+	g.material_override = om
+	g.position.y = OY - 0.03
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(g)
+
+	# Route qui fait le tour.
+	sweep([[[SD + 2.0, OY + 0.012], [SD + 10.0, OY + 0.012]]], mat(0x39393b, 0.9), 8.0)
+
+	# Parkings remplis de voitures garées.
+	var parked: Array = []
+	var LD := AX + SD + 13.0 + 16.0
+	if not vil:
+		_lot(LD, 0.0, 2, 2.0 * AZ * 0.85, false, parked)
+		_lot(-LD, 0.0, 2, 2.0 * AZ * 0.85, false, parked)
+		_lot(0.0, AZ + SD + 29.0, 2, 2.0 * AX * 0.8, true, parked)
+	_lot(0.0, -(AZ + SD + 29.0), 2, 2.0 * AX * 0.8, true, parked)
+	var pcm := StandardMaterial3D.new()
+	pcm.vertex_color_use_as_albedo = true
+	pcm.roughness = 0.35
+	pcm.metallic = 0.45
+	var PC := [0xe8e8e8, 0xb8bcc0, 0x1a1a1c, 0x8a1c1c, 0x1f3a6e, 0x5a5f66, 0xc9c2b0, 0x2c4a2e, 0xd8d8d8, 0x2a2a2e, 0x9a7a2a]
+	var pc := _multimesh(_parked_car_mesh(), pcm, parked.size(), true)
+	for i in parked.size():
+		var p: Array = parked[i]
+		pc.set_instance_transform(i, Transform3D(Basis(Vector3.UP, p[2]), Vector3(p[0], OY + 0.02, p[1])))
+		pc.set_instance_color(i, srgb(_pick(PC)))
+
+	# Maisons et immeubles.
+	var H: Array = []
+	var B: Array = []
+	var cell := 20.0 if city else 17.0
+	var l0 := SD + 50.0
+	var l1 := SD + (122.0 if city else 106.0)
+	var gx := -AX - SD - 130.0
+	while gx <= AX + SD + 130.0:
+		var gz := -AZ - SD - 130.0
+		while gz <= AZ + SD + 130.0:
+			var x := gx + rng.randf_range(-2.0, 2.0)
+			var z := gz + rng.randf_range(-2.0, 2.0)
+			gz += cell
+			var dd := arena.sdf(x, z)
+			if dd < l0 or dd > l1:
+				continue
+			if vil and z > -AZ * 0.3:
+				continue
+			if _occupied(x, z, 9.0):
+				continue
+			if rng.randf() > (0.85 if city else 0.6 if vil else 0.62) * 0.85:
+				continue
+			if city or rng.randf() < (0.0 if vil else 0.22):
+				var w := rng.randf_range(10.0, 15.0)
+				var dp := rng.randf_range(10.0, 15.0)
+				var h := rng.randf_range(12.0, 36.0 if kind == Arena.DOME else 28.0) if city else rng.randf_range(9.0, 15.0)
+				B.append([x, z, w, dp, h, 0.0 if city else rng.randf_range(-0.2, 0.2)])
+				_occ.append([x, z, w / 2 + 2, dp / 2 + 2])
+			else:
+				var w := rng.randf_range(6.0, 9.0)
+				var dp := rng.randf_range(6.0, 8.5)
+				var h := rng.randf_range(3.2, 6.0)
+				H.append([x, z, w, dp, h, rng.randf_range(-0.6, 0.6) if vil else rng.randf_range(-0.15, 0.15)])
+				_occ.append([x, z, w / 2 + 3, dp / 2 + 3])
+		gx += cell
+	var box := _house_box_mesh()
+	var hm := StandardMaterial3D.new()
+	hm.albedo_texture = preload("res://assets/textures/fac_house_a.jpg")
+	hm.vertex_color_use_as_albedo = true
+	hm.roughness = 0.85
+	var bm := StandardMaterial3D.new()
+	bm.albedo_texture = preload("res://assets/textures/fac_block_a.jpg")
+	bm.vertex_color_use_as_albedo = true
+	bm.roughness = 0.75
+	var WC := [0xf1ead8, 0xe6d6b8, 0xd9c7a2, 0xf4f1ea, 0xc9b48f, 0xe9dfcf, 0xbfc4c6]
+	var RC := [0x8c3b24, 0x9a4a2c, 0x5a3a2e, 0x4a4f57, 0x7a3020]
+	var BC := [0xd8d4cc, 0xb9b6b0, 0x9c968c, 0xcfc1a8, 0x8e9499, 0xe2ddd2, 0x7d746a]
+	if not H.is_empty():
+		var hmm := _multimesh(box, hm, H.size(), true)
+		var rm := StandardMaterial3D.new()
+		rm.vertex_color_use_as_albedo = true
+		rm.roughness = 0.8
+		rm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var rmm := _multimesh(_roof_mesh(), rm, H.size(), true)
+		for i in H.size():
+			var b: Array = H[i]
+			hmm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, b[5]).scaled_local(Vector3(b[2], b[4], b[3])), Vector3(b[0], OY, b[1])))
+			hmm.set_instance_color(i, srgb(_pick(WC)))
+			rmm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, b[5]).scaled_local(Vector3(b[2] * 1.12, b[2] * 0.4, b[3] * 1.1)), Vector3(b[0], OY + b[4], b[1])))
+			rmm.set_instance_color(i, srgb(_pick(RC)))
+	if not B.is_empty():
+		var bmm := _multimesh(box, bm, B.size(), true)
+		for i in B.size():
+			var b: Array = B[i]
+			bmm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, b[5]).scaled_local(Vector3(b[2], b[4], b[3])), Vector3(b[0], OY, b[1])))
+			bmm.set_instance_color(i, srgb(_pick(BC)))
+	if vil and not H.is_empty():
+		# Clocher du village.
+		var c0: Array = H[H.size() / 2]
+		var tw := BoxMesh.new()
+		tw.size = Vector3(5.0, 17.0, 5.0)
+		var t := MeshInstance3D.new()
+		t.mesh = tw
+		t.material_override = concrete_mat(0xd9cdb4)
+		t.position = Vector3(float(c0[0]) + 9.0, OY + 8.5, c0[1])
+		add_child(t)
+		var sp := CylinderMesh.new()
+		sp.top_radius = 0.0
+		sp.bottom_radius = 3.7
+		sp.height = 11.0
+		sp.radial_segments = 4
+		var s := MeshInstance3D.new()
+		s.mesh = sp
+		s.material_override = mat(0x4a4f57, 0.7, 0.0, false)
+		s.position = Vector3(float(c0[0]) + 9.0, OY + 22.5, c0[1])
+		s.rotation.y = PI * 0.25
+		add_child(s)
+
+
+## Parking : ns rangées doubles de 16 m, longueur ll ; along_x = rangées dans l'axe x.
+func _lot(cx: float, cz: float, ns: int, ll: float, along_x: bool, parked: Array) -> void:
+	var lw := ns * 16.0
+	var nb := int(ll / 2.5)
+	ll = nb * 2.5
+	var th := PI * 0.5 if along_x else 0.0
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(lw, ll)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = preload("res://assets/textures/parking.png")
+	m.uv1_scale = Vector3(ns, ll / 10.0, 1.0)
+	m.roughness = 0.85
+	var mi := MeshInstance3D.new()
+	mi.mesh = pm
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.transform = Transform3D(Basis(Vector3.UP, th), Vector3(cx, OY + 0.02, cz))
+	add_child(mi)
+	var c := cos(th)
+	var sn := sin(th)
+	for k in ns:
+		for u0 in [2.5, 13.5]:
+			for j in nb:
+				if rng.randf() > 0.7:
+					continue
+				var u: float = -lw / 2 + k * 16.0 + u0
+				var w := -ll / 2 + (j + 0.5) * 2.5
+				parked.append([cx + u * c + w * sn, cz - u * sn + w * c, th + PI * 0.5 + (PI if u0 < 8.0 else 0.0) + rng.randf_range(-0.06, 0.06)])
+	_occ.append([cx, cz, (ll if along_x else lw) / 2, (lw if along_x else ll) / 2])
+
+
+## Voiture garée très simple : caisse, cabine, vitres et roues (couleur par sommet).
+static func _parked_car_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var parts := [[1.8, 0.62, 4.2, 0.0, 0.56, 0.0, "b"], [1.56, 0.5, 2.1, 0.0, 1.1, -0.25, "c"],
+		[0.3, 0.62, 0.62, 0.78, 0.31, 1.32, "w"], [0.3, 0.62, 0.62, -0.78, 0.31, 1.32, "w"],
+		[0.3, 0.62, 0.62, 0.78, 0.31, -1.32, "w"], [0.3, 0.62, 0.62, -0.78, 0.31, -1.32, "w"]]
+	for p in parts:
+		var bm := BoxMesh.new()
+		bm.size = Vector3(p[0], p[1], p[2])
+		var arr := bm.get_mesh_arrays()
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		for i in idx:
+			var n := nrm[i]
+			var c := 1.0
+			if p[6] == "w":
+				c = 0.05
+			elif p[6] == "c":
+				c = 1.0 if n.y > 0.5 else 0.1     # vitres sombres, toit peint
+			elif n.y < -0.5:
+				c = 0.15
+			st.set_color(Color(c, c, c))
+			st.set_normal(n)
+			st.add_vertex(v[i] + Vector3(p[3], p[4], p[5]))
+	return st.commit()
+
+
+## Cube de 1 m posé au sol ; chaque façade reçoit toute la texture, le dessus une couleur unie.
+static func _house_box_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var faces := [
+		[Vector3(0, 0, 1), Vector3(1, 0, 0)], [Vector3(0, 0, -1), Vector3(-1, 0, 0)],
+		[Vector3(1, 0, 0), Vector3(0, 0, -1)], [Vector3(-1, 0, 0), Vector3(0, 0, 1)],
+		[Vector3(0, 1, 0), Vector3(1, 0, 0)],
+	]
+	for f in faces:
+		var n: Vector3 = f[0]
+		var t: Vector3 = f[1]
+		var up := Vector3.UP if absf(n.y) < 0.5 else Vector3(0, 0, -1)
+		var c := Vector3(0, 0.5, 0) + n * 0.5
+		var corners := [c - t * 0.5 - up * 0.5, c + t * 0.5 - up * 0.5, c + t * 0.5 + up * 0.5, c - t * 0.5 + up * 0.5]
+		var uvs := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+		if n.y > 0.5:
+			uvs = [Vector2(0.5, 0.02), Vector2(0.5, 0.02), Vector2(0.5, 0.02), Vector2(0.5, 0.02)]
+		for i in [0, 2, 1, 0, 3, 2]:
+			st.set_normal(n)
+			st.set_color(Color.WHITE)
+			st.set_uv(uvs[i])
+			st.add_vertex(corners[i])
+	return st.commit()
+
+
+## Toit à deux pans (prisme), 1 m de large, de long et de haut.
+static func _roof_mesh() -> ArrayMesh:
+	var v := [-.5, 0, -.5, 0, 1, -.5, 0, 1, .5, -.5, 0, -.5, 0, 1, .5, -.5, 0, .5, .5, 0, -.5, .5, 0, .5, 0, 1, .5, .5, 0, -.5,
+		0, 1, .5, 0, 1, -.5, -.5, 0, .5, 0, 1, .5, .5, 0, .5, -.5, 0, -.5, .5, 0, -.5, 0, 1, -.5]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in v.size() / 3:
+		st.set_color(Color.WHITE)
+		st.add_vertex(Vector3(v[i * 3], v[i * 3 + 1], v[i * 3 + 2]))
+	st.generate_normals()
+	return st.commit()
+
+
+func _build_trees() -> void:
+	var n := 140 if AS > 1.0 else 100
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = 2.6
+	cone.height = 9.0
+	cone.radial_segments = 7
+	cone.rings = 1
+	var mm := _multimesh(cone, mat(0x1f3318, 1.0, 0.0, false), n)
+	var k := 0
+	for i in n:
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(AX + DB + 28.0, AX + DB + 120.0)
+		var x := cos(a) * r
+		var z := sin(a) * r * 0.8
+		if _occupied(x, z, 1.0):
+			continue
+		var s := rng.randf_range(0.8, 1.6)
+		mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * s), Vector3(x, OY + 4.5 * s, z)))
+		k += 1
+	mm.visible_instance_count = k
+
+
+## Forêt de la Clairière, du côté nord (sapins et feuillus).
+func _build_forest() -> void:
+	var NTR := 640
+	var trunk := CylinderMesh.new()
+	trunk.top_radius = 0.18
+	trunk.bottom_radius = 0.28
+	trunk.height = 3.0
+	trunk.radial_segments = 6
+	trunk.rings = 1
+	var con := CylinderMesh.new()
+	con.top_radius = 0.0
+	con.bottom_radius = 2.2
+	con.height = 5.5
+	con.radial_segments = 8
+	con.rings = 1
+	var bush := SphereMesh.new()
+	bush.radius = 2.4
+	bush.height = 4.8
+	bush.radial_segments = 8
+	bush.rings = 4
+	var leaf := mat(0xffffff, 0.95, 0.0, false)
+	leaf.vertex_color_use_as_albedo = true      # couleur de chaque arbre (MultiMesh)
+	var trk := _multimesh(trunk, mat(0x4a3524, 1.0, 0.0, false), NTR, false, false, true)
+	var cm := _multimesh(con, leaf, NTR * 2, true, false, true)
+	var bm := _multimesh(bush, leaf, NTR, true, false, true)
+	var gC := [0x1f3d1c, 0x2a4a22, 0x233a1a, 0x34562a, 0x1b331a]
+	var gR := [0x3e6b2c, 0x4f7a30, 0x5c7d2a, 0x6b8a33, 0x3a5e28]
+	var nc := 0
+	var nr := 0
+	for i in NTR:
+		var a := rng.randf() * PI * 1.06 - 0.03
+		var r := AR + 4.5 + pow(rng.randf(), 0.85) * 64.0
+		var x := cos(a) * r
+		var z := sin(a) * r
+		var k0 := rng.randf_range(0.75, 1.35)
+		trk.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * k0), Vector3(x, 1.5 * k0, z)))
+		if rng.randf() < 0.6:
+			for k in 2:
+				var k2 := k0 * (1.0 - k * 0.3)
+				var b := Basis(Vector3.UP, rng.randf() * 6.0).scaled_local(Vector3(k2, k0 * (1.0 - k * 0.15), k2))
+				cm.set_instance_transform(nc, Transform3D(b, Vector3(x, (3.6 + k * 2.4) * k0, z)))
+				cm.set_instance_color(nc, srgb(_pick(gC)))
+				nc += 1
+		else:
+			var b := Basis.from_euler(Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * 6.0, 0.0))
+			b = b.scaled_local(Vector3(k0 * rng.randf_range(0.9, 1.2), k0 * rng.randf_range(0.85, 1.1), k0 * rng.randf_range(0.9, 1.2)))
+			bm.set_instance_transform(nr, Transform3D(b, Vector3(x, 4.2 * k0, z)))
+			bm.set_instance_color(nr, srgb(_pick(gR)))
+			nr += 1
+	cm.visible_instance_count = nc
+	bm.visible_instance_count = nr
