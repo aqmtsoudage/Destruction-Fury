@@ -28,6 +28,7 @@ var hb := false
 var rev_at := 40.0
 var rev := false
 var thr := 1.0
+var ih := 0.0             # temps depuis que l'objet Nawak est en réserve
 
 
 func _init(p_car: Car, p_arena: Arena, diff: String) -> void:
@@ -99,6 +100,8 @@ func think(cars: Array[Car], dt: float) -> void:
 	var dz := tz - z
 	var d := Vector2(dx, dz).length()
 	var nose := _wrap(atan2(dx, dz) - h)
+	if car.item != "" and Nawak.inst:
+		_use_item(cars, d, nose, h, dt)
 
 	# Temps passé collé à une autre voiture à basse vitesse.
 	var nd := 1e9
@@ -178,3 +181,37 @@ func _unstick() -> void:
 	un_t = randf_range(0.9, 1.6)
 	un_rev = car.gear > 0
 	un_st = -1.0 if randf() < 0.5 else 1.0
+
+
+## Mode Nawak : utilise l'objet au bon moment (Car.think du jeu web).
+func _use_item(cars: Array[Car], d: float, nose: float, h: float, dt: float) -> void:
+	ih += dt
+	var use := false
+	match car.item:
+		"fl":
+			use = d < 10.0 and absf(nose) < 0.4
+		"gr":
+			use = d > 9.0 and d < 30.0 and absf(nose) < 0.3
+		"tb":
+			use = d > 16.0 and absf(nose) < 0.35
+		"rp":
+			use = car.hp < 65.0
+		"ms":
+			use = d > 6.0 and d < 38.0 and absf(nose) < 0.1
+		"mt":
+			use = d > 8.0 and d < 48.0 and absf(nose) < 1.2
+		_:
+			# Huile et TNT : lâchées quand quelqu'un suit de près, ou au bout de 6 s.
+			for c in cars:
+				if c == car or not c.alive:
+					continue
+				var ddx := c.global_position.x - car.global_position.x
+				var ddz := c.global_position.z - car.global_position.z
+				if ddx * ddx + ddz * ddz < 225.0 and absf(_wrap(atan2(ddx, ddz) - h)) > 2.4:
+					use = true
+					break
+			if ih > 6.0:
+				use = true
+	if use and ih > 0.6:
+		ih = 0.0
+		Nawak.inst.use_item(car)

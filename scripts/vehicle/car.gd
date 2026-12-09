@@ -14,7 +14,6 @@ const ROLL_K := 0.55      # part de la hauteur du centre de gravité qui fait ro
 const LAYER_WORLD := 1
 const LAYER_CARS := 2
 const ZONE_K := [0.82, 0.42, 0.62, 0.62]   # part des dégâts d'une zone qui touche le moteur (hp)
-const RES := 1.0          # résistance générale (3 en mode Nawak, étape 5)
 
 ## Émis quand la voiture est éliminée. by = responsable (ou null), dq = disqualifiée (règle des 60 s).
 signal eliminated(car: Car, by: Car, dq: bool)
@@ -71,6 +70,19 @@ var last_hit_t := 0.0     # dernier contact avec un adversaire (règle des 60 s)
 var last_by: Car = null
 var last_by_t := -99.0
 var place := 0
+# --- modes (étape 5)
+var fury := false         # équipement Fury : bélier, blindage, pots à flammes
+var nawak := false        # mode Nawak : bonus et armes
+var res := 1.0            # résistance générale : tous les dégâts sont divisés par res (3 en Nawak)
+var ram := false          # bélier encore en place
+var flame_pipes: Array = []   # pots Fury : [sortie, direction] dans le repère du véhicule
+var item := ""            # objet Nawak en réserve ("" = aucun)
+var fl_t := 0.0           # lance-flammes en cours (s)
+var burn_t := 0.0         # brûlé par un lance-flammes (s)
+var turbo := 0.0          # turbo en cours (s)
+var wet := 0.0            # dans une flaque d'huile (0 à 1)
+var _in_pud := false
+var _fl_acc := 0.0
 ## Contacts du dernier pas de physique, lus par main.gd : [{other, pos, normal}],
 ## et vitesses juste avant ce pas (avant que le choc ne les modifie).
 var contacts: Array[Dictionary] = []
@@ -111,8 +123,11 @@ var interior: Array[Node3D] = []
 
 
 ## Monte le véhicule. À appeler avant add_child().
-func setup(id: String, p_arena: Arena, color: Color) -> void:
+func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 	type_id = id
+	fury = mode == "fury"
+	nawak = mode == "nawak"
+	res = 3.0 if nawak else 1.0
 	arena = p_arena
 	paint_color = color
 	var t: Dictionary = VehicleTypes.TYPES[id]
@@ -166,6 +181,15 @@ func setup(id: String, p_arena: Arena, color: Color) -> void:
 	_build_collision(t, m)
 	_build_model()
 	_build_wheels(t)
+	if fury:
+		ModeKit.build_fury(self)
+		# Peinture mate, rouille et peinture de guerre.
+		damage.paint.set_shader_parameter("paint_metallic", 0.3)
+		damage.paint.set_shader_parameter("paint_roughness", 0.7)
+		damage.paint.set_shader_parameter("clearcoat_amount", 0.0)
+		damage.paint.set_shader_parameter("rust_amount", 1.0)
+	elif nawak:
+		ModeKit.build_eyes(self)
 
 
 func _build_collision(t: Dictionary, m: Dictionary) -> void:
@@ -386,8 +410,17 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	mud = (m_f + m_r) * 0.5
 	tar = (t_f + t_r) * 0.5
 	var tfk: Array = VehicleTypes.TFK
-	var mu_f: float = _surf(m_f, t_f) * (0.5 if (lost[0] or lost[1]) else 1.0) * (tfk[tf[0]] + tfk[tf[1]]) * 0.5
-	var mu_r: float = _surf(m_r, t_r) * (0.5 if (lost[2] or lost[3]) else 1.0) * (tfk[tf[2]] + tfk[tf[3]]) * 0.5
+	# Flaque d'huile (Nawak) : la voiture part en glissade en y entrant.
+	wet = Nawak.inst.wet_at(origin.x, origin.z) if (nawak and Nawak.inst) else 0.0
+	var air0 := gnd < 0.05
+	if wet > 0.5 and not _in_pud and not air0:
+		_in_pud = true
+		av += up * (-1.0 if randf() < 0.5 else 1.0) * (1.2 + absf(lv.dot(xf.basis.z)) * 0.07)
+	elif wet < 0.1:
+		_in_pud = false
+	var oil := 1.0 - 0.72 * wet
+	var mu_f: float = oil * _surf(m_f, t_f) * (0.5 if (lost[0] or lost[1]) else 1.0) * (tfk[tf[0]] + tfk[tf[1]]) * 0.5
+	var mu_r: float = oil * _surf(m_r, t_r) * (0.5 if (lost[2] or lost[3]) else 1.0) * (tfk[tf[2]] + tfk[tf[3]]) * 0.5
 	var n_tot := nf + nr
 
 	# ---------------------------------------------------------- moteur et boîte automatique
@@ -499,6 +532,9 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		st.apply_force(fw * fx_r + rg * fy_r, p_r + lift - origin)
 	var lat := -vr * absf(vr) * cd * 2.0
 	st.apply_central_force(fw * f_o + rg * lat)
+	# Turbo (Nawak) : forte poussée vers l'avant tant que les roues touchent le sol.
+	if turbo > 0.0 and not air:
+		lv += fw * 12.0 * dt
 
 	# ---------------------------------------------------------- aides arcade (comme le jeu web)
 	# Le lacet suit la trajectoire imposée par le braquage, plus ou moins vite selon l'adhérence.
@@ -507,13 +543,13 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		var w_max := mu * G * 1.7 / maxf(spd, 2.5)
 		var w_k := clampf(-vf * tan(delta) / wb, -w_max, w_max)
 		var er := absf(w_k - yaw)
-		var ny := yaw + (w_k - yaw) * minf(1.0, dt * 6.0 * clampf(1.4 - er * 0.3, 0.25, 1.0) * (1.0 - spin * 0.3))
+		var ny := yaw + (w_k - yaw) * minf(1.0, dt * 6.0 * (1.0 - 0.8 * wet) * clampf(1.4 - er * 0.3, 0.25, 1.0) * (1.0 - spin * 0.3))
 		av += gup * (ny - yaw)
 		yaw = ny
 	# La glissade latérale s'amortit (moins dans la boue, plus sur le goudron).
 	if not air and not (act and in_hb):
 		var v2 := lv.dot(rg)
-		var k2 := (1.0 - exp(-dt * (4.5 if act else 2.5) * (1.0 - mud * 0.45) * (1.0 + tar * 0.4) * clampf(1.0 - spin * 0.3, 0.4, 1.0))) * minf(1.0, gnd)
+		var k2 := (1.0 - exp(-dt * (4.5 if act else 2.5) * (1.0 - 0.85 * wet) * (1.0 - mud * 0.45) * (1.0 + tar * 0.4) * clampf(1.0 - spin * 0.3, 0.4, 1.0))) * minf(1.0, gnd)
 		lv -= rg * v2 * k2
 	if not air:
 		av -= gup * yaw * 0.35 * dt
@@ -579,6 +615,49 @@ func _physics_process(dt: float) -> void:
 			p.rotation.y = -delta if w["front"] else 0.0
 			(p.get_child(0) as Node3D).rotation.x = w["spin"]
 			p.visible = not lost[i]
+	if Fx.inst and (fury or nawak):
+		_mode_fx(dt)
+
+
+## Flammes des modes : pots Fury, lance-flammes, voiture qui brûle, turbo.
+func _mode_fx(dt: float) -> void:
+	var fx := Fx.inst
+	var xf := global_transform
+	var v := linear_velocity
+	var t: Dictionary = VehicleTypes.TYPES[type_id]
+	if alive and not flame_pipes.is_empty():
+		# Les pots crachent du feu à pleine charge, et beaucoup au passage des rapports.
+		var pr := ((40.0 if shift_t > 0.0 else 16.0) if engine_load > 0.55 else 1.2) * dt
+		for f in flame_pipes:
+			if randf() < pr:
+				var d: Vector3 = xf.basis * (f[1] as Vector3)
+				var s := randf_range(4.0, 7.0)
+				fx.fire.emit(xf * (f[0] as Vector3), v + d * s + Vector3(randf_range(-0.4, 0.4), randf_range(0.0, 1.0), randf_range(-0.4, 0.4)),
+					randf_range(0.14, 0.28), randf_range(0.3, 0.55), -0.25, Color(1.0, 0.5 + randf() * 0.35, 0.12, 1.0), -1.0)
+	if not nawak:
+		return
+	var k60 := dt * 60.0
+	if fl_t > 0.0 and alive:
+		_fl_acc += 180.0 * dt
+		var src := xf * Vector3(0.0, float(t["ride"]) + float(t["H"]) * 0.6, float(t["L"]) * 0.5 + 0.25)
+		var fw := xf.basis.z
+		var h := atan2(fw.x, fw.z)
+		while _fl_acc >= 1.0:
+			_fl_acc -= 1.0
+			var a2 := h + randf_range(-0.14, 0.14)
+			var s2 := randf_range(12.0, 17.0)
+			fx.fire.emit(src, Vector3(v.x + sin(a2) * s2, randf_range(-0.5, 1.5), v.z + cos(a2) * s2),
+				randf_range(0.35, 0.55), randf_range(0.35, 0.6), 1.6, Color(1.0, randf_range(0.45, 0.75), 0.12, 1.0), -1.5)
+	if burn_t > 0.0 and randf() < 0.6 * k60:
+		var W: float = t["W"]
+		var L: float = t["L"]
+		fx.fire.emit(xf * Vector3(randf_range(-W * 0.3, W * 0.3), float(t["ride"]) + float(t["H"]), randf_range(-L * 0.3, L * 0.3)),
+			Vector3(v.x * 0.5, randf_range(1.0, 2.5), v.z * 0.5), randf_range(0.3, 0.6), randf_range(0.3, 0.5), 0.8,
+			Color(1.0, randf_range(0.4, 0.7), 0.1, 1.0), -1.0)
+	if turbo > 0.0 and alive and randf() < k60:
+		fx.fire.emit(xf * Vector3(randf_range(-0.3, 0.3), float(t["ride"]) + 0.3, -float(t["L"]) * 0.5 - 0.2),
+			Vector3(v.x * 0.6 + randf_range(-0.5, 0.5), randf_range(0.0, 0.6), v.z * 0.6 + randf_range(-0.5, 0.5)),
+			randf_range(0.15, 0.3), randf_range(0.3, 0.5), -0.2, Color(1.0, randf_range(0.55, 0.8), 0.2, 1.0), 0.0)
 
 
 # ================================================================ dégâts (étape 2)
@@ -618,7 +697,12 @@ func zone_at(p: Vector3) -> int:
 func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZERO) -> void:
 	var zone := zone_at(p)
 	var zf: float = ZONE_K[zone]
-	var d := e / (armor * pow(mass_kg, 0.32) * 205.0 * RES) * (0.75 if wall else 1.0)
+	var d := e / (armor * pow(mass_kg, 0.32) * 205.0 * res) * (0.75 if wall else 1.0) / (1.15 if fury else 1.0)
+	# Bélier Fury : il protège l'avant de son porteur et fait plus mal à celui qu'il percute.
+	if ram and zone == 0:
+		d *= 0.8
+	if o and o.ram and o.zone_at(p) == 0:
+		d *= 1.25
 	var df: Dictionary = VehicleTypes.DIFFS[difficulty]
 	if is_player:
 		d *= df["take"]
@@ -667,7 +751,7 @@ func body_hit(p: Vector3, v: float) -> void:
 	if not alive:
 		return
 	var e := 0.5 * mass_kg * v * v
-	var d := minf(7.0, 0.4 + e / 22000.0) / RES
+	var d := minf(7.0, 0.4 + e / 22000.0) / res
 	var zone := zone_at(p)
 	hp -= d
 	dmg_tot += d
@@ -680,7 +764,7 @@ func body_hit(p: Vector3, v: float) -> void:
 func land(v: float) -> void:
 	if v <= 7.5 or not alive:
 		return
-	var d := (v - 7.5) * 1.5 / RES
+	var d := (v - 7.5) * 1.5 / res
 	hp -= d
 	dmg_tot += d
 	for k in 4:

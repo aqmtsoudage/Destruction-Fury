@@ -8,6 +8,7 @@ const NAMES := ["Poursuite", "Proche", "Aérienne", "Cockpit"]
 var target: Car
 var arena: Arena
 var mode := 0
+var shake := 0.0          # secousse (explosions du mode Nawak), retombe toute seule
 var _pos := Vector3.ZERO
 var _look := Vector3.ZERO
 var _heading := 0.0
@@ -98,3 +99,6 @@ func _process(dt: float) -> void:
 	global_position = _pos
 	if _pos.distance_to(_look) > 0.01:
 		look_at(_look, Vector3.UP)
+	if shake > 0.01:
+		global_position += Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake * 0.35
+		shake *= exp(-dt * 6.0)

@@ -18,6 +18,7 @@ const ACTIONS := {
 	"camera": [KEY_C],
 	"pause": [KEY_ESCAPE],
 	"reset_car": [KEY_R],
+	"use_item": [KEY_E, KEY_SHIFT],   # objet du mode Nawak
 }
 
 
