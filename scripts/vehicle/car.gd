@@ -1,0 +1,503 @@
+class_name Car
+extends RigidBody3D
+## Véhicule pilotable : RigidBody3D, une suspension par rayon pour chaque roue, et le modèle
+## de pneus / moteur / boîte du jeu web (Car.step et Car.vert dans reference/web/index.html).
+##
+## Repère du véhicule : origine au sol, à l'aplomb du centre de gravité ; avant vers +Z,
+## gauche vers +X, haut vers +Y. Roues : 0 avant gauche, 1 avant droite, 2 arrière gauche,
+## 3 arrière droite.
+
+const G := 9.81
+const S0 := 0.1           # tassement statique de la suspension (m)
+const RAY_UP := 0.35      # le rayon part 35 cm au-dessus du centre de la roue au repos
+const ROLL_K := 0.55      # part de la hauteur du centre de gravité qui fait rouler / tanguer la caisse
+const LAYER_WORLD := 1
+const LAYER_CARS := 2
+
+var type_id := "rc"
+var arena: Arena
+var paint_color := Color(0.5, 0.03, 0.02)
+
+# --- commandes (écrites par le joueur ou, plus tard, par l'IA)
+var in_steer := 0.0
+var in_thr := 0.0
+var in_brk := 0.0
+var in_hb := false
+
+# --- état
+var alive := true
+var hp := 100.0
+var zd := [0.0, 0.0, 0.0, 0.0]          # dégâts par zone : avant, arrière, gauche, droite (étape 2)
+var wd := [0.0, 0.0, 0.0, 0.0]          # dégâts par roue
+var tf := [0, 0, 0, 0]                  # état des pneus (0 intact, 1 abîmé, 2 crevé)
+var lost := [false, false, false, false]  # roue arrachée
+var steer := 0.0
+var delta := 0.0          # angle de braquage des roues avant (rad, positif = à droite)
+var gear := 1             # -1 = marche arrière
+var rpm := 800.0
+var shift_t := 0.0
+var spin := 0.0           # patinage des roues motrices (0 à 2)
+var mis_t := 0.0          # ratés moteur
+var engine_load := 0.0
+var gnd := 1.0            # appui au sol (1 = poids normal)
+var mud := 0.0
+var tar := 0.0
+var speed := 0.0          # vitesse longitudinale (m/s, négative en marche arrière)
+var flip_t := 0.0
+var pw := 1.0             # puissance (difficulté de l'IA, turbo...)
+
+# --- caractéristiques (copiées depuis VehicleTypes au montage)
+var mass_kg := 1000.0
+var wr := 0.34            # rayon de roue
+var ww := 0.28            # largeur de roue
+var wb := 2.7             # empattement
+var a := 1.3              # centre de gravité -> essieu avant
+var b := 1.3              # centre de gravité -> essieu arrière
+var wx := 0.8             # demi-voie
+var hcg := 0.6            # hauteur du centre de gravité
+var gears: Array = []
+var fin := 4.0
+var tq_max := 500.0
+var idle := 800.0
+var red := 6000.0
+var grip := 1.0
+var mud_grip := 1.0
+var steer_k := 0.72
+var cd := 0.4
+var drive_type := "rwd"
+var drv := {}
+
+var wheels: Array[Dictionary] = []
+var model: Node3D
+var interior: Array[Node3D] = []
+
+
+## Monte le véhicule. À appeler avant add_child().
+func setup(id: String, p_arena: Arena, color: Color) -> void:
+	type_id = id
+	arena = p_arena
+	paint_color = color
+	var t: Dictionary = VehicleTypes.TYPES[id]
+	var m: Dictionary = VehicleTypes.meta(id)
+	name = "Car_" + id
+	mass_kg = t["mass"]
+	wr = t["wr"]
+	ww = t["ww"]
+	wb = t["wb"]
+	b = float(t["cgF"]) * wb
+	a = wb - b
+	if m.has("axles"):
+		a = m["axles"][0]
+		b = -float(m["axles"][1])
+	wx = m.get("wx", float(t["W"]) * 0.5 - ww * 0.3)
+	hcg = t["hcg"]
+	gears = t["gears"]
+	fin = t["fin"]
+	tq_max = t["tq"]
+	idle = t["idle"]
+	red = t["red"]
+	grip = t["grip"]
+	mud_grip = t["mudGrip"]
+	steer_k = t["steer"]
+	cd = t["cd"]
+	drive_type = t["drive"]
+	drv = VehicleTypes.DRV[drive_type]
+	rpm = idle
+
+	# Corps rigide
+	mass = mass_kg
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	center_of_mass = Vector3(0.0, hcg, 0.0)
+	var L: float = t["L"]
+	var W: float = t["W"]
+	var H: float = float(t["H"]) + float(t["cabH"])
+	inertia = Vector3(mass_kg * (H * H + L * L) / 12.0, mass_kg * (L * L + W * W) / 12.0 * 1.15, mass_kg * (W * W + H * H) / 12.0)
+	can_sleep = false
+	continuous_cd = true
+	collision_layer = LAYER_CARS
+	collision_mask = LAYER_WORLD | LAYER_CARS
+	var pm := PhysicsMaterial.new()
+	pm.friction = 0.45
+	pm.bounce = 0.05
+	physics_material_override = pm
+
+	_build_collision(t, m)
+	_build_model()
+	_build_wheels(t)
+
+
+func _build_collision(t: Dictionary, m: Dictionary) -> void:
+	var L: float = t["L"]
+	var W: float = t["W"]
+	var ride: float = t["ride"]
+	var belt: float = ride + float(t["H"])
+	if m.has("belt"):
+		belt = m["belt"][0]
+	var top: float = belt + float(t["cabH"])
+	var boxes: Dictionary = m.get("boxes", {})
+	# Caisse basse : toute la longueur, du bas de caisse à la ceinture de caisse.
+	_add_box(Vector3(W * 0.98, belt - ride - 0.05, L * 0.98), Vector3(0.0, (belt + ride + 0.05) * 0.5, 0.0))
+	# Cabine : largeur de cabine, longueur des vitres.
+	if m.has("cab") and boxes.has("glass"):
+		var cab: Dictionary = m["cab"]
+		var g: Array = boxes["glass"]
+		top = cab["yt"]
+		var z0: float = g[2]
+		var z1: float = g[5]
+		_add_box(Vector3(float(cab["w"]), top - belt, z1 - z0), Vector3(0.0, (top + belt) * 0.5, (z0 + z1) * 0.5))
+	else:
+		_add_box(Vector3(W * 0.8, top - belt, L * 0.45), Vector3(0.0, (top + belt) * 0.5, 0.0))
+	# Caisson des camions (fourgon) si présent.
+	if boxes.has("cargo"):
+		var c: Array = boxes["cargo"]
+		var size := Vector3(float(c[3]) - float(c[0]), float(c[4]) - belt, float(c[5]) - float(c[2]))
+		_add_box(size, Vector3((float(c[0]) + float(c[3])) * 0.5, (float(c[4]) + belt) * 0.5, (float(c[2]) + float(c[5])) * 0.5))
+
+
+func _add_box(size: Vector3, pos: Vector3) -> void:
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(maxf(size.x, 0.1), maxf(size.y, 0.1), maxf(size.z, 0.1))
+	cs.shape = box
+	cs.position = pos
+	add_child(cs)
+
+
+func _build_model() -> void:
+	var scene: PackedScene = load("res://assets/vehicles/%s.glb" % type_id)
+	model = scene.instantiate()
+	add_child(model)
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = paint_color
+	paint.metallic = 0.35
+	paint.roughness = 0.32
+	paint.clearcoat_enabled = true
+	paint.clearcoat = 1.0
+	paint.vertex_color_use_as_albedo = true
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED   # visible de l'intérieur (vue cockpit)
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var parts := String(mi.name).split("__")
+		if parts.size() < 3:
+			continue
+		if parts[0] == "int":
+			mi.visible = false
+			interior.append(mi)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if parts[2] == "paint":
+			mi.material_override = paint
+
+
+func _build_wheels(t: Dictionary) -> void:
+	var mesh := WheelMesh.get_mesh(wr, ww)
+	var tandem: bool = t.get("tandem", false)
+	for i in 4:
+		var front := i < 2
+		var side := 1.0 if i % 2 == 0 else -1.0
+		var z := a if front else -b
+		var w := {"x": wx * side, "z": z, "front": front, "contact": false, "y": wr, "dist": 0.0,
+			"force": 0.0, "spin": 0.0, "nodes": []}
+		var zs := [z]
+		if tandem and not front:
+			zs = [z + 0.7, z - 0.7]
+		for zz in zs:
+			var pivot := Node3D.new()
+			pivot.position = Vector3(wx * side, wr, zz)
+			var mi := MeshInstance3D.new()
+			mi.mesh = mesh
+			pivot.add_child(mi)
+			add_child(pivot)
+			w["nodes"].append(pivot)
+		wheels.append(w)
+
+
+## Montre l'habitacle (vue cockpit).
+func set_interior_visible(v: bool) -> void:
+	for n in interior:
+		n.visible = v
+
+
+## Position de l'œil du pilote dans le repère du véhicule (vue cockpit).
+func eye_position() -> Vector3:
+	var m: Dictionary = VehicleTypes.meta(type_id)
+	if not m.has("cab"):
+		return Vector3(0.35, hcg + 0.6, 0.0)
+	var cab: Dictionary = m["cab"]
+	var yb: float = cab["yb"]
+	var yt: float = cab["yt"]
+	var zf: float = cab["zf"]
+	var rf: float = cab["rf"]
+	return Vector3(float(cab["w"]) * 0.5 * 0.42, yb + (yt - yb) * 0.62, zf - rf * 0.62 - 0.72)
+
+
+## Remet la voiture sur ses roues à l'endroit où elle se trouve (touche R).
+func reset_upright() -> void:
+	var p := global_position
+	var fwd := global_basis.z
+	fwd.y = 0.0
+	if fwd.length() < 0.1:
+		fwd = Vector3.FORWARD
+	var y := (arena.height_at(p.x, p.z) if arena else p.y) + 0.6
+	global_transform = Transform3D(Basis.looking_at(-fwd.normalized(), Vector3.UP), Vector3(p.x, y, p.z))
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	flip_t = 0.0
+	reset_physics_interpolation()
+
+
+static func _sgn(v: float) -> float:
+	return -1.0 if v < 0.0 else 1.0
+
+
+func _surf(mm: float, tt: float) -> float:
+	return lerpf((1.0 - 0.3 * mm) * lerpf(1.0, mud_grip, mm), 1.3, tt) * grip
+
+
+func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
+	var dt := st.step
+	var xf := st.transform
+	var up := xf.basis.y
+	var origin := xf.origin
+	var com := origin + st.center_of_mass
+	var lv := st.linear_velocity
+	var av := st.angular_velocity
+	var m := mass_kg
+	var space := st.get_space_state()
+	var wf := clampf((up.y - 0.3) / 0.25, 0.0, 1.0)   # roues inefficaces quand la voiture est couchée
+
+	# ---------------------------------------------------------- suspension (un rayon par roue)
+	var ytop := wr + RAY_UP
+	var k_a := m * G / (2.0 * S0 * wb)
+	var fw_sum := 0.0
+	var nf := 0.0
+	var nr := 0.0
+	var n_sum := Vector3.ZERO
+	for i in 4:
+		var w: Dictionary = wheels[i]
+		var front: bool = w["front"]
+		var from := xf * Vector3(w["x"], ytop, w["z"])
+		var to := from - up * (ytop + S0)
+		w["contact"] = false
+		w["y"] = wr - S0
+		if lost[i] or wf <= 0.0:
+			continue
+		var q := PhysicsRayQueryParameters3D.create(from, to, LAYER_WORLD | LAYER_CARS, [get_rid()])
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			continue
+		var hp_pos: Vector3 = hit["position"]
+		var dist := from.distance_to(hp_pos)
+		var pen := ytop - dist + S0
+		w["y"] = ytop - dist + wr
+		var kk := k_a * (b if front else a)
+		var vpy := (lv + av.cross(hp_pos - com)).dot(up)
+		var f := kk * (pen - 0.085 * vpy)
+		if pen > S0 + 0.13:
+			f += kk * 8.0 * (pen - S0 - 0.13)
+		if f <= 0.0:
+			continue
+		f *= wf
+		st.apply_force(up * f, hp_pos - origin)
+		w["contact"] = true
+		fw_sum += f
+		n_sum += Vector3(hit["normal"]) * f
+		if front:
+			nf += f
+		else:
+			nr += f
+	nf = minf(nf, m * G * 1.3)
+	nr = minf(nr, m * G * 1.3)
+	gnd = clampf(fw_sum / (m * G), 0.0, 1.3)
+	var air := gnd < 0.05
+
+	# ---------------------------------------------------------- repère au sol
+	var gup := n_sum.normalized() if fw_sum > 0.0 else Vector3.UP
+	var fw := (xf.basis.z - gup * xf.basis.z.dot(gup)).normalized()
+	var rg := fw.cross(gup)      # droite du véhicule
+	var vf := lv.dot(fw)
+	var vr := lv.dot(rg)
+	var spd := absf(vf)
+	var yaw := av.dot(gup)
+	speed = vf
+	var flipped := up.y < 0.35
+	var act := alive and not flipped
+
+	# ---------------------------------------------------------- direction
+	steer += clampf((in_steer if act else 0.0) - steer, -7.0 * dt, 7.0 * dt)
+	var wd_f := maxf(wd[0], wd[1]) / 100.0
+	var max_st := steer_k * 1.2 * (0.62 + 0.38 / (1.0 + spd * 0.035)) * (1.0 - wd_f * 0.45)
+	var tfp: Array = VehicleTypes.TFP
+	var pull: float = ((wd[1] - wd[0]) / 100.0 * 0.06 + (tfp[tf[1]] - tfp[tf[0]]) * 0.04 + (tfp[tf[3]] - tfp[tf[2]]) * 0.02) * minf(1.0, spd / 3.0)
+	delta = steer * max_st + pull
+
+	# ---------------------------------------------------------- adhérence selon le sol
+	var p_f := origin + fw * a
+	var p_r := origin - fw * b
+	var m_f := arena.mud_at(p_f.x, p_f.z) if arena else 0.0
+	var m_r := arena.mud_at(p_r.x, p_r.z) if arena else 0.0
+	var t_f := arena.tar_at(p_f.x, p_f.z) if arena else 1.0
+	var t_r := arena.tar_at(p_r.x, p_r.z) if arena else 1.0
+	mud = (m_f + m_r) * 0.5
+	tar = (t_f + t_r) * 0.5
+	var tfk: Array = VehicleTypes.TFK
+	var mu_f: float = _surf(m_f, t_f) * (0.5 if (lost[0] or lost[1]) else 1.0) * (tfk[tf[0]] + tfk[tf[1]]) * 0.5
+	var mu_r: float = _surf(m_r, t_r) * (0.5 if (lost[2] or lost[3]) else 1.0) * (tfk[tf[2]] + tfk[tf[3]]) * 0.5
+	var n_tot := nf + nr
+
+	# ---------------------------------------------------------- moteur et boîte automatique
+	var thr := in_thr if act else 0.0
+	var brk := in_brk if act else 0.0
+	if gear > 0:
+		if brk > 0.1 and thr < 0.1 and vf < 0.7:
+			gear = -1
+	elif thr > 0.1 and vf > -0.7:
+		gear = 1
+	var drive := thr if gear > 0 else brk
+	var brake := brk if gear > 0 else thr
+	var ratio: float = (float(gears[gear - 1]) if gear > 0 else float(gears[0]) * 1.15) * fin
+	var rpm_w := spd / wr * ratio * 9.549
+	shift_t -= dt
+	if act and gear > 0 and shift_t <= 0.0:
+		if rpm_w > red * 0.92 and gear < gears.size() and drive > 0.3:
+			gear += 1
+			shift_t = 0.14
+		elif gear > 1 and rpm_w < red * 0.42:
+			gear -= 1
+			shift_t = 0.1
+	mis_t -= dt
+	if alive and hp < 35.0 and randf() < dt * (35.0 - hp) / 35.0 * 3.0:
+		mis_t = randf_range(0.06, 0.2)
+	var mis := mis_t > 0.0
+	var slip1 := absi(gear) == 1 and rpm_w < idle * 1.7
+	var tgt := 0.0
+	if not alive:
+		tgt = 0.0
+	elif air:
+		tgt = idle + drive * (red * 0.86 - idle)
+	else:
+		tgt = maxf(rpm_w * (1.0 + spin * 0.45), (idle + drive * (red * 0.55 - idle)) if slip1 else idle)
+	if tgt > red:
+		tgt = red * (0.96 + randf() * 0.04)
+	var rate := (14.0 if alive else 2.0) if tgt > rpm else (8.0 if alive else 1.4)
+	rpm += (tgt - rpm) * (1.0 - exp(-dt * rate))
+	var xr := minf(rpm / red, 1.0)
+	var torque: float = tq_max * (0.72 + 0.28 * sin(PI * xr * 0.88)) * (0.45 + 0.55 * clampf(hp / 100.0, 0.0, 1.0)) \
+		* (1.0 - zd[1] / 100.0 * drv["r"] - zd[0] / 100.0 * drv["f"]) * (0.12 if mis else 1.0) * pw
+	var f_d := 0.0
+	if act and not air:
+		f_d = torque * ratio * 0.85 / wr * drive * (0.35 if shift_t > 0.0 else 1.0) * (1.0 if gear > 0 else -1.0)
+	if rpm_w > red * 1.01:
+		f_d = 0.0
+	engine_load = drive * (0.3 if shift_t > 0.0 else 1.0) * (0.0 if mis else 1.0) if act else 0.0
+
+	# ---------------------------------------------------------- traction, freinage
+	var awd := drive_type == "awd"
+	var fwd := drive_type == "fwd"
+	var cap_fl := mu_f * nf
+	var cap_rl := mu_r * nr
+	var wd_sum: float = wd[0] + wd[1] + wd[2] + wd[3]
+	var dwd: float = (wd_sum if awd else ((wd[0] + wd[1]) * 2.0 if fwd else (wd[2] + wd[3]) * 2.0)) / 400.0
+	var cap := (cap_fl + cap_rl if awd else (cap_fl if fwd else cap_rl)) * (1.0 - 0.3 * dwd)
+	var dem := absf(f_d) / maxf(cap, 1.0)
+	spin += (clampf((dem - 1.0) * 1.4, 0.0, 2.0) * gnd - spin) * (1.0 - exp(-dt * 5.0))
+	if absf(f_d) > cap:
+		f_d = _sgn(f_d) * (cap * 0.92 + (absf(f_d) - cap) * 0.35)
+	var fx_f := f_d * 0.45 if awd else (f_d if fwd else 0.0)
+	var fx_r := f_d * 0.55 if awd else (0.0 if fwd else f_d)
+	var f_a := 0.0
+	if brake > 0.0 and not air:
+		var ft := (cap_fl + cap_rl) * 0.6 * brake
+		var fm := m * 7.5 * brake
+		var k := minf(1.0, spd * m / dt * 0.8 / (ft + fm))
+		var fb := -_sgn(vf) * ft * k
+		fx_f += fb * 0.6
+		fx_r += fb * 0.4
+		f_a = -_sgn(vf) * fm * k
+	var hbk := 1.0
+	if act and in_hb:
+		hbk = 0.3
+		fx_r += -_sgn(vf) * minf(cap_rl * 0.75, spd * m / dt * 0.4)
+	if not alive:
+		fx_r += -_sgn(vf) * minf(cap_rl * 0.45, spd * m / dt * 0.5)
+	var lost_n := 0
+	var tfr: Array = VehicleTypes.TFR
+	var tfr_sum: float = tfr[tf[0]] + tfr[tf[1]] + tfr[tf[2]] + tfr[tf[3]]
+	for l in lost:
+		if l:
+			lost_n += 1
+	var crr := 0.016 + 0.055 * mud + wd_sum / 400.0 * 0.04 + lost_n * 0.16 + tfr_sum
+	var f_o := -crr * n_tot * clampf(vf / 0.6, -1.0, 1.0) - cd * vf * spd + f_a
+	if act and drive < 0.05:
+		f_o += -vf * m * 0.3 * gnd   # frein moteur
+
+	# ---------------------------------------------------------- forces latérales des pneus
+	var cdl := cos(delta)
+	var sdl := sin(delta)
+	var fw_w := fw * cdl + rg * sdl
+	var rg_w := rg * cdl - fw * sdl
+	var v_f := lv + av.cross(p_f - com)
+	var v_r := lv + av.cross(p_r - com)
+	var vlat_f := v_f.dot(rg_w)
+	var vlon_f := v_f.dot(fw_w)
+	var vr_r := v_r.dot(rg)
+	var cap_f := sqrt(maxf(0.0, cap_fl * cap_fl - fx_f * fx_f)) * 1.2 + gnd
+	var cap_r := sqrt(maxf(0.0, cap_rl * cap_rl - fx_r * fx_r)) * hbk * 1.2 + gnd
+	var fy_f := clampf(-nf * 13.0 * atan(vlat_f / maxf(absf(vlon_f), 3.0)), -cap_f, cap_f)
+	var fy_r := clampf(-nr * 14.0 * atan(vr_r / maxf(spd, 3.0)), -cap_r, cap_r)
+
+	# Les forces des pneus s'appliquent un peu au-dessus du sol (centre de roulis).
+	var lift := up * (hcg * (1.0 - ROLL_K))
+	if nf > 0.0:
+		st.apply_force(fw_w * fx_f + rg_w * fy_f, p_f + lift - origin)
+	if nr > 0.0:
+		st.apply_force(fw * fx_r + rg * fy_r, p_r + lift - origin)
+	var lat := -vr * absf(vr) * cd * 2.0
+	st.apply_central_force(fw * f_o + rg * lat)
+
+	# ---------------------------------------------------------- aides arcade (comme le jeu web)
+	# Le lacet suit la trajectoire imposée par le braquage, plus ou moins vite selon l'adhérence.
+	if act and not air and not in_hb and spd > 1.0:
+		var mu := (mu_f + mu_r) * 0.5
+		var w_max := mu * G * 1.7 / maxf(spd, 2.5)
+		var w_k := clampf(-vf * tan(delta) / wb, -w_max, w_max)
+		var er := absf(w_k - yaw)
+		var ny := yaw + (w_k - yaw) * minf(1.0, dt * 6.0 * clampf(1.4 - er * 0.3, 0.25, 1.0) * (1.0 - spin * 0.3))
+		av += gup * (ny - yaw)
+		yaw = ny
+	# La glissade latérale s'amortit (moins dans la boue, plus sur le goudron).
+	if not air and not (act and in_hb):
+		var v2 := lv.dot(rg)
+		var k2 := (1.0 - exp(-dt * (4.5 if act else 2.5) * (1.0 - mud * 0.45) * (1.0 + tar * 0.4) * clampf(1.0 - spin * 0.3, 0.4, 1.0))) * minf(1.0, gnd)
+		lv -= rg * v2 * k2
+	if not air:
+		av -= gup * yaw * 0.35 * dt
+
+	# ---------------------------------------------------------- commissaires : remise sur les roues
+	if flipped and alive and lv.length() < 3.0:
+		flip_t += dt
+	elif up.y > 0.6:
+		flip_t = 0.0
+	if flip_t > 2.0:
+		var axis := up.cross(Vector3.UP)
+		if axis.length() < 0.01:
+			axis = fw
+		st.apply_torque(axis.normalized() * m * G * (float(VehicleTypes.TYPES[type_id]["W"]) * 0.5 + 0.3) * 1.7)
+		st.apply_central_force(Vector3.UP * m * G * 0.3)
+		av = av.limit_length(2.4)
+
+	st.linear_velocity = lv
+	st.angular_velocity = av
+
+
+func _physics_process(dt: float) -> void:
+	# Roues : hauteur de suspension, braquage, rotation.
+	for i in wheels.size():
+		var w: Dictionary = wheels[i]
+		var s: float = w["spin"] + speed / wr * dt
+		w["spin"] = wrapf(s, -PI, PI)
+		for pivot in w["nodes"]:
+			var p: Node3D = pivot
+			p.position.y = lerpf(p.position.y, w["y"], minf(1.0, dt * 30.0))
+			p.rotation.y = -delta if w["front"] else 0.0
+			(p.get_child(0) as Node3D).rotation.x = w["spin"]
+			p.visible = not lost[i]

@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""Convertit veh/cars.json (format DFV1 du jeu web) en fichiers .glb pour Godot.
+
+Usage :
+    python3 tools/dfv_to_glb.py chemin/vers/cars.json assets/vehicles
+
+Produit un .glb par véhicule (rc.glb, sd.glb, ...) et vehicles_meta.gd
+(dimensions, cabine, matériaux, boîtes de collision) lu par le jeu. C'est un script et non
+un .json pour qu'il soit toujours inclus dans les exports Android et PC.
+
+Chaque groupe du format d'origine devient un nœud nommé "<k>__<key>__<mat>__<n>" :
+  k = def (carrosserie déformable), part (pièce détachable), static, light, int (intérieur).
+Les pièces et feux sont placés à leur point d'accroche (champ p), le reste à l'origine.
+L'origine du véhicule est au sol, à l'aplomb du centre de gravité ; l'avant regarde vers +Z.
+"""
+import base64
+import gzip
+import json
+import math
+import struct
+import sys
+from pathlib import Path
+
+LAMP_TEX = {"head": "lamp_head.jpg", "tail": "lamp_tail.jpg"}
+
+
+def load_dfv(path):
+    d = json.loads(Path(path).read_text())
+    raw = base64.b64decode(d["gz"])
+    if raw[:2] == b"\x1f\x8b":
+        raw = gzip.decompress(raw)
+    if raw[:4] != b"DFV1":
+        raise ValueError("pas un fichier DFV1")
+    n = struct.unpack_from("<I", raw, 4)[0]
+    head = json.loads(raw[8:8 + n])
+    return raw, head["v"]
+
+
+def read_group(raw, base, g):
+    nv, ni = g["nv"], g["ni"]
+    p = struct.unpack_from("<%dh" % (nv * 3), raw, base + g["op"])
+    pos = [c / 2048.0 for c in p]
+    nor = None
+    if g.get("on") is not None:
+        n = struct.unpack_from("<%db" % (nv * 3), raw, base + g["on"])
+        nor = []
+        for i in range(nv):
+            x, y, z = n[i * 3] / 127.0, n[i * 3 + 1] / 127.0, n[i * 3 + 2] / 127.0
+            l = math.sqrt(x * x + y * y + z * z) or 1.0
+            nor += [x / l, y / l, z / l]
+    uv = None
+    if g.get("ou") is not None:
+        u = struct.unpack_from("<%dH" % (nv * 2), raw, base + g["ou"])
+        uv = []
+        for i in range(nv):
+            # glTF : v vers le bas, three.js : v vers le haut
+            uv += [u[i * 2] / 65535.0, 1.0 - u[i * 2 + 1] / 65535.0]
+    occ = None
+    if g.get("oa") is not None:
+        occ = list(raw[base + g["oa"]: base + g["oa"] + nv])
+    fmt = "<%dI" % ni if g.get("i32") else "<%dH" % ni
+    idx = list(struct.unpack_from(fmt, raw, base + g["oi"]))
+    if nor is None:
+        nor = smooth_normals(pos, idx)
+    return pos, nor, uv, occ, idx
+
+
+def smooth_normals(pos, idx):
+    nv = len(pos) // 3
+    acc = [0.0] * (nv * 3)
+    for t in range(0, len(idx), 3):
+        a, b, c = idx[t], idx[t + 1], idx[t + 2]
+        ax, ay, az = pos[a * 3:a * 3 + 3]
+        bx, by, bz = pos[b * 3:b * 3 + 3]
+        cx, cy, cz = pos[c * 3:c * 3 + 3]
+        ux, uy, uz = bx - ax, by - ay, bz - az
+        vx, vy, vz = cx - ax, cy - ay, cz - az
+        nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+        for v in (a, b, c):
+            acc[v * 3] += nx
+            acc[v * 3 + 1] += ny
+            acc[v * 3 + 2] += nz
+    out = []
+    for i in range(nv):
+        x, y, z = acc[i * 3:i * 3 + 3]
+        l = math.sqrt(x * x + y * y + z * z) or 1.0
+        out += [x / l, y / l, z / l]
+    return out
+
+
+class Glb:
+    def __init__(self):
+        self.bin = bytearray()
+        self.views, self.accessors = [], []
+
+    def _align(self):
+        while len(self.bin) % 4:
+            self.bin.append(0)
+
+    def view(self, data, target=None):
+        self._align()
+        v = {"buffer": 0, "byteOffset": len(self.bin), "byteLength": len(data)}
+        if target:
+            v["target"] = target
+        self.bin += data
+        self.views.append(v)
+        return len(self.views) - 1
+
+    def floats(self, arr, ncomp, typ, minmax=False):
+        data = struct.pack("<%df" % len(arr), *arr)
+        a = {"bufferView": self.view(data, 34962), "componentType": 5126,
+             "count": len(arr) // ncomp, "type": typ}
+        if minmax:
+            a["min"] = [min(arr[i::ncomp]) for i in range(ncomp)]
+            a["max"] = [max(arr[i::ncomp]) for i in range(ncomp)]
+        self.accessors.append(a)
+        return len(self.accessors) - 1
+
+    def indices(self, idx):
+        big = max(idx) > 65535
+        data = struct.pack(("<%dI" if big else "<%dH") % len(idx), *idx)
+        self.accessors.append({"bufferView": self.view(data, 34963),
+                               "componentType": 5125 if big else 5123,
+                               "count": len(idx), "type": "SCALAR"})
+        return len(self.accessors) - 1
+
+
+def aabb(pos, off=(0, 0, 0)):
+    xs, ys, zs = pos[0::3], pos[1::3], pos[2::3]
+    return [min(xs) + off[0], min(ys) + off[1], min(zs) + off[2],
+            max(xs) + off[0], max(ys) + off[1], max(zs) + off[2]]
+
+
+def convert(raw, v, tex_dir, out_dir):
+    g = Glb()
+    mats = dict(v.get("mats", {}))
+    mat_index, materials, images, textures = {}, [], [], []
+
+    def material(name):
+        if name in mat_index:
+            return mat_index[name]
+        m = mats.get(name) or mats.get("trim") or {"c": [0.02, 0.02, 0.02], "m": 0, "r": 0.6}
+        pbr = {"baseColorFactor": list(m["c"]) + [1.0],
+               "metallicFactor": float(m.get("m") or 0), "roughnessFactor": float(m.get("r") or 0.5)}
+        mat = {"name": name, "pbrMetallicRoughness": pbr}
+        if m.get("e"):
+            mat["emissiveFactor"] = [min(1.0, c) for c in m["e"]]
+        if name == "glass":
+            pbr["baseColorFactor"][3] = 0.55
+            mat["alphaMode"] = "BLEND"
+        tex = LAMP_TEX.get(name)
+        if tex and tex_dir and (Path(tex_dir) / tex).exists():
+            data = (Path(tex_dir) / tex).read_bytes()
+            images.append({"bufferView": g.view(data), "mimeType": "image/jpeg"})
+            textures.append({"source": len(images) - 1})
+            pbr["baseColorTexture"] = {"index": len(textures) - 1}
+        materials.append(mat)
+        mat_index[name] = len(materials) - 1
+        return mat_index[name]
+
+    base = v["b"]
+    nodes, meshes, children = [], [], []
+    boxes = {}
+    count = {}
+    for grp in v["groups"]:
+        pos, nor, uv, occ, idx = read_group(raw, base, grp)
+        attrs = {"POSITION": g.floats(pos, 3, "VEC3", True), "NORMAL": g.floats(nor, 3, "VEC3")}
+        if uv:
+            attrs["TEXCOORD_0"] = g.floats(uv, 2, "VEC2")
+        if occ:
+            col = []
+            for o in occ:
+                c = 1.0 - (o / 255.0) * 0.6
+                col += [c, c, c, 1.0]
+            attrs["COLOR_0"] = g.floats(col, 4, "VEC4")
+        meshes.append({"primitives": [{"attributes": attrs, "indices": g.indices(idx),
+                                       "material": material(grp["mat"])}]})
+        k = (grp["k"], grp["key"], grp["mat"])
+        count[k] = count.get(k, 0) + 1
+        name = "%s__%s__%s__%d" % (grp["k"], grp["key"], grp["mat"], count[k])
+        node = {"name": name, "mesh": len(meshes) - 1}
+        off = (0, 0, 0)
+        if grp["k"] in ("part", "light"):
+            off = tuple(grp["p"])
+            node["translation"] = list(off)
+        nodes.append(node)
+        children.append(len(nodes) - 1)
+        if grp["k"] == "def" or (grp["k"] == "static" and grp["mat"] == "glass"):
+            key = grp["key"]
+            b = aabb(pos, off)
+            boxes[key] = b if key not in boxes else [min(boxes[key][i], b[i]) for i in range(3)] + \
+                [max(boxes[key][i], b[i]) for i in range(3, 6)]
+    nodes.append({"name": v["id"], "children": children})
+    gltf = {"asset": {"version": "2.0", "generator": "Destruction Fury dfv_to_glb"},
+            "scene": 0, "scenes": [{"nodes": [len(nodes) - 1]}],
+            "nodes": nodes, "meshes": meshes, "materials": materials,
+            "accessors": g.accessors, "bufferViews": g.views,
+            "buffers": [{"byteLength": 0}]}
+    if images:
+        gltf["images"] = images
+        gltf["textures"] = textures
+        gltf["samplers"] = [{}]
+        for t in textures:
+            t["sampler"] = 0
+    g._align()
+    gltf["buffers"][0]["byteLength"] = len(g.bin)
+    js = json.dumps(gltf, separators=(",", ":")).encode()
+    js += b" " * ((4 - len(js) % 4) % 4)
+    out = bytearray(b"glTF" + struct.pack("<II", 2, 12 + 8 + len(js) + 8 + len(g.bin)))
+    out += struct.pack("<I", len(js)) + b"JSON" + js
+    out += struct.pack("<I", len(g.bin)) + b"BIN\x00" + g.bin
+    (Path(out_dir) / (v["id"] + ".glb")).write_bytes(out)
+
+    meta = {k: v[k] for k in v if k not in ("groups", "b", "mats")}
+    meta["mats"] = mats
+    meta["boxes"] = boxes
+    return meta
+
+
+def main():
+    if len(sys.argv) < 3:
+        print(__doc__)
+        sys.exit(1)
+    src, out_dir = sys.argv[1], Path(sys.argv[2])
+    tex_dir = Path(sys.argv[3]) if len(sys.argv) > 3 else Path(src).parent.parent / "tex"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    raw, vehicles = load_dfv(src)
+    meta = {}
+    for v in vehicles:
+        meta[v["id"]] = convert(raw, v, tex_dir, out_dir)
+        print("ok", v["id"])
+    body = json.dumps(meta, indent=1, ensure_ascii=False)  # JSON = syntaxe de dictionnaire GDScript
+    (out_dir / "vehicles_meta.gd").write_text(
+        "# Généré par tools/dfv_to_glb.py : ne pas modifier à la main.\n"
+        "extends RefCounted\n\nconst DATA := " + body + "\n")
+
+
+if __name__ == "__main__":
+    main()
