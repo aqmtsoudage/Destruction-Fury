@@ -1,20 +1,57 @@
 class_name Arena
 extends Node3D
 ## Arène : sol (maillage + collision) construit à partir d'un terrain précalculé (ArenaData),
-## et mur d'enceinte. Pour l'instant seul le Stade existe (assets/arenas/stade.tres) :
-## rectangle de 150 x 100 m aux coins arrondis, piste goudronnée relevée sur le pourtour,
-## zones de goudron, flaques de boue, bosses, tôle ondulée et deux tremplins.
+## mur d'enceinte, structures du Skatepark, puis décor et public (ArenaDecor) et accessoires
+## (bottes de paille et plots, ArenaProps).
+## Les 5 arènes du jeu web : Stade, Clairière, Skatepark, Dôme, Stade XL (assets/arenas/*.tres,
+## générés par tools/gen_arenas.py).
 ##
 ## Le jeu interroge l'arène avec : height_at(x, z), mud_at(x, z), tar_at(x, z), sdf(x, z).
 
 const WALL_H := 1.4         # hauteur du mur au-dessus du virage relevé (m)
+const WALL_COL_H := 6.0     # hauteur du mur invisible qui retient les voitures qui sautent (m)
 
-@export var data: ArenaData = preload("res://assets/arenas/stade.tres")
+const FILES := ["stade", "clairiere", "skatepark", "dome", "stade_xl"]
+const TITLES := ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL"]
+enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL }
+
+## Ponts du Skatepark (mêmes valeurs que tools/gen_arenas.py) : axe, décalage, centre, hauteur du
+## tablier H, demi-largeur w2, talus sw, demi-longueur du tablier dl, piles.
+const BRIDGES := [
+	{"ax": "x", "o": 0.0, "c": 0.0, "H": 5.0, "w2": 4.5, "dl": 26.0, "pil": [-13.0, 0.0, 13.0]},
+	{"ax": "z", "o": 0.0, "c": 76.0, "H": 4.2, "w2": 4.0, "dl": 18.0, "pil": [-9.0, 0.0, 9.0]},
+	{"ax": "z", "o": 0.0, "c": -76.0, "H": 4.2, "w2": 4.0, "dl": 18.0, "pil": [-9.0, 0.0, 9.0]},
+]
+
+var data: ArenaData
+var kind := STADE
+var decor: ArenaDecor
+
+
+## Choisit l'arène (0 à 4). À appeler avant add_child().
+func setup(p_kind: int) -> void:
+	kind = clampi(p_kind, 0, 4)
+	data = load("res://assets/arenas/%s.tres" % FILES[kind])
+	name = TITLES[kind]
 
 
 func _ready() -> void:
+	if data == null:
+		setup(kind)
 	_build_ground()
 	_build_wall()
+	if kind == SKATEPARK:
+		_build_bridges()
+	decor = ArenaDecor.new(self)
+	add_child(decor)
+	var props := ArenaProps.new(self)
+	add_child(props)
+
+
+## Le public s'agite : à appeler à chaque gros choc (0 à 1).
+func cheer(amount: float) -> void:
+	if decor:
+		decor.cheer(amount)
 
 
 # ---------------------------------------------------------------- requêtes
@@ -75,6 +112,7 @@ func _build_ground() -> void:
 	norms.resize(n)
 	cols.resize(n)
 	var step := 1.0 / data.height_res
+	var sand := 1.0 if kind == DOME else 0.0     # le Dôme est en terre battue (sable)
 	for j in hh:
 		var z := j * step - data.origin_z
 		for i in hw:
@@ -86,9 +124,9 @@ func _build_ground() -> void:
 			var hd := hgt[k - hw] if j > 0 else hgt[k]
 			var hu := hgt[k + hw] if j < hh - 1 else hgt[k]
 			norms[k] = Vector3(hl - hr, 2.0 * step, hd - hu).normalized()
-			# r = boue, g = goudron (mélange des textures dans shaders/ground.gdshader)
+			# r = boue, g = goudron, b = sable (mélange des textures dans shaders/ground.gdshader)
 			var c := _cell(x, z)
-			cols[k] = Color(data.mud[c], data.tar[c], 0.0)
+			cols[k] = Color(data.mud[c], data.tar[c], sand * (1.0 - data.mud[c]))
 	var idx := PackedInt32Array()
 	idx.resize((hw - 1) * (hh - 1) * 6)
 	var t := 0
@@ -115,6 +153,8 @@ func _build_ground() -> void:
 	mat.shader = preload("res://shaders/ground.gdshader")
 	mat.set_shader_parameter("atlas_albedo", preload("res://assets/textures/ground_a2k.jpg"))
 	mat.set_shader_parameter("atlas_normal", preload("res://assets/textures/ground_n2k.jpg"))
+	if kind == DOME:
+		mat.set_shader_parameter("sand_tint", Vector3(0.72, 0.62, 0.5))
 	mesh.surface_set_material(0, mat)
 
 	var mi := MeshInstance3D.new()
@@ -122,50 +162,82 @@ func _build_ground() -> void:
 	mi.mesh = mesh
 	add_child(mi)
 
+	# Collision : HeightMapShape3D (bien plus léger qu'un maillage de triangles). Ses points
+	# sont espacés de 1 m : on double les hauteurs et on réduit le tout de moitié.
+	var hm := HeightMapShape3D.new()
+	hm.map_width = hw
+	hm.map_depth = hh
+	var h2 := PackedFloat32Array()
+	h2.resize(n)
+	for k in n:
+		h2[k] = hgt[k] * data.height_res
+	hm.map_data = h2
 	var body := StaticBody3D.new()
 	body.name = "SolCollision"
 	var shape := CollisionShape3D.new()
-	shape.shape = mesh.create_trimesh_shape()
+	shape.shape = hm
+	var sc := 1.0 / data.height_res
+	shape.scale = Vector3(sc, sc, sc)
 	body.add_child(shape)
 	add_child(body)
 
 
-## Mur de béton tout autour, posé sur le bord (sdf = 0).
+## Barrière de béton tout autour, posée sur le bord (sdf = 0), peinte en rouge et blanc
+## par tronçons de 2 m comme dans le jeu web. La collision monte plus haut (mur invisible)
+## pour que les voitures qui sautent ne passent pas par-dessus.
 func _build_wall() -> void:
 	var r := data.corner_r
 	var cx := data.half_x - r
 	var cz := data.half_z - r
 	var pts := PackedVector2Array()
 	var corners := [Vector2(cx, cz), Vector2(-cx, cz), Vector2(-cx, -cz), Vector2(cx, -cz)]
+	var ns := maxi(12, ceili(r * PI * 0.5 / 2.0))   # environ 2 m par tronçon dans les virages
 	for q in 4:
 		var c: Vector2 = corners[q]
-		for s in 13:
-			var ang := (q + s / 12.0) * PI * 0.5
+		for s in ns:
+			var ang := (q + float(s) / ns) * PI * 0.5
 			pts.append(c + Vector2(cos(ang), sin(ang)) * r)
+		# ligne droite jusqu'au virage suivant, découpée en tronçons de 2 m
+		var a1 := (q + 1) * PI * 0.5
+		var p0: Vector2 = c + Vector2(cos(a1), sin(a1)) * r
+		var c1: Vector2 = corners[(q + 1) % 4]
+		var p1: Vector2 = c1 + Vector2(cos(a1), sin(a1)) * r
+		var k := int(p0.distance_to(p1) / 2.0)
+		for i in k:
+			pts.append(p0.lerp(p1, float(i) / k))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cst := SurfaceTool.new()
+	cst.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var th := 0.5
 	var top := data.bank + WALL_H
+	var ctop := data.bank + WALL_COL_H
 	var u := 0.0
+	var red := Color(0.62, 0.1, 0.07)
+	var white := Color(0.85, 0.83, 0.78)
 	for i in pts.size():
 		var p0 := pts[i]
 		var p1 := pts[(i + 1) % pts.size()]
 		var seg := p0.distance_to(p1)
+		if seg < 0.01:
+			continue
 		var o0 := p0 + sdf_normal(p0.x, p0.y) * th
 		var o1 := p1 + sdf_normal(p1.x, p1.y) * th
 		var y0 := height_at(p0.x, p0.y) - 0.3
 		var y1 := height_at(p1.x, p1.y) - 0.3
+		st.set_color(red if i % 2 == 0 else white)
 		# face intérieure, dessus, face extérieure
 		_quad(st, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, top, p1.y), Vector3(p0.x, top, p0.y), u, seg)
 		_quad(st, Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y), Vector3(o1.x, top, o1.y), Vector3(o0.x, top, o0.y), u, seg)
 		_quad(st, Vector3(o0.x, top, o0.y), Vector3(o1.x, top, o1.y), Vector3(o1.x, 0.0, o1.y), Vector3(o0.x, 0.0, o0.y), u, seg)
+		_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
 		u += seg
 	st.generate_normals()
 	var mesh := st.commit()
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = preload("res://assets/textures/concrete.jpg")
-	mat.albedo_color = Color(0.85, 0.83, 0.8)
-	mat.roughness = 0.9
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.88
 	mat.uv1_scale = Vector3(0.25, 0.25, 1.0)
 	mesh.surface_set_material(0, mat)
 	var mi := MeshInstance3D.new()
@@ -175,9 +247,77 @@ func _build_wall() -> void:
 	var body := StaticBody3D.new()
 	body.name = "MurCollision"
 	var shape := CollisionShape3D.new()
-	shape.shape = mesh.create_trimesh_shape()
+	var cshape := cst.commit().create_trimesh_shape()
+	cshape.backface_collision = true
+	shape.shape = cshape
 	body.add_child(shape)
 	add_child(body)
+
+
+## Skatepark : tablier des ponts (on passe dessous), garde-corps, culées et piles.
+## Les remblais et les rampes d'accès sont dans le terrain précalculé.
+func _build_bridges() -> void:
+	var concrete := StandardMaterial3D.new()
+	concrete.albedo_texture = preload("res://assets/textures/concrete.jpg")
+	concrete.albedo_color = Color(0.6, 0.59, 0.56)
+	concrete.uv1_triplanar = true
+	concrete.uv1_scale = Vector3(0.25, 0.25, 0.25)
+	concrete.roughness = 0.85
+	var rail := StandardMaterial3D.new()
+	rail.albedo_color = Color(1.0, 0.42, 0.07)
+	rail.roughness = 0.55
+	var body := StaticBody3D.new()
+	body.name = "Ponts"
+	add_child(body)
+	for B in BRIDGES:
+		var bx: bool = B["ax"] == "x"
+		var h: float = B["H"]
+		var w2: float = B["w2"]
+		var dl: float = B["dl"]
+		var len := 2.0 * dl + 0.6
+		var at := func(a: float, b: float, y: float) -> Vector3:
+			return Vector3(B["o"] + a, y, B["c"] + b) if bx else Vector3(B["c"] + b, y, B["o"] + a)
+		var sz := func(w: float, hh: float, l: float) -> Vector3:
+			return Vector3(l, hh, w) if bx else Vector3(w, hh, l)
+		_box(body, sz.call(2.0 * w2, 0.7, len), at.call(0.0, 0.0, h - 0.35), concrete)
+		for sd in [-1.0, 1.0]:
+			_box(body, sz.call(0.25, 0.85, len), at.call(0.0, sd * (w2 - 0.12), h + 0.42), rail)
+			_box(body, sz.call(2.0 * w2 + 1.0, h, 0.6), at.call(sd * (dl + 0.3), 0.0, h * 0.5), concrete)
+		for p in B["pil"]:
+			for sd in [-1.0, 1.0]:
+				var cyl := CylinderMesh.new()
+				cyl.top_radius = 0.7
+				cyl.bottom_radius = 0.8
+				cyl.height = h - 0.7
+				cyl.radial_segments = 14
+				var mi := MeshInstance3D.new()
+				mi.mesh = cyl
+				mi.material_override = concrete
+				mi.position = at.call(p, sd * (w2 - 0.7), (h - 0.7) * 0.5)
+				body.add_child(mi)
+				var cs := CollisionShape3D.new()
+				var shp := CylinderShape3D.new()
+				shp.radius = 0.8
+				shp.height = h - 0.7
+				cs.shape = shp
+				cs.position = mi.position
+				body.add_child(cs)
+
+
+func _box(body: StaticBody3D, size: Vector3, pos: Vector3, mat: Material) -> void:
+	var bm := BoxMesh.new()
+	bm.size = size
+	var mi := MeshInstance3D.new()
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	body.add_child(mi)
+	var cs := CollisionShape3D.new()
+	var shp := BoxShape3D.new()
+	shp.size = size
+	cs.shape = shp
+	cs.position = pos
+	body.add_child(cs)
 
 
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, u: float, seg: float) -> void:

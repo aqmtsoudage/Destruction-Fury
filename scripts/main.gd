@@ -1,14 +1,18 @@
 extends Node3D
-## Étapes 2 et 3 du portage : un match dans le Stade contre des adversaires pilotés par l'IA.
+## Étapes 2 à 4 du portage : un match dans une des 5 arènes contre des adversaires pilotés par l'IA.
+## Un écran de préparation (SetupMenu) choisit l'arène, le véhicule, les adversaires et la difficulté.
 ## Collisions entre voitures et contre le mur, dégâts par zone, élimination,
 ## règle des 60 s (un contact avec un adversaire est obligatoire toutes les 60 s).
 ## Dégâts visuels : tôle enfoncée, pièces qui tombent, vitres, feu et fumée (car_damage.gd, fx.gd).
 ## Toute la scène est construite ici par le code (scenes/main.tscn ne contient que ce nœud).
 
 # ---------------------------------------------------------------- réglages du match
-const PLAYER_CAR := "rc"      # Fusée ; essayer "x4", "ht", "tr"... (voir scripts/data/vehicle_types.gd)
-const OPPONENTS := 7          # adversaires (11 au maximum dans le Stade)
-const DIFFICULTY := "medium"  # "easy", "medium" ou "hard"
+## Choix du dernier match (gardés quand on relance avec Entrée).
+static var arena_kind := 0           # 0 Stade, 1 Clairière, 2 Skatepark, 3 Dôme, 4 Stade XL
+static var player_car := "rc"        # voir scripts/data/vehicle_types.gd
+static var opponents := 7            # 11 au maximum (19 dans le Stade XL)
+static var difficulty := "medium"    # "easy", "medium" ou "hard"
+static var skip_menu := false        # true : relancer directement un match
 const NO_HIT_LIMIT := 60.0    # secondes sans contact avant disqualification
 
 const NAMES := ["Le Ferrailleur", "Big Momo", "La Taupe", "Mad Kevin", "Pépé Turbo", "Tonton Diesel",
@@ -16,13 +20,13 @@ const NAMES := ["Le Ferrailleur", "Big Momo", "La Taupe", "Mad Kevin", "Pépé T
 const COLORS := [0xc2412d, 0xe0b12b, 0x2f6fa8, 0x3f7a3a, 0x7b3fa0, 0xece6d8, 0x1f8f8a, 0x9a9a96,
 	0x1d1d1f, 0x9c1e4a, 0x1d4f9c, 0x15703d]
 
-enum State { COUNT, PLAY, DEAD, END }
+enum State { MENU, COUNT, PLAY, DEAD, END }
 
 var arena: Arena
 var cars: Array[Car] = []
 var player: Car
 var cam: CarCamera
-var state := State.COUNT
+var state := State.MENU
 var count := 3.6
 var match_t := 0.0
 var winner: Car = null
@@ -43,9 +47,32 @@ var touch: TouchControls
 func _ready() -> void:
 	randomize()
 	Car.sim_t = 0.0
+	if not skip_menu:
+		_show_menu()
+		return
+	_start_match()
+
+
+func _show_menu() -> void:
 	_build_environment()
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var menu := SetupMenu.new(arena_kind, player_car, opponents, difficulty)
+	layer.add_child(menu)
+	menu.start.connect(func(a: int, v: String, o: int, d: String) -> void:
+		arena_kind = a
+		player_car = v
+		opponents = o
+		difficulty = d
+		skip_menu = true
+		get_tree().reload_current_scene())
+
+
+func _start_match() -> void:
+	state = State.COUNT
 	arena = Arena.new()
-	arena.name = "Stade"
+	arena.setup(arena_kind)
+	_build_environment()
 	add_child(arena)
 	# Particules, débris et lumières des feux (étape 3) ; déplacés à chaque image, sans interpolation.
 	var fx := Fx.new(arena)
@@ -66,7 +93,7 @@ func _ready() -> void:
 # ---------------------------------------------------------------- mise en place
 
 func _spawn_cars() -> void:
-	var n := clampi(OPPONENTS, 1, 11) + 1
+	var n := clampi(opponents, 1, arena.data.max_cars - 1) + 1
 	var ids: Array = VehicleTypes.TYPES.keys()
 	var pool: Array = []
 	while pool.size() < n:
@@ -81,13 +108,13 @@ func _spawn_cars() -> void:
 		var is_p := i == 0
 		var car := Car.new()
 		car.is_player = is_p
-		car.difficulty = DIFFICULTY
+		car.difficulty = difficulty
 		car.driver_name = "Toi" if is_p else names[(i - 1) % names.size()]
 		var col := Color(0.5, 0.03, 0.02) if is_p else Color.hex((int(cols[(i - 1) % cols.size()]) << 8) | 0xff)
-		car.setup(PLAYER_CAR if is_p else pool[i], arena, col)
+		car.setup(player_car if is_p else pool[i], arena, col)
 		if not is_p:
-			car.pw = VehicleTypes.DIFFS[DIFFICULTY]["pw"]
-			car.ai = AIDriver.new(car, arena, DIFFICULTY)
+			car.pw = VehicleTypes.DIFFS[difficulty]["pw"]
+			car.ai = AIDriver.new(car, arena, difficulty)
 		car.hold = true
 		add_child(car)
 		if not is_p:
@@ -123,6 +150,19 @@ func _build_environment() -> void:
 	env.fog_light_color = Color("4a3426")
 	env.fog_depth_begin = 150.0
 	env.fog_depth_end = 430.0
+	var dome := arena != null and arena.kind == Arena.DOME
+	if dome:
+		# Arène couverte : la lumière vient des lampes du plafond, le ciel est caché.
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color("bab6ae")
+		env.ambient_light_energy = 0.55
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+		env.fog_light_color = Color("141210")
+		env.fog_depth_begin = 120.0
+		env.tonemap_exposure = 1.1
+	if arena and arena.kind == Arena.STADE_XL:
+		env.fog_depth_begin = 220.0
+		env.fog_depth_end = 600.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -131,11 +171,15 @@ func _build_environment() -> void:
 	sun.name = "Soleil"
 	add_child(sun)
 	# Même direction de soleil que le jeu web.
-	sun.look_at_from_position(Vector3.ZERO, -Vector3(-0.53, 0.73, -0.36).normalized(), Vector3.UP)
+	var sun_dir := Vector3(-14.0, 95.0, -9.0) if dome else Vector3(-0.53, 0.73, -0.36)
+	sun.look_at_from_position(Vector3.ZERO, -sun_dir.normalized(), Vector3.UP)
 	sun.light_energy = 1.25
 	sun.light_color = Color(1.0, 0.95, 0.86)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 90.0
+	if dome:
+		sun.light_color = Color(1.0, 0.95, 0.89)
+		sun.light_energy = 0.95
 
 
 static func _label(fs: int, outline := 6) -> Label:
@@ -250,6 +294,7 @@ func _on_eliminated(c: Car, by: Car, dq: bool) -> void:
 	else:
 		msg = "Moteur HS !" if c.is_player else "%s est HS" % c.driver_name
 	_feed(msg, c.is_player or (by != null and by.is_player and not dq))
+	arena.cheer(1.0)
 	if c.is_player and state == State.PLAY:
 		player.place = _alive_count() + 1
 		state = State.DEAD
@@ -266,6 +311,8 @@ func _toggle_pause() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Échap (pause) est géré par TouchControls, qui tourne aussi pendant la pause.
+	if state == State.MENU:
+		return
 	if event.is_action_pressed("reset_car") and player.alive:
 		player.reset_upright()
 	elif event is InputEventKey and event.is_pressed() and not event.is_echo():
@@ -273,6 +320,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if k == KEY_ENTER or k == KEY_KP_ENTER:
 			get_tree().paused = false
 			get_tree().reload_current_scene()     # nouveau match
+		elif k == KEY_M:
+			get_tree().paused = false
+			skip_menu = false
+			get_tree().reload_current_scene()     # retour à l'écran de préparation
 		elif k == KEY_TAB and state != State.PLAY:
 			_spectate_next()
 
@@ -294,6 +345,8 @@ func _alive_count() -> int:
 
 
 func _physics_process(dt: float) -> void:
+	if state == State.MENU:
+		return
 	Car.sim_t += dt
 	if state == State.COUNT:
 		count -= dt
@@ -337,7 +390,7 @@ func _process_contacts() -> void:
 				# Chaque paire est vue par les deux voitures : on ne la traite qu'une fois.
 				if p.get_instance_id() < other.get_instance_id():
 					_car_hit(p, other as Car, c)
-			else:
+			elif not (other is RigidBody3D):     # les bottes de paille et plots ne font pas de dégâts
 				_world_hit(p, c)
 
 
@@ -382,6 +435,8 @@ func _car_hit(p: Car, q: Car, c: Dictionary) -> void:
 	var kq := q.armor * pow(q.mass_kg, 0.32)
 	p.hurt(pos, en * kq / (kp + kq) * (0.4 + 1.05 * (1.0 - sh_p)), q, false, j, -n)
 	q.hurt(pos, en * kp / (kp + kq) * (0.4 + 1.05 * sh_p), p, false, j, n)
+	if imp > 5.0:
+		arena.cheer(clampf(imp / 16.0, 0.0, 0.7))
 	if imp > 2.0 and p.alive and q.alive:
 		p.last_hit_t = Car.sim_t
 		q.last_hit_t = Car.sim_t
@@ -424,13 +479,13 @@ func _rules() -> void:
 		state = State.END
 		winner = player
 		player.place = 1
-		_big("VAINQUEUR !\n\n%s\nEntrée : rejouer" % _summary(), 0.0, 40)
+		_big("VAINQUEUR !\n\n%s\nEntrée : rejouer · M : menu" % _summary(), 0.0, 40)
 	elif state == State.DEAD and al <= 1 and winner == null:
 		winner = last
 		state = State.END
 		if winner:
 			cam.set_target(winner)
-		_big("%s GAGNE\n\n%s\nEntrée : rejouer" % [winner.driver_name.to_upper() if winner else "PERSONNE NE", _summary()], 0.0, 40)
+		_big("%s GAGNE\n\n%s\nEntrée : rejouer · M : menu" % [winner.driver_name.to_upper() if winner else "PERSONNE NE", _summary()], 0.0, 40)
 
 
 func _summary() -> String:
@@ -438,11 +493,13 @@ func _summary() -> String:
 
 
 func _process(dt: float) -> void:
+	if state == State.MENU:
+		return
 	big_t -= dt
 	if big_t <= 0.0:
 		big.text = ""
 	if state == State.DEAD and big_t <= 0.0:
-		_big("Tu es HS · place %d / %d\n\n\n\n\n\nTab : changer de voiture suivie · Entrée : rejouer" % [player.place, cars.size()], 0.5, 26)
+		_big("Tu es HS · place %d / %d\n\n\n\n\n\nTab : changer de voiture suivie · Entrée : rejouer · M : menu" % [player.place, cars.size()], 0.5, 26)
 
 	var f := cam.target if cam.target else player
 	var g := "R" if f.gear < 0 else str(f.gear)
