@@ -76,6 +76,7 @@ var nawak := false        # mode Nawak : bonus et armes
 var res := 1.0            # résistance générale : tous les dégâts sont divisés par res (3 en Nawak)
 var ram := false          # bélier encore en place
 var flame_pipes: Array = []   # pots Fury : [sortie, direction] dans le repère du véhicule
+var flame_blue := false   # équipement « Flammes bleues » (garage, étape 6)
 var item := ""            # objet Nawak en réserve ("" = aucun)
 var fl_t := 0.0           # lance-flammes en cours (s)
 var burn_t := 0.0         # brûlé par un lance-flammes (s)
@@ -632,8 +633,9 @@ func _mode_fx(dt: float) -> void:
 			if randf() < pr:
 				var d: Vector3 = xf.basis * (f[1] as Vector3)
 				var s := randf_range(4.0, 7.0)
+				var fc := Color(0.3, 0.55 + randf() * 0.3, 1.0, 1.0) if flame_blue else Color(1.0, 0.5 + randf() * 0.35, 0.12, 1.0)
 				fx.fire.emit(xf * (f[0] as Vector3), v + d * s + Vector3(randf_range(-0.4, 0.4), randf_range(0.0, 1.0), randf_range(-0.4, 0.4)),
-					randf_range(0.14, 0.28), randf_range(0.3, 0.55), -0.25, Color(1.0, 0.5 + randf() * 0.35, 0.12, 1.0), -1.0)
+					randf_range(0.14, 0.28), randf_range(0.3, 0.55), -0.25, fc, -1.0)
 	if not nawak:
 		return
 	var k60 := dt * 60.0

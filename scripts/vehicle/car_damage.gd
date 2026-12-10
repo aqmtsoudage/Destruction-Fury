@@ -100,6 +100,8 @@ func setup(p_car: Car, model: Node3D) -> void:
 					p["lo"] = {"th": 22.0, "k": "bump", "s": 1.0 if randf() < 0.5 else -1.0, "b": 0.22, "a": 0.08, "f": 9.0}
 				_parts.append(p)
 			var g: Node3D = groups[key]
+			if mat == "paint":
+				mi.set_instance_shader_parameter("lpos_off", g.position)
 			mi.owner = null
 			mi.reparent(g, false)
 			mi.position = Vector3.ZERO
@@ -435,6 +437,7 @@ func _panel(body: Dictionary, test: Callable, hf: float, hx: float, top: bool, p
 	mi.name = "panneau"
 	mi.mesh = mesh
 	mi.material_override = paint
+	mi.set_instance_shader_parameter("lpos_off", hg)   # position d'origine pour la décoration
 	var grp := Node3D.new()
 	grp.name = "panneau_" + String(part["lo"]["k"])
 	grp.position = hg

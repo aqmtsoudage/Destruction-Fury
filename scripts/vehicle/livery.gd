@@ -1,0 +1,93 @@
+class_name Livery
+extends RefCounted
+## Décoration d'un véhicule (étape 6), reprise de mkLiv / playerLiv / Car.build du jeu web.
+## Une décoration est un dictionnaire :
+##   base : couleur de carrosserie ; t : décoration (0 unie, 1 double bande, 2 bande centrale,
+##   3 bande latérale, 4 deux tons, 5 damier, 9 Fury) ; c2, c3 : couleurs de la déco et du liseré ;
+##   w : peinture de guerre Fury (0 rouille seule, 1 bande, 2 griffures) ; sk : skin ("" = aucun).
+
+## Largeurs des bandes de chaque décoration (uL du jeu web), en fonction de la largeur W.
+static func _lu(t: int, W: float, w: int) -> Vector4:
+	match t:
+		1: return Vector4(1, W * 0.045, W * 0.1, 0.03)
+		2: return Vector4(2, W * 0.13, 0, 0.035)
+		3: return Vector4(3, 0.15, 0.05, 0.03)
+		4: return Vector4(4, 0.5, 0, 0.035)
+		5: return Vector4(5, 0.13, 0, 0)
+		9: return Vector4(9, w, 0, 0)
+	return Vector4.ZERO
+
+
+static func _lum(c: int) -> float:
+	return (((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11) / 255.0
+
+
+## Décoration au hasard pour un adversaire (mkLiv).
+static func random(mode: String, base: int) -> Dictionary:
+	if mode != "fury" and randf() < 0.22:
+		var pool := Shop.SKINS.filter(func(s: Dictionary) -> bool: return not s.has("cat"))
+		var s: Dictionary = pool.pick_random()
+		return {"base": s["base"], "t": 0, "c2": 0, "c3": 0, "sk": s["id"]}
+	if mode == "fury":
+		return {"base": base, "t": 9, "w": [0, 1, 2, 2].pick_random(), "c2": [0x141210, 0x141210, 0xe8e0cc, 0x8f1d14].pick_random(), "c3": 0}
+	var c2: int = [0x161412, 0xb3261e, 0x1d4f9c].pick_random() if _lum(base) > 0.42 else [0xf3ead8, 0xf2c418, 0xf3ead8].pick_random()
+	var c3: int = [0xb3261e, 0x161412].pick_random() if _lum(c2) > 0.42 else [0xf3ead8, 0xf2c418].pick_random()
+	return {"base": base, "t": [1, 1, 2, 3, 3, 4, 5].pick_random(), "c2": c2, "c3": c3}
+
+
+## Décoration du joueur d'après le garage (playerLiv) : ce qui n'est pas acheté est ignoré.
+static func player(mode: String, type_id: String) -> Dictionary:
+	var c := SaveGame.cust(mode)
+	var base: int = c["base"]
+	if Shop.premium_name(mode, base) != "" and not SaveGame.owns("col:%d" % base):
+		base = Shop.DEFAULT[mode]["base"]
+	var sk: String = c.get("sk", "")
+	if mode != "fury" and sk != "" and SaveGame.owns("sk:" + sk):
+		var s := Shop.skin(sk)
+		if not s.is_empty() and (not s.has("cat") or s["cat"] == VehicleTypes.TYPES[type_id]["cat"]):
+			return {"base": s["base"], "t": 0, "c2": 0, "c3": 0, "sk": sk}
+	if mode == "fury":
+		return {"base": base, "t": 9, "w": c["w"], "c2": c["c2"], "c3": 0}
+	return {"base": base, "t": c["t"], "c2": c["c2"], "c3": c["c3"]}
+
+
+## Équipements achetés et choisis par le joueur pour ce mode.
+static func player_kit(mode: String) -> Array:
+	return (SaveGame.cust(mode)["kit"] as Array).filter(func(id: String) -> bool: return SaveGame.owns(id))
+
+
+## Applique la décoration et le numéro (0 = sans) au matériau de carrosserie de la voiture.
+static func apply(car: Car, liv: Dictionary, num: int) -> void:
+	var p := car.damage.paint
+	var t: Dictionary = VehicleTypes.TYPES[car.type_id]
+	var m: Dictionary = VehicleTypes.meta(car.type_id)
+	var W: float = t["W"]
+	var L: float = t["L"]
+	var rd: float = t["ride"]
+	var H: float = t["H"]
+	var lt: int = liv.get("t", 0)
+	p.set_shader_parameter("paint_color", Shop.color(liv["base"]))
+	car.paint_color = Shop.color(liv["base"])
+	if lt == 9:
+		p.set_shader_parameter("war_style", int(liv.get("w", 0)))
+		p.set_shader_parameter("war_color", Shop.color(liv.get("c2", 0)))
+	else:
+		p.set_shader_parameter("liv_t", lt)
+		p.set_shader_parameter("liv_u", _lu(lt, W, 0))
+		p.set_shader_parameter("liv_c2", Shop.color(liv.get("c2", 0)))
+		p.set_shader_parameter("liv_c3", Shop.color(liv.get("c3", 0)))
+	var l2: Array = m.get("L2", [W * 0.5, rd, rd + H])
+	p.set_shader_parameter("liv_l2", Vector3(l2[0], l2[1], l2[2]))
+	var sk: String = liv.get("sk", "")
+	p.set_shader_parameter("skin_on", sk != "")
+	if sk != "":
+		p.set_shader_parameter("skin_tex", LiveryArt.skin(sk, car.type_id))
+		p.set_shader_parameter("skin_rect", Vector4(-L * 0.5, L * 0.5, rd, rd + H + float(t["cabH"])))
+		p.set_shader_parameter("skin_dir", Shop.skin(sk).get("dir", false))
+	# Numéro sur les portières (pas en Fury ni avec un skin, comme le jeu web).
+	var show_num := num > 0 and lt != 9 and sk == "" and m.has("door")
+	p.set_shader_parameter("num", num if show_num else 0)
+	if show_num:
+		var d: Array = m["door"]
+		p.set_shader_parameter("door", Vector3(d[0], d[1], d[2]))
+		p.set_shader_parameter("digits", LiveryArt.digits())
