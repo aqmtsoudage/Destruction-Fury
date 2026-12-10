@@ -16,15 +16,15 @@ LE PROJET
 - Consignes et plan en 8 étapes : fichier « Destruction Fury - portage Godot.txt » à la
   racine du dépôt. Détail de chaque étape : README.md.
 - Le jeu web d'origine est copié dans reference/web/index.html. Le zip complet (textures tex/,
-  sons snd/, veh/cars.json) n'est pas dans le dépôt : je le joindrai si besoin.
+  sons snd/, veh/cars.json) est à la racine du dépôt : « Destruction Fury ! (1).zip ».
 
 ÉTAT AU 10 DÉCEMBRE 2026
-- Étapes 1 à 7 fusionnées dans main (PR 2 à 8).
-- Étape 8 (multijoueur) : PR 9, à tester puis fusionner. Elle contient aussi :
+- Étapes 1 à 8 fusionnées dans main (PR 2 à 9).
+- Étape 8 (multijoueur, PR 9) contient aussi :
   IA des adversaires réparée (immobiles en Classique et Fury depuis l'étape 5),
   correction d'un ralentissement (ciel recalculé à chaque image par la météo),
   usure / boue / passages de roue sur la carrosserie (rattrapage du jeu web).
-- Android abandonné : PC uniquement (Windows).
+- Android abandonné. Plateformes : PC (Windows) et Mac (macOS, Intel et Apple Silicon).
 - Pas porté : l'herbe en relief du jeu web (trop lourde pour mon PC).
 
 MON PC DE TEST
@@ -42,4 +42,4 @@ CHOIX TECHNIQUES
 - Tests sans affichage possibles : Godot 4.7.2 Linux avec --headless et un script -s.
 
 PROCHAINE ÉTAPE
-- Tester la PR 9 sur deux PC du même réseau, me dire si ça marche, puis la fusionner.
+- Tester le multijoueur (étape 8) sur deux ordinateurs du même réseau (PC ou Mac).

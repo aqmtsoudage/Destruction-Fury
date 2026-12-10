@@ -5,7 +5,8 @@ CONCEPT
 -------
 Destruction derby 3D en arcade : le dernier véhicule encore capable de rouler gagne.
 Un contact avec un adversaire est obligatoire toutes les 60 s. Points et éliminations comptent.
-Plateformes visées : PC (Windows). Android (Galaxy A34) abandonné le 9 décembre 2026.
+Plateformes visées : PC (Windows) et Mac (macOS, Intel et Apple Silicon).
+Android (Galaxy A34) abandonné le 9 décembre 2026.
 
 
 CONTENU DU JEU ACTUEL
@@ -58,7 +59,7 @@ Progression
 Multijoueur
   - Téléphones et PC ensemble, avec ou sans bots.
   - Il passait par Claude dans le jeu web ; refait à l'étape 8 avec le réseau de Godot (ENet) :
-    un joueur héberge (port UDP 7777), les autres entrent son adresse IP. PC uniquement.
+    un joueur héberge (port UDP 7777), les autres entrent son adresse IP. PC et Mac, ensemble.
 
 Contrôles
   - Tactile : à gauche, glisser pour braquer ; à droite, gaz, frein
@@ -92,12 +93,13 @@ CHOIX TECHNIQUES CONSEILLÉS
   - Déformations : modifier les sommets du mesh au moment du choc seulement.
   - Public et herbe : MultiMeshInstance3D (instanciation, très économe).
   - Export :
-      Android : depuis l'éditeur Godot, avec le SDK Android et un JDK installés sur le PC.
-      PC : Windows, Linux et macOS directement.
+      Android : abandonné.
+      PC : Windows (et Linux) directement.
+      Mac : export macOS « Universal » : un seul .app pour Mac Intel et Apple Silicon.
       iPhone : demande un Mac avec Xcode et un compte développeur Apple.
 
 
-PLAN PAR ÉTAPES (tester sur le PC à chaque étape ; Android abandonné)
+PLAN PAR ÉTAPES (tester sur PC et Mac à chaque étape ; Android abandonné)
 -------------------------------------------------
   1. Prototype : Stade, une voiture pilotable, la physique et la caméra.
      Valider la fluidité sur l'A34.

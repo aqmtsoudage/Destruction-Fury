@@ -6,7 +6,7 @@ Usage :
 
 Produit un .glb par véhicule (rc.glb, sd.glb, ...) et vehicles_meta.gd
 (dimensions, cabine, matériaux, boîtes de collision) lu par le jeu. C'est un script et non
-un .json pour qu'il soit toujours inclus dans les exports Android et PC.
+un .json pour qu'il soit toujours inclus dans les exports PC et Mac.
 
 Chaque groupe du format d'origine devient un nœud nommé "<k>__<key>__<mat>__<n>" :
   k = def (carrosserie déformable), part (pièce détachable), static, light, int (intérieur).

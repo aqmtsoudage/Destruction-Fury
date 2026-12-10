@@ -2,7 +2,8 @@ class_name SaveGame
 extends RefCounted
 ## Sauvegarde (étape 6) : profil du pilote, points, achats, victoires, réglages du garage
 ## et derniers choix du menu. Un seul fichier JSON dans le dossier utilisateur de Godot
-## (user://sauvegarde.json ; sous Windows : %APPDATA%\Godot\app_userdata\Destruction Fury !).
+## (user://sauvegarde.json ; sous Windows : %APPDATA%\Godot\app_userdata\Destruction Fury !,
+## sous macOS : ~/Library/Application Support/Godot/app_userdata/Destruction Fury !).
 ## Tout est enregistré dès qu'une valeur change.
 
 const PATH := "user://sauvegarde.json"
