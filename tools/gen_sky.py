@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""Précalcule les ciels du jeu (shaders/sky.gdshader) à partir de ciels HDR CC0 de Poly Haven
+(« pure skies », sans sol), téléchargés au besoin depuis dl.polyhaven.org.
+
+Usage :
+    python3 tools/gen_sky.py                     (depuis la racine du projet ; tous les ciels)
+    python3 tools/gen_sky.py clear night         (seulement certains ciels)
+    python3 tools/gen_sky.py --src /dossier/hdr  (dossier des HDR téléchargés, ~/.cache/df_sky par défaut)
+
+Chaque ciel est une photo HDR équirectangulaire 4K, étalonnée ici une fois pour toutes :
+    1. tournée pour que son soleil (ou sa lune) tombe dans la direction de la lumière du jeu
+       (weather.gd : le soleil éclaire selon −sd, il est donc vers +sd) ;
+    2. exposée (facteur k), teintée, puis passée dans le tonemap ACES du jeu (celui de Godot avec
+       tonemap_white 14,2611 = ACES de three.js r128) et en sRGB : ce sont les couleurs affichées.
+       Les hautes lumières sont arrondies sous 0,95, le blanc le plus fort que le tampon couleur du
+       rendu Mobile puisse afficher (voir shaders/flood_glow.gdshader) ;
+    3. sous l'horizon, la photo (un reflet du ciel) est fondue vers la couleur moyenne de
+       l'horizon, qui est aussi la couleur du brouillard du jeu (perspective atmosphérique) ;
+    4. reprojetée en projection cylindrique équivalente (v = (1 − sin élévation) / (1 − S_MIN)) :
+       de l'horizon au zénith, autant de détail par pixel qu'à l'horizon, sans gaspiller de pixels
+       vers le zénith ; l'image s'arrête à S_MIN (10,3° sous l'horizon).
+Le shader réaffiche ces couleurs à l'identique (df_untonemap), donc sans coût de calcul.
+
+Sorties dans assets/textures/sky/ :
+    <ciel>_4k.jpg   4096 x 768 (High et xHigh)
+    <ciel>_2k.jpg   2048 x 384 (Low et Standard)
+    <ciel>_env.jpg  1536 x 256 : les 6 faces (+X, −X, +Y, −Y, +Z, −Z) de 256 px du cube des reflets
+                    « Simples » (Backdrop.env_cube) : le ciel au-dessus de l'horizon, le sol dessous ;
+                    valeurs = luminance linéaire du ciel (couleur affichée « dé-tonemappée »)
+                    encodée en sRGB, comme le lit shaders/env_box.gdshader.
+Le script imprime la couleur moyenne de l'horizon de chaque ciel : à recopier dans
+scripts/arena/backdrop.gd (SKIES).
+"""
+import argparse
+import os
+import sys
+import urllib.request
+from pathlib import Path
+
+import numpy as np
+import cv2
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "assets" / "textures" / "sky"
+URL = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/%s_4k.hdr"
+
+# Hauteur de l'image = 3/16 de sa largeur : sin(élévation) de 1 (zénith) à S_MIN.
+S_MIN = 1.0 - 2.0 * np.pi * 3.0 / 16.0
+CAP = 0.95                     # blanc affiché le plus fort
+SUN_U = 0.5 + np.arctan2(-53.0, 36.0) / (2.0 * np.pi)       # soleil du jour, sd = (−53, 73, −36)
+MOON_U = 0.5 + np.arctan2(-20.0, 13.0) / (2.0 * np.pi)      # lumière de la nuit, sd = (−20, 92, −13)
+
+# Ciels : photo, direction (u de la source où est le soleil/la lune : None = pixel le plus
+# lumineux), u voulu, exposition k, teinte (multiplie la luminance), saturation (affichée),
+# sol des reflets (couleur affichée).
+SKIES = {
+    "clear": dict(hdr="kloofendal_48d_partly_cloudy_puresky", src_u=None, u=SUN_U, k=1.0,
+                  tint=(1.0, 1.0, 1.0), sat=1.0, ground=(0.30, 0.27, 0.22)),
+    "cloudy": dict(hdr="farm_field_puresky", src_u=None, u=SUN_U, k=0.42,
+                   tint=(1.0, 1.0, 1.0), sat=1.0, ground=(0.24, 0.22, 0.19)),
+    "rain": dict(hdr="overcast_soil_puresky", src_u=None, u=SUN_U, k=0.3,
+                 tint=(0.97, 1.0, 1.04), sat=0.9, ground=(0.17, 0.165, 0.155)),
+    "fog": dict(hdr="kloofendal_misty_morning_puresky", src_u=None, u=SUN_U, k=0.42,
+                tint=(1.0, 1.0, 1.0), sat=0.9, ground=(0.30, 0.30, 0.29)),
+    "night": dict(hdr="kloppenheim_02_puresky", src_u=None, u=MOON_U, k=0.07,
+                  tint=(1.0, 1.0, 1.0), sat=1.0, ground=(0.035, 0.035, 0.04)),
+    "night_cloudy": dict(hdr="kloppenheim_07_puresky", src_u=None, u=MOON_U, k=0.07,
+                         tint=(1.0, 1.0, 1.0), sat=0.9, ground=(0.035, 0.035, 0.04)),
+}
+
+# ---------------------------------------------------------------- tonemap du jeu
+
+MI = np.array([[0.59719, 0.35458, 0.04823], [0.07600, 0.90834, 0.01566], [0.02840, 0.13383, 0.83777]], np.float32)
+MO = np.array([[1.60475, -0.53108, -0.07367], [-0.10208, 1.10813, -0.00605], [-0.00327, -0.07276, 1.07602]], np.float32)
+
+
+def aces(c):
+    """ACES de Godot (tonemap_white 14,2611), exposition 1 : linéaire → linéaire affiché."""
+    c = (c @ MI.T) * 1.8
+    t = (c * (c + 0.0245786) - 0.000090537) / (c * (0.983729 * c + 0.432951) + 0.238081)
+    return t @ MO.T
+
+
+def srgb(x):
+    """sRGB approché de Godot (1,055·x^(1/2,4) − 0,055)."""
+    return 1.055 * np.clip(x, 0.0, 1.0) ** (1.0 / 2.4) - 0.055
+
+
+def untonemap(d):
+    """Inverse (shaders/inc/untonemap.gdshaderinc, exposition 1) : couleur affichée → linéaire."""
+    l = ((np.clip(d, 0.0, 1.0) + 0.055) / 1.055) ** 2.4
+    y = np.clip(l @ np.array([[0.64303825, 0.31118675, 0.04577546], [0.05926869, 0.93143649, 0.00929492],
+                              [0.0059619, 0.06392902, 0.93011838]], np.float32).T, 0.0, 0.999)
+    qa = 1.0 - y * 0.983729
+    qb = 0.0245786 - y * 0.432951
+    qc = -(0.000090537 + y * 0.238081)
+    x = (-qb + np.sqrt(qb * qb - 4.0 * qa * qc)) / (2.0 * qa)
+    c = x @ np.array([[1.76474097, -0.67577768, -0.08896329], [-0.14702785, 1.16025151, -0.01322366],
+                      [-0.03633683, -0.16243644, 1.19877327]], np.float32).T
+    return np.maximum(c, 0.0) / 1.8
+
+
+def lin2srgb(x):
+    x = np.clip(x, 0.0, 1.0)
+    return np.where(x < 0.0031308, x * 12.92, 1.055 * x ** (1.0 / 2.4) - 0.055)
+
+
+# ---------------------------------------------------------------- outils
+
+def fetch(hid, src):
+    p = src / ("%s_4k.hdr" % hid)
+    if not p.exists():
+        src.mkdir(parents=True, exist_ok=True)
+        print("téléchargement", hid)
+        tmp = p.with_suffix(".part")
+        urllib.request.urlretrieve(URL % hid, tmp)
+        tmp.rename(p)
+    im = cv2.imread(str(p), cv2.IMREAD_UNCHANGED)
+    if im is None:
+        sys.exit("lecture impossible : %s" % p)
+    return im[:, :, ::-1].astype(np.float32)        # BGR → RGB
+
+
+def smoothstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def to_pano(hdr, W, shift_u, ns=6):
+    """Reprojection équivalente (W x 3W/16), sur-échantillonnée en hauteur (ns sous-lignes)."""
+    Hs, Ws, _ = hdr.shape
+    H = W * 3 // 16
+    xs = ((np.arange(W, dtype=np.float32) + 0.5) / W + shift_u) * Ws - 0.5
+    acc = np.zeros((H, W, 3), np.float32)
+    for k in range(ns):
+        s = 1.0 - (np.arange(H, dtype=np.float32) + (k + 0.5) / ns) / H * (1.0 - S_MIN)
+        el = np.degrees(np.arcsin(np.clip(s, -1.0, 1.0)))
+        ys = np.clip((90.0 - el) / 180.0 * Hs - 0.5, 0.0, Hs - 1.0)
+        mx = np.broadcast_to(xs[None, :], (H, W)).astype(np.float32)
+        my = np.broadcast_to(ys[:, None], (H, W)).astype(np.float32)
+        acc += cv2.remap(hdr, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+    return acc / ns
+
+
+def row_elev(H):
+    s = 1.0 - (np.arange(H, dtype=np.float32) + 0.5) / H * (1.0 - S_MIN)
+    return np.degrees(np.arcsin(s))
+
+
+def grade(p, cfg):
+    """HDR → couleurs affichées (0..CAP), sous l'horizon fondu vers la couleur de l'horizon."""
+    lin = p * cfg["k"] * np.asarray(cfg["tint"], np.float32)
+    d = srgb(aces(lin))
+    if cfg["sat"] != 1.0:
+        l = d @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+        d = l[..., None] + (d - l[..., None]) * cfg["sat"]
+    # Hautes lumières arrondies sous CAP.
+    k0 = CAP - 0.13
+    d = np.where(d > k0, k0 + 0.13 * np.tanh((d - k0) / 0.13), d)
+    d = np.clip(d, 0.0, 1.0)
+    el = row_elev(d.shape[0])
+    band = (el >= 0.2) & (el <= 2.0)
+    hz = d[band].reshape(-1, 3).mean(0)
+    t = smoothstep(0.0, -2.5, el)[:, None, None]
+    d = d * (1.0 - t) + hz[None, None, :] * t
+    return d, hz
+
+
+def save_jpg(path, d, q):
+    rng = np.random.default_rng(7)
+    n = (rng.random(d.shape, np.float32) - rng.random(d.shape, np.float32)) / 255.0   # tramage
+    o = np.clip(d + n, 0.0, 1.0)
+    o = (o[:, :, ::-1] * 255.0 + 0.5).astype(np.uint8)
+    cv2.imwrite(str(path), o, [cv2.IMWRITE_JPEG_QUALITY, q, cv2.IMWRITE_JPEG_OPTIMIZE, 1])
+    print("  %s  %d x %d  %.0f Ko" % (path.name, o.shape[1], o.shape[0], path.stat().st_size / 1024))
+
+
+def cube_dirs(n):
+    """Directions des 6 faces (ordre Godot +X, −X, +Y, −Y, +Z, −Z, convention OpenGL)."""
+    a = (np.arange(n, dtype=np.float32) + 0.5) / n * 2.0 - 1.0
+    s, t = np.meshgrid(a, a)
+    one = np.ones_like(s)
+    faces = [
+        (one, -t, -s), (-one, -t, s), (s, one, t), (s, -one, -t), (s, -t, one), (-s, -t, -one),
+    ]
+    out = []
+    for x, y, z in faces:
+        v = np.stack([x, y, z], -1)
+        out.append(v / np.linalg.norm(v, axis=-1, keepdims=True))
+    return out
+
+
+def env_strip(d, hz, ground, n=256):
+    """Cube des reflets : ciel (photo étalonnée) au-dessus de l'horizon, sol dessous."""
+    H, W, _ = d.shape
+    big = cv2.resize(d, (1024, 192), interpolation=cv2.INTER_AREA)   # reflets : un peu adoucis
+    faces = []
+    for v in cube_dirs(n):
+        u = 0.5 + np.arctan2(v[..., 0], -v[..., 2]) / (2.0 * np.pi)
+        vv = (1.0 - v[..., 1]) / (1.0 - S_MIN)
+        mx = (u * big.shape[1] - 0.5).astype(np.float32)
+        my = np.clip(vv * big.shape[0] - 0.5, 0.0, big.shape[0] - 1.0).astype(np.float32)
+        c = cv2.remap(big, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+        g = smoothstep(0.0, -0.12, v[..., 1])[..., None]
+        c = c * (1.0 - g) + np.asarray(ground, np.float32) * g
+        faces.append(lin2srgb(np.minimum(untonemap(c), 1.0)))
+    return np.concatenate(faces, 1)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("names", nargs="*")
+    ap.add_argument("--src", default=os.path.expanduser("~/.cache/df_sky"))
+    a = ap.parse_args()
+    names = a.names or list(SKIES)
+    OUT.mkdir(parents=True, exist_ok=True)
+    src = Path(a.src)
+    for name in names:
+        cfg = SKIES[name]
+        hdr = fetch(cfg["hdr"], src)
+        Hs, Ws, _ = hdr.shape
+        if cfg["src_u"] is None:
+            lum = hdr @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+            y, x = np.unravel_index(np.argmax(lum[: Hs // 2]), lum[: Hs // 2].shape)
+            su = (x + 0.5) / Ws
+        else:
+            su = cfg["src_u"]
+        print("%s : %s, soleil u = %.4f → %.4f" % (name, cfg["hdr"], su, cfg["u"]))
+        p = to_pano(hdr, 4096, su - cfg["u"])
+        d, hz = grade(p, cfg)
+        save_jpg(OUT / ("%s_4k.jpg" % name), d, 90)
+        d2 = cv2.resize(d, (2048, 384), interpolation=cv2.INTER_AREA)
+        save_jpg(OUT / ("%s_2k.jpg" % name), d2, 90)
+        save_jpg(OUT / ("%s_env.jpg" % name), env_strip(d, hz, cfg["ground"]), 90)
+        print("  horizon : Color(%.4f, %.4f, %.4f)" % tuple(hz))
+
+
+if __name__ == "__main__":
+    main()
