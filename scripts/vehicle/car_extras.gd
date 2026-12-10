@@ -1,0 +1,379 @@
+class_name CarExtras
+extends RefCounted
+## Éléments du jeu web ajoutés aux modèles 3D des voitures (Car.build, underbody, mkBeams et vis
+## dans reference/web/index.html) :
+## - dessous de caisse : longerons, boîte, arbre de transmission, essieux, amortisseurs rouillés,
+##   échappement et réservoir (l. 1586-1599) ;
+## - numéro de course sur le toit (l. 1572) ;
+## - faisceaux des phares la nuit, avec un halo devant chaque phare (l. 1830, 479-482) ;
+## - rampe de gyrophares des skins, gyrophares de toit et flashs de calandre qui clignotent
+##   (l. 1564-1570 et 1839) ;
+## - petits phares ronds (rampe de phares du garage).
+
+static var _ub := {}
+static var _ub_mat: StandardMaterial3D
+static var _beam_mesh: ArrayMesh
+static var _beam_mat: ShaderMaterial
+static var _glow_tex: GradientTexture2D
+static var _glow_mats := {}
+static var _num_shader: Shader
+
+# Skins avec gyrophares de toit (dome) et flashs dans la calandre (grille), comme SKN du jeu web.
+const DOME := ["ambu", "fire"]
+const GRILLE := ["police", "gend", "ambu", "fire"]
+
+
+# ================================================================ dessous de caisse
+
+## Dessous de caisse (un seul maillage par modèle de véhicule, couleurs linéaires du jeu web).
+static func underbody(car: Car) -> void:
+	var id := car.type_id
+	if not _ub.has(id):
+		_ub[id] = _build_underbody(car)
+	if _ub_mat == null:
+		_ub_mat = StandardMaterial3D.new()
+		_ub_mat.vertex_color_use_as_albedo = true
+		_ub_mat.roughness = 0.8
+		_ub_mat.metallic = 0.35
+	var mi := MeshInstance3D.new()
+	mi.name = "DessousDeCaisse"
+	mi.mesh = _ub[id]
+	mi.material_override = _ub_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	car.model.add_child(mi)
+
+
+static func _build_underbody(car: Car) -> ArrayMesh:
+	var t: Dictionary = VehicleTypes.TYPES[car.type_id]
+	var W: float = t["W"]
+	var L: float = t["L"]
+	var rd: float = t["ride"]
+	var wr: float = car.wr
+	var a: float = car.a
+	var b: float = car.b
+	var wx: float = car.wx
+	var big: bool = t["cat"] != "car"
+	var DK := Color(0.03, 0.03, 0.033)
+	var GR := Color(0.1, 0.1, 0.1)
+	var RU := Color(0.19, 0.085, 0.035)
+	var ST := Color(0.28, 0.27, 0.26)
+	var BK := Color(0.018, 0.018, 0.02)
+	var yb := rd - 0.01
+	var k := KitMesh.new()
+	var bx := func(w: float, h: float, l: float, x: float, y: float, z: float, c: Color) -> void:
+		k.box(Vector3(w, h, l), Transform3D(Basis(), Vector3(x, y, z)), c)
+	var cyl_z := func(r: float, l: float, x: float, y: float, z: float, c: Color, n: int) -> void:
+		k.cone(Vector3(x, y, z - l * 0.5), Vector3(0, 0, 1), r, r, l, c, n)
+	if big:
+		for sx in [-1.0, 1.0]:
+			bx.call(0.11, 0.16, L * 0.84, sx * W * 0.3, yb - 0.07, 0.0, DK)
+	else:
+		for sx in [-1.0, 1.0]:
+			bx.call(0.08, 0.06, L * 0.7, sx * W * 0.33, yb - 0.03, 0.0, DK)
+		bx.call(W * 0.18, 0.07, L * 0.5, 0.0, yb - 0.035, -0.1, DK)
+	for z in [a * 0.85, -b * 0.6, (a - b) * 0.2]:
+		bx.call(W * 0.66, 0.08, 0.1, 0.0, yb - 0.05, z, DK)
+	bx.call(W * 0.32, 0.18, 0.62, 0.0, yb - 0.1, a - 0.05, GR)
+	bx.call(0.28, 0.16, 0.55, 0.0, yb - 0.08, a - 0.72, GR)
+	if t["drive"] != "fwd":
+		var z0 := a - 1.02
+		var z1 := -b + 0.14
+		cyl_z.call(0.045, z0 - z1, 0.0, minf(yb - 0.09, wr * 1.05), (z0 + z1) * 0.5, ST, 8)
+	var ax := [[a, true], [-b, false]]
+	if t.get("tandem", false):
+		ax = [[a, true], [-b + 0.7, false], [-b - 0.7, false]]
+	for e in ax:
+		var z: float = e[0]
+		var front: bool = e[1]
+		var y := wr
+		if big or not front:
+			k.cone(Vector3(-(2.0 * wx - 0.25) * 0.5, y, z), Vector3.RIGHT, 0.055, 0.055, 2.0 * wx - 0.25, DK, 8)
+			k.sphere(Vector3(0.0, y, z), Vector3.ONE * 0.15, GR, 10, 8)
+		else:
+			for sx in [-1.0, 1.0]:
+				bx.call(wx * 0.8, 0.05, 0.12, sx * wx * 0.5, y - 0.03, z + 0.13, DK)
+				bx.call(wx * 0.75, 0.05, 0.1, sx * wx * 0.5, y + 0.1, z - 0.1, DK)
+		for sx in [-1.0, 1.0]:
+			var h := maxf(0.2, rd + 0.3 - y)
+			k.cone(Vector3(sx * (wx - 0.22), y, z + (-0.17 if front else 0.17)), Vector3.UP, 0.075, 0.075, h, RU, 8)
+	var ex := -W * 0.22
+	var m0 := -b + 0.65
+	var e0 := a - 0.45
+	var e1 := m0 + 0.28
+	var t0 := m0 - 0.28
+	var t1 := -L * 0.5 + 0.04
+	cyl_z.call(0.035, e0 - e1, ex, yb - 0.08, (e0 + e1) * 0.5, ST, 6)
+	cyl_z.call(0.12, 0.56, ex, yb - 0.1, m0, RU, 12)
+	if t0 > t1:
+		cyl_z.call(0.04, t0 - t1, ex, yb - 0.08, (t0 + t1) * 0.5, ST, 6)
+	bx.call(W * 0.36, 0.2, 0.55, W * 0.16, yb - 0.1, -b + (1.2 if big else 0.75), BK)
+	return k.commit()
+
+
+# ================================================================ numéro sur le toit
+
+## Rond crème et numéro noir posés sur le toit (0,8 m, 1,3 m pour les longs véhicules).
+static func roof_number(car: Car, num: int) -> void:
+	var old := car.model.get_node_or_null("NumeroToit")
+	if old:
+		old.queue_free()
+	if num <= 0:
+		return
+	var t: Dictionary = VehicleTypes.TYPES[car.type_id]
+	var m: Dictionary = VehicleTypes.meta(car.type_id)
+	var roof: Array = m.get("roof", [float(t["ride"]) + float(t["H"]) + float(t["cabH"]), 0.0])
+	var ds := 1.3 if float(t["L"]) > 6.0 else 0.8
+	if _num_shader == null:
+		_num_shader = load("res://shaders/car_num.gdshader")
+	var mat := ShaderMaterial.new()
+	mat.shader = _num_shader
+	mat.set_shader_parameter("digits", LiveryArt.digits())
+	mat.set_shader_parameter("num", num)
+	var q := QuadMesh.new()
+	q.size = Vector2(ds, ds)
+	var mi := MeshInstance3D.new()
+	mi.name = "NumeroToit"
+	mi.mesh = q
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Couché sur le toit, le haut du numéro vers l'avant (rotation (-π/2, 0, π) du jeu web).
+	mi.transform = Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)), Vector3(0.0, float(roof[0]) + 0.012, float(roof[1])))
+	car.model.add_child(mi)
+
+
+# ================================================================ phares
+
+## Petit phare rond (rampe de phares du garage) : disque face à l'avant, compté parmi les phares.
+static func lamp(car: Car, pos: Vector3, w: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = WheelMesh._cyl(w * 0.5, w * 0.5, 0.06, 18, true)
+	mi.material_override = CarMats.head()
+	mi.position = pos
+	mi.rotation.y = -PI * 0.5
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	car.model.add_child(mi)
+	car.damage.add_light(mi, true)
+	return mi
+
+
+## Faisceaux des phares la nuit (mkBeams) : un cône additif et un halo devant le phare le plus à
+## gauche et le plus à droite ; ils s'éteignent avec le phare ou quand la voiture est éliminée.
+static func beams(car: Car) -> void:
+	var fr: Array = car.damage.lights().filter(func(l: Dictionary) -> bool:
+		return l["front"] and absf((l["mi"] as Node3D).position.x) > 0.15)
+	if fr.is_empty():
+		return
+	var lft: Dictionary = fr[0]
+	var rgt: Dictionary = fr[0]
+	for l in fr:
+		if (l["mi"] as Node3D).position.x > (lft["mi"] as Node3D).position.x:
+			lft = l
+		if (l["mi"] as Node3D).position.x < (rgt["mi"] as Node3D).position.x:
+			rgt = l
+	if _beam_mesh == null:
+		_beam_mesh = _cone_mesh()
+		_beam_mat = ShaderMaterial.new()
+		_beam_mat.shader = load("res://shaders/car_beam.gdshader")
+	var bn := Beams.new()
+	bn.name = "Faisceaux"
+	bn.car = car
+	car.model.add_child(bn)
+	for l in ([lft] if lft == rgt else [lft, rgt]):
+		var b := MeshInstance3D.new()
+		b.mesh = _beam_mesh
+		b.material_override = _beam_mat
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.position = (l["mi"] as Node3D).position + Vector3(0.0, 0.0, 0.05)
+		b.sorting_offset = 4.0
+		var gl := glow(Color(1.0, 0.94, 0.78), 1.3)
+		gl.position = Vector3(0.0, 0.0, 0.08)
+		b.add_child(gl)
+		bn.add_child(b)
+		bn.items.append([b, l])
+	bn.refresh()
+
+
+## Cône ouvert du jeu web (ConeGeometry(2,7, 15, 18) : pointe au phare, ouvert vers l'avant,
+## incliné de 0,06 rad vers le bas) ; UV.y = 1 à la pointe, 0 au bout.
+static func _cone_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tilt := Basis(Vector3.RIGHT, -0.06)
+	var seg := 18
+	for i in seg:
+		var a0 := TAU * i / seg
+		var a1 := TAU * (i + 1) / seg
+		var p0 := tilt * Vector3(cos(a0) * 2.7, sin(a0) * 2.7, 15.0)
+		var p1 := tilt * Vector3(cos(a1) * 2.7, sin(a1) * 2.7, 15.0)
+		var n0 := (tilt * Vector3(cos(a0), sin(a0), -0.18)).normalized()
+		var n1 := (tilt * Vector3(cos(a1), sin(a1), -0.18)).normalized()
+		for v in [[Vector3.ZERO, (n0 + n1).normalized(), Vector2(float(i) / seg, 1.0)], [p1, n1, Vector2(float(i + 1) / seg, 0.0)], [p0, n0, Vector2(float(i) / seg, 0.0)]]:
+			st.set_normal(v[1])
+			st.set_uv(v[2])
+			st.add_vertex(v[0])
+	return st.commit()
+
+
+## Halo additif toujours face à la caméra (NFX.glow du jeu web), de taille s.
+static func glow(col: Color, s: float) -> MeshInstance3D:
+	if _glow_tex == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
+		g.colors = PackedColorArray([Color(1.0, 0.94, 0.78, 1.0), Color(1.0, 0.82, 0.55, 0.6), Color(1.0, 0.78, 0.47, 0.0)])
+		_glow_tex = GradientTexture2D.new()
+		_glow_tex.gradient = g
+		_glow_tex.fill = GradientTexture2D.FILL_RADIAL
+		_glow_tex.fill_from = Vector2(0.5, 0.5)
+		_glow_tex.fill_to = Vector2(1.0, 0.5)
+		_glow_tex.width = 64
+		_glow_tex.height = 64
+	var key := col.to_html()
+	if not _glow_mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.albedo_texture = _glow_tex
+		m.albedo_color = col
+		m.disable_fog = true
+		_glow_mats[key] = m
+	var q := QuadMesh.new()
+	q.size = Vector2(s, s)
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = _glow_mats[key]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+# ================================================================ gyrophares des skins
+
+## Rampe de gyrophares (bleue ou orange) des skins, gyrophares de toit et flashs de calandre.
+static func skin_bar(car: Car, sk: String) -> void:
+	var old := car.model.get_node_or_null("Gyrophares")
+	if old:
+		old.queue_free()
+	var s := Shop.skin(sk) if sk != "" else {}
+	if not s.has("bar"):
+		return
+	var t: Dictionary = VehicleTypes.TYPES[car.type_id]
+	var m: Dictionary = VehicleTypes.meta(car.type_id)
+	var W: float = t["W"]
+	var L: float = t["L"]
+	var rd: float = t["ride"]
+	var bus: bool = t.get("shape", "") == "bus"
+	var roof: Array = m.get("roof", [rd + float(t["H"]) + float(t["cabH"]), 0.0])
+	var c := Color.hex(0x2a62ffff) if s["bar"] == "blue" else Color.hex(0xff8a00ff)
+	var bw := minf(1.25, W * 0.62)
+	var fl := Flash.new()
+	fl.name = "Gyrophares"
+	fl.car = car
+	car.model.add_child(fl)
+	# Rampe : barre sombre et deux grands feux (ils alternent).
+	var g := Node3D.new()
+	g.position = Vector3(0.0, float(roof[0]) + 0.035, float(roof[1]) + (L * 0.36 if bus else 0.25))
+	fl.add_child(g)
+	var base := MeshInstance3D.new()
+	base.mesh = _box(Vector3(bw, 0.07, 0.24))
+	base.material_override = CarMats.dark()
+	g.add_child(base)
+	for i in 2:
+		fl.lens(_box(Vector3(bw * 0.46, 0.09, 0.2)), Vector3((1.0 if i else -1.0) * bw * 0.25, 0.07, 0.0), g, "a", float(i), c)
+	car.damage.add_part(g, 1, 55.0, 0.2)
+	if DOME.has(sk):
+		for sx in [-1.0, 1.0]:
+			var d := Node3D.new()
+			d.position = Vector3(sx * minf(W * 0.4, 1.0), float(roof[0]), float(roof[1]) - (L * 0.38 if bus else 0.55))
+			fl.add_child(d)
+			var db := MeshInstance3D.new()
+			var cb := CylinderMesh.new()
+			cb.top_radius = 0.11
+			cb.bottom_radius = 0.11
+			cb.height = 0.04
+			cb.radial_segments = 16
+			db.mesh = cb
+			db.material_override = CarMats.dark()
+			d.add_child(db)
+			var cl := CylinderMesh.new()
+			cl.top_radius = 0.085
+			cl.bottom_radius = 0.095
+			cl.height = 0.13
+			cl.radial_segments = 16
+			fl.lens(cl, Vector3(0.0, 0.08, 0.0), d, "r", 0.0 if sx > 0.0 else PI, c)
+			car.damage.add_part(d, 1, 45.0, 0.1)
+	if GRILLE.has(sk):
+		var fz: float = m.get("fz", L * 0.5)
+		for sx in [-1.0, 1.0]:
+			fl.lens(_box(Vector3(0.12, 0.05, 0.03)), Vector3(sx * W * 0.18, rd + 0.42, fz + 0.04), fl, "g", 1.0 if sx > 0.0 else 0.0, c)
+
+
+static func _box(size: Vector3) -> BoxMesh:
+	var b := BoxMesh.new()
+	b.size = size
+	return b
+
+
+## Feux d'un véhicule de secours : ils clignotent (Car.vis du jeu web) et s'éteignent sur l'épave.
+class Flash extends Node3D:
+	var car: Car
+	var items: Array = []         # [matériau, sorte, phase, halo ou null]
+
+	func lens(mesh: Mesh, pos: Vector3, parent: Node3D, kind: String, ph: float, c: Color) -> void:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = c
+		m.roughness = 0.25
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = 0.2
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = m
+		mi.position = pos
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(mi)
+		var sp: MeshInstance3D = null
+		if Quality.hq():
+			sp = CarExtras.glow(c, 0.7 if kind == "g" else 1.4)
+			sp.position = pos + Vector3(0.0, 0.03, 0.0)
+			sp.transparency = 1.0
+			parent.add_child(sp)
+		items.append([m, kind, ph, sp])
+
+	func _process(_dt: float) -> void:
+		if car == null:
+			return
+		var st := Car.sim_t
+		var tt := st * 7.0
+		var f := int(floor(tt)) % 2
+		var g := int(floor(tt * 2.5)) % 2
+		for it in items:
+			var kind: String = it[1]
+			var ph: float = it[2]
+			var k := 0.0
+			if car.alive:
+				if kind == "r":
+					k = pow(maxf(0.0, sin(st * 9.0 + ph)), 6.0)
+				elif kind == "g":
+					k = 1.0 if (g == int(ph) and f == int(ph)) else 0.0
+				else:
+					k = 1.0 if f == int(ph) else 0.0
+			(it[0] as StandardMaterial3D).emission_energy_multiplier = 0.2 + k * 3.2
+			var sp: MeshInstance3D = it[3]
+			if sp and is_instance_valid(sp):
+				sp.transparency = 1.0 - k * (0.9 if Weather.night else 0.55)
+
+
+## Faisceaux de nuit : visibles tant que la voiture roule et que son phare est intact.
+class Beams extends Node3D:
+	var car: Car
+	var items: Array = []         # [faisceau, phare]
+
+	func refresh() -> void:
+		for it in items:
+			(it[0] as Node3D).visible = Weather.night and car.alive and not (it[1] as Dictionary)["off"]
+
+	func _process(_dt: float) -> void:
+		if car:
+			refresh()

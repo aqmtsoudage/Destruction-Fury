@@ -84,6 +84,9 @@ static func apply(car: Car, liv: Dictionary, num: int) -> void:
 		p.set_shader_parameter("skin_tex", LiveryArt.skin(sk, car.type_id))
 		p.set_shader_parameter("skin_rect", Vector4(-L * 0.5, L * 0.5, rd, rd + H + float(t["cabH"])))
 		p.set_shader_parameter("skin_dir", Shop.skin(sk).get("dir", false))
+	# Numéro sur le toit et gyrophares des skins (pour toutes les voitures, comme le jeu web).
+	CarExtras.roof_number(car, num)
+	CarExtras.skin_bar(car, sk)
 	# Numéro sur les portières (pas en Fury ni avec un skin, comme le jeu web).
 	var show_num := num > 0 and lt != 9 and sk == "" and m.has("door")
 	p.set_shader_parameter("num", num if show_num else 0)

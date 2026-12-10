@@ -4,14 +4,9 @@ extends RefCounted
 ## - Classique et Nawak : aileron, prise d'air de capot, jupes latérales, lame avant,
 ##   rampe de phares, jantes dorées, échappements chromés ;
 ## - Fury : clous sur les pneus, crête de pointes, plaques de blindage, crâne de capot, flammes bleues.
-## Plus la rampe de gyrophares des skins (police, pompiers...).
+## (La rampe de gyrophares des skins est posée par Livery.apply, voir car_extras.gd.)
 ## Seul le joueur porte ces équipements ; chaque groupe est un seul maillage (KitMesh)
 ## qui se détache comme les autres pièces.
-
-const GOLD := Color(0.95, 0.72, 0.2, 0.2)
-const LAMP := Color(1.0, 0.97, 0.85, 0.45)
-
-static var _gold: StandardMaterial3D
 
 
 static func _mi(car: Car, mesh: Mesh, pos := Vector3.ZERO) -> MeshInstance3D:
@@ -23,7 +18,7 @@ static func _mi(car: Car, mesh: Mesh, pos := Vector3.ZERO) -> MeshInstance3D:
 	return mi
 
 
-static func build(car: Car, kit: Array, liv: Dictionary) -> void:
+static func build(car: Car, kit: Array, _liv: Dictionary) -> void:
 	var t: Dictionary = VehicleTypes.TYPES[car.type_id]
 	var m: Dictionary = VehicleTypes.meta(car.type_id)
 	var L: float = t["L"]
@@ -34,30 +29,38 @@ static func build(car: Car, kit: Array, liv: Dictionary) -> void:
 	var shape: String = t.get("shape", "")
 	var roof: Array = m.get("roof", [rd + H + float(t["cabH"]), 0.0])
 	var fz: float = m.get("fz", L * 0.5)
-	var body := Color(car.paint_color, 0.45)
+	# Couleur de carrosserie unie (this.solid du jeu web : rugosité 0,42, 0,7 en Fury, métal 0,35).
+	var body := Color(car.paint_color, 0.7 if car.fury else 0.42)
 	var k: KitMesh
 
 	if kit.has("spoiler"):
+		# Hauteur : haut du coffre mesuré sur le modèle, sinon d'après la forme.
 		var rt: float = rd + H
 		match shape:
 			"box": rt = rd + 2.2
 			"dump": rt = 2.0 * wr + 1.41
 			"tow": rt = 2.0 * wr + 0.3
 			"bus": rt = roof[0]
+		if car.damage.rt > 0.0:
+			rt = car.damage.rt
 		var hg := 0.64 if shape == "coupe" else 0.3
 		k = KitMesh.new()
+		k.metal = 0.35
 		k.box(Vector3(W * 0.92, 0.05, 0.4), Transform3D(Basis(Vector3.RIGHT, -0.08), Vector3(0.0, hg + 0.03, 0.0)), body)
+		k.metal = -1.0
 		for x in [-0.32, 0.32]:
-			k.box(Vector3(0.05, hg, 0.18), Transform3D(Basis(), Vector3(x * W, hg * 0.5, 0.0)), KitMesh.DARK)
+			k.box(Vector3(0.05, hg, 0.16), Transform3D(Basis(), Vector3(x * W, hg * 0.5, 0.0)), KitMesh.DARK)
 		for x in [-0.46, 0.46]:
-			k.box(Vector3(0.03, 0.16, 0.44), Transform3D(Basis(), Vector3(x * W, hg + 0.06, 0.0)), body)
+			k.box(Vector3(0.03, 0.2, 0.48), Transform3D(Basis(), Vector3(x * W, hg + 0.06, 0.0)), KitMesh.DARK)
 		var sp := _mi(car, k.commit(), Vector3(0.0, rt - 0.02, -L * 0.5 + (0.2 if shape == "coupe" else 0.4)))
 		car.damage.add_part(sp, 1, 22.0, 0.2)
 
 	if kit.has("scoop") and m.has("hood"):
 		var hood: Array = m["hood"]
 		k = KitMesh.new()
+		k.metal = 0.35
 		k.box(Vector3(W * 0.3, 0.13, 0.55), Transform3D(), body)
+		k.metal = -1.0
 		k.box(Vector3(W * 0.24, 0.08, 0.02), Transform3D(Basis(), Vector3(0.0, 0.0, 0.28)), KitMesh.DARK)
 		car.damage.add_part(_mi(car, k.commit(), Vector3(0.0, float(hood[0]) + 0.05, float(hood[1]))), 0, 40.0, 0.15)
 
@@ -67,6 +70,7 @@ static func build(car: Car, kit: Array, liv: Dictionary) -> void:
 		if z1 > z0 + 0.3:
 			for s in [1.0, -1.0]:
 				k = KitMesh.new()
+				k.metal = 0.35
 				k.box(Vector3(0.07, 0.16, z1 - z0), Transform3D(), body)
 				car.damage.add_part(_mi(car, k.commit(), Vector3(s * (W * 0.5 + 0.02), rd + 0.06, (z0 + z1) * 0.5)), 2 if s > 0.0 else 3, 30.0, 0.05)
 
@@ -78,11 +82,12 @@ static func build(car: Car, kit: Array, liv: Dictionary) -> void:
 	if kit.has("lightbar"):
 		var y: float = float(roof[0]) + 0.13
 		var z: float = float(roof[1]) + 0.45
+		# Barre fixe et 4 phares ronds, qui s'éteignent avec les phares (lamp du jeu web).
 		k = KitMesh.new()
 		k.box(Vector3(W * 0.62, 0.06, 0.08), Transform3D(Basis(), Vector3(0.0, y - 0.07, z)), KitMesh.DARK)
+		_mi(car, k.commit())
 		for i in 4:
-			k.cone(Vector3((i - 1.5) * W * 0.14, y, z + 0.01), Vector3.BACK, 0.085, 0.085, 0.06, LAMP, 12)
-		car.damage.add_part(_mi(car, k.commit()), 0, 30.0, 0.1)
+			CarExtras.lamp(car, Vector3((i - 1.5) * W * 0.14, y, z + 0.04), 0.17)
 
 	if kit.has("pipes"):
 		k = KitMesh.new()
@@ -91,49 +96,34 @@ static func build(car: Car, kit: Array, liv: Dictionary) -> void:
 		car.damage.add_part(_mi(car, k.commit()), 1, 25.0, 0.06)
 
 	if kit.has("goldrims"):
+		# Jante (2e enfant de la partie tournante) en or : MAT.gold du jeu web.
 		for w in car.wheels:
 			for piv in w["nodes"]:
-				var wm := (piv as Node3D).get_child(0) as MeshInstance3D
-				if _gold == null:
-					# Même jante, teintée or.
-					_gold = (wm.mesh.surface_get_material(2) as StandardMaterial3D).duplicate()
-					_gold.albedo_color = Color(1.0, 0.72, 0.22)
-					_gold.metallic = 0.6
-					_gold.roughness = 0.3
-				wm.set_surface_override_material(2, _gold)
+				((piv as Node3D).get_child(0).get_child(1) as MeshInstance3D).material_override = CarMats.gold()
 
 	if kit.has("studs"):
-		var ww: float = t["ww"]
-		k = KitMesh.new()
-		for i in 12:
-			var a := TAU * i / 12.0
-			var d := Vector3(0.0, cos(a), sin(a))
-			for x in [-ww * 0.25, ww * 0.25]:
-				k.spike(Vector3(x, 0.0, 0.0) + d * (wr - 0.02), d, 0.025, 0.07)
-		var sm := k.commit()
+		# Clous : 14 × 2 en quinconce (mkStuds du jeu web), sur la partie tournante.
+		var sm := WheelMesh.studs(wr, float(t["ww"]))
 		for w in car.wheels:
 			for piv in w["nodes"]:
-				var wm := (piv as Node3D).get_child(0) as MeshInstance3D
 				var st := MeshInstance3D.new()
 				st.mesh = sm
 				st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				wm.add_child(st)
+				(piv as Node3D).get_child(0).add_child(st)
 
 	if kit.has("roofspikes"):
 		k = KitMesh.new()
 		for i in 5:
 			k.spike(Vector3(0.0, float(roof[0]) - 0.01, float(roof[1]) + (i - 2) * 0.32), Vector3(0.0, 1.0, -0.3), 0.05, 0.36)
-		car.damage.add_part(_mi(car, k.commit()), 0, 60.0, 0.1)
+		_mi(car, k.commit())     # fixées au toit, comme dans le jeu web
 
 	if kit.has("plates"):
-		# Plaques supplémentaires, plus basses, devant et derrière les roues.
+		# Deux plaques de rouille par flanc (jeu web : Hh·0,46 de haut, L·0,2 de long, à ±0,26 L).
 		for s in [1.0, -1.0]:
-			k = KitMesh.new()
-			for zz in [0.4, -0.4]:
-				k.box(Vector3(0.05, H * 0.36, L * 0.14), Transform3D(Basis(Vector3.FORWARD, s * 0.06), Vector3(s * (W * 0.5 + 0.08), rd + H * 0.3, zz * L)), KitMesh.RUST)
-				for i in 3:
-					k.sphere(Vector3(s * (W * 0.5 + 0.11), rd + H * 0.42, zz * L + (i - 1) * L * 0.045), Vector3.ONE * 0.025, KitMesh.STEEL, 5, 3)
-			car.damage.add_part(_mi(car, k.commit()), 2 if s > 0.0 else 3, 32.0, 0.05)
+			for zz in [0.26, -0.26]:
+				k = KitMesh.new()
+				k.box(Vector3(0.05, H * 0.46, L * 0.2), Transform3D(), KitMesh.RUST)
+				car.damage.add_part(_mi(car, k.commit(), Vector3(s * (W * 0.5 + 0.06), rd + H * 0.42, zz * L)), 2 if s > 0.0 else 3, 32.0, 0.05)
 
 	if kit.has("skull"):
 		k = KitMesh.new()
@@ -148,16 +138,3 @@ static func build(car: Car, kit: Array, liv: Dictionary) -> void:
 
 	if kit.has("blueflame"):
 		car.flame_blue = true
-
-	# Rampe de gyrophares des skins.
-	var sk := Shop.skin(liv.get("sk", ""))
-	if sk.has("bar"):
-		var y: float = float(roof[0]) + 0.05
-		var z: float = float(roof[1]) + 0.2
-		var lc := Color(0.15, 0.35, 1.0, 0.3) if sk["bar"] == "blue" else Color(1.0, 0.5, 0.05, 0.3)
-		k = KitMesh.new()
-		k.box(Vector3(W * 0.5, 0.05, 0.22), Transform3D(Basis(), Vector3(0.0, y, z)), KitMesh.DARK)
-		for s in [-1.0, 1.0]:
-			k.box(Vector3(W * 0.2, 0.09, 0.18), Transform3D(Basis(), Vector3(s * W * 0.13, y + 0.07, z)), lc)
-		k.box(Vector3(W * 0.05, 0.07, 0.18), Transform3D(Basis(), Vector3(0.0, y + 0.06, z)), LAMP)
-		car.damage.add_part(_mi(car, k.commit()), 0, 30.0, 0.1)
