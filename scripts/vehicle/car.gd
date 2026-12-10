@@ -790,6 +790,7 @@ func body_hit(p: Vector3, v: float) -> void:
 	if sim_t - _bh_snd_t > 0.18:
 		_bh_snd_t = sim_t
 		Sound.crash(2.0 + v * 1.2, global_position, VehicleTypes.TYPES[type_id]["cat"] == "truck")
+		CarCamera.shake_hit(self, null, minf(0.7, 0.1 + v * 0.05))
 	if damage:
 		damage.on_body_hit(global_transform.affine_inverse() * p, v)
 	if not alive:
@@ -807,6 +808,7 @@ func body_hit(p: Vector3, v: float) -> void:
 ## Réception d'un saut sur les roues, v = vitesse verticale (m/s).
 func land(v: float) -> void:
 	Sound.crash(v * 1.1, global_position, VehicleTypes.TYPES[type_id]["cat"] == "truck")
+	CarCamera.shake_hit(self, null, minf(0.6, v * 0.05))
 	if v <= 7.5 or not alive:
 		return
 	var d := (v - 7.5) * 1.5 / res

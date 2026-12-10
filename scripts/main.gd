@@ -867,6 +867,7 @@ func _car_hit(p: Car, q: Car, c: Dictionary) -> void:
 			Sound.scrape((rv - n * vn).length())
 		return
 	var imp := -vn
+	CarCamera.shake_hit(p, q, minf(0.6, imp * 0.03) if imp > 4.0 else 0.0)
 	if imp > 1.2:
 		Sound.crash(imp, pos, maxf(p.mass_kg, q.mass_kg) > 3000.0)
 	var sp := maxf(0.0, p.hit_lv.dot(n))
@@ -921,6 +922,7 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 		Sound.crash(vn, pos, true)
 	if p == Sound.focus:
 		Sound.scrape(vt * 0.8)
+	CarCamera.shake_hit(p, null, minf(0.6, vn * 0.03) if vn > 4.0 else 0.0)
 	if p.turbo > 0.0:
 		return                     # en turbo, le mur n'abîme pas (comme le jeu web)
 	p.hurt(pos, 0.5 * j * vn * (1.0 - ew) + 0.3 * jt * vt, null, true, j, -n)
