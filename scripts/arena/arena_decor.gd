@@ -62,6 +62,9 @@ var _main: Main
 ## Têtes des projecteurs (pour les vraies lumières de nuit, weather.gd).
 var flood_points: Array[Vector3] = []
 var _glow_mat: ShaderMaterial
+## Copie du halo dessinée avant les collines (weather.gd, HQ hors Dôme), et les 4 halos.
+var _glow_far: ShaderMaterial
+var _halos: Array[MeshInstance3D] = []
 var _lamp_mats: Array[StandardMaterial3D] = []
 var _sign_mat: StandardMaterial3D
 var _fascia_mat: StandardMaterial3D
@@ -165,6 +168,7 @@ func _process(dt: float) -> void:
 		_blimp.position = Vector3(cos(a) * (AX + 60.0), 58.0, sin(a) * (AZ + 55.0))
 		_blimp.rotation = Vector3(0.0, -a, sin(st * 0.3) * 0.03)
 	_roof_fade(dt, garage)
+	_halo_order()
 	# Toit et voitures garées ont un envMap dans le jeu web : ils reçoivent les reflets de la sonde
 	# (calque 1), alors que Reflections.tag range tout le décor sur le calque 4 (sans reflets).
 	for n in _reflect:
@@ -185,9 +189,28 @@ func set_night(on: bool) -> void:
 		_blimp_mat.emission_energy_multiplier = 0.9 if on else 0.05
 	for m in _town_mats:
 		m.emission_energy_multiplier = 1.1 if on else 0.0
-	if _glow_mat:
-		_glow_mat.set_shader_parameter("size", 26.0 if on else 13.0)
-		_glow_mat.set_shader_parameter("night", 1.0 if on else 0.0)
+	for g in [_glow_mat, _glow_far]:
+		if g:
+			g.set_shader_parameter("size", 26.0 if on else 13.0)
+			g.set_shader_parameter("night", 1.0 if on else 0.0)
+
+
+## Halos plus loin que le centre des collines (0, 30, 0) : dans le jeu web, les objets transparents
+## sont triés du plus loin au plus proche, donc les collines (opaques sur leur relief) sont dessinées
+## après ces halos et les effacent, sauf devant les immeubles. On les fait passer avant les collines
+## (priorité −100 de backdrop.gd), les autres restent triés avec le reste.
+func _halo_order() -> void:
+	if _glow_far == null:
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var c := cam.global_position
+	var dh := c.distance_squared_to(Vector3(0.0, 30.0, 0.0))
+	for sp in _halos:
+		var m := _glow_far if c.distance_squared_to(sp.global_position) > dh else _glow_mat
+		if sp.material_override != m:
+			sp.material_override = m
 
 
 ## Toit : s'efface à 8 % en vue aérienne (roofFade du jeu web), en 1/7 s environ.
@@ -916,6 +939,9 @@ func _build_lights() -> void:
 		_glow_mat.set_shader_parameter("dome_ceil", Vector3(AX + DB + 1.5, HB + 7.5, AZ + DB + 1.5))
 	_glow_mat.set_shader_parameter("tex_day", preload("res://assets/textures/sky_day.jpg"))
 	_glow_mat.set_shader_parameter("tex_night", preload("res://assets/textures/sky_night.jpg"))
+	if hq and kind != Arena.DOME:
+		_glow_far = _glow_mat.duplicate() as ShaderMaterial
+		_glow_far.render_priority = -101
 	var gq := QuadMesh.new()
 	gq.size = Vector2.ONE
 	for sx in [-1.0, 1.0]:
@@ -952,6 +978,7 @@ func _build_lights() -> void:
 			sp.custom_aabb = AABB(Vector3(-14.0, -14.0, -14.0), Vector3(28.0, 28.0, 28.0))
 			sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(sp)
+			_halos.append(sp)
 			flood_points.append(Vector3(x, ty - 0.4, z))
 
 
