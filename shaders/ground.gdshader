@@ -57,14 +57,23 @@ vec2 rip_n(vec2 p, float f) {
 	vec2 u = (vec2(mod(f, 4.0), 3.0 - floor(f * 0.25)) + clamp(fract(p), vec2(0.004), vec2(0.996))) * 0.25;
 	return texture(ripples, fy(u)).rg * 2.0 - 1.0;
 }
-vec2 a_uv(vec2 p, vec2 o) { return fy((fract(p) * 0.984375 + 0.0078125) * 0.5 + o); }
+// Coordonnées dans une case de l'atlas (aUV du jeu web). Loin, le filtre lit aussi les texels
+// autour du point (h : empreinte du pixel dans l'atlas) ; quand elle dépasse la marge de la
+// case (1/128 de sa largeur), on garde le point assez loin du bord pour ne pas lire la case
+// voisine, sinon ses couleurs dessinent le quadrillage des répétitions (lignes claires).
+vec2 a_uv(vec2 p, vec2 o, float h) {
+	vec2 u = (fract(p) * 0.984375 + 0.0078125) * 0.5;
+	return fy(clamp(u, vec2(h), vec2(0.5 - h)) + o);
+}
 
 // Une case de l'atlas (macro PS du jeu web).
 void ps(float w, vec2 o, float t, vec3 pm, vec2 q1, vec2 q2, vec2 dx1, vec2 dy1, vec2 dx2, vec2 dy2, float bl,
 		inout vec3 al_s, inout vec3 nr_s, inout float ws) {
 	if (w > 0.01) {
-		vec2 a1 = a_uv(q1 / t, o), a2 = a_uv(q2 / t, o);
 		vec2 k = vec2(1.0, -1.0) * (0.4921875 / t);
+		float h1 = min(max(length(dx1 * k), length(dy1 * k)), 0.24);
+		float h2 = min(max(length(dx2 * k), length(dy2 * k)), 0.24);
+		vec2 a1 = a_uv(q1 / t, o, h1), a2 = a_uv(q2 / t, o, h2);
 		vec3 al = mix(textureGrad(atlas_albedo, a1, dx1 * k, dy1 * k).rgb, textureGrad(atlas_albedo, a2, dx2 * k, dy2 * k).rgb, bl);
 		vec3 nr = mix(textureGrad(atlas_normal, a1, dx1 * k, dy1 * k).rgb, textureGrad(atlas_normal, a2, dx2 * k, dy2 * k).rgb, bl);
 		al_s += w * pow(al, vec3(2.2)) / pm;
