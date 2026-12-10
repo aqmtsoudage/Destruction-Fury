@@ -589,6 +589,7 @@ func _build_blimp() -> void:
 	gd.mesh = gb
 	gd.material_override = sm(0x2b2a28, 0.6)
 	gd.position = Vector3(0.0, -4.4, 1.0)
+	gd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	g.add_child(gd)
 	var fb := BoxMesh.new()
 	fb.size = Vector3(0.15, 3.0, 3.0)
@@ -599,6 +600,7 @@ func _build_blimp() -> void:
 		fn.material_override = fmat
 		fn.position = Vector3(sin(a) * 3.0, cos(a) * 3.0, -12.5)
 		fn.rotation.z = -a
+		fn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		g.add_child(fn)
 
 
@@ -715,6 +717,8 @@ func _build_dome() -> void:
 		mi.material_override = frame
 		mi.position = Vector3(c[0], 5.0, c[1])
 		g.add_child(mi)
+	for ch in g.get_children():
+		(ch as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 # ---------------------------------------------------------------- public
@@ -851,6 +855,7 @@ func _build_lights() -> void:
 			var hd := MeshInstance3D.new()
 			hd.mesh = hb
 			hd.material_override = lamp_m
+			hd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(hd)
 			var tgt := Vector3(x * 0.3, 0.0, z * 0.3) if dome else Vector3.ZERO
 			hd.look_at_from_position(Vector3(x, ty, z), tgt, Vector3.UP)
@@ -897,6 +902,7 @@ func _build_signs() -> void:
 		a.material_override = sg
 		a.position = Vector3(0.0, RB + 2.3, s * (AZ + DB + 0.4))
 		a.rotation.y = PI if s > 0.0 else 0.0
+		a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(a)
 		if kind != Arena.CLAIRIERE:
 			var q2 := QuadMesh.new()
@@ -906,6 +912,7 @@ func _build_signs() -> void:
 			b.material_override = sg
 			b.position = Vector3(s * (AX + DB + 0.4), RB + 1.6, 0.0)
 			b.rotation.y = -s * PI * 0.5
+			b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(b)
 
 
@@ -1068,6 +1075,7 @@ func _build_outskirts() -> void:
 		t.mesh = tw
 		t.material_override = grime(0xd9cdb4, 0.9, 0.5, 0.35, 1.0, false)
 		t.position = Vector3(float(c0[0]) + 9.0, OY + 8.5, c0[1])
+		t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(t)
 		var sp := CylinderMesh.new()
 		sp.top_radius = 0.0
@@ -1079,6 +1087,7 @@ func _build_outskirts() -> void:
 		s.material_override = sm(0x4a4f57, 0.7)
 		s.position = Vector3(float(c0[0]) + 9.0, OY + 22.5, c0[1])
 		s.rotation.y = PI * 0.25
+		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(s)
 
 
