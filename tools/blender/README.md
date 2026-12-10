@@ -1,0 +1,28 @@
+# Destruction Fury ! — scripts Blender
+
+Scripts Python pour Blender 5.3 (module `bpy`, rendu Cycles CPU). Les scripts `post_*.py` et `pack_veh.py` traitent les rendus (numpy / Pillow) pour produire les fichiers du jeu.
+
+Lancement : `python3 script.py -- arguments` (bpy installé en module) ou `blender -b -P script.py -- arguments`. Les chemins `/home/claude/...` sont à adapter.
+
+## Sommaire
+
+1. `blend_tex.py` — Textures du sol (herbe, goudron, boue, sable) — rendu des passes albédo / normale / données, tuilables. Variables : RES, SPP, OUT.
+2. `post_tex.py` — Assemblage de l'atlas du sol 2×2 (ground_a/n 1K, 2K ; BIG=1 → 4K).
+3. `blend_more.py` — Béton et ondes de pluie (s'appuie sur blend_tex.py).
+4. `post_more.py` — Finalisation concrete.jpg / concrete2k.jpg et atlas ripples.png.
+5. `blend_sky.py` — Ciels jour / nuit (sky_day.jpg, sky_night.jpg).
+6. `blend_fx.py` — Atlas feu et fumée (fx.png).
+7. `blend_car.py` — Pneu (bande de roulement + flancs marqués, 2K ou 4K via TRX) et usure de carrosserie (rayures, rouille, crasse).
+8. `post_car.py` — Finalisation tire_a/tire_n (SUF=4k) et carwear.png.
+9. `blend_blob.py` — Ombre de contact sous les véhicules (blob.png).
+10. `blend_lamps.py` — Textures des phares et feux arrière (lamp_head.jpg, lamp_tail.jpg).
+11. `blend_rim.py` — Jantes (rim_a, rimf_a, rim_n).
+12. `post_rim.py` — Finalisation des textures de jantes.
+13. `blend_decor.py` — Tuiles de toit et bottes de paille (roof_a/n, bale_a/n).
+14. `post_decor.py` — Finalisation toits et bottes.
+15. `blend_facade.py` — Façades de maisons et d'immeubles (fac_house, fac_block).
+16. `blend_crowd.py` — Atlas du public (crowd.png).
+17. `blend_cars.py` — Les 12 véhicules (générateur procédural par sections lissées, détails, intérieurs, roues) : rendu des drafts ou export vers le jeu (EXPORT=1, NSEC, SUBD) avec occlusion ambiante cuite par sommet.
+18. `pack_veh.py` — Empaquetage des véhicules exportés en un seul fichier compressé (cars.dat → cars.json).
+
+Chaque script est dans ce dossier (fichiers .py), tel qu'il était dans le document d'origine.
