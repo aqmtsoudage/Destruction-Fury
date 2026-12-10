@@ -5,6 +5,8 @@ Destruction Fury ! — destruction derby 3D arcade sous Godot 4.7 (PC : Windows,
 
 Ouvrir `project.godot` avec Godot 4.7 (GDScript, rendu Mobile), puis F5. Les 8 étapes du plan de portage (`Destruction Fury - portage Godot.txt`) sont faites.
 
+Le jeu web d'origine et ses fichiers (textures, sons, véhicules) sont dans `Destruction Fury ! (1).zip`. Les scripts Blender qui ont fabriqué les textures et les véhicules sont dans `tools/blender/` (voir son README).
+
 ## Étape 8 : multijoueur
 
 - Menu **Multijoueur** : un joueur clique sur **Héberger une partie** et donne l'adresse IP affichée ; les autres l'entrent et cliquent sur **Rejoindre**. L'hôte choisit le mode, l'arène et le nombre de bots, puis lance la partie. Chacun garde son véhicule (Jouer) et son look (Garage).

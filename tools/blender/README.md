@@ -2,7 +2,7 @@
 
 Scripts Python pour Blender 5.3 (module `bpy`, rendu Cycles CPU). Les scripts `post_*.py` et `pack_veh.py` traitent les rendus (numpy / Pillow) pour produire les fichiers du jeu.
 
-Lancement : `python3 script.py -- arguments` (bpy installé en module) ou `blender -b -P script.py -- arguments`. Les chemins `/home/claude/...` sont à adapter.
+Lancement : `python3 script.py -- arguments` (bpy installé en module) ou `blender -b -P script.py -- arguments`. Les chemins `/home/claude/...` sont à adapter. Blender 5.3 existe pour PC (Windows) et Mac (macOS, Intel et Apple Silicon).
 
 ## Sommaire
 

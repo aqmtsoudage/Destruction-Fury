@@ -79,6 +79,7 @@ RESSOURCES EXISTANTES RÉUTILISABLES
     boue, sable, en 1K, 2K ou 4K), béton, pneus, jantes, phares, usure de carrosserie,
     public, façades, toits, bottes de paille, feu et fumée, gouttes de pluie.
     Ils peuvent être adaptés pour exporter en .glb, que Godot importe directement.
+    Ils sont dans tools/blender/ (Blender 5.3 ; sommaire : tools/blender/README.md).
   - Sons : les 4 sons moteur en WAV.
   - Valeurs de réglage : physique, IA, dégâts et difficultés, à reprendre telles quelles
     comme référence.
@@ -115,6 +116,7 @@ PLAN PAR ÉTAPES (tester sur PC et Mac à chaque étape ; Android abandonné)
 ÉTAT DU PORTAGE (10 décembre 2026)
 ----------------------------------
   - Les 8 étapes sont faites et fusionnées dans main (PR 2 à 9).
+  - Les 18 scripts Blender d'origine sont dans tools/blender/ (PR 11).
   - PC de test : portable, Intel UHD intégrée, 7,7 Go de RAM, Godot 4.7.2, rendu Mobile.
     Stade XL à 20 voitures : 20 à 25 i/s après l'étape 7, avant la correction du ciel (étape 8).
   - Pas repris : l'herbe en relief du jeu web (trop lourde pour une puce intégrée).

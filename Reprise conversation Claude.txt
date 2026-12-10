@@ -17,9 +17,11 @@ LE PROJET
   racine du dépôt. Détail de chaque étape : README.md.
 - Le jeu web d'origine est copié dans reference/web/index.html. Le zip complet (textures tex/,
   sons snd/, veh/cars.json) est à la racine du dépôt : « Destruction Fury ! (1).zip ».
+- Les 18 scripts Blender (Blender 5.3) qui ont fabriqué ces textures et les 12 véhicules sont
+  dans tools/blender/ (sommaire : tools/blender/README.md).
 
 ÉTAT AU 10 DÉCEMBRE 2026
-- Étapes 1 à 8 fusionnées dans main (PR 2 à 9).
+- Étapes 1 à 8 fusionnées dans main (PR 2 à 9). Scripts Blender ajoutés (PR 11).
 - Étape 8 (multijoueur, PR 9) contient aussi :
   IA des adversaires réparée (immobiles en Classique et Fury depuis l'étape 5),
   correction d'un ralentissement (ciel recalculé à chaque image par la météo),
