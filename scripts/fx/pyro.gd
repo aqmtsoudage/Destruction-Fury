@@ -89,6 +89,7 @@ func _build_jets() -> void:
 		mm.set_instance_transform(i, Transform3D(Basis(), Vector3(x, y - 0.2, z)))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Buses"
+	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # immobiles
 	mmi.multimesh = mm
 	mmi.material_override = m
 	add_child(mmi)

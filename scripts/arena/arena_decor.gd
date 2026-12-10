@@ -406,11 +406,32 @@ func _multimesh(mesh: Mesh, m: Material, n: int, colors := false, custom := fals
 	mm.mesh = mesh
 	mm.instance_count = n
 	var mmi := MultiMeshInstance3D.new()
+	# Décor immobile : pas d'interpolation physique. Avec elle, les données lues pour le rendu
+	# pouvaient rester non initialisées : boîte englobante NaN, MultiMesh jamais dessiné (forêt,
+	# sapins et drapeaux de la Clairière invisibles).
+	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	mmi.multimesh = mm
 	mmi.material_override = m
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
 	return mm
+
+
+## Ramène un MultiMesh au nombre d'instances réellement posées (les instances jamais posées
+## restent à l'origine et agrandissent inutilement sa boîte englobante).
+static func _fit(mm: MultiMesh, k: int) -> void:
+	if k >= mm.instance_count:
+		return
+	var stride := 12 + (4 if mm.use_colors else 0) + (4 if mm.use_custom_data else 0)
+	var buf := mm.buffer
+	if buf.size() < k * stride:
+		# Serveur de rendu factice (--headless) : il ne garde pas les données.
+		mm.visible_instance_count = k
+		return
+	buf = buf.slice(0, k * stride)
+	mm.instance_count = k
+	if k > 0:
+		mm.buffer = buf
 
 
 static func srgb(hex: int) -> Color:
@@ -536,8 +557,8 @@ func _build_roof() -> void:
 			var bas := Basis.looking_at(B - A, Vector3.UP).scaled_local(Vector3(1.0, 1.0, A.distance_to(B)))
 			beams.set_instance_transform(nb, Transform3D(bas, (A + B) * 0.5))
 			nb += 1
-	cols.visible_instance_count = nc
-	beams.visible_instance_count = nb
+	_fit(cols, nc)
+	_fit(beams, nb)
 
 	# Rampes de lampes sous le toit (Skatepark et Dôme).
 	if kind == Arena.SKATEPARK or kind == Arena.DOME:
@@ -616,8 +637,8 @@ func _build_flags() -> void:
 		flags.set_instance_transform(k2, Transform3D(Basis(Vector3.UP, yaw).scaled_local(Vector3.ONE * 1.25), Vector3(hp.x, hp.y + 1.25, hp.z)))
 		flags.set_instance_color(k2, col)
 		k2 += 1
-	flags.visible_instance_count = k2
-	poles.visible_instance_count = k2
+	_fit(flags, k2)
+	_fit(poles, k2)
 
 
 ## Dirigeable (HQ, pas au Dôme) : enveloppe texturée, nacelle et quatre ailerons orange.
@@ -1276,7 +1297,7 @@ func _build_trees() -> void:
 			continue
 		mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * s), Vector3(x, OY + 4.5 * s, z)))
 		k += 1
-	mm.visible_instance_count = k
+	_fit(mm, k)
 
 
 ## Matériau des arbres : balancement au vent en HQ (sway du jeu web), couleur de sommet ou d'instance.
@@ -1419,6 +1440,6 @@ func _build_forest() -> void:
 			bm.set_instance_transform(nr, Transform3D(b, Vector3(x, 4.2 * k0, z)))
 			bm.set_instance_color(nr, srgb(_pick(gR)))
 			nr += 1
-	trk.visible_instance_count = nt
-	cm.visible_instance_count = nc
-	bm.visible_instance_count = nr
+	_fit(trk, nt)
+	_fit(cm, nc)
+	_fit(bm, nr)
