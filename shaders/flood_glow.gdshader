@@ -7,6 +7,10 @@
 // On refait donc l'addition du web sur la couleur affichée du fond B : le ciel, recalculé comme
 // sky.gdshader (photo, horizon, nuages, éclair) ; le halo est presque toujours vu sur le ciel
 // (le toit, devant, le cache ailleurs). Au Dôme (sky = 0), le fond est le plafond sombre : B = 0.
+// Au Dôme, le jeu web rend le plafond transparent (toit qui s'efface) : trié avec les sprites du
+// plus loin au plus proche, il est dessiné après tout halo plus éloigné que son centre et l'efface
+// partout où il est derrière (le sprite n'écrit pas la profondeur). On reproduit ce résultat :
+// dome_ceil = (demi-largeur, hauteur, demi-profondeur) du plafond, (0, 0, 0) hors du Dôme.
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
@@ -17,8 +21,12 @@ uniform float sky = 1.0;
 uniform float night = 0.0;
 uniform sampler2D tex_day : filter_linear, repeat_disable;
 uniform sampler2D tex_night : filter_linear, repeat_disable;
+uniform vec3 dome_ceil = vec3(0.0);
 // x : nuages · z : éclair · w : exposition
 global uniform vec4 df_sky;
+
+// 1 si le halo est dessiné avant le plafond dans le jeu web (plus loin que son centre).
+varying float v_under;
 
 // Tonemap ACES de Godot (tonemap_white 14,2611, voir untonemap.gdshaderinc) = celui du jeu web.
 vec3 df_aces(vec3 c) {
@@ -63,6 +71,10 @@ void vertex() {
 			MAIN_CAM_INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
 	VERTEX.xy *= size;
+	v_under = 0.0;
+	if (dome_ceil.x > 0.0) {
+		v_under = step((VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).z, (VIEW_MATRIX * vec4(0.0, dome_ceil.y, 0.0, 1.0)).z);
+	}
 }
 
 void fragment() {
@@ -73,6 +85,17 @@ void fragment() {
 			: mix(vec4(1.0, 210.0 / 255.0, 140.0 / 255.0, 0.6), vec4(1.0, 200.0 / 255.0, 120.0 / 255.0, 0.0), (r - 0.25) / 0.75);
 	if (g.a < 0.002) {
 		discard;
+	}
+	if (v_under > 0.5) {
+		// Le rayon de la caméra passe par ce point du halo puis touche-t-il le plafond ?
+		vec3 p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		vec3 d = p - CAMERA_POSITION_WORLD;
+		if (d.y > 0.0) {
+			vec3 h = p + d * max(dome_ceil.y - p.y, 0.0) / d.y;
+			if (abs(h.x) < dome_ceil.x && abs(h.z) < dome_ceil.z) {
+				discard;
+			}
+		}
 	}
 	float e = df_sky.w;
 	// Couleur que le sprite ajoute à l'image affichée dans le jeu web.

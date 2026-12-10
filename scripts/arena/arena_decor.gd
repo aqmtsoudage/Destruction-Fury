@@ -890,6 +890,9 @@ func _build_lights() -> void:
 	_glow_mat.set_shader_parameter("size", 26.0 if Weather.night else 13.0)
 	_glow_mat.set_shader_parameter("night", 1.0 if Weather.night else 0.0)
 	_glow_mat.set_shader_parameter("sky", 0.0 if kind == Arena.DOME else 1.0)
+	if kind == Arena.DOME:
+		# Plafond du Dôme (_build_dome) : efface les halos dessinés avant lui dans le jeu web.
+		_glow_mat.set_shader_parameter("dome_ceil", Vector3(AX + DB + 1.5, HB + 7.5, AZ + DB + 1.5))
 	_glow_mat.set_shader_parameter("tex_day", preload("res://assets/textures/sky_day.jpg"))
 	_glow_mat.set_shader_parameter("tex_night", preload("res://assets/textures/sky_night.jpg"))
 	var gq := QuadMesh.new()
