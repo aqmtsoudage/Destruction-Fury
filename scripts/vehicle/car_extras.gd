@@ -377,3 +377,114 @@ class Beams extends Node3D:
 	func _process(_dt: float) -> void:
 		if car:
 			refresh()
+
+
+# ================================================================ toupie béton
+
+static var _mix_mat: StandardMaterial3D
+static var _mix_mesh := {}
+
+
+## Skin « Toupie béton » sur un fourgon, une benne ou une dépanneuse : la caisse arrière est
+## remplacée par une toupie rayée qui tourne (mixer du jeu web, 1,5 rad/s).
+static func mixer(car: Car) -> void:
+	var t: Dictionary = VehicleTypes.TYPES[car.type_id]
+	var shape: String = t.get("shape", "")
+	if not shape in ["box", "dump", "tow"]:
+		return
+	var m: Dictionary = VehicleTypes.meta(car.type_id)
+	var L: float = t["L"]
+	var W: float = t["W"]
+	var wr: float = t["wr"]
+	# La caisse, la benne ou la grue disparaissent.
+	for n in car.model.find_children("*", "MeshInstance3D", true, false):
+		var key := String(n.name).split("__")
+		if key.size() >= 3 and (key[1] in ["cargo", "boom"] or key[2] in ["cargo", "bed", "gravel", "deckm"]):
+			(n as MeshInstance3D).visible = false
+	var g: Array = (m.get("boxes", {}) as Dictionary).get("glass", [0.0, 0.0, 0.0, 0.0, 0.0, L * 0.5])
+	var z0: float = float(g[2]) - 0.1 - (0.2 if shape == "tow" else 0.0)
+	var z1 := -L * 0.5 + 0.25
+	var y0 := 2.0 * wr + (0.06 if shape == "dump" else 0.1)
+	var ld := z0 - z1
+	var zc := (z0 + z1) * 0.5
+	var R := minf(W * 0.46, 1.12)
+	# Toupie : profil tourné du jeu web, texture rayée.
+	if not _mix_mesh.has(car.type_id):
+		_mix_mesh[car.type_id] = _lathe([[0.0, 0.42], [0.14, 0.64], [0.38, 0.96], [0.65, 1.0], [0.88, 0.62], [1.0, 0.3]], R, ld, 28)
+	if _mix_mat == null:
+		var img := Image.create(256, 256, false, Image.FORMAT_RGB8)
+		img.fill(Color.html("#f2f2ee"))
+		for y in 256:
+			for x in 256:
+				# Bandes en biais (parallélogrammes de 26 px tous les 64 px).
+				if posmod(x - y, 64) < 26:
+					img.set_pixel(x, y, Color.html("#ee7414"))
+		img.generate_mipmaps()
+		_mix_mat = StandardMaterial3D.new()
+		_mix_mat.albedo_texture = ImageTexture.create_from_image(img)
+		_mix_mat.roughness = 0.42
+		_mix_mat.metallic = 0.25
+		_mix_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var piv := Node3D.new()
+	piv.position = Vector3(0.0, y0 + R + 0.14, zc)
+	piv.rotation.x = 0.17           # avant de la toupie plus bas que l'arrière (jeu web)
+	car.model.add_child(piv)
+	var drum := Drum.new()
+	drum.car = car
+	drum.mesh = _mix_mesh[car.type_id]
+	drum.material_override = _mix_mat
+	piv.add_child(drum)
+	# Châssis, supports, rouleau, goulotte et échelle.
+	var k := KitMesh.new()
+	k.box(Vector3(W * 0.55, 0.24, ld + 0.3), Transform3D(Basis(), Vector3(0.0, y0, zc)), KitMesh.DARK)
+	for sx in [-1.0, 1.0]:
+		k.tube(Vector3(sx * W * 0.28, y0, z0 - 0.15), Vector3(sx * R * 0.3, y0 + R * 1.05, z0 - 0.35), 0.07, KitMesh.STEEL)
+		k.tube(Vector3(sx * W * 0.32, y0, z1 + 0.45), Vector3(sx * R * 0.5, y0 + R * 1.1 + 0.25, z1 + 0.55), 0.07, KitMesh.STEEL)
+	k.tube(Vector3(-W * 0.31, y0 + R * 1.75, z0 + 0.05), Vector3(W * 0.31, y0 + R * 1.75, z0 + 0.05), 0.22, KitMesh.STEEL)
+	k.tube(Vector3(0.0, y0 + R * 1.25 + 0.35, z1 + 0.05), Vector3(0.0, y0 + R * 0.55, z1 - 0.5), 0.11, KitMesh.STEEL)
+	k.box(Vector3(0.36, 0.06, 0.8), Transform3D(Basis(Vector3.RIGHT, -0.5), Vector3(0.0, y0 + R * 0.45, z1 - 0.75)), KitMesh.STEEL)
+	for i in 6:
+		k.box(Vector3(0.3, 0.03, 0.04), Transform3D(Basis(), Vector3(W * 0.32, y0 + 0.2 + i * 0.25, z1 + 0.3)), KitMesh.DARK)
+	var mi := MeshInstance3D.new()
+	mi.mesh = k.commit()
+	car.model.add_child(mi)
+	car.damage.add_part(piv, 1, 72.0, R * 0.8)
+
+
+## Maillage tourné autour de Z : profil [t, r] (t de l'arrière à l'avant, r × R), longueur ld.
+static func _lathe(prof: Array, R: float, ld: float, seg: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := prof.size()
+	for i in n - 1:
+		var p0: Array = prof[i]
+		var p1: Array = prof[i + 1]
+		var za := (float(p0[0]) - 0.5) * ld
+		var zb := (float(p1[0]) - 0.5) * ld
+		var ra := float(p0[1]) * R
+		var rb := float(p1[1]) * R
+		# Normale du profil (perpendiculaire au segment, vers l'extérieur).
+		var nz := -(rb - ra) / maxf(Vector2(zb - za, rb - ra).length(), 1e-4)
+		var nr := (zb - za) / maxf(Vector2(zb - za, rb - ra).length(), 1e-4)
+		for j in seg:
+			var a0 := TAU * j / seg
+			var a1 := TAU * (j + 1) / seg
+			var c0 := Vector2(cos(a0), sin(a0))
+			var c1 := Vector2(cos(a1), sin(a1))
+			var v := [Vector3(c0.x * ra, c0.y * ra, za), Vector3(c1.x * ra, c1.y * ra, za), Vector3(c1.x * rb, c1.y * rb, zb), Vector3(c0.x * rb, c0.y * rb, zb)]
+			var nn := [Vector3(c0.x * nr, c0.y * nr, nz), Vector3(c1.x * nr, c1.y * nr, nz), Vector3(c1.x * nr, c1.y * nr, nz), Vector3(c0.x * nr, c0.y * nr, nz)]
+			var uv := [Vector2(float(j) / seg, float(i) / (n - 1)), Vector2(float(j + 1) / seg, float(i) / (n - 1)), Vector2(float(j + 1) / seg, float(i + 1) / (n - 1)), Vector2(float(j) / seg, float(i + 1) / (n - 1))]
+			for q in [0, 1, 2, 0, 2, 3]:
+				st.set_normal(nn[q])
+				st.set_uv(uv[q])
+				st.add_vertex(v[q])
+	return st.commit()
+
+
+## Toupie qui tourne tant que la voiture roule encore.
+class Drum extends MeshInstance3D:
+	var car: Car
+
+	func _process(dt: float) -> void:
+		if car and car.alive:
+			rotate_object_local(Vector3.BACK, dt * 1.5)

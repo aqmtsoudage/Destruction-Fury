@@ -87,6 +87,8 @@ static func apply(car: Car, liv: Dictionary, num: int) -> void:
 	# Numéro sur le toit et gyrophares des skins (pour toutes les voitures, comme le jeu web).
 	CarExtras.roof_number(car, num)
 	CarExtras.skin_bar(car, sk)
+	if sk == "mixer":
+		CarExtras.mixer(car)
 	# Numéro sur les portières (pas en Fury ni avec un skin, comme le jeu web).
 	var show_num := num > 0 and lt != 9 and sk == "" and m.has("door")
 	p.set_shader_parameter("num", num if show_num else 0)

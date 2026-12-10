@@ -55,7 +55,7 @@ static func build(car: Car, kit: Array, _liv: Dictionary) -> void:
 		var sp := _mi(car, k.commit(), Vector3(0.0, rt - 0.02, -L * 0.5 + (0.2 if shape == "coupe" else 0.4)))
 		car.damage.add_part(sp, 1, 22.0, 0.2)
 
-	if kit.has("scoop") and m.has("hood"):
+	if kit.has("scoop") and m.get("hood") != null:
 		var hood: Array = m["hood"]
 		k = KitMesh.new()
 		k.metal = 0.35
@@ -132,7 +132,7 @@ static func build(car: Car, kit: Array, _liv: Dictionary) -> void:
 		for x in [-0.065, 0.065]:
 			k.sphere(Vector3(x, 0.22, 0.15), Vector3.ONE * 0.045, KitMesh.DARK, 6, 4)
 		var pos := Vector3(0.0, float(roof[0]), float(roof[1]) + 0.6)
-		if m.has("hood"):
+		if m.get("hood") != null:
 			pos = Vector3(0.0, float(m["hood"][0]), fz - 0.42)
 		car.damage.add_part(_mi(car, k.commit(), pos), 0, 30.0, 0.15)
 
