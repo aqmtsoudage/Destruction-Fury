@@ -44,7 +44,7 @@ var _cols := PackedVector4Array()
 var _prm := PackedVector4Array()
 var _n := 0
 var _bb := Rect2()
-var _acc := 0.0
+var _tick := 0
 var _gt := 0.0
 var _ft := 0.0
 var _col_dirty := false
@@ -53,6 +53,7 @@ var _flat_dirty := false
 var _flat_on := false
 var _prev := {}               # voiture -> positions des 4 roues au dernier tampon
 var _blobs := {}              # voiture -> ombre de contact
+var _blob_op := {}            # voiture -> opacité envoyée à la carte graphique
 var _blob_mat: ShaderMaterial
 var _blob_mesh: PlaneMesh
 
@@ -136,15 +137,18 @@ func scorch(x: float, z: float, r: float) -> void:
 
 # ---------------------------------------------------------------- tampons (stamp du jeu web)
 
-func _physics_process(dt: float) -> void:
+func _physics_process(_dt: float) -> void:
 	var cars := _cars()
-	_update_blobs(cars)
-	_acc += dt
-	if _acc >= STAMP_DT:
-		_acc = 0.0
-		for c in cars:
-			if is_instance_valid(c):
-				_stamp_car(c as Car)
+	_tick += 1
+	# Ombres de contact : 60 fois par seconde suffisent (elles suivent la voiture).
+	if _tick % 2 == 0:
+		_update_blobs(cars)
+	# Traces : 30 fois par seconde pour chaque voiture, les voitures étant réparties sur les
+	# pas de physique pour lisser le coût.
+	var per := maxi(1, roundi(Engine.physics_ticks_per_second * STAMP_DT))
+	for i in cars.size():
+		if (_tick + i) % per == 0 and is_instance_valid(cars[i]):
+			_stamp_car(cars[i] as Car)
 
 
 func _process(dt: float) -> void:
@@ -288,22 +292,23 @@ func _rut_line(x0: float, z0: float, x1: float, z1: float, d: float, mx: float) 
 	_rut_add(li, lj, d * 0.5 * mult, mx)
 
 
+const _RUT_W := [0.2, 0.4, 0.2, 0.4, 1.0, 0.4, 0.2, 0.4, 0.2]
+
+
 func _rut_add(ci: int, cj: int, a: float, mx: float) -> void:
-	for dj in range(-1, 2):
-		var j := cj + dj
-		if j < 0 or j >= rh:
+	var m2 := mx * 0.7
+	for n in 9:
+		var i := ci + n % 3 - 1
+		var j := cj + n / 3 - 1
+		if i < 0 or j < 0 or i >= rw or j >= rh:
 			continue
-		for di in range(-1, 2):
-			var i := ci + di
-			if i < 0 or i >= rw:
-				continue
-			var k := j * rw + i
-			var w := 1.0 if (di == 0 and dj == 0) else (0.4 if (di == 0 or dj == 0) else 0.2)
-			var v := minf(mx * (1.0 if w > 0.5 else 0.7), rut[k] + a * w)
-			if _flat_on and rut[k] <= 0.006 and v > 0.006:
-				flat_img.set_pixel(i, j, Color.WHITE)
-				_flat_dirty = true
-			rut[k] = v
+		var k := j * rw + i
+		var r0 := rut[k]
+		var v := minf(mx if n == 4 else m2, r0 + a * float(_RUT_W[n]))
+		if v > 0.006 and r0 <= 0.006 and _flat_on:
+			flat_img.set_pixel(i, j, Color.WHITE)
+			_flat_dirty = true
+		rut[k] = v
 
 
 ## Case de terre retournée : les touffes de ce mètre carré se couchent.
@@ -334,10 +339,15 @@ func _update_blobs(cars: Array) -> void:
 			b.scale = Vector3(float(t["W"]) * 1.3, 1.0, float(t["L"]) * 1.12)
 			c.add_child(b)
 			_blobs[c.get_instance_id()] = b
-		var p := c.global_position
+		var xf := c.global_transform
+		var p := xf.origin
 		var up := p.y - arena.ground_y(p.x, p.z, p.y)
-		var vis := c.global_basis.y.y > 0.6 and up < 3.5
-		b.visible = vis
+		var vis := xf.basis.y.y > 0.6 and up < 3.5
+		if b.visible != vis:
+			b.visible = vis
 		if vis:
 			b.position.y = 0.05 - maxf(0.0, up)
-			b.set_instance_shader_parameter("opacity", (0.72 if c.alive else 0.5236) * clampf(1.0 - up / 3.5, 0.0, 1.0))
+			var op := (0.72 if c.alive else 0.5236) * clampf(1.0 - up / 3.5, 0.0, 1.0)
+			if absf(op - float(_blob_op.get(c.get_instance_id(), -1.0))) > 0.004:
+				_blob_op[c.get_instance_id()] = op
+				b.set_instance_shader_parameter("opacity", op)
