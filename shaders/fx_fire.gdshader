@@ -1,19 +1,15 @@
 // Flammes : particules additives tirées de l'atlas fx.png (canal R = luminance de flamme,
 // 4 variantes en colonnes x 4 étapes de vie en lignes). Repris du jeu web (PFSA, atl = 1).
-// Données par particule : COLOR = couleur et opacité, INSTANCE_CUSTOM = (graine, âge 0..1, taille).
+// Mouvement, taille et opacité : fx_particle.gdshaderinc (sd = graine, âge 0..1).
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled;
 
+#include "res://shaders/fx_particle.gdshaderinc"
+
 uniform sampler2D fx_tex : hint_default_black, filter_linear_mipmap;
 
-varying vec2 sd;
-varying float fade;
-
 void vertex() {
-	float sz = INSTANCE_CUSTOM.z;
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * sz, INV_VIEW_MATRIX[1] * sz, INV_VIEW_MATRIX[2] * sz, MODEL_MATRIX[3]);
-	sd = INSTANCE_CUSTOM.xy;
-	fade = smoothstep(0.9, 3.2, -(MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).z);
+	FX_VERTEX
 }
 
 void fragment() {

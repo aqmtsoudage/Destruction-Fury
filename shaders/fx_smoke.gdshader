@@ -3,16 +3,12 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
 
+#include "res://shaders/fx_particle.gdshaderinc"
+
 uniform sampler2D fx_tex : hint_default_black, filter_linear_mipmap;
 
-varying vec2 sd;
-varying float fade;
-
 void vertex() {
-	float sz = INSTANCE_CUSTOM.z;
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * sz, INV_VIEW_MATRIX[1] * sz, INV_VIEW_MATRIX[2] * sz, MODEL_MATRIX[3]);
-	sd = INSTANCE_CUSTOM.xy;
-	fade = smoothstep(0.9, 3.2, -(MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).z);
+	FX_VERTEX
 }
 
 void fragment() {
