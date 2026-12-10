@@ -2,59 +2,158 @@
 """Dessine les textures à texte du décor (le jeu web les dessinait dans un <canvas> au lancement).
 
 Usage :
-    python3 tools/gen_decor_textures.py      (depuis la racine du projet ; nécessite Pillow)
+    python3 tools/gen_decor_textures.py      (depuis la racine du projet ; nécessite Pillow et numpy)
+
+Polices : Anton (assets/fonts, celle du jeu web) ; pour l'« Arial Black » des pancartes du public,
+Archivo Black (OFL, tools/fonts), la plus proche disponible sous licence libre. Les caractères absents
+(♥) sont pris dans DejaVu Sans Bold, comme le ferait le navigateur.
+
+Le texte suit les règles du canvas : textAlign center, textBaseline middle, et la largeur maximale
+de fillText (le texte trop large est resserré horizontalement).
 
 Sortie dans assets/textures/ :
-    ads.png       bandeau publicitaire au pied des tribunes (4 pubs côte à côte)
-    bigsign.png   grand panneau « DESTRUCTION FURY ! » au-dessus des tribunes
-    signs.png     pancartes du public (atlas 4 x 4)
-    jumbo.png     écran géant du Dôme
-    parking.png   bitume des parkings avec les lignes des places
+    ads.png        bandeau publicitaire au pied des tribunes (4 pubs côte à côte)
+    bigsign.png    grand panneau « DESTRUCTION FURY ! » au-dessus des tribunes
+    signs.png      pancartes du public (atlas 4 x 4)
+    jumbo.png      écran géant du Dôme
+    parking.png    bitume des parkings : grain, taches d'huile et lignes des places
+    blimp.png      enveloppe du dirigeable
+    dome_ceil.png  plafond quadrillé du Dôme
 """
+import math
 import random
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-FONT = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
-OUT = Path(__file__).resolve().parent.parent / "assets" / "textures"
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "assets" / "textures"
+ANTON = str(ROOT / "assets" / "fonts" / "Anton-Regular.ttf")
+BLACK = str(ROOT / "tools" / "fonts" / "ArchivoBlack-Regular.ttf")
+SANS_BOLD = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"   # métriques d'Arial
+FALLBACK = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 
-def text_img(text, size, color, stroke=0, stroke_color=None):
-    """Texte gras rendu puis resserré horizontalement (aspect « affiche »)."""
-    f = ImageFont.truetype(FONT, size)
-    l, t, r, b = f.getbbox(text, stroke_width=stroke)
-    im = Image.new("RGBA", (r - l + 4, b - t + 4), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.text((2 - l, 2 - t), text, font=f, fill=color, stroke_width=stroke, stroke_fill=stroke_color)
-    return im.resize((max(1, int(im.width * 0.78)), im.height), Image.LANCZOS)
+def rgba(c, a=1.0):
+    """Couleur CSS (#rgb, #rrggbb) -> (r, g, b, a 0..255)."""
+    c = c.lstrip("#")
+    if len(c) == 3:
+        c = "".join(ch * 2 for ch in c)
+    return (int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16), int(round(a * 255)))
 
 
-def paste_center(dst, im, cx, cy, max_w, angle=0.0):
-    if im.width > max_w:
-        im = im.resize((int(max_w), max(1, int(im.height * max_w / im.width))), Image.LANCZOS)
-    if angle:
-        im = im.rotate(angle, resample=Image.BICUBIC, expand=True)
-    dst.alpha_composite(im, (int(cx - im.width / 2), int(cy - im.height / 2)))
+def comp(dst, layer):
+    """Composite « source-over » d'un calque RGBA sur l'image."""
+    dst.alpha_composite(layer)
+
+
+def fill_rect(dst, x, y, w, h, color, alpha=1.0):
+    layer = Image.new("RGBA", dst.size, (0, 0, 0, 0))
+    ImageDraw.Draw(layer).rectangle([x, y, x + w - 1, y + h - 1], fill=rgba(color, alpha))
+    comp(dst, layer)
+
+
+def _runs(text, font_path, size):
+    """Découpe le texte en morceaux (texte, police) avec la police de secours si besoin."""
+    cmap = _cmap(font_path)
+    f = ImageFont.truetype(font_path, size)
+    fb = ImageFont.truetype(FALLBACK, size)
+    runs = []
+    for ch in text:
+        ff = f if (ord(ch) in cmap or ch == " ") else fb
+        if runs and runs[-1][1] is ff:
+            runs[-1][0] += ch
+        else:
+            runs.append([ch, ff])
+    return runs, f
+
+
+_CM = {}
+
+
+def _cmap(path):
+    if path not in _CM:
+        from fontTools.ttLib import TTFont
+        _CM[path] = set(TTFont(path).getBestCmap().keys())
+    return _CM[path]
+
+
+def measure(text, font_path, size):
+    runs, _ = _runs(text, font_path, size)
+    return sum(ff.getlength(t) for t, ff in runs)
+
+
+def text(dst, s, font_path, size, color, cx, cy, max_w=None, stroke=0.0, stroke_color=None,
+         angle=0.0, fake_bold=False):
+    """fillText / strokeText du canvas : centré en cx, milieu du cadratin en cy.
+    stroke = épaisseur du trait (lineWidth), dessiné avant le remplissage.
+    angle : rotation (radians, sens du canvas) autour de (cx, cy)."""
+    runs, f = _runs(s, font_path, size)
+    w = sum(ff.getlength(t) for t, ff in runs)
+    asc, desc = f.getmetrics()
+    W, H = dst.size
+    pad = int(size * 2)
+    LW, LH = int(w) + 2 * pad, int(asc + desc) + 2 * pad
+    ox, by = pad, pad + (asc + desc) / 2.0 + (asc - desc) / 2.0   # ligne de base sous le milieu
+    layers = []
+    if stroke > 0:
+        layers.append((stroke_color, stroke / 2.0))
+    layers.append((color, 0.6 if fake_bold else 0.0))
+    for col, sw in layers:
+        c = col if isinstance(col, tuple) else rgba(col)
+        lay = Image.new("RGBA", (LW, LH), (0, 0, 0, 0))
+        d = ImageDraw.Draw(lay)
+        x = ox
+        for t, ff in runs:
+            d.text((x, by), t, font=ff, fill=c[:3] + (255,), anchor="ls", stroke_width=sw, stroke_fill=c[:3] + (255,))
+            x += ff.getlength(t)
+        if c[3] < 255:
+            a = np.asarray(lay).copy()
+            a[..., 3] = (a[..., 3].astype(np.float32) * c[3] / 255.0).astype(np.uint8)
+            lay = Image.fromarray(a, "RGBA")
+        # Largeur maximale : le canvas resserre le texte horizontalement.
+        sx = 1.0
+        if max_w and w > max_w:
+            sx = max_w / w
+            lay = lay.resize((max(1, int(round(LW * sx))), LH), Image.LANCZOS)
+        # Pose sur un calque de la taille de l'image, centre du texte en (cx, cy).
+        full = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        tx = cx - (ox + w / 2.0) * sx
+        ty = cy - (pad + (asc + desc) / 2.0)
+        _paste_any(full, lay, tx, ty)
+        if angle:
+            full = full.rotate(-math.degrees(angle), resample=Image.BICUBIC, center=(cx, cy))
+        comp(dst, full)
+
+
+def _paste_any(full, lay, tx, ty):
+    tx, ty = int(round(tx)), int(round(ty))
+    l, t = max(0, -tx), max(0, -ty)
+    crop = lay.crop((l, t, lay.width, lay.height))
+    full.alpha_composite(crop, (tx + l, ty + t))
+
+
+def save(im, name):
+    im.convert("RGB").save(OUT / name)
 
 
 def ads():
     ADS = [("#1c1510", "#ff6a13", "DESTRUCTION FURY !"), ("#ff6a13", "#1a0f05", "CASSE AUTO DU PONT"),
            ("#f3ead8", "#1c1510", "PNEUS GÉGÉ"), ("#2e5e8c", "#f3ead8", "FRITERIE CHEZ MOMO")]
-    im = Image.new("RGBA", (2048, 128))
-    d = ImageDraw.Draw(im)
+    im = Image.new("RGBA", (2048, 128), (0, 0, 0, 255))
     for i, (bg, fg, t) in enumerate(ADS):
-        d.rectangle([i * 512, 0, i * 512 + 511, 127], fill=bg)
-        paste_center(im, text_img(t, 76, fg), i * 512 + 256, 66, 470)
-    im.convert("RGB").save(OUT / "ads.png")
+        fill_rect(im, i * 512, 0, 512, 128, bg)
+        text(im, t, ANTON, 64, fg, i * 512 + 256, 68, 470)
+    save(im, "ads.png")
 
 
 def bigsign():
-    im = Image.new("RGBA", (1024, 128), "#1c1510")
-    d = ImageDraw.Draw(im)
-    d.rectangle([6, 6, 1017, 121], outline="#ff6a13", width=8)
-    paste_center(im, text_img("DESTRUCTION FURY !", 96, "#f3ead8"), 512, 66, 940)
-    im.convert("RGB").save(OUT / "bigsign.png")
+    im = Image.new("RGBA", (1024, 128), rgba("#1c1510"))
+    # strokeRect(6, 6, 1012, 116) de 8 px : le trait déborde de 4 px de chaque côté.
+    ImageDraw.Draw(im).rectangle([2, 2, 1021, 125], outline=rgba("#ff6a13"), width=8)
+    text(im, "DESTRUCTION FURY !", ANTON, 84, "#f3ead8", 512, 70, 940)
+    save(im, "bigsign.png")
 
 
 def signs():
@@ -64,41 +163,81 @@ def signs():
           ("#15703d", "#f2c418"), ("#d8301c", "#fff"), ("#f3ead8", "#222"), ("#222", "#f2c418"), ("#6b5b95", "#fff"),
           ("#fff", "#e01a5a"), ("#b0170c", "#fff"), ("#1f8f8a", "#fff"), ("#f2c418", "#111"), ("#111", "#fff"), ("#e8e8e8", "#2f6fa8")]
     rnd = random.Random(7)
-    im = Image.new("RGBA", (1024, 512), "#4a3420")
-    d = ImageDraw.Draw(im)
+    im = Image.new("RGBA", (1024, 512), (0, 0, 0, 255))
     for i in range(16):
         X, Y = (i % 4) * 256, (i // 4) * 128
-        d.rectangle([X + 8, Y + 8, X + 247, Y + 119], fill=BG[i][0])
-        sc = "#000" if BG[i][0] in ("#111", "#222") else (0, 0, 0, 90)
-        t = text_img(TX[i], 92, BG[i][1], stroke=4, stroke_color=sc)
-        paste_center(im, t, X + 128, Y + 62, 222, rnd.uniform(-4, 4))
-    im.convert("RGB").save(OUT / "signs.png")
+        fill_rect(im, X, Y, 256, 128, "#4a3420")
+        fill_rect(im, X + 8, Y + 8, 240, 112, BG[i][0])
+        # Bande à 25 % de la couleur du texte en bas de la pancarte.
+        fill_rect(im, X + 8, Y + 100, 240, 8, BG[i][1], 0.25)
+        fs = 80.0
+        w = measure(TX[i], BLACK, int(fs))
+        if w > 222:
+            fs *= 222 / w
+        sc = rgba("#000") if BG[i][0] in ("#111", "#222") else (0, 0, 0, int(round(0.35 * 255)))
+        text(im, TX[i], BLACK, int(round(fs)), BG[i][1], X + 128, Y + 62, stroke=fs * 0.08, stroke_color=sc,
+             angle=(rnd.random() - 0.5) * 0.14)
+    save(im, "signs.png")
 
 
 def jumbo():
-    im = Image.new("RGBA", (512, 256), "#07080b")
-    d = ImageDraw.Draw(im)
-    d.rectangle([0, 0, 511, 39], fill="#ff6a13")
-    d.rectangle([0, 216, 511, 255], fill="#ff6a13")
-    paste_center(im, text_img("DESTRUCTION", 70, "#ffe9c8"), 256, 100, 480)
-    paste_center(im, text_img("FURY !", 70, "#ff6a13"), 256, 160, 480)
-    paste_center(im, text_img("LE DÔME", 30, "#111"), 256, 20, 480)
-    paste_center(im, text_img("CRASH · BOUM · TÔLE", 30, "#111"), 256, 236, 480)
-    im.convert("RGB").save(OUT / "jumbo.png")
+    im = Image.new("RGBA", (512, 256), rgba("#07080b"))
+    fill_rect(im, 0, 0, 512, 40, "#ff6a13")
+    fill_rect(im, 0, 216, 512, 40, "#ff6a13")
+    # « bold 58px Anton » : Anton n'a pas de graisse grasse, le navigateur l'épaissit.
+    text(im, "DESTRUCTION", ANTON, 58, "#ffe9c8", 256, 100, fake_bold=True)
+    text(im, "FURY !", ANTON, 58, "#ff6a13", 256, 160, fake_bold=True)
+    text(im, "LE DÔME", SANS_BOLD, 26, "#111", 256, 20)
+    text(im, "CRASH · BOUM · TÔLE", SANS_BOLD, 26, "#111", 256, 236)
+    save(im, "jumbo.png")
 
 
 def parking():
     rnd = random.Random(3)
-    im = Image.new("RGBA", (256, 160), "#3b3b3e")
-    d = ImageDraw.Draw(im)
+    im = Image.new("RGBA", (256, 160), rgba("#3b3b3e"))
+    lay = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    # Grain : 2600 points de 2 px à 55 % d'opacité (dessinés un par un, comme le canvas).
     for _ in range(2600):
-        v = rnd.randint(34, 70)
-        x, y = rnd.uniform(0, 256), rnd.uniform(0, 160)
-        d.rectangle([x, y, x + 1, y + 1], fill=(v, v, v + 3))
+        v = 34 + int(rnd.random() * 36)
+        x, y = rnd.random() * 256, rnd.random() * 160
+        p = Image.new("RGBA", (2, 2), (v, v, v + 3, 140))
+        im.alpha_composite(p, (int(x), int(y)))
+    # Six taches d'huile (dégradé radial).
+    yy, xx = np.mgrid[0:160, 0:256].astype(np.float32) + 0.5
+    a = np.asarray(im).astype(np.float32) / 255.0
+    for _ in range(6):
+        X, Y, R = rnd.random() * 256, rnd.random() * 160, 6 + rnd.random() * 12
+        d = np.sqrt((xx - X) ** 2 + (yy - Y) ** 2)
+        al = np.clip(1.0 - d / R, 0.0, 1.0) * 0.45
+        al[(np.abs(xx - X) > R) | (np.abs(yy - Y) > R)] = 0.0
+        for k, c in enumerate((15, 13, 10)):
+            a[..., k] = a[..., k] * (1 - al) + c / 255.0 * al
+    im = Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
+    d = ImageDraw.Draw(lay)
     for y in range(0, 161, 40):
-        d.line([(0, y), (80, y)], fill="#ebebe4", width=3)
-        d.line([(176, y), (256, y)], fill="#ebebe4", width=3)
-    im.convert("RGB").save(OUT / "parking.png")
+        d.line([(0, y), (80, y)], fill=(235, 235, 228, 230), width=3)
+        d.line([(176, y), (256, y)], fill=(235, 235, 228, 230), width=3)
+    comp(im, lay)
+    save(im, "parking.png")
+
+
+def blimp():
+    im = Image.new("RGBA", (512, 128), rgba("#d9d6d0"))
+    fill_rect(im, 0, 46, 512, 40, "#ff6a13")
+    text(im, "DESTRUCTION FURY !", ANTON, 34, "#1a120a", 128, 67)
+    text(im, "DESTRUCTION FURY !", ANTON, 34, "#1a120a", 384, 67)
+    save(im, "blimp.png")
+
+
+def dome_ceil():
+    im = Image.new("RGBA", (256, 256), rgba("#26272a"))
+    d = ImageDraw.Draw(im)
+    for i in range(0, 257, 64):
+        d.rectangle([i - 3, 0, i + 2, 255], fill=rgba("#3c3e42"))
+        d.rectangle([0, i - 3, 255, i + 2], fill=rgba("#3c3e42"))
+    for i in range(0, 256, 16):
+        d.rectangle([i - 1, 0, i, 255], fill=rgba("#323438"))
+    save(im, "dome_ceil.png")
 
 
 if __name__ == "__main__":
@@ -107,4 +246,6 @@ if __name__ == "__main__":
     bigsign()
     signs()
     jumbo()
+    blimp()
+    dome_ceil()
     print("ok")
