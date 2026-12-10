@@ -361,7 +361,7 @@ func _home() -> void:
 		grid.add_child(b)
 	nav.add_child(grid)
 	_content.add_child(nav)
-	if OS.get_name() != "Android" and OS.get_name() != "iOS":
+	if OS.get_name() != "Android" and OS.get_name() != "iOS" and not OS.has_feature("web"):
 		# Pas de bouton Quitter dans le jeu web (onglet du navigateur) : ajouté pour l'ordinateur.
 		var q := UiTheme.back("Quitter le jeu", func() -> void: quit_game.emit())
 		q.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

@@ -17,7 +17,7 @@ var touch_use := false        # bouton OBJET (Nawak) : un appui, lu et remis à 
 
 ## Clavier en cours d'utilisation (body.kb du jeu web). Vrai au départ sur ordinateur
 ## (souris et clavier), faux sur téléphone et tablette.
-var kb := not (OS.has_feature("mobile") or OS.get_name() == "Android" or OS.get_name() == "iOS")
+var kb := _has_kb()
 
 const ACTIONS := {
 	# Touches physiques : W/A/S/D sur un clavier QWERTY = Z/Q/S/D sur un clavier AZERTY.
@@ -100,3 +100,11 @@ func release_touch() -> void:
 	touch_brake = false
 	touch_handbrake = false
 	touch_use = false
+
+
+## Clavier et souris au départ ? Navigateur (export Web) : même test que le jeu web
+## (« (hover:hover) and (pointer:fine) ») ; sinon, faux sur téléphone et tablette.
+static func _has_kb() -> bool:
+	if OS.has_feature("web"):
+		return bool(JavaScriptBridge.eval("matchMedia('(hover:hover) and (pointer:fine)').matches", true))
+	return not (OS.has_feature("mobile") or OS.get_name() == "Android" or OS.get_name() == "iOS")

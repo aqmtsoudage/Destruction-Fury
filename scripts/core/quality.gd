@@ -47,7 +47,12 @@ static func data() -> Dictionary:
 
 
 static func value(k: String) -> int:
-	return int(data().get(k, PRESETS[1][k]))
+	var v := int(data().get(k, PRESETS[1][k]))
+	# Version navigateur (export Web) : les textures 4K ne sont pas exportées (poids et mémoire
+	# d'un téléphone) ; Textures 4K y vaut donc 2K.
+	if k == "tx" and OS.has_feature("web"):
+		v = mini(v, 2)
+	return v
 
 
 ## Niveau des matériaux du jeu web (QL) : 0 Low, 1 Standard, 2 High (HQ), 3 xHigh (XQ).

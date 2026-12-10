@@ -68,11 +68,27 @@ func my_id() -> int:
 	return multiplayer.get_unique_id()
 
 
+## Version navigateur (export Web) : pas d'ENet (UDP) dans un navigateur, donc pas de réseau local.
+const WEB_MSG := "Le multijoueur en réseau local n'est pas disponible dans le navigateur."
+
+
+## Pair ENet, ou null s'il n'existe pas (export Web) : créé par son nom de classe pour que ce
+## script se compile aussi sans le module ENet.
+func _enet() -> MultiplayerPeer:
+	if not ClassDB.class_exists("ENetMultiplayerPeer"):
+		return null
+	return ClassDB.instantiate("ENetMultiplayerPeer") as MultiplayerPeer
+
+
 ## Crée la partie sur cet ordinateur. Renvoie "" ou un message d'erreur.
 func host() -> String:
 	leave()
-	var peer := ENetMultiplayerPeer.new()
-	var err := peer.create_server(PORT, 19)
+	var peer := _enet()
+	if peer == null:
+		status = WEB_MSG
+		lobby_changed.emit()
+		return status
+	var err: int = peer.create_server(PORT, 19)
 	if err != OK:
 		status = "Impossible d'héberger (port %d déjà utilisé ?)" % PORT
 		lobby_changed.emit()
@@ -93,8 +109,12 @@ func join(ip: String) -> String:
 		status = "Entre l'adresse IP de l'hôte."
 		lobby_changed.emit()
 		return status
-	var peer := ENetMultiplayerPeer.new()
-	var err := peer.create_client(ip, PORT)
+	var peer := _enet()
+	if peer == null:
+		status = WEB_MSG
+		lobby_changed.emit()
+		return status
+	var err: int = peer.create_client(ip, PORT)
 	if err != OK:
 		status = "Adresse invalide : %s" % ip
 		lobby_changed.emit()
