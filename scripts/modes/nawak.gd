@@ -20,6 +20,7 @@ static var inst: Nawak
 var arena: Arena
 var cars: Array[Car] = []
 var shake := 0.0              # secousse demandée à la caméra (lue par main.gd)
+var demo := false             # match d'IA des menus : pas de bips
 
 var _boxes: Array[Dictionary] = []
 var _box_mm: MultiMeshInstance3D
