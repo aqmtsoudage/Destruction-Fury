@@ -46,6 +46,8 @@ var player: Car
 var cam: CarCamera
 ## Préchauffage en cours derrière l'écran de chargement (Warmup) : le jeu attend.
 var _warming := false
+## Réglage graphique changé dans les menus : préchauffage quand on arrête de le changer (s).
+var _q_warm := -1.0
 var state := State.MENU
 var count := 3.6
 var match_t := 0.0
@@ -175,7 +177,9 @@ func _show_menu() -> void:
 	menu = MainMenu.new()
 	layer.add_child(menu)
 	menu.showroom_changed.connect(_menu_scene)
-	menu.quality_changed.connect(apply_quality)
+	menu.quality_changed.connect(func() -> void:
+		apply_quality()
+		_q_warm = 0.6)
 	menu.weather_changed.connect(weather.start)
 	menu.night_changed.connect(func() -> void:
 		MainMenu.start_screen = "set"
@@ -196,6 +200,24 @@ func _show_menu() -> void:
 		await Warmup.run(self, _mcam, ld, 0.8, 0.99)
 		_warming = false
 		ld.finish()
+
+
+## Changement de qualité (sauf Matériaux, qui recharge les menus) : court écran de chargement
+## et préchauffage, pour que rien ne saccade ensuite.
+func _quality_warmup() -> void:
+	var ll := CanvasLayer.new()
+	ll.layer = 10
+	add_child(ll)
+	var ld := LoadingScreen.new("Qualité", "Réglages graphiques")
+	ll.add_child(ld)
+	ld.set_progress(0.1)
+	_warming = true
+	await get_tree().process_frame
+	await Warmup.run(self, _mcam, ld, 0.1, 0.99)
+	_warming = false
+	ld.finish()
+	await get_tree().create_timer(1.0).timeout
+	ll.queue_free()
 
 
 ## Fond des menus : le garage montre le véhicule du joueur, les autres écrans un match d'IA
@@ -1178,6 +1200,10 @@ func _process(dt: float) -> void:
 	if arena == null or _warming:
 		return
 	if state == State.MENU:
+		if _q_warm > 0.0:
+			_q_warm -= dt
+			if _q_warm <= 0.0:
+				_quality_warmup()
 		_menu_camera(dt)
 		return
 	# Voiture suivie : le joueur (même HS), les survivants en spectateur, le vainqueur à la fin.
