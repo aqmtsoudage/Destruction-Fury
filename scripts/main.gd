@@ -78,6 +78,12 @@ var net := false
 
 func _ready() -> void:
 	randomize()
+	if OS.has_feature("web"):
+		# Navigateur : l'interface en pixels « CSS » comme le jeu web (pas d'agrandissement de la
+		# base 1280 × 720 à la taille de la page), nette sur les écrans Retina.
+		var w := get_window()
+		w.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+		w.content_scale_factor = maxf(1.0, DisplayServer.screen_get_scale())
 	Car.sim_t = 0.0
 	net = Net.game != null and skip_menu
 	if Net.game != null and not net:

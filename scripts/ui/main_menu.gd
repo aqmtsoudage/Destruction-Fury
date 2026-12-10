@@ -549,6 +549,7 @@ func _mp() -> void:
 		_ip_edit.text = str(SaveGame.pref("mpip"))
 		_ip_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_ip_edit.custom_minimum_size = Vector2(0, 46)
+		WebText.attach(_ip_edit)
 		var do_join := func(_t := "") -> void:
 			SaveGame.set_pref("mpip", _ip_edit.text.strip_edges())
 			Net.join(_ip_edit.text)
@@ -814,7 +815,8 @@ func _pilot() -> void:
 	_pilot_edit.custom_minimum_size = Vector2(0, 46)
 	_pilot_edit.text_submitted.connect(func(_t: String) -> void: _save_pilot())
 	UiTheme.row(box, "Pseudo", _pilot_edit)
-	if first:
+	WebText.attach(_pilot_edit)
+	if first and _pilot_edit.focus_mode != Control.FOCUS_NONE:
 		_pilot_edit.grab_focus.call_deferred()
 	_hel = UiTheme.flow(7)
 	_fill_helmets()

@@ -4,6 +4,8 @@ extends Control
 ## d'arène ou de qualité des matériaux. Fond brun en dégradé radial, nom du jeu en orange,
 ## titre, nom de l'arène, barre de progression orange et pourcentage. Disparaît en fondu (0,45 s).
 
+## Écrans de chargement affichés (les champs de texte du navigateur se cachent dessous).
+static var active := 0
 var _fill := 0.0
 var _shown := 0.0
 var _pct: Label
@@ -123,3 +125,11 @@ func _process(dt: float) -> void:
 			mouse_filter = Control.MOUSE_FILTER_IGNORE
 			if modulate.a <= 0.0:
 				queue_free()
+
+
+func _enter_tree() -> void:
+	active += 1
+
+
+func _exit_tree() -> void:
+	active -= 1
