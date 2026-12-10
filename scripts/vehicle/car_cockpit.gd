@@ -1,0 +1,614 @@
+class_name CarCockpit
+extends Node3D
+## Habitacle de la vue cockpit (vue 3 de car_camera.gd), pour la voiture suivie seulement :
+## créé à la première demande (Car.set_interior_visible), caché sinon (aucun coût hors de la vue).
+##
+## Pièces du kit Blender assets/vehicles/cockpit/cockpit.glb (tools/blender/blend_cockpit.py),
+## placées et mises à l'échelle pour chacun des 12 véhicules d'après leurs vitres et leur tôle
+## (mesure faite une fois par modèle, _fit) : tableau de bord, combiné d'instruments, volant et
+## colonne, gants et bras du pilote, siège baquet et harnais, levier, rétroviseur, pare-soleil,
+## plancher, filet de fenêtre et arceau-cage soudé (construit ici en tubes, à la couleur de la caisse).
+## Variantes : volant plat et combiné bas des voitures, plus haut pour les 4x4, grand volant de
+## camion presque à plat et cadrans diesel (4000 tr/min, 140 km/h) pour les camions et le car.
+##
+## Animé sans reconstruire de maillage : aiguilles (vitesse, régime, température, essence), volant
+## et bras (braquage), témoins (moteur, huile, batterie, température, pneu, frein à main, phares, feu),
+## rétroéclairage la nuit : rotations de nœuds et paramètres de shaders seulement.
+## La tôle et les vitres de la voiture sont doublées par l'intérieur (même maillage, déformé par
+## car_damage.gd) : tôle peinte (cockpit_liner) et verre vu de dedans, fissuré comme dehors
+## (cockpit_glass, lit brk et dirt sans rien modifier), avec les gouttes de pluie en High et plus.
+## Low : sans textures ; Low et Standard : sans ombres portées.
+
+const KIT := "res://assets/vehicles/cockpit/cockpit.glb"
+const TEX := "res://assets/vehicles/cockpit/"
+const LOCK_CAR := 1.75          # rotation du volant en butée (rad) : voitures, 4x4
+const LOCK_TRUCK := 2.6         # camions, car
+const ARM_U := 0.30             # bras et avant-bras (m)
+const ARM_F := 0.29
+
+## Matériaux du kit (nom du matériau Blender) : couleur sRGB, rugosité, métal, texture de relief
+## (« » : aucune), répétitions par mètre, force du relief, part de la rugosité texturée,
+## canaux du détail (R plastique, G tissu, B éclats), force du détail.
+const MATS := {
+	"ck_vinyl": [Color(0.16, 0.16, 0.17), 0.72, 0.0, "grain", 7.0, 0.8, 0.6, Vector3(1, 0, 0), 0.3],
+	"ck_plastic": [Color(0.2, 0.2, 0.21), 0.6, 0.0, "plastic", 5.0, 0.6, 0.5, Vector3(1, 0, 0), 0.4],
+	"ck_dark": [Color(0.11, 0.11, 0.12), 0.68, 0.0, "plastic", 5.0, 0.4, 0.4, Vector3(1, 0, 0), 0.2],
+	"ck_alu": [Color(0.8, 0.8, 0.82), 0.32, 1.0, "plastic", 3.0, 0.25, 0.3, Vector3(1, 0, 0), 0.25],
+	"ck_chrome": [Color(0.92, 0.92, 0.94), 0.1, 1.0, "", 1.0, 0.0, 0.0, Vector3.ZERO, 0.0],
+	"ck_red": [Color(0.62, 0.05, 0.04), 0.45, 0.0, "plastic", 5.0, 0.4, 0.3, Vector3(1, 0, 0), 0.2],
+	"ck_leather": [Color(0.17, 0.15, 0.14), 0.55, 0.0, "grain", 9.0, 1.0, 0.6, Vector3(1, 0, 0), 0.2],
+	"ck_marker": [Color(0.95, 0.72, 0.08), 0.5, 0.0, "grain", 9.0, 0.8, 0.5, Vector3.ZERO, 0.0],
+	"ck_fabric": [Color(0.2, 0.2, 0.24), 0.9, 0.0, "fabric", 9.0, 1.0, 0.5, Vector3(0, 1, 0), 0.6],
+	"ck_shell": [Color(0.16, 0.16, 0.18), 0.42, 0.0, "plastic", 4.0, 0.3, 0.3, Vector3(1, 0, 0), 0.3],
+	"ck_webbing": [Color(0.62, 0.07, 0.05), 0.85, 0.0, "fabric", 14.0, 0.8, 0.5, Vector3(0, 1, 0), 0.5],
+	"ck_glove": [Color(0.2, 0.2, 0.22), 0.6, 0.0, "grain", 12.0, 0.9, 0.6, Vector3.ZERO, 0.0],
+	"ck_suit": [Color(0.2, 0.26, 0.48), 0.88, 0.0, "fabric", 8.0, 1.0, 0.5, Vector3(0, 1, 0), 0.5],
+	"ck_foam": [Color(0.12, 0.12, 0.12), 0.95, 0.0, "fabric", 12.0, 0.6, 0.6, Vector3(0, 1, 0), 0.4],
+	"ck_mirror": [Color(0.82, 0.82, 0.84), 0.04, 1.0, "", 1.0, 0.0, 0.0, Vector3.ZERO, 0.0],
+	"ck_floor": [Color(0.26, 0.26, 0.25), 0.8, 0.2, "paint", 3.0, 0.8, 0.6, Vector3(0, 0, 1), 0.3],
+	"ck_rubber": [Color(0.09, 0.09, 0.09), 0.92, 0.0, "plastic", 6.0, 0.5, 0.4, Vector3(1, 0, 0), 0.3],
+	"ck_bakelite": [Color(0.07, 0.07, 0.07), 0.25, 0.0, "", 1.0, 0.0, 0.0, Vector3.ZERO, 0.0],
+}
+
+static var _kit := {}           # nom de pièce -> Mesh
+static var _fits := {}          # type de véhicule -> mesures (voir _fit)
+static var _cages := {}         # type de véhicule -> ArrayMesh de l'arceau
+static var _mats := {}          # matériaux communs (nom -> ShaderMaterial), pour _mats_lv
+static var _mats_lv := -1
+static var _tex := {}
+
+var car: Car
+var f: Dictionary               # mesures du véhicule
+var truck := false
+var _shown := false
+var _extra: Array[MeshInstance3D] = []   # doublures de la tôle et des vitres (enfants des maillages de la voiture)
+var _spin: Node3D               # volant et gants (tourne avec le braquage)
+var _lock := LOCK_CAR
+var _needles: Array[Node3D] = []         # compte-tours, compteur, température, essence
+var _arms: Array[MeshInstance3D] = []    # bras G, avant-bras G, bras D, avant-bras D
+var _sh: Array[Vector3] = []             # épaules (repère de la voiture)
+var _wr: Array[Vector3] = []             # attaches des manches (repère du volant)
+var _gauge: ShaderMaterial
+var _warn: ShaderMaterial
+var _label: ShaderMaterial
+var _needle_mat: ShaderMaterial
+var _glass: ShaderMaterial
+var _tach_max := 8000.0
+var _spd_max := 220.0
+var _nv := [0.0, 0.0, 0.5, 0.8]          # positions affichées des aiguilles (0 à 1)
+var _flow := Vector2.ZERO
+var _lit := -1.0
+
+
+func _init(p_car: Car) -> void:
+	car = p_car
+	name = "Cockpit"
+
+
+## Œil du pilote dans le repère du véhicule (Car.eye_position).
+static func eye(id: String) -> Vector3:
+	return _fit(id)["eye"]
+
+
+func _ready() -> void:
+	f = _fit(car.type_id)
+	var t: Dictionary = VehicleTypes.TYPES[car.type_id]
+	truck = t["cat"] == "truck"
+	var x4: bool = t["cat"] == "x4"
+	_lock = LOCK_TRUCK if truck else LOCK_CAR
+	_tach_max = 8000.0 if car.red > 4000.0 else 4000.0
+	_spd_max = 140.0 if truck else 220.0
+	_load_kit()
+	_make_mats()
+	var E: Vector3 = f["eye"]
+	var fl: float = f["floor"]
+	# Tableau de bord : du bas du pare-brise vers le pilote, élargi jusqu'aux portières.
+	var cowl := Vector3(0.0, float(f["y0"]) - 0.005, float(f["zb"]) - 0.02)
+	var sz := clampf((float(f["zb"]) - (E.z + 0.85)) / 0.55, 0.42, 1.5)
+	var sy := clampf((cowl.y - fl - 0.05) / 0.62, 0.45, 1.6) if truck else 1.0
+	_add("dash", Transform3D(Basis.from_scale(Vector3(float(f["cowl_hw"]) / 0.75, sy, sz)), cowl))
+	# Combiné d'instruments, tourné vers l'œil.
+	var K := E + (Vector3(0.0, -0.36, 0.80) if truck else Vector3(0.0, -0.31 if x4 else -0.30, 0.78))
+	var bb := Basis(Vector3.RIGHT, atan2(E.y - K.y, K.z - E.z))
+	var bin := _add("binnacle", Transform3D(bb, K))
+	var dials := [Vector3(0.064, 0.0, -0.0015), Vector3(-0.064, 0.0, -0.0015), Vector3(0.156, -0.0225, -0.0015), Vector3(-0.156, -0.0225, -0.0015)]
+	for k in 4:
+		var nd := _add("needle", Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * (1.0 if k < 2 else 0.48)), dials[k]), bin)
+		_needles.append(nd)
+	# Volant : pivot incliné (haut vers l'avant), colonne fixe, volant et gants qui tournent.
+	var wc := E + (Vector3(0.0, -0.42, 0.50) if truck else Vector3(0.0, -0.33 if x4 else -0.32, 0.56))
+	var tilt := deg_to_rad(38.0 if truck else (26.0 if x4 else 22.0))
+	var piv := Node3D.new()
+	piv.transform = Transform3D(Basis(Vector3.RIGHT, tilt), wc)
+	add_child(piv)
+	_add("column", Transform3D.IDENTITY, piv)
+	_spin = Node3D.new()
+	piv.add_child(_spin)
+	var wk := "truck" if truck else "car"
+	_add("wheel_" + wk, Transform3D.IDENTITY, _spin)
+	_add("glove_%s_L" % wk, Transform3D.IDENTITY, _spin)
+	_add("glove_%s_R" % wk, Transform3D.IDENTITY, _spin)
+	# Bras : de l'épaule à la manchette du gant (pliés au coude à chaque pas, _arms_upd).
+	var R := 0.235 if truck else 0.18
+	for s in 2:
+		var th := deg_to_rad(6.0) if s == 0 else PI - deg_to_rad(6.0)
+		var out := Vector3(cos(th), sin(th), 0.0)
+		var tg := Vector3(-sin(th), cos(th), 0.0) if s == 0 else Vector3(sin(th), -cos(th), 0.0)
+		_wr.append(out * (R + 0.064) - tg * 0.008 + Vector3(0.0, 0.0, -0.12))
+		_sh.append(E + Vector3(0.19 if s == 0 else -0.19, -0.25, -0.06))
+		for j in 2:
+			var a := _add("sleeve", Transform3D.IDENTITY)
+			_arms.append(a)
+	# Siège, harnais et pilote ; levier ; plancher.
+	_add("seat", Transform3D(Basis.IDENTITY, E + Vector3(0.0, -0.80, -0.22)))
+	_add("shifter", Transform3D(Basis.IDENTITY, Vector3(0.02, fl + 0.16, E.z + 0.42)))
+	var bw: float = f["body_in"]
+	_add("floor", Transform3D(Basis.from_scale(Vector3(bw * 2.0, 1.0, 2.3)), Vector3(0.0, fl, E.z + 0.4)))
+	# Rétroviseur au haut du pare-brise, pare-soleil repliés sous le pavillon.
+	_add("mirror", Transform3D(Basis.IDENTITY, Vector3(0.0, float(f["y1"]) - 0.035, float(f["zt"]) - 0.045)))
+	for sx: float in [1.0, -1.0]:
+		_add("visor", Transform3D(Basis.IDENTITY, Vector3(E.x * sx, float(f["roof_in"]) - 0.005, float(f["zt"]) - 0.07)))
+	# Filet de la fenêtre du pilote, juste derrière la vitre.
+	var nz := minf(float(f["side_zf"]) - 0.06, E.z + 0.42)
+	var nh := clampf((float(f["roof_in"]) - float(f["belt"]) - 0.1) / 0.32, 0.6, 1.0)
+	_add("net", Transform3D(Basis.from_scale(Vector3(1.0, nh, 1.0)), Vector3(float(f["side_x"]) - 0.07, float(f["belt"]) + 0.03, nz)))
+	# Arceau-cage.
+	var cage := MeshInstance3D.new()
+	cage.mesh = _cage(car.type_id)
+	cage.set_surface_override_material(0, _cage_mat())
+	if cage.mesh.get_surface_count() > 1:
+		cage.set_surface_override_material(1, _mats["ck_foam"])
+	_shadow(cage)
+	add_child(cage)
+	_line_body()
+	_arms_upd()
+	visible = false
+	set_physics_process(false)
+
+
+## Montre ou cache l'habitacle (vue cockpit de la voiture suivie).
+func set_shown(v: bool) -> void:
+	_shown = v
+	visible = v
+	for mi in _extra:
+		if is_instance_valid(mi):
+			mi.visible = v
+	set_physics_process(v)
+	if v:
+		_physics_process(0.0)
+
+
+# ================================================================ animation (pas de physique)
+
+func _physics_process(dt: float) -> void:
+	if not is_instance_valid(car):
+		return
+	# Volant et bras.
+	_spin.rotation.z = car.steer * _lock
+	_arms_upd()
+	# Aiguilles : un peu d'inertie, comme de vraies aiguilles.
+	var k := minf(1.0, dt * 14.0) if dt > 0.0 else 1.0
+	var tg := [
+		clampf(car.rpm / _tach_max, 0.0, 1.04) if car.alive else 0.0,
+		clampf(absf(car.speed) * 3.6 / _spd_max, 0.0, 1.03),
+		clampf(0.48 + (1.0 - car.hp / 100.0) * 0.6, 0.0, 1.0),
+		clampf(0.92 - Car.sim_t / 900.0, 0.12, 1.0),
+	]
+	for i in 4:
+		_nv[i] += (float(tg[i]) - float(_nv[i])) * (k if i < 2 else k * 0.1)
+		var a := deg_to_rad(-135.0 + 270.0 * float(_nv[i])) if i < 2 else deg_to_rad(-60.0 + 120.0 * float(_nv[i]))
+		_needles[i].rotation.z = a
+	# Témoins (bits : moteur, huile, batterie, température, pneu, frein, phares, feu).
+	var w := 0
+	var t := Car.sim_t
+	if t < 1.2:
+		w = 255
+	else:
+		var hp := car.hp
+		if hp < 50.0 or car.mis_t > 0.0:
+			w |= 1
+		if hp < 25.0:
+			w |= 2
+		if hp < 15.0 or not car.alive:
+			w |= 4
+		if hp < 35.0:
+			w |= 8
+		for i in 4:
+			if car.tf[i] >= 1 or car.lost[i]:
+				w |= 16
+		if car.in_hb:
+			w |= 32
+		if Weather.night:
+			w |= 64
+		var dm := car.damage
+		if dm and (dm._fire_on or t < dm._ef_t) and fmod(t, 0.5) < 0.3:
+			w |= 128
+	_warn.set_shader_parameter("warn", w)
+	# Rétroéclairage la nuit.
+	var lit := 1.0 if Weather.night else 0.0
+	if lit != _lit:
+		_lit = lit
+		_gauge.set_shader_parameter("back", lit)
+		_label.set_shader_parameter("back", lit)
+		_needle_mat.set_shader_parameter("emission_k", 2.2 * lit)
+	# Vitres de dedans : fissures (brk), boue, pluie qui coule et file avec la vitesse.
+	if _glass and car.damage:
+		_glass.set_shader_parameter("brk", car.damage.brk)
+		_glass.set_shader_parameter("dirt", car.dirt)
+		var rain := 0.0
+		var cam := CarCamera.inst
+		if cam and is_instance_valid(cam) and cam.get_parent() is Main and (cam.get_parent() as Main).weather:
+			rain = (cam.get_parent() as Main).weather.r
+		_glass.set_shader_parameter("rain", rain)
+		if rain > 0.01:
+			var v := absf(car.speed)
+			_flow += Vector2(0.05 - v * 0.02, v * 0.025) * dt
+			_flow = Vector2(fposmod(_flow.x, 64.0), fposmod(_flow.y, 64.0))
+			_glass.set_shader_parameter("flow", _flow)
+
+
+## Bras pliés au coude : de l'épaule (fixe) à la manchette (qui suit le volant).
+func _arms_upd() -> void:
+	var wx: Transform3D = (_spin.get_parent() as Node3D).transform * _spin.transform
+	for s in 2:
+		var sh: Vector3 = _sh[s]
+		var wr: Vector3 = wx * _wr[s]
+		var pole := Vector3(0.7 if s == 0 else -0.7, -1.0, -0.1).normalized()
+		var el := _ik(sh, wr, pole)
+		_seg(_arms[s * 2], sh, el, 1.06)
+		_seg(_arms[s * 2 + 1], el, wr, 0.96)
+
+
+static func _ik(s: Vector3, w: Vector3, pole: Vector3) -> Vector3:
+	var d := w - s
+	var l := clampf(d.length(), 0.05, ARM_U + ARM_F - 0.002)
+	var dir := d.normalized()
+	var a := (ARM_U * ARM_U - ARM_F * ARM_F + l * l) / (2.0 * l)
+	var h := sqrt(maxf(ARM_U * ARM_U - a * a, 0.0))
+	var pn := (pole - dir * pole.dot(dir)).normalized()
+	return s + dir * a + pn * h
+
+
+## Manche (longueur 1 suivant +z dans le kit) étirée de a à b.
+static func _seg(mi: MeshInstance3D, a: Vector3, b: Vector3, r: float) -> void:
+	var d := b - a
+	var l := maxf(d.length(), 0.01)
+	var up := Vector3.UP if absf(d.normalized().y) < 0.95 else Vector3.FORWARD
+	mi.transform = Transform3D(Basis.looking_at(-d, up) * Basis.from_scale(Vector3(r, r, l)), a)
+
+
+# ================================================================ construction
+
+func _add(part: String, xf: Transform3D, parent: Node3D = null) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = part
+	var mesh: Mesh = _kit[part]
+	mi.mesh = mesh
+	mi.transform = xf
+	for s in mesh.get_surface_count():
+		var sm := mesh.surface_get_material(s)
+		var key := sm.resource_name if sm else ""
+		mi.set_surface_override_material(s, _mat_for(key))
+	_shadow(mi)
+	(parent if parent else self as Node3D).add_child(mi)
+	return mi
+
+
+func _shadow(mi: GeometryInstance3D) -> void:
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Quality.hq() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _mat_for(key: String) -> Material:
+	match key:
+		"ck_gauge":
+			return _gauge
+		"ck_warn":
+			return _warn
+		"ck_label":
+			return _label
+		"ck_needle":
+			return _needle_mat
+		"ck_cage":
+			return _cage_mat()
+	return _mats.get(key, _mats["ck_plastic"])
+
+
+static func _load_kit() -> void:
+	if not _kit.is_empty():
+		return
+	var root := (load(KIT) as PackedScene).instantiate()
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		_kit[String(n.name)] = (n as MeshInstance3D).mesh
+	root.free()
+
+
+static func _texture(n: String) -> Texture2D:
+	if not _tex.has(n):
+		_tex[n] = load(TEX + n)
+	return _tex[n]
+
+
+func _make_mats() -> void:
+	var lv := Quality.level()
+	var sh: Shader = load("res://shaders/cockpit.gdshader")
+	if _mats_lv != lv:
+		_mats_lv = lv
+		_mats.clear()
+		for k: String in MATS:
+			var d: Array = MATS[k]
+			_mats[k] = _shader_mat(sh, d, lv)
+	# Propres à cette voiture : combiné (cadrans diesel des camions, zone rouge), aiguilles, vitres.
+	var gs: Shader = load("res://shaders/cockpit_gauge.gdshader")
+	_gauge = ShaderMaterial.new()
+	_gauge.shader = gs
+	_gauge.set_shader_parameter("atlas", _texture("ck_gauges.png"))
+	_gauge.set_shader_parameter("mode", 0)
+	_gauge.set_shader_parameter("dial_off", Vector2(0.0, 400.0 / 1024.0) if _tach_max < 5000.0 else Vector2.ZERO)
+	_gauge.set_shader_parameter("red_from", clampf(car.red / _tach_max, 0.3, 1.0))
+	_warn = _gauge.duplicate() as ShaderMaterial
+	_warn.set_shader_parameter("mode", 1)
+	_label = _gauge.duplicate() as ShaderMaterial
+	_label.set_shader_parameter("mode", 2)
+	_needle_mat = _shader_mat(sh, [Color(1.0, 0.42, 0.08), 0.4, 0.0, "", 1.0, 0.0, 0.0, Vector3.ZERO, 0.0], lv)
+	_needle_mat.set_shader_parameter("emission", Color(1.0, 0.35, 0.05))
+
+
+static func _shader_mat(sh: Shader, d: Array, lv: int) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("albedo", d[0])
+	m.set_shader_parameter("roughness", d[1])
+	m.set_shader_parameter("metallic", d[2])
+	var tx: String = d[3]
+	var hq := lv >= 1 and tx != ""
+	m.set_shader_parameter("hq", hq)
+	if hq:
+		m.set_shader_parameter("nr_tex", _texture("ck_%s.jpg" % tx))
+		m.set_shader_parameter("det_tex", _texture("ck_detail.jpg"))
+		m.set_shader_parameter("uv_scale", d[4])
+		m.set_shader_parameter("nr_amt", d[5])
+		m.set_shader_parameter("rough_tex", d[6])
+		m.set_shader_parameter("det_ch", d[7])
+		m.set_shader_parameter("det_amt", d[8])
+	return m
+
+
+## Arceau peint à la bombe de la couleur de la caisse, écaillé (High : éclats et triplanaire).
+func _cage_mat() -> ShaderMaterial:
+	if has_meta("cage_mat"):
+		return get_meta("cage_mat")
+	var c := car.paint_color.lerp(Color(0.2, 0.2, 0.2), 0.25)
+	var m := _shader_mat(load("res://shaders/cockpit.gdshader"), [c, 0.42, 0.15, "paint", 9.0, 0.5, 0.5, Vector3(0, 0, 0.6), 0.3], Quality.level())
+	if Quality.level() >= 1:
+		m.set_shader_parameter("tri", true)
+		m.set_shader_parameter("chips", 0.7 if Quality.hq() else 0.0)
+	set_meta("cage_mat", m)
+	return m
+
+
+## Doublure intérieure de la tôle et verre vu de dedans : un enfant de chaque maillage de la caisse
+## (même maillage partagé, donc déformé en même temps par car_damage.gd).
+func _line_body() -> void:
+	var dm := car.damage
+	if dm == null:
+		return
+	var liner := ShaderMaterial.new()
+	liner.shader = load("res://shaders/cockpit_liner.gdshader")
+	liner.set_shader_parameter("paint_color", car.paint_color)
+	liner.set_shader_parameter("belt", float(f["belt"]))
+	liner.set_shader_parameter("hq", Quality.level() >= 1)
+	_glass = ShaderMaterial.new()
+	_glass.shader = load("res://shaders/cockpit_glass_hq.gdshader" if Quality.hq() else "res://shaders/cockpit_glass.gdshader")
+	if dm.glass_mat:
+		var wn: Variant = dm.glass_mat.get_shader_parameter("win")
+		if wn is Vector3:
+			_glass.set_shader_parameter("win", wn)
+	_glass.set_shader_parameter("drops_tex", _texture("ck_drops.png"))
+	var E: Vector3 = f["eye"]
+	var cab := AABB(Vector3(-3.0, float(f["floor"]) - 0.3, E.z - 2.5), Vector3(6.0, 4.0, float(f["zb"]) - E.z + 2.9))
+	for n in car.model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or not mi.visible:
+			continue
+		var mat: Material
+		if mi.material_override == dm.paint:
+			mat = liner
+		elif dm.glass_mat and mi.material_override == dm.glass_mat:
+			mat = _glass
+		else:
+			continue
+		if not cab.intersects(_rel(mi, car.model) * mi.get_aabb()):
+			continue
+		var d := MeshInstance3D.new()
+		d.mesh = mi.mesh
+		d.material_override = mat
+		d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		d.visible = false
+		mi.add_child(d)
+		_extra.append(d)
+
+
+static func _rel(n: Node3D, root: Node) -> Transform3D:
+	var x := Transform3D.IDENTITY
+	var p: Node = n
+	while p != null and p != root:
+		if p is Node3D:
+			x = (p as Node3D).transform * x
+		p = p.get_parent()
+	return x
+
+
+# ================================================================ mesures du véhicule
+
+## Mesures de l'habitacle, prises une fois par modèle sur ses vitres et sa tôle d'origine :
+## pare-brise (bas y0 et zb au milieu, haut y1 et zt, coins bas pb et haut pt du montant),
+## vitre du pilote (ceinture belt, x side_x, avant side_zf), pavillon (roof_in), largeur intérieure
+## au pilote (body_in) et à l'auvent (cowl_hw), plancher et œil du pilote.
+static func _fit(id: String) -> Dictionary:
+	if _fits.has(id):
+		return _fits[id]
+	var t: Dictionary = VehicleTypes.TYPES[id]
+	var m: Dictionary = VehicleTypes.meta(id)
+	var cab: Dictionary = m.get("cab", {"w": float(t["W"]) * 0.8, "yb": 0.9, "yt": 1.35, "zf": 0.4, "rf": 0.0})
+	var yb: float = cab["yb"]
+	var yt: float = cab["yt"]
+	var zf: float = float(cab["zf"]) - float(cab.get("rf", 0.0)) * 0.62
+	var ez := zf - 0.72
+	var glass := PackedVector3Array()
+	var paint := PackedVector3Array()
+	var root := (load("res://assets/vehicles/%s.glb" % id) as PackedScene).instantiate() as Node3D
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var bits := String(mi.name).split("__")
+		if bits.size() < 3 or mi.mesh == null:
+			continue
+		var x := _rel(mi, root)
+		if bits[0] == "def" and bits[1] == "glass":
+			for p in mi.mesh.get_faces():
+				glass.append(x * p)
+		elif bits[2] == "paint":
+			for p in mi.mesh.get_faces():
+				paint.append(x * p)
+	root.free()
+	# Vitres : faces orientées vers l'extérieur (depuis le centre de l'habitacle).
+	var cc := Vector3(0.0, (yb + yt) * 0.5, zf - 0.8)
+	var ws := PackedVector3Array()
+	var sd := PackedVector3Array()
+	for i in range(0, glass.size() - 2, 3):
+		var a := glass[i]
+		var b := glass[i + 1]
+		var c := glass[i + 2]
+		var nr := (b - a).cross(c - a)
+		if nr.length_squared() < 1e-12:
+			continue
+		nr = nr.normalized()
+		var ce := (a + b + c) / 3.0
+		if nr.dot(ce - cc) < 0.0:
+			nr = -nr
+		if nr.z > 0.4 and ce.z > zf - 0.6:
+			ws.append_array([a, b, c])
+		elif nr.x > 0.6 and absf(ce.z - ez) < 1.2:
+			sd.append_array([a, b, c])
+	var y0 := yb + 0.05
+	var y1 := yt - 0.03
+	var zb := zf + 0.2
+	var zt := zf
+	var pb := Vector3(float(cab["w"]) * 0.4, y0, zb)
+	var pt := Vector3(float(cab["w"]) * 0.4, y1, zt)
+	if ws.size() > 0:
+		y0 = 1e9
+		y1 = -1e9
+		for p in ws:
+			y0 = minf(y0, p.y)
+			y1 = maxf(y1, p.y)
+		var h := y1 - y0
+		zb = -1e9
+		zt = 1e9
+		pb = Vector3(-1.0, 0, 0)
+		pt = Vector3(-1.0, 0, 0)
+		for p in ws:
+			if p.y < y0 + 0.04:
+				zb = maxf(zb, p.z)
+			if p.y > y1 - 0.04:
+				zt = minf(zt, p.z)
+			var q := Vector3(absf(p.x), p.y, p.z)
+			if p.y < y0 + h * 0.35 and q.x > pb.x:
+				pb = q
+			if p.y > y1 - h * 0.2 and q.x > pt.x:
+				pt = q
+	var belt := yb
+	var side_x := float(cab["w"]) * 0.5
+	var side_zf := zf
+	if sd.size() > 0:
+		belt = 1e9
+		side_x = 0.0
+		side_zf = -1e9
+		for p in sd:
+			belt = minf(belt, p.y)
+			side_x = maxf(side_x, p.x)
+			side_zf = maxf(side_zf, p.z)
+	# Tôle : pavillon au-dessus de la tête, largeur au niveau de la ceinture et de l'auvent.
+	var roof := -1e9
+	var bw := side_x
+	var cw := 0.0
+	for p in paint:
+		if absf(p.z - ez) < 0.3 and absf(p.x) < 0.3 and p.y > y0:
+			roof = maxf(roof, p.y)
+		if absf(p.z - ez) < 0.25 and absf(p.y - belt) < 0.12:
+			bw = maxf(bw, absf(p.x))
+		if absf(p.z - (zb - 0.15)) < 0.2 and absf(p.y - y0) < 0.15:
+			cw = maxf(cw, absf(p.x))
+	if roof < y1:
+		roof = y1 + 0.05
+	var roof_in := roof - 0.04
+	var body_in := bw - 0.05
+	var cowl_hw := minf(cw - 0.06, body_in) if cw > 0.3 else body_in
+	# Œil : derrière le volant à gauche, sous le pavillon, au-dessus de l'auvent.
+	var e := Vector3(float(cab["w"]) * 0.21, yb + (yt - yb) * 0.62, ez)
+	e.x = minf(e.x, body_in - 0.3)
+	e.y = clampf(minf(e.y, roof_in - 0.14), y0 + 0.12, roof_in - 0.08)
+	var cat: String = t["cat"]
+	var drop := 1.25 if cat == "truck" else (1.06 if cat == "x4" else 0.96)
+	var fl := maxf(e.y - drop, float(m.get("bot", 0.2)) + 0.05)
+	var r := {"eye": e, "y0": y0, "y1": y1, "zb": zb, "zt": zt, "pb": pb, "pt": pt, "belt": belt,
+		"side_x": side_x, "side_zf": side_zf, "roof_in": roof_in, "body_in": body_in, "cowl_hw": cowl_hw, "floor": fl}
+	_fits[id] = r
+	return r
+
+
+## Arceau-cage soudé : montants de pare-brise (le long des montants de la caisse), arceau
+## principal derrière le pilote, barres de pavillon, traverse de pare-brise, barres de portière
+## (3 côté pilote dont une gainée de mousse, 2 côté passager), nœuds aux angles.
+static func _cage(id: String) -> ArrayMesh:
+	if _cages.has(id):
+		return _cages[id]
+	_load_kit()
+	var f: Dictionary = _fit(id)
+	var E: Vector3 = f["eye"]
+	var pb: Vector3 = f["pb"]
+	var pt: Vector3 = f["pt"]
+	var bi: float = f["body_in"]
+	var ri: float = f["roof_in"]
+	var fl: float = f["floor"]
+	var belt: float = f["belt"]
+	var zh := E.z - 0.4
+	var st := SurfaceTool.new()
+	var sp := SurfaceTool.new()
+	var tube: Mesh = _kit["tube"]
+	var joint: Mesh = _kit["joint"]
+	var pad: Mesh = _kit["pad"]
+	var at := {}
+	var bt := {}
+	for sx: float in [1.0, -1.0]:
+		var a_t := Vector3(sx * minf(pt.x + 0.01, bi - 0.03), minf(pt.y, ri) - 0.04, pt.z - 0.07)
+		var a_b := Vector3(sx * minf(pb.x + 0.03, bi - 0.03), pb.y - 0.02, pb.z - 0.12)
+		var b_t := Vector3(sx * minf(absf(a_t.x) + 0.06, bi - 0.05), ri - 0.04, zh)
+		var b_b := Vector3(sx * (bi - 0.05), fl, zh)
+		at[sx] = a_t
+		bt[sx] = b_t
+		_tube(st, tube, a_t, a_b + (a_b - a_t) * 0.7)
+		_tube(st, tube, a_t, b_t)
+		_tube(st, tube, b_t, b_b)
+		st.append_from(joint, 0, Transform3D(Basis.IDENTITY, a_t))
+		st.append_from(joint, 0, Transform3D(Basis.IDENTITY, b_t))
+		var xd := sx * (bi - 0.07)
+		var z0 := minf(pb.z - 0.3, E.z + 0.8)
+		var ys := [belt - 0.06, belt - 0.22, belt - 0.38] if sx > 0.0 else [belt - 0.1, belt - 0.3]
+		for y: float in ys:
+			_tube(st, tube, Vector3(xd, y, z0), Vector3(xd, y, zh))
+		if sx > 0.0:
+			_tube(sp, pad, Vector3(xd, ys[0], E.z + 0.35), Vector3(xd, ys[0], zh + 0.08))
+			_tube(sp, pad, a_t.lerp(b_t, 0.35), a_t.lerp(b_t, 0.85))
+	_tube(st, tube, at[1.0], at[-1.0])
+	_tube(st, tube, bt[1.0], bt[-1.0])
+	_tube(st, tube, bt[1.0], Vector3(-(bi - 0.05), fl, zh))
+	var mesh := st.commit()
+	sp.commit(mesh)
+	_cages[id] = mesh
+	return mesh
+
+
+static func _tube(st: SurfaceTool, m: Mesh, a: Vector3, b: Vector3) -> void:
+	var d := b - a
+	var up := Vector3.UP if absf(d.normalized().y) < 0.95 else Vector3.FORWARD
+	st.append_from(m, 0, Transform3D(Basis.looking_at(-d, up) * Basis.from_scale(Vector3(1.0, 1.0, d.length())), a))

@@ -165,6 +165,7 @@ var drv := {}
 var wheels: Array[Dictionary] = []
 var model: Node3D
 var interior: Array[Node3D] = []
+var cockpit: CarCockpit   # habitacle de la vue cockpit (null tant qu'elle n'a pas servi)
 
 
 ## Monte le véhicule. À appeler avant add_child().
@@ -373,23 +374,21 @@ func _hub_spike() -> ArrayMesh:
 	return _spikes[key]
 
 
-## Montre l'habitacle (vue cockpit).
+## Vue cockpit : habitacle détaillé (car_cockpit.gd, créé à la première demande) à la place de
+## l'habitacle simple du modèle (visible de l'extérieur en xHigh seulement).
 func set_interior_visible(v: bool) -> void:
 	for n in interior:
-		n.visible = v or Quality.xq()
+		n.visible = Quality.xq() and not v
+	if v and cockpit == null and model:
+		cockpit = CarCockpit.new(self)
+		model.add_child(cockpit)
+	if cockpit:
+		cockpit.set_shown(v)
 
 
-## Position de l'œil du pilote dans le repère du véhicule (vue cockpit).
+## Position de l'œil du pilote dans le repère du modèle (vue cockpit).
 func eye_position() -> Vector3:
-	var m: Dictionary = VehicleTypes.meta(type_id)
-	if not m.has("cab"):
-		return Vector3(0.35, hcg + 0.6, 0.0)
-	var cab: Dictionary = m["cab"]
-	var yb: float = cab["yb"]
-	var yt: float = cab["yt"]
-	var zf: float = cab["zf"]
-	var rf: float = cab["rf"]
-	return Vector3(float(cab["w"]) * 0.5 * 0.42, yb + (yt - yb) * 0.62, zf - rf * 0.62 - 0.72)
+	return CarCockpit.eye(type_id)
 
 
 ## Remet la voiture sur ses roues à l'endroit où elle se trouve (touche R).
