@@ -4,17 +4,22 @@ extends RefCounted
 ## (béliers, pointes, plaques, pots, yeux, missiles, caisses...).
 ## Toutes les formes d'un même groupe sont fusionnées en UN seul maillage
 ## (une seule image à dessiner par groupe : important pour une carte graphique intégrée).
-## La couleur de chaque sommet porte la teinte (rgb) et la rugosité (a), lues par shaders/kit.gdshader.
+## La couleur de chaque sommet porte la teinte (rgb, sRGB) et la rugosité (a), l'UV.x le métal,
+## lus par shaders/kit.gdshader.
 
-const RUST := Color(0.5, 0.3, 0.17, 0.85)
-const STEEL := Color(0.55, 0.56, 0.58, 0.35)
-const CHROME := Color(0.9, 0.9, 0.92, 0.1)
-const DARK := Color(0.03, 0.03, 0.03, 0.6)
-const BONE := Color(0.92, 0.89, 0.8, 0.5)
+# Matériaux MAT du jeu web : rouille, acier, chrome, sombre, os (couleur sRGB, rugosité).
+const RUST := Color(0.369, 0.227, 0.141, 0.85)
+const STEEL := Color(0.478, 0.459, 0.431, 0.4)
+const CHROME := Color(0.725, 0.718, 0.698, 0.25)
+const DARK := Color(0.114, 0.11, 0.106, 0.75)
+const BONE := Color(0.902, 0.863, 0.761, 0.65)
+const METAL := {RUST: 0.35, STEEL: 0.85, CHROME: 0.95, DARK: 0.35, BONE: 0.0}
 
 static var _mat: ShaderMaterial
 
 var st := SurfaceTool.new()
+## Métal des formes suivantes (-1 : d'après la couleur, voir METAL).
+var metal := -1.0
 
 
 func _init() -> void:
@@ -39,13 +44,17 @@ func commit() -> ArrayMesh:
 ## Triangle donné dans le sens inverse des aiguilles d'une montre vu de l'extérieur ;
 ## Godot veut le sens des aiguilles d'une montre pour les faces avant, d'où l'ordre a, c, b.
 func _tri3(a: Vector3, na: Vector3, b: Vector3, nb: Vector3, c: Vector3, nc: Vector3, col: Color) -> void:
+	var mu := Vector2(metal if metal >= 0.0 else float(METAL.get(col, 0.9 if col.a < 0.4 else 0.3)), 0.0)
 	st.set_color(col)
+	st.set_uv(mu)
 	st.set_normal(na)
 	st.add_vertex(a)
 	st.set_color(col)
+	st.set_uv(mu)
 	st.set_normal(nc)
 	st.add_vertex(c)
 	st.set_color(col)
+	st.set_uv(mu)
 	st.set_normal(nb)
 	st.add_vertex(b)
 

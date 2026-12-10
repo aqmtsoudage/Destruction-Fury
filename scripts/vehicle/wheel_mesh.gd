@@ -1,107 +1,159 @@
 class_name WheelMesh
-## Fabrique le maillage d'une roue (axe le long de X) : bande de roulement texturée,
-## flancs en caoutchouc et jante. Les maillages sont mis en cache par taille.
+## Maillages d'une roue (axe le long de X), repris de Car.build du jeu web (wheelGeo, l. 1574) :
+## - pneu : profil tourné sur 32 segments, épaulements arrondis (rayon min(0,08 ; 0,2 r)),
+##   flancs jusqu'à la jante (0,6 r) ; texture : bande de roulement entre v = 0,3 et 0,7,
+##   flancs de 0 à 0,3 et de 0,7 à 1 ;
+## - jante : cylindre de rayon 0,6 r et de largeur 0,8 de celle du pneu (rim_a + rim_n) ;
+## - moyeu : cylindre chromé (0,16 r à 0,2 r) ;
+## - clous (garage Fury) : 14 x 2 petits cônes en quinconce.
+## Les maillages sont mis en cache par taille de roue.
 
-const SEG := 24
+const SEG := 32
 
 static var _cache := {}
-static var _tread_mat: StandardMaterial3D
-static var _side_mat: StandardMaterial3D
-static var _rim_mat: StandardMaterial3D
 
 
-static func get_mesh(radius: float, width: float) -> ArrayMesh:
-	var key := "%.3f_%.3f" % [radius, width]
+## {tire, rim, hub} pour une roue de rayon r et de largeur w.
+static func parts(r: float, w: float) -> Dictionary:
+	var key := "%.3f_%.3f" % [r, w]
 	if _cache.has(key):
 		return _cache[key]
-	_make_materials()
-	var mesh := ArrayMesh.new()
-	var hw := width * 0.5
-	var rim_r := radius * 0.64
-
-	# Bande de roulement : u autour de la roue, v en travers.
+	var hw := w * 0.5
+	var c := minf(0.08, r * 0.2)
+	var r0 := r * 0.6
+	# Profil (rayon, position le long de l'axe) du jeu web.
+	var prof: Array[Vector2] = [Vector2(r0, -hw * 0.86)]
+	for i in 6:
+		var a := -PI * 0.5 + i / 5.0 * PI * 0.5
+		prof.append(Vector2(r - c + cos(a) * c, -hw + c + sin(a) * c))
+	for i in 6:
+		var a := i / 5.0 * PI * 0.5
+		prof.append(Vector2(r - c + cos(a) * c, hw - c + sin(a) * c))
+	prof.append(Vector2(r0, hw * 0.86))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var np := prof.size()
+	# Normales du profil : moyenne des normales des deux segments voisins (vers l'extérieur).
+	var pn: Array[Vector2] = []
+	for j in np:
+		var nn := Vector2.ZERO
+		if j > 0:
+			var d := prof[j] - prof[j - 1]
+			nn += Vector2(d.y, -d.x).normalized()
+		if j < np - 1:
+			var d := prof[j + 1] - prof[j]
+			nn += Vector2(d.y, -d.x).normalized()
+		pn.append(nn.normalized())
+	for i in SEG + 1:
+		var ph := TAU * i / SEG
+		var cs := cos(ph)
+		var sn := sin(ph)
+		for j in np:
+			var p := prof[j]
+			var rho := p.x
+			var v: float
+			if rho >= r - c - 0.002:
+				v = 0.3 + 0.4 * (p.y + hw) / (2.0 * hw)
+			elif p.y < 0.0:
+				v = 0.3 * clampf((rho - r0) / (r - c - r0), 0.0, 1.0)
+			else:
+				v = 1.0 - 0.3 * clampf((rho - r0) / (r - c - r0), 0.0, 1.0)
+			st.set_uv(Vector2(float(i) / SEG, 1.0 - v))
+			# p.x = rayon (radial, vers l'extérieur), p.y = position le long de l'axe X.
+			st.set_normal(Vector3(pn[j].y, pn[j].x * cs, pn[j].x * sn).normalized())
+			st.add_vertex(Vector3(p.y, rho * cs, rho * sn))
 	for i in SEG:
-		var a0 := TAU * i / SEG
-		var a1 := TAU * (i + 1) / SEG
-		var c0 := Vector3(0, cos(a0), sin(a0))
-		var c1 := Vector3(0, cos(a1), sin(a1))
-		var v := [
-			[Vector3(-hw, 0, 0) + c0 * radius, Vector2(float(i) / SEG, 1.0), c0],
-			[Vector3(hw, 0, 0) + c0 * radius, Vector2(float(i) / SEG, 0.0), c0],
-			[Vector3(hw, 0, 0) + c1 * radius, Vector2(float(i + 1) / SEG, 0.0), c1],
-			[Vector3(-hw, 0, 0) + c1 * radius, Vector2(float(i + 1) / SEG, 1.0), c1],
-		]
-		for k in [0, 1, 2, 0, 2, 3]:
-			st.set_normal(v[k][2])
-			st.set_uv(v[k][1])
-			st.add_vertex(v[k][0])
+		for j in np - 1:
+			var a0 := i * np + j
+			var b0 := (i + 1) * np + j
+			_quad_idx(st, a0, b0, b0 + 1, a0 + 1)
 	st.generate_tangents()
-	st.set_material(_tread_mat)
-	st.commit(mesh)
+	var tire := st.commit()
+	tire.surface_set_material(0, CarMats.tire())
 
-	# Flancs : anneaux entre la jante et la bande de roulement, des deux côtés.
-	st = SurfaceTool.new()
+	var rim := _cyl(r0, r0, w * 0.8, 20, true)
+	rim.surface_set_material(0, CarMats.rim())
+	var hub := _cyl(r * 0.2, r * 0.16, w * 0.84 + 0.03, 10, false)
+	hub.surface_set_material(0, CarMats.chrome(false))
+	var out := {"tire": tire, "rim": rim, "hub": hub}
+	_cache[key] = out
+	return out
+
+
+## Quadrilatère par indices de sommets (a, b, c, d dans un sens quelconque) : l'ordre est
+## choisi par add_index pour que la face avant regarde dehors (sens horaire pour Godot).
+static func _quad_idx(st: SurfaceTool, a: int, b: int, c: int, d: int) -> void:
+	# Le profil va de -x vers +x en passant par l'extérieur et phi tourne de y vers z : vu de
+	# dehors, a -> b -> c est dans le sens antihoraire ; Godot veut le sens horaire.
+	st.add_index(a)
+	st.add_index(c)
+	st.add_index(b)
+	st.add_index(a)
+	st.add_index(d)
+	st.add_index(c)
+
+
+## Cylindre d'axe X (rayon r_neg côté -x, r_pos côté +x), fermé, de longueur h.
+## Les fonds portent la texture en entier (cap de CylinderGeometry du jeu web).
+static func _cyl(r_pos: float, r_neg: float, h: float, seg: int, uv_caps: bool) -> ArrayMesh:
+	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for s in [-1.0, 1.0]:
-		_ring(st, s * hw, s * (hw - 0.02), radius, rim_r, Vector3(s, 0, 0), s)
-	st.set_material(_side_mat)
-	st.commit(mesh)
-
-	# Jantes : disques texturés (rim_a.jpg) un peu en retrait.
-	st = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for s in [-1.0, 1.0]:
-		var x: float = s * (hw - 0.03)
-		for i in SEG:
-			var a0 := TAU * i / SEG
-			var a1 := TAU * (i + 1) / SEG
-			var p0 := Vector3(x, cos(a0) * rim_r, sin(a0) * rim_r)
-			var p1 := Vector3(x, cos(a1) * rim_r, sin(a1) * rim_r)
-			var tri := [[Vector3(x, 0, 0), Vector2(0.5, 0.5)],
-				[p0, Vector2(0.5 - 0.5 * sin(a0) * s, 0.5 - 0.5 * cos(a0))],
-				[p1, Vector2(0.5 - 0.5 * sin(a1) * s, 0.5 - 0.5 * cos(a1))]]
-			var order := [0, 2, 1] if s > 0.0 else [0, 1, 2]
-			for k in order:
-				st.set_normal(Vector3(s, 0, 0))
-				st.set_uv(tri[k][1])
-				st.add_vertex(tri[k][0])
-	st.set_material(_rim_mat)
-	st.commit(mesh)
-
-	_cache[key] = mesh
-	return mesh
-
-
-static func _ring(st: SurfaceTool, x_out: float, x_in: float, r_out: float, r_in: float, n: Vector3, s: float) -> void:
-	for i in SEG:
-		var a0 := TAU * i / SEG
-		var a1 := TAU * (i + 1) / SEG
-		var o0 := Vector3(x_out, cos(a0) * r_out, sin(a0) * r_out)
-		var o1 := Vector3(x_out, cos(a1) * r_out, sin(a1) * r_out)
-		var i0 := Vector3(x_in, cos(a0) * r_in, sin(a0) * r_in)
-		var i1 := Vector3(x_in, cos(a1) * r_in, sin(a1) * r_in)
-		var quad := [o0, o1, i1, o0, i1, i0] if s < 0.0 else [o0, i1, o1, o0, i0, i1]
-		for p in quad:
-			st.set_normal(n)
-			st.set_uv(Vector2.ZERO)
-			st.add_vertex(p)
+	var x0 := -h * 0.5
+	var x1 := h * 0.5
+	var slope := (r_neg - r_pos) / h
+	for i in seg:
+		var a0 := TAU * i / seg
+		var a1 := TAU * (i + 1) / seg
+		var d0 := Vector3(0.0, cos(a0), sin(a0))
+		var d1 := Vector3(0.0, cos(a1), sin(a1))
+		var n0 := (d0 + Vector3(slope, 0, 0)).normalized()
+		var n1 := (d1 + Vector3(slope, 0, 0)).normalized()
+		var p00 := Vector3(x0, 0, 0) + d0 * r_neg
+		var p01 := Vector3(x1, 0, 0) + d0 * r_pos
+		var p10 := Vector3(x0, 0, 0) + d1 * r_neg
+		var p11 := Vector3(x1, 0, 0) + d1 * r_pos
+		_tri(st, p00, n0, Vector2(float(i) / seg, 1.0), p10, n1, Vector2(float(i + 1) / seg, 1.0), p11, n1, Vector2(float(i + 1) / seg, 0.0))
+		_tri(st, p00, n0, Vector2(float(i) / seg, 1.0), p11, n1, Vector2(float(i + 1) / seg, 0.0), p01, n0, Vector2(float(i) / seg, 0.0))
+		# Fonds.
+		for s in [-1.0, 1.0]:
+			var x: float = x1 if s > 0.0 else x0
+			var rr: float = r_pos if s > 0.0 else r_neg
+			var n := Vector3(s, 0, 0)
+			var q0 := Vector3(x, 0, 0) + d0 * rr
+			var q1 := Vector3(x, 0, 0) + d1 * rr
+			var u0 := Vector2(0.5 + 0.5 * d0.z, 0.5 + 0.5 * d0.y * s) if uv_caps else Vector2.ZERO
+			var u1 := Vector2(0.5 + 0.5 * d1.z, 0.5 + 0.5 * d1.y * s) if uv_caps else Vector2.ZERO
+			_tri(st, Vector3(x, 0, 0), n, Vector2(0.5, 0.5), q0, n, u0, q1, n, u1)
+	if uv_caps:
+		st.generate_tangents()
+	return st.commit()
 
 
-static func _make_materials() -> void:
-	if _tread_mat:
-		return
-	_tread_mat = StandardMaterial3D.new()
-	var z := "4k" if Quality.value("tx") >= 3 else ""      # réglage Textures (étape 7)
-	_tread_mat.albedo_texture = load("res://assets/textures/tire_a%s.jpg" % z)
-	_tread_mat.normal_enabled = true
-	_tread_mat.normal_texture = load("res://assets/textures/tire_n%s.jpg" % z)
-	_tread_mat.roughness = 0.85
-	_side_mat = StandardMaterial3D.new()
-	_side_mat.albedo_color = Color(0.035, 0.035, 0.035)
-	_side_mat.roughness = 0.8
-	_rim_mat = StandardMaterial3D.new()
-	_rim_mat.albedo_texture = load("res://assets/textures/rim_a.jpg")
-	_rim_mat.metallic = 0.7
-	_rim_mat.roughness = 0.35
+## Triangle dont la face avant regarde du côté des normales (ordre corrigé au besoin).
+static func _tri(st: SurfaceTool, p0: Vector3, n0: Vector3, u0: Vector2, p1: Vector3, n1: Vector3, u1: Vector2, p2: Vector3, n2: Vector3, u2: Vector2) -> void:
+	var fn := (p1 - p0).cross(p2 - p0)
+	var pts := [[p0, n0, u0], [p1, n1, u1], [p2, n2, u2]]
+	if fn.dot(n0 + n1 + n2) > 0.0:
+		pts = [pts[0], pts[2], pts[1]]       # Godot : sens horaire vu de devant
+	for v in pts:
+		st.set_normal(v[1])
+		st.set_uv(v[2])
+		st.add_vertex(v[0])
+
+
+## Clous du garage Fury (mkStuds) : 14 x 2 cônes (r 0,032, h 0,1) en quinconce.
+static func studs(r: float, w: float) -> ArrayMesh:
+	var key := "studs_%.3f_%.3f" % [r, w]
+	if _cache.has(key):
+		return _cache[key]
+	var k := KitMesh.new()
+	var n := 14
+	for i in n:
+		for xo in [-w * 0.22, w * 0.22]:
+			var a := (i + (0.5 if xo > 0.0 else 0.0)) / n * TAU
+			var d := Vector3(0.0, cos(a), sin(a))
+			k.cone(Vector3(xo, 0.0, 0.0) + d * (r - 0.02), d, 0.032, 0.0, 0.1, KitMesh.STEEL, 5)
+	var m := k.commit()
+	m.surface_set_material(0, CarMats.steel())
+	_cache[key] = m
+	return m

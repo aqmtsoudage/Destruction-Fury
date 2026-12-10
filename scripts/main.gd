@@ -390,6 +390,7 @@ func _spawn_cars(demo := false) -> void:
 		if not is_p:
 			car.ai = AIDriver.new(car, arena, difficulty)
 		car.hold = not demo
+		car.demo = demo
 		add_child(car)
 		# Placés en cercle, tournés vers le centre (comme le jeu web).
 		var ang := -PI * 0.5 + float(i) / n * TAU
@@ -1022,7 +1023,9 @@ func _car_hit(p: Car, q: Car, c: Dictionary) -> void:
 	if p.is_player or q.is_player: _max_hit = maxf(_max_hit, imp * 3.6)     # « Plus gros choc » (résultats)
 	CarCamera.shake_hit(p, q, minf(0.6, imp * 0.03) if imp > 4.0 else 0.0)
 	if imp > 1.2:
-		Sound.crash(imp, pos, maxf(p.mass_kg, q.mass_kg) > 3000.0)
+		Car.crash(imp, pos, maxf(p.mass_kg, q.mass_kg) > 3000.0, arena)
+		if Fx.inst:
+			Fx.inst.impact(pos, imp)      # étincelles et éclats de tôle (impactFx)
 	var sp := maxf(0.0, p.hit_lv.dot(n))
 	var sq := maxf(0.0, -q.hit_lv.dot(n))
 	var sh_p := (sp + 0.05) / (sp + sq + 0.1)      # part de P dans le choc (celui qui fonce)
@@ -1034,18 +1037,30 @@ func _car_hit(p: Car, q: Car, c: Dictionary) -> void:
 	var cr_q := rq.x * n.z - rq.z * n.x
 	var e := 0.25 - 0.17 * minf(1.0, imp / 16.0)
 	var j := (1.0 + e) * imp / (ip + iq + cr_p * cr_p / p.inertia.y + cr_q * cr_q / q.inertia.y)
-	var tl := (rv - n * vn).length()
+	var tv := rv - n * vn
+	var tl := tv.length()
 	var et := 0.0
 	if tl > 1e-4:
-		var jt := minf(tl / (ip + iq), 0.45 * j)
+		var td := tv / tl
+		var ct_p := rp.x * td.z - rp.z * td.x
+		var ct_q := rq.x * td.z - rq.z * td.x
+		var jt := minf(tl / (ip + iq + ct_p * ct_p / p.inertia.y + ct_q * ct_q / q.inertia.y), 0.45 * j)
 		et = 0.5 * jt * tl
+	# Rebond du jeu web (0,25 aux petits chocs, 0,08 aux gros) : le moteur physique n'en rend
+	# que 0,1 ; on ajoute la différence dans le plan du sol.
+	var nh := Vector3(n.x, 0.0, n.z)
+	if e > 0.1 and nh.length_squared() > 0.25:
+		nh = nh.normalized()
+		var jx := j * (e - 0.1) / (1.0 + e)
+		if not p.remote:
+			p.apply_impulse(-nh * jx, pos - p.global_position)
+		if not q.remote:
+			q.apply_impulse(nh * jx, pos - q.global_position)
 	var en := 0.5 * j * imp * (1.0 - e) + et * 0.6
 	var kp := p.armor * pow(p.mass_kg, 0.32)
 	var kq := q.armor * pow(q.mass_kg, 0.32)
 	p.hurt(pos, en * kq / (kp + kq) * (0.4 + 1.05 * (1.0 - sh_p)), q, false, j, -n)
 	q.hurt(pos, en * kp / (kp + kq) * (0.4 + 1.05 * sh_p), p, false, j, n)
-	if imp > 5.0:
-		arena.cheer(clampf(imp / 16.0, 0.0, 0.7))
 	if imp > 2.0 and p.alive and q.alive:
 		p.last_hit_t = Car.sim_t
 		q.last_hit_t = Car.sim_t
@@ -1059,6 +1074,15 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 		n = -n                     # n pointe de la voiture vers l'obstacle
 	var v := _vel_at(p, pos)
 	var vn := v.dot(n)
+	# Coin qui frotte le mur : étincelles (walls du jeu web, une chance sur deux par coin).
+	if absf(n.y) < 0.6 and Fx.inst:
+		var tv := v - n * vn
+		tv.y = 0.0
+		var vt := tv.length()
+		if vt > 4.0:
+			for i in mini(int(c["n"]), 2):
+				if randf() < 0.5:
+					Fx.inst.scrape(pos, tv / vt, vt)
 	if vn <= 0.05:
 		if p == Sound.focus and n.y > -0.6:
 			Sound.scrape((v - n * vn).length() * 0.8)
@@ -1069,10 +1093,15 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 	var ew := 0.2 - 0.14 * minf(1.0, vn / 16.0)
 	var cr := r.x * n.z - r.z * n.x
 	var j := (1.0 + ew) * vn / (1.0 / p.mass_kg + cr * cr / p.inertia.y)
+	# Rebond du mur du jeu web (0,2 aux petits chocs) : le moteur physique n'en rend que 0,05.
+	if ew > 0.05:
+		p.apply_impulse(-Vector3(n.x, 0.0, n.z) * j * (ew - 0.05) / (1.0 + ew), pos - p.global_position)
 	var vt := (v - n * vn).length()
 	var jt := minf(vt * p.mass_kg, 0.4 * j)
 	if vn > 1.5:
-		Sound.crash(vn, pos, true)
+		Car.crash(vn, pos, true, arena)
+		if Fx.inst:
+			Fx.inst.impact(pos, vn)
 	if p == Sound.focus:
 		Sound.scrape(vt * 0.8)
 	if p.is_player: _max_hit = maxf(_max_hit, vn * 3.6)          # « Plus gros choc » (résultats)

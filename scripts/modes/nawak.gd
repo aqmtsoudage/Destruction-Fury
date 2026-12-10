@@ -28,8 +28,6 @@ var _gr: Array[Dictionary] = []
 var _tnt: Array[Dictionary] = []
 var _pud: Array[Dictionary] = []
 var _ms: Array[Dictionary] = []
-var _flash: OmniLight3D
-var _flash_t := 0.0
 var _dead_at := {}            # voiture -> instant de sa mort (les missiles ignorent les vieilles épaves)
 var _pud_in := {}             # voiture -> déjà dans une flaque (éclaboussure à l'entrée)
 
@@ -75,11 +73,6 @@ func _ready() -> void:
 	_box_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_box_mm.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_box_mm)
-	_flash = OmniLight3D.new()
-	_flash.light_color = Color(1.0, 0.7, 0.35)
-	_flash.omni_range = 22.0
-	_flash.visible = false
-	add_child(_flash)
 
 
 # ================================================================ maillages
@@ -123,14 +116,6 @@ func _build_meshes() -> void:
 	gm.albedo_texture = gt
 	gq.material = gm
 	_mesh["glow"] = gq
-	# Éclats projetés par les explosions (chunkGeo du jeu web).
-	var cb := BoxMesh.new()
-	cb.size = Vector3(0.28, 0.07, 0.2)
-	var cm := StandardMaterial3D.new()
-	cm.albedo_color = Color("3c3936")
-	cm.roughness = 0.9
-	cb.material = cm
-	_mesh["chunk"] = cb
 	for hm in [false, true]:
 		k = KitMesh.new()
 		var body := Color(0.87, 0.85, 0.82, 0.35) if hm else Color(0.31, 0.33, 0.19, 0.55)
@@ -417,17 +402,6 @@ func _process(dt: float) -> void:
 		var mi: MeshInstance3D = g["m"]
 		mi.global_position = g["p"]
 		mi.rotation.x += 12.0 * dt
-	# Le lance-flammes éclaire les alentours (fireLights du jeu web : 3 m devant le capot).
-	if Fx.inst:
-		for c in cars:
-			if c.fl_t > 0.0 and c.alive:
-				var f := c.global_basis.z
-				var L: float = VehicleTypes.TYPES[c.type_id]["L"]
-				Fx.inst.burning.append({"pos": c.global_position + Vector3(f.x, 0.0, f.z).normalized() * (L * 0.5 + 3.0) + Vector3.UP, "power": 0.9})
-	if _flash_t > 0.0:
-		_flash_t -= dt
-		_flash.light_energy = maxf(0.0, _flash_t / 0.45) * 9.0
-		_flash.visible = _flash_t > 0.0
 
 
 ## Multijoueur : une caisse a été ramassée sur un autre ordinateur.
@@ -689,28 +663,13 @@ func boom(pos: Vector3, R: float, pw: float, o: Car) -> void:
 		var s := randf_range(1.0, 4.0)
 		fx.smoke.emit(pos + Vector3.UP * 0.6, Vector3(cos(a) * s, randf_range(1.5, 4.0), sin(a) * s),
 			randf_range(1.6, 2.8), randf_range(1.2, 2.0), 3.0, Color(0.2, 0.19, 0.18, 0.55), -0.3)
-	# Grand éclair (PSY.fw), étincelles et éclats (impactFx(x, z, 13, true)), brûlure au sol.
+	# Boule de lumière, éclair (HQ), gerbe d'étincelles et éclats (impactFx(x, z, 13, true)),
+	# sol brûlé (boom du jeu web).
 	fx.fw.emit(pos + Vector3.UP, Vector3.ZERO, 0.18, R * 1.4, 2.0, Color(1.0, 0.9, 0.7, 0.9), 0.0)
-	var gy := arena.height_at(pos.x, pos.z)
-	for i in 33:
-		var a := randf() * TAU
-		var s := randf_range(2.0, 7.0) * (0.5 + 13.0 / 15.0)
-		fx.spark.emit(Vector3(pos.x, gy + randf_range(0.3, 0.9), pos.z), Vector3(cos(a) * s, randf_range(1.5, 5.0), sin(a) * s),
-			randf_range(0.25, 0.55), randf_range(0.06, 0.13), -0.04, Color(1.0, randf_range(0.55, 0.85), randf_range(0.15, 0.35), 1.0), 9.8)
-	for i in 5:
-		var m := MeshInstance3D.new()
-		m.mesh = _mesh["chunk"]
-		add_child(m)
-		m.global_position = Vector3(pos.x + randf_range(-0.4, 0.4), gy + 0.7, pos.z + randf_range(-0.4, 0.4))
-		var a := randf() * TAU
-		var s := randf_range(2.0, 6.0)
-		fx.add_debris(m, 0.04, Vector3(cos(a) * s, 0.0, sin(a) * s) / 0.7)
+	fx.flash_light(pos + Vector3.UP * 2.0, 9.0, 0.45)
+	fx.impact(pos, 13.0)
+	Car.crash(13.0, pos, true, arena)     # impactFx : fracas et public qui s'enflamme
 	_scorch(pos, R * 0.45)
-	if Quality.hq():          # lumière de l'explosion : qualité High et xHigh, comme le jeu web
-		_flash.global_position = pos + Vector3.UP * 2.0
-		_flash_t = 0.45
-		_flash.visible = true
-	arena.cheer(0.8)
 	var cam := get_viewport().get_camera_3d()
 	if cam:
 		var dc := Vector2(cam.global_position.x - pos.x, cam.global_position.z - pos.z).length()
