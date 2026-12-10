@@ -44,6 +44,8 @@ var arena: Arena
 var cars: Array[Car] = []
 var player: Car
 var cam: CarCamera
+## Préchauffage en cours derrière l'écran de chargement (Warmup) : le jeu attend.
+var _warming := false
 var state := State.MENU
 var count := 3.6
 var match_t := 0.0
@@ -189,6 +191,10 @@ func _show_menu() -> void:
 		get_tree().reload_current_scene())
 	_menu_scene()
 	if ld:
+		# Préchauffage (shaders, lumières, particules…) avant que l'écran de chargement s'efface.
+		_warming = true
+		await Warmup.run(self, _mcam, ld, 0.8, 0.99)
+		_warming = false
 		ld.finish()
 
 
@@ -306,9 +312,23 @@ func _menu_camera(dt: float) -> void:
 
 func _start_match() -> void:
 	state = State.COUNT
-	arena = Arena.new()
-	arena.setup(arena_kind)
-	add_child(arena)
+	# Écran de chargement : construction de l'arène et des voitures puis préchauffage
+	# (Warmup), pour que le match ne saccade pas à ses premières secondes.
+	_warming = true
+	var ll := CanvasLayer.new()
+	ll.layer = 10
+	add_child(ll)
+	var ld := LoadingScreen.new("Chargement", Arena.TITLES[arena_kind])
+	ll.add_child(ld)
+	ld.set_progress(0.05)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var ar := Arena.new()
+	ar.setup(arena_kind)
+	add_child(ar)
+	ld.set_progress(0.35)
+	await get_tree().process_frame
+	arena = ar
 	_build_environment()
 	# Particules, débris et lumières des feux (étape 3) ; déplacés à chaque image, sans interpolation.
 	var fx := Fx.new(arena)
@@ -329,6 +349,11 @@ func _start_match() -> void:
 	player.set_interior_visible(cam.mode == 3)
 
 	_build_ui()
+	ld.set_progress(0.55)
+	await get_tree().process_frame
+	await Warmup.run(self, cam, ld, 0.55, 0.99)
+	_warming = false
+	ld.finish()
 	if net:
 		hud.wait("En attente des autres joueurs…")
 		Net.match_loaded(self)
@@ -918,7 +943,7 @@ func _alive_count() -> int:
 
 
 func _physics_process(dt: float) -> void:
-	if arena == null:
+	if arena == null or (_warming and state != State.MENU):
 		return
 	if state == State.MENU:
 		# Menus : le match d'IA continue en fond.
@@ -1150,7 +1175,7 @@ func _rules() -> void:
 
 
 func _process(dt: float) -> void:
-	if arena == null:
+	if arena == null or _warming:
 		return
 	if state == State.MENU:
 		_menu_camera(dt)
