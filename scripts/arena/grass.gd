@@ -1,0 +1,247 @@
+class_name ArenaGrass
+extends Node3D
+## Touffes d'herbe et cailloux posés sur le sol, repris du jeu web (« tufts » et « pebbles ») :
+## - touffes : Stade, Clairière et Stade XL ; 30 000 (45 000 dans le XL) × réglage Herbe ;
+##   pas sur le goudron, le virage relevé, la boue (> 0,26) ni à moins de 1,5 m du mur ;
+##   cachées en vue aérienne si « Vue éloignée » ≥ Allégée + ; couchées là où les roues ont
+##   retourné la terre (grass_tuft.gdshader) ;
+## - cailloux : 2 600 (1 400 dans le Dôme, aucun au Skatepark) × réglage Décors.
+## Les instances sont rangées par carrés de terrain (MultiMesh) pour que la carte graphique
+## ne dessine que ceux qui sont dans le champ de la caméra.
+
+const CHUNK := 24.0           # côté des carrés de touffes (m)
+
+var arena: Arena
+var _tufts: Array[MultiMeshInstance3D] = []
+var _tuft_mat: ShaderMaterial
+var _lod := 0
+var _hidden := false
+var _weather: Node
+var _wind := 0.3
+var _rt: Image                # goudron (tarFn) précalculé, 4 pixels par mètre (canal G)
+
+
+func _init(p_arena: Arena) -> void:
+	arena = p_arena
+	name = "Herbe"
+
+
+func _ready() -> void:
+	_lod = Quality.value("lod")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5150 + arena.kind
+	var k := arena.kind
+	if k == Arena.SKATEPARK:
+		return
+	_rt = (load("res://assets/arenas/ground/%s_rt.webp" % Arena.FILES[k]) as Texture2D).get_image()
+	if _rt.is_compressed():
+		_rt.decompress()
+	if k == Arena.STADE or k == Arena.CLAIRIERE or k == Arena.STADE_XL:
+		_build_tufts(rng)
+	_build_pebbles(rng)
+	_rt = null
+	_weather = arena.get_parent().get("weather") if arena.get_parent() else null
+
+
+func _process(_dt: float) -> void:
+	if _tufts.is_empty():
+		return
+	var hide := Quality.far and _lod >= 2
+	if hide != _hidden:
+		_hidden = hide
+		for t in _tufts:
+			t.visible = not hide
+	# Vent : plus fort par temps couvert et sous la pluie (CROWDU.uWd du jeu web).
+	if _weather and is_instance_valid(_weather):
+		var w := 0.3 + float(_weather.get("c")) * 0.5 + float(_weather.get("r")) * 0.4
+		if absf(w - _wind) > 0.01:
+			_wind = w
+			_tuft_mat.set_shader_parameter("wind", w)
+
+
+# ---------------------------------------------------------------- touffes
+
+func _build_tufts(rng: RandomNumberGenerator) -> void:
+	var gr := Quality.value("gr") / 100.0
+	if gr <= 0.0:
+		return
+	var d := arena.data
+	var AX := d.half_x
+	var AZ := d.half_z
+	var xl := arena.kind == Arena.STADE_XL
+	var ng := int((30000.0 if xl else 20000.0) * 1.5)
+	var nx := ceili(2.0 * AX / CHUNK)
+	var nz := ceili(2.0 * AZ / CHUNK)
+	var all := PackedFloat32Array()
+	var cid := PackedInt32Array()
+	var count := 0
+	var tries := 0
+	while count < ng and tries < ng * 14:
+		tries += 1
+		var x := rng.randf_range(-AX, AX)
+		var z := rng.randf_range(-AZ, AZ)
+		if arena.sdf(x, z) > -1.5 or arena.bank_band(x, z) > 0.05:
+			continue
+		if _tar(x, z) > 0.03:
+			continue
+		if d.mud[arena._cell(x, z)] > 0.26:
+			continue
+		var s := rng.randf_range(0.7, 1.35)
+		var sy := rng.randf_range(0.8, 1.3)
+		var r := rng.randf() * 6.28
+		var y := arena.height_at(x, z) - 0.02
+		var b := Basis(Vector3.UP, r).scaled(Vector3(s, s * sy, s))
+		cid.append(clampi(int((x + AX) / CHUNK), 0, nx - 1) + clampi(int((z + AZ) / CHUNK), 0, nz - 1) * nx)
+		all.append_array([b.x.x, b.y.x, b.z.x, x, b.x.y, b.y.y, b.z.y, y, b.x.z, b.y.z, b.z.z, z,
+			rng.randf_range(0.85, 1.05), rng.randf_range(0.9, 1.1), rng.randf_range(0.75, 0.95), 1.0])
+		count += 1
+	# Regroupe les touffes par carré (un MultiMesh chacun).
+	var start := PackedInt32Array()
+	start.resize(nx * nz + 1)
+	for c in cid:
+		start[c + 1] += 1
+	for i in nx * nz:
+		start[i + 1] += start[i]
+	var fill := start.duplicate()
+	var grouped := PackedFloat32Array()
+	grouped.resize(all.size())
+	for i in count:
+		var o := fill[cid[i]] * 16
+		fill[cid[i]] += 1
+		var src := i * 16
+		for j in 16:
+			grouped[o + j] = all[src + j]
+	_tuft_mat = ShaderMaterial.new()
+	_tuft_mat.shader = preload("res://shaders/grass_tuft.gdshader")
+	_tuft_mat.set_shader_parameter("tuft_tex", preload("res://assets/arenas/ground/tuft.webp"))
+	_tuft_mat.set_shader_parameter("g_origin", Vector2(d.origin_x, d.origin_z))
+	_tuft_mat.set_shader_parameter("g_size", Vector2(d.cells_x, d.cells_z))
+	if arena.marks:
+		_tuft_mat.set_shader_parameter("flat_mask", arena.marks.flat_tex)
+	var mesh := _tuft_mesh()
+	for c in nx * nz:
+		var n := start[c + 1] - start[c]
+		if n == 0:
+			continue
+		var buf := grouped.slice(start[c] * 16, start[c + 1] * 16)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = mesh
+		mm.instance_count = n
+		mm.buffer = buf
+		mm.visible_instance_count = roundi(n * gr)
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = _tuft_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		_tufts.append(mi)
+
+
+## Goudron (tarFn du jeu web) lu dans l'image précalculée.
+func _tar(x: float, z: float) -> float:
+	var d := arena.data
+	return _rt.get_pixel(clampi(int((x + d.origin_x) * 4.0), 0, _rt.get_width() - 1), clampi(int((z + d.origin_z) * 4.0), 0, _rt.get_height() - 1)).g
+
+
+## 3 quads de 0,72 x 0,34 m tournés de 60°, normales vers le haut.
+func _tuft_mesh() -> ArrayMesh:
+	var v := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var nm := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for k in 3:
+		var b := Basis(Vector3.UP, k * PI / 3.0)
+		var o := v.size()
+		for c in [[-0.36, 0.34, 0.0, 0.0], [0.36, 0.34, 1.0, 0.0], [-0.36, 0.0, 0.0, 1.0], [0.36, 0.0, 1.0, 1.0]]:
+			v.append(b * Vector3(c[0], c[1], 0.0))
+			uv.append(Vector2(c[2], c[3]))
+			nm.append(Vector3.UP)
+		idx.append_array([o, o + 1, o + 2, o + 1, o + 3, o + 2])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = nm
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+# ---------------------------------------------------------------- cailloux
+
+func _build_pebbles(rng: RandomNumberGenerator) -> void:
+	var d := arena.data
+	var dome := arena.kind == Arena.DOME
+	var np := 1400 if dome else 2600
+	var AX := d.half_x
+	var AZ := d.half_z
+	var buf := PackedFloat32Array()
+	var n := 0
+	var tr := 0
+	while n < np and tr < np * 20:
+		tr += 1
+		var x := rng.randf_range(-AX, AX)
+		var z := rng.randf_range(-AZ, AZ)
+		if arena.sdf(x, z) > -1.0 or _tar(x, z) > 0.05:
+			continue
+		if rng.randf() > (0.6 if dome else 0.05 + d.mud[arena._cell(x, z)] * 1.2):
+			continue
+		var s := rng.randf_range(0.018, 0.055) * (1.7 if rng.randf() < 0.1 else 1.0)
+		var b := Basis.from_euler(Vector3(rng.randf() * 6.0, rng.randf() * 6.0, rng.randf() * 6.0))
+		b = b.scaled_local(Vector3(s * rng.randf_range(0.8, 1.3), s * rng.randf_range(0.45, 0.7), s * rng.randf_range(0.8, 1.3)))
+		var y := arena.height_at(x, z) + s * 0.12
+		var g := rng.randf_range(0.13, 0.27) * (1.5 if dome else 1.0)
+		buf.append_array([b.x.x, b.y.x, b.z.x, x, b.x.y, b.y.y, b.z.y, y, b.x.z, b.y.z, b.z.z, z,
+			g * rng.randf_range(1.0, 1.12), g * 0.9, g * 0.74, 1.0])
+		n += 1
+	if n == 0:
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = _ico_mesh()
+	mm.instance_count = n
+	mm.buffer = buf
+	mm.visible_instance_count = roundi(n * Quality.amount("dc"))
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.82
+	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
+	mm.mesh.surface_set_material(0, mat)
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Cailloux"
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+## Icosaèdre subdivisé une fois (IcosahedronGeometry(1, 1) de three.js), normales lissées.
+static func _ico_mesh() -> ArrayMesh:
+	var t := (1.0 + sqrt(5.0)) / 2.0
+	var vs: Array[Vector3] = [Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0),
+		Vector3(0, -1, t), Vector3(0, 1, t), Vector3(0, -1, -t), Vector3(0, 1, -t),
+		Vector3(t, 0, -1), Vector3(t, 0, 1), Vector3(-t, 0, -1), Vector3(-t, 0, 1)]
+	var fs := [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2],
+		[10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11],
+		[6, 2, 10], [8, 6, 7], [9, 8, 1]]
+	var v := PackedVector3Array()
+	for f in fs:
+		var a: Vector3 = vs[f[0]].normalized()
+		var b: Vector3 = vs[f[1]].normalized()
+		var c: Vector3 = vs[f[2]].normalized()
+		var ab := ((a + b) * 0.5).normalized()
+		var bc := ((b + c) * 0.5).normalized()
+		var ca := ((c + a) * 0.5).normalized()
+		for tri in [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]]:
+			# Godot affiche les faces dont les sommets tournent dans le sens horaire.
+			v.append_array([tri[0], tri[2], tri[1]])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = v.duplicate()
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh

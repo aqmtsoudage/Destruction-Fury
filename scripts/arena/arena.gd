@@ -6,7 +6,10 @@ extends Node3D
 ## Les 5 arènes du jeu web : Stade, Clairière, Skatepark, Dôme, Stade XL (assets/arenas/*.tres,
 ## générés par tools/gen_arenas.py).
 ##
-## Le jeu interroge l'arène avec : height_at(x, z), mud_at(x, z), tar_at(x, z), sdf(x, z).
+## Le jeu interroge l'arène avec : height_at(x, z), mud_at(x, z), tar_at(x, z), sdf(x, z),
+## rut_at(x, z) ; scorch(pos, r) brûle le sol (explosions, moteurs en feu…).
+## Sol : peinture précalculée (tools/gen_ground.py) + traces du match (GroundMarks), touffes
+## d'herbe et cailloux (ArenaGrass), ombres de contact des voitures.
 
 const WALL_H := 1.4         # hauteur du mur au-dessus du virage relevé (m)
 const WALL_COL_H := 6.0     # hauteur du mur invisible qui retient les voitures qui sautent (m)
@@ -28,6 +31,9 @@ var kind := STADE
 var decor: ArenaDecor
 var ground_mat: ShaderMaterial
 var props: ArenaProps
+var marks: GroundMarks          # traces, ornières, brûlures et ombres de contact du match
+var grass: ArenaGrass
+var ground_body: StaticBody3D   # collision du sol (les roues s'enfoncent dans les ornières)
 
 
 ## Choisit l'arène (0 à 4). À appeler avant add_child().
@@ -48,6 +54,8 @@ func _ready() -> void:
 	add_child(decor)
 	props = ArenaProps.new(self)
 	add_child(props)
+	grass = ArenaGrass.new(self)
+	add_child(grass)
 
 
 ## Le public s'agite : à appeler à chaque gros choc (0 à 1).
@@ -78,9 +86,52 @@ func _cell(x: float, z: float) -> int:
 		+ clampi(floori(x + data.origin_x), 0, data.cells_x - 1)
 
 
-## Proportion de boue (0 = herbe ou goudron, 1 = boue profonde).
+## Proportion de boue (0 = herbe ou goudron, 1 = boue profonde), terre retournée comprise.
 func mud_at(x: float, z: float) -> float:
-	return data.mud[_cell(x, z)]
+	var c := _cell(x, z)
+	return minf(1.0, data.mud[c] + marks.churn[c]) if marks else data.mud[c]
+
+
+## Profondeur des ornières creusées pendant le match (m).
+func rut_at(x: float, z: float) -> float:
+	return marks.rut_at(x, z) if marks else 0.0
+
+
+## Brûle le sol autour de pos sur un rayon r (m) : explosions, moteurs en feu, huile en feu…
+func scorch(pos: Vector3, r: float) -> void:
+	if marks:
+		marks.scorch(pos.x, pos.z, r)
+
+
+## Hauteur du sol sous un objet à l'altitude y : au Skatepark, le tablier d'un pont compte si
+## l'objet est au-dessus (gAt du jeu web).
+func ground_y(x: float, z: float, y: float) -> float:
+	var h := height_at(x, z)
+	if kind != SKATEPARK:
+		return h
+	for B in BRIDGES:
+		var bx: bool = B["ax"] == "x"
+		var a: float = (x if bx else z) - B["o"]
+		var b: float = (z if bx else x) - B["c"]
+		if absf(a) < B["dl"] + 0.05 and absf(b) < B["w2"]:
+			return maxf(h, B["H"]) if y > B["H"] - 0.8 else h
+	return h
+
+
+## Bande de goudron au pied du virage relevé, 0 à 1 (bankBand du jeu web).
+func bank_band(x: float, z: float) -> float:
+	if kind == CLAIRIERE or kind == SKATEPARK or kind == DOME:
+		return 0.0
+	var R := data.corner_r
+	var W := lerpf(11.0, 7.5, smoothstep(-6.0, 0.0, absf(x) - (data.half_x - R)) * smoothstep(-6.0, 0.0, absf(z) - (data.half_z - R)))
+	return smoothstep(-W - 1.6, -W - 1.0, sdf(x, z))
+
+
+## Matériau de l'herbe sombre autour de l'arène, avec ses taches de saleté (jeu web).
+func outer_ground_material() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/ground_outer.gdshader")
+	return m
 
 
 ## Proportion de goudron (0 à 1).
@@ -111,12 +162,9 @@ func _build_ground() -> void:
 	var n := hw * hh
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
-	var cols := PackedColorArray()
 	verts.resize(n)
 	norms.resize(n)
-	cols.resize(n)
 	var step := 1.0 / data.height_res
-	var sand := 1.0 if kind == DOME else 0.0     # le Dôme est en terre battue (sable)
 	for j in hh:
 		var z := j * step - data.origin_z
 		for i in hw:
@@ -128,9 +176,6 @@ func _build_ground() -> void:
 			var hd := hgt[k - hw] if j > 0 else hgt[k]
 			var hu := hgt[k + hw] if j < hh - 1 else hgt[k]
 			norms[k] = Vector3(hl - hr, 2.0 * step, hd - hu).normalized()
-			# r = boue, g = goudron, b = sable (mélange des textures dans shaders/ground.gdshader)
-			var c := _cell(x, z)
-			cols[k] = Color(data.mud[c], data.tar[c], sand * (1.0 - data.mud[c]))
 	var idx := PackedInt32Array()
 	idx.resize((hw - 1) * (hh - 1) * 6)
 	var t := 0
@@ -149,24 +194,40 @@ func _build_ground() -> void:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = norms
-	arrays[Mesh.ARRAY_COLOR] = cols
 	arrays[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	# Peinture du sol (couleur, relief) que les traces du match viennent modifier.
+	marks = GroundMarks.new()
+	marks.setup(self)
+	add_child(marks)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/ground.gdshader")
-	# Réglage Textures (étape 7) : sol en 1K, 2K ou 4K.
-	var tz: String = ["1k", "1k", "2k", "4k"][clampi(Quality.value("tx"), 0, 3)]
-	mat.set_shader_parameter("atlas_albedo", load("res://assets/textures/ground_a%s.jpg" % tz))
-	mat.set_shader_parameter("atlas_normal", load("res://assets/textures/ground_n%s.jpg" % tz))
+	mat.set_shader_parameter("ground_col", marks.col_tex)
+	mat.set_shader_parameter("ground_bump", marks.bump_tex)
+	mat.set_shader_parameter("ground_rt", load("res://assets/arenas/ground/%s_rt.webp" % FILES[kind]))
+	mat.set_shader_parameter("g_origin", Vector2(data.origin_x, data.origin_z))
+	mat.set_shader_parameter("g_size", Vector2(data.cells_x, data.cells_z))
+	mat.set_shader_parameter("hq", Quality.hq())
+	mat.set_shader_parameter("sand", 1.0 if kind == DOME else 0.0)     # le Dôme est en terre battue
+	# Réglage Textures : détail de l'atlas 1K, 2K ou 4K, ou détail procédural (« Simples »).
+	var tx := clampi(Quality.value("tx"), 0, 3)
+	mat.set_shader_parameter("pbr", tx >= 1)
+	if tx >= 1:
+		var tz: String = ["", "1k", "2k", "4k"][tx]
+		mat.set_shader_parameter("atlas_albedo", load("res://assets/textures/ground_a%s.jpg" % tz))
+		mat.set_shader_parameter("atlas_normal", load("res://assets/textures/ground_n%s.jpg" % tz))
+	else:
+		mat.set_shader_parameter("det_tex", load("res://assets/arenas/ground/detail_g.webp"))
+		mat.set_shader_parameter("asp_tex", load("res://assets/arenas/ground/detail_a.webp"))
+	mat.set_shader_parameter("ripples", load("res://assets/textures/ripples.png"))
 	ground_mat = mat
-	if kind == DOME:
-		mat.set_shader_parameter("sand_tint", Vector3(0.72, 0.62, 0.5))
 	mesh.surface_set_material(0, mat)
 
 	var mi := MeshInstance3D.new()
 	mi.name = "Sol"
 	mi.mesh = mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # le sol ne projette pas d'ombre
 	add_child(mi)
 
 	# Collision : HeightMapShape3D (bien plus léger qu'un maillage de triangles). Ses points
@@ -187,6 +248,7 @@ func _build_ground() -> void:
 	shape.scale = Vector3(sc, sc, sc)
 	body.add_child(shape)
 	add_child(body)
+	ground_body = body
 
 
 ## Barrière de béton tout autour, posée sur le bord (sdf = 0), peinte en rouge et blanc

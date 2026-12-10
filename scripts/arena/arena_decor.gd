@@ -698,7 +698,7 @@ func _build_outskirts() -> void:
 	var outer := PlaneMesh.new()
 	var size := 700.0 * (1.25 if AS > 1.0 else 1.0)
 	outer.size = Vector2(size, size)
-	var om := mat(0x2a3419, 1.0, 0.0, false)
+	var om: Material = arena.outer_ground_material()     # herbe sombre tachée (grime du jeu web)
 	var g := MeshInstance3D.new()
 	g.mesh = outer
 	g.material_override = om
