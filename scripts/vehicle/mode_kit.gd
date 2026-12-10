@@ -2,7 +2,7 @@ class_name ModeKit
 extends RefCounted
 ## Accessoires ajoutés aux véhicules selon le mode (étape 5), repris de Car.build du jeu web :
 ## - Fury (façon Mad Max) : bélier à pointes devant, plaques de blindage rouillées sur les flancs,
-##   pots verticaux qui crachent des flammes, grille sur le pare-brise, crête de pointes sur le toit,
+##   pots verticaux qui crachent des flammes, grille sur le pare-brise,
 ##   compresseur chromé sur le capot ;
 ## - Nawak : de gros yeux rigolos sur le toit.
 ## Chaque groupe est un seul maillage, partagé par toutes les voitures du même modèle,
@@ -100,9 +100,7 @@ static func _meshes(id: String, car: Car) -> Dictionary:
 		var z := zf - rf * f + 0.04
 		var hx := float(cab["w"]) * 0.5 * (1.0 - 0.12 * f) - 0.03
 		k.tube(Vector3(-hx, y, z), Vector3(hx, y, z), 0.022, KitMesh.DARK)
-	# Crête de pointes sur le toit.
-	for i in 5:
-		k.spike(Vector3(0.0, float(roof[0]) - 0.01, float(roof[1]) + (i - 2) * 0.32), Vector3(0.0, 1.0, -0.3), 0.05, 0.36)
+	# (La crête de pointes sur le toit s'achète au garage depuis l'étape 6 : shop_kit.gd.)
 	out["frame"] = k.commit()
 
 	# ---- compresseur chromé sur le capot (voitures et 4x4).

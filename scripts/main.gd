@@ -1,20 +1,23 @@
 extends Node3D
 ## Étapes 2 à 4 du portage : un match dans une des 5 arènes contre des adversaires pilotés par l'IA.
-## Un écran de préparation (SetupMenu) choisit l'arène, le véhicule, les adversaires et la difficulté.
 ## Collisions entre voitures et contre le mur, dégâts par zone, élimination,
 ## règle des 60 s (un contact avec un adversaire est obligatoire toutes les 60 s).
 ## Dégâts visuels : tôle enfoncée, pièces qui tombent, vitres, feu et fumée (car_damage.gd, fx.gd).
 ## Étape 5 : modes Classique, Fury (équipement Mad Max, mode_kit.gd) et Nawak (bonus et armes, nawak.gd).
+## Étape 6 : menus (main_menu.gd) avec le véhicule du joueur présenté dans l'arène, garage
+## (décorations livery.gd, équipements shop_kit.gd), points gagnés, pause et écran de résultats.
+## Les choix et la progression sont enregistrés (save_game.gd).
 ## Toute la scène est construite ici par le code (scenes/main.tscn ne contient que ce nœud).
 
 # ---------------------------------------------------------------- réglages du match
-## Choix du dernier match (gardés quand on relance avec Entrée).
+## Lus dans la sauvegarde au lancement de chaque match (voir _load_prefs).
 static var arena_kind := 0           # 0 Stade, 1 Clairière, 2 Skatepark, 3 Dôme, 4 Stade XL
 static var player_car := "rc"        # voir scripts/data/vehicle_types.gd
 static var opponents := 7            # 11 au maximum (19 dans le Stade XL)
 static var difficulty := "medium"    # "easy", "medium" ou "hard"
 static var game_mode := "classic"    # "classic", "fury" ou "nawak"
-static var skip_menu := false        # true : relancer directement un match
+static var skip_menu := false        # true : lancer directement un match
+static var no_save := false          # tests : ne pas lire la sauvegarde
 const NO_HIT_LIMIT := 60.0    # secondes sans contact avant disqualification
 
 const NAMES := ["Le Ferrailleur", "Big Momo", "La Taupe", "Mad Kevin", "Pépé Turbo", "Tonton Diesel",
@@ -23,8 +26,6 @@ const FURY_NAMES := ["Le Vautour", "Tête de Boulon", "La Veuve Rouillée", "Gro
 	"Nitro Nanard", "La Carcasse", "Pique-Bitume", "Le Boucher des Dunes", "Croc-Jante", "Mémé Carnage"]
 const FURY_COLORS := [0x6e6a64, 0xa58a62, 0x26241f, 0x7a3420, 0x5b5e3a, 0xc2a878, 0x4f5d68, 0xcfc6ae, 0x3b2f27,
 	0x8a7a5a, 0x5a2a1a, 0x707a60]
-## Couleurs des bandes de guerre Fury.
-const WAR_COLORS := [0x141210, 0x141210, 0xe8e0cc, 0x8f1d14]
 const NAWAK_COLORS := [0xff2fa8, 0x39e61a, 0x00c8ff, 0xffe11a, 0xff6a13, 0xa64dff, 0x00e0b0, 0xff3b3b, 0xffffff, 0x1d1d1f]
 const COLORS := [0xc2412d, 0xe0b12b, 0x2f6fa8, 0x3f7a3a, 0x7b3fa0, 0xece6d8, 0x1f8f8a, 0x9a9a96,
 	0x1d1d1f, 0x9c1e4a, 0x1d4f9c, 0x15703d]
@@ -49,7 +50,14 @@ var big_t := 0.0
 var feed_box: VBoxContainer
 var dmg_view: DamageView
 var hp_label: Label
-var pause_label: Label
+var pause_panel: PanelContainer
+var res_panel: PanelContainer
+var spec_bar: PanelContainer
+var spec_name: Label
+var ui_layer: CanvasLayer
+var gain := 0
+var _p_dq := false
+var _p_by := ""
 var touch: TouchControls
 var nawak: Nawak
 var item_label: Label
@@ -58,26 +66,91 @@ var item_label: Label
 func _ready() -> void:
 	randomize()
 	Car.sim_t = 0.0
+	_load_prefs()
 	if not skip_menu:
 		_show_menu()
 		return
 	_start_match()
 
 
+func _load_prefs() -> void:
+	if no_save:
+		return
+	SaveGame.load_game()
+	game_mode = SaveGame.pref("mode")
+	arena_kind = clampi(int(SaveGame.pref("arena")), 0, 4)
+	player_car = SaveGame.pref("vehicle")
+	if not VehicleTypes.TYPES.has(player_car):
+		player_car = "rc"
+	opponents = int(SaveGame.pref("opponents"))
+	difficulty = SaveGame.pref("difficulty")
+
+
+# ---------------------------------------------------------------- menus (étape 6)
+
+var menu: MainMenu
+var _show_car: Car
+var _orbit := 0.0
+
+
+## Menus devant l'arène, avec le véhicule du joueur qui tourne lentement.
 func _show_menu() -> void:
+	arena = Arena.new()
+	arena.setup(arena_kind)
 	_build_environment()
+	add_child(arena)
+	var fx := Fx.new(arena)
+	fx.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(fx)
+	var c3 := Camera3D.new()
+	c3.name = "CameraMenu"
+	c3.fov = 50.0
+	c3.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(c3)
+	c3.make_current()
+	_build_showroom()
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	var menu := SetupMenu.new(arena_kind, player_car, opponents, difficulty, game_mode)
+	menu = MainMenu.new()
 	layer.add_child(menu)
-	menu.start.connect(func(a: int, v: String, o: int, d: String, m: String) -> void:
-		game_mode = m
-		arena_kind = a
-		player_car = v
-		opponents = o
-		difficulty = d
+	menu.showroom_changed.connect(_build_showroom)
+	menu.quit_game.connect(func() -> void: get_tree().quit())
+	menu.start.connect(func() -> void:
 		skip_menu = true
 		get_tree().reload_current_scene())
+
+
+func _build_showroom() -> void:
+	_load_prefs()
+	if _show_car:
+		_show_car.queue_free()
+	var car := Car.new()
+	car.is_player = true
+	var liv := Livery.player(game_mode, player_car)
+	car.setup(player_car, arena, Shop.color(liv["base"]), game_mode)
+	Livery.apply(car, liv, SaveGame.cust(game_mode)["num"])
+	ShopKit.build(car, Livery.player_kit(game_mode), liv)
+	car.hold = true
+	add_child(car)
+	var x := 0.0
+	var z := -arena.data.half_z * 0.45
+	car.global_transform = Transform3D(Basis(Vector3.UP, PI * 0.15), Vector3(x, arena.height_at(x, z) + 0.15, z))
+	car.reset_physics_interpolation()
+	_show_car = car
+
+
+func _menu_camera(dt: float) -> void:
+	var cam3 := get_node_or_null("CameraMenu") as Camera3D
+	if cam3 == null or _show_car == null or not is_instance_valid(_show_car):
+		return
+	_orbit += dt * 0.18
+	var t: Dictionary = VehicleTypes.TYPES[_show_car.type_id]
+	var r := float(t["L"]) * 1.05 + 4.0
+	var c := _show_car.global_position + Vector3(0.0, float(t["H"]) * 0.6 + 0.4, 0.0)
+	cam3.global_position = c + Vector3(sin(_orbit) * r, 1.2 + float(t["H"]) * 0.8, cos(_orbit) * r)
+	cam3.look_at(c, Vector3.UP)
+	# Le véhicule est montré dans la moitié droite de l'écran, à côté du menu.
+	cam3.h_offset = -r * 0.4
 
 
 func _start_match() -> void:
@@ -127,15 +200,17 @@ func _spawn_cars() -> void:
 		var car := Car.new()
 		car.is_player = is_p
 		car.difficulty = difficulty
-		car.driver_name = "Toi" if is_p else names[(i - 1) % names.size()]
-		var col := Color.hex((int(cols[(i - 1) % cols.size()]) << 8) | 0xff)
-		if is_p:
-			col = {"classic": Color(0.5, 0.03, 0.02), "fury": Color(1.0, 0.42, 0.07), "nawak": Color(1.0, 0.18, 0.66)}[game_mode]
-		car.setup(player_car if is_p else pool[i], arena, col, game_mode)
-		if fury:
-			# Peinture de guerre : griffures pour le joueur, au hasard pour les autres.
-			car.damage.paint.set_shader_parameter("war_style", 2 if is_p else [0, 1, 2, 2].pick_random())
-			car.damage.paint.set_shader_parameter("war_color", Color.hex((int(WAR_COLORS.pick_random() if not is_p else 0x141210) << 8) | 0xff))
+		var pname: String = SaveGame.profile()["name"] if not no_save else ""
+		car.driver_name = (pname if pname != "" else "Toi") if is_p else names[(i - 1) % names.size()] + (" Jr" if i > names.size() else "")
+		var id: String = player_car if is_p else pool[i]
+		# Décoration : celle du garage pour le joueur, au hasard pour les autres (étape 6).
+		var liv := Livery.player(game_mode, id) if is_p and not no_save else Livery.random(game_mode, int(cols[(i - 1) % cols.size()]))
+		car.setup(id, arena, Shop.color(liv["base"]), game_mode)
+		Livery.apply(car, liv, (SaveGame.cust(game_mode)["num"] if not no_save else 1) if is_p else randi_range(2, 98))
+		if is_p and not no_save:
+			ShopKit.build(car, Livery.player_kit(game_mode), liv)
+		elif not is_p and liv.get("sk", "") != "":
+			ShopKit.build(car, [], liv)
 		if not is_p:
 			car.pw = VehicleTypes.DIFFS[difficulty]["pw"]
 		if car.nawak:
@@ -220,6 +295,7 @@ static func _label(fs: int, outline := 6) -> Label:
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	ui_layer = layer
 
 	hud = _label(20)
 	hud.position = Vector2(16, 12)
@@ -261,13 +337,26 @@ func _build_ui() -> void:
 	big.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	layer.add_child(big)
 
-	pause_label = _label(64, 10)
-	pause_label.text = "PAUSE"
-	pause_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pause_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pause_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	pause_label.visible = false
-	layer.add_child(pause_label)
+	_build_pause()
+	layer.add_child(pause_panel)
+
+	# Barre du spectateur (après « Regarder la fin »).
+	spec_bar = PanelContainer.new()
+	spec_bar.theme = UiTheme.theme()
+	spec_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	spec_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	spec_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	spec_bar.offset_bottom = -14
+	var sh := HBoxContainer.new()
+	sh.add_theme_constant_override("separation", 10)
+	spec_name = UiTheme.label("Spectateur", 18)
+	spec_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	sh.add_child(spec_name)
+	sh.add_child(UiTheme.button("Suivant (Tab)", _spectate_next, 17, 42))
+	sh.add_child(UiTheme.button("Résultats", func() -> void: _show_results("end" if state == State.END else "out"), 17, 42))
+	spec_bar.add_child(sh)
+	spec_bar.visible = false
+	layer.add_child(spec_bar)
 
 	item_label = _label(24)
 	item_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -327,18 +416,140 @@ func _on_eliminated(c: Car, by: Car, dq: bool) -> void:
 		msg = "Moteur HS !" if c.is_player else "%s est HS" % c.driver_name
 	_feed(msg, c.is_player or (by != null and by.is_player and not dq))
 	arena.cheer(1.0)
+	if c.is_player:
+		_p_dq = dq
+		_p_by = by.driver_name if by else ""
 	if c.is_player and state == State.PLAY:
 		player.place = _alive_count() + 1
 		state = State.DEAD
 		_big("HS !", 2.0)
-		get_tree().create_timer(2.0).timeout.connect(_spectate_next)
+		get_tree().create_timer(2.0).timeout.connect(func() -> void:
+			_spectate_next()
+			if state == State.DEAD:
+				_show_results("out"))
 
 
 # ---------------------------------------------------------------- boucle de jeu
 
 func _toggle_pause() -> void:
+	if res_panel and res_panel.visible:
+		return
 	get_tree().paused = not get_tree().paused
-	pause_label.visible = get_tree().paused
+	pause_panel.visible = get_tree().paused
+	if pause_panel.visible:
+		(pause_panel.find_child("Reprendre", true, false) as Button).grab_focus()
+
+
+func _to_menu(screen := "home") -> void:
+	get_tree().paused = false
+	skip_menu = false
+	MainMenu.start_screen = screen
+	get_tree().reload_current_scene()
+
+
+func _replay() -> void:
+	get_tree().paused = false
+	skip_menu = true
+	get_tree().reload_current_scene()
+
+
+## Panneau centré (pause, résultats).
+func _panel() -> PanelContainer:
+	var p := PanelContainer.new()
+	p.theme = UiTheme.theme()
+	p.set_anchors_preset(Control.PRESET_CENTER)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+	p.custom_minimum_size = Vector2(460, 0)
+	p.visible = false
+	return p
+
+
+func _build_pause() -> void:
+	pause_panel = _panel()
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	v.add_child(UiTheme.title("Pause", 44))
+	v.add_child(UiTheme.label("Le moteur tourne encore.", 18, UiTheme.SOFT))
+	var b := UiTheme.cta("Reprendre", _toggle_pause, 24, 52)
+	b.name = "Reprendre"
+	v.add_child(b)
+	v.add_child(UiTheme.button("Abandonner (retour au menu)", func() -> void: _to_menu(), 18, 46))
+	pause_panel.add_child(v)
+
+
+## Écran de fin : kind = "win" (victoire), "out" (le joueur est HS), "end" (match terminé).
+func _show_results(kind: String) -> void:
+	if res_panel:
+		res_panel.queue_free()
+	spec_bar.visible = false
+	res_panel = _panel()
+	res_panel.custom_minimum_size = Vector2(500, 0)
+	ui_layer.add_child(res_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	var title := "Vainqueur !"
+	var sub := "Dernier véhicule encore capable de rouler."
+	if kind == "out":
+		title = "Disqualifié" if _p_dq else "HS !"
+		sub = "Aucun contact en 60 s." if _p_dq else ("Détruit par %s." % _p_by if _p_by != "" else "Ton moteur a lâché.")
+	elif kind == "end":
+		title = "%s gagne" % winner.driver_name if winner else "Match terminé"
+		sub = "Tu finis %de sur %d." % [player.place, cars.size()] if player.place > 1 else sub
+	v.add_child(UiTheme.title(title, 44))
+	v.add_child(UiTheme.label(sub, 18, UiTheme.SOFT))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	var place := "%d / %d" % [player.place, cars.size()] if player.place > 0 else "en course"
+	for e in [["Place", place], ["Éliminations", str(player.kills)], ["Dégâts infligés", str(roundi(player.dealt))],
+			["Temps", "%d:%02d" % [int(match_t) / 60, int(match_t) % 60]]]:
+		var cell := VBoxContainer.new()
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.add_child(UiTheme.label(e[0], 15, UiTheme.SOFT))
+		var val := UiTheme.label(e[1], 26)
+		val.add_theme_font_override("font", UiTheme.title_font())
+		cell.add_child(val)
+		grid.add_child(cell)
+	v.add_child(grid)
+	var row1 := HBoxContainer.new()
+	row1.add_theme_constant_override("separation", 8)
+	var again := UiTheme.cta("Rejouer", _replay, 24, 52)
+	again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row1.add_child(again)
+	if kind == "out" and _alive_count() >= 2:
+		var w := UiTheme.button("Regarder la fin", func() -> void:
+			res_panel.visible = false
+			spec_bar.visible = true, 18, 52)
+		w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row1.add_child(w)
+	v.add_child(row1)
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 8)
+	for e in [["Garage", "garage"], ["Menu", "home"]]:
+		var sc: String = e[1]
+		var b := UiTheme.button(e[0], func() -> void: _to_menu(sc), 18, 44)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row2.add_child(b)
+	v.add_child(row2)
+	if kind == "win" and gain > 0:
+		v.add_child(UiTheme.label("+%d points · total %d" % [gain, SaveGame.points()], 22, UiTheme.ORG))
+	if not no_save:
+		v.add_child(UiTheme.label("Victoires avec %s : %d" % [VehicleTypes.TYPES[player_car]["name"], SaveGame.wins(player_car)], 15, UiTheme.SOFT))
+	v.add_child(UiTheme.label("Entrée : rejouer", 14, UiTheme.SOFT))
+	res_panel.add_child(v)
+	res_panel.visible = true
+	again.grab_focus.call_deferred()
+
+
+## Points gagnés en cas de victoire (award du jeu web) et victoire enregistrée.
+func _award() -> void:
+	gain = int(Shop.WIN_POINTS.get(difficulty, 300)) + player.kills * Shop.KILL_POINTS
+	if no_save:
+		return
+	SaveGame.add_points(gain)
+	SaveGame.add_win(player_car)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -351,13 +562,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		nawak.use_item(player)
 	elif event is InputEventKey and event.is_pressed() and not event.is_echo():
 		var k := (event as InputEventKey).physical_keycode
-		if k == KEY_ENTER or k == KEY_KP_ENTER:
-			get_tree().paused = false
-			get_tree().reload_current_scene()     # nouveau match
-		elif k == KEY_M:
-			get_tree().paused = false
-			skip_menu = false
-			get_tree().reload_current_scene()     # retour à l'écran de préparation
+		if (k == KEY_ENTER or k == KEY_KP_ENTER) and res_panel and res_panel.visible:
+			_replay()                             # nouveau match
 		elif k == KEY_TAB and state != State.PLAY:
 			_spectate_next()
 
@@ -515,27 +721,28 @@ func _rules() -> void:
 		state = State.END
 		winner = player
 		player.place = 1
-		_big("VAINQUEUR !\n\n%s\nEntrée : rejouer · M : menu" % _summary(), 0.0, 40)
+		arena.cheer(1.2)
+		_big("VAINQUEUR !", 2.0)
+		_award()
+		get_tree().create_timer(2.0).timeout.connect(func() -> void: _show_results("win"))
 	elif state == State.DEAD and al <= 1 and winner == null:
 		winner = last
 		state = State.END
 		if winner:
 			cam.set_target(winner)
-		_big("%s GAGNE\n\n%s\nEntrée : rejouer · M : menu" % [winner.driver_name.to_upper() if winner else "PERSONNE NE", _summary()], 0.0, 40)
-
-
-func _summary() -> String:
-	return "Place : %d / %d   ·   %d élim.   ·   %d pts" % [player.place, cars.size(), player.kills, roundi(player.dealt)]
+			_big("%s GAGNE" % winner.driver_name.to_upper(), 2.0, 56)
+		get_tree().create_timer(2.0).timeout.connect(func() -> void: _show_results("end"))
 
 
 func _process(dt: float) -> void:
 	if state == State.MENU:
+		_menu_camera(dt)
 		return
 	big_t -= dt
 	if big_t <= 0.0:
 		big.text = ""
-	if state == State.DEAD and big_t <= 0.0:
-		_big("Tu es HS · place %d / %d\n\n\n\n\n\nTab : changer de voiture suivie · Entrée : rejouer · M : menu" % [player.place, cars.size()], 0.5, 26)
+	if spec_bar.visible:
+		spec_name.text = "Spectateur : %s" % (cam.target.driver_name if cam.target else "")
 
 	var f := cam.target if cam.target else player
 	var g := "R" if f.gear < 0 else str(f.gear)
