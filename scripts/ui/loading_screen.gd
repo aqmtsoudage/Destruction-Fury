@@ -29,16 +29,16 @@ func _init(title: String, sub: String) -> void:
 	v.custom_minimum_size = Vector2(440, 0)
 	v.add_theme_constant_override("separation", 0)
 	c.add_child(v)
-	var k := UiTheme.label("DESTRUCTION FURY !", 15, UiTheme.ORG, UiTheme.anton())
+	var k := UiTheme.label("DESTRUCTION FURY !", 15, UiTheme.ORG, UiTheme.anton_lh(15))
 	k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	k.text = _spaced(k.text)
 	v.add_child(k)
 	v.add_child(_gap(18))
-	var t := UiTheme.label(title.to_upper(), 38, UiTheme.INK, UiTheme.anton())
+	var t := UiTheme.label(title.to_upper(), 38, UiTheme.INK, UiTheme.anton_lh(38, 1.1))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	v.add_child(_gap(8))
-	var n := UiTheme.label(sub, 28, Color("ffb27a"), UiTheme.anton())
+	var n := UiTheme.label(sub, 28, Color("ffb27a"), UiTheme.anton_lh(28, 1.1))
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	n.custom_minimum_size = Vector2(0, 31)
 	v.add_child(n)

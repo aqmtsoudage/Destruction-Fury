@@ -35,6 +35,21 @@ static func anton() -> Font:
 	return _font("Anton-Regular.ttf")
 
 
+## Anton avec une hauteur de ligne imposée (font: 25px/1 Anton du jeu web) : la hauteur
+## naturelle d'Anton est d'environ 1,5 fois sa taille. Ne vaut que pour la taille fs.
+static func anton_lh(fs: int, lh := 1.0) -> Font:
+	var key := "anton:%d:%.2f" % [fs, lh]
+	if not _fonts.has(key):
+		var base := anton()
+		var extra := roundi(fs * lh) - int(base.get_ascent(fs) + base.get_descent(fs))
+		var v := FontVariation.new()
+		v.base_font = base
+		v.spacing_top = floori(extra * 0.5)
+		v.spacing_bottom = extra - floori(extra * 0.5)
+		_fonts[key] = v
+	return _fonts[key]
+
+
 ## Barlow Condensed 500 (texte courant du jeu web).
 static func barlow() -> Font:
 	return _font("BarlowCondensed-Medium.ttf")

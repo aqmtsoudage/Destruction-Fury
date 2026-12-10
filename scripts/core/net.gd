@@ -27,6 +27,7 @@ var cfg := {}
 ## Match en cours (null hors match) : voir _make_game.
 var game: Variant = null
 var status := ""              # texte d'état pour le menu
+var lobby_ready := false      # « Prêt » affiché dans le salon (rd du jeu web, sans effet sur le lancement)
 var go_received := false      # l'hôte a donné le départ
 var main: Node                # scène du match (main.gd), pour appliquer les états reçus
 
@@ -113,6 +114,7 @@ func leave() -> void:
 	cfg = {}
 	game = null
 	status = ""
+	lobby_ready = false
 	lobby_changed.emit()
 
 
@@ -172,7 +174,14 @@ func my_info() -> Dictionary:
 	var lv := {}
 	for md in ["classic", "fury", "nawak"]:
 		lv[md] = {"liv": Livery.player(md, ty), "kit": Livery.player_kit(md), "num": int(SaveGame.cust(md)["num"])}
-	return {"n": String(p["name"]) if String(p["name"]) != "" else "Pilote", "hc": int(p["helmet"]), "ty": ty, "lv": lv}
+	return {"n": String(p["name"]) if String(p["name"]) != "" else "Pilote", "hc": int(p["helmet"]), "ty": ty, "lv": lv,
+		"rd": lobby_ready}
+
+
+## Bouton « Prêt » du salon.
+func toggle_ready() -> void:
+	lobby_ready = not lobby_ready
+	send_info()
 
 
 ## Renvoie la fiche du joueur (après un changement de véhicule ou de garage).
@@ -194,8 +203,9 @@ func _read_cfg() -> void:
 		"bots": clampi(int(SaveGame.pref("mpbots")), 0, max_cars(ar) - 1)}
 
 
+## Véhicules au plus en multijoueur, bots compris (8, 20 dans le Stade XL, comme le jeu web).
 static func max_cars(ar: int) -> int:
-	return 20 if ar == Arena.STADE_XL else 12
+	return 20 if ar == Arena.STADE_XL else 8
 
 
 @rpc("any_peer", "reliable")
@@ -253,7 +263,8 @@ static func _clean_info(i: Dictionary) -> Dictionary:
 			for k in k0:
 				kit.append(str(k))
 		lv[md] = {"liv": l, "kit": kit, "num": clampi(int(e.get("num", 1)), 1, 99)}
-	return {"n": str(i.get("n", "Pilote")).left(16), "hc": int(i.get("hc", 0xff6a13)), "ty": ty, "lv": lv}
+	return {"n": str(i.get("n", "Pilote")).left(16), "hc": int(i.get("hc", 0xff6a13)), "ty": ty, "lv": lv,
+		"rd": bool(i.get("rd", false))}
 
 
 # ================================================================ lancement du match
@@ -300,6 +311,7 @@ func _start(g: Dictionary) -> void:
 	if not (g.get("pl", []) as Array).has(my_id()):
 		return                                  # arrivé trop tard pour ce match
 	game = g
+	lobby_ready = false
 	go_received = false
 	_ready_peers = {}
 	_go_wait = 0.0

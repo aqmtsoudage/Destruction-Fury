@@ -72,7 +72,7 @@ func _ready() -> void:
 	var hv := VBoxContainer.new()
 	hv.add_theme_constant_override("separation", 0)
 	hv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hp = UiTheme.hud_label("100%", 24, UiTheme.anton())
+	_hp = UiTheme.hud_label("100%", 24, UiTheme.anton_lh(24))
 	_hp.add_theme_constant_override("line_spacing", -6)
 	hv.add_child(_hp)
 	hv.add_child(UiTheme.hud_label("moteur", 15, UiTheme.barlow_bold()))
@@ -226,6 +226,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and not event.is_echo():
 		pause_pressed.emit()
 		get_viewport().set_input_as_handled()
+	elif get_tree().paused and event is InputEventKey and event.is_pressed() and not event.is_echo() \
+			and ((event as InputEventKey).physical_keycode == KEY_ENTER or (event as InputEventKey).physical_keycode == KEY_KP_ENTER):
+		pause_pressed.emit()          # Entrée reprend le match (jeu web)
+		get_viewport().set_input_as_handled()
 
 
 func _hud_button(text: String, cb: Callable) -> Button:
@@ -251,9 +255,13 @@ func _hud_button(text: String, cb: Callable) -> Button:
 func _place_big() -> void:
 	_wait.position = Vector2(0, size.y * 0.34 + 30.0)
 	_wait.size = Vector2(size.x, 50)
+	# font: clamp(56px, 14vw, 110px)/1 Anton ; top: 34 %
+	var fs := clampi(int(size.x * 0.14), 56, 110)
+	_big.font_size = fs
+	_big.font = UiTheme.anton_lh(fs)
 	_big.position = Vector2(0, size.y * 0.34)
-	_big.size = Vector2(size.x, 110)
-	_big.pivot_offset = Vector2(size.x * 0.5, 55)
+	_big.size = Vector2(size.x, fs)
+	_big.pivot_offset = Vector2(size.x * 0.5, fs * 0.5)
 	_keys.visible = Controls.kb and size.x > 640.0 and _keys_t < 11.0
 
 

@@ -22,6 +22,8 @@ const DIFFS := [["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]]
 const CATS := [["x4", "4x4", ["x4", "jp", "pk", "rd"]], ["car", "Voitures", ["rc", "sd", "ht", "wg"]],
 	["truck", "Camions", ["tr", "dp", "bs", "tw"]]]
 ## Choix de météo des paramètres (#wxSel du jeu web).
+## Véhicules du garage, dans l'ordre de TYPES du jeu web.
+const GARAGE := ["x4", "jp", "rd", "pk", "rc", "sd", "ht", "wg", "tr", "dp", "tw", "bs"]
 const WX := [["auto", "Évolutive"], ["clear", "Soleil"], ["rain", "Pluie"], ["storm", "Orage"], ["fog", "Brouillard"]]
 const TIP := "Bottes de paille et plots de chantier se percutent. Gauche : glisse le pouce pour braquer. " \
 	+ "Droite : gaz, frein (maintenu à l'arrêt = marche arrière), frein à main. Un contact obligatoire toutes les 60 s. " \
@@ -100,7 +102,7 @@ func _init() -> void:
 	# En-tête : titre et bouton du pilote.
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 14)
-	_h1 = Shout.make("", 52, UiTheme.INK, [[Vector2(3, 3), UiTheme.ORG], [Vector2(6, 6), Color(0, 0, 0, 0.6)]])
+	_h1 = Shout.make("", 52, UiTheme.INK, [[Vector2(3, 3), UiTheme.ORG], [Vector2(6, 6), Color(0, 0, 0, 0.6)]], UiTheme.anton_lh(52))
 	_h1.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(_h1)
 	var sp := Control.new()
@@ -228,7 +230,7 @@ func _bar(title: String, right := "") -> void:
 	h.add_theme_constant_override("separation", 12)
 	if SaveGame.profile()["name"] != "":
 		h.add_child(UiTheme.back("‹ Menu", func() -> void: go("home")))
-	var t := UiTheme.label(title, 30, UiTheme.INK, UiTheme.anton())
+	var t := UiTheme.label(title, 30, UiTheme.INK, UiTheme.anton_lh(30))
 	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	h.add_child(t)
 	if right != "":
@@ -292,8 +294,10 @@ func _seg(text: String, options: Array, current: Variant, cb: Callable) -> Panel
 ## Compteur − / + (.step du jeu web). wrap : passe de la borne haute à la basse (numéro).
 func _stepper(text: String, val: int, lo: int, hi: int, cb: Callable, wrap := false) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0.33), UiTheme.LINE, 1, 12,
-		Vector4(12 if text != "" else 6, 4, 6, 4)))
+	if text != "":
+		p.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0.33), UiTheme.LINE, 1, 12, Vector4(12, 4, 6, 4)))
+	else:
+		p.add_theme_stylebox_override("panel", StyleBoxEmpty.new())      # .cust .step : sans cadre
 	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 6)
@@ -351,7 +355,7 @@ func _home() -> void:
 		b.pressed.connect(func() -> void: go(target))
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 3)
-		v.add_child(UiTheme.label(e[0], 25, UiTheme.INK, UiTheme.anton()))
+		v.add_child(UiTheme.label(e[0], 25, UiTheme.INK, UiTheme.anton_lh(25)))
 		v.add_child(_wrap(UiTheme.label(e[1], 14, UiTheme.DIM)))
 		b.add_child(_ignore(v))
 		grid.add_child(b)
@@ -398,7 +402,7 @@ func _play() -> void:
 		var v := VBoxContainer.new()
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		v.add_theme_constant_override("separation", 0)
-		v.add_child(UiTheme.label(m[1], 20, col, UiTheme.anton()))
+		v.add_child(UiTheme.label(m[1], 20, col, UiTheme.anton_lh(20)))
 		v.add_child(_wrap(UiTheme.label(m[2], 13, col)))
 		b.add_child(_ignore(v))
 		modes.add_child(b)
@@ -427,7 +431,7 @@ func _play() -> void:
 			render(), 19, 46)
 		b.toggle_mode = true
 		b.button_pressed = cid == _cat
-		b.add_theme_font_override("font", UiTheme.anton())
+		b.add_theme_font_override("font", UiTheme.anton_lh(19))
 		UiTheme.style_toggle(b, UiTheme.box(Color(0, 0, 0, 0.33), UiTheme.LINE, 2, 10),
 			UiTheme.box(Color("3a2410"), UiTheme.ORG, 2, 10), UiTheme.DIM, UiTheme.INK)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -479,8 +483,7 @@ func _card(id: String) -> Tap:
 	sil.custom_minimum_size = Vector2(0, 40)
 	v.add_child(sil)
 	_vgap(v, 4)
-	var n := UiTheme.label(t["name"], 22, UiTheme.INK, UiTheme.anton())
-	n.add_theme_constant_override("line_spacing", -4)
+	var n := UiTheme.label(t["name"], 22, UiTheme.INK, UiTheme.anton_lh(22, 1.05))
 	v.add_child(n)
 	v.add_child(_wrap(UiTheme.label(t["desc"], 14, UiTheme.DIM)))
 	_vgap(v, 6)
@@ -497,7 +500,8 @@ func _card(id: String) -> Tap:
 	rt.add_theme_font_size_override("bold_font_size", 13)
 	rt.add_theme_color_override("default_color", Color("e8d6b2"))
 	var dn: String = "6x6" if t["drive"] == "awd" and t.get("tandem", false) else VehicleTypes.DRV[t["drive"]]["n"]
-	rt.text = "[b][color=#ff6a13]%s[/color][/b] · %s" % [dn.to_upper(), Shop.DRIVE_HINT[t["drive"]]]
+	# .drv b hérite de .card b : Anton 22 orange, en capitales.
+	rt.text = "[font=res://assets/fonts/Anton-Regular.ttf][font_size=22][color=#ff6a13]%s[/color][/font_size][/font] · %s" % [dn.to_upper(), Shop.DRIVE_HINT[t["drive"]]]
 	drv.add_child(rt)
 	v.add_child(drv)
 	_vgap(v, 7)
@@ -592,7 +596,7 @@ func _mp() -> void:
 		var dot := Dot.new()
 		dot.color = Shop.color(int(p.get("hc", 0xff6a13)))
 		r.add_child(dot)
-		var nm := UiTheme.label(str(p.get("n", "Pilote")).left(14) + (" (toi)" if me else ""), 20, UiTheme.INK, UiTheme.anton())
+		var nm := UiTheme.label(str(p.get("n", "Pilote")).left(14) + (" (toi)" if me else ""), 20, UiTheme.INK, UiTheme.anton_lh(20))
 		r.add_child(nm)
 		var ty: String = p.get("ty", "x4")
 		var tn: String = VehicleTypes.TYPES[ty]["name"] if VehicleTypes.TYPES.has(ty) else "?"
@@ -600,8 +604,10 @@ func _mp() -> void:
 		var sp := Control.new()
 		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(sp)
-		var hs := int(id) == 1
-		r.add_child(UiTheme.label("Hôte" if hs else "Connecté", 16, Color("8fd16a") if hs else UiTheme.DIM, UiTheme.barlow_bold()))
+		# État (.mpr em du jeu web) : « Prêt » en vert, sinon « En attente ».
+		var rd := bool(p.get("rd", false))
+		r.add_child(UiTheme.label(("Prêt" if rd else "En attente") + (" · hôte" if int(id) == 1 else ""), 16,
+			Color("8fd16a") if rd else UiTheme.DIM, UiTheme.barlow_bold()))
 		for x in r.get_children():
 			(x as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		pan.add_child(r)
@@ -631,6 +637,8 @@ func _mp() -> void:
 			SaveGame.set_pref("mpbots", v)
 			Net.send_info()
 			render()))
+	bottom.add_child(UiTheme.sec("Prêt ✓" if Net.lobby_ready else "Prêt", func() -> void: Net.toggle_ready()))
+	if host:
 		var go_b := UiTheme.cta("Lancer la partie", func() -> void: Net.start_game(), 24, 54)
 		go_b.custom_minimum_size.x = 200
 		go_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -673,7 +681,7 @@ func _garage() -> void:
 			_set_pref("mode", v, true)))
 
 	var vf := UiTheme.flow()
-	for id in VehicleTypes.TYPES:
+	for id in GARAGE:
 		var vid: String = id
 		vf.add_child(UiTheme.chip(VehicleTypes.TYPES[id]["name"], func() -> void:
 			_cat = VehicleTypes.TYPES[vid]["cat"]
@@ -888,7 +896,7 @@ func _settings() -> void:
 	qp.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	qp.custom_minimum_size.x = minf(560.0, _col.custom_minimum_size.x)
 	var qv := VBoxContainer.new()
-	qv.add_theme_constant_override("separation", 4)
+	qv.add_theme_constant_override("separation", 0)
 	qp.add_child(qv)
 	_q_sliders.clear()
 	_q_values.clear()
@@ -938,6 +946,7 @@ func _settings() -> void:
 	_q_apply.add_theme_stylebox_override("hover", _q_flat(_q_apply.get_theme_stylebox("hover")))
 	_q_apply.add_theme_stylebox_override("pressed", _q_flat(_q_apply.get_theme_stylebox("pressed")))
 	foot.add_child(_q_apply)
+	_vgap(qv, 4)
 	qv.add_child(foot)
 	_content.add_child(qp)
 	_q_sync()

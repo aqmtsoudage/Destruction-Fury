@@ -689,7 +689,6 @@ func _toggle_pause() -> void:
 	get_tree().paused = true
 	pause_panel.visible = true
 	hud.touch.release()
-	(pause_panel.find_child("Reprendre", true, false) as Button).grab_focus()
 
 
 ## Pause automatique quand la fenêtre du jeu perd le focus (visibilitychange du jeu web).
@@ -860,7 +859,6 @@ func _show_results(kind: String) -> void:
 		v.add_child(_gap(10))
 		v.add_child(UiTheme.label("Victoires avec %s : %d" % [VehicleTypes.TYPES[player_car]["name"], SaveGame.wins(player_car)], 14, UiTheme.DIM))
 	res_panel.visible = true
-	again.grab_focus.call_deferred()
 
 
 ## « Regarder la fin » : on suit les voitures encore en course.
