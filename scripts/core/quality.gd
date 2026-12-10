@@ -2,24 +2,27 @@ class_name Quality
 extends RefCounted
 ## Réglages de qualité graphique (étape 7), repris du jeu web (QP / QS / applyQS) :
 ## 4 préréglages et des curseurs manuels, enregistrés dans la sauvegarde (clé "quality").
-## res : résolution 3D (%) · sh : ombres · rf : reflets · cr : public (%) · dc : décors (%)
-## pt : particules (%) · li : éclairages · tx : textures · lod : allègement en vue aérienne.
-## L'herbe du jeu web n'existe pas dans ce portage : pas de curseur pour elle.
+## mat : matériaux (niveau Low à xHigh, appliqué au match suivant ; HQ = mat ≥ 2, XQ = mat ≥ 3)
+## res : résolution 3D (%) · sh : ombres · rf : reflets · gr : herbe en touffes (%)
+## cr : public (%) · dc : décors (%) · pt : particules (%) · li : éclairages · tx : textures
+## lod : allègement en vue aérienne.
 
 const NAMES := ["Low", "Standard", "High", "xHigh"]
 const PRESETS := [
-	{"res": 60, "sh": 1, "rf": 0, "cr": 40, "dc": 40, "pt": 50, "li": 0, "tx": 0, "lod": 3},
-	{"res": 100, "sh": 3, "rf": 0, "cr": 80, "dc": 70, "pt": 75, "li": 0, "tx": 1, "lod": 2},
-	{"res": 100, "sh": 5, "rf": 1, "cr": 100, "dc": 100, "pt": 100, "li": 2, "tx": 2, "lod": 2},
-	{"res": 100, "sh": 5, "rf": 2, "cr": 100, "dc": 100, "pt": 100, "li": 2, "tx": 3, "lod": 1},
+	{"mat": 0, "res": 60, "sh": 1, "rf": 0, "gr": 0, "cr": 40, "dc": 40, "pt": 50, "li": 0, "tx": 0, "lod": 3},
+	{"mat": 1, "res": 100, "sh": 3, "rf": 0, "gr": 0, "cr": 80, "dc": 70, "pt": 75, "li": 0, "tx": 1, "lod": 2},
+	{"mat": 2, "res": 100, "sh": 5, "rf": 1, "gr": 70, "cr": 100, "dc": 100, "pt": 100, "li": 2, "tx": 2, "lod": 2},
+	{"mat": 3, "res": 100, "sh": 5, "rf": 2, "gr": 100, "cr": 100, "dc": 100, "pt": 100, "li": 2, "tx": 3, "lod": 1},
 ]
 const SHADOW_SIZES := [0, 512, 1024, 2048, 3072, 4096]
 
 ## Curseurs du menu : [clé, nom, min, max, pas, textes des valeurs (vide = pourcentage)].
 const SLIDERS := [
+	["mat", "Matériaux *", 0, 3, 1, ["Low", "Standard", "High", "xHigh"]],
 	["res", "Résolution", 40, 100, 5, []],
 	["sh", "Ombres", 0, 5, 1, ["Aucune", "512", "1K", "2K", "3K", "4K"]],
 	["rf", "Reflets", 0, 2, 1, ["Simples", "Nets", "Ultra"]],
+	["gr", "Herbe *", 0, 100, 10, []],
 	["cr", "Public *", 10, 100, 10, []],
 	["dc", "Décors *", 0, 100, 10, []],
 	["pt", "Particules", 25, 100, 25, []],
@@ -45,6 +48,19 @@ static func data() -> Dictionary:
 
 static func value(k: String) -> int:
 	return int(data().get(k, PRESETS[1][k]))
+
+
+## Niveau des matériaux du jeu web (QL) : 0 Low, 1 Standard, 2 High (HQ), 3 xHigh (XQ).
+static func level() -> int:
+	return clampi(value("mat"), 0, 3)
+
+
+static func hq() -> bool:
+	return level() >= 2
+
+
+static func xq() -> bool:
+	return level() >= 3
 
 
 static func set_value(k: String, v: int) -> void:

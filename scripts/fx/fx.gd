@@ -1,7 +1,7 @@
 class_name Fx
 extends Node3D
 ## Effets visuels partagés par toutes les voitures (étape 3) :
-## - particules : feu, fumée, étincelles et éclats de verre (PSY du jeu web) ;
+## - particules : feu, fumée, étincelles, feux d'artifice, boue et confettis (PSY du jeu web) ;
 ## - débris : pièces arrachées qui volent, rebondissent et restent au sol (addDebris / updDebris) ;
 ## - deux lumières orangées posées sur les feux les plus proches de la caméra (fireLights).
 ## Un seul nœud Fx par match, accessible par Fx.inst.
@@ -15,6 +15,9 @@ var arena: Arena
 var fire: ParticlePool
 var smoke: ParticlePool
 var spark: ParticlePool
+var fw: ParticlePool       # feux d'artifice et jets de flammes (additif)
+var mud: ParticlePool      # boue, paille, éclats (texChunk)
+var conf: ParticlePool     # confettis (texChunk, freinage fort)
 ## Voitures en feu, remplies chaque image par CarDamage : [{pos, power}].
 var burning: Array[Dictionary] = []
 
@@ -27,15 +30,22 @@ func _init(p_arena: Arena) -> void:
 	arena = p_arena
 	inst = self
 	var tex: Texture2D = preload("res://assets/textures/fx.png")
-	# Tailles réduites par rapport au jeu web (portable à carte graphique intégrée).
-	fire = ParticlePool.new(900, preload("res://shaders/fx_fire.gdshader"), 1.2, tex)
-	smoke = ParticlePool.new(600, preload("res://shaders/fx_smoke.gdshader"), 0.9, tex)
-	spark = ParticlePool.new(300, preload("res://shaders/fx_spark.gdshader"), 0.4)
-	for p in [smoke, fire, spark]:
+	# Tailles du jeu web (PSY) ; HQ = réglage Matériaux High ou xHigh.
+	var hq := Quality.hq()
+	fire = ParticlePool.new(2200 if hq else 1400, preload("res://shaders/fx_fire.gdshader"), 1.2, tex)
+	smoke = ParticlePool.new(1100 if hq else 700, preload("res://shaders/fx_smoke.gdshader"), 0.9, tex)
+	spark = ParticlePool.new(360, preload("res://shaders/fx_spark.gdshader"), 0.4)
+	fw = ParticlePool.new(2600, preload("res://shaders/fx_spark.gdshader"), 0.55)
+	var chunk: Shader = preload("res://shaders/fx_chunk.gdshader")
+	mud = ParticlePool.new(900, chunk, 0.25)
+	conf = ParticlePool.new(1300, chunk, 1.6)
+	for p in [smoke, mud, conf, fire, spark, fw]:
 		(p as ParticlePool).arena = arena
 		add_child(p)
 	# La fumée (mélange) est dessinée avant le feu (additif).
 	smoke.sorting_offset = -1.0
+	mud.sorting_offset = -1.0
+	conf.sorting_offset = -1.0
 	for i in 2:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.54, 0.16)
@@ -57,6 +67,9 @@ func _process(dt: float) -> void:
 	fire.update(dt)
 	smoke.update(dt)
 	spark.update(dt)
+	fw.update(dt)
+	mud.update(dt)
+	conf.update(dt)
 	_update_debris(dt)
 	_update_lights()
 	burning.clear()
