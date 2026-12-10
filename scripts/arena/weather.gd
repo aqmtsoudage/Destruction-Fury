@@ -25,6 +25,8 @@ const RAIN_DROPS := 2400
 
 ## Lus par les voitures et les effets.
 static var night := false
+## Multijoueur (étape 8) : météo et heure imposées par l'hôte : {"wx": type, "night": bool}.
+static var force := {}
 static var wet := 0.0
 
 var arena: Arena
@@ -54,7 +56,7 @@ func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky:
 	env = p_env
 	sun = p_sun
 	sky_mat = p_sky
-	night = bool(SaveGame.pref("night"))
+	night = bool(force["night"]) if force.has("night") else bool(SaveGame.pref("night"))
 	wet = 0.0
 
 
@@ -156,7 +158,7 @@ func start() -> void:
 		wet = 0.0
 		_next = 1e9
 		return
-	var pr: String = SaveGame.pref("weather")
+	var pr: String = str(force["wx"]) if force.has("wx") else SaveGame.pref("weather")
 	_fixed = KINDS.has(pr)
 	kind = pr if _fixed else (["clear", "clear", "cloudy", "rain", "storm", "fog"] as Array).pick_random()
 	var t: Dictionary = KINDS[kind]

@@ -1,5 +1,18 @@
 # Destruction-Fury
-Destruction Fury ! — destruction derby 3D arcade sous Godot 4 (Android et PC). 12 véhicules déformables, 5 arènes, modes Classique, Fury et Nawak, IA, multijoueur, réglages graphiques Low à xHigh.
+Destruction Fury ! — destruction derby 3D arcade sous Godot 4.7 (PC : Windows, Linux, macOS ; Android abandonné). 12 véhicules déformables, 5 arènes, modes Classique, Fury et Nawak, IA, multijoueur, réglages graphiques Low à xHigh.
+
+## Lancer le jeu
+
+Ouvrir `project.godot` avec Godot 4.7 (GDScript, rendu Mobile), puis F5. Les 8 étapes du plan de portage (`Destruction Fury - portage Godot.txt`) sont faites.
+
+## Étape 8 : multijoueur
+
+- Menu **Multijoueur** : un joueur clique sur **Héberger une partie** et donne l'adresse IP affichée ; les autres l'entrent et cliquent sur **Rejoindre**. L'hôte choisit le mode, l'arène et le nombre de bots, puis lance la partie. Chacun garde son véhicule (Jouer) et son look (Garage).
+- Réseau de Godot (ENet), port **UDP 7777**. Sur le même réseau (box, wifi), il suffit d'autoriser le jeu dans le pare-feu de l'ordinateur qui héberge. Par Internet, l'hôte doit ouvrir ce port sur sa box.
+- Comme dans le jeu web, chaque ordinateur calcule sa voiture et envoie son état 20 fois par seconde ; l'hôte calcule aussi les bots. Les dégâts reçus s'affichent chez tout le monde (tôle, pièces, pneus, roues, feu). Un joueur qui part : sa voiture est HS.
+- Code : `scripts/core/net.gd` (autoload `Net`), `Car.net_state` / `net_receive` / `_net_follow`, `Main._spawn_net`, écran `MainMenu._mp`.
+- Corrections : les adversaires restaient immobiles en Classique et en Fury depuis l'étape 5 (IA créée seulement en Nawak, et aussi pour le joueur) ; la météo faisait recalculer le ciel à chaque image (ralentissement sur puce graphique intégrée).
+- Carrosserie rattrapée sur le jeu web : texture d'usure `carwear.png` (éraflures, rouille sur la tôle très abîmée), boue qui salit la voiture au fil du match, tôle enfoncée plus terne, ombre dans les passages de roue.
 
 ## Étape 7 : finitions
 

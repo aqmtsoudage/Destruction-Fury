@@ -153,6 +153,8 @@ func use_item(c: Car) -> void:
 	if k == "" or not c.alive:
 		return
 	c.item = ""
+	if not c.remote:
+		Net.send_event("use", c.net_idx, k)   # multijoueur : les autres voient l'objet partir
 	var t: Dictionary = VehicleTypes.TYPES[c.type_id]
 	var L: float = t["L"]
 	var h := _heading(c)
@@ -338,20 +340,28 @@ func _process(dt: float) -> void:
 		_flash.visible = _flash_t > 0.0
 
 
+## Multijoueur : une caisse a été ramassée sur un autre ordinateur.
+func box_taken(i: int) -> void:
+	if i >= 0 and i < _boxes.size():
+		_boxes[i]["t"] = BOX_RESPAWN
+
+
 func _step_boxes(dt: float) -> void:
-	for b in _boxes:
+	for bi in _boxes.size():
+		var b: Dictionary = _boxes[bi]
 		if float(b["t"]) > 0.0:
 			b["t"] = float(b["t"]) - dt
 			continue
 		var bp: Vector3 = b["p"]
 		for c in cars:
-			if not c.alive or c.item != "":
+			if not c.alive or c.item != "" or c.remote:
 				continue
 			var cp := c.global_position
 			var W: float = VehicleTypes.TYPES[c.type_id]["W"]
 			if Vector2(cp.x - bp.x, cp.z - bp.z).length() < 1.2 + W * 0.5 and absf(cp.y - bp.y) < 3.0:
 				c.item = pick()
 				b["t"] = BOX_RESPAWN
+				Net.send_event("bx", bi)
 				if c.is_player:
 					message.emit("Bonus : " + NAMES[c.item], true)
 					Sound.beep(880)
@@ -367,7 +377,7 @@ func _flame_hit(c: Car, dt: float) -> void:
 	var ch := cos(h)
 	var fp := c.global_position + Vector3(sh, 0.0, ch) * float(t["L"]) * 0.5
 	for o in cars:
-		if o == c or not o.alive:
+		if o == c or not o.alive or o.remote:
 			continue
 		var dx := o.global_position.x - fp.x
 		var dz := o.global_position.z - fp.z

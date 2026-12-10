@@ -99,6 +99,16 @@ var _vy_min := 0.0
 var _bh_snd_t := -9.0
 ## Dégâts visuels : tôle, pièces, vitres, feu et fumée (étape 3).
 var damage: CarDamage
+# --- multijoueur (étape 8)
+var net_idx := -1         # indice de la voiture dans le match (le même sur tous les ordinateurs)
+var remote := false       # calculée par un autre ordinateur : elle suit l'état reçu
+var _net_vis := false     # dégâts reçus du réseau : visuels seulement
+var _nt_ok := false
+var _nt_t := 0.0
+var _nt_pos := Vector3.ZERO
+var _nt_rot := Quaternion.IDENTITY
+var _nt_lv := Vector3.ZERO
+var _nt_av := Vector3.ZERO
 var _label: Label3D
 
 # --- caractéristiques (copiées depuis VehicleTypes au montage)
@@ -320,6 +330,9 @@ func _surf(mm: float, tt: float) -> float:
 
 
 func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
+	if remote:
+		_net_follow(st)
+		return
 	var dt := st.step
 	var xf := st.transform
 	var up := xf.basis.y
@@ -719,6 +732,8 @@ func zone_at(p: Vector3) -> int:
 ## wall = mur ou décor, j = impulsion du choc (N·s), n_in = direction du choc vers l'intérieur
 ## de la voiture (pour enfoncer la tôle dans le bon sens).
 func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZERO) -> void:
+	if remote and not _net_vis:
+		return                     # ses dégâts sont calculés par son ordinateur
 	var zone := zone_at(p)
 	var zf: float = ZONE_K[zone]
 	var d := e / (armor * pow(mass_kg, 0.32) * 205.0 * res) * (0.75 if wall else 1.0) / (1.15 if fury else 1.0)
@@ -762,13 +777,15 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZE
 		last_by_t = sim_t
 		if o.alive:
 			o.dealt += d * zf
+			if o.remote:
+				Net.credit(o.net_idx, d * zf)   # points de dégâts pour le joueur d'en face
 	if alive and hp <= 0.0:
 		die()
 
 
 ## Carrosserie qui tape le sol (tonneau, chute sur le toit...). v = vitesse d'impact (m/s).
 func body_hit(p: Vector3, v: float) -> void:
-	if v <= 2.8:
+	if v <= 2.8 or remote:
 		return
 	if sim_t - _bh_snd_t > 0.18:
 		_bh_snd_t = sim_t
@@ -836,3 +853,133 @@ func die(dq := false) -> void:
 		_label.modulate = Color(0.6, 0.6, 0.6)
 		_label.text = driver_name + " (HS)"
 	eliminated.emit(self, by, dq)
+
+
+# ================================================================ multijoueur (étape 8)
+# Chaque ordinateur calcule ses voitures et envoie leur état (net_state) ; les voitures des
+# autres (remote) suivent l'état reçu (net_receive, _net_follow) au lieu de rouler elles-mêmes.
+
+## État envoyé aux autres ordinateurs (Net.STATE_LEN nombres).
+func net_state() -> PackedFloat32Array:
+	var xf := global_transform
+	var q := xf.basis.get_rotation_quaternion()
+	var lv := linear_velocity
+	var av := angular_velocity
+	var lb := 0
+	var tc := 0
+	for k in 4:
+		if lost[k]:
+			lb |= 1 << k
+		tc += int(tf[k]) * int(pow(3, k))
+	var fl := (1 if fl_t > 0.0 else 0) | (2 if turbo > 0.0 else 0) | (4 if burn_t > 0.0 else 0) \
+		| (8 if in_hb else 0) | (16 if (damage and sim_t < damage._ef_t) else 0)
+	return PackedFloat32Array([xf.origin.x, xf.origin.y, xf.origin.z, q.x, q.y, q.z, q.w, lv.x, lv.y, lv.z, av.x, av.y, av.z,
+		hp, 1.0 if alive else 0.0, zd[0], zd[1], zd[2], zd[3], lb, tc, rpm, engine_load, delta, gear, fl,
+		last_by.net_idx if (last_by and sim_t - last_by_t < 5.0) else -1, kills, dealt, dirt])
+
+
+## Applique l'état reçu d'une voiture calculée par un autre ordinateur.
+func net_receive(s: PackedFloat32Array) -> void:
+	var pos := Vector3(s[0], s[1], s[2])
+	var q := Quaternion(s[3], s[4], s[5], s[6])
+	if not (pos.is_finite() and q.is_finite()) or q.length() < 0.5:
+		return
+	_nt_pos = pos
+	_nt_rot = q.normalized()
+	_nt_lv = Vector3(s[7], s[8], s[9]).limit_length(80.0)
+	_nt_av = Vector3(s[10], s[11], s[12]).limit_length(30.0)
+	_nt_t = Time.get_ticks_msec() / 1000.0
+	_nt_ok = true
+	rpm = s[21]
+	engine_load = s[22]
+	delta = clampf(s[23], -1.0, 1.0)
+	gear = int(s[24])
+	var fl := int(s[25])
+	turbo = 0.15 if fl & 2 else 0.0
+	burn_t = maxf(burn_t, 0.15) if fl & 4 else burn_t
+	in_hb = (fl & 8) != 0
+	if fl & 16 and damage:
+		damage._ef_t = maxf(damage._ef_t, sim_t + 0.3)
+	# Dégâts : la tôle s'enfonce chez nous aussi, du côté abîmé.
+	_net_vis = true
+	var t: Dictionary = VehicleTypes.TYPES[type_id]
+	var L: float = t["L"]
+	var W: float = t["W"]
+	var y := float(t["ride"]) + float(t["H"]) * 0.5
+	var pts := [Vector3(0, y, L * 0.5), Vector3(0, y, -L * 0.5), Vector3(W * 0.5, y, 0), Vector3(-W * 0.5, y, 0)]
+	for z in 4:
+		var v := clampf(s[15 + z], 0.0, 100.0)
+		if v > zd[z] + 1.5:
+			var d: float = (v - float(zd[z])) / 1.5
+			zd[z] = v
+			if damage:
+				var lp: Vector3 = pts[z]
+				damage.on_hurt(lp, -Vector3(lp.x, 0.0, lp.z).normalized(), d, z, ZONE_K[z], null, minf(d * 0.4, 5.0))
+		elif v < zd[z]:
+			zd[z] = v                 # réparation (Nawak)
+	var lb := int(s[19])
+	var tc := int(s[20])
+	for k in 4:
+		var tv := int(tc / int(pow(3, k))) % 3
+		if tv > tf[k]:
+			tire(k, tv)
+		if lb & (1 << k) and not lost[k]:
+			lose_wheel(k)
+	_net_vis = false
+	hp = clampf(s[13], -50.0, 100.0)
+	kills = int(s[27])
+	dealt = s[28]
+	dirt = clampf(s[29], 0.0, 1.0)
+	if s[14] < 0.5 and alive:
+		var bi := int(s[26])
+		var cars: Array = Net.main.cars if Net.main else []
+		if bi >= 0 and bi < cars.size():
+			last_by = cars[bi]
+			last_by_t = sim_t
+		die()
+	elif alive:
+		hp = maxf(1.0, hp)
+
+
+## Voiture d'un autre ordinateur : elle rejoint la position reçue, prolongée par sa vitesse.
+func _net_follow(st: PhysicsDirectBodyState3D) -> void:
+	contacts.clear()
+	hit_lv = st.linear_velocity
+	hit_av = st.angular_velocity
+	speed = st.linear_velocity.dot(st.transform.basis.z)
+	if not _nt_ok:
+		st.linear_velocity = Vector3.ZERO
+		st.angular_velocity = Vector3.ZERO
+		return
+	var tau := minf(0.25, Time.get_ticks_msec() / 1000.0 - _nt_t)
+	var tp := _nt_pos + _nt_lv * tau
+	var tr := _nt_rot
+	if _nt_av.length() > 0.01:
+		tr = Quaternion(_nt_av.normalized(), _nt_av.length() * tau) * _nt_rot
+	var xf := st.transform
+	var err := tp - xf.origin
+	if err.length() > 6.0:
+		st.transform = Transform3D(Basis(tr), tp)
+		st.linear_velocity = _nt_lv
+		st.angular_velocity = _nt_av
+	else:
+		st.linear_velocity = _nt_lv + err * 8.0
+		var qe := tr * xf.basis.get_rotation_quaternion().inverse()
+		if qe.w < 0.0:
+			qe = -qe
+		var ang := qe.get_angle()
+		var axis := qe.get_axis() if ang > 1e-4 else Vector3.ZERO
+		st.angular_velocity = _nt_av + axis * ang * 8.0
+	# Roues : hauteur de suspension (pour l'affichage seulement).
+	var space := st.get_space_state()
+	var up := xf.basis.y
+	var ytop := wr + RAY_UP
+	for i in 4:
+		var w: Dictionary = wheels[i]
+		w["y"] = wr - S0
+		if lost[i]:
+			continue
+		var from := xf * Vector3(w["x"], ytop, w["z"])
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from - up * (ytop + S0), LAYER_WORLD, [get_rid()]))
+		if not hit.is_empty():
+			w["y"] = ytop - from.distance_to(hit["position"]) + wr
