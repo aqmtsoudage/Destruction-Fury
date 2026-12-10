@@ -93,9 +93,10 @@ static func _make_materials() -> void:
 	if _tread_mat:
 		return
 	_tread_mat = StandardMaterial3D.new()
-	_tread_mat.albedo_texture = load("res://assets/textures/tire_a.jpg")
+	var z := "4k" if Quality.value("tx") >= 3 else ""      # réglage Textures (étape 7)
+	_tread_mat.albedo_texture = load("res://assets/textures/tire_a%s.jpg" % z)
 	_tread_mat.normal_enabled = true
-	_tread_mat.normal_texture = load("res://assets/textures/tire_n.jpg")
+	_tread_mat.normal_texture = load("res://assets/textures/tire_n%s.jpg" % z)
 	_tread_mat.roughness = 0.85
 	_side_mat = StandardMaterial3D.new()
 	_side_mat.albedo_color = Color(0.035, 0.035, 0.035)

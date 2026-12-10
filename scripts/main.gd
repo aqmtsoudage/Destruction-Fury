@@ -7,6 +7,8 @@ extends Node3D
 ## Étape 6 : menus (main_menu.gd) avec le véhicule du joueur présenté dans l'arène, garage
 ## (décorations livery.gd, équipements shop_kit.gd), points gagnés, pause et écran de résultats.
 ## Les choix et la progression sont enregistrés (save_game.gd).
+## Étape 7 : réglages de qualité (quality.gd), sons et musique (autoload Sound), jour / nuit
+## et météo (weather.gd).
 ## Toute la scène est construite ici par le code (scenes/main.tscn ne contient que ce nœud).
 
 # ---------------------------------------------------------------- réglages du match
@@ -61,6 +63,9 @@ var _p_by := ""
 var touch: TouchControls
 var nawak: Nawak
 var item_label: Label
+var weather: Weather
+var sun: DirectionalLight3D
+var _probe: ReflectionProbe
 
 
 func _ready() -> void:
@@ -95,10 +100,11 @@ var _orbit := 0.0
 
 ## Menus devant l'arène, avec le véhicule du joueur qui tourne lentement.
 func _show_menu() -> void:
+	Sound.match_end()
 	arena = Arena.new()
 	arena.setup(arena_kind)
-	_build_environment()
 	add_child(arena)
+	_build_environment()
 	var fx := Fx.new(arena)
 	fx.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(fx)
@@ -114,6 +120,11 @@ func _show_menu() -> void:
 	menu = MainMenu.new()
 	layer.add_child(menu)
 	menu.showroom_changed.connect(_build_showroom)
+	menu.quality_changed.connect(apply_quality)
+	menu.weather_changed.connect(weather.start)
+	menu.night_changed.connect(func() -> void:
+		MainMenu.start_screen = "set"
+		get_tree().reload_current_scene())
 	menu.quit_game.connect(func() -> void: get_tree().quit())
 	menu.start.connect(func() -> void:
 		skip_menu = true
@@ -157,8 +168,8 @@ func _start_match() -> void:
 	state = State.COUNT
 	arena = Arena.new()
 	arena.setup(arena_kind)
-	_build_environment()
 	add_child(arena)
+	_build_environment()
 	# Particules, débris et lumières des feux (étape 3) ; déplacés à chaque image, sans interpolation.
 	var fx := Fx.new(arena)
 	fx.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -178,6 +189,10 @@ func _start_match() -> void:
 
 	_build_ui()
 	_big("3")
+	Sound.beep(440)
+	Sound.match_start(cars, player)
+	weather.running = true
+	weather.message.connect(_feed)
 
 
 # ---------------------------------------------------------------- mise en place
@@ -235,6 +250,7 @@ func _spawn_cars() -> void:
 
 
 func _build_environment() -> void:
+	Quality.far = false
 	var env := Environment.new()
 	var sky_mat := PanoramaSkyMaterial.new()
 	sky_mat.panorama = preload("res://assets/textures/sky_day.jpg")
@@ -265,10 +281,11 @@ func _build_environment() -> void:
 		env.fog_depth_begin = 220.0
 		env.fog_depth_end = 600.0
 	var we := WorldEnvironment.new()
+	we.name = "WorldEnvironment"
 	we.environment = env
 	add_child(we)
 
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.name = "Soleil"
 	add_child(sun)
 	# Même direction de soleil que le jeu web.
@@ -281,7 +298,36 @@ func _build_environment() -> void:
 	if dome:
 		sun.light_color = Color(1.0, 0.95, 0.89)
 		sun.light_energy = 0.95
+	# Nuit et météo (étape 7).
+	weather = Weather.new(arena, env, sun, sky_mat)
+	add_child(weather)
+	apply_quality()
 
+
+## Réglages de qualité qui s'appliquent tout de suite (résolution, ombres, reflets).
+## Public, décors et textures sont lus à la construction de l'arène (au prochain match).
+func apply_quality() -> void:
+	Quality.apply_viewport(get_viewport(), sun)
+	var env := (find_child("WorldEnvironment", false, false) as WorldEnvironment)
+	var e: Environment = env.environment if env else null
+	var rf := Quality.value("rf")
+	if e and e.sky:
+		e.sky.radiance_size = [Sky.RADIANCE_SIZE_64, Sky.RADIANCE_SIZE_128, Sky.RADIANCE_SIZE_256][rf]
+	# Reflets « Nets » et « Ultra » : l'arène se reflète sur les voitures (une seule capture).
+	var dome := arena.kind == Arena.DOME
+	if rf >= 1 and not dome:
+		if _probe == null:
+			_probe = ReflectionProbe.new()
+			_probe.update_mode = ReflectionProbe.UPDATE_ONCE
+			_probe.size = Vector3(arena.data.half_x * 2.0 + 90.0, 60.0, arena.data.half_z * 2.0 + 90.0)
+			_probe.position = Vector3(0.0, 4.0, 0.0)
+			_probe.max_distance = 400.0
+			_probe.mesh_lod_threshold = 4.0
+			add_child(_probe)
+		_probe.box_projection = rf >= 2
+	elif _probe:
+		_probe.queue_free()
+		_probe = null
 
 static func _label(fs: int, outline := 6) -> Label:
 	var l := Label.new()
@@ -474,6 +520,21 @@ func _build_pause() -> void:
 	var b := UiTheme.cta("Reprendre", _toggle_pause, 24, 52)
 	b.name = "Reprendre"
 	v.add_child(b)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	for k in ["sounds", "music"]:
+		var bt := UiTheme.button("", func() -> void: pass, 18, 46)
+		bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var upd := func() -> void:
+			bt.text = ("Sons : " if k == "sounds" else "Musique : ") + ("oui" if SaveGame.pref(k) else "non")
+		upd.call()
+		bt.pressed.connect(func() -> void:
+			SaveGame.set_pref(k, not SaveGame.pref(k))
+			Sound.set_sounds(SaveGame.pref("sounds"))
+			Sound.set_music(SaveGame.pref("music"))
+			upd.call())
+		row.add_child(bt)
+	v.add_child(row)
 	v.add_child(UiTheme.button("Abandonner (retour au menu)", func() -> void: _to_menu(), 18, 46))
 	pause_panel.add_child(v)
 
@@ -593,12 +654,14 @@ func _physics_process(dt: float) -> void:
 		var nb := ceili(count)
 		if nb >= 1 and nb <= 3 and big.text != str(nb):
 			_big(str(nb))
+			Sound.beep(440)
 		if count <= 0.0:
 			state = State.PLAY
 			for c in cars:
 				c.hold = false
 				c.last_hit_t = Car.sim_t
 			_big("GO !", 0.9)
+			Sound.horn()
 	elif state == State.PLAY:
 		match_t += dt
 
@@ -652,8 +715,12 @@ func _car_hit(p: Car, q: Car, c: Dictionary) -> void:
 	var rv := _vel_at(q, pos) - _vel_at(p, pos)
 	var vn := rv.dot(n)
 	if vn > -0.05:
+		if p == Sound.focus or q == Sound.focus:
+			Sound.scrape((rv - n * vn).length())
 		return
 	var imp := -vn
+	if imp > 1.2:
+		Sound.crash(imp, pos, maxf(p.mass_kg, q.mass_kg) > 3000.0)
 	var sp := maxf(0.0, p.hit_lv.dot(n))
 	var sq := maxf(0.0, -q.hit_lv.dot(n))
 	var sh_p := (sp + 0.05) / (sp + sq + 0.1)      # part de P dans le choc (celui qui fonce)
@@ -691,6 +758,8 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 	var v := _vel_at(p, pos)
 	var vn := v.dot(n)
 	if vn <= 0.05:
+		if p == Sound.focus and n.y > -0.6:
+			Sound.scrape((v - n * vn).length() * 0.8)
 		return
 	if n.y < -0.6:
 		p.body_hit(pos, vn)        # la carrosserie tape le sol
@@ -700,6 +769,10 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 	var j := (1.0 + ew) * vn / (1.0 / p.mass_kg + cr * cr / p.inertia.y)
 	var vt := (v - n * vn).length()
 	var jt := minf(vt * p.mass_kg, 0.4 * j)
+	if vn > 1.5:
+		Sound.crash(vn, pos, true)
+	if p == Sound.focus:
+		Sound.scrape(vt * 0.8)
 	if p.turbo > 0.0:
 		return                     # en turbo, le mur n'abîme pas (comme le jeu web)
 	p.hurt(pos, 0.5 * j * vn * (1.0 - ew) + 0.3 * jt * vt, null, true, j, -n)
@@ -738,6 +811,13 @@ func _process(dt: float) -> void:
 	if state == State.MENU:
 		_menu_camera(dt)
 		return
+	# Sons, phares de nuit et vue aérienne allégée (étape 7).
+	Sound.focus = cam.target if cam.target else player
+	weather.update_headlights(Sound.focus)
+	var far := cam.mode == 2
+	if far != Quality.far:
+		Quality.far = far
+		get_viewport().scaling_3d_scale = Quality.res_scale()
 	big_t -= dt
 	if big_t <= 0.0:
 		big.text = ""
@@ -746,8 +826,8 @@ func _process(dt: float) -> void:
 
 	var f := cam.target if cam.target else player
 	var g := "R" if f.gear < 0 else str(f.gear)
-	hud.text = "%d km/h   rapport %s   %d tr/min\nvue : %s   %d i/s%s" % [
-		roundi(absf(f.speed) * 3.6), g, roundi(f.rpm), CarCamera.NAMES[cam.mode], Engine.get_frames_per_second(),
+	hud.text = "%d km/h   rapport %s   %d tr/min\nvue : %s   %d i/s   %s%s" % [
+		roundi(absf(f.speed) * 3.6), g, roundi(f.rpm), CarCamera.NAMES[cam.mode], Engine.get_frames_per_second(), weather.icon_text(),
 		"" if f == player else "\nSpectateur : %s" % f.driver_name]
 	stats.text = "En course : %d / %d\n%d:%02d · %d élim. · %d pts" % [
 		_alive_count(), cars.size(), int(match_t) / 60, int(match_t) % 60, player.kills, roundi(player.dealt)]

@@ -8,6 +8,9 @@ extends Control
 signal start
 signal showroom_changed       # le véhicule présenté doit être reconstruit
 signal quit_game
+signal quality_changed        # résolution, ombres, reflets ou éclairages modifiés (étape 7)
+signal weather_changed        # météo choisie dans les paramètres
+signal night_changed          # jour / nuit : l'arène est rechargée
 
 const MODES := [["classic", "Classique", "Véhicules d'origine, bandes de course"],
 	["fury", "Fury", "Pointes, béliers et lance-flammes"],
@@ -26,6 +29,10 @@ var _pending := {}          # achat en attente : id, nom, prix, action
 var _pilot_col := 0
 var _pilot_edit: LineEdit
 var _pilot_msg: Label
+var _q_preset_btns: Array[Button] = []
+var _q_sliders := {}
+var _q_values := {}
+var _q_note: Label
 
 
 func _init() -> void:
@@ -550,12 +557,104 @@ func _settings() -> void:
 		seg.add_child(b)
 	UiTheme.row(_content, "Difficulté", seg)
 	_content.add_child(UiTheme.label("Victoire : +150 points en Facile, +300 en Moyen, +500 en Difficile, et +50 par voiture détruite.", 16, UiTheme.SOFT))
-	var note := UiTheme.label("Qualité graphique, jour / nuit, météo et sons : à l'étape 7.", 16, UiTheme.SOFT)
-	_content.add_child(note)
+	# Étape 7 : jour / nuit, météo, sons et qualité graphique.
+	UiTheme.row(_content, "Moment", _seg([[false, "Jour"], [true, "Nuit"]], SaveGame.pref("night"), func(v: Variant) -> void:
+		SaveGame.set_pref("night", v)
+		night_changed.emit()))
+	UiTheme.row(_content, "Météo", _seg(Weather.CHOICES, SaveGame.pref("weather"), func(v: Variant) -> void:
+		SaveGame.set_pref("weather", v)
+		weather_changed.emit()
+		render()))
+	var wl := UiTheme.label("Auto : le temps change pendant le match. La pluie mouille la piste : ça glisse. Pas de pluie dans le Dôme.", 16, UiTheme.SOFT)
+	wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	wl.custom_minimum_size = Vector2(560, 0)
+	_content.add_child(wl)
+	UiTheme.row(_content, "Sons", _seg([[true, "Oui"], [false, "Non"]], SaveGame.pref("sounds"), func(v: Variant) -> void:
+		SaveGame.set_pref("sounds", v)
+		Sound.set_sounds(v)
+		render()))
+	UiTheme.row(_content, "Musique", _seg([[true, "Oui"], [false, "Non"]], SaveGame.pref("music"), func(v: Variant) -> void:
+		SaveGame.set_pref("music", v)
+		Sound.set_music(v)
+		render()))
+
+	_content.add_child(UiTheme.title("Qualité graphique", 28))
+	var qs := HBoxContainer.new()
+	qs.add_theme_constant_override("separation", 6)
+	_q_preset_btns.clear()
+	for i in Quality.NAMES.size():
+		var b := UiTheme.button(Quality.NAMES[i], func() -> void:
+			Quality.use_preset(i)
+			_q_sync()
+			quality_changed.emit(), 18, 42)
+		b.toggle_mode = true
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		qs.add_child(b)
+		_q_preset_btns.append(b)
+	UiTheme.row(_content, "Préréglage", qs)
+	_q_sliders.clear()
+	_q_values.clear()
+	for sd in Quality.SLIDERS:
+		var k: String = sd[0]
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		var sl := HSlider.new()
+		sl.min_value = sd[2]
+		sl.max_value = sd[3]
+		sl.step = sd[4]
+		sl.value = Quality.value(k)
+		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sl.custom_minimum_size = Vector2(0, 30)
+		var val := UiTheme.label("", 17)
+		val.custom_minimum_size = Vector2(110, 0)
+		h.add_child(sl)
+		h.add_child(val)
+		sl.value_changed.connect(func(v: float) -> void:
+			if int(v) == Quality.value(k):
+				return
+			Quality.set_value(k, int(v))
+			_q_sync()
+			quality_changed.emit())
+		UiTheme.row(_content, sd[1], h)
+		_q_sliders[k] = sl
+		_q_values[k] = val
+	_q_note = UiTheme.label("", 16, UiTheme.SOFT)
+	_q_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_q_note.custom_minimum_size = Vector2(560, 0)
+	_content.add_child(_q_note)
+	_q_sync()
 	var tip := UiTheme.label("Clavier : flèches ou ZQSD pour conduire, Espace frein à main, C change de vue, E objet (Nawak), R remet sur les roues, Échap pause, Entrée lance le match.\nUn contact avec un adversaire est obligatoire toutes les 60 s. Propulsion : l'arrière décroche et les chocs arrière coupent la puissance. Traction : sous-vire et craint les chocs avant. 4x4 : meilleure motricité, pertes réparties.", 16, UiTheme.SOFT)
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip.custom_minimum_size = Vector2(560, 0)
 	_content.add_child(tip)
+
+
+## Boutons à choix unique : options = [[valeur, texte], ...] ; cb reçoit la valeur choisie.
+func _seg(options: Array, current: Variant, cb: Callable) -> HFlowContainer:
+	var f := UiTheme.flow()
+	for o in options:
+		var val: Variant = o[0]
+		var b := UiTheme.button(o[1], func() -> void: cb.call(val), 17, 40)
+		b.toggle_mode = true
+		b.button_pressed = val == current
+		b.custom_minimum_size.x = 90
+		f.add_child(b)
+	return f
+
+
+## Met à jour les curseurs et le préréglage affiché après un changement de qualité.
+func _q_sync() -> void:
+	var pi := Quality.preset_index()
+	for i in _q_preset_btns.size():
+		_q_preset_btns[i].set_pressed_no_signal(i == pi)
+	for k in _q_sliders:
+		var v := Quality.value(k)
+		(_q_sliders[k] as HSlider).set_value_no_signal(v)
+		(_q_values[k] as Label).text = Quality.text(k, v)
+	if _q_note:
+		_q_note.text = ("Réglages perso" if pi < 0 else "Préréglage " + Quality.NAMES[pi]) \
+			+ ". * = appliqué au prochain match. Les images par seconde s'affichent en haut à gauche pendant le match."
 
 
 func _unhandled_input(event: InputEvent) -> void:

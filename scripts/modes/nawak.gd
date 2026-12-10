@@ -163,10 +163,12 @@ func use_item(c: Car) -> void:
 	match k:
 		"fl":
 			c.fl_t = 3.5
+			Sound.play_at("flame", p, 1.2 if c.is_player else 0.8, 1.0, c)
 		"gr":
 			var f := L * 0.5 + 0.6
 			var pos := Vector3(p.x + sh * f, p.y + float(t["ride"]) + float(t["H"]) + 0.4, p.z + ch * f)
 			_gr.append({"m": _node(_mesh["gr"], pos), "o": c, "t": 0.0, "p": pos, "v": Vector3(v.x + sh * 17.0, 6.5, v.z + ch * 17.0)})
+			Sound.play_at("toss", pos, 0.8)
 		"pu":
 			var b := L * 0.5 + 2.4
 			_add_puddle(p.x - sh * b, p.z - ch * b, 2.8)
@@ -200,6 +202,7 @@ func use_item(c: Car) -> void:
 				if tg and tg.is_player and not c.is_player:
 					message.emit("Missile téléguidé sur toi !", true)
 			_ms.append(q)
+			Sound.play_at("launch", pos, 1.3 if c.is_player else 0.9)
 			var fx := Fx.inst
 			for i in 14:
 				fx.smoke.emit(pos - Vector3(sh, 0.0, ch) * 0.6, Vector3(-sh * randf_range(1.0, 4.0) + randf_range(-1.0, 1.0), randf_range(0.2, 1.2), -ch * randf_range(1.0, 4.0) + randf_range(-1.0, 1.0)),
@@ -351,6 +354,8 @@ func _step_boxes(dt: float) -> void:
 				b["t"] = BOX_RESPAWN
 				if c.is_player:
 					message.emit("Bonus : " + NAMES[c.item], true)
+					Sound.beep(880)
+					get_tree().create_timer(0.09, false).timeout.connect(Sound.beep.bind(1320))
 				break
 
 
@@ -429,6 +434,7 @@ func _step_tnt(dt: float) -> void:
 		var t: float = tn["t"]
 		if ceili(t) != ceili(prev) and t > 0.0:
 			(tn["lab"] as Label3D).text = str(maxi(1, ceili(t)))
+			Sound.beep(660)
 		# Clignote, de plus en plus vite.
 		var mi: MeshInstance3D = tn["m"]
 		mi.visible = sin(t * (34.0 if t < 1.0 else 12.0)) > -0.6
@@ -489,6 +495,7 @@ func _step_missiles(dt: float) -> void:
 		var o: Car = q["o"]
 		if hm and tg and tg.is_player and Car.sim_t - float(q["bp"]) > 0.32 and Vector2(tg.global_position.x - p.x, tg.global_position.z - p.z).length() < 45.0:
 			q["bp"] = Car.sim_t
+			Sound.beep(1500)
 		var hit := t > (5.5 if hm else 2.4) or arena.sdf(p.x, p.z) > -0.2 or p.y < arena.height_at(p.x, p.z) + 0.05
 		if not hit:
 			for c in cars:
@@ -517,6 +524,7 @@ func _step_missiles(dt: float) -> void:
 
 ## Explosion : souffle les voitures et les accessoires, abîme, feu, fumée, éclair.
 func boom(pos: Vector3, R: float, pw: float, o: Car) -> void:
+	Sound.boom(pos)
 	for c in cars:
 		var cp := c.global_position
 		var dx := cp.x - pos.x

@@ -63,6 +63,8 @@ func _init(count: int, shader: Shader, p_drag: float, tex: Texture2D = null) -> 
 
 ## Lance une particule. gravity > 0 : retombe et s'arrête au sol ; < 0 : monte et ralentit.
 func emit(pos: Vector3, vel: Vector3, life: float, size: float, grow: float, col: Color, gravity: float) -> void:
+	if Quality.particles < 1.0 and randf() > Quality.particles:
+		return                     # réglage Particules (étape 7)
 	var i := _i
 	_i = (i + 1) % n
 	_p[i] = pos

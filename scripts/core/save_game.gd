@@ -16,7 +16,9 @@ static func _defaults() -> Dictionary:
 		"profile": {"name": "", "helmet": 0xff6a13, "pts": 0, "owned": []},
 		"wins": {},
 		"cust": {},
-		"prefs": {"mode": "classic", "arena": 0, "vehicle": "rc", "opponents": 7, "difficulty": "medium"},
+		"prefs": {"mode": "classic", "arena": 0, "vehicle": "rc", "opponents": 7, "difficulty": "medium",
+			"night": false, "weather": "auto", "sounds": true, "music": true},
+		"quality": Quality.preset(1),
 	}
 
 

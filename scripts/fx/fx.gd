@@ -138,12 +138,13 @@ func _update_lights() -> void:
 		burning.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 			return cp.distance_squared_to(a["pos"]) < cp.distance_squared_to(b["pos"]))
 	var t := Car.sim_t
+	var on := Quality.value("li") >= 1          # réglage Éclairages : « Feux » ou « Tous »
 	for i in _lights.size():
 		var l := _lights[i]
-		if i >= burning.size():
+		if i >= burning.size() or not on:
 			l.visible = false
 			continue
 		var b: Dictionary = burning[i]
 		l.visible = true
 		l.global_position = b["pos"]
-		l.light_energy = float(b["power"]) * (2.2 + 0.8 * sin(t * 23.0 + i) + 0.5 * sin(t * 37.0)) * 0.6
+		l.light_energy = float(b["power"]) * (2.2 + 0.8 * sin(t * 23.0 + i) + 0.5 * sin(t * 37.0)) * (1.1 if Weather.night else 0.6)

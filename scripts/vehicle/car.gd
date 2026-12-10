@@ -46,6 +46,7 @@ var gear := 1             # -1 = marche arrière
 var rpm := 800.0
 var shift_t := 0.0
 var spin := 0.0           # patinage des roues motrices (0 à 2)
+var slip_r := 0.0         # glissade latérale de l'arrière (m/s), pour le bruit de dérapage
 var mis_t := 0.0          # ratés moteur
 var engine_load := 0.0
 var gnd := 1.0            # appui au sol (1 = poids normal)
@@ -93,6 +94,7 @@ var _pre_lv := Vector3.ZERO
 var _pre_av := Vector3.ZERO
 var _air_t := 0.0
 var _vy_min := 0.0
+var _bh_snd_t := -9.0
 ## Dégâts visuels : tôle, pièces, vitres, feu et fumée (étape 3).
 var damage: CarDamage
 var _label: Label3D
@@ -311,7 +313,8 @@ static func _sgn(v: float) -> float:
 
 
 func _surf(mm: float, tt: float) -> float:
-	return lerpf((1.0 - 0.3 * mm) * lerpf(1.0, mud_grip, mm), 1.3, tt) * grip
+	# Sol mouillé par la pluie (étape 7) : moins d'adhérence, surtout sur le goudron.
+	return lerpf((1.0 - 0.3 * mm) * lerpf(1.0, mud_grip, mm), 1.3, tt) * grip * (1.0 - Weather.wet * (0.1 + 0.12 * tt))
 
 
 func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
@@ -376,7 +379,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		_air_t += dt
 		_vy_min = minf(_vy_min, lv.y)
 	else:
-		if _air_t > 0.2 and -_vy_min > 7.5:
+		if _air_t > 0.2 and -_vy_min > 4.5:
 			land.call_deferred(-_vy_min)
 		_air_t = 0.0
 		_vy_min = 0.0
@@ -416,6 +419,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	var air0 := gnd < 0.05
 	if wet > 0.5 and not _in_pud and not air0:
 		_in_pud = true
+		Sound.play_at.call_deferred("splash", origin, 0.8)
 		av += up * (-1.0 if randf() < 0.5 else 1.0) * (1.2 + absf(lv.dot(xf.basis.z)) * 0.07)
 	elif wet < 0.1:
 		_in_pud = false
@@ -524,6 +528,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	var cap_r := sqrt(maxf(0.0, cap_rl * cap_rl - fx_r * fx_r)) * hbk * 1.2 + gnd
 	var fy_f := clampf(-nf * 13.0 * atan(vlat_f / maxf(absf(vlon_f), 3.0)), -cap_f, cap_f)
 	var fy_r := clampf(-nr * 14.0 * atan(vr_r / maxf(spd, 3.0)), -cap_r, cap_r)
+	slip_r = vr_r * gnd
 
 	# Les forces des pneus s'appliquent un peu au-dessus du sol (centre de roulis).
 	var lift := up * (hcg * (1.0 - ROLL_K))
@@ -618,6 +623,15 @@ func _physics_process(dt: float) -> void:
 			p.visible = not lost[i]
 	if Fx.inst and (fury or nawak):
 		_mode_fx(dt)
+	# Gerbes d'eau derrière les roues sur le goudron mouillé (étape 7).
+	if Fx.inst and Weather.wet > 0.3 and tar > 0.3 and gnd > 0.05:
+		var spd := Vector2(linear_velocity.x, linear_velocity.z).length()
+		if spd > 6.0 and randf() < dt * spd * 1.4:
+			var t: Dictionary = VehicleTypes.TYPES[type_id]
+			var v := linear_velocity
+			Fx.inst.smoke.emit(global_transform * Vector3(randf_range(-1.0, 1.0) * float(t["W"]) * 0.4, 0.15, -b),
+				Vector3(v.x * 0.35 + randf_range(-1.0, 1.0), randf_range(0.6, 1.6), v.z * 0.35 + randf_range(-1.0, 1.0)),
+				randf_range(0.4, 0.7), randf_range(0.3, 0.5), 1.6, Color(0.85, 0.88, 0.92, 0.22 * Weather.wet), 3.0)
 
 
 ## Flammes des modes : pots Fury, lance-flammes, voiture qui brûle, turbo.
@@ -748,6 +762,9 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZE
 func body_hit(p: Vector3, v: float) -> void:
 	if v <= 2.8:
 		return
+	if sim_t - _bh_snd_t > 0.18:
+		_bh_snd_t = sim_t
+		Sound.crash(2.0 + v * 1.2, global_position, VehicleTypes.TYPES[type_id]["cat"] == "truck")
 	if damage:
 		damage.on_body_hit(global_transform.affine_inverse() * p, v)
 	if not alive:
@@ -764,6 +781,7 @@ func body_hit(p: Vector3, v: float) -> void:
 
 ## Réception d'un saut sur les roues, v = vitesse verticale (m/s).
 func land(v: float) -> void:
+	Sound.crash(v * 1.1, global_position, VehicleTypes.TYPES[type_id]["cat"] == "truck")
 	if v <= 7.5 or not alive:
 		return
 	var d := (v - 7.5) * 1.5 / res
@@ -780,12 +798,14 @@ func tire(k: int, lv: int) -> void:
 	if lost[k] or lv <= tf[k]:
 		return
 	tf[k] = lv
+	Sound.pop(global_position)
 	if is_player:
 		notice.emit("Pneu crevé !" if lv == 1 else "Pneu arraché !")
 
 
 func lose_wheel(k: int) -> void:
 	lost[k] = true
+	Sound.crash(9.0, global_position, false)
 	if damage:
 		damage.on_lose_wheel(k)
 	if is_player:
