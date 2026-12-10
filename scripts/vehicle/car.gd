@@ -367,6 +367,8 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 			continue
 		var hp_pos: Vector3 = hit["position"]
 		var dist := from.distance_to(hp_pos)
+		if arena and hit["collider"] == arena.ground_body:
+			dist += arena.rut_at(hp_pos.x, hp_pos.z)    # ornières du match (gWh du jeu web)
 		var pen := ytop - dist + S0
 		w["y"] = ytop - dist + wr
 		var kk := k_a * (b if front else a)
