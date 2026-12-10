@@ -103,6 +103,12 @@ func scorch(pos: Vector3, r: float) -> void:
 		marks.scorch(pos.x, pos.z, r)
 
 
+## Efface les traces, ornières, brûlures et la terre retournée (nouveau match d'IA des menus).
+func clear_marks() -> void:
+	if marks:
+		marks.clear()
+
+
 ## Hauteur du sol sous un objet à l'altitude y : au Skatepark, le tablier d'un pont compte si
 ## l'objet est au-dessus (gAt du jeu web).
 func ground_y(x: float, z: float, y: float) -> float:

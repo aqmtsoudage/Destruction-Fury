@@ -162,18 +162,22 @@ static func shadow_size() -> int:
 	return SHADOW_SIZES[clampi(value("sh"), 0, 5)]
 
 
-## Applique résolution, anticrénelage et ombres (le reste est lu à la construction de l'arène
-## et des effets). Jeu web : MSAA sauf en Low, ombres PCF douces en High et xHigh, une seule
-## carte d'ombre de la taille du réglage Ombres.
+## Applique résolution, anticrénelage, filtrage anisotrope et ombres (le reste est lu à la
+## construction de l'arène et des effets). Jeu web : MSAA sauf en Low, ombres PCF douces en
+## High et xHigh, une seule carte d'ombre de la taille du réglage Ombres.
 static func apply_viewport(vp: Viewport, sun: DirectionalLight3D) -> void:
 	_cache()
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = res_scale()
 	vp.msaa_3d = Viewport.MSAA_DISABLED if level() == 0 else Viewport.MSAA_4X
+	# Filtrage anisotrope du sol comme le web : 16x en Textures 4K, 8x en High+, 4x sinon.
+	vp.anisotropic_filtering_level = (Viewport.ANISOTROPY_16X if value("tx") >= 3
+		else Viewport.ANISOTROPY_8X if hq() else Viewport.ANISOTROPY_4X)
 	var n := shadow_size()
 	if sun:
 		sun.shadow_enabled = n > 0
 	if n > 0:
 		RenderingServer.directional_shadow_atlas_set_size(n, true)
+		# Web : PCF doux en High+, PCF simple sinon (le tramage SOFT_VERY_LOW faisait du grain).
 		RenderingServer.directional_soft_shadow_filter_set_quality(
-			RenderingServer.SHADOW_QUALITY_SOFT_LOW if hq() else RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
+			RenderingServer.SHADOW_QUALITY_SOFT_LOW if hq() else RenderingServer.SHADOW_QUALITY_HARD)

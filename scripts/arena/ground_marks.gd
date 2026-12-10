@@ -9,7 +9,7 @@ extends Node
 ## Les traces sont dessinées par la carte graphique dans la peinture du sol (DrawableTexture2D
 ## initialisées avec les images de tools/gen_ground.py, shaders/ground_blit.gdshader) ; CHURN
 ## et RUT restent sur le processeur (petites grilles). Tout repart de zéro à chaque match
-## (l'arène est reconstruite).
+## (l'arène est reconstruite, ou clear() entre deux matchs d'IA des menus).
 ## Ombre de contact (blob.png) sous chaque voiture à l'endroit.
 
 const RQ := 4                 # cases d'ornière par mètre
@@ -105,6 +105,28 @@ func _drawable(src: Texture2D) -> DrawableTexture2D:
 	t.blit_rect(Rect2i(0, 0, gw, gh), src, Color.WHITE, 0, null)
 	t.generate_mipmaps()
 	return t
+
+
+## Efface tout ce que le match a laissé au sol (clearMatch du jeu web) : peinture d'origine,
+## terre retournée, ornières, touffes redressées.
+func clear() -> void:
+	var f: String = Arena.FILES[arena.kind]
+	for p in [[col_tex, "c"], [bump_tex, "b"]]:
+		var t: DrawableTexture2D = p[0]
+		t.blit_rect(Rect2i(0, 0, gw, gh), load("res://assets/arenas/ground/%s_%s.webp" % [f, p[1]]), Color.WHITE, 0, null)
+		t.generate_mipmaps()
+	churn.fill(0.0)
+	rut.fill(0.0)
+	flat_img.fill(Color.BLACK)
+	flat_tex.update(flat_img)
+	_prev.clear()
+	_n = 0
+	_col_dirty = false
+	_bump_dirty = false
+	_flat_dirty = false
+	# Les voitures du match précédent (et leurs ombres) viennent d'être retirées.
+	_blobs.clear()
+	_blob_op.clear()
 
 
 # ---------------------------------------------------------------- requêtes

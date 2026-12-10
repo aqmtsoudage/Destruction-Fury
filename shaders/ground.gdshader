@@ -57,14 +57,23 @@ vec2 rip_n(vec2 p, float f) {
 	vec2 u = (vec2(mod(f, 4.0), 3.0 - floor(f * 0.25)) + clamp(fract(p), vec2(0.004), vec2(0.996))) * 0.25;
 	return texture(ripples, fy(u)).rg * 2.0 - 1.0;
 }
-vec2 a_uv(vec2 p, vec2 o) { return fy((fract(p) * 0.984375 + 0.0078125) * 0.5 + o); }
+// Coordonnées dans une case de l'atlas (aUV du jeu web). Loin, le filtre lit aussi les texels
+// autour du point (h : empreinte du pixel dans l'atlas) ; quand elle dépasse la marge de la
+// case (1/128 de sa largeur), on garde le point assez loin du bord pour ne pas lire la case
+// voisine, sinon ses couleurs dessinent le quadrillage des répétitions (lignes claires).
+vec2 a_uv(vec2 p, vec2 o, float h) {
+	vec2 u = (fract(p) * 0.984375 + 0.0078125) * 0.5;
+	return fy(clamp(u, vec2(h), vec2(0.5 - h)) + o);
+}
 
 // Une case de l'atlas (macro PS du jeu web).
 void ps(float w, vec2 o, float t, vec3 pm, vec2 q1, vec2 q2, vec2 dx1, vec2 dy1, vec2 dx2, vec2 dy2, float bl,
 		inout vec3 al_s, inout vec3 nr_s, inout float ws) {
 	if (w > 0.01) {
-		vec2 a1 = a_uv(q1 / t, o), a2 = a_uv(q2 / t, o);
 		vec2 k = vec2(1.0, -1.0) * (0.4921875 / t);
+		float h1 = min(max(length(dx1 * k), length(dy1 * k)), 0.24);
+		float h2 = min(max(length(dx2 * k), length(dy2 * k)), 0.24);
+		vec2 a1 = a_uv(q1 / t, o, h1), a2 = a_uv(q2 / t, o, h2);
 		vec3 al = mix(textureGrad(atlas_albedo, a1, dx1 * k, dy1 * k).rgb, textureGrad(atlas_albedo, a2, dx2 * k, dy2 * k).rgb, bl);
 		vec3 nr = mix(textureGrad(atlas_normal, a1, dx1 * k, dy1 * k).rgb, textureGrad(atlas_normal, a2, dx2 * k, dy2 * k).rgb, bl);
 		al_s += w * pow(al, vec3(2.2)) / pm;
@@ -89,8 +98,14 @@ float cracks(vec2 p) {
 }
 
 void fragment() {
+	// Matériaux Low et Standard : le jeu web peint le sol à 8 pixels par mètre (6 dans le XL)
+	// au lieu de 12 (9) et dessine ses textures de détail deux fois plus petites ; on lit les
+	// mêmes images un peu plus floues (niveau de détail +0,585 = log2(12 / 8), +1 pour le
+	// détail), sinon le sol est plus fin et plus bruité que celui du jeu web.
+	float gb = hq ? 0.0 : 0.585;
+	float db = hq ? 0.0 : 1.0;
 	vec2 uvg = (wp.xz + g_origin) / g_size;
-	vec3 c = srgb_lin(texture(ground_col, uvg).rgb);
+	vec3 c = srgb_lin(texture(ground_col, uvg, gb).rgb);
 	vec4 rt = texture(ground_rt, uvg);
 	float v_tar = rt.g;
 	vec2 p = wp.xz;
@@ -129,8 +144,8 @@ void fragment() {
 	} else {
 		float lf = vn2(p * 0.13 + 3.0);
 		vec2 q = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * p;
-		vec3 dt = mix(texture(det_tex, fy(p / 2.3)).rgb, texture(det_tex, fy(q / 3.6 + 0.37)).rgb, smoothstep(0.3, 0.7, lf));
-		float as = texture(asp_tex, fy(p / 1.7)).r * 0.6 + texture(asp_tex, fy(q / 4.3)).r * 0.4;
+		vec3 dt = mix(texture(det_tex, fy(p / 2.3), db).rgb, texture(det_tex, fy(q / 3.6 + 0.37), db).rgb, smoothstep(0.3, 0.7, lf));
+		float as = texture(asp_tex, fy(p / 1.7), db).r * 0.6 + texture(asp_tex, fy(q / 4.3), db).r * 0.4;
 		g_h = dt.r * gr + dt.b * md * 0.7 + as * v_tar * 0.5;
 		float d = vn2(p * 1.7) * 0.5 + vn2(p * 4.3) * 0.3 + vn2(p * 11.0) * 0.2;
 		c *= mix(0.86 + 0.28 * d, 0.62 + 0.76 * as, v_tar);
@@ -139,8 +154,8 @@ void fragment() {
 		c *= mix(1.0, 0.68 + 0.64 * dt.b, md);
 		float fd = 1.0 - smoothstep(5.0, 24.0, dist);
 		vec2 r2 = mat2(vec2(0.6, 0.8), vec2(-0.8, 0.6)) * p;
-		vec3 mi = texture(det_tex, fy(r2 / 0.85 + 0.13)).rgb;
-		float am = texture(asp_tex, fy(r2 / 0.55 + 0.71)).r;
+		vec3 mi = texture(det_tex, fy(r2 / 0.85 + 0.13), db).rgb;
+		float am = texture(asp_tex, fy(r2 / 0.55 + 0.71), db).r;
 		vec3 gc = c * mix(1.0, 0.6 + 0.8 * mi.r, fd * 0.7);
 		vec3 mc = c * mix(1.0, 0.65 + 0.7 * mi.b, fd * 0.7);
 		vec3 ac = c * mix(1.0, 0.75 + 0.5 * am, fd * 0.8);
@@ -177,9 +192,9 @@ void fragment() {
 
 	// Relief : carte de bosses (bumpScale 0,05) comme three.js (dHdxy_fwd, perturbNormalArb).
 	vec2 dstx = dFdx(uvg), dsty = dFdy(uvg);
-	float hll = 0.05 * texture(ground_bump, uvg).r;
-	float dbx = 0.05 * texture(ground_bump, uvg + dstx).r - hll + dFdx(g_h) * (hq ? 0.036 : 0.022);
-	float dby = 0.05 * texture(ground_bump, uvg + dsty).r - hll + dFdy(g_h) * (hq ? 0.036 : 0.022);
+	float hll = 0.05 * texture(ground_bump, uvg, gb).r;
+	float dbx = 0.05 * texture(ground_bump, uvg + dstx, gb).r - hll + dFdx(g_h) * (hq ? 0.036 : 0.022);
+	float dby = 0.05 * texture(ground_bump, uvg + dsty, gb).r - hll + dFdy(g_h) * (hq ? 0.036 : 0.022);
 	vec3 n = normalize(NORMAL);
 	vec3 sx = dFdx(VERTEX), sy = dFdy(VERTEX);
 	vec3 r1 = cross(sy, n), r2 = cross(n, sx);
