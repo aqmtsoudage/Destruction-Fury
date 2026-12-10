@@ -349,7 +349,7 @@ func _mp() -> void:
 		if Net.status != "":
 			_content.add_child(_wrap(UiTheme.label(Net.status, 17, UiTheme.ORG)))
 		_content.add_child(_wrap(UiTheme.label("Si ça ne se connecte pas : autorise « Destruction Fury » (ou Godot) dans le pare-feu "
-			+ "de Windows sur l'ordinateur qui héberge (port UDP %d). Par Internet, l'hôte doit ouvrir ce port sur sa box." % Net.PORT, 14, UiTheme.SOFT)))
+			+ "de l'ordinateur qui héberge, Windows ou macOS (port UDP %d). Par Internet, l'hôte doit ouvrir ce port sur sa box." % Net.PORT, 14, UiTheme.SOFT)))
 		return
 	if Net.connecting():
 		_content.add_child(UiTheme.label(Net.status, 20))

@@ -1,9 +1,11 @@
 # Destruction-Fury
-Destruction Fury ! — destruction derby 3D arcade sous Godot 4.7 (PC : Windows, Linux, macOS ; Android abandonné). 12 véhicules déformables, 5 arènes, modes Classique, Fury et Nawak, IA, multijoueur, réglages graphiques Low à xHigh.
+Destruction Fury ! — destruction derby 3D arcade sous Godot 4.7 (PC : Windows, Linux ; Mac : macOS Intel et Apple Silicon ; Android abandonné). 12 véhicules déformables, 5 arènes, modes Classique, Fury et Nawak, IA, multijoueur, réglages graphiques Low à xHigh.
 
 ## Lancer le jeu
 
 Ouvrir `project.godot` avec Godot 4.7 (GDScript, rendu Mobile), puis F5. Les 8 étapes du plan de portage (`Destruction Fury - portage Godot.txt`) sont faites.
+
+Le jeu web d'origine et ses fichiers (textures, sons, véhicules) sont dans `Destruction Fury ! (1).zip`. Les scripts Blender qui ont fabriqué les textures et les véhicules sont dans `tools/blender/` (voir son README).
 
 ## Étape 8 : multijoueur
 
