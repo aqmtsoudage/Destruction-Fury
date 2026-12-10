@@ -41,6 +41,7 @@ var _sb_acc := 0.0
 var _seed := 0.0
 
 var _g_clean := Vector4.ZERO
+var rt := -1.0                     # haut du coffre (m), -1 si inconnu
 var tail_mat: StandardMaterial3D        # feux arrière propres à la voiture (HQ : feux stop)
 ## Couleur du caisson des camions (cargo du jeu web, l. 2108).
 var cargo_color := Color.hex(0xd2cab6ff)
@@ -107,6 +108,12 @@ func setup(p_car: Car, model: Node3D) -> void:
 			var d := _make_def(mi, Vector3.ZERO)
 			if key == "paint":
 				body = d
+			if key == "paint" or key == "cargo":
+				# Haut du coffre mesuré (_rt du jeu web) : hauteur de l'aileron du garage.
+				var hl := float(_t["L"]) * 0.5
+				for v in (d["pos"] as PackedVector3Array):
+					if v.z < -hl + 0.75 and absf(v.x) < 0.45 and v.y > rt:
+						rt = v.y
 			var bb := mi.mesh.get_aabb()
 			aabb = bb if first else aabb.merge(bb)
 			first = false
@@ -151,6 +158,16 @@ func add_part(node: Node3D, zone: int, th: float, r: float, off := Callable()) -
 	if off.is_valid():
 		p["off"] = off
 	_parts.append(p)
+
+
+## Ajoute un phare (rampe de phares du garage) : il s'éteint avec ceux de son côté.
+func add_light(mi: MeshInstance3D, front: bool) -> void:
+	_lights.append({"mi": mi, "front": front, "off": false})
+
+
+## Phares et feux : [{mi, front, off}].
+func lights() -> Array[Dictionary]:
+	return _lights
 
 
 # ================================================================ maillages déformables
@@ -572,7 +589,7 @@ func glass(zone: int, nb: float) -> void:
 func _check_parts() -> void:
 	var zd: Array = car.zd
 	for p in _parts:
-		if p["done"]:
+		if p["done"] or not is_instance_valid(p["m"]):
 			continue
 		var lv: float = zd[p["z"]]
 		if p.has("z2"):

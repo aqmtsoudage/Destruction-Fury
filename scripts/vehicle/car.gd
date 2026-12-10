@@ -215,6 +215,8 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 		damage.paint.set_shader_parameter("rust_amount", 1.0)
 	elif nawak:
 		ModeKit.build_eyes(self)
+	if Weather.night:
+		CarExtras.beams(self)
 
 
 func _build_collision(t: Dictionary, m: Dictionary) -> void:
@@ -316,6 +318,7 @@ func _build_wheels(t: Dictionary) -> void:
 			w["nodes"].append(pivot)
 			w["tires"].append(tm)
 		wheels.append(w)
+	CarExtras.underbody(self)
 
 
 static var _spikes := {}

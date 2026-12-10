@@ -162,8 +162,10 @@ static func build_eyes(car: Car) -> void:
 		var k := KitMesh.new()
 		for sx in [-1.0, 1.0]:
 			var c0 := Vector3(sx * 0.19, ey, ez)
-			k.sphere(c0, Vector3(0.15, 0.17, 0.11), Color(0.97, 0.97, 0.95, 0.3))
-			k.sphere(c0 + Vector3(sx * 0.035, -0.03, 0.08), Vector3.ONE * 0.065, Color(0.02, 0.02, 0.02, 0.2), 8, 5)
+			k.metal = 0.0
+			k.sphere(c0, Vector3(0.15, 0.1725, 0.1125), Color(1.0, 1.0, 1.0, 0.25))
+			k.metal = -1.0
+			k.sphere(c0 + Vector3(sx * 0.035, -0.03, 0.1), Vector3.ONE * 0.065, KitMesh.DARK, 8, 5)
 		_cache[key] = k.commit()
 	var mi := _mi(car, _cache[key], false)
 	car.damage.add_part(mi, 0, 20.0, 0.12)
