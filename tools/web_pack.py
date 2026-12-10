@@ -4,7 +4,8 @@
 Usage : python3 tools/web_pack.py <dossier de l'export Web> <dossier de sortie>
 
 L'hébergeur limite chaque fichier à 32 Mo : le moteur (index.wasm, ~40 Mo) et les données du
-jeu (index.pck) sont compressés en gzip puis découpés en morceaux (index.wasm.gz.0, .1…).
+jeu (index.pck) sont compressés en gzip puis découpés en morceaux (index.wasm.z0, .z1… ; pas d'extension .gz, que l'hébergeur pourrait
+décompresser lui-même).
 Un petit script ajouté à index.html intercepte les fetch() du chargeur de Godot pour ces deux
 fichiers : il enchaîne les morceaux et les décompresse au fil du téléchargement
 (DecompressionStream, Safari 16.4+ / Chrome 80+ / Firefox 113+). La barre de progression de
@@ -47,7 +48,7 @@ LOADER = """<script>
 							ctrl.close();
 							return;
 						}
-						const r = await realFetch(name + '.gz.' + i++);
+						const r = await realFetch(name + '.z' + i++);
 						if (!r.ok) {
 							throw new Error('Téléchargement impossible : ' + name + ' (' + r.status + ')');
 						}
@@ -87,7 +88,7 @@ def main() -> None:
 			z = gzip.compress(data, compresslevel=9, mtime=0)
 			n = (len(z) + PART - 1) // PART
 			for k in range(n):
-				with open(os.path.join(dst, "%s.gz.%d" % (f, k)), "wb") as o:
+				with open(os.path.join(dst, "%s.z%d" % (f, k)), "wb") as o:
 					o.write(z[k * PART:(k + 1) * PART])
 			parts[f] = {"n": n, "type": BIG[f], "size": len(data)}
 			print("%s : %.1f Mo -> %.1f Mo en %d morceau(x)" % (f, len(data) / 1e6, len(z) / 1e6, n))
