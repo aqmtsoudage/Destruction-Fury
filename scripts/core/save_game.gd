@@ -17,7 +17,7 @@ static func _defaults() -> Dictionary:
 		"wins": {},
 		"cust": {},
 		"prefs": {"mode": "classic", "arena": 0, "vehicle": "rc", "opponents": 7, "difficulty": "medium",
-			"night": false, "weather": "auto", "sounds": true, "music": true},
+			"night": false, "weather": "auto", "sounds": true, "music": true, "mpbots": 4, "mpip": ""},
 		"quality": Quality.preset(1),
 	}
 

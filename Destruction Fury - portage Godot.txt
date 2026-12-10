@@ -5,7 +5,7 @@ CONCEPT
 -------
 Destruction derby 3D en arcade : le dernier véhicule encore capable de rouler gagne.
 Un contact avec un adversaire est obligatoire toutes les 60 s. Points et éliminations comptent.
-Plateformes visées : Android (Galaxy A34) et PC.
+Plateformes visées : PC (Windows). Android (Galaxy A34) abandonné le 9 décembre 2026.
 
 
 CONTENU DU JEU ACTUEL
@@ -57,7 +57,8 @@ Progression
 
 Multijoueur
   - Téléphones et PC ensemble, avec ou sans bots.
-  - Il passe aujourd'hui par Claude et doit être entièrement refait avec le réseau de Godot.
+  - Il passait par Claude dans le jeu web ; refait à l'étape 8 avec le réseau de Godot (ENet) :
+    un joueur héberge (port UDP 7777), les autres entrent son adresse IP. PC uniquement.
 
 Contrôles
   - Tactile : à gauche, glisser pour braquer ; à droite, gaz, frein
@@ -96,7 +97,7 @@ CHOIX TECHNIQUES CONSEILLÉS
       iPhone : demande un Mac avec Xcode et un compte développeur Apple.
 
 
-PLAN PAR ÉTAPES (tester sur l'A34 à chaque étape)
+PLAN PAR ÉTAPES (tester sur le PC à chaque étape ; Android abandonné)
 -------------------------------------------------
   1. Prototype : Stade, une voiture pilotable, la physique et la caméra.
      Valider la fluidité sur l'A34.
@@ -107,3 +108,12 @@ PLAN PAR ÉTAPES (tester sur l'A34 à chaque étape)
   6. Interface : menus, garage, pilote, boutique et sauvegarde.
   7. Finitions : réglages de qualité et son.
   8. En ligne : multijoueur.
+
+
+ÉTAT DU PORTAGE (10 décembre 2026)
+----------------------------------
+  - Les 8 étapes sont faites et fusionnées dans main (PR 2 à 9).
+  - PC de test : portable, Intel UHD intégrée, 7,7 Go de RAM, Godot 4.7.2, rendu Mobile.
+    Stade XL à 20 voitures : 20 à 25 i/s après l'étape 7, avant la correction du ciel (étape 8).
+  - Pas repris : l'herbe en relief du jeu web (trop lourde pour une puce intégrée).
+  - Le détail de chaque étape est dans README.md.

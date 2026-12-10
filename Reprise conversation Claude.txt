@@ -1,0 +1,45 @@
+REPRISE DU PROJET « DESTRUCTION FURY ! » (portage Godot)
+=========================================================
+À coller au début d'une nouvelle conversation avec Claude (Claude Code de préférence,
+avec accès au dépôt GitHub).
+
+QUI JE SUIS ET COMMENT ME RÉPONDRE
+- Je débute sur Godot. Explique simplement, en français.
+- Réponses courtes. Fais strictement ce que je demande, sans étapes en plus,
+  sans récapitulatif final.
+- Ne crée pas de fichier ou de document sans que je le demande.
+
+LE PROJET
+- Destruction derby 3D arcade porté d'un jeu web (Three.js, un seul index.html) vers Godot.
+- Dépôt GitHub : https://github.com/aqmtsoudage/Destruction-Fury (branche main).
+  Il faut donner à Claude l'accès à ce dépôt (connexion GitHub + application Claude).
+- Consignes et plan en 8 étapes : fichier « Destruction Fury - portage Godot.txt » à la
+  racine du dépôt. Détail de chaque étape : README.md.
+- Le jeu web d'origine est copié dans reference/web/index.html. Le zip complet (textures tex/,
+  sons snd/, veh/cars.json) n'est pas dans le dépôt : je le joindrai si besoin.
+
+ÉTAT AU 10 DÉCEMBRE 2026
+- Étapes 1 à 7 fusionnées dans main (PR 2 à 8).
+- Étape 8 (multijoueur) : PR 9, à tester puis fusionner. Elle contient aussi :
+  IA des adversaires réparée (immobiles en Classique et Fury depuis l'étape 5),
+  correction d'un ralentissement (ciel recalculé à chaque image par la météo),
+  usure / boue / passages de roue sur la carrosserie (rattrapage du jeu web).
+- Android abandonné : PC uniquement (Windows).
+- Pas porté : l'herbe en relief du jeu web (trop lourde pour mon PC).
+
+MON PC DE TEST
+- Portable, Intel UHD Graphics intégrée, 7,7 Go de RAM.
+- Godot 4.7.2 (version .NET installée, mais le jeu est en GDScript), rendu Mobile.
+- Stade XL à 20 voitures : 20 à 25 images/s après l'étape 7 (avant la correction de la PR 9).
+
+CHOIX TECHNIQUES
+- Godot 4.7, GDScript, rendu Mobile, physique Jolt à 120 Hz.
+- Voitures : RigidBody3D avec suspension par rayons codée à la main (scripts/vehicle/car.gd).
+- Toute la scène est construite par le code (scripts/main.gd) ; menus dans scripts/ui/.
+- Sauvegarde : user://sauvegarde.json (scripts/core/save_game.gd).
+- Autoloads : Controls, Sound, Net (multijoueur ENet, port UDP 7777).
+- Les fichiers .import et .uid ne sont pas versionnés (sauf assets/textures/carwear.png.import).
+- Tests sans affichage possibles : Godot 4.7.2 Linux avec --headless et un script -s.
+
+PROCHAINE ÉTAPE
+- Tester la PR 9 sur deux PC du même réseau, me dire si ça marche, puis la fusionner.

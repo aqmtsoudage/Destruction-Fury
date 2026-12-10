@@ -1,3 +1,4 @@
+class_name Main
 extends Node3D
 ## Étapes 2 à 4 du portage : un match dans une des 5 arènes contre des adversaires pilotés par l'IA.
 ## Collisions entre voitures et contre le mur, dégâts par zone, élimination,
@@ -9,6 +10,8 @@ extends Node3D
 ## Les choix et la progression sont enregistrés (save_game.gd).
 ## Étape 7 : réglages de qualité (quality.gd), sons et musique (autoload Sound), jour / nuit
 ## et météo (weather.gd).
+## Étape 8 : multijoueur (autoload Net) : voitures des autres joueurs et bots de l'hôte
+## reçus par le réseau, départ commun, joueurs qui quittent.
 ## Toute la scène est construite ici par le code (scenes/main.tscn ne contient que ce nœud).
 
 # ---------------------------------------------------------------- réglages du match
@@ -66,12 +69,25 @@ var item_label: Label
 var weather: Weather
 var sun: DirectionalLight3D
 var _probe: ReflectionProbe
+## Multijoueur : ordinateur (id réseau) qui calcule chaque voiture, par indice dans cars.
+var owners: Array[int] = []
+var net := false
 
 
 func _ready() -> void:
 	randomize()
 	Car.sim_t = 0.0
+	net = Net.game != null and skip_menu
+	if Net.game != null and not net:
+		Net.leave_match()
 	_load_prefs()
+	Weather.force = {}
+	if net:
+		var g: Dictionary = Net.game
+		arena_kind = clampi(int(g["ar"]), 0, 4)
+		game_mode = g["md"] if ["classic", "fury", "nawak"].has(g["md"]) else "classic"
+		difficulty = g["df"] if VehicleTypes.DIFFS.has(g["df"]) else "medium"
+		Weather.force = {"wx": g["wx"], "night": g["night"]}
 	if not skip_menu:
 		_show_menu()
 		return
@@ -188,8 +204,12 @@ func _start_match() -> void:
 	cam.make_current()
 
 	_build_ui()
-	_big("3")
-	Sound.beep(440)
+	if net:
+		_big("En attente des autres joueurs…", 0.0, 40)
+		Net.match_loaded(self)
+	else:
+		_big("3")
+		Sound.beep(440)
 	Sound.match_start(cars, player)
 	weather.running = true
 	weather.message.connect(_feed)
@@ -198,6 +218,9 @@ func _start_match() -> void:
 # ---------------------------------------------------------------- mise en place
 
 func _spawn_cars() -> void:
+	if net:
+		_spawn_net()
+		return
 	var n := clampi(opponents, 1, arena.data.max_cars - 1) + 1
 	var ids: Array = VehicleTypes.TYPES.keys()
 	var pool: Array = []
@@ -230,6 +253,7 @@ func _spawn_cars() -> void:
 			car.pw = VehicleTypes.DIFFS[difficulty]["pw"]
 		if car.nawak:
 			car.pw *= 1.25
+		if not is_p:
 			car.ai = AIDriver.new(car, arena, difficulty)
 		car.hold = true
 		add_child(car)
@@ -247,6 +271,116 @@ func _spawn_cars() -> void:
 		cars.append(car)
 		if is_p:
 			player = car
+
+
+## Multijoueur : les joueurs du salon (dans l'ordre des id réseau), puis les bots de l'hôte.
+func _spawn_net() -> void:
+	var g: Dictionary = Net.game
+	var pl: Array = g["pl"]
+	var bt: Array = g["bt"]
+	var n := pl.size() + bt.size()
+	var me := Net.my_id()
+	for i in n:
+		var car := Car.new()
+		car.net_idx = i
+		var own := 1
+		if i < pl.size():
+			own = int(pl[i])
+			var info: Dictionary = Net._clean_info(g["info"][pl[i]])
+			var e: Dictionary = info["lv"][game_mode]
+			var liv: Dictionary = e["liv"]
+			car.is_player = own == me
+			car.difficulty = "medium"
+			car.driver_name = info["n"]
+			car.setup(info["ty"], arena, Shop.color(liv["base"]), game_mode)
+			Livery.apply(car, liv, e["num"])
+			ShopKit.build(car, e["kit"], liv)
+		else:
+			var b: Dictionary = bt[i - pl.size()]
+			var liv: Dictionary = b["liv"]
+			var ty: String = b["t"] if VehicleTypes.TYPES.has(b["t"]) else "x4"
+			car.difficulty = difficulty
+			car.driver_name = str(b["n"]).left(20)
+			car.setup(ty, arena, Shop.color(int(liv["base"])), game_mode)
+			Livery.apply(car, liv, int(b["num"]))
+			if liv.get("sk", "") != "":
+				ShopKit.build(car, [], liv)
+			car.pw = VehicleTypes.DIFFS[difficulty]["pw"]
+		owners.append(own)
+		car.remote = own != me
+		if car.nawak:
+			car.pw *= 1.25
+		if not car.is_player and not car.remote:
+			car.ai = AIDriver.new(car, arena, difficulty)
+		car.hold = true
+		add_child(car)
+		if not car.is_player:
+			car.add_name_label()
+		var ang := -PI * 0.5 + float(i) / n * TAU
+		var x := cos(ang) * arena.data.half_x * 0.7
+		var z := sin(ang) * arena.data.half_z * 0.64
+		car.global_transform = Transform3D(Basis(Vector3.UP, atan2(-x, -z)), Vector3(x, arena.height_at(x, z) + 0.15, z))
+		car.reset_physics_interpolation()
+		car.eliminated.connect(_on_eliminated)
+		car.notice.connect(func(t: String) -> void: _feed(t, true))
+		cars.append(car)
+		if car.is_player:
+			player = car
+	Net.message.connect(_on_net_message)
+
+
+func _on_net_message(t: String) -> void:
+	if feed_box:
+		_feed(t, false)
+
+
+## Indices des voitures calculées par cet ordinateur (sa voiture, et les bots pour l'hôte).
+func net_my_indices() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for i in cars.size():
+		if not cars[i].remote:
+			out.append(i)
+	return out
+
+
+func owner_of(i: int) -> int:
+	return owners[i] if i < owners.size() else -1
+
+
+## Un joueur a quitté : sa voiture (et les bots, si c'était l'hôte) est HS.
+func net_peer_left(id: int) -> void:
+	for i in cars.size():
+		if owner_of(i) == id and cars[i].alive:
+			cars[i].die()
+
+
+func net_host_left() -> void:
+	net_peer_left(1)
+
+
+func net_cars_gone(idx: PackedInt32Array) -> void:
+	var from := multiplayer.get_remote_sender_id()
+	for i in idx:
+		if i >= 0 and i < cars.size() and owner_of(i) == from and cars[i].alive:
+			cars[i].die()
+
+
+## Objets Nawak des autres ordinateurs.
+func net_event(from: int, kind: String, a: int, b: String) -> void:
+	if nawak == null:
+		return
+	if kind == "bx":
+		nawak.box_taken(a)
+	elif kind == "use" and a >= 0 and a < cars.size() and owner_of(a) == from and Nawak.NAMES.has(b):
+		var c: Car = cars[a]
+		if c.alive:
+			c.item = b
+			nawak.use_item(c)
+
+
+func _exit_tree() -> void:
+	if net and Net.main == self:
+		Net.leave_match()
 
 
 func _build_environment() -> void:
@@ -480,8 +614,11 @@ func _on_eliminated(c: Car, by: Car, dq: bool) -> void:
 func _toggle_pause() -> void:
 	if res_panel and res_panel.visible:
 		return
-	get_tree().paused = not get_tree().paused
-	pause_panel.visible = get_tree().paused
+	if net:
+		pause_panel.visible = not pause_panel.visible       # en ligne, le match continue
+	else:
+		get_tree().paused = not get_tree().paused
+		pause_panel.visible = get_tree().paused
 	if pause_panel.visible:
 		(pause_panel.find_child("Reprendre", true, false) as Button).grab_focus()
 
@@ -489,11 +626,18 @@ func _toggle_pause() -> void:
 func _to_menu(screen := "home") -> void:
 	get_tree().paused = false
 	skip_menu = false
+	if net:
+		Net.leave_match()
+		if Net.online():
+			screen = "mp"
 	MainMenu.start_screen = screen
 	get_tree().reload_current_scene()
 
 
 func _replay() -> void:
+	if net:
+		_to_menu("mp")             # en ligne, l'hôte relance depuis le salon
+		return
 	get_tree().paused = false
 	skip_menu = true
 	get_tree().reload_current_scene()
@@ -649,6 +793,9 @@ func _physics_process(dt: float) -> void:
 	if state == State.MENU:
 		return
 	Car.sim_t += dt
+	if state == State.COUNT and net and not Net.go_received:
+		Car.sim_t = 0.0
+		return
 	if state == State.COUNT:
 		count -= dt
 		var nb := ceili(count)
@@ -691,9 +838,10 @@ func _process_contacts() -> void:
 			var other: Object = c["other"]
 			if other is Car:
 				# Chaque paire est vue par les deux voitures : on ne la traite qu'une fois.
-				if p.get_instance_id() < other.get_instance_id():
+				# (Une voiture d'un autre ordinateur ne relève pas ses contacts.)
+				if (other as Car).remote or p.get_instance_id() < other.get_instance_id():
 					_car_hit(p, other as Car, c)
-			elif not (other is RigidBody3D):     # les bottes de paille et plots ne font pas de dégâts
+			elif not (other is RigidBody3D) and not p.remote:   # les bottes de paille et plots ne font pas de dégâts
 				_world_hit(p, c)
 
 
@@ -782,7 +930,7 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 func _rules() -> void:
 	var last: Car = null
 	for c in cars:
-		if c.alive:
+		if c.alive and not c.remote:
 			if c.hp <= 0.0:
 				c.die()
 			elif state != State.COUNT and state != State.END and Car.sim_t - c.last_hit_t > NO_HIT_LIMIT:

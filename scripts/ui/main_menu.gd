@@ -87,6 +87,9 @@ func _init() -> void:
 func _ready() -> void:
 	SaveGame.load_game()
 	_cat = VehicleTypes.TYPES[SaveGame.pref("vehicle")]["cat"]
+	Net.lobby_changed.connect(func() -> void:
+		if screen == "mp":
+			render())
 	var sc := start_screen
 	start_screen = "home"
 	go(sc)
@@ -107,6 +110,8 @@ func go(sc: String) -> void:
 	var was_garage := screen == "garage"
 	screen = sc
 	_pending = {}
+	if sc == "mp":
+		Net.send_info()          # véhicule ou garage peut-être changé depuis
 	render()
 	_scroll.scroll_vertical = 0
 	if was_garage != (sc == "garage"):
@@ -125,6 +130,7 @@ func render() -> void:
 		"garage": _garage()
 		"pilot": _pilot()
 		"set": _settings()
+		"mp": _mp()
 	_restore_scroll.call_deferred(keep)
 
 
@@ -159,7 +165,7 @@ func _home() -> void:
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
 	for e in [["Garage", "Peinture, kits et boutique", "garage"], ["Pilote", "Ton personnage et tes points", "pilot"],
-			["Multijoueur", "Arrive à l'étape 8 (en ligne)", ""], ["Paramètres", "Difficulté et commandes", "set"]]:
+			["Multijoueur", "En réseau, avec ou sans bots", "mp"], ["Paramètres", "Difficulté et commandes", "set"]]:
 		var target: String = e[2]
 		var b := UiTheme.button("%s\n%s" % [e[0], e[1]], func() -> void: go(target), 17, 74)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -310,6 +316,121 @@ func _stepper(text: String, val: int, lo: int, hi: int, cb: Callable) -> HBoxCon
 	p.custom_minimum_size.x = 44
 	h.add_child(p)
 	return h
+
+
+# ---------------------------------------------------------------- multijoueur (étape 8)
+
+var _ip_edit: LineEdit
+
+
+func _mp() -> void:
+	_bar("Multijoueur")
+	if not Net.online() and not Net.connecting():
+		_content.add_child(_wrap(UiTheme.label("Jouez à plusieurs sur le même réseau (box, wifi). Un joueur héberge, "
+			+ "les autres entrent son adresse IP. Chacun choisit son véhicule dans Jouer et son look au Garage.", 17, UiTheme.SOFT)))
+		var h := UiTheme.cta("HÉBERGER UNE PARTIE", func() -> void: Net.host(), 26, 60)
+		_content.add_child(h)
+		h.grab_focus.call_deferred()
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		_ip_edit = LineEdit.new()
+		_ip_edit.placeholder_text = "Adresse IP de l'hôte (ex. 192.168.1.20)"
+		_ip_edit.text = str(SaveGame.pref("mpip"))
+		_ip_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_ip_edit.custom_minimum_size = Vector2(0, 46)
+		_ip_edit.add_theme_font_size_override("font_size", 20)
+		var do_join := func(_t := "") -> void:
+			SaveGame.set_pref("mpip", _ip_edit.text.strip_edges())
+			Net.join(_ip_edit.text)
+		_ip_edit.text_submitted.connect(do_join)
+		row.add_child(_ip_edit)
+		row.add_child(UiTheme.button("Rejoindre", do_join, 20, 46))
+		_content.add_child(row)
+		if Net.status != "":
+			_content.add_child(_wrap(UiTheme.label(Net.status, 17, UiTheme.ORG)))
+		_content.add_child(_wrap(UiTheme.label("Si ça ne se connecte pas : autorise « Destruction Fury » (ou Godot) dans le pare-feu "
+			+ "de Windows sur l'ordinateur qui héberge (port UDP %d). Par Internet, l'hôte doit ouvrir ce port sur sa box." % Net.PORT, 14, UiTheme.SOFT)))
+		return
+	if Net.connecting():
+		_content.add_child(UiTheme.label(Net.status, 20))
+		_content.add_child(UiTheme.button("Annuler", func() -> void: Net.leave(), 18, 44))
+		return
+	var host := Net.is_host()
+	if host:
+		var ips := Net.local_ips()
+		_content.add_child(_wrap(UiTheme.label("Ton adresse IP à donner aux autres : %s" % (", ".join(ips) if not ips.is_empty() else "introuvable"), 20, UiTheme.ORG)))
+	elif Net.status != "":
+		_content.add_child(_wrap(UiTheme.label(Net.status, 17, UiTheme.SOFT)))
+	var c: Dictionary = Net.cfg
+	var mdn := {"classic": "Classique", "fury": "Fury", "nawak": "Nawak"}
+	if not c.is_empty():
+		_content.add_child(UiTheme.label("Arène %s · mode %s · %d bots%s" % [Arena.TITLES[int(c["ar"])], mdn.get(c["md"], "?"),
+			int(c["bots"]), "" if host else " (choisis par l'hôte)"], 18))
+	# Joueurs du salon.
+	var ids: Array = Net.players.keys()
+	ids.sort()
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 4)
+	for id in ids:
+		var p: Dictionary = Net.players[id]
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 10)
+		var dot := ColorRect.new()
+		dot.color = Shop.color(int(p.get("hc", 0xff6a13)))
+		dot.custom_minimum_size = Vector2(16, 16)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		r.add_child(dot)
+		var ty: String = p.get("ty", "x4")
+		var tn: String = VehicleTypes.TYPES[ty]["name"] if VehicleTypes.TYPES.has(ty) else "?"
+		var tag := (" (toi)" if int(id) == Net.my_id() else "") + (" · hôte" if int(id) == 1 else "")
+		r.add_child(UiTheme.label("%s%s — %s" % [p.get("n", "Pilote"), tag, tn], 19))
+		list.add_child(r)
+	_content.add_child(list)
+	_content.add_child(UiTheme.label("Ton véhicule et ton look se changent dans Jouer et Garage.", 14, UiTheme.SOFT))
+	if host:
+		var md := HBoxContainer.new()
+		md.add_theme_constant_override("separation", 6)
+		for m in MODES:
+			var id: String = m[0]
+			var b := UiTheme.button(m[1], func() -> void:
+				SaveGame.set_pref("mode", id)
+				Net.send_info(), 17, 40)
+			b.toggle_mode = true
+			b.button_pressed = id == mode()
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			md.add_child(b)
+		UiTheme.row(_content, "Mode", md)
+		var ar := HBoxContainer.new()
+		ar.add_theme_constant_override("separation", 6)
+		for i in Arena.TITLES.size():
+			var k := i
+			var b := UiTheme.button(Arena.TITLES[i], func() -> void:
+				SaveGame.set_pref("arena", k)
+				Net.send_info(), 16, 40)
+			b.toggle_mode = true
+			b.button_pressed = i == int(SaveGame.pref("arena"))
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ar.add_child(b)
+		UiTheme.row(_content, "Arène", ar)
+		var bottom := HBoxContainer.new()
+		bottom.add_theme_constant_override("separation", 10)
+		var maxb := Net.max_cars(int(SaveGame.pref("arena"))) - 1
+		bottom.add_child(_stepper("Bots", clampi(int(SaveGame.pref("mpbots")), 0, maxb), 0, maxb, func(v: int) -> void:
+			SaveGame.set_pref("mpbots", v)
+			Net.send_info()))
+		var go_b := UiTheme.cta("LANCER LA PARTIE", func() -> void: Net.start_game(), 26, 60)
+		go_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bottom.add_child(go_b)
+		_content.add_child(bottom)
+		go_b.grab_focus.call_deferred()
+	else:
+		_content.add_child(UiTheme.label("En attente du lancement par l'hôte…", 20, UiTheme.ORG))
+	_content.add_child(UiTheme.button("Quitter le salon", func() -> void: Net.leave(), 18, 44))
+
+
+static func _wrap(l: Label) -> Label:
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
 
 
 # ---------------------------------------------------------------- garage
