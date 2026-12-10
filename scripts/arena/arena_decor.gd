@@ -204,7 +204,7 @@ func _roof_fade(dt: float, garage: bool) -> void:
 		var a := _roof_a * op
 		if m is StandardMaterial3D:
 			var stm := m as StandardMaterial3D
-			stm.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED if a > 0.999 else BaseMaterial3D.TRANSPARENCY_ALPHA
+			stm.transparency = e[3] if a > 0.999 else BaseMaterial3D.TRANSPARENCY_ALPHA
 			stm.albedo_color.a = a
 		elif m is ShaderMaterial:
 			var shm := m as ShaderMaterial
@@ -212,8 +212,28 @@ func _roof_fade(dt: float, garage: bool) -> void:
 			shm.set_shader_parameter("opacity", a)
 
 
+## Skatepark : dans le jeu web, la verrière (transparente, sans écriture de profondeur) et les
+## pièces du toit sont toutes triées comme transparentes à la même position (l'origine) ; la
+## verrière, créée d'abord, est dessinée avant les poutres, le cadre et le bandeau, qui passent donc
+## par-dessus elle même vus d'en haut (poutres brunes nettes sur la verrière). On les dessine de
+## même après elle : passe transparente (profondeur écrite, ombres conservées par le pré-passage),
+## un peu plus près dans le tri.
+func _over_sheet(gi: GeometryInstance3D, m: Material) -> void:
+	if kind != Arena.SKATEPARK:
+		return
+	if m is ShaderMaterial:
+		var shm := m as ShaderMaterial
+		shm.shader = preload("res://shaders/grime_over_ns.gdshader") if shm.shader == preload("res://shaders/grime_ns.gdshader") else preload("res://shaders/grime_over.gdshader")
+	elif m is BaseMaterial3D:
+		var bm := m as BaseMaterial3D
+		bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+		bm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
+	gi.sorting_offset = 4.0
+
+
 func _roof_add(m: Material, op := 1.0) -> void:
-	_roof.append([m, op, (m as ShaderMaterial).shader if m is ShaderMaterial else null])
+	var tr := (m as BaseMaterial3D).transparency if m is BaseMaterial3D else BaseMaterial3D.TRANSPARENCY_DISABLED
+	_roof.append([m, op, (m as ShaderMaterial).shader if m is ShaderMaterial else null, tr])
 
 
 # ---------------------------------------------------------------- outils
@@ -303,6 +323,10 @@ func sweep(segs: Array, mat: Material, u_scale: float, cast := false) -> MeshIns
 	for i in idx:
 		st.add_index(i)
 	st.generate_normals()
+	# Tangentes pour la carte de normales (tôle du toit) : sans elles, Godot prend une tangente
+	# fixe et les ondulations s'éclairent en rayures sombres et claires selon le côté du stade.
+	if mat is BaseMaterial3D and (mat as BaseMaterial3D).normal_enabled:
+		st.generate_tangents()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = mat
@@ -472,10 +496,11 @@ func _build_roof() -> void:
 		sweep([[[DB + 0.6, RB - 0.32], [RD, RF - 0.32]]], under, 4.0)
 		_roof_add(under)
 	var frame := sm(0x26231f, 0.7)
-	sweep([[[RD, RF - 0.9], [RD, RF + 0.06]], [[RD, RF - 0.9], [RD + 0.5, RF - 0.9]]], frame, 4.0)
+	var frame_mi := sweep([[[RD, RF - 0.9], [RD, RF + 0.06]], [[RD, RF - 0.9], [RD + 0.5, RF - 0.9]]], frame, 4.0)
+	_over_sheet(frame_mi, frame)
 	_roof_add(frame)
 	_fascia_mat = emissive_mat(0xffe0aa, 1.8)
-	sweep([[[RD - 0.03, RF - 1.02], [RD - 0.03, RF - 0.9]]], _fascia_mat, 4.0)
+	_over_sheet(sweep([[[RD - 0.03, RF - 1.02], [RD - 0.03, RF - 0.9]]], _fascia_mat, 4.0), _fascia_mat)
 	_roof_add(_fascia_mat)
 
 	# Poteaux à l'arrière des gradins et poutres qui tiennent le toit.
@@ -489,9 +514,10 @@ func _build_roof() -> void:
 	beam_mesh.size = Vector3(0.32, 0.5, 1.0)
 	# Poteaux et poutres : ombres portées, pas reçues (comme le jeu web).
 	var beam_m := sm(0x3a3632, 0.6, 0.7, false)
-	_roof_add(beam_m)
 	var cols := _multimesh(col_mesh, sm(0x3a3632, 0.6, 0.7, false), n, false, false, true)
 	var beams := _multimesh(beam_mesh, beam_m, n * 2, false, false, true)
+	_over_sheet(get_child(get_child_count() - 1), beam_m)
+	_roof_add(beam_m)
 	var span := DB + 0.25 - RD - 0.3
 	var j := [0]
 	var nc := 0
