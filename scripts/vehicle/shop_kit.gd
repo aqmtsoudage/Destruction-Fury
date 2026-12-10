@@ -11,9 +11,6 @@ extends RefCounted
 const GOLD := Color(0.95, 0.72, 0.2, 0.2)
 const LAMP := Color(1.0, 0.97, 0.85, 0.45)
 
-static var _gold: StandardMaterial3D
-
-
 static func _mi(car: Car, mesh: Mesh, pos := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
@@ -91,33 +88,20 @@ static func build(car: Car, kit: Array, liv: Dictionary) -> void:
 		car.damage.add_part(_mi(car, k.commit()), 1, 25.0, 0.06)
 
 	if kit.has("goldrims"):
+		# Jante (2e enfant de la partie tournante) en or : MAT.gold du jeu web.
 		for w in car.wheels:
 			for piv in w["nodes"]:
-				var wm := (piv as Node3D).get_child(0) as MeshInstance3D
-				if _gold == null:
-					# Même jante, teintée or.
-					_gold = (wm.mesh.surface_get_material(2) as StandardMaterial3D).duplicate()
-					_gold.albedo_color = Color(1.0, 0.72, 0.22)
-					_gold.metallic = 0.6
-					_gold.roughness = 0.3
-				wm.set_surface_override_material(2, _gold)
+				((piv as Node3D).get_child(0).get_child(1) as MeshInstance3D).material_override = CarMats.gold()
 
 	if kit.has("studs"):
-		var ww: float = t["ww"]
-		k = KitMesh.new()
-		for i in 12:
-			var a := TAU * i / 12.0
-			var d := Vector3(0.0, cos(a), sin(a))
-			for x in [-ww * 0.25, ww * 0.25]:
-				k.spike(Vector3(x, 0.0, 0.0) + d * (wr - 0.02), d, 0.025, 0.07)
-		var sm := k.commit()
+		# Clous : 14 × 2 en quinconce (mkStuds du jeu web), sur la partie tournante.
+		var sm := WheelMesh.studs(wr, float(t["ww"]))
 		for w in car.wheels:
 			for piv in w["nodes"]:
-				var wm := (piv as Node3D).get_child(0) as MeshInstance3D
 				var st := MeshInstance3D.new()
 				st.mesh = sm
 				st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				wm.add_child(st)
+				(piv as Node3D).get_child(0).add_child(st)
 
 	if kit.has("roofspikes"):
 		k = KitMesh.new()

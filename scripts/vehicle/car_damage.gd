@@ -40,7 +40,10 @@ var _fb_acc := 0.0
 var _sb_acc := 0.0
 var _seed := 0.0
 
-static var _off_mat: StandardMaterial3D
+var _g_clean := Vector4.ZERO
+var tail_mat: StandardMaterial3D        # feux arrière propres à la voiture (HQ : feux stop)
+## Couleur du caisson des camions (cargo du jeu web, l. 2108).
+var cargo_color := Color.hex(0xd2cab6ff)
 const WEAR_TEX := preload("res://assets/textures/carwear.png")
 
 
@@ -51,6 +54,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 	_t = VehicleTypes.TYPES[car.type_id]
 	_m = VehicleTypes.meta(car.type_id)
 	_seed = randf() * 10.0
+	cargo_color = Color.hex(([0x5e5246ff, 0x4a4a42ff, 0x6b4a30ff] if car.fury else [0xd2cab6ff, 0x7d8a6aff, 0xe8e2d4ff, 0x8c2f22ff]).pick_random())
 	var eng: Array = _m.get("eng", [0.0, float(_t["ride"]) + float(_t["H"]) * 0.6, float(_t["L"]) * 0.35])
 	_eng = Vector3(eng[0], eng[1], eng[2])
 
@@ -61,8 +65,19 @@ func setup(p_car: Car, model: Node3D) -> void:
 	paint.set_shader_parameter("wear_tex", WEAR_TEX)
 	paint.set_shader_parameter("wear_on", Quality.value("tx") >= 1)
 	paint.set_shader_parameter("arch", Vector4(car.wx, car.wr, car.a, car.b))
+	paint.set_shader_parameter("hq", Quality.hq())
+	if Quality.level() == 0:
+		paint.set_shader_parameter("clearcoat_amount", 0.0)   # pas de vernis en Low (LQ)
+	# Vitres : opaques, sauf en xHigh (jeu web : XQ). Teinte propre et rugosité (gClean).
 	glass_mat = ShaderMaterial.new()
-	glass_mat.shader = preload("res://shaders/car_glass.gdshader")
+	glass_mat.shader = load("res://shaders/car_glass_xq.gdshader" if Quality.xq() else "res://shaders/car_glass.gdshader")
+	_g_clean = Vector4(0.03, 0.032, 0.03, 0.36) if car.fury else Vector4(0.015, 0.02, 0.028, 0.24)
+	glass_mat.set_shader_parameter("g", _g_clean)
+	var zwr = _m.get("zWR")
+	glass_mat.set_shader_parameter("win", Vector3(float(_m.get("zWF", float(_t["L"]) * 0.2)), float(zwr) if zwr != null else -99.0, 1.0 if zwr != null else 0.0))
+	var l2: Array = _m.get("L2", [0.0, float(_t["ride"]), float(_t["ride"]) + float(_t["H"])])
+	glass_mat.set_shader_parameter("l2", Vector2(l2[1], l2[2]))
+	glass_mat.set_shader_parameter("hq", Quality.hq())
 
 	var part_info: Dictionary = _m.get("parts", {})
 	var groups := {}
@@ -77,13 +92,18 @@ func setup(p_car: Car, model: Node3D) -> void:
 		var k := bits[0]
 		var key := bits[1]
 		var mat := bits[2]
+		# Matériaux du jeu web (vMat, l. 858 et buildV, l. 1655) à la place de ceux du modèle.
+		if mat == "paint" or mat == "cargo":
+			mi.material_override = paint
+			if mat == "cargo":
+				mi.set_instance_shader_parameter("tint", Color(cargo_color.srgb_to_linear(), 1.0))
+		elif k == "def":
+			mi.material_override = glass_mat if key == "glass" else CarMats.vtrim()
+		elif k != "light":
+			mi.material_override = CarMats.v_mat(mat, car.type_id)
 		if k == "int":
 			continue
-		if mat == "paint":
-			mi.material_override = paint
 		if k == "def":
-			if key == "glass":
-				mi.material_override = glass_mat
 			var d := _make_def(mi, Vector3.ZERO)
 			if key == "paint":
 				body = d
@@ -111,9 +131,12 @@ func setup(p_car: Car, model: Node3D) -> void:
 			mi.reparent(g, false)
 			mi.position = Vector3.ZERO
 		elif k == "light":
-			_lights.append({"mi": mi, "front": mi.position.z > 0.0, "off": false})
-			if Weather.night:
-				mi.material_override = _night_lamp(mi.get_active_material(0), mi.position.z > 0.0)
+			var front := mi.position.z > 0.0
+			_lights.append({"mi": mi, "front": front, "off": false})
+			# Feux arrière : en qualité HQ, une copie par voiture pour les feux stop.
+			if mat == "tail" and tail_mat == null and Quality.hq():
+				tail_mat = CarMats.tail(true)
+			mi.material_override = tail_mat if (mat == "tail" and tail_mat) else CarMats.v_mat(mat, car.type_id)
 	_lim = aabb.size * 0.5
 	_top = aabb.end.y
 	if not body.is_empty():
@@ -481,6 +504,8 @@ func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv
 		if car.is_player:
 			car.notice.emit("Moteur en feu !")
 	glass(zone, clampf((car.zd[zone] - 20.0) / 48.0, 0.0, 1.0))
+	# Les vitres grisaillent avec les dégâts (jeu web : uG vers (0,42, 0,46, 0,5, 0,65)).
+	glass_mat.set_shader_parameter("g", _g_clean.lerp(Vector4(0.42, 0.46, 0.5, 0.65), clampf((car.dmg_tot - 15.0) / 60.0, 0.0, 1.0)))
 	# Tôle enfoncée à la hauteur du pare-chocs de l'adversaire.
 	var ride: float = _t["ride"]
 	var py := ride + 0.5
@@ -570,28 +595,7 @@ func _check_parts() -> void:
 	for l in _lights:
 		if not l["off"] and float(zd[0 if l["front"] else 1]) > 22.0:
 			l["off"] = true
-			(l["mi"] as MeshInstance3D).material_override = _dark()
-
-
-## Phares plus lumineux la nuit (étape 7) : une copie du matériau par modèle de phare.
-static var _night_mats := {}
-static func _night_lamp(m: Material, front: bool) -> Material:
-	var sm := m as StandardMaterial3D
-	if sm == null or not sm.emission_enabled:
-		return m
-	if not _night_mats.has(sm):
-		var n := sm.duplicate() as StandardMaterial3D
-		n.emission_energy_multiplier = sm.emission_energy_multiplier * (1.9 if front else 2.0)
-		_night_mats[sm] = n
-	return _night_mats[sm]
-
-
-static func _dark() -> StandardMaterial3D:
-	if _off_mat == null:
-		_off_mat = StandardMaterial3D.new()
-		_off_mat.albedo_color = Color(0.05, 0.05, 0.055)
-		_off_mat.roughness = 0.35
-	return _off_mat
+			(l["mi"] as MeshInstance3D).material_override = CarMats.off()
 
 
 ## Roue arrachée : elle part en roulant.
@@ -607,7 +611,6 @@ func on_lose_wheel(k: int) -> void:
 func on_die() -> void:
 	_dead_t = Car.sim_t
 	_glass_all_t = Car.sim_t + randf_range(1.2, 2.6)
-	paint.set_shader_parameter("clearcoat_amount", 0.0)
 
 
 # ================================================================ animation et feu
@@ -727,8 +730,9 @@ func _emit(dt: float, t: float) -> void:
 					Vector3(randf_range(-0.4, 0.4), randf_range(2.4, 3.6), randf_range(-0.4, 0.4)),
 					randf_range(2.6, 3.8), randf_range(1.1, 1.6), 3.4, Color(0.05, 0.045, 0.04, 0.72), -0.5)
 			var e := sp * fd * (0.55 + 0.25 * sin(t * 17.0 + _seed) + 0.2 * sin(t * 29.0))
-			paint.set_shader_parameter("glow", e * 0.25)
+			paint.set_shader_parameter("glow", e * 0.2)
 			paint.set_shader_parameter("burn", minf(1.0, td / 7.0))
+			glass_mat.set_shader_parameter("burn", minf(1.0, td / 7.0))
 			if sp * fd > 0.05:
 				fx.burning.append({"pos": xf.origin + Vector3.UP * (_top + 0.6), "power": sp * fd})
 		elif td < 53.0:

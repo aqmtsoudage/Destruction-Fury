@@ -97,6 +97,17 @@ var _pre_av := Vector3.ZERO
 var _air_t := 0.0
 var _vy_min := 0.0
 var _bh_snd_t := -9.0
+var _wa := 0.0            # angle de rotation des roues (affichage)
+# Caisse sur ses ressorts (Car.vis du jeu web) : tangage p, roulis r, hauteur y et leurs vitesses.
+var _vs_p := 0.0
+var _vs_pv := 0.0
+var _vs_r := 0.0
+var _vs_rv := 0.0
+var _vs_y := 0.0
+var _vs_yv := 0.0
+var _ax_l := 0.0          # accélération longitudinale filtrée (m/s²)
+var _ay_x := 0.0          # accélération latérale filtrée, vers la gauche (m/s²)
+var _sag := Vector2.ZERO  # affaissement (tangage, roulis) dû aux pneus crevés et roues perdues
 ## Dégâts visuels : tôle, pièces, vitres, feu et fumée (étape 3).
 var damage: CarDamage
 # --- multijoueur (étape 8)
@@ -152,11 +163,10 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 	wr = t["wr"]
 	ww = t["ww"]
 	wb = t["wb"]
+	# Essieux comme le jeu web (b = cgF·wb) : pour les camions à double essieu arrière,
+	# b est le milieu des deux essieux (à -b ± 0,7).
 	b = float(t["cgF"]) * wb
 	a = wb - b
-	if m.has("axles"):
-		a = m["axles"][0]
-		b = -float(m["axles"][1])
 	wx = m.get("wx", float(t["W"]) * 0.5 - ww * 0.3)
 	hcg = t["hcg"]
 	gears = t["gears"]
@@ -258,38 +268,75 @@ func _build_model() -> void:
 		if parts.size() < 3:
 			continue
 		if parts[0] == "int":
-			mi.visible = false
+			# Habitacle : visible de l'extérieur en xHigh seulement (jeu web : XQ).
+			mi.visible = Quality.xq()
 			interior.append(mi)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _build_wheels(t: Dictionary) -> void:
-	var mesh := WheelMesh.get_mesh(wr, ww)
+	# Roue du jeu web : pivot (braquage, carrossage) > tournant (pneu, jante, moyeu).
+	var wm := WheelMesh.parts(wr, ww)
 	var tandem: bool = t.get("tandem", false)
 	for i in 4:
 		var front := i < 2
 		var side := 1.0 if i % 2 == 0 else -1.0
 		var z := a if front else -b
-		var w := {"x": wx * side, "z": z, "front": front, "contact": false, "y": wr, "dist": 0.0,
-			"force": 0.0, "spin": 0.0, "nodes": []}
+		var w := {"x": wx * side, "z": z, "front": front, "side": side, "contact": false, "y": wr, "dist": 0.0,
+			"force": 0.0, "pen": -1.0, "sy": -S0, "nodes": [], "tires": []}
 		var zs := [z]
 		if tandem and not front:
 			zs = [z + 0.7, z - 0.7]
 		for zz in zs:
 			var pivot := Node3D.new()
 			pivot.position = Vector3(wx * side, wr, zz)
-			var mi := MeshInstance3D.new()
-			mi.mesh = mesh
-			pivot.add_child(mi)
+			var spn := Node3D.new()
+			pivot.add_child(spn)
+			var tm := MeshInstance3D.new()
+			tm.mesh = wm["tire"]
+			spn.add_child(tm)
+			var rm := MeshInstance3D.new()
+			rm.mesh = wm["rim"]
+			rm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if fury:
+				rm.material_override = CarMats.rim_fury()
+			spn.add_child(rm)
+			var hb := MeshInstance3D.new()
+			hb.mesh = wm["hub"]
+			hb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			spn.add_child(hb)
+			if fury:
+				# Pointe de moyeu (Fury) : sur le pivot, elle ne tourne pas.
+				var sp := MeshInstance3D.new()
+				sp.mesh = _hub_spike()
+				sp.position = Vector3(side * (ww * 0.5 + 0.01), 0.0, 0.0)
+				sp.rotation.z = -side * PI * 0.5
+				pivot.add_child(sp)
 			add_child(pivot)
 			w["nodes"].append(pivot)
+			w["tires"].append(tm)
 		wheels.append(w)
+
+
+static var _spikes := {}
+
+
+## Pointe de moyeu Fury : cône (r 0,12 wr, h 0,75 wr) vers +Y, posé à sa base.
+func _hub_spike() -> ArrayMesh:
+	var key := "%.3f" % wr
+	if not _spikes.has(key):
+		var k := KitMesh.new()
+		k.cone(Vector3.ZERO, Vector3.UP, wr * 0.12, 0.0, wr * 0.75, KitMesh.STEEL)
+		var m := k.commit()
+		m.surface_set_material(0, CarMats.steel())
+		_spikes[key] = m
+	return _spikes[key]
 
 
 ## Montre l'habitacle (vue cockpit).
 func set_interior_visible(v: bool) -> void:
 	for n in interior:
-		n.visible = v
+		n.visible = v or Quality.xq()
 
 
 ## Position de l'œil du pilote dans le repère du véhicule (vue cockpit).
@@ -358,7 +405,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		var from := xf * Vector3(w["x"], ytop, w["z"])
 		var to := from - up * (ytop + S0)
 		w["contact"] = false
-		w["y"] = wr - S0
+		w["pen"] = -1.0
 		if lost[i] or wf <= 0.0:
 			continue
 		var q := PhysicsRayQueryParameters3D.create(from, to, LAYER_WORLD | LAYER_CARS, [get_rid()])
@@ -367,8 +414,10 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 			continue
 		var hp_pos: Vector3 = hit["position"]
 		var dist := from.distance_to(hp_pos)
-		var pen := ytop - dist + S0
-		w["y"] = ytop - dist + wr
+		# Pneu à plat (0,2 wr) ou arraché (0,4 wr) : ce coin de la caisse s'affaisse (jeu web : fo).
+		var fo := wr * (0.2 if tf[i] == 1 else (0.4 if tf[i] == 2 else 0.0))
+		var pen := ytop - dist + S0 - fo
+		w["pen"] = pen
 		var kk := k_a * (b if front else a)
 		var vpy := (lv + av.cross(hp_pos - com)).dot(up)
 		var f := kk * (pen - 0.085 * vpy)
@@ -553,6 +602,10 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		st.apply_force(fw * fx_r + rg * fy_r, p_r + lift - origin)
 	var lat := -vr * absf(vr) * cd * 2.0
 	st.apply_central_force(fw * f_o + rg * lat)
+	# Accélérations filtrées pour le mouvement de la caisse (axL, ayX du jeu web).
+	var f_pl := fw_w * fx_f + rg_w * fy_f + fw * (fx_r + f_o) + rg * (fy_r + lat)
+	_ax_l += (f_pl.dot(fw) / m - _ax_l) * 0.08
+	_ay_x += (-f_pl.dot(rg) / m - _ay_x) * 0.08
 	# Turbo (Nawak) : forte poussée vers l'avant tant que les roues touchent le sol.
 	if turbo > 0.0 and not air:
 		lv += fw * 12.0 * dt
@@ -625,23 +678,19 @@ func _collect_contacts(st: PhysicsDirectBodyState3D) -> void:
 
 
 func _physics_process(dt: float) -> void:
-	# Roues : hauteur de suspension, braquage, rotation.
-	for i in wheels.size():
-		var w: Dictionary = wheels[i]
-		var s: float = w["spin"] + speed / wr * dt
-		w["spin"] = wrapf(s, -PI, PI)
-		for pivot in w["nodes"]:
-			var p: Node3D = pivot
-			p.position.y = lerpf(p.position.y, w["y"], minf(1.0, dt * 30.0))
-			p.rotation.y = -delta if w["front"] else 0.0
-			(p.get_child(0) as Node3D).rotation.x = w["spin"]
-			p.visible = not lost[i]
+	_wheels_vis(dt)
+	_body_vis(dt)
+	# Feux stop (HQ) : ×2,8 quand on freine en marche avant (Car.emit du jeu web).
+	if alive and damage and damage.tail_mat:
+		var br := not remote and in_brk > 0.1 and gear > 0 and Vector2(linear_velocity.x, linear_velocity.z).length() > 1.0
+		damage.tail_mat.emission_energy_multiplier = CarMats.tail_energy(br)
 	# La boue salit peu à peu la carrosserie (jeu web : this.dirt).
 	if alive and mud > 0.0:
 		dirt = minf(1.0, dirt + dt * 1.8 * (Vector2(linear_velocity.x, linear_velocity.z).length() * mud * 0.004 + spin * mud * 0.03))
 	if damage and absf(dirt - _dirt_sent) > 0.01:
 		_dirt_sent = dirt
 		damage.paint.set_shader_parameter("dirt", dirt)
+		damage.glass_mat.set_shader_parameter("dirt", dirt)
 	if Fx.inst and (fury or nawak):
 		_mode_fx(dt)
 	# Gerbes d'eau derrière les roues sur le goudron mouillé (étape 7).
@@ -653,6 +702,49 @@ func _physics_process(dt: float) -> void:
 			Fx.inst.smoke.emit(global_transform * Vector3(randf_range(-1.0, 1.0) * float(t["W"]) * 0.4, 0.15, -b),
 				Vector3(v.x * 0.35 + randf_range(-1.0, 1.0), randf_range(0.6, 1.6), v.z * 0.35 + randf_range(-1.0, 1.0)),
 				randf_range(0.4, 0.7), randf_range(0.3, 0.5), 1.6, Color(0.85, 0.88, 0.92, 0.22 * Weather.wet), 3.0)
+
+
+## Roues (Car.vis du jeu web) : débattement lissé, braquage, carrossage d'une jante tordue,
+## rotation avec le patinage visible quand on accélère sur place.
+func _wheels_vis(dt: float) -> void:
+	var spin_v := spin * 14.0 * (in_thr if gear > 0 else -in_brk) if alive else 0.0
+	_wa = wrapf(_wa + (speed / wr + spin_v) * dt, -PI, PI)
+	var kq := minf(1.0, dt * 30.0)
+	for i in wheels.size():
+		var w: Dictionary = wheels[i]
+		if lost[i]:
+			for pivot in w["nodes"]:
+				(pivot as Node3D).visible = false
+			continue
+		var pen: float = w["pen"]
+		var tq := -S0 if pen < 0.0 else clampf(pen - S0, -S0, 0.14)
+		var sy: float = w["sy"] + (tq - float(w["sy"])) * kq
+		w["sy"] = sy
+		var dm: float = wd[i]
+		var cam := -float(w["side"]) * (dm - 45.0) / 55.0 * 0.26 if dm > 45.0 else 0.0
+		for pivot in w["nodes"]:
+			var p: Node3D = pivot
+			p.position.y = wr + sy
+			p.rotation = Vector3(0.0, -delta if w["front"] else 0.0, cam)
+			(p.get_child(0) as Node3D).rotation.x = _wa
+
+
+## Caisse suspendue (Car.vis du jeu web) : elle plonge au freinage, s'assoit à l'accélération,
+## penche dans les virages, sursaute aux chocs et aux réceptions. Les roues restent en place.
+func _body_vis(dt: float) -> void:
+	if model == null:
+		return
+	var tp := clampf(-_ax_l * 0.006, -0.05, 0.05) + _sag.x
+	var tr := clampf(_ay_x * 0.006, -0.05, 0.05) + _sag.y
+	var d := minf(dt, 0.033)
+	_vs_pv += ((tp - _vs_p) * 70.0 - _vs_pv * 9.0) * d
+	_vs_p = clampf(_vs_p + _vs_pv * d, -0.25, 0.25)
+	_vs_rv += ((tr - _vs_r) * 60.0 - _vs_rv * 8.0) * d
+	_vs_r = clampf(_vs_r + _vs_rv * d, -0.25, 0.25)
+	_vs_yv += (-_vs_y * 90.0 - _vs_yv * 10.0) * d
+	_vs_y = clampf(_vs_y + _vs_yv * d, -0.15, 0.25)
+	model.rotation = Vector3(_vs_p, 0.0, _vs_r)
+	model.position.y = _vs_y
 
 
 ## Flammes des modes : pots Fury, lance-flammes, voiture qui brûle, turbo.
@@ -770,8 +862,14 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZE
 				tire(k, 2)
 		if wd[k] >= 100.0 and not lost[k]:
 			lose_wheel(k)
+	var nl := global_basis.inverse() * n_in
 	if damage:
-		damage.on_hurt(lp, global_basis.inverse() * n_in, d, zone, zf, o, j / mass_kg)
+		damage.on_hurt(lp, nl, d, zone, zf, o, j / mass_kg)
+	# La caisse sursaute sur ses ressorts.
+	var dv := j / mass_kg
+	_vs_pv -= nl.z * dv * 0.035
+	_vs_rv += nl.x * dv * 0.03
+	_vs_yv += dv * 0.06
 	if o:
 		last_by = o
 		last_by_t = sim_t
@@ -807,6 +905,7 @@ func body_hit(p: Vector3, v: float) -> void:
 ## Réception d'un saut sur les roues, v = vitesse verticale (m/s).
 func land(v: float) -> void:
 	Sound.crash(v * 1.1, global_position, VehicleTypes.TYPES[type_id]["cat"] == "truck")
+	_vs_yv -= v * 0.05
 	if v <= 7.5 or not alive:
 		return
 	var d := (v - 7.5) * 1.5 / res
@@ -822,14 +921,34 @@ func land(v: float) -> void:
 func tire(k: int, lv: int) -> void:
 	if lost[k] or lv <= tf[k]:
 		return
+	var was: int = tf[k]
 	tf[k] = lv
 	Sound.pop(global_position)
+	# Pneu à plat : écrasé ; arraché : il part en débris et la roue roule sur la jante.
+	var w: Dictionary = wheels[k]
+	var tires: Array = w["tires"]
+	if not tires.is_empty():
+		var tm: MeshInstance3D = tires[0]
+		if lv == 1:
+			tm.scale = Vector3(1.12, 0.92, 0.92)
+		elif is_instance_valid(tm) and tm.get_parent():
+			tires.pop_front()
+			if Fx.inst:
+				Fx.inst.add_debris(tm, wr, linear_velocity, true)
+	var f := 0.65 if (was == 0 and lv == 2) else 0.35
+	_sag += Vector2(0.06 if k < 2 else -0.05, -0.07 if k % 2 == 0 else 0.07) * f
+	if Fx.inst:
+		var wp := global_transform * Vector3(float(w["x"]), 0.3, float(w["z"]))
+		for i in 8:
+			Fx.inst.smoke.emit(wp, Vector3(randf_range(-1.0, 1.0), randf_range(0.5, 1.5), randf_range(-1.0, 1.0)),
+				randf_range(0.5, 0.9), 0.35, 1.2, Color(0.8, 0.8, 0.8, 0.35), -0.2)
 	if is_player:
 		notice.emit("Pneu crevé !" if lv == 1 else "Pneu arraché !")
 
 
 func lose_wheel(k: int) -> void:
 	lost[k] = true
+	_sag += Vector2(0.06 if k < 2 else -0.05, -0.07 if k % 2 == 0 else 0.07)
 	Sound.crash(9.0, global_position, false)
 	if damage:
 		damage.on_lose_wheel(k)
@@ -976,10 +1095,11 @@ func _net_follow(st: PhysicsDirectBodyState3D) -> void:
 	var ytop := wr + RAY_UP
 	for i in 4:
 		var w: Dictionary = wheels[i]
-		w["y"] = wr - S0
+		w["pen"] = -1.0
 		if lost[i]:
 			continue
 		var from := xf * Vector3(w["x"], ytop, w["z"])
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from - up * (ytop + S0), LAYER_WORLD, [get_rid()]))
 		if not hit.is_empty():
-			w["y"] = ytop - from.distance_to(hit["position"]) + wr
+			var fo := wr * (0.2 if tf[i] == 1 else (0.4 if tf[i] == 2 else 0.0))
+			w["pen"] = ytop - from.distance_to(hit["position"]) + S0 - fo

@@ -1,23 +1,25 @@
-// Carrosserie : peinture vernie qui s'abîme là où la tôle a été enfoncée.
-// COLOR.rgb = occlusion du modèle, COLOR.a = 1 - dégâts du sommet (écrit par CarDamage).
-// Peu de dégâts : rayures grises ; beaucoup : métal nu sombre. burn noircit l'épave,
-// glow la fait rougeoyer pendant qu'elle brûle.
-// Mode Fury : rust_amount ajoute des plaques de rouille, war_style une peinture de guerre
-// (1 bande centrale, 2 griffures sur les flancs) de couleur war_color.
-// Étape 6 : décorations du garage (liv_t 1 double bande, 2 bande centrale, 3 bande latérale,
+// Carrosserie : peinture vernie du jeu web (liveryMat et LIV_GLSL, reference/web/index.html
+// l. 1134-1209) qui s'abîme là où la tôle a été enfoncée.
+// COLOR.rgb = occlusion du modèle (1 - 0,6 occ, tools/dfv_to_glb.py), COLOR.a = 1 - dégâts du
+// sommet (écrit par CarDamage). Peu de dégâts : rayures grises ; beaucoup : métal nu sombre.
+// burn noircit l'épave (couleur multipliée vers BURNC), glow la fait rougeoyer.
+// Mode Fury (rust_amount = 1) : rouille, coulures et peinture de guerre du jeu web
+// (war_style 1 bande sur le dessus, 2 rayures en biais sur les flancs, couleur war_color).
+// Décorations du garage (liv_t 1 double bande, 2 bande centrale, 3 bande latérale,
 // 4 deux tons, 5 damier ; couleurs liv_c2 et liv_c3), numéro sur les portières (num, lu dans
 // l'image des chiffres digits) et skin dessiné sur les flancs (skin_tex, voir livery_art.gd).
 // Les panneaux qui pendent ont leurs sommets décalés : lpos_off rend la position d'origine.
-// Étape 8 (rattrapage du jeu web) : texture d'usure carwear.png plaquée sur 3 axes (éraflures
-// sur la tôle enfoncée, rouille sur la tôle très abîmée), boue qui salit le bas de caisse au fil
-// du match (dirt), tôle enfoncée plus sombre, ombre dans les passages de roue (arch).
+// Usure carwear.png plaquée sur 3 axes (éraflures sur la tôle enfoncée, rouille sur la tôle très
+// abîmée), boue (dirt, éclaboussures et coulures en qualité HQ), paillettes du vernis (HQ),
+// ombre en bas de caisse et dans les passages de roue (carAO), faces arrière sombres.
+// tint (par instance, linéaire, a = 1) remplace la couleur : caisson beige des camions.
 shader_type spatial;
 render_mode cull_disabled;
 
 uniform vec3 paint_color : source_color = vec3(0.5, 0.03, 0.02);
 uniform float paint_metallic = 0.35;
-uniform float paint_roughness = 0.32;
-uniform float clearcoat_amount = 1.0;
+uniform float paint_roughness = 0.38;
+uniform float clearcoat_amount = 0.85;
 uniform float burn = 0.0;
 uniform float glow = 0.0;
 uniform float rust_amount = 0.0;
@@ -40,6 +42,8 @@ uniform sampler2D wear_tex : filter_linear_mipmap, repeat_enable;
 uniform bool wear_on = true;
 uniform float dirt = 0.0;                    // boue sur la carrosserie (0 à 1)
 uniform vec4 arch = vec4(0.0);               // demi-voie, rayon de roue, essieu avant, essieu arrière
+uniform bool hq = false;                     // qualité HQ : paillettes et éclaboussures de boue
+instance uniform vec4 tint = vec4(0.0);
 
 varying vec3 lpos;
 varying vec3 lnrm;
@@ -106,15 +110,33 @@ vec3 livery(vec3 c) {
 		m1 = inb * ck;
 		m2 = inb * (1.0 - ck);
 	}
-	c = mix(c, liv_c2, clamp(m1, 0.0, 1.0));
-	c = mix(c, liv_c3, clamp(m2, 0.0, 1.0));
+	if (rust_amount > 0.5) {
+		// Fury : plaques de rouille, tôle inégale, coulures, puis peinture de guerre.
+		float nn = vnoise(lpos * 2.2) * 0.55 + vnoise(lpos * 5.3 + 3.1) * 0.3 + vnoise(lpos * 13.0) * 0.15;
+		float r = smoothstep(0.57, 0.72, nn);
+		vec3 rc = mix(vec3(0.2, 0.09, 0.04), vec3(0.4, 0.19, 0.08), vnoise(lpos * 8.0 + 7.0));
+		c = mix(c, rc, r * 0.85);
+		c *= 0.82 + 0.18 * vnoise(lpos * 3.7 + 9.0);
+		float st = smoothstep(0.6, 0.9, vnoise(lpos * vec3(1.5, 9.0, 1.5))) * step(y, yh) * (1.0 - r);
+		c *= 1.0 - st * 0.25;
+		if (war_style == 1) {
+			m1 = bnd(ax, -1.0, hw * 0.22) * step(yh - 0.06, y);
+		} else if (war_style >= 2) {
+			m1 = step(0.62, fract((z * 0.85 + y * 0.9) * 1.2)) * step(hw * 0.8, ax) * step(y, yh + 0.02);
+		}
+		m1 *= 1.0 - r * 0.7;
+		c = mix(c, war_color, clamp(m1, 0.0, 1.0));
+	} else {
+		c = mix(c, liv_c2, clamp(m1, 0.0, 1.0));
+		c = mix(c, liv_c3, clamp(m2, 0.0, 1.0));
+	}
 	if (skin_on) {
 		// Dessin du skin sur les flancs, lu dans le bon sens des deux côtés.
 		float uu = (skin_dir || lpos.x < 0.0) ? (z - skin_rect.x) / (skin_rect.y - skin_rect.x) : (skin_rect.y - z) / (skin_rect.y - skin_rect.x);
 		vec2 q = vec2(uu, 1.0 - (y - skin_rect.z) / (skin_rect.w - skin_rect.z));
 		if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) {
 			vec4 sk = texture(skin_tex, q);
-			c = mix(c, sk.rgb, sk.a * smoothstep(hw * 0.55, hw * 0.85, ax) * smoothstep(0.3, 0.6, abs(lnrm.x)));
+			c = mix(c, sk.rgb, sk.a * smoothstep(hw * 0.55, hw * 0.85, ax));
 		}
 	}
 	if (num > 0) {
@@ -140,23 +162,10 @@ vec3 livery(vec3 c) {
 
 void fragment() {
 	float dmg = 1.0 - COLOR.a;
-	vec3 pc = livery(paint_color);
-	float rough = paint_roughness;
-	if (war_style == 1 && abs(lpos.x) < 0.2) {
-		pc = war_color;
-	} else if (war_style == 2 && abs(lpos.x) > 0.55) {
-		float cl = fract((lpos.z + lpos.y * 0.9) * 2.2);
-		if (cl < 0.12 && lpos.z > -0.4 && lpos.z < 1.0) {
-			pc = war_color;
-		}
-	}
-	if (rust_amount > 0.0) {
-		// Rouille : plaques irrégulières, plus nombreuses en bas de caisse.
-		float rn = vnoise(lpos * 2.6) * 0.65 + vnoise(lpos * 9.0) * 0.35;
-		float r = smoothstep(0.6, 0.72, rn + (0.9 - lpos.y) * 0.12) * rust_amount;
-		pc = mix(pc, mix(vec3(0.42, 0.18, 0.06), vec3(0.22, 0.1, 0.04), vnoise(lpos * 20.0)), r);
-		rough = mix(rough, 0.95, r);
-	}
+	float occ = clamp((1.0 - COLOR.r) / 0.6, 0.0, 1.0);
+	vec3 pc = livery(tint.a > 0.5 ? tint.rgb : paint_color);
+	float yl = liv_l2.y;
+	float yh = liv_l2.z;
 	// Usure (carWear du jeu web) : r = éraflures, g = rouille, b = salissures.
 	vec3 wr = vec3(0.0);
 	float scr;
@@ -169,18 +178,19 @@ void fragment() {
 		wr = texture(wear_tex, q.zy).rgb * w.x + texture(wear_tex, q.xz).rgb * w.y + texture(wear_tex, q.xy).rgb * w.z;
 		scr = smoothstep(0.3, 0.7, wr.r) * smoothstep(0.1, 0.5, dmg + wr.r * 0.08);
 	} else {
-		float n0 = hash3(floor(lpos * vec3(26.0, 60.0, 9.0)));
-		scr = smoothstep(0.08, 0.5, dmg + (n0 - 0.5) * 0.45);
+		scr = step(0.8, vnoise(lpos * vec3(26.0, 26.0, 2.2))) * smoothstep(0.3, 0.85, dmg);
 	}
 	pc = mix(pc, mix(vec3(0.52, 0.51, 0.5), vec3(0.62, 0.6, 0.56), wr.r), scr * 0.75);
 	// Boue : surtout en bas de caisse, en taches.
-	float yl = liv_l2.y;
-	float yh = liv_l2.z;
-	float gd = 0.0;
-	if (dirt > 0.07) {
-		float dn = vnoise(lpos * vec3(3.0, 7.0, 3.0)) * 0.6 + vnoise(lpos * 13.0) * 0.4;
-		float low = 1.0 - smoothstep(yl, yl + (yh - yl) * 1.35, lpos.y);
-		gd = clamp(dirt * (low * 1.5 + 0.22) * (0.5 + 0.9 * dn) - 0.12, 0.0, 1.0);
+	float dn = vnoise(lpos * vec3(3.0, 7.0, 3.0)) * 0.6 + vnoise(lpos * 13.0) * 0.4;
+	float low = 1.0 - smoothstep(yl, yl + (yh - yl) * 1.35, lpos.y);
+	float gd = clamp(dirt * (low * 1.5 + 0.22) * (0.5 + 0.9 * dn) - 0.12, 0.0, 1.0);
+	if (hq && dirt > 0.05) {
+		// Éclaboussures et coulures (LIVHQ).
+		float lv = 1.0 - smoothstep(yl, yl + (yh - yl) * (0.45 + dirt * 2.0), lpos.y);
+		float sp = smoothstep(0.56, 0.63, vnoise(lpos * vec3(11.0, 17.0, 11.0)) * 0.7 + vnoise(lpos * 37.0) * 0.45);
+		float dr = smoothstep(0.62, 0.7, vnoise(lpos * vec3(28.0, 2.2, 28.0))) * step(lpos.y, yl + (yh - yl) * 1.1);
+		gd = max(gd, clamp(dirt * 1.9 - 0.1, 0.0, 1.0) * max(sp, dr * 0.8) * lv);
 	}
 	if (wear_on) {
 		gd = max(gd, clamp(dirt * 1.7 - 0.08, 0.0, 1.0) * smoothstep(0.25, 0.6, wr.b) * 0.85);
@@ -194,8 +204,29 @@ void fragment() {
 		pc = mix(pc, mix(vec3(0.09, 0.045, 0.025), vec3(0.22, 0.1, 0.04), wr.g * wr.g), rr * 0.85);
 		gd = max(gd, rr * 0.9);
 	}
-	// Passages de roue dans l'ombre.
-	float ao = 1.0;
+	float rgh = paint_roughness + dirt * 0.1;
+	rgh = mix(rgh, 0.35, scr) + wr.r * 0.12 * (1.0 - scr);
+	float met = mix(paint_metallic, 0.85, scr);
+	rgh = mix(rgh, 0.95, gd);
+	met = mix(met, 0.0, gd);
+	float cc = clearcoat_amount * (1.0 - gd) * (1.0 - scr);
+	if (!FRONT_FACING) {
+		// Envers de la tôle (panneaux qui pendent) : sombre et mat.
+		pc = vec3(0.032, 0.03, 0.028) * (1.0 + dmg);
+		rgh = 0.92;
+		met = 0.0;
+		cc = 0.0;
+	} else if (hq) {
+		// Paillettes du vernis : normale un peu bruitée par cellules de 4 mm.
+		// (Atténuées quand une cellule devient plus petite qu'un pixel, faute d'anticrénelage.)
+		vec3 fc = floor(lpos * 240.0);
+		vec3 fl = vec3(hash3(fc), hash3(fc + 7.1), hash3(fc + 3.7)) - 0.5;
+		float fa = clamp(1.6 - length(fwidth(lpos * 240.0)), 0.0, 1.0);
+		NORMAL = normalize(NORMAL + fl * 0.14 * fa * (1.0 - gd) * (1.0 - scr));
+	}
+	// Ombre en bas de caisse et dans les passages de roue (carAO), occlusion du modèle :
+	// lumière ambiante × carAO × (1 - 0,85 occ), lumière directe × (1 - 0,3 occ).
+	float ao = mix(0.4, 1.0, smoothstep(yl * 0.3, yl + 0.5, lpos.y));
 	if (arch.y > 0.0 && abs(lpos.x) > arch.x - 0.4) {
 		for (int i = 0; i < 2; i++) {
 			float za = i == 0 ? arch.z : -arch.w;
@@ -203,16 +234,14 @@ void fragment() {
 			ao *= mix(0.4, 1.0, smoothstep(arch.y * 1.02, arch.y * 1.65, d));
 		}
 	}
-	float n = hash3(floor(lpos * vec3(26.0, 60.0, 9.0)));
-	vec3 base = mix(pc, vec3(0.024, 0.019, 0.016), burn);
-	ALBEDO = base * COLOR.rgb;
-	AO = ao;
-	AO_LIGHT_AFFECT = 0.3;
-	float rgh = mix(rough, 0.35, scr) + wr.r * 0.12 * (1.0 - scr);
-	rgh = mix(rgh, 0.95, gd);
-	METALLIC = mix(mix(paint_metallic, 0.85, scr), 0.0, gd) * (1.0 - burn);
-	ROUGHNESS = mix(rgh, 0.9, burn);
-	CLEARCOAT = clearcoat_amount * (1.0 - scr) * (1.0 - gd) * (1.0 - burn);
-	CLEARCOAT_ROUGHNESS = 0.1;
-	EMISSION = vec3(0.9, 0.28, 0.05) * glow * (0.4 + 0.6 * n);
+	float dl = 1.0 - occ * 0.3;
+	// Épave : couleur multipliée vers BURNC (C3 0x2a2522) en 7 s.
+	ALBEDO = pc * mix(vec3(1.0), vec3(0.0232, 0.0185, 0.016), burn) * dl;
+	AO = clamp(ao * (1.0 - occ * 0.85) / dl, 0.0, 1.0);
+	AO_LIGHT_AFFECT = 0.0;
+	METALLIC = met;
+	ROUGHNESS = clamp(rgh, 0.0, 1.0);
+	CLEARCOAT = cc;
+	CLEARCOAT_ROUGHNESS = 0.12;
+	EMISSION = vec3(0.9, 0.28, 0.05) * glow;
 }
