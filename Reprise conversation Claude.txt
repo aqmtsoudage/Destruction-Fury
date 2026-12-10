@@ -22,6 +22,7 @@ LE PROJET
 
 ÉTAT AU 10 DÉCEMBRE 2026
 - Étapes 1 à 8 fusionnées dans main (PR 2 à 9). Scripts Blender ajoutés (PR 11).
+- Préréglages d'export macOS et Windows dans export_presets.cfg (PR 13 et 14).
 - Étape 8 (multijoueur, PR 9) contient aussi :
   IA des adversaires réparée (immobiles en Classique et Fury depuis l'étape 5),
   correction d'un ralentissement (ciel recalculé à chaque image par la météo),
@@ -43,5 +44,32 @@ CHOIX TECHNIQUES
 - Les fichiers .import et .uid ne sont pas versionnés (sauf assets/textures/carwear.png.import).
 - Tests sans affichage possibles : Godot 4.7.2 Linux avec --headless et un script -s.
 
+EXPORTS NATIFS (10 décembre 2026)
+- Préréglages dans export_presets.cfg :
+  « macOS » : Universal (un seul .app pour Mac Intel et Apple Silicon), signature ad hoc,
+  identifiant com.destructionfury.game.
+  « Windows » : 64 bits, le .pck est intégré au .exe (un seul fichier).
+  Les deux incluent assets/sounds/sfx/gains.json (lu par le jeu) et excluent tools/,
+  reference/, le zip, les .txt et les .md.
+- Faits par Claude avec Godot 4.7.2 Linux sans affichage et les modèles d'export 4.7.2
+  (macos.zip, windows_release_x86_64.exe) :
+    godot --headless --path . --import   (deux fois : la 1re importe les textures)
+    godot --headless --path . --export-release "macOS" "Destruction Fury.zip"
+    godot --headless --path . --export-release "Windows" "Destruction Fury.exe"
+  Résultat : Destruction Fury.zip (133 Mo, Destruction Fury !.app) et
+  Destruction Fury.exe (185 Mo, 110 Mo zippé). Ils ne sont pas dans le dépôt.
+- Premier lancement, apps non signées par Apple ou Microsoft :
+  Mac : Réglages Système > Confidentialité et sécurité > Ouvrir quand même.
+  Windows : « Windows a protégé votre ordinateur » > Informations complémentaires >
+  Exécuter quand même.
+- PROBLÈME EN COURS (Mac) : l'app se lance mais l'écran reste noir (plus de 5 min).
+  Les mêmes données exportées s'affichent sous Linux (Vulkan logiciel) : menu « Crée ton
+  pilote » après 45 à 60 s au premier lancement. Le blocage est donc propre au Mac.
+  Journal à récupérer sur le Mac (Terminal), puis à donner à Claude :
+    cat ~/Library/'Application Support/Godot/app_userdata/Destruction Fury !/logs/godot.log'
+- Export Windows : pas encore testé sur un PC.
+
 PROCHAINE ÉTAPE
+- Écran noir sur Mac : récupérer le journal ci-dessus et trouver la cause.
+- Tester l'export Windows sur le PC.
 - Tester le multijoueur (étape 8) sur deux ordinateurs du même réseau (PC ou Mac).
