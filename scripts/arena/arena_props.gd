@@ -82,7 +82,7 @@ func _ready() -> void:
 	_bale_mesh.size = Vector3(0.9, 0.42, 0.46)
 	_bale_shape = BoxShape3D.new()
 	_bale_shape.size = _bale_mesh.size
-	_bale_mat = StandardMaterial3D.new()
+	_bale_mat = ArenaDecor.std()
 	_bale_mat.albedo_texture = preload("res://assets/textures/bale_a.jpg")
 	_bale_mat.normal_enabled = true
 	_bale_mat.normal_texture = preload("res://assets/textures/bale_n.jpg")
@@ -92,7 +92,7 @@ func _ready() -> void:
 	_cone_shape = CylinderShape3D.new()
 	_cone_shape.radius = 0.17
 	_cone_shape.height = 0.66
-	_cone_mat = StandardMaterial3D.new()
+	_cone_mat = ArenaDecor.std()
 	_cone_mat.vertex_color_use_as_albedo = true
 	_cone_mat.roughness = 0.55
 	_cone_mat.cull_mode = BaseMaterial3D.CULL_DISABLED

@@ -69,7 +69,7 @@ func _build_jets() -> void:
 	cyl.height = 0.5
 	cyl.radial_segments = 10
 	cyl.rings = 1
-	var m := StandardMaterial3D.new()
+	var m := ArenaDecor.std()
 	m.albedo_color = Color.hex(0x2b2a28ff)
 	m.metallic = 0.7
 	m.roughness = 0.4
@@ -89,6 +89,7 @@ func _build_jets() -> void:
 		mm.set_instance_transform(i, Transform3D(Basis(), Vector3(x, y - 0.2, z)))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Buses"
+	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # immobiles
 	mmi.multimesh = mm
 	mmi.material_override = m
 	add_child(mmi)
@@ -153,7 +154,7 @@ func _process(dt: float) -> void:
 	_update_jets(dt, fx)
 	# Flashs d'appareils photo (1,5 + HYPE x 28 par seconde).
 	var pts := decor.crowd_points
-	if hq and not pts.is_empty():
+	if hq and not pts.is_empty() and not decor.in_garage:
 		_flash_acc += (1.5 + decor.hype * 28.0) * dt
 		while _flash_acc >= 1.0:
 			_flash_acc -= 1.0
