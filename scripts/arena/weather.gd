@@ -198,7 +198,11 @@ func _process(dt: float) -> void:
 	if not _dome():
 		sun.light_energy = float(_base["sun"]) * (1.0 - (0.35 if night else 0.58) * c)
 		env.ambient_light_energy = float(_base["amb"]) * (1.0 - 0.25 * c) + fl * 1.6
-		sky_mat.energy_multiplier = float(_base["sky"]) * (1.0 - 0.45 * c) + fl * 0.8
+		# Le ciel n'est retouché que s'il change vraiment : chaque retouche oblige Godot à
+		# recalculer ses reflets (très coûteux sur une puce graphique intégrée).
+		var se := float(_base["sky"]) * (1.0 - 0.45 * c) + fl * 0.8
+		if absf(se - sky_mat.energy_multiplier) > (0.0 if fl > 0.05 else 0.03):
+			sky_mat.energy_multiplier = se
 		env.fog_depth_begin = float(_base["f0"]) * (1.0 - 0.75 * f)
 		env.fog_depth_end = float(_base["f1"]) * (1.0 - 0.62 * f - 0.15 * r)
 		var fc: Color = _base["fc"]

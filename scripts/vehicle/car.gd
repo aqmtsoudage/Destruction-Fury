@@ -84,6 +84,8 @@ var burn_t := 0.0         # brûlé par un lance-flammes (s)
 var turbo := 0.0          # turbo en cours (s)
 var wet := 0.0            # dans une flaque d'huile (0 à 1)
 var _in_pud := false
+var dirt := 0.0           # boue sur la carrosserie (0 à 1), étape 8
+var _dirt_sent := 0.0
 var _fl_acc := 0.0
 ## Contacts du dernier pas de physique, lus par main.gd : [{other, pos, normal}],
 ## et vitesses juste avant ce pas (avant que le choc ne les modifie).
@@ -621,6 +623,12 @@ func _physics_process(dt: float) -> void:
 			p.rotation.y = -delta if w["front"] else 0.0
 			(p.get_child(0) as Node3D).rotation.x = w["spin"]
 			p.visible = not lost[i]
+	# La boue salit peu à peu la carrosserie (jeu web : this.dirt).
+	if alive and mud > 0.0:
+		dirt = minf(1.0, dirt + dt * 1.8 * (Vector2(linear_velocity.x, linear_velocity.z).length() * mud * 0.004 + spin * mud * 0.03))
+	if damage and absf(dirt - _dirt_sent) > 0.01:
+		_dirt_sent = dirt
+		damage.paint.set_shader_parameter("dirt", dirt)
 	if Fx.inst and (fury or nawak):
 		_mode_fx(dt)
 	# Gerbes d'eau derrière les roues sur le goudron mouillé (étape 7).

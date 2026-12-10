@@ -41,6 +41,7 @@ var _sb_acc := 0.0
 var _seed := 0.0
 
 static var _off_mat: StandardMaterial3D
+const WEAR_TEX := preload("res://assets/textures/carwear.png")
 
 
 ## Prépare le modèle 3D (model) de la voiture : matériaux, maillages déformables, pièces.
@@ -56,6 +57,10 @@ func setup(p_car: Car, model: Node3D) -> void:
 	paint = ShaderMaterial.new()
 	paint.shader = preload("res://shaders/car_paint.gdshader")
 	paint.set_shader_parameter("paint_color", car.paint_color)
+	# Usure de la tôle (étape 8) : texture du jeu web, sauf en Textures « Simples ».
+	paint.set_shader_parameter("wear_tex", WEAR_TEX)
+	paint.set_shader_parameter("wear_on", Quality.value("tx") >= 1)
+	paint.set_shader_parameter("arch", Vector4(car.wx, car.wr, car.a, car.b))
 	glass_mat = ShaderMaterial.new()
 	glass_mat.shader = preload("res://shaders/car_glass.gdshader")
 
