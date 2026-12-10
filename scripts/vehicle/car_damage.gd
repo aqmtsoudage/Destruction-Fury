@@ -107,6 +107,8 @@ func setup(p_car: Car, model: Node3D) -> void:
 			mi.position = Vector3.ZERO
 		elif k == "light":
 			_lights.append({"mi": mi, "front": mi.position.z > 0.0, "off": false})
+			if Weather.night:
+				mi.material_override = _night_lamp(mi.get_active_material(0), mi.position.z > 0.0)
 	_lim = aabb.size * 0.5
 	_top = aabb.end.y
 	if not body.is_empty():
@@ -487,6 +489,7 @@ func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv
 	_check_parts()
 	if not _glass_broke and car.dmg_tot > 65.0:
 		_glass_broke = true
+		Sound.glass(car.global_position)
 		var c := car.global_transform * Vector3(0.0, float(_t["ride"]) + float(_t["H"]) + float(_t["cabH"]) * 0.5, 0.0)
 		for i in 26:
 			Fx.inst.spark.emit(c + Vector3(randf_range(-0.6, 0.6), 0.0, randf_range(-0.6, 0.6)),
@@ -522,6 +525,7 @@ func glass(zone: int, nb: float) -> void:
 	brk[zone] = nb
 	glass_mat.set_shader_parameter("brk", brk)
 	if was < 0.85 and nb >= 0.85:
+		Sound.glass(car.global_position)
 		var L: float = _t["L"]
 		var W: float = _t["W"]
 		var P := [Vector2(0.0, L * 0.25), Vector2(0.0, -L * 0.35), Vector2(W * 0.5, 0.0), Vector2(-W * 0.5, 0.0)][zone] as Vector2
@@ -564,6 +568,19 @@ func _check_parts() -> void:
 			(l["mi"] as MeshInstance3D).material_override = _dark()
 
 
+## Phares plus lumineux la nuit (étape 7) : une copie du matériau par modèle de phare.
+static var _night_mats := {}
+static func _night_lamp(m: Material, front: bool) -> Material:
+	var sm := m as StandardMaterial3D
+	if sm == null or not sm.emission_enabled:
+		return m
+	if not _night_mats.has(sm):
+		var n := sm.duplicate() as StandardMaterial3D
+		n.emission_energy_multiplier = sm.emission_energy_multiplier * (1.9 if front else 2.0)
+		_night_mats[sm] = n
+	return _night_mats[sm]
+
+
 static func _dark() -> StandardMaterial3D:
 	if _off_mat == null:
 		_off_mat = StandardMaterial3D.new()
@@ -598,6 +615,7 @@ func _physics_process(dt: float) -> void:
 		_glass_all_t = -1.0
 		for z in 4:
 			glass(z, 1.0)
+		Sound.crash(6.0, car.global_position, false)
 	_animate_loose(dt)
 	_emit(dt, t)
 

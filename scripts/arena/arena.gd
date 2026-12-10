@@ -26,6 +26,7 @@ const BRIDGES := [
 var data: ArenaData
 var kind := STADE
 var decor: ArenaDecor
+var ground_mat: ShaderMaterial
 var props: ArenaProps
 
 
@@ -51,6 +52,8 @@ func _ready() -> void:
 
 ## Le public s'agite : à appeler à chaque gros choc (0 à 1).
 func cheer(amount: float) -> void:
+	if amount >= 0.8:
+		Sound.cheer(amount)        # élimination, victoire (le bruit des chocs vient de Sound.crash)
 	if decor:
 		decor.cheer(amount)
 
@@ -152,8 +155,11 @@ func _build_ground() -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/ground.gdshader")
-	mat.set_shader_parameter("atlas_albedo", preload("res://assets/textures/ground_a2k.jpg"))
-	mat.set_shader_parameter("atlas_normal", preload("res://assets/textures/ground_n2k.jpg"))
+	# Réglage Textures (étape 7) : sol en 1K, 2K ou 4K.
+	var tz: String = ["1k", "1k", "2k", "4k"][clampi(Quality.value("tx"), 0, 3)]
+	mat.set_shader_parameter("atlas_albedo", load("res://assets/textures/ground_a%s.jpg" % tz))
+	mat.set_shader_parameter("atlas_normal", load("res://assets/textures/ground_n%s.jpg" % tz))
+	ground_mat = mat
 	if kind == DOME:
 		mat.set_shader_parameter("sand_tint", Vector3(0.72, 0.62, 0.5))
 	mesh.surface_set_material(0, mat)
@@ -236,7 +242,7 @@ func _build_wall() -> void:
 	st.generate_normals()
 	var mesh := st.commit()
 	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = preload("res://assets/textures/concrete.jpg")
+	mat.albedo_texture = load("res://assets/textures/concrete%s.jpg" % ("2k" if Quality.value("tx") >= 3 else ""))
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.88
 	mat.uv1_scale = Vector3(0.25, 0.25, 1.0)
@@ -259,7 +265,7 @@ func _build_wall() -> void:
 ## Les remblais et les rampes d'accès sont dans le terrain précalculé.
 func _build_bridges() -> void:
 	var concrete := StandardMaterial3D.new()
-	concrete.albedo_texture = preload("res://assets/textures/concrete.jpg")
+	concrete.albedo_texture = load("res://assets/textures/concrete%s.jpg" % ("2k" if Quality.value("tx") >= 3 else ""))
 	concrete.albedo_color = Color(0.6, 0.59, 0.56)
 	concrete.uv1_triplanar = true
 	concrete.uv1_scale = Vector3(0.25, 0.25, 0.25)

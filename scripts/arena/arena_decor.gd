@@ -17,6 +17,10 @@ var arena: Arena
 var d: ArenaData
 var kind := 0
 var rng := RandomNumberGenerator.new()
+## Tirage séparé pour les réglages Public / Décors (étape 7) : le placement reste le même.
+var qrng := RandomNumberGenerator.new()
+var k_crowd := 1.0
+var k_decor := 1.0
 
 # Dimensions des tribunes (calculées comme dans le jeu web)
 var AX := 75.0
@@ -43,6 +47,11 @@ var _jump := 0.04
 var _jump_target := 0.04
 var _wave := 0.0
 var _wave_t := 0.0
+## Têtes des projecteurs (pour les vraies lumières de nuit, weather.gd).
+var flood_points: Array[Vector3] = []
+var _glows: Array[Sprite3D] = []
+var _lamp_mats: Array[StandardMaterial3D] = []
+var _sign_mat: StandardMaterial3D
 
 
 func _init(p_arena: Arena) -> void:
@@ -51,6 +60,9 @@ func _init(p_arena: Arena) -> void:
 	kind = arena.kind
 	name = "Decor"
 	rng.seed = 1234 + kind
+	qrng.seed = 99 + kind
+	k_crowd = Quality.amount("cr")
+	k_decor = Quality.amount("dc")
 	AX = d.half_x
 	AZ = d.half_z
 	AR = d.corner_r
@@ -97,6 +109,16 @@ func _process(dt: float) -> void:
 	for m in _crowd_mats:
 		m.set_shader_parameter("jump", _jump)
 		m.set_shader_parameter("wave", _wave)
+
+
+## Nuit (étape 7) : lampes et panneaux plus lumineux, halos des projecteurs plus grands (setTod du jeu web).
+func set_night(on: bool) -> void:
+	for m in _lamp_mats:
+		m.emission_energy_multiplier = 4.0 if on else 2.0
+	if _sign_mat:
+		_sign_mat.emission_energy_multiplier = 0.95 if on else 0.35
+	for sp in _glows:
+		sp.pixel_size = (26.0 if on else 13.0) / 64.0
 
 
 # ---------------------------------------------------------------- outils
@@ -397,7 +419,9 @@ func _build_roof() -> void:
 				s2 += 11.0
 		var lm := BoxMesh.new()
 		lm.size = Vector3(2.4, 0.22, 0.9)
-		var lamps := _multimesh(lm, emissive_mat(0xfff0c8, 2.0), pts.size())
+		var lmat := emissive_mat(0xfff0c8, 2.0)
+		_lamp_mats.append(lmat)
+		var lamps := _multimesh(lm, lmat, pts.size())
 		for i in pts.size():
 			var v: Vector3 = pts[i]
 			lamps.set_instance_transform(i, Transform3D(Basis(Vector3.UP, atan2(v.x, v.z)), v))
@@ -492,9 +516,13 @@ func _build_crowd() -> void:
 			var yaw := atan2(-float(p[2]), -float(p[3])) + rng.randf_range(-0.3, 0.3)
 			var pos := Vector3(float(p[0]) + rng.randf_range(-0.1, 0.1), h + 0.3 * up + 0.02, float(p[1]) + rng.randf_range(-0.1, 0.1))
 			var b := Basis(Vector3.UP, yaw).scaled_local(Vector3(rng.randf_range(0.9, 1.1), up, 1.0))
+			var tint := srgb(_pick(TINTS))
+			var has_sign := rng.randf() < 0.06
+			if qrng.randf() > k_crowd:
+				continue
 			xf.append(Transform3D(b, pos))
-			cols.append(srgb(_pick(TINTS)))
-			if rng.randf() < 0.06:
+			cols.append(tint)
+			if has_sign:
 				signs.append(Transform3D(Basis(Vector3.UP, yaw + rng.randf_range(-0.15, 0.15)), Vector3(pos.x, h + 0.6 * up + 0.16, pos.z)))
 
 	var q := QuadMesh.new()
@@ -549,6 +577,7 @@ func _build_lights() -> void:
 	var k := 1.35 if AS > 1.0 else 1.0
 	var pole_m := mat(0x5a5a58, 0.6, 0.6, false)
 	var lamp_m := emissive_mat(0xfff0c8, 2.0)
+	_lamp_mats.append(lamp_m)
 	var glow := GradientTexture2D.new()
 	glow.fill = GradientTexture2D.FILL_RADIAL
 	glow.fill_from = Vector2(0.5, 0.5)
@@ -591,6 +620,8 @@ func _build_lights() -> void:
 			sp.pixel_size = 13.0 / 64.0
 			sp.modulate = Color(1, 1, 1, 0.9)
 			sp.position = Vector3(x, ty, z)
+			flood_points.append(Vector3(x, ty - 0.4, z))
+			_glows.append(sp)
 			sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 			sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(sp)
@@ -612,6 +643,7 @@ func _build_signs() -> void:
 	sg.emission_enabled = true
 	sg.emission_texture = sg.albedo_texture
 	sg.emission_energy_multiplier = 0.35
+	_sign_mat = sg
 	sg.roughness = 0.6
 	sg.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for s in [-1.0, 1.0]:
@@ -685,6 +717,7 @@ func _build_outskirts() -> void:
 		_lot(-LD, 0.0, 2, 2.0 * AZ * 0.85, false, parked)
 		_lot(0.0, AZ + SD + 29.0, 2, 2.0 * AX * 0.8, true, parked)
 	_lot(0.0, -(AZ + SD + 29.0), 2, 2.0 * AX * 0.8, true, parked)
+	parked = parked.filter(func(_p: Array) -> bool: return qrng.randf() <= k_decor)
 	var pcm := StandardMaterial3D.new()
 	pcm.vertex_color_use_as_albedo = true
 	pcm.roughness = 0.35
@@ -731,6 +764,8 @@ func _build_outskirts() -> void:
 				H.append([x, z, w, dp, h, rng.randf_range(-0.6, 0.6) if vil else rng.randf_range(-0.15, 0.15)])
 				_occ.append([x, z, w / 2 + 3, dp / 2 + 3])
 		gx += cell
+	H = H.filter(func(_h: Array) -> bool: return qrng.randf() <= k_decor)
+	B = B.filter(func(_b: Array) -> bool: return qrng.randf() <= k_decor)
 	var box := _house_box_mesh()
 	var hm := StandardMaterial3D.new()
 	hm.albedo_texture = preload("res://assets/textures/fac_house_a.jpg")
@@ -902,6 +937,8 @@ func _build_trees() -> void:
 		if _occupied(x, z, 1.0):
 			continue
 		var s := rng.randf_range(0.8, 1.6)
+		if qrng.randf() > k_decor:
+			continue
 		mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * s), Vector3(x, OY + 4.5 * s, z)))
 		k += 1
 	mm.visible_instance_count = k
@@ -936,13 +973,18 @@ func _build_forest() -> void:
 	var gR := [0x3e6b2c, 0x4f7a30, 0x5c7d2a, 0x6b8a33, 0x3a5e28]
 	var nc := 0
 	var nr := 0
+	var nt := 0
 	for i in NTR:
 		var a := rng.randf() * PI * 1.06 - 0.03
 		var r := AR + 4.5 + pow(rng.randf(), 0.85) * 64.0
 		var x := cos(a) * r
 		var z := sin(a) * r
 		var k0 := rng.randf_range(0.75, 1.35)
-		trk.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * k0), Vector3(x, 1.5 * k0, z)))
+		# Réglage Décors : au moins 30 % de la forêt reste.
+		if qrng.randf() > 0.3 + 0.7 * k_decor:
+			continue
+		trk.set_instance_transform(nt, Transform3D(Basis().scaled(Vector3.ONE * k0), Vector3(x, 1.5 * k0, z)))
+		nt += 1
 		if rng.randf() < 0.6:
 			for k in 2:
 				var k2 := k0 * (1.0 - k * 0.3)
@@ -956,5 +998,6 @@ func _build_forest() -> void:
 			bm.set_instance_transform(nr, Transform3D(b, Vector3(x, 4.2 * k0, z)))
 			bm.set_instance_color(nr, srgb(_pick(gR)))
 			nr += 1
+	trk.visible_instance_count = nt
 	cm.visible_instance_count = nc
 	bm.visible_instance_count = nr
