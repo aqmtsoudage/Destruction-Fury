@@ -324,7 +324,7 @@ func _build_wall() -> void:
 ## Les remblais et les rampes d'accès sont dans le terrain précalculé.
 func _build_bridges() -> void:
 	var concrete := ArenaDecor.sm(0x8e8c86, 0.85, 0.5)
-	var rail := StandardMaterial3D.new()
+	var rail := ArenaDecor.std()
 	rail.albedo_color = Color.hex(0xff6a13ff)
 	rail.roughness = 0.55
 	var body := StaticBody3D.new()

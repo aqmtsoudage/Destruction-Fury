@@ -2,6 +2,7 @@
 // bouge plus que le pied ; phase propre à chaque instance (MultiMesh). wind = uWd, t = temps du public.
 // Couleur : albedo x couleur de sommet ou d'instance (linéaire).
 shader_type spatial;
+render_mode diffuse_lambert;
 
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform float roughness = 1.0;

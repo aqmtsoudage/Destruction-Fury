@@ -1,7 +1,7 @@
 // Pancartes du public (MultiMesh) : atlas 4 x 4 (assets/textures/signs.png), case choisie par
 // INSTANCE_CUSTOM.xy. Les pancartes se balancent et montent avec le public (jump, wave).
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, diffuse_lambert;
 
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
 uniform float jump = 0.04;

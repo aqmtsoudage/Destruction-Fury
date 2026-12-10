@@ -4,7 +4,7 @@
 // jump : le public saute (uJ du jeu web : 0,035 + HYPE x 0,32) ; wave : la ola fait le tour des tribunes ;
 // t : temps du public (CROWDU.uT, arrêté en pause).
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, diffuse_lambert;
 
 uniform sampler2D atlas : filter_linear_mipmap, repeat_disable;
 uniform float jump = 0.04;
