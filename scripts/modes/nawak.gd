@@ -30,6 +30,8 @@ var _pud: Array[Dictionary] = []
 var _ms: Array[Dictionary] = []
 var _flash: OmniLight3D
 var _flash_t := 0.0
+var _dead_at := {}            # voiture -> instant de sa mort (les missiles ignorent les vieilles épaves)
+var _pud_in := {}             # voiture -> déjà dans une flaque (éclaboussure à l'entrée)
 
 static var _mesh := {}
 
@@ -94,13 +96,41 @@ func _build_meshes() -> void:
 	var k := KitMesh.new()
 	k.sphere(Vector3.ZERO, Vector3.ONE * 0.24, Color(0.24, 0.29, 0.13, 0.5), 10, 7)
 	_mesh["gr"] = k.commit()
-	# Caisse de TNT : bois, bande rouge, cerclage.
-	k = KitMesh.new()
-	k.box(Vector3.ONE * 1.1, Transform3D(), Color(0.71, 0.4, 0.11, 0.85))
-	k.box(Vector3(1.12, 0.38, 1.12), Transform3D(), Color(0.82, 0.11, 0.11, 0.6))
-	for y in [-0.42, 0.42]:
-		k.box(Vector3(1.13, 0.05, 1.13), Transform3D(Basis(), Vector3(0.0, y, 0.0)), Color(0.35, 0.18, 0.05, 0.85))
-	_mesh["tnt"] = k.commit()
+	# Caisse de TNT : cube de 1,1 m, la texture « TNT » du jeu web sur chaque face (shader).
+	var tm := ShaderMaterial.new()
+	tm.shader = preload("res://shaders/nawak_tnt.gdshader")
+	_mesh["tnt"] = _cube(1.1, tm)
+	# Lueur à la tuyère des missiles (sprite additif NFX.glow du jeu web, 1,1 m).
+	var gq := QuadMesh.new()
+	gq.size = Vector2(1.1, 1.1)
+	var gm := StandardMaterial3D.new()
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	gm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	gm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	gm.disable_fog = true
+	var gt := GradientTexture2D.new()
+	var gg := Gradient.new()
+	gg.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
+	gg.colors = PackedColorArray([Color8(255, 240, 200, 255), Color8(255, 210, 140, 153), Color8(255, 200, 120, 0)])
+	gt.gradient = gg
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	gt.width = 64
+	gt.height = 64
+	gm.albedo_texture = gt
+	gq.material = gm
+	_mesh["glow"] = gq
+	# Éclats projetés par les explosions (chunkGeo du jeu web).
+	var cb := BoxMesh.new()
+	cb.size = Vector3(0.28, 0.07, 0.2)
+	var cm := StandardMaterial3D.new()
+	cm.albedo_color = Color("3c3936")
+	cm.roughness = 0.9
+	cb.material = cm
+	_mesh["chunk"] = cb
 	for hm in [false, true]:
 		k = KitMesh.new()
 		var body := Color(0.87, 0.85, 0.82, 0.35) if hm else Color(0.31, 0.33, 0.19, 0.55)
@@ -112,6 +142,33 @@ func _build_meshes() -> void:
 			var b := Basis(Vector3.BACK, i * PI * 0.5 + PI * 0.25)
 			k.box(Vector3(0.02, 0.22, 0.2), Transform3D(b, b * Vector3(0.0, 0.13, -0.34)), nose if hm else Color(0.15, 0.16, 0.17, 0.5))
 		_mesh["mt" if hm else "ms"] = k.commit()
+
+
+## Cube dont chaque face reçoit toute la texture (UV de 0 à 1, haut de la face en haut).
+static func _cube(sz: float, mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for n: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD]:
+		var u: Vector3
+		var v: Vector3
+		if absf(n.y) > 0.5:
+			u = Vector3.RIGHT
+			v = Vector3.BACK if n.y > 0.0 else Vector3.FORWARD
+		else:
+			u = (-n).cross(Vector3.UP)
+			v = Vector3.DOWN
+		var c: Vector3 = n * sz * 0.5
+		var q := [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]
+		for k in [0, 1, 2, 0, 2, 3]:
+			var a: float = q[k][0]
+			var b: float = q[k][1]
+			st.set_normal(n)
+			st.set_uv(Vector2(a + 0.5, b + 0.5))
+			st.add_vertex(c + (u * a + v * b) * sz)
+	st.generate_tangents()
+	var m := st.commit()
+	m.surface_set_material(0, mat)
+	return m
 
 
 func _node(mesh: Mesh, pos: Vector3, shadow := true) -> MeshInstance3D:
@@ -174,7 +231,11 @@ func use_item(c: Car) -> void:
 			Sound.play_at("toss", pos, 0.8)
 		"pu":
 			var b := L * 0.5 + 2.4
-			_add_puddle(p.x - sh * b, p.z - ch * b, 2.8)
+			var px := p.x - sh * b
+			var pz := p.z - ch * b
+			_add_puddle(px, pz, 2.8)
+			_scorch(Vector3(px, 0.0, pz), 1.7)
+			splash(Vector3(px, arena.height_at(px, pz), pz), Vector3.ZERO)
 		"tnt":
 			var b := L * 0.5 + 1.3
 			var x := p.x - sh * b
@@ -182,22 +243,34 @@ func use_item(c: Car) -> void:
 			var y := arena.height_at(x, z)
 			var mi := _node(_mesh["tnt"], Vector3(x, y + 0.55, z))
 			mi.rotation.y = h
+			# Chiffre du compte à rebours : à part (il ne clignote pas avec la caisse), toujours visible.
 			var lab := Label3D.new()
 			lab.text = "3"
+			lab.font = UiTheme.anton()
 			lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			lab.no_depth_test = true
-			lab.font_size = 96
-			lab.outline_size = 18
-			lab.pixel_size = 0.008
-			lab.modulate = Color(1.0, 0.88, 0.1)
-			lab.position = Vector3(0.0, 1.35, 0.0)
-			mi.add_child(lab)
+			lab.render_priority = 5
+			lab.outline_render_priority = 4
+			lab.font_size = 54
+			lab.outline_size = 8
+			lab.pixel_size = 1.1 / 64.0
+			lab.modulate = Color("ffe11a")
+			lab.outline_modulate = Color.BLACK
+			lab.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+			add_child(lab)
+			lab.global_position = Vector3(x, y + 1.9, z)
 			_tnt.append({"m": mi, "lab": lab, "o": c, "p": Vector3(x, y, z), "t": 3.0, "age": 0.0})
 		"ms", "mt":
 			var hm := k == "mt"
 			var f := L * 0.5 - 0.3
 			var pos := Vector3(p.x + sh * f, p.y + _top(c) + 0.25, p.z + ch * f)
-			var q := {"m": _node(_mesh[k], pos), "o": c, "hm": hm, "p": pos, "a": h,
+			var mnode := _node(_mesh[k], pos)
+			var glow := MeshInstance3D.new()
+			glow.mesh = _mesh["glow"]
+			glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			glow.position = Vector3(0.0, 0.0, -0.62)
+			mnode.add_child(glow)
+			var q := {"m": mnode, "o": c, "hm": hm, "p": pos, "a": h,
 				"sp": maxf(8.0, c.speed + 6.0), "vm": 32.0 if hm else 46.0, "vy": 0.0, "t": 0.0, "tg": null, "n": 0, "bp": 0.0}
 			if hm:
 				q["tg"] = _target(pos, h, c)
@@ -301,6 +374,15 @@ func wet_at(x: float, z: float) -> float:
 func _physics_process(dt: float) -> void:
 	_step_boxes(dt)
 	for c in cars:
+		if not c.alive and not _dead_at.has(c):
+			_dead_at[c] = Car.sim_t
+		# Entrée dans une flaque d'huile : éclaboussure de boue (la glissade et le son sont dans car.gd).
+		var ip: Variant = c.get("_in_pud")
+		var inp := ip != null and bool(ip)
+		if inp and not _pud_in.get(c, false):
+			splash(c.global_position, c.linear_velocity)
+		_pud_in[c] = inp
+	for c in cars:
 		if c.fl_t > 0.0:
 			c.fl_t -= dt
 			_flame_hit(c, dt)
@@ -335,6 +417,13 @@ func _process(dt: float) -> void:
 		var mi: MeshInstance3D = g["m"]
 		mi.global_position = g["p"]
 		mi.rotation.x += 12.0 * dt
+	# Le lance-flammes éclaire les alentours (fireLights du jeu web : 3 m devant le capot).
+	if Fx.inst:
+		for c in cars:
+			if c.fl_t > 0.0 and c.alive:
+				var f := c.global_basis.z
+				var L: float = VehicleTypes.TYPES[c.type_id]["L"]
+				Fx.inst.burning.append({"pos": c.global_position + Vector3(f.x, 0.0, f.z).normalized() * (L * 0.5 + 3.0) + Vector3.UP, "power": 0.9})
 	if _flash_t > 0.0:
 		_flash_t -= dt
 		_flash.light_energy = maxf(0.0, _flash_t / 0.45) * 9.0
@@ -445,10 +534,11 @@ func _step_tnt(dt: float) -> void:
 		var t: float = tn["t"]
 		if ceili(t) != ceili(prev) and t > 0.0:
 			(tn["lab"] as Label3D).text = str(maxi(1, ceili(t)))
-			Sound.beep(660)
-		# Clignote, de plus en plus vite.
+			if not demo:
+				Sound.beep(660)
+		# Clignote en rouge, de plus en plus vite.
 		var mi: MeshInstance3D = tn["m"]
-		mi.visible = sin(t * (34.0 if t < 1.0 else 12.0)) > -0.6
+		mi.set_instance_shader_parameter("flash", 1.3 if sin(t * (34.0 if t < 1.0 else 12.0)) > 0.0 else 0.0)
 		var p: Vector3 = tn["p"]
 		var touch := false
 		if float(tn["age"]) > 0.6:
@@ -461,6 +551,7 @@ func _step_tnt(dt: float) -> void:
 		if t <= 0.0 or touch:
 			boom(p + Vector3.UP * 0.5, 8.5, 1.3, tn["o"])
 			mi.queue_free()
+			(tn["lab"] as Node).queue_free()
 			_tnt.remove_at(i)
 
 
@@ -500,7 +591,7 @@ func _step_missiles(dt: float) -> void:
 		fx.fire.emit(tail, Vector3(-sa * 6.0 + randf_range(-0.6, 0.6), randf_range(-0.4, 0.4), -ca * 6.0 + randf_range(-0.6, 0.6)),
 			randf_range(0.08, 0.16), randf_range(0.35, 0.55), 1.5, Color(1.0, randf_range(0.55, 0.8), 0.2, 1.0), 0.0)
 		q["n"] = int(q["n"]) + 1
-		if int(q["n"]) % 4 == 0:
+		if int(q["n"]) % 2 == 0:
 			fx.smoke.emit(tail, Vector3(-sa * 1.2 + randf_range(-0.3, 0.3), randf_range(0.1, 0.5), -ca * 1.2 + randf_range(-0.3, 0.3)),
 				randf_range(1.1, 1.8), randf_range(0.35, 0.55), 2.4, Color(0.82, 0.8, 0.78, 0.42), -0.1)
 		var o: Car = q["o"]
@@ -510,6 +601,8 @@ func _step_missiles(dt: float) -> void:
 		var hit := t > (5.5 if hm else 2.4) or arena.sdf(p.x, p.z) > -0.2 or p.y < arena.height_at(p.x, p.z) + 0.05
 		if not hit:
 			for c in cars:
+				if not c.alive and Car.sim_t - float(_dead_at.get(c, Car.sim_t)) > 8.0:
+					continue           # vieille épave : le missile passe au-dessus
 				if c == o and t < 0.35:
 					continue
 				var cp := c.global_position
@@ -531,6 +624,24 @@ func _step_missiles(dt: float) -> void:
 			boom(p, 6.5 if hm else 7.5, 1.05 if hm else 1.25, o)
 			mi.queue_free()
 			_ms.remove_at(i)
+
+
+## Brûlure noire au sol (scorch du jeu web), si le sol de l'arène sait la dessiner.
+func _scorch(pos: Vector3, r: float) -> void:
+	if arena.has_method("scorch"):
+		arena.call("scorch", pos, r)
+
+
+## Éclaboussure de boue (splash du jeu web) : 16 gouttes autour du point, entraînées par vel.
+func splash(pos: Vector3, vel: Vector3) -> void:
+	var fx := Fx.inst
+	if fx == null:
+		return
+	for i in 16:
+		var a := randf() * TAU
+		var s := randf_range(1.5, 4.0)
+		fx.mud.emit(pos + Vector3(cos(a) * 0.8, 0.2, sin(a) * 0.8), Vector3(cos(a) * s + vel.x * 0.3, randf_range(1.5, 3.5), sin(a) * s + vel.z * 0.3),
+			randf_range(0.5, 0.9), randf_range(0.06, 0.13), 0.0, Color(0.05, 0.045, 0.04, 1.0), 9.8)
 
 
 ## Explosion : souffle les voitures et les accessoires, abîme, feu, fumée, éclair.
@@ -567,25 +678,38 @@ func boom(pos: Vector3, R: float, pw: float, o: Car) -> void:
 					var f2 := 1.0 - d2 / R
 					rb.apply_central_impulse((Vector3(dd.x, 0.0, dd.z).normalized() * 12.0 + Vector3.UP * 8.0) * f2 * rb.mass)
 	var fx := Fx.inst
-	for i in 40:
+	for i in 50:
 		var a := randf() * TAU
 		var u := randf()
 		var s := randf_range(3.0, 11.0) * pw
 		fx.fire.emit(pos + Vector3.UP * 0.3, Vector3(cos(a) * s * (1.0 - u * 0.5), randf_range(2.0, 9.0), sin(a) * s * (1.0 - u * 0.5)),
 			randf_range(0.35, 0.8), randf_range(0.6, 1.3), 1.2, Color(1.0, randf_range(0.45, 0.75), 0.12, 1.0), -1.0)
-	for i in 18:
+	for i in 24:
 		var a := randf() * TAU
 		var s := randf_range(1.0, 4.0)
 		fx.smoke.emit(pos + Vector3.UP * 0.6, Vector3(cos(a) * s, randf_range(1.5, 4.0), sin(a) * s),
 			randf_range(1.6, 2.8), randf_range(1.2, 2.0), 3.0, Color(0.2, 0.19, 0.18, 0.55), -0.3)
-	for i in 20:
+	# Grand éclair (PSY.fw), étincelles et éclats (impactFx(x, z, 13, true)), brûlure au sol.
+	fx.fw.emit(pos + Vector3.UP, Vector3.ZERO, 0.18, R * 1.4, 2.0, Color(1.0, 0.9, 0.7, 0.9), 0.0)
+	var gy := arena.height_at(pos.x, pos.z)
+	for i in 33:
 		var a := randf() * TAU
-		var s := randf_range(4.0, 10.0)
-		fx.spark.emit(pos + Vector3.UP * 0.5, Vector3(cos(a) * s, randf_range(2.0, 7.0), sin(a) * s),
-			randf_range(0.4, 0.9), randf_range(0.05, 0.1), 0.0, Color(1.0, 0.75, 0.3, 1.0), 9.8)
-	_flash.global_position = pos + Vector3.UP * 2.0
-	_flash_t = 0.45
-	_flash.visible = true
+		var s := randf_range(2.0, 7.0) * (0.5 + 13.0 / 15.0)
+		fx.spark.emit(Vector3(pos.x, gy + randf_range(0.3, 0.9), pos.z), Vector3(cos(a) * s, randf_range(1.5, 5.0), sin(a) * s),
+			randf_range(0.25, 0.55), randf_range(0.06, 0.13), -0.04, Color(1.0, randf_range(0.55, 0.85), randf_range(0.15, 0.35), 1.0), 9.8)
+	for i in 5:
+		var m := MeshInstance3D.new()
+		m.mesh = _mesh["chunk"]
+		add_child(m)
+		m.global_position = Vector3(pos.x + randf_range(-0.4, 0.4), gy + 0.7, pos.z + randf_range(-0.4, 0.4))
+		var a := randf() * TAU
+		var s := randf_range(2.0, 6.0)
+		fx.add_debris(m, 0.04, Vector3(cos(a) * s, 0.0, sin(a) * s) / 0.7)
+	_scorch(pos, R * 0.45)
+	if Quality.hq():          # lumière de l'explosion : qualité High et xHigh, comme le jeu web
+		_flash.global_position = pos + Vector3.UP * 2.0
+		_flash_t = 0.45
+		_flash.visible = true
 	arena.cheer(0.8)
 	var cam := get_viewport().get_camera_3d()
 	if cam:
