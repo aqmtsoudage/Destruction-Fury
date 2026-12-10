@@ -132,6 +132,7 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 		mm.buffer = buf
 		mm.visible_instance_count = roundi(n * gr)
 		var mi := MultiMeshInstance3D.new()
+		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # immobile (boîte englobante sûre)
 		mi.multimesh = mm
 		mi.material_override = _tuft_mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -212,6 +213,7 @@ func _build_pebbles(rng: RandomNumberGenerator) -> void:
 	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
 	mm.mesh.surface_set_material(0, mat)
 	var mi := MultiMeshInstance3D.new()
+	mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	mi.name = "Cailloux"
 	mi.multimesh = mm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
