@@ -596,6 +596,7 @@ func _on_eliminated(c: Car, by: Car, dq: bool) -> void:
 		msg = "Moteur HS !" if c.is_player else "%s est HS" % c.driver_name
 	_feed(msg, c.is_player or (by != null and by.is_player and not dq))
 	arena.cheer(1.0)
+	if Pyro.inst: Pyro.inst.knockout(not c.is_player, by != null and by.is_player)   # flammes, confettis, feux d'artifice
 	if c.is_player:
 		_p_dq = dq
 		_p_by = by.driver_name if by else ""
@@ -943,6 +944,7 @@ func _rules() -> void:
 		winner = player
 		player.place = 1
 		arena.cheer(1.2)
+		if Pyro.inst: Pyro.inst.fireworks(10)
 		_big("VAINQUEUR !", 2.0)
 		_award()
 		get_tree().create_timer(2.0).timeout.connect(func() -> void: _show_results("win"))

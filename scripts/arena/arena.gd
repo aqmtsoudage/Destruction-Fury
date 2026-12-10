@@ -8,7 +8,7 @@ extends Node3D
 ##
 ## Le jeu interroge l'arène avec : height_at(x, z), mud_at(x, z), tar_at(x, z), sdf(x, z).
 
-const WALL_H := 1.4         # hauteur du mur au-dessus du virage relevé (m)
+const WALL_H := 1.0         # hauteur du mur au-dessus du virage relevé (m)
 const WALL_COL_H := 6.0     # hauteur du mur invisible qui retient les voitures qui sautent (m)
 
 const FILES := ["stade", "clairiere", "skatepark", "dome", "stade_xl"]
@@ -190,7 +190,8 @@ func _build_ground() -> void:
 
 
 ## Barrière de béton tout autour, posée sur le bord (sdf = 0), peinte en rouge et blanc
-## par tronçons de 2 m comme dans le jeu web. La collision monte plus haut (mur invisible)
+## par tronçons de 2 m comme dans le jeu web : 0,7 m d'épaisseur, 1 m au-dessus du virage relevé,
+## béton « grime » (ArenaDecor.grime). La collision monte plus haut (mur invisible)
 ## pour que les voitures qui sautent ne passent pas par-dessus.
 func _build_wall() -> void:
 	var r := data.corner_r
@@ -216,12 +217,13 @@ func _build_wall() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cst := SurfaceTool.new()
 	cst.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var th := 0.5
+	var th := 0.7
 	var top := data.bank + WALL_H
 	var ctop := data.bank + WALL_COL_H
 	var u := 0.0
-	var red := Color(0.62, 0.1, 0.07)
-	var white := Color(0.85, 0.83, 0.78)
+	# Couleurs linéaires du jeu web (C3(0xb12a1d) et C3(0xd9d4c8)).
+	var red := Color.hex(0xb12a1dff).srgb_to_linear()
+	var white := Color.hex(0xd9d4c8ff).srgb_to_linear()
 	for i in pts.size():
 		var p0 := pts[i]
 		var p1 := pts[(i + 1) % pts.size()]
@@ -241,12 +243,7 @@ func _build_wall() -> void:
 		u += seg
 	st.generate_normals()
 	var mesh := st.commit()
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = load("res://assets/textures/concrete%s.jpg" % ("2k" if Quality.value("tx") >= 3 else ""))
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.88
-	mat.uv1_scale = Vector3(0.25, 0.25, 1.0)
-	mesh.surface_set_material(0, mat)
+	mesh.surface_set_material(0, ArenaDecor.grime(0xffffff, 0.85, 1.1, 0.22, 0.85, false, true))
 	var mi := MeshInstance3D.new()
 	mi.name = "Mur"
 	mi.mesh = mesh
@@ -264,14 +261,9 @@ func _build_wall() -> void:
 ## Skatepark : tablier des ponts (on passe dessous), garde-corps, culées et piles.
 ## Les remblais et les rampes d'accès sont dans le terrain précalculé.
 func _build_bridges() -> void:
-	var concrete := StandardMaterial3D.new()
-	concrete.albedo_texture = load("res://assets/textures/concrete%s.jpg" % ("2k" if Quality.value("tx") >= 3 else ""))
-	concrete.albedo_color = Color(0.6, 0.59, 0.56)
-	concrete.uv1_triplanar = true
-	concrete.uv1_scale = Vector3(0.25, 0.25, 0.25)
-	concrete.roughness = 0.85
+	var concrete := ArenaDecor.sm(0x8e8c86, 0.85, 0.5)
 	var rail := StandardMaterial3D.new()
-	rail.albedo_color = Color(1.0, 0.42, 0.07)
+	rail.albedo_color = Color.hex(0xff6a13ff)
 	rail.roughness = 0.55
 	var body := StaticBody3D.new()
 	body.name = "Ponts"
