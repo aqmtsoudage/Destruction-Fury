@@ -187,6 +187,7 @@ func set_night(on: bool) -> void:
 		m.emission_energy_multiplier = 1.1 if on else 0.0
 	if _glow_mat:
 		_glow_mat.set_shader_parameter("size", 26.0 if on else 13.0)
+		_glow_mat.set_shader_parameter("night", 1.0 if on else 0.0)
 
 
 ## Toit : s'efface à 8 % en vue aérienne (roofFade du jeu web), en 1/7 s environ.
@@ -861,6 +862,10 @@ func _build_lights() -> void:
 	_glow_mat = ShaderMaterial.new()
 	_glow_mat.shader = preload("res://shaders/flood_glow.gdshader")
 	_glow_mat.set_shader_parameter("size", 26.0 if Weather.night else 13.0)
+	_glow_mat.set_shader_parameter("night", 1.0 if Weather.night else 0.0)
+	_glow_mat.set_shader_parameter("sky", 0.0 if kind == Arena.DOME else 1.0)
+	_glow_mat.set_shader_parameter("tex_day", preload("res://assets/textures/sky_day.jpg"))
+	_glow_mat.set_shader_parameter("tex_night", preload("res://assets/textures/sky_night.jpg"))
 	var gq := QuadMesh.new()
 	gq.size = Vector2.ONE
 	for sx in [-1.0, 1.0]:
