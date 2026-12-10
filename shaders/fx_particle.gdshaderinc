@@ -11,9 +11,35 @@
 
 uniform float now = 0.0;
 uniform float drag = 0.5;
+// Rendu de l'image (réglés par Fx d'après l'environnement) : tonemap ACES ou non, exposition,
+// blanc ACES (tonemapper_params.x de Godot).
+uniform bool tm_aces = true;
+uniform float tm_expo = 1.08;
+uniform float tm_white = 0.781071;
 
 varying vec2 sd;      // graine, âge (0 à 1)
 varying float fade;   // atténuation tout près de la caméra (PVS du jeu web)
+
+// Couleur du jeu web → albédo Godot. Le jeu web affiche ses particules telles quelles (shaders
+// bruts : ni tonemap ni encodage sRGB) ; Godot applique l'exposition, l'ACES puis le sRGB à tout
+// le rendu. On inverse donc ces étapes (courbe ACES de Godot, résolue canal par canal) pour que
+// la boue reste brun foncé, la fumée des épaves noire et les étincelles orangées.
+vec3 fx_web(vec3 d) {
+	d = clamp(d, 0.0, 1.0);
+	vec3 L = mix(d / 12.92, pow((d + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), d));
+	if (!tm_aces) {
+		return L / tm_expo;
+	}
+	const mat3 inv_odt = mat3(vec3(0.643038, 0.311187, 0.045775), vec3(0.059269, 0.931436, 0.009295), vec3(0.005962, 0.063929, 0.930118));
+	const mat3 inv_rrt = mat3(vec3(0.980412, -0.375432, -0.049424), vec3(-0.081682, 0.644584, -0.007346), vec3(-0.020187, -0.090242, 0.665985));
+	vec3 y = clamp((L * tm_white) * inv_odt, 0.0, 1.0);
+	// y = (x(x + A) - B) / (x(Cx + D) + E)  →  (Cy - 1)x² + (Dy - A)x + (Ey + B) = 0
+	vec3 qa = y * 0.983729 - 1.0;
+	vec3 qb = y * 0.432951 - 0.0245786;
+	vec3 qc = y * 0.238081 + 0.000090537;
+	vec3 x = (-qb - sqrt(max(qb * qb - 4.0 * qa * qc, 0.0))) / (2.0 * qa);
+	return max(max(x, 0.0) * inv_rrt, 0.0) / tm_expo;
+}
 
 // Calcule la particule : renvoie (position, taille) ; col = couleur et opacité, age01 = âge (0 à 1).
 vec4 fx_particle(mat4 m, vec4 c, out vec4 col, out float age01) {
@@ -65,6 +91,6 @@ vec4 fx_particle(mat4 m, vec4 c, out vec4 col, out float age01) {
 	float fxd = -(VIEW_MATRIX * vec4(fxp.xyz, 1.0)).z; \
 	float fxs = min(fxp.w, max(fxd, 0.0) * 0.5); \
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * fxs, INV_VIEW_MATRIX[1] * fxs, INV_VIEW_MATRIX[2] * fxs, vec4(fxp.xyz, 1.0)); \
-	COLOR = fxc; \
+	COLOR = vec4(fx_web(fxc.rgb), fxc.a); \
 	sd = vec2(INSTANCE_CUSTOM.x, fxt); \
 	fade = smoothstep(0.9, 3.2, fxd);

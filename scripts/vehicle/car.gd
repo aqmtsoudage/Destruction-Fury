@@ -110,6 +110,8 @@ var _ay_x := 0.0          # accélération latérale filtrée, vers la gauche (m
 var _sag := Vector2.ZERO  # affaissement (tangage, roulis) dû aux pneus crevés et roues perdues
 ## Dégâts visuels : tôle, pièces, vitres, feu et fumée (étape 3).
 var damage: CarDamage
+var particles: CarFx      # gerbes des roues, échappement, réceptions (car_fx.gd)
+var in_air := false       # aucune roue ne porte
 # --- multijoueur (étape 8)
 var net_idx := -1         # indice de la voiture dans le match (le même sur tous les ordinateurs)
 var remote := false       # calculée par un autre ordinateur : elle suit l'état reçu
@@ -217,6 +219,8 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 		ModeKit.build_eyes(self)
 	if Weather.night:
 		CarExtras.beams(self)
+	particles = CarFx.new(self)
+	add_child(particles)
 
 
 func _build_collision(t: Dictionary, m: Dictionary) -> void:
@@ -441,6 +445,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	nr = minf(nr, m * G * 1.3)
 	gnd = clampf(fw_sum / (m * G), 0.0, 1.3)
 	var air := gnd < 0.05
+	in_air = air
 	# Réception d'un saut : grosse chute = dégâts (Car.land du jeu web).
 	if air:
 		_air_t += dt
@@ -770,7 +775,7 @@ func _mode_fx(dt: float) -> void:
 		return
 	var k60 := dt * 60.0
 	if fl_t > 0.0 and alive:
-		_fl_acc += 180.0 * dt
+		_fl_acc += 300.0 * dt
 		var src := xf * Vector3(0.0, float(t["ride"]) + float(t["H"]) * 0.6, float(t["L"]) * 0.5 + 0.25)
 		var fw := xf.basis.z
 		var h := atan2(fw.x, fw.z)
@@ -789,7 +794,7 @@ func _mode_fx(dt: float) -> void:
 	if turbo > 0.0 and alive and randf() < k60:
 		fx.fire.emit(xf * Vector3(randf_range(-0.3, 0.3), float(t["ride"]) + 0.3, -float(t["L"]) * 0.5 - 0.2),
 			Vector3(v.x * 0.6 + randf_range(-0.5, 0.5), randf_range(0.0, 0.6), v.z * 0.6 + randf_range(-0.5, 0.5)),
-			randf_range(0.15, 0.3), randf_range(0.3, 0.5), -0.2, Color(1.0, randf_range(0.55, 0.8), 0.2, 1.0), 0.0)
+			randf_range(0.15, 0.3), randf_range(0.3, 0.5), -0.2, Color(0.4, 0.7, 1.0, 1.0), -1.0)
 
 
 # ================================================================ dégâts (étape 2)
@@ -891,6 +896,8 @@ func body_hit(p: Vector3, v: float) -> void:
 	if sim_t - _bh_snd_t > 0.18:
 		_bh_snd_t = sim_t
 		Sound.crash(2.0 + v * 1.2, global_position, VehicleTypes.TYPES[type_id]["cat"] == "truck")
+		if particles:
+			particles.body_hit(p)
 	if damage:
 		damage.on_body_hit(global_transform.affine_inverse() * p, v)
 	if not alive:
@@ -909,6 +916,8 @@ func body_hit(p: Vector3, v: float) -> void:
 func land(v: float) -> void:
 	Sound.crash(v * 1.1, global_position, VehicleTypes.TYPES[type_id]["cat"] == "truck")
 	_vs_yv -= v * 0.05
+	if particles:
+		particles.land()
 	if v <= 7.5 or not alive:
 		return
 	var d := (v - 7.5) * 1.5 / res

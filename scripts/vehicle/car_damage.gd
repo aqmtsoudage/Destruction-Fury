@@ -39,6 +39,9 @@ var _f_acc := 0.0
 var _fb_acc := 0.0
 var _sb_acc := 0.0
 var _seed := 0.0
+var _burn_g := 0.0                 # l'épave brûle (0 à 1) : lumière FLP
+var _fire_on := false              # petites flammes sous le capot : lumière FPL (HQ)
+var _hq := false
 
 var _g_clean := Vector4.ZERO
 var rt := -1.0                     # haut du coffre (m), -1 si inconnu
@@ -55,6 +58,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 	_t = VehicleTypes.TYPES[car.type_id]
 	_m = VehicleTypes.meta(car.type_id)
 	_seed = randf() * 10.0
+	_hq = Quality.hq()
 	cargo_color = Color.hex(([0x5e5246ff, 0x4a4a42ff, 0x6b4a30ff] if car.fury else [0xd2cab6ff, 0x7d8a6aff, 0xe8e2d4ff, 0x8c2f22ff]).pick_random())
 	var eng: Array = _m.get("eng", [0.0, float(_t["ride"]) + float(_t["H"]) * 0.6, float(_t["L"]) * 0.35])
 	_eng = Vector3(eng[0], eng[1], eng[2])
@@ -647,6 +651,14 @@ func _physics_process(dt: float) -> void:
 
 func _process(_dt: float) -> void:
 	_flush()
+	# Lumières des feux de cette voiture (Fx les place après toutes les voitures).
+	var fx := Fx.inst
+	if fx and (_burn_g > 0.05 or _fire_on):
+		var o := car.get_global_transform_interpolated().origin
+		if _burn_g > 0.05:
+			fx.burning.append({"pos": o + Vector3.UP * (_top + 0.6), "power": _burn_g})
+		if _fire_on:
+			fx.fire_light(o + Vector3.UP * 1.2, 1.6 if car.alive else 2.2)
 
 
 func _animate_loose(dt: float) -> void:
@@ -686,13 +698,19 @@ func _emit(dt: float, t: float) -> void:
 	var td := t - _dead_t
 	var k60 := dt * 60.0     # le jeu web tire au sort une fois par image (60 i/s)
 
-	# Petites flammes sous le capot.
-	if (hp < 12.0) if alive else (td < 9.0):
+	# Petites flammes sous le capot, et en HQ des braises qui s'envolent.
+	_fire_on = (hp < 12.0) if alive else (td < 9.0)
+	if _fire_on:
 		var fr := (12.0 - hp) / 12.0 * 0.55 if alive else 0.8
 		if randf() < fr * k60:
-			fx.fire.emit(xf * (_eng + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.3, 0.3))),
+			var fp := xf * (_eng + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.3, 0.3)))
+			fx.fire.emit(fp,
 				Vector3(vel.x * 0.4 + randf_range(-0.3, 0.3), randf_range(1.5, 3.5), vel.z * 0.4 + randf_range(-0.3, 0.3)),
 				randf_range(0.35, 0.7), randf_range(0.35, 0.6), 1.0, Color(1.0, randf_range(0.4, 0.7), 0.1, 1.0), -1.2)
+			if _hq and randf() < 0.4:
+				fx.spark.emit(fp + Vector3(randf_range(-0.3, 0.3), 0.3, randf_range(-0.3, 0.3)),
+					Vector3(randf_range(-0.6, 0.6), randf_range(1.5, 3.5), randf_range(-0.6, 0.6)),
+					randf_range(0.8, 1.6), randf_range(0.04, 0.07), 0.0, Color(1.0, 0.55, 0.15, 1.0), -0.6)
 
 	# Fumée moteur : vapeur claire, puis noire quand le moteur est en train de lâcher.
 	var sm := 16.0 if not alive else ((55.0 - hp) / 55.0 * 14.0 if hp < 55.0 else (4.0 if float(car.zd[0]) > 60.0 else 0.0))
@@ -720,14 +738,15 @@ func _emit(dt: float, t: float) -> void:
 	else:
 		_f_acc = 0.0
 
-	# L'épave brûle tout entière pendant 52 s, puis s'éteint.
+	# L'épave brûle tout entière pendant 52 s, puis s'éteint (plus de flammes en HQ).
+	_burn_g = 0.0
 	if not alive and _dead_t >= 0.0:
 		if td < 52.0:
 			var sp := clampf((td - 0.3) / 3.2, 0.0, 1.0)
 			var fd := 1.0 - (td - 40.0) / 12.0 if td > 40.0 else 1.0
 			var hc := car.hcg
 			var big := 1.25 if _t["cat"] == "truck" else 1.0
-			_fb_acc += 46.0 * sp * fd * dt
+			_fb_acc += (78.0 if _hq else 46.0) * sp * fd * dt
 			n = 0
 			while _fb_acc >= 1.0 and n < 12:
 				n += 1
@@ -738,19 +757,23 @@ func _emit(dt: float, t: float) -> void:
 				fx.fire.emit(xf * lp + Vector3(randf_range(-0.25, 0.25), 0.0, randf_range(-0.25, 0.25)),
 					Vector3(randf_range(-0.45, 0.45), randf_range(2.0, 4.2), randf_range(-0.45, 0.45)),
 					randf_range(0.55, 1.05), randf_range(0.9, 1.6) * big, -0.55, Color(1.0, 0.34 + randf() * 0.32, 0.07, 0.95), -2.4)
-			_sb_acc += 8.0 * maxf(sp, 0.3) * ((fd * 0.6 + 0.4) if td > 40.0 else 1.0) * dt
+			_sb_acc += (14.0 if _hq else 8.0) * maxf(sp, 0.3) * ((fd * 0.6 + 0.4) if td > 40.0 else 1.0) * dt
 			n = 0
+			var wind := fx.wind() * 0.6
 			while _sb_acc >= 1.0 and n < 4:
 				n += 1
 				_sb_acc -= 1.0
 				fx.smoke.emit(xf * Vector3(randf_range(-0.4, 0.4), _top + 0.3, randf_range(-0.8, 0.8)),
-					Vector3(randf_range(-0.4, 0.4), randf_range(2.4, 3.6), randf_range(-0.4, 0.4)),
+					Vector3(randf_range(-0.4, 0.4) + wind, randf_range(2.4, 3.6), randf_range(-0.4, 0.4)),
 					randf_range(2.6, 3.8), randf_range(1.1, 1.6), 3.4, Color(0.05, 0.045, 0.04, 0.72), -0.5)
+			if _hq and randf() < dt * 6.0 * sp * fd:
+				fx.spark.emit(xf * Vector3(randf_range(-0.5, 0.5), car.hcg + 0.4, randf_range(-1.0, 1.0)),
+					Vector3(randf_range(-1.0, 1.0), randf_range(3.0, 6.0), randf_range(-1.0, 1.0)),
+					randf_range(1.0, 2.2), randf_range(0.04, 0.07), 0.0, Color(1.0, 0.55, 0.15, 1.0), -0.4)
 			var e := sp * fd * (0.55 + 0.25 * sin(t * 17.0 + _seed) + 0.2 * sin(t * 29.0))
 			paint.set_shader_parameter("glow", e * 0.2)
 			paint.set_shader_parameter("burn", minf(1.0, td / 7.0))
 			glass_mat.set_shader_parameter("burn", minf(1.0, td / 7.0))
-			if sp * fd > 0.05:
-				fx.burning.append({"pos": xf.origin + Vector3.UP * (_top + 0.6), "power": sp * fd})
+			_burn_g = sp * fd
 		elif td < 53.0:
 			paint.set_shader_parameter("glow", 0.0)

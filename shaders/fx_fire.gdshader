@@ -8,8 +8,11 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled;
 
 uniform sampler2D fx_tex : hint_default_black, filter_linear_mipmap;
 
+varying vec3 hot;     // cœur de la flamme (1, 0,9, 0,7) du jeu web, converti
+
 void vertex() {
 	FX_VERTEX
+	hot = fx_web(vec3(1.0, 0.9, 0.7));
 }
 
 void fragment() {
@@ -24,6 +27,6 @@ void fragment() {
 	if (a < 0.01) {
 		discard;
 	}
-	ALBEDO = mix(COLOR.rgb, vec3(1.0, 0.9, 0.7), l * l * 0.3);
+	ALBEDO = mix(COLOR.rgb, hot, l * l * 0.3);
 	ALPHA = a;
 }

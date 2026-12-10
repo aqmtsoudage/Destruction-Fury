@@ -91,6 +91,14 @@ func update(dt: float) -> void:
 	_mat.set_shader_parameter("now", now)
 
 
+## Rendu de l'image (tonemap ACES ou non, exposition, blanc ACES) : les couleurs du jeu web
+## sont converties pour s'afficher pareil (fx_web dans fx_particle.gdshaderinc).
+func set_tone(aces: bool, expo: float, white: float) -> void:
+	_mat.set_shader_parameter("tm_aces", aces)
+	_mat.set_shader_parameter("tm_expo", expo)
+	_mat.set_shader_parameter("tm_white", white)
+
+
 func clear() -> void:
 	_buf.fill(0.0)
 	_used = 0

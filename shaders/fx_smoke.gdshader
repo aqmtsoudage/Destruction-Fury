@@ -26,6 +26,7 @@ void fragment() {
 	if (a < 0.01) {
 		discard;
 	}
-	ALBEDO = COLOR.rgb * (0.5 + 0.8 * t.g);
+	// Teinte de la bouffée : appliquée à la valeur affichée dans le jeu web (≈ puissance 2,2 ici).
+	ALBEDO = COLOR.rgb * pow(0.5 + 0.8 * t.g, 2.2);
 	ALPHA = min(a, 1.0);
 }

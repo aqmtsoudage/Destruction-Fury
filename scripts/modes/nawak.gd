@@ -566,25 +566,23 @@ func boom(pos: Vector3, R: float, pw: float, o: Car) -> void:
 					var f2 := 1.0 - d2 / R
 					rb.apply_central_impulse((Vector3(dd.x, 0.0, dd.z).normalized() * 12.0 + Vector3.UP * 8.0) * f2 * rb.mass)
 	var fx := Fx.inst
-	for i in 40:
+	for i in 50:
 		var a := randf() * TAU
 		var u := randf()
 		var s := randf_range(3.0, 11.0) * pw
 		fx.fire.emit(pos + Vector3.UP * 0.3, Vector3(cos(a) * s * (1.0 - u * 0.5), randf_range(2.0, 9.0), sin(a) * s * (1.0 - u * 0.5)),
 			randf_range(0.35, 0.8), randf_range(0.6, 1.3), 1.2, Color(1.0, randf_range(0.45, 0.75), 0.12, 1.0), -1.0)
-	for i in 18:
+	for i in 24:
 		var a := randf() * TAU
 		var s := randf_range(1.0, 4.0)
 		fx.smoke.emit(pos + Vector3.UP * 0.6, Vector3(cos(a) * s, randf_range(1.5, 4.0), sin(a) * s),
 			randf_range(1.6, 2.8), randf_range(1.2, 2.0), 3.0, Color(0.2, 0.19, 0.18, 0.55), -0.3)
-	for i in 20:
-		var a := randf() * TAU
-		var s := randf_range(4.0, 10.0)
-		fx.spark.emit(pos + Vector3.UP * 0.5, Vector3(cos(a) * s, randf_range(2.0, 7.0), sin(a) * s),
-			randf_range(0.4, 0.9), randf_range(0.05, 0.1), 0.0, Color(1.0, 0.75, 0.3, 1.0), 9.8)
-	_flash.global_position = pos + Vector3.UP * 2.0
-	_flash_t = 0.45
-	_flash.visible = true
+	# Boule de lumière, éclair (HQ), gerbe d'étincelles et éclats, sol brûlé (boom du jeu web).
+	fx.fw.emit(pos + Vector3.UP, Vector3.ZERO, 0.18, R * 1.4, 2.0, Color(1.0, 0.9, 0.7, 0.9), 0.0)
+	fx.flash_light(pos + Vector3.UP * 2.0, 9.0, 0.45)
+	fx.impact(pos, 13.0)
+	if arena.has_method("scorch"):
+		arena.call("scorch", pos, R * 0.45)
 	arena.cheer(0.8)
 	var cam := get_viewport().get_camera_3d()
 	if cam:

@@ -869,6 +869,8 @@ func _car_hit(p: Car, q: Car, c: Dictionary) -> void:
 	var imp := -vn
 	if imp > 1.2:
 		Sound.crash(imp, pos, maxf(p.mass_kg, q.mass_kg) > 3000.0)
+		if Fx.inst:
+			Fx.inst.impact(pos, imp)      # étincelles et éclats de tôle (impactFx)
 	var sp := maxf(0.0, p.hit_lv.dot(n))
 	var sq := maxf(0.0, -q.hit_lv.dot(n))
 	var sh_p := (sp + 0.05) / (sp + sq + 0.1)      # part de P dans le choc (celui qui fonce)
@@ -890,8 +892,6 @@ func _car_hit(p: Car, q: Car, c: Dictionary) -> void:
 	var kq := q.armor * pow(q.mass_kg, 0.32)
 	p.hurt(pos, en * kq / (kp + kq) * (0.4 + 1.05 * (1.0 - sh_p)), q, false, j, -n)
 	q.hurt(pos, en * kp / (kp + kq) * (0.4 + 1.05 * sh_p), p, false, j, n)
-	if imp > 5.0:
-		arena.cheer(clampf(imp / 16.0, 0.0, 0.7))
 	if imp > 2.0 and p.alive and q.alive:
 		p.last_hit_t = Car.sim_t
 		q.last_hit_t = Car.sim_t
@@ -905,6 +905,15 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 		n = -n                     # n pointe de la voiture vers l'obstacle
 	var v := _vel_at(p, pos)
 	var vn := v.dot(n)
+	# Coin qui frotte le mur : étincelles (walls du jeu web, une chance sur deux par coin).
+	if absf(n.y) < 0.6 and Fx.inst:
+		var tv := v - n * vn
+		tv.y = 0.0
+		var vt := tv.length()
+		if vt > 4.0:
+			for i in mini(int(c["n"]), 2):
+				if randf() < 0.5:
+					Fx.inst.scrape(pos, tv / vt, vt)
 	if vn <= 0.05:
 		if p == Sound.focus and n.y > -0.6:
 			Sound.scrape((v - n * vn).length() * 0.8)
@@ -919,6 +928,8 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 	var jt := minf(vt * p.mass_kg, 0.4 * j)
 	if vn > 1.5:
 		Sound.crash(vn, pos, true)
+		if Fx.inst:
+			Fx.inst.impact(pos, vn)
 	if p == Sound.focus:
 		Sound.scrape(vt * 0.8)
 	if p.turbo > 0.0:
