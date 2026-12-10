@@ -719,7 +719,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		flip_t += dt
 	elif up.y > 0.6:
 		flip_t = 0.0
-	if flip_t > 2.0 and up.y > 0.6:
+	if flip_t > 2.0 and up.y > 0.9:
 		flip_t = 0.0
 	if flip_t > 2.0:
 		var t0: Dictionary = VehicleTypes.TYPES[type_id]
@@ -734,6 +734,9 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		# Le jeu web tourne autour du centre et laisse ses points de coque, élastiques, soulever la
 		# caisse ; ici la caisse est rigide : on la fait pivoter sur le coin qui appuie au sol, côté
 		# du basculement, puis on la remonte si un autre coin passerait sous le sol.
+		# Les commissaires ralentissent en approchant des roues : la voiture se repose en douceur
+		# au lieu de basculer de l'autre côté.
+		w *= clampf((1.0 - up.y) / 0.35, 0.3, 1.0)
 		var ang := w.length() * dt
 		var best := Vector3.ZERO
 		if ang > 1e-6:

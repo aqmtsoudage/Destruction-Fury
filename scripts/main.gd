@@ -1037,11 +1037,25 @@ func _car_hit(p: Car, q: Car, c: Dictionary) -> void:
 	var cr_q := rq.x * n.z - rq.z * n.x
 	var e := 0.25 - 0.17 * minf(1.0, imp / 16.0)
 	var j := (1.0 + e) * imp / (ip + iq + cr_p * cr_p / p.inertia.y + cr_q * cr_q / q.inertia.y)
-	var tl := (rv - n * vn).length()
+	var tv := rv - n * vn
+	var tl := tv.length()
 	var et := 0.0
 	if tl > 1e-4:
-		var jt := minf(tl / (ip + iq), 0.45 * j)
+		var td := tv / tl
+		var ct_p := rp.x * td.z - rp.z * td.x
+		var ct_q := rq.x * td.z - rq.z * td.x
+		var jt := minf(tl / (ip + iq + ct_p * ct_p / p.inertia.y + ct_q * ct_q / q.inertia.y), 0.45 * j)
 		et = 0.5 * jt * tl
+	# Rebond du jeu web (0,25 aux petits chocs, 0,08 aux gros) : le moteur physique n'en rend
+	# que 0,1 ; on ajoute la différence dans le plan du sol.
+	var nh := Vector3(n.x, 0.0, n.z)
+	if e > 0.1 and nh.length_squared() > 0.25:
+		nh = nh.normalized()
+		var jx := j * (e - 0.1) / (1.0 + e)
+		if not p.remote:
+			p.apply_impulse(-nh * jx, pos - p.global_position)
+		if not q.remote:
+			q.apply_impulse(nh * jx, pos - q.global_position)
 	var en := 0.5 * j * imp * (1.0 - e) + et * 0.6
 	var kp := p.armor * pow(p.mass_kg, 0.32)
 	var kq := q.armor * pow(q.mass_kg, 0.32)
@@ -1079,6 +1093,9 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 	var ew := 0.2 - 0.14 * minf(1.0, vn / 16.0)
 	var cr := r.x * n.z - r.z * n.x
 	var j := (1.0 + ew) * vn / (1.0 / p.mass_kg + cr * cr / p.inertia.y)
+	# Rebond du mur du jeu web (0,2 aux petits chocs) : le moteur physique n'en rend que 0,05.
+	if ew > 0.05:
+		p.apply_impulse(-Vector3(n.x, 0.0, n.z) * j * (ew - 0.05) / (1.0 + ew), pos - p.global_position)
 	var vt := (v - n * vn).length()
 	var jt := minf(vt * p.mass_kg, 0.4 * j)
 	if vn > 1.5:
