@@ -89,8 +89,14 @@ float cracks(vec2 p) {
 }
 
 void fragment() {
+	// Matériaux Low et Standard : le jeu web peint le sol à 8 pixels par mètre (6 dans le XL)
+	// au lieu de 12 (9) et dessine ses textures de détail deux fois plus petites ; on lit les
+	// mêmes images un peu plus floues (niveau de détail +0,585 = log2(12 / 8), +1 pour le
+	// détail), sinon le sol est plus fin et plus bruité que celui du jeu web.
+	float gb = hq ? 0.0 : 0.585;
+	float db = hq ? 0.0 : 1.0;
 	vec2 uvg = (wp.xz + g_origin) / g_size;
-	vec3 c = srgb_lin(texture(ground_col, uvg).rgb);
+	vec3 c = srgb_lin(texture(ground_col, uvg, gb).rgb);
 	vec4 rt = texture(ground_rt, uvg);
 	float v_tar = rt.g;
 	vec2 p = wp.xz;
@@ -129,8 +135,8 @@ void fragment() {
 	} else {
 		float lf = vn2(p * 0.13 + 3.0);
 		vec2 q = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * p;
-		vec3 dt = mix(texture(det_tex, fy(p / 2.3)).rgb, texture(det_tex, fy(q / 3.6 + 0.37)).rgb, smoothstep(0.3, 0.7, lf));
-		float as = texture(asp_tex, fy(p / 1.7)).r * 0.6 + texture(asp_tex, fy(q / 4.3)).r * 0.4;
+		vec3 dt = mix(texture(det_tex, fy(p / 2.3), db).rgb, texture(det_tex, fy(q / 3.6 + 0.37), db).rgb, smoothstep(0.3, 0.7, lf));
+		float as = texture(asp_tex, fy(p / 1.7), db).r * 0.6 + texture(asp_tex, fy(q / 4.3), db).r * 0.4;
 		g_h = dt.r * gr + dt.b * md * 0.7 + as * v_tar * 0.5;
 		float d = vn2(p * 1.7) * 0.5 + vn2(p * 4.3) * 0.3 + vn2(p * 11.0) * 0.2;
 		c *= mix(0.86 + 0.28 * d, 0.62 + 0.76 * as, v_tar);
@@ -139,8 +145,8 @@ void fragment() {
 		c *= mix(1.0, 0.68 + 0.64 * dt.b, md);
 		float fd = 1.0 - smoothstep(5.0, 24.0, dist);
 		vec2 r2 = mat2(vec2(0.6, 0.8), vec2(-0.8, 0.6)) * p;
-		vec3 mi = texture(det_tex, fy(r2 / 0.85 + 0.13)).rgb;
-		float am = texture(asp_tex, fy(r2 / 0.55 + 0.71)).r;
+		vec3 mi = texture(det_tex, fy(r2 / 0.85 + 0.13), db).rgb;
+		float am = texture(asp_tex, fy(r2 / 0.55 + 0.71), db).r;
 		vec3 gc = c * mix(1.0, 0.6 + 0.8 * mi.r, fd * 0.7);
 		vec3 mc = c * mix(1.0, 0.65 + 0.7 * mi.b, fd * 0.7);
 		vec3 ac = c * mix(1.0, 0.75 + 0.5 * am, fd * 0.8);
@@ -177,9 +183,9 @@ void fragment() {
 
 	// Relief : carte de bosses (bumpScale 0,05) comme three.js (dHdxy_fwd, perturbNormalArb).
 	vec2 dstx = dFdx(uvg), dsty = dFdy(uvg);
-	float hll = 0.05 * texture(ground_bump, uvg).r;
-	float dbx = 0.05 * texture(ground_bump, uvg + dstx).r - hll + dFdx(g_h) * (hq ? 0.036 : 0.022);
-	float dby = 0.05 * texture(ground_bump, uvg + dsty).r - hll + dFdy(g_h) * (hq ? 0.036 : 0.022);
+	float hll = 0.05 * texture(ground_bump, uvg, gb).r;
+	float dbx = 0.05 * texture(ground_bump, uvg + dstx, gb).r - hll + dFdx(g_h) * (hq ? 0.036 : 0.022);
+	float dby = 0.05 * texture(ground_bump, uvg + dsty, gb).r - hll + dFdy(g_h) * (hq ? 0.036 : 0.022);
 	vec3 n = normalize(NORMAL);
 	vec3 sx = dFdx(VERTEX), sy = dFdy(VERTEX);
 	vec3 r1 = cross(sy, n), r2 = cross(n, sx);
