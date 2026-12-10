@@ -1,12 +1,16 @@
 // Pluie (étape 7) : chaque goutte est un trait (2 sommets). Les sommets contiennent une graine
 // (0 à 1) ; le shader les fait tomber dans une boîte de 48 x 28 x 48 m qui suit la caméra.
 shader_type spatial;
+// Le jeu web la dessine sans tonemap : df_untonemap redonne la même couleur à l'écran.
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform, fog_disabled;
+
+#include "res://shaders/inc/untonemap.gdshaderinc"
 
 uniform float t = 0.0;
 uniform float amount = 0.0;
 uniform vec2 wind = vec2(1.5, 0.6);
 uniform bool skate = false;   // Skatepark : pluie seulement au-dessus de la piste centrale
+global uniform vec4 df_sky;   // w : exposition
 
 varying float va;
 
@@ -27,6 +31,6 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = vec3(0.78, 0.83, 0.9);
+	ALBEDO = df_untonemap(vec3(0.78, 0.83, 0.9), df_sky.w);
 	ALPHA = va;
 }

@@ -66,7 +66,7 @@ var _cam_mode := 0
 var nawak: Nawak
 var weather: Weather
 var sun: DirectionalLight3D
-var _probe: ReflectionProbe
+var _probe: Reflections
 ## Multijoueur : ordinateur (id réseau) qui calcule chaque voiture, par indice dans cars.
 var owners: Array[int] = []
 var net := false
@@ -517,82 +517,78 @@ func _exit_tree() -> void:
 func _build_environment() -> void:
 	Quality.far = false
 	var env := Environment.new()
-	var sky_mat := PanoramaSkyMaterial.new()
-	sky_mat.panorama = preload("res://assets/textures/sky_day.jpg")
+	# Ciel du jeu web (shaders/sky.gdshader) : photos, étoiles, lune, nuages, éclairs, sans tonemap
+	# ni brouillard.
+	var sky_mat := ShaderMaterial.new()
+	sky_mat.shader = preload("res://shaders/sky.gdshader")
+	sky_mat.set_shader_parameter("tex_day", preload("res://assets/textures/sky_day.jpg"))
+	sky_mat.set_shader_parameter("tex_night", preload("res://assets/textures/sky_night.jpg"))
+	sky_mat.set_shader_parameter("hq", 1.0 if Quality.hq() else 0.0)
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
+	sky.process_mode = Sky.PROCESS_MODE_QUALITY      # pas de recalcul de ses reflets (inutiles) à chaque image
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	# Hémisphère du jeu web : couleur ambiante + deux lumières (weather.gd). Pas de reflets du
+	# ciel : comme l'envMap du jeu web, ils viennent de la sonde (Reflections), et pas pour tous.
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	# ACES de three.js r128 : avec ce blanc, l'exposition 1 de Godot = toneMappingExposure 1,08.
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.08
+	env.tonemap_white = Weather.TONEMAP_WHITE
+	env.tonemap_exposure = 1.0
+	# Brouillard linéaire du jeu web (couleur et distances : weather.gd), sans effet sur le ciel.
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = Color("4a3426")
-	env.fog_depth_begin = 150.0
-	env.fog_depth_end = 430.0
-	var dome := arena != null and arena.kind == Arena.DOME
-	if dome:
-		# Arène couverte : la lumière vient des lampes du plafond, le ciel est caché.
-		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Color("bab6ae")
-		env.ambient_light_energy = 0.55
-		env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-		env.fog_light_color = Color("141210")
-		env.fog_depth_begin = 120.0
-		env.tonemap_exposure = 1.1
-	if arena and arena.kind == Arena.STADE_XL:
-		env.fog_depth_begin = 220.0
-		env.fog_depth_end = 600.0
+	env.fog_density = 1.0
+	env.fog_depth_curve = 1.0
+	env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
 	we.environment = env
 	add_child(we)
 
+	# Soleil : une seule carte d'ombre comme le jeu web (±56 m autour de la voiture suivie,
+	# ±118 m sans voiture) ; ici, la carte couvre ce que voit la caméra jusqu'à la même distance.
 	sun = DirectionalLight3D.new()
 	sun.name = "Soleil"
-	add_child(sun)
-	# Même direction de soleil que le jeu web.
-	var sun_dir := Vector3(-14.0, 95.0, -9.0) if dome else Vector3(-0.53, 0.73, -0.36)
-	sun.look_at_from_position(Vector3.ZERO, -sun_dir.normalized(), Vector3.UP)
-	sun.light_energy = 1.25
-	sun.light_color = Color(1.0, 0.95, 0.86)
+	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 90.0
-	if dome:
-		sun.light_color = Color(1.0, 0.95, 0.89)
-		sun.light_energy = 0.95
-	# Nuit et météo (étape 7).
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	var xl := arena != null and arena.kind == Arena.STADE_XL
+	sun.directional_shadow_max_distance = (118.0 * (1.6 if xl else 1.0) * 1.6) if state == State.MENU else 66.0
+	add_child(sun)
+	# Lumières, brouillard, ciel, nuit, météo, projecteurs et phares (étape 7).
 	weather = Weather.new(arena, env, sun, sky_mat)
 	add_child(weather)
+	# Le sol reçoit les ombres mais n'en fait pas (comme dans le jeu web).
+	var sol := arena.get_node_or_null("Sol") as GeometryInstance3D
+	if sol:
+		sol.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(RenderAdapt.new())
 	apply_quality()
 
 
-## Réglages de qualité qui s'appliquent tout de suite (résolution, ombres, reflets).
-## Public, décors et textures sont lus à la construction de l'arène (au prochain match).
+## Réglages de qualité qui s'appliquent tout de suite (résolution, anticrénelage, ombres, reflets,
+## éclairages). Public, décors, textures et matériaux sont lus à la construction (au prochain match).
 func apply_quality() -> void:
 	Quality.apply_viewport(get_viewport(), sun)
-	var env := (find_child("WorldEnvironment", false, false) as WorldEnvironment)
-	var e: Environment = env.environment if env else null
-	var rf := Quality.value("rf")
+	var we := find_child("WorldEnvironment", false, false) as WorldEnvironment
+	var e: Environment = we.environment if we else null
+	# Les reflets du ciel ne servent pas (voir Reflections) : le plus petit calcul possible.
 	if e and e.sky:
-		e.sky.radiance_size = [Sky.RADIANCE_SIZE_64, Sky.RADIANCE_SIZE_128, Sky.RADIANCE_SIZE_256][rf]
-	# Reflets « Nets » et « Ultra » : l'arène se reflète sur les voitures (une seule capture).
-	var dome := arena.kind == Arena.DOME
-	if rf >= 1 and not dome:
-		if _probe == null:
-			_probe = ReflectionProbe.new()
-			_probe.update_mode = ReflectionProbe.UPDATE_ONCE
-			_probe.size = Vector3(arena.data.half_x * 2.0 + 90.0, 60.0, arena.data.half_z * 2.0 + 90.0)
-			_probe.position = Vector3(0.0, 4.0, 0.0)
-			_probe.max_distance = 400.0
-			_probe.mesh_lod_threshold = 4.0
-			add_child(_probe)
-		_probe.box_projection = rf >= 2
-	elif _probe:
+		e.sky.radiance_size = Sky.RADIANCE_SIZE_32
+	if weather == null:
+		return
+	# Reflets (envMap du jeu web) : cube peint ou capture de l'arène selon le réglage, recréés
+	# (donc recapturés) à chaque changement de qualité.
+	if _probe:
 		_probe.queue_free()
-		_probe = null
+	_probe = Reflections.new(arena, weather.env_cube)
+	add_child(_probe)
+	Reflections.tag.call_deferred(self, arena)
+	weather.apply_quality()
+
 
 static func _label(fs: int, outline := 6) -> Label:
 	var l := Label.new()
@@ -1023,6 +1019,7 @@ func _car_hit(p: Car, q: Car, c: Dictionary) -> void:
 		return
 	var imp := -vn
 	if p.is_player or q.is_player: _max_hit = maxf(_max_hit, imp * 3.6)     # « Plus gros choc » (résultats)
+	CarCamera.shake_hit(p, q, minf(0.6, imp * 0.03) if imp > 4.0 else 0.0)
 	if imp > 1.2:
 		Sound.crash(imp, pos, maxf(p.mass_kg, q.mass_kg) > 3000.0)
 	var sp := maxf(0.0, p.hit_lv.dot(n))
@@ -1078,6 +1075,7 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 	if p == Sound.focus:
 		Sound.scrape(vt * 0.8)
 	if p.is_player: _max_hit = maxf(_max_hit, vn * 3.6)          # « Plus gros choc » (résultats)
+	CarCamera.shake_hit(p, null, minf(0.6, vn * 0.03) if vn > 4.0 else 0.0)
 	if p.turbo > 0.0:
 		return                     # en turbo, le mur n'abîme pas (comme le jeu web)
 	p.hurt(pos, 0.5 * j * vn * (1.0 - ew) + 0.3 * jt * vt, null, true, j, -n)
