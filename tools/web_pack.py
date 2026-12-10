@@ -48,7 +48,7 @@ LOADER = """<script>
 							ctrl.close();
 							return;
 						}
-						const r = await realFetch(name + '.z' + i++);
+						const r = await realFetch(name + '.z' + i++ + '.wasm');
 						if (!r.ok) {
 							throw new Error('Téléchargement impossible : ' + name + ' (' + r.status + ')');
 						}
@@ -88,7 +88,7 @@ def main() -> None:
 			z = gzip.compress(data, compresslevel=9, mtime=0)
 			n = (len(z) + PART - 1) // PART
 			for k in range(n):
-				with open(os.path.join(dst, "%s.z%d" % (f, k)), "wb") as o:
+				with open(os.path.join(dst, "%s.z%d.wasm" % (f, k)), "wb") as o:
 					o.write(z[k * PART:(k + 1) * PART])
 			parts[f] = {"n": n, "type": BIG[f], "size": len(data)}
 			print("%s : %.1f Mo -> %.1f Mo en %d morceau(x)" % (f, len(data) / 1e6, len(z) / 1e6, n))
