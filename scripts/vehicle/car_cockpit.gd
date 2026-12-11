@@ -53,6 +53,7 @@ const MATS := {
 static var _kit := {}           # nom de pièce -> Mesh
 static var _fits := {}          # type de véhicule -> mesures (voir _fit)
 static var _cages := {}         # type de véhicule -> ArrayMesh de l'arceau
+static var _heads := {}         # type de véhicule -> ArrayMesh du ciel de toit (ou null)
 static var _mats := {}          # matériaux communs (nom -> ShaderMaterial), pour _mats_lv
 static var _mats_lv := -1
 static var _tex := {}
@@ -150,9 +151,11 @@ func _ready() -> void:
 	var bw: float = f["body_in"]
 	_add("floor", Transform3D(Basis.from_scale(Vector3(bw * 2.0, 1.0, 2.3)), Vector3(0.0, fl, E.z + 0.4)))
 	# Rétroviseur au haut du pare-brise, pare-soleil repliés sous le pavillon.
-	_add("mirror", Transform3D(Basis.IDENTITY, Vector3(0.0, float(f["y1"]) - 0.035, float(f["zt"]) - 0.045)))
+	var zm := float(f["zt"]) - 0.045
+	_add("mirror", Transform3D(Basis.IDENTITY, Vector3(0.0, minf(float(f["y1"]) - 0.035, _ceil_at(f, 0.0, zm) - 0.01), zm)))
 	for sx: float in [1.0, -1.0]:
-		_add("visor", Transform3D(Basis.IDENTITY, Vector3(E.x * sx, float(f["roof_in"]) - 0.005, float(f["zt"]) - 0.07)))
+		var vz := float(f["zt"]) - 0.07
+		_add("visor", Transform3D(Basis.IDENTITY, Vector3(E.x * sx, _ceil_at(f, E.x * sx, vz) - 0.005, vz)))
 	# Filet de la fenêtre du pilote, juste derrière la vitre.
 	var nz := minf(float(f["side_zf"]) - 0.06, E.z + 0.42)
 	var nh := clampf((float(f["roof_in"]) - float(f["belt"]) - 0.1) / 0.32, 0.6, 1.0)
@@ -414,6 +417,13 @@ func _line_body() -> void:
 	liner.set_shader_parameter("belt", float(f["belt"]))
 	liner.set_shader_parameter("hq", Quality.level() >= 1)
 	liner.set_shader_parameter("axis_y", (float(f["floor"]) + float(f["roof_in"])) * 0.5)
+	var hm := _headliner(car.type_id)
+	if hm:
+		var hl := MeshInstance3D.new()
+		hl.mesh = hm
+		hl.material_override = liner
+		hl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(hl)
 	_glass = ShaderMaterial.new()
 	_glass.shader = load("res://shaders/cockpit_glass_hq.gdshader" if Quality.hq() else "res://shaders/cockpit_glass.gdshader")
 	if dm.glass_mat:
@@ -505,6 +515,7 @@ static func _fit(id: String) -> Dictionary:
 	var cc := Vector3(0.0, (yb + yt) * 0.5, zf - 0.8)
 	var ws := PackedVector3Array()
 	var sd := PackedVector3Array()
+	var roof_pts := PackedVector3Array()   # dessous du pavillon (tôle et vitre de toit éventuelle)
 	for i in range(0, glass.size() - 2, 3):
 		var a := glass[i]
 		var b := glass[i + 1]
@@ -516,7 +527,9 @@ static func _fit(id: String) -> Dictionary:
 		var ce := (a + b + c) / 3.0
 		if nr.dot(ce - cc) < 0.0:
 			nr = -nr
-		if nr.z > 0.4 and ce.z > zf - 0.6:
+		if absf(nr.y) > 0.7 and ce.y > yt - 0.25:
+			roof_pts.append_array([a, b, c])
+		elif nr.z > 0.4 and ce.z > zf - 0.6:
 			ws.append_array([a, b, c])
 		elif nr.x > 0.6 and absf(ce.z - ez) < 1.2:
 			sd.append_array([a, b, c])
@@ -562,6 +575,10 @@ static func _fit(id: String) -> Dictionary:
 	var roof := -1e9
 	var bw := side_x
 	var cw := 0.0
+	for i in range(0, paint.size() - 2, 3):
+		var ce := (paint[i] + paint[i + 1] + paint[i + 2]) / 3.0
+		if ce.y > y1 - 0.15 and absf(((paint[i + 1] - paint[i]).cross(paint[i + 2] - paint[i])).normalized().y) > 0.7:
+			roof_pts.append_array([paint[i], paint[i + 1], paint[i + 2]])
 	for p in paint:
 		if absf(p.z - ez) < 0.3 and absf(p.x) < 0.3 and p.y > y0:
 			roof = maxf(roof, p.y)
@@ -582,9 +599,71 @@ static func _fit(id: String) -> Dictionary:
 	var drop := 1.25 if cat == "truck" else (1.06 if cat == "x4" else 0.96)
 	var fl := maxf(e.y - drop, float(m.get("bot", 0.2)) + 0.05)
 	var r := {"eye": e, "y0": y0, "y1": y1, "zb": zb, "zt": zt, "pb": pb, "pt": pt, "belt": belt,
-		"side_x": side_x, "side_zf": side_zf, "roof_in": roof_in, "body_in": body_in, "cowl_hw": cowl_hw, "floor": fl}
+		"side_x": side_x, "side_zf": side_zf, "roof_in": roof_in, "body_in": body_in, "cowl_hw": cowl_hw, "floor": fl,
+		"roof_pts": roof_pts}
 	_fits[id] = r
 	return r
+
+
+## Hauteur du ciel de toit en (x, z) : dessous du pavillon (tôle ou vitre) moins 15 mm, assez
+## haut au-dessus de l'œil (même règle que _headliner).
+static func _ceil_at(f: Dictionary, x: float, z: float) -> float:
+	var pts: PackedVector3Array = f["roof_pts"]
+	var y := 1e9
+	for p in pts:
+		if absf(p.x - x) < 0.22 and absf(p.z - z) < 0.22:
+			y = minf(y, p.y)
+	if y > 1e8:
+		return float(f["roof_in"])
+	return maxf(minf(y - 0.015, float(f["roof_in"])), (f["eye"] as Vector3).y + 0.1)
+
+
+## Ciel de toit : tôle mince sous le point le plus bas du pavillon (certains modèles ont une vitre
+## de toit sous la tôle, visible de dedans), grille de 9 x 9 points qui suit sa courbure.
+static func _headliner(id: String) -> ArrayMesh:
+	if _heads.has(id):
+		return _heads[id]
+	var f: Dictionary = _fit(id)
+	var pts: PackedVector3Array = f["roof_pts"]
+	var E: Vector3 = f["eye"]
+	if pts.size() < 3:
+		_heads[id] = null
+		return null
+	var hx := 0.0
+	var za := 1e9
+	var zc := -1e9
+	for p in pts:
+		hx = maxf(hx, absf(p.x))
+		za = minf(za, p.z)
+		zc = maxf(zc, p.z)
+	hx = minf(hx - 0.04, float(f["body_in"]))
+	za = maxf(za + 0.03, E.z - 1.4)
+	zc = minf(zc - 0.03, float(f["zt"]) - 0.02)
+	if zc - za < 0.3 or hx < 0.3:
+		_heads[id] = null
+		return null
+	const N := 8
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var grid := PackedVector3Array()
+	for j in N + 1:
+		for i in N + 1:
+			var x := -hx + 2.0 * hx * i / N
+			var z := za + (zc - za) * j / N
+			grid.append(Vector3(x, _ceil_at(f, x, z), z))
+	for j in N:
+		for i in N:
+			var a := grid[j * (N + 1) + i]
+			var b := grid[j * (N + 1) + i + 1]
+			var c := grid[(j + 1) * (N + 1) + i]
+			var d := grid[(j + 1) * (N + 1) + i + 1]
+			for v in [a, b, d, a, d, c]:
+				st.set_color(Color.WHITE)
+				st.add_vertex(v)
+	st.generate_normals()
+	var mesh := st.commit()
+	_heads[id] = mesh
+	return mesh
 
 
 ## Arceau-cage soudé : montants de pare-brise (le long des montants de la caisse), arceau
@@ -612,8 +691,10 @@ static func _cage(id: String) -> ArrayMesh:
 	var bt := {}
 	for sx: float in [1.0, -1.0]:
 		var a_t := Vector3(sx * minf(pt.x + 0.01, bi - 0.03), minf(pt.y, ri) - 0.04, pt.z - 0.07)
+		a_t.y = minf(a_t.y, _ceil_at(f, a_t.x, a_t.z) - 0.03)
 		var a_b := Vector3(sx * minf(pb.x + 0.03, bi - 0.03), pb.y - 0.02, pb.z - 0.12)
 		var b_t := Vector3(sx * minf(absf(a_t.x) + 0.06, bi - 0.05), ri - 0.04, zh)
+		b_t.y = minf(b_t.y, _ceil_at(f, b_t.x, b_t.z) - 0.03)
 		var b_b := Vector3(sx * (bi - 0.05), fl, zh)
 		at[sx] = a_t
 		bt[sx] = b_t

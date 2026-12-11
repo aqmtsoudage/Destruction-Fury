@@ -103,22 +103,29 @@ void fragment() {
 	col = mix(col, vec3(0.36, 0.3, 0.22), haze);
 	a = max(a, haze);
 	float rough = mix(0.04, 0.55, max(cr, haze));
+	// Le verre fissuré diffuse un peu la lumière du dehors (vue de dedans, la vitre est à contre-jour).
+	vec3 em = vec3(0.16, 0.17, 0.18) * max(cr * 0.8, milk);
 	if (rain > 0.01) {
-		vec2 du = front ? vec2(p.x * 2.1, p.y * 2.1 + flow.x) : vec2(p.x * 2.1 + flow.y, p.y * 2.1);
+		vec2 du = front ? vec2(p.x * 3.2, p.y * 3.2 + flow.x) : vec2(p.x * 3.2 + flow.y, p.y * 3.2);
 		vec4 d = texture(drops_tex, du);
-		float on = step(d.a, rain) * smoothstep(0.02, 0.12, d.b);
+		float on = step(d.a, rain * 0.6) * smoothstep(0.02, 0.12, d.b);
 		vec2 sl = (d.rg - 0.5) * on;
 #ifdef GLASS_HQ
-		vec3 bg = textureLod(screen_tex, SCREEN_UV - sl * 0.09 + vec2(0.0, 0.004) * on, 0.0).rgb;
-		col = mix(col, bg * 0.82 + vec3(0.02), on);
-		a = mix(a, 1.0, on * 0.92);
+		// Goutte = petite lentille : l'image de derrière, décalée et un peu assombrie au bord.
+		vec3 bg = textureLod(screen_tex, SCREEN_UV - sl * 0.03, 0.0).rgb;
+		float rim = clamp(length(sl) * 2.2, 0.0, 1.0);
+		col = mix(col, vec3(0.0), on);
+		em = mix(em, bg * (1.0 - rim * 0.45), on);
+		a = mix(a, 1.0, on * 0.9);
 #else
-		col = mix(col, vec3(0.55, 0.6, 0.66) * (0.6 + sl.y * 2.0), on);
-		a = max(a, on * 0.32);
+		col = mix(col, vec3(0.3, 0.33, 0.36), on);
+		em = mix(em, vec3(0.2, 0.22, 0.25) * (0.7 + sl.y * 1.5), on);
+		a = max(a, on * 0.3);
 #endif
 		rough = mix(rough, 0.02, on);
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(sl.x, sl.y, 0.0, 0.0)).xyz * 1.5);
 	}
+	EMISSION = em;
 	ALBEDO = col;
 	ALPHA = clamp(a, 0.0, 0.96);
 	ROUGHNESS = rough;
