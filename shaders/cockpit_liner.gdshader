@@ -43,7 +43,7 @@ void fragment() {
 	if (hq) {
 		float n = vn3(lpos * 2.3) * 0.6 + vn3(lpos * 8.0) * 0.3 + vn3(lpos * 31.0) * 0.1;
 		float primer = smoothstep(0.64, 0.68, n);
-		c = mix(c, vec3(0.27, 0.28, 0.27), primer * 0.6);
+		c = mix(c, vec3(0.27, 0.28, 0.27), primer * 0.35);
 		float rust = smoothstep(0.62, 0.72, vn3(lpos * vec3(6.0, 14.0, 6.0)) * 0.7 + (belt - lpos.y) * 0.35);
 		c = mix(c, vec3(0.16, 0.07, 0.03), rust * 0.75);
 		r = mix(r, 0.85, max(primer * 0.5, rust));
