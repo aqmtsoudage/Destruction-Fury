@@ -100,8 +100,10 @@ func _init() -> void:
 	outer.add_child(_col)
 
 	# En-tête : titre et bouton du pilote.
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 14)
+	# (flex-wrap : le bouton du pilote passe sous le titre sur un écran étroit)
+	var head := HFlowContainer.new()
+	head.add_theme_constant_override("h_separation", 14)
+	head.add_theme_constant_override("v_separation", 8)
 	_h1 = Shout.make("", 52, UiTheme.INK, [[Vector2(3, 3), UiTheme.ORG], [Vector2(6, 6), Color(0, 0, 0, 0.6)]], UiTheme.anton_lh(52))
 	_h1.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(_h1)
@@ -150,6 +152,13 @@ func _ready() -> void:
 ## Largeur de la colonne : 780 px au plus (.mw).
 func _fit() -> void:
 	var w := size.x if size.x > 0.0 else get_viewport_rect().size.x
+	# h1 : font clamp(34px, 6vw, 52px)
+	var fs := clampi(int(w * 0.06), 34, 52)
+	if _h1.font_size != fs:
+		_h1.font_size = fs
+		_h1.font = UiTheme.anton_lh(fs)
+		_h1.update_minimum_size()
+		_h1.queue_redraw()
 	var cw := minf(780.0, maxf(w - 32.0, 280.0))
 	if absf(cw - _col.custom_minimum_size.x) < 1.0:
 		return

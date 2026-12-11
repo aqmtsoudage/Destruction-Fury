@@ -100,6 +100,10 @@ def main() -> None:
 	assert tag in html, "balise index.js introuvable"
 	html = html.replace(tag, LOADER % json.dumps(parts) + "\t\t" + tag, 1)
 	html = html.replace('<html lang="en">', '<html lang="fr">', 1)
+	# Page fixe, sans zoom (iOS zoome sur un champ de saisie et garde la page décalée ensuite).
+	html = html.replace('content="width=device-width, user-scalable=no, initial-scale=1.0"',
+		'content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"', 1)
+	html = html.replace("</style>", "html, body { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; }\n#canvas { position: fixed; left: 0; top: 0; }\n</style>", 1)
 	if not html.lstrip().lower().startswith("<!doctype html>"):
 		html = "<!DOCTYPE html>\n" + html
 	with open(os.path.join(dst, "index.html"), "w", encoding="utf-8") as o:

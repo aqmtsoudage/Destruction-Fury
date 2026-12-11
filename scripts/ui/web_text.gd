@@ -102,6 +102,8 @@ func _on_focus(_args: Array) -> void:
 
 func _on_blur(_args: Array) -> void:
 	_el.style.borderColor = "rgba(255,255,255,0.18)"
+	# iOS laisse la page décalée / zoomée quand le clavier se referme : on la remet en place.
+	JavaScriptBridge.eval("(function(){const f=()=>{window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0};f();setTimeout(f,150);setTimeout(f,500)})()", true)
 
 
 func _on_key(args: Array) -> void:

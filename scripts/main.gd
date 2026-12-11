@@ -76,14 +76,33 @@ var owners: Array[int] = []
 var net := false
 
 
+## Navigateur : interface en pixels « CSS » comme le jeu web, nette sur les écrans Retina,
+## réduite sur les petits écrans (téléphone en portrait ou en paysage) pour que le plus petit
+## côté fasse au moins WEB_UI_SHORT pixels d'interface. Recalculé à chaque rotation.
+const WEB_UI_SHORT := 540.0
+
+
+static func web_scale(w: Window, dpr: float) -> void:
+	dpr = maxf(1.0, dpr)
+	var css := Vector2(w.size) / dpr
+	var k := clampf(minf(css.x, css.y) / WEB_UI_SHORT, 0.5, 1.0)
+	TouchControls.ui_k = k
+	if w.content_scale_mode != Window.CONTENT_SCALE_MODE_DISABLED:
+		w.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	if not is_equal_approx(w.content_scale_factor, dpr * k):
+		w.content_scale_factor = dpr * k
+
+
+func _on_web_resize() -> void:
+	web_scale(get_window(), DisplayServer.screen_get_scale())
+
 func _ready() -> void:
 	randomize()
 	if OS.has_feature("web"):
-		# Navigateur : l'interface en pixels « CSS » comme le jeu web (pas d'agrandissement de la
-		# base 1280 × 720 à la taille de la page), nette sur les écrans Retina.
 		var w := get_window()
-		w.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-		w.content_scale_factor = maxf(1.0, DisplayServer.screen_get_scale())
+		web_scale(w, DisplayServer.screen_get_scale())
+		if not w.size_changed.is_connected(_on_web_resize):
+			w.size_changed.connect(_on_web_resize)
 	Car.sim_t = 0.0
 	net = Net.game != null and skip_menu
 	if Net.game != null and not net:

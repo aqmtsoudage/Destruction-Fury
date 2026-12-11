@@ -10,6 +10,10 @@ extends Control
 
 const STEER_PX := 56.0
 
+## Pixels « CSS » par pixel d'interface (navigateur, petit écran : voir Main.web_scale).
+## Les commandes gardent leur taille du jeu web (pouce) même quand l'interface est réduite.
+static var ui_k := 1.0
+
 ## Indice de braquage déjà effacé (une fois par lancement du jeu, comme le jeu web).
 static var hint_gone := false
 
@@ -31,8 +35,9 @@ var _ring_a := 0.0
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	get_viewport().size_changed.connect(_fit)
+	_fit()
 	_ring = Ring.new()
 	_ring.modulate.a = 0.0
 	add_child(_ring)
@@ -59,6 +64,14 @@ func _add_pedal(id: String, lines: Array, fs: int, r: Vector4, border: Color) ->
 	p.set_meta("rb", Vector2(r.x, r.y))
 	add_child(p)
 	_pedals[id] = p
+
+
+## Occupe tout l'écran, à l'échelle 1 / ui_k (unités = pixels « CSS »).
+func _fit() -> void:
+	var k := ui_k
+	scale = Vector2.ONE / k
+	position = Vector2.ZERO
+	size = get_viewport().get_visible_rect().size * k
 
 
 func _layout() -> void:
@@ -90,7 +103,7 @@ func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	if event is InputEventScreenTouch:
-		var t := event as InputEventScreenTouch
+		var t := (event as InputEventScreenTouch).xformed_by(get_global_transform_with_canvas().affine_inverse()) as InputEventScreenTouch
 		if t.pressed:
 			var id := _pedal_at(t.position)
 			if id != "":
@@ -113,7 +126,7 @@ func _input(event: InputEvent) -> void:
 				_press(_fingers[t.index], false)
 				_fingers.erase(t.index)
 	elif event is InputEventScreenDrag:
-		var d := event as InputEventScreenDrag
+		var d := (event as InputEventScreenDrag).xformed_by(get_global_transform_with_canvas().affine_inverse()) as InputEventScreenDrag
 		if d.index == _steer_finger:
 			var v := clampf((d.position.x - _steer_x0) / STEER_PX, -1.0, 1.0)
 			Controls.touch_steer = v

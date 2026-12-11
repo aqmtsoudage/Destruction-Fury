@@ -138,10 +138,6 @@ func _ready() -> void:
 	# --- compteur : #spd
 	_spd = Speedo.new()
 	_spd.car = main.player
-	_spd.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_spd.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_spd.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_spd.offset_bottom = -12
 	add_child(_spd)
 
 	# --- aide clavier : #keys
@@ -263,6 +259,29 @@ func _place_big() -> void:
 	_big.size = Vector2(size.x, fs)
 	_big.pivot_offset = Vector2(size.x * 0.5, fs * 0.5)
 	_keys.visible = Controls.kb and size.x > 640.0 and _keys_t < 11.0
+	_place_speedo()
+
+
+## Compteur : en bas au centre ; en portrait, à droite sous les boutons Vue / Pause
+## (@media (orientation:portrait) du jeu web), pour laisser la place aux pédales.
+func _place_speedo() -> void:
+	var ms := _spd.get_combined_minimum_size()
+	if size.y > size.x:
+		_spd.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		_spd.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		_spd.grow_vertical = Control.GROW_DIRECTION_END
+		_spd.offset_left = -8.0 - ms.x
+		_spd.offset_right = -8.0
+		_spd.offset_top = 62.0
+		_spd.offset_bottom = 62.0 + ms.y
+	else:
+		_spd.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		_spd.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_spd.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_spd.offset_left = -ms.x * 0.5
+		_spd.offset_right = ms.x * 0.5
+		_spd.offset_top = -12.0 - ms.y
+		_spd.offset_bottom = -12.0
 
 
 ## Commandes tactiles : seulement au tactile, pendant la course (pas sur les résultats).
