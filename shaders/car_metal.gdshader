@@ -49,7 +49,10 @@ void fragment() {
 	METALLIC = metallic;
 	ROUGHNESS = clamp(rg, 0.0, 1.0);
 	if (use_nrm) {
-		NORMAL_MAP = texture(normal_tex, UV).rgb;
+		// Relief de la jante : la normale est calculée ici (et pas par NORMAL_MAP) pour que les
+		// reflets en profitent aussi.
+		vec3 nm = texture(normal_tex, UV).rgb * 2.0 - 1.0;
+		NORMAL = normalize(TANGENT * nm.x + BINORMAL * nm.y + NORMAL * nm.z);
 	}
 	vec3 em = vec3(0.0);
 	if (env_k > 0.0 && FRONT_FACING) {

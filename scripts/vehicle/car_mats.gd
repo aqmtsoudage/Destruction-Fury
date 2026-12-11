@@ -205,7 +205,10 @@ static func tail(own := false) -> StandardMaterial3D:
 
 
 static func tail_energy(braking: bool) -> float:
-	return (2.0 if Weather.night else 1.0) * (2.8 if braking else 1.0)
+	if Weather.night:
+		return 2.0 * (2.8 if braking else 1.0)
+	# De jour les feux sont éteints (verre et réflecteur visibles), les stops restent bien vifs.
+	return 2.2 if braking else 0.6
 
 
 ## Bloc optique éteint (ampoule morte, phare décroché ou arraché) : le verre et son réflecteur
