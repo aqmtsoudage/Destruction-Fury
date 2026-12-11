@@ -74,6 +74,10 @@ var _warn: ShaderMaterial
 var _label: ShaderMaterial
 var _needle_mat: ShaderMaterial
 var _glass: ShaderMaterial
+var _glass_mats: Array[ShaderMaterial] = []
+var _g_brk := Vector4(-1, -1, -1, -1)    # dernières valeurs envoyées aux vitres
+var _g_dirt := -1.0
+var _g_rain := -1.0
 var _tach_max := 8000.0
 var _spd_max := 220.0
 var _nv := [0.0, 0.0, 0.5, 0.8]          # positions affichées des aiguilles (0 à 1)
@@ -236,19 +240,27 @@ func _physics_process(dt: float) -> void:
 		_label.set_shader_parameter("back", lit)
 		_needle_mat.set_shader_parameter("emission_k", 2.2 * lit)
 	# Vitres de dedans : fissures (brk), boue, pluie qui coule et file avec la vitesse.
-	if _glass and car.damage:
-		_glass.set_shader_parameter("brk", car.damage.brk)
-		_glass.set_shader_parameter("dirt", car.dirt)
+	if car.damage and not _glass_mats.is_empty():
 		var rain := 0.0
 		var cam := CarCamera.inst
 		if cam and is_instance_valid(cam) and cam.get_parent() is Main and (cam.get_parent() as Main).weather:
 			rain = (cam.get_parent() as Main).weather.r
-		_glass.set_shader_parameter("rain", rain)
+		var gs := Vector4(car.damage.brk.x, car.damage.brk.y, car.damage.brk.z, car.damage.brk.w)
+		var changed := gs != _g_brk or absf(car.dirt - _g_dirt) > 0.005 or rain != _g_rain
 		if rain > 0.01:
 			var v := absf(car.speed)
 			_flow += Vector2(0.05 - v * 0.02, v * 0.025) * dt
 			_flow = Vector2(fposmod(_flow.x, 64.0), fposmod(_flow.y, 64.0))
-			_glass.set_shader_parameter("flow", _flow)
+			changed = true
+		if changed:
+			_g_brk = gs
+			_g_dirt = car.dirt
+			_g_rain = rain
+			for m in _glass_mats:
+				m.set_shader_parameter("brk", gs)
+				m.set_shader_parameter("dirt", car.dirt)
+				m.set_shader_parameter("rain", rain)
+				m.set_shader_parameter("flow", _flow)
 
 
 ## Bras pliés au coude : de l'épaule (fixe) à la manchette (qui suit le volant).
@@ -401,6 +413,7 @@ func _line_body() -> void:
 	liner.set_shader_parameter("paint_color", car.paint_color)
 	liner.set_shader_parameter("belt", float(f["belt"]))
 	liner.set_shader_parameter("hq", Quality.level() >= 1)
+	liner.set_shader_parameter("axis_y", (float(f["floor"]) + float(f["roof_in"])) * 0.5)
 	_glass = ShaderMaterial.new()
 	_glass.shader = load("res://shaders/cockpit_glass_hq.gdshader" if Quality.hq() else "res://shaders/cockpit_glass.gdshader")
 	if dm.glass_mat:
@@ -408,6 +421,7 @@ func _line_body() -> void:
 		if wn is Vector3:
 			_glass.set_shader_parameter("win", wn)
 	_glass.set_shader_parameter("drops_tex", _texture("ck_drops.png"))
+	_glass.set_shader_parameter("axis_y", (float(f["floor"]) + float(f["roof_in"])) * 0.5)
 	var E: Vector3 = f["eye"]
 	var cab := AABB(Vector3(-3.0, float(f["floor"]) - 0.3, E.z - 2.5), Vector3(6.0, 4.0, float(f["zb"]) - E.z + 2.9))
 	var bi: float = f["body_in"]
@@ -431,10 +445,11 @@ func _line_body() -> void:
 			continue
 		if not cab.intersects(_rel(mi, car.model) * mi.get_aabb()):
 			continue
-		if mat == liner:
-			# Une copie par maillage : bruits de la tôle dans le repère de la voiture.
-			mat = liner.duplicate() as ShaderMaterial
-			(mat as ShaderMaterial).set_shader_parameter("loc", Projection(_rel(mi, car.model)))
+		# Une copie par maillage : rentrée vers l'habitacle et bruits dans le repère de la voiture.
+		mat = mat.duplicate() as ShaderMaterial
+		(mat as ShaderMaterial).set_shader_parameter("loc", Projection(_rel(mi, car.model)))
+		if mat.shader == _glass.shader:
+			_glass_mats.append(mat)
 		var d := MeshInstance3D.new()
 		d.mesh = mi.mesh
 		d.material_override = mat

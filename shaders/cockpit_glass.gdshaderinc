@@ -1,5 +1,5 @@
 // Vitres vues de l'intérieur (vue cockpit, car_cockpit.gd) : le même maillage que les vitres de la
-// voiture (car_damage.gd le déforme), dessiné par l'intérieur (cull_front) et rentré de 3 mm.
+// voiture (car_damage.gd le déforme), rentré de 3 mm vers l'habitacle.
 // Les vitres du modèle ne se voient pas de dedans (cull_back) : cette face donne le verre vu du pilote.
 // - fissures au même endroit que dehors (mêmes cellules de Voronoï que car_glass.gdshaderinc, même
 //   choix de vitre par win et brk), éclat laiteux autour, trous (vitre éclatée) ;
@@ -11,6 +11,8 @@
 uniform vec4 brk = vec4(0.0);
 uniform vec3 win = vec3(0.6, -99.0, 0.0);
 uniform float dirt = 0.0;
+uniform mat4 loc = mat4(1.0);   // repère du maillage -> repère de la voiture
+uniform float axis_y = 1.0;     // hauteur de l'axe de l'habitacle (repère de la voiture)
 uniform float rain = 0.0;
 uniform vec2 flow = vec2(0.0);       // défilement des gouttes : pare-brise (x), vitres latérales (y)
 uniform sampler2D drops_tex : filter_linear_mipmap, repeat_enable;
@@ -56,10 +58,16 @@ float vor_e(vec2 p) {
 
 void vertex() {
 	lpos = VERTEX;
-	VERTEX -= NORMAL * 0.003;
+	// Rentrée de 3 mm vers l'habitacle, quel que soit le sens des normales du modèle.
+	vec3 cp = (loc * vec4(VERTEX, 1.0)).xyz;
+	vec3 dc = transpose(mat3(loc)) * vec3(-cp.x, axis_y - cp.y, 0.0);
+	VERTEX += NORMAL * (dot(NORMAL, dc) >= 0.0 ? 0.003 : -0.003);
 }
 
 void fragment() {
+	if (dot(NORMAL, VIEW) < 0.0) {
+		NORMAL = -NORMAL;
+	}
 	float b;
 	vec2 p;
 	bool front = false;
