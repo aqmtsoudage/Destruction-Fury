@@ -46,6 +46,7 @@ var player: Car
 var cam: CarCamera
 ## Préchauffage en cours derrière l'écran de chargement (Warmup) : le jeu attend.
 var _warming := false
+var _diag_t := 0.0
 ## Réglage graphique changé dans les menus : préchauffage quand on arrête de le changer (s).
 var _q_warm := -1.0
 var state := State.MENU
@@ -157,6 +158,7 @@ var _mc_look := Vector3.ZERO
 
 ## Menus devant l'arène, avec un match d'IA en fond (ou le véhicule du joueur au garage).
 func _show_menu() -> void:
+	Diag.note("menu", 0)
 	Sound.match_end()
 	var title := load_title
 	var sub := load_name
@@ -358,6 +360,7 @@ func _menu_camera(dt: float) -> void:
 
 
 func _start_match() -> void:
+	Diag.note("chargement de la partie (arène %d, matériaux %d, textures %d)" % [arena_kind, Quality.level(), Quality.value("tx")], 1)
 	state = State.COUNT
 	# Écran de chargement : construction de l'arène et des voitures puis préchauffage
 	# (Warmup), pour que le match ne saccade pas à ses premières secondes.
@@ -401,6 +404,7 @@ func _start_match() -> void:
 	await Warmup.run(self, cam, ld, 0.55, 0.99)
 	_warming = false
 	ld.finish()
+	Diag.note("partie lancée")
 	if net:
 		hud.wait("En attente des autres joueurs…")
 		Net.match_loaded(self)
@@ -1228,6 +1232,13 @@ func _process(dt: float) -> void:
 				_quality_warmup()
 		_menu_camera(dt)
 		return
+	_diag_t += dt
+	if _diag_t >= 2.0:
+		_diag_t = 0.0
+		Diag.note("jeu : %d img/s, mémoire %d Mo, vidéo %d Mo, %d objets" % [Engine.get_frames_per_second(),
+			Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+			Performance.get_monitor(Performance.OBJECT_COUNT)])
 	# Voiture suivie : le joueur (même HS), les survivants en spectateur, le vainqueur à la fin.
 	if state == State.SPECT:
 		var al := cars.filter(func(c: Car) -> bool: return c.alive)

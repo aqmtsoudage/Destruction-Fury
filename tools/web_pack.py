@@ -26,6 +26,43 @@ SEARCH = ("Destruction Fury ! est un jeu de destruction derby en 3D : on pilote 
 LOADER = """<script>
 // Écrans Retina x3 (iPhone) : rendu limité à x2, beaucoup moins de mémoire graphique.
 try { const r = window.devicePixelRatio || 1; if (r > 2) Object.defineProperty(window, 'devicePixelRatio', { get: () => 2, configurable: true }); } catch (e) {}
+// Journal de diagnostic (scripts/core/diag.gd) : gardé dans le navigateur ; si la page se relance
+// pendant une partie (plantage), les dernières étapes sont affichées au chargement suivant.
+(function () {
+	const K = 'df_diag';
+	const stores = [];
+	for (const n of ['localStorage', 'sessionStorage']) { try { const s = window[n]; s.setItem('df_t', '1'); stores.push(s); } catch (e) {} }
+	let prev = null;
+	for (const s of stores) { try { prev = prev || JSON.parse(s.getItem(K) || 'null'); } catch (e) {} }
+	const mem = { trail: [], inMatch: false, at: Date.now() };
+	const save = () => { for (const s of stores) { try { s.setItem(K, JSON.stringify(mem)); } catch (e) {} } };
+	window.__dfLog = function (msg, m) {
+		mem.trail.push((performance.now() / 1000).toFixed(1) + ' s  ' + msg);
+		if (mem.trail.length > 60) mem.trail.shift();
+		if (m !== undefined) mem.inMatch = m;
+		save();
+	};
+	window.addEventListener('error', (e) => window.__dfLog('erreur JS : ' + String(e.message || '').slice(0, 160)));
+	window.addEventListener('unhandledrejection', (e) => window.__dfLog('erreur JS : ' + String(e.reason).slice(0, 160)));
+	window.__dfLog('page chargée (' + (stores.length ? 'journal actif' : 'journal impossible') + ')', false);
+	document.addEventListener('DOMContentLoaded', () => {
+		const cv = document.getElementById('canvas');
+		if (cv) cv.addEventListener('webglcontextlost', () => window.__dfLog('contexte WebGL perdu'));
+		if (!prev || !prev.inMatch) return;
+		const box = document.createElement('div');
+		box.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;max-height:80vh;overflow:auto;z-index:99;background:rgba(0,0,0,.88);color:#f3ead8;font:13px/1.35 system-ui,sans-serif;padding:12px 14px;border:1.5px solid #ff6a13;border-radius:12px;white-space:pre-wrap;-webkit-user-select:text;user-select:text';
+		const h = document.createElement('b');
+		h.textContent = 'Diagnostic : la page s’est relancée pendant une partie. Fais une capture de ce message.\\n';
+		const t = document.createElement('div');
+		t.textContent = prev.trail.slice(-25).join('\\n');
+		const b = document.createElement('button');
+		b.textContent = 'Fermer';
+		b.style.cssText = 'margin-top:10px;min-height:40px;padding:0 18px;border-radius:20px;border:0;background:#ff6a13;color:#000;font:700 15px system-ui,sans-serif';
+		b.onclick = () => box.remove();
+		box.append(h, t, b);
+		document.body.appendChild(box);
+	});
+})();
 // Morceaux compressés de index.wasm et index.pck (tools/web_pack.py).
 (function () {
 	const PARTS = %s;

@@ -573,6 +573,7 @@ func _setup_crush() -> void:
 
 ## Ajoute ou creuse une bosse en l (repère du véhicule) : poussée n × depth (m), rayon R (m).
 func dent(l: Vector3, n: Vector3, depth: float, R: float) -> void:
+	Diag.car(car, "bosse")
 	if depth < 0.004 or n.length_squared() < 1e-6:
 		return
 	var v := n.normalized() * depth
@@ -776,6 +777,7 @@ func on_body_hit(lp: Vector3, v: float) -> void:
 
 ## Vitres d'un côté : nb = nouvel état (0 à 1). Au-delà de 0,85 la vitre éclate.
 func glass(zone: int, nb: float) -> void:
+	Diag.car(car, "vitre")
 	if nb <= brk[zone]:
 		return
 	var was := brk[zone]
@@ -862,6 +864,7 @@ func _check_parts() -> void:
 
 ## Pièce arrachée : elle part en débris ; un panneau laisse la tôle d'en dessous nue et enfoncée.
 func _drop_part(p: Dictionary) -> void:
+	Diag.car(car, "pièce tombée")
 	p["done"] = true
 	if p.has("pid"):
 		var push: Vector3 = p["push"]
@@ -877,6 +880,7 @@ func _drop_part(p: Dictionary) -> void:
 
 ## Premier stade d'une pièce fixée : elle se tord ou se rabat.
 func _bend_part(p: Dictionary) -> void:
+	Diag.car(car, "pièce pliée")
 	var m: Node3D = p["m"]
 	var key: String = p["key"]
 	var sx := signf((p["p0"] as Vector3).x + 1e-4)
@@ -899,6 +903,7 @@ func _bend_part(p: Dictionary) -> void:
 
 ## Pare-chocs qui se décroche d'un côté : il pivote autour de l'autre bout et racle le sol.
 func _hang_bumper(p: Dictionary) -> void:
+	Diag.car(car, "pare-chocs pendant")
 	var m: Node3D = p["m"]
 	var bb: AABB = p.get("bb", AABB())
 	var hw := maxf(0.3, bb.size.x * 0.5)
@@ -920,6 +925,7 @@ func _hang_bumper(p: Dictionary) -> void:
 
 ## Roue arrachée : elle part en roulant.
 func on_lose_wheel(k: int) -> void:
+	Diag.car(car, "roue perdue")
 	var w: Dictionary = car.wheels[k]
 	var nodes: Array = w["nodes"]
 	if nodes.is_empty():
@@ -931,6 +937,7 @@ func on_lose_wheel(k: int) -> void:
 ## Pneu qui éclate (lv 1) ou se déchire et quitte la jante (lv 2) : lambeaux de caoutchouc ;
 ## il reste des bouts de pneu accrochés à la jante, qui tournent avec elle.
 func on_tire(k: int, lv: int) -> void:
+	Diag.car(car, "pneu")
 	if Fx.inst == null:
 		return
 	var w: Dictionary = car.wheels[k]
@@ -957,6 +964,7 @@ func on_tire(k: int, lv: int) -> void:
 
 
 func on_die() -> void:
+	Diag.car(car, "détruite")
 	_dead_t = Car.sim_t
 	_glass_all_t = Car.sim_t + randf_range(1.2, 2.6)
 
@@ -991,6 +999,7 @@ func _hurt_lights(lp: Vector3, d: float) -> void:
 
 ## Verre fêlé : étoile de fissures autour du point le plus proche du choc ; parfois un sursaut.
 func _light_crack(l: Dictionary, k: float, lp: Vector3) -> void:
+	Diag.car(car, "phare fêlé")
 	var mi: MeshInstance3D = l["mi"]
 	var cm: ShaderMaterial = l.get("crk")
 	if cm == null:
@@ -1013,6 +1022,7 @@ func _light_crack(l: Dictionary, k: float, lp: Vector3) -> void:
 
 ## Bloc optique décroché : il pend devant son logement, clignote, puis s'éteint.
 func _light_loose(l: Dictionary) -> void:
+	Diag.car(car, "phare décroché")
 	l["st"] = 2
 	if l["bar"]:
 		_flicker(l, randf_range(0.5, 1.5), true)
@@ -1041,6 +1051,7 @@ func _light_loose(l: Dictionary) -> void:
 ## Bloc optique arraché : il part en débris, éclats de verre et de plastique, l'ampoule claque ;
 ## il reste le logement vide.
 func _light_torn(l: Dictionary) -> void:
+	Diag.car(car, "phare arraché")
 	var was_on: bool = not l["off"]
 	var st := int(l["st"])
 	l["st"] = 3
@@ -1084,6 +1095,7 @@ func _lens_copy(l: Dictionary, mat: Material) -> MeshInstance3D:
 
 ## Le bloc d'origine devient le logement vide (cavité sombre, réflecteur, éclats sur le bord).
 func _socket(l: Dictionary) -> void:
+	Diag.car(car, "logement de phare")
 	var mi: MeshInstance3D = l["mi"]
 	var hs := _lens_half(mi.mesh)
 	var sm := ShaderMaterial.new()

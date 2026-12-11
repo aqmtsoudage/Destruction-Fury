@@ -60,6 +60,7 @@ func next_mode() -> void:
 	if target:
 		target.set_interior_visible(mode == 3)
 	_ck_on = mode == 3
+	Diag.note("vue %d" % mode)
 
 
 ## Change de voiture suivie (mode spectateur).
