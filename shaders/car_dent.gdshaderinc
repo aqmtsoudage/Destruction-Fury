@@ -61,8 +61,9 @@ vec3 dent_disp(vec3 p, inout float dm, inout float cr) {
 		vec3 an = abs(vn);
 		float R = c.w;
 		float sw = smoothstep(0.2, 0.7, an.x);          // poussée en travers : choc de côté (même formule dans car_damage.gd)
+		float sz = smoothstep(0.5, 0.85, an.z);         // poussée dans le sens de la caisse : choc de face ou d'arrière
 		q.y *= mix(1.35, 0.9, sw);                      // bosses plus larges que hautes (pare-chocs) ; de côté, l'habitacle suit
-		q.x *= mix(1.0, 0.72, an.z);                    // choc de face ou d'arrière : large en travers
+		q.x *= mix(1.0, mix(0.72, 0.5, smoothstep(0.6, 1.2, R)), an.z);   // de face ou d'arrière : large en travers, toute la largeur pour un gros choc
 		q.z *= mix(1.0, mix(0.72, 0.36, smoothstep(0.5, 1.1, R)), sw);   // de côté : long dans le sens de la caisse, toute la longueur du flanc pour un gros choc
 		float r2 = dot(q, q);
 		if (r2 > R * R * 2.9) {
@@ -75,9 +76,10 @@ vec3 dent_disp(vec3 p, inout float dm, inout float cr) {
 		float s = r / (R * lob);
 		// Creux à fond presque plat : plateau jusqu'à la moitié du rayon, flanc raide ensuite. Un grand choc de
 		// côté (R > 0,5 m) devient une cloche allongée, comme dans le jeu HTML : le flanc s'enfonce sur toute sa
-		// longueur (portières, ailes avant et arrière), le plus au point d'impact, de moins en moins vers les bouts.
+		// longueur (portières, ailes avant et arrière), le plus au point d'impact, de moins en moins vers les bouts ;
+		// un grand choc de face ou d'arrière, une cloche large : toute la face s'enfonce.
 		float f = 1.0 - smoothstep(0.5, 1.0, s);
-		f = mix(f, pow(1.0 - min(s, 1.0), 1.5), sw * smoothstep(0.45, 1.0, R) * 0.4);
+		f = mix(f, pow(1.0 - min(s, 1.0), 1.5), max(sw, sz) * smoothstep(0.45, 1.0, R) * 0.4);
 		float ring = f * (1.0 - f) * 4.0;
 		float rim = smoothstep(0.82, 1.0, s) * (1.0 - smoothstep(1.0, 1.4, s));
 		float wr = 0.0;
@@ -97,7 +99,7 @@ vec3 dent_disp(vec3 p, inout float dm, inout float cr) {
 		d += v.xyz * f + vn * (min(a, 0.3) * (0.7 * wr * (ring + 0.25 * f) + rim * 0.12));
 		// Même un petit creux écaille le vernis (rayures dès 2 cm) : sinon un choc léger ne se lit pas.
 		// Sur une grande cloche de côté, la peinture n'est abîmée qu'autour du point d'impact.
-		float sp = s * (1.0 + 0.5 * sw * smoothstep(0.45, 1.0, R));
+		float sp = s * (1.0 + 0.5 * max(sw, sz) * smoothstep(0.45, 1.0, R));
 		dm += (a + 0.04 * (1.0 - exp(-a * 40.0))) * (1.0 - smoothstep(0.5, 1.25, sp)) * 3.2;
 		cr += a * (ring * 5.0 + f * 2.5);
 	}

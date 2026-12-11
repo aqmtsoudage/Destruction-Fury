@@ -38,6 +38,9 @@ const L_TORN := 42.0
 const RIP_K := 0.8
 ## Portée d'un choc sur une pièce (m) : pleins dégâts au contact de sa boîte, plus rien au-delà.
 const REACH := 0.95
+## Capot et coffre : au-delà de cette gravité (choc + dégâts déjà reçus), un choc peut les déverrouiller (ils s'ouvrent
+## en grand, puis le vent les arrache) ou les plier en deux (voir _panel_roll).
+const PANEL_EV_S := 17.0
 
 var car: Car
 var paint: ShaderMaterial
@@ -54,7 +57,8 @@ var _lights: Array[Dictionary] = []
 var _flick: Array[Dictionary] = []
 var _drag: Array[Dictionary] = []  # pièces qui pendent et peuvent racler le sol
 var _lim := Vector3.ONE            # demi-dimensions de la carrosserie (limite des déformations)
-var _eng := Vector3.ZERO           # position du moteur
+var _eng := Vector3.ZERO           # position du moteur (fumée et flammes)
+var _engine: MeshInstance3D        # moteur modélisé sous le capot (caché tant que le capot est en place, voir EngineBay)
 var _top := 1.5                    # hauteur du toit
 var _burn_pts := PackedVector3Array()
 var _glass_broke := false
@@ -105,6 +109,7 @@ const DMG_N := preload("res://assets/textures/damage/car_dmg_n.png")
 ## vitres avec la distance au cadre, points de feu, haut du coffre.
 static var _cache := {}
 static var _lens_info := {}
+static var _engine_cache := {}      # maillage du moteur par modèle
 
 
 ## Prépare le modèle 3D (model) de la voiture : matériaux, maillages déformables, pièces.
@@ -242,6 +247,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 		_burn_pts = td["burn"]
 		for pd: Dictionary in td["panels"]:
 			_add_panel(body_mi, pd)
+		_setup_engine(body_mi)
 	if _burn_pts.is_empty():
 		_burn_pts.append(Vector3(0.0, _top, 0.0))
 	for p in _parts:
@@ -452,8 +458,17 @@ func _cut_panels(body: Dictionary, out: Array[Dictionary]) -> void:
 		var yb: float = float(belt[1]) - 0.12
 		_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.y > 0.45 and c.z > z0 and c.z < z1 and absf(c.x) < W * 0.39 and c.y > yb,
 			-1.0, 0.0, true,
-			{"z": 0, "th": 96.0, "r": 0.5, "lo": {"th": 30.0, "k": "hood", "b": 0.3, "a": 0.2, "f": 8.0}},
+			{"z": 0, "th": 96.0, "r": 0.5, "cover": true, "lo": {"th": 30.0, "k": "hood", "b": 0.3, "a": 0.2, "f": 8.0}},
 			Vector3(0.0, -0.2, 0.0))
+	# Moteur arrière sans coffre (l'autocar) : trappe moteur sur la face arrière, articulée en haut.
+	var eng_a = _m.get("eng")
+	if tz == null and _m.get("hood") == null and eng_a != null and float(eng_a[2]) < -1.0:
+		var yb2: float = bot + 0.1
+		var yt2: float = float(belt[0]) - 0.05
+		_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.z < -0.55 and c.z < -L * 0.5 + 0.3 and absf(c.x) < W * 0.39 and c.y > yb2 and c.y < yt2,
+			-1.0, 0.0, true,
+			{"z": 1, "th": 90.0, "r": 0.5, "cover": true, "lo": {"th": 30.0, "k": "trunk", "b": 0.36, "a": 0.24, "f": 7.0}},
+			Vector3(0.0, 0.0, 0.2))
 	if tz != null:
 		var z0 := -L * 0.5 + 0.16
 		var z1: float = float(tz[0]) - 0.06
@@ -582,6 +597,40 @@ func _panel(body: Dictionary, out: Array[Dictionary], test: Callable, hf: float,
 	out.append({"mesh": mesh, "hg": hg, "id": pid, "part": part, "push": push})
 
 
+## Moteur modélisé sous le capot (voitures et camions à capot : voir EngineBay), posé caché ; le capot qui s'ouvre,
+## se plie ou part le dévoile (_reveal_engine). Les camions à cabine avancée n'ont pas de capot.
+func _setup_engine(body_mi: MeshInstance3D) -> void:
+	var hood := {}
+	for p in _parts:
+		if p.get("cover", false):
+			hood = p
+	if hood.is_empty():
+		return
+	var id: String = car.type_id
+	if not _engine_cache.has(id):
+		_engine_cache[id] = EngineBay.build(hood["box"], _m, _t, hood["lo"]["k"] == "trunk")
+	var d: Dictionary = _engine_cache[id]
+	_engine = MeshInstance3D.new()
+	_engine.name = "moteur"
+	_engine.mesh = d["mesh"]
+	var ks: Array = d["mats"]
+	for i in ks.size():
+		_engine.set_surface_override_material(i, _part_mat(EngineBay.src_mat(ks[i])))
+	_engine.extra_cull_margin = 0.6
+	_engine.visible = false
+	body_mi.get_parent().add_child(_engine)
+
+
+## Le capot s'ouvre, se plie ou part : le moteur apparaît et la tôle qu'il couvrait disparaît.
+func _reveal_engine(p: Dictionary) -> void:
+	if _engine == null or _engine.visible or not p.get("cover", false):
+		return
+	_engine.visible = true
+	if p.has("pid"):
+		_pnl[int(p["pid"]) - 1] = Vector4(0.0, 0.0, 0.0, 2.0)
+		_dirty = true
+
+
 func _add_panel(body_mi: MeshInstance3D, pd: Dictionary) -> void:
 	var part: Dictionary = (pd["part"] as Dictionary).duplicate(true)
 	var hg: Vector3 = pd["hg"]
@@ -604,6 +653,8 @@ func _add_panel(body_mi: MeshInstance3D, pd: Dictionary) -> void:
 	part["panel"] = true
 	var pb: AABB = (pd["mesh"] as Mesh).get_aabb()
 	part["box"] = AABB(hg + pb.position, pb.size)
+	part["mi"] = mi                    # pour plier le panneau (instance uniform pfold)
+	part["len"] = pb.size.z            # longueur du panneau, de la charnière au bout libre
 	if part["lo"]["k"] == "hood":
 		part["lo"]["s"] = 1.0 if randf() < 0.5 else -1.0
 	_parts.append(part)
@@ -625,7 +676,7 @@ func _setup_crush() -> void:
 	var gb: Array = boxes.get("glass", [0.0, 0.0, -hl * 0.4, 0.0, 0.0, hl * 0.4])
 	_crush_h = Vector4(_top, float(_m.get("W", _t["W"])) * 0.5, float(gb[2]), float(gb[5]))
 	var truck: bool = _t["cat"] == "truck"
-	_crush_max = Vector2(minf(0.15 if cab else 0.55, (hl - zf) * 0.5), minf(0.5, (zr + hl) * 0.5)) * (0.7 if truck else 1.0)
+	_crush_max = Vector2(minf(0.15 if cab else 0.72, (hl - zf) * 0.6), minf(0.68, (zr + hl) * 0.6)) * (0.7 if truck else 1.0)
 	# Toit : il s'arrête à 6 cm au-dessus des yeux du pilote (vue cockpit) ; le panneau s'affaisse
 	# encore de 45 % au milieu (car_dent.gdshaderinc), d'où le facteur 1,45.
 	var eye := car.eye_position()
@@ -689,8 +740,9 @@ func disp_at(p: Vector3) -> Vector3:
 		var an := (v / maxf(a, 1e-4)).abs()
 		var q := p - Vector3(c.x, c.y, c.z)
 		var sw := smoothstep(0.2, 0.7, an.x)
+		var sz := smoothstep(0.5, 0.85, an.z)
 		q.y *= lerpf(1.35, 0.9, sw)
-		q.x *= lerpf(1.0, 0.72, an.z)
+		q.x *= lerpf(1.0, lerpf(0.72, 0.5, smoothstep(0.6, 1.2, c.w)), an.z)
 		q.z *= lerpf(1.0, lerpf(0.72, 0.36, smoothstep(0.5, 1.1, c.w)), sw)
 		var r := q.length()
 		if r > c.w * 1.4:
@@ -700,7 +752,7 @@ func disp_at(p: Vector3) -> Vector3:
 		var lob := 1.0 + 0.17 * sin(u.dot(Vector3(2.9, 1.7, 3.3)) * 2.2 + w) + 0.1 * sin(u.dot(Vector3(-1.3, 3.1, 2.1)) * 2.9 + w * 1.7)
 		var s := r / (c.w * lob)
 		var f := 1.0 - smoothstep(0.5, 1.0, s)
-		f = lerpf(f, pow(1.0 - minf(s, 1.0), 1.5), sw * smoothstep(0.45, 1.0, c.w) * 0.4)
+		f = lerpf(f, pow(1.0 - minf(s, 1.0), 1.5), maxf(sw, sz) * smoothstep(0.45, 1.0, c.w) * 0.4)
 		d += v * f
 	var hl := _crush_g.w
 	if _crush.x > 0.0 and p.z > _crush_g.x:
@@ -903,25 +955,46 @@ func _dent_hit(lp: Vector3, n: Vector3, o: Car, dg: float) -> void:
 		var ot: Dictionary = VehicleTypes.TYPES[o.type_id]
 		py = clampf(float(ot["ride"]) + float(ot["H"]) * 0.55, ride, ride + float(_t["H"]) + float(_t["cabH"]))
 	var truck: bool = _t["cat"] == "truck"
+	var hl := float(_t["L"]) * 0.5
+	var hw := float(_t["W"]) * 0.5
 	var nn := Vector3(n.x, 0.0, n.z)
 	if nn.length() < 0.01:
 		nn = -Vector3(lp.x, 0.0, lp.z)
+	nn = nn.normalized()
 	# Profondeur qui sature : un choc courant (dg = 5 à 15) enfonce la tôle de 15 à 32 cm, lisible même
 	# de la caméra de poursuite à 10 m ; les très gros en sont à 45 cm. Le flanc reste raide pour se lire.
 	var depth := 0.5 * (1.0 - exp(-dg / 14.0)) * (0.7 if truck else 1.0)
 	var R := 0.24 + minf(0.85, dg * 0.017)
+	var cen := Vector3(lp.x, py, lp.z)
+	if dg < 0.8:                        # en dessous : un effleurement, pas de creux (il prendrait une place pour rien)
+		return
+	# Coin (poussée en diagonale près d'un angle de la caisse) : deux creux, de côté (aile) et de face (pare-chocs,
+	# capot ou coffre), décalés l'un de l'autre pour ne pas fusionner : l'angle s'écrase des deux côtés à la fois.
+	if absf(lp.z) > hl * 0.62 and absf(lp.x) > hw * 0.45 and absf(nn.x) > 0.28 and absf(nn.z) > 0.28:
+		var k := 1.0 - exp(-dg / 18.0)
+		var sgx := signf(nn.x)
+		var sgz := signf(nn.z)
+		var rl := lerpf(0.3, 1.1, k)
+		var rf := lerpf(0.32, 1.4, k)
+		dent(cen - Vector3(0.0, 0.0, signf(lp.z) * 0.7 * k), Vector3(sgx, 0.0, 0.0), depth * clampf(absf(nn.x) * 1.25, 0.0, 1.0), rl)
+		dent(cen - Vector3(signf(lp.x) * 0.5 * k, 0.0, 0.0), Vector3(0.0, 0.0, sgz), depth * 1.2 * clampf(absf(nn.z) * 1.25, 0.0, 1.0), rf)
+		_dings(cen, nn, depth, minf(rf, 1.2), dg)
+		return
 	# Choc de côté : comme dans le jeu HTML (rayon 0,9 + 2,6 × creux), c'est tout le flanc qui s'enfonce, pas une
 	# petite morsure : portière, aile avant et custode arrière. La bosse s'élargit jusqu'à 2 m de rayon et le shader
 	# l'allonge dans le sens de la caisse (jusqu'à 5 m de long). Sur le flanc, la tôle s'enfonce de côté même quand
 	# le choc arrive en biais (le reste glisse dessus et se retrouve dans le tassement de l'avant ou de l'arrière).
-	if absf(lp.x) > float(_t["W"]) * 0.3 and absf(nn.x) > 0.25:
+	if absf(lp.x) > hw * 0.6 and absf(nn.x) > 0.25:
 		nn = Vector3(nn.x, 0.0, nn.z * 0.4).normalized()
-	var sx := smoothstep(0.2, 0.7, absf(nn.normalized().x))
+	var sx := smoothstep(0.2, 0.7, absf(nn.x))
 	R = lerpf(R, lerpf(0.32, 2.0, 1.0 - exp(-dg / 18.0)), sx)
-	var cen := Vector3(lp.x, py, lp.z)
-	if dg >= 0.8:                   # en dessous : un effleurement, pas de creux (il prendrait une place pour rien)
-		dent(cen, nn, depth, R)
-		_dings(cen, nn, depth, minf(R, 1.2), dg)
+	# Choc de face ou d'arrière : toute la face avant (ou arrière) s'enfonce, plus profond et sur toute la largeur
+	# (le shader étire la bosse en travers) ; le capot ou le coffre se plisse derrière.
+	var sz := smoothstep(0.5, 0.85, absf(nn.z))
+	depth *= lerpf(1.0, 1.3, sz)
+	R = lerpf(R, lerpf(0.3, 1.5, 1.0 - exp(-dg / 22.0)), sz)
+	dent(cen, nn, depth, R)
+	_dings(cen, nn, depth, minf(R, 1.2), dg)
 
 
 ## Petits creux autour du choc (centre cen, poussée nn, profondeur et rayon de la bosse principale) :
@@ -1039,6 +1112,8 @@ func _hurt_parts(lp: Vector3, n: Vector3, d: float, dv: float) -> void:
 		p["ks"] = s
 		if s >= float(p["th"]) * RIP_K:
 			p["rip"] = true
+		elif p.has("lo"):
+			_panel_roll(p, s + 0.25 * float(p["ld"]))
 
 
 ## Part (0 à 1) des dégâts d'un choc en lp que reçoit une pièce dont la boîte est b.
@@ -1090,6 +1165,7 @@ func _check_parts() -> void:
 				lo["t"] = randf() * 6.0
 				if not _loose.has(p):
 					_loose.append(p)
+				_reveal_engine(p)
 				if lo["k"] == "bump":
 					_hang_bumper(p)
 		elif key != "kit" and not p.get("bent", false) and lv >= th * 0.55:
@@ -1105,24 +1181,28 @@ func _check_parts() -> void:
 ## Pièce arrachée : elle part en débris ; un panneau laisse la tôle d'en dessous nue et enfoncée.
 ## Arrachée par un choc (il y a moins d'une demi-seconde), elle part dans sa direction, d'autant plus
 ## vite que le choc est violent ; en perdant de l'élan (vent, jeu qui s'use), elle tombe simplement.
-func _drop_part(p: Dictionary) -> void:
+func _drop_part(p: Dictionary, forced := Vector3.ZERO) -> void:
 	Diag.car(car, "pièce tombée")
 	p["done"] = true
 	if p.has("pid"):
 		var push: Vector3 = p["push"]
-		_pnl[int(p["pid"]) - 1] = Vector4(push.x, push.y, push.z, 1.0)
+		var hole: bool = _engine != null and p.get("cover", false)   # capot ou trappe partis : trou sur le moteur
+		_pnl[int(p["pid"]) - 1] = Vector4(push.x, push.y, push.z, 2.0 if hole else 1.0)
 		_dirty = true
+		if hole:
+			_engine.visible = true
 	if p.has("off"):
 		(p["off"] as Callable).call()
 	_drag.erase(p)
 	var m: Node3D = p["m"]
-	var kick := Vector3.ZERO
-	if Car.sim_t - float(p.get("kt", -9.0)) < 0.5:
-		var k := clampf(float(p["ks"]) / maxf(float(p["th"]), 1.0), 0.5, 1.5)
+	var kick := forced
+	if forced != Vector3.ZERO or Car.sim_t - float(p.get("kt", -9.0)) < 0.5:
+		var k := clampf(float(p["ks"]) / maxf(float(p["th"]), 1.0), 0.5, 1.5) if forced == Vector3.ZERO else 1.0
 		var pos := m.global_position
-		var nw := car.global_basis * (p["kn"] as Vector3)
+		var nw := car.global_basis * (p["kn"] as Vector3) if p.has("kn") else Vector3.ZERO
 		var out := Vector3(-nw.x, 0.0, -nw.z).normalized() if Vector2(nw.x, nw.z).length() > 0.1 else Vector3.UP
-		kick = _kick(p["kn"], float(p["kv"]), k)
+		if forced == Vector3.ZERO:
+			kick = _kick(p["kn"], float(p["kv"]), k)
 		var col := car.paint_color if (p.has("lo") or p.has("pid")) else Color(0.12, 0.12, 0.13)
 		Fx.inst.tear(pos, out, k, col)
 		if Car.sim_t - _tear_t > 0.15:
@@ -1176,6 +1256,61 @@ func _hang_bumper(p: Dictionary) -> void:
 	p["amax"] = asin(clampf((y - 0.03) / (2.0 * hw), 0.02, 0.9))
 	p["drag"] = Vector3(s * 2.0 * hw, bb.position.y, 0.0)
 	_drag.append(p)
+
+
+## Gros choc sur le capot ou le coffre (gravité sev) : parfois il se déverrouille et s'ouvre en grand (le vent l'arrache
+## dès que la voiture roule), parfois il se plie en deux ; sinon il prend seulement du jeu, puis pend (voir _check_parts).
+func _panel_roll(p: Dictionary, sev: float) -> void:
+	var k: String = p["lo"]["k"]
+	if (k != "hood" and k != "trunk") or p.get("ev", "") != "" or sev < PANEL_EV_S:
+		return
+	if randf() > clampf((sev - 8.0) / 32.0, 0.3, 0.95):
+		return
+	_panel_event(p, "pop" if (randf() < 0.5 or float(p["len"]) < 0.4) else "fold")   # une trappe verticale ne se plie pas
+
+
+## mode "pop" : le panneau saute en grand sur sa charnière, rebondit, vibre, puis est arraché par le vent ;
+## mode "fold" : il se plie en travers (un pli net au milieu, un second en sens inverse, la tôle en accordéon).
+func _panel_event(p: Dictionary, mode: String) -> void:
+	Diag.car(car, "panneau " + mode)
+	var lo: Dictionary = p["lo"]
+	var sg := 1.0 if lo["k"] == "hood" else -1.0       # le capot est devant la charnière (+z), le coffre derrière (-z)
+	p["ev"] = mode
+	lo["gap"] = true
+	lo["on"] = true
+	_reveal_engine(p)
+	lo["t"] = randf() * 6.0
+	if not _loose.has(p):
+		_loose.append(p)
+	p["t_lo"] = Car.sim_t                               # il reste en place jusqu'au choc suivant : on le voit
+	if mode == "pop":
+		lo["ang"] = float(lo.get("cur", lo["b"]))
+		lo["angv"] = randf_range(7.0, 10.0)
+		lo["open"] = randf_range(0.95, 1.3)
+		lo["tear_t"] = Car.sim_t + randf_range(0.4, 1.4)
+		lo["tear"] = randf() < 0.8
+	else:
+		var ln := float(p["len"])
+		lo["fz"] = sg * ln * randf_range(0.42, 0.58)
+		lo["fa"] = randf_range(0.75, 1.25)
+		lo["fz2"] = sg * ln * randf_range(0.2, 0.3)
+		lo["fa2"] = -randf_range(0.4, 0.7) * float(lo["fa"])
+		lo["fc"] = 0.0
+	if Fx.inst:
+		var m: Node3D = p["m"]
+		var nw := car.global_basis.z * sg
+		Fx.inst.tear(m.global_position + nw * 0.4 + Vector3.UP * 0.3, Vector3(nw.x, 0.0, nw.z).normalized(), 0.8, car.paint_color)
+		if Car.sim_t - _tear_t > 0.15:
+			_tear_t = Car.sim_t
+			Sound.tear(m.global_position, 1.0)
+	_dirty = true
+
+
+## Capot ou coffre arraché par le vent : il part en l'air, un peu vers l'avant (capot) ou l'arrière (coffre).
+func _launch_panel(p: Dictionary) -> void:
+	var sg := 1.0 if p["lo"]["k"] == "hood" else -1.0
+	var b := car.global_basis
+	_drop_part(p, car.linear_velocity * 0.6 + b.z * sg * randf_range(0.5, 4.0) + b.x * randf_range(-2.5, 2.5) + Vector3.UP * randf_range(4.5, 7.0))
 
 
 ## Roue arrachée : elle part en roulant, dans la direction du choc (n vers l'intérieur, repère du
@@ -1492,6 +1627,9 @@ func _animate_loose(dt: float) -> void:
 				"fender":
 					m.rotation.y = s * g * 0.6
 			continue
+		if p.get("ev", "") != "":
+			_animate_panel_event(p, L, k, m, dt, sp, kk)
+			continue
 		var a: float = float(L["b"]) + float(L["a"]) * sin(float(L["t"]) * float(L["f"])) * kk
 		match k:
 			"hood":
@@ -1520,6 +1658,32 @@ func _animate_loose(dt: float) -> void:
 			var ln: Node3D = l["lens"]
 			ln.rotation.x = float(l["rx"]) + 0.15 * sin(Car.sim_t * 9.0 + float(l["rz"]) * 7.0) * kk
 			ln.rotation.z = float(l["rz"]) + 0.1 * sin(Car.sim_t * 7.0) * kk
+
+
+## Capot ou coffre déverrouillé (pop) ou plié (fold) par un gros choc (voir _panel_event).
+func _animate_panel_event(p: Dictionary, L: Dictionary, k: String, m: Node3D, dt: float, sp: float, kk: float) -> void:
+	var sg := 1.0 if k == "hood" else -1.0
+	var t := float(L["t"])
+	if p["ev"] == "pop":
+		# Ressort amorti : il saute à son angle d'ouverture, rebondit un peu, puis vibre ; le vent le pousse encore.
+		var lift := clampf((sp - 7.0) / 15.0, 0.0, 1.0) if k == "hood" else 0.0
+		var acc := (float(L["open"]) + lift * 0.3 - float(L["ang"])) * 120.0 - float(L["angv"]) * 9.0
+		L["angv"] = float(L["angv"]) + acc * dt
+		L["ang"] = float(L["ang"]) + float(L["angv"]) * dt
+		m.rotation.x = -sg * (float(L["ang"]) + 0.03 * sin(t * 15.0) * kk)
+		m.rotation.z = float(L.get("s", 1.0)) * 0.05 * (1.0 + lift)
+		if L["tear"] and Car.sim_t >= float(L["tear_t"]) and sp > 4.0:
+			_launch_panel(p)
+	else:
+		# Le pli s'ouvre d'un coup, puis le panneau reste calé, à peine soulevé.
+		var fc := float(L["fc"])
+		if fc < 1.0:
+			fc = minf(1.0, lerpf(fc, 1.0, minf(1.0, dt * 12.0)) + dt * 0.4)
+			L["fc"] = fc
+			(p["mi"] as MeshInstance3D).set_instance_shader_parameter("pfold",
+				Vector4(float(L["fz"]), float(L["fa"]) * fc, float(L["fz2"]), float(L["fa2"]) * fc))
+		m.rotation.x = -sg * (0.09 + 0.015 * sin(t * 9.0) * kk)
+		m.rotation.z = float(L.get("s", 1.0)) * 0.04
 
 
 ## Pièces qui traînent par terre : étincelles au point de contact.
