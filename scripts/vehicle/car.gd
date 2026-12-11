@@ -28,6 +28,7 @@ const TRIP_K := 0.3       # croche-pied du sol meuble en glissade latérale (TRI
 const LAYER_WORLD := 1
 const LAYER_CARS := 2
 const ZONE_K := [0.82, 0.42, 0.62, 0.62]   # part des dégâts d'une zone qui touche le moteur (hp)
+const HP_RES := 1.15   # résistance de la santé (+15 % pour tous les véhicules) : seuls les PV sont concernés, pas la tôle
 const WHEEL_RIP := 60.0   # dégâts à la roue (d × (1,4 − distance) × 1,8) d'un seul choc qui l'arrachent d'un coup
 
 ## Émis quand la voiture est éliminée. by = responsable (ou null), dq = disqualifiée (règle des 60 s).
@@ -460,7 +461,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	_collect_contacts(st)
 	# Le feu moteur ronge le moteur (jeu web : 0,45 PV/s).
 	if alive and damage and sim_t < damage._ef_t:
-		hp -= 0.45 * dt
+		hp -= 0.45 * dt / HP_RES
 
 	# ---------------------------------------------------------- suspension (un rayon par roue)
 	var ytop := wr + RAY_UP
@@ -820,7 +821,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 
 	# Moteur écrasé (zone avant au-delà de 80) : il perd peu à peu ses PV.
 	if alive and zd[0] > 80.0:
-		hp -= dt * 0.4 * (zd[0] - 80.0) / 20.0
+		hp -= dt * 0.4 * (zd[0] - 80.0) / 20.0 / HP_RES
 
 	st.linear_velocity = lv
 	st.angular_velocity = av
@@ -1023,7 +1024,8 @@ func zone_at(p: Vector3) -> int:
 ## wall = mur ou décor, j = impulsion du choc (N·s), n_in = direction du choc vers l'intérieur
 ## de la voiture (pour enfoncer la tôle dans le bon sens). vr = rapport entre l'aspect de la tôle et les
 ## dégâts réels (celui qui fonce est ménagé par les dégâts mais sa tôle se froisse presque autant).
-func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZERO, vr := 1.0) -> void:
+## vi = vitesse d'impact (m/s) : tout vrai contact laisse au moins le creux minimal de cette vitesse.
+func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZERO, vr := 1.0, vi := 0.0) -> void:
 	if remote and not _net_vis:
 		return                     # ses dégâts sont calculés par son ordinateur
 	var zone := zone_at(p)
@@ -1040,11 +1042,14 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZE
 	elif o and o.is_player:
 		d *= df["deal"]
 	if d < 0.15:
+		# Pas de dégâts, mais la tôle garde la marque du choc (celui qui fonce, choc léger).
+		if damage and vi > 0.0:
+			damage.tap(global_transform.affine_inverse() * p, global_basis.inverse() * n_in, o, vi)
 		return
 	# Sonnée par un gros choc : elle part en tête-à-queue au lieu de se rattraper aussitôt.
 	stun = maxf(stun, clampf((j / mass_kg - 1.2) / 5.0, 0.0, 1.0))
 	if alive:
-		hp -= d * zf
+		hp -= d * zf / HP_RES
 	zd[zone] = minf(100.0, zd[zone] + d * 1.5)
 	dmg_tot += d
 	# Roues proches du point d'impact : jante tordue, pneu crevé ou arraché, roue perdue (arrachée
@@ -1069,7 +1074,7 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZE
 		if wd[k] >= 100.0 and not lost[k]:
 			lose_wheel(k, nl, j / mass_kg)
 	if damage:
-		damage.on_hurt(lp, nl, d, zone, zf, o, j / mass_kg, d * vr)
+		damage.on_hurt(lp, nl, d, zone, zf, o, j / mass_kg, d * vr, vi)
 	# La caisse sursaute sur ses ressorts.
 	var dv := j / mass_kg
 	_vs_pv -= nl.z * dv * 0.035
@@ -1111,7 +1116,7 @@ func body_hit(p: Vector3, v: float) -> void:
 	var e := 0.5 * mass_kg * v * v
 	var d := minf(7.0, 0.4 + e / 22000.0) / res
 	var zone := zone_at(p)
-	hp -= d
+	hp -= d / HP_RES
 	dmg_tot += d
 	zd[zone] = minf(100.0, zd[zone] + d * 1.5)
 	if hp <= 0.0:
@@ -1128,7 +1133,7 @@ func land(v: float) -> void:
 	if v <= 7.5 or not alive:
 		return
 	var d := (v - 7.5) * 1.5 / res
-	hp -= d
+	hp -= d / HP_RES
 	dmg_tot += d
 	for k in 4:
 		wd[k] = minf(99.0, wd[k] + d * 0.8)

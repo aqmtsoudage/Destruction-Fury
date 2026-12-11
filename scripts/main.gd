@@ -1136,8 +1136,8 @@ func _car_hit(p: Car, q: Car, c: Dictionary) -> void:
 	# que l'autre : l'aspect part d'un partage à égalité (0,925), sans jamais descendre sous les dégâts réels.
 	var vp := maxf(1.0, 0.925 / (0.4 + 1.05 * (1.0 - sh_p)))
 	var vq := maxf(1.0, 0.925 / (0.4 + 1.05 * sh_p))
-	p.hurt(pos, en * kq / (kp + kq) * (0.4 + 1.05 * (1.0 - sh_p)), q, false, j, -n, vp)
-	q.hurt(pos, en * kp / (kp + kq) * (0.4 + 1.05 * sh_p), p, false, j, n, vq)
+	p.hurt(pos, en * kq / (kp + kq) * (0.4 + 1.05 * (1.0 - sh_p)), q, false, j, -n, vp, imp)
+	q.hurt(pos, en * kp / (kp + kq) * (0.4 + 1.05 * sh_p), p, false, j, n, vq, imp)
 	if imp > 2.0 and p.alive and q.alive:
 		p.last_hit_t = Car.sim_t
 		q.last_hit_t = Car.sim_t
@@ -1185,7 +1185,7 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 	CarCamera.shake_hit(p, null, minf(0.6, vn * 0.03) if vn > 4.0 else 0.0)
 	if p.turbo > 0.0:
 		return                     # en turbo, le mur n'abîme pas (comme le jeu web)
-	p.hurt(pos, 0.5 * j * vn * (1.0 - ew) + 0.3 * jt * vt, null, true, j, -n)
+	p.hurt(pos, 0.5 * j * vn * (1.0 - ew) + 0.3 * jt * vt, null, true, j, -n, 1.0, vn)
 
 
 ## Élimination (moteur à 0) et règle des 60 s ; fin du match.

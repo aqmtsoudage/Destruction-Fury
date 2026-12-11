@@ -779,10 +779,19 @@ static func vis_gain(d: float) -> float:
 	return 1.0 + 1.6 * exp(-d / 8.0)
 
 
+## Creux minimal de tout vrai contact : la tôle garde la marque d'un choc même quand les dégâts calculés
+## sont minuscules (celui qui fonce, choc léger). Proportionnel à la vitesse d'impact vi (m/s) : 4 cm à 7 km/h,
+## 6,5 cm à 11 km/h, 11 cm à 20 km/h, puis plafonné là où les dégâts calculés prennent le relais (vis_gain) :
+## les chocs moyens et gros ne changent pas. En dessous de 4,3 km/h c'est un frottement, pas un choc.
+const TAP_V0 := 1.2
+static func tap_floor(vi: float) -> float:
+	return minf(8.0, 1.45 * vi) if vi >= TAP_V0 else 0.0
+
+
 ## Appelé par Car.hurt après le calcul des dégâts. lp = point d'impact et n = direction du choc
 ## vers l'intérieur, dans le repère du véhicule ; d = dégâts ; o = adversaire (ou null) ; dvis = dégâts
 ## pour l'aspect de la tôle (au moins d : celui qui fonce est ménagé par les dégâts, pas par la tôle).
-func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv: float, dvis := -1.0) -> void:
+func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv: float, dvis := -1.0, vi := 0.0) -> void:
 	_last_lp = lp
 	_last_n = n
 	_last_dv = dv
@@ -794,28 +803,11 @@ func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv
 	glass(zone, clampf((car.zd[zone] - 20.0) / 48.0, 0.0, 1.0))
 	# Les vitres grisaillent avec les dégâts (jeu web : uG vers (0,42, 0,46, 0,5, 0,65)).
 	glass_mat.set_shader_parameter("g", _g_clean.lerp(Vector4(0.42, 0.46, 0.5, 0.65), clampf((car.dmg_tot - 15.0) / 60.0, 0.0, 1.0)))
-	# Tôle enfoncée à la hauteur du pare-chocs de l'adversaire : bosse nette, plus profonde que large.
-	var ride: float = _t["ride"]
-	var py := ride + 0.5
-	if o:
-		var ot: Dictionary = VehicleTypes.TYPES[o.type_id]
-		py = clampf(float(ot["ride"]) + float(ot["H"]) * 0.55, ride, ride + float(_t["H"]) + float(_t["cabH"]))
-	var truck: bool = _t["cat"] == "truck"
-	var nn := Vector3(n.x, 0.0, n.z)
-	if nn.length() < 0.01:
-		nn = -Vector3(lp.x, 0.0, lp.z)
-	# Profondeur qui sature : un choc courant (d = 5 à 15) enfonce la tôle de 12 à 19 cm, bien visible
-	# de la caméra ; les très gros en sont à 30 cm. Le contour reste étroit pour que le flanc se lise.
-	# Les petits chocs sont amplifiés à l'affichage (vis_gain) : seul l'aspect change.
+	# Les petits chocs sont amplifiés à l'affichage (vis_gain) et ont au moins le creux minimal de leur
+	# vitesse d'impact (tap_floor) : seul l'aspect change.
 	var dvs := maxf(d, dvis)
 	_zv[zone] = minf(100.0, _zv[zone] + dvs * 1.5)
-	var dg := dvs * vis_gain(dvs)
-	var depth := 0.3 * (1.0 - exp(-dg / 18.0)) * (0.7 if truck else 1.0)
-	var R := 0.2 + minf(0.66, dg * 0.0115)
-	var cen := Vector3(lp.x, py, lp.z)
-	if dg >= 0.8:                   # en dessous : un effleurement, pas de creux (il prendrait une place pour rien)
-		dent(cen, nn, depth, R)
-		_dings(cen, nn, depth, R, dg)
+	_dent_hit(lp, n, o, maxf(dvs * vis_gain(dvs), tap_floor(vi)))
 	# Zones de déformation : l'avant ou l'arrière se tasse dès les chocs légers, de plus en plus.
 	var cf := pow(clampf((maxf(float(car.zd[0]), _zv[0]) * 1.25 - 4.0) / 92.0, 0.0, 1.0), 0.85) * _crush_max.x
 	var cr := pow(clampf((maxf(float(car.zd[1]), _zv[1]) * 1.25 - 4.0) / 92.0, 0.0, 1.0), 0.85) * _crush_max.y
@@ -862,6 +854,33 @@ func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv
 			Fx.inst.spark.emit(c + Vector3(randf_range(-0.6, 0.6), 0.0, randf_range(-0.6, 0.6)),
 				Vector3(randf_range(-3.0, 3.0), randf_range(1.0, 3.5), randf_range(-3.0, 3.0)),
 				randf_range(0.5, 0.9), randf_range(0.05, 0.09), 0.0, Color(0.65, 0.8, 1.0, 1.0), 9.8)
+
+
+## Choc sans dégâts (d < 0,15) : la tôle porte quand même le creux minimal de la vitesse d'impact vi.
+func tap(lp: Vector3, n: Vector3, o: Car, vi: float) -> void:
+	_dent_hit(lp, n, o, tap_floor(vi))
+
+
+## Bosse d'un choc d'ampleur d'affichage dg : à la hauteur du pare-chocs de l'adversaire, nette,
+## plus profonde que large.
+func _dent_hit(lp: Vector3, n: Vector3, o: Car, dg: float) -> void:
+	var ride: float = _t["ride"]
+	var py := ride + 0.5
+	if o:
+		var ot: Dictionary = VehicleTypes.TYPES[o.type_id]
+		py = clampf(float(ot["ride"]) + float(ot["H"]) * 0.55, ride, ride + float(_t["H"]) + float(_t["cabH"]))
+	var truck: bool = _t["cat"] == "truck"
+	var nn := Vector3(n.x, 0.0, n.z)
+	if nn.length() < 0.01:
+		nn = -Vector3(lp.x, 0.0, lp.z)
+	# Profondeur qui sature : un choc courant (dg = 5 à 15) enfonce la tôle de 12 à 19 cm, bien visible
+	# de la caméra ; les très gros en sont à 30 cm. Le contour reste étroit pour que le flanc se lise.
+	var depth := 0.3 * (1.0 - exp(-dg / 18.0)) * (0.7 if truck else 1.0)
+	var R := 0.2 + minf(0.66, dg * 0.0115)
+	var cen := Vector3(lp.x, py, lp.z)
+	if dg >= 0.8:                   # en dessous : un effleurement, pas de creux (il prendrait une place pour rien)
+		dent(cen, nn, depth, R)
+		_dings(cen, nn, depth, R, dg)
 
 
 ## Petits creux autour du choc (centre cen, poussée nn, profondeur et rayon de la bosse principale) :

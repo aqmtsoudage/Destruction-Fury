@@ -454,7 +454,7 @@ func _flame_hit(c: Car, dt: float) -> void:
 		var df: Dictionary = VehicleTypes.DIFFS[o.difficulty]
 		var k := maxf(0.0, 1.0 - d / 10.0) * dt / o.res * (float(df["take"]) if o.is_player else (float(df["deal"]) if c.is_player else 1.0))
 		var zn := o.zone_at(fp)
-		o.hp -= 22.0 * k
+		o.hp -= 22.0 * k / Car.HP_RES
 		o.dmg_tot += 22.0 * k
 		o.zd[zn] = minf(100.0, float(o.zd[zn]) + 30.0 * k)
 		o.burn_t = 1.2
