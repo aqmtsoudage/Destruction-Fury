@@ -223,13 +223,8 @@ void fragment() {
 	w *= w;
 	w /= w.x + w.y + w.z + 1e-4;
 	// Masques : R rayures, G écaillage, B rouille et grain, A coulures (environ 0,6 m par motif).
-	vec4 M = vec4(0.0, 0.0, 0.5, 0.0);
-	if (wear_on) {
-		M = tri(dmg_m, lpos * 1.6, w);
-	} else {
-		M.r = step(0.8, vnoise(lpos * vec3(26.0, 26.0, 2.2)));
-		M.g = vnoise(lpos * 9.0) * 0.7 + vnoise(lpos * 31.0) * 0.3;
-	}
+	// (Toujours lus, même en Textures « Simples » : une seule lecture en Low, voir tri().)
+	vec4 M = tri(dmg_m, lpos * 1.6, w);
 	// Rayures : les plus profondes apparaissent d'abord ; vernis rayé (clair), puis apprêt et métal.
 	float sth = 1.0 - smoothstep(0.02, 0.65, dmg) * 0.9;
 	float scr = smoothstep(sth, sth + 0.1, M.r) * step(0.015, dmg);
@@ -282,8 +277,8 @@ void fragment() {
 	met *= 1.0 - v_cov;
 	float cc = clearcoat_amount * (1.0 - gd) * (1.0 - max(scr, chp)) * (1.0 - so) * (1.0 - v_cov) * (1.0 - clamp(v_crs * 0.4, 0.0, 0.5));
 	if (!FRONT_FACING) {
-		// Envers de la tôle (panneaux qui pendent) : sombre et mat.
-		pc = vec3(0.1, 0.098, 0.094) * (1.0 + 0.3 * M.b);
+		// Envers de la tôle (panneaux qui pendent) : sombre et mat, un peu de la couleur de la caisse.
+		pc = mix(pc * 0.4, vec3(0.11, 0.105, 0.1), 0.5) * (1.0 + 0.3 * M.b);
 		rgh = 0.92;
 		met = 0.0;
 		cc = 0.0;

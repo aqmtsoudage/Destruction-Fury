@@ -392,7 +392,7 @@ func _cut_panels(body: Dictionary, out: Array[Dictionary]) -> void:
 		var yb: float = float(belt[1]) - 0.12
 		_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.y > 0.45 and c.z > z0 and c.z < z1 and absf(c.x) < W * 0.39 and c.y > yb,
 			-1.0, 0.0, true,
-			{"z": 0, "th": 62.0, "r": 0.5, "lo": {"th": 30.0, "k": "hood", "b": 0.3, "a": 0.2, "f": 8.0}},
+			{"z": 0, "th": 96.0, "r": 0.5, "lo": {"th": 30.0, "k": "hood", "b": 0.3, "a": 0.2, "f": 8.0}},
 			Vector3(0.0, -0.2, 0.0))
 	if tz != null:
 		var z0 := -L * 0.5 + 0.16
@@ -400,7 +400,7 @@ func _cut_panels(body: Dictionary, out: Array[Dictionary]) -> void:
 		var yb: float = float(belt[0]) - 0.12
 		_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.y > 0.45 and c.z > z0 and c.z < z1 and absf(c.x) < W * 0.39 and c.y > yb,
 			1.0, 0.0, true,
-			{"z": 1, "th": 62.0, "r": 0.4, "lo": {"th": 30.0, "k": "trunk", "b": 0.36, "a": 0.24, "f": 7.0}},
+			{"z": 1, "th": 90.0, "r": 0.4, "lo": {"th": 30.0, "k": "trunk", "b": 0.36, "a": 0.24, "f": 7.0}},
 			Vector3(0.0, -0.18, 0.0))
 	# Portes : entre deux coutures de carrosserie (seams).
 	var sm: Array = (_m.get("seams", []) as Array).duplicate()
@@ -428,7 +428,7 @@ func _cut_panels(body: Dictionary, out: Array[Dictionary]) -> void:
 		for sd in [1.0, -1.0]:
 			_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.x * sd > 0.55 and c.z > z0 + 0.04 and c.z < z1 - 0.04 and c.y > bot + 0.12 and c.y < b0 - 0.02,
 				1.0, sd, false,
-				{"z": 2 if sd > 0.0 else 3, "th": 72.0, "r": 0.45, "lo": {"th": 38.0, "k": "door", "s": sd, "b": 0.45, "a": 0.35, "f": 6.0}},
+				{"z": 2 if sd > 0.0 else 3, "th": 88.0, "r": 0.45, "lo": {"th": 38.0, "k": "door", "s": sd, "b": 0.45, "a": 0.35, "f": 6.0}},
 				Vector3(-sd * 0.08, 0.0, 0.0))
 	# Ailes avant : entre les portes et l'avant.
 	if _m.get("hood") != null and doors.size() > 0:
@@ -441,7 +441,7 @@ func _cut_panels(body: Dictionary, out: Array[Dictionary]) -> void:
 			for sd in [1.0, -1.0]:
 				_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.x * sd > 0.55 and c.z > zr and c.z < zf and c.y > bot + 0.12 and c.y < b1 - 0.02,
 					-1.0, sd, false,
-					{"z": 0, "z2": 2 if sd > 0.0 else 3, "th": 55.0, "r": 0.35, "lo": {"th": 34.0, "k": "fender", "s": sd, "b": 0.1, "a": 0.08, "f": 11.0}},
+					{"z": 0, "z2": 2 if sd > 0.0 else 3, "th": 80.0, "r": 0.35, "lo": {"th": 34.0, "k": "fender", "s": sd, "b": 0.1, "a": 0.08, "f": 11.0}},
 					Vector3(-sd * 0.05, 0.0, 0.0))
 
 
@@ -844,6 +844,7 @@ func _check_parts() -> void:
 					lo["t"] = randf() * 6.0
 			if not lo.get("on", false) and lv >= float(lo["th"]):
 				lo["on"] = true
+				p["t_lo"] = Car.sim_t
 				lo["t"] = randf() * 6.0
 				if not _loose.has(p):
 					_loose.append(p)
@@ -852,8 +853,10 @@ func _check_parts() -> void:
 		elif key != "kit" and not p.get("bent", false) and lv >= th * 0.55:
 			# Rétroviseur rabattu, échappement qui traîne, antenne tordue, calandre enfoncée...
 			p["bent"] = true
+			p["t_lo"] = Car.sim_t
 			_bend_part(p)
-		if lv >= th:
+		# Une pièce qui vient de prendre du jeu ne part qu'au choc suivant : on la voit pendre.
+		if lv >= th and Car.sim_t - float(p.get("t_lo", -9.0)) > 0.3:
 			_drop_part(p)
 
 
@@ -1223,7 +1226,7 @@ func _animate_loose(dt: float) -> void:
 				L["cur"] = lerpf(float(L.get("cur", a)), tgt, minf(1.0, dt * 4.0))
 				m.rotation.x = -float(L["cur"])
 				m.rotation.z = s * 0.06 * (1.0 + lift)
-				if lift > 0.95 and sp > 26.0 and randf() < dt * 0.12 and float(L["t"]) > 3.0:
+				if lift > 0.95 and sp > 20.0 and randf() < dt * 0.25 and float(L["t"]) > 3.0:
 					_drop_part(p)
 			"trunk":
 				m.rotation.x = a
