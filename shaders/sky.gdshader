@@ -11,4 +11,11 @@ shader_type sky;
 
 void sky() {
 	COLOR = df_sky_linear(normalize(EYEDIR), df_sky.w);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	// En Compatibility (export Web), le fond reconvertit la sortie du ciel de sRGB en linéaire
+	// avant le tonemap (mesuré : 0,5 donne l'affichage de 0,214) : on l'encode d'abord en sRGB.
+	if (!AT_CUBEMAP_PASS) {
+		COLOR = max(1.055 * pow(COLOR, vec3(1.0 / 2.4)) - 0.055, vec3(0.0));
+	}
+#endif
 }
