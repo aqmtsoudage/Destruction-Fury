@@ -7,9 +7,12 @@ extends Node3D
 ##   linéaires ; Godot lit les couleurs comme sRGB : on passe donc lin.linear_to_srgb().
 ##   L'hémisphère = lumière ambiante (S + G) / 2 + deux lumières directionnelles sans reflet,
 ##   ±(S − G) / 2 depuis le haut et (négative) depuis le bas : exactement mix(G, S, ½ + ½ n·y).
-## - Brouillard : couleur et distances du jeu web. Le jeu web l'ajoute après le tonemap ;
-##   on lui donne la couleur qui, après le tonemap de Godot, s'affiche pareil (untonemap).
-## - Ciel : sky.gdshader (nuages, étoiles, lune, éclairs), variable globale df_sky.
+## - Brouillard : distances du jeu web ; sa couleur est celle de l'horizon du ciel affiché
+##   (perspective atmosphérique : collines et décors lointains se fondent dans le ciel). On lui
+##   donne la couleur qui, après le tonemap de Godot, s'affiche pareil (untonemap).
+## - Ciel : photos de ciels réels (sky.gdshader, tools/gen_sky.py) fondues selon les nuages et le
+##   brouillard, éclairs, variables globales df_sky et df_sky2. Les reflets « Simples » viennent
+##   d'un cube tiré de la photo du temps de départ (Backdrop.sky_env_cube).
 ## - Météo (High et xHigh seulement, comme le jeu web) : soleil, couvert, pluie, orage,
 ##   brouillard. En « Auto », elle change toute seule, aussi derrière le menu. La pluie mouille
 ##   le sol et fait glisser (Car._surf). Le Dôme est couvert : jamais de pluie dedans.
@@ -34,7 +37,6 @@ const CHOICES := [["auto", "Auto"], ["clear", "Soleil"], ["cloudy", "Couvert"], 
 const RAIN_DROPS := 2400
 ## Godot ACES avec ce blanc = ACES de three.js r128 (exposition web / 1,08).
 const TONEMAP_WHITE := 14.2611
-const FOG_WX := 0x6f7478
 
 ## Lus par les voitures et les effets.
 static var night := false
@@ -55,6 +57,7 @@ var c := 0.0                 # nuages (0 à 1)
 var r := 0.0                 # pluie
 var f := 0.0                 # brouillard
 var flash := 0.0
+var _strike := 0.0           # azimut du dernier éclair (radians)
 ## false : la météo ne change plus d'elle-même (le jeu web l'arrête seulement dans le garage).
 var running := true
 var _next := 1e9
@@ -66,7 +69,7 @@ var _hemi_s := Color()
 var _hemi_g := Color()
 var _f0 := 150.0
 var _f1 := 430.0
-var _fc := Color()            # couleur du brouillard telle qu'affichée (sRGB)
+var _fc := Color()            # couleur du brouillard du Dôme telle qu'affichée (sRGB)
 var _exposure := 1.0          # exposition Godot (= exposition web / 1,08)
 var _sky_t := 0.0
 var _rain_mi: MeshInstance3D
@@ -152,7 +155,6 @@ static func untonemap(d: Color, e: float) -> Color:
 func _apply_time_of_day() -> void:
 	var dome := _dome()
 	var xl := arena.kind == Arena.STADE_XL
-	_fc = Color.hex(0x0a0c15ff if night else 0x86705eff)
 	_f0 = (130.0 if night else 150.0) * (1.4 if xl else 1.0)
 	_f1 = (470.0 if night else 430.0) * (1.35 if xl else 1.0)
 	_hemi_s = Color.hex(0x5d6c98ff if night else 0x9fb2e0ff)
@@ -181,9 +183,8 @@ func _apply_time_of_day() -> void:
 	fill.look_at_from_position(Vector3(40.0, 30.0, 45.0), Vector3.ZERO, Vector3.UP)
 	_exposure = expo / 1.08
 	env.tonemap_exposure = _exposure
-	sky_mat.set_shader_parameter("night", 1.0 if night else 0.0)
-	sky_mat.set_shader_parameter("exposure", _exposure)
-	env_cube = Backdrop.env_cube(night or dome, 256 if hq else 128)
+	if dome:
+		env_cube = Backdrop.env_cube(true, 256 if hq else 128)
 	for l in _floods:
 		l.visible = night or dome
 	for b in _beams:
@@ -209,11 +210,79 @@ func _apply_weather(fl: float) -> void:
 	_set_hemi(_hemi_i * (1.0 - 0.25 * c) + fl * 1.6)
 	env.fog_depth_begin = _f0 * (1.0 - 0.75 * f)
 	env.fog_depth_end = _f1 * (1.0 - 0.62 * f - 0.15 * r)
-	var fc := _fc
-	if not night:
-		fc = fc.lerp(Color.hex((FOG_WX << 8) | 0xff), maxf(c * 0.55, f * 0.8))
-	env.fog_light_color = untonemap(fc, _exposure).linear_to_srgb()
+	var w := _sky_weights()
+	# Brouillard couleur de l'horizon du ciel affiché (assombri par l'orage comme le ciel,
+	# éclairé par les éclairs).
+	var fl_lin := untonemap(_fc if _dome() else _horizon(w), _exposure)
+	fl_lin *= (1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * 1.5)
+	env.fog_light_color = fl_lin.linear_to_srgb()
 	RenderingServer.global_shader_parameter_set("df_sky", Vector4(c, _sky_t, fl * 0.8, _exposure))
+	RenderingServer.global_shader_parameter_set("df_sky2", Vector4(w.x, w.y, w.z, _strike))
+
+
+# ---------------------------------------------------------------- ciel (photos)
+
+## Photos du ciel de chaque emplacement du shader (sky_pano.gdshaderinc) : a dégagé, b couvert,
+## c pluie et orage, e brouillard. La nuit : nuit claire et nuit couverte (qui sert aussi à la
+## pluie), et le brouillard est une brume de la couleur de l'horizon.
+func _sky_names() -> Array[String]:
+	if night:
+		return ["night", "night_cloudy", "", ""]
+	return ["clear", "cloudy", "rain", "fog"]
+
+
+## Poids des photos selon les nuages c et le brouillard f : x couvert, y pluie (le reste :
+## dégagé), z brouillard (par-dessus). La pluie et l'orage ont un peu de brouillard (f) mais
+## gardent leur photo : la pluie (r) est retirée de f.
+func _sky_weights() -> Vector3:
+	var wc := smoothstep(0.62, 0.82, c)
+	var wb := smoothstep(0.22, 0.62, c) * (1.0 - wc)
+	var we := smoothstep(0.15, 0.9, f - 0.5 * r)
+	if night:
+		wb += wc
+		wc = 0.0
+	return Vector3(wb, wc, we)
+
+
+## Couleur affichée de l'horizon du ciel pour les poids w (moyenne de chaque photo, SKIES).
+func _horizon(w: Vector3) -> Color:
+	var n := _sky_names()
+	var h: Color = Backdrop.SKIES[n[0]] * (1.0 - w.x - w.y) + Backdrop.SKIES[n[1]] * w.x
+	if w.y > 0.0:
+		h += Backdrop.SKIES[n[2]] * w.y
+	return h.lerp(Backdrop.SKIES[n[3] if n[3] != "" else n[0]], w.z)
+
+
+## Charge les photos dont le temps choisi a besoin (toutes en « Auto » en High et xHigh, la
+## météo pouvant changer) et les donne au ciel et aux halos des projecteurs ; cube des reflets.
+func _bind_sky() -> void:
+	var n := _sky_names()
+	var w := _sky_weights()
+	var need := [true, w.x > 0.001, w.y > 0.001, w.z > 0.001]
+	if hq and not _fixed and not _dome():
+		need = [true, true, true, true]
+	var mats: Array[ShaderMaterial] = [sky_mat]
+	if arena.decor:
+		mats.append_array(arena.decor.sky_materials())
+	for i in 4:
+		var tex: Texture2D = Backdrop.sky_texture(n[i]) if need[i] and n[i] != "" else null
+		for m in mats:
+			m.set_shader_parameter(["sky_a", "sky_b", "sky_c", "sky_e"][i], tex)
+	for m in mats:
+		m.set_shader_parameter("sky_fog_photo", 0.0 if n[3] == "" else 1.0)
+		m.set_shader_parameter("sky_haze", Backdrop.SKIES[n[0]])
+	# Étoiles scintillantes : la photo de nuit 4K a des mipmaps (High et xHigh).
+	sky_mat.set_shader_parameter("sky_stars", 1.0 if night and hq else 0.0)
+	# Reflets « Simples » : la photo qui domine au départ (le cube peint du jeu web au Dôme).
+	if not _dome():
+		var k := 0
+		if w.z > 0.5 and n[3] != "":
+			k = 3
+		elif w.y > maxf(w.x, 1.0 - w.x - w.y):
+			k = 2
+		elif w.x > 1.0 - w.x - w.y:
+			k = 1
+		env_cube = Backdrop.sky_env_cube(n[k], 256 if hq else 128)
 
 
 ## Projecteurs du stade (High et xHigh, allumés la nuit et toujours au Dôme, quel que soit le
@@ -350,7 +419,9 @@ func start() -> void:
 	f = 0.0
 	wet = 0.0
 	_next = 1e9
+	_fixed = true
 	if not hq or _dome():
+		_bind_sky()
 		return
 	var pr: String = str(force["wx"]) if force.has("wx") else SaveGame.pref("weather")
 	_fixed = KINDS.has(pr)
@@ -361,6 +432,7 @@ func start() -> void:
 	f = t["f"]
 	wet = 0.55 if r > 0.0 else 0.0
 	_next = 1e9 if _fixed else randf_range(35.0, 70.0)
+	_bind_sky()
 
 
 func icon_text() -> String:
@@ -393,6 +465,7 @@ func _process(dt: float) -> void:
 	wet = clampf(wet + (r * dt * 0.05 if r > 0.1 else -dt * 0.008), 0.0, 1.0)
 	if kind == "storm" and r > 0.6 and randf() < dt * 0.13:
 		flash = 1.0
+		_strike = randf() * TAU
 		Sound.thunder()
 	flash = maxf(0.0, flash - dt * (5.0 if flash > 0.5 else 2.2))
 	var fl := flash if (flash > 0.15 and randf() < 0.7) else flash * 0.3

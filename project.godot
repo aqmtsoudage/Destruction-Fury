@@ -43,3 +43,7 @@ df_sky={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 1)
 }
+df_sky2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

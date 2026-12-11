@@ -1,15 +1,54 @@
 class_name Backdrop
 extends RefCounted
-## Fond de décor du jeu web : cube de reflets peint à la main (ENV / drawEnv, reference/web/index.html
-## l. 443 et 449-456), collines en toile de fond (High et xHigh, l. 763-765) et faisceaux des
-## projecteurs (TBEAMG / BEAMM2, l. 474 et 701). Les images sont peintes au lancement avec les
-## mêmes formes, couleurs et tirages aléatoires que les canvas du jeu web.
+## Fond de décor : photos du ciel (tools/gen_sky.py, shaders/sky.gdshader) et cubes des reflets
+## qui en sont tirés ; cube de reflets peint à la main du jeu web pour le Dôme (ENV / drawEnv,
+## reference/web/index.html l. 443 et 449-456), collines en toile de fond (High et xHigh,
+## l. 763-765) et faisceaux des projecteurs (TBEAMG / BEAMM2, l. 474 et 701). Les images du jeu
+## web sont peintes au lancement avec les mêmes formes, couleurs et tirages aléatoires que ses canvas.
+
+
+# ---------------------------------------------------------------- ciels photographiques
+
+## Couleur moyenne (affichée, sRGB) de l'horizon de chaque photo, imprimée par tools/gen_sky.py :
+## le ciel la prend sous l'horizon, et le brouillard la reprend (perspective atmosphérique).
+const SKIES := {
+	"clear": Color(0.7237, 0.7356, 0.7751),
+	"cloudy": Color(0.6679, 0.6862, 0.7040),
+	"rain": Color(0.5838, 0.5730, 0.5605),
+	"fog": Color(0.6873, 0.6853, 0.6954),
+	"night": Color(0.1185, 0.1517, 0.2028),
+	"night_cloudy": Color(0.1033, 0.1065, 0.1183),
+}
+
+
+## Photo du ciel n (clé de SKIES) : 4096 x 768 avec les textures 2K et plus, sinon 2048 x 384.
+static func sky_texture(n: String) -> Texture2D:
+	return load("res://assets/textures/sky/%s_%s.jpg" % [n, "4k" if Quality.value("tx") >= 2 else "2k"]) as Texture2D
+
+
+## Cube des reflets « Simples » tiré de la photo n (6 faces de 256 px précalculées par
+## tools/gen_sky.py : le ciel au-dessus de l'horizon, le sol dessous), de size pixels.
+static func sky_env_cube(n: String, size: int) -> Cubemap:
+	var img := (load("res://assets/textures/sky/%s_env.jpg" % n) as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	var faces: Array[Image] = []
+	var fs := img.get_height()
+	for i in 6:
+		var f := img.get_region(Rect2i(i * fs, 0, fs, fs))
+		if size != fs:
+			f.resize(size, size, Image.INTERPOLATE_BILINEAR)
+		faces.append(f)
+	var cm := Cubemap.new()
+	cm.create_from_images(faces)
+	return cm
 
 
 # ---------------------------------------------------------------- cube de reflets peint (drawEnv)
 
-## Cube des reflets « Simples » : n = nuit (toujours au Dôme). Faces S, S, U, D, S, S comme le
-## CubeTexture du jeu web ; 128 px (256 en High et xHigh). Couleurs sRGB (décodées dans sky.gdshader).
+## Cube des reflets « Simples » du Dôme : n = nuit (toujours au Dôme). Faces S, S, U, D, S, S
+## comme le CubeTexture du jeu web ; 128 px (256 en High et xHigh). Couleurs sRGB (décodées dans
+## env_box.gdshader).
 static func env_cube(night: bool, size: int) -> Cubemap:
 	var s := _env_face(size, night, "S")
 	var u := _env_face(size, night, "U")

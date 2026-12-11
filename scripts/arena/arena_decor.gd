@@ -195,6 +195,15 @@ func set_night(on: bool) -> void:
 			g.set_shader_parameter("night", 1.0 if on else 0.0)
 
 
+## Matériaux des halos, qui recalculent le ciel derrière eux : Weather leur donne les photos du ciel.
+func sky_materials() -> Array[ShaderMaterial]:
+	var r: Array[ShaderMaterial] = []
+	for g in [_glow_mat, _glow_far]:
+		if g:
+			r.append(g)
+	return r
+
+
 ## Halos plus loin que le centre des collines (0, 30, 0) : dans le jeu web, les objets transparents
 ## sont triés du plus loin au plus proche, donc les collines (opaques sur leur relief) sont dessinées
 ## après ces halos et les effacent, sauf devant les immeubles. On les fait passer avant les collines
@@ -937,8 +946,7 @@ func _build_lights() -> void:
 	if kind == Arena.DOME:
 		# Plafond du Dôme (_build_dome) : efface les halos dessinés avant lui dans le jeu web.
 		_glow_mat.set_shader_parameter("dome_ceil", Vector3(AX + DB + 1.5, HB + 7.5, AZ + DB + 1.5))
-	_glow_mat.set_shader_parameter("tex_day", preload("res://assets/textures/sky_day.jpg"))
-	_glow_mat.set_shader_parameter("tex_night", preload("res://assets/textures/sky_night.jpg"))
+	# Les photos du ciel (fond du halo) sont données par Weather (sky_materials).
 	if hq and kind != Arena.DOME:
 		_glow_far = _glow_mat.duplicate() as ShaderMaterial
 		_glow_far.render_priority = -101

@@ -590,13 +590,10 @@ func _exit_tree() -> void:
 func _build_environment() -> void:
 	Quality.far = false
 	var env := Environment.new()
-	# Ciel du jeu web (shaders/sky.gdshader) : photos, étoiles, lune, nuages, éclairs, sans tonemap
-	# ni brouillard.
+	# Ciel (shaders/sky.gdshader) : photos de ciels réels selon la météo et l'heure (données par
+	# weather.gd), éclairs, sans tonemap ni brouillard.
 	var sky_mat := ShaderMaterial.new()
 	sky_mat.shader = preload("res://shaders/sky.gdshader")
-	sky_mat.set_shader_parameter("tex_day", preload("res://assets/textures/sky_day.jpg"))
-	sky_mat.set_shader_parameter("tex_night", preload("res://assets/textures/sky_night.jpg"))
-	sky_mat.set_shader_parameter("hq", 1.0 if Quality.hq() else 0.0)
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	sky.process_mode = Sky.PROCESS_MODE_QUALITY      # pas de recalcul de ses reflets (inutiles) à chaque image
