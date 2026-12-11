@@ -1044,7 +1044,7 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZE
 	if d < 0.15:
 		# Pas de dégâts, mais la tôle garde la marque du choc (celui qui fonce, choc léger).
 		if damage and vi > 0.0:
-			damage.tap(global_transform.affine_inverse() * p, global_basis.inverse() * n_in, o, vi)
+			damage.tap(global_transform.affine_inverse() * p, global_basis.inverse() * n_in, o, zone, vi)
 		return
 	# Sonnée par un gros choc : elle part en tête-à-queue au lieu de se rattraper aussitôt.
 	stun = maxf(stun, clampf((j / mass_kg - 1.2) / 5.0, 0.0, 1.0))
