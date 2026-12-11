@@ -140,6 +140,8 @@ var _hubs: Array[CollisionShape3D] = []   # moyeux qui touchent le sol quand la 
 ## Dégâts visuels : tôle, pièces, vitres, feu et fumée (étape 3).
 var damage: CarDamage
 var particles: CarFx      # gerbes des roues, échappement, réceptions (car_fx.gd)
+## Requête du rayon de suspension, réutilisée à chaque pas (aucune allocation par roue et par pas de physique).
+var _rq := PhysicsRayQueryParameters3D.new()
 var in_air := false       # aucune roue ne porte
 # --- multijoueur (étape 8)
 var net_idx := -1         # indice de la voiture dans le match (le même sur tous les ordinateurs)
@@ -230,6 +232,8 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 	max_contacts_reported = 12
 	collision_layer = LAYER_CARS
 	collision_mask = LAYER_WORLD | LAYER_CARS
+	_rq.collision_mask = LAYER_WORLD | LAYER_CARS
+	_rq.exclude = [get_rid()]
 	var pm := PhysicsMaterial.new()
 	pm.friction = 0.55          # coque qui frotte (jeu web : 0,55)
 	pm.bounce = 0.05
@@ -238,6 +242,7 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 	_build_collision(t, m)
 	_build_model()
 	_build_wheels(t)
+	_trim_shadows()
 	# Inerties du jeu web (mkBP) : roulis Ir et tangage Ip d'après le haut mesuré de la caisse.
 	var L: float = t["L"]
 	var W: float = t["W"]
@@ -320,6 +325,34 @@ func _build_model() -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+## Ombre du soleil : chaque maillage qui projette coûte un appel de dessin de plus à chaque image (une
+## trentaine de pièces par voiture, plus de la moitié de la passe d'ombre). Seuls la caisse, la benne des
+## camions et les pneus projettent ; vitres, feux, rétros, pare-chocs, panneaux, moteur tiennent dans
+## l'ombre de la caisse. Une pièce qui bouge ou s'arrache reprend la sienne (CarDamage._shadow_on, Fx.add_debris).
+func _trim_shadows() -> void:
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var bits := String(mi.name).split("__")
+		var big := bits.size() >= 3 and bits[0] == "def" and (bits[2] == "paint" or bits[2] == "cargo")
+		if not big:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# Les feux restent visibles de loin (la nuit, ils brillent) ; les autres petites pièces non.
+			if bits.size() < 3 or bits[0] != "light":
+				lod_range(mi)
+
+
+## Détail trop petit pour compter : au-delà de la distance où sa plus grande dimension tombe sous trois
+## pixels environ (écran de téléphone, champ de 60°), la pièce n'est plus dessinée : un appel de dessin
+## de moins par pièce et par voiture éloignée.
+static func lod_range(mi: MeshInstance3D) -> void:
+	if mi.mesh == null:
+		return
+	var sz := mi.mesh.get_aabb().size
+	var d := maxf(sz.x, maxf(sz.y, sz.z)) * 110.0
+	if d < 70.0:
+		mi.visibility_range_end = maxf(d, 14.0)
+
+
 func _build_wheels(t: Dictionary) -> void:
 	# Roue du jeu web : pivot (braquage, carrossage) > tournant (pneu, jante, moyeu).
 	var wm := WheelMesh.parts(wr, ww)
@@ -344,6 +377,7 @@ func _build_wheels(t: Dictionary) -> void:
 			var rm := MeshInstance3D.new()
 			rm.mesh = wm["rim"]
 			rm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			lod_range(rm)
 			if fury:
 				rm.material_override = CarMats.rim_shiny(true)
 			spn.add_child(rm)
@@ -352,11 +386,13 @@ func _build_wheels(t: Dictionary) -> void:
 				var dm := MeshInstance3D.new()
 				dm.mesh = wm["disc"]
 				dm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				lod_range(dm)
 				spn.add_child(dm)
 				if not fury:
 					var cm := MeshInstance3D.new()
 					cm.mesh = wm["caliper"]
 					cm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					lod_range(cm)
 					var ang := atan2(-0.885, 0.465)
 					cm.position = Vector3(0.0, wr * 0.2, -wr * 0.38)
 					cm.rotation.x = ang
@@ -364,6 +400,7 @@ func _build_wheels(t: Dictionary) -> void:
 			var hb := MeshInstance3D.new()
 			hb.mesh = wm["hub"]
 			hb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			lod_range(hb)
 			spn.add_child(hb)
 			if fury:
 				# Pointe de moyeu (Fury) : sur le pivot, elle ne tourne pas.
@@ -484,8 +521,9 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		w["pen"] = -1.0
 		if lost[i] or wf <= 0.0:
 			continue
-		var q := PhysicsRayQueryParameters3D.create(from, to, LAYER_WORLD | LAYER_CARS, [get_rid()])
-		var hit := space.intersect_ray(q)
+		_rq.from = from
+		_rq.to = to
+		var hit := space.intersect_ray(_rq)
 		if hit.is_empty():
 			continue
 		var hp_pos: Vector3 = hit["position"]

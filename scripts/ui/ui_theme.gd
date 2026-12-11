@@ -330,12 +330,16 @@ static func label_font() -> Font:
 	return system()
 
 
-## Ligne « libellé : contenu » (.crow du jeu web, libellé de 118 px).
+## Écran étroit (moins de 400 px de large, téléphone en portrait) : libellés plus étroits.
+static var narrow := false
+
+
+## Ligne « libellé : contenu » (.crow du jeu web, libellé de 118 px ; 90 px sur un écran étroit).
 static func row(parent: Control, text: String, content: Control, lw := 118.0) -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	var l := label(text, 15, SOFT)
-	l.custom_minimum_size = Vector2(lw, 0)
+	l.custom_minimum_size = Vector2(minf(lw, 90.0) if narrow else lw, 0)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	h.add_child(l)
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL

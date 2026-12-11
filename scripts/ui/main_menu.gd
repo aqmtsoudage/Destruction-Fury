@@ -149,9 +149,19 @@ func _ready() -> void:
 	go(sc)
 
 
+## Largeur de l'écran en pixels « CSS » (celle des requêtes @media du jeu web).
+func _vw() -> float:
+	return size.x if size.x > 0.0 else get_viewport_rect().size.x
+
+
 ## Largeur de la colonne : 780 px au plus (.mw).
 func _fit() -> void:
 	var w := size.x if size.x > 0.0 else get_viewport_rect().size.x
+	var nr := w < 400.0
+	if nr != UiTheme.narrow:
+		UiTheme.narrow = nr
+		if _content.get_child_count() > 0:
+			render.call_deferred()
 	# h1 : font clamp(34px, 6vw, 52px)
 	var fs := clampi(int(w * 0.06), 34, 52)
 	if _h1.font_size != fs:
@@ -296,6 +306,18 @@ func _seg(text: String, options: Array, current: Variant, cb: Callable) -> Panel
 	for o in options:
 		var val: Variant = o[0]
 		h.add_child(UiTheme.seg_button(o[1], func() -> void: cb.call(val), val == current))
+	# Écran étroit (téléphone) : #arena du jeu web a flex-wrap:wrap ; ici tous les groupes passent à la ligne.
+	if h.get_combined_minimum_size().x + 18.0 > _col.custom_minimum_size.x:
+		var f := HFlowContainer.new()
+		f.add_theme_constant_override("h_separation", 6)
+		f.add_theme_constant_override("v_separation", 6)
+		for c in h.get_children():
+			h.remove_child(c)
+			f.add_child(c)
+		h.free()
+		p.size_flags_horizontal = Control.SIZE_FILL
+		p.add_child(f)
+		return p
 	p.add_child(h)
 	return p
 
@@ -345,14 +367,14 @@ func _cust_box() -> VBoxContainer:
 # ---------------------------------------------------------------- accueil
 
 func _home() -> void:
-	_content.add_child(UiTheme.label("Destruction derby · le dernier véhicule encore capable de rouler gagne", 18, UiTheme.SOFT))
+	_content.add_child(_wrap(UiTheme.label("Destruction derby · le dernier véhicule encore capable de rouler gagne", 18, UiTheme.SOFT)))
 	var nav := VBoxContainer.new()
 	nav.add_theme_constant_override("separation", 10)
 	nav.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	nav.custom_minimum_size.x = minf(660.0, _col.custom_minimum_size.x)
 	nav.add_child(UiTheme.cta("Jouer", func() -> void: go("play"), 36, 76))
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 1 if _vw() <= 560.0 else 2   # @media (max-width:560px){.home{grid-template-columns:1fr}}
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
 	for e in [["Garage", "Peinture, kits et boutique", "garage"], ["Pilote", "Ton personnage et tes points", "pilot"],

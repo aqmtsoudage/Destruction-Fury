@@ -77,21 +77,17 @@ var owners: Array[int] = []
 var net := false
 
 
-## Navigateur : interface en pixels « CSS » comme le jeu web, nette sur les écrans Retina,
-## réduite sur les petits écrans (téléphone en portrait ou en paysage) pour que le plus petit
-## côté fasse au moins WEB_UI_SHORT pixels d'interface. Recalculé à chaque rotation.
-const WEB_UI_SHORT := 540.0
-
-
+## Navigateur : interface en pixels « CSS » comme le jeu web (1 unité d'interface = 1 pixel CSS,
+## donc les mêmes tailles de texte et de boutons que la page d'origine, nette sur les écrans
+## Retina). Les règles @media du jeu web (colonne unique sous 560 px, etc.) font le reste.
+## Recalculé à chaque rotation.
 static func web_scale(w: Window, dpr: float) -> void:
 	dpr = maxf(1.0, dpr)
-	var css := Vector2(w.size) / dpr
-	var k := clampf(minf(css.x, css.y) / WEB_UI_SHORT, 0.5, 1.0)
-	TouchControls.ui_k = k
+	TouchControls.ui_k = 1.0
 	if w.content_scale_mode != Window.CONTENT_SCALE_MODE_DISABLED:
 		w.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	if not is_equal_approx(w.content_scale_factor, dpr * k):
-		w.content_scale_factor = dpr * k
+	if not is_equal_approx(w.content_scale_factor, dpr):
+		w.content_scale_factor = dpr
 
 
 func _on_web_resize() -> void:
@@ -160,6 +156,10 @@ var _mc_look := Vector3.ZERO
 func _show_menu() -> void:
 	Diag.note("menu", 0)
 	Sound.match_end()
+	# Fond 3D immobile : pleine définition, et la résolution adaptative repart de zéro.
+	Quality.in_menu = true
+	Quality.dpr = 0.0
+	get_viewport().scaling_3d_scale = Quality.res_scale()
 	var title := load_title
 	var sub := load_name
 	if title == "" and not _launched:
@@ -362,6 +362,8 @@ func _menu_camera(dt: float) -> void:
 func _start_match() -> void:
 	Diag.note("chargement de la partie (arène %d, matériaux %d, textures %d)" % [arena_kind, Quality.level(), Quality.value("tx")], 1)
 	state = State.COUNT
+	Quality.in_menu = false
+	Quality.dpr = 0.0
 	# Écran de chargement : construction de l'arène et des voitures puis préchauffage
 	# (Warmup), pour que le match ne saccade pas à ses premières secondes.
 	_warming = true

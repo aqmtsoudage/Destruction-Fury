@@ -32,8 +32,13 @@ static func tick(root: Node) -> void:
 	for k in _ops:
 		ops.append("%s ×%d" % [k, _ops[k]])
 	_ops.clear()
-	note("%d img/s · tas %d Mo · vidéo %d Mo · %d objets · %d nœuds · %d appels · %s" % [
+	# Temps (ms) de l'image : scripts (process), un pas de physique, et ce qui reste (dessin + navigateur).
+	var fps := maxf(1.0, Engine.get_frames_per_second())
+	var proc := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	var phys := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+	note("%d img/s · tas %d Mo · vidéo %d Mo · %d objets · %d nœuds · %d appels · %.1f ms scripts · %.1f ms/pas physique · %.0f ms/img · %s" % [
 		Engine.get_frames_per_second(), heap / 1048576, int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0),
 		int(Performance.get_monitor(Performance.OBJECT_COUNT)), nodes,
 		int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		proc, phys, 1000.0 / fps,
 		", ".join(ops) if not ops.is_empty() else "aucun dégât"])

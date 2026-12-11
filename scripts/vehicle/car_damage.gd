@@ -1178,6 +1178,15 @@ func _check_parts() -> void:
 			_drop_part(p)
 
 
+## Une pièce qui bouge (pliée, pendante, panneau ouvert) reprend son ombre : tant qu'elle est fixée, elle tient
+## dans celle de la caisse (Car._trim_shadows).
+func _shadow_on(n: Node3D) -> void:
+	if n is MeshInstance3D:
+		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
 ## Pièce arrachée : elle part en débris ; un panneau laisse la tôle d'en dessous nue et enfoncée.
 ## Arrachée par un choc (il y a moins d'une demi-seconde), elle part dans sa direction, d'autant plus
 ## vite que le choc est violent ; en perdant de l'élan (vent, jeu qui s'use), elle tombe simplement.
@@ -1217,6 +1226,7 @@ func _drop_part(p: Dictionary, forced := Vector3.ZERO) -> void:
 func _bend_part(p: Dictionary) -> void:
 	Diag.car(car, "pièce pliée")
 	var m: Node3D = p["m"]
+	_shadow_on(m)
 	var key: String = p["key"]
 	var sx := signf((p["p0"] as Vector3).x + 1e-4)
 	if key.begins_with("mir"):
@@ -1240,6 +1250,7 @@ func _bend_part(p: Dictionary) -> void:
 func _hang_bumper(p: Dictionary) -> void:
 	Diag.car(car, "pare-chocs pendant")
 	var m: Node3D = p["m"]
+	_shadow_on(m)
 	var bb: AABB = p.get("bb", AABB())
 	var hw := maxf(0.3, bb.size.x * 0.5)
 	var s: float = p["lo"]["s"]
@@ -1276,6 +1287,7 @@ func _panel_event(p: Dictionary, mode: String) -> void:
 	var lo: Dictionary = p["lo"]
 	var sg := 1.0 if lo["k"] == "hood" else -1.0       # le capot est devant la charnière (+z), le coffre derrière (-z)
 	p["ev"] = mode
+	_shadow_on(p["m"])
 	lo["gap"] = true
 	lo["on"] = true
 	_reveal_engine(p)

@@ -117,8 +117,13 @@ static func text(k: String, v: int) -> String:
 static func res_scale() -> float:
 	if dpr <= 0.0:
 		init_dpr()
-	var r := dpr * value("res") / 100.0 * (1.0 - 0.3 * value("lod") / 4.0 if far else 1.0)
-	return clampf(maxf(0.5, r) / screen_scale, 0.1, 1.0)
+	# Téléphone : le curseur Résolution ne compte pas, la 3D est toujours à la définition maximale (2 pixels
+	# CSS, comme le jeu web) ; jamais en dessous de TOUCH_MIN_PX. Menu : pleine définition.
+	var r := dpr * (1.0 if touch else value("res") / 100.0) * (1.0 - 0.3 * value("lod") / 4.0 if far else 1.0)
+	var lo := TOUCH_MIN_PX if touch else 0.5
+	if in_menu:
+		r = maxf(r, dpr_ceil)
+	return clampf(maxf(lo, r) / screen_scale, 0.1, 1.0)
 
 
 # ---------------------------------------------------------------- résolution adaptative (jeu web)
@@ -132,6 +137,15 @@ static var screen_scale := 1.0
 static var dpr := 0.0
 static var dpr_ceil := 1.0
 static var _ok := 0
+## Écran tactile dans le navigateur (téléphone, tablette).
+static var touch := false
+## Menu : fond 3D immobile, dessiné à la définition maximale (pas de résolution adaptative).
+static var in_menu := false
+## Plancher de la résolution 3D sur un écran tactile, en pixels CSS par pixel de l'écran : en dessous,
+## l'image devenait floue (0,6 en Low + adaptation) sans gagner d'images par seconde, car le
+## téléphone est limité par le processeur (appels de dessin), pas par les pixels. Au tactile la
+## résolution adaptative est coupée (voir adapt) : la 3D reste à 2 pixels CSS, comme le jeu web.
+const TOUCH_MIN_PX := 1.5
 
 
 static func init_dpr() -> void:
@@ -146,10 +160,13 @@ static func init_dpr() -> void:
 	var css := maxf(1.0, ws.x * ws.y) / (screen_scale * screen_scale)
 	dpr = maxf(1.0, minf(dmax, sqrt(2.5e6 / css)))
 	dpr_ceil = dmax
+	touch = OS.has_feature("web") and bool(JavaScriptBridge.eval("matchMedia('(pointer:coarse)').matches", true))
 
 
 ## Une fenêtre de 0,75 s de jeu : temps moyen d'une image (s). true si la résolution a changé.
 static func adapt(avg: float) -> bool:
+	if touch:
+		return false
 	if avg > 0.022 and dpr > 1.0:
 		dpr_ceil = dpr - 0.01
 		dpr = maxf(1.0, dpr - 0.25)
@@ -182,7 +199,9 @@ static func apply_viewport(vp: Viewport, sun: DirectionalLight3D) -> void:
 	_cache()
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = res_scale()
-	vp.msaa_3d = Viewport.MSAA_DISABLED if level() == 0 else Viewport.MSAA_4X
+	# Anticrénelage : MSAA 4x partout sauf en Low sur ordinateur (jeu web) ; au tactile toujours (bords nets
+	# de la carrosserie et des gradins, que la 3D soit rendue à 2 pixels CSS).
+	vp.msaa_3d = Viewport.MSAA_DISABLED if (level() == 0 and not touch) else Viewport.MSAA_4X
 	# Filtrage anisotrope du sol comme le web : 16x en Textures 4K, 8x en High+, 4x sinon.
 	vp.anisotropic_filtering_level = (Viewport.ANISOTROPY_16X if value("tx") >= 3
 		else Viewport.ANISOTROPY_8X if hq() else Viewport.ANISOTROPY_4X)

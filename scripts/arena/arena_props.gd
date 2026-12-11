@@ -128,6 +128,10 @@ func _spawn(bale: bool, x: float, z: float, ang: float) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = _bale_mesh if bale else _cone_mesh
 	mi.material_override = _bale_mat if bale else _cone_mat
+	# Un plot ne vaut pas un appel de dessin d'ombre ; au-delà de 80 m, un accessoire fait moins de 3 pixels.
+	if not bale:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 80.0
 	b.add_child(mi)
 	var hy := 0.21 if bale else 0.33
 	b.transform = Transform3D(Basis(Vector3.UP, ang), Vector3(x, arena.height_at(x, z) + hy + 0.02, z))
