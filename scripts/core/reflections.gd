@@ -1,0 +1,77 @@
+class_name Reflections
+extends Node3D
+## Reflets (étape 7), comme l'envMap ENV du jeu web (reference/web/index.html l. 442-447) :
+## - Seuls les objets qui ont un envMap dans le jeu web en reçoivent : voitures, sol, flaques,
+##   particules… Le décor (gradins, toits, plafond du Dôme…) n'en reçoit pas. Godot en donnerait
+##   à tous les matériaux avec les reflets du ciel : ils sont coupés dans l'Environment (main.gd)
+##   et seule la sonde d'ici en donne, à tout sauf au décor (calque 4).
+## - « Simples » (rf 0) : le cube peint à la main (Backdrop.env_cube), une boîte vue de
+##   l'intérieur par la sonde, loin sous l'arène (la caméra ne la voit jamais).
+## - « Nets » / « Ultra » (rf 1 et 2) : l'arène capturée une fois depuis (0, 8, 0) (7 au Dôme),
+##   sans les voitures ni les particules (calque 2) (envCap du jeu web). main.gd la recrée, donc
+##   la recapture, à chaque changement de qualité.
+
+const L_CARS := 2          # calque 2 : voitures et particules (reçoivent, pas capturées)
+const L_DECOR := 8         # calque 4 : décor (capturé, ne reçoit pas)
+const L_ENV := 1 << 19     # calque 20 : boîte du cube peint (vue seulement par la sonde)
+const DEPTH := 2000.0      # profondeur de la boîte du cube peint sous l'arène
+
+var probe: ReflectionProbe
+
+
+func _init(arena: Arena, cube: Cubemap) -> void:
+	name = "Reflets"
+	var y := 7.0 if arena.kind == Arena.DOME else 8.0
+	var sz := Vector3(arena.data.half_x * 2.0 + 140.0, 120.0, arena.data.half_z * 2.0 + 140.0)
+	probe = ReflectionProbe.new()
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	probe.reflection_mask = 0xFFFFF & ~(L_DECOR | L_ENV)
+	probe.blend_distance = 4.0
+	probe.position = Vector3(0.0, y, 0.0)
+	if Quality.value("rf") >= 1:
+		probe.size = sz
+		probe.cull_mask = 0xFFFFF & ~(L_CARS | L_ENV)
+		probe.max_distance = 900.0
+		probe.enable_shadows = true
+		probe.mesh_lod_threshold = 4.0
+	else:
+		# La sonde couvre l'arène mais capture depuis la boîte peinte, DEPTH mètres plus bas.
+		sz.y = 2.0 * (DEPTH + 60.0)
+		probe.size = sz
+		probe.origin_offset = Vector3(0.0, -DEPTH, 0.0)
+		probe.cull_mask = L_ENV
+		probe.interior = true
+		probe.max_distance = 50.0
+		var box := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(20.0, 20.0, 20.0)
+		box.mesh = bm
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/env_box.gdshader")
+		m.set_shader_parameter("env_cube", cube)
+		box.material_override = m
+		box.layers = L_ENV
+		box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		box.position = Vector3(0.0, y - DEPTH, 0.0)
+		add_child(box)
+	add_child(probe)
+
+
+## Range voitures et particules (enfants de main) sur le calque 2 et le décor de l'arène sur le
+## calque 4 ; le sol et ce qui arrive plus tard (flaques, débris…) restent sur le calque 1.
+static func tag(main: Node, arena: Arena) -> void:
+	for n in main.get_children():
+		if n is Car or n is Fx:
+			_set_layers(n, L_CARS)
+	if arena:
+		for n in arena.get_children():
+			if n.name != "Sol":
+				_set_layers(n, L_DECOR)
+
+
+static func _set_layers(n: Node, l: int) -> void:
+	if n is VisualInstance3D:
+		(n as VisualInstance3D).layers = l
+	for ch in n.get_children():
+		_set_layers(ch, l)

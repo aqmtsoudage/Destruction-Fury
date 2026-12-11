@@ -1,15 +1,28 @@
 class_name Weather
 extends Node3D
-## Jour / nuit et météo (étape 7), repris de setTod / wxStart / wxUpd du jeu web.
-## - Nuit : ciel étoilé, soleil remplacé par une lumière froide plus faible, brouillard sombre,
-##   phare de la voiture suivie, projecteurs du stade (Éclairages « Tous »).
-## - Météo : soleil, couvert, pluie, orage, brouillard. En « Auto », elle change toute seule
-##   pendant le match. La pluie mouille le sol (flaques, ronds de gouttes) et fait glisser :
-##   l'adhérence baisse de 10 % sur la terre et de 22 % sur le goudron mouillé (Car._surf).
-## Le Dôme est couvert : jamais de pluie dedans.
+## Jour / nuit et météo (étape 7), repris de setTod / wxStart / wxUpd / qLights du jeu web
+## (reference/web/index.html l. 948-967, 1197, 2380-2399).
+## - Lumières du jeu web : hémisphère (ciel + sol), soleil et lumière d'appoint, valeurs de jour,
+##   de nuit et du Dôme. three.js r128 lit les couleurs hexadécimales des lumières comme
+##   linéaires ; Godot lit les couleurs comme sRGB : on passe donc lin.linear_to_srgb().
+##   L'hémisphère = lumière ambiante (S + G) / 2 + deux lumières directionnelles sans reflet,
+##   ±(S − G) / 2 depuis le haut et (négative) depuis le bas : exactement mix(G, S, ½ + ½ n·y).
+## - Brouillard : distances du jeu web ; sa couleur est celle de l'horizon du ciel affiché
+##   (perspective atmosphérique : collines et décors lointains se fondent dans le ciel). On lui
+##   donne la couleur qui, après le tonemap de Godot, s'affiche pareil (untonemap).
+## - Ciel : photos de ciels réels (sky.gdshader, tools/gen_sky.py) fondues selon les nuages et le
+##   brouillard, éclairs, variables globales df_sky et df_sky2. Les reflets « Simples » viennent
+##   d'un cube tiré de la photo du temps de départ (Backdrop.sky_env_cube).
+## - Météo (High et xHigh seulement, comme le jeu web) : soleil, couvert, pluie, orage,
+##   brouillard. En « Auto », elle change toute seule, aussi derrière le menu. La pluie mouille
+##   le sol et fait glisser (Car._surf). Le Dôme est couvert : jamais de pluie dedans.
+## - Projecteurs du stade (High et xHigh) : allumés la nuit, et toujours au Dôme, avec leurs
+##   faisceaux additifs. Phares : la voiture suivie et (Éclairages « Tous ») la voiture la plus
+##   proche de la caméra.
 
 signal message(text: String)
 
+## Nuages, pluie et brouillard de chaque temps (WXS). « clear » : 0,22 de nuages (0 au Dôme).
 const KINDS := {
 	"clear": {"c": 0.22, "r": 0.0, "f": 0.0},
 	"cloudy": {"c": 0.62, "r": 0.0, "f": 0.12},
@@ -22,6 +35,8 @@ const MSG := {"clear": "Éclaircie !", "cloudy": "Le ciel se couvre", "rain": "L
 ## Choix du menu : [clé, texte].
 const CHOICES := [["auto", "Auto"], ["clear", "Soleil"], ["cloudy", "Couvert"], ["rain", "Pluie"], ["storm", "Orage"], ["fog", "Brouillard"]]
 const RAIN_DROPS := 2400
+## Godot ACES avec ce blanc = ACES de three.js r128 (exposition web / 1,08).
+const TONEMAP_WHITE := 14.2611
 
 ## Lus par les voitures et les effets.
 static var night := false
@@ -32,43 +47,107 @@ static var wet := 0.0
 var arena: Arena
 var env: Environment
 var sun: DirectionalLight3D
-var sky_mat: PanoramaSkyMaterial
+var fill: DirectionalLight3D
+var hemi_up: DirectionalLight3D
+var hemi_dn: DirectionalLight3D
+var sky_mat: ShaderMaterial
+var hq := false
 var kind := "clear"
 var c := 0.0                 # nuages (0 à 1)
 var r := 0.0                 # pluie
 var f := 0.0                 # brouillard
 var flash := 0.0
-var running := false         # false dans les menus : la météo ne change pas
+var _strike := 0.0           # azimut du dernier éclair (radians)
+## false : la météo ne change plus d'elle-même (le jeu web l'arrête seulement dans le garage).
+var running := true
 var _next := 1e9
 var _fixed := false
-var _base := {}
+## Valeurs de base de l'heure du jour (LB du jeu web) et couleurs de l'hémisphère.
+var _sun_i := 2.3
+var _hemi_i := 0.75
+var _hemi_s := Color()
+var _hemi_g := Color()
+var _f0 := 150.0
+var _f1 := 430.0
+var _fc := Color()            # couleur du brouillard du Dôme telle qu'affichée (sRGB)
+var _exposure := 1.0          # exposition Godot (= exposition web / 1,08)
+var _sky_t := 0.0
 var _rain_mi: MeshInstance3D
 var _rain_mat: ShaderMaterial
 var _rain_t := 0.0
 var _floods: Array[SpotLight3D] = []
-var _heads: Array[SpotLight3D] = []
-var _fog_wx := Color("6f7478")
+var _beams: Array[MeshInstance3D] = []
+var _hills: MeshInstance3D
+var _head: SpotLight3D
+var _head2: SpotLight3D
+var _lamp_pos := {}           # voiture → [hauteur, avant] de ses phares (hlY / hlZ du jeu web)
+## Cube de reflets peint à la main (reflets « Simples », voir Reflections).
+var env_cube: Cubemap
 
 
-func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky: PanoramaSkyMaterial) -> void:
+func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky: ShaderMaterial) -> void:
 	name = "Meteo"
 	arena = p_arena
 	env = p_env
 	sun = p_sun
 	sky_mat = p_sky
+	hq = Quality.hq()
 	night = bool(force["night"]) if force.has("night") else bool(SaveGame.pref("night"))
 	wet = 0.0
 
 
 func _ready() -> void:
-	_apply_time_of_day()
-	_build_rain()
+	fill = _dir_light("Appoint", false)
+	hemi_up = _dir_light("HemisphereHaut", true)
+	hemi_dn = _dir_light("HemisphereBas", true)
+	hemi_up.look_at_from_position(Vector3.ZERO, Vector3.DOWN, Vector3.FORWARD)
+	hemi_dn.look_at_from_position(Vector3.ZERO, Vector3.UP, Vector3.FORWARD)
+	hemi_dn.light_negative = true
 	_build_lights()
+	_apply_time_of_day()
+	if hq:
+		_build_rain()
+		_hills = Backdrop.build_hills(self, arena.kind == Arena.STADE_XL, night)
 	start()
+	_apply_weather(0.0)
+
+
+func _dir_light(n: String, hemi: bool) -> DirectionalLight3D:
+	var l := DirectionalLight3D.new()
+	l.name = n
+	l.shadow_enabled = false
+	l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	if hemi:
+		l.light_specular = 0.0
+	add_child(l)
+	return l
 
 
 func _dome() -> bool:
 	return arena.kind == Arena.DOME
+
+
+## Couleur linéaire de three.js r128 (hexadécimal) → couleur à donner à Godot (lue comme sRGB).
+static func lin(hex: int) -> Color:
+	return Color.hex((hex << 8) | 0xff).linear_to_srgb()
+
+
+## Valeur linéaire qui, après le tonemap ACES de Godot (exposition e), s'affiche avec la couleur
+## sRGB d. Même calcul que shaders/inc/untonemap.gdshaderinc.
+static func untonemap(d: Color, e: float) -> Color:
+	var l := Vector3(d.r, d.g, d.b).clampf(0.0, 1.0)
+	l = Vector3(pow((l.x + 0.055) / 1.055, 2.4), pow((l.y + 0.055) / 1.055, 2.4), pow((l.z + 0.055) / 1.055, 2.4))
+	var y := Vector3(Vector3(0.64303825, 0.31118675, 0.04577546).dot(l), Vector3(0.05926869, 0.93143649, 0.00929492).dot(l),
+		Vector3(0.0059619, 0.06392902, 0.93011838).dot(l)).clampf(0.0, 0.999)
+	var x := Vector3.ZERO
+	for i in 3:
+		var qa := 1.0 - y[i] * 0.983729
+		var qb := 0.0245786 - y[i] * 0.432951
+		var qc := -(0.000090537 + y[i] * 0.238081)
+		x[i] = (-qb + sqrt(qb * qb - 4.0 * qa * qc)) / (2.0 * qa)
+	var o := Vector3(Vector3(1.76474097, -0.67577768, -0.08896329).dot(x), Vector3(-0.14702785, 1.16025151, -0.01322366).dot(x),
+		Vector3(-0.03633683, -0.16243644, 1.19877327).dot(x)).maxf(0.0) / (1.8 * e)
+	return Color(o.x, o.y, o.z)
 
 
 # ---------------------------------------------------------------- jour / nuit (setTod)
@@ -76,87 +155,275 @@ func _dome() -> bool:
 func _apply_time_of_day() -> void:
 	var dome := _dome()
 	var xl := arena.kind == Arena.STADE_XL
-	if night:
-		sky_mat.panorama = preload("res://assets/textures/sky_night.jpg")
-		sun.light_color = Color("dfe8ff")
-		sun.light_energy = 0.8
-		var sd := Vector3(-20.0, 92.0, -13.0).normalized()
-		sun.look_at_from_position(Vector3.ZERO, -sd, Vector3.UP)
-		env.fog_light_color = Color("0a0c15")
-		env.fog_depth_begin = 130.0 * (1.4 if xl else 1.0)
-		env.fog_depth_end = 470.0 * (1.35 if xl else 1.0)
-		# Le ciel de nuit est presque noir : lumière ambiante bleutée (HEMI du jeu web).
-		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Color("5d6c98")
-		env.ambient_light_energy = 0.42
-		env.tonemap_exposure = 1.1
+	_f0 = (130.0 if night else 150.0) * (1.4 if xl else 1.0)
+	_f1 = (470.0 if night else 430.0) * (1.35 if xl else 1.0)
+	_hemi_s = Color.hex(0x5d6c98ff if night else 0x9fb2e0ff)
+	_hemi_g = Color.hex(0x17130fff if night else 0x3b2a1aff)
+	_hemi_i = 0.2 if night else 0.75
+	sun.light_color = lin(0xdfe8ff if night else 0xffcf9a)
+	_sun_i = 1.15 if night else 2.3
+	var sd := Vector3(-20.0, 92.0, -13.0) if night else Vector3(-53.0, 73.0, -36.0)
+	fill.light_color = lin(0xffcf98 if night else 0x8fb0ff)
+	fill.light_energy = 0.3 if night else 0.55
+	var expo := 1.1 if night else 1.08
 	if dome:
-		env.fog_light_color = Color("141210")
-		if night:
-			sun.light_color = Color("e6edff")
-			sun.light_energy = 0.72
-			env.ambient_light_energy = 0.31
+		_fc = Color.hex(0x141210ff)
+		_f0 = 120.0
+		_f1 = 420.0
+		_hemi_s = Color.hex(0xbab6aeff)
+		_hemi_g = Color.hex(0x3a2e22ff)
+		_hemi_i = 0.28 if night else 0.5
+		sun.light_color = lin(0xe6edff if night else 0xfff2e2)
+		_sun_i = 1.6 if night else 2.1
+		sd = Vector3(-14.0, 95.0, -9.0)
+		fill.light_color = lin(0xfff0dd)
+		fill.light_energy = 0.35
+		expo = 1.1
+	sun.look_at_from_position(Vector3.ZERO, -sd.normalized(), Vector3.UP)
+	fill.look_at_from_position(Vector3(40.0, 30.0, 45.0), Vector3.ZERO, Vector3.UP)
+	_exposure = expo / 1.08
+	env.tonemap_exposure = _exposure
+	if dome:
+		env_cube = Backdrop.env_cube(true, 256 if hq else 128)
+	for l in _floods:
+		l.visible = night or dome
+	for b in _beams:
+		b.visible = night or dome
 	if arena.decor:
 		arena.decor.set_night(night)
-	_base = {"sun": sun.light_energy, "amb": env.ambient_light_energy, "f0": env.fog_depth_begin,
-		"f1": env.fog_depth_end, "fc": env.fog_light_color, "sky": sky_mat.energy_multiplier}
 
 
-## Projecteurs du stade (nuit, Éclairages « Tous ») et phares de la voiture suivie.
+## Hémisphère du jeu web (HemisphereLight) d'intensité i.
+func _set_hemi(i: float) -> void:
+	env.ambient_light_color = ((_hemi_s + _hemi_g) * 0.5).linear_to_srgb()
+	env.ambient_light_energy = i
+	var dc := ((_hemi_s - _hemi_g) * 0.5).linear_to_srgb()
+	hemi_up.light_color = dc
+	hemi_dn.light_color = dc
+	hemi_up.light_energy = i
+	hemi_dn.light_energy = i
+
+
+## Applique nuages, brouillard et éclair (fl) aux lumières, au ciel et au brouillard (wxUpd).
+func _apply_weather(fl: float) -> void:
+	sun.light_energy = _sun_i * (1.0 - 0.58 * c)
+	_set_hemi(_hemi_i * (1.0 - 0.25 * c) + fl * 1.6)
+	env.fog_depth_begin = _f0 * (1.0 - 0.75 * f)
+	env.fog_depth_end = _f1 * (1.0 - 0.62 * f - 0.15 * r)
+	var w := _sky_weights()
+	# Brouillard couleur de l'horizon du ciel affiché (assombri par l'orage comme le ciel,
+	# éclairé par les éclairs).
+	var fl_lin := untonemap(_fc if _dome() else _horizon(w), _exposure)
+	fl_lin *= (1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * 1.5)
+	env.fog_light_color = fl_lin.linear_to_srgb()
+	RenderingServer.global_shader_parameter_set("df_sky", Vector4(c, _sky_t, fl * 0.8, _exposure))
+	RenderingServer.global_shader_parameter_set("df_sky2", Vector4(w.x, w.y, w.z, _strike))
+
+
+# ---------------------------------------------------------------- ciel (photos)
+
+## Photos du ciel de chaque emplacement du shader (sky_pano.gdshaderinc) : a dégagé, b couvert,
+## c pluie et orage, e brouillard. La nuit : nuit claire et nuit couverte (qui sert aussi à la
+## pluie), et le brouillard est une brume de la couleur de l'horizon.
+func _sky_names() -> Array[String]:
+	if night:
+		return ["night", "night_cloudy", "", ""]
+	return ["clear", "cloudy", "rain", "fog"]
+
+
+## Poids des photos selon les nuages c et le brouillard f : x couvert, y pluie (le reste :
+## dégagé), z brouillard (par-dessus). La pluie et l'orage ont un peu de brouillard (f) mais
+## gardent leur photo : la pluie (r) est retirée de f.
+func _sky_weights() -> Vector3:
+	var wc := smoothstep(0.62, 0.82, c)
+	var wb := smoothstep(0.22, 0.62, c) * (1.0 - wc)
+	var we := smoothstep(0.15, 0.9, f - 0.5 * r)
+	if night:
+		wb += wc
+		wc = 0.0
+	return Vector3(wb, wc, we)
+
+
+## Couleur affichée de l'horizon du ciel pour les poids w (moyenne de chaque photo, SKIES).
+func _horizon(w: Vector3) -> Color:
+	var n := _sky_names()
+	var h: Color = Backdrop.SKIES[n[0]] * (1.0 - w.x - w.y) + Backdrop.SKIES[n[1]] * w.x
+	if w.y > 0.0:
+		h += Backdrop.SKIES[n[2]] * w.y
+	return h.lerp(Backdrop.SKIES[n[3] if n[3] != "" else n[0]], w.z)
+
+
+## Charge les photos dont le temps choisi a besoin (toutes en « Auto » en High et xHigh, la
+## météo pouvant changer) et les donne au ciel et aux halos des projecteurs ; cube des reflets.
+func _bind_sky() -> void:
+	var n := _sky_names()
+	var w := _sky_weights()
+	var need := [true, w.x > 0.001, w.y > 0.001, w.z > 0.001]
+	if hq and not _fixed and not _dome():
+		need = [true, true, true, true]
+	var mats: Array[ShaderMaterial] = [sky_mat]
+	if arena.decor:
+		mats.append_array(arena.decor.sky_materials())
+	for i in 4:
+		var tex: Texture2D = Backdrop.sky_texture(n[i]) if need[i] and n[i] != "" else null
+		for m in mats:
+			m.set_shader_parameter(["sky_a", "sky_b", "sky_c", "sky_e"][i], tex)
+	for m in mats:
+		m.set_shader_parameter("sky_fog_photo", 0.0 if n[3] == "" else 1.0)
+		m.set_shader_parameter("sky_haze", Backdrop.SKIES[n[0]])
+	# Étoiles scintillantes : la photo de nuit 4K a des mipmaps (High et xHigh).
+	sky_mat.set_shader_parameter("sky_stars", 1.0 if night and hq else 0.0)
+	# Reflets « Simples » : la photo qui domine au départ (le cube peint du jeu web au Dôme).
+	if not _dome():
+		var k := 0
+		if w.z > 0.5 and n[3] != "":
+			k = 3
+		elif w.y > maxf(w.x, 1.0 - w.x - w.y):
+			k = 2
+		elif w.x > 1.0 - w.x - w.y:
+			k = 1
+		env_cube = Backdrop.sky_env_cube(n[k], 256 if hq else 128)
+
+
+## Projecteurs du stade (High et xHigh, allumés la nuit et toujours au Dôme, quel que soit le
+## réglage Éclairages), leurs faisceaux, et les phares.
 func _build_lights() -> void:
-	var li := Quality.value("li")
-	if night and li >= 2 and arena.decor and not _dome():
+	if hq and arena.decor:
+		var as_: float = arena.decor.AS
 		for p: Vector3 in arena.decor.flood_points:
 			var s := SpotLight3D.new()
-			s.light_color = Color("fff0d8")
-			s.light_energy = 6.0
-			s.spot_range = 240.0 * arena.decor.AS
-			s.spot_attenuation = 0.4
-			s.spot_angle = 36.0
-			s.spot_angle_attenuation = 0.75
+			# SpotLight(0xfff0d8, 1.5, 240·AS, 0.62, 0.75, 1.1) du jeu web : distance et cône
+			# ajustés à la décroissance de three.js (énergie, spot_attenuation, angle_attenuation).
+			s.light_color = lin(0xfff0d8)
+			s.light_energy = 6.95 if as_ > 1.0 else 5.53
+			s.spot_range = 240.0 * as_
+			s.spot_attenuation = 0.41 if as_ > 1.0 else 0.40
+			s.spot_angle = rad_to_deg(0.62)
+			s.spot_angle_attenuation = 1.244
 			s.shadow_enabled = false
+			s.light_specular = 1.0
 			add_child(s)
-			s.look_at_from_position(p, Vector3(p.x * 0.3, 0.0, p.z * 0.3), Vector3.UP)
+			var tg := Vector3(p.x * 0.3, 0.0, p.z * 0.3)
+			s.look_at_from_position(p, tg, Vector3.UP)
 			_floods.append(s)
+			var b := MeshInstance3D.new()
+			b.mesh = Backdrop.beam_mesh()
+			b.material_override = Backdrop.beam_material()
+			b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(b)
+			b.look_at_from_position(p + Vector3(0.0, 0.4, 0.0), tg, Vector3.UP)
+			_beams.append(b)
 	if night:
-		for i in (2 if li >= 2 else 1):
-			var h := SpotLight3D.new()
-			h.light_color = Color("fff0d4")
-			h.light_energy = 6.0
-			h.spot_range = 48.0 if i == 0 else 40.0
-			h.spot_angle = 29.0
-			h.spot_angle_attenuation = 1.1
-			h.shadow_enabled = false
-			h.visible = false
-			add_child(h)
-			_heads.append(h)
+		# HEAD (2,9) et HEAD2 (2,4) : SpotLight(0xfff0d4, i, 48 / 40, 0.5, 0.6, 1.1).
+		_head = _head_light(4.34, 48.0, 0.32)
+		_head2 = _head_light(3.58, 40.0, 0.34)
+	apply_quality()
 
 
-## Place les phares sur la voiture suivie par la caméra (appelé chaque image par main.gd).
+func _head_light(e: float, rng: float, att: float) -> SpotLight3D:
+	var h := SpotLight3D.new()
+	h.light_color = lin(0xfff0d4)
+	h.light_energy = e
+	h.spot_range = rng
+	h.spot_attenuation = att
+	h.spot_angle = rad_to_deg(0.5)
+	h.spot_angle_attenuation = 1.503
+	h.shadow_enabled = false
+	h.visible = false
+	add_child(h)
+	return h
+
+
+## Réglage Éclairages : second phare seulement en « Tous » (qLights du jeu web).
+func apply_quality() -> void:
+	if _head2:
+		_head2.set_meta("on", Quality.value("li") >= 2)
+
+
+## Phares de la voiture suivie, et de la voiture la plus proche de la caméra (moins de 60 m)
+## dont un phare avant marche encore (headUpd / head2Upd). Appelé à chaque image par main.gd.
 func update_headlights(car: Car) -> void:
-	for i in _heads.size():
-		var h := _heads[i]
-		h.visible = car != null and is_instance_valid(car) and car.alive
-		if not h.visible:
-			continue
-		var t: Dictionary = VehicleTypes.TYPES[car.type_id]
-		var xf := car.global_transform
-		var side := 0.0 if _heads.size() == 1 else (-0.5 if i == 0 else 0.5) * float(t["W"])
-		var p := xf * Vector3(side, float(t["ride"]) + float(t["H"]) * 0.6, float(t["L"]) * 0.5 + 0.1)
-		var tgt := xf * Vector3(side, -1.5, float(t["L"]) * 0.5 + 14.0)
-		h.look_at_from_position(p, tgt, Vector3.UP)
+	if _head == null:
+		return
+	_place_head(_head, car if _lights_ok(car) else null, 17.0)
+	if not _head2.get_meta("on", false):
+		_head2.visible = false
+		return
+	var cam := get_viewport().get_camera_3d()
+	var best: Car = null
+	var bd := 60.0
+	if cam:
+		for n in get_parent().get_children():
+			var o := n as Car
+			if o == null or o == car or not _lights_ok(o):
+				continue
+			var dd := Vector2(o.global_position.x - cam.global_position.x, o.global_position.z - cam.global_position.z).length()
+			if dd < bd:
+				bd = dd
+				best = o
+	_place_head(_head2, best, 15.0)
+
+
+func _lights_ok(c: Car) -> bool:
+	if c == null or not is_instance_valid(c) or not c.alive:
+		return false
+	var dmg: Object = c.get("damage")
+	var ls: Variant = dmg.get("_lights") if dmg else null
+	if not (ls is Array):
+		return true
+	for l: Dictionary in ls:
+		if l.get("front", false) and not l.get("off", false):
+			return true
+	return false
+
+
+func _place_head(h: SpotLight3D, c: Car, reach: float) -> void:
+	h.visible = c != null
+	if c == null:
+		return
+	if not _lamp_pos.has(c):
+		_lamp_pos[c] = _lamp_spot(c)
+	var lp: Vector2 = _lamp_pos[c]
+	var xf := c.get_global_transform_interpolated()
+	# Un phare arraché ou éteint : le faisceau vient du phare qui reste (car_damage.gd).
+	var hx: float = c.damage.head_x() if c.damage else 0.0
+	h.look_at_from_position(xf * Vector3(hx, lp.x, lp.y + 0.1), xf * Vector3(hx * 1.5, lp.x - 1.7, lp.y + reach), Vector3.UP)
+
+
+## Hauteur moyenne et avant des phares avant dans le repère de la voiture (hlY / hlZ du jeu web).
+func _lamp_spot(c: Car) -> Vector2:
+	var t: Dictionary = VehicleTypes.TYPES[c.type_id]
+	var y := 0.0
+	var z := -1e9
+	var n := 0
+	var dmg: Object = c.get("damage")
+	var ls: Variant = dmg.get("_lights") if dmg else null
+	if ls is Array:
+		var inv := c.global_transform.affine_inverse()
+		for l: Dictionary in ls:
+			var mi := l.get("mi") as Node3D
+			if l.get("front", false) and mi and is_instance_valid(mi):
+				var p := inv * mi.global_position
+				y += p.y
+				z = maxf(z, p.z)
+				n += 1
+	if n == 0:
+		return Vector2(float(t["ride"]) + 0.35, float(t["L"]) * 0.5)
+	return Vector2(y / n, z)
 
 
 # ---------------------------------------------------------------- météo (wxStart / wxUpd)
 
 func start() -> void:
-	if _dome():
-		kind = "clear"
-		c = 0.0
-		r = 0.0
-		f = 0.0
-		wet = 0.0
-		_next = 1e9
+	kind = "clear"
+	c = 0.0
+	r = 0.0
+	f = 0.0
+	wet = 0.0
+	_next = 1e9
+	_fixed = true
+	if not hq or _dome():
+		_bind_sky()
 		return
 	var pr: String = str(force["wx"]) if force.has("wx") else SaveGame.pref("weather")
 	_fixed = KINDS.has(pr)
@@ -167,6 +434,7 @@ func start() -> void:
 	f = t["f"]
 	wet = 0.55 if r > 0.0 else 0.0
 	_next = 1e9 if _fixed else randf_range(35.0, 70.0)
+	_bind_sky()
 
 
 func icon_text() -> String:
@@ -175,40 +443,36 @@ func icon_text() -> String:
 	return {"clear": "Soleil", "cloudy": "Couvert", "rain": "Pluie", "storm": "Orage", "fog": "Brouillard"}[kind]
 
 
+## Le jeu web ne fait pas évoluer la météo dans le garage.
+func _in_garage() -> bool:
+	var m: Object = get_parent().get("menu")
+	return m != null and is_instance_valid(m) and str(m.get("screen")) == "garage"
+
+
 func _process(dt: float) -> void:
-	if dt <= 0.0:
+	if dt <= 0.0 or not hq:
 		return
-	if running and not _dome():
+	if running and not _in_garage():
 		_next -= dt
 		if _next <= 0.0:
 			kind = (NEXT[kind] as Array).pick_random()
 			_next = randf_range(40.0, 80.0)
 			message.emit(MSG[kind])
 	var t: Dictionary = KINDS[kind]
+	var tc: float = 0.0 if _dome() else float(t["c"])
 	var k := 1.0 - exp(-dt * 0.12)
-	c += (float(t["c"]) - c) * k
+	c += (tc - c) * k
 	r += (float(t["r"]) - r) * k
 	f += (float(t["f"]) - f) * k
 	wet = clampf(wet + (r * dt * 0.05 if r > 0.1 else -dt * 0.008), 0.0, 1.0)
 	if kind == "storm" and r > 0.6 and randf() < dt * 0.13:
 		flash = 1.0
+		_strike = randf() * TAU
 		Sound.thunder()
 	flash = maxf(0.0, flash - dt * (5.0 if flash > 0.5 else 2.2))
 	var fl := flash if (flash > 0.15 and randf() < 0.7) else flash * 0.3
-
-	# Lumière, ciel et brouillard (le Dôme garde sa lumière).
-	if not _dome():
-		sun.light_energy = float(_base["sun"]) * (1.0 - (0.35 if night else 0.58) * c)
-		env.ambient_light_energy = float(_base["amb"]) * (1.0 - 0.25 * c) + fl * 1.6
-		# Le ciel n'est retouché que s'il change vraiment : chaque retouche oblige Godot à
-		# recalculer ses reflets (très coûteux sur une puce graphique intégrée).
-		var se := float(_base["sky"]) * (1.0 - 0.45 * c) + fl * 0.8
-		if absf(se - sky_mat.energy_multiplier) > (0.0 if fl > 0.05 else 0.03):
-			sky_mat.energy_multiplier = se
-		env.fog_depth_begin = float(_base["f0"]) * (1.0 - 0.75 * f)
-		env.fog_depth_end = float(_base["f1"]) * (1.0 - 0.62 * f - 0.15 * r)
-		var fc: Color = _base["fc"]
-		env.fog_light_color = fc if night else fc.lerp(_fog_wx, maxf(c * 0.55, f * 0.8))
+	_sky_t += dt
+	_apply_weather(fl)
 	if arena.ground_mat:
 		arena.ground_mat.set_shader_parameter("wet", wet)
 		arena.ground_mat.set_shader_parameter("rain", r if not _dome() else 0.0)
@@ -238,11 +502,11 @@ func _process(dt: float) -> void:
 			n -= 1.0
 
 
-## Traits de pluie : des segments qui tombent dans une boîte qui suit la caméra (RAIN du jeu web).
+## Traits de pluie : 2400 segments qui tombent dans une boîte qui suit la caméra (RAIN du jeu web).
 func _build_rain() -> void:
 	if _dome():
 		return
-	var n := int(RAIN_DROPS * clampf(Quality.particles, 0.4, 1.0))
+	var n := RAIN_DROPS
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()
 	v.resize(n * 2)

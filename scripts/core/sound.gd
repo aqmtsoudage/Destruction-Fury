@@ -47,6 +47,9 @@ var _loops := {}
 var _loop_v := {}
 var _music: AudioStreamPlayer
 var _eng_streams := {}
+## Morceaux des enregistrements moteur, en boucle, créés une fois pour toutes :
+## famille -> [[flux, début du morceau dans le flux (échantillons)], ...] (dans l'ordre d'ENGT).
+var _eng_segs := {}
 var _voices: Array[Dictionary] = []
 var _pick_t := 0.0
 var _scr := 0.0
@@ -63,6 +66,7 @@ func _ready() -> void:
 	_setup_buses()
 	for f in ["v8", "i4", "i6", "dsl"]:
 		_eng_streams[f] = load("res://assets/sounds/eng_%s.wav" % f)
+		_eng_segs[f] = _cut_engine(f)
 	var gj := FileAccess.get_file_as_string(DIR + "gains.json")
 	var g: Variant = JSON.parse_string(gj) if gj != "" else null
 	if g is Dictionary:
@@ -164,6 +168,35 @@ func match_end() -> void:
 	_music.stop()
 	for v in _voices:
 		_release(v)
+
+
+## Découpe l'enregistrement moteur fam en ses 10 morceaux (un flux en boucle chacun). Avant,
+## chaque changement de régime rejouait une nouvelle copie de l'enregistrement entier : dans le
+## navigateur, chaque copie restait en mémoire (environ 3 Mo), jusqu'au plantage de l'iPhone.
+func _cut_engine(fam: String) -> Array:
+	var src: AudioStreamWAV = _eng_streams[fam]
+	var pcm := src.format == AudioStreamWAV.FORMAT_16_BITS and not src.stereo
+	var out := []
+	for q: Array in ENGT[fam]:
+		var a := int(q[2])
+		var n := int(q[3])
+		var st: AudioStreamWAV
+		if pcm:
+			st = AudioStreamWAV.new()
+			st.format = AudioStreamWAV.FORMAT_16_BITS
+			st.mix_rate = src.mix_rate
+			st.stereo = false
+			st.data = src.data.slice(a * 2, (a + n) * 2)
+			st.loop_begin = 0
+			st.loop_end = n
+		else:
+			# Fichier compressé à l'import : copie entière, bornée par la boucle (une par morceau).
+			st = src.duplicate()
+			st.loop_begin = a
+			st.loop_end = a + n
+		st.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		out.append([st, 0 if pcm else a])
+	return out
 
 
 func _stream(n: String) -> AudioStream:
@@ -458,16 +491,14 @@ func _engine_set(v: Dictionary, c: Car, vol: float, dt: float) -> void:
 			if free.is_empty():
 				continue
 			p = free.pop_back()
-			var st: AudioStreamWAV = (_eng_streams[fam] as AudioStreamWAV).duplicate()
-			st.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			st.loop_begin = int(q[2])
-			st.loop_end = int(q[2]) + int(q[3])
-			p.stream = st
+			var seg: Array = _eng_segs[fam][k]
+			if p.stream != seg[0]:
+				p.stream = seg[0]
 			p.volume_db = -60.0
 			p.pitch_scale = clampf(rs / float(q[0]), 0.5, 2.0)
 			p.global_position = c.global_position
 			if sounds_on:
-				p.play((float(q[2]) + randf() * float(q[3]) * 0.9) / 22050.0)
+				p.play((float(seg[1]) + randf() * float(q[3]) * 0.9) / 22050.0)
 			src[k] = p
 		p.global_position = c.global_position
 		p.panning_strength = 0.15 if focus_car else 0.8

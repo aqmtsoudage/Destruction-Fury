@@ -1,13 +1,15 @@
 // Public des tribunes (MultiMesh) : atlas Blender de 4 poses debout + 4 assises (assets/textures/crowd.png).
 // Canaux de l'atlas : R = ombrage, G = masque du t-shirt, B = peau (> 0,7) ou cheveux (0,3 à 0,45).
 // Le t-shirt prend la couleur de l'instance ; peau, pantalon et cheveux varient selon la place.
-// jump : le public saute (0 = calme, 0,6 = déchaîné) ; wave : la ola fait le tour des tribunes.
+// jump : le public saute (uJ du jeu web : 0,035 + HYPE x 0,32) ; wave : la ola fait le tour des tribunes ;
+// t : temps du public (CROWDU.uT, arrêté en pause).
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, diffuse_lambert;
 
-uniform sampler2D atlas : filter_linear_mipmap, repeat_disable;
+uniform sampler2D atlas : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float jump = 0.04;
 uniform float wave = 0.0;
+uniform float t = 0.0;
 
 varying float ph;
 
@@ -18,8 +20,8 @@ void vertex() {
 	float stand = step(1.2, sy);
 	float vv = floor(fract(ph * 7.31) * 3.999);
 	UV = vec2((UV.x + vv) * 0.25, UV.y * 0.5 + 0.5 * (1.0 - stand));
-	VERTEX.y += abs(sin(TIME * (6.0 + ph * 4.0) + ph * 6.283)) * jump * (0.3 + 0.7 * step(0.4, ph));
-	float po = fract(atan(w.z, w.x) * 0.159155 - TIME * 0.11);
+	VERTEX.y += abs(sin(t * (6.0 + ph * 4.0) + ph * 6.283)) * jump * (0.3 + 0.7 * step(0.4, ph));
+	float po = fract(atan(w.z, w.x) * 0.159155 - t * 0.11);
 	VERTEX.y += wave * 0.45 * smoothstep(0.0, 0.05, po) * smoothstep(0.13, 0.05, po) / sy;
 }
 

@@ -3,18 +3,14 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
 
-varying float seed;
-varying float fade;
+#include "res://shaders/fx_particle.gdshaderinc"
 
 float h1(float n) {
 	return fract(sin(n) * 43758.5453);
 }
 
 void vertex() {
-	float sz = INSTANCE_CUSTOM.z;
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * sz, INV_VIEW_MATRIX[1] * sz, INV_VIEW_MATRIX[2] * sz, MODEL_MATRIX[3]);
-	seed = INSTANCE_CUSTOM.x;
-	fade = smoothstep(0.9, 3.2, -(MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).z);
+	FX_VERTEX
 }
 
 void fragment() {
@@ -27,8 +23,8 @@ void fragment() {
 	float s = a / 6.2831853 * 9.0;
 	float i0 = floor(s);
 	float f = s - i0;
-	float r0 = 18.0 + h1(seed * 91.7 + i0) * 10.0;
-	float r1 = 18.0 + h1(seed * 91.7 + mod(i0 + 1.0, 9.0)) * 10.0;
+	float r0 = 18.0 + h1(sd.x * 91.7 + i0) * 10.0;
+	float r1 = 18.0 + h1(sd.x * 91.7 + mod(i0 + 1.0, 9.0)) * 10.0;
 	// Rayon du bord entre deux sommets (corde du polygone).
 	float a0 = i0 / 9.0 * 6.2831853;
 	float a1 = (i0 + 1.0) / 9.0 * 6.2831853;

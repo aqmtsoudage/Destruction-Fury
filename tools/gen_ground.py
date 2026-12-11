@@ -1,0 +1,831 @@
+#!/usr/bin/env python3
+"""Précalcule la peinture du sol des 5 arènes, comme le jeu web la peint au lancement dans ses
+canvas (reference/web/index.html, « ground textures » : gTex couleur, bTex relief, rTex rugosité),
+ainsi que les petites textures procédurales du sol (GDET, ADET) et la texture des touffes d'herbe.
+
+Usage :
+    python3 tools/gen_ground.py          (depuis la racine du projet)
+    python3 tools/gen_ground.py 0 3      (seulement certaines arènes)
+
+Sorties dans assets/arenas/ground/ :
+    <arène>_c.webp   couleur du sol (sRGB), GS pixels par mètre (12, ou 9 dans le Stade XL)
+    <arène>_b.webp   relief (carte de bosses, gris), même taille
+    <arène>_rt.webp  4 pixels par mètre : R = rugosité (canvas rTex), G = goudron (tarFn)
+    detail_g.webp    détail procédural du sol (GDET : R brins, G herbe sèche, B cailloux), 1024²
+    detail_a.webp    détail procédural du goudron (ADET), 512²
+    tuft.webp        brins d'herbe des touffes (256 x 128, avec transparence)
+Images en WebP sans perte.
+
+La qualité « HQ » du jeu web est utilisée partout (12 px/m, 135 000 mouchetures, sol assombri
+le long des murs) : elle sert aussi aux réglages plus bas, ce qui est au moins aussi beau.
+Le hasard du jeu web (Math.random) est remplacé par des graines fixes.
+Les primitives du canvas 2D (rectangles, traits, arcs, dégradés, texte) sont rastérisées ici avec
+un anticrénelage par couverture, puis composées dans le même ordre que le jeu web.
+"""
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from gen_arenas import ArenaDef, smooth, lerp, vnoise, fbm, HR  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "assets" / "arenas" / "ground"
+ANTON = str(ROOT / "assets" / "fonts" / "Anton-Regular.ttf")
+SS = 4          # sur-échantillonnage du texte
+
+
+# ---------------------------------------------------------------- outils canvas
+
+def cov1d(d, w):
+    """Couverture d'un pixel (boîte de 1 px) par une bande de largeur w, d = distance au centre."""
+    return np.clip(np.minimum(d + .5, w * .5) - np.maximum(d - .5, -w * .5), 0.0, 1.0)
+
+
+def blend(layer, cov, x0, y0, color, alpha):
+    """Compose une couleur (alpha * couverture) sur layer, fenêtre cov placée en (x0, y0)."""
+    H, W = layer.shape[:2]
+    h, w = cov.shape
+    ax0, ay0 = max(0, x0), max(0, y0)
+    ax1, ay1 = min(W, x0 + w), min(H, y0 + h)
+    if ax0 >= ax1 or ay0 >= ay1:
+        return
+    c = cov[ay0 - y0:ay1 - y0, ax0 - x0:ax1 - x0] * alpha
+    sl = layer[ay0:ay1, ax0:ax1]
+    if layer.ndim == 3:
+        c = c[..., None]
+        sl += (np.asarray(color, np.float32)[None, None, :] - sl) * c
+    else:
+        sl += (np.float32(color) - sl) * c
+
+
+def grid(x0, y0, w, h):
+    """Centres des pixels d'une fenêtre."""
+    ys, xs = np.mgrid[y0:y0 + h, x0:x0 + w].astype(np.float32)
+    return xs + .5, ys + .5
+
+
+def window(xmin, ymin, xmax, ymax, W, H, pad=2):
+    x0 = int(np.floor(xmin)) - pad
+    y0 = int(np.floor(ymin)) - pad
+    x1 = int(np.ceil(xmax)) + pad
+    y1 = int(np.ceil(ymax)) + pad
+    if W is not None:
+        x0, y0, x1, y1 = max(0, x0), max(0, y0), min(W, x1), min(H, y1)
+    return x0, y0, max(0, x1 - x0), max(0, y1 - y0)
+
+
+def seg_cov(X, Y, ax, ay, bx, by, w, butt0, butt1):
+    """Couverture d'un segment épais (bouts plats si butt, ronds sinon)."""
+    dx, dy = bx - ax, by - ay
+    L = float(np.hypot(dx, dy))
+    if L < 1e-6:
+        if butt0 or butt1:
+            return np.zeros_like(X)
+        return cov1d(np.hypot(X - ax, Y - ay), w)
+    ux, uy = dx / L, dy / L
+    px, py = X - ax, Y - ay
+    s = px * ux + py * uy
+    d = np.abs(-px * uy + py * ux)
+    if not butt0:
+        d = np.where(s < 0, np.hypot(px, py), d)
+    if not butt1:
+        d = np.where(s > L, np.hypot(X - bx, Y - by), d)
+    c = cov1d(d, w)
+    if butt0:
+        c = c * np.clip(s + .5, 0, 1)
+    if butt1:
+        c = c * np.clip(L - s + .5, 0, 1)
+    return c
+
+
+def dash_path(pts, closed, dash):
+    """Découpe une ligne brisée en tirets (setLineDash), renvoie des sous-chemins ouverts."""
+    P = [tuple(p) for p in pts]
+    if closed:
+        P.append(P[0])
+    on, off = dash
+    period = on + off
+    out = []
+    cur = None
+    s0 = 0.0
+    for i in range(len(P) - 1):
+        ax, ay = P[i]
+        bx, by = P[i + 1]
+        L = float(np.hypot(bx - ax, by - ay))
+        if L <= 0:
+            continue
+        # points de changement dans ce segment
+        cuts = [0.0]
+        k = np.floor(s0 / period)
+        t = k * period
+        while t < s0 + L:
+            for c in (t, t + on):
+                if s0 < c < s0 + L:
+                    cuts.append(c - s0)
+            t += period
+        cuts.append(L)
+        cuts.sort()
+        for a, b in zip(cuts[:-1], cuts[1:]):
+            mid = s0 + (a + b) * .5
+            u = mid - np.floor(mid / period) * period
+            pa = (ax + (bx - ax) * a / L, ay + (by - ay) * a / L)
+            pb = (ax + (bx - ax) * b / L, ay + (by - ay) * b / L)
+            if u < on:
+                if cur is None:
+                    cur = [pa]
+                cur.append(pb)
+            elif cur is not None:
+                out.append(cur)
+                cur = None
+        s0 += L
+    if cur is not None:
+        out.append(cur)
+    return out
+
+
+def stroke_cov(paths, w, W, H):
+    """Couverture (union) du trait de plusieurs chemins [(points, fermé)], fenêtre comprise.
+    Jointures rondes, bouts plats (lineCap 'butt' du canvas)."""
+    allp = np.concatenate([np.asarray(p, np.float64) for p, _ in paths])
+    x0, y0, ww, hh = window(allp[:, 0].min() - w, allp[:, 1].min() - w, allp[:, 0].max() + w, allp[:, 1].max() + w, W, H)
+    cov = np.zeros((hh, ww), np.float32)
+    if ww == 0 or hh == 0:
+        return cov, x0, y0
+    for pts, closed in paths:
+        P = [tuple(p) for p in pts]
+        n = len(P)
+        segs = list(zip(P[:-1], P[1:]))
+        if closed:
+            segs.append((P[-1], P[0]))
+        for k, ((ax, ay), (bx, by)) in enumerate(segs):
+            sx0, sy0, sw, sh = window(min(ax, bx) - w, min(ay, by) - w, max(ax, bx) + w, max(ay, by) + w, W, H)
+            if sw == 0 or sh == 0:
+                continue
+            X, Y = grid(sx0, sy0, sw, sh)
+            b0 = (not closed) and k == 0
+            b1 = (not closed) and k == len(segs) - 1
+            c = seg_cov(X, Y, ax, ay, bx, by, w, b0, b1)
+            sub = cov[sy0 - y0:sy0 - y0 + sh, sx0 - x0:sx0 - x0 + sw]
+            np.maximum(sub, c, out=sub)
+    return cov, x0, y0
+
+
+def stroke(layer, paths, w, color, alpha, dash=None, clip=None):
+    if dash:
+        dp = []
+        for pts, closed in paths:
+            dp += [(d, False) for d in dash_path(pts, closed, dash)]
+        paths = dp
+        if not paths:
+            return
+    H, W = layer.shape[:2]
+    cov, x0, y0 = stroke_cov(paths, w, W, H)
+    if clip is not None:
+        cov = cov * clip[y0:y0 + cov.shape[0], x0:x0 + cov.shape[1]]
+    blend(layer, cov, x0, y0, color, alpha)
+
+
+def rrect_sdf(X, Y, x, y, w, h, r):
+    cx, cy = x + w * .5, y + h * .5
+    qx = np.abs(X - cx) - (w * .5 - r)
+    qy = np.abs(Y - cy) - (h * .5 - r)
+    return np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r
+
+
+def rrect_fill_cov(x, y, w, h, r, W, H):
+    x0, y0, ww, hh = window(x, y, x + w, y + h, W, H)
+    X, Y = grid(x0, y0, ww, hh)
+    return np.clip(.5 - rrect_sdf(X, Y, x, y, w, h, r), 0, 1), x0, y0
+
+
+def rrect_stroke_cov(x, y, w, h, r, lw, W, H):
+    x0, y0, ww, hh = window(x - lw, y - lw, x + w + lw, y + h + lw, W, H)
+    X, Y = grid(x0, y0, ww, hh)
+    return cov1d(np.abs(rrect_sdf(X, Y, x, y, w, h, r)), lw), x0, y0
+
+
+def circle_stroke(layer, cx, cy, R, lw, color, alpha, dash=None, end=7.0):
+    """arc(cx, cy, R, 0, end) puis stroke (end > 2 pi : le début du cercle est repassé)."""
+    H, W = layer.shape[:2]
+    x0, y0, ww, hh = window(cx - R - lw, cy - R - lw, cx + R + lw, cy + R + lw, W, H)
+    X, Y = grid(x0, y0, ww, hh)
+    d = np.abs(np.hypot(X - cx, Y - cy) - R)
+    c = cov1d(d, lw)
+    if dash:
+        on, off = dash
+        P = on + off
+        th = np.mod(np.arctan2(Y - cy, X - cx), 2 * np.pi)
+        tot = R * end
+        best = np.zeros_like(c)
+        for extra in (0.0, 2 * np.pi):
+            s = R * (th + extra)
+            u = s - np.floor(s / P) * P
+            a = np.clip(np.minimum(u + .5, on - u + .5), 0, 1)
+            a = np.maximum(a, np.clip(u - P + .5, 0, 1))
+            a = a * np.clip(tot - s + .5, 0, 1)
+            best = np.maximum(best, a)
+        c = c * best
+    blend(layer, c, x0, y0, color, alpha)
+
+
+def ellipse_cov(X, Y, cx, cy, rx, ry, rot=0.0):
+    """Couverture d'une ellipse pleine (distance signée approchée au bord)."""
+    ca, sa = np.cos(rot), np.sin(rot)
+    u = (X - cx) * ca + (Y - cy) * sa
+    v = -(X - cx) * sa + (Y - cy) * ca
+    k = np.hypot(u / rx, v / ry)
+    g = np.hypot(u / (rx * rx), v / (ry * ry))
+    d = np.where(g > 1e-9, (k - 1) * k / np.maximum(g, 1e-9), -min(rx, ry))
+    return np.clip(.5 - d, 0, 1)
+
+
+def fill_rects(layer, x, y, w, h, colors, alpha, clip=None):
+    """fillRect en série (ordre conservé), anticrénelés par aire de recouvrement.
+    x, y, w, h, alpha : tableaux (N), colors : (N, C) ou (N,)."""
+    H, W = layer.shape[:2]
+    C = 1 if layer.ndim == 2 else layer.shape[2]
+    N = len(x)
+    if N == 0:
+        return
+    colors = np.asarray(colors, np.float32).reshape(N, C)
+    ix0 = np.floor(x).astype(np.int64)
+    iy0 = np.floor(y).astype(np.int64)
+    mw = int(np.ceil(w.max())) + 2
+    mh = int(np.ceil(h.max())) + 2
+    P, O, A = [], [], []
+    order = np.arange(N)
+    for dj in range(mh):
+        for di in range(mw):
+            px = ix0 + di
+            py = iy0 + dj
+            cx = np.clip(np.minimum(px + 1, x + w) - np.maximum(px, x), 0, 1)
+            cy = np.clip(np.minimum(py + 1, y + h) - np.maximum(py, y), 0, 1)
+            c = cx * cy
+            ok = (c > 0) & (px >= 0) & (py >= 0) & (px < W) & (py < H)
+            if not ok.any():
+                continue
+            pi = py[ok] * W + px[ok]
+            cc = c[ok]
+            if clip is not None:
+                cc = cc * clip.reshape(-1)[pi]
+            P.append(pi)
+            O.append(order[ok])
+            A.append(cc * alpha[ok])
+    P = np.concatenate(P)
+    O = np.concatenate(O)
+    A = np.concatenate(A).astype(np.float32)
+    srt = np.lexsort((O, P))
+    P, O, A = P[srt], O[srt], A[srt]
+    first = np.r_[True, P[1:] != P[:-1]]
+    gid = np.cumsum(first) - 1
+    starts = np.flatnonzero(first)
+    rank = np.arange(len(P)) - starts[gid]
+    flat = layer.reshape(H * W, C).copy()
+    for r in range(int(rank.max()) + 1):
+        s = rank == r
+        idx = P[s]
+        a = A[s][:, None]
+        flat[idx] += (colors[O[s]] - flat[idx]) * a
+    layer[...] = flat.reshape(layer.shape)
+
+
+def upscale(img, W, H):
+    """drawImage(petit, 0, 0, W, H) : agrandissement bilinéaire, bords répétés."""
+    h, w = img.shape[:2]
+    xs = (np.arange(W) + .5) * (w / W) - .5
+    ys = (np.arange(H) + .5) * (h / H) - .5
+    xs = np.clip(xs, 0, w - 1)
+    ys = np.clip(ys, 0, h - 1)
+    x0 = np.floor(xs).astype(int)
+    y0 = np.floor(ys).astype(int)
+    x1 = np.minimum(x0 + 1, w - 1)
+    y1 = np.minimum(y0 + 1, h - 1)
+    fx = (xs - x0).astype(np.float32)
+    fy = (ys - y0).astype(np.float32)
+    if img.ndim == 3:
+        fx = fx[None, :, None]
+        fy = fy[:, None, None]
+    else:
+        fx = fx[None, :]
+        fy = fy[:, None]
+    a = img[y0][:, x0] * (1 - fx) + img[y0][:, x1] * fx
+    b = img[y1][:, x0] * (1 - fx) + img[y1][:, x1] * fx
+    return (a * (1 - fy) + b * fy).astype(np.float32)
+
+
+def u8(v):
+    """Uint8ClampedArray : arrondi et bornes."""
+    return np.ascontiguousarray(np.clip(np.round(v), 0, 255), np.float32)
+
+
+# ---------------------------------------------------------------- texte (police Anton)
+
+def text_cov(text, size, ax, ay, W, H, max_w=None, rot=0.0, band=0.0):
+    """Couverture du texte (textAlign center, textBaseline middle) ancré en (ax, ay).
+    band > 0 : contour (strokeText) de cette largeur au lieu du remplissage."""
+    font = ImageFont.truetype(ANTON, int(size) * SS)
+    adv = font.getlength(text) / SS
+    kx = 1.0
+    if max_w is not None and adv > max_w:
+        kx = max_w / adv
+    l, t, r, b = font.getbbox(text, anchor="mm")
+    m = int(band * SS) + 8
+    tw, th = int(r - l) + 2 * m, int(b - t) + 2 * m
+    tcx, tcy = -l + m, -t + m
+    im = Image.new("L", (tw, th), 0)
+    ImageDraw.Draw(im).text((tcx, tcy), text, font=font, fill=255, anchor="mm")
+    if band > 0:
+        g = np.asarray(im, np.float32) > 127
+        rad = band * .5 * SS
+        R = int(np.ceil(rad))
+        dil = np.zeros_like(g)
+        ero = np.ones_like(g)
+        gp = np.pad(g, R, constant_values=False)
+        for dy in range(-R, R + 1):
+            for dx in range(-R, R + 1):
+                if dx * dx + dy * dy > rad * rad:
+                    continue
+                sh = gp[R + dy:R + dy + th, R + dx:R + dx + tw]
+                dil |= sh
+                ero &= sh
+        im = Image.fromarray(((dil & ~ero) * 255).astype(np.uint8))
+    # fenêtre du canvas qui reçoit le texte
+    ext = (np.hypot(tw, th) / SS) * .5 + 2
+    x0, y0, ww, hh = window(ax - ext, ay - ext, ax + ext, ay + ext, None, None)
+    ca, sa = np.cos(rot), np.sin(rot)
+    oax, oay = (ax - x0) * SS, (ay - y0) * SS
+    # pixel de sortie (u, v) -> position dans l'image du texte droit
+    a_ = ca / kx
+    b_ = sa / kx
+    d_ = -sa
+    e_ = ca
+    c_ = tcx - a_ * oax - b_ * oay
+    f_ = tcy - d_ * oax - e_ * oay
+    big = im.transform((ww * SS, hh * SS), Image.AFFINE, (a_, b_, c_, d_, e_, f_), resample=Image.BILINEAR)
+    small = big.reduce(SS)
+    cov = np.asarray(small, np.float32) / 255.0
+    return cov, x0, y0
+
+
+# ---------------------------------------------------------------- peinture du sol d'une arène
+
+class Ground:
+    def __init__(self, arn, seed=0):
+        A = ArenaDef(arn)
+        self.A = A
+        self.rng = np.random.default_rng(1000 + arn + seed)
+        self.AS = A.AS
+        self.GS = 9 if A.AS > 1 else 12
+        self.OX, self.OZ = A.AX + 2, A.AZ + 2
+        self.CW, self.CH = int(self.OX * 2), int(self.OZ * 2)
+        self.GW, self.GH = self.CW * self.GS, self.CH * self.GS
+        j, i = np.mgrid[0:self.CH, 0:self.CW].astype(np.float64)
+        cx, cz = i - self.OX + .5, j - self.OZ + .5
+        self.MUD = A.mud_base(cx, cz)
+        self.TAR = A.tar_fn(cx, cz)
+        hw, hh = self.CW * HR + 1, self.CH * HR + 1
+        j, i = np.mgrid[0:hh, 0:hw].astype(np.float64)
+        self.HGT = A.bump_fn(i / HR - self.OX, j / HR - self.OZ)
+        self.hw, self.hh = hw, hh
+
+    def rnd(self, a, b, n=None):
+        return a + self.rng.random(n) * (b - a)
+
+    def hgt(self, x, z):
+        fx = np.clip((x + self.OX) * HR, 0, self.hw - 1.001)
+        fz = np.clip((z + self.OZ) * HR, 0, self.hh - 1.001)
+        i = fx.astype(int)
+        j = fz.astype(int)
+        u = fx - i
+        v = fz - j
+        H = self.HGT
+        return lerp(lerp(H[j, i], H[j, i + 1], u), lerp(H[j + 1, i], H[j + 1, i + 1], u), v)
+
+    def cell(self, x, z):
+        j = np.clip(np.floor(z + self.OZ), 0, self.CH - 1).astype(int)
+        i = np.clip(np.floor(x + self.OX), 0, self.CW - 1).astype(int)
+        return j, i
+
+    # -- base à 4 px/m (canvas s1, s2, s3 du jeu web)
+    def base(self):
+        A = self.A
+        sS = 4
+        sw, sh = self.CW * sS, self.CH * sS
+        y, x = np.mgrid[0:sh, 0:sw].astype(np.float64)
+        wx, wz = x / sS - self.OX, y / sS - self.OZ
+        m = A.mud_base(wx, wz)
+        n = vnoise(wx * .9, wz * .9)
+        n2 = vnoise(wx * 3.1 + 5, wz * 3.1 + 2)
+        dry = vnoise(wx * .12 + 40, wz * .12)
+        hg = self.hgt(wx, wz)
+        dirt = smooth(.2, .75, hg)
+        mm = smooth(.12, .62, m + (n2 - .5) * .2)
+        wet = smooth(.8, .97, m + (n - .5) * .1)
+        if A.A4:
+            r = lerp(172 + n * 24 + dry * 20, 118 - n2 * 22, mm)
+            g = lerp(144 + n * 20 + dry * 14, 90 - n2 * 18, mm)
+            b = lerp(102 + n * 12 + dry * 8, 62 - n2 * 12, mm)
+        else:
+            r = lerp(56 + n * 26 + dry * 32, 80 - n2 * 24, mm)
+            g = lerp(80 + n * 26 + dry * 16, 59 - n2 * 18, mm)
+            b = lerp(30 + n * 10, 38 - n2 * 12, mm)
+        r = lerp(r, 112 - n2 * 20, dirt * .75)
+        g = lerp(g, 88 - n2 * 16, dirt * .75)
+        b = lerp(b, 60 - n2 * 10, dirt * .75)
+        r = lerp(r, 40, wet * .85)
+        g = lerp(g, 33, wet * .85)
+        b = lerp(b, 27, wet * .85)
+        tb = A.tar_fn(wx, wz) if (A.A2 or A.A3) else A.bank_band(wx, wz)
+        if A.A3:
+            a = 128 + n2 * 22 + n * 8 - np.maximum(0, -hg) * 15 + np.minimum(hg, 5) * 2
+        elif A.A2:
+            a = 56 + n2 * 18 + n * 6
+        else:
+            W = A.bank_w(wx, wz)
+            u = np.clip((A.sdf(wx, wz) + W) / W, 0, 1)
+            gr = np.exp(-(((u - .42) / .16) ** 2))
+            a = 54 + n2 * 16 - gr * 16 + u * 8
+        r = np.where(tb > 0, lerp(r, a + 2, tb), r)
+        g = np.where(tb > 0, lerp(g, a + 1, tb), g)
+        b = np.where(tb > 0, lerp(b, a, tb), b)
+        ao = 1 - .32 * smooth(-3.5, 0, A.sdf(wx, wz))   # HQ : sol assombri le long des murs
+        r, g, b = r * ao, g * ao, b * ao
+        col = u8(np.stack([r, g, b], -1))
+        bv = lerp(lerp(150 + n2 * 90, 90 + n * 80, mm) * (1 - wet * .55), 118 + n2 * 34, tb)
+        rv = lerp(lerp(250, 205, mm) * (1 - wet * .8) + wet * 35, 214, tb)
+        return col, u8(bv), u8(rv)
+
+    def paint(self):
+        A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
+        rng = self.rng
+        s1, s2, s3 = self.base()
+        gx = upscale(s1, GW, GH)
+        bx = upscale(s2, GW, GH)
+        rough = s3.copy()            # rugosité gardée à 4 px/m
+        gx = u8(gx)
+        bx = u8(bx)
+
+        # -- mouchetures : brins d'herbe et mottes de boue
+        N = int(135000 * (1.4 if self.AS > 1 else 1))
+        px = rng.random(N) * GW
+        py = rng.random(N) * GH
+        j, i = self.cell(px / GS - OX, py / GS - OZ)
+        m = self.MUD[j, i]
+        keep = self.TAR[j, i] <= .3
+        r1 = rng.random(N)
+        r2 = rng.random(N)
+        grass = m < .42
+        l_g = 40 + r1 * 60
+        l_m = np.where(r1 < .5, 25.0, 95.0)
+        s_m = 1 + r2 * 2
+        cg = np.stack([np.floor(l_g * .8), np.floor(l_g + 30), np.floor(l_g * .4)], -1)
+        cm = np.stack([l_m + 10, l_m, np.floor(l_m * .7)], -1)
+        colc = np.where(grass[:, None], cg, cm)
+        w_c = np.where(grass, 1.0, s_m)
+        h_c = np.where(grass, 2 + r2 * 2, s_m)
+        a_c = np.where(grass, .3, .4)
+        k = keep
+        fill_rects(gx, px[k], py[k], w_c[k], h_c[k], colc[k], a_c[k])
+        colb = np.where(grass, 255.0, l_m * 2)
+        w_b = np.where(grass, 1.0, s_m)
+        h_b = np.where(grass, 2.0, s_m)
+        a_b = np.where(grass, .35, .3)
+        fill_rects(bx, px[k], py[k], w_b[k], h_b[k], colb[k], a_b[k])
+
+        # -- zones de goudron : asphalte, fissures, bordure blanche, logo et pointillés
+        for zi, (cx, cz, hx, hz, r) in enumerate(A.TZ):
+            X, Y, W, Hh, R = (cx - hx + OX) * GS, (cz - hz + OZ) * GS, hx * 2 * GS, hz * 2 * GS, r * GS
+            cov, x0, y0 = rrect_fill_cov(X, Y, W, Hh, R, GW, GH)
+            blend(gx, cov, x0, y0, (0x3b, 0x3a, 0x39), 1.0)
+            blend(bx, cov, x0, y0, 0x80, 1.0)
+            c4, x4, y4 = rrect_fill_cov(X / GS * 4, Y / GS * 4, W / GS * 4, Hh / GS * 4, R / GS * 4, rough.shape[1], rough.shape[0])
+            blend(rough, c4, x4, y4, 0xd4, 1.0)
+            clip = np.zeros((GH, GW), np.float32)
+            clip[y0:y0 + cov.shape[0], x0:x0 + cov.shape[1]] = cov
+            n = int(W * Hh / 7)
+            qx = X + rng.random(n) * W
+            qy = Y + rng.random(n) * Hh
+            ra = rng.random(n)
+            rb = rng.random(n)
+            l = np.where(ra < .5, 30 + rb * 20, 80 + rb * 40)
+            cc = np.stack([np.round(l), np.round(l), np.floor(l * .97)], -1)
+            one = np.full(n, 1.5)
+            fill_rects(gx, qx, qy, one, one, cc, np.full(n, .5), clip=clip)
+            fill_rects(bx, qx, qy, one, one, np.minimum(255, np.round(l * 2)), np.full(n, .6), clip=clip)
+            for _ in range(6):
+                p = [(X + rng.random() * W, Y + rng.random() * Hh)]
+                for _k in range(6):
+                    p.append((p[-1][0] + self.rnd(-20, 20), p[-1][1] + self.rnd(-20, 20)))
+                stroke(gx, [(p, False)], 1.2, (20, 20, 20), .5, clip=clip)
+            lw = .22 * GS
+            bc, bx0, by0 = rrect_stroke_cov(X + .7 * GS, Y + .7 * GS, W - 1.4 * GS, Hh - 1.4 * GS, max(4, R - .7 * GS), lw, GW, GH)
+            bc = bc * clip[by0:by0 + bc.shape[0], bx0:bx0 + bc.shape[1]]
+            blend(gx, bc, bx0, by0, (236, 230, 214), .85)
+            if zi == 0:
+                tc, tx0, ty0 = text_cov("DESTRUCTION FURY !", int(2.6 * GS), (cx + OX) * GS, (cz + OZ) * GS, GW, GH, max_w=W * .8)
+                tc = tc * self._clipwin(clip, tx0, ty0, tc.shape)
+                blend(gx, tc, tx0, ty0, (255, 106, 19), .78)
+                self._circle(gx, (cx + OX) * GS, (cz + OZ) * GS, 5.5 * GS, .18 * GS, (236, 230, 214), .7, clip=clip)
+            else:
+                pts = [(X + 2 * GS, (cz + OZ) * GS), (X + W - 2 * GS, (cz + OZ) * GS)]
+                stroke(gx, [(pts, False)], lw, (236, 230, 214), .85, dash=(2 * GS, 1.6 * GS), clip=clip)
+
+        # -- Stade : ovale relevé (double ligne jaune au pied, pointillés au milieu, ligne blanche au mur)
+        if not A.A2 and not A.A3 and not A.A4:
+            CX, CZ, AR = A.AX - A.AR, A.AZ - A.AR, A.AR
+            pts = []
+            for q in range(4):
+                sx = 1 if q in (0, 3) else -1
+                sz = 1 if q < 2 else -1
+                for i in range(31):
+                    a = (q + i / 30) * np.pi / 2
+                    pts.append((sx * CX + np.cos(a) * AR, sz * CZ + np.sin(a) * AR, np.cos(a), np.sin(a)))
+                a1 = (q + 1) * np.pi / 2
+                nx, nz = np.cos(a1), np.sin(a1)
+                q2 = (q + 1) % 4
+                x0, z0 = sx * CX + nx * AR, sz * CZ + nz * AR
+                x1 = (1 if q2 in (0, 3) else -1) * CX + nx * AR
+                z1 = (1 if q2 < 2 else -1) * CZ + nz * AR
+                ns = int(np.ceil(np.hypot(x1 - x0, z1 - z0) / 1.5))
+                for k in range(1, ns):
+                    pts.append((lerp(x0, x1, k / ns), lerp(z0, z1, k / ns), nx, nz))
+
+            def line(off, col, alpha, w, dash=None):
+                P = []
+                for x, z, nx, nz in pts:
+                    d = off(float(A.bank_w(np.array([x - nx * 9]), np.array([z - nz * 9]))[0]))
+                    P.append(((x - nx * d + OX) * GS, (z - nz * d + OZ) * GS))
+                stroke(gx, [(P, True)], w * GS, col, alpha, dash=(dash[0] * GS, dash[1] * GS) if dash else None)
+
+            line(lambda W: W + .35, (242, 196, 24), .92, .13)
+            line(lambda W: W + .65, (242, 196, 24), .92, .13)
+            line(lambda W: W * .55, (240, 236, 224), .7, .15, (3, 3.5))
+            line(lambda W: 1, (240, 236, 224), .85, .17)
+
+        # -- Clairière : cercles et logo
+        if A.A2:
+            X, Y = OX * GS, OZ * GS
+            self._circle(gx, X, Y, (A.AR - 5) * GS, .2 * GS, (236, 230, 214), .78)
+            self._circle(gx, X, Y, 30 * GS, .2 * GS, (236, 230, 214), .78, dash=(2.5 * GS, 2 * GS))
+            self._circle(gx, X, Y, 9 * GS, .2 * GS, (236, 230, 214), .78)
+            tc, tx0, ty0 = text_cov("DESTRUCTION FURY !", int(2.3 * GS), X, Y, GW, GH, max_w=15 * GS)
+            blend(gx, tc, tx0, ty0, (255, 106, 19), .8)
+
+        # -- Skatepark : quadrillage de 6 m et 7 graffitis
+        if A.A3:
+            w = .06 * GS
+            x = -A.AX
+            while x <= A.AX:
+                X = (x + OX) * GS
+                stroke(gx, [([(X, 0), (X, GH)], False)], w, (40, 40, 40), .25)
+                x += 6
+            z = -A.AZ
+            while z <= A.AZ:
+                Y = (z + OZ) * GS
+                stroke(gx, [([(0, Y), (GW, Y)], False)], w, (40, 40, 40), .25)
+                z += 6
+            tags = [("FURY", "#ff6a13"), ("NAWAK", "#ff2fa8"), ("SK8 OR DIE", "#39e61a"), ("DERBY", "#00c8ff"),
+                    ("CRASH", "#ffe11a"), ("BOOM", "#a64dff"), ("DESTRUCTION", "#ff3b3b")]
+            for i, (t, c2) in enumerate(tags):
+                a = i / len(tags) * 6.283 + .4
+                r = 44 if i % 2 else 28
+                X = (np.cos(a) * r * 1.3 + OX) * GS
+                Y = (np.sin(a) * r * .75 + OZ) * GS
+                rot = self.rnd(-.5, .5)
+                fs = int(3.4 * GS)
+                sc, sx0, sy0 = text_cov(t, fs, X, Y, GW, GH, rot=rot, band=.4 * GS)
+                blend(gx, sc, sx0, sy0, (15, 15, 15), .55)
+                fc, fx0, fy0 = text_cov(t, fs, X, Y, GW, GH, rot=rot)
+                rgb = tuple(int(c2[k:k + 2], 16) for k in (1, 3, 5))
+                blend(gx, fc, fx0, fy0, rgb, .78)
+
+        # -- goudron (tarFn) à 4 px/m, aux centres des pixels
+        sh, sw = rough.shape
+        y, x = np.mgrid[0:sh, 0:sw].astype(np.float64)
+        tar = A.tar_fn((x + .5) / 4 - OX, (y + .5) / 4 - OZ)
+        return gx, bx, rough, tar
+
+    @staticmethod
+    def _clipwin(clip, x0, y0, shape):
+        H, W = clip.shape
+        out = np.zeros(shape, np.float32)
+        ax0, ay0 = max(0, x0), max(0, y0)
+        ax1, ay1 = min(W, x0 + shape[1]), min(H, y0 + shape[0])
+        if ax0 < ax1 and ay0 < ay1:
+            out[ay0 - y0:ay1 - y0, ax0 - x0:ax1 - x0] = clip[ay0:ay1, ax0:ax1]
+        return out
+
+    def _circle(self, layer, cx, cy, R, lw, col, alpha, dash=None, clip=None):
+        if clip is None:
+            circle_stroke(layer, cx, cy, R, lw, col, alpha, dash=dash)
+            return
+        tmp = np.zeros(layer.shape[:2], np.float32)
+        circle_stroke(tmp, cx, cy, R, lw, 1.0, 1.0, dash=dash)
+        blend(layer, tmp * clip, 0, 0, col, alpha)
+
+
+# ---------------------------------------------------------------- textures procédurales (tx = 0)
+
+def wrap_offsets(x, y, m, N):
+    out = []
+    for dx in (-N, 0, N):
+        for dy in (-N, 0, N):
+            if -m < x + dx < N + m and -m < y + dy < N + m:
+                out.append((x + dx, y + dy))
+    return out
+
+
+def disc(layer, cx, cy, r, col, alpha):
+    H, W = layer.shape[:2]
+    x0, y0, ww, hh = window(cx - r, cy - r, cx + r, cy + r, W, H)
+    if ww == 0 or hh == 0:
+        return
+    X, Y = grid(x0, y0, ww, hh)
+    blend(layer, np.clip(r - np.hypot(X - cx, Y - cy) + .5, 0, 1), x0, y0, col, alpha)
+
+
+def ellipse(layer, cx, cy, rx, ry, rot, col, alpha):
+    H, W = layer.shape[:2]
+    e = max(rx, ry)
+    x0, y0, ww, hh = window(cx - e, cy - e, cx + e, cy + e, W, H)
+    if ww == 0 or hh == 0:
+        return
+    X, Y = grid(x0, y0, ww, hh)
+    blend(layer, ellipse_cov(X, Y, cx, cy, rx, ry, rot), x0, y0, col, alpha)
+
+
+def gen_gdet(rng):
+    """GDET du jeu web (HQ : 512 unités dessinées à l'échelle 2)."""
+    N, Q = 512, 2
+    NN = N * Q
+    R = np.full((NN, NN), 96.0, np.float32)
+    G = np.zeros((NN, NN), np.float32)
+    B = np.full((NN, NN), 128.0, np.float32)
+    rnd = rng.random
+    for _ in range(1400):
+        x, y, s = rnd() * N, rnd() * N, 1 + rnd() * 3
+        a = .35 + rnd() * .4
+        for X, Y in wrap_offsets(x, y, 4, N):
+            disc(R, X * Q, Y * Q, s * Q, 18, a)
+    for _ in range(3400):
+        cx, cy = rnd() * N, rnd() * N
+        k = 5 + int(rnd() * 8)
+        a0 = rnd() * 6.28
+        dry = rnd() < .2
+        for _j in range(k):
+            a = a0 + (rnd() - .5) * 2.4
+            l = 5 + rnd() * 13
+            w = .8 + rnd() * 1.4
+            v = int(70 + rnd() * 170)
+            x0 = cx + (rnd() - .5) * 3
+            y0 = cy + (rnd() - .5) * 3
+            dx, dy = np.cos(a) * l, np.sin(a) * l
+            for X, Y in wrap_offsets(x0, y0, 20, N):
+                seg = [((X * Q, Y * Q), ((X + dx) * Q, (Y + dy) * Q))]
+                _seg_round(R, seg[0], w * Q, v, .9)
+                if dry:
+                    _seg_round(G, seg[0], w * Q, 255, .5 + rnd() * .5)
+    for _ in range(1700):
+        x, y = rnd() * N, rnd() * N
+        s = 1.2 + rnd() * 5.5
+        v = int(150 + rnd() * 80)
+        for X, Y in wrap_offsets(x, y, 8, N):
+            ellipse(B, (X + s * .25) * Q, (Y + s * .3) * Q, s * Q, s * .8 * Q, 0, 30, .55)
+            _pebble(B, X * Q, Y * Q, s * Q, v)
+    for _ in range(260):
+        x, y = rnd() * N, rnd() * N
+        s = .8 + rnd() * 1.8
+        for X, Y in wrap_offsets(x, y, 4, N):
+            ellipse(B, X * Q, Y * Q, s * Q, s * .7 * Q, rnd() * 3, 235, .9)
+    for _ in range(70):
+        x, y = rnd() * N, rnd() * N
+        p = [(x * Q, y * Q)]
+        for _k in range(5):
+            x += (rnd() - .5) * 34
+            y += (rnd() - .5) * 34
+            p.append((x * Q, y * Q))
+        stroke(B, [(p, False)], 1.3 * Q, 25, .6)
+    return np.stack([R, G, B], -1)
+
+
+def _seg_round(layer, seg, w, col, alpha):
+    (ax, ay), (bx, by) = seg
+    H, W = layer.shape[:2]
+    x0, y0, ww, hh = window(min(ax, bx) - w, min(ay, by) - w, max(ax, bx) + w, max(ay, by) + w, W, H)
+    if ww == 0 or hh == 0:
+        return
+    X, Y = grid(x0, y0, ww, hh)
+    blend(layer, seg_cov(X, Y, ax, ay, bx, by, w, False, False), x0, y0, col, alpha)
+
+
+def _pebble(layer, X, Y, s, v):
+    """Ellipse remplie d'un dégradé radial à deux cercles (reflet du caillou)."""
+    H, W = layer.shape[:2]
+    x0, y0, ww, hh = window(X - s, Y - s, X + s, Y + s, W, H)
+    if ww == 0 or hh == 0:
+        return
+    PX, PY = grid(x0, y0, ww, hh)
+    c0x, c0y = X - s * .3, Y - s * .3
+    dx, dy = X - c0x, Y - c0y
+    qx, qy = PX - c0x, PY - c0y
+    qd = qx * dx + qy * dy
+    qq = qx * qx + qy * qy
+    a = dx * dx + dy * dy - s * s
+    disc_ = np.maximum(qd * qd - a * qq, 0)
+    t = np.clip((qd - np.sqrt(disc_)) / a, 0, 1)
+    col = v + (100 - v) * t
+    cov = ellipse_cov(PX, PY, X, Y, s, s * .8)
+    sl_x0, sl_y0 = max(0, x0), max(0, y0)
+    sub = layer[sl_y0:sl_y0 + hh, sl_x0:sl_x0 + ww]
+    sub += (col - sub) * cov
+
+
+def gen_adet(rng):
+    """ADET du jeu web (HQ : 256 unités à l'échelle 2)."""
+    N, Q = 256, 2
+    A = np.full((N * Q, N * Q), 128.0, np.float32)
+    rnd = rng.random
+    for _ in range(5200):
+        v = 40 + rnd() * 60 if rnd() < .5 else int(170 + rnd() * 80)
+        v = int(v)
+        px, py = rnd() * N, rnd() * N
+        r = .5 + rnd() * 1.6
+        for dx in (-N, 0, N):
+            for dy in (-N, 0, N):
+                disc(A, (px + dx) * Q, (py + dy) * Q, r * Q, v, .85)
+    for _ in range(16):
+        px, py = rnd() * N, rnd() * N
+        r = 10 + rnd() * 26
+        x0, y0, ww, hh = window((px - r) * Q, (py - r) * Q, (px + r) * Q, (py + r) * Q, N * Q, N * Q, pad=0)
+        X, Y = grid(x0, y0, ww, hh)
+        t = np.clip(np.hypot(X - px * Q, Y - py * Q) / (r * Q), 0, 1)
+        blend(A, .35 * (1 - t), x0, y0, 70, 1.0)
+    return A
+
+
+def gen_tuft(rng):
+    """Texture des touffes : 110 brins courbes sur fond transparent (256 x 128)."""
+    W, H = 256, 128
+    rgb = np.zeros((H, W, 3), np.float32)
+    alpha = np.zeros((H, W), np.float32)
+    rnd = rng.random
+
+    def quad(p0, c, p1, n=16):
+        t = np.linspace(0, 1, n)[:, None]
+        return (1 - t) ** 2 * np.array(p0) + 2 * (1 - t) * t * np.array(c) + t * t * np.array(p1)
+
+    for _ in range(110):
+        x0 = 6 + rnd() * 244
+        h = 45 + rnd() * 80
+        ln = (rnd() - .5) * 44
+        w = 1.6 + rnd() * 2.6
+        g = int(60 + rnd() * 75)
+        yel = rnd() < .15
+        col = (int(g * .95), int(g * .85), int(g * .4)) if yel else (int(g * .5), int(g * .78), int(g * .27))
+        a = quad((x0 - w, 128), (x0 + ln * .3, 128 - h * .6), (x0 + ln, 128 - h))
+        b = quad((x0 + ln, 128 - h), (x0 + ln * .3 + w * .3, 128 - h * .6), (x0 + w, 128))
+        poly = np.concatenate([a, b[1:]]) * SS
+        im = Image.new("L", (W * SS, H * SS), 0)
+        ImageDraw.Draw(im).polygon([tuple(p) for p in poly], fill=255)
+        cov = np.asarray(im.reduce(SS), np.float32) / 255.0
+        na = cov + alpha * (1 - cov)
+        safe = np.maximum(na, 1e-6)[..., None]
+        rgb = (np.array(col, np.float32) * cov[..., None] + rgb * (alpha * (1 - cov))[..., None]) / safe
+        alpha = na
+    out = np.concatenate([np.round(rgb), np.round(alpha * 255)[..., None]], -1)
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+# ---------------------------------------------------------------- écriture
+
+def save(arr, path, mode):
+    """WebP sans perte (environ 20 % plus petit que le PNG)."""
+    a = np.clip(np.round(arr), 0, 255).astype(np.uint8)
+    Image.fromarray(a, mode).save(path, lossless=True, method=6, quality=100, exact=True)
+    print("  ", path.relative_to(ROOT), a.shape, "%.1f Mo" % (path.stat().st_size / 1e6))
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    args = [a for a in sys.argv[1:]]
+    arenas = [int(a) for a in args if a.isdigit()] or list(range(5))
+    for arn in arenas:
+        g = Ground(arn)
+        print(g.A.name, g.GW, "x", g.GH, "px")
+        col, bump, rough, tar = g.paint()
+        save(col, OUT / (g.A.name + "_c.webp"), "RGB")
+        save(bump, OUT / (g.A.name + "_b.webp"), "L")
+        rt = np.stack([rough, tar * 255.0, np.zeros_like(rough)], -1)
+        save(rt, OUT / (g.A.name + "_rt.webp"), "RGB")
+    if not args or "det" in args:
+        rng = np.random.default_rng(77)
+        save(gen_gdet(rng), OUT / "detail_g.webp", "RGB")
+        save(gen_adet(rng), OUT / "detail_a.webp", "L")
+        save(gen_tuft(np.random.default_rng(78)), OUT / "tuft.webp", "RGBA")
+
+
+if __name__ == "__main__":
+    main()

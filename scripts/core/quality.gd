@@ -37,6 +37,14 @@ static var far := false
 static var particles := 1.0
 
 
+## Préréglage du premier lancement : Low sur téléphone / tablette dans le navigateur (mémoire
+## limitée de Safari sur iPhone), Standard ailleurs.
+static func default_preset() -> int:
+	if OS.has_feature("web") and bool(JavaScriptBridge.eval("matchMedia('(pointer:coarse)').matches", true)):
+		return 0
+	return 1
+
+
 static func preset(i: int) -> Dictionary:
 	return (PRESETS[clampi(i, 0, 3)] as Dictionary).duplicate()
 
@@ -47,7 +55,12 @@ static func data() -> Dictionary:
 
 
 static func value(k: String) -> int:
-	return int(data().get(k, PRESETS[1][k]))
+	var v := int(data().get(k, PRESETS[1][k]))
+	# Version navigateur (export Web) : les textures 4K ne sont pas exportées (poids et mémoire
+	# d'un téléphone) ; Textures 4K y vaut donc 2K.
+	if k == "tx" and OS.has_feature("web"):
+		v = mini(v, 2)
+	return v
 
 
 ## Niveau des matériaux du jeu web (QL) : 0 Low, 1 Standard, 2 High (HQ), 3 xHigh (XQ).
@@ -99,9 +112,58 @@ static func text(k: String, v: int) -> String:
 	return str(v)
 
 
-## Échelle de la résolution 3D (1 = pleine), réduite en vue aérienne selon « Vue éloignée ».
+## Échelle de la résolution 3D par rapport aux pixels de la fenêtre (setPR du jeu web) :
+## dpr × Résolution, réduite en vue aérienne selon « Vue éloignée », au moins 0,5 pixel « CSS ».
 static func res_scale() -> float:
-	return value("res") / 100.0 * (1.0 - 0.3 * value("lod") / 4.0 if far else 1.0)
+	if dpr <= 0.0:
+		init_dpr()
+	var r := dpr * value("res") / 100.0 * (1.0 - 0.3 * value("lod") / 4.0 if far else 1.0)
+	return clampf(maxf(0.5, r) / screen_scale, 0.1, 1.0)
+
+
+# ---------------------------------------------------------------- résolution adaptative (jeu web)
+## Le jeu web dessine en pixels « CSS » × dpr : dpr part de dprCap (au plus 2,5 millions de
+## pixels, au plus 2, au moins 1) puis adapt() le baisse de 0,25 quand les images dépassent
+## 22 ms et le remonte quand elles restent sous 17,5 ms. Ici, pixels CSS = pixels / screen_scale
+## (2 sur un écran Retina de Mac). Sur un écran ordinaire (échelle 1), dpr reste à 1.
+
+## Facteur d'échelle de l'écran (devicePixelRatio du navigateur).
+static var screen_scale := 1.0
+static var dpr := 0.0
+static var dpr_ceil := 1.0
+static var _ok := 0
+
+
+static func init_dpr() -> void:
+	var s := 1.0
+	if DisplayServer.get_name() != "headless":
+		s = DisplayServer.screen_get_scale()
+		if OS.get_name() == "Windows":
+			s = maxf(s, snappedf(DisplayServer.screen_get_dpi() / 96.0, 0.25))
+	screen_scale = clampf(s, 1.0, 4.0)
+	var dmax := minf(screen_scale, 2.0)
+	var ws := Vector2(DisplayServer.window_get_size()) if DisplayServer.get_name() != "headless" else Vector2(1280, 720)
+	var css := maxf(1.0, ws.x * ws.y) / (screen_scale * screen_scale)
+	dpr = maxf(1.0, minf(dmax, sqrt(2.5e6 / css)))
+	dpr_ceil = dmax
+
+
+## Une fenêtre de 0,75 s de jeu : temps moyen d'une image (s). true si la résolution a changé.
+static func adapt(avg: float) -> bool:
+	if avg > 0.022 and dpr > 1.0:
+		dpr_ceil = dpr - 0.01
+		dpr = maxf(1.0, dpr - 0.25)
+		_ok = 0
+		return true
+	if avg < 0.0175 and dpr + 0.25 <= dpr_ceil:
+		_ok += 1
+		if _ok >= 4:
+			_ok = 0
+			dpr = minf(dpr_ceil, dpr + 0.25)
+			return true
+		return false
+	_ok = 0
+	return false
 
 
 ## Part du public ou des décors construits (cr, dc).
@@ -113,13 +175,22 @@ static func shadow_size() -> int:
 	return SHADOW_SIZES[clampi(value("sh"), 0, 5)]
 
 
-## Applique résolution et ombres (le reste est lu à la construction de l'arène et des effets).
+## Applique résolution, anticrénelage, filtrage anisotrope et ombres (le reste est lu à la
+## construction de l'arène et des effets). Jeu web : MSAA sauf en Low, ombres PCF douces en
+## High et xHigh, une seule carte d'ombre de la taille du réglage Ombres.
 static func apply_viewport(vp: Viewport, sun: DirectionalLight3D) -> void:
 	_cache()
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = res_scale()
+	vp.msaa_3d = Viewport.MSAA_DISABLED if level() == 0 else Viewport.MSAA_4X
+	# Filtrage anisotrope du sol comme le web : 16x en Textures 4K, 8x en High+, 4x sinon.
+	vp.anisotropic_filtering_level = (Viewport.ANISOTROPY_16X if value("tx") >= 3
+		else Viewport.ANISOTROPY_8X if hq() else Viewport.ANISOTROPY_4X)
 	var n := shadow_size()
 	if sun:
 		sun.shadow_enabled = n > 0
 	if n > 0:
 		RenderingServer.directional_shadow_atlas_set_size(n, true)
+		# Web : PCF doux en High+, PCF simple sinon (le tramage SOFT_VERY_LOW faisait du grain).
+		RenderingServer.directional_soft_shadow_filter_set_quality(
+			RenderingServer.SHADOW_QUALITY_SOFT_LOW if hq() else RenderingServer.SHADOW_QUALITY_HARD)

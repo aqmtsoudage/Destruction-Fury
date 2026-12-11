@@ -1,0 +1,47 @@
+// Touffes d'herbe (jeu web : 3 quads croisés, alphaTest .5, normales vers le haut, balancement
+// au vent « sway »). Une touffe se couche là où la terre est retournée ou creusée
+// (flat_mask, tenu à jour par scripts/arena/ground_marks.gd) : abaissée de 4 cm, penchée de
+// 0,9 rad, hauteur × 0,35 (tuftUpd du jeu web).
+shader_type spatial;
+render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx, skip_vertex_transform;
+
+uniform sampler2D tuft_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D flat_mask : filter_nearest, repeat_disable;
+uniform vec2 g_origin = vec2(77.0, 52.0);
+uniform vec2 g_size = vec2(154.0, 104.0);
+uniform float wind = 0.3;
+
+varying vec3 v_n;
+
+void vertex() {
+	vec3 o = MODEL_MATRIX[3].xyz;
+	mat3 m = mat3(MODEL_MATRIX);
+	float f = step(0.5, textureLod(flat_mask, (o.xz + g_origin) / g_size, 0.0).r);
+	vec3 v = VERTEX;
+	float ph = o.x * 0.31 + o.z * 0.17;
+	float k = max(v.y + 1.0, 0.0) * (0.012 + wind * 0.05);
+	v.x += sin(TIME * (1.1 + wind) + ph) * k;
+	v.z += cos(TIME * 0.9 + ph * 1.3) * k * 0.6;
+	v.y *= mix(1.0, 0.35, f);
+	vec3 w = m * v;
+	vec3 n = m * vec3(0.0, 1.0, 0.0);
+	if (f > 0.5) {
+		float c = cos(0.9), s = sin(0.9);
+		w = vec3(w.x, w.y * c - w.z * s, w.y * s + w.z * c);
+		n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c);
+		o.y -= 0.04;
+	}
+	VERTEX = (VIEW_MATRIX * vec4(o + w, 1.0)).xyz;
+	v_n = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	NORMAL = v_n;
+}
+
+void fragment() {
+	vec4 t = texture(tuft_tex, UV);
+	ALBEDO = t.rgb * COLOR.rgb;
+	ALPHA = t.a;
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	ROUGHNESS = 0.9;
+	METALLIC = 0.0;
+	NORMAL = normalize(v_n);
+}

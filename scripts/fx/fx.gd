@@ -3,8 +3,15 @@ extends Node3D
 ## Effets visuels partagés par toutes les voitures (étape 3) :
 ## - particules : feu, fumée, étincelles, feux d'artifice, boue et confettis (PSY du jeu web) ;
 ## - débris : pièces arrachées qui volent, rebondissent et restent au sol (addDebris / updDebris) ;
-## - deux lumières orangées posées sur les feux les plus proches de la caméra (fireLights).
+## - deux lumières orangées posées sur les épaves en feu les plus proches de la caméra (FLP) ;
+## - deux autres (HQ) pour les éclairs d'explosion, les feux moteur, les jets de flammes et le
+##   lance-flammes (FPL, fireLights du jeu web) ;
+## - gerbes d'étincelles et éclats de tôle des chocs (impactFx).
 ## Un seul nœud Fx par match, accessible par Fx.inst.
+##
+## Pour les autres scripts : Fx.inst.flash_light(pos, puissance, durée) pour un éclair qui
+## décroît (explosion : 9 pendant 0,45 s), Fx.inst.fire_light(pos, puissance) à chaque image
+## pour un feu qui scintille (jet de flammes : 2,2).
 
 const MAX_DEBRIS := 130
 const G := 9.81
@@ -18,20 +25,29 @@ var spark: ParticlePool
 var fw: ParticlePool       # feux d'artifice et jets de flammes (additif)
 var mud: ParticlePool      # boue, paille, éclats (texChunk)
 var conf: ParticlePool     # confettis (texChunk, freinage fort)
-## Voitures en feu, remplies chaque image par CarDamage : [{pos, power}].
+## Épaves en feu, remplies à chaque image (_process) par CarDamage : [{pos, power}].
 var burning: Array[Dictionary] = []
 
 var _debris: Array[Dictionary] = []
 var _lights: Array[OmniLight3D] = []
+var _fpl: Array[OmniLight3D] = []
+var _fls: Array[Dictionary] = []      # éclairs en cours : {pos, i, t, t0}
+var _fires: Array[Dictionary] = []    # feux de l'image : {pos, i}
+var _hq := false
+var _weather: Weather
+static var _chunk_mesh: BoxMesh
 
 
 func _init(p_arena: Arena) -> void:
 	name = "Fx"
 	arena = p_arena
 	inst = self
+	# Après les voitures : les feux de l'image sont déjà inscrits quand on place les lumières.
+	process_priority = 10
 	var tex: Texture2D = preload("res://assets/textures/fx.png")
 	# Tailles du jeu web (PSY) ; HQ = réglage Matériaux High ou xHigh.
 	var hq := Quality.hq()
+	_hq = hq
 	fire = ParticlePool.new(2200 if hq else 1400, preload("res://shaders/fx_fire.gdshader"), 1.2, tex)
 	smoke = ParticlePool.new(1100 if hq else 700, preload("res://shaders/fx_smoke.gdshader"), 0.9, tex)
 	spark = ParticlePool.new(360, preload("res://shaders/fx_spark.gdshader"), 0.4)
@@ -46,16 +62,21 @@ func _init(p_arena: Arena) -> void:
 	smoke.sorting_offset = -1.0
 	mud.sorting_offset = -1.0
 	conf.sorting_offset = -1.0
-	for i in 2:
+	# Couleurs des PointLight du jeu web (hex three.js r128 = linéaire) ; la décroissance
+	# (1 - d/16)² de three.js est approchée par une atténuation 0,5 de Godot.
+	for i in 4:
 		var l := OmniLight3D.new()
-		l.light_color = Color(1.0, 0.54, 0.16)
+		l.light_color = Weather.lin(0xff7a2a if i < 2 else 0xff8a2a)
 		l.omni_range = 16.0
-		l.omni_attenuation = 2.0
+		l.omni_attenuation = 0.5
 		l.light_energy = 0.0
 		l.shadow_enabled = false
 		l.visible = false
 		add_child(l)
-		_lights.append(l)
+		if i < 2:
+			_lights.append(l)
+		else:
+			_fpl.append(l)
 
 
 func _exit_tree() -> void:
@@ -72,7 +93,9 @@ func _process(dt: float) -> void:
 	conf.update(dt)
 	_update_debris(dt)
 	_update_lights()
+	_update_fpl(dt)
 	burning.clear()
+	_fires.clear()
 
 
 # ---------------------------------------------------------------- débris
@@ -87,12 +110,117 @@ func add_debris(node: Node3D, r: float, car_vel: Vector3, wheel := false) -> voi
 		(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	if node is GeometryInstance3D:
 		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	var vel := Vector3(car_vel.x * 0.7 + randf_range(-2.5, 2.5), randf_range(2.0, 4.5), car_vel.z * 0.7 + randf_range(-2.5, 2.5))
+	throw(node, r, Vector3(car_vel.x * 0.7 + randf_range(-2.5, 2.5), randf_range(2.0, 4.5), car_vel.z * 0.7 + randf_range(-2.5, 2.5)), wheel)
+
+
+## Lance un nœud déjà placé dans Fx avec la vitesse vel (addDebris du jeu web).
+func throw(node: Node3D, r: float, vel: Vector3, wheel := false) -> void:
 	var av := Vector3.ZERO if wheel else Vector3(randf_range(-7.0, 7.0), randf_range(-4.0, 4.0), randf_range(-7.0, 7.0))
 	_debris.append({"o": node, "r": r, "v": vel, "av": av, "wheel": wheel, "rest": false})
 	if _debris.size() > MAX_DEBRIS:
 		var d: Dictionary = _debris.pop_front()
 		(d["o"] as Node3D).queue_free()
+
+
+# ---------------------------------------------------------------- chocs
+
+## Choc d'intensité I (m/s) au point pos (impactFx du jeu web) : gerbe d'étincelles au ras du
+## sol (36 au plus) et, au-delà de 4, éclats de tôle qui volent puis restent par terre (8 au plus).
+func impact(pos: Vector3, I: float) -> void:
+	var gy := arena.height_at(pos.x, pos.z)
+	if pos.y - gy > 2.5:
+		gy = pos.y - 0.6              # choc en l'air ou sur un pont
+	var n := mini(36, int(I * 2.6))
+	for i in n:
+		var a := randf() * TAU
+		var s := randf_range(2.0, 7.0) * (0.5 + I / 15.0)
+		spark.emit(Vector3(pos.x, gy + randf_range(0.3, 0.9), pos.z), Vector3(cos(a) * s, randf_range(1.5, 5.0), sin(a) * s),
+			randf_range(0.25, 0.55), randf_range(0.06, 0.13), -0.04, Color(1.0, randf_range(0.55, 0.85), randf_range(0.15, 0.35), 1.0), 9.8)
+	if I <= 4.0:
+		return
+	if _chunk_mesh == null:
+		_chunk_mesh = BoxMesh.new()
+		_chunk_mesh.size = Vector3(0.28, 0.07, 0.2)
+	for i in mini(8, int(I / 2.5)):
+		var m := MeshInstance3D.new()
+		m.mesh = _chunk_mesh
+		m.material_override = CarMats.chunk()
+		add_child(m)
+		m.global_position = Vector3(pos.x + randf_range(-0.4, 0.4), gy + 0.7, pos.z + randf_range(-0.4, 0.4))
+		var a := randf() * TAU
+		var s := randf_range(2.0, 6.0)
+		throw(m, 0.04, Vector3(cos(a) * s, randf_range(2.0, 5.0), sin(a) * s))
+
+
+## Éclats de verre ou de plastique (phares, feux, vitres) : n petits morceaux de taille sz (m) qui
+## jaillissent autour de pos, retombent et restent un instant au sol ; quelques-uns brillent.
+func shards(pos: Vector3, vel: Vector3, n: int, col: Color, sz := 0.03) -> void:
+	for i in n:
+		var a := randf() * TAU
+		var s := randf_range(0.8, 3.2)
+		var c := col * randf_range(0.8, 1.1)
+		c.a = col.a
+		mud.emit(pos + Vector3(randf_range(-0.08, 0.08), randf_range(-0.05, 0.05), randf_range(-0.08, 0.08)),
+			vel + Vector3(cos(a) * s, randf_range(0.6, 3.0), sin(a) * s),
+			randf_range(1.2, 2.4), sz * randf_range(0.6, 1.5), 0.0, c, 9.8)
+		if i % 3 == 0:
+			spark.emit(pos, vel + Vector3(cos(a) * s, randf_range(0.5, 2.5), sin(a) * s),
+				randf_range(0.25, 0.5), randf_range(0.03, 0.05), 0.0, Color(0.9, 0.95, 1.0, 1.0), 9.8)
+
+
+## Ampoule qui claque quand un phare allumé est arraché : gerbe blanche très brève, petit éclair (HQ).
+func bulb_pop(pos: Vector3) -> void:
+	for i in 7:
+		var a := randf() * TAU
+		var s := randf_range(1.0, 3.5)
+		spark.emit(pos, Vector3(cos(a) * s, randf_range(0.3, 2.0), sin(a) * s),
+			randf_range(0.08, 0.2), randf_range(0.04, 0.07), 0.0, Color(1.0, 0.95, 0.8, 1.0), 4.0)
+	flash_light(pos, 2.5, 0.12)
+
+
+## Pneu qui éclate (lambeaux de caoutchouc et fumée) ; big : il se déchire et quitte la jante,
+## avec quelques bandes de caoutchouc qui volent et restent sur la piste.
+func rubber(pos: Vector3, vel: Vector3, big: bool) -> void:
+	for i in (16 if big else 9):
+		var a := randf() * TAU
+		var s := randf_range(1.5, 5.0)
+		mud.emit(pos + Vector3(randf_range(-0.2, 0.2), randf_range(-0.2, 0.2), randf_range(-0.2, 0.2)),
+			vel * 0.7 + Vector3(cos(a) * s, randf_range(1.0, 4.0), sin(a) * s),
+			randf_range(1.4, 2.6), randf_range(0.05, 0.12), 0.0, Color(0.03, 0.03, 0.03, 1.0), 9.8)
+	for i in 6:
+		smoke.emit(pos, Vector3(randf_range(-1.0, 1.0), randf_range(0.5, 1.5), randf_range(-1.0, 1.0)),
+			randf_range(0.5, 0.9), 0.35, 1.2, Color(0.75, 0.75, 0.75, 0.3), -0.2)
+	if not big:
+		return
+	for i in 3:
+		var m := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(randf_range(0.12, 0.3), 0.02, randf_range(0.05, 0.1))
+		m.mesh = bm
+		m.material_override = CarMats.vrub()
+		add_child(m)
+		m.global_position = pos + Vector3(randf_range(-0.2, 0.2), 0.0, randf_range(-0.2, 0.2))
+		var a := randf() * TAU
+		var s := randf_range(2.0, 5.0)
+		throw(m, 0.02, vel * 0.7 + Vector3(cos(a) * s, randf_range(2.0, 4.0), sin(a) * s))
+
+
+## Étincelles d'un coin qui frotte contre le mur (walls du jeu web) ; t = direction du
+## frottement (horizontale), vt = vitesse de glissement (m/s).
+func scrape(pos: Vector3, t: Vector3, vt: float) -> void:
+	spark.emit(Vector3(pos.x, arena.height_at(pos.x, pos.z) + randf_range(0.2, 0.7), pos.z),
+		Vector3(t.x * vt * 0.4 + randf_range(-1.0, 1.0), randf_range(1.0, 3.0), t.z * vt * 0.4 + randf_range(-1.0, 1.0)),
+		randf_range(0.2, 0.45), randf_range(0.05, 0.1), 0.0, Color(1.0, 0.7, 0.3, 1.0), 9.8)
+
+
+## Nuages (Weather.c) : le jeu web s'en sert comme vent pour la fumée des épaves.
+func wind() -> float:
+	if _weather == null:
+		for n in get_parent().get_children():
+			if n is Weather:
+				_weather = n
+				break
+	return _weather.c if _weather else 0.0
 
 
 func _update_debris(dt: float) -> void:
@@ -144,6 +272,19 @@ func _update_debris(dt: float) -> void:
 
 # ---------------------------------------------------------------- lumières des feux
 
+## Éclair qui décroît en dur secondes (explosion : 9 pendant 0,45 s). HQ seulement, comme le jeu web.
+func flash_light(pos: Vector3, power: float, dur: float) -> void:
+	if _hq and dur > 0.0:
+		_fls.append({"pos": pos, "i": power, "t": dur, "t0": dur})
+
+
+## Feu qui scintille pendant cette image (à rappeler à chaque _process). HQ seulement.
+func fire_light(pos: Vector3, power: float) -> void:
+	if _hq:
+		_fires.append({"pos": pos, "i": power})
+
+
+## Épaves en feu (FLP du jeu web) : les deux plus proches de la caméra.
 func _update_lights() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if burning.size() > 1 and cam:
@@ -160,4 +301,41 @@ func _update_lights() -> void:
 		var b: Dictionary = burning[i]
 		l.visible = true
 		l.global_position = b["pos"]
-		l.light_energy = float(b["power"]) * (2.2 + 0.8 * sin(t * 23.0 + i) + 0.5 * sin(t * 37.0)) * (1.1 if Weather.night else 0.6)
+		l.light_energy = float(b["power"]) * (2.2 + 0.8 * sin(t * 23.0 + i) + 0.5 * sin(t * 37.0)) * (1.8 if Weather.night else 1.1)
+
+
+## Éclairs et feux (FPL du jeu web, HQ) : les deux plus forts vus de la caméra
+## (distance divisée par la puissance) ; les feux scintillent.
+func _update_fpl(dt: float) -> void:
+	for i in range(_fls.size() - 1, -1, -1):
+		var f: Dictionary = _fls[i]
+		f["t"] = float(f["t"]) - dt
+		if float(f["t"]) <= 0.0:
+			_fls.remove_at(i)
+	var on := _hq and Quality.value("li") >= 1
+	var cam := get_viewport().get_camera_3d()
+	if not on or cam == null or (_fls.is_empty() and _fires.is_empty()):
+		for l in _fpl:
+			l.visible = false
+		return
+	var src: Array[Dictionary] = []
+	for f in _fls:
+		src.append({"pos": f["pos"], "i": float(f["i"]) * float(f["t"]) / float(f["t0"]), "fl": false})
+	for f in _fires:
+		src.append({"pos": f["pos"], "i": f["i"], "fl": true})
+	var cp := cam.global_position
+	if src.size() > 1:
+		src.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var pa: Vector3 = a["pos"]
+			var pb: Vector3 = b["pos"]
+			return Vector2(pa.x - cp.x, pa.z - cp.z).length() / maxf(float(a["i"]), 0.001) \
+				< Vector2(pb.x - cp.x, pb.z - cp.z).length() / maxf(float(b["i"]), 0.001))
+	for i in _fpl.size():
+		var l := _fpl[i]
+		if i >= src.size():
+			l.visible = false
+			continue
+		var q: Dictionary = src[i]
+		l.visible = true
+		l.global_position = q["pos"]
+		l.light_energy = float(q["i"]) * (0.75 + 0.25 * randf() if q["fl"] else 1.0)

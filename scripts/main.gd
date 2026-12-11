@@ -5,8 +5,9 @@ extends Node3D
 ## règle des 60 s (un contact avec un adversaire est obligatoire toutes les 60 s).
 ## Dégâts visuels : tôle enfoncée, pièces qui tombent, vitres, feu et fumée (car_damage.gd, fx.gd).
 ## Étape 5 : modes Classique, Fury (équipement Mad Max, mode_kit.gd) et Nawak (bonus et armes, nawak.gd).
-## Étape 6 : menus (main_menu.gd) avec le véhicule du joueur présenté dans l'arène, garage
-## (décorations livery.gd, équipements shop_kit.gd), points gagnés, pause et écran de résultats.
+## Étape 6 : menus (main_menu.gd) devant un match d'IA en direct (mode « attract » du jeu web),
+## garage avec le véhicule du joueur (décorations livery.gd, équipements shop_kit.gd), points
+## gagnés, pause et écran de résultats. Interface du match : hud.gd, commandes tactiles.
 ## Les choix et la progression sont enregistrés (save_game.gd).
 ## Étape 7 : réglages de qualité (quality.gd), sons et musique (autoload Sound), jour / nuit
 ## et météo (weather.gd).
@@ -17,8 +18,8 @@ extends Node3D
 # ---------------------------------------------------------------- réglages du match
 ## Lus dans la sauvegarde au lancement de chaque match (voir _load_prefs).
 static var arena_kind := 0           # 0 Stade, 1 Clairière, 2 Skatepark, 3 Dôme, 4 Stade XL
-static var player_car := "rc"        # voir scripts/data/vehicle_types.gd
-static var opponents := 7            # 11 au maximum (19 dans le Stade XL)
+static var player_car := "x4"        # voir scripts/data/vehicle_types.gd
+static var opponents := 7            # 3 à 11 (19 dans le Stade XL)
 static var difficulty := "medium"    # "easy", "medium" ou "hard"
 static var game_mode := "classic"    # "classic", "fury" ou "nawak"
 static var skip_menu := false        # true : lancer directement un match
@@ -35,47 +36,74 @@ const NAWAK_COLORS := [0xff2fa8, 0x39e61a, 0x00c8ff, 0xffe11a, 0xff6a13, 0xa64df
 const COLORS := [0xc2412d, 0xe0b12b, 0x2f6fa8, 0x3f7a3a, 0x7b3fa0, 0xece6d8, 0x1f8f8a, 0x9a9a96,
 	0x1d1d1f, 0x9c1e4a, 0x1d4f9c, 0x15703d]
 
-enum State { MENU, COUNT, PLAY, DEAD, END }
+## MENU : menus (match d'IA en fond ou garage) ; DEAD : le joueur est HS ; END : il a gagné ;
+## SPECT : il regarde la fin ; OVER : résultats après « Regarder la fin ».
+enum State { MENU, COUNT, PLAY, DEAD, END, SPECT, OVER }
 
 var arena: Arena
 var cars: Array[Car] = []
 var player: Car
 var cam: CarCamera
+## Préchauffage en cours derrière l'écran de chargement (Warmup) : le jeu attend.
+var _warming := false
+var _diag_t := 0.0
+## Réglage graphique changé dans les menus : préchauffage quand on arrête de le changer (s).
+var _q_warm := -1.0
 var state := State.MENU
 var count := 3.6
 var match_t := 0.0
 var winner: Car = null
 var spec_idx := 0
 
-var hud: Label
-var stats: Label
-var nohit: Label
-var big: Label
-var big_t := 0.0
-var feed_box: VBoxContainer
-var dmg_view: DamageView
-var hp_label: Label
-var pause_panel: PanelContainer
-var res_panel: PanelContainer
-var spec_bar: PanelContainer
-var spec_name: Label
+var hud: Hud
+var pause_panel: Control
+var res_panel: Control
 var ui_layer: CanvasLayer
 var gain := 0
 var _p_dq := false
 var _p_by := ""
-var touch: TouchControls
+var _last_count := 9
+var _out_t := 0.0              # temps en piste du joueur (outT du jeu web)
+var _max_hit := 0.0            # plus gros choc du joueur (km/h)
+var _rl_a := 0.0               # angle de roulis précédent du joueur (tonneau)
+var _tn_t := -9.0
+var _cam_mode := 0
 var nawak: Nawak
-var item_label: Label
 var weather: Weather
 var sun: DirectionalLight3D
-var _probe: ReflectionProbe
+var _probe: Reflections
 ## Multijoueur : ordinateur (id réseau) qui calcule chaque voiture, par indice dans cars.
 var owners: Array[int] = []
 var net := false
 
 
+## Navigateur : interface en pixels « CSS » comme le jeu web, nette sur les écrans Retina,
+## réduite sur les petits écrans (téléphone en portrait ou en paysage) pour que le plus petit
+## côté fasse au moins WEB_UI_SHORT pixels d'interface. Recalculé à chaque rotation.
+const WEB_UI_SHORT := 540.0
+
+
+static func web_scale(w: Window, dpr: float) -> void:
+	dpr = maxf(1.0, dpr)
+	var css := Vector2(w.size) / dpr
+	var k := clampf(minf(css.x, css.y) / WEB_UI_SHORT, 0.5, 1.0)
+	TouchControls.ui_k = k
+	if w.content_scale_mode != Window.CONTENT_SCALE_MODE_DISABLED:
+		w.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	if not is_equal_approx(w.content_scale_factor, dpr * k):
+		w.content_scale_factor = dpr * k
+
+
+func _on_web_resize() -> void:
+	web_scale(get_window(), DisplayServer.screen_get_scale())
+
 func _ready() -> void:
 	randomize()
+	if OS.has_feature("web"):
+		var w := get_window()
+		web_scale(w, DisplayServer.screen_get_scale())
+		if not w.size_changed.is_connected(_on_web_resize):
+			w.size_changed.connect(_on_web_resize)
 	Car.sim_t = 0.0
 	net = Net.game != null and skip_menu
 	if Net.game != null and not net:
@@ -102,55 +130,185 @@ func _load_prefs() -> void:
 	arena_kind = clampi(int(SaveGame.pref("arena")), 0, 4)
 	player_car = SaveGame.pref("vehicle")
 	if not VehicleTypes.TYPES.has(player_car):
-		player_car = "rc"
+		player_car = "x4"
 	opponents = int(SaveGame.pref("opponents"))
 	difficulty = SaveGame.pref("difficulty")
 
 
 # ---------------------------------------------------------------- menus (étape 6)
 
+## Écran de chargement à montrer au prochain chargement des menus (changement d'arène ou de
+## matériaux) : titre et nom. Au tout premier lancement : « Chargement » et le nom de l'arène.
+static var load_title := ""
+static var load_name := ""
+static var _launched := false
+
 var menu: MainMenu
+## Menus : match d'IA en fond (« attract » du jeu web : 7 bots, 12 dans le Stade XL, il
+## recommence 4 s après la fin). Au garage : le véhicule du joueur seul (_show_car).
+var attract := false
+var _attract_t := 0.0
+var _attract_mode := ""
 var _show_car: Car
 var _orbit := 0.0
+var _mcam: Camera3D
+var _mc_pos := Vector3(0.0, 30.0, -60.0)
+var _mc_look := Vector3.ZERO
 
 
-## Menus devant l'arène, avec le véhicule du joueur qui tourne lentement.
+## Menus devant l'arène, avec un match d'IA en fond (ou le véhicule du joueur au garage).
 func _show_menu() -> void:
+	Diag.note("menu", 0)
 	Sound.match_end()
-	arena = Arena.new()
-	arena.setup(arena_kind)
-	add_child(arena)
+	var title := load_title
+	var sub := load_name
+	if title == "" and not _launched:
+		title = "Chargement"
+		sub = Arena.TITLES[arena_kind]
+	load_title = ""
+	load_name = ""
+	_launched = true
+	var ld: LoadingScreen = null
+	if title != "":
+		var ll := CanvasLayer.new()
+		ll.layer = 10
+		add_child(ll)
+		ld = LoadingScreen.new(title, sub)
+		ll.add_child(ld)
+		ld.set_progress(0.05)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	var ar := Arena.new()
+	ar.setup(arena_kind)
+	add_child(ar)
+	if ld:
+		ld.set_progress(0.5)
+		await get_tree().process_frame
+	arena = ar
 	_build_environment()
 	var fx := Fx.new(arena)
 	fx.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(fx)
-	var c3 := Camera3D.new()
-	c3.name = "CameraMenu"
-	c3.fov = 50.0
-	c3.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(c3)
-	c3.make_current()
-	_build_showroom()
+	_mcam = Camera3D.new()
+	_mcam.name = "CameraMenu"
+	_mcam.fov = 60.0
+	_mcam.far = 600.0
+	_mcam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(_mcam)
+	_mcam.make_current()
+	if ld:
+		ld.set_progress(0.75)
+		await get_tree().process_frame
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	menu = MainMenu.new()
 	layer.add_child(menu)
-	menu.showroom_changed.connect(_build_showroom)
-	menu.quality_changed.connect(apply_quality)
+	menu.showroom_changed.connect(_menu_scene)
+	menu.quality_changed.connect(func() -> void:
+		apply_quality()
+		_q_warm = 0.6)
 	menu.weather_changed.connect(weather.start)
 	menu.night_changed.connect(func() -> void:
 		MainMenu.start_screen = "set"
+		get_tree().reload_current_scene())
+	menu.reload_with.connect(func(t: String, n: String) -> void:
+		load_title = t
+		load_name = n
+		MainMenu.start_screen = menu.screen
 		get_tree().reload_current_scene())
 	menu.quit_game.connect(func() -> void: get_tree().quit())
 	menu.start.connect(func() -> void:
 		skip_menu = true
 		get_tree().reload_current_scene())
+	_menu_scene()
+	if ld:
+		# Préchauffage (shaders, lumières, particules…) avant que l'écran de chargement s'efface.
+		_warming = true
+		await Warmup.run(self, _mcam, ld, 0.8, 0.99)
+		_warming = false
+		ld.finish()
 
 
-func _build_showroom() -> void:
+## Changement de qualité (sauf Matériaux, qui recharge les menus) : court écran de chargement
+## et préchauffage, pour que rien ne saccade ensuite.
+func _quality_warmup() -> void:
+	var ll := CanvasLayer.new()
+	ll.layer = 10
+	add_child(ll)
+	var ld := LoadingScreen.new("Qualité", "Réglages graphiques")
+	ll.add_child(ld)
+	ld.set_progress(0.1)
+	_warming = true
+	await get_tree().process_frame
+	await Warmup.run(self, _mcam, ld, 0.1, 0.99)
+	_warming = false
+	ld.finish()
+	await get_tree().create_timer(1.0).timeout
+	ll.queue_free()
+
+
+## Fond des menus : le garage montre le véhicule du joueur, les autres écrans un match d'IA
+## (relancé si le mode de jeu a changé, comme setMode du jeu web).
+func _menu_scene() -> void:
+	if arena == null:
+		return
 	_load_prefs()
-	if _show_car:
-		_show_car.queue_free()
+	if menu and menu.screen == "garage":
+		_show_garage()
+	elif not attract or _attract_mode != game_mode:
+		_new_attract()
+
+
+## Retire les voitures du match en cours (clearMatch du jeu web) : effets, objets Nawak et
+## accessoires de l'arène sont remis à neuf si un match d'IA tournait.
+func _clear_cars() -> void:
+	var dirty := attract and not cars.is_empty()
+	for c in cars:
+		if is_instance_valid(c):
+			c.queue_free()
+	cars.clear()
+	owners.clear()
+	player = null
+	_show_car = null
+	winner = null
+	if nawak:
+		nawak.queue_free()
+		nawak = null
+	if dirty:
+		var old := Fx.inst
+		var fx := Fx.new(arena)
+		fx.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(fx)
+		if old:
+			old.queue_free()
+		if arena.props:
+			arena.props.queue_free()
+			arena.props = ArenaProps.new(arena)
+			arena.add_child(arena.props)
+		if arena.has_method("clear_marks"):
+			arena.call("clear_marks")      # traces au sol (si l'arène en garde)
+	Car.sim_t = 0.0
+
+
+## Match d'IA des menus (newMatch(true) du jeu web).
+func _new_attract() -> void:
+	_clear_cars()
+	attract = true
+	_attract_mode = game_mode
+	_attract_t = 0.0
+	_spawn_cars(true)
+	if game_mode == "nawak":
+		_add_nawak(true)
+	weather.start()
+	weather.running = true
+
+
+## Garage : le véhicule du joueur, immobile au centre de l'arène (showGarage du jeu web).
+func _show_garage() -> void:
+	_clear_cars()
+	attract = false
+	_attract_mode = ""
+	weather.running = false
 	var car := Car.new()
 	car.is_player = true
 	var liv := Livery.player(game_mode, player_car)
@@ -159,32 +317,68 @@ func _build_showroom() -> void:
 	ShopKit.build(car, Livery.player_kit(game_mode), liv)
 	car.hold = true
 	add_child(car)
-	var x := 0.0
-	var z := -arena.data.half_z * 0.45
-	car.global_transform = Transform3D(Basis(Vector3.UP, PI * 0.15), Vector3(x, arena.height_at(x, z) + 0.15, z))
+	car.global_transform = Transform3D(Basis(Vector3.UP, 0.5), Vector3(0.0, arena.height_at(0.0, 0.0) + 0.15, 0.0))
 	car.reset_physics_interpolation()
 	_show_car = car
+	cars.append(car)
 
 
+## Caméra des menus (updCam du jeu web) : orbite lente au-dessus de l'arène (rayon 75 x 56 m,
+## hauteur 31 m, x 1,6 dans le Stade XL, 0,07 rad/s) ; au garage, orbite autour du véhicule
+## (rayon L x 0,72 + 3,8 m, 0,22 rad/s), décalée pour le montrer à droite du menu.
 func _menu_camera(dt: float) -> void:
-	var cam3 := get_node_or_null("CameraMenu") as Camera3D
-	if cam3 == null or _show_car == null or not is_instance_valid(_show_car):
+	if _mcam == null or arena == null:
 		return
-	_orbit += dt * 0.18
-	var t: Dictionary = VehicleTypes.TYPES[_show_car.type_id]
-	var r := float(t["L"]) * 1.05 + 4.0
-	var c := _show_car.global_position + Vector3(0.0, float(t["H"]) * 0.6 + 0.4, 0.0)
-	cam3.global_position = c + Vector3(sin(_orbit) * r, 1.2 + float(t["H"]) * 0.8, cos(_orbit) * r)
-	cam3.look_at(c, Vector3.UP)
-	# Le véhicule est montré dans la moitié droite de l'écran, à côté du menu.
-	cam3.h_offset = -r * 0.4
+	var vp := get_viewport().get_visible_rect().size
+	var tp: Vector3
+	var lp: Vector3
+	var k: float
+	var f := _show_car if (_show_car and is_instance_valid(_show_car)) else null
+	if f == null:
+		_orbit += dt * 0.07
+		var s := 1.6 if arena.kind == Arena.STADE_XL else 1.0
+		tp = Vector3(sin(_orbit) * 75.0 * s, 31.0 * s, cos(_orbit) * 56.0 * s)
+		lp = Vector3.ZERO
+		k = 1.0 - exp(-dt * 1.5)
+	else:
+		_orbit += dt * 0.22
+		var t: Dictionary = VehicleTypes.TYPES[f.type_id]
+		var r := float(t["L"]) * 0.72 + 3.8
+		var a := _orbit + 0.7
+		var off := r * 0.42 if vp.x > 700.0 else 0.0
+		var c := f.global_position
+		tp = Vector3(c.x + sin(a) * r, c.y + 1.3 + float(t["H"]), c.z + cos(a) * r)
+		lp = Vector3(c.x - cos(a) * off, c.y + float(t["ride"]) + float(t["H"]) * 0.5, c.z + sin(a) * off)
+		tp.y = maxf(tp.y, arena.height_at(tp.x, tp.z) + 1.3)
+		k = 1.0 - exp(-dt * 5.0)
+	_mc_pos += (tp - _mc_pos) * k
+	_mc_look += (lp - _mc_look) * minf(1.0, k * 1.5)
+	_mcam.fov = 74.0 if vp.y > vp.x else 60.0
+	_mcam.global_position = _mc_pos
+	if _mc_pos.distance_to(_mc_look) > 0.01:
+		_mcam.look_at(_mc_look, Vector3.UP)
 
 
 func _start_match() -> void:
+	Diag.note("chargement de la partie (arène %d, matériaux %d, textures %d)" % [arena_kind, Quality.level(), Quality.value("tx")], 1)
 	state = State.COUNT
-	arena = Arena.new()
-	arena.setup(arena_kind)
-	add_child(arena)
+	# Écran de chargement : construction de l'arène et des voitures puis préchauffage
+	# (Warmup), pour que le match ne saccade pas à ses premières secondes.
+	_warming = true
+	var ll := CanvasLayer.new()
+	ll.layer = 10
+	add_child(ll)
+	var ld := LoadingScreen.new("Chargement", Arena.TITLES[arena_kind])
+	ll.add_child(ld)
+	ld.set_progress(0.05)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var ar := Arena.new()
+	ar.setup(arena_kind)
+	add_child(ar)
+	ld.set_progress(0.35)
+	await get_tree().process_frame
+	arena = ar
 	_build_environment()
 	# Particules, débris et lumières des feux (étape 3) ; déplacés à chaque image, sans interpolation.
 	var fx := Fx.new(arena)
@@ -192,36 +386,51 @@ func _start_match() -> void:
 	add_child(fx)
 	_spawn_cars()
 	if game_mode == "nawak":
-		nawak = Nawak.new(arena)
-		nawak.cars = cars
-		nawak.message.connect(_feed)
-		add_child(nawak)
+		_add_nawak(false)
 
 	cam = CarCamera.new()
 	cam.target = player
 	cam.arena = arena
 	add_child(cam)
 	cam.make_current()
+	# La vue choisie est gardée d'un match à l'autre (clé « cam » du jeu web).
+	cam.mode = 0 if no_save else clampi(int(SaveGame.pref("cam")), 0, 3)
+	_cam_mode = cam.mode
+	player.set_interior_visible(cam.mode == 3)
 
 	_build_ui()
+	ld.set_progress(0.55)
+	await get_tree().process_frame
+	await Warmup.run(self, cam, ld, 0.55, 0.99)
+	_warming = false
+	ld.finish()
+	Diag.note("partie lancée")
 	if net:
-		_big("En attente des autres joueurs…", 0.0, 40)
+		hud.wait("En attente des autres joueurs…")
 		Net.match_loaded(self)
-	else:
-		_big("3")
-		Sound.beep(440)
 	Sound.match_start(cars, player)
 	weather.running = true
-	weather.message.connect(_feed)
+	weather.message.connect(func(t: String) -> void:
+		if state == State.PLAY:
+			_feed(t, false))
+
+
+func _add_nawak(demo: bool) -> void:
+	nawak = Nawak.new(arena)
+	nawak.cars = cars
+	nawak.demo = demo
+	nawak.message.connect(_feed)
+	add_child(nawak)
 
 
 # ---------------------------------------------------------------- mise en place
 
-func _spawn_cars() -> void:
-	if net:
+## Voitures du match. demo : match d'IA des menus (pas de joueur, départ immédiat).
+func _spawn_cars(demo := false) -> void:
+	if net and not demo:
 		_spawn_net()
 		return
-	var n := clampi(opponents, 1, arena.data.max_cars - 1) + 1
+	var n := (12 if arena.kind == Arena.STADE_XL else 7) if demo else clampi(opponents, 1, arena.data.max_cars - 1) + 1
 	var ids: Array = VehicleTypes.TYPES.keys()
 	var pool: Array = []
 	while pool.size() < n:
@@ -234,15 +443,16 @@ func _spawn_cars() -> void:
 	var cols := (FURY_COLORS if fury else (NAWAK_COLORS if game_mode == "nawak" else COLORS)).duplicate()
 	cols.shuffle()
 	for i in n:
-		var is_p := i == 0
+		var is_p := i == 0 and not demo
+		var j := i if demo else i - 1          # rang parmi les adversaires
 		var car := Car.new()
 		car.is_player = is_p
 		car.difficulty = difficulty
 		var pname: String = SaveGame.profile()["name"] if not no_save else ""
-		car.driver_name = (pname if pname != "" else "Toi") if is_p else names[(i - 1) % names.size()] + (" Jr" if i > names.size() else "")
+		car.driver_name = (pname if pname != "" else "Toi") if is_p else names[j % names.size()] + (" Jr" if j >= names.size() else "")
 		var id: String = player_car if is_p else pool[i]
 		# Décoration : celle du garage pour le joueur, au hasard pour les autres (étape 6).
-		var liv := Livery.player(game_mode, id) if is_p and not no_save else Livery.random(game_mode, int(cols[(i - 1) % cols.size()]))
+		var liv := Livery.player(game_mode, id) if is_p and not no_save else Livery.random(game_mode, int(cols[j % cols.size()]))
 		car.setup(id, arena, Shop.color(liv["base"]), game_mode)
 		Livery.apply(car, liv, (SaveGame.cust(game_mode)["num"] if not no_save else 1) if is_p else randi_range(2, 98))
 		if is_p and not no_save:
@@ -255,10 +465,9 @@ func _spawn_cars() -> void:
 			car.pw *= 1.25
 		if not is_p:
 			car.ai = AIDriver.new(car, arena, difficulty)
-		car.hold = true
+		car.hold = not demo
+		car.demo = demo
 		add_child(car)
-		if not is_p:
-			car.add_name_label()
 		# Placés en cercle, tournés vers le centre (comme le jeu web).
 		var ang := -PI * 0.5 + float(i) / n * TAU
 		var x := cos(ang) * arena.data.half_x * 0.7
@@ -290,7 +499,8 @@ func _spawn_net() -> void:
 			var e: Dictionary = info["lv"][game_mode]
 			var liv: Dictionary = e["liv"]
 			car.is_player = own == me
-			car.difficulty = "medium"
+			# Chaque joueur garde la difficulté choisie sur son ordinateur (comme le jeu web).
+			car.difficulty = (str(SaveGame.pref("difficulty")) if not no_save else difficulty) if car.is_player else "medium"
 			car.driver_name = info["n"]
 			car.setup(info["ty"], arena, Shop.color(liv["base"]), game_mode)
 			Livery.apply(car, liv, e["num"])
@@ -314,8 +524,6 @@ func _spawn_net() -> void:
 			car.ai = AIDriver.new(car, arena, difficulty)
 		car.hold = true
 		add_child(car)
-		if not car.is_player:
-			car.add_name_label()
 		var ang := -PI * 0.5 + float(i) / n * TAU
 		var x := cos(ang) * arena.data.half_x * 0.7
 		var z := sin(ang) * arena.data.half_z * 0.64
@@ -330,7 +538,7 @@ func _spawn_net() -> void:
 
 
 func _on_net_message(t: String) -> void:
-	if feed_box:
+	if hud:
 		_feed(t, false)
 
 
@@ -386,82 +594,75 @@ func _exit_tree() -> void:
 func _build_environment() -> void:
 	Quality.far = false
 	var env := Environment.new()
-	var sky_mat := PanoramaSkyMaterial.new()
-	sky_mat.panorama = preload("res://assets/textures/sky_day.jpg")
+	# Ciel (shaders/sky.gdshader) : photos de ciels réels selon la météo et l'heure (données par
+	# weather.gd), éclairs, sans tonemap ni brouillard.
+	var sky_mat := ShaderMaterial.new()
+	sky_mat.shader = preload("res://shaders/sky.gdshader")
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
+	sky.process_mode = Sky.PROCESS_MODE_QUALITY      # pas de recalcul de ses reflets (inutiles) à chaque image
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	# Hémisphère du jeu web : couleur ambiante + deux lumières (weather.gd). Pas de reflets du
+	# ciel : comme l'envMap du jeu web, ils viennent de la sonde (Reflections), et pas pour tous.
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	# ACES de three.js r128 : avec ce blanc, l'exposition 1 de Godot = toneMappingExposure 1,08.
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.08
+	env.tonemap_white = Weather.TONEMAP_WHITE
+	env.tonemap_exposure = 1.0
+	# Brouillard linéaire du jeu web (couleur et distances : weather.gd), sans effet sur le ciel.
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = Color("4a3426")
-	env.fog_depth_begin = 150.0
-	env.fog_depth_end = 430.0
-	var dome := arena != null and arena.kind == Arena.DOME
-	if dome:
-		# Arène couverte : la lumière vient des lampes du plafond, le ciel est caché.
-		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Color("bab6ae")
-		env.ambient_light_energy = 0.55
-		env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-		env.fog_light_color = Color("141210")
-		env.fog_depth_begin = 120.0
-		env.tonemap_exposure = 1.1
-	if arena and arena.kind == Arena.STADE_XL:
-		env.fog_depth_begin = 220.0
-		env.fog_depth_end = 600.0
+	env.fog_density = 1.0
+	env.fog_depth_curve = 1.0
+	env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
 	we.environment = env
 	add_child(we)
 
+	# Soleil : une seule carte d'ombre comme le jeu web (±56 m autour de la voiture suivie,
+	# ±118 m sans voiture) ; ici, la carte couvre ce que voit la caméra jusqu'à la même distance.
 	sun = DirectionalLight3D.new()
 	sun.name = "Soleil"
-	add_child(sun)
-	# Même direction de soleil que le jeu web.
-	var sun_dir := Vector3(-14.0, 95.0, -9.0) if dome else Vector3(-0.53, 0.73, -0.36)
-	sun.look_at_from_position(Vector3.ZERO, -sun_dir.normalized(), Vector3.UP)
-	sun.light_energy = 1.25
-	sun.light_color = Color(1.0, 0.95, 0.86)
+	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 90.0
-	if dome:
-		sun.light_color = Color(1.0, 0.95, 0.89)
-		sun.light_energy = 0.95
-	# Nuit et météo (étape 7).
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	var xl := arena != null and arena.kind == Arena.STADE_XL
+	sun.directional_shadow_max_distance = (118.0 * (1.6 if xl else 1.0) * 1.6) if state == State.MENU else 66.0
+	add_child(sun)
+	# Lumières, brouillard, ciel, nuit, météo, projecteurs et phares (étape 7).
 	weather = Weather.new(arena, env, sun, sky_mat)
 	add_child(weather)
+	# Le sol reçoit les ombres mais n'en fait pas (comme dans le jeu web).
+	var sol := arena.get_node_or_null("Sol") as GeometryInstance3D
+	if sol:
+		sol.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(RenderAdapt.new())
 	apply_quality()
 
 
-## Réglages de qualité qui s'appliquent tout de suite (résolution, ombres, reflets).
-## Public, décors et textures sont lus à la construction de l'arène (au prochain match).
+## Réglages de qualité qui s'appliquent tout de suite (résolution, anticrénelage, ombres, reflets,
+## éclairages). Public, décors, textures et matériaux sont lus à la construction (au prochain match).
 func apply_quality() -> void:
 	Quality.apply_viewport(get_viewport(), sun)
-	var env := (find_child("WorldEnvironment", false, false) as WorldEnvironment)
-	var e: Environment = env.environment if env else null
-	var rf := Quality.value("rf")
+	var we := find_child("WorldEnvironment", false, false) as WorldEnvironment
+	var e: Environment = we.environment if we else null
+	# Les reflets du ciel ne servent pas (voir Reflections) : le plus petit calcul possible.
 	if e and e.sky:
-		e.sky.radiance_size = [Sky.RADIANCE_SIZE_64, Sky.RADIANCE_SIZE_128, Sky.RADIANCE_SIZE_256][rf]
-	# Reflets « Nets » et « Ultra » : l'arène se reflète sur les voitures (une seule capture).
-	var dome := arena.kind == Arena.DOME
-	if rf >= 1 and not dome:
-		if _probe == null:
-			_probe = ReflectionProbe.new()
-			_probe.update_mode = ReflectionProbe.UPDATE_ONCE
-			_probe.size = Vector3(arena.data.half_x * 2.0 + 90.0, 60.0, arena.data.half_z * 2.0 + 90.0)
-			_probe.position = Vector3(0.0, 4.0, 0.0)
-			_probe.max_distance = 400.0
-			_probe.mesh_lod_threshold = 4.0
-			add_child(_probe)
-		_probe.box_projection = rf >= 2
-	elif _probe:
+		e.sky.radiance_size = Sky.RADIANCE_SIZE_32
+	if weather == null:
+		return
+	# Reflets (envMap du jeu web) : cube peint ou capture de l'arène selon le réglage, recréés
+	# (donc recapturés) à chaque changement de qualité.
+	if _probe:
 		_probe.queue_free()
-		_probe = null
+	_probe = Reflections.new(arena, weather.env_cube)
+	add_child(_probe)
+	Reflections.tag.call_deferred(self, arena)
+	weather.apply_quality()
+
 
 static func _label(fs: int, outline := 6) -> Label:
 	var l := Label.new()
@@ -476,78 +677,14 @@ func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	ui_layer = layer
-
-	hud = _label(20)
-	hud.position = Vector2(16, 12)
+	hud = Hud.new(self)
 	layer.add_child(hud)
-
-	stats = _label(20)
-	stats.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_place(stats, -416, 12, -16, 80)
-	layer.add_child(stats)
-
-	dmg_view = DamageView.new()
-	dmg_view.car = player
-	dmg_view.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_place(dmg_view, 20, -150, 86, -40)
-	layer.add_child(dmg_view)
-	hp_label = _label(22)
-	hp_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_place(hp_label, 96, -110, 300, -40)
-	layer.add_child(hp_label)
-
-	nohit = _label(30, 8)
-	nohit.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	nohit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(nohit, -400, 70, 400, 120)
-	nohit.add_theme_color_override("font_color", Color(1.0, 0.42, 0.25))
-	layer.add_child(nohit)
-
-	feed_box = VBoxContainer.new()
-	feed_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_place(feed_box, -400, 120, 400, 400)
-	feed_box.alignment = BoxContainer.ALIGNMENT_BEGIN
-	feed_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(feed_box)
-
-	big = _label(72, 12)
-	big.set_anchors_preset(Control.PRESET_FULL_RECT)
-	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	big.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	layer.add_child(big)
-
+	hud.camera_pressed.connect(cam.next_mode)
+	hud.pause_pressed.connect(_toggle_pause)
+	hud.spec_next.connect(_spectate_next)
+	hud.spec_quit.connect(_spec_quit)
 	_build_pause()
 	layer.add_child(pause_panel)
-
-	# Barre du spectateur (après « Regarder la fin »).
-	spec_bar = PanelContainer.new()
-	spec_bar.theme = UiTheme.theme()
-	spec_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	spec_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	spec_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	spec_bar.offset_bottom = -14
-	var sh := HBoxContainer.new()
-	sh.add_theme_constant_override("separation", 10)
-	spec_name = UiTheme.label("Spectateur", 18)
-	spec_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	sh.add_child(spec_name)
-	sh.add_child(UiTheme.button("Suivant (Tab)", _spectate_next, 17, 42))
-	sh.add_child(UiTheme.button("Résultats", func() -> void: _show_results("end" if state == State.END else "out"), 17, 42))
-	spec_bar.add_child(sh)
-	spec_bar.visible = false
-	layer.add_child(spec_bar)
-
-	item_label = _label(24)
-	item_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_place(item_label, 20, -200, 520, -160)
-	item_label.visible = game_mode == "nawak"
-	layer.add_child(item_label)
-
-	touch = TouchControls.new()
-	layer.add_child(touch)
-	touch.camera_pressed.connect(cam.next_mode)
-	touch.pause_pressed.connect(_toggle_pause)
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS   # l'interface reste active pendant la pause
 
 
@@ -561,27 +698,21 @@ static func _place(c: Control, l: float, t: float, r: float, b: float) -> void:
 
 # ---------------------------------------------------------------- messages
 
-## Gros texte au centre de l'écran. dur = 0 : reste affiché.
-func _big(text: String, dur := 1.2, fs := 72) -> void:
-	big.text = text
-	big.add_theme_font_size_override("font_size", fs)
-	big_t = dur if dur > 0.0 else 1e9
+## Gros texte au centre de l'écran (animation d'1 s, comme big() du jeu web).
+func _big(text: String, _dur := 1.0, _fs := 110) -> void:
+	if hud:
+		hud.big(text)
 
 
-## Ligne de message en haut (éliminations, pneus...). hot = concerne le joueur.
+## Ligne de message en haut (éliminations, pneus...). hot = concerne le joueur (pilule orange).
 func _feed(text: String, hot := false) -> void:
-	var l := _label(22)
-	l.text = text
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if hot:
-		l.add_theme_color_override("font_color", Color(1.0, 0.75, 0.3))
-	feed_box.add_child(l)
-	if feed_box.get_child_count() > 5:
-		feed_box.get_child(0).queue_free()
-	get_tree().create_timer(4.5).timeout.connect(l.queue_free)
+	if hud:
+		hud.feed(text, hot)
 
 
 func _on_eliminated(c: Car, by: Car, dq: bool) -> void:
+	if state == State.MENU:
+		return                  # match d'IA des menus : ni message ni public
 	var msg: String
 	if dq:
 		msg = "Disqualifié : aucun contact en 60 s" if c.is_player else "%s disqualifié (aucun contact)" % c.driver_name
@@ -596,31 +727,46 @@ func _on_eliminated(c: Car, by: Car, dq: bool) -> void:
 		msg = "Moteur HS !" if c.is_player else "%s est HS" % c.driver_name
 	_feed(msg, c.is_player or (by != null and by.is_player and not dq))
 	arena.cheer(1.0)
+	if Pyro.inst: Pyro.inst.knockout(not c.is_player, by != null and by.is_player)   # flammes, confettis, feux d'artifice
 	if c.is_player:
 		_p_dq = dq
 		_p_by = by.driver_name if by else ""
 	if c.is_player and state == State.PLAY:
+		# La caméra reste sur l'épave ; résultats 1,8 s plus tard (playerOut du jeu web).
 		player.place = _alive_count() + 1
+		_out_t = match_t
 		state = State.DEAD
-		_big("HS !", 2.0)
-		get_tree().create_timer(2.0).timeout.connect(func() -> void:
-			_spectate_next()
-			if state == State.DEAD:
-				_show_results("out"))
+		_big("HS !")
+		get_tree().create_timer(1.8, false).timeout.connect(_dead_results)
+
+
+func _dead_results() -> void:
+	if state == State.DEAD:
+		_show_results("out")
 
 
 # ---------------------------------------------------------------- boucle de jeu
 
 func _toggle_pause() -> void:
+	if get_tree().paused:
+		get_tree().paused = false
+		pause_panel.visible = false
+		return
 	if res_panel and res_panel.visible:
 		return
-	if net:
-		pause_panel.visible = not pause_panel.visible       # en ligne, le match continue
-	else:
-		get_tree().paused = not get_tree().paused
-		pause_panel.visible = get_tree().paused
-	if pause_panel.visible:
-		(pause_panel.find_child("Reprendre", true, false) as Button).grab_focus()
+	if not [State.PLAY, State.COUNT, State.SPECT, State.DEAD, State.END].has(state):
+		return
+	# En ligne aussi, la pause fige la voiture du joueur (comme le jeu web).
+	get_tree().paused = true
+	pause_panel.visible = true
+	hud.touch.release()
+
+
+## Pause automatique quand la fenêtre du jeu perd le focus (visibilitychange du jeu web).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and pause_panel and not get_tree().paused \
+			and [State.PLAY, State.COUNT, State.SPECT].has(state):
+		_toggle_pause()
 
 
 func _to_menu(screen := "home") -> void:
@@ -636,116 +782,177 @@ func _to_menu(screen := "home") -> void:
 
 func _replay() -> void:
 	if net:
-		_to_menu("mp")             # en ligne, l'hôte relance depuis le salon
+		_to_menu("mp")             # en ligne, on relance depuis le salon
 		return
 	get_tree().paused = false
 	skip_menu = true
 	get_tree().reload_current_scene()
 
 
-## Panneau centré (pause, résultats).
-func _panel() -> PanelContainer:
-	var p := PanelContainer.new()
-	p.theme = UiTheme.theme()
-	p.set_anchors_preset(Control.PRESET_CENTER)
-	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	p.grow_vertical = Control.GROW_DIRECTION_BOTH
-	p.custom_minimum_size = Vector2(460, 0)
-	p.visible = false
-	return p
+## Voile sombre plein écran avec un panneau centré (.ov2 et .panel du jeu web).
+func _overlay(panel_w := 440.0) -> Array:
+	var ov := ColorRect.new()
+	ov.color = Color(12 / 255.0, 9 / 255.0, 6 / 255.0, 0.66)
+	ov.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ov.theme = UiTheme.theme()
+	ov.visible = false
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ov.add_child(cc)
+	var p := UiBox.make(Color("2c2117"), Color("1c150f"), UiTheme.LINE, 2.0, 16.0, Vector4(20, 18, 20, 18))
+	p.shadow_dy = 14.0
+	p.shadow_blur = 40.0
+	p.shadow_col = Color(0, 0, 0, 0.45)
+	p.custom_minimum_size = Vector2(panel_w, 0)
+	cc.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	p.add_child(v)
+	return [ov, v]
+
+
+static func _gap(h: float) -> Control:
+	var g := Control.new()
+	g.custom_minimum_size = Vector2(0, h)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return g
+
+
+## Bouton des panneaux (.btns button du jeu web) ; pri = bouton principal orange.
+static func _pbtn(text: String, cb: Callable, pri := false) -> Button:
+	var b: Button
+	if pri:
+		b = UiTheme.button(text, cb, 21, 48)
+		b.add_theme_font_override("font", UiTheme.anton())
+		b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.ORG, Color(0, 0, 0, 0), 0, 12))
+		b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.ORG.lightened(0.08), Color(0, 0, 0, 0), 0, 12))
+		b.add_theme_stylebox_override("pressed", UiTheme.box(UiTheme.ORG.darkened(0.05), Color(0, 0, 0, 0), 0, 12))
+		for k in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+			b.add_theme_color_override(k, UiTheme.DARK)
+	else:
+		b = UiTheme.button(text, cb, 18, 48)
+		b.add_theme_stylebox_override("normal", UiTheme.box(Color("3a2d20"), Color(0, 0, 0, 0), 0, 12))
+		b.add_theme_stylebox_override("hover", UiTheme.box(Color("45352a"), Color(0, 0, 0, 0), 0, 12))
+		b.add_theme_stylebox_override("pressed", UiTheme.box(Color("4a3826"), Color(0, 0, 0, 0), 0, 12))
+	b.custom_minimum_size.x = 120
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return b
+
+
+## Rangée de boutons (8 px d'écart, chacun s'élargit).
+static func _btn_row(btns: Array) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	for b in btns:
+		h.add_child(b)
+	return h
 
 
 func _build_pause() -> void:
-	pause_panel = _panel()
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	v.add_child(UiTheme.title("Pause", 44))
-	v.add_child(UiTheme.label("Le moteur tourne encore.", 18, UiTheme.SOFT))
-	var b := UiTheme.cta("Reprendre", _toggle_pause, 24, 52)
+	var o := _overlay()
+	pause_panel = o[0]
+	var v: VBoxContainer = o[1]
+	v.add_child(UiTheme.title("Pause", 46, true))
+	v.add_child(_gap(6))
+	v.add_child(UiTheme.label("Le moteur tourne encore.", 17, UiTheme.SOFT))
+	v.add_child(_gap(12))
+	var b := _pbtn("Reprendre", _toggle_pause, true)
 	b.name = "Reprendre"
-	v.add_child(b)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	for k in ["sounds", "music"]:
-		var bt := UiTheme.button("", func() -> void: pass, 18, 46)
-		bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var upd := func() -> void:
-			bt.text = ("Sons : " if k == "sounds" else "Musique : ") + ("oui" if SaveGame.pref(k) else "non")
-		upd.call()
-		bt.pressed.connect(func() -> void:
-			SaveGame.set_pref(k, not SaveGame.pref(k))
-			Sound.set_sounds(SaveGame.pref("sounds"))
-			Sound.set_music(SaveGame.pref("music"))
-			upd.call())
-		row.add_child(bt)
-	v.add_child(row)
-	v.add_child(UiTheme.button("Abandonner (retour au menu)", func() -> void: _to_menu(), 18, 46))
-	pause_panel.add_child(v)
+	var mus := _pbtn("", Controls.toggle_music)
+	var snd := _pbtn("", func() -> void: pass)
+	snd.pressed.connect(func() -> void:
+		SaveGame.set_pref("sounds", not SaveGame.pref("sounds"))
+		Sound.set_sounds(SaveGame.pref("sounds"))
+		_pause_labels(mus, snd))
+	_pause_labels(mus, snd)
+	Controls.music_toggled.connect(_pause_labels.bind(mus, snd))
+	v.add_child(_btn_row([b, mus, snd]))
+	v.add_child(_gap(8))
+	v.add_child(_btn_row([_pbtn("Abandonner", func() -> void: _to_menu())]))
 
 
-## Écran de fin : kind = "win" (victoire), "out" (le joueur est HS), "end" (match terminé).
+func _pause_labels(mus: Button, snd: Button) -> void:
+	mus.text = "Musique : " + ("oui" if SaveGame.pref("music") else "non")
+	snd.text = "Sons : " + ("oui" if SaveGame.pref("sounds") else "non")
+
+
+## Écran de fin (showRes du jeu web) : kind = "win" (victoire), "out" (le joueur est HS),
+## "final" (fin du match regardée après être sorti).
 func _show_results(kind: String) -> void:
+	if player == null:
+		return
 	if res_panel:
 		res_panel.queue_free()
-	spec_bar.visible = false
-	res_panel = _panel()
-	res_panel.custom_minimum_size = Vector2(500, 0)
+	hud.set_results(true)
+	var tot := cars.size()
+	var o := _overlay()
+	res_panel = o[0]
 	ui_layer.add_child(res_panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	var title := "Vainqueur !"
-	var sub := "Dernier véhicule encore capable de rouler."
-	if kind == "out":
-		title = "Disqualifié" if _p_dq else "HS !"
-		sub = "Aucun contact en 60 s." if _p_dq else ("Détruit par %s." % _p_by if _p_by != "" else "Ton moteur a lâché.")
-	elif kind == "end":
-		title = "%s gagne" % winner.driver_name if winner else "Match terminé"
-		sub = "Tu finis %de sur %d." % [player.place, cars.size()] if player.place > 1 else sub
-	v.add_child(UiTheme.title(title, 44))
-	v.add_child(UiTheme.label(sub, 18, UiTheme.SOFT))
+	ui_layer.move_child(pause_panel, -1)
+	var v: VBoxContainer = o[1]
+	v.add_child(UiTheme.title("Vainqueur !" if kind == "win" else "Hors course", 46, true))
+	var sub := "Dernier véhicule en état de rouler, sur %d." % tot if kind == "win" else "Classé %de sur %d." % [player.place, tot]
+	if kind == "final" and winner and winner != player:
+		sub += " %s remporte le derby." % winner.driver_name
+	var sl := UiTheme.label(sub, 17, UiTheme.SOFT)
+	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(_gap(6))
+	v.add_child(sl)
+	v.add_child(_gap(12))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
-	var place := "%d / %d" % [player.place, cars.size()] if player.place > 0 else "en course"
-	for e in [["Place", place], ["Éliminations", str(player.kills)], ["Dégâts infligés", str(roundi(player.dealt))],
-			["Temps", "%d:%02d" % [int(match_t) / 60, int(match_t) % 60]]]:
-		var cell := VBoxContainer.new()
+	var t := _out_t if _out_t > 0.0 else match_t
+	for e in [["Temps en piste", Hud.fmt(t)], ["Points de dégâts", str(roundi(player.dealt))],
+			["Éliminations", str(player.kills)], ["Plus gros choc", "%d km/h" % roundi(_max_hit)]]:
+		var cell := PanelContainer.new()
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cell.add_child(UiTheme.label(e[0], 15, UiTheme.SOFT))
-		var val := UiTheme.label(e[1], 26)
-		val.add_theme_font_override("font", UiTheme.title_font())
-		cell.add_child(val)
+		cell.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0.33), Color(0, 0, 0, 0), 0, 10, Vector4(10, 7, 10, 7)))
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 0)
+		cv.add_child(UiTheme.label(e[0], 14, UiTheme.DIM))
+		cv.add_child(UiTheme.label(e[1], 24, UiTheme.INK, UiTheme.anton()))
+		cell.add_child(cv)
 		grid.add_child(cell)
 	v.add_child(grid)
-	var row1 := HBoxContainer.new()
-	row1.add_theme_constant_override("separation", 8)
-	var again := UiTheme.cta("Rejouer", _replay, 24, 52)
-	again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row1.add_child(again)
+	v.add_child(_gap(14))
+	var again := _pbtn("Rejouer", _replay, true)
+	var row: Array = [again]
 	if kind == "out" and _alive_count() >= 2:
-		var w := UiTheme.button("Regarder la fin", func() -> void:
-			res_panel.visible = false
-			spec_bar.visible = true, 18, 52)
-		w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row1.add_child(w)
-	v.add_child(row1)
-	var row2 := HBoxContainer.new()
-	row2.add_theme_constant_override("separation", 8)
-	for e in [["Garage", "garage"], ["Menu", "home"]]:
-		var sc: String = e[1]
-		var b := UiTheme.button(e[0], func() -> void: _to_menu(sc), 18, 44)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row2.add_child(b)
-	v.add_child(row2)
+		row.append(_pbtn("Regarder la fin", _watch))
+	row.append(_pbtn("Garage", func() -> void: _to_menu("garage")))
+	v.add_child(_btn_row(row))
 	if kind == "win" and gain > 0:
-		v.add_child(UiTheme.label("+%d points · total %d" % [gain, SaveGame.points()], 22, UiTheme.ORG))
+		v.add_child(_gap(6))
+		v.add_child(UiTheme.label("+%d points · total %d" % [gain, SaveGame.points()], 24, UiTheme.ORG, UiTheme.anton()))
 	if not no_save:
-		v.add_child(UiTheme.label("Victoires avec %s : %d" % [VehicleTypes.TYPES[player_car]["name"], SaveGame.wins(player_car)], 15, UiTheme.SOFT))
-	v.add_child(UiTheme.label("Entrée : rejouer", 14, UiTheme.SOFT))
-	res_panel.add_child(v)
+		v.add_child(_gap(10))
+		v.add_child(UiTheme.label("Victoires avec %s : %d" % [VehicleTypes.TYPES[player_car]["name"], SaveGame.wins(player_car)], 14, UiTheme.DIM))
 	res_panel.visible = true
-	again.grab_focus.call_deferred()
+
+
+## « Regarder la fin » : on suit les voitures encore en course.
+func _watch() -> void:
+	res_panel.visible = false
+	hud.set_results(false)
+	state = State.SPECT
+	spec_idx = 0
+	hud.set_spectating(true)
+
+
+## Barre du spectateur : « Quitter » montre les résultats.
+func _spec_quit() -> void:
+	hud.set_spectating(false)
+	state = State.OVER
+	_show_results("final" if winner else "out")
+
+
+func _spect_over() -> void:
+	if state == State.SPECT:
+		state = State.OVER
+		hud.set_spectating(false)
+		_show_results("final")
 
 
 ## Points gagnés en cas de victoire (award du jeu web) et victoire enregistrée.
@@ -758,27 +965,21 @@ func _award() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Échap (pause) est géré par TouchControls, qui tourne aussi pendant la pause.
+	# Échap ou P (pause) est géré par le HUD, qui tourne aussi pendant la pause.
 	if state == State.MENU:
 		return
-	if event.is_action_pressed("reset_car") and player.alive:
-		player.reset_upright()
-	elif event.is_action_pressed("use_item") and nawak and state == State.PLAY:
+	if event.is_action_pressed("use_item") and nawak and state == State.PLAY:
 		nawak.use_item(player)
 	elif event is InputEventKey and event.is_pressed() and not event.is_echo():
 		var k := (event as InputEventKey).physical_keycode
-		if (k == KEY_ENTER or k == KEY_KP_ENTER) and res_panel and res_panel.visible:
+		if (k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_R) and res_panel and res_panel.visible:
 			_replay()                             # nouveau match
-		elif k == KEY_TAB and state != State.PLAY:
+		elif k == KEY_TAB and state == State.SPECT:
 			_spectate_next()
 
 
 func _spectate_next() -> void:
-	var al := cars.filter(func(c: Car) -> bool: return c.alive)
-	if al.is_empty():
-		return
-	spec_idx = (spec_idx + 1) % al.size()
-	cam.set_target(al[spec_idx])
+	spec_idx += 1
 
 
 func _alive_count() -> int:
@@ -790,7 +991,17 @@ func _alive_count() -> int:
 
 
 func _physics_process(dt: float) -> void:
+	if arena == null or (_warming and state != State.MENU):
+		return
 	if state == State.MENU:
+		# Menus : le match d'IA continue en fond.
+		if attract:
+			Car.sim_t += dt
+			for c in cars:
+				if c.ai:
+					c.ai.think(cars, dt)
+			_process_contacts()
+			_rules()
 		return
 	Car.sim_t += dt
 	if state == State.COUNT and net and not Net.go_received:
@@ -799,7 +1010,9 @@ func _physics_process(dt: float) -> void:
 	if state == State.COUNT:
 		count -= dt
 		var nb := ceili(count)
-		if nb >= 1 and nb <= 3 and big.text != str(nb):
+		if nb != _last_count and nb >= 1 and nb <= 3:
+			_last_count = nb
+			hud.wait("")
 			_big(str(nb))
 			Sound.beep(440)
 		if count <= 0.0:
@@ -807,22 +1020,35 @@ func _physics_process(dt: float) -> void:
 			for c in cars:
 				c.hold = false
 				c.last_hit_t = Car.sim_t
-			_big("GO !", 0.9)
+			_big("GO !")
 			Sound.horn()
 	elif state == State.PLAY:
 		match_t += dt
 
-	# Commandes : clavier / tactile pour le joueur, IA pour les autres.
+	# Commandes : clavier / tactile pour le joueur (pédales qui montent à 14 par seconde), IA pour les autres.
 	if player.alive and (state == State.PLAY or state == State.COUNT):
+		if Controls.touch_use:
+			Controls.touch_use = false
+			if nawak and player.item != "":
+				nawak.use_item(player)
 		player.in_steer = Controls.steer()
-		player.in_thr = Controls.throttle()
-		player.in_brk = Controls.brake()
+		player.in_thr += clampf(Controls.throttle() - player.in_thr, -dt * 14.0, dt * 14.0)
+		player.in_brk += clampf(Controls.brake() - player.in_brk, -dt * 14.0, dt * 14.0)
 		player.in_hb = Controls.handbrake()
 	else:
+		Controls.touch_use = false
 		player.in_steer = 0.0
 		player.in_thr = 0.0
-		player.in_brk = 0.0
-		player.in_hb = state == State.END
+		player.in_brk = 1.0 if state == State.END else 0.0    # le vainqueur freine
+		player.in_hb = false
+	# Tonneau : le joueur passe sur le flanc ou sur le toit (rl > 1,75 rad).
+	var b := player.global_basis
+	var ar := absf(atan2(b.x.y, b.y.y))
+	if ar > 1.75 and _rl_a <= 1.75 and Car.sim_t - _tn_t > 2.5:
+		_tn_t = Car.sim_t
+		if state == State.PLAY and player.alive:
+			_big("TONNEAU !")
+	_rl_a = ar
 	for c in cars:
 		if c.ai:
 			c.ai.think(cars, dt)
@@ -867,8 +1093,12 @@ func _car_hit(p: Car, q: Car, c: Dictionary) -> void:
 			Sound.scrape((rv - n * vn).length())
 		return
 	var imp := -vn
+	if p.is_player or q.is_player: _max_hit = maxf(_max_hit, imp * 3.6)     # « Plus gros choc » (résultats)
+	CarCamera.shake_hit(p, q, minf(0.6, imp * 0.03) if imp > 4.0 else 0.0)
 	if imp > 1.2:
-		Sound.crash(imp, pos, maxf(p.mass_kg, q.mass_kg) > 3000.0)
+		Car.crash(imp, pos, maxf(p.mass_kg, q.mass_kg) > 3000.0, arena)
+		if Fx.inst:
+			Fx.inst.impact(pos, imp)      # étincelles et éclats de tôle (impactFx)
 	var sp := maxf(0.0, p.hit_lv.dot(n))
 	var sq := maxf(0.0, -q.hit_lv.dot(n))
 	var sh_p := (sp + 0.05) / (sp + sq + 0.1)      # part de P dans le choc (celui qui fonce)
@@ -880,18 +1110,30 @@ func _car_hit(p: Car, q: Car, c: Dictionary) -> void:
 	var cr_q := rq.x * n.z - rq.z * n.x
 	var e := 0.25 - 0.17 * minf(1.0, imp / 16.0)
 	var j := (1.0 + e) * imp / (ip + iq + cr_p * cr_p / p.inertia.y + cr_q * cr_q / q.inertia.y)
-	var tl := (rv - n * vn).length()
+	var tv := rv - n * vn
+	var tl := tv.length()
 	var et := 0.0
 	if tl > 1e-4:
-		var jt := minf(tl / (ip + iq), 0.45 * j)
+		var td := tv / tl
+		var ct_p := rp.x * td.z - rp.z * td.x
+		var ct_q := rq.x * td.z - rq.z * td.x
+		var jt := minf(tl / (ip + iq + ct_p * ct_p / p.inertia.y + ct_q * ct_q / q.inertia.y), 0.45 * j)
 		et = 0.5 * jt * tl
+	# Rebond du jeu web (0,25 aux petits chocs, 0,08 aux gros) : le moteur physique n'en rend
+	# que 0,1 ; on ajoute la différence dans le plan du sol.
+	var nh := Vector3(n.x, 0.0, n.z)
+	if e > 0.1 and nh.length_squared() > 0.25:
+		nh = nh.normalized()
+		var jx := j * (e - 0.1) / (1.0 + e)
+		if not p.remote:
+			p.apply_impulse(-nh * jx, pos - p.global_position)
+		if not q.remote:
+			q.apply_impulse(nh * jx, pos - q.global_position)
 	var en := 0.5 * j * imp * (1.0 - e) + et * 0.6
 	var kp := p.armor * pow(p.mass_kg, 0.32)
 	var kq := q.armor * pow(q.mass_kg, 0.32)
 	p.hurt(pos, en * kq / (kp + kq) * (0.4 + 1.05 * (1.0 - sh_p)), q, false, j, -n)
 	q.hurt(pos, en * kp / (kp + kq) * (0.4 + 1.05 * sh_p), p, false, j, n)
-	if imp > 5.0:
-		arena.cheer(clampf(imp / 16.0, 0.0, 0.7))
 	if imp > 2.0 and p.alive and q.alive:
 		p.last_hit_t = Car.sim_t
 		q.last_hit_t = Car.sim_t
@@ -905,6 +1147,15 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 		n = -n                     # n pointe de la voiture vers l'obstacle
 	var v := _vel_at(p, pos)
 	var vn := v.dot(n)
+	# Coin qui frotte le mur : étincelles (walls du jeu web, une chance sur deux par coin).
+	if absf(n.y) < 0.6 and Fx.inst:
+		var tv := v - n * vn
+		tv.y = 0.0
+		var vt := tv.length()
+		if vt > 4.0:
+			for i in mini(int(c["n"]), 2):
+				if randf() < 0.5:
+					Fx.inst.scrape(pos, tv / vt, vt)
 	if vn <= 0.05:
 		if p == Sound.focus and n.y > -0.6:
 			Sound.scrape((v - n * vn).length() * 0.8)
@@ -915,12 +1166,19 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 	var ew := 0.2 - 0.14 * minf(1.0, vn / 16.0)
 	var cr := r.x * n.z - r.z * n.x
 	var j := (1.0 + ew) * vn / (1.0 / p.mass_kg + cr * cr / p.inertia.y)
+	# Rebond du mur du jeu web (0,2 aux petits chocs) : le moteur physique n'en rend que 0,05.
+	if ew > 0.05:
+		p.apply_impulse(-Vector3(n.x, 0.0, n.z) * j * (ew - 0.05) / (1.0 + ew), pos - p.global_position)
 	var vt := (v - n * vn).length()
 	var jt := minf(vt * p.mass_kg, 0.4 * j)
 	if vn > 1.5:
-		Sound.crash(vn, pos, true)
+		Car.crash(vn, pos, true, arena)
+		if Fx.inst:
+			Fx.inst.impact(pos, vn)
 	if p == Sound.focus:
 		Sound.scrape(vt * 0.8)
+	if p.is_player: _max_hit = maxf(_max_hit, vn * 3.6)          # « Plus gros choc » (résultats)
+	CarCamera.shake_hit(p, null, minf(0.6, vn * 0.03) if vn > 4.0 else 0.0)
 	if p.turbo > 0.0:
 		return                     # en turbo, le mur n'abîme pas (comme le jeu web)
 	p.hurt(pos, 0.5 * j * vn * (1.0 - ew) + 0.3 * jt * vt, null, true, j, -n)
@@ -929,36 +1187,62 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 ## Élimination (moteur à 0) et règle des 60 s ; fin du match.
 func _rules() -> void:
 	var last: Car = null
+	var demo := state == State.MENU
 	for c in cars:
 		if c.alive and not c.remote:
 			if c.hp <= 0.0:
 				c.die()
-			elif state != State.COUNT and state != State.END and Car.sim_t - c.last_hit_t > NO_HIT_LIMIT:
+			elif not demo and state != State.COUNT and state != State.END and Car.sim_t - c.last_hit_t > NO_HIT_LIMIT:
 				c.die(true)
 		if c.alive:
 			last = c
 	var al := _alive_count()
+	if demo:
+		# Match d'IA des menus : un nouveau commence 4 s après la fin.
+		if attract and al <= 1:
+			_attract_t += get_physics_process_delta_time()
+			if _attract_t > 4.0:
+				_new_attract()
+		return
 	if state == State.PLAY and player.alive and al <= 1:
 		state = State.END
 		winner = player
 		player.place = 1
+		_out_t = match_t
 		arena.cheer(1.2)
-		_big("VAINQUEUR !", 2.0)
+		if Pyro.inst: Pyro.inst.fireworks(10)
+		_big("VAINQUEUR !")
 		_award()
-		get_tree().create_timer(2.0).timeout.connect(func() -> void: _show_results("win"))
-	elif state == State.DEAD and al <= 1 and winner == null:
-		winner = last
-		state = State.END
-		if winner:
-			cam.set_target(winner)
-			_big("%s GAGNE" % winner.driver_name.to_upper(), 2.0, 56)
-		get_tree().create_timer(2.0).timeout.connect(func() -> void: _show_results("end"))
+		get_tree().create_timer(2.2, false).timeout.connect(_show_results.bind("win"))
+	elif (state == State.SPECT or state == State.DEAD) and al <= 1 and winner == null:
+		# Pendant les résultats (DEAD), le vainqueur est noté sans changer l'écran.
+		winner = last if last else player
+		if state == State.SPECT:
+			_big("%s GAGNE" % winner.driver_name.to_upper())
+			get_tree().create_timer(2.6, false).timeout.connect(_spect_over)
 
 
 func _process(dt: float) -> void:
+	if arena == null or _warming:
+		return
 	if state == State.MENU:
+		if _q_warm > 0.0:
+			_q_warm -= dt
+			if _q_warm <= 0.0:
+				_quality_warmup()
 		_menu_camera(dt)
 		return
+	_diag_t += dt
+	if _diag_t >= 1.0:
+		_diag_t = 0.0
+		Diag.tick(self)
+	# Voiture suivie : le joueur (même HS), les survivants en spectateur, le vainqueur à la fin.
+	if state == State.SPECT:
+		var al := cars.filter(func(c: Car) -> bool: return c.alive)
+		if not al.is_empty():
+			cam.set_target(al[spec_idx % al.size()])
+	elif state == State.OVER and winner:
+		cam.set_target(winner)
 	# Sons, phares de nuit et vue aérienne allégée (étape 7).
 	Sound.focus = cam.target if cam.target else player
 	weather.update_headlights(Sound.focus)
@@ -966,27 +1250,10 @@ func _process(dt: float) -> void:
 	if far != Quality.far:
 		Quality.far = far
 		get_viewport().scaling_3d_scale = Quality.res_scale()
-	big_t -= dt
-	if big_t <= 0.0:
-		big.text = ""
-	if spec_bar.visible:
-		spec_name.text = "Spectateur : %s" % (cam.target.driver_name if cam.target else "")
-
-	var f := cam.target if cam.target else player
-	var g := "R" if f.gear < 0 else str(f.gear)
-	hud.text = "%d km/h   rapport %s   %d tr/min\nvue : %s   %d i/s   %s%s" % [
-		roundi(absf(f.speed) * 3.6), g, roundi(f.rpm), CarCamera.NAMES[cam.mode], Engine.get_frames_per_second(), weather.icon_text(),
-		"" if f == player else "\nSpectateur : %s" % f.driver_name]
-	stats.text = "En course : %d / %d\n%d:%02d · %d élim. · %d pts" % [
-		_alive_count(), cars.size(), int(match_t) / 60, int(match_t) % 60, player.kills, roundi(player.dealt)]
-	var hpv := maxi(0, roundi(player.hp))
-	hp_label.text = "Moteur\n%d %%" % hpv
-	hp_label.add_theme_color_override("font_color", DamageView.dcol(100.0 - hpv))
-	if nawak:
-		item_label.text = "Objet : %s  (E)" % Nawak.NAMES[player.item] if player.item != "" else "Objet : aucun"
-		item_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.8) if player.item != "" else Color(0.75, 0.72, 0.68))
-		if nawak.shake > 0.0:
-			cam.shake = maxf(cam.shake, nawak.shake)
-			nawak.shake = 0.0
-	var left := NO_HIT_LIMIT - (Car.sim_t - player.last_hit_t)
-	nohit.text = "Contact obligatoire : %d s" % maxi(0, ceili(left)) if (state == State.PLAY and player.alive and left < 15.0) else ""
+	if cam.mode != _cam_mode:
+		_cam_mode = cam.mode
+		if not no_save:
+			SaveGame.set_pref("cam", cam.mode)
+	if nawak and nawak.shake > 0.0:
+		cam.shake = maxf(cam.shake, nawak.shake)
+		nawak.shake = 0.0

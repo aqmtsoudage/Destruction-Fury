@@ -34,5 +34,18 @@ common/physics_interpolation=true
 
 [rendering]
 
+reflections/reflection_atlas/reflection_count=4
+
 renderer/rendering_method="mobile"
 textures/vram_compression/import_etc2_astc=true
+
+[shader_globals]
+
+df_sky={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 1)
+}
+df_sky2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

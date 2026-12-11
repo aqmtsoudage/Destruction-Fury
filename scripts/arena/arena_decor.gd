@@ -8,6 +8,9 @@ extends Node3D
 ##
 ## Tout est généré au lancement, avec un tirage aléatoire fixe pour chaque arène.
 ## Le public est en MultiMesh (une seule commande de dessin pour des milliers de spectateurs).
+## Béton et peintures : matériau « grime » du jeu web (shaders/grime.gdshaderinc).
+## HQ (Matériaux High / xHigh) : drapeaux, dirigeable, sapins bruités qui se balancent, cheminées,
+## flashs et confettis du public (pyrotechnie : scripts/fx/pyro.gd).
 
 const NC := 16              # points par quart de virage dans les anneaux des tribunes
 const D0 := 3.2             # distance entre le bord de l'arène et le pied des gradins (m)
@@ -42,16 +45,40 @@ var OY := 0.0
 var _rings := {}
 ## Zones occupées au sol (parkings, maisons) : [x, z, demi-largeur x, demi-largeur z].
 var _occ: Array = []
+var hq := false
+## Ferveur du public (HYPE du jeu web) : 0 à 1, retombe de 0,3 par seconde.
+var hype := 0.0
+## Têtes d'un spectateur sur 23 (flashs d'appareils photo, confettis).
+var crowd_points := PackedVector3Array()
+var pyro: Pyro
+## Menu du garage affiché (pas de ola ni de flashs, comme le jeu web).
+var in_garage := false
 var _crowd_mats: Array[ShaderMaterial] = []
-var _jump := 0.04
-var _jump_target := 0.04
-var _wave := 0.0
-var _wave_t := 0.0
+## Matériaux animés par le temps du public (t) et par le vent (wind).
+var _time_mats: Array[ShaderMaterial] = []
+var _wind_mats: Array[ShaderMaterial] = []
+var _ut := 0.0
+var _main: Main
 ## Têtes des projecteurs (pour les vraies lumières de nuit, weather.gd).
 var flood_points: Array[Vector3] = []
-var _glows: Array[Sprite3D] = []
+var _glow_mat: ShaderMaterial
+## Copie du halo dessinée avant les collines (weather.gd, HQ hors Dôme), et les 4 halos.
+var _glow_far: ShaderMaterial
+var _halos: Array[MeshInstance3D] = []
 var _lamp_mats: Array[StandardMaterial3D] = []
 var _sign_mat: StandardMaterial3D
+var _fascia_mat: StandardMaterial3D
+var _ads_mat: StandardMaterial3D
+var _town_mats: Array[StandardMaterial3D] = []
+var _blimp: Node3D
+var _blimp_mat: StandardMaterial3D
+## Pièces du toit qui s'effacent en vue aérienne : [matériau, opacité propre, nuanceur opaque].
+var _roof: Array = []
+var _roof_a := 1.0
+## Pièces qui reçoivent les reflets (envMap du jeu web) : toit et voitures garées.
+var _reflect: Array[VisualInstance3D] = []
+## Signes du public tenus par 1,5 % des spectateurs (HQ) : [position de la tête, nx, nz].
+var _cfl: Array = []
 
 
 func _init(p_arena: Arena) -> void:
@@ -63,6 +90,7 @@ func _init(p_arena: Arena) -> void:
 	qrng.seed = 99 + kind
 	k_crowd = Quality.amount("cr")
 	k_decor = Quality.amount("dc")
+	hq = Quality.hq()
 	AX = d.half_x
 	AZ = d.half_z
 	AR = d.corner_r
@@ -85,6 +113,8 @@ func _ready() -> void:
 	if kind == Arena.DOME:
 		_build_dome()
 	_build_crowd()
+	if hq:
+		_build_flags()
 	_build_lights()
 	_build_signs()
 	_build_tires()
@@ -92,33 +122,150 @@ func _ready() -> void:
 	_build_trees()
 	if kind == Arena.CLAIRIERE:
 		_build_forest()
+	if hq and kind != Arena.DOME:
+		_build_blimp()
+	pyro = Pyro.new(self)
+	add_child(pyro)
 
 
-## Le public saute plus fort pendant quelques secondes (0 à 1) ; au-delà de 0,8 il fait la ola.
+## Le public s'enflamme (cheer du jeu web) : élimination, victoire, gros choc. Les petits chocs
+## (moins de 0,69 : main.gd plafonne les chocs entre voitures à 0,7) ne le font pas réagir.
 func cheer(amount: float) -> void:
-	_jump_target = maxf(_jump_target, clampf(amount, 0.0, 1.0) * 0.6)
-	if amount >= 0.8:
-		_wave_t = 7.0
+	if amount >= 0.69:
+		hype = maxf(hype, minf(1.0, amount))
 
 
 func _process(dt: float) -> void:
-	_jump_target = maxf(0.04, _jump_target - dt * 0.12)
-	_jump = lerpf(_jump, _jump_target, 1.0 - exp(-dt * 3.0))
-	_wave_t -= dt
-	_wave = move_toward(_wave, 1.0 if _wave_t > 0.0 else 0.0, dt * 0.8)
+	if dt <= 0.0:
+		return
+	if _main == null:
+		_main = arena.get_parent() as Main
+	var garage := _main != null and _main.state == Main.State.MENU and _main.menu != null and _main.menu.screen == "garage"
+	in_garage = garage
+	_ut += dt
+	hype = maxf(0.0, hype - dt * 0.3)
+	# Saut du public (uJ) et ola automatique toutes les 34 s, de 21 à 33 s (jamais au garage).
+	var jump := 0.035 + hype * 0.32 if hq else 0.02 + hype * 0.2
+	var oc := fmod(_ut, 34.0)
+	var wave := 0.0 if garage else clampf(minf(oc - 21.0, 33.0 - oc), 0.0, 1.0)
 	for m in _crowd_mats:
-		m.set_shader_parameter("jump", _jump)
-		m.set_shader_parameter("wave", _wave)
+		m.set_shader_parameter("jump", jump)
+		m.set_shader_parameter("wave", wave)
+	for m in _time_mats:
+		m.set_shader_parameter("t", _ut)
+	# Vent des drapeaux et des arbres (uWd = 0,3 + nuages x 0,5 + pluie x 0,4).
+	if hq and not _wind_mats.is_empty() and _main != null and _main.weather != null:
+		var wd := 0.3 + _main.weather.c * 0.5 + _main.weather.r * 0.4
+		for m in _wind_mats:
+			m.set_shader_parameter("wind", wd)
+	# Bandeau publicitaire qui défile (HQ).
+	if hq and _ads_mat:
+		_ads_mat.uv1_offset.x = fmod(_ads_mat.uv1_offset.x + dt * 0.025, 1.0)
+	# Dirigeable : tour du stade à 58 m, léger roulis.
+	if _blimp:
+		var st := _ut if (_main == null or _main.state == Main.State.MENU) else Car.sim_t
+		var a := st * 0.025 + 1.0
+		_blimp.position = Vector3(cos(a) * (AX + 60.0), 58.0, sin(a) * (AZ + 55.0))
+		_blimp.rotation = Vector3(0.0, -a, sin(st * 0.3) * 0.03)
+	_roof_fade(dt, garage)
+	_halo_order()
+	# Toit et voitures garées ont un envMap dans le jeu web : ils reçoivent les reflets de la sonde
+	# (calque 1), alors que Reflections.tag range tout le décor sur le calque 4 (sans reflets).
+	for n in _reflect:
+		if n.layers != 1:
+			n.layers = 1
 
 
-## Nuit (étape 7) : lampes et panneaux plus lumineux, halos des projecteurs plus grands (setTod du jeu web).
+## Nuit (étape 7) : lampes, panneaux, bandeau du toit, dirigeable et fenêtres des alentours
+## allumés, halos des projecteurs plus grands (setTod du jeu web).
 func set_night(on: bool) -> void:
 	for m in _lamp_mats:
 		m.emission_energy_multiplier = 4.0 if on else 2.0
 	if _sign_mat:
 		_sign_mat.emission_energy_multiplier = 0.95 if on else 0.35
-	for sp in _glows:
-		sp.pixel_size = (26.0 if on else 13.0) / 64.0
+	if _fascia_mat:
+		_fascia_mat.emission_energy_multiplier = 3.0 if on else 1.8
+	if _blimp_mat:
+		_blimp_mat.emission_energy_multiplier = 0.9 if on else 0.05
+	for m in _town_mats:
+		m.emission_energy_multiplier = 1.1 if on else 0.0
+	for g in [_glow_mat, _glow_far]:
+		if g:
+			g.set_shader_parameter("size", 26.0 if on else 13.0)
+			g.set_shader_parameter("night", 1.0 if on else 0.0)
+
+
+## Matériaux des halos, qui recalculent le ciel derrière eux : Weather leur donne les photos du ciel.
+func sky_materials() -> Array[ShaderMaterial]:
+	var r: Array[ShaderMaterial] = []
+	for g in [_glow_mat, _glow_far]:
+		if g:
+			r.append(g)
+	return r
+
+
+## Halos plus loin que le centre des collines (0, 30, 0) : dans le jeu web, les objets transparents
+## sont triés du plus loin au plus proche, donc les collines (opaques sur leur relief) sont dessinées
+## après ces halos et les effacent, sauf devant les immeubles. On les fait passer avant les collines
+## (priorité −100 de backdrop.gd), les autres restent triés avec le reste.
+func _halo_order() -> void:
+	if _glow_far == null:
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var c := cam.global_position
+	var dh := c.distance_squared_to(Vector3(0.0, 30.0, 0.0))
+	for sp in _halos:
+		var m := _glow_far if c.distance_squared_to(sp.global_position) > dh else _glow_mat
+		if sp.material_override != m:
+			sp.material_override = m
+
+
+## Toit : s'efface à 8 % en vue aérienne (roofFade du jeu web), en 1/7 s environ.
+func _roof_fade(dt: float, garage: bool) -> void:
+	var tgt := 0.08 if (Quality.far and not garage) else 1.0
+	if _roof_a == tgt:
+		return
+	_roof_a += (tgt - _roof_a) * minf(1.0, dt * 7.0)
+	if absf(_roof_a - tgt) < 0.01:
+		_roof_a = tgt
+	for e in _roof:
+		var m: Material = e[0]
+		var op: float = e[1]
+		var a := _roof_a * op
+		if m is StandardMaterial3D:
+			var stm := m as StandardMaterial3D
+			stm.transparency = e[3] if a > 0.999 else BaseMaterial3D.TRANSPARENCY_ALPHA
+			stm.albedo_color.a = a
+		elif m is ShaderMaterial:
+			var shm := m as ShaderMaterial
+			shm.shader = e[2] if a > 0.999 else preload("res://shaders/grime_fade.gdshader")
+			shm.set_shader_parameter("opacity", a)
+
+
+## Skatepark : dans le jeu web, la verrière (transparente, sans écriture de profondeur) et les
+## pièces du toit sont toutes triées comme transparentes à la même position (l'origine) ; la
+## verrière, créée d'abord, est dessinée avant les poutres, le cadre et le bandeau, qui passent donc
+## par-dessus elle même vus d'en haut (poutres brunes nettes sur la verrière). On les dessine de
+## même après elle : passe transparente (profondeur écrite, ombres conservées par le pré-passage),
+## un peu plus près dans le tri.
+func _over_sheet(gi: GeometryInstance3D, m: Material) -> void:
+	if kind != Arena.SKATEPARK:
+		return
+	if m is ShaderMaterial:
+		var shm := m as ShaderMaterial
+		shm.shader = preload("res://shaders/grime_over_ns.gdshader") if shm.shader == preload("res://shaders/grime_ns.gdshader") else preload("res://shaders/grime_over.gdshader")
+	elif m is BaseMaterial3D:
+		var bm := m as BaseMaterial3D
+		bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+		bm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
+	gi.sorting_offset = 4.0
+
+
+func _roof_add(m: Material, op := 1.0) -> void:
+	var tr := (m as BaseMaterial3D).transparency if m is BaseMaterial3D else BaseMaterial3D.TRANSPARENCY_DISABLED
+	_roof.append([m, op, (m as ShaderMaterial).shader if m is ShaderMaterial else null, tr])
 
 
 # ---------------------------------------------------------------- outils
@@ -208,6 +355,10 @@ func sweep(segs: Array, mat: Material, u_scale: float, cast := false) -> MeshIns
 	for i in idx:
 		st.add_index(i)
 	st.generate_normals()
+	# Tangentes pour la carte de normales (tôle du toit) : sans elles, Godot prend une tangente
+	# fixe et les ondulations s'éclairent en rayures sombres et claires selon le côté du stade.
+	if mat is BaseMaterial3D and (mat as BaseMaterial3D).normal_enabled:
+		st.generate_tangents()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = mat
@@ -216,8 +367,16 @@ func sweep(segs: Array, mat: Material, u_scale: float, cast := false) -> MeshIns
 	return mi
 
 
-static func mat(hex: int, rough := 0.85, metal := 0.0, double := true) -> StandardMaterial3D:
+## Matériau standard du décor : diffusion de Lambert, comme MeshStandardMaterial de three.js
+## (Godot prend Burley par défaut).
+static func std() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
+	return m
+
+
+static func mat(hex: int, rough := 0.85, metal := 0.0, double := true) -> StandardMaterial3D:
+	var m := std()
 	m.albedo_color = Color.hex((hex << 8) | 0xff)
 	m.roughness = rough
 	m.metallic = metal
@@ -226,13 +385,41 @@ static func mat(hex: int, rough := 0.85, metal := 0.0, double := true) -> Standa
 	return m
 
 
-static func concrete_mat(hex: int, rough := 0.9) -> StandardMaterial3D:
-	var m := mat(hex, rough)
-	m.albedo_texture = preload("res://assets/textures/concrete.jpg")
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3(0.3, 0.3, 0.3)
+## Matériau « grime » du jeu web : couleur sRGB, rugosité, fréquence f et force a du bruit,
+## part cc du béton triplanaire (0 = bruit seul). double = deux faces ; vcol = couleur de sommet ;
+## recv = reçoit les ombres (receiveShadow du jeu web ; sans, toujours à deux faces).
+static func grime(hex: int, rough: float, f: float, a: float, cc := 1.0, double := true, vcol := false, recv := true) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	if not recv:
+		m.shader = preload("res://shaders/grime_ns.gdshader")
+	else:
+		m.shader = preload("res://shaders/grime.gdshader") if double else preload("res://shaders/grime_front.gdshader")
+	m.set_shader_parameter("albedo", Color.hex((hex << 8) | 0xff))
+	m.set_shader_parameter("roughness", rough)
+	m.set_shader_parameter("nf", f)
+	m.set_shader_parameter("na", a)
+	m.set_shader_parameter("cc", cc)
+	m.set_shader_parameter("vcol", vcol)
+	if cc > 0.0:
+		m.set_shader_parameter("con_tex", concrete_tex())
 	return m
+
+
+## SM() du jeu web : béton peint à deux faces (le 3e argument est la fréquence du bruit).
+## recv = false : la pièce ne reçoit pas d'ombre (pas de receiveShadow dans le jeu web).
+static func sm(hex: int, rough: float, f := 0.7, recv := true) -> ShaderMaterial:
+	return grime(hex, rough, f, 0.28, 1.0, true, false, recv)
+
+
+## Matériau qui ne reçoit pas d'ombre (objet sans receiveShadow dans le jeu web).
+static func no_recv(m: StandardMaterial3D) -> StandardMaterial3D:
+	m.disable_receive_shadows = true
+	return m
+
+
+## Texture de béton (2K avec le réglage Textures 4K, comme le jeu web).
+static func concrete_tex() -> Texture2D:
+	return load("res://assets/textures/concrete%s.jpg" % ("2k" if Quality.value("tx") >= 3 else ""))
 
 
 static func emissive_mat(hex: int, energy: float) -> StandardMaterial3D:
@@ -251,11 +438,32 @@ func _multimesh(mesh: Mesh, m: Material, n: int, colors := false, custom := fals
 	mm.mesh = mesh
 	mm.instance_count = n
 	var mmi := MultiMeshInstance3D.new()
+	# Décor immobile : pas d'interpolation physique. Avec elle, les données lues pour le rendu
+	# pouvaient rester non initialisées : boîte englobante NaN, MultiMesh jamais dessiné (forêt,
+	# sapins et drapeaux de la Clairière invisibles).
+	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	mmi.multimesh = mm
 	mmi.material_override = m
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
 	return mm
+
+
+## Ramène un MultiMesh au nombre d'instances réellement posées (les instances jamais posées
+## restent à l'origine et agrandissent inutilement sa boîte englobante).
+static func _fit(mm: MultiMesh, k: int) -> void:
+	if k >= mm.instance_count:
+		return
+	var stride := 12 + (4 if mm.use_colors else 0) + (4 if mm.use_custom_data else 0)
+	var buf := mm.buffer
+	if buf.size() < k * stride:
+		# Serveur de rendu factice (--headless) : il ne garde pas les données.
+		mm.visible_instance_count = k
+		return
+	buf = buf.slice(0, k * stride)
+	mm.instance_count = k
+	if k > 0:
+		mm.buffer = buf
 
 
 static func srgb(hex: int) -> Color:
@@ -277,13 +485,17 @@ func _occupied(x: float, z: float, margin: float) -> bool:
 
 func _build_stands() -> void:
 	# Bande de béton derrière la barrière, mur avant, bandeau publicitaire.
-	sweep([[[0.75, BANK + 0.015], [D0, BANK + 0.015]]], concrete_mat(0x4d473f, 0.95), 4.0)
-	sweep([[[D0, 0.0], [D0, BANK]]], concrete_mat(0x5a544c), 4.0)
-	var ads := StandardMaterial3D.new()
+	sweep([[[0.75, BANK + 0.015], [D0, BANK + 0.015]]], sm(0x4d473f, 0.95), 4.0)
+	sweep([[[D0, 0.0], [D0, BANK]]], sm(0x5a544c, 0.9), 4.0)
+	var ads := std()
 	ads.albedo_texture = preload("res://assets/textures/ads.png")
 	ads.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ads.roughness = 0.7
-	sweep([[[D0, BANK], [D0, H0]]], ads, -(H0 - BANK) * 16.0)   # négatif : texte lisible depuis l'arène
+	ads.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	# Le haut de l'image (v = 0 dans Godot) va en haut du bandeau : texte droit et lisible depuis l'arène.
+	ads.uv1_scale = Vector3(1.0, -1.0, 1.0)
+	_ads_mat = ads
+	sweep([[[D0, BANK], [D0, H0]]], ads, (H0 - BANK) * 16.0)
 	# Gradins : marches (assises) et contremarches.
 	var tr: Array = []
 	var rs: Array = []
@@ -293,60 +505,72 @@ func _build_stands() -> void:
 		tr.append([[dd, h], [dd + TD, h]])
 		if t < NT - 1:
 			rs.append([[dd + TD, h], [dd + TD, h + TR]])
-	sweep(tr, concrete_mat(0x323845, 0.85), 4.0, true)
-	sweep(rs, concrete_mat(0x5e5852), 4.0, true)
+	sweep(tr, sm(0x323845, 0.85), 4.0, true)
+	sweep(rs, sm(0x5e5852, 0.9), 4.0, true)
 	# Mur du fond.
 	sweep([[[DB, HB], [DB, HB + 1.3]], [[DB, HB + 1.3], [DB + 0.5, HB + 1.3]], [[DB + 0.5, HB + 1.3], [DB + 0.5, OY]]],
-		concrete_mat(0x4b4038), 4.0, true)
+		sm(0x4b4038, 0.9), 4.0, true)
 	if kind == Arena.CLAIRIERE:
 		# Flancs des tribunes, là où elles s'arrêtent.
+		var cap := sm(0x4b4038, 0.9)
 		for s in [-1.0, 1.0]:
 			var ln := DB + 0.5 - 0.75
 			var bm := BoxMesh.new()
 			bm.size = Vector3(ln, HB + 1.3, 0.5)
 			var mi := MeshInstance3D.new()
 			mi.mesh = bm
-			mi.material_override = concrete_mat(0x4b4038)
+			mi.material_override = cap
 			mi.position = Vector3(s * (AR + 0.75 + ln * 0.5), (HB + 1.3) * 0.5, -0.25)
 			add_child(mi)
 
 
 func _build_roof() -> void:
 	# Toit en porte-à-faux : tôle ondulée, sous-face sombre, bandeau lumineux, poteaux et poutres.
-	var roof := StandardMaterial3D.new()
+	var roof := std()
 	roof.albedo_texture = preload("res://assets/textures/roof_a.jpg")
 	roof.normal_enabled = true
 	roof.normal_texture = preload("res://assets/textures/roof_n.jpg")
+	roof.normal_scale = 1.4
 	roof.roughness = 0.48
 	roof.metallic = 0.6
 	roof.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var cast := true
+	var op := 1.0
 	if kind == Arena.SKATEPARK:
-		# Verrière translucide.
-		roof.albedo_texture = null
-		roof.normal_enabled = false
-		roof.albedo_color = Color(0.89, 0.93, 0.94, 0.42)
-		roof.metallic = 0.1
+		# Verrière translucide : même tôle texturée, à 42 % d'opacité, sans ombre.
+		op = 0.42
 		roof.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		roof.albedo_color = Color(1.0, 1.0, 1.0, op)
 		cast = false
-	sweep([[[DB + 0.6, RB], [RD, RF]]], roof, 1.6, cast)
+	_reflect.append(sweep([[[DB + 0.6, RB], [RD, RF]]], roof, 1.6, cast))
+	_roof_add(roof, op)
 	if kind != Arena.SKATEPARK:
-		sweep([[[DB + 0.6, RB - 0.32], [RD, RF - 0.32]]], mat(0x2e2b28, 0.8), 4.0)
-	sweep([[[RD, RF - 0.9], [RD, RF + 0.06]], [[RD, RF - 0.9], [RD + 0.5, RF - 0.9]]], mat(0x26231f, 0.7), 4.0)
-	sweep([[[RD - 0.03, RF - 1.02], [RD - 0.03, RF - 0.9]]], emissive_mat(0xffe0aa, 1.8), 4.0)
+		var under := sm(0x2e2b28, 0.8, 0.5)
+		sweep([[[DB + 0.6, RB - 0.32], [RD, RF - 0.32]]], under, 4.0)
+		_roof_add(under)
+	var frame := sm(0x26231f, 0.7)
+	var frame_mi := sweep([[[RD, RF - 0.9], [RD, RF + 0.06]], [[RD, RF - 0.9], [RD + 0.5, RF - 0.9]]], frame, 4.0)
+	_over_sheet(frame_mi, frame)
+	_roof_add(frame)
+	_fascia_mat = emissive_mat(0xffe0aa, 1.8)
+	_over_sheet(sweep([[[RD - 0.03, RF - 1.02], [RD - 0.03, RF - 0.9]]], _fascia_mat, 4.0), _fascia_mat)
+	_roof_add(_fascia_mat)
 
 	# Poteaux à l'arrière des gradins et poutres qui tiennent le toit.
 	var r := ring(DB + 0.25)
 	var tot: float = r[r.size() - 1][4]
 	var n := int(tot / 14.0)
-	var steel := mat(0x3a3632, 0.6)
 	var ch := RB - HB - 1.3
 	var col_mesh := BoxMesh.new()
 	col_mesh.size = Vector3(0.5, ch, 0.5)
 	var beam_mesh := BoxMesh.new()
 	beam_mesh.size = Vector3(0.32, 0.5, 1.0)
-	var cols := _multimesh(col_mesh, steel, n, false, false, true)
-	var beams := _multimesh(beam_mesh, steel, n * 2, false, false, true)
+	# Poteaux et poutres : ombres portées, pas reçues (comme le jeu web).
+	var beam_m := sm(0x3a3632, 0.6, 0.7, false)
+	var cols := _multimesh(col_mesh, sm(0x3a3632, 0.6, 0.7, false), n, false, false, true)
+	var beams := _multimesh(beam_mesh, beam_m, n * 2, false, false, true)
+	_over_sheet(get_child(get_child_count() - 1), beam_m)
+	_roof_add(beam_m)
 	var span := DB + 0.25 - RD - 0.3
 	var j := [0]
 	var nc := 0
@@ -365,43 +589,8 @@ func _build_roof() -> void:
 			var bas := Basis.looking_at(B - A, Vector3.UP).scaled_local(Vector3(1.0, 1.0, A.distance_to(B)))
 			beams.set_instance_transform(nb, Transform3D(bas, (A + B) * 0.5))
 			nb += 1
-	cols.visible_instance_count = nc
-	beams.visible_instance_count = nb
-
-	# Drapeaux au bord du toit (pas dans le Dôme).
-	if kind != Arena.DOME:
-		var rf := ring(RD + 0.6)
-		var tf: float = rf[rf.size() - 1][4]
-		var nf := int(tf / 26.0)
-		var flag := PlaneMesh.new()
-		flag.size = Vector2(1.7, 1.05)
-		flag.subdivide_width = 10
-		flag.orientation = PlaneMesh.FACE_Z
-		flag.center_offset = Vector3(0.85, 0.4, 0.0)
-		var fm := ShaderMaterial.new()
-		fm.shader = preload("res://shaders/flag.gdshader")
-		var flags := _multimesh(flag, fm, nf, true)
-		var pole := CylinderMesh.new()
-		pole.top_radius = 0.05
-		pole.bottom_radius = 0.05
-		pole.height = 2.4
-		pole.radial_segments = 6
-		var poles := _multimesh(pole, steel, nf)
-		var FC := [0xff6a13, 0xd8301c, 0xf2c418, 0x2f6fa8, 0xf3ead8, 0x15703d]
-		var jf := [0]
-		var k2 := 0
-		for k in nf:
-			var p := ring_at(rf, k * tf / nf, jf)
-			if _north_cut(p[3]):
-				continue
-			var y := RF + 0.1
-			poles.set_instance_transform(k2, Transform3D(Basis(), Vector3(p[0], y + 1.2, p[1])))
-			var yaw := atan2(float(p[2]), float(p[3])) + PI * 0.5
-			flags.set_instance_transform(k2, Transform3D(Basis(Vector3.UP, yaw), Vector3(p[0], y + 1.3, p[1])))
-			flags.set_instance_color(k2, srgb(FC[k2 % FC.size()]))
-			k2 += 1
-		flags.visible_instance_count = k2
-		poles.visible_instance_count = k2
+	_fit(cols, nc)
+	_fit(beams, nb)
 
 	# Rampes de lampes sous le toit (Skatepark et Dôme).
 	if kind == Arena.SKATEPARK or kind == Arena.DOME:
@@ -419,7 +608,7 @@ func _build_roof() -> void:
 				s2 += 11.0
 		var lm := BoxMesh.new()
 		lm.size = Vector3(2.4, 0.22, 0.9)
-		var lmat := emissive_mat(0xfff0c8, 2.0)
+		var lmat := no_recv(emissive_mat(0xfff0c8, 2.0))
 		_lamp_mats.append(lmat)
 		var lamps := _multimesh(lm, lmat, pts.size())
 		for i in pts.size():
@@ -427,17 +616,154 @@ func _build_roof() -> void:
 			lamps.set_instance_transform(i, Transform3D(Basis(Vector3.UP, atan2(v.x, v.z)), v))
 
 
+## Drapeaux (HQ) : au bord du toit tous les 26 m (sauf au Dôme), plus ceux que brandit le public
+## (1,5 % des spectateurs, trouvés par _build_crowd, appelé avant).
+func _build_flags() -> void:
+	var rf := ring(RD + 0.6)
+	var tf: float = rf[rf.size() - 1][4]
+	var nf := 0 if kind == Arena.DOME else int(tf / 26.0)
+	var tot := nf + _cfl.size()
+	if tot == 0:
+		return
+	var flag := PlaneMesh.new()
+	flag.size = Vector2(1.7, 1.05)
+	flag.subdivide_width = 9
+	flag.subdivide_depth = 2
+	flag.orientation = PlaneMesh.FACE_Z
+	flag.center_offset = Vector3(0.85, 0.4, 0.0)
+	var fm := ShaderMaterial.new()
+	fm.shader = preload("res://shaders/flag.gdshader")
+	_time_mats.append(fm)
+	_wind_mats.append(fm)
+	var flags := _multimesh(flag, fm, tot, true)
+	var pole := CylinderMesh.new()
+	pole.top_radius = 0.05
+	pole.bottom_radius = 0.05
+	pole.height = 2.4
+	pole.radial_segments = 6
+	pole.rings = 1
+	var poles := _multimesh(pole, sm(0x3a3632, 0.6, 0.7, false), tot)
+	var FC := [0xff6a13, 0xd8301c, 0xf2c418, 0x2f6fa8, 0xf3ead8, 0x15703d]
+	var jf := [0]
+	var k2 := 0
+	for k in nf:
+		var p := ring_at(rf, k * tf / nf, jf)
+		if _north_cut(p[3]):
+			continue
+		if qrng.randf() > k_decor:
+			continue
+		var y := RF + 0.1
+		poles.set_instance_transform(k2, Transform3D(Basis(), Vector3(p[0], y + 1.2, p[1])))
+		var yaw := atan2(float(p[2]), float(p[3])) + PI * 0.5
+		flags.set_instance_transform(k2, Transform3D(Basis(Vector3.UP, yaw), Vector3(p[0], y + 1.3, p[1])))
+		flags.set_instance_color(k2, srgb(FC[k2 % FC.size()]))
+		k2 += 1
+	for c in _cfl:
+		var hp: Vector3 = c[0]
+		var yaw := atan2(float(c[1]), float(c[2])) + PI * 0.5 + rng.randf_range(-0.5, 0.5)
+		var col := srgb(_pick(FC))
+		if qrng.randf() > k_decor:
+			continue
+		# Hampe de 2,64 m qui part 0,3 m sous la tête, drapeau 1,25 fois plus grand.
+		poles.set_instance_transform(k2, Transform3D(Basis().scaled(Vector3(1.0, 1.1, 1.0)), Vector3(hp.x, hp.y - 0.3 + 1.32, hp.z)))
+		flags.set_instance_transform(k2, Transform3D(Basis(Vector3.UP, yaw).scaled_local(Vector3.ONE * 1.25), Vector3(hp.x, hp.y + 1.25, hp.z)))
+		flags.set_instance_color(k2, col)
+		k2 += 1
+	_fit(flags, k2)
+	_fit(poles, k2)
+
+
+## Dirigeable (HQ, pas au Dôme) : enveloppe texturée, nacelle et quatre ailerons orange.
+## Il tourne autour du stade à 58 m (voir _process).
+func _build_blimp() -> void:
+	var g := Node3D.new()
+	g.name = "Dirigeable"
+	add_child(g)
+	_blimp = g
+	var bm := std()
+	bm.albedo_texture = preload("res://assets/textures/blimp.png")
+	bm.emission_enabled = true
+	bm.emission_texture = bm.albedo_texture
+	bm.emission_energy_multiplier = 0.05
+	bm.roughness = 0.5
+	bm.metallic = 0.2
+	bm.disable_receive_shadows = true
+	_blimp_mat = bm
+	var body := MeshInstance3D.new()
+	body.mesh = _sphere_mesh(28, 16)
+	body.material_override = bm
+	body.scale = Vector3(4.2, 4.2, 15.0)
+	g.add_child(body)
+	var gb := BoxMesh.new()
+	gb.size = Vector3(1.4, 1.0, 3.4)
+	var gd := MeshInstance3D.new()
+	gd.mesh = gb
+	gd.material_override = sm(0x2b2a28, 0.6, 0.7, false)
+	gd.position = Vector3(0.0, -4.4, 1.0)
+	gd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.add_child(gd)
+	var fb := BoxMesh.new()
+	fb.size = Vector3(0.15, 3.0, 3.0)
+	var fmat := sm(0xff6a13, 0.6, 0.7, false)
+	for a in [0.0, PI * 0.5, PI, -PI * 0.5]:
+		var fn := MeshInstance3D.new()
+		fn.mesh = fb
+		fn.material_override = fmat
+		fn.position = Vector3(sin(a) * 3.0, cos(a) * 3.0, -12.5)
+		fn.rotation.z = -a
+		fn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.add_child(fn)
+
+
+## Sphère de rayon 1 avec les coordonnées de texture de SphereGeometry (three.js) :
+## u fait le tour de l'axe Y, v va du pôle haut (0) au pôle bas (1).
+static func _sphere_mesh(ws: int, hs: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for y in hs + 1:
+		var v := float(y) / hs
+		for x in ws + 1:
+			var u := float(x) / ws
+			var p := Vector3(-cos(u * TAU) * sin(v * PI), cos(v * PI), sin(u * TAU) * sin(v * PI))
+			st.set_normal(p.normalized())
+			st.set_uv(Vector2(u, v))
+			st.add_vertex(p)
+	for y in hs:
+		for x in ws:
+			var a := y * (ws + 1) + x + 1
+			var b := y * (ws + 1) + x
+			var c := (y + 1) * (ws + 1) + x
+			var d := (y + 1) * (ws + 1) + x + 1
+			# (a, b, d) et (b, c, d) dans three.js ; ordre inverse pour Godot.
+			if y != 0:
+				st.add_index(a)
+				st.add_index(d)
+				st.add_index(b)
+			if y != hs - 1:
+				st.add_index(b)
+				st.add_index(d)
+				st.add_index(c)
+	return st.commit()
+
+
 func _build_dome() -> void:
-	# Murs jusqu'au plafond, talus extérieur, plafond à caissons et écran géant.
-	sweep([[[DB + 0.5, HB + 1.3], [DB + 0.6, HB + 7.4]]], concrete_mat(0x2c2a28), 4.0, true)
-	sweep([[[DB + 0.6, HB + 7.3], [DB + 20.0, 0.0]]], mat(0x3f5a26, 1.0), 4.0)
+	# Murs jusqu'au plafond, talus extérieur, plafond quadrillé et écran géant.
+	sweep([[[DB + 0.5, HB + 1.3], [DB + 0.6, HB + 7.4]]], sm(0x2c2a28, 0.9), 4.0, true)
+	sweep([[[DB + 0.6, HB + 7.3], [DB + 20.0, 0.0]]], grime(0x3f5a26, 1.0, 0.4, 0.5, 0.0), 4.0, true)
 	var W := 2.0 * (AX + DB + 1.5)
 	var D := 2.0 * (AZ + DB + 1.5)
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(W, D)
 	pm.flip_faces = true
-	var cm := concrete_mat(0x26272a, 0.85)
+	var cm := std()
+	cm.albedo_texture = preload("res://assets/textures/dome_ceil.png")
+	cm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	cm.uv1_scale = Vector3(W / 12.0, D / 12.0, 1.0)
+	cm.roughness = 0.85
 	cm.metallic = 0.3
+	cm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cm.disable_receive_shadows = true
+	_roof_add(cm)
 	var ceil := MeshInstance3D.new()
 	ceil.mesh = pm
 	ceil.material_override = cm
@@ -447,15 +773,19 @@ func _build_dome() -> void:
 	var nt := int(W / 9.0)
 	var tm := BoxMesh.new()
 	tm.size = Vector3(0.5, 1.1, D)
-	var truss := _multimesh(tm, mat(0x4a4c50, 0.6, 0.6), nt)
+	var trm := sm(0x4a4c50, 0.6, 0.6, false)
+	_roof_add(trm)
+	var truss := _multimesh(tm, trm, nt)
 	for k in nt:
 		truss.set_instance_transform(k, Transform3D(Basis(), Vector3(-W * 0.5 + (k + 0.5) * W / nt, HB + 6.85, 0.0)))
-	# Écran géant suspendu au centre.
-	var jm := StandardMaterial3D.new()
+	# Écran géant suspendu au centre par quatre câbles.
+	var jm := std()
 	jm.albedo_texture = preload("res://assets/textures/jumbo.png")
 	jm.emission_enabled = true
 	jm.emission_texture = jm.albedo_texture
 	jm.emission_energy_multiplier = 0.9
+	jm.roughness = 0.5
+	jm.disable_receive_shadows = true
 	var g := Node3D.new()
 	g.position = Vector3(0.0, HB + 0.6, 0.0)
 	add_child(g)
@@ -468,7 +798,7 @@ func _build_dome() -> void:
 		var yaw := i * PI * 0.5
 		mi.transform = Transform3D(Basis(Vector3.UP, yaw), Basis(Vector3.UP, yaw) * Vector3(0, 0, 5.0))
 		g.add_child(mi)
-	var frame := mat(0x1d1e21, 0.5, 0.6)
+	var frame := sm(0x1d1e21, 0.5, 0.6, false)
 	var cap := BoxMesh.new()
 	cap.size = Vector3(9.98, 0.1, 9.98)
 	for y in [2.8, -2.8]:
@@ -482,11 +812,26 @@ func _build_dome() -> void:
 	low.bottom_radius = 5.0
 	low.height = 1.6
 	low.radial_segments = 24
+	low.rings = 1
 	var lw := MeshInstance3D.new()
 	lw.mesh = low
 	lw.material_override = frame
 	lw.position.y = -3.6
 	g.add_child(lw)
+	var cable := CylinderMesh.new()
+	cable.top_radius = 0.06
+	cable.bottom_radius = 0.06
+	cable.height = 4.5
+	cable.radial_segments = 5
+	cable.rings = 1
+	for c in [[-4.0, -4.0], [4.0, -4.0], [-4.0, 4.0], [4.0, 4.0]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = cable
+		mi.material_override = frame
+		mi.position = Vector3(c[0], 5.0, c[1])
+		g.add_child(mi)
+	for ch in g.get_children():
+		(ch as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 # ---------------------------------------------------------------- public
@@ -496,7 +841,10 @@ func _build_crowd() -> void:
 	var xf: Array[Transform3D] = []
 	var cols: Array[Color] = []
 	var signs: Array[Transform3D] = []
-	var spacing := 1.4 if AS > 1.0 else 1.0
+	# Stade XL : public moins serré hors HQ ; 12 500 spectateurs au plus (26 000 au Stade XL).
+	var spacing := 1.4 if (AS > 1.0 and not hq) else 1.0
+	var ncr := 26000 if AS > 1.0 else 12500
+	var ci := 0
 	for t in NT:
 		var dd := D0 + t * TD + TD * 0.5
 		var h := H0 + t * TR
@@ -504,7 +852,7 @@ func _build_crowd() -> void:
 		var tot: float = r[r.size() - 1][4]
 		var j := [0]
 		var s := rng.randf_range(0.0, 0.6)
-		while s < tot:
+		while s < tot and ci < ncr:
 			var here := s
 			s += rng.randf_range(0.56, 0.74) * spacing
 			if rng.randf() < 0.13 + t * 0.012 + (0.2 if kind == Arena.SKATEPARK else 0.0):
@@ -517,13 +865,20 @@ func _build_crowd() -> void:
 			var pos := Vector3(float(p[0]) + rng.randf_range(-0.1, 0.1), h + 0.3 * up + 0.02, float(p[1]) + rng.randf_range(-0.1, 0.1))
 			var b := Basis(Vector3.UP, yaw).scaled_local(Vector3(rng.randf_range(0.9, 1.1), up, 1.0))
 			var tint := srgb(_pick(TINTS))
-			var has_sign := rng.randf() < 0.06
+			var head := Vector3(pos.x, h + 0.6 * up + 0.14, pos.z)
+			if ci % 23 == 0:
+				crowd_points.append(head)
+			ci += 1
+			# Pancarte (8,5 % en HQ, sinon 3,5 %) ou drapeau (1,5 %, HQ).
+			var rr := rng.randf()
+			if rr < (0.085 if hq else 0.035):
+				signs.append(Transform3D(Basis(Vector3.UP, yaw + rng.randf_range(-0.15, 0.15)), head + Vector3(0.0, 0.02, 0.0)))
+			elif hq and rr < 0.1:
+				_cfl.append([head, p[2], p[3]])
 			if qrng.randf() > k_crowd:
 				continue
 			xf.append(Transform3D(b, pos))
 			cols.append(tint)
-			if has_sign:
-				signs.append(Transform3D(Basis(Vector3.UP, yaw + rng.randf_range(-0.15, 0.15)), Vector3(pos.x, h + 0.6 * up + 0.16, pos.z)))
 
 	var q := QuadMesh.new()
 	q.size = Vector2(0.64, 1.1)
@@ -532,17 +887,18 @@ func _build_crowd() -> void:
 	cm.shader = preload("res://shaders/crowd.gdshader")
 	cm.set_shader_parameter("atlas", preload("res://assets/textures/crowd.png"))
 	_crowd_mats.append(cm)
+	_time_mats.append(cm)
 	var mm := _multimesh(q, cm, xf.size(), true)
 	for i in xf.size():
 		mm.set_instance_transform(i, xf[i])
 		mm.set_instance_color(i, cols[i])
 
-	# Pancartes : panneau + manche, case de l'atlas choisie par instance.
+	# Pancartes : panneau + manche, case de l'atlas choisie par instance (plus grandes en HQ).
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var W := 1.2
+	var W := 1.6 if hq else 1.2
 	var H := W * 0.5
-	var S := 0.7
+	var S := 0.85 if hq else 0.7
 	var board := [Vector3(-W / 2, S, 0.16), Vector3(W / 2, S, 0.16), Vector3(W / 2, S + H, 0.16), Vector3(-W / 2, S + H, 0.16)]
 	var buv := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
 	for i in [0, 2, 1, 0, 3, 2]:
@@ -557,11 +913,14 @@ func _build_crowd() -> void:
 		st.set_uv(Vector2(-1.0, -1.0))         # manche : couleur bois (voir shaders/sign.gdshader)
 		st.add_vertex(bv[i] + Vector3(0.0, (S + 0.15) * 0.5 - 0.1, 0.14))
 	st.generate_normals()
-	var sm := ShaderMaterial.new()
-	sm.shader = preload("res://shaders/sign.gdshader")
-	sm.set_shader_parameter("atlas", preload("res://assets/textures/signs.png"))
-	_crowd_mats.append(sm)
-	var sg := _multimesh(st.commit(), sm, signs.size(), false, true)
+	var sgm := ShaderMaterial.new()
+	sgm.shader = preload("res://shaders/sign.gdshader")
+	sgm.set_shader_parameter("atlas", preload("res://assets/textures/signs.png"))
+	_crowd_mats.append(sgm)
+	_time_mats.append(sgm)
+	# Réglage Public : moins de pancartes quand il y a moins de monde (qReg du jeu web).
+	signs = signs.filter(func(_x: Transform3D) -> bool: return qrng.randf() <= k_crowd)
+	var sg := _multimesh(st.commit(), sgm, signs.size(), false, true)
 	for i in signs.size():
 		sg.set_instance_transform(i, signs[i].scaled_local(Vector3.ONE * rng.randf_range(0.9, 1.1)))
 		var c := rng.randi() % 16
@@ -575,18 +934,24 @@ func _build_lights() -> void:
 	var CZ := AZ - AR
 	var R := AR + DB + 5.0
 	var k := 1.35 if AS > 1.0 else 1.0
-	var pole_m := mat(0x5a5a58, 0.6, 0.6, false)
-	var lamp_m := emissive_mat(0xfff0c8, 2.0)
+	var pole_m := no_recv(mat(0x5a5a58, 0.6, 0.6, false))
+	var lamp_m := no_recv(emissive_mat(0xfff0c8, 2.0))
 	_lamp_mats.append(lamp_m)
-	var glow := GradientTexture2D.new()
-	glow.fill = GradientTexture2D.FILL_RADIAL
-	glow.fill_from = Vector2(0.5, 0.5)
-	glow.fill_to = Vector2(1.0, 0.5)
-	var gr := Gradient.new()
-	gr.set_color(0, Color(1.0, 0.94, 0.78, 1.0))
-	gr.set_color(1, Color(1.0, 0.78, 0.47, 0.0))
-	gr.add_point(0.25, Color(1.0, 0.82, 0.55, 0.6))
-	glow.gradient = gr
+	# Halo (sprite additif de 13 m, 26 m la nuit) : shaders/flood_glow.gdshader.
+	_glow_mat = ShaderMaterial.new()
+	_glow_mat.shader = preload("res://shaders/flood_glow.gdshader")
+	_glow_mat.set_shader_parameter("size", 26.0 if Weather.night else 13.0)
+	_glow_mat.set_shader_parameter("night", 1.0 if Weather.night else 0.0)
+	_glow_mat.set_shader_parameter("sky", 0.0 if kind == Arena.DOME else 1.0)
+	if kind == Arena.DOME:
+		# Plafond du Dôme (_build_dome) : efface les halos dessinés avant lui dans le jeu web.
+		_glow_mat.set_shader_parameter("dome_ceil", Vector3(AX + DB + 1.5, HB + 7.5, AZ + DB + 1.5))
+	# Les photos du ciel (fond du halo) sont données par Weather (sky_materials).
+	if hq and kind != Arena.DOME:
+		_glow_far = _glow_mat.duplicate() as ShaderMaterial
+		_glow_far.render_priority = -101
+	var gq := QuadMesh.new()
+	gq.size = Vector2.ONE
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			var dome := kind == Arena.DOME
@@ -609,43 +974,33 @@ func _build_lights() -> void:
 			var hd := MeshInstance3D.new()
 			hd.mesh = hb
 			hd.material_override = lamp_m
+			hd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(hd)
 			var tgt := Vector3(x * 0.3, 0.0, z * 0.3) if dome else Vector3.ZERO
 			hd.look_at_from_position(Vector3(x, ty, z), tgt, Vector3.UP)
-			var sp := Sprite3D.new()
-			sp.texture = glow
-			sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			sp.shaded = false
-			sp.no_depth_test = false
-			sp.pixel_size = 13.0 / 64.0
-			sp.modulate = Color(1, 1, 1, 0.9)
+			var sp := MeshInstance3D.new()
+			sp.name = "Halo"
+			sp.mesh = gq
+			sp.material_override = _glow_mat
 			sp.position = Vector3(x, ty, z)
-			flood_points.append(Vector3(x, ty - 0.4, z))
-			_glows.append(sp)
-			sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+			sp.custom_aabb = AABB(Vector3(-14.0, -14.0, -14.0), Vector3(28.0, 28.0, 28.0))
 			sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(sp)
-			var sm := StandardMaterial3D.new()
-			sm.albedo_texture = glow
-			sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			sm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-			sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			sm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-			sm.disable_fog = true
-			sp.material_override = sm
+			_halos.append(sp)
+			flood_points.append(Vector3(x, ty - 0.4, z))
 
 
 func _build_signs() -> void:
 	if kind == Arena.DOME:
 		return
-	var sg := StandardMaterial3D.new()
+	var sg := std()
 	sg.albedo_texture = preload("res://assets/textures/bigsign.png")
 	sg.emission_enabled = true
 	sg.emission_texture = sg.albedo_texture
 	sg.emission_energy_multiplier = 0.35
 	_sign_mat = sg
 	sg.roughness = 0.6
-	sg.cull_mode = BaseMaterial3D.CULL_DISABLED
+	sg.disable_receive_shadows = true
 	for s in [-1.0, 1.0]:
 		if kind == Arena.CLAIRIERE and s > 0.0:
 			continue
@@ -656,6 +1011,7 @@ func _build_signs() -> void:
 		a.material_override = sg
 		a.position = Vector3(0.0, RB + 2.3, s * (AZ + DB + 0.4))
 		a.rotation.y = PI if s > 0.0 else 0.0
+		a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(a)
 		if kind != Arena.CLAIRIERE:
 			var q2 := QuadMesh.new()
@@ -665,6 +1021,7 @@ func _build_signs() -> void:
 			b.material_override = sg
 			b.position = Vector3(s * (AX + DB + 0.4), RB + 1.6, 0.0)
 			b.rotation.y = -s * PI * 0.5
+			b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(b)
 
 
@@ -674,7 +1031,7 @@ func _build_tires() -> void:
 	tm.outer_radius = 0.6
 	tm.rings = 16
 	tm.ring_segments = 8
-	var mm := _multimesh(tm, mat(0x151413, 0.95, 0.0, false), 36, false, false, true)
+	var mm := _multimesh(tm, no_recv(mat(0x151413, 0.95, 0.0, false)), 36, false, false, true)
 	var i := 0
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
@@ -698,7 +1055,7 @@ func _build_outskirts() -> void:
 	var outer := PlaneMesh.new()
 	var size := 700.0 * (1.25 if AS > 1.0 else 1.0)
 	outer.size = Vector2(size, size)
-	var om := mat(0x2a3419, 1.0, 0.0, false)
+	var om: Material = arena.outer_ground_material()     # herbe sombre tachée (grime du jeu web)
 	var g := MeshInstance3D.new()
 	g.mesh = outer
 	g.material_override = om
@@ -707,7 +1064,7 @@ func _build_outskirts() -> void:
 	add_child(g)
 
 	# Route qui fait le tour.
-	sweep([[[SD + 2.0, OY + 0.012], [SD + 10.0, OY + 0.012]]], mat(0x39393b, 0.9), 8.0)
+	sweep([[[SD + 2.0, OY + 0.012], [SD + 10.0, OY + 0.012]]], grime(0x39393b, 0.9, 0.3, 0.35, 0.5), 8.0)
 
 	# Parkings remplis de voitures garées.
 	var parked: Array = []
@@ -718,12 +1075,13 @@ func _build_outskirts() -> void:
 		_lot(0.0, AZ + SD + 29.0, 2, 2.0 * AX * 0.8, true, parked)
 	_lot(0.0, -(AZ + SD + 29.0), 2, 2.0 * AX * 0.8, true, parked)
 	parked = parked.filter(func(_p: Array) -> bool: return qrng.randf() <= k_decor)
-	var pcm := StandardMaterial3D.new()
+	var pcm := std()
 	pcm.vertex_color_use_as_albedo = true
 	pcm.roughness = 0.35
 	pcm.metallic = 0.45
 	var PC := [0xe8e8e8, 0xb8bcc0, 0x1a1a1c, 0x8a1c1c, 0x1f3a6e, 0x5a5f66, 0xc9c2b0, 0x2c4a2e, 0xd8d8d8, 0x2a2a2e, 0x9a7a2a]
 	var pc := _multimesh(_parked_car_mesh(), pcm, parked.size(), true)
+	_reflect.append(get_child(get_child_count() - 1))
 	for i in parked.size():
 		var p: Array = parked[i]
 		pc.set_instance_transform(i, Transform3D(Basis(Vector3.UP, p[2]), Vector3(p[0], OY + 0.02, p[1])))
@@ -749,7 +1107,7 @@ func _build_outskirts() -> void:
 				continue
 			if _occupied(x, z, 9.0):
 				continue
-			if rng.randf() > (0.85 if city else 0.6 if vil else 0.62) * 0.85:
+			if rng.randf() > (0.85 if city else 0.6 if vil else 0.62) * (1.0 if hq else 0.75):
 				continue
 			if city or rng.randf() < (0.0 if vil else 0.22):
 				var w := rng.randf_range(10.0, 15.0)
@@ -767,20 +1125,28 @@ func _build_outskirts() -> void:
 	H = H.filter(func(_h: Array) -> bool: return qrng.randf() <= k_decor)
 	B = B.filter(func(_b: Array) -> bool: return qrng.randf() <= k_decor)
 	var box := _house_box_mesh()
-	var hm := StandardMaterial3D.new()
+	var hm := std()
 	hm.albedo_texture = preload("res://assets/textures/fac_house_a.jpg")
 	hm.vertex_color_use_as_albedo = true
 	hm.roughness = 0.85
-	var bm := StandardMaterial3D.new()
+	var bm := std()
 	bm.albedo_texture = preload("res://assets/textures/fac_block_a.jpg")
 	bm.vertex_color_use_as_albedo = true
 	bm.roughness = 0.75
+	bm.metallic = 0.1
+	# Fenêtres allumées : carte émissive à 1,1 la nuit, éteinte le jour (setTod du jeu web).
+	for e in [[hm, preload("res://assets/textures/fac_house_e.jpg")], [bm, preload("res://assets/textures/fac_block_e.jpg")]]:
+		var m: StandardMaterial3D = e[0]
+		m.emission_enabled = true
+		m.emission_texture = e[1]
+		m.emission_energy_multiplier = 1.1 if Weather.night else 0.0
+		_town_mats.append(m)
 	var WC := [0xf1ead8, 0xe6d6b8, 0xd9c7a2, 0xf4f1ea, 0xc9b48f, 0xe9dfcf, 0xbfc4c6]
 	var RC := [0x8c3b24, 0x9a4a2c, 0x5a3a2e, 0x4a4f57, 0x7a3020]
 	var BC := [0xd8d4cc, 0xb9b6b0, 0x9c968c, 0xcfc1a8, 0x8e9499, 0xe2ddd2, 0x7d746a]
 	if not H.is_empty():
 		var hmm := _multimesh(box, hm, H.size(), true)
-		var rm := StandardMaterial3D.new()
+		var rm := std()
 		rm.vertex_color_use_as_albedo = true
 		rm.roughness = 0.8
 		rm.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -791,6 +1157,19 @@ func _build_outskirts() -> void:
 			hmm.set_instance_color(i, srgb(_pick(WC)))
 			rmm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, b[5]).scaled_local(Vector3(b[2] * 1.12, b[2] * 0.4, b[3] * 1.1)), Vector3(b[0], OY + b[4], b[1])))
 			rmm.set_instance_color(i, srgb(_pick(RC)))
+		if hq:
+			# Cheminées sur le toit des maisons.
+			var cb := BoxMesh.new()
+			cb.size = Vector3.ONE
+			var cmm := _multimesh(cb, grime(0x8a5a44, 0.9, 0.9, 0.3, 1.0, false), H.size())
+			for i in H.size():
+				var b: Array = H[i]
+				var r: float = b[5]
+				var o: float = b[2] * 0.24
+				var oz: float = b[3] * 0.22
+				# pied de la cheminée à cette hauteur ; boîte de 1,5 m de haut (centre 0,75 m plus haut)
+				var cp :=Vector3(b[0] + cos(r) * o + sin(r) * oz, OY + b[4] + b[2] * 0.4 * 0.42 - 0.2 + 0.75, b[1] - sin(r) * o + cos(r) * oz)
+				cmm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, r).scaled_local(Vector3(0.7, 1.5, 0.7)), cp))
 	if not B.is_empty():
 		var bmm := _multimesh(box, bm, B.size(), true)
 		for i in B.size():
@@ -804,8 +1183,9 @@ func _build_outskirts() -> void:
 		tw.size = Vector3(5.0, 17.0, 5.0)
 		var t := MeshInstance3D.new()
 		t.mesh = tw
-		t.material_override = concrete_mat(0xd9cdb4)
+		t.material_override = grime(0xd9cdb4, 0.9, 0.5, 0.35, 1.0, false, false, false)
 		t.position = Vector3(float(c0[0]) + 9.0, OY + 8.5, c0[1])
+		t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(t)
 		var sp := CylinderMesh.new()
 		sp.top_radius = 0.0
@@ -814,9 +1194,10 @@ func _build_outskirts() -> void:
 		sp.radial_segments = 4
 		var s := MeshInstance3D.new()
 		s.mesh = sp
-		s.material_override = mat(0x4a4f57, 0.7, 0.0, false)
+		s.material_override = sm(0x4a4f57, 0.7, 0.7, false)
 		s.position = Vector3(float(c0[0]) + 9.0, OY + 22.5, c0[1])
 		s.rotation.y = PI * 0.25
+		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(s)
 
 
@@ -828,7 +1209,7 @@ func _lot(cx: float, cz: float, ns: int, ll: float, along_x: bool, parked: Array
 	var th := PI * 0.5 if along_x else 0.0
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(lw, ll)
-	var m := StandardMaterial3D.new()
+	var m := std()
 	m.albedo_texture = preload("res://assets/textures/parking.png")
 	m.uv1_scale = Vector3(ns, ll / 10.0, 1.0)
 	m.roughness = 0.85
@@ -843,7 +1224,7 @@ func _lot(cx: float, cz: float, ns: int, ll: float, along_x: bool, parked: Array
 	for k in ns:
 		for u0 in [2.5, 13.5]:
 			for j in nb:
-				if rng.randf() > 0.7:
+				if rng.randf() > (0.78 if hq else 0.6):
 					continue
 				var u: float = -lw / 2 + k * 16.0 + u0
 				var w := -ll / 2 + (j + 0.5) * 2.5
@@ -920,28 +1301,130 @@ static func _roof_mesh() -> ArrayMesh:
 
 
 func _build_trees() -> void:
-	var n := 140 if AS > 1.0 else 100
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.0
-	cone.bottom_radius = 2.6
-	cone.height = 9.0
-	cone.radial_segments = 7
-	cone.rings = 1
-	var mm := _multimesh(cone, mat(0x1f3318, 1.0, 0.0, false), n)
+	# HQ : sapins à trois étages bruités (280, 420 au Stade XL) qui se balancent ;
+	# sinon 80 cônes simples.
+	var n := (420 if AS > 1.0 else 280) if hq else 80
+	var mesh: Mesh
+	var m: Material
+	if hq:
+		mesh = _conifer_mesh()
+		m = _sway_mat(0xffffff, 1.0)
+	else:
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = 2.6
+		cone.height = 9.0
+		cone.radial_segments = 7
+		cone.rings = 1
+		mesh = cone
+		m = no_recv(mat(0x1f3318, 1.0, 0.0, false))
+	var mm := _multimesh(mesh, m, n)
 	var k := 0
 	for i in n:
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(AX + DB + 28.0, AX + DB + 120.0)
 		var x := cos(a) * r
 		var z := sin(a) * r * 0.8
+		var s := rng.randf_range(0.8, 1.6)
 		if _occupied(x, z, 1.0):
 			continue
-		var s := rng.randf_range(0.8, 1.6)
 		if qrng.randf() > k_decor:
 			continue
 		mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * s), Vector3(x, OY + 4.5 * s, z)))
 		k += 1
-	mm.visible_instance_count = k
+	_fit(mm, k)
+
+
+## Matériau des arbres : balancement au vent en HQ (sway du jeu web), couleur de sommet ou d'instance.
+func _sway_mat(hex: int, rough: float) -> Material:
+	if not hq:
+		var m := mat(hex, rough, 0.0, false)
+		m.vertex_color_use_as_albedo = true
+		return m
+	var sw := ShaderMaterial.new()
+	sw.shader = preload("res://shaders/sway.gdshader")
+	sw.set_shader_parameter("albedo", Color.hex((hex << 8) | 0xff))
+	sw.set_shader_parameter("roughness", rough)
+	_time_mats.append(sw)
+	_wind_mats.append(sw)
+	return sw
+
+
+## Triangles d'un cylindre ou d'un cône de three.js (CylinderGeometry, une rangée, avec fonds),
+## dans l'ordre de three.js (sens trigonométrique), transformés par xf : [a, b, c, couleur].
+static func _cyl_tris(rt: float, rb: float, h: float, seg: int, xf: Transform3D, col: Color, out: Array) -> void:
+	var top: Array[Vector3] = []
+	var bot: Array[Vector3] = []
+	for x in seg + 1:
+		var th := TAU * x / seg
+		top.append(Vector3(rt * sin(th), h * 0.5, rt * cos(th)))
+		bot.append(Vector3(rb * sin(th), -h * 0.5, rb * cos(th)))
+	for x in seg:
+		if rt > 0.0:
+			out.append([xf * top[x], xf * bot[x], xf * top[x + 1], col])
+		out.append([xf * bot[x], xf * bot[x + 1], xf * top[x + 1], col])
+		if rt > 0.0:
+			out.append([xf * top[x], xf * top[x + 1], xf * Vector3(0.0, h * 0.5, 0.0), col])
+		out.append([xf * bot[x + 1], xf * bot[x], xf * Vector3(0.0, -h * 0.5, 0.0), col])
+
+
+## Triangles -> maillage à facettes (normale de chaque face), couleur par sommet.
+static func _flat_mesh(tris: Array) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for t in tris:
+		var a: Vector3 = t[0]
+		var b: Vector3 = t[1]
+		var c: Vector3 = t[2]
+		var n := (c - b).cross(a - b).normalized()
+		# Ordre inverse pour Godot (faces visibles dans le sens horaire).
+		for p in [a, c, b]:
+			st.set_color(t[3])
+			st.set_normal(n)
+			st.add_vertex(p)
+	return st.commit()
+
+
+## Sapin du jeu web (conifer) : tronc et trois cônes, couleurs par sommet, rayon et hauteur
+## bruités pour un contour irrégulier, à facettes. Pied à y = -4,5 (posé à 4,5 x échelle).
+static func _conifer_mesh() -> ArrayMesh:
+	var tris: Array = []
+	_cyl_tris(0.2, 0.3, 1.8, 6, Transform3D(Basis(), Vector3(0, -3.6, 0)), Color(0.045, 0.026, 0.014), tris)
+	_cyl_tris(0.0, 2.6, 4.4, 9, Transform3D(Basis(), Vector3(0, -1.6, 0)), Color(0.011, 0.028, 0.008), tris)
+	_cyl_tris(0.0, 2.05, 3.9, 9, Transform3D(Basis(Vector3.UP, 0.35), Vector3(0, 0.6, 0)), Color(0.014, 0.034, 0.01), tris)
+	_cyl_tris(0.0, 1.4, 3.4, 8, Transform3D(Basis(Vector3.UP, 0.7), Vector3(0, 2.8, 0)), Color(0.018, 0.042, 0.012), tris)
+	for t in tris:
+		for i in 3:
+			var p: Vector3 = t[i]
+			if p.y < -2.8:
+				continue
+			var r := Vector2(p.x, p.z).length()
+			if r < 0.05:
+				continue
+			var a := atan2(p.z, p.x)
+			var k := 1.0 + 0.12 * sin(a * 5.0 + p.y * 2.1) + 0.07 * sin(a * 11.0 - p.y * 3.3)
+			t[i] = Vector3(p.x * k, p.y + 0.18 * sin(a * 7.0 + p.y) * (r / 2.6), p.z * k)
+	return _flat_mesh(tris)
+
+
+## Buisson : icosaèdre subdivisé une fois (IcosahedronGeometry(r, 1)), à facettes.
+static func _bush_mesh(r: float) -> ArrayMesh:
+	var t := (1.0 + sqrt(5.0)) * 0.5
+	var v := [Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0), Vector3(0, -1, t), Vector3(0, 1, t),
+		Vector3(0, -1, -t), Vector3(0, 1, -t), Vector3(t, 0, -1), Vector3(t, 0, 1), Vector3(-t, 0, -1), Vector3(-t, 0, 1)]
+	var f := [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8,
+		3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1]
+	var tris: Array = []
+	for i in f.size() / 3:
+		var a: Vector3 = (v[f[i * 3]] as Vector3).normalized() * r
+		var b: Vector3 = (v[f[i * 3 + 1]] as Vector3).normalized() * r
+		var c: Vector3 = (v[f[i * 3 + 2]] as Vector3).normalized() * r
+		var ab := ((a + b) * 0.5).normalized() * r
+		var bc := ((b + c) * 0.5).normalized() * r
+		var ca := ((c + a) * 0.5).normalized() * r
+		for q in [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]]:
+			tris.append([q[0], q[1], q[2], Color.WHITE])
+	return _flat_mesh(tris)
 
 
 ## Forêt de la Clairière, du côté nord (sapins et feuillus).
@@ -959,16 +1442,10 @@ func _build_forest() -> void:
 	con.height = 5.5
 	con.radial_segments = 8
 	con.rings = 1
-	var bush := SphereMesh.new()
-	bush.radius = 2.4
-	bush.height = 4.8
-	bush.radial_segments = 8
-	bush.rings = 4
-	var leaf := mat(0xffffff, 0.95, 0.0, false)
-	leaf.vertex_color_use_as_albedo = true      # couleur de chaque arbre (MultiMesh)
+	var leaf := _sway_mat(0xffffff, 0.95)      # couleur de chaque arbre (MultiMesh)
 	var trk := _multimesh(trunk, mat(0x4a3524, 1.0, 0.0, false), NTR, false, false, true)
 	var cm := _multimesh(con, leaf, NTR * 2, true, false, true)
-	var bm := _multimesh(bush, leaf, NTR, true, false, true)
+	var bm := _multimesh(_bush_mesh(2.4), leaf, NTR, true, false, true)
 	var gC := [0x1f3d1c, 0x2a4a22, 0x233a1a, 0x34562a, 0x1b331a]
 	var gR := [0x3e6b2c, 0x4f7a30, 0x5c7d2a, 0x6b8a33, 0x3a5e28]
 	var nc := 0
@@ -998,6 +1475,6 @@ func _build_forest() -> void:
 			bm.set_instance_transform(nr, Transform3D(b, Vector3(x, 4.2 * k0, z)))
 			bm.set_instance_color(nr, srgb(_pick(gR)))
 			nr += 1
-	trk.visible_instance_count = nt
-	cm.visible_instance_count = nc
-	bm.visible_instance_count = nr
+	_fit(trk, nt)
+	_fit(cm, nc)
+	_fit(bm, nr)
