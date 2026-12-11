@@ -688,9 +688,10 @@ func disp_at(p: Vector3) -> Vector3:
 		var a := v.length()
 		var an := (v / maxf(a, 1e-4)).abs()
 		var q := p - Vector3(c.x, c.y, c.z)
-		q.y *= lerpf(1.35, 0.75, an.x)
+		var sw := smoothstep(0.2, 0.7, an.x)
+		q.y *= lerpf(1.35, 0.9, sw)
 		q.x *= lerpf(1.0, 0.72, an.z)
-		q.z *= lerpf(1.0, 0.72, an.x)
+		q.z *= lerpf(1.0, lerpf(0.72, 0.36, smoothstep(0.5, 1.1, c.w)), sw)
 		var r := q.length()
 		if r > c.w * 1.4:
 			continue
@@ -699,7 +700,7 @@ func disp_at(p: Vector3) -> Vector3:
 		var lob := 1.0 + 0.17 * sin(u.dot(Vector3(2.9, 1.7, 3.3)) * 2.2 + w) + 0.1 * sin(u.dot(Vector3(-1.3, 3.1, 2.1)) * 2.9 + w * 1.7)
 		var s := r / (c.w * lob)
 		var f := 1.0 - smoothstep(0.5, 1.0, s)
-		f = lerpf(f, pow(1.0 - minf(s, 1.0), 1.5), an.x * smoothstep(0.45, 1.0, c.w) * 0.6)
+		f = lerpf(f, pow(1.0 - minf(s, 1.0), 1.5), sw * smoothstep(0.45, 1.0, c.w) * 0.4)
 		d += v * f
 	var hl := _crush_g.w
 	if _crush.x > 0.0 and p.z > _crush_g.x:
@@ -909,14 +910,18 @@ func _dent_hit(lp: Vector3, n: Vector3, o: Car, dg: float) -> void:
 	# de la caméra de poursuite à 10 m ; les très gros en sont à 45 cm. Le flanc reste raide pour se lire.
 	var depth := 0.5 * (1.0 - exp(-dg / 14.0)) * (0.7 if truck else 1.0)
 	var R := 0.24 + minf(0.85, dg * 0.017)
-	# Choc de côté : comme dans le jeu HTML (rayon 0,9 + 2,6 × creux), c'est toute la portière qui s'enfonce,
-	# pas une petite morsure : la bosse s'élargit jusqu'à 1,9 m (le shader en fait une cloche, 2,6 m de long).
-	var sx := smoothstep(0.35, 0.85, absf(nn.normalized().x))
-	R = lerpf(R, lerpf(0.32, 1.9, 1.0 - exp(-dg / 24.0)), sx)
+	# Choc de côté : comme dans le jeu HTML (rayon 0,9 + 2,6 × creux), c'est tout le flanc qui s'enfonce, pas une
+	# petite morsure : portière, aile avant et custode arrière. La bosse s'élargit jusqu'à 2 m de rayon et le shader
+	# l'allonge dans le sens de la caisse (jusqu'à 5 m de long). Sur le flanc, la tôle s'enfonce de côté même quand
+	# le choc arrive en biais (le reste glisse dessus et se retrouve dans le tassement de l'avant ou de l'arrière).
+	if absf(lp.x) > float(_t["W"]) * 0.3 and absf(nn.x) > 0.25:
+		nn = Vector3(nn.x, 0.0, nn.z * 0.4).normalized()
+	var sx := smoothstep(0.2, 0.7, absf(nn.normalized().x))
+	R = lerpf(R, lerpf(0.32, 2.0, 1.0 - exp(-dg / 18.0)), sx)
 	var cen := Vector3(lp.x, py, lp.z)
 	if dg >= 0.8:                   # en dessous : un effleurement, pas de creux (il prendrait une place pour rien)
 		dent(cen, nn, depth, R)
-		_dings(cen, nn, depth, minf(R, 0.9), dg)
+		_dings(cen, nn, depth, minf(R, 1.2), dg)
 
 
 ## Petits creux autour du choc (centre cen, poussée nn, profondeur et rayon de la bosse principale) :
