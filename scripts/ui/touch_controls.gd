@@ -5,8 +5,10 @@ extends Control
 ##   56 px = braquage maximal ; un anneau et un bouton suivent le pouce ;
 ##   l'indice « Glisse pour braquer » s'efface au premier toucher ;
 ## - à droite, pédales en tôle larmée : GAZ (bord orange), Frein (maintenu : marche arrière),
-##   Frein à main au-dessus du frein, et OBJET (rose, mode Nawak) au-dessus du GAZ.
-## Plusieurs doigts à la fois sont gérés (braquer + accélérer). Cachées quand on joue au clavier.
+##   Frein à main au-dessus du frein, et OBJET (rose, mode Nawak) au-dessus du GAZ ;
+## - tout autre doigt posé hors des pédales et des boutons du haut (96 px) fait tourner la caméra
+##   autour de la voiture (CarCamera.orbit_drag) : à droite, ou un second doigt à gauche.
+## Plusieurs doigts à la fois sont gérés (braquer + accélérer + regarder). Cachées quand on joue au clavier.
 
 const STEER_PX := 56.0
 
@@ -27,6 +29,7 @@ var item_on := false:
 
 var _steer_finger := -1
 var _steer_x0 := 0.0
+var _look_finger := -1      # doigt qui tourne la caméra autour de la voiture
 var _fingers := {}          # index du doigt -> nom de la pédale
 var _pedals := {}           # nom -> Pedal
 var _ring: Control
@@ -117,11 +120,17 @@ func _input(event: InputEvent) -> void:
 				Controls.touch_steer = 0.0
 				if not hint_gone:
 					hint_gone = true
+			elif t.position.y > 96.0 and _look_finger == -1 and not get_tree().paused:
+				_look_finger = t.index
+				_orbit_hold(true)
 		else:
 			if t.index == _steer_finger:
 				_steer_finger = -1
 				Controls.touch_steer = 0.0
 				(_ring as Ring).knob = 0.0
+			if t.index == _look_finger:
+				_look_finger = -1
+				_orbit_hold(false)
 			if _fingers.has(t.index):
 				_press(_fingers[t.index], false)
 				_fingers.erase(t.index)
@@ -131,6 +140,13 @@ func _input(event: InputEvent) -> void:
 			var v := clampf((d.position.x - _steer_x0) / STEER_PX, -1.0, 1.0)
 			Controls.touch_steer = v
 			(_ring as Ring).knob = v
+		elif d.index == _look_finger and CarCamera.inst and is_instance_valid(CarCamera.inst):
+			CarCamera.inst.orbit_drag(d.relative / size)      # part de l'écran parcourue, quelle que soit sa définition
+
+
+func _orbit_hold(on: bool) -> void:
+	if CarCamera.inst and is_instance_valid(CarCamera.inst):
+		CarCamera.inst.orbit_hold(on)
 
 
 func _press(id: String, on: bool) -> void:
@@ -151,6 +167,8 @@ func _press(id: String, on: bool) -> void:
 ## Lâche tout (pause, résultats, commandes cachées).
 func release() -> void:
 	_steer_finger = -1
+	_look_finger = -1
+	_orbit_hold(false)
 	for f in _fingers:
 		(_pedals[_fingers[f]] as Pedal).on = false
 	_fingers.clear()
