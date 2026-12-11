@@ -121,11 +121,13 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     # R : rayures
     R = scratches(N)
-    # G : écaillage (cellules irrégulières + bruit fractal, bords déchiquetés)
-    w = worley(N, 22, 3)
-    f = fbm(N, 5, 5, 21, warp=0.12)
-    fine = fbm(N, 3, 64, 23)
-    Gs = equalize(0.22 * (1.0 - np.clip(w / 0.9, 0, 1)) + 0.75 * f + 0.2 * fine)
+    # G : écaillage : petits éclats de 1 à 4 cm (cellules irrégulières + bruit fractal fin, bords
+    # déchiquetés), un peu regroupés par un bruit large.
+    w = worley(N, 56, 3)
+    f = fbm(N, 4, 22, 21, warp=0.02)
+    fine = fbm(N, 3, 96, 23)
+    low = fbm(N, 3, 4, 25)
+    Gs = equalize(0.3 * (1.0 - np.clip(w / 0.9, 0, 1)) + 0.55 * f + 0.15 * fine + 0.3 * low)
     # B : rouille et grain
     B = equalize(fbm(N, 6, 8, 31, warp=0.05) + 0.25 * fbm(N, 3, 96, 33))
     # A : coulures verticales

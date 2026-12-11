@@ -58,7 +58,7 @@ vec3 dent_disp(vec3 p, vec3 n, inout float dm, inout float cr) {
 		d.y += k * 0.45 * fold * top * (0.75 + 0.25 * sin(p.x * 6.0 + 1.3));
 		d.x += sign(p.x) * k * 0.28 * sin(3.1416 * t) * sd * (1.0 + 0.6 * sin(t * 11.0 + p.y * 9.0));
 		d += n * k * 0.07 * sin(t * 19.0 + p.x * 5.0 + p.y * 7.0) * sin(3.1416 * t);
-		dm += k * t * 2.6;
+		dm += k * t * 1.5;
 		cr += k * sin(3.1416 * t) * 4.0;
 	}
 	if (crush.y > 0.0 && p.z < crush_g.y) {
@@ -71,7 +71,7 @@ vec3 dent_disp(vec3 p, vec3 n, inout float dm, inout float cr) {
 		d.y += k * 0.4 * fold * top * (0.75 + 0.25 * sin(p.x * 5.0 + 0.4));
 		d.x += sign(p.x) * k * 0.26 * sin(3.1416 * t) * sd * (1.0 + 0.6 * sin(t * 10.0 + p.y * 8.0));
 		d += n * k * 0.07 * sin(t * 17.0 + p.x * 6.0 + p.y * 5.0) * sin(3.1416 * t);
-		dm += k * t * 2.6;
+		dm += k * t * 1.5;
 		cr += k * sin(3.1416 * t) * 4.0;
 	}
 	// Toit écrasé : seulement au-dessus de la ceinture et le long de l'habitacle.
@@ -82,7 +82,7 @@ vec3 dent_disp(vec3 p, vec3 n, inout float dm, inout float cr) {
 		d.y -= crush.z * pow(k, 1.3);
 		d.x += roof_x * k + sign(p.x) * crush.z * 0.22 * sin(3.1416 * k);
 		d += n * crush.z * 0.1 * sin(p.z * 8.0 + p.x * 5.0) * k;
-		dm += crush.z * k * 1.8;
+		dm += crush.z * k * 1.2;
 		cr += crush.z * k * 3.5;
 	}
 	// Caisse vrillée : torsion autour de l'axe avant-arrière (angle proportionnel à z).

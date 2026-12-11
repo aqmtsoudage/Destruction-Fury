@@ -54,7 +54,7 @@ uniform sampler2D dmg_n : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform bool wear_on = true;
 uniform int dmg_q = 1;                       // 0 Low, 1 Medium, 2 High et plus
 uniform vec4 pnl[12];
-uniform vec3 primer : source_color = vec3(0.62, 0.62, 0.6);
+uniform vec3 primer : source_color = vec3(0.4, 0.4, 0.38);
 uniform float soot = 0.0;                    // suie autour du moteur (0 à 1)
 uniform vec3 eng = vec3(0.0, 0.9, 1.8);
 uniform float dirt = 0.0;                    // boue sur la carrosserie (0 à 1)
@@ -235,18 +235,19 @@ void fragment() {
 	float scr = smoothstep(sth, sth + 0.1, M.r) * step(0.015, dmg);
 	float sdeep = scr * smoothstep(0.55, 0.95, M.r) * smoothstep(0.25, 0.8, dmg);
 	// Écaillage : surface couverte proportionnelle aux dégâts (G est uniforme de 0 à 1).
-	float ca = clamp((dmg - 0.18) * 0.6, 0.0, 0.62);
-	float cb = clamp((dmg - 0.42) * 0.5, 0.0, 0.48);
+	// Les éclats se concentrent dans les plis (v_crs) et au cœur des bosses ; peu de surface en tout.
+	float ca = clamp((dmg - 0.35) * 0.25 + v_crs * 0.08, 0.0, 0.16);
+	float cb = clamp((dmg - 0.7) * 0.2 + v_crs * 0.03, 0.0, 0.07);
 	float aa = 0.012 + fwidth(M.g);
 	float chp = smoothstep(1.0 - ca, 1.0 - ca + aa, M.g) * step(0.001, ca);
 	float bare = max(smoothstep(1.0 - cb, 1.0 - cb + aa, M.g) * step(0.001, cb), sdeep * 0.8);
-	vec3 metal = vec3(0.56, 0.56, 0.55) * (0.8 + 0.3 * M.b);
-	pc = mix(pc, mix(pc, vec3(0.62, 0.61, 0.6), 0.45), scr * (1.0 - chp));
+	vec3 metal = vec3(0.6, 0.6, 0.59) * (0.85 + 0.25 * M.b);
+	pc = mix(pc, mix(pc, vec3(0.62, 0.61, 0.6), 0.3), scr * (1.0 - chp));
 	pc = mix(pc, primer * (0.85 + 0.25 * M.b), chp);
 	pc = mix(pc, metal, bare);
 	// Rouille légère sur le métal nu très abîmé.
-	float rr = bare * smoothstep(0.62, 0.85, M.b) * smoothstep(0.65, 1.2, dmg);
-	pc = mix(pc, mix(vec3(0.16, 0.06, 0.025), vec3(0.3, 0.12, 0.04), M.b), rr * 0.85);
+	float rr = bare * smoothstep(0.75, 0.92, M.b) * smoothstep(0.9, 1.4, dmg);
+	pc = mix(pc, mix(vec3(0.3, 0.14, 0.06), vec3(0.45, 0.24, 0.1), M.b), rr * 0.8);
 	// Boue : surtout en bas de caisse, en taches.
 	float dn = vnoise(lpos * vec3(3.0, 7.0, 3.0)) * 0.6 + vnoise(lpos * 13.0) * 0.4;
 	float low = 1.0 - smoothstep(yl, yl + (yh - yl) * 1.35, lpos.y);
@@ -267,14 +268,14 @@ void fragment() {
 	so = clamp(so * 1.4, 0.0, 1.0);
 	pc = mix(pc, vec3(0.012, 0.011, 0.01), so * 0.92);
 	// Tôle sous un panneau : nue et sombre (vue dans les jeux, puis quand le panneau est tombé).
-	pc = mix(pc, vec3(0.045, 0.043, 0.04), v_cov);
+	pc = mix(pc, vec3(0.07, 0.066, 0.06), v_cov);
 	float rgh = paint_roughness + dirt * 0.1;
 	rgh = mix(rgh, 0.55, scr * 0.6) + M.b * 0.08 * dmg;
 	rgh = mix(rgh, 0.62, chp);
 	rgh = mix(rgh, 0.28 + 0.25 * M.b, bare);
 	rgh = mix(rgh, 0.88, max(rr, so));
 	float met = mix(paint_metallic, 0.0, chp);
-	met = mix(met, 0.92, bare * (1.0 - rr));
+	met = mix(met, 0.45, bare * (1.0 - rr));   // peu métallique : sans reflets (Compatibility), le métal nu virerait au noir
 	rgh = mix(rgh, 0.95, gd);
 	met = mix(met, 0.0, max(gd, so));
 	rgh = mix(rgh, 0.8, v_cov);
@@ -282,7 +283,7 @@ void fragment() {
 	float cc = clearcoat_amount * (1.0 - gd) * (1.0 - max(scr, chp)) * (1.0 - so) * (1.0 - v_cov) * (1.0 - clamp(v_crs * 0.4, 0.0, 0.5));
 	if (!FRONT_FACING) {
 		// Envers de la tôle (panneaux qui pendent) : sombre et mat.
-		pc = vec3(0.032, 0.03, 0.028) * (1.0 + dmg);
+		pc = vec3(0.1, 0.098, 0.094) * (1.0 + 0.3 * M.b);
 		rgh = 0.92;
 		met = 0.0;
 		cc = 0.0;
