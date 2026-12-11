@@ -44,7 +44,7 @@ const MATS := {
 	"ck_glove": [Color(0.2, 0.2, 0.22), 0.6, 0.0, "grain", 12.0, 0.9, 0.6, Vector3.ZERO, 0.0],
 	"ck_suit": [Color(0.2, 0.26, 0.48), 0.88, 0.0, "fabric", 8.0, 1.0, 0.5, Vector3(0, 1, 0), 0.5],
 	"ck_foam": [Color(0.12, 0.12, 0.12), 0.95, 0.0, "fabric", 12.0, 0.6, 0.6, Vector3(0, 1, 0), 0.4],
-	"ck_mirror": [Color(0.82, 0.82, 0.84), 0.04, 1.0, "", 1.0, 0.0, 0.0, Vector3.ZERO, 0.0],
+	"ck_mirror": [Color(0.42, 0.44, 0.46), 0.06, 1.0, "", 1.0, 0.0, 0.0, Vector3.ZERO, 0.0],
 	"ck_floor": [Color(0.26, 0.26, 0.25), 0.8, 0.2, "paint", 3.0, 0.8, 0.6, Vector3(0, 0, 1), 0.3],
 	"ck_rubber": [Color(0.09, 0.09, 0.09), 0.92, 0.0, "plastic", 6.0, 0.5, 0.4, Vector3(1, 0, 0), 0.3],
 	"ck_bakelite": [Color(0.07, 0.07, 0.07), 0.25, 0.0, "", 1.0, 0.0, 0.0, Vector3.ZERO, 0.0],
@@ -62,6 +62,7 @@ var f: Dictionary               # mesures du véhicule
 var truck := false
 var _shown := false
 var _extra: Array[MeshInstance3D] = []   # doublures de la tôle et des vitres (enfants des maillages de la voiture)
+var _hide: Array[MeshInstance3D] = []    # décors du modèle qui traversent l'habitacle (bandes...), cachés en vue cockpit
 var _spin: Node3D               # volant et gants (tourne avec le braquage)
 var _lock := LOCK_CAR
 var _needles: Array[Node3D] = []         # compte-tours, compteur, température, essence
@@ -173,6 +174,9 @@ func set_shown(v: bool) -> void:
 	for mi in _extra:
 		if is_instance_valid(mi):
 			mi.visible = v
+	for mi in _hide:
+		if is_instance_valid(mi):
+			mi.visible = not v
 	set_physics_process(v)
 	if v:
 		_physics_process(0.0)
@@ -406,9 +410,17 @@ func _line_body() -> void:
 	_glass.set_shader_parameter("drops_tex", _texture("ck_drops.png"))
 	var E: Vector3 = f["eye"]
 	var cab := AABB(Vector3(-3.0, float(f["floor"]) - 0.3, E.z - 2.5), Vector3(6.0, 4.0, float(f["zb"]) - E.z + 2.9))
+	var bi: float = f["body_in"]
+	var inner := AABB(Vector3(-bi + 0.1, float(f["y0"]) - 0.05, E.z - 0.6), Vector3(bi * 2.0 - 0.2, float(f["roof_in"]) - float(f["y0"]), float(f["zb"]) - E.z + 0.5))
 	for n in car.model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		if mi.mesh == null or not mi.visible:
+			continue
+		if String(mi.name).begins_with("static__"):
+			# Décor posé sur la tôle qui traverse l'habitacle (bande de capot du coupé...).
+			var sb := _rel(mi, car.model) * mi.get_aabb()
+			if sb.intersects(inner) and maxf(absf(sb.position.x), absf(sb.end.x)) < bi:
+				_hide.append(mi)
 			continue
 		var mat: Material
 		if mi.material_override == dm.paint:
@@ -419,6 +431,10 @@ func _line_body() -> void:
 			continue
 		if not cab.intersects(_rel(mi, car.model) * mi.get_aabb()):
 			continue
+		if mat == liner:
+			# Une copie par maillage : bruits de la tôle dans le repère de la voiture.
+			mat = liner.duplicate() as ShaderMaterial
+			(mat as ShaderMaterial).set_shader_parameter("loc", Projection(_rel(mi, car.model)))
 		var d := MeshInstance3D.new()
 		d.mesh = mi.mesh
 		d.material_override = mat
@@ -441,7 +457,7 @@ static func _rel(n: Node3D, root: Node) -> Transform3D:
 # ================================================================ mesures du véhicule
 
 ## Mesures de l'habitacle, prises une fois par modèle sur ses vitres et sa tôle d'origine :
-## pare-brise (bas y0 et zb au milieu, haut y1 et zt, coins bas pb et haut pt du montant),
+## pare-brise (bas y0 et zb au milieu, haut y1 et zt, coin bas pb et haut pt du montant),
 ## vitre du pilote (ceinture belt, x side_x, avant side_zf), pavillon (roof_in), largeur intérieure
 ## au pilote (body_in) et à l'auvent (cowl_hw), plancher et œil du pilote.
 static func _fit(id: String) -> Dictionary:
@@ -512,7 +528,7 @@ static func _fit(id: String) -> Dictionary:
 			if p.y > y1 - 0.04:
 				zt = minf(zt, p.z)
 			var q := Vector3(absf(p.x), p.y, p.z)
-			if p.y < y0 + h * 0.35 and q.x > pb.x:
+			if p.y < y0 + 0.04 and q.x > pb.x:
 				pb = q
 			if p.y > y1 - h * 0.2 and q.x > pt.x:
 				pt = q
