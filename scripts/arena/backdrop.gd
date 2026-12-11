@@ -22,8 +22,10 @@ const SKIES := {
 
 
 ## Photo du ciel n (clé de SKIES) : 4096 x 768 avec les textures 2K et plus, sinon 2048 x 384.
+## Navigateur : toujours 2048 x 384 (les fichiers *4k.jpg ne sont pas dans l'export Web).
 static func sky_texture(n: String) -> Texture2D:
-	return load("res://assets/textures/sky/%s_%s.jpg" % [n, "4k" if Quality.value("tx") >= 2 else "2k"]) as Texture2D
+	var big := Quality.value("tx") >= 2 and not OS.has_feature("web")
+	return load("res://assets/textures/sky/%s_%s.jpg" % [n, "4k" if big else "2k"]) as Texture2D
 
 
 ## Cube des reflets « Simples » tiré de la photo n (6 faces de 256 px précalculées par
