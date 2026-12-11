@@ -138,6 +138,10 @@ func setup(p_car: Car, model: Node3D) -> void:
 		paint.set_shader_parameter("primer", Color(0.42, 0.16, 0.1))
 	if ql == 0:
 		paint.set_shader_parameter("clearcoat_amount", 0.0)   # pas de vernis en Low (LQ)
+	Reflections.give_env(paint)
+	# Exposition de la peinture : la lumière du jeu (soleil 2,3) et le tonemap font virer les teintes
+	# claires au crème sur le capot et le toit ; un peu moins de lumière rend la couleur de la voiture.
+	paint.set_shader_parameter("expo", 0.95 if Weather.night else 0.86)
 	_mats.append(paint)
 	# Vitres : opaques, sauf en xHigh (jeu web : XQ). Teinte propre et rugosité (gClean).
 	glass_mat = ShaderMaterial.new()
@@ -149,6 +153,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 	var l2: Array = _m.get("L2", [0.0, float(_t["ride"]), float(_t["ride"]) + float(_t["H"])])
 	glass_mat.set_shader_parameter("l2", Vector2(l2[1], l2[2]))
 	glass_mat.set_shader_parameter("hq", Quality.hq())
+	Reflections.give_env(glass_mat)
 	_mats.append(glass_mat)
 	# Plis des bosses : fréquence et niveaux selon la finesse du maillage (BodyMesh.EDGE).
 	var wr := Vector3(3.6 + 1.1 * ql, 1.0, 1.0 if ql >= 2 else 0.0)
@@ -179,7 +184,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 		elif k == "static":
 			mi.material_override = _part_mat(CarMats.v_mat(mat, car.type_id))
 		elif k != "light":
-			mi.material_override = CarMats.v_mat(mat, car.type_id)
+			mi.material_override = CarMats.shiny(CarMats.v_mat(mat, car.type_id))
 		if k == "int":
 			continue
 		if k == "def":
@@ -321,6 +326,7 @@ func _part_mat(src: Material) -> Material:
 	if sm.emission_enabled:
 		m.set_shader_parameter("emission", sm.emission)
 		m.set_shader_parameter("emission_energy", sm.emission_energy_multiplier)
+	Reflections.give_env(m)
 	_pmats[sm] = m
 	_mats.append(m)
 	return m

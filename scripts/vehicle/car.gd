@@ -344,8 +344,22 @@ func _build_wheels(t: Dictionary) -> void:
 			rm.mesh = wm["rim"]
 			rm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if fury:
-				rm.material_override = CarMats.rim_fury()
+				rm.material_override = CarMats.rim_shiny(true)
 			spn.add_child(rm)
+			if wm.has("disc"):
+				# Disque de frein (tourne avec la roue) et étrier (fixe, suit le braquage), vus par les trous.
+				var dm := MeshInstance3D.new()
+				dm.mesh = wm["disc"]
+				dm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				spn.add_child(dm)
+				if not fury:
+					var cm := MeshInstance3D.new()
+					cm.mesh = wm["caliper"]
+					cm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					var ang := atan2(-0.885, 0.465)
+					cm.position = Vector3(0.0, wr * 0.2, -wr * 0.38)
+					cm.rotation.x = ang
+					pivot.add_child(cm)
 			var hb := MeshInstance3D.new()
 			hb.mesh = wm["hub"]
 			hb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

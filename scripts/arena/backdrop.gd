@@ -40,6 +40,7 @@ static func sky_env_cube(n: String, size: int) -> Cubemap:
 		var f := img.get_region(Rect2i(i * fs, 0, fs, fs))
 		if size != fs:
 			f.resize(size, size, Image.INTERPOLATE_BILINEAR)
+		f.generate_mipmaps()      # lu par les shaders des voitures (car_env.gdshaderinc), reflet flou
 		faces.append(f)
 	var cm := Cubemap.new()
 	cm.create_from_images(faces)
@@ -55,6 +56,8 @@ static func env_cube(night: bool, size: int) -> Cubemap:
 	var s := _env_face(size, night, "S")
 	var u := _env_face(size, night, "U")
 	var d := _env_face(size, night, "D")
+	for f: Image in [s, u, d]:
+		f.generate_mipmaps()      # lu par les shaders des voitures (car_env.gdshaderinc), reflet flou
 	var cm := Cubemap.new()
 	cm.create_from_images([s, s, u, d, s, s])
 	return cm

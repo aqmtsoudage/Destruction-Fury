@@ -17,10 +17,15 @@ const L_ENV := 1 << 19     # calque 20 : boîte du cube peint (vue seulement par
 const DEPTH := 2000.0      # profondeur de la boîte du cube peint sous l'arène
 
 var probe: ReflectionProbe
+## Cube des reflets « Simples » (photo du ciel ou cube peint du Dôme), lu directement par les
+## shaders des voitures quand le moteur ne fait pas de reflets (car_env.gdshaderinc).
+static var env_tex: Cubemap
 
 
 func _init(arena: Arena, cube: Cubemap) -> void:
 	name = "Reflets"
+	env_tex = cube
+	CarMats.refresh_env()
 	var y := 7.0 if arena.kind == Arena.DOME else 8.0
 	var sz := Vector3(arena.data.half_x * 2.0 + 140.0, 120.0, arena.data.half_z * 2.0 + 140.0)
 	probe = ReflectionProbe.new()
@@ -56,6 +61,18 @@ func _init(arena: Arena, cube: Cubemap) -> void:
 		box.position = Vector3(0.0, y - DEPTH, 0.0)
 		add_child(box)
 	add_child(probe)
+
+
+## 1 si les voitures doivent faire leurs reflets elles-mêmes (rendu Compatibilité : navigateur et
+## téléphone, sans sonde de reflets), sinon 0 (la sonde s'en charge).
+static func env_k() -> float:
+	return 1.0 if env_tex != null and RenderingServer.get_current_rendering_method() == "gl_compatibility" else 0.0
+
+
+## Donne à un matériau de voiture (shader qui inclut car_env.gdshaderinc) le cube des reflets.
+static func give_env(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("env_cube", env_tex)
+	m.set_shader_parameter("env_k", env_k())
 
 
 ## Range voitures et particules (enfants de main) sur le calque 2 et le décor de l'arène sur le

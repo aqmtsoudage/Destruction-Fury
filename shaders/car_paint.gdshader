@@ -26,10 +26,12 @@ render_mode cull_disabled;
 
 #define DENT_WRINKLES
 #include "res://shaders/car_dent.gdshaderinc"
+#include "res://shaders/car_env.gdshaderinc"
 
 uniform vec3 paint_color : source_color = vec3(0.5, 0.03, 0.02);
 uniform float paint_metallic = 0.35;
 uniform float paint_roughness = 0.38;
+uniform float expo = 1.0;                    // exposition de la peinture : sous 1, le capot ne vire plus au crème sous le soleil
 uniform float clearcoat_amount = 0.85;
 uniform float burn = 0.0;
 uniform float glow = 0.0;
@@ -364,7 +366,7 @@ void fragment() {
 	}
 	float dl = 1.0 - occ * 0.3;
 	// Épave : couleur multipliée vers BURNC (C3 0x2a2522) en 7 s.
-	ALBEDO = pc * mix(vec3(1.0), vec3(0.0232, 0.0185, 0.016), burn) * dl;
+	ALBEDO = pc * expo * mix(vec3(1.0), vec3(0.0232, 0.0185, 0.016), burn) * dl;
 	ao *= 1.0 - v_crs * 0.2 - vall * 0.45 - v_cov * 0.5;
 	AO = clamp(ao * (1.0 - occ * 0.85) / dl, 0.0, 1.0);
 	AO_LIGHT_AFFECT = 0.0;
@@ -372,5 +374,16 @@ void fragment() {
 	ROUGHNESS = clamp(rgh, 0.0, 1.0);
 	CLEARCOAT = cc;
 	CLEARCOAT_ROUGHNESS = 0.12;
-	EMISSION = vec3(0.9, 0.28, 0.05) * glow;
+	vec3 em = vec3(0.9, 0.28, 0.05) * glow;
+	if (env_k > 0.0 && FRONT_FACING) {
+		// Faux reflets (rendu sans sonde, car_env.gdshaderinc) : le vernis reflète le ciel de plus en plus
+		// vers l'incidence rasante, le fond métallique reflète en teinte de la peinture. Ni sur la tôle
+		// rayée, écaillée, sale ou brûlée (gl), ni dans l'ombre de la caisse.
+		float gl = (1.0 - gd) * (1.0 - max(scr, chp)) * (1.0 - so) * (1.0 - v_cov) * (1.0 - burn);
+		float ra = clamp(ao * (1.0 - occ * 0.85), 0.0, 1.0);
+		vec3 f = vec3(car_fresnel(NORMAL, VIEW, 0.04) * ENV_GAIN * gl)
+			+ mix(vec3(0.04), pc, met) * (1.0 - clamp(rgh, 0.0, 1.0)) * 0.6;
+		em += car_env(NORMAL, VIEW, INV_VIEW_MATRIX, clamp(rgh, 0.0, 1.0) * 3.0) * f * ra * env_k;
+	}
+	EMISSION = em;
 }
