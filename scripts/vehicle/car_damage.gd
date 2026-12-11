@@ -795,14 +795,16 @@ func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv
 	var nn := Vector3(n.x, 0.0, n.z)
 	if nn.length() < 0.01:
 		nn = -Vector3(lp.x, 0.0, lp.z)
-	var depth := minf(0.3, d * 0.0068) * (0.7 if truck else 1.0)
-	var R := 0.24 + minf(0.62, d * 0.0125)
+	# Profondeur qui sature : un choc courant (d = 6 à 15) enfonce déjà la tôle de 8 à 16 cm, bien visible
+	# de la caméra ; les très gros en sont à 30 cm. Le contour reste étroit pour que le flanc se lise.
+	var depth := 0.3 * (1.0 - exp(-d / 18.0)) * (0.7 if truck else 1.0)
+	var R := 0.2 + minf(0.66, d * 0.0115)
 	var cen := Vector3(lp.x, py, lp.z)
 	dent(cen, nn, depth, R)
 	_dings(cen, nn, depth, R, d)
-	# Zones de déformation : l'avant ou l'arrière se tasse sur les gros chocs.
-	var cf := pow(clampf((float(car.zd[0]) - 18.0) / 82.0, 0.0, 1.0), 1.15) * _crush_max.x
-	var cr := pow(clampf((float(car.zd[1]) - 18.0) / 82.0, 0.0, 1.0), 1.15) * _crush_max.y
+	# Zones de déformation : l'avant ou l'arrière se tasse dès les chocs moyens, de plus en plus.
+	var cf := pow(clampf((float(car.zd[0]) - 8.0) / 92.0, 0.0, 1.0), 0.85) * _crush_max.x
+	var cr := pow(clampf((float(car.zd[1]) - 8.0) / 92.0, 0.0, 1.0), 0.85) * _crush_max.y
 	_crush.x = maxf(_crush.x, cf)
 	_crush.y = maxf(_crush.y, cr)
 	# Châssis : un gros choc dans un coin vrille la caisse et la fait pencher.
@@ -851,7 +853,7 @@ func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv
 ## Petits creux autour du choc (centre cen, poussée nn, profondeur et rayon de la bosse principale) :
 ## les points de contact ne sont jamais parfaits, la tôle garde des coups de toutes tailles.
 func _dings(cen: Vector3, nn: Vector3, depth: float, R: float, d: float) -> void:
-	if d < 6.0:
+	if d < 3.0:
 		return
 	var nd := 1 + int(d >= 16.0) + int(d >= 30.0) + int(d >= 48.0)
 	var tu := nn.cross(Vector3.UP)

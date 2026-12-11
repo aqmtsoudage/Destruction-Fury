@@ -366,8 +366,11 @@ void fragment() {
 	}
 	float dl = 1.0 - occ * 0.3;
 	// Épave : couleur multipliée vers BURNC (C3 0x2a2522) en 7 s.
-	ALBEDO = pc * expo * mix(vec3(1.0), vec3(0.0232, 0.0185, 0.016), burn) * dl;
-	ao *= 1.0 - v_crs * 0.2 - vall * 0.45 - v_cov * 0.5;
+	// Creux : la tôle enfoncée est plus sombre (elle reflète le sol et l'ombre de la caisse), ce qui
+	// fait ressortir les bosses même sans reflets (Compatibility).
+	float cav = smoothstep(0.05, 0.35, dmg) * (1.0 - v_cov);
+	ALBEDO = pc * expo * mix(vec3(1.0), vec3(0.0232, 0.0185, 0.016), burn) * dl * (1.0 - 0.16 * cav);
+	ao *= max(0.25, 1.0 - v_crs * 0.2 - vall * 0.45 - v_cov * 0.5 - cav * 0.25);
 	AO = clamp(ao * (1.0 - occ * 0.85) / dl, 0.0, 1.0);
 	AO_LIGHT_AFFECT = 0.0;
 	METALLIC = met;
