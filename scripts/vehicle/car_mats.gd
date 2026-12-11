@@ -139,6 +139,16 @@ static func tail_energy(braking: bool) -> float:
 	return (2.0 if Weather.night else 1.0) * (2.8 if braking else 1.0)
 
 
+## Bloc optique éteint (ampoule morte, phare décroché ou arraché) : le verre et son réflecteur
+## restent visibles, sans lumière.
+static func lens_dead(front: bool) -> StandardMaterial3D:
+	var key := "lens_dead%d" % int(front)
+	if not _m.has(key):
+		var m := _std(key, Color(0.62, 0.62, 0.6) if front else Color(0.42, 0.06, 0.05), 0.22, 0.1)
+		m.albedo_texture = load(TEX + ("lamp_head.jpg" if front else "lamp_tail.jpg"))
+	return _m[key]
+
+
 # ---------------------------------------------------------------- roues
 
 ## Pneu (MAT.tire) : tire_a / tire_n (4K en Textures 4K), couleur 0,78, normales ×1,3, double face.

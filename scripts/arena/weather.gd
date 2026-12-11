@@ -316,7 +316,9 @@ func _place_head(h: SpotLight3D, c: Car, reach: float) -> void:
 		_lamp_pos[c] = _lamp_spot(c)
 	var lp: Vector2 = _lamp_pos[c]
 	var xf := c.get_global_transform_interpolated()
-	h.look_at_from_position(xf * Vector3(0.0, lp.x, lp.y + 0.1), xf * Vector3(0.0, lp.x - 1.7, lp.y + reach), Vector3.UP)
+	# Un phare arraché ou éteint : le faisceau vient du phare qui reste (car_damage.gd).
+	var hx: float = c.damage.head_x() if c.damage else 0.0
+	h.look_at_from_position(xf * Vector3(hx, lp.x, lp.y + 0.1), xf * Vector3(hx * 1.5, lp.x - 1.7, lp.y + reach), Vector3.UP)
 
 
 ## Hauteur moyenne et avant des phares avant dans le repère de la voiture (hlY / hlZ du jeu web).

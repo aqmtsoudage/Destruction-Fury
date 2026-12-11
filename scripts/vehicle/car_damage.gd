@@ -1,18 +1,36 @@
 class_name CarDamage
 extends Node
-## Dégâts visuels d'une voiture (étape 3 du portage). Repris du jeu web
-## (Car.buildV / deform / expose / hurt / glass / emit dans reference/web/index.html) :
-## - la tôle se déforme autour du point d'impact (les sommets bougent au moment du choc seulement) ;
-## - capot, coffre, portes et ailes sont découpés dans la carrosserie : ils pendent, battent, puis tombent ;
-## - pare-chocs, rétroviseurs, calandre, galerie, échappement... se détachent au-delà d'un seuil ;
-## - les vitres se fissurent puis éclatent, les phares s'éteignent ;
+## Dégâts visuels d'une voiture. Repris du jeu web (Car.buildV / deform / expose / hurt / glass /
+## emit dans reference/web/index.html), puis rendus plus réalistes :
+## - la tôle se déforme dans la carte graphique (shaders/car_dent.gdshaderinc) : chaque choc ajoute
+##   ou creuse une bosse nette (16 au plus, fusionnées au-delà), l'avant et l'arrière se tassent sur
+##   les gros chocs (zone de déformation : capot plié en toit, ailes qui gonflent), le toit
+##   s'écrase en tonneau, la caisse se vrille ; le processeur ne recalcule aucun sommet ;
+## - peinture rayée, écaillée jusqu'à l'apprêt puis au métal nu, rouille légère, plis fins, suie
+##   autour du moteur en feu (shaders/car_paint.gdshader) ;
+## - capot, coffre, portes et ailes sont découpés dans la carrosserie : leurs jeux s'ouvrent, puis
+##   ils pendent et battent (le capot se soulève avec la vitesse jusqu'à masquer le pare-brise),
+##   puis tombent en laissant la tôle nue et enfoncée ;
+## - pare-chocs (pendent d'un côté et raclent le sol), rétroviseurs (rabattus), échappement (traîne),
+##   calandre, galerie... se détachent au-delà d'un seuil ; les pièces suivent les bosses ;
+## - phares et feux, gauche et droite indépendants (dégâts locaux autour du point d'impact) :
+##   verre fêlé, puis bloc qui pend, clignote et s'éteint, puis arraché (débris, éclats, ampoule
+##   qui claque) en laissant un logement vide (shaders/car_socket.gdshader) ;
+## - vitres : toile d'araignée autour de l'impact, puis trou (pare-brise) ou éclatement (verre
+##   trempé), voir car_glass.gdshaderinc ;
+## - pneus qui éclatent puis se déchirent (lambeaux), châssis tordu : la caisse se tient de
+##   travers, les roues prennent du carrossage et du pincement ;
 ## - fumée puis feu moteur quand le moteur faiblit, et l'épave brûle après l'élimination.
 ##
 ## Repère : celui du véhicule (origine au sol, avant vers +Z, gauche vers +X).
 
-const SCRATCH_MIN := 0.008     # déformation minimale prise en compte
 const BODY_HIT_GAP := 0.18     # délai minimal entre deux chocs de carrosserie au sol (s)
-const SLICE := 0.25            # tranches en z pour ne parcourir que les sommets proches du choc (m)
+const MAX_DENTS := 16
+const MAX_PNL := 12
+## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
+const L_CRACK := 9.0
+const L_LOOSE := 24.0
+const L_TORN := 42.0
 
 var car: Car
 var paint: ShaderMaterial
@@ -21,10 +39,13 @@ var brk := Vector4.ZERO            # état des vitres : avant, arrière, gauche,
 
 var _t: Dictionary                 # VehicleTypes.TYPES[id]
 var _m: Dictionary                 # VehicleTypes.meta(id)
-var _defs: Array[Dictionary] = []  # maillages déformables
+var _mats: Array[ShaderMaterial] = []   # matériaux qui portent les déformations
+var _pmats := {}                   # matériaux des pièces fixes, par matériau d'origine
 var _parts: Array[Dictionary] = []
 var _loose: Array[Dictionary] = []
 var _lights: Array[Dictionary] = []
+var _flick: Array[Dictionary] = []
+var _drag: Array[Dictionary] = []  # pièces qui pendent et peuvent racler le sol
 var _lim := Vector3.ONE            # demi-dimensions de la carrosserie (limite des déformations)
 var _eng := Vector3.ZERO           # position du moteur
 var _top := 1.5                    # hauteur du toit
@@ -43,12 +64,35 @@ var _burn_g := 0.0                 # l'épave brûle (0 à 1) : lumière FLP
 var _fire_on := false              # petites flammes sous le capot : lumière FPL (HQ)
 var _hq := false
 
+# Déformations (uniformes de car_dent.gdshaderinc).
+var _dc := PackedVector4Array()    # centre, rayon
+var _dv := PackedVector4Array()    # poussée, graine
+var _crush := Vector4.ZERO         # recul avant, recul arrière, toit, vrille
+var _crush_g := Vector4.ZERO
+var _crush_h := Vector4.ZERO
+var _roof_x := 0.0
+var _roof_max := 0.12
+var _crush_max := Vector2(0.4, 0.4)
+var _pnl := PackedVector4Array()
+var _gi := PackedVector4Array()
+var _soot := 0.0
+var _soot_sent := 0.0
+var _dirty := false
+var _chassis := Vector2.ZERO       # caisse de travers (tangage, roulis) due aux gros chocs
+var _last_lp := Vector3.ZERO
+
 var _g_clean := Vector4.ZERO
 var rt := -1.0                     # haut du coffre (m), -1 si inconnu
 var tail_mat: StandardMaterial3D        # feux arrière propres à la voiture (HQ : feux stop)
 ## Couleur du caisson des camions (cargo du jeu web, l. 2108).
 var cargo_color := Color.hex(0xd2cab6ff)
-const WEAR_TEX := preload("res://assets/textures/carwear.png")
+const DMG_M := preload("res://assets/textures/damage/car_dmg_m.png")
+const DMG_N := preload("res://assets/textures/damage/car_dmg_n.jpg")
+
+## Données préparées une fois par modèle : caisse avec la tôle sous les panneaux marquée, panneaux,
+## vitres avec la distance au cadre, points de feu, haut du coffre.
+static var _cache := {}
+static var _lens_info := {}
 
 
 ## Prépare le modèle 3D (model) de la voiture : matériaux, maillages déformables, pièces.
@@ -62,17 +106,28 @@ func setup(p_car: Car, model: Node3D) -> void:
 	cargo_color = Color.hex(([0x5e5246ff, 0x4a4a42ff, 0x6b4a30ff] if car.fury else [0xd2cab6ff, 0x7d8a6aff, 0xe8e2d4ff, 0x8c2f22ff]).pick_random())
 	var eng: Array = _m.get("eng", [0.0, float(_t["ride"]) + float(_t["H"]) * 0.6, float(_t["L"]) * 0.35])
 	_eng = Vector3(eng[0], eng[1], eng[2])
+	_dc.resize(MAX_DENTS)
+	_dv.resize(MAX_DENTS)
+	_pnl.resize(MAX_PNL)
+	_gi.resize(4)
+	var ql := Quality.level()
 
 	paint = ShaderMaterial.new()
 	paint.shader = preload("res://shaders/car_paint.gdshader")
 	paint.set_shader_parameter("paint_color", car.paint_color)
-	# Usure de la tôle (étape 8) : texture du jeu web, sauf en Textures « Simples ».
-	paint.set_shader_parameter("wear_tex", WEAR_TEX)
+	# Usure et dégâts de la tôle : masques et plis, sauf en Textures « Simples ».
+	paint.set_shader_parameter("dmg_m", DMG_M)
+	paint.set_shader_parameter("dmg_n", DMG_N)
 	paint.set_shader_parameter("wear_on", Quality.value("tx") >= 1)
+	paint.set_shader_parameter("dmg_q", mini(ql, 2))
 	paint.set_shader_parameter("arch", Vector4(car.wx, car.wr, car.a, car.b))
 	paint.set_shader_parameter("hq", Quality.hq())
-	if Quality.level() == 0:
+	paint.set_shader_parameter("eng", _eng)
+	if car.fury:
+		paint.set_shader_parameter("primer", Color(0.42, 0.16, 0.1))
+	if ql == 0:
 		paint.set_shader_parameter("clearcoat_amount", 0.0)   # pas de vernis en Low (LQ)
+	_mats.append(paint)
 	# Vitres : opaques, sauf en xHigh (jeu web : XQ). Teinte propre et rugosité (gClean).
 	glass_mat = ShaderMaterial.new()
 	glass_mat.shader = load("res://shaders/car_glass_xq.gdshader" if Quality.xq() else "res://shaders/car_glass.gdshader")
@@ -83,10 +138,12 @@ func setup(p_car: Car, model: Node3D) -> void:
 	var l2: Array = _m.get("L2", [0.0, float(_t["ride"]), float(_t["ride"]) + float(_t["H"])])
 	glass_mat.set_shader_parameter("l2", Vector2(l2[1], l2[2]))
 	glass_mat.set_shader_parameter("hq", Quality.hq())
+	_mats.append(glass_mat)
 
 	var part_info: Dictionary = _m.get("parts", {})
 	var groups := {}
-	var body: Dictionary = {}
+	var body_mi: MeshInstance3D = null
+	var glass_mi: MeshInstance3D = null
 	var aabb := AABB()
 	var first := true
 	for n in model.find_children("*", "MeshInstance3D", true, false):
@@ -103,24 +160,24 @@ func setup(p_car: Car, model: Node3D) -> void:
 			if mat == "cargo":
 				mi.set_instance_shader_parameter("tint", Color(cargo_color.srgb_to_linear(), 1.0))
 		elif k == "def":
-			mi.material_override = glass_mat if key == "glass" else CarMats.vtrim()
+			mi.material_override = glass_mat if key == "glass" else _part_mat(CarMats.vtrim())
+		elif k == "static":
+			mi.material_override = _part_mat(CarMats.v_mat(mat, car.type_id))
 		elif k != "light":
 			mi.material_override = CarMats.v_mat(mat, car.type_id)
 		if k == "int":
 			continue
 		if k == "def":
-			var d := _make_def(mi, Vector3.ZERO)
+			mi.extra_cull_margin = 0.6
 			if key == "paint":
-				body = d
-			if key == "paint" or key == "cargo":
-				# Haut du coffre mesuré (_rt du jeu web) : hauteur de l'aileron du garage.
-				var hl := float(_t["L"]) * 0.5
-				for v in (d["pos"] as PackedVector3Array):
-					if v.z < -hl + 0.75 and absf(v.x) < 0.45 and v.y > rt:
-						rt = v.y
+				body_mi = mi
+			elif key == "glass":
+				glass_mi = mi
 			var bb := mi.mesh.get_aabb()
 			aabb = bb if first else aabb.merge(bb)
 			first = false
+		elif k == "static":
+			mi.extra_cull_margin = 0.6
 		elif k == "part":
 			# Les morceaux d'une même pièce sont réunis sous un pivot placé au point d'accroche.
 			if not groups.has(key):
@@ -131,34 +188,49 @@ func setup(p_car: Car, model: Node3D) -> void:
 				groups[key] = piv
 				var info: Dictionary = part_info.get(key, {})
 				var p := {"m": piv, "z": int(info.get("z", 0)), "th": float(info.get("th", 40.0)),
-					"r": float(info.get("r", 0.15)), "done": false}
+					"r": float(info.get("r", 0.15)), "done": false, "key": key, "p0": piv.position, "bb": AABB()}
 				if info.get("bump", 0):
 					p["lo"] = {"th": 22.0, "k": "bump", "s": 1.0 if randf() < 0.5 else -1.0, "b": 0.22, "a": 0.08, "f": 9.0}
 				_parts.append(p)
 			var g: Node3D = groups[key]
 			if mat == "paint":
 				mi.set_instance_shader_parameter("lpos_off", g.position)
+				mi.set_instance_shader_parameter("dent_k", 0.0)
+			for p in _parts:
+				if p["m"] == g:
+					var mb := mi.mesh.get_aabb()
+					p["bb"] = mb if (p["bb"] as AABB).size == Vector3.ZERO else (p["bb"] as AABB).merge(mb)
 			mi.owner = null
 			mi.reparent(g, false)
 			mi.position = Vector3.ZERO
 		elif k == "light":
 			var front := mi.position.z > 0.0
-			_lights.append({"mi": mi, "front": front, "off": false})
 			# Feux arrière : en qualité HQ, une copie par voiture pour les feux stop.
 			if mat == "tail" and tail_mat == null and Quality.hq():
 				tail_mat = CarMats.tail(true)
 			mi.material_override = tail_mat if (mat == "tail" and tail_mat) else CarMats.v_mat(mat, car.type_id)
+			_new_light(mi, front, false, mat == "tail")
 	_lim = aabb.size * 0.5
 	_top = aabb.end.y
-	if not body.is_empty():
-		_build_panels(body)
-		_build_burn_points(body)
+	if body_mi:
+		var td := _type_data(body_mi, glass_mi)
+		body_mi.mesh = td["body"]
+		if glass_mi and td.has("glass"):
+			glass_mi.mesh = td["glass"]
+		rt = td["rt"]
+		_burn_pts = td["burn"]
+		for pd: Dictionary in td["panels"]:
+			_add_panel(body_mi, pd)
+	if _burn_pts.is_empty():
+		_burn_pts.append(Vector3(0.0, _top, 0.0))
+	_setup_crush()
+	_push()
 
 
 ## Ajoute une pièce détachable (accessoires Fury et Nawak) : elle tombe quand les dégâts
 ## de la zone dépassent th. off est appelé au moment où elle se détache.
 func add_part(node: Node3D, zone: int, th: float, r: float, off := Callable()) -> void:
-	var p := {"m": node, "z": zone, "th": th, "r": r, "done": false}
+	var p := {"m": node, "z": zone, "th": th, "r": r, "done": false, "key": "kit", "p0": node.position}
 	if off.is_valid():
 		p["off"] = off
 	_parts.append(p)
@@ -166,195 +238,148 @@ func add_part(node: Node3D, zone: int, th: float, r: float, off := Callable()) -
 
 ## Ajoute un phare (rampe de phares du garage) : il s'éteint avec ceux de son côté.
 func add_light(mi: MeshInstance3D, front: bool) -> void:
-	_lights.append({"mi": mi, "front": front, "off": false})
+	_new_light(mi, front, true, false)
 
 
-## Phares et feux : [{mi, front, off}].
+## Phares et feux : [{mi, front, off, ...}]. mi reste valide (logement vide quand le bloc est arraché).
 func lights() -> Array[Dictionary]:
 	return _lights
 
 
-# ================================================================ maillages déformables
+## Décalage latéral (m) du faisceau des phares avant : vers le phare qui marche encore quand
+## l'autre est éteint ou arraché (0 si tous marchent, ou tous sont éteints).
+func head_x() -> float:
+	var x := 0.0
+	var n := 0
+	var all := 0
+	for l in _lights:
+		if not l["front"] or l["bar"]:
+			continue
+		all += 1
+		if not l["off"]:
+			x += float((l["p0"] as Vector3).x)
+			n += 1
+	return x / n if (n > 0 and n < all) else 0.0
 
-## Remplace le maillage d'un MeshInstance3D par une copie propre à cette voiture, modifiable.
-func _make_def(mi: MeshInstance3D, off: Vector3) -> Dictionary:
-	var src := mi.mesh
+
+# ================================================================ préparation du modèle
+
+## Matériau d'une pièce fixe qui suit les déformations (un par voiture et par matériau d'origine).
+func _part_mat(src: Material) -> Material:
+	var sm := src as StandardMaterial3D
+	if sm == null or sm.albedo_texture != null:
+		return src
+	if _pmats.has(sm):
+		return _pmats[sm]
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/car_part.gdshader")
+	m.set_shader_parameter("albedo", Color(sm.albedo_color.r, sm.albedo_color.g, sm.albedo_color.b))
+	m.set_shader_parameter("metallic", sm.metallic)
+	m.set_shader_parameter("roughness", sm.roughness)
+	m.set_shader_parameter("occ", sm.vertex_color_use_as_albedo)
+	if sm.emission_enabled:
+		m.set_shader_parameter("emission", sm.emission)
+		m.set_shader_parameter("emission_energy", sm.emission_energy_multiplier)
+	_pmats[sm] = m
+	_mats.append(m)
+	return m
+
+
+## Caisse et vitres du modèle, préparées une fois pour toutes les voitures du même modèle.
+func _type_data(body_mi: MeshInstance3D, glass_mi: MeshInstance3D) -> Dictionary:
+	var id: String = car.type_id
+	if _cache.has(id):
+		return _cache[id]
+	var td := {}
+	var src := body_mi.mesh
 	var arr := src.surface_get_arrays(0)
 	var pos: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 	var n := pos.size()
 	var col: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
 	if col.size() != n:
 		col.resize(n)
 		col.fill(Color.WHITE)
+	for i in n:
+		var c := col[i]
+		c.a = 1.0
+		col[i] = c
+	# Haut du coffre mesuré (_rt du jeu web) : hauteur de l'aileron du garage.
+	var r_t := -1.0
+	var hl := float(_t["L"]) * 0.5
+	for v in pos:
+		if v.z < -hl + 0.75 and absf(v.x) < 0.45 and v.y > r_t:
+			r_t = v.y
+	td["rt"] = r_t
+	# Points de la carrosserie d'où sortent les flammes de l'épave.
+	var bp := PackedVector3Array()
+	var ride: float = _t["ride"]
+	for i in 40:
+		var p := pos[(i * 7919 + 13) % n]
+		if p.y > ride + 0.1:
+			bp.append(p)
+	td["burn"] = bp
+	# Panneaux découpés ; la tôle qu'ils couvrent est marquée dans l'alpha des sommets.
+	var panels: Array[Dictionary] = []
+	var tri_n := PackedInt32Array()
+	tri_n.resize(n)
+	for t in idx:
+		tri_n[t] += 1
+	var bd := {"pos": pos, "nrm": nrm, "idx": idx, "col": col, "tri_n": tri_n}
+	_cut_panels(bd, panels)
+	col = bd["col"]
+	td["panels"] = panels
 	arr[Mesh.ARRAY_COLOR] = col
 	arr[Mesh.ARRAY_TANGENT] = null
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var smat := src.surface_get_material(0)
-	if smat:
-		mesh.surface_set_material(0, smat)
-	mi.mesh = mesh
-	# Petites variations propres à chaque sommet (froissage irrégulier, comme le jeu web).
-	var r1 := PackedFloat32Array()
-	var r2 := PackedFloat32Array()
-	var wob := PackedFloat32Array()
-	r1.resize(n)
-	r2.resize(n)
-	wob.resize(n)
-	for i in n:
-		var o := pos[i] + off
-		var a := fposmod(sin(o.x * 12.9898 + o.y * 78.233 + o.z * 37.719) * 43758.5453, 1.0)
-		r1[i] = a
-		r2[i] = fposmod(a * 91.7 + 0.123, 1.0)
-		wob[i] = sin(o.x * 6.3 + o.z * 4.1) * 0.3
-	# Sommets rangés par tranches de z (position d'origine).
-	var bb := mesh.get_aabb()
-	var z0 := bb.position.z
-	var nb := maxi(1, ceili(bb.size.z / SLICE) + 1)
-	var lists := []
-	lists.resize(nb)
-	for b in nb:
-		lists[b] = PackedInt32Array()
-	for i in n:
-		var b := clampi(int((pos[i].z - z0) / SLICE), 0, nb - 1)
-		(lists[b] as PackedInt32Array).append(i)
-	var slices: Array[PackedInt32Array] = []
-	for b in nb:
-		slices.append(lists[b])
-	var d := {"mi": mi, "mesh": mesh, "arr": arr, "pos": pos, "o": pos.duplicate(), "col": col,
-		"idx": arr[Mesh.ARRAY_INDEX], "off": off, "r1": r1, "r2": r2, "wob": wob,
-		"aabb": bb, "z0": z0, "slices": slices, "shift": 0.0, "dirty": false, "flip": 1.0}
-	d["flip"] = _normal_sign(d)
-	_defs.append(d)
-	return d
+	if src.surface_get_material(0):
+		mesh.surface_set_material(0, src.surface_get_material(0))
+	td["body"] = mesh
+	# Vitres : distance au cadre (bords libres du maillage des vitres) dans le vert des sommets.
+	if glass_mi:
+		var ga := glass_mi.mesh.surface_get_arrays(0)
+		var gp: PackedVector3Array = ga[Mesh.ARRAY_VERTEX]
+		var gi: PackedInt32Array = ga[Mesh.ARRAY_INDEX]
+		var gn := gp.size()
+		var gc: PackedColorArray = ga[Mesh.ARRAY_COLOR] if ga[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+		if gc.size() != gn:
+			gc.resize(gn)
+			gc.fill(Color.WHITE)
+		var ec := {}
+		for t in range(0, gi.size(), 3):
+			for e in 3:
+				var a := gi[t + e]
+				var b := gi[t + (e + 1) % 3]
+				var key := Vector2i(mini(a, b), maxi(a, b))
+				ec[key] = int(ec.get(key, 0)) + 1
+		var bnd := PackedVector3Array()
+		for key: Vector2i in ec:
+			if ec[key] == 1:
+				bnd.append(gp[key.x])
+				bnd.append(gp[key.y])
+				bnd.append((gp[key.x] + gp[key.y]) * 0.5)
+		for i in gn:
+			var dmin := 9.0
+			var q := gp[i]
+			for b in bnd:
+				dmin = minf(dmin, q.distance_squared_to(b))
+			var cg := gc[i]
+			cg.g = clampf(sqrt(dmin) * 4.0, 0.0, 1.0)
+			gc[i] = cg
+		ga[Mesh.ARRAY_COLOR] = gc
+		ga[Mesh.ARRAY_TANGENT] = null
+		var gm := ArrayMesh.new()
+		gm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ga)
+		if glass_mi.mesh.surface_get_material(0):
+			gm.surface_set_material(0, glass_mi.mesh.surface_get_material(0))
+		td["glass"] = gm
+	_cache[id] = td
+	return td
 
 
-## Sens du produit vectoriel qui donne des normales vers l'extérieur (ordre des sommets à l'import).
-func _normal_sign(d: Dictionary) -> float:
-	var nrm: PackedVector3Array = d["arr"][Mesh.ARRAY_NORMAL]
-	var pos: PackedVector3Array = d["pos"]
-	var idx: PackedInt32Array = d["idx"]
-	if nrm.size() != pos.size() or idx.size() < 3:
-		return 1.0
-	var s := 0.0
-	for t in range(0, mini(idx.size(), 600), 3):
-		var a := idx[t]
-		var fn := (pos[idx[t + 1]] - pos[a]).cross(pos[idx[t + 2]] - pos[a])
-		s += fn.dot(nrm[a])
-	return -1.0 if s < 0.0 else 1.0
-
-
-## Enfonce la tôle autour du point l (repère du véhicule), dans la direction n, de amt mètres au plus.
-func deform(l: Vector3, n: Vector3, amt: float) -> void:
-	var R := 0.9 + amt * 2.6
-	var R2 := R * R
-	var hw := _lim.x
-	var hh := _lim.y
-	var hl := _lim.z
-	for d in _defs:
-		var off: Vector3 = d["off"]
-		var lc := l - off
-		var bb: AABB = d["aabb"]
-		var shift: float = d["shift"]          # plus grand recul en z déjà subi par un sommet
-		if not bb.grow(R + shift).has_point(lc):
-			continue
-		var slices: Array[PackedInt32Array] = d["slices"]
-		var z0: float = d["z0"]
-		var b0 := clampi(int((lc.z - R - shift - z0) / SLICE), 0, slices.size() - 1)
-		var b1 := clampi(int((lc.z + R + shift - z0) / SLICE), 0, slices.size() - 1)
-		var pos: PackedVector3Array = d["pos"]
-		var o: PackedVector3Array = d["o"]
-		var col: PackedColorArray = d["col"]
-		var r1: PackedFloat32Array = d["r1"]
-		var r2: PackedFloat32Array = d["r2"]
-		var wob: PackedFloat32Array = d["wob"]
-		var hit := false
-		for sb in range(b0, b1 + 1):
-			for i in slices[sb]:
-				var a := pos[i]
-				var dx := a.x - lc.x
-				var dy := (a.y - lc.y) * 0.7
-				var dz := a.z - lc.z
-				var d2 := dx * dx + dy * dy + dz * dz
-				if d2 > R2:
-					continue
-				hit = true
-				var f := pow(1.0 - sqrt(d2) / R, 1.5) * amt * (0.9 + r1[i] * 0.2)
-				var oi := o[i]
-				a.x = clampf(a.x + n.x * f, oi.x - hw * 0.5, oi.x + hw * 0.5)
-				a.z = clampf(a.z + n.z * f, oi.z - hl * 0.42, oi.z + hl * 0.42)
-				shift = maxf(shift, absf(a.z - oi.z))
-				a.y = clampf(a.y + ((r2[i] - 0.5) * 0.2 + wob[i]) * f + n.y * f, oi.y - hh * 0.5, oi.y + hh * 0.32)
-				pos[i] = a
-				var c := col[i]
-				c.a = lerpf(c.a, 0.0, clampf(f * 5.0, 0.0, 0.85))
-				col[i] = c
-		if hit:
-			d["pos"] = pos
-			d["col"] = col
-			d["shift"] = shift
-			d["dirty"] = true
-
-
-## Fait apparaître ce qu'il y a sous un panneau tombé : la tôle recule et paraît nue.
-func _expose(d: Dictionary, test: Callable, push: Vector3, dk: float) -> void:
-	var pos: PackedVector3Array = d["pos"]
-	var o: PackedVector3Array = d["o"]
-	var col: PackedColorArray = d["col"]
-	var hit := false
-	for i in pos.size():
-		var a := pos[i]
-		if not test.call(a):
-			continue
-		hit = true
-		pos[i] = a + push
-		o[i] = o[i] + push
-		var c := col[i]
-		c.a = minf(c.a, 1.0 - dk)
-		col[i] = c
-	if hit:
-		d["pos"] = pos
-		d["o"] = o
-		d["col"] = col
-		d["dirty"] = true
-
-
-## Renvoie les maillages modifiés à la carte graphique (normales recalculées), une fois par image.
-func _flush() -> void:
-	for d in _defs:
-		if not d["dirty"]:
-			continue
-		d["dirty"] = false
-		var pos: PackedVector3Array = d["pos"]
-		var idx: PackedInt32Array = d["idx"]
-		var nrm := PackedVector3Array()
-		nrm.resize(pos.size())
-		var fl: float = d["flip"]
-		for t in range(0, idx.size(), 3):
-			var a := idx[t]
-			var b := idx[t + 1]
-			var c := idx[t + 2]
-			var fn := (pos[b] - pos[a]).cross(pos[c] - pos[a]) * fl
-			nrm[a] += fn
-			nrm[b] += fn
-			nrm[c] += fn
-		for i in nrm.size():
-			nrm[i] = nrm[i].normalized()
-		var arr: Array = d["arr"]
-		arr[Mesh.ARRAY_VERTEX] = pos
-		arr[Mesh.ARRAY_NORMAL] = nrm
-		arr[Mesh.ARRAY_COLOR] = d["col"]
-		var mesh: ArrayMesh = d["mesh"]
-		var smat := mesh.surface_get_material(0)
-		mesh.clear_surfaces()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		if smat:
-			mesh.surface_set_material(0, smat)
-
-
-# ================================================================ panneaux découpés dans la caisse
-
-func _build_panels(body: Dictionary) -> void:
+func _cut_panels(body: Dictionary, out: Array[Dictionary]) -> void:
 	var W: float = _m["W"]
 	var L: float = _m["L"]
 	var belt: Array = _m.get("belt", [float(_t["ride"]) + float(_t["H"]), float(_t["ride"]) + float(_t["H"])])
@@ -365,20 +390,18 @@ func _build_panels(body: Dictionary) -> void:
 		var z0: float = float(hz[0]) + 0.08
 		var z1 := L * 0.5 - 0.16
 		var yb: float = float(belt[1]) - 0.12
-		_panel(body, func(c: Vector3, nm: Vector3) -> bool: return nm.y > 0.45 and c.z > z0 and c.z < z1 and absf(c.x) < W * 0.39 and c.y > yb,
+		_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.y > 0.45 and c.z > z0 and c.z < z1 and absf(c.x) < W * 0.39 and c.y > yb,
 			-1.0, 0.0, true,
 			{"z": 0, "th": 62.0, "r": 0.5, "lo": {"th": 30.0, "k": "hood", "b": 0.3, "a": 0.2, "f": 8.0}},
-			func(p: Vector3) -> bool: return p.y > yb and p.z > z0 - 0.02 and p.z < z1 + 0.02 and absf(p.x) < W * 0.38,
-			Vector3(0.0, -0.2, 0.0), 0.95)
+			Vector3(0.0, -0.2, 0.0))
 	if tz != null:
 		var z0 := -L * 0.5 + 0.16
 		var z1: float = float(tz[0]) - 0.06
 		var yb: float = float(belt[0]) - 0.12
-		_panel(body, func(c: Vector3, nm: Vector3) -> bool: return nm.y > 0.45 and c.z > z0 and c.z < z1 and absf(c.x) < W * 0.39 and c.y > yb,
+		_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.y > 0.45 and c.z > z0 and c.z < z1 and absf(c.x) < W * 0.39 and c.y > yb,
 			1.0, 0.0, true,
 			{"z": 1, "th": 62.0, "r": 0.4, "lo": {"th": 30.0, "k": "trunk", "b": 0.36, "a": 0.24, "f": 7.0}},
-			func(p: Vector3) -> bool: return p.y > yb and p.z < z1 + 0.02 and p.z > z0 - 0.02 and absf(p.x) < W * 0.38,
-			Vector3(0.0, -0.18, 0.0), 0.95)
+			Vector3(0.0, -0.18, 0.0))
 	# Portes : entre deux coutures de carrosserie (seams).
 	var sm: Array = (_m.get("seams", []) as Array).duplicate()
 	sm.sort()
@@ -403,11 +426,10 @@ func _build_panels(body: Dictionary) -> void:
 		var z0: float = dr[0]
 		var z1: float = dr[1]
 		for sd in [1.0, -1.0]:
-			_panel(body, func(c: Vector3, nm: Vector3) -> bool: return nm.x * sd > 0.55 and c.z > z0 + 0.04 and c.z < z1 - 0.04 and c.y > bot + 0.12 and c.y < b0 - 0.02,
+			_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.x * sd > 0.55 and c.z > z0 + 0.04 and c.z < z1 - 0.04 and c.y > bot + 0.12 and c.y < b0 - 0.02,
 				1.0, sd, false,
 				{"z": 2 if sd > 0.0 else 3, "th": 72.0, "r": 0.45, "lo": {"th": 38.0, "k": "door", "s": sd, "b": 0.45, "a": 0.35, "f": 6.0}},
-				func(p: Vector3) -> bool: return p.x * sd > W * 0.36 and p.z > z0 + 0.02 and p.z < z1 - 0.02 and p.y > bot + 0.08 and p.y < b0,
-				Vector3(-sd * 0.08, 0.0, 0.0), 0.85)
+				Vector3(-sd * 0.08, 0.0, 0.0))
 	# Ailes avant : entre les portes et l'avant.
 	if _m.get("hood") != null and doors.size() > 0:
 		var zr := -INF
@@ -417,11 +439,10 @@ func _build_panels(body: Dictionary) -> void:
 		var zf := L * 0.5 - 0.3
 		if zf - zr > 0.4:
 			for sd in [1.0, -1.0]:
-				_panel(body, func(c: Vector3, nm: Vector3) -> bool: return nm.x * sd > 0.55 and c.z > zr and c.z < zf and c.y > bot + 0.12 and c.y < b1 - 0.02,
+				_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.x * sd > 0.55 and c.z > zr and c.z < zf and c.y > bot + 0.12 and c.y < b1 - 0.02,
 					-1.0, sd, false,
 					{"z": 0, "z2": 2 if sd > 0.0 else 3, "th": 55.0, "r": 0.35, "lo": {"th": 34.0, "k": "fender", "s": sd, "b": 0.1, "a": 0.08, "f": 11.0}},
-					func(p: Vector3) -> bool: return p.x * sd > W * 0.38 and p.z > zr and p.z < zf and p.y < b1,
-					Vector3(-sd * 0.05, 0.0, 0.0), 0.8)
+					Vector3(-sd * 0.05, 0.0, 0.0))
 
 
 ## Bords d'un panneau : z du bord (le plus en avant si f > 0), |x| maxi, y moyen, y maxi au bord.
@@ -443,14 +464,19 @@ func _ext(pa: PackedVector3Array, f: float) -> Dictionary:
 
 ## Découpe les triangles de la caisse qui passent test(centre, normale) en un panneau à part,
 ## posé 12 mm au-dessus, qui tourne autour de sa charnière : sur le bord avant (hf > 0) ou arrière
-## (hf < 0) du panneau, côté hx (0 = au milieu), en haut (top) ou à mi-hauteur.
-func _panel(body: Dictionary, test: Callable, hf: float, hx: float, top: bool, part: Dictionary, etest: Callable, push: Vector3, dk: float) -> void:
+## (hf < 0) du panneau, côté hx (0 = au milieu), en haut (top) ou à mi-hauteur. Les sommets de la
+## caisse entièrement couverts par le panneau reçoivent son numéro (alpha) ; push = recul de
+## cette tôle quand le panneau tombe.
+func _panel(body: Dictionary, out: Array[Dictionary], test: Callable, hf: float, hx: float, top: bool, part: Dictionary, push: Vector3) -> void:
+	if out.size() >= MAX_PNL:
+		return
 	var P: PackedVector3Array = body["pos"]
-	var arr: Array = body["arr"]
-	var N: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var N: PackedVector3Array = body["nrm"]
 	var I: PackedInt32Array = body["idx"]
 	var C: PackedColorArray = body["col"]
+	var tri_n: PackedInt32Array = body["tri_n"]
 	var map := {}
+	var cnt := {}
 	var pos := PackedVector3Array()
 	var nrm := PackedVector3Array()
 	var col := PackedColorArray()
@@ -462,16 +488,25 @@ func _panel(body: Dictionary, test: Callable, hf: float, hx: float, top: bool, p
 		if not test.call((P[a] + P[b] + P[c]) / 3.0, (N[a] + N[b] + N[c]) / 3.0):
 			continue
 		for v in [a, b, c]:
+			cnt[v] = int(cnt.get(v, 0)) + 1
 			var j: int = map.get(v, -1)
 			if j < 0:
 				j = pos.size()
 				map[v] = j
 				pos.append(P[v] + N[v] * 0.012)
 				nrm.append(N[v])
-				col.append(C[v])
+				var cc := C[v]
+				col.append(Color(cc.r, cc.g, cc.b, 1.0))
 			idx.append(j)
 	if idx.size() < 90:
 		return
+	var pid := out.size() + 1
+	for v: int in cnt:
+		if int(cnt[v]) >= tri_n[v]:
+			var cv := C[v]
+			cv.a = 1.0 - float(pid) / 16.0
+			C[v] = cv
+	body["col"] = C
 	var e := _ext(pos, hf)
 	var hg := Vector3(hx * float(e["x"]), e["yt"] if top else e["ym"], e["zb"])
 	for i in pos.size():
@@ -484,34 +519,173 @@ func _panel(body: Dictionary, test: Callable, hf: float, hx: float, top: bool, p
 	parr[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, parr)
+	out.append({"mesh": mesh, "hg": hg, "id": pid, "part": part, "push": push})
+
+
+func _add_panel(body_mi: MeshInstance3D, pd: Dictionary) -> void:
+	var part: Dictionary = (pd["part"] as Dictionary).duplicate(true)
+	var hg: Vector3 = pd["hg"]
 	var mi := MeshInstance3D.new()
 	mi.name = "panneau"
-	mi.mesh = mesh
+	mi.mesh = pd["mesh"]
 	mi.material_override = paint
-	mi.set_instance_shader_parameter("lpos_off", hg)   # position d'origine pour la décoration
+	mi.extra_cull_margin = 0.6
+	mi.set_instance_shader_parameter("lpos_off", hg)   # position d'origine (déformations, décoration)
 	var grp := Node3D.new()
 	grp.name = "panneau_" + String(part["lo"]["k"])
 	grp.position = hg
 	grp.add_child(mi)
-	(body["mi"] as Node3D).get_parent().add_child(grp)
-	var me := _make_def(mi, hg)
+	body_mi.get_parent().add_child(grp)
 	part["m"] = grp
-	part["me"] = me
-	part["off"] = func() -> void: _expose(body, etest, push, dk)
+	part["pid"] = pd["id"]
+	part["push"] = pd["push"]
 	part["done"] = false
+	part["key"] = "panel"
+	part["panel"] = true
+	if part["lo"]["k"] == "hood":
+		part["lo"]["s"] = 1.0 if randf() < 0.5 else -1.0
 	_parts.append(part)
 
 
-## Points de la carrosserie d'où sortent les flammes de l'épave.
-func _build_burn_points(body: Dictionary) -> void:
-	var pos: PackedVector3Array = body["pos"]
-	var ride: float = _t["ride"]
-	for i in 40:
-		var p := pos[randi() % pos.size()]
-		if p.y > ride + 0.1:
-			_burn_pts.append(p)
-	if _burn_pts.is_empty():
-		_burn_pts.append(Vector3(0.0, _top, 0.0))
+## Zones de déformation et limites, d'après les dimensions du modèle.
+func _setup_crush() -> void:
+	var L: float = _t["L"]
+	var hl := L * 0.5
+	var belt: Array = _m.get("belt", [float(_t["ride"]) + float(_t["H"]), float(_t["ride"]) + float(_t["H"])])
+	var by := (float(belt[0]) + float(belt[1])) * 0.5
+	var hz = _m.get("hz")
+	var tz = _m.get("tz")
+	var cab := bool(_m.get("cabover", false))
+	var zf := float(hz[0]) + 0.05 if hz != null else hl - (0.6 if cab else 1.0)
+	var zr := float(tz[0]) - 0.05 if tz != null else -hl + 1.0
+	_crush_g = Vector4(zf, zr, by, hl)
+	var boxes: Dictionary = _m.get("boxes", {})
+	var gb: Array = boxes.get("glass", [0.0, 0.0, -hl * 0.4, 0.0, 0.0, hl * 0.4])
+	_crush_h = Vector4(_top, float(_m.get("W", _t["W"])) * 0.5, float(gb[2]), float(gb[5]))
+	var truck: bool = _t["cat"] == "truck"
+	_crush_max = Vector2(minf(0.15 if cab else 0.55, (hl - zf) * 0.5), minf(0.5, (zr + hl) * 0.5)) * (0.7 if truck else 1.0)
+	# Toit : il ne descend pas jusqu'aux yeux du pilote (vue cockpit).
+	var eye := car.eye_position()
+	_roof_max = clampf((_top - eye.y) * 0.6, 0.04, 0.2)
+
+
+# ================================================================ déformations
+
+## Ajoute ou creuse une bosse en l (repère du véhicule) : poussée n × depth (m), rayon R (m).
+func dent(l: Vector3, n: Vector3, depth: float, R: float) -> void:
+	if depth < 0.004 or n.length_squared() < 1e-6:
+		return
+	var v := n.normalized() * depth
+	var cnt := 0
+	var best := -1
+	var bd := 1e9
+	for i in MAX_DENTS:
+		if _dc[i].w <= 0.0:
+			continue
+		cnt += 1
+		var c := Vector3(_dc[i].x, _dc[i].y, _dc[i].z)
+		var dd := c.distance_to(l)
+		if dd < bd:
+			bd = dd
+			best = i
+	var merge := best >= 0 and (bd < R * 0.45 or cnt >= MAX_DENTS)
+	if merge:
+		var c := Vector3(_dc[best].x, _dc[best].y, _dc[best].z)
+		var ov := Vector3(_dv[best].x, _dv[best].y, _dv[best].z)
+		var k := depth / maxf(0.001, depth + ov.length())
+		var nc := c.lerp(l, k * 0.6)
+		var nv := ov + v * 0.8
+		if nv.length() > 0.38:
+			nv = nv.normalized() * 0.38
+		var nr := maxf(_dc[best].w, R) + minf(0.15, bd * 0.3)
+		_dc[best] = Vector4(nc.x, nc.y, nc.z, minf(nr, 1.3))
+		_dv[best] = Vector4(nv.x, nv.y, nv.z, _dv[best].w)
+	else:
+		for i in MAX_DENTS:
+			if _dc[i].w <= 0.0:
+				_dc[i] = Vector4(l.x, l.y, l.z, R)
+				_dv[i] = Vector4(v.x, v.y, v.z, randf() * 50.0)
+				break
+	_dirty = true
+
+
+## Même calcul que dent_disp (car_dent.gdshaderinc), sans les plis : sert à déplacer les pièces,
+## phares et accessoires avec la tôle.
+func disp_at(p: Vector3) -> Vector3:
+	var d := Vector3.ZERO
+	for i in MAX_DENTS:
+		var c := _dc[i]
+		if c.w <= 0.0:
+			continue
+		var q := p - Vector3(c.x, c.y, c.z)
+		q.y *= 1.35
+		var s := q.length() / c.w
+		if s >= 1.0:
+			continue
+		var f := lerpf(1.0 - smoothstep(0.32, 1.0, s), clampf((1.0 - s) / 0.68, 0.0, 1.0), 0.55)
+		d += Vector3(_dv[i].x, _dv[i].y, _dv[i].z) * f
+	var hl := _crush_g.w
+	if _crush.x > 0.0 and p.z > _crush_g.x:
+		var t := clampf((p.z - _crush_g.x) / (hl - _crush_g.x), 0.0, 1.0)
+		var top := smoothstep(_crush_g.z - 0.2, _crush_g.z + 0.02, p.y)
+		var fold := 1.0 - absf(2.0 * t - 0.9) / 1.1
+		d.z -= _crush.x * t
+		d.y += _crush.x * 0.45 * fold * top * (0.75 + 0.25 * sin(p.x * 6.0 + 1.3))
+		d.x += signf(p.x) * _crush.x * 0.28 * sin(PI * t) * smoothstep(_crush_h.y * 0.55, _crush_h.y * 0.92, absf(p.x))
+	if _crush.y > 0.0 and p.z < _crush_g.y:
+		var t := clampf((_crush_g.y - p.z) / (hl + _crush_g.y), 0.0, 1.0)
+		var top := smoothstep(_crush_g.z - 0.2, _crush_g.z + 0.02, p.y)
+		var fold := 1.0 - absf(2.0 * t - 0.9) / 1.1
+		d.z += _crush.y * t
+		d.y += _crush.y * 0.4 * fold * top * (0.75 + 0.25 * sin(p.x * 5.0 + 0.4))
+		d.x += signf(p.x) * _crush.y * 0.26 * sin(PI * t) * smoothstep(_crush_h.y * 0.55, _crush_h.y * 0.92, absf(p.x))
+	if _crush.z > 0.0 and p.y > _crush_g.z:
+		var k := clampf((p.y - _crush_g.z) / maxf(0.1, _crush_h.x - _crush_g.z), 0.0, 1.0)
+		k *= smoothstep(_crush_h.z - 0.5, _crush_h.z + 0.1, p.z) * (1.0 - smoothstep(_crush_h.w - 0.1, _crush_h.w + 0.5, p.z))
+		d.y -= _crush.z * pow(k, 1.3)
+		d.x += _roof_x * k + signf(p.x) * _crush.z * 0.22 * sin(PI * k)
+	if _crush.w != 0.0:
+		var th := _crush.w * p.z / hl
+		d.x -= (p.y - _crush_g.z) * th
+		d.y += p.x * th
+	var lim := Vector3(_lim.x * 0.5, _lim.y * 0.5, _lim.z * 0.42)
+	return d.clamp(-lim, lim)
+
+
+## Envoie l'état des déformations aux matériaux (une fois par image au plus).
+func _push() -> void:
+	_dirty = false
+	var n := 0
+	for i in MAX_DENTS:
+		if _dc[i].w > 0.0:
+			n = i + 1
+	var lim := Vector3(_lim.x * 0.5, _lim.y * 0.5, _lim.z * 0.42)
+	for m in _mats:
+		m.set_shader_parameter("dent_c", _dc)
+		m.set_shader_parameter("dent_v", _dv)
+		m.set_shader_parameter("dent_n", n)
+		m.set_shader_parameter("crush", _crush)
+		m.set_shader_parameter("crush_g", _crush_g)
+		m.set_shader_parameter("crush_h", _crush_h)
+		m.set_shader_parameter("roof_x", _roof_x)
+		m.set_shader_parameter("dent_lim", lim)
+	paint.set_shader_parameter("pnl", _pnl)
+	glass_mat.set_shader_parameter("gi", _gi)
+	# Pièces, phares et accessoires suivent la tôle.
+	for p in _parts:
+		if p["done"] or not p.has("p0"):
+			continue
+		var nd: Node3D = p.get("hinge", p["m"])
+		if is_instance_valid(nd):
+			nd.position = (p["h0"] if p.has("hinge") else p["p0"]) + disp_at(p["p0"]) + (p["dp"] if p.has("dp") else Vector3.ZERO)
+	for l in _lights:
+		if l["bar"]:
+			continue
+		var p0: Vector3 = l["p0"]
+		var dd := disp_at(p0)
+		(l["mi"] as Node3D).position = p0 + dd
+		if l.has("lens") and is_instance_valid(l["lens"]):
+			(l["lens"] as Node3D).position = p0 + dd + (l["lo"] as Vector3)
 
 
 # ================================================================ chocs
@@ -519,6 +693,7 @@ func _build_burn_points(body: Dictionary) -> void:
 ## Appelé par Car.hurt après le calcul des dégâts. lp = point d'impact et n = direction du choc
 ## vers l'intérieur, dans le repère du véhicule ; d = dégâts ; o = adversaire (ou null).
 func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv: float) -> void:
+	_last_lp = lp
 	# Feu moteur après un gros choc de face (ou d'arrière pour un moteur arrière).
 	if car.alive and zone == (0 if _eng.z >= 0.0 else 1) and d * zf >= 13.0 and dv > 5.5 and Car.sim_t >= _ef_t:
 		_ef_t = Car.sim_t + randf_range(8.0, 12.0)
@@ -527,17 +702,44 @@ func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv
 	glass(zone, clampf((car.zd[zone] - 20.0) / 48.0, 0.0, 1.0))
 	# Les vitres grisaillent avec les dégâts (jeu web : uG vers (0,42, 0,46, 0,5, 0,65)).
 	glass_mat.set_shader_parameter("g", _g_clean.lerp(Vector4(0.42, 0.46, 0.5, 0.65), clampf((car.dmg_tot - 15.0) / 60.0, 0.0, 1.0)))
-	# Tôle enfoncée à la hauteur du pare-chocs de l'adversaire.
+	# Tôle enfoncée à la hauteur du pare-chocs de l'adversaire : bosse nette, plus profonde que large.
 	var ride: float = _t["ride"]
 	var py := ride + 0.5
 	if o:
 		var ot: Dictionary = VehicleTypes.TYPES[o.type_id]
 		py = clampf(float(ot["ride"]) + float(ot["H"]) * 0.55, ride, ride + float(_t["H"]) + float(_t["cabH"]))
-	var amt := minf(0.95, d * 0.024) * (0.75 if _t["cat"] == "truck" else 1.0)
-	if amt > SCRATCH_MIN:
-		var nn := Vector3(n.x, 0.0, n.z)
-		deform(Vector3(lp.x, py, lp.z), nn.normalized() if nn.length() > 0.01 else Vector3.ZERO, amt)
+	var truck: bool = _t["cat"] == "truck"
+	var nn := Vector3(n.x, 0.0, n.z)
+	if nn.length() < 0.01:
+		nn = -Vector3(lp.x, 0.0, lp.z)
+	var depth := minf(0.3, d * 0.0068) * (0.7 if truck else 1.0)
+	var R := 0.3 + minf(0.75, d * 0.015)
+	dent(Vector3(lp.x, py, lp.z), nn, depth, R)
+	# Zones de déformation : l'avant ou l'arrière se tasse sur les gros chocs.
+	var cf := pow(clampf((float(car.zd[0]) - 18.0) / 82.0, 0.0, 1.0), 1.15) * _crush_max.x
+	var cr := pow(clampf((float(car.zd[1]) - 18.0) / 82.0, 0.0, 1.0), 1.15) * _crush_max.y
+	_crush.x = maxf(_crush.x, cf)
+	_crush.y = maxf(_crush.y, cr)
+	# Châssis : un gros choc dans un coin vrille la caisse et la fait pencher.
+	if d > 14.0:
+		var k := (d - 14.0) / 40.0
+		var corner := clampf(absf(lp.z) / (float(_t["L"]) * 0.5), 0.0, 1.0) * clampf(absf(lp.x) / (float(_t["W"]) * 0.5), 0.2, 1.0)
+		_crush.w = clampf(_crush.w + signf(lp.x * lp.z + 1e-4) * k * corner * 0.02, -0.05, 0.05)
+		var dc := Vector2(-signf(lp.z) * k * 0.006 if zone < 2 else 0.0, signf(lp.x) * k * 0.008 if zone >= 2 else signf(lp.x) * k * 0.003)
+		var nc := (_chassis + dc).clamp(Vector2(-0.045, -0.05), Vector2(0.045, 0.05))
+		car._sag += nc - _chassis
+		_chassis = nc
+	# Roues proches : carrossage et pincement d'un train tordu (Car._wheels_vis).
+	for k in car.wheels.size():
+		var w: Dictionary = car.wheels[k]
+		var dd := Vector2(lp.x - float(w["x"]), lp.z - float(w["z"])).length()
+		if dd < 1.3 and d > 8.0:
+			var inc := d * (1.3 - dd) * 0.0009
+			w["toe"] = clampf(float(w.get("toe", 0.0)) + (1.0 if randf() < 0.5 else -1.0) * inc, -0.1, 0.1)
+			w["camb"] = clampf(float(w.get("camb", 0.0)) - float(w["side"]) * inc * 0.8, -0.09, 0.09)
+	_hurt_lights(lp, d)
 	_check_parts()
+	_dirty = true
 	if not _glass_broke and car.dmg_tot > 65.0:
 		_glass_broke = true
 		Sound.glass(car.global_position)
@@ -553,19 +755,23 @@ func on_body_hit(lp: Vector3, v: float) -> void:
 	if Car.sim_t - _bh_t < BODY_HIT_GAP:
 		return
 	_bh_t = Car.sim_t
+	_last_lp = lp
 	var n := Vector3.ZERO
 	if lp.y > float(_t["ride"]) + float(_t["H"]) + 0.1:
 		n.y = -1.0                          # toit écrasé
+		_crush.z = minf(_roof_max, _crush.z + v * 0.006)
+		_roof_x = clampf(_roof_x + signf(lp.x + randf_range(-0.05, 0.05)) * v * 0.0025, -0.07, 0.07)
 	elif absf(lp.z) > float(_t["L"]) * 0.45:
 		n.z = -signf(lp.z)
 	else:
 		n.x = -signf(lp.x)
-	deform(lp, n, minf(0.6, 0.08 + v * 0.045))
+	dent(lp, n, minf(0.16, 0.02 + v * 0.014), 0.35 + minf(0.45, v * 0.04))
 	if n.y < 0.0 or v > 6.0:
 		var add := 0.28 if n.y < 0.0 else 0.1
 		for z in 4:
 			glass(z, minf(1.0, brk[z] + add))
 	_check_parts()
+	_dirty = true
 
 
 ## Vitres d'un côté : nb = nouvel état (0 à 1). Au-delà de 0,85 la vitre éclate.
@@ -574,6 +780,9 @@ func glass(zone: int, nb: float) -> void:
 		return
 	var was := brk[zone]
 	brk[zone] = nb
+	if was <= 0.0:
+		_gi[zone] = _impact_on_pane(zone)
+		_dirty = true
 	glass_mat.set_shader_parameter("brk", brk)
 	if was < 0.85 and nb >= 0.85:
 		Sound.glass(car.global_position)
@@ -587,9 +796,34 @@ func glass(zone: int, nb: float) -> void:
 			var s := randf_range(1.0, 4.0)
 			Fx.inst.spark.emit(g, Vector3(cos(a) * s + cv.x, randf_range(0.5, 3.0), sin(a) * s + cv.z),
 				randf_range(0.4, 0.8), randf_range(0.04, 0.08), 0.0, Color(0.85, 0.92, 1.0, 1.0), 9.8)
+		# Verre trempé : il tombe en petits cubes ; le pare-brise lâche de plus gros morceaux.
+		Fx.inst.shards(g, cv, 18 if zone == 0 else 30, Color(0.72, 0.8, 0.82, 0.9), 0.06 if zone == 0 else 0.035)
 
 
-## Pièces qui se mettent à pendre, puis tombent ; phares cassés.
+## Point d'impact sur une vitre (repère de la vitre : x, y ou z, y), près du choc.
+func _impact_on_pane(zone: int) -> Vector4:
+	var belt: Array = _m.get("belt", [float(_t["ride"]) + float(_t["H"]), float(_t["ride"]) + float(_t["H"])])
+	var by: float = float(belt[1]) if zone == 0 else float(belt[0])
+	var top := _top - 0.06
+	var y := lerpf(by + 0.06, top, randf_range(0.2, 0.6))
+	var W: float = _t["W"]
+	if zone < 2:
+		return Vector4(clampf(_last_lp.x * 0.7 + randf_range(-0.15, 0.15), -W * 0.3, W * 0.3), y, randf() * 50.0, 0.0)
+	var sw: Array = _m.get("side", [])
+	var z := _last_lp.z
+	var best := 1e9
+	var zz := z
+	for r in sw:
+		var a: float = float(r[0]) + 0.08
+		var b: float = float(r[1]) - 0.08
+		var c := clampf(z, minf(a, b), maxf(a, b))
+		if absf(c - z) < best:
+			best = absf(c - z)
+			zz = c
+	return Vector4(zz + randf_range(-0.1, 0.1), y, randf() * 50.0, 0.0)
+
+
+## Pièces qui prennent du jeu, pendent, puis tombent.
 func _check_parts() -> void:
 	var zd: Array = car.zd
 	for p in _parts:
@@ -598,25 +832,87 @@ func _check_parts() -> void:
 		var lv: float = zd[p["z"]]
 		if p.has("z2"):
 			lv = maxf(lv, zd[p["z2"]])
+		var th: float = p["th"]
+		var key: String = p["key"]
 		if p.has("lo"):
 			var lo: Dictionary = p["lo"]
+			# Jeux qui s'ouvrent avant que le panneau ne se mette à pendre.
+			if not lo.get("gap", false) and lv >= float(lo["th"]) * 0.55:
+				lo["gap"] = true
+				if not lo.get("on", false):
+					_loose.append(p)
+					lo["t"] = randf() * 6.0
 			if not lo.get("on", false) and lv >= float(lo["th"]):
 				lo["on"] = true
 				lo["t"] = randf() * 6.0
-				_loose.append(p)
+				if not _loose.has(p):
+					_loose.append(p)
 				if lo["k"] == "bump":
-					(p["m"] as Node3D).position.y -= 0.08
-		if lv >= float(p["th"]):
-			p["done"] = true
-			if p.has("me"):
-				_defs.erase(p["me"])
-			if p.has("off"):
-				(p["off"] as Callable).call()
-			Fx.inst.add_debris(p["m"], p["r"], car.linear_velocity)
-	for l in _lights:
-		if not l["off"] and float(zd[0 if l["front"] else 1]) > 22.0:
-			l["off"] = true
-			(l["mi"] as MeshInstance3D).material_override = CarMats.off()
+					_hang_bumper(p)
+		elif key != "kit" and not p.get("bent", false) and lv >= th * 0.55:
+			# Rétroviseur rabattu, échappement qui traîne, antenne tordue, calandre enfoncée...
+			p["bent"] = true
+			_bend_part(p)
+		if lv >= th:
+			_drop_part(p)
+
+
+## Pièce arrachée : elle part en débris ; un panneau laisse la tôle d'en dessous nue et enfoncée.
+func _drop_part(p: Dictionary) -> void:
+	p["done"] = true
+	if p.has("pid"):
+		var push: Vector3 = p["push"]
+		_pnl[int(p["pid"]) - 1] = Vector4(push.x, push.y, push.z, 1.0)
+		_dirty = true
+	if p.has("off"):
+		(p["off"] as Callable).call()
+	_drag.erase(p)
+	Fx.inst.add_debris(p["m"], p["r"], car.linear_velocity)
+	if p.has("hinge") and is_instance_valid(p["hinge"]):
+		(p["hinge"] as Node3D).queue_free()
+
+
+## Premier stade d'une pièce fixée : elle se tord ou se rabat.
+func _bend_part(p: Dictionary) -> void:
+	var m: Node3D = p["m"]
+	var key: String = p["key"]
+	var sx := signf((p["p0"] as Vector3).x + 1e-4)
+	if key.begins_with("mir"):
+		m.rotation = Vector3(randf_range(-0.15, 0.15), sx * randf_range(0.7, 1.1), -sx * randf_range(0.1, 0.35))
+	elif key == "exh":
+		m.rotation.x = randf_range(0.25, 0.45)
+		p["dp"] = Vector3(0.0, -0.05, 0.0)
+		p["drag"] = Vector3(0.0, 0.0, -0.12)
+		_drag.append(p)
+	elif key == "ant":
+		m.rotation = Vector3(randf_range(-0.7, 0.7), 0.0, randf_range(-0.6, 0.6))
+	elif key == "grille":
+		m.rotation = Vector3(randf_range(0.08, 0.2), 0.0, randf_range(-0.08, 0.08))
+		p["dp"] = Vector3(0.0, -0.02, -0.03)
+	else:
+		m.rotation = Vector3(randf_range(-0.12, 0.12), randf_range(-0.12, 0.12), randf_range(-0.12, 0.12))
+	_dirty = true
+
+
+## Pare-chocs qui se décroche d'un côté : il pivote autour de l'autre bout et racle le sol.
+func _hang_bumper(p: Dictionary) -> void:
+	var m: Node3D = p["m"]
+	var bb: AABB = p.get("bb", AABB())
+	var hw := maxf(0.3, bb.size.x * 0.5)
+	var s: float = p["lo"]["s"]
+	var hinge := Node3D.new()
+	hinge.name = "charniere"
+	m.get_parent().add_child(hinge)
+	hinge.position = m.position + Vector3(-s * hw, 0.0, 0.0)
+	p["h0"] = (p["p0"] as Vector3) + Vector3(-s * hw, 0.0, 0.0)
+	m.reparent(hinge, true)
+	p["hinge"] = hinge
+	p["hw"] = hw
+	# Angle maximal : le bout libre touche le sol.
+	var y := (p["p0"] as Vector3).y + bb.position.y
+	p["amax"] = asin(clampf((y - 0.03) / (2.0 * hw), 0.02, 0.9))
+	p["drag"] = Vector3(s * 2.0 * hw, bb.position.y, 0.0)
+	_drag.append(p)
 
 
 ## Roue arrachée : elle part en roulant.
@@ -629,9 +925,231 @@ func on_lose_wheel(k: int) -> void:
 	Fx.inst.add_debris(piv, car.wr, car.linear_velocity, true)
 
 
+## Pneu qui éclate (lv 1) ou se déchire et quitte la jante (lv 2) : lambeaux de caoutchouc ;
+## il reste des bouts de pneu accrochés à la jante, qui tournent avec elle.
+func on_tire(k: int, lv: int) -> void:
+	if Fx.inst == null:
+		return
+	var w: Dictionary = car.wheels[k]
+	var wp := car.global_transform * Vector3(float(w["x"]), car.wr, float(w["z"]))
+	Fx.inst.rubber(wp, car.linear_velocity, lv >= 2)
+	if lv < 2 or Quality.level() == 0:
+		return
+	var nodes: Array = w["nodes"]
+	if nodes.is_empty():
+		return
+	var spn := (nodes[0] as Node3D).get_child(0) as Node3D
+	if spn == null:
+		return
+	for i in 3:
+		var strip := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(car.ww * randf_range(0.5, 0.9), 0.025, car.wr * randf_range(0.35, 0.7))
+		strip.mesh = bm
+		strip.material_override = CarMats.vrub()
+		var a := randf() * TAU
+		strip.position = Vector3(0.0, sin(a), cos(a)) * car.wr * 0.72
+		strip.rotation = Vector3(-a + randf_range(-0.5, 0.5), 0.0, randf_range(-0.3, 0.3))
+		spn.add_child(strip)
+
+
 func on_die() -> void:
 	_dead_t = Car.sim_t
 	_glass_all_t = Car.sim_t + randf_range(1.2, 2.6)
+
+
+# ================================================================ phares et feux
+
+func _new_light(mi: MeshInstance3D, front: bool, bar: bool, tail: bool) -> void:
+	var l := {"mi": mi, "front": front, "off": false, "p0": mi.position, "ld": 0.0, "st": 0,
+		"bar": bar, "tail": tail, "mat": mi.material_override}
+	_lights.append(l)
+
+
+## Dégâts locaux des phares : seuls ceux proches du point d'impact prennent (choc d'angle :
+## un seul phare). Les dégâts de la zone entière finissent aussi par les casser.
+func _hurt_lights(lp: Vector3, d: float) -> void:
+	for l in _lights:
+		if int(l["st"]) >= 3:
+			continue
+		var p0: Vector3 = l["p0"]
+		var dd := Vector2(lp.x - p0.x, (lp.z - p0.z) * 0.8).length()
+		var w := clampf(1.25 - dd / 0.95, 0.0, 1.0)
+		l["ld"] = float(l["ld"]) + d * 1.5 * w
+		var lv := maxf(float(l["ld"]), float(car.zd[0 if l["front"] else 1]) * 0.42 * (0.6 + 0.4 * w))
+		if lv >= L_TORN:
+			_light_torn(l)
+		elif lv >= L_LOOSE:
+			if int(l["st"]) < 2:
+				_light_loose(l)
+		elif lv >= L_CRACK and int(l["st"]) < 2:
+			_light_crack(l, clampf((lv - L_CRACK) / (L_LOOSE - L_CRACK), 0.0, 1.0), lp)
+
+
+## Verre fêlé : étoile de fissures autour du point le plus proche du choc ; parfois un sursaut.
+func _light_crack(l: Dictionary, k: float, lp: Vector3) -> void:
+	var mi: MeshInstance3D = l["mi"]
+	var cm: ShaderMaterial = l.get("crk")
+	if cm == null:
+		cm = ShaderMaterial.new()
+		cm.shader = preload("res://shaders/car_lamp_crack.gdshader")
+		var hs := _lens_half(mi.mesh)
+		var p0: Vector3 = l["p0"]
+		cm.set_shader_parameter("imp", Vector2(clampf((lp.x - p0.x) * 0.3, -hs.x * 0.7, hs.x * 0.7) + randf_range(-0.3, 0.3) * hs.x, randf_range(-0.5, 0.5) * hs.y))
+		cm.set_shader_parameter("seed", randf() * 40.0)
+		l["crk"] = cm
+		if not l["bar"]:
+			mi.material_overlay = cm
+		l["st"] = maxi(int(l["st"]), 1)
+		Fx.inst.shards(mi.global_position, car.linear_velocity * 0.6, 4, _lens_col(l), 0.025)
+		if randf() < 0.5 and not l["off"]:
+			_flicker(l, randf_range(0.15, 0.5), false)
+	var a0: Variant = cm.get_shader_parameter("amt")
+	cm.set_shader_parameter("amt", maxf(float(a0) if a0 != null else 0.0, 0.25 + k * 0.75))
+
+
+## Bloc optique décroché : il pend devant son logement, clignote, puis s'éteint.
+func _light_loose(l: Dictionary) -> void:
+	l["st"] = 2
+	if l["bar"]:
+		_flicker(l, randf_range(0.5, 1.5), true)
+		return
+	var mi: MeshInstance3D = l["mi"]
+	var lens := _lens_copy(l, l["mat"])
+	if not l.has("crk"):
+		_light_crack(l, 1.0, _last_lp)
+		mi.material_overlay = null
+	var cm: ShaderMaterial = l["crk"]
+	cm.set_shader_parameter("amt", 1.0)
+	lens.material_overlay = cm
+	var fz := signf((l["p0"] as Vector3).z)
+	var hs := _lens_half(mi.mesh)
+	l["lo"] = Vector3(randf_range(-0.02, 0.02), -hs.y - 0.02, fz * (hs.z + 0.02))
+	l["rx"] = fz * randf_range(0.35, 0.7)
+	l["rz"] = randf_range(-0.35, 0.35)
+	lens.rotation = Vector3(l["rx"], 0.0, l["rz"])
+	l["lens"] = lens
+	_socket(l)
+	Fx.inst.shards(mi.global_position, car.linear_velocity * 0.6, 8, _lens_col(l), 0.03)
+	_flicker(l, randf_range(0.7, 2.4), true)
+	_dirty = true
+
+
+## Bloc optique arraché : il part en débris, éclats de verre et de plastique, l'ampoule claque ;
+## il reste le logement vide.
+func _light_torn(l: Dictionary) -> void:
+	var was_on: bool = not l["off"]
+	var st := int(l["st"])
+	l["st"] = 3
+	l["off"] = true
+	_flick.erase(l)
+	var mi: MeshInstance3D = l["mi"]
+	var lens: MeshInstance3D = l.get("lens")
+	if lens == null or not is_instance_valid(lens):
+		lens = _lens_copy(l, l["mat"])
+		lens.position = mi.position
+		lens.rotation = mi.rotation
+	lens.material_override = CarMats.lens_dead(not l["tail"])
+	lens.material_overlay = l.get("crk")
+	l.erase("lens")
+	var pos := lens.global_position
+	Fx.inst.add_debris(lens, 0.05, car.linear_velocity)
+	if l["bar"]:
+		mi.visible = false
+	elif st < 2:
+		_socket(l)
+	var cv := car.linear_velocity * 0.6
+	Fx.inst.shards(pos, cv, 14, _lens_col(l), 0.035)
+	Fx.inst.shards(pos, cv, 6, Color(0.08, 0.08, 0.085, 1.0), 0.05)
+	if was_on:
+		Fx.inst.bulb_pop(pos)
+	_dirty = true
+
+
+## Copie du bloc optique (même maillage), placée au même endroit, avec le matériau mat.
+func _lens_copy(l: Dictionary, mat: Material) -> MeshInstance3D:
+	var mi: MeshInstance3D = l["mi"]
+	var c := MeshInstance3D.new()
+	c.name = "optique"
+	c.mesh = mi.mesh
+	c.material_override = mat
+	c.cast_shadow = mi.cast_shadow
+	mi.get_parent().add_child(c)
+	c.transform = mi.transform
+	return c
+
+
+## Le bloc d'origine devient le logement vide (cavité sombre, réflecteur, éclats sur le bord).
+func _socket(l: Dictionary) -> void:
+	var mi: MeshInstance3D = l["mi"]
+	var hs := _lens_half(mi.mesh)
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/car_socket.gdshader")
+	sm.set_shader_parameter("hs", hs)
+	sm.set_shader_parameter("fz", signf((l["p0"] as Vector3).z + 1e-4))
+	sm.set_shader_parameter("rnd", _lens_round(mi.mesh))
+	sm.set_shader_parameter("depth", clampf(maxf(hs.x, hs.y) * 1.3, 0.08, 0.18))
+	sm.set_shader_parameter("seed", randf() * 20.0)
+	if l["tail"]:
+		sm.set_shader_parameter("refl", Color(0.45, 0.1, 0.08))
+		sm.set_shader_parameter("lens", Color(0.6, 0.06, 0.05))
+	mi.material_override = sm
+	mi.material_overlay = null
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Le phare clignote pendant dur secondes ; puis il s'éteint si die, sinon il se rallume.
+func _flicker(l: Dictionary, dur: float, die: bool) -> void:
+	l["ft"] = Car.sim_t + dur
+	l["fn"] = 0.0
+	l["fd"] = die
+	if not _flick.has(l):
+		_flick.append(l)
+
+
+func _update_flicker() -> void:
+	var t := Car.sim_t
+	for i in range(_flick.size() - 1, -1, -1):
+		var l := _flick[i]
+		var tgt: MeshInstance3D = l.get("lens", l["mi"])
+		if not is_instance_valid(tgt):
+			_flick.remove_at(i)
+			continue
+		if t >= float(l["ft"]):
+			_flick.remove_at(i)
+			var dead: bool = l["fd"] or not car.alive
+			l["off"] = dead
+			tgt.material_override = CarMats.lens_dead(not l["tail"]) if dead else l["mat"]
+			continue
+		if t >= float(l["fn"]):
+			var on := randf() < 0.45
+			l["fn"] = t + randf_range(0.03, 0.16)
+			l["off"] = not on
+			tgt.material_override = l["mat"] if on else CarMats.lens_dead(not l["tail"])
+
+
+static func _lens_half(mesh: Mesh) -> Vector3:
+	var bb := mesh.get_aabb()
+	return Vector3(maxf(absf(bb.position.x), absf(bb.end.x)), maxf(absf(bb.position.y), absf(bb.end.y)), maxf(absf(bb.position.z), absf(bb.end.z)))
+
+
+## Bloc rond (cylindre) ou rectangulaire : un bloc rectangulaire a des sommets dans les coins.
+static func _lens_round(mesh: Mesh) -> bool:
+	if _lens_info.has(mesh):
+		return _lens_info[mesh]
+	var hs := _lens_half(mesh)
+	var rnd := true
+	var arr := mesh.surface_get_arrays(0)
+	for v: Vector3 in arr[Mesh.ARRAY_VERTEX]:
+		if absf(v.x) > hs.x * 0.86 and absf(v.y) > hs.y * 0.86:
+			rnd = false
+			break
+	_lens_info[mesh] = rnd
+	return rnd
+
+
+func _lens_col(l: Dictionary) -> Color:
+	return Color(0.75, 0.12, 0.08, 0.95) if l["tail"] else Color(0.86, 0.88, 0.9, 0.9)
 
 
 # ================================================================ animation et feu
@@ -646,11 +1164,19 @@ func _physics_process(dt: float) -> void:
 			glass(z, 1.0)
 		Sound.crash(6.0, car.global_position, false)
 	_animate_loose(dt)
+	_drag_sparks(dt)
 	_emit(dt, t)
 
 
 func _process(_dt: float) -> void:
-	_flush()
+	if not _flick.is_empty():
+		_update_flicker()
+	if _dirty:
+		_push()
+	# Suie autour du moteur en feu.
+	if absf(_soot - _soot_sent) > 0.03:
+		_soot_sent = _soot
+		paint.set_shader_parameter("soot", _soot)
 	# Lumières des feux de cette voiture (Fx les place après toutes les voitures).
 	var fx := Fx.inst
 	if fx and (_burn_g > 0.05 or _fire_on):
@@ -662,7 +1188,7 @@ func _process(_dt: float) -> void:
 
 
 func _animate_loose(dt: float) -> void:
-	if _loose.is_empty():
+	if _loose.is_empty() and _lights.is_empty():
 		return
 	var lv := car.linear_velocity
 	var sp := Vector2(lv.x, lv.z).length()
@@ -673,20 +1199,68 @@ func _animate_loose(dt: float) -> void:
 		var L: Dictionary = p["lo"]
 		L["t"] = float(L["t"]) + dt
 		var k: String = L["k"]
-		var a: float = float(L["b"]) + float(L["a"]) * sin(float(L["t"]) * float(L["f"])) * kk + (minf(0.5, sp * 0.02) if k == "hood" else 0.0)
 		var m: Node3D = p["m"]
 		var s: float = L.get("s", 1.0)
+		if not L.get("on", false):
+			# Jeu ouvert : le panneau dépasse un peu, immobile (il vibre à peine en roulant).
+			var g := 0.03 + 0.008 * sin(float(L["t"]) * 31.0) * minf(1.0, sp / 15.0)
+			match k:
+				"hood":
+					m.rotation.x = -g
+				"trunk":
+					m.rotation.x = g * 0.8
+				"door":
+					m.rotation.y = -s * g
+				"fender":
+					m.rotation.y = s * g * 0.6
+			continue
+		var a: float = float(L["b"]) + float(L["a"]) * sin(float(L["t"]) * float(L["f"])) * kk
 		match k:
 			"hood":
-				m.rotation.x = -a
+				# Le vent soulève le capot jusqu'à le plaquer devant le pare-brise ; il se tord.
+				var lift := clampf((sp - 7.0) / 15.0, 0.0, 1.0)
+				var tgt := a + lift * 1.45 + lift * 0.12 * sin(float(L["t"]) * 17.0)
+				L["cur"] = lerpf(float(L.get("cur", a)), tgt, minf(1.0, dt * 4.0))
+				m.rotation.x = -float(L["cur"])
+				m.rotation.z = s * 0.06 * (1.0 + lift)
+				if lift > 0.95 and sp > 26.0 and randf() < dt * 0.12 and float(L["t"]) > 3.0:
+					_drop_part(p)
 			"trunk":
 				m.rotation.x = a
 			"door":
 				m.rotation.y = -s * a
 			"fender":
 				m.rotation.y = s * a
+			"bump":
+				if p.has("hinge"):
+					(p["hinge"] as Node3D).rotation.z = -s * minf(a, float(p["amax"]))
 			_:
 				m.rotation.z = s * a
+	# Blocs optiques qui pendent : ils se balancent.
+	for l in _lights:
+		if l.has("lens") and is_instance_valid(l["lens"]):
+			var ln: Node3D = l["lens"]
+			ln.rotation.x = float(l["rx"]) + 0.15 * sin(Car.sim_t * 9.0 + float(l["rz"]) * 7.0) * kk
+			ln.rotation.z = float(l["rz"]) + 0.1 * sin(Car.sim_t * 7.0) * kk
+
+
+## Pièces qui traînent par terre : étincelles au point de contact.
+func _drag_sparks(dt: float) -> void:
+	if _drag.is_empty() or car.arena == null:
+		return
+	var lv := car.linear_velocity
+	var sp := lv.length()
+	if sp < 2.5:
+		return
+	for p in _drag:
+		var nd: Node3D = p.get("hinge", p["m"])
+		if not is_instance_valid(nd) or not nd.is_inside_tree():
+			continue
+		var wp := nd.global_transform * (p["drag"] as Vector3)
+		if wp.y - car.arena.height_at(wp.x, wp.z) > 0.09:
+			continue
+		if randf() < dt * sp * 2.2:
+			Fx.inst.scrape(wp, -lv / sp, sp)
 
 
 func _emit(dt: float, t: float) -> void:
@@ -727,6 +1301,7 @@ func _emit(dt: float, t: float) -> void:
 
 	# Feu moteur : moteur presque mort, gros choc de face, ou épave (45 s).
 	if (not alive and td < 45.0) or (alive and (hp < 10.0 or t < _ef_t)):
+		_soot = minf(1.0, _soot + dt * (0.06 if alive else 0.1))
 		_f_acc += (((10.0 - hp) * 1.05 + 2.5 if hp < 10.0 else 9.0) if alive else 26.0) * dt
 		n = 0
 		while _f_acc >= 1.0 and n < 6:
@@ -772,8 +1347,11 @@ func _emit(dt: float, t: float) -> void:
 					randf_range(1.0, 2.2), randf_range(0.04, 0.07), 0.0, Color(1.0, 0.55, 0.15, 1.0), -0.4)
 			var e := sp * fd * (0.55 + 0.25 * sin(t * 17.0 + _seed) + 0.2 * sin(t * 29.0))
 			paint.set_shader_parameter("glow", e * 0.2)
-			paint.set_shader_parameter("burn", minf(1.0, td / 7.0))
-			glass_mat.set_shader_parameter("burn", minf(1.0, td / 7.0))
+			var bu := minf(1.0, td / 7.0)
+			paint.set_shader_parameter("burn", bu)
+			glass_mat.set_shader_parameter("burn", bu)
+			for m: ShaderMaterial in _pmats.values():
+				m.set_shader_parameter("burn", bu * 0.85)
 			_burn_g = sp * fd
 		elif td < 53.0:
 			paint.set_shader_parameter("glow", 0.0)
