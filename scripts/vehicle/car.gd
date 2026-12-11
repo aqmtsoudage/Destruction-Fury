@@ -10,11 +10,25 @@ extends RigidBody3D
 const G := 9.81
 const S0 := 0.1           # tassement statique de la suspension (m)
 const RAY_UP := 0.35      # le rayon part 35 cm au-dessus du centre de la roue au repos
+## Bosses à basse vitesse (jusqu'à 40 km/h, plus d'effet au-delà de 68 km/h : les sauts de rampe
+## restent ceux du jeu web) : la butée de compression arrive plus tard et plus douce, et une sangle de
+## détente garde la caisse plaquée au sol (le ressort tire encore, sur 40 cm) au lieu de la laisser
+## décoller en haut d'une bosse.
+const LOW_V0 := 11.0      # vitesse (m/s) sous laquelle l'effet est complet
+const LOW_V1 := 19.0      # vitesse (m/s) au-dessus de laquelle il n'y a plus d'effet
+const STOP_HI := 0.13     # débattement de compression avant la butée, à grande vitesse (jeu web)
+const STOP_LO := 0.2      # idem à basse vitesse
+const STOPK_HI := 8.0     # raideur de la butée (en multiples du ressort)
+const STOPK_LO := 5.0
+const STOPD_LO := 0.3     # amortissement dans la butée, à basse vitesse
+const TETHER_K := 2.5     # force de la sangle de détente (multiple du ressort)
+const TETHER_R := 0.4     # course de détente supplémentaire (m)
 const ROLL_K := 0.55      # bras de levier des forces des pneus : 0,55 × hc sous le centre de rotation
 const TRIP_K := 0.3       # croche-pied du sol meuble en glissade latérale (TRIPK du jeu web)
 const LAYER_WORLD := 1
 const LAYER_CARS := 2
 const ZONE_K := [0.82, 0.42, 0.62, 0.62]   # part des dégâts d'une zone qui touche le moteur (hp)
+const WHEEL_RIP := 60.0   # dégâts à la roue (d × (1,4 − distance) × 1,8) d'un seul choc qui l'arrachent d'un coup
 
 ## Émis quand la voiture est éliminée. by = responsable (ou null), dq = disqualifiée (règle des 60 s).
 signal eliminated(car: Car, by: Car, dq: bool)
@@ -330,8 +344,22 @@ func _build_wheels(t: Dictionary) -> void:
 			rm.mesh = wm["rim"]
 			rm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if fury:
-				rm.material_override = CarMats.rim_fury()
+				rm.material_override = CarMats.rim_shiny(true)
 			spn.add_child(rm)
+			if wm.has("disc"):
+				# Disque de frein (tourne avec la roue) et étrier (fixe, suit le braquage), vus par les trous.
+				var dm := MeshInstance3D.new()
+				dm.mesh = wm["disc"]
+				dm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				spn.add_child(dm)
+				if not fury:
+					var cm := MeshInstance3D.new()
+					cm.mesh = wm["caliper"]
+					cm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					var ang := atan2(-0.885, 0.465)
+					cm.position = Vector3(0.0, wr * 0.2, -wr * 0.38)
+					cm.rotation.x = ang
+					pivot.add_child(cm)
 			var hb := MeshInstance3D.new()
 			hb.mesh = wm["hub"]
 			hb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -437,6 +465,11 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	# ---------------------------------------------------------- suspension (un rayon par roue)
 	var ytop := wr + RAY_UP
 	var k_a := m * G / (2.0 * S0 * wb)
+	# Effet « basse vitesse » (1 jusqu'à 40 km/h, 0 à partir de 68 km/h) ; la sangle ne tient que la caisse à l'endroit.
+	var low := 1.0 - smoothstep(LOW_V0, LOW_V1, Vector2(lv.x, lv.z).length())
+	var stop_t := lerpf(STOP_HI, STOP_LO, low)
+	var stop_k := lerpf(STOPK_HI, STOPK_LO, low)
+	var tether := TETHER_K * low * clampf((up.y - 0.8) / 0.12, 0.0, 1.0) * wf
 	var fw_sum := 0.0
 	var nf := 0.0
 	var nr := 0.0
@@ -445,7 +478,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		var w: Dictionary = wheels[i]
 		var front: bool = w["front"]
 		var from := xf * Vector3(w["x"], ytop, w["z"])
-		var to := from - up * (ytop + S0)
+		var to := from - up * (ytop + S0 + TETHER_R)
 		w["contact"] = false
 		w["pen"] = -1.0
 		if lost[i] or wf <= 0.0:
@@ -464,9 +497,15 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		w["pen"] = pen
 		var kk := k_a * (b if front else a)
 		var vpy := (lv + av.cross(hp_pos - com)).dot(up)
+		if pen < 0.0:
+			# Au-delà de la détente normale : la sangle tire la caisse vers le sol (jamais vers le haut).
+			var f_t := kk * (pen - 0.085 * vpy) * tether
+			if f_t < 0.0:
+				st.apply_force(up * f_t, hp_pos - origin)
+			continue
 		var f := kk * (pen - 0.085 * vpy)
-		if pen > S0 + 0.13:
-			f += kk * 8.0 * (pen - S0 - 0.13)
+		if pen > S0 + stop_t:
+			f += kk * stop_k * (pen - S0 - stop_t) - kk * STOPD_LO * low * vpy
 		if f <= 0.0:
 			continue
 		f *= wf
@@ -873,7 +912,8 @@ func _wheels_vis(dt: float) -> void:
 				(pivot as Node3D).visible = false
 			continue
 		var pen: float = w["pen"]
-		var tq := -S0 if pen < 0.0 else clampf(pen - S0, -S0, 0.14)
+		# Rayon sans sol : détente maximale ; sol dans la course de la sangle : la roue le suit un peu plus bas.
+		var tq := -S0 if pen <= -0.99 else clampf(pen - S0, -S0 - 0.12, 0.14)
 		var sy: float = w["sy"] + (tq - float(w["sy"])) * kq
 		w["sy"] = sy
 		var dm: float = wd[i]
@@ -1006,8 +1046,10 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZE
 		hp -= d * zf
 	zd[zone] = minf(100.0, zd[zone] + d * 1.5)
 	dmg_tot += d
-	# Roues proches du point d'impact : jante tordue, pneu crevé ou arraché, roue perdue.
+	# Roues proches du point d'impact : jante tordue, pneu crevé ou arraché, roue perdue (arrachée
+	# d'un coup par un choc violent en plein sur elle).
 	var lp := global_transform.affine_inverse() * p
+	var nl := global_basis.inverse() * n_in
 	for k in 4:
 		var w: Dictionary = wheels[k]
 		var dd := Vector2(lp.x - float(w["x"]), lp.z - float(w["z"])).length()
@@ -1016,14 +1058,15 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZE
 		var inc := d * (1.4 - dd) * 1.8
 		var sev := inc * (1.0 if zone >= 2 else 0.45)
 		wd[k] = minf(100.0, wd[k] + inc)
+		if inc >= WHEEL_RIP:
+			wd[k] = 100.0
 		if not lost[k] and tf[k] < 2:
 			if tf[k] == 0 and randf() < clampf((sev - 10.0) / 30.0, 0.0, 0.9):
 				tire(k, 2 if (sev > 42.0 and randf() < 0.5) else 1)
 			elif tf[k] == 1 and randf() < clampf((sev - 16.0) / 30.0, 0.0, 0.8):
 				tire(k, 2)
 		if wd[k] >= 100.0 and not lost[k]:
-			lose_wheel(k)
-	var nl := global_basis.inverse() * n_in
+			lose_wheel(k, nl, j / mass_kg)
 	if damage:
 		damage.on_hurt(lp, nl, d, zone, zf, o, j / mass_kg)
 	# La caisse sursaute sur ses ressorts.
@@ -1123,14 +1166,16 @@ func tire(k: int, lv: int) -> void:
 		notice.emit("Pneu crevé !" if lv == 1 else "Pneu arraché !")
 
 
-func lose_wheel(k: int) -> void:
+## Roue arrachée. n = direction du choc (repère du véhicule, vers l'intérieur) et dv = variation de
+## vitesse de la voiture (m/s) : la roue part dans cette direction, plus ou moins vite.
+func lose_wheel(k: int, n := Vector3.ZERO, dv := 0.0) -> void:
 	lost[k] = true
 	if k < _hubs.size():
 		_hubs[k].set_deferred("disabled", false)
 	_sag += Vector2(0.06 if k < 2 else -0.05, -0.07 if k % 2 == 0 else 0.07)
 	Sound.crash(9.0, global_position, false)
 	if damage:
-		damage.on_lose_wheel(k)
+		damage.on_lose_wheel(k, n, dv)
 	if is_player:
 		notice.emit("Roue arrachée !")
 

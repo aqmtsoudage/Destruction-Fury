@@ -101,7 +101,8 @@ func _process(dt: float) -> void:
 # ---------------------------------------------------------------- débris
 
 ## Détache un nœud de la voiture et le laisse tomber (r = rayon pour rebondir au sol).
-func add_debris(node: Node3D, r: float, car_vel: Vector3, wheel := false) -> void:
+## kick : vitesse de départ (monde) d'une pièce arrachée par un choc ; sans elle, vitesse du jeu web.
+func add_debris(node: Node3D, r: float, car_vel: Vector3, wheel := false, kick := Vector3.ZERO) -> void:
 	var xf := node.global_transform
 	node.get_parent().remove_child(node)
 	add_child(node)
@@ -110,12 +111,15 @@ func add_debris(node: Node3D, r: float, car_vel: Vector3, wheel := false) -> voi
 		(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	if node is GeometryInstance3D:
 		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	throw(node, r, Vector3(car_vel.x * 0.7 + randf_range(-2.5, 2.5), randf_range(2.0, 4.5), car_vel.z * 0.7 + randf_range(-2.5, 2.5)), wheel)
+	if kick == Vector3.ZERO:
+		kick = Vector3(car_vel.x * 0.7 + randf_range(-2.5, 2.5), randf_range(2.0, 4.5), car_vel.z * 0.7 + randf_range(-2.5, 2.5))
+	throw(node, r, kick, wheel)
 
 
-## Lance un nœud déjà placé dans Fx avec la vitesse vel (addDebris du jeu web).
+## Lance un nœud déjà placé dans Fx avec la vitesse vel (addDebris du jeu web) : plus il part vite,
+## plus il tournoie.
 func throw(node: Node3D, r: float, vel: Vector3, wheel := false) -> void:
-	var av := Vector3.ZERO if wheel else Vector3(randf_range(-7.0, 7.0), randf_range(-4.0, 4.0), randf_range(-7.0, 7.0))
+	var av := Vector3.ZERO if wheel else Vector3(randf_range(-7.0, 7.0), randf_range(-4.0, 4.0), randf_range(-7.0, 7.0)) * clampf(vel.length() / 7.0, 0.8, 1.8)
 	_debris.append({"o": node, "r": r, "v": vel, "av": av, "wheel": wheel, "rest": false})
 	if _debris.size() > MAX_DEBRIS:
 		var d: Dictionary = _debris.pop_front()
@@ -176,6 +180,22 @@ func bulb_pop(pos: Vector3) -> void:
 		spark.emit(pos, Vector3(cos(a) * s, randf_range(0.3, 2.0), sin(a) * s),
 			randf_range(0.08, 0.2), randf_range(0.04, 0.07), 0.0, Color(1.0, 0.95, 0.8, 1.0), 4.0)
 	flash_light(pos, 2.5, 0.12)
+
+
+## Pièce arrachée en pos : gerbe d'étincelles dans la direction out (horizontale, unitaire) et éclats
+## de tôle de la couleur col ; k (0 à 1,5) : violence de l'arrachement.
+func tear(pos: Vector3, out: Vector3, k: float, col: Color) -> void:
+	for i in 4 + int(k * 9.0):
+		var a := randf() * TAU
+		var s := randf_range(1.5, 4.5) * (0.6 + 0.6 * k)
+		spark.emit(pos + Vector3(randf_range(-0.1, 0.1), randf_range(-0.1, 0.1), randf_range(-0.1, 0.1)),
+			out * s * 0.7 + Vector3(cos(a) * s * 0.5, randf_range(0.4, 3.5), sin(a) * s * 0.5),
+			randf_range(0.2, 0.5), randf_range(0.04, 0.1), 0.0, Color(1.0, randf_range(0.55, 0.85), randf_range(0.2, 0.4), 1.0), 9.8)
+	for i in 2 + int(k * 3.0):
+		var a := randf() * TAU
+		var s := randf_range(1.0, 3.5) * (0.6 + 0.6 * k)
+		mud.emit(pos, out * s * 0.6 + Vector3(cos(a) * s * 0.5, randf_range(0.6, 3.0), sin(a) * s * 0.5),
+			randf_range(0.9, 1.7), randf_range(0.05, 0.11), 0.0, col * randf_range(0.7, 1.05), 9.8)
 
 
 ## Pneu qui éclate (lambeaux de caoutchouc et fumée) ; big : il se déchire et quitte la jante,

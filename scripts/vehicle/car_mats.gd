@@ -30,6 +30,74 @@ static func lin(r: float, g: float, b: float) -> Color:
 	return Color(r, g, b).linear_to_srgb()
 
 
+## Matériaux à faux reflets (car_metal.gdshader), un par matériau d'origine, partagés par toutes les
+## voitures ; refaits à la volée pour le cube de reflets de la partie (Reflections).
+static var _sh := {}
+
+
+## Version à faux reflets d'un matériau métallique (métal de 0,3 et plus) quand les voitures font
+## leurs reflets elles-mêmes (rendu Compatibilité : sans sonde, un métal serait noir) ; le matériau
+## d'origine sinon.
+static func shiny(src: Material) -> Material:
+	var sm := src as StandardMaterial3D
+	if sm == null or sm.metallic < 0.3 or Reflections.env_k() <= 0.0:
+		return src
+	if _sh.has(sm):
+		return _sh[sm]
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/car_metal.gdshader")
+	m.set_shader_parameter("albedo", Color(sm.albedo_color.r, sm.albedo_color.g, sm.albedo_color.b))
+	m.set_shader_parameter("metallic", sm.metallic * 0.55)
+	m.set_shader_parameter("rmet", sm.metallic)
+	m.set_shader_parameter("roughness", sm.roughness)
+	m.set_shader_parameter("occ", sm.vertex_color_use_as_albedo)
+	if sm.albedo_texture != null:
+		m.set_shader_parameter("use_tex", true)
+		m.set_shader_parameter("albedo_tex", sm.albedo_texture)
+	if sm.normal_enabled and sm.normal_texture != null:
+		m.set_shader_parameter("use_nrm", true)
+		m.set_shader_parameter("normal_tex", sm.normal_texture)
+	Reflections.give_env(m)
+	_sh[sm] = m
+	return m
+
+
+## Jante : version à faux reflets et à trous vides (rendu Compatibilité), sinon celle du jeu web.
+static func rim_shiny(fury: bool) -> Material:
+	var src := rim_fury() if fury else rim()
+	var m := shiny(src)
+	if m is ShaderMaterial:
+		(m as ShaderMaterial).set_shader_parameter("trous", 1.0)
+	return m
+
+
+## Disque de frein (rendu Compatibilité) : acier sombre strié.
+static func brake_disc() -> Material:
+	if not _m.has("disc"):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/car_metal.gdshader")
+		m.set_shader_parameter("albedo", Color(0.62, 0.6, 0.58))
+		m.set_shader_parameter("metallic", 0.4)
+		m.set_shader_parameter("rmet", 0.85)
+		m.set_shader_parameter("roughness", 0.45)
+		m.set_shader_parameter("disc", 1.0)
+		Reflections.give_env(m)
+		_sh["disc"] = m
+		_m["disc"] = m
+	return _m["disc"]
+
+
+## Étrier de frein rouge (rendu Compatibilité).
+static func caliper() -> StandardMaterial3D:
+	return _std("caliper", Color.hex(0xa81a14ff), 0.38, 0.2)
+
+
+## Donne le cube de reflets de la partie aux matériaux partagés déjà créés.
+static func refresh_env() -> void:
+	for m: Variant in _sh.values():
+		Reflections.give_env(m as ShaderMaterial)
+
+
 # ---------------------------------------------------------------- matériaux simples (MAT)
 
 static func dark(occ := true) -> StandardMaterial3D:
@@ -116,7 +184,8 @@ static func head() -> StandardMaterial3D:
 		m.emission_enabled = true
 		m.emission = Color.hex(0xffe9b0ff)
 		m.emission_texture = t
-		m.emission_energy_multiplier = 3.0 if Weather.night else 1.6
+		# De jour la lampe est éteinte : on voit la cannelure du verre et le réflecteur, pas un aplat blanc.
+		m.emission_energy_multiplier = 3.0 if Weather.night else 0.55
 	return _m[key]
 
 
@@ -136,7 +205,10 @@ static func tail(own := false) -> StandardMaterial3D:
 
 
 static func tail_energy(braking: bool) -> float:
-	return (2.0 if Weather.night else 1.0) * (2.8 if braking else 1.0)
+	if Weather.night:
+		return 2.0 * (2.8 if braking else 1.0)
+	# De jour les feux sont éteints (verre et réflecteur visibles), les stops restent bien vifs.
+	return 2.2 if braking else 0.6
 
 
 ## Bloc optique éteint (ampoule morte, phare décroché ou arraché) : le verre et son réflecteur

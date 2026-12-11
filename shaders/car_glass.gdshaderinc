@@ -14,7 +14,9 @@
 // Les trous sont sombres (vitres opaques), ou transparents en xHigh (on voit l'habitacle).
 // Inclus par car_glass.gdshader (opaque) et car_glass_xq.gdshader (xHigh : transparente).
 
+#define DENT_WRINKLES   // mêmes plis que la peinture : la vitre suit la tôle sans se décoller
 #include "res://shaders/car_dent.gdshaderinc"
+#include "res://shaders/car_env.gdshaderinc"
 
 uniform vec4 brk = vec4(0.0);
 uniform vec4 gi[4];
@@ -199,6 +201,13 @@ void fragment() {
 	METALLIC = mix(0.25, 0.0, max(gd, hol));
 	ROUGHNESS = mix(mix(g.w, 0.85, brkk), 0.95, gd);
 	SPECULAR = 0.5 * (1.0 - hol);
+	if (env_k > 0.0) {
+		// Faux reflets (rendu sans sonde) : la vitre sombre reflète le ciel, de plus en plus en rasant ;
+		// moins quand elle est brisée, sale ou brûlée.
+		float gl = (1.0 - hol) * (1.0 - gd * 1.5) * (1.0 - brkk * 0.6) * (1.0 - burn);
+		vec3 rc = car_env(NORMAL, VIEW, INV_VIEW_MATRIX, mix(g.w, 0.85, brkk) * 3.0);
+		EMISSION = rc * car_fresnel(NORMAL, VIEW, 0.07) * ENV_GAIN * 1.5 * clamp(gl, 0.0, 1.0) * env_k;
+	}
 #ifdef GLASS_XQ
 	float fr = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
 	ALPHA = clamp(mix(0.46, 0.95, fr) + brkk * 0.5 + gd * 0.4, 0.0, 1.0) * (1.0 - hol);
