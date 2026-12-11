@@ -1,8 +1,13 @@
-import json,gzip,struct,os
-ids=['rc','sd','ht','wg','x4','jp','rd','pk','tr','dp','tw','bs']
+"""Empaquette les véhicules exportés (vexp/<id>.json + .bin) en veh/cars.dat (gz, format DFV1) et veh/cars.json.
+Variables : DF_VEXP (dossier d'export), DF_VEH (dossier de sortie), IDS (liste séparée par des virgules, défaut : les 12)."""
+import json,gzip,struct,os,base64
+HERE=os.path.dirname(os.path.abspath(__file__))
+VEXP=os.environ.get('DF_VEXP',HERE+'/vexp');VEH=os.environ.get('DF_VEH',HERE+'/veh')
+ids=os.environ.get('IDS','rc,sd,ht,wg,x4,jp,rd,pk,tr,dp,tw,bs').split(',')
+os.makedirs(VEH,exist_ok=True)
 metas=[];bins=[]
 for i in ids:
-    m=json.load(open(f'/home/claude/work/vexp/{i}.json'));b=open(f'/home/claude/work/vexp/{i}.bin','rb').read()
+    m=json.load(open(f'{VEXP}/{i}.json'));b=open(f'{VEXP}/{i}.bin','rb').read()
     m['mats']={k:v for k,v in m['mats'].items() if k not in('ground','tyre','rim')}
     metas.append(m);bins.append(b)
 # json length padded so that binary starts 4-aligned; offsets 'b' absolute in the decompressed buffer
@@ -21,5 +26,6 @@ for m,b in zip(metas,bins):
     assert len(data)==m['b'],(len(data),m['b']);data+=b
     while len(data)%4:data.append(0)
 gz=gzip.compress(bytes(data),9)
-open('/home/claude/veh/cars.dat','wb').write(gz)
-print('raw',len(data),'gz',len(gz))
+open(f'{VEH}/cars.dat','wb').write(gz)
+open(f'{VEH}/cars.json','w').write(json.dumps({'gz':base64.b64encode(gz).decode()}))
+print('raw',len(data),'gz',len(gz),'ids',','.join(ids))

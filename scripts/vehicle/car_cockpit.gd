@@ -594,6 +594,9 @@ static func _fit(id: String) -> Dictionary:
 	# Œil : derrière le volant à gauche, sous le pavillon, au-dessus de l'auvent.
 	var e := Vector3(float(cab["w"]) * 0.21, yb + (yt - yb) * 0.62, ez)
 	e.x = minf(e.x, body_in - 0.3)
+	# Pare-brise très incliné : zf recule avec le haut du pare-brise et l'œil finissait derrière la paroi
+	# arrière des cabines courtes (dépanneuse). Il reste donc à 1,17 m au plus du bas du pare-brise.
+	e.z = maxf(e.z, zb - 1.17)
 	e.y = clampf(minf(e.y, roof_in - 0.14), y0 + 0.12, roof_in - 0.08)
 	var cat: String = t["cat"]
 	var drop := 1.25 if cat == "truck" else (1.06 if cat == "x4" else 0.96)

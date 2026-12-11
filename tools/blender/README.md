@@ -22,7 +22,7 @@ Lancement : `python3 script.py -- arguments` (bpy installé en module) ou `blend
 14. `post_decor.py` — Finalisation toits et bottes.
 15. `blend_facade.py` — Façades de maisons et d'immeubles (fac_house, fac_block).
 16. `blend_crowd.py` — Atlas du public (crowd.png).
-17. `blend_cars.py` — Les 12 véhicules (générateur procédural par sections lissées, détails, intérieurs, roues) : rendu des drafts ou export vers le jeu (EXPORT=1, NSEC, SUBD) avec occlusion ambiante cuite par sommet.
-18. `pack_veh.py` — Empaquetage des véhicules exportés en un seul fichier compressé (cars.dat → cars.json).
+17. `blend_cars.py` — Les 12 véhicules (générateur par sections : profil de côté à congés, plan superelliptique, passages de roue intégrés, rainures de portes, vitres en retrait, détails modélisés, intérieurs) : rendus d'essai ou export vers le jeu (EXPORT=1) avec occlusion ambiante cuite par sommet. Variables : DF_OUT, DF_TEX (textures : `assets/textures`), DF_VEXP, SPP, RX, VIEWS, CHECKW=1 (contrôle des roues). Chaîne complète : `EXPORT=1 blender -b -P blend_cars.py -- <id>` pour chaque véhicule, puis `pack_veh.py`, puis `tools/dfv_to_glb.py` (les .glb vont dans `assets/vehicles/`).
+18. `pack_veh.py` — Empaquetage des véhicules exportés en un seul fichier compressé (cars.dat → cars.json). Variables : DF_VEXP, DF_VEH, IDS.
 
 Chaque script est dans ce dossier (fichiers .py), tel qu'il était dans le document d'origine.
