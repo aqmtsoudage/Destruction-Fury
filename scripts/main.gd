@@ -1233,12 +1233,9 @@ func _process(dt: float) -> void:
 		_menu_camera(dt)
 		return
 	_diag_t += dt
-	if _diag_t >= 2.0:
+	if _diag_t >= 1.0:
 		_diag_t = 0.0
-		Diag.note("jeu : %d img/s, mémoire %d Mo, vidéo %d Mo, %d objets" % [Engine.get_frames_per_second(),
-			Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
-			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
-			Performance.get_monitor(Performance.OBJECT_COUNT)])
+		Diag.tick(self)
 	# Voiture suivie : le joueur (même HS), les survivants en spectateur, le vainqueur à la fin.
 	if state == State.SPECT:
 		var al := cars.filter(func(c: Car) -> bool: return c.alive)

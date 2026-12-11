@@ -4,6 +4,8 @@ class_name Diag
 ## (plantage de Safari sur iPhone). Ne fait rien hors du navigateur.
 
 static var _web := OS.has_feature("web")
+## Étapes de dégâts depuis le dernier relevé : nom -> nombre.
+static var _ops := {}
 
 
 ## in_match : 1 entrée en partie, 0 retour au menu, -1 inchangé.
@@ -14,7 +16,24 @@ static func note(s: String, in_match := -1) -> void:
 	JavaScriptBridge.eval("window.__dfLog&&__dfLog(%s%s)" % [JSON.stringify(s), m], true)
 
 
-## Étape de dégâts d'une voiture (joueur ou adversaire).
+## Étape de dégâts d'une voiture : comptée, publiée au relevé suivant (tick).
 static func car(c: Car, s: String) -> void:
 	if _web and c:
-		note("%s %s : %s" % ["joueur" if c.is_player else "adv.", c.type_id, s])
+		_ops[s] = int(_ops.get(s, 0)) + 1
+
+
+## Relevé (une fois par seconde en partie) : images/s, mémoire du moteur, scène, dégâts depuis le dernier.
+static func tick(root: Node) -> void:
+	if not _web:
+		return
+	var heap := int(JavaScriptBridge.eval("(function(){try{return engine.rtenv.HEAP8.length}catch(e){return -1}})()", true))
+	var nodes := root.get_tree().get_node_count()
+	var ops := []
+	for k in _ops:
+		ops.append("%s ×%d" % [k, _ops[k]])
+	_ops.clear()
+	note("%d img/s · tas %d Mo · vidéo %d Mo · %d objets · %d nœuds · %d appels · %s" % [
+		Engine.get_frames_per_second(), heap / 1048576, int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0),
+		int(Performance.get_monitor(Performance.OBJECT_COUNT)), nodes,
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		", ".join(ops) if not ops.is_empty() else "aucun dégât"])
