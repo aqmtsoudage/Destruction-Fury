@@ -19,7 +19,7 @@ static func _defaults() -> Dictionary:
 		"cust": {},
 		"prefs": {"mode": "classic", "arena": 0, "vehicle": "x4", "opponents": 7, "difficulty": "medium",
 			"night": false, "weather": "auto", "sounds": true, "music": true, "mpbots": 4, "mpip": "", "cam": 0},
-		"quality": Quality.preset(1),
+		"quality": Quality.preset(Quality.default_preset()),
 	}
 
 

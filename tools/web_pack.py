@@ -24,6 +24,8 @@ SEARCH = ("Destruction Fury ! est un jeu de destruction derby en 3D : on pilote 
           "déforment, pièces qui s'arrachent, météo, jour et nuit, commandes tactiles sur téléphone.")
 
 LOADER = """<script>
+// Écrans Retina x3 (iPhone) : rendu limité à x2, beaucoup moins de mémoire graphique.
+try { const r = window.devicePixelRatio || 1; if (r > 2) Object.defineProperty(window, 'devicePixelRatio', { get: () => 2, configurable: true }); } catch (e) {}
 // Morceaux compressés de index.wasm et index.pck (tools/web_pack.py).
 (function () {
 	const PARTS = %s;
