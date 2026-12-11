@@ -1021,8 +1021,9 @@ func zone_at(p: Vector3) -> int:
 
 ## Encaisse un choc d'énergie e (joules) au point p. o = voiture responsable (ou null),
 ## wall = mur ou décor, j = impulsion du choc (N·s), n_in = direction du choc vers l'intérieur
-## de la voiture (pour enfoncer la tôle dans le bon sens).
-func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZERO) -> void:
+## de la voiture (pour enfoncer la tôle dans le bon sens). vr = rapport entre l'aspect de la tôle et les
+## dégâts réels (celui qui fonce est ménagé par les dégâts mais sa tôle se froisse presque autant).
+func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZERO, vr := 1.0) -> void:
 	if remote and not _net_vis:
 		return                     # ses dégâts sont calculés par son ordinateur
 	var zone := zone_at(p)
@@ -1068,7 +1069,7 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZE
 		if wd[k] >= 100.0 and not lost[k]:
 			lose_wheel(k, nl, j / mass_kg)
 	if damage:
-		damage.on_hurt(lp, nl, d, zone, zf, o, j / mass_kg)
+		damage.on_hurt(lp, nl, d, zone, zf, o, j / mass_kg, d * vr)
 	# La caisse sursaute sur ses ressorts.
 	var dv := j / mass_kg
 	_vs_pv -= nl.z * dv * 0.035

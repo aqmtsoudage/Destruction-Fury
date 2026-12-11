@@ -1132,8 +1132,12 @@ func _car_hit(p: Car, q: Car, c: Dictionary) -> void:
 	var en := 0.5 * j * imp * (1.0 - e) + et * 0.6
 	var kp := p.armor * pow(p.mass_kg, 0.32)
 	var kq := q.armor * pow(q.mass_kg, 0.32)
-	p.hurt(pos, en * kq / (kp + kq) * (0.4 + 1.05 * (1.0 - sh_p)), q, false, j, -n)
-	q.hurt(pos, en * kp / (kp + kq) * (0.4 + 1.05 * sh_p), p, false, j, n)
+	# Les dégâts ménagent celui qui fonce (0,4 + 1,05 × sa part), mais sa tôle se froisse presque autant
+	# que l'autre : l'aspect part d'un partage à égalité (0,925), sans jamais descendre sous les dégâts réels.
+	var vp := maxf(1.0, 0.925 / (0.4 + 1.05 * (1.0 - sh_p)))
+	var vq := maxf(1.0, 0.925 / (0.4 + 1.05 * sh_p))
+	p.hurt(pos, en * kq / (kp + kq) * (0.4 + 1.05 * (1.0 - sh_p)), q, false, j, -n, vp)
+	q.hurt(pos, en * kp / (kp + kq) * (0.4 + 1.05 * sh_p), p, false, j, n, vq)
 	if imp > 2.0 and p.alive and q.alive:
 		p.last_hit_t = Car.sim_t
 		q.last_hit_t = Car.sim_t

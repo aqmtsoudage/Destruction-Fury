@@ -91,7 +91,8 @@ vec3 dent_disp(vec3 p, inout float dm, inout float cr) {
 		}
 #endif
 		d += v.xyz * f + vn * (min(a, 0.3) * (0.7 * wr * (ring + 0.25 * f) + rim * 0.12));
-		dm += a * (1.0 - smoothstep(0.5, 1.25, s)) * 3.2;
+		// Même un petit creux écaille le vernis (rayures dès 2 cm) : sinon un choc léger ne se lit pas.
+		dm += (a + 0.04 * (1.0 - exp(-a * 40.0))) * (1.0 - smoothstep(0.5, 1.25, s)) * 3.2;
 		cr += a * (ring * 5.0 + f * 2.5);
 	}
 	// Zones de déformation : la tôle se tasse vers le centre, le dessus se plie en toit.

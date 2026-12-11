@@ -84,6 +84,7 @@ var _roof_x := 0.0
 var _bend := Vector4.ZERO          # châssis fléchi : creux au milieu, banane, nez qui pique, queue qui pique (m)
 var _roof_max := 0.12
 var _crush_max := Vector2(0.4, 0.4)
+var _zv := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])   # dégâts d'aspect par zone (comme car.zd, mais sans ménager celui qui fonce)
 var _pnl := PackedVector4Array()
 var _gi := PackedVector4Array()
 var _soot := 0.0
@@ -771,9 +772,17 @@ func _push() -> void:
 
 # ================================================================ chocs
 
+## Gain d'affichage des petits chocs : ×2,6 à d = 0, ×1,6 à d = 8, ×1,13 à d = 20, 1 au-delà de 40.
+## Il ne change que l'aspect de la tôle : points de vie, zones touchées, roues et pièces arrachées
+## gardent les dégâts réels (d).
+static func vis_gain(d: float) -> float:
+	return 1.0 + 1.6 * exp(-d / 8.0)
+
+
 ## Appelé par Car.hurt après le calcul des dégâts. lp = point d'impact et n = direction du choc
-## vers l'intérieur, dans le repère du véhicule ; d = dégâts ; o = adversaire (ou null).
-func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv: float) -> void:
+## vers l'intérieur, dans le repère du véhicule ; d = dégâts ; o = adversaire (ou null) ; dvis = dégâts
+## pour l'aspect de la tôle (au moins d : celui qui fonce est ménagé par les dégâts, pas par la tôle).
+func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv: float, dvis := -1.0) -> void:
 	_last_lp = lp
 	_last_n = n
 	_last_dv = dv
@@ -795,16 +804,21 @@ func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv
 	var nn := Vector3(n.x, 0.0, n.z)
 	if nn.length() < 0.01:
 		nn = -Vector3(lp.x, 0.0, lp.z)
-	# Profondeur qui sature : un choc courant (d = 6 à 15) enfonce déjà la tôle de 8 à 16 cm, bien visible
+	# Profondeur qui sature : un choc courant (d = 5 à 15) enfonce la tôle de 12 à 19 cm, bien visible
 	# de la caméra ; les très gros en sont à 30 cm. Le contour reste étroit pour que le flanc se lise.
-	var depth := 0.3 * (1.0 - exp(-d / 18.0)) * (0.7 if truck else 1.0)
-	var R := 0.2 + minf(0.66, d * 0.0115)
+	# Les petits chocs sont amplifiés à l'affichage (vis_gain) : seul l'aspect change.
+	var dvs := maxf(d, dvis)
+	_zv[zone] = minf(100.0, _zv[zone] + dvs * 1.5)
+	var dg := dvs * vis_gain(dvs)
+	var depth := 0.3 * (1.0 - exp(-dg / 18.0)) * (0.7 if truck else 1.0)
+	var R := 0.2 + minf(0.66, dg * 0.0115)
 	var cen := Vector3(lp.x, py, lp.z)
-	dent(cen, nn, depth, R)
-	_dings(cen, nn, depth, R, d)
-	# Zones de déformation : l'avant ou l'arrière se tasse dès les chocs moyens, de plus en plus.
-	var cf := pow(clampf((float(car.zd[0]) - 8.0) / 92.0, 0.0, 1.0), 0.85) * _crush_max.x
-	var cr := pow(clampf((float(car.zd[1]) - 8.0) / 92.0, 0.0, 1.0), 0.85) * _crush_max.y
+	if dg >= 0.8:                   # en dessous : un effleurement, pas de creux (il prendrait une place pour rien)
+		dent(cen, nn, depth, R)
+		_dings(cen, nn, depth, R, dg)
+	# Zones de déformation : l'avant ou l'arrière se tasse dès les chocs légers, de plus en plus.
+	var cf := pow(clampf((maxf(float(car.zd[0]), _zv[0]) * 1.25 - 4.0) / 92.0, 0.0, 1.0), 0.85) * _crush_max.x
+	var cr := pow(clampf((maxf(float(car.zd[1]), _zv[1]) * 1.25 - 4.0) / 92.0, 0.0, 1.0), 0.85) * _crush_max.y
 	_crush.x = maxf(_crush.x, cf)
 	_crush.y = maxf(_crush.y, cr)
 	# Châssis : un gros choc dans un coin vrille la caisse et la fait pencher.
