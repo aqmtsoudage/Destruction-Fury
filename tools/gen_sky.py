@@ -62,10 +62,10 @@ SKIES = {
                  tint=(0.97, 1.0, 1.04), sat=0.9, ground=(0.17, 0.165, 0.155)),
     "fog": dict(hdr="kloofendal_misty_morning_puresky", src_u=None, u=SUN_U, k=0.42,
                 tint=(1.0, 1.0, 1.0), sat=0.9, ground=(0.30, 0.30, 0.29)),
-    "night": dict(hdr="kloppenheim_02_puresky", src_u=None, u=MOON_U, k=0.07,
-                  tint=(1.0, 1.0, 1.0), sat=1.0, ground=(0.035, 0.035, 0.04)),
-    "night_cloudy": dict(hdr="kloppenheim_07_puresky", src_u=None, u=MOON_U, k=0.07,
-                         tint=(1.0, 1.0, 1.0), sat=0.9, ground=(0.035, 0.035, 0.04)),
+    "night": dict(hdr="kloppenheim_02_puresky", src_u=None, u=MOON_U, k=0.09,
+                  tint=(0.88, 0.96, 1.15), sat=1.1, ground=(0.035, 0.035, 0.04)),
+    "night_cloudy": dict(hdr="kloppenheim_07_puresky", src_u=None, u=MOON_U, k=0.08,
+                         tint=(0.9, 0.96, 1.1), sat=0.9, ground=(0.035, 0.035, 0.04)),
 }
 
 # ---------------------------------------------------------------- tonemap du jeu
