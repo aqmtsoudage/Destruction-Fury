@@ -36,11 +36,33 @@ try { const r = window.devicePixelRatio || 1; if (r > 2) Object.defineProperty(w
 	for (const s of stores) { try { prev = prev || JSON.parse(s.getItem(K) || 'null'); } catch (e) {} }
 	const mem = { trail: [], inMatch: false, at: Date.now() };
 	const save = () => { for (const s of stores) { try { s.setItem(K, JSON.stringify(mem)); } catch (e) {} } };
+	// Copie dans la base de l'artefact (capacité db), lisible par Claude même si Safari ne garde rien.
+	const sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+	let doc = null, busy = false, dirty = false;
+	const push = () => {
+		if (!doc || busy || !dirty) return;
+		busy = true; dirty = false;
+		Promise.resolve().then(() => doc.set({ at: Date.now(), ua: navigator.userAgent.slice(0, 200),
+			scr: screen.width + 'x' + screen.height + ' dpr ' + (window.devicePixelRatio || 1), inMatch: mem.inMatch, trail: mem.trail.slice(-60) }))
+			.catch(() => {}).finally(() => { busy = false; setTimeout(push, 1000); });
+	};
+	const connect = (n) => {
+		try {
+			if (window.claude && window.claude.use) {
+				window.claude.use('db').then((db) => { if (db) { doc = db.doc('diag/' + sid); dirty = true; push(); } }).catch(() => {});
+				return;
+			}
+		} catch (e) {}
+		if (n < 40) setTimeout(() => connect(n + 1), 500);
+	};
+	connect(0);
 	window.__dfLog = function (msg, m) {
 		mem.trail.push((performance.now() / 1000).toFixed(1) + ' s  ' + msg);
 		if (mem.trail.length > 60) mem.trail.shift();
 		if (m !== undefined) mem.inMatch = m;
 		save();
+		dirty = true;
+		push();
 	};
 	window.addEventListener('error', (e) => window.__dfLog('erreur JS : ' + String(e.message || '').slice(0, 160)));
 	window.addEventListener('unhandledrejection', (e) => window.__dfLog('erreur JS : ' + String(e.reason).slice(0, 160)));
