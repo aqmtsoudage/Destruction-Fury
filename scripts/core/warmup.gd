@@ -15,6 +15,8 @@ extends RefCounted
 
 ## Matériaux à préchauffer en plus (ajoutés par les scripts qui en créent en cours de match).
 static var extra: Array[Material] = []
+const DAMAGE_SHADERS := ["res://shaders/car_part.gdshader", "res://shaders/car_lamp_crack.gdshader",
+	"res://shaders/car_socket.gdshader"]
 ## Morceaux de texte des grands messages du HUD (compte à rebours, fin de match).
 const TEXTS := "0123456789 GO ! VAINQUEUR ÉLIMINÉ HS DISQUALIFIÉ TERMINÉ PERDU GAGNÉ"
 
@@ -61,6 +63,11 @@ static func run(main: Node, cam: Camera3D, ld: LoadingScreen, p0: float, p1: flo
 		if m is Material:
 			mats.append(m)
 	mats.append_array(extra)
+	# Dégâts qui n'apparaissent qu'au premier choc : pièces arrachées, phares fêlés, logements vides.
+	for sh in DAMAGE_SHADERS:
+		var dm := ShaderMaterial.new()
+		dm.shader = load(sh)
+		mats.append(dm)
 	var box := BoxMesh.new()
 	box.size = Vector3.ONE * 0.02
 	for i in mats.size():
