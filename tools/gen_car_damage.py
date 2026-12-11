@@ -2,7 +2,7 @@
 """Textures des dégâts de carrosserie (assets/textures/damage/), tuilables, 1024 × 1024.
 
 Usage :
-    python3 tools/gen_car_damage.py <Foil003_1K-JPG_NormalGL.jpg> assets/textures/damage
+    python3 tools/gen_car_damage.py assets/textures/damage
 
 car_dmg_m.png (masques, lus en coordonnées triplanaires par shaders/car_paint.gdshader) :
   R = rayures : traits fins, surtout horizontaux, en faisceaux (frottements) ; la valeur donne la
@@ -11,14 +11,13 @@ car_dmg_m.png (masques, lus en coordonnées triplanaires par shaders/car_paint.g
       G > 1 - dégâts, ce qui fait grandir les éclats au lieu de les faire apparaître d'un coup ;
   B = rouille et grain du métal nu (égalisé) ;
   A = coulures et salissures verticales (boue sèche, suie).
-car_dmg_n.jpg : carte de normales (OpenGL, vert vers le haut) de tôle froissée, tirée de la
-  feuille d'aluminium froissée Foil003 d'ambientCG (CC0), adoucie pour ressembler à de la tôle.
+La tôle froissée (car_dmg_n.png : pente et relief des plis) vient de tools/gen_car_crumple.py.
 """
 import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
 
 N = 1024
 rng = np.random.default_rng(7)
@@ -114,10 +113,10 @@ def scratches(n):
 
 
 def main():
-    if len(sys.argv) < 3:
+    if len(sys.argv) < 2:
         print(__doc__)
         sys.exit(1)
-    foil, out = Path(sys.argv[1]), Path(sys.argv[2])
+    out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     # R : rayures
     R = scratches(N)
@@ -138,15 +137,6 @@ def main():
     A = np.clip(streak + 0.25 * (fbm(N, 5, 8, 43) - 0.5), 0, 1)
     m = np.stack([R, Gs, B, A], -1)
     Image.fromarray((m * 255 + 0.5).astype(np.uint8), "RGBA").save(out / "car_dmg_m.png", optimize=True)
-    # Normales : tôle froissée, plis adoucis.
-    n = np.asarray(Image.open(foil).convert("RGB").resize((N, N), Image.LANCZOS), np.float64) / 127.5 - 1.0
-    n[..., 2] = np.maximum(n[..., 2], 0.05)
-    xy = n[..., :2]
-    xy = np.stack([np.asarray(Image.fromarray(((c + 1) * 127.5).clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2)), np.float64) / 127.5 - 1 for c in (xy[..., 0], xy[..., 1])], -1)
-    z = np.sqrt(np.clip(1.0 - (xy ** 2).sum(-1), 0.02, 1.0))
-    nn = np.concatenate([xy, z[..., None]], -1)
-    nn /= np.linalg.norm(nn, axis=-1, keepdims=True)
-    Image.fromarray(((nn + 1) * 127.5 + 0.5).clip(0, 255).astype(np.uint8), "RGB").save(out / "car_dmg_n.jpg", quality=92)
     print("ok", out)
 
 

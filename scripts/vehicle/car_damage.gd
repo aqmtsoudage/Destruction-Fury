@@ -3,7 +3,7 @@ extends Node
 ## Dégâts visuels d'une voiture. Repris du jeu web (Car.buildV / deform / expose / hurt / glass /
 ## emit dans reference/web/index.html), puis rendus plus réalistes :
 ## - la tôle se déforme dans la carte graphique (shaders/car_dent.gdshaderinc) : chaque choc ajoute
-##   ou creuse une bosse nette (16 au plus, fusionnées au-delà), l'avant et l'arrière se tassent sur
+##   ou creuse une bosse nette (24 au plus, fusionnées au-delà), l'avant et l'arrière se tassent sur
 ##   les gros chocs (zone de déformation : capot plié en toit, ailes qui gonflent), le toit
 ##   s'écrase en tonneau, la caisse se vrille ; le processeur ne recalcule aucun sommet ;
 ## - peinture rayée, écaillée jusqu'à l'apprêt puis au métal nu, rouille légère, plis fins, suie
@@ -25,7 +25,7 @@ extends Node
 ## Repère : celui du véhicule (origine au sol, avant vers +Z, gauche vers +X).
 
 const BODY_HIT_GAP := 0.18     # délai minimal entre deux chocs de carrosserie au sol (s)
-const MAX_DENTS := 16
+const MAX_DENTS := 24
 const MAX_PNL := 12
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
@@ -71,6 +71,7 @@ var _crush := Vector4.ZERO         # recul avant, recul arrière, toit, vrille
 var _crush_g := Vector4.ZERO
 var _crush_h := Vector4.ZERO
 var _roof_x := 0.0
+var _bend := Vector4.ZERO          # châssis fléchi : creux au milieu, banane, nez qui pique, queue qui pique (m)
 var _roof_max := 0.12
 var _crush_max := Vector2(0.4, 0.4)
 var _pnl := PackedVector4Array()
@@ -87,7 +88,7 @@ var tail_mat: StandardMaterial3D        # feux arrière propres à la voiture (H
 ## Couleur du caisson des camions (cargo du jeu web, l. 2108).
 var cargo_color := Color.hex(0xd2cab6ff)
 const DMG_M := preload("res://assets/textures/damage/car_dmg_m.png")
-const DMG_N := preload("res://assets/textures/damage/car_dmg_n.jpg")
+const DMG_N := preload("res://assets/textures/damage/car_dmg_n.png")
 
 ## Données préparées une fois par modèle : caisse avec la tôle sous les panneaux marquée, panneaux,
 ## vitres avec la distance au cadre, points de feu, haut du coffre.
@@ -139,6 +140,10 @@ func setup(p_car: Car, model: Node3D) -> void:
 	glass_mat.set_shader_parameter("l2", Vector2(l2[1], l2[2]))
 	glass_mat.set_shader_parameter("hq", Quality.hq())
 	_mats.append(glass_mat)
+	# Plis des bosses : fréquence et niveaux selon la finesse du maillage (BodyMesh.EDGE).
+	var wr := Vector3(3.6 + 1.1 * ql, 1.0, 1.0 if ql >= 2 else 0.0)
+	paint.set_shader_parameter("dent_wr", wr)
+	glass_mat.set_shader_parameter("dent_wr", wr)
 
 	var part_info: Dictionary = _m.get("parts", {})
 	var groups := {}
@@ -288,14 +293,15 @@ func _part_mat(src: Material) -> Material:
 ## Caisse et vitres du modèle, préparées une fois pour toutes les voitures du même modèle.
 func _type_data(body_mi: MeshInstance3D, glass_mi: MeshInstance3D) -> Dictionary:
 	var id: String = car.type_id
-	if _cache.has(id):
-		return _cache[id]
+	# Un maillage par modèle et par niveau de matériaux : plus la qualité est haute, plus il est fin.
+	var level := Quality.level()
+	var ckey := "%s#%d" % [id, level]
+	if _cache.has(ckey):
+		return _cache[ckey]
 	var td := {}
 	var src := body_mi.mesh
 	var arr := src.surface_get_arrays(0)
 	var pos: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 	var n := pos.size()
 	var col: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
 	if col.size() != n:
@@ -305,6 +311,7 @@ func _type_data(body_mi: MeshInstance3D, glass_mi: MeshInstance3D) -> Dictionary
 		var c := col[i]
 		c.a = 1.0
 		col[i] = c
+	arr[Mesh.ARRAY_COLOR] = col
 	# Haut du coffre mesuré (_rt du jeu web) : hauteur de l'aileron du garage.
 	var r_t := -1.0
 	var hl := float(_t["L"]) * 0.5
@@ -320,6 +327,13 @@ func _type_data(body_mi: MeshInstance3D, glass_mi: MeshInstance3D) -> Dictionary
 		if p.y > ride + 0.1:
 			bp.append(p)
 	td["burn"] = bp
+	# Maillage plus fin : les bosses et les plis ne sont plus limités par la taille des triangles.
+	arr = BodyMesh.refine(arr, BodyMesh.edge_for(level))
+	pos = arr[Mesh.ARRAY_VERTEX]
+	var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	col = arr[Mesh.ARRAY_COLOR]
+	n = pos.size()
 	# Panneaux découpés ; la tôle qu'ils couvrent est marquée dans l'alpha des sommets.
 	var panels: Array[Dictionary] = []
 	var tri_n := PackedInt32Array()
@@ -370,12 +384,15 @@ func _type_data(body_mi: MeshInstance3D, glass_mi: MeshInstance3D) -> Dictionary
 			gc[i] = cg
 		ga[Mesh.ARRAY_COLOR] = gc
 		ga[Mesh.ARRAY_TANGENT] = null
+		# Les vitres suivent les bosses de la caisse : même finesse (la distance au cadre est
+		# interpolée dans les nouveaux sommets).
+		ga = BodyMesh.refine(ga, maxf(0.08, BodyMesh.edge_for(level) * 1.4))
 		var gm := ArrayMesh.new()
 		gm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ga)
 		if glass_mi.mesh.surface_get_material(0):
 			gm.surface_set_material(0, glass_mi.mesh.surface_get_material(0))
 		td["glass"] = gm
-	_cache[id] = td
+	_cache[ckey] = td
 	return td
 
 
@@ -564,15 +581,17 @@ func _setup_crush() -> void:
 	_crush_h = Vector4(_top, float(_m.get("W", _t["W"])) * 0.5, float(gb[2]), float(gb[5]))
 	var truck: bool = _t["cat"] == "truck"
 	_crush_max = Vector2(minf(0.15 if cab else 0.55, (hl - zf) * 0.5), minf(0.5, (zr + hl) * 0.5)) * (0.7 if truck else 1.0)
-	# Toit : il ne descend pas jusqu'aux yeux du pilote (vue cockpit).
+	# Toit : il s'arrête à 6 cm au-dessus des yeux du pilote (vue cockpit) ; le panneau s'affaisse
+	# encore de 45 % au milieu (car_dent.gdshaderinc), d'où le facteur 1,45.
 	var eye := car.eye_position()
-	_roof_max = clampf((_top - eye.y) * 0.6, 0.04, 0.2)
+	_roof_max = clampf((_top - eye.y - 0.06) / 1.45, 0.05, 0.28)
 
 
 # ================================================================ déformations
 
 ## Ajoute ou creuse une bosse en l (repère du véhicule) : poussée n × depth (m), rayon R (m).
-func dent(l: Vector3, n: Vector3, depth: float, R: float) -> void:
+## ding : petit creux autour d'un choc, jamais fusionné (abandonné s'il n'y a plus de place).
+func dent(l: Vector3, n: Vector3, depth: float, R: float, ding := false) -> void:
 	Diag.car(car, "bosse")
 	if depth < 0.004 or n.length_squared() < 1e-6:
 		return
@@ -589,7 +608,9 @@ func dent(l: Vector3, n: Vector3, depth: float, R: float) -> void:
 		if dd < bd:
 			bd = dd
 			best = i
-	var merge := best >= 0 and (bd < R * 0.45 or cnt >= MAX_DENTS)
+	if ding and cnt >= MAX_DENTS:
+		return
+	var merge := not ding and best >= 0 and (bd < R * 0.45 or cnt >= MAX_DENTS)
 	if merge:
 		var c := Vector3(_dc[best].x, _dc[best].y, _dc[best].z)
 		var ov := Vector3(_dv[best].x, _dv[best].y, _dv[best].z)
@@ -598,7 +619,7 @@ func dent(l: Vector3, n: Vector3, depth: float, R: float) -> void:
 		var nv := ov + v * 0.8
 		if nv.length() > 0.38:
 			nv = nv.normalized() * 0.38
-		var nr := maxf(_dc[best].w, R) + minf(0.15, bd * 0.3)
+		var nr := maxf(_dc[best].w, R) + minf(0.08, bd * 0.15)
 		_dc[best] = Vector4(nc.x, nc.y, nc.z, minf(nr, 1.3))
 		_dv[best] = Vector4(nv.x, nv.y, nv.z, _dv[best].w)
 	else:
@@ -610,45 +631,59 @@ func dent(l: Vector3, n: Vector3, depth: float, R: float) -> void:
 	_dirty = true
 
 
-## Même calcul que dent_disp (car_dent.gdshaderinc), sans les plis : sert à déplacer les pièces,
-## phares et accessoires avec la tôle.
+## Même calcul que dent_disp (car_dent.gdshaderinc), sans les plis ni les irrégularités du bout :
+## sert à déplacer les pièces, phares et accessoires avec la tôle.
 func disp_at(p: Vector3) -> Vector3:
 	var d := Vector3.ZERO
 	for i in MAX_DENTS:
 		var c := _dc[i]
 		if c.w <= 0.0:
 			continue
+		var v := Vector3(_dv[i].x, _dv[i].y, _dv[i].z)
+		var a := v.length()
+		var an := (v / maxf(a, 1e-4)).abs()
 		var q := p - Vector3(c.x, c.y, c.z)
 		q.y *= 1.35
-		var s := q.length() / c.w
-		if s >= 1.0:
+		q.x *= lerpf(1.0, 0.72, an.z)
+		q.z *= lerpf(1.0, 0.72, an.x)
+		var r := q.length()
+		if r > c.w * 1.4:
 			continue
-		var f := lerpf(1.0 - smoothstep(0.32, 1.0, s), clampf((1.0 - s) / 0.68, 0.0, 1.0), 0.55)
-		d += Vector3(_dv[i].x, _dv[i].y, _dv[i].z) * f
+		var u := q / maxf(r, 1e-4)
+		var w := _dv[i].w
+		var lob := 1.0 + 0.17 * sin(u.dot(Vector3(2.9, 1.7, 3.3)) * 2.2 + w) + 0.1 * sin(u.dot(Vector3(-1.3, 3.1, 2.1)) * 2.9 + w * 1.7)
+		d += v * (1.0 - smoothstep(0.5, 1.0, r / (c.w * lob)))
 	var hl := _crush_g.w
 	if _crush.x > 0.0 and p.z > _crush_g.x:
 		var t := clampf((p.z - _crush_g.x) / (hl - _crush_g.x), 0.0, 1.0)
 		var top := smoothstep(_crush_g.z - 0.2, _crush_g.z + 0.02, p.y)
-		var fold := 1.0 - absf(2.0 * t - 0.9) / 1.1
+		var fold := (1.0 - absf(2.0 * t - 0.9) / 1.1) * smoothstep(0.0, 0.12, t)
 		d.z -= _crush.x * t
-		d.y += _crush.x * 0.45 * fold * top * (0.75 + 0.25 * sin(p.x * 6.0 + 1.3))
-		d.x += signf(p.x) * _crush.x * 0.28 * sin(PI * t) * smoothstep(_crush_h.y * 0.55, _crush_h.y * 0.92, absf(p.x))
+		d.y += _crush.x * 0.45 * fold * top * 0.8
+		d.x += signf(p.x) * _crush.x * 0.28 * sin(PI * t) * smoothstep(_crush_h.y * 0.55, _crush_h.y * 0.92, absf(p.x)) * 1.05
 	if _crush.y > 0.0 and p.z < _crush_g.y:
 		var t := clampf((_crush_g.y - p.z) / (hl + _crush_g.y), 0.0, 1.0)
 		var top := smoothstep(_crush_g.z - 0.2, _crush_g.z + 0.02, p.y)
-		var fold := 1.0 - absf(2.0 * t - 0.9) / 1.1
+		var fold := (1.0 - absf(2.0 * t - 0.9) / 1.1) * smoothstep(0.0, 0.12, t)
 		d.z += _crush.y * t
-		d.y += _crush.y * 0.4 * fold * top * (0.75 + 0.25 * sin(p.x * 5.0 + 0.4))
-		d.x += signf(p.x) * _crush.y * 0.26 * sin(PI * t) * smoothstep(_crush_h.y * 0.55, _crush_h.y * 0.92, absf(p.x))
+		d.y += _crush.y * 0.4 * fold * top * 0.8
+		d.x += signf(p.x) * _crush.y * 0.26 * sin(PI * t) * smoothstep(_crush_h.y * 0.55, _crush_h.y * 0.92, absf(p.x)) * 1.05
 	if _crush.z > 0.0 and p.y > _crush_g.z:
 		var k := clampf((p.y - _crush_g.z) / maxf(0.1, _crush_h.x - _crush_g.z), 0.0, 1.0)
 		k *= smoothstep(_crush_h.z - 0.5, _crush_h.z + 0.1, p.z) * (1.0 - smoothstep(_crush_h.w - 0.1, _crush_h.w + 0.5, p.z))
-		d.y -= _crush.z * pow(k, 1.3)
-		d.x += _roof_x * k + signf(p.x) * _crush.z * 0.22 * sin(PI * k)
+		var mid := 1.0 - smoothstep(0.0, _crush_h.y * 0.9, absf(p.x))
+		d.y -= _crush.z * (pow(k, 1.3) + 0.45 * mid * k * k)
+		d.x += _roof_x * k + signf(p.x) * _crush.z * 0.3 * sin(PI * k)
 	if _crush.w != 0.0:
 		var th := _crush.w * p.z / hl
 		d.x -= (p.y - _crush_g.z) * th
 		d.y += p.x * th
+	if _bend != Vector4.ZERO:
+		var zn := clampf(p.z / hl, -1.0, 1.0)
+		var zp := maxf(zn, 0.0)
+		var zm := maxf(-zn, 0.0)
+		d.y += _bend.x * (1.0 - zn * zn) - _bend.z * zp * zp - _bend.w * zm * zm
+		d.x += _bend.y * (1.0 - zn * zn)
 	var lim := Vector3(_lim.x * 0.5, _lim.y * 0.5, _lim.z * 0.42)
 	return d.clamp(-lim, lim)
 
@@ -670,6 +705,7 @@ func _push() -> void:
 		m.set_shader_parameter("crush_h", _crush_h)
 		m.set_shader_parameter("roof_x", _roof_x)
 		m.set_shader_parameter("dent_lim", lim)
+		m.set_shader_parameter("bend", _bend)
 	paint.set_shader_parameter("pnl", _pnl)
 	glass_mat.set_shader_parameter("gi", _gi)
 	# Pièces, phares et accessoires suivent la tôle.
@@ -714,8 +750,10 @@ func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv
 	if nn.length() < 0.01:
 		nn = -Vector3(lp.x, 0.0, lp.z)
 	var depth := minf(0.3, d * 0.0068) * (0.7 if truck else 1.0)
-	var R := 0.3 + minf(0.75, d * 0.015)
-	dent(Vector3(lp.x, py, lp.z), nn, depth, R)
+	var R := 0.24 + minf(0.62, d * 0.0125)
+	var cen := Vector3(lp.x, py, lp.z)
+	dent(cen, nn, depth, R)
+	_dings(cen, nn, depth, R, d)
 	# Zones de déformation : l'avant ou l'arrière se tasse sur les gros chocs.
 	var cf := pow(clampf((float(car.zd[0]) - 18.0) / 82.0, 0.0, 1.0), 1.15) * _crush_max.x
 	var cr := pow(clampf((float(car.zd[1]) - 18.0) / 82.0, 0.0, 1.0), 1.15) * _crush_max.y
@@ -730,14 +768,26 @@ func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv
 		var nc := (_chassis + dc).clamp(Vector2(-0.045, -0.05), Vector2(0.045, 0.05))
 		car._sag += nc - _chassis
 		_chassis = nc
+	# Châssis fléchi par les gros chocs : le nez ou la queue pique, la caisse se courbe vers le choc.
+	if d > 12.0:
+		var kb := clampf((d - 12.0) / 36.0, 0.0, 1.0)
+		var b := _bend
+		if zone == 0:
+			b.z += kb * 0.03
+		elif zone == 1:
+			b.w += kb * 0.03
+		else:
+			b.y += n.x * kb * 0.03
+		b.x -= kb * 0.01
+		_bend = Vector4(clampf(b.x, -0.05, 0.03), clampf(b.y, -0.07, 0.07), clampf(b.z, 0.0, 0.09), clampf(b.w, 0.0, 0.09))
 	# Roues proches : carrossage et pincement d'un train tordu (Car._wheels_vis).
 	for k in car.wheels.size():
 		var w: Dictionary = car.wheels[k]
 		var dd := Vector2(lp.x - float(w["x"]), lp.z - float(w["z"])).length()
 		if dd < 1.3 and d > 8.0:
-			var inc := d * (1.3 - dd) * 0.0009
-			w["toe"] = clampf(float(w.get("toe", 0.0)) + (1.0 if randf() < 0.5 else -1.0) * inc, -0.1, 0.1)
-			w["camb"] = clampf(float(w.get("camb", 0.0)) - float(w["side"]) * inc * 0.8, -0.09, 0.09)
+			var inc := d * (1.3 - dd) * 0.0016
+			w["toe"] = clampf(float(w.get("toe", 0.0)) + (1.0 if randf() < 0.5 else -1.0) * inc, -0.16, 0.16)
+			w["camb"] = clampf(float(w.get("camb", 0.0)) - float(w["side"]) * inc * 0.8, -0.14, 0.14)
 	_hurt_lights(lp, d)
 	_check_parts()
 	_dirty = true
@@ -751,6 +801,20 @@ func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv
 				randf_range(0.5, 0.9), randf_range(0.05, 0.09), 0.0, Color(0.65, 0.8, 1.0, 1.0), 9.8)
 
 
+## Petits creux autour du choc (centre cen, poussée nn, profondeur et rayon de la bosse principale) :
+## les points de contact ne sont jamais parfaits, la tôle garde des coups de toutes tailles.
+func _dings(cen: Vector3, nn: Vector3, depth: float, R: float, d: float) -> void:
+	if d < 6.0:
+		return
+	var nd := 1 + int(d >= 16.0) + int(d >= 30.0) + int(d >= 48.0)
+	var tu := nn.cross(Vector3.UP)
+	tu = tu.normalized() if tu.length_squared() > 1e-4 else Vector3.RIGHT
+	for i in nd:
+		var off := tu * randf_range(-1.0, 1.0) * R * 0.95 + Vector3.UP * randf_range(-1.0, 1.0) * R * 0.5
+		var dn_ := nn.rotated(Vector3.UP, randf_range(-0.5, 0.5))
+		dent(cen + off, dn_, minf(0.07, depth * randf_range(0.18, 0.45)), randf_range(0.07, 0.17), true)
+
+
 ## La carrosserie tape le sol (tonneau, chute sur le toit) : lp dans le repère du véhicule, v en m/s.
 func on_body_hit(lp: Vector3, v: float) -> void:
 	if Car.sim_t - _bh_t < BODY_HIT_GAP:
@@ -760,13 +824,18 @@ func on_body_hit(lp: Vector3, v: float) -> void:
 	var n := Vector3.ZERO
 	if lp.y > float(_t["ride"]) + float(_t["H"]) + 0.1:
 		n.y = -1.0                          # toit écrasé
-		_crush.z = minf(_roof_max, _crush.z + v * 0.006)
-		_roof_x = clampf(_roof_x + signf(lp.x + randf_range(-0.05, 0.05)) * v * 0.0025, -0.07, 0.07)
+		_crush.z = minf(_roof_max, _crush.z + v * 0.016)
+		_roof_x = clampf(_roof_x + signf(lp.x + randf_range(-0.05, 0.05)) * v * 0.004, -0.1, 0.1)
 	elif absf(lp.z) > float(_t["L"]) * 0.45:
 		n.z = -signf(lp.z)
 	else:
 		n.x = -signf(lp.x)
-	dent(lp, n, minf(0.16, 0.02 + v * 0.014), 0.35 + minf(0.45, v * 0.04))
+	var bd := minf(0.16, 0.02 + v * 0.014)
+	var br := 0.3 + minf(0.45, v * 0.04)
+	dent(lp, n, bd, br)
+	_dings(lp, n, bd, br, v * 3.0)
+	if n.y < 0.0:
+		_bend.x = maxf(_bend.x - v * 0.002, -0.05)
 	if n.y < 0.0 or v > 6.0:
 		var add := 0.28 if n.y < 0.0 else 0.1
 		for z in 4:

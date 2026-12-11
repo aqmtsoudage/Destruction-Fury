@@ -10,6 +10,19 @@ extends RigidBody3D
 const G := 9.81
 const S0 := 0.1           # tassement statique de la suspension (m)
 const RAY_UP := 0.35      # le rayon part 35 cm au-dessus du centre de la roue au repos
+## Bosses à basse vitesse (jusqu'à 40 km/h, plus d'effet au-delà de 68 km/h : les sauts de rampe
+## restent ceux du jeu web) : la butée de compression arrive plus tard et plus douce, et une sangle de
+## détente garde la caisse plaquée au sol (le ressort tire encore, sur 40 cm) au lieu de la laisser
+## décoller en haut d'une bosse.
+const LOW_V0 := 11.0      # vitesse (m/s) sous laquelle l'effet est complet
+const LOW_V1 := 19.0      # vitesse (m/s) au-dessus de laquelle il n'y a plus d'effet
+const STOP_HI := 0.13     # débattement de compression avant la butée, à grande vitesse (jeu web)
+const STOP_LO := 0.2      # idem à basse vitesse
+const STOPK_HI := 8.0     # raideur de la butée (en multiples du ressort)
+const STOPK_LO := 5.0
+const STOPD_LO := 0.3     # amortissement dans la butée, à basse vitesse
+const TETHER_K := 2.5     # force de la sangle de détente (multiple du ressort)
+const TETHER_R := 0.4     # course de détente supplémentaire (m)
 const ROLL_K := 0.55      # bras de levier des forces des pneus : 0,55 × hc sous le centre de rotation
 const TRIP_K := 0.3       # croche-pied du sol meuble en glissade latérale (TRIPK du jeu web)
 const LAYER_WORLD := 1
@@ -437,6 +450,11 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	# ---------------------------------------------------------- suspension (un rayon par roue)
 	var ytop := wr + RAY_UP
 	var k_a := m * G / (2.0 * S0 * wb)
+	# Effet « basse vitesse » (1 jusqu'à 40 km/h, 0 à partir de 68 km/h) ; la sangle ne tient que la caisse à l'endroit.
+	var low := 1.0 - smoothstep(LOW_V0, LOW_V1, Vector2(lv.x, lv.z).length())
+	var stop_t := lerpf(STOP_HI, STOP_LO, low)
+	var stop_k := lerpf(STOPK_HI, STOPK_LO, low)
+	var tether := TETHER_K * low * clampf((up.y - 0.8) / 0.12, 0.0, 1.0) * wf
 	var fw_sum := 0.0
 	var nf := 0.0
 	var nr := 0.0
@@ -445,7 +463,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		var w: Dictionary = wheels[i]
 		var front: bool = w["front"]
 		var from := xf * Vector3(w["x"], ytop, w["z"])
-		var to := from - up * (ytop + S0)
+		var to := from - up * (ytop + S0 + TETHER_R)
 		w["contact"] = false
 		w["pen"] = -1.0
 		if lost[i] or wf <= 0.0:
@@ -464,9 +482,15 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		w["pen"] = pen
 		var kk := k_a * (b if front else a)
 		var vpy := (lv + av.cross(hp_pos - com)).dot(up)
+		if pen < 0.0:
+			# Au-delà de la détente normale : la sangle tire la caisse vers le sol (jamais vers le haut).
+			var f_t := kk * (pen - 0.085 * vpy) * tether
+			if f_t < 0.0:
+				st.apply_force(up * f_t, hp_pos - origin)
+			continue
 		var f := kk * (pen - 0.085 * vpy)
-		if pen > S0 + 0.13:
-			f += kk * 8.0 * (pen - S0 - 0.13)
+		if pen > S0 + stop_t:
+			f += kk * stop_k * (pen - S0 - stop_t) - kk * STOPD_LO * low * vpy
 		if f <= 0.0:
 			continue
 		f *= wf
@@ -873,7 +897,8 @@ func _wheels_vis(dt: float) -> void:
 				(pivot as Node3D).visible = false
 			continue
 		var pen: float = w["pen"]
-		var tq := -S0 if pen < 0.0 else clampf(pen - S0, -S0, 0.14)
+		# Rayon sans sol : détente maximale ; sol dans la course de la sangle : la roue le suit un peu plus bas.
+		var tq := -S0 if pen <= -0.99 else clampf(pen - S0, -S0 - 0.12, 0.14)
 		var sy: float = w["sy"] + (tq - float(w["sy"])) * kq
 		w["sy"] = sy
 		var dm: float = wd[i]

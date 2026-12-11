@@ -11,7 +11,7 @@
 // peinture écaillée qui laisse voir l'apprêt puis le métal nu, rouille légère sur le métal nu ;
 // plis fins en carte de normales (v_crs, Medium et plus), relief des éclats (High et plus).
 // Masques : assets/textures/damage/car_dmg_m.png (R rayures, G écaillage, B rouille, A coulures)
-// et car_dmg_n.jpg (tôle froissée), plaqués sur 3 axes (dmg_q 1-2) ou sur l'axe principal (Low).
+// et car_dmg_n.png (tôle froissée), plaqués sur 3 axes (dmg_q 1-2) ou sur l'axe principal (Low).
 // Suie autour du moteur (soot, eng), boue (dirt, éclaboussures et coulures en qualité HQ),
 // paillettes du vernis (HQ), ombre en bas de caisse et dans les passages de roue (carAO),
 // faces arrière sombres. burn noircit l'épave (couleur multipliée vers BURNC), glow la fait rougeoyer.
@@ -24,6 +24,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+#define DENT_WRINKLES
 #include "res://shaders/car_dent.gdshaderinc"
 
 uniform vec3 paint_color : source_color = vec3(0.5, 0.03, 0.02);
@@ -50,7 +51,7 @@ uniform sampler2D skin_tex : source_color, filter_linear_mipmap, repeat_disable;
 instance uniform vec3 lpos_off = vec3(0.0);
 instance uniform float dent_k = 1.0;
 uniform sampler2D dmg_m : filter_linear_mipmap, repeat_enable;
-uniform sampler2D dmg_n : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D dmg_n : filter_linear_mipmap, repeat_enable;   // RG pente, B relief (tools/gen_car_crumple.py)
 uniform bool wear_on = true;
 uniform int dmg_q = 1;                       // 0 Low, 1 Medium, 2 High et plus
 uniform vec4 pnl[12];
@@ -106,15 +107,45 @@ vec4 tri(sampler2D t, vec3 q, vec3 w) {
 	return texture(t, q.zy) * w.x + texture(t, q.xz) * w.y + texture(t, q.xy) * w.z;
 }
 
-// Normale de la tôle froissée (repère du véhicule) : carte de normales sur 3 axes.
-vec3 crumple(vec3 q, vec3 n, vec3 w, float k) {
-	vec2 nx = (texture(dmg_n, q.zy).xy * 2.0 - 1.0) * k;
-	vec2 ny = (texture(dmg_n, q.xz).xy * 2.0 - 1.0) * k;
-	vec2 nz = (texture(dmg_n, q.xy).xy * 2.0 - 1.0) * k;
-	vec3 tx = vec3(0.0, nx.y, nx.x);
-	vec3 ty = vec3(ny.x, 0.0, ny.y);
-	vec3 tz = vec3(nz.x, nz.y, 0.0);
-	return normalize(n + tx * w.x + ty * w.y + tz * w.z);
+// Tôle froissée (repère du véhicule) : normale dans xyz, relief dans w (0 creux, 1 arête).
+// Carte plaquée sur 1 axe (Low), 1 axe à deux échelles (Standard) ou 3 axes + une seconde échelle
+// (High et xHigh).
+vec4 crumple(vec3 q, vec3 n, vec3 w, float k) {
+	vec3 t;
+	float h;
+	vec3 s;
+	bool ax = w.x >= w.y && w.x >= w.z;
+	bool ay = !ax && w.y >= w.z;
+	if (dmg_q >= 2) {
+		vec3 sx = texture(dmg_n, q.zy).rgb;
+		vec3 sy = texture(dmg_n, q.xz).rgb;
+		vec3 sz = texture(dmg_n, q.xy).rgb;
+		t = vec3(0.0, sx.g * 2.0 - 1.0, sx.r * 2.0 - 1.0) * w.x
+			+ vec3(sy.r * 2.0 - 1.0, 0.0, sy.g * 2.0 - 1.0) * w.y
+			+ vec3(sz.r * 2.0 - 1.0, sz.g * 2.0 - 1.0, 0.0) * w.z;
+		h = sx.b * w.x + sy.b * w.y + sz.b * w.z;
+	} else if (ax) {
+		s = texture(dmg_n, q.zy).rgb;
+		t = vec3(0.0, s.g * 2.0 - 1.0, s.r * 2.0 - 1.0);
+		h = s.b;
+	} else if (ay) {
+		s = texture(dmg_n, q.xz).rgb;
+		t = vec3(s.r * 2.0 - 1.0, 0.0, s.g * 2.0 - 1.0);
+		h = s.b;
+	} else {
+		s = texture(dmg_n, q.xy).rgb;
+		t = vec3(s.r * 2.0 - 1.0, s.g * 2.0 - 1.0, 0.0);
+		h = s.b;
+	}
+	if (dmg_q >= 1) {
+		// Plis plus petits, par-dessus (autre échelle, autre sens) : la tôle ne se répète plus.
+		vec3 q2 = q.zxy * 2.9 + 0.37;
+		vec3 s2 = ax ? texture(dmg_n, q2.xz).rgb : (ay ? texture(dmg_n, q2.yx).rgb : texture(dmg_n, q2.zy).rgb);
+		vec3 t2 = ax ? vec3(0.0, s2.g * 2.0 - 1.0, s2.r * 2.0 - 1.0) : (ay ? vec3(s2.r * 2.0 - 1.0, 0.0, s2.g * 2.0 - 1.0) : vec3(s2.r * 2.0 - 1.0, s2.g * 2.0 - 1.0, 0.0));
+		t += t2 * 0.55;
+		h = mix(h, s2.b, 0.3);
+	}
+	return vec4(normalize(n + t * k), h);
 }
 
 float bnd(float v, float a, float b) {
@@ -225,6 +256,17 @@ void fragment() {
 	// Masques : R rayures, G écaillage, B rouille et grain, A coulures (environ 0,6 m par motif).
 	// (Toujours lus, même en Textures « Simples » : une seule lecture en Low, voir tri().)
 	vec4 M = tri(dmg_m, lpos * 1.6, w);
+	// Tôle froissée : normale et relief des plis (arêtes qui perdent la peinture, creux sombres).
+	vec3 cn = normalize(lnrm);
+	float ch = 0.5;
+	float cfl = smoothstep(0.03, 0.4, v_crs);
+	if (v_crs > 0.03) {
+		vec4 c4 = crumple(lpos * 1.7, cn, w, v_crs * (dmg_q >= 2 ? 1.0 : 0.75));
+		cn = c4.xyz;
+		ch = c4.w;
+	}
+	float crest = smoothstep(0.72, 0.9, ch) * cfl;
+	float vall = (1.0 - smoothstep(0.18, 0.45, ch)) * cfl;
 	// Rayures : les plus profondes apparaissent d'abord ; vernis rayé (clair), puis apprêt et métal.
 	float sth = 1.0 - smoothstep(0.02, 0.65, dmg) * 0.9;
 	float scr = smoothstep(sth, sth + 0.1, M.r) * step(0.015, dmg);
@@ -236,6 +278,9 @@ void fragment() {
 	float aa = 0.012 + fwidth(M.g);
 	float chp = smoothstep(1.0 - ca, 1.0 - ca + aa, M.g) * step(0.001, ca);
 	float bare = max(smoothstep(1.0 - cb, 1.0 - cb + aa, M.g) * step(0.001, cb), sdeep * 0.8);
+	// Les arêtes des plis perdent la peinture : apprêt, puis métal nu quand la tôle est très abîmée.
+	chp = max(chp, crest * 0.8);
+	bare = max(bare, crest * smoothstep(0.45, 0.95, dmg) * 0.9);
 	vec3 metal = vec3(0.6, 0.6, 0.59) * (0.85 + 0.25 * M.b);
 	pc = mix(pc, mix(pc, vec3(0.62, 0.61, 0.6), 0.3), scr * (1.0 - chp));
 	pc = mix(pc, primer * (0.85 + 0.25 * M.b), chp);
@@ -283,11 +328,9 @@ void fragment() {
 		met = 0.0;
 		cc = 0.0;
 	} else {
-		if (dmg_q >= 1 && wear_on && v_crs > 0.03) {
-			// Plis fins de la tôle froissée (Medium : l'axe principal seulement).
-			vec3 wn = dmg_q >= 2 ? w : step(vec3(max(w.x, max(w.y, w.z)) - 1e-3), w);
-			vec3 n2 = crumple(lpos * 1.7, normalize(lnrm), wn, v_crs * (dmg_q >= 2 ? 0.9 : 0.6));
-			NORMAL = normalize((VIEW_MATRIX * (MODEL_MATRIX * vec4(n2, 0.0))).xyz);
+		if (v_crs > 0.03) {
+			// Plis fins de la tôle froissée, à tous les niveaux de qualité (voir crumple()).
+			NORMAL = normalize((VIEW_MATRIX * (MODEL_MATRIX * vec4(cn, 0.0))).xyz);
 		}
 		if (dmg_q >= 2 && ca > 0.0) {
 			// Relief des éclats : épaisseur de la peinture au bord (gradient en espace écran).
@@ -322,7 +365,7 @@ void fragment() {
 	float dl = 1.0 - occ * 0.3;
 	// Épave : couleur multipliée vers BURNC (C3 0x2a2522) en 7 s.
 	ALBEDO = pc * mix(vec3(1.0), vec3(0.0232, 0.0185, 0.016), burn) * dl;
-	ao *= 1.0 - v_crs * 0.25 - v_cov * 0.5;
+	ao *= 1.0 - v_crs * 0.2 - vall * 0.45 - v_cov * 0.5;
 	AO = clamp(ao * (1.0 - occ * 0.85) / dl, 0.0, 1.0);
 	AO_LIGHT_AFFECT = 0.0;
 	METALLIC = met;

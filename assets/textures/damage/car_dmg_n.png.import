@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0pw3cfhj8pkg"
-path.s3tc="res://.godot/imported/car_dmg_n.jpg-c2b5a84244335809817c03b7a2c8a800.s3tc.ctex"
-path.etc2="res://.godot/imported/car_dmg_n.jpg-c2b5a84244335809817c03b7a2c8a800.etc2.ctex"
+path.s3tc="res://.godot/imported/car_dmg_n.png-4b4b0794388a4a5e8d28934ffb105ddb.s3tc.ctex"
+path.etc2="res://.godot/imported/car_dmg_n.png-4b4b0794388a4a5e8d28934ffb105ddb.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/textures/damage/car_dmg_n.jpg"
-dest_files=["res://.godot/imported/car_dmg_n.jpg-c2b5a84244335809817c03b7a2c8a800.s3tc.ctex", "res://.godot/imported/car_dmg_n.jpg-c2b5a84244335809817c03b7a2c8a800.etc2.ctex"]
+source_file="res://assets/textures/damage/car_dmg_n.png"
+dest_files=["res://.godot/imported/car_dmg_n.png-4b4b0794388a4a5e8d28934ffb105ddb.s3tc.ctex", "res://.godot/imported/car_dmg_n.png-4b4b0794388a4a5e8d28934ffb105ddb.etc2.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=1
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

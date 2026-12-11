@@ -14,6 +14,7 @@
 // Les trous sont sombres (vitres opaques), ou transparents en xHigh (on voit l'habitacle).
 // Inclus par car_glass.gdshader (opaque) et car_glass_xq.gdshader (xHigh : transparente).
 
+#define DENT_WRINKLES   // mêmes plis que la peinture : la vitre suit la tôle sans se décoller
 #include "res://shaders/car_dent.gdshaderinc"
 
 uniform vec4 brk = vec4(0.0);
