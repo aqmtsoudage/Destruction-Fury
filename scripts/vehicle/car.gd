@@ -878,10 +878,13 @@ func _wheels_vis(dt: float) -> void:
 		w["sy"] = sy
 		var dm: float = wd[i]
 		var cam := -float(w["side"]) * (dm - 45.0) / 55.0 * 0.26 if dm > 45.0 else 0.0
+		# Train tordu par les chocs (car_damage.gd) : pincement et carrossage en plus.
+		cam += float(w.get("camb", 0.0))
+		var toe := float(w.get("toe", 0.0))
 		for pivot in w["nodes"]:
 			var p: Node3D = pivot
 			p.position.y = wr + sy
-			p.rotation = Vector3(0.0, -delta if w["front"] else 0.0, cam)
+			p.rotation = Vector3(0.0, (-delta if w["front"] else 0.0) + toe, cam)
 			(p.get_child(0) as Node3D).rotation.x = _wa
 
 
@@ -1114,6 +1117,8 @@ func tire(k: int, lv: int) -> void:
 		for i in 8:
 			Fx.inst.smoke.emit(wp, Vector3(randf_range(-1.0, 1.0), randf_range(0.5, 1.5), randf_range(-1.0, 1.0)),
 				randf_range(0.5, 0.9), 0.35, 1.2, Color(0.8, 0.8, 0.8, 0.35), -0.2)
+	if damage:
+		damage.on_tire(k, lv)
 	if is_player:
 		notice.emit("Pneu crevé !" if lv == 1 else "Pneu arraché !")
 

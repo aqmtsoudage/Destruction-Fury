@@ -152,6 +152,59 @@ func impact(pos: Vector3, I: float) -> void:
 		throw(m, 0.04, Vector3(cos(a) * s, randf_range(2.0, 5.0), sin(a) * s))
 
 
+## Éclats de verre ou de plastique (phares, feux, vitres) : n petits morceaux de taille sz (m) qui
+## jaillissent autour de pos, retombent et restent un instant au sol ; quelques-uns brillent.
+func shards(pos: Vector3, vel: Vector3, n: int, col: Color, sz := 0.03) -> void:
+	for i in n:
+		var a := randf() * TAU
+		var s := randf_range(0.8, 3.2)
+		var c := col * randf_range(0.8, 1.1)
+		c.a = col.a
+		mud.emit(pos + Vector3(randf_range(-0.08, 0.08), randf_range(-0.05, 0.05), randf_range(-0.08, 0.08)),
+			vel + Vector3(cos(a) * s, randf_range(0.6, 3.0), sin(a) * s),
+			randf_range(1.2, 2.4), sz * randf_range(0.6, 1.5), 0.0, c, 9.8)
+		if i % 3 == 0:
+			spark.emit(pos, vel + Vector3(cos(a) * s, randf_range(0.5, 2.5), sin(a) * s),
+				randf_range(0.25, 0.5), randf_range(0.03, 0.05), 0.0, Color(0.9, 0.95, 1.0, 1.0), 9.8)
+
+
+## Ampoule qui claque quand un phare allumé est arraché : gerbe blanche très brève, petit éclair (HQ).
+func bulb_pop(pos: Vector3) -> void:
+	for i in 7:
+		var a := randf() * TAU
+		var s := randf_range(1.0, 3.5)
+		spark.emit(pos, Vector3(cos(a) * s, randf_range(0.3, 2.0), sin(a) * s),
+			randf_range(0.08, 0.2), randf_range(0.04, 0.07), 0.0, Color(1.0, 0.95, 0.8, 1.0), 4.0)
+	flash_light(pos, 2.5, 0.12)
+
+
+## Pneu qui éclate (lambeaux de caoutchouc et fumée) ; big : il se déchire et quitte la jante,
+## avec quelques bandes de caoutchouc qui volent et restent sur la piste.
+func rubber(pos: Vector3, vel: Vector3, big: bool) -> void:
+	for i in (16 if big else 9):
+		var a := randf() * TAU
+		var s := randf_range(1.5, 5.0)
+		mud.emit(pos + Vector3(randf_range(-0.2, 0.2), randf_range(-0.2, 0.2), randf_range(-0.2, 0.2)),
+			vel * 0.7 + Vector3(cos(a) * s, randf_range(1.0, 4.0), sin(a) * s),
+			randf_range(1.4, 2.6), randf_range(0.05, 0.12), 0.0, Color(0.03, 0.03, 0.03, 1.0), 9.8)
+	for i in 6:
+		smoke.emit(pos, Vector3(randf_range(-1.0, 1.0), randf_range(0.5, 1.5), randf_range(-1.0, 1.0)),
+			randf_range(0.5, 0.9), 0.35, 1.2, Color(0.75, 0.75, 0.75, 0.3), -0.2)
+	if not big:
+		return
+	for i in 3:
+		var m := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(randf_range(0.12, 0.3), 0.02, randf_range(0.05, 0.1))
+		m.mesh = bm
+		m.material_override = CarMats.vrub()
+		add_child(m)
+		m.global_position = pos + Vector3(randf_range(-0.2, 0.2), 0.0, randf_range(-0.2, 0.2))
+		var a := randf() * TAU
+		var s := randf_range(2.0, 5.0)
+		throw(m, 0.02, vel * 0.7 + Vector3(cos(a) * s, randf_range(2.0, 4.0), sin(a) * s))
+
+
 ## Étincelles d'un coin qui frotte contre le mur (walls du jeu web) ; t = direction du
 ## frottement (horizontale), vt = vitesse de glissement (m/s).
 func scrape(pos: Vector3, t: Vector3, vt: float) -> void:
