@@ -3,10 +3,16 @@ extends Control
 ## Schéma de la voiture vue de dessus (svg #dmg du jeu web, 44 x 74 px) : 4 zones (avant arrondi,
 ## arrière arrondi, flancs) et 4 roues, du vert (intact) au rouge (très abîmé), noir = détruit.
 ## Formes du jeu web (viewBox 60 x 100), contour #0008 et ombre portée.
+## Le schéma est un seul maillage (ombres, remplissages et contours) reconstruit quand une couleur change :
+## un appel de dessin au lieu de 44, et plus de triangulation à chaque image.
 
 var car: Car
 
-static var _shapes: Array = []      # [polygone, rôle] dans le repère 60 x 100
+static var _shapes: Array = []      # polygones dans le repère 60 x 100 : 4 roues, 4 zones, le centre
+static var _tris: Array = []        # triangulation de chaque polygone (indices), faite une fois
+
+var _mesh := ArrayMesh.new()
+var _cols: Array[Color] = []
 
 
 func _ready() -> void:
@@ -14,6 +20,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if _shapes.is_empty():
 		_build_shapes()
+	resized.connect(func() -> void: _cols.clear())
 
 
 ## Couleur des dégâts (dcol du jeu web) : hsl(105 → 0, 70 %, 46 → 42 %), #2a2420 à 100.
@@ -64,17 +71,22 @@ static func _build_shapes() -> void:
 	_shapes.append(_rrect(12, 32, 9, 36, 0))
 	_shapes.append(_rrect(39, 32, 9, 36, 0))
 	_shapes.append(_rrect(22, 32, 16, 36, 0))
+	for sp in _shapes:
+		_tris.append(Geometry2D.triangulate_polygon(sp))
 
 
 func _process(_dt: float) -> void:
-	queue_redraw()
-
-
-func _draw() -> void:
 	if car == null or _shapes.is_empty():
 		return
-	var k := minf(size.x / 60.0, size.y / 100.0)
-	var off := (size - Vector2(60, 100) * k) * 0.5
+	var cols := _colors()
+	if cols != _cols:
+		_cols = cols
+		_rebuild(cols)
+		queue_redraw()
+
+
+## Couleurs des 9 formes : roues (détruite, à plat, ou dégâts), zones, centre.
+func _colors() -> Array[Color]:
 	var cols: Array[Color] = []
 	for w in 4:
 		if car.lost[w]:
@@ -86,16 +98,68 @@ func _draw() -> void:
 	for z in 4:
 		cols.append(dcol(car.zd[z]))
 	cols.append(Color(0, 0, 0, 0.67))
-	# Ombre portée (drop-shadow 0 2px 3px #000a).
+	return cols
+
+
+func _k() -> float:
+	return minf(maxf(size.x, 44.0) / 60.0, maxf(size.y, 74.0) / 100.0)
+
+
+func _rebuild(cols: Array[Color]) -> void:
+	var v := PackedVector2Array()
+	var c := PackedColorArray()
+	var idx := PackedInt32Array()
+	# Ombre portée (drop-shadow 0 2px 3px #000a), puis remplissages, puis contours (0,9 px).
+	var sh := Vector2(0.0, 2.0 / _k())
 	for i in _shapes.size() - 1:
-		var sp := PackedVector2Array()
-		for p in _shapes[i]:
-			sp.append(off + p * k + Vector2(0, 2))
-		draw_colored_polygon(sp, Color(0, 0, 0, 0.3))
+		_fill(v, c, idx, _shapes[i], _tris[i], sh, Color(0, 0, 0, 0.3))
 	for i in _shapes.size():
-		var pts := PackedVector2Array()
-		for p in _shapes[i]:
-			pts.append(off + p * k)
-		draw_colored_polygon(pts, cols[i])
-		pts.append(pts[0])
-		draw_polyline(pts, Color(0, 0, 0, 0.53), 1.2 * k, true)
+		_fill(v, c, idx, _shapes[i], _tris[i], Vector2.ZERO, cols[i])
+	for i in _shapes.size():
+		_outline(v, c, idx, _shapes[i], Color(0, 0, 0, 0.53), 0.6)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_COLOR] = c
+	arr[Mesh.ARRAY_INDEX] = idx
+	_mesh.clear_surfaces()
+	_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+
+
+static func _fill(v: PackedVector2Array, c: PackedColorArray, idx: PackedInt32Array, pts: PackedVector2Array,
+		tris: PackedInt32Array, off: Vector2, col: Color) -> void:
+	var b := v.size()
+	for p in pts:
+		v.append(p + off)
+		c.append(col)
+	for t in tris:
+		idx.append(b + t)
+
+
+## Contour fermé : un rectangle de demi-largeur hw sur chaque côté.
+static func _outline(v: PackedVector2Array, c: PackedColorArray, idx: PackedInt32Array, pts: PackedVector2Array,
+		col: Color, hw: float) -> void:
+	var n := pts.size()
+	for i in n:
+		var a := pts[i]
+		var e := pts[(i + 1) % n]
+		var d := e - a
+		if d.length_squared() < 1e-8:
+			continue
+		var nr := Vector2(-d.y, d.x).normalized() * hw
+		var b := v.size()
+		v.append(a + nr)
+		v.append(a - nr)
+		v.append(e - nr)
+		v.append(e + nr)
+		for _j in 4:
+			c.append(col)
+		idx.append_array(PackedInt32Array([b, b + 1, b + 2, b, b + 2, b + 3]))
+
+
+func _draw() -> void:
+	if car == null or _shapes.is_empty() or _mesh.get_surface_count() == 0:
+		return
+	var k := _k()
+	var off := (size - Vector2(60, 100) * k) * 0.5
+	draw_mesh(_mesh, null, Transform2D(0.0, Vector2(k, k), 0.0, off))
