@@ -28,6 +28,7 @@ const TRIP_K := 0.3       # croche-pied du sol meuble en glissade latérale (TRI
 const LAYER_WORLD := 1
 const LAYER_CARS := 2
 const ZONE_K := [0.82, 0.42, 0.62, 0.62]   # part des dégâts d'une zone qui touche le moteur (hp)
+const WHEEL_RIP := 60.0   # dégâts à la roue (d × (1,4 − distance) × 1,8) d'un seul choc qui l'arrachent d'un coup
 
 ## Émis quand la voiture est éliminée. by = responsable (ou null), dq = disqualifiée (règle des 60 s).
 signal eliminated(car: Car, by: Car, dq: bool)
@@ -1031,8 +1032,10 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZE
 		hp -= d * zf
 	zd[zone] = minf(100.0, zd[zone] + d * 1.5)
 	dmg_tot += d
-	# Roues proches du point d'impact : jante tordue, pneu crevé ou arraché, roue perdue.
+	# Roues proches du point d'impact : jante tordue, pneu crevé ou arraché, roue perdue (arrachée
+	# d'un coup par un choc violent en plein sur elle).
 	var lp := global_transform.affine_inverse() * p
+	var nl := global_basis.inverse() * n_in
 	for k in 4:
 		var w: Dictionary = wheels[k]
 		var dd := Vector2(lp.x - float(w["x"]), lp.z - float(w["z"])).length()
@@ -1041,14 +1044,15 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZE
 		var inc := d * (1.4 - dd) * 1.8
 		var sev := inc * (1.0 if zone >= 2 else 0.45)
 		wd[k] = minf(100.0, wd[k] + inc)
+		if inc >= WHEEL_RIP:
+			wd[k] = 100.0
 		if not lost[k] and tf[k] < 2:
 			if tf[k] == 0 and randf() < clampf((sev - 10.0) / 30.0, 0.0, 0.9):
 				tire(k, 2 if (sev > 42.0 and randf() < 0.5) else 1)
 			elif tf[k] == 1 and randf() < clampf((sev - 16.0) / 30.0, 0.0, 0.8):
 				tire(k, 2)
 		if wd[k] >= 100.0 and not lost[k]:
-			lose_wheel(k)
-	var nl := global_basis.inverse() * n_in
+			lose_wheel(k, nl, j / mass_kg)
 	if damage:
 		damage.on_hurt(lp, nl, d, zone, zf, o, j / mass_kg)
 	# La caisse sursaute sur ses ressorts.
@@ -1148,14 +1152,16 @@ func tire(k: int, lv: int) -> void:
 		notice.emit("Pneu crevé !" if lv == 1 else "Pneu arraché !")
 
 
-func lose_wheel(k: int) -> void:
+## Roue arrachée. n = direction du choc (repère du véhicule, vers l'intérieur) et dv = variation de
+## vitesse de la voiture (m/s) : la roue part dans cette direction, plus ou moins vite.
+func lose_wheel(k: int, n := Vector3.ZERO, dv := 0.0) -> void:
 	lost[k] = true
 	if k < _hubs.size():
 		_hubs[k].set_deferred("disabled", false)
 	_sag += Vector2(0.06 if k < 2 else -0.05, -0.07 if k % 2 == 0 else 0.07)
 	Sound.crash(9.0, global_position, false)
 	if damage:
-		damage.on_lose_wheel(k)
+		damage.on_lose_wheel(k, n, dv)
 	if is_player:
 		notice.emit("Roue arrachée !")
 

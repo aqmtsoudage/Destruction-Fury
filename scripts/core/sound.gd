@@ -275,6 +275,12 @@ func glass(pos: Vector3) -> void:
 	play_at("glass", pos, 1.0, randf_range(0.9, 1.1))
 
 
+## Pièce de tôle arrachée : claquement métallique plus aigu qu'un choc, d'autant plus fort que
+## k (0 à 1,5) est grand ; sans les cris du public ni la limite des chocs.
+func tear(pos: Vector3, k: float) -> void:
+	play_at("crash_2" if k > 0.8 else "crash_1", pos, clampf(0.3 + 0.4 * k, 0.3, 0.9), randf_range(1.15, 1.5))
+
+
 func pop(pos: Vector3) -> void:
 	play_at("pop", pos, 1.0, randf_range(0.9, 1.1))
 
