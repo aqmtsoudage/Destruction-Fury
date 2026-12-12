@@ -1153,14 +1153,24 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 		n = -n                     # n pointe de la voiture vers l'obstacle
 	var v := _vel_at(p, pos)
 	var vn := v.dot(n)
+	if c["new"]:
+		# Premier relevé de ce contact : le moteur peut l'avoir signalé un pas après la vitesse perdue,
+		# on garde la vitesse d'avant le choc.
+		var v0 := p.hit_lv2 + p.hit_av2.cross(pos - _com(p))
+		var vn0 := v0.dot(n)
+		if vn0 > vn:
+			v = v0
+			vn = vn0
 	# Coin qui frotte le mur : étincelles (walls du jeu web, une chance sur deux par coin).
 	if absf(n.y) < 0.6 and Fx.inst:
 		var tv := v - n * vn
 		tv.y = 0.0
 		var vt := tv.length()
 		if vt > 4.0:
+			# Une chance sur deux par coin et par pas à 120 Hz (jeu web) : même cadence à 60 Hz.
+			var ps := minf(1.0, 60.0 * get_physics_process_delta_time())
 			for i in mini(int(c["n"]), 2):
-				if randf() < 0.5:
+				if randf() < ps:
 					Fx.inst.scrape(pos, tv / vt, vt)
 	if vn <= 0.05:
 		if p == Sound.focus and n.y > -0.6:

@@ -203,8 +203,10 @@ func go(sc: String) -> void:
 	_pending = {}
 	if sc == "mp":
 		Net.send_info()          # véhicule ou garage peut-être changé depuis
+	_scroll.scroll_vertical = 0       # nouvel écran : en haut (avant render(), qui garde le défilement en cours)
+	_td_pos = 0.0
+	_fling = 0.0
 	render()
-	_scroll.scroll_vertical = 0
 	if was_garage != (sc == "garage"):
 		showroom_changed.emit()
 
@@ -307,7 +309,7 @@ func _seg(text: String, options: Array, current: Variant, cb: Callable) -> Panel
 		var val: Variant = o[0]
 		h.add_child(UiTheme.seg_button(o[1], func() -> void: cb.call(val), val == current))
 	# Écran étroit (téléphone) : #arena du jeu web a flex-wrap:wrap ; ici tous les groupes passent à la ligne.
-	if h.get_combined_minimum_size().x + 18.0 > _col.custom_minimum_size.x:
+	if UiTheme.narrow or h.get_combined_minimum_size().x + 18.0 > _col.custom_minimum_size.x:
 		var f := HFlowContainer.new()
 		f.add_theme_constant_override("h_separation", 6)
 		f.add_theme_constant_override("v_separation", 6)
@@ -940,7 +942,7 @@ func _settings() -> void:
 		h.custom_minimum_size = Vector2(0, 40)
 		var name: String = "Matériaux ↻" if k == "mat" else String(sd[1])
 		var lab := UiTheme.label(name, 16)
-		lab.custom_minimum_size = Vector2(134, 0)
+		lab.custom_minimum_size = Vector2(118 if UiTheme.narrow else 134, 0)
 		lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(lab)
 		var sl := HSlider.new()
@@ -954,7 +956,7 @@ func _settings() -> void:
 		sl.focus_mode = Control.FOCUS_NONE
 		h.add_child(sl)
 		var val := UiTheme.label("", 17, UiTheme.INK, UiTheme.barlow_bold())
-		val.custom_minimum_size = Vector2(86, 0)
+		val.custom_minimum_size = Vector2(74 if UiTheme.narrow else 86, 0)
 		val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		val.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(val)
@@ -1043,6 +1045,99 @@ func _q_sync() -> void:
 		_q_apply.visible = mat_wait
 
 
+# ---------------------------------------------------------------- défilement au doigt
+
+const DRAG_DEADZONE := 10.0      # px : en dessous, le geste reste un appui (un clic)
+const FLING_DECAY := 3.0         # 1/s : l'élan laissé par le doigt s'éteint en à peu près une seconde
+var _td := -1                    # doigt posé sur le menu (index), -1 : aucun
+var _td_from := Vector2.ZERO     # où il s'est posé
+var _td_on := false              # la page suit le doigt
+var _td_horiz := false           # geste plutôt horizontal (curseur de réglage) : la page reste en place
+var _td_pos := 0.0               # défilement suivi au pixel près (scroll_vertical est entier)
+var _td_v := 0.0                 # vitesse du doigt (px/s, vers le bas = page qui descend), lissée
+var _td_t := 0                   # date du dernier déplacement (µs)
+var _fling := 0.0                # élan après le geste (px/s)
+
+
+## Glisser le doigt n'importe où fait défiler la page, comme sur une page web : plus besoin de la barre de droite.
+## Les boutons et cartes touchés au départ abandonnent leur appui dès que la page bouge.
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventScreenTouch or event is InputEventScreenDrag) or not is_visible_in_tree():
+		return
+	if event is InputEventScreenTouch:
+		var t := event as InputEventScreenTouch
+		if t.pressed:
+			if _td != -1 or not _over_scroll(t.position):
+				return
+			_td = t.index
+			_td_from = t.position
+			_td_on = false
+			_td_horiz = false
+			_td_v = 0.0
+			_td_t = Time.get_ticks_usec()
+			_td_pos = float(_scroll.scroll_vertical)
+			if _fling != 0.0:        # un doigt posé arrête la page lancée : ce n'est pas un clic
+				_fling = 0.0
+				Tap.guard_until = Time.get_ticks_msec() + 300
+				_page_moves()
+		elif t.index == _td:
+			_td = -1
+			if _td_on and (Time.get_ticks_usec() - _td_t) < 80000 and absf(_td_v) > 150.0:
+				_fling = clampf(_td_v, -4000.0, 4000.0)
+			_td_on = false
+		return
+	var d := event as InputEventScreenDrag
+	if d.index != _td or _td_horiz:
+		return
+	if not _td_on:
+		var m := d.position - _td_from
+		if absf(m.x) > DRAG_DEADZONE and absf(m.x) > absf(m.y):
+			_td_horiz = true
+			return
+		if absf(m.y) <= DRAG_DEADZONE:
+			return
+		_td_on = true
+		_td_pos = float(_scroll.scroll_vertical)
+		_page_moves()
+	get_viewport().set_input_as_handled()
+	var now := Time.get_ticks_usec()
+	var dt := maxf((now - _td_t) / 1000000.0, 0.004)
+	_td_t = now
+	_td_v = lerpf(_td_v, -d.relative.y / dt, clampf(dt / 0.06, 0.0, 1.0))
+	_scroll_by(-d.relative.y)
+
+
+## La page se met à bouger : les appuis en cours (cartes, boutons) ne sont plus des clics.
+func _page_moves() -> void:
+	Tap.drag_gen += 1
+	_scroll.propagate_notification(Control.NOTIFICATION_SCROLL_BEGIN)
+
+
+func _over_scroll(p: Vector2) -> bool:
+	var local := _scroll.get_global_transform_with_canvas().affine_inverse() * p
+	return Rect2(Vector2.ZERO, _scroll.size).has_point(local)
+
+
+## Fait défiler de dy pixels ; renvoie false si la page est arrivée en haut ou en bas.
+func _scroll_by(dy: float) -> bool:
+	var bar := _scroll.get_v_scroll_bar()
+	var hi := maxf(0.0, bar.max_value - bar.page)
+	_td_pos = clampf(_td_pos + dy, 0.0, hi)
+	_scroll.scroll_vertical = roundi(_td_pos)
+	return _td_pos > 0.0 and _td_pos < hi
+
+
+func _process(delta: float) -> void:
+	if _fling == 0.0:
+		return
+	if not _scroll_by(_fling * delta):
+		_fling = 0.0
+		return
+	_fling *= exp(-FLING_DECAY * delta)
+	if absf(_fling) < 30.0:
+		_fling = 0.0
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.is_pressed() and not event.is_echo():
 		var k := (event as InputEventKey).physical_keycode
@@ -1064,7 +1159,11 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Boîte cliquable à fond dégradé (UiBox) ; anneau orange autour quand choisie (.card.on).
 class Tap extends UiBox:
 	signal pressed
+	## Augmente chaque fois qu'un glissement du doigt fait défiler la page : l'appui en cours n'est alors plus un clic.
+	static var drag_gen := 0
+	static var guard_until := 0      # ms : juste après l'arrêt d'une page lancée, un appui n'est pas un clic
 	var ring := Color(0, 0, 0, 0)
+	var _gen := -1
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1072,10 +1171,14 @@ class Tap extends UiBox:
 		focus_mode = Control.FOCUS_ALL
 
 	func _gui_input(e: InputEvent) -> void:
-		if e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT \
-				and not e.is_pressed() and Rect2(Vector2.ZERO, size).has_point((e as InputEventMouseButton).position):
-			accept_event()
-			pressed.emit()
+		if e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			if e.is_pressed():
+				_gen = drag_gen
+			elif _gen == drag_gen and Time.get_ticks_msec() >= guard_until \
+					and Rect2(Vector2.ZERO, size).has_point((e as InputEventMouseButton).position):
+				_gen = -1
+				accept_event()
+				pressed.emit()
 		elif e.is_action_pressed("ui_accept"):
 			accept_event()
 			pressed.emit()

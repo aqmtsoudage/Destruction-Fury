@@ -110,8 +110,15 @@ var _fl_acc := 0.0
 var contacts: Array[Dictionary] = []
 var hit_lv := Vector3.ZERO
 var hit_av := Vector3.ZERO
+## Vitesses un pas plus tôt : un choc contre un mur peut n'être relevé qu'un pas après la vitesse perdue
+## (détection continue du moteur physique, surtout à 60 Hz).
+var hit_lv2 := Vector3.ZERO
+var hit_av2 := Vector3.ZERO
 var _pre_lv := Vector3.ZERO
 var _pre_av := Vector3.ZERO
+var _pre_lv2 := Vector3.ZERO
+var _pre_av2 := Vector3.ZERO
+var _cids := {}     # objets en contact au pas précédent
 var _air_t := 0.0
 var _vy_min := 0.0
 var _bh_snd_t := -9.0
@@ -227,6 +234,12 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0.0, hc, 0.0)
 	can_sleep = false
+	# Pas d'amortissement du moteur physique (0,1 par seconde par défaut) : le jeu web n'a que la traînée en v²
+	# et la résistance au roulement, déjà calculées ici ; sans cela la voiture accélère moins et moins loin.
+	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	linear_damp = 0.0
+	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	angular_damp = 0.0
 	continuous_cd = true
 	contact_monitor = true
 	max_contacts_reported = 12
@@ -740,8 +753,9 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	st.apply_central_force(-g_t * m * G * 0.1 * minf(gnd, 1.0))
 	# Accélérations filtrées pour le mouvement de la caisse (axL, ayX du jeu web).
 	var f_pl := fw_w * fx_f + rg_w * fy_f + fw * (fx_r + f_o) + rg * (fy_r + lat)
-	_ax_l += (f_pl.dot(fw) / m - _ax_l) * 0.08
-	_ay_x += (-f_pl.dot(rg) / m - _ay_x) * 0.08
+	var k_f := 1.0 - pow(0.92, dt * 120.0)     # 0,08 par pas à 120 Hz (jeu web), quelle que soit la cadence
+	_ax_l += (f_pl.dot(fw) / m - _ax_l) * k_f
+	_ay_x += (-f_pl.dot(rg) / m - _ay_x) * k_f
 	# Turbo (Nawak) : forte poussée vers l'avant tant que les roues touchent le sol.
 	if turbo > 0.0 and not air:
 		lv += fw * 12.0 * dt
@@ -863,6 +877,8 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 
 	st.linear_velocity = lv
 	st.angular_velocity = av
+	_pre_lv2 = _pre_lv
+	_pre_av2 = _pre_av
 	_pre_lv = lv
 	_pre_av = av
 
@@ -872,6 +888,8 @@ func _collect_contacts(st: PhysicsDirectBodyState3D) -> void:
 	contacts.clear()
 	hit_lv = _pre_lv
 	hit_av = _pre_av
+	hit_lv2 = _pre_lv2
+	hit_av2 = _pre_av2
 	var by_obj := {}
 	for i in st.get_contact_count():
 		var obj := st.get_contact_collider_object(i)
@@ -886,7 +904,10 @@ func _collect_contacts(st: PhysicsDirectBodyState3D) -> void:
 			c["normal"] += nrm
 			c["n"] += 1
 		else:
-			by_obj[id] = {"other": obj, "pos": pos, "normal": nrm, "n": 1}
+			by_obj[id] = {"other": obj, "pos": pos, "normal": nrm, "n": 1, "new": not _cids.has(id)}
+	_cids = {}
+	for id in by_obj:
+		_cids[id] = true
 	_body_gnd = false
 	for c in by_obj.values():
 		c["pos"] /= float(c["n"])

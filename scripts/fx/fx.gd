@@ -123,7 +123,8 @@ func add_debris(node: Node3D, r: float, car_vel: Vector3, wheel := false, kick :
 func throw(node: Node3D, r: float, vel: Vector3, wheel := false) -> void:
 	var av := Vector3.ZERO if wheel else Vector3(randf_range(-7.0, 7.0), randf_range(-4.0, 4.0), randf_range(-7.0, 7.0)) * clampf(vel.length() / 7.0, 0.8, 1.8)
 	_debris.append({"o": node, "r": r, "v": vel, "av": av, "wheel": wheel, "rest": false})
-	if _debris.size() > MAX_DEBRIS:
+	# Chaque morceau est un appel de dessin de plus : le curseur Particules limite leur nombre.
+	if _debris.size() > maxi(48, roundi(MAX_DEBRIS * Quality.particles)):
 		var d: Dictionary = _debris.pop_front()
 		(d["o"] as Node3D).queue_free()
 

@@ -26,8 +26,19 @@ static var _fonts := {}
 static func _font(file: String) -> Font:
 	if not _fonts.has(file):
 		var f: FontFile = load("res://assets/fonts/" + file)
+		var fb: Array[Font] = [symbols()]
+		f.fallbacks = fb
 		_fonts[file] = f
 	return _fonts[file]
+
+
+## Pictogrammes (★ ☾ ↻ ← → et les emoji du jeu : 🔒 🔥 💣 🚀 🌧…), tirés de Noto Emoji. Police de secours de
+## toutes les polices du jeu : le navigateur ne laisse pas utiliser les polices du système, et sans elle ces
+## caractères s'affichent en cases vides sur téléphone.
+static func symbols() -> Font:
+	if not _fonts.has("symbols"):
+		_fonts["symbols"] = load("res://assets/fonts/Symbols.ttf")
+	return _fonts["symbols"]
 
 
 ## Anton : titres, compteurs, gros chiffres (font Anton du jeu web).
@@ -325,9 +336,9 @@ static func swatch(col: Color, on: bool, locked: bool, cb: Callable) -> Button:
 	return b
 
 
-## Police des petits textes dessinés à la main (emoji compris).
+## Police des petits textes dessinés à la main (cadenas compris, grâce aux pictogrammes de secours).
 static func label_font() -> Font:
-	return system()
+	return barlow_bold()
 
 
 ## Écran étroit (moins de 400 px de large, téléphone en portrait) : libellés plus étroits.
