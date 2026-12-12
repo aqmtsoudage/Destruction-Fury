@@ -19,11 +19,11 @@ const MODES := [["classic", "Classique", "Véhicules d'origine, bandes de course
 	["nawak", "Nawak", "Bonus : flammes, grenades, huile, TNT"]]
 const DIFFS := [["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]]
 ## Onglets et cartes de l'écran Jouer (CATS du jeu web, dans son ordre).
-const CATS := [["x4", "4x4", ["x4", "jp", "pk", "rd"]], ["car", "Voitures", ["rc", "sd", "ht", "wg"]],
-	["truck", "Camions", ["tr", "dp", "bs", "tw"]]]
+const CATS := [["x4", "4x4", ["x4", "jp", "pk", "rd", "ml"]], ["car", "Voitures", ["rc", "sd", "ht", "wg", "mv"]],
+	["truck", "Camions", ["tr", "dp", "bs", "tw", "ct"]]]
 ## Choix de météo des paramètres (#wxSel du jeu web).
 ## Véhicules du garage, dans l'ordre de TYPES du jeu web.
-const GARAGE := ["x4", "jp", "rd", "pk", "rc", "sd", "ht", "wg", "tr", "dp", "tw", "bs"]
+const GARAGE := ["x4", "jp", "rd", "pk", "rc", "sd", "ht", "wg", "tr", "dp", "tw", "bs", "mv", "ml", "ct"]
 const WX := [["auto", "Évolutive"], ["clear", "Soleil"], ["rain", "Pluie"], ["storm", "Orage"], ["fog", "Brouillard"]]
 const TIP := "Bottes de paille et plots de chantier se percutent. Gauche : glisse le pouce pour braquer. " \
 	+ "Droite : gaz, frein (maintenu à l'arrêt = marche arrière), frein à main. Un contact obligatoire toutes les 60 s. " \
