@@ -64,9 +64,12 @@ const STATS := {
 	"mv": {"Vitesse": 0.6, "Couple": 0.5, "Poids": 0.5, "Blindage": 0.55, "Boue": 0.45},
 	"ml": {"Vitesse": 0.45, "Couple": 0.85, "Poids": 0.7, "Blindage": 0.9, "Boue": 1.0},
 	"ct": {"Vitesse": 0.32, "Couple": 0.72, "Poids": 0.9, "Blindage": 0.82, "Boue": 0.6},
+	"sp": {"Vitesse": 1.0, "Couple": 0.7, "Poids": 0.3, "Blindage": 0.3, "Boue": 0.25},
+	"mk": {"Vitesse": 0.55, "Couple": 1.0, "Poids": 0.8, "Blindage": 0.75, "Boue": 1.0},
+	"mx": {"Vitesse": 0.28, "Couple": 0.78, "Poids": 1.0, "Blindage": 0.88, "Boue": 0.62},
 }
-const CATS := [["x4", "4x4", ["x4", "jp", "rd", "pk", "ml"]], ["car", "Voitures", ["rc", "sd", "ht", "wg", "mv"]],
-	["truck", "Camions", ["tr", "dp", "bs", "tw", "ct"]]]
+const CATS := [["x4", "4x4", ["x4", "jp", "rd", "pk", "ml", "mk"]], ["car", "Voitures", ["rc", "sd", "ht", "wg", "mv", "sp"]],
+	["truck", "Camions", ["tr", "dp", "bs", "tw", "ct", "mx"]]]
 const DRIVE_HINT := {"rwd": "arrière glissant, craint les chocs arrière", "fwd": "sous-vireuse, craint les chocs avant",
 	"awd": "motricité, pertes réparties"}
 
