@@ -77,21 +77,17 @@ var owners: Array[int] = []
 var net := false
 
 
-## Navigateur : interface en pixels « CSS » comme le jeu web, nette sur les écrans Retina,
-## réduite sur les petits écrans (téléphone en portrait ou en paysage) pour que le plus petit
-## côté fasse au moins WEB_UI_SHORT pixels d'interface. Recalculé à chaque rotation.
-const WEB_UI_SHORT := 540.0
-
-
+## Navigateur : interface en pixels « CSS » comme le jeu web (1 unité d'interface = 1 pixel CSS,
+## donc les mêmes tailles de texte et de boutons que la page d'origine, nette sur les écrans
+## Retina). Les règles @media du jeu web (colonne unique sous 560 px, etc.) font le reste.
+## Recalculé à chaque rotation.
 static func web_scale(w: Window, dpr: float) -> void:
 	dpr = maxf(1.0, dpr)
-	var css := Vector2(w.size) / dpr
-	var k := clampf(minf(css.x, css.y) / WEB_UI_SHORT, 0.5, 1.0)
-	TouchControls.ui_k = k
+	TouchControls.ui_k = 1.0
 	if w.content_scale_mode != Window.CONTENT_SCALE_MODE_DISABLED:
 		w.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	if not is_equal_approx(w.content_scale_factor, dpr * k):
-		w.content_scale_factor = dpr * k
+	if not is_equal_approx(w.content_scale_factor, dpr):
+		w.content_scale_factor = dpr
 
 
 func _on_web_resize() -> void:
@@ -160,6 +156,10 @@ var _mc_look := Vector3.ZERO
 func _show_menu() -> void:
 	Diag.note("menu", 0)
 	Sound.match_end()
+	# Fond 3D immobile : pleine définition, et la résolution adaptative repart de zéro.
+	Quality.in_menu = true
+	Quality.dpr = 0.0
+	get_viewport().scaling_3d_scale = Quality.res_scale()
 	var title := load_title
 	var sub := load_name
 	if title == "" and not _launched:
@@ -362,6 +362,8 @@ func _menu_camera(dt: float) -> void:
 func _start_match() -> void:
 	Diag.note("chargement de la partie (arène %d, matériaux %d, textures %d)" % [arena_kind, Quality.level(), Quality.value("tx")], 1)
 	state = State.COUNT
+	Quality.in_menu = false
+	Quality.dpr = 0.0
 	# Écran de chargement : construction de l'arène et des voitures puis préchauffage
 	# (Warmup), pour que le match ne saccade pas à ses premières secondes.
 	_warming = true
@@ -1132,8 +1134,12 @@ func _car_hit(p: Car, q: Car, c: Dictionary) -> void:
 	var en := 0.5 * j * imp * (1.0 - e) + et * 0.6
 	var kp := p.armor * pow(p.mass_kg, 0.32)
 	var kq := q.armor * pow(q.mass_kg, 0.32)
-	p.hurt(pos, en * kq / (kp + kq) * (0.4 + 1.05 * (1.0 - sh_p)), q, false, j, -n)
-	q.hurt(pos, en * kp / (kp + kq) * (0.4 + 1.05 * sh_p), p, false, j, n)
+	# Les dégâts ménagent celui qui fonce (0,4 + 1,05 × sa part), mais sa tôle se froisse presque autant
+	# que l'autre : l'aspect part d'un partage à égalité (0,925), sans jamais descendre sous les dégâts réels.
+	var vp := maxf(1.0, 0.925 / (0.4 + 1.05 * (1.0 - sh_p)))
+	var vq := maxf(1.0, 0.925 / (0.4 + 1.05 * sh_p))
+	p.hurt(pos, en * kq / (kp + kq) * (0.4 + 1.05 * (1.0 - sh_p)), q, false, j, -n, vp, imp)
+	q.hurt(pos, en * kp / (kp + kq) * (0.4 + 1.05 * sh_p), p, false, j, n, vq, imp)
 	if imp > 2.0 and p.alive and q.alive:
 		p.last_hit_t = Car.sim_t
 		q.last_hit_t = Car.sim_t
@@ -1147,14 +1153,24 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 		n = -n                     # n pointe de la voiture vers l'obstacle
 	var v := _vel_at(p, pos)
 	var vn := v.dot(n)
+	if c["new"]:
+		# Premier relevé de ce contact : le moteur peut l'avoir signalé un pas après la vitesse perdue,
+		# on garde la vitesse d'avant le choc.
+		var v0 := p.hit_lv2 + p.hit_av2.cross(pos - _com(p))
+		var vn0 := v0.dot(n)
+		if vn0 > vn:
+			v = v0
+			vn = vn0
 	# Coin qui frotte le mur : étincelles (walls du jeu web, une chance sur deux par coin).
 	if absf(n.y) < 0.6 and Fx.inst:
 		var tv := v - n * vn
 		tv.y = 0.0
 		var vt := tv.length()
 		if vt > 4.0:
+			# Une chance sur deux par coin et par pas à 120 Hz (jeu web) : même cadence à 60 Hz.
+			var ps := minf(1.0, 60.0 * get_physics_process_delta_time())
 			for i in mini(int(c["n"]), 2):
-				if randf() < 0.5:
+				if randf() < ps:
 					Fx.inst.scrape(pos, tv / vt, vt)
 	if vn <= 0.05:
 		if p == Sound.focus and n.y > -0.6:
@@ -1181,7 +1197,7 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 	CarCamera.shake_hit(p, null, minf(0.6, vn * 0.03) if vn > 4.0 else 0.0)
 	if p.turbo > 0.0:
 		return                     # en turbo, le mur n'abîme pas (comme le jeu web)
-	p.hurt(pos, 0.5 * j * vn * (1.0 - ew) + 0.3 * jt * vt, null, true, j, -n)
+	p.hurt(pos, 0.5 * j * vn * (1.0 - ew) + 0.3 * jt * vt, null, true, j, -n, 1.0, vn)
 
 
 ## Élimination (moteur à 0) et règle des 60 s ; fin du match.

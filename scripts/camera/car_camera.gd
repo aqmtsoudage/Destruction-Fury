@@ -4,9 +4,16 @@ extends Camera3D
 ## 4 vues (touche C ou bouton CAM), enregistrées dans la sauvegarde (clé « cam ») :
 ## 0 poursuite, 1 proche, 2 aérienne éloignée, 3 cockpit (voiture vivante seulement, sans roulis).
 ## Voiture HS ou fin du match : la caméra tourne lentement autour d'elle.
+## Tour au doigt (TouchControls) : un doigt qui glisse hors des commandes fait tourner la caméra à 360° autour
+## de la voiture (lacet) et la monte ou la baisse (élévation) ; elle reste là où on la laisse tant que la voiture
+## ne roule pas, puis revient derrière elle. Depuis le cockpit, elle sort en poursuite le temps du tour.
 ## Secousses : chocs (shake_hit, appelé par car.gd et main.gd), roulage sur les jantes, Nawak.
 
 const NAMES := ["Poursuite", "Proche", "Aérienne", "Cockpit"]
+const ORBIT_YAW := TAU           # lacet (rad) d'un glissement sur toute la largeur de l'écran : un tour
+const ORBIT_PITCH := 2.0         # élévation (rad) d'un glissement sur toute la hauteur
+const EL_MIN := -0.1             # élévation de la caméra au-dessus du point visé (rad) : au ras du sol...
+const EL_MAX := 1.45             # ... et presque à la verticale
 
 ## Caméra du match en cours (pour les secousses déclenchées par les voitures).
 static var inst: CarCamera
@@ -25,6 +32,10 @@ var _head_v := Vector3.ZERO
 var _yaw := 0.0               # regard tourné vers l'intérieur du virage (rad)
 var _kick := Vector3.ZERO
 var _sk_prev := 0.0
+var _ob := Vector2.ZERO       # tour au doigt autour de la voiture : lacet et élévation (rad), voir orbit_drag
+var _ob_prev := Vector2.ZERO  # le même à l'image précédente (la caméra suit le doigt sans retard)
+var _ob_down := false         # un doigt est posé : la caméra reste où il la met
+var _el0 := 0.2               # élévation au repos de la vue (borne le tour vertical)
 
 
 func _ready() -> void:
@@ -75,6 +86,47 @@ func set_target(c: Car) -> void:
 	_ck_on = mode == 3
 	_head = Vector3.ZERO
 	_head_v = Vector3.ZERO
+	_ob = Vector2.ZERO
+	_ob_prev = Vector2.ZERO
+
+
+## Le doigt (déplacement frac, en part de l'écran : 1 = toute la largeur ou toute la hauteur) fait tourner la caméra
+## autour de la voiture : glisser vers la droite amène la caméra du côté gauche de la voiture, vers le bas la monte
+## (comme si le doigt tenait la voiture).
+func orbit_drag(frac: Vector2) -> void:
+	_ob.x = wrapf(_ob.x - frac.x * ORBIT_YAW, -PI, PI)
+	_ob.y = clampf(_ob.y + frac.y * ORBIT_PITCH, EL_MIN - _el0, EL_MAX - _el0)
+
+
+## Doigt posé ou levé : tant qu'il est posé, la caméra ne revient pas derrière la voiture.
+func orbit_hold(on: bool) -> void:
+	_ob_down = on
+
+
+## Position de la caméra autour du point visé (centre c, hauteur hy) : à distance d et hauteur hg au repos,
+## sur la sphère de même rayon une fois tournée de ob (lacet, élévation) ; hd = cap de référence.
+func _arm(c: Vector3, hy: float, d: float, hg: float, hd: float, ob: Vector2) -> Vector3:
+	var dy := hg - hy
+	var r := sqrt(d * d + dy * dy)
+	var el := clampf(atan2(dy, d) + ob.y, EL_MIN, EL_MAX)
+	var a := hd + ob.x
+	return Vector3(c.x - sin(a) * r * cos(el), c.y + hy + r * sin(el), c.z - cos(a) * r * cos(el))
+
+
+## Ramène la caméra vers la voiture le long de son bras tant qu'elle sort de l'arène (jamais plus près que dmin).
+func _arm_in(c: Vector3, tp: Vector3, lim: float, dmin: float) -> Vector3:
+	var lo := 0.0
+	var hi := 1.0
+	for i in 7:
+		var m := (lo + hi) * 0.5
+		var q := c.lerp(tp, m)
+		if arena.sdf(q.x, q.z) > lim:
+			hi = m
+		else:
+			lo = m
+	var d := Vector2(tp.x - c.x, tp.z - c.z).length()
+	var t := lo if d < 0.01 else maxf(lo, minf(1.0, dmin / d))
+	return c.lerp(tp, t)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -102,8 +154,16 @@ func _process(dt: float) -> void:
 	var H: float = t["H"]
 	_rims_shake()
 
-	# Cockpit : voiture vivante seulement. Tête du pilote dans l'habitacle (car_cockpit.gd).
-	var ck := mode == 3 and target.alive and not ended
+	# Doigt levé : le tour revient derrière la voiture dès qu'elle roule (ou que le joueur accélère).
+	if not _ob_down and _ob != Vector2.ZERO:
+		var sp := Vector2(target.linear_velocity.x, target.linear_velocity.z).length()
+		if sp > 3.0 or (target.is_player and target.in_thr > 0.3):
+			_ob -= _ob * (1.0 - exp(-dt * 2.2))
+			if _ob.length() < 0.004:
+				_ob = Vector2.ZERO
+
+	# Cockpit : voiture vivante seulement, et pas pendant un tour au doigt. Tête du pilote dans l'habitacle (car_cockpit.gd).
+	var ck := mode == 3 and target.alive and not ended and _ob.length() < 0.03
 	if ck != _ck_on:
 		_ck_on = ck
 		target.set_interior_visible(ck)
@@ -113,21 +173,27 @@ func _process(dt: float) -> void:
 	elif not ck and near != 0.1:
 		near = 0.1
 	if ck:
+		_ob_prev = _ob
 		_cockpit(dt, tb, portrait)
 		_ready_once = true
 		return
 
-	fov = (84.0 if portrait else 72.0) if mode == 2 else (74.0 if portrait else 60.0)
+	var vm := 0 if mode == 3 else mode     # cockpit quitté par un tour au doigt : on tourne en poursuite
+	fov = (84.0 if portrait else 72.0) if vm == 2 else (74.0 if portrait else 60.0)
 	var c := tb.origin
 	var tp: Vector3
 	var lp: Vector3
+	var shift := Vector3.ZERO              # déplacement de la caméra voulu par le doigt depuis l'image précédente
 	if ended or not target.alive:
 		# Voiture HS ou fin du match : tour lent autour de la voiture, sans sortir de l'arène.
 		_orb += dt * 0.3
-		var hh := h + 2.4 + _orb
+		var hy := float(t["ride"]) + H * 0.6
+		var hg := 3.2 + H
 		var r := L + 5.5
-		tp = Vector3(c.x - sin(hh) * r, c.y + 3.2 + H, c.z - cos(hh) * r)
-		lp = Vector3(c.x, c.y + float(t["ride"]) + H * 0.6, c.z)
+		_el0 = atan2(hg - hy, r)
+		tp = _arm(c, hy, r, hg, h + 2.4 + _orb, _ob)
+		shift = tp - _arm(c, hy, r, hg, h + 2.4 + _orb, _ob_prev)
+		lp = Vector3(c.x, c.y + hy, c.z)
 		if arena:
 			var s := arena.sdf(tp.x, tp.z)
 			if s > -1.5:
@@ -136,31 +202,50 @@ func _process(dt: float) -> void:
 				tp.z -= n.y * (s + 1.5)
 	else:
 		_orb = 0.0
-		var dist: float = [L * 1.05 + 5.2, L * 0.7 + 3.4, 17.0, 17.0][mode]
-		var hg: float = [2.4 + H * 1.1, 1.7 + H * 0.7, 25.0, 25.0][mode]
+		var dist: float = [L * 1.05 + 5.2, L * 0.7 + 3.4, 17.0, 17.0][vm]
+		var hg: float = [2.4 + H * 1.1, 1.7 + H * 0.7, 25.0, 25.0][vm]
 		if portrait:
 			dist *= 1.3
 			hg *= 1.25
-		tp = Vector3(c.x - sin(h) * dist, c.y + hg, c.z - cos(h) * dist)
-		var la := 0.0 if mode == 2 else 4.0
-		lp = Vector3(c.x + sin(h) * la, c.y + (0.0 if mode == 2 else 0.9), c.z + cos(h) * la)
+		var hy := 0.0 if vm == 2 else 0.9     # hauteur visée au-dessus de la voiture
+		_el0 = atan2(hg - hy, dist)
+		tp = _arm(c, hy, dist, hg, h, _ob)
+		shift = tp - _arm(c, hy, dist, hg, h, _ob_prev)
+		# Au repos la caméra regarde 4 m devant la voiture ; pendant un tour, la voiture revient au milieu de l'écran.
+		var la := 0.0 if vm == 2 else 4.0
+		la *= 1.0 - clampf(maxf(absf(_ob.x) / 0.6, absf(_ob.y) / 0.4), 0.0, 1.0)
+		lp = Vector3(c.x + sin(h + _ob.x) * la, c.y + hy, c.z + cos(h + _ob.x) * la)
 		if arena:
-			# Reste dans l'arène.
+			# Reste dans l'arène (pendant un tour : le bras se raccourcit, sans passer dans la voiture).
 			var s := arena.sdf(tp.x, tp.z)
 			if s > 2.5:
-				var n := arena.sdf_normal(tp.x, tp.z)
-				tp.x -= n.x * (s - 2.5)
-				tp.z -= n.y * (s - 2.5)
+				if _ob == Vector2.ZERO:
+					var n := arena.sdf_normal(tp.x, tp.z)
+					tp.x -= n.x * (s - 2.5)
+					tp.z -= n.y * (s - 2.5)
+				else:
+					tp = _arm_in(c, tp, 2.5, L * 0.5 + 2.2)
 	if arena:
-		tp.y = maxf(tp.y, arena.height_at(tp.x, tp.z) + 1.3)
+		tp.y = maxf(tp.y, arena.height_at(tp.x, tp.z) + (1.3 if _ob == Vector2.ZERO else 0.7))
 	if not _ready_once:
 		_pos = tp
 		_look = lp
 		_ready_once = true
+	else:
+		_pos += shift      # le doigt déplace la caméra tout de suite, en arc autour de la voiture
+	_ob_prev = _ob
 	# Lissage du jeu web : position au taux 5, visée 1,5 fois plus vite.
 	var k := minf(1.0, 1.0 - exp(-dt * 5.0))
 	_pos += (tp - _pos) * k
 	_look += (lp - _look) * minf(1.0, k * 1.5)
+	if arena and _ob != Vector2.ZERO:
+		# Garde-fous du tour : ni sous le sol, ni loin hors de l'arène, même quand le doigt va plus vite que le lissage.
+		_pos.y = maxf(_pos.y, arena.height_at(_pos.x, _pos.z) + 0.5)
+		var sq := arena.sdf(_pos.x, _pos.z)
+		if sq > 4.0:
+			var nq := arena.sdf_normal(_pos.x, _pos.z)
+			_pos.x -= nq.x * (sq - 4.0)
+			_pos.z -= nq.y * (sq - 4.0)
 	var sk := shake
 	global_position = _pos + Vector3(randf_range(-sk, sk), randf_range(-sk, sk) * 0.6, randf_range(-sk, sk))
 	shake *= exp(-dt * 7.0)

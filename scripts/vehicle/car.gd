@@ -28,6 +28,7 @@ const TRIP_K := 0.3       # croche-pied du sol meuble en glissade latérale (TRI
 const LAYER_WORLD := 1
 const LAYER_CARS := 2
 const ZONE_K := [0.82, 0.42, 0.62, 0.62]   # part des dégâts d'une zone qui touche le moteur (hp)
+const HP_RES := 1.15   # résistance de la santé (+15 % pour tous les véhicules) : seuls les PV sont concernés, pas la tôle
 const WHEEL_RIP := 60.0   # dégâts à la roue (d × (1,4 − distance) × 1,8) d'un seul choc qui l'arrachent d'un coup
 
 ## Émis quand la voiture est éliminée. by = responsable (ou null), dq = disqualifiée (règle des 60 s).
@@ -109,8 +110,15 @@ var _fl_acc := 0.0
 var contacts: Array[Dictionary] = []
 var hit_lv := Vector3.ZERO
 var hit_av := Vector3.ZERO
+## Vitesses un pas plus tôt : un choc contre un mur peut n'être relevé qu'un pas après la vitesse perdue
+## (détection continue du moteur physique, surtout à 60 Hz).
+var hit_lv2 := Vector3.ZERO
+var hit_av2 := Vector3.ZERO
 var _pre_lv := Vector3.ZERO
 var _pre_av := Vector3.ZERO
+var _pre_lv2 := Vector3.ZERO
+var _pre_av2 := Vector3.ZERO
+var _cids := {}     # objets en contact au pas précédent
 var _air_t := 0.0
 var _vy_min := 0.0
 var _bh_snd_t := -9.0
@@ -139,6 +147,8 @@ var _hubs: Array[CollisionShape3D] = []   # moyeux qui touchent le sol quand la 
 ## Dégâts visuels : tôle, pièces, vitres, feu et fumée (étape 3).
 var damage: CarDamage
 var particles: CarFx      # gerbes des roues, échappement, réceptions (car_fx.gd)
+## Requête du rayon de suspension, réutilisée à chaque pas (aucune allocation par roue et par pas de physique).
+var _rq := PhysicsRayQueryParameters3D.new()
 var in_air := false       # aucune roue ne porte
 # --- multijoueur (étape 8)
 var net_idx := -1         # indice de la voiture dans le match (le même sur tous les ordinateurs)
@@ -224,11 +234,19 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0.0, hc, 0.0)
 	can_sleep = false
+	# Pas d'amortissement du moteur physique (0,1 par seconde par défaut) : le jeu web n'a que la traînée en v²
+	# et la résistance au roulement, déjà calculées ici ; sans cela la voiture accélère moins et moins loin.
+	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	linear_damp = 0.0
+	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	angular_damp = 0.0
 	continuous_cd = true
 	contact_monitor = true
 	max_contacts_reported = 12
 	collision_layer = LAYER_CARS
 	collision_mask = LAYER_WORLD | LAYER_CARS
+	_rq.collision_mask = LAYER_WORLD | LAYER_CARS
+	_rq.exclude = [get_rid()]
 	var pm := PhysicsMaterial.new()
 	pm.friction = 0.55          # coque qui frotte (jeu web : 0,55)
 	pm.bounce = 0.05
@@ -237,6 +255,7 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 	_build_collision(t, m)
 	_build_model()
 	_build_wheels(t)
+	_trim_shadows()
 	# Inerties du jeu web (mkBP) : roulis Ir et tangage Ip d'après le haut mesuré de la caisse.
 	var L: float = t["L"]
 	var W: float = t["W"]
@@ -324,6 +343,34 @@ func _build_model() -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+## Ombre du soleil : chaque maillage qui projette coûte un appel de dessin de plus à chaque image (une
+## trentaine de pièces par voiture, plus de la moitié de la passe d'ombre). Seuls la caisse, la benne des
+## camions et les pneus projettent ; vitres, feux, rétros, pare-chocs, panneaux, moteur tiennent dans
+## l'ombre de la caisse. Une pièce qui bouge ou s'arrache reprend la sienne (CarDamage._shadow_on, Fx.add_debris).
+func _trim_shadows() -> void:
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var bits := String(mi.name).split("__")
+		var big := bits.size() >= 3 and bits[0] == "def" and (bits[2] == "paint" or bits[2] == "cargo")
+		if not big:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# Les feux restent visibles de loin (la nuit, ils brillent) ; les autres petites pièces non.
+			if bits.size() < 3 or bits[0] != "light":
+				lod_range(mi)
+
+
+## Détail trop petit pour compter : au-delà de la distance où sa plus grande dimension tombe sous trois
+## pixels environ (écran de téléphone, champ de 60°), la pièce n'est plus dessinée : un appel de dessin
+## de moins par pièce et par voiture éloignée.
+static func lod_range(mi: MeshInstance3D) -> void:
+	if mi.mesh == null:
+		return
+	var sz := mi.mesh.get_aabb().size
+	var d := maxf(sz.x, maxf(sz.y, sz.z)) * 110.0
+	if d < 70.0:
+		mi.visibility_range_end = maxf(d, 14.0)
+
+
 func _build_wheels(t: Dictionary) -> void:
 	# Roue du jeu web : pivot (braquage, carrossage) > tournant (pneu, jante, moyeu).
 	var wm := WheelMesh.parts(wr, ww)
@@ -348,6 +395,7 @@ func _build_wheels(t: Dictionary) -> void:
 			var rm := MeshInstance3D.new()
 			rm.mesh = wm["rim"]
 			rm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			lod_range(rm)
 			if fury:
 				rm.material_override = CarMats.rim_shiny(true)
 			spn.add_child(rm)
@@ -356,11 +404,13 @@ func _build_wheels(t: Dictionary) -> void:
 				var dm := MeshInstance3D.new()
 				dm.mesh = wm["disc"]
 				dm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				lod_range(dm)
 				spn.add_child(dm)
 				if not fury:
 					var cm := MeshInstance3D.new()
 					cm.mesh = wm["caliper"]
 					cm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					lod_range(cm)
 					var ang := atan2(-0.885, 0.465)
 					cm.position = Vector3(0.0, wr * 0.2, -wr * 0.38)
 					cm.rotation.x = ang
@@ -368,6 +418,7 @@ func _build_wheels(t: Dictionary) -> void:
 			var hb := MeshInstance3D.new()
 			hb.mesh = wm["hub"]
 			hb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			lod_range(hb)
 			spn.add_child(hb)
 			if fury:
 				# Pointe de moyeu (Fury) : sur le pivot, elle ne tourne pas.
@@ -465,7 +516,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	_collect_contacts(st)
 	# Le feu moteur ronge le moteur (jeu web : 0,45 PV/s).
 	if alive and damage and sim_t < damage._ef_t:
-		hp -= 0.45 * dt
+		hp -= 0.45 * dt / HP_RES
 
 	# ---------------------------------------------------------- suspension (un rayon par roue)
 	var ytop := wr + RAY_UP
@@ -488,8 +539,9 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		w["pen"] = -1.0
 		if lost[i] or wf <= 0.0:
 			continue
-		var q := PhysicsRayQueryParameters3D.create(from, to, LAYER_WORLD | LAYER_CARS, [get_rid()])
-		var hit := space.intersect_ray(q)
+		_rq.from = from
+		_rq.to = to
+		var hit := space.intersect_ray(_rq)
 		if hit.is_empty():
 			continue
 		var hp_pos: Vector3 = hit["position"]
@@ -706,8 +758,9 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	st.apply_central_force(-g_t * m * G * 0.1 * minf(gnd, 1.0))
 	# Accélérations filtrées pour le mouvement de la caisse (axL, ayX du jeu web).
 	var f_pl := fw_w * fx_f + rg_w * fy_f + fw * (fx_r + f_o) + rg * (fy_r + lat)
-	_ax_l += (f_pl.dot(fw) / m - _ax_l) * 0.08
-	_ay_x += (-f_pl.dot(rg) / m - _ay_x) * 0.08
+	var k_f := 1.0 - pow(0.92, dt * 120.0)     # 0,08 par pas à 120 Hz (jeu web), quelle que soit la cadence
+	_ax_l += (f_pl.dot(fw) / m - _ax_l) * k_f
+	_ay_x += (-f_pl.dot(rg) / m - _ay_x) * k_f
 	# Turbo (Nawak) : forte poussée vers l'avant tant que les roues touchent le sol.
 	if turbo > 0.0 and not air:
 		lv += fw * 12.0 * dt
@@ -825,10 +878,12 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 
 	# Moteur écrasé (zone avant au-delà de 80) : il perd peu à peu ses PV.
 	if alive and zd[0] > 80.0:
-		hp -= dt * 0.4 * (zd[0] - 80.0) / 20.0
+		hp -= dt * 0.4 * (zd[0] - 80.0) / 20.0 / HP_RES
 
 	st.linear_velocity = lv
 	st.angular_velocity = av
+	_pre_lv2 = _pre_lv
+	_pre_av2 = _pre_av
 	_pre_lv = lv
 	_pre_av = av
 
@@ -838,6 +893,8 @@ func _collect_contacts(st: PhysicsDirectBodyState3D) -> void:
 	contacts.clear()
 	hit_lv = _pre_lv
 	hit_av = _pre_av
+	hit_lv2 = _pre_lv2
+	hit_av2 = _pre_av2
 	var by_obj := {}
 	for i in st.get_contact_count():
 		var obj := st.get_contact_collider_object(i)
@@ -852,7 +909,10 @@ func _collect_contacts(st: PhysicsDirectBodyState3D) -> void:
 			c["normal"] += nrm
 			c["n"] += 1
 		else:
-			by_obj[id] = {"other": obj, "pos": pos, "normal": nrm, "n": 1}
+			by_obj[id] = {"other": obj, "pos": pos, "normal": nrm, "n": 1, "new": not _cids.has(id)}
+	_cids = {}
+	for id in by_obj:
+		_cids[id] = true
 	_body_gnd = false
 	for c in by_obj.values():
 		c["pos"] /= float(c["n"])
@@ -1026,8 +1086,10 @@ func zone_at(p: Vector3) -> int:
 
 ## Encaisse un choc d'énergie e (joules) au point p. o = voiture responsable (ou null),
 ## wall = mur ou décor, j = impulsion du choc (N·s), n_in = direction du choc vers l'intérieur
-## de la voiture (pour enfoncer la tôle dans le bon sens).
-func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZERO) -> void:
+## de la voiture (pour enfoncer la tôle dans le bon sens). vr = rapport entre l'aspect de la tôle et les
+## dégâts réels (celui qui fonce est ménagé par les dégâts mais sa tôle se froisse presque autant).
+## vi = vitesse d'impact (m/s) : tout vrai contact laisse au moins le creux minimal de cette vitesse.
+func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZERO, vr := 1.0, vi := 0.0) -> void:
 	if remote and not _net_vis:
 		return                     # ses dégâts sont calculés par son ordinateur
 	var zone := zone_at(p)
@@ -1044,11 +1106,14 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZE
 	elif o and o.is_player:
 		d *= df["deal"]
 	if d < 0.15:
+		# Pas de dégâts, mais la tôle garde la marque du choc (celui qui fonce, choc léger).
+		if damage and vi > 0.0:
+			damage.tap(global_transform.affine_inverse() * p, global_basis.inverse() * n_in, o, zone, vi)
 		return
 	# Sonnée par un gros choc : elle part en tête-à-queue au lieu de se rattraper aussitôt.
 	stun = maxf(stun, clampf((j / mass_kg - 1.2) / 5.0, 0.0, 1.0))
 	if alive:
-		hp -= d * zf
+		hp -= d * zf / HP_RES
 	zd[zone] = minf(100.0, zd[zone] + d * 1.5)
 	dmg_tot += d
 	# Roues proches du point d'impact : jante tordue, pneu crevé ou arraché, roue perdue (arrachée
@@ -1073,7 +1138,7 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZE
 		if wd[k] >= 100.0 and not lost[k]:
 			lose_wheel(k, nl, j / mass_kg)
 	if damage:
-		damage.on_hurt(lp, nl, d, zone, zf, o, j / mass_kg)
+		damage.on_hurt(lp, nl, d, zone, zf, o, j / mass_kg, d * vr, vi)
 	# La caisse sursaute sur ses ressorts.
 	var dv := j / mass_kg
 	_vs_pv -= nl.z * dv * 0.035
@@ -1115,7 +1180,7 @@ func body_hit(p: Vector3, v: float) -> void:
 	var e := 0.5 * mass_kg * v * v
 	var d := minf(7.0, 0.4 + e / 22000.0) / res
 	var zone := zone_at(p)
-	hp -= d
+	hp -= d / HP_RES
 	dmg_tot += d
 	zd[zone] = minf(100.0, zd[zone] + d * 1.5)
 	if hp <= 0.0:
@@ -1132,7 +1197,7 @@ func land(v: float) -> void:
 	if v <= 7.5 or not alive:
 		return
 	var d := (v - 7.5) * 1.5 / res
-	hp -= d
+	hp -= d / HP_RES
 	dmg_tot += d
 	for k in 4:
 		wd[k] = minf(99.0, wd[k] + d * 0.8)

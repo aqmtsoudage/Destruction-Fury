@@ -6,7 +6,7 @@
 // COLOR.rgb = occlusion du modèle (1 - 0,6 occ, tools/dfv_to_glb.py) ; COLOR.a < 1 marque la tôle
 // cachée sous un panneau découpé (capot, portes...) : 1 - a = numéro du panneau / 16. Elle est
 // sombre (on la voit dans les jeux quand le panneau s'ouvre) et recule quand le panneau tombe
-// (pnl[numéro - 1] : poussée, w = 1 quand il est tombé).
+// (pnl[numéro - 1] : poussée, w = 1 quand il est tombé ; w = 2 : la tôle disparaît, trou sur le moteur).
 // Dégâts (v_dmg, tôle abîmée autour des bosses) : rayures du vernis (clair), puis plus profondes,
 // peinture écaillée qui laisse voir l'apprêt puis le métal nu, rouille légère sur le métal nu ;
 // plis fins en carte de normales (v_crs, Medium et plus), relief des éclats (High et plus).
@@ -52,6 +52,7 @@ uniform vec4 skin_rect = vec4(-2.0, 2.0, 0.2, 1.5); // z arrière, z avant, y ba
 uniform sampler2D skin_tex : source_color, filter_linear_mipmap, repeat_disable;
 instance uniform vec3 lpos_off = vec3(0.0);
 instance uniform float dent_k = 1.0;
+instance uniform vec4 pfold = vec4(0.0);     // panneau plié (capot, coffre) : z du pli (repère du panneau, < 0 pour le coffre), angle, distance du second pli, son angle
 uniform sampler2D dmg_m : filter_linear_mipmap, repeat_enable;
 uniform sampler2D dmg_n : filter_linear_mipmap, repeat_enable;   // RG pente, B relief (tools/gen_car_crumple.py)
 uniform bool wear_on = true;
@@ -68,6 +69,7 @@ instance uniform vec4 tint = vec4(0.0);
 varying vec3 lpos;
 varying vec3 lnrm;
 varying float v_cov;
+varying float v_hole;                        // 1 : tôle sous un capot ouvert ou parti (trou sur le compartiment moteur)
 
 float hash3(vec3 p) {
 	return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
@@ -81,10 +83,36 @@ float vnoise(vec3 p) {
 		mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 
+// Fait basculer ce qui est au-delà d'un pli (en travers, à la hauteur de la charnière) de l'angle a vers le haut ;
+// sg = sens du panneau depuis sa charnière (+1 capot, -1 coffre). Le pli est un peu arrondi.
+void fold_rot(inout vec3 v, inout vec3 n, float zc, float sg, float a, float z0) {
+	float w = smoothstep(-0.05, 0.1, (z0 - zc) * sg);
+	float an = a * w;
+	float c = cos(an);
+	float s = sin(an);
+	float dz = (v.z - zc) * sg;
+	float nz = n.z * sg;
+	float vy = v.y * c + dz * s;
+	float vz = dz * c - v.y * s;
+	float ny = n.y * c + nz * s;
+	float nz2 = nz * c - n.y * s;
+	v.y = vy;
+	v.z = zc + sg * vz;
+	n.y = ny;
+	n.z = sg * nz2;
+}
+
 void vertex() {
 	lpos = VERTEX + lpos_off;
 	v_dmg = 0.0;
 	v_crs = 0.0;
+	if (pfold.y != 0.0 || pfold.w != 0.0) {
+		// Panneau plié : la tôle d'abord (position d'origine), les bosses et le recul par-dessus.
+		float sg = pfold.x < 0.0 ? -1.0 : 1.0;
+		float z0 = VERTEX.z;
+		fold_rot(VERTEX, NORMAL, pfold.x + sg * pfold.z, sg, pfold.w, z0);
+		fold_rot(VERTEX, NORMAL, pfold.x, sg, pfold.y, z0);
+	}
 	if (dent_k > 0.5) {
 		vec2 dmc = dent_vertex(VERTEX, NORMAL, lpos);
 		v_dmg = dmc.x;
@@ -93,10 +121,13 @@ void vertex() {
 	// Tôle sous un panneau découpé : elle recule quand le panneau est tombé.
 	float pc = (1.0 - COLOR.a) * 16.0;
 	v_cov = clamp(pc, 0.0, 1.0);
+	v_hole = 0.0;
 	int pid = int(pc + 0.5);
 	if (pid > 0 && pid <= 12) {
 		vec4 pp = pnl[pid - 1];
-		VERTEX += pp.xyz * pp.w;
+		// w = 1 : la tôle recule ; w = 2 : elle disparaît (capot ouvert ou parti : on voit le moteur).
+		VERTEX += pp.xyz * min(pp.w, 1.0) * step(pp.w, 1.5);
+		v_hole = step(1.5, pp.w);
 	}
 	lnrm = NORMAL;
 }
@@ -246,6 +277,9 @@ vec3 livery(vec3 c) {
 }
 
 void fragment() {
+	if (v_hole > 0.2) {
+		discard;
+	}
 	float dmg = clamp(v_dmg, 0.0, 1.5);
 	float occ = clamp((1.0 - COLOR.r) / 0.6, 0.0, 1.0);
 	vec3 pc = livery(tint.a > 0.5 ? tint.rgb : paint_color);

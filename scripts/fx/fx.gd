@@ -107,10 +107,12 @@ func add_debris(node: Node3D, r: float, car_vel: Vector3, wheel := false, kick :
 	node.get_parent().remove_child(node)
 	add_child(node)
 	node.global_transform = xf
+	# Ombre seulement pour les grosses pièces (panneaux, roues, pare-chocs) : une ombre = un appel de dessin de plus.
+	var sh := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (wheel or r >= 0.2) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for mi in node.find_children("*", "GeometryInstance3D", true, false):
-		(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		(mi as GeometryInstance3D).cast_shadow = sh
 	if node is GeometryInstance3D:
-		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		(node as GeometryInstance3D).cast_shadow = sh
 	if kick == Vector3.ZERO:
 		kick = Vector3(car_vel.x * 0.7 + randf_range(-2.5, 2.5), randf_range(2.0, 4.5), car_vel.z * 0.7 + randf_range(-2.5, 2.5))
 	throw(node, r, kick, wheel)
@@ -121,7 +123,8 @@ func add_debris(node: Node3D, r: float, car_vel: Vector3, wheel := false, kick :
 func throw(node: Node3D, r: float, vel: Vector3, wheel := false) -> void:
 	var av := Vector3.ZERO if wheel else Vector3(randf_range(-7.0, 7.0), randf_range(-4.0, 4.0), randf_range(-7.0, 7.0)) * clampf(vel.length() / 7.0, 0.8, 1.8)
 	_debris.append({"o": node, "r": r, "v": vel, "av": av, "wheel": wheel, "rest": false})
-	if _debris.size() > MAX_DEBRIS:
+	# Chaque morceau est un appel de dessin de plus : le curseur Particules limite leur nombre.
+	if _debris.size() > maxi(48, roundi(MAX_DEBRIS * Quality.particles)):
 		var d: Dictionary = _debris.pop_front()
 		(d["o"] as Node3D).queue_free()
 
@@ -149,6 +152,7 @@ func impact(pos: Vector3, I: float) -> void:
 		var m := MeshInstance3D.new()
 		m.mesh = _chunk_mesh
 		m.material_override = CarMats.chunk()
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(m)
 		m.global_position = Vector3(pos.x + randf_range(-0.4, 0.4), gy + 0.7, pos.z + randf_range(-0.4, 0.4))
 		var a := randf() * TAU

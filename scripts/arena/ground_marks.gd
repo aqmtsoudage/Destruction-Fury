@@ -163,7 +163,7 @@ func _physics_process(_dt: float) -> void:
 	var cars := _cars()
 	_tick += 1
 	# Ombres de contact : 60 fois par seconde suffisent (elles suivent la voiture).
-	if _tick % 2 == 0:
+	if _tick % maxi(1, roundi(Engine.physics_ticks_per_second / 60.0)) == 0:
 		_update_blobs(cars)
 	# Traces : 30 fois par seconde pour chaque voiture, les voitures étant réparties sur les
 	# pas de physique pour lisser le coût.

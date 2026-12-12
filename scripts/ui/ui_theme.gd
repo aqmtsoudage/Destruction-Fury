@@ -26,8 +26,19 @@ static var _fonts := {}
 static func _font(file: String) -> Font:
 	if not _fonts.has(file):
 		var f: FontFile = load("res://assets/fonts/" + file)
+		var fb: Array[Font] = [symbols()]
+		f.fallbacks = fb
 		_fonts[file] = f
 	return _fonts[file]
+
+
+## Pictogrammes (★ ☾ ↻ ← → et les emoji du jeu : 🔒 🔥 💣 🚀 🌧…), tirés de Noto Emoji. Police de secours de
+## toutes les polices du jeu : le navigateur ne laisse pas utiliser les polices du système, et sans elle ces
+## caractères s'affichent en cases vides sur téléphone.
+static func symbols() -> Font:
+	if not _fonts.has("symbols"):
+		_fonts["symbols"] = load("res://assets/fonts/Symbols.ttf")
+	return _fonts["symbols"]
 
 
 ## Anton : titres, compteurs, gros chiffres (font Anton du jeu web).
@@ -325,17 +336,21 @@ static func swatch(col: Color, on: bool, locked: bool, cb: Callable) -> Button:
 	return b
 
 
-## Police des petits textes dessinés à la main (emoji compris).
+## Police des petits textes dessinés à la main (cadenas compris, grâce aux pictogrammes de secours).
 static func label_font() -> Font:
-	return system()
+	return barlow_bold()
 
 
-## Ligne « libellé : contenu » (.crow du jeu web, libellé de 118 px).
+## Écran étroit (moins de 400 px de large, téléphone en portrait) : libellés plus étroits.
+static var narrow := false
+
+
+## Ligne « libellé : contenu » (.crow du jeu web, libellé de 118 px ; 90 px sur un écran étroit).
 static func row(parent: Control, text: String, content: Control, lw := 118.0) -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	var l := label(text, 15, SOFT)
-	l.custom_minimum_size = Vector2(lw, 0)
+	l.custom_minimum_size = Vector2(minf(lw, 90.0) if narrow else lw, 0)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	h.add_child(l)
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -116,6 +116,25 @@ static func rust() -> StandardMaterial3D:
 	return _std("rust", Color.hex(0x5e3a24ff), 0.85, 0.35)
 
 
+## Fonte du moteur (bloc, carter, cloche de boîte) et aluminium (culasses, admission) : compartiment moteur
+## sous le capot (engine_bay.gd).
+static func iron() -> StandardMaterial3D:
+	return _lit(_std("iron", Color.hex(0x5a5753ff), 0.6, 0.35, true), 0.22)
+
+
+static func alu() -> StandardMaterial3D:
+	return _lit(_std("alu", Color.hex(0xb2b0abff), 0.4, 0.6, true), 0.12)
+
+
+## Un peu d'émission de sa propre couleur : le compartiment d'un moteur arrière reste à l'ombre de la caisse.
+static func _lit(m: StandardMaterial3D, k: float) -> StandardMaterial3D:
+	if not m.emission_enabled:
+		m.emission_enabled = true
+		m.emission = m.albedo_color
+		m.emission_energy_multiplier = k
+	return m
+
+
 static func olive() -> StandardMaterial3D:
 	return _std("olive", Color.hex(0x4f5530ff), 0.7, 0.0)
 

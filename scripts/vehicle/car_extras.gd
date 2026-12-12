@@ -40,6 +40,7 @@ static func underbody(car: Car) -> void:
 	mi.mesh = _ub[id]
 	mi.material_override = _ub_mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 30.0      # sous la caisse : visible de près seulement (tonneau, saut)
 	car.model.add_child(mi)
 
 
