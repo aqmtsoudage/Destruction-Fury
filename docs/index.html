@@ -871,8 +871,23 @@ const DIRTC=C3(0x8a7356),BURNC=C3(0x2a2522),WHITE=new THREE.Color(1,1,1);
 /* ---------- debris ---------- */
 const debris=[];
 function addDebris(o,r,vx,vy,vz,wheel){debris.push({o,r,vx,vy,vz,ax:wheel?0:rnd(-7,7),ay:rnd(-4,4),az:wheel?0:rnd(-7,7),wheel:!!wheel,rest:false});if(debris.length>130){const d=debris.shift();scene.remove(d.o)}}
-function detach(o,car,r,wheel){o.updateWorldMatrix(true,false);const mx=o.matrixWorld.clone();o.parent.remove(o);mx.decompose(o.position,o.quaternion,o.scale);scene.add(o);o.traverse(q=>{q.castShadow=true});
- addDebris(o,r,car.vx*.7+rnd(-2.5,2.5),rnd(2,4.5),car.vz*.7+rnd(-2.5,2.5),wheel)}
+function detach(o,car,r,wheel,kick){o.updateWorldMatrix(true,false);const mx=o.matrixWorld.clone();o.parent.remove(o);mx.decompose(o.position,o.quaternion,o.scale);scene.add(o);o.traverse(q=>{q.castShadow=true});
+ if(kick)addDebris(o,r,kick[0],kick[1],kick[2],wheel);else addDebris(o,r,car.vx*.7+rnd(-2.5,2.5),rnd(2,4.5),car.vz*.7+rnd(-2.5,2.5),wheel)}
+/* torn tyres and wheels, like the Godot version: a tyre that bursts or tears throws rubber shreds and smoke (3 strips fly off when it tears and 3 hang on the rim), a wheel ripped off is thrown along the hit with sparks */
+const STRIPG=new THREE.BoxGeometry(1,1,1);STRIPG.userData.keep=true;
+function rubberFx(x,y,z,vx,vy,vz,big){
+ for(let i=big?16:9;i--;){const a=Math.random()*6.283,s=rnd(1.5,5);PSY.mud.emit(x+rnd(-.2,.2),y+rnd(-.2,.2),z+rnd(-.2,.2),vx*.7+Math.cos(a)*s,vy*.7+rnd(1,4),vz*.7+Math.sin(a)*s,rnd(1.4,2.6),rnd(.05,.12),0,.03,.03,.03,1,9.8)}
+ for(let i=0;i<6;i++)PSY.smoke.emit(x,y,z,rnd(-1,1),rnd(.5,1.5),rnd(-1,1),rnd(.5,.9),.35,1.2,.75,.75,.75,.3,-.2);
+ if(!big)return;
+ for(let i=0;i<3;i++){const m=new THREE.Mesh(STRIPG,MAT.vrub),a=Math.random()*6.283,s=rnd(2,5),u=vx*.7+Math.cos(a)*s,v=vy*.7+rnd(2,4),w=vz*.7+Math.sin(a)*s;
+  m.scale.set(rnd(.12,.3),.02,rnd(.05,.1));m.position.set(x+rnd(-.2,.2),y,z+rnd(-.2,.2));scene.add(m);addDebris(m,.02,u,v,w,false);
+  const d=debris[debris.length-1],k=clamp(Math.hypot(u,v,w)/7,.8,1.8);d.ax*=k;d.ay*=k;d.az*=k}}
+function tearFx(x,y,z,ox,oy,oz,k,c){
+ for(let i=4+(k*9|0);i--;){const a=Math.random()*6.283,s=rnd(1.5,4.5)*(.6+.6*k);PSY.spark.emit(x+rnd(-.1,.1),y+rnd(-.1,.1),z+rnd(-.1,.1),ox*s*.7+Math.cos(a)*s*.5,oy*s*.7+rnd(.4,3.5),oz*s*.7+Math.sin(a)*s*.5,rnd(.2,.5),rnd(.04,.1),0,1,rnd(.55,.85),rnd(.2,.4),1,9.8)}
+ for(let i=2+(k*3|0);i--;){const a=Math.random()*6.283,s=rnd(1,3.5)*(.6+.6*k),f=rnd(.7,1.05);PSY.mud.emit(x,y,z,ox*s*.6+Math.cos(a)*s*.5,oy*s*.6+rnd(.6,3),oz*s*.6+Math.sin(a)*s*.5,rnd(.9,1.7),rnd(.05,.11),0,c*f,c*f,c*f,f,9.8)}}
+/* speed given to a part ripped off by a hit of inward direction (inx,inz) that changes the car's speed by dv: it keeps part of the car's speed from before the hit, goes sideways and up, harder when k is big */
+function kickV(c,inx,inz,dv,k){let ox=-inx,oz=-inz;const l=Math.hypot(ox,oz);if(l*l>.01){ox/=l;oz/=l}else{const a=Math.random()*6.283;ox=Math.cos(a);oz=Math.sin(a)}
+ const sp=clamp(dv*.55,1.2,8)*k,p=sp*rnd(.35,.8),q=sp*rnd(-.7,.7),h=c.hlv;return[h[0]*.45+ox*p-oz*q,h[1]*.45+1.5+sp*.4+Math.random()*1.5,h[2]*.45+oz*p+ox*q]}
 function updDebris(dt){for(const d of debris){if(d.rest)continue;d.vy-=G*dt;const p=d.o.position;p.x+=d.vx*dt;p.y+=d.vy*dt;p.z+=d.vz*dt;
  if(d.wheel)d.o.rotateX(Math.hypot(d.vx,d.vz)/d.r*dt);else{d.o.rotateX(d.ax*dt);d.o.rotateY(d.ay*dt);d.o.rotateZ(d.az*dt)}
  const gy=hgt(p.x,p.z)+d.r;if(p.y<gy){p.y=gy;d.vy=d.vy<-1.5?-d.vy*.3:0;const fr=d.wheel?.99:.8;d.vx*=fr;d.vz*=fr;d.ax*=.7;d.ay*=.7;d.az*=.7;
@@ -1302,7 +1317,7 @@ class Car{
   this.paint=liveryMat(LU,[W/2,rd,rd+Hh,0],lv.c2||0,lv.c3||0,F);this.pMat=liveryMat(LU,[W/2,rd,rd+Hh,0],lv.c2||0,lv.c3||0,F);this.pMat.side=THREE.DoubleSide;const mkL=()=>liveryMat(LU,[W/2,rd,rd+Hh,0],lv.c2||0,lv.c3||0,F);this._rt=null;this.pMat.userData.u=this.paint.userData.u;this.loose=[];this.gClean=F?[.03,.032,.03,.36]:[.015,.02,.028,.24];
   if(F)this.paint.userData.u.uG.value.set(.03,.032,.03,.36);
   this.solid=new THREE.MeshStandardMaterial({color:C3(this.color),roughness:F?.7:.42,metalness:.35,envMap:ENV});
-  this.def=[];this.parts=[];this.lights=[];this.wheels=[];this.tf=[0,0,0,0];
+  this.def=[];this.parts=[];this.lights=[];this.wheels=[];this.tf=[0,0,0,0];this.hlv=[0,0,0];
   const pc=C3(this.color),cc=C3(this.cargo||0xd2cab6);
   const VD=!F&&VEH&&VEH[T.id]&&!(lv.sk==='mixer'&&['box','dump','tow'].includes(sh))?VEH[T.id]:null,wx=VD?VD.wx:W/2-T.ww*(sh==='jeep'||sh==='dump'||sh==='raid'||sh==='tow'?.12:.3),ax=T.tandem?[[this.a,1],[-this.b+.7,0],[-this.b-.7,0]]:[[this.a,1],[-this.b,0]];
   const arcs=ax.map(([z])=>[z,T.wr,T.wr+(sh==='jeep'?.15:sh==='raid'?.12:.07)]);
@@ -1810,7 +1825,7 @@ class Car{
   if(this.alive)this.hp-=d*zf;
   if(this.alive&&zone===(this.engPos[2]>=0?0:1)&&d*zf>=13&&dv>5.5&&simT>=(this.efT||0)){this.efT=simT+rnd(8,12);if(this.isP&&state==='play')feed('Moteur en feu !',1)}
   this.zd[zone]=Math.min(100,this.zd[zone]+d*1.5);this.dmgTot+=d;this.glass(zone,clamp((this.zd[zone]-20)/48,0,1));{const gc=clamp((this.dmgTot-15)/60,0,1),g0=this.gClean;this.paint.userData.u.uG.value.set(lerp(g0[0],.42,gc),lerp(g0[1],.46,gc),lerp(g0[2],.5,gc),lerp(g0[3],.65,gc))}
-  for(let k=0;k<4;k++){const w=this.wl[k],dd=Math.hypot(lx-w.x,lz-w.z);if(dd<1.4){const inc=d*(1.4-dd)*1.8,sev=inc*(zone>=2?1:.45);this.wd[k]=Math.min(100,this.wd[k]+inc);if(!this.lost[k]&&this.tf[k]<2){const t=this.tf[k];if(t===0&&Math.random()<clamp((sev-10)/30,0,.9))this.tire(k,sev>42&&Math.random()<.5?2:1);else if(t===1&&Math.random()<clamp((sev-16)/30,0,.8))this.tire(k,2)}if(this.wd[k]>=100&&!this.lost[k])this.loseWheel(k)}}
+  for(let k=0;k<4;k++){const w=this.wl[k],dd=Math.hypot(lx-w.x,lz-w.z);if(dd<1.4){const inc=d*(1.4-dd)*1.8,sev=inc*(zone>=2?1:.45);this.wd[k]=Math.min(100,this.wd[k]+inc);if(inc>=60)this.wd[k]=100;if(!this.lost[k]&&this.tf[k]<2){const t=this.tf[k];if(t===0&&Math.random()<clamp((sev-10)/30,0,.9))this.tire(k,sev>42&&Math.random()<.5?2:1);else if(t===1&&Math.random()<clamp((sev-16)/30,0,.8))this.tire(k,2)}if(this.wd[k]>=100&&!this.lost[k])this.loseWheel(k,inx,inz,dv)}}
   const py=o?clamp(o.T.ride+o.T.H*.55,T.ride,T.ride+T.H+T.cabH):T.ride+.5,amt=Math.min(.95,d*.024)*(T.cat==='truck'?.75:1);
   if(amt>.008)this.deform(lx,py,lz,nlx,nlz,amt);
   for(const p of this.parts){if(p.done)continue;const lv=Math.max(this.zd[p.z],p.z2!=null?this.zd[p.z2]:0);
@@ -1837,8 +1852,12 @@ class Car{
   for(const w of this.wheels){if(w.k!==k||w.lost)continue;if(lv===1){w.tm.scale.set(1.12,.92,.92);w.fo=-r*.2}else{w.fo=-r*.4;if(w.tm.parent)detach(w.tm,this,r,true)}break}
   this.sag.p+=(k<2?.06:-.05)*f;this.sag.r+=(k%2===0?-.07:.07)*f;popSnd(this.x,this.z);
   const[px,,pz]=this.w2(this.wl[k].x,0,this.wl[k].z);for(let i=0;i<8;i++)PSY.smoke.emit(px,this.y+.3,pz,rnd(-1,1),rnd(.5,1.5),rnd(-1,1),rnd(.5,.9),.35,1.2,.8,.8,.8,.35,-.2);
+  rubberFx(px,this.y+r,pz,this.vx,this.vy,this.vz,lv>=2);
+  if(lv>=2&&!LQ){const w=this.wheels.find(q=>q.k===k);if(w)for(let i=0;i<3;i++){const sp=new THREE.Mesh(STRIPG,MAT.vrub),a=Math.random()*6.283;sp.scale.set(this.T.ww*rnd(.5,.9),.025,r*rnd(.35,.7));sp.position.set(0,Math.sin(a)*r*.72,Math.cos(a)*r*.72);sp.rotation.set(-a+rnd(-.5,.5),0,rnd(-.3,.3));w.spn.add(sp)}}
   if(this.isP&&state!=='attract')feed(lv===1?'Pneu crevé !':'Pneu arraché !',1)}
- loseWheel(k){this.lost[k]=true;this.lostN++;let first=true;for(const w of this.wheels)if(w.k===k){w.lost=true;if(first){detach(w.piv,this,this.T.wr,true);first=false}else w.piv.visible=false}
+ loseWheel(k,inx,inz,dv){this.lost[k]=true;this.lostN++;let first=true;for(const w of this.wheels)if(w.k===k){w.lost=true;if(first){first=false;let kick=null;
+   if(dv>0){const[wx,wy,wz]=this.w2(w.piv.position.x,this.T.wr,w.piv.position.z),l=Math.hypot(inx,inz);kick=kickV(this,inx,inz,dv,1.1);tearFx(wx,wy,wz,l>.1?-inx/l:0,l>.1?0:1,l>.1?-inz/l:0,1.1,.1)}
+   detach(w.piv,this,this.T.wr,true,kick)}else w.piv.visible=false}
   this.sag.p+=k<2?.06:-.05;this.sag.r+=k%2===0?-.07:.07;if(this.isP&&state!=='attract')feed('Roue arrachée !',1);crash(9,this.x,this.z,false)}
  die(dq){if(!this.alive)return;this.alive=false;this.hp=0;this.deadT=simT;setTimeout(()=>{if(!this.paint)return;(this.nq||(this.nq=new Set()));for(let z=0;z<4;z++)this.glass(z,1);if(AU.C)crash(6,this.x,this.z,false)},rnd(1200,2600));
   const by=this.lastBy&&simT-this.lastByT<5&&this.lastBy!==this?this.lastBy:null;if(by&&!dq)by.kills++;STATS[dq?'dq':'ko']=(STATS[dq?'dq':'ko']||0)+1;
@@ -2182,6 +2201,7 @@ function rules(){let al=0,last=null;
 function phys(dt){simT+=dt;if(state==='play')matchT+=dt;
  for(const c of cars){if(c.remote)continue;if(c.isP){if(state==='play'||state==='count')readPlayer(c,dt);else{c.in.thr=0;c.in.brk=state==='end'?1:0;c.in.st=0;c.in.hb=false}}else c.think(dt)}
  for(const c of cars)if(!c.remote)c.step(dt);
+ for(const c of cars){const h=c.hlv;h[0]=c.vx;h[1]=c.vy;h[2]=c.vz}
  for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const P=cars[i],Q=cars[j];if(P.remote&&Q.remote)continue;const R=P.remote?P:Q.remote?Q:null;if(R){const k=[R.x,R.z,R.vx,R.vz,R.w];collide(P,Q);R.x=k[0];R.z=k[1];R.vx=k[2];R.vz=k[3];R.w=k[4]}else collide(P,Q)}
  for(const c of cars){if(c.remote)continue;walls(c);pillars(c)}
  if(mode==='nawak')nwStep(dt);
