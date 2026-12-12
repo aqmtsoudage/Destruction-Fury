@@ -1624,7 +1624,7 @@ class Car{
   const surf=(mm,tt)=>lerp((1-.3*mm)*lerp(1,T.mudGrip,mm),1.3,tt)*T.grip*(1-WX.wet*(.1+.12*tt));
   let wet=0;for(const p of NW.pud){const d=Math.hypot(this.x-p.x,this.z-p.z);if(d<p.r)wet=Math.max(wet,clamp((p.r-d)/.7,0,1))}if(wet>.5&&!this.inPud&&!air){this.inPud=true;this.w+=(Math.random()<.5?-1:1)*(1.2+spd*.07);splash(this)}else if(wet<.1)this.inPud=false;this.wet=wet;
   const muF=(1-.72*wet)*surf(mF,tF)*((this.lost[0]||this.lost[1])?.5:1)*(TFK[this.tf[0]]+TFK[this.tf[1]])*.5,muR=(1-.72*wet)*surf(mR,tR)*((this.lost[2]||this.lost[3])?.5:1)*(TFK[this.tf[2]]+TFK[this.tf[3]])*.5;
-  const N=m*G*gnd,wb=T.wb,dN=clamp(m*this.axL*this.hcg/wb,-N*.28,N*.28),Nf=N*this.b/wb-dN,Nr=N*this.a/wb+dN,slope=(hgt(fxA,fzA)-hgt(rxA,rzA))/wb;
+  const N=m*G*gnd,wb=T.wb,dN=clamp(m*this.axL*this.hcg/wb,-N*.28,N*.28),Nf=N*this.b/wb-dN,Nr=N*this.a/wb+dN;
   const thr=act?ip.thr:0,brk=act?ip.brk:0;
   if(this.gear>0){if(brk>.1&&thr<.1&&vf<.7)this.gear=-1}else if(thr>.1&&vf>-.7)this.gear=1;
   const drive=this.gear>0?thr:brk,brake=this.gear>0?brk:thr,ratio=(this.gear>0?T.gears[this.gear-1]:T.gears[0]*1.15)*T.fin,rpmW=spd/T.wr*ratio*9.549;
@@ -1645,19 +1645,19 @@ class Car{
   let hbk=1;if(act&&ip.hb){hbk=.3;FxR+=-sgn(vf)*Math.min(capRL*.75,spd*m/dt*.4)}
   if(!this.alive)FxR+=-sgn(vf)*Math.min(capRL*.45,spd*m/dt*.5);
   const crr=.016+.055*this.mud+(this.wd[0]+this.wd[1]+this.wd[2]+this.wd[3])/400*.04+this.lostN*.16+TFR[this.tf[0]]+TFR[this.tf[1]]+TFR[this.tf[2]]+TFR[this.tf[3]];
-  const Fo=-crr*N*clamp(vf/.6,-1,1)-T.cd*vf*spd+((act&&drive<.05)?-vf*m*.3*gnd:0)+Fa-m*G*slope*.9*gnd;
+  const Fo=-crr*N*clamp(vf/.6,-1,1)-T.cd*vf*spd+((act&&drive<.05)?-vf*m*.3*gnd:0)+Fa;
   const cdl=Math.cos(delta),sdl=Math.sin(delta),vrF=vr-this.w*this.a,vrR=vr+this.w*this.b,vlatF=vrF*cdl-vf*sdl,vlonF=vf*cdl+vrF*sdl;
   const capF=Math.sqrt(Math.max(0,capFL*capFL-FxF*FxF))*1.2+gnd,capR=Math.sqrt(Math.max(0,capRL*capRL-FxR*FxR))*hbk*1.2+gnd;
   const FyF=clamp(-Nf*13*Math.atan(vlatF/Math.max(Math.abs(vlonF),3)),-capF,capF),FyR=clamp(-Nr*14*Math.atan(vrR/Math.max(spd,3)),-capR,capR);
   this.slipR=vrR*gnd;
-  const ffx=(fwx*cdl+rgx*sdl)*FxF+(rgx*cdl-fwx*sdl)*FyF,ffz=(fwz*cdl+rgz*sdl)*FxF+(rgz*cdl-fwz*sdl)*FyF,frx=fwx*FxR+rgx*FyR,frz=fwz*FxR+rgz*FyR,hwS=this.W*.42,gX=(hgt(this.x+ch*hwS,this.z-sh*hwS)-hgt(this.x-ch*hwS,this.z+sh*hwS))/(2*hwS),lat=-vr*Math.abs(vr)*T.cd*2+m*G*gX*.9*gnd;this.stun=Math.max(0,this.stun-dt*1.6);
+  const ffx=(fwx*cdl+rgx*sdl)*FxF+(rgx*cdl-fwx*sdl)*FyF,ffz=(fwz*cdl+rgz*sdl)*FxF+(rgz*cdl-fwz*sdl)*FyF,frx=fwx*FxR+rgx*FyR,frz=fwz*FxR+rgz*FyR,lat=-vr*Math.abs(vr)*T.cd*2;this.stun=Math.max(0,this.stun-dt*1.6);
   const fx=ffx+frx+fwx*Fo+rgx*lat,fz=ffz+frz+fwz*Fo+rgz*lat,a=this.a,b=this.b,tq2=(fwz*a*ffx-fwx*a*ffz)+(-fwz*b*frx+fwx*b*frz);
   this.vx+=fx/m*dt;this.vz+=fz/m*dt;this.w+=tq2/this.I*dt;if(this.turbo>0&&!air){this.vx+=fwx*12*dt;this.vz+=fwz*12*dt}
   if(act&&!air&&!ip.hb&&spd>1){const mu=(muF+muR)*.5,wM=mu*G*1.7/Math.max(spd,2.5),wK=clamp(-vf*Math.tan(delta)/wb,-wM,wM),er=Math.abs(wK-this.w);this.w+=(wK-this.w)*Math.min(1,dt*6*(1-.8*this.wet)*clamp(1.4-er*.3,.25,1)*(1-this.spin*.3)*(1-this.stun*.85))}
   let kfx=0,kfz=0;if(!air&&!(act&&ip.hb)){const v2=this.vx*rgx+this.vz*rgz,k=(1-Math.exp(-dt*(act?4.5:2.5)*(1-.85*this.wet)*(1-this.mud*.45)*(1+this.tar*.4)*clamp(1-this.spin*.3,.4,1)*(1-this.stun*.7)))*Math.min(1,gnd);this.vx-=rgx*v2*k;this.vz-=rgz*v2*k;kfx=-rgx*v2*k*m/dt;kfz=-rgz*v2*k*m/dt}
   this.w*=1-(air?.1:.35)*dt;
   this.x+=this.vx*dt;this.z+=this.vz*dt;this.h+=this.w*dt;
-  {const Fl=Fo+T.cd*vf*spd+m*G*slope*.9*gnd,soft=clamp(this.mud+(1-this.tar)*.25,0,1),trip=Math.sign(vr)*m*G*TRIPK*soft*clamp((Math.abs(vr)-4)/8,0,1)*this.hc*Math.min(1,gnd);
+  {const Fl=Fo+T.cd*vf*spd,soft=clamp(this.mud+(1-this.tar)*.25,0,1),trip=Math.sign(vr)*m*G*TRIPK*soft*clamp((Math.abs(vr)-4)/8,0,1)*this.hc*Math.min(1,gnd);
    this.vert(dt,ffx+frx+fwx*Fl+kfx,ffz+frz+fwz*Fl+kfz,trip,act&&air?ip.brk-ip.thr:0)}
   const axw=fx/m,azw=fz/m;this.axL+=(axw*fwx+azw*fwz-this.axL)*.08;this.ayX+=(axw*fwz-azw*fwx-this.ayX)*.08;this.vf=vf;
   if(this.alive&&this.zd[0]>80)this.hp-=dt*.4*(this.zd[0]-80)/20;
@@ -1719,10 +1719,14 @@ class Car{
   const hit=(ox,oy,oz,r,k,c,mu,sc)=>{const wy=Yc+oy-r,g=gWh(this.x+ox,this.z+oz,wy+.3),pen=g-wy;if(pen<=0)return 0;const ry=oy-r,vpx=this.vx+woy*oz-woz*ry,vpy=this.vy+woz*ox-wox*oz,vpz=this.vz+wox*ry-woy*ox;
    let f=(k*pen*(1+pen/.08)-c*vpy)*sc;if(f<=0)return -vpy;const vt=Math.hypot(vpx,vpz),q=mu*f/Math.max(vt,.15),fx=-vpx*q,fz=-vpz*q;
    FX+=fx;FY+=f;FZ+=fz;Fb+=f;TX+=ry*fz-oz*f;TY+=oz*fx-ox*fz;TZ+=ox*f-ry*fx;return -vpy};
-  /* wheels: one spring + damper each, vertical force only (the planar tyre model does the rest) */
-  const kA=m*G/(2*s0*T.wb);
-  for(let k=0;k<4;k++){const wl=this.wl[k],t=this.tf[k],fo=t===1?T.wr*.2:t===2?T.wr*.4:0;off(wl.x,-hc-s0+fo,wl.z);const ox=O[0],oy=O[1],oz=O[2],g=gWh(this.x+ox,this.z+oz,Yc+oy+s0+.3),pen=g-(Yc+oy);WG[k]=g;WC[k]=this.lost[k]?-1:pen;
-   if(this.lost[k]||pen<=0||wf<=0)continue;const kk=kA*(k<2?this.b:this.a),vpy=this.vy+woz*ox-wox*oz;let f=kk*(pen-.085*vpy);if(pen>s0+.13)f+=kk*8*(pen-s0-.13);if(f<=0)continue;f*=wf;FY+=f;Fw+=f;TX-=oz*f;TZ+=ox*f}
+  /* wheels: one spring + damper each; the force acts along the body's up axis (the planar tyre model does the rest).
+     Low speed, like the Godot version: under ~40 km/h the bump stop comes later and softer, and a strap pulls the body back to the ground (0.4 m of droop); nothing above ~68 km/h */
+  const kA=m*G/(2*s0*T.wb),hs=Math.hypot(this.vx,this.vz),lt=clamp((hs-11)/8,0,1),low=1-lt*lt*(3-2*lt),stT=.13+.07*low,stK=8-3*low,teth=2.5*low*clamp((uy-.8)/.12,0,1)*wf,ux=-sr*c2+cr*sp*s2,uz=sr*s2+cr*sp*c2;
+  for(let k=0;k<4;k++){const wl=this.wl[k],t=this.tf[k],fo=t===1?T.wr*.2:t===2?T.wr*.4:0;off(wl.x,-hc-s0+fo,wl.z);const ox=O[0],oy=O[1],oz=O[2],g=gWh(this.x+ox,this.z+oz,Yc+oy+s0+.3),pen=g-(Yc+oy),far=pen<-.4-fo;WG[k]=g;WC[k]=this.lost[k]||far?-1:pen;
+   if(this.lost[k]||wf<=0||far)continue;const kk=kA*(k<2?this.b:this.a),vpy=this.vy+woz*ox-wox*oz;let f;
+   if(pen<=0){f=kk*(pen-.085*vpy)*teth;if(f>=0)continue}
+   else{f=kk*(pen-.085*vpy);if(pen>s0+stT)f+=kk*stK*(pen-s0-stT)-kk*.3*low*vpy;if(f<=0)continue;f*=wf;Fw+=f}
+   const fx=f*ux,fy=f*uy,fz=f*uz;FX+=fx;FY+=fy;FZ+=fz;TX+=oy*fz-oz*fy;TZ+=ox*fy-oy*fx;TY+=oz*fx-ox*fz}
   /* tyres / hubs touching when the car lies on its side, or a bare hub after losing a wheel */
   const kB=m*G/.035,cB=1.1*Math.sqrt(kB*m*.25);
   {const ay=Math.abs(sr*cp),re=Math.sqrt(Math.max(0,1-ay*ay));for(let k=0;k<4;k++){const lost=this.lost[k];if(!lost&&wf>=1)continue;const wl=this.wl[k];off(wl.x,T.wr-hc,wl.z);hit(O[0],O[1],O[2],lost?T.wr*.4*re+.05*ay:T.wr*.92*re+T.ww*.5*ay,kB*.25,cB*.5,lost?.9:.8,lost?1:1-wf)}}
@@ -1858,7 +1862,7 @@ class Car{
   v.pv+=((tp-v.p)*70-v.pv*9)*d;v.p=clamp(v.p+v.pv*d,-.25,.25);v.rv+=((tr-v.r)*60-v.rv*8)*d;v.r=clamp(v.r+v.rv*d,-.25,.25);v.yv+=(-v.y*90-v.yv*10)*d;v.y=clamp(v.y+v.yv*d,-.15,.25);
   this.tilt.rotation.x=v.p;this.tilt.rotation.z=v.r;this.tilt.position.y=v.y;
   const spinV=this.alive?this.spin*14*(this.gear>0?this.in.thr:-this.in.brk):0;this.wa+=(this.vf/this.T.wr+spinV)*dt;
-  const s0=this.s0,kq=Math.min(1,dt*30);for(const w of this.wheels){if(w.lost)continue;const cq=this.wc[w.k],tq=cq<0?-s0:clamp(cq-s0,-s0,.14);w.sy=(w.sy||0)+(tq-(w.sy||0))*kq;w.piv.position.y=w.y0+w.sy;w.spn.rotation.x=this.wa;w.piv.rotation.y=w.front?-this.delta:0;const dm=this.wd[w.k];w.piv.rotation.z=dm>45?-w.side*(dm-45)/55*.26:0}
+  const s0=this.s0,kq=Math.min(1,dt*30);for(const w of this.wheels){if(w.lost)continue;const cq=this.wc[w.k],tq=cq<=-.99?-s0:clamp(cq-s0,-s0-.12,.14);w.sy=(w.sy||0)+(tq-(w.sy||0))*kq;w.piv.position.y=w.y0+w.sy;w.spn.rotation.x=this.wa;w.piv.rotation.y=w.front?-this.delta:0;const dm=this.wd[w.k];w.piv.rotation.z=dm>45?-w.side*(dm-45)/55*.26:0}
   if(this.alive)this.dirt=Math.min(1,this.dirt+dt*(HQ?1.8:1)*(Math.hypot(this.vx,this.vz)*this.mud*.004+this.spin*this.mud*.03));
   this.paint.color.copy(WHITE);this.paint.userData.u.uDr.value.x=this.dirt;if(!this.alive)this.paint.color.lerp(BURNC,Math.min(1,(simT-this.deadT)/7));this.pMat.color.copy(this.paint.color);this.paint.roughness=this.pMat.roughness=(this.fury?.7:.38)+this.dirt*.1;
   if(this.loose.length){const sp=Math.hypot(this.vx,this.vz),kk=Math.min(1,sp/8+.25);for(const p of this.loose){if(p.done)continue;const L=p.lo;L.t+=dt;const a=L.b+L.a*Math.sin(L.t*L.f)*kk+(L.k==='hood'?Math.min(.5,sp*.02):0);
@@ -1925,14 +1929,28 @@ function collide(P,Q){const dx=Q.x-P.x,dz=Q.z-P.z,rr=P.rad+Q.rad;if(dx*dx+dz*dz>
  if(imp>1.2)impactFx(px,pz,imp,Math.max(P.m,Q.m)>3000)}
 const WPTS=[[1,1],[-1,1],[1,-1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]];
 let TIPK=.35,TRIPK=.3;function tipJ(c,Jx,Jz,ry,k){if(c.remote||!c.Ir)return;const cp=Math.cos(c.pit),ch=Math.cos(c.h),sh=Math.sin(c.h),TX=ry*Jz,TZ=-ry*Jx;c.rw+=(TX*cp*sh+TZ*cp*ch)/c.Ir*k;c.pq+=(TX*ch-TZ*sh)/c.Ip*k}
-function walls(c){const A=axesOf(c),hl=c.L/2,hw=c.W/2;
- for(const[sx,sz]of WPTS){const ox=A.xx*hw*sx+A.fx*hl*sz,oz=A.xz*hw*sx+A.fz*hl*sz,px=c.x+ox,pz=c.z+oz,s=A3?psdf(px,pz,c):sdf(px,pz);if(s<=0)continue;
-  const[nx,nz]=A3?psdfN(px,pz,c):sdfN(px,pz);c.x-=nx*s;c.z-=nz*s;const vx=c.vx+c.w*oz,vz=c.vz-c.w*ox,vn=vx*nx+vz*nz,vt=-vx*nz+vz*nx;
+function walls(c){const A=axesOf(c),hl=c.L/2,hw=c.W/2,K=[];
+ for(const[sx,sz]of WPTS){const ox=A.xx*hw*sx+A.fx*hl*sz,oz=A.xz*hw*sx+A.fz*hl*sz,s=A3?psdf(c.x+ox,c.z+oz,c):sdf(c.x+ox,c.z+oz);if(s<=0)continue;
+  const[nx,nz]=A3?psdfN(c.x+ox,c.z+oz,c):sdfN(c.x+ox,c.z+oz);K.push({ox,oz,nx,nz})}
+ if(!K.length)return;
+ /* like the Godot version: every point is pushed out, then all the contacts are solved together (no order effect: a head-on hit stays straight, no spin), the wall's friction also holds the car vertically (it does not climb the wall) and the hit absorbs the pitch and roll rates (no rear-up) */
+ for(const k of K){const s=A3?psdf(c.x+k.ox,c.z+k.oz,c):sdf(c.x+k.ox,c.z+k.oz);if(s>0){c.x-=k.nx*s;c.z-=k.nz*s}}
+ const m=c.m,I=c.I;let vm=0,kb=null;
+ for(const k of K){const vx=c.vx+c.w*k.oz,vz=c.vz-c.w*k.ox;k.px=c.x+k.ox;k.pz=c.z+k.oz;k.vn0=vx*k.nx+vz*k.nz;k.vt0=-vx*k.nz+vz*k.nx;
+  k.tx=-k.nz;k.tz=k.nx;k.cr=k.oz*k.nx-k.ox*k.nz;k.ct=k.oz*k.tx-k.ox*k.tz;k.Kn=1/m+k.cr*k.cr/I;k.Kt=1/m+k.ct*k.ct/I;
+  k.ew=.2-.14*Math.min(1,k.vn0/16);k.jn=k.jt=k.jv=0;if(k.vn0>vm){vm=k.vn0;kb=k}}
+ for(let it=0;it<10;it++)for(const k of K){if(k.vn0<=0)continue;
+  let vx=c.vx+c.w*k.oz,vz=c.vz-c.w*k.ox;const jn=Math.max(0,k.jn+(vx*k.nx+vz*k.nz+k.ew*k.vn0)/k.Kn),dn=jn-k.jn;k.jn=jn;
+  c.vx-=k.nx*dn/m;c.vz-=k.nz*dn/m;c.w-=k.cr*dn/I;
+  vx=c.vx+c.w*k.oz;vz=c.vz-c.w*k.ox;const jt=clamp(k.jt-(-vx*k.nz+vz*k.nx)/k.Kt,-.3*k.jn,.3*k.jn),dt=jt-k.jt;k.jt=jt;
+  c.vx+=k.tx*dt/m;c.vz+=k.tz*dt/m;c.w+=k.ct*dt/I;
+  const jv=clamp(k.jv-c.vy*m,-1.05*k.jn,1.05*k.jn);c.vy+=(jv-k.jv)/m;k.jv=jv}
+ for(const k of K){const vt=k.vt0;
   if(c.isFocus)AU.scr=Math.max(AU.scr,Math.abs(vt)*.8);
-  if(Math.abs(vt)>4&&Math.random()<.5)PSY.spark.emit(px,rnd(.2,.7),pz,-nz*vt*.4+rnd(-1,1),rnd(1,3),nx*vt*.4+rnd(-1,1),rnd(.2,.45),rnd(.05,.1),0,1,.7,.3,1,9.8);
-  if(vn<=0)continue;const cr=oz*nx-ox*nz,ew=.2-.14*Math.min(1,vn/16),j=(1+ew)*vn/(1/c.m+cr*cr/c.I);c.vx-=nx*j/c.m;c.vz-=nz*j/c.m;c.w-=cr*j/c.I;tipJ(c,-nx*j,-nz*j,clamp(c.T.ride+.45-c.hc,-.3,.3),.35);
-  const tx=-nz,tz=nx,ct=oz*tx-ox*tz,jt=clamp(-vt/(1/c.m+ct*ct/c.I),-.4*j,.4*j);c.vx+=tx*jt/c.m;c.vz+=tz*jt/c.m;c.w+=ct*jt/c.I;
-  if(!(c.turbo>0))c.hurt(px,pz,-nx,-nz,.5*j*vn*(1-ew)+.3*Math.abs(jt*vt),null,true,j);if(c.isFocus&&vn>4)cam.shake=Math.min(.6,vn*.03);if(c.isP)c.maxHit=Math.max(c.maxHit,vn*3.6);if(vn>1.5)impactFx(px,pz,vn,true)}}
+  if(Math.abs(vt)>4&&Math.random()<.5)PSY.spark.emit(k.px,rnd(.2,.7),k.pz,-k.nz*vt*.4+rnd(-1,1),rnd(1,3),k.nx*vt*.4+rnd(-1,1),rnd(.2,.45),rnd(.05,.1),0,1,.7,.3,1,9.8);
+  if(k.vn0>0&&!(c.turbo>0))c.hurt(k.px,k.pz,-k.nx,-k.nz,.5*k.jn*k.vn0*(1-k.ew)+.3*Math.abs(k.jt*vt),null,true,k.jn)}
+ if(vm>0){const f=Math.exp(-1.4*clamp((vm-1)/11,0,1));c.pq*=f;c.rw*=f;
+  if(c.isFocus&&vm>4)cam.shake=Math.min(.6,vm*.03);if(c.isP)c.maxHit=Math.max(c.maxHit,vm*3.6);if(vm>1.5)impactFx(kb.px,kb.pz,vm,true)}}
 function pillars(c){if(!A3)return;const A=axesOf(c),hl=c.L/2,hw=c.W/2;
  for(const[px,pz,ph]of PILLARS){if(c.y>ph-1.2)continue;const dx=px-c.x,dz=pz-c.z;if(dx*dx+dz*dz>(c.rad+1)**2)continue;
   const lx=dx*A.xx+dz*A.xz,lz=dx*A.fx+dz*A.fz,cx=clamp(lx,-hw,hw),cz=clamp(lz,-hl,hl),ex=lx-cx,ez=lz-cz,d=Math.hypot(ex,ez);if(d>=.7)continue;
