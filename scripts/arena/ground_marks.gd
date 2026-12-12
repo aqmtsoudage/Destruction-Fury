@@ -21,7 +21,7 @@ const FLAT_DT := 0.4          # touffes couchées (tuftUpd du jeu web)
 var arena: Arena
 var col_tex: DrawableTexture2D
 var bump_tex: DrawableTexture2D
-var gs := 12.0                # pixels par mètre de la peinture
+var gs := 12.0                # pixels par mètre de la peinture (24 en xHigh sur ordinateur)
 var gw := 0
 var gh := 0
 var ox := 0.0
@@ -38,6 +38,8 @@ var flat_img: Image
 var flat_tex: ImageTexture
 
 var _mat: ShaderMaterial
+var _up: ShaderMaterial       # agrandissement bicubique des images précalculées (xHigh)
+var _fine := false
 var _src: ImageTexture
 var _pts := PackedVector4Array()
 var _cols := PackedVector4Array()
@@ -64,6 +66,14 @@ func setup(p_arena: Arena) -> void:
 	name = "Traces"
 	var d := arena.data
 	gs = 9.0 if arena.kind == Arena.STADE_XL else 12.0
+	# xHigh sur ordinateur : peinture deux fois plus fine (traces, lignes et texte plus nets). Les
+	# images précalculées sont agrandies par un filtre bicubique (ground_up.gdshader). Pas dans le
+	# navigateur : la mémoire d'un téléphone n'y suffirait pas.
+	_fine = Quality.xq() and not OS.has_feature("web")
+	if _fine:
+		gs *= 2.0
+		_up = ShaderMaterial.new()
+		_up.shader = preload("res://shaders/ground_up.gdshader")
 	ox = d.origin_x
 	oz = d.origin_z
 	cw = d.cells_x
@@ -102,7 +112,7 @@ func setup(p_arena: Arena) -> void:
 func _drawable(src: Texture2D) -> DrawableTexture2D:
 	var t := DrawableTexture2D.new()
 	t.setup(gw, gh, DrawableTexture2D.DRAWABLE_FORMAT_RGBA8, Color.BLACK, true)
-	t.blit_rect(Rect2i(0, 0, gw, gh), src, Color.WHITE, 0, null)
+	t.blit_rect(Rect2i(0, 0, gw, gh), src, Color.WHITE, 0, _up)
 	t.generate_mipmaps()
 	return t
 
@@ -113,7 +123,7 @@ func clear() -> void:
 	var f: String = Arena.FILES[arena.kind]
 	for p in [[col_tex, "c"], [bump_tex, "b"]]:
 		var t: DrawableTexture2D = p[0]
-		t.blit_rect(Rect2i(0, 0, gw, gh), load("res://assets/arenas/ground/%s_%s.webp" % [f, p[1]]), Color.WHITE, 0, null)
+		t.blit_rect(Rect2i(0, 0, gw, gh), load("res://assets/arenas/ground/%s_%s.webp" % [f, p[1]]), Color.WHITE, 0, _up)
 		t.generate_mipmaps()
 	churn.fill(0.0)
 	rut.fill(0.0)

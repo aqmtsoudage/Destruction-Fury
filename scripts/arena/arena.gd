@@ -215,6 +215,7 @@ func _build_ground() -> void:
 	mat.set_shader_parameter("g_origin", Vector2(data.origin_x, data.origin_z))
 	mat.set_shader_parameter("g_size", Vector2(data.cells_x, data.cells_z))
 	mat.set_shader_parameter("hq", Quality.hq())
+	mat.set_shader_parameter("xq", Quality.xq())     # xHigh : détail du sol en pavage hexagonal
 	mat.set_shader_parameter("sand", 1.0 if kind == DOME else 0.0)     # le Dôme est en terre battue
 	# Réglage Textures : détail de l'atlas 1K, 2K ou 4K, ou détail procédural (« Simples »).
 	var tx := clampi(Quality.value("tx"), 0, 3)
