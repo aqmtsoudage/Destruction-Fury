@@ -300,7 +300,12 @@ func _add_box(size: Vector3, pos: Vector3) -> void:
 
 
 func _build_model() -> void:
-	var scene: PackedScene = load("res://assets/vehicles/%s.glb" % type_id)
+	# xHigh : maillages haute définition (Blender, export XQ=1 : caisse subdivisée, pièces plus fines).
+	var path := "res://assets/vehicles/%s.glb" % type_id
+	var xq_path := "res://assets/vehicles/xq/%s.glb" % type_id
+	if Quality.xq() and ResourceLoader.exists(xq_path):
+		path = xq_path
+	var scene: PackedScene = load(path)
 	model = scene.instantiate()
 	add_child(model)
 	# Peinture, carrosserie déformable, pièces détachables, vitres (voir car_damage.gd).

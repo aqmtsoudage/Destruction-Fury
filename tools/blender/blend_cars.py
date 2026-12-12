@@ -12,6 +12,8 @@ WHICH=args[0].split(',') if args else ['rc']
 SPP=int(os.environ.get('SPP','40'));RX=int(os.environ.get('RX','900'))
 EXPORT=os.environ.get('EXPORT')=='1'
 XQX=os.environ.get('XQ')=='1'   # export haute définition (xHigh du jeu web)
+QM=2 if XQX else 1                # multiplicateur de résolution des pièces rondes en XQ
+XQS=int(os.environ.get('XQS','2'))  # niveaux de subdivision de la caisse en XQ
 
 # ---------------------------------------------------------------- profils : congés (profil de côté) et interpolation monotone
 def lerpf(keys):
@@ -129,11 +131,11 @@ def mesh_from(name,V,F,mats=None,fm=None,smooth=True):
 def box(name,sx,sy,sz,loc,mat,bev=.01,rot=(0,0,0),seg=None):
     bpy.ops.mesh.primitive_cube_add(size=1,location=loc,rotation=rot);o=bpy.context.object;o.name=name;o.scale=(sx,sy,sz);bpy.ops.object.transform_apply(scale=True,location=False,rotation=False)
     if name in('hl','tl','lamp'):boxuv(o)
-    if bev>0:b=o.modifiers.new('b','BEVEL');b.width=min(bev,min(sx,sy,sz)*.45);b.segments=(seg or (2 if EXPORT and not XQX else 3));b.limit_method='ANGLE'
+    if bev>0:b=o.modifiers.new('b','BEVEL');b.width=min(bev,min(sx,sy,sz)*.45);b.segments=(seg*QM if seg else (2 if EXPORT and not XQX else 4 if XQX else 3));b.limit_method='ANGLE'
     o.data.materials.append(mat);bpy.ops.object.shade_smooth();return o
 def cyl(name,r,depth,loc,rot,mat,v=32,bev=0.,seg=None):
-    bpy.ops.mesh.primitive_cylinder_add(radius=r,depth=depth,location=loc,rotation=rot,vertices=v);o=bpy.context.object;o.name=name;o.data.materials.append(mat)
-    if bev>0:b=o.modifiers.new('b','BEVEL');b.width=min(bev,r*.45,depth*.45);b.segments=(seg or (2 if EXPORT and not XQX else 3));b.limit_method='ANGLE'
+    bpy.ops.mesh.primitive_cylinder_add(radius=r,depth=depth,location=loc,rotation=rot,vertices=int(v*QM));o=bpy.context.object;o.name=name;o.data.materials.append(mat)
+    if bev>0:b=o.modifiers.new('b','BEVEL');b.width=min(bev,r*.45,depth*.45);b.segments=(seg*QM if seg else (2 if EXPORT and not XQX else 4 if XQX else 3));b.limit_method='ANGLE'
     bpy.ops.object.shade_smooth();return o
 def rod(name,a,b,r,mat,v=12):
     a=Vector(a);b=Vector(b);d=b-a;o=cyl(name,r,d.length,(a+b)/2,(0,0,0),mat,v);o.rotation_mode='QUATERNION';o.rotation_quaternion=Vector((0,0,1)).rotation_difference(d.normalized());return o
@@ -289,6 +291,20 @@ class Hull:
         for p in o.data.polygons:p.use_smooth=True
         return o
 
+def subdiv_body(o):
+    """XQ : caisse lissée par subdivision (Catmull-Clark) ; arêtes vives conservées par plis (bords de vitres, arêtes > 55°, lèvres d'ailes)"""
+    bm=bmesh.new();bm.from_mesh(o.data);cr=bm.edges.layers.float.get('crease_edge') or bm.edges.layers.float.new('crease_edge')
+    for e in bm.edges:
+        lf=e.link_faces
+        if len(lf)!=2:e[cr]=1.;continue
+        if lf[0].material_index!=lf[1].material_index:e[cr]=1.
+        elif e.calc_face_angle(0)>math.radians(55):e[cr]=.85
+    bm.to_mesh(o.data);bm.free()
+    m=o.modifiers.new('sub','SUBSURF');m.levels=m.render_levels=XQS;m.quality=3;m.uv_smooth='NONE'
+    bpy.context.view_layer.objects.active=o
+    with bpy.context.temp_override(object=o,active_object=o):bpy.ops.object.modifier_apply(modifier='sub')
+    for p in o.data.polygons:p.use_smooth=True
+
 # ---------------------------------------------------------------- roues (rendu d'essai seulement : le jeu ajoute les siennes)
 def wheel(x,y,r,wd,side,TM,RM,dark):
     seg=48;c=min(.08,r*.2);r0=r*.6;prof=[(r0,-wd/2,0)]
@@ -339,6 +355,7 @@ def build(S):
     # fonctions en u (comme avant) pour l'intérieur, les métadonnées et les détails
     S['F']=dict(top=lambda u:float(H.top(X(S,u))),belt=lambda u:float(H.belt(X(S,u))),bot=lambda u:float(H.bot(X(S,u))),wid=lambda u:float(H.wid(X(S,u))))
     body=H.build([PA,GL,TR]);S['body']=body
+    if XQX and XQS>0:subdiv_body(body)
     if not EXPORT:
         for x in axles:
             for side in(1,-1):wheel(x,side*S['wy'],wr,ww,side,TM,RM,DK)
@@ -380,6 +397,7 @@ def loft_rings(name,rings,mat,caps=True,smooth=True):
     if caps:F.append(tuple(range(M-1,-1,-1)));F.append(tuple((len(R)-1)*M+j for j in range(M)))
     return solid(name,V,F,mat,smooth)
 def lathe(name,prof,mat,c,axis='x',seg=20,closed=None):
+    seg=int(seg*QM)
     """surface de révolution : prof [(rayon,décalage axial)] autour de l'axe passant par c ; ouverte -> normales orientées côté extérieur du 1er segment"""
     V=[];F=[];n=len(prof)
     for i in range(seg):
@@ -410,7 +428,7 @@ def planuv(o,axis=0,sub=None):
             uv.data[li].uv=(u,v)
 def lens_round(name,x,y,z,r,depth,mat,fwd=1,v=20):
     """disque d'optique d'axe x (face visible vers fwd) : UV planes pour la texture de phare ou de feu"""
-    me=bpy.data.meshes.new(name);V=[];F=[];n=v
+    me=bpy.data.meshes.new(name);V=[];F=[];n=int(v*QM)
     for k in(0,1):
         for i in range(n):
             ph=2*math.pi*i/n;V.append((x-fwd*depth*k,y+r*math.cos(ph),z+r*math.sin(ph)))
@@ -487,6 +505,7 @@ def exhaust(x,y,z,r,ln,mat,mat_in,fwd=-1,name='exh'):
     prof=[(r,0),(r,fwd*ln),(r*.78,fwd*ln),(r*.78,fwd*ln*.35)]
     return lathe(name,prof,mat,(x,y,z),'x',16)
 def contour(S,z,end='f',off=.0,stop=None,n=26,phim=88,xc=.4):
+    n=int(n*QM)
     """contour de la caisse à la hauteur z autour du bout avant ('f') ou arrière ('r') : points P (n,3) du côté -y au côté +y, normales N (n,2)"""
     L=S['L'];sg=1 if end=='f' else -1;Cx=sg*(L/2-xc);body=S['body'];pts=[]
     for k in range(n):
@@ -553,6 +572,7 @@ def sweepf(name,P,A,B,prof,mat,caps=True):
     return solid(name,V,F,mat)
 FLARE=[(-.012,-.004),(.014,-.004),(.028,.012),(.028,.05),(.014,.066),(-.012,.064)]
 def arch_trim(S,name,xa,side,mat,prof=None,sc=1.,n=22,a0=-4,a1=184,dz=0.,obj=None,zb=None,R=None,zat=None):
+    n=int(n*QM)
     """moulure d'arche de roue : suit le contour elliptique du passage de roue (surface de l'objet obj, par défaut la caisse)"""
     ar=[a for a in S['arches'] if abs(a[0]-xa)<1e-6]
     R=R or ar[0][1];zat=zat or ar[0][2];zb=float(S['H'].bot(xa)) if zb is None else zb;h0=zat-zb
