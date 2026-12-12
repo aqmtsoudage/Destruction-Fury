@@ -7,6 +7,9 @@
 //   couleur moyenne de chaque case (uPM), répété tous les mètres (1,5 m pour la boue) avec un
 //   second échantillon tourné, fondu entre 28 et 80 m ; le canal bleu de l'atlas normal est la
 //   rugosité ;
+// - xHigh (xq) : pavage hexagonal du détail (psx) : chaque hexagone montre l'atlas décalé au
+//   hasard et tourné, avec un fondu aux frontières, au lieu des deux échantillons répétés
+//   toutes les cases (le damier de la boue et de l'herbe disparaît) ;
 // - réglage Textures « Simples » : détail procédural (textures GDET et ADET du jeu web) ;
 // - pluie : sol assombri et lisse, flaques, ronds de gouttes (×2,6).
 // Les textures chargées par three.js sont retournées (flipY) : fy() remet leurs coordonnées
@@ -21,6 +24,7 @@ uniform vec2 g_origin = vec2(77.0, 52.0);    // le sol va de -g_origin à g_size
 uniform vec2 g_size = vec2(154.0, 104.0);
 uniform bool hq = true;                       // matériaux High et xHigh (GHQ du jeu web)
 uniform bool pbr = true;                      // atlas chargé (Textures 1K, 2K ou 4K)
+uniform bool xq = false;                      // matériaux xHigh : détail de l'atlas sans répétition
 uniform float sand = 0.0;                     // Dôme : la boue prend la case « sable »
 uniform sampler2D atlas_albedo : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D atlas_normal : filter_linear_mipmap_anisotropic, repeat_disable;
@@ -82,6 +86,86 @@ void ps(float w, vec2 o, float t, vec3 pm, vec2 q1, vec2 q2, vec2 dx1, vec2 dy1,
 	}
 }
 
+// ---- xHigh : pavage hexagonal (Mikkelsen, « Practical Real-Time Hex-Tiling », 2022) ----
+// Le plan est coupé en triangles ; chaque sommet porte un décalage et une rotation au hasard
+// de la case de l'atlas. Un point lit la case depuis les 3 sommets de son triangle et fond les
+// trois lectures (poids^7 : fondu étroit, le contraste du détail est conservé). Les normales
+// de détail sont retournées avec la rotation. Les dérivées sont passées à textureGrad (pas de
+// couture).
+const float HX_EXP = 7.0;
+
+vec2 hx_hash(vec2 v) {
+	return fract(sin(vec2(dot(v, vec2(127.1, 311.7)), dot(v, vec2(269.5, 183.3)))) * 43758.5453);
+}
+
+// Triangle du pavage : poids barycentriques w et numéros v1, v2, v3 de ses 3 sommets.
+void hx_grid(vec2 st, out vec3 w, out vec2 v1, out vec2 v2, out vec2 v3) {
+	st *= 3.4641016;                                    // 2 * racine de 3
+	vec2 sk = vec2(st.x, 1.15470054 * st.y - 0.57735027 * st.x);
+	vec2 id = floor(sk);
+	vec3 t = vec3(fract(sk), 0.0);
+	t.z = 1.0 - t.x - t.y;
+	float s = step(0.0, -t.z);
+	float s2 = 2.0 * s - 1.0;
+	w = max(vec3(-t.z * s2, s - t.y * s2, s - t.x * s2), vec3(0.0));
+	v1 = id + vec2(s);
+	v2 = id + vec2(s, 1.0 - s);
+	v3 = id + vec2(1.0 - s, s);
+}
+
+// Centre d'un sommet du pavage (dans la même échelle que st).
+vec2 hx_cen(vec2 v) {
+	return vec2(v.x + 0.5 * v.y, v.y / 1.15470054) / 3.4641016;
+}
+
+// Une lecture (un sommet) : albedo et normale (retournée de la rotation), pondérées par wt.
+// Toujours exécutée pour les 3 sommets : une lecture sautée quand son poids est faible
+// (branchement différent d'un pixel à l'autre) dessinait des points sombres le long des arêtes.
+void hx_tap(vec2 v, float wt, vec2 st, vec2 dsx, vec2 dsy, vec2 o, float h, inout vec3 al, inout vec3 nr) {
+	vec2 rnd = hx_hash(v);
+	vec2 hh = hx_hash(v + 17.3);
+	float a = (hh.x * 2.0 - 1.0) * 3.14159265;
+	float c = cos(a), s = sin(a);
+	mat2 r = mat2(vec2(c, s), vec2(-s, c));
+	// Un hexagone sur deux montre la case agrandie 2,3 fois (comme le second échantillon du
+	// détail ordinaire) : le détail reste lisible de loin et la taille des brins varie.
+	float zm = mix(1.0, 0.43, step(0.5, hh.y));
+	vec2 cen = hx_cen(v);
+	vec2 u = (r * (st - cen) + cen) * zm + rnd;
+	vec2 k = vec2(1.0, -1.0) * 0.4921875;
+	vec2 gx = (r * dsx) * k * zm;
+	vec2 gy = (r * dsy) * k * zm;
+	vec2 uv = a_uv(u, o, h * zm);
+	vec3 n = textureGrad(atlas_normal, uv, gx, gy).rgb;
+	vec2 tn = n.rg * 2.0 - 1.0;
+	tn = vec2(c * tn.x + s * tn.y, -s * tn.x + c * tn.y);
+	al += wt * textureGrad(atlas_albedo, uv, gx, gy).rgb;
+	nr += wt * vec3(tn * 0.5 + 0.5, n.b);
+}
+
+// Une case de l'atlas en pavage hexagonal (équivalent de ps()).
+void psx(float w, vec2 o, float t, vec3 pm, vec2 p, vec2 dpx, vec2 dpy,
+		inout vec3 al_s, inout vec3 nr_s, inout float ws) {
+	if (w > 0.01) {
+		vec2 st = p / t;
+		vec2 dsx = dpx / t, dsy = dpy / t;
+		vec2 k = vec2(1.0, -1.0) * 0.4921875;
+		float h = min(max(length(dsx * k), length(dsy * k)), 0.24);
+		vec3 hw;
+		vec2 v1, v2, v3;
+		hx_grid(st, hw, v1, v2, v3);
+		vec3 wt = pow(hw, vec3(HX_EXP));
+		wt /= wt.x + wt.y + wt.z;
+		vec3 al = vec3(0.0), nr = vec3(0.0);
+		hx_tap(v1, wt.x, st, dsx, dsy, o, h, al, nr);
+		hx_tap(v2, wt.y, st, dsx, dsy, o, h, al, nr);
+		hx_tap(v3, wt.z, st, dsx, dsy, o, h, al, nr);
+		al_s += w * pow(al, vec3(2.2)) / pm;
+		nr_s += w * nr;
+		ws += w;
+	}
+}
+
 // Fissures du goudron (cellules de Voronoï, HQ).
 float cracks(vec2 p) {
 	vec2 cp = p * 0.55, ci = floor(cp), cf = fract(cp);
@@ -116,15 +200,23 @@ void fragment() {
 	float dist = length(VERTEX);
 	if (pbr) {
 		float fdd = 1.0 - smoothstep(28.0, 80.0, dist);
-		vec2 q1 = p, q2 = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * p * 0.43 + 0.37;
-		vec2 dx1 = dFdx(q1), dy1 = dFdy(q1), dx2 = dFdx(q2), dy2 = dFdy(q2);
-		float bl = smoothstep(0.25, 0.75, vn2(p * 0.09 + 3.0));
 		vec3 al_s = vec3(0.0), nr_s = vec3(0.0);
 		float ws = 0.0;
-		ps(gr, vec2(0.0, 0.5), 1.0, PM0, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
-		ps(v_tar, vec2(0.5, 0.5), 1.0, PM1, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
-		ps(md * (1.0 - sand), vec2(0.0, 0.0), 1.5, PM2, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
-		ps(md * sand, vec2(0.5, 0.0), 1.0, PM3, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+		if (xq) {
+			vec2 dpx = dFdx(p), dpy = dFdy(p);
+			psx(gr, vec2(0.0, 0.5), 1.0, PM0, p, dpx, dpy, al_s, nr_s, ws);
+			psx(v_tar, vec2(0.5, 0.5), 1.0, PM1, p, dpx, dpy, al_s, nr_s, ws);
+			psx(md * (1.0 - sand), vec2(0.0, 0.0), 1.5, PM2, p, dpx, dpy, al_s, nr_s, ws);
+			psx(md * sand, vec2(0.5, 0.0), 1.0, PM3, p, dpx, dpy, al_s, nr_s, ws);
+		} else {
+			vec2 q1 = p, q2 = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * p * 0.43 + 0.37;
+			vec2 dx1 = dFdx(q1), dy1 = dFdy(q1), dx2 = dFdx(q2), dy2 = dFdy(q2);
+			float bl = smoothstep(0.25, 0.75, vn2(p * 0.09 + 3.0));
+			ps(gr, vec2(0.0, 0.5), 1.0, PM0, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+			ps(v_tar, vec2(0.5, 0.5), 1.0, PM1, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+			ps(md * (1.0 - sand), vec2(0.0, 0.0), 1.5, PM2, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+			ps(md * sand, vec2(0.5, 0.0), 1.0, PM3, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+		}
 		al_s /= max(ws, 0.001);
 		nr_s /= max(ws, 0.001);
 		g_pn = (nr_s.rg * 2.0 - 1.0) * fdd;
