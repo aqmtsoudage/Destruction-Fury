@@ -11,6 +11,7 @@ args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 WHICH=args[0].split(',') if args else ['rc']
 SPP=int(os.environ.get('SPP','40'));RX=int(os.environ.get('RX','900'))
 EXPORT=os.environ.get('EXPORT')=='1'
+XQX=os.environ.get('XQ')=='1'   # export haute définition (xHigh du jeu web)
 
 # ---------------------------------------------------------------- profils : congés (profil de côté) et interpolation monotone
 def lerpf(keys):
@@ -128,11 +129,11 @@ def mesh_from(name,V,F,mats=None,fm=None,smooth=True):
 def box(name,sx,sy,sz,loc,mat,bev=.01,rot=(0,0,0),seg=None):
     bpy.ops.mesh.primitive_cube_add(size=1,location=loc,rotation=rot);o=bpy.context.object;o.name=name;o.scale=(sx,sy,sz);bpy.ops.object.transform_apply(scale=True,location=False,rotation=False)
     if name in('hl','tl','lamp'):boxuv(o)
-    if bev>0:b=o.modifiers.new('b','BEVEL');b.width=min(bev,min(sx,sy,sz)*.45);b.segments=(seg or (2 if EXPORT else 3));b.limit_method='ANGLE'
+    if bev>0:b=o.modifiers.new('b','BEVEL');b.width=min(bev,min(sx,sy,sz)*.45);b.segments=(seg or (2 if EXPORT and not XQX else 3));b.limit_method='ANGLE'
     o.data.materials.append(mat);bpy.ops.object.shade_smooth();return o
 def cyl(name,r,depth,loc,rot,mat,v=32,bev=0.,seg=None):
     bpy.ops.mesh.primitive_cylinder_add(radius=r,depth=depth,location=loc,rotation=rot,vertices=v);o=bpy.context.object;o.name=name;o.data.materials.append(mat)
-    if bev>0:b=o.modifiers.new('b','BEVEL');b.width=min(bev,r*.45,depth*.45);b.segments=(seg or (2 if EXPORT else 3));b.limit_method='ANGLE'
+    if bev>0:b=o.modifiers.new('b','BEVEL');b.width=min(bev,r*.45,depth*.45);b.segments=(seg or (2 if EXPORT and not XQX else 3));b.limit_method='ANGLE'
     bpy.ops.object.shade_smooth();return o
 def rod(name,a,b,r,mat,v=12):
     a=Vector(a);b=Vector(b);d=b-a;o=cyl(name,r,d.length,(a+b)/2,(0,0,0),mat,v);o.rotation_mode='QUATERNION';o.rotation_quaternion=Vector((0,0,1)).rotation_difference(d.normalized());return o
@@ -203,7 +204,7 @@ class Hull:
     def stations(s):
         S=s.S;x0,x1=s.x0,s.x1;xs=np.linspace(x0,x1,2501)
         d2=lambda f:np.abs(np.gradient(np.gradient(f(xs),xs),xs))
-        rho=1/S.get('ds',.16)+1.3*np.minimum(d2(s.top),14)+2.2*np.minimum(d2(s.wid),4)+.6*np.minimum(d2(s.belt),6)
+        k=2.2 if XQX else 1.;rho=k/S.get('ds',.16)+k*(1.3*np.minimum(d2(s.top),14)+2.2*np.minimum(d2(s.wid),4)+.6*np.minimum(d2(s.belt),6))
         c=np.concatenate([[0],np.cumsum(.5*(rho[1:]+rho[:-1])*np.diff(xs))]);N=max(4,int(round(c[-1])))
         A=list(np.interp(np.linspace(0,c[-1],N+1),c,xs))
         F=[x0,x0+.012,x0+.032,x0+.06,x1,x1-.012,x1-.032,x1-.06]
@@ -212,7 +213,7 @@ class Hull:
         for xs_ in s.seams:F+=[xs_-s.ge,xs_,xs_+s.ge]
         for a,b in s.sidex+s.screenx:F+=[a,b]
         F=[f for f in F if x0-1e-9<=f<=x1+1e-9];F=sorted(set(round(f,5) for f in F))
-        Fa=np.array(F);keep=[a for a in A if np.min(np.abs(Fa-a))>.04]
+        Fa=np.array(F);keep=[a for a in A if np.min(np.abs(Fa-a))>(.018 if XQX else .04)]
         return sorted(set(F+[round(a,5) for a in keep]))
     # --- maillage
     def build(s,mats):
@@ -316,7 +317,8 @@ def wheel(x,y,r,wd,side,TM,RM,dark):
 GAME={'x4':dict(wb=2.92,cgF=.5,wr=.44,ww=.34),'jp':dict(wb=2.4,cgF=.5,wr=.43,ww=.34),'rd':dict(wb=2.8,cgF=.5,wr=.44,ww=.32),'pk':dict(wb=3.4,cgF=.5,wr=.46,ww=.36),
  'rc':dict(wb=2.72,cgF=.48,wr=.34,ww=.28),'sd':dict(wb=3.05,cgF=.52,wr=.36,ww=.3),'ht':dict(wb=2.5,cgF=.58,wr=.33,ww=.27),'wg':dict(wb=2.75,cgF=.52,wr=.33,ww=.28),
  'tr':dict(wb=4.0,cgF=.46,wr=.54,ww=.38,tandem=1),'dp':dict(wb=4.2,cgF=.5,wr=.58,ww=.42,tandem=1),'tw':dict(wb=3.9,cgF=.47,wr=.52,ww=.38),'bs':dict(wb=4.9,cgF=.5,wr=.5,ww=.34),
- 'mv':dict(wb=2.9,cgF=.55,wr=.33,ww=.28),'ml':dict(wb=3.3,cgF=.5,wr=.47,ww=.38),'ct':dict(wb=4.1,cgF=.47,wr=.54,ww=.38,tandem=1)}
+ 'mv':dict(wb=2.9,cgF=.55,wr=.33,ww=.28),'ml':dict(wb=3.3,cgF=.5,wr=.47,ww=.38),'ct':dict(wb=4.1,cgF=.47,wr=.54,ww=.38,tandem=1),
+ 'sp':dict(wb=2.6,cgF=.42,wr=.33,ww=.3),'mk':dict(wb=3.1,cgF=.5,wr=.82,ww=.62),'mx':dict(wb=4.2,cgF=.5,wr=.58,ww=.42,tandem=1)}
 def X(S,u):LL=S.get('loftL',S['L']);return S.get('loftX',0)-LL/2+u*LL
 ux=X
 def U(S,x):LL=S.get('loftL',S['L']);return (x-(S.get('loftX',0)-LL/2))/LL
@@ -643,13 +645,13 @@ def cut(o,cutter):
 
 # ---------------------------------------------------------------- intérieur, échappements, rendu
 EXH={'rc':None,'sd':('r',.55,.3,2),'ht':('r',-.5,.3,1),'wg':('r',-.55,.3,1),'x4':('r',.6,.5,2),'jp':('r',-.6,.58,1),'rd':('r',-.66,.62,1),'pk':('r',-.72,.64,1),
- 'tr':('s',1.45),'dp':('s',1.55),'tw':('s',.4),'bs':('r',-.8,.45,1),'mv':('r',-.55,.32,1),'ml':('r',.72,.7,1),'ct':('s',1.55)}
+ 'tr':('s',1.45),'dp':('s',1.55),'tw':('s',.4),'bs':('r',-.8,.45,1),'mv':('r',-.55,.32,1),'ml':('r',.72,.7,1),'ct':('s',1.55),'sp':('r',.32,.34,2),'mk':('r',-.6,1.62,1),'mx':('s',1.55)}
 def interior(S,m):
     vid=S['id'];L=S['L'];F=S['F'];top=F['top'];belt=F['belt'];bot=F['bot'];wid=F['wid']
     LL=S.get('loftL',L);x0=S.get('loftX',0)-LL/2;xu=lambda x:min(1,max(0,(x-x0)/LL))
     scr=sorted(S.get('screens',[]),key=lambda ab:ab[0]);fr=scr[-1];xb=ux(S,fr[1])
     SEAT=M('seatm',(.05,.048,.046),0,.85);DASH=M('dashm',(.022,.022,.024),0,.55);SUIT=M('suit',(.55,.1,.04),0,.75);HELM=M('helmet',(.8,.79,.75),.1,.22,coat=.8)
-    truck=vid in('tr','dp','tw','bs','ct');xs=xb-(1.25 if not truck else 1.2 if vid=='bs' else 1.0);us=xu(xs);roof=top(us);hw=wid(us)*.98;floor=bot(us)+.1
+    truck=vid in('tr','dp','tw','bs','ct','mx');xs=xb-(1.25 if not truck else 1.2 if vid=='bs' else 1.0);us=xu(xs);roof=top(us);hw=wid(us)*.98;floor=bot(us)+.1
     zh=min(roof-.36,floor+1.25) if vid=='bs' else roof-(.3 if truck else .2)
     yd=hw*.46;zsh=zh-.27;zhip=zh-.8;st=max(floor+.08,zhip-.04)
     xd=xb-.28;box('dash',.5,2*hw*.84,.2,(xd,0,belt(xu(xd))-.07),DASH,.03,seg=1)
@@ -682,7 +684,7 @@ def finish(S,m):
     else:
         x=e[1]+.15;top=S['F']['top'](.5)+.45;cyl('stack',.075,top-1.0,(x,W/2+.08,(top+1.0)/2),(0,0,0),m['CH'],16);cyl('stackb',.03,.3,(x,W/2,1.4),(0,math.pi/2,0),m['CH'],8)
         S['exh']=(x,W/2+.08,top+.08)
-    if S['id'] in('tr','dp','tw','ct'):
+    if S['id'] in('tr','dp','tw','ct','mx'):
         for sd in(1,-1):box('tl',.05,.3,.14,(-L/2+(.04 if S['id'] not in('tr','ct') else -.03),sd*(W/2-.28),1.15 if S['id']!='tr' else 1.25),m['LT'],.012,seg=1)
 
 VIEWDEF={'q':(35,18,1.9),'s':(90,5,1.7),'f':(0,8,1.7),'r':(180,8,1.7),'rq':(145,18,1.9),'t':(90,80,1.6),'qh':(35,38,1.9),'sq':(35,6,1.7),'fq2':(-35,18,1.9),'rq2':(-145,18,1.9),'qc':(30,10,1.1)}
@@ -1062,6 +1064,89 @@ def ct_x(S,m):
     plate(S,'plate',-L/2-.01,0,.85,-1,.36,.14,mm_(m)['PL'],m['TR'])
     box('sign',.03,.5,.32,(-L/2-.03,.6,1.45),M('warn',(.9,.45,.02),0,.4),.01,seg=1)
 
+def sp_x(S,m):
+    """supercar en coin des années 80 : aileron, prises d'air latérales, persiennes moteur, quatre sorties"""
+    mm_(m);L=S['L']
+    bumper_swept(S,'bumper',.30,PLAS,m['TR'],'f',stop=1.95)
+    bumper_swept(S,'bumpr',.36,PLAS,m['TR'],'r',stop=-1.95)
+    lamp_rect(S,m,.62,.64,.34,.06,1,.03,'lamp',m['LH'],.01)
+    for sd in(1,-1):
+        xs=surf(S,sd*.6,.36,1)
+        if xs:lens_rect('ind',xs+.005,sd*.6,.36,.22,.05,.02,m['LO'],1,None,.005,.008)
+    xs=surf(S,0,.70,-1)
+    if xs:box('tlband',.04,1.6,.10,(xs-.01,0,.70),m['LT'],.01,seg=1)
+    lamp_rect(S,m,.62,.70,.30,.09,-1,.03,'tl',m['LT'],.01)
+    for k in range(6):
+        x=-1.25-k*.13;z=rtop(S,x,0)
+        if z:box('louver',.05,1.0,.02,(x,0,z+.012),m['TR'],.004,(0,math.radians(-10),0),seg=1)
+    for sd in(1,-1):
+        for k in range(4):box('intake',.36,.03,.03,(-.85,sd*(S['W']/2-.01),.55+k*.06),m['DK'],.006,seg=1)
+        side_strip(S,'trim',-2.0,2.0,.30,.05,sd,m['TR'])
+    z=rtop(S,-2.05,0) or .9
+    box('spoiler',.32,1.7,.035,(-2.05,0,z+.28),m['PA'],.012,(0,math.radians(-6),0),seg=1)
+    for sd in(1,-1):box('spoil',.18,.04,.28,(-2.0,sd*.72,z+.14),m['PA'],.01,seg=1)
+    x=cowl(S)-.15;mirrors_all(S,m,x,blt(S,x)+.08,m['PA'],.95)
+    handles_all(S,m,[-.42],.80,m['TR'])
+    wipers(S,m,1,None,.55)
+    plate_rear(S,m,.48)
+def mk_x(S,m):
+    """monster truck : châssis tubulaire apparent, quatre amortisseurs par roue, barre lumineuse, pare-buffle tubulaire"""
+    mm_(m);L=S['L'];wr=S['wr'];wy=S['wy']
+    for ax in S['axles']:
+        cyl('axle',.09,2*wy,(ax,0,wr),(math.pi/2,0,0),m['DK'],16)
+        box('diff',.4,.36,.36,(ax,0,wr),m['DK'],.04,seg=1)
+        for sd in(1,-1):
+            for dx in(-.22,.22):
+                rod('shock',(ax+dx,sd*(wy-.42),wr+.06),(ax+dx*1.8,sd*.6,1.52),.06,m['CH'],10)
+                rod('shockb',(ax+dx,sd*(wy-.42),wr+.06),(ax+dx*1.4,sd*(wy-.25)*.7+sd*.2,wr+.45),.075,M('spring',(.8,.15,.05),.3,.4),10)
+            rod('link',(ax,sd*(wy-.42),wr),(ax-.9*(1 if ax>0 else -1),sd*.5,1.35),.045,m['DK'],8)
+    for sd in(1,-1):rod('frame',(-L/2+.3,sd*.55,1.38),(L/2-.3,sd*.55,1.38),.07,m['DK'],10)
+    xs=surf(S,0,1.75,1) or L/2
+    for sd in(1,-1):rod('bar',(xs+.12,sd*.65,1.55),(xs+.12,sd*.65,2.05),.045,m['CH'],10)
+    rod('bar',(xs+.12,-.65,2.05),(xs+.12,.65,2.05),.045,m['CH'],10);rod('bar',(xs+.12,-.65,1.75),(xs+.12,.65,1.75),.045,m['CH'],10)
+    grille_box(S,m,1.95,.85,.24,n=6,vertical=True,frame=m['CH'],bars=m['DK'])
+    lamp_round(S,m,.62,1.95,.08)
+    lamp_rect(S,m,.82,1.95,.12,.2,-1,.03,'tl',m['LT'],.012)
+    z=rtop(S,.6,0) or 2.5
+    box('lbar',.12,1.5,.1,(.6,0,z+.09),m['LB'],.02,seg=1)
+    for sd in(1,-1):box('lbarf',.04,.04,.1,(.6,sd*.6,z+.03),m['DK'],.005,seg=1)
+    flares_all(S,m,m['TR'],None,1.7)
+    x=cowl(S)-.12;mirrors_all(S,m,x,blt(S,x)+.14,m['TR'],1.1)
+    handles_all(S,m,[.35],2.18,m['TR']);wipers(S,m,2,None,.45)
+    for sd in(1,-1):rod('rollbar',(-.85,sd*.78,2.2),(-.85,sd*.78,2.85),.04,m['DK'],8)
+    rod('rollbar',(-.85,-.78,2.85),(-.85,.78,2.85),.04,m['DK'],8)
+def mx_x(S,m):
+    """toupie : tambour incliné à spirales, goulotte, réservoir d'eau, échelle de remplissage"""
+    mm_(m);L=S['L'];xf=L/2;cab0=xf-2.05;wr=S['wr']
+    chassis(S,m,-L/2+.2,cab0+.2,1.0)
+    xa=-L/2+.35;xb=cab0-.35;N=30;rings=[]
+    za,zb=2.35,2.05
+    for i in range(15):
+        t=i/14;x=xa+t*(xb-xa);zc=za+(zb-za)*t
+        r=.35+.95*math.sin(math.pi*min(1,.25+t*.95))**.7 if t<.98 else .55
+        r=min(r,1.18)
+        rings.append([(x,r*math.cos(2*math.pi*j/N),zc+r*math.sin(2*math.pi*j/N)) for j in range(N)])
+    DR=M('box',(.9,.9,.88),.4,.35,coat=.5)
+    loft_rings('cargo',rings,DR)
+    for k in range(3):
+        x=xa+.6+k*.9;t=(x-xa)/(xb-xa);zc=za+(zb-za)*t;r=1.2
+        rod('fin',(x,-r*.7,zc-r*.7),(x+.35,r*.7,zc+r*.7),.03,m['DK'],6)
+    for sd in(1,-1):box('support',.15,.15,1.2,(xb+.05,sd*.55,1.55),m['DK'],.02,seg=1)
+    box('support',.2,1.6,.15,(xa+.3,0,1.2),m['DK'],.02,seg=1)
+    rod('chute',(xa-.15,0,2.0),(xa-.75,.3,1.45),.14,m['DK'],12)
+    cyl('hopper',.32,.4,(xa-.2,0,2.55),(0,math.radians(30),0),m['DK'],16)
+    cyl('water',.32,1.1,(cab0-.25,0,2.95),(0,math.pi/2,0),M('wtank',(.85,.85,.85),.2,.3),20)
+    for k in range(7):rod('ladder',(xa-.1,-.25,1.1+k*.25),(xa-.1,.25,1.1+k*.25),.015,m['CH'],6)
+    for sd in(1,-1):rod('ladder',(xa-.1,sd*.25,1.0),(xa-.1,sd*.25,2.8),.02,m['CH'],6)
+    truck_front(S,m,1.1,1.3,.9,m['DK'],wx=3.25)
+    big_mirrors(S,m,xf-.3,2.25,m['TR'])
+    handles_all(S,m,[xf-.95],1.6,m['TR'])
+    wipers(S,m,2,xf-.12,.8);mudflaps(S,m)
+    for k in range(2):beacon(S,m,xf-.45,-.35+k*.7,3.0)
+    box('bumpr',.12,W_(S)-.2,.16,(-L/2-.04,0,.66),m['DK'],.02,seg=1)
+    for sd in(1,-1):
+        box('step',.4,.18,.05,(xf-.8,sd*1.2,.66),m['CH'],.01,seg=1);box('step',.4,.18,.05,(xf-.8,sd*1.2,1.02),m['CH'],.01,seg=1)
+
 # ---------------------------------------------------------------- spécifications (dessins originaux, sans marque) : profils en x (avant = +x)
 def V2(L,W,**k):d=dict(L=L,W=W,cam=37,tz=.75);d.update(k);return d
 def SPEC(id):
@@ -1192,6 +1277,30 @@ def SPEC0(id):
          widx=[(1.55,1.18),(1.7,1.21),(2.5,1.22),(3.3,1.21),(3.5,1.16)],
          roofw=.94,crown=.04,tuck=.03,shl=.02,tw=.3,endF=(.30,.90,.05,3.4),endR=(.08,.97,.02),blackbot=True,gdepth_in=.01,
          seamsx=[2.40],sidex=[(1.80,2.32),(2.48,3.22)],screenx=[(3.15,3.41)],ghx=(1.65,3.4),roofx=2.1,extras=[ct_x])
+    if id=='sp':   # supercar en coin des années 80, moteur central
+        return V2(4.45,1.95,col=(.85,.85,.82),cam=36,tz=.55,
+         topx=[(-2.225,.86,0),(-2.17,.93,.05),(-.70,1.10,.4),(-.05,1.125,.35),(.60,.84,.25),(1.9,.70,.3),(2.225,.56,0)],
+         beltx=[(-2.225,.86),(-.8,.84),(.4,.80),(2.225,.62)],
+         botx=[(-2.225,.30),(-2.05,.19),(-1.8,.16),(1.8,.16),(2.05,.18),(2.225,.28)],
+         widx=[(-2.225,.92),(-1.9,.97),(-.8,.975),(0,.95),(.9,.96),(1.9,.93),(2.225,.86)],
+         roofw=.72,crown=.04,tuck=.08,shl=.05,endF=(.40,.82,.05),endR=(.20,.88,.04),
+         seamsx=[-.62,.50],sidex=[(-.55,.42)],screenx=[(-1.10,-.72),(-.02,.60)],ghx=(-1.05,.6),roofx=-.4,extras=[sp_x])
+    if id=='mk':   # monster truck : petite caisse de pick-up perchée sur des roues géantes
+        return V2(4.9,2.6,col=(.12,.35,.75),cam=34,tz=1.6,camh=3.0,loftL=4.7,loftX=0,
+         topx=[(-2.35,2.02,0),(-2.3,2.12,.04),(-.95,2.12,.04),(-.9,2.72,.1),(.55,2.74,.3),(.95,2.22,.2),(2.05,2.12,.3),(2.35,1.95,0)],
+         beltx=[(-2.35,2.15),(0,2.16),(2.35,2.10)],
+         botx=[(-2.35,1.62),(-2.2,1.56),(2.2,1.56),(2.35,1.62)],
+         widx=[(-2.35,.93),(-2.2,.95),(0,.96),(2.2,.95),(2.35,.92)],
+         roofw=.86,crown=.02,tuck=.02,shl=.02,tw=.3,endF=(.18,.93,.03,3.6),endR=(.10,.96,.02,3.6),blackpillars=True,
+         seamsx=[-.88,.55],sidex=[(-.82,.50)],screenx=[(-.95,-.90),(.55,.95)],ghx=(-.9,.92),roofx=-.2,extras=[mk_x])
+    if id=='mx':   # bétonnière à cabine avancée
+        return V2(7.2,2.45,col=(.95,.95,.92),cam=36,tz=1.5,camh=2.6,loftL=2.05,loftX=7.2/2-1.025,
+         topx=[(1.55,2.35,0),(1.61,2.93,.12),(3.19,2.99,.40),(3.50,1.62,.12),(3.60,1.35,0)],
+         beltx=[(1.55,1.68),(3.6,1.64)],
+         botx=[(1.55,.85),(1.65,.80),(3.5,.80),(3.6,.85)],
+         widx=[(1.55,1.19),(1.7,1.22),(2.5,1.225),(3.4,1.22),(3.6,1.17)],
+         roofw=.94,crown=.04,tuck=.03,shl=.02,tw=.3,endF=(.30,.90,.05,3.4),endR=(.08,.97,.02),gdepth_in=.01,
+         seamsx=[2.4725],sidex=[(1.80,2.41),(2.53,3.27)],screenx=[(3.22,3.51)],ghx=(1.6,3.5),roofx=2.45,extras=[mx_x])
     raise KeyError(id)
 
 # ---------------------------------------------------------------- export to the game (game coords: x=By, y=Bz, z=Bx)
@@ -1346,8 +1455,8 @@ def export(S,vid):
                 if best is None or z>best:best=z
         return best
     scr=sorted(S.get('screens',[]),key=lambda ab:ab[0]);fr=scr[-1];rr=scr[0] if len(scr)>1 and scr[0][1]<.5 else None
-    cabover=vid in('tr','dp','bs','ct')
-    roofu=dict(x4=.27,bs=.62,tw=.2,dp=.45,rd=.45,ml=.4,mv=.35).get(vid,(S['gh'][0]+S['gh'][1])/2)
+    cabover=vid in('tr','dp','bs','ct','mx')
+    roofu=dict(x4=.27,bs=.62,tw=.2,dp=.45,rd=.45,ml=.4,mv=.35,mx=.45).get(vid,(S['gh'][0]+S['gh'][1])/2)
     if vid=='tr':cg=bpy.data.objects['cargo'];rx=cg.location.x;roof=[ray(rx,cg),rx]
     else:rx=ux(S,roofu);roof=[ray(rx,body),rx]
     xrf=ux(S,fr[0]);cab=dict(w=W*.8,yb=belt(fr[0]),yt=ray(xrf-.12,body),zf=xrf-.18,rf=0)
