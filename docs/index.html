@@ -2296,7 +2296,9 @@ const STATS={};let state='load',prevState='play',cars=[],player=null,focusCar=nu
 let pType=store.get('type','x4'),nOpp=store.get('opp',7),mode=store.get('mode','classic');if(!TYPES[pType])pType='x4';if(!['classic','fury','nawak'].includes(mode))mode='classic';RES=mode==='nawak'?3:1;
 const cam={p:new THREE.Vector3(0,30,-60),l:new THREE.Vector3(),mode:0,shake:0,orb:0};
 const disp=o=>o.traverse(q=>{if(q.geometry&&!q.geometry.userData.keep)q.geometry.dispose()});
-function clearMatch(){nwReset();for(const v of AU.eng||[]){v.car=null;v.mute()}for(const c of cars){scene.remove(c.root);disp(c.root);c.paint.dispose();c.pMat.dispose();c.solid.dispose();if(c.glassMat)c.glassMat.dispose()}
+const MATS=new Set();const carFree=c=>{if(!MATS.size)for(const k in MAT)MATS.add(MAT[k]);const n=c.paint.userData.u&&c.paint.userData.u.uNum.value;if(n)n.dispose();if(c.ck)c.ck.traverse(q=>{const m=q.material;if(m&&!Array.isArray(m)&&!MATS.has(m))m.dispose()})};
+const skinFree=()=>{for(const k in SKT){SKT[k].dispose();delete SKT[k]}};
+function clearMatch(){nwReset();for(const v of AU.eng||[]){v.car=null;v.mute()}for(const c of cars){scene.remove(c.root);disp(c.root);carFree(c);c.paint.dispose();c.pMat.dispose();c.solid.dispose();if(c.glassMat)c.glassMat.dispose()}skinFree();
  FW.length=0;for(const j of JETS)j.t=0;cars=[];player=null;for(const d of debris){scene.remove(d.o);disp(d.o)}debris.length=0;for(const k in PSY)PSY[k].clear();gx.globalCompositeOperation='copy';gx.drawImage(gBase,0,0);gx.globalCompositeOperation='source-over';bx.globalCompositeOperation='copy';bx.drawImage(bBase,0,0);bx.globalCompositeOperation='source-over';gTex.needsUpdate=bTex.needsUpdate=true;dirtyT.clear();CHURN.fill(0);RUT.fill(0);$('feed').innerHTML=''}
 function newMatch(attract){clearMatch();resetProps();simT=0;matchT=0;winner=null;endT=0;attractT=0;specIdx=0;
  const fury=mode==='fury',n=attract?(XL?12:7):nOpp+1,ids=Object.keys(TYPES);let pool=[];while(pool.length<n)pool=pool.concat(shuffle(ids.slice()));
@@ -2600,11 +2602,14 @@ function setTod(n){NIGHT=!!n;store.set('night',NIGHT);sky.material.uniforms.uN.v
 $('bTod').onclick=()=>setTod(!NIGHT);setTod(store.get('night',false));applyQS();
 newMatch(true);requestAnimationFrame(loop);
 const go=$('go');
-const WARM=[];
+const WARM=[],WMAT=new Set();
 async function preload(){await VEHP;if(VEH&&state==='attract')newMatch(true);const ids=Object.keys(TYPES),N=ids.length*2+3;let k=0;const tick=async()=>{k++;LDT.p=k/N;LDT.up();go.textContent=`Chargement… ${Math.min(99,Math.round(k/N*100))} %`;await new Promise(r=>setTimeout(r,0))};
  const grp=new THREE.Group();scene.add(grp);const cols=[0xc0392b,0x2e5e8c,0xe0b12b,0x3f7a3a,0xdedad0];
+
+ const flush=()=>{const fc=[];grp.traverse(o=>{if(o.isMesh){fc.push([o,o.frustumCulled]);o.frustumCulled=false}});renderer.compile(scene,camera);renderer.render(scene,camera);for(const[o,f]of fc)o.frustumCulled=f;
+  for(const c of WARM){grp.remove(c.root);disp(c.root);const n=c.paint.userData.u&&c.paint.userData.u.uNum.value;if(n)n.dispose();c.root.traverse(q=>{const m=q.material;if(m)for(const x of Array.isArray(m)?m:[m])WMAT.add(x)})}WARM.length=0};
  for(const fury of[false,true])for(const id of ids){const c=new Car(id,{name:'',isP:false,liv:mkLiv(fury,cols[k%cols.length]),kit:ITEMS[fury?'fury':'classic'].map(i=>i.id),fury,num:7,cargo:0xd2cab6});scene.remove(c.root);grp.add(c.root);c.root.position.set(0,-40,0);
-  c.mkBeams();for(const b of c.beams)b.visible=true;if(c.lights[0])c.lights[0].m.material=MAT.off;if(WARM.length%6===0){const ck=cockpit(c);ck.visible=true}WARM.push(c);await tick()}
+  c.mkBeams();for(const b of c.beams)b.visible=true;if(c.lights[0])c.lights[0].m.material=MAT.off;if(k%6===0){const ck=cockpit(c);ck.visible=true}WARM.push(c);if(WARM.length>=6)flush();await tick()}flush();
  const ch=new THREE.Mesh(chunkGeo,MAT.chunk);ch.position.y=-40;grp.add(ch);
  {const cn=new Car('ht',{name:'',isP:false,liv:mkLiv(false,0xff2fa8),nawak:true,num:7,cargo:0xd2cab6});scene.remove(cn.root);grp.add(cn.root);cn.root.position.set(0,-40,0);WARM.push(cn);
   for(const m of[new THREE.Mesh(NWG.gr,NWM.gr),new THREE.Mesh(NWG.tnt,NWM.tnt.clone()),new THREE.Sprite(new THREE.SpriteMaterial({map:NWT.dig[0],depthTest:false})),new THREE.Mesh(new THREE.CircleGeometry(2,8).rotateX(-Math.PI/2),NWM.pud)]){m.position.y=-40;grp.add(m)}}
@@ -2614,7 +2619,9 @@ async function preload(){await VEHP;if(VEH&&state==='attract')newMatch(true);con
  HEAD.intensity=.001;renderer.compile(scene,camera);await tick();
  renderer.render(scene,camera);await tick();
  const n0=NIGHT;setTod(!n0);renderer.render(scene,camera);setTod(n0);renderer.render(scene,camera);await tick();
- for(const[o,f]of fc)o.frustumCulled=f;scene.remove(grp);boxIM.visible=bxv;boxIM.frustumCulled=false;if(NFX.beams)for(const b of NFX.beams)b.visible=NIGHT||A4;if(RAIN)RAIN.visible=false;if(!NIGHT)HEAD.intensity=0;
+ for(const[o,f]of fc)o.frustumCulled=f;scene.remove(grp);
+ for(const c of WARM){disp(c.root);const n=c.paint.userData.u&&c.paint.userData.u.uNum.value;if(n)n.dispose();c.root.traverse(q=>{const m=q.material;if(m)for(const x of Array.isArray(m)?m:[m])WMAT.add(x)})}WARM.length=0;grp.clear();
+ for(const k in SKT)if(!cars.some(c=>c.paint.userData.u&&c.paint.userData.u.uSkT.value===SKT[k])){SKT[k].dispose();delete SKT[k]}boxIM.visible=bxv;boxIM.frustumCulled=false;if(NFX.beams)for(const b of NFX.beams)b.visible=NIGHT||A4;if(RAIN)RAIN.visible=false;if(!NIGHT)HEAD.intensity=0;
  go.disabled=false;go.textContent="Entrer dans l'arène"}
 profUI();{const bk=store.get('back',null);store.set('back',null);goSc(!ADMIN&&!PROF.name?'pilot':bk&&bk.sc||'home');if(bk&&bk.y)requestAnimationFrame(()=>{$('menu').scrollTop=bk.y})}
 function ldDone(){if(!LDT.on)return;const t0=performance.now(),f=()=>{if(LDT.d<LDT.n&&performance.now()-t0<25000){setTimeout(f,100);return}
