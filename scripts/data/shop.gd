@@ -67,9 +67,15 @@ const STATS := {
 	"sp": {"Vitesse": 1.0, "Couple": 0.7, "Poids": 0.3, "Blindage": 0.3, "Boue": 0.25},
 	"mk": {"Vitesse": 0.55, "Couple": 1.0, "Poids": 0.8, "Blindage": 0.75, "Boue": 1.0},
 	"mx": {"Vitesse": 0.28, "Couple": 0.78, "Poids": 1.0, "Blindage": 0.88, "Boue": 0.62},
+	"cy": {"Vitesse": 0.85, "Couple": 0.8, "Poids": 0.65, "Blindage": 0.6, "Boue": 0.5},
+	"rv": {"Vitesse": 0.6, "Couple": 0.55, "Poids": 0.5, "Blindage": 0.65, "Boue": 0.7},
+	"tg": {"Vitesse": 0.62, "Couple": 0.5, "Poids": 0.45, "Blindage": 0.55, "Boue": 0.5},
+	"x3": {"Vitesse": 0.8, "Couple": 0.65, "Poids": 0.55, "Blindage": 0.55, "Boue": 0.4},
+	"rr": {"Vitesse": 0.6, "Couple": 0.72, "Poids": 0.62, "Blindage": 0.68, "Boue": 0.75},
+	"dt": {"Vitesse": 0.5, "Couple": 0.4, "Poids": 0.38, "Blindage": 0.45, "Boue": 0.75},
 }
 const CATS := [["x4", "4x4", ["x4", "jp", "rd", "pk", "ml", "mk"]], ["car", "Voitures", ["rc", "sd", "ht", "wg", "mv", "sp"]],
-	["truck", "Camions", ["tr", "dp", "bs", "tw", "ct", "mx"]]]
+	["suv", "SUV", ["cy", "rv", "tg", "x3", "rr", "dt"]], ["truck", "Camions", ["tr", "dp", "bs", "tw", "ct", "mx"]]]
 const DRIVE_HINT := {"rwd": "arrière glissant, craint les chocs arrière", "fwd": "sous-vireuse, craint les chocs avant",
 	"awd": "motricité, pertes réparties"}
 

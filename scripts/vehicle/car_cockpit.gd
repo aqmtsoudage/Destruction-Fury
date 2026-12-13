@@ -100,7 +100,7 @@ func _ready() -> void:
 	f = _fit(car.type_id)
 	var t: Dictionary = VehicleTypes.TYPES[car.type_id]
 	truck = t["cat"] == "truck"
-	var x4: bool = t["cat"] == "x4"
+	var x4: bool = t["cat"] == "x4" or t["cat"] == "suv"
 	_lock = LOCK_TRUCK if truck else LOCK_CAR
 	_tach_max = 8000.0 if car.red > 4000.0 else 4000.0
 	_spd_max = 140.0 if truck else 220.0
@@ -599,7 +599,7 @@ static func _fit(id: String) -> Dictionary:
 	e.z = maxf(e.z, zb - 1.17)
 	e.y = clampf(minf(e.y, roof_in - 0.14), y0 + 0.12, roof_in - 0.08)
 	var cat: String = t["cat"]
-	var drop := 1.25 if cat == "truck" else (1.06 if cat == "x4" else 0.96)
+	var drop := 1.25 if cat == "truck" else (1.06 if cat == "x4" else (1.0 if cat == "suv" else 0.96))
 	var fl := maxf(e.y - drop, float(m.get("bot", 0.2)) + 0.05)
 	var r := {"eye": e, "y0": y0, "y1": y1, "zb": zb, "zt": zt, "pb": pb, "pt": pt, "belt": belt,
 		"side_x": side_x, "side_zf": side_zf, "roof_in": roof_in, "body_in": body_in, "cowl_hw": cowl_hw, "floor": fl,

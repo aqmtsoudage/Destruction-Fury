@@ -153,7 +153,7 @@ class Hull:
         s.tuck=g('tuck',.06);s.shl=g('shl',.035);s.tw=g('tw',.42);s.crown=g('crown',.04);s.roofw=g('roofw',.82);s.dsill=g('dsill',.03);s.bow=g('bow',.012)
         s.rwid=g('rwid',.075);s.gh0=g('gh0',.11);s.gh1=g('gh1',.20);s.ch=g('ch',.014);s.lipw=g('lipw',.018);s.flare=g('flare',.012);s.gdepth=g('gdepth',.007);s.ge=g('ge',.006)
         cm=g('hcam',.045);s.camf=(pchip(cm) if isinstance(cm,list) else (lambda x:cm))
-        s.endF=g('endF',(.35,.72,.04));s.endR=g('endR',(.35,.72,.04));s.ddF=s.endF[2];s.ddR=s.endR[2]
+        s.hedge=g('hedge',-1.);s.endF=g('endF',(.35,.72,.04));s.endR=g('endR',(.35,.72,.04));s.ddF=s.endF[2];s.ddR=s.endR[2]
         s.x0=s.xa+s.ddR;s.x1=s.xb-s.ddF
         s.arches=S.get('arches',[]);s.inner=S.get('inner',.6);s.seams=S.get('seamsx',[]);s.nt=g('nsub',0)
         mid=(s.x0+s.x1)/2;s.wcab=g('wcab',float(s.wid(S.get('roofx',mid))))
@@ -198,7 +198,8 @@ class Hull:
         ug=[(ysill,zs+.008),((ysill+yr)/2+s.bow,(zs+zr)/2),(yr,zr),(yr-s.rwid,zt-cr*((yr-s.rwid)/yr)**2),(yr*.5,zt-cr*.25),(0.,zt)]
         # gabarit capot / coffre (g=0)
         yh=ysh-.012;zhs=zt-cam
-        uh=[(ysh-.012,zs+.35*max(zhs-zs,.01)),(yh*.9,zt-cam*.82),(yh*.68,zt-cam*.46),(yh*.46,zt-cam*.21),(yh*.23,zt-cam*.05),(0.,zt)]
+        f1=.9 if s.hedge<0 else min(.985,max(.74,1-s.hedge/max(yh,.1)))
+        uh=[(ysh-.012,zs+.35*max(zhs-zs,.01)),(yh*f1,zt-cam*f1*f1),(yh*.68,zt-cam*.46),(yh*.46,zt-cam*.21),(yh*.23,zt-cam*.05),(0.,zt)]
         for a,b in zip(uh,ug):P.append((a[0]+(b[0]-a[0])*g,a[1]+(b[1]-a[1])*g))
         P=np.array(P,float);P[:,0]*=ks
         return P,dict(g=g,ha=ha,gv=gv,zs=zs,ks=ks)
@@ -306,8 +307,8 @@ def subdiv_body(o):
     for p in o.data.polygons:p.use_smooth=True
 
 # ---------------------------------------------------------------- roues (rendu d'essai seulement : le jeu ajoute les siennes)
-def wheel(x,y,r,wd,side,TM,RM,dark):
-    seg=48;c=min(.08,r*.2);r0=r*.6;prof=[(r0,-wd/2,0)]
+def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6):
+    seg=48;c=min(.08,r*.2);r0=r*rk;prof=[(r0,-wd/2,0)]
     for i in range(6):a=-math.pi/2+i/5*math.pi/2;prof.append((r-c+math.cos(a)*c,-wd/2+c+math.sin(a)*c,.3*(i+1)/6))
     for i in range(6):a=i/5*math.pi/2;prof.append((r-c+math.cos(a)*c,wd/2-c+math.sin(a)*c,.65+.3*i/6))
     prof.append((r0,wd/2,1));V=[];F=[];UV=[]
@@ -334,7 +335,9 @@ GAME={'x4':dict(wb=2.92,cgF=.5,wr=.44,ww=.34),'jp':dict(wb=2.4,cgF=.5,wr=.43,ww=
  'rc':dict(wb=2.72,cgF=.48,wr=.34,ww=.28),'sd':dict(wb=3.05,cgF=.52,wr=.36,ww=.3),'ht':dict(wb=2.5,cgF=.58,wr=.33,ww=.27),'wg':dict(wb=2.75,cgF=.52,wr=.33,ww=.28),
  'tr':dict(wb=4.0,cgF=.46,wr=.54,ww=.38,tandem=1),'dp':dict(wb=4.2,cgF=.5,wr=.58,ww=.42,tandem=1),'tw':dict(wb=3.9,cgF=.47,wr=.52,ww=.38),'bs':dict(wb=4.9,cgF=.5,wr=.5,ww=.34),
  'mv':dict(wb=2.9,cgF=.55,wr=.33,ww=.28),'ml':dict(wb=3.3,cgF=.5,wr=.47,ww=.38),'ct':dict(wb=4.1,cgF=.47,wr=.54,ww=.38,tandem=1),
- 'sp':dict(wb=2.6,cgF=.42,wr=.33,ww=.3),'mk':dict(wb=3.1,cgF=.5,wr=.82,ww=.62),'mx':dict(wb=4.2,cgF=.5,wr=.58,ww=.42,tandem=1)}
+ 'sp':dict(wb=2.6,cgF=.42,wr=.33,ww=.3),'mk':dict(wb=3.1,cgF=.5,wr=.82,ww=.62),'mx':dict(wb=4.2,cgF=.5,wr=.58,ww=.42,tandem=1),
+ 'cy':dict(wb=2.9,cgF=.49,wr=.40,ww=.31),'rv':dict(wb=2.69,cgF=.5,wr=.375,ww=.27),'tg':dict(wb=2.68,cgF=.5,wr=.37,ww=.27),
+ 'x3':dict(wb=2.865,cgF=.49,wr=.38,ww=.28),'rr':dict(wb=2.874,cgF=.49,wr=.395,ww=.29),'dt':dict(wb=2.68,cgF=.5,wr=.36,ww=.26)}
 def X(S,u):LL=S.get('loftL',S['L']);return S.get('loftX',0)-LL/2+u*LL
 ux=X
 def U(S,x):LL=S.get('loftL',S['L']);return (x-(S.get('loftX',0)-LL/2))/LL
@@ -358,7 +361,7 @@ def build(S):
     if XQX and XQS>0:subdiv_body(body)
     if not EXPORT:
         for x in axles:
-            for side in(1,-1):wheel(x,side*S['wy'],wr,ww,side,TM,RM,DK)
+            for side in(1,-1):wheel(x,side*S['wy'],wr,ww,side,TM,RM,DK,S.get('rimk',.6))
     mm=dict(PA=PA,GL=GL,TR=TR,CH=CH,LH=LH,LT=LT,LO=LO,DK=DK,RB=RB)
     for f in S.get('extras',[]):f(S,mm)
     finish(S,mm)
@@ -665,7 +668,8 @@ def cut(o,cutter):
 
 # ---------------------------------------------------------------- intérieur, échappements, rendu
 EXH={'rc':None,'sd':('r',.55,.3,2),'ht':('r',-.5,.3,1),'wg':('r',-.55,.3,1),'x4':('r',.6,.5,2),'jp':('r',-.6,.58,1),'rd':('r',-.66,.62,1),'pk':('r',-.72,.64,1),
- 'tr':('s',1.45),'dp':('s',1.55),'tw':('s',.4),'bs':('r',-.8,.45,1),'mv':('r',-.55,.32,1),'ml':('r',.72,.7,1),'ct':('s',1.55),'sp':('r',.32,.34,2),'mk':('r',-.6,1.62,1),'mx':('s',1.55)}
+ 'tr':('s',1.45),'dp':('s',1.55),'tw':('s',.4),'bs':('r',-.8,.45,1),'mv':('r',-.55,.32,1),'ml':('r',.72,.7,1),'ct':('s',1.55),'sp':('r',.32,.34,2),'mk':('r',-.6,1.62,1),'mx':('s',1.55),
+ 'cy':('r',.62,.42,2),'rv':('r',-.62,.42,1),'tg':('r',.62,.42,2),'x3':('r',.60,.44,2),'rr':('r',.62,.42,2),'dt':('r',-.6,.4,1)}
 def interior(S,m):
     vid=S['id'];L=S['L'];F=S['F'];top=F['top'];belt=F['belt'];bot=F['bot'];wid=F['wid']
     LL=S.get('loftL',L);x0=S.get('loftX',0)-LL/2;xu=lambda x:min(1,max(0,(x-x0)/LL))
@@ -783,7 +787,7 @@ def ht_x(S,m):
     plate_rear(S,m,.62)
     x=cowl(S)-.1;mirrors_all(S,m,x,blt(S,x)+.1,m['TR'])
     handles_all(S,m,[.12],.80,m['TR'])
-    wipers(S,m);ducktail(S,m,-1.62,-1.82,1.3,m['TR'],lift=.05)
+    wipers(S,m);ducktail(S,m,-1.30,-1.52,1.3,m['TR'],lift=.04)
     for sd in(1,-1):side_strip(S,'stripe',-1.0,1.0,.58,.06,sd,m['RD'])
     z=rtop(S,-1.78,0)
     if z:box('rwiper',.02,.3,.02,(-1.78,0,z+.012),m['TR'],0,(0,math.radians(-35),0),seg=1)
@@ -1168,6 +1172,187 @@ def mx_x(S,m):
         box('step',.4,.18,.05,(xf-.8,sd*1.2,.66),m['CH'],.01,seg=1);box('step',.4,.18,.05,(xf-.8,sd*1.2,1.02),m['CH'],.01,seg=1)
 
 # ---------------------------------------------------------------- spécifications (dessins originaux, sans marque) : profils en x (avant = +x)
+# ---------------------------------------------------------------- catégorie SUV : six SUV inspirés de vrais modèles (sans marque)
+SUVB2=[(-.012,-.21),(.03,-.218),(.06,-.19),(.068,-.05),(.068,.08),(.056,.19),(.02,.21),(-.012,.208)]
+SUVB=[(-.012,-.15),(.03,-.158),(.06,-.13),(.068,-.03),(.068,.06),(.056,.13),(.02,.15),(-.012,.148)]
+def roof_rail(S,m,xa,xb,y,mat,r=.021,lift=.034,n=14):
+    """barres de toit longitudinales : section arrondie balayée le long du toit (suit sa courbure) avec un pied à chaque bout"""
+    prof=[(-r,-r*.8),(r*.55,-r*.8),(r,-r*.35),(r,r*.35),(r*.55,r*.8),(-r,r*.8),(-r*1.15,r*.35),(-r*1.15,-r*.35)]
+    for sd in(1,-1):
+        P=[];N=[]
+        for i in range(n+1):
+            x=xa+(xb-xa)*i/n;z=rtop(S,x,sd*y)
+            if z is not None:P.append((x,sd*y,z+lift));N.append((0,sd))
+        if len(P)<3:continue
+        sweep('rail',P,N,prof,mat)
+        for p in(P[0],P[-1]):box('rfoot',.15,.05,lift+.012,(p[0],p[1],p[2]-lift/2-.006),mat,.012,seg=1)
+def skid_plate(S,m,z,w,h,mat,fwd=1,y=0.,name='skid',prot=.07):
+    """sabot de protection posé sur la face du bouclier (largeur limitée à la partie plane)"""
+    xs=surf(S,y,z,fwd)
+    if xs is not None:
+        w=min(w,2*flat_hw(S,z,fwd)-.06);box(name,.03,w,h,(xs+fwd*(prot+.004),y,z),mat,.012,seg=1)
+def bumper_vent(S,m,z,w,h,y=0.,fwd=1,n=4,vertical=False,frame=None,bars=None,prot=.07,bg=None,front=True):
+    """entrée d'air (fond sombre, lamelles, cadre) posée sur la face du bouclier, qui dépasse de la caisse de prot"""
+    xs=surf(S,y,z,fwd)
+    if xs is None:return
+    xs+=fwd*prot;fh=flat_hw(S,z,fwd)-.04
+    if abs(y)<1e-6:w=min(w,2*fh)
+    else:y=math.copysign(min(abs(y),fh-w/2),y)
+    xs=surf(S,y,z,fwd)+fwd*prot
+    bg=bg or M('grillebg',(.008,.008,.008),0,.6);b=bars or m['TR'];nm=('grille','bar','gframe') if front else ('vent','vbar','vframe')
+    box(nm[0],.03,w,h,(xs+fwd*.002,y,z),bg,.006,seg=1)
+    for i in range(n):
+        if vertical:box(nm[1],.026,.014,h*.9,(xs+fwd*.012,y-w/2+(i+.5)*w/n,z),b,0,seg=1)
+        else:box(nm[1],.026,w*.96,.014,(xs+fwd*.012,y,z-h/2+(i+.5)*h/n),b,0,seg=1)
+    box(nm[2],.034,w+.03,h+.03,(xs-fwd*.002,y,z),frame or m['TR'],.01,seg=1)
+def light_bar(S,m,z,w,h,fwd=-1,y=0.,depth=.02,name='tl'):
+    """feu fin pleine largeur (barre lumineuse)"""
+    xs=surf(S,y,z,fwd)
+    if xs is not None:
+        w=min(w,2*flat_hw(S,z,fwd)-.04);lens_rect(name,xs,y,z,w,h,depth,m['LT'] if fwd<0 else m['LH'],fwd,None,.004,.008)
+def window_trim(S,m,xs,mat,dz=.012,h=.022):
+    """liseré de vitrage : baguette fine le long de la ceinture"""
+    for sd in(1,-1):side_strip(S,'wtrim',-S['L']/2+.9,S['L']/2-.9,blt(S,xs)+dz,h,sd,mat,.004,.15)
+def spoiler_lip(S,m,x,mat,w=1.1,th=.03,ang=-12,dx=.0):
+    """petit becquet de bord de toit"""
+    z=rtop(S,x,0)
+    if z:box('spoiler',.12,w,th,(x+dx,0,z+.01),mat,.01,(0,math.radians(ang),0),seg=1)
+def suv_mirrors(S,m,mat,sz=1.1,dx=.2):
+    """rétroviseurs au coin avant de la porte : posés contre le flanc (jamais sur le capot)"""
+    x=cowl(S)-dx;z=blt(S,x)+.11
+    for sd in(1,-1):
+        yb=None
+        for zz in(z-.03,z-.12,z-.22):
+            yb=rside(S,x,zz,sd)
+            if yb is not None and yb>S['W']/2*.8:break
+        mirror_unit(S,m,x,yb if yb is not None else S['W']/2*.92,z,sd,mat,sz)
+def cy_x(S,m):
+    """SUV sport allemand : boucliers de couleur à grandes prises d'air, phares ronds, calandre fine, barre de feux pleine largeur, toit vitré, quatre sorties"""
+    mm_(m);L=S['L']
+    bumper_swept(S,'bumper',.52,SUVB,m['PA'],'f',stop=1.9)
+    bumper_swept(S,'bumpr',.58,SUVB2,m['PA'],'r',stop=-1.9)
+    bumper_vent(S,m,.47,.98,.17,n=6)
+    for sd in(1,-1):bumper_vent(S,m,.50,.32,.24,y=sd*.78,n=7,vertical=True)
+    grille_box(S,m,.865,.86,.07,n=2,frame=m['CH'],bars=m['TR'])
+    lamp_round(S,m,.70,.885,.085,1,.016,.04)
+    for sd in(1,-1):
+        xs=surf(S,sd*.70,.885,1)
+        if xs:
+            for dy,dz in((-.036,.036),(.036,.036),(-.036,-.036),(.036,-.036)):lens_round('led',xs+.026,sd*.70+dy,.885+dz,.012,.01,m['LO'],1,10)
+    lamp_rect(S,m,.80,1.045,.46,.09,-1,.03,'tl',m['LT'],.010)
+    light_bar(S,m,1.045,1.0,.035)
+    plate_rear(S,m,.92)
+    bumper_vent(S,m,.50,.90,.10,fwd=-1,n=3,front=False,prot=.066)
+    suv_mirrors(S,m,m['PA'],1.15)
+    handles_all(S,m,[.36,-.62],1.05,m['PA'],.14)
+    wipers(S,m,2,None,.5)
+    z=rtop(S,-.7,0)
+    if z:box('sunroof',1.25,.88,.012,(-.7,0,z+.004),m['GL'],.01,seg=1)
+    for sd in(1,-1):
+        side_strip(S,'sill',-1.45,1.25,.36,.075,sd,m['TR'],.006,.15)
+        exhaust(-L/2+.01,sd*.46,.40,.04,.07,m['CH'],m['DK'])
+    window_trim(S,m,0,m['CH'])
+    spoiler_lip(S,m,-2.12,m['PA'],1.0,.03,-14)
+def rv_x(S,m):
+    """SUV familial japonais robuste : boucliers à sabots argentés, grande calandre en trapèze, optiques anguleuses, protections noires d'ailes et de bas de caisse, barres de toit"""
+    mm_(m);L=S['L']
+    bumper_swept(S,'bumper',.52,SUVB,m['PA'],'f',stop=1.9)
+    bumper_swept(S,'bumpr',.58,SUVB2,m['TR'],'r',stop=-1.9)
+    skid_plate(S,m,.38,.80,.12,m['CH'],1);skid_plate(S,m,.46,.80,.10,m['CH'],-1,name='lift')
+    grille_box(S,m,.83,.86,.15,n=3,frame=m['TR'],bars=m['TR'])
+    bumper_vent(S,m,.54,.96,.14,n=4)
+    lamp_rect(S,m,.70,.90,.40,.10,1,.03,'lamp',m['LH'],.012,ymin=.45)
+    lamp_rect(S,m,.80,1.06,.15,.40,-1,.03,'tl',m['LT'],.012)
+    plate_rear(S,m,.94)
+    suv_mirrors(S,m,m['PA'],1.1)
+    handles_all(S,m,[.36,-.62],1.04,m['CH'],.14)
+    wipers(S,m,2,None,.5)
+    flares_all(S,m,m['TR'],sc=1.9)
+    for sd in(1,-1):side_strip(S,'clad',-1.9,1.9,.34,.17,sd,m['TR'],.006,.15)
+    roof_rail(S,m,-1.8,.35,.76,m['CH'])
+    window_trim(S,m,0,m['CH'])
+    spoiler_lip(S,m,-2.1,m['PA'],1.3,.035,-10)
+def tg_x(S,m):
+    """SUV compact allemand : calandre à lamelles horizontales chromées, optiques fines reliées par un liseré, ceinture marquée, feux enveloppants, barres de toit"""
+    mm_(m);L=S['L']
+    bumper_swept(S,'bumper',.50,SUVB,m['PA'],'f',stop=1.85)
+    bumper_swept(S,'bumpr',.58,SUVB2,m['PA'],'r',stop=-1.85)
+    grille_box(S,m,.84,.64,.17,n=3,frame=m['CH'],bars=m['CH'])
+    bumper_vent(S,m,.50,.84,.13,n=5)
+    lamp_rect(S,m,.62,.88,.44,.085,1,.03,'lamp',m['LH'],.010,ymin=.36)
+    light_bar(S,m,.92,.2,.012,1,name='lamp')
+    lamp_rect(S,m,.80,1.04,.12,.32,-1,.03,'tl',m['LT'],.012)
+    light_bar(S,m,1.02,.5,.025)
+    plate_rear(S,m,.92)
+    suv_mirrors(S,m,m['PA'],1.05)
+    handles_all(S,m,[.36,-.62],1.02,m['PA'],.14)
+    wipers(S,m,2,None,.45)
+    roof_rail(S,m,-1.78,.3,.74,m['CH'])
+    window_trim(S,m,0,m['CH'])
+    for sd in(1,-1):
+        side_strip(S,'sill',-1.4,1.3,.35,.07,sd,m['TR'],.006,.15)
+        exhaust(-L/2+.01,sd*.62,.42,.04,.07,m['CH'],m['DK'])
+    spoiler_lip(S,m,-2.0,m['PA'],1.15,.03,-12)
+def x3_x(S,m):
+    """SUV sportif allemand à propulsion : double haricot de calandre chromé, optiques hexagonales fines, prises d'air latérales, feux arrière en L, barres de toit alu"""
+    mm_(m);L=S['L']
+    bumper_swept(S,'bumper',.52,SUVB,m['PA'],'f',stop=1.9)
+    bumper_swept(S,'bumpr',.58,SUVB2,m['PA'],'r',stop=-1.9)
+    for sd in(1,-1):grille_box(S,m,.86,.27,.30,n=7,vertical=True,y=sd*.155,frame=m['CH'],bars=m['TR'])
+    bumper_vent(S,m,.50,.98,.14,n=4)
+    for sd in(1,-1):bumper_vent(S,m,.52,.22,.20,y=sd*.80,n=5,vertical=True)
+    lamp_rect(S,m,.70,.92,.46,.095,1,.03,'lamp',m['LH'],.010,ymin=.34)
+    lamp_rect(S,m,.78,1.05,.12,.30,-1,.03,'tl',m['LT'],.012)
+    lamp_rect(S,m,.55,.99,.42,.08,-1,.03,'tl',m['LT'],.010)
+    plate_rear(S,m,.92)
+    bumper_vent(S,m,.50,.86,.09,fwd=-1,n=3,front=False,prot=.066)
+    suv_mirrors(S,m,m['PA'],1.1)
+    handles_all(S,m,[.36,-.62],1.04,m['PA'],.14)
+    wipers(S,m,2,None,.5)
+    roof_rail(S,m,-1.82,.3,.77,m['CH'],lift=.03)
+    window_trim(S,m,0,m['CH'])
+    for sd in(1,-1):
+        side_strip(S,'sill',-1.45,1.3,.35,.07,sd,m['TR'],.006,.15)
+        exhaust(-L/2+.01,sd*.60,.44,.042,.07,m['CH'],m['DK'])
+        side_strip(S,'vent',.82,1.04,.80,.07,sd,m['CH'],.004,.1)
+    spoiler_lip(S,m,-2.04,m['PA'],1.1,.03,-12)
+def rr_x(S,m):
+    """SUV de luxe britannique : toit flottant noir, calandre large et basse, optiques fines, évent d'aile, feux arrière effilés"""
+    mm_(m);L=S['L']
+    bumper_swept(S,'bumper',.52,SUVB,m['PA'],'f',stop=1.9)
+    bumper_swept(S,'bumpr',.58,SUVB2,m['PA'],'r',stop=-1.9)
+    grille_box(S,m,.80,1.10,.14,n=9,vertical=True,frame=m['CH'],bars=m['TR'])
+    bumper_vent(S,m,.50,.98,.15,n=4)
+    for sd in(1,-1):bumper_vent(S,m,.52,.24,.20,y=sd*.80,n=5,vertical=True)
+    lamp_rect(S,m,.74,.90,.46,.075,1,.03,'lamp',m['LH'],.010,ymin=.58)
+    lamp_rect(S,m,.78,1.06,.34,.08,-1,.03,'tl',m['LT'],.010)
+    plate_rear(S,m,.94)
+    bumper_vent(S,m,.50,.90,.10,fwd=-1,n=3,front=False,prot=.066)
+    suv_mirrors(S,m,m['PA'],1.1)
+    wipers(S,m,2,None,.5)
+    window_trim(S,m,0,m['CH'])
+    for sd in(1,-1):
+        side_strip(S,'sill',-1.45,1.3,.35,.07,sd,m['TR'],.006,.15)
+        side_strip(S,'vent',1.16,1.34,.86,.15,sd,m['CH'],.004,.06)
+        exhaust(-L/2+.01,sd*.62,.42,.042,.07,m['CH'],m['DK'])
+    spoiler_lip(S,m,-2.06,m['TR'],1.2,.03,-14)
+def dt_x(S,m):
+    """SUV abordable roumain : gros boucliers plastique à sabots argentés, calandre à barres verticales, optiques en Y, protections d'ailes, barres de toit"""
+    mm_(m);L=S['L']
+    bumper_swept(S,'bumper',.52,SUVB,m['TR'],'f',stop=1.8)
+    bumper_swept(S,'bumpr',.58,SUVB2,m['TR'],'r',stop=-1.8)
+    skid_plate(S,m,.38,.72,.13,m['CH'],1);skid_plate(S,m,.46,.76,.11,m['CH'],-1,name='lift')
+    grille_box(S,m,.84,.76,.18,n=8,vertical=True,frame=m['CH'],bars=m['CH'])
+    lamp_rect(S,m,.62,.94,.40,.095,1,.03,'lamp',m['LH'],.012,ymin=.38)
+    lamp_rect(S,m,.78,1.06,.12,.34,-1,.03,'tl',m['LT'],.012)
+    plate_rear(S,m,.96)
+    suv_mirrors(S,m,m['TR'],1.1)
+    handles_all(S,m,[.36,-.62],1.04,m['TR'],.14)
+    wipers(S,m,2,None,.45)
+    flares_all(S,m,m['TR'],sc=1.8)
+    for sd in(1,-1):side_strip(S,'clad',-1.7,1.7,.33,.17,sd,m['TR'],.006,.15)
+    roof_rail(S,m,-1.7,.3,.72,m['CH'])
+    spoiler_lip(S,m,-1.98,m['PA'],1.05,.03,-10)
 def V2(L,W,**k):d=dict(L=L,W=W,cam=37,tz=.75);d.update(k);return d
 def SPEC(id):
     S=SPEC0(id);S['id']=id
@@ -1177,150 +1362,198 @@ def SPEC(id):
     S['gh']=(uc(S['ghx'][0]),uc(S['ghx'][1]))
     return S
 def SPEC0(id):
+    if id=='cy':   # SUV sport allemand, toit fuyant et hanches larges
+        return V2(4.92,2.03,col=(.07,.08,.1),cam=37,tz=.85,camh=1.75,exl=.07,rimk=0.68,
+         topx=[(-2.46,1.12,0),(-2.17,1.49,.12),(-1.2,1.665,.9),(-.2,1.70,.9),(.08,1.69,.30),(.98,1.055,.16),(2.34,.985,.08),(2.46,.84,0)],
+         beltx=[(-2.46,1.12),(-1.6,1.13),(-.5,1.115),(.5,1.085),(1.5,1.02),(2.46,.93)],
+         botx=[(-2.46,.50),(-2.32,.38),(-2.0,.28),(2.0,.28),(2.32,.33),(2.46,.46)],
+         widx=[(-2.46,.92),(-2.30,.985),(-1.5,1.015),(-.6,1.0),(0,.995),(1.0,1.005),(1.8,1.01),(2.30,.98),(2.46,.92)],
+         roofw=.80,crown=.03,tuck=.045,shl=.04,tw=.38,endF=(.22,.93,.04,3.6),endR=(.20,.93,.04,3.6),blackpillars=True,hcam=.03,hedge=.035,
+         seamsx=[-1.02,-.06,.86],sidex=[(-1.80,-1.10),(-.98,-.14),(.0,.80)],screenx=[(-2.46,-2.17),(.08,.98)],ghx=(-2.4,1.0),roofx=-.6,extras=[cy_x])
+    if id=='rv':   # SUV familial japonais carré, protections d'ailes
+        return V2(4.60,1.90,col=(.55,.56,.57),cam=37,tz=.85,camh=1.75,exl=.07,rimk=0.62,
+         topx=[(-2.30,1.15,0),(-2.06,1.60,.15),(-1.3,1.675,.8),(-.3,1.69,.9),(.25,1.685,.30),(1.02,1.07,.12),(2.20,1.02,.07),(2.30,.90,0)],
+         beltx=[(-2.30,1.14),(-1.4,1.14),(-.4,1.12),(.7,1.10),(1.6,1.05),(2.30,.98)],
+         botx=[(-2.30,.50),(-2.2,.38),(-1.9,.25),(1.9,.25),(2.2,.30),(2.30,.50)],
+         widx=[(-2.30,.86),(-2.15,.915),(-1.35,.95),(0,.945),(1.35,.95),(2.15,.92),(2.30,.86)],
+         roofw=.86,crown=.02,tuck=.045,shl=.03,tw=.36,endF=(.22,.93,.04,3.6),endR=(.16,.95,.04,3.8),blackpillars=True,hcam=.025,hedge=.035,
+         seamsx=[-.96,-.06,.84],sidex=[(-1.78,-1.06),(-.92,-.14),(.0,.78)],screenx=[(-2.30,-2.06),(.25,1.02)],ghx=(-2.25,1.0),roofx=-.6,extras=[rv_x])
+    if id=='tg':   # SUV compact allemand, silhouette droite et arêtes vives
+        return V2(4.51,1.89,col=(.62,.64,.66),cam=37,tz=.85,camh=1.75,exl=.07,rimk=0.64,
+         topx=[(-2.255,1.16,0),(-2.03,1.58,.15),(-1.3,1.64,.8),(-.3,1.645,.9),(.22,1.64,.28),(.98,1.06,.12),(2.16,1.0,.07),(2.255,.88,0)],
+         beltx=[(-2.255,1.14),(-1.2,1.13),(0,1.10),(1.0,1.06),(2.255,.96)],
+         botx=[(-2.255,.50),(-2.14,.37),(-1.85,.24),(1.85,.24),(2.15,.30),(2.255,.46)],
+         widx=[(-2.255,.865),(-2.1,.915),(-1.3,.945),(0,.94),(1.3,.945),(2.1,.915),(2.255,.865)],
+         roofw=.86,crown=.02,tuck=.04,shl=.025,tw=.36,endF=(.20,.93,.035,3.8),endR=(.16,.95,.035,3.8),hcam=.022,hedge=.03,
+         seamsx=[-.94,-.06,.82],sidex=[(-1.76,-1.04),(-.90,-.14),(.0,.76)],screenx=[(-2.255,-2.03),(.22,.98)],ghx=(-2.2,.98),roofx=-.6,extras=[tg_x])
+    if id=='x3':   # SUV sportif allemand à propulsion
+        return V2(4.71,1.91,col=(.03,.09,.18),cam=37,tz=.85,camh=1.75,exl=.07,rimk=0.66,
+         topx=[(-2.355,1.12,0),(-2.08,1.56,.15),(-1.2,1.655,.9),(-.2,1.685,.9),(.12,1.68,.30),(.98,1.04,.14),(2.24,.96,.07),(2.355,.82,0)],
+         beltx=[(-2.355,1.14),(-1.4,1.135),(-.4,1.10),(.6,1.06),(1.6,.99),(2.355,.92)],
+         botx=[(-2.355,.50),(-2.24,.38),(-1.9,.26),(1.9,.26),(2.2,.30),(2.355,.44)],
+         widx=[(-2.355,.87),(-2.2,.92),(-1.4,.955),(0,.95),(1.4,.955),(2.2,.925),(2.355,.87)],
+         roofw=.84,crown=.025,tuck=.045,shl=.03,tw=.36,endF=(.22,.93,.04,3.6),endR=(.18,.94,.04,3.6),blackpillars=True,hcam=.03,hedge=.035,
+         seamsx=[-.98,-.06,.84],sidex=[(-1.80,-1.06),(-.94,-.14),(.0,.78)],screenx=[(-2.355,-2.08),(.12,.98)],ghx=(-2.3,.98),roofx=-.6,extras=[x3_x])
+    if id=='rr':   # SUV de luxe britannique, coin et toit flottant
+        return V2(4.80,1.98,col=(.55,.5,.43),cam=37,tz=.85,camh=1.75,exl=.07,rimk=0.68,
+         topx=[(-2.40,1.15,0),(-2.12,1.50,.12),(-1.3,1.615,.9),(-.1,1.665,.9),(.16,1.66,.32),(1.04,1.03,.15),(2.28,.95,.07),(2.40,.80,0)],
+         beltx=[(-2.40,1.17),(-1.5,1.16),(-.4,1.12),(.7,1.04),(1.6,.97),(2.40,.90)],
+         botx=[(-2.40,.50),(-2.28,.38),(-1.95,.27),(1.95,.27),(2.25,.31),(2.40,.44)],
+         widx=[(-2.40,.90),(-2.25,.95),(-1.4,.99),(0,.985),(1.4,.99),(2.2,.96),(2.40,.90)],
+         roofw=.80,crown=.025,tuck=.045,shl=.035,tw=.38,endF=(.24,.92,.04,3.6),endR=(.20,.93,.04,3.6),hcam=.03,hedge=.035,blackpillars=True,
+         seamsx=[-1.0,-.06,.86],sidex=[(-1.76,-1.08),(-.96,-.14),(.0,.80)],screenx=[(-2.40,-2.12),(.16,1.04)],ghx=(-2.3,1.02),roofx=-.7,extras=[rr_x])
+    if id=='dt':   # SUV abordable roumain, haut et trapu
+        return V2(4.34,1.85,col=(.78,.45,.12),cam=37,tz=.85,camh=1.75,exl=.07,rimk=0.56,
+         topx=[(-2.17,1.15,0),(-1.99,1.60,.15),(-1.3,1.66,.8),(-.3,1.665,.9),(.30,1.66,.26),(.95,1.065,.12),(2.07,1.02,.07),(2.17,.90,0)],
+         beltx=[(-2.17,1.14),(-1.2,1.13),(0,1.11),(1.0,1.08),(2.17,.98)],
+         botx=[(-2.17,.50),(-2.07,.40),(-1.8,.27),(1.8,.27),(2.05,.32),(2.17,.50)],
+         widx=[(-2.17,.86),(-2.05,.905),(-1.3,.925),(0,.92),(1.3,.925),(2.05,.905),(2.17,.86)],
+         roofw=.86,crown=.02,tuck=.04,shl=.025,tw=.36,endF=(.18,.93,.035,3.8),endR=(.14,.95,.035,3.8),hcam=.02,hedge=.03,
+         seamsx=[-.9,-.06,.80],sidex=[(-1.7,-1.0),(-.86,-.14),(.0,.74)],screenx=[(-2.17,-1.99),(.30,.95)],ghx=(-2.1,.95),roofx=-.6,extras=[dt_x])
     if id=='rc':   # coupé musclé fastback des années 70
         return V2(4.55,1.9,col=(.5,.03,.02),cam=36,tz=.62,
-         topx=[(-2.275,.78,0),(-2.21,.945,.07),(-1.75,.93,.30),(-.45,1.245,.60),(.72,1.265,.50),(1.0,.935,.25),(1.55,.905,.5),(2.2,.84,.15),(2.275,.66,0)],
-         beltx=[(-2.275,.90),(-1.5,.925),(-.8,.895),(-.1,.86),(.7,.85),(1.4,.845),(2.275,.84)],
+         topx=[(-2.275,.78,0),(-2.215,.955,.05),(-1.95,.96,.22),(-.34,1.265,.45),(.30,1.265,.20),(.98,.945,.14),(1.55,.915,.3),(2.17,.885,.06),(2.275,.69,0)],
+         beltx=[(-2.275,.91),(-1.5,.935),(-.8,.905),(-.1,.87),(.7,.86),(1.4,.86),(2.275,.84)],
          botx=[(-2.275,.36),(-2.12,.26),(-1.75,.2),(1.75,.2),(2.12,.22),(2.275,.36)],
          widx=[(-2.275,.90),(-2.0,.935),(-1.31,.955),(-.7,.93),(.2,.905),(.9,.925),(1.41,.95),(2.0,.94),(2.275,.9)],
-         roofw=.80,crown=.045,tuck=.07,shl=.04,endF=(.32,.78,.04),endR=(.30,.76,.04),
-         seamsx=[-.40,.80],sidex=[(-.30,.75),(-1.15,-.42)],screenx=[(-1.45,-.55),(.70,.98)],ghx=(-1.35,.98),roofx=-.05,extras=[rc_x])
+         roofw=.80,crown=.04,tuck=.07,shl=.03,endF=(.26,.90,.04,3.4),endR=(.24,.90,.04,3.4),hcam=.03,hedge=.035,
+         seamsx=[-.36,.80],sidex=[(-.34,.78),(-1.22,-.46)],screenx=[(-1.60,-.40),(.28,.98)],ghx=(-1.55,.98),roofx=-.05,extras=[rc_x])
     if id=='sd':   # grande berline américaine des années 70
         return V2(5.4,2.0,col=(.06,.13,.08),cam=35,tz=.65,
-         topx=[(-2.70,.80,0),(-2.64,.965,.07),(-1.22,.985,.45),(-.62,1.395,.5),(.78,1.395,.5),(1.12,.99,.35),(2.45,.945,.5),(2.70,.80,0)],
-         beltx=[(-2.70,.90),(-1.6,.945),(-.5,.945),(.8,.935),(2.0,.91),(2.70,.85)],
+         topx=[(-2.70,.80,0),(-2.655,.99,.06),(-1.34,1.01,.30),(-.62,1.395,.22),(.54,1.395,.22),(1.16,1.02,.18),(2.60,.965,.07),(2.70,.84,0)],
+         beltx=[(-2.70,.92),(-1.6,.975),(-.5,.98),(.8,.975),(2.0,.95),(2.70,.90)],
          botx=[(-2.7,.36),(-2.55,.28),(-2.2,.26),(2.2,.26),(2.55,.28),(2.7,.36)],
-         widx=[(-2.7,.91),(-2.45,.975),(-1.6,1.0),(0,.995),(1.5,1.0),(2.4,.975),(2.7,.92)],
-         roofw=.80,crown=.035,tuck=.06,shl=.045,endF=(.34,.84,.045,3.0),endR=(.32,.82,.045,3.0),
-         seamsx=[-.80,.12,1.0],sidex=[(-.76,.04),(.2,.88)],screenx=[(-1.22,-.62),(.76,1.12)],ghx=(-1.2,1.1),roofx=0.0,extras=[sd_x])
+         widx=[(-2.7,.93),(-2.45,.985),(-1.6,1.0),(0,.995),(1.5,1.0),(2.4,.985),(2.7,.94)],
+         roofw=.80,crown=.03,tuck=.06,shl=.02,endF=(.24,.92,.04,3.4),endR=(.24,.92,.04,3.4),hcam=.03,hedge=.02,
+         seamsx=[-.86,.10,1.04],sidex=[(-.84,.02),(.18,1.0)],screenx=[(-1.34,-.60),(.52,1.18)],ghx=(-1.3,1.15),roofx=0.0,extras=[sd_x])
     if id=='ht':   # compacte sportive carrée des années 80
         return V2(3.95,1.8,col=(.75,.72,.68),cam=38,tz=.7,
-         topx=[(-1.975,.90,0),(-1.90,1.04,.04),(-1.66,1.357,.14),(.47,1.358,.30),(.84,.95,.22),(1.75,.885,.35),(1.975,.72,0)],
+         topx=[(-1.975,.88,0),(-1.925,1.03,.05),(-1.40,1.358,.22),(.22,1.358,.22),(.84,.95,.16),(1.86,.885,.06),(1.975,.70,0)],
          beltx=[(-1.975,.94),(-1.0,.90),(0,.885),(.9,.875),(1.975,.80)],
          botx=[(-1.975,.40),(-1.85,.30),(-1.65,.26),(1.65,.26),(1.85,.28),(1.975,.38)],
          widx=[(-1.975,.86),(-1.8,.885),(-1.0,.90),(0,.90),(1.0,.90),(1.8,.885),(1.975,.85)],
-         roofw=.84,crown=.03,tuck=.05,shl=.03,endF=(.28,.90,.04,3.2),endR=(.22,.92,.035,3.5),
-         seamsx=[-.48,.56],sidex=[(-1.42,-.58),(-.40,.50)],screenx=[(-1.90,-1.66),(.47,.84)],ghx=(-1.9,.85),roofx=-.5,extras=[ht_x])
+         roofw=.84,crown=.03,tuck=.05,shl=.025,endF=(.24,.92,.04,3.6),endR=(.20,.93,.035,3.8),hcam=.025,hedge=.03,
+         seamsx=[-.48,.58],sidex=[(-1.36,-.56),(-.40,.70)],screenx=[(-1.90,-1.40),(.22,.84)],ghx=(-1.9,.85),roofx=-.5,extras=[ht_x])
     if id=='wg':   # break scandinave carré
         return V2(4.8,1.82,col=(.42,.46,.5),cam=38,tz=.75,
-         topx=[(-2.40,.98,0),(-2.29,1.455,.14),(.85,1.462,.45),(1.20,.975,.30),(2.20,.925,.5),(2.40,.74,0)],
-         beltx=[(-2.4,.99),(-1.5,.955),(0,.95),(1.2,.94),(2.4,.86)],
+         topx=[(-2.40,.98,0),(-2.33,1.46,.07),(.60,1.462,.14),(1.22,.99,.12),(2.33,.93,.06),(2.40,.74,0)],
+         beltx=[(-2.4,.99),(-1.5,.965),(0,.955),(1.2,.945),(2.4,.87)],
          botx=[(-2.4,.44),(-2.25,.32),(-1.95,.24),(1.95,.24),(2.25,.27),(2.4,.40)],
          widx=[(-2.4,.86),(-2.2,.90),(-1.3,.91),(0,.91),(1.3,.91),(2.2,.90),(2.4,.84)],
-         roofw=.84,crown=.025,tuck=.05,shl=.03,endF=(.30,.90,.04,3.2),endR=(.22,.92,.035,3.5),
-         seamsx=[-1.0,-.2,.85],sidex=[(-2.14,-1.12),(-.92,-.28),(-.12,.74)],screenx=[(-2.40,-2.29),(.85,1.20)],ghx=(-2.3,1.15),roofx=-.6,extras=[wg_x])
+         roofw=.86,crown=.02,tuck=.05,shl=.025,endF=(.26,.92,.04,3.6),endR=(.20,.93,.035,3.8),hcam=.025,hedge=.035,
+         seamsx=[-1.0,-.2,.98],sidex=[(-2.16,-1.12),(-.92,-.28),(-.12,.92)],screenx=[(-2.40,-2.31),(.60,1.22)],ghx=(-2.3,1.2),roofx=-.6,extras=[wg_x])
     if id=='x4':   # grand 4x4 de luxe carré
         return V2(4.9,2.02,col=(.05,.07,.06),cam=37,tz=.95,camh=1.8,
-         topx=[(-2.45,1.15,0),(-2.37,1.835,.12),(1.0,1.835,.30),(1.30,1.12,.30),(2.0,1.10,.5),(2.45,1.04,0)],
+         topx=[(-2.45,1.15,0),(-2.38,1.835,.10),(1.0,1.835,.14),(1.30,1.12,.14),(2.36,1.10,.06),(2.45,.98,0)],
          beltx=[(-2.45,1.2),(-1.2,1.19),(0,1.18),(1.3,1.17),(2.45,1.12)],
          botx=[(-2.45,.62),(-2.3,.52),(-2.0,.46),(2.0,.46),(2.3,.50),(2.45,.58)],
          widx=[(-2.45,.94),(-2.3,.985),(-1.46,1.01),(0,1.0),(1.46,1.01),(2.3,.99),(2.45,.95)],
-         roofw=.88,crown=.02,tuck=.035,shl=.025,tw=.35,endF=(.22,.92,.03,3.6),endR=(.16,.94,.03,3.6),blackpillars=True,
-         seamsx=[-.92,-.05,.90],sidex=[(-2.30,-1.15),(-.88,-.14),(.0,.80)],screenx=[(-2.45,-2.37),(1.0,1.30)],ghx=(-2.4,1.25),roofx=-1.1,extras=[x4_x])
+         roofw=.88,crown=.02,tuck=.035,shl=.02,tw=.35,endF=(.16,.94,.03,3.8),endR=(.16,.94,.03,3.6),blackpillars=True,
+         seamsx=[-.92,-.05,.90],sidex=[(-2.30,-1.15),(-.88,-.14),(.0,.80)],screenx=[(-2.45,-2.37),(1.0,1.30)],ghx=(-2.4,1.25),roofx=-1.1,hcam=.018,hedge=.035,extras=[x4_x])
     if id=='jp':   # petit tout-terrain 2 portes
         return V2(3.95,1.88,col=(.2,.27,.14),cam=38,tz=.95,camh=1.8,
-         topx=[(-1.975,1.20,0),(-1.87,1.84,.10),(.55,1.885,.25),(.85,1.30,.2),(1.5,1.265,.4),(1.975,1.17,0)],
+         topx=[(-1.975,1.20,0),(-1.89,1.84,.08),(.55,1.885,.12),(.85,1.30,.10),(1.88,1.27,.06),(1.975,1.12,0)],
          beltx=[(-1.975,1.30),(0,1.29),(1.975,1.26)],
          botx=[(-1.975,.62),(-1.85,.54),(-1.6,.5),(1.6,.5),(1.85,.54),(1.975,.60)],
          widx=[(-1.975,.88),(-1.85,.925),(-1.2,.94),(0,.935),(1.2,.94),(1.85,.925),(1.975,.88)],
-         roofw=.93,crown=.012,tuck=.025,shl=.02,tw=.3,rwid=.05,endF=(.16,.94,.025,4.),endR=(.14,.94,.025,4.),
-         seamsx=[-.55,.62],sidex=[(-1.78,-.68),(-.45,.50)],screenx=[(-1.975,-1.88),(.55,.85)],ghx=(-1.9,.85),roofx=-.55,extras=[jp_x])
+         roofw=.93,crown=.012,tuck=.025,shl=.015,tw=.3,rwid=.05,endF=(.12,.95,.025,4.2),endR=(.12,.95,.025,4.2),
+         seamsx=[-.55,.62],sidex=[(-1.78,-.68),(-.45,.50)],screenx=[(-1.975,-1.88),(.55,.85)],ghx=(-1.9,.85),roofx=-.55,hcam=.015,hedge=.03,extras=[jp_x])
     if id=='rd':   # break d'expédition
         return V2(4.6,1.9,col=(.62,.55,.4),cam=37,tz=1.0,camh=1.9,
-         topx=[(-2.30,1.28,0),(-2.19,1.968,.10),(.95,1.968,.30),(1.25,1.32,.2),(1.9,1.28,.4),(2.30,1.20,0)],
+         topx=[(-2.30,1.28,0),(-2.21,1.968,.09),(.95,1.968,.14),(1.25,1.32,.10),(2.21,1.285,.06),(2.30,1.12,0)],
          beltx=[(-2.3,1.33),(0,1.31),(2.3,1.28)],
          botx=[(-2.3,.66),(-2.15,.58),(-1.9,.54),(1.9,.54),(2.15,.58),(2.3,.64)],
          widx=[(-2.3,.90),(-2.15,.94),(-1.4,.95),(0,.945),(1.4,.95),(2.15,.94),(2.3,.90)],
-         roofw=.93,crown=.012,tuck=.025,shl=.02,tw=.3,rwid=.05,endF=(.18,.94,.025,4.),endR=(.16,.94,.025,4.),
-         seamsx=[-.85,.0,.80],sidex=[(-2.08,-1.05),(-.82,-.08),(.06,.78)],screenx=[(-2.28,-2.19),(.95,1.25)],ghx=(-2.2,1.2),roofx=-.23,extras=[rd_x])
+         roofw=.93,crown=.012,tuck=.025,shl=.015,tw=.3,rwid=.05,endF=(.14,.95,.025,4.2),endR=(.14,.95,.025,4.2),
+         seamsx=[-.85,.0,.80],sidex=[(-2.08,-1.05),(-.82,-.08),(.06,.78)],screenx=[(-2.28,-2.19),(.95,1.25)],ghx=(-2.2,1.2),roofx=-.23,hcam=.015,hedge=.03,extras=[rd_x])
     if id=='pk':   # pick-up de raid large (caisse seule : la benne est un équipement)
         return V2(5.6,2.18,col=(.78,.78,.76),cam=36,tz=.95,camh=1.9,loftL=3.35,loftX=1.125,
-         topx=[(-.55,1.34,0),(-.49,1.905,.10),(1.05,1.908,.35),(1.40,1.34,.25),(2.1,1.30,.4),(2.8,1.22,0)],
+         topx=[(-.55,1.34,0),(-.49,1.905,.09),(1.05,1.908,.16),(1.40,1.34,.12),(2.70,1.30,.06),(2.8,1.10,0)],
          beltx=[(-.55,1.33),(1.0,1.32),(2.8,1.28)],
          botx=[(-.55,.62),(-.4,.58),(.0,.55),(2.5,.55),(2.7,.58),(2.8,.62)],
          widx=[(-.55,.98),(-.3,.99),(.8,1.0),(1.25,1.06),(1.7,1.09),(2.3,1.08),(2.8,1.0)],
-         roofw=.86,crown=.02,tuck=.03,shl=.025,tw=.3,endF=(.20,.93,.03,3.6),endR=(.12,.95,.02,3.6),blackpillars=True,
-         seamsx=[.05,1.10],sidex=[(-.42,-.02),(.14,1.0)],screenx=[(-.56,-.48),(1.05,1.40)],ghx=(-.5,1.35),roofx=.4,extras=[pk_x])
+         roofw=.86,crown=.02,tuck=.03,shl=.02,tw=.3,endF=(.16,.95,.03,4.),endR=(.12,.95,.02,3.6),blackpillars=True,
+         seamsx=[.05,1.10],sidex=[(-.42,-.02),(.14,1.0)],screenx=[(-.56,-.48),(1.05,1.40)],ghx=(-.5,1.35),roofx=.4,hcam=.02,hedge=.035,extras=[pk_x])
     if id=='tr':   # camion cabine avancée avec caisse
         return V2(6.8,2.4,col=(.85,.84,.8),cam=36,tz=1.5,camh=2.6,loftL=1.95,loftX=6.8/2-.975,
-         topx=[(1.45,2.30,0),(1.51,2.88,.12),(3.02,2.93,.40),(3.31,1.56,.12),(3.40,1.30,0)],
+         topx=[(1.45,2.30,0),(1.51,2.88,.10),(3.02,2.93,.20),(3.31,1.56,.08),(3.40,1.30,0)],
          beltx=[(1.45,1.62),(3.4,1.58)],
          botx=[(1.45,.80),(1.55,.76),(3.3,.75),(3.4,.80)],
          widx=[(1.45,1.16),(1.6,1.19),(2.4,1.2),(3.2,1.19),(3.4,1.14)],
-         roofw=.94,crown=.04,tuck=.03,shl=.02,tw=.3,endF=(.30,.90,.05,3.4),endR=(.08,.97,.02),blackbot=True,gdepth_in=.01,
-         seamsx=[2.30],sidex=[(1.70,2.22),(2.38,3.12)],screenx=[(3.05,3.31)],ghx=(1.55,3.3),roofx=2.0,extras=[tr_x])
+         roofw=.94,crown=.04,tuck=.03,shl=.02,tw=.3,endF=(.22,.93,.04,3.8),endR=(.08,.97,.02),blackbot=True,gdepth_in=.01,
+         seamsx=[2.30],sidex=[(1.70,2.22),(2.38,3.12)],screenx=[(3.05,3.31)],ghx=(1.55,3.3),roofx=2.0,hedge=.03,extras=[tr_x])
     if id=='dp':   # camion benne cabine avancée
         return V2(7.2,2.45,col=(.85,.5,.05),cam=36,tz=1.5,camh=2.6,loftL=2.05,loftX=7.2/2-1.025,
-         topx=[(1.55,2.35,0),(1.61,2.93,.12),(3.19,2.99,.40),(3.50,1.62,.12),(3.60,1.35,0)],
+         topx=[(1.55,2.35,0),(1.61,2.93,.10),(3.19,2.99,.20),(3.50,1.62,.08),(3.60,1.35,0)],
          beltx=[(1.55,1.68),(3.6,1.64)],
          botx=[(1.55,.85),(1.65,.80),(3.5,.80),(3.6,.85)],
          widx=[(1.55,1.19),(1.7,1.22),(2.5,1.225),(3.4,1.22),(3.6,1.17)],
-         roofw=.94,crown=.04,tuck=.03,shl=.02,tw=.3,endF=(.30,.90,.05,3.4),endR=(.08,.97,.02),gdepth_in=.01,
-         seamsx=[2.4725],sidex=[(1.80,2.41),(2.53,3.27)],screenx=[(3.22,3.51)],ghx=(1.6,3.5),roofx=2.45,extras=[dp_x])
+         roofw=.94,crown=.04,tuck=.03,shl=.02,tw=.3,endF=(.22,.93,.04,3.8),endR=(.08,.97,.02),gdepth_in=.01,
+         seamsx=[2.4725],sidex=[(1.80,2.41),(2.53,3.27)],screenx=[(3.22,3.51)],ghx=(1.6,3.5),roofx=2.45,hedge=.03,extras=[dp_x])
     if id=='tw':   # dépanneuse à capot
         return V2(6.6,2.4,col=(.9,.9,.88),cam=34,tz=1.4,camh=2.5,loftL=2.9,loftX=6.6/2-1.45,
-         topx=[(.40,2.30,0),(.47,2.58,.10),(1.25,2.62,.40),(1.72,1.74,.30),(2.0,1.70,.5),(3.1,1.62,.5),(3.30,1.35,0)],
+         topx=[(.40,2.30,0),(.47,2.58,.08),(1.25,2.62,.16),(1.72,1.74,.12),(3.15,1.66,.06),(3.30,1.30,0)],
          beltx=[(.4,1.66),(1.7,1.66),(3.3,1.6)],
          botx=[(.4,.82),(.55,.78),(3.15,.78),(3.3,.82)],
          widx=[(.4,1.14),(.6,1.17),(1.7,1.18),(2.5,1.19),(3.1,1.16),(3.3,1.08)],
-         roofw=.92,crown=.04,tuck=.03,shl=.02,tw=.3,endF=(.30,.90,.05,3.4),endR=(.08,.97,.02),
-         seamsx=[1.27],sidex=[(.58,1.22)],screenx=[(1.25,1.72)],ghx=(.45,1.7),roofx=.98,extras=[tw_x])
+         roofw=.92,crown=.04,tuck=.03,shl=.02,tw=.3,endF=(.22,.93,.04,3.8),endR=(.08,.97,.02),
+         seamsx=[1.27],sidex=[(.58,1.22)],screenx=[(1.25,1.72)],ghx=(.45,1.7),roofx=.98,hedge=.035,hcam=.02,extras=[tw_x])
     if id=='bs':   # autocar
         return V2(8.4,2.45,col=(.85,.68,.08),cam=32,tz=1.5,camh=2.6,
-         topx=[(-4.20,2.55,0),(-4.15,3.05,.12),(-3.75,3.14,.5),(3.55,3.14,.5),(3.90,3.08,.30),(4.13,1.5,.15),(4.20,.95,0)],
+         topx=[(-4.20,2.55,0),(-4.15,3.05,.10),(-3.85,3.14,.25),(3.65,3.14,.25),(3.92,3.08,.20),(4.13,1.5,.10),(4.20,.95,0)],
          beltx=[(-4.2,1.55),(0,1.52),(4.2,1.5)],
          botx=[(-4.2,.60),(-4.1,.50),(-3.9,.47),(3.9,.47),(4.1,.50),(4.2,.58)],
          widx=[(-4.2,1.18),(-4.0,1.22),(0,1.225),(4.0,1.22),(4.2,1.18)],
-         roofw=.96,crown=.04,tuck=.04,shl=.03,tw=.3,endF=(.40,.92,.05,3.2),endR=(.30,.94,.04,3.2),gtop=1.05,
-         seamsx=[],sidex=[(-3.86+.882*i,-3.86+.882*i+.76) for i in range(8)],screenx=[(-4.2,-4.1),(3.90,4.13)],ghx=(-4.15,4.1),roofx=1.01,extras=[bs_x])
+         roofw=.96,crown=.04,tuck=.04,shl=.03,tw=.3,endF=(.30,.94,.05,3.8),endR=(.24,.95,.04,3.8),gtop=1.05,
+         seamsx=[],sidex=[(-3.86+.882*i,-3.86+.882*i+.76) for i in range(8)],screenx=[(-4.2,-4.1),(3.90,4.13)],ghx=(-4.15,4.1),roofx=1.01,hedge=.03,extras=[bs_x])
     if id=='mv':   # monospace familial des années 90
         return V2(4.75,1.86,col=(.12,.22,.36),cam=37,tz=.8,camh=1.7,
-         topx=[(-2.375,.98,0),(-2.31,1.70,.14),(.30,1.725,.45),(1.32,1.00,.30),(2.15,.93,.4),(2.375,.74,0)],
-         beltx=[(-2.375,1.0),(-1.2,.99),(0,.985),(1.3,.96),(2.375,.86)],
+         topx=[(-2.375,.98,0),(-2.315,1.70,.09),(.45,1.725,.26),(1.34,1.02,.16),(2.20,.93,.14),(2.375,.76,0)],
+         beltx=[(-2.375,1.0),(-1.2,.99),(0,.985),(1.3,.97),(2.375,.88)],
          botx=[(-2.375,.42),(-2.25,.32),(-1.95,.27),(1.95,.27),(2.25,.29),(2.375,.40)],
          widx=[(-2.375,.88),(-2.2,.92),(-1.2,.93),(0,.93),(1.2,.93),(2.2,.915),(2.375,.86)],
-         roofw=.86,crown=.03,tuck=.05,shl=.03,endF=(.30,.90,.04,3.2),endR=(.18,.94,.03,3.6),
-         seamsx=[-1.05,-.05,.88],sidex=[(-2.16,-1.18),(-.98,-.12),(.02,.80)],screenx=[(-2.375,-2.31),(.30,1.32)],ghx=(-2.3,1.3),roofx=-.8,extras=[mv_x])
+         roofw=.86,crown=.03,tuck=.05,shl=.025,endF=(.28,.90,.04,3.4),endR=(.14,.95,.03,3.8),hcam=.03,hedge=.04,
+         seamsx=[-1.05,-.05,.90],sidex=[(-2.16,-1.18),(-.98,-.12),(.02,.90)],screenx=[(-2.375,-2.315),(.45,1.34)],ghx=(-2.3,1.3),roofx=-.8,extras=[mv_x])
     if id=='ml':   # utilitaire militaire large et bas
         return V2(4.85,2.2,col=(.24,.27,.16),cam=37,tz=1.0,camh=1.9,
-         topx=[(-2.425,1.34,0),(-2.36,1.90,.06),(.70,1.92,.18),(.90,1.50,.12),(2.10,1.40,.3),(2.425,1.24,0)],
+         topx=[(-2.425,1.34,0),(-2.37,1.90,.06),(.70,1.92,.10),(.90,1.50,.08),(2.34,1.40,.05),(2.425,1.20,0)],
          beltx=[(-2.425,1.46),(0,1.46),(2.425,1.40)],
          botx=[(-2.425,.72),(-2.3,.64),(-2.0,.60),(2.0,.60),(2.3,.64),(2.425,.72)],
          widx=[(-2.425,1.02),(-2.3,1.06),(-1.2,1.08),(0,1.08),(1.2,1.08),(2.3,1.06),(2.425,1.0)],
-         roofw=.80,crown=.01,tuck=.02,shl=.02,tw=.3,rwid=.05,endF=(.14,.95,.02,4.),endR=(.12,.95,.02,4.),blackpillars=True,
-         seamsx=[-.80,.12,.92],sidex=[(-.72,.05),(.20,.84)],screenx=[(-2.425,-2.37),(.70,.90)],ghx=(-2.35,.88),roofx=-.9,extras=[ml_x])
+         roofw=.80,crown=.01,tuck=.02,shl=.012,tw=.3,rwid=.05,endF=(.12,.96,.02,4.4),endR=(.12,.96,.02,4.4),blackpillars=True,
+         seamsx=[-.80,.12,.92],sidex=[(-.72,.05),(.20,.84)],screenx=[(-2.425,-2.37),(.70,.90)],ghx=(-2.35,.88),roofx=-.9,hcam=.012,hedge=.025,extras=[ml_x])
     if id=='ct':   # camion-citerne à cabine avancée
         return V2(7.0,2.45,col=(.75,.08,.06),cam=36,tz=1.5,camh=2.6,loftL=1.95,loftX=7.0/2-.975,
-         topx=[(1.55,2.30,0),(1.61,2.88,.12),(3.12,2.93,.40),(3.41,1.56,.12),(3.50,1.30,0)],
+         topx=[(1.55,2.30,0),(1.61,2.88,.10),(3.12,2.93,.20),(3.41,1.56,.08),(3.50,1.30,0)],
          beltx=[(1.55,1.62),(3.5,1.58)],
          botx=[(1.55,.80),(1.65,.76),(3.4,.75),(3.5,.80)],
          widx=[(1.55,1.18),(1.7,1.21),(2.5,1.22),(3.3,1.21),(3.5,1.16)],
-         roofw=.94,crown=.04,tuck=.03,shl=.02,tw=.3,endF=(.30,.90,.05,3.4),endR=(.08,.97,.02),blackbot=True,gdepth_in=.01,
-         seamsx=[2.40],sidex=[(1.80,2.32),(2.48,3.22)],screenx=[(3.15,3.41)],ghx=(1.65,3.4),roofx=2.1,extras=[ct_x])
+         roofw=.94,crown=.04,tuck=.03,shl=.02,tw=.3,endF=(.22,.93,.04,3.8),endR=(.08,.97,.02),blackbot=True,gdepth_in=.01,
+         seamsx=[2.40],sidex=[(1.80,2.32),(2.48,3.22)],screenx=[(3.15,3.41)],ghx=(1.65,3.4),roofx=2.1,hedge=.03,extras=[ct_x])
     if id=='sp':   # supercar en coin des années 80, moteur central
         return V2(4.45,1.95,col=(.85,.85,.82),cam=36,tz=.55,
-         topx=[(-2.225,.86,0),(-2.17,.93,.05),(-.70,1.10,.4),(-.05,1.125,.35),(.60,.84,.25),(1.9,.70,.3),(2.225,.56,0)],
+         topx=[(-2.225,.86,0),(-2.17,.93,.05),(-.70,1.10,.22),(-.05,1.125,.2),(.60,.85,.14),(1.45,.815,.2),(2.05,.70,.10),(2.225,.56,0)],
          beltx=[(-2.225,.86),(-.8,.84),(.4,.80),(2.225,.62)],
          botx=[(-2.225,.30),(-2.05,.19),(-1.8,.16),(1.8,.16),(2.05,.18),(2.225,.28)],
          widx=[(-2.225,.92),(-1.9,.97),(-.8,.975),(0,.95),(.9,.96),(1.9,.93),(2.225,.86)],
          roofw=.72,crown=.04,tuck=.08,shl=.05,endF=(.40,.82,.05),endR=(.20,.88,.04),
-         seamsx=[-.62,.50],sidex=[(-.55,.42)],screenx=[(-1.10,-.72),(-.02,.60)],ghx=(-1.05,.6),roofx=-.4,extras=[sp_x])
+         seamsx=[-.62,.50],sidex=[(-.55,.42)],screenx=[(-1.10,-.72),(-.02,.60)],ghx=(-1.05,.6),roofx=-.4,hedge=.03,extras=[sp_x])
     if id=='mk':   # monster truck : petite caisse de pick-up perchée sur des roues géantes
         return V2(4.9,2.6,col=(.12,.35,.75),cam=34,tz=1.6,camh=3.0,loftL=4.7,loftX=0,
-         topx=[(-2.35,2.02,0),(-2.3,2.12,.04),(-.95,2.12,.04),(-.9,2.72,.1),(.55,2.74,.3),(.95,2.22,.2),(2.05,2.12,.3),(2.35,1.95,0)],
+         topx=[(-2.35,2.02,0),(-2.3,2.12,.04),(-.95,2.12,.04),(-.9,2.72,.08),(.55,2.74,.12),(.98,2.22,.10),(2.25,2.12,.06),(2.35,1.88,0)],
          beltx=[(-2.35,2.15),(0,2.16),(2.35,2.10)],
          botx=[(-2.35,1.62),(-2.2,1.56),(2.2,1.56),(2.35,1.62)],
          widx=[(-2.35,.93),(-2.2,.95),(0,.96),(2.2,.95),(2.35,.92)],
          roofw=.86,crown=.02,tuck=.02,shl=.02,tw=.3,endF=(.18,.93,.03,3.6),endR=(.10,.96,.02,3.6),blackpillars=True,
-         seamsx=[-.88,.55],sidex=[(-.82,.50)],screenx=[(-.95,-.90),(.55,.95)],ghx=(-.9,.92),roofx=-.2,extras=[mk_x])
+         seamsx=[-.88,.55],sidex=[(-.82,.50)],screenx=[(-.95,-.90),(.55,.95)],ghx=(-.9,.92),roofx=-.2,hedge=.03,extras=[mk_x])
     if id=='mx':   # bétonnière à cabine avancée
         return V2(7.2,2.45,col=(.95,.95,.92),cam=36,tz=1.5,camh=2.6,loftL=2.05,loftX=7.2/2-1.025,
-         topx=[(1.55,2.35,0),(1.61,2.93,.12),(3.19,2.99,.40),(3.50,1.62,.12),(3.60,1.35,0)],
+         topx=[(1.55,2.35,0),(1.61,2.93,.10),(3.19,2.99,.20),(3.50,1.62,.08),(3.60,1.35,0)],
          beltx=[(1.55,1.68),(3.6,1.64)],
          botx=[(1.55,.85),(1.65,.80),(3.5,.80),(3.6,.85)],
          widx=[(1.55,1.19),(1.7,1.22),(2.5,1.225),(3.4,1.22),(3.6,1.17)],
-         roofw=.94,crown=.04,tuck=.03,shl=.02,tw=.3,endF=(.30,.90,.05,3.4),endR=(.08,.97,.02),gdepth_in=.01,
-         seamsx=[2.4725],sidex=[(1.80,2.41),(2.53,3.27)],screenx=[(3.22,3.51)],ghx=(1.6,3.5),roofx=2.45,extras=[mx_x])
+         roofw=.94,crown=.04,tuck=.03,shl=.02,tw=.3,endF=(.22,.93,.04,3.8),endR=(.08,.97,.02),gdepth_in=.01,
+         seamsx=[2.4725],sidex=[(1.80,2.41),(2.53,3.27)],screenx=[(3.22,3.51)],ghx=(1.6,3.5),roofx=2.45,hedge=.03,extras=[mx_x])
     raise KeyError(id)
 
 # ---------------------------------------------------------------- export to the game (game coords: x=By, y=Bz, z=Bx)
