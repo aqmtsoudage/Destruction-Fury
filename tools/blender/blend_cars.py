@@ -307,8 +307,8 @@ def subdiv_body(o):
     for p in o.data.polygons:p.use_smooth=True
 
 # ---------------------------------------------------------------- roues (rendu d'essai seulement : le jeu ajoute les siennes)
-def wheel(x,y,r,wd,side,TM,RM,dark):
-    seg=48;c=min(.08,r*.2);r0=r*.6;prof=[(r0,-wd/2,0)]
+def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6):
+    seg=48;c=min(.08,r*.2);r0=r*rk;prof=[(r0,-wd/2,0)]
     for i in range(6):a=-math.pi/2+i/5*math.pi/2;prof.append((r-c+math.cos(a)*c,-wd/2+c+math.sin(a)*c,.3*(i+1)/6))
     for i in range(6):a=i/5*math.pi/2;prof.append((r-c+math.cos(a)*c,wd/2-c+math.sin(a)*c,.65+.3*i/6))
     prof.append((r0,wd/2,1));V=[];F=[];UV=[]
@@ -335,7 +335,9 @@ GAME={'x4':dict(wb=2.92,cgF=.5,wr=.44,ww=.34),'jp':dict(wb=2.4,cgF=.5,wr=.43,ww=
  'rc':dict(wb=2.72,cgF=.48,wr=.34,ww=.28),'sd':dict(wb=3.05,cgF=.52,wr=.36,ww=.3),'ht':dict(wb=2.5,cgF=.58,wr=.33,ww=.27),'wg':dict(wb=2.75,cgF=.52,wr=.33,ww=.28),
  'tr':dict(wb=4.0,cgF=.46,wr=.54,ww=.38,tandem=1),'dp':dict(wb=4.2,cgF=.5,wr=.58,ww=.42,tandem=1),'tw':dict(wb=3.9,cgF=.47,wr=.52,ww=.38),'bs':dict(wb=4.9,cgF=.5,wr=.5,ww=.34),
  'mv':dict(wb=2.9,cgF=.55,wr=.33,ww=.28),'ml':dict(wb=3.3,cgF=.5,wr=.47,ww=.38),'ct':dict(wb=4.1,cgF=.47,wr=.54,ww=.38,tandem=1),
- 'sp':dict(wb=2.6,cgF=.42,wr=.33,ww=.3),'mk':dict(wb=3.1,cgF=.5,wr=.82,ww=.62),'mx':dict(wb=4.2,cgF=.5,wr=.58,ww=.42,tandem=1)}
+ 'sp':dict(wb=2.6,cgF=.42,wr=.33,ww=.3),'mk':dict(wb=3.1,cgF=.5,wr=.82,ww=.62),'mx':dict(wb=4.2,cgF=.5,wr=.58,ww=.42,tandem=1),
+ 'cy':dict(wb=2.9,cgF=.49,wr=.40,ww=.31),'rv':dict(wb=2.69,cgF=.5,wr=.375,ww=.27),'tg':dict(wb=2.68,cgF=.5,wr=.37,ww=.27),
+ 'x3':dict(wb=2.865,cgF=.49,wr=.38,ww=.28),'rr':dict(wb=2.874,cgF=.49,wr=.395,ww=.29),'dt':dict(wb=2.68,cgF=.5,wr=.36,ww=.26)}
 def X(S,u):LL=S.get('loftL',S['L']);return S.get('loftX',0)-LL/2+u*LL
 ux=X
 def U(S,x):LL=S.get('loftL',S['L']);return (x-(S.get('loftX',0)-LL/2))/LL
@@ -359,7 +361,7 @@ def build(S):
     if XQX and XQS>0:subdiv_body(body)
     if not EXPORT:
         for x in axles:
-            for side in(1,-1):wheel(x,side*S['wy'],wr,ww,side,TM,RM,DK)
+            for side in(1,-1):wheel(x,side*S['wy'],wr,ww,side,TM,RM,DK,S.get('rimk',.6))
     mm=dict(PA=PA,GL=GL,TR=TR,CH=CH,LH=LH,LT=LT,LO=LO,DK=DK,RB=RB)
     for f in S.get('extras',[]):f(S,mm)
     finish(S,mm)
@@ -666,7 +668,8 @@ def cut(o,cutter):
 
 # ---------------------------------------------------------------- intérieur, échappements, rendu
 EXH={'rc':None,'sd':('r',.55,.3,2),'ht':('r',-.5,.3,1),'wg':('r',-.55,.3,1),'x4':('r',.6,.5,2),'jp':('r',-.6,.58,1),'rd':('r',-.66,.62,1),'pk':('r',-.72,.64,1),
- 'tr':('s',1.45),'dp':('s',1.55),'tw':('s',.4),'bs':('r',-.8,.45,1),'mv':('r',-.55,.32,1),'ml':('r',.72,.7,1),'ct':('s',1.55),'sp':('r',.32,.34,2),'mk':('r',-.6,1.62,1),'mx':('s',1.55)}
+ 'tr':('s',1.45),'dp':('s',1.55),'tw':('s',.4),'bs':('r',-.8,.45,1),'mv':('r',-.55,.32,1),'ml':('r',.72,.7,1),'ct':('s',1.55),'sp':('r',.32,.34,2),'mk':('r',-.6,1.62,1),'mx':('s',1.55),
+ 'cy':('r',.62,.42,2),'rv':('r',-.62,.42,1),'tg':('r',.62,.42,2),'x3':('r',.60,.44,2),'rr':('r',.62,.42,2),'dt':('r',-.6,.4,1)}
 def interior(S,m):
     vid=S['id'];L=S['L'];F=S['F'];top=F['top'];belt=F['belt'];bot=F['bot'];wid=F['wid']
     LL=S.get('loftL',L);x0=S.get('loftX',0)-LL/2;xu=lambda x:min(1,max(0,(x-x0)/LL))
@@ -1169,6 +1172,187 @@ def mx_x(S,m):
         box('step',.4,.18,.05,(xf-.8,sd*1.2,.66),m['CH'],.01,seg=1);box('step',.4,.18,.05,(xf-.8,sd*1.2,1.02),m['CH'],.01,seg=1)
 
 # ---------------------------------------------------------------- spécifications (dessins originaux, sans marque) : profils en x (avant = +x)
+# ---------------------------------------------------------------- catégorie SUV : six SUV inspirés de vrais modèles (sans marque)
+SUVB2=[(-.012,-.21),(.03,-.218),(.06,-.19),(.068,-.05),(.068,.08),(.056,.19),(.02,.21),(-.012,.208)]
+SUVB=[(-.012,-.15),(.03,-.158),(.06,-.13),(.068,-.03),(.068,.06),(.056,.13),(.02,.15),(-.012,.148)]
+def roof_rail(S,m,xa,xb,y,mat,r=.021,lift=.034,n=14):
+    """barres de toit longitudinales : section arrondie balayée le long du toit (suit sa courbure) avec un pied à chaque bout"""
+    prof=[(-r,-r*.8),(r*.55,-r*.8),(r,-r*.35),(r,r*.35),(r*.55,r*.8),(-r,r*.8),(-r*1.15,r*.35),(-r*1.15,-r*.35)]
+    for sd in(1,-1):
+        P=[];N=[]
+        for i in range(n+1):
+            x=xa+(xb-xa)*i/n;z=rtop(S,x,sd*y)
+            if z is not None:P.append((x,sd*y,z+lift));N.append((0,sd))
+        if len(P)<3:continue
+        sweep('rail',P,N,prof,mat)
+        for p in(P[0],P[-1]):box('rfoot',.15,.05,lift+.012,(p[0],p[1],p[2]-lift/2-.006),mat,.012,seg=1)
+def skid_plate(S,m,z,w,h,mat,fwd=1,y=0.,name='skid',prot=.07):
+    """sabot de protection posé sur la face du bouclier (largeur limitée à la partie plane)"""
+    xs=surf(S,y,z,fwd)
+    if xs is not None:
+        w=min(w,2*flat_hw(S,z,fwd)-.06);box(name,.03,w,h,(xs+fwd*(prot+.004),y,z),mat,.012,seg=1)
+def bumper_vent(S,m,z,w,h,y=0.,fwd=1,n=4,vertical=False,frame=None,bars=None,prot=.07,bg=None,front=True):
+    """entrée d'air (fond sombre, lamelles, cadre) posée sur la face du bouclier, qui dépasse de la caisse de prot"""
+    xs=surf(S,y,z,fwd)
+    if xs is None:return
+    xs+=fwd*prot;fh=flat_hw(S,z,fwd)-.04
+    if abs(y)<1e-6:w=min(w,2*fh)
+    else:y=math.copysign(min(abs(y),fh-w/2),y)
+    xs=surf(S,y,z,fwd)+fwd*prot
+    bg=bg or M('grillebg',(.008,.008,.008),0,.6);b=bars or m['TR'];nm=('grille','bar','gframe') if front else ('vent','vbar','vframe')
+    box(nm[0],.03,w,h,(xs+fwd*.002,y,z),bg,.006,seg=1)
+    for i in range(n):
+        if vertical:box(nm[1],.026,.014,h*.9,(xs+fwd*.012,y-w/2+(i+.5)*w/n,z),b,0,seg=1)
+        else:box(nm[1],.026,w*.96,.014,(xs+fwd*.012,y,z-h/2+(i+.5)*h/n),b,0,seg=1)
+    box(nm[2],.034,w+.03,h+.03,(xs-fwd*.002,y,z),frame or m['TR'],.01,seg=1)
+def light_bar(S,m,z,w,h,fwd=-1,y=0.,depth=.02,name='tl'):
+    """feu fin pleine largeur (barre lumineuse)"""
+    xs=surf(S,y,z,fwd)
+    if xs is not None:
+        w=min(w,2*flat_hw(S,z,fwd)-.04);lens_rect(name,xs,y,z,w,h,depth,m['LT'] if fwd<0 else m['LH'],fwd,None,.004,.008)
+def window_trim(S,m,xs,mat,dz=.012,h=.022):
+    """liseré de vitrage : baguette fine le long de la ceinture"""
+    for sd in(1,-1):side_strip(S,'wtrim',-S['L']/2+.9,S['L']/2-.9,blt(S,xs)+dz,h,sd,mat,.004,.15)
+def spoiler_lip(S,m,x,mat,w=1.1,th=.03,ang=-12,dx=.0):
+    """petit becquet de bord de toit"""
+    z=rtop(S,x,0)
+    if z:box('spoiler',.12,w,th,(x+dx,0,z+.01),mat,.01,(0,math.radians(ang),0),seg=1)
+def suv_mirrors(S,m,mat,sz=1.1,dx=.2):
+    """rétroviseurs au coin avant de la porte : posés contre le flanc (jamais sur le capot)"""
+    x=cowl(S)-dx;z=blt(S,x)+.11
+    for sd in(1,-1):
+        yb=None
+        for zz in(z-.03,z-.12,z-.22):
+            yb=rside(S,x,zz,sd)
+            if yb is not None and yb>S['W']/2*.8:break
+        mirror_unit(S,m,x,yb if yb is not None else S['W']/2*.92,z,sd,mat,sz)
+def cy_x(S,m):
+    """SUV sport allemand : boucliers de couleur à grandes prises d'air, phares ronds, calandre fine, barre de feux pleine largeur, toit vitré, quatre sorties"""
+    mm_(m);L=S['L']
+    bumper_swept(S,'bumper',.52,SUVB,m['PA'],'f',stop=1.9)
+    bumper_swept(S,'bumpr',.58,SUVB2,m['PA'],'r',stop=-1.9)
+    bumper_vent(S,m,.47,.98,.17,n=6)
+    for sd in(1,-1):bumper_vent(S,m,.50,.32,.24,y=sd*.78,n=7,vertical=True)
+    grille_box(S,m,.865,.86,.07,n=2,frame=m['CH'],bars=m['TR'])
+    lamp_round(S,m,.70,.885,.085,1,.016,.04)
+    for sd in(1,-1):
+        xs=surf(S,sd*.70,.885,1)
+        if xs:
+            for dy,dz in((-.036,.036),(.036,.036),(-.036,-.036),(.036,-.036)):lens_round('led',xs+.026,sd*.70+dy,.885+dz,.012,.01,m['LO'],1,10)
+    lamp_rect(S,m,.80,1.045,.46,.09,-1,.03,'tl',m['LT'],.010)
+    light_bar(S,m,1.045,1.0,.035)
+    plate_rear(S,m,.92)
+    bumper_vent(S,m,.50,.90,.10,fwd=-1,n=3,front=False,prot=.066)
+    suv_mirrors(S,m,m['PA'],1.15)
+    handles_all(S,m,[.36,-.62],1.05,m['PA'],.14)
+    wipers(S,m,2,None,.5)
+    z=rtop(S,-.7,0)
+    if z:box('sunroof',1.25,.88,.012,(-.7,0,z+.004),m['GL'],.01,seg=1)
+    for sd in(1,-1):
+        side_strip(S,'sill',-1.45,1.25,.36,.075,sd,m['TR'],.006,.15)
+        exhaust(-L/2+.01,sd*.46,.40,.04,.07,m['CH'],m['DK'])
+    window_trim(S,m,0,m['CH'])
+    spoiler_lip(S,m,-2.12,m['PA'],1.0,.03,-14)
+def rv_x(S,m):
+    """SUV familial japonais robuste : boucliers à sabots argentés, grande calandre en trapèze, optiques anguleuses, protections noires d'ailes et de bas de caisse, barres de toit"""
+    mm_(m);L=S['L']
+    bumper_swept(S,'bumper',.52,SUVB,m['PA'],'f',stop=1.9)
+    bumper_swept(S,'bumpr',.58,SUVB2,m['TR'],'r',stop=-1.9)
+    skid_plate(S,m,.38,.80,.12,m['CH'],1);skid_plate(S,m,.46,.80,.10,m['CH'],-1,name='lift')
+    grille_box(S,m,.83,.86,.15,n=3,frame=m['TR'],bars=m['TR'])
+    bumper_vent(S,m,.54,.96,.14,n=4)
+    lamp_rect(S,m,.70,.90,.40,.10,1,.03,'lamp',m['LH'],.012,ymin=.45)
+    lamp_rect(S,m,.80,1.06,.15,.40,-1,.03,'tl',m['LT'],.012)
+    plate_rear(S,m,.94)
+    suv_mirrors(S,m,m['PA'],1.1)
+    handles_all(S,m,[.36,-.62],1.04,m['CH'],.14)
+    wipers(S,m,2,None,.5)
+    flares_all(S,m,m['TR'],sc=1.9)
+    for sd in(1,-1):side_strip(S,'clad',-1.9,1.9,.34,.17,sd,m['TR'],.006,.15)
+    roof_rail(S,m,-1.8,.35,.76,m['CH'])
+    window_trim(S,m,0,m['CH'])
+    spoiler_lip(S,m,-2.1,m['PA'],1.3,.035,-10)
+def tg_x(S,m):
+    """SUV compact allemand : calandre à lamelles horizontales chromées, optiques fines reliées par un liseré, ceinture marquée, feux enveloppants, barres de toit"""
+    mm_(m);L=S['L']
+    bumper_swept(S,'bumper',.50,SUVB,m['PA'],'f',stop=1.85)
+    bumper_swept(S,'bumpr',.58,SUVB2,m['PA'],'r',stop=-1.85)
+    grille_box(S,m,.84,.64,.17,n=3,frame=m['CH'],bars=m['CH'])
+    bumper_vent(S,m,.50,.84,.13,n=5)
+    lamp_rect(S,m,.62,.88,.44,.085,1,.03,'lamp',m['LH'],.010,ymin=.36)
+    light_bar(S,m,.92,.2,.012,1,name='lamp')
+    lamp_rect(S,m,.80,1.04,.12,.32,-1,.03,'tl',m['LT'],.012)
+    light_bar(S,m,1.02,.5,.025)
+    plate_rear(S,m,.92)
+    suv_mirrors(S,m,m['PA'],1.05)
+    handles_all(S,m,[.36,-.62],1.02,m['PA'],.14)
+    wipers(S,m,2,None,.45)
+    roof_rail(S,m,-1.78,.3,.74,m['CH'])
+    window_trim(S,m,0,m['CH'])
+    for sd in(1,-1):
+        side_strip(S,'sill',-1.4,1.3,.35,.07,sd,m['TR'],.006,.15)
+        exhaust(-L/2+.01,sd*.62,.42,.04,.07,m['CH'],m['DK'])
+    spoiler_lip(S,m,-2.0,m['PA'],1.15,.03,-12)
+def x3_x(S,m):
+    """SUV sportif allemand à propulsion : double haricot de calandre chromé, optiques hexagonales fines, prises d'air latérales, feux arrière en L, barres de toit alu"""
+    mm_(m);L=S['L']
+    bumper_swept(S,'bumper',.52,SUVB,m['PA'],'f',stop=1.9)
+    bumper_swept(S,'bumpr',.58,SUVB2,m['PA'],'r',stop=-1.9)
+    for sd in(1,-1):grille_box(S,m,.86,.27,.30,n=7,vertical=True,y=sd*.155,frame=m['CH'],bars=m['TR'])
+    bumper_vent(S,m,.50,.98,.14,n=4)
+    for sd in(1,-1):bumper_vent(S,m,.52,.22,.20,y=sd*.80,n=5,vertical=True)
+    lamp_rect(S,m,.70,.92,.46,.095,1,.03,'lamp',m['LH'],.010,ymin=.34)
+    lamp_rect(S,m,.78,1.05,.12,.30,-1,.03,'tl',m['LT'],.012)
+    lamp_rect(S,m,.55,.99,.42,.08,-1,.03,'tl',m['LT'],.010)
+    plate_rear(S,m,.92)
+    bumper_vent(S,m,.50,.86,.09,fwd=-1,n=3,front=False,prot=.066)
+    suv_mirrors(S,m,m['PA'],1.1)
+    handles_all(S,m,[.36,-.62],1.04,m['PA'],.14)
+    wipers(S,m,2,None,.5)
+    roof_rail(S,m,-1.82,.3,.77,m['CH'],lift=.03)
+    window_trim(S,m,0,m['CH'])
+    for sd in(1,-1):
+        side_strip(S,'sill',-1.45,1.3,.35,.07,sd,m['TR'],.006,.15)
+        exhaust(-L/2+.01,sd*.60,.44,.042,.07,m['CH'],m['DK'])
+        side_strip(S,'vent',.82,1.04,.80,.07,sd,m['CH'],.004,.1)
+    spoiler_lip(S,m,-2.04,m['PA'],1.1,.03,-12)
+def rr_x(S,m):
+    """SUV de luxe britannique : toit flottant noir, calandre large et basse, optiques fines, évent d'aile, feux arrière effilés"""
+    mm_(m);L=S['L']
+    bumper_swept(S,'bumper',.52,SUVB,m['PA'],'f',stop=1.9)
+    bumper_swept(S,'bumpr',.58,SUVB2,m['PA'],'r',stop=-1.9)
+    grille_box(S,m,.80,1.10,.14,n=9,vertical=True,frame=m['CH'],bars=m['TR'])
+    bumper_vent(S,m,.50,.98,.15,n=4)
+    for sd in(1,-1):bumper_vent(S,m,.52,.24,.20,y=sd*.80,n=5,vertical=True)
+    lamp_rect(S,m,.74,.90,.46,.075,1,.03,'lamp',m['LH'],.010,ymin=.58)
+    lamp_rect(S,m,.78,1.06,.34,.08,-1,.03,'tl',m['LT'],.010)
+    plate_rear(S,m,.94)
+    bumper_vent(S,m,.50,.90,.10,fwd=-1,n=3,front=False,prot=.066)
+    suv_mirrors(S,m,m['PA'],1.1)
+    wipers(S,m,2,None,.5)
+    window_trim(S,m,0,m['CH'])
+    for sd in(1,-1):
+        side_strip(S,'sill',-1.45,1.3,.35,.07,sd,m['TR'],.006,.15)
+        side_strip(S,'vent',1.16,1.34,.86,.15,sd,m['CH'],.004,.06)
+        exhaust(-L/2+.01,sd*.62,.42,.042,.07,m['CH'],m['DK'])
+    spoiler_lip(S,m,-2.06,m['TR'],1.2,.03,-14)
+def dt_x(S,m):
+    """SUV abordable roumain : gros boucliers plastique à sabots argentés, calandre à barres verticales, optiques en Y, protections d'ailes, barres de toit"""
+    mm_(m);L=S['L']
+    bumper_swept(S,'bumper',.52,SUVB,m['TR'],'f',stop=1.8)
+    bumper_swept(S,'bumpr',.58,SUVB2,m['TR'],'r',stop=-1.8)
+    skid_plate(S,m,.38,.72,.13,m['CH'],1);skid_plate(S,m,.46,.76,.11,m['CH'],-1,name='lift')
+    grille_box(S,m,.84,.76,.18,n=8,vertical=True,frame=m['CH'],bars=m['CH'])
+    lamp_rect(S,m,.62,.94,.40,.095,1,.03,'lamp',m['LH'],.012,ymin=.38)
+    lamp_rect(S,m,.78,1.06,.12,.34,-1,.03,'tl',m['LT'],.012)
+    plate_rear(S,m,.96)
+    suv_mirrors(S,m,m['TR'],1.1)
+    handles_all(S,m,[.36,-.62],1.04,m['TR'],.14)
+    wipers(S,m,2,None,.45)
+    flares_all(S,m,m['TR'],sc=1.8)
+    for sd in(1,-1):side_strip(S,'clad',-1.7,1.7,.33,.17,sd,m['TR'],.006,.15)
+    roof_rail(S,m,-1.7,.3,.72,m['CH'])
+    spoiler_lip(S,m,-1.98,m['PA'],1.05,.03,-10)
 def V2(L,W,**k):d=dict(L=L,W=W,cam=37,tz=.75);d.update(k);return d
 def SPEC(id):
     S=SPEC0(id);S['id']=id
@@ -1178,6 +1362,54 @@ def SPEC(id):
     S['gh']=(uc(S['ghx'][0]),uc(S['ghx'][1]))
     return S
 def SPEC0(id):
+    if id=='cy':   # SUV sport allemand, toit fuyant et hanches larges
+        return V2(4.92,2.03,col=(.07,.08,.1),cam=37,tz=.85,camh=1.75,exl=.07,rimk=0.68,
+         topx=[(-2.46,1.12,0),(-2.17,1.49,.12),(-1.2,1.665,.9),(-.2,1.70,.9),(.08,1.69,.30),(.98,1.055,.16),(2.34,.985,.08),(2.46,.84,0)],
+         beltx=[(-2.46,1.12),(-1.6,1.13),(-.5,1.115),(.5,1.085),(1.5,1.02),(2.46,.93)],
+         botx=[(-2.46,.50),(-2.32,.38),(-2.0,.28),(2.0,.28),(2.32,.33),(2.46,.46)],
+         widx=[(-2.46,.92),(-2.30,.985),(-1.5,1.015),(-.6,1.0),(0,.995),(1.0,1.005),(1.8,1.01),(2.30,.98),(2.46,.92)],
+         roofw=.80,crown=.03,tuck=.045,shl=.04,tw=.38,endF=(.22,.93,.04,3.6),endR=(.20,.93,.04,3.6),blackpillars=True,hcam=.03,hedge=.035,
+         seamsx=[-1.02,-.06,.86],sidex=[(-1.80,-1.10),(-.98,-.14),(.0,.80)],screenx=[(-2.46,-2.17),(.08,.98)],ghx=(-2.4,1.0),roofx=-.6,extras=[cy_x])
+    if id=='rv':   # SUV familial japonais carré, protections d'ailes
+        return V2(4.60,1.90,col=(.55,.56,.57),cam=37,tz=.85,camh=1.75,exl=.07,rimk=0.62,
+         topx=[(-2.30,1.15,0),(-2.06,1.60,.15),(-1.3,1.675,.8),(-.3,1.69,.9),(.25,1.685,.30),(1.02,1.07,.12),(2.20,1.02,.07),(2.30,.90,0)],
+         beltx=[(-2.30,1.14),(-1.4,1.14),(-.4,1.12),(.7,1.10),(1.6,1.05),(2.30,.98)],
+         botx=[(-2.30,.50),(-2.2,.38),(-1.9,.25),(1.9,.25),(2.2,.30),(2.30,.50)],
+         widx=[(-2.30,.86),(-2.15,.915),(-1.35,.95),(0,.945),(1.35,.95),(2.15,.92),(2.30,.86)],
+         roofw=.86,crown=.02,tuck=.045,shl=.03,tw=.36,endF=(.22,.93,.04,3.6),endR=(.16,.95,.04,3.8),blackpillars=True,hcam=.025,hedge=.035,
+         seamsx=[-.96,-.06,.84],sidex=[(-1.78,-1.06),(-.92,-.14),(.0,.78)],screenx=[(-2.30,-2.06),(.25,1.02)],ghx=(-2.25,1.0),roofx=-.6,extras=[rv_x])
+    if id=='tg':   # SUV compact allemand, silhouette droite et arêtes vives
+        return V2(4.51,1.89,col=(.62,.64,.66),cam=37,tz=.85,camh=1.75,exl=.07,rimk=0.64,
+         topx=[(-2.255,1.16,0),(-2.03,1.58,.15),(-1.3,1.64,.8),(-.3,1.645,.9),(.22,1.64,.28),(.98,1.06,.12),(2.16,1.0,.07),(2.255,.88,0)],
+         beltx=[(-2.255,1.14),(-1.2,1.13),(0,1.10),(1.0,1.06),(2.255,.96)],
+         botx=[(-2.255,.50),(-2.14,.37),(-1.85,.24),(1.85,.24),(2.15,.30),(2.255,.46)],
+         widx=[(-2.255,.865),(-2.1,.915),(-1.3,.945),(0,.94),(1.3,.945),(2.1,.915),(2.255,.865)],
+         roofw=.86,crown=.02,tuck=.04,shl=.025,tw=.36,endF=(.20,.93,.035,3.8),endR=(.16,.95,.035,3.8),hcam=.022,hedge=.03,
+         seamsx=[-.94,-.06,.82],sidex=[(-1.76,-1.04),(-.90,-.14),(.0,.76)],screenx=[(-2.255,-2.03),(.22,.98)],ghx=(-2.2,.98),roofx=-.6,extras=[tg_x])
+    if id=='x3':   # SUV sportif allemand à propulsion
+        return V2(4.71,1.91,col=(.03,.09,.18),cam=37,tz=.85,camh=1.75,exl=.07,rimk=0.66,
+         topx=[(-2.355,1.12,0),(-2.08,1.56,.15),(-1.2,1.655,.9),(-.2,1.685,.9),(.12,1.68,.30),(.98,1.04,.14),(2.24,.96,.07),(2.355,.82,0)],
+         beltx=[(-2.355,1.14),(-1.4,1.135),(-.4,1.10),(.6,1.06),(1.6,.99),(2.355,.92)],
+         botx=[(-2.355,.50),(-2.24,.38),(-1.9,.26),(1.9,.26),(2.2,.30),(2.355,.44)],
+         widx=[(-2.355,.87),(-2.2,.92),(-1.4,.955),(0,.95),(1.4,.955),(2.2,.925),(2.355,.87)],
+         roofw=.84,crown=.025,tuck=.045,shl=.03,tw=.36,endF=(.22,.93,.04,3.6),endR=(.18,.94,.04,3.6),blackpillars=True,hcam=.03,hedge=.035,
+         seamsx=[-.98,-.06,.84],sidex=[(-1.80,-1.06),(-.94,-.14),(.0,.78)],screenx=[(-2.355,-2.08),(.12,.98)],ghx=(-2.3,.98),roofx=-.6,extras=[x3_x])
+    if id=='rr':   # SUV de luxe britannique, coin et toit flottant
+        return V2(4.80,1.98,col=(.55,.5,.43),cam=37,tz=.85,camh=1.75,exl=.07,rimk=0.68,
+         topx=[(-2.40,1.15,0),(-2.12,1.50,.12),(-1.3,1.615,.9),(-.1,1.665,.9),(.16,1.66,.32),(1.04,1.03,.15),(2.28,.95,.07),(2.40,.80,0)],
+         beltx=[(-2.40,1.17),(-1.5,1.16),(-.4,1.12),(.7,1.04),(1.6,.97),(2.40,.90)],
+         botx=[(-2.40,.50),(-2.28,.38),(-1.95,.27),(1.95,.27),(2.25,.31),(2.40,.44)],
+         widx=[(-2.40,.90),(-2.25,.95),(-1.4,.99),(0,.985),(1.4,.99),(2.2,.96),(2.40,.90)],
+         roofw=.80,crown=.025,tuck=.045,shl=.035,tw=.38,endF=(.24,.92,.04,3.6),endR=(.20,.93,.04,3.6),hcam=.03,hedge=.035,blackpillars=True,
+         seamsx=[-1.0,-.06,.86],sidex=[(-1.76,-1.08),(-.96,-.14),(.0,.80)],screenx=[(-2.40,-2.12),(.16,1.04)],ghx=(-2.3,1.02),roofx=-.7,extras=[rr_x])
+    if id=='dt':   # SUV abordable roumain, haut et trapu
+        return V2(4.34,1.85,col=(.78,.45,.12),cam=37,tz=.85,camh=1.75,exl=.07,rimk=0.56,
+         topx=[(-2.17,1.15,0),(-1.99,1.60,.15),(-1.3,1.66,.8),(-.3,1.665,.9),(.30,1.66,.26),(.95,1.065,.12),(2.07,1.02,.07),(2.17,.90,0)],
+         beltx=[(-2.17,1.14),(-1.2,1.13),(0,1.11),(1.0,1.08),(2.17,.98)],
+         botx=[(-2.17,.50),(-2.07,.40),(-1.8,.27),(1.8,.27),(2.05,.32),(2.17,.50)],
+         widx=[(-2.17,.86),(-2.05,.905),(-1.3,.925),(0,.92),(1.3,.925),(2.05,.905),(2.17,.86)],
+         roofw=.86,crown=.02,tuck=.04,shl=.025,tw=.36,endF=(.18,.93,.035,3.8),endR=(.14,.95,.035,3.8),hcam=.02,hedge=.03,
+         seamsx=[-.9,-.06,.80],sidex=[(-1.7,-1.0),(-.86,-.14),(.0,.74)],screenx=[(-2.17,-1.99),(.30,.95)],ghx=(-2.1,.95),roofx=-.6,extras=[dt_x])
     if id=='rc':   # coupé musclé fastback des années 70
         return V2(4.55,1.9,col=(.5,.03,.02),cam=36,tz=.62,
          topx=[(-2.275,.78,0),(-2.215,.955,.05),(-1.95,.96,.22),(-.34,1.265,.45),(.30,1.265,.20),(.98,.945,.14),(1.55,.915,.3),(2.17,.885,.06),(2.275,.69,0)],

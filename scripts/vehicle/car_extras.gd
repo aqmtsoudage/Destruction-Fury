@@ -53,7 +53,7 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 	var a: float = car.a
 	var b: float = car.b
 	var wx: float = car.wx
-	var big: bool = t["cat"] != "car"
+	var big: bool = t["cat"] != "car" and t["cat"] != "suv"
 	var DK := Color(0.03, 0.03, 0.033)
 	var GR := Color(0.1, 0.1, 0.1)
 	var RU := Color(0.19, 0.085, 0.035)
