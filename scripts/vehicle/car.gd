@@ -101,6 +101,12 @@ var fl_t := 0.0           # lance-flammes en cours (s)
 var burn_t := 0.0         # brûlé par un lance-flammes (s)
 var turbo := 0.0          # turbo en cours (s)
 var wet := 0.0            # dans une flaque d'huile (0 à 1)
+var shield_t := 0.0       # bouclier en cours (s) : plus aucun dégât
+var shield_f := 0.0       # lueur de la bulle quand elle encaisse un choc (0 à 1)
+var gun_t := 0.0          # mitrailleuse en cours (s)
+var gun_c := 0.0          # délai avant le prochain tir (s)
+var gun_n := 0            # tirs faits (un sur deux fait des dégâts)
+var jump_t := 0.0         # super saut en cours (s) : la sangle de suspension est lâchée
 var _in_pud := false
 var dirt := 0.0           # boue sur la carrosserie (0 à 1), étape 8
 var _dirt_sent := 0.0
@@ -515,7 +521,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	var wf := clampf((up.y - 0.3) / 0.25, 0.0, 1.0)   # roues inefficaces quand la voiture est couchée
 	_collect_contacts(st)
 	# Le feu moteur ronge le moteur (jeu web : 0,45 PV/s).
-	if alive and damage and sim_t < damage._ef_t:
+	if alive and damage and sim_t < damage._ef_t and shield_t <= 0.0:
 		hp -= 0.45 * dt / HP_RES
 
 	# ---------------------------------------------------------- suspension (un rayon par roue)
@@ -525,7 +531,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	var low := 1.0 - smoothstep(LOW_V0, LOW_V1, Vector2(lv.x, lv.z).length())
 	var stop_t := lerpf(STOP_HI, STOP_LO, low)
 	var stop_k := lerpf(STOPK_HI, STOPK_LO, low)
-	var tether := TETHER_K * low * clampf((up.y - 0.8) / 0.12, 0.0, 1.0) * wf
+	var tether := (0.0 if jump_t > 0.0 else TETHER_K) * low * clampf((up.y - 0.8) / 0.12, 0.0, 1.0) * wf   # lâchée pendant le super saut
 	var fw_sum := 0.0
 	var nf := 0.0
 	var nr := 0.0
@@ -877,7 +883,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		lv.z *= exp(-dt * 8.0)
 
 	# Moteur écrasé (zone avant au-delà de 80) : il perd peu à peu ses PV.
-	if alive and zd[0] > 80.0:
+	if alive and zd[0] > 80.0 and shield_t <= 0.0:
 		hp -= dt * 0.4 * (zd[0] - 80.0) / 20.0 / HP_RES
 
 	st.linear_velocity = lv
@@ -1092,6 +1098,9 @@ func zone_at(p: Vector3) -> int:
 func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZERO, vr := 1.0, vi := 0.0) -> void:
 	if remote and not _net_vis:
 		return                     # ses dégâts sont calculés par son ordinateur
+	if shield_t > 0.0:
+		shield_f = 1.0             # bouclier : le choc ne laisse ni dégât ni creux
+		return
 	var zone := zone_at(p)
 	var zf: float = ZONE_K[zone]
 	var d := e / (armor * pow(mass_kg, 0.32) * 205.0 * res) * (0.75 if wall else 1.0) / (1.15 if fury else 1.0)
@@ -1173,6 +1182,9 @@ func body_hit(p: Vector3, v: float) -> void:
 		CarCamera.shake_hit(self, null, minf(0.7, 0.1 + v * 0.05))
 		if particles:
 			particles.body_hit(p)
+	if shield_t > 0.0:
+		shield_f = 1.0
+		return
 	if damage:
 		damage.on_body_hit(global_transform.affine_inverse() * p, v)
 	if not alive:
@@ -1194,7 +1206,7 @@ func land(v: float) -> void:
 	_vs_yv -= v * 0.05
 	if particles:
 		particles.land()
-	if v <= 7.5 or not alive:
+	if v <= 7.5 or not alive or shield_t > 0.0:
 		return
 	var d := (v - 7.5) * 1.5 / res
 	hp -= d / HP_RES
