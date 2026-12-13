@@ -200,6 +200,17 @@ func _use_item(cars: Array[Car], d: float, nose: float, h: float, dt: float) -> 
 			use = d > 6.0 and d < 38.0 and absf(nose) < 0.1
 		"mt":
 			use = d > 8.0 and d < 48.0 and absf(nose) < 1.2
+		"sh":
+			use = _near(cars, 13.0).x < 13.0 or ih > 8.0
+		"sw":
+			var q := _near(cars, 9.0)
+			use = q.y >= 2.0 or q.x < 5.5 or ih > 10.0
+		"zp":
+			use = d < 65.0 or ih > 5.0
+		"jm":
+			use = glue > 0.3 or (car.hp < 35.0 and _near(cars, 8.0).x < 8.0) or ih > 7.0
+		"mg":
+			use = (d < 32.0 and absf(nose) < 0.2) or ih > 9.0
 		_:
 			# Huile et TNT : lâchées quand quelqu'un suit de près, ou au bout de 6 s.
 			for c in cars:
@@ -215,3 +226,18 @@ func _use_item(cars: Array[Car], d: float, nose: float, h: float, dt: float) -> 
 	if use and ih > 0.6:
 		ih = 0.0
 		Nawak.inst.use_item(car)
+
+
+## Voiture vivante la plus proche : x = sa distance, y = nombre de voitures à moins de r mètres.
+func _near(cars: Array[Car], r: float) -> Vector2:
+	var m := 1e9
+	var n := 0
+	var p := car.global_position
+	for c in cars:
+		if c == car or not c.alive:
+			continue
+		var d := Vector2(c.global_position.x - p.x, c.global_position.z - p.z).length()
+		m = minf(m, d)
+		if d < r:
+			n += 1
+	return Vector2(m, n)

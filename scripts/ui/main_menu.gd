@@ -16,7 +16,7 @@ signal reload_with(title: String, sub: String)   # rechargement avec écran de c
 
 const MODES := [["classic", "Classique", "Véhicules d'origine, bandes de course"],
 	["fury", "Fury", "Pointes, béliers et lance-flammes"],
-	["nawak", "Nawak", "Bonus : flammes, grenades, huile, TNT"]]
+	["nawak", "Nawak", "Bonus : foudre, bouclier, missiles, TNT…"]]
 const DIFFS := [["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]]
 ## Onglets et cartes de l'écran Jouer (CATS du jeu web, dans son ordre).
 const CATS := [["x4", "4x4", ["x4", "jp", "pk", "rd", "ml", "mk"]], ["car", "Voitures", ["rc", "sd", "ht", "wg", "mv", "sp"]],

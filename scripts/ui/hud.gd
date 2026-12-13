@@ -19,7 +19,8 @@ signal spec_quit
 ## Objets du mode Nawak : [nom, emoji] (NWI du jeu web).
 const ITEMS := {"fl": ["Lance-flammes", "🔥"], "gr": ["Grenade", "💣"], "pu": ["Flaque d'huile", "🛢️"],
 	"tnt": ["Caisse TNT", "🧨"], "tb": ["Turbo", "⚡"], "rp": ["Réparation", "🔧"], "ms": ["Missile", "🚀"],
-	"mt": ["Missile téléguidé", "🎯"]}
+	"mt": ["Missile téléguidé", "🎯"], "sh": ["Bouclier", "🛡️"], "sw": ["Onde de choc", "🌀"], "zp": ["Foudre", "🌩️"],
+	"jm": ["Super saut", "🦘"], "mg": ["Mitrailleuse", "🔫"]}
 const WXI := {"clear": "☀ Soleil", "cloudy": "☁ Couvert", "rain": "🌧 Pluie", "storm": "⛈ Orage", "fog": "🌫 Brouillard"}
 const KEYS := "[b]←→[/b] ou [b]Q D[/b] braquer · [b]↑[/b] ou [b]Z[/b] gaz · [b]↓[/b] ou [b]S[/b] frein, marche arrière · " \
 	+ "[b]Espace[/b] frein à main · [b]C[/b] vue · [b]E[/b] objet (Nawak) · [b]M[/b] musique · [b]Échap[/b] pause"
