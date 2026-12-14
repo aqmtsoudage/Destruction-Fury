@@ -17,7 +17,7 @@ extends Node3D
 
 # ---------------------------------------------------------------- réglages du match
 ## Lus dans la sauvegarde au lancement de chaque match (voir _load_prefs).
-static var arena_kind := 0           # 0 Stade, 1 Clairière, 2 Skatepark, 3 Dôme, 4 Stade XL
+static var arena_kind := 0           # 0 Stade, 1 Clairière, 2 Skatepark, 3 Dôme, 4 Stade XL, 5 Casse auto, 6 Parking
 static var player_car := "x4"        # voir scripts/data/vehicle_types.gd
 static var opponents := 7            # 3 à 11 (19 dans le Stade XL)
 static var difficulty := "medium"    # "easy", "medium" ou "hard"
@@ -108,7 +108,7 @@ func _ready() -> void:
 	Weather.force = {}
 	if net:
 		var g: Dictionary = Net.game
-		arena_kind = clampi(int(g["ar"]), 0, 4)
+		arena_kind = clampi(int(g["ar"]), 0, Arena.FILES.size() - 1)
 		game_mode = g["md"] if ["classic", "fury", "nawak"].has(g["md"]) else "classic"
 		difficulty = g["df"] if VehicleTypes.DIFFS.has(g["df"]) else "medium"
 		Weather.force = {"wx": g["wx"], "night": g["night"]}
@@ -123,7 +123,7 @@ func _load_prefs() -> void:
 		return
 	SaveGame.load_game()
 	game_mode = SaveGame.pref("mode")
-	arena_kind = clampi(int(SaveGame.pref("arena")), 0, 4)
+	arena_kind = clampi(int(SaveGame.pref("arena")), 0, Arena.FILES.size() - 1)
 	player_car = SaveGame.pref("vehicle")
 	if not VehicleTypes.TYPES.has(player_car):
 		player_car = "x4"

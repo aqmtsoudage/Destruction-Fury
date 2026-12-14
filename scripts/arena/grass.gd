@@ -31,7 +31,7 @@ func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5150 + arena.kind
 	var k := arena.kind
-	if k == Arena.SKATEPARK:
+	if arena.is_concrete():
 		return
 	_rt = (load("res://assets/arenas/ground/%s_rt.webp" % Arena.FILES[k]) as Texture2D).get_image()
 	if _rt.is_compressed():
@@ -175,7 +175,7 @@ func _tuft_mesh() -> ArrayMesh:
 
 func _build_pebbles(rng: RandomNumberGenerator) -> void:
 	var d := arena.data
-	var dome := arena.kind == Arena.DOME
+	var dome := arena.is_dirt()
 	var np := 1400 if dome else 2600
 	var AX := d.half_x
 	var AZ := d.half_z

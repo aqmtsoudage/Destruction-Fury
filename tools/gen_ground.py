@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Précalcule la peinture du sol des 5 arènes, comme le jeu web la peint au lancement dans ses
+"""Précalcule la peinture du sol des 7 arènes, comme le jeu web la peint au lancement dans ses
 canvas (reference/web/index.html, « ground textures » : gTex couleur, bTex relief, rTex rugosité),
 ainsi que les petites textures procédurales du sol (GDET, ADET) et la texture des touffes d'herbe.
 
@@ -424,7 +424,7 @@ class Ground:
         dirt = smooth(.2, .75, hg)
         mm = smooth(.12, .62, m + (n2 - .5) * .2)
         wet = smooth(.8, .97, m + (n - .5) * .1)
-        if A.A4:
+        if A.DIRT:
             r = lerp(172 + n * 24 + dry * 20, 118 - n2 * 22, mm)
             g = lerp(144 + n * 20 + dry * 14, 90 - n2 * 18, mm)
             b = lerp(102 + n * 12 + dry * 8, 62 - n2 * 12, mm)
@@ -438,8 +438,8 @@ class Ground:
         r = lerp(r, 40, wet * .85)
         g = lerp(g, 33, wet * .85)
         b = lerp(b, 27, wet * .85)
-        tb = A.tar_fn(wx, wz) if (A.A2 or A.A3) else A.bank_band(wx, wz)
-        if A.A3:
+        tb = A.tar_fn(wx, wz) if (A.A2 or A.SK) else A.bank_band(wx, wz)
+        if A.SK:
             a = 128 + n2 * 22 + n * 8 - np.maximum(0, -hg) * 15 + np.minimum(hg, 5) * 2
         elif A.A2:
             a = 56 + n2 * 18 + n * 6
@@ -534,7 +534,7 @@ class Ground:
                 stroke(gx, [(pts, False)], lw, (236, 230, 214), .85, dash=(2 * GS, 1.6 * GS), clip=clip)
 
         # -- Stade : ovale relevé (double ligne jaune au pied, pointillés au milieu, ligne blanche au mur)
-        if not A.A2 and not A.A3 and not A.A4:
+        if not A.A2 and not A.SK and not A.DIRT:
             CX, CZ, AR = A.AX - A.AR, A.AZ - A.AR, A.AR
             pts = []
             for q in range(4):
@@ -574,8 +574,8 @@ class Ground:
             tc, tx0, ty0 = text_cov("DESTRUCTION FURY !", int(2.3 * GS), X, Y, GW, GH, max_w=15 * GS)
             blend(gx, tc, tx0, ty0, (255, 106, 19), .8)
 
-        # -- Skatepark : quadrillage de 6 m et 7 graffitis
-        if A.A3:
+        # -- Skatepark et Parking : quadrillage de 6 m
+        if A.SK:
             w = .06 * GS
             x = -A.AX
             while x <= A.AX:
@@ -587,6 +587,8 @@ class Ground:
                 Y = (z + OZ) * GS
                 stroke(gx, [([(0, Y), (GW, Y)], False)], w, (40, 40, 40), .25)
                 z += 6
+        # -- Skatepark : 7 graffitis
+        if A.A3:
             tags = [("FURY", "#ff6a13"), ("NAWAK", "#ff2fa8"), ("SK8 OR DIE", "#39e61a"), ("DERBY", "#00c8ff"),
                     ("CRASH", "#ffe11a"), ("BOOM", "#a64dff"), ("DESTRUCTION", "#ff3b3b")]
             for i, (t, c2) in enumerate(tags):
@@ -601,6 +603,23 @@ class Ground:
                 fc, fx0, fy0 = text_cov(t, fs, X, Y, GW, GH, rot=rot)
                 rgb = tuple(int(c2[k:k + 2], 16) for k in (1, 3, 5))
                 blend(gx, fc, fx0, fy0, rgb, .78)
+
+        # -- Parking : places le long des deux grands murs et double rangée au centre, grands « P »
+        if A.A6:
+            P = lambda x, z: ((x + OX) * GS, (z + OZ) * GS)
+            lines = []
+            for k in range(51):
+                x = -65 + k * 2.6
+                for s in (-1, 1):
+                    lines.append(([P(x, s * (A.AZ - 1.2)), P(x, s * (A.AZ - 6.2))], False))
+            for k in range(23):
+                x = -28.6 + k * 2.6
+                lines.append(([P(x, -5), P(x, 5)], False))
+            lines.append(([P(-28.6, 0), P(28.6, 0)], False))
+            stroke(gx, lines, .12 * GS, (236, 230, 214), .8)
+            for s in (-1, 1):
+                tc, tx0, ty0 = text_cov("P", int(9 * GS), (s * 64 + OX) * GS, OZ * GS, GW, GH)
+                blend(gx, tc, tx0, ty0, (236, 230, 214), .7)
 
         # -- goudron (tarFn) à 4 px/m, aux centres des pixels
         sh, sw = rough.shape
@@ -811,7 +830,7 @@ def save(arr, path, mode):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     args = [a for a in sys.argv[1:]]
-    arenas = [int(a) for a in args if a.isdigit()] or list(range(5))
+    arenas = [int(a) for a in args if a.isdigit()] or list(range(7))
     for arn in arenas:
         g = Ground(arn)
         print(g.A.name, g.GW, "x", g.GH, "px")

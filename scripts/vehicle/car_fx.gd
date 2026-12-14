@@ -36,7 +36,7 @@ func _init(p_car: Car) -> void:
 		var e: Array = m["exh"]
 		_exh = Vector3(e[0], e[1], e[2])
 		_has_exh = true
-	_dome = car.arena != null and car.arena.kind == Arena.DOME
+	_dome = car.arena != null and car.arena.is_dirt()
 
 
 func _physics_process(dt: float) -> void:

@@ -160,6 +160,25 @@ func think(cars: Array[Car], dt: float) -> void:
 	if not go_rev and arena.sdf(ax2, az2) > -3.5 and d > 10.0:
 		var to_c := atan2(-x * 0.6, -z)
 		des += _wrap(to_c - des) * 0.7
+	# Casse auto, Parking : contourne l'obstacle fixe le plus proche sur la route (épaves, piliers).
+	if not go_rev and not arena.obstacles.is_empty():
+		var sh := sin(h)
+		var chh := cos(h)
+		var reach := 10.0 + spd * 0.6
+		var near := minf(reach, d)
+		var turn := 0.0
+		for o in arena.obstacles:
+			var ox := o.x - x
+			var oz := o.y - z
+			var al := ox * sh + oz * chh
+			if al <= 0.0 or al >= near:
+				continue
+			var lat := ox * chh - oz * sh
+			var clr := o.z + 1.9
+			if absf(lat) < clr:
+				near = al
+				turn = (-1.3 if lat >= 0.0 else 1.3) * (1.0 - absf(lat) / clr * 0.5) * (1.0 - al / reach)
+		des += turn
 	var diff := _wrap(des - (h + PI if go_rev else h))
 	if (car.in_thr > 0.5 or car.in_brk > 0.5) and spd < 1.1:
 		stuck += dt
