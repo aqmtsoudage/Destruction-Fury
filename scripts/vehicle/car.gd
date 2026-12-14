@@ -273,10 +273,10 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 	if fury:
 		ModeKit.build_fury(self)
 		# Peinture mate, rouille et peinture de guerre.
-		damage.paint.set_shader_parameter("paint_metallic", 0.3)
-		damage.paint.set_shader_parameter("paint_roughness", 0.7)
-		damage.paint.set_shader_parameter("clearcoat_amount", 0.0)
-		damage.paint.set_shader_parameter("rust_amount", 1.0)
+		damage.pset("paint_metallic", 0.3)
+		damage.pset("paint_roughness", 0.7)
+		damage.pset("clearcoat_amount", 0.0)
+		damage.pset("rust_amount", 1.0)
 	elif nawak:
 		ModeKit.build_eyes(self)
 	if Weather.night:
@@ -956,7 +956,7 @@ func _physics_process(dt: float) -> void:
 		dirt = minf(1.0, dirt + dt * 1.8 * (Vector2(linear_velocity.x, linear_velocity.z).length() * mud * 0.004 + spin * mud * 0.03))
 	if damage and absf(dirt - _dirt_sent) > 0.01:
 		_dirt_sent = dirt
-		damage.paint.set_shader_parameter("dirt", dirt)
+		damage.pset("dirt", dirt)
 		damage.glass_mat.set_shader_parameter("dirt", dirt)
 	if Fx.inst and (fury or nawak):
 		_mode_fx(dt)

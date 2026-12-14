@@ -38,8 +38,10 @@ static var particles := 1.0
 
 
 ## Préréglage du premier lancement : Low sur téléphone / tablette dans le navigateur (mémoire
-## limitée de Safari sur iPhone), Standard ailleurs.
+## limitée de Safari sur iPhone) et sur Mac Intel (Iris intégrée), Standard ailleurs.
 static func default_preset() -> int:
+	if OS.has_feature("mac_intel"):
+		return 0
 	if OS.has_feature("web") and bool(JavaScriptBridge.eval("matchMedia('(pointer:coarse)').matches", true)):
 		return 0
 	return 1

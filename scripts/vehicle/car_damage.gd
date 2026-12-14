@@ -44,6 +44,12 @@ const PANEL_EV_S := 17.0
 
 var car: Car
 var paint: ShaderMaterial
+## Mac Intel (rendu Compatibilité par ANGLE) : l'Iris 540 n'accepte des valeurs par instance
+## (« instance uniform ») que pour 64 maillages, trop peu pour les pièces de carrosserie (au-delà,
+## le jeu restait figé à la fin du chargement). La carrosserie y prend car_paint_gl.gdshader et les
+## pièces qui ont des valeurs propres reçoivent une copie de paint (_paint_inst), tenue à jour par pset.
+static var no_inst := OS.has_feature("mac_intel")
+var _paint_dups: Array[ShaderMaterial] = []
 var glass_mat: ShaderMaterial
 var brk := Vector4.ZERO            # état des vitres : avant, arrière, gauche, droite
 
@@ -130,7 +136,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 	var ql := Quality.level()
 
 	paint = ShaderMaterial.new()
-	paint.shader = preload("res://shaders/car_paint.gdshader")
+	paint.shader = preload("res://shaders/car_paint_gl.gdshader") if no_inst else preload("res://shaders/car_paint.gdshader")
 	paint.set_shader_parameter("paint_color", car.paint_color)
 	# Usure et dégâts de la tôle : masques et plis, sauf en Textures « Simples ».
 	paint.set_shader_parameter("dmg_m", DMG_M)
@@ -163,7 +169,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 	_mats.append(glass_mat)
 	# Plis des bosses : fréquence et niveaux selon la finesse du maillage (BodyMesh.EDGE).
 	var wr := Vector3(3.6 + 1.1 * ql, 1.0, 1.0 if ql >= 2 else 0.0)
-	paint.set_shader_parameter("dent_wr", wr)
+	pset("dent_wr", wr)
 	glass_mat.set_shader_parameter("dent_wr", wr)
 
 	var part_info: Dictionary = _m.get("parts", {})
@@ -184,7 +190,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 		if mat == "paint" or mat == "cargo":
 			mi.material_override = paint
 			if mat == "cargo":
-				mi.set_instance_shader_parameter("tint", Color(cargo_color.srgb_to_linear(), 1.0))
+				_paint_inst(mi, "tint", Color(cargo_color.srgb_to_linear(), 1.0))
 		elif k == "def":
 			mi.material_override = glass_mat if key == "glass" else _part_mat(CarMats.vtrim())
 		elif k == "static":
@@ -220,8 +226,8 @@ func setup(p_car: Car, model: Node3D) -> void:
 				_parts.append(p)
 			var g: Node3D = groups[key]
 			if mat == "paint":
-				mi.set_instance_shader_parameter("lpos_off", g.position)
-				mi.set_instance_shader_parameter("dent_k", 0.0)
+				_paint_inst(mi, "lpos_off", g.position)
+				_paint_inst(mi, "dent_k", 0.0)
 			for p in _parts:
 				if p["m"] == g:
 					var mb := mi.mesh.get_aabb()
@@ -639,7 +645,7 @@ func _add_panel(body_mi: MeshInstance3D, pd: Dictionary) -> void:
 	mi.mesh = pd["mesh"]
 	mi.material_override = paint
 	mi.extra_cull_margin = 0.6
-	mi.set_instance_shader_parameter("lpos_off", hg)   # position d'origine (déformations, décoration)
+	_paint_inst(mi, "lpos_off", hg)   # position d'origine (déformations, décoration)
 	var grp := Node3D.new()
 	grp.name = "panneau_" + String(part["lo"]["k"])
 	grp.position = hg
@@ -807,7 +813,7 @@ func _push() -> void:
 		m.set_shader_parameter("roof_x", _roof_x)
 		m.set_shader_parameter("dent_lim", lim)
 		m.set_shader_parameter("bend", _bend)
-	paint.set_shader_parameter("pnl", _pnl)
+	pset("pnl", _pnl)
 	glass_mat.set_shader_parameter("gi", _gi)
 	# Pièces, phares et accessoires suivent la tôle.
 	for p in _parts:
@@ -1601,7 +1607,7 @@ func _process(_dt: float) -> void:
 	# Suie autour du moteur en feu.
 	if absf(_soot - _soot_sent) > 0.03:
 		_soot_sent = _soot
-		paint.set_shader_parameter("soot", _soot)
+		pset("soot", _soot)
 	# Lumières des feux de cette voiture (Fx les place après toutes les voitures).
 	var fx := Fx.inst
 	if fx and (_burn_g > 0.05 or _fire_on):
@@ -1692,7 +1698,7 @@ func _animate_panel_event(p: Dictionary, L: Dictionary, k: String, m: Node3D, dt
 		if fc < 1.0:
 			fc = minf(1.0, lerpf(fc, 1.0, minf(1.0, dt * 12.0)) + dt * 0.4)
 			L["fc"] = fc
-			(p["mi"] as MeshInstance3D).set_instance_shader_parameter("pfold",
+			_paint_inst(p["mi"] as MeshInstance3D, "pfold",
 				Vector4(float(L["fz"]), float(L["fa"]) * fc, float(L["fz2"]), float(L["fa2"]) * fc))
 		m.rotation.x = -sg * (0.09 + 0.015 * sin(t * 9.0) * kk)
 		m.rotation.z = float(L.get("s", 1.0)) * 0.04
@@ -1800,12 +1806,52 @@ func _emit(dt: float, t: float) -> void:
 					Vector3(randf_range(-1.0, 1.0), randf_range(3.0, 6.0), randf_range(-1.0, 1.0)),
 					randf_range(1.0, 2.2), randf_range(0.04, 0.07), 0.0, Color(1.0, 0.55, 0.15, 1.0), -0.4)
 			var e := sp * fd * (0.55 + 0.25 * sin(t * 17.0 + _seed) + 0.2 * sin(t * 29.0))
-			paint.set_shader_parameter("glow", e * 0.2)
+			pset("glow", e * 0.2)
 			var bu := minf(1.0, td / 7.0)
-			paint.set_shader_parameter("burn", bu)
+			pset("burn", bu)
 			glass_mat.set_shader_parameter("burn", bu)
 			for m: ShaderMaterial in _pmats.values():
 				m.set_shader_parameter("burn", bu * 0.85)
 			_burn_g = sp * fd
 		elif td < 53.0:
-			paint.set_shader_parameter("glow", 0.0)
+			pset("glow", 0.0)
+
+
+## Valeur propre d'un maillage de carrosserie (lpos_off, dent_k, pfold, tint) : par instance, ou sur
+## Mac Intel (no_inst) dans sa propre copie de paint, créée au premier appel.
+func _paint_inst(mi: MeshInstance3D, k: String, v: Variant) -> void:
+	if not no_inst:
+		mi.set_instance_shader_parameter(k, v)
+		return
+	var m := mi.material_override as ShaderMaterial
+	if m == paint:
+		m = paint.duplicate() as ShaderMaterial
+		mi.material_override = m
+		_paint_dups.append(m)
+		_mats.append(m)
+	m.set_shader_parameter(k, v)
+
+
+## Réglage de la carrosserie, copies comprises (Mac Intel).
+func pset(k: String, v: Variant) -> void:
+	paint.set_shader_parameter(k, v)
+	for m in _paint_dups:
+		m.set_shader_parameter(k, v)
+
+
+## Recopie dans les copies tout ce qui a été réglé directement sur paint (décoration).
+func sync_paint() -> void:
+	if _paint_dups.is_empty():
+		return
+	for u in paint.shader.get_shader_uniform_list():
+		var k: String = u["name"]
+		if k in ["lpos_off", "dent_k", "pfold", "tint"]:
+			continue
+		var v: Variant = paint.get_shader_parameter(k)
+		for m in _paint_dups:
+			m.set_shader_parameter(k, v)
+
+
+## true pour paint et ses copies.
+func is_paint(m: Material) -> bool:
+	return m == paint or (m is ShaderMaterial and _paint_dups.has(m))

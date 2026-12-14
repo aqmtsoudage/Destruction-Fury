@@ -447,7 +447,7 @@ func _line_body() -> void:
 				_hide.append(mi)
 			continue
 		var mat: Material
-		if mi.material_override == dm.paint:
+		if dm.is_paint(mi.material_override):
 			mat = liner
 		elif dm.glass_mat and mi.material_override == dm.glass_mat:
 			mat = _glass

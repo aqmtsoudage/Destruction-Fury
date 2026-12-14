@@ -96,3 +96,4 @@ static func apply(car: Car, liv: Dictionary, num: int) -> void:
 		var d: Array = m["door"]
 		p.set_shader_parameter("door", Vector3(d[0], d[1], d[2]))
 		p.set_shader_parameter("digits", LiveryArt.digits())
+	car.damage.sync_paint()
