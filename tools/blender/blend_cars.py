@@ -348,6 +348,22 @@ def rim_r32(x,y,r,wd,side,r0,dark):
         a=2*math.pi*k/15;rm=(rh+ro)/2;ln=ro-rh
         box('spoke',ln,.024,.030,(x+math.cos(a)*rm,yf-side*.004,r+math.sin(a)*rm),AL,.007,(0,-a,0),seg=1)
     cyl('hubc',r0*.235,.03,(x,yf,r),(math.pi/2,0,0),AL,32);cyl('cap',r0*.12,.036,(x,yf,r),(math.pi/2,0,0),M('capm',(.12,.12,.13),.6,.3),24)
+def rim_tgt(x,y,r,wd,side,r0,dark):
+    """jante 22 pouces à 5 branches doubles en V (teinte bronze satiné), creux sombre, disque céramique et étrier jaune derrière"""
+    AL=M('alloyn',(.62,.50,.32),1,.3);yf=y+side*(wd/2-.03);yb=y+side*(wd/2-.12)
+    cyl('barrel',r0*.985,wd*.5,(x,y-side*wd*.02,r),(math.pi/2,0,0),dark,48)
+    bpy.ops.mesh.primitive_torus_add(major_radius=r0*.965,minor_radius=.013,major_segments=48,minor_segments=8,location=(x,yf+side*.004,r),rotation=(math.pi/2,0,0));o=bpy.context.object;o.name='rimlip';o.data.materials.append(AL)
+    for p in o.data.polygons:p.use_smooth=True
+    cyl('disc',r0*.70,.03,(x,yb,r),(math.pi/2,0,0),M('brakec',(.30,.30,.31),.6,.45),40)
+    box('caliper',.20,.06,.09,(x+r0*.48,yb+side*.025,r+r0*.30),M('calipy',(.85,.62,.02),0,.35),.012,(0,-.56,0),seg=1)
+    rh=r0*.22;ro=r0*.955
+    for k in range(5):
+        a=2*math.pi*k/5+math.pi/2
+        for sg in(-1,1):
+            a1=a+sg*.05;a2=a+sg*.165
+            p1=(x+math.cos(a1)*rh,r+math.sin(a1)*rh);p2=(x+math.cos(a2)*ro,r+math.sin(a2)*ro);ln=math.hypot(p2[0]-p1[0],p2[1]-p1[1]);ang=math.atan2(p2[1]-p1[1],p2[0]-p1[0])
+            box('spoke',ln,.05,.026,((p1[0]+p2[0])/2,yf-side*.006,(p1[1]+p2[1])/2),AL,.008,(0,-ang,0),seg=1)
+    cyl('hubc',r0*.26,.035,(x,yf,r),(math.pi/2,0,0),AL,32);cyl('cap',r0*.13,.04,(x,yf+side*.004,r),(math.pi/2,0,0),M('capm',(.12,.12,.13),.6,.3),24)
 def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6,style=None):
     seg=48;c=min(.08,r*.2);r0=r*rk;prof=[(r0,-wd/2,0)]
     for i in range(6):a=-math.pi/2+i/5*math.pi/2;prof.append((r-c+math.cos(a)*c,-wd/2+c+math.sin(a)*c,.3*(i+1)/6))
@@ -366,6 +382,7 @@ def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6,style=None):
         for li in p.loop_indices:uvl.data[li].uv=UV[me.loops[li].vertex_index]
     o=link(bpy.data.objects.new('tyre',me));me.materials.append(TM)
     if style=='r32':return rim_r32(x,y,r,wd,side,r0,dark)
+    if style=='tgt':return rim_tgt(x,y,r,wd,side,r0,dark)
     bpy.ops.mesh.primitive_circle_add(vertices=40,radius=r0*1.0,fill_type='NGON',location=(x,y+side*(wd/2-.035),r),rotation=(-side*math.pi/2,0,0));d=bpy.context.object
     me=d.data;uvl=me.uv_layers.new()
     for p in me.polygons:
@@ -378,7 +395,7 @@ GAME={'x4':dict(wb=2.73,cgF=0.423,wr=0.389,ww=0.265),'jp':dict(wb=2.459,cgF=0.44
  'tr':dict(wb=4.0,cgF=.46,wr=.54,ww=.38,tandem=1),'dp':dict(wb=4.2,cgF=.5,wr=.58,ww=.42,tandem=1),'tw':dict(wb=3.9,cgF=.47,wr=.52,ww=.38),'bs':dict(wb=4.9,cgF=.5,wr=.5,ww=.34),
  'mv':dict(wb=2.72,cgF=0.458,wr=0.343,ww=0.255),'ml':dict(wb=2.89,cgF=0.4337,wr=0.392,ww=0.275),'ct':dict(wb=4.1,cgF=.47,wr=.54,ww=.38,tandem=1),
  'sp':dict(wb=2.419,cgF=0.49,wr=0.315,ww=0.22),'mk':dict(wb=2.95,cgF=0.466,wr=0.402,ww=0.265),'mx':dict(wb=4.2,cgF=.5,wr=.58,ww=.42,tandem=1),
- 'cy':dict(wb=2.895,cgF=0.482,wr=0.378,ww=0.3),'rv':dict(wb=2.995,cgF=0.478,wr=0.393,ww=0.285),'tg':dict(wb=2.791,cgF=0.47,wr=0.359,ww=0.235),
+ 'cy':dict(wb=2.895,cgF=0.5,wr=0.377,ww=0.3),'rv':dict(wb=2.995,cgF=0.478,wr=0.393,ww=0.285),'tg':dict(wb=2.791,cgF=0.47,wr=0.359,ww=0.235),
  'x3':dict(wb=2.972,cgF=0.465,wr=0.373,ww=0.3),'rr':dict(wb=2.997,cgF=0.4675,wr=0.408,ww=0.285),'dt':dict(wb=2.657,cgF=0.495,wr=0.347,ww=0.215)}
 RK={'rc': 0.73, 'sp': 0.73, 'sd': 0.7, 'ht': 0.72, 'wg': 0.58, 'mv': 0.7, 'x4': 0.52, 'jp': 0.52, 'rd': 0.62, 'pk': 0.56, 'ml': 0.65, 'mk': 0.54, 'cy': 0.74, 'rv': 0.71, 'tg': 0.67, 'x3': 0.73, 'rr': 0.68, 'dt': 0.66, 'tr': 0.52, 'ct': 0.52, 'dp': 0.49, 'mx': 0.49, 'tw': 0.55, 'bs': 0.56}
 def X(S,u):LL=S.get('loftL',S['L']);return S.get('loftX',0)-LL/2+u*LL
@@ -713,7 +730,7 @@ def cut(o,cutter):
 # ---------------------------------------------------------------- intérieur, échappements, rendu
 EXH={'rc':('r',.50,.30,2),'sd':('r',.62,.30,2),'ht':('r',.42,.295,2),'wg':('r',-.55,.28,1),'x4':('r',-.62,.55,1),'jp':('r',-.6,.58,1),'rd':('r',-.66,.52,1),'pk':('r',-.72,.55,1),
  'tr':('s',1.45),'dp':('s',1.55),'tw':('s',.4),'bs':('r',-.8,.45,1),'mv':('r',.62,.30,2),'ml':('x',-.85,1.03,.62),'ct':('s',1.55),'sp':('r',0.,.30,1),'mk':('r',-.6,.55,1),'mx':('s',1.55),
- 'cy':('r',.10,.40,2),'rv':('r',.64,.40,2),'tg':('r',-.55,.36,1),'x3':('r',.66,.40,2),'rr':('r',-.6,.40,1),'dt':('r',-.6,.38,1)}
+ 'cy':('x',-2.58,.196,.35),'rv':('r',.64,.40,2),'tg':('r',-.55,.36,1),'x3':('r',.66,.40,2),'rr':('r',-.6,.40,1),'dt':('r',-.6,.38,1)}
 def interior(S,m):
     vid=S['id'];L=S['L'];F=S['F'];top=F['top'];belt=F['belt'];bot=F['bot'];wid=F['wid']
     LL=S.get('loftL',L);x0=S.get('loftX',0)-LL/2;xu=lambda x:min(1,max(0,(x-x0)/LL))
@@ -762,10 +779,22 @@ def render(sc,cam,tgt,dist,name,views=None,L=4.5,ctr=None):
     cam.data.lens=50;c=Vector(ctr or (0,0,.65))
     for vw in views:
         if vw.startswith('cam'):
-            cx,cy,cz,tx,ty,tz,ln,rx,ry=[float(v) for v in os.environ['CAM_'+vw].split(',')]
-            cam.data.lens=ln;cam.location=(cx,cy,cz);cam.rotation_euler=(Vector((tx,ty,tz))-cam.location).to_track_quat('-Z','Y').to_euler()
+            cv=[float(v) for v in os.environ['CAM_'+vw].split(',')];cx,cy,cz,tx,ty,tz,ln,rx,ry=cv[:9];roll=cv[9] if len(cv)>9 else 0.   # 10e valeur facultative : roulis (degrés)
+            cam.data.lens=ln;cam.location=(cx,cy,cz);q=(Vector((tx,ty,tz))-cam.location).to_track_quat('-Z','Y')
+            if roll:
+                from mathutils import Quaternion
+                q=q@Quaternion((0,0,1),math.radians(roll))
+            cam.rotation_euler=q.to_euler()
             sc.render.resolution_x=int(rx);sc.render.resolution_y=int(ry)
+            camt=os.environ.get('CAMT')=='1'   # fond transparent (Film > Transparent, sol masqué) : silhouette nette pour la planche de contrôle
+            pl=bpy.data.objects.get('Plane')
+            if camt:
+                sc.render.film_transparent=True;sc.render.image_settings.color_mode='RGBA'
+                if pl:pl.hide_render=True
             os.makedirs(OUT,exist_ok=True);sc.render.filepath=f'{OUT}/{name}_{vw}.png';bpy.ops.render.render(write_still=True);files.append(sc.render.filepath)
+            if camt:
+                sc.render.film_transparent=False
+                if pl:pl.hide_render=False
             sc.render.resolution_x=RX;sc.render.resolution_y=int(RX*.5625);cam.data.lens=50;continue
         az,el,dm=VIEWDEF[vw];d=max(L,3.6)*dm;a=math.radians(az);e=math.radians(el)
         cam.location=c+Vector((math.cos(a)*math.cos(e),-math.sin(a)*math.cos(e),math.sin(e)))*d
@@ -1572,28 +1601,69 @@ def skirts(S,m,z,h,mat):
     """jupes latérales entre les passages de roue"""
     xf,xr,wr=S['xf'],S['xr'],S['wr']
     for sd in(1,-1):side_strip(S,'trim',xr+wr+.10,xf-wr-.10,z,h,sd,mat)
+CYLIP=[(-.01,-.014),(.03,-.018),(.042,-.01),(.036,.01),(-.01,.016)]
 def cy_x(S,m):
-    """Cayenne Turbo GT : optiques matricielles à quatre points, grandes entrées latérales à lame, entrée centrale, lame carbone,
-    bandeau de feux arrière pleine largeur, becquet de pavillon et becquet mobile, deux sorties centrales"""
-    mm_(m);L=S['L'];GB=M('grillebg',(.008,.008,.008),0,.6);xf,xr,wr=S['xf'],S['xr'],S['wr'];X_=lambda d:L/2-d
-    bumper_swept(S,'bumper',.48,FLUSH,m['PA'],'f',stop=xf+wr+.06)
-    bumper_swept(S,'bumpr',.52,FLUSH,m['PA'],'r',stop=xr-wr-.06)
-    lampset(S,m,.69,.87,.38,.16,1,24,.012,.03,kw=.80,kh=.78,pw=5,taper=.15,slant=.08,sub=(.15,.3,.85,.7))
-    for dy,dz in((-.03,.025),(.03,.025),(-.03,-.025),(.03,-.025)):cpatch(S,'drl',m['LH'],.61+dy,.87+dz,.018,.018,1,24,.024,.01,pw=2)
-    cpatch(S,'grille',GB,.66,.56,.30,.24,1,30,.022,.05,pw=5,taper=.15)
-    cpatch(S,'bar',m['PA'],.66,.56,.012,.22,1,30,.03,.01,pw=8)
-    cpatch(S,'grille',GB,0,.52,.78,.16,1,0,.022,.05,pw=5,pair=False)
-    cpatch(S,'lip',GB,0,.32,1.72,.04,1,0,.035,.02,pw=8,pair=False)
-    cpatch(S,'tl',m['LT'],0,1.10,1.62,.026,-1,0,.012,.02,pw=10,pair=False,sub=(.05,.4,.95,.6))
-    cpatch(S,'tl',m['LT'],.72,1.09,.30,.07,-1,30,.014,.02,pw=6,taper=.25)
-    cpatch(S,'diff',GB,0,.42,1.30,.10,-1,0,.02,.03,pw=6,pair=False)
-    plate_rear(S,m,.80)
-    spoiler_lip(S,m,X_(4.46),m['PA'],w=1.25,th=.03,ang=-6)
-    ducktail(S,m,X_(4.82),X_(4.92),1.4,m['PA'],lift=.03)
-    for sd in(1,-1):side_strip(S,'trim',X_(4.0),X_(1.05),.36,.07,sd,m['TR'])
-    suv_mirrors(S,m,m['PA'])
-    handles_all(S,m,[X_(2.40),X_(3.40)],1.06,m['PA'])
-    wipers(S,m)
+    """Cayenne Turbo GT Coupé : vitrages au contour relevé (montants noirs brillants), optiques en amande à quatre points lumineux,
+    bouclier GT (grande prise d'air centrale à lames, prises latérales à lame, lame avant noire), capot enveloppant, lignes d'ouvrants,
+    élargisseurs et bas de caisse noirs, rétroviseurs noirs, becquet de pavillon à flasques, becquet de hayon, bandeau de feux pleine
+    largeur, diffuseur noir et deux sorties ovales centrales"""
+    mm_(m);L=S['L'];GB=M('grillebg',(.008,.008,.008),0,.6);xf,xr,wr=S['xf'],S['xr'],S['wr'];X_=lambda d:L/2-d;PA=m['PA'];GL=m['GL']
+    BK=M('gloss',(.012,.012,.013),0,.12,coat=1);SL=M('slat',(.035,.035,.037),.2,.4)
+    # --- vitrages
+    cpatch(S,'glassw',GL,0,0,1.42,.74,1,0,.004,.012,pw=9,taper=.16,pitch=53,xtop=X_(1.86),pair=False,bez=GB,bw=.025,nr=72)
+    cpatch(S,'glassr',GL,0,0,1.0,.42,-1,0,.004,.012,pw=7,taper=.12,pitch=48,xtop=X_(4.43),pair=False,bez=GB,bw=.02,nr=72)
+    side_glass(S,'glassd',GL,[(1.79,1.16),(2.80,1.175),(2.80,1.535),(2.35,1.508),(2.08,1.444),(1.96,1.36),(1.84,1.26)],r=.03,bez=GB,bw=.014)
+    side_glass(S,'glassq',GL,[(2.86,1.178),(3.80,1.20),(3.90,1.235),(3.93,1.30),(3.87,1.39),(3.77,1.435),(3.54,1.488),(3.30,1.526),(2.86,1.54)],r=.04,bez=GB,bw=.014)
+    side_glass(S,'trim',BK,[(2.80,1.175),(2.86,1.178),(2.86,1.54),(2.80,1.535)],r=.005,proud=.006)
+    # --- face avant
+    cpatch(S,'bumper',PA,0,.56,1.62,.46,1,0,.004,.02,pw=10,pair=False)
+    HP=[(-.5,-.30),(-.36,-.02),(-.16,.20),(.08,.38),(.30,.48),(.44,.44),(.5,.25),(.47,0),(.38,-.22),(.20,-.38),(-.05,-.46),(-.30,-.44)]
+    cpatch(S,'bezel',M('lgl',(.05,.05,.055),1,.15),.67,.80,.54,.165,1,30,.008,.03,poly=HP,pitch=16,bez=GB,bw=.008,nr=64)
+    cpatch(S,'lamp',m['LH'],.73,.81,.17,.085,1,32,.013,.03,pw=2.5,pitch=16,sub=(.02,.02,.98,.98))
+    for dy,dz in((-.02,-.014),(.025,-.014),(-.02,.026),(.025,.026)):cpatch(S,'drl',m['LB'],.56+dy,.785+dz,.03,.022,1,26,.013,.01,pw=3,pitch=16)
+    cpatch(S,'grille',GB,0,.585,1.04,.27,1,0,.012,.05,poly=rpoly([(-.5,.5),(.5,.5),(.47,-.5),(-.47,-.5)],.08),pair=False)
+    for z in(.50,.56,.62,.68):cpatch(S,'bar',SL,0,z,.96,.016,1,0,.02,.01,pw=8,pair=False)
+    for yy in(-.18,.18):cpatch(S,'bar',SL,yy,.585,.018,.26,1,0,.022,.01,pw=8,pair=False)
+    cpatch(S,'grille',GB,.70,.575,.30,.27,1,26,.012,.05,poly=rpoly([(-.5,.5),(.40,.5),(.5,.2),(.44,-.5),(-.5,-.5)],.06))
+    cpatch(S,'bar',m['CH'],.70,.635,.27,.014,1,26,.022,.01,pw=8)
+    bumper_swept(S,'lip',.305,CYLIP,BK,'f',stop=xf+wr+.12)
+    cpatch(S,'plate',m['PL'],0,.39,.52,.11,1,0,.016,.01,pw=14,pair=False)
+    seam_face(S,[(-.42,.805),(-.2,.815),(0,.818),(.2,.815),(.42,.805)],1)
+    seam_top(S,[(.18,.50),(.30,.66),(.55,.78),(.95,.81),(1.30,.78),(1.53,.70)])
+    cpatch(S,'ind',m['LO'],0,.715,.06,.022,1,90,.006,.01,pw=4,xat=X_(.27))
+    # --- flancs
+    seam_side(S,[(2.86,1.175),(2.83,1.10),(2.802,1.046),(2.743,.928),(2.696,.779),(2.673,.631),(2.685,.482),(2.698,.394)])
+    seam_side(S,[(3.91,1.205),(3.87,1.179),(3.79,1.005),(3.756,.874)])
+    mirrors_all(S,m,X_(1.93),1.175,BK,1.15,.04)
+    handle(S,X_(2.515),.949,1,PA,.17);handle(S,X_(2.515),.949,-1,PA,.17)
+    handle(S,X_(3.63),.987,1,PA,.16);handle(S,X_(3.63),.987,-1,PA,.16)
+    flares_all(S,m,GB,sc=.8)
+    for sd in(1,-1):side_strip(S,'trim',xr+wr+.08,xf-wr-.08,.31,.07,sd,GB,.012)
+    # --- toit
+    tpatch(S,'roof',BK,X_(2.22),X_(3.94),-.50,.50,.004,16,8,pair=False)   # pavillon en carbone
+    z=rtop(S,X_(3.78),0)
+    if z:box('ant',.17,.055,.065,(X_(3.78),0,z+.02),BK,.025,(0,math.radians(8),0),seg=1)
+    ducktail(S,m,X_(3.95),X_(4.27),1.08,GB,lift=.025,th=.022)
+    for sd in(1,-1):
+        z=rtop(S,X_(4.14),sd*.545)
+        if z:box('spoiler',.24,.012,.035,(X_(4.14),sd*.545,z+.005),GB,.006,(0,math.radians(-10),0),seg=1)
+    wipers(S,m,2,None,.45)
+    # --- arrière
+    cpatch(S,'bumpr',PA,0,.52,1.60,.36,-1,0,.004,.02,pw=10,pair=False)
+    ducktail(S,m,X_(4.50),X_(4.645),1.42,GB,lift=-.022,th=.016,n=13)
+    cpatch(S,'tl',m['LT'],0,1.075,1.30,.032,-1,0,.010,.02,pw=10,pair=False,sub=(.1,.45,.9,.55))
+    cpatch(S,'tl',m['LT'],.72,1.068,.30,.085,-1,32,.010,.02,poly=rpoly([(-.5,.2),(-.1,.5),(.5,.5),(.5,-.3),(.3,-.5),(-.5,-.2)],.03),sub=(.05,.2,.95,.8))
+    seam_face(S,[(-.66,1.16),(-.71,1.0),(-.70,.78),(-.64,.725),(0,.72),(.64,.725),(.70,.78),(.71,1.0),(.66,1.16)],-1)
+    cpatch(S,'diff',GB,0,.55,.96,.32,-1,0,.012,.03,poly=rpoly([(-.36,.5),(.36,.5),(.5,-.5),(-.5,-.5)],.06),pair=False)
+    plate_rear(S,m,.617,.52,.11)
+    cpatch(S,'refl',m['RD'],.80,.53,.13,.03,-1,30,.008,.01,pw=6)
+    cpatch(S,'diff',GB,0,.37,1.62,.19,-1,0,.012,.04,pw=8,pair=False)
+    for yy in(-.40,.40):cpatch(S,'diff',SL,yy,.385,.02,.15,-1,0,.025,.01,pw=8,pair=False)
+    for sd in(1,-1):
+        xs=surf(S,sd*.196,.35,-1)
+        if xs is None:continue
+        o=exhaust(xs+.05,sd*.196,.35,.05,.10,m['CH'],m['DK'])
+        for v in o.data.vertices:v.co.y=sd*.196+(v.co.y-sd*.196)*1.9
 def rv_x(S,m):
     """Bentayga : grande calandre matricielle à cadre chromé, doubles phares ronds (grand à l'extérieur, petit à l'intérieur),
     entrées basses maillées, feux arrière ovales, chromes de vitres et de bas de caisse, quatre sorties ovales"""
@@ -1749,20 +1819,22 @@ def SPEC(id):
         S['topx']=[(q[0],q[1],(q[2]*.55 if q[0]>Lh-.75 else q[2])) for q in S['topx']]
     uc=lambda x:U(S,x)   # x -> u (pour l'intérieur et les métadonnées de jeu)
     S['sidex']=sorted(S['sidex']);S['screenx']=sorted(S['screenx'])
-    S['screens']=[(uc(a),uc(b)) for a,b in S['screenx']];S['side']=[(uc(a),uc(b)) for a,b in S['sidex']];S['seams']=[uc(x) for x in sorted(S['seamsx'])]
+    S['screens']=[(uc(a),uc(b)) for a,b in S['screenx']];S['side']=[(uc(a),uc(b)) for a,b in S['sidex']];S['seams']=[uc(x) for x in sorted(S.get('seamsm',S['seamsx']))]   # seamsm : lignes d'ouvrants du jeu quand elles diffèrent des rainures modelées (seamsx)
     S['gh']=(uc(S['ghx'][0]),uc(S['ghx'][1]))
     return S
 def SPEC0(id):
-    if id=='cy':   # Porsche Cayenne Turbo GT (Coupé) : SUV coupé surbaissé, pavillon fuyant, hanches larges, bandeau de feux arrière
-        L=4.939
-        return V2(L,1.989,col=(.10,.11,.12),cam=37,tz=.85,camh=1.75,exl=.07,flare=.03,lipw=.024,archgx=.045,archgz=.05,
-         topx=DS(L,[(0,.62,0),(.12,.84,.10),(.32,.95,.15),(.65,1.02,.6),(1.55,1.13,.12),(2.42,1.57,.30),(2.75,1.636,.9),(3.3,1.605,.9),(3.95,1.48,.7),(4.50,1.30,.12),(4.80,1.18,.12),(4.92,1.05,.05),(4.939,.90,0)]),
-         beltx=DS(L,[(0,.96),(.5,1.04),(1.55,1.12),(2.5,1.13),(3.5,1.14),(4.3,1.15),(4.939,1.08)]),
-         botx=DS(L,[(0,.36),(.15,.27),(.55,.27),(.9,.31),(4.0,.31),(4.4,.28),(4.8,.36),(4.939,.48)]),
-         widx=DS(L,[(0,.88),(.3,.955),(1.0,.99),(2.0,.975),(3.3,.99),(3.95,.994),(4.6,.96),(4.939,.89)]),
-         crx=DS(L,[(0,.92),(1.5,.98),(4.0,1.02),(4.939,1.02)]),crd=.012,lod=-.01,
-         roofw=.78,crown=.035,tuck=.05,shl=.045,tw=.38,endF=(.42,.84,.05,2.8),endR=(.22,.92,.04,3.6),hcam=-.045,hedge=.035,
-         seamsx=DX(L,[1.60,2.62,3.55]),sidex=DR(L,[(1.65,2.58),(2.66,3.78)]),screenx=DR(L,[(1.55,2.42),(3.95,4.50)]),ghx=(L/2-4.45,L/2-1.57),roofx=L/2-2.9,extras=[cy_x])
+    if id=='cy':   # Porsche Cayenne Turbo GT Coupé (2021-2023) : profil, vitrages et ouvrants relevés sur photo (caméra reconstituée), pavillon fuyant, hanches larges
+        L=4.942
+        return V2(L,1.995,col=(.10,.11,.12),cam=37,tz=.85,camh=1.75,exl=.06,exr=.05,flare=.02,lipw=.022,archgx=.05,archgz=.06,noglass=True,rim='tgt',
+         topx=DS(L,[(0,.50,0),(.02,.62,.04),(.07,.72,.06),(.16,.80,.08),(.30,.87,.15),(.5,.925,.4),(.85,1.005,.5),(1.15,1.05,.4),(1.55,1.10,.06),(2.17,1.56,.3),(2.5,1.636,.9),(3.1,1.62,.9),(3.6,1.585,.7),(4.0,1.535,.4),(4.25,1.49,.05),(4.61,1.205,.04),(4.66,1.17,.02),(4.70,1.10,.03),(4.80,.95,.1),(4.88,.78,.06),(4.942,.62,0)]),
+         beltx=DS(L,[(0,.70),(.25,.84),(.5,.92),(1.0,1.03),(1.55,1.11),(2.1,1.155),(2.85,1.18),(3.55,1.20),(3.95,1.205),(4.3,1.19),(4.7,1.15),(4.942,1.0)]),
+         botx=DS(L,[(0,.30),(.08,.28),(.4,.28),(1.6,.285),(3.36,.32),(4.3,.33),(4.6,.36),(4.85,.42),(4.942,.50)]),
+         widx=DS(L,[(0,.64),(.06,.76),(.2,.86),(.45,.93),(.8,.962),(1.1,.968),(1.6,.958),(2.6,.952),(3.4,.962),(3.8,.975),(4.1,.975),(4.35,.955),(4.55,.915),(4.70,.84),(4.80,.75),(4.88,.64),(4.92,.55),(4.942,.42)]),
+         shl=DS(L,[(0,.03),(1.0,.04),(2.0,.035),(3.5,.04),(4.0,.06),(4.3,.12),(4.5,.20),(4.7,.26),(4.942,.28)]),
+         crx=DS(L,[(0,.80),(1.5,.95),(4.0,1.00),(4.942,1.0)]),crd=.008,lod=-.008,
+         roofw=DS(L,[(0,.72),(2.6,.72),(3.3,.70),(3.8,.655),(4.1,.60),(4.4,.56),(4.942,.56)]),crown=.04,tuck=.05,tw=.38,endF=(.06,.95,.03,3.0),endR=(.06,.95,.025,3.0),hcam=-.02,hedge=.03,
+         stx=DX(L,[.03,.06,.10,.16,.25,4.61,4.64,4.66,4.68,4.70,4.75,4.80,4.85,4.90,4.92]),
+         seamsx=DX(L,[1.585]),seamsm=DX(L,[1.585,2.72,3.80]),sidex=DR(L,[(1.75,2.80),(2.86,3.92)]),screenx=DR(L,[(1.55,2.17),(4.25,4.61)]),ghx=(L/2-3.95,L/2-1.58),roofx=L/2-2.6,extras=[cy_x])
     if id=='rv':   # Bentley Bentayga : grand SUV de luxe, long capot, calandre matricielle, doubles phares ronds, ligne de hanche puissante
         L=5.125
         return V2(L,1.998,col=(.04,.16,.10),cam=37,tz=.95,camh=1.8,exl=.07,flare=.02,lipw=.022,
