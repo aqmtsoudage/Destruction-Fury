@@ -932,7 +932,7 @@ function addOcc(m){if(m.userData.occ)return m;m.userData.occ=1;const ob=m.onBefo
 const VMAT={};function vMat(k,car,V){const B={dark:MAT.dark,chrome:MAT.chrome,head:MAT.head,amber:MAT.amber,trim:MAT.vtrim,glass:MAT.vglass,rubber:MAT.vrub}[k];if(B)return k==='head'||k==='amber'?B:addOcc(B);
  if(k==='tail')return car.tailM||(car.tailM=HQ?MAT.tail.clone():MAT.tail);if(VMAT[k])return VMAT[k];const i=V.mats[k]||{c:[.2,.2,.2],m:0,r:.6};
  return VMAT[k]=new THREE.MeshStandardMaterial({color:new THREE.Color(i.c[0],i.c[1],i.c[2]),metalness:i.m,roughness:Math.max(.08,i.r),emissive:i.e?new THREE.Color(i.e[0],i.e[1],i.e[2]):new THREE.Color(0),envMap:ENV});if(!i.e)addOcc(VMAT[k]);return VMAT[k]}
-function vGeo(V,gi){if(V.gc[gi])return V.gc[gi];const g=V.groups[gi],ab=V.buf,b=V.b,P=new Int16Array(ab,b+g.op,g.nv*3),pos=new Float32Array(g.nv*3);for(let i=0;i<pos.length;i++)pos[i]=P[i]/2048;
+function vGeo(V,gi){if(V.gc[gi])return V.gc[gi];const g=V.groups[gi],ab=V.buf,b=V.b,P=new Int16Array(ab,b+g.op,g.nv*3),pos=new Float32Array(g.nv*3),k=(V.sc||1)/2048;for(let i=0;i<pos.length;i++)pos[i]=P[i]*k;
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
  if(g.on!=null){const N=new Int8Array(ab,b+g.on,g.nv*3),n=new Float32Array(g.nv*3);for(let i=0;i<n.length;i++)n[i]=N[i]/127;geo.setAttribute('normal',new THREE.BufferAttribute(n,3))}
  if(g.ou!=null){const U=new Uint16Array(ab,b+g.ou,g.nv*2),t=new Float32Array(g.nv*2);for(let i=0;i<t.length;i++)t[i]=U[i]/65535;geo.setAttribute('uv',new THREE.BufferAttribute(t,2))}
@@ -1073,9 +1073,14 @@ function engWave(T){if(waveCache[T.id])return waveCache[T.id];const N=96,re=new 
  for(let n=1;n<N;n++){const k=n/cyl;let a=n%cyl===0?1/Math.pow(k,.7):T.irr*(.25+.75*r())/Math.pow(1+k,1.15);if(n%half===0&&n%cyl!==0)a*=1.5;if(n<cyl)a*=.6;const ph=r()*6.283;re[n]=a*Math.cos(ph);im[n]=a*Math.sin(ph)}
  return waveCache[T.id]=AU.C.createPeriodicWave(re,im)}
 const ENGT={"v8":[[700.0,1,0,18900],[1500.0,1,18900,19404],[2599.98,1,38304,20354],[3900.08,1,58658,19675],[5400.0,1,78333,19600],[700.0,0,97933,18900],[1500.0,0,116833,19404],[2599.98,0,136237,20354],[3900.08,0,156591,19675],[5400.0,0,176266,19600]],"i4":[[900.0,1,0,20580],[2100.0,1,20580,20160],[3600.0,1,40740,19845],[5299.95,1,60585,19970],[7299.86,1,80555,19936],[900.0,0,100491,20580],[2100.0,0,121071,20160],[3600.0,0,141231,19845],[5299.95,0,161076,19970],[7299.86,0,181046,19936]],"i6":[[800.0,1,0,19845],[1800.0,1,19845,20580],[3000.0,1,40425,19404],[4300.04,1,59829,19691],[5700.02,1,79520,19961],[800.0,0,99481,19845],[1800.0,0,119326,20580],[3000.0,0,139906,19404],[4300.04,0,159310,19691],[5700.02,0,179001,19961]],"dsl":[[600.0,1,0,17640],[1099.98,1,17640,19244],[1800.0,1,36884,20580],[2700.0,1,57464,19600],[4000.0,1,77064,19845],[600.0,0,96909,17640],[1099.98,0,114549,19244],[1800.0,0,133793,20580],[2700.0,0,154373,19600],[4000.0,0,173973,19845]]},ENGF=T=>T.diesel?'dsl':T.cyl===8?'v8':T.cyl===6?'i6':'i4',ENGP={rc:1.07,ht:1.02,wg:.93,sd:.94,pk:.96,x4:1,jp:1,rd:1,tr:1,dp:.93,bs:.97,tw:1.04,mv:.97,ml:.92,ct:.95,sp:1.1,mk:.9,mx:.91,cy:.98,rv:1,tg:1.03,x3:1.04,rr:.95,dt:1.02},ENGL={rc:9000,ht:8000,wg:5200,sd:4200,pk:5000,x4:5600,jp:6500,rd:5200,tr:4800,dp:4200,bs:4600,tw:5000,mv:5600,ml:4600,ct:4600,sp:8500,mk:5600,mx:4300,cy:6200,rv:5800,tg:6000,x3:6800,rr:4800,dt:5200};
+/* scale a decoded model's measurements (header fields in metres; vertex positions are scaled in vGeo) */
+function vScale(m,k){const S=v=>Array.isArray(v)?v.map(S):typeof v==='number'?v*k:v;m.sc=k;
+ for(const f of['L','W','wx','axles','roof','hood','fz','door','L2','zWF','zWR','eng','exh','seams','belt','hz','tz','side','bot'])if(m[f]!=null)m[f]=S(m[f]);
+ if(m.cab)for(const f of['w','yb','yt','zf','rf'])if(m.cab[f]!=null)m.cab[f]*=k;
+ for(const g of m.groups){if(g.p)g.p=S(g.p);if(g.r!=null)g.r*=k}}
 let VEH=null;const VEHP=(()=>{const dn=LDT.add();return fetch(XQ&&!MOB?'veh/cars_xq.json':'veh/cars.json').then(r=>r.ok?r:fetch('veh/cars.json')).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.gz)return null;const bs=atob(j.gz),z=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)z[i]=bs.charCodeAt(i);let ab=z.buffer;const u=z;
  if(u[0]===0x1f&&u[1]===0x8b){if(typeof DecompressionStream==='undefined')return null;ab=await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
- const dv=new DataView(ab);if(dv.getUint32(0,true)!==0x31564644)return null;const js=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,8,dv.getUint32(4,true)))),o={};for(const m of js.v){m.buf=ab;m.gc={};o[m.id]=m}return o})
+ const dv=new DataView(ab);if(dv.getUint32(0,true)!==0x31564644)return null;const js=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,8,dv.getUint32(4,true)))),o={};for(const m of js.v){m.buf=ab;m.gc={};vScale(m,VSC);o[m.id]=m}return o})
  .catch(e=>{console.warn('veh',e);return null}).then(v=>{VEH=v;dn();return v})})();
 const ENGB={};for(const f of['v8','i4','i6','dsl']){const dn=LDT.add();ENGB[f]=fetch('snd/eng_'+f+'.wav').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(b=>{dn();return b})}
 class Eng{
@@ -1163,6 +1168,9 @@ const TYPES={
  rr:{name:'Duchesse',cat:'suv',desc:'Grand SUV de luxe · onctueux',shape:'suv',mass:2050,L:5.052,W:2,H:0.959,cabH:0.601,ride:0.3,wr:0.408,ww:0.285,rk:0.68,wb:2.997,cgF:0.4675,drive:'awd',tq:720,idle:700,red:4800,gears:[3.6,2.2,1.5,1.1,.85],fin:4,cyl:6,irr:.35,diesel:1,grip:1,mudGrip:1.05,armor:1.3,steer:.72,cd:.48,hcg:0.941,stats:{Vitesse:.6,Couple:.72,Poids:.62,Blindage:.68,Boue:.75}},
  dt:{name:'Pionnier',cat:'suv',desc:'SUV compact · simple et costaud',shape:'suv',mass:1400,L:4.343,W:1.813,H:0.86,cabH:0.5,ride:0.26,wr:0.347,ww:0.215,rk:0.66,wb:2.657,cgF:0.495,drive:'awd',tq:400,idle:800,red:5600,gears:[3.6,2.2,1.5,1.05,.85],fin:4.4,cyl:4,irr:.4,diesel:1,grip:.98,mudGrip:1.08,armor:1.18,steer:.76,cd:.5,hcg:0.825,stats:{Vitesse:.5,Couple:.4,Poids:.38,Blindage:.45,Boue:.75}}
 };
+/* vehicles are drawn and simulated 20 % larger than their real dimensions (at true scale they read as RC cars next to the
+   stands); the final drive grows by the same factor so wheel force and speed per rpm, hence acceleration and top speed, stay the same */
+const VSC=1.2;for(const id in TYPES){const t=TYPES[id];for(const k of['L','W','H','cabH','ride','wr','ww','wb','hcg'])t[k]*=VSC;t.fin*=VSC}
 /* drivetrain: name, card hint, torque lost per % of rear (r) and front (f) damage */
 const DRV={rwd:{n:'Propulsion',t:'arrière glissant, craint les chocs arrière',r:.36,f:.07},fwd:{n:'Traction',t:'sous-vireuse, craint les chocs avant',r:.06,f:.34},awd:{n:'4x4',t:'motricité, pertes réparties',r:.17,f:.17}};
 /* tyre state per corner: grip factor, pull, rolling drag */
