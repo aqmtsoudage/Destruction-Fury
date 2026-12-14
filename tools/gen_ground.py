@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Précalcule la peinture du sol des 5 arènes, comme le jeu web la peint au lancement dans ses
+"""Précalcule la peinture du sol des arènes, comme le jeu web la peint au lancement dans ses
 canvas (reference/web/index.html, « ground textures » : gTex couleur, bTex relief, rTex rugosité),
 ainsi que les petites textures procédurales du sol (GDET, ADET) et la texture des touffes d'herbe.
 
@@ -29,7 +29,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gen_arenas import ArenaDef, smooth, lerp, vnoise, fbm, HR  # noqa: E402
+from gen_arenas import ArenaDef, smooth, lerp, vnoise, fbm, HR, _hash  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "arenas" / "ground"
@@ -424,7 +424,7 @@ class Ground:
         dirt = smooth(.2, .75, hg)
         mm = smooth(.12, .62, m + (n2 - .5) * .2)
         wet = smooth(.8, .97, m + (n - .5) * .1)
-        if A.A4:
+        if A.DIRT:
             r = lerp(172 + n * 24 + dry * 20, 118 - n2 * 22, mm)
             g = lerp(144 + n * 20 + dry * 14, 90 - n2 * 18, mm)
             b = lerp(102 + n * 12 + dry * 8, 62 - n2 * 12, mm)
@@ -438,8 +438,8 @@ class Ground:
         r = lerp(r, 40, wet * .85)
         g = lerp(g, 33, wet * .85)
         b = lerp(b, 27, wet * .85)
-        tb = A.tar_fn(wx, wz) if (A.A2 or A.A3) else A.bank_band(wx, wz)
-        if A.A3:
+        tb = A.tar_fn(wx, wz) if (A.A2 or A.SK) else A.bank_band(wx, wz)
+        if A.SK:
             a = 128 + n2 * 22 + n * 8 - np.maximum(0, -hg) * 15 + np.minimum(hg, 5) * 2
         elif A.A2:
             a = 56 + n2 * 18 + n * 6
@@ -451,6 +451,15 @@ class Ground:
         r = np.where(tb > 0, lerp(r, a + 2, tb), r)
         g = np.where(tb > 0, lerp(g, a + 1, tb), g)
         b = np.where(tb > 0, lerp(b, a, tb), b)
+        if A.A7:
+            # City : asphalte sombre autour, dalles de pierre claire sur la place (ton variable par dalle)
+            qx, qz = np.abs(wx) - (A.AX - 14 - 6), np.abs(wz) - (A.AZ - 12 - 6)
+            pd = np.hypot(np.maximum(qx, 0), np.maximum(qz, 0)) + np.minimum(np.maximum(qx, qz), 0) - 6
+            p = np.clip(.5 - pd / .3, 0, 1)
+            row = np.floor((wz + 200) / .75)
+            tone = (_hash(np.floor((wx + 200 + (row % 2) * .75) / 1.5), row) - .5) * 16 + n2 * 16 + n * 8
+            asp = 50 + n2 * 16 + n * 6
+            r, g, b = lerp(asp + 2, 172 + tone, p), lerp(asp + 1, 160 + tone, p), lerp(asp, 136 + tone * .8, p)
         ao = 1 - .32 * smooth(-3.5, 0, A.sdf(wx, wz))   # HQ : sol assombri le long des murs
         r, g, b = r * ao, g * ao, b * ao
         col = u8(np.stack([r, g, b], -1))
@@ -534,7 +543,7 @@ class Ground:
                 stroke(gx, [(pts, False)], lw, (236, 230, 214), .85, dash=(2 * GS, 1.6 * GS), clip=clip)
 
         # -- Stade : ovale relevé (double ligne jaune au pied, pointillés au milieu, ligne blanche au mur)
-        if not A.A2 and not A.A3 and not A.A4:
+        if not A.A2 and not A.SK and not A.DIRT:
             CX, CZ, AR = A.AX - A.AR, A.AZ - A.AR, A.AR
             pts = []
             for q in range(4):
@@ -574,8 +583,8 @@ class Ground:
             tc, tx0, ty0 = text_cov("DESTRUCTION FURY !", int(2.3 * GS), X, Y, GW, GH, max_w=15 * GS)
             blend(gx, tc, tx0, ty0, (255, 106, 19), .8)
 
-        # -- Skatepark : quadrillage de 6 m et 7 graffitis
-        if A.A3:
+        # -- Skatepark et Parking : quadrillage de 6 m
+        if A.A3 or A.A6:
             w = .06 * GS
             x = -A.AX
             while x <= A.AX:
@@ -587,6 +596,8 @@ class Ground:
                 Y = (z + OZ) * GS
                 stroke(gx, [([(0, Y), (GW, Y)], False)], w, (40, 40, 40), .25)
                 z += 6
+        # -- Skatepark : 7 graffitis
+        if A.A3:
             tags = [("FURY", "#ff6a13"), ("NAWAK", "#ff2fa8"), ("SK8 OR DIE", "#39e61a"), ("DERBY", "#00c8ff"),
                     ("CRASH", "#ffe11a"), ("BOOM", "#a64dff"), ("DESTRUCTION", "#ff3b3b")]
             for i, (t, c2) in enumerate(tags):
@@ -601,6 +612,63 @@ class Ground:
                 fc, fx0, fy0 = text_cov(t, fs, X, Y, GW, GH, rot=rot)
                 rgb = tuple(int(c2[k:k + 2], 16) for k in (1, 3, 5))
                 blend(gx, fc, fx0, fy0, rgb, .78)
+
+        # -- Parking : places le long des deux grands murs et double rangée au centre, grands « P »
+        if A.A6:
+            P = lambda x, z: ((x + OX) * GS, (z + OZ) * GS)
+            lines = []
+            for k in range(43):
+                x = -54.6 + k * 2.6
+                for s in (-1, 1):
+                    lines.append(([P(x, s * (A.AZ - 1.2)), P(x, s * (A.AZ - 6.2))], False))
+            for k in range(20):
+                x = -24.7 + k * 2.6
+                lines.append(([P(x, -5), P(x, 5)], False))
+            lines.append(([P(-24.7, 0), P(24.7, 0)], False))
+            stroke(gx, lines, .12 * GS, (236, 230, 214), .8)
+            for s in (-1, 1):
+                tc, tx0, ty0 = text_cov("P", int(9 * GS), (s * 54 + OX) * GS, OZ * GS, GW, GH)
+                blend(gx, tc, tx0, ty0, (236, 230, 214), .7)
+
+        # -- City : joints des dalles, bordure de la place, ligne pointillée et passages piétons
+        if A.A7:
+            P = lambda x, z: ((x + OX) * GS, (z + OZ) * GS)
+            hx, hz = A.AX - 14, A.AZ - 12
+            cov, x0, y0 = rrect_fill_cov((-hx + OX) * GS, (-hz + OZ) * GS, 2 * hx * GS, 2 * hz * GS, 6 * GS, GW, GH)
+            clip = np.zeros((GH, GW), np.float32)
+            clip[y0:y0 + cov.shape[0], x0:x0 + cov.shape[1]] = cov
+            joints = []
+            nr = int(2 * hz / .75)
+            for k in range(nr):
+                z = -hz + k * .75
+                if k:
+                    joints.append(([P(-hx, z), P(hx, z)], False))
+                x = -hx + (k % 2) * .75 + 1.5
+                while x < hx:
+                    joints.append(([P(x, z), P(x, z + .75)], False))
+                    x += 1.5
+            stroke(gx, joints, .05 * GS, (60, 52, 40), .45, clip=clip)
+            stroke(bx, joints, .05 * GS, 40, .5, clip=clip)
+            bc, bx0, by0 = rrect_stroke_cov((-hx + OX) * GS, (-hz + OZ) * GS, 2 * hx * GS, 2 * hz * GS, 6 * GS, .3 * GS, GW, GH)
+            blend(gx, bc, bx0, by0, (200, 192, 172), .9)
+
+            def rr(mx, mz, r):
+                pts = []
+                for q in range(4):
+                    sx = 1 if q in (0, 3) else -1
+                    sz = 1 if q < 2 else -1
+                    for i in range(13):
+                        a = (q + i / 12) * np.pi / 2
+                        pts.append(P(sx * (mx - r) + np.cos(a) * r, sz * (mz - r) + np.sin(a) * r))
+                return pts
+            stroke(gx, [(rr(A.AX - 7, A.AZ - 6, 7), True)], .15 * GS, (236, 230, 214), .8, dash=(2 * GS, 2 * GS))
+            bars = []
+            for k in range(7):
+                o = -3 + k
+                for s in (-1, 1):
+                    bars.append(([P(o, s * (hz + 1.5)), P(o, s * (A.AZ - 1.5))], False))
+                    bars.append(([P(s * (hx + 1.5), o), P(s * (A.AX - 1.5), o)], False))
+            stroke(gx, bars, .5 * GS, (236, 230, 214), .85)
 
         # -- goudron (tarFn) à 4 px/m, aux centres des pixels
         sh, sw = rough.shape
@@ -811,7 +879,7 @@ def save(arr, path, mode):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     args = [a for a in sys.argv[1:]]
-    arenas = [int(a) for a in args if a.isdigit()] or list(range(5))
+    arenas = [int(a) for a in args if a.isdigit()] or [0, 1, 2, 3, 5, 6, 7]
     for arn in arenas:
         g = Ground(arn)
         print(g.A.name, g.GW, "x", g.GH, "px")

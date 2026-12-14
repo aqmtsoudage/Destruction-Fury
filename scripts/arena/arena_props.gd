@@ -1,6 +1,7 @@
 class_name ArenaProps
 extends Node3D
-## Bottes de paille et plots de chantier que les voitures renversent (« props » du jeu web).
+## Bottes de paille, plots de chantier et mobilier urbain (arène City) que les voitures renversent
+## (« props » du jeu web).
 ## Chaque accessoire est un petit RigidBody3D (couche 3) : il ne gêne ni les rayons de suspension
 ## ni les dégâts des voitures (main.gd ignore les contacts avec les accessoires).
 ## Comme dans le jeu web (propStep / propHit) : une botte heurtée à plus de 9 m/s éclate en paille,
@@ -10,7 +11,29 @@ extends Node3D
 const LAYER_PROPS := 4
 const BURST_SPEED := 9.0
 
+## Mobilier urbain de la City. h = demi-dimensions, m = masse (kg), r = rayon au sol, cyl = collision
+## en cylindre ; pièces : ["b", largeur, hauteur, profondeur, x, y, z, couleur] (boîte) ou
+## ["c", rayon, hauteur, 0, x, y, z, couleur] (cylindre), y compté depuis le sol.
+const FURN := {
+	"bench": {"h": Vector3(0.8, 0.42, 0.28), "m": 35.0, "r": 0.85, "cyl": false, "parts": [
+		["b", 1.6, 0.06, 0.45, 0.0, 0.44, 0.03, 0x8a5a2b], ["b", 1.6, 0.34, 0.05, 0.0, 0.67, -0.22, 0x8a5a2b],
+		["b", 0.06, 0.42, 0.45, 0.65, 0.21, 0.03, 0x1f3a2a], ["b", 0.06, 0.42, 0.45, -0.65, 0.21, 0.03, 0x1f3a2a]]},
+	"bin": {"h": Vector3(0.26, 0.4, 0.26), "m": 9.0, "r": 0.3, "cyl": true, "parts": [
+		["c", 0.24, 0.72, 0.0, 0.0, 0.36, 0.0, 0x1f3a2a], ["c", 0.26, 0.08, 0.0, 0.0, 0.76, 0.0, 0x2c2c2c]]},
+	"bollard": {"h": Vector3(0.09, 0.5, 0.09), "m": 7.0, "r": 0.14, "cyl": true, "parts": [
+		["c", 0.07, 1.0, 0.0, 0.0, 0.5, 0.0, 0x2a2a2a], ["c", 0.085, 0.08, 0.0, 0.0, 0.9, 0.0, 0xe8e4d8]]},
+	"table": {"h": Vector3(0.38, 0.37, 0.38), "m": 8.0, "r": 0.42, "cyl": true, "parts": [
+		["c", 0.38, 0.04, 0.0, 0.0, 0.72, 0.0, 0xd8d2c4], ["c", 0.035, 0.68, 0.0, 0.0, 0.36, 0.0, 0x333333],
+		["c", 0.22, 0.03, 0.0, 0.0, 0.015, 0.0, 0x333333]]},
+	"chair": {"h": Vector3(0.22, 0.43, 0.22), "m": 4.0, "r": 0.28, "cyl": false, "parts": [
+		["b", 0.4, 0.04, 0.4, 0.0, 0.45, 0.0, 0xb03a2e], ["b", 0.4, 0.4, 0.04, 0.0, 0.66, -0.19, 0xb03a2e],
+		["b", 0.03, 0.44, 0.03, 0.17, 0.22, 0.17, 0x333333], ["b", 0.03, 0.44, 0.03, -0.17, 0.22, 0.17, 0x333333],
+		["b", 0.03, 0.44, 0.03, 0.17, 0.22, -0.17, 0x333333], ["b", 0.03, 0.44, 0.03, -0.17, 0.22, -0.17, 0x333333]]},
+}
+
 var arena: Arena
+## Maillage et collision de chaque type de mobilier déjà construit.
+var _furn := {}
 var _bale_mesh: BoxMesh
 var _bale_shape: BoxShape3D
 var _cone_mesh: ArrayMesh
@@ -97,12 +120,16 @@ func _ready() -> void:
 	_cone_mat.roughness = 0.55
 	_cone_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for p in _placements():
-		_spawn(p[0] == "bale", p[1], p[2], p[3])
+		_spawn(p[0], p[1], p[2], p[3])
 
 
-func _spawn(bale: bool, x: float, z: float, ang: float) -> void:
+func _spawn(type: String, x: float, z: float, ang: float) -> void:
+	var bale := type == "bale"
+	var fu: Dictionary = FURN.get(type, {})
+	if not fu.is_empty() and not _furn.has(type):
+		_furn[type] = _make_furn(fu)
 	# Un accessoire posé hors de l'arène (Dôme) est ramené contre le mur, comme dans le jeu web.
-	var r := 0.5 if bale else 0.24
+	var r: float = fu["r"] if not fu.is_empty() else (0.5 if bale else 0.24)
 	var sd := arena.sdf(x, z)
 	if sd > -r:
 		var nn := arena.sdf_normal(x, z)
@@ -111,7 +138,7 @@ func _spawn(bale: bool, x: float, z: float, ang: float) -> void:
 	var b := Prop.new()
 	b.bale = bale
 	b.props = self
-	b.mass = 18.0 if bale else 4.0
+	b.mass = fu["m"] if not fu.is_empty() else (18.0 if bale else 4.0)
 	b.collision_layer = LAYER_PROPS
 	b.collision_mask = Car.LAYER_WORLD | Car.LAYER_CARS | LAYER_PROPS
 	b.linear_damp = 0.4
@@ -123,21 +150,62 @@ func _spawn(bale: bool, x: float, z: float, ang: float) -> void:
 	pm.bounce = 0.05
 	b.physics_material_override = pm
 	var cs := CollisionShape3D.new()
-	cs.shape = _bale_shape if bale else _cone_shape
+	cs.shape = _furn[type][1] if not fu.is_empty() else (_bale_shape if bale else _cone_shape)
 	b.add_child(cs)
 	var mi := MeshInstance3D.new()
-	mi.mesh = _bale_mesh if bale else _cone_mesh
+	mi.mesh = _furn[type][0] if not fu.is_empty() else (_bale_mesh if bale else _cone_mesh)
 	mi.material_override = _bale_mat if bale else _cone_mat
 	# Un plot ne vaut pas un appel de dessin d'ombre ; au-delà de 80 m, un accessoire fait moins de 3 pixels.
 	if not bale:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = 80.0
 	b.add_child(mi)
-	var hy := 0.21 if bale else 0.33
+	var hy: float = fu["h"].y if not fu.is_empty() else (0.21 if bale else 0.33)
 	b.transform = Transform3D(Basis(Vector3.UP, ang), Vector3(x, arena.height_at(x, z) + hy + 0.02, z))
 	b.can_sleep = true
 	b.sleeping = true
 	add_child(b)
+
+
+## Mobilier urbain : [maillage (couleur par sommet, centré sur le milieu de l'objet), collision].
+static func _make_furn(fu: Dictionary) -> Array:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var h: Vector3 = fu["h"]
+	for p in fu["parts"]:
+		var pm: PrimitiveMesh
+		if p[0] == "b":
+			var bm := BoxMesh.new()
+			bm.size = Vector3(p[1], p[2], p[3])
+			pm = bm
+		else:
+			var cm := CylinderMesh.new()
+			cm.top_radius = p[1]
+			cm.bottom_radius = p[1]
+			cm.height = p[2]
+			cm.radial_segments = 12
+			cm.rings = 1
+			pm = cm
+		var arr := pm.get_mesh_arrays()
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var col := Color.hex((int(p[7]) << 8) | 0xff).srgb_to_linear()
+		for i in idx:
+			st.set_color(col)
+			st.set_normal(nrm[i])
+			st.add_vertex(v[i] + Vector3(p[4], p[5] - h.y, p[6]))
+	var shape: Shape3D
+	if fu["cyl"]:
+		var cy := CylinderShape3D.new()
+		cy.radius = h.x
+		cy.height = h.y * 2.0
+		shape = cy
+	else:
+		var bx := BoxShape3D.new()
+		bx.size = h * 2.0
+		shape = bx
+	return [st.commit(), shape]
 
 
 ## Botte de paille éclatée : 46 brins de paille et 8 bouffées de poussière, puis elle disparaît.
@@ -212,7 +280,23 @@ func _placements() -> Array:
 	var L: Array = []
 	var kind := arena.kind
 	var AS := 1.6 if kind == Arena.STADE_XL else 1.0
-	var ramps := [[12.0, -44.0, 1.0], [-12.0, 44.0, -1.0]] if kind == Arena.SKATEPARK else [[-46.0 * AS, -4.0 * AS, 1.0], [46.0 * AS, 4.0 * AS, -1.0]]
+	var ramps := [[12.0, -44.0, 1.0], [-12.0, 44.0, -1.0]] if kind == Arena.SKATEPARK else [[-34.0, 0.0, 1.0], [34.0, 0.0, -1.0]] if kind == Arena.PARKING else [[-39.0, -3.4, 1.0], [39.0, 3.4, -1.0]] if kind == Arena.CASSE else [[-46.0 * AS, -4.0 * AS, 1.0], [46.0 * AS, 4.0 * AS, -1.0]]
+	if kind == Arena.CITY:
+		# Potelets le long de la place, bancs et poubelles, deux terrasses de café.
+		for sz in [-1.0, 1.0]:
+			for k in 12:
+				L.append(["bollard", -44.0 + k * 8.0, sz * 31.5, 0.0])
+			for x in [-14.0, 14.0]:
+				L.append(["bench", x, sz * 12.0, 0.0 if sz < 0.0 else PI])
+				L.append(["bin", x + 2.2 * signf(x), sz * 12.0, 0.0])
+			L.append(["bench", 0.0, sz * 18.0, 0.0 if sz < 0.0 else PI])
+			L.append(["bin", 2.2, sz * 18.0, 0.0])
+			for tx in [35.5, 40.5]:
+				for tz in [24.0, 28.0]:
+					L.append(["table", sz * tx, sz * tz, 0.0])
+					L.append(["chair", sz * tx + 0.8, sz * tz, -PI * 0.5])
+					L.append(["chair", sz * tx - 0.8, sz * tz, PI * 0.5])
+		return L
 	# Bottes de chaque côté des tremplins (toutes les arènes).
 	for r in ramps:
 		for sd in [-1.0, 1.0]:
@@ -229,6 +313,22 @@ func _placements() -> Array:
 		for bx in [[-40.0, 30.0], [40.0, -30.0]]:
 			for sd in [-1.0, 1.0]:
 				L.append(["cone", bx[0] + sd * 12.0, bx[1], 0.0])
+		return L
+	if kind == Arena.PARKING:
+		for z in [-7.0, 7.0]:
+			for k in 7:
+				L.append(["cone", -18.0 + k * 6.0, z, 0.0])
+		for sx in [-1.0, 1.0]:
+			for sz in [-1.0, 1.0]:
+				L.append(["cone", sx * 54.0, sz * 7.0, 0.0])
+		return L
+	if kind == Arena.CASSE:
+		for i in 8:
+			var a := i / 8.0 * TAU
+			L.append(["cone", cos(a) * 8.5, sin(a) * 8.5, 0.0])
+		for sx in [-1.0, 1.0]:
+			for k in 4:
+				L.append(["bale", sx * (8.5 + k * 1.7), -sx * 32.3, 0.0])
 		return L
 	if kind == Arena.CLAIRIERE:
 		for i in 10:
