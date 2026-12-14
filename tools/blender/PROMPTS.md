@@ -144,7 +144,8 @@ Vérification : rendus q, s, rq avant/après, puis capture dans le jeu en Low et
 ## Module Modélisation d'un véhicule (copie d'un modèle réel)
 
 Utilisation : coller le bloc commun, puis ce module en remplaçant `<MODÈLE>` par le véhicule voulu (marque, modèle, génération, carrosserie, version), par exemple « Volkswagen Golf IV R32 3 portes (2002-2004) », et `<ID>` par l'identifiant du véhicule dans le jeu.
-Exemple déjà fait : la Golf IV R32 (commit 7fd72ed, branche claude/beautiful-darwin-3kydvx, fonction ht_x de blend_cars.py).
+Exemple déjà fait : la Golf IV R32 (commit 34c4683, branche claude/beautiful-darwin-3kydvx : SPEC0 `ht`, fonction ht_x de blend_cars.py). Planche de contrôle de ce scan : photo de profil en haut, rendu Blender avec la caméra reconstituée au milieu, contours du rendu en vert superposés à la photo en bas.
+Les outils de ce scan (vues `cam*` de render() avec les variables CAM_*, side_glass, rpoly, seam_side, seam_top, seam_face, sections supplémentaires `stx`, `noglass`, jantes par type `rim`) sont dans ce commit : s'ils ne sont pas encore dans la branche de travail, reprends-les de là.
 
 ```
 Cible : refaire le véhicule <ID> de tools/blender/blend_cars.py pour qu'il reproduise fidèlement <MODÈLE> : formes, proportions et accessoires.
@@ -160,10 +161,12 @@ Pourquoi : les joueurs reconnaissent une voiture à sa silhouette et à ses prop
 - Donne la source de chaque cote. En cas de doute entre deux sources, dis-le.
 
 3. Scan des photos (relevé des formes)
-- Mets la photo de profil à l'échelle avec l'empattement (distance entre les centres des roues). Vérifie que les roues sont bien rondes ; sinon, corrige la perspective ou change de photo.
+- Reconstitue la caméra de la photo de profil plutôt que de supposer une vue orthographique : position, point visé, focale et résolution de la photo, à partir de l'empattement en pixels (distance entre les centres des roues), de la ligne de sol sous les pneus et de la forme des roues (ellipses). Rends avec cette caméra : VIEWS=cam1 et CAM_cam1="cx,cy,cz,tx,ty,tz,focale,largeur,hauteur" (mètres et millimètres, repère de blend_cars.py).
+- Ajuste la caméra jusqu'à ce que les deux roues et la ligne de sol tombent exactement sur la photo avant de toucher à la carrosserie.
 - Relève le contour en points (distance depuis le nez, hauteur) : bas de caisse, bouclier, capot, pied et haut du pare-brise, pavillon, lunette, hayon ou malle, ligne de ceinture, montants, passages de roue, lignes de caractère.
 - Sur la face et l'arrière : largeur aux épaules, rétrécissement du pavillon, bombé des flancs, position et forme des optiques, de la calandre, des entrées d'air et des feux.
-- Reporte ces points dans le SPEC du véhicule (SPEC0 : V2, DS, DR, DX, profils du capot hood_*, extras <ID>_x) en gardant le style du code existant.
+- Relève aussi le contour exact des vitrages (pare-brise, vitres de portes, custodes, lunette) et l'épaisseur des montants, et les lignes d'ouvrants (capot, portes, boucliers, hayon).
+- Reporte ces points dans le SPEC du véhicule (SPEC0 : V2, DS, DR, DX, stx pour les sections supplémentaires aux extrémités, profils du capot hood_*, extras <ID>_x) : profil (topx, beltx, botx), plan (widx), vitrages au contour exact (noglass + side_glass, cpatch avec xtop pour pare-brise et lunette), lignes d'ouvrants (seam_side, seam_top, seam_face), pare-chocs en volume, jantes du modèle (style rim et texture dédiée). Garde le style du code existant.
 
 4. Accessoires (liste à vérifier un par un sur les photos)
 Optiques (boîtier, projecteurs, feux de jour), clignotants avant et latéraux, calandre et ses lames, entrées d'air et grilles, antibrouillards, boucliers, lèvre et diffuseur, jupes et élargisseurs, plaques, rétroviseurs, poignées, trappe à carburant, essuie-glaces, antenne, becquet, barres de toit, feux arrière et réflecteurs, sorties d'échappement (nombre, forme, position), marchepieds, roue de secours, jantes (diamètre, nombre et forme des branches), disques et étriers, profil des pneus, joints et montants noirs, vitres teintées.
@@ -175,7 +178,8 @@ Mets à jour les cotes du véhicule partout où elles servent : dictionnaire GAM
 Va au-delà du minimum : modélise les détails qui font reconnaître le modèle (forme exacte des optiques, galbe des ailes, ligne des vitres, signature des feux), pas seulement le volume général.
 
 Vérification
-- Rendu de profil orthographique (VIEWS=s) superposé à la photo à la même échelle : montre l'image et donne l'écart sur la longueur, la hauteur et l'empattement (objectif : moins de 2 %).
+- Planche de contrôle, comme pour la Golf IV R32 : photo en haut, rendu avec la caméra reconstituée au milieu, contours du rendu (détection des contours avec numpy ou Pillow) tracés en vert sur la photo en bas. Montre la planche et liste les écarts zone par zone (pavillon, montants, vitrages, capot, boucliers, passages de roue, bas de caisse, accessoires).
+- Recommence relevé, rendu et planche jusqu'à ce que les contours verts suivent la photo partout ; donne l'écart sur la longueur, la hauteur et l'empattement (objectif : moins de 2 %).
 - Rendus q, s, rq comparés côte à côte avec les photos de face, de profil et de trois-quarts.
 - CHECKW=1 pour contrôler les roues.
 - Chaîne complète : EXPORT=1 (puis XQ=1) blender -b -P blend_cars.py -- <ID>, pack_veh.py, tools/dfv_to_glb.py, puis capture dans le jeu.
