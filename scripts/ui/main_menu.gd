@@ -191,7 +191,7 @@ static func mode_color(m: String) -> Color:
 
 
 static func max_opponents() -> int:
-	return 19 if int(SaveGame.pref("arena")) == Arena.STADE_XL else 11
+	return 11
 
 
 ## Change d'écran (et redessine).
@@ -441,9 +441,9 @@ func _play() -> void:
 		modes.add_child(b)
 	_content.add_child(modes)
 
-	var cur_ar := int(SaveGame.pref("arena"))
+	var cur_ar := Arena.valid(int(SaveGame.pref("arena")))
 	var ars: Array = []
-	for i in Arena.TITLES.size():
+	for i in Arena.KINDS:
 		ars.append([i, Arena.TITLES[i]])
 	_content.add_child(_seg("Arène", ars, cur_ar, func(k: Variant) -> void:
 		if int(k) == cur_ar:
@@ -634,7 +634,7 @@ func _mp() -> void:
 		r.add_child(nm)
 		var ty: String = p.get("ty", "x4")
 		var tn: String = VehicleTypes.TYPES[ty]["name"] if VehicleTypes.TYPES.has(ty) else "?"
-		r.add_child(UiTheme.label("%s · %s" % [tn, Arena.TITLES[int(c.get("ar", SaveGame.pref("arena")))]], 15, UiTheme.DIM))
+		r.add_child(UiTheme.label("%s · %s" % [tn, Arena.TITLES[Arena.valid(int(c.get("ar", SaveGame.pref("arena"))))]], 15, UiTheme.DIM))
 		var sp := Control.new()
 		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(sp)
@@ -656,9 +656,9 @@ func _mp() -> void:
 			Net.send_info()
 			render()))
 		var ars: Array = []
-		for i in Arena.TITLES.size():
+		for i in Arena.KINDS:
 			ars.append([i, Arena.TITLES[i]])
-		_content.add_child(_seg("Arène", ars, int(SaveGame.pref("arena")), func(v: Variant) -> void:
+		_content.add_child(_seg("Arène", ars, Arena.valid(int(SaveGame.pref("arena"))), func(v: Variant) -> void:
 			SaveGame.set_pref("arena", int(v))
 			Net.send_info()
 			render()))
