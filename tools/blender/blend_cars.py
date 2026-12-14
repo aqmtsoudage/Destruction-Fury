@@ -1400,7 +1400,7 @@ def mv_x(S,m):
     flap_fuel(S,X_(4.0),.92,-1,m['PA'])
 def ml_x(S,m):
     """Classe G 63 (W463A, 2018-2024), sans marque : vitrages au contour relevé sur photos (caméras reconstituées), pare-brise plat peu incliné,
-    phares ronds à anneau, calandre à barreaux verticaux en saillie, pare-chocs avant à grandes entrées d'air et plaque sur fond noir,
+    phares ronds à anneau, calandre à trois barreaux chromés horizontaux en saillie, pare-chocs avant à grandes entrées d'air et plaque sur fond noir,
     pare-chocs arrière à baguettes chromées, clignotants sur les ailes, élargisseurs jusqu'à 1,984 m, baguettes de protection noires, charnières et poignées apparentes, gouttières de toit, marchepieds,
     sorties d'échappement latérales devant les roues arrière, porte arrière latérale avec roue de secours sous housse, feux arrière"""
     mm_(m);L=S['L'];xf,xr,wr=S['xf'],S['xr'],S['wr'];X_=lambda d:L/2-d;PA=m['PA'];GL=m['GL'];TR=m['TR'];CH=m['CH'];DK=m['DK'];GB=M('grillebg',(.008,.008,.008),0,.6)
@@ -1416,13 +1416,13 @@ def ml_x(S,m):
     # --- lignes d'ouvrants
     seam_top(S,[(.22,.50),(.35,.70),(1.0,.78),(1.385,.80)])                                          # capot
     seam_face(S,[(-.78,.78),(-.78,1.84),(.78,1.84),(.78,.78),(-.78,.78)],-1)                          # porte arrière latérale
-    # --- face avant : bloc de face peint (de z .74 à 1.053), insert noir de calandre et barreaux verticaux en saillie, phares ronds, clignotants d'aile
+    # --- face avant : bloc de face peint (de z .74 à 1.053), insert noir de calandre et trois barreaux horizontaux en saillie, phares ronds, clignotants d'aile
     xh=X_(.1865);xg=xh+.0915;zg=.895
     box('frontblock',.1115,.94,.313,(xh+.03575,0,.8965),PA,.02,seg=2)
     box('grille',.016,.90,.25,(xg+.008,0,zg),GB,.006,seg=1)
     for z_,h_ in((zg+.1295,.009),(zg-.1295,.009)):box('gframe',.02,.918,h_,(xg+.012,0,z_),CH,.003,seg=1)
     for y_ in(-.4545,.4545):box('gframe',.02,.009,.268,(xg+.012,y_,zg),CH,.003,seg=1)
-    for i in range(15):box('bar',.03,.022,.228,(xg+.029,-.399+i*.057,zg),CH,.007,seg=1)
+    for dz in(.075,0,-.075):box('bar',.03,.90,.022,(xg+.029,0,zg+dz),CH,.007,seg=1)
     # phare rond : jonc chromé fin, anneau de feux de jour, fond sombre et module rectangulaire à barres chromées, tourné de 15° vers l'extérieur (angle d'aile)
     from mathutils import Matrix
     DL=M('dark.hl',(.008,.010,.014),0,.10)   # lentille de module : sombre et brillante, exportée comme matériau sombre (pas du vitrage)
