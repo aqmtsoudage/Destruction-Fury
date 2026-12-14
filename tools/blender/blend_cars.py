@@ -838,13 +838,13 @@ def ht_x(S,m):
     # calandre : fente noire à deux lames couleur caisse
     cpatch(S,'grille',GB,0,.675,.60,.095,1,0,.018,.04,pw=7,pair=False)
     for i in range(2):cpatch(S,'bar',m['PA'],0,.66+i*.032,.56,.012,1,0,.026,.01,pw=8,pair=False)
-    cpatch(S,'plate',m['PL'],0,.50,.52,.11,1,0,.012,.01,pw=14,pair=False)
+    cpatch(S,'plate',m['PL'],0,.50,.52,.11,1,0,.03,.01,pw=14,pair=False)
     # bouclier R32 : trois entrées d'air grillagées
-    cpatch(S,'grille',GB,0,.315,.62,.15,1,0,.022,.05,pw=7,pair=False)
-    cpatch(S,'grille',GB,.555,.325,.30,.15,1,24,.022,.05,pw=6)
+    cpatch(S,'grille',GB,0,.315,.62,.15,1,0,.03,.05,pw=7,pair=False)
+    cpatch(S,'grille',GB,.555,.325,.30,.15,1,24,.03,.05,pw=6)
     for i in range(2):
-        cpatch(S,'bar',m['TR'],0,.29+i*.05,.56,.007,1,0,.03,.01,pw=8,pair=False)
-        cpatch(S,'bar',m['TR'],.555,.30+i*.05,.26,.007,1,24,.03,.01,pw=8)
+        cpatch(S,'bar',m['TR'],0,.29+i*.05,.56,.007,1,0,.038,.01,pw=8,pair=False)
+        cpatch(S,'bar',m['TR'],.555,.30+i*.05,.26,.007,1,24,.038,.01,pw=8)
     cpatch(S,'lip',GB,0,.195,1.30,.03,1,0,.03,.02,pw=8,pair=False)
     # flancs
     cpatch(S,'ind',m['LO'],0,.75,.06,.03,1,90,.008,.01,pw=6,xat=X_(1.22))
