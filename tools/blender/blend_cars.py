@@ -1408,7 +1408,7 @@ def ml_x(S,m):
         ok,loc,nor,i=o.ray_cast(Vector((fwd*9,y,z)),Vector((-fwd,0,0)));return loc.x if ok else None
     # --- vitrages au contour exact (planche cam1, cam2, cam3)
     cpatch(S,'glassw',GL,0,0,1.62,.64,1,0,.004,.012,pw=10,pitch=30,taper=.07,xtop=X_(1.587),pair=False,bez=GB,bw=.02,nr=72)
-    side_glass(S,'glassd',GL,[(1.47,1.30),(2.25,1.30),(2.12,1.75),(1.68,1.75)],r=.04,bez=CH,bw=.012)
+    side_glass(S,'glassd',GL,[(1.553,1.303),(2.225,1.308),(2.225,1.76),(1.765,1.745)],r=[.02,.02,.05,.03],bez=CH,bw=.02,nr=96)   # porte avant : contour recalé sur la photo 1 (coordonnées sur la caisse), bord arrière vertical, bord avant incliné suivant le montant, jonc poli
     side_glass(S,'glassd',GL,[(2.50,1.31),(3.15,1.31),(3.00,1.76),(2.44,1.76)],r=.04,bez=CH,bw=.012)
     side_glass(S,'glassq',GL,[(3.50,1.32),(4.28,1.32),(4.24,1.83),(3.50,1.83)],r=.04,bez=CH,bw=.012)
     cpatch(S,'glassr',GL,-.02,1.60,1.04,.48,-1,0,.004,.012,pw=10,pitch=12,pair=False,bez=GB,bw=.02,nr=72)
@@ -1417,11 +1417,26 @@ def ml_x(S,m):
     seam_top(S,[(.22,.50),(.35,.70),(1.0,.78),(1.385,.80)])                                          # capot
     seam_face(S,[(-.78,.78),(-.78,1.84),(.78,1.84),(.78,.78),(-.78,.78)],-1)                          # porte arrière latérale
     # --- face avant : bloc de face peint (de z .74 à 1.053), insert noir de calandre et barreaux verticaux en saillie, phares ronds, clignotants d'aile
-    xh=X_(.1865)
+    xh=X_(.1865);xg=xh+.0915;zg=.895
     box('frontblock',.1115,.94,.313,(xh+.03575,0,.8965),PA,.02,seg=2)
-    box('grille',.016,.88,.236,(xh+.0915+.008,0,.878),GB,.006,seg=1)
-    for i in range(15):box('bar',.026,.014,.215,(xh+.0915+.027,-.399+i*.057,.878),CH,.004,seg=1)
-    lamp_round(S,m,.65,.903,.100,bez=CH,rim=.012)
+    box('grille',.016,.90,.25,(xg+.008,0,zg),GB,.006,seg=1)
+    for z_,h_ in((zg+.1295,.009),(zg-.1295,.009)):box('gframe',.02,.918,h_,(xg+.012,0,z_),CH,.003,seg=1)
+    for y_ in(-.4545,.4545):box('gframe',.02,.009,.268,(xg+.012,y_,zg),CH,.003,seg=1)
+    for i in range(15):box('bar',.03,.022,.228,(xg+.029,-.399+i*.057,zg),CH,.007,seg=1)
+    # phare rond : jonc chromé fin, anneau de feux de jour, fond sombre et module rectangulaire à barres chromées, tourné de 15° vers l'extérieur (angle d'aile)
+    from mathutils import Matrix
+    DL=M('dark.hl',(.008,.010,.014),0,.10)   # lentille de module : sombre et brillante, exportée comme matériau sombre (pas du vitrage)
+    R=.109;y0,z0,hw=fit_lamp(S,.67,.90,R+.004,R+.004,1,0.);R=min(R,hw-.004)
+    for sd in(1,-1):
+        xs=surf(S,sd*y0,z0,1)
+        if xs is None:continue
+        xb=xs+.012;yy=sd*y0
+        ob=[lens_round('hlbase',xb,yy,z0,R-.002,.02,m['DK'],1,28),ring_tube('bezel',xb,yy,z0,R-.011,.011,CH,1,28,.030),lens_round('hlin',xb+.008,yy,z0,R-.039,.012,m['DK'],1,28)]
+        o=lathe('lamp',[(R-.014,0),(R-.014,-.006),(R-.042,-.006),(R-.042,0),(R-.014,0)],m['LH'],(xb+.020,yy,z0),'x',28);planuv(o,0);ob.append(o)
+        ob+=[box('hlmod',.010,.106,.074,(xb+.012,yy,z0),CH,.010,seg=1),box('hlmod',.008,.088,.056,(xb+.019,yy,z0),DL,.012,seg=1)]
+        ob+=[box('hlbar',.008,.080,.007,(xb+.016,yy,z0+dz),CH,.003,seg=1) for dz in(-.050,.050)]
+        pv=Vector((xb+.008,yy,z0));M_=Matrix.Translation(pv)@Matrix.Rotation(math.radians(15)*sd,4,'Z')@Matrix.Translation(-pv)
+        for o in ob:o.matrix_world=M_@o.matrix_world
     for sd in(1,-1):
         z=rtop(S,X_(.33),sd*.737)
         if z:box('amber',.10,.075,.045,(X_(.33),sd*.737,z+.016),m['LO'],.012,seg=1)
@@ -1700,20 +1715,20 @@ def cpatch(S,name,mat,y,z,w,h,fwd=1,yaw=0.,proud=.008,depth=.025,pw=5.,taper=0.,
         if o:out.append(o)
     return out
 def rpoly(pts,r,n=4):
-    """polygone aux coins arrondis (rayon r)"""
+    """polygone aux coins arrondis (rayon r, ou liste d'un rayon par sommet)"""
     P=[np.array(p,float) for p in pts];m_=len(P);out=[]
     for i in range(m_):
         a,b,c=P[i-1],P[i],P[(i+1)%m_];d1=a-b;d2=c-b;l1=np.linalg.norm(d1);l2=np.linalg.norm(d2);d1=d1/l1;d2=d2/l2
-        ang=math.acos(float(np.clip(np.dot(d1,d2),-1,1)))
-        if r<=0 or ang>math.pi-.05:out.append((float(b[0]),float(b[1])));continue
-        tt=min(r/math.tan(ang/2),.45*l1,.45*l2);p1=b+d1*tt;p2=b+d2*tt
+        ang=math.acos(float(np.clip(np.dot(d1,d2),-1,1)));rr=r[i] if isinstance(r,(list,tuple)) else r
+        if rr<=0 or ang>math.pi-.05:out.append((float(b[0]),float(b[1])));continue
+        tt=min(rr/math.tan(ang/2),.45*l1,.45*l2);p1=b+d1*tt;p2=b+d2*tt
         for k in range(n+1):
             s_=k/n;q=(1-s_)**2*p1+2*s_*(1-s_)*b+s_*s_*p2;out.append((float(q[0]),float(q[1])))
     return out
-def side_glass(S,name,mat,pts,r=.03,proud=.004,bez=None,bw=.014,depth=.012):
-    """vitre (ou panneau) de flanc au contour exact : pts [(d depuis le nez, z)], coins arrondis, joint bez autour"""
+def side_glass(S,name,mat,pts,r=.03,proud=.004,bez=None,bw=.014,depth=.012,nr=72):
+    """vitre (ou panneau) de flanc au contour exact : pts [(d depuis le nez, z)], coins arrondis (r : un rayon ou un par sommet), joint bez autour"""
     L=S['L'];Q=rpoly(pts,r);ds=[q[0] for q in Q];zs=[q[1] for q in Q];dc=(min(ds)+max(ds))/2;zc=(min(zs)+max(zs))/2;w=max(ds)-min(ds);h=max(zs)-min(zs)
-    return cpatch(S,name,mat,0,zc,w,h,1,90,proud,depth,poly=[((d-dc)/w,(z-zc)/h) for d,z in Q],xat=L/2-dc,bez=bez,bw=bw,nr=72)
+    return cpatch(S,name,mat,0,zc,w,h,1,90,proud,depth,poly=[((d-dc)/w,(z-zc)/h) for d,z in Q],xat=L/2-dc,bez=bez,bw=bw,nr=nr)
 def _strip(name,rows,mat,want):
     """ruban à partir de rangées de 2 sommets ; faces orientées vers want"""
     V=[v for r_ in rows for v in r_]
