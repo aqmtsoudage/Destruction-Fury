@@ -7,7 +7,7 @@ class_name VehicleTypes
 ## télécommandées à côté des tribunes. Même facteur que VSC du jeu web et que SCALE de tools/dfv_to_glb.py (modèles
 ## et vehicles_meta.gd déjà agrandis). Le rapport de pont (fin) suit, pour garder la même force aux roues et la
 ## même vitesse par régime : accélérations et vitesses de pointe inchangées.
-const SCALE := 1.2
+const SCALE := 1.38
 const SCALED_KEYS := ["L", "W", "H", "cabH", "ride", "wr", "ww", "wb", "hcg", "fin"]
 static var TYPES: Dictionary = _scaled(REAL)
 
