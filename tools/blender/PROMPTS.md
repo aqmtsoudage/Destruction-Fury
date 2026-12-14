@@ -147,6 +147,8 @@ Utilisation : coller le bloc commun, puis ce module en remplaçant `<MODÈLE>` p
 Exemples de référence :
 - Golf IV R32 (commit 34c4683 : SPEC0 `ht`, fonction ht_x de blend_cars.py), refaite d'après photos. Planche de contrôle de son scan : photo de profil en haut, rendu Blender avec la caméra reconstituée au milieu, contours du rendu en vert superposés à la photo en bas. Outils du scan, dans blend_cars.py : vues `cam*` de render() avec les variables CAM_*, side_glass, rpoly, seam_side, seam_top, seam_face, sections supplémentaires `stx`, `noglass`, jantes par type `rim`.
 - Volvo 240 break (commit 53c60ae : SPEC0 `wg`, fonctions wg_x et hood_vv de blend_cars.py), bien réalisée : caisse carrée, long capot plat à plateau, calandre droite, gros pare-chocs noirs, hayon presque vertical.
+- Toyota Land Cruiser 76 break 5 portes (commit 00c6ac4, branche claude/focused-ramanujan-0gaug6 : SPEC0 `x4`, fonction x4_x de blend_cars.py), refait d'après photos : référence pour les 4x4 carrés en tôle.
+- Jeep Wrangler Rubicon 2 portes JL (commit a79516b : SPEC0 `jp`, fonction jp_x de blend_cars.py), refait d'après photos : référence pour les tout-terrain à ailes détachées, charnières apparentes et roue sur le hayon.
 
 ```
 Cible : refaire le véhicule <ID> de tools/blender/blend_cars.py pour qu'il reproduise fidèlement <MODÈLE> : formes, proportions et accessoires.
