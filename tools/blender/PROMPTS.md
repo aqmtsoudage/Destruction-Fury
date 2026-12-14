@@ -186,3 +186,43 @@ Vérification
 - Chaîne complète : EXPORT=1 (puis XQ=1) blender -b -P blend_cars.py -- <ID>, pack_veh.py, tools/dfv_to_glb.py, puis capture dans le jeu.
 - Liste les sources (photos et cotes) dans le message de commit.
 ```
+
+## Module Dégâts réalistes des véhicules
+
+```
+Cible : réalisme des dégâts de tous les véhicules : enfoncement de la carrosserie, pièces qui s'arrachent (phares avant et arrière, pare-chocs, portières, roues, capot, ailes, coffre, rétroviseurs), châssis qui se plie sur les gros chocs.
+Où c'est fait : le système existe déjà, il faut l'améliorer, pas le refaire.
+- Godot : scripts/vehicle/car_damage.gd (chocs, bosses, panneaux découpés, pièces, phares, châssis), shaders/car_dent.gdshaderinc (déformation de la tôle dans la carte graphique), scripts/vehicle/body_mesh.gd (finesse de la caisse selon la qualité), scripts/vehicle/wheel_mesh.gd (roues, pneus), shaders/car_paint, car_socket (logement de phare vide), car_glass.gdshaderinc (vitres), scripts/vehicle/engine_bay.gd (moteur sous le capot).
+- Textures : assets/textures/damage/ (tools/gen_car_damage.py : rayures, écaillage, rouille, salissures ; tools/gen_car_crumple.py : tôle froissée).
+- Blender : tools/blender/blend_cars.py (pièces exportées séparément avec leurs pivots, logements, intérieurs de portes et de coffre).
+- Web : docs/index.html (version web du jeu). Garde Godot et web cohérents, ou dis-moi ce qui ne s'applique qu'à l'un des deux.
+Pourquoi : dans un destruction derby, les dégâts sont la récompense de chaque choc ; ils doivent ressembler à de vraies voitures accidentées, pas à de la pâte à modeler, et rester lisibles à pleine vitesse.
+
+Références : cherche sur Wikimedia Commons des photos de vraies voitures accidentées et de démolition derby (catégories « Demolition derby », « Car crashes », « Wrecked cars »). Note l'URL, l'auteur et la licence de chaque photo, sans les commiter. Décris ce qu'elles montrent avant de coder : comment la tôle plie, ce qui part en premier, ce qui reste attaché.
+
+Attendu, élément par élément :
+- Carrosserie : bosses à bord net et fond froissé, plis en V qui suivent la direction du choc, tôle qui se tend autour de la zone enfoncée ; avant et arrière qui se tassent en accordéon (le capot se plie en toit, les ailes gonflent) ; toit qui s'écrase en tonneau ; montants et cadres de vitres qui se déforment avec la caisse.
+- Peinture : rayures dans le sens du frottement, vernis puis apprêt puis métal nu sur les arêtes des plis, rouille légère, boue et suie.
+- Phares et feux arrière : verre fêlé, puis bloc qui pend par ses fils et clignote, puis arraché avec éclats de verre au sol, logement vide sombre (réflecteur cassé visible).
+- Pare-chocs : se décroche d'un côté d'abord, pend et racle le sol avec des étincelles, puis tombe ; mousse et renfort visibles derrière.
+- Portières : jeu qui s'ouvre, porte qui baille puis bat sur ses charnières, puis tombe ; intérieur de porte (tôle et garniture) visible.
+- Capot et coffre : se soulèvent, se plient en deux ou s'ouvrent en grand puis partent ; moteur ou coffre vide visibles dessous.
+- Ailes : se déforment avec la tôle, se décollent au bord puis s'arrachent en laissant la structure (passage de roue, renfort) visible.
+- Rétroviseurs : se rabattent sur un choc léger, s'arrachent sur un choc moyen (ils cassent avant les ailes), coque et miroir séparés au sol.
+- Roues : pneu qui éclate puis se déchire en lambeaux, jante qui frotte le sol (étincelles), roue arrachée sur un très gros choc avec le moyeu visible.
+- Châssis : sur un gros choc, la caisse se plie et se tient de travers, les roues prennent du carrossage et du pincement, l'empattement change d'un côté ; la conduite s'en ressent (tire d'un côté).
+
+Contraintes :
+- Pas de nouveau recalcul de sommets par le processeur : la tôle reste déformée dans la carte graphique (car_dent.gdshaderinc).
+- Garde les performances en Low (Android abandonné, mais puces graphiques intégrées) : chaque amélioration doit pouvoir être réduite ou coupée selon la qualité (Low à xHigh).
+- Les pièces arrachées restent peu nombreuses à l'écran (durée de vie, limite par voiture) ; physique simple pour les débris.
+- Ne change pas les points de vie, les seuils d'élimination ni l'équilibre du jeu sans me le demander : on travaille l'aspect, pas les règles.
+- Blender : si une pièce doit être séparée, avoir un pivot (charnière) ou un intérieur visible, ajoute-la dans blend_cars.py pour les 18 véhicules, puis refais la chaîne d'export (EXPORT=1 puis XQ=1, pack_veh.py, dfv_to_glb.py).
+
+Va au-delà du minimum : variété d'un choc à l'autre (pas deux bosses identiques), ordre crédible de ce qui part en premier, sons et étincelles synchronisés avec l'arrachement.
+
+Vérification :
+- Scène de test scriptée et reproductible : mêmes chocs aux mêmes endroits (avant, arrière, côté, coin avant, tonneau, très gros choc frontal) sur au moins une voiture, un SUV et un 4x4.
+- Captures avant/après pour chaque choc, en Low et en xHigh, mises côte à côte avec les photos de référence.
+- Mesure de l'image par seconde avec 8 voitures très abîmées, avant et après le changement.
+```
