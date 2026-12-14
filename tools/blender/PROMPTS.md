@@ -144,8 +144,9 @@ Vérification : rendus q, s, rq avant/après, puis capture dans le jeu en Low et
 ## Module Modélisation d'un véhicule (copie d'un modèle réel)
 
 Utilisation : coller le bloc commun, puis ce module en remplaçant `<MODÈLE>` par le véhicule voulu (marque, modèle, génération, carrosserie, version), par exemple « Volkswagen Golf IV R32 3 portes (2002-2004) », et `<ID>` par l'identifiant du véhicule dans le jeu.
-Exemple déjà fait : la Golf IV R32 (commit 34c4683, branche claude/beautiful-darwin-3kydvx : SPEC0 `ht`, fonction ht_x de blend_cars.py). Planche de contrôle de ce scan : photo de profil en haut, rendu Blender avec la caméra reconstituée au milieu, contours du rendu en vert superposés à la photo en bas.
-Les outils de ce scan (vues `cam*` de render() avec les variables CAM_*, side_glass, rpoly, seam_side, seam_top, seam_face, sections supplémentaires `stx`, `noglass`, jantes par type `rim`) sont dans ce commit : s'ils ne sont pas encore dans la branche de travail, reprends-les de là.
+Exemples de référence :
+- Golf IV R32 (commit 34c4683 : SPEC0 `ht`, fonction ht_x de blend_cars.py), refaite d'après photos. Planche de contrôle de son scan : photo de profil en haut, rendu Blender avec la caméra reconstituée au milieu, contours du rendu en vert superposés à la photo en bas. Outils du scan, dans blend_cars.py : vues `cam*` de render() avec les variables CAM_*, side_glass, rpoly, seam_side, seam_top, seam_face, sections supplémentaires `stx`, `noglass`, jantes par type `rim`.
+- Volvo 240 break (commit 53c60ae : SPEC0 `wg`, fonctions wg_x et hood_vv de blend_cars.py), bien réalisée : caisse carrée, long capot plat à plateau, calandre droite, gros pare-chocs noirs, hayon presque vertical.
 
 ```
 Cible : refaire le véhicule <ID> de tools/blender/blend_cars.py pour qu'il reproduise fidèlement <MODÈLE> : formes, proportions et accessoires.
