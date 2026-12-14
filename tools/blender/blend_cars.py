@@ -730,7 +730,7 @@ def cut(o,cutter):
 # ---------------------------------------------------------------- intérieur, échappements, rendu
 EXH={'rc':('r',.50,.30,2),'sd':('r',.62,.30,2),'ht':('r',.42,.295,2),'wg':('r',-.55,.28,1),'x4':('r',-.62,.55,1),'jp':('r',-.6,.58,1),'rd':('r',-.66,.52,1),'pk':('r',-.72,.55,1),
  'tr':('s',1.45),'dp':('s',1.55),'tw':('s',.4),'bs':('r',-.8,.45,1),'mv':('r',.62,.30,2),'ml':('x',-.85,1.03,.62),'ct':('s',1.55),'sp':('r',0.,.30,1),'mk':('r',-.6,.55,1),'mx':('s',1.55),
- 'cy':('x',-2.58,.196,.35),'rv':('r',.64,.40,2),'tg':('r',-.55,.36,1),'x3':('r',.66,.40,2),'rr':('r',-.6,.40,1),'dt':('r',-.6,.38,1)}
+ 'cy':('x',-2.53,.606,.395),'rv':('r',.64,.40,2),'tg':('r',-.55,.36,1),'x3':('r',.66,.40,2),'rr':('r',-.6,.40,1),'dt':('r',-.6,.38,1)}
 def interior(S,m):
     vid=S['id'];L=S['L'];F=S['F'];top=F['top'];belt=F['belt'];bot=F['bot'];wid=F['wid']
     LL=S.get('loftL',L);x0=S.get('loftX',0)-LL/2;xu=lambda x:min(1,max(0,(x-x0)/LL))
@@ -1601,6 +1601,15 @@ def skirts(S,m,z,h,mat):
     """jupes latérales entre les passages de roue"""
     xf,xr,wr=S['xf'],S['xr'],S['wr']
     for sd in(1,-1):side_strip(S,'trim',xr+wr+.10,xf-wr-.10,z,h,sd,mat)
+def tip_trap(x,y,z,w,h,ln,mat,name='exh'):
+    """embout d'échappement trapézoïdal (rectangle arrondi au bas plus étroit), tube ouvert vers l'arrière : axe x"""
+    def ring(xx,sc):
+        r=[]
+        for i in range(24):
+            t=2*math.pi*i/24;c,s_=math.cos(t),math.sin(t);u=math.copysign(abs(c)**.5,c)*w/2*sc;v=math.copysign(abs(s_)**.5,s_)*h/2*sc
+            r.append((xx,y+u*(1-.12*(v<0)*abs(v)/(h/2)),z+v))
+        return r
+    return loft_rings(name,[ring(x,1.),ring(x-ln,1.),ring(x-ln,.8),ring(x-ln*.4,.8)],mat,caps=False)
 CYLIP=[(-.01,-.014),(.03,-.018),(.042,-.01),(.036,.01),(-.01,.016)]
 def cy_x(S,m):
     """Cayenne Turbo GT Coupé : vitrages au contour relevé (montants noirs brillants), optiques en amande à quatre points lumineux,
@@ -1648,22 +1657,24 @@ def cy_x(S,m):
         z=rtop(S,X_(4.14),sd*.545)
         if z:box('spoiler',.24,.012,.035,(X_(4.14),sd*.545,z+.005),GB,.006,(0,math.radians(-10),0),seg=1)
     wipers(S,m,2,None,.45)
-    # --- arrière
-    cpatch(S,'bumpr',PA,0,.52,1.60,.36,-1,0,.004,.02,pw=10,pair=False)
+    # --- arrière (Coupé restylé : relevé sur la photo arrière à caméra reconstituée par la plaque, formes vues de trois-quarts)
+    AN=M('anth',(.035,.036,.04),.1,.45)
+    cpatch(S,'bumpr',AN,0,.44,1.78,.23,-1,0,.006,.03,pw=12,pair=False)          # bas de bouclier anthracite
+    for sd in(1,-1):side_strip(S,'bumpr',X_(4.30),X_(4.93),.44,.23,sd,AN,.006,.06)
     ducktail(S,m,X_(4.50),X_(4.645),1.42,GB,lift=-.022,th=.016,n=13)
-    cpatch(S,'tl',m['LT'],0,1.075,1.30,.032,-1,0,.010,.02,pw=10,pair=False,sub=(.1,.45,.9,.55))
-    cpatch(S,'tl',m['LT'],.72,1.068,.30,.085,-1,32,.010,.02,poly=rpoly([(-.5,.2),(-.1,.5),(.5,.5),(.5,-.3),(.3,-.5),(-.5,-.2)],.03),sub=(.05,.2,.95,.8))
-    seam_face(S,[(-.66,1.16),(-.71,1.0),(-.70,.78),(-.64,.725),(0,.72),(.64,.725),(.70,.78),(.71,1.0),(.66,1.16)],-1)
-    cpatch(S,'diff',GB,0,.55,.96,.32,-1,0,.012,.03,poly=rpoly([(-.36,.5),(.36,.5),(.5,-.5),(-.5,-.5)],.06),pair=False)
-    plate_rear(S,m,.617,.52,.11)
-    cpatch(S,'refl',m['RD'],.80,.53,.13,.03,-1,30,.008,.01,pw=6)
-    cpatch(S,'diff',GB,0,.37,1.62,.19,-1,0,.012,.04,pw=8,pair=False)
-    for yy in(-.40,.40):cpatch(S,'diff',SL,yy,.385,.02,.15,-1,0,.025,.01,pw=8,pair=False)
+    cpatch(S,'tlb',M('smoke',(.05,.008,.01),0,.15,coat=1),0,1.05,1.64,.075,-1,0,.008,.02,pw=12,pair=False)   # bandeau fumé pleine largeur
+    cpatch(S,'tl',m['LT'],0,1.062,1.58,.022,-1,0,.012,.01,pw=10,pair=False,sub=(.1,.45,.9,.55))
+    cpatch(S,'tl',m['LT'],.74,1.06,.32,.075,-1,40,.012,.02,poly=rpoly([(-.5,.12),(-.2,.4),(.3,.5),(.5,.1),(.42,-.25),(-.2,-.5),(-.5,-.2)],.02),sub=(.05,.2,.95,.8))
+    seam_face(S,[(-.68,1.0),(-.685,.80),(-.67,.758),(-.55,.72),(0,.706),(.55,.72),(.67,.758),(.685,.80),(.68,1.0)],-1)
+    plate_rear(S,m,.62,.52,.11)
+    cpatch(S,'refl',m['RD'],.78,.565,.17,.026,-1,45,.008,.01,pw=6)
+    cpatch(S,'diff',GB,0,.39,.92,.10,-1,0,.012,.04,pw=8,pair=False)
+    for zz in(.365,.395):cpatch(S,'diff',SL,0,zz,.86,.012,-1,0,.02,.01,pw=8,pair=False)
     for sd in(1,-1):
-        xs=surf(S,sd*.196,.35,-1)
-        if xs is None:continue
-        o=exhaust(xs+.05,sd*.196,.35,.05,.10,m['CH'],m['DK'])
-        for v in o.data.vertices:v.co.y=sd*.196+(v.co.y-sd*.196)*1.9
+        cpatch(S,'diff',GB,.606,.395,.25,.12,-1,0,.012,.05,pw=6)
+        for yy in(.556,.657):
+            xs=surf(S,sd*yy,.395,-1)
+            if xs is not None:tip_trap(xs+.08,sd*yy,.395,.092,.070,.09,m['CH'])   # dépasse de 1 cm de sa propre surface
 def rv_x(S,m):
     """Bentayga : grande calandre matricielle à cadre chromé, doubles phares ronds (grand à l'extérieur, petit à l'intérieur),
     entrées basses maillées, feux arrière ovales, chromes de vitres et de bas de caisse, quatre sorties ovales"""
@@ -1828,7 +1839,7 @@ def SPEC0(id):
         return V2(L,1.995,col=(.10,.11,.12),cam=37,tz=.85,camh=1.75,exl=.06,exr=.05,flare=.02,lipw=.022,archgx=.05,archgz=.06,noglass=True,rim='tgt',
          topx=DS(L,[(0,.50,0),(.02,.62,.04),(.07,.72,.06),(.16,.80,.08),(.30,.87,.15),(.5,.925,.4),(.85,1.005,.5),(1.15,1.05,.4),(1.55,1.10,.06),(2.17,1.56,.3),(2.5,1.636,.9),(3.1,1.62,.9),(3.6,1.585,.7),(4.0,1.535,.4),(4.25,1.49,.05),(4.61,1.205,.04),(4.66,1.17,.02),(4.70,1.10,.03),(4.80,.95,.1),(4.88,.78,.06),(4.942,.62,0)]),
          beltx=DS(L,[(0,.70),(.25,.84),(.5,.92),(1.0,1.03),(1.55,1.11),(2.1,1.155),(2.85,1.18),(3.55,1.20),(3.95,1.205),(4.3,1.19),(4.7,1.15),(4.942,1.0)]),
-         botx=DS(L,[(0,.30),(.08,.28),(.4,.28),(1.6,.285),(3.36,.32),(4.3,.33),(4.6,.36),(4.85,.42),(4.942,.50)]),
+         botx=DS(L,[(0,.30),(.08,.28),(.4,.28),(1.6,.285),(3.36,.32),(4.3,.33),(4.6,.335),(4.85,.36),(4.942,.43)]),
          widx=DS(L,[(0,.64),(.06,.76),(.2,.86),(.45,.93),(.8,.962),(1.1,.968),(1.6,.958),(2.6,.952),(3.4,.962),(3.8,.975),(4.1,.975),(4.35,.955),(4.55,.915),(4.70,.84),(4.80,.75),(4.88,.64),(4.92,.55),(4.942,.42)]),
          shl=DS(L,[(0,.03),(1.0,.04),(2.0,.035),(3.5,.04),(4.0,.06),(4.3,.12),(4.5,.20),(4.7,.26),(4.942,.28)]),
          crx=DS(L,[(0,.80),(1.5,.95),(4.0,1.00),(4.942,1.0)]),crd=.008,lod=-.008,
