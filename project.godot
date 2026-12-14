@@ -37,6 +37,8 @@ common/physics_interpolation=true
 reflections/reflection_atlas/reflection_count=4
 
 renderer/rendering_method="mobile"
+renderer/rendering_method.mac_intel="gl_compatibility"
+gl_compatibility/driver.macos="opengl3_angle"
 textures/vram_compression/import_etc2_astc=true
 
 [shader_globals]
