@@ -28,3 +28,4 @@ mono_crash.*.json
 *.import
 *.uid
 assets/vehicles/*_[0-9].jpg
+assets/vehicles/xq/*_[0-9].jpg
