@@ -1520,23 +1520,47 @@ def mk_x(S,m):
     FRr=[(3.03,.54),(3.08,.58),(3.163,.662),(3.26,.765),(3.359,.87),(3.494,.95),(3.701,.988),(3.953,.971),(4.065,.954),(4.216,.897),(4.313,.827),(4.36,.74)]
     O,I=fl_band(FF,daf,[(0,.03),(.15,.10),(.30,.115),(.50,.07),(.70,.06),(.85,.05),(1,.03)]);flare_jl(S,'flare',O,I,FL,yb=.76)
     O,I=fl_band(FRr,dar,[(0,.03),(.20,.05),(.50,.06),(.80,.05),(1,.03)]);flare_jl(S,'flare',O,I,FL,yb=.76)
-    # --- face avant : calandre pleine largeur (±.765), phares ronds (±.65) à anneau de jour
-    cpatch(S,'grille',GB,0,.94,1.53,.27,1,0,.006,.03,pw=12,pair=False,bez=GM,bw=.012)           # cadre noir pleine largeur (les phares sont dans ses extrémités)
-    for z in(.885,1.0):cpatch(S,'bar',GM,0,z,1.00,.014,1,0,.012,.01,pw=8,pair=False)
+    # --- face avant : calandre pleine largeur (±.765, z .77-1.06), phares ronds (±.65) traversés par la barre de jour ; rangée haute de trois
+    #     ouvertures (la centrale pleine), barre centrale noire sans lettres, rangée basse à montants (relevés sur la photo de face et cam3)
+    GF=M('grillef',(.040,.042,.046),.4,.45);GP=M('grillep',(.12,.125,.13),.6,.35)
+    cpatch(S,'grille',GF,0,.915,1.53,.29,1,0,.006,.03,pw=12,pair=False,bez=GM,bw=.012)
+    cpatch(S,'grille',GB,.31,.998,.26,.048,1,0,.009,.01,pw=6)                               # ouvertures hautes latérales
+    for y in(.235,.31,.385):cpatch(S,'bar',GM,y,.998,.012,.040,1,0,.011,.01,pw=4)
+    cpatch(S,'bar',GP,0,.998,.26,.042,1,0,.011,.01,pw=3,pair=False)                         # pavé central plein
+    cpatch(S,'grille',GB,0,.858,.86,.052,1,0,.009,.01,pw=8,pair=False)                      # rangée basse
+    cpatch(S,'bar',GM,0,.858,.84,.008,1,0,.0105,.01,pw=8,pair=False)
+    for y in(0,.135,-.135):cpatch(S,'bar',GM,y,.858,.025,.05,1,0,.011,.01,pw=6,pair=False)
     cpatch(S,'lamp',LHM,.65,.92,.205,.205,1,0,.016,.03,pw=2,sub=(.02,.02,.98,.98),bez=CRM,bw=.016)
-    cpatch(S,'bar',DRL,.65,.92,.17,.014,1,0,.022,.01,pw=8,pair=True)                              # barre de jour traversant le phare
-    cpatch(S,'bar',DRL,.445,.92,.19,.016,1,0,.018,.01,pw=8)                                   # liseré de jour entre phare et centre de calandre
-    # --- pare-chocs avant acier : crochets de remorquage, antibrouillards
-    Q=[(.02,.58),(.10,.76),(.22,.88),(.34,.91),(.38,.80),(.38,-.80),(.34,-.91),(.22,-.88),(.10,-.76),(.02,-.58)]
-    prism_z('bumper',[(X_(d),y) for d,y in Q],.46,.69,TR)
+    cpatch(S,'bar',DRL,.562,.92,.292,.030,1,0,.022,.01,pw=8)                                  # barre de jour (y .42-.71) traversant le phare
+    cpatch(S,'bar',GB,0,.92,.80,.034,1,0,.012,.01,pw=10,pair=False,bez=GM,bw=.006)           # barre centrale noire, sans lettres
+    # --- pare-chocs avant modulaire noir : poutre (z .54-.71) aux bouts fuyants et descendus, alvéoles à antibrouillards et plots,
+    #     ouverture sous la plaque, jupe-sabot (z .34-.545) à logements de crochets de remorquage
+    BK=M('bumpblk',(.055,.056,.06),0,.65);FOG=M('fogmk',(.80,.80,.76),0,.2,emit=(1.,.95,.85),es=.25)
+    fd=lambda y:float(np.interp(abs(y),[0,.45,.62,.75,.84,.85],[.02,.02,.06,.12,.22,.38]))
+    yy=[.85,.84,.80,.75,.68,.62,.54,.45,0];Y_=yy+[-y for y in yy[::-1][1:]]
+    prism_z('bumper',[(X_(fd(y)),y) for y in Y_]+[(X_(.40),-.80),(X_(.40),.80)],.54,.71,TR)
+    def strip(name,y0,y1,z0,z1,pr,mat,n=8):
+        ys=np.linspace(y0,y1,n);return prism_z(name,[(X_(fd(y)-pr),y) for y in ys]+[(X_(fd(y)+.01),y) for y in ys[::-1]],z0,z1,mat)
     for sd in(1,-1):
-        box('bumper',.07,.05,.08,(X_(.0),sd*.52,.42),m['RD'],.012,seg=1)
-        lens_round('lamp',X_(.03)+.01,sd*.62,.56,.034,.02,m['LO'],1,16)
-    plate(S,'plate',X_(.02)-.008,0,.60,1,.30,.15,m['PL'],TR)
+        yy2=[.84,.80,.75,.68,.62];prism_z('bumper',[(X_(fd(sd*y)),sd*y) for y in yy2]+[(X_(.40),sd*.62),(X_(.40),sd*.84)],.45,.545,TR)   # bouts descendus
+        strip('bumper',sd*.25,sd*.78,.555,.665,.003,GB)                                     # alvéole sombre
+        strip('bumper',sd*.30,sd*.52,.565,.655,.018,BK,4)                                   # plot en relief
+        lens_round('lamp',X_(fd(.55)-.008),sd*.585,.60,.036,.02,FOG,1,16)               # antibrouillard
+        for y in(.27,.75):cyl('bumper',.016,.02,(X_(fd(y))+.006,sd*y,.60),(0,math.pi/2,0),BK,12)
+    box('bumper',.012,.44,.085,(X_(.02)+.002,0,.595),GB,.004,seg=1)                        # ouverture sous la plaque
+    box('bumper',.02,.12,.085,(X_(.02)+.006,0,.595),BK,.006,seg=1)
+    prism_y('bumper',[(X_(.07),.545),(X_(.09),.45),(X_(.20),.34),(X_(.42),.34),(X_(.42),.545)],-.58,.58,TR)    # jupe-sabot
+    for sd in(1,-1):
+        box('bumper',.012,.12,.06,(X_(.085)+.004,sd*.40,.495),GB,.004,seg=1)                # logement de crochet
+        box('bumper',.04,.025,.045,(X_(.085)+.012,sd*.40,.495),m['RD'],.006,seg=1)          # crochet de remorquage
+    plate(S,'plate',X_(.02)+.012,0,.715,1,.30,.15,m['PL'],TR)
     # --- repères d'ailes (lame noire inclinée en haut des ailes, y = ±.707 : de d=.235, z=1.09 à d=.525, z=1.225)
     for sd in(1,-1):
         z=rtop(S,X_(.38),sd*.707)
         if z:box('trim',.31,.035,.03,(X_(.38),sd*.707,z+.012),TR,.008,rot=(0,math.radians(24),0),seg=1)
+    # --- ouïes latérales du capot (deux fentes sombres sur la retombée du capot, derrière les repères d'ailes)
+    for (d0,z0),(d1,z1),h in(((.66,1.115),(1.23,1.150),.016),((.46,1.075),(1.39,1.100),.014)):     # rayons de la photo cam3 lancés sur la caisse
+        side_glass(S,'trim',GB,[(d0,z0-h/2),(d0,z0+h/2),(d1,z1+h/2),(d1,z1-h/2)],r=.006,proud=.003)
     # --- vitrages et montants (d depuis le nez, z) : porte avant 1,62-2,42 ; montant B large 2,42-2,73 ; porte arrière 2,73-3,35 ; montant C 3,35-3,47 ; custode 3,47-4,32
     side_glass(S,'glassd',GL,[(1.62,1.24),(1.90,1.69),(2.42,1.69),(2.42,1.24)],r=.03,bez=GB,bw=.012)
     side_glass(S,'glassd',GL,[(2.73,1.24),(2.73,1.69),(3.35,1.69),(3.35,1.24)],r=.03,bez=GB,bw=.012)
@@ -1545,6 +1569,10 @@ def mk_x(S,m):
     cpatch(S,'trim',TR,0,1.56,1.40,.56,-1,0,.003,.012,pw=14,pair=False)                      # arrière du toit noir autour de la lunette
     cpatch(S,'glassr',GL,0,1.54,1.00,.34,-1,0,.004,.012,pw=7,pair=False,bez=GB,bw=.016,nr=72)
     wipers(S,m,2,X_(1.62),.52)
+    # --- galerie : deux barres longitudinales noires (y=±.60) sur pied avant galbé au coin du pare-brise et petit pied arrière
+    for sd in(1,-1):
+        prism_y('rr',[(X_(d),z) for d,z in((1.78,1.60),(1.80,1.70),(1.86,1.79),(1.94,1.85),(2.02,1.865),(3.87,1.865),(3.91,1.853),(3.90,1.79),(3.80,1.79),
+                 (3.79,1.840),(2.10,1.840),(2.02,1.825),(1.96,1.79),(1.91,1.74),(1.88,1.68))],sd*.582,sd*.618,TR)
     # --- flancs : poignées (d=2,38 et 3,29, z=1,07), rétroviseurs (y=±.91, z=1,34), marchepieds
     handles_all(S,m,[X_(2.36),X_(3.27)],1.07,PA,ln=.15)
     for sd in(1,-1):
