@@ -24,10 +24,10 @@ from pathlib import Path
 
 LAMP_TEX = {"head": "lamp_head.jpg", "tail": "lamp_tail.jpg"}
 
-# Les véhicules sont agrandis de 20 % par rapport à leurs cotes réelles : à l'échelle exacte, ils font voitures
+# Les véhicules sont agrandis de 38 % par rapport à leurs cotes réelles : à l'échelle exacte, ils font voitures
 # télécommandées à côté des tribunes. Même facteur que VSC du jeu web (docs/index.html) et que
 # VehicleTypes.SCALE (scripts/data/vehicle_types.gd). Le cars.json reste aux cotes réelles.
-SCALE = 1.2
+SCALE = 1.38
 # Champs de l'en-tête exprimés en mètres (le reste : identifiants, seuils, matériaux, décalages binaires).
 METRIC = ("L", "W", "wx", "axles", "roof", "hood", "fz", "door", "L2", "zWF", "zWR", "eng", "exh",
           "seams", "belt", "hz", "tz", "side", "bot")
