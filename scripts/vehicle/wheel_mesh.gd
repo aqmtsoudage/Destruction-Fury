@@ -16,13 +16,14 @@ static var _cache := {}
 
 
 ## {tire, rim, hub} pour une roue de rayon r et de largeur w.
-static func parts(r: float, w: float) -> Dictionary:
-	var key := "%.3f_%.3f" % [r, w]
+## rk : rayon de la jante / rayon du pneu (taille de jante du vrai véhicule).
+static func parts(r: float, w: float, rk := 0.6) -> Dictionary:
+	var key := "%.3f_%.3f_%.3f" % [r, w, rk]
 	if _cache.has(key):
 		return _cache[key]
 	var hw := w * 0.5
 	var c := minf(0.08, r * 0.2)
-	var r0 := r * 0.6
+	var r0 := r * rk
 	# Profil (rayon, position le long de l'axe) du jeu web.
 	var prof: Array[Vector2] = [Vector2(r0, -hw * 0.86)]
 	for i in 6:
@@ -80,7 +81,7 @@ static func parts(r: float, w: float) -> Dictionary:
 	var out := {"tire": tire, "rim": rim, "hub": hub}
 	if Reflections.env_k() > 0.0:
 		# Disque de frein au milieu de la roue (on le voit par les trous des deux côtés) et étrier.
-		var disc := _cyl(r * 0.47, r * 0.47, maxf(0.02, w * 0.09), 28, true)
+		var disc := _cyl(r0 * 0.78, r0 * 0.78, maxf(0.02, w * 0.09), 28, true)
 		disc.surface_set_material(0, CarMats.brake_disc())
 		out["disc"] = disc
 		var bm := BoxMesh.new()
