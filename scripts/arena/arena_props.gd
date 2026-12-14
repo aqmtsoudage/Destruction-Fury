@@ -212,7 +212,7 @@ func _placements() -> Array:
 	var L: Array = []
 	var kind := arena.kind
 	var AS := 1.6 if kind == Arena.STADE_XL else 1.0
-	var ramps := [[12.0, -44.0, 1.0], [-12.0, 44.0, -1.0]] if kind == Arena.SKATEPARK else [[-46.0 * AS, -4.0 * AS, 1.0], [46.0 * AS, 4.0 * AS, -1.0]]
+	var ramps := [[12.0, -44.0, 1.0], [-12.0, 44.0, -1.0]] if kind == Arena.SKATEPARK else [[-40.0, 0.0, 1.0], [40.0, 0.0, -1.0]] if kind == Arena.PARKING else [[-46.0 * AS, -4.0 * AS, 1.0], [46.0 * AS, 4.0 * AS, -1.0]]
 	# Bottes de chaque côté des tremplins (toutes les arènes).
 	for r in ramps:
 		for sd in [-1.0, 1.0]:
@@ -229,6 +229,22 @@ func _placements() -> Array:
 		for bx in [[-40.0, 30.0], [40.0, -30.0]]:
 			for sd in [-1.0, 1.0]:
 				L.append(["cone", bx[0] + sd * 12.0, bx[1], 0.0])
+		return L
+	if kind == Arena.PARKING:
+		for z in [-9.0, 9.0]:
+			for k in 7:
+				L.append(["cone", -24.0 + k * 8.0, z, 0.0])
+		for sx in [-1.0, 1.0]:
+			for sz in [-1.0, 1.0]:
+				L.append(["cone", sx * 64.0, sz * 8.0, 0.0])
+		return L
+	if kind == Arena.CASSE:
+		for i in 8:
+			var a := i / 8.0 * TAU
+			L.append(["cone", cos(a) * 10.0, sin(a) * 10.0, 0.0])
+		for sx in [-1.0, 1.0]:
+			for k in 4:
+				L.append(["bale", sx * (10.0 + k * 1.7), -sx * 38.0, 0.0])
 		return L
 	if kind == Arena.CLAIRIERE:
 		for i in 10:

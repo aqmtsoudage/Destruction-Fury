@@ -82,7 +82,7 @@ func setup(p_arena: Arena) -> void:
 	gh = int(ch * gs)
 	rw = cw * RQ
 	rh = ch * RQ
-	rutk = 1.5 if arena.kind == Arena.DOME else 1.0
+	rutk = 1.5 if arena.is_dirt() else 1.0
 	churn.resize(cw * ch)
 	rut.resize(rw * rh)
 	var f: String = Arena.FILES[arena.kind]

@@ -3,8 +3,8 @@ extends Node3D
 ## Arène : sol (maillage + collision) construit à partir d'un terrain précalculé (ArenaData),
 ## mur d'enceinte, structures du Skatepark, puis décor et public (ArenaDecor) et accessoires
 ## (bottes de paille et plots, ArenaProps).
-## Les 5 arènes du jeu web : Stade, Clairière, Skatepark, Dôme, Stade XL (assets/arenas/*.tres,
-## générés par tools/gen_arenas.py).
+## Les 7 arènes : Stade, Clairière, Skatepark, Dôme, Stade XL, Casse auto, Parking
+## (assets/arenas/*.tres, générés par tools/gen_arenas.py).
 ##
 ## Le jeu interroge l'arène avec : height_at(x, z), mud_at(x, z), tar_at(x, z), sdf(x, z),
 ## rut_at(x, z) ; scorch(pos, r) brûle le sol (explosions, moteurs en feu…).
@@ -14,9 +14,9 @@ extends Node3D
 const WALL_H := 1.0         # hauteur du mur au-dessus du virage relevé (m)
 const WALL_COL_H := 6.0     # hauteur du mur invisible qui retient les voitures qui sautent (m)
 
-const FILES := ["stade", "clairiere", "skatepark", "dome", "stade_xl"]
-const TITLES := ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL"]
-enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL }
+const FILES := ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking"]
+const TITLES := ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking"]
+enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING }
 
 ## Ponts du Skatepark (mêmes valeurs que tools/gen_arenas.py) : axe, décalage, centre, hauteur du
 ## tablier H, demi-largeur w2, talus sw, demi-longueur du tablier dl, piles.
@@ -26,8 +26,26 @@ const BRIDGES := [
 	{"ax": "z", "o": 0.0, "c": -76.0, "H": 4.2, "w2": 4.0, "dl": 18.0, "pil": [-9.0, 0.0, 9.0]},
 ]
 
+## Niveaux surélevés du Parking (mêmes valeurs que tools/gen_arenas.py).
+const PARK_BRIDGES := [
+	{"ax": "x", "o": 0.0, "c": 22.0, "H": 4.2, "w2": 5.5, "dl": 20.0, "pil": [-14.0, -5.0, 5.0, 14.0]},
+	{"ax": "x", "o": 0.0, "c": -22.0, "H": 4.2, "w2": 5.5, "dl": 20.0, "pil": [-14.0, -5.0, 5.0, 14.0]},
+]
+
+## Piles d'épaves de la Casse auto : [x, z, angle, nombre d'épaves empilées].
+const STACKS := [
+	[-20.0, -14.0, 0.3, 3], [20.0, 14.0, 0.3, 3], [-20.0, 16.0, -0.5, 2], [20.0, -16.0, -0.5, 2],
+	[0.0, -24.0, 1.57, 3], [0.0, 24.0, 1.57, 3], [-36.0, 9.0, 1.2, 2], [36.0, -9.0, 1.2, 2],
+	[-64.0, 20.0, 0.0, 3], [64.0, -20.0, 0.0, 3], [-30.0, -42.0, 0.0, 2], [30.0, 42.0, 0.0, 2],
+]
+const STACK_H := 0.78       # hauteur d'une épave aplatie (m)
+
 var data: ArenaData
 var kind := STADE
+## Ponts de l'arène (Skatepark, Parking), vide ailleurs.
+var bridges: Array = []
+## Obstacles fixes que l'IA contourne (Casse auto, Parking) : Vector3(x, z, rayon).
+var obstacles: Array[Vector3] = []
 var decor: ArenaDecor
 var ground_mat: ShaderMaterial
 var props: ArenaProps
@@ -36,9 +54,10 @@ var grass: ArenaGrass
 var ground_body: StaticBody3D   # collision du sol (les roues s'enfoncent dans les ornières)
 
 
-## Choisit l'arène (0 à 4). À appeler avant add_child().
+## Choisit l'arène (0 à 6). À appeler avant add_child().
 func setup(p_kind: int) -> void:
-	kind = clampi(p_kind, 0, 4)
+	kind = clampi(p_kind, 0, FILES.size() - 1)
+	bridges = BRIDGES if kind == SKATEPARK else PARK_BRIDGES if kind == PARKING else []
 	data = load("res://assets/arenas/%s.tres" % FILES[kind])
 	name = TITLES[kind]
 
@@ -48,8 +67,10 @@ func _ready() -> void:
 		setup(kind)
 	_build_ground()
 	_build_wall()
-	if kind == SKATEPARK:
+	if not bridges.is_empty():
 		_build_bridges()
+	if kind == CASSE:
+		_build_stacks()
 	decor = ArenaDecor.new(self)
 	add_child(decor)
 	props = ArenaProps.new(self)
@@ -113,9 +134,7 @@ func clear_marks() -> void:
 ## l'objet est au-dessus (gAt du jeu web).
 func ground_y(x: float, z: float, y: float) -> float:
 	var h := height_at(x, z)
-	if kind != SKATEPARK:
-		return h
-	for B in BRIDGES:
+	for B in bridges:
 		var bx: bool = B["ax"] == "x"
 		var a: float = (x if bx else z) - B["o"]
 		var b: float = (z if bx else x) - B["c"]
@@ -126,7 +145,7 @@ func ground_y(x: float, z: float, y: float) -> float:
 
 ## Bande de goudron au pied du virage relevé, 0 à 1 (bankBand du jeu web).
 func bank_band(x: float, z: float) -> float:
-	if kind == CLAIRIERE or kind == SKATEPARK or kind == DOME:
+	if kind != STADE and kind != STADE_XL:
 		return 0.0
 	var R := data.corner_r
 	var W := lerpf(11.0, 7.5, smoothstep(-6.0, 0.0, absf(x) - (data.half_x - R)) * smoothstep(-6.0, 0.0, absf(z) - (data.half_z - R)))
@@ -216,7 +235,7 @@ func _build_ground() -> void:
 	mat.set_shader_parameter("g_size", Vector2(data.cells_x, data.cells_z))
 	mat.set_shader_parameter("hq", Quality.hq())
 	mat.set_shader_parameter("xq", Quality.xq())     # xHigh : détail du sol en pavage hexagonal
-	mat.set_shader_parameter("sand", 1.0 if kind == DOME else 0.0)     # le Dôme est en terre battue
+	mat.set_shader_parameter("sand", 1.0 if is_dirt() else 0.0)     # Dôme et Casse auto : terre battue
 	# Réglage Textures : détail de l'atlas 1K, 2K ou 4K, ou détail procédural (« Simples »).
 	var tx := clampi(Quality.value("tx"), 0, 3)
 	mat.set_shader_parameter("pbr", tx >= 1)
@@ -327,17 +346,17 @@ func _build_wall() -> void:
 	add_child(body)
 
 
-## Skatepark : tablier des ponts (on passe dessous), garde-corps, culées et piles.
+## Skatepark et Parking : tablier des ponts (on passe dessous), garde-corps, culées et piles.
 ## Les remblais et les rampes d'accès sont dans le terrain précalculé.
 func _build_bridges() -> void:
 	var concrete := ArenaDecor.sm(0x8e8c86, 0.85, 0.5)
 	var rail := ArenaDecor.std()
-	rail.albedo_color = Color.hex(0xff6a13ff)
+	rail.albedo_color = Color.hex(0xf2c200ff if kind == PARKING else 0xff6a13ff)
 	rail.roughness = 0.55
 	var body := StaticBody3D.new()
 	body.name = "Ponts"
 	add_child(body)
-	for B in BRIDGES:
+	for B in bridges:
 		var bx: bool = B["ax"] == "x"
 		var h: float = B["H"]
 		var w2: float = B["w2"]
@@ -370,6 +389,67 @@ func _build_bridges() -> void:
 				cs.shape = shp
 				cs.position = mi.position
 				body.add_child(cs)
+				if kind == PARKING:
+					obstacles.append(Vector3(mi.position.x, mi.position.z, 0.8))
+
+
+## Casse auto : piles d'épaves aplaties (carrosserie + pavillon écrasé), une seule collision
+## en boîte par pile.
+func _build_stacks() -> void:
+	var cols := [0xa03a2a, 0x3a6490, 0xa8a8a0, 0x4f7a4a, 0xd0b840, 0xe4decf, 0x8a5230, 0x3a3d44]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var body := StaticBody3D.new()
+	body.name = "Epaves"
+	add_child(body)
+	var n := 0
+	for s in STACKS:
+		n += int(s[3]) * 2
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = BoxMesh.new()
+	mm.instance_count = n
+	var i := 0
+	for s in STACKS:
+		var x: float = s[0]
+		var z: float = s[1]
+		var a: float = s[2]
+		var lv: int = s[3]
+		var y0 := height_at(x, z) - 0.12
+		var rot := Basis(Vector3.UP, a)
+		for l in lv:
+			var b := rot * Basis(Vector3.UP, rng.randf_range(-0.07, 0.07))
+			var o := Vector3(x + rng.randf_range(-0.15, 0.15), y0 + l * STACK_H, z + rng.randf_range(-0.15, 0.15))
+			var c := Color.hex((int(cols[rng.randi() % cols.size()]) << 8) | 0xff).srgb_to_linear()
+			mm.set_instance_transform(i, Transform3D(b.scaled_local(Vector3(4.4, 0.5, 1.9)), o + Vector3(0.0, 0.25, 0.0)))
+			mm.set_instance_color(i, c)
+			mm.set_instance_transform(i + 1, Transform3D(b.scaled_local(Vector3(2.1, 0.28, 1.55)), o + b * Vector3(-0.25, 0.64, 0.0)))
+			mm.set_instance_color(i + 1, c * 0.55)
+			i += 2
+		var cs := CollisionShape3D.new()
+		var shp := BoxShape3D.new()
+		shp.size = Vector3(4.5, lv * STACK_H + 0.12, 1.95)
+		cs.shape = shp
+		cs.transform = Transform3D(rot, Vector3(x, y0 + shp.size.y * 0.5, z))
+		body.add_child(cs)
+		for k in [-1.35, 0.0, 1.35]:
+			obstacles.append(Vector3(x + cos(a) * k, z - sin(a) * k, 1.05))
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "EpavesMaillage"
+	mi.multimesh = mm
+	mi.material_override = ArenaDecor.grime(0xffffff, 0.7, 1.6, 0.4, 0.0, false, true)
+	add_child(mi)
+
+
+## Tout en béton (Skatepark, Parking) : ni herbe, ni boue, ni cailloux.
+func is_concrete() -> bool:
+	return kind == SKATEPARK or kind == PARKING
+
+
+## Terre battue (Dôme, Casse auto).
+func is_dirt() -> bool:
+	return kind == DOME or kind == CASSE
 
 
 func _box(body: StaticBody3D, size: Vector3, pos: Vector3, mat: Material) -> void:

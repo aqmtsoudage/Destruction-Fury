@@ -1047,7 +1047,7 @@ func _build_tires() -> void:
 # ---------------------------------------------------------------- alentours
 
 func _build_outskirts() -> void:
-	var city := kind == Arena.SKATEPARK or kind == Arena.DOME
+	var city := kind == Arena.SKATEPARK or kind == Arena.DOME or kind == Arena.PARKING
 	var vil := kind == Arena.CLAIRIERE
 	var SD := DB + (21.0 if kind == Arena.DOME else 2.5)
 
