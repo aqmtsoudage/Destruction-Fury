@@ -15,6 +15,8 @@ extends Node3D
 const NC := 16              # points par quart de virage dans les anneaux des tribunes
 const D0 := 3.2             # distance entre le bord de l'arène et le pied des gradins (m)
 const TD := 1.4             # profondeur d'un gradin (m)
+const AW := 1.3             # largeur d'un escalier entre deux blocs de sièges (m)
+const VW := 2.6             # largeur d'un vomitoire (bouche d'accès au milieu des gradins)
 
 var arena: Arena
 var d: ArenaData
@@ -79,6 +81,12 @@ var _roof_a := 1.0
 var _reflect: Array[VisualInstance3D] = []
 ## Signes du public tenus par 1,5 % des spectateurs (HQ) : [position de la tête, nx, nz].
 var _cfl: Array = []
+## Escaliers des gradins : [indice du segment d'anneau, fraction sur ce segment, avec vomitoire].
+var _aisles: Array = []
+## Premier rang d'un vomitoire : palier devant la porte, les deux rangs suivants sont sous le bloc.
+var VT0 := 4
+## Pièces en boîte des gradins (marches, nez de marche, vomitoires, poteaux) : [transformation, couleur].
+var _det: Array = []
 
 
 func _init(p_arena: Arena) -> void:
@@ -105,6 +113,7 @@ func _init(p_arena: Arena) -> void:
 	RF = RB + 1.1
 	RD = -36.0 if kind == Arena.SKATEPARK else -10.2
 	OY = -5.0 if kind == Arena.SKATEPARK else 0.0
+	VT0 = NT / 2 - 2
 
 
 func _ready() -> void:
@@ -522,6 +531,191 @@ func _build_stands() -> void:
 			mi.material_override = cap
 			mi.position = Vector3(s * (AR + 0.75 + ln * 0.5), (HB + 1.3) * 0.5, -0.25)
 			add_child(mi)
+	_aisle_init()
+	_build_stairs()
+	_build_rail()
+	_build_seats()
+	var dm := BoxMesh.new()
+	var det := _multimesh(dm, grime(0xffffff, 0.85, 0.7, 0.2, 0.6, false, true), _det.size(), true, false, true)
+	for i in _det.size():
+		det.set_instance_transform(i, _det[i][0])
+		det.set_instance_color(i, _det[i][1])
+	_det.clear()
+
+
+## Escaliers : un tous les 14 m environ au fond des gradins, entre deux poteaux du toit.
+## Un sur deux a un vomitoire.
+func _aisle_init() -> void:
+	var r := ring(DB + 0.25)
+	var tot: float = r[r.size() - 1][4]
+	var n := int(tot / 14.0)
+	var i := 0
+	for k in n:
+		var s := (k + 0.5) * tot / n
+		while i < r.size() - 2 and float(r[i + 1][4]) < s:
+			i += 1
+		var den := float(r[i + 1][4]) - float(r[i][4])
+		var f := clampf((s - float(r[i][4])) / den, 0.0, 1.0) if den > 0.0 else 0.0
+		if _north_cut(r[i][3]) or _north_cut(r[i + 1][3]):
+			continue
+		_aisles.append([i, f, k % 2 == 0])
+
+
+## Point d'un escalier sur un anneau : [x, z, nx, nz] (tous les anneaux ont les mêmes segments).
+static func _aisle_pt(r: Array, a: Array) -> Array:
+	var A: Array = r[a[0]]
+	var B: Array = r[a[0] + 1]
+	var f: float = a[1]
+	var n := Vector2(lerpf(A[2], B[2], f), lerpf(A[3], B[3], f)).normalized()
+	return [lerpf(A[0], B[0], f), lerpf(A[1], B[1], f), n.x, n.y]
+
+
+## Zones sans siège ni spectateur du rang t sur l'anneau r : [abscisse, demi-largeur], dans l'ordre.
+func _aisle_zones(r: Array, t: int) -> Array:
+	var out: Array = []
+	for a in _aisles:
+		var wide: bool = a[2] and t >= VT0 and t <= VT0 + 2
+		out.append([lerpf(r[a[0]][4], r[a[0] + 1][4], a[1]), (VW if wide else AW) * 0.5])
+	return out
+
+
+## Vrai si l'abscisse s tombe dans une zone (à pad mètres près). j = indice de départ de la
+## recherche (tableau d'un élément), pour parcourir le rang dans l'ordre.
+static func _in_aisle(zones: Array, s: float, j: Array, pad: float) -> bool:
+	if zones.is_empty():
+		return false
+	var k: int = j[0]
+	while k < zones.size() - 1 and float(zones[k][0]) + float(zones[k][1]) + pad < s:
+		k += 1
+	j[0] = k
+	return absf(s - float(zones[k][0])) < float(zones[k][1]) + pad
+
+
+## Boîte posée à partir du point p d'un anneau ([x, z, nx, nz]) : dn mètres plus loin de l'arène,
+## dt mètres le long du rang, centre à la hauteur y ; sx le long du rang, sy en hauteur, sz en profondeur.
+func _box(p: Array, dn: float, y: float, sx: float, sy: float, sz: float, hex: int, dt := 0.0) -> void:
+	var nrm := Vector3(p[2], 0.0, p[3])
+	var tg := Vector3(p[3], 0.0, -float(p[2]))
+	var pos := Vector3(p[0], y, p[1]) + nrm * dn + tg * dt
+	_det.append([Transform3D(Basis(tg * sx, Vector3.UP * sy, nrm * sz), pos), srgb(hex)])
+
+
+## Escaliers (une marche intermédiaire par gradin, nez de marche jaunes) et vomitoires
+## (bloc de béton, porte sombre, bandeau vert, parapets autour du palier du dessus).
+func _build_stairs() -> void:
+	var CON := 0x77726a
+	var YEL := 0xcfa91f
+	var r := ring(D0)
+	for a in _aisles:
+		var p := _aisle_pt(r, a)
+		var vom: bool = a[2]
+		for t in NT:
+			if vom and (t == VT0 + 1 or t == VT0 + 2):
+				continue
+			var dn := t * TD
+			var h := H0 + t * TR
+			_box(p, dn + 0.05, h + 0.006, AW, 0.012, 0.1, YEL)
+			if t < NT - 1 and not (vom and t == VT0):
+				_box(p, dn + TD * 0.75, h + TR * 0.25, AW, TR * 0.5, TD * 0.5, CON)
+				_box(p, dn + TD * 0.5 + 0.05, h + TR * 0.5 + 0.006, AW, 0.012, 0.1, YEL)
+		if vom:
+			var dn := (VT0 + 1) * TD
+			var h := H0 + VT0 * TR
+			var top := h + 3.0 * TR
+			_box(p, dn + TD, h + 1.5 * TR, VW, 3.0 * TR, 2.0 * TD, CON)
+			_box(p, dn - 0.02, h + 0.975, 1.5, 1.95, 0.08, 0x0c0b0a)
+			_box(p, dn - 0.03, h + 2.15, 1.5, 0.2, 0.06, 0x1f7a3a)
+			_box(p, dn + 0.08, top + 0.5, VW, 1.0, 0.16, CON)
+			for sd in [-1.0, 1.0]:
+				_box(p, dn + TD, top + 0.5, 0.16, 1.0, 2.0 * TD, CON, sd * (VW * 0.5 - 0.08))
+
+
+## Garde-corps du premier rang, au-dessus du bandeau publicitaire : deux lisses et un poteau tous les 2 m.
+func _build_rail() -> void:
+	var met := mat(0x8d9399, 0.45, 0.2)
+	var segs: Array = []
+	for y: float in [H0 + 0.5, H0 + 0.98]:
+		segs.append([[D0 + 0.06, y], [D0 + 0.06, y + 0.06]])
+		segs.append([[D0 + 0.06, y + 0.06], [D0 + 0.12, y + 0.06]])
+		segs.append([[D0 + 0.12, y + 0.06], [D0 + 0.12, y]])
+	sweep(segs, met, 4.0)
+	var r := ring(D0 + 0.09)
+	var tot: float = r[r.size() - 1][4]
+	var n := int(tot / 2.0)
+	var j := [0]
+	for k in n:
+		var p := ring_at(r, k * tot / n, j)
+		if _north_cut(p[3]):
+			continue
+		_box(p, 0.0, H0 + 0.5, 0.06, 1.0, 0.06, 0x8d9399)
+
+
+## Sièges en plastique (MultiMesh) : un tous les 55 cm sur chaque gradin, sauf dans les escaliers.
+## Couleur par bloc (entre deux escaliers) : un bloc sur trois prend la couleur secondaire de l'arène.
+func _build_seats() -> void:
+	var PAL := [[0x1f4e8c, 0x8f9aa6], [0x356b33, 0x8c7d5c], [0x1f7f7a, 0xb08a22], [0x3a3f49, 0xb0540f], [0xa32a22, 0xa9a69d]]
+	var c0 := srgb(PAL[kind][0])
+	var c1 := srgb(PAL[kind][1])
+	var xf: Array[Transform3D] = []
+	var cols: Array[Color] = []
+	for t in NT:
+		var r := ring(D0 + t * TD + 1.02)
+		var h := H0 + t * TR
+		var tot: float = r[r.size() - 1][4]
+		var zones := _aisle_zones(r, t)
+		var j := [0]
+		var jz := [0]
+		var n := int(tot / 0.55)
+		for k in n:
+			var s := k * tot / n
+			if _in_aisle(zones, s, jz, 0.3):
+				continue
+			var p := ring_at(r, s, j)
+			if _north_cut(p[3]):
+				continue
+			var nrm := Vector3(p[2], 0.0, p[3])
+			xf.append(Transform3D(Basis(Vector3(p[3], 0.0, -float(p[2])), Vector3.UP, nrm), Vector3(p[0], h, p[1])))
+			# Bloc : numéro de la zone suivante (jz), décalé si le siège est après elle.
+			var sec: int = jz[0] + (1 if (not zones.is_empty() and s > float(zones[jz[0]][0])) else 0)
+			var fade := 0.86 + 0.2 * fposmod(sin(k * 12.9898 + t * 78.233) * 43758.5453, 1.0)
+			cols.append((c1 if sec % 3 == 1 else c0) * fade)
+	var sm2 := std()
+	sm2.vertex_color_use_as_albedo = true
+	sm2.cull_mode = BaseMaterial3D.CULL_DISABLED
+	sm2.roughness = 0.5
+	var mm := _multimesh(_seat_mesh(Quality.level() == 0), sm2, xf.size(), true)
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i])
+		mm.set_instance_color(i, cols[i])
+
+
+## Siège : assise, rebord avant, dossier en deux pans et pied sombre (x le long du rang, z vers le
+## fond des gradins). lite (Matériaux Low) : assise, rebord et dossier plat.
+static func _seat_mesh(lite: bool) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var W := 0.22
+	var quads: Array = [
+		[Vector3(-W, 0.4, -0.17), Vector3(W, 0.4, -0.17), Vector3(W, 0.42, 0.17), Vector3(-W, 0.42, 0.17), Vector3.UP, 1.0],
+		[Vector3(-W, 0.34, -0.17), Vector3(W, 0.34, -0.17), Vector3(W, 0.4, -0.17), Vector3(-W, 0.4, -0.17), Vector3.FORWARD, 0.8],
+	]
+	if lite:
+		quads.append([Vector3(-W, 0.42, 0.17), Vector3(W, 0.42, 0.17), Vector3(W, 0.84, 0.23), Vector3(-W, 0.84, 0.23), Vector3.FORWARD, 1.0])
+	else:
+		quads.append([Vector3(-W, 0.42, 0.17), Vector3(W, 0.42, 0.17), Vector3(W, 0.64, 0.215), Vector3(-W, 0.64, 0.215), Vector3.FORWARD, 0.9])
+		quads.append([Vector3(-W, 0.64, 0.215), Vector3(W, 0.64, 0.215), Vector3(W * 0.92, 0.86, 0.23), Vector3(-W * 0.92, 0.86, 0.23), Vector3.FORWARD, 1.0])
+		quads.append([Vector3(-0.04, 0.0, 0.06), Vector3(0.04, 0.0, 0.06), Vector3(0.04, 0.4, 0.06), Vector3(-0.04, 0.4, 0.06), Vector3.FORWARD, 0.12])
+	for q: Array in quads:
+		var v: Array = [q[0], q[1], q[2], q[3]]
+		# Face avant dans le sens des aiguilles d'une montre, vue du côté de la normale q[4].
+		if ((v[1] - v[0]) as Vector3).cross(v[2] - v[0]).dot(q[4]) > 0.0:
+			v.reverse()
+		var c := Color(q[5], q[5], q[5])
+		for i in [0, 1, 2, 0, 2, 3]:
+			st.set_color(c)
+			st.add_vertex(v[i])
+	st.generate_normals()
+	return st.commit()
 
 
 func _build_roof() -> void:
@@ -662,7 +856,7 @@ func _build_flags() -> void:
 		var hp: Vector3 = c[0]
 		var yaw := atan2(float(c[1]), float(c[2])) + PI * 0.5 + rng.randf_range(-0.5, 0.5)
 		var col := srgb(_pick(FC))
-		if qrng.randf() > k_decor:
+		if qrng.randf() > k_decor or c[3]:
 			continue
 		# Hampe de 2,64 m qui part 0,3 m sous la tête, drapeau 1,25 fois plus grand.
 		poles.set_instance_transform(k2, Transform3D(Basis().scaled(Vector3(1.0, 1.1, 1.0)), Vector3(hp.x, hp.y - 0.3 + 1.32, hp.z)))
@@ -841,6 +1035,7 @@ func _build_crowd() -> void:
 	var xf: Array[Transform3D] = []
 	var cols: Array[Color] = []
 	var signs: Array[Transform3D] = []
+	var sign_off: Array[bool] = []
 	# Stade XL : public moins serré hors HQ ; 12 500 spectateurs au plus (26 000 au Stade XL).
 	var spacing := 1.4 if (AS > 1.0 and not hq) else 1.0
 	var ncr := 26000 if AS > 1.0 else 12500
@@ -851,6 +1046,8 @@ func _build_crowd() -> void:
 		var r := ring(dd)
 		var tot: float = r[r.size() - 1][4]
 		var j := [0]
+		var zones := _aisle_zones(r, t)
+		var jz := [0]
 		var s := rng.randf_range(0.0, 0.6)
 		while s < tot and ci < ncr:
 			var here := s
@@ -866,16 +1063,20 @@ func _build_crowd() -> void:
 			var b := Basis(Vector3.UP, yaw).scaled_local(Vector3(rng.randf_range(0.9, 1.1), up, 1.0))
 			var tint := srgb(_pick(TINTS))
 			var head := Vector3(pos.x, h + 0.6 * up + 0.14, pos.z)
-			if ci % 23 == 0:
+			# Personne dans les escaliers ni sur les vomitoires : la place est tirée quand même
+			# (le tirage du reste du décor ne change pas), puis laissée vide.
+			var ais := _in_aisle(zones, here, jz, 0.25)
+			if ci % 23 == 0 and not ais:
 				crowd_points.append(head)
 			ci += 1
 			# Pancarte (8,5 % en HQ, sinon 3,5 %) ou drapeau (1,5 %, HQ).
 			var rr := rng.randf()
 			if rr < (0.085 if hq else 0.035):
 				signs.append(Transform3D(Basis(Vector3.UP, yaw + rng.randf_range(-0.15, 0.15)), head + Vector3(0.0, 0.02, 0.0)))
+				sign_off.append(ais)
 			elif hq and rr < 0.1:
-				_cfl.append([head, p[2], p[3]])
-			if qrng.randf() > k_crowd:
+				_cfl.append([head, p[2], p[3], ais])
+			if qrng.randf() > k_crowd or ais:
 				continue
 			xf.append(Transform3D(b, pos))
 			cols.append(tint)
@@ -919,12 +1120,22 @@ func _build_crowd() -> void:
 	_crowd_mats.append(sgm)
 	_time_mats.append(sgm)
 	# Réglage Public : moins de pancartes quand il y a moins de monde (qReg du jeu web).
-	signs = signs.filter(func(_x: Transform3D) -> bool: return qrng.randf() <= k_crowd)
-	var sg := _multimesh(st.commit(), sgm, signs.size(), false, true)
+	var keep := PackedInt32Array()
 	for i in signs.size():
-		sg.set_instance_transform(i, signs[i].scaled_local(Vector3.ONE * rng.randf_range(0.9, 1.1)))
+		if qrng.randf() <= k_crowd:
+			keep.append(i)
+	var sg := _multimesh(st.commit(), sgm, keep.size(), false, true)
+	var ns := 0
+	for i in keep:
+		var sx := signs[i].scaled_local(Vector3.ONE * rng.randf_range(0.9, 1.1))
 		var c := rng.randi() % 16
-		sg.set_instance_custom_data(i, Color((c % 4) * 0.25, (c / 4) * 0.25, rng.randf(), 0.0))
+		var cd := Color((c % 4) * 0.25, (c / 4) * 0.25, rng.randf(), 0.0)
+		if sign_off[i]:
+			continue
+		sg.set_instance_transform(ns, sx)
+		sg.set_instance_custom_data(ns, cd)
+		ns += 1
+	_fit(sg, ns)
 
 
 # ---------------------------------------------------------------- projecteurs, panneaux, pneus
