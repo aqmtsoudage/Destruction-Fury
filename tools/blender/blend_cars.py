@@ -358,13 +358,13 @@ def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6):
     me.materials.append(RM);cyl('barrel',r0*.97,wd*.45,(x,y,r),(math.pi/2,0,0),dark,32)
 
 GAME={'x4':dict(wb=2.73,cgF=0.423,wr=0.389,ww=0.265),'jp':dict(wb=2.459,cgF=0.444,wr=0.415,ww=0.285),'rd':dict(wb=3.022,cgF=0.451,wr=0.407,ww=0.255),'pk':dict(wb=3.085,cgF=0.4384,wr=0.388,ww=0.265),
- 'rc':dict(wb=2.45,cgF=0.48,wr=0.355,ww=0.27),'sd':dict(wb=2.946,cgF=0.486,wr=0.364,ww=0.28),'ht':dict(wb=2.583,cgF=0.541,wr=0.308,ww=0.205),'wg':dict(wb=2.65,cgF=0.4443,wr=0.31,ww=0.185),
+ 'rc':dict(wb=2.45,cgF=0.48,wr=0.355,ww=0.27),'sd':dict(wb=2.946,cgF=0.486,wr=0.364,ww=0.28),'ht':dict(wb=2.517,cgF=0.52,wr=0.318,ww=0.225),'wg':dict(wb=2.65,cgF=0.4443,wr=0.31,ww=0.185),
  'tr':dict(wb=4.0,cgF=.46,wr=.54,ww=.38,tandem=1),'dp':dict(wb=4.2,cgF=.5,wr=.58,ww=.42,tandem=1),'tw':dict(wb=3.9,cgF=.47,wr=.52,ww=.38),'bs':dict(wb=4.9,cgF=.5,wr=.5,ww=.34),
  'mv':dict(wb=2.72,cgF=0.458,wr=0.343,ww=0.255),'ml':dict(wb=2.89,cgF=0.4337,wr=0.392,ww=0.275),'ct':dict(wb=4.1,cgF=.47,wr=.54,ww=.38,tandem=1),
  'sp':dict(wb=2.419,cgF=0.49,wr=0.315,ww=0.22),'mk':dict(wb=2.95,cgF=0.466,wr=0.402,ww=0.265),'mx':dict(wb=4.2,cgF=.5,wr=.58,ww=.42,tandem=1),
  'cy':dict(wb=2.895,cgF=0.482,wr=0.378,ww=0.3),'rv':dict(wb=2.995,cgF=0.478,wr=0.393,ww=0.285),'tg':dict(wb=2.791,cgF=0.47,wr=0.359,ww=0.235),
  'x3':dict(wb=2.972,cgF=0.465,wr=0.373,ww=0.3),'rr':dict(wb=2.997,cgF=0.4675,wr=0.408,ww=0.285),'dt':dict(wb=2.657,cgF=0.495,wr=0.347,ww=0.215)}
-RK={'rc': 0.73, 'sp': 0.73, 'sd': 0.7, 'ht': 0.7, 'wg': 0.58, 'mv': 0.7, 'x4': 0.52, 'jp': 0.52, 'rd': 0.62, 'pk': 0.56, 'ml': 0.65, 'mk': 0.54, 'cy': 0.74, 'rv': 0.71, 'tg': 0.67, 'x3': 0.73, 'rr': 0.68, 'dt': 0.66, 'tr': 0.52, 'ct': 0.52, 'dp': 0.49, 'mx': 0.49, 'tw': 0.55, 'bs': 0.56}
+RK={'rc': 0.73, 'sp': 0.73, 'sd': 0.7, 'ht': 0.72, 'wg': 0.58, 'mv': 0.7, 'x4': 0.52, 'jp': 0.52, 'rd': 0.62, 'pk': 0.56, 'ml': 0.65, 'mk': 0.54, 'cy': 0.74, 'rv': 0.71, 'tg': 0.67, 'x3': 0.73, 'rr': 0.68, 'dt': 0.66, 'tr': 0.52, 'ct': 0.52, 'dp': 0.49, 'mx': 0.49, 'tw': 0.55, 'bs': 0.56}
 def X(S,u):LL=S.get('loftL',S['L']);return S.get('loftX',0)-LL/2+u*LL
 ux=X
 def U(S,x):LL=S.get('loftL',S['L']);return (x-(S.get('loftX',0)-LL/2))/LL
@@ -695,7 +695,7 @@ def cut(o,cutter):
     bpy.context.view_layer.objects.active=o;bpy.ops.object.modifier_apply(modifier='cut');bpy.data.objects.remove(cutter)
 
 # ---------------------------------------------------------------- intérieur, échappements, rendu
-EXH={'rc':('r',.50,.30,2),'sd':('r',.62,.30,2),'ht':('r',-.5,.26,1),'wg':('r',-.55,.28,1),'x4':('r',-.62,.55,1),'jp':('r',-.6,.58,1),'rd':('r',-.66,.52,1),'pk':('r',-.72,.55,1),
+EXH={'rc':('r',.50,.30,2),'sd':('r',.62,.30,2),'ht':('r',.50,.27,2),'wg':('r',-.55,.28,1),'x4':('r',-.62,.55,1),'jp':('r',-.6,.58,1),'rd':('r',-.66,.52,1),'pk':('r',-.72,.55,1),
  'tr':('s',1.45),'dp':('s',1.55),'tw':('s',.4),'bs':('r',-.8,.45,1),'mv':('r',.62,.30,2),'ml':('x',-.85,1.03,.62),'ct':('s',1.55),'sp':('r',0.,.30,1),'mk':('r',-.6,.55,1),'mx':('s',1.55),
  'cy':('r',.10,.40,2),'rv':('r',.64,.40,2),'tg':('r',-.55,.36,1),'x3':('r',.66,.40,2),'rr':('r',-.6,.40,1),'dt':('r',-.6,.38,1)}
 def interior(S,m):
@@ -823,41 +823,51 @@ def sd_x(S,m):
     wipers(S,m)
     flap_fuel(S,X_(4.05),.93,-1,m['PA'],r=.05)
 def ht_x(S,m):
-    """Clio V : optiques en lame effilée vers la calandre, signature en C qui descend dans le bouclier, calandre haute hexagonale,
-    grande bouche basse en trapèze, écopes latérales, poignées arrière dans les montants, feux arrière en C, becquet"""
+    """Golf IV R32 : optiques ovales sous verre lisse à deux projecteurs ronds, calandre en fente à deux lames, bouclier à trois grandes
+    entrées d'air grillagées, jupes latérales, becquet de pavillon, feux arrière sombres, deux sorties d'échappement, antenne de toit"""
     mm_(m);L=S['L'];GB=M('grillebg',(.008,.008,.008),0,.6);xf,xr,wr=S['xf'],S['xr'],S['wr'];X_=lambda d:L/2-d
-    bumper_swept(S,'bumper',.25,FLUSH,m['PA'],'f',stop=xf+wr+.06)
-    bumper_swept(S,'bumpr',.42,FLUSH,m['PA'],'r',stop=xr-wr-.06)
-    LP=[(-.5,.02),(-.2,.30),(.2,.45),(.5,.5),(.5,-.5),(.25,-.45),(0,-.20),(-.3,-.14),(-.5,-.10)]
-    cpatch(S,'bezel',GB,.585,.695,.46,.17,1,24,.010,.03,poly=LP,pitch=12)
-    cpatch(S,'lamp',m['LH'],.60,.70,.38,.125,1,24,.016,.03,poly=LP,pitch=12,sub=(.15,.36,.85,.64))
-    cpatch(S,'drl',m['LH'],.56,.652,.30,.012,1,24,.022,.01,pw=8,slant=-.16,pitch=12)
-    cpatch(S,'bezel',GB,.77,.585,.07,.15,1,44,.012,.02,pw=5,lean=-.15)
-    cpatch(S,'drl',m['LH'],.775,.585,.026,.12,1,44,.022,.01,pw=6,lean=-.15)
-    GP=[(-.5,.2),(-.36,.5),(.36,.5),(.5,.2),(.36,-.5),(-.36,-.5)]
-    cpatch(S,'grille',GB,0,.655,.76,.125,1,0,.02,.04,poly=GP,pair=False)
-    for i in range(3):cpatch(S,'bar',m['TR'],0,.625+i*.03,.62,.007,1,0,.028,.01,pw=8,pair=False)
-    cpatch(S,'plate',m['PL'],0,.515,.50,.11,1,0,.012,.01,pw=14,pair=False)
-    cpatch(S,'grille',GB,0,.36,1.00,.19,1,0,.022,.05,pw=6,taper=.24,pair=False)
-    for i in range(3):cpatch(S,'bar',m['TR'],0,.31+i*.05,.90-.07*i,.008,1,0,.03,.01,pw=8,pair=False)
-    cpatch(S,'grille',GB,.715,.40,.13,.15,1,42,.022,.03,pw=4,taper=-.3)
-    cpatch(S,'bar',m['CH'],.765,.40,.012,.13,1,46,.03,.01,pw=8)
-    cpatch(S,'lip',GB,0,.215,1.36,.035,1,0,.03,.02,pw=8,pair=False)
-    TP=[(-.5,.15),(-.15,.5),(.5,.5),(.5,-.5),(.1,-.5),(-.5,-.2)]
-    cpatch(S,'tl',m['LT'],.62,.905,.44,.15,-1,28,.012,.02,poly=TP,sub=(.05,.3,.95,.7))
-    cpatch(S,'tl',m['LT'],.78,.80,.05,.16,-1,46,.014,.02,pw=6)
-    cpatch(S,'refl',m['LT'],.62,.44,.12,.02,-1,28,.02,.01,pw=8)
-    cpatch(S,'diff',GB,0,.30,1.15,.10,-1,0,.02,.03,pw=6,pair=False)
-    plate_rear(S,m,.78)
-    spoiler_lip(S,m,X_(3.60),m['PA'],w=1.02,th=.03,ang=-8)
-    z=rtop(S,X_(3.30),0)
-    if z:box('ant',.14,.03,.05,(X_(3.30),0,z+.02),m['TR'],.012,(0,math.radians(-12),0),seg=1)
-    x=cowl(S)-.15;mirrors_all(S,m,x,blt(S,x)+.1,m['PA'])
-    handles_all(S,m,[X_(2.00)],.92,m['PA'])
-    for sd in(1,-1):
-        handle(S,X_(3.24),1.10,sd,m['TR'],.06)
-        side_strip(S,'trim',X_(3.05),X_(1.35),.335,.022,sd,m['CH'])
-    skirts(S,m,.25,.08,m['TR'])
+    bumper_swept(S,'bumper',.37,FLUSH,m['PA'],'f',stop=xf+wr+.06)
+    bumper_swept(S,'bumpr',.40,FLUSH,m['PA'],'r',stop=xr-wr-.06)
+    # optiques : boîtier ovale plus large vers l'extérieur, grand projecteur dehors, petit dedans, clignotant entre les deux
+    HP=[(-.5,-.05),(-.42,.32),(-.15,.47),(.25,.5),(.45,.33),(.5,.0),(.42,-.34),(.15,-.5),(-.25,-.47),(-.45,-.3)]
+    LG=M('lgl',(.30,.31,.33),1,.25)
+    cpatch(S,'bezel',LG,.565,.675,.40,.155,1,16,.010,.03,poly=HP,pitch=10)
+    cpatch(S,'lamp',m['LH'],.635,.675,.125,.125,1,16,.016,.03,pw=2.,pitch=10,sub=(.02,.02,.98,.98))
+    cpatch(S,'lamp',m['LH'],.455,.672,.095,.095,1,12,.016,.03,pw=2.,pitch=10,sub=(.02,.02,.98,.98))
+    cpatch(S,'ind',m['LO'],.545,.648,.04,.04,1,14,.018,.01,pw=2.,pitch=10)
+    # calandre : fente noire à deux lames couleur caisse
+    cpatch(S,'grille',GB,0,.675,.60,.095,1,0,.018,.04,pw=7,pair=False)
+    for i in range(2):cpatch(S,'bar',m['PA'],0,.66+i*.032,.56,.012,1,0,.026,.01,pw=8,pair=False)
+    cpatch(S,'plate',m['PL'],0,.50,.52,.11,1,0,.012,.01,pw=14,pair=False)
+    # bouclier R32 : trois entrées d'air grillagées
+    cpatch(S,'grille',GB,0,.315,.62,.15,1,0,.022,.05,pw=7,pair=False)
+    cpatch(S,'grille',GB,.555,.325,.30,.15,1,24,.022,.05,pw=6)
+    for i in range(2):
+        cpatch(S,'bar',m['TR'],0,.29+i*.05,.56,.007,1,0,.03,.01,pw=8,pair=False)
+        cpatch(S,'bar',m['TR'],.555,.30+i*.05,.26,.007,1,24,.03,.01,pw=8)
+    cpatch(S,'lip',GB,0,.195,1.30,.03,1,0,.03,.02,pw=8,pair=False)
+    # flancs
+    cpatch(S,'ind',m['LO'],0,.75,.06,.03,1,90,.008,.01,pw=6,xat=X_(1.22))
+    skirts(S,m,.215,.11,m['PA'])
+    for sd in(1,-1):side_strip(S,'trim',X_(3.30),X_(1.36),.53,.03,sd,m['PA'],.008)
+    x=cowl(S)-.16;mirrors_all(S,m,x,blt(S,x)+.09,m['PA'])
+    handles_all(S,m,[X_(2.43)],.80,m['PA'],ln=.12)
+    flap_fuel(S,X_(3.62),.80,-1,m['PA'],r=.055)
+    # arrière
+    TP=[(-.5,-.5),(-.5,.2),(-.3,.5),(.5,.5),(.5,-.5)]
+    cpatch(S,'tl',m['LT'],.665,.83,.27,.21,-1,26,.012,.02,poly=TP,sub=(.05,.2,.95,.8))
+    cpatch(S,'lens',GB,.62,.80,.07,.07,-1,22,.018,.01,pw=2.)
+    cpatch(S,'tl',m['LT'],0,.83,.07,.19,-1,90,.010,.02,pw=8,xat=X_(4.085))
+    plate_rear(S,m,.76,.50,.11)
+    xs=surf(S,0,.86,-1)
+    if xs:box('handle',.03,.20,.03,(xs-.012,0,.86),m['TR'],.008,seg=1)
+    xs=surf(S,0,1.06,-1)
+    if xs:rod('wip',(xs-.02,.02,1.03),(xs-.05,.34,1.10),.008,m['TR'],6)
+    cpatch(S,'diff',GB,0,.30,.74,.09,-1,0,.02,.03,pw=6,pair=False)
+    cpatch(S,'refl',m['LT'],.66,.46,.11,.02,-1,24,.02,.01,pw=8)
+    spoiler_lip(S,m,X_(3.74),m['PA'],w=1.08,th=.035,ang=-6,dx=-.03)
+    z=rtop(S,X_(3.55),0)
+    if z:rod('ant',(X_(3.55),0,z-.01),(X_(3.55)-.17,0,z+.36),.005,m['TR'],6)
     wipers(S,m)
 VBUMP=[(-.012,-.085),(.07,-.09),(.10,-.07),(.108,-.02),(.108,.03),(.10,.07),(.06,.085),(-.012,.08)]
 def wg_x(S,m):
@@ -1619,6 +1629,9 @@ def hood_wg(d,u):
     """Passat B9 : capot coquille, bossage central tendu entre deux arêtes vives, épaule d'aile"""
     uc=.44+.14*_rmp(d,.2,1.40);k=_rmp(d,.12,.30)
     return VOL*k*(.028*(1-_rmp(u,uc,uc+.045))-.008*math.sin(math.pi*_rmp(u,uc+.045,.88))+.010*_rmp(u,.84,.90))
+def hood_gg(d,u):
+    """Golf IV : capot coquille, plateau central entre deux arêtes qui s'écartent de la calandre vers les montants"""
+    uc=.40+.30*_rmp(d,.12,1.26);return _rmp(d,.10,.25)*(.014*(1-_rmp(u,uc,uc+.06))+.006*_rmp(u,.86,.92))
 def hood_vv(d,u):
     """Volvo 240 : capot plat à plateau central surélevé de la largeur de la calandre"""
     return _rmp(d,.13,.20)*.024*(1-_rmp(u,.47,.51))
@@ -1719,20 +1732,20 @@ def SPEC0(id):
          bulge=DS(L,[(0,0),(.22,0),(.5,.03),(1.5,.035),(1.78,0),(5.027,0)]),
          roofw=.78,crown=.03,tuck=.05,shl=.03,endF=(.15,.94,.02,5.0),endR=(.15,.95,.02,5.0),hcam=.015,hedge=.02,
          seamsx=DX(L,[1.85,3.15]),sidex=DR(L,[(1.90,3.05),(3.10,3.75)]),screenx=DR(L,[(1.80,2.62),(3.50,4.15)]),ghx=(L/2-4.1,L/2-1.82),roofx=L/2-3.1,extras=[sd_x])
-    if id=='ht':   # Renault Clio V : citadine 5 portes, capot haut et court, ceinture montante, hanche arrière, hayon incliné
-        L=4.05
-        return V2(L,1.798,col=(.80,.26,.03),cam=38,tz=.7,flare=.03,lipw=.022,exl=.07,
-         topx=DS(L,[(0,.46,0),(.05,.60,.05),(.16,.72,.08),(.45,.80,.25),(.84,.875,.5),(1.18,.965,.10),(2.08,1.39,.30),(2.55,1.44,.9),(3.15,1.425,.9),(3.60,1.37,.14),(3.93,1.07,.14),(4.02,.97,.06),(4.05,.72,0)]),
-         beltx=DS(L,[(0,.70),(.5,.86),(1.18,.955),(2.0,.985),(2.8,1.02),(3.2,1.07),(3.6,1.14),(4.05,1.00)]),
-         botx=DS(L,[(0,.24),(.15,.18),(.5,.19),(3.6,.20),(3.95,.25),(4.05,.36)]),
-         widx=DS(L,[(0,.68),(.25,.84),(.85,.895),(1.6,.875),(2.6,.875),(3.3,.899),(3.85,.87),(4.05,.76)]),
-         shl=DS(L,[(0,.03),(.84,.055),(1.6,.035),(2.6,.04),(3.3,.075),(3.9,.06),(4.05,.04)]),
-         dsill=DS(L,[(0,.03),(1.1,.035),(2.0,.05),(3.0,.07),(3.6,.10),(4.05,.06)]),
-         roofw=DS(L,[(0,.80),(1.1,.80),(2.5,.76),(3.6,.70),(4.05,.68)]),
-         crx=DS(L,[(0,.74),(1.2,.86),(2.6,.93),(3.4,1.00),(4.05,.98)]),crd=.014,lod=DS(L,[(0,0),(1.2,0),(1.6,-.022),(2.8,-.022),(3.2,0),(4.05,0)]),
-         crown=.04,tuck=.055,endF=(.40,.78,.04,2.5),endR=(.24,.88,.03,3.2),hcam=.02,hedge=.02,
-         seamsx=DX(L,[1.22,2.17,3.05]),sidex=DR(L,[(1.26,2.14),(2.22,3.30)]),screenx=DR(L,[(1.18,2.08),(3.60,3.93)]),ghx=(L/2-3.9,L/2-1.20),roofx=L/2-2.5,
-         hoodu=[.90,.86,.82,.74,.66,.58,.50,.42,.34,.26,.13,0.],hoodf=hood_ht,extras=[ht_x])
+    if id=='ht':   # Volkswagen Golf IV R32 (3 portes) : compacte à gros montant arrière, capot coquille, bouclier à trois entrées d'air, deux sorties
+        L=4.176
+        return V2(L,1.735,col=(.02,.07,.34),cam=38,tz=.68,flare=.026,lipw=.022,exl=.09,exr=.045,
+         topx=DS(L,[(0,.44,0),(.04,.56,.04),(.13,.70,.07),(.26,.785,.2),(.52,.86,.5),(.79,.90,.6),(1.06,.935,.5),(1.26,.965,.10),(1.92,1.336,.25),(2.10,1.39,.5),(2.40,1.422,.9),(2.95,1.412,.9),(3.47,1.385,.6),(3.76,1.355,.10),(4.02,.97,.10),(4.12,.74,.08),(4.176,.50,0)]),
+         beltx=DS(L,[(0,.62),(.15,.70),(.38,.76),(.88,.86),(1.13,.895),(1.33,.90),(1.5,.89),(2.4,.90),(3.4,.905),(3.9,.92),(4.176,.80)]),
+         botx=DS(L,[(0,.26),(.12,.20),(.5,.18),(3.6,.19),(3.95,.24),(4.176,.34)]),
+         widx=DS(L,[(0,.66),(.22,.81),(.88,.8675),(1.6,.858),(2.6,.858),(3.4,.8675),(3.95,.84),(4.176,.74)]),
+         shl=DS(L,[(0,.03),(.88,.05),(1.6,.035),(2.6,.04),(3.4,.06),(3.95,.05),(4.176,.04)]),
+         dsill=DS(L,[(0,.03),(1.26,.035),(2.4,.045),(3.4,.06),(4.0,.08),(4.176,.06)]),
+         roofw=DS(L,[(0,.80),(1.26,.80),(2.5,.77),(3.6,.73),(4.176,.70)]),
+         crx=DS(L,[(0,.66),(.9,.79),(3.4,.82),(4.176,.80)]),crd=.008,
+         crown=.04,tuck=.05,endF=(.32,.82,.04,2.8),endR=(.22,.88,.03,3.4),hcam=.03,hedge=.02,gtop=.39,
+         seamsx=DX(L,[1.30,2.60]),sidex=DR(L,[(1.50,2.48),(2.63,3.30)]),screenx=DR(L,[(1.26,1.92),(3.76,4.02)]),ghx=(L/2-4.0,L/2-1.28),roofx=L/2-2.5,
+         hoodu=[.92,.86,.80,.74,.68,.60,.52,.46,.40,.30,.15,0.],hoodf=hood_gg,extras=[ht_x])
     if id=='wg':   # Volvo 240 break (245) : caisse carrée, long capot plat à plateau, calandre droite, gros pare-chocs noirs, hayon presque vertical
         L=4.785
         return V2(L,1.715,col=(.10,.10,.11),cam=38,tz=.72,flare=.014,lipw=.02,exl=.10,loftL=4.58,loftX=-.0075,
