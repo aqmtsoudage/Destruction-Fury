@@ -379,7 +379,8 @@ static func lod_range(mi: MeshInstance3D) -> void:
 
 func _build_wheels(t: Dictionary) -> void:
 	# Roue du jeu web : pivot (braquage, carrossage) > tournant (pneu, jante, moyeu).
-	var wm := WheelMesh.parts(wr, ww)
+	var rk := float(t.get("rk", 0.6))
+	var wm := WheelMesh.parts(wr, ww, rk)
 	var tandem: bool = t.get("tandem", false)
 	for i in 4:
 		var front := i < 2
@@ -418,7 +419,7 @@ func _build_wheels(t: Dictionary) -> void:
 					cm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					lod_range(cm)
 					var ang := atan2(-0.885, 0.465)
-					cm.position = Vector3(0.0, wr * 0.2, -wr * 0.38)
+					cm.position = Vector3(0.0, wr * 0.2, -wr * 0.38) * (rk / 0.6)
 					cm.rotation.x = ang
 					pivot.add_child(cm)
 			var hb := MeshInstance3D.new()
