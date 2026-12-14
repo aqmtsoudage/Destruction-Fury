@@ -3,7 +3,28 @@ class_name VehicleTypes
 ## Unités : masse en kg, longueurs en m, couple en N·m, régimes en tr/min.
 ## drive : rwd = propulsion, fwd = traction, awd = 4x4. cyl/diesel choisissent le son moteur.
 
-const TYPES := {
+## Agrandissement des véhicules par rapport à leurs cotes réelles (REAL) : à l'échelle exacte, ils font voitures
+## télécommandées à côté des tribunes. Même facteur que VSC du jeu web et que SCALE de tools/dfv_to_glb.py (modèles
+## et vehicles_meta.gd déjà agrandis). Le rapport de pont (fin) suit, pour garder la même force aux roues et la
+## même vitesse par régime : accélérations et vitesses de pointe inchangées.
+const SCALE := 1.2
+const SCALED_KEYS := ["L", "W", "H", "cabH", "ride", "wr", "ww", "wb", "hcg", "fin"]
+static var TYPES: Dictionary = _scaled(REAL)
+
+
+static func _scaled(src: Dictionary) -> Dictionary:
+	var out := {}
+	for id in src:
+		var t: Dictionary = (src[id] as Dictionary).duplicate(true)
+		for k in SCALED_KEYS:
+			if t.has(k):
+				t[k] = float(t[k]) * SCALE
+		out[id] = t
+	return out
+
+
+## Cotes réelles (m) et réglages de chaque véhicule.
+const REAL := {
 	"rc": {"name": "Fusée", "cat": "car", "desc": "Coupé sport 2+2 · nerveux", "shape": "coupe", "mass": 1180.0, "L": 4.519, "W": 1.852, "H": 0.742, "cabH": 0.426, "ride": 0.13, "wr": 0.355, "ww": 0.27, "rk": 0.73, "wb": 2.45, "cgF": 0.48, "drive": "rwd", "tq": 520.0, "idle": 950.0, "red": 7800.0, "gears": [3.2, 2.1, 1.5, 1.15, 0.92], "fin": 5.0, "cyl": 4, "irr": 0.12, "grip": 1.12, "mudGrip": 0.8, "armor": 1.22, "steer": 0.72, "cd": 0.32, "hcg": 0.682},
 	"sd": {"name": "Paquebot", "cat": "car", "desc": "Muscle car V8 · lourde et puissante", "shape": "sedan", "mass": 1950.0, "L": 5.027, "W": 1.923, "H": 0.843, "cabH": 0.467, "ride": 0.14, "wr": 0.364, "ww": 0.28, "rk": 0.7, "wb": 2.946, "cgF": 0.486, "drive": "rwd", "tq": 740.0, "idle": 650.0, "red": 5200.0, "gears": [2.9, 1.8, 1.25, 1.0], "fin": 3.9, "cyl": 8, "irr": 0.5, "grip": 1.0, "mudGrip": 0.85, "armor": 1.33, "steer": 0.7, "cd": 0.45, "hcg": 0.751},
 	"ht": {"name": "Puce", "cat": "car", "desc": "Compacte sportive 3 portes · vive", "shape": "hatch", "mass": 1120.0, "L": 4.176, "W": 1.735, "H": 0.751, "cabH": 0.521, "ride": 0.15, "wr": 0.318, "ww": 0.225, "rk": 0.72, "wb": 2.517, "cgF": 0.52, "drive": "fwd", "tq": 440.0, "idle": 900.0, "red": 7500.0, "gears": [3.4, 2.3, 1.7, 1.3, 1.05], "fin": 4.6, "cyl": 4, "irr": 0.18, "grip": 1.08, "mudGrip": 0.95, "armor": 1.18, "steer": 0.82, "cd": 0.38, "hcg": 0.697},
