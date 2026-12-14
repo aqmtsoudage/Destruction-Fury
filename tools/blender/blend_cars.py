@@ -2510,31 +2510,35 @@ def tg_x(S,m):
         yb=rside(S,X_(1.62),1.20,sd) or HW*.95;mirror_unit(S,m,X_(1.64),yb,1.25,sd,PA,1.25,.03)
     handles_all(S,m,[X_(2.36),X_(3.44)],1.005,PA,ln=.20)
     # ================= arrière (relevé par triangulation cam1 / cam3) =================
-    LTM=m['LT']
-    # feux arrière en C : lame haute fine et lame basse épaisse qui se rejoignent en pointe sur l'angle, reliées par un bandeau rouge sur le hayon
+    # ================= arrière (relevé sur cam3 / photo 07, finition de base ; triangulation cam1 / cam3) =================
+    TS=M('tlsmoke',(.19,.008,.012),0,.05,coat=1.,emit=(1.,.03,.02),es=.05)           # verre rouge fumé
+    TLN=M('tlline',(.9,.22,.18),0,.2,emit=(1.,.10,.06),es=1.6)                           # filets lumineux (guides de lumière)
+    GRY=M('bumpgry',(.40,.41,.42),.15,.5)                                              # plastique gris satiné du cadre de pare-chocs
+    # feux : bloc d'angle effilé (z 1.02-1.175, pointe haute sur le flanc), lame haute sur le hayon (y .30-.62, z 1.12-1.175)
+    #        et bandeau rouge fumé pleine largeur sous les lames (z .995-1.055) qui relie les deux blocs ; filets clairs dans les blocs et les lames
+    cpatch(S,'tl',TS,.85,1.0675,.50,.155,-1,55,.011,.03,poly=[(-.5,.5),(.30,.5),(.5,.24),(.36,-.02),(-.5,-.5)],bez=GB,bw=.005,nr=40)
+    for zl,hl,u0,u1 in((1.098,.006,-.48,.40),(1.032,.006,-.48,.30)):
+        cpatch(S,'tl',TLN,.85+(u0+u1)/2*.50,zl,(u1-u0)*.50,hl,-1,55,.015,.01,pw=8)
     for sd in(1,-1):
-        cpatch(S,'tl',LTM,sd*.80,1.10,.36,.13,-1,55,.012,.03,poly=[(-.5,.45),(.5,.5),(.5,-.5),(-.2,-.45),(-.5,-.05)],sub=(.05,.25,.95,.75),pair=False,bez=GB,bw=.006)
-        cpatch(S,'tl',LTM,sd*.48,1.142,.36,.026,-1,8,.012,.02,pw=8,slant=.03,pair=False,sub=(.05,.6,.95,.8))
-        cpatch(S,'tl',LTM,sd*.585,1.068,.20,.06,-1,10,.012,.02,pw=8,pair=False,sub=(.05,.2,.95,.5))
-    cpatch(S,'tl',LTM,0,1.052,.72,.03,-1,0,.013,.01,pw=10,pair=False,sub=(.05,.45,.95,.55))          # bandeau rouge qui relie les feux
+        cpatch(S,'tl',TS,sd*.46,1.1175,.32,.055,-1,6,.011,.02,pw=10,slant=.02,pair=False,bez=GB,bw=.004)
+        cpatch(S,'tl',TLN,sd*.465,1.098,.30,.005,-1,6,.015,.01,pw=10,pair=False)
+    cpatch(S,'tl',TS,0,1.025,1.26,.06,-1,0,.011,.02,pw=12,pair=False,bez=GB,bw=.004)
     plate_rear(S,m,.925,.52,.11)
-        # becquet de hayon : lame couleur caisse au bout du pavillon, dessous noir, troisième feu stop
-    prism_y('spoiler',[(X_(4.26),1.578),(X_(4.40),1.572),(X_(4.53),1.548),(X_(4.535),1.528),(X_(4.40),1.528),(X_(4.30),1.540)],-.60,.60,PB)
-    prism_y('spoiler',[(X_(4.40),1.528),(X_(4.535),1.528),(X_(4.52),1.515),(X_(4.40),1.515)],-.58,.58,TR)
-    for sd in(1,-1):prism_y('spoiler',[(X_(4.30),1.56),(X_(4.53),1.545),(X_(4.55),1.47),(X_(4.46),1.50)],sd*.60,sd*.64,TR)   # joues latérales noires
-    lens_rect('tl',X_(4.535),0,1.522,.36,.012,.012,LTM,-1,None,.002,.004)
-    # pare-chocs arrière en volume : partie basse noire (z .40-.585) en saillie, réflecteurs aux coins, sabot argent en U, diffuseur et
-    # fausses sorties chromées ; décrochement sous le hayon (marche du pare-chocs à z .75)
-    bq=bumper_swept(S,'bumpr',.49,[(-.012,-.095),(.03,-.10),(.045,-.08),(.048,.06),(.04,.09),(-.012,.095)],BK,'r',stop=xr-.50)
-    for sd in(1,-1):
-        cpatch(S,'tl',M('refl',(.5,.02,.02),0,.3,emit=(1,.05,.02),es=.15),sd*.79,.565,.16,.022,-1,6,.050,.01,pw=8,pair=False)
-    band_s(S,'bumpr',[(-.70,.56),(-.62,.50),(-.52,.43),(.52,.43),(.62,.50),(.70,.56)],.035,CHS,pr=.062,dp=.02,fwd=-1)   # sabot argent en U
-    for sd in(1,-1):                                                                     # fausses sorties : enjoliveurs chromés trapézoïdaux, fond noir
-        xs=surf(S,sd*.45,.43,-1)
-        if xs is not None:
-            prism_x('exh',[(sd*.34,.415),(sd*.56,.415),(sd*.54,.45),(sd*.36,.45)][::sd],xs-.10,xs-.035+.062,CHS,bev=.004)
-            prism_x('exh',[(sd*.355,.422),(sd*.545,.422),(sd*.53,.443),(sd*.37,.443)][::sd],xs-.10,xs-.03+.062,GB,bev=.002)
-    seam_face(S,[(-.86,.72),(-.70,.745),(.70,.745),(.86,.72)],-1)                         # haut du pare-chocs (sous le hayon)
+    # becquet de pavillon : lame couleur caisse, dessous noir, joues noires courtes, troisième feu stop large sous la lame
+    prism_y('spoiler',[(X_(4.26),1.578),(X_(4.40),1.572),(X_(4.53),1.548),(X_(4.535),1.528),(X_(4.40),1.528),(X_(4.30),1.540)],-.57,.57,PA)
+    prism_y('spoiler',[(X_(4.40),1.528),(X_(4.535),1.528),(X_(4.52),1.512),(X_(4.40),1.512)],-.555,.555,PB)
+    for sd in(1,-1):prism_y('spoiler',[(X_(4.30),1.56),(X_(4.53),1.545),(X_(4.55),1.48),(X_(4.46),1.50)],sd*.545,sd*.57,PB)
+    lens_rect('tl',X_(4.528),0,1.519,.46,.010,.012,TLN,-1,None,.002,.004)
+    # pare-chocs arrière : épaulement couleur caisse sous le hayon, bande noire qui fait le tour jusqu'aux passages de roue (z .61-.67),
+    # cadre gris en U renversé (traverse z .59, angles qui descendent en biais vers l'extérieur), insert noir en retrait dans le cadre,
+    # coins couleur caisse avec catadioptres, lèvre basse noire
+    seam_face(S,[(-.86,.72),(-.70,.745),(.70,.745),(.86,.72)],-1)
+    bumper_swept(S,'bumpr',.64,[(-.010,-.030),(.012,-.032),(.020,-.022),(.020,.022),(.012,.030),(-.010,.030)],BK,'r',stop=xr-.50)
+    IN=[(-.595,.565),(.595,.565),(.705,.395),(-.705,.395)]
+    cpatch(S,'bumpr',BK,0,.48,1.41,.17,-1,0,.004,.03,pair=False,poly=[(y/1.41,(z-.48)/.17) for y,z in IN],nr=24)
+    band_s(S,'bumpr',[(-.745,.385),(-.625,.575),(.625,.575),(.745,.385)],.038,GRY,pr=.016,dp=.02,fwd=-1)
+    bumper_swept(S,'bumpr',.375,[(-.010,-.022),(.010,-.024),(.016,-.012),(.016,.016),(.008,.024),(-.010,.024)],BK,'r',stop=xr-.62)
+    cpatch(S,'tl',M('refl',(.45,.02,.02),0,.3,emit=(1,.05,.02),es=.15),.76,.585,.17,.020,-1,18,.009,.01,pw=8)
     wr_=surf(S,0,1.30,-1)
     if wr_ is not None:rod('wip',(wr_-.02,0,1.27),(wr_-.03,-.36,1.30),.008,TR,6)
     # --- pavillon : barres de toit, antenne requin
@@ -2696,7 +2700,7 @@ def SPEC0(id):
         return V2(L,1.864,col=(.20,.30,.24),cam=37,tz=.85,camh=1.75,exl=.07,noglass=True,rim='tg',track=(1.586,1.575),flare=0.,lipw=.014,
          topx=DS(L,[(0,.50,0),(.012,.76,.03),(.05,.95,.04),(.11,1.04,.05),(.45,1.09,.5),(1.0,1.135,.5),(1.46,1.155,.03),(1.72,1.40,.25),(2.18,1.595,.25),(2.45,1.62,.6),(3.4,1.625,.8),(4.0,1.605,.5),(4.40,1.555,.05),(4.57,1.235,.05),(4.70,1.135,.04),(4.71,.80,.03),(4.75,.66,.03),(4.758,.46,0)]),
          beltx=DS(L,[(0,.98),(.6,1.05),(1.47,1.13),(2.59,1.19),(3.6,1.24),(4.26,1.29),(4.55,1.25),(4.758,1.15)]),
-         botx=DS(L,[(0,.40),(.12,.33),(.5,.31),(.95,.31),(1.4,.285),(3.4,.285),(3.9,.31),(4.4,.36),(4.758,.44)]),
+         botx=DS(L,[(0,.40),(.12,.33),(.5,.31),(.95,.31),(1.4,.285),(3.4,.285),(3.9,.31),(4.4,.35),(4.758,.38)]),
          widx=DS(L,[(0,.82),(.3,.905),(.50,.93),(.95,.932),(2.0,.922),(3.4,.928),(3.75,.932),(4.40,.93),(4.55,.915),(4.65,.89),(4.758,.84)]),
          crx=DS(L,[(0,.98),(1.5,1.03),(3.5,1.08),(4.758,1.10)]),crd=.016,lod=-.008,
          archx=[(.10,.10),(.12,.12)],
