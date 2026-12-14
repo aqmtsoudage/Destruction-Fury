@@ -163,6 +163,7 @@ class Hull:
         s.ws=max(s.screenx,key=lambda r:r[1]) if (s.screenx and g('flatws',True)) else None;s.apw=g('apw',.05);s.gcow=g('gcow',.05)
         if s.ws:
             xs0=s.ws[0];s.wsz=float(s.top(xs0))-s.crown-.012-float(s.belt(xs0))
+        s.hoodu=g('hoodu');s.hoodf=g('hoodf')
         s.crz=pchip(S['crx']) if S.get('crx') else None;s.crd=mk('crd');s.lod=mk('lod');s.bulge=mk('bulge')
     # --- fonctions de forme
     def arch_h(s,x):
@@ -215,6 +216,12 @@ class Hull:
         f1=.9 if s.hedge<0 else min(.985,max(.74,1-s.hedge/max(yh,.1)))
         bg_=float(s.bulge(x))
         uh=[(ysh-.012,zs+.35*max(zhs-zs,.01)),(yh*f1,zt-cam*f1*f1),(yh*.68,zt-cam*.46),(yh*.46,zt-cam*.21+bg_*.12),(yh*.23,zt-cam*.05+bg_*.85),(0.,zt+bg_)]
+        if s.hoodu:
+            dn=s.S['L']/2-x;hf=s.hoodf or (lambda d,u:0.)
+            zh=lambda u:zt-cam*u*u+bg_*float(np.interp(u,[0,.23,.46,.68,1],[1,.85,.12,0,0]))+hf(dn,u)
+            uh=[(ysh-.012,zs+.35*max(zhs-zs,.01)+.6*hf(dn,1.)),(yh*f1,zh(f1))]+[(yh*u,zh(u)) for u in s.hoodu]
+            nt=len(s.hoodu)-2;ya=ug[3][0]
+            ug=ug[:4]+[(ya*(1-k/nt),zt-cr*(ya*(1-k/nt)/yr)**2) for k in range(1,nt+1)]
         for a,b in zip(uh,ug):P.append((a[0]+(b[0]-a[0])*g,a[1]+(b[1]-a[1])*g))
         P=np.array(P,float);P[:,0]*=ks
         return P,dict(g=g,ha=ha,gv=gv,zs=zs,ks=ks)
@@ -230,6 +237,7 @@ class Hull:
             F+=[xa+R*math.sin(math.radians(t)) for t in(-84,-72,-60,-46,-32,-16,0,16,32,46,60,72,84)]+[xa-R-.012,xa+R+.012]
         for xs_ in s.seams:F+=[xs_-s.ge,xs_,xs_+s.ge]
         for a,b in s.sidex+s.screenx:F+=[a,b]
+        if s.hoodu and s.ws:F+=list(np.arange(s.ws[1],x1,.045))
         F=[f for f in F if x0-1e-9<=f<=x1+1e-9];F=sorted(set(round(f,5) for f in F))
         Fa=np.array(F);keep=[a for a in A if np.min(np.abs(Fa-a))>(.018 if XQX else .04)]
         return sorted(set(F+[round(a,5) for a in keep]))
@@ -765,12 +773,13 @@ def rc_x(S,m):
     mm_(m);L=S['L'];GB=M('grillebg',(.008,.008,.008),0,.6);xf,xr,wr=S['xf'],S['xr'],S['wr'];X_=lambda d:L/2-d
     bumper_swept(S,'bumper',.30,FLUSH,m['PA'],'f',stop=xf+wr+.06)
     bumper_swept(S,'bumpr',.36,FLUSH,m['PA'],'r',stop=xr-wr-.06)
-    cpatch(S,'grille',GB,0,.23,.62,.08,1,0,.024,.05,pw=5,pair=False)
-    cpatch(S,'grille',GB,.58,.27,.30,.15,1,28,.024,.05,pw=5,taper=.1,slant=.1)
-    for i in range(3):cpatch(S,'bar',m['TR'],.58,.22+i*.045,.28,.010,1,28,.03,.01,pw=8)
-    cpatch(S,'ind',m['LO'],.58,.385,.27,.022,1,28,.03,.01,pw=8)
-    lampset(S,m,.58,.62,.21,.19,1,10,.012,.03,kw=.62,kh=.72,lsub=(.02,.02,.98,.98),lpw=2.,pw=2.2,hm=M('lgl',(.30,.31,.33),1,.25))
-    for dy,dz in((-.034,.034),(.034,.034),(-.034,-.034),(.034,-.034)):cpatch(S,'drl',m['LH'],.604+dy,.62+dz,.02,.02,1,10,.024,.01,pw=2)
+    cpatch(S,'grille',GB,0,.27,1.46,.17,1,0,.024,.05,pw=9,pair=False)
+    for i in range(4):cpatch(S,'bar',m['TR'],0,.215+i*.037,1.40,.009,1,0,.03,.01,pw=8,pair=False)
+    cpatch(S,'bumper',m['PA'],.30,.27,.035,.19,1,0,.034,.01,pw=8)
+    cpatch(S,'ind',m['LH'],.56,.395,.30,.014,1,24,.03,.01,pw=8)
+    yl=.655;xl=X_(.40)
+    cpatch(S,'bezel',M('lgl',(.30,.31,.33),1,.25),yl,0,.25,.31,1,6,.010,.03,pw=2.,pitch=62,xtop=xl)
+    cpatch(S,'lamp',m['LH'],yl,0,.20,.255,1,6,.016,.03,pw=2.,pitch=62,xtop=xl,sub=(.02,.02,.98,.98))
     cpatch(S,'tl',m['LT'],0,.895,1.66,.026,-1,0,.012,.02,pw=10,pair=False,sub=(.05,.4,.95,.6))
     cpatch(S,'tl',m['LT'],.66,.88,.30,.07,-1,30,.014,.02,pw=6,taper=.25)
     cpatch(S,'diff',GB,0,.25,1.10,.10,-1,0,.02,.03,pw=6,pair=False)
@@ -812,15 +821,16 @@ def ht_x(S,m):
     """Clio V : optiques effilées et feux de jour en C qui descendent dans le bouclier, fine calandre supérieure, grande calandre basse
     en trapèze, poignées arrière dans les montants, feux arrière en C, becquet de pavillon"""
     mm_(m);L=S['L'];GB=M('grillebg',(.008,.008,.008),0,.6);xf,xr,wr=S['xf'],S['xr'],S['wr'];X_=lambda d:L/2-d
-    bumper_swept(S,'bumper',.40,FLUSH,m['PA'],'f',stop=xf+wr+.06)
+    bumper_swept(S,'bumper',.25,FLUSH,m['PA'],'f',stop=xf+wr+.06)
     bumper_swept(S,'bumpr',.42,FLUSH,m['PA'],'r',stop=xr-wr-.06)
-    lampset(S,m,.58,.69,.46,.13,1,22,.012,.03,kw=.80,kh=.78,pw=6,taper=.2,slant=.06,sub=(.15,.36,.85,.64))
-    cpatch(S,'grille',GB,0,.705,.50,.05,1,0,.02,.04,pw=6,pair=False)
-    cpatch(S,'grille',GB,0,.42,.80,.24,1,0,.022,.05,pw=5,taper=.25,pair=False)
-    for i in range(3):cpatch(S,'bar',m['TR'],0,.34+i*.07,.72,.010,1,0,.03,.01,pw=8,pair=False)
-    cpatch(S,'drl',m['LH'],.765,.60,.016,.13,1,45,.024,.01,pw=8)
-    cpatch(S,'drl',m['LH'],.73,.53,.08,.016,1,40,.024,.01,pw=8)
-    cpatch(S,'lip',GB,0,.23,1.30,.035,1,0,.03,.02,pw=8,pair=False)
+    lampset(S,m,.60,.70,.42,.11,1,24,.012,.03,kw=.84,kh=.80,pw=4,taper=.25,slant=.10,sub=(.15,.36,.85,.64),pitch=18)
+    cpatch(S,'grille',GB,0,.66,.78,.10,1,0,.02,.04,pw=5,taper=-.12,pair=False)
+    for i in range(2):cpatch(S,'bar',m['TR'],0,.645+i*.035,.70,.008,1,0,.03,.01,pw=8,pair=False)
+    cpatch(S,'grille',GB,0,.42,.86,.18,1,0,.022,.05,pw=6,taper=.22,pair=False)
+    for i in range(3):cpatch(S,'bar',m['TR'],0,.37+i*.05,.70,.008,1,0,.03,.01,pw=8,pair=False)
+    cpatch(S,'drl',m['LH'],.775,.60,.016,.15,1,48,.024,.01,pw=8,lean=-.25)
+    cpatch(S,'drl',m['LH'],.72,.525,.10,.016,1,40,.024,.01,pw=8)
+    cpatch(S,'grille',GB,.70,.40,.12,.10,1,40,.022,.03,pw=4)
     cpatch(S,'tl',m['LT'],.64,.88,.32,.10,-1,30,.012,.02,pw=5,taper=.3,sub=(.05,.3,.95,.7))
     cpatch(S,'tl',m['LT'],.75,.79,.05,.15,-1,45,.014,.02,pw=6)
     cpatch(S,'diff',GB,0,.30,1.10,.08,-1,0,.02,.03,pw=6,pair=False)
@@ -835,15 +845,15 @@ def wg_x(S,m):
     """Passat Variant (B9) : optiques effilées reliées par un jonc lumineux, bandeau de calandre noir, grande entrée basse à lamelles,
     rideaux d'air, feux arrière reliés par une barre lumineuse, barres de toit"""
     mm_(m);L=S['L'];GB=M('grillebg',(.008,.008,.008),0,.6);xf,xr,wr=S['xf'],S['xr'],S['wr'];X_=lambda d:L/2-d
-    bumper_swept(S,'bumper',.42,FLUSH,m['PA'],'f',stop=xf+wr+.06)
+    bumper_swept(S,'bumper',.24,FLUSH,m['PA'],'f',stop=xf+wr+.06)
     bumper_swept(S,'bumpr',.44,FLUSH,m['PA'],'r',stop=xr-wr-.06)
     lampset(S,m,.62,.75,.48,.095,1,20,.012,.03,kw=.80,kh=.78,pw=7,taper=.1,slant=.05,sub=(.15,.36,.85,.64))
     cpatch(S,'grille',GB,0,.735,.86,.06,1,0,.02,.04,pw=7,pair=False)
     cpatch(S,'drl',m['LH'],0,.772,1.30,.010,1,0,.026,.01,pw=8,pair=False)
-    cpatch(S,'grille',GB,0,.42,1.05,.20,1,0,.022,.05,pw=5,taper=.12,pair=False)
-    for i in range(3):cpatch(S,'bar',m['TR'],0,.36+i*.06,.96,.010,1,0,.03,.01,pw=8,pair=False)
-    cpatch(S,'grille',GB,.74,.42,.08,.16,1,45,.022,.03,pw=6)
-    cpatch(S,'lip',GB,0,.22,1.40,.03,1,0,.03,.02,pw=8,pair=False)
+    cpatch(S,'grille',GB,0,.44,1.42,.34,1,0,.022,.05,pw=5,taper=.20,pair=False)
+    for i in range(6):cpatch(S,'bar',m['TR'],0,.30+i*.05,1.30-.045*i,.008,1,0,.03,.01,pw=8,pair=False)
+    cpatch(S,'bumper',m['PA'],0,.47,.50,.11,1,0,.034,.01,pw=8,pair=False)
+    cpatch(S,'grille',GB,.79,.44,.05,.26,1,52,.022,.03,pw=6)
     cpatch(S,'tl',m['LT'],.70,1.00,.32,.08,-1,30,.012,.02,pw=6,taper=.2,sub=(.05,.3,.95,.7))
     cpatch(S,'tl',m['LT'],0,1.03,1.20,.012,-1,0,.014,.01,pw=8,pair=False)
     cpatch(S,'diff',GB,0,.30,1.15,.08,-1,0,.02,.03,pw=6,pair=False)
@@ -1159,10 +1169,11 @@ def sp_x(S,m):
     bumper_swept(S,'bumpr',.34,FLUSH,m['PA'],'r',stop=xr-wr-.06)
     cpatch(S,'grille',GB,0,.27,.78,.13,1,0,.024,.05,pw=4,taper=-.15,pair=False)
     cpatch(S,'bar',m['TR'],0,.27,.74,.010,1,0,.032,.01,pw=8,pair=False)
-    cpatch(S,'grille',GB,.66,.24,.14,.07,1,35,.022,.04,pw=4)
-    lampset(S,m,.55,.585,.22,.17,1,18,.012,.03,kw=.66,kh=.8,lsub=(.02,.02,.98,.98),lpw=2.,pw=2.6,hm=M('lgl',(.30,.31,.33),1,.25))
-    for a in(.8,-.8):cpatch(S,'drl',m['LH'],.572,.585,.012,.12,1,18,.024,.01,pw=8,lean=a)
-    cpatch(S,'lamp',m['LH'],.66,.40,.085,.085,1,30,.014,.03,pw=2.,sub=(.02,.02,.98,.98),bez=GB,bw=.012)
+    cpatch(S,'grille',GB,.68,.27,.10,.15,1,38,.022,.04,pw=4,taper=.3)
+    yl=.60;xl=X_(.36)
+    cpatch(S,'bezel',M('lgl',(.30,.31,.33),1,.25),yl,0,.30,.20,1,14,.010,.03,pw=2.6,pitch=52,xtop=xl,slant=-.15)
+    cpatch(S,'lamp',m['LH'],yl+.02,0,.165,.165,1,14,.016,.03,pw=2.,pitch=52,xtop=xl,sub=(.02,.02,.98,.98))
+    cpatch(S,'lamp',m['LH'],.33,0,.12,.12,1,6,.014,.03,pw=2.,pitch=40,xtop=X_(.13),sub=(.02,.02,.98,.98),bez=GB,bw=.014)
     cpatch(S,'lip',GB,0,.17,1.3,.03,1,0,.03,.02,pw=8,pair=False)
     cpatch(S,'bezel',GB,.60,.80,.32,.13,-1,25,.010,.02,pw=5)
     for a in(1.5,-1.5):cpatch(S,'tl',m['LT'],.60,.80,.016,.11,-1,25,.016,.01,pw=8,lean=a)
@@ -1270,7 +1281,7 @@ def light_bar(S,m,z,w,h,fwd=-1,y=0.,depth=.02,name='tl'):
     xs=surf(S,y,z,fwd)
     if xs is not None:
         w=min(w,2*flat_hw(S,z,fwd)-.04);lens_rect(name,xs,y,z,w,h,depth,m['LT'] if fwd<0 else m['LH'],fwd,None,.004,.008)
-def cpatch(S,name,mat,y,z,w,h,fwd=1,yaw=0.,proud=.008,depth=.025,pw=5.,taper=0.,slant=0.,lean=0.,sub=None,nr=48,rings=(1.,.94,.8,.6,.38,.18),obj=None,pair=True,bez=None,bw=.012,xat=None):
+def cpatch(S,name,mat,y,z,w,h,fwd=1,yaw=0.,proud=.008,depth=.025,pw=5.,taper=0.,slant=0.,lean=0.,sub=None,nr=48,rings=(1.,.94,.8,.6,.38,.18),obj=None,pair=True,bez=None,bw=.012,xat=None,pitch=0.,xtop=None):
     """panneau conforme (optique, calandre, prise d'air) : contour en superellipse (exposant pw ; taper = rétrécissement du haut,
     slant = pente du bas/haut selon u, lean = inclinaison des côtés) centré sur la caisse au point vu de face (y,z), projeté sur la
     surface le long de la direction d (lacet yaw en degrés vers l'extérieur, fwd = avant/arrière) puis décollé de proud selon la normale ;
@@ -1280,9 +1291,10 @@ def cpatch(S,name,mat,y,z,w,h,fwd=1,yaw=0.,proud=.008,depth=.025,pw=5.,taper=0.,
     ob=obj or S['body'];out=[]
     for sd in((1,-1) if pair else (1,)):
         yy=sd*y;a=math.radians(yaw)*sd
-        d=Vector((fwd*math.cos(a),math.sin(a),0.)).normalized();e1=Vector((0,0,1)).cross(d).normalized()
+        pc=math.radians(pitch);d=Vector((fwd*math.cos(a)*math.cos(pc),math.sin(a)*math.cos(pc),math.sin(pc))).normalized();e1=Vector((0,0,1)).cross(d).normalized()
         if fwd*sd<0 and pair:e1=-e1
-        hit=ob.ray_cast(Vector((fwd*9,yy,z)),Vector((-fwd,0,0))) if xat is None else ob.ray_cast(Vector((xat,sd*9,z)),Vector((0,-sd,0)))
+        e2=Vector((0,0,1)) if pitch==0 else (d.cross(e1).normalized() if d.cross(e1).z>0 else -d.cross(e1).normalized())
+        hit=ob.ray_cast(Vector((xtop,yy,6.)),Vector((0,0,-1))) if xtop is not None else ob.ray_cast(Vector((fwd*9,yy,z)),Vector((-fwd,0,0))) if xat is None else ob.ray_cast(Vector((xat,sd*9,z)),Vector((0,-sd,0)))
         if not hit[0]:continue
         Pc=hit[1]
         def outline(sc,ww,hh):
@@ -1294,7 +1306,7 @@ def cpatch(S,name,mat,y,z,w,h,fwd=1,yaw=0.,proud=.008,depth=.025,pw=5.,taper=0.,
                 pts.append((u*sc,v*sc))
             return pts
         def proj(u,v):
-            Q=Pc+e1*u+Vector((0,0,v))
+            Q=Pc+e1*u+e2*v
             ok,loc,nor,i=ob.ray_cast(Q+d*1.5,-d,distance=3.)
             if not ok:return None
             nor=Vector(nor)
@@ -1538,6 +1550,30 @@ def DR(L,rs):return [(round(L/2-b,4),round(L/2-a,4)) for a,b in rs]
 def DX(L,ds):return [round(L/2-d,4) for d in ds]
 def V2(L,W,**k):d=dict(L=L,W=W,cam=37,tz=.75);d.update(k);return d
 SHARP=('rc','sp','ht','wg','sd','mv','cy','x3','tg','dt','rr','rv')
+def _rmp(v,a,b):
+    t=min(1.,max(0.,(v-a)/(b-a)));return t
+def hood_rc(d,u):
+    """911 : ailes en tubes plus hautes que le capot, capot plat avec creux central rectangulaire devant le pare-brise"""
+    A=_rmp(d,.04,.42)*(1-.5*_rmp(d,1.0,1.5))
+    f=0. if u<.50 else (.085*math.sin(math.pi/2*_rmp(u,.50,.80)) if u<.80 else .085*(1-.5*_rmp(u,.80,1.)**1.6))
+    r=-.018*_rmp(d,.74,.80)*(1-_rmp(d,1.40,1.46)) if u<.28 else 0.
+    return A*f+r
+def hood_sp(d,u):
+    """A110 : nervure centrale en V qui s'élargit vers le pare-brise, galbes d'ailes au-dessus des phares"""
+    A=_rmp(d,.04,.40)*(1-.6*_rmp(d,.9,1.33))
+    f=0. if u<.56 else (.045*math.sin(math.pi/2*_rmp(u,.56,.78)) if u<.78 else .045*(1-.6*_rmp(u,.78,1.)**1.6))
+    us=.13+.30*_rmp(d,.10,1.33);sp=.032*_rmp(d,.10,.30)*(1-_rmp(u,us,us+.06))
+    return A*f+sp
+def hood_ht(d,u):
+    """Clio V : plateau central aux arêtes convergeant vers la calandre, gorge puis crête d'aile"""
+    up=.24+.40*_rmp(d,.12,1.10);k=_rmp(d,.10,.26)
+    pl=.030*(1-_rmp(u,up,up+.05));ch=-.012*math.sin(math.pi*_rmp(u,up+.05,.86)) if u>up+.05 else 0.
+    cr=.014*_rmp(u,.82,.90)*(1-.4*_rmp(u,.93,1.))
+    return k*(pl+ch+cr)
+def hood_wg(d,u):
+    """Passat B9 : capot coquille, bossage central tendu entre deux arêtes vives, épaule d'aile"""
+    uc=.44+.14*_rmp(d,.2,1.40);k=_rmp(d,.12,.30)
+    return k*(.028*(1-_rmp(u,uc,uc+.045))-.008*math.sin(math.pi*_rmp(u,uc+.045,.88))+.010*_rmp(u,.84,.90))
 def SPEC(id):
     S=SPEC0(id);S['id']=id
     if id in SHARP:
@@ -1617,8 +1653,8 @@ def SPEC0(id):
          beltx=DS(L,[(0,.68),(.30,.785),(1.0,.83),(1.6,.87),(2.4,.895),(3.2,.92),(3.9,.93),(4.519,.80)]),
          botx=DS(L,[(0,.26),(.12,.16),(.5,.13),(4.0,.15),(4.38,.24),(4.519,.32)]),
          widx=DS(L,[(0,.80),(.25,.87),(.95,.905),(1.6,.89),(2.5,.885),(3.25,.92),(3.75,.926),(4.25,.90),(4.519,.83)]),
-         roofw=.74,crown=.05,tuck=.07,shl=.04,endF=(.30,.88,.04,2.8),endR=(.25,.90,.04,3.2),hcam=-.07,hedge=.03,
-         seamsx=DX(L,[1.55,2.85]),sidex=DR(L,[(1.62,3.55)]),screenx=DR(L,[(1.50,2.22),(2.95,3.72)]),ghx=(L/2-3.7,L/2-1.52),roofx=L/2-2.6,gh0=.04,gh1=.30,extras=[rc_x])
+         roofw=.74,crown=.05,tuck=.07,shl=.04,endF=(.30,.88,.04,2.8),endR=(.25,.90,.04,3.2),hcam=-.02,hedge=.03,
+         seamsx=DX(L,[1.55,2.85]),sidex=DR(L,[(1.62,3.55)]),screenx=DR(L,[(1.50,2.22),(2.95,3.72)]),ghx=(L/2-3.7,L/2-1.52),roofx=L/2-2.6,gh0=.04,gh1=.30,hoodu=[.90,.80,.70,.60,.52,.50,.48,.40,.29,.27,.14,0.],hoodf=hood_rc,extras=[rc_x])
     if id=='sd':   # Dodge Challenger SRT Hellcat : muscle car, capot long et plat à bossage, calandre pleine largeur, ceinture haute
         L=5.027
         return V2(L,1.923,col=(.26,.07,.36),cam=36,tz=.68,flare=.025,lipw=.022,exl=.07,
@@ -1639,7 +1675,7 @@ def SPEC0(id):
          widx=DS(L,[(0,.79),(.25,.86),(.85,.895),(1.6,.885),(2.8,.89),(3.4,.899),(3.85,.87),(4.05,.80)]),
          crx=DS(L,[(0,.76),(1.2,.86),(3.0,.91),(4.05,.94)]),crd=.009,lod=DS(L,[(0,0),(1.2,0),(1.6,-.012),(2.8,-.012),(3.2,0),(4.05,0)]),
          roofw=.82,crown=.035,tuck=.05,shl=.04,endF=(.24,.90,.03,3.6),endR=(.18,.93,.025,4.0),hcam=.02,hedge=.03,
-         seamsx=DX(L,[1.15,2.15,3.05]),sidex=DR(L,[(1.18,2.12),(2.20,3.30)]),screenx=DR(L,[(1.10,2.02),(3.62,3.95)]),ghx=(L/2-3.9,L/2-1.12),roofx=L/2-2.5,extras=[ht_x])
+         seamsx=DX(L,[1.15,2.15,3.05]),sidex=DR(L,[(1.18,2.12),(2.20,3.30)]),screenx=DR(L,[(1.10,2.02),(3.62,3.95)]),ghx=(L/2-3.9,L/2-1.12),roofx=L/2-2.5,hoodu=[.90,.86,.82,.74,.66,.58,.50,.42,.34,.26,.13,0.],hoodf=hood_ht,extras=[ht_x])
     if id=='wg':   # Volkswagen Passat Variant (B9) : long break, capot long, pavillon fuyant, montant arrière incliné
         L=4.917
         return V2(L,1.852,col=(.40,.45,.52),cam=38,tz=.72,flare=.02,lipw=.022,exl=.07,
@@ -1649,7 +1685,7 @@ def SPEC0(id):
          widx=DS(L,[(0,.80),(.3,.88),(.95,.915),(2.0,.915),(3.4,.92),(4.1,.92),(4.7,.885),(4.917,.82)]),
          crx=DS(L,[(0,.80),(1.2,.89),(3.0,.92),(4.917,.95)]),crd=.009,
          roofw=.84,crown=.03,tuck=.05,shl=.035,endF=(.26,.90,.035,3.6),endR=(.18,.93,.03,4.0),hcam=.025,hedge=.03,
-         seamsx=DX(L,[1.45,2.50,3.55]),sidex=DR(L,[(1.50,2.45),(2.55,3.5),(3.62,4.45)]),screenx=DR(L,[(1.40,2.32),(4.70,4.86)]),ghx=(L/2-4.8,L/2-1.42),roofx=L/2-3.0,extras=[wg_x])
+         seamsx=DX(L,[1.45,2.50,3.55]),sidex=DR(L,[(1.50,2.45),(2.55,3.5),(3.62,4.45)]),screenx=DR(L,[(1.40,2.32),(4.70,4.86)]),ghx=(L/2-4.8,L/2-1.42),roofx=L/2-3.0,hoodu=[.90,.86,.80,.72,.64,.60,.56,.52,.48,.44,.22,0.],hoodf=hood_wg,extras=[wg_x])
     if id=='x4':   # Toyota Land Cruiser 70 (LC76, 2023) : break tôlé carré, capot à bossage, phares ronds, élargisseurs, portes arrière battantes
         L=4.91
         return V2(L,1.87,col=(.86,.86,.84),cam=37,tz=1.0,camh=1.9,flare=.02,lipw=.022,
@@ -1757,8 +1793,8 @@ def SPEC0(id):
          botx=DS(L,[(0,.25),(.12,.15),(.5,.135),(3.8,.15),(4.08,.24),(4.18,.32)]),
          widx=DS(L,[(0,.78),(.3,.85),(.86,.885),(1.5,.88),(2.3,.875),(3.2,.895),(3.75,.899),(4.0,.88),(4.18,.82)]),
          lod=DS(L,[(0,0),(1.15,0),(1.5,-.022),(2.6,-.028),(3.1,0),(4.18,0)]),crd=DS(L,[(0,0),(1.15,0),(1.5,-.01),(2.6,-.012),(3.1,0),(4.18,0)]),
-         roofw=.72,crown=.05,tuck=.07,shl=.045,endF=(.34,.82,.045,2.6),endR=(.26,.88,.04,3.0),hcam=-.045,hedge=.03,
-         seamsx=DX(L,[1.40,2.55]),sidex=DR(L,[(1.45,2.55),(2.62,3.0)]),screenx=DR(L,[(1.33,2.0),(2.80,3.55)]),ghx=(L/2-3.5,L/2-1.35),roofx=L/2-2.3,extras=[sp_x])
+         roofw=.72,crown=.05,tuck=.07,shl=.045,endF=(.34,.82,.045,2.6),endR=(.26,.88,.04,3.0),hcam=.0,hedge=.03,
+         seamsx=DX(L,[1.40,2.55]),sidex=DR(L,[(1.45,2.55),(2.62,3.0)]),screenx=DR(L,[(1.33,2.0),(2.80,3.55)]),ghx=(L/2-3.5,L/2-1.35),roofx=L/2-2.3,hoodu=[.90,.78,.68,.60,.56,.50,.42,.34,.26,.18,.09,0.],hoodf=hood_sp,extras=[sp_x])
     if id=='mk':   # Ford Bronco 4 portes : calandre noire pleine largeur avec phares ronds, ailes à repères, gros élargisseurs, roue sur le hayon
         L=4.811
         return V2(L,1.928,col=(.10,.30,.55),cam=37,tz=1.0,camh=1.9,loftL=4.55,loftX=.1305,flare=.02,lipw=.022,
