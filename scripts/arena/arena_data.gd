@@ -3,7 +3,7 @@ extends Resource
 ## Terrain précalculé d'une arène (généré par tools/gen_arenas.py, ne pas modifier à la main).
 ## Grilles rangées ligne par ligne, de -origin_z à +origin_z, chaque ligne de -origin_x à +origin_x.
 
-@export var kind := 0             ## 0 Stade, 1 Clairière, 2 Skatepark, 3 Dôme, 4 Stade XL, 5 Casse auto, 6 Parking
+@export var kind := 0             ## 0 Stade, 1 Clairière, 2 Skatepark, 3 Dôme, 4 Stade XL, 5 Casse auto, 6 Parking, 7 City (4 : ancien Stade XL, supprimé)
 @export var title := "Stade"
 @export var max_cars := 12
 @export var half_x := 75.0          ## demi-longueur de l'arène (m)

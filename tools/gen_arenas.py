@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Précalcule les terrains des 7 arènes (hauteur, boue, goudron) et les écrit en ressources Godot.
+"""Précalcule les terrains des arènes (hauteur, boue, goudron) et les écrit en ressources Godot.
 
 Usage :
     python3 tools/gen_arenas.py          (depuis la racine du projet)
@@ -14,9 +14,10 @@ Arènes (numéro ARN du jeu web) :
     1 clairiere  cercle de 64 m de rayon, sol plat (pas de virage), goudron et terre
     2 skatepark  tout en béton : ponts sur remblais, cuvettes, spines, funbox, tremplins
     3 dome       arène couverte, terre battue, virage relevé raide
-    4 stade_xl   le Stade agrandi 1,6 fois (jusqu'à 20 voitures)
+    4 (stade_xl, supprimé : le numéro reste réservé)
     5 casse      casse auto : terre battue, talus bas, buttes (les piles d'épaves sont posées par le jeu)
     6 parking    dalle de béton plate, deux niveaux surélevés sur piliers avec leurs rampes, tremplins
+    7 city       place de centre-ville : pavés au centre, chaussée en asphalte autour, tremplins
 """
 import sys
 from pathlib import Path
@@ -55,8 +56,8 @@ def fbm(x, y):
     return vnoise(x, y) * .55 + vnoise(x * 2.1 + 7.3, y * 2.1 + 3.1) * .28 + vnoise(x * 4.3 + 11.7, y * 4.3 + 5.9) * .17
 
 
-NAMES = ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking"]
-TITLES = ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking"]
+NAMES = ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking", "city"]
+TITLES = ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking", "City"]
 
 
 class ArenaDef:
@@ -64,21 +65,23 @@ class ArenaDef:
         self.arn = arn
         self.name = NAMES[arn]
         A2, A3, A4, XL = arn == 1, arn == 2, arn == 3, arn == 4
-        A5, A6 = arn == 5, arn == 6
+        A5, A6, A7 = arn == 5, arn == 6, arn == 7
+        self.A7 = A7
         self.A2, self.A3, self.A4, self.A5, self.A6 = A2, A3, A4, A5, A6
-        self.SK = SK = A3 or A6        # tout en béton, avec des ponts
+        self.SK = SK = A3 or A6 or A7  # sol dur partout (béton, asphalte, pavés)
         self.DIRT = DIRT = A4 or A5    # terre battue
         self.AS = AS = 1.6 if XL else 1.0
-        self.AX = [75, 64, 92, 66, 120, 78, 84][arn]
-        self.AZ = [50, 64, 61, 44, 80, 54, 54][arn]
-        self.AR = [21, 64, 26, 24, 34, 18, 12][arn]
+        PS = .85 if A5 else AS         # échelle des positions (Casse auto réduite de 15 %)
+        self.AX = [75, 64, 92, 66, 120, 66, 71, 66][arn]
+        self.AZ = [50, 64, 61, 44, 80, 46, 46, 44][arn]
+        self.AR = [21, 64, 26, 24, 34, 15, 10, 8][arn]
         self.MAXC = 20 if XL else 12
-        self.BANK = 0 if (A2 or A6) else 4.6 if A3 else 3.3 if A4 else 1.4 if A5 else 2.6
+        self.BANK = 0 if (A2 or A6 or A7) else 4.6 if A3 else 3.3 if A4 else 1.4 if A5 else 2.6
         self.TZ = [] if (A2 or SK or DIRT) else [[v * AS for v in t] for t in [[0, 0, 15, 9.5, 4], [10, 33, 30, 3.5, 2], [-10, -33, 30, 3.5, 2]]]
         if A4:
             self.MOUNDS = [[-28, -13, 7, 7, .9], [28, 13, 7, 7, .9], [-18, 21, 5.6, 8, .7], [18, -21, 5.6, 8, .7], [-46, 8, 6, 6, .75], [46, -8, 6, 6, .75]]
         elif A5:
-            self.MOUNDS = [[-50, 26, 7, 7, .85], [50, -26, 7, 7, .85], [8, -4, 6, 8, .6], [-8, 4, 6, 8, .6], [40, 30, 6, 6, .7], [-40, -30, 6, 6, .7]]
+            self.MOUNDS = [[-42.5, 22, 7, 7, .85], [42.5, -22, 7, 7, .85], [6.8, -3.4, 6, 8, .6], [-6.8, 3.4, 6, 8, .6], [34, 25.5, 6, 6, .7], [-34, -25.5, 6, 6, .7]]
         elif A2:
             self.MOUNDS = [[29.4, 17, 7, 7, .9], [0, 34, 7, 7, .8], [-29.4, 17, 7, 7, .9], [-29.4, -17, 7, 7, .8], [0, -34, 7, 7, .9], [29.4, -17, 7, 7, .8]]
         else:
@@ -88,15 +91,15 @@ class ArenaDef:
         if A2:
             self.WASH = [[-6, -47], [0, -47], [6, -47], [-6, 47], [0, 47], [6, 47]]
         else:
-            self.WASH = [[w[0] * AS, w[1] * AS] for w in [[-6, -19], [0, -19], [6, -19], [-6, 19], [0, 19], [6, 19]]]
-        self.RAMPS = [[12, -44, 1], [-12, 44, -1]] if A3 else [[-40, 0, 1], [40, 0, -1]] if A6 else [[-46 * AS, -4 * AS, 1], [46 * AS, 4 * AS, -1]]
+            self.WASH = [[w[0] * PS, w[1] * PS] for w in [[-6, -19], [0, -19], [6, -19], [-6, 19], [0, 19], [6, 19]]]
+        self.RAMPS = [[12, -44, 1], [-12, 44, -1]] if A3 else [[-34, 0, 1], [34, 0, -1]] if A6 else [[-26, 0, 1], [26, 0, -1]] if A7 else [[-46 * PS, -4 * PS, 1], [46 * PS, 4 * PS, -1]]
         # Skatepark : ponts (avec un tablier sous lequel on passe), cuvettes, funbox, spines.
         self.BRIDGES = [dict(ax='x', o=0, c=0, H=5, w2=4.5, sw=4, dl=26, tl=8, rl=22, pil=[-13, 0, 13]),
                         dict(ax='z', o=0, c=76, H=4.2, w2=4, sw=3, dl=18, tl=6, rl=18, pil=[-9, 0, 9]),
                         dict(ax='z', o=0, c=-76, H=4.2, w2=4, sw=3, dl=18, tl=6, rl=18, pil=[-9, 0, 9])] if A3 else [
                         # Parking : deux niveaux surélevés le long de l'arène, sur piliers
-                        dict(ax='x', o=0, c=22, H=4.2, w2=5.5, sw=3, dl=20, tl=6, rl=20, pil=[-14, -5, 5, 14]),
-                        dict(ax='x', o=0, c=-22, H=4.2, w2=5.5, sw=3, dl=20, tl=6, rl=20, pil=[-14, -5, 5, 14])] if A6 else []
+                        dict(ax='x', o=0, c=15, H=4.2, w2=5.5, sw=3, dl=17, tl=5, rl=18, pil=[-12, -4, 4, 12]),
+                        dict(ax='x', o=0, c=-15, H=4.2, w2=5.5, sw=3, dl=17, tl=5, rl=18, pil=[-12, -4, 4, 12])] if A6 else []
         self.BOWLS = [[-40, -30, 13, 3.2], [40, 30, 13, 3.2]] if A3 else []
         self.BOXES = [[-40, 30, 5, 3, 2.1, 5], [40, -30, 5, 3, 2.1, 5]] if A3 else []
         self.SPINES = [[0, 26, 24, 2.2], [0, -26, 24, 2.2]] if A3 else []
@@ -262,7 +265,7 @@ def main():
     root = Path(__file__).resolve().parent.parent
     out = root / "assets" / "arenas"
     out.mkdir(parents=True, exist_ok=True)
-    for arn in ([int(a) for a in sys.argv[1:]] or range(len(NAMES))):
+    for arn in ([int(a) for a in sys.argv[1:]] or [0, 1, 2, 3, 5, 6, 7]):
         arena = ArenaDef(arn)
         g = arena.grids()
         write_tres(arena, g, out / (arena.name + ".tres"))

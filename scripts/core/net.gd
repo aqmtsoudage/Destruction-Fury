@@ -218,7 +218,7 @@ func send_info() -> void:
 
 
 func _read_cfg() -> void:
-	var ar := clampi(int(SaveGame.pref("arena")), 0, 4)
+	var ar := Arena.valid(int(SaveGame.pref("arena")))
 	cfg = {"md": SaveGame.pref("mode"), "ar": ar, "df": SaveGame.pref("difficulty"),
 		"bots": clampi(int(SaveGame.pref("mpbots")), 0, max_cars(ar) - 1)}
 

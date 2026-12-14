@@ -13,8 +13,8 @@ extends Node3D
 ## flashs et confettis du public (pyrotechnie : scripts/fx/pyro.gd).
 
 const NC := 16              # points par quart de virage dans les anneaux des tribunes
-const D0 := 3.2             # distance entre le bord de l'arène et le pied des gradins (m)
-const TD := 1.4             # profondeur d'un gradin (m)
+var D0 := 3.2               # distance entre le bord de l'arène et le pied des gradins (m)
+var TD := 1.4               # profondeur d'un gradin (m)
 
 var arena: Arena
 var d: ArenaData
@@ -99,6 +99,13 @@ func _init(p_arena: Arena) -> void:
 	NT = 21 if AS > 1.0 else 13
 	TR = 0.95 if kind == Arena.DOME else 0.8
 	H0 = BANK + 1.7
+	if kind == Arena.CITY:
+		# Pas de tribunes : le public est debout sur le trottoir, derrière la barrière.
+		D0 = 1.2
+		TD = 1.1
+		NT = 4
+		TR = 0.12
+		H0 = 0.18
 	DB = D0 + NT * TD
 	HB = H0 + (NT - 1) * TR
 	RB = HB + 4.6
@@ -108,16 +115,21 @@ func _init(p_arena: Arena) -> void:
 
 
 func _ready() -> void:
+	var city := kind == Arena.CITY
 	_build_stands()
-	_build_roof()
+	if city:
+		_build_city()
+	else:
+		_build_roof()
 	if kind == Arena.DOME:
 		_build_dome()
 	_build_crowd()
-	if hq:
+	if hq and not city:
 		_build_flags()
 	_build_lights()
-	_build_signs()
-	_build_tires()
+	if not city:
+		_build_signs()
+		_build_tires()
 	_build_outskirts()
 	_build_trees()
 	if kind == Arena.CLAIRIERE:
@@ -507,6 +519,8 @@ func _build_stands() -> void:
 			rs.append([[dd + TD, h], [dd + TD, h + TR]])
 	sweep(tr, sm(0x323845, 0.85), 4.0, true)
 	sweep(rs, sm(0x5e5852, 0.9), 4.0, true)
+	if kind == Arena.CITY:
+		return
 	# Mur du fond.
 	sweep([[[DB, HB], [DB, HB + 1.3]], [[DB, HB + 1.3], [DB + 0.5, HB + 1.3]], [[DB + 0.5, HB + 1.3], [DB + 0.5, OY]]],
 		sm(0x4b4038, 0.9), 4.0, true)
@@ -860,7 +874,7 @@ func _build_crowd() -> void:
 			var p := ring_at(r, here, j)
 			if _north_cut(p[3]):
 				continue
-			var up := 1.45 if rng.randf() < 0.3 else 1.0
+			var up := 1.45 if (rng.randf() < 0.3 or kind == Arena.CITY) else 1.0
 			var yaw := atan2(-float(p[2]), -float(p[3])) + rng.randf_range(-0.3, 0.3)
 			var pos := Vector3(float(p[0]) + rng.randf_range(-0.1, 0.1), h + 0.3 * up + 0.02, float(p[1]) + rng.randf_range(-0.1, 0.1))
 			var b := Basis(Vector3.UP, yaw).scaled_local(Vector3(rng.randf_range(0.9, 1.1), up, 1.0))
@@ -1044,12 +1058,91 @@ func _build_tires() -> void:
 					i += 1
 
 
+# ---------------------------------------------------------------- City
+
+## City : rue autour de la place, immeubles en pierre sur les quatre côtés (façade
+## tools/gen_city_facade.py, spectateurs aux fenêtres, toit d'ardoise), voitures de police
+## garées dans la rue, gyrophare allumé.
+func _build_city() -> void:
+	var street := 8.0
+	var dep := 12.0
+	var bh := 20.0
+	var d0 := DB + street
+	sweep([[[DB, HB], [DB, 0.03]], [[DB, 0.03], [d0 + dep + 6.0, 0.03]]], grime(0x39393b, 0.9, 0.3, 0.35, 0.5), 8.0)
+	var stone := mat(0xd6c4a0, 0.9, 0.0, false)
+	var slate := mat(0x3a4048, 0.6, 0.1, false)
+	var body := StaticBody3D.new()
+	body.name = "Immeubles"
+	add_child(body)
+	# [centre x, centre z, longueur, angle de la façade]
+	var blocks := [[0.0, AZ + d0, 2.0 * (AX - 4.0), PI], [0.0, -(AZ + d0), 2.0 * (AX - 4.0), 0.0],
+		[AX + d0, 0.0, 2.0 * (AZ - 4.0), -PI * 0.5], [-(AX + d0), 0.0, 2.0 * (AZ - 4.0), PI * 0.5]]
+	for b in blocks:
+		var ln: float = b[2]
+		var rot := Basis(Vector3.UP, b[3])
+		var face := Vector3(b[0], 0.0, b[1])
+		var back := rot * Vector3(0.0, 0.0, -dep * 0.5)
+		for part in [[Vector3(ln, bh, dep), bh * 0.5, stone], [Vector3(ln - 1.2, 2.6, dep - 1.2), bh + 1.3, slate]]:
+			var bm := BoxMesh.new()
+			bm.size = part[0]
+			var mi := MeshInstance3D.new()
+			mi.mesh = bm
+			mi.material_override = part[2]
+			mi.transform = Transform3D(rot, face + back + Vector3(0.0, part[1], 0.0))
+			add_child(mi)
+		var fm := std()
+		fm.albedo_texture = load("res://assets/textures/fac_stone_a.jpg")
+		fm.roughness = 0.9
+		fm.uv1_scale = Vector3(ln / 16.0, 1.0, 1.0)
+		fm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		fm.emission_enabled = true
+		fm.emission_texture = load("res://assets/textures/fac_stone_e.jpg")
+		fm.emission_energy_multiplier = 1.1 if Weather.night else 0.0
+		_town_mats.append(fm)
+		var q := QuadMesh.new()
+		q.size = Vector2(ln, bh)
+		var qi := MeshInstance3D.new()
+		qi.mesh = q
+		qi.material_override = fm
+		qi.transform = Transform3D(rot, face + rot * Vector3(0.0, bh * 0.5, 0.04))
+		add_child(qi)
+		var cs := CollisionShape3D.new()
+		var shp := BoxShape3D.new()
+		shp.size = Vector3(ln, bh, dep)
+		cs.shape = shp
+		cs.transform = Transform3D(rot, face + back + Vector3(0.0, bh * 0.5, 0.0))
+		body.add_child(cs)
+	# Police : 10 voitures blanches à bande bleue le long de la rue.
+	var r := ring(DB + 4.0)
+	var tot: float = r[r.size() - 1][4]
+	var j := [0]
+	var n := 10
+	var pcm := std()
+	pcm.vertex_color_use_as_albedo = true
+	pcm.roughness = 0.35
+	pcm.metallic = 0.3
+	var cars := _multimesh(_parked_car_mesh(), pcm, n, true)
+	var band := _multimesh(BoxMesh.new(), mat(0x1a3f9c, 0.5, 0.1, false), n)
+	var gm := ShaderMaterial.new()
+	gm.shader = preload("res://shaders/gyro.gdshader")
+	var bar := _multimesh(BoxMesh.new(), gm, n)
+	for k in n:
+		var p := ring_at(r, (k + 0.5) / n * tot, j)
+		var yaw := atan2(-float(p[3]), float(p[2]))
+		var bs := Basis(Vector3.UP, yaw)
+		var o := Vector3(p[0], 0.05, p[1])
+		cars.set_instance_transform(k, Transform3D(bs, o))
+		cars.set_instance_color(k, srgb(0xf2f2f2))
+		band.set_instance_transform(k, Transform3D(bs.scaled_local(Vector3(1.84, 0.18, 3.0)), o + Vector3(0.0, 0.62, 0.0)))
+		bar.set_instance_transform(k, Transform3D(bs.scaled_local(Vector3(1.1, 0.14, 0.3)), o + bs * Vector3(0.0, 1.42, -0.25)))
+
+
 # ---------------------------------------------------------------- alentours
 
 func _build_outskirts() -> void:
-	var city := kind == Arena.SKATEPARK or kind == Arena.DOME or kind == Arena.PARKING
+	var city := kind == Arena.SKATEPARK or kind == Arena.DOME or kind == Arena.PARKING or kind == Arena.CITY
 	var vil := kind == Arena.CLAIRIERE
-	var SD := DB + (21.0 if kind == Arena.DOME else 2.5)
+	var SD := DB + (21.0 if kind == Arena.DOME else 24.0 if kind == Arena.CITY else 2.5)
 
 	# Sol autour de l'arène.
 	var outer := PlaneMesh.new()

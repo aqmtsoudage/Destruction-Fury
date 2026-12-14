@@ -3,7 +3,7 @@ extends Node3D
 ## Arène : sol (maillage + collision) construit à partir d'un terrain précalculé (ArenaData),
 ## mur d'enceinte, structures du Skatepark, puis décor et public (ArenaDecor) et accessoires
 ## (bottes de paille et plots, ArenaProps).
-## Les 7 arènes : Stade, Clairière, Skatepark, Dôme, Stade XL, Casse auto, Parking
+## Les 7 arènes : Stade, Clairière, Skatepark, Dôme, Casse auto, Parking, City
 ## (assets/arenas/*.tres, générés par tools/gen_arenas.py).
 ##
 ## Le jeu interroge l'arène avec : height_at(x, z), mud_at(x, z), tar_at(x, z), sdf(x, z),
@@ -14,9 +14,12 @@ extends Node3D
 const WALL_H := 1.0         # hauteur du mur au-dessus du virage relevé (m)
 const WALL_COL_H := 6.0     # hauteur du mur invisible qui retient les voitures qui sautent (m)
 
-const FILES := ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking"]
-const TITLES := ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking"]
-enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING }
+const FILES := ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking", "city"]
+const TITLES := ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking", "City"]
+enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING, CITY }
+## Arènes proposées dans les menus. Le Stade XL (4) a été supprimé : son numéro reste réservé
+## pour ne pas décaler les autres (sauvegardes, multijoueur).
+const KINDS := [STADE, CLAIRIERE, SKATEPARK, DOME, CASSE, PARKING, CITY]
 
 ## Ponts du Skatepark (mêmes valeurs que tools/gen_arenas.py) : axe, décalage, centre, hauteur du
 ## tablier H, demi-largeur w2, talus sw, demi-longueur du tablier dl, piles.
@@ -28,15 +31,15 @@ const BRIDGES := [
 
 ## Niveaux surélevés du Parking (mêmes valeurs que tools/gen_arenas.py).
 const PARK_BRIDGES := [
-	{"ax": "x", "o": 0.0, "c": 22.0, "H": 4.2, "w2": 5.5, "dl": 20.0, "pil": [-14.0, -5.0, 5.0, 14.0]},
-	{"ax": "x", "o": 0.0, "c": -22.0, "H": 4.2, "w2": 5.5, "dl": 20.0, "pil": [-14.0, -5.0, 5.0, 14.0]},
+	{"ax": "x", "o": 0.0, "c": 15.0, "H": 4.2, "w2": 5.5, "dl": 17.0, "pil": [-12.0, -4.0, 4.0, 12.0]},
+	{"ax": "x", "o": 0.0, "c": -15.0, "H": 4.2, "w2": 5.5, "dl": 17.0, "pil": [-12.0, -4.0, 4.0, 12.0]},
 ]
 
 ## Piles d'épaves de la Casse auto : [x, z, angle, nombre d'épaves empilées].
 const STACKS := [
-	[-20.0, -14.0, 0.3, 3], [20.0, 14.0, 0.3, 3], [-20.0, 16.0, -0.5, 2], [20.0, -16.0, -0.5, 2],
-	[0.0, -24.0, 1.57, 3], [0.0, 24.0, 1.57, 3], [-36.0, 9.0, 1.2, 2], [36.0, -9.0, 1.2, 2],
-	[-64.0, 20.0, 0.0, 3], [64.0, -20.0, 0.0, 3], [-30.0, -42.0, 0.0, 2], [30.0, 42.0, 0.0, 2],
+	[-17.0, -11.9, 0.3, 3], [17.0, 11.9, 0.3, 3], [-17.0, 13.6, -0.5, 2], [17.0, -13.6, -0.5, 2],
+	[0.0, -20.4, 1.57, 3], [0.0, 20.4, 1.57, 3], [-30.6, 7.65, 1.2, 2], [30.6, -7.65, 1.2, 2],
+	[-54.4, 17.0, 0.0, 3], [54.4, -17.0, 0.0, 3], [-25.5, -35.7, 0.0, 2], [25.5, 35.7, 0.0, 2],
 ]
 const STACK_H := 0.78       # hauteur d'une épave aplatie (m)
 
@@ -54,9 +57,14 @@ var grass: ArenaGrass
 var ground_body: StaticBody3D   # collision du sol (les roues s'enfoncent dans les ornières)
 
 
-## Choisit l'arène (0 à 6). À appeler avant add_child().
+## Numéro d'arène valide : le Stade remplace un numéro inconnu ou le Stade XL supprimé.
+static func valid(k: int) -> int:
+	return k if KINDS.has(k) else STADE
+
+
+## Choisit l'arène. À appeler avant add_child().
 func setup(p_kind: int) -> void:
-	kind = clampi(p_kind, 0, FILES.size() - 1)
+	kind = valid(p_kind)
 	bridges = BRIDGES if kind == SKATEPARK else PARK_BRIDGES if kind == PARKING else []
 	data = load("res://assets/arenas/%s.tres" % FILES[kind])
 	name = TITLES[kind]
@@ -312,6 +320,9 @@ func _build_wall() -> void:
 	# Couleurs linéaires du jeu web (C3(0xb12a1d) et C3(0xd9d4c8)).
 	var red := Color.hex(0xb12a1dff).srgb_to_linear()
 	var white := Color.hex(0xd9d4c8ff).srgb_to_linear()
+	if kind == CITY:        # barrières de ville grises et blanches
+		red = Color.hex(0x7f8488ff).srgb_to_linear()
+		white = Color.hex(0xe8e6e0ff).srgb_to_linear()
 	for i in pts.size():
 		var p0 := pts[i]
 		var p1 := pts[(i + 1) % pts.size()]
@@ -442,9 +453,9 @@ func _build_stacks() -> void:
 	add_child(mi)
 
 
-## Tout en béton (Skatepark, Parking) : ni herbe, ni boue, ni cailloux.
+## Sol dur partout (Skatepark, Parking, City) : ni herbe, ni boue, ni cailloux.
 func is_concrete() -> bool:
-	return kind == SKATEPARK or kind == PARKING
+	return kind == SKATEPARK or kind == PARKING or kind == CITY
 
 
 ## Terre battue (Dôme, Casse auto).
