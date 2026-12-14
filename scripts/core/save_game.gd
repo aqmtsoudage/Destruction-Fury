@@ -36,6 +36,7 @@ static func load_game() -> void:
 		for k in data:
 			if (d as Dictionary).get(k) is Dictionary:
 				(data[k] as Dictionary).merge(d[k], true)
+	Quality.mac_low_fix(data["quality"])
 
 
 static func save() -> void:

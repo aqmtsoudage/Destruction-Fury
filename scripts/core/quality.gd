@@ -14,6 +14,9 @@ const PRESETS := [
 	{"mat": 2, "res": 100, "sh": 5, "rf": 1, "gr": 70, "cr": 100, "dc": 100, "pt": 100, "li": 2, "tx": 2, "lod": 2},
 	{"mat": 3, "res": 100, "sh": 5, "rf": 2, "gr": 100, "cr": 100, "dc": 100, "pt": 100, "li": 2, "tx": 3, "lod": 1},
 ]
+## Low sur Mac Intel (Iris intégrée, double cœur, rendu Compatibilité) : sans ombres, moins de
+## public, de décors et de particules, vue éloignée très légère (10 à 15 images/s avec le Low commun).
+const MAC_LOW := {"mat": 0, "res": 60, "sh": 0, "rf": 0, "gr": 0, "cr": 20, "dc": 20, "pt": 25, "li": 0, "tx": 0, "lod": 4}
 const SHADOW_SIZES := [0, 512, 1024, 2048, 3072, 4096]
 
 ## Curseurs du menu : [clé, nom, min, max, pas, textes des valeurs (vide = pourcentage)].
@@ -48,7 +51,19 @@ static func default_preset() -> int:
 
 
 static func preset(i: int) -> Dictionary:
+	if i <= 0 and OS.has_feature("mac_intel"):
+		return MAC_LOW.duplicate()
 	return (PRESETS[clampi(i, 0, 3)] as Dictionary).duplicate()
+
+
+## Mac Intel : une sauvegarde restée sur le Low commun passe au Low du Mac Intel (MAC_LOW).
+static func mac_low_fix(q: Dictionary) -> void:
+	if not OS.has_feature("mac_intel"):
+		return
+	for k in PRESETS[0]:
+		if int(q.get(k, -1)) != int(PRESETS[0][k]):
+			return
+	q.merge(MAC_LOW, true)
 
 
 static func data() -> Dictionary:
@@ -94,8 +109,9 @@ static func use_preset(i: int) -> void:
 static func preset_index() -> int:
 	for i in PRESETS.size():
 		var same := true
-		for k in PRESETS[i]:
-			if value(k) != int(PRESETS[i][k]):
+		var p := preset(i)
+		for k in p:
+			if value(k) != int(p[k]):
 				same = false
 		if same:
 			return i
@@ -201,6 +217,9 @@ static func apply_viewport(vp: Viewport, sun: DirectionalLight3D) -> void:
 	_cache()
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = res_scale()
+	# Mac Intel : modèles simplifiés (niveaux de détail des .glb) dès qu'un détail fait moins de 4 pixels.
+	if OS.has_feature("mac_intel"):
+		vp.mesh_lod_threshold = 4.0
 	# Anticrénelage : MSAA 4x partout sauf en Low sur ordinateur (jeu web) ; au tactile toujours (bords nets
 	# de la carrosserie et des gradins, que la 3D soit rendue à 2 pixels CSS).
 	vp.msaa_3d = Viewport.MSAA_DISABLED if (level() == 0 and not touch) else Viewport.MSAA_4X

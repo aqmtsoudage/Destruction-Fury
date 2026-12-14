@@ -188,40 +188,60 @@ func sdf_normal(x: float, z: float) -> Vector2:
 
 # ---------------------------------------------------------------- construction
 
+## Indices des points de hauteur gardés pour le maillage du sol : un sur stp, le dernier toujours.
+static func _ground_samples(count: int, stp: int) -> PackedInt32Array:
+	var r := PackedInt32Array()
+	var i := 0
+	while i < count - 1:
+		r.append(i)
+		i += stp
+	r.append(count - 1)
+	return r
+
+
 func _build_ground() -> void:
 	var hw := data.height_x
 	var hh := data.height_z
 	var hgt := data.height
-	var n := hw * hh
+	# Mac Intel : un point sur deux (maille de 1 m, 4 fois moins de triangles) ; la collision
+	# (HeightMapShape3D) garde tous les points.
+	var stp := 2 if OS.has_feature("mac_intel") else 1
+	var xs := _ground_samples(hw, stp)
+	var zs := _ground_samples(hh, stp)
+	var sw := xs.size()
+	var sh := zs.size()
+	var n := sw * sh
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	verts.resize(n)
 	norms.resize(n)
 	var step := 1.0 / data.height_res
-	for j in hh:
+	for jj in sh:
+		var j := zs[jj]
 		var z := j * step - data.origin_z
-		for i in hw:
+		for ii in sw:
+			var i := xs[ii]
 			var k := j * hw + i
 			var x := i * step - data.origin_x
-			verts[k] = Vector3(x, hgt[k], z)
+			verts[jj * sw + ii] = Vector3(x, hgt[k], z)
 			var hl := hgt[k - 1] if i > 0 else hgt[k]
 			var hr := hgt[k + 1] if i < hw - 1 else hgt[k]
 			var hd := hgt[k - hw] if j > 0 else hgt[k]
 			var hu := hgt[k + hw] if j < hh - 1 else hgt[k]
-			norms[k] = Vector3(hl - hr, 2.0 * step, hd - hu).normalized()
+			norms[jj * sw + ii] = Vector3(hl - hr, 2.0 * step, hd - hu).normalized()
 	var idx := PackedInt32Array()
-	idx.resize((hw - 1) * (hh - 1) * 6)
+	idx.resize((sw - 1) * (sh - 1) * 6)
 	var t := 0
-	for j in hh - 1:
-		for i in hw - 1:
-			var a := j * hw + i
+	for j in sh - 1:
+		for i in sw - 1:
+			var a := j * sw + i
 			# Godot affiche les faces dont les sommets tournent dans le sens horaire.
 			idx[t] = a
 			idx[t + 1] = a + 1
-			idx[t + 2] = a + hw
+			idx[t + 2] = a + sw
 			idx[t + 3] = a + 1
-			idx[t + 4] = a + hw + 1
-			idx[t + 5] = a + hw
+			idx[t + 4] = a + sw + 1
+			idx[t + 5] = a + sw
 			t += 6
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
