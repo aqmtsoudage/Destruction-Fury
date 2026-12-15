@@ -24,6 +24,42 @@ from pathlib import Path
 
 LAMP_TEX = {"head": "lamp_head.jpg", "tail": "lamp_tail.jpg"}
 
+# Les véhicules sont agrandis de 38 % par rapport à leurs cotes réelles : à l'échelle exacte, ils font voitures
+# télécommandées à côté des tribunes. Même facteur que VSC du jeu web (docs/index.html) et que
+# VehicleTypes.SCALE (scripts/data/vehicle_types.gd). Le cars.json reste aux cotes réelles.
+SCALE = 1.38
+# Champs de l'en-tête exprimés en mètres (le reste : identifiants, seuils, matériaux, décalages binaires).
+METRIC = ("L", "W", "wx", "axles", "roof", "hood", "fz", "door", "L2", "zWF", "zWR", "eng", "exh",
+          "seams", "belt", "hz", "tz", "side", "bot")
+
+
+def scaled(x, k):
+    if isinstance(x, list):
+        return [scaled(y, k) for y in x]
+    if isinstance(x, (int, float)) and not isinstance(x, bool):
+        return x * k
+    return x
+
+
+def scale_header(v, k):
+    """copie de l'en-tête d'un véhicule avec ses mesures multipliées par k (sommets : read_group)"""
+    v = dict(v)
+    for f in METRIC:
+        if v.get(f) is not None:
+            v[f] = scaled(v[f], k)
+    if v.get("cab"):
+        v["cab"] = {f: (x * k if f in ("w", "yb", "yt", "zf", "rf") and x is not None else x) for f, x in v["cab"].items()}
+    groups = []
+    for grp in v["groups"]:
+        grp = dict(grp)
+        if grp.get("p") is not None:
+            grp["p"] = scaled(grp["p"], k)
+        if grp.get("r") is not None:
+            grp["r"] = grp["r"] * k
+        groups.append(grp)
+    v["groups"] = groups
+    return v
+
 
 def load_dfv(path):
     d = json.loads(Path(path).read_text())
@@ -37,10 +73,10 @@ def load_dfv(path):
     return raw, head["v"]
 
 
-def read_group(raw, base, g):
+def read_group(raw, base, g, k=1.0):
     nv, ni = g["nv"], g["ni"]
     p = struct.unpack_from("<%dh" % (nv * 3), raw, base + g["op"])
-    pos = [c / 2048.0 for c in p]
+    pos = [c * k / 2048.0 for c in p]
     nor = None
     if g.get("on") is not None:
         n = struct.unpack_from("<%db" % (nv * 3), raw, base + g["on"])
@@ -132,7 +168,8 @@ def aabb(pos, off=(0, 0, 0)):
             max(xs) + off[0], max(ys) + off[1], max(zs) + off[2]]
 
 
-def convert(raw, v, tex_dir, out_dir):
+def convert(raw, v, tex_dir, out_dir, sc=SCALE):
+    v = scale_header(v, sc)
     g = Glb()
     mats = dict(v.get("mats", {}))
     mat_index, materials, images, textures = {}, [], [], []
@@ -165,7 +202,7 @@ def convert(raw, v, tex_dir, out_dir):
     parts = {}
     count = {}
     for grp in v["groups"]:
-        pos, nor, uv, occ, idx = read_group(raw, base, grp)
+        pos, nor, uv, occ, idx = read_group(raw, base, grp, sc)
         attrs = {"POSITION": g.floats(pos, 3, "VEC3", True), "NORMAL": g.floats(nor, 3, "VEC3")}
         if uv:
             attrs["TEXCOORD_0"] = g.floats(uv, 2, "VEC2")
