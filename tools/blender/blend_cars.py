@@ -2048,12 +2048,12 @@ def tw_x(S,m):
         prism_y('flap',Pk if sy>0 else Pk,sy*1.06,sy*1.215,PA)
         box('flap',.02,.14,.35,(X_(1.39),sy*1.13,.45),TR,.004,seg=1)
     # ================= vitrages, montants, ouvrants, poignées
-    cpatch(S,'glassw',GL,0,0,1.74,.80,1,0,.004,.012,pw=10,taper=.08,pitch=56,xtop=X_(1.95),pair=False,bez=GB,bw=.03,nr=72)
+    cpatch(S,'glassw',GL,0,0,1.80,.78,1,0,.004,.012,pw=10,taper=.07,pitch=56,xtop=X_(1.625),pair=False,bez=GB,bw=.03,nr=72)
     side_glass(S,'glassd',GL,[(1.57,1.645),(1.86,1.705),(2.355,1.72),(2.36,2.17),(1.99,2.21),(1.73,1.98)],r=[.03,.08,.03,.05,.05,.03],bez=GB,bw=.016)
     cpatch(S,'glassr',GL,0,1.97,1.30,.36,-1,0,.004,.012,pw=10,pair=False,bez=GB,bw=.02,nr=72)
     seam_side(S,[(1.30,.84),(1.30,1.68)],w=.007);seam_side(S,[(2.53,.84),(2.53,2.15)],w=.007);seam_side(S,[(1.30,.845),(2.53,.845)],w=.007)
     handles_all(S,m,[X_(2.35)],1.21,CH,ln=.18)
-    wipers(S,m,2,X_(1.33),.70)
+    wipers(S,m,2,X_(1.37),.70)
     for sy in(1,-1):
         # rétroviseurs de remorquage : bras tubulaires sur la porte, grand miroir et grand-angle
         a0=(X_(1.40),sy*1.03,2.10);a1=(X_(1.49),sy*1.24,2.10);a2=(X_(1.49),sy*1.24,1.66);a3=(X_(1.40),sy*1.03,1.70)
