@@ -1732,8 +1732,8 @@ def rim_dp(x,y,r,wd,side,r0,dark):
     cyl('face',r0*.62,.016,(x,yd-side*.004,r),(math.pi/2,0,0),ST,48)                                                   # voile plat
     for k in range(10):                                                                                                # trous d'aération
         a=2*math.pi*k/10+math.pi/10;rr=r0*.47
-        P=[(x+math.cos(a)*rr+math.cos(t)*r0*.075*math.cos(a)-math.sin(t)*r0*.048*math.sin(a),r+math.sin(a)*rr+math.cos(t)*r0*.075*math.sin(a)+math.sin(t)*r0*.048*math.cos(a)) for t in np.linspace(0,2*math.pi,14,endpoint=False)]
-        prism_y('face',P,yd-side*.006,yd+side*.004,PK)
+        P=[(x+math.cos(a)*rr+math.cos(t)*r0*.085*math.cos(a)-math.sin(t)*r0*.055*math.sin(a),r+math.sin(a)*rr+math.cos(t)*r0*.085*math.sin(a)+math.sin(t)*r0*.055*math.cos(a)) for t in np.linspace(0,2*math.pi,16,endpoint=False)]
+        prism_y('face',P,yd-side*.010,yd+side*.0075,PK)
     cyl('hubc',r0*.30,.03,(x,yd+side*.012,r),(math.pi/2,0,0),ST,32)
     for k in range(10):
         a=2*math.pi*k/10;cyl('lug',.014,.035,(x+math.cos(a)*r0*.585*.5,yd+side*.022,r+math.sin(a)*r0*.585*.5),(math.pi/2,0,0),NU,6)
@@ -1904,7 +1904,7 @@ def dp_x(S,m):
     box('gate',.10,2*yb-.04,.11,(xr0-.05,0,zt-.05),BR,.012,seg=1)                                                       # traverse haute
     box('gate',.09,2*yb-.04,.12,(xr0-.05,0,1.38),BR,.012,seg=1)                                                         # traverse basse
     for y in(-.365,.365):box('gate',.08,.09,zt-1.44-.11,(xr0-.06,y,(1.44+zt-.11)/2),BR,.008,seg=1)                    # renforts verticaux
-    box('sill',.16,2*yb+.08,.19,(xr0-.04,0,1.135),M('sillm',(.32,.22,.12),.5,.6),.015,seg=1)                             # seuil lourd
+    box('sill',.16,2*yb+.08,.19,(xr0-.04,0,1.135),BR,.015,seg=1)                             # seuil lourd
     box('sill',.12,2*yb,.09,(xr0-.03,0,1.275),BR,.01,seg=1)
     for sd in(1,-1):
         cyl('hinge',.035,.14,(xr0-.08,sd*(yb+.04),zt-.03),(math.pi/2,0,0),BR,12)                                        # charnières hautes
