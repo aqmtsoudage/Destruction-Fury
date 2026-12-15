@@ -608,7 +608,7 @@ def loft_rings(name,rings,mat,caps=True,smooth=True):
         for j in range(M):F.append((i*M+j,(i+1)*M+j,(i+1)*M+(j+1)%M,i*M+(j+1)%M))
     if caps:F.append(tuple(range(M-1,-1,-1)));F.append(tuple((len(R)-1)*M+j for j in range(M)))
     return solid(name,V,F,mat,smooth)
-def lathe(name,prof,mat,c,axis='x',seg=20,closed=None):
+def lathe(name,prof,mat,c,axis='x',seg=20,closed=None,yaw=0.):
     seg=int(seg*QM)
     """surface de révolution : prof [(rayon,décalage axial)] autour de l'axe passant par c ; ouverte -> normales orientées côté extérieur du 1er segment"""
     V=[];F=[];n=len(prof)
@@ -621,12 +621,13 @@ def lathe(name,prof,mat,c,axis='x',seg=20,closed=None):
     for i in range(seg):
         for j in range(n-1):F.append((i*n+j,((i+1)%seg)*n+j,((i+1)%seg)*n+j+1,i*n+j+1))
     if closed is None:closed=abs(prof[0][0]-prof[-1][0])<1e-9 and abs(prof[0][1]-prof[-1][1])<1e-9
-    if closed:return solid(name,V,F,mat)
+    ry=math.radians(yaw);cy_,sy_=math.cos(ry),math.sin(ry);rot=lambda W:[(c[0]+(x-c[0])*cy_-(y-c[1])*sy_,c[1]+(x-c[0])*sy_+(y-c[1])*cy_,z) for x,y,z in W] if yaw else W   # yaw (degrés) : tout le solide pivote autour de la verticale passant par c
+    if closed:return solid(name,rot(V),F,mat)
     # orientation : la normale de la 1re face doit s'éloigner de l'axe
     Vn=np.array(V);f=F[0];nn=np.cross(Vn[f[1]]-Vn[f[0]],Vn[f[2]]-Vn[f[1]]);cen=Vn[list(f)].mean(0);rad=cen-np.array(c,float)
     ax={'x':0,'y':1,'z':2}[axis];rad[ax]=0
     if np.dot(nn,rad)<0:F=[tuple(reversed(q)) for q in F]
-    return mesh_from(name,V,F,[mat] if mat else None,None,True)
+    return mesh_from(name,rot(V),F,[mat] if mat else None,None,True)
 def planuv(o,axis=0,sub=None):
     """projection plane le long de l'axe (UV 0..1 sur l'emprise) : disques d'optiques"""
     me=o.data
@@ -2568,6 +2569,30 @@ def chin_loft(S,name,mat,sl,end='f',db=.45,n=(5,9,4)):
         rings.append(ring)
     o=loft_rings(name,rings,mat,True,True)
     bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]);bm.to_mesh(o.data);bm.free();return o
+def sill_loft(S,name,mat,mat2,prof,zref=.45,tp=.26,e0=.30,n=22,zt=None,ztop=.452):
+    """bas de caisse en relief : profil fermé prof [(u,z,k)] (u = saillie vers l'extérieur par rapport au flanc à zref ; k = matière de l'arête qui part du point : 0 mat, 1 mat2)
+    balayé entre les deux passages de roue (arche = demi-ellipse de S['arches'], donc bout en arc) ; la saillie retombe à e0 sur la longueur tp en bout ;
+    zt(x) = hauteur voulue du haut du profil (nominal ztop) le long de x : le profil est compressé entre le bord bas (fixe) et ce haut. Les deux côtés."""
+    A=sorted(S['arches']);xr,R,zat=A[0];xf=A[-1][0];bf=pchip(S['botx']);zbr=float(bf(xr));zbf=float(bf(xf));zlo=min(p[1] for p in prof)
+    def xe(z,end):
+        zb=zbr if end<0 else zbf;k=math.sqrt(max(0.,1-((z-zb)/(zat-zb))**2)) if z>zb else 1.
+        return xr+R*k if end<0 else xf-R*k
+    xlo=xr+R+.05;xhi=xf-R-.05;M_=len(prof);V0=[];FM=[]
+    for i in range(n+1):
+        t=.5-.5*math.cos(math.pi*i/n)
+        for u,z,k in prof:
+            a=xe(z,-1);b=xe(z,1);x=a+(b-a)*t;ee=e0+(1-e0)*float(sstep(min(t,1-t)*(b-a)/tp))
+            yr=rside(S,min(max(x,xlo),xhi),zref,1)
+            V0.append((x,yr+(u*ee if u>0 else u),zlo+(z-zlo)*((zt(x)-zlo)/(ztop-zlo) if zt else 1.)))
+    F0=[]
+    for i in range(n):
+        for j in range(M_):F0.append((i*M_+j,(i+1)*M_+j,(i+1)*M_+(j+1)%M_,i*M_+(j+1)%M_));FM.append(prof[j][2])
+    F0.append(tuple(range(M_-1,-1,-1)));FM.append(0);F0.append(tuple(n*M_+j for j in range(M_)));FM.append(0)
+    out=[]
+    for sd in(1,-1):
+        V=[(x,sd*y,z) for x,y,z in V0];F=F0 if sd>0 else [tuple(reversed(f)) for f in F0]
+        o=mesh_from(name,V,F,[mat,mat2],FM,True);bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]);bm.to_mesh(o.data);bm.free();o.data.update();out.append(o)
+    return out
 def hood_x3(d,u):
     """capot : plateau central bombé entre deux nervures qui partent des coins de calandre vers la base du pare-brise, retombée vers les ailes"""
     A=_rmp(d,.12,.40)*(1-.45*_rmp(d,1.1,1.55));f=.030*(1-_rmp(u,.42,.60))+.006*(1-_rmp(u,.0,.42))
@@ -2627,11 +2652,19 @@ def x3_x(S,m):
     cband(S,'drl',DR,[(LC[0]+u,LC[1]+v) for u,v in DH],.008,.008,yaw=35,c=LC,closed=False,mid=True,step=.03)
     cpatch(S,'grille',GB,0,.98,.20,.06,1,0,.02,.03,pw=6,xat=X_(1.32))
     # --- pare-chocs arrière : volume lofté (épaule arrondie sur le hayon, coins enveloppants), diffuseur noir à ailettes, quatre sorties
-    bump=chin_loft(S,'bumpr',PA,[(.345,.100,.38,.38,.80,1.6),(.385,.060,.40,.38,.86,1.6),(.45,.035,.42,.40,.895,1.6),(.56,.015,.42,.42,.915,1.6),(.60,.008,.42,.42,.915,1.6),(.66,.020,.40,.44,.915,1.6),(.69,.040,.38,.46,.915,1.6),(.715,.080,.36,.48,.915,1.6),(.735,.118,.33,.52,.915,1.6)],end='r',db=.75)
-    DF=M('diffx3',(.012,.012,.014),.25,.35);TP=M('tipx3',(.030,.030,.034),.9,.22);LB=M('lampbody',(.030,.004,.006),.3,.10,coat=1.);RL=M('rlens',(.20,.21,.24),.4,.42)
-    cfill(S,'diff',DF,[(-.66,.552),(.66,.552),(.78,.345),(-.78,.345)],obj=bump,pair=False,fwd=-1,h=.006,K=14,n=72)           # diffuseur noir
-    for sd in(1,-1):
-        for yy,xl in((.47,.040),(.62,.060)):exhaust(-L/2+xl+.14,sd*yy,.40,.048,.14,TP,DK)                                   # quatre sorties (bout dans la longueur hors tout)
+    bump=chin_loft(S,'bumpr',PA,[(.345,.100,.38,.38,.80,1.6),(.385,.060,.40,.38,.86,1.6),(.45,.035,.42,.40,.895,1.6),(.545,.030,.42,.42,.915,1.6),(.566,.012,.42,.42,.915,1.6),(.60,.008,.42,.42,.915,1.6),(.66,.020,.40,.44,.915,1.6),(.69,.040,.38,.46,.915,1.6),(.715,.080,.36,.48,.915,1.6),(.735,.118,.33,.52,.915,1.6)],end='r',db=.75)
+    DF=M('diffx3',(.008,.008,.010),.10,.45);TP=M('tipx3',(.030,.030,.034),.9,.22);LB=M('lampbody',(.030,.004,.006),.3,.10,coat=1.);RL=M('rlens',(.20,.21,.24),.4,.42);PD=M('podx3',(.020,.020,.024),.55,.18,coat=1.)
+    # diffuseur noir en retrait sous la lèvre du bouclier : contour relevé sur la photo (haut à z .545, coins arrondis, bord extérieur vertical à |y| .776), bas sur la lèvre inférieure
+    DR_=[(.56,.545),(.60,.543),(.663,.535),(.70,.524),(.727,.507),(.75,.485),(.768,.461),(.774,.43),(.776,.40),(.776,.350)];DO=[(0,.545)]+DR_+[(-y,z) for y,z in DR_[::-1]]
+    cfill(S,'bumpr',DF,DO,obj=bump,pair=False,fwd=-1,h=.006,K=14,n=104)
+    # deux ailettes (blocs trapézoïdaux à dessus plat) de part et d'autre de la partie centrale à nervures
+    PO=rpoly([(.205,.545),(.395,.545),(.407,.405),(.193,.405)],.010)
+    cfill(S,'bumpr',PD,PO,obj=bump,fwd=-1,h=.034,K=6,n=56,smooth=False)
+    for zz in(.50,.455):cband(S,'bumpr',PD,[(-.185,zz),(.185,zz)],.012,.009,obj=bump,pair=False,closed=False,mid=True,fwd=-1,step=.03)       # nervures centrales
+    cband(S,'bumpr',TR,[(-.53,.565),(-.47,.565),(-.47,.597),(-.53,.597)],.004,.003,obj=bump,pair=False,fwd=-1,step=.02)                       # trappe de l'anneau de remorquage
+    cpatch(S,'bumpr',GB,.778,.531,.026,.026,-1,45,.006,.010,pw=2,obj=bump)                                                                    # capteurs de stationnement des coins
+    for sd in(1,-1):                                                                                                                         # quatre sorties : godets courts, axe incliné de 40° vers l'extérieur (bouts vus presque ronds depuis l'arrière-côté), paires alignées le long du coin
+        for yy,xo in((.628,-2.372),(.722,-2.293)):lathe('exh',[(0,0),(.052,0),(.052,-.075),(.042,-.075),(.042,-.034),(0,-.034)],TP,(xo+.075*math.cos(math.radians(40)),sd*(yy-.075*math.sin(math.radians(40))),.395),'x',24,yaw=-sd*40)
     # feux arrière : boîtier fumé au contour relevé, barres rouges (haut / bas / retour), lentille grise de recul
     LC=(.68,1.18);LUR=[(-0.325,-0.060),(-0.294,-0.027),(-0.243,-0.008),(-0.118,0.014),(0.027,0.032),(0.110,0.037),(0.227,0.036),(0.323,0.029),(0.374,0.012),(0.410,-0.013),(0.422,-0.038),(0.415,-0.072),(0.384,-0.113),(0.337,-0.132),(0.284,-0.142),(0.208,-0.146),(0.113,-0.146),(0.028,-0.142),(-0.071,-0.121),(-0.139,-0.106),(-0.244,-0.105),(-0.292,-0.091),(-0.323,-0.074)]
     LP=lambda Q:[(LC[0]+u,LC[1]+v) for u,v in Q];RD=dict(yaw=38,c=LC,fwd=-1)
@@ -2666,7 +2699,9 @@ def x3_x(S,m):
     side_glass(S,'glassr',GL,[(3.661,1.688),(3.539,1.682),(2.974,1.678),(2.855,1.215),(3.079,1.222),(3.422,1.247),(3.814,1.264)],r=.02,bez=GB,bw=.012)
     side_glass(S,'trim',TR,[(2.974,1.678),(2.805,1.672),(2.712,1.207),(2.855,1.215)],r=.01,proud=.005)
     side_glass(S,'glassf',GL,[(2.802,1.664),(2.509,1.656),(2.316,1.605),(2.154,1.527),(1.984,1.413),(1.863,1.312),(1.777,1.233),(1.678,1.153),(1.672,1.141),(2.217,1.174),(2.712,1.207)],r=.02,bez=GB,bw=.012)
-    for sd in(1,-1):side_strip(S,'trim',X_(4.05),X_(.95),.37,.03,sd,m['TR'])
+    # bas de caisse : jupe couleur caisse en relief sous les portes (arête haute à la jointure des portes qui descend vers l'avant : z .42 → .37, bord bas à z .275), fin joint sombre en haut
+    sill_loft(S,'sill',PA,TR,[(-.006,.463,1),(.004,.459,1),(.004,.452,0),(.009,.447,0),(.020,.431,0),(.029,.410,0),(.033,.390,0),(.032,.367,0),(.027,.342,0),(.018,.314,0),(.006,.291,0),(-.012,.279,0),(-.045,.275,0),(-.130,.275,0),(-.130,.463,0)],
+              zt=lambda x:.419-.0236*(x+.886))
     suv_mirrors(S,m,M('mirx3',(.008,.008,.010),0,.14,coat=1.))
     for xx,zz in((X_(2.49),1.06),(X_(3.60),1.12)):handles_all(S,m,[xx],zz,m['PA'],.21)
     side_glass(S,'trim',m['TR'],[(1.449,.707),(1.345,.717),(1.407,.565),(1.483,.403),(1.535,.43),(1.494,.572)],r=.012,proud=.007)      # ouïe d'aile avant
