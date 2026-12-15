@@ -390,7 +390,8 @@ func _build_wheels(t: Dictionary) -> void:
 			"force": 0.0, "pen": -1.0, "sy": -S0, "nodes": [], "tires": []}
 		var zs := [z]
 		if tandem and not front:
-			zs = [z + 0.7, z - 0.7]
+			var th := float(t.get("tsp", 1.4)) * 0.5   # entraxe du tandem (1,4 par défaut)
+			zs = [z + th, z - th]
 		# Roues arrière jumelées (porteur) : deux pneus côte à côte, écartés de "dual" (entraxe), autour de wx.
 		var dxs := [0.0]
 		if t.has("dual") and not front:

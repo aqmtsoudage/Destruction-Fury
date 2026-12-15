@@ -65,7 +65,7 @@ static func build(car: Car, kit: Array, _liv: Dictionary) -> void:
 		car.damage.add_part(_mi(car, k.commit(), Vector3(0.0, float(hood[0]) + 0.05, float(hood[1]))), 0, 40.0, 0.15)
 
 	if kit.has("skirts"):
-		var z0 := (-car.b + 0.7 if t.get("tandem", false) else -car.b) + wr + 0.12
+		var z0 := (-car.b + float(t.get("tsp", 1.4)) * 0.5 if t.get("tandem", false) else -car.b) + wr + 0.12
 		var z1 := car.a - wr - 0.12
 		if z1 > z0 + 0.3:
 			for s in [1.0, -1.0]:
