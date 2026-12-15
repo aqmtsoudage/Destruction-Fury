@@ -2496,7 +2496,7 @@ def dt_x(S,m):
     side_glass(S,'vent',GB,[(1.34,.94),(1.34,.99),(1.58,1.005),(1.58,.955)],r=.008,proud=.010)
     # --- vitrages au contour relevé (cam1) : pare-brise, triangle de rétroviseur, porte avant, montant B noir incliné, porte arrière,
     #     poignée arrière dans la pièce noire du bord de vitre, custode fixe à bout arrondi
-    cpatch(S,'glassw',GL,0,0,1.36,.50,1,0,.004,.012,pw=10,pitch=50,xtop=X_(1.86),pair=False,bez=GB,bw=.02,nr=72)
+    cpatch(S,'glassw',GL,0,0,1.44,.60,1,0,.004,.012,pw=10,taper=.12,pitch=44,xtop=X_(1.665),pair=False,bez=GB,bw=.02,nr=72)
     side_glass(S,'trim',GB,[(1.50,1.115),(1.65,1.12),(1.65,1.36),(1.52,1.29)],r=.01,proud=.004)
     side_glass(S,'glassd',GL,[(1.65,1.12),(2.30,1.157),(2.43,1.52),(2.03,1.555),(1.65,1.36)],r=.03,bez=GB,bw=.012)
     side_glass(S,'trim',GB,[(2.30,1.157),(2.446,1.178),(2.615,1.53),(2.43,1.52)],r=.01,proud=.004)          # montant B noir
