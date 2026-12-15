@@ -2865,7 +2865,7 @@ def sp_x(S,m):
     WS=MR([(1.885,-.007,1.18),(1.903,-.182,1.181),(1.951,-.364,1.181),(1.965,-.454,1.175),(1.953,-.508,1.163),(1.917,-.551,1.138),(1.847,-.587,1.105),(1.775,-.621,1.053),(1.6,-.643,.986),(1.403,-.658,.914),(1.11,-.654,.855),(1.118,-.007,.855)])
     WS=[(d,-y,z) for d,y,z in WS]
     zpatch('glassw',GB,WS,proud=.0025,grow=.02);zpatch('glassw',GL,WS,proud=.0045)
-    RW=MR([(2.829,.003,1.178),(2.82,.173,1.175),(2.787,.345,1.167),(2.793,.447,1.149),(2.748,.484,1.148),(2.76,.518,1.134),(2.674,.558,1.116),(2.761,.578,1.073),(3.312,.563,1.006),(3.421,.568,.964),(3.545,.574,.914),(3.61,.562,.89),(3.596,.504,.903),(3.553,.421,.919),(3.638,.309,.933),(3.652,.155,.94),(3.656,.002,.943)])
+    RW=MR([(2.829,.003,1.178),(2.82,.173,1.175),(2.787,.345,1.167),(2.775,.43,1.150),(2.75,.50,1.135),(2.745,.545,1.105),(2.77,.572,1.073),(3.312,.563,1.006),(3.421,.568,.964),(3.545,.574,.914),(3.60,.552,.893),(3.625,.46,.912),(3.64,.30,.932),(3.652,.155,.94),(3.656,.002,.943)])
     zpatch('glassr',GB,RW,proud=.0025,grow=.02);zpatch('glassr',GL,RW,proud=.0045)
     wipers(S,m,2,X_(1.30),.50)
     # ================= lignes d'ouvrants =================
@@ -2903,9 +2903,10 @@ def sp_x(S,m):
     # ================= arrière =================
     TL=[(3.79,.716,.715),(3.868,.641,.741),(3.946,.517,.753),(4.083,.391,.761),(4.1,.316,.764),(4.109,.315,.751),(4.115,.375,.718),(4.107,.448,.687),(4.064,.537,.671),(3.92,.651,.675),(3.839,.696,.693)]
     YR=-25.
-    ypatch(S,'tl',GB,GW(TL,.01),proud=.003,fwd=-1,h=.02);ypatch(S,'tl',TS,TL,proud=.0055,fwd=-1,h=.02)
-    ystrip(S,'tl',XB,[(3.85,.69,.70),(3.93,.60,.715),(4.0,.50,.727),(4.06,.42,.740),(4.095,.35,.752)],.012,proud=.0085,fwd=-1,h=.008)    # barres lumineuses croisées (X)
-    ystrip(S,'tl',XB,[(3.85,.69,.725),(3.93,.60,.715),(4.0,.50,.705),(4.06,.42,.695),(4.095,.35,.69)],.012,proud=.0085,fwd=-1,h=.008)
+    TDM=ymap(S,-1,.25,.80,.60,.84)        # profondeur lissée : les feux franchissent l'arête pavillon / panneau arrière en nappe
+    ypatch(S,'tl',GB,GW(TL,.01),proud=.005,fwd=-1,h=.02,dm=TDM);ypatch(S,'tl',TS,TL,proud=.009,fwd=-1,h=.02,dm=TDM)
+    ystrip(S,'tl',XB,[(3.85,.69,.70),(3.93,.60,.715),(4.0,.50,.727),(4.06,.42,.740),(4.095,.35,.752)],.012,proud=.0125,fwd=-1,h=.008,dm=TDM)    # barres lumineuses croisées (X)
+    ystrip(S,'tl',XB,[(3.85,.69,.725),(3.93,.60,.715),(4.0,.50,.705),(4.06,.42,.695),(4.095,.35,.69)],.012,proud=.0125,fwd=-1,h=.008,dm=TDM)
     seam_face(S,[(-.265,.51),(-.265,.64),(.265,.64),(.265,.51),(-.265,.51)],-1)                                              # creux de plaque
     xs=surf(S,0,.576,-1)
     if xs is not None:plate(S,'plate',xs+.008,0,.576,-1,.50,.105,PLK,TR)
@@ -3267,13 +3268,39 @@ def _ytri(P,h):
         I=[tuple(q) for q in C[ins&(dm>.45*h)]]
     r=delaunay_2d_cdt([Vector(q) for q in B+I],[],[list(range(len(B)))],1,1e-7)
     return [(v.x,v.y) for v in r[0]],r[2]
-def ypatch(S,name,mat,pts,proud=.003,fwd=-1,h=.025,pair=True):
+def ymap(S,fwd,y0,y1,z0,z1,r=.025,st=.004):
+    """profondeur de la caisse vue de face / de dos sur un rectangle (y,z), lissée vers l'observateur sur un rayon r : une pièce qui chevauche une arête vive (pavillon / panneau arrière) la franchit en nappe au lieu de s'étirer en lamelles"""
+    body=S['body'];L=S['L'];ys=np.arange(y0,y1+st,st);zs=np.arange(z0,z1+st,st);D=np.full((len(zs),len(ys)),np.nan)
+    for j,z in enumerate(zs):
+        for i,y in enumerate(ys):
+            hit,loc,nor,k=body.ray_cast(Vector((fwd*(L/2+1.),float(y),float(z))),Vector((-fwd,0,0)))
+            if hit:D[j,i]=loc.x
+    for j in range(D.shape[0]):
+        row=D[j]
+        if np.isnan(row).all():continue
+        idx=np.where(~np.isnan(row))[0];row[:]=np.interp(np.arange(len(row)),idx,row[idx])
+    for i in range(D.shape[1]):
+        col=D[:,i];ok=~np.isnan(col)
+        if ok.any():D[:,i]=np.interp(np.arange(len(col)),np.where(ok)[0],col[ok])
+    k=max(1,int(round(r/st)));pad=np.pad(D,k,mode='edge');sm=np.empty_like(D)
+    for j in range(D.shape[0]):
+        for i in range(D.shape[1]):
+            w=pad[j:j+2*k+1,i:i+2*k+1];sm[j,i]=w.min() if fwd<0 else w.max()      # arête vers l'observateur
+    for _ in range(3):                                                           # puis adoucit (moyenne 3x3 répétée), sans jamais repasser derrière la caisse
+        pad=np.pad(sm,1,mode='edge');av=sum(pad[1+dj:1+dj+sm.shape[0],1+di:1+di+sm.shape[1]] for dj in(-1,0,1) for di in(-1,0,1))/9.
+        sm=np.minimum(av,sm) if fwd<0 else np.maximum(av,sm)
+    def f(y,z):                                                                  # interpolation bilinéaire
+        u=(min(max(abs(y),y0),y1)-y0)/st;v=(min(max(z,z0),z1)-z0)/st;i=min(int(u),sm.shape[1]-2);j=min(int(v),sm.shape[0]-2);a=u-i;b=v-j
+        return float(sm[j,i]*(1-a)*(1-b)+sm[j,i+1]*a*(1-b)+sm[j+1,i]*(1-a)*b+sm[j+1,i+1]*a*b)
+    return f
+def ypatch(S,name,mat,pts,proud=.003,fwd=-1,h=.025,pair=True,dm=None):
     """pièce plaquée sur la caisse : polygone de points 3D relevés (d,|y|,z) triangulé dans le plan (y,z) (maille h), sommets reprojetés par lancers
     de rayons le long de x (vue de face / de dos) puis décollés de proud : exacte quel que soit le gauchissement de l'angle ; sommets sans appui ignorés"""
     L=S['L'];body=S['body'];out=[]
     for sd in((1,-1) if pair else (1,)):
         P2,T=_ytri([(sd*y,z) for d,y,z in pts],h);V=[];ok=[]
         for y,z in P2:
+            if dm is not None:V.append((dm(y,z)+fwd*proud/.5,y,z));ok.append(True);continue
             hit,loc,nor,i=body.ray_cast(Vector((fwd*(L/2+1.),y,z)),Vector((-fwd,0,0)))
             k=0
             while not hit and k<14:                      # sommet au-delà de la silhouette de l'angle : on le rabat vers l'axe jusqu'à toucher la caisse (pas de trou, bord franc)
@@ -3286,13 +3313,13 @@ def ypatch(S,name,mat,pts,proud=.003,fwd=-1,h=.025,pair=True):
             F.append(tuple(t if n.x*fwd>0 else t[::-1]))
         if F:out.append(mesh_from(name,V,F,[mat],None,True))
     return out
-def ystrip(S,name,mat,pts,w,proud=.003,fwd=-1,h=.02,pair=True):
+def ystrip(S,name,mat,pts,w,proud=.003,fwd=-1,h=.02,pair=True,dm=None):
     """ruban de largeur w (dans le plan y,z) le long d'une polyligne de points 3D relevés, plaqué comme ypatch"""
     P=[np.array((y,z),float) for d,y,z in pts];n=len(P);A=[];B=[]
     for i in range(n):
         t=P[min(i+1,n-1)]-P[max(i-1,0)];t=t/np.linalg.norm(t);nn=np.array((-t[1],t[0]))
         A.append(P[i]+nn*w/2);B.append(P[i]-nn*w/2)
-    return ypatch(S,name,mat,[(0.,float(q[0]),float(q[1])) for q in A+B[::-1]],proud,fwd,h,pair)
+    return ypatch(S,name,mat,[(0.,float(q[0]),float(q[1])) for q in A+B[::-1]],proud,fwd,h,pair,dm)
 def lamp_strip(S,name,mat,pts,w,yaw,proud=.01,fwd=1):
     """ruban de largeur w le long d'une polyligne de points 3D relevés (d,|y|,z), des deux côtés (fwd=-1 : arrière, d depuis l'arrière)"""
     L=S['L'];org=sum((Vector((fwd*(L/2-dd),y,z)) for dd,y,z in pts),Vector())/len(pts);fr=cframe(S,0,0,yaw,fwd=fwd,org=org);P=lamp_uv(S,fr,pts,fwd)
@@ -4273,9 +4300,9 @@ def hood_rc(d,u):
     return VOL*A*f+r
 def hood_sp(d,u):
     """A110 : nervure centrale en V qui s'élargit vers le pare-brise, galbes d'ailes au-dessus des phares"""
-    A=_rmp(d,.04,.40)*(1-.6*_rmp(d,.9,1.33))
+    A=_rmp(d,.04,.40)*(1-.6*_rmp(d,.9,1.33))*(1-_rmp(d,1.45,1.95))   # s'éteint avant le pare-brise : le gabarit de capot sert aussi au pont arrière
     f=0. if u<.56 else (.045*math.sin(math.pi/2*_rmp(u,.56,.78)) if u<.78 else .045*(1-.6*_rmp(u,.78,1.)**1.6))
-    us=.13+.30*_rmp(d,.10,1.33);sp=.032*_rmp(d,.10,.30)*(1-_rmp(u,us,us+.06))
+    us=.13+.30*_rmp(d,.10,1.33);sp=.032*_rmp(d,.10,.30)*(1-_rmp(u,us,us+.06))*(1-_rmp(d,1.45,1.95))
     return VOL*(A*f+sp)
 def hood_ht(d,u):
     """Clio V : plateau central aux arêtes convergeant vers la calandre, gorge puis crête d'aile"""
@@ -4591,7 +4618,7 @@ def SPEC0(id):
     if id=='sp':   # Alpine A110 (2017-2022, version de base) : berlinette à moteur central, capot plongeant, pavillon bombé, flancs creusés
         L=4.178
         return V2(L,1.798,col=(.03,.14,.48),cam=36,tz=.58,noglass=True,rim='sp',flare=0.,lipw=.014,exl=.07,track=(1.556,1.553),
-         topx=DS(L,[(0,0.5,0),(0.06,0.53,0.04),(0.15,0.58,0.12),(0.33,0.6679,0.45),(0.6,0.6886,0.5),(0.95,0.7785,0.4),(1.22,0.8497,0.08),(1.4,0.9588,0),(1.58,1.0674,0),(1.76,1.143,0),(1.88,1.177,0),(1.98,1.212,0.3),(2.3,1.2562,0.9),(2.72,1.2093,0.9),(3,1.13,0.9),(3.28,1.0431,0.7),(3.77,0.8711,0.6),(3.95,0.7948,0.25),(4.1,0.82,0.06),(4.178,0.62,0)]),
+         topx=DS(L,[(0,0.5,0),(0.06,0.53,0.04),(0.15,0.58,0.12),(0.33,0.6679,0.45),(0.6,0.6886,0.5),(0.95,0.7785,0.4),(1.22,0.8497,0.08),(1.4,0.9588,0),(1.58,1.0674,0),(1.76,1.143,0),(1.88,1.177,0),(1.98,1.212,0.3),(2.3,1.2562,0.9),(2.72,1.2093,0.9),(3,1.15,0.9),(3.28,1.066,0.7),(3.77,0.892,0.6),(3.95,0.7948,0.25),(4.1,0.82,0.06),(4.178,0.62,0)]),
          beltx=DS(L,[(0,.60),(.35,.74),(.95,.82),(1.25,.88),(1.6,.92),(2.2,.93),(2.8,.94),(3.3,.92),(3.7,.90),(4.0,.84),(4.178,.78)]),
          botx=DS(L,[(0,.20),(.12,.165),(.45,.145),(1.0,.14),(2.0,.135),(3.0,.14),(3.8,.155),(4.07,.26),(4.178,.34)]),
          widx=DS(L,[(0,.895),(1.0,.897),(1.5,.88),(1.9,.868),(2.8,.870),(3.0,.895),(3.6,.897),(4.178,.88)]),
@@ -4600,7 +4627,7 @@ def SPEC0(id):
          roofw=DS(L,[(0,.70),(1.3,.70),(2.3,.64),(3.3,.55),(4.18,.50)]),
          lod=DS(L,[(0,0),(1.15,0),(1.5,-.026),(2.6,-.032),(3.1,0),(4.18,0)]),crd=DS(L,[(0,0),(1.15,0),(1.5,-.01),(2.6,-.012),(3.1,0),(4.18,0)]),
          hcam=DS(L,[(0,0),(1.3,-.01),(2.8,.02),(3.4,.08),(4.0,.11),(4.18,.09)]),
-         crown=.05,tuck=.07,archx=[(.055,.06),(.055,.06)],dkz=(L/2-3.75,.23),endF=(.65,.30,.05,2.0),endR=(.60,.45,.05,2.0),hedge=.02,
+         crown=.05,tuck=.07,archx=[(.055,.06),(.055,.06)],dkz=(L/2-3.75,.23),stx=[round(L/2-3.30-.04*k,4) for k in range(21)],gh0=.02,gh1=.30,endF=(.65,.30,.05,2.0),endR=(.60,.45,.05,2.0),hedge=.02,
          seamsx=DX(L,[1.38,2.52]),sidex=DR(L,[(1.43,2.52),(2.60,3.0)]),screenx=DR(L,[(1.30,1.98),(2.85,3.60)]),ghx=(L/2-3.6,L/2-1.32),roofx=L/2-2.3,
          hoodu=[.90,.78,.68,.60,.56,.50,.42,.34,.26,.18,.09,0.],hoodf=hood_sp,extras=[sp_x])
     if id=='mk':   # Ford Bronco 4 portes (U725, 2021-2024) : profil, vitrages, ouvrants et élargisseurs relevés sur trois vues calibrées (deux trois-quarts et un trois-quarts avant), cotes Ford
