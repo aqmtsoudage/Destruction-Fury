@@ -391,9 +391,17 @@ func _build_wheels(t: Dictionary) -> void:
 		var zs := [z]
 		if tandem and not front:
 			zs = [z + 0.7, z - 0.7]
+		# Roues arrière jumelées (porteur) : deux pneus côte à côte, écartés de "dual" (entraxe), autour de wx.
+		var dxs := [0.0]
+		if t.has("dual") and not front:
+			dxs = [-float(t["dual"]) * 0.5, float(t["dual"]) * 0.5]
+		var spots := []
 		for zz in zs:
+			for dx in dxs:
+				spots.append(Vector2(dx, zz))
+		for sp_ in spots:
 			var pivot := Node3D.new()
-			pivot.position = Vector3(wx * side, wr, zz)
+			pivot.position = Vector3(wx * side + side * sp_.x, wr, sp_.y)
 			var spn := Node3D.new()
 			pivot.add_child(spn)
 			var tm := MeshInstance3D.new()
