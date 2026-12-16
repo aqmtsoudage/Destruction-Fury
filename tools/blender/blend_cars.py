@@ -4056,6 +4056,15 @@ def ml_x(S,m):
     for y_ in(.134,.196,.259,.322,.386):                                                                       # barreaux verticaux chromés, en retrait du panneau (plan : 5 de chaque côté de l'emblème, pas .063)
         if y_>yo-.012:continue
         for sd in(1,-1):box('bar',.008,.014,.236,(xg+.0075,sd*y_,.903),CH,.003,seg=1)
+    # emblème maison au centre de la calandre (demande explicite) : étoile à trois branches creusées dans un anneau chromé, dessin original inspiré du modèle réel
+    ez=.903;Rt,Rn,Re,Rw=.079,.016,.0865,.0125;pts=[]
+    for i in range(3):
+        at=math.radians(90+120*i);an=at+math.radians(60);ap=at-math.radians(60)
+        for a0,a1 in((ap,at),(at,an)):                                                                         # arête notch -> pointe (puis pointe -> notch), flanc creusé de 10 %
+            r0,r1=(Rn,Rt) if a0==ap else (Rt,Rn);P0=(r0*math.cos(a0),r0*math.sin(a0));P1=(r1*math.cos(a1),r1*math.sin(a1))
+            pts.append(P0);pts.append((.45*(P0[0]+P1[0]),.45*(P0[1]+P1[1])))
+    prism_x('gframe',[(y_,ez+z_) for y_,z_ in pts],xg+.005,xg+.0128,CH,bev=.0012)
+    ring_tube('gframe',xg+.0055,0,ez,Re-Rw,Rw,CH,1,64,.0072)
     # optiques rondes dans leur nacelle : cuvette sombre, anneau chromé et glace affleurants (aucun volume détaché de l'aile)
     YWL=22.                                                                                                      # lacet de l'optique : pan coupé de la nacelle (plan de dessus : ~25 deg à partir de y .47)
     cpatch(S,'bezel',GB,.633,.935,.238,.222,1,YWL,.003,.016,pw=2.,pair=True,nr=56)                              # jonc sombre autour de la bague
