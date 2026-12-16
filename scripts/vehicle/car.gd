@@ -390,11 +390,21 @@ func _build_wheels(t: Dictionary) -> void:
 			"force": 0.0, "pen": -1.0, "sy": -S0, "nodes": [], "tires": []}
 		var zs := [z]
 		if tandem and not front:
-			zs = [z + 0.7, z - 0.7]
+			var th := float(t.get("tsp", 1.4)) * 0.5   # entraxe du tandem (1,4 par défaut)
+			zs = [z + th, z - th]
+		# Roues arrière jumelées (porteur) : deux pneus côte à côte, écartés de "dual" (entraxe), autour de wx.
+		var dxs := [0.0]
+		if t.has("dual") and not front:
+			dxs = [-float(t["dual"]) * 0.5, float(t["dual"]) * 0.5]
+		var spots := []
 		for zz in zs:
+			for dx in dxs:
+				spots.append(Vector2(dx, zz))
+		for sp_ in spots:
 			var pivot := Node3D.new()
-			pivot.position = Vector3(wx * side, wr, zz)
-			pivot.set_meta("z0", zz)
+			pivot.position = Vector3(wx * side + side * sp_.x, wr, sp_.y)
+			pivot.set_meta("x0", pivot.position.x)
+			pivot.set_meta("z0", sp_.y)
 			var spn := Node3D.new()
 			pivot.add_child(spn)
 			var tm := MeshInstance3D.new()
@@ -1005,7 +1015,7 @@ func _wheels_vis(dt: float) -> void:
 		for pivot in w["nodes"]:
 			var p: Node3D = pivot
 			p.position.y = wr + sy
-			p.position.x = float(w["x"]) + ox
+			p.position.x = float(p.get_meta("x0", w["x"])) + ox
 			p.position.z = float(p.get_meta("z0", w["z"])) + oz
 			p.rotation = Vector3(0.0, (-delta if w["front"] else 0.0) + toe, cam)
 			(p.get_child(0) as Node3D).rotation.x = _wa

@@ -36,7 +36,7 @@ func _ready() -> void:
 	_rt = (load("res://assets/arenas/ground/%s_rt.webp" % Arena.FILES[k]) as Texture2D).get_image()
 	if _rt.is_compressed():
 		_rt.decompress()
-	if k == Arena.STADE or k == Arena.CLAIRIERE or k == Arena.STADE_XL:
+	if k == Arena.STADE or k == Arena.CLAIRIERE or k == Arena.STADE_XL or k == Arena.MAIS:
 		_build_tufts(rng)
 	_build_pebbles(rng)
 	_rt = null
