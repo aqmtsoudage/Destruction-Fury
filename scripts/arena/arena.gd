@@ -3,7 +3,7 @@ extends Node3D
 ## Arène : sol (maillage + collision) construit à partir d'un terrain précalculé (ArenaData),
 ## mur d'enceinte, structures du Skatepark, puis décor et public (ArenaDecor) et accessoires
 ## (bottes de paille et plots, ArenaProps).
-## Les 7 arènes : Stade, Clairière, Skatepark, Dôme, Casse auto, Parking, City
+## Les 8 arènes : Stade, Clairière, Skatepark, Dôme, Casse auto, Parking, City, Champ de maïs
 ## (assets/arenas/*.tres, générés par tools/gen_arenas.py).
 ##
 ## Le jeu interroge l'arène avec : height_at(x, z), mud_at(x, z), tar_at(x, z), sdf(x, z),
@@ -25,6 +25,26 @@ const KINDS := [STADE, CLAIRIERE, SKATEPARK, DOME, CASSE, PARKING, CITY, MAIS]
 ## [centre x, centre z, demi-largeur x, demi-largeur z].
 const CORN := [[-30.0, 0.0, 9.0, 14.0], [30.0, 0.0, 9.0, 14.0], [0.0, 20.0, 12.0, 6.0], [0.0, -20.0, 12.0, 6.0],
 	[-72.0, 42.0, 12.0, 9.0], [72.0, 42.0, 12.0, 9.0], [-72.0, -42.0, 12.0, 9.0], [72.0, -42.0, 12.0, 9.0]]
+
+
+## Mare du Champ de maïs (même valeur que POND de tools/gen_arenas.py) : centre x, z et rayon moyen.
+const POND := [48.0, -16.0, 2.0]
+## Garage : place du véhicule exposé (au centre, sauf dans le Champ de maïs où se dresse la grange).
+const SHOW_MAIS := Vector2(0.0, -44.0)
+
+
+## Distance (m, négative dedans) au bord de la mare : environ 4 m de large, bord irrégulier.
+static func pond_edge(x: float, z: float) -> float:
+	var dx: float = x - POND[0]
+	var dz: float = z - POND[1]
+	var th := atan2(dz, dx)
+	var R: float = POND[2] * (1.0 + 0.16 * sin(3.0 * th + 0.8) + 0.09 * sin(5.0 * th + 2.1) + 0.05 * sin(7.0 * th + 0.3))
+	return sqrt(dx * dx + dz * dz) - R
+
+
+## Place du véhicule exposé au garage.
+func show_pos() -> Vector2:
+	return SHOW_MAIS if kind == MAIS else Vector2.ZERO
 
 
 ## Distance (m, négative dedans) au bord de la zone de maïs i : un carré arrondi dont le bord ondule
@@ -108,12 +128,56 @@ func _ready() -> void:
 	if kind == MAIS:
 		corn = ArenaCorn.new(self)
 		add_child(corn)
+		_build_pond()
 	decor = ArenaDecor.new(self)
 	add_child(decor)
 	props = ArenaProps.new(self)
 	add_child(props)
 	grass = ArenaGrass.new(self)
 	add_child(grass)
+
+
+## Eau de la mare : un plan au bord irrégulier (bord de pond_edge, 15 cm plus large), posé 8 cm
+## sous le point le plus bas du bord. Eau trouble, brun-vert, qui reflète un peu le ciel.
+func _build_pond() -> void:
+	var lvl := 1e9
+	var n := 40
+	for i in n:
+		var a := TAU * i / n
+		var x: float = POND[0] + cos(a) * 3.0
+		var z: float = POND[1] + sin(a) * 3.0
+		# Point du bord sur ce rayon (la mare est étoilée autour de son centre).
+		var r := 0.5
+		while r < 4.0 and pond_edge(POND[0] + cos(a) * r, POND[1] + sin(a) * r) < 0.0:
+			r += 0.05
+		lvl = minf(lvl, height_at(POND[0] + cos(a) * r, POND[1] + sin(a) * r))
+	lvl -= 0.08
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ring: Array = []
+	for i in n:
+		var a := TAU * i / n
+		var r := 0.5
+		while r < 4.0 and pond_edge(POND[0] + cos(a) * r, POND[1] + sin(a) * r) < 0.0:
+			r += 0.05
+		ring.append(Vector3(cos(a) * (r + 0.15), 0.0, sin(a) * (r + 0.15)))
+	for i in n:
+		for v in [Vector3.ZERO, ring[(i + 1) % n], ring[i]]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(v)
+	var mi := MeshInstance3D.new()
+	mi.name = "Mare"
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.11, 0.14, 0.1, 0.82)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.06
+	m.metallic = 0.35
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(POND[0], lvl, POND[1])
+	add_child(mi)
 
 
 ## Le public s'agite : à appeler à chaque gros choc (0 à 1).
@@ -351,9 +415,9 @@ func _build_wall() -> void:
 	# Couleurs linéaires du jeu web (C3(0xb12a1d) et C3(0xd9d4c8)).
 	var red := Color.hex(0xb12a1dff).srgb_to_linear()
 	var white := Color.hex(0xd9d4c8ff).srgb_to_linear()
-	if kind == MAIS:        # barrières de fête agricole vertes et blanches
+	if kind == MAIS:        # barrières vert foncé et beige mat (charte : le blanc vif est réservé à ce qui casse)
 		red = Color.hex(0x2f5a2aff).srgb_to_linear()
-		white = Color.hex(0xe8e6e0ff).srgb_to_linear()
+		white = Color.hex(0xb8b09aff).srgb_to_linear()
 	if kind == CITY:        # barrières de ville grises et blanches
 		red = Color.hex(0x7f8488ff).srgb_to_linear()
 		white = Color.hex(0xe8e6e0ff).srgb_to_linear()

@@ -73,6 +73,7 @@ var _fascia_mat: StandardMaterial3D
 var _ads_mat: StandardMaterial3D
 var _town_mats: Array[StandardMaterial3D] = []
 var _blimp: Node3D
+var _wheel: Node3D              # roue de l'éolienne du Champ de maïs
 var _blimp_mat: StandardMaterial3D
 ## Pièces du toit qui s'effacent en vue aérienne : [matériau, opacité propre, nuanceur opaque].
 var _roof: Array = []
@@ -192,6 +193,8 @@ func _process(dt: float) -> void:
 	# Bandeau publicitaire qui défile (HQ).
 	if hq and _ads_mat:
 		_ads_mat.uv1_offset.x = fmod(_ads_mat.uv1_offset.x + dt * 0.025, 1.0)
+	if _wheel:
+		_wheel.rotate_object_local(Vector3.FORWARD, dt * 1.6)
 	# Dirigeable : tour du stade à 58 m, léger roulis.
 	if _blimp:
 		var st := _ut if (_main == null or _main.state == Main.State.MENU) else Car.sim_t
@@ -1368,6 +1371,7 @@ func _build_city() -> void:
 ## chemin de terre, deux fermes avec grange rouge et silo.
 func _build_farm() -> void:
 	var SD := DB + 2.5
+	_build_windpump(Vector3(0.0, OY, AZ + SD + 32.0))
 	var blocks: Array = []
 	var gx := -AX - SD - 120.0
 	while gx <= AX + SD + 120.0:
@@ -1392,9 +1396,10 @@ func _build_farm() -> void:
 		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(b[2], 2.2, b[3])), Vector3(b[0], OY + 1.1, b[1])))
 		mm.set_instance_color(i, srgb(_pick(FC)))
 	# Fermes : grange rouge à toit sombre et silo, d'un côté et de l'autre.
-	var red := mat(0x8e2a1e, 0.9, 0.0, false)
+	# Charte : décor fixe en tons sourds (rouge délavé, acier mat), le rouge vif reste à la grange qui casse.
+	var red := mat(0x6e3a30, 0.9, 0.0, false)
 	var roof := mat(0x3a3330, 0.7, 0.1, false)
-	var silo := mat(0xb8bcbf, 0.4, 0.5, false)
+	var silo := mat(0x8a8e90, 0.5, 0.4, false)
 	for s in [-1.0, 1.0]:
 		var p := Vector3(s * (AX + SD + 22.0), OY, -s * (AZ * 0.3))
 		var bm := BoxMesh.new()
@@ -1429,6 +1434,93 @@ func _build_farm() -> void:
 		dome.position = p + Vector3(s * 11.0, 14.0, 6.0)
 		add_child(dome)
 		_occ.append([p.x, p.z, 20.0, 16.0])
+
+
+## Repère du Champ de maïs : éolienne de pompage de ferme (18 m), tour en treillis d'acier,
+## roue à 18 pales qui tourne face au terrain et gouvernail. Silhouette visible de toute l'arène.
+func _build_windpump(p: Vector3) -> void:
+	var steel := mat(0x6f7376, 0.6, 0.5, false)
+	var blade := mat(0x9a9c98, 0.5, 0.4, true)
+	var g := Node3D.new()
+	g.name = "Eolienne"
+	g.position = p
+	add_child(g)
+	var H := 16.0
+	var bars: Array = []
+	# Quatre montants inclinés (4 m d'écart au pied, 0,8 m en haut) et des entretoises en croix.
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			bars.append([Vector3(sx * 2.0, 0.0, sz * 2.0), Vector3(sx * 0.4, H, sz * 0.4), 0.09])
+	for k in 6:
+		var y0 := k * H / 6.0
+		var y1 := (k + 1) * H / 6.0
+		var w0 := lerpf(2.0, 0.4, y0 / H)
+		var w1 := lerpf(2.0, 0.4, y1 / H)
+		for f in 4:
+			var a := f * PI * 0.5
+			var u := Vector3(cos(a), 0.0, sin(a))
+			var v := Vector3(-sin(a), 0.0, cos(a))
+			bars.append([u * w0 + v * w0 + Vector3(0, y0, 0), u * w1 - v * w1 + Vector3(0, y1, 0), 0.04])
+			bars.append([u * w0 - v * w0 + Vector3(0, y0, 0), u * w1 + v * w1 + Vector3(0, y1, 0), 0.04])
+	for b in bars:
+		var a: Vector3 = b[0]
+		var c: Vector3 = b[1]
+		var cm := CylinderMesh.new()
+		cm.top_radius = b[2]
+		cm.bottom_radius = b[2]
+		cm.height = a.distance_to(c)
+		cm.radial_segments = 5
+		cm.rings = 1
+		var mi := MeshInstance3D.new()
+		mi.mesh = cm
+		mi.material_override = steel
+		var dir := (c - a).normalized()
+		var ax := Vector3.UP.cross(dir)
+		var bs := Basis() if ax.length() < 1e-4 else Basis(ax.normalized(), Vector3.UP.angle_to(dir))
+		mi.transform = Transform3D(bs, (a + c) * 0.5)
+		g.add_child(mi)
+	# Tête : moyeu, roue à pales (tourne), gouvernail.
+	var head := Node3D.new()
+	head.position = Vector3(0.0, H + 0.4, 0.0)
+	head.rotation.y = PI          # la roue regarde le terrain (vers -z)
+	g.add_child(head)
+	_wheel = Node3D.new()
+	_wheel.position = Vector3(0.0, 0.0, 0.6)
+	head.add_child(_wheel)
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.36, 1.6, 0.03)
+	for k in 18:
+		var a := k * TAU / 18.0
+		var mi := MeshInstance3D.new()
+		mi.mesh = bm
+		mi.material_override = blade
+		mi.transform = Transform3D(Basis(Vector3.FORWARD, a) * Basis(Vector3.UP, 0.35), Vector3(-sin(a), cos(a), 0.0) * 1.5)
+		_wheel.add_child(mi)
+	var rim := TorusMesh.new()
+	rim.inner_radius = 2.2
+	rim.outer_radius = 2.32
+	rim.rings = 24
+	rim.ring_segments = 4
+	var rm := MeshInstance3D.new()
+	rm.mesh = rim
+	rm.material_override = steel
+	rm.rotation.x = PI * 0.5
+	_wheel.add_child(rm)
+	var tb := BoxMesh.new()
+	tb.size = Vector3(0.08, 0.08, 3.2)
+	var tail := MeshInstance3D.new()
+	tail.mesh = tb
+	tail.material_override = steel
+	tail.position = Vector3(0.0, 0.0, -1.6)
+	head.add_child(tail)
+	var vb := BoxMesh.new()
+	vb.size = Vector3(0.03, 1.4, 1.8)
+	var vane := MeshInstance3D.new()
+	vane.mesh = vb
+	vane.material_override = blade
+	vane.position = Vector3(0.0, 0.2, -3.0)
+	head.add_child(vane)
+	_occ.append([p.x, p.z, 4.0, 4.0])
 
 
 # ---------------------------------------------------------------- alentours

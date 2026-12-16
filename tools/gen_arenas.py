@@ -76,10 +76,28 @@ def corn_edge(i, zone, x, z):
     return (r / R - 1) * min(hx, hz)
 
 
+def pond_edge(x, z):
+    """Distance (m, négative dedans) au bord de la mare du Champ de maïs : environ 4 m de large,
+    bord irrégulier. Même formule dans arena.gd et docs/index.html."""
+    cx, cz, r0 = POND
+    dx, dz = x - cx, z - cz
+    th = np.arctan2(dz, dx)
+    R = r0 * (1 + .16 * np.sin(3 * th + .8) + .09 * np.sin(5 * th + 2.1) + .05 * np.sin(7 * th + .3))
+    return np.hypot(dx, dz) - R
+
+
+def pond_depth(x, z):
+    """Creux de la mare : 0,55 m au fond, remonte jusqu'à 1,2 m au-delà du bord."""
+    return .55 * (1 - smooth(-1.6, 1.2, pond_edge(x, z)))
+
+
 def corn_row(i, x):
     """Décalage en z (m) des rangs de la zone i à l'abscisse x : les rangs serpentent."""
     ph = i * 2.39 + .7
     return .9 * np.sin(x * .11 + ph) + .4 * np.sin(x * .27 + 2 * ph)
+
+
+POND = (48.0, -16.0, 2.0)   # mare du Champ de maïs : centre x, z et rayon moyen (m)
 
 
 class ArenaDef:
@@ -194,6 +212,7 @@ class ArenaDef:
         m = np.clip(m + c * .7, 0, 1)
         if self.CORN:
             m = np.maximum(m, self.corn_fn(x, z) * .82)    # terre labourée sous le maïs
+            m = np.maximum(m, 1 - smooth(-.5, 5.0, pond_edge(x, z)) * .55 - smooth(1.0, 5.0, pond_edge(x, z)) * .45)  # boue autour de la mare
         return m * (1 - self.tar_fn(x, z)) * (1 - smooth(-11, -5, self.sdf(x, z)))
 
     def corn_fn(self, x, z):
@@ -249,7 +268,8 @@ class ArenaDef:
             h += 1.25 * self._ramp(x, z, bx, bz, dr)
         h += (fbm(x * .08 + 20, z * .08 + 4) - .15) * .3
         k = 1.0 if self.A2 else 1 - self.tar_fn(x, z)
-        return np.maximum(0, h) * np.clip(-self.sdf(x, z) / 9, 0, 1) * k + self.bank_fn(x, z)
+        h = np.maximum(0, h) * np.clip(-self.sdf(x, z) / 9, 0, 1) * k + self.bank_fn(x, z)
+        return h - pond_depth(x, z) if self.A8 else h
 
     def grids(self):
         ox, oz = self.AX + 2, self.AZ + 2
