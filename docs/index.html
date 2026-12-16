@@ -1534,7 +1534,7 @@ class Car{
   this.paint=liveryMat(LU,[W/2,rd,rd+Hh,0],lv.c2||0,lv.c3||0,F);this.pMat=liveryMat(LU,[W/2,rd,rd+Hh,0],lv.c2||0,lv.c3||0,F);this.pMat.side=THREE.DoubleSide;const mkL=()=>liveryMat(LU,[W/2,rd,rd+Hh,0],lv.c2||0,lv.c3||0,F);this._rt=null;this.pMat.userData.u=this.paint.userData.u;this.loose=[];this.gClean=F?[.03,.032,.03,.36]:[.015,.02,.028,.24];
   if(F)this.paint.userData.u.uG.value.set(.03,.032,.03,.36);
   this.solid=new THREE.MeshStandardMaterial({color:C3(this.color),roughness:F?.7:.42,metalness:.35,envMap:ENV});
-  this.def=[];this.parts=[];this.lights=[];this.wheels=[];this.tf=[0,0,0,0];this.hlv=[0,0,0];
+  this.def=[];this.parts=[];this.lights=[];this.lamps=[];this.wheels=[];this.tf=[0,0,0,0];this.hlv=[0,0,0];
   const pc=C3(this.color),cc=C3(this.cargo||0xd2cab6);
   const VD=!F&&VEH&&VEH[T.id]&&!(lv.sk==='mixer'&&['box','dump','tow'].includes(sh))?VEH[T.id]:null,wx=VD?VD.wx:W/2-T.ww*(sh==='jeep'||sh==='dump'||sh==='raid'||sh==='tow'?.12:.3),ax=T.tandem?[[this.a,1],[-this.b+(T.tsp||1.4)/2,0],[-this.b-(T.tsp||1.4)/2,0]]:[[this.a,1],[-this.b,0]];
   const arcs=ax.map(([z])=>[z,T.wr,T.wr+(sh==='jeep'?.15:sh==='raid'?.12:.07)]);
@@ -1936,6 +1936,10 @@ class Car{
     const m=new THREE.Mesh(geo,g.key==='glass'?gm:g.key==='btrim'?(XQ?MAT.vtrim2||(MAT.vtrim2=addOcc(Object.assign(MAT.vtrim.clone(),{side:THREE.DoubleSide,userData:{}}))):addOcc(MAT.vtrim)):this.paint);m.castShadow=m.receiveShadow=true;tilt.add(m);this.def.push(m);defs.push(geo);D[g.key]=m;return}
    if(g.k==='hid'){let G=HG[g.key];if(!G){G=HG[g.key]=new THREE.Group();G.visible=false;tilt.add(G)}const m=new THREE.Mesh(base,vMat(g.mat,this,V));G.add(m);return}
    let geo=base,mat;if(g.mat==='paint'||g.mat==='cargo'){geo=base.clone();livAttr(geo,g.mat==='cargo'?cc:pc,g.p);mat=this.paint}else mat=vMat(g.mat,this,V);
+   if(g.k==='static'&&(g.mat==='amber'||g.mat==='lgl')){   /* verres et clignotants coupés par côté et par bout : ils partent avec la pièce qui les porte (carryOff) */
+    const P=geo.attributes.position.array,I=geo.index?geo.index.array:null,n=I?I.length:P.length/3,gr={};
+    for(let t=0;t+2<n;t+=3){const a=I?I[t]:t,b=I?I[t+1]:t+1,c=I?I[t+2]:t+2,cx=(P[a*3]+P[b*3]+P[c*3])/3,cz=(P[a*3+2]+P[b*3+2]+P[c*3+2])/3,k=(cx>=0?1:-1)+','+(cz>=0?1:-1);(gr[k]||(gr[k]=[])).push(a,b,c)}
+    for(const k in gr){const g2=geo.clone();g2.setIndex(gr[k]);const mm=new THREE.Mesh(g2,mat);mm.receiveShadow=true;tilt.add(mm);const[sx,sz]=k.split(',').map(Number);this.lamps.push({m:mm,sx,sz})}return}
    const m=new THREE.Mesh(geo,mat);
    if(g.k==='light'){m.position.fromArray(g.p);tilt.add(m);this.lights.push({m,front:!!g.front});return}
    m.castShadow=g.k!=='int';
@@ -2090,6 +2094,19 @@ class Car{
  dragSparks(dt){const sp=Math.hypot(this.vx,this.vz);if(sp<2.5)return;this.rimSparks(dt,sp);if(!this.drag||!this.drag.length)return;
   for(const p of this.drag){if(p.done||!p.hinge)continue;const w=p.hinge.localToWorld(p.dragPt.clone()),gy=gAt(w.x,w.z,w.y);if(w.y-gy>.09)continue;if(this.isFocus)AU.scr=Math.max(AU.scr||0,sp*.7);
    if(Math.random()<dt*sp*2.2)PSY.spark.emit(w.x,gy+rnd(.02,.12),w.z,-this.vx*.4+rnd(-1,1),rnd(1,3),-this.vz*.4+rnd(-1,1),rnd(.2,.45),rnd(.05,.1),0,1,.7,.3,1,9.8)}}
+ /* pièce arrachée : elle emporte ce qui y tient (car_damage.gd : _carry_off) ; phare ou feu avec pare-chocs, capot, coffre ou aile du même côté,
+    rétroviseur avec sa porte : rien ne reste accroché dans le vide */
+ carryOff(p){if(!p.lo)return;const k=p.lo.k,c=this.tilt.worldToLocal(p.m.getWorldPosition(new THREE.Vector3()));
+  if(k==='door'){for(const q of this.parts){if(q.done||!q.key||!/mir/i.test(q.key)||!q.m.parent||Math.sign(q.m.position.x+1e-4)!==Math.sign(c.x+1e-4))continue;q.done=true;p.m.attach(q.m)}return}
+  if(k!=='bump'&&k!=='hood'&&k!=='trunk'&&k!=='fender')return;
+  for(const lm of this.lamps){if(lm.gone)continue;const f=lm.sz>0,go=k==='bump'?(c.z>0)===f:k==='hood'?f:k==='trunk'?!f:f&&lm.sx===Math.sign(c.x+1e-4);if(go){lm.gone=true;p.m.attach(lm.m)}}
+  for(const l of this.lights){this.lightInit(l);if(l.bar||(l.m.parent!==this.tilt&&!l.sock))continue;
+   const f=l.fz>0,go=k==='bump'?(c.z>0)===f:k==='hood'?f:k==='trunk'?!f:f&&Math.sign(l.p0.x)===Math.sign(c.x+1e-4);if(!go)continue;
+   const was=!l.off,w=this.lightWorld(l);l.st=3;l.off=true;l.fl=null;l.cut=true;if(l.sock){l.sock.parent&&l.sock.parent.remove(l.sock);l.sock=null}
+   if(l.wires){for(const x of l.wires)x.parent&&x.parent.remove(x);l.wires=null}
+   if(l.m.parent===this.tilt){l.m.material=MAT.off;p.m.attach(l.m)}
+   shardsFx(w.x,w.y,w.z,this.vx*.6,this.vz*.6,6,.03,l.front?[.86,.88,.9]:[.75,.12,.08]);
+   if(was)for(let i=0;i<5;i++){const a=Math.random()*6.283,s2=rnd(1,3);PSY.spark.emit(w.x,w.y,w.z,Math.cos(a)*s2,rnd(.3,2),Math.sin(a)*s2,rnd(.08,.2),rnd(.04,.07),0,1,.95,.8,1,4)}}}
  /* rétroviseurs (car_damage.gd : _bend_part, _split_mirror) : rabattus sur un choc léger, arrachés sur un choc moyen (avant les ailes) ;
     la coque et le miroir (glace et bras sombres) tombent séparément */
  bendMirror(p){const m=p.m,sx=Math.sign(m.position.x+1e-4);m.rotation.set(rnd(-.15,.15),sx*rnd(.7,1.1),-sx*rnd(.1,.35));m.traverse(o=>{if(o.isMesh)o.castShadow=true})}
@@ -2115,7 +2132,7 @@ class Car{
    if(p.lo&&p.me&&!p.lo.gap&&lv>=p.lo.th*.55){p.lo.gap=true;if(p.din)p.din.visible=true;if(!p.lo.on){p.lo.t=Math.random()*6;this.loose.push(p)}}
    if(p.lo&&!p.lo.on&&lv>=p.lo.th){p.lo.on=true;p.lo.t=Math.random()*6;if(!this.loose.includes(p))this.loose.push(p);if(p.lo.k==='bump')this.hangBumper(p);if(p.din)p.din.visible=true;if(p.rev&&p.lo.k==='trunk'&&!p.rev.visible){p.rev.visible=true;p.hole()}}
    if(p.key&&/mir/i.test(p.key)&&!p.bent&&lv>=p.th*.55&&lv<p.th){p.bent=true;this.bendMirror(p)}
-   if(lv>=p.th){p.done=true;if(p.key&&/mir/i.test(p.key))this.splitMirror(p);if(p.ram)this.ram=false;if(p.me)this.def=this.def.filter(m=>m!==p.me);if(p.off)p.off();if(p.rev||(XQ&&p.lo&&p.lo.k==='door'&&p.me)){if(p.rev)p.rev.visible=true;p.hole()}if(p.lo&&p.lo.k==='bump')this.bumperCore(p);detach(p.m,this,p.r);if(p.hinge){if(p.hinge.parent)p.hinge.parent.remove(p.hinge);p.hinge=null}}}
+   if(lv>=p.th){p.done=true;if(p.key&&/mir/i.test(p.key))this.splitMirror(p);if(p.ram)this.ram=false;if(p.me)this.def=this.def.filter(m=>m!==p.me);if(p.off)p.off();if(p.rev||(XQ&&p.lo&&p.lo.k==='door'&&p.me)){if(p.rev)p.rev.visible=true;p.hole()}if(p.lo&&p.lo.k==='bump')this.bumperCore(p);this.carryOff(p);detach(p.m,this,p.r);if(p.hinge){if(p.hinge.parent)p.hinge.parent.remove(p.hinge);p.hinge=null}}}
   this.lastN=[inx,inz];this.lastDv=dv;this.hurtLights(lx,lz,d);
   if(!this.glassBroke&&this.dmgTot>65){this.glassBroke=true;
    const[ex,,ez]=this.w2(0,0,0);for(let i=0;i<26;i++)PSY.spark.emit(ex+rnd(-.6,.6),this.y+T.ride+T.H+T.cabH*.5,ez+rnd(-.6,.6),rnd(-3,3),rnd(1,3.5),rnd(-3,3),rnd(.5,.9),rnd(.05,.09),0,.65,.8,1,1,9.8);glassSnd(this.x,this.z)}

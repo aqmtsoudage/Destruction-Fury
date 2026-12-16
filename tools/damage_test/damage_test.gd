@@ -3,7 +3,7 @@ extends Node
 ## godot --path . res://tools/damage_test/damage_test.tscn -- out=/chemin q=0 ids=ht,cy,jp [shocks=avant,gros]
 ## Écrit <out>/<id>_q<q>_<n>_<choc>.png (960×600), puis quitte.
 
-const SHOCKS := ["avant", "arriere", "cote", "coin", "tonneau", "gros", "phare", "pc", "retro", "roue"]   # les 6 premiers : scène standard ; les autres, gros plans par élément
+const SHOCKS := ["avant", "arriere", "cote", "coin", "tonneau", "gros", "phare", "pc", "retro", "roue", "arrach"]   # les 6 premiers : scène standard ; les autres, gros plans par élément
 var _out := "user://damage_test"
 var _q := 0
 var _ids := ["ht", "cy", "jp"]
@@ -83,7 +83,7 @@ func _run() -> void:
 			var L := float(t["L"])
 			var V := {"avant": Vector3(2.2, 1.5, L * 0.5 + 2.6), "arriere": Vector3(-2.2, 1.5, -L * 0.5 - 2.6), "cote": Vector3(3.9, 1.4, 0.4),
 				"coin": Vector3(2.9, 1.4, L * 0.5 + 1.9), "tonneau": Vector3(2.7, 3.0, 2.7), "gros": Vector3(1.6, 1.2, L * 0.5 + 2.6),
-				"phare": Vector3(1.4, 0.7, L * 0.5 + 1.1), "pc": Vector3(2.1, 0.8, L * 0.5 + 2.1), "retro": Vector3(0.0, 1.9, L * 0.5 + 2.2), "roue": Vector3(2.9, 0.8, L * 0.25 + 2.3)}
+				"phare": Vector3(1.4, 0.7, L * 0.5 + 1.1), "pc": Vector3(2.1, 0.8, L * 0.5 + 2.1), "retro": Vector3(0.0, 1.9, L * 0.5 + 2.2), "roue": Vector3(2.9, 0.8, L * 0.25 + 2.3), "arrach": Vector3(3.2, 1.5, L * 0.5 + 2.2)}
 			var o := car.global_position
 			if sh == "phare":
 				_cam.global_position = o + car.global_basis * (_aim + Vector3(0.9, -0.05, 1.0))
@@ -173,6 +173,21 @@ func _shock(c: Car, sh: String) -> void:
 		"retro":      # rétroviseur gauche : choc léger (rabattu) ; rétroviseur droit : choc moyen (arraché) ; l'aile ne bouge pas
 			_part_hit(c, Vector3(W * 0.5, ry + hh * 0.95, L * 0.12), Vector3(-1.0, 0.0, 0.0), 9.0)
 			_part_hit(c, Vector3(-W * 0.5, ry + hh * 0.95, L * 0.12), Vector3(1.0, 0.0, 0.0), 22.0)
+		"arrach":      # pare-chocs avant, capot et porte (côté +x) arrachés : phares et rétroviseur du côté doivent partir avec
+			var dm = c.damage
+			for p in dm._parts:
+				if p["done"] or not p.has("lo"):
+					continue
+				var k: String = p["lo"]["k"]
+				var ctr: Vector3 = (p["box"] as AABB).get_center()
+				if (k == "bump" and ctr.z > 0.0) or k == "hood" or (k == "door" and ctr.x > 0.0):
+					dm._drop_part(p, Vector3(1.5, 2.5, 1.0))
+			for l in dm.lights():
+				if not l["bar"]:
+					print("CONTROLE phare front=", l["front"], " x=", snappedf((l["p0"] as Vector3).x, 0.01), " visible=", (l["mi"] as Node3D).visible, " st=", l["st"])
+			for q in dm._parts:
+				if String(q["key"]).begins_with("mir"):
+					print("CONTROLE retro x=", snappedf((q["p0"] as Vector3).x, 0.01), " fixe=", not q["done"])
 		"roue":
 			c.tire(2, 2)
 			c.lose_wheel(0, Vector3(-1.0, 0.0, -0.3), 0.5)

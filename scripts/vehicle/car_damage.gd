@@ -54,6 +54,7 @@ var _pmats := {}                   # matériaux des pièces fixes, par matériau
 var _parts: Array[Dictionary] = []
 var _loose: Array[Dictionary] = []
 var _lights: Array[Dictionary] = []
+var _lamps: Array[Dictionary] = []     # verres et clignotants du modèle, coupés par côté (_split_lamp)
 var _flick: Array[Dictionary] = []
 var _drag: Array[Dictionary] = []  # pièces qui pendent et peuvent racler le sol
 var _lim := Vector3.ONE            # demi-dimensions de la carrosserie (limite des déformations)
@@ -175,6 +176,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 	var glass_mi: MeshInstance3D = null
 	var aabb := AABB()
 	var first := true
+	var lamp_mis: Array[MeshInstance3D] = []
 	for n in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		var bits := String(mi.name).split("__")
@@ -212,6 +214,8 @@ func setup(p_car: Car, model: Node3D) -> void:
 			first = false
 		elif k == "static":
 			mi.extra_cull_margin = 0.6
+			if mat == "amber" or mat == "lgl":
+				lamp_mis.append(mi)
 		elif k == "part":
 			# Les morceaux d'une même pièce sont réunis sous un pivot placé au point d'accroche.
 			if not groups.has(key):
@@ -244,6 +248,8 @@ func setup(p_car: Car, model: Node3D) -> void:
 				tail_mat = CarMats.tail(true)
 			mi.material_override = tail_mat if (mat == "tail" and tail_mat) else CarMats.v_mat(mat, car.type_id)
 			_new_light(mi, front, false, mat == "tail")
+	for lm in lamp_mis:
+		_split_lamp(lm)
 	_lim = aabb.size * 0.5
 	_top = aabb.end.y
 	if body_mi:
@@ -1394,11 +1400,135 @@ func _drop_part(p: Dictionary, forced := Vector3.ZERO) -> void:
 		if Car.sim_t - _tear_t > 0.15:
 			_tear_t = Car.sim_t
 			Sound.tear(pos, k)
+	_carry_off(p, m)
 	if String(p["key"]).begins_with("mir"):
 		_split_mirror(m, kick)
 	Fx.inst.add_debris(m, p["r"], car.linear_velocity, false, kick)
 	if p.has("hinge") and is_instance_valid(p["hinge"]):
 		(p["hinge"] as Node3D).queue_free()
+
+
+## Verres et clignotants du modèle (maillages fixes, d'un seul tenant) : coupés par côté et par bout pour qu'ils puissent partir
+## avec la pièce qui les porte (pare-chocs, capot, coffre, aile).
+func _split_lamp(mi: MeshInstance3D) -> void:
+	var msh := mi.mesh as ArrayMesh
+	if msh == null or msh.get_surface_count() != 1:
+		return
+	var arr := msh.surface_get_arrays(0)
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+	if idx.is_empty():
+		for i in vs.size():
+			idx.append(i)
+	var groups := {}
+	for t in range(0, idx.size() - 2, 3):
+		var c := (vs[idx[t]] + vs[idx[t + 1]] + vs[idx[t + 2]]) / 3.0
+		var key := Vector2i(1 if c.x >= 0.0 else -1, 1 if c.z >= 0.0 else -1)
+		var gi: PackedInt32Array = groups.get(key, PackedInt32Array())
+		gi.append(idx[t])
+		gi.append(idx[t + 1])
+		gi.append(idx[t + 2])
+		groups[key] = gi
+	for key: Vector2i in groups:
+		var a2 := arr.duplicate()
+		a2[Mesh.ARRAY_INDEX] = groups[key]
+		var nm := ArrayMesh.new()
+		nm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a2)
+		var c := MeshInstance3D.new()
+		c.name = "lampe"
+		c.mesh = nm
+		c.material_override = mi.material_override
+		c.extra_cull_margin = mi.extra_cull_margin
+		c.cast_shadow = mi.cast_shadow
+		mi.get_parent().add_child(c)
+		c.transform = mi.transform
+		_lamps.append({"mi": c, "sx": key.x, "sz": key.y})
+	mi.queue_free()
+
+
+## Une pièce de carrosserie arrachée emporte ce qui y tient : phare ou feu avec pare-chocs, capot, coffre ou aile du même côté,
+## rétroviseur avec sa porte. Rien ne reste accroché dans le vide (logement de phare ou rétroviseur sans tôle derrière).
+func _carry_off(p: Dictionary, m: Node3D) -> void:
+	if not p.has("lo"):
+		return
+	var k: String = p["lo"]["k"]
+	var c: Vector3 = (p["box"] as AABB).get_center()
+	if k == "door":
+		for q in _parts:
+			if q["done"] or not String(q["key"]).begins_with("mir") or not is_instance_valid(q["m"]):
+				continue
+			if signf((q["p0"] as Vector3).x) != signf(c.x):
+				continue
+			q["done"] = true
+			_drag.erase(q)
+			(q["m"] as Node3D).reparent(m, true)
+		return
+	if k != "bump" and k != "hood" and k != "trunk" and k != "fender":
+		return
+	for lm in _lamps:
+		var lmi: MeshInstance3D = lm["mi"]
+		if lm.get("gone", false) or not is_instance_valid(lmi):
+			continue
+		var lf: bool = int(lm["sz"]) > 0
+		var lx: float = float(lm["sx"])
+		var lgo := false
+		match k:
+			"bump":
+				lgo = (c.z > 0.0) == lf
+			"hood":
+				lgo = lf
+			"trunk":
+				lgo = not lf
+			"fender":
+				lgo = lf and lx == signf(c.x)
+		if lgo:
+			lm["gone"] = true
+			lmi.reparent(m, true)
+	for l in _lights:
+		if l["bar"]:
+			continue
+		var p0: Vector3 = l["p0"]
+		var front: bool = l["front"]
+		var carried := false
+		match k:
+			"bump":
+				carried = (c.z > 0.0) == front
+			"hood":
+				carried = front
+			"trunk":
+				carried = not front
+			"fender":
+				carried = front and signf(p0.x) == signf(c.x)
+		if carried:
+			_light_carry(l, m)
+
+
+## Le bloc optique (ou son logement vide) part avec la pièce m ; ses fils sont coupés.
+func _light_carry(l: Dictionary, m: Node3D) -> void:
+	var mi: MeshInstance3D = l["mi"]
+	var was_on: bool = not l["off"]
+	var lens: MeshInstance3D = l.get("lens")
+	if (lens == null or not is_instance_valid(lens)) and int(l["st"]) < 3:
+		lens = _lens_copy(l, l["mat"] if was_on else CarMats.lens_dead(not l["tail"]))
+		lens.global_transform = mi.global_transform
+		lens.material_overlay = l.get("crk")
+	if lens != null and is_instance_valid(lens):
+		lens.reparent(m, true)
+		lens.material_override = CarMats.lens_dead(not l["tail"])
+	l.erase("lens")
+	if l.has("wires"):
+		for w in l["wires"]:
+			if is_instance_valid(w):
+				(w as Node).queue_free()
+		l.erase("wires")
+	l["st"] = 3
+	l["off"] = true
+	_flick.erase(l)
+	mi.visible = false
+	if was_on and lens != null:
+		Fx.inst.bulb_pop(lens.global_position)
+	Fx.inst.shards(mi.global_position, car.linear_velocity * 0.6, 6, _lens_col(l), 0.03)
+	_dirty = true
 
 
 ## Rétroviseur arraché : la coque et le miroir (glace et bras sombres) tombent séparément, avec une vitesse un peu différente.

@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), http = require('http');
 const { chromium } = require('playwright');
 const A = Object.fromEntries(process.argv.slice(2).map(a => a.split('=')));
 const OUT = A.out || '/tmp/damage_web', Q = +(A.q || 0), IDS = (A.ids || 'ht,cy,jp').split(','), THREE = A.three;
-const SHOCKS = ['avant', 'arriere', 'cote', 'coin', 'tonneau', 'gros', 'phare', 'pc', 'retro', 'roue'], SH = (A.shocks || SHOCKS.slice(0, 6).join(',')).split(',');
+const SHOCKS = ['avant', 'arriere', 'cote', 'coin', 'tonneau', 'gros', 'phare', 'pc', 'retro', 'roue', 'arrach'], SH = (A.shocks || SHOCKS.slice(0, 6).join(',')).split(',');
 const DOCS = A.docs || path.join(__dirname, '..', '..', 'docs');
 const MIME = { html: 'text/html', json: 'application/json', jpg: 'image/jpeg', png: 'image/png', glb: 'model/gltf-binary', js: 'text/javascript', mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav' };
 fs.mkdirSync(OUT, { recursive: true });
@@ -21,6 +21,7 @@ const srv = http.createServer((q, r) => {
   const pg = await (await br.newContext({ viewport: { width: 960, height: 600 } })).newPage();
   await pg.route(/^(?!http:\/\/127).*/, r => r.abort());
   if (THREE) await pg.route('**/three.min.js', r => r.fulfill({ path: THREE, contentType: 'text/javascript' }));
+  pg.on('console', m => { if (m.text().startsWith('CONTROLE')) console.log(m.text()) });
   pg.on('pageerror', e => console.log('pageerror', e.message));
   await pg.addInitScript(q => { localStorage.setItem('bf_qset', JSON.stringify({ mat: 0, res: 60, sh: 1, rf: 0, gr: 0, cr: 40, dc: 40, pt: 50, li: 0, tx: 0, lod: 3 })); localStorage.setItem('bf_arena', '0'); }, Q);
   await pg.goto(url);
@@ -54,8 +55,13 @@ const srv = http.createServer((q, r) => {
       }
       if (sh === 'pc') hit(W * .3, L / 2, 0, -1, 15.5, .2);
       if (sh === 'retro') { hit(W * .5, L * .12, -1, 0, 6.5, .95); hit(-W * .5, L * .12, 1, 0, 14, .95) }
+      if (sh === 'arrach') {   // pare-chocs avant, capot et porte (+x) arrachés : phares et rétroviseur du côté doivent partir avec
+        c.zd[0] = c.zd[2] = 100; hit(0, L / 2, 0, -1, 1); c.zd[0] = c.zd[2] = 100; hit(0, L / 2, 0, -1, 1);
+        for (const l of c.lights) if (!l.bar) console.log('CONTROLE phare front=' + l.front + ' x=' + l.p0.x.toFixed(2) + ' fixe=' + (l.m.parent === c.tilt) + ' st=' + l.st);
+        for (const p of c.parts) if (p.key && /mir/i.test(p.key)) console.log('CONTROLE retro x=' + p.m.position.x.toFixed(2) + ' fixe=' + !p.done);
+      }
       if (sh === 'roue') { c.tire(2, 2); c.loseWheel(0, -1, -.3, .5) }
-      const V = { avant: [2.2, 1.5, L * .5 + 2.6], arriere: [-2.2, 1.5, -L * .5 - 2.6], cote: [3.9, 1.4, .4], coin: [2.9, 1.4, L * .5 + 1.9], tonneau: [2.7, 3, 2.7], gros: [1.6, 1.2, L * .5 + 2.6], phare: [1.9, .9, L * .5 + 1.5], pc: [2.1, .8, L * .5 + 2.1], retro: [0, 1.9, L * .5 + 2.2], roue: [2.9, .8, L * .25 + 2.3] }[sh];
+      const V = { avant: [2.2, 1.5, L * .5 + 2.6], arriere: [-2.2, 1.5, -L * .5 - 2.6], cote: [3.9, 1.4, .4], coin: [2.9, 1.4, L * .5 + 1.9], tonneau: [2.7, 3, 2.7], gros: [1.6, 1.2, L * .5 + 2.6], phare: [1.9, .9, L * .5 + 1.5], pc: [2.1, .8, L * .5 + 2.1], retro: [0, 1.9, L * .5 + 2.2], roue: [2.9, .8, L * .25 + 2.3], arrach: [3.2, 1.5, L * .5 + 2.2] }[sh];
       if (sh === 'phare') { const a = window.__aim; camera.position.set(a[0] + .9, c.y + a[1] - .05, a[2] + 1); camera.lookAt(a[0], c.y + a[1], a[2]) } else { camera.position.set(V[0], c.y + V[1], V[2]); camera.lookAt(0, c.y + ry + hh * .5, 0) } camera.updateMatrixWorld();
     }, [id, sh]);
     await pg.waitForTimeout(1500);
