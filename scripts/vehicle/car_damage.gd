@@ -59,6 +59,7 @@ var _drag: Array[Dictionary] = []  # pièces qui pendent et peuvent racler le so
 var _lim := Vector3.ONE            # demi-dimensions de la carrosserie (limite des déformations)
 var _eng := Vector3.ZERO           # position du moteur (fumée et flammes)
 var _engine: MeshInstance3D        # moteur modélisé sous le capot (caché tant que le capot est en place, voir EngineBay)
+var _hid := {}                     # structure cachée du modèle (groupes hid de blend_cars.py) : clé -> maillage
 var _top := 1.5                    # hauteur du toit
 var _burn_pts := PackedVector3Array()
 var _glass_broke := false
@@ -110,6 +111,8 @@ const DMG_N := preload("res://assets/textures/damage/car_dmg_n.png")
 static var _cache := {}
 static var _lens_info := {}
 static var _engine_cache := {}      # maillage du moteur par modèle
+static var _hid_cache := {}         # structure cachée par modèle : clé -> maillage fusionné (couleurs dans les sommets)
+static var _hid_mat: StandardMaterial3D
 
 
 ## Prépare le modèle 3D (model) de la voiture : matériaux, maillages déformables, pièces.
@@ -193,6 +196,11 @@ func setup(p_car: Car, model: Node3D) -> void:
 			mi.material_override = CarMats.shiny(CarMats.v_mat(mat, car.type_id))
 		if k == "int":
 			continue
+		if k == "hid":
+			if not _hid.has(key):
+				_hid[key] = []
+			(_hid[key] as Array).append(mi)
+			continue
 		if k == "def":
 			mi.extra_cull_margin = 0.6
 			if key == "paint":
@@ -248,6 +256,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 		for pd: Dictionary in td["panels"]:
 			_add_panel(body_mi, pd)
 		_setup_engine(body_mi)
+	_setup_hid()
 	if _burn_pts.is_empty():
 		_burn_pts.append(Vector3(0.0, _top, 0.0))
 	for p in _parts:
@@ -621,8 +630,141 @@ func _setup_engine(body_mi: MeshInstance3D) -> void:
 	body_mi.get_parent().add_child(_engine)
 
 
+## Structure cachée exportée par blend_cars.py (groupes hid) : intérieurs de portes (dinL0, dinR1...), coffre vide (tub),
+## passages de roue avant (archL, archR). Les morceaux d'une clé (un par matériau) sont fusionnés en un seul maillage,
+## couleur dans les sommets : un appel de dessin par pièce, et seulement quand elle se voit.
+## - intérieur de porte : suit sa porte, visible dès que le jeu s'ouvre ;
+## - coffre vide : apparaît quand le couvercle s'ouvre ou part (la tôle dessous disparaît) ;
+## - passage de roue : apparaît quand l'aile est arrachée (la tôle dessous disparaît).
+func _setup_hid() -> void:
+	if _hid.is_empty():
+		return
+	var id := car.type_id + ("_xq" if Quality.xq() else "")
+	if not _hid_cache.has(id):
+		_hid_cache[id] = _merge_hid()
+	var merged: Dictionary = _hid_cache[id]
+	var parent: Node = (_hid.values()[0] as Array)[0].get_parent()
+	for key: String in _hid:
+		for mi: MeshInstance3D in _hid[key]:
+			mi.get_parent().remove_child(mi)
+			mi.queue_free()
+	_hid.clear()
+	if _hid_mat == null:
+		_hid_mat = StandardMaterial3D.new()
+		_hid_mat.vertex_color_use_as_albedo = true
+		_hid_mat.roughness = 0.75
+		_hid_mat.metallic = 0.25
+		_hid_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for key: String in merged:
+		var mesh: ArrayMesh = merged[key]
+		var bb := mesh.get_aabb()
+		var c := bb.get_center()
+		var mi := MeshInstance3D.new()
+		mi.name = "cache_" + key
+		mi.mesh = mesh
+		mi.visible = false
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.extra_cull_margin = 0.3
+		if key.begins_with("din"):
+			# La porte du même côté dont la découpe contient le centre de l'intérieur.
+			var door := {}
+			for p in _parts:
+				if p.has("pid") and p["lo"]["k"] == "door" and float(p["lo"]["s"]) * c.x > 0.0:
+					var box: AABB = p["box"]
+					if c.z > box.position.z - 0.1 and c.z < box.end.z + 0.1:
+						door = p
+			if door.is_empty():
+				mi.free()
+				continue
+			mi.material_override = _hid_mat
+			var g: Node3D = door["m"]
+			g.add_child(mi)
+			mi.position = -g.position
+			door["din"] = mi
+		else:
+			mi.material_override = _part_mat(_hid_src())
+			parent.add_child(mi)
+			for p in _parts:
+				if not p.has("pid"):
+					continue
+				var k: String = p["lo"]["k"]
+				if (key == "tub" and k == "trunk" and not p.get("cover", false)) \
+						or (key.begins_with("arch") and k == "fender" and float(p["lo"]["s"]) * c.x > 0.0):
+					p["rev"] = mi
+
+
+## Matériau source des structures cachées fixes (couleur des sommets = couleur et occlusion).
+static func _hid_src() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color.WHITE
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.75
+	m.metallic = 0.25
+	return m
+
+
+func _merge_hid() -> Dictionary:
+	var mats: Dictionary = _m.get("mats", {})
+	var out := {}
+	for key: String in _hid:
+		var pos := PackedVector3Array()
+		var nrm := PackedVector3Array()
+		var col := PackedColorArray()
+		var idx := PackedInt32Array()
+		for mi: MeshInstance3D in _hid[key]:
+			var mat := String(mi.name).split("__")[2]
+			var ca: Array = (mats.get(mat, {}) as Dictionary).get("c", [0.04, 0.04, 0.04])
+			if mat == "dark":
+				ca = [0.02, 0.02, 0.022]
+			var a := mi.mesh.surface_get_arrays(0)
+			var P: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			var C = a[Mesh.ARRAY_COLOR]
+			var I = a[Mesh.ARRAY_INDEX]
+			var o := pos.size()
+			var xf := mi.transform
+			for i in P.size():
+				pos.append(xf * P[i])
+				nrm.append(xf.basis * N[i])
+				var occ: float = (C as PackedColorArray)[i].r if C != null else 1.0
+				col.append(Color(float(ca[0]) * occ, float(ca[1]) * occ, float(ca[2]) * occ))
+			if I == null:
+				for i in P.size():
+					idx.append(o + i)
+			else:
+				for i: int in I:
+					idx.append(o + i)
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = pos
+		arr[Mesh.ARRAY_NORMAL] = nrm
+		arr[Mesh.ARRAY_COLOR] = col
+		arr[Mesh.ARRAY_INDEX] = idx
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out[key] = mesh
+	return out
+
+
+## Coffre qui s'ouvre (rev : coffre vide dessous) : il apparaît et la tôle du couvercle disparaît.
+func _reveal_hid(p: Dictionary, hole: bool) -> void:
+	if p.has("din"):
+		(p["din"] as Node3D).visible = true
+	if not hole or not p.has("rev"):
+		return
+	var r: Node3D = p["rev"]
+	if r.visible:
+		return
+	r.visible = true
+	if p.has("pid"):
+		_pnl[int(p["pid"]) - 1] = Vector4(0.0, 0.0, 0.0, 2.0)
+		_dirty = true
+
+
 ## Le capot s'ouvre, se plie ou part : le moteur apparaît et la tôle qu'il couvrait disparaît.
 func _reveal_engine(p: Dictionary) -> void:
+	if p.has("rev") and p["lo"]["k"] == "trunk":
+		_reveal_hid(p, true)
 	if _engine == null or _engine.visible or not p.get("cover", false):
 		return
 	_engine.visible = true
@@ -789,6 +931,24 @@ func disp_at(p: Vector3) -> Vector3:
 	return d.clamp(-lim, lim)
 
 
+## Part du châssis dans disp_at (vrille et flexion seulement, sans les bosses) : les roues la suivent
+## pour rester dans leurs passages quand la caisse se plie.
+func chassis_at(p: Vector3) -> Vector3:
+	var d := Vector3.ZERO
+	var hl := _crush_g.w
+	if _crush.w != 0.0:
+		var th := _crush.w * p.z / hl
+		d.x -= (p.y - _crush_g.z) * th
+		d.y += p.x * th
+	if _bend != Vector4.ZERO:
+		var zn := clampf(p.z / hl, -1.0, 1.0)
+		var zp := maxf(zn, 0.0)
+		var zm := maxf(-zn, 0.0)
+		d.y += _bend.x * (1.0 - zn * zn) - _bend.z * zp * zp - _bend.w * zm * zm
+		d.x += _bend.y * (1.0 - zn * zn)
+	return d
+
+
 ## Envoie l'état des déformations aux matériaux (une fois par image au plus).
 func _push() -> void:
 	_dirty = false
@@ -889,7 +1049,7 @@ func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv
 		var k := (d - 14.0) / 40.0
 		var corner := clampf(absf(lp.z) / (float(_t["L"]) * 0.5), 0.0, 1.0) * clampf(absf(lp.x) / (float(_t["W"]) * 0.5), 0.2, 1.0)
 		_crush.w = clampf(_crush.w + signf(lp.x * lp.z + 1e-4) * k * corner * 0.02, -0.05, 0.05)
-		var dc := Vector2(-signf(lp.z) * k * 0.006 if zone < 2 else 0.0, signf(lp.x) * k * 0.008 if zone >= 2 else signf(lp.x) * k * 0.003)
+		var dc := Vector2(-signf(lp.z) * k * 0.015 if zone < 2 else 0.0, signf(lp.x) * k * 0.02 if zone >= 2 else signf(lp.x) * k * 0.0075)
 		var nc := (_chassis + dc).clamp(Vector2(-0.045, -0.05), Vector2(0.045, 0.05))
 		car._sag += nc - _chassis
 		_chassis = nc
@@ -910,9 +1070,18 @@ func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv
 		var w: Dictionary = car.wheels[k]
 		var dd := Vector2(lp.x - float(w["x"]), lp.z - float(w["z"])).length()
 		if dd < 1.3 and d > 8.0:
-			var inc := d * (1.3 - dd) * 0.0016
-			w["toe"] = clampf(float(w.get("toe", 0.0)) + (1.0 if randf() < 0.5 else -1.0) * inc, -0.16, 0.16)
+			var inc := d * (1.3 - dd) * 0.0025
+			# Choc de face, d'arrière ou de coin : la roue s'ouvre (l'avant de la roue part vers l'extérieur,
+			# photos de chocs de coin) ; choc de côté : le bras se tord dans un sens ou dans l'autre.
+			var sg := float(w["side"]) if absf(n.z) > 0.3 else (1.0 if randf() < 0.5 else -1.0)
+			w["toe"] = clampf(float(w.get("toe", 0.0)) + sg * inc, -0.16, 0.16)
 			w["camb"] = clampf(float(w.get("camb", 0.0)) - float(w["side"]) * inc * 0.8, -0.14, 0.14)
+		# Gros choc près d'une roue : le train recule (empattement plus court de ce côté) et rentre un peu
+		# (voie plus étroite), comme une roue repoussée contre la portière après un choc de coin.
+		if dd < 1.3 and d > 12.0:
+			var sb := (d - 12.0) * (1.3 - dd) * 0.003
+			w["dz"] = clampf(float(w.get("dz", 0.0)) + n.z * sb, -0.14, 0.14)
+			w["dx"] = clampf(float(w.get("dx", 0.0)) + n.x * sb * 0.5, -0.06, 0.06)
 	_hurt_lights(lp, d)
 	_hurt_parts(lp, n, d, dv)
 	_check_parts()
@@ -1156,6 +1325,7 @@ func _check_parts() -> void:
 			# Jeux qui s'ouvrent avant que le panneau ne se mette à pendre.
 			if not lo.get("gap", false) and lv >= float(lo["th"]) * 0.55:
 				lo["gap"] = true
+				_reveal_hid(p, false)
 				if not lo.get("on", false):
 					_loose.append(p)
 					lo["t"] = randf() * 6.0
@@ -1196,10 +1366,14 @@ func _drop_part(p: Dictionary, forced := Vector3.ZERO) -> void:
 	if p.has("pid"):
 		var push: Vector3 = p["push"]
 		var hole: bool = _engine != null and p.get("cover", false)   # capot ou trappe partis : trou sur le moteur
-		_pnl[int(p["pid"]) - 1] = Vector4(push.x, push.y, push.z, 2.0 if hole else 1.0)
+		# Coffre ou aile partis : coffre vide, passage de roue ; porte partie en xHigh (habitacle modélisé) : on voit dedans.
+		var rev: bool = p.has("rev") or (p["lo"]["k"] == "door" and Quality.xq())
+		_pnl[int(p["pid"]) - 1] = Vector4(push.x, push.y, push.z, 2.0 if (hole or rev) else 1.0)
 		_dirty = true
 		if hole:
 			_engine.visible = true
+		if p.has("rev"):
+			(p["rev"] as Node3D).visible = true
 	if p.has("off"):
 		(p["off"] as Callable).call()
 	_drag.erase(p)
@@ -1290,6 +1464,7 @@ func _panel_event(p: Dictionary, mode: String) -> void:
 	_shadow_on(p["m"])
 	lo["gap"] = true
 	lo["on"] = true
+	_reveal_hid(p, false)
 	_reveal_engine(p)
 	lo["t"] = randf() * 6.0
 	if not _loose.has(p):

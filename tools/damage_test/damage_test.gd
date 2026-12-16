@@ -1,0 +1,115 @@
+extends Node
+## Scène de test des dégâts (Godot) : mêmes chocs aux mêmes endroits que tools/damage_test/web_test.js.
+## godot --path . res://tools/damage_test/damage_test.tscn -- out=/chemin q=0 ids=ht,cy,jp [shocks=avant,gros]
+## Écrit <out>/<id>_q<q>_<n>_<choc>.png (960×600), puis quitte.
+
+const SHOCKS := ["avant", "arriere", "cote", "coin", "tonneau", "gros"]
+var _out := "user://damage_test"
+var _q := 0
+var _ids := ["ht", "cy", "jp"]
+var _sh: Array = SHOCKS
+var _main: Node
+var _cam: Camera3D
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv := a.split("=")
+		if kv.size() != 2:
+			continue
+		match kv[0]:
+			"out": _out = kv[1]
+			"q": _q = int(kv[1])
+			"ids": _ids = Array(kv[1].split(","))
+			"shocks": _sh = Array(kv[1].split(","))
+	DirAccess.make_dir_recursive_absolute(_out)
+	SaveGame.load_game()
+	SaveGame.data["quality"] = Quality.preset(_q)
+	Main.no_save = true
+	Main.skip_menu = false
+	Main.arena_kind = 0
+	get_window().size = Vector2i(960, 600)
+	_main = load("res://scenes/main.tscn").instantiate()
+	add_child(_main)
+	while _main.get("arena") == null:
+		await get_tree().process_frame
+	for i in 30:
+		await get_tree().process_frame
+	_run()
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _run() -> void:
+	for c in _main.get_children():
+		if c is CanvasLayer:
+			c.visible = false
+	_cam = Camera3D.new()
+	_cam.fov = 60.0
+	add_child(_cam)
+	_cam.current = true
+	var arena: Arena = _main.arena
+	for id in _ids:
+		for k in _sh.size():
+			var sh: String = _sh[k]
+			seed(4242)
+			for c in _main.cars:
+				c.queue_free()
+			_main.cars.clear()
+			await _frames(2)
+			var car := Car.new()
+			car.setup(id, arena, Color(0.17, 0.37, 0.68), "classic")
+			car.hold = true
+			_main.add_child(car)
+			car.global_transform = Transform3D(Basis.IDENTITY, Vector3(0.0, arena.height_at(0.0, 0.0) + 0.15, 0.0))
+			car.reset_physics_interpolation()
+			_main.cars.append(car)
+			await _frames(10)
+			_shock(car, sh)
+			await _frames(45)
+			var t: Dictionary = VehicleTypes.TYPES[id]
+			var L := float(t["L"])
+			var V := {"avant": Vector3(2.2, 1.5, L * 0.5 + 2.6), "arriere": Vector3(-2.2, 1.5, -L * 0.5 - 2.6), "cote": Vector3(3.9, 1.4, 0.4),
+				"coin": Vector3(2.9, 1.4, L * 0.5 + 1.9), "tonneau": Vector3(2.7, 3.0, 2.7), "gros": Vector3(1.6, 1.2, L * 0.5 + 2.6)}
+			var o := car.global_position
+			_cam.global_position = o + car.global_basis * V[sh]
+			_cam.look_at(o + Vector3(0.0, float(t["ride"]) + float(t["H"]) * 0.5, 0.0))
+			await _frames(4)
+			var img := get_viewport().get_texture().get_image()
+			var n := SHOCKS.find(sh)
+			img.save_png("%s/%s_q%d_%d_%s.png" % [_out, id, _q, n, sh])
+			print("ok ", id, " ", _q, " ", sh)
+	get_tree().quit()
+
+
+func _shock(c: Car, sh: String) -> void:
+	var t: Dictionary = VehicleTypes.TYPES[c.type_id]
+	var L := float(t["L"])
+	var W := float(t["W"])
+	var ry := float(t["ride"])
+	var hh := float(t["H"])
+	var e := func(d: float) -> float: return d * c.armor * pow(c.mass_kg, 0.32) * 205.0
+	var hit := func(lx: float, lz: float, nx: float, nz: float, d: float) -> void:
+		var p := c.global_transform * Vector3(lx, ry + hh * 0.55, lz)
+		var n := c.global_basis * Vector3(nx, 0.0, nz).normalized()
+		c.hurt(p, e.call(d), null, false, c.mass_kg * maxf(4.0, d * 0.35), n, 1.0, 8.0)
+		c.hp = 100.0
+	match sh:
+		"avant":
+			for i in 3: hit.call(0.0, L / 2, 0.0, -1.0, 20.0)
+		"arriere":
+			for i in 3: hit.call(0.0, -L / 2, 0.0, 1.0, 20.0)
+		"cote":
+			for i in 3: hit.call(W / 2, 0.1, -1.0, 0.0, 20.0)
+		"coin":
+			for i in 3: hit.call(W * 0.42, L * 0.46, -0.6, -0.8, 22.0)
+		"tonneau":
+			for i in 2:
+				c.body_hit(c.global_transform * Vector3(0.0, ry + hh + float(t["cabH"]) + 0.05, 0.0), 8.0)
+				c.hp = 100.0
+		"gros":
+			hit.call(0.0, L / 2, 0.0, -1.0, 60.0)
+			hit.call(0.2, L / 2, 0.0, -1.0, 35.0)
