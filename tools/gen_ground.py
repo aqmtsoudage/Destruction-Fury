@@ -578,8 +578,8 @@ class Ground:
         if A.A2:
             X, Y = OX * GS, OZ * GS
             self._circle(gx, X, Y, (A.AR - 5) * GS, .2 * GS, (236, 230, 214), .78)
-            self._circle(gx, X, Y, 30 * GS, .2 * GS, (236, 230, 214), .78, dash=(2.5 * GS, 2 * GS))
-            self._circle(gx, X, Y, 9 * GS, .2 * GS, (236, 230, 214), .78)
+            self._circle(gx, X, Y, 30 * A.PS * GS, .2 * GS, (236, 230, 214), .78, dash=(2.5 * GS, 2 * GS))
+            self._circle(gx, X, Y, 9 * A.PS * GS, .2 * GS, (236, 230, 214), .78)
             tc, tx0, ty0 = text_cov("DESTRUCTION FURY !", int(2.3 * GS), X, Y, GW, GH, max_w=15 * GS)
             blend(gx, tc, tx0, ty0, (255, 106, 19), .8)
 
