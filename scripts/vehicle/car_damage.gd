@@ -112,7 +112,7 @@ static var _cache := {}
 static var _lens_info := {}
 static var _engine_cache := {}      # maillage du moteur par modèle
 static var _hid_cache := {}         # structure cachée par modèle : clé -> maillage fusionné (couleurs dans les sommets)
-static var _hid_mat: StandardMaterial3D
+static var _hid_src_m: StandardMaterial3D
 
 
 ## Prépare le modèle 3D (model) de la voiture : matériaux, maillages déformables, pièces.
@@ -630,7 +630,7 @@ func _setup_engine(body_mi: MeshInstance3D) -> void:
 	body_mi.get_parent().add_child(_engine)
 
 
-## Structure cachée exportée par blend_cars.py (groupes hid) : intérieurs de portes (dinL0, dinR1...), coffre vide (tub),
+## Structure cachée exportée par blend_cars.py (groupes hid) : intérieurs de portes (dinL0, dinR1...), coffre vide (trunkin),
 ## passages de roue avant (archL, archR). Les morceaux d'une clé (un par matériau) sont fusionnés en un seul maillage,
 ## couleur dans les sommets : un appel de dessin par pièce, et seulement quand elle se voit.
 ## - intérieur de porte : suit sa porte, visible dès que le jeu s'ouvre ;
@@ -649,12 +649,6 @@ func _setup_hid() -> void:
 			mi.get_parent().remove_child(mi)
 			mi.queue_free()
 	_hid.clear()
-	if _hid_mat == null:
-		_hid_mat = StandardMaterial3D.new()
-		_hid_mat.vertex_color_use_as_albedo = true
-		_hid_mat.roughness = 0.75
-		_hid_mat.metallic = 0.25
-		_hid_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for key: String in merged:
 		var mesh: ArrayMesh = merged[key]
 		var bb := mesh.get_aabb()
@@ -676,7 +670,8 @@ func _setup_hid() -> void:
 			if door.is_empty():
 				mi.free()
 				continue
-			mi.material_override = _hid_mat
+			# Même shader que les pièces fixes : sa position locale est celle du véhicule, il suit donc les bosses de la porte.
+			mi.material_override = _part_mat(_hid_src())
 			var g: Node3D = door["m"]
 			g.add_child(mi)
 			mi.position = -g.position
@@ -688,19 +683,20 @@ func _setup_hid() -> void:
 				if not p.has("pid"):
 					continue
 				var k: String = p["lo"]["k"]
-				if (key == "tub" and k == "trunk" and not p.get("cover", false)) \
+				if (key == "trunkin" and k == "trunk" and not p.get("cover", false)) \
 						or (key.begins_with("arch") and k == "fender" and float(p["lo"]["s"]) * c.x > 0.0):
 					p["rev"] = mi
 
 
-## Matériau source des structures cachées fixes (couleur des sommets = couleur et occlusion).
+## Matériau source des structures cachées fixes (couleur des sommets = couleur et occlusion), commun à toutes les voitures.
 static func _hid_src() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color.WHITE
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 0.75
-	m.metallic = 0.25
-	return m
+	if _hid_src_m == null:
+		_hid_src_m = StandardMaterial3D.new()
+		_hid_src_m.albedo_color = Color.WHITE
+		_hid_src_m.vertex_color_use_as_albedo = true
+		_hid_src_m.roughness = 0.75
+		_hid_src_m.metallic = 0.25
+	return _hid_src_m
 
 
 func _merge_hid() -> Dictionary:

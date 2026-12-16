@@ -31,8 +31,10 @@ func _ready() -> void:
 	get_window().size = Vector2i(960, 600)
 	_main = load("res://scenes/main.tscn").instantiate()
 	add_child(_main)
+	print("scène chargée")
 	while _main.get("arena") == null:
 		await get_tree().process_frame
+	print("arène prête")
 	for i in 30:
 		await get_tree().process_frame
 	_run()
@@ -59,6 +61,8 @@ func _run() -> void:
 			for c in _main.cars:
 				c.queue_free()
 			_main.cars.clear()
+			# Plus de match d'IA de fond : sinon il en relance un (et retire la voiture de test) quand il n'en reste qu'une.
+			_main.set("attract", false)
 			await _frames(2)
 			var car := Car.new()
 			car.setup(id, arena, Color(0.17, 0.37, 0.68), "classic")

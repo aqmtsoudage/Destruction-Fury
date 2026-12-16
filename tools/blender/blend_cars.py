@@ -1371,10 +1371,10 @@ def hid_parts(S,m):
     exportées en groupes 'hid' (props dans S['hidp']) et montrées seulement quand l'ouvrant bouge ou part :
     - dinL<i> / dinR<i> : tôle intérieure et garniture de chaque porte (accoudoir, poignée, bac, haut-parleur), 4,5 à 7 cm
       sous la peau ; elles suivent la porte qui baille, bat ou tombe (s = côté, z0, z1 = étendue de la porte, comme le jeu) ;
-    - tub : bac du coffre (moquette, parois, puits de roue de secours), sous le couvercle des berlines et coupés (tz du jeu) ;
+    - trunkin : bac du coffre (moquette, parois, puits de roue de secours), sous le couvercle des berlines et coupés (tz du jeu) ;
     - archL / archR : structure sous l'aile avant (coque de passage de roue, tablier, tour d'amortisseur, longeron)."""
     L=S['L'];W=S['W'];F=S['F'];DK=m['DK']
-    BR=M('bare',(.2,.19,.18),.55,.5);DC=M('dcard',(.045,.043,.041),0,.75);CP=M('carpet',(.03,.029,.028),0,.95)
+    BR=M('bare',(.06,.058,.055),.45,.55);DC=M('dcard',(.045,.043,.041),0,.75);CP=M('carpet',(.03,.029,.028),0,.95)
     hp=S['hidp']={}
     belt0=F['belt'](.5);belt1=F['belt'](.85);bot=F['bot'](.5)
     def side(x,z,sd):
@@ -1415,11 +1415,11 @@ def hid_parts(S,m):
     # coffre (berlines et coupés : couvercle découpé par le jeu, tz)
     scr=sorted(S.get('screens',[]),key=lambda ab:ab[0]);rr=scr[0] if len(scr)>1 and scr[0][1]<.5 else None
     if rr and S['id'] in('rc','sd'):
-        tz0=ux(S,rr[0]);x0,x1=-L/2+.26,tz0-.12;yb=belt0-.42;yt=belt0-.06;xm=(x0+x1)/2;hw=side(xm,belt0-.2,1)-.1;hp['tub']={}
-        box('tub',x1-x0,2*hw,.02,(xm,0,yb),CP,.004)
-        for sd in(1,-1):box('tub',x1-x0,.02,yt-yb,(xm,sd*hw,(yb+yt)/2),BR,.004)
-        box('tub',.02,2*hw,yt-yb,(x0,0,(yb+yt)/2),BR,.004);box('tub',.02,2*hw,yt-yb,(x1,0,(yb+yt)/2),DK,.004)
-        cyl('tub',min(.27,hw*.6,(x1-x0)*.4),.1,(xm-.05,0,yb-.05),(0,0,0),DK,24)
+        tz0=ux(S,rr[0]);x0,x1=-L/2+.26,tz0-.12;yb=belt0-.42;yt=belt0-.06;xm=(x0+x1)/2;hw=side(xm,belt0-.2,1)-.1;hp['trunkin']={}
+        box('trunkin',x1-x0,2*hw,.02,(xm,0,yb),CP,.004)
+        for sd in(1,-1):box('trunkin',x1-x0,.02,yt-yb,(xm,sd*hw,(yb+yt)/2),BR,.004)
+        box('trunkin',.02,2*hw,yt-yb,(x0,0,(yb+yt)/2),BR,.004);box('trunkin',.02,2*hw,yt-yb,(x1,0,(yb+yt)/2),DK,.004)
+        cyl('trunkin',min(.27,hw*.6,(x1-x0)*.4),.1,(xm-.05,0,yb-.05),(0,0,0),DK,24)
     # structure sous les ailes avant (voitures à capot, ailes découpées par le jeu)
     if S.get('hood_ok',True) and doors and S['id'] not in('tr','dp','bs','ct','mx'):
         zr=max(d[1] for d in doors)+.05;zf=L/2-.3
@@ -7710,7 +7710,7 @@ def export(S,vid):
                 g='paint' if mn=='paint' else 'glass' if mn=='glass' else 'cargo' if mn=='box' else 'btrim'
                 G('def',g,g).add(*subset(P,N,UV,T,sel))
             continue
-        if base.startswith('din') or base in('tub','archL','archR'):
+        if base.startswith('din') or base in('trunkin','archL','archR'):
             P,N,UV,T,FM,FC=odata(o,dg,30,False)
             for mi,mn in enumerate(mats):
                 sel=FM==mi
