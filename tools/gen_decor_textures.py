@@ -16,6 +16,7 @@ Sortie dans assets/textures/ :
     bigsign.png    grand panneau « DESTRUCTION FURY ! » au-dessus des tribunes
     signs.png      pancartes du public (atlas 4 x 4)
     jumbo.png      écran géant du Dôme
+    jumbo_stade.png  écran géant du Stade (repère, sur pylône derrière la tribune nord)
     parking.png    bitume des parkings : grain, taches d'huile et lignes des places
     blimp.png      enveloppe du dirigeable
     dome_ceil.png  plafond quadrillé du Dôme
@@ -180,16 +181,16 @@ def signs():
     save(im, "signs.png")
 
 
-def jumbo():
+def jumbo(name="jumbo.png", title="LE DÔME"):
     im = Image.new("RGBA", (512, 256), rgba("#07080b"))
     fill_rect(im, 0, 0, 512, 40, "#ff6a13")
     fill_rect(im, 0, 216, 512, 40, "#ff6a13")
     # « bold 58px Anton » : Anton n'a pas de graisse grasse, le navigateur l'épaissit.
     text(im, "DESTRUCTION", ANTON, 58, "#ffe9c8", 256, 100, fake_bold=True)
     text(im, "FURY !", ANTON, 58, "#ff6a13", 256, 160, fake_bold=True)
-    text(im, "LE DÔME", SANS_BOLD, 26, "#111", 256, 20)
+    text(im, title, SANS_BOLD, 26, "#111", 256, 20)
     text(im, "CRASH · BOUM · TÔLE", SANS_BOLD, 26, "#111", 256, 236)
-    save(im, "jumbo.png")
+    save(im, name)
 
 
 def parking():
@@ -246,6 +247,7 @@ if __name__ == "__main__":
     bigsign()
     signs()
     jumbo()
+    jumbo("jumbo_stade.png", "LE STADE")
     blimp()
     dome_ceil()
     print("ok")

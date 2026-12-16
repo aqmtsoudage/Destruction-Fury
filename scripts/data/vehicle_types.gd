@@ -16,11 +16,45 @@ static func _scaled(src: Dictionary) -> Dictionary:
 	var out := {}
 	for id in src:
 		var t: Dictionary = (src[id] as Dictionary).duplicate(true)
+		if NAMES.has(id):
+			t["name"] = NAMES[id]
 		for k in SCALED_KEYS:
 			if t.has(k):
 				t[k] = float(t[k]) * SCALE
 		out[id] = t
 	return out
+
+
+## Noms affichés en jeu : clins d'œil aux vrais modèles. À part de REAL pour que la retouche d'un véhicule
+## (sa ligne de REAL) n'entre jamais en conflit avec eux.
+const NAMES := {
+	"rc": "Comette 611",
+	"sp": "Alpage A101",
+	"ht": "Golfe R33",
+	"wg": "Volvic 242",
+	"sd": "Dodgy Hellchat",
+	"mv": "Mustangue GT",
+	"cy": "Cayenne Piment",
+	"rv": "Lambourgini Ourus",
+	"tg": "Kodiaque",
+	"x3": "BMV X5 Meuh",
+	"rr": "Rance Rover",
+	"dt": "Datcha Dusteur",
+	"x4": "Land Croiseur 67",
+	"jp": "Wrangleur",
+	"rd": "Défendeur 011",
+	"pk": "Hilouxe",
+	"ml": "Classe Gros 36",
+	"mk": "Fjord Bronchite",
+	"mu": "Edison Speed",
+	"my": "Edison Yeti",
+	"tr": "Renaud D 21",
+	"dp": "Fusée Fighteur",
+	"tw": "Effe-560",
+	"bs": "Icarus 113",
+	"ct": "Izouzou Citerne",
+	"mx": "Renaud Touille",
+}
 
 
 ## Cotes réelles (m) et réglages de chaque véhicule.
@@ -38,7 +72,7 @@ const REAL := {
 	"tw": {"name": "Dépanneuse", "cat": "truck", "desc": "Dépanneuse à capot · grue et lève-roues", "shape": "tow", "mass": 3500.0, "L": 6.29, "W": 2.456, "H": 0.85, "cabH": 0.58, "ride": 0.84, "wr": 0.527, "ww": 0.28, "rk": 0.54, "wb": 4.013, "cgF": 0.397, "drive": "rwd", "dual": 0.33, "tq": 1250.0, "idle": 600.0, "red": 3000.0, "gears": [5.0, 3.0, 1.9, 1.3, 1.05], "fin": 4.1, "cyl": 6, "irr": 0.3, "diesel": true, "grip": 0.96, "mudGrip": 0.9, "armor": 1.16, "steer": 0.66, "cd": 0.85, "hcg": 1.28},
 	"bs": {"name": "Bahut", "cat": "truck", "desc": "Vieil autocar à face plate · roues AR jumelées", "shape": "bus", "mass": 3800.0, "L": 8.54, "W": 2.42, "H": 1.24, "cabH": 1.25, "ride": 0.4, "wr": 0.453, "ww": 0.21, "rk": 0.56, "wb": 4.6, "cgF": 0.3152, "drive": "rwd", "dual": 0.27, "tq": 1350.0, "idle": 600.0, "red": 2900.0, "gears": [5.0, 3.0, 1.9, 1.3, 1.05], "fin": 4.2, "cyl": 6, "irr": 0.32, "diesel": true, "grip": 0.94, "mudGrip": 0.85, "armor": 1.06, "steer": 0.68, "cd": 1.0, "hcg": 1.16},
 	"mv": {"name": "Tribu", "cat": "car", "desc": "Muscle car V8 · fastback à trois barres", "shape": "coupe", "mass": 1750.0, "L": 4.811, "W": 1.916, "H": 0.822, "cabH": 0.435, "ride": 0.14, "wr": 0.343, "ww": 0.255, "rk": 0.7, "wb": 2.719, "cgF": 0.4741, "drive": "fwd", "tq": 520.0, "idle": 800.0, "red": 6200.0, "gears": [3.3, 2.1, 1.45, 1.1, 0.9], "fin": 4.2, "cyl": 6, "irr": 0.3, "grip": 1.0, "mudGrip": 0.9, "armor": 1.28, "steer": 0.74, "cd": 0.42, "hcg": 0.658},
-	"ml": {"name": "Bunker", "cat": "x4", "desc": "4x4 de luxe 5 portes V8 · carré et blindé", "shape": "suv", "mass": 2600.0, "L": 4.873, "W": 1.984, "H": 0.814, "cabH": 0.665, "ride": 0.49, "wr": 0.392, "ww": 0.275, "rk": 0.65, "wb": 2.89, "cgF": 0.4337, "drive": "awd", "tq": 900.0, "idle": 700.0, "red": 4200.0, "gears": [3.9, 2.3, 1.5, 1.05], "fin": 4.3, "cyl": 8, "irr": 0.6, "diesel": true, "grip": 1.0, "mudGrip": 1.15, "armor": 1.42, "steer": 0.68, "cd": 0.7, "hcg": 1.109},
+	"ml": {"name": "Bunker", "cat": "x4", "desc": "4x4 de luxe 5 portes V8 · carré et blindé", "shape": "suv", "mass": 2600.0, "L": 4.873, "W": 1.984, "H": 0.814, "cabH": 0.665, "ride": 0.49, "wr": 0.392, "ww": 0.275, "rk": 0.727, "wb": 2.89, "cgF": 0.4709, "drive": "awd", "tq": 900.0, "idle": 700.0, "red": 4200.0, "gears": [3.9, 2.3, 1.5, 1.05], "fin": 4.3, "cyl": 8, "irr": 0.6, "diesel": true, "grip": 1.0, "mudGrip": 1.15, "armor": 1.42, "steer": 0.68, "cd": 0.7, "hcg": 1.109},
 	"ct": {"name": "Citerne", "cat": "truck", "desc": "Camion-citerne 6x4 · lourd", "shape": "box", "mass": 4200.0, "L": 7.605, "W": 2.445, "H": 1.08, "cabH": 1.05, "ride": 0.72, "wr": 0.527, "ww": 0.28, "rk": 0.56, "wb": 4.41, "cgF": 0.4643, "drive": "rwd", "tandem": true, "dual": 0.31, "tq": 1450.0, "idle": 580.0, "red": 2900.0, "gears": [5.2, 3.1, 1.95, 1.35, 1.05], "fin": 4.2, "cyl": 6, "irr": 0.35, "diesel": true, "grip": 0.95, "mudGrip": 0.9, "armor": 1.18, "steer": 0.62, "cd": 0.9, "hcg": 1.38},
 	"sp": {"name": "Comète", "cat": "car", "desc": "Berlinette à moteur central · phares ronds à croix lumineuse", "shape": "coupe", "mass": 1380.0, "L": 4.178, "W": 1.798, "H": 0.727, "cabH": 0.395, "ride": 0.13, "wr": 0.316, "ww": 0.22, "rk": 0.77, "wb": 2.419, "cgF": 0.513, "drive": "rwd", "tq": 720.0, "idle": 950.0, "red": 8500.0, "gears": [3.1, 2.1, 1.6, 1.25, 1.0, 0.82], "fin": 3.7, "cyl": 8, "irr": 0.2, "grip": 1.12, "mudGrip": 0.7, "armor": 0.9, "steer": 0.86, "cd": 0.3, "hcg": 0.544},
 	"mk": {"name": "Titan", "cat": "x4", "desc": "4x4 4 portes · toit noir, élargisseurs", "shape": "jeep", "mass": 3400.0, "L": 4.811, "W": 1.928, "H": 0.725, "cabH": 0.627, "ride": 0.5, "wr": 0.407, "ww": 0.265, "rk": 0.592, "wb": 2.949, "cgF": 0.4742, "drive": "awd", "tq": 1300.0, "idle": 750.0, "red": 5600.0, "gears": [3.6, 2.2, 1.45, 1.05], "fin": 4.6, "cyl": 8, "irr": 0.45, "grip": 1.05, "mudGrip": 1.3, "armor": 1.3, "steer": 0.7, "cd": 0.8, "hcg": 1.167},
@@ -47,7 +81,7 @@ const REAL := {
 	"rv": {"name": "Savane", "cat": "suv", "desc": "SUV super-sportif · face en Y", "shape": "suv", "mass": 1750.0, "L": 5.112, "W": 2.016, "H": 1.02, "cabH": 0.408, "ride": 0.21, "wr": 0.393, "ww": 0.3, "rk": 0.775, "wb": 3.003, "cgF": 0.5018, "drive": "awd", "tq": 560.0, "idle": 800.0, "red": 6200.0, "gears": [3.4, 2.1, 1.45, 1.05, 0.85], "fin": 4.2, "cyl": 4, "irr": 0.3, "grip": 1.0, "mudGrip": 1.0, "armor": 1.34, "steer": 0.74, "cd": 0.46, "hcg": 0.866},
 	"tg": {"name": "Éclaireur", "cat": "suv", "desc": "SUV familial 7 places · calandre chromée", "shape": "suv", "mass": 1650.0, "L": 4.758, "W": 1.864, "H": 0.91, "cabH": 0.465, "ride": 0.28, "wr": 0.359, "ww": 0.235, "rk": 0.71, "wb": 2.791, "cgF": 0.4798, "drive": "fwd", "tq": 520.0, "idle": 800.0, "red": 6400.0, "gears": [3.4, 2.1, 1.45, 1.1, 0.9], "fin": 4.2, "cyl": 4, "irr": 0.3, "grip": 1.02, "mudGrip": 0.9, "armor": 1.26, "steer": 0.76, "cd": 0.44, "hcg": 0.822},
 	"x3": {"name": "Rapace", "cat": "suv", "desc": "Grand SUV sportif · double calandre haute", "shape": "suv", "mass": 1900.0, "L": 4.938, "W": 2.015, "H": 0.9, "cabH": 0.548, "ride": 0.3, "wr": 0.3765, "ww": 0.285, "rk": 0.73, "wb": 2.972, "cgF": 0.465, "drive": "rwd", "tq": 680.0, "idle": 750.0, "red": 6800.0, "gears": [3.3, 2.2, 1.6, 1.25, 1.0, 0.82], "fin": 3.9, "cyl": 6, "irr": 0.3, "grip": 1.08, "mudGrip": 0.85, "armor": 1.25, "steer": 0.78, "cd": 0.45, "hcg": 0.857},
-	"rr": {"name": "Duchesse", "cat": "suv", "desc": "Grand SUV de luxe · onctueux", "shape": "suv", "mass": 2050.0, "L": 5.052, "W": 2.0, "H": 0.959, "cabH": 0.601, "ride": 0.3, "wr": 0.408, "ww": 0.285, "rk": 0.68, "wb": 2.997, "cgF": 0.4675, "drive": "awd", "tq": 720.0, "idle": 700.0, "red": 4800.0, "gears": [3.6, 2.2, 1.5, 1.1, 0.85], "fin": 4.0, "cyl": 6, "irr": 0.35, "diesel": true, "grip": 1.0, "mudGrip": 1.05, "armor": 1.3, "steer": 0.72, "cd": 0.48, "hcg": 0.941},
+	"rr": {"name": "Duchesse", "cat": "suv", "desc": "Grand SUV de luxe · onctueux", "shape": "suv", "mass": 2050.0, "L": 5.052, "W": 2.0, "H": 0.959, "cabH": 0.601, "ride": 0.3, "wr": 0.408, "ww": 0.285, "rk": 0.68, "wb": 2.997, "cgF": 0.4368, "drive": "awd", "tq": 720.0, "idle": 700.0, "red": 4800.0, "gears": [3.6, 2.2, 1.5, 1.1, 0.85], "fin": 4.0, "cyl": 6, "irr": 0.35, "diesel": true, "grip": 1.0, "mudGrip": 1.05, "armor": 1.3, "steer": 0.72, "cd": 0.48, "hcg": 0.941},
 	"dt": {"name": "Pionnier", "cat": "suv", "desc": "SUV compact · élargisseurs, feux en Y", "shape": "suv", "mass": 1400.0, "L": 4.343, "W": 1.813, "H": 0.852, "cabH": 0.466, "ride": 0.3, "wr": 0.358, "ww": 0.215, "rk": 0.64, "wb": 2.657, "cgF": 0.5053, "drive": "awd", "tq": 400.0, "idle": 800.0, "red": 5600.0, "gears": [3.6, 2.2, 1.5, 1.05, 0.85], "fin": 4.4, "cyl": 4, "irr": 0.4, "diesel": true, "grip": 0.98, "mudGrip": 1.08, "armor": 1.18, "steer": 0.76, "cd": 0.5, "hcg": 0.825},
 	"mu": {"name": "Murmure", "cat": "car", "desc": "Berline électrique liftback · silencieuse et fulgurante", "shape": "sedan", "mass": 2100.0, "L": 4.979, "W": 1.97, "H": 0.875, "cabH": 0.42, "ride": 0.15, "wr": 0.351, "ww": 0.245, "rk": 0.8333, "wb": 2.962, "cgF": 0.4884, "drive": "awd", "tq": 700.0, "idle": 700.0, "red": 7200.0, "gears": [3.2, 2.1, 1.5, 1.15, 0.92], "fin": 4.0, "cyl": 4, "irr": 0.08, "grip": 1.08, "mudGrip": 0.85, "armor": 1.2, "steer": 0.78, "cd": 0.3, "hcg": 0.64},
 	"my": {"name": "Sillage", "cat": "suv", "desc": "SUV électrique compact · nez fermé, grand hayon vitré", "shape": "suv", "mass": 2030.0, "L": 4.751, "W": 1.921, "H": 0.983, "cabH": 0.474, "ride": 0.167, "wr": 0.3744, "ww": 0.26, "rk": 0.777, "wb": 2.902, "cgF": 0.4861, "drive": "awd", "tq": 660.0, "idle": 700.0, "red": 7200.0, "gears": [3.2, 2.1, 1.5, 1.15, 0.92], "fin": 4.0, "cyl": 4, "irr": 0.08, "grip": 1.04, "mudGrip": 0.9, "armor": 1.25, "steer": 0.76, "cd": 0.34, "hcg": 0.76},
