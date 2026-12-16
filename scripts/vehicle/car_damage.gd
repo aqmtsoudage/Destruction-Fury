@@ -893,7 +893,7 @@ func disp_at(p: Vector3) -> Vector3:
 		var w := _dv[i].w
 		var lob := 1.0 + 0.17 * sin(u.dot(Vector3(2.9, 1.7, 3.3)) * 2.2 + w) + 0.1 * sin(u.dot(Vector3(-1.3, 3.1, 2.1)) * 2.9 + w * 1.7)
 		var s := r / (c.w * lob)
-		var f := 1.0 - smoothstep(0.5, 1.0, s)
+		var f := 1.0 - smoothstep(0.58, 0.95, s)
 		f = lerpf(f, pow(1.0 - minf(s, 1.0), 1.5), maxf(sw, sz) * smoothstep(0.45, 1.0, c.w) * 0.4)
 		d += v * f
 	var hl := _crush_g.w

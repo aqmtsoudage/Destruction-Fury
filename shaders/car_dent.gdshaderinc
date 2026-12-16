@@ -78,25 +78,32 @@ vec3 dent_disp(vec3 p, inout float dm, inout float cr) {
 		// côté (R > 0,5 m) devient une cloche allongée, comme dans le jeu HTML : le flanc s'enfonce sur toute sa
 		// longueur (portières, ailes avant et arrière), le plus au point d'impact, de moins en moins vers les bouts ;
 		// un grand choc de face ou d'arrière, une cloche large : toute la face s'enfonce.
-		float f = 1.0 - smoothstep(0.5, 1.0, s);
+		float f = 1.0 - smoothstep(0.58, 0.95, s);          // bord net : flanc raide
 		f = mix(f, pow(1.0 - min(s, 1.0), 1.5), max(sw, sz) * smoothstep(0.45, 1.0, R) * 0.4);
 		float ring = f * (1.0 - f) * 4.0;
-		float rim = smoothstep(0.82, 1.0, s) * (1.0 - smoothstep(1.0, 1.4, s));
+		float rim = smoothstep(0.8, 1.0, s) * (1.0 - smoothstep(1.0, 1.5, s));   // tôle tendue qui bombe autour du creux
 		float wr = 0.0;
 #ifdef DENT_WRINKLES
 		if (dent_wr.y > 0.0 && ring > 0.01) {
-			// Plis en V le long du flanc, dans le sens du choc : deux niveaux de crêtes.
+			// Plis en V le long du flanc, dans le sens du choc (chevrons dont la pointe regarde le point d'impact,
+			// comme sur un capot qui s'est plié) : crêtes vives en triangle, plus un peu de désordre.
 			vec3 qq = q * dent_wr.x + v.w;
-			wr = (dr(qq) - 0.5) * 0.8;
+			vec3 up = abs(vn.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+			vec3 tl = normalize(cross(vn, up));
+			vec3 th = cross(tl, vn);
+			float ph = (dot(q, th) + abs(dot(q, tl)) * 0.9) * dent_wr.x * 0.62 + v.w;
+			float chev = 1.0 - abs(2.0 * fract(ph) - 1.0);
+			wr = (chev - 0.5) * 0.95 + (dr(qq) - 0.5) * 0.3;
 			if (dent_wr.z > 0.5) {
-				wr += (dr(qq * 2.3 + 3.7) - 0.5) * 0.45;
+				wr += (dr(qq * 2.3 + 3.7) - 0.5) * 0.4;
 			}
 			wr *= dent_wr.y;
 			// Le fond n'est pas parfaitement plat non plus.
-			wr += (dn(qq * 0.6 + 9.0) - 0.5) * 0.35 * dent_wr.y * f * (1.0 - ring);
+			// Fond froissé : le creux n'est pas lisse, ses plis restent vifs.
+			wr += ((dn(qq * 0.6 + 9.0) - 0.5) * 0.35 + (dr(qq * 1.9 + 9.0) - 0.5) * 0.45) * dent_wr.y * f * (1.0 - ring);
 		}
 #endif
-		d += v.xyz * f + vn * (min(a, 0.3) * (0.7 * wr * (ring + 0.25 * f) + rim * 0.12));
+		d += v.xyz * f + vn * (min(a, 0.3) * (0.7 * wr * (ring + 0.25 * f) - rim * (0.18 + 0.1 * dn(u * 5.0 + v.w))));
 		// Même un petit creux écaille le vernis (rayures dès 2 cm) : sinon un choc léger ne se lit pas.
 		// Sur une grande cloche de côté, la peinture n'est abîmée qu'autour du point d'impact.
 		float sp = s * (1.0 + 0.5 * max(sw, sz) * smoothstep(0.45, 1.0, R));
@@ -119,8 +126,9 @@ vec3 dent_disp(vec3 p, inout float dm, inout float cr) {
 #ifdef DENT_WRINKLES
 		if (dent_wr.y > 0.0) {
 			// Plis en travers du capot (arêtes tous les 30 cm environ) et froissement de la tôle.
-			float pl = abs(fract(tt * 2.6 + 0.35 * rg + p.x * 0.4) - 0.5) * 2.0;
-			d.y += k * 0.1 * (pl - 0.5) * fold * top * dent_wr.y;
+			float pl = abs(fract(tt * 3.2 + 0.35 * rg + p.x * 0.4) - 0.5) * 2.0;
+			d.y += k * 0.16 * (pl - 0.5) * fold * top * dent_wr.y;
+			d.z += k * 0.05 * (pl - 0.5) * fold * dent_wr.y;
 			vec3 qc = vec3(p.x, p.y, tt * 3.0) * dent_wr.x * 0.9;
 			d.z += k * 0.07 * (dr(qc + 4.0) - 0.5) * sin(3.1416 * tt) * dent_wr.y;
 			d.y += k * 0.04 * (dr(qc * 1.9 + 8.0) - 0.5) * sin(3.1416 * tt) * dent_wr.y * dent_wr.z;
@@ -142,8 +150,9 @@ vec3 dent_disp(vec3 p, inout float dm, inout float cr) {
 		d.x += sign(p.x) * k * 0.26 * sin(3.1416 * tt) * sd * (0.6 + 0.9 * dn(vec3(tt * 5.0, p.y * 4.0, 8.2)));
 #ifdef DENT_WRINKLES
 		if (dent_wr.y > 0.0) {
-			float pl = abs(fract(tt * 2.6 + 0.35 * rg + p.x * 0.4 + 0.5) - 0.5) * 2.0;
-			d.y += k * 0.1 * (pl - 0.5) * fold * top * dent_wr.y;
+			float pl = abs(fract(tt * 3.2 + 0.35 * rg + p.x * 0.4 + 0.5) - 0.5) * 2.0;
+			d.y += k * 0.16 * (pl - 0.5) * fold * top * dent_wr.y;
+			d.z -= k * 0.05 * (pl - 0.5) * fold * dent_wr.y;
 			vec3 qc = vec3(p.x, p.y, tt * 3.0) * dent_wr.x * 0.9;
 			d.z -= k * 0.07 * (dr(qc + 14.0) - 0.5) * sin(3.1416 * tt) * dent_wr.y;
 			d.y += k * 0.04 * (dr(qc * 1.9 + 18.0) - 0.5) * sin(3.1416 * tt) * dent_wr.y * dent_wr.z;
