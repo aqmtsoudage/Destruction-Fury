@@ -1,53 +1,84 @@
-// Scène de test des dégâts (version web) : mêmes chocs aux mêmes endroits que damage_test.gd, même graine.
-// Servir docs/ en HTTP, puis : DURL=http://localhost:8765/index.html node web_test.js <sortie> <q 0 Low|1 Standard|2 High|3 xHigh> <ids,...> [fps]
-// (fps : 8 voitures très abîmées, images par seconde sur 10 s ; SH=avant,gros : sous-ensemble des chocs)
-const {chromium}=require('playwright');const fs=require('fs');
-const OUT=process.argv[2],Q=+process.argv[3],IDS=(process.argv[4]||'ht,cy,jp').split(','),FPS=process.argv[5]==='fps';
-const URL=process.env.DURL||'http://localhost:8765/index.html';
-const SHOCKS0=['avant','arriere','cote','coin','tonneau','gros'],SHOCKS=process.env.SH?process.env.SH.split(','):SHOCKS0;
-fs.mkdirSync(OUT,{recursive:true});
-(async()=>{
- const b=await chromium.launch({args:['--use-angle=vulkan','--ignore-gpu-blocklist','--enable-unsafe-swiftshader']});
- for(const id of (FPS?['fps']:IDS)){
-  const p=await b.newPage({viewport:{width:960,height:600},deviceScaleFactor:1});
-  p.on('pageerror',e=>console.log('E:',e.message));p.on('console',m=>{if(m.type()==='error')console.log('C:',m.text().slice(0,300))});
-  await p.addInitScript(q=>{const QP=[{mat:0,res:60,sh:1,rf:0,gr:0,cr:40,dc:40,pt:50,li:0,tx:0,lod:3},{mat:1,res:100,sh:3,rf:0,gr:0,cr:80,dc:70,pt:75,li:0,tx:1,lod:2},{mat:2,res:100,sh:5,rf:1,gr:70,cr:100,dc:100,pt:100,li:2,tx:2,lod:2},{mat:3,res:100,sh:5,rf:2,gr:100,cr:100,dc:100,pt:100,li:2,tx:3,lod:1}];
-   localStorage.setItem('bf_qset',JSON.stringify(QP[q]));localStorage.setItem('bf_arena','0');localStorage.setItem('bf_night','false');localStorage.setItem('bf_wx','"clear"');
-   let s=1234567;window.__seed=v=>{s=v>>>0};Math.random=()=>{s+=0x6D2B79F5;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}},Q);
-  await p.goto(URL,{timeout:0,waitUntil:'commit'});
-  await p.waitForFunction(()=>window.LDT&&!LDT.on&&window.__derby,null,{timeout:900000});
-  await p.addStyleTag({content:'body>*:not(#gl){visibility:hidden!important}'});
-  if(FPS){await fpsRun(p);await p.close();continue}
-  for(let k=0;k<SHOCKS.length;k++){
-   await p.evaluate(([id,sh])=>{const D=__derby;__seed(4242);D.clearMatch();D.state='spect';
-    const c=new D.Car(id,{name:'T',isP:false,liv:{base:0x2b5fae,t:0,c2:0,c3:0},num:7,cargo:0xd2cab6});c.x=0;c.z=0;c.y=c.gP=D.hgt(0,0);c.h=0;c.hold=true;D.cars.push(c);window.TC=c;
-    const T=c.T,L=T.L,W=T.W,m=c.m,E=d=>d*T.armor*Math.pow(m,.32)*205;  // énergie pour d de dégâts
-    const hit=(lx,lz,nx,nz,d)=>{const sh2=Math.sin(c.h),ch=Math.cos(c.h),px=c.x+lx*ch+lz*sh2,pz=c.z-lx*sh2+lz*ch;c.hurt(px,pz,nx,nz,E(d),null,false,m*Math.max(4,d*.35));c.hp=100};
-    const S={avant:()=>{for(let i=0;i<3;i++)hit(0,L/2,0,-1,20)},arriere:()=>{for(let i=0;i<3;i++)hit(0,-L/2,0,1,20)},cote:()=>{for(let i=0;i<3;i++)hit(W/2,.1,-1,0,20)},
-     coin:()=>{for(let i=0;i<3;i++)hit(W*.42,L*.46,-.6,-.8,22)},tonneau:()=>{for(let i=0;i<2;i++){c.roll(8,3);c.hp=100;c.flip=0;c.rl=0;c.pit=0;c.rw=0;c.vy=0}},
-     gros:()=>{hit(0,L/2,0,-1,60);hit(.2,L/2,0,-1,35)}};
-    S[sh]();c.vx=c.vz=0;},[id,SHOCKS[k]]);
-   // laisse les pièces se poser et battre (1,5 s de jeu)
-   await p.evaluate(()=>new Promise(r=>{let n=0;const f=()=>{if(++n>45)return r();requestAnimationFrame(f)};f()}));
-   await p.evaluate(sh=>{const c=TC,T=c.T,L=T.L,y=T.ride+T.H*.5;const V={avant:[2.2,1.5,L*.5+2.6],arriere:[-2.2,1.5,-L*.5-2.6],cote:[3.9,1.4,.4],coin:[2.9,1.4,L*.5+1.9],tonneau:[2.7,3.0,2.7],gros:[1.6,1.2,L*.5+2.6]}[sh];
-    __derby.DBG.cam=[c.x+V[0],c.y+V[1],c.z+V[2],c.x,c.y+y,c.z]},SHOCKS[k]);
-   await p.evaluate(()=>new Promise(r=>{let n=0;const f=()=>{if(++n>4)return r();requestAnimationFrame(f)};f()}));
-   await p.screenshot({path:`${OUT}/${id}_q${Q}_${SHOCKS0.indexOf(SHOCKS[k])}_${SHOCKS[k]}.png`,timeout:300000});
-   console.log('ok',id,Q,SHOCKS[k]);
+// Scène de test des dégâts (web) : mêmes chocs aux mêmes endroits que damage_test.gd.
+// node tools/damage_test/web_test.js [docs=/chemin/docs] out=/chemin q=0 ids=ht,cy,jp [shocks=avant,gros] [three=/chemin/three.min.js] [fps=1]
+// Écrit <out>/web_<id>_q<q>_<n>_<choc>.png (960×600). three : copie locale de three r128 (le jeu la charge depuis un CDN).
+const fs = require('fs'), path = require('path'), http = require('http');
+const { chromium } = require('playwright');
+const A = Object.fromEntries(process.argv.slice(2).map(a => a.split('=')));
+const OUT = A.out || '/tmp/damage_web', Q = +(A.q || 0), IDS = (A.ids || 'ht,cy,jp').split(','), THREE = A.three;
+const SHOCKS = ['avant', 'arriere', 'cote', 'coin', 'tonneau', 'gros', 'phare', 'pc', 'retro', 'roue', 'arrach'], SH = (A.shocks || SHOCKS.slice(0, 6).join(',')).split(',');
+const DOCS = A.docs || path.join(__dirname, '..', '..', 'docs');
+const MIME = { html: 'text/html', json: 'application/json', jpg: 'image/jpeg', png: 'image/png', glb: 'model/gltf-binary', js: 'text/javascript', mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav' };
+fs.mkdirSync(OUT, { recursive: true });
+const srv = http.createServer((q, r) => {
+  const f = path.join(DOCS, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html'));
+  // le jeu tient dans un bloc : __ev évalue dans sa portée
+  fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); return } if (f.endsWith('index.html')) b = Buffer.from(b.toString().replace('newMatch(true);requestAnimationFrame(loop);', 'newMatch(true);requestAnimationFrame(loop);window.__ev=s=>eval(s);'));  r.writeHead(200, { 'Content-Type': MIME[f.split('.').pop()] || 'application/octet-stream' }); r.end(b) });
+});
+(async () => {
+  await new Promise(r => srv.listen(0, r));
+  const url = 'http://127.0.0.1:' + srv.address().port + '/';
+  const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const pg = await (await br.newContext({ viewport: { width: 960, height: 600 } })).newPage();
+  await pg.route(/^(?!http:\/\/127).*/, r => r.abort());
+  if (THREE) await pg.route('**/three.min.js', r => r.fulfill({ path: THREE, contentType: 'text/javascript' }));
+  pg.on('console', m => { if (m.text().startsWith('CONTROLE')) console.log(m.text()) });
+  pg.on('pageerror', e => console.log('pageerror', e.message));
+  await pg.addInitScript(q => { localStorage.setItem('bf_qset', JSON.stringify({ mat: 0, res: 60, sh: 1, rf: 0, gr: 0, cr: 40, dc: 40, pt: 50, li: 0, tx: 0, lod: 3 })); localStorage.setItem('bf_arena', '0'); }, Q);
+  await pg.goto(url);
+  const ev = (fn, arg) => pg.evaluate(([f, a]) => window.__ev('(' + f + ')')(a), [fn.toString(), arg]);
+  await pg.waitForFunction(() => window.__ev && window.__ev('cars.length>0&&state!=="load"'), null, { timeout: 180000 });
+  await ev(() => { document.querySelectorAll('body > *:not(canvas)').forEach(e => { if (e.id !== 'gl') e.style.display = 'none' }); document.getElementById('gl').style.display = 'block'; updCam = () => {}; });
+  const fpsRun = !!A.fps;
+  for (const id of IDS) for (const sh of SH) {
+    if (fpsRun) break;
+    const n = SHOCKS.indexOf(sh);
+    await ev(([id, sh]) => {
+      clearMatch(); let s = 4242; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      const c = new Car(id, { name: '', isP: false, liv: { base: 0x2f6fa8, t: 0, c2: 0, c3: 0 }, num: 7, cargo: 0xd2cab6 });
+      c.x = 0; c.z = 0; c.y = c.gP = hgt(0, 0); c.h = 0; c.hold = true; cars.push(c); state = 'garage'; window.__c = c;
+    }, [id, sh]);
+    await pg.waitForTimeout(600);
+    await ev(([id, sh]) => {
+      const c = window.__c, T = c.T, L = T.L, W = T.W, ry = T.ride, hh = T.H;
+      const hit = (lx, lz, nx, nz, d, fy = .55) => { const l = Math.hypot(nx, nz); c.hurt(lx, lz, nx / l, nz / l, d * (T.armor * Math.pow(c.m, .32) * 205 * RES), null, false, c.m * Math.max(4, d * .35)); c.hp = 100 };
+      if (sh === 'avant') for (let i = 0; i < 3; i++) hit(0, L / 2, 0, -1, 20);
+      if (sh === 'arriere') for (let i = 0; i < 3; i++) hit(0, -L / 2, 0, 1, 20);
+      if (sh === 'cote') for (let i = 0; i < 3; i++) hit(W / 2, .1, -1, 0, 20);
+      if (sh === 'coin') for (let i = 0; i < 3; i++) hit(W * .42, L * .46, -.6, -.8, 22);
+      if (sh === 'tonneau') for (let i = 0; i < 2; i++) { c.bhT = -9; c.bodyHit(8, [0, ry + hh + T.cabH + .05 - c.hc, 0]); c.hp = 100 }
+      if (sh === 'gros') { hit(0, L / 2, 0, -1, 60); hit(.2, L / 2, 0, -1, 35) }
+      if (sh === 'phare') {   // gros plan : on ne fait encaisser que les blocs optiques (pas de capot qui s'ouvre au hasard)
+        let b = null; for (const l of c.lights) { l.m.geometry.computeBoundingBox(); const bb = l.m.geometry.boundingBox; if (l.front && bb.max.x < .4 && Math.abs(l.m.position.x) > .15 && (!b || l.m.position.x > b.m.position.x)) b = l }
+        const p = b.m.position.clone(); window.__aim = [p.x, p.y, p.z];
+        if (c.hurtLights) c.hurtLights(p.x, p.z, 27); else hit(p.x, p.z, 0, -1, 27);
+        for (let i = 0; i < 30; i++) { simT += .016; c.vis(.016) }
+      }
+      if (sh === 'pc') hit(W * .3, L / 2, 0, -1, 15.5, .2);
+      if (sh === 'retro') { hit(W * .5, L * .12, -1, 0, 6.5, .95); hit(-W * .5, L * .12, 1, 0, 14, .95) }
+      if (sh === 'arrach') {   // pare-chocs avant, capot et porte (+x) arrachés : phares et rétroviseur du côté doivent partir avec
+        c.zd[0] = c.zd[2] = 100; hit(0, L / 2, 0, -1, 1); c.zd[0] = c.zd[2] = 100; hit(0, L / 2, 0, -1, 1);
+        for (const l of c.lights) if (!l.bar) console.log('CONTROLE phare front=' + l.front + ' x=' + l.p0.x.toFixed(2) + ' fixe=' + (l.m.parent === c.tilt) + ' st=' + l.st);
+        for (const p of c.parts) if (p.key && /mir/i.test(p.key)) console.log('CONTROLE retro x=' + p.m.position.x.toFixed(2) + ' fixe=' + !p.done);
+      }
+      if (sh === 'roue') { c.tire(2, 2); c.loseWheel(0, -1, -.3, .5) }
+      const V = { avant: [2.2, 1.5, L * .5 + 2.6], arriere: [-2.2, 1.5, -L * .5 - 2.6], cote: [3.9, 1.4, .4], coin: [2.9, 1.4, L * .5 + 1.9], tonneau: [2.7, 3, 2.7], gros: [1.6, 1.2, L * .5 + 2.6], phare: [1.9, .9, L * .5 + 1.5], pc: [2.1, .8, L * .5 + 2.1], retro: [0, 1.9, L * .5 + 2.2], roue: [2.9, .8, L * .25 + 2.3], arrach: [3.2, 1.5, L * .5 + 2.2] }[sh];
+      if (sh === 'phare') { const a = window.__aim; camera.position.set(a[0] + .9, c.y + a[1] - .05, a[2] + 1); camera.lookAt(a[0], c.y + a[1], a[2]) } else { camera.position.set(V[0], c.y + V[1], V[2]); camera.lookAt(0, c.y + ry + hh * .5, 0) } camera.updateMatrixWorld();
+    }, [id, sh]);
+    await pg.waitForTimeout(1500);
+    await pg.screenshot({ path: `${OUT}/web_${id}_q${Q}_${n}_${sh}.png` });
+    console.log('ok', id, Q, sh);
   }
-  await p.close();
- }
- await b.close();
+  if (fpsRun) {
+    const ids = IDS;
+    await ev(ids => {
+      clearMatch(); let s = 99; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 8; i++) { const c = new Car(ids[i % ids.length], { name: '', isP: false, liv: { base: 0x2f6fa8, t: 0, c2: 0, c3: 0 }, num: i, cargo: 0xd2cab6 }); c.x = (i % 4 - 1.5) * 5; c.z = (i >> 2) * 7 - 3; c.y = c.gP = hgt(c.x, c.z); c.hold = true; cars.push(c); const T = c.T;
+        for (let k = 0; k < 14; k++) { const a = k * 1.9, lx = Math.cos(a) * T.W * .5, lz = Math.sin(a) * T.L * .5; c.hurt(c.x + lx, c.z + lz, -Math.cos(a), -Math.sin(a), 24 * (T.armor * Math.pow(c.m, .32) * 205 * RES), null, false, c.m * 8); c.hp = 100 } }
+      state = 'garage'; camera.position.set(0, 14, 16); camera.lookAt(0, 0, 0);
+    }, ids);
+    await pg.waitForTimeout(1500);
+    const f = await ev(() => new Promise(r => { let n = 0, t0 = performance.now(); const f = () => { if (++n >= 120) return r(1000 * n / (performance.now() - t0)); requestAnimationFrame(f) }; requestAnimationFrame(f) }));
+    console.log('FPS web (8 voitures très abîmées, rendu logiciel) :', f.toFixed(2));
+  }
+  await br.close(); srv.close();
 })();
-
-// 8 voitures très abîmées, caméra fixe, images par seconde sur 10 s
-async function fpsRun(p){
- await p.evaluate(()=>{const D=__derby;__seed(99);D.clearMatch();D.state='spect';const ids=['ht','cy','jp','x4','rc','wg','sd','pk'];
-  ids.forEach((id,i)=>{const c=new D.Car(id,{name:'T'+i,isP:false,liv:{base:0x2b5fae+i*4000,t:0,c2:0,c3:0},num:i+2,cargo:0xd2cab6});const a=i/8*6.283;c.x=Math.cos(a)*9;c.z=Math.sin(a)*9;c.y=c.gP=D.hgt(c.x,c.z);c.h=a;c.hold=true;D.cars.push(c);
-   const T=c.T,m=c.m,E=d=>d*T.armor*Math.pow(m,.32)*205,hit=(lx,lz,nx,nz,d)=>{const s=Math.sin(c.h),k=Math.cos(c.h);c.hurt(c.x+lx*k+lz*s,c.z-lx*s+lz*k,nx,nz,E(d),null,false,m*6);c.hp=100};
-   for(let j=0;j<2;j++){hit(0,T.L/2,0,-1,22);hit(0,-T.L/2,0,1,22);hit(T.W/2,0,-1,0,20);hit(-T.W/2,.3,1,0,20);hit(T.W*.4,T.L*.45,-.6,-.8,18)}c.roll(7,3);c.hp=100;c.flip=0;c.rl=0;c.pit=0;c.rw=0});
-  D.DBG.cam=[0,9,17,0,.8,0]});
- await p.evaluate(()=>new Promise(r=>setTimeout(r,3000)));
- const r=await p.evaluate(()=>new Promise(res=>{let n=0;const t0=performance.now();const f=()=>{n++;if(performance.now()-t0<10000)requestAnimationFrame(f);else res({fps:n/((performance.now()-t0)/1000),calls:__derby.renderer.info.render.calls,tris:__derby.renderer.info.render.triangles})};requestAnimationFrame(f)}));
- console.log('FPS',JSON.stringify(r));
-}

@@ -403,7 +403,7 @@ func _build_wheels(t: Dictionary) -> void:
 		for sp_ in spots:
 			var pivot := Node3D.new()
 			pivot.position = Vector3(wx * side + side * sp_.x, wr, sp_.y)
-			pivot.set_meta("x0", pivot.position.x)
+			pivot.set_meta("x0", side * sp_.x)
 			pivot.set_meta("z0", sp_.y)
 			var spn := Node3D.new()
 			pivot.add_child(spn)
@@ -1015,7 +1015,7 @@ func _wheels_vis(dt: float) -> void:
 		for pivot in w["nodes"]:
 			var p: Node3D = pivot
 			p.position.y = wr + sy
-			p.position.x = float(p.get_meta("x0", w["x"])) + ox
+			p.position.x = float(w["x"]) + float(p.get_meta("x0", 0.0)) + ox
 			p.position.z = float(p.get_meta("z0", w["z"])) + oz
 			p.rotation = Vector3(0.0, (-delta if w["front"] else 0.0) + toe, cam)
 			(p.get_child(0) as Node3D).rotation.x = _wa

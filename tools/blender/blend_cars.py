@@ -1365,6 +1365,26 @@ def finish(S,m):
     if S['id'] in():
         for sd in(1,-1):box('tl',.05,.3,.14,(-L/2+(.04 if S['id'] not in('tr','ct') else -.03),sd*(W/2-.28),1.15 if S['id']!='tr' else 1.25),m['LT'],.012,seg=1)
 
+def idmap(sc):
+    """vue d'identifiants (IDMAP=1) : chaque couple (objet, matériau) reçoit une émission unie de couleur unique (légende JSON couleur -> nom), pour comparer pièce par pièce aux lignes du plan coté"""
+    import json
+    if getattr(idmap,'done',False):return
+    idmap.done=True;keys={};lin=lambda c:c/12.92 if c<=.04045 else((c+.055)/1.055)**2.4
+    for ob in sc.objects:
+        if ob.type!='MESH' or ob.name=='Plane':continue
+        if ob.name.split('.')[0] in os.environ.get('IDHIDE','').split(','):ob.hide_render=True;continue      # IDHIDE=lens : écarte des objets transparents (verre de phare) pour voir les couches derrière
+        for sl in ob.material_slots:
+            key=ob.name.split('.')[0]+'|'+(sl.material.name.split('.')[0] if sl.material else '')
+            if key not in keys:
+                k=len(keys)+1;rgb=[20+36*d for d in(k%7,k//7%7,k//49%7)]
+                mt=bpy.data.materials.new('id%d'%k);mt.use_nodes=True;nt=mt.node_tree
+                for n in list(nt.nodes):nt.nodes.remove(n)
+                em=nt.nodes.new('ShaderNodeEmission');em.inputs['Color'].default_value=(*[lin(c/255.) for c in rgb],1);em.inputs['Strength'].default_value=1.
+                oo=nt.nodes.new('ShaderNodeOutputMaterial');nt.links.new(em.outputs[0],oo.inputs['Surface']);keys[key]=(mt,rgb)
+            sl.material=keys[key][0]
+    sc.cycles.filter_width=.01;sc.view_settings.look='None';sc.render.dither_intensity=0.
+    os.makedirs(OUT,exist_ok=True);json.dump([[k,*v[1]] for k,v in keys.items()],open(f'{OUT}/idlegend.json','w'))
+
 # ---------------------------------------------------------------- dessous des ouvrants (dégâts) : portes, coffre, passages de roue
 def hid_parts(S,m):
     """Pièces cachées sous les ouvrants que le jeu découpe dans la caisse (car_damage.gd _cut_panels, buildV du jeu web),
@@ -1441,25 +1461,6 @@ def hid_parts(S,m):
                 cyl(nm,.055,max(.1,belt1-.1-(wr+.2))*.9,(xf-.03,sd*(ya-.1),(wr+.2+belt1-.1)/2),(0,0,0),DK,12)
                 box(nm,L/2-.28-(xf-.35),.09,.12,((L/2-.28+xf-.35)/2,sd*(ya-.2),wr+.02),BR,.008)              # longeron
 
-def idmap(sc):
-    """vue d'identifiants (IDMAP=1) : chaque couple (objet, matériau) reçoit une émission unie de couleur unique (légende JSON couleur -> nom), pour comparer pièce par pièce aux lignes du plan coté"""
-    import json
-    if getattr(idmap,'done',False):return
-    idmap.done=True;keys={};lin=lambda c:c/12.92 if c<=.04045 else((c+.055)/1.055)**2.4
-    for ob in sc.objects:
-        if ob.type!='MESH' or ob.name=='Plane':continue
-        if ob.name.split('.')[0] in os.environ.get('IDHIDE','').split(','):ob.hide_render=True;continue      # IDHIDE=lens : écarte des objets transparents (verre de phare) pour voir les couches derrière
-        for sl in ob.material_slots:
-            key=ob.name.split('.')[0]+'|'+(sl.material.name.split('.')[0] if sl.material else '')
-            if key not in keys:
-                k=len(keys)+1;rgb=[20+36*d for d in(k%7,k//7%7,k//49%7)]
-                mt=bpy.data.materials.new('id%d'%k);mt.use_nodes=True;nt=mt.node_tree
-                for n in list(nt.nodes):nt.nodes.remove(n)
-                em=nt.nodes.new('ShaderNodeEmission');em.inputs['Color'].default_value=(*[lin(c/255.) for c in rgb],1);em.inputs['Strength'].default_value=1.
-                oo=nt.nodes.new('ShaderNodeOutputMaterial');nt.links.new(em.outputs[0],oo.inputs['Surface']);keys[key]=(mt,rgb)
-            sl.material=keys[key][0]
-    sc.cycles.filter_width=.01;sc.view_settings.look='None';sc.render.dither_intensity=0.
-    os.makedirs(OUT,exist_ok=True);json.dump([[k,*v[1]] for k,v in keys.items()],open(f'{OUT}/idlegend.json','w'))
 VIEWDEF={'q':(35,18,1.9),'s':(90,5,1.7),'f':(0,8,1.7),'r':(180,8,1.7),'rq':(145,18,1.9),'t':(90,80,1.6),'qh':(35,38,1.9),'sq':(35,6,1.7),'fq2':(-35,18,1.9),'rq2':(-145,18,1.9),'qc':(30,10,1.1)}
 def render(sc,cam,tgt,dist,name,views=None,L=4.5,ctr=None):
     views=views or os.environ.get('VIEWS','q,s,rq').split(',');files=[]

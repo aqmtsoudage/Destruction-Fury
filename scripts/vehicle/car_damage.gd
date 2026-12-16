@@ -54,6 +54,7 @@ var _pmats := {}                   # matériaux des pièces fixes, par matériau
 var _parts: Array[Dictionary] = []
 var _loose: Array[Dictionary] = []
 var _lights: Array[Dictionary] = []
+var _lamps: Array[Dictionary] = []     # verres et clignotants du modèle, coupés par côté (_split_lamp)
 var _flick: Array[Dictionary] = []
 var _drag: Array[Dictionary] = []  # pièces qui pendent et peuvent racler le sol
 var _lim := Vector3.ONE            # demi-dimensions de la carrosserie (limite des déformations)
@@ -175,6 +176,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 	var glass_mi: MeshInstance3D = null
 	var aabb := AABB()
 	var first := true
+	var lamp_mis: Array[MeshInstance3D] = []
 	for n in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		var bits := String(mi.name).split("__")
@@ -212,6 +214,8 @@ func setup(p_car: Car, model: Node3D) -> void:
 			first = false
 		elif k == "static":
 			mi.extra_cull_margin = 0.6
+			if mat == "amber" or mat == "lgl":
+				lamp_mis.append(mi)
 		elif k == "part":
 			# Les morceaux d'une même pièce sont réunis sous un pivot placé au point d'accroche.
 			if not groups.has(key):
@@ -244,6 +248,8 @@ func setup(p_car: Car, model: Node3D) -> void:
 				tail_mat = CarMats.tail(true)
 			mi.material_override = tail_mat if (mat == "tail" and tail_mat) else CarMats.v_mat(mat, car.type_id)
 			_new_light(mi, front, false, mat == "tail")
+	for lm in lamp_mis:
+		_split_lamp(lm)
 	_lim = aabb.size * 0.5
 	_top = aabb.end.y
 	if body_mi:
@@ -889,7 +895,7 @@ func disp_at(p: Vector3) -> Vector3:
 		var w := _dv[i].w
 		var lob := 1.0 + 0.17 * sin(u.dot(Vector3(2.9, 1.7, 3.3)) * 2.2 + w) + 0.1 * sin(u.dot(Vector3(-1.3, 3.1, 2.1)) * 2.9 + w * 1.7)
 		var s := r / (c.w * lob)
-		var f := 1.0 - smoothstep(0.5, 1.0, s)
+		var f := 1.0 - smoothstep(0.58, 0.95, s)
 		f = lerpf(f, pow(1.0 - minf(s, 1.0), 1.5), maxf(sw, sz) * smoothstep(0.45, 1.0, c.w) * 0.4)
 		d += v * f
 	var hl := _crush_g.w
@@ -980,6 +986,7 @@ func _push() -> void:
 		(l["mi"] as Node3D).position = p0 + dd
 		if l.has("lens") and is_instance_valid(l["lens"]):
 			(l["lens"] as Node3D).position = p0 + dd + (l["lo"] as Vector3)
+		_wires_upd(l)
 
 
 # ================================================================ chocs
@@ -1359,6 +1366,8 @@ func _shadow_on(n: Node3D) -> void:
 func _drop_part(p: Dictionary, forced := Vector3.ZERO) -> void:
 	Diag.car(car, "pièce tombée")
 	p["done"] = true
+	if p.has("lo") and p["lo"]["k"] == "bump":
+		_bumper_core(p)
 	if p.has("pid"):
 		var push: Vector3 = p["push"]
 		var hole: bool = _engine != null and p.get("cover", false)   # capot ou trappe partis : trou sur le moteur
@@ -1387,9 +1396,153 @@ func _drop_part(p: Dictionary, forced := Vector3.ZERO) -> void:
 		if Car.sim_t - _tear_t > 0.15:
 			_tear_t = Car.sim_t
 			Sound.tear(pos, k)
+	_carry_off(p, m)
+	if String(p["key"]).begins_with("mir"):
+		_split_mirror(m, kick)
 	Fx.inst.add_debris(m, p["r"], car.linear_velocity, false, kick)
 	if p.has("hinge") and is_instance_valid(p["hinge"]):
 		(p["hinge"] as Node3D).queue_free()
+
+
+## Verres et clignotants du modèle (maillages fixes, d'un seul tenant) : coupés par côté et par bout pour qu'ils puissent partir
+## avec la pièce qui les porte (pare-chocs, capot, coffre, aile).
+func _split_lamp(mi: MeshInstance3D) -> void:
+	var msh := mi.mesh as ArrayMesh
+	if msh == null or msh.get_surface_count() != 1:
+		return
+	var arr := msh.surface_get_arrays(0)
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+	if idx.is_empty():
+		for i in vs.size():
+			idx.append(i)
+	var groups := {}
+	for t in range(0, idx.size() - 2, 3):
+		var c := (vs[idx[t]] + vs[idx[t + 1]] + vs[idx[t + 2]]) / 3.0
+		var key := Vector2i(1 if c.x >= 0.0 else -1, 1 if c.z >= 0.0 else -1)
+		var gi: PackedInt32Array = groups.get(key, PackedInt32Array())
+		gi.append(idx[t])
+		gi.append(idx[t + 1])
+		gi.append(idx[t + 2])
+		groups[key] = gi
+	for key: Vector2i in groups:
+		var a2 := arr.duplicate()
+		a2[Mesh.ARRAY_INDEX] = groups[key]
+		var nm := ArrayMesh.new()
+		nm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a2)
+		var c := MeshInstance3D.new()
+		c.name = "lampe"
+		c.mesh = nm
+		c.material_override = mi.material_override
+		c.extra_cull_margin = mi.extra_cull_margin
+		c.cast_shadow = mi.cast_shadow
+		mi.get_parent().add_child(c)
+		c.transform = mi.transform
+		_lamps.append({"mi": c, "sx": key.x, "sz": key.y})
+	mi.queue_free()
+
+
+## Une pièce de carrosserie arrachée emporte ce qui y tient : phare ou feu avec pare-chocs, capot, coffre ou aile du même côté,
+## rétroviseur avec sa porte. Rien ne reste accroché dans le vide (logement de phare ou rétroviseur sans tôle derrière).
+func _carry_off(p: Dictionary, m: Node3D) -> void:
+	if not p.has("lo"):
+		return
+	var k: String = p["lo"]["k"]
+	var c: Vector3 = (p["box"] as AABB).get_center()
+	if k == "door":
+		for q in _parts:
+			if q["done"] or not String(q["key"]).begins_with("mir") or not is_instance_valid(q["m"]):
+				continue
+			if signf((q["p0"] as Vector3).x) != signf(c.x):
+				continue
+			q["done"] = true
+			_drag.erase(q)
+			(q["m"] as Node3D).reparent(m, true)
+		return
+	if k != "bump" and k != "hood" and k != "trunk" and k != "fender":
+		return
+	for lm in _lamps:
+		var lmi: MeshInstance3D = lm["mi"]
+		if lm.get("gone", false) or not is_instance_valid(lmi):
+			continue
+		var lf: bool = int(lm["sz"]) > 0
+		var lx: float = float(lm["sx"])
+		var lgo := false
+		match k:
+			"bump":
+				lgo = (c.z > 0.0) == lf
+			"hood":
+				lgo = lf
+			"trunk":
+				lgo = not lf
+			"fender":
+				lgo = lf and lx == signf(c.x)
+		if lgo:
+			lm["gone"] = true
+			lmi.reparent(m, true)
+	for l in _lights:
+		if l["bar"]:
+			continue
+		var p0: Vector3 = l["p0"]
+		var front: bool = l["front"]
+		var carried := false
+		match k:
+			"bump":
+				carried = (c.z > 0.0) == front
+			"hood":
+				carried = front
+			"trunk":
+				carried = not front
+			"fender":
+				carried = front and signf(p0.x) == signf(c.x)
+		if carried:
+			_light_carry(l, m)
+
+
+## Le bloc optique (ou son logement vide) part avec la pièce m ; ses fils sont coupés.
+func _light_carry(l: Dictionary, m: Node3D) -> void:
+	var mi: MeshInstance3D = l["mi"]
+	var was_on: bool = not l["off"]
+	var lens: MeshInstance3D = l.get("lens")
+	if (lens == null or not is_instance_valid(lens)) and int(l["st"]) < 3:
+		lens = _lens_copy(l, l["mat"] if was_on else CarMats.lens_dead(not l["tail"]))
+		lens.global_transform = mi.global_transform
+		lens.material_overlay = l.get("crk")
+	if lens != null and is_instance_valid(lens):
+		lens.reparent(m, true)
+		lens.material_override = CarMats.lens_dead(not l["tail"])
+	l.erase("lens")
+	if l.has("wires"):
+		for w in l["wires"]:
+			if is_instance_valid(w):
+				(w as Node).queue_free()
+		l.erase("wires")
+	l["st"] = 3
+	l["off"] = true
+	_flick.erase(l)
+	mi.visible = false
+	if was_on and lens != null:
+		Fx.inst.bulb_pop(lens.global_position)
+	Fx.inst.shards(mi.global_position, car.linear_velocity * 0.6, 6, _lens_col(l), 0.03)
+	_dirty = true
+
+
+## Rétroviseur arraché : la coque et le miroir (glace et bras sombres) tombent séparément, avec une vitesse un peu différente.
+func _split_mirror(m: Node3D, kick: Vector3) -> void:
+	var face: Node3D = null
+	for c in m.get_children():
+		if String(c.name).contains("__dark__"):
+			face = c
+	if face == null or m.get_child_count() < 2 or Fx.inst == null:
+		return
+	var g := Node3D.new()
+	g.name = "miroir"
+	m.get_parent().add_child(g)
+	g.global_transform = m.global_transform
+	face.reparent(g, true)
+	var k := kick * 0.7 if kick != Vector3.ZERO else Vector3(car.linear_velocity.x * 0.5, 2.0, car.linear_velocity.z * 0.5)
+	Fx.inst.add_debris(g, 0.05, car.linear_velocity, false, k + Vector3(randf_range(-1.8, 1.8), randf_range(0.0, 1.5), randf_range(-1.8, 1.8)))
+	Fx.inst.shards(g.global_position, car.linear_velocity * 0.5, 5, Color(0.55, 0.68, 0.75, 0.9), 0.03)
 
 
 ## Premier stade d'une pièce fixée : elle se tord ou se rabat.
@@ -1419,6 +1572,7 @@ func _bend_part(p: Dictionary) -> void:
 ## Pare-chocs qui se décroche d'un côté : il pivote autour de l'autre bout et racle le sol.
 func _hang_bumper(p: Dictionary) -> void:
 	Diag.car(car, "pare-chocs pendant")
+	_bumper_core(p)
 	var m: Node3D = p["m"]
 	_shadow_on(m)
 	var bb: AABB = p.get("bb", AABB())
@@ -1437,6 +1591,61 @@ func _hang_bumper(p: Dictionary) -> void:
 	p["amax"] = asin(clampf((y - 0.03) / (2.0 * hw), 0.02, 0.9))
 	p["drag"] = Vector3(s * 2.0 * hw, bb.position.y, 0.0)
 	_drag.append(p)
+
+
+## Ce qu'on voit derrière un pare-chocs qui se décroche (photos de chocs de coin) : l'absorbeur en mousse claire, déchiré
+## aux bouts, puis la poutre de renfort en acier sombre, plus en retrait. Deux boîtes dans le repère du véhicule, avec le matériau
+## des pièces fixes (elles suivent les bosses de la tôle) ; la poutre prend une flexion.
+func _bumper_core(p: Dictionary) -> void:
+	if p.has("core"):
+		return
+	var bb: AABB = p.get("bb", AABB())
+	if bb.size == Vector3.ZERO:
+		return
+	var m: Node3D = p["m"]
+	var par: Node = (p["hinge"] as Node).get_parent() if p.has("hinge") else m.get_parent()
+	var c: Vector3 = (p["p0"] as Vector3) + bb.get_center()
+	var sg := signf((p["p0"] as Vector3).z + 1e-4)
+	var sz := bb.size
+	var core := Node3D.new()
+	core.name = "noyau"
+	par.add_child(core)
+	var fs := Vector3(sz.x * 0.86, maxf(0.06, sz.y * 0.5), minf(0.16, maxf(0.06, sz.z * 0.3)))
+	var mf := MeshInstance3D.new()
+	mf.mesh = _box_at(c + Vector3(0.0, sz.y * 0.04, -sg * sz.z * 0.12), fs)
+	mf.material_override = _part_mat(_core_mat(true))
+	core.add_child(mf)
+	var mb := MeshInstance3D.new()
+	mb.mesh = _box_at(c + Vector3(0.0, 0.0, -sg * (sz.z * 0.12 + fs.z * 0.5 + 0.03)), Vector3(sz.x * 0.94, maxf(0.05, sz.y * 0.22), 0.06))
+	mb.material_override = _part_mat(_core_mat(false))
+	core.add_child(mb)
+	p["core"] = core
+
+
+## Boîte de taille size centrée en c, avec les sommets déjà dans le repère du véhicule (le shader des pièces déforme
+## d'après la position du sommet : le maillage ne doit pas être déplacé par son nœud).
+static func _box_at(c: Vector3, size: Vector3) -> ArrayMesh:
+	var bm := BoxMesh.new()
+	bm.size = size
+	var arr := bm.get_mesh_arrays()
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	for i in v.size():
+		v[i] += c
+	arr[Mesh.ARRAY_VERTEX] = v
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return am
+
+
+static var _core_m := {}
+static func _core_mat(foam: bool) -> StandardMaterial3D:
+	if not _core_m.has(foam):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.5, 0.48, 0.43) if foam else Color(0.07, 0.07, 0.075)
+		m.roughness = 0.95 if foam else 0.5
+		m.metallic = 0.0 if foam else 0.7
+		_core_m[foam] = m
+	return _core_m[foam]
 
 
 ## Gros choc sur le capot ou le coffre (gravité sev) : parfois il se déverrouille et s'ouvre en grand (le vent l'arrache
@@ -1505,6 +1714,7 @@ func on_lose_wheel(k: int, n := Vector3.ZERO, dv := 0.0) -> void:
 	if nodes.is_empty():
 		return
 	var piv: Node3D = nodes.pop_front()
+	_hub_stub(piv, float(w["side"]))
 	var kick := Vector3.ZERO
 	if dv > 0.0:
 		var pos := piv.global_position
@@ -1618,15 +1828,89 @@ func _light_loose(l: Dictionary) -> void:
 	lens.material_overlay = cm
 	var fz := signf((l["p0"] as Vector3).z)
 	var hs := _lens_half(mi.mesh)
-	l["lo"] = Vector3(randf_range(-0.02, 0.02), -hs.y - 0.02, fz * (hs.z + 0.02))
+	l["lo"] = Vector3(randf_range(-0.03, 0.03), -hs.y * 1.8 - 0.04, fz * (hs.z + 0.03))
 	l["rx"] = fz * randf_range(0.35, 0.7)
 	l["rz"] = randf_range(-0.35, 0.35)
 	lens.rotation = Vector3(l["rx"], 0.0, l["rz"])
 	l["lens"] = lens
 	_socket(l)
+	_wires_make(l, hs)
 	Fx.inst.shards(mi.global_position, car.linear_velocity * 0.6, 8, _lens_col(l), 0.03)
 	_flicker(l, randf_range(0.7, 2.4), true)
 	_dirty = true
+
+
+## Fils du bloc qui pend : un ou deux brins noirs entre le logement et le bloc (un seul en Low). Ils se tendent et
+## se balancent avec lui (_wires_upd), puis restent pendus au logement quand le bloc est arraché.
+func _wires_make(l: Dictionary, hs: Vector3) -> void:
+	var mi: MeshInstance3D = l["mi"]
+	var ws: Array[MeshInstance3D] = []
+	for i in (1 if Quality.level() == 0 else 2):
+		var w := MeshInstance3D.new()
+		w.name = "fil"
+		w.mesh = _wire_mesh()
+		w.material_override = CarMats.vrub() if i == 0 else _wire_mat()
+		w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.get_parent().add_child(w)
+		ws.append(w)
+	l["wires"] = ws
+	l["wh"] = hs
+	l["wcut"] = false
+	_wires_upd(l)
+
+
+static var _wire_c: StandardMaterial3D
+static func _wire_mat() -> StandardMaterial3D:
+	if _wire_c == null:
+		_wire_c = StandardMaterial3D.new()
+		_wire_c.albedo_color = Color(0.5, 0.12, 0.06)
+		_wire_c.roughness = 0.6
+	return _wire_c
+
+
+static var _wire_m: CylinderMesh
+static func _wire_mesh() -> CylinderMesh:
+	if _wire_m == null:
+		_wire_m = CylinderMesh.new()
+		_wire_m.top_radius = 0.01
+		_wire_m.bottom_radius = 0.01
+		_wire_m.height = 1.0
+		_wire_m.radial_segments = 4
+		_wire_m.rings = 0
+		_wire_m.cap_top = false
+		_wire_m.cap_bottom = false
+	return _wire_m
+
+
+## Place les brins : accrochés au logement (p0 déplacé avec la tôle) et au bloc ; bloc arraché : ils pendent, courts.
+func _wires_upd(l: Dictionary) -> void:
+	if not l.has("wires"):
+		return
+	var hs: Vector3 = l["wh"]
+	var mi: MeshInstance3D = l["mi"]
+	var fz := signf((l["p0"] as Vector3).z + 1e-4)
+	var ws: Array = l["wires"]
+	var lens: Node3D = l.get("lens")
+	var live := lens != null and is_instance_valid(lens)
+	for i in ws.size():
+		var w: MeshInstance3D = ws[i]
+		if not is_instance_valid(w):
+			continue
+		var sx := (-1.0 if i == 0 else 1.0) * hs.x * 0.45
+		var a := mi.position + mi.basis * Vector3(sx, -hs.y * 0.3, fz * hs.z * 0.4)
+		var b: Vector3
+		if live:
+			b = lens.position + lens.basis * Vector3(sx * 0.8, hs.y * 0.75, fz * hs.z * 0.2)
+		else:
+			var sw := 0.02 * sin(Car.sim_t * 6.0 + float(i) * 2.0)
+			b = a + Vector3(sx * 0.3 + sw, -0.13 - 0.05 * float(i), fz * 0.04)
+		var d := b - a
+		var ln := d.length()
+		if ln < 0.003:
+			continue
+		var y := d / ln
+		var x := y.cross(Vector3.RIGHT if absf(y.x) < 0.9 else Vector3.UP).normalized()
+		w.transform = Transform3D(Basis(x, y * ln, x.cross(y)), (a + b) * 0.5)
 
 
 ## Bloc optique arraché : il part en débris, éclats de verre et de plastique, l'ampoule claque ;
@@ -1648,13 +1932,17 @@ func _light_torn(l: Dictionary) -> void:
 	lens.material_overlay = l.get("crk")
 	l.erase("lens")
 	var pos := lens.global_position
+	l.erase("lens")
 	Fx.inst.add_debris(lens, 0.05, car.linear_velocity, false, _kick(_last_n, _last_dv, 0.8) if _last_dv > 0.0 else Vector3.ZERO)
 	if l["bar"]:
 		mi.visible = false
 	elif st < 2:
 		_socket(l)
+	if not l["bar"] and not l.has("wires"):
+		_wires_make(l, _lens_half(mi.mesh))      # arraché d'un coup : deux bouts de fils pendent quand même
+	_wires_upd(l)
 	var cv := car.linear_velocity * 0.6
-	Fx.inst.shards(pos, cv, 14, _lens_col(l), 0.035)
+	Fx.inst.shards(pos, cv, 14 if Quality.level() == 0 else 22, _lens_col(l), 0.035)
 	Fx.inst.shards(pos, cv, 6, Color(0.08, 0.08, 0.085, 1.0), 0.05)
 	if was_on:
 		Fx.inst.bulb_pop(pos)
@@ -1841,6 +2129,9 @@ func _animate_loose(dt: float) -> void:
 			var ln: Node3D = l["lens"]
 			ln.rotation.x = float(l["rx"]) + 0.15 * sin(Car.sim_t * 9.0 + float(l["rz"]) * 7.0) * kk
 			ln.rotation.z = float(l["rz"]) + 0.1 * sin(Car.sim_t * 7.0) * kk
+			_wires_upd(l)
+		elif l.has("wires"):
+			_wires_upd(l)
 
 
 ## Capot ou coffre déverrouillé (pop) ou plié (fold) par un gros choc (voir _panel_event).
@@ -1871,11 +2162,14 @@ func _animate_panel_event(p: Dictionary, L: Dictionary, k: String, m: Node3D, dt
 
 ## Pièces qui traînent par terre : étincelles au point de contact.
 func _drag_sparks(dt: float) -> void:
-	if _drag.is_empty() or car.arena == null:
+	if car.arena == null:
 		return
 	var lv := car.linear_velocity
 	var sp := lv.length()
 	if sp < 2.5:
+		return
+	_rim_sparks(dt, lv, sp)
+	if _drag.is_empty():
 		return
 	for p in _drag:
 		var nd: Node3D = p.get("hinge", p["m"])
@@ -1884,8 +2178,72 @@ func _drag_sparks(dt: float) -> void:
 		var wp := nd.global_transform * (p["drag"] as Vector3)
 		if wp.y - car.arena.height_at(wp.x, wp.z) > 0.09:
 			continue
+		if car.is_player:
+			Sound.scrape(sp * 0.7)      # le raclement s'entend tant que la pièce touche le sol
 		if randf() < dt * sp * 2.2:
-			Fx.inst.scrape(wp, -lv / sp, sp)
+			Fx.inst.scrape(wp, -lv / sp, sp, true)
+
+
+## Pneu arraché : la jante nue racle le sol (étincelles au ras du sol, bruit métallique).
+func _rim_sparks(dt: float, lv: Vector3, sp: float) -> void:
+	for k in car.wheels.size():
+		if car.lost[k] or car.tf[k] < 2:
+			continue
+		var w: Dictionary = car.wheels[k]
+		if float(w["pen"]) <= -0.99:
+			continue
+		var wp := car.global_transform * Vector3(float(w["x"]), 0.0, float(w["z"]))
+		if car.is_player and k == 0:
+			Sound.scrape(sp * 0.5)
+		if randf() < dt * sp * 1.6:
+			Fx.inst.scrape(wp, -lv / sp, sp, true)
+
+
+## Moyeu et disque de frein qui restent à la place d'une roue arrachée (visibles dans le passage de roue).
+func _hub_stub(piv: Node3D, side: float) -> void:
+	var st := Node3D.new()
+	st.position = piv.position
+	st.rotation = Vector3(0.0, piv.rotation.y, piv.rotation.z)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.32, 0.31, 0.3)
+	mat.metallic = 0.85
+	mat.roughness = 0.45
+	var dm := CylinderMesh.new()
+	dm.top_radius = car.wr * 0.5
+	dm.bottom_radius = car.wr * 0.5
+	dm.height = 0.025
+	dm.radial_segments = 20
+	var disc := MeshInstance3D.new()
+	disc.mesh = dm
+	disc.material_override = mat
+	disc.rotation.z = PI * 0.5
+	disc.position.x = -side * 0.02
+	st.add_child(disc)
+	var hm := CylinderMesh.new()
+	hm.top_radius = car.wr * 0.2
+	hm.bottom_radius = car.wr * 0.2
+	hm.height = 0.12
+	hm.radial_segments = 12
+	var hub := MeshInstance3D.new()
+	hub.mesh = hm
+	hub.material_override = mat
+	hub.rotation.z = PI * 0.5
+	hub.position.x = side * 0.04
+	st.add_child(hub)
+	for i in 5:
+		var a := TAU * i / 5.0
+		var sm := CylinderMesh.new()
+		sm.top_radius = 0.011
+		sm.bottom_radius = 0.011
+		sm.height = 0.05
+		sm.radial_segments = 5
+		var stud := MeshInstance3D.new()
+		stud.mesh = sm
+		stud.material_override = mat
+		stud.rotation.z = PI * 0.5
+		stud.position = Vector3(side * 0.1, sin(a), cos(a)) * Vector3(1.0, car.wr * 0.13, car.wr * 0.13)
+		st.add_child(stud)
+	car.add_child(st)
 
 
 func _emit(dt: float, t: float) -> void:

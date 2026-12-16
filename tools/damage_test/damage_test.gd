@@ -3,13 +3,15 @@ extends Node
 ## godot --path . res://tools/damage_test/damage_test.tscn -- out=/chemin q=0 ids=ht,cy,jp [shocks=avant,gros]
 ## Écrit <out>/<id>_q<q>_<n>_<choc>.png (960×600), puis quitte.
 
-const SHOCKS := ["avant", "arriere", "cote", "coin", "tonneau", "gros"]
+const SHOCKS := ["avant", "arriere", "cote", "coin", "tonneau", "gros", "phare", "pc", "retro", "roue", "arrach"]   # les 6 premiers : scène standard ; les autres, gros plans par élément
 var _out := "user://damage_test"
 var _q := 0
 var _ids := ["ht", "cy", "jp"]
-var _sh: Array = SHOCKS
+var _sh: Array = SHOCKS.slice(0, 6)
 var _main: Node
 var _cam: Camera3D
+var _fps := false           # fps=1 : 8 voitures très abîmées, mesure des images par seconde (rendu logiciel : seule la comparaison avant/après a un sens)
+var _aim := Vector3.ZERO      # point visé (repère de la voiture) par les gros plans
 
 
 func _ready() -> void:
@@ -22,6 +24,7 @@ func _ready() -> void:
 			"q": _q = int(kv[1])
 			"ids": _ids = Array(kv[1].split(","))
 			"shocks": _sh = Array(kv[1].split(","))
+			"fps": _fps = kv[1] == "1"
 	DirAccess.make_dir_recursive_absolute(_out)
 	SaveGame.load_game()
 	SaveGame.data["quality"] = Quality.preset(_q)
@@ -42,10 +45,12 @@ func _ready() -> void:
 
 func _frames(n: int) -> void:
 	for i in n:
+		Car.sim_t += 1.0 / 60.0      # le match de fond est arrêté : on fait avancer l'horloge des dégâts (clignotements, pièces qui pendent)
 		await get_tree().process_frame
 
 
 func _run() -> void:
+	_main.attract = false      # sinon le match de fond remplace les voitures de test
 	for c in _main.get_children():
 		if c is CanvasLayer:
 			c.visible = false
@@ -54,6 +59,10 @@ func _run() -> void:
 	add_child(_cam)
 	_cam.current = true
 	var arena: Arena = _main.arena
+	if _fps:
+		await _fps_run(arena)
+		get_tree().quit()
+		return
 	for id in _ids:
 		for k in _sh.size():
 			var sh: String = _sh[k]
@@ -73,20 +82,59 @@ func _run() -> void:
 			_main.cars.append(car)
 			await _frames(10)
 			_shock(car, sh)
-			await _frames(45)
+			await _frames(24)
 			var t: Dictionary = VehicleTypes.TYPES[id]
 			var L := float(t["L"])
 			var V := {"avant": Vector3(2.2, 1.5, L * 0.5 + 2.6), "arriere": Vector3(-2.2, 1.5, -L * 0.5 - 2.6), "cote": Vector3(3.9, 1.4, 0.4),
-				"coin": Vector3(2.9, 1.4, L * 0.5 + 1.9), "tonneau": Vector3(2.7, 3.0, 2.7), "gros": Vector3(1.6, 1.2, L * 0.5 + 2.6)}
+				"coin": Vector3(2.9, 1.4, L * 0.5 + 1.9), "tonneau": Vector3(2.7, 3.0, 2.7), "gros": Vector3(1.6, 1.2, L * 0.5 + 2.6),
+				"phare": Vector3(1.4, 0.7, L * 0.5 + 1.1), "pc": Vector3(2.1, 0.8, L * 0.5 + 2.1), "retro": Vector3(0.0, 1.9, L * 0.5 + 2.2), "roue": Vector3(2.9, 0.8, L * 0.25 + 2.3), "arrach": Vector3(3.2, 1.5, L * 0.5 + 2.2)}
 			var o := car.global_position
-			_cam.global_position = o + car.global_basis * V[sh]
-			_cam.look_at(o + Vector3(0.0, float(t["ride"]) + float(t["H"]) * 0.5, 0.0))
+			if sh == "phare":
+				_cam.global_position = o + car.global_basis * (_aim + Vector3(0.9, -0.05, 1.0))
+				_cam.look_at(o + car.global_basis * _aim)
+			else:
+				_cam.global_position = o + car.global_basis * V[sh]
+				_cam.look_at(o + Vector3(0.0, float(t["ride"]) + float(t["H"]) * 0.5, 0.0))
 			await _frames(4)
 			var img := get_viewport().get_texture().get_image()
 			var n := SHOCKS.find(sh)
 			img.save_png("%s/%s_q%d_%d_%s.png" % [_out, id, _q, n, sh])
 			print("ok ", id, " ", _q, " ", sh)
 	get_tree().quit()
+
+
+func _fps_run(arena: Arena) -> void:
+	seed(99)
+	for c in _main.cars:
+		c.queue_free()
+	_main.cars.clear()
+	await _frames(2)
+	for i in 8:
+		var car := Car.new()
+		car.setup(_ids[i % _ids.size()], arena, Color(0.17, 0.37, 0.68), "classic")
+		car.hold = true
+		_main.add_child(car)
+		var x := (i % 4 - 1.5) * 5.0
+		var z := (i >> 2) * 7.0 - 3.0
+		car.global_transform = Transform3D(Basis.IDENTITY, Vector3(x, arena.height_at(x, z) + 0.15, z))
+		car.reset_physics_interpolation()
+		_main.cars.append(car)
+		await _frames(4)
+		var t: Dictionary = VehicleTypes.TYPES[car.type_id]
+		for k in 14:
+			var a := k * 1.9
+			var lx := cos(a) * float(t["W"]) * 0.5
+			var lz := sin(a) * float(t["L"]) * 0.5
+			var p := car.global_transform * Vector3(lx, float(t["ride"]) + float(t["H"]) * 0.55, lz)
+			var n := car.global_basis * Vector3(-cos(a), 0.0, -sin(a)).normalized()
+			car.hurt(p, 24.0 * car.armor * pow(car.mass_kg, 0.32) * 205.0, null, false, car.mass_kg * 8.0, n, 1.0, 8.0)
+			car.hp = 100.0
+	_cam.global_position = Vector3(0.0, arena.height_at(0.0, 0.0) + 14.0, 16.0)
+	_cam.look_at(Vector3(0.0, arena.height_at(0.0, 0.0), 0.0))
+	await _frames(40)
+	var t0 := Time.get_ticks_usec()
+	await _frames(120)
+	print("FPS Godot (8 voitures très abîmées, rendu logiciel) : ", "%.2f" % (120.0 * 1e6 / float(Time.get_ticks_usec() - t0)))
 
 
 func _shock(c: Car, sh: String) -> void:
@@ -96,8 +144,8 @@ func _shock(c: Car, sh: String) -> void:
 	var ry := float(t["ride"])
 	var hh := float(t["H"])
 	var e := func(d: float) -> float: return d * c.armor * pow(c.mass_kg, 0.32) * 205.0
-	var hit := func(lx: float, lz: float, nx: float, nz: float, d: float) -> void:
-		var p := c.global_transform * Vector3(lx, ry + hh * 0.55, lz)
+	var hit := func(lx: float, lz: float, nx: float, nz: float, d: float, fy := 0.55) -> void:
+		var p := c.global_transform * Vector3(lx, ry + hh * fy, lz)
 		var n := c.global_basis * Vector3(nx, 0.0, nz).normalized()
 		c.hurt(p, e.call(d), null, false, c.mass_kg * maxf(4.0, d * 0.35), n, 1.0, 8.0)
 		c.hp = 100.0
@@ -117,3 +165,38 @@ func _shock(c: Car, sh: String) -> void:
 		"gros":
 			hit.call(0.0, L / 2, 0.0, -1.0, 60.0)
 			hit.call(0.2, L / 2, 0.0, -1.0, 35.0)
+		"phare":      # gros plans : seuls les blocs optiques, la pièce ou le rétroviseur touché encaissent (pas de capot qui s'ouvre au hasard)
+			var best := {}
+			for l in c.damage.lights():
+				if l["front"] and not l["bar"] and (best.is_empty() or (l["p0"] as Vector3).x > (best["p0"] as Vector3).x):
+					best = l
+			_aim = best["p0"]
+			c.damage._hurt_lights(_aim, 27.0)
+		"pc":
+			_part_hit(c, Vector3(W * 0.3, ry + hh * 0.2, L / 2), Vector3(0.0, 0.0, -1.0), 15.5)
+		"retro":      # rétroviseur gauche : choc léger (rabattu) ; rétroviseur droit : choc moyen (arraché) ; l'aile ne bouge pas
+			_part_hit(c, Vector3(W * 0.5, ry + hh * 0.95, L * 0.12), Vector3(-1.0, 0.0, 0.0), 9.0)
+			_part_hit(c, Vector3(-W * 0.5, ry + hh * 0.95, L * 0.12), Vector3(1.0, 0.0, 0.0), 22.0)
+		"arrach":      # pare-chocs avant, capot et porte (côté +x) arrachés : phares et rétroviseur du côté doivent partir avec
+			var dm = c.damage
+			for p in dm._parts:
+				if p["done"] or not p.has("lo"):
+					continue
+				var k: String = p["lo"]["k"]
+				var ctr: Vector3 = (p["box"] as AABB).get_center()
+				if (k == "bump" and ctr.z > 0.0) or k == "hood" or (k == "door" and ctr.x > 0.0):
+					dm._drop_part(p, Vector3(1.5, 2.5, 1.0))
+			for l in dm.lights():
+				if not l["bar"]:
+					print("CONTROLE phare front=", l["front"], " x=", snappedf((l["p0"] as Vector3).x, 0.01), " visible=", (l["mi"] as Node3D).visible, " st=", l["st"])
+			for q in dm._parts:
+				if String(q["key"]).begins_with("mir"):
+					print("CONTROLE retro x=", snappedf((q["p0"] as Vector3).x, 0.01), " fixe=", not q["done"])
+		"roue":
+			c.tire(2, 2)
+			c.lose_wheel(0, Vector3(-1.0, 0.0, -0.3), 0.5)
+
+
+func _part_hit(c: Car, lp: Vector3, n: Vector3, d: float) -> void:
+	c.damage._hurt_parts(lp, n, d, 6.0)
+	c.damage._check_parts()
