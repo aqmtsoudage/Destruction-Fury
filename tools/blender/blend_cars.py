@@ -1421,10 +1421,10 @@ def hid_parts(S,m):
     exportées en groupes 'hid' (props dans S['hidp']) et montrées seulement quand l'ouvrant bouge ou part :
     - dinL<i> / dinR<i> : tôle intérieure et garniture de chaque porte (accoudoir, poignée, bac, haut-parleur), 4,5 à 7 cm
       sous la peau ; elles suivent la porte qui baille, bat ou tombe (s = côté, z0, z1 = étendue de la porte, comme le jeu) ;
-    - tub : bac du coffre (moquette, parois, puits de roue de secours), sous le couvercle des berlines et coupés (tz du jeu) ;
+    - trunkin : bac du coffre (moquette, parois, puits de roue de secours), sous le couvercle des berlines et coupés (tz du jeu) ;
     - archL / archR : structure sous l'aile avant (coque de passage de roue, tablier, tour d'amortisseur, longeron)."""
     L=S['L'];W=S['W'];F=S['F'];DK=m['DK']
-    BR=M('bare',(.2,.19,.18),.55,.5);DC=M('dcard',(.045,.043,.041),0,.75);CP=M('carpet',(.03,.029,.028),0,.95)
+    BR=M('bare',(.06,.058,.055),.45,.55);DC=M('dcard',(.045,.043,.041),0,.75);CP=M('carpet',(.03,.029,.028),0,.95)
     hp=S['hidp']={}
     belt0=F['belt'](.5);belt1=F['belt'](.85);bot=F['bot'](.5)
     def side(x,z,sd):
@@ -1465,11 +1465,11 @@ def hid_parts(S,m):
     # coffre (berlines et coupés : couvercle découpé par le jeu, tz)
     scr=sorted(S.get('screens',[]),key=lambda ab:ab[0]);rr=scr[0] if len(scr)>1 and scr[0][1]<.5 else None
     if rr and S['id'] in('rc','sd'):
-        tz0=ux(S,rr[0]);x0,x1=-L/2+.26,tz0-.12;yb=belt0-.42;yt=belt0-.06;xm=(x0+x1)/2;hw=side(xm,belt0-.2,1)-.1;hp['tub']={}
-        box('tub',x1-x0,2*hw,.02,(xm,0,yb),CP,.004)
-        for sd in(1,-1):box('tub',x1-x0,.02,yt-yb,(xm,sd*hw,(yb+yt)/2),BR,.004)
-        box('tub',.02,2*hw,yt-yb,(x0,0,(yb+yt)/2),BR,.004);box('tub',.02,2*hw,yt-yb,(x1,0,(yb+yt)/2),DK,.004)
-        cyl('tub',min(.27,hw*.6,(x1-x0)*.4),.1,(xm-.05,0,yb-.05),(0,0,0),DK,24)
+        tz0=ux(S,rr[0]);x0,x1=-L/2+.26,tz0-.12;yb=belt0-.42;yt=belt0-.06;xm=(x0+x1)/2;hw=side(xm,belt0-.2,1)-.1;hp['trunkin']={}
+        box('trunkin',x1-x0,2*hw,.02,(xm,0,yb),CP,.004)
+        for sd in(1,-1):box('trunkin',x1-x0,.02,yt-yb,(xm,sd*hw,(yb+yt)/2),BR,.004)
+        box('trunkin',.02,2*hw,yt-yb,(x0,0,(yb+yt)/2),BR,.004);box('trunkin',.02,2*hw,yt-yb,(x1,0,(yb+yt)/2),DK,.004)
+        cyl('trunkin',min(.27,hw*.6,(x1-x0)*.4),.1,(xm-.05,0,yb-.05),(0,0,0),DK,24)
     # structure sous les ailes avant (voitures à capot, ailes découpées par le jeu)
     if S.get('hood_ok',True) and doors and S['id'] not in('tr','dp','bs','ct','mx'):
         zr=max(d[1] for d in doors)+.05;zf=L/2-.3
@@ -7665,7 +7665,7 @@ def SPEC0(id):
          widx=DS(L,[(0.0080,0.2749),(0.0280,0.4467),(0.0580,0.5892),(0.0780,0.6541),(0.0980,0.7057),(0.1280,0.7676),(0.1580,0.8168),(0.1880,0.8564),(0.2180,0.8884),(0.2580,0.9220),(0.2980,0.9483),(0.3480,0.9744),(0.4080,0.9991),(0.4680,1.0177),(0.5280,1.0308),(0.5980,1.0396),(0.6780,1.0434),(1.2980,1.0445),(1.4080,1.0404),(1.5380,1.0181),(1.6180,1.0130),(3.6380,1.0030),(3.7580,0.9981),(3.8380,0.9897),(3.8880,0.9773),(3.9080,0.9656),(3.9180,0.9558),(3.9280,0.9567),(3.9480,0.9679),(3.9780,0.9746)]),
          roofw=.72,crown=.02,tuck=.03,shl=DS(L,[(0,.08),(1.5,.08),(1.9,.065),(3.98,.065)]),shp=1.6,tw=.4,dsill=.03,bow=.01,rwid=.06,
          endF=(.001,1.,.01),endR=(.001,1.,.01),hcam=.03,hedge=.03,blackpillars=False,
-         seamsx=[],seamsm=DX(L,[1.52,.33]),sidex=DR(L,[(1.62,3.71)]),screenx=DR(L,[(1.25,1.98)]),ghx=(L/2-3.71,L/2-1.25),roofx=L/2-2.8,
+         seamsx=[],seamsm=DX(L,[1.57,2.74,3.80]),sidex=DR(L,[(1.62,3.71)]),screenx=DR(L,[(1.25,1.98)]),ghx=(L/2-3.71,L/2-1.25),roofx=L/2-2.8,
          seatdx=.3,exx=-3.10,exhx=-3.12,exl=.16,
          hoodu=[.95,.90,.85,.80,.75,.70,.65,.60,.56,.52,.48,.44,.40,.30,.20,.10,0.],hoodf=hood_hl,lampx=('slt','front5','front33'),extras=[rm_x])
     if id=='cy':   # Porsche Cayenne Coupé restylé (2024) : profil, face et arrière relevés sur le dessin coté (dimensions.com) et sur photos (caméras reconstituées), pavillon fuyant, hanches larges
@@ -8039,7 +8039,7 @@ def export(S,vid):
                 g='paint' if mn=='paint' else 'glass' if mn=='glass' else 'cargo' if mn=='box' else 'btrim'
                 G('def',g,g).add(*subset(P,N,UV,T,sel))
             continue
-        if base.startswith('din') or base in('tub','archL','archR'):
+        if base.startswith('din') or base in('trunkin','archL','archR'):
             P,N,UV,T,FM,FC=odata(o,dg,30,False)
             for mi,mn in enumerate(mats):
                 sel=FM==mi

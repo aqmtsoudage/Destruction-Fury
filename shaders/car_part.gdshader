@@ -16,11 +16,46 @@ uniform bool occ = true;
 uniform vec3 emission : source_color = vec3(0.0);
 uniform float emission_energy = 0.0;
 uniform float burn = 0.0;
+// Morceau porté par un ouvrant ou une pièce (car_damage.gd : _support) : son nœud est dans le groupe de l'ouvrant ;
+// lpos_off rend la position d'origine du sommet (bosses), pfold le pli du capot ou du coffre (comme car_paint),
+// dent_k = 0 sur une pièce rigide (déplacée en bloc par car_damage.gd).
+instance uniform vec3 lpos_off = vec3(0.0);
+instance uniform vec4 pfold = vec4(0.0);
+instance uniform float dent_k = 1.0;
+
+// Même pli que car_paint.gdshader (fold_rot).
+void fold_rot(inout vec3 v, inout vec3 n, float zc, float sg, float a, float z0) {
+	float w = smoothstep(-0.05, 0.1, (z0 - zc) * sg);
+	float an = a * w;
+	float c = cos(an);
+	float s = sin(an);
+	float dz = (v.z - zc) * sg;
+	float nz = n.z * sg;
+	float vy = v.y * c + dz * s;
+	float vz = dz * c - v.y * s;
+	float ny = n.y * c + nz * s;
+	float nz2 = nz * c - n.y * s;
+	v.y = vy;
+	v.z = zc + sg * vz;
+	n.y = ny;
+	n.z = sg * nz2;
+}
 
 void vertex() {
-	vec2 dmc = dent_vertex(VERTEX, NORMAL, VERTEX);
-	v_dmg = dmc.x;
-	v_crs = dmc.y;
+	vec3 lp = VERTEX + lpos_off;
+	if (pfold.y != 0.0 || pfold.w != 0.0) {
+		float sg = pfold.x < 0.0 ? -1.0 : 1.0;
+		float z0 = VERTEX.z;
+		fold_rot(VERTEX, NORMAL, pfold.x + sg * pfold.z, sg, pfold.w, z0);
+		fold_rot(VERTEX, NORMAL, pfold.x, sg, pfold.y, z0);
+	}
+	v_dmg = 0.0;
+	v_crs = 0.0;
+	if (dent_k > 0.5) {
+		vec2 dmc = dent_vertex(VERTEX, NORMAL, lp);
+		v_dmg = dmc.x;
+		v_crs = dmc.y;
+	}
 }
 
 void fragment() {
