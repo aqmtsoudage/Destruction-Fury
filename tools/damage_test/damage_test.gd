@@ -134,9 +134,8 @@ func _shock(c: Car, sh: String) -> void:
 			_part_hit(c, Vector3(W * 0.5, ry + hh * 0.95, L * 0.12), Vector3(-1.0, 0.0, 0.0), 9.0)
 			_part_hit(c, Vector3(-W * 0.5, ry + hh * 0.95, L * 0.12), Vector3(1.0, 0.0, 0.0), 22.0)
 		"roue":
-			c.tire(0, 2)
-			c.tire(2, 1)
-			c.lose_wheel(1, Vector3(-1.0, 0.0, -0.3), 6.0)
+			c.tire(2, 2)
+			c.lose_wheel(0, Vector3(-1.0, 0.0, -0.3), 0.5)
 
 
 func _part_hit(c: Car, lp: Vector3, n: Vector3, d: float) -> void:

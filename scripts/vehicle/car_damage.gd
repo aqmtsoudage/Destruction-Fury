@@ -1588,6 +1588,7 @@ func on_lose_wheel(k: int, n := Vector3.ZERO, dv := 0.0) -> void:
 	if nodes.is_empty():
 		return
 	var piv: Node3D = nodes.pop_front()
+	_hub_stub(piv, float(w["side"]))
 	var kick := Vector3.ZERO
 	if dv > 0.0:
 		var pos := piv.global_position
@@ -2035,11 +2036,14 @@ func _animate_panel_event(p: Dictionary, L: Dictionary, k: String, m: Node3D, dt
 
 ## Pièces qui traînent par terre : étincelles au point de contact.
 func _drag_sparks(dt: float) -> void:
-	if _drag.is_empty() or car.arena == null:
+	if car.arena == null:
 		return
 	var lv := car.linear_velocity
 	var sp := lv.length()
 	if sp < 2.5:
+		return
+	_rim_sparks(dt, lv, sp)
+	if _drag.is_empty():
 		return
 	for p in _drag:
 		var nd: Node3D = p.get("hinge", p["m"])
@@ -2052,6 +2056,68 @@ func _drag_sparks(dt: float) -> void:
 			Sound.scrape(sp * 0.7)      # le raclement s'entend tant que la pièce touche le sol
 		if randf() < dt * sp * 2.2:
 			Fx.inst.scrape(wp, -lv / sp, sp, true)
+
+
+## Pneu arraché : la jante nue racle le sol (étincelles au ras du sol, bruit métallique).
+func _rim_sparks(dt: float, lv: Vector3, sp: float) -> void:
+	for k in car.wheels.size():
+		if car.lost[k] or car.tf[k] < 2:
+			continue
+		var w: Dictionary = car.wheels[k]
+		if float(w["pen"]) <= -0.99:
+			continue
+		var wp := car.global_transform * Vector3(float(w["x"]), 0.0, float(w["z"]))
+		if car.is_player and k == 0:
+			Sound.scrape(sp * 0.5)
+		if randf() < dt * sp * 1.6:
+			Fx.inst.scrape(wp, -lv / sp, sp, true)
+
+
+## Moyeu et disque de frein qui restent à la place d'une roue arrachée (visibles dans le passage de roue).
+func _hub_stub(piv: Node3D, side: float) -> void:
+	var st := Node3D.new()
+	st.position = piv.position
+	st.rotation = Vector3(0.0, piv.rotation.y, piv.rotation.z)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.32, 0.31, 0.3)
+	mat.metallic = 0.85
+	mat.roughness = 0.45
+	var dm := CylinderMesh.new()
+	dm.top_radius = car.wr * 0.5
+	dm.bottom_radius = car.wr * 0.5
+	dm.height = 0.025
+	dm.radial_segments = 20
+	var disc := MeshInstance3D.new()
+	disc.mesh = dm
+	disc.material_override = mat
+	disc.rotation.z = PI * 0.5
+	disc.position.x = -side * 0.02
+	st.add_child(disc)
+	var hm := CylinderMesh.new()
+	hm.top_radius = car.wr * 0.2
+	hm.bottom_radius = car.wr * 0.2
+	hm.height = 0.12
+	hm.radial_segments = 12
+	var hub := MeshInstance3D.new()
+	hub.mesh = hm
+	hub.material_override = mat
+	hub.rotation.z = PI * 0.5
+	hub.position.x = side * 0.04
+	st.add_child(hub)
+	for i in 5:
+		var a := TAU * i / 5.0
+		var sm := CylinderMesh.new()
+		sm.top_radius = 0.011
+		sm.bottom_radius = 0.011
+		sm.height = 0.05
+		sm.radial_segments = 5
+		var stud := MeshInstance3D.new()
+		stud.mesh = sm
+		stud.material_override = mat
+		stud.rotation.z = PI * 0.5
+		stud.position = Vector3(side * 0.1, sin(a), cos(a)) * Vector3(1.0, car.wr * 0.13, car.wr * 0.13)
+		st.add_child(stud)
+	car.add_child(st)
 
 
 func _emit(dt: float, t: float) -> void:

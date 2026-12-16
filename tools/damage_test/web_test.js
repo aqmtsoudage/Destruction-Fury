@@ -54,7 +54,7 @@ const srv = http.createServer((q, r) => {
       }
       if (sh === 'pc') hit(W * .3, L / 2, 0, -1, 15.5, .2);
       if (sh === 'retro') { hit(W * .5, L * .12, -1, 0, 6.5, .95); hit(-W * .5, L * .12, 1, 0, 14, .95) }
-      if (sh === 'roue') { c.tire(0, 2); c.tire(2, 1); c.loseWheel(1, -1, -.3, 6) }
+      if (sh === 'roue') { c.tire(2, 2); c.loseWheel(0, -1, -.3, .5) }
       const V = { avant: [2.2, 1.5, L * .5 + 2.6], arriere: [-2.2, 1.5, -L * .5 - 2.6], cote: [3.9, 1.4, .4], coin: [2.9, 1.4, L * .5 + 1.9], tonneau: [2.7, 3, 2.7], gros: [1.6, 1.2, L * .5 + 2.6], phare: [1.9, .9, L * .5 + 1.5], pc: [2.1, .8, L * .5 + 2.1], retro: [0, 1.9, L * .5 + 2.2], roue: [2.9, .8, L * .25 + 2.3] }[sh];
       if (sh === 'phare') { const a = window.__aim; camera.position.set(a[0] + .9, c.y + a[1] - .05, a[2] + 1); camera.lookAt(a[0], c.y + a[1], a[2]) } else { camera.position.set(V[0], c.y + V[1], V[2]); camera.lookAt(0, c.y + ry + hh * .5, 0) } camera.updateMatrixWorld();
     }, [id, sh]);
