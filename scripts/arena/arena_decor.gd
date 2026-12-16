@@ -176,7 +176,7 @@ func _process(dt: float) -> void:
 		return
 	if _main == null:
 		_main = arena.get_parent() as Main
-	var garage := _main != null and _main.state == Main.State.MENU and _main.menu != null and _main.menu.screen == "garage"
+	var garage := _main != null and _main.state == Main.State.MENU and _main.menu != null and _main.menu.shows_car()
 	in_garage = garage
 	_ut += dt
 	hype = maxf(0.0, hype - dt * 0.3)
