@@ -19,11 +19,11 @@ const MODES := [["classic", "Classique", "Véhicules d'origine, bandes de course
 	["nawak", "Nawak", "Bonus : foudre, bouclier, missiles, TNT…"]]
 const DIFFS := [["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]]
 ## Onglets et cartes de l'écran Jouer (CATS du jeu web, dans son ordre).
-const CATS := [["x4", "4x4", ["x4", "jp", "pk", "rd", "ml", "mk"]], ["car", "Voitures", ["rc", "sd", "ht", "wg", "mv", "sp"]],
-	["suv", "SUV", ["cy", "rv", "tg", "x3", "rr", "dt"]], ["truck", "Camions", ["tr", "dp", "bs", "tw", "ct", "mx"]]]
+const CATS := [["x4", "4x4", ["x4", "jp", "pk", "rd", "ml", "mk"]], ["car", "Voitures", ["rc", "sd", "ht", "wg", "mv", "sp", "mu"]],
+	["suv", "SUV", ["cy", "rv", "tg", "x3", "rr", "dt", "my"]], ["truck", "Camions", ["tr", "dp", "bs", "tw", "ct", "mx"]]]
 ## Choix de météo des paramètres (#wxSel du jeu web).
 ## Véhicules du garage, dans l'ordre de TYPES du jeu web.
-const GARAGE := ["x4", "jp", "rd", "pk", "rc", "sd", "ht", "wg", "tr", "dp", "tw", "bs", "mv", "ml", "ct", "sp", "mk", "mx", "cy", "rv", "tg", "x3", "rr", "dt"]
+const GARAGE := ["x4", "jp", "rd", "pk", "rc", "sd", "ht", "wg", "tr", "dp", "tw", "bs", "mv", "ml", "ct", "sp", "mk", "mx", "cy", "rv", "tg", "x3", "rr", "dt", "mu", "my"]
 const WX := [["auto", "Évolutive"], ["clear", "Soleil"], ["rain", "Pluie"], ["storm", "Orage"], ["fog", "Brouillard"]]
 const TIP := "Bottes de paille et plots de chantier se percutent. Gauche : glisse le pouce pour braquer. " \
 	+ "Droite : gaz, frein (maintenu à l'arrêt = marche arrière), frein à main. Un contact obligatoire toutes les 60 s. " \
