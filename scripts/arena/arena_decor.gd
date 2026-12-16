@@ -150,6 +150,8 @@ func _ready() -> void:
 	if not city:
 		_build_signs()
 		_build_tires()
+	if kind == Arena.CLAIRIERE:
+		_build_tower()
 	_build_outskirts()
 	if field:
 		_build_farm()
@@ -1947,6 +1949,46 @@ static func _bush_mesh(r: float) -> ArrayMesh:
 
 
 ## Forêt de la Clairière, du côté nord (sapins et feuillus).
+## Clairière : tour de guet en bois de 22 m dans la lisière nord, repère visible de partout.
+const TOWER := Vector2(-60.0, 64.0)
+
+func _build_tower() -> void:
+	var post := sm(0x5a4330, 0.9)
+	var wood := sm(0x6b4a2e, 0.9)
+	var box := func(sz: Vector3, p: Vector3, m: Material) -> void:
+		var bm := BoxMesh.new()
+		bm.size = sz
+		var mi := MeshInstance3D.new()
+		mi.mesh = bm
+		mi.material_override = m
+		mi.position = Vector3(TOWER.x, OY, TOWER.y) + p
+		add_child(mi)
+	for sx in [-1.4, 1.4]:
+		for sz in [-1.4, 1.4]:
+			box.call(Vector3(0.35, 20.0, 0.35), Vector3(sx, 10.0, sz), post)
+	for y in [5.0, 10.0, 15.0]:
+		for s in [-1.4, 1.4]:
+			box.call(Vector3(3.15, 0.2, 0.2), Vector3(0.0, y, s), post)
+			box.call(Vector3(0.2, 0.2, 3.15), Vector3(s, y, 0.0), post)
+	box.call(Vector3(4.0, 0.3, 4.0), Vector3(0.0, 17.0, 0.0), wood)
+	for s in [-1.0, 1.0]:
+		box.call(Vector3(4.0, 1.1, 0.15), Vector3(0.0, 17.7, s * 1.93), wood)
+		box.call(Vector3(0.15, 1.1, 4.0), Vector3(s * 1.93, 17.7, 0.0), wood)
+	var rm := CylinderMesh.new()
+	rm.top_radius = 0.0
+	rm.bottom_radius = 3.4
+	rm.height = 2.2
+	rm.radial_segments = 4
+	rm.rings = 1
+	var roof := MeshInstance3D.new()
+	roof.mesh = rm
+	roof.material_override = sm(0x3e2f24, 0.95)
+	roof.position = Vector3(TOWER.x, OY + 21.1, TOWER.y)
+	roof.rotation.y = PI * 0.25
+	add_child(roof)
+	_occ.append([TOWER.x, TOWER.y, 6.0, 6.0])
+
+
 func _build_forest() -> void:
 	var NTR := 640
 	var trunk := CylinderMesh.new()
@@ -1976,6 +2018,8 @@ func _build_forest() -> void:
 		var x := cos(a) * r
 		var z := sin(a) * r
 		var k0 := rng.randf_range(0.75, 1.35)
+		if Vector2(x, z).distance_to(TOWER) < 5.0:     # pas d'arbre dans la tour de guet
+			continue
 		# Réglage Décors : au moins 30 % de la forêt reste.
 		if qrng.randf() > 0.3 + 0.7 * k_decor:
 			continue

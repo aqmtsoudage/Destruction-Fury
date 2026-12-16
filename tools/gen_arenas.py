@@ -11,7 +11,7 @@ Sortie : assets/arenas/<nom>.tres (ressource ArenaData, voir scripts/arena/arena
 
 Arènes (numéro ARN du jeu web) :
     0 stade      rectangle 150 x 100 m, virage relevé goudronné, bosses, tremplins
-    1 clairiere  cercle de 64 m de rayon, sol plat (pas de virage), goudron et terre
+    1 clairiere  cercle de 70,5 m de rayon, sol plat (pas de virage), goudron et terre
     2 skatepark  tout en béton : ponts sur remblais, cuvettes, spines, funbox, tremplins
     3 dome       arène couverte, terre battue, virage relevé raide
     4 (stade_xl, supprimé : le numéro reste réservé)
@@ -112,11 +112,11 @@ class ArenaDef:
         self.DIRT = DIRT = A4 or A5    # terre battue
         self.AS = AS = 1.6 if XL else 1.0
         A0 = arn == 0
-        PS = .85 if A5 else 1.26 if A8 else 1.1 if A0 else AS   # échelle des positions (Casse -15 %, Maïs +26 %, Stade +10 %)
+        PS = .85 if A5 else 1.26 if A8 else 1.1 if (A0 or A2) else AS   # échelle des positions (Casse -15 %, Maïs +26 %, Stade et Clairière +10 %)
         self.PS = PS
-        self.AX = [82.5, 64, 92, 66, 120, 66, 71, 66, 94.5][arn]
-        self.AZ = [55, 64, 61, 44, 80, 46, 46, 44, 63][arn]
-        self.AR = [23.1, 64, 26, 24, 34, 15, 10, 8, 26.5][arn]
+        self.AX = [82.5, 70.5, 92, 66, 120, 66, 71, 66, 94.5][arn]
+        self.AZ = [55, 70.5, 61, 44, 80, 46, 46, 44, 63][arn]
+        self.AR = [23.1, 70.5, 26, 24, 34, 15, 10, 8, 26.5][arn]
         self.MAXC = 20 if XL else 12
         self.BANK = 0 if (A2 or A6 or A7 or A8) else 4.6 if A3 else 3.3 if A4 else 1.4 if A5 else 2.6
         self.TZ = [] if (A2 or SK or DIRT or A8) else [[v * PS for v in t] for t in [[0, 0, 15, 9.5, 4], [10, 33, 30, 3.5, 2], [-10, -33, 30, 3.5, 2]]]
@@ -125,7 +125,7 @@ class ArenaDef:
         elif A5:
             self.MOUNDS = [[-42.5, 22, 7, 7, .85], [42.5, -22, 7, 7, .85], [6.8, -3.4, 6, 8, .6], [-6.8, 3.4, 6, 8, .6], [34, 25.5, 6, 6, .7], [-34, -25.5, 6, 6, .7]]
         elif A2:
-            self.MOUNDS = [[29.4, 17, 7, 7, .9], [0, 34, 7, 7, .8], [-29.4, 17, 7, 7, .9], [-29.4, -17, 7, 7, .8], [0, -34, 7, 7, .9], [29.4, -17, 7, 7, .8]]
+            self.MOUNDS = [[m[0] * PS, m[1] * PS, m[2], m[3], m[4]] for m in [[29.4, 17, 7, 7, .9], [0, 34, 7, 7, .8], [-29.4, 17, 7, 7, .9], [-29.4, -17, 7, 7, .8], [0, -34, 7, 7, .9], [29.4, -17, 7, 7, .8]]]
         else:
             m0 = [[-30, -17, 7, 7, .95], [30, 17, 7, 7, .95], [-22, 25, 5.6, 8.4, .7], [22, -25, 5.6, 8.4, .7],
                   [-58, 24, 8.4, 5.6, .78], [58, -24, 8.4, 5.6, .78], [-62, -14, 5.6, 5.6, .6], [62, 14, 5.6, 5.6, .6]]
@@ -135,7 +135,7 @@ class ArenaDef:
         self.CORN = [[-30, 0, 9, 14], [30, 0, 9, 14], [0, 20, 12, 6], [0, -20, 12, 6],
                      [-72, 42, 12, 9], [72, 42, 12, 9], [-72, -42, 12, 9], [72, -42, 12, 9]] if A8 else []
         if A2:
-            self.WASH = [[-6, -47], [0, -47], [6, -47], [-6, 47], [0, 47], [6, 47]]
+            self.WASH = [[w[0] * PS, w[1] * PS] for w in [[-6, -47], [0, -47], [6, -47], [-6, 47], [0, 47], [6, 47]]]
         else:
             self.WASH = [[w[0] * PS, w[1] * PS] for w in [[-6, -19], [0, -19], [6, -19], [-6, 19], [0, 19], [6, 19]]]
         self.RAMPS = [[12, -44, 1], [-12, 44, -1]] if A3 else [[-34, 0, 1], [34, 0, -1]] if A6 else [[-26, 0, 1], [26, 0, -1]] if A7 else [[-46 * PS, -4 * PS, 1], [46 * PS, 4 * PS, -1]]
@@ -193,7 +193,7 @@ class ArenaDef:
         if self.DIRT:
             return np.zeros_like(x)
         if self.A2:
-            return np.maximum(np.clip((self.TQ - fbm(x * .03 + 5.3, z * .03 + 1.7)) / .02 + .5, 0, 1), 1 - smooth(13, 15, np.hypot(x, z)))
+            return np.maximum(np.clip((self.TQ - fbm(x * .03 + 5.3, z * .03 + 1.7)) / .02 + .5, 0, 1), 1 - smooth(13 * self.PS, 15 * self.PS, np.hypot(x, z)))
         t = np.zeros_like(x)
         for cx, cz, hx, hz, r in self.TZ:
             qx = np.abs(x - cx) - (hx - r)
