@@ -1173,6 +1173,8 @@ const TYPES={
 /* vehicles are drawn and simulated 38 % larger than their real dimensions (at true scale they read as RC cars next to the
    stands); the final drive grows by the same factor so wheel force and speed per rpm, hence acceleration and top speed, stay the same */
 const VSC=1.38;for(const id in TYPES){const t=TYPES[id];for(const k of['L','W','H','cabH','ride','wr','ww','wb','hcg','dual','tsp'])if(t[k]!==undefined)t[k]*=VSC;t.fin*=VSC}
+/* names shown in game: playful nods to the real models; kept apart from TYPES so edits to a vehicle's line never clash with them */
+const VNAME={rc:'Comette 611',sp:'Alpage A101',ht:'Golfe R33',wg:'Volvic 242',sd:'Dodgy Hellchat',mv:'Mustangue GT',cy:'Cayenne Piment',rv:'Lambourgini Ourus',tg:'Kodiaque',x3:'BMV X5 Meuh',rr:'Rance Rover',dt:'Datcha Dusteur',x4:'Land Croiseur 67',jp:'Wrangleur',rd:'Défendeur 011',pk:'Hilouxe',ml:'Classe Gros 36',mk:'Fjord Bronchite',mu:'Edison Speed',my:'Edison Yeti',tr:'Renaud D 21',dp:'Fusée Fighteur',tw:'Effe-560',bs:'Icarus 113',ct:'Izouzou Citerne',mx:'Renaud Touille'};for(const id in VNAME)if(TYPES[id])TYPES[id].name=VNAME[id];
 /* drivetrain: name, card hint, torque lost per % of rear (r) and front (f) damage */
 const DRV={rwd:{n:'Propulsion',t:'arrière glissant, craint les chocs arrière',r:.36,f:.07},fwd:{n:'Traction',t:'sous-vireuse, craint les chocs avant',r:.06,f:.34},awd:{n:'4x4',t:'motricité, pertes réparties',r:.17,f:.17}};
 /* tyre state per corner: grip factor, pull, rolling drag */
