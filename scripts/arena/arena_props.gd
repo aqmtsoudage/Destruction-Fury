@@ -30,6 +30,14 @@ const FURN := {
 		["c", 0.22, 0.04, 0.0, 0.0, 1.86, 0.0, 0x4a3a22], ["c", 0.11, 0.14, 0.0, 0.0, 1.94, 0.0, 0x4a3a22]]},
 	"pumpkin": {"h": Vector3(0.28, 0.2, 0.28), "m": 6.0, "r": 0.3, "cyl": true, "burst": Color(0.88, 0.45, 0.11, 1.0), "parts": [
 		["c", 0.28, 0.36, 0.0, 0.0, 0.2, 0.0, 0xe0741c], ["c", 0.03, 0.1, 0.0, 0.0, 0.42, 0.0, 0x3d5a22]]},
+	# Stade : pneu couché et barrière de chantier légère (rail à bandes rouges et blanches).
+	"tire": {"h": Vector3(0.34, 0.11, 0.34), "m": 9.0, "r": 0.36, "cyl": true, "parts": [
+		["c", 0.34, 0.22, 0.0, 0.0, 0.11, 0.0, 0x1a1918], ["c", 0.19, 0.225, 0.0, 0.0, 0.11, 0.0, 0x3a3836]]},
+	"cbar": {"h": Vector3(0.9, 0.47, 0.25), "m": 12.0, "r": 0.5, "cyl": false, "parts": [
+		["b", 0.6, 0.2, 0.04, -0.6, 0.82, 0.0, 0xd8301c], ["b", 0.6, 0.2, 0.04, 0.0, 0.82, 0.0, 0xf2efe6],
+		["b", 0.6, 0.2, 0.04, 0.6, 0.82, 0.0, 0xd8301c], ["b", 0.05, 0.9, 0.05, 0.8, 0.45, 0.0, 0x5a5a5a],
+		["b", 0.05, 0.9, 0.05, -0.8, 0.45, 0.0, 0x5a5a5a], ["b", 0.12, 0.06, 0.5, 0.8, 0.03, 0.0, 0x4a4a4a],
+		["b", 0.12, 0.06, 0.5, -0.8, 0.03, 0.0, 0x4a4a4a]]},
 	"bench": {"h": Vector3(0.8, 0.42, 0.28), "m": 35.0, "r": 0.85, "cyl": false, "parts": [
 		["b", 1.6, 0.06, 0.45, 0.0, 0.44, 0.03, 0x8a5a2b], ["b", 1.6, 0.34, 0.05, 0.0, 0.67, -0.22, 0x8a5a2b],
 		["b", 0.06, 0.42, 0.45, 0.65, 0.21, 0.03, 0x1f3a2a], ["b", 0.06, 0.42, 0.45, -0.65, 0.21, 0.03, 0x1f3a2a]]},
@@ -328,6 +336,30 @@ static func mais_extras(xq: bool) -> Array:
 	return E
 
 
+## Stade : accessoires en plus selon les réglages (positions avant l'agrandissement de 10 %).
+## Mêmes listes que stadeExtras dans docs/index.html.
+static func stade_extras(xq: bool) -> Array:
+	var E: Array = []
+	var tri := func(x: float, z: float) -> void:
+		E.append(["tire", x, z, 0.0])
+		E.append(["tire", x + 0.8, z + 0.5, 0.0])
+		E.append(["tire", x + 0.2, z + 0.9, 0.0])
+	for s in [-1.0, 1.0]:
+		if not xq:
+			tri.call(s * 20.0, s * 14.0)
+			tri.call(s * 66.0, 0.0)
+			for k in 3:
+				E.append(["cbar", (k - 1) * 2.1, s * 44.0, 0.0])
+			E.append(["cbar", s * 60.0, -s * 7.0, 0.5])
+			E.append(["cbar", s * 60.0, -s * 9.2, -0.5])
+		else:
+			E.append(["cbar", s * 30.0, -1.2, 0.3])
+			E.append(["cbar", s * 30.0, 1.2, -0.3])
+			tri.call(s * 40.0, 36.0)
+			tri.call(s * 40.0, -36.0)
+	return E
+
+
 ## Garde une part f d'une liste, toujours les mêmes éléments (comme le jeu web).
 static func _thin(E: Array, f: float) -> Array:
 	var out: Array = []
@@ -341,7 +373,7 @@ static func _thin(E: Array, f: float) -> Array:
 func _placements() -> Array:
 	var L: Array = []
 	var kind := arena.kind
-	var AS := 1.6 if kind == Arena.STADE_XL else 1.0
+	var AS := 1.6 if kind == Arena.STADE_XL else 1.1 if kind == Arena.STADE else 1.0   # Stade : +10 %
 	var ramps := [[12.0, -44.0, 1.0], [-12.0, 44.0, -1.0]] if kind == Arena.SKATEPARK else [[-34.0, 0.0, 1.0], [34.0, 0.0, -1.0]] if kind == Arena.PARKING else [[-39.0, -3.4, 1.0], [39.0, 3.4, -1.0]] if kind == Arena.CASSE else [[-57.96, -5.04, 1.0], [57.96, 5.04, -1.0]] if kind == Arena.MAIS else [[-46.0 * AS, -4.0 * AS, 1.0], [46.0 * AS, 4.0 * AS, -1.0]]
 	if kind == Arena.MAIS:
 		# Toujours : bottes de paille le long des tremplins, bottes rondes autour de la grange,
@@ -440,4 +472,9 @@ func _placements() -> Array:
 		L.append(["bale", (44.0 + cos(a) * 15.0) * AS, (-14.0 + sin(a) * 10.0) * AS, a + PI * 0.5])
 	for p in [[-62, -30], [-60, -31.5], [62, 30], [60, 31.5], [-8, -24], [8, 24]]:
 		L.append(["cone", p[0] * AS, p[1] * AS, 0.0])
+	if kind == Arena.STADE:
+		# Selon le réglage « Décors » : pneus seuls et barrières de chantier en plus (part dc),
+		# puis une dernière série en xHigh.
+		for e in _thin(stade_extras(false), Quality.amount("dc")) + (stade_extras(true) if Quality.xq() else []):
+			L.append([e[0], e[1] * AS, e[2] * AS, e[3]])
 	return L

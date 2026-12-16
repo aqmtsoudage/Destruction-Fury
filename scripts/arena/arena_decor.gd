@@ -141,6 +141,8 @@ func _ready() -> void:
 		_build_roof()
 	if kind == Arena.DOME:
 		_build_dome()
+	if kind == Arena.STADE:
+		_build_screen()
 	_build_crowd()
 	if hq and not city:
 		_build_flags()
@@ -969,6 +971,43 @@ static func _sphere_mesh(ws: int, hs: int) -> ArrayMesh:
 				st.add_index(d)
 				st.add_index(c)
 	return st.commit()
+
+
+## Repère du Stade : écran géant (12 x 6,75 m) sur deux pylônes d'acier derrière la tribune nord,
+## au-dessus du toit, tourné vers le terrain. Visible de toute l'arène.
+func _build_screen() -> void:
+	var z := -(AZ + DB + 3.2)
+	var steel := sm(0x4a4c50, 0.6, 0.6, false)
+	var lm := BoxMesh.new()
+	lm.size = Vector3(0.7, 22.0, 0.7)
+	for sx in [-3.5, 3.5]:
+		var leg := MeshInstance3D.new()
+		leg.mesh = lm
+		leg.material_override = steel
+		leg.position = Vector3(sx, 11.0, z - 0.6)
+		add_child(leg)
+	var bm := BoxMesh.new()
+	bm.size = Vector3(12.6, 7.3, 0.9)
+	var back := MeshInstance3D.new()
+	back.mesh = bm
+	back.material_override = sm(0x1d1e21, 0.5, 0.6, false)
+	back.position = Vector3(0.0, 23.4, z - 0.2)
+	add_child(back)
+	var jm := std()
+	jm.albedo_texture = preload("res://assets/textures/jumbo_stade.png")
+	jm.emission_enabled = true
+	jm.emission_texture = jm.albedo_texture
+	jm.emission_energy_multiplier = 0.9
+	jm.roughness = 0.5
+	jm.disable_receive_shadows = true
+	var q := QuadMesh.new()
+	q.size = Vector2(12.0, 6.75)
+	var sc := MeshInstance3D.new()
+	sc.mesh = q
+	sc.material_override = jm
+	sc.position = Vector3(0.0, 23.4, z + 0.26)
+	sc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sc)
 
 
 func _build_dome() -> void:

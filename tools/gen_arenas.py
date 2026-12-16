@@ -111,14 +111,15 @@ class ArenaDef:
         self.SK = SK = A3 or A6 or A7  # sol dur partout (béton, asphalte, pavés)
         self.DIRT = DIRT = A4 or A5    # terre battue
         self.AS = AS = 1.6 if XL else 1.0
-        PS = .85 if A5 else 1.26 if A8 else AS   # échelle des positions (Casse -15 %, Maïs +26 %)
+        A0 = arn == 0
+        PS = .85 if A5 else 1.26 if A8 else 1.1 if A0 else AS   # échelle des positions (Casse -15 %, Maïs +26 %, Stade +10 %)
         self.PS = PS
-        self.AX = [75, 64, 92, 66, 120, 66, 71, 66, 94.5][arn]
-        self.AZ = [50, 64, 61, 44, 80, 46, 46, 44, 63][arn]
-        self.AR = [21, 64, 26, 24, 34, 15, 10, 8, 26.5][arn]
+        self.AX = [82.5, 64, 92, 66, 120, 66, 71, 66, 94.5][arn]
+        self.AZ = [55, 64, 61, 44, 80, 46, 46, 44, 63][arn]
+        self.AR = [23.1, 64, 26, 24, 34, 15, 10, 8, 26.5][arn]
         self.MAXC = 20 if XL else 12
         self.BANK = 0 if (A2 or A6 or A7 or A8) else 4.6 if A3 else 3.3 if A4 else 1.4 if A5 else 2.6
-        self.TZ = [] if (A2 or SK or DIRT or A8) else [[v * AS for v in t] for t in [[0, 0, 15, 9.5, 4], [10, 33, 30, 3.5, 2], [-10, -33, 30, 3.5, 2]]]
+        self.TZ = [] if (A2 or SK or DIRT or A8) else [[v * PS for v in t] for t in [[0, 0, 15, 9.5, 4], [10, 33, 30, 3.5, 2], [-10, -33, 30, 3.5, 2]]]
         if A4:
             self.MOUNDS = [[-28, -13, 7, 7, .9], [28, 13, 7, 7, .9], [-18, 21, 5.6, 8, .7], [18, -21, 5.6, 8, .7], [-46, 8, 6, 6, .75], [46, -8, 6, 6, .75]]
         elif A5:
@@ -129,7 +130,7 @@ class ArenaDef:
             m0 = [[-30, -17, 7, 7, .95], [30, 17, 7, 7, .95], [-22, 25, 5.6, 8.4, .7], [22, -25, 5.6, 8.4, .7],
                   [-58, 24, 8.4, 5.6, .78], [58, -24, 8.4, 5.6, .78], [-62, -14, 5.6, 5.6, .6], [62, 14, 5.6, 5.6, .6]]
             self.MOUNDS = [[m[0] * AS, m[1] * AS, m[2] * 1.3, m[3] * 1.3, m[4] * 1.15] for m in m0] if AS > 1 else \
-                [[m[0] * PS, m[1] * PS, m[2], m[3], m[4]] for m in m0] if A8 else m0
+                [[m[0] * PS, m[1] * PS, m[2], m[3], m[4]] for m in m0] if (A8 or A0) else m0
         # Champ de maïs : zones plantées [centre x, centre z, demi-largeur x, demi-largeur z]
         self.CORN = [[-30, 0, 9, 14], [30, 0, 9, 14], [0, 20, 12, 6], [0, -20, 12, 6],
                      [-72, 42, 12, 9], [72, 42, 12, 9], [-72, -42, 12, 9], [72, -42, 12, 9]] if A8 else []
