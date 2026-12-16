@@ -4036,7 +4036,7 @@ def ml_x(S,m):
     Ld=lambda k:[(L/2-p[0],p[1]) for p in PL(k)]       # courbe de profil du plan (x,z) -> (d depuis le nez, z)
     yc,zc,w,h,po=fpoly(np.array(_hp([tuple(q) for q in hull2(PL('front1012'))],(0,1.385),(1,1.385),(0,1.6))));cpatch(S,'glassw',GL,yc,zc,w,h,1,0,.004,.012,poly=po,pair=False,bez=GB,bw=.02,nr=72)
     yc,zc,w,h,po=fpoly(hull2(PL('rear1008')));cpatch(S,'glassr',GL,yc,zc,w,h,-1,0,.004,.012,poly=po,pair=False,bez=GB,bw=.02,nr=72)
-    for k,n_ in(('side1018','glassd'),('side1019','glassd'),('side1022','glassq')):side_glass(S,n_,GL,_thin(Ld(k),.006),r=0,bez=GB,bw=.012)
+    for k,n_ in(('side1018','glassd'),('side1019','glassd'),('side1022','glassq')):side_glass(S,n_,GL,_thin(hull2(np.array(Ld(k))),.006),r=0,bez=GB,bw=.012)
     # --- face avant (plan : vue de face) : calandre Panamericana à barres verticales chromées, optiques rondes à anneau, clignotants d'aile, pare-chocs à prises latérales, plaque et sabot
     xg=surf(S,0,.90,1) or X_(.115)
     box('grille',.020,.93,.292,(xg+.002,0,.901),GB,.010,seg=1)
