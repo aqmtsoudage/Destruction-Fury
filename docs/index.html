@@ -1527,7 +1527,7 @@ class Car{
   const bumper=(s,y,z,r,mat)=>{const g=new THREE.CylinderGeometry(r,r,W*.94,12);g.rotateZ(Math.PI/2);add(g,mat||MAT.dark,0,y,z,{z:s>0?0:1,th:40,r,bump:1})};
   const bumpers=(fm,rm,y,r,mat)=>{bumper(1,y,faceZ(fm,0,y,1)+r*.5,r,mat);bumper(-1,y,faceZ(rm,0,y,-1)-r*.5,r,mat)};
   const boxBumpers=(zf,zr,y)=>{for(const s of[1,-1]){const z=s>0?zf:zr;if(z==null)continue;add(rbg(W*1.02,.26,.22,.04),MAT.dark,0,y,z,{z:s>0?0:1,th:40,r:.13,bump:1})}};
-  const mirror=(cx,y,z)=>{for(const sx of[-1,1]){const g=new THREE.Group();tube([0,0,0],[sx*.2,.04,0],.02,MAT.dark,g);const hd=new THREE.Mesh(new THREE.BoxGeometry(.07,.13,.18),this.solid);hd.position.set(sx*.24,.05,0);hd.castShadow=true;g.add(hd);g.position.set(sx*cx,y,z);tilt.add(g);this.parts.push({m:g,z:sx>0?2:3,th:16,r:.08})}};
+  const mirror=(cx,y,z)=>{for(const sx of[-1,1]){const g=new THREE.Group();tube([0,0,0],[sx*.2,.04,0],.02,MAT.dark,g);const hd=new THREE.Mesh(new THREE.BoxGeometry(.07,.13,.18),this.solid);hd.position.set(sx*.24,.05,0);hd.castShadow=true;g.add(hd);const gl=new THREE.Mesh(new THREE.BoxGeometry(.01,.11,.16),MAT.dark);gl.position.set(sx*.2765,.05,0);g.add(gl);g.position.set(sx*cx,y,z);tilt.add(g);this.parts.push({m:g,z:sx>0?2:3,th:16,r:.08,key:'mir'})}};
   const spare=(y,z,r,t)=>{const g=new THREE.Group(),tg=new THREE.CylinderGeometry(r,r,t,18);tg.rotateX(Math.PI/2);const tm=new THREE.Mesh(tg,MAT.tire);tm.castShadow=true;g.add(tm);const rg=new THREE.CylinderGeometry(r*.58,r*.58,t+.02,14);rg.rotateX(Math.PI/2);g.add(new THREE.Mesh(rg,MAT.rim));g.position.set(0,y,z);tilt.add(g);this.parts.push({m:g,z:1,th:40,r})};
   const can=(x,y,z,part)=>add(new THREE.BoxGeometry(.2,.36,.32),Math.random()<.5?MAT.olive:MAT.red,x,y,z,part);
   const bullBar=(fz,y,mat,r)=>{const bb=new THREE.Group();for(const x of[-W*.3,W*.3])tube([x,-.32,0],[x,.3,0],r,mat,bb);tube([-W*.38,.3,0],[W*.38,.3,0],r,mat,bb);tube([-W*.38,-.04,0],[W*.38,-.04,0],r,mat,bb);bb.position.set(0,y,fz+.2);tilt.add(bb);this.parts.push({m:bb,z:0,th:55,r:.3})};
@@ -1900,7 +1900,7 @@ class Car{
    const m=new THREE.Mesh(geo,mat);
    if(g.k==='light'){m.position.fromArray(g.p);tilt.add(m);this.lights.push({m,front:!!g.front});return}
    m.castShadow=g.k!=='int';
-   if(g.k==='part'){let G=PG[g.key];if(!G){G=PG[g.key]=new THREE.Group();G.position.fromArray(g.p);tilt.add(G);const pr={m:G,z:g.z,th:g.th,r:g.r};if(g.bump)pr.bump=1;this.parts.push(pr)}G.add(m);return}
+   if(g.k==='part'){let G=PG[g.key];if(!G){G=PG[g.key]=new THREE.Group();G.position.fromArray(g.p);tilt.add(G);const pr={m:G,z:g.z,th:g.th,r:g.r,key:g.key};if(g.bump)pr.bump=1;this.parts.push(pr)}G.add(m);return}
    m.receiveShadow=true;if(g.k==='int')m.userData.ckInt=1;else if(g.k==='static')m.userData.ckSt=1;tilt.add(m)});
   const lim=[(bb.max.x-bb.min.x)/2,(bb.max.y-bb.min.y)/2,(bb.max.z-bb.min.z)/2];for(const g of defs)g.userData.lim=lim;
   const B=D.paint;
@@ -2042,6 +2042,12 @@ class Car{
  dragSparks(dt){if(!this.drag||!this.drag.length)return;const sp=Math.hypot(this.vx,this.vz);if(sp<2.5)return;
   for(const p of this.drag){if(p.done||!p.hinge)continue;const w=p.hinge.localToWorld(p.dragPt.clone()),gy=gAt(w.x,w.z,w.y);if(w.y-gy>.09)continue;if(this.isFocus)AU.scr=Math.max(AU.scr||0,sp*.7);
    if(Math.random()<dt*sp*2.2)PSY.spark.emit(w.x,gy+rnd(.02,.12),w.z,-this.vx*.4+rnd(-1,1),rnd(1,3),-this.vz*.4+rnd(-1,1),rnd(.2,.45),rnd(.05,.1),0,1,.7,.3,1,9.8)}}
+ /* rétroviseurs (car_damage.gd : _bend_part, _split_mirror) : rabattus sur un choc léger, arrachés sur un choc moyen (avant les ailes) ;
+    la coque et le miroir (glace et bras sombres) tombent séparément */
+ bendMirror(p){const m=p.m,sx=Math.sign(m.position.x+1e-4);m.rotation.set(rnd(-.15,.15),sx*rnd(.7,1.1),-sx*rnd(.1,.35));m.traverse(o=>{if(o.isMesh)o.castShadow=true})}
+ splitMirror(p){const m=p.m,face=m.children.filter(o=>o.isMesh&&(o.userData.pm==='dark'||o.material===MAT.dark));if(!face.length||face.length===m.children.length||!m.parent)return;
+  const g=new THREE.Group();g.position.copy(m.position);g.rotation.copy(m.rotation);m.parent.add(g);for(const o of face)g.add(o);detach(g,this,.05,false);
+  const q=this.tilt.localToWorld(m.position.clone());shardsFx(q.x,q.y,q.z,this.vx*.5,this.vz*.5,5,.03,[.55,.68,.75])}
  expose(M,test,push,dk){const g=M.geometry,a=g.attributes.position.array,o=g.userData.o,ad=g.attributes.aD.array,p=M.position;let hit=false;
   for(let i=0;i<a.length;i+=3){if(!test(a[i]+p.x,a[i+1]+p.y,a[i+2]+p.z))continue;hit=true;for(let k=0;k<3;k++){a[i+k]+=push[k];o[i+k]+=push[k]}ad[i/3]=Math.max(ad[i/3],dk)}
   if(hit){g.attributes.position.needsUpdate=g.attributes.aD.needsUpdate=true;(this.nq||(this.nq=new Set())).add(g)}}
@@ -2060,7 +2066,8 @@ class Car{
   for(const p of this.parts){if(p.done)continue;const lv=Math.max(this.zd[p.z],p.z2!=null?this.zd[p.z2]:0);
    if(p.lo&&p.me&&!p.lo.gap&&lv>=p.lo.th*.55){p.lo.gap=true;if(p.din)p.din.visible=true;if(!p.lo.on){p.lo.t=Math.random()*6;this.loose.push(p)}}
    if(p.lo&&!p.lo.on&&lv>=p.lo.th){p.lo.on=true;p.lo.t=Math.random()*6;if(!this.loose.includes(p))this.loose.push(p);if(p.lo.k==='bump')this.hangBumper(p);if(p.din)p.din.visible=true;if(p.rev&&p.lo.k==='trunk'&&!p.rev.visible){p.rev.visible=true;p.hole()}}
-   if(lv>=p.th){p.done=true;if(p.ram)this.ram=false;if(p.me)this.def=this.def.filter(m=>m!==p.me);if(p.off)p.off();if(p.rev||(XQ&&p.lo&&p.lo.k==='door'&&p.me)){if(p.rev)p.rev.visible=true;p.hole()}if(p.lo&&p.lo.k==='bump')this.bumperCore(p);detach(p.m,this,p.r);if(p.hinge){if(p.hinge.parent)p.hinge.parent.remove(p.hinge);p.hinge=null}}}
+   if(p.key&&/mir/i.test(p.key)&&!p.bent&&lv>=p.th*.55&&lv<p.th){p.bent=true;this.bendMirror(p)}
+   if(lv>=p.th){p.done=true;if(p.key&&/mir/i.test(p.key))this.splitMirror(p);if(p.ram)this.ram=false;if(p.me)this.def=this.def.filter(m=>m!==p.me);if(p.off)p.off();if(p.rev||(XQ&&p.lo&&p.lo.k==='door'&&p.me)){if(p.rev)p.rev.visible=true;p.hole()}if(p.lo&&p.lo.k==='bump')this.bumperCore(p);detach(p.m,this,p.r);if(p.hinge){if(p.hinge.parent)p.hinge.parent.remove(p.hinge);p.hinge=null}}}
   this.lastN=[inx,inz];this.lastDv=dv;this.hurtLights(lx,lz,d);
   if(!this.glassBroke&&this.dmgTot>65){this.glassBroke=true;
    const[ex,,ez]=this.w2(0,0,0);for(let i=0;i<26;i++)PSY.spark.emit(ex+rnd(-.6,.6),this.y+T.ride+T.H+T.cabH*.5,ez+rnd(-.6,.6),rnd(-3,3),rnd(1,3.5),rnd(-3,3),rnd(.5,.9),rnd(.05,.09),0,.65,.8,1,1,9.8);glassSnd(this.x,this.z)}

@@ -77,7 +77,7 @@ func _run() -> void:
 			var L := float(t["L"])
 			var V := {"avant": Vector3(2.2, 1.5, L * 0.5 + 2.6), "arriere": Vector3(-2.2, 1.5, -L * 0.5 - 2.6), "cote": Vector3(3.9, 1.4, 0.4),
 				"coin": Vector3(2.9, 1.4, L * 0.5 + 1.9), "tonneau": Vector3(2.7, 3.0, 2.7), "gros": Vector3(1.6, 1.2, L * 0.5 + 2.6),
-				"phare": Vector3(1.4, 0.7, L * 0.5 + 1.1), "pc": Vector3(2.1, 0.8, L * 0.5 + 2.1), "retro": Vector3(2.6, 1.7, L * 0.15 + 1.2), "roue": Vector3(2.9, 0.8, L * 0.25 + 2.3)}
+				"phare": Vector3(1.4, 0.7, L * 0.5 + 1.1), "pc": Vector3(2.1, 0.8, L * 0.5 + 2.1), "retro": Vector3(0.0, 1.9, L * 0.5 + 2.2), "roue": Vector3(2.9, 0.8, L * 0.25 + 2.3)}
 			var o := car.global_position
 			if sh == "phare":
 				_cam.global_position = o + car.global_basis * (_aim + Vector3(0.9, -0.05, 1.0))
@@ -130,8 +130,9 @@ func _shock(c: Car, sh: String) -> void:
 			c.damage._hurt_lights(_aim, 27.0)
 		"pc":
 			_part_hit(c, Vector3(W * 0.3, ry + hh * 0.2, L / 2), Vector3(0.0, 0.0, -1.0), 15.5)
-		"retro":
-			_part_hit(c, Vector3(W * 0.5, ry + hh * 0.95, L * 0.12), Vector3(-1.0, 0.0, 0.0), 14.0)
+		"retro":      # rétroviseur gauche : choc léger (rabattu) ; rétroviseur droit : choc moyen (arraché) ; l'aile ne bouge pas
+			_part_hit(c, Vector3(W * 0.5, ry + hh * 0.95, L * 0.12), Vector3(-1.0, 0.0, 0.0), 9.0)
+			_part_hit(c, Vector3(-W * 0.5, ry + hh * 0.95, L * 0.12), Vector3(1.0, 0.0, 0.0), 22.0)
 		"roue":
 			c.tire(0, 2)
 			c.tire(2, 1)

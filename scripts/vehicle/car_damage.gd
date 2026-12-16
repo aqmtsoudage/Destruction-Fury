@@ -1394,9 +1394,29 @@ func _drop_part(p: Dictionary, forced := Vector3.ZERO) -> void:
 		if Car.sim_t - _tear_t > 0.15:
 			_tear_t = Car.sim_t
 			Sound.tear(pos, k)
+	if String(p["key"]).begins_with("mir"):
+		_split_mirror(m, kick)
 	Fx.inst.add_debris(m, p["r"], car.linear_velocity, false, kick)
 	if p.has("hinge") and is_instance_valid(p["hinge"]):
 		(p["hinge"] as Node3D).queue_free()
+
+
+## Rétroviseur arraché : la coque et le miroir (glace et bras sombres) tombent séparément, avec une vitesse un peu différente.
+func _split_mirror(m: Node3D, kick: Vector3) -> void:
+	var face: Node3D = null
+	for c in m.get_children():
+		if String(c.name).contains("__dark__"):
+			face = c
+	if face == null or m.get_child_count() < 2 or Fx.inst == null:
+		return
+	var g := Node3D.new()
+	g.name = "miroir"
+	m.get_parent().add_child(g)
+	g.global_transform = m.global_transform
+	face.reparent(g, true)
+	var k := kick * 0.7 if kick != Vector3.ZERO else Vector3(car.linear_velocity.x * 0.5, 2.0, car.linear_velocity.z * 0.5)
+	Fx.inst.add_debris(g, 0.05, car.linear_velocity, false, k + Vector3(randf_range(-1.8, 1.8), randf_range(0.0, 1.5), randf_range(-1.8, 1.8)))
+	Fx.inst.shards(g.global_position, car.linear_velocity * 0.5, 5, Color(0.55, 0.68, 0.75, 0.9), 0.03)
 
 
 ## Premier stade d'une pièce fixée : elle se tord ou se rabat.
