@@ -3,7 +3,7 @@ extends Node
 ## godot --path . res://tools/damage_test/damage_test.tscn -- out=/chemin q=0 ids=ht,cy,jp [shocks=avant,gros]
 ## Écrit <out>/<id>_q<q>_<n>_<choc>.png (960×600), puis quitte.
 
-const SHOCKS := ["avant", "arriere", "cote", "coin", "tonneau", "gros", "phare", "pc", "retro", "roue", "arrach"]   # les 6 premiers : scène standard ; les autres, gros plans par élément
+const SHOCKS := ["avant", "arriere", "cote", "coin", "tonneau", "gros", "phare", "pc", "retro", "roue", "arrach", "vide"]   # les 6 premiers : scène standard ; les autres, gros plans par élément
 var _out := "user://damage_test"
 var _q := 0
 var _ids := ["ht", "cy", "jp"]
@@ -87,7 +87,7 @@ func _run() -> void:
 			var L := float(t["L"])
 			var V := {"avant": Vector3(2.2, 1.5, L * 0.5 + 2.6), "arriere": Vector3(-2.2, 1.5, -L * 0.5 - 2.6), "cote": Vector3(3.9, 1.4, 0.4),
 				"coin": Vector3(2.9, 1.4, L * 0.5 + 1.9), "tonneau": Vector3(2.7, 3.0, 2.7), "gros": Vector3(1.6, 1.2, L * 0.5 + 2.6),
-				"phare": Vector3(1.4, 0.7, L * 0.5 + 1.1), "pc": Vector3(2.1, 0.8, L * 0.5 + 2.1), "retro": Vector3(0.0, 1.9, L * 0.5 + 2.2), "roue": Vector3(2.9, 0.8, L * 0.25 + 2.3), "arrach": Vector3(3.2, 1.5, L * 0.5 + 2.2)}
+				"phare": Vector3(1.4, 0.7, L * 0.5 + 1.1), "pc": Vector3(2.1, 0.8, L * 0.5 + 2.1), "retro": Vector3(0.0, 1.9, L * 0.5 + 2.2), "roue": Vector3(2.9, 0.8, L * 0.25 + 2.3), "arrach": Vector3(3.2, 1.5, L * 0.5 + 2.2), "vide": Vector3(3.6, 1.4, 2.4)}
 			var o := car.global_position
 			if sh == "phare":
 				_cam.global_position = o + car.global_basis * (_aim + Vector3(0.9, -0.05, 1.0))
@@ -195,8 +195,130 @@ func _shock(c: Car, sh: String) -> void:
 		"roue":
 			c.tire(2, 2)
 			c.lose_wheel(0, Vector3(-1.0, 0.0, -0.3), 0.5)
+		"vide":       # tous les ouvrants arrachés : rien ne doit rester sur la voiture sans rien toucher (VIDE = 0 morceau)
+			var dm = c.damage
+			var before := _vide_scan(c)
+			for p in dm._parts:
+				if p.has("pid") and not p["done"]:
+					dm._drop_part(p, Vector3(0.0, 4.0, 0.0))
+			var left: Array = []
+			for x in _vide_scan(c):
+				if not before.has(x):
+					left.append(x)
+			print("VIDE ", c.type_id, " q", _q, " : ", left.size(), " morceau(x) ", left)
 
 
 func _part_hit(c: Car, lp: Vector3, n: Vector3, d: float) -> void:
 	c.damage._hurt_parts(lp, n, d, 6.0)
 	c.damage._check_parts()
+
+
+## Morceaux (sommets soudés au mm) des maillages du modèle qui ne touchent rien de fixe (caisse visible, vitres, benne,
+## moteur), directement ou par d'autres morceaux qui la touchent ; clé : nom du nœud et premier triangle.
+func _vide_scan(c: Car) -> Array:
+	var dm = c.damage
+	var root: Node3D = dm._sup_root
+	if root == null:
+		return []
+	var H := 0.05
+	var G := {}
+	var keyf := func(q: Vector3) -> int: return (floori(q.x / H) + 2000) + (floori(q.y / H) + 2000) * 4096 + (floori(q.z / H) + 2000) * 16777216
+	var near := func(q: Vector3) -> bool:
+		var k: int = keyf.call(q)
+		for dz in [-16777216, 0, 16777216]:
+			for dy in [-4096, 0, 4096]:
+				for dx in [-1, 0, 1]:
+					if G.has(k + dx + dy + dz):
+						return true
+		return false
+	var add_tri := func(a: Vector3, b: Vector3, d: Vector3) -> void:
+		var u := b - a
+		var v := d - a
+		var n := clampi(ceili(maxf(maxf(u.length(), v.length()), (v - u).length()) / H), 1, 60)
+		for i in n + 1:
+			for j in n + 1 - i:
+				G[keyf.call(a + u * (float(i) / n) + v * (float(j) / n))] = true
+	var fixed: Array = []
+	var comps: Array = []
+	var pnl: PackedVector4Array = dm._pnl
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if not mi.is_visible_in_tree() or mi.mesh == null:
+			continue
+		var nm := String(mi.name)
+		var xf: Transform3D = CarDamage._rel_xf(mi, root)
+		var mt: Array = CarDamage._mesh_tris(mi.mesh, xf)
+		var P: PackedVector3Array = mt[0]
+		var I: PackedInt32Array = mt[1]
+		# caisse, vitres, benne, moteur et passages de roue / coffre vide (structure dévoilée sous l'ouvrant) : fixes
+		if nm.begins_with("def__paint") or nm.begins_with("def__glass") or nm.begins_with("def__cargo") or mi == dm._engine or nm.begins_with("cache_arch") or nm.begins_with("cache_trunkin"):
+			var col := PackedColorArray()
+			if nm.begins_with("def__paint") and mi.mesh.get_surface_count() == 1:
+				var cc = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+				if cc != null:
+					col = cc
+			for t in I.size() / 3:
+				var hole := false
+				for q in 3:
+					if not col.is_empty():
+						var pid := int((1.0 - col[I[t * 3 + q]].a) * 16.0 + 0.5)
+						if pid > 0 and pid <= 12 and pnl[pid - 1].w > 1.5:
+							hole = true
+				if not hole:
+					add_tri.call(P[I[t * 3]], P[I[t * 3 + 1]], P[I[t * 3 + 2]])
+			continue
+		# morceaux
+		var par := PackedInt32Array()
+		par.resize(P.size())
+		var pk := {}
+		for i in P.size():
+			var kq := Vector3i(roundi(P[i].x * 1000.0), roundi(P[i].y * 1000.0), roundi(P[i].z * 1000.0))
+			par[i] = pk.get(kq, i)
+			if par[i] == i:
+				pk[kq] = i
+		for t in I.size() / 3:
+			for e in 2:
+				var a := I[t * 3]
+				var b := I[t * 3 + 1 + e]
+				while par[a] != a:
+					a = par[a]
+				while par[b] != b:
+					b = par[b]
+				if a != b:
+					par[b] = a
+		var cm := {}
+		for t in I.size() / 3:
+			var r := I[t * 3]
+			while par[r] != r:
+				r = par[r]
+			if not cm.has(r):
+				cm[r] = {"k": "%s#%d" % [String(root.get_path_to(mi)), t], "t": PackedInt32Array(), "P": P, "I": I}
+			(cm[r]["t"] as PackedInt32Array).append(t)
+		comps.append_array(cm.values())
+	var ch := true
+	var left: Array = comps
+	while ch:
+		ch = false
+		var nx: Array = []
+		for o in left:
+			var P: PackedVector3Array = o["P"]
+			var I: PackedInt32Array = o["I"]
+			var ok := false
+			for t in o["t"]:
+				for q in 3:
+					if near.call(P[I[t * 3 + q]]):
+						ok = true
+						break
+				if ok:
+					break
+			if ok:
+				ch = true
+				for t in o["t"]:
+					add_tri.call(P[I[t * 3]], P[I[t * 3 + 1]], P[I[t * 3 + 2]])
+			else:
+				nx.append(o)
+		left = nx
+	var out: Array = []
+	for o in left:
+		out.append(o["k"])
+	return out
