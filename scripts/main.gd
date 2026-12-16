@@ -317,7 +317,8 @@ func _show_garage() -> void:
 	ShopKit.build(car, Livery.player_kit(game_mode), liv)
 	car.hold = true
 	add_child(car)
-	car.global_transform = Transform3D(Basis(Vector3.UP, 0.5), Vector3(0.0, arena.height_at(0.0, 0.0) + 0.15, 0.0))
+	var sp := arena.show_pos()
+	car.global_transform = Transform3D(Basis(Vector3.UP, 0.5), Vector3(sp.x, arena.height_at(sp.x, sp.y) + 0.15, sp.y))
 	car.reset_physics_interpolation()
 	_show_car = car
 	cars.append(car)

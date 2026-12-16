@@ -73,6 +73,7 @@ var _fascia_mat: StandardMaterial3D
 var _ads_mat: StandardMaterial3D
 var _town_mats: Array[StandardMaterial3D] = []
 var _blimp: Node3D
+var _wheel: Node3D              # roue de l'éolienne du Champ de maïs
 var _blimp_mat: StandardMaterial3D
 ## Pièces du toit qui s'effacent en vue aérienne : [matériau, opacité propre, nuanceur opaque].
 var _roof: Array = []
@@ -114,6 +115,13 @@ func _init(p_arena: Arena) -> void:
 		NT = 4
 		TR = 0.12
 		H0 = 0.18
+	elif kind == Arena.MAIS:
+		# Pas de tribunes : le public est debout dans l'herbe, derrière la barrière.
+		D0 = 1.2
+		TD = 1.1
+		NT = 4
+		TR = 0.0
+		H0 = 0.02
 	DB = D0 + NT * TD
 	HB = H0 + (NT - 1) * TR
 	RB = HB + 4.6
@@ -124,11 +132,12 @@ func _init(p_arena: Arena) -> void:
 
 
 func _ready() -> void:
-	var city := kind == Arena.CITY
+	var field := kind == Arena.MAIS
+	var city := kind == Arena.CITY or field     # ni toit, ni drapeaux, ni panneaux, ni pneus
 	_build_stands()
-	if city:
+	if kind == Arena.CITY:
 		_build_city()
-	else:
+	elif not field:
 		_build_roof()
 	if kind == Arena.DOME:
 		_build_dome()
@@ -140,6 +149,8 @@ func _ready() -> void:
 		_build_signs()
 		_build_tires()
 	_build_outskirts()
+	if field:
+		_build_farm()
 	_build_trees()
 	if kind == Arena.CLAIRIERE:
 		_build_forest()
@@ -182,6 +193,8 @@ func _process(dt: float) -> void:
 	# Bandeau publicitaire qui défile (HQ).
 	if hq and _ads_mat:
 		_ads_mat.uv1_offset.x = fmod(_ads_mat.uv1_offset.x + dt * 0.025, 1.0)
+	if _wheel:
+		_wheel.rotate_object_local(Vector3.FORWARD, dt * 1.6)
 	# Dirigeable : tour du stade à 58 m, léger roulis.
 	if _blimp:
 		var st := _ut if (_main == null or _main.state == Main.State.MENU) else Car.sim_t
@@ -506,6 +519,10 @@ func _occupied(x: float, z: float, margin: float) -> bool:
 
 func _build_stands() -> void:
 	# Bande de béton derrière la barrière, mur avant, bandeau publicitaire.
+	if kind == Arena.MAIS:
+		# Champ de maïs : de l'herbe derrière la barrière, le public debout dessus.
+		sweep([[[0.75, 0.015], [DB + 0.5, 0.015]]], grime(0x4a5e2a, 1.0, 0.5, 0.35, 0.0), 4.0)
+		return
 	sweep([[[0.75, BANK + 0.015], [D0, BANK + 0.015]]], sm(0x4d473f, 0.95), 4.0)
 	sweep([[[D0, 0.0], [D0, BANK]]], sm(0x5a544c, 0.9), 4.0)
 	var ads := std()
@@ -1071,7 +1088,7 @@ func _build_crowd() -> void:
 			var p := ring_at(r, here, j)
 			if _north_cut(p[3]):
 				continue
-			var up := 1.45 if (rng.randf() < 0.3 or kind == Arena.CITY) else 1.0
+			var up := 1.45 if (rng.randf() < 0.3 or kind == Arena.CITY or kind == Arena.MAIS) else 1.0
 			var yaw := atan2(-float(p[2]), -float(p[3])) + rng.randf_range(-0.3, 0.3)
 			var pos := Vector3(float(p[0]) + rng.randf_range(-0.1, 0.1), h + 0.3 * up + 0.02, float(p[1]) + rng.randf_range(-0.1, 0.1))
 			var b := Basis(Vector3.UP, yaw).scaled_local(Vector3(rng.randf_range(0.9, 1.1), up, 1.0))
@@ -1348,11 +1365,170 @@ func _build_city() -> void:
 		bar.set_instance_transform(k, Transform3D(bs.scaled_local(Vector3(1.1, 0.14, 0.3)), o + bs * Vector3(0.0, 1.42, -0.25)))
 
 
+# ---------------------------------------------------------------- Champ de maïs
+
+## Campagne autour du Champ de maïs : grands champs de maïs (blocs de 2,2 m de haut) au-delà du
+## chemin de terre, deux fermes avec grange rouge et silo.
+func _build_farm() -> void:
+	var SD := DB + 2.5
+	_build_windpump(Vector3(0.0, OY, AZ + SD + 32.0))
+	var blocks: Array = []
+	var gx := -AX - SD - 120.0
+	while gx <= AX + SD + 120.0:
+		var gz := -AZ - SD - 120.0
+		while gz <= AZ + SD + 120.0:
+			var x := gx + rng.randf_range(-3.0, 3.0)
+			var z := gz + rng.randf_range(-3.0, 3.0)
+			gz += 34.0
+			var dd := arena.sdf(x, z)
+			if dd < SD + 30.0 or dd > SD + 150.0 or _occupied(x, z, 18.0):
+				continue
+			if qrng.randf() > maxf(0.4, k_decor):
+				continue
+			blocks.append([x, z, rng.randf_range(26.0, 30.0), rng.randf_range(24.0, 30.0)])
+			_occ.append([x, z, 15.0, 15.0])
+		gx += 38.0
+	var fm := grime(0xffffff, 1.0, 0.9, 0.45, 0.0, false, true)
+	var mm := _multimesh(BoxMesh.new(), fm, blocks.size(), true)
+	var FC := [0x55702a, 0x627a2e, 0x6e7f34, 0x4e6a26]
+	for i in blocks.size():
+		var b: Array = blocks[i]
+		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(b[2], 2.2, b[3])), Vector3(b[0], OY + 1.1, b[1])))
+		mm.set_instance_color(i, srgb(_pick(FC)))
+	# Fermes : grange rouge à toit sombre et silo, d'un côté et de l'autre.
+	# Charte : décor fixe en tons sourds (rouge délavé, acier mat), le rouge vif reste à la grange qui casse.
+	var red := mat(0x6e3a30, 0.9, 0.0, false)
+	var roof := mat(0x3a3330, 0.7, 0.1, false)
+	var silo := mat(0x8a8e90, 0.5, 0.4, false)
+	for s in [-1.0, 1.0]:
+		var p := Vector3(s * (AX + SD + 22.0), OY, -s * (AZ * 0.3))
+		var bm := BoxMesh.new()
+		bm.size = Vector3(14.0, 7.0, 22.0)
+		var barn := MeshInstance3D.new()
+		barn.mesh = bm
+		barn.material_override = red
+		barn.position = p + Vector3(0.0, 3.5, 0.0)
+		add_child(barn)
+		var rf := MeshInstance3D.new()
+		rf.mesh = _roof_mesh()
+		rf.material_override = roof
+		rf.transform = Transform3D(Basis().scaled(Vector3(15.0, 4.5, 23.0)), p + Vector3(0.0, 7.0, 0.0))
+		add_child(rf)
+		var cy := CylinderMesh.new()
+		cy.top_radius = 3.0
+		cy.bottom_radius = 3.0
+		cy.height = 14.0
+		cy.radial_segments = 16
+		var sl := MeshInstance3D.new()
+		sl.mesh = cy
+		sl.material_override = silo
+		sl.position = p + Vector3(s * 11.0, 7.0, 6.0)
+		add_child(sl)
+		var dm := SphereMesh.new()
+		dm.radius = 3.0
+		dm.height = 3.0
+		dm.is_hemisphere = true
+		var dome := MeshInstance3D.new()
+		dome.mesh = dm
+		dome.material_override = silo
+		dome.position = p + Vector3(s * 11.0, 14.0, 6.0)
+		add_child(dome)
+		_occ.append([p.x, p.z, 20.0, 16.0])
+
+
+## Repère du Champ de maïs : éolienne de pompage de ferme (18 m), tour en treillis d'acier,
+## roue à 18 pales qui tourne face au terrain et gouvernail. Silhouette visible de toute l'arène.
+func _build_windpump(p: Vector3) -> void:
+	var steel := mat(0x6f7376, 0.6, 0.5, false)
+	var blade := mat(0x9a9c98, 0.5, 0.4, true)
+	var g := Node3D.new()
+	g.name = "Eolienne"
+	g.position = p
+	add_child(g)
+	var H := 16.0
+	var bars: Array = []
+	# Quatre montants inclinés (4 m d'écart au pied, 0,8 m en haut) et des entretoises en croix.
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			bars.append([Vector3(sx * 2.0, 0.0, sz * 2.0), Vector3(sx * 0.4, H, sz * 0.4), 0.09])
+	for k in 6:
+		var y0 := k * H / 6.0
+		var y1 := (k + 1) * H / 6.0
+		var w0 := lerpf(2.0, 0.4, y0 / H)
+		var w1 := lerpf(2.0, 0.4, y1 / H)
+		for f in 4:
+			var a := f * PI * 0.5
+			var u := Vector3(cos(a), 0.0, sin(a))
+			var v := Vector3(-sin(a), 0.0, cos(a))
+			bars.append([u * w0 + v * w0 + Vector3(0, y0, 0), u * w1 - v * w1 + Vector3(0, y1, 0), 0.04])
+			bars.append([u * w0 - v * w0 + Vector3(0, y0, 0), u * w1 + v * w1 + Vector3(0, y1, 0), 0.04])
+	for b in bars:
+		var a: Vector3 = b[0]
+		var c: Vector3 = b[1]
+		var cm := CylinderMesh.new()
+		cm.top_radius = b[2]
+		cm.bottom_radius = b[2]
+		cm.height = a.distance_to(c)
+		cm.radial_segments = 5
+		cm.rings = 1
+		var mi := MeshInstance3D.new()
+		mi.mesh = cm
+		mi.material_override = steel
+		var dir := (c - a).normalized()
+		var ax := Vector3.UP.cross(dir)
+		var bs := Basis() if ax.length() < 1e-4 else Basis(ax.normalized(), Vector3.UP.angle_to(dir))
+		mi.transform = Transform3D(bs, (a + c) * 0.5)
+		g.add_child(mi)
+	# Tête : moyeu, roue à pales (tourne), gouvernail.
+	var head := Node3D.new()
+	head.position = Vector3(0.0, H + 0.4, 0.0)
+	head.rotation.y = PI          # la roue regarde le terrain (vers -z)
+	g.add_child(head)
+	_wheel = Node3D.new()
+	_wheel.position = Vector3(0.0, 0.0, 0.6)
+	head.add_child(_wheel)
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.36, 1.6, 0.03)
+	for k in 18:
+		var a := k * TAU / 18.0
+		var mi := MeshInstance3D.new()
+		mi.mesh = bm
+		mi.material_override = blade
+		mi.transform = Transform3D(Basis(Vector3.FORWARD, a) * Basis(Vector3.UP, 0.35), Vector3(-sin(a), cos(a), 0.0) * 1.5)
+		_wheel.add_child(mi)
+	var rim := TorusMesh.new()
+	rim.inner_radius = 2.2
+	rim.outer_radius = 2.32
+	rim.rings = 24
+	rim.ring_segments = 4
+	var rm := MeshInstance3D.new()
+	rm.mesh = rim
+	rm.material_override = steel
+	rm.rotation.x = PI * 0.5
+	_wheel.add_child(rm)
+	var tb := BoxMesh.new()
+	tb.size = Vector3(0.08, 0.08, 3.2)
+	var tail := MeshInstance3D.new()
+	tail.mesh = tb
+	tail.material_override = steel
+	tail.position = Vector3(0.0, 0.0, -1.6)
+	head.add_child(tail)
+	var vb := BoxMesh.new()
+	vb.size = Vector3(0.03, 1.4, 1.8)
+	var vane := MeshInstance3D.new()
+	vane.mesh = vb
+	vane.material_override = blade
+	vane.position = Vector3(0.0, 0.2, -3.0)
+	head.add_child(vane)
+	_occ.append([p.x, p.z, 4.0, 4.0])
+
+
 # ---------------------------------------------------------------- alentours
 
 func _build_outskirts() -> void:
 	var city := kind == Arena.SKATEPARK or kind == Arena.DOME or kind == Arena.PARKING or kind == Arena.CITY
 	var vil := kind == Arena.CLAIRIERE
+	var farm := kind == Arena.MAIS          # campagne : chemin de terre, fermes isolées
 	var SD := DB + (21.0 if kind == Arena.DOME else 24.0 if kind == Arena.CITY else 2.5)
 
 	# Sol autour de l'arène.
@@ -1368,12 +1544,12 @@ func _build_outskirts() -> void:
 	add_child(g)
 
 	# Route qui fait le tour.
-	sweep([[[SD + 2.0, OY + 0.012], [SD + 10.0, OY + 0.012]]], grime(0x39393b, 0.9, 0.3, 0.35, 0.5), 8.0)
+	sweep([[[SD + 2.0, OY + 0.012], [SD + 10.0, OY + 0.012]]], grime(0x6b5a40, 1.0, 0.5, 0.4, 0.0) if farm else grime(0x39393b, 0.9, 0.3, 0.35, 0.5), 8.0)
 
 	# Parkings remplis de voitures garées.
 	var parked: Array = []
 	var LD := AX + SD + 13.0 + 16.0
-	if not vil:
+	if not vil and not farm:
 		_lot(LD, 0.0, 2, 2.0 * AZ * 0.85, false, parked)
 		_lot(-LD, 0.0, 2, 2.0 * AZ * 0.85, false, parked)
 		_lot(0.0, AZ + SD + 29.0, 2, 2.0 * AX * 0.8, true, parked)
@@ -1411,9 +1587,9 @@ func _build_outskirts() -> void:
 				continue
 			if _occupied(x, z, 9.0):
 				continue
-			if rng.randf() > (0.85 if city else 0.6 if vil else 0.62) * (1.0 if hq else 0.75):
+			if rng.randf() > (0.85 if city else 0.6 if vil else 0.12 if farm else 0.62) * (1.0 if hq else 0.75):
 				continue
-			if city or rng.randf() < (0.0 if vil else 0.22):
+			if city or rng.randf() < (0.0 if (vil or farm) else 0.22):
 				var w := rng.randf_range(10.0, 15.0)
 				var dp := rng.randf_range(10.0, 15.0)
 				var h := rng.randf_range(12.0, 36.0 if kind == Arena.DOME else 28.0) if city else rng.randf_range(9.0, 15.0)
