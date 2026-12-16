@@ -367,7 +367,7 @@ const store={get(k,d){try{const v=localStorage.getItem(SP+k);return v==null?d:JS
 const MOB=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform))||/[?&]mob=1/.test(location.search);
 const ARN=[0,1,2,3,5,6,7,8].includes(store.get('arena',0))?store.get('arena',0):0,A2=ARN===1,A3=ARN===2,A4=ARN===3,XL=ARN===4,A5=ARN===5,A6=ARN===6,A7=ARN===7,A8=ARN===8,SK=A3||A6||A7,DIRT=A4||A5,QP=[{mat:0,res:60,sh:1,rf:0,gr:0,cr:40,dc:40,pt:50,li:0,tx:0,lod:3},{mat:1,res:100,sh:3,rf:0,gr:0,cr:80,dc:70,pt:75,li:0,tx:1,lod:2},{mat:2,res:100,sh:5,rf:1,gr:70,cr:100,dc:100,pt:100,li:2,tx:2,lod:2},{mat:3,res:100,sh:5,rf:2,gr:100,cr:100,dc:100,pt:100,li:2,tx:3,lod:1}],
  QS=(()=>{let q=store.get('qset',null);if(!q||typeof q!=='object'){const v=store.get('hq',false);q=QP[v===true?2:v===2?3:v===1?2:1]}return Object.assign({},QP[Math.max(0,Math.min(3,q.mat|0))],q)})(),
- QL=Math.max(0,Math.min(3,QS.mat|0)),LQ=QL===0,HQ=QL>=2,XQ=QL>=3,H=1/120,AS=XL?1.6:1,AX=[75,64,92,66,120,66,71,66,94.5][ARN],AZ=[50,64,61,44,80,46,46,44,63][ARN],AR=[21,64,26,24,34,15,10,8,26.5][ARN],APS=A5?.85:A8?1.26:AS,MAXC=XL?20:12,G=9.81;
+ QL=Math.max(0,Math.min(3,QS.mat|0)),LQ=QL===0,HQ=QL>=2,XQ=QL>=3,H=1/120,AS=XL?1.6:1,AX=[82.5,64,92,66,120,66,71,66,94.5][ARN],AZ=[55,64,61,44,80,46,46,44,63][ARN],AR=[23.1,64,26,24,34,15,10,8,26.5][ARN],APS=A5?.85:A8?1.26:ARN===0?1.1:AS,MAXC=XL?20:12,G=9.81;
 if(MOB&&QS.tx>2)QS.tx=2;
 const qk=k=>QS[k]/100,QO=[];
 function qReg(m,k,far){if(!m)return;QO.push({m,k,n:m.count,far})}
@@ -381,7 +381,7 @@ const TQ=(()=>{if(!A2)return 0;const v=[];for(let x=-AR;x<=AR;x+=1.5)for(let z=-
 function sdf(x,z){const qx=Math.abs(x)-(AX-AR),qz=Math.abs(z)-(AZ-AR);return Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-AR}
 function sdfN(x,z){const e=.05,nx=sdf(x+e,z)-sdf(x-e,z),nz=sdf(x,z+e)-sdf(x,z-e),l=Math.hypot(nx,nz)||1;return[nx/l,nz/l]}
 /* tarmac zones [cx,cz,halfX,halfZ,corner] : better grip, no mud, no bumps */
-const TZ=(A2||SK||DIRT||A8)?[]:[[0,0,15,9.5,4],[10,33,30,3.5,2],[-10,-33,30,3.5,2]].map(t=>t.map(v=>v*AS));
+const TZ=(A2||SK||DIRT||A8)?[]:[[0,0,15,9.5,4],[10,33,30,3.5,2],[-10,-33,30,3.5,2]].map(t=>t.map(v=>v*APS));
 function tarFn(x,z){if(SK)return 1;if(DIRT)return 0;if(A2)return Math.max(clamp((TQ-fbm(x*.03+5.3,z*.03+1.7))/.02+.5,0,1),1-smooth(13,15,Math.hypot(x,z)));let t=0;for(const[cx,cz,hx,hz,r]of TZ){const qx=Math.abs(x-cx)-(hx-r),qz=Math.abs(z-cz)-(hz-r),d=Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-r;t=Math.max(t,clamp(.5-d/1.2,0,1))}return Math.max(t,bankBand(x,z))}
 /* corn field: planted zones [cx,cz,halfX,halfZ]; wavy edge (cornEdge, metres, <0 inside) and winding rows (cornRow), same maths as tools/gen_arenas.py */
 const CORN=A8?[[-30,0,9,14],[30,0,9,14],[0,20,12,6],[0,-20,12,6],[-72,42,12,9],[72,42,12,9],[-72,-42,12,9],[72,-42,12,9]]:[];
@@ -407,7 +407,7 @@ const gWh=(x,z,y)=>gAt(x,z,y)-rutAt(x,z);
 const mudAt=(x,z)=>{const c=cell(x,z);return Math.min(1,MUD[c]+CHURN[c])};
 const tarAt=(x,z)=>TAR[cell(x,z)];
 /* bumps: round mounds, washboard humps and two jump ramps */
-const MOUNDS=A5?[[-42.5,22,7,7,.85],[42.5,-22,7,7,.85],[6.8,-3.4,6,8,.6],[-6.8,3.4,6,8,.6],[34,25.5,6,6,.7],[-34,-25.5,6,6,.7]]:A4?[[-28,-13,7,7,.9],[28,13,7,7,.9],[-18,21,5.6,8,.7],[18,-21,5.6,8,.7],[-46,8,6,6,.75],[46,-8,6,6,.75]]:A2?[[29.4,17,7,7,.9],[0,34,7,7,.8],[-29.4,17,7,7,.9],[-29.4,-17,7,7,.8],[0,-34,7,7,.9],[29.4,-17,7,7,.8]]:[[-30,-17,7,7,.95],[30,17,7,7,.95],[-22,25,5.6,8.4,.7],[22,-25,5.6,8.4,.7],[-58,24,8.4,5.6,.78],[58,-24,8.4,5.6,.78],[-62,-14,5.6,5.6,.6],[62,14,5.6,5.6,.6]].map(m=>AS>1?[m[0]*AS,m[1]*AS,m[2]*1.3,m[3]*1.3,m[4]*1.15]:A8?[m[0]*APS,m[1]*APS,m[2],m[3],m[4]]:m);
+const MOUNDS=A5?[[-42.5,22,7,7,.85],[42.5,-22,7,7,.85],[6.8,-3.4,6,8,.6],[-6.8,3.4,6,8,.6],[34,25.5,6,6,.7],[-34,-25.5,6,6,.7]]:A4?[[-28,-13,7,7,.9],[28,13,7,7,.9],[-18,21,5.6,8,.7],[18,-21,5.6,8,.7],[-46,8,6,6,.75],[46,-8,6,6,.75]]:A2?[[29.4,17,7,7,.9],[0,34,7,7,.8],[-29.4,17,7,7,.9],[-29.4,-17,7,7,.8],[0,-34,7,7,.9],[29.4,-17,7,7,.8]]:[[-30,-17,7,7,.95],[30,17,7,7,.95],[-22,25,5.6,8.4,.7],[22,-25,5.6,8.4,.7],[-58,24,8.4,5.6,.78],[58,-24,8.4,5.6,.78],[-62,-14,5.6,5.6,.6],[62,14,5.6,5.6,.6]].map(m=>AS>1?[m[0]*AS,m[1]*AS,m[2]*1.3,m[3]*1.3,m[4]*1.15]:(A8||ARN===0)?[m[0]*APS,m[1]*APS,m[2],m[3],m[4]]:m);
 const WASH=A2?[[-6,-47],[0,-47],[6,-47],[-6,47],[0,47],[6,47]]:[[-6,-19],[0,-19],[6,-19],[-6,19],[0,19],[6,19]].map(w=>[w[0]*APS,w[1]*APS]),RAMPS=A3?[[12,-44,1],[-12,44,-1]]:A6?[[-34,0,1],[34,0,-1]]:A7?[[-26,0,1],[26,0,-1]]:A5?[[-39,-3.4,1],[39,3.4,-1]]:[[-46*APS,-4*APS,1],[46*APS,4*APS,-1]];
 /* skatepark: bridges on embankments with a drive-under deck, bowls, funboxes, spines, kickers */
 const BRIDGES=A3?[{ax:'x',o:0,c:0,H:5,w2:4.5,sw:4,dl:26,tl:8,rl:22,pil:[-13,0,13]},{ax:'z',o:0,c:76,H:4.2,w2:4,sw:3,dl:18,tl:6,rl:18,pil:[-9,0,9]},{ax:'z',o:0,c:-76,H:4.2,w2:4,sw:3,dl:18,tl:6,rl:18,pil:[-9,0,9]}]:A6?[{ax:'x',o:0,c:15,H:4.2,w2:5.5,sw:3,dl:17,tl:5,rl:18,pil:[-12,-4,4,12]},{ax:'x',o:0,c:-15,H:4.2,w2:5.5,sw:3,dl:17,tl:5,rl:18,pil:[-12,-4,4,12]}]:[];
@@ -459,7 +459,10 @@ const C3=h=>new THREE.Color(h).convertSRGBToLinear();
 const partsGeo=(parts,hy)=>{const P=[],N=[],K=[];for(const[k,a,b,c,x,y,z,col]of parts){const g=(k==='b'?new THREE.BoxGeometry(a,b,c):k==='h'?new THREE.CylinderGeometry(a,a,b,14).rotateZ(Math.PI/2):new THREE.CylinderGeometry(a,a,b,12)).toNonIndexed(),cl=C3(col),pa=g.attributes.position.array,na=g.attributes.normal.array;for(let i=0;i<pa.length;i+=3){P.push(pa[i]+x,pa[i+1]+y-hy,pa[i+2]+z);N.push(na[i],na[i+1],na[i+2]);K.push(cl.r,cl.g,cl.b)}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(K,3));return g};
 /* city street furniture the cars knock over: h half sizes, m mass, r footprint radius, n most instances */
-const FURN={bench:{h:[.8,.42,.28],m:35,r:.85,n:8,parts:[['b',1.6,.06,.45,0,.44,.03,0x8a5a2b],['b',1.6,.34,.05,0,.67,-.22,0x8a5a2b],['b',.06,.42,.45,.65,.21,.03,0x1f3a2a],['b',.06,.42,.45,-.65,.21,.03,0x1f3a2a]]},
+const FURN={/* stade (a:0): a tyre lying flat and a light site barrier (red and white striped rail) */
+ tire:{a:0,h:[.34,.11,.34],m:9,r:.36,n:12,parts:[['c',.34,.22,0,0,.11,0,0x1a1918],['c',.19,.225,0,0,.11,0,0x3a3836]]},
+ cbar:{a:0,h:[.9,.47,.25],m:12,r:.5,n:12,parts:[['b',.6,.2,.04,-.6,.82,0,0xd8301c],['b',.6,.2,.04,0,.82,0,0xf2efe6],['b',.6,.2,.04,.6,.82,0,0xd8301c],['b',.05,.9,.05,.8,.45,0,0x5a5a5a],['b',.05,.9,.05,-.8,.45,0,0x5a5a5a],['b',.12,.06,.5,.8,.03,0,0x4a4a4a],['b',.12,.06,.5,-.8,.03,0,0x4a4a4a]]},
+ bench:{h:[.8,.42,.28],m:35,r:.85,n:8,parts:[['b',1.6,.06,.45,0,.44,.03,0x8a5a2b],['b',1.6,.34,.05,0,.67,-.22,0x8a5a2b],['b',.06,.42,.45,.65,.21,.03,0x1f3a2a],['b',.06,.42,.45,-.65,.21,.03,0x1f3a2a]]},
  bin:{h:[.26,.4,.26],m:9,r:.3,n:8,parts:[['c',.24,.72,0,0,.36,0,0x1f3a2a],['c',.26,.08,0,0,.76,0,0x2c2c2c]]},
  bollard:{h:[.09,.5,.09],m:7,r:.14,n:28,parts:[['c',.07,1,0,0,.5,0,0x2a2a2a],['c',.085,.08,0,0,.9,0,0xe8e4d8]]},
  table:{h:[.38,.37,.38],m:8,r:.42,n:8,parts:[['c',.38,.04,0,0,.72,0,0xd8d2c4],['c',.035,.68,0,0,.36,0,0x333333],['c',.22,.03,0,0,.015,0,0x333333]]},
@@ -684,7 +687,7 @@ outer.rotation.x=-Math.PI/2;outer.position.y=A3?-5:-.03;outer.receiveShadow=true
  const pts=[];let ac=0;for(let i=0;i<per.length;i++){const a=per[i],b=per[(i+1)%per.length];ac+=Math.hypot(b[0]-a[0],b[1]-a[1]);if(ac>=2){ac-=2;pts.push(b)}}
  const wm=new THREE.InstancedMesh(new THREE.BoxGeometry(.7,1,1),grime(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.85}),1.1,.22,.85),pts.length);
  pts.forEach((p,i)=>{const n=pts[(i+1)%pts.length],dx=n[0]-p[0],dz=n[1]-p[1],len=Math.hypot(dx,dz);const [ox,oz]=sdfN((p[0]+n[0])/2,(p[1]+n[1])/2);
-  ps.set((p[0]+n[0])/2+ox*.35,BANK+.5,(p[1]+n[1])/2+oz*.35);e.set(0,Math.atan2(dx,dz),0);q.setFromEuler(e);sc.set(1,1,len+.04);mx.compose(ps,q,sc);wm.setMatrixAt(i,mx);wm.setColorAt(i,C3(i%2?(A8?0xb8b09a:A7?0xe8e6e0:0xd9d4c8):A8?0x2f5a2a:A7?0x7f8488:0xb12a1d))});
+  ps.set((p[0]+n[0])/2+ox*.35,BANK+.5,(p[1]+n[1])/2+oz*.35);e.set(0,Math.atan2(dx,dz),0);q.setFromEuler(e);sc.set(1,1,len+.04);mx.compose(ps,q,sc);wm.setMatrixAt(i,mx);wm.setColorAt(i,C3(i%2?(A8?0xb8b09a:A7?0xe8e6e0:ARN===0?0xa9a49a:0xd9d4c8):A8?0x2f5a2a:A7?0x7f8488:ARN===0?0x7a2e26:0xb12a1d))});
  wm.castShadow=wm.receiveShadow=true;scene.add(wm);
  /* offset ring of the rounded-rectangle arena, swept into continuous stands */
  const CX=AX-AR,CZ=AZ-AR,NC=16,RC=new Map();
@@ -738,6 +741,11 @@ outer.rotation.x=-Math.PI/2;outer.position.y=A3?-5:-.03;outer.receiveShadow=true
   for(let k=0;k<n;k++){const s=k*tot/n;while(j<r.length-2&&r[j+1][4]<s)j++;const A=r[j],B=r[j+1],f=clamp((s-A[4])/((B[4]-A[4])||1),0,1);ps.set(lerp(A[0],B[0],f),HB+1.3+ch/2,lerp(A[1],B[1],f));q.identity();sc.setScalar(A2&&lerp(A[3],B[3],f)>.01?0:1);mx.compose(ps,q,sc);cm.setMatrixAt(k,mx)}
   cm.castShadow=true;scene.add(cm);if(A7||A8)cm.visible=false}
  if(A8)for(const m of ROOF)m.visible=false;
+ /* stade landmark: giant screen (12 x 6.75 m) on two steel pylons behind the north stand, above the roof, facing the field */
+ if(ARN===0){const z=-(AZ+DB+3.2),st=SM(0x4a4c50,.6,.6);for(const sx of[-3.5,3.5]){const l=new THREE.Mesh(new THREE.BoxGeometry(.7,22,.7),st);l.position.set(sx,11,z-.6);l.castShadow=true;scene.add(l)}
+  const bk=new THREE.Mesh(new THREE.BoxGeometry(12.6,7.3,.9),SM(0x1d1e21,.5,.6));bk.position.set(0,23.4,z-.2);bk.castShadow=true;scene.add(bk);
+  const jm=new THREE.MeshStandardMaterial({color:0x07080b,emissive:0xffffff,emissiveIntensity:.9,roughness:.5}),dn=LDT.add(),tx=new THREE.TextureLoader().load('tex/jumbo_stade.png',t=>{jm.map=jm.emissiveMap=t;jm.color.set(0xffffff);jm.needsUpdate=true;dn()},undefined,dn);tx.encoding=THREE.sRGBEncoding;
+  const sc=new THREE.Mesh(new THREE.PlaneGeometry(12,6.75),jm);sc.position.set(0,23.4,z+.26);scene.add(sc)}
  /* city square: street all around, stone buildings on the four sides (people at the windows, slate roof), police cars parked in the street with flashing lights */
  if(A7){for(const m of ROOF)m.visible=false;const d0=DB+8,dep=12,bh=20,TL=new THREE.TextureLoader(),stone=new THREE.MeshStandardMaterial({color:C3(0xd6c4a0),roughness:.9}),slate=new THREE.MeshStandardMaterial({color:C3(0x3a4048),roughness:.6,metalness:.1});NFX.townC=[];
   sweep([[[DB,HB],[DB,.03]],[[DB,.03],[d0+dep+6,.03]]],grime(new THREE.MeshStandardMaterial({color:C3(0x39393b),roughness:.9,side:THREE.DoubleSide}),.3,.35,.5),8);
@@ -2360,8 +2368,11 @@ const propMeshes=(()=>{
  for(let i=0;i<nb+nB;i++){const y=pos[i*3+1],c=i>=nb?K:(y>.04&&y<.12)||(y>.18&&y<.25)?Wt:O;col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}
  const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.BufferAttribute(pos,3));cg.setAttribute('normal',new THREE.BufferAttribute(nor,3));cg.setAttribute('color',new THREE.BufferAttribute(col,3));
  const cone=new THREE.InstancedMesh(cg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,side:THREE.DoubleSide}),48);
- const out={bale,cone};if(A7||A8){const fm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6});for(const k in FURN)if((FURN[k].a||7)===ARN)out[k]=new THREE.InstancedMesh(partsGeo(FURN[k].parts,FURN[k].h[1]),fm,FURN[k].n)}
+ const out={bale,cone};if(A7||A8||ARN===0){const fm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6});for(const k in FURN)if((FURN[k].a??7)===ARN)out[k]=new THREE.InstancedMesh(partsGeo(FURN[k].parts,FURN[k].h[1]),fm,FURN[k].n)}
  for(const k in out){const m=out[k];m.castShadow=m.receiveShadow=true;m.count=0;scene.add(m)}return out})();
+function stadeExtras(xq){const E=[],a=(k,x,z,r)=>E.push([k,x,z,r||0]),tri=(x,z)=>{a('tire',x,z);a('tire',x+.8,z+.5);a('tire',x+.2,z+.9)};
+ for(const s of[-1,1]){if(!xq){tri(s*20,s*14);tri(s*66,0);for(let k=0;k<3;k++)a('cbar',(k-1)*2.1,s*44);a('cbar',s*60,-s*7,.5);a('cbar',s*60,-s*9.2,-.5)}
+  else{a('cbar',s*30,-1.2,.3);a('cbar',s*30,1.2,-.3);tri(s*40,36);tri(s*40,-36)}}return E}
 function maisExtras(xq){const E=[],a=(k,x,z,r)=>E.push([k,x,z,r||0]);
  for(const sx of[-1,1]){if(!xq){for(let k=0;k<3;k++)a('rbale',sx*46,(k-1)*1.4);for(const sz of[-1,1]){a('barrel',sx*58,sz*28);a('barrel',sx*58.8,sz*28.6);a('barrel',sx*57.4,sz*28.9)}
    for(let k=0;k<3;k++)a('crate',sx*(20+k),sx*48);a('crate',sx*20.5,sx*47,.3);for(let k=0;k<5;k++)a('pumpkin',sx*19.5,-10+k*5)}
@@ -2388,13 +2399,15 @@ const PLACE=(()=>{const L=[],add=(k,x,z,a)=>L.push([k,x,z,a||0]);
   for(const c of[-1,1])for(let k=0;k<6;k++){const a=c*Math.PI/2+(k-2.5)*.12;add('bale',Math.cos(a)*24,Math.sin(a)*24,a+Math.PI/2)}
   for(const z of[-40,40])for(let k=0;k<5;k++)add('cone',(k-2)*5,z);
   for(const[x,z]of[[38,30],[-38,30],[38,-30],[-38,-30],[44,26],[-44,-26]])add('cone',x,z);return L}
- const ad=(k,x,z,a)=>add(k,x*AS,z*AS,a);
+ const S0=ARN===0?1.1:AS,ad=(k,x,z,a)=>add(k,x*S0,z*S0,a);
  for(let i=-3;i<=3;i++){ad('cone',i*3.6,-5.8);ad('cone',i*3.6+1.8,5.8)}
  for(const[x,z]of[[-17,33],[-14,33],[34,33],[37,33],[-37,-33],[-34,-33],[14,-33],[17,-33]])ad('cone',x,z);
  for(const[bx,bz,dr]of RAMPS)for(const sd of[-1,1])for(let k=0;k<3;k++)add('bale',bx-dr*(5.2-k*1.7),bz+sd*4.3,0);
  for(const[x,z,a]of[[-30,7,.4],[-29,8.4,.4],[-28,9.8,.4],[30,-7,.4],[29,-8.4,.4],[28,-9.8,.4]])ad('bale',x,z,a);
  for(let k=0;k<6;k++){const a=k/6*Math.PI*2;ad('bale',-42+Math.cos(a)*15,16+Math.sin(a)*10,a+Math.PI/2);ad('bale',44+Math.cos(a)*15,-14+Math.sin(a)*10,a+Math.PI/2)}
  for(const[x,z]of[[-62,-30],[-60,-31.5],[62,30],[60,31.5],[-8,-24],[8,24]])ad('cone',x,z);
+ /* stade: more tyres and site barriers with the Décors setting, then a last set in xHigh (same lists as stade_extras in arena_props.gd) */
+ if(ARN===0){stadeExtras(false).forEach((e,j)=>{if((j*.618034)%1<qk('dc'))ad(...e)});if(XQ)for(const e of stadeExtras(true))ad(...e)}
  return L})();
 /* corn field: 2 m corn plants in winding rows (one InstancedMesh); a car driving through lays them down in its direction of travel, they stand back up each match */
 const CORNF=A8?(()=>{const P=[],K=[],HT=2,col=h=>C3(h),cS=col(0x5c8529),cL=col(0x4d801f),cT=col(0x9e9e42),cQ=col(0xccad61),cC=col(0xb3b85c),V=(x,y,z)=>new THREE.Vector3(x,y,z);

@@ -418,6 +418,9 @@ func _build_wall() -> void:
 	if kind == MAIS:        # barrières vert foncé et beige mat (charte : le blanc vif est réservé à ce qui casse)
 		red = Color.hex(0x2f5a2aff).srgb_to_linear()
 		white = Color.hex(0xb8b09aff).srgb_to_linear()
+	if kind == STADE:       # charte : rouge brique sourd et gris clair (les couleurs vives vont à ce qui casse)
+		red = Color.hex(0x7a2e26ff).srgb_to_linear()
+		white = Color.hex(0xa9a49aff).srgb_to_linear()
 	if kind == CITY:        # barrières de ville grises et blanches
 		red = Color.hex(0x7f8488ff).srgb_to_linear()
 		white = Color.hex(0xe8e6e0ff).srgb_to_linear()
