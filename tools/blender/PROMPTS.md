@@ -157,6 +157,7 @@ Exemples de référence :
   - outils pour la face arrière et les pièces de bouclier : cframe et cstrip avec fwd, ypatch ;
   - CHECKW=1 : WHEELCLASH doit rester à 0 (aucune pièce dans les roues) ;
   - écarts restants listés honnêtement à la fin (ce qui ne colle pas encore et pourquoi).
+- BMW X5 M (F95) (commits fd86c35, 6daec55 et d3f4269 : SPEC0 `x3`, fonction x3_x de blend_cars.py), référence pour le recalage sur un plan coté de dimensions.com, pièce par pièce (point 7) : intersection sur union de 0,990 à 0,992 sur les quatre vues, tracé du plan retrouvé à 5 mm près sur la calandre, les phares et le pare-brise de face (100 %), la jupe latérale (99 %), les feux arrière et le diffuseur (100 %) ; écarts restants listés dans le message de commit.
 
 ```
 Cible : refaire le véhicule <ID> de tools/blender/blend_cars.py pour qu'il reproduise fidèlement <MODÈLE> : formes, proportions et accessoires.
@@ -173,6 +174,7 @@ Pourquoi : les joueurs reconnaissent une voiture à sa silhouette et à ses prop
 - Priorité aux plans 2D de dimensions.com (face, arrière, profil, dessus) : ils font foi pour toute la géométrie (silhouettes, proportions, position et contour de chaque pièce). En cas d'écart entre un plan et une photo, le plan l'emporte, sauf erreur manifeste (autre génération, autre phase). Les photos du point 1 ne donnent que ce que le plan ne montre pas (calandre, optiques, jantes, reliefs, teintes) et servent à le recouper. Le plan s'ajoute aux photos, il ne les remplace pas.
 - Mets le dessin à l'échelle avant de mesurer : px/m tiré de la longueur hors tout, de l'empattement et du diamètre des roues, puis contrôle que la largeur et la hauteur retombent sur les cotes officielles. Prends le milieu du trait de contour, pas son bord extérieur, et nettoie le dessin (traits de sol, cotations, antenne) avant de mesurer.
 - Relève sur le plan le profil (bas de caisse, capot, pied et haut du pare-brise, pavillon, lunette, croupe, passages de roue, vitrages), la face et l'arrière (largeur, épaules, pavillon, rétroviseurs, optiques, pare-chocs) et le dessus (largeur le long de la voiture, capot, ailes, habitacle, rétroviseurs), puis reporte-les dans le SPEC comme au point 4.
+- Si le plan n'est pas de la bonne version (autre motorisation, avant ou après restylage), dis-le : les détails propres à la version viennent des photos, et l'écart est signalé dans le compte rendu et le message de commit.
 - Note l'URL de la page et celle du dessin. Le plan sert uniquement de référence : ne le commite pas dans le dépôt. Si les photos en grande taille sont inaccessibles (limite de débit, blocage), construis sur le plan et dis-le honnêtement (pas de caméras calibrées sur photos) dans le compte rendu et le message de commit.
 
 3. Cotes réelles
@@ -180,7 +182,7 @@ Pourquoi : les joueurs reconnaissent une voiture à sa silhouette et à ses prop
 - Donne la source de chaque cote. En cas de doute entre deux sources, dis-le.
 
 4. Scan des photos (relevé des formes)
-- Avec un plan coté (point 2), pars de ses silhouettes pour le profil, la largeur et le dessus, puis recoupe-les et complète-les avec les photos.
+- Avec un plan coté (point 2), pars de ses silhouettes pour le profil, la largeur et le dessus, puis recoupe-les et complète-les avec les photos. Recale ensuite chaque pièce sur ses tracés intérieurs (point 7).
 - Reconstitue la caméra de la photo de profil plutôt que de supposer une vue orthographique : position, point visé, focale et résolution de la photo, à partir de l'empattement en pixels (distance entre les centres des roues), de la ligne de sol sous les pneus et de la forme des roues (ellipses). Rends avec cette caméra : VIEWS=cam1 et CAM_cam1="cx,cy,cz,tx,ty,tz,focale,largeur,hauteur" (mètres et millimètres, repère de blend_cars.py).
 - Ajuste la caméra jusqu'à ce que les deux roues et la ligne de sol tombent exactement sur la photo (1 à 3 pixels) avant de toucher à la carrosserie. Utilise la focale des données EXIF quand elle est connue.
 - Reconstitue de la même façon une caméra de face (cam2) et une caméra d'arrière (cam3), de préférence sur des photos au téléobjectif : elles servent à relever et contrôler la largeur, les épaules, le pavillon, les optiques, les feux et les pare-chocs.
@@ -195,17 +197,28 @@ Optiques (boîtier, projecteurs, feux de jour), clignotants avant et latéraux, 
 Aucun logo, aucun nom de marque ni monogramme sur le modèle : le jeu garde ses surnoms.
 
 6. Données du jeu
-Mets à jour les cotes du véhicule partout où elles servent : dictionnaire GAME de blend_cars.py (wb, cgF, wr, ww), RK, EXH, docs/veh/cars.json et cars_xq.json (web), données Godot dans scripts/data/vehicle_types.gd (L, W, empattement, garde au sol, H, cabH, roues, jante, centre de gravité), docs/index.html (cotes, jante, description, silhouette) et scripts/ui/silhouettes.gd ; masse, moteur et transmission inchangés, sauf demande. Mets aussi à jour la description et la silhouette de la carte. Ne touche pas au facteur d'agrandissement global des véhicules.
+Mets à jour les cotes du véhicule partout où elles servent : dictionnaire GAME de blend_cars.py (wb, cgF, wr, ww), RK, EXH, docs/veh/cars.json et cars_xq.json (web), données Godot dans scripts/data/vehicle_types.gd (L, W, empattement, garde au sol, H, cabH, roues, jante, centre de gravité), docs/index.html (cotes, jante, description, silhouette) et scripts/ui/silhouettes.gd ; masse, moteur et transmission inchangés, sauf demande. Mets aussi à jour la description et la silhouette de la carte. Ne touche pas au facteur d'agrandissement global des véhicules. Ne modifie que les valeurs que les cotes relevées changent (par exemple rayon et largeur de roue, voies) et dis lesquelles dans le message de commit.
+
+7. Recalage sur le plan coté, pièce par pièce (voitures, 4x4 et SUV ; référence : le X5 M)
+La silhouette ne suffit pas : phares, calandre, jupes, pare-chocs, sorties d'échappement, vitrages, pare-brise et becquet doivent aussi tomber sur les tracés intérieurs du plan.
+- Même grille pour le plan et le rendu : extrais les tracés du SVG (contour et détails) en numérotant chacun, rastérise-les à 400 px/m dans quatre fenêtres fixes (profil, face, arrière, dessus) et rends la scène avec des caméras orthographiques (CAM_cam* à focale négative) sur ces mêmes fenêtres : un pixel du rendu vaut un pixel du plan, soit 2,5 mm.
+- Rendu d'identifiants : un second rendu colore chaque classe d'objets (phare, calandre, jupe, joint, vitrage...) d'une couleur unique, avec une légende ; il donne le contour de chaque pièce, à tracer en vert sur le plan (joints et plis fins remplis pour rester visibles).
+- Deux critères, dans cet ordre : d'abord la silhouette (intersection sur union d'au moins 0,985 à 0,990 sur chacune des quatre vues), ensuite le recouvrement intérieur pièce par pièce : part du tracé du plan retrouvée à 5 mm près sur le contour de la pièce, et écart signé en mm le long d'un tracé donné. Un faible pourcentage n'est un défaut qu'après vérification (par exemple des traits d'arche qui continuent sous le bas de caisse) : explique chaque écart.
+- Reporte les tracés sur la caisse par lancer de rayons : polygones du plan déprojetés sur la surface (fitc) pour les phares, la calandre, les vitrages, les joints et les ouvertures de jantes, pièces posées dessus. Les joints sont des rubans conformes (cseam, cseam_side, cseam_top : largeur constante dans le plan tangent, décalés le long de la normale lissée, coupés aux tirs ratés) ; une projection rasante les déchire.
+- Quand deux vues du plan se contredisent, cherche la déformation 3D qui satisfait les deux (crochet hullfix du SPEC : retouche locale de la caisse avant la subdivision). X5 M : pied de pare-brise plat en face mais cintré de 24 cm en dessus, coque creusée aux angles du cowl (cowl_x3).
+- Les outils de mesure (rendu d'identifiants, planches, pourcentages par pièce) ne sont pas dans le dépôt : écris-les avec numpy, Pillow ou OpenCV dans ton répertoire de travail.
+- Boucle : mesure, corrige, rends de nouveau, refais la planche. Montre les planches à chaque itération et liste les écarts restants.
 
 Va au-delà du minimum : modélise les détails qui font reconnaître le modèle (forme exacte des optiques, galbe des ailes, ligne des vitres, signature des feux), pas seulement le volume général.
 
 Vérification
 - Planche de contrôle, comme pour la Golf IV R32 et l'Urus : photo en haut, rendu avec la caméra reconstituée au milieu, contours du rendu (détection des contours avec numpy ou Pillow) tracés en vert sur la photo en bas. Une planche pour le profil, une pour la face, une pour l'arrière, avec gros plans de la face avant et de la face arrière. Montre les planches et liste les écarts zone par zone en pixels (pavillon, montants, vitrages, capot, boucliers, passages de roue, bas de caisse, jupes, optiques, feux, accessoires).
-- Pour les voitures, 4x4 et SUV, ajoute les planches sur le plan coté (en plus de celles des photos quand il y en a) : une par vue (profil, face, arrière, dessus), dessin en haut, rendu orthographique à la même échelle au milieu, contours du rendu en vert sur le dessin en bas. Écarts par zone en pixels (avec l'échelle, par exemple 1 px = 2,5 mm à 400 px/m) et recouvrement des silhouettes (intersection sur union) pour chaque vue. Les plans de dimensions.com sont la référence prioritaire pour ces quatre vues.
+- Pour les voitures, 4x4 et SUV, ajoute les planches sur le plan coté (en plus de celles des photos quand il y en a) : une par vue (profil, face, arrière, dessus), dessin en haut, rendu orthographique à la même échelle au milieu, contours du rendu en vert sur le dessin en bas. Écarts par zone en pixels (avec l'échelle, par exemple 1 px = 2,5 mm à 400 px/m) et recouvrement des silhouettes (intersection sur union) pour chaque vue. Les plans de dimensions.com sont la référence prioritaire pour ces quatre vues. Ajoute le recouvrement intérieur pièce par pièce (point 7) : contours verts de chaque pièce sur le dessin et tableau des pourcentages en pied de planche.
 - Recommence relevé, rendu et planche jusqu'à ce que les contours verts suivent la photo partout ; donne l'écart sur la longueur, la hauteur et l'empattement (objectif : moins de 2 %).
 - Rendus q, s, rq comparés côte à côte avec les photos de face, de profil et de trois-quarts.
 - CHECKW=1 pour contrôler les roues : WHEELCLASH doit être à 0.
 - Chaîne complète : EXPORT=1 (puis XQ=1) blender -b -P blend_cars.py -- <ID>, pack_veh.py, tools/dfv_to_glb.py, puis capture dans le jeu.
+- Après l'export, compare les groupes du jeu (feux, pièces détachables, statique) avec ceux de la version précédente du véhicule : un objet renommé part dans `static`, ses feux ne s'allument plus et sa grille ou son diffuseur restent en place quand le pare-chocs s'arrache. export() reconnaît lamp, hl, tl et rlamp pour les feux, et la liste PARTS pour les pièces détachables ; pour un nouvel objet, ajoute lampx ou partmap dans le SPEC du véhicule. Relève aussi le nombre de triangles en std et en XQ, avant et après.
 - Liste les sources (photos, plans cotés et cotes) dans le message de commit, ainsi que les écarts restants.
 ```
 
