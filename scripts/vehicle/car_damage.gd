@@ -984,6 +984,7 @@ func _push() -> void:
 		(l["mi"] as Node3D).position = p0 + dd
 		if l.has("lens") and is_instance_valid(l["lens"]):
 			(l["lens"] as Node3D).position = p0 + dd + (l["lo"] as Vector3)
+		_wires_upd(l)
 
 
 # ================================================================ chocs
@@ -1622,15 +1623,89 @@ func _light_loose(l: Dictionary) -> void:
 	lens.material_overlay = cm
 	var fz := signf((l["p0"] as Vector3).z)
 	var hs := _lens_half(mi.mesh)
-	l["lo"] = Vector3(randf_range(-0.02, 0.02), -hs.y - 0.02, fz * (hs.z + 0.02))
+	l["lo"] = Vector3(randf_range(-0.03, 0.03), -hs.y * 1.8 - 0.04, fz * (hs.z + 0.03))
 	l["rx"] = fz * randf_range(0.35, 0.7)
 	l["rz"] = randf_range(-0.35, 0.35)
 	lens.rotation = Vector3(l["rx"], 0.0, l["rz"])
 	l["lens"] = lens
 	_socket(l)
+	_wires_make(l, hs)
 	Fx.inst.shards(mi.global_position, car.linear_velocity * 0.6, 8, _lens_col(l), 0.03)
 	_flicker(l, randf_range(0.7, 2.4), true)
 	_dirty = true
+
+
+## Fils du bloc qui pend : un ou deux brins noirs entre le logement et le bloc (un seul en Low). Ils se tendent et
+## se balancent avec lui (_wires_upd), puis restent pendus au logement quand le bloc est arraché.
+func _wires_make(l: Dictionary, hs: Vector3) -> void:
+	var mi: MeshInstance3D = l["mi"]
+	var ws: Array[MeshInstance3D] = []
+	for i in (1 if Quality.level() == 0 else 2):
+		var w := MeshInstance3D.new()
+		w.name = "fil"
+		w.mesh = _wire_mesh()
+		w.material_override = CarMats.vrub() if i == 0 else _wire_mat()
+		w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.get_parent().add_child(w)
+		ws.append(w)
+	l["wires"] = ws
+	l["wh"] = hs
+	l["wcut"] = false
+	_wires_upd(l)
+
+
+static var _wire_c: StandardMaterial3D
+static func _wire_mat() -> StandardMaterial3D:
+	if _wire_c == null:
+		_wire_c = StandardMaterial3D.new()
+		_wire_c.albedo_color = Color(0.5, 0.12, 0.06)
+		_wire_c.roughness = 0.6
+	return _wire_c
+
+
+static var _wire_m: CylinderMesh
+static func _wire_mesh() -> CylinderMesh:
+	if _wire_m == null:
+		_wire_m = CylinderMesh.new()
+		_wire_m.top_radius = 0.01
+		_wire_m.bottom_radius = 0.01
+		_wire_m.height = 1.0
+		_wire_m.radial_segments = 4
+		_wire_m.rings = 0
+		_wire_m.cap_top = false
+		_wire_m.cap_bottom = false
+	return _wire_m
+
+
+## Place les brins : accrochés au logement (p0 déplacé avec la tôle) et au bloc ; bloc arraché : ils pendent, courts.
+func _wires_upd(l: Dictionary) -> void:
+	if not l.has("wires"):
+		return
+	var hs: Vector3 = l["wh"]
+	var mi: MeshInstance3D = l["mi"]
+	var fz := signf((l["p0"] as Vector3).z + 1e-4)
+	var ws: Array = l["wires"]
+	var lens: Node3D = l.get("lens")
+	var live := lens != null and is_instance_valid(lens)
+	for i in ws.size():
+		var w: MeshInstance3D = ws[i]
+		if not is_instance_valid(w):
+			continue
+		var sx := (-1.0 if i == 0 else 1.0) * hs.x * 0.45
+		var a := mi.position + mi.basis * Vector3(sx, -hs.y * 0.3, fz * hs.z * 0.4)
+		var b: Vector3
+		if live:
+			b = lens.position + lens.basis * Vector3(sx * 0.8, hs.y * 0.75, fz * hs.z * 0.2)
+		else:
+			var sw := 0.02 * sin(Car.sim_t * 6.0 + float(i) * 2.0)
+			b = a + Vector3(sx * 0.3 + sw, -0.13 - 0.05 * float(i), fz * 0.04)
+		var d := b - a
+		var ln := d.length()
+		if ln < 0.003:
+			continue
+		var y := d / ln
+		var x := y.cross(Vector3.RIGHT if absf(y.x) < 0.9 else Vector3.UP).normalized()
+		w.transform = Transform3D(Basis(x, y * ln, x.cross(y)), (a + b) * 0.5)
 
 
 ## Bloc optique arraché : il part en débris, éclats de verre et de plastique, l'ampoule claque ;
@@ -1652,13 +1727,17 @@ func _light_torn(l: Dictionary) -> void:
 	lens.material_overlay = l.get("crk")
 	l.erase("lens")
 	var pos := lens.global_position
+	l.erase("lens")
 	Fx.inst.add_debris(lens, 0.05, car.linear_velocity, false, _kick(_last_n, _last_dv, 0.8) if _last_dv > 0.0 else Vector3.ZERO)
 	if l["bar"]:
 		mi.visible = false
 	elif st < 2:
 		_socket(l)
+	if not l["bar"] and not l.has("wires"):
+		_wires_make(l, _lens_half(mi.mesh))      # arraché d'un coup : deux bouts de fils pendent quand même
+	_wires_upd(l)
 	var cv := car.linear_velocity * 0.6
-	Fx.inst.shards(pos, cv, 14, _lens_col(l), 0.035)
+	Fx.inst.shards(pos, cv, 14 if Quality.level() == 0 else 22, _lens_col(l), 0.035)
 	Fx.inst.shards(pos, cv, 6, Color(0.08, 0.08, 0.085, 1.0), 0.05)
 	if was_on:
 		Fx.inst.bulb_pop(pos)
@@ -1845,6 +1924,9 @@ func _animate_loose(dt: float) -> void:
 			var ln: Node3D = l["lens"]
 			ln.rotation.x = float(l["rx"]) + 0.15 * sin(Car.sim_t * 9.0 + float(l["rz"]) * 7.0) * kk
 			ln.rotation.z = float(l["rz"]) + 0.1 * sin(Car.sim_t * 7.0) * kk
+			_wires_upd(l)
+		elif l.has("wires"):
+			_wires_upd(l)
 
 
 ## Capot ou coffre déverrouillé (pop) ou plié (fold) par un gros choc (voir _panel_event).

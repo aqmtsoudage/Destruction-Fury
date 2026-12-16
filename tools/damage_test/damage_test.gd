@@ -3,13 +3,14 @@ extends Node
 ## godot --path . res://tools/damage_test/damage_test.tscn -- out=/chemin q=0 ids=ht,cy,jp [shocks=avant,gros]
 ## Écrit <out>/<id>_q<q>_<n>_<choc>.png (960×600), puis quitte.
 
-const SHOCKS := ["avant", "arriere", "cote", "coin", "tonneau", "gros"]
+const SHOCKS := ["avant", "arriere", "cote", "coin", "tonneau", "gros", "phare", "pc", "retro", "roue"]   # les 6 premiers : scène standard ; les autres, gros plans par élément
 var _out := "user://damage_test"
 var _q := 0
 var _ids := ["ht", "cy", "jp"]
-var _sh: Array = SHOCKS
+var _sh: Array = SHOCKS.slice(0, 6)
 var _main: Node
 var _cam: Camera3D
+var _aim := Vector3.ZERO      # point visé (repère de la voiture) par les gros plans
 
 
 func _ready() -> void:
@@ -40,10 +41,12 @@ func _ready() -> void:
 
 func _frames(n: int) -> void:
 	for i in n:
+		Car.sim_t += 1.0 / 60.0      # le match de fond est arrêté : on fait avancer l'horloge des dégâts (clignotements, pièces qui pendent)
 		await get_tree().process_frame
 
 
 func _run() -> void:
+	_main.attract = false      # sinon le match de fond remplace les voitures de test
 	for c in _main.get_children():
 		if c is CanvasLayer:
 			c.visible = false
@@ -69,14 +72,19 @@ func _run() -> void:
 			_main.cars.append(car)
 			await _frames(10)
 			_shock(car, sh)
-			await _frames(45)
+			await _frames(24)
 			var t: Dictionary = VehicleTypes.TYPES[id]
 			var L := float(t["L"])
 			var V := {"avant": Vector3(2.2, 1.5, L * 0.5 + 2.6), "arriere": Vector3(-2.2, 1.5, -L * 0.5 - 2.6), "cote": Vector3(3.9, 1.4, 0.4),
-				"coin": Vector3(2.9, 1.4, L * 0.5 + 1.9), "tonneau": Vector3(2.7, 3.0, 2.7), "gros": Vector3(1.6, 1.2, L * 0.5 + 2.6)}
+				"coin": Vector3(2.9, 1.4, L * 0.5 + 1.9), "tonneau": Vector3(2.7, 3.0, 2.7), "gros": Vector3(1.6, 1.2, L * 0.5 + 2.6),
+				"phare": Vector3(1.4, 0.7, L * 0.5 + 1.1), "pc": Vector3(2.1, 0.8, L * 0.5 + 2.1), "retro": Vector3(2.6, 1.7, L * 0.15 + 1.2), "roue": Vector3(2.9, 0.8, L * 0.25 + 2.3)}
 			var o := car.global_position
-			_cam.global_position = o + car.global_basis * V[sh]
-			_cam.look_at(o + Vector3(0.0, float(t["ride"]) + float(t["H"]) * 0.5, 0.0))
+			if sh == "phare":
+				_cam.global_position = o + car.global_basis * (_aim + Vector3(0.9, -0.05, 1.0))
+				_cam.look_at(o + car.global_basis * _aim)
+			else:
+				_cam.global_position = o + car.global_basis * V[sh]
+				_cam.look_at(o + Vector3(0.0, float(t["ride"]) + float(t["H"]) * 0.5, 0.0))
 			await _frames(4)
 			var img := get_viewport().get_texture().get_image()
 			var n := SHOCKS.find(sh)
@@ -92,8 +100,8 @@ func _shock(c: Car, sh: String) -> void:
 	var ry := float(t["ride"])
 	var hh := float(t["H"])
 	var e := func(d: float) -> float: return d * c.armor * pow(c.mass_kg, 0.32) * 205.0
-	var hit := func(lx: float, lz: float, nx: float, nz: float, d: float) -> void:
-		var p := c.global_transform * Vector3(lx, ry + hh * 0.55, lz)
+	var hit := func(lx: float, lz: float, nx: float, nz: float, d: float, fy := 0.55) -> void:
+		var p := c.global_transform * Vector3(lx, ry + hh * fy, lz)
 		var n := c.global_basis * Vector3(nx, 0.0, nz).normalized()
 		c.hurt(p, e.call(d), null, false, c.mass_kg * maxf(4.0, d * 0.35), n, 1.0, 8.0)
 		c.hp = 100.0
@@ -113,3 +121,23 @@ func _shock(c: Car, sh: String) -> void:
 		"gros":
 			hit.call(0.0, L / 2, 0.0, -1.0, 60.0)
 			hit.call(0.2, L / 2, 0.0, -1.0, 35.0)
+		"phare":      # gros plans : seuls les blocs optiques, la pièce ou le rétroviseur touché encaissent (pas de capot qui s'ouvre au hasard)
+			var best := {}
+			for l in c.damage.lights():
+				if l["front"] and not l["bar"] and (best.is_empty() or (l["p0"] as Vector3).x > (best["p0"] as Vector3).x):
+					best = l
+			_aim = best["p0"]
+			c.damage._hurt_lights(_aim, 27.0)
+		"pc":
+			_part_hit(c, Vector3(W * 0.3, ry + hh * 0.2, L / 2), Vector3(0.0, 0.0, -1.0), 15.5)
+		"retro":
+			_part_hit(c, Vector3(W * 0.5, ry + hh * 0.95, L * 0.12), Vector3(-1.0, 0.0, 0.0), 14.0)
+		"roue":
+			c.tire(0, 2)
+			c.tire(2, 1)
+			c.lose_wheel(1, Vector3(-1.0, 0.0, -0.3), 6.0)
+
+
+func _part_hit(c: Car, lp: Vector3, n: Vector3, d: float) -> void:
+	c.damage._hurt_parts(lp, n, d, 6.0)
+	c.damage._check_parts()
