@@ -16,11 +16,45 @@ static func _scaled(src: Dictionary) -> Dictionary:
 	var out := {}
 	for id in src:
 		var t: Dictionary = (src[id] as Dictionary).duplicate(true)
+		if NAMES.has(id):
+			t["name"] = NAMES[id]
 		for k in SCALED_KEYS:
 			if t.has(k):
 				t[k] = float(t[k]) * SCALE
 		out[id] = t
 	return out
+
+
+## Noms affichés en jeu : clins d'œil aux vrais modèles. À part de REAL pour que la retouche d'un véhicule
+## (sa ligne de REAL) n'entre jamais en conflit avec eux.
+const NAMES := {
+	"rc": "Comette 611",
+	"sp": "Alpage A101",
+	"ht": "Golfe R33",
+	"wg": "Volvic 242",
+	"sd": "Dodgy Hellchat",
+	"mv": "Mustangue GT",
+	"cy": "Cayenne Piment",
+	"rv": "Lambourgini Ourus",
+	"tg": "Kodiaque",
+	"x3": "BMV X5 Meuh",
+	"rr": "Rance Rover",
+	"dt": "Datcha Dusteur",
+	"x4": "Land Croiseur 67",
+	"jp": "Wrangleur",
+	"rd": "Défendeur 011",
+	"pk": "Hilouxe",
+	"ml": "Classe Gros 36",
+	"mk": "Fjord Bronchite",
+	"mu": "Edison Speed",
+	"my": "Edison Yeti",
+	"tr": "Renaud D 21",
+	"dp": "Fusée Fighteur",
+	"tw": "Effe-560",
+	"bs": "Icarus 113",
+	"ct": "Izouzou Citerne",
+	"mx": "Renaud Touille",
+}
 
 
 ## Cotes réelles (m) et réglages de chaque véhicule.
