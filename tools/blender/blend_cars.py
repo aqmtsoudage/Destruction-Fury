@@ -1800,6 +1800,8 @@ PLCC['ml']={
 'front123':[681,1111,701,1111,706,1107,764,1107],
 'front125':[458,1092,371,1092,366,1088,-390,1088,-395,1083,-458,1083],
 'front127':[-512,1083,-584,1083,-589,1078,-657,1078],
+'front128':[638,1088,507,1088,502,1083],
+'front129':[769,1083,749,1083,744,1088,686,1088],
 'front130':[807,1064,807,1059,812,1054,812,1025,817,1020,817,867,822,862,822,853,817,848,817,767,812,762,812,747],
 'front131':[-803,1054,-807,1049,-807,1016,-812,1011,-812,968,-817,963,-812,958,-812,786,-807,781,-807,738],
 'front132':[434,1054,308,1054,303,1049,-434,1049],
@@ -4038,17 +4040,29 @@ def ml_x(S,m):
     yc,zc,w,h,po=fpoly(hull2(PL('rear1008')));cpatch(S,'glassr',GL,yc,zc,w,h,-1,0,.004,.012,poly=po,pair=False,bez=GB,bw=.02,nr=72)
     for k,n_ in(('side1018','glassd'),('side1019','glassd'),('side1022','glassq')):side_glass(S,n_,GL,_thin(hull2(np.array(Ld(k))),.006),r=0,bez=GB,bw=.012)
     # --- face avant (plan : vue de face) : calandre Panamericana à barres verticales chromées, optiques rondes à anneau, clignotants d'aile, pare-chocs à prises latérales, plaque et sabot
-    xg=surf(S,0,.90,1) or X_(.115)
-    box('grille',.020,.93,.292,(xg+.002,0,.901),GB,.010,seg=1)
-    for z_ in(1.052,.752):box('gframe',.028,.95,.014,(xg+.010,0,z_),CH,.005,seg=1)
-    for sd in(1,-1):box('gframe',.028,.014,.314,(xg+.010,sd*.468,.902),CH,.005,seg=1)
-    for y_ in(.07,.134,.196,.259,.322,.386,.444):
-        for sd in(1,-1):box('bar',.032,.014,.222,(xg+.016,sd*y_,.906),CH,.004,seg=1)
-    DKL=M('dark.hl',(.008,.010,.014),0,.10)
-    yc,zc,w,h,po=fpoly(PL('front1108'));cpatch(S,'bezel',GB,yc,zc,w,h,1,0,.004,.014,poly=po,keepv=True,pair=True,nr=56)    # boîtier d'optique chanfreiné (boucle #1108), conforme à l'aile
-    cpatch(S,'lamp',m['LH'],.633,.935,.206,.206,1,0,.010,.020,pw=2.,pair=True,bez=CH,bw=.016,nr=48)                   # optique ronde à anneau chromé
-    cpatch(S,'hl',DKL,.633,.935,.104,.104,1,0,.016,.010,pw=2.,pair=True,nr=32)
-    for dz in(-.072,.072):cpatch(S,'bar',CH,.633,.935+dz,.200,.010,1,0,.018,.006,pw=8.,pair=True)
+    xg=surf(S,0,.90,1) or X_(.135)
+    # panneau central peint (plan : coutures à y ±.469, z .71-1.06) en saillie de PD devant la face de la caisse ; la calandre est un renfoncement de ce panneau
+    PD=.015;xf_=xg+PD;yo,zo0,zo1=.460,.776,1.030;yp,zp0,zp1=.492,.738,1.052;DKL=M('dark.hl',(.008,.010,.014),0,.10)
+    box('panel',.056,2*yp,zp1-zo1,(xf_-.028,0,(zp1+zo1)/2),PA,.007,seg=2)                                   # traverse haute
+    box('panel',.056,2*yp,zo0-zp0,(xf_-.028,0,(zo0+zp0)/2),PA,.007,seg=2)                                   # traverse basse
+    for sd in(1,-1):box('panel',.056,yp-yo,zo1-zo0,(xf_-.028,sd*(yp+yo)/2,(zo0+zo1)/2),PA,.007,seg=2)      # montants
+    box('grille',.010,2*yp-.010,.022,(xg+.001,0,.727),GB,.002,seg=1)                                         # fente sombre sous le panneau (plan : z .716-.738)
+    box('grille',.010,2*yo,zo1-zo0,(xg+.001,0,(zo0+zo1)/2),GB,.002,seg=1)                                  # fond de calandre, posé sur la face de la caisse
+    dl=PD-.008                                                                                                  # parois sombres de l'ouverture
+    for z_ in(zo1-.0015,zo0+.0015):box('grille',dl,2*yo,.003,(xg+dl/2,0,z_),GB,0,seg=1)
+    for sd in(1,-1):box('grille',dl,.003,zo1-zo0,(xg+dl/2,sd*(yo-.0015),(zo0+zo1)/2),GB,0,seg=1)
+    for z_ in(zo1-.002,zo0+.002):box('gframe',.008,2*yo,.004,(xf_-.004,0,z_),CH,.0015,seg=1)               # liseré chromé de l'ouverture
+    for sd in(1,-1):box('gframe',.008,.004,zo1-zo0,(xf_-.004,sd*(yo-.002),(zo0+zo1)/2),CH,.0015,seg=1)
+    for y_ in(.134,.196,.259,.322,.386):                                                                       # barreaux verticaux chromés, en retrait du panneau (plan : 5 de chaque côté de l'emblème, pas .063)
+        if y_>yo-.012:continue
+        for sd in(1,-1):box('bar',.008,.014,.236,(xg+.0075,sd*y_,.903),CH,.003,seg=1)
+    # optiques rondes dans leur nacelle : cuvette sombre, anneau chromé et glace affleurants (aucun volume détaché de l'aile)
+    YWL=22.                                                                                                      # lacet de l'optique : pan coupé de la nacelle (plan de dessus : ~25 deg à partir de y .47)
+    cpatch(S,'bezel',GB,.633,.935,.238,.222,1,YWL,.003,.016,pw=2.,pair=True,nr=56)                              # jonc sombre autour de la bague
+    cpatch(S,'lamp',m['LH'],.633,.935,.222,.206,1,YWL,.005,.016,pw=2.,pair=True,bez=CH,bw=.011,nr=48)           # bague chromée et anneau de feu de jour
+    cpatch(S,'hl',DKL,.633,.935,.160,.150,1,YWL,.008,.012,pw=2.,pair=True,nr=40)                                # glace sombre
+    cpatch(S,'hl',CH,.633,.935,.092,.086,1,YWL,.011,.010,pw=2.,pair=True,nr=32)                                 # réflecteur du projecteur
+    cpatch(S,'hl',DKL,.633,.935,.066,.062,1,YWL,.013,.010,pw=2.,pair=True,nr=24)
     for sd in(1,-1):
         z_=rtop(S,X_(.42),sd*.71)
         if z_:box('amber',.100,.075,.045,(X_(.42),sd*.71,z_+.014),m['LO'],.012,seg=1)
@@ -4097,7 +4111,7 @@ def ml_x(S,m):
     for k in ('side166','side193','side199','side226','side232','side246','side247',):cseam_side(S,Ld(k),.004,GB,False,.002,.03,'seam',obj=bump_f)
     for k in ('side178',):cseam_side(S,Ld(k),.004,GB,False,.002,.03,'seam',obj=bump_r)
     for k in ('top1','top7','top12','top14','top17','top28','top47','top64','top68','top93','top150','top151','top164','top213','top237','top239','top264','top269','top270','top286','top292','top336','top343','top345','top347','top349','top351','top355','top361','top362','top364','top366','top370','top371','top373','top394','top399','top404','top418','top486','top554','top563','top573','top577','top580','top605','top607','top616','top630','top631','top633','top641',):tseam(k,.004,GB,.002)
-    for k in ('front4','front12','front99','front113','front116','front117','front118','front119','front123','front131','front161','front173','front176','front186','front187','front192','front193','front194',):fseam(k,.004,GB,.002)
+    for k in ('front4','front12','front99','front113','front116','front117','front118','front119','front123','front131','front161','front173','front128','front129','front176','front186','front187','front192','front193','front194',):fseam(k,.004,GB,.002)
     for k in ('front189','front190','front202','front203','front205','front209','front215','front220','front223','front224','front225','front226','front230','front238','front240','front241','front243','front249',):fseam(k,.004,GB,.002,obj=bump_f)
     for k in ('rear62','rear76','rear77','rear79','rear81','rear84','rear86','rear89','rear99',):fseam(k,.004,GB,.002,False,'seam',-1)
     for k in ('rear100','rear101','rear103','rear108','rear111','rear118','rear121','rear124','rear161','rear162',):fseam(k,.004,GB,.002,False,'seam',-1,bump_r)
@@ -7035,9 +7049,9 @@ def SPEC0(id):
          topx=DS(L,[(.135,1.00,0),(.145,1.065,.02),(.30,1.176,.3),(.70,1.231,.6),(1.40,1.279,.1),(1.48,1.281,.02),(1.55,1.365,.02),(1.60,1.381,.02),(1.93,1.900,.1),(2.10,1.925,.3),(2.7,1.963,.6),(3.5,1.969,.6),(4.2,1.950,.15),(4.40,1.912,.05),(4.45,1.711,.03),(4.48,1.568,.0),(4.52,1.402,.0),(4.55,1.361,.02),(4.555,1.2,0)]),
          beltx=DS(L,[(.135,1.02),(.3,1.17),(1.56,1.285),(4.555,1.285)]),
          botx=DS(L,[(.135,.395),(.2,.37),(.4,.345),(1.30,.345),(1.40,.386),(1.50,.369),(1.60,.354),(1.75,.347),(1.9,.345),(4.2,.345),(4.4,.36),(4.45,.391),(4.5,.414),(4.555,.43)]),
-         widx=DS(L,[(.135,.69),(.15,.72),(.2,.78),(.3,.86),(.4,.91),(.5,.935),(4.555,.935)]),
+         widx=DS(L,[(.135,.47),(.16,.52),(.20,.62),(.25,.72),(.30,.82),(.34,.88),(.40,.91),(.5,.935),(4.555,.935)]),
          roofw=.833,crown=.10,tuck=.012,shl=.05,dsill=.036,tw=.3,rwid=.10,ugm=(.45,.5),roofsec=[(1.0,0.),(.935,.6),(.774,1.0),(0.,1.0)],endF=(.01,1.,.0,2.2),endR=(.01,1.,.0,5.0),hcam=.03,hedge=.03,
-         stx=DX(L,[.14,.30,.70,4.20,4.40,4.45]),
+         stx=DX(L,[.14,.20,.25,.30,.34,.70,1.40,1.48,1.55,1.60,1.93,4.20,4.40,4.45]),
          seamsx=DX(L,[1.42,2.39,3.38]),sidex=DR(L,[(1.45,2.25),(2.45,3.17),(3.30,4.30)]),screenx=DR(L,[(1.56,1.95)]),ghx=(L/2-4.30,L/2-1.40),roofx=L/2-3.0,extras=[ml_x])
     if id=='ct':   # Isuzu FVZ 260-300 6x4 MWB citerne : cotes Isuzu Australie (L 7605, l 2445, H cabine 2850, empattement 4410, porte-à-faux avant 1440), profil relevé sur photo de profil redressée
         L=7.605;c0,c1=.04,2.065
