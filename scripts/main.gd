@@ -209,7 +209,7 @@ func _show_menu() -> void:
 		_q_warm = 0.6)
 	menu.weather_changed.connect(weather.start)
 	menu.night_changed.connect(func() -> void:
-		MainMenu.start_screen = "set"
+		MainMenu.start_screen = menu.screen
 		get_tree().reload_current_scene())
 	menu.reload_with.connect(func(t: String, n: String) -> void:
 		load_title = t
@@ -253,7 +253,7 @@ func _menu_scene() -> void:
 	if arena == null:
 		return
 	_load_prefs()
-	if menu and menu.screen == "garage":
+	if menu and menu.shows_car():
 		_show_garage()
 	elif not attract or _attract_mode != game_mode:
 		_new_attract()
@@ -325,8 +325,9 @@ func _show_garage() -> void:
 
 
 ## Caméra des menus (updCam du jeu web) : orbite lente au-dessus de l'arène (rayon 75 x 56 m,
-## hauteur 31 m, x 1,6 dans le Stade XL, 0,07 rad/s) ; au garage, orbite autour du véhicule
-## (rayon L x 0,72 + 3,8 m, 0,22 rad/s), décalée pour le montrer à droite du menu.
+## hauteur 31 m, x 1,6 dans le Stade XL, 0,07 rad/s) ; quand le menu montre le véhicule du joueur
+## (Véhicule, Départ, Garage), orbite autour de lui (0,22 rad/s), cadré dans la zone que le menu
+## lui laisse (MainMenu.stage_rect), en paysage comme en portrait.
 func _menu_camera(dt: float) -> void:
 	if _mcam == null or arena == null:
 		return
@@ -344,20 +345,68 @@ func _menu_camera(dt: float) -> void:
 	else:
 		_orbit += dt * 0.22
 		var t: Dictionary = VehicleTypes.TYPES[f.type_id]
-		var r := float(t["L"]) * 0.72 + 3.8
 		var a := _orbit + 0.7
-		var off := r * 0.42 if vp.x > 700.0 else 0.0
 		var c := f.global_position
-		tp = Vector3(c.x + sin(a) * r, c.y + 1.3 + float(t["H"]), c.z + cos(a) * r)
-		lp = Vector3(c.x - cos(a) * off, c.y + float(t["ride"]) + float(t["H"]) * 0.5, c.z + sin(a) * off)
+		var hgt := float(t["ride"]) + float(t["H"]) + float(t["cabH"])
+		var d := _stage_view(t, hgt, vp)
+		var el := 0.3          # rad : vue un peu plongeante
+		tp = Vector3(c.x + sin(a) * cos(el) * d, c.y + hgt * 0.45 + sin(el) * d, c.z + cos(a) * cos(el) * d)
+		lp = Vector3(c.x, c.y + hgt * 0.45, c.z)
 		tp.y = maxf(tp.y, arena.height_at(tp.x, tp.z) + 1.3)
 		k = 1.0 - exp(-dt * 5.0)
 	_mc_pos += (tp - _mc_pos) * k
 	_mc_look += (lp - _mc_look) * minf(1.0, k * 1.5)
-	_mcam.fov = 74.0 if vp.y > vp.x else 60.0
+	_stage_projection(vp, f != null)
 	_mcam.global_position = _mc_pos
 	if _mc_pos.distance_to(_mc_look) > 0.01:
 		_mcam.look_at(_mc_look, Vector3.UP)
+
+
+## Tangente du demi-champ vertical de la caméra quand elle cadre le véhicule du joueur.
+var _stage_tan := 0.3
+
+
+## Zone du menu où montrer le véhicule, en fraction de l'écran (vide : tout l'écran).
+func _stage_frac(_vp: Vector2) -> Rect2:
+	var r := menu.stage_rect() if menu else Rect2()
+	var ms := menu.get_viewport_rect().size if menu else Vector2.ZERO     # unités d'interface
+	if r.size.x <= 0.0 or ms.x <= 0.0 or ms.y <= 0.0:
+		return Rect2(0, 0, 1, 1)
+	return Rect2(r.position / ms, r.size / ms)
+
+
+## Distance de la caméra (renvoyée) et champ (_stage_tan) pour que le véhicule remplisse à peu près
+## 80 % de la zone du menu qui lui est laissée, quel que soit l'angle de l'orbite. La caméra reste
+## à 2 longueurs environ (la perspective ne change pas d'un écran à l'autre, et elle ne recule
+## pas dans les tribunes d'une petite arène) : c'est le champ qui s'adapte à la zone.
+func _stage_view(t: Dictionary, hgt: float, vp: Vector2) -> float:
+	var fr := _stage_frac(vp)
+	var aspect := vp.x / maxf(vp.y, 1.0)
+	var span := Vector2(float(t["L"]), float(t["W"])).length()
+	var d := clampf(span * 1.9, 9.0, 16.0)
+	var tn := maxf(span / (0.8 * 2.0 * aspect * fr.size.x * d), (hgt + span * 0.3) / (0.8 * 2.0 * fr.size.y * d))
+	_stage_tan = clampf(tn, tan(deg_to_rad(12.0)), tan(deg_to_rad(55.0)))
+	# Champ plafonné (zone minuscule) : la caméra recule d'autant.
+	return d * tn / _stage_tan
+
+
+## Au garage (et aux étapes Véhicule et Départ), projection décentrée : le centre de la vue
+## tombe au milieu de la zone du menu laissée au véhicule, sans rien couper ni déformer.
+## Ailleurs, perspective ordinaire.
+func _stage_projection(vp: Vector2, car: bool) -> void:
+	if not car:
+		if _mcam.projection != Camera3D.PROJECTION_PERSPECTIVE:
+			_mcam.projection = Camera3D.PROJECTION_PERSPECTIVE
+		_mcam.fov = 74.0 if vp.y > vp.x else 60.0
+		return
+	var fr := _stage_frac(vp)
+	var c := fr.get_center()
+	var near := 0.05
+	var h := 2.0 * near * _stage_tan
+	var aspect := vp.x / maxf(vp.y, 1.0)
+	var off := Vector2(-(c.x * 2.0 - 1.0) * h * aspect * 0.5, (c.y * 2.0 - 1.0) * h * 0.5)
+	_mcam.keep_aspect = Camera3D.KEEP_HEIGHT
+	_mcam.set_frustum(h, off, near, 600.0)
 
 
 func _start_match() -> void:
