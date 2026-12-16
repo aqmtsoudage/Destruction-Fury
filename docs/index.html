@@ -1000,7 +1000,8 @@ const YUP=new THREE.Vector3(0,1,0);
 function crackTex(seed){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,128,128);x.strokeStyle='#1a1a1a';x.lineWidth=1.5;let s=seed||7;const r=()=>(s=(s*16807)%2147483647)/2147483647;const cx=34+r()*60,cy=34+r()*60;
  for(let i=0;i<9;i++){let a=i/9*6.283+r()*.5,px=cx,py=cy;x.beginPath();x.moveTo(px,py);for(let k=0;k<5;k++){a+=(r()-.5)*.6;px+=Math.cos(a)*(12+r()*14);py+=Math.sin(a)*(12+r()*14);x.lineTo(px,py)}x.stroke()}
  for(let k=1;k<4;k++){x.beginPath();x.arc(cx,cy,k*14+r()*6,0,6.283);x.stroke()}const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
-let _sk,_rf,_rt,_wg,_wm=[];
+let _sk,_rf,_rt,_wg,_wm=[],_cm=[];
+const CORM=i=>_cm[i]||(_cm[i]=new THREE.MeshStandardMaterial({color:C3(i?0x8a8378:0x121214),roughness:i?.95:.5,metalness:i?0:.7}));
 const SOCKM=()=>_sk||(_sk=new THREE.MeshStandardMaterial({color:C3(0x070605),roughness:.8,metalness:.2,side:THREE.BackSide})),RFLM=()=>_rf||(_rf=new THREE.MeshStandardMaterial({color:C3(0x8a8a8c),roughness:.35,metalness:.9,side:THREE.DoubleSide})),RFLT=()=>_rt||(_rt=new THREE.MeshStandardMaterial({color:C3(0x6a1510),roughness:.4,metalness:.7,side:THREE.DoubleSide})),
  WIREG=()=>_wg||(_wg=new THREE.CylinderGeometry(.01,.01,1,4,1,true)),WIREM=i=>_wm[i]||(_wm[i]=new THREE.MeshStandardMaterial({color:i?C3(0x7a1f0f):C3(0x060606),roughness:.7}));
 /* éclats de verre ou de plastique qui jaillissent autour de (x,y,z), retombent et restent un instant au sol (Fx.shards de Godot) */
@@ -2028,6 +2029,19 @@ class Car{
    if(t>=l.ft){this.flk.splice(i,1);l.fl=null;const dead=l.fd||!this.alive;l.off=dead;tg.material=dead?MAT.off:(l.crk||l.mat);continue}
    if(t>=l.fn){const on=Math.random()<.45;l.fn=t+rnd(.03,.16);l.off=!on;tg.material=on?(l.crk||l.mat):MAT.off}}
   for(const l of this.lights)if(l.st===2&&l.sock&&l.m.parent===this.tilt)this.lightPlace(l)}
+ /* pare-chocs (comme car_damage.gd : _hang_bumper, _bumper_core, _drag_sparks) : il se décroche d'un côté, pend et racle le sol
+    (étincelles), puis tombe ; l'absorbeur en mousse et la poutre de renfort restent visibles derrière */
+ partBox(m){const b=new THREE.Box3();m.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();const bb=o.geometry.boundingBox.clone();bb.min.add(o.position);bb.max.add(o.position);b.union(bb)}});if(!m.isMesh)b.translate(m.position);return b}
+ hangBumper(p){if(p.hinge)return;this.bumperCore(p);const m=p.m,b=this.partBox(m),sz=b.getSize(new THREE.Vector3()),hw=Math.max(.3,sz.x*.5),s=p.lo.s,h=new THREE.Group();
+  h.position.set(m.position.x-s*hw,m.position.y,m.position.z);this.tilt.add(h);this.tilt.updateMatrixWorld(true);h.updateMatrixWorld(true);h.attach(m);
+  const u=m.userData;if(u.p0){h.userData.p0=[u.p0[0]-s*hw,u.p0[1],u.p0[2]];h.userData.c0=(u.c0||[0,0,0]).slice()}p.hinge=h;p.hw=hw;
+  const y=b.min.y;p.amax=Math.asin(clamp((y-.03)/(2*hw),.02,.9));p.dragPt=new THREE.Vector3(s*2*hw,b.min.y-m.position.y,0);(this.drag||(this.drag=[])).push(p)}
+ bumperCore(p){if(p.core)return;const b=this.partBox(p.m),sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3()),sg=Math.sign(c.z+1e-4),g=new THREE.Group();g.position.copy(c);
+  const fs=new THREE.Vector3(sz.x*.86,Math.max(.06,sz.y*.5),Math.min(.16,Math.max(.06,sz.z*.3))),foam=new THREE.Mesh(new THREE.BoxGeometry(fs.x,fs.y,fs.z),CORM(1)),beam=new THREE.Mesh(new THREE.BoxGeometry(sz.x*.94,Math.max(.05,sz.y*.22),.06),CORM(0));
+  foam.position.set(0,sz.y*.04,-sg*sz.z*.12);beam.position.set(0,0,-sg*(sz.z*.12+fs.z*.5+.03));foam.castShadow=beam.castShadow=true;g.add(foam,beam);g.userData.p0=[c.x,c.y,c.z];g.userData.c0=[0,0,0];this.tilt.add(g);p.core=g}
+ dragSparks(dt){if(!this.drag||!this.drag.length)return;const sp=Math.hypot(this.vx,this.vz);if(sp<2.5)return;
+  for(const p of this.drag){if(p.done||!p.hinge)continue;const w=p.hinge.localToWorld(p.dragPt.clone()),gy=gAt(w.x,w.z,w.y);if(w.y-gy>.09)continue;if(this.isFocus)AU.scr=Math.max(AU.scr||0,sp*.7);
+   if(Math.random()<dt*sp*2.2)PSY.spark.emit(w.x,gy+rnd(.02,.12),w.z,-this.vx*.4+rnd(-1,1),rnd(1,3),-this.vz*.4+rnd(-1,1),rnd(.2,.45),rnd(.05,.1),0,1,.7,.3,1,9.8)}}
  expose(M,test,push,dk){const g=M.geometry,a=g.attributes.position.array,o=g.userData.o,ad=g.attributes.aD.array,p=M.position;let hit=false;
   for(let i=0;i<a.length;i+=3){if(!test(a[i]+p.x,a[i+1]+p.y,a[i+2]+p.z))continue;hit=true;for(let k=0;k<3;k++){a[i+k]+=push[k];o[i+k]+=push[k]}ad[i/3]=Math.max(ad[i/3],dk)}
   if(hit){g.attributes.position.needsUpdate=g.attributes.aD.needsUpdate=true;(this.nq||(this.nq=new Set())).add(g)}}
@@ -2045,8 +2059,8 @@ class Car{
   this.chHit(lx,lz,nlx,nlz,d,zone);
   for(const p of this.parts){if(p.done)continue;const lv=Math.max(this.zd[p.z],p.z2!=null?this.zd[p.z2]:0);
    if(p.lo&&p.me&&!p.lo.gap&&lv>=p.lo.th*.55){p.lo.gap=true;if(p.din)p.din.visible=true;if(!p.lo.on){p.lo.t=Math.random()*6;this.loose.push(p)}}
-   if(p.lo&&!p.lo.on&&lv>=p.lo.th){p.lo.on=true;p.lo.t=Math.random()*6;if(!this.loose.includes(p))this.loose.push(p);if(p.lo.k==='bump')p.m.position.y-=.08;if(p.din)p.din.visible=true;if(p.rev&&p.lo.k==='trunk'&&!p.rev.visible){p.rev.visible=true;p.hole()}}
-   if(lv>=p.th){p.done=true;if(p.ram)this.ram=false;if(p.me)this.def=this.def.filter(m=>m!==p.me);if(p.off)p.off();if(p.rev||(XQ&&p.lo&&p.lo.k==='door'&&p.me)){if(p.rev)p.rev.visible=true;p.hole()}detach(p.m,this,p.r)}}
+   if(p.lo&&!p.lo.on&&lv>=p.lo.th){p.lo.on=true;p.lo.t=Math.random()*6;if(!this.loose.includes(p))this.loose.push(p);if(p.lo.k==='bump')this.hangBumper(p);if(p.din)p.din.visible=true;if(p.rev&&p.lo.k==='trunk'&&!p.rev.visible){p.rev.visible=true;p.hole()}}
+   if(lv>=p.th){p.done=true;if(p.ram)this.ram=false;if(p.me)this.def=this.def.filter(m=>m!==p.me);if(p.off)p.off();if(p.rev||(XQ&&p.lo&&p.lo.k==='door'&&p.me)){if(p.rev)p.rev.visible=true;p.hole()}if(p.lo&&p.lo.k==='bump')this.bumperCore(p);detach(p.m,this,p.r);if(p.hinge){if(p.hinge.parent)p.hinge.parent.remove(p.hinge);p.hinge=null}}}
   this.lastN=[inx,inz];this.lastDv=dv;this.hurtLights(lx,lz,d);
   if(!this.glassBroke&&this.dmgTot>65){this.glassBroke=true;
    const[ex,,ez]=this.w2(0,0,0);for(let i=0;i<26;i++)PSY.spark.emit(ex+rnd(-.6,.6),this.y+T.ride+T.H+T.cabH*.5,ez+rnd(-.6,.6),rnd(-3,3),rnd(1,3.5),rnd(-3,3),rnd(.5,.9),rnd(.05,.09),0,.65,.8,1,1,9.8);glassSnd(this.x,this.z)}
@@ -2065,7 +2079,7 @@ class Car{
     const j=i/3;ad[j]=lerp(ad[j],1,clamp(f*5,0,.85))}
    if(hit){g.attributes.position.needsUpdate=true;g.attributes.aD.needsUpdate=true;(this.nq||(this.nq=new Set())).add(g)}}}
  /* châssis plié par les gros chocs (car_damage.gd : on_hurt, chassis_at ; car.gd : _axle_yaw, _bent_pull) */
- chInit(){const T=this.T;this.ch={tw:0,cp:0,cr:0,b:[0,0,0,0],w:[0,1,2,3].map(()=>({toe:0,camb:0,dx:0,dz:0}))};this.chYc=T.ride+T.H;this.chHl=T.L/2;
+ chInit(){const T=this.T;for(const p of this.parts)if(p.bump&&!p.lo)p.lo={th:22,k:'bump',s:Math.random()<.5?1:-1,b:.22,a:.08,f:9};this.ch={tw:0,cp:0,cr:0,b:[0,0,0,0],w:[0,1,2,3].map(()=>({toe:0,camb:0,dx:0,dz:0}))};this.chYc=T.ride+T.H;this.chHl=T.L/2;
   const U=this.chU={uBnd:{value:new THREE.Vector4()},uTw:{value:new THREE.Vector4(0,this.chYc,this.chHl,0)}},lv=[this.paint,this.pMat,this.glassMat].filter(Boolean);
   for(const m of lv)Object.assign(m.userData.u,U);this.cmap=new Map();const rig=new Set();for(const p of this.parts)if(!p.me)rig.add(p.m);for(const l of this.lights)rig.add(l.m);
   const walk=(o,inRig)=>{for(const q of o.children){const r=inRig||rig.has(q);if(q.isMesh&&q.material&&!q.isInstancedMesh){const m=q.material;
@@ -2084,7 +2098,7 @@ class Car{
   this.chDirty=true}
  chApply(){this.chDirty=false;const C=this.ch;this.chU.uBnd.value.fromArray(C.b);this.chU.uTw.value.x=C.tw;
   const mv=o=>{if(!o.userData.c0)o.userData.c0=[0,0,0];const p=o.userData.p0||(o.userData.p0=[o.position.x,o.position.y,o.position.z]),d=this.chAt(p[0],p[1],p[2]),c=o.userData.c0;o.position.x+=d[0]-c[0];o.position.y+=d[1]-c[1];o.position.z+=d[2]-c[2];o.userData.c0=d};
-  for(const p of this.parts)if(!p.done&&!p.me&&p.m.parent)mv(p.m);for(const l of this.lights)if(l.m.parent===this.tilt)mv(l.m)}
+  for(const p of this.parts){if(p.core)mv(p.core);if(!p.done&&!p.me&&p.m.parent)mv(p.hinge||p.m)}for(const l of this.lights)if(l.m.parent===this.tilt)mv(l.m)}
  axYaw(front){const w=this.ch.w,i=front?0:2;return(w[i+1].dz-w[i].dz)/Math.max(.5,2*this.wl[0].x)}
  bentPull(){if(!this.ch)return 0;const w=this.ch.w,yf=(w[0].toe+w[1].toe)*.5+this.axYaw(true),yr=(w[2].toe+w[3].toe)*.5+this.axYaw(false);return clamp(-yf*.5+yr*.25,-.035,.035)}
  tire(k,lv){if(this.lost[k]||lv<=this.tf[k])return;const was=this.tf[k];this.tf[k]=lv;const r=this.T.wr,f=was===0&&lv===2?.65:.35;
@@ -2164,7 +2178,8 @@ class Car{
   if(this.loose.length){const sp=Math.hypot(this.vx,this.vz),kk=Math.min(1,sp/8+.25);for(const p of this.loose){if(p.done)continue;const L=p.lo;L.t+=dt;
    if(!L.on){const g=.03+.008*Math.sin(L.t*31)*Math.min(1,sp/15);if(L.k==='hood')p.m.rotation.x=-g;else if(L.k==='trunk')p.m.rotation.x=g*.8;else if(L.k==='door')p.m.rotation.y=-L.s*g;else if(L.k==='fender')p.m.rotation.y=L.s*g*.6;continue}
    const a=L.b+L.a*Math.sin(L.t*L.f)*kk+(L.k==='hood'?Math.min(.5,sp*.02):0);
-   if(L.k==='hood')p.m.rotation.x=-a;else if(L.k==='trunk')p.m.rotation.x=a;else if(L.k==='door')p.m.rotation.y=-L.s*a;else if(L.k==='fender')p.m.rotation.y=L.s*a;else p.m.rotation.z=L.s*a}}}
+   if(L.k==='hood')p.m.rotation.x=-a;else if(L.k==='trunk')p.m.rotation.x=a;else if(L.k==='door')p.m.rotation.y=-L.s*a;else if(L.k==='fender')p.m.rotation.y=L.s*a;else if(L.k==='bump'){if(p.hinge)p.hinge.rotation.z=-L.s*Math.min(a,p.amax)}else p.m.rotation.z=L.s*a}}
+  this.dragSparks(dt)}
  emit(dt){if(!this.rA)this.rA=[0,0,0,0];const T=this.T,sh=Math.sin(this.h),ch=Math.cos(this.h),spd=Math.hypot(this.vx,this.vz);
   if(HQ&&this.alive){if(this.tailM&&this.tailM!==MAT.tail){const br=!this.remote&&this.in.brk>.1&&this.gear>0&&spd>1;this.tailM.emissiveIntensity=(NIGHT?2:1)*(br?2.8:1)}
    if(!this.air&&this.mud>.25&&this.tar<.5&&spd>4){this.sA2=(this.sA2||0)+dt*spd*this.mud*3.2;let n2=0;while(this.sA2>=1&&n2++<6){this.sA2--;const k=Math.random()*4|0,w=this.wl[k],sd=w.x>0?1:-1,[px,,pz]=this.w2(w.x+sd*.15,0,w.z),f=rnd(1.5,4.5),c=rnd(.7,1.1),dk=this.mud>.5;PSY.mud.emit(px,this.y+.12,pz,this.vx*.55+ch*sd*f,rnd(1.5,4.5)+spd*.06,this.vz*.55-sh*sd*f,rnd(.5,1.1),rnd(.05,.17),0,(A4?.5:dk?.22:.26)*c,(A4?.4:dk?.16:.21)*c,(A4?.26:dk?.1:.1)*c,1,9.8)}if(this.sA2>3)this.sA2=0}

@@ -1364,6 +1364,8 @@ func _shadow_on(n: Node3D) -> void:
 func _drop_part(p: Dictionary, forced := Vector3.ZERO) -> void:
 	Diag.car(car, "pièce tombée")
 	p["done"] = true
+	if p.has("lo") and p["lo"]["k"] == "bump":
+		_bumper_core(p)
 	if p.has("pid"):
 		var push: Vector3 = p["push"]
 		var hole: bool = _engine != null and p.get("cover", false)   # capot ou trappe partis : trou sur le moteur
@@ -1424,6 +1426,7 @@ func _bend_part(p: Dictionary) -> void:
 ## Pare-chocs qui se décroche d'un côté : il pivote autour de l'autre bout et racle le sol.
 func _hang_bumper(p: Dictionary) -> void:
 	Diag.car(car, "pare-chocs pendant")
+	_bumper_core(p)
 	var m: Node3D = p["m"]
 	_shadow_on(m)
 	var bb: AABB = p.get("bb", AABB())
@@ -1442,6 +1445,61 @@ func _hang_bumper(p: Dictionary) -> void:
 	p["amax"] = asin(clampf((y - 0.03) / (2.0 * hw), 0.02, 0.9))
 	p["drag"] = Vector3(s * 2.0 * hw, bb.position.y, 0.0)
 	_drag.append(p)
+
+
+## Ce qu'on voit derrière un pare-chocs qui se décroche (photos de chocs de coin) : l'absorbeur en mousse claire, déchiré
+## aux bouts, puis la poutre de renfort en acier sombre, plus en retrait. Deux boîtes dans le repère du véhicule, avec le matériau
+## des pièces fixes (elles suivent les bosses de la tôle) ; la poutre prend une flexion.
+func _bumper_core(p: Dictionary) -> void:
+	if p.has("core"):
+		return
+	var bb: AABB = p.get("bb", AABB())
+	if bb.size == Vector3.ZERO:
+		return
+	var m: Node3D = p["m"]
+	var par: Node = (p["hinge"] as Node).get_parent() if p.has("hinge") else m.get_parent()
+	var c: Vector3 = (p["p0"] as Vector3) + bb.get_center()
+	var sg := signf((p["p0"] as Vector3).z + 1e-4)
+	var sz := bb.size
+	var core := Node3D.new()
+	core.name = "noyau"
+	par.add_child(core)
+	var fs := Vector3(sz.x * 0.86, maxf(0.06, sz.y * 0.5), minf(0.16, maxf(0.06, sz.z * 0.3)))
+	var mf := MeshInstance3D.new()
+	mf.mesh = _box_at(c + Vector3(0.0, sz.y * 0.04, -sg * sz.z * 0.12), fs)
+	mf.material_override = _part_mat(_core_mat(true))
+	core.add_child(mf)
+	var mb := MeshInstance3D.new()
+	mb.mesh = _box_at(c + Vector3(0.0, 0.0, -sg * (sz.z * 0.12 + fs.z * 0.5 + 0.03)), Vector3(sz.x * 0.94, maxf(0.05, sz.y * 0.22), 0.06))
+	mb.material_override = _part_mat(_core_mat(false))
+	core.add_child(mb)
+	p["core"] = core
+
+
+## Boîte de taille size centrée en c, avec les sommets déjà dans le repère du véhicule (le shader des pièces déforme
+## d'après la position du sommet : le maillage ne doit pas être déplacé par son nœud).
+static func _box_at(c: Vector3, size: Vector3) -> ArrayMesh:
+	var bm := BoxMesh.new()
+	bm.size = size
+	var arr := bm.get_mesh_arrays()
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	for i in v.size():
+		v[i] += c
+	arr[Mesh.ARRAY_VERTEX] = v
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return am
+
+
+static var _core_m := {}
+static func _core_mat(foam: bool) -> StandardMaterial3D:
+	if not _core_m.has(foam):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.5, 0.48, 0.43) if foam else Color(0.07, 0.07, 0.075)
+		m.roughness = 0.95 if foam else 0.5
+		m.metallic = 0.0 if foam else 0.7
+		_core_m[foam] = m
+	return _core_m[foam]
 
 
 ## Gros choc sur le capot ou le coffre (gravité sev) : parfois il se déverrouille et s'ouvre en grand (le vent l'arrache
@@ -1970,8 +2028,10 @@ func _drag_sparks(dt: float) -> void:
 		var wp := nd.global_transform * (p["drag"] as Vector3)
 		if wp.y - car.arena.height_at(wp.x, wp.z) > 0.09:
 			continue
+		if car.is_player:
+			Sound.scrape(sp * 0.7)      # le raclement s'entend tant que la pièce touche le sol
 		if randf() < dt * sp * 2.2:
-			Fx.inst.scrape(wp, -lv / sp, sp)
+			Fx.inst.scrape(wp, -lv / sp, sp, true)
 
 
 func _emit(dt: float, t: float) -> void:
