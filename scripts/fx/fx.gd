@@ -231,8 +231,8 @@ func rubber(pos: Vector3, vel: Vector3, big: bool) -> void:
 
 ## Étincelles d'un coin qui frotte contre le mur (walls du jeu web) ; t = direction du
 ## frottement (horizontale), vt = vitesse de glissement (m/s).
-func scrape(pos: Vector3, t: Vector3, vt: float) -> void:
-	spark.emit(Vector3(pos.x, arena.height_at(pos.x, pos.z) + randf_range(0.2, 0.7), pos.z),
+func scrape(pos: Vector3, t: Vector3, vt: float, low := false) -> void:
+	spark.emit(Vector3(pos.x, arena.height_at(pos.x, pos.z) + (randf_range(0.02, 0.12) if low else randf_range(0.2, 0.7)), pos.z),
 		Vector3(t.x * vt * 0.4 + randf_range(-1.0, 1.0), randf_range(1.0, 3.0), t.z * vt * 0.4 + randf_range(-1.0, 1.0)),
 		randf_range(0.2, 0.45), randf_range(0.05, 0.1), 0.0, Color(1.0, 0.7, 0.3, 1.0), 9.8)
 

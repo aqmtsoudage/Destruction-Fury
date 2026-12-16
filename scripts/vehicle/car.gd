@@ -403,6 +403,8 @@ func _build_wheels(t: Dictionary) -> void:
 		for sp_ in spots:
 			var pivot := Node3D.new()
 			pivot.position = Vector3(wx * side + side * sp_.x, wr, sp_.y)
+			pivot.set_meta("x0", side * sp_.x)
+			pivot.set_meta("z0", sp_.y)
 			var spn := Node3D.new()
 			pivot.add_child(spn)
 			var tm := MeshInstance3D.new()
@@ -627,7 +629,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	var max_st := steer_k * 1.2 * (0.62 + 0.38 / (1.0 + spd * 0.035)) * (1.0 - wd_f * 0.45)
 	var tfp: Array = VehicleTypes.TFP
 	var pull: float = ((wd[1] - wd[0]) / 100.0 * 0.06 + (tfp[tf[1]] - tfp[tf[0]]) * 0.04 + (tfp[tf[3]] - tfp[tf[2]]) * 0.02) * minf(1.0, spd / 3.0)
-	delta = steer * max_st + pull
+	delta = steer * max_st + pull + _bent_pull() * minf(1.0, spd / 3.0)
 
 	# ---------------------------------------------------------- adhérence selon le sol
 	var p_f := origin + fw * a
@@ -1001,12 +1003,44 @@ func _wheels_vis(dt: float) -> void:
 		var cam := -float(w["side"]) * (dm - 45.0) / 55.0 * 0.26 if dm > 45.0 else 0.0
 		# Train tordu par les chocs (car_damage.gd) : pincement et carrossage en plus.
 		cam += float(w.get("camb", 0.0))
-		var toe := float(w.get("toe", 0.0))
+		var toe := float(w.get("toe", 0.0)) + _axle_yaw(i < 2)
+		# Roue repoussée par un gros choc (empattement et voie changés de ce côté) et caisse pliée :
+		# le moyeu suit la vrille et la flexion du châssis pour rester dans son passage de roue.
+		var ox := float(w.get("dx", 0.0))
+		var oz := float(w.get("dz", 0.0))
+		if damage:
+			var cd: Vector3 = damage.chassis_at(Vector3(float(w["x"]), wr, float(w["z"])))
+			ox += cd.x
+			oz += cd.z
 		for pivot in w["nodes"]:
 			var p: Node3D = pivot
 			p.position.y = wr + sy
+			p.position.x = float(w["x"]) + float(p.get_meta("x0", 0.0)) + ox
+			p.position.z = float(p.get_meta("z0", w["z"])) + oz
 			p.rotation = Vector3(0.0, (-delta if w["front"] else 0.0) + toe, cam)
 			(p.get_child(0) as Node3D).rotation.x = _wa
+
+
+## Train de travers : une roue reculée plus que l'autre fait braquer tout l'essieu (angle en rad,
+## même sens que le pincement visible des roues).
+func _axle_yaw(front: bool) -> float:
+	var i := 0 if front else 2
+	if wheels.size() < i + 2:
+		return 0.0
+	var dl := float(wheels[i].get("dz", 0.0))
+	var dr := float(wheels[i + 1].get("dz", 0.0))
+	return (dr - dl) / maxf(0.5, 2.0 * wx)
+
+
+## Voiture qui tire d'un côté à cause d'un train tordu (pincement des roues avant, essieu de travers) :
+## l'angle vu sur les roues avant devient un braquage ; un train arrière tordu fait l'inverse, à moitié.
+## Limité à 0,035 rad (environ la moitié de ce que donnent déjà les roues abîmées, wd).
+func _bent_pull() -> float:
+	if wheels.size() < 4:
+		return 0.0
+	var yf := (float(wheels[0].get("toe", 0.0)) + float(wheels[1].get("toe", 0.0))) * 0.5 + _axle_yaw(true)
+	var yr := (float(wheels[2].get("toe", 0.0)) + float(wheels[3].get("toe", 0.0))) * 0.5 + _axle_yaw(false)
+	return clampf(-yf * 0.5 + yr * 0.25, -0.035, 0.035)
 
 
 ## Caisse suspendue (Car.vis du jeu web) : elle plonge au freinage, s'assoit à l'accélération,

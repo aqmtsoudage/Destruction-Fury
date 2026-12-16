@@ -911,6 +911,7 @@ def build(S):
     mm=dict(PA=PA,GL=GL,TR=TR,CH=CH,LH=LH,LT=LT,LO=LO,DK=DK,RB=RB)
     for f in S.get('extras',[]):f(S,mm)
     finish(S,mm)
+    if EXPORT:hid_parts(S,mm)
     cd=bpy.data.cameras.new('c');cd.lens=50;cam=link(bpy.data.objects.new('c',cd));sc.camera=cam
     dist=max(L,3.5)*1.45+2.2;ang=math.radians(S.get('cam',38))
     cam.location=(math.cos(ang)*dist,-math.sin(ang)*dist,S.get('camh',1.55));tgt=Vector((L*.03,0,S.get('tz',.7)))
@@ -1383,6 +1384,83 @@ def idmap(sc):
             sl.material=keys[key][0]
     sc.cycles.filter_width=.01;sc.view_settings.look='None';sc.render.dither_intensity=0.
     os.makedirs(OUT,exist_ok=True);json.dump([[k,*v[1]] for k,v in keys.items()],open(f'{OUT}/idlegend.json','w'))
+
+# ---------------------------------------------------------------- dessous des ouvrants (dégâts) : portes, coffre, passages de roue
+def hid_parts(S,m):
+    """Pièces cachées sous les ouvrants que le jeu découpe dans la caisse (car_damage.gd _cut_panels, buildV du jeu web),
+    exportées en groupes 'hid' (props dans S['hidp']) et montrées seulement quand l'ouvrant bouge ou part :
+    - dinL<i> / dinR<i> : tôle intérieure et garniture de chaque porte (accoudoir, poignée, bac, haut-parleur), 4,5 à 7 cm
+      sous la peau ; elles suivent la porte qui baille, bat ou tombe (s = côté, z0, z1 = étendue de la porte, comme le jeu) ;
+    - tub : bac du coffre (moquette, parois, puits de roue de secours), sous le couvercle des berlines et coupés (tz du jeu) ;
+    - archL / archR : structure sous l'aile avant (coque de passage de roue, tablier, tour d'amortisseur, longeron)."""
+    L=S['L'];W=S['W'];F=S['F'];DK=m['DK']
+    BR=M('bare',(.2,.19,.18),.55,.5);DC=M('dcard',(.045,.043,.041),0,.75);CP=M('carpet',(.03,.029,.028),0,.95)
+    hp=S['hidp']={}
+    belt0=F['belt'](.5);belt1=F['belt'](.85);bot=F['bot'](.5)
+    def side(x,z,sd):
+        y=rside(S,x,z,sd);return y if y is not None and y>W*.25 else W/2-.04
+    def slab(name,xs,hs,yin,th,mat,sd):
+        """plaque épaisse (th) qui suit la tôle : yin(x,h) = distance au plan médian de sa face extérieure"""
+        n,k=len(xs),len(hs);V=[];Fc=[]
+        for t in(0,1):
+            for h in hs:
+                for x in xs:V.append((x,sd*(yin(x,h)-t*th),h))
+        a=lambda t,i,j:t*n*k+j*n+i
+        for j in range(k-1):
+            for i in range(n-1):Fc+=[(a(0,i,j),a(0,i+1,j),a(0,i+1,j+1),a(0,i,j+1)),(a(1,i,j),a(1,i,j+1),a(1,i+1,j+1),a(1,i+1,j))]
+        for i in range(n-1):Fc+=[(a(0,i,0),a(1,i,0),a(1,i+1,0),a(0,i+1,0)),(a(0,i,k-1),a(0,i+1,k-1),a(1,i+1,k-1),a(1,i,k-1))]
+        for j in range(k-1):Fc+=[(a(0,0,j),a(0,0,j+1),a(1,0,j+1),a(1,0,j)),(a(0,n-1,j),a(1,n-1,j),a(1,n-1,j+1),a(0,n-1,j+1))]
+        return solid(name,V,Fc,mat,False)
+    # portes : mêmes étendues que le jeu (coutures seams, ou bord de vitre side s'il n'y a qu'une couture)
+    sm=sorted(ux(S,u) for u in S.get('seams',[]));sw=[[ux(S,a),ux(S,b)] for a,b in S.get('side',[])]
+    doors=[[sm[i],sm[i+1]] for i in range(len(sm)-1)]
+    if len(sm)==1:
+        s0=sm[0];r=next((r for r in sw if r[0]>=s0-.08),None)
+        doors=[[s0,min(L/2-.3,r[1]+.05)]] if r else ([[sw[-1][0]-.05,s0]] if sw else [])
+    for i,(z0,z1) in enumerate(doors):
+        if z1-z0<.4:continue
+        for sd in(1,-1):
+            nm='din%s%d'%('L' if sd>0 else 'R',i);hp[nm]=dict(s=sd,z0=round(z0,4),z1=round(z1,4))
+            h0,h1=bot+.13,belt0-.04;xs=list(np.linspace(z0+.05,z1-.05,9));hs=list(np.linspace(h0,h1,7))
+            ys={(round(x,4),round(h,4)):side(x,h,sd) for x in xs for h in hs}
+            slab(nm,xs,hs,lambda x,h:ys[(round(x,4),round(h,4))]-.045,.02,BR,sd)
+            # garniture : un peu plus petite, contre la tôle côté habitacle
+            xs2=list(np.linspace(z0+.1,z1-.1,7));hs2=list(np.linspace(h0+.05,h1-.03,5))
+            slab(nm,xs2,hs2,lambda x,h:side(x,h,sd)-.065,.018,DC,sd)
+            xm=(z0+z1)/2;hm=h0+(h1-h0)*.58;ym=side(xm,hm,sd)-.083
+            box(nm,min(.45,(z1-z0)*.5),.07,.06,(xm-.04,sd*(ym-.03),hm),DC,.015)                    # accoudoir
+            box(nm,.12,.03,.04,(z1-.2,sd*(ym-.005),hm+.12),DK,.008)                                     # poignée
+            box(nm,min(.5,(z1-z0)*.55),.05,.12,(xm,sd*(ym-.02),h0+.12),DC,.01)                        # bac de porte
+            cyl(nm,.07,.03,(z0+.22,sd*(ym-.005),h0+.16),(math.pi/2,0,0),DK,16)                         # haut-parleur
+    # coffre (berlines et coupés : couvercle découpé par le jeu, tz)
+    scr=sorted(S.get('screens',[]),key=lambda ab:ab[0]);rr=scr[0] if len(scr)>1 and scr[0][1]<.5 else None
+    if rr and S['id'] in('rc','sd'):
+        tz0=ux(S,rr[0]);x0,x1=-L/2+.26,tz0-.12;yb=belt0-.42;yt=belt0-.06;xm=(x0+x1)/2;hw=side(xm,belt0-.2,1)-.1;hp['tub']={}
+        box('tub',x1-x0,2*hw,.02,(xm,0,yb),CP,.004)
+        for sd in(1,-1):box('tub',x1-x0,.02,yt-yb,(xm,sd*hw,(yb+yt)/2),BR,.004)
+        box('tub',.02,2*hw,yt-yb,(x0,0,(yb+yt)/2),BR,.004);box('tub',.02,2*hw,yt-yb,(x1,0,(yb+yt)/2),DK,.004)
+        cyl('tub',min(.27,hw*.6,(x1-x0)*.4),.1,(xm-.05,0,yb-.05),(0,0,0),DK,24)
+    # structure sous les ailes avant (voitures à capot, ailes découpées par le jeu)
+    if S.get('hood_ok',True) and doors and S['id'] not in('tr','dp','bs','ct','mx'):
+        zr=max(d[1] for d in doors)+.05;zf=L/2-.3
+        if zf-zr>.4:
+            xf=S['xf'];wy=S['wy'];wr=S['wr'];ww=S['ww']
+            for sd in(1,-1):
+                nm='arch%s'%('L' if sd>0 else 'R');hp[nm]=dict(s=sd)
+                yi=wy-ww/2-.05;yo=min(wy+ww/2-.01,W/2-.07);R=wr+.06;th=np.linspace(-.15,math.pi+.15,17)
+                V=[];Fc=[]
+                for t in th:
+                    for rr2 in(R,R+.012):
+                        for y in(yi,yo):V.append((xf+rr2*math.cos(t),sd*y,wr+rr2*math.sin(t)))
+                for i in range(len(th)-1):
+                    a=i*4;b=a+4
+                    Fc+=[(a,b,b+1,a+1),(a+2,a+3,b+3,b+2),(a,a+2,b+2,b),(a+1,b+1,b+3,a+3)]
+                solid(nm,V,Fc,DK,True)                                                                     # coque de passage de roue
+                ya=yi-.03;box(nm,zf-zr+.1,.015,max(.1,belt1-.06-(wr+.04)),((zr+zf)/2,sd*ya,(wr+.04+belt1-.06)/2),BR,.004)   # tablier
+                cyl(nm,.085,max(.1,belt1-.1-(wr+.2)),(xf-.03,sd*(ya-.1),(wr+.2+belt1-.1)/2),(0,0,0),BR,16)               # tour d'amortisseur
+                cyl(nm,.055,max(.1,belt1-.1-(wr+.2))*.9,(xf-.03,sd*(ya-.1),(wr+.2+belt1-.1)/2),(0,0,0),DK,12)
+                box(nm,L/2-.28-(xf-.35),.09,.12,((L/2-.28+xf-.35)/2,sd*(ya-.2),wr+.02),BR,.008)              # longeron
+
 VIEWDEF={'q':(35,18,1.9),'s':(90,5,1.7),'f':(0,8,1.7),'r':(180,8,1.7),'rq':(145,18,1.9),'t':(90,80,1.6),'qh':(35,38,1.9),'sq':(35,6,1.7),'fq2':(-35,18,1.9),'rq2':(-145,18,1.9),'qc':(30,10,1.1)}
 def render(sc,cam,tgt,dist,name,views=None,L=4.5,ctr=None):
     views=views or os.environ.get('VIEWS','q,s,rq').split(',');files=[]
@@ -7633,6 +7711,12 @@ def export(S,vid):
                 g='paint' if mn=='paint' else 'glass' if mn=='glass' else 'cargo' if mn=='box' else 'btrim'
                 G('def',g,g).add(*subset(P,N,UV,T,sel))
             continue
+        if base.startswith('din') or base in('tub','archL','archR'):
+            P,N,UV,T,FM,FC=odata(o,dg,30,False)
+            for mi,mn in enumerate(mats):
+                sel=FM==mi
+                if sel.any():G('hid',base,MATK.get(mn,mn),dict(S.get('hidp',{}).get(base,{}))).add(*subset(P,N,UV,T,sel))
+            continue
         lamp=(base in('lamp','hl','tl','rlamp') or base in S.get('lampx',())) and mats[0] in('lamp','tail')   # lampx : noms d'objets supplémentaires qui sont des feux (propre à un véhicule)
         P,N,UV,T,FM,FC=odata(o,dg,20 if base=='cargo' else 30,lamp)
         if not len(T):continue
@@ -7664,7 +7748,7 @@ def export(S,vid):
     for g in allg:
         for P,T in zip(g.P,g.T):pass
         Pc=np.concatenate(g.P);Tc=np.concatenate(g.T)
-        if g.kind=='light':continue
+        if g.kind in('light','hid'):continue
         VV.append(Pc);TT.append(Tc+off);off+=len(Pc)
     # wheels as occluders (game coords: x lateral, y up, z forward)
     wr,ww,wy=S['wr'],S['ww'],S['wy'];seg=20;dgw=GAME[vid].get('dual')
@@ -7685,7 +7769,8 @@ def export(S,vid):
     t0=time.time()
     for g in allg:
         P=np.concatenate(g.P);N=np.concatenate(g.N);N=N/np.maximum(1e-9,np.linalg.norm(N,axis=1,keepdims=True));occ=np.zeros(len(P))
-        if g.kind!='light':
+        if g.kind=='hid':occ[:]=.12
+        elif g.kind!='light':
             for i in range(len(P)):
                 n=N[i];a=np.array([1.,0,0]) if abs(n[0])<.9 else np.array([0,1.,0]);t1=np.cross(n,a);t1/=np.linalg.norm(t1);t2=np.cross(n,t1)
                 D=HS[:,0:1]*t1+HS[:,1:2]*t2+HS[:,2:3]*n;o=Vc(P[i]+n*.006);acc=0.
