@@ -14,12 +14,36 @@ extends Node3D
 const WALL_H := 1.0         # hauteur du mur au-dessus du virage relevé (m)
 const WALL_COL_H := 6.0     # hauteur du mur invisible qui retient les voitures qui sautent (m)
 
-const FILES := ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking", "city"]
-const TITLES := ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking", "City"]
-enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING, CITY }
+const FILES := ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking", "city", "mais"]
+const TITLES := ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking", "City", "Champ de maïs"]
+enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING, CITY, MAIS }
 ## Arènes proposées dans les menus. Le Stade XL (4) a été supprimé : son numéro reste réservé
 ## pour ne pas décaler les autres (sauvegardes, multijoueur).
-const KINDS := [STADE, CLAIRIERE, SKATEPARK, DOME, CASSE, PARKING, CITY]
+const KINDS := [STADE, CLAIRIERE, SKATEPARK, DOME, CASSE, PARKING, CITY, MAIS]
+
+## Zones de maïs du Champ de maïs (mêmes valeurs que tools/gen_arenas.py) :
+## [centre x, centre z, demi-largeur x, demi-largeur z].
+const CORN := [[-30.0, 0.0, 9.0, 14.0], [30.0, 0.0, 9.0, 14.0], [0.0, 20.0, 12.0, 6.0], [0.0, -20.0, 12.0, 6.0],
+	[-72.0, 42.0, 12.0, 9.0], [72.0, 42.0, 12.0, 9.0], [-72.0, -42.0, 12.0, 9.0], [72.0, -42.0, 12.0, 9.0]]
+
+
+## Distance (m, négative dedans) au bord de la zone de maïs i : un carré arrondi dont le bord ondule
+## (somme de sinus). Même formule que corn_edge de tools/gen_arenas.py.
+static func corn_edge(i: int, x: float, z: float) -> float:
+	var c: Array = CORN[i]
+	var u: float = (x - c[0]) / c[2]
+	var v: float = (z - c[1]) / c[3]
+	var th := atan2(v, u)
+	var r := pow(u * u * u * u + v * v * v * v, 0.25)
+	var ph := i * 2.39 + 0.7
+	var R := 0.95 + 0.11 * sin(3.0 * th + ph) + 0.06 * sin(5.0 * th + 2.0 * ph) + 0.03 * sin(8.0 * th + 3.0 * ph)
+	return (r / R - 1.0) * minf(c[2], c[3])
+
+
+## Décalage en z (m) des rangs de la zone i à l'abscisse x : les rangs serpentent.
+static func corn_row(i: int, x: float) -> float:
+	var ph := i * 2.39 + 0.7
+	return 0.9 * sin(x * 0.11 + ph) + 0.4 * sin(x * 0.27 + 2.0 * ph)
 
 ## Ponts du Skatepark (mêmes valeurs que tools/gen_arenas.py) : axe, décalage, centre, hauteur du
 ## tablier H, demi-largeur w2, talus sw, demi-longueur du tablier dl, piles.
@@ -49,6 +73,8 @@ var kind := STADE
 var bridges: Array = []
 ## Obstacles fixes que l'IA contourne (Casse auto, Parking) : Vector3(x, z, rayon).
 var obstacles: Array[Vector3] = []
+## Maïs du Champ de maïs (null ailleurs).
+var corn: ArenaCorn
 var decor: ArenaDecor
 var ground_mat: ShaderMaterial
 var props: ArenaProps
@@ -79,6 +105,9 @@ func _ready() -> void:
 		_build_bridges()
 	if kind == CASSE:
 		_build_stacks()
+	if kind == MAIS:
+		corn = ArenaCorn.new(self)
+		add_child(corn)
 	decor = ArenaDecor.new(self)
 	add_child(decor)
 	props = ArenaProps.new(self)
@@ -136,6 +165,8 @@ func scorch(pos: Vector3, r: float) -> void:
 func clear_marks() -> void:
 	if marks:
 		marks.clear()
+	if corn:
+		corn.reset()
 
 
 ## Hauteur du sol sous un objet à l'altitude y : au Skatepark, le tablier d'un pont compte si
@@ -320,6 +351,9 @@ func _build_wall() -> void:
 	# Couleurs linéaires du jeu web (C3(0xb12a1d) et C3(0xd9d4c8)).
 	var red := Color.hex(0xb12a1dff).srgb_to_linear()
 	var white := Color.hex(0xd9d4c8ff).srgb_to_linear()
+	if kind == MAIS:        # barrières de fête agricole vertes et blanches
+		red = Color.hex(0x2f5a2aff).srgb_to_linear()
+		white = Color.hex(0xe8e6e0ff).srgb_to_linear()
 	if kind == CITY:        # barrières de ville grises et blanches
 		red = Color.hex(0x7f8488ff).srgb_to_linear()
 		white = Color.hex(0xe8e6e0ff).srgb_to_linear()

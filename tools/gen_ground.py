@@ -29,7 +29,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gen_arenas import ArenaDef, smooth, lerp, vnoise, fbm, HR, _hash  # noqa: E402
+from gen_arenas import ArenaDef, smooth, lerp, vnoise, fbm, HR, _hash, corn_edge, corn_row  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "arenas" / "ground"
@@ -543,7 +543,7 @@ class Ground:
                 stroke(gx, [(pts, False)], lw, (236, 230, 214), .85, dash=(2 * GS, 1.6 * GS), clip=clip)
 
         # -- Stade : ovale relevé (double ligne jaune au pied, pointillés au milieu, ligne blanche au mur)
-        if not A.A2 and not A.SK and not A.DIRT:
+        if not A.A2 and not A.SK and not A.DIRT and not A.A8:
             CX, CZ, AR = A.AX - A.AR, A.AZ - A.AR, A.AR
             pts = []
             for q in range(4):
@@ -669,6 +669,29 @@ class Ground:
                     bars.append(([P(o, s * (hz + 1.5)), P(o, s * (A.AZ - 1.5))], False))
                     bars.append(([P(s * (hx + 1.5), o), P(s * (A.AX - 1.5), o)], False))
             stroke(gx, bars, .5 * GS, (236, 230, 214), .85)
+
+        # -- Champ de maïs : sillons (un rang tous les 0,75 m, le long de x, qui serpentent) dans les
+        #    zones plantées, coupés au bord ondulé de la zone
+        if A.A8:
+            for i, zone in enumerate(A.CORN):
+                cx, cz, hx, hz = zone
+                rows = []
+                xs = np.arange(cx - hx * 1.25, cx + hx * 1.25, .5)
+                dz = corn_row(i, xs)
+                z = cz - hz * 1.25 + .375
+                while z < cz + hz * 1.25:
+                    inside = corn_edge(i, zone, xs, z + dz) < 0
+                    run = []
+                    for k in range(len(xs) + 1):
+                        if k < len(xs) and inside[k]:
+                            run.append(((xs[k] + OX) * GS, (z + dz[k] + OZ) * GS))
+                        else:
+                            if len(run) > 1:
+                                rows.append((run, False))
+                            run = []
+                    z += .75
+                stroke(gx, rows, .28 * GS, (52, 38, 24), .55)
+                stroke(bx, rows, .28 * GS, 40, .6)
 
         # -- goudron (tarFn) à 4 px/m, aux centres des pixels
         sh, sw = rough.shape
@@ -879,7 +902,7 @@ def save(arr, path, mode):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     args = [a for a in sys.argv[1:]]
-    arenas = [int(a) for a in args if a.isdigit()] or [0, 1, 2, 3, 5, 6, 7]
+    arenas = [int(a) for a in args if a.isdigit()] or [0, 1, 2, 3, 5, 6, 7, 8]
     for arn in arenas:
         g = Ground(arn)
         print(g.A.name, g.GW, "x", g.GH, "px")

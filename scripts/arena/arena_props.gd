@@ -15,6 +15,21 @@ const BURST_SPEED := 9.0
 ## en cylindre ; pièces : ["b", largeur, hauteur, profondeur, x, y, z, couleur] (boîte) ou
 ## ["c", rayon, hauteur, 0, x, y, z, couleur] (cylindre), y compté depuis le sol.
 const FURN := {
+	# Champ de maïs ("h" : cylindre couché le long de x).
+	"rbale": {"h": Vector3(0.65, 0.6, 0.6), "m": 120.0, "r": 0.8, "cyl": false, "parts": [
+		["h", 0.6, 1.3, 0.0, 0.0, 0.6, 0.0, 0xc9a24e], ["h", 0.605, 0.06, 0.0, 0.3, 0.6, 0.0, 0x6b4a22],
+		["h", 0.605, 0.06, 0.0, -0.3, 0.6, 0.0, 0x6b4a22]]},
+	"barrel": {"h": Vector3(0.3, 0.45, 0.3), "m": 20.0, "r": 0.32, "cyl": true, "parts": [
+		["c", 0.3, 0.9, 0.0, 0.0, 0.45, 0.0, 0x2f5f9a], ["c", 0.31, 0.05, 0.0, 0.0, 0.25, 0.0, 0x333333],
+		["c", 0.31, 0.05, 0.0, 0.0, 0.65, 0.0, 0x333333]]},
+	"crate": {"h": Vector3(0.4, 0.4, 0.4), "m": 15.0, "r": 0.45, "cyl": false, "parts": [
+		["b", 0.8, 0.8, 0.8, 0.0, 0.4, 0.0, 0xa87a46], ["b", 0.82, 0.1, 0.82, 0.0, 0.4, 0.0, 0x7a5430]]},
+	"scarecrow": {"h": Vector3(0.12, 0.95, 0.12), "m": 8.0, "r": 0.5, "cyl": true, "parts": [
+		["b", 0.08, 1.9, 0.08, 0.0, 0.95, 0.0, 0x6b4a22], ["b", 1.1, 0.07, 0.07, 0.0, 1.45, 0.0, 0x6b4a22],
+		["b", 0.5, 0.55, 0.22, 0.0, 1.3, 0.0, 0x8a2f24], ["b", 0.24, 0.26, 0.22, 0.0, 1.72, 0.0, 0xd8c08a],
+		["c", 0.22, 0.04, 0.0, 0.0, 1.86, 0.0, 0x4a3a22], ["c", 0.11, 0.14, 0.0, 0.0, 1.94, 0.0, 0x4a3a22]]},
+	"pumpkin": {"h": Vector3(0.28, 0.2, 0.28), "m": 6.0, "r": 0.3, "cyl": true, "parts": [
+		["c", 0.28, 0.36, 0.0, 0.0, 0.2, 0.0, 0xe0741c], ["c", 0.03, 0.1, 0.0, 0.0, 0.42, 0.0, 0x3d5a22]]},
 	"bench": {"h": Vector3(0.8, 0.42, 0.28), "m": 35.0, "r": 0.85, "cyl": false, "parts": [
 		["b", 1.6, 0.06, 0.45, 0.0, 0.44, 0.03, 0x8a5a2b], ["b", 1.6, 0.34, 0.05, 0.0, 0.67, -0.22, 0x8a5a2b],
 		["b", 0.06, 0.42, 0.45, 0.65, 0.21, 0.03, 0x1f3a2a], ["b", 0.06, 0.42, 0.45, -0.65, 0.21, 0.03, 0x1f3a2a]]},
@@ -191,10 +206,11 @@ static func _make_furn(fu: Dictionary) -> Array:
 		var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 		var col := Color.hex((int(p[7]) << 8) | 0xff).srgb_to_linear()
+		var rot := Basis(Vector3.BACK, PI * 0.5) if p[0] == "h" else Basis()
 		for i in idx:
 			st.set_color(col)
-			st.set_normal(nrm[i])
-			st.add_vertex(v[i] + Vector3(p[4], p[5] - h.y, p[6]))
+			st.set_normal(rot * nrm[i])
+			st.add_vertex(rot * v[i] + Vector3(p[4], p[5] - h.y, p[6]))
 	var shape: Shape3D
 	if fu["cyl"]:
 		var cy := CylinderShape3D.new()
@@ -280,7 +296,33 @@ func _placements() -> Array:
 	var L: Array = []
 	var kind := arena.kind
 	var AS := 1.6 if kind == Arena.STADE_XL else 1.0
-	var ramps := [[12.0, -44.0, 1.0], [-12.0, 44.0, -1.0]] if kind == Arena.SKATEPARK else [[-34.0, 0.0, 1.0], [34.0, 0.0, -1.0]] if kind == Arena.PARKING else [[-39.0, -3.4, 1.0], [39.0, 3.4, -1.0]] if kind == Arena.CASSE else [[-46.0 * AS, -4.0 * AS, 1.0], [46.0 * AS, 4.0 * AS, -1.0]]
+	var ramps := [[12.0, -44.0, 1.0], [-12.0, 44.0, -1.0]] if kind == Arena.SKATEPARK else [[-34.0, 0.0, 1.0], [34.0, 0.0, -1.0]] if kind == Arena.PARKING else [[-39.0, -3.4, 1.0], [39.0, 3.4, -1.0]] if kind == Arena.CASSE else [[-57.96, -5.04, 1.0], [57.96, 5.04, -1.0]] if kind == Arena.MAIS else [[-46.0 * AS, -4.0 * AS, 1.0], [46.0 * AS, 4.0 * AS, -1.0]]
+	if kind == Arena.MAIS:
+		# Bottes de paille le long des tremplins, rondes au centre, murets de bottes, fûts,
+		# caisses, épouvantails dans le maïs et citrouilles au bord.
+		for r in ramps:
+			for sd in [-1.0, 1.0]:
+				for k in 3:
+					L.append(["bale", r[0] - r[2] * (5.2 - k * 1.7), r[1] + sd * 4.3, 0.0])
+		for sx in [-1.0, 1.0]:
+			for k in 3:
+				L.append(["rbale", sx * 46.0, (k - 1) * 1.4, 0.0])
+			L.append(["rbale", sx * 10.0, sx * 6.0, 0.6])
+			L.append(["rbale", -sx * 8.0, sx * 8.0, -0.4])
+			for k in 7:
+				L.append(["bale", (k - 3) * 1.0, sx * 32.0, 0.0])
+			for sz in [-1.0, 1.0]:
+				L.append(["barrel", sx * 58.0, sz * 28.0, 0.0])
+				L.append(["barrel", sx * 58.8, sz * 28.6, 0.0])
+				L.append(["barrel", sx * 57.4, sz * 28.9, 0.0])
+			for k in 3:
+				L.append(["crate", sx * (20.0 + k * 1.0), sx * 48.0, 0.0])
+			L.append(["crate", sx * 20.5, sx * 47.0, 0.3])
+			for k in 5:
+				L.append(["pumpkin", sx * 19.5, -10.0 + k * 5.0, 0.0])
+		for c in Arena.CORN:
+			L.append(["scarecrow", c[0], c[1], 0.3])
+		return L
 	if kind == Arena.CITY:
 		# Potelets le long de la place, bancs et poubelles, deux terrasses de café.
 		for sz in [-1.0, 1.0]:
