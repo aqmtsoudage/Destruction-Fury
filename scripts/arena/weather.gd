@@ -443,10 +443,10 @@ func icon_text() -> String:
 	return {"clear": "Soleil", "cloudy": "Couvert", "rain": "Pluie", "storm": "Orage", "fog": "Brouillard"}[kind]
 
 
-## Le jeu web ne fait pas évoluer la météo dans le garage.
+## Le jeu web ne fait pas évoluer la météo dans le garage (ici : tant que le véhicule du joueur est montré).
 func _in_garage() -> bool:
 	var m: Object = get_parent().get("menu")
-	return m != null and is_instance_valid(m) and str(m.get("screen")) == "garage"
+	return m != null and is_instance_valid(m) and m.has_method("shows_car") and bool(m.call("shows_car"))
 
 
 func _process(dt: float) -> void:
