@@ -261,6 +261,10 @@ class Hull:
             uh=[(ysh-.012,zs+ef*max(zhs-zs,.01)+.6*hf(dn,1.)),(yh*f1,zh(f1))]+[(yh*u,zh(u)) for u in s.hoodu]
             nt=len(s.hoodu)-2;ya=ug[3][0]
             ug=ug[:4]+[(ya*(1-k/nt),zt-cr*(ya*(1-k/nt)/yr)**2) for k in range(1,nt+1)]
+        if s.S.get('ugr') is not None:      # ugr : arrondi de l'arête de toit (fraction des deux côtés de l'angle remplacée par un arc) ; deux points ajoutés dans les deux gabarits
+            T_=s.S['ugr'];f=max(.03,float(np.interp(x,[a[0] for a in T_],[a[1] for a in T_])) if isinstance(T_,list) else float(T_));lp=lambda p,q,t:(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t)
+            c=ug[2];pa=lp(c,ug[1],f);pb=lp(c,ug[3],f);pm=(.25*pa[0]+.5*c[0]+.25*pb[0],.25*pa[1]+.5*c[1]+.25*pb[1])
+            ug=ug[:2]+[pa,pm,pb]+ug[3:];uh=uh[:2]+[lp(uh[1],uh[2],.67),uh[2],lp(uh[2],uh[3],.33)]+uh[3:]
         for k_,(a,b) in enumerate(zip(uh,ug)):
             gk=max(float(s.gblend(x)),1-float(sstep((x-float(s.wssw(abs(b[0]))))/s.gcow))) if (wsf and s.wssw is not None) else g      # raccord par point : le pied du pare-brise recule vers les montants
             if wgf>0 and k_<3:gk=gk+wgf*(1-gk)   # angle bas du vitrage, bord haut du vitrage, haut du cadre : toujours le gabarit de la cabine
@@ -1359,7 +1363,7 @@ def cut(o,cutter):
     bpy.context.view_layer.objects.active=o;bpy.ops.object.modifier_apply(modifier='cut');bpy.data.objects.remove(cutter)
 
 # ---------------------------------------------------------------- intérieur, échappements, rendu
-EXH={'rc':('x',-2.33,.41,.33),'sd':('x',-2.55,.52,.30),'ht':('r',.48,.322,2),'wg':('r',-.55,.28,1),'x4':('r',.60,.46,1),'jp':('x',-1.85,-.50,.42),'rd':('x',-2.11,-.56,.34),'pk':('r',-.45,.50,1),
+EXH={'rc':('x',-2.33,.41,.33),'sd':('x',-2.55,.52,.30),'ht':('r',.46,.272,2),'wg':('r',-.55,.28,1),'x4':('r',.60,.46,1),'jp':('x',-1.85,-.50,.42),'rd':('x',-2.11,-.56,.34),'pk':('r',-.45,.50,1),
  'tr':('x',-.2,-.62,.55),'dp':('x',.36,-.78,.56),'tw':('x',-.62,-.80,.42),'bs':('r',.85,.38,1),'mv':('x',-2.55,.64,.31),'ml':('x',-.70,.88,.33),'ct':('x',.41,-.88,.64),'sp':('x',-2.12,0.,.318),'mk':('x',-2.12,.58,.36),'mx':('x',2.19,.55,3.30),
  'cy':('x',-2.53,.575,.305),'rv':('x',-2.60,.75,.405),'tg':('x',-2.45,-.45,.40),'x3':('x',-2.50,.40,.455),'rr':('x',-2.40,-.55,.40),'dt':('x',-2.10,-.55,.33),'mu':None,'my':None}
 def interior(S,m):
@@ -2813,27 +2817,59 @@ def emblem_ring(S,pos,nrm,R=.05,t=.005):
     Mx=Matrix.Translation(Vector(pos)+n*.001)@Matrix(((n.x,y.x,z.x,0),(n.y,y.y,z.y,0),(n.z,y.z,z.z,0),(0,0,0,1)))
     for o in obs:o.data.transform(Mx);o.data.update()
     return obs
-HT_POCHE=[(.36,0.),(.385,.060),(.41,.112),(.44,.117),(.50,.117),(.55,.117),(.60,.120),(.63,.118),(.645,.108),(.655,0.)]
+HT_BP=[(0,0.),(.1,.004),(.2,.008),(.3,.012),(.4,.017),(.5,.028),(.6,.041),(.65,.047),(.70,.058),(.73,.070),(.75,.090),(.77,.118),(.79,.160),(.80,.20),(.81,.25),(.82,.28),(.86,.30)]   # vue de dessus du dessin the-blueprints 7558 : retrait de la face arrière selon |y|
+HT_BW=[(.18,.77),(.22,.79),(.26,.80),(.30,.812),(.35,.818),(.40,.83),(.45,.836),(.50,.842),(.55,.85),(.60,.856),(.65,.862),(.70,.868)]   # vue arrière 7558 : demi-largeur du pare-chocs selon z
+HT_BV=[(.16,.18),(.20,.12),(.24,.095),(.28,.085),(.30,.06),(.32,.04),(.34,.023),(.37,.017),(.40,.012),(.45,.005),(.48,0.)]          # profil 7558 : bas fuyant du pare-chocs
+def ht_bw(z):return float(np.interp(z,[a for a,b in HT_BW],[b for a,b in HT_BW]))
+def ht_bumper_t(y,z):
+    """retrait (m, vers l'avant) de la face arrière du pare-chocs R32 au point (y,z), compté depuis la queue, d'après le dessin the-blueprints 7558 :
+    plan presque droit au centre et coins serrés (HT_BP), mis à l'échelle de la demi-largeur du pare-chocs à cette hauteur (HT_BW, bas rétréci),
+    bas fuyant (HT_BV), épaule haute de rayon 6 cm sous le hayon, creux de plaque de 12 mm"""
+    ip=lambda T,u:float(np.interp(u,[a for a,b in T],[b for a,b in T]))
+    P=ip(HT_BP,abs(y)*.868/ip(HT_BW,z))
+    V=(.06-math.sqrt(max(0.,.0036-(z-.60)**2)) if z<.66 else .06) if z>.60 else ip(HT_BV,z)
+    pk=.012*(1-float(sstep((abs(y)-.285)/.03)))*float(sstep((z-.392)/.025))*(1-float(sstep((z-.548)/.025)))
+    return P+V+pk
 def hullfix_ht(body):
-    """poche de plaque du pare-chocs arrière R32 : le plan de profil donne l'axe du véhicule, où la face arrière est en retrait de 6 à 9 cm entre z .40 et .64
-    (replat du pare-chocs au-dessus) ; la silhouette garde les coins du pare-chocs à la cote hors tout. La zone est découpée exactement aux altitudes du profil
-    de poche et aux largeurs de ses flancs (plans de coupe), puis chaque sommet est ramené sur le fond par un fondu lisse en y : pas de seuil, donc pas de pli"""
-    L=4.176;xe=-L/2;W_=.19;zz=np.array([a for a,b in HT_POCHE]);dd=np.array([b for a,b in HT_POCHE])
+    """face arrière du pare-chocs R32 : la loft sort avec une face plate et des angles vifs ; chaque sommet des 42 derniers cm situé, en plan, hors du
+    contour cible ht_bumper_t à sa hauteur est projeté sur ce contour (les sommets déjà en dedans ne bougent pas) ; au-dessus de z .60 l'épaule rejoint le pied du hayon et des feux.
+    Des coupes aux bords du creux de plaque (z et y) gardent un fond net après subdivision"""
+    L=4.176;xe=-L/2;k=.02
     bm=bmesh.new();bm.from_mesh(body.data)
     def reg():
-        fs=[f for f in bm.faces if f.calc_center_median().x<xe+W_ and .33<f.calc_center_median().z<.69 and abs(f.calc_center_median().y)<.62]
+        fs=[f for f in bm.faces if f.calc_center_median().x<xe+.06 and .36<f.calc_center_median().z<.59 and abs(f.calc_center_median().y)<.36]
         es=list({e for f in fs for e in f.edges});vs=list({v for f in fs for v in f.verts});return vs+es+fs
-    for z in(.385,.41,.44,.50,.55,.60,.63,.645,.655):bmesh.ops.bisect_plane(bm,geom=reg(),dist=1e-5,plane_co=(0,0,z),plane_no=(0,0,1))
-    for y in(.28,.34,.40,.46,.52):
+    for z in(.392,.41,.53,.548):bmesh.ops.bisect_plane(bm,geom=reg(),dist=1e-5,plane_co=(0,0,z),plane_no=(0,0,1))
+    for y in(.255,.285,.315):
         for sg in(1,-1):bmesh.ops.bisect_plane(bm,geom=reg(),dist=1e-5,plane_co=(0,sg*y,0),plane_no=(0,1,0))
     bm.to_mesh(body.data);bm.free()
+    yb=np.arange(0.,.95,.05);xa=np.full(len(yb),np.nan)      # pied du hayon et des feux (z .71-.76) : l'épaule du pare-chocs le rejoint sans marche
     for v in body.data.vertices:
         x,y,z=v.co
-        if x>xe+W_ or z<.36 or z>.655:continue
-        d=float(np.interp(z,zz,dd));w=1-float(sstep((abs(y)-.34)/.12))
-        if d>0 and w>0:v.co.x=x+w*(xe+d-x)      # fond plat : fondu lisse entre la face d'origine et le fond de la poche
+        if .71<z<.76 and x-xe<.40:
+            i=int(round(abs(y)/.05))
+            if i<len(yb):xa[i]=x if np.isnan(xa[i]) else min(xa[i],x)
+    ok=~np.isnan(xa);xa=np.interp(yb,yb[ok],xa[ok])
+    zb=np.arange(.14,.74,.02);hz=np.zeros(len(zb))      # demi-largeur de la caisse juste devant le pare-chocs (t .30-.42) : le contour cible y raccorde le flanc sans marche
+    for v in body.data.vertices:
+        x,y,z=v.co
+        if .30<x-xe<.42 and zb[0]-.01<z<zb[-1]+.01:i=int(round((z-zb[0])/.02));hz[i]=max(hz[i],abs(y))
+    ok=hz>0;hz=np.interp(zb,zb[ok],hz[ok])
+    yy=np.linspace(0.,.868,88)
+    for v in body.data.vertices:      # en plan, chaque sommet hors du contour cible (à sa hauteur) est projeté sur le point le plus proche du contour : coins arrondis sans pli
+        x,y,z=v.co;t=x-xe;ay=abs(y)
+        if t>.42 or z>.71:continue
+        hw=float(np.interp(z,zb,hz));ys=yy*hw/.868
+        ts=np.minimum([ht_bumper_t(q*.868/hw*ht_bw(z)/.868,z) for q in ys],.30)
+        if z>.60:ts=np.minimum(ts,np.interp(ys,yb,xa)-xe)
+        f=float(np.interp(ay,ys,ts))
+        if ay<=ys[-1] and t>=f:continue
+        if ay>ys[-1]:continue
+        a=np.stack([ts[:-1],ys[:-1]],1);b=np.stack([ts[1:],ys[1:]],1);pq=np.array([t,ay]);ab=b-a
+        u=np.clip(((pq-a)*ab).sum(1)/np.maximum((ab*ab).sum(1),1e-12),0,1);c=a+ab*u[:,None];i=int(np.argmin(((c-pq)**2).sum(1)))
+        v.co.x=xe+c[i,0];v.co.y=math.copysign(c[i,1],y)
     body.data.update()
-    for q in body.data.polygons:     # le plan classe en noir tout le bas de la face arrière : sur la photo seul le dessous l'est (la poche et la lèvre du pare-chocs sont couleur carrosserie)
+    for q in body.data.polygons:     # le plan classe en noir tout le bas de la face arrière : sur la photo seul le dessous l'est
         if q.material_index==2 and q.center.x<xe+.30 and q.center.z>.19 and q.normal.z>-.75:q.material_index=0
 HT_LAMP=[(3.972,.712,.928),(4.010,.692,.938),(4.072,.663,.942),(4.083,.585,.940),(4.086,.545,.934),(4.092,.527,.920),(4.100,.520,.895),(4.107,.512,.82),(4.109,.505,.726),
          (4.109,.575,.728),(4.109,.634,.730),(4.072,.745,.731),(4.0,.79,.735),(3.923,.808,.741),(3.945,.793,.79),(3.968,.777,.847),(3.995,.745,.89)]
@@ -2848,10 +2884,11 @@ def clip_band(P,z0,z1):
         return out
     return cut(cut(P,z0,True),z1,False)
 def ht_glass_pts():
-    """lunette arrière symétrisée : demi-largeur en fonction de z relevée sur la photo d1 (bords gauche et droit moyennés), bas de glace plat, coins arrondis"""
-    hw=[(1.31,.474),(1.25,.505),(1.185,.538),(1.126,.556),(1.07,.568),(1.035,.578),(1.012,.575),(.995,.552),(.987,.52)]
+    """lunette arrière symétrique : demi-largeur selon z entre la vue arrière du dessin the-blueprints 7558 (bord intérieur des montants moins le joint de 11 mm)
+    et le côté proche de la photo d1, le bord restant sur la face du hayon avant l'arrondi des montants ; bas de glace plat, coins bas arrondis (rayon ~5 cm)"""
+    hw=[(1.31,.531),(1.258,.556),(1.206,.575),(1.153,.594),(1.101,.613),(1.048,.628),(1.025,.634),(1.008,.630),(.997,.615),(.99,.59),(.986,.55)]
     dz=lambda z:3.77+(1.31-z)/(1.31-.985)*.29
-    return [(3.77,0.,1.31)]+[(dz(z),w,z) for z,w in hw]+[(4.06,.30,.985),(4.06,0.,.985),(4.06,-.30,.985)]+[(dz(z),-w,z) for z,w in hw[::-1]]
+    return [(3.77,0.,1.31)]+[(dz(z),w,z) for z,w in hw]+[(4.06,.40,.985),(4.06,0.,.985),(4.06,-.40,.985)]+[(dz(z),-w,z) for z,w in hw[::-1]]
 def ht_spoiler(S,m,PA,X_):
     """becquet de pavillon : aile mince qui suit la courbure du toit, bord de fuite en surplomb, extrémités qui s'effilent et plongent"""
     xs=X_(3.745);ys=np.linspace(-.525,.525,31);rings=[]
@@ -2904,9 +2941,9 @@ def ht_rear(S,m,GB,PA,GL,CH,X_):
         ok,loc,nn,i,ob,mt=bpy.context.scene.ray_cast(dg_,Vector((-9,y,z)),Vector((1,0,0)));return loc.x if ok else None
     xp=min(v for v in (xr_(yy,zz) for yy in(-.27,-.135,0,.135,.27) for zz in(.42,.45,.47,.49,.52)) if v is not None)
     plate(S,'plate',xp-.010,0,.472,-1,.52,.11,m['PL'],m['TR']);box('plate',.046,.54,.13,(xp+.019,0,.472),m['TR'],0,seg=1)      # plaque : cadre relevé sur d1 entre z .41 et .53
-    cpatch(S,'bumpr',GB,0,.305,.80,.062,-1,0,.012,.03,pw=6,pair=False)
-    for y in(-.30,-.10,.10,.30):cpatch(S,'bumpr',PA,y,.305,.012,.056,-1,0,.017,.01,pw=3,pair=False)
-    cpatch(S,'bumpr',GB,.70,.300,.19,.052,-1,24,.010,.03,pw=6)
+    cpatch(S,'bumpr',GB,0,.265,.76,.062,-1,0,.012,.03,pw=6,pair=False)          # diffuseur noir entre les sorties (dessin 7558 : z .23-.30, |y|<.375)
+    for y in(-.125,.125):cpatch(S,'bumpr',PA,y,.265,.012,.056,-1,0,.017,.01,pw=3,pair=False)
+    cpatch(S,'bumpr',GB,.615,.245,.15,.042,-1,15,.010,.03,pw=6)            # évents d'angle (7558 : |y| .54-.69, z .21-.25)
     xs=surf(S,0,1.04,-1)
     if xs:
         rod('wip',(xs-.02,.02,1.005),(xs-.05,-.40,1.025),.008,m['TR'],6)
@@ -2945,12 +2982,11 @@ def ht_x(S,m):
     seam_top(S,[(.14,.40),(.30,.47),(.60,.56),(.95,.645),(1.24,.70)])
     # --- flancs
     seam_side(S,[(.16,.585),(.62,.585)])
-    seam_side(S,[(3.655,.60),(4.07,.655)])
+    seam_side(S,[(3.655,.60),(4.00,.645)])
     cpatch(S,'ind',m['LO'],0,.75,.055,.028,1,90,.006,.01,pw=3,xat=X_(1.22))
     for sd in(1,-1):
         side_strip(S,'trim',X_(3.03),X_(1.36),.535,.035,sd,PA,.010)
         side_strip(S,'trim',X_(.50),X_(.13),.50,.04,sd,PA,.010)
-        side_strip(S,'trim',X_(4.08),X_(3.77),.50,.04,sd,PA,.010)
         side_strip(S,'trim',xr+wr+.07,xf-wr-.07,.205,.10,sd,PA,.014)
     mirrors_all(S,m,X_(1.60),.965,PA)
     cpatch(S,'trim',GB,0,.785,.17,.05,1,90,.004,.01,pw=4,xat=X_(2.42))
@@ -7595,19 +7631,20 @@ def SPEC0(id):
          seamsx=[],sidex=DR(L,[(1.80,3.0),(3.04,3.55)]),screenx=DR(L,[(1.50,2.20),(3.64,4.20)]),ghx=(L/2-4.2,L/2-1.5),roofx=L/2-3.0,extras=[sd_x])
     if id=='ht':   # Volkswagen Golf IV R32 (3 portes) : profil et vitrages relevés sur photos, pare-chocs R32 en volume, gros montant arrière
         L=4.176
-        return V2(L,1.735,col=(.02,.07,.34),cam=38,tz=.68,flare=.02,lipw=.022,exl=.05,exr=.04,noglass=True,rim='r32',track=(1.509,1.491),archx=[(.077,.064),(.057,.064)],archp=2.2,
+        return V2(L,1.735,col=(.02,.07,.34),cam=38,tz=.68,flare=.02,lipw=.022,exl=.05,exr=.04,noglass=True,rim='r32',exx=-4.176/2+.13,exhx=-2.12,track=(1.509,1.491),archx=[(.077,.064),(.057,.064)],archp=2.2,
          topx=DS(L,[(0,.50,0),(.01,.55,.015),(.037,.60,.010),(.068,.65,.006),(.093,.70,.015),(.131,.75,.025),(.221,.80,.2),(.3,.822,.3),(.5,.867,.5),(.8,.925,.6),(1.1,.969,.5),(1.14,.964,.4),(1.2,.952,.3),(1.23,.955,.1),(1.27,.98,.08),(1.3,1.0,.08),(1.5,1.131,.1),(1.7,1.243,.1),(1.9,1.374,.22),(2.0,1.399,.35),(2.1,1.421,.5),(2.3,1.437,.9),(2.5,1.446,.9),(2.8,1.44,.9),(3.1,1.429,.9),(3.4,1.407,.6),(3.7,1.383,.3),(3.76,1.362,.05),(3.795,1.25,.03),(3.85,1.158,.03),(3.9,1.117,.06),(4.0,1.015,.06),(4.052,.991,.05),(4.076,.964,.04),(4.1,.916,.012),(4.106,.9,.01),(4.109,.72,.012),(4.13,.69,.012),(4.15,.67,.012),(4.17,.653,.02),(4.176,.45,0)]),
          beltx=DS(L,[(0,.56),(.115,.70),(.26,.775),(.52,.84),(.88,.875),(1.13,.90),(1.33,.905),(1.5,.895),(2.5,.905),(3.45,.915),(3.9,.92),(4.176,.80)]),
          botx=DS(L,[(0,.47),(.015,.43),(.034,.385),(.052,.34),(.06,.285),(.07,.235),(.09,.205),(.12,.187),(.3,.17),(.5,.145),(.9,.14),(1.3,.138),(1.6,.142),(2.2,.154),(2.8,.166),(3.1,.16),(3.4,.17),(3.8,.191),(3.9,.207),(4.0,.219),(4.1,.233),(4.15,.251),(4.176,.30)]),
          widx=DS(L,[(0,.55),(.05,.64),(.15,.74),(.30,.80),(.55,.845),(.88,.8675),(1.6,.858),(2.6,.858),(3.4,.8675),(3.75,.855),(3.95,.82),(4.08,.76),(4.14,.69),(4.176,.60)]),
          shl=DS(L,[(0,.03),(.88,.05),(1.6,.035),(2.6,.04),(3.4,.06),(3.95,.05),(4.176,.04)]),
-         dsill=DS(L,[(0,.03),(1.26,.035),(2.4,.045),(3.4,.06),(4.0,.08),(4.176,.06)]),
+         dsill=DS(L,[(0,.03),(1.26,.035),(2.4,.045),(3.4,.06),(3.6,.04),(4.0,.03),(4.176,.03)]),
          roofw=DS(L,[(0,.80),(1.26,.80),(2.5,.77),(3.6,.73),(4.176,.70)]),
          crx=DS(L,[(0,.66),(.9,.79),(3.4,.82),(4.176,.80)]),crd=.006,
          crown=.04,tuck=.05,endF=(.05,.96,.018,3.0),endR=(.05,.96,.018,3.0),hcam=.028,hedge=.03,
          stx=DX(L,[.01,.02,.037,.052,.068,.093,.115,.15,4.02,4.052,4.076,4.1,4.106,4.109,4.12,4.13,4.14,4.155,4.165]),
          seamsx=DX(L,[1.335,2.623]),sidex=DR(L,[(1.50,2.50),(2.63,3.40)]),screenx=DR(L,[(1.26,1.92),(3.76,4.02)]),ghx=(L/2-4.0,L/2-1.28),roofx=L/2-2.5,
-         hoodu=[.94,.88,.82,.76,.68,.60,.52,.44,.36,.24,.12,0.],hoodf=hood_gg,hullfix=hullfix_ht,extras=[ht_x])
+         hoodu=[.94,.88,.82,.76,.68,.60,.52,.44,.36,.24,.12,0.],hoodf=hood_gg,hullfix=hullfix_ht,extras=[ht_x],
+         ugr=DS(L,[(0,0.),(3.2,0.),(3.6,.30),(3.9,.42),(4.176,.42)]))   # montants arrière : arête de toit arrondie (vue arrière du dessin 7558, photos c5/d1)
     if id=='wg':   # Volvo 240 break (245) : caisse carrée, long capot plat à plateau, calandre droite, gros pare-chocs noirs, hayon presque vertical
         L=4.785
         return V2(L,1.715,col=(.10,.10,.11),cam=38,tz=.72,flare=.014,lipw=.02,exl=.10,loftL=4.58,loftX=-.0075,
