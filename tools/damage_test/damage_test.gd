@@ -10,6 +10,7 @@ var _ids := ["ht", "cy", "jp"]
 var _sh: Array = SHOCKS.slice(0, 6)
 var _main: Node
 var _cam: Camera3D
+var _fps := false           # fps=1 : 8 voitures très abîmées, mesure des images par seconde (rendu logiciel : seule la comparaison avant/après a un sens)
 var _aim := Vector3.ZERO      # point visé (repère de la voiture) par les gros plans
 
 
@@ -23,6 +24,7 @@ func _ready() -> void:
 			"q": _q = int(kv[1])
 			"ids": _ids = Array(kv[1].split(","))
 			"shocks": _sh = Array(kv[1].split(","))
+			"fps": _fps = kv[1] == "1"
 	DirAccess.make_dir_recursive_absolute(_out)
 	SaveGame.load_game()
 	SaveGame.data["quality"] = Quality.preset(_q)
@@ -55,6 +57,10 @@ func _run() -> void:
 	add_child(_cam)
 	_cam.current = true
 	var arena: Arena = _main.arena
+	if _fps:
+		await _fps_run(arena)
+		get_tree().quit()
+		return
 	for id in _ids:
 		for k in _sh.size():
 			var sh: String = _sh[k]
@@ -91,6 +97,40 @@ func _run() -> void:
 			img.save_png("%s/%s_q%d_%d_%s.png" % [_out, id, _q, n, sh])
 			print("ok ", id, " ", _q, " ", sh)
 	get_tree().quit()
+
+
+func _fps_run(arena: Arena) -> void:
+	seed(99)
+	for c in _main.cars:
+		c.queue_free()
+	_main.cars.clear()
+	await _frames(2)
+	for i in 8:
+		var car := Car.new()
+		car.setup(_ids[i % _ids.size()], arena, Color(0.17, 0.37, 0.68), "classic")
+		car.hold = true
+		_main.add_child(car)
+		var x := (i % 4 - 1.5) * 5.0
+		var z := (i >> 2) * 7.0 - 3.0
+		car.global_transform = Transform3D(Basis.IDENTITY, Vector3(x, arena.height_at(x, z) + 0.15, z))
+		car.reset_physics_interpolation()
+		_main.cars.append(car)
+		await _frames(4)
+		var t: Dictionary = VehicleTypes.TYPES[car.type_id]
+		for k in 14:
+			var a := k * 1.9
+			var lx := cos(a) * float(t["W"]) * 0.5
+			var lz := sin(a) * float(t["L"]) * 0.5
+			var p := car.global_transform * Vector3(lx, float(t["ride"]) + float(t["H"]) * 0.55, lz)
+			var n := car.global_basis * Vector3(-cos(a), 0.0, -sin(a)).normalized()
+			car.hurt(p, 24.0 * car.armor * pow(car.mass_kg, 0.32) * 205.0, null, false, car.mass_kg * 8.0, n, 1.0, 8.0)
+			car.hp = 100.0
+	_cam.global_position = Vector3(0.0, arena.height_at(0.0, 0.0) + 14.0, 16.0)
+	_cam.look_at(Vector3(0.0, arena.height_at(0.0, 0.0), 0.0))
+	await _frames(40)
+	var t0 := Time.get_ticks_usec()
+	await _frames(120)
+	print("FPS Godot (8 voitures très abîmées, rendu logiciel) : ", "%.2f" % (120.0 * 1e6 / float(Time.get_ticks_usec() - t0)))
 
 
 func _shock(c: Car, sh: String) -> void:
