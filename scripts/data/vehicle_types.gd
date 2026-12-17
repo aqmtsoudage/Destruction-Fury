@@ -49,6 +49,7 @@ const NAMES := {
 	"rm": "Ramier 1500",
 	"mu": "Edison Speed",
 	"my": "Edison Yeti",
+	"ra": "Toyotte Ravage 4",
 	"cp": "Oudi Tété",
 	"ji": "Zouzouki Jimmi",
 	"tr": "Renaud D 21",
@@ -90,6 +91,7 @@ const REAL := {
 	"dt": {"name": "Pionnier", "cat": "suv", "desc": "SUV compact · élargisseurs, feux en Y", "shape": "suv", "mass": 1400.0, "L": 4.343, "W": 1.813, "H": 0.852, "cabH": 0.466, "ride": 0.3, "wr": 0.358, "ww": 0.215, "rk": 0.64, "wb": 2.657, "cgF": 0.5053, "drive": "awd", "tq": 400.0, "idle": 800.0, "red": 5600.0, "gears": [3.6, 2.2, 1.5, 1.05, 0.85], "fin": 4.4, "cyl": 4, "irr": 0.4, "diesel": true, "grip": 0.98, "mudGrip": 1.08, "armor": 1.18, "steer": 0.76, "cd": 0.5, "hcg": 0.825},
 	"mu": {"name": "Murmure", "cat": "car", "desc": "Berline électrique liftback · silencieuse et fulgurante", "shape": "sedan", "mass": 2100.0, "L": 4.979, "W": 1.97, "H": 0.875, "cabH": 0.42, "ride": 0.15, "wr": 0.351, "ww": 0.245, "rk": 0.8333, "wb": 2.962, "cgF": 0.4884, "drive": "awd", "tq": 700.0, "idle": 700.0, "red": 7200.0, "gears": [3.2, 2.1, 1.5, 1.15, 0.92], "fin": 4.0, "cyl": 4, "irr": 0.08, "grip": 1.08, "mudGrip": 0.85, "armor": 1.2, "steer": 0.78, "cd": 0.3, "hcg": 0.64},
 	"my": {"name": "Sillage", "cat": "suv", "desc": "SUV électrique compact · nez fermé, grand hayon vitré", "shape": "suv", "mass": 2030.0, "L": 4.751, "W": 1.921, "H": 0.983, "cabH": 0.474, "ride": 0.167, "wr": 0.3744, "ww": 0.26, "rk": 0.777, "wb": 2.902, "cgF": 0.4861, "drive": "awd", "tq": 660.0, "idle": 700.0, "red": 7200.0, "gears": [3.2, 2.1, 1.5, 1.15, 0.92], "fin": 4.0, "cyl": 4, "irr": 0.08, "grip": 1.04, "mudGrip": 0.9, "armor": 1.25, "steer": 0.76, "cd": 0.34, "hcg": 0.76},
+	"ra": {"name": "Marmotte", "cat": "suv", "desc": "SUV compact · calandre hexagonale, feux arrière en Z", "shape": "suv", "mass": 1590.0, "L": 4.6, "W": 1.855, "H": 0.955, "cabH": 0.535, "ride": 0.195, "wr": 0.3706, "ww": 0.235, "rk": 0.7356, "wb": 2.69, "cgF": 0.4833, "drive": "awd", "tq": 480.0, "idle": 800.0, "red": 6400.0, "gears": [3.4, 2.1, 1.45, 1.1, 0.9], "fin": 4.2, "cyl": 4, "irr": 0.3, "grip": 1.0, "mudGrip": 1.0, "armor": 1.2, "steer": 0.76, "cd": 0.46, "hcg": 0.83},
 	"cp": {"name": "Galet", "cat": "car", "desc": "Coupé sportif compact · calandre à cadre unique, becquet rétractable", "shape": "coupe", "mass": 1260.0, "L": 4.178, "W": 1.842, "H": 0.805, "cabH": 0.382, "ride": 0.165, "wr": 0.3145, "ww": 0.245, "rk": 0.804, "wb": 2.468, "cgF": 0.5165, "drive": "fwd", "tq": 470.0, "idle": 900.0, "red": 6800.0, "gears": [3.4, 2.2, 1.6, 1.25, 1.0], "fin": 4.5, "cyl": 4, "irr": 0.16, "grip": 1.1, "mudGrip": 0.85, "armor": 1.2, "steer": 0.8, "cd": 0.31, "hcg": 0.69},
 }
 
