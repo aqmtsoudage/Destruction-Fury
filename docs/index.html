@@ -1210,7 +1210,7 @@ const DIRTC=C3(0x8a7356),BURNC=C3(0x2a2522),WHITE=new THREE.Color(1,1,1);
 const debris=[];
 function addDebris(o,r,vx,vy,vz,wheel){debris.push({o,r,vx,vy,vz,ax:wheel?0:rnd(-7,7),ay:rnd(-4,4),az:wheel?0:rnd(-7,7),wheel:!!wheel,rest:false});if(debris.length>130){const d=debris.shift();scene.remove(d.o)}}
 /* pièce de tôle arrachée (fx.gd tear, sound.gd tear) : gerbe d'étincelles dans la direction (ox,oz), éclats de la couleur de la caisse, claquement métallique */
-function tearFx(x,y,z,ox,oz,k,col){const c=col!=null?new THREE.Color(col):new THREE.Color(.3,.3,.3);for(let i=0,n=4+Math.floor(k*9);i<n;i++){const a=Math.random()*6.283,s=rnd(1.5,4.5)*(.6+.6*k);PSY.spark.emit(x+rnd(-.1,.1),y+rnd(-.1,.1),z+rnd(-.1,.1),ox*s*.7+Math.cos(a)*s*.5,rnd(.4,3.5),oz*s*.7+Math.sin(a)*s*.5,rnd(.2,.5),rnd(.04,.1),0,1,rnd(.55,.85),rnd(.2,.4),1,9.8)}
+function tearPanelFx(x,y,z,ox,oz,k,col){const c=col!=null?new THREE.Color(col):new THREE.Color(.3,.3,.3);for(let i=0,n=4+Math.floor(k*9);i<n;i++){const a=Math.random()*6.283,s=rnd(1.5,4.5)*(.6+.6*k);PSY.spark.emit(x+rnd(-.1,.1),y+rnd(-.1,.1),z+rnd(-.1,.1),ox*s*.7+Math.cos(a)*s*.5,rnd(.4,3.5),oz*s*.7+Math.sin(a)*s*.5,rnd(.2,.5),rnd(.04,.1),0,1,rnd(.55,.85),rnd(.2,.4),1,9.8)}
  for(let i=0,n=2+Math.floor(k*3);i<n;i++){const a=Math.random()*6.283,s=rnd(1,3.5)*(.6+.6*k),f=rnd(.7,1.05);PSY.mud.emit(x,y,z,ox*s*.6+Math.cos(a)*s*.5,rnd(.6,3),oz*s*.6+Math.sin(a)*s*.5,rnd(.9,1.7),rnd(.05,.11),0,c.r*f,c.g*f,c.b*f,1,9.8)}}
 function tearSnd(car,x,z,k){if(!AU.C)return;const C=AU.C,t=C.currentTime,I=clamp(.3+.4*k,.3,.9);if(spatial(x,z).vol*I<.03)return;const out=sfxOut(x,z,I,.5);
  nb(t,.06+k*.05,'bandpass',rnd(1800,3200),1.2,.9,out);for(let i=0;i<3;i++)nb(t+rnd(.01,.12),rnd(.02,.05),'bandpass',rnd(2500,6000),rnd(2,4),rnd(.3,.6),out);
@@ -1218,7 +1218,7 @@ function tearSnd(car,x,z,k){if(!AU.C)return;const C=AU.C,t=C.currentTime,I=clamp
 const BAYG={},BAYM={};
 /* Low : une pièce à plusieurs matériaux devient un seul maillage, couleur (et occlusion cuite) dans les sommets : un appel de dessin au lieu de 2 à 6 */
 function mixMat(){return BAYM.mix||(BAYM.mix=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7,metalness:.25,envMap:ENV}))}
-function mergeCol(list){let n=0;const gs=list.map(([g,c])=>{const q=g.index?g.toNonIndexed():g;n+=q.attributes.position.count;return[q,c,q!==g]});const P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3);let o=0;
+function mergeMix(list){let n=0;const gs=list.map(([g,c])=>{const q=g.index?g.toNonIndexed():g;n+=q.attributes.position.count;return[q,c,q!==g]});const P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3);let o=0;
  for(const[g,c,tmp]of gs){const m=g.attributes.position.count,oc=g.attributes.aOcc,os=oc&&oc.normalized&&oc.array instanceof Uint8Array?1/255:1;P.set(g.attributes.position.array,o*3);if(g.attributes.normal)N.set(g.attributes.normal.array,o*3);for(let i=0;i<m;i++){const k=oc?1-oc.array[i]*os*.5:1;C[(o+i)*3]=c.r*k;C[(o+i)*3+1]=c.g*k;C[(o+i)*3+2]=c.b*k}o+=m;if(tmp)g.dispose()}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));return g}
 function engMat(k){if(k==='dark')return addOcc(MAT.dark);if(k==='chrome')return addOcc(MAT.chrome);if(BAYM[k])return BAYM[k];const c={iron:[0x5a5753,.35,.6,.22],alu:[0xb2b0ab,.6,.4,.12],rust:[0x5e3a24,.35,.85,0],red:[0x8e1d16,.2,.6,0]}[k];
@@ -2283,7 +2283,7 @@ class Car{
     panel((x,y,z,nx)=>nx*sd>.55&&z>z0+.04&&z<z1-.04&&y>bot+.12&&y<belt[0]-.02,pa=>{const e=ext(pa,1);return[sd*e.x,e.ym,e.zb]},{z:sd>0?2:3,th:72,r:.45,lo:{th:38,k:'door',s:sd,b:.45,a:.35,f:6}},(x,y,z)=>x*sd>W*.36&&z>z0+.02&&z<z1-.02&&y>bot+.08&&y<belt[0],[-sd*.08,0,0],.85);
    if(V.hood&&doors.length){const zr=Math.max(...doors.map(d=>d[1]))+.05,zf=L/2-.3;
     if(zf-zr>.4)for(const sd of[1,-1])panel((x,y,z,nx)=>nx*sd>.55&&z>zr&&z<zf&&y>bot+.12&&y<belt[1]-.02,pa=>{const e=ext(pa,-1);return[sd*e.x,e.ym,e.zb]},{z:0,z2:sd>0?2:3,th:55,r:.35,lo:{th:34,k:'fender',s:sd,b:.1,a:.08,f:11}},(x,y,z)=>x*sd>W*.38&&z>zr&&z<zf&&y<belt[1],[-sd*.05,0,0],.8)}}
-  if(LQ){V.hidm=V.hidm||{};for(const key in HG){const G=HG[key];let g=V.hidm[key];if(!g){g=V.hidm[key]=mergeCol(G.children.map(m=>[m.geometry,m.material.color]));g.userData.keep=true}while(G.children.length)G.remove(G.children[0]);G.add(new THREE.Mesh(g,mixMat()))}}
+  if(LQ){V.hidm=V.hidm||{};for(const key in HG){const G=HG[key];let g=V.hidm[key];if(!g){g=V.hidm[key]=mergeMix(G.children.map(m=>[m.geometry,m.material.color]));g.userData.keep=true}while(G.children.length)G.remove(G.children[0]);G.add(new THREE.Mesh(g,mixMat()))}}
   this.hidAttach(HG);{const h=this.parts.find(p=>p.me&&p.lo&&p.lo.k==='hood');if(h)this.engBay(h,V)}
   if(B)this.supBuild(V,B,D);
   this.pMat.polygonOffset=true;this.pMat.polygonOffsetFactor=-1;this.pMat.polygonOffsetUnits=-1;
@@ -2363,7 +2363,7 @@ class Car{
   const L=p.lo,sg=k==='hood'?1:-1,mode=Math.random()<.5||p.len<.4?'pop':'fold';p.ev=mode;L.gap=L.on=true;this.reveal(p);L.t=Math.random()*6;if(!this.loose.includes(p))this.loose.push(p);p.m.traverse(q=>{q.castShadow=true});
   if(mode==='pop'){L.ang=L.b;L.angv=rnd(7,10);L.open=rnd(.95,1.3);L.tearT=simT+rnd(.4,1.4);L.tear=Math.random()<.8;L.s=L.s||(Math.random()<.5?1:-1)}
   else{const ln=p.len;L.fz=sg*ln*rnd(.42,.58);L.fa=rnd(.75,1.25);L.fz2=sg*ln*rnd(.2,.3);L.fa2=-rnd(.4,.7)*L.fa;L.fc=0;const g=p.me.geometry;L.o0=Float32Array.from(g.userData.o);L.a0=Float32Array.from(g.attributes.position.array)}
-  const[wx,wy,wz]=this.w2(p.hg[0],p.hg[1]+.3,p.hg[2]+sg*.4),sh=Math.sin(this.h),ch=Math.cos(this.h);tearFx(wx,wy,wz,sh*sg,ch*sg,.8,this.color);tearSnd(this,wx,wz,1)}
+  const[wx,wy,wz]=this.w2(p.hg[0],p.hg[1]+.3,p.hg[2]+sg*.4),sh=Math.sin(this.h),ch=Math.cos(this.h);tearPanelFx(wx,wy,wz,sh*sg,ch*sg,.8,this.color);tearSnd(this,wx,wz,1)}
  panelAnim(p,L,dt,sp,kk){const k=L.k,sg=k==='hood'?1:-1,m=p.m;
   if(p.ev==='pop'){const lift=k==='hood'?clamp((sp-7)/15,0,1):0,acc=(L.open+lift*.3-L.ang)*120-L.angv*9;L.angv+=acc*dt;L.ang+=L.angv*dt;m.rotation.x=-sg*(L.ang+.03*Math.sin(L.t*15)*kk);m.rotation.z=(L.s||1)*.05*(1+lift);
    if(L.tear&&simT>=L.tearT&&sp>4){const sh=Math.sin(this.h),ch=Math.cos(this.h),f=rnd(.5,4),sd=rnd(-2.5,2.5);this.dropPanel(p,[this.vx*.6+sh*sg*f+ch*sd,rnd(4.5,7),this.vz*.6+ch*sg*f-sh*sd])}return}
@@ -2378,13 +2378,13 @@ class Car{
  dropPanel(p,kick){p.done=true;this.def=this.def.filter(m=>m!==p.me);p.off();const hole=p.rev||(p.lo.k==='hood'&&this.eng)||(XQ&&p.lo.k==='door');if(p.rev)p.rev.visible=true;if(this.eng&&p.lo.k==='hood')this.eng.visible=true;if(hole)p.hole();
   const sh=Math.sin(this.h),ch=Math.cos(this.h),fresh=simT-(p.kt||-9)<.5;let kv=kick;
   if(!kv&&fresh){const k=clamp(p.ks/Math.max(p.th,1),.5,1.5),[nx,nz]=p.kn,wx=-(nx*ch+nz*sh),wz=-(-nx*sh+nz*ch),dv=p.kv||0,sp=clamp(dv*.55,1.2,8)*k;kv=[this.vx*.45+wx*sp*rnd(.35,.8)-wz*sp*rnd(-.7,.7),1.5+sp*.4+Math.random()*1.5,this.vz*.45+wz*sp*rnd(.35,.8)+wx*sp*rnd(-.7,.7)]}
-  if(kv||fresh){const[x,y,z]=this.w2(p.hg[0],p.hg[1],p.hg[2]),l=Math.hypot(kv[0],kv[2])||1,k=kick?1:clamp(p.ks/Math.max(p.th,1),.5,1.5);tearFx(x,y,z,kv[0]/l,kv[2]/l,k,this.color);if(simT-(this.tearT||-9)>.15){this.tearT=simT;tearSnd(this,x,z,k)}}
+  if(kv||fresh){const[x,y,z]=this.w2(p.hg[0],p.hg[1],p.hg[2]),l=Math.hypot(kv[0],kv[2])||1,k=kick?1:clamp(p.ks/Math.max(p.th,1),.5,1.5);tearPanelFx(x,y,z,kv[0]/l,kv[2]/l,k,this.color);if(simT-(this.tearT||-9)>.15){this.tearT=simT;tearSnd(this,x,z,k)}}
   this.carryOff(p);detach(p.m,this,p.r,false,kv)}
  /* moteur et compartiment sous le capot (engine_bay.gd), un maillage par matériau, préparé une fois par modèle, caché jusqu'à ce que le capot s'ouvre ou parte */
  engBay(h,V){const T=this.T;let G=BAYG[T.id];if(!G){const b=h.box;G=BAYG[T.id]=engBayGeo({min:[b[0],b[1],b[2]],max:[b[3],b[4],b[5]]},V,T)}
   // copie par voiture, déformée avec la caisse (deform) : un nez écrasé écrase aussi le radiateur et le moteur
   const grp=new THREE.Group(),lim=this.def[0]&&this.def[0].geometry.userData.lim;grp.visible=false;
-  if(LQ){const mk='_mix';if(!G[mk]){G[mk]=mergeCol(Object.keys(G).filter(k=>k!==mk).map(k=>[G[k],engMat(k).color]));G[mk].userData.keep=true}const m=new THREE.Mesh(G[mk],mixMat());m.castShadow=false;grp.add(m);this.defOwn(m);this.tilt.add(grp);this.eng=grp;return}
+  if(LQ){const mk='_mix';if(!G[mk]){G[mk]=mergeMix(Object.keys(G).filter(k=>k!==mk).map(k=>[G[k],engMat(k).color]));G[mk].userData.keep=true}const m=new THREE.Mesh(G[mk],mixMat());m.castShadow=false;grp.add(m);this.defOwn(m);this.tilt.add(grp);this.eng=grp;return}
   for(const k in G){if(k==='_mix')continue;const m=new THREE.Mesh(G[k],engMat(k));m.castShadow=false;grp.add(m);this.defOwn(m)}this.tilt.add(grp);this.eng=grp}
  hidAttach(HG){const c=new THREE.Vector3(),bb=new THREE.Box3(),pb=new THREE.Box3();
   for(const key in HG){const G=HG[key];bb.setFromObject(G);bb.getCenter(c);
