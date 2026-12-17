@@ -58,6 +58,21 @@ def fillet(pts,step=8.):
         for k in range(n+1):
             aa=a1+da*k/n;out.append(cen+r*np.array([math.cos(aa),math.sin(aa)]))
     out.append(P[-1]);O=np.array(out);o=np.argsort(O[:,0],kind='stable');return O[o,0],O[o,1]
+def refine_ring(P,ka,rs):
+    """demi-anneau P [(y,z)] : les segments k>=ka sont sous-divisés (rs[k-ka] points) sur une courbe d'Hermite à paramètre cordal (tangente de symétrie horizontale au sommet) -> (P', ko) ; ko[k'] = segment d'origine du segment k'"""
+    P=np.asarray(P,float);n=len(P);Q=[tuple(p) for p in P[:ka+1]];ko=list(range(ka))
+    A=P[ka:];m=len(A);d=np.maximum(np.hypot(*np.diff(A,axis=0).T),1e-6);t=np.concatenate([[0.],np.cumsum(d)])
+    ext=np.vstack([A,[[-A[-2,0],A[-2,1]]]]);te=np.concatenate([t,[t[-1]+d[-1]]]);tg=np.zeros_like(A)
+    for i in range(m):tg[i]=(A[1]-A[0])/(t[1]-t[0]) if i==0 else (ext[i+1]-A[i-1])/(te[i+1]-t[i-1])
+    for i in range(m-1):
+        c=int(rs[i]) if i<len(rs) else 1;h=t[i+1]-t[i]
+        for j in range(1,c+1):
+            u=j/c
+            if j==c:Q.append(tuple(A[i+1]))
+            else:
+                h00=2*u**3-3*u**2+1;h10=u**3-2*u**2+u;h01=-2*u**3+3*u**2;h11=u**3-u**2;Q.append(tuple(h00*A[i]+h10*h*tg[i]+h01*A[i+1]+h11*h*tg[i+1]))
+            ko.append(ka+i)
+    return np.array(Q),ko
 def fprof(pts):
     xs,zs=fillet(pts);return lambda x:np.interp(x,xs,zs)
 def sstep(t):
@@ -295,11 +310,15 @@ class Hull:
     # --- maillage
     def build(s,mats):
         X=s.stations();rings=[];info=[]
+        rs=s.S.get('rsubx') if XQX and s.S.get('rsubx') else s.S.get('rsub');ko=None   # rsub : [nb de points par segment k>=rsubk] : demi-anneaux sous-divisés sur une courbe lisse (sections moins polygonales)
         for x in X:
-            P,inf=s.half(x);n=len(P);full=np.concatenate([P,P[-2:0:-1]*np.array([-1,1])]);rings.append(np.column_stack([np.full(len(full),x),full]));info.append(inf)
+            P,inf=s.half(x);no=len(P)
+            if rs:P,ko=refine_ring(P,int(s.S.get('rsubk',4)),rs)
+            elif ko is None:ko=list(range(no-1))
+            n=len(P);full=np.concatenate([P,P[-2:0:-1]*np.array([-1,1])]);rings.append(np.column_stack([np.full(len(full),x),full]));info.append(inf)
         n=len(P);rn=2*n-2;m=len(X);V=[];F=[];FM=[]
         for r in rings:V.append(r)
-        nex=s.nex;n0=n-nex
+        nex=s.nex;n0=no-nex
         kmap=lambda k:k if k<=6 else (6 if k<=6+nex else k-nex)     # anneau à points d'épaule ajoutés : indice de segment ramené à l'anneau de base (matières, vitrage, vinyle)
         def segmat(i):
             x=(X[i]+X[i+1])/2;g=(info[i]['g']+info[i+1]['g'])/2;side,scr=s.glass_state(x);ar=(info[i]['ha']+info[i+1]['ha'])>.008;gv=max(info[i]['gv'],info[i+1]['gv'])
@@ -315,12 +334,12 @@ class Hull:
                 else:mm=1 if (scr and (g>.35 or (s.ws and s.ws[0]<x<s.ws[1]))) else 0
                 if k<=3 and s.endp and (x>s.x1-s.endp[0] or x<s.x0+s.endp[1]):mm=0
                 out.append(mm)
-            return [out[kmap(k)] for k in range(n-1)]
+            return [out[kmap(ko[k])] for k in range(n-1)]
         for i in range(m-1):
             sm=segmat(i)
             for j in range(rn):
                 k=j if j<n-1 else rn-1-j
-                a=i*rn+j;b=i*rn+(j+1)%rn;c=(i+1)*rn+(j+1)%rn;d=(i+1)*rn+j;F.append((a,d,c,b));mm=sm[k];k=kmap(k)
+                a=i*rn+j;b=i*rn+(j+1)%rn;c=(i+1)*rn+(j+1)%rn;d=(i+1)*rn+j;F.append((a,d,c,b));mm=sm[k];k=kmap(ko[k])
                 if mm==0 and k>=s.vinylk and s.vinyl and s.vinyl[0]<=(X[i]+X[i+1])/2<=s.vinyl[1] and (info[i]['g']+info[i+1]['g'])/2>s.vinylg:mm=2
                 if mm==2 and k<=6 and s.dkz and (X[i]+X[i+1])/2<s.dkz[0]:
                     zc=(rings[i][j][2]+rings[i][(j+1)%rn][2]+rings[i+1][j][2]+rings[i+1][(j+1)%rn][2])/4
@@ -364,7 +383,7 @@ class Hull:
                 for j in range(rn):
                     j2=(j+1)%rn
                     f=(a_[j],b_[j],b_[j2],a_[j2]) if sgn>0 else (a_[j],a_[j2],b_[j2],b_[j])
-                    F.append(f);k=j if j<n-1 else rn-1-j;mq=2 if (k<=2 and not s.S.get('capfull')) else 0   # capfull : bouts peints jusqu'en bas (face plate d'autocar)
+                    F.append(f);k=ko[j if j<n-1 else rn-1-j];mq=2 if (k<=2 and not s.S.get('capfull')) else 0   # capfull : bouts peints jusqu'en bas (face plate d'autocar)
                     if mq==2 and s.dkz and sgn<0 and rings[ri][0][0]<s.dkz[0] and (za[j]+za[j2]+zb[j]+zb[j2])/4>s.dkz[1]:mq=0
                     FM.append(mq)
             for j in range(rn):
@@ -2427,7 +2446,6 @@ PLCC['gt']={
 'side44':[-579,836,-587,837,-590,838,-594,841,-597,843,-599,847,-600,852,-600,862,-598,866,-597,869,-592,874,-588,875,-582,877,-571,877],
 'side45':[-675,882,-465,871,-460,870,-455,867,-450,862,-448,857,-447,851,-447,845,-450,839,-454,835,-456,833,-462,831,-466,830,-665,840],
 'side46':[-6,1265,212,1150,317,1094,415,1039,459,1014,483,999,508,983,532,965,549,952,565,938,585,918,603,897,619,875,630,858,639,840,644,828,649,816,652,803,655,790,656,777,656,763,656,750,653,722,647,685,607,486,599,441,598,427,598,373,588,256],
-'side52':[773,957,829,936,866,924,902,914,929,909,953,906,978,904,1230,893,1261,892,1347,885,1417,878,1455,873,1501,867,1577,854,1661,836,1744,816,1795,801,1847,785,1891,770,1933,754,1983,733,2032,710,2087,683,2118,666,2123,662,2126,659,2128,655,2130,647,2132,636,2132,624,2131,619,2130,616,2128,614,2124,613,2119,612,2055,616],
 'front3':[769,839,766,815,763,797,760,790,756,787,749,785,734,783,652,776],
 'front20':[-340,666,-285,610,-251,578,-241,570,-232,563,-221,558,-212,555,-198,553,-165,552,110,552,176,552,202,553,213,555,227,560,242,570,261,587,290,615,340,666],
 'front21':[-358,658,-299,592,-265,558,-250,545,-235,534,-224,529,-213,525,-202,523,-192,523,-138,524,0,524,138,524,192,523,208,524,219,527,225,529,236,534,250,545,266,558,289,582,314,609,358,658],
@@ -7159,8 +7177,10 @@ def gt_x(S,m):
     cl=lambda C:np.vstack([C,C[:1]])
     # ================= vitrages =================
     S20=PL('side20');S18=PL('side18')
-    side_glass(S,'trim',GB,D_(S20),r=.004,proud=.0022)                                                         # encadrement noir du vitrage latéral (contour extérieur du plan)
-    side_glass(S,'glassd',GL,D_(S18),r=.006,proud=.0045)                                                       # glace de porte (contour intérieur)
+    clz=lambda x,z,m_:min(z,(lambda t_:9. if t_ is None else t_)(rtop(S,x,.56))-m_)      # le bord haut du vitrage reste sous la hauteur de la caisse au droit du montant (y .56) (sinon les rayons latéraux le manquent : bord en escalier)
+    sfl=lambda nm,mt,P,r,h,m_:cfillg(S,nm,mt,[(-x,clz(x,z,m_)) for x,z in rpoly([(float(x),float(z)) for x,z in P],r)],pair=True,yaw=90.,c=(0.,0.),org=(0.,0.,0.),h=h,cell=.012 if XQX else .02,smooth=True)   # remplissage conforme (maille fine) : la caisse ne perce jamais la vitre
+    sfl('trim',GB,S20,.004,.003,.003)                                                                                 # encadrement noir du vitrage latéral (contour extérieur du plan)
+    sfl('glassd',GL,S18,.006,.006,.006)                                                                               # glace de porte (contour intérieur)
     GW=gsurf(S,.10,.95,-.78,.78,rad=0,sg=1.)                                                                    # pare-brise posé sur le dessus lissé de la caisse
     GWL=lambda x,y:max(GW(x,y),(lambda z_:-9. if z_ is None else z_)(rtop(S,x,y)))
     W22=[tuple(q) for q in PL('top22')]
@@ -7172,9 +7192,8 @@ def gt_x(S,m):
     # ================= joints =================
     seam_side(S,D_(PL('side46')),w=.0042,mat=SM,sm=2,name='sm46')                                                          # joint avant de porte / montant A
     seam_side(S,D_(PL('side23')),w=.0042,mat=SM,sm=2,name='sm23');seam_side(S,D_(PL('side24')),w=.0042,mat=SM,sm=2,name='sm24')       # joint arrière de porte
-    seam_side(S,D_(PL('side52')),w=.0042,mat=SM,sm=2,name='sm52')                                                          # joint de capot / aile
     T19=PL('top19');T19=T19[T19[:,1]>=0];T19=T19[np.argsort(T19[:,1])];seam_top(S,[(L/2-x,y) for x,y in T19],w=.0042,mat=SM,step=.02,off=.004,sm=3,mid=True,name='sm19')   # bord avant du capot
-    seam_top(S,[(L/2-x,y) for x,y in PL('top51')],w=.0035,mat=SM,step=.02,off=.003,sm=3,name='seam51')        # joint de capot / aile autour de l'optique
+    seam_top(S,[(L/2-x,y) for x,y in PL('top51')],w=.0042,mat=SM,step=.02,off=.003,sm=3,name='seam51')        # joint de capot / aile (un seul tracé, celui du dessus, posé sur la caisse : le profil .52 n'est plus tracé à part, il doublait le joint)
     F24=PL('front24');i24=int(np.argmax(F24[:,1]>=.655))
     seam_face(S,[(float(y),float(z)) for y,z in F24[:i24+2]],1,w=.0042,mat=SM,step=.02,off=.004,sm=2,name='sm24f');seam_face(S,[(-float(y),float(z)) for y,z in F24[:i24+2]],1,w=.0042,mat=SM,step=.02,off=.004,sm=2,name='sm24f')   # joint aile / bouclier (partie verticale)
     S43=PL('side43');seam_side(S,D_(S43),w=.0035,mat=SM,closed=True,sides=(-1,),name='sm43')                               # trappe de carburant (aile arrière droite)
@@ -7822,7 +7841,7 @@ def SPEC0(id):
          botx=DS(L,[(0.0850,0.2000),(0.1200,0.1750),(0.1550,0.1580),(0.4550,0.1580),(0.6550,0.1700),(1.1550,0.1850),(1.4550,0.1730),(2.3550,0.1730),(2.8550,0.1730),(3.5550,0.1720),(3.9050,0.1850),(4.1050,0.2000),(4.2050,0.1950),(4.3050,0.2030),(4.4050,0.2110),(4.5180,0.2230),(4.5850,0.2390),(4.6080,0.2640),(4.6340,0.3050),(4.6590,0.3470),(4.6850,0.3930),(4.7030,0.4330),(4.7090,0.4530)]),
          widx=DS(L,[(0.085,0.6300),(0.100,0.6797),(0.150,0.7993),(0.200,0.8288),(0.300,0.8678),(0.400,0.9051),(0.500,0.9348),(0.600,0.9282),(0.800,0.9285),(1.000,0.9288),(1.200,0.9276),(1.500,0.9309),(1.800,0.9166),(2.000,0.9105),(2.200,0.9105),(2.400,0.9076),(2.600,0.9093),(2.800,0.9127),(3.000,0.9243),(3.300,0.9343),(3.600,0.9470),(3.800,0.9481),(4.000,0.9476),(4.100,0.9439),(4.200,0.9339),(4.300,0.9160),(4.400,0.8923),(4.500,0.8641),(4.550,0.6961),(4.600,0.5926),(4.650,0.4481),(4.680,0.3297),(4.700,0.2422),(4.705,0.2001)]),
          shl=DS(L,[(0,.10),(2.6,.10),(3.2,.13),(3.6,.16),(4.2,.16),(4.5,.12)]),shp=2.8,tuck=.0,dsill=DS(L,[(0,.02),(2.9,.02),(3.3,.06),(4.1,.06),(4.4,.02),(4.71,.02)]),roofw=.65,ugm=(.55,.4),crown=.048,rwid=.10,tw=.6,hcam=DS(L,[(0,-.01),(.2,-.04),(.7,-.05),(.9,-.063),(1.4,-.062),(1.5,0.),(2.0,.03),(4.0,.04),(4.71,.04)]),hedge=.008,
-         endF=(.45,1.,.085,2.4),endR=(.35,1.,.025,2.4),domeR=[(0.35,0.97,0.04,-0.16),(0.70,0.90,0.05,-0.21),(0.97,0.40,0.06,-0.24)],domeF=[(0.06,0.995,0.03,-0.04),(0.20,0.97,0.20,-0.07),(0.50,0.88,0.25,-0.10),(0.80,0.60,0.26,-0.115),(0.97,0.15,0.265,-0.125)],archx=[(.085,.10),(.085,.10)],wva=[(.7845,.263),(.764,.304)],tcr=.06,
+         endF=(.45,1.,.085,2.4),endR=(.35,1.,.025,2.4),domeR=[(0.35,0.97,0.04,-0.16),(0.70,0.90,0.05,-0.21),(0.97,0.40,0.06,-0.24)],domeF=[(0.06,0.995,0.03,-0.04),(0.20,0.97,0.20,-0.07),(0.50,0.88,0.25,-0.10),(0.80,0.60,0.26,-0.115),(0.97,0.15,0.265,-0.125)],archx=[(.085,.10),(.085,.10)],wva=[(.7845,.263),(.764,.304)],tcr=.06,rsub=[2,2,2,1,3,3,2,2,2],ds=.07,
          seamsx=[],sidex=[],screenx=DR(L,[(1.46,1.86),(4.06,4.165)]),ghx=(L/2-4.1,L/2-1.5),gh0=.04,gh1=.30,roofx=L/2-2.7,extras=[gt_x])
     raise KeyError(id)
 
