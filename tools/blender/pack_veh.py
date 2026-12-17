@@ -1,9 +1,9 @@
 """Empaquette les véhicules exportés (vexp/<id>.json + .bin) en veh/cars.dat (gz, format DFV1) et veh/cars.json.
-Variables : DF_VEXP (dossier d'export), DF_VEH (dossier de sortie), IDS (liste séparée par des virgules, défaut : les 26)."""
+Variables : DF_VEXP (dossier d'export), DF_VEH (dossier de sortie), IDS (liste séparée par des virgules, défaut : les 27)."""
 import json,gzip,struct,os,base64
 HERE=os.path.dirname(os.path.abspath(__file__))
 VEXP=os.environ.get('DF_VEXP',HERE+'/vexp');VEH=os.environ.get('DF_VEH',HERE+'/veh')
-ids=os.environ.get('IDS','rc,sd,ht,wg,x4,jp,rd,pk,tr,dp,tw,bs,mv,ml,ct,sp,mk,mx,cy,rv,tg,x3,rr,dt,mu,my').split(',')
+ids=os.environ.get('IDS','rc,sd,ht,wg,x4,jp,rd,pk,tr,dp,tw,bs,mv,ml,ct,sp,mk,mx,cy,rv,tg,x3,rr,dt,mu,my,ra').split(',')
 os.makedirs(VEH,exist_ok=True)
 metas=[];bins=[]
 for i in ids:
