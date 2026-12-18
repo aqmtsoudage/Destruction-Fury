@@ -7,6 +7,8 @@ Une consigne donnée dans la conversation par le propriétaire du projet l'empor
 
 **Priorité qualité :** améliorer le réalisme visuel et technique, sans dégrader les performances du jeu. Préserver les exigences de précision, les méthodes de validation et les seuils existants ; mesurer les changements lourds avant/après dans le même scénario, avec le niveau de qualité et le matériel précisés. Ne pas abaisser les exigences pour masquer une régression. L'équilibrage des véhicules, les catégories et les proportions restent hors périmètre sauf demande explicite.
 
+**Archives :** le dossier [archive/](archive/README.md) conserve les règles historiques pour sauvegarde ; ne pas les appliquer comme instructions courantes.
+
 **Parcours de lecture obligatoire :** au début de chaque mission, lire AGENTS.md, [Passation](guides/agents/passation.md), le journal récent et les entrées pertinentes de [log.md](log.md) ainsi que [README.md](README.md). Consulter les audits concernés et vérifier le dépôt, la branche et les PR ouvertes ; charger les guides des domaines touchés et [Validation](guides/agents/validation.md). Pour Blender, lire le bloc commun et le module correspondant via [PROMPTS.md](tools/blender/PROMPTS.md). La séparation réduit le contexte hors sujet ; elle ne dispense d'aucune validation pertinente.
 
 ## 1. Le projet en bref
