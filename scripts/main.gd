@@ -639,6 +639,7 @@ func net_event(from: int, kind: String, a: int, b: String) -> void:
 
 
 func _exit_tree() -> void:
+	Sound.match_end(false) # garder la musique pendant une revanche
 	if net and Net.main == self:
 		Net.leave_match()
 
