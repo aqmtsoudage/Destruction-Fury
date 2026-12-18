@@ -35,3 +35,12 @@ Codex · `fix/03-sol-stade` · base [35ddc5c](https://github.com/aqmtsoudage/Des
 - **[shaders/ground.gdshader](shaders/ground.gdshader)** — Sur Compatibility uniquement, les échantillonneurs `atlas_albedo` et `atlas_normal` utilisent le filtrage linéaire avec mipmaps sans anisotropie. Le relief, les ombres, les traces et les textures sources restent en place. Le rendu Mobile, Forward+ et le web Three.js gardent leur filtrage antérieur. Compromis possible sur la netteté à angle rasant.
 - **Contrôle visuel.** Stade, Standard, huit voitures, même protocole ciblé que 01. Capture 960 × 540, région x de 110 à 409 et y de 218 à 251, comptage des pixels dont chaque canal RVB est inférieur à 25. Après 01 avant filtrage, 884 pixels. Après 03, zéro. Ombres toujours visibles. Aucune erreur de saturation sur cette scène. Il reste à vérifier les autres arènes, les pilotes matériels, la pluie, la nuit et xHigh.
 - **Suivi de 02.** Relance du profil sans affichage après la protection du focus, aucune erreur de focus ni de script. L’avertissement de quatre objets encore actifs à la fermeture forcée du test reste à analyser.
+
+## 18 décembre 2026 — Documentation · Protocole de passation inter-agents
+
+Dot (ChatGPT) · `docs/passation-agents-20261218` · base [020dae1](https://github.com/aqmtsoudage/Destruction-Fury/commit/020dae1581df8c8c0d054303b92a496ed8af28be) · documentation uniquement
+
+- **[AGENTS.md](AGENTS.md), section 14** — Ajout du protocole obligatoire avant, pendant et après chaque intervention : révision de référence, contrôle des branches et PR, conservation des décisions, validation reproductible, état des travaux et prochaine action. Procédure pour importer de la connaissance utile issue d'une conversation sans exposer de données privées.
+- **[README.md](README.md)** — Point d'entrée vers les règles communes et le journal ; Claude Code continue à importer `AGENTS.md` via `CLAUDE.md`.
+- **[log.md](log.md)** — Cette entrée documente la modification des règles. Aucun code, asset, réglage ou comportement du jeu n'est modifié ; aucun test du jeu n'est nécessaire pour cette intervention documentaire.
+- **Reprise.** Pour la prochaine mission, vérifier les dernières entrées du journal et les audits existants. La synthèse d'éventuelles conversations Claude anciennes reste à effectuer à partir de leur contenu réel ; aucune mémoire de conversation n'a été importée ni présentée comme vérifiée ici.
