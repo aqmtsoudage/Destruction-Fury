@@ -27,6 +27,7 @@ render_mode cull_disabled;
 #define DENT_WRINKLES
 #include "res://shaders/car_dent.gdshaderinc"
 #include "res://shaders/car_env.gdshaderinc"
+#include "res://shaders/cockpit_window.gdshaderinc"
 
 uniform vec3 paint_color : source_color = vec3(0.5, 0.03, 0.02);
 uniform float paint_metallic = 0.35;
@@ -277,6 +278,9 @@ vec3 livery(vec3 c) {
 }
 
 void fragment() {
+	if (ck_cut && ck_window(lpos)) {
+		discard;
+	}
 	if (v_hole > 0.2) {
 		discard;
 	}
