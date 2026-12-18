@@ -158,3 +158,11 @@ Il faut les modèles d'export de la même version de Godot (4.7.x). Les prérég
 - Messages de commit en français : `Domaine : ce qui change` (exemples : `Dégâts : …`, `Web : …`, `Bouseux (pk) : …`), puis le détail en liste. Pour un véhicule, cite les sources (photos, plan coté, cotes) et les écarts restants.
 - Fusion de `main` : conflits fréquents sur `docs/veh/cars*.json` et les .glb (section 5) et sur `blend_cars.py` (garde les deux côtés ; les ajouts propres à un véhicule passent par des clés de sa fiche).
 - Pas de secret, de jeton ni d'adresse personnelle dans le dépôt.
+
+## 13. Journal commun à tous les agents
+
+Cette règle vaut pour tout agent intervenant sur le code (Codex, Claude Code, Gemini CLI, Cursor et autres).
+
+- Avant toute modification de code, lis `log.md` à la racine et les entrées liées aux fichiers concernés. Vérifie leur état dans la branche de départ. Si le journal manque, crée-le en indiquant le point de départ vérifié.
+- Dans **chaque commit qui modifie du code**, complète `log.md` dans le même commit. Ajoute une entrée datée avec l'agent, la branche, la révision de départ, le comportement antérieur, chaque fichier et fonction modifiés, le changement et sa raison, les effets attendus, les tests réellement effectués, leurs résultats et les limites restantes. Précise la portée web ou Godot. Le diff du commit conserve le code exact.
+- Relie les corrections aux entrées précédentes. Conserve l'historique, y compris les essais annulés déjà consignés. En cas de fusion, garde les entrées des deux branches. Ne note jamais comme validé un test non exécuté.
