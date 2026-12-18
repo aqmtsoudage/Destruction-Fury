@@ -30,6 +30,7 @@ Un changement de gameplay, de dégâts, de véhicule ou d'arène se fait **dans 
 - **Ne modifie jamais** `reference/web/index.html` (jeu web d'origine, sert de référence) ni `Destruction Fury ! (1).zip`.
 - **Aucun logo ni nom de marque réelle** sur les modèles, les textures, les publicités ou les enseignes. Les véhicules ont des surnoms (section 5).
 - **Ne commite jamais** : photos et plans de référence (ils servent seulement à mesurer), fichiers de test temporaires (`zz_*`), `__pycache__`, sorties de build (`.exe`, `.pck`, dossiers d'export), fichiers `*.import` et `*.uid` de Godot, le dossier local `prompting-brain/`. Ajoute les fichiers par leur chemin (`git add chemin`), jamais `git add -A`.
+- **Ressources volumineuses :** un paquet indépendant par véhicule, par qualité et par arène ; ne regroupe pas les modèles sans nécessité. Garde les textures communes réellement partagées quand les séparer augmenterait les coûts de rendu. Voir [Architecture](guides/agents/architecture.md).
 - **Ne change pas l'équilibre du jeu** (points de vie, seuils d'élimination, masses, couples, adhérence) sans demande explicite : on travaille l'aspect, pas les règles.
 - **`main` est en production** : tout ce qui y arrive est publié sur GitHub Pages en quelques minutes. Travaille sur une branche, vérifie, puis ouvre une pull request ; ne fusionne que si le propriétaire le demande.
 - **Réponds en français**, court et concret. Termine par ce qui est fait, ce qui ne l'est pas et ce qui n'a pas été vérifié.
@@ -78,7 +79,7 @@ Un changement de gameplay, de dégâts, de véhicule ou d'arène se fait **dans 
 
 - Une branche par sujet, une pull request par sujet, vers `main`.
 - Messages de commit en français : `Domaine : ce qui change` (exemples : `Dégâts : …`, `Web : …`, `Bouseux (pk) : …`), puis le détail en liste. Pour un véhicule, cite les sources (photos, plan coté, cotes) et les écarts restants.
-- Fusion de `main` : conflits fréquents sur `docs/veh/cars*.json` et les .glb (section 5) et sur `blend_cars.py` (garde les deux côtés ; les ajouts propres à un véhicule passent par des clés de sa fiche).
+- Fusion de `main` : le même véhicule peut entrer en conflit dans `docs/veh/{std,xq}/<id>.dfv.gz` et ses .glb (section 5) et sur `blend_cars.py` (garde les deux côtés ; les ajouts propres à un véhicule passent par des clés de sa fiche).
 - Pas de secret, de jeton ni d'adresse personnelle dans le dépôt.
 
 ## 13. Journal commun à tous les agents

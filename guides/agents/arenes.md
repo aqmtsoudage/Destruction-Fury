@@ -18,3 +18,5 @@ Lire pour l'intégration des arènes, des textures, des ciels, des sons et des g
 Travail Blender sur les décors : bloc commun de `tools/blender/PROMPTS.md`, puis le module de l'arène ou du thème (Stade, Clairière, Casse auto, City, Mobilier, Campagne, Fonds de paysage, Animations, Ciel).
 Textures tuilables avec passes albédo et normale, en 1K et 2K ; pas de 4K dans le web ni dans l'export Web de Godot.
 Nouvelle arène : module « Charte graphique des nouvelles maps ». Ajoute-la partout où la liste des arènes existe (`gen_arenas.py`, `arena_decor.gd`, `arena_props.gd`, `backdrop.gd`, `weather.gd`, menus, `docs/index.html` : `ARNAMES`, `FURN`, `PLACE`…) ; pour tout trouver, cherche « parking » dans le dépôt.
+
+**Paquets :** conserver les terrains, peintures et aperçus propres à chaque arène dans des fichiers distincts. Les ressources partagées entre arènes restent mutualisées lorsqu’elles évitent des duplications et des appels de dessin. Ne pas regrouper les arènes en une archive lourde.

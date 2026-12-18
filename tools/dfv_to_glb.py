@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Convertit veh/cars.json (format DFV1 du jeu web) en fichiers .glb pour Godot.
+"""Convertit les paquets DFV1 individuels du jeu web en fichiers .glb pour Godot.
 
 Usage :
-    python3 tools/dfv_to_glb.py chemin/vers/cars.json assets/vehicles
+    python3 tools/dfv_to_glb.py docs/veh/std assets/vehicles docs/tex
+    IDS=rc python3 tools/dfv_to_glb.py docs/veh/std assets/vehicles docs/tex
+    (IDS limite la conversion ; les autres entrées de vehicles_meta.gd sont conservées.)
+    Les anciens agrégats JSON restent lisibles pour la migration.
 
 Produit un .glb par véhicule (rc.glb, sd.glb, ...) et vehicles_meta.gd
 (dimensions, cabine, matériaux, boîtes de collision) lu par le jeu. C'est un script et non
@@ -14,19 +17,19 @@ Les pièces et feux sont placés à leur point d'accroche (champ p), le reste à
 Pour chaque pièce, vehicles_meta.gd donne sa zone (z), son seuil d'arrachage (th) et son rayon (r).
 L'origine du véhicule est au sol, à l'aplomb du centre de gravité ; l'avant regarde vers +Z.
 """
-import base64
-import gzip
 import json
 import math
+import os
 import struct
 import sys
 from pathlib import Path
+from dfv_package import read_dfv, read_index, safe_id
 
 LAMP_TEX = {"head": "lamp_head.jpg", "tail": "lamp_tail.jpg"}
 
 # Les véhicules sont agrandis de 38 % par rapport à leurs cotes réelles : à l'échelle exacte, ils font voitures
 # télécommandées à côté des tribunes. Même facteur que VSC du jeu web (docs/index.html) et que
-# VehicleTypes.SCALE (scripts/data/vehicle_types.gd). Le cars.json reste aux cotes réelles.
+# VehicleTypes.SCALE (scripts/data/vehicle_types.gd). Les paquets DFV1 web restent aux cotes réelles.
 SCALE = 1.38
 # Champs de l'en-tête exprimés en mètres (le reste : identifiants, seuils, matériaux, décalages binaires).
 METRIC = ("L", "W", "wx", "axles", "roof", "hood", "fz", "door", "L2", "zWF", "zWR", "eng", "exh",
@@ -62,15 +65,31 @@ def scale_header(v, k):
 
 
 def load_dfv(path):
-    d = json.loads(Path(path).read_text())
-    raw = base64.b64decode(d["gz"])
-    if raw[:2] == b"\x1f\x8b":
-        raw = gzip.decompress(raw)
-    if raw[:4] != b"DFV1":
-        raise ValueError("pas un fichier DFV1")
-    n = struct.unpack_from("<I", raw, 4)[0]
-    head = json.loads(raw[8:8 + n])
-    return raw, head["v"]
+    return read_dfv(path)
+
+
+def iter_dfv(src):
+    src = Path(src)
+    selected = os.environ.get('IDS')
+    ids = set(safe_id(i) for i in selected.split(',')) if selected else None
+    if src.is_dir():
+        available = read_index(src)
+        if ids and not ids.issubset(available):
+            raise ValueError(f'IDs absents : {ids - set(available)}')
+        for ident in available:
+            if ids is not None and ident not in ids:
+                continue
+            raw, vehicles = load_dfv(src / (ident + '.dfv.gz'))
+            if len(vehicles) != 1 or vehicles[0]['id'] != ident:
+                raise ValueError(f'Paquet incohérent : {ident}')
+            yield raw, vehicles[0]
+    else:
+        raw, vehicles = load_dfv(src)
+        if ids and not ids.issubset({v['id'] for v in vehicles}):
+            raise ValueError('IDs absents du paquet')
+        for v in vehicles:
+            if ids is None or v['id'] in ids:
+                yield raw, v
 
 
 def read_group(raw, base, g, k=1.0):
@@ -265,11 +284,13 @@ def main():
         print(__doc__)
         sys.exit(1)
     src, out_dir = sys.argv[1], Path(sys.argv[2])
-    tex_dir = Path(sys.argv[3]) if len(sys.argv) > 3 else Path(src).parent.parent / "tex"
+    tex_dir = Path(sys.argv[3]) if len(sys.argv) > 3 else (Path(src).parent.parent.parent if str(src).endswith(".dfv.gz") else Path(src).parent.parent) / "tex"
     out_dir.mkdir(parents=True, exist_ok=True)
-    raw, vehicles = load_dfv(src)
     meta = {}
-    for v in vehicles:
+    meta_path = out_dir / "vehicles_meta.gd"
+    if (os.environ.get("IDS") or str(src).endswith(".dfv.gz")) and meta_path.exists():
+        meta = json.loads(meta_path.read_text().split("const DATA := ", 1)[1])
+    for raw, v in iter_dfv(src):
         meta[v["id"]] = convert(raw, v, tex_dir, out_dir)
         print("ok", v["id"])
     body = json.dumps(meta, indent=1, ensure_ascii=False)  # JSON = syntaxe de dictionnaire GDScript
