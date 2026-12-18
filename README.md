@@ -3,7 +3,7 @@ Destruction Fury ! — destruction derby 3D arcade sous Godot 4.7 (PC : Windows,
 
 ## Reprendre le travail avec Claude, Codex ou un autre agent
 
-Lire d'abord [AGENTS.md](AGENTS.md) (notamment les sections 13 et 14), puis [log.md](log.md). Le dépôt est la mémoire partagée ; vérifier `main`, la branche et les PR avant une nouvelle mission. Toutes les décisions durables, modifications, validations et étapes de reprise doivent y être consignées.
+Lire d'abord [AGENTS.md](AGENTS.md) (règles communes et index des guides), [Passation](guides/agents/passation.md) puis [log.md](log.md). Pour Blender, ouvrir [l'index des prompts](tools/blender/PROMPTS.md) et les modules correspondant à la mission. Le dépôt est la mémoire partagée ; vérifier `main`, la branche et les PR avant une nouvelle mission. Toutes les décisions durables, modifications, validations et étapes de reprise doivent y être consignées.
 
 ## Lancer le jeu
 

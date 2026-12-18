@@ -44,3 +44,20 @@ Dot (ChatGPT) · `docs/passation-agents-20261218` · base [020dae1](https://gith
 - **[README.md](README.md)** — Point d'entrée vers les règles communes et le journal ; Claude Code continue à importer `AGENTS.md` via `CLAUDE.md`.
 - **[log.md](log.md)** — Cette entrée documente la modification des règles. Aucun code, asset, réglage ou comportement du jeu n'est modifié ; aucun test du jeu n'est nécessaire pour cette intervention documentaire.
 - **Reprise.** Pour la prochaine mission, vérifier les dernières entrées du journal et les audits existants. La synthèse d'éventuelles conversations Claude anciennes reste à effectuer à partir de leur contenu réel ; aucune mémoire de conversation n'a été importée ni présentée comme vérifiée ici.
+
+## 18 décembre 2026 — Documentation · Guides techniques modulaires (brouillon)
+
+Dot (ChatGPT) · `docs/guides-techniques-modulaires-20261218` · base [1e026a8](https://github.com/aqmtsoudage/Destruction-Fury/commit/1e026a89db317816aa4a9292a953cff4c17b30cf) · documentation uniquement
+
+- **Avant :** AGENTS.md (22410 caractères) et tools/blender/PROMPTS.md (47334 caractères) regroupaient les règles communes et tous les domaines techniques. Les agents pouvaient charger des consignes étrangères à leur mission.
+- **Après :** AGENTS.md (8510 caractères) conserve les règles absolues et de journalisation, avec un parcours obligatoire de passation/validation et un index de lecture ciblée. Les sections techniques d'origine sont déplacées dans `guides/agents/`. PROMPTS.md devient un index vers `tools/blender/prompts/` et le guide des dégâts in-game. Les titres historiques restent repérables ; README.md, CLAUDE.md et le README Blender pointent vers ces règles communes.
+- **Conservation :** les 14 sections numérotées d'AGENTS.md et le bloc commun et les 14 modules spécialisés de PROMPTS.md sont tous couverts, avec le module de modélisation réparti en introduction, exemples et protocole. Comparaison exacte des blocs transférés, hors trois anciennes mentions numériques corrigées : 18 véhicules (rendu / dégâts) et 24 véhicules (empaquetage). 30 identifiants concordent dans les données Godot, Web et la configuration par défaut de pack_veh.py. Aucun changement de seuil, commande, réglage, exemple, méthode ou exigence de test. L'ancien contenu reste dans le commit de départ.
+- **Vérification :** contrôle documentaire des blocs et des liens avant publication ; aucune modification du code, des assets, du gameplay, des catégories, des proportions ou des réglages. Aucun test de rendu ou de performance du jeu exécuté pour cette migration documentaire. La qualité réelle du jeu reste à tester sur les appareils cibles.
+- **Reprise :** PR brouillon, pas de fusion sans validation du propriétaire. La prochaine mission devra appliquer les guides concernés et vérifier les résultats visuels et techniques (pas de régression de qualité ou de performances). Refonte des catégories et équilibrage : chantier indépendant, non réalisé.
+
+## 18 décembre 2026 — Documentation · Sauvegarde des originaux avant modularisation
+
+Dot (ChatGPT) · PR #100 (brouillon) · base originale [1e026a8](https://github.com/aqmtsoudage/Destruction-Fury/commit/1e026a89db317816aa4a9292a953cff4c17b30cf)
+
+- À la demande du propriétaire, conservation intégrale des six fichiers Markdown préexistants dans [archive/2026-12-18-pre-modularisation/](archive/2026-12-18-pre-modularisation/) : AGENTS.md, README.md, log.md, CLAUDE.md, tools/blender/PROMPTS.md et tools/blender/README.md. Les copies reprennent les blobs Git d'origine sans réécriture, y compris les anciennes indications devenues obsolètes.
+- [archive/README.md](archive/README.md) indique la provenance et les empreintes des fichiers. Les copies sont historiques et ne remplacent pas les consignes actives ; aucun changement de code ni de ressources du jeu. La PR demeure en brouillon.
