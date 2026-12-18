@@ -26,3 +26,12 @@ Codex · `perf/02-prechauffage` · base [2fcd66c](https://github.com/aqmtsoudage
 - **[scripts/ui/main_menu.gd](scripts/ui/main_menu.gd), _pilot** — Au premier lancement le champ pouvait quitter l’arbre dès la reconstruction de l’écran. Vérifier son identité et sa visibilité avant le focus différé.
 - **Tests du préchauffage après 01**, avant le dernier ajustement de libellé et du focus. Même banc logiciel que l’audit. En Web Low simulé, menu à 42,3 s contre 99,6 s et huit voitures en piste. En Godot Low, préchauffage du menu à 75,2 s contre 121,7 s, partie prête à 101,1 s cumulées contre 176,8 s. Départ, choc et élimination observés, zéro dépassement du tampon des shaders. Syntaxe JS contrôlée après changement du libellé.
 - **Limites.** Mesures ponctuelles avec des caches et charges système différents. Pas de gain de FPS établi (Web 2,83 contre 3,30, Godot 6,82 contre 6,42). Contrôler les premières collisions, les changements de qualité, la revanche, Fury et Nawak sur les appareils cibles. Aucun changement des pas de physique.
+
+## 18 décembre 2026 — 03 · Taches noires sur le terrain
+
+Codex · `fix/03-sol-stade` · base [35ddc5c](https://github.com/aqmtsoudage/Destruction-Fury/commit/35ddc5c05561a99f3a7c1c2f8e8716c554cad934) · suite de 02 · Godot Compatibility
+
+- **Avant.** En Standard, des bandes de pixels noirs traversaient la piste du Stade. Désactiver les ombres ou changer leur biais n’a pas supprimé ces bandes. Le test isolant le filtrage des deux atlas a supprimé le défaut.
+- **[shaders/ground.gdshader](shaders/ground.gdshader)** — Sur Compatibility uniquement, les échantillonneurs `atlas_albedo` et `atlas_normal` utilisent le filtrage linéaire avec mipmaps sans anisotropie. Le relief, les ombres, les traces et les textures sources restent en place. Le rendu Mobile, Forward+ et le web Three.js gardent leur filtrage antérieur. Compromis possible sur la netteté à angle rasant.
+- **Contrôle visuel.** Stade, Standard, huit voitures, même protocole ciblé que 01. Capture 960 × 540, région x de 110 à 409 et y de 218 à 251, comptage des pixels dont chaque canal RVB est inférieur à 25. Après 01 avant filtrage, 884 pixels. Après 03, zéro. Ombres toujours visibles. Aucune erreur de saturation sur cette scène. Il reste à vérifier les autres arènes, les pilotes matériels, la pluie, la nuit et xHigh.
+- **Suivi de 02.** Relance du profil sans affichage après la protection du focus, aucune erreur de focus ni de script. L’avertissement de quatre objets encore actifs à la fermeture forcée du test reste à analyser.
