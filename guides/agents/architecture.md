@@ -20,7 +20,14 @@ assets/vehicles/                     modèles .glb des véhicules (+ xq/ pour xH
 assets/arenas/                       terrains .tres et peinture du sol : GÉNÉRÉS par tools/gen_arenas.py et gen_ground.py
 assets/textures, sounds, fonts, ui   textures (dont damage/), sons, polices, aperçus des arènes
 docs/index.html                      jeu web complet
-docs/veh/cars.json, cars_xq.json     véhicules du jeu web (format DFV1), source des .glb Godot
+docs/veh/std/, docs/veh/xq/         paquets DFV1 individuels par véhicule, source des .glb Godot
 tools/                               générateurs Python, tests, conversion des véhicules, préparation de l'export Web
 tools/blender/                       scripts Blender (textures, ciels, véhicules, cockpit) et PROMPTS.md (modules de travail)
 ```
+
+## Ressources indépendantes
+
+- Modèles : un fichier par identifiant et niveau de détail (`docs/veh/std/<id>.dfv.gz`, `docs/veh/xq/<id>.dfv.gz`, `assets/vehicles/<id>.glb` et `assets/vehicles/xq/<id>.glb`). Les index JSON ne contiennent que les identifiants ; ne reconstruire que les paquets modifiés. Les formats existants de géométrie, pivots, groupes, matériaux et dégâts doivent être conservés.
+- Arènes : terrains `assets/arenas/<nom>.tres`, textures de sol `assets/arenas/ground/<nom>_*` et aperçus par arène, déjà indépendants ; le web construit ses arènes procéduralement à partir des fonctions du jeu. Ne pas agréger les données lourdes entre arènes.
+- Autres ressources : séparer par objet, famille ou niveau de qualité lorsque les usages sont indépendants. Conserver les atlas réellement partagés si leur découpage augmente les appels de dessin, les coutures ou le coût mémoire. Éviter les archives globales générées et viser des fichiers inférieurs à 10 Mio lorsque possible sans perte de qualité ; examiner toute ressource dépassant 50 Mio avant commit.
+- Vérifier le diff : une retouche d'un véhicule ou d'une arène ne doit pas produire de changements binaires ailleurs sans raison documentée. Ne réécris pas l'historique pour cette optimisation.

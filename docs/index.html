@@ -1452,10 +1452,11 @@ function vScale(m,k){const S=v=>Array.isArray(v)?v.map(S):typeof v==='number'?v*
  for(const f of['L','W','wx','axles','roof','hood','fz','door','L2','zWF','zWR','eng','exh','seams','belt','hz','tz','side','bot'])if(m[f]!=null)m[f]=S(m[f]);
  if(m.cab)for(const f of['w','yb','yt','zf','rf'])if(m.cab[f]!=null)m.cab[f]*=k;
  for(const g of m.groups){if(g.p)g.p=S(g.p);if(g.r!=null)g.r*=k}}
-let VEH=null;const VEHP=(()=>{const dn=LDT.add();return fetch(XQ&&!MOB?'veh/cars_xq.json':'veh/cars.json').then(r=>r.ok?r:fetch('veh/cars.json')).then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.gz)return null;const bs=atob(j.gz),z=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)z[i]=bs.charCodeAt(i);let ab=z.buffer;const u=z;
- if(u[0]===0x1f&&u[1]===0x8b){if(typeof DecompressionStream==='undefined')return null;ab=await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
- const dv=new DataView(ab);if(dv.getUint32(0,true)!==0x31564644)return null;const js=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,8,dv.getUint32(4,true)))),o={};for(const m of js.v){m.buf=ab;m.gc={};vScale(m,VSC);o[m.id]=m}return o})
- .catch(e=>{console.warn('veh',e);return null}).then(v=>{VEH=v;dn();return v})})();
+// Un paquet indépendant par modèle et qualité ; pas d'agrégat ni de base64.
+// Le chargement complet reste asynchrone avant le préchauffage (Car reste synchrone).
+let VEH=null;async function loadVehicle(id,tier){const r=await fetch(`veh/${tier}/${id}.dfv.gz`);if(!r.ok)throw Error(`${id} ${tier}: HTTP ${r.status}`);let ab=await r.arrayBuffer(),u=new Uint8Array(ab);if(u[0]===0x1f&&u[1]===0x8b){if(typeof DecompressionStream==='undefined')throw Error('gzip indisponible');ab=await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
+ const dv=new DataView(ab);if(dv.getUint32(0,true)!==0x31564644)throw Error('DFV1 invalide');const js=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,8,dv.getUint32(4,true))));if(js.v.length!==1||js.v[0].id!==id)throw Error('ID DFV1 incohérent');const m=js.v[0];m.buf=ab;m.gc={};vScale(m,VSC);return m}
+
 const ENGB={};for(const f of['v8','i4','i6','dsl']){const dn=LDT.add();ENGB[f]=fetch('snd/eng_'+f+'.wav').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(b=>{dn();return b})}
 class Eng{
  constructor(T){const C=AU.C;this.T=T;this.fam=ENGF(T);this.src=new Map();this.ld=0;this.sb=C.createGain();this.sb.gain.value=0;this.stone=C.createBiquadFilter();this.stone.type='lowpass';this.stone.Q.value=.5;this.stone.frequency.value=ENGL[T.id]||6000;this.sb.connect(this.stone);const g=v=>{const x=C.createGain();x.gain.value=v;return x};
@@ -1551,6 +1552,8 @@ const TYPES={
 /* vehicles are drawn and simulated 38 % larger than their real dimensions (at true scale they read as RC cars next to the
    stands); the final drive grows by the same factor so wheel force and speed per rpm, hence acceleration and top speed, stay the same */
 const VSC=1.38;for(const id in TYPES){const t=TYPES[id];for(const k of['L','W','H','cabH','ride','wr','ww','wb','hcg','dual','tsp'])if(t[k]!==undefined)t[k]*=VSC;t.fin*=VSC}
+// TYPES/VSC sont définis : démarrer les requêtes immédiatement, pendant le reste de l'initialisation.
+const VEHP=(()=>{const dn=LDT.add();return (async()=>{const ids=Object.keys(TYPES),o={},tier=XQ&&!MOB?'xq':'std';let next=0;async function worker(){for(;;){const i=next++;if(i>=ids.length)return;const id=ids[i];try{o[id]=await loadVehicle(id,tier)}catch(e){if(tier==='xq'){console.warn('veh xHigh, repli Standard',id,e);try{o[id]=await loadVehicle(id,'std');continue}catch(e2){e=e2}}console.warn('veh, modèle indisponible',id,e)}}}await Promise.all(Array.from({length:6},worker));return Object.keys(o).length?o:null})().catch(e=>{console.warn('veh',e);return null}).then(v=>{VEH=v;dn();return v})})();
 /* names shown in game: playful nods to the real models; kept apart from TYPES so edits to a vehicle's line never clash with them */
 const VNAME={rc:'Comette 611',sp:'Alpage A101',ht:'Golfe R33',wg:'Volvic 242',sd:'Dodgy Hellchat',mv:'Mustangue GT',cy:'Cayenne Piment',rv:'Lambourgini Ourus',tg:'Kodiaque',x3:'BMV X5 Meuh',rr:'Rance Rover',dt:'Datcha Dusteur',x4:'Land Croiseur 67',jp:'Wrangleur',rd:'Défendeur 011',pk:'Hilouxe',ml:'Classe Gros 36',mk:'Fjord Bronchite',rm:'Ramier 1500',mu:'Edison Speed',my:'Edison Yeti',cp:'Oudi Tété',tr:'Renaud D 21',dp:'Fusée Fighteur',tw:'Effe-560',bs:'Icarus 113',ct:'Izouzou Citerne',mx:'Renaud Touille',ji:'Zouzouki Jimmi',ra:'Toyotte Ravage 4'};for(const id in VNAME)if(TYPES[id])TYPES[id].name=VNAME[id];
 /* drivetrain: name, card hint, torque lost per % of rear (r) and front (f) damage */
