@@ -688,9 +688,19 @@ func _build_rail() -> void:
 ## Sièges en plastique (MultiMesh) : un tous les 55 cm sur chaque gradin, sauf dans les escaliers.
 ## Couleur par bloc (entre deux escaliers) : un bloc sur trois prend la couleur secondaire de l'arène.
 func _build_seats() -> void:
-	var PAL := [[0x1f4e8c, 0x8f9aa6], [0x356b33, 0x8c7d5c], [0x1f7f7a, 0xb08a22], [0x3a3f49, 0xb0540f], [0xa32a22, 0xa9a69d]]
-	var c0 := srgb(PAL[kind][0])
-	var c1 := srgb(PAL[kind][1])
+	# Les arènes sans sièges (City, Champ de maïs) quittent _build_stands avant cet appel.
+	var palettes := {
+		Arena.STADE: [0x1f4e8c, 0x8f9aa6],
+		Arena.CLAIRIERE: [0x356b33, 0x8c7d5c],
+		Arena.SKATEPARK: [0x1f7f7a, 0xb08a22],
+		Arena.DOME: [0x3a3f49, 0xb0540f],
+		Arena.STADE_XL: [0xa32a22, 0xa9a69d],
+		Arena.CASSE: [0x514b43, 0x80715c],
+		Arena.PARKING: [0x414a53, 0x88939c],
+	}
+	var pal: Array = palettes.get(kind, palettes[Arena.STADE])
+	var c0 := srgb(pal[0])
+	var c1 := srgb(pal[1])
 	var xf: Array[Transform3D] = []
 	var cols: Array[Color] = []
 	for t in NT:
@@ -719,6 +729,7 @@ func _build_seats() -> void:
 	sm2.cull_mode = BaseMaterial3D.CULL_DISABLED
 	sm2.roughness = 0.5
 	var mm := _multimesh(_seat_mesh(Quality.level() == 0), sm2, xf.size(), true)
+	get_child(get_child_count() - 1).name = "Sieges"
 	for i in xf.size():
 		mm.set_instance_transform(i, xf[i])
 		mm.set_instance_color(i, cols[i])
