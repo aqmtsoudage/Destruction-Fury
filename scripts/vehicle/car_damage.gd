@@ -202,6 +202,8 @@ func setup(p_car: Car, model: Node3D) -> void:
 			mi.material_override = glass_mat if key == "glass" else _part_mat(CarMats.vtrim())
 		elif k == "static":
 			mi.material_override = _part_mat(CarMats.v_mat(mat, car.type_id))
+			if mat == "glass":
+				mi.material_override.set_meta("cockpit_fixed_glass", true)
 		elif k != "light":
 			mi.material_override = CarMats.shiny(CarMats.v_mat(mat, car.type_id))
 		if k == "int":
@@ -840,7 +842,7 @@ func _setup_crush() -> void:
 	_crush_max = Vector2(minf(0.15 if cab else 0.72, (hl - zf) * 0.6), minf(0.68, (zr + hl) * 0.6)) * (0.7 if truck else 1.0)
 	# Toit : il s'arrête à 6 cm au-dessus des yeux du pilote (vue cockpit) ; le panneau s'affaisse
 	# encore de 45 % au milieu (car_dent.gdshaderinc), d'où le facteur 1,45.
-	var eye := car.eye_position()
+	var eye := CarCockpit.eye(car.type_id, false) # limite historique de déformation, indépendante du cadrage
 	_roof_max = clampf((_top - eye.y - 0.06) / 1.45, 0.05, 0.28)
 
 

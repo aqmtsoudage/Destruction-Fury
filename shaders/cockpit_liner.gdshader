@@ -4,6 +4,7 @@
 // cordons de mastic aux jointures, rouille dans le bas, tôle froissée plus sombre (COLOR.a = 1 - dégâts).
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://shaders/cockpit_window.gdshaderinc"
 
 uniform vec3 paint_color : source_color = vec3(0.5, 0.05, 0.03);
 uniform float belt = 0.9;       // ceinture de caisse (m) : la rouille reste dessous
@@ -33,6 +34,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (ck_cut && ck_window(lpos)) {
+		discard;
+	}
 	if (dot(NORMAL, VIEW) < 0.0) {
 		NORMAL = -NORMAL;
 	}

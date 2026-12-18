@@ -8,6 +8,8 @@ shader_type spatial;
 
 #include "res://shaders/car_dent.gdshaderinc"
 #include "res://shaders/car_env.gdshaderinc"
+#include "res://shaders/cockpit_window.gdshaderinc"
+varying vec3 ck_pos;
 
 uniform vec3 albedo : source_color = vec3(0.5);
 uniform float metallic = 0.0;
@@ -44,6 +46,7 @@ void fold_rot(inout vec3 v, inout vec3 n, float zc, float sg, float a, float z0)
 
 void vertex() {
 	vec3 lp = VERTEX + lpos_off;
+	ck_pos = lp;
 	if (pfold.y != 0.0 || pfold.w != 0.0) {
 		float sg = pfold.x < 0.0 ? -1.0 : 1.0;
 		float z0 = VERTEX.z;
@@ -60,6 +63,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (ck_cut && ck_window(ck_pos)) {
+		discard;
+	}
 	float d = clamp(v_dmg, 0.0, 1.0);
 	vec3 c = albedo * (occ ? COLOR.rgb : vec3(1.0));
 	ALBEDO = c * (1.0 - d * 0.35) * mix(vec3(1.0), vec3(0.06), burn);
