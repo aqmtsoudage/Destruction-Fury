@@ -16,12 +16,13 @@ uniform bool occ = true;
 uniform vec3 emission : source_color = vec3(0.0);
 uniform float emission_energy = 0.0;
 uniform float burn = 0.0;
+// Paramètres du matériau partagé des pièces fixes, ou de la copie propre à un ouvrant.
 // Morceau porté par un ouvrant ou une pièce (car_damage.gd : _support) : son nœud est dans le groupe de l'ouvrant ;
 // lpos_off rend la position d'origine du sommet (bosses), pfold le pli du capot ou du coffre (comme car_paint),
 // dent_k = 0 sur une pièce rigide (déplacée en bloc par car_damage.gd).
-instance uniform vec3 lpos_off = vec3(0.0);
-instance uniform vec4 pfold = vec4(0.0);
-instance uniform float dent_k = 1.0;
+uniform vec3 lpos_off = vec3(0.0);
+uniform vec4 pfold = vec4(0.0);
+uniform float dent_k = 1.0;
 
 // Même pli que car_paint.gdshader (fold_rot).
 void fold_rot(inout vec3 v, inout vec3 n, float zc, float sg, float a, float z0) {

@@ -50,6 +50,7 @@ var brk := Vector4.ZERO            # état des vitres : avant, arrière, gauche,
 var _t: Dictionary                 # VehicleTypes.TYPES[id]
 var _m: Dictionary                 # VehicleTypes.meta(id)
 var _mats: Array[ShaderMaterial] = []   # matériaux qui portent les déformations
+var _moving_trim: Array[ShaderMaterial] = []
 var _pmats := {}                   # matériaux des pièces fixes, par matériau d'origine
 var _parts: Array[Dictionary] = []
 var _loose: Array[Dictionary] = []
@@ -1831,9 +1832,18 @@ func _sup_apply(mi: MeshInstance3D, k: String, S: Dictionary, tg: Array[Dictiona
 		var mat := mi.material_override
 		if pan and mat is StandardMaterial3D:
 			mat = _part_mat(mat)          # pièce rigide qui passe sur un ouvrant : elle en suit les bosses
+		# Sur OpenGL, réserver les paramètres par instance aux panneaux peints.
+		# Chaque garniture mobile conserve son pivot et son pli sans affecter les pièces fixes.
+		if mat is ShaderMaterial and mat.shader == preload("res://shaders/car_part.gdshader"):
+			var trim := mat.duplicate() as ShaderMaterial
+			trim.set_shader_parameter("lpos_off", e[2])
+			trim.set_shader_parameter("dent_k", 1.0 if pan else 0.0)
+			_mats.append(trim)
+			_moving_trim.append(trim)
+			mat = trim
 		s.material_override = mat
 		(t["m"] as Node3D).add_child(s)
-		if mat is ShaderMaterial:
+		if mat == paint:
 			s.set_instance_shader_parameter("lpos_off", e[2])
 			s.set_instance_shader_parameter("dent_k", 1.0 if pan else 0.0)
 		if pan:
@@ -1886,7 +1896,12 @@ func _fold_kids(p: Dictionary, f: Vector4) -> void:
 	var subs: Array = p.get("subs", [])
 	for s in subs:
 		if is_instance_valid(s):
-			(s as MeshInstance3D).set_instance_shader_parameter("pfold", f)
+			var mi := s as MeshInstance3D
+			var mat := mi.material_override as ShaderMaterial
+			if mat == paint:
+				mi.set_instance_shader_parameter("pfold", f)
+			elif mat and mat.shader == preload("res://shaders/car_part.gdshader"):
+				mat.set_shader_parameter("pfold", f)
 	for c in m.get_children():
 		if c == p["mi"] or subs.has(c) or c == p.get("din") or not (c is Node3D):
 			continue
@@ -3194,6 +3209,8 @@ func _emit(dt: float, t: float) -> void:
 			glass_mat.set_shader_parameter("burn", bu)
 			for m: ShaderMaterial in _pmats.values():
 				m.set_shader_parameter("burn", bu * 0.85)
+			for trim in _moving_trim:
+				trim.set_shader_parameter("burn", bu * 0.85)
 			_burn_g = sp * fd
 		elif td < 53.0:
 			paint.set_shader_parameter("glow", 0.0)
