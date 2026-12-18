@@ -26,8 +26,16 @@ uniform bool hq = true;                       // matériaux High et xHigh (GHQ d
 uniform bool pbr = true;                      // atlas chargé (Textures 1K, 2K ou 4K)
 uniform bool xq = false;                      // matériaux xHigh : détail de l'atlas sans répétition
 uniform float sand = 0.0;                     // Dôme : la boue prend la case « sable »
+// En Compatibility, les lectures textureGrad anisotropes de ces deux atlas
+// produisent des rangées de points noirs sur Mesa llvmpipe à angle rasant.
+// Garder les mipmaps et le relief, sans toucher au filtrage des traces de pneus.
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+uniform sampler2D atlas_albedo : filter_linear_mipmap, repeat_disable;
+uniform sampler2D atlas_normal : filter_linear_mipmap, repeat_disable;
+#else
 uniform sampler2D atlas_albedo : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D atlas_normal : filter_linear_mipmap_anisotropic, repeat_disable;
+#endif
 uniform sampler2D det_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D asp_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float wet = 0.0;
