@@ -50,7 +50,7 @@ func _init(title: String, sub: String) -> void:
 	_bar.draw.connect(_draw_bar)
 	v.add_child(_bar)
 	v.add_child(_gap(10))
-	_pct = UiTheme.label("Chargement des textures…", 14, Color("c9b99c"), UiTheme.system())
+	_pct = UiTheme.label("Préparation de la scène…", 14, Color("c9b99c"), UiTheme.system())
 	_pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_pct)
 
@@ -101,7 +101,7 @@ func _draw_bar() -> void:
 func set_progress(v: float) -> void:
 	_fill = clampf(v, 0.0, 1.0)
 	var pc := roundi(minf(0.99, _fill) * 100.0)
-	_pct.text = "Prêt" if _fill >= 1.0 else "Chargement des textures… %d %%" % pc
+	_pct.text = "Prêt" if _fill >= 1.0 else "Préparation de la scène… %d %%" % pc
 	if _fill >= 1.0:
 		_shown = 1.0
 	_bar.queue_redraw()

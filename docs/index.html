@@ -44,9 +44,9 @@ button:focus-visible{outline:3px solid var(--org);outline-offset:2px}
 #ldF{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff6a13,#ffc04a);transition:width .25s}
 #ldP{margin:10px 0 0;font-size:14px;color:#c9b99c;font-variant-numeric:tabular-nums}
 </style>
-<div id="ld" hidden><div class="ldw"><p class="ldk">DESTRUCTION FURY !</p><h2 id="ldT">Changement d'arène</h2><p id="ldN"></p><div class="ldb"><i id="ldF"></i></div><p id="ldP">Chargement des textures…</p></div></div>
+<div id="ld" hidden><div class="ldw"><p class="ldk">DESTRUCTION FURY !</p><h2 id="ldT">Changement d'arène</h2><p id="ldN"></p><div class="ldb"><i id="ldF"></i></div><p id="ldP">Préparation de la scène…</p></div></div>
 <script>
-window.LDT={n:0,d:0,p:0,on:false,add(){this.n++;let x=0;return()=>{if(x)return;x=1;this.d++;this.up()}},up(){if(!this.on)return;const q=this.n?this.d/this.n:1,v=Math.round(Math.min(.99,this.p*.55+q*.45)*100);document.getElementById('ldF').style.width=v+'%';document.getElementById('ldP').textContent='Chargement des textures… '+v+' %'}};
+window.LDT={n:0,d:0,p:0,on:false,add(){this.n++;let x=0;return()=>{if(x)return;x=1;this.d++;this.up()}},up(){if(!this.on)return;const q=this.n?this.d/this.n:1,v=Math.round(Math.min(.99,this.p*.55+q*.45)*100);document.getElementById('ldF').style.width=v+'%';document.getElementById('ldP').textContent='Préparation de la scène… '+v+' %'}};
 (()=>{let w=null,an='';try{w=JSON.parse(localStorage.getItem('df_sw')||'null');localStorage.removeItem('df_sw');const a=+JSON.parse(localStorage.getItem('bf_arena')||localStorage.getItem('dfp_arena')||'0');an=['Stade','Clairière','Skatepark','Dôme','Stade XL','Casse auto','Parking','City','Champ de maïs'][a]||'Stade'}catch(e){}
  if(!(w&&Date.now()-w.t<60000))w={h:'Chargement',n:an};LDT.on=true;document.getElementById('ld').hidden=false;document.getElementById('ldT').textContent=w.h;document.getElementById('ldN').textContent=w.n||''})();
 </script>
@@ -3369,7 +3369,7 @@ $('menu').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(
 function menuStage(){if($('menu').hidden||!CAR_SC.includes(screen))return null;const el=document.querySelector('#menu .sc:not([hidden]) .stage');if(!el)return null;const r=el.getBoundingClientRect();return r.width>20&&r.height>20?r:null}
 function setMode(m){if(m===mode)return;mode=m;RES=m==='nawak'?3:1;store.set('mode',mode);document.body.classList.toggle('fury',mode==='fury');document.body.classList.toggle('nawak',mode==='nawak');pend=null;render();if(custOpen)showGarage();else if(state==='attract')newMatch(true)}
 document.body.classList.toggle('fury',mode==='fury');document.body.classList.toggle('nawak',mode==='nawak');
-function reloadTo(h,n){try{localStorage.setItem('df_sw',JSON.stringify({h,n,t:Date.now()}))}catch(e){}LDT.on=true;LDT.p=0;$('ldT').textContent=h;$('ldN').textContent=n;$('ldF').style.width='0%';$('ldP').textContent='Chargement des textures…';$('ld').classList.remove('out');$('ld').hidden=false;$('go').disabled=true;requestAnimationFrame(()=>requestAnimationFrame(()=>location.reload()))}
+function reloadTo(h,n){try{localStorage.setItem('df_sw',JSON.stringify({h,n,t:Date.now()}))}catch(e){}LDT.on=true;LDT.p=0;$('ldT').textContent=h;$('ldN').textContent=n;$('ldF').style.width='0%';$('ldP').textContent='Préparation de la scène…';$('ld').classList.remove('out');$('ld').hidden=false;$('go').disabled=true;requestAnimationFrame(()=>requestAnimationFrame(()=>location.reload()))}
 {const pc=v=>v+' %',L=[['mat','Matériaux ↻',0,3,1,v=>['Low','Standard','High','xHigh'][v]],['res','Résolution',40,100,5,pc],['sh','Ombres',0,5,1,v=>['Aucune','512','1K','2K','3K','4K'][v]],['rf','Reflets',0,2,1,v=>['Simples','Nets','Ultra'][v]],
   ['gr','Herbe',0,100,10,pc],['cr','Public',10,100,10,pc],['dc','Décors',0,100,10,pc],['pt','Particules',25,100,25,pc],['li','Éclairages',0,2,1,v=>['Base','Feux','Tous'][v]],
   ['tx','Textures',0,3,1,v=>['Simples','1K','2K','4K'][v]],['lod','Vue éloignée',0,4,1,v=>['Pleine','Allégée','Allégée +','Légère','Très légère'][v]]];
@@ -3779,13 +3779,15 @@ setTod(store.get('night',false));applyQS();
 newMatch(true);requestAnimationFrame(loop);
 const go=$('go');
 const WARM=[],WMAT=new Set();
-async function preload(){await VEHP;await CKP;if(VEH&&state==='attract')newMatch(true);const ids=Object.keys(TYPES),N=ids.length*2+3;let k=0;const tick=async()=>{k++;LDT.p=k/N;LDT.up();go.textContent=`Chargement… ${Math.min(99,Math.round(k/N*100))} %`;await new Promise(r=>setTimeout(r,0))};
+// Préparer les variantes de matériaux sur le véhicule choisi, une compacte et un camion.
+// Les autres modèles restent disponibles dans VEH et sont construits à la demande.
+async function preload(){await VEHP;await CKP;if(VEH&&state==='attract')newMatch(true);const ids=[...new Set([pType,"ht","tr"])],N=ids.length*2+3;let k=0;const tick=async()=>{k++;LDT.p=k/N;LDT.up();go.textContent=`Chargement… ${Math.min(99,Math.round(k/N*100))} %`;await new Promise(r=>setTimeout(r,0))};
  const grp=new THREE.Group();scene.add(grp);const cols=[0xc0392b,0x2e5e8c,0xe0b12b,0x3f7a3a,0xdedad0];
 
  const flush=()=>{const fc=[];grp.traverse(o=>{if(o.isMesh){fc.push([o,o.frustumCulled]);o.frustumCulled=false}});renderer.compile(scene,camera);renderer.render(scene,camera);for(const[o,f]of fc)o.frustumCulled=f;
   for(const c of WARM){grp.remove(c.root);disp(c.root);const n=c.paint.userData.u&&c.paint.userData.u.uNum.value;if(n)n.dispose();c.root.traverse(q=>{const m=q.material;if(m)for(const x of Array.isArray(m)?m:[m])WMAT.add(x)})}WARM.length=0};
  for(const fury of[false,true])for(const id of ids){const c=new Car(id,{name:'',isP:false,liv:mkLiv(fury,cols[k%cols.length]),kit:ITEMS[fury?'fury':'classic'].map(i=>i.id),fury,num:7,cargo:0xd2cab6});scene.remove(c.root);grp.add(c.root);c.root.position.set(0,-40,0);for(const p of c.parts)c.supGo(p);
-  c.mkBeams();for(const b of c.beams)b.visible=true;if(c.lights[0])c.lights[0].m.material=MAT.off;if(k%6===0){const ck=cockpit(c);if(ck)ck.show(true)}WARM.push(c);if(WARM.length>=6)flush();await tick()}flush();
+  c.mkBeams();for(const b of c.beams)b.visible=true;if(c.lights[0])c.lights[0].m.material=MAT.off;if(id===pType){const ck=cockpit(c);if(ck)ck.show(true)}WARM.push(c);if(WARM.length>=6)flush();await tick()}flush();
  const ch=new THREE.Mesh(chunkGeo,MAT.chunk);ch.position.y=-40;grp.add(ch);
  {const cn=new Car('ht',{name:'',isP:false,liv:mkLiv(false,0xff2fa8),nawak:true,num:7,cargo:0xd2cab6});scene.remove(cn.root);grp.add(cn.root);cn.root.position.set(0,-40,0);WARM.push(cn);
   for(const m of[new THREE.Mesh(NWG.gr,NWM.gr),new THREE.Mesh(NWG.tnt,NWM.tnt.clone()),new THREE.Sprite(new THREE.SpriteMaterial({map:NWT.dig[0],depthTest:false})),new THREE.Mesh(new THREE.CircleGeometry(2,8).rotateX(-Math.PI/2),NWM.pud)]){m.position.y=-40;grp.add(m)}}
