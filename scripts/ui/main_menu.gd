@@ -1530,7 +1530,12 @@ func _pilot() -> void:
 	nv.add_child(_pilot_edit)
 	v.add_child(nv)
 	if first and _pilot_edit.focus_mode != Control.FOCUS_NONE:
-		_pilot_edit.grab_focus.call_deferred()
+		# Une reconstruction du menu peut retirer le champ avant le prochain tour.
+		var field := _pilot_edit
+		(func() -> void:
+			if is_instance_valid(field) and field == _pilot_edit and field.is_visible_in_tree():
+				field.grab_focus()
+		).call_deferred()
 	var hv := _vbox(10)
 	hv.add_child(_cap("Casque"))
 	_hel = _swatches(10)
