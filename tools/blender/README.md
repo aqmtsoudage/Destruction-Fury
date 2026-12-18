@@ -4,6 +4,10 @@ Scripts Python pour Blender 5.3 (module `bpy`, rendu Cycles CPU). Les scripts `p
 
 Lancement : `python3 script.py -- arguments` (bpy installé en module) ou `blender -b -P script.py -- arguments`. Les chemins `/home/claude/...` sont à adapter. Blender 5.3 existe pour PC (Windows) et Mac (macOS, Intel et Apple Silicon).
 
+## Consignes techniques
+
+Lire [PROMPTS.md](PROMPTS.md) : index des modules spécialisés, avec le bloc commun obligatoire pour Blender. Les méthodes, seuils et références ne sont pas supprimés ; ils sont organisés selon la tâche.
+
 ## Sommaire
 
 1. `blend_tex.py` — Textures du sol (herbe, goudron, boue, sable) — rendu des passes albédo / normale / données, tuilables. Variables : RES, SPP, OUT.

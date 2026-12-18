@@ -1,0 +1,13 @@
+# Rendu des véhicules
+
+Lire [le bloc commun](commun.md) si la tâche utilise Blender. Choisir uniquement les modules correspondant à la mission. Les règles et les références d'origine sont conservées.
+
+## Module Rendu des véhicules
+
+```
+Cible : rendu des véhicules (30 actuellement ; vérifier la liste courante) : rendus d'essai de blend_cars.py (vues VIEWS=q,s,rq), textures de blend_car.py, blend_rim.py, blend_lamps.py (pneus, jantes, phares, usure), silhouettes des cartes, et cohérence avec les shaders du jeu (shaders/car_paint, car_glass, car_metal, car_part).
+Pourquoi : la voiture est au premier plan pendant toute la partie ; peinture, vitres et chromes doivent paraître réels sous le ciel du jeu.
+Attendu : peinture avec couche de vernis (Principled BSDF, Coat) et légère peau d'orange, vitres teintées avec joints noirs, chromes et jantes qui reflètent le ciel, pneus au flanc mat et à la bande de roulement plus sombre, phares avec réflecteur et cannelures visibles, occlusion ambiante cuite par sommet propre (pas de taches dans les creux).
+Cycles : éclairage par le ciel du jeu (tools/gen_sky.py) en Background avec Multiple Importance Sampling, Filter Glossy contre les points blancs sur les chromes, vitres avec l'astuce Glass/Transparent, débruitage OpenImageDenoise avec Albedo + Normal.
+Vérification : rendus q, s, rq avant/après, puis capture dans le jeu en Low et en xHigh (modèles XQ).
+```

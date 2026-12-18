@@ -1,0 +1,12 @@
+# 10. Vérifier avant de rendre
+
+Lire avant de choisir les validations d'une mission puis vérifier les exigences de son domaine. Les tests à exécuter dépendent des fichiers modifiés et du périmètre demandé.
+
+## 10. Vérifier avant de rendre
+
+- Godot : `godot --headless --path . --import` puis lancer la scène ou le test concerné ; aucune ligne `SCRIPT ERROR` dans la sortie.
+- Web : servir `docs/` (`python3 -m http.server -d docs 8765`) et ouvrir la page ; aucune erreur dans la console. Pour un contrôle automatique, Playwright avec Chromium et rendu logiciel (`--use-angle=swiftshader`). La page charge three r128 depuis un CDN et les polices depuis Google Fonts.
+- Véhicule : rendus Blender q, s, rq avant / après, planches de contrôle sur photos et plan coté, `WHEELCLASH 0`, capture en jeu.
+- Dégâts : scène de test des deux versions, Low et xHigh.
+- Décor : captures aérienne et de poursuite, Low et xHigh, jour et nuit.
+- Montre des captures avant / après quand le changement se voit. Dis ce qui n'a pas été vérifié et pourquoi.
