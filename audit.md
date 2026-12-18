@@ -75,3 +75,68 @@ Ces valeurs décrivent les fichiers sources. La caméra, le découpage des panne
 | 6 | Affiner les dégâts | Utiliser [les tests du dépôt](tools/damage_test/) avec les mêmes chocs sur ht, cy et jp en Low et xHigh. Vérifier la déformation et les performances sans modifier l’équilibrage. |
 
 Avant diffusion générale, compléter la couverture des sept autres arènes, de Fury et Nawak, de High et xHigh, du multijoueur, du rendu Mobile de Godot et des appareils réels. Refaire les mesures sur le matériel cible avec une scène reproductible et plusieurs passages. Suivre [les consignes du projet](AGENTS.md) pour les branches, les tests et la parité entre versions.
+
+## Complément du 18 décembre 2026 · High et xHigh
+
+Reprise sur [a19dd1e](https://github.com/aqmtsoudage/Destruction-Fury/commit/a19dd1e72383e4110a5129a91ecf9d790997b3b4) après la [PR 101](https://github.com/aqmtsoudage/Destruction-Fury/pull/101). Les résultats Godot acquis sur `020dae1` restent applicables aux scènes examinées. Aucun changement dans `scripts/`, `shaders/`, `assets/` ou `scenes/`. La version web utilise désormais les paquets DFV individuels. Les chronos web antérieurs à cette migration restent historiques.
+
+### Départs Godot conservés
+
+24 départs sur 24 atteignent le jeu actif avec huit véhicules. Godot 4.7 sans affichage, graine 4242 avant la génération des adversaires, accélération pendant 120 pas à 60 Hz après le décompte. Les valeurs sont des déplacements en mètres entre deux positions, High puis xHigh. La vitesse de simulation imposée ne mesure pas les FPS.
+
+| Arène et véhicule | Classique | Fury | Nawak |
+|---|---:|---:|---:|
+| Stade, Comette 611, soleil | 20,50 / 20,50 | 20,48 / 20,49 | 22,55 / 22,56 |
+| City, Land Croiseur 67, pluie de nuit | 18,85 / 18,85 | 18,85 / 18,85 | 19,41 / 19,41 |
+| Casse auto, Cayenne Piment, soleil | 3,48 / 3,48 | 3,02 / 3,02 | 3,48 / 3,48 |
+| Champ de maïs, Renaud D 21, pluie de jour | 13,04 / 13,04 | 13,04 / 13,04 | n. d. / 14,40 |
+
+La valeur High du camion en Nawak n’a pas été conservée après interruption. En Nawak, les huit utilisations du lance-flammes injecté ont consommé l’objet et démarré le minuteur. Le faible déplacement à la Casse mérite un contrôle des obstacles au départ. Arène et véhicule changent ensemble, ce qui empêche d’en isoler la cause.
+
+### Charge graphique Godot
+
+Godot 4.7 Compatibility, OpenGL logiciel Mesa llvmpipe, 960 × 540. Une vue de poursuite par cas au départ, interface masquée. Les primitives comprennent les passes de rendu. La comparaison porte sur toute la scène.
+
+| Scène | High | xHigh | Rapport | Appels de dessin High → xHigh |
+|---|---:|---:|---:|---:|
+| Stade, Classique | 1 595 716 | 3 065 017 | ×1,92 | 390 → 410 |
+| City, Fury | 1 428 190 | 3 777 659 | ×2,65 | 479 → 497 |
+| Casse auto, Nawak | 1 715 052 | 4 068 272 | ×2,37 | 421 → 439 |
+| Champ de maïs, Fury | 1 535 575 | 2 776 544 | ×1,81 | 667 → 825 |
+
+Le GLB du 4×4 passe de 29 188 à 208 008 triangles. Pour le point 4, mesurer d’abord les véhicules éloignés à caméra et adversaires identiques. Les deux préréglages utilisent la même branche de [sonde de reflets](scripts/core/reflections.gd#L37), hors voitures et particules. À City, les reflets des projecteurs blanchissent les côtés de la piste. Dans le champ, la caisse du camion se détache peu du sol sombre. Contrôler l’exposition sur GPU avant toute retouche de matériau.
+
+### Défauts à traiter avant les interventions 4 à 6
+
+- **Cockpit.** La vue intérieure masque la piste sur les quatre véhicules observés. Sur la Comette en High le défaut persiste après 12,16 m de déplacement.
+- **Audio.** Stade, Nawak High, relancer avec `_replay()` une seconde après activation du lance-flammes. À 2,5 s restantes, [sound.gd](scripts/core/sound.gd#L315) tente de typer une référence libérée avant son contrôle de validité. 300 occurrences en 300 pas observés, zéro à cette ligne sans l’objet. Même le témoin signale des erreurs de suivi moteur aux lignes 418 et 423. Les deux relances atteignent le jeu actif. Contrôler le nettoyage à la sortie de scène.
+- **Casse auto.** Les six départs signalent un accès à l’indice 5 sur une palette de cinq entrées dans [arena_decor.gd](scripts/arena/arena_decor.gd#L692). La construction des sièges s’interrompt. Vérifier les gradins après correction.
+
+Le scénario `coin` de [damage_test.gd](tools/damage_test/damage_test.gd#L159) injecte trois impacts de 22 unités et rétablit les points de vie. Vue fixe avant et 24 pas après. Déformation du nez et détachement du pare-chocs sur la Comette, capot soulevé sur le SUV, cabine enfoncée sur le camion. Ce contrôle visuel ne valide ni l’équilibrage ni le protocole complet du point 6.
+
+Sur City, le test Fury achevé sur `a19dd1e` montre le capot et le bélier relevés, les éléments avant projetés et le même cumul interne de dégâts (45,91) aux deux niveaux. Le premier essai interrompu sous charge ne démontre pas un plantage du jeu. L’import Godot initial a signalé deux textures avant leur prise en charge. Après import, aucune erreur de script dans les scènes ciblées de reprise.
+
+![City, 4×4 avant et après le choc en High puis xHigh](guides/audit-101/city-fury.jpg)
+
+**Isolation du cockpit sur la Comette.** Vue 3, 90 pas de physique en accélération après le départ, puis quatre images en rendu continu. L’obstruction persiste en mouvement. Dans un essai séparé en pause, masquer les doublures puis le verre intérieur et le kit cockpit laisse encore un obstacle devant la caméra. Masquer le modèle complet redonne la vue sur le terrain. Les roues restent visibles parce qu’elles sont séparées. Cette dernière image est un diagnostic. La pièce responsable reste à isoler, en contrôlant également l’interpolation entre caméra et véhicule.
+
+![Comparaison des caméras à City et diagnostic au Stade](guides/audit-101/cockpit.jpg)
+
+### Web après la PR 101
+
+Chromium 131 et SwiftShader logiciel, 720 × 405, serveur HTTP local, Three.js r128 local et polices distantes neutralisées. Deux profils vierges, `bf_qset` initialisé avec `{"mat":2}` puis `{"mat":3}` pour laisser le jeu appliquer tous les curseurs High et xHigh. Stade, soleil, Comette 611. Un passage par niveau avec d’autres traitements en parallèle. Le menu est chronométré à la disparition de l’écran de chargement, avant instrumentation du rendu.
+
+| Qualité | Menu prêt | Requêtes véhicules et cockpit | Fury | Nawak | Revanche Nawak |
+|---|---:|---|---|---|---|
+| High | 135,4 s | 31 réussies, dont 30 standard | 8 en jeu | 8 en jeu | 8 en jeu |
+| xHigh | 123,7 s | 31 réussies, dont 30 xHigh | 8 en jeu | 8 en jeu | 8 en jeu |
+
+Après le menu, clics programmés sur les commandes de jeu. Pour accélérer les transitions, le banc suspend les dessins Three.js en mode attractif et pendant le décompte. Le jeu effectue sa simulation et reprend le dessin en course. Contrôle de l’état `play`, de l’identifiant `rc`, de huit voitures, de l’accélération et du minuteur du lance-flammes en Nawak après injection de l’objet et activation via la commande tactile. Revanche déclenchée par le gestionnaire de `bAgain` sans attendre la fin d’une manche. Pas d’exception JavaScript relevée. Les chronos isolés ne classent pas les niveaux de qualité. Les cinq rappels d’animation par départ sont trop courts pour estimer les FPS.
+
+**Écart entre moteurs.** [Car.build](docs/index.html#L1863) écarte explicitement le modèle DFV quand Fury est actif (`!F`). La carrosserie est alors générée par code, y compris en xHigh. [Godot](scripts/vehicle/car.gd#L262) charge d’abord le GLB puis ajoute l’équipement Fury. La condition web existait dans `020dae1`. Une retouche Blender seule ne suffirait donc pas à harmoniser les deux versions de Fury. Décider du rendu souhaité avant le point 5.
+
+![Stade, même Comette en Fury et Nawak sur le web](guides/audit-101/web-modes.jpg)
+
+### Suite proposée
+
+Isoler l’obstacle en vue conducteur sur la Comette, puis contrôler le résultat sur le 4×4, le SUV et le camion. Traiter séparément le son et les sièges. Avant les points 4 à 6, comparer sur GPU physique des scènes stables avec plusieurs passages. Restent hors validation les FPS matériels, Safari iOS et Mac Intel réels, le rendu Godot Mobile, le multijoueur, une manche entière, les transitions de qualité en cours de session et les autres arènes web.
