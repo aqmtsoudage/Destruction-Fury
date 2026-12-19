@@ -1425,7 +1425,7 @@ def cut(o,cutter):
     bpy.context.view_layer.objects.active=o;bpy.ops.object.modifier_apply(modifier='cut');bpy.data.objects.remove(cutter)
 
 # ---------------------------------------------------------------- intérieur, échappements, rendu
-EXH={'s5':('r',.422,.206,1),'rc':('x',-2.33,.41,.33),'sd':('x',-2.55,.52,.30),'ht':('r',.42,.295,2),'wg':('r',-.55,.28,1),'x4':('r',.60,.46,1),'jp':('x',-1.85,-.50,.42),'rd':('x',-2.11,-.56,.34),'pk':('r',-.45,.50,1),
+EXH={'s5':('r',.404,.198,1),'rc':('x',-2.33,.41,.33),'sd':('x',-2.55,.52,.30),'ht':('r',.42,.295,2),'wg':('r',-.55,.28,1),'x4':('r',.60,.46,1),'jp':('x',-1.85,-.50,.42),'rd':('x',-2.11,-.56,.34),'pk':('r',-.45,.50,1),
  'tr':('x',-.2,-.62,.55),'dp':('x',.36,-.78,.56),'tw':('x',-.62,-.80,.42),'bs':('r',.85,.38,1),'mv':('x',-2.55,.64,.31),'ml':('x',-.70,.88,.33),'ct':('x',.41,-.88,.64),'sp':('x',-2.12,0.,.318),'mk':('x',-2.12,.58,.36),'mx':('x',2.19,.55,3.30),
  'cy':('x',-2.53,.575,.305),'rv':('x',-2.60,.75,.405),'tg':('x',-2.45,-.45,.40),'x3':('x',-2.50,.40,.455),'rr':('x',-2.40,-.55,.40),'dt':('x',-2.10,-.55,.33),'mu':None,'my':None,'cp':('x',-2.115,.599,.273),'rm':('x',-3.10,.634,.49),'ji':('x',-1.60,-.45,.33),'ra':('x',-2.30,-.35,.37)}
 def interior(S,m):
@@ -8608,21 +8608,176 @@ def s5_faces(m):
     for side in (-1,1):
         # Le bord intérieur suit la découpe du hayon, le sommet rentre vers le toit.
         for name,mat,z,h,d in [('bezel',trim,.787,.334,0),('tl',tail,.787,.321,.006),('ind',amber,.826,.059,.011)]:
-            yc=side*(.694-(z-.62)*.185)
+            yc=side*(.686-(z-.62)*.16)
             xc=-1.708+(z-.62)*.276-d
-            obj=box(name,.078 if name!='ind' else .08,.113 if name=='bezel' else .103,h,(xc,yc,z),mat,.008,rot=(side*.18,.269,-side*.22),seg=2)
+            obj=box(name,.078 if name!='ind' else .08,.113 if name=='bezel' else .103,h,(xc,yc,z),mat,.008,rot=(side*.134,.256,-side*.094),seg=2)
             if name=='tl':boxuv(obj,(.14,.06,.86,.96))
         for z in (.724,.797,.858):
-            box('hatch',.012,.105,.006,(-1.758+(z-.62)*.276,side*(.694-(z-.62)*.185),z),trim,.002,rot=(0,.269,-side*.22),seg=1)
+            box('hatch',.012,.105,.006,(-1.756+(z-.62)*.276,side*(.686-(z-.62)*.16),z),trim,.002,rot=(0,.269,-side*.22),seg=1)
         for i in range(3):
             box('hatch',.026,.111,.009,(-1.744,side*.69,.573+.017*i),paint,.003,rot=(0,0,-side*.27),seg=1)
 
+
+def s5_badges(m):
+    """Losange strié et monogrammes AM88. Coordonnées locales vues du lecteur."""
+    silver=M('s5metal',(.66,.65,.59),.48,.29)
+    dark=m['TR']
+    def label(name,text,x,y,z,width,height,mat,slant=0.):
+        # Bfont embarquée, convertie ici pour garder le même tracé dans les deux exports.
+        font=bpy.data.curves.new('s5_label','FONT')
+        font.body=text;font.align_x='CENTER';font.align_y='CENTER'
+        font.resolution_u=3;font.shear=slant;font.offset=.006
+        src=link(bpy.data.objects.new('letters',font))
+        dg=bpy.context.evaluated_depsgraph_get()
+        me=bpy.data.meshes.new_from_object(src.evaluated_get(dg))
+        bpy.data.objects.remove(src,do_unlink=True)
+        bpy.data.curves.remove(font)
+        obj=link(bpy.data.objects.new(name,me))
+        me.materials.append(mat)
+        xy=np.array([(v.co.x,v.co.y) for v in me.vertices])
+        mid=(xy.max(0)+xy.min(0))/2
+        scale=np.array([width,height])/np.ptp(xy,axis=0)
+        f=1 if x>0 else -1
+        for v,(u,h) in zip(me.vertices,(xy-mid)*scale):
+            v.co=(x,y+f*u,z+h)
+        if f<0:me.flip_normals()
+        me.update()
+    label('hatch','RENAULT 5',-1.742,.463,.6,.244,.034,dark)
+    label('hatch','GT turbo',-1.742,.231,.603,.205,.043,m['RD'],.32)
+    label('hatch','RENAULT',-1.739,0,.721,.41,.054,silver)
+    label('bumper','SUPERCINQ GT TURBO',1.806,0,.344,.459,.028,silver)
+    box('grille',.008,.139,.028,(1.741,-.335,.536),dark,.003,seg=1)
+    label('grille','GT turbo',1.746,-.335,.536,.121,.02,m['RD'],.32)
+    # Quatre faisceaux de trois lignes décalées aux sommets.
+    def diamond(w,h):
+        return [(0,h),(-w,0),(0,-h),(w,0)]
+    points=diamond(.029,.039)
+    loft_rings('grille',[[(x,y,.558+z) for y,z in points] for x in (1.735,1.746)],dark,smooth=False)
+    for k in range(3):
+        points=diamond(.026-.004*k,.036-.005*k)
+        for i,(y,z) in enumerate(points):
+            u,v=points[(i+1)%4]
+            rod('grille',(1.747,y,.558+z),(1.747,u,.558+v),.0013,silver,6)
+
+def s5_materials(m):
+    """Blanc uni verni et verres striés pour les gros plans Cycles."""
+    def shader(mat):
+        return mat.node_tree.nodes['Principled BSDF']
+    paint=shader(m['PA'])
+    paint.inputs['Metallic'].default_value=.025
+    paint.inputs['Coat Weight'].default_value=.48
+    paint.inputs['Coat Roughness'].default_value=.105
+    nt=m['PA'].node_tree
+    bump=next(n for n in nt.nodes if n.type=='BUMP')
+    bump.inputs['Distance'].default_value=.00012
+    bump.inputs['Strength'].default_value=.14
+    glass=shader(m['GL'])
+    glass.inputs['Base Color'].default_value=(.011,.016,.018,1)
+    glass.inputs['Roughness'].default_value=.135
+    for key in ('LH','LT','LO'):
+        mat=m[key];bs=shader(mat)
+        bs.inputs['Emission Strength'].default_value=.035
+        bs.inputs['Roughness'].default_value=.23
+        bs.inputs['Coat Weight'].default_value=.62
+        if EXPORT:continue
+        nt=mat.node_tree
+        uv=nt.nodes.new('ShaderNodeTexCoord')
+        wave=nt.nodes.new('ShaderNodeTexWave')
+        wave.inputs['Scale'].default_value=9 if key=='LH' else 6
+        nt.links.new(uv.outputs['Generated'],wave.inputs['Vector'])
+        wave.bands_direction='Y'
+        if key=='LH':
+            lamp=nt.nodes.new('ShaderNodeMixRGB')
+            lamp.blend_type='MULTIPLY';lamp.inputs[0].default_value=.56
+            nt.links.new(bs.inputs['Base Color'].links[0].from_socket,lamp.inputs[1])
+            nt.links.new(wave.outputs['Color'],lamp.inputs[2])
+            nt.links.new(lamp.outputs[0],bs.inputs['Base Color'])
+        relief=nt.nodes.new('ShaderNodeBump')
+        relief.inputs['Distance'].default_value=.00065
+        relief.inputs['Strength'].default_value=.32
+        nt.links.new(wave.outputs['Fac'],relief.inputs['Height'])
+        nt.links.new(relief.outputs[0],bs.inputs['Normal'])
+
+def s5_studio_glass(S,m):
+    """En studio, les rayons qui ont traversé une vitre voient l'habitacle sous la double peau."""
+    def transparent(mat,amount):
+        nt=mat.node_tree
+        out=nt.nodes.get('Material Output')
+        mix=nt.nodes.new('ShaderNodeMixShader')
+        nt.links.new(out.inputs[0].links[0].from_socket,mix.inputs[1])
+        nt.links.new(nt.nodes.new('ShaderNodeBsdfTransparent').outputs[0],mix.inputs[2])
+        if amount is None:
+            path=nt.nodes.new('ShaderNodeLightPath')
+            test=nt.nodes.new('ShaderNodeMath');test.operation='GREATER_THAN'
+            test.inputs[1].default_value=.5
+            nt.links.new(path.outputs['Transparent Depth'],test.inputs[0])
+            nt.links.new(test.outputs[0],mix.inputs[0])
+        else:mix.inputs[0].default_value=amount
+        nt.links.new(mix.outputs[0],out.inputs[0])
+    transparent(m['GL'],.29)
+    skins={}
+    for obj in bpy.context.scene.objects:
+        if obj.name.split('.')[0] not in ('body','bezel'):continue
+        for slot in obj.material_slots:
+            mat=slot.material
+            if mat is None or mat==m['GL']:continue
+            if mat not in skins:
+                skins[mat]=mat.copy()
+                transparent(skins[mat],None)
+            slot.material=skins[mat]
+    for side in (-1,1):
+        for dy in (-.073,.073):
+            rod('post',(-.698,side*.33+dy,.936),(-.698,side*.33+dy,1.128),.009,m['CH'])
+        box('seat',.125,.302,.173,(-.7,side*.33,1.1),M('seatm',(.05,.048,.046)),.042)
+    box('rearview',.047,.212,.064,(.28,0,1.207),m['TR'],.013)
+    rod('post',(.28,0,1.207),(.213,0,1.295),.012,m['TR'])
+
+    # Filaments chauffants, rainures des antibrouillards et sertissage de la lunette.
+    copper=M('s5wire',(.14,.062,.032),.18,.54)
+    glass=next(o for o in bpy.context.scene.objects if o.name=='glassr')
+    def filament(name,points,r,mat):
+        line=bpy.data.curves.new(name,'CURVE')
+        line.dimensions='3D';line.bevel_depth=r;line.bevel_resolution=1
+        path=line.splines.new('POLY');path.points.add(len(points)-1)
+        for node,pt in zip(path.points,points):node.co=(*pt,1.)
+        link(bpy.data.objects.new(name,line))
+        line.materials.append(mat)
+    for side in (-1,1):
+        gap=[]
+        for x in np.linspace(.789,1.689,50):
+            y=side*(.594+.048*(x-.789))
+            z=rtop(S,x,y)
+            if z is not None:gap.append((x,y,z+.0008))
+        filament('gap',gap,.0021,m['TR'])
+    for z in np.linspace(.916,1.235,10):
+        wire=[]
+        for y in np.linspace(-.51,.51,13):
+            hit,loc,_,_=glass.ray_cast(Vector((-4,y,z)),Vector((1,0,0)))
+            if not hit:continue
+            pt=(loc.x-.0008,y,z)
+            wire.append(pt)
+        if len(wire)>1:filament('heater',wire,.00056,copper)
+    fluting=M('s5flute',(.48,.219,.007),.18,.22,coat=.56)
+    for side in (-1,1):
+        for i in range(-10,11):
+            box('prism',.002,.0017,.072,(1.7788,side*.563+i*.0057,.248),fluting,.0006,seg=1)
+        if side>0:cyl('wiper',.013,.018,(-1.706,side*.135,.834),(0,math.pi/2,0),m['TR'],16)
+        rod('gap',(-1.742,side*.634,.563),(-1.729,side*.634,.646),.003,m['TR'],6)
+        rod('gap',(-1.729,side*.634,.646),(-1.589,side*.55,.981),.003,m['TR'],6)
+    # Appuis et volant dans la version sans pilote.
+    bpy.ops.mesh.primitive_torus_add(major_radius=.158,minor_radius=.017,location=(.094,.335,.888),rotation=(0,-1.23,0),major_segments=48,minor_segments=10)
+    bpy.context.object.data.materials.append(m['TR'])
+    cyl('hub',.046,.064,(.094,.335,.888),(0,-1.23,0),m['TR'],24)
+    for angle in (0,math.pi,1.5*math.pi):
+        rod('spoke',(.094,.335,.888),(.094+.052*math.sin(angle),.335+.155*math.cos(angle),.888+.149*math.sin(angle)),.012,m['TR'])
 
 def s5_x(S,m):
     mm_(m)
     paint,trim,red=m['PA'],m['TR'],m['RD']
     vinyl=M('s5band',(.123,.107,.086),0,.52)
     s5_faces(m)
+    s5_badges(m)
+    s5_materials(m)
     seal=m['TR']
     glass=m['GL']
     cpatch(S,'glassw',glass,0,0,1.256,.638,1,0,.011,.014,pw=11,taper=.1,pitch=55,xtop=.483,pair=False,bez=seal,bw=.019,nr=80)
@@ -8642,6 +8797,7 @@ def s5_x(S,m):
         _,_,stem=mirror_unit(S,m,.55,rside(S,.55,.859,sd),.889,sd,paint,.79,.026)
         stem.name='mir'
     handles_all(S,m,[-.447],.765,paint,.075)
+    if not EXPORT and os.getenv('S5_STUDIO')=='1':s5_studio_glass(S,m)
     if EXPORT:
         # Regrouper avec la coque déformable pour le verre et les moulures.
         for obj in list(bpy.context.scene.objects):
@@ -8654,7 +8810,7 @@ def SPEC0(id):
         L=3.59
         return V2(L,1.59,col=(.791,.768,.674),rim='s5',tz=.68,track=(1.35,1.34),loftL=3.405,loftX=.002,
          archx=[(.052,.053),(.054,.048)],flare=.022,lipw=.027,inner0=.515,
-         topx=DS(L,[(.09,.64,0),(.166,.705,.054),(.66,.815,.21),(.986,.873,.065),
+         topx=DS(L,[(.09,.635,0),(.164,.716,.058),(.66,.815,.21),(.986,.873,.065),
                     (1.615,1.305,.129),(1.975,1.349,.22),(2.62,1.36,.19),(3.144,1.335,.051),
                     (3.45,.827,.035),(3.5,.752,0)]),
          beltx=DS(L,[(0,.629),(.95,.834),(1.2,.846),(3.15,.856),(3.59,.786)]),
@@ -8664,7 +8820,7 @@ def SPEC0(id):
          endF=(.14,.962,.012),endR=(.121,.96,.012),hcam=.023,hedge=.016,blackpillars=False,
          seamsx=DX(L,[1.073,2.38]),sidex=DR(L,[(1.135,2.335),(2.445,3.094)]),
          screenx=DR(L,[(1.035,1.608),(3.177,3.435)]),ghx=(-1.6,.716),roofx=-.57,noglass=True,
-         exx=-1.60,exl=.187,exr=.022,extras=[s5_x])
+         exx=-1.60,exl=.202,exr=.034,extras=[s5_x])
     if id=='rm':   # Ram 1500 Crew Cab caisse standard 6 pi 4 po (DT, 5e génération, 2019-2024, avant restylage de 2025) : quatre vues relevées sur le plan coté dimensions.com recalé sur les cotes Ram (L 6,14, l 2,09, H 1,97, empattement 3,90)
         L=6.14;dn=.0;dc=3.98
         return V2(L,2.09,col=(.13,.16,.22),cam=36,tz=1.0,camh=2.3,loftL=dc-dn,loftX=L/2-(dn+dc)/2,noglass=True,nogroove=True,rim='rm',track=(1.755,1.755),wva=[(.877,.296),(.877,.296)],tcr=.04,flare=.012,lipw=.016,
