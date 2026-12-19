@@ -242,3 +242,35 @@ Codex · `fix/baie-cy` · base `1817b1e` après #113. Godot et Web, uniquement c
 - Nouveau `python tools/regression/cy_glass.py`, fonctions depths et check. Sur 27 rayons par qualité, minimum vitre moins peinture en Z, en mm de jeu. Anciens paquets −20,53 et −9,28 (échec attendu), nouveaux +13,98 et +15,61. Contrôle ponctuel hors encoche du plan. Import Godot headless, scripts de régression cockpit_fit (60 cas High/xHigh, OK) et roof_crush (bosse vitre nulle, sommet −80 mm) réussis.
 - [Captures du jeu avant et après](guides/audit-corrections/cy-vitrage.jpg), témoins #113 repris. Bancs tools/damage_test, ids=cy, q=0 puis 3, oneframe=1, tonneau, avant, arriere, cote, coin, gros. 24 sorties sur 24, Godot 4.8 Compatibility llvmpipe et Chromium SwiftShader. Même masque et seuil que #113 après tonneau, pixels clairs Godot Low 18,8 → 0 %, xHigh 2,4 → 0 %, Web Low 5,5 → 0,5 %, xHigh 0,6 → 0,5 %. Indicateur sensible aux reflets. Les pièces éjectées et les livrées varient. Godot signale parfois quatre instances ObjectDB à la fermeture et la V-Sync indisponible.
 - Banc temporaire identique à #113, huit voitures ht/cy/jp très abîmées, Godot Low 480×300, cinq images de chauffe et vingt chronométrées. Témoins 2,43 et 2,64 i/s, ici 2,54 et 2,53 i/s. Résultats dans la dispersion observée, sans conclusion sur GPU physique, Mobile ou appareil réel.
+
+## 19 décembre 2026 — Classics · Golf I GTI, calage provisoire
+
+Codex sur `feat/classics-golf-1979`, départ `050f853`, après la préparation documentaire `2527d05` (PR 114). Brouillon, log.md seul. Aucun changement de comportement Web ou Godot. Cible européenne Type 17 trois portes, conduite à gauche, rouge Mars, petits feux, début 1979. Aucune géométrie reprise.
+
+Sources consultées le 19 décembre. [FIA 5731](https://historicdb.fia.com/car/volkswagen-golf-gti-typ-17-0), [PDF](https://historicdb.fia.com/sites/default/files/car_attachment/1601039101/homologation_form_number_5731_group_1.pdf), [fiche Volkswagen](https://www.volkswagen-newsroom.com/en/vehicle-data-golf-1-gti-profile-19499) et [chronologie Volkswagen](https://www.volkswagen-newsroom.com/en/golf-1-gti-19761983-19498). Les deux photos retenues sont les trois-quarts avant et arrière de la même voiture WOB-V 378, p. 31, évolution de série 05/01 E applicable au 1er janvier 1979. Dossier Volkswagen AG publié par la FIA, photographe non indiqué, aucune licence libre identifiée. Consultation uniquement pour les volumes et raccords. Pas de mesure métrique sur photo. Les options de compétition sont exclues.
+
+| Repère | Valeur retenue | Justification et limites |
+|---|---|---|
+| Longueur, empattement, porte-à-faux AV / AR | 3 815, 2 400, 760 / 655 mm | VW dès 1978 et FIA p. 1 et 31. Somme exacte. La p. 31 donne 3 635 sans pare-chocs, acier et PVC de 6 et 6,5 kg. Écarter les anciennes longueurs de 3 710 (p. 1) et 3 725 (VW). |
+| Largeur et hauteur | 1 630 × 1 395 mm | VW, largeur FIA p. 1 et hauteur compatible avec 1 390 ± 15 p. 8 |
+| Voies AV / AR et garde au sol | 1 404 / 1 372 et 105 ± 15 mm | FIA p. 8 art. 110–112, garde de contrôle des voies. Valeur routière en charge non confirmée. |
+| Roues | acier 5½ × 13 pouces, 175/70 HR 13 | FIA p. 8 art. 124–127 et VW. Diamètre théorique 575,2 mm, rayon chargé non confirmé. |
+| Masse | 810 kg | FIA p. 8 art. 116, masse exacte après évolution non confirmée |
+| Mécanique | quatre cylindres 1 588 cm³, 81 kW, injection, moteur avant transversal, traction, boîte manuelle 4 | FIA p. 1, 2, 5 art. 93 et VW. La chronologie place la boîte 5 de série en 1980, les grands feux en 1981 et la série spéciale à quatre phares en 1983. |
+
+[Dimensions](https://www.dimensions.com/sitemap.xml) ne liste que les Golf VIII. Les aperçus commerciaux Vector Templates au 1/25 restent hors Git, sans achat ni accès au SVG. Aucun relevé du filigrane. [17647](https://www.vector-templates.com/templates/show/volkswagen_golf_i_gti/17647/) porte la mention GTi 1979 mais montre deux profils, face et arrière, 3 705 × 1 610 × 1 395 mm. [21950](https://www.vector-templates.com/templates/show/volkswagen_golf_mk_1/21950/) montre une Mk1 générique de 3 705 mm avec dessus. [20433](https://www.vector-templates.com/templates/show/volkswagen_golf_gti_mark_1_typ_17/20433/) est datée 1975 sur le dessin. Aucun quatre-vues homogène confirmé pour la phase.
+
+Calage manuel provisoire sur aperçus 1 010 × 714, coordonnées en pixels depuis le coin supérieur gauche. Origine du modèle au milieu de la longueur, nez +x, gauche +y, sol z = 0. À 400 px/m, cadres 2 400 × 1 000 pour 1 et 4, 1 040 × 720 pour 2 et 3. Conserver les sources et les deux calages indépendamment de la coque.
+
+| Vue | Repères et transformation | Mesures à effectuer |
+|---|---|---|
+| 1 profil droit 17647 | Abscisses 98, 178, 512, 607 vers −1 907,5, −1 252,5, +1 147,5, +1 907,5 mm par segments. Sol 261, toit 74. | Ceinture, montant C, arches et baies. À l’échelle des axes, longueur lue 3 657,5 mm, soit 47,5 de moins que la légende. Contrôler les extrémités sur une meilleure source. |
+| 2 face 17647 | Centre 833, largeur estimée 227 px, sol 261 et toit 74 | Ailes, calandre, logements, spoiler et voie. Vérifier les pare-chocs sur la p. 31. |
+| 3 arrière 17647 | Même largeur provisoire, sol 590 et toit 403 | Lunette, hayon, petits feux, voie arrière et raccord du pare-chocs. |
+| 4 dessus 21950 | Rotation 180°, abscisses 632, 551, 223, 128 vers les mêmes x que le profil, axe transversal ligne 496, largeur estimée 221 px | Orientation des baies et du pavillon seulement. Contours GTI, rétros et extrémités non confirmés. |
+
+À l’échelle de l’empattement seul, les porte-à-faux AV / AR sont trop courts d’environ 77 / 80 mm au profil et 65 / 62 mm au-dessus. Après mise à largeur, les pneus sont espacés de 194 px de centre à centre sur les deux vues frontales, soit environ 1 393 mm (−11 à l’avant, +21 à l’arrière). Conserver les voies FIA et isoler les pneus du contrôle de largeur de caisse. Ces écarts concernent les dessins avant modélisation.
+
+La résolution native vaut 7,19 mm/px au profil et 7,32 au-dessus. Un demi-pixel représente déjà plus de 3,5 mm. Les aperçus filigranés servent au calage uniquement. Impossible d’en déduire une référence indépendante fiable pour les courbes à 2 mm. Pas de masque validé, de PLC, d’IoU, de CHECKW, d’export ou de test en jeu. Prochaine action commune aux deux moteurs, obtenir une planche GTI trois portes à petits feux avec dessus et pare-chocs 3 815 mm, exploitable sous licence, idéalement vectorielle.
+
+Test Linux Cloud sur le témoin `rv` avec `tools/blender/blend_cars.py`, RX=256 SPP=1 VIEWS=q. Après erreur de texture absente dans tools/blender/tex, DF_TEX dirigé vers docs/tex. PNG 256 × 144 de 117 435 octets sous Blender 4.3.2 puis 117 504 sous 4.5.18 LTS (4b433dc91dcc, archive Linux vérifiée par SHA-256). Avec cette dernière version, ORTHO=1 PPM=400 SPP=1 et CAM_cam1 à CAM_cam4 du guide de recouvrement, quatre PNG du témoin aux tailles prévues, respectivement 1 784 495, 726 284, 717 532 et 2 204 466 octets. Aucun essai Mac.
