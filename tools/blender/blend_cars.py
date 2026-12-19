@@ -6738,7 +6738,12 @@ def cy_x(S,m):
     def fseam(k,w=.005,mat=None,off=.003,closed=False,name='seam',fwd=1,obj=None):    # ligne de la vue de face ou d'arrière du plan, posée sur la caisse (les deux moitiés si la courbe n'est que d'un côté)
         P=[tuple(p) for p in PL(k)]
         for sg in((1,) if min(p[0] for p in P)<0 else (1,-1)):cseam(S,[(sg*p[0],p[1]) for p in P],'face',w,mat,off,.02,name,closed,None,1,fwd)
-    yc,zc,w,h,po=fpoly(PL('front40'));cpatch(S,'glassw',GL,yc,zc,w,h,1,0,.004,.012,poly=po,pair=False,bez=GB,bw=.025,nr=72)       # pare-brise : boucle #40 de la vue de face
+    # Le contour concave de la boucle 40 ne se prête pas aux anneaux concentriques :
+    # mailler aussi l'intérieur pour suivre la courbure de la coque jusque dans les angles.
+    screen=_thin(PL('front40'),.002)
+    yc,zc,w,h,po=fpoly(screen)
+    cpatch(S,'bezel',GB,yc,zc,w+.05,h+.05,1,0,.002,.0096,poly=po,pair=False,nr=72)
+    cfillg(S,'glassw',GL,screen,pair=False,h=.006,base=-.012,cell=.028 if XQX else .043,smooth=True)
     yc,zc,w,h,po=fpoly(PL('rear6'));cpatch(S,'glassr',GL,yc,zc,w,h,-1,0,.004,.012,poly=po,pair=False,bez=GB,bw=.02,nr=72)        # lunette : boucle #6 de la vue arrière
     Ld=lambda k:[(L/2-p[0],p[1]) for p in PL(k)]       # courbe de profil du plan coté (x,z) -> (d depuis le nez, z)
     W34=_thin(Ld('side34'),.006);l27=[(L/2-p[0],p[1]) for p in (PL('side27')[0],PL('side27')[-1])];l28=[(L/2-p[0],p[1]) for p in (PL('side28')[0],PL('side28')[-1])]
