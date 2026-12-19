@@ -1,7 +1,7 @@
 class_name LoadingScreen
 extends Control
 ## Écran de chargement du jeu web (#ld) : au lancement (« Chargement ») et quand on change
-## d'arène ou de qualité des matériaux. Fond brun en dégradé radial, nom du jeu en orange,
+## d'arène ou de qualité des matériaux. Fond brun en dégradé radial, plaque du jeu,
 ## titre, nom de l'arène, barre de progression orange et pourcentage. Disparaît en fondu (0,45 s).
 
 ## Écrans de chargement affichés (les champs de texte du navigateur se cachent dessous).
@@ -31,9 +31,8 @@ func _init(title: String, sub: String) -> void:
 	v.custom_minimum_size = Vector2(440, 0)
 	v.add_theme_constant_override("separation", 0)
 	c.add_child(v)
-	var k := UiTheme.label("DESTRUCTION FURY !", 15, UiTheme.ORG, UiTheme.anton_lh(15))
-	k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	k.text = _spaced(k.text)
+	var k := UiTheme.brand_plate(165.0)
+	k.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(k)
 	v.add_child(_gap(18))
 	var t := UiTheme.label(title.to_upper(), 38, UiTheme.INK, UiTheme.anton_lh(38, 1.1))
@@ -59,14 +58,6 @@ static func _gap(h: float) -> Control:
 	var g := Control.new()
 	g.custom_minimum_size = Vector2(0, h)
 	return g
-
-
-## Espacement des lettres (letter-spacing .12em) : espaces fines entre les lettres.
-static func _spaced(s: String) -> String:
-	var out := ""
-	for i in s.length():
-		out += s[i] + (" " if i < s.length() - 1 else "")
-	return out
 
 
 ## radial-gradient(ellipse at 50% 40%, #2a1d12, #0c0907 75%), calculé une fois.
