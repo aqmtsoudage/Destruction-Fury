@@ -556,14 +556,7 @@ func _home() -> void:
 	var cw := minf(640.0, _cw - 12.0)
 	col.custom_minimum_size.x = cw
 	col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var fs := clampi(int(minf(cw * 0.105, 74.0)), 30, 74)
-	if _short:
-		fs = mini(fs, 46)
-	var h1 := Shout.make("", fs, UiTheme.INK, [[Vector2(3, 3), UiTheme.ORG], [Vector2(6, 6), Color(0, 0, 0, 0.6)]], UiTheme.anton_lh(fs))
-	var sh: Array = [[Vector2(3, 3), UiTheme.ORG], [Vector2(6, 6), Color(0, 0, 0, 0.6)]]
-	h1.parts = [["DESTRUCTION ", UiTheme.INK, sh], ["FURY", mode_color(mode()), [[Vector2(3, 3), Color.BLACK]]], [" !", UiTheme.INK, sh]]
-	h1.text = "DESTRUCTION FURY !"
-	col.add_child(h1)
+	col.add_child(UiTheme.brand_plate(minf(cw, 230.0 if _short else 348.0)))
 	col.add_child(_wrap(UiTheme.label("Destruction derby · le dernier véhicule encore capable de rouler gagne", 17 if _w < 600.0 else 19, UiTheme.SOFT)))
 	var pilot := _pilot_card()
 	var pilot_inline := not _land or _short or _w < 900.0

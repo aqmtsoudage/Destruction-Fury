@@ -9,9 +9,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#14110d">
-<link rel="icon" type="image/svg+xml" href="icons/logo.svg">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta property="og:image" content="https://aqmtsoudage.github.io/Destruction-Fury/icons/cover.webp">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=plate">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=plate">
 <meta name="apple-mobile-web-app-title" content="Destruction Fury">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;700&display=swap">
@@ -37,14 +39,14 @@ button:focus-visible{outline:3px solid var(--org);outline-offset:2px}
 #ld{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#2a1d12,#0c0907 75%);color:#f3ead8;font-family:system-ui,sans-serif;transition:opacity .45s;padding:calc(env(safe-area-inset-top,0px) + 20px) 24px calc(env(safe-area-inset-bottom,0px) + 20px)}
 #ld.out{opacity:0;pointer-events:none}
 #ld .ldw{width:min(440px,100%);text-align:center}
-#ld .ldk{margin:0 0 18px;font:15px/1 Anton,Impact,sans-serif;letter-spacing:.12em;color:#ff6a13}
+#ld .ldk{display:block;width:min(165px,100%);height:auto;margin:0 auto 18px}
 #ld h2{margin:0;font:clamp(26px,6vw,38px)/1.1 Anton,Impact,sans-serif;text-transform:uppercase}
 #ldN{margin:8px 0 26px;font:clamp(20px,5vw,28px)/1.1 Anton,Impact,sans-serif;color:#ffb27a;min-height:1.1em}
 #ld .ldb{height:10px;border-radius:6px;background:#3a2b1d;overflow:hidden;box-shadow:inset 0 1px 3px #000a}
 #ldF{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff6a13,#ffc04a);transition:width .25s}
 #ldP{margin:10px 0 0;font-size:14px;color:#c9b99c;font-variant-numeric:tabular-nums}
 </style>
-<div id="ld" hidden><div class="ldw"><p class="ldk">DESTRUCTION FURY !</p><h2 id="ldT">Changement d'arène</h2><p id="ldN"></p><div class="ldb"><i id="ldF"></i></div><p id="ldP">Préparation de la scène…</p></div></div>
+<div id="ld" hidden><div class="ldw"><img class="ldk" src="icons/plate.webp" width="800" height="258" alt="Destruction Fury"><h2 id="ldT">Changement d'arène</h2><p id="ldN"></p><div class="ldb"><i id="ldF"></i></div><p id="ldP">Préparation de la scène…</p></div></div>
 <script>
 window.LDT={n:0,d:0,p:0,on:false,add(){this.n++;let x=0;return()=>{if(x)return;x=1;this.d++;this.up()}},up(){if(!this.on)return;const q=this.n?this.d/this.n:1,v=Math.round(Math.min(.99,this.p*.55+q*.45)*100);document.getElementById('ldF').style.width=v+'%';document.getElementById('ldP').textContent='Préparation de la scène… '+v+' %'}};
 (()=>{let w=null,an='';try{w=JSON.parse(localStorage.getItem('df_sw')||'null');localStorage.removeItem('df_sw');const a=+JSON.parse(localStorage.getItem('bf_arena')||localStorage.getItem('dfp_arena')||'0');an=['Stade','Clairière','Skatepark','Dôme','Stade XL','Casse auto','Parking','City','Champ de maïs'][a]||'Stade'}catch(e){}
@@ -94,8 +96,8 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
 /* accueil */
 #scHome .scr{flex:1;min-height:0;display:flex;flex-direction:column}
 #menu .hcol{margin:auto 0;width:min(640px,100%);display:flex;flex-direction:column;gap:14px;padding:4px 0}
-#menu h1{margin:0;font:clamp(32px,7.4vw,72px)/1.02 Anton,Impact,sans-serif;color:var(--ink);text-shadow:3px 3px 0 var(--org),6px 6px 0 #0009}
-#menu h1 span{color:var(--mc);text-shadow:3px 3px 0 #000}
+#menu h1{margin:0;line-height:1}
+#menu .brand{display:block;width:min(348px,100%);height:auto}
 #menu .sub{margin:0;font-size:18px;color:var(--soft)}
 #menu .cta.big{height:78px;font-size:38px;border-radius:14px}
 #menu .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -313,13 +315,13 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
 @media (max-width:479px){#menu .sopt .opt{grid-template-columns:minmax(0,1fr);gap:6px}}
 .gain{font:24px Anton,Impact,sans-serif;color:var(--org);margin:6px 0 0}
 @media (max-width:440px){#menu .tiles{grid-template-columns:minmax(0,1fr)}#menu .tile{min-height:64px}}
-@media (max-height:519px){#menu{padding-top:calc(var(--sat) + 8px);padding-bottom:calc(var(--sab) + 8px)}#menu .sc{gap:8px}#menu .cta.big{height:60px;font-size:30px}#menu h1{font-size:min(46px,7.4vw)}#menu .tile{min-height:64px}#menu .hcol{gap:10px}#menu .mode{min-height:44px}#menu .mode small{display:none}}
+@media (max-height:519px){#menu{padding-top:calc(var(--sat) + 8px);padding-bottom:calc(var(--sab) + 8px)}#menu .sc{gap:8px}#menu .cta.big{height:60px;font-size:30px}#menu .brand{width:min(230px,100%)}#menu .tile{min-height:64px}#menu .hcol{gap:10px}#menu .mode{min-height:44px}#menu .mode small{display:none}}
 </style>
 <div id="menu" class="ov">
  <section id="scHome" class="sc">
   <div class="scr">
    <div class="hcol">
-    <h1>DESTRUCTION <span>FURY</span> !</h1>
+    <h1><img class="brand" src="icons/plate.webp" width="800" height="258" alt="Destruction Fury"></h1>
     <p class="sub">Destruction derby · le dernier véhicule encore capable de rouler gagne</p>
     <button id="bProfI" class="prof" data-go="pilot" aria-label="Profil du pilote"></button>
     <button class="cta big" data-go="play">JOUER ▸</button>
@@ -730,6 +732,15 @@ const BEAMM=new THREE.ShaderMaterial({uniforms:{uI:{value:.32}},transparent:true
 
 /* ---------- ground textures ---------- */
 const GS=AS>1?(HQ?9:6):(HQ?12:8),GW=CW*GS,GH=CH*GS;
+// Même plaque côté menus et arène, sans attendre le réseau pour lancer la partie.
+const brandImage=document.querySelector('#ld .ldk');
+const brandReady=brandImage.decode().then(()=>true,()=>false);
+function paintBrand(ctx,x,y,w,h,opacity=1){
+ const scale=Math.min(w/brandImage.naturalWidth,h/brandImage.naturalHeight);
+ const bw=brandImage.naturalWidth*scale,bh=brandImage.naturalHeight*scale;
+ ctx.save();ctx.globalAlpha=opacity;ctx.drawImage(brandImage,x-bw/2,y-bh/2,bw,bh);ctx.restore();
+}
+const brandGround=[];
 const mkCv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const rrect=(x,X,Y,W,H,R)=>{x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath()};
 const gcv=mkCv(GW,GH),gx=gcv.getContext('2d',{willReadFrequently:true}),bcv=mkCv(GW,GH),bx=bcv.getContext('2d',{willReadFrequently:true}),rcv=mkCv(GW,GH),rx=rcv.getContext('2d'),gBase=mkCv(GW,GH),bBase=mkCv(GW,GH);
@@ -764,7 +775,7 @@ const gcv=mkCv(GW,GH),gx=gcv.getContext('2d',{willReadFrequently:true}),bcv=mkCv
   for(let i=0;i<W*Hh/7;i++){const px=X+Math.random()*W,py=Y+Math.random()*Hh,l=Math.random()<.5?30+Math.random()*20:80+Math.random()*40;gx.fillStyle=`rgba(${l},${l},${l*.97|0},.5)`;gx.fillRect(px,py,1.5,1.5);bx.fillStyle=`rgba(${l*2},${l*2},${l*2},.6)`;bx.fillRect(px,py,1.5,1.5)}
   for(let i=0;i<6;i++){gx.strokeStyle='rgba(20,20,20,.5)';gx.lineWidth=1.2;gx.beginPath();let px=X+Math.random()*W,py=Y+Math.random()*Hh;gx.moveTo(px,py);for(let k=0;k<6;k++){px+=rnd(-20,20);py+=rnd(-20,20);gx.lineTo(px,py)}gx.stroke()}
   gx.strokeStyle='rgba(236,230,214,.85)';gx.lineWidth=.22*GS;rrect(gx,X+.7*GS,Y+.7*GS,W-1.4*GS,Hh-1.4*GS,Math.max(4,R-.7*GS));gx.stroke();
-  if(zi===0){gx.fillStyle='rgba(255,106,19,.78)';gx.font=`${2.6*GS|0}px Anton, Impact, sans-serif`;gx.textAlign='center';gx.textBaseline='middle';gx.fillText('DESTRUCTION FURY !',(cx+OX)*GS,(cz+OZ)*GS,W*.8);
+  if(zi===0){brandGround.push([(cx+OX)*GS,(cz+OZ)*GS,Math.min(W*.8,10*GS),Hh*.65]);
    gx.strokeStyle='rgba(236,230,214,.7)';gx.lineWidth=.18*GS;gx.beginPath();gx.arc((cx+OX)*GS,(cz+OZ)*GS,5.5*GS,0,7);gx.stroke()}
   else{gx.setLineDash([2*GS,1.6*GS]);gx.beginPath();gx.moveTo(X+2*GS,(cz+OZ)*GS);gx.lineTo(X+W-2*GS,(cz+OZ)*GS);gx.stroke();gx.setLineDash([])}
   gx.restore();bx.restore()});
@@ -776,7 +787,7 @@ const gcv=mkCv(GW,GH),gx=gcv.getContext('2d',{willReadFrequently:true}),bcv=mkCv
   const line=(off,col,w,dash)=>{gx.strokeStyle=col;gx.lineWidth=w*GS;gx.setLineDash(dash?dash.map(v=>v*GS):[]);gx.beginPath();pts.forEach(([x,z,nx,nz],i)=>{const d=off(bankW(x-nx*9,z-nz*9)),X=(x-nx*d+OX)*GS,Y=(z-nz*d+OZ)*GS;i?gx.lineTo(X,Y):gx.moveTo(X,Y)});gx.closePath();gx.stroke();gx.setLineDash([])};
   line(W=>W+.35,'rgba(242,196,24,.92)',.13);line(W=>W+.65,'rgba(242,196,24,.92)',.13);line(W=>W*.55,'rgba(240,236,224,.7)',.15,[3,3.5]);line(()=>1,'rgba(240,236,224,.85)',.17)}
  if(A2){const X=OX*GS,Y=OZ*GS;gx.strokeStyle='rgba(236,230,214,.78)';gx.lineWidth=.2*GS;gx.beginPath();gx.arc(X,Y,(AR-5)*GS,0,7);gx.stroke();gx.setLineDash([2.5*GS,2*GS]);gx.beginPath();gx.arc(X,Y,30*APS*GS,0,7);gx.stroke();gx.setLineDash([]);gx.beginPath();gx.arc(X,Y,9*APS*GS,0,7);gx.stroke();
-  gx.fillStyle='rgba(255,106,19,.8)';gx.font=`${2.3*GS|0}px Anton, Impact, sans-serif`;gx.textAlign='center';gx.textBaseline='middle';gx.fillText('DESTRUCTION FURY !',X,Y,15*GS)}
+  brandGround.push([X,Y,15*GS,5*GS])}
  /* corn field: a furrow every 0.75 m along x, winding, cut at the wavy edge of each planted zone */
  if(A8){gx.strokeStyle='rgba(52,38,24,.55)';bx.strokeStyle='rgba(40,40,40,.6)';gx.lineWidth=bx.lineWidth=.28*GS;gx.beginPath();bx.beginPath();
   CORN.forEach(([cx,cz,hx,hz],i)=>{for(let z=cz-hz*1.25+.375;z<cz+hz*1.25;z+=.75){let on=false;for(let x=cx-hx*1.25;x<cx+hx*1.25;x+=.5){const zz=z+cornRow(i,x),X=(x+OX)*GS,Y=(zz+OZ)*GS;if(cornEdge(i,x,zz)<0){if(on){gx.lineTo(X,Y);bx.lineTo(X,Y)}else{gx.moveTo(X,Y);bx.moveTo(X,Y)}on=true}else on=false}}});
@@ -800,6 +811,11 @@ const gcv=mkCv(GW,GH),gx=gcv.getContext('2d',{willReadFrequently:true}),bcv=mkCv
  gBase.getContext('2d').drawImage(gcv,0,0);bBase.getContext('2d').drawImage(bcv,0,0);
 }
 const gTex=new THREE.CanvasTexture(gcv),bTex=new THREE.CanvasTexture(bcv),rTex=new THREE.CanvasTexture(rcv);
+if(brandGround.length)brandReady.then(ok=>{if(!ok)return;
+ const base=gBase.getContext('2d');for(const [x,y,w,h] of brandGround){
+  paintBrand(gx,x,y,w,h,.82);paintBrand(base,x,y,w,h,.82);
+ }gTex.needsUpdate=true;
+});
 gTex.encoding=THREE.sRGBEncoding;[gTex,bTex,rTex].forEach(t=>t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()));
 /* ground mesh follows the bumps; shader adds fine dirt/asphalt detail and wet sheen */
 const NZ2=`float hs2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -913,8 +929,12 @@ outer.rotation.x=-Math.PI/2;outer.position.y=A3?-5:-.03;outer.receiveShadow=true
  const ADS=[['#1c1510','#ff6a13','DESTRUCTION FURY !'],['#ff6a13','#1a0f05','CASSE AUTO DU PONT'],['#f3ead8','#1c1510','PNEUS GÉGÉ'],['#2e5e8c','#f3ead8','FRITERIE CHEZ MOMO']];
  const sgc=mkCv(1024,128),sgx=sgc.getContext('2d'),sgt=new THREE.CanvasTexture(sgc);sgt.encoding=THREE.sRGBEncoding;
  const drawTx=()=>{ADS.forEach(([bg,fg,t],i)=>{bnx.fillStyle=bg;bnx.fillRect(i*512,0,512,128);bnx.fillStyle=fg;bnx.font='64px Anton, Impact, sans-serif';bnx.textAlign='center';bnx.textBaseline='middle';bnx.fillText(t,i*512+256,68,470)});bnt.needsUpdate=true;
-  sgx.fillStyle='#1c1510';sgx.fillRect(0,0,1024,128);sgx.strokeStyle='#ff6a13';sgx.lineWidth=8;sgx.strokeRect(6,6,1012,116);sgx.font='84px Anton, Impact, sans-serif';sgx.textAlign='center';sgx.textBaseline='middle';sgx.fillStyle='#f3ead8';sgx.fillText('DESTRUCTION FURY !',512,70,940);sgt.needsUpdate=true};
- drawTx();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawTx);
+  sgx.fillStyle='#1c1510';sgx.fillRect(0,0,1024,128);sgx.font='84px Anton, Impact, sans-serif';sgx.textAlign='center';sgx.textBaseline='middle';sgx.fillStyle='#f3ead8';sgx.fillText('DESTRUCTION FURY !',512,70,940);sgt.needsUpdate=true};
+ drawTx();if(document.fonts?.ready)document.fonts.ready.then(drawTx);
+ Promise.all([brandReady,document.fonts?.ready]).then(([ok])=>{if(!ok)return;
+  bnx.fillStyle='#1c1510';bnx.fillRect(0,0,512,128);paintBrand(bnx,256,64,480,112);bnt.needsUpdate=true;
+  sgx.fillStyle='#1c1510';sgx.fillRect(0,0,1024,128);paintBrand(sgx,512,64,990,118);sgt.needsUpdate=true;
+ });
  const D0=A7||A8?1.2:3.2,TD=A7||A8?1.1:1.4,TR=A8?0:A7?.12:A4?.95:.8,NT=A7||A8?4:AS>1?21:13,H0=A8?.02:A7?.18:BANK+1.7,DB=D0+NT*TD,HB=H0+(NT-1)*TR;
  /* corn field: no stands, grass behind the barrier where the crowd stands */
  if(A8)sweep([[[.75,.015],[DB+.5,.015]]],grime(new THREE.MeshStandardMaterial({color:C3(0x4a5e2a),roughness:1,side:THREE.DoubleSide}),.5,.35,0),4);
@@ -1014,6 +1034,9 @@ outer.rotation.x=-Math.PI/2;outer.position.y=A3?-5:-.03;outer.receiveShadow=true
   for(const p of CFL){ps.set(p[0],p[1]-.3,p[2]);q.identity();sc.set(1,1.1,1);mx.compose(ps,q,sc);pl.setMatrixAt(k2,mx);ps.y=p[1]+1.25;e.set(0,Math.atan2(p[3],p[4])+Math.PI/2+rnd(-.5,.5),0);q.setFromEuler(e);sc.set(1.25,1.25,1.25);mx.compose(ps,q,sc);fl.setMatrixAt(k2,mx);fl.setColorAt(k2,C3(FC[(Math.random()*FC.length)|0]));k2++}
   fl.count=pl.count=k2;scene.add(fl,pl);qReg(fl,'dc');qReg(pl,'dc');
   /* a blimp circling the stadium */const bc=mkCv(512,128),bx2=bc.getContext('2d');bx2.fillStyle='#d9d6d0';bx2.fillRect(0,0,512,128);bx2.fillStyle='#ff6a13';bx2.fillRect(0,46,512,40);bx2.fillStyle='#1a120a';bx2.font='34px Anton, Impact, sans-serif';bx2.textAlign='center';bx2.textBaseline='middle';bx2.fillText('DESTRUCTION FURY !',128,67);bx2.fillText('DESTRUCTION FURY !',384,67);const bt=new THREE.CanvasTexture(bc);bt.encoding=THREE.sRGBEncoding;
+  brandReady.then(ok=>{if(!ok)return;bx2.fillStyle='#ff6a13';bx2.fillRect(0,46,512,40);
+   paintBrand(bx2,128,66,244,39);paintBrand(bx2,384,66,244,39);bt.needsUpdate=true;
+  });
   const bl=new THREE.Group(),bm=new THREE.Mesh(new THREE.SphereGeometry(1,28,16),new THREE.MeshStandardMaterial({map:bt,emissive:0xffffff,emissiveMap:bt,emissiveIntensity:.05,roughness:.5,metalness:.2}));bm.scale.set(4.2,4.2,15);bm.rotation.y=0;bm.castShadow=true;bl.add(bm);
   const gd=new THREE.Mesh(new THREE.BoxGeometry(1.4,1,3.4),SM(0x2b2a28,.6));gd.position.set(0,-4.4,1);bl.add(gd);for(const[a,b2]of[[0,1],[Math.PI/2,1],[Math.PI,1],[-Math.PI/2,1]]){const fn=new THREE.Mesh(new THREE.BoxGeometry(.15,3,3),SM(0xff6a13,.6));fn.position.set(Math.sin(a)*3,Math.cos(a)*3,-12.5);fn.rotation.z=-a;bl.add(fn)}
   if(!A4){scene.add(bl);NFX.blimp=bl;NFX.blimpM=bm.material}}
