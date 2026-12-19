@@ -268,3 +268,9 @@ Codex, feat/classics-205-gti-19 depuis a73fcf6. Suite au pilote décrit dans gui
 - [Nicolas Liszewski, L’Automobile Sportive](https://www.automobile-sportive.com/guide/peugeot/205gti1l9.php), historique et fiche technique, AM89 après changement de planche de bord et avant clignotants blancs et feux fumés de 1990. 6×15 ET19, 185/55 VR15, 915 kg annoncés. Pas de reproduction des photos.
 - Cloud bpy 4.5.18 LTS, DF_TEX=assets/textures, témoin ht puis p9. EXPORT=1 CHECKW=1 XQ=0 puis 1, WHEELCLASH 0 chacun, 38 groupes, 17908/114588 triangles. IDS=p9 pack_veh et dfv_to_glb hors dépôt, DFV 143042/753677 octets.
 - Étude provisoire. Hauteur 1355 mm estimée. Plan indépendant, IoU, courbes, documentation Peugeot France, teinte, baies, habitacle, finition, roues en jeu et essais de dégâts restent à vérifier.
+
+## 19 décembre 2026 — Classics · lunette et groupes optiques p9
+
+Codex, feat/classics-205-gti-19 depuis fd7d339. Dans tools/blender/blend_cars.py, SPEC0(p9) élargit la base de lunette auparavant pincée en avançant la transition de section du pavillon, rapproche les sièges du tableau de bord et ajuste le bord des baies. p9_x remplace le vitrage opaque du rendu par un verre mince et affecte à l’export les matériaux de clignotants et de feux nécessaires à la classification des groupes. Aucun changement de moteur.
+
+Cloud bpy 4.5.18 LTS, quatre orthos ORTHO=1 PPM=300, deux trois-quarts et deux détails, ZEBRA=1 ONLY=body qh,rq,t. Les bandes se déforment près des angles du capot et des baies. Reflets et habitacle à reprendre. EXPORT=1 CHECKW=1 XQ=0 puis 1, WHEELCLASH 0 chacun sur cinq objets, 41 groupes dont six groupes lumineux. Standard 17 996 triangles, DFV 145 328 octets, GLB 848 216. xHigh 114 292 triangles, DFV 749 329 octets, GLB 3 536 896. Vérification des en-têtes et index IDS=p9 hors dépôt. Arbre syntaxique Python identique à a73fcf6 après retrait des seuls ajouts p9. Les limites documentaires et moteur du premier lot demeurent.

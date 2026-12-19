@@ -916,6 +916,8 @@ def rim_p9(x,y,r,wd,side,r0,dark):
         cyl('rim',.011,.008,(x+.054*math.cos(a),yy+side*.012,r+.054*math.sin(a)),(math.pi/2,0,0),dark,6)
 
 def p9_x(S,m):
+    if not EXPORT:
+        S['body'].data.materials[1]=thin_glass('glass.p9',(.72,.74,.75),1.46)
     tr=m['TR'];pa=m['PA']
     for sd in (-1,1):
         for x in S['axles']:arch_trim(S,'flare',x,sd,tr,sc=.82,n=40)
@@ -934,11 +936,11 @@ def p9_x(S,m):
             zz=z+h*((i+1)/(n+1)-.5)
             cpatch(S,'bar' if fw>0 else 'tailbar',pa if n==3 else tr,0,zz,w,.018 if n==3 else .009,fw,pair=False,proud=.013,pw=12,nr=28)
     for name,y,z,w,h,mat,fw in [('lamp',.464,.647,.279,.128,m['LH'],1),
-                               ('ind',.661,.647,.092,.128,m['DK'],1),
+                               ('ind',.661,.647,.092,.128,m['LO'] if EXPORT else m['DK'],1),
                                ('lamp',.566,.312,.194,.105,m['LH'],1),
                                ('tl',.601,.691,.221,.196,tr,-1),
                                ('tl',.601,.743,.207,.061,pa,-1),
-                               ('tl',.601,.647,.207,.097,m['DK'],-1)]:
+                               ('tl',.601,.647,.207,.097,m['LT'] if EXPORT else m['DK'],-1)]:
         cpatch(S,name,mat,y,z,w,h,fw,pw=12,sub=(.17,.23,.83,.77) if name=='lamp' else None,proud=.013 if fw<0 and h<.15 else .008,bez=tr,bw=.006)
 
 def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6,style=None,cf=1.,cr=None):
@@ -8572,12 +8574,12 @@ def SPEC0(id):
         return V2(L,1.589,col=(.33,.33,.33),tz=.68,rim='p9',track=(1.384,1.344),tcr=.032,
          flare=.006,lipw=.012,archx=[(.052,.059),(.046,.037)],exl=.09,exr=.027,
          topx=DS(L,[(0,.48,0),(.016,.54,0),(.06,.57,0),(.078,.708,0),(.096,.739,.04),(.16,.753,.13),(.65,.816,.4),(1.095,.864,.18),(1.15,.88,.1),(1.67,1.281,.1),(1.76,1.32,.2),(1.93,1.344,.4),(2.42,1.355,.5),(3.06,1.344,.4),(3.29,1.321,.18),(3.34,1.298,.07),(3.57,.907,.02),(3.63,.812,0),(3.66,.57,0),(3.69,.55,0),(L,.47,0)]),
-         beltx=DS(L,[(0,.65),(.67,.78),(1.15,.841),(2.4,.869),(3.54,.9),(L,.74)]),
+         beltx=DS(L,[(0,.65),(.67,.78),(1.15,.841),(2.4,.869),(3.54,.855),(L,.74)]),
          botx=DS(L,[(0,.224),(.12,.172),(.68,.178),(2.8,.184),(3.38,.19),(L,.235)]),
          widx=DS(L,[(0,.59),(.035,.697),(.115,.746),(.32,.763),(.68,.771),(1.3,.766),(2.5,.764),(3.102,.765),(3.51,.748),(3.65,.71),(L,.59)]),
-         roofw=.816,crown=.024,tuck=.036,shl=.037,dsill=.04,endF=(.009,.97,.008),endR=(.008,.97,.008),hcam=.017,hedge=.022,
+         gh0=.014,gh1=.05,rwid=.042,roofw=.816,crown=.024,tuck=.036,shl=.037,dsill=.04,endF=(.009,.97,.008),endR=(.008,.97,.008),hcam=.017,hedge=.022,
          seamsx=DX(L,[1.072,2.38]),sidex=DR(L,[(1.24,2.317),(2.431,3.239)]),screenx=DR(L,[(1.167,1.694),(3.365,3.565)]),
-         ghx=(L/2-3.565,L/2-1.167),roofx=L/2-2.42,extras=[p9_x])
+         seatdx=.35,ghx=(L/2-3.565,L/2-1.167),roofx=L/2-2.42,extras=[p9_x])
     if id=='rm':   # Ram 1500 Crew Cab caisse standard 6 pi 4 po (DT, 5e génération, 2019-2024, avant restylage de 2025) : quatre vues relevées sur le plan coté dimensions.com recalé sur les cotes Ram (L 6,14, l 2,09, H 1,97, empattement 3,90)
         L=6.14;dn=.0;dc=3.98
         return V2(L,2.09,col=(.13,.16,.22),cam=36,tz=1.0,camh=2.3,loftL=dc-dn,loftX=L/2-(dn+dc)/2,noglass=True,nogroove=True,rim='rm',track=(1.755,1.755),wva=[(.877,.296),(.877,.296)],tcr=.04,flare=.012,lipw=.016,
