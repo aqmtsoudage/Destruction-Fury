@@ -277,3 +277,7 @@ Après 15f8133, demande de logos et portraits texturés. tools/blender/blend_car
 
 ### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · b7c29d7
 Suite b7c29d7. Le quatre-vues 19583 suggère un porte-à-faux avant de 618 mm. tools/blender/blend_cars.py GAME, s5_bumper, s5_x, SPEC0 avancent les deux essieux de 84 mm, raccordent les jupes et déplacent le montant B. guides/s5.md consigne relevés et limites. Nouveaux contrôles indépendants s5 Web/Godot, WHEELCLASH 0 et 12 pivots, 20 784 et 109 880 triangles, IoU ouverte. Essais sur version antérieure à renouveler.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · b6f213e
+
+- Reprise des validations de `s5` sans changement de la géométrie ni des paquets. Portrait avant HD conservé et portrait arrière HD terminé. Planche gris/blanc à cadrage identique, planche des quatre orthos et zébrures, puis ZIP des quatre paquets et des preuves assemblés hors dépôt. `guides/s5.md` consigne les 36 captures à 480 × 300 sur copie temporaire, neuf dans chaque combinaison Web/Godot Low/xHigh. Les six chocs Godot xHigh manquants ont été repris séparément. La catégorie, le raccordement des roues en jeu et le réglage dynamique restent à intégrer quand Classics sera disponible.
