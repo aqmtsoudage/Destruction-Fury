@@ -259,3 +259,21 @@ Dot · `ui/fonds-chargement` · base `050f853` · Web et Godot.
 - **Godot · `LoadingScreen._init/_add_art`, `Main._show_menu/_start_match` et `MainMenu.reload_with` :** même distinction démarrage/arène, textures existantes réutilisées. Le premier écran du moteur (`assets/branding/splash.png`) reprend aussi l’illustration de l’icône à 38 %. La qualité graphique conserve l’écran neutre. Aucun changement de modèle, d’arène, de physique ou de préréglage.
 - **Contrôles :** `node --check` sur les scripts Web, `git diff --check`. Chromium 131 SwiftShader en Low : ouverture, choix du Parking, entrée en partie jusqu’au compte à rebours, aucune erreur JavaScript. Captures Chromium 960×540 et 390×844, visuels de démarrage, Parking et City décodés et lisibles. Godot 4.8 headless : test ciblé du logo, des huit aperçus, du fond neutre et de la fin du fondu, réussi sans erreur de script.
 - **Reprise :** PR dédiée, sans fusion. Safari/iPhone physique, multijoueur et rendu sur les binaires Mac/Windows non testés ; la modification native apparaîtra dans le prochain export.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · a73fcf6
+guides/s5.md introduit la fiche absente et sépare données constructeur, homologation et estimations. Lecture des branches et références, aucun changement runtime.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · 94a5131
+tools/blender/blend_cars.py ajoute GAME, RK, EXH, SPEC0 et s5_x pour la coque indépendante. guides/s5.md précise la monte et les corrections. Blender 4.3.2, vues grises q/rq et quatre orthos, zébrures, débruitage désactivé sur copie temporaire (OIDN absent). Recouvrement ouvert, aucune inscription Web/Godot.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · a056fed
+Suite coque. tools/blender/blend_cars.py, s5_x, rim_s5, wheel et SPEC0 ajoutent la peinture, les optiques, les groupes déformables et la jante atelier. Supports rattachés aux rétroviseurs. guides/s5.md décrit la conversion. Exports isolés Web/Godot, WHEELCLASH 0 deux fois, 12 pivots et indices contrôlés, 17 792 / 103 576 triangles. Essais de chocs en cours hors dépôt, Classics absent.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · 66ea55d
+Révision des faces demandée après le premier rendu. tools/blender/blend_cars.py, s5_bumper et s5_faces remplacent les blocs par des sections balayées et des optiques inclinées. SPEC0 et s5_x ajustent calandre, capot, moulures et lunette. Contrôle Blender gris des six vues, comparaison aux twinner 001 et 003, pas encore réexporté. Web initial expiré à 30 s, Godot en import.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · 15f8133
+Après 15f8133, demande de logos et portraits texturés. tools/blender/blend_cars.py, s5_badges, s5_faces, s5_materials, s5_studio_glass, s5_x, SPEC0 et EXH. Ajout des inscriptions, vernis, réflecteurs et mode studio, alignement des feux et sortie. guides/s5.md consigne les écarts. Validation DFV/GLB s5 à AO 28, 12 pivots, indices, WHEELCLASH nul sur 23 objets par qualité. Bancs hors dépôt en cours avec fiche provisoire.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · b7c29d7
+Suite b7c29d7. Le quatre-vues 19583 suggère un porte-à-faux avant de 618 mm. tools/blender/blend_cars.py GAME, s5_bumper, s5_x, SPEC0 avancent les deux essieux de 84 mm, raccordent les jupes et déplacent le montant B. guides/s5.md consigne relevés et limites. Nouveaux contrôles indépendants s5 Web/Godot, WHEELCLASH 0 et 12 pivots, 20 784 et 109 880 triangles, IoU ouverte. Essais sur version antérieure à renouveler.
