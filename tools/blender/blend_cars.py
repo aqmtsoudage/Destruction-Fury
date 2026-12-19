@@ -8543,47 +8543,99 @@ def rim_s5(x,y,r,wd,side,r0,dark):
             else:
                 box('rim',.016 if count==5 else .005,.011,.043 if count==5 else .032,pos,alloy,.002,(0,angle,0),seg=1)
 
-def s5_x(S,m):
-    paint=m['PA']
-    mm_(m)
-    trim,red,amber,head,tail=(m[k] for k in ('TR','RD','LO','LH','LT'))
+def s5_bumper(f,paint,red):
+    """Section du bandeau, cassure et jupe balayées autour des coins."""
+    front=f>0
+    z=.458 if front else .556
+    path=[];normals=[]
+    for side in (-1,1):
+        turn=[]
+        for a in np.linspace(0,math.pi/2,9*QM):
+            turn.append(((f*(1.654+.135*math.cos(a)),side*(.639+.135*math.sin(a)),z),
+                         (f*math.cos(a),side*math.sin(a))))
+        turn.append(((f*(1.402 if front else 1.606),side*.774,z),(0,side)))
+        for p,n in (turn[::-1] if side<0 else turn):
+            path.append(p);normals.append(n)
+    bottom=.141-z if front else .204-z
+    section=[(-.089,-.008),(-.025,-.002),(-.013,-.004),(-.003,-.015),
+             (.001,-.034),(.001,-.102),(-.003,-.127),(-.013,-.145),
+             (-.033,-.18),(-.047,bottom+.036),(-.055,bottom+.012),
+             (-.065,bottom),(-.115,bottom),(-.12,bottom+.012),(-.11,-.06)]
+    sweep('bumper',path,normals,section,paint)
+    sweep('bumper',path,normals,[(-.003,-.063),(.004,-.063),(.005,-.059),(.005,-.051),(.003,-.049),(-.003,-.049)],red)
+
+def s5_faces(m):
+    paint,trim,red,amber,head,tail=(m[k] for k in ('PA','TR','RD','LO','LH','LT'))
     fog=M('yellow',(.96,.61,.012),.22,.19)
+    for f in (1,-1):s5_bumper(f,paint,red)
+    # Quatre rangées, dont l'ouverture basse se prolonge sous les projecteurs.
+    box('grille',.057,.86,.156,(1.695,0,.543),trim,.009)
+    box('grille',.055,1.173,.049,(1.698,0,.49),trim,.007)
+    for i in range(5):
+        box('grille',.027,1.16 if i<2 else .853,.012,(1.724,0,.47+i*.036),paint,.003,seg=1)
+    for i in range(-2,3):
+        box('grille',.022,.016,.105,(1.725,i*.166,.559),paint,.004,seg=1)
+    box('bumper',.03,.957,.092,(1.754,0,.231),trim,.009)
+    for i in range(4):
+        box('bumper',.024,.969,.01,(1.768,0,.189+i*.026),paint,.004,seg=1)
+    for i in range(-2,3):
+        box('bumper',.023,.01,.085,(1.765,i*.16,.23),paint,.002,seg=1)
+    plate(None,'bumper',1.795,0,.344,w=.535,h=.108,mat=trim,frame=m['DK'])
+    for side in (-1,1):
+        y=side*.562
+        # Faible recul de l'angle externe, sommet plus étroit que la base.
+        for name,mat,w,h,x in [('bezel',trim,.298,.169,1.682),('lamp',head,.28,.151,1.689)]:
+            obj=box(name,.085,w,h,(x,y,.596),mat,.012,rot=(0,-.116,side*.112),seg=2)
+            for v in obj.data.vertices:
+                if v.co.z>0 and v.co.y*side>0:v.co.y-=side*.024
+            if name=='lamp':boxuv(obj,(.12,.21,.88,.79))
+        box('ind',.09,.169,.049,(1.675,side*.663,.489),amber,.009,rot=(0,0,side*.29))
+        box('bumper',.049,.202,.123,(1.738,side*.563,.247),paint,.018)
+        box('bumper',.029,.174,.098,(1.757,side*.563,.248),trim,.012)
+        box('bumper',.017,.148,.081,(1.77,side*.563,.248),fog,.009)
+        for k in (-1,1):box('bumper',.009,.008,.075,(1.778,side*.563+k*.065,.248),trim,.002,seg=1)
+    # Panneau de hayon incliné, bandeau de serrure et nervures de jupe.
+    box('hatch',.063,1.261,.291,(-1.681,0,.704),paint,.017,rot=(0,.116,0))
+    box('hatch',.042,1.268,.079,(-1.718,0,.602),paint,.007)
+    box('hatch',.013,1.266,.009,(-1.736,0,.559),trim,.002,seg=1)
+    box('hatch',.012,.052,.045,(-1.74,0,.609),m['CH'],.003)
+    cyl('lock',.012,.01,(-1.748,0,.609),(0,math.pi/2,0),trim,12)
+    plate(None,'hatch',-1.727,0,.721,-1,w=.527,h=.11,mat=trim,frame=m['DK'])
+    rod('wiper',(-1.71,.135,.833),(-1.684,-.003,.923),.009,trim)
+    rod('wiper',(-1.684,.066,.921),(-1.684,-.432,.944),.008,trim)
+    for i in range(6):
+        box('bumper',.029,1.077,.009,(-1.751-i*.004,0,.239+i*.015),paint,.003,seg=1)
+    for side in (-1,1):
+        # Le bord intérieur suit la découpe du hayon, le sommet rentre vers le toit.
+        for name,mat,z,h,d in [('bezel',trim,.787,.334,0),('tl',tail,.787,.321,.006),('ind',amber,.826,.059,.011)]:
+            yc=side*(.694-(z-.62)*.185)
+            xc=-1.708+(z-.62)*.276-d
+            obj=box(name,.078 if name!='ind' else .08,.113 if name=='bezel' else .103,h,(xc,yc,z),mat,.008,rot=(side*.18,.269,-side*.22),seg=2)
+            if name=='tl':boxuv(obj,(.14,.06,.86,.96))
+        for z in (.724,.797,.858):
+            box('hatch',.012,.105,.006,(-1.758+(z-.62)*.276,side*(.694-(z-.62)*.185),z),trim,.002,rot=(0,.269,-side*.22),seg=1)
+        for i in range(3):
+            box('hatch',.026,.111,.009,(-1.744,side*.69,.573+.017*i),paint,.003,rot=(0,0,-side*.27),seg=1)
+
+
+def s5_x(S,m):
+    mm_(m)
+    paint,trim,red=m['PA'],m['TR'],m['RD']
     vinyl=M('s5band',(.123,.107,.086),0,.52)
-    plate(S,'bumper',1.8,0,.377,w=.461,h=.109,mat=trim,frame=m['DK'])
-    plate(S,'hatch',-1.706,0,.632,-1,w=.46,h=.108,mat=trim,frame=m['DK'])
-    rod('wiper',(-1.651,-.06,.841),(-1.66,.407,.848),.009,trim)
-    box('hatch',.04,.147,.033,(-1.702,0,.765),trim,.009)
+    s5_faces(m)
     seal=m['TR']
     glass=m['GL']
     cpatch(S,'glassw',glass,0,0,1.256,.638,1,0,.011,.014,pw=11,taper=.1,pitch=55,xtop=.483,pair=False,bez=seal,bw=.019,nr=80)
-    cpatch(S,'glassr',glass,0,0,1.134,.442,-1,0,.006,.014,pw=12,taper=.07,pitch=31,xtop=-1.511,pair=False,bez=seal,bw=.019,nr=80)
+    cpatch(S,'glassr',glass,0,0,1.098,.472,-1,0,.008,.014,pw=12,taper=.07,pitch=31,xtop=-1.518,pair=False,bez=seal,bw=.019,nr=80)
     side_glass(S,'glassd',glass,[(1.134,.863),(2.322,.865),(2.322,1.285),(1.777,1.272),(1.645,1.231)],r=.033,bez=seal,bw=.018)
     side_glass(S,'glassq',glass,[(2.426,.867),(3.139,.874),(3.051,1.254),(2.426,1.284)],r=.025,bez=seal,bw=.018)
     wipers(S,m,span=.36)
     for sign in (-1,1):
-        reach=.386 if sign>0 else .19
-        box('bumper',reach,1.533,.31,(sign*(1.795-reach/2),0,.323),paint,.047,seg=5)
-        box('bumper',.012,1.463,.014,(sign*1.795,0,.371),red,.005)
         box('sill',1.759,.092,.096,(-.112,sign*.734,.204),paint,.021)
         for axle in S['axles']:
-            arch_trim(S,'flare',axle,sign,paint,prof=[(-.027,.007),(.003,.006),(.009,.02),(.008,.066),(-.009,.095),(-.053,.091)],zb=.218,a0=1,a1=179)
+            arch_trim(S,'flare',axle,sign,paint,prof=[(-.027,.007),(.003,.006),(.019,.02),(.018,.066),(-.003,.095),(-.053,.091)],zb=.218,a0=1,a1=179)
         side_strip(S,'stripe',-.968,.754,.352,.167,sign,vinyl,.006,.035)
         side_strip(S,'stripe',-.968,.754,.442,.011,sign,red,.009,.035)
-        box('bezel',.079,.315,.177,(1.688,sign*.535,.613),trim,.016)
-        lens=box('lamp',.084,.292,.149,(1.691,sign*.535,.613),head,.012)
-        boxuv(lens,(.16,.19,.84,.81))
-        box('ind',.073,.208,.042,(1.695,sign*.619,.51),amber,.009)
-        box('bumper',.034,.176,.108,(1.783,sign*.55,.274),trim,.014)
-        box('bumper',.019,.148,.085,(1.797,sign*.55,.274),fog,.011)
-        box('tl',.107,.127,.394,(-1.679,sign*.643,.681),tail,.019,rot=(0,.26,0))
-        box('ind',.018,.124,.057,(-1.735,sign*.643,.681),amber,.005,rot=(0,.26,0))
-    box('grille',.073,.766,.158,(1.684,0,.61),trim,.015)
-    box('bumper',.015,.82,.093,(1.792,0,.248),trim,.007)
-    for i in range(4):
-        box('grille',.019,.765,.015,(1.725,0,.55+i*.041),paint,.004)
-        box('bumper',.015,.825,.009,(1.802,0,.21+i*.024),paint,.003)
-    for i in range(-2,3):
-        box('grille',.018,.016,.147,(1.723,i*.141,.61),paint,.004)
     box('spoiler',.126,1.224,.043,(-1.393,0,1.336),paint,.017)
     for sd in (-1,1):
         # Le nom arm est réservé aux bras du conducteur à l'export.
@@ -8602,10 +8654,10 @@ def SPEC0(id):
         L=3.59
         return V2(L,1.59,col=(.791,.768,.674),rim='s5',tz=.68,track=(1.35,1.34),loftL=3.405,loftX=.002,
          archx=[(.052,.053),(.054,.048)],flare=.022,lipw=.027,inner0=.515,
-         topx=DS(L,[(.09,.704,0),(.134,.757,.036),(.66,.823,.21),(.986,.873,.065),
+         topx=DS(L,[(.09,.64,0),(.166,.705,.054),(.66,.815,.21),(.986,.873,.065),
                     (1.615,1.305,.129),(1.975,1.349,.22),(2.62,1.36,.19),(3.144,1.335,.051),
                     (3.45,.827,.035),(3.5,.752,0)]),
-         beltx=DS(L,[(0,.692),(.95,.834),(1.2,.846),(3.15,.856),(3.59,.786)]),
+         beltx=DS(L,[(0,.629),(.95,.834),(1.2,.846),(3.15,.856),(3.59,.786)]),
          botx=DS(L,[(0,.277),(.345,.231),(.5,.205),(3.29,.205),(3.59,.29)]),
          widx=DS(L,[(0,.701),(.243,.745),(.69,.764),(1.18,.748),(2.37,.749),(3.097,.764),(3.39,.743),(3.59,.694)]),
          roofw=.773,crown=.029,rwid=.036,bow=.006,tuck=.026,shl=.025,tw=.52,dsill=.013,

@@ -268,3 +268,6 @@ tools/blender/blend_cars.py ajoute GAME, RK, EXH, SPEC0 et s5_x pour la coque in
 
 ### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · a056fed
 Suite coque. tools/blender/blend_cars.py, s5_x, rim_s5, wheel et SPEC0 ajoutent la peinture, les optiques, les groupes déformables et la jante atelier. Supports rattachés aux rétroviseurs. guides/s5.md décrit la conversion. Exports isolés Web/Godot, WHEELCLASH 0 deux fois, 12 pivots et indices contrôlés, 17 792 / 103 576 triangles. Essais de chocs en cours hors dépôt, Classics absent.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · 66ea55d
+Révision des faces demandée après le premier rendu. tools/blender/blend_cars.py, s5_bumper et s5_faces remplacent les blocs par des sections balayées et des optiques inclinées. SPEC0 et s5_x ajustent calandre, capot, moulures et lunette. Contrôle Blender gris des six vues, comparaison aux twinner 001 et 003, pas encore réexporté. Web initial expiré à 30 s, Godot en import.
