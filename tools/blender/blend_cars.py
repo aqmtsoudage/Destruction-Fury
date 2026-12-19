@@ -8522,7 +8522,92 @@ def SPEC(id):
     S['screens']=[(uc(a),uc(b)) for a,b in S['screenx']];S['side']=[(uc(a),uc(b)) for a,b in S['sidex']];S['seams']=[uc(x) for x in sorted(S.get('seamsm',S['seamsx']))]   # seamsm : lignes d'ouvrants du jeu quand elles diffèrent des rainures modelées (seamsx)
     S['gh']=(uc(S['ghx'][0]),uc(S['ghx'][1]))
     return S
+# La Bavaroise, coupé 1988. Distances longitudinales depuis le nez en m (guides/e3.md).
+GAME['e3']=dict(wb=2.562,cgF=1-1.4025/2.562,wr=.303,ww=.205)
+RK['e3']=.63
+EXH['e3']=('x',-2.18,.49,.225)
+
+def e3_x(S,m):
+    p,t,d,c=[m[k] for k in ('PA','TR','DK','CH')]
+    # Les deux écrans sont intégrés à la coque. Joint de custode avec retour inférieur.
+    for pts in ([(1.39,.894),(1.90,1.291),(2.47,1.299),(2.47,.90)],
+                [(2.55,.90),(2.55,1.299),(2.96,1.286),(3.29,1.025),(3.28,.97),(3.20,.91)]):
+        seam_side(S,pts,.025,t,True,.006)
+    seam_side(S,[(1.31,.865),(1.29,.74),(1.29,.283),(1.34,.245),(2.50,.245),(2.53,.32),(2.53,.90)],.006,t)
+    seam_side(S,[(.12,.692),(1.3,.73),(2.6,.75),(4.23,.77)],.005,t)
+    seam_side(S,[(1.15,.473),(2.94,.488)],.038,t)
+    seam_top(S,[(.122,.67),(1.25,.693),(1.29,.56),(1.29,0)],.006,t)
+    seam_top(S,[(.16,.22),(.94,.32),(1.28,.40)],.004,p,.006)
+    seam_top(S,[(3.7,0),(3.7,.645),(4.22,.68)],.006,t)
+    handles_all(S,m,[-.17],.769,t)
+    mirrors_all(S,m,.68,.952,p,.88,.025)
+    wipers(S,m,span=.48)
+    # Boucliers enveloppants, jonc noir et lèvre inférieure.
+    for s in (-1,1):
+        rear=s<0
+        b='bumpr' if rear else 'bumper'
+        z=.493 if rear else .455
+        box(b,.21,1.646,.165,(s*2.065,0,z),p,.042)
+        box(b,.22,1.655,.043,(s*2.062,0,z+.028),t,.015)
+        box(b,.188,1.61,.192,(s*2.030,0,z-.151),p,.028)
+        box(b,.184,1.623,.036,(s*2.046,0,z-.248),p,.009)
+        for j in (-1,1):
+            ln=.53 if rear else .32
+            for dz,h,mat in [(0,.157,p),(.028,.043,t),(-.157,.19,p)]:
+                box(b,ln,.065,h,(s*(2.105-ln/2),j*(.798 if mat==t else .792),z+dz),mat,.014)
+    box('grille',.083,1.563,.204,(2.078,0,.638),t,.023)
+    for i in range(9):
+        box('bar',.019,1.535,.009,(2.122,0,.554+i*.021),d,.003)
+    box('bumper',.02,.68,.118,(2.123,0,.303),t,.008)
+    for i in range(4):box('bumper',.022,.674,.009,(2.134,0,.26+i*.027),d,.002)
+    for j in (-1,1):
+        box('sill',1.88,.074,.096,(.121,j*.783,.206),p,.016)
+        box('sill',1.88,.08,.019,(.121,j*.783,.169),t,.005)
+        # Entourages jumelés et quatre paraboles indépendantes.
+        box('gframe',.039,.118,.183,(2.137,j*.064,.639),c,.019)
+        box('grille',.036,.10,.165,(2.145,j*.064,.639),t,.014)
+        for i in range(5):box('bar',.009,.005,.146,(2.164,j*(.03+.017*i),.639),d,.002)
+        for y in (.402,.583):
+            for x,r,mat in [(2.126,.091,t),(2.136,.079,c),(2.139,.074,d)]:
+                cyl('grille',r,.025,(x,j*y,.64),(0,math.pi/2,0),mat,32,.003)
+            lens_round('hl',2.155,j*y,.64,.070,.012,m['LH'],v=36)
+        for y,z,w,h,mat in [(.57,.48,.18,.052,m['LO']),(.58,.306,.19,.085,c),(.418,.306,.09,.085,d)]:
+            x=2.16 if z>.4 else 2.12
+            box('bumper',.029,w+.024,h+.019,(x,j*y,z),t,.009)
+            box('bumper',.025,w,h,(x+.006,j*y,z),mat,.006)
+        # Feu bicolore avec marche arrière et nervures de lentille.
+        box('housing',.052,.459,.187,(-2.082,j*.537,.674),t,.016)
+        box('tl',.022,.431,.078,(-2.107,j*.537,.635),m['LT'],.006)
+        for y,w,mat in [(.399,.15,m['LT']),(.523,.09,c),(.665,.18,m['LO'])]:
+            box('tl',.022,w,.066,(-2.107,j*y,.713),mat,.005)
+        for y in (.475,.57,.672):
+            box('housing',.006,.004,.15,(-2.119,j*y,.67),t,.001)
+        box('spoiler',.19,.056,.124,(-1.996,j*.634,1.008),p,.016,(0,-.32,0))
+        exhaust(-2.078,.49+j*.036,.223,.032,.099,c,d)
+    box('spoiler',.205,1.334,.049,(-2.02,0,1.074),p,.016,(0,.12,0))
+    box('recess',.044,.607,.172,(-2.081,0,.668),t,.014)
+    plate(S,'recess',-2.108,0,.67,-1,.49,.104,c,t)
+    plate(S,'bumper',2.163,0,.467,1,.49,.104,c,t)
+    box('bumpr',.02,.16,.048,(-2.122,-.47,.335),m['LT'],.007)
+
 def SPEC0(id):
+    if id=='e3':
+        L=4.345
+        return V2(L,1.68,col=(.32,.32,.32),tz=.675,track=(1.412,1.425),seatdx=.18,
+         loftL=L-.21,flare=.006,lipw=.014,archx=[(.044,.045),(.04,.033)],
+         topx=DS(L,[(.105,.742,0),(.16,.76,.038),(.64,.832,.42),(1.24,.90,.09),(1.31,.919,.046),
+           (1.87,1.331,.14),(1.97,1.356,.22),(2.45,1.37,.55),(2.93,1.351,.18),(3.045,1.314,.12),
+           (3.60,.965,.07),(3.72,.951,.12),(4.19,.941,.035),(4.24,.923,0)]),
+         beltx=DS(L,[(0,.73),(1.3,.853),(2.6,.87),(3.6,.894),(4.345,.875)]),
+         botx=DS(L,[(0,.226),(.77,.188),(1.28,.182),(2.95,.182),(3.45,.208),(4.345,.268)]),
+         widx=DS(L,[(0,.79),(.34,.826),(.65,.839),(1.054,.839),(1.214,.797),(1.36,.792),
+           (2.53,.792),(2.91,.837),(3.39,.84),(3.91,.835),(4.345,.79)]),
+         shl=DS(L,[(0,.033),(.72,.074),(1.1,.068),(1.29,.029),(2.5,.029),(2.94,.078),(3.50,.079),(4.345,.036)]),
+         roofw=.815,crown=.024,tuck=.026,tw=.72,shp=1.15,dsill=.015,bow=.007,rwid=.033,
+         endF=(.14,.919,.012),endR=(.13,.932,.012),hcam=.017,hedge=.016,
+         seamsx=[],seamsm=DX(L,[1.30,2.52]),sidex=DR(L,[(1.43,2.47),(2.55,3.24)]),
+         screenx=DR(L,[(1.35,1.852),(3.074,3.56)]),ghx=(L/2-3.56,L/2-1.35),roofx=-.27,extras=[e3_x])
+
     if id=='rm':   # Ram 1500 Crew Cab caisse standard 6 pi 4 po (DT, 5e génération, 2019-2024, avant restylage de 2025) : quatre vues relevées sur le plan coté dimensions.com recalé sur les cotes Ram (L 6,14, l 2,09, H 1,97, empattement 3,90)
         L=6.14;dn=.0;dc=3.98
         return V2(L,2.09,col=(.13,.16,.22),cam=36,tz=1.0,camh=2.3,loftL=dc-dn,loftX=L/2-(dn+dc)/2,noglass=True,nogroove=True,rim='rm',track=(1.755,1.755),wva=[(.877,.296),(.877,.296)],tcr=.04,flare=.012,lipw=.016,

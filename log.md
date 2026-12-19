@@ -262,3 +262,6 @@ Dot · `ui/fonds-chargement` · base `050f853` · Web et Godot.
 
 ## 19 décembre 2026 · La Bavaroise e3 · Codex
 Branche feat/classics-bmw-m3-e30, départ a73fcf6. Véhicule absent. guides/e3.md et REPRISE.md consignent les sources et la mesure du profil. Identifiant vérifié sur les branches distantes. Aucun changement Web ou Godot.
+
+## 19 décembre 2026 · La Bavaroise e3 · Codex
+Branche feat/classics-bmw-m3-e30, départ 4c729f4. Suite au calage. tools/blender/blend_cars.py ajoute GAME/RK/EXH, SPEC0 et e3_x au générateur Web/Godot, sans inscription au catalogue. Preuves et réserves dans REPRISE.md. Dénoyautage OpenImageDenoise indisponible, contrôles Cycles sans débruitage.
