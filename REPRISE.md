@@ -1,7 +1,19 @@
 # e3 · feat/classics-bmw-m3-e30
 
-Départ a73fcf6. Voir guides/e3.md pour les mesures. Les PR 117, 119 et 120 ne livrent pas leurs planches dans les diffs ni les commentaires. Format repris de #121. Socle classic absent de main. Prochaine action, construire la coque et contrôler en gris.
+## État livré
 
-4c729f4 → coque grise dans tools/blender/blend_cars.py. Blender 4.3.2, contrôles gF/gB/gS/gT/gq/gr/gl, premier Standard 23 992 triangles et WHEELCLASH e3 0 (coque). Bas de caisse recentré. Reprendre le joint de custode, les baguettes et les optiques avant les paquets.
+Source 744de821b8f4254929bd6baa9512b3eda07fe6d2 sur main a73fcf6. PR #122 en brouillon. La Bavaroise, M3 E30 2,3 Europe 1988, rouge uni estimé. Fichiers remis dans le chat, hors Git comme les références.
 
-5dc2766 → teinte, treillis studio, finitions et exports isolés. guides/e3.md contient la recette. Standard 25 440 triangles, xHigh 137 528. WHEELCLASH e3 0 pour les deux, y compris au contrôle complémentaire de 191 objets. Comparaison numérique positions, indices et pivots DFV/GLB ×1,38 réussie. Godot 4.7.2 charge deux fois 49 maillages par import de projet isolé. Prochaine action, terminer les planches et archiver les paquets hors catalogue.
+- La-Bavaroise-e3.jpg, 1440 × 3490, SHA-256 0178d712c66c73ca0ded886b479707b52b9fea59d5336f68925b0fd8488b1824
+- Controles-e3.zip, SHA-256 c902c139ab24fc72cc1d040fdb264becb792a795011d4c98e8700d639c538476. Contient les quatre paquets, rapports, originaux du studio, gros plans, quatre orthos, relevés partiels et deux comparaisons photo. Recouvrement non certifié. Écarts aux baies, boucliers et supports d’aileron. Les jantes treillis et l’éclairage restent au studio.
+- Chromium 156, loadVehicle isolé en Standard et xHigh, 49 groupes et longueur après échelle 5,9961 m. Godot 4.7.2, import puis instanciation et lecture GLTFDocument différée réussis, 49 maillages par qualité. Plantage du premier essai direct dans _init, non reproduit en lecture différée dans le projet isolé.
+
+**Prochaine action** après validation du socle Golf, appliquer guides/e3.md à la catégorie classic existante dans les deux jeux, puis tester sélection, propulsion, dégâts et performances Low/xHigh. Aucun de ces essais en jeu réalisé. Ne pas remplacer les index partagés par les index individuels.
+
+## Historique
+
+Départ a73fcf6. Voir guides/e3.md pour les mesures. Les PR 117, 119 et 120 ne livrent pas leurs planches dans les diffs ni les commentaires. Format repris de #121. Socle classic absent de main. Étape suivante réalisée, construire la coque et contrôler en gris.
+
+4c729f4 → coque grise dans tools/blender/blend_cars.py. Blender 4.3.2, contrôles gF/gB/gS/gT/gq/gr/gl, premier Standard 23 992 triangles et WHEELCLASH e3 0 (coque). Bas de caisse recentré. Étape suivante réalisée, reprendre le joint de custode, les baguettes et les optiques avant les paquets.
+
+5dc2766 → teinte, treillis studio, finitions et exports isolés. guides/e3.md contient la recette. Standard 25 440 triangles, xHigh 137 528. WHEELCLASH e3 0 pour les deux, y compris au contrôle complémentaire de 191 objets. Comparaison numérique positions, indices et pivots DFV/GLB ×1,38 réussie. Godot 4.7.2 charge deux fois 49 maillages par import de projet isolé. Étape suivante réalisée, terminer les planches et archiver les paquets hors catalogue.

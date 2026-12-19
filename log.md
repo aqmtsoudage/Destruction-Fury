@@ -268,3 +268,6 @@ Branche feat/classics-bmw-m3-e30, départ 4c729f4. Suite au calage. tools/blende
 
 ## 19 décembre 2026 · La Bavaroise e3 · Codex
 Branche feat/classics-bmw-m3-e30, départ 5dc2766. Suite à la coque grise, tools/blender/blend_cars.py affine e3_x et SPEC0, ajoute rim_e3 via wheel pour les roues studio et rattache les pieds aux rétros. Paquets Web/Godot indépendants produits en répertoire temporaire, sans modification des index partagés. Voir guides/e3.md et REPRISE.md pour les mesures. Le premier essai GLTFDocument direct en _init a planté (signal 11). Import éditeur isolé puis instanciation PackedScene réussis pour les deux GLB. Pas de test en jeu.
+
+## 19 décembre 2026 · La Bavaroise e3 · Codex
+Branche feat/classics-bmw-m3-e30, départ 744de82. Suite à 744de82. REPRISE.md consigne les SHA, contrôles et limites de livraison. Quatre orthos à 800 px/m, comparaison à deux photos BMW M, courbes partielles non certifiées. Chargement isolé Web Chromium 156 et Godot 4.7.2 différé réussi pour les deux qualités. JPG relu et unzip -tq réussi, iPhone physique non testé. Aucun autre modèle ni catalogue modifié.
