@@ -893,6 +893,8 @@ func dent(l: Vector3, n: Vector3, depth: float, R: float, ding := false) -> void
 ## Même calcul que dent_disp (car_dent.gdshaderinc), sans les plis ni les irrégularités du bout :
 ## sert à déplacer les pièces, phares et accessoires avec la tôle.
 func disp_at(p: Vector3) -> Vector3:
+	# Même transition entre la baie et le pavillon que dans dent_disp.
+	var panel := smoothstep(0.76, 1.0, (p.y - _crush_g.z) / maxf(0.1, _crush_h.x - _crush_g.z)) if _crush.z > 0.0 else 1.0
 	var d := Vector3.ZERO
 	for i in MAX_DENTS:
 		var c := _dc[i]
@@ -916,7 +918,7 @@ func disp_at(p: Vector3) -> Vector3:
 		var s := r / (c.w * lob)
 		var f := 1.0 - smoothstep(0.58, 0.95, s)
 		f = lerpf(f, pow(1.0 - minf(s, 1.0), 1.5), maxf(sw, sz) * smoothstep(0.45, 1.0, c.w) * 0.4)
-		d += v * f
+		d += v * f * (panel if v.y < -0.9 * a else 1.0)
 	var hl := _crush_g.w
 	if _crush.x > 0.0 and p.z > _crush_g.x:
 		var t := clampf((p.z - _crush_g.x) / (hl - _crush_g.x), 0.0, 1.0)
@@ -937,7 +939,7 @@ func disp_at(p: Vector3) -> Vector3:
 		k *= smoothstep(_crush_h.z - 0.5, _crush_h.z + 0.1, p.z) * (1.0 - smoothstep(_crush_h.w - 0.1, _crush_h.w + 0.5, p.z))
 		var mid := 1.0 - smoothstep(0.0, _crush_h.y * 0.9, absf(p.x))
 		d.y -= _crush.z * (pow(k, 1.3) + 0.45 * mid * k * k)
-		d.x += _roof_x * k + signf(p.x) * _crush.z * 0.3 * sin(PI * k)
+		d.x += _roof_x * k + signf(p.x) * (1.0 - mid) * _crush.z * 0.3 * sin(PI * k)
 	if _crush.w != 0.0:
 		var th := _crush.w * p.z / hl
 		d.x -= (p.y - _crush_g.z) * th
