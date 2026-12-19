@@ -322,3 +322,20 @@ Codex, PR 117, départ `ba7b9e1` sur `feat/classics-golf-1979`. Les deux annotat
 **Diagnostic de forme** par interpolation de sections du maillage Standard arrondies au millimètre, à 690 mm de l’axe. De l’avant vers l’arrière, pour x ≈ −1 432, −1 497, −1 547, −1 576, −1 604 et −1 668 mm, z valait environ 981, 959, 979, 983, 975 et 932 mm. Il descend désormais de 987 à 974, 965, 959, 951 puis 925 mm. La remontée locale d’environ 24 mm a disparu. Ces chiffres décrivent le modèle, sans valeur de mesure de la voiture réelle. Coordonnées des deux custodes vérifiées identiques par empreintes. Cotes hors tout conservées.
 
 **Blender 4.5.18 Linux**, profil cam1 et trois-quarts arrière rq gris avant/après, même caméra et lumière. EXPORT=1 CHECKW=1 sur g1, puis XQ=1 dans un dossier séparé. WHEELCLASH 0 dans les deux cas, cinq objets contrôlés. Standard 21 551 triangles et 303 996 octets bruts, XQ 117 689 triangles et 1 275 944 octets bruts. Aucun changement dans les jeux. Fidélité métrique au plan et performances en jeu non validées.
+
+## 19 décembre 2026 — g1 · médaillons et inscriptions GTI
+
+Codex sur `feat/classics-golf-1979`, départ `189d59c`, PR 117 en brouillon. À la demande du propriétaire, exception au choix initial sans texte pour cette Golf. Dans `tools/blender/blend_cars.py`, g1_badges et g1_x ajoutent un losange au-dessus de deux ailes dans un cercle argenté, avec les lettres GTI en relief tracées à la main. Aucun fichier de police, logo importé ou texture ajoutée. Les centres, hauteurs et diamètres sont des choix visuels, sans validation métrique sur photo. Gauche et droite du tableau sont celles de l’observateur. Repère du script en mm.
+
+| Élément | Centre y / z | Dimensions |
+|---|---:|---:|
+| Médaillon avant | 0 / 666 | Ø 144 mm |
+| GTI avant à droite | +326 / 666 | lettres 114,8 × 52 mm |
+| Médaillon arrière à gauche | +494 / 837 | Ø 68 mm en projection |
+| GTI arrière à droite | −494 / 837 | lettres 86,1 × 39 mm |
+
+À l’arrière, le premier essai voyait disparaître une partie du support sous la tôle. Le relief est désormais posé sur un plan tangent sous le pli du hayon. Huit objets par face vérifiés avec parent grille devant et body derrière dans Blender. Les groupes d’export sont grille à l’avant et static à l’arrière. La sélection du support par contact dans les deux moteurs et le détachement du hayon restent à tester après intégration.
+
+Blender 4.5.18 Linux, EXPORT=1 CHECKW=1 sur g1, puis XQ=1 séparé. WHEELCLASH 0 pour les deux, 5 objets contrôlés. Standard 23 015 triangles et 329 100 octets bruts, XQ 120 017 triangles et 1 314 152 octets bruts, 36 groupes chacun. Surcoût des insignes de 1 464 et 2 328 triangles respectivement. AST du générateur identique à main dacc5d2 après exclusion des seules entrées et fonctions g1. Diff de branche limité au journal et au générateur. Aucune intégration ni fusion.
+
+Sept vues de contrôle produites en gris et en rouge, cam1–4 et q/s/rq. Gros plans avant/arrière vérifiés, inscriptions lisibles. Les quatre IoU et statistiques des courbes restent non validés. Reprise proposée, contrôler en jeu le rattachement des insignes lors de l’ouverture et du détachement, une fois le modèle intégré.

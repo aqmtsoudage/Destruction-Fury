@@ -6924,6 +6924,45 @@ def g1_mars(m):
         bs.inputs['Roughness'].default_value=.23
     surface(m['LO'],(.69,.146,.008),.21).inputs['Emission Strength'].default_value=0.
 
+def g1_badges(S,m,grille):
+    """Médaillon à motif angulaire et lettres dessinées en relief, sans police externe."""
+    silver=M('chrome.g1',(.76,.77,.75),.36,.27)
+    # Repère local du lecteur : horizontal vers la droite en regardant chaque face.
+    letters=[
+        [(0,2),(2,0),(10,0),(10,6),(5,6),(5,4),(7,4),(7,2.4),(3.5,2.4),(2.6,3.3),
+         (2.6,8.7),(3.5,9.6),(10,9.6),(10,12),(2,12),(0,10)],
+        [(11.5,12),(21.5,12),(21.5,9.5),(18,9.5),(18,0),(15,0),(15,9.5),(11.5,9.5)],
+        [(23.5,0),(26.5,0),(26.5,12),(23.5,12)]]
+    for f,y,z,r,gy,gz,h in [(1,0.,.666,.072,.326,.666,.052),(-1,.494,.837,.034,-.494,.837,.039)]:
+        name='gframe' if f==1 else 'hatchbadge'
+        mount=grille if f==1 else S['body']
+        def attach(obj):
+            if f<0:
+                # Plan tangent sous le pli du hayon. L’embase pénètre la tôle, la face reste plane.
+                for v in obj.data.vertices:
+                    p=obj.matrix_world@v.co
+                    v.co.x+=-1.799+.18*(p.z-.83)
+                obj.data.update()
+            obj.parent=mount
+            obj.matrix_parent_inverse=mount.matrix_world.inverted()
+        def slab(poly,x0,x1,mat):
+            attach(prism_x(name,poly,min(x0,x1),max(x0,x1),mat,bev=0))
+        x=1.841 if f>0 else 0.
+        base=x-.003 if f>0 else .024
+        # Disque sombre et anneau clair, losange au-dessus des ailes.
+        circle=[(y+r*math.cos(a),z+r*math.sin(a)) for a in np.linspace(0,2*math.pi,36,endpoint=False)]
+        slab(circle,base,x+f*.004,m['TR'])
+        attach(ring_tube(name,x+f*.004,y,z,r*.82,r*.13,silver,f,36,.0025))
+        for glyph in [
+            [(0,.72),(.33,.405),(0,.105),(-.33,.405)],
+            [(-.76,.18),(-.52,.18),(-.30,-.24),(0,.015),(.30,-.24),(.52,.18),
+             (.76,.18),(.37,-.59),(0,-.27),(-.37,-.59)]]:
+            slab([(y+f*r*u,z+r*v) for u,v in glyph],x+f*.003,x+f*.007,silver)
+        w=h*1.35
+        slab([(gy+u*w,gz+v*h*.65) for u,v in [(-1,-1),(1,-1),(1,1),(-1,1)]],base,x+f*.004,m['TR'])
+        for poly in letters:
+            slab([(gy+f*(u-13.25)*h/12,gz+(v-6)*h/12) for u,v in poly],x+f*.003,x+f*.008,silver)
+
 def g1_x(S,m):
     """Type 17, passe de volumes. Les encadrements suivent les surfaces de la coque."""
     mars=not EXPORT and os.getenv('G1_MARS')=='1'
@@ -6980,7 +7019,7 @@ def g1_x(S,m):
         rings.append([(x-.075*k,y,z+.064*k*(.41-z)/.212) for x,z in lip])
     loft_rings('spoiler',rings,trim,smooth=False)
     box('chin',.219,1.44,.103,(1.64,0,.315),m['PA'],.021)
-    box('grille',.057,1.46,.218,(1.802,0,.666),dark,.018)
+    grille=box('grille',.057,1.46,.218,(1.802,0,.666),dark,.018)
     for i in range(-4,5):
         box('slat',.014,1.424,.008,(1.834,0,.666+i*.021),trim,.002)
     reflector=M('reflector',(.53,.53,.53),.24,.24)
@@ -7003,6 +7042,8 @@ def g1_x(S,m):
     box('muffler',.292,.176,.107,(-1.563,.471,.231),dark,.032)
     cyl('lock',.014,.016,(-1.818,0,.784),(0,math.pi/2,0),trim,16,.003)
     plate_rear(S,m,.67,.462,.119)
+    bpy.context.view_layer.update()
+    g1_badges(S,m,grille)
 
 def rv_x(S,m):
     """Urus (2018-2022), sans marque : vitrages au contour relevé (pointe effilée de custode, montants noirs laqués), ouïe d'aile, rétroviseurs,
