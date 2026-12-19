@@ -954,7 +954,7 @@ def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6,style=None,cf=1.,cr=None):
             co=me.vertices[me.loops[li].vertex_index].co;uvl.data[li].uv=(co.x/(2*r0)+.5,co.y/(2*r0)+.5)
     me.materials.append(RM);cyl('barrel',r0*.97,wd*.45,(x,y,r),(math.pi/2,0,0),dark,32)
 
-GAME={'x4':dict(wb=2.73,cgF=0.423,wr=0.389,ww=0.265),'jp':dict(wb=2.46,cgF=0.4403,wr=0.415,ww=0.285),'rd':dict(wb=3.022,cgF=0.4494,wr=0.407,ww=0.255),'pk':dict(wb=2.84,cgF=0.448,wr=0.375,ww=0.215),
+GAME={'g1':dict(wb=2.4,cgF=1.2525/2.4,wr=.2876,ww=.175),'x4':dict(wb=2.73,cgF=0.423,wr=0.389,ww=0.265),'jp':dict(wb=2.46,cgF=0.4403,wr=0.415,ww=0.285),'rd':dict(wb=3.022,cgF=0.4494,wr=0.407,ww=0.255),'pk':dict(wb=2.84,cgF=0.448,wr=0.375,ww=0.215),
  'rc':dict(wb=2.45,cgF=0.48,wr=0.355,ww=0.27),'sd':dict(wb=2.946,cgF=0.479,wr=0.364,ww=0.28),'ht':dict(wb=2.517,cgF=0.52,wr=0.318,ww=0.225),'wg':dict(wb=2.65,cgF=0.4443,wr=0.31,ww=0.185),
  'tr':dict(wb=3.8,cgF=.4145,wr=.394,ww=.245,dual=.285),'dp':dict(wb=4.3,cgF=0.4157,wr=0.527,ww=0.28,tandem=1,dual=.31),'tw':dict(wb=4.013,cgF=.397,wr=.527,ww=.28,dual=.33),'bs':dict(wb=4.6,cgF=.3152,wr=.453,ww=.21,dual=.27),
  'mv':dict(wb=2.719,cgF=0.4741,wr=0.343,ww=0.255),'ml':dict(wb=2.89,cgF=0.4709,wr=0.392,ww=0.275),'ct':dict(wb=4.41,cgF=.4643,wr=.527,ww=.28,tandem=1,dual=.31),
@@ -975,7 +975,7 @@ MXSCAN=os.environ.get('MXSCAN')=='1'   # mx : configuration des photos (C 8x4 : 
 MX_L=8.18;MX_FO=1.40
 if MXSCAN:GAME['mx']=dict(GAME['mx'],wb=4.975,ax2=2.0,cgF=round(1-((MX_L+.9)/2-MX_FO)/4.975,4))
 if TWSCAN:GAME['tw']=dict(GAME['tw'],wb=6.604,cgF=round(1-((TW_L+6.604-4.013)/2-TW_FO)/6.604,4))
-RK={'rc': 0.78, 'sp': 0.77, 'sd': 0.73, 'ht': 0.72, 'wg': 0.58, 'mv': 0.7, 'x4': 0.55, 'jp': 0.52, 'rd': 0.65, 'pk': 0.52, 'ml': 0.727, 'mk': 0.592, 'cy': 0.75, 'rv': 0.775, 'tg': 0.71, 'x3': 0.73, 'rr': 0.69, 'dt': 0.64, 'mu': 0.8333, 'my': 0.777, 'cp': 0.804, 'tr': 0.56, 'ct': 0.56, 'dp': 0.56, 'mx': 0.52, 'tw': 0.54, 'bs': 0.56, 'rm': 0.68, 'ji': 0.623, 'ra': 0.7356}
+RK={'g1':.62,'rc': 0.78, 'sp': 0.77, 'sd': 0.73, 'ht': 0.72, 'wg': 0.58, 'mv': 0.7, 'x4': 0.55, 'jp': 0.52, 'rd': 0.65, 'pk': 0.52, 'ml': 0.727, 'mk': 0.592, 'cy': 0.75, 'rv': 0.775, 'tg': 0.71, 'x3': 0.73, 'rr': 0.69, 'dt': 0.64, 'mu': 0.8333, 'my': 0.777, 'cp': 0.804, 'tr': 0.56, 'ct': 0.56, 'dp': 0.56, 'mx': 0.52, 'tw': 0.54, 'bs': 0.56, 'rm': 0.68, 'ji': 0.623, 'ra': 0.7356}
 def X(S,u):LL=S.get('loftL',S['L']);return S.get('loftX',0)-LL/2+u*LL
 ux=X
 def U(S,x):LL=S.get('loftL',S['L']);return (x-(S.get('loftX',0)-LL/2))/LL
@@ -1424,7 +1424,7 @@ def cut(o,cutter):
     bpy.context.view_layer.objects.active=o;bpy.ops.object.modifier_apply(modifier='cut');bpy.data.objects.remove(cutter)
 
 # ---------------------------------------------------------------- intérieur, échappements, rendu
-EXH={'rc':('x',-2.33,.41,.33),'sd':('x',-2.55,.52,.30),'ht':('r',.42,.295,2),'wg':('r',-.55,.28,1),'x4':('r',.60,.46,1),'jp':('x',-1.85,-.50,.42),'rd':('x',-2.11,-.56,.34),'pk':('r',-.45,.50,1),
+EXH={'g1':('r',.471,.235,1),'rc':('x',-2.33,.41,.33),'sd':('x',-2.55,.52,.30),'ht':('r',.42,.295,2),'wg':('r',-.55,.28,1),'x4':('r',.60,.46,1),'jp':('x',-1.85,-.50,.42),'rd':('x',-2.11,-.56,.34),'pk':('r',-.45,.50,1),
  'tr':('x',-.2,-.62,.55),'dp':('x',.36,-.78,.56),'tw':('x',-.62,-.80,.42),'bs':('r',.85,.38,1),'mv':('x',-2.55,.64,.31),'ml':('x',-.70,.88,.33),'ct':('x',.41,-.88,.64),'sp':('x',-2.12,0.,.318),'mk':('x',-2.12,.58,.36),'mx':('x',2.19,.55,3.30),
  'cy':('x',-2.53,.575,.305),'rv':('x',-2.60,.75,.405),'tg':('x',-2.45,-.45,.40),'x3':('x',-2.50,.40,.455),'rr':('x',-2.40,-.55,.40),'dt':('x',-2.10,-.55,.33),'mu':None,'my':None,'cp':('x',-2.115,.599,.273),'rm':('x',-3.10,.634,.49),'ji':('x',-1.60,-.45,.33),'ra':('x',-2.30,-.35,.37)}
 def interior(S,m):
@@ -6832,6 +6832,76 @@ def cy_x(S,m):
         for yy in(.53,.65):
             xs=surf(S,sd*yy,.372,-1)
             if xs is not None:tip_trap(xs+.08,sd*yy,.372,.092,.062,.09,m['CH'])   # sorties dans la cuvette
+def g1_x(S,m):
+    """Type 17, passe de volumes. Les encadrements suivent les surfaces de la coque."""
+    trim,glass,dark=m['TR'],m['GL'],m['DK']
+    # Les abscisses des vitrages latéraux sont les distances depuis le nez.
+    side_glass(S,'doorwin',glass,[(1.295,.923),(1.702,1.294),(2.325,1.309),(2.36,.923)],
+               r=[.048,.038,.025,.022],bez=trim,bw=.019)
+    side_glass(S,'quarter',glass,[(2.435,.923),(2.405,1.309),(2.935,1.293),(3.247,1.01),(3.187,.923)],
+               r=[.025,.025,.048,.095,.08],bez=trim,bw=.019)
+    for name,d0,d1,w0,w1 in [('windshield',1.125,1.607,.662,.566),('rearwin',3.097,3.575,.55,.627)]:
+        for edge,mat,lift in [(.017,trim,.007),(0.,glass,.012)]:
+            x0,x1=S['L']/2-d0+edge,S['L']/2-d1-edge
+            a,b=w0+edge,w1+edge
+            P=rpoly([(x0,-a),(x0,a),(x1,b),(x1,-b)],.035)
+            wspatch(S,name+('seal' if edge else ''),mat,P,lambda x,y:rtop(S,x,y),lift,.04 if EXPORT and not XQX else .022)
+    cseam_side(S,[(1.17,.92),(1.195,.336),(1.23,.312),(2.375,.312),(2.42,.352),(2.397,.905),(2.359,1.35)],.006,off=.006,step=.01)
+    cseam_top(S,[(.121,0),(.125,.59),(.15,.633),(1.02,.669),(1.055,.61),(1.055,0)],.006)
+    cseam_top(S,[(3.036,0),(3.036,.566),(3.683,.673)],.006,off=.006,step=.009)
+    for sd in (1,-1):
+        edge=[(0,.526),(.356,.526),(.363,.792),(.666,.795),(.673,.877)]
+        cseam(S,[(sd*y,z) for y,z in edge],'face',fwd=-1)
+        side_strip(S,'moulding',-1.752,1.719,.737,.027,sd,trim,step=.022)
+        side_strip(S,'sill',-.861,.756,.289,.039,sd,trim)
+        # Sonder le flanc à mi-largeur du bandeau, hors du vide du passage de roue.
+        for axle,radius,peak in S['arches']:
+            arch_trim(S,'flare',axle,sd,trim,n=36,a0=0,a1=180,R=radius+.024,zat=peak+.024,zb=.269,
+                      prof=[(-.014,-.025),(.009,-.025),(.0118,-.019),(.0118,.008),(.006,.021),(-.013,.022)])
+    # Bouchon sur l'aile droite. Son diamètre est provisoire.
+    cap_y=rside(S,-1.426,.835,-1)
+    cyl('fuelcap',.059,.024,(-1.426,-cap_y,.835),(math.pi/2,0,0),trim,28,.004)
+    handles_all(S,m,[S['L']/2-2.229],.841,trim,.154)
+    # Coque rectangulaire à coins arrondis, pied sous le bord avant de la vitre.
+    sections=[(.76,.481,.024,1.004,.039),(.773,.48,.034,1.007,.048),
+              (.876,.466,.033,1.01,.046),(.895,.46,.026,1.01,.042),(.903,.459,.018,1.01,.032)]
+    for sd in (1,-1):
+        box('arm',.054,.102,.039,(.479,sd*.747,.961),trim,.01,rot=(sd*.35,0,0))
+        mirror_sweep(S,m,sd,trim,sections,ex=4.,gl=(.829,.054,.037,-.13))
+    # Pare-chocs à retours courts. Les clignotants dépassent la poutre avant de 3,5 mm.
+    for sign,z in [(1,.448),(-1,.451)]:
+        box('bumper',.16,1.598,.126,(1.824 if sign>0 else -1.8275,0,z),trim,.036,seg=4)
+        for sd in (1,-1):
+            box('bumper',.255,.065,.114,(sign*1.705,sd*.773,z),trim,.022)
+    # Lèvre retournée, relevée vers les arches.
+    lip=[(1.603,.395),(1.78,.41),(1.795,.392),(1.826,.228),
+         (1.84,.216),(1.84,.203),(1.821,.198),(1.705,.204),(1.611,.274)]
+    rings=[]
+    for y in (-.753,-.743,-.705,-.62,-.48,0,.48,.62,.705,.743,.753):
+        k=max(0.,(abs(y)-.48)/.273)**3
+        rings.append([(x-.075*k,y,z+.064*k*(.41-z)/.212) for x,z in lip])
+    loft_rings('spoiler',rings,trim,smooth=False)
+    box('chin',.219,1.44,.103,(1.64,0,.315),m['PA'],.021)
+    box('grille',.057,1.46,.218,(1.802,0,.666),dark,.018)
+    for i in range(-4,5):
+        box('slat',.014,1.424,.008,(1.834,0,.666+i*.021),trim,.002)
+    reflector=M('reflector',(.53,.53,.53),.24,.24)
+    for sd in (1,-1):
+        box('surround',.009,1.409,.009,(1.843,0,.666+sd*.099),m['PA'],.002)
+        box('surround',.009,.009,.194,(1.843,sd*.701,.666),m['PA'],.002)
+        y=sd*.563
+        ring_tube('bezel',1.837,y,.666,.089,.014,trim,1,40,.021)
+        lens_round('lamp',1.858,y,.666,.087,.015,reflector,1,40)
+        box('indicator',.019,.172,.051,(1.898,sd*.602,.451),reflector,.006)
+        box('tailbase',.058,.319,.157,(-1.813,sd*.55,.678),trim,.015)
+        for off,width in [(-.112,.067),(-.012,.12),(.102,.096)]:
+            box('tail',.024,width,.119,(-1.845,sd*(.55+off),.678),reflector if off<-.05 else dark if off<0 else trim,.009)
+    # Jupe inférieure et raccord de la sortie au silencieux.
+    box('valance',.219,1.418,.139,(-1.687,0,.342),m['PA'],.053)
+    box('muffler',.292,.176,.107,(-1.563,.471,.231),dark,.032)
+    cyl('lock',.014,.016,(-1.818,0,.784),(0,math.pi/2,0),trim,16,.003)
+    plate_rear(S,m,.67,.462,.119)
+
 def rv_x(S,m):
     """Urus (2018-2022), sans marque : vitrages au contour relevé (pointe effilée de custode, montants noirs laqués), ouïe d'aile, rétroviseurs,
     poignées, trappe, baguette basse ; face avant sans calandre classique : bandeau d'entrée d'air matriciel en nid d'abeille sous le capot,
@@ -8523,6 +8593,21 @@ def SPEC(id):
     S['gh']=(uc(S['ghx'][0]),uc(S['ghx'][1]))
     return S
 def SPEC0(id):
+    if id=='g1':   # La Gouaille · Type 17, janvier 1979. Cotes VW et FIA 5731 p. 31, sections estimées.
+        L=3.815
+        return V2(L,1.630,col=(.36,.36,.36),tz=.69,track=(1.404,1.372),loftL=3.635,loftX=.004,
+         archx=[(.057,.061),(.052,.047)],flare=.001,lipw=.017,inner0=.55,
+         topx=DS(L,[(.086,.762,0),(.113,.802,.018),(.54,.861,.14),(1.04,.911,.05),
+                    (1.681,1.354,.083),(2.12,1.391,.19),(2.48,1.395,.2),(3.015,1.359,.07),
+                    (3.681,.884,.04),(3.721,.837,0)]),
+         beltx=DS(L,[(0,.759),(1.05,.883),(1.29,.892),(3.32,.892),(3.815,.855)]),
+         botx=DS(L,[(0,.369),(.378,.318),(.41,.266),(3.5,.266),(3.54,.318),(3.815,.38)]),
+         widx=DS(L,[(0,.738),(.22,.786),(.76,.803),(1.36,.799),(2.46,.799),(3.055,.803),(3.54,.789),(3.815,.736)]),
+         roofw=.761,crown=.036,rwid=.042,bow=.004,tuck=.04,shl=.026,tw=.51,dsill=.015,
+         endF=(.165,.954,.016),endR=(.151,.96,.015),hcam=.032,hedge=.021,blackpillars=False,
+         noglass=True,nogroove=True,seamsx=DX(L,[1.19,2.4]),sidex=DR(L,[(1.29,2.36),(2.43,3.23)]),
+         screenx=DR(L,[(1.125,1.607),(3.097,3.575)]),ghx=(-1.668,.7825),roofx=-.45,
+         exx=-1.665,exl=.237,exr=.023,extras=[g1_x])
     if id=='rm':   # Ram 1500 Crew Cab caisse standard 6 pi 4 po (DT, 5e génération, 2019-2024, avant restylage de 2025) : quatre vues relevées sur le plan coté dimensions.com recalé sur les cotes Ram (L 6,14, l 2,09, H 1,97, empattement 3,90)
         L=6.14;dn=.0;dc=3.98
         return V2(L,2.09,col=(.13,.16,.22),cam=36,tz=1.0,camh=2.3,loftL=dc-dn,loftX=L/2-(dn+dc)/2,noglass=True,nogroove=True,rim='rm',track=(1.755,1.755),wva=[(.877,.296),(.877,.296)],tcr=.04,flare=.012,lipw=.016,

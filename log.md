@@ -274,3 +274,27 @@ Calage manuel provisoire sur aperçus 1 010 × 714, coordonnées en pixels depui
 La résolution native vaut 7,19 mm/px au profil et 7,32 au-dessus. Un demi-pixel représente déjà plus de 3,5 mm. Les aperçus filigranés servent au calage uniquement. Impossible d’en déduire une référence indépendante fiable pour les courbes à 2 mm. Pas de masque validé, de PLC, d’IoU, de CHECKW, d’export ou de test en jeu. Prochaine action commune aux deux moteurs, obtenir une planche GTI trois portes à petits feux avec dessus et pare-chocs 3 815 mm, exploitable sous licence, idéalement vectorielle.
 
 Test Linux Cloud sur le témoin `rv` avec `tools/blender/blend_cars.py`, RX=256 SPP=1 VIEWS=q. Après erreur de texture absente dans tools/blender/tex, DF_TEX dirigé vers docs/tex. PNG 256 × 144 de 117 435 octets sous Blender 4.3.2 puis 117 504 sous 4.5.18 LTS (4b433dc91dcc, archive Linux vérifiée par SHA-256). Avec cette dernière version, ORTHO=1 PPM=400 SPP=1 et CAM_cam1 à CAM_cam4 du guide de recouvrement, quatre PNG du témoin aux tailles prévues, respectivement 1 784 495, 726 284, 717 532 et 2 204 466 octets. Aucun essai Mac.
+
+## 19 décembre 2026 — Classics · La Gouaille (g1), coque grise
+
+Codex, `feat/classics-golf-1979`, départ `13ad910`, [PR 117](https://github.com/aqmtsoudage/Destruction-Fury/pull/117) en brouillon. Suite au calage ci-dessus, le propriétaire autorise une construction provisoire sans quatre-vues exact. La Golf I GTI Type 17 européenne trois portes de janvier 1979 existe désormais dans le générateur seulement. Aucun changement Godot ou Web, de catégorie ou de mode de jeu.
+
+Dans `tools/blender/blend_cars.py`, ajout des entrées g1 de GAME (essieux et pneus), RK (rapport visuel provisoire), EXH (sortie simple), SPEC0 (sections inédites, proportions et arches) et de g1_x (vitrages et joints projetés, capot et hayon délimités, bandeaux, rétros, calandre à deux phares, petits feux, pare-chocs et lèvre). Le premier profil montrait un spoiler et un échappement sans raccord visible. Ajout du raccord au silencieux et d’une lèvre relevée aux extrémités. Correction des moulures qui plongeaient dans les passages de roue, du joint arrière asymétrique et des clignotants coplanaires.
+
+| Cote VW ou FIA en mm | Cible | Maillage Blender évalué | Écart |
+|---|---:|---:|---:|
+| Longueur, clignotants de pare-chocs compris | 3 815 | 3 815 | 0 |
+| Coque hors pare-chocs | 3 635 | 3 635 | 0 |
+| Largeur avec élargisseurs hors rétros | 1 630 | 1 630,07 | +0,07 |
+| Hauteur au sol | 1 395 | 1 394,85 | −0,15 |
+| Empattement | 2 400 | 2 400 | 0 |
+| Porte-à-faux AV / AR | 760 / 655 | 760 / 655 | 0 / 0 |
+| Voies AV / AR | 1 404 / 1 372 | 1 404 / 1 372 | 0 / 0 |
+
+Mesures des sommets et centres des enveloppes des pneus, sans facteur de jeu. Contrôle du paramétrage uniquement. Sur cam1 à 400 px/m, l’enveloppe alpha mesure 1 526 × 558 px, soit 3 815 × 1 395 mm à la résolution de l’image.
+
+**Estimations** d’après le dessin provisoire et les photos FIA p. 31 du jalon précédent. Profil du pavillon, inclinaison des baies, montant C, galbes, arcs et détails. Les phares de diamètre 174 mm à z = 666 mm et les blocs arrière de 319 × 157 mm sont des choix de construction. Jantes génériques, dessous incomplet, garde au sol de contrôle non validée. Les ouvrants restent des contours sur coque, sans validation des détachements.
+
+**Contrôles Linux Cloud Blender 4.5.18** sur g1 seul avec DF_TEX dirigé vers docs/tex et sorties hors Git. ORTHO=1 PPM=400 SPP=1 VIEWS=cam1,cam2,cam3,cam4, caméras du guide, quatre PNG vérifiés. VIEWS=q,rq RX=1200 SPP=6, deux PNG 1 200 × 675 débruités, gris mat appliqué dans le lanceur local. ZEBRA=1 ONLY=body en face et trois-quarts à 512 px, contrôle préliminaire peu lisible aux raccords de baies. EXPORT=1 CHECKW=1 donne WHEELCLASH g1 0 sur la coque et les quatre moulures. Le pas intérieur des deux baies en Standard passe de 22 à 40 mm pour réduire le coût, de 29 817 à 22 743 triangles, 317 352 octets pour le binaire brut final. Aucun paquet installé. AST Python identique à main 050f853 après retrait des seuls ajouts g1. Diff limité au générateur et au journal.
+
+**Non validés** sur chacune des quatre vues, IoU cible 98,5 % et médiane des courbes cible 2 mm. Zéro courbe de référence mesurée, aucune statistique déduite des seules cotes. La résolution et la phase des dessins ne permettent pas cette conclusion. Ni peinture finale ni essais en jeu. Prochain geste proposé lors de la reprise, affiner le raccord des baies au montant C sur une référence de phase plus précise.
