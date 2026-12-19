@@ -274,3 +274,6 @@ Révision des faces demandée après le premier rendu. tools/blender/blend_cars.
 
 ### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · 15f8133
 Après 15f8133, demande de logos et portraits texturés. tools/blender/blend_cars.py, s5_badges, s5_faces, s5_materials, s5_studio_glass, s5_x, SPEC0 et EXH. Ajout des inscriptions, vernis, réflecteurs et mode studio, alignement des feux et sortie. guides/s5.md consigne les écarts. Validation DFV/GLB s5 à AO 28, 12 pivots, indices, WHEELCLASH nul sur 23 objets par qualité. Bancs hors dépôt en cours avec fiche provisoire.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · b7c29d7
+Suite b7c29d7. Le quatre-vues 19583 suggère un porte-à-faux avant de 618 mm. tools/blender/blend_cars.py GAME, s5_bumper, s5_x, SPEC0 avancent les deux essieux de 84 mm, raccordent les jupes et déplacent le montant B. guides/s5.md consigne relevés et limites. Nouveaux contrôles indépendants s5 Web/Godot, WHEELCLASH 0 et 12 pivots, 20 784 et 109 880 triangles, IoU ouverte. Essais sur version antérieure à renouveler.

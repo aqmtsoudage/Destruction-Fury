@@ -955,7 +955,7 @@ def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6,style=None,cf=1.,cr=None):
             co=me.vertices[me.loops[li].vertex_index].co;uvl.data[li].uv=(co.x/(2*r0)+.5,co.y/(2*r0)+.5)
     me.materials.append(RM);cyl('barrel',r0*.97,wd*.45,(x,y,r),(math.pi/2,0,0),dark,32)
 
-GAME={'s5':dict(wb=2.407,cgF=1.316/2.407,wr=.27235,ww=.195),'x4':dict(wb=2.73,cgF=0.423,wr=0.389,ww=0.265),'jp':dict(wb=2.46,cgF=0.4403,wr=0.415,ww=0.285),'rd':dict(wb=3.022,cgF=0.4494,wr=0.407,ww=0.255),'pk':dict(wb=2.84,cgF=0.448,wr=0.375,ww=0.215),
+GAME={'s5':dict(wb=2.407,cgF=1.232/2.407,wr=.27235,ww=.195),'x4':dict(wb=2.73,cgF=0.423,wr=0.389,ww=0.265),'jp':dict(wb=2.46,cgF=0.4403,wr=0.415,ww=0.285),'rd':dict(wb=3.022,cgF=0.4494,wr=0.407,ww=0.255),'pk':dict(wb=2.84,cgF=0.448,wr=0.375,ww=0.215),
  'rc':dict(wb=2.45,cgF=0.48,wr=0.355,ww=0.27),'sd':dict(wb=2.946,cgF=0.479,wr=0.364,ww=0.28),'ht':dict(wb=2.517,cgF=0.52,wr=0.318,ww=0.225),'wg':dict(wb=2.65,cgF=0.4443,wr=0.31,ww=0.185),
  'tr':dict(wb=3.8,cgF=.4145,wr=.394,ww=.245,dual=.285),'dp':dict(wb=4.3,cgF=0.4157,wr=0.527,ww=0.28,tandem=1,dual=.31),'tw':dict(wb=4.013,cgF=.397,wr=.527,ww=.28,dual=.33),'bs':dict(wb=4.6,cgF=.3152,wr=.453,ww=.21,dual=.27),
  'mv':dict(wb=2.719,cgF=0.4741,wr=0.343,ww=0.255),'ml':dict(wb=2.89,cgF=0.4709,wr=0.392,ww=0.275),'ct':dict(wb=4.41,cgF=.4643,wr=.527,ww=.28,tandem=1,dual=.31),
@@ -8553,7 +8553,7 @@ def s5_bumper(f,paint,red):
         for a in np.linspace(0,math.pi/2,9*QM):
             turn.append(((f*(1.654+.135*math.cos(a)),side*(.639+.135*math.sin(a)),z),
                          (f*math.cos(a),side*math.sin(a))))
-        turn.append(((f*(1.402 if front else 1.606),side*.774,z),(0,side)))
+        turn.append(((f*(1.491 if front else 1.55),side*.774,z),(0,side)))
         for p,n in (turn[::-1] if side<0 else turn):
             path.append(p);normals.append(n)
     bottom=.141-z if front else .204-z
@@ -8782,21 +8782,21 @@ def s5_x(S,m):
     glass=m['GL']
     cpatch(S,'glassw',glass,0,0,1.256,.638,1,0,.011,.014,pw=11,taper=.1,pitch=55,xtop=.483,pair=False,bez=seal,bw=.019,nr=80)
     cpatch(S,'glassr',glass,0,0,1.098,.472,-1,0,.008,.014,pw=12,taper=.07,pitch=31,xtop=-1.518,pair=False,bez=seal,bw=.019,nr=80)
-    side_glass(S,'glassd',glass,[(1.134,.863),(2.322,.865),(2.322,1.285),(1.777,1.272),(1.645,1.231)],r=.033,bez=seal,bw=.018)
-    side_glass(S,'glassq',glass,[(2.426,.867),(3.139,.874),(3.051,1.254),(2.426,1.284)],r=.025,bez=seal,bw=.018)
+    side_glass(S,'glassd',glass,[(1.134,.863),(2.273,.865),(2.273,1.285),(1.777,1.272),(1.645,1.231)],r=.033,bez=seal,bw=.018)
+    side_glass(S,'glassq',glass,[(2.377,.867),(3.139,.874),(3.051,1.254),(2.377,1.284)],r=.025,bez=seal,bw=.018)
     wipers(S,m,span=.36)
     for sign in (-1,1):
-        box('sill',1.759,.092,.096,(-.112,sign*.734,.204),paint,.021)
+        box('sill',1.759,.092,.096,(-.028,sign*.734,.204),paint,.021)
         for axle in S['axles']:
             arch_trim(S,'flare',axle,sign,paint,prof=[(-.027,.007),(.003,.006),(.019,.02),(.018,.066),(-.003,.095),(-.053,.091)],zb=.218,a0=1,a1=179)
-        side_strip(S,'stripe',-.968,.754,.352,.167,sign,vinyl,.006,.035)
-        side_strip(S,'stripe',-.968,.754,.442,.011,sign,red,.009,.035)
+        side_strip(S,'stripe',-.884,.838,.352,.167,sign,vinyl,.006,.035)
+        side_strip(S,'stripe',-.884,.838,.442,.011,sign,red,.009,.035)
     box('spoiler',.126,1.224,.043,(-1.393,0,1.336),paint,.017)
     for sd in (-1,1):
         # Le nom arm est réservé aux bras du conducteur à l'export.
         _,_,stem=mirror_unit(S,m,.55,rside(S,.55,.859,sd),.889,sd,paint,.79,.026)
         stem.name='mir'
-    handles_all(S,m,[-.447],.765,paint,.075)
+    handles_all(S,m,[-.398],.765,paint,.075)
     if not EXPORT and os.getenv('S5_STUDIO')=='1':s5_studio_glass(S,m)
     if EXPORT:
         # Regrouper avec la coque déformable pour le verre et les moulures.
@@ -8815,10 +8815,10 @@ def SPEC0(id):
                     (3.45,.827,.035),(3.5,.752,0)]),
          beltx=DS(L,[(0,.629),(.95,.834),(1.2,.846),(3.15,.856),(3.59,.786)]),
          botx=DS(L,[(0,.277),(.345,.231),(.5,.205),(3.29,.205),(3.59,.29)]),
-         widx=DS(L,[(0,.701),(.243,.745),(.69,.764),(1.18,.748),(2.37,.749),(3.097,.764),(3.39,.743),(3.59,.694)]),
+         widx=DS(L,[(0,.701),(.243,.745),(.619,.764),(1.18,.748),(2.37,.749),(3.026,.764),(3.39,.743),(3.59,.694)]),
          roofw=.773,crown=.029,rwid=.036,bow=.006,tuck=.026,shl=.025,tw=.52,dsill=.013,
          endF=(.14,.962,.012),endR=(.121,.96,.012),hcam=.023,hedge=.016,blackpillars=False,
-         seamsx=DX(L,[1.073,2.38]),sidex=DR(L,[(1.135,2.335),(2.445,3.094)]),
+         seamsx=DX(L,[1.073,2.331]),sidex=DR(L,[(1.135,2.286),(2.396,3.094)]),
          screenx=DR(L,[(1.035,1.608),(3.177,3.435)]),ghx=(-1.6,.716),roofx=-.57,noglass=True,
          exx=-1.60,exl=.202,exr=.034,extras=[s5_x])
     if id=='rm':   # Ram 1500 Crew Cab caisse standard 6 pi 4 po (DT, 5e génération, 2019-2024, avant restylage de 2025) : quatre vues relevées sur le plan coté dimensions.com recalé sur les cotes Ram (L 6,14, l 2,09, H 1,97, empattement 3,90)
