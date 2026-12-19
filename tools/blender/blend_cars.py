@@ -919,9 +919,46 @@ def p9_x(S,m):
     if not EXPORT:
         S['body'].data.materials[1]=thin_glass('glass.p9',(.72,.74,.75),1.46)
     tr=m['TR'];pa=m['PA']
+    # Les joints suivent la frontière réelle du vitrage après subdivision.
+    me=S['body'].data
+    edges={}
+    for face in me.polygons:
+        if face.material_index!=1:continue
+        for a,b in face.edge_keys:
+            if (a,b) in edges:del edges[a,b]
+            else:edges[a,b]=face.normal.copy()
+    V=[];F=[]
+    for (a,b),normal in edges.items():
+        p,q=me.vertices[a],me.vertices[b]
+        u=(q.co-p.co).normalized()
+        v=normal.cross(u).normalized()*.012
+        i=len(V)
+        for vert,sign in ((p,-1),(q,1)):
+            c=vert.co+vert.normal*.003+u*(sign*.003)
+            V.extend((c-v,c+v))
+        F.append((i,i+2,i+3,i+1))
+    mesh_from('seal',V,F,[tr],None,False)
+    # Joints d'ouvrants et bandeau de custode sans inscriptions.
+    seam_top(S,[(.104,0),(.105,.546),(.134,.557),(.72,.582),(1.106,.61),(1.123,0)],.006,tr)
+    seam_face(S,[(-.493,.568),(-.49,.81),(-.59,.898),(-.574,1.255),(-.54,1.286),
+                 (.54,1.286),(.574,1.255),(.59,.898),(.49,.81),(.493,.568)],-1,.007,tr)
+    for d,z in [(3.256,.951),(3.288,.88)]:
+        side_glass(S,'insert',tr,[(d,z),(d+.167,z),(d+.15,z+.044),(d-.011,z+.044)],r=.012,nr=24)
+    seam_side(S,[(1.074,.243),(1.085,.211),(2.341,.211),(2.378,.241)],.006,tr)
+    wipers(S,m,span=.433)
+    # Balai arrière au repos sur la lunette.
+    for a,b in [((0,.894),(.25,.97)),((.05,.95),(.465,.99))]:
+        rod('wiper',*[(-rfront(S,y,z,-1)-.014,y,z) for y,z in (a,b)],.008,tr,8)
+    # Emplacements vierges et bas de jupe arrière.
+    for fw,z,w,h in [(1,.487,.426,.102),(-1,.319,.444,.12)]:
+        cpatch(S,'bumper' if fw==1 else 'bumpr',m['DK'],0,z,w,h,fw,proud=.028 if fw==1 else .008,pair=False,pw=15,nr=24)
+    cpatch(S,'bumpr',tr,.364,.318,.188,.107,-1,pw=10,nr=24)
     for sd in (-1,1):
-        for x in S['axles']:arch_trim(S,'flare',x,sd,tr,sc=.82,n=40)
-        for a,b in [(-.91,-.535),(-.524,.77),(.785,.84)]:
+        # Sonder au-dessus de la lèvre pour éviter les retours intérieurs du passage.
+        for x,r,z in S['arches']:
+            arch_trim(S,'flare',x,sd,tr,n=36,a0=1,a1=179,R=r+.018,zat=z+.018,
+                      prof=[(-.009,-.018),(.012,-.018),(.019,-.009),(.019,.024),(.011,.037),(-.009,.037)])
+        for a,b in [(-.935,-.535),(-.524,.77),(.785,.858)]:
             side_strip(S,'band',a,b,.503,.115,sd,tr)
             side_strip(S,'band',a,b,.517,.015,sd,pa,.009)
         handle(S,-.395,.777,sd,tr)
@@ -8572,13 +8609,13 @@ def SPEC0(id):
     if id=='p9':  # Échappée belle, 205 GTI 1.9 France AM89. Stations depuis le nez, enveloppe provisoire.
         L=3.705
         return V2(L,1.589,col=(.33,.33,.33),tz=.68,rim='p9',track=(1.384,1.344),tcr=.032,
-         flare=.006,lipw=.012,archx=[(.052,.059),(.046,.037)],exl=.09,exr=.027,
-         topx=DS(L,[(0,.48,0),(.016,.54,0),(.06,.57,0),(.078,.708,0),(.096,.739,.04),(.16,.753,.13),(.65,.816,.4),(1.095,.864,.18),(1.15,.88,.1),(1.67,1.281,.1),(1.76,1.32,.2),(1.93,1.344,.4),(2.42,1.355,.5),(3.06,1.344,.4),(3.29,1.321,.18),(3.34,1.298,.07),(3.57,.907,.02),(3.63,.812,0),(3.66,.57,0),(3.69,.55,0),(L,.47,0)]),
+         flare=.006,lipw=.012,archx=[(.052,.047),(.046,.023)],exl=.09,exr=.027,
+         topx=DS(L,[(0,.48,0),(.016,.54,0),(.06,.57,0),(.07,.701,0),(.085,.729,.03),(.114,.744,.08),(.24,.764,.18),(.65,.816,.4),(1.095,.864,.18),(1.15,.88,.1),(1.67,1.281,.1),(1.76,1.32,.2),(1.93,1.344,.4),(2.42,1.35,.5),(3.045,1.34,.4),(3.24,1.325,.23),(3.307,1.312,.13),(3.34,1.288,.07),(3.57,.907,.02),(3.63,.812,0),(3.66,.57,0),(3.69,.55,0),(L,.47,0)]),
          beltx=DS(L,[(0,.65),(.67,.78),(1.15,.841),(2.4,.869),(3.54,.855),(L,.74)]),
          botx=DS(L,[(0,.224),(.12,.172),(.68,.178),(2.8,.184),(3.38,.19),(L,.235)]),
          widx=DS(L,[(0,.59),(.035,.697),(.115,.746),(.32,.763),(.68,.771),(1.3,.766),(2.5,.764),(3.102,.765),(3.51,.748),(3.65,.71),(L,.59)]),
-         gh0=.014,gh1=.05,rwid=.042,roofw=.816,crown=.024,tuck=.036,shl=.037,dsill=.04,endF=(.009,.97,.008),endR=(.008,.97,.008),hcam=.017,hedge=.022,
-         seamsx=DX(L,[1.072,2.38]),sidex=DR(L,[(1.24,2.317),(2.431,3.239)]),screenx=DR(L,[(1.167,1.694),(3.365,3.565)]),
+         seamsplit=True,gh0=.014,gh1=.05,rwid=.042,roofw=.816,crown=.024,tuck=.036,shl=.037,dsill=.04,endF=(.009,.97,.008),endR=(.008,.97,.008),hcam=.017,hedge=.022,
+         seamsx=DX(L,[1.072,2.38]),sidex=DR(L,[(1.24,2.317),(2.431,3.185)]),screenx=DR(L,[(1.167,1.694),(3.365,3.565)]),
          seatdx=.35,ghx=(L/2-3.565,L/2-1.167),roofx=L/2-2.42,extras=[p9_x])
     if id=='rm':   # Ram 1500 Crew Cab caisse standard 6 pi 4 po (DT, 5e génération, 2019-2024, avant restylage de 2025) : quatre vues relevées sur le plan coté dimensions.com recalé sur les cotes Ram (L 6,14, l 2,09, H 1,97, empattement 3,90)
         L=6.14;dn=.0;dc=3.98
