@@ -2761,16 +2761,23 @@ static func _wire_mesh() -> CylinderMesh:
 func _wires_upd(l: Dictionary) -> void:
 	if not l.has("wires"):
 		return
+	# Le support peut avoir disparu avec un débris avant la fin de la manche.
+	if not is_instance_valid(l["mi"]):
+		for wire in l["wires"]:
+			if is_instance_valid(wire):
+				wire.queue_free()
+		l.erase("wires")
+		return
 	var hs: Vector3 = l["wh"]
 	var mi: MeshInstance3D = l["mi"]
 	var fz := signf((l["p0"] as Vector3).z + 1e-4)
 	var ws: Array = l["wires"]
-	var lens: Node3D = l.get("lens")
-	var live := lens != null and is_instance_valid(lens)
+	var live := is_instance_valid(l.get("lens"))
+	var lens: Node3D = l["lens"] if live else null
 	for i in ws.size():
-		var w: MeshInstance3D = ws[i]
-		if not is_instance_valid(w):
+		if not is_instance_valid(ws[i]):
 			continue
+		var w: MeshInstance3D = ws[i]
 		var sx := (-1.0 if i == 0 else 1.0) * hs.x * 0.45
 		var a := mi.position + mi.basis * Vector3(sx, -hs.y * 0.3, fz * hs.z * 0.4)
 		var b: Vector3
