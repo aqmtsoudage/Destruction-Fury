@@ -22,6 +22,7 @@ uniform int dent_n = 0;
 uniform vec4 crush = vec4(0.0);                        // recul de l'avant, de l'arrière, toit écrasé (m), vrille (rad)
 uniform vec4 crush_g = vec4(1.0, -1.0, 0.9, 2.5);      // z de début des zones avant et arrière, y de la ceinture, demi-longueur
 uniform vec4 crush_h = vec4(1.4, 0.9, -1.0, 1.0);      // y du toit, demi-largeur, z arrière et avant de l'habitacle
+uniform float roof_front = 100.0; // traverse du pare-brise, hors caisse par défaut
 uniform float roof_x = 0.0;                            // toit parti de côté (m)
 uniform vec3 dent_lim = vec3(0.5, 0.5, 1.2);           // déplacement maximal (m)
 uniform vec4 bend = vec4(0.0);                         // châssis : creux au milieu (m), banane latérale (m), nez qui pique (m), queue qui pique (m)
@@ -53,7 +54,9 @@ float dr(vec3 p) {
 vec3 dent_disp(vec3 p, inout float dm, inout float cr) {
 	vec3 d = vec3(0.0);
 	// En tonneau, réserver les bosses locales du dessus au pavillon. La baie suit le cadre.
-	float panel = crush.z > 0.0 ? smoothstep(0.76, 1.0, (p.y - crush_g.z) / max(0.1, crush_h.x - crush_g.z)) : 1.0;
+	// Le verre et sa coque doivent suivre le même déplacement linéaire entre les montants.
+	float pane = crush.z > 0.0 ? smoothstep(roof_front - 0.32, roof_front, p.z) : 0.0;
+	float panel = crush.z > 0.0 ? smoothstep(0.76, 1.0, (p.y - crush_g.z) / max(0.1, crush_h.x - crush_g.z)) * (1.0 - pane) : 1.0;
 	for (int i = 0; i < dent_n; i++) {
 		vec4 c = dent_c[i];
 		vec4 v = dent_v[i];
@@ -171,8 +174,8 @@ vec3 dent_disp(vec3 p, inout float dm, inout float cr) {
 		k *= zc;
 		// Le panneau de toit s'affaisse entre les montants : creux au milieu, bords moins enfoncés.
 		float mid = 1.0 - smoothstep(0.0, crush_h.y * 0.9, abs(p.x));
-		d.y -= crush.z * (pow(k, 1.3) + 0.45 * mid * k * k);
-		d.x += roof_x * k + sign(p.x) * (1.0 - mid) * crush.z * 0.3 * sin(3.1416 * k) * (0.7 + 0.6 * dn(vec3(p.z * 2.0, 1.1, 6.4)));
+		d.y -= crush.z * mix(pow(k, 1.3) + 0.45 * mid * k * k, k, pane);
+		d.x += roof_x * k + (1.0 - pane) * sign(p.x) * (1.0 - mid) * crush.z * 0.3 * sin(3.1416 * k) * (0.7 + 0.6 * dn(vec3(p.z * 2.0, 1.1, 6.4)));
 #ifdef DENT_WRINKLES
 		if (dent_wr.y > 0.0) {
 			// Le toit se plisse : arêtes en travers et en long, qui suivent l'écrasement.
