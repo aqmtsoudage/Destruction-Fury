@@ -262,3 +262,6 @@ Dot · `ui/fonds-chargement` · base `050f853` · Web et Godot.
 
 ### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · a73fcf6
 guides/s5.md introduit la fiche absente et sépare données constructeur, homologation et estimations. Lecture des branches et références, aucun changement runtime.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · 94a5131
+tools/blender/blend_cars.py ajoute GAME, RK, EXH, SPEC0 et s5_x pour la coque indépendante. guides/s5.md précise la monte et les corrections. Blender 4.3.2, vues grises q/rq et quatre orthos, zébrures, débruitage désactivé sur copie temporaire (OIDN absent). Recouvrement ouvert, aucune inscription Web/Godot.

@@ -954,7 +954,7 @@ def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6,style=None,cf=1.,cr=None):
             co=me.vertices[me.loops[li].vertex_index].co;uvl.data[li].uv=(co.x/(2*r0)+.5,co.y/(2*r0)+.5)
     me.materials.append(RM);cyl('barrel',r0*.97,wd*.45,(x,y,r),(math.pi/2,0,0),dark,32)
 
-GAME={'x4':dict(wb=2.73,cgF=0.423,wr=0.389,ww=0.265),'jp':dict(wb=2.46,cgF=0.4403,wr=0.415,ww=0.285),'rd':dict(wb=3.022,cgF=0.4494,wr=0.407,ww=0.255),'pk':dict(wb=2.84,cgF=0.448,wr=0.375,ww=0.215),
+GAME={'s5':dict(wb=2.407,cgF=1.316/2.407,wr=.27235,ww=.195),'x4':dict(wb=2.73,cgF=0.423,wr=0.389,ww=0.265),'jp':dict(wb=2.46,cgF=0.4403,wr=0.415,ww=0.285),'rd':dict(wb=3.022,cgF=0.4494,wr=0.407,ww=0.255),'pk':dict(wb=2.84,cgF=0.448,wr=0.375,ww=0.215),
  'rc':dict(wb=2.45,cgF=0.48,wr=0.355,ww=0.27),'sd':dict(wb=2.946,cgF=0.479,wr=0.364,ww=0.28),'ht':dict(wb=2.517,cgF=0.52,wr=0.318,ww=0.225),'wg':dict(wb=2.65,cgF=0.4443,wr=0.31,ww=0.185),
  'tr':dict(wb=3.8,cgF=.4145,wr=.394,ww=.245,dual=.285),'dp':dict(wb=4.3,cgF=0.4157,wr=0.527,ww=0.28,tandem=1,dual=.31),'tw':dict(wb=4.013,cgF=.397,wr=.527,ww=.28,dual=.33),'bs':dict(wb=4.6,cgF=.3152,wr=.453,ww=.21,dual=.27),
  'mv':dict(wb=2.719,cgF=0.4741,wr=0.343,ww=0.255),'ml':dict(wb=2.89,cgF=0.4709,wr=0.392,ww=0.275),'ct':dict(wb=4.41,cgF=.4643,wr=.527,ww=.28,tandem=1,dual=.31),
@@ -975,7 +975,7 @@ MXSCAN=os.environ.get('MXSCAN')=='1'   # mx : configuration des photos (C 8x4 : 
 MX_L=8.18;MX_FO=1.40
 if MXSCAN:GAME['mx']=dict(GAME['mx'],wb=4.975,ax2=2.0,cgF=round(1-((MX_L+.9)/2-MX_FO)/4.975,4))
 if TWSCAN:GAME['tw']=dict(GAME['tw'],wb=6.604,cgF=round(1-((TW_L+6.604-4.013)/2-TW_FO)/6.604,4))
-RK={'rc': 0.78, 'sp': 0.77, 'sd': 0.73, 'ht': 0.72, 'wg': 0.58, 'mv': 0.7, 'x4': 0.55, 'jp': 0.52, 'rd': 0.65, 'pk': 0.52, 'ml': 0.727, 'mk': 0.592, 'cy': 0.75, 'rv': 0.775, 'tg': 0.71, 'x3': 0.73, 'rr': 0.69, 'dt': 0.64, 'mu': 0.8333, 'my': 0.777, 'cp': 0.804, 'tr': 0.56, 'ct': 0.56, 'dp': 0.56, 'mx': 0.52, 'tw': 0.54, 'bs': 0.56, 'rm': 0.68, 'ji': 0.623, 'ra': 0.7356}
+RK={'s5':.635,'rc': 0.78, 'sp': 0.77, 'sd': 0.73, 'ht': 0.72, 'wg': 0.58, 'mv': 0.7, 'x4': 0.55, 'jp': 0.52, 'rd': 0.65, 'pk': 0.52, 'ml': 0.727, 'mk': 0.592, 'cy': 0.75, 'rv': 0.775, 'tg': 0.71, 'x3': 0.73, 'rr': 0.69, 'dt': 0.64, 'mu': 0.8333, 'my': 0.777, 'cp': 0.804, 'tr': 0.56, 'ct': 0.56, 'dp': 0.56, 'mx': 0.52, 'tw': 0.54, 'bs': 0.56, 'rm': 0.68, 'ji': 0.623, 'ra': 0.7356}
 def X(S,u):LL=S.get('loftL',S['L']);return S.get('loftX',0)-LL/2+u*LL
 ux=X
 def U(S,x):LL=S.get('loftL',S['L']);return (x-(S.get('loftX',0)-LL/2))/LL
@@ -1424,7 +1424,7 @@ def cut(o,cutter):
     bpy.context.view_layer.objects.active=o;bpy.ops.object.modifier_apply(modifier='cut');bpy.data.objects.remove(cutter)
 
 # ---------------------------------------------------------------- intérieur, échappements, rendu
-EXH={'rc':('x',-2.33,.41,.33),'sd':('x',-2.55,.52,.30),'ht':('r',.42,.295,2),'wg':('r',-.55,.28,1),'x4':('r',.60,.46,1),'jp':('x',-1.85,-.50,.42),'rd':('x',-2.11,-.56,.34),'pk':('r',-.45,.50,1),
+EXH={'s5':('r',.422,.206,1),'rc':('x',-2.33,.41,.33),'sd':('x',-2.55,.52,.30),'ht':('r',.42,.295,2),'wg':('r',-.55,.28,1),'x4':('r',.60,.46,1),'jp':('x',-1.85,-.50,.42),'rd':('x',-2.11,-.56,.34),'pk':('r',-.45,.50,1),
  'tr':('x',-.2,-.62,.55),'dp':('x',.36,-.78,.56),'tw':('x',-.62,-.80,.42),'bs':('r',.85,.38,1),'mv':('x',-2.55,.64,.31),'ml':('x',-.70,.88,.33),'ct':('x',.41,-.88,.64),'sp':('x',-2.12,0.,.318),'mk':('x',-2.12,.58,.36),'mx':('x',2.19,.55,3.30),
  'cy':('x',-2.53,.575,.305),'rv':('x',-2.60,.75,.405),'tg':('x',-2.45,-.45,.40),'x3':('x',-2.50,.40,.455),'rr':('x',-2.40,-.55,.40),'dt':('x',-2.10,-.55,.33),'mu':None,'my':None,'cp':('x',-2.115,.599,.273),'rm':('x',-3.10,.634,.49),'ji':('x',-1.60,-.45,.33),'ra':('x',-2.30,-.35,.37)}
 def interior(S,m):
@@ -8522,7 +8522,59 @@ def SPEC(id):
     S['screens']=[(uc(a),uc(b)) for a,b in S['screenx']];S['side']=[(uc(a),uc(b)) for a,b in S['sidex']];S['seams']=[uc(x) for x in sorted(S.get('seamsm',S['seamsx']))]   # seamsm : lignes d'ouvrants du jeu quand elles diffèrent des rainures modelées (seamsx)
     S['gh']=(uc(S['ghx'][0]),uc(S['ghx'][1]))
     return S
+def s5_x(S,m):
+    paint=m['PA']
+    trim=red=amber=head=tail=fog=paint
+    seal=m['TR']
+    glass=m['GL']
+    cpatch(S,'glassw',glass,0,0,1.256,.638,1,0,.011,.014,pw=11,taper=.1,pitch=55,xtop=.483,pair=False,bez=seal,bw=.019,nr=80)
+    cpatch(S,'glassr',glass,0,0,1.134,.442,-1,0,.006,.014,pw=12,taper=.07,pitch=31,xtop=-1.511,pair=False,bez=seal,bw=.019,nr=80)
+    side_glass(S,'glassd',glass,[(1.134,.863),(2.322,.865),(2.322,1.285),(1.777,1.272),(1.645,1.231)],r=.033,bez=seal,bw=.018)
+    side_glass(S,'glassq',glass,[(2.426,.867),(3.139,.874),(3.051,1.254),(2.426,1.284)],r=.025,bez=seal,bw=.018)
+    wipers(S,m,span=.36)
+    for sign in (-1,1):
+        reach=.386 if sign>0 else .19
+        box('bumper',reach,1.533,.31,(sign*(1.795-reach/2),0,.323),paint,.047,seg=5)
+        box('bumper',.012,1.463,.014,(sign*1.795,0,.371),red,.005)
+        box('sill',1.759,.092,.096,(-.112,sign*.734,.204),paint,.021)
+        for axle in S['axles']:
+            arch_trim(S,'flare',axle,sign,paint,prof=[(-.027,.007),(.003,.006),(.009,.02),(.008,.066),(-.009,.095),(-.053,.091)],zb=.218,a0=1,a1=179)
+        side_strip(S,'stripe',-.968,.754,.352,.167,sign,trim,.006,.035)
+        side_strip(S,'stripe',-.968,.754,.442,.011,sign,red,.009,.035)
+        box('lamp',.084,.302,.163,(1.691,sign*.535,.613),head,.017)
+        box('ind',.073,.208,.042,(1.695,sign*.619,.51),amber,.009)
+        box('bumper',.034,.176,.108,(1.783,sign*.55,.274),trim,.014)
+        box('bumper',.019,.148,.085,(1.797,sign*.55,.274),fog,.011)
+        box('tl',.107,.127,.394,(-1.679,sign*.643,.681),tail,.019,rot=(0,.26,0))
+        box('ind',.018,.124,.057,(-1.735,sign*.643,.681),amber,.005,rot=(0,.26,0))
+    box('grille',.073,.766,.158,(1.684,0,.61),trim,.015)
+    box('bumper',.015,.82,.093,(1.792,0,.248),trim,.007)
+    for i in range(4):
+        box('grille',.019,.765,.015,(1.725,0,.55+i*.041),paint,.004)
+        box('bumper',.015,.825,.009,(1.802,0,.21+i*.024),paint,.003)
+    for i in range(-2,3):
+        box('grille',.018,.016,.147,(1.723,i*.141,.61),paint,.004)
+    box('spoiler',.126,1.224,.043,(-1.393,0,1.336),paint,.017)
+    mirrors_all(S,m,.55,.889,paint,.79,.026)
+    handles_all(S,m,[-.447],.765,paint,.075)
+    rod('ant',(.13,0,1.319),(-.245,0,1.695),.004,trim,8)
+
 def SPEC0(id):
+    if id=='s5':  # La Frondeuse, AM88. Sources et hypothèses dans guides/s5.md
+        L=3.59
+        return V2(L,1.59,col=(.36,.36,.36),tz=.68,track=(1.35,1.34),loftL=3.405,loftX=.002,
+         archx=[(.052,.053),(.054,.048)],flare=.022,lipw=.027,inner0=.515,
+         topx=DS(L,[(.09,.704,0),(.134,.757,.036),(.66,.823,.21),(.986,.873,.065),
+                    (1.615,1.305,.129),(1.975,1.349,.22),(2.62,1.36,.19),(3.144,1.335,.051),
+                    (3.45,.827,.035),(3.5,.752,0)]),
+         beltx=DS(L,[(0,.692),(.95,.834),(1.2,.846),(3.15,.856),(3.59,.786)]),
+         botx=DS(L,[(0,.277),(.345,.231),(.5,.205),(3.29,.205),(3.59,.29)]),
+         widx=DS(L,[(0,.701),(.243,.745),(.69,.764),(1.18,.748),(2.37,.749),(3.097,.764),(3.39,.743),(3.59,.694)]),
+         roofw=.773,crown=.029,rwid=.036,bow=.006,tuck=.026,shl=.025,tw=.52,dsill=.013,
+         endF=(.14,.962,.012),endR=(.121,.96,.012),hcam=.023,hedge=.016,blackpillars=False,
+         seamsx=DX(L,[1.073,2.38]),sidex=DR(L,[(1.135,2.335),(2.445,3.094)]),
+         screenx=DR(L,[(1.035,1.608),(3.177,3.435)]),ghx=(-1.6,.716),roofx=-.57,noglass=True,
+         exx=-1.60,exl=.187,exr=.022,extras=[s5_x])
     if id=='rm':   # Ram 1500 Crew Cab caisse standard 6 pi 4 po (DT, 5e génération, 2019-2024, avant restylage de 2025) : quatre vues relevées sur le plan coté dimensions.com recalé sur les cotes Ram (L 6,14, l 2,09, H 1,97, empattement 3,90)
         L=6.14;dn=.0;dc=3.98
         return V2(L,2.09,col=(.13,.16,.22),cam=36,tz=1.0,camh=2.3,loftL=dc-dn,loftX=L/2-(dn+dc)/2,noglass=True,nogroove=True,rim='rm',track=(1.755,1.755),wva=[(.877,.296),(.877,.296)],tcr=.04,flare=.012,lipw=.016,
