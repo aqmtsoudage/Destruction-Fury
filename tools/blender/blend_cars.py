@@ -901,6 +901,30 @@ def rim_cp(x,y,r,wd,side,r0,dark):
     rim_face('spoke',outer,[[(x+u,r+v) for u,v in P] for P in cp_pockets(x<0)],yf-side*.040,yf+side*.002,AL)
     cyl('hubc',r0*.29,.03,(x,yf-side*.006,r),(math.pi/2,0,0),AL,32)
     cyl('cap',r0*.185,.03,(x,yf+side*.005,r),(math.pi/2,0,0),M('capcp',(.03,.03,.034),.5,.35),24)
+def rim_g1(x,y,z,width,side,dark):
+    """Jante acier 5½J13. Dix ajours et quatre vis, gabarit d'après la galerie 1979."""
+    steel=M('steel.g1',(.43,.45,.46),.59,.32)
+    rim=.1651
+    face=y+side*(width*.5-.014)
+    profile=[(.164,-.122),(.164,-.006),(.172,0),(.171,.004),
+             (.159,.005),(.154,0),(.150,-.017),(.142,-.020),(.137,-.014)]
+    lathe('rim',[(r,side*t) for r,t in profile],steel,(x,face,z),'y',48)
+    outer=[(x+.148*math.cos(a),z+.148*math.sin(a)) for a in np.linspace(0,2*math.pi,48,endpoint=False)]
+    holes=[]
+    for a in np.linspace(0,2*math.pi,10,endpoint=False):
+        holes.append([(x+(.111+.019*math.cos(b))*math.cos(a)-.023*math.sin(b)*math.sin(a),
+                       z+(.111+.019*math.cos(b))*math.sin(a)+.023*math.sin(b)*math.cos(a))
+                      for b in np.linspace(0,2*math.pi,12,endpoint=False)])
+    rim_face('rim',outer,holes,face-side*.031,face-side*.017,steel)
+    cyl('hub',.136,.032,(x,face-side*.072,z),(math.pi/2,0,0),dark,32)
+    cyl('hub',.060,.022,(x,face-side*.008,z),(math.pi/2,0,0),steel,30,.009)
+    cyl('hub',.034,.027,(x,face,z),(math.pi/2,0,0),dark,26,.004)
+    for i in range(4):
+        a=math.pi*(.25+i*.5)
+        cyl('lug',.009,.008,(x+.047*math.cos(a),face+side*.006,z+.047*math.sin(a)),
+            (math.pi/2,0,0),steel,6)
+
+
 def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6,style=None,cf=1.,cr=None):
     seg=48;c=(cr or min(.08,r*.2))*cf;r0=r*rk;prof=[(r0,-wd/2,0)]      # cf : facteur du rayon d'épaule du pneu, cr : rayon d'épaule absolu (plan coté : épaule plus carrée)
     for i in range(6):a=-math.pi/2+i/5*math.pi/2;prof.append((r-c+math.cos(a)*c,-wd/2+c+math.sin(a)*c,.3*(i+1)/6))
@@ -918,6 +942,7 @@ def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6,style=None,cf=1.,cr=None):
         p.use_smooth=True
         for li in p.loop_indices:uvl.data[li].uv=UV[me.loops[li].vertex_index]
     o=link(bpy.data.objects.new('tyre',me));me.materials.append(TM)
+    if style=='g1':return rim_g1(x,y,r,wd,side,dark)
     if style=='r32':return rim_r32(x,y,r,wd,side,r0,dark)
     if style=='ji':return rim_ji(x,y,r,wd,side,r0,dark)
     if style=='cay':return rim_cay(x,y,r,wd,side,r0,dark)
@@ -975,7 +1000,7 @@ MXSCAN=os.environ.get('MXSCAN')=='1'   # mx : configuration des photos (C 8x4 : 
 MX_L=8.18;MX_FO=1.40
 if MXSCAN:GAME['mx']=dict(GAME['mx'],wb=4.975,ax2=2.0,cgF=round(1-((MX_L+.9)/2-MX_FO)/4.975,4))
 if TWSCAN:GAME['tw']=dict(GAME['tw'],wb=6.604,cgF=round(1-((TW_L+6.604-4.013)/2-TW_FO)/6.604,4))
-RK={'g1':.62,'rc': 0.78, 'sp': 0.77, 'sd': 0.73, 'ht': 0.72, 'wg': 0.58, 'mv': 0.7, 'x4': 0.55, 'jp': 0.52, 'rd': 0.65, 'pk': 0.52, 'ml': 0.727, 'mk': 0.592, 'cy': 0.75, 'rv': 0.775, 'tg': 0.71, 'x3': 0.73, 'rr': 0.69, 'dt': 0.64, 'mu': 0.8333, 'my': 0.777, 'cp': 0.804, 'tr': 0.56, 'ct': 0.56, 'dp': 0.56, 'mx': 0.52, 'tw': 0.54, 'bs': 0.56, 'rm': 0.68, 'ji': 0.623, 'ra': 0.7356}
+RK={'g1':.575,'rc': 0.78, 'sp': 0.77, 'sd': 0.73, 'ht': 0.72, 'wg': 0.58, 'mv': 0.7, 'x4': 0.55, 'jp': 0.52, 'rd': 0.65, 'pk': 0.52, 'ml': 0.727, 'mk': 0.592, 'cy': 0.75, 'rv': 0.775, 'tg': 0.71, 'x3': 0.73, 'rr': 0.69, 'dt': 0.64, 'mu': 0.8333, 'my': 0.777, 'cp': 0.804, 'tr': 0.56, 'ct': 0.56, 'dp': 0.56, 'mx': 0.52, 'tw': 0.54, 'bs': 0.56, 'rm': 0.68, 'ji': 0.623, 'ra': 0.7356}
 def X(S,u):LL=S.get('loftL',S['L']);return S.get('loftX',0)-LL/2+u*LL
 ux=X
 def U(S,x):LL=S.get('loftL',S['L']);return (x-(S.get('loftX',0)-LL/2))/LL
@@ -6856,6 +6881,9 @@ def g1_hayon(body):
                      (w,edge), ((w+sill)/2,(edge+foot)/2), (sill,foot)]
             for v,(y,z) in zip(side,profile):
                 v.co.y=sign*y;v.co.z=z
+    for face in body.data.polygons:
+        if face.center.x < -1.78 and .43 < face.center.z < .62 and face.normal.x < -.45:
+            face.material_index=0
     body.data.update()
 
 def g1_rear_glass(S,name,mat,outline,lift):
@@ -6933,7 +6961,7 @@ def g1_badges(S,m,grille):
          (2.6,8.7),(3.5,9.6),(10,9.6),(10,12),(2,12),(0,10)],
         [(11.5,12),(21.5,12),(21.5,9.5),(18,9.5),(18,0),(15,0),(15,9.5),(11.5,9.5)],
         [(23.5,0),(26.5,0),(26.5,12),(23.5,12)]]
-    for f,y,z,r,gy,gz,h in [(1,0.,.666,.072,.326,.666,.052),(-1,.494,.837,.034,-.494,.837,.039)]:
+    for f,y,z,r,gy,gz,h in [(1,0.,.645,.062,.223,.645,.043),(-1,.494,.854,.030,-.494,.854,.034)]:
         name='gframe' if f==1 else 'hatchbadge'
         mount=grille if f==1 else S['body']
         def attach(obj):
@@ -6941,7 +6969,7 @@ def g1_badges(S,m,grille):
                 # Plan tangent sous le pli du hayon. L’embase pénètre la tôle, la face reste plane.
                 for v in obj.data.vertices:
                     p=obj.matrix_world@v.co
-                    v.co.x+=-1.799+.18*(p.z-.83)
+                    v.co.x+=-1.798+.77*(p.z-.839)
                 obj.data.update()
             obj.parent=mount
             obj.matrix_parent_inverse=mount.matrix_world.inverted()
@@ -6963,6 +6991,168 @@ def g1_badges(S,m,grille):
         for poly in letters:
             slab([(gy+f*(u-13.25)*h/12,gz+(v-6)*h/12) for u,v in poly],x+f*.003,x+f*.008,silver)
 
+def g1_bumper(m, direction):
+    """Profil strié en un seul volume, avec retours enveloppant les ailes."""
+    front = direction > 0
+    face = 1.9075 if not front else 1.903
+    top = .520 if front else .529
+    # Profondeur depuis la face extérieure et hauteur sous l'arête supérieure.
+    profile = [(.24,-.018),(.12,0),(.026,0),(.007,-.009),
+               (.004,-.024),(0,-.038),(0,-.065),(.005,-.098),
+               (.024,-.128),(.09,-.151),(.24,-.151)]
+    stations = [(-.805,.158),(-.797,.092),(-.781,.035),(-.750,.013),
+                (-.700,.003),(-.60,0.),(.60,0.),(.700,.003),
+                (.750,.013),(.781,.035),(.797,.092),(.805,.158)]
+    rings = [[(direction*(face-inset-depth*(1.-2.8*inset)),y,top+z)
+              for depth,z in profile] for y,inset in stations]
+    bumper = loft_rings('bumper', rings, m['TR'])
+    sharp_edges(bumper, 24.)
+    # Les filets de moulage suivent la poutre et s'arrêtent aux coins.
+    for z in (-.016,-.025):
+        path = [(direction*(face-inset-.002),y,top+z) for y,inset in stations[1:-1]]
+        strip = sweepf('bumper',path,[(direction,0,0)]*len(path),[(0,0,1)]*len(path),
+                       [(0.,-.0012),(.003,-.0012),(.003,.0012),(0.,.0012)],m['TR'])
+        sharp_edges(strip, 28.)
+
+
+def g1_tail_lens(name, material, ymin, ymax, zmin, zmax, stand):
+    """Projeter le contour de chaque section du petit feu sur le coin arrière."""
+    points = rpoly([(ymin,zmin),(ymax,zmin),(ymax,zmax),(ymin,zmax)],.006)
+    part = prism_x(name, points, -stand, .068, material, bev=0.)
+    for v in part.data.vertices:
+        # Retour de 35 mm au coin externe et embase solidaire de la tôle.
+        corner=max(0.,(abs(v.co.y)-.628)/.141)
+        v.co.x += -1.801+.034*corner**2
+    planuv(part,0)
+    part.data.update()
+
+
+def g1_faces(S,m,mars):
+    """Implantation d'après les deux vues dans l'axe de la GTI 1600 de 1979 et FIA 5731."""
+    trim,dark=m['TR'],m['DK']
+    g1_bumper(m,1)
+    g1_bumper(m,-1)
+    lip=[(1.59,.377),(1.72,.389),(1.754,.374),(1.804,.241),
+         (1.824,.229),(1.824,.209),(1.803,.204),(1.687,.211),(1.595,.283)]
+    rings=[]
+    for y in (-.733,-.725,-.687,-.60,-.48,0,.48,.60,.687,.725,.733):
+        t=max(0.,(abs(y)-.48)/.253)**2.4
+        rings.append([(x-.064*t,y,z+.082*t*(.389-z)/.185) for x,z in lip])
+    sharp_edges(loft_rings('spoiler',rings,trim), 32.)
+    # Tablier inférieur reculé derrière la lèvre, porte-plaque noir sobre.
+    box('chin',.197,1.398,.119,(1.637,0,.337),dark,.022)
+    box('plate',.021,.520,.109,(1.78,0,.348),trim,.007)
+    grille=box('grille',.057,1.527,.229,(1.797,0,.645),dark,.012)
+    for i in range(-7,8):
+        box('bar',.021,1.488,.0048,(1.828,0,.645+i*.0141),trim,.0016,seg=1)
+    # Filet rouge continu et arrondi. Les bagues occultent ce qui passe derrière elles.
+    surround=rpoly([(-.745,.553),(.745,.553),(.745,.737),(-.745,.737)],.025,n=8)
+    path=[(1.838,y,z) for y,z in surround+[surround[0]]]
+    axes=[]
+    for i in range(len(path)):
+        q=path[(i-1)%len(surround)]
+        r=path[(i+1)%len(surround)]
+        normal=Vector((0,-(r[2]-q[2]),r[1]-q[1])).normalized()
+        axes.append(tuple(normal))
+    sweepf('gframe',path,[(1,0,0)]*len(path),axes,
+           [(-.006,-.003),(.003,-.003),(.004,.003),(-.006,.003)],m['PA'])
+    reflector=M('reflector',(.53,.53,.53),.24,.24)
+    for sign in (-1,1):
+        center=sign*.613
+        ring_tube('bezel',1.814,center,.643,.099,.009,trim,1,44,.044)
+        ring_tube('bezel',1.846,center,.643,.096,.0035,m['CH'],1,44,.008)
+        lens_round('lamp',1.855,center,.643,.096,.014,m['LH'] if mars or EXPORT else reflector,1,44)
+        box('indicator',.021,.150,.049,(1.897,sign*.690,.450),
+            m['LO'] if mars else reflector,.005)
+        # Blanc côté plaque, rouge au centre, ambre côté aile. Les trois surfaces ont le même galbe.
+        def section(name,mat,a,b,z0,z1,offset):
+            y0,y1=sorted((sign*a,sign*b))
+            g1_tail_lens(name,mat,y0,y1,z0,z1,offset)
+        section('tailbase',trim,.458,.769,.667,.821,.014)
+        for a,b,mat in [(.468,.522,reflector),(.526,.648,m['LT'] if mars else dark),
+                        (.652,.756,m['LO'] if mars else trim)]:
+            section('tail',mat,a,b,.682,.810,.017)
+    box('muffler',.292,.176,.107,(-1.563,.471,.231),dark,.032)
+    cyl('lock',.014,.019,(surf(S,0,.875,-1)-.005,0,.875),(0,math.pi/2,0),trim,16,.003)
+    plate_rear(S,m,.730,.510,.116)
+    bpy.context.view_layer.update()
+    g1_badges(S,m,grille)
+
+def g1_wiper(name,pivot,knee,tip,mat):
+    """Bras mince et lame. Les points sont posés sur la surface avant la découpe des baies."""
+    rod(name,pivot,knee,.0046,mat,8)
+    rod(name,knee,tip,.004,mat,8)
+    blade = Vector(tip)-Vector(knee)
+    end = Vector(knee)+blade*1.07
+    start = Vector(knee)-blade*.09
+    rod(name,start,end,.006,mat,8)
+
+
+def g1_studio_glass(S,m,windows):
+    """Ouvrir les deux baies pour le studio Blender et monter le verre dans un joint continu."""
+    body=S['body']
+    glass=thin_glass('glass.g1Studio',(.84,.89,.92),1.44,.095)
+    nodes=glass.node_tree.nodes
+    reflection=next(n for n in nodes if n.type in ('BSDF_GLOSSY','BSDF_ANISOTROPIC'))
+    reflection.inputs['Color'].default_value=(.51,.56,.63,1.)
+
+    rubber=M('rubber.g1Seal',(.018,.017,.016),0,.64)
+    def point(x,y,lift):
+        return (x,y,rtop(S,x,y)+lift)
+    # Les essuie-glaces restent dans la zone balayée, à quelques millimètres du verre.
+    for a,b,c in [((.806,.045),(.754,.221),(.750,.547)),
+                  ((.816,-.448),(.759,-.252),(.755,.008))]:
+        g1_wiper('wiper',point(*a,.016),point(*b,.015),point(*c,.014),rubber)
+    for sign in (-1,1):
+        for i in range(13):
+            y=sign*(.258+i*.019)
+            x=.923+.041*(abs(y)-.38)**2
+            box('cowlVent',.057,.008,.003,point(x,y,.0025),rubber,.001,rot=(0,.06,0),seg=1)
+    g1_wiper('rearwiper',point(-1.704,-.102,.015),point(-1.550,.232,.015),
+             point(-1.302,.310,.015),rubber)
+    for x in np.linspace(-1.605,-1.240,11):
+        width=.528+(abs(x)-1.240)*.17
+        path=[point(x,y,.0028) for y in np.linspace(-width,width,27)]
+        sweepf('defrost',path,[(1,0,0)]*len(path),[(0,0,1)]*len(path),
+               [(-.00029,0),(.00029,0),(.00029,.00022),(-.00029,.00022)],
+               M('defrost.g1',(.20,.074,.032),0,.54),caps=False)
+    for side in (-1,1):
+        for y in (.22,.42):
+            rod('headrestbars',(-.76,side*y,1.00),(-.765,side*y,1.124),.007,m['CH'],8)
+        box('headrest',.11,.229,.152,(-.767,side*.319,1.147),
+            M('seatm',(.053,.049,.043),0,.85),.03,rot=(0,-.13,0))
+    box('mirrorstem',.045,.019,.08,(.306,0,1.271),rubber,.004)
+    box('interiormirror',.041,.212,.059,(.287,0,1.238),m['TR'],.012)
+    cutter_mat=M('g1_window_cut',(0,0,0))
+    body.data.materials.append(cutter_mat)
+    cut_index=len(body.data.materials)-1
+    for name,outer,inner in windows:
+        # Anneau projeté avant l'ouverture de la baie. Douze millimètres de recouvrement sous le joint.
+        vertices=[];faces=[]
+        for i,(a,b) in enumerate(zip(outer,inner)):
+            a2,b2=outer[(i+1)%len(outer)],inner[(i+1)%len(inner)]
+            count=max(1,int(math.dist(a,a2)/.024)+1)
+            for k in range(count):
+                t=k/count
+                for p,q,lift in [(a,a2,.0038),(b,b2,.0031)]:
+                    vertices.append(point(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,lift))
+        for i in range(0,len(vertices),2):
+            j=(i+2)%len(vertices)
+            faces.append((i,j,j+1,i+1))
+        mesh_from(name+'seal',vertices,faces,[rubber],None,True)
+        g1_rear_glass(S,name,glass,inner,.002)
+        cx=sum(x for x,y in inner)/len(inner)
+        hole=[(cx+(x-cx)*.978,y*.978) for x,y in inner]
+        cut(body,prism_z('window_cut',hole,.83,2.,cutter_mat,bev=0.))
+    # Les faces générées par le booléen ne constituent pas une paroi intérieure.
+    opened=bmesh.new()
+    opened.from_mesh(body.data)
+    removed=[face for face in opened.faces if face.material_index==cut_index]
+    bmesh.ops.delete(opened,geom=removed,context='FACES')
+    opened.to_mesh(body.data)
+    opened.free()
+    body.data.update()
+
 def g1_x(S,m):
     """Type 17, passe de volumes. Les encadrements suivent les surfaces de la coque."""
     mars=not EXPORT and os.getenv('G1_MARS')=='1'
@@ -6973,21 +7163,26 @@ def g1_x(S,m):
                r=[.048,.038,.025,.022],bez=trim,bw=.019)
     side_glass(S,'quarter',glass,[(2.435,.923),(2.405,1.309),(2.935,1.293),(3.247,1.01),(3.187,.923)],
                r=[.025,.025,.048,.095,.08],bez=trim,bw=.019)
+    windows=[]
     for name,d0,d1,w0,w1 in [('windshield',1.125,1.607,.662,.566),('rearwin',3.097,3.575,.55,.627)]:
         for edge,mat,lift in [(.017,trim,.007),(0.,glass,.012)]:
             x0,x1=S['L']/2-d0+edge,S['L']/2-d1-edge
             a,b=w0+edge,w1+edge
             P=rpoly([(x0,-a),(x0,a),(x1,b),(x1,-b)],.035)
+            if not EXPORT:
+                if edge:outer=P
+                else:windows.append((name,outer,P))
+                continue
             part=name+('seal' if edge else '')
             if name=='rearwin':
                 g1_rear_glass(S,part,mat,P,.0008 if edge else .0016)
             else:
                 wspatch(S,part,mat,P,lambda x,y:rtop(S,x,y),lift,.04 if EXPORT and not XQX else .022)
     cseam_side(S,[(1.17,.92),(1.195,.336),(1.23,.312),(2.375,.312),(2.42,.352),(2.397,.905),(2.359,1.35)],.006,off=.006,step=.01)
-    cseam_top(S,[(.121,0),(.125,.59),(.15,.633),(1.02,.669),(1.055,.61),(1.055,0)],.006)
+    cseam_top(S,[(.121,0),(.125,.59),(.15,.633),(1.02,.669),(1.055,.61),(1.055,0)],.005,off=.006,step=.01)
     cseam_top(S,[(3.036,0),(3.036,.566),(3.683,.673)],.006,off=.006,step=.009)
     for sd in (1,-1):
-        edge=[(0,.526),(.356,.526),(.363,.792),(.666,.795),(.673,.877)]
+        edge=[(0,.828),(.701,.828),(.737,.843),(.673,.902)]
         cseam(S,[(sd*y,z) for y,z in edge],'face',fwd=-1)
         side_strip(S,'moulding',-1.752,1.719,.737,.027,sd,trim,step=.022)
         side_strip(S,'sill',-.861,.756,.289,.039,sd,trim)
@@ -7005,45 +7200,9 @@ def g1_x(S,m):
     for sd in (1,-1):
         box('arm',.054,.102,.039,(.479,sd*.747,.961),trim,.01,rot=(sd*.35,0,0))
         mirror_sweep(S,m,sd,trim,sections,ex=4.,gl=(.829,.054,.037,-.13))
-    # Pare-chocs à retours courts. Les clignotants dépassent la poutre avant de 3,5 mm.
-    for sign,z in [(1,.448),(-1,.451)]:
-        box('bumper',.16,1.598,.126,(1.824 if sign>0 else -1.8275,0,z),trim,.036,seg=4)
-        for sd in (1,-1):
-            box('bumper',.255,.065,.114,(sign*1.705,sd*.773,z),trim,.022)
-    # Lèvre retournée, relevée vers les arches.
-    lip=[(1.603,.395),(1.78,.41),(1.795,.392),(1.826,.228),
-         (1.84,.216),(1.84,.203),(1.821,.198),(1.705,.204),(1.611,.274)]
-    rings=[]
-    for y in (-.753,-.743,-.705,-.62,-.48,0,.48,.62,.705,.743,.753):
-        k=max(0.,(abs(y)-.48)/.273)**3
-        rings.append([(x-.075*k,y,z+.064*k*(.41-z)/.212) for x,z in lip])
-    loft_rings('spoiler',rings,trim,smooth=False)
-    box('chin',.219,1.44,.103,(1.64,0,.315),m['PA'],.021)
-    grille=box('grille',.057,1.46,.218,(1.802,0,.666),dark,.018)
-    for i in range(-4,5):
-        box('slat',.014,1.424,.008,(1.834,0,.666+i*.021),trim,.002)
-    reflector=M('reflector',(.53,.53,.53),.24,.24)
-    for sd in (1,-1):
-        box('surround',.009,1.409,.009,(1.843,0,.666+sd*.099),m['PA'],.002)
-        box('surround',.009,.009,.194,(1.843,sd*.701,.666),m['PA'],.002)
-        y=sd*.563
-        # Encastrer la bague dans le fond de calandre en gardant la face à x = 1,858 m.
-        ring_tube('bezel',1.829,y,.666,.089,.014,trim,1,40,.029)
-        lens_round('lamp',1.858,y,.666,.087,.015,m['LH'] if mars else reflector,1,40)
-        box('indicator',.019,.172,.051,(1.898,sd*.602,.451),m['LO'] if mars else reflector,.006)
-        box('tailbase',.058,.319,.157,(-1.813,sd*.55,.678),trim,.015)
-        for off,width in [(-.112,.067),(-.012,.12),(.102,.096)]:
-            lens=reflector if off<-.05 else dark if off<0 else trim
-            if mars and off>=-.05:lens=m['LT'] if off<0 else m['LO']
-            part=box('tail',.024,width,.119,(-1.845,sd*(.55+off),.678),lens,.009)
-            if mars:boxuv(part)
-    # Jupe inférieure et raccord de la sortie au silencieux.
-    box('valance',.219,1.418,.139,(-1.687,0,.342),m['PA'],.053)
-    box('muffler',.292,.176,.107,(-1.563,.471,.231),dark,.032)
-    cyl('lock',.014,.016,(-1.818,0,.784),(0,math.pi/2,0),trim,16,.003)
-    plate_rear(S,m,.67,.462,.119)
-    bpy.context.view_layer.update()
-    g1_badges(S,m,grille)
+    g1_faces(S,m,mars)
+    if not EXPORT:g1_studio_glass(S,m,windows)
+
 
 def rv_x(S,m):
     """Urus (2018-2022), sans marque : vitrages au contour relevé (pointe effilée de custode, montants noirs laqués), ouïe d'aile, rétroviseurs,
@@ -8738,7 +8897,7 @@ def SPEC(id):
 def SPEC0(id):
     if id=='g1':   # La Gouaille · Type 17, janvier 1979. Cotes VW et FIA 5731 p. 31, sections estimées.
         L=3.815
-        return V2(L,1.630,col=(.36,.36,.36),tz=.69,track=(1.404,1.372),loftL=3.635,loftX=.004,
+        return V2(L,1.630,col=(.36,.36,.36),tz=.69,rim='g1',track=(1.404,1.372),loftL=3.635,loftX=.004,
          archx=[(.057,.061),(.052,.047)],flare=.001,lipw=.017,inner0=.55,
          topx=DS(L,[(.086,.762,0),(.113,.802,.018),(.54,.861,.14),(1.04,.911,.05),
                     (1.681,1.354,.083),(2.12,1.391,.19),(2.48,1.395,.2),(3.015,1.359,.07),

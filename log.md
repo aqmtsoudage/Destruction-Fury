@@ -339,3 +339,25 @@ Codex sur `feat/classics-golf-1979`, départ `189d59c`, PR 117 en brouillon. À 
 Blender 4.5.18 Linux, EXPORT=1 CHECKW=1 sur g1, puis XQ=1 séparé. WHEELCLASH 0 pour les deux, 5 objets contrôlés. Standard 23 015 triangles et 329 100 octets bruts, XQ 120 017 triangles et 1 314 152 octets bruts, 36 groupes chacun. Surcoût des insignes de 1 464 et 2 328 triangles respectivement. AST du générateur identique à main dacc5d2 après exclusion des seules entrées et fonctions g1. Diff de branche limité au journal et au générateur. Aucune intégration ni fusion.
 
 Sept vues de contrôle produites en gris et en rouge, cam1–4 et q/s/rq. Gros plans avant/arrière vérifiés, inscriptions lisibles. Les quatre IoU et statistiques des courbes restent non validés. Reprise proposée, contrôler en jeu le rattachement des insignes lors de l’ouverture et du détachement, une fois le modèle intégré.
+
+## 19 décembre 2026 — g1 · reprise des faces de la GTI sur photos dans l’axe
+
+Codex sur `feat/classics-golf-1979`, départ `db05199`, [PR 117](https://github.com/aqmtsoudage/Destruction-Fury/pull/117). Le propriétaire a demandé de reprendre les deux faces et de présenter une planche dans la composition de La Frondeuse.
+
+[Galerie Benzin](https://benzin.fr/en/auctions/show/golf-gti-1600-46k-kms-1979-645e173bd115c), [photo 4 de face](https://benzin.fra1.digitaloceanspaces.com/lead/original/img_645e0ce5f415b.jpg), [photo 11 de dos](https://benzin.fra1.digitaloceanspaces.com/lead/original/img_645e0cf80f426.jpg). Deux photos de la même GTI 1600 de 1979 selon l'annonce, première immatriculation en janvier 1980. Photos publiées par Benzin, auteur individuel et licence libre non indiqués. Images entières conservées hors dépôt avec le crédit visible. Le véhicule photographié a des trains roulants modifiés et des répétiteurs d’aile supprimés. Les photos montrent un léger roulis et de la perspective. La disposition des deux projecteurs ronds, de la calandre, des petits feux et des pare-chocs concorde avec la [p. 31 FIA](https://historicdb.fia.com/sites/default/files/car_attachment/1601039101/homologation_form_number_5731_group_1.pdf) utilisée pour la phase. Les cotes du premier jalon restent la référence dimensionnelle.
+
+| Repère, rapport à la largeur du pare-chocs de la même vue | Relevé photo approximatif | Modèle précédent | Modèle repris |
+|---|---:|---:|---:|
+| Face, entraxe des projecteurs | 753 / 983 px, 0,766 | 0,699 | 0,761 |
+| Face, diamètre visible d'un projecteur | 121 / 983 px, 0,123 | 0,108 | 0,119 |
+| Dos, distance entre bords extérieurs des deux blocs | 882 / 944 px, 0,934 | 0,882 | 0,955 |
+
+Les rapports sont des indices de composition, sensibles à la perspective et à la définition du bord. Les valeurs du modèle sont nominales, arrondies. Les quatre IoU et toutes les mesures de courbes restent non validés. Aucune valeur millimétrique n’est déduite des photos.
+
+Dans `tools/blender/blend_cars.py`, g1_faces, g1_bumper et g1_tail_lens relèvent les faces sur ces observations. Calandre élargie, projecteurs de 192 mm écartés à ±613 mm et filet continu à coins arrondis. Bandeaux noirs sur pare-chocs enveloppants à moulures, lèvre basse, clignotants, plaque avant, petits feux arrière déportés vers les ailes, serrure, joint de panneau arrière et plaque arrière. g1_hayon remet en peinture les faces centrales qui donnaient une tache sombre au-dessus du pare-chocs. g1_badges recentre le GTI avant et remonte les deux insignes arrière. rim_g1 ajoute les jantes acier à dix ajours, 13 pouces, via la branche de sélection dédiée dans wheel. g1_studio_glass et g1_wiper ouvrent les deux baies pour le studio de rendu. Verre teinté sur la tôle corrigée, joints en anneau, deux essuie-glaces à l’avant, un à l’arrière, dégivrage, appuie-têtes et rétroviseur intérieur. Les vitrages de studio et leurs découpes restent hors du chemin d’export. La scène de studio retire le pilote du cadre. La fidélité de la teinte rouge et les détails de l’habitacle restent estimés.
+
+Planches et images sources hors Git. Les quatre caméras orthographiques habituelles cadrent les contrôles du modèle. La planche utilise deux caméras axiales à 720 px/m et les trois-quarts q/rq sous le même éclairage en gris et rouge. Aucun changement de catalogue ni de mode de jeu. Aucun test de jeu.
+
+Contrôles `EXPORT=1 CHECKW=1` et `EXPORT=1 XQ=1 CHECKW=1` sous Blender 4.5.18, dossiers séparés. Standard 23 427 triangles, 350 800 octets bruts. XQ 116 645 triangles, 1 307 768 octets bruts. 38 groupes dans les deux cas, WHEELCLASH 0 pour chacun sur coque et quatre moulures. Aucun paquet installé. Vérification du générateur par AST après retrait des fonctions et entrées propres à g1, incluant la branche de sélection de sa jante.
+
+Les enveloppes alpha avant/après des vues cam2 et cam3 occupent les mêmes boîtes de cadrage 722 × 558 px à 400 px/m. Échantillon de contrôle de l'encombrement uniquement, sans score d’intersection. L'assemblage conserve les 3 815 mm, la largeur hors rétroviseurs de 1 630,07 mm et la hauteur de 1 394,85 mm du jalon coque.
