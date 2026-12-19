@@ -6832,6 +6832,32 @@ def cy_x(S,m):
         for yy in(.53,.65):
             xs=surf(S,sd*yy,.372,-1)
             if xs is not None:tip_trap(xs+.08,sd*yy,.372,.092,.062,.09,m['CH'])   # sorties dans la cuvette
+def g1_hayon(body):
+    """Prolonger les plis du hayon jusqu'à la jupe sans gonfler les pieds des montants.
+    Dans la zone de transition, le générateur passe du pavillon à une section de capot.
+    Recaler seulement les cinq rangées de part et d'autre de l'axe, au-dessus de la ceinture."""
+    sections={}
+    for v in body.data.vertices:
+        x,y,z=v.co
+        if -1.766<x<-1.346 and z>.81:
+            sections.setdefault(x,[]).append(v)
+    for x,row in sections.items():
+        top=max(v.co.z for v in row)
+        # Distance à l'axe, flèche de la baie et hauteur du pied, en mètres.
+        t=float(sstep((-x-1.346)/.42))
+        w=.608+.096*t
+        drop=.048-.016*t
+        foot=min(.900-.008*t,top-drop-.025)
+        edge=top-drop
+        for sign in (-1,1):
+            side=sorted((v for v in row if sign*v.co.y>0),key=lambda v:abs(v.co.y))
+            sill=abs(side[4].co.y)
+            profile=[(.5*w,top-.009), (w-.042,top-.031),
+                     (w,edge), ((w+sill)/2,(edge+foot)/2), (sill,foot)]
+            for v,(y,z) in zip(side,profile):
+                v.co.y=sign*y;v.co.z=z
+    body.data.update()
+
 def g1_rear_glass(S,name,mat,outline,lift):
     """Découper le contour convexe de la lunette dans une copie de la surface du hayon.
     Conserver les diagonales de la tôle pour éviter les traversées au pied de la baie."""
@@ -8683,7 +8709,7 @@ def SPEC0(id):
          endF=(.165,.954,.016),endR=(.151,.96,.015),hcam=.032,hedge=.021,blackpillars=False,
          noglass=True,nogroove=True,seamsx=DX(L,[1.19,2.4]),sidex=DR(L,[(1.29,2.36),(2.43,3.23)]),
          screenx=DR(L,[(1.125,1.607),(3.097,3.575)]),ghx=(-1.668,.7825),roofx=-.45,
-         exx=-1.665,exl=.237,exr=.023,extras=[g1_x])
+         exx=-1.665,exl=.237,exr=.023,hullfix=g1_hayon,extras=[g1_x])
     if id=='rm':   # Ram 1500 Crew Cab caisse standard 6 pi 4 po (DT, 5e génération, 2019-2024, avant restylage de 2025) : quatre vues relevées sur le plan coté dimensions.com recalé sur les cotes Ram (L 6,14, l 2,09, H 1,97, empattement 3,90)
         L=6.14;dn=.0;dc=3.98
         return V2(L,2.09,col=(.13,.16,.22),cam=36,tz=1.0,camh=2.3,loftL=dc-dn,loftX=L/2-(dn+dc)/2,noglass=True,nogroove=True,rim='rm',track=(1.755,1.755),wva=[(.877,.296),(.877,.296)],tcr=.04,flare=.012,lipw=.016,
