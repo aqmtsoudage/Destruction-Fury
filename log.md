@@ -211,6 +211,13 @@ Codex · `fix/vitrages-tonneau` · diagnostic sur `446688e` (PR 109), intégrati
 
 Codex · `docs/classics-pilote` · base `9c65317` · documentation seule. Après l’étape 6, Quentin souhaite une catégorie distincte avec une Golf I GTI de 1979 comme premier véhicule. [Fiche de travail](guides/classics.md) avec les six références, deux options, le passage Golf → 205 → Escort et les critères de validation du pilote. Vérification du nom de ht dans vehicle_types.gd, consultation de la fiche FIA 5731 et de la chronologie Volkswagen, contrôle des quatre liens internes du guide. Le plan coté et les photos de la phase exacte restent à sélectionner. Aucun modèle, réglage, menu ou test de jeu dans ce lot.
 
+## 19 décembre 2026 — Documentation · Golf I GTI comme référence de modélisation
+
+Dot · `docs/reference-golf-g1` · base `dacc5d2` · documentation seule.
+
+- Ajoute la Golf I GTI 1979 (`g1`, [PR 117](https://github.com/aqmtsoudage/Destruction-Fury/pull/117), état `db05199`) aux exemples du [module de références](tools/blender/prompts/references-vehicules.md). Méthode transférable : cotes sourcées, coque neutre, correction des raccords à caméra constante, matières ensuite. Les mesures de fidélité et l'intégration restent distinctes de la validation visuelle ; l'exception d'insignes ne se généralise pas.
+- Contrôle documentaire des résultats consignés dans la branche Golf ; aucun code, modèle ou paquet modifié, aucun nouveau test Blender ni jeu exécuté.
+
 ## 19 décembre 2026 — Identité visuelle · Plaque de course
 
 Dot · `design/plaque-course` · base `20e7734` · Web et Godot.
