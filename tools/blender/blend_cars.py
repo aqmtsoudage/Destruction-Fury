@@ -98,11 +98,15 @@ def M(name,col,metal=0.,rough=.5,coat=0.,emit=None,es=0.,alpha=1.,spec=None):
     if spec is not None:b.inputs['Specular IOR Level'].default_value=spec
     if alpha<1.:b.inputs['Alpha'].default_value=alpha      # rendu seulement : l'export classe les matériaux « glass.* » dans le vitrage du jeu
     return m
-def paint_mat(col):
+def paint_mat(col,pilot=False):
     m=bpy.data.materials.new('paint');m.use_nodes=True;nt=m.node_tree;b=nt.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value=(*col,1);b.inputs['Metallic'].default_value=.35;b.inputs['Roughness'].default_value=.32
     b.inputs['Coat Weight'].default_value=1.;b.inputs['Coat Roughness'].default_value=.03
     nz=nt.nodes.new('ShaderNodeTexNoise');nz.inputs['Scale'].default_value=900;bm=nt.nodes.new('ShaderNodeBump');bm.inputs['Strength'].default_value=.04
+    if pilot:  # témoin ht uniquement : relief de vernis submillimétrique en unités métriques, pas de distance par défaut (1 m)
+        tc=nt.nodes.new('ShaderNodeTexCoord');nt.links.new(tc.outputs['Object'],nz.inputs['Vector'])
+        nz.inputs['Scale'].default_value=650;bm.inputs['Distance'].default_value=.00015;bm.inputs['Strength'].default_value=.18
+        nt.links.new(bm.outputs['Normal'],b.inputs['Coat Normal'])
     nt.links.new(nz.outputs['Fac'],bm.inputs['Height']);nt.links.new(bm.outputs['Normal'],b.inputs['Normal']);return m
 def img_mat(name,albedo,normal=None,rough=.8,metal=0.,ns=1.):
     m=bpy.data.materials.new(name);m.use_nodes=True;nt=m.node_tree;b=nt.nodes['Principled BSDF'];b.inputs['Roughness'].default_value=rough;b.inputs['Metallic'].default_value=metal
@@ -980,7 +984,7 @@ def U(S,x):LL=S.get('loftL',S['L']);return (x-(S.get('loftX',0)-LL/2))/LL
 def build(S):
     sc=reset();random.seed(3)
     L,W=S['L'],S['W'];G=GAME[S['id']]
-    PA=paint_mat(S['col']);GL=M('glass',(.015,.02,.025),0,.03,coat=0);TR=M('trim',(.012,.012,.013),0,.55);CH=M('chrome',(.9,.9,.92),1,.08)
+    PA=paint_mat(S['col'],S['id']=='ht' and not EXPORT);GL=M('glass',(.015,.02,.025),0,.03,coat=0);TR=M('trim',(.012,.012,.013),0,.55);CH=M('chrome',(.9,.9,.92),1,.08)
     LH=lamp_mat('lamp',f'{TEX}/lamp_head.jpg',1.2);LT=lamp_mat('tail',f'{TEX}/lamp_tail.jpg',.9);LO=M('ind',(1,.45,.05),0,.2,emit=(1,.45,.05),es=.6)
     DK=M('dark',(.02,.02,.02),0,.7);RB=M('rubber',(.03,.03,.03),0,.8)
     TM=img_mat('tyre',f'{TEX}/tire_a.jpg',f'{TEX}/tire_n.jpg',.9,0,1.2);RM=img_mat('rim',f'{TEX}/rim_a.jpg',f'{TEX}/rim_n.jpg',.35,.8,1.)
