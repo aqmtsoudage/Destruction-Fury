@@ -945,6 +945,13 @@ def p9_x(S,m):
     red=M('p9_jonc',(.57,.011,.007),.04,.34,coat=.3)
     carpet=M('p9_velours',(.265,.008,.009),0,.87)
     box('seat',1.45,1.135,.018,(-.37,0,.291),carpet,.006,seg=1)
+    # Appuis-tête de la 130 (brochure 89 p. 3), centrés sur les dossiers.
+    xs=max(b for a,b in S['screenx'])-1.25+S['seatdx']
+    yd=S['F']['wid'](U(S,xs))*.98*.46
+    for sd in (-1,1):
+        box('seat',.132,.272,.173,(xs-.363,sd*yd,1.055),tr,.046,seg=2)
+        box('seat',.062,.137,.085,(xs-.358,sd*yd,.963),tr,.009,seg=1)
+    cyl('drv',.078,.164,(xs-.046,yd,1.0),(0,0,0),tr,12)
     # Casquette des instruments et buses centrales de la planche haute.
     box('dash',.265,.421,.121,(.332,.349,.854),tr,.034,seg=3)
     for y in (-.075,.075):
