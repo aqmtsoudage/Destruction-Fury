@@ -281,3 +281,7 @@ Suite b7c29d7. Le quatre-vues 19583 suggère un porte-à-faux avant de 618 mm. t
 ### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · b6f213e
 
 - Reprise des validations de `s5` sans changement de la géométrie ni des paquets. Portrait avant HD conservé et portrait arrière HD terminé. Planche gris/blanc à cadrage identique, planche des quatre orthos et zébrures, puis ZIP des quatre paquets et des preuves assemblés hors dépôt. `guides/s5.md` consigne les 36 captures à 480 × 300 sur copie temporaire, neuf dans chaque combinaison Web/Godot Low/xHigh. Les six chocs Godot xHigh manquants ont été repris séparément. La catégorie, le raccordement des roues en jeu et le réglage dynamique restent à intégrer quand Classics sera disponible.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · ded1ced
+
+- Fin des mesures Godot et Web sur logiciel, témoin `ht` et véhicule `s5`. Huit voitures endommagées en Low, une en xHigh après interruption des premiers essais xHigh trop lents. Les quatre séries de comparaison terminent avec le code zéro. Protocole, cadences et limites consignés dans `guides/s5.md`. Planche et ZIP finalisés hors dépôt. Aucun changement de code ni de paquet à ce jalon. PR brouillon, aucun raccordement à la catégorie sur main.
