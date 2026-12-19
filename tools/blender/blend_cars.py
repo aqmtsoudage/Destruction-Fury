@@ -918,6 +918,7 @@ def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6,style=None,cf=1.,cr=None):
         p.use_smooth=True
         for li in p.loop_indices:uvl.data[li].uv=UV[me.loops[li].vertex_index]
     o=link(bpy.data.objects.new('tyre',me));me.materials.append(TM)
+    if style=='s5':return rim_s5(x,y,r,wd,side,r0,dark)
     if style=='r32':return rim_r32(x,y,r,wd,side,r0,dark)
     if style=='ji':return rim_ji(x,y,r,wd,side,r0,dark)
     if style=='cay':return rim_cay(x,y,r,wd,side,r0,dark)
@@ -8522,9 +8523,36 @@ def SPEC(id):
     S['screens']=[(uc(a),uc(b)) for a,b in S['screenx']];S['side']=[(uc(a),uc(b)) for a,b in S['sidex']];S['seams']=[uc(x) for x in sorted(S.get('seamsm',S['seamsx']))]   # seamsm : lignes d'ouvrants du jeu quand elles diffèrent des rainures modelées (seamsx)
     S['gh']=(uc(S['ghx'][0]),uc(S['ghx'][1]))
     return S
+def rim_s5(x,y,r,wd,side,r0,dark):
+    """Jante 13 pouces du rendu atelier, cinq ajours et quatre écrous."""
+    alloy=M('alloy',(.68,.66,.59),.55,.31)
+    face=y+side*(wd/2-.012)
+    def disc(radius,depth,offset,mat):
+        cyl('rim',radius,depth,(x,face+side*offset,r),(math.pi/2,0,0),mat,48,.002)
+    disc(r0,.104,-.055,dark)
+    disc(.128,.025,-.009,alloy)
+    disc(.061,.015,.006,alloy)
+    bpy.ops.mesh.primitive_torus_add(major_radius=r0-.012,minor_radius=.012,major_segments=64,minor_segments=10,location=(x,face,r),rotation=(math.pi/2,0,0))
+    bpy.context.object.data.materials.append(alloy)
+    for count,radius in [(5,.142),(36,.073),(4,.043)]:
+        for i in range(count):
+            angle=math.tau*i/count
+            pos=(x+radius*math.sin(angle),face+side*(.014 if count==4 else .005),r+radius*math.cos(angle))
+            if count==4:
+                cyl('bolt',.009,.012,pos,(math.pi/2,0,0),dark,6)
+            else:
+                box('rim',.016 if count==5 else .005,.011,.043 if count==5 else .032,pos,alloy,.002,(0,angle,0),seg=1)
+
 def s5_x(S,m):
     paint=m['PA']
-    trim=red=amber=head=tail=fog=paint
+    mm_(m)
+    trim,red,amber,head,tail=(m[k] for k in ('TR','RD','LO','LH','LT'))
+    fog=M('yellow',(.96,.61,.012),.22,.19)
+    vinyl=M('s5band',(.123,.107,.086),0,.52)
+    plate(S,'bumper',1.8,0,.377,w=.461,h=.109,mat=trim,frame=m['DK'])
+    plate(S,'hatch',-1.706,0,.632,-1,w=.46,h=.108,mat=trim,frame=m['DK'])
+    rod('wiper',(-1.651,-.06,.841),(-1.66,.407,.848),.009,trim)
+    box('hatch',.04,.147,.033,(-1.702,0,.765),trim,.009)
     seal=m['TR']
     glass=m['GL']
     cpatch(S,'glassw',glass,0,0,1.256,.638,1,0,.011,.014,pw=11,taper=.1,pitch=55,xtop=.483,pair=False,bez=seal,bw=.019,nr=80)
@@ -8539,9 +8567,11 @@ def s5_x(S,m):
         box('sill',1.759,.092,.096,(-.112,sign*.734,.204),paint,.021)
         for axle in S['axles']:
             arch_trim(S,'flare',axle,sign,paint,prof=[(-.027,.007),(.003,.006),(.009,.02),(.008,.066),(-.009,.095),(-.053,.091)],zb=.218,a0=1,a1=179)
-        side_strip(S,'stripe',-.968,.754,.352,.167,sign,trim,.006,.035)
+        side_strip(S,'stripe',-.968,.754,.352,.167,sign,vinyl,.006,.035)
         side_strip(S,'stripe',-.968,.754,.442,.011,sign,red,.009,.035)
-        box('lamp',.084,.302,.163,(1.691,sign*.535,.613),head,.017)
+        box('bezel',.079,.315,.177,(1.688,sign*.535,.613),trim,.016)
+        lens=box('lamp',.084,.292,.149,(1.691,sign*.535,.613),head,.012)
+        boxuv(lens,(.16,.19,.84,.81))
         box('ind',.073,.208,.042,(1.695,sign*.619,.51),amber,.009)
         box('bumper',.034,.176,.108,(1.783,sign*.55,.274),trim,.014)
         box('bumper',.019,.148,.085,(1.797,sign*.55,.274),fog,.011)
@@ -8555,14 +8585,22 @@ def s5_x(S,m):
     for i in range(-2,3):
         box('grille',.018,.016,.147,(1.723,i*.141,.61),paint,.004)
     box('spoiler',.126,1.224,.043,(-1.393,0,1.336),paint,.017)
-    mirrors_all(S,m,.55,.889,paint,.79,.026)
+    for sd in (-1,1):
+        # Le nom arm est réservé aux bras du conducteur à l'export.
+        _,_,stem=mirror_unit(S,m,.55,rside(S,.55,.859,sd),.889,sd,paint,.79,.026)
+        stem.name='mir'
     handles_all(S,m,[-.447],.765,paint,.075)
+    if EXPORT:
+        # Regrouper avec la coque déformable pour le verre et les moulures.
+        for obj in list(bpy.context.scene.objects):
+            if obj.name.split('.')[0] in ('glassw','glassr','glassq','glassd','bezel','sill','flare'):
+                obj.name='body.s5'
     rod('ant',(.13,0,1.319),(-.245,0,1.695),.004,trim,8)
 
 def SPEC0(id):
     if id=='s5':  # La Frondeuse, AM88. Sources et hypothèses dans guides/s5.md
         L=3.59
-        return V2(L,1.59,col=(.36,.36,.36),tz=.68,track=(1.35,1.34),loftL=3.405,loftX=.002,
+        return V2(L,1.59,col=(.791,.768,.674),rim='s5',tz=.68,track=(1.35,1.34),loftL=3.405,loftX=.002,
          archx=[(.052,.053),(.054,.048)],flare=.022,lipw=.027,inner0=.515,
          topx=DS(L,[(.09,.704,0),(.134,.757,.036),(.66,.823,.21),(.986,.873,.065),
                     (1.615,1.305,.129),(1.975,1.349,.22),(2.62,1.36,.19),(3.144,1.335,.051),

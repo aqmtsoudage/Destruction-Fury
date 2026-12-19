@@ -265,3 +265,6 @@ guides/s5.md introduit la fiche absente et sépare données constructeur, homolo
 
 ### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · 94a5131
 tools/blender/blend_cars.py ajoute GAME, RK, EXH, SPEC0 et s5_x pour la coque indépendante. guides/s5.md précise la monte et les corrections. Blender 4.3.2, vues grises q/rq et quatre orthos, zébrures, débruitage désactivé sur copie temporaire (OIDN absent). Recouvrement ouvert, aucune inscription Web/Godot.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · a056fed
+Suite coque. tools/blender/blend_cars.py, s5_x, rim_s5, wheel et SPEC0 ajoutent la peinture, les optiques, les groupes déformables et la jante atelier. Supports rattachés aux rétroviseurs. guides/s5.md décrit la conversion. Exports isolés Web/Godot, WHEELCLASH 0 deux fois, 12 pivots et indices contrôlés, 17 792 / 103 576 triangles. Essais de chocs en cours hors dépôt, Classics absent.
