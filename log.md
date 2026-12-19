@@ -218,6 +218,14 @@ Dot · `docs/reference-golf-g1` · base `dacc5d2` · documentation seule.
 - Ajoute la Golf I GTI 1979 (`g1`, [PR 117](https://github.com/aqmtsoudage/Destruction-Fury/pull/117), état `db05199`) aux exemples du [module de références](tools/blender/prompts/references-vehicules.md). Méthode transférable : cotes sourcées, coque neutre, correction des raccords à caméra constante, matières ensuite. Les mesures de fidélité et l'intégration restent distinctes de la validation visuelle ; l'exception d'insignes ne se généralise pas.
 - Contrôle documentaire des résultats consignés dans la branche Golf ; aucun code, modèle ou paquet modifié, aucun nouveau test Blender ni jeu exécuté.
 
+## 19 décembre 2026 — Documentation · Intégration et planches Classics
+
+Dot · `docs/classics-integration-planches` · base `a73fcf6` · Documentation, Web et Godot visés par le protocole.
+
+- [Index Blender](tools/blender/PROMPTS.md) : ajoute le parcours Golf pilote, puis 205 et Supercinq, en réutilisant les preuves des brouillons sans confondre rendu et résultat en jeu.
+- [Modélisation véhicule](tools/blender/prompts/modelisation-vehicule.md) : ajoute une planche finale à remettre par véhicule ; conserve les contrôles de recouvrement et les exigences existantes.
+- Portée documentaire uniquement. Ni scripts, ni paquets, ni catalogue ni branche véhicule modifiés. Liens relatifs et portée vérifiés ; pas de test du jeu pour cette PR.
+
 ## 19 décembre 2026 — Identité visuelle · Plaque de course
 
 Dot · `design/plaque-course` · base `20e7734` · Web et Godot.

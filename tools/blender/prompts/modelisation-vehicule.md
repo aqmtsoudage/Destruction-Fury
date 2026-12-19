@@ -62,3 +62,13 @@ Vérification
 - Après l'export, compare les groupes du jeu (feux, pièces détachables, statique) avec ceux de la version précédente du véhicule : un objet renommé part dans `static`, ses feux ne s'allument plus et sa grille ou son diffuseur restent en place quand le pare-chocs s'arrache. export() reconnaît lamp, hl, tl et rlamp pour les feux, et la liste PARTS pour les pièces détachables ; pour un nouvel objet, ajoute lampx ou partmap dans le SPEC du véhicule. Relève aussi le nombre de triangles en std et en XQ, avant et après.
 - Liste les sources (plans cotés, les 3 à 4 photos avec ce que chacune a servi à relever, et cotes) dans le message de commit, ainsi que les écarts restants.
 ```
+
+## Planche finale à livrer pour chaque véhicule
+
+En fin de création ou de refonte 3D, générer **une planche de synthèse par véhicule**, à partir de vrais rendus de la version livrée. C’est un livrable distinct des planches de recouvrement, zébrures et contrôles techniques. La mise en page de La Frondeuse (`s5`) sert de référence, pas son contenu ni ses exceptions graphiques.
+
+- **En-tête :** Destruction Fury, catégorie, surnom, identifiant, modèle et millésime de référence.
+- **En haut :** une grande vue de face et une grande vue arrière pour lire les optiques, boucliers et vitrages.
+- **En bas :** une grille 2 × 2 : gris neutre à gauche, matières finales à droite ; trois-quarts avant en haut, trois-quarts arrière en bas. Garder la même caméra, le même cadrage et la même lumière entre les deux colonnes.
+- **Pied de planche :** triangles Standard/xHigh, résultat exact de `WHEELCLASH`, échelle en jeu, SHA de référence et limites utiles (peinture estimée, recouvrement non certifié, détails studio non exportés ou essais en jeu non réalisés). Une valeur non mesurée reste « non mesurée ».
+- **Diffusion :** joindre une image JPG lisible sur téléphone comme fichier téléchargeable, ou via un lien vérifié accessible au propriétaire. Joindre séparément les contrôles et les originaux en ZIP si utile. Un simple lien vers un chemin interne de la tâche n’est pas une livraison vérifiée. Si la pièce jointe est indisponible, signaler la limite et préserver les fichiers pour la remise, sans publication externe ni nouveau commit d’images par défaut.

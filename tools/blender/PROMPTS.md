@@ -60,11 +60,15 @@ Arènes du jeu (tools/gen_arenas.py) : Stade, Clairière, Skatepark, Dôme, Cass
 
 ## Module Modélisation d'un véhicule (copie d'un modèle réel)
 
-[Ouvrir les consignes complètes](prompts/modelisation-vehicule.md) ; [références des véhicules](prompts/references-vehicules.md).
+[Ouvrir les consignes complètes](prompts/modelisation-vehicule.md) ; [références des véhicules](prompts/references-vehicules.md) ; [planche finale à livrer](prompts/modelisation-vehicule.md#planche-finale-à-livrer-pour-chaque-véhicule).
 
 ## Module Recouvrement du plan coté (voitures, 4x4 et SUV)
 
 [Ouvrir les consignes complètes](prompts/recouvrement-plan.md).
+
+## Module Intégration des premiers Classics
+
+[Golf I GTI, Peugeot 205 GTI et Supercinq GT Turbo : ordre, exports et validation Web/Godot](prompts/integration-classics.md).
 
 ## Module Dégâts réalistes des véhicules
 
