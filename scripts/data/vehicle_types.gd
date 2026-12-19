@@ -122,3 +122,16 @@ const META := preload("res://assets/vehicles/vehicles_meta.gd")
 ## voie (wx), cabine, boîtes englobantes de la carrosserie, matériaux.
 static func meta(id: String) -> Dictionary:
 	return META.DATA.get(id, {})
+
+
+## Ancrage [hauteur, z] mesuré sur le capot pour les accessoires optionnels.
+## Un rayon d'export sans intersection peut laisser une composante nulle (ex. tw).
+## Ne pas inventer de hauteur ni modifier les données de découpe des panneaux.
+static func hood_anchor(m: Dictionary) -> Array:
+	var hood: Variant = m.get("hood")
+	if not hood is Array or hood.size() != 2:
+		return []
+	for v: Variant in hood:
+		if not (v is float or v is int) or not is_finite(float(v)):
+			return []
+	return hood

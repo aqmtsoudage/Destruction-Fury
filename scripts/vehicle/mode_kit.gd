@@ -235,8 +235,8 @@ static func _meshes(id: String, car: Car) -> Dictionary:
 	out["frame"] = k.commit()
 
 	# ---- compresseur chromé sur le capot (voitures et 4x4).
-	if m.get("hood") != null:
-		var hood: Array = m["hood"]
+	var hood := VehicleTypes.hood_anchor(m)
+	if not hood.is_empty():
 		var sc := 1.5 if big else 1.0     # camions : compresseur plus gros, avec sa courroie
 		k = KitMesh.new()
 		k.box(Vector3(0.42, 0.26, 0.55) * sc, Transform3D(Basis(), Vector3(0.0, 0.13 * sc, 0.0)), KitMesh.CHROME)
