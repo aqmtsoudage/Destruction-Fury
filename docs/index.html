@@ -1816,6 +1816,9 @@ if(HQ)for(const k of['rim','chrome','steel','dark','rust'])if(MAT[k]&&!MAT[k].en
 /* per-type rim face (T.rim): own texture on a clone of the shared rim material */
 const RIMX={};function rimMat(T){if(!T.rim)return MAT.rim;let m=RIMX[T.rim];if(!m){m=RIMX[T.rim]=MAT.rim.clone();m.normalMap=null;m.envMap=ENV;const t=new THREE.TextureLoader().load('tex/rim_'+T.rim+'.jpg',()=>{m.needsUpdate=true});t.encoding=THREE.sRGBEncoding;t.anisotropy=4;m.map=t;m.needsUpdate=true;(window.CARTX||(window.CARTX=[])).push(t)}return m}
 const wheelGeo={},frac=x=>x-Math.floor(x),_up=new THREE.Vector3(0,1,0);
+/* Détail distant du pneu : mêmes sommets/UV/normales, 16 secteurs au lieu de 32/64.
+   L'erreur projetée de silhouette est bornée, avec hystérésis pour éviter le va-et-vient. */
+function wheelLod(c,ca){const g=wheelGeo[c.T.id];if(!g||!g.far)return;const d=Math.max(.1,ca.position.distanceTo(c.root.position)-Math.hypot(c.L*.5,c.W*.5)),err=c.T.wr*(1-Math.cos(Math.PI/16))*renderer.domElement.height/(2*d*Math.tan(ca.fov*Math.PI/360)),far=err<(c.wheelFar?.30:.20);if(far===!!c.wheelFar)return;c.wheelFar=far;for(const w of c.wheels)if(!w.lost&&w.tm.parent===w.spn)w.tm.geometry=far?g.far:g.t}
 /* superellipsoid: rounds a subdivided box into a smooth body panel */
 const SQ=(u,v,t,ex,ey,ez)=>{const au=Math.abs(u),av=Math.abs(v),at=Math.abs(t);let lo=.3,hi=1;for(let i=0;i<20;i++){const k=(lo+hi)/2;if(Math.pow(k*au,ex)+Math.pow(k*av,ey)+Math.pow(k*at,ez)>1)hi=k;else lo=k}return(lo+hi)/2};
 function dupGroups(a){const m=new Map();for(let i=0,n=a.length/3;i<n;i++){const k=Math.round(a[i*3]*2e3)+'_'+Math.round(a[i*3+1]*2e3)+'_'+Math.round(a[i*3+2]*2e3),l=m.get(k);if(l)l.push(i);else m.set(k,[i])}const o=[];for(const l of m.values())if(l.length>1)o.push(l);return o}
@@ -2178,7 +2181,8 @@ class Car{
    for(let i=0;i<=5;i++){const a=i/5*Math.PI/2;P.push(new THREE.Vector2(r-c+Math.cos(a)*c,hw-c+Math.sin(a)*c))}
    P.push(new THREE.Vector2(r0,hw*.86));
    const t=new THREE.LatheGeometry(P,XQ?64:32),tp=t.attributes.position.array,tu=t.attributes.uv.array;for(let i=0;i<tu.length/2;i++){const x=tp[i*3],y=tp[i*3+1],z=tp[i*3+2],rho=Math.hypot(x,z);tu[i*2+1]=rho>=r-c-.002?.3+.4*(y+hw)/(2*hw):y<0?.3*clamp((rho-r0)/(r-c-r0),0,1):1-.3*clamp((rho-r0)/(r-c-r0),0,1)}t.rotateZ(Math.PI/2);const rm=new THREE.CylinderGeometry(r0,r0,T.ww*.8,XQ?48:20);rm.rotateZ(Math.PI/2);const hub=new THREE.CylinderGeometry(r*.16,r*.2,T.ww*.84+.03,10);hub.rotateZ(Math.PI/2);
-   wg=wheelGeo[T.id]={t,r:rm,hub,s:new THREE.BoxGeometry(T.ww*.8+.025,r0*1.85,.07)};for(const k in wg)wg[k].userData.keep=true}
+   const far=new THREE.BufferGeometry(),np=P.length,seg=XQ?64:32,step=seg/16,fi=[],ii=t.index.array;for(const k in t.attributes)far.setAttribute(k,t.attributes[k]);for(let i=0;i<seg;i+=step)for(let j=0;j<np-1;j++)for(let k=0;k<6;k++){const a=ii[(i*(np-1)+j)*6+k];fi.push(a>=(i+1)*np?a+(step-1)*np:a)}far.setIndex(fi);
+   wg=wheelGeo[T.id]={t,far,r:rm,hub,s:new THREE.BoxGeometry(T.ww*.8+.025,r0*1.85,.07)};for(const k in wg)wg[k].userData.keep=true}
   for(const[z,front]of ax)for(const sx of[1,-1])for(const dq of(!front&&T.dual?[-T.dual/2,T.dual/2]:[0])){const piv=new THREE.Group();piv.position.set(sx*(wx+dq),T.wr,z);const spn=new THREE.Group(),tm=new THREE.Mesh(wg.t,MAT.tire);tm.castShadow=true;spn.add(tm);spn.add(new THREE.Mesh(wg.r,F?MAT.rimF:rimMat(T)));spn.add(new THREE.Mesh(wg.hub,MAT.chrome));piv.add(spn);
    if(F)spike(piv,[sx*(T.ww/2+.01),0,0],[sx,0,0],T.wr*.12,T.wr*.75);
    root.add(piv);this.wheels.push({piv,spn,tm,y0:T.wr,x0:sx*(wx+dq),z0:z,front:!!front,side:sx,k:(front?0:2)+(sx>0?0:1),lost:false})}
@@ -2666,13 +2670,13 @@ class Car{
  axYaw(front){const w=this.ch.w,i=front?0:2;return(w[i+1].dz-w[i].dz)/Math.max(.5,2*this.wl[0].x)}
  bentPull(){if(!this.ch)return 0;const w=this.ch.w,yf=(w[0].toe+w[1].toe)*.5+this.axYaw(true),yr=(w[2].toe+w[3].toe)*.5+this.axYaw(false);return clamp(-yf*.5+yr*.25,-.035,.035)}
  tire(k,lv){if(this.lost[k]||lv<=this.tf[k])return;const was=this.tf[k];this.tf[k]=lv;const r=this.T.wr,f=was===0&&lv===2?.65:.35;
-  for(const w of this.wheels){if(w.k!==k||w.lost)continue;if(lv===1){w.tm.scale.set(1.12,.92,.92);w.fo=-r*.2}else{w.fo=-r*.4;if(w.tm.parent)detach(w.tm,this,r,true)}break}
+  for(const w of this.wheels){if(w.k!==k||w.lost)continue;if(lv===1){w.tm.scale.set(1.12,.92,.92);w.fo=-r*.2}else{w.fo=-r*.4;if(w.tm.parent){w.tm.geometry=wheelGeo[this.T.id].t;detach(w.tm,this,r,true)}}break}
   this.sag.p+=(k<2?.06:-.05)*f;this.sag.r+=(k%2===0?-.07:.07)*f;popSnd(this.x,this.z);
   const[px,,pz]=this.w2(this.wl[k].x,0,this.wl[k].z);for(let i=0;i<8;i++)PSY.smoke.emit(px,this.y+.3,pz,rnd(-1,1),rnd(.5,1.5),rnd(-1,1),rnd(.5,.9),.35,1.2,.8,.8,.8,.35,-.2);
   rubberFx(px,this.y+r,pz,this.vx,this.vy,this.vz,lv>=2);
   if(lv>=2&&!LQ){const w=this.wheels.find(q=>q.k===k);if(w)for(let i=0;i<3;i++){const sp=new THREE.Mesh(STRIPG,MAT.vrub),a=Math.random()*6.283;sp.scale.set(this.T.ww*rnd(.5,.9),.025,r*rnd(.35,.7));sp.position.set(0,Math.sin(a)*r*.72,Math.cos(a)*r*.72);sp.rotation.set(-a+rnd(-.5,.5),0,rnd(-.3,.3));w.spn.add(sp)}}
   if(this.isP&&state!=='attract')feed(lv===1?'Pneu crevé !':'Pneu arraché !',1)}
- loseWheel(k,inx,inz,dv){this.lost[k]=true;this.lostN++;let first=true;for(const w of this.wheels)if(w.k===k){w.lost=true;if(first){first=false;this.hubStub(w);let kick=null;
+ loseWheel(k,inx,inz,dv){this.lost[k]=true;this.lostN++;let first=true;for(const w of this.wheels)if(w.k===k){w.lost=true;if(w.tm.parent===w.spn)w.tm.geometry=wheelGeo[this.T.id].t;if(first){first=false;this.hubStub(w);let kick=null;
    if(dv>0){const[wx,wy,wz]=this.w2(w.piv.position.x,this.T.wr,w.piv.position.z),l=Math.hypot(inx,inz);kick=kickV(this,inx,inz,dv,1.1);tearFx(wx,wy,wz,l>.1?-inx/l:0,l>.1?0:1,l>.1?-inz/l:0,1.1,.1)}
    detach(w.piv,this,this.T.wr,true,kick)}else w.piv.visible=false}
   this.sag.p+=k<2?.06:-.05;this.sag.r+=k%2===0?-.07:.07;if(this.isP&&state!=='attract')feed('Roue arrachée !',1);crash(9,this.x,this.z,false)}
@@ -3758,7 +3762,7 @@ function loop(now){requestAnimationFrame(loop);let dt=(now-last)/1000;last=now;i
  updCam(d||.016);if(AU.C&&run){sndUpd(d);musTick()}hud(d);sky.position.copy(camera.position);
  {const ext=focusCar?56:118*AS,sc=sun.shadow.camera;if(sc.right!==ext){sc.left=sc.bottom=-ext;sc.right=sc.top=ext;sc.updateProjectionMatrix()}const t=ext/1024,qx=focusCar?Math.round(focusCar.x/t)*t:0,qz=focusCar?Math.round(focusCar.z/t)*t:0;sun.position.set(qx+SUNOFF.x,SUNOFF.y,qz+SUNOFF.z);sun.target.position.set(qx,0,qz);sun.target.updateMatrixWorld()}
  roofFade(dt);if(NIGHT){headUpd();if(HEAD2)head2Upd()}fireLights(dt);adapt(dt);
- renderer.render(scene,camera);
+ for(const c of cars)wheelLod(c,camera);renderer.render(scene,camera);
  for(let i=0;i<SV.length;i+=5){const c=SV[i];c.x=SV[i+1];c.y=SV[i+2];c.z=SV[i+3];c.h=SV[i+4]}}
 const SV=[];let roofA=1;
 function roofFade(dt){const t=cam.mode===2&&focusCar&&state!=='garage'?.08:1;if(roofA===t)return;roofA+=(t-roofA)*Math.min(1,dt*7);if(Math.abs(roofA-t)<.01)roofA=t;for(const m of ROOF){const op=m.material.userData.op||1;m.material.opacity=roofA*op;m.material.depthWrite=roofA>.99&&op>.99}}
