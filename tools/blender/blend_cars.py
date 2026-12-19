@@ -917,8 +917,30 @@ def rim_p9(x,y,r,wd,side,r0,dark):
 
 def p9_x(S,m):
     if not EXPORT:
-        S['body'].data.materials[1]=thin_glass('glass.p9',(.72,.74,.75),1.46)
+        S['body'].data.materials[1]=thin_glass('glass.p9',(.76,.78,.79),1.31,.048)
     tr=m['TR'];pa=m['PA']
+    # Graphite métallisé, approximation visuelle sans mesure de peinture AM89.
+    paint=pa.node_tree
+    bs=paint.nodes['Principled BSDF']
+    bs.inputs['Metallic'].default_value=.53
+    bs.inputs['Roughness'].default_value=.29
+    bs.inputs['Coat Roughness'].default_value=.115
+    paint.nodes['Bump'].inputs['Distance'].default_value=.00018
+    tr.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.024,.025,.027,1)
+    red=M('p9_jonc',(.57,.011,.007),.04,.34,coat=.3)
+    carpet=M('p9_velours',(.265,.008,.009),0,.87)
+    box('seat',1.45,1.135,.018,(-.37,0,.291),carpet,.006,seg=1)
+    # Casquette des instruments et buses centrales de la planche haute.
+    box('dash',.265,.421,.121,(.332,.349,.854),tr,.034,seg=3)
+    for y in (-.075,.075):
+        box('dash',.025,.128,.071,(.163,y,.79),m['DK'],.006,seg=1)
+    if not EXPORT:
+        for lamp in (m['LH'],m['LT'],m['LO']):
+            lamp.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=.025
+        # Verre strié des projecteurs, sans halo blanc de la texture générique.
+        m['LH']=M('p9_optique',(.41,.44,.43),.48,.21,coat=.55)
+        m['LT']=M('p9_feu',(.42,.006,.003),.13,.23,coat=.63)
+        m['LO']=M('p9_orange',(.77,.137,.007),.12,.24,coat=.55)
     # Les joints suivent la frontière réelle du vitrage après subdivision.
     me=S['body'].data
     edges={}
@@ -960,12 +982,20 @@ def p9_x(S,m):
                       prof=[(-.009,-.018),(.012,-.018),(.019,-.009),(.019,.024),(.011,.037),(-.009,.037)])
         for a,b in [(-.935,-.535),(-.524,.77),(.785,.858)]:
             side_strip(S,'band',a,b,.503,.115,sd,tr)
-            side_strip(S,'band',a,b,.517,.015,sd,pa,.009)
+            side_strip(S,'band',a,b,.517,.015,sd,red,.009)
         handle(S,-.395,.777,sd,tr)
     mirrors_all(S,m,.55,.872,tr,.81)
     for name,end,stop in [('bumper','f',.87),('bumpr','r',-.95)]:
         bumper_swept(S,name,.49,[(-.015,-.076),(.012,-.076),(.019,-.059),(.019,.059),(.01,.075),(-.015,.075)],tr,end,stop=stop)
-        bumper_swept(S,name,.517,[(.014,-.008),(.023,-.008),(.023,.008),(.014,.008)],pa,end,stop=stop)
+        bumper_swept(S,name,.49,[(.014,.019),(.023,.019),(.023,.035),(.014,.035)],red,end,stop=stop)
+    # Catadioptres arrière et rainures verticales des verres avant.
+    cpatch(S,'bumpr',M('p9_reflecteur',(.34,.006,.004),.13,.25,coat=.65),.364,.318,.156,.074,-1,pw=10,proud=.014,nr=24)
+    if not EXPORT:
+        rib=M('p9_stries',(.23,.24,.24),.4,.29)
+        for sd in (-1,1):
+            for i in range(-9,10):
+                y=sd*(.464+i*.013)
+                seam_face(S,[(y,.596),(y,.697)],1,.0024,rib,.01)
     # Projection sur la peau pour conserver le retrait du nez aux angles.
     for fw,z,w,h,n in [(1,.647,.624,.145,3),(1,.307,.805,.138,4),(-1,.698,.943,.208,9)]:
         cpatch(S,'grille' if fw>0 else 'tailpanel',m['DK'],0,z,w,h,fw,pair=False,pw=15,proud=.006)
@@ -973,12 +1003,13 @@ def p9_x(S,m):
             zz=z+h*((i+1)/(n+1)-.5)
             cpatch(S,'bar' if fw>0 else 'tailbar',pa if n==3 else tr,0,zz,w,.018 if n==3 else .009,fw,pair=False,proud=.013,pw=12,nr=28)
     for name,y,z,w,h,mat,fw in [('lamp',.464,.647,.279,.128,m['LH'],1),
-                               ('ind',.661,.647,.092,.128,m['LO'] if EXPORT else m['DK'],1),
+                               ('ind',.661,.647,.092,.128,m['LO'],1),
                                ('lamp',.566,.312,.194,.105,m['LH'],1),
                                ('tl',.601,.691,.221,.196,tr,-1),
-                               ('tl',.601,.743,.207,.061,pa,-1),
-                               ('tl',.601,.647,.207,.097,m['LT'] if EXPORT else m['DK'],-1)]:
-        cpatch(S,name,mat,y,z,w,h,fw,pw=12,sub=(.17,.23,.83,.77) if name=='lamp' else None,proud=.013 if fw<0 and h<.15 else .008,bez=tr,bw=.006)
+                               ('ind',.644,.743,.117,.061,m['LO'],-1),
+                               ('reverse',.539,.743,.076,.061,m['CH'],-1),
+                               ('tl',.601,.647,.207,.097,m['LT'],-1)]:
+        cpatch(S,name,mat,y,z,w,h,fw,pw=12,nr=36,sub=(.17,.23,.83,.77) if name=='lamp' else None,proud=.013 if fw<0 and h<.15 else .008,bez=tr,bw=.006)
 
 def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6,style=None,cf=1.,cr=None):
     seg=48;c=(cr or min(.08,r*.2))*cf;r0=r*rk;prof=[(r0,-wd/2,0)]      # cf : facteur du rayon d'épaule du pneu, cr : rayon d'épaule absolu (plan coté : épaule plus carrée)
@@ -8608,12 +8639,12 @@ def SPEC(id):
 def SPEC0(id):
     if id=='p9':  # Échappée belle, 205 GTI 1.9 France AM89. Stations depuis le nez, enveloppe provisoire.
         L=3.705
-        return V2(L,1.589,col=(.33,.33,.33),tz=.68,rim='p9',track=(1.384,1.344),tcr=.032,
-         flare=.006,lipw=.012,archx=[(.052,.047),(.046,.023)],exl=.09,exr=.027,
+        return V2(L,1.589,loftL=3.657,loftX=-.003,col=(.074,.081,.087),tz=.68,rim='p9',track=(1.384,1.344),tcr=.032,
+         flare=.006,lipw=.012,archx=[(.052,.047),(.046,.023)],exx=-1.772,exhx=-1.852,exl=.09,exr=.027,
          topx=DS(L,[(0,.48,0),(.016,.54,0),(.06,.57,0),(.07,.701,0),(.085,.729,.03),(.114,.744,.08),(.24,.764,.18),(.65,.816,.4),(1.095,.864,.18),(1.15,.88,.1),(1.67,1.281,.1),(1.76,1.32,.2),(1.93,1.344,.4),(2.42,1.35,.5),(3.045,1.34,.4),(3.24,1.325,.23),(3.307,1.312,.13),(3.34,1.288,.07),(3.57,.907,.02),(3.63,.812,0),(3.66,.57,0),(3.69,.55,0),(L,.47,0)]),
          beltx=DS(L,[(0,.65),(.67,.78),(1.15,.841),(2.4,.869),(3.54,.855),(L,.74)]),
          botx=DS(L,[(0,.224),(.12,.172),(.68,.178),(2.8,.184),(3.38,.19),(L,.235)]),
-         widx=DS(L,[(0,.59),(.035,.697),(.115,.746),(.32,.763),(.68,.771),(1.3,.766),(2.5,.764),(3.102,.765),(3.51,.748),(3.65,.71),(L,.59)]),
+         widx=DS(L,[(0,.59),(.035,.697),(.115,.746),(.32,.763),(.68,.775),(1.3,.766),(2.5,.764),(3.102,.769),(3.51,.748),(3.65,.71),(L,.59)]),
          seamsplit=True,gh0=.014,gh1=.05,rwid=.042,roofw=.816,crown=.024,tuck=.036,shl=.037,dsill=.04,endF=(.009,.97,.008),endR=(.008,.97,.008),hcam=.017,hedge=.022,
          seamsx=DX(L,[1.072,2.38]),sidex=DR(L,[(1.24,2.317),(2.431,3.185)]),screenx=DR(L,[(1.167,1.694),(3.365,3.565)]),
          seatdx=.35,ghx=(L/2-3.565,L/2-1.167),roofx=L/2-2.42,extras=[p9_x])
