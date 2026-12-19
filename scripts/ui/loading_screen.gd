@@ -1,8 +1,7 @@
 class_name LoadingScreen
 extends Control
-## Écran de chargement du jeu web (#ld) : au lancement (« Chargement ») et quand on change
-## d'arène ou de qualité des matériaux. Fond brun en dégradé radial, plaque du jeu,
-## titre, nom de l'arène, barre de progression orange et pourcentage. Disparaît en fondu (0,45 s).
+## Fond de chargement : logo complet au démarrage, aperçu de l’arène pour la préparer
+## ou y jouer, plaque seule pour les réglages. Le titre et la progression restent devant.
 
 ## Écrans de chargement affichés (les champs de texte du navigateur se cachent dessous).
 static var active := 0
@@ -13,7 +12,7 @@ var _bar: Control
 var _fade := -1.0
 
 
-func _init(title: String, sub: String) -> void:
+func _init(title: String, sub: String, startup := false, arena_kind := -1) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := TextureRect.new()
@@ -23,6 +22,7 @@ func _init(title: String, sub: String) -> void:
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
+	var art := _add_art(startup, arena_kind)
 	var c := CenterContainer.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -31,10 +31,11 @@ func _init(title: String, sub: String) -> void:
 	v.custom_minimum_size = Vector2(440, 0)
 	v.add_theme_constant_override("separation", 0)
 	c.add_child(v)
-	var k := UiTheme.brand_plate(165.0)
-	k.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(k)
-	v.add_child(_gap(18))
+	if not art:
+		var k := UiTheme.brand_plate(165.0)
+		k.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(k)
+		v.add_child(_gap(18))
 	var t := UiTheme.label(title.to_upper(), 38, UiTheme.INK, UiTheme.anton_lh(38, 1.1))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
@@ -52,6 +53,38 @@ func _init(title: String, sub: String) -> void:
 	_pct = UiTheme.label("Préparation de la scène…", 14, Color("c9b99c"), UiTheme.system())
 	_pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_pct)
+
+
+## Réutilise les ressources de l’icône et des cartes d’arènes, sans charger toutes les cartes.
+func _add_art(startup: bool, arena_kind: int) -> bool:
+	var path := ""
+	if startup:
+		path = "res://assets/branding/icon.png"
+	elif arena_kind >= 0:
+		path = "res://assets/ui/maps/%s.webp" % Arena.FILES[Arena.valid(arena_kind)]
+	if path.is_empty() or not ResourceLoader.exists(path, "Texture2D"):
+		return false
+	var tex := load(path) as Texture2D
+	if tex == null:
+		return false
+	var art := TextureRect.new()
+	art.name = "LoadingArt"
+	art.texture = tex
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if startup:
+		art.set_anchor(SIDE_LEFT, 0.11)
+		art.set_anchor(SIDE_TOP, 0.11)
+		art.set_anchor(SIDE_RIGHT, 0.89)
+		art.set_anchor(SIDE_BOTTOM, 0.89)
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.modulate.a = 0.38
+	else:
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.modulate.a = 0.42
+	add_child(art)
+	return true
 
 
 static func _gap(h: float) -> Control:

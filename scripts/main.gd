@@ -137,6 +137,7 @@ func _load_prefs() -> void:
 ## matériaux) : titre et nom. Au tout premier lancement : « Chargement » et le nom de l'arène.
 static var load_title := ""
 static var load_name := ""
+static var load_arena_preview := false
 static var _launched := false
 
 var menu: MainMenu
@@ -162,18 +163,21 @@ func _show_menu() -> void:
 	get_viewport().scaling_3d_scale = Quality.res_scale()
 	var title := load_title
 	var sub := load_name
-	if title == "" and not _launched:
+	var startup := title.is_empty() and not _launched
+	var arena_preview := load_arena_preview
+	if startup:
 		title = "Chargement"
 		sub = Arena.TITLES[arena_kind]
 	load_title = ""
 	load_name = ""
+	load_arena_preview = false
 	_launched = true
 	var ld: LoadingScreen = null
 	if title != "":
 		var ll := CanvasLayer.new()
 		ll.layer = 10
 		add_child(ll)
-		ld = LoadingScreen.new(title, sub)
+		ld = LoadingScreen.new(title, sub, startup, arena_kind if arena_preview else -1)
 		ll.add_child(ld)
 		ld.set_progress(0.05)
 		await get_tree().process_frame
@@ -211,9 +215,10 @@ func _show_menu() -> void:
 	menu.night_changed.connect(func() -> void:
 		MainMenu.start_screen = menu.screen
 		get_tree().reload_current_scene())
-	menu.reload_with.connect(func(t: String, n: String) -> void:
+	menu.reload_with.connect(func(t: String, n: String, preview: bool) -> void:
 		load_title = t
 		load_name = n
+		load_arena_preview = preview
 		MainMenu.start_screen = menu.screen
 		get_tree().reload_current_scene())
 	menu.quit_game.connect(func() -> void: get_tree().quit())
@@ -420,7 +425,7 @@ func _start_match() -> void:
 	var ll := CanvasLayer.new()
 	ll.layer = 10
 	add_child(ll)
-	var ld := LoadingScreen.new("Chargement", Arena.TITLES[arena_kind])
+	var ld := LoadingScreen.new("Chargement de la partie", Arena.TITLES[arena_kind], false, arena_kind)
 	ll.add_child(ld)
 	ld.set_progress(0.05)
 	await get_tree().process_frame
