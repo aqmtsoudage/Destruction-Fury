@@ -306,3 +306,11 @@ Codex, PR 117 en brouillon, `feat/classics-golf-1979`, départ `9b51d12`. Dans `
 Photo avant FIA 5731 p. 31, deux optiques au sein de la grille. La perspective ne fixe pas leur profondeur. Les lentilles restent à x = 1 858 mm, 17 mm devant les barrettes. Le dos des bagues passait entre les barrettes à 2,3 mm du fond. Dans g1_x, prolongement vers l’intérieur de x = 1 832,8 à 1 823,2 mm, soit 7,3 mm de recouvrement nominal avec le fond. Diamètre et profondeur de série non validés.
 
 Blender Linux 4.5.18, avant/après gris à cadrage constant, profil cam1 à 400 px/m et rq à 1 200 × 675, 6 échantillons. EXPORT=1 CHECKW=1 sur g1 seul, WHEELCLASH 0 sur 5 objets, 21 621 triangles Standard et 305 056 octets bruts. Pas de modification des jeux, de paquet, de validation XQ ou de mesure de fidélité supplémentaire. Les quatre IoU et toutes les statistiques de courbes restent non validés.
+
+## 19 décembre 2026 — g1 · étude rouge Mars séparée
+
+Codex sur `feat/classics-golf-1979`, départ `745e1b4`, PR 117 en brouillon. Dans `tools/blender/blend_cars.py`, g1_mars et g1_x activent uniquement en rendu Blender avec `G1_MARS=1` un rouge uni estimé (RVB linéaire 0,36 / 0,011 / 0,003, métal 0, vernis 0,44), grain du plastique, vitrages teintés réfléchissants et textures existantes des optiques. Gris conservé par défaut. Aucune écriture dans les jeux.
+
+Cycles CPU 4.5.18, gris et rouge, même lumière et mêmes caméras. Sept PNG par version, q/s/rq à 1 200 × 675, SPP=6, et cam1–4 à 400 px/m, SPP=1. Les quatre canaux alpha comparés entre variantes sont identiques. Les planches de lunette, de face et de finitions, les orthos et les originaux sont hors Git. Les statistiques par rapport au plan restent non validées. La teinte n’est pas calibrée sur échantillon, le reflet du studio masque une partie de la lunette de dos, les vitrages ne montrent pas encore l’habitacle et les roues restent provisoires.
+
+Contrôle Standard local, avec puis sans G1_MARS, 21 621 triangles et WHEELCLASH 0. Métadonnées identiques. Les binaires bruts diffèrent uniquement dans le groupe casque du conducteur. Après tri, mêmes positions, normales, occlusion et triangles. Aucun paquet livré, aucun test Web, Godot, XQ ni Mac. Prochain geste proposé, contrôler la transparence à la jonction des vitres et de la tôle avant de travailler l’intérieur.

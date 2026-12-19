@@ -6865,8 +6865,43 @@ def g1_rear_glass(S,name,mat,outline,lift):
         if len(face)>=3:F.append(tuple(face))
     return mesh_from(name,V,F,[mat],None,True)
 
+def g1_mars(m):
+    """Étude Blender G1_MARS=1 uniquement. Rouge uni estimé en RVB linéaire."""
+    def surface(mat,color,rough):
+        bs=mat.node_tree.nodes.get('Principled BSDF')
+        bs.inputs['Base Color'].default_value=(*color,1)
+        bs.inputs['Roughness'].default_value=rough
+        bs.inputs['Metallic'].default_value=0.
+        return bs
+    paint=surface(m['PA'],(.36,.011,.003),.31)
+    paint.inputs['Specular IOR Level'].default_value=.17
+    paint.inputs['Coat Weight'].default_value=.44
+    paint.inputs['Coat Roughness'].default_value=.09
+    nt=m['PA'].node_tree
+    bump=next(n for n in nt.nodes if n.type=='BUMP')
+    bump.inputs['Distance'].default_value=.00012
+    bump.inputs['Strength'].default_value=.11
+    nt.links.new(bump.outputs['Normal'],paint.inputs['Coat Normal'])
+    surface(m['GL'],(.019,.032,.038),.135)
+    plastic=surface(m['TR'],(.016,.017,.018),.56)
+    nt=m['TR'].node_tree
+    grain=nt.nodes.new('ShaderNodeTexNoise');grain.inputs['Scale'].default_value=720.
+    nt.links.new(nt.nodes.new('ShaderNodeTexCoord').outputs['Object'],grain.inputs['Vector'])
+    relief=nt.nodes.new('ShaderNodeBump')
+    relief.inputs['Distance'].default_value=.00023;relief.inputs['Strength'].default_value=.26
+    nt.links.new(grain.outputs['Fac'],relief.inputs['Height'])
+    nt.links.new(relief.outputs['Normal'],plastic.inputs['Normal'])
+    for k in ('LH','LT'):
+        bs=m[k].node_tree.nodes.get('Principled BSDF')
+        bs.inputs['Emission Strength'].default_value=0.
+        bs.inputs['Coat Weight'].default_value=.55
+        bs.inputs['Roughness'].default_value=.23
+    surface(m['LO'],(.69,.146,.008),.21).inputs['Emission Strength'].default_value=0.
+
 def g1_x(S,m):
     """Type 17, passe de volumes. Les encadrements suivent les surfaces de la coque."""
+    mars=not EXPORT and os.getenv('G1_MARS')=='1'
+    if mars:g1_mars(m)
     trim,glass,dark=m['TR'],m['GL'],m['DK']
     # Les abscisses des vitrages latéraux sont les distances depuis le nez.
     side_glass(S,'doorwin',glass,[(1.295,.923),(1.702,1.294),(2.325,1.309),(2.36,.923)],
@@ -6929,11 +6964,14 @@ def g1_x(S,m):
         y=sd*.563
         # Encastrer la bague dans le fond de calandre en gardant la face à x = 1,858 m.
         ring_tube('bezel',1.829,y,.666,.089,.014,trim,1,40,.029)
-        lens_round('lamp',1.858,y,.666,.087,.015,reflector,1,40)
-        box('indicator',.019,.172,.051,(1.898,sd*.602,.451),reflector,.006)
+        lens_round('lamp',1.858,y,.666,.087,.015,m['LH'] if mars else reflector,1,40)
+        box('indicator',.019,.172,.051,(1.898,sd*.602,.451),m['LO'] if mars else reflector,.006)
         box('tailbase',.058,.319,.157,(-1.813,sd*.55,.678),trim,.015)
         for off,width in [(-.112,.067),(-.012,.12),(.102,.096)]:
-            box('tail',.024,width,.119,(-1.845,sd*(.55+off),.678),reflector if off<-.05 else dark if off<0 else trim,.009)
+            lens=reflector if off<-.05 else dark if off<0 else trim
+            if mars and off>=-.05:lens=m['LT'] if off<0 else m['LO']
+            part=box('tail',.024,width,.119,(-1.845,sd*(.55+off),.678),lens,.009)
+            if mars:boxuv(part)
     # Jupe inférieure et raccord de la sortie au silencieux.
     box('valance',.219,1.418,.139,(-1.687,0,.342),m['PA'],.053)
     box('muffler',.292,.176,.107,(-1.563,.471,.231),dark,.032)
