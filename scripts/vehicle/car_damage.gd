@@ -90,6 +90,7 @@ var _dc := PackedVector4Array()    # centre, rayon
 var _dv := PackedVector4Array()    # poussée, graine
 var _crush := Vector4.ZERO         # recul avant, recul arrière, toit, vrille
 var _crush_g := Vector4.ZERO
+var _roof_front := 100.0  # hors caisse si le raccord n’est pas calibré
 var _crush_h := Vector4.ZERO
 var _roof_x := 0.0
 var _bend := Vector4.ZERO          # châssis fléchi : creux au milieu, banane, nez qui pique, queue qui pique (m)
@@ -837,6 +838,7 @@ func _setup_crush() -> void:
 	_crush_g = Vector4(zf, zr, by, hl)
 	var boxes: Dictionary = _m.get("boxes", {})
 	var gb: Array = boxes.get("glass", [0.0, 0.0, -hl * 0.4, 0.0, 0.0, hl * 0.4])
+	_roof_front = float(_m["zWF"]) if car.type_id in ["cy", "jp"] and _m.get("zWF") != null else hl + 1.0
 	_crush_h = Vector4(_top, float(_m.get("W", _t["W"])) * 0.5, float(gb[2]), float(gb[5]))
 	var truck: bool = _t["cat"] == "truck"
 	_crush_max = Vector2(minf(0.15 if cab else 0.72, (hl - zf) * 0.6), minf(0.68, (zr + hl) * 0.6)) * (0.7 if truck else 1.0)
@@ -894,7 +896,8 @@ func dent(l: Vector3, n: Vector3, depth: float, R: float, ding := false) -> void
 ## sert à déplacer les pièces, phares et accessoires avec la tôle.
 func disp_at(p: Vector3) -> Vector3:
 	# Même transition entre la baie et le pavillon que dans dent_disp.
-	var panel := smoothstep(0.76, 1.0, (p.y - _crush_g.z) / maxf(0.1, _crush_h.x - _crush_g.z)) if _crush.z > 0.0 else 1.0
+	var pane := smoothstep(_roof_front - 0.32, _roof_front, p.z) if _crush.z > 0.0 else 0.0
+	var panel := smoothstep(0.76, 1.0, (p.y - _crush_g.z) / maxf(0.1, _crush_h.x - _crush_g.z)) * (1.0 - pane) if _crush.z > 0.0 else 1.0
 	var d := Vector3.ZERO
 	for i in MAX_DENTS:
 		var c := _dc[i]
@@ -938,8 +941,8 @@ func disp_at(p: Vector3) -> Vector3:
 		var k := clampf((p.y - _crush_g.z) / maxf(0.1, _crush_h.x - _crush_g.z), 0.0, 1.0)
 		k *= smoothstep(_crush_h.z - 0.5, _crush_h.z + 0.1, p.z) * (1.0 - smoothstep(_crush_h.w - 0.1, _crush_h.w + 0.5, p.z))
 		var mid := 1.0 - smoothstep(0.0, _crush_h.y * 0.9, absf(p.x))
-		d.y -= _crush.z * (pow(k, 1.3) + 0.45 * mid * k * k)
-		d.x += _roof_x * k + signf(p.x) * (1.0 - mid) * _crush.z * 0.3 * sin(PI * k)
+		d.y -= _crush.z * lerpf(pow(k, 1.3) + 0.45 * mid * k * k, k, pane)
+		d.x += _roof_x * k + (1.0 - pane) * signf(p.x) * (1.0 - mid) * _crush.z * 0.3 * sin(PI * k)
 	if _crush.w != 0.0:
 		var th := _crush.w * p.z / hl
 		d.x -= (p.y - _crush_g.z) * th
@@ -987,6 +990,7 @@ func _push() -> void:
 		m.set_shader_parameter("crush", _crush)
 		m.set_shader_parameter("crush_g", _crush_g)
 		m.set_shader_parameter("crush_h", _crush_h)
+		m.set_shader_parameter("roof_front", _roof_front)
 		m.set_shader_parameter("roof_x", _roof_x)
 		m.set_shader_parameter("dent_lim", lim)
 		m.set_shader_parameter("bend", _bend)
