@@ -1,6 +1,6 @@
 extends Node
 ## Scène de test des dégâts (Godot) : mêmes chocs aux mêmes endroits que tools/damage_test/web_test.js.
-## godot --path . res://tools/damage_test/damage_test.tscn -- out=/chemin q=0 ids=ht,cy,jp [shocks=avant,gros]
+## godot --path . res://tools/damage_test/damage_test.tscn -- out=/chemin q=0 ids=ht,cy,jp [shocks=avant,gros] [oneframe=1]
 ## Écrit <out>/<id>_q<q>_<n>_<choc>.png (960×600), puis quitte.
 
 const SHOCKS := ["avant", "arriere", "cote", "coin", "tonneau", "gros", "phare", "pc", "retro", "roue", "arrach", "vide"]   # les 6 premiers : scène standard ; les autres, gros plans par élément
@@ -10,6 +10,7 @@ var _ids := ["ht", "cy", "jp"]
 var _sh: Array = SHOCKS.slice(0, 6)
 var _main: Node
 var _cam: Camera3D
+var _one_frame := false   # dessine uniquement les captures, garde les pas du test ; pas une mesure FPS
 var _fps := false           # fps=1 : 8 voitures très abîmées, mesure des images par seconde (rendu logiciel : seule la comparaison avant/après a un sens)
 var _aim := Vector3.ZERO      # point visé (repère de la voiture) par les gros plans
 
@@ -25,9 +26,18 @@ func _ready() -> void:
 			"ids": _ids = Array(kv[1].split(","))
 			"shocks": _sh = Array(kv[1].split(","))
 			"fps": _fps = kv[1] == "1"
+			"oneframe": _one_frame = kv[1] == "1"
+	if _one_frame and _fps:
+		push_error("oneframe incompatible avec fps")
+		get_tree().quit(1)
+		return
+	if _one_frame:
+		RenderingServer.render_loop_enabled = false
 	DirAccess.make_dir_recursive_absolute(_out)
 	SaveGame.load_game()
 	SaveGame.data["quality"] = Quality.preset(_q)
+	print("QUALITE DEMANDEE ", _q, " ACTUELLE ", Quality.level())
+	assert(Quality.level() == _q)
 	Main.no_save = true
 	Main.skip_menu = false
 	Main.arena_kind = 0
@@ -96,10 +106,19 @@ func _run() -> void:
 				_cam.global_position = o + car.global_basis * V[sh]
 				_cam.look_at(o + Vector3(0.0, float(t["ride"]) + float(t["H"]) * 0.5, 0.0))
 			await _frames(4)
+			if _one_frame:
+				RenderingServer.render_loop_enabled = true
+				for frame in 3:
+					await RenderingServer.frame_post_draw
 			var img := get_viewport().get_texture().get_image()
+			var draws := get_viewport().get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+			var primitives := get_viewport().get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
+			if _one_frame:
+				RenderingServer.render_loop_enabled = false
 			var n := SHOCKS.find(sh)
-			img.save_png("%s/%s_q%d_%d_%s.png" % [_out, id, _q, n, sh])
-			print("ok ", id, " ", _q, " ", sh)
+			var saved := img.save_png("%s/%s_q%d_%d_%s.png" % [_out, id, _q, n, sh])
+			assert(saved == OK)
+			print("ok ", id, " ", _q, " ", sh, " draws=", draws, " primitives=", primitives)
 	get_tree().quit()
 
 
