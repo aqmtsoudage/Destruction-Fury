@@ -1763,6 +1763,8 @@ float chh(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*
 float chn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(chh(i),chh(i+vec3(1.,0.,0.)),f.x),mix(chh(i+vec3(0.,1.,0.)),chh(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(chh(i+vec3(0.,0.,1.)),chh(i+vec3(1.,0.,1.)),f.x),mix(chh(i+vec3(0.,1.,1.)),chh(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
 float chr(vec3 p){return 1.-abs(2.*chn(p)-1.);}
 vec3 chDisp(vec3 p,inout float dm,inout float cr){vec3 d=vec3(0.);float hl=max(uTw.z,.5);
+ // En tonneau, réserver les bosses locales du dessus au pavillon. La baie suit le cadre.
+ float panel=uCr.z>0.?smoothstep(.76,1.,(p.y-uCg.z)/max(.1,uCh.x-uCg.z)):1.;
  for(int i=0;i<24;i++){if(float(i)>=uDn)break;vec4 c=uDC[i],v=uDV[i];vec3 q=p-c.xyz;float a=length(v.xyz),R=c.w;vec3 vn=v.xyz/max(a,1e-4),an=abs(vn);
   float sw=smoothstep(.2,.7,an.x),sz=smoothstep(.5,.85,an.z);
   q.y*=mix(1.35,.9,sw);q.x*=mix(1.,mix(.72,.5,smoothstep(.6,1.2,R)),an.z);q.z*=mix(1.,mix(.72,.36,smoothstep(.5,1.1,R)),sw);
@@ -1775,7 +1777,7 @@ vec3 chDisp(vec3 p,inout float dm,inout float cr){vec3 d=vec3(0.);float hl=max(u
    float ph=(dot(q,th)+abs(dot(q,tl))*.9)*uDW.x*.62+v.w,ch=1.-abs(2.*fract(ph)-1.);
    wr=(ch-.5)*.95+(chr(qq)-.5)*.3;if(uDW.z>.5)wr+=(chr(qq*2.3+3.7)-.5)*.4;wr*=uDW.y;
    wr+=((chn(qq*.6+9.)-.5)*.35+(chr(qq*1.9+9.)-.5)*.45)*uDW.y*f*(1.-ring);}
-  d+=v.xyz*f+vn*(min(a,.3)*(.7*wr*(ring+.25*f)-rim*(.18+.1*chn(u*5.+v.w))));
+  d+=(v.xyz*f+vn*(min(a,.3)*(.7*wr*(ring+.25*f)-rim*(.18+.1*chn(u*5.+v.w)))))*(vn.y<-.9?panel:1.);
   float sp=s*(1.+.5*max(sw,sz)*smoothstep(.45,1.,R));
   dm+=(a+.04*(1.-exp(-a*40.)))*(1.-smoothstep(.5,1.25,sp))*3.2;cr+=a*(ring*5.+f*2.5);}
  if(uCr.x>0.&&p.z>uCg.x){float k=uCr.x,rg=chn(vec3(p.x*2.4,p.y*2.4,1.7))-.5,t=clamp((p.z-uCg.x)/(hl-uCg.x),0.,1.),tt=clamp(t*(1.+.3*rg),0.,1.),fold=(1.-abs(2.*tt-.9)/1.1)*smoothstep(0.,.12,tt),top=smoothstep(uCg.z-.2,uCg.z+.02,p.y),sd=smoothstep(uCh.y*.55,uCh.y*.92,abs(p.x));
@@ -1787,8 +1789,8 @@ vec3 chDisp(vec3 p,inout float dm,inout float cr){vec3 d=vec3(0.);float hl=max(u
   if(uDW.y>0.){float pl=abs(fract(tt*3.2+.35*rg+p.x*.4+.5)-.5)*2.;d.y+=k*.16*(pl-.5)*fold*top*uDW.y;d.z-=k*.05*(pl-.5)*fold*uDW.y;vec3 qc=vec3(p.x,p.y,tt*3.)*uDW.x*.9;d.z-=k*.07*(chr(qc+14.)-.5)*sin(3.1416*tt)*uDW.y;d.y+=k*.04*(chr(qc*1.9+18.)-.5)*sin(3.1416*tt)*uDW.y*uDW.z;}
   dm+=k*t*1.5;cr+=k*sin(3.1416*tt)*4.;}
  if(uCr.z>0.&&p.y>uCg.z){float k=clamp((p.y-uCg.z)/max(.1,uCh.x-uCg.z),0.,1.);k*=smoothstep(uCh.z-.5,uCh.z+.1,p.z)*(1.-smoothstep(uCh.w-.1,uCh.w+.5,p.z));float mid=1.-smoothstep(0.,uCh.y*.9,abs(p.x));
-  d.y-=uCr.z*(pow(k,1.3)+.45*mid*k*k);d.x+=uRx*k+sign(p.x)*uCr.z*.3*sin(3.1416*k)*(.7+.6*chn(vec3(p.z*2.,1.1,6.4)));
-  if(uDW.y>0.){float rw=chr(vec3(p.x*1.6,p.z*uDW.x*.8,2.))-.5;rw+=(chr(vec3(p.x*uDW.x*.9,p.z*1.3,5.))-.5)*.6;d.y+=uCr.z*.3*rw*k*uDW.y;}
+  d.y-=uCr.z*(pow(k,1.3)+.45*mid*k*k);d.x+=uRx*k+sign(p.x)*(1.-mid)*uCr.z*.3*sin(3.1416*k)*(.7+.6*chn(vec3(p.z*2.,1.1,6.4)));
+  if(uDW.y>0.){float rw=chr(vec3(p.x*1.6,p.z*uDW.x*.8,2.))-.5;rw+=(chr(vec3(p.x*uDW.x*.9,p.z*1.3,5.))-.5)*.6;d.y+=uCr.z*.3*rw*k*uDW.y*panel;}
   dm+=uCr.z*k*1.2;cr+=uCr.z*k*3.5;}
  if(uTw.x!=0.){float th=uTw.x*p.z/hl;d.x-=(p.y-uTw.y)*th;d.y+=p.x*th;}
  if(dot(uBnd,uBnd)>0.){float zn=clamp(p.z/hl,-1.,1.),zp=max(zn,0.),zm=max(-zn,0.);d.y+=uBnd.x*(1.-zn*zn)-uBnd.z*zp*zp-uBnd.w*zm*zm;d.x+=uBnd.y*(1.-zn*zn);}
@@ -2667,14 +2669,15 @@ class Car{
   this.dent(lx,py,lz,nx,0,nz,depth*lerp(1,1.3,sz),R);this.dings(lx,py,lz,nx,nz,depth*lerp(1,1.3,sz),Math.min(R,1.2),dg)}
  crushStep(){const f=(z,m)=>Math.pow(clamp((Math.max(this.zd[z],this.zv[z])*1.35-3)/90,0,1),.75)*m,C=this.cru;let ch=false;const a=f(0,this.cMax[0]),b=f(1,this.cMax[1]);if(a>C[0]){C[0]=a;ch=true}if(b>C[1]){C[1]=b;ch=true}if(ch)this.chDirty=true}
  dispAt(x,y,z){const C=this.ch,hl=this.chHl,d=[0,0,0],dc=this.dC,dv=this.dV,ss=(a,b,t)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t)};
+  const panel=this.cru[2]>0?ss(.76,1,(y-this.cg[2])/Math.max(.1,this.chH[0]-this.cg[2])):1;
   for(let i=0;i<24;i++){const R=dc[i*4+3];if(R<=0)continue;const vx=dv[i*4],vy=dv[i*4+1],vz=dv[i*4+2],a=Math.hypot(vx,vy,vz),ax=Math.abs(vx)/Math.max(a,1e-4),az=Math.abs(vz)/Math.max(a,1e-4);
    let qx=x-dc[i*4],qy=y-dc[i*4+1],qz=z-dc[i*4+2];const sw=ss(.2,.7,ax),sz=ss(.5,.85,az);qy*=lerp(1.35,.9,sw);qx*=lerp(1,lerp(.72,.5,ss(.6,1.2,R)),az);qz*=lerp(1,lerp(.72,.36,ss(.5,1.1,R)),sw);
    const r=Math.hypot(qx,qy,qz);if(r>R*1.4)continue;const ux=qx/Math.max(r,1e-4),uy=qy/Math.max(r,1e-4),uz=qz/Math.max(r,1e-4),w=dv[i*4+3],lob=1+.17*Math.sin((ux*2.9+uy*1.7+uz*3.3)*2.2+w)+.1*Math.sin((-ux*1.3+uy*3.1+uz*2.1)*2.9+w*1.7),sr=r/(R*lob);
-   let f=1-ss(.58,.95,sr);f=lerp(f,Math.pow(1-Math.min(sr,1),1.5),Math.max(sw,sz)*ss(.45,1,R)*.4);d[0]+=vx*f;d[1]+=vy*f;d[2]+=vz*f}
+   let f=1-ss(.58,.95,sr);f=lerp(f,Math.pow(1-Math.min(sr,1),1.5),Math.max(sw,sz)*ss(.45,1,R)*.4);if(vy<-.9*a)f*=panel;d[0]+=vx*f;d[1]+=vy*f;d[2]+=vz*f}
   const K=this.cru,g=this.cg,H=this.chH;
   if(K[0]>0&&z>g[0]){const t=clamp((z-g[0])/(hl-g[0]),0,1),top=ss(g[2]-.2,g[2]+.02,y),fold=(1-Math.abs(2*t-.9)/1.1)*ss(0,.12,t);d[2]-=K[0]*t;d[1]+=K[0]*.45*fold*top*.8;d[0]+=Math.sign(x)*K[0]*.28*Math.sin(Math.PI*t)*ss(H[1]*.55,H[1]*.92,Math.abs(x))*1.05}
   if(K[1]>0&&z<g[1]){const t=clamp((g[1]-z)/(hl+g[1]),0,1),top=ss(g[2]-.2,g[2]+.02,y),fold=(1-Math.abs(2*t-.9)/1.1)*ss(0,.12,t);d[2]+=K[1]*t;d[1]+=K[1]*.4*fold*top*.8;d[0]+=Math.sign(x)*K[1]*.26*Math.sin(Math.PI*t)*ss(H[1]*.55,H[1]*.92,Math.abs(x))*1.05}
-  if(K[2]>0&&y>g[2]){let k=clamp((y-g[2])/Math.max(.1,H[0]-g[2]),0,1);k*=ss(H[2]-.5,H[2]+.1,z)*(1-ss(H[3]-.1,H[3]+.5,z));const mid=1-ss(0,H[1]*.9,Math.abs(x));d[1]-=K[2]*(Math.pow(k,1.3)+.45*mid*k*k);d[0]+=this.roofX*k+Math.sign(x)*K[2]*.3*Math.sin(Math.PI*k)}
+  if(K[2]>0&&y>g[2]){let k=clamp((y-g[2])/Math.max(.1,H[0]-g[2]),0,1);k*=ss(H[2]-.5,H[2]+.1,z)*(1-ss(H[3]-.1,H[3]+.5,z));const mid=1-ss(0,H[1]*.9,Math.abs(x));d[1]-=K[2]*(Math.pow(k,1.3)+.45*mid*k*k);d[0]+=this.roofX*k+Math.sign(x)*(1-mid)*K[2]*.3*Math.sin(Math.PI*k)}
   if(C.tw){const th=C.tw*z/hl;d[0]-=(y-this.chYc)*th;d[1]+=x*th}
   const b=C.b;if(b[0]||b[1]||b[2]||b[3]){const zn=clamp(z/hl,-1,1),zp=Math.max(zn,0),zm=Math.max(-zn,0);d[1]+=b[0]*(1-zn*zn)-b[2]*zp*zp-b[3]*zm*zm;d[0]+=b[1]*(1-zn*zn)}
   const L=this.dLim;return[clamp(d[0],-L[0],L[0]),clamp(d[1],-L[1],L[1]),clamp(d[2],-L[2],L[2])]}
