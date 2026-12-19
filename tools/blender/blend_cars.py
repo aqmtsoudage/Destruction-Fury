@@ -918,6 +918,7 @@ def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6,style=None,cf=1.,cr=None):
         p.use_smooth=True
         for li in p.loop_indices:uvl.data[li].uv=UV[me.loops[li].vertex_index]
     o=link(bpy.data.objects.new('tyre',me));me.materials.append(TM)
+    if style=='e3':return rim_e3(x,y,r,wd,side,r0,dark)
     if style=='r32':return rim_r32(x,y,r,wd,side,r0,dark)
     if style=='ji':return rim_ji(x,y,r,wd,side,r0,dark)
     if style=='cay':return rim_cay(x,y,r,wd,side,r0,dark)
@@ -8527,20 +8528,48 @@ GAME['e3']=dict(wb=2.562,cgF=1-1.4025/2.562,wr=.303,ww=.205)
 RK['e3']=.63
 EXH['e3']=('x',-2.18,.49,.225)
 
+def rim_e3(x,y,r,wd,side,r0,dark):
+    """Jante treillis de studio. Les deux moteurs montent leurs roues séparément."""
+    alu=M('alloy',(.57,.59,.61),.78,.28)
+    yf=y+side*(wd/2-.014)
+    lathe('rim',[(r0,-side*.12),(r0,side*.008),(.185,side*.012),(.177,side*.009),(.164,-side*.014)],alu,(x,yf,r),'y',48)
+    cyl('disc',.17,.03,(x,yf-side*.056,r),(math.pi/2,0,0),dark,40)
+    for i in range(16):
+        a=i*math.pi/8
+        def point(rad,da,dy):return (x+rad*math.cos(a+da),yf+dy*side,r+rad*math.sin(a+da))
+        for j in (-1,1):
+            rod('spoke',point(.063,0,0),point(.17,j*.44,-.016),.0055,alu,6)
+        cyl('bolt',.004,.009,point(.179,0,.006),(math.pi/2,0,0),dark,8)
+    cyl('hub',.074,.039,(x,yf-side*.012,r),(math.pi/2,0,0),alu,32,.005)
+    cyl('hub',.044,.016,(x,yf+side*.009,r),(math.pi/2,0,0),alu,6,.003)
+
 def e3_x(S,m):
     p,t,d,c=[m[k] for k in ('PA','TR','DK','CH')]
+    # La teinte unie ne nécessite pas de paillettes métalliques.
+    bs=p.node_tree.nodes['Principled BSDF'].inputs
+    bs['Metallic'].default_value=0.
+    bs['Roughness'].default_value=.22
+    p.node_tree.links.remove(bs['Normal'].links[0])
     # Les deux écrans sont intégrés à la coque. Joint de custode avec retour inférieur.
-    for pts in ([(1.39,.894),(1.90,1.291),(2.47,1.299),(2.47,.90)],
-                [(2.55,.90),(2.55,1.299),(2.96,1.286),(3.29,1.025),(3.28,.97),(3.20,.91)]):
+    for pts in ([(1.39,.894),(1.90,1.291),(2.47,1.299),(2.47,.883)],
+                [(2.55,.886),(2.55,1.299),(2.96,1.286),(3.23,1.063),(3.23,.977),(3.15,.887)]):
         seam_side(S,pts,.025,t,True,.006)
     seam_side(S,[(1.31,.865),(1.29,.74),(1.29,.283),(1.34,.245),(2.50,.245),(2.53,.32),(2.53,.90)],.006,t)
-    seam_side(S,[(.12,.692),(1.3,.73),(2.6,.75),(4.23,.77)],.005,t)
-    seam_side(S,[(1.15,.473),(2.94,.488)],.038,t)
+    seam_side(S,[(.12,.692),(1.3,.73),(2.6,.75),(4.23,.77)],.009,p,.006)
+    seam_side(S,[(1.15,.473),(2.94,.488)],.026,p,.009)
     seam_top(S,[(.122,.67),(1.25,.693),(1.29,.56),(1.29,0)],.006,t)
     seam_top(S,[(.16,.22),(.94,.32),(1.28,.40)],.004,p,.006)
     seam_top(S,[(3.7,0),(3.7,.645),(4.22,.68)],.006,t)
     handles_all(S,m,[-.17],.769,t)
-    mirrors_all(S,m,.68,.952,p,.88,.025)
+    for sd in (-1,1):
+        # Le pied du rétroviseur suit la coque à l'arrachement, pas le bras du pilote.
+        mirror_unit(S,m,.68,.728,.952,sd,p,.94,.037)[2].name='mir'
+    seam_side(S,[(3.802,.623),(3.98,.623),(3.98,.748),(3.802,.748)],.004,t,True,sides=(-1,))
+    for dx in (1.348,1.357,1.366,3.546,3.556):
+        seam_top(S,[(dx,0),(dx,.59)],.011,t,.005)
+    for i in range(13):
+        seam_top(S,[(1.188,.255+i*.022),(1.258,.255+i*.022)],.009,t)
+    mm_(m)
     wipers(S,m,span=.48)
     # Boucliers enveloppants, jonc noir et lèvre inférieure.
     for s in (-1,1):
@@ -8561,6 +8590,8 @@ def e3_x(S,m):
     box('bumper',.02,.68,.118,(2.123,0,.303),t,.008)
     for i in range(4):box('bumper',.022,.674,.009,(2.134,0,.26+i*.027),d,.002)
     for j in (-1,1):
+        # Gorge du bas de caisse et décrochement avant le passage de roue.
+        box('sill',1.83,.061,.042,(.12,j*.79,.25),p,.011,(j*.42,0,0))
         box('sill',1.88,.074,.096,(.121,j*.783,.206),p,.016)
         box('sill',1.88,.08,.019,(.121,j*.783,.169),t,.005)
         # Entourages jumelés et quatre paraboles indépendantes.
@@ -8577,23 +8608,24 @@ def e3_x(S,m):
             box('bumper',.025,w,h,(x+.006,j*y,z),mat,.006)
         # Feu bicolore avec marche arrière et nervures de lentille.
         box('housing',.052,.459,.187,(-2.082,j*.537,.674),t,.016)
-        box('tl',.022,.431,.078,(-2.107,j*.537,.635),m['LT'],.006)
+        planuv(box('tl',.022,.431,.078,(-2.107,j*.537,.635),m['LT'],.006))
         for y,w,mat in [(.399,.15,m['LT']),(.523,.09,c),(.665,.18,m['LO'])]:
-            box('tl',.022,w,.066,(-2.107,j*y,.713),mat,.005)
+            planuv(box('tl',.022,w,.066,(-2.107,j*y,.713),mat,.005))
         for y in (.475,.57,.672):
             box('housing',.006,.004,.15,(-2.119,j*y,.67),t,.001)
         box('spoiler',.19,.056,.124,(-1.996,j*.634,1.008),p,.016,(0,-.32,0))
         exhaust(-2.078,.49+j*.036,.223,.032,.099,c,d)
     box('spoiler',.205,1.334,.049,(-2.02,0,1.074),p,.016,(0,.12,0))
     box('recess',.044,.607,.172,(-2.081,0,.668),t,.014)
-    plate(S,'recess',-2.108,0,.67,-1,.49,.104,c,t)
-    plate(S,'bumper',2.163,0,.467,1,.49,.104,c,t)
+    plate(S,'recess',-2.108,0,.67,-1,.49,.104,m['PL'],t)
+    plate(S,'bumper',2.168,0,.467,1,.49,.104,m['PL'],t)
+    box('bumpr',.018,.182,.065,(-2.118,-.47,.335),t,.01)
     box('bumpr',.02,.16,.048,(-2.122,-.47,.335),m['LT'],.007)
 
 def SPEC0(id):
     if id=='e3':
         L=4.345
-        return V2(L,1.68,col=(.32,.32,.32),tz=.675,track=(1.412,1.425),seatdx=.18,
+        return V2(L,1.68,col=(.54,.012,.008),rim='e3',tz=.675,track=(1.412,1.425),seatdx=.18,
          loftL=L-.21,flare=.006,lipw=.014,archx=[(.044,.045),(.04,.033)],
          topx=DS(L,[(.105,.742,0),(.16,.76,.038),(.64,.832,.42),(1.24,.90,.09),(1.31,.919,.046),
            (1.87,1.331,.14),(1.97,1.356,.22),(2.45,1.37,.55),(2.93,1.351,.18),(3.045,1.314,.12),
