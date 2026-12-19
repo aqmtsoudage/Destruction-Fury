@@ -6,12 +6,17 @@ Depuis la racine du dépôt, placer dans FURY_CHECK_DIR (défaut /tmp/furycheck)
 Usage : python3 tools/test_web_browser.py new 0 full (Low mobile simulé) ;
 python3 tools/test_web_browser.py new 3 (xHigh bureau, chargement seul) ;
 python3 tools/test_web_browser.py old 0 full (baseline).
+Option FURY_LOOP_ONE_FRAME=1 (new) : conserve le chargement, le préchauffage et la simulation,
+omet seulement les rendus intermédiaires de la boucle, dessine réellement la première image active.
+Contrôle fonctionnel, pas un test FPS ni une mesure comparative du temps de démarrage.
 """
 import http.server, threading, time, sys, json
 from pathlib import Path
 import os
 from playwright.sync_api import sync_playwright
 root=Path.cwd()/'docs'; tmp=Path(os.environ.get('FURY_CHECK_DIR','/tmp/furycheck')); baseline=tmp/'baseline'; mode=sys.argv[1]; q=int(sys.argv[2]); old=mode=='old'; full=len(sys.argv)>3 and sys.argv[3]=='full'
+one_frame=os.environ.get('FURY_LOOP_ONE_FRAME')=='1'
+assert not (old and one_frame), 'Option réservée à la page avec LOD des pneus'
 class H(http.server.SimpleHTTPRequestHandler):
  def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(root),**kwargs)
  def log_message(self,*a):pass
@@ -21,6 +26,10 @@ class H(http.server.SimpleHTTPRequestHandler):
    data=((baseline/'index.html') if old else (root/'index.html')).read_text(); anchor='async function preload(){await VEHP;'; assert anchor in data
    # Observability only: after the original loader promise, before existing preheat.
    data=data.replace(anchor,"async function preload(){await VEHP;window.__packstatus={ids:Object.keys(VEH||{}).sort(),bytes:[...new Set(Object.values(VEH||{}).map(v=>v.buf))].reduce((a,v)=>a+v.byteLength,0),xq:XQ,mob:MOB,loaded:performance.now()};")
+   if one_frame:
+    anchor='for(const c of cars)wheelLod(c,camera);renderer.render(scene,camera);'
+    assert anchor in data
+    data=data.replace(anchor, "for(const c of cars)wheelLod(c,camera);if(state==='play'&&!window.__oneFrame){renderer.render(scene,camera);window.__oneFrame=true;}",1)
    b=data.encode();self.send_response(200);self.send_header('Content-Type','text/html');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b);return
   if old and path in ('/veh/cars.json','/veh/cars_xq.json'):
    b=(baseline/Path(path).name).read_bytes();self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b);return
@@ -49,7 +58,9 @@ with sync_playwright() as pp:
   page.locator('#go').click(timeout=60000)
   page.wait_for_function("window.__derby && ['count','play'].includes(window.__derby.state) && window.__derby.cars.length>=2",timeout=180000)
   print('course',page.evaluate('({ state:window.__derby.state, cars:window.__derby.cars.length, player:window.__derby.player?.T?.id})'), 'wall',round(time.monotonic()-t,2),flush=True)
-  page.wait_for_function("window.__derby.state==='play'",timeout=180000)
+  page.wait_for_function("window.__derby.state==='play'"+(" && window.__oneFrame" if one_frame else ""),timeout=180000)
+  if one_frame:
+   page.keyboard.down('ArrowUp');page.wait_for_timeout(1200);page.keyboard.up('ArrowUp')
   page.screenshot(path=str(tmp/f'{mode}-q{q}-race.png'),timeout=30000)
   print('jeu actif',page.evaluate('({state:window.__derby.state,cars:window.__derby.cars.length,simT:window.__derby.simT})'),'errors',errors,'warnings',warnings,flush=True)
   assert not errors and page.evaluate('window.__derby.player.T.id')=='rc'
