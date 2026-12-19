@@ -6832,6 +6832,39 @@ def cy_x(S,m):
         for yy in(.53,.65):
             xs=surf(S,sd*yy,.372,-1)
             if xs is not None:tip_trap(xs+.08,sd*yy,.372,.092,.062,.09,m['CH'])   # sorties dans la cuvette
+def g1_rear_glass(S,name,mat,outline,lift):
+    """Découper le contour convexe de la lunette dans une copie de la surface du hayon.
+    Conserver les diagonales de la tôle pour éviter les traversées au pied de la baie."""
+    body=S['body'].data
+    body.calc_loop_triangles()
+    edges=list(zip(outline,outline[1:]+outline[:1]))
+    xmin,xmax=min(x for x,y in outline),max(x for x,y in outline)
+    V=[];F=[];index={}
+    for tri in body.loop_triangles:
+        if tri.normal.z<=0:continue
+        poly=[body.vertices[i].co.copy() for i in tri.vertices]
+        if min(p.z for p in poly)<.8 or min(p.x for p in poly)>xmax or max(p.x for p in poly)<xmin:continue
+        for a,b in edges:
+            def dist(p):return (b[0]-a[0])*(p.y-a[1])-(b[1]-a[1])*(p.x-a[0])
+            clipped=[]
+            prev=poly[-1];u=dist(prev)
+            for p in poly:
+                v=dist(p)
+                if (u<0)!=(v<0):clipped.append(prev.lerp(p,u/(u-v)))
+                if v>=0:clipped.append(p)
+                prev,u=p,v
+            poly=clipped
+            if len(poly)<3:break
+        if len(poly)<3:continue
+        face=[]
+        for p in poly:
+            key=tuple(round(c,6) for c in p)
+            if key not in index:
+                index[key]=len(V);V.append((p.x,p.y,p.z+lift))
+            if index[key] not in face:face.append(index[key])
+        if len(face)>=3:F.append(tuple(face))
+    return mesh_from(name,V,F,[mat],None,True)
+
 def g1_x(S,m):
     """Type 17, passe de volumes. Les encadrements suivent les surfaces de la coque."""
     trim,glass,dark=m['TR'],m['GL'],m['DK']
@@ -6845,7 +6878,11 @@ def g1_x(S,m):
             x0,x1=S['L']/2-d0+edge,S['L']/2-d1-edge
             a,b=w0+edge,w1+edge
             P=rpoly([(x0,-a),(x0,a),(x1,b),(x1,-b)],.035)
-            wspatch(S,name+('seal' if edge else ''),mat,P,lambda x,y:rtop(S,x,y),lift,.04 if EXPORT and not XQX else .022)
+            part=name+('seal' if edge else '')
+            if name=='rearwin':
+                g1_rear_glass(S,part,mat,P,.0008 if edge else .0016)
+            else:
+                wspatch(S,part,mat,P,lambda x,y:rtop(S,x,y),lift,.04 if EXPORT and not XQX else .022)
     cseam_side(S,[(1.17,.92),(1.195,.336),(1.23,.312),(2.375,.312),(2.42,.352),(2.397,.905),(2.359,1.35)],.006,off=.006,step=.01)
     cseam_top(S,[(.121,0),(.125,.59),(.15,.633),(1.02,.669),(1.055,.61),(1.055,0)],.006)
     cseam_top(S,[(3.036,0),(3.036,.566),(3.683,.673)],.006,off=.006,step=.009)
@@ -6890,7 +6927,8 @@ def g1_x(S,m):
         box('surround',.009,1.409,.009,(1.843,0,.666+sd*.099),m['PA'],.002)
         box('surround',.009,.009,.194,(1.843,sd*.701,.666),m['PA'],.002)
         y=sd*.563
-        ring_tube('bezel',1.837,y,.666,.089,.014,trim,1,40,.021)
+        # Encastrer la bague dans le fond de calandre en gardant la face à x = 1,858 m.
+        ring_tube('bezel',1.829,y,.666,.089,.014,trim,1,40,.029)
         lens_round('lamp',1.858,y,.666,.087,.015,reflector,1,40)
         box('indicator',.019,.172,.051,(1.898,sd*.602,.451),reflector,.006)
         box('tailbase',.058,.319,.157,(-1.813,sd*.55,.678),trim,.015)
