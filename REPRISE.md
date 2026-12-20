@@ -1,3 +1,3 @@
 # La Baronne · w2
-Branche feat/classics-mercedes-190e-evo2. Dernier jalon métier 0c26400ef0320620518444652bc7538104b6fab1. Voir guides/w2.md et log.md.
-Prochaine action — Appliquer DB 199, exporter uniquement w2 et rejouer le test de malle dans les deux moteurs.
+Branche feat/classics-mercedes-190e-evo2. Dernier jalon métier 964071e8822dae5269f4ff6f5857ef665eacf03d. Voir guides/w2.md et log.md.
+Prochaine action — Assembler les originaux Cycles dans la planche téléphone et vérifier le ZIP de contrôles.
