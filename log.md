@@ -305,3 +305,7 @@ Depuis 73a2235. REPRISE.md consigne le SHA source et les empreintes des trois fi
 Depuis 081dc17, PR #122. Les bords des deux baies présentaient des pincements dans les raccords de montant. Dans tools/blender/blend_cars.py, Hull.half utilise désormais pour e3 les demi-largeurs définies par e3_bay_edge pour placer le bord du verre et le cadre sur la même section. e3_bay_seals remplace les bandes transversales par un joint conforme sur chaque baie. Les deux côtés descendent du même profil. Les joints de porte et de custode sont conservés.
 
 IoU face 92,75 %, dos 93,72 %, profil 97,31 %, dessus 98,13 % sur les mêmes masques. Absence d’inversion vérifiée sur 301 sections par baie et par qualité. Comparaison numérique des 27 groupes d’optiques et de pièces détachables avec le jalon précédent, triangles et pivots identiques. Standard 28 148 triangles et xHigh 142 332, WHEELCLASH 0 à chaque qualité, contrôle complémentaire de 155 objets. Exports isolés et chargement vérifié sous Chromium 156 et Godot 4.7.2. Les essais en jeu attendent le socle Classics.
+
+## 20 décembre 2026 · La Bavaroise e3 · Gros plans des montants
+
+Source 396dfee. Planche JPEG de 1 440 × 1 610 relue et ZIP contrôlé avec unzip -tq. Les gros plans comparent la géométrie à caméra et lumière constantes. Le pare-brise de face passe de 8,9 à 6,6 mm d’écart moyen indicatif au tracé. Le bord du verre du montant C en profil reste à environ 21 mm selon ce plan peu défini. Les fichiers, les SHA et les limites sont consignés dans REPRISE.md.

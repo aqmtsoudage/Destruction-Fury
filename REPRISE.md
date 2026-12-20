@@ -1,5 +1,12 @@
 # e3 · feat/classics-bmw-m3-e30
 
+## État livré · Quatre montants
+
+Source 396dfee, reprise des montants A et C des deux côtés. Planche de gros plans relue et archive contrôlée. Les quatre scores de silhouette restent stables. Géométrie et pivots des 27 groupes d’optique et de pièces détachables identiques à 081dc17. Voir plus bas pour le parcours de raccordement.
+
+- La-Bavaroise-quatre-montants.jpg, SHA-256 efb92591f20371409d64f3945c0e13a485a3000070088cf234dddc3e4cbe0a01.
+- Controles-e3-montants.zip, SHA-256 567dce663d859ed0845b080b3f33e3c10694c02cc72a5768d95052c87b451356. Rendus avant/après, relevés, vérification hors baies et quatre paquets isolés.
+
 ## État livré · Recouvrement et baies recalées
 
 Source 73a2235b326cbe91219d238cddf3373d0c47251d, PR brouillon #122. Les données de la passe précédente sont conservées ci-dessous. Profil 97,30 %, dessus 98,13 %, face 92,75 %, dos 93,72 %. Contrôle des douze courbes et des centres des optiques. Voir guides/e3.md pour la méthode et les écarts du plan.
