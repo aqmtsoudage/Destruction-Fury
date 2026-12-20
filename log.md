@@ -246,3 +246,7 @@ Codex · `fix/baie-cy` · base `1817b1e` après #113. Godot et Web, uniquement c
 ## ec · Références de La Tornade
 
 Fiche Ford dans FIA 5466, choix de cotes et limites dans REPRISE.md. Base sans catégorie Classics.
+
+## ec · Coque grise et aileron
+
+Contrôle des volumes et reprise des faces avec les pages 32 et 34. Standard gris 18 426 triangles, WHEELCLASH 0. Mesures du plan indisponibles.

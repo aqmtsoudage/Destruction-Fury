@@ -918,6 +918,7 @@ def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6,style=None,cf=1.,cr=None):
         p.use_smooth=True
         for li in p.loop_indices:uvl.data[li].uv=UV[me.loops[li].vertex_index]
     o=link(bpy.data.objects.new('tyre',me));me.materials.append(TM)
+    if style=='ec':return rim_ec(x,y,r,wd,side,r0,dark)
     if style=='r32':return rim_r32(x,y,r,wd,side,r0,dark)
     if style=='ji':return rim_ji(x,y,r,wd,side,r0,dark)
     if style=='cay':return rim_cay(x,y,r,wd,side,r0,dark)
@@ -8522,7 +8523,129 @@ def SPEC(id):
     S['screens']=[(uc(a),uc(b)) for a,b in S['screenx']];S['side']=[(uc(a),uc(b)) for a,b in S['sidex']];S['seams']=[uc(x) for x in sorted(S.get('seamsm',S['seamsx']))]   # seamsm : lignes d'ouvrants du jeu quand elles diffèrent des rainures modelées (seamsx)
     S['gh']=(uc(S['ghx'][0]),uc(S['ghx'][1]))
     return S
+# La Tornade, routière 1993. Stations en mètres depuis le nez (FIA 5466 p. 2).
+GAME['ec']=dict(wb=2.551,cgF=1.2525/2.551,wr=.3045,ww=.225)
+RK['ec']=.668
+EXH['ec']=('r',.49,.216,1)
+
+def rim_ec(x,y,r,wd,side,r0,dark):
+    alloy=M('alloyec',(.58,.59,.61),.65,.3)
+    yf=y+side*(wd/2-.022)
+    axis=(math.pi/2,0,0)
+    cyl('barrel',r0,wd*.6,(x,y,r),axis,dark,48)
+    lathe('rimlip',[(r0*.90,0),(r0,0),(r0,-side*.035),(r0*.9,-side*.035),
+        (r0*.9,0)],alloy,(x,yf,r),'y',48)
+    for a in np.arange(5)*2*math.pi/5:
+        outline=[(x+u*math.cos(a)+v*math.sin(a),r+v*math.cos(a)-u*math.sin(a))
+                 for u,v in [(-.041,.033),(-.029,.13),(-.048,.19),(.048,.19),(.029,.13),(.041,.033)]]
+        spoke=prism_y('spoke',outline,yf-side*.034,yf,alloy)
+        bevel=spoke.modifiers.new('edge','BEVEL')
+        bevel.width=.009
+        bevel.segments=3
+    cyl('hub',.074,.042,(x,yf-side*.012,r),axis,alloy,40,.009)
+    for a in np.arange(4)*math.pi/2:
+        cyl('bolt',.009,.008,(x+.054*math.sin(a),yf+side*.01,r+.054*math.cos(a)),axis,dark,12)
+
+def ec_seals(body,mat):
+    # Suivre les frontières exactes du matériau verre sur les quatre baies.
+    border=set()
+    for p in body.data.polygons:
+        if p.material_index==1:border.symmetric_difference_update(p.edge_keys)
+    verts=body.data.vertices
+    points=[]
+    faces=[]
+    for a,b in sorted(border):
+        direction=(verts[b].co-verts[a].co).normalized()
+        i=len(points)
+        for k,sign in ((a,-1),(b,1)):
+            v=verts[k]
+            center=v.co+v.normal*.003+direction*(sign*.004)
+            across=direction.cross(v.normal).normalized()*.009
+            points.extend([center+across,center-across])
+        faces.append((i,i+2,i+3,i+1))
+    mesh_from('wtrim',points,faces,[mat])
+
+def ec_spec():
+    L=4.211
+    return V2(L,1.742,col=(.32,.32,.32),tz=.7,camh=1.45,
+        seatdx=.32,rim="ec",gh0=.055,gh1=.137,loftL=L-.09,loftX=-.008,exx=-1.988,exl=.12,track=(1.465,1.48),flare=.009,lipw=.021,tcr=.03,
+        topx=DS(L,[(0,.49,0),(.05,.565,.025),(.089,.72,.035),(.138,.764,.07),
+            (.35,.807,.38),(.81,.87,.85),(1.24,.904,.12),(1.34,.916,.08),
+            (1.98,1.342,.3),(2.09,1.381,.32),(2.35,1.402,.75),(2.74,1.405,1.),
+            (3.17,1.389,.65),(3.36,1.356,.22),(3.86,.979,.15),(3.94,.945,.08),
+            (4.077,.907,.095),(4.161,.766,.04),(4.211,.48,0)]),
+        beltx=DS(L,[(0,.69),(.81,.792),(1.35,.839),(2.7,.883),(3.5,.906),(4.211,.875)]),
+        botx=DS(L,[(0,.154),(.45,.165),(1.3,.16),(2.94,.16),(3.84,.216),(4.211,.241)]),
+        widx=DS(L,[(0,.805),(.32,.844),(.807,.859),(1.13,.853),(1.48,.813),
+            (2.48,.813),(2.94,.85),(3.358,.862),(3.69,.856),(4.211,.805)]),
+        roofw=.796,crown=.03,tuck=.036,shl=.053,dsill=.032,bow=.014,rwid=.047,
+        endF=(.36,.74,.065,3.8),endR=(.32,.76,.048,4.),hcam=.03,hedge=.026,
+        seamsx=DX(L,[1.384,2.669]),sidex=DR(L,[(1.55,2.60),(2.697,3.58)]),
+        screenx=DR(L,[(1.383,1.986),(3.422,3.84)]),ghx=(-1.5,.59),roofx=-.45,
+        extras=[ec_x])
+
+def ec_x(S,m):
+    paint=m['PA']
+    ec_seals(S['body'],m['TR'])
+    # Les deux plans et les joues forment une seule pièce détachable.
+    box('spoiler',.19,1.47,.051,(-1.925,0,.958),paint,.021)
+    for sd in (-1,1):
+        prism_y('spoiler',[(-1.627,.933),(-1.704,1.014),(-1.86,1.233),
+            (-1.88,1.27),(-2.093,1.304),(-2.069,1.242),(-1.931,1.006),
+            (-1.916,.949)],sd*.639,sd*.704,paint)
+    rings=[]
+    for y in np.linspace(-.71,.71,25):
+        u=(y/.71)**2
+        rings.append([(x+.046*u,y,z-.015*u) for x,z in [
+            (-1.815,1.261),(-1.823,1.279),(-1.86,1.289),(-2.099,1.319),
+            (-2.105,1.296),(-1.96,1.253),(-1.84,1.247)]])
+    loft_rings('spoiler',rings,paint)
+    mirrors_all(S,m,.493,.932,paint,1.,.092)
+    handles_all(S,m,[-.428],.788,m['TR'])
+    for sd in (-1,1):
+        side_strip(S,'trim',-1.82,1.54,.706,.027,sd,m['TR'])
+        box('sill',1.81,.089,.092,(.02,.798*sd,.202),paint,.031)
+
+    mm_(m)
+    rubber=m['TR']
+    for end in ('f','r'):
+        front=end=='f'
+        name='bumper' if front else 'bumpr'
+        lo,hi=(.16,.518) if front else (.25,.594)
+        skin_loft(S,name,paint,[(-.04,lo),(.025,lo),(.039,lo+.025),(.019,lo+.068),
+            (.036,hi-.07),(.037,hi-.023),(.026,hi),(-.04,hi)],end,taper=(.69,.795))
+        skin_loft(S,name,rubber,[(-.01,hi),(.025,hi),(.025,hi+.019),(-.01,hi+.019)],end,taper=(.69,.795))
+    def face(name,mat,y,z,w,h,depth,fw=1,**kw):
+        cpatch(S,name,mat,y,z,w,h,fw,proud=depth,pair=y!=0,nr=48,pw=10,snorm=True,**kw)
+    face('grille',rubber,0,.607,.765,.109,.008,taper=-.11)
+    face('bar',paint,0,.658,.788,.025,.02)
+    face('hl',m['LH'],.55,.615,.324,.14,.014,bez=rubber,bw=.007,lean=.29,slant=.035)
+    face('trim',rubber,.61,.618,.007,.13,.021,lean=.19)
+    face('ind',m['LO'],.749,.609,.082,.135,.014,bez=rubber,bw=.006)
+    face('bumper',rubber,0,.268,1.085,.134,.043,taper=.064)
+    for y in (.22,.425):
+        face('bumper',rubber,y,.279,.014,.139,.054)
+    for z in (.241,.276,.311):
+        face('bumper',m['DK'],0,z,1.01,.009,.049)
+    face('bumper',rubber,.663,.403,.261,.162,.046)
+    face('hl',m['LH'],.703,.403,.148,.113,.054)
+    face('bumper',rubber,0,.473,.583,.061,.048)
+    face('bumper',m['PL'],0,.391,.49,.088,.055)
+    skin_loft(S,'bumper',rubber,[(-.025,.143),(.048,.143),(.049,.164),(-.025,.166)],taper=(.68,.788))
+    skin_loft(S,'bumpr',paint,[(-.016,.26),(.034,.265),(.045,.309),(.022,.338),(-.016,.34)],'r',taper=(.67,.78))
+    face('tl',m['LT'],.587,.722,.385,.186,.012,-1,bez=rubber,bw=.012)
+    face('ind',m['LO'],.688,.763,.177,.062,.022,-1)
+    face('reverse',m['PL'],.47,.764,.124,.058,.022,-1)
+    face('trim',rubber,0,.731,.771,.222,.012,-1)
+    face('plate',m['PL'],0,.718,.511,.11,.022,-1)
+    face('bumpr',m['RD'],.62,.386,.168,.042,.044,-1)
+    seam_top(S,[(.77,.68),(1.39,.651),(1.87,.57),(1.991,.443),(2.01,0)],w=.005)
+    tpatch(S,'vent',rubber,1.09,1.428,.335,.518)
+    for x in np.linspace(1.11,1.41,7):
+        tpatch(S,'vent',paint,x,x+.019,.337,.516,.011,2,3)
+
 def SPEC0(id):
+    if id=='ec':return ec_spec()
     if id=='rm':   # Ram 1500 Crew Cab caisse standard 6 pi 4 po (DT, 5e génération, 2019-2024, avant restylage de 2025) : quatre vues relevées sur le plan coté dimensions.com recalé sur les cotes Ram (L 6,14, l 2,09, H 1,97, empattement 3,90)
         L=6.14;dn=.0;dc=3.98
         return V2(L,2.09,col=(.13,.16,.22),cam=36,tz=1.0,camh=2.3,loftL=dc-dn,loftX=L/2-(dn+dc)/2,noglass=True,nogroove=True,rim='rm',track=(1.755,1.755),wva=[(.877,.296),(.877,.296)],tcr=.04,flare=.012,lipw=.016,
