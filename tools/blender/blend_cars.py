@@ -8566,26 +8566,25 @@ def e3_bumper(S, rear, paint, trim):
         fraction = (x-stop)/(right[0][0]-corner-stop)
         right.append((x, y + max(0, fraction)*.016, 0, 1))
     path = [(x,-y,nx,-ny) for x,y,nx,ny in reversed(right[1:])] + right
-    P = [(direction*x, y, 0) for x,y,_,_ in path]
-    N = [(direction*nx, ny) for _,_,nx,ny in path]
-    # Les linteaux reçoivent le jonc et le bas des ailes libère les pneus.
+    # Le jonc suit le même retour que la peinture jusqu'au raccord d'aile.
     dz = .012 if rear else 0
     low = .249 if rear else .156
-    profile = [(-.115,.489),(-.036,.491),(-.008,.487),(.017,.479),
-               (.029,.464),(.031,.445),(.025,.424),(.010,.407),
-               (-.008,.386),(-.025,.347),(-.028,low+.046),
-               (-.023,low+.030),(-.011,low+.018),(.002,low+.013),
-               (.004,low+.002),(-.006,low),(-.032,low-.002),(-.13,low+.004)]
-    rings = []
-    for x,y,nx,ny in path:
-        # La jupe s'efface au raccord du bas de caisse.
-        fade = float(sstep(min(1,(x-stop)/.18)))
-        rings.append([(direction*(x+nx*(dep-(1-fade)*.026)),
-                       y+ny*(dep-(1-fade)*.026), z+dz+(1-fade)*max(.42-z,0)*.62)
-                      for dep,z in profile])
-    loft_rings(name,rings,paint)
-    sweep(name,P,N,[(.016,.459+dz),(.029,.459+dz),(.030,.456+dz),
-                    (.030,.440+dz),(.028,.436+dz),(.018,.436+dz)],trim)
+    paint_profile = [(-.115,.489),(-.036,.491),(-.008,.487),(.017,.479),
+                     (.029,.464),(.031,.445),(.025,.424),(.010,.407),
+                     (-.008,.386),(-.025,.347),(-.028,low+.046),
+                     (-.023,low+.030),(-.011,low+.018),(.002,low+.013),
+                     (.004,low+.002),(-.006,low),(-.032,low-.002),(-.13,low+.004)]
+    trim_profile = [(.020,.459),(.036,.459),(.038,.456),
+                    (.038,.440),(.032,.436),(.019,.436)]
+    for profile, material in ((paint_profile,paint),(trim_profile,trim)):
+        rings = []
+        for x,y,nx,ny in path:
+            fade = float(sstep(min(1,(x-stop)/.18)))
+            rings.append([(direction*(x+nx*(dep-(1-fade)*.026)),
+                           y+ny*(dep-(1-fade)*.026), z+dz+(1-fade)*max(.42-z,0)*.62)
+                          for dep,z in profile])
+        loft_rings(name,rings,material)
+
 
 def e3_face_patch(name, mat, curve, y0, y1, z0, z1, bevel=.008, depth=.013, width_at=None):
     """Cabochon ou panneau suivant la courbure du masque, avec retour intérieur."""

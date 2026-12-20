@@ -21,3 +21,5 @@ Départ a73fcf6. Voir guides/e3.md pour les mesures. Les PR 117, 119 et 120 ne l
 ## Reprise des faces à partir de 13aa36d
 
 Les références fournies dans le chat montrent la voiture en vue axiale. La branche remodèle les coins des boucliers et de la calandre, les phares et feux, le nez et l’aileron en préservant les cotes et le train roulant. Export indépendant validé, Standard 28 052 triangles, xHigh 136 240. WHEELCLASH 0 dans les deux qualités. Le tableau de l’état livré ci-dessus correspond à la première planche. La nouvelle planche et le ZIP seront joints au jalon de rendu.
+
+0cb9e46 → joncs noirs relevés et raccordés au profil des boucliers. Exports vérifiés sous Chromium et Godot, 50 groupes. Recette et poids révisés dans guides/e3.md. Le studio calcule les deux portraits axiaux et leurs contrôles gris.
