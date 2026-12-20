@@ -281,3 +281,7 @@ Exports isolés Standard 28 052 triangles, xHigh 136 240. WHEELCLASH e3 0 pour l
 ## 20 décembre 2026 · La Bavaroise e3 · Joncs de pare-chocs
 
 Depuis 0cb9e46 sur feat/classics-bmw-m3-e30. e3_bumper utilise le même retour pour la peinture et le jonc noir. La bande est décalée de quelques millimètres pour éviter qu’elle affleure sous la peau peinte en vue axiale. Exports std/xq régénérés, 28 052 et 136 240 triangles, WHEELCLASH 0 et contrôle étendu à 159 objets réussi. Les pivots et la conversion ×1,38 passent le contrôle, Chromium charge les 50 groupes et Godot 4.7.2 instancie les 50 maillages de chaque qualité en isolation. Pas de test en jeu.
+
+## 20 décembre 2026 · La Bavaroise e3 · Finition de la calandre
+
+Depuis e0ce0e8 sur feat/classics-bmw-m3-e30. e3_faces raccourcit les ailettes de la calandre pour les garder sous le cadre lorsque ses bords se resserrent. Standard 27 932 triangles, xHigh 136 000. WHEELCLASH 0 sur la coque et les 159 pièces visibles dans les deux qualités. Indices et pivots vérifiés, DFV chargé sous Chromium 156 et GLB sous Godot 4.7.2 pour les deux qualités. Exports isolés hors catalogue.

@@ -8618,7 +8618,7 @@ def e3_faces(S,m):
     e3_face_patch('grille',trim,grille,-.747,.747,.503,.727,.012,.075,grille_width)
     for i in range(10):
         z=.516+i*.020
-        e3_face_patch('bar',dark,lambda y:grille(y)+.008,-.735,.735,z,z+.006,.002,.006,grille_width)
+        e3_face_patch('bar',dark,lambda y:grille(y)+.008,-.699,.699,z,z+.006,.002,.006,grille_width)
     grille_black = M('grillebg',(.003,.004,.004),0,.38)
     for side in (-1,1):
         cy=side*.067
