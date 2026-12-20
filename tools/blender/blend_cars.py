@@ -8526,7 +8526,7 @@ def SPEC(id):
 # La Tornade, routière 1993. Stations en mètres depuis le nez (FIA 5466 p. 2).
 GAME['ec']=dict(wb=2.551,cgF=1.2525/2.551,wr=.3045,ww=.225)
 RK['ec']=.668
-EXH['ec']=('r',.49,.216,1)
+EXH['ec']=('r',.47,.258,1)
 
 def rim_ec(x,y,r,wd,side,r0,dark):
     alloy=M('alloyec',(.58,.59,.61),.65,.3)
@@ -8570,20 +8570,20 @@ def ec_spec():
     blue=(.012,.075,.29)  # Bleu métallisé estimé, pas de code peinture vérifié
     color=(.32,.32,.32) if not EXPORT and os.getenv('EC_GREY')=='1' else blue
     return V2(L,1.742,col=color,tz=.7,camh=1.45,
-        seatdx=.32,rim="ec",gh0=.055,gh1=.137,loftL=L-.09,loftX=-.008,exx=-1.988,exl=.12,track=(1.465,1.48),flare=.009,lipw=.021,tcr=.03,
-        topx=DS(L,[(0,.49,0),(.05,.565,.025),(.089,.72,.035),(.138,.764,.07),
-            (.35,.807,.38),(.81,.87,.85),(1.24,.904,.12),(1.34,.916,.08),
-            (1.98,1.342,.3),(2.09,1.381,.32),(2.35,1.402,.75),(2.74,1.405,1.),
+        seatdx=.32,rim="ec",gh0=.055,gh1=.137,loftL=L-.09,loftX=-.008,exx=-1.911,exl=.162,track=(1.465,1.48),flare=.009,lipw=.021,tcr=.03,
+        topx=DS(L,[(0,.49,0),(.05,.55,.03),(.089,.72,.043),(.138,.764,.07),
+            (.35,.818,.38),(.81,.883,.85),(1.24,.927,.12),(1.34,.936,.16),
+            (2.012,1.29,.34),(2.19,1.345,.44),(2.53,1.403,.71),(2.74,1.405,1.),
             (3.17,1.389,.65),(3.36,1.356,.22),(3.86,.979,.15),(3.94,.945,.08),
             (4.077,.907,.095),(4.161,.766,.04),(4.211,.48,0)]),
-        beltx=DS(L,[(0,.69),(.81,.792),(1.35,.839),(2.7,.883),(3.5,.906),(4.211,.875)]),
-        botx=DS(L,[(0,.154),(.45,.165),(1.3,.16),(2.94,.16),(3.84,.216),(4.211,.241)]),
+        beltx=DS(L,[(0,.69),(.81,.82),(1.35,.862),(2.7,.883),(3.5,.906),(4.211,.875)]),
+        botx=DS(L,[(0,.154),(.45,.192),(1.3,.16),(2.94,.16),(3.77,.255),(3.96,.305),(4.211,.329)]),
         widx=DS(L,[(0,.805),(.32,.844),(.807,.859),(1.13,.853),(1.48,.813),
             (2.48,.813),(2.94,.85),(3.358,.862),(3.69,.856),(4.211,.805)]),
-        roofw=.796,crown=.03,tuck=.036,shl=.053,dsill=.032,bow=.014,rwid=.047,
-        endF=(.36,.74,.065,3.8),endR=(.32,.76,.048,4.),hcam=.03,hedge=.026,
-        seamsx=DX(L,[1.384,2.669]),sidex=DR(L,[(1.55,2.60),(2.697,3.58)]),
-        screenx=DR(L,[(1.383,1.986),(3.422,3.84)]),ghx=(-1.5,.59),roofx=-.45,
+        roofw=.751,crown=.043,tuck=.036,shl=.053,dsill=.032,bow=.014,rwid=.047,
+        endF=(.36,.74,.065,3.8),endR=(.32,.76,.048,4.),hcam=.022,hedge=.021,
+        seamsx=DX(L,[1.384,2.669]),sidex=DR(L,[(1.515,2.61),(2.688,3.624)]),
+        screenx=DR(L,[(1.383,2.08),(3.422,3.84)]),ghx=(-1.5,.59),roofx=-.45,
         extras=[ec_x])
 
 def ec_badges(S,m):
@@ -8614,12 +8614,15 @@ def ec_badges(S,m):
 
 def ec_slats(S,name,mat,z,half,depth,height,y=0):
     """Barrettes minces suivant le cintrage de la face avant."""
-    n=2 if half<.1 else 10*QM
+    n=2 if half<.1 else 12*QM
     verts=[]
     for yy in np.linspace(y-half,y+half,n+1):
-        for zz in (z-height/2,z+height/2):
-            verts.append((surf(S,yy,zz)+depth,yy,zz))
-    mesh_from(name,verts,[(j,j+2,j+3,j+1) for j in range(0,n*2,2)],[mat])
+        # Section en L avec retour en profondeur pour garder une arête en vue oblique.
+        for dz,dx in ((-.5,0),(.28,.001),(.5,-.006)):
+            zz=z+dz*height
+            verts.append((surf(S,yy,zz)+depth+dx,yy,zz))
+    faces=[(j,j+3,j+4,j+1) for i in range(n) for j in (3*i,3*i+1)]
+    mesh_from(name,verts,faces,[mat],smooth=False)
 
 def ec_x(S,m):
     paint=m['PA']
@@ -8641,47 +8644,64 @@ def ec_x(S,m):
     upper=[]
     for t in np.linspace(-1,1,33):
         u=t*t
-        lower.append([(x+.072*u,.733*t,z-.026*u) for x,z in
-            [(-1.78,.964),(-1.85,1.018),(-2.04,1.008),(-2.04,.941),(-1.78,.91)]])
-        upper.append([(x+.165*u,.674*t,z-.049*u-.014*u**4) for x,z in
+        lower.append([(x+.091*u,.718*t,z+.103-.044*u) for x,z in
+            [(-1.62,.955),(-1.78,1.012),(-1.941,1.012),(-2.008,.985),(-2.018,.924),(-2.006,.854),(-1.72,.789)]])
+        upper.append([(x+.261*u,.646*t,z+.027-.059*u-.033*u**4) for x,z in
             [(-1.796,1.294),(-1.812,1.319),(-1.858,1.332),(-2.074,1.366),
-             (-2.093,1.352),(-2.081,1.331),(-1.97,1.306),(-1.831,1.285)]])
+             (-2.093,1.352),(-2.081,1.331),(-1.97,1.269),(-1.831,1.266)]])
     for rings in (lower,upper):
         loft_rings('spoiler',rings,paint)
     for sd in (-1,1):
-        prism_y('spoiler',[(-1.59,.938),(-1.645,1.025),(-1.696,1.198),
-            (-1.68,1.255),(-1.905,1.283),(-1.899,1.223),(-1.816,1.024),
-            (-1.845,.929)],sd*.543,sd*.612,paint)
-    mirrors_all(S,m,.493,.932,paint,1.,.092)
-    handles_all(S,m,[-.428],.788,m['TR'])
+        prism_y('spoiler',[(-1.57,.938),(-1.614,1.025),(-1.64,1.198),
+            (-1.64,1.268),(-1.875,1.306),(-1.732,1.209),(-1.68,1.024),
+            (-1.79,.929)],sd*.486,sd*.545,paint)
+    mirrors_all(S,m,.327,1.022,paint,1.085,.074)
     for sd in (-1,1):
-        side_strip(S,'trim',-1.82,1.76,.706,.027,sd,m['TR'])
-        box('sill',1.81,.089,.092,(.02,.798*sd,.202),paint,.031)
+        # Semelle triangulaire au pied du montant A.
+        y=rside(S,.372,.97,sd)
+        prism_y('mir',[(.279,.91),(.308,1.055),(.505,.914)],sd*(y-.025),sd*(y+.032),m['TR'])
+    handles_all(S,m,[-.437],.789,m['TR'])
+    # Baguette biseautée, seuil élargi aux raccords des ailes et répétiteur.
+    for sd in (-1,1):
+        side_strip(S,'trim',-1.837,1.765,.712,.032,sd,m['TR'],zf=lambda x:.711-.019*x)
+        side_strip(S,'trim',-1.837,1.765,.712,.006,sd,m['RB'],.008,zf=lambda x:.72-.019*x)
+        rings=[]
+        for x in np.linspace(-.899,.945,17):
+            flare=.028*(x/.95)**4
+            rings.append([(x,sd*(y+flare),z) for y,z in
+                [(.756,.237),(.793,.259),(.81,.228),(.833,.195),(.834,.17),(.812,.154),(.747,.154)]])
+        loft_rings('sill',rings,paint)
+        y=rside(S,.837,.654,sd)
+        box('trim',.077,.014,.032,(.837,sd*y,.654),m['TR'],.006,seg=1)
+        box('ind',.064,.014,.022,(.837,sd*(y+.006),.654),m['LO'],.005,seg=1)
 
     mm_(m)
     rubber=m['TR']
     for end in ('f','r'):
         front=end=='f'
         name='bumper' if front else 'bumpr'
-        lo,hi=(.16,.518) if front else (.25,.594)
+        lo,hi=(.16,.518) if front else (.326,.594)
         skin_loft(S,name,paint,[(-.04,lo),(.025,lo),(.039,lo+.025),(.019,lo+.068),
             (.036,hi-.07),(.037,hi-.023),(.026,hi),(-.04,hi)],end,taper=(.69,.795))
         skin_loft(S,name,rubber,[(-.01,hi),(.025,hi),(.025,hi+.019),(-.01,hi+.019)],end,taper=(.69,.795))
     def face(name,mat,y,z,w,h,depth,fw=1,**kw):
         cpatch(S,name,mat,y,z,w,h,fw,proud=depth,pair=y!=0,nr=48,pw=10,snorm=True,**kw)
     ec_badges(S,m)
-    graphite=M('ecgraphite',(.048,.052,.059),.25,.39)
-    face('grille',rubber,0,.607,.756,.103,.011,taper=-.12)
-    for z in (.574,.593,.612,.631):
-        ec_slats(S,'grille',graphite,z,.322+(z-.574)*.46,.017,.004)
+    graphite=M('ecgraphite',(.061,.067,.074),.25,.39)
+    face('grille',graphite,0,.606,.755,.109,.009,taper=-.14)
+    face('grille',rubber,0,.606,.732,.095,.012,taper=-.14)
+    for z in (.573,.591,.609,.627):
+        ec_slats(S,'grille',graphite,z,.322+(z-.574)*.46,.018,.006)
     for y in (.098,.198,.298):
         face('bar',m['DK'],y,.606,.009,.087,.019)
 
-    face('bar',paint,0,.663,.783,.032,.021)
+    face('bar',paint,0,.666,.783,.039,.021)
+    ec_slats(S,'grille',m['DK'],.646,.37,.023,.005)
     face('hl',m['LH'],.55,.615,.324,.14,.014,bez=rubber,bw=.007,lean=.29,slant=.035,sub=(.105,.13,.895,.87))
     face('trim',rubber,.61,.618,.005,.13,.021,lean=.19)
     face('ind',m['LO'],.749,.609,.082,.135,.014,bez=rubber,bw=.006)
-    face('bumper',rubber,0,.268,1.085,.134,.043,taper=.064)
+    face('bumper',graphite,0,.268,1.092,.143,.04,taper=.078)
+    face('bumper',rubber,0,.268,1.066,.13,.044,taper=.078)
     for y in (.22,.425):
         face('bumper',rubber,y,.279,.014,.139,.054)
     for z in (.222,.245,.268,.291,.314):
@@ -8696,7 +8716,7 @@ def ec_x(S,m):
     face('bumper',rubber,0,.473,.583,.061,.048)
     face('bumper',m['PL'],0,.391,.49,.088,.055)
     skin_loft(S,'bumper',rubber,[(-.025,.143),(.048,.143),(.049,.164),(-.025,.166)],taper=(.68,.788))
-    skin_loft(S,'bumpr',paint,[(-.016,.26),(.034,.265),(.045,.309),(.022,.338),(-.016,.34)],'r',taper=(.67,.78))
+    skin_loft(S,'bumpr',paint,[(-.016,.323),(.034,.325),(.042,.344),(.022,.359),(-.016,.36)],'r',taper=(.67,.78))
     # Bandeau fumé, lentilles segmentées et renfoncement de plaque.
     face('tl',m['LT'],.585,.709,.389,.166,.012,-1,bez=rubber,bw=.009,lean=.09)
     face('trim',rubber,.583,.756,.388,.079,.017,-1)
@@ -8716,7 +8736,7 @@ def ec_x(S,m):
     seam_face(S,[(0,.598),(.387,.598),(.402,.794),(.434,.898)],fwd=-1,w=.006)
     face('bumpr',rubber,.62,.386,.17,.047,.039,-1)
     face('bumpr',m['RD'],.62,.386,.156,.035,.044,-1)
-    skin_loft(S,'bumpr',rubber,[(-.005,.271),(.042,.271),(.042,.29),(-.005,.29)],'r',taper=(.65,.78))
+    skin_loft(S,'bumpr',rubber,[(-.005,.33),(.042,.33),(.042,.343),(-.005,.343)],'r',taper=(.65,.78))
     seam_top(S,[(.77,.68),(1.39,.651),(1.87,.57),(1.991,.443),(2.01,0)],w=.005)
     tpatch(S,'vent',rubber,1.09,1.428,.335,.518)
     for x in np.linspace(1.11,1.41,7):

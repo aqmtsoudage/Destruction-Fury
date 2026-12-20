@@ -50,3 +50,20 @@ Reproduction hors dépôt, p.14 rendue par pdftoppm -scale-to 3000 -jpeg, recadr
 En décalant la projection de −4 à +4 px sur les deux axes (81 translations communes aux deux rendus), le gain reste compris entre 0,0115 et 0,0174. Ce test ne couvre ni l'incertitude sur le modèle de caméra ni celle du tracé.
 
 [Planche des détails](https://github.com/aqmtsoudage/Destruction-Fury/blob/feat/classics-escort-rs-cosworth/guides/vehicules/ec-details.jpg). Les nouveaux paquets ont 54 groupes au lieu de 45. Surcoût du Standard de 3 522 triangles et 31 876 octets DFV, xHigh de 6 326 triangles et 56 158 octets DFV. Aucun relevé de performances sur appareil. Les groupes ecblue sont présents dans grille et static. Le contrôle par GLTFDocument et loadVehicle retrouve les valeurs du tableau et un seul aileron.
+
+## Profils et calandres · passe après da9a44a
+
+Prises haute et basse à double rebord, lamelles à retour en L. Reprise des épaules, du toit, des vitrages, des rétroviseurs et des deux plans d’aileron. Seuils élargis aux ailes, moulures inclinées et répétiteurs. Empattement, voies, pneumatiques et échelle inchangés. Traverse supérieure autour de 1,393 m, estimation visuelle. Pas de nouvel emprunt de millésime.
+
+Comparatif sur la silhouette entière de la vue B FIA p.14 (même masque manuel de 610 × 395 que précédemment, pneu et ombres difficiles à séparer). Les deux modèles ont été rendus à caméra identique dans chaque ligne.
+
+| Caméra | da9a44a | Nouvelle géométrie |
+|---|---:|---:|
+| Initiale du jalon précédent | 89,50 % | 90,77 % |
+| Recalée en perspective | 91,17 % | 95,09 % |
+
+La deuxième caméra est ajustée numériquement sur les triangles projetés de versions intermédiaires, puis figée avant la dernière passe. Modèle sténopé, focale, pose, roulis et décentrement libres, aucune déformation de la photo ni du modèle à la mesure. La vue de réglage sert aussi au calcul de l’IoU. Ce score ne mesure donc pas la précision sur une autre photo. Pour refaire les rendus Blender utiliser IDPASS=1 VIEWS=camA avec
+
+`CAM_camA=-6.770997463273913,-2.9523365694320853,0.8791132286524375,0,0,0.8791132286524375,63.43130585191731,610,395,-0.8936666617499016,-0.12205637232958846,-0.05665335353434568`
+
+Sensibilité à 81 translations communes des rendus de −4 à +4 px sur les deux axes. Gain toujours positif de 1,19 à 4,47 points. Score final de 91,67 à 95,24 %. L’objectif de 95 % est atteint sur la projection recalée uniquement. Aucune certification des quatre orthographies sans plan de référence. Les masques et les photos restent hors dépôt.

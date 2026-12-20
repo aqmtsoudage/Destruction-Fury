@@ -266,3 +266,7 @@ Lecture des deux photos de la fiche de base. À caméra fixe, IoU photo arrière
 ## ec · Paquets et planches après reprise des deux faces
 
 Rendus Blender et gros plans des emblèmes. Contrôles roue à zéro sur 58 objets dans chaque qualité. Godot et Chromium en isolation, 22 100 et 128 904 triangles. Gain IoU photo positif pour 81 décalages de ±4 px, aucune certification sur plan.
+
+## ec · Profil et relief des deux calandres
+
+Lamelles en L, épaules, baies, ailes, seuils et aileron repris. Sur le même masque manuel FIA, 91,17 → 95,09 % à caméra recalée, 89,50 → 90,77 % avec la caméra initiale. Voir REPRISE.md pour la sensibilité et les limites. Régénération des paquets et planches en cours.
