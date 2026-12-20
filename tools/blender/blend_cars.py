@@ -8586,7 +8586,7 @@ def d1_front(m):
         lens_rect('lamp',face(y,.304)-.009,y,.304,.130,.090,.037,m['LH'],1,None,.005,.006)
         # Retour du bouclier entre la face et le passage de roue.
         sections=[(1.485,.851,.301,.558),(1.57,.877,.261,.558),
-                  (1.69,.881,.226,.558),(1.862,.844,.234,.556)]
+                  (1.69,.867,.226,.558),(1.862,.826,.234,.556)]
         rings=[[(x,side*y,z0),(x,side*y,z1),(x,side*(y-.084),z1),
                 (x,side*(y-.084),z0+.013)] for x,y,z0,z1 in sections]
         loft_rings('bumper',rings,paint,smooth=False)
@@ -8673,9 +8673,9 @@ def d1_rear(S,m):
             lens=rpoly([(side*il,low),(side*ol,low),(side*oh,high),(side*ih,high)],.004,4)
             obj=d1_panel('tl',lens,[],-.025,lambda y,z:tail_face(y,z)-.009,mat)
             planuv(obj,0)
-        prism_y('spoiler',[(-1.319,1.300),(-1.413,1.205),(-1.602,1.352),(-1.545,1.359)],
+        prism_y('spoiler',[(-1.319,1.300),(-1.413,1.205),(-1.537,1.351),(-1.477,1.355)],
                 side*.517,side*.566,paint)
-    box('spoiler',.178,1.215,.029,(-1.571,0,1.354),paint,.012,(0,.24,0))
+    box('spoiler',.178,1.215,.029,(-1.502,0,1.349),paint,.012,(0,.24,0))
     box('lock',.042,.164,.067,(-1.869,0,.644),trim,.008)
     box('lock',.011,.088,.027,(-1.893,.016,.645),dark,.003)
     cyl('lock',.009,.008,(-1.898,-.048,.645),(0,math.pi/2,0),metal,16)
@@ -8696,19 +8696,47 @@ def d1_profile(S,m):
         rings=[[(x,side*(y-.066),z0),(x,side*y,z0+.007),(x,side*(y+.002),z1-.020),
                 (x,side*(y-.046),z1)] for x,y,z0,z1 in sill]
         loft_rings('sill',rings,paint)
-        side_strip(S,'band',-1.42,.65,.897,.013,side,trim,step=.035,zf=lambda x:.897-.015*x)
-        seam_side(S,[(2.205,.918),(2.243,1.258)],.102,trim,off=.006,sides=(side,))
-        seam_side(S,[(2.832,.925),(2.832,1.245)],.052,trim,off=.006,sides=(side,))
+        side_strip(S,'band',-1.42,.65,.897,.013,side,trim,step=.035,zf=lambda x:.867-.024*x)
+        seam_side(S,[(2.287,.893),(2.327,1.252)],.102,trim,off=.006,sides=(side,))
+        seam_side(S,[(2.865,.907),(2.865,1.254)],.052,trim,off=.006,sides=(side,))
         y=rside(S,.779,.851,side)
         cyl('indicator',.022,.013,(.779,side*(y+.003),.851),(math.pi/2,0,0),m['LO'],20,.003)
-    seam_side(S,[(1.265,.889),(1.25,.618),(1.227,.247),(2.867,.247)],.004,trim)
-    seam_side(S,[(2.205,.906),(2.205,.248)],.004,trim)
-    seam_side(S,[(3.009,.909),(2.989,.637),(2.865,.445),(2.860,.255)],.004,trim)
-    for side in (-1,1):
-        for d in (3.071,3.095,3.119):
-            seam_side(S,[(d,1.278),(d+.207,.926)],.0027,trim,off=.001,sides=(side,))
-    mirrors_all(S,m,.615,.960,paint,1.05,.020)
-    handles_all(S,m,[-.119,-.898],.817,trim,.153)
+        # Les poignées rectangulaires suivent le galbe propre à chaque porte.
+        for d,z in ((2.170,.754),(3.095,.787)):
+            x=S['L']/2-d
+            y=rside(S,x,z,side)
+            slope=(rside(S,x+.070,z,side)-rside(S,x-.070,z,side))/.14
+            angle=math.atan(side*slope)
+            box('hdl',.177,.024,.069,(x,side*(y+.006),z),trim,.010,(0,0,angle))
+            box('hdl',.077,.009,.045,(x-.026,side*(y+.019-.026*slope),z),m['DK'],.004,(0,0,angle))
+            if d<2.2:
+                cyl('hdl',.009,.008,(x+.057,side*(y+.020+.057*slope),z),
+                    (math.pi/2,0,angle),m['CH'],16)
+        # Embase noire et coque rectangulaire du rétroviseur de route.
+        y=rside(S,.501,.926,side)
+        mirror_unit(S,m,.487,y,.912,side,paint,bw=.080,ch=.054,ln=.095,yo=.958,ex=4.5,
+                    rg=((0,.96),(.22,1.),(.80,.97),(.97,.90),(1.,.79)))
+        box('mir',.067,.075,.096,(.506,side*(y+.023),.916),trim,.009)
+        for d in (3.062,3.084,3.106):
+            seam_side(S,[(d,1.255),(d+.248,.914)],.003,trim,off=.002,sides=(side,))
+    # La découpe de porte arrière aboutit à l'arche et longe sa lèvre.
+    seam_side(S,[(1.258,.879),(1.238,.757),(1.221,.554),(1.255,.308),
+                 (1.277,.237),(1.308,.229),(2.914,.229)],.006,trim,step=.016)
+    seam_side(S,[(2.295,.888),(2.291,.750),(2.278,.535),(2.278,.514),(2.278,.496),
+                 (2.285,.232)],.006,trim,step=.009,off=.004)
+    seam_side(S,[(3.281,.902),(3.268,.773),(3.257,.638)],.006,trim)
+    arch=[]
+    for d in np.linspace(2.93,3.260,44):
+        x=S['L']/2-d
+        low,high=.225,.699
+        for _ in range(12):
+            z=(low+high)*.5
+            if (rside(S,x,z) or 0.)>.735:
+                high=z
+            else:
+                low=z
+        arch.append((d,high+.014))
+    seam_side(S,arch,.005,trim,step=.008)
 
 def d1_vents(S,m):
     aluminum=M('d1vent',(.22,.24,.25),.57,.31)
@@ -8766,6 +8794,21 @@ def d1_pillars(rings,extra,half_count):
             continue
         for sign in (-1,1):
             sill,mid,edge,screen=[ring[sign*(k+extra)] for k in (8,9,10,11)]
+            # Ligne de caisse à mi-hauteur, puis pli supérieur qui se fond dans l'aile.
+            if 1.18<d<3.68:
+                bottom=ring[sign*4]
+                lower=ring[sign*5]
+                ridge=ring[sign*6]
+                strength=_rmp(d,1.18,1.33)*(1-_rmp(bottom[2],.235,.46))
+                level=.501+.012*(d-1.25)
+                lower[2]+=strength*(level-.017-lower[2])
+                ridge[2]+=strength*(level-ridge[2])
+                lower[1]+=sign*strength*.005
+                ridge[1]-=sign*strength*.005
+                flare=_rmp(d,2.27,2.94)*(1-_rmp(d,3.45,3.68))
+                shoulder=ring[sign*7]
+                shoulder[1]+=sign*flare*.031
+                ring[sign*8,1]+=sign*flare*.010
             if 1.212<=d<=1.735:
                 t=_rmp(d,1.214,1.728)
                 # Montant A oblique de face, avec un joint continu côté pare-brise.
@@ -8781,31 +8824,31 @@ def d1_pillars(rings,extra,half_count):
                 mid[2]=(sill[2]+edge[2])*.5
                 mid[1]=(sill[1]+edge[1])*.5+sign*.004
                 # Le bord du déflecteur arrière descend vers la roue.
-                shift=.272*_rmp(d,2.852,3.265)*(1-_rmp(d,3.265,3.50))
+                shift=.272*_rmp(d,2.888,3.238)*(1-_rmp(d,3.238,3.50))
                 edge[0]+=shift
                 mid[0]+=shift*.5
                 if d>=3.0:
                     screen[1]=sign*min(abs(screen[1]),.544+.135*_rmp(d,3.26,3.73))
             if 1.34<d<1.84:
                 edge[1]+=sign*.006
-            if 1.95<d<2.45:
-                slope=.041*(1-abs(d-2.20)/.25)
+            if 2.037<d<2.537:
+                slope=.041*(1-abs(d-2.287)/.25)
                 mid[0]-=slope*.5
                 edge[0]-=slope
 
 def d1_spec():
     L=3.898
-    return V2(L,1.767,col=(.55,.012,.009),tz=.69,shape_pillars=d1_pillars,hullfix=d1_inner_ends,rim='d1',exl=.046,exhx=-1.98,rwid=.034,apw=.032,shp=3.25,shf=[.36,.71],track=(1.506,1.504),flare=.012,lipw=.017,
-        topx=DS(L,[(0,.41,0),(.066,.54,0),(.09,.806,0),(.16,.822,0),(.62,.85,0),(1.15,.896,0),(1.19,.914,0),(1.715,1.305,0),(1.821,1.351,0),(2.47,1.365,0),(3.135,1.35,0),(3.275,1.319,0),(3.729,.93,0),(3.79,.889,0),(3.837,.524,0),(L,.465,0)]),
-        beltx=DS(L,[(0,.78),(1.16,.889),(3.75,.922),(L,.86)]),
+    return V2(L,1.767,col=(.55,.012,.009),tz=.69,shape_pillars=d1_pillars,nogroove=True,hullfix=d1_inner_ends,rim='d1',exl=.046,exhx=-1.98,rwid=.034,apw=.032,shp=3.25,shf=[.36,.71],track=(1.506,1.504),flare=.012,lipw=.017,
+        topx=DS(L,[(0,.41,0),(.066,.54,0),(.09,.783,0),(.16,.815,0),(.62,.85,0),(1.15,.896,0),(1.19,.914,0),(1.715,1.305,0),(1.821,1.351,0),(2.47,1.365,0),(3.135,1.35,0),(3.275,1.319,0),(3.729,.93,0),(3.79,.889,0),(3.837,.524,0),(L,.465,0)]),
+        beltx=DS(L,[(0,.78),(1.16,.851),(2.27,.877),(3.35,.901),(3.75,.918),(L,.86)]),
         botx=DS(L,[(0,.32),(.242,.219),(.5,.183),(3.55,.184),(L,.288)]),
-        widx=DS(L,[(0,.695),(.095,.843),(.163,.865),(.285,.875),(.53,.874),(.832,.879),(1.153,.860),(1.42,.816),(2.52,.817),(2.88,.855),(3.317,.881),(3.69,.849),(L,.746)]),
+        widx=DS(L,[(0,.695),(.095,.788),(.163,.838),(.285,.875),(.53,.874),(.832,.879),(1.153,.860),(1.42,.816),(2.52,.817),(2.88,.855),(3.317,.881),(3.69,.849),(L,.746)]),
         shl=DS(L,[(0,.025),(.835,.092),(1.39,.025),(2.57,.026),(3.245,.091),(L,.029)]),
         dsill=DS(L,[(0,.045),(L,.043)]),roofw=DS(L,[(0,.832),(1.74,.725),(3.38,.735),(L,.84)]),
         crx=DS(L,[(.11,.613),(1.2,.536),(2.59,.545),(3.86,.628)]),crd=DS(L,[(0,0),(.68,.012),(1.24,.020),(2.73,.019),(3.32,.014),(L,0)]),crown=.021,tuck=.031,
         endF=(.022,.98,.014,4),endR=(.023,.98,.013,4),hcam=.015,hedge=.016,
-        stx=DX(L,[.03,.07,.092,.11,.145,.2,.3,.49,.93,1.14,1.295,1.37,1.47,1.59,1.70,1.76,1.84,2.92,3.05,3.16,3.22,3.298,3.35,3.48,3.56,3.75,3.785,3.81,3.84,3.855]),
-        seamsx=DX(L,[1.229,2.205,3.00]),sidex=DR(L,[(1.335,2.155),(2.255,2.812),(2.852,3.265)]),
+        stx=DX(L,[.03,.07,.092,.11,.145,.2,.3,.49,.93,1.14,1.225,1.25,1.295,1.37,1.47,1.59,1.70,1.76,1.84,2.24,2.35,2.49,2.61,2.71,2.81,2.92,3.05,3.16,3.22,3.298,3.35,3.48,3.56,3.75,3.785,3.81,3.84,3.855]),
+        seamsx=DX(L,[1.253,2.287,3.266]),sidex=DR(L,[(1.360,2.235),(2.339,2.842),(2.888,3.238)]),
         screenx=DR(L,[(1.214,1.728),(3.278,3.756)]),ghx=(-1.76,.72),roofx=-.45,
         hoodu=[.96,.87,.79,.71,.65,.59,.53,.49,.43,.3,.14,0.],hoodf=hood_d1,extras=[d1_x])
 
