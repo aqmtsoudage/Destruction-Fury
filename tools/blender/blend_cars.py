@@ -918,6 +918,7 @@ def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6,style=None,cf=1.,cr=None):
         p.use_smooth=True
         for li in p.loop_indices:uvl.data[li].uv=UV[me.loops[li].vertex_index]
     o=link(bpy.data.objects.new('tyre',me));me.materials.append(TM)
+    if style=='d1':return rim_d1(x,y,r,wd,side,r0,dark)
     if style=='r32':return rim_r32(x,y,r,wd,side,r0,dark)
     if style=='ji':return rim_ji(x,y,r,wd,side,r0,dark)
     if style=='cay':return rim_cay(x,y,r,wd,side,r0,dark)
@@ -8515,25 +8516,54 @@ GAME['d1']=dict(wb=2.479,cgF=.552,wr=.293,ww=.205)
 RK['d1']=.675
 EXH['d1']=('r',.665,.264,1)
 
+def rim_d1(x,y,r,wd,side,r0,dark):
+    # Roue studio à vingt ajours et cinq perçages. Roues du jeu générées séparément.
+    alloy=M('d1alloy',(.68,.69,.70),.73,.27)
+    yf=y+side*(wd/2-.022)
+    def disk(name,rad,depth,off,mat):
+        cyl(name,rad,depth,(x,yf+side*off,r),(math.pi/2,0,0),mat,48,.002)
+    disk('barrel',r0,.106,-.078,dark)
+    disk('disc',.135,.018,-.049,M('brake',(.17,.18,.19),.66,.48))
+    disk('hub',.065,.044,-.008,alloy)
+    disk('cap',.032,.015,.017,alloy)
+    for radius,th in ((r0-.007,.012),(.136,.008)):
+        bpy.ops.mesh.primitive_torus_add(major_radius=radius,minor_radius=th,major_segments=80,minor_segments=8,location=(x,yf,r),rotation=(math.pi/2,0,0))
+        o=bpy.context.object;o.name='rimlip';o.data.materials.append(alloy)
+        for f in o.data.polygons:f.use_smooth=True
+    for i in range(20):
+        a=i*math.pi/10
+        box('spoke',.136,.022,.016,(x+.121*math.cos(a),yf,r+.121*math.sin(a)),alloy,.004,(0,-a,0),seg=2)
+        if i%4==0:
+            pt=(x+.048*math.cos(a),yf+side*.015,r+.048*math.sin(a))
+            cyl('bolt',.009,.006,pt,(math.pi/2,0,0),dark,12)
+
 def hood_d1(d,u):
     return .063*_rmp(d,.18,.53)*(1-_rmp(d,.99,1.22))*(1-_rmp(u,.43,.65))
 
 def d1_x(S,m):
     P,T,D,C=m['PA'],m['TR'],m['DK'],m['CH']
+    bs=P.node_tree.nodes['Principled BSDF']
+    bs.inputs['Metallic'].default_value=0.
+    bs.inputs['Roughness'].default_value=.235
+    P.node_tree.nodes['Bump'].inputs['Distance'].default_value=.00012
+    m['GL'].node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.105
+    m['LH'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=.06
+    m['LT'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=.18
     # Le bandeau supérieur laisse les optiques en retrait du bouclier
     box('grille',.069,1.575,.225,(1.846,0,.679),T,.018)
     box('gframe',.052,.904,.194,(1.87,0,.678),C,.014)
     for s in (-1,1):
-        box('grille',.024,.425,.169,(1.891,s*.218,.678),T,.009)
+        box('gframe',.016,.428,.178,(1.895,s*.218,.678),P,.007)
+        box('grille',.014,.414,.163,(1.901,s*.218,.678),T,.006)
         for i in range(13):
-            box('bar',.012,.006,.155,(1.904,s*(.026+i*.032),.678),D,.002,seg=1)
+            box('bar',.012,.006,.155,(1.91,s*(.026+i*.032),.678),D,.002,seg=1)
         for y,r in ((.524,.068),(.692,.077)):
-            ring_tube('bezel',1.897,s*y,.681,r,.014,C,1,32,.047)
+            ring_tube('bezel',1.877,s*y,.681,r,.012,C,1,32,.032)
             lens_round('lamp',1.905,s*y,.681,r,.023,m['LH'],1,32)
         # Feux arrière à trois étages
-        box('bezel',.079,.191,.29,(-1.832,s*.713,.695),T,.023)
+        box('bezel',.111,.191,.29,(-1.826,s*.713,.695),T,.023)
         for z,h,w,mat in ((.604,.09,.173,m['LT']),(.701,.09,.167,m['LO']),(.79,.072,.149,m['LT'])):
-            lens_rect('tl',-1.875,s*.713,z,w,h,.032,mat,-1,None,.005,.009)
+            lens_rect('tl',-1.887,s*.713,z,w,h,.065,mat,-1,None,.005,.009)
         prism_y('spoiler',[(-1.421,1.292),(-1.492,1.238),(-1.643,1.403),(-1.555,1.388)],s*.505,s*.561,T)
         box('sill',1.76,.112,.105,(-.13,s*.815,.217),P,.024)
         for i in range(5):
@@ -8546,8 +8576,8 @@ def d1_x(S,m):
                 box('vent',.015,.145,.009,(x,s*y,rtop(S,x,y)+.003),T,.002,(0,-.17,0),seg=1)
         side_strip(S,'band',-1.09,.77,.405,.022,s,T,step=.035)
         side_strip(S,'band',-1.45,.64,.902,.026,s,T,step=.04,zf=lambda x:.902-.015*x)
-        side_strip(S,'pillar',-.184,-.055,1.097,.349,s,T,step=.025)
-        side_strip(S,'pillar',-1.1,-.974,1.103,.334,s,T,step=.025)
+        seam_side(S,[(2.068,.92),(2.068,1.271)],.103,T,off=.006,sides=(s,))
+        seam_side(S,[(2.99,.926),(2.99,1.274)],.081,T,off=.006,sides=(s,))
     seam_top(S,[(.116,.746),(.57,.739),(1.2,.69)],.009,T)
     seam_face(S,[(.605,.564),(.605,.858),(.637,.93)],-1,.009,T)
     seam_side(S,[(1.248,.883),(1.23,.257),(2.93,.257)],.007,T)
@@ -8576,17 +8606,19 @@ def d1_x(S,m):
     for i in range(2):
         box('bumper',.024,.978,.012,(1.956,0,.286+i*.044),P,.003)
     box('bumper',.019,.512,.111,(1.968,0,.445),C,.008)
-    box('plate',.077,.683,.161,(-1.829,0,.736),T,.011)
-    box('plate',.017,.50,.105,(-1.874,0,.734),C,.004)
+    box('plate',.106,.683,.161,(-1.829,0,.736),T,.011)
+    box('plate',.017,.50,.105,(-1.889,0,.734),C,.004)
     box('bumper',.014,.147,.058,(-1.95,0,.337),T,.008)
     box('lock',.026,.155,.037,(-1.897,0,.591),T,.006)
-    box('blade',.023,.502,.015,(-1.771,.04,.983),T,.005,(0,0,.01))
+    xb=surf(S,0,1.003,-1)
+    box('blade',.025,.502,.015,(xb-.009,.04,1.003),T,.005)
+    box('blade',.04,.024,.067,(xb-.016,-.153,.98),T,.005,(0,.57,0))
     mirrors_all(S,m,.61,.963,P,.88,.018)
     handles_all(S,m,[.012,-.834],.799,T,.14)
 
 def d1_spec():
     L=3.898
-    return V2(L,1.767,col=(.55,.012,.009),tz=.69,exl=.046,exhx=-1.98,rwid=.034,apw=.032,shp=3.6,shf=[.36,.71],track=(1.506,1.504),flare=.012,lipw=.017,
+    return V2(L,1.767,col=(.55,.012,.009),tz=.69,rim='d1',exl=.046,exhx=-1.98,rwid=.034,apw=.032,shp=3.6,shf=[.36,.71],track=(1.506,1.504),flare=.012,lipw=.017,
         topx=DS(L,[(0,.41,0),(.066,.54,0),(.09,.777,0),(.16,.803,0),(.62,.85,0),(1.15,.896,0),(1.19,.914,0),(1.743,1.331,0),(1.84,1.355,0),(2.47,1.365,0),(3.262,1.35,0),(3.402,1.325,0),(3.729,.93,0),(3.79,.889,0),(3.837,.524,0),(L,.465,0)]),
         beltx=DS(L,[(0,.78),(1.16,.889),(3.75,.922),(L,.86)]),
         botx=DS(L,[(0,.32),(.242,.219),(.5,.183),(3.55,.184),(L,.288)]),

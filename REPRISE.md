@@ -1,5 +1,5 @@
 # d1 · La Turinoise
 
-Dernier état avant ce jalon : 9e0a3876cf252151924c0f4ab88a4426e6ae1377. Voir guides/d1.md.
+Dernier état avant ce jalon : b21dc2f8984b9c3b8f2bcc655752a896e3d9d6b0. Voir guides/d1.md.
 
-Suite : Finaliser les matières et les roues 15 pouces, puis contrôler les exports.
+Suite : Assembler et relire le JPG à 390 px puis vérifier les archives de contrôle.
