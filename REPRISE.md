@@ -1,6 +1,16 @@
 # e3 · feat/classics-bmw-m3-e30
 
-## État livré
+## État livré · Faces révisées
+
+Source du modèle et des rendus 3708af941d3053f4d849aea6d45f62b5f0322502. PR #122 en brouillon. Reprise des faces selon les deux photos du propriétaire. Nez et coins cintrés, boucliers à profil continu, feux arrière enveloppants et traverse d’aileron affinée. Rouge et calage de la première version conservés.
+
+- La-Bavaroise-e3-v2.jpg, 1440 × 3490, SHA-256 9c4ee4c7ff73819dee8879690c5f571b06df58cb266d94b38a8f84eeeba67f2b. Portraits avant et arrière disponibles séparément en 1320 × 828.
+- Comparatif-geometrie-e3.jpg, SHA-256 60a2827e77e14dd26da0895379e8c90d07024c95f3fc35db691701cd1f564d60. Première géométrie et géométrie révisée sous même éclairage et même caméra.
+- Controles-e3-v2.zip, SHA-256 7701ad5ff34132ab0bd488e6d138a821d2060a7329d53c342e6794b05c6240a0. Originaux Cycles, commandes de reproduction, contrôles et quatre paquets. ZIP testé et planche relue à 390 px de large.
+
+Standard 27 932 triangles, xHigh 136 000. WHEELCLASH 0 dans les deux qualités et 50 groupes chargés en isolation par Chromium et Godot. Vitrage mince, jantes, relief des lentilles et vernis de studio distincts des matériaux exportés. Rouge 138 estimé, recouvrement non certifié. La prochaine étape reste le raccordement à la catégorie après validation du socle Classics, puis les essais en jeu.
+
+## État livré · Première planche
 
 Source 744de821b8f4254929bd6baa9512b3eda07fe6d2 sur main a73fcf6. PR #122 en brouillon. La Bavaroise, M3 E30 2,3 Europe 1988, rouge uni estimé. Fichiers remis dans le chat, hors Git comme les références.
 
