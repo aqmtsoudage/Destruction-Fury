@@ -274,3 +274,7 @@ guides/w2.md ouvre le dossier absent de main. Fiche 5505 Mercedes contrôlée co
 ## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · 21e4849
 
 tools/blender/blend_cars.py ajoute GAME, RK, EXH, SPEC0, rim_w2, wheel et w2_x. hid_parts et export ouvrent la malle de cette berline. Première passe Blender 4.3.2 de profil et en perspective sur les cotes 5505. guides/w2.md complète les sources. Coque visible dans les boucliers et clignotants occultés à reprendre. Web et Godot non exportés.
+
+## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · 9f6e0c4
+
+tools/blender/blend_cars.py, w2_x, w2_flare et SPEC0. Les vues de Lohne 002/005 ont révélé les débordements de coque. Loft raccourci, joues, semelles et optiques reprises, partmap vers spoiler. Exports temporaires, WHEELCLASH nul sur 5 objets dans les deux qualités. Web r128 carryOff et Godot 4.7.2 _carry_off isolés positifs. Premier IoU manuel sur le dessin utilisateur, profil 0,906, face 0,914, dos 0,891, dessus 0,966. Certification ouverte.

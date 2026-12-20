@@ -8523,6 +8523,26 @@ def SPEC(id):
     S['screens']=[(uc(a),uc(b)) for a,b in S['screenx']];S['side']=[(uc(a),uc(b)) for a,b in S['sidex']];S['seams']=[uc(x) for x in sorted(S.get('seamsm',S['seamsx']))]   # seamsm : lignes d'ouvrants du jeu quand elles diffèrent des rainures modelées (seamsx)
     S['gh']=(uc(S['ghx'][0]),uc(S['ghx'][1]))
     return S
+def w2_flare(x,s,mat):
+    # Lèvre et facette supérieure, prolongées vers les bandeaux à chaque extrémité.
+    v=[]; faces=[]
+    n=48*QM
+    for i in range(n+1):
+        a=math.pi*i/n
+        c=math.cos(a); h=math.sin(a)
+        dx=.365*math.copysign(abs(c)**.94,c)
+        z=.163+.523*h**.94
+        # Le bord externe s'étire horizontalement à hauteur du jonc.
+        spread=.09+.235*math.exp(-((z-.46)/.133)**2)
+        for t,y in [(0,.811),(.014,.856),(.085,.86),(.93,.816),(1,.797)]:
+            v.append((x+dx+t*spread*c,s*y,z+t*.047*h))
+        if i:
+            for j in range(5):
+                k=5*i+j;b=5*i+(j+1)%5
+                faces.append((k-5,b-5,b,k))
+    faces.extend([(4,3,2,1,0),tuple(range(5*n,5*n+5))])
+    solid('flare',v,faces,mat,True)
+
 def rim_w2(x,y,r,wd,side,r0,dark):
     alloy=M('alloy',(.68,.69,.71),.72,.26)
     face=y+side*(wd/2-.016)
@@ -8544,6 +8564,11 @@ def rim_w2(x,y,r,wd,side,r0,dark):
 
 def w2_x(S,m):
     P,T,C,D=m['PA'],m['TR'],m['CH'],m['DK']
+    if not EXPORT:
+        for node in P.node_tree.nodes:
+            if node.type=='BUMP':node.inputs['Distance'].default_value=.00015
+        front=M('prism',(.61,.65,.66),.27,.20,coat=.8)
+    else:front=m['LH']
     # Boucliers en sections horizontales, retours jusqu'aux passages.
     for sign,stop in [(1,1.88),(-1,1.58)]:
         def band(z,h,x,w,mat,rad):
@@ -8551,44 +8576,56 @@ def w2_x(S,m):
                   ([(stop,w),(x-.14,w-.011),(x-.041,w-.053),(x-.009,w-.119),(x,.33)]
                    [::s])]
             prism_z('bumper',poly,z-h/2,z+h/2,mat,False,rad)
-        band(.316,.305,2.222,.833,P,.023)
+        band(.314,.283,2.222,.833,P,.023)
         band(.427,.106,2.263,.849,P,.028)
         band(.37,.017,2.25,.84,T,.004)
         band(.173,.034,2.271 if sign==1 else 2.24,.848,P,.009)
-        box('bumper',.028,.55,.124,(sign*2.254,0,.424 if sign==1 else .635),mm_(m)['PL'],.01)
-    box('bumper',.03,1.12,.132,(2.224,0,.277),D,.025)
+        box('bumper',.028,.55,.124,(2.254 if sign==1 else -2.226,0,.424 if sign==1 else .635),mm_(m)['PL'],.01)
+    box('bumper',.03,1.05,.132,(2.223,0,.277),D,.025)
     for i in range(-4,5):box('bumper',.018,.011,.11,(2.24,i*.113,.28),T,.002)
     # Calandre inclinée et optiques séparées.
     def grille(dx,y,z,w,h,mat):
-        box('grille',.026,w,h,(2.194+dx-(z-.602)*.21,y,z),mat,.005,(0,-.207,0))
-    grille(0,0,.602,.672,.262,C)
-    grille(.011,0,.601,.633,.227,D)
-    for k in range(-3,4):grille(.018,0,.604+.029*k,.616,.005,C)
+        box('grille',.026,w,h,(2.181+dx-(z-.602)*.21,y,z),mat,.005,(0,-.207,0))
+    grille(0,0,.602,.728,.266,C)
+    grille(.011,0,.601,.671,.222,D)
+    for k in range(-3,4):grille(.018,0,.604+.029*k,.669,.005,C)
     grille(.021,0,.602,.009,.217,C)
+    box('plateframe',.039,.627,.185,(-2.191,0,.634),T,.014)
+    box('garnish',.026,1.33,.034,(-2.177,0,.755),T,.005)
     for s in (-1,1):
+        for x in S['axles']:w2_flare(x,s,P)
+        rod('seam',(-2.18,s*.656,.74),(-2.18,s*.656,.888),.004,T)
+        rod('seam',(-2.165,s*.656,.915),(-1.54,s*.656,.928),.004,T)
+        if not EXPORT:
+            for k in range(18):
+                y=.365+k*.018
+                box('flute',.003,.002,.154,(2.188-(y-.52)*.105,y*s,.60),C,.0006)
         for name,x,y,w,z,h,mat,a in [
-            ('trim',2.141,.544,.437,.596,.215,T,-.105),
-            ('hl',2.164,.493,.314,.601,.184,m['LH'],-.105),
-            ('ind',2.122,.711,.113,.59,.185,m['LO'],-.39),
-            ('trim',-2.195,.546,.47,.638,.179,T,.078),
-            ('tl',-2.21,.545,.452,.636,.146,m['LT'],.078),
-            ('ind',-2.224,.719,.099,.674,.056,m['LO'],.09),
-            ('reverse',-2.242,.439,.065,.64,.118,mm_(m)['PL'],.078)]:
+            ('trim',2.122,.543,.435,.596,.215,T,-.105),
+            ('hl',2.153,.519,.355,.601,.178,front,-.105),
+            ('ind',2.111,.744,.088,.59,.185,m['LO'],-.55),
+            ('trim',-2.161,.542,.483,.638,.179,T,.078),
+            ('tl',-2.18,.543,.47,.636,.146,m['LT'],.078),
+            ('ind',-2.209,.536,.083,.651,.093,m['LO'],.09),
+            ('reverse',-2.213,.439,.065,.64,.118,mm_(m)['PL'],.078)]:
             box(name,.068,w,h,(x,y*s,z),mat,.012,(0,0,a*s))
         for k in range(5):
-            box('rib',.009,.448,.005,(-2.251,s*.544,.583+k*.027),T,.001,(0,0,.078*s))
-        box('sill',1.939,.077,.068,(.085,s*.808,.18),P,.018)
-        box('mould',1.951,.037,.023,(.085,s*.815,.459),T,.006,(0,.018,0))
+            box('rib',.009,.448,.005,(-2.219,s*.544,.583+k*.027),T,.001,(0,0,.078*s))
+        box('sill',1.9,.077,.068,(.085,s*.808,.18),P,.018)
+        box('mould',1.91,.037,.023,(.085,s*.815,.459),T,.006,(0,.018,0))
         # Joues de l'aileron et semelles sur la malle.
-        poly=[(-2.213,.91),(-2.154,.97),(-2.192,1.228),(-2.005,1.21),(-1.749,.948),(-1.73,.918)]
+        poly=[(-2.213,.91),(-2.154,.97),(-2.192,1.228),(-2.005,1.21),(-1.776,.948),(-1.73,.914)]
         if not os.getenv('W2_NO_WING') or EXPORT:
-            prism_y('w2wing',poly,s*.633,s*.674,P)
-            box('w2wing',.46,.092,.046,(-1.98,s*.642,.934),P,.015)
+            prism_y('w2wing',poly,s*.601,s*.647,P)
+            box('w2wing',.332,.102,.042,(-1.915,s*.594,.93),P,.015)
     if not os.getenv('W2_NO_WING') or EXPORT:
-        box('w2wing',.202,1.351,.044,(-2.095,0,1.218),P,.017,(0,.072,0))
+        box('w2wing',.202,1.307,.044,(-2.095,0,1.218),P,.017,(0,.072,0))
         box('w2wing',.086,1.271,.019,(-2.169,0,1.243),T,.007,(0,.13,0))
-    box('visor',.145,1.266,.034,(-.948,0,1.302),P,.015,(0,-.26,0))
-    handles_all(S,m,[-.98,-.015],.773,T,.154)
+    box('rooflip',.145,1.266,.034,(-.91,0,1.296),P,.015,(0,-.26,0))
+    handles_all(S,m,[-.969,-.015],.757,T,.154)
+    for s in (-1,1):
+        rod('belt',(.893,s*.787,.799),(-1.124,s*.797,.888),.009,T)
+        box('bumper',.058,.18,.076,(2.231,s*.417,.27),T,.014)
     mirrors_all(S,m,.691,.878,T,.84)
 
 
@@ -8599,21 +8636,21 @@ EXH["w2"]=("r",.421,.218,1)
 def SPEC0(id):
     if id=='w2':  # W 201 E 25/2, archive Mercedes 5505. Stations estimées sur série S-KN 3028.
         L=4.543
-        return V2(L,1.720,col=(.36,.36,.36),tz=.68,rim='w2',track=(1.474,1.453),
-            topx=DS(L,[(0,.39,0),(.09,.47,.02),(.15,.698,.04),(.21,.733,.045),
+        return V2(L,1.720,col=(.36,.36,.36),tz=.68,loftL=4.316,loftX=-.022,partmap={'w2wing':'spoiler'},rim='w2',track=(1.474,1.453),
+            topx=DS(L,[(0,.39,0),(.09,.47,.02),(.13,.698,.04),(.195,.733,.045),
                 (.70,.789,.3),(1.29,.825,.06),(1.92,1.29,.24),(2.12,1.335,.36),
                 (2.78,1.343,.4),(3.10,1.316,.28),(3.76,.944,.08),(4.38,.916,.045),
                 (4.427,.865,.02),(4.48,.5,.015),(L,.4,0)]),
             beltx=DS(L,[(0,.55),(1.30,.797),(2.5,.845),(3.5,.897),(L,.89)]),
-            botx=DS(L,[(0,.19),(.5,.158),(1,.159),(3.9,.16),(L,.224)]),
+            botx=DS(L,[(0,.27),(.5,.158),(1,.159),(3.9,.16),(L,.295)]),
             widx=DS(L,[(0,.68),(.18,.79),(.47,.816),(.76,.822),(1.35,.806),
                 (2.42,.817),(3.06,.81),(3.43,.822),(4.14,.809),(4.4,.789),(L,.71)]),
-            roofw=.814,crown=.024,tuck=.026,shl=.035,shp=1.5,tw=.53,dsill=.025,
+            roofw=.79,crown=.024,tuck=.026,shl=.035,shp=1.5,tw=.53,dsill=.025,
             endF=(.14,.88,.015),endR=(.13,.91,.016),hcam=.026,hedge=.026,
-            archgx=.044,archgz=.043,archp=2.16,flare=.038,lipw=.024,
-            seamsx=DX(L,[1.34,2.4,3.38]),sidex=DR(L,[(1.398,2.36),(2.46,3.34)]),
+            archgx=.044,archgz=.043,archp=2.16,flare=.026,lipw=.024,
+            seamsx=DX(L,[1.34,2.4,3.38]),sidex=DR(L,[(1.398,2.36),(2.46,3.02),(3.048,3.34)]),
             screenx=DR(L,[(1.31,1.93),(3.12,3.74)]),ghx=(-1.47,.96),roofx=-.24,
-            exx=-2.18,exl=.09,extras=[w2_x])
+            exx=-2.19,exl=.09,extras=[w2_x])
 
     if id=='rm':   # Ram 1500 Crew Cab caisse standard 6 pi 4 po (DT, 5e génération, 2019-2024, avant restylage de 2025) : quatre vues relevées sur le plan coté dimensions.com recalé sur les cotes Ram (L 6,14, l 2,09, H 1,97, empattement 3,90)
         L=6.14;dn=.0;dc=3.98
