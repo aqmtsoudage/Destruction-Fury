@@ -299,3 +299,9 @@ IoU face 90,42 → 92,75 %, dos 91,92 → 93,72 %, profil 93,88 → 97,30 %, des
 ## 20 décembre 2026 · La Bavaroise e3 · Preuves du recouvrement
 
 Depuis 73a2235. REPRISE.md consigne le SHA source et les empreintes des trois fichiers remis. Planche relue à 390 px, deux portraits vérifiés, archive contrôlée avec unzip -tq. Les rapports contiennent les douze courbes, les quatre centres d’optique, les masques avant/après et les paquets indépendants.
+
+## 20 décembre 2026 · La Bavaroise e3 · Quatre montants de pare-brise et de lunette
+
+Depuis 081dc17, PR #122. Les bords des deux baies présentaient des pincements dans les raccords de montant. Dans tools/blender/blend_cars.py, Hull.half utilise désormais pour e3 les demi-largeurs définies par e3_bay_edge pour placer le bord du verre et le cadre sur la même section. e3_bay_seals remplace les bandes transversales par un joint conforme sur chaque baie. Les deux côtés descendent du même profil. Les joints de porte et de custode sont conservés.
+
+IoU face 92,75 %, dos 93,72 %, profil 97,31 %, dessus 98,13 % sur les mêmes masques. Absence d’inversion vérifiée sur 301 sections par baie et par qualité. Comparaison numérique des 27 groupes d’optiques et de pièces détachables avec le jalon précédent, triangles et pivots identiques. Standard 28 148 triangles et xHigh 142 332, WHEELCLASH 0 à chaque qualité, contrôle complémentaire de 155 objets. Exports isolés et chargement vérifié sous Chromium 156 et Godot 4.7.2. Les essais en jeu attendent le socle Classics.

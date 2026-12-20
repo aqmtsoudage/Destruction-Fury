@@ -49,3 +49,7 @@ e0ce0e8 → les ailettes de calandre restent dans leur cadre après la relecture
 Profil et dessus à 97,30 % et 98,13 %. Face 92,75 %, dos 93,72 %. Références axiales incompatibles avec un IoU simultané de 97 % pour l’enveloppe unique du modèle. La méthode et la borne figurent dans guides/e3.md. Douze courbes contrôlées à 800 px/m, dont pare-brise, montants A/C, calandre et lunette. Les contours source restent peu définis.
 
 Paquets indépendants vérifiés après la reprise. WHEELCLASH 0 pour les deux qualités et 159 objets contrôlés. Standard 27 920 triangles, xHigh 141 480. Les 50 groupes sont chargés sous Chromium et Godot en isolation. Étape suivante après validation du socle Classics, raccorder e3 aux deux jeux et tester en partie.
+
+## Reprise des quatre montants à partir de 081dc17
+
+Montants A et C gauche et droit recadrés dans la géométrie e3 et joints des baies raccordés. Optiques et pièces détachables identiques en Standard et xHigh, positions et pivots vérifiés. WHEELCLASH 0 dans les deux qualités, 155 objets contrôlés. Les quatre paquets isolés passent les vérifications numériques et les chargements Chromium et Godot. Profil 97,31 % et dessus 98,13 %. L’étape suivante reste le raccordement à Classics après validation du socle.

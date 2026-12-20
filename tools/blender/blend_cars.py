@@ -270,14 +270,18 @@ class Hull:
             if wgf>0 and k_<3:gk=gk+wgf*(1-gk)   # angle bas du vitrage, bord haut du vitrage, haut du cadre : toujours le gabarit de la cabine
             P.append((a[0]+(b[0]-a[0])*gk,a[1]+(b[1]-a[1])*gk))
         P=np.array(P,float)
-        if (bay_width := s.S.get('bay_width')) is not None:
-            # Deux points de section glissent vers le flanc au pied de la baie.
-            # La limite du verre suit ainsi le galbe sans panneau superposé.
-            amount = bay_width(x)
-            first, last = s.nex+9, s.nex+11
-            edge = P[last]-P[first]
-            for k, fraction in ((first+1,.16),(last,.30)):
-                P[k] += amount*(P[first]+edge*fraction-P[k])
+        if (bay_edge := s.S.get('bay_edge')) is not None:
+            # La largeur du cadre est indépendante du bombé de la section.
+            # Les points du joint et du cadre suivent la même peau de caisse.
+            if (edge := bay_edge(x)) is not None:
+                width, weight = edge
+                upper = P[s.nex+8:]
+                surface = pchip(map(tuple,upper))
+                inner = float(np.clip(width,upper[4,0]+.035,upper[0,0]-.058))
+                gutter = inner+.032
+                shoulder = max(upper[1,0],gutter+.014)
+                for k, y in ((1,shoulder),(2,gutter),(3,inner)):
+                    upper[k] += weight*(np.array((y,float(surface(y))))-upper[k])
         P[:,0]*=ks
         if s.deckf is not None:
             for k in range(len(P)):
@@ -8552,12 +8556,38 @@ def rim_e3(x,y,r,wd,side,r0,dark):
     cyl('hub',.074,.039,(x,yf-side*.012,r),(math.pi/2,0,0),alu,32,.005)
     cyl('hub',.044,.016,(x,yf+side*.009,r),(math.pi/2,0,0),alu,6,.003)
 
-def e3_bay_width(x):
-    """Élargissement progressif du vitrage vers les angles bas des deux baies."""
+# Demi-largeurs au bord du verre, m. d est la distance au nez.
+E3_BAY_EDGES = (
+    (1.238,1.824,pchip([(1.238,.606),(1.32,.613),(1.50,.574),(1.72,.529),(1.824,.507)])),
+    (3.038,3.645,pchip([(3.038,.482),(3.20,.508),(3.41,.570),(3.55,.620),(3.645,.608)])),
+)
+
+
+def e3_bay_edge(x):
+    """Bords de verre progressifs avec prolongement du cadre dans la tôle."""
     dx = 2.1725-x
-    front = .84*float(sstep((1.70-dx)/.39))*float(sstep((dx-1.19)/.075))
-    rear = .89*float(sstep((dx-3.23)/.33))*float(sstep((3.72-dx)/.085))
-    return max(front,rear)
+    blend = .095
+    for start, stop, width in E3_BAY_EDGES:
+        if start-blend < dx < stop+blend:
+            weight = float(sstep((dx-start+blend)/blend)*sstep((stop+blend-dx)/blend))
+            return float(width(dx)), weight
+    return None
+
+
+def e3_bay_seals(S, trim):
+    """Les quatre joints latéraux et les traverses suivent le bord réel du verre."""
+    H = S['H']
+    for start, stop, _ in E3_BAY_EDGES:
+        path = []
+        for d in np.linspace(start,stop,25):
+            section,_ = H.half(S['L']/2-d)
+            path.append((d,float(section[H.nex+11,0])))
+        # Demi-boucle entre les centres des deux traverses.
+        first_d, first_y = path[0]
+        last_d, last_y = path[-1]
+        profile = [(first_d,0),(first_d,first_y-.015)] + path
+        profile += [(last_d,last_y-.015),(last_d,0)]
+        cseam_top(S,profile,.012,trim,.0025,.012,name='joint_baie')
 
 
 def e3_nose(body):
@@ -8750,8 +8780,7 @@ def e3_x(S,m):
         # Le pied du rétroviseur suit la coque à l'arrachement, pas le bras du pilote.
         mirror_unit(S,m,.63,.717,.977,sd,p,.84,.026)[2].name='mir'
     seam_side(S,[(3.802,.623),(3.98,.623),(3.98,.748),(3.802,.748)],.004,t,True,sides=(-1,))
-    for dx in (1.247,1.256,3.632,3.644):
-        seam_top(S,[(dx,0),(dx,.59)],.011,t,.005)
+    e3_bay_seals(S,t)
     for i in range(13):
         seam_top(S,[(1.188,.255+i*.022),(1.258,.255+i*.022)],.009,t)
     mm_(m)
@@ -8780,7 +8809,7 @@ def SPEC0(id):
          roofw=.696,crown=.026,tuck=.026,tw=.72,shp=1.15,dsill=.015,bow=.007,rwid=.033,
          endF=(.24,.906,.019),endR=(.17,.930,.014),hcam=.026,hedge=.019,
          seamsx=[],seamsm=DX(L,[1.30,2.52]),sidex=DR(L,[(1.41,2.46),(2.55,3.32)]),
-         screenx=DR(L,[(1.238,1.824),(3.038,3.645)]),ghx=(L/2-3.645,L/2-1.238),screen_min_blend=-.001,bay_width=e3_bay_width,hullfix=e3_nose,roofx=-.27,extras=[e3_x])
+         screenx=DR(L,[(1.238,1.824),(3.038,3.645)]),ghx=(L/2-3.645,L/2-1.238),screen_min_blend=-.001,bay_edge=e3_bay_edge,hullfix=e3_nose,roofx=-.27,extras=[e3_x])
 
     if id=='rm':   # Ram 1500 Crew Cab caisse standard 6 pi 4 po (DT, 5e génération, 2019-2024, avant restylage de 2025) : quatre vues relevées sur le plan coté dimensions.com recalé sur les cotes Ram (L 6,14, l 2,09, H 1,97, empattement 3,90)
         L=6.14;dn=.0;dc=3.98
