@@ -278,3 +278,7 @@ tools/blender/blend_cars.py ajoute GAME, RK, EXH, SPEC0, rim_w2, wheel et w2_x. 
 ## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · 9f6e0c4
 
 tools/blender/blend_cars.py, w2_x, w2_flare et SPEC0. Les vues de Lohne 002/005 ont révélé les débordements de coque. Loft raccourci, joues, semelles et optiques reprises, partmap vers spoiler. Exports temporaires, WHEELCLASH nul sur 5 objets dans les deux qualités. Web r128 carryOff et Godot 4.7.2 _carry_off isolés positifs. Premier IoU manuel sur le dessin utilisateur, profil 0,906, face 0,914, dos 0,891, dessus 0,966. Certification ouverte.
+
+## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · ca411b5
+
+tools/blender/blend_cars.py (SPEC0, w2_x, EXH) reprend le pavillon, les raccords du capot, les joues et les feux. guides/w2.md consigne le tracé manuel du plan fourni et les caméras de Lohne et Genève. Quatre orthos et malle sans aileron vérifiées. IoU 0,912 à 0,968, certification ouverte. Refaire les exports Web et Godot après peinture.
