@@ -4,6 +4,10 @@ Lire obligatoirement [le bloc commun](commun.md), [les références de réalisat
 
 ## Photographies axiales et planche véhicule
 
+### Le millésime cible ne borne pas la recherche
+
+Garder le millésime, la version et le marché demandés comme cible du modèle. Pour les photos, brochures et plans, commencer par les années voisines de la même phase, puis élargir autant que nécessaire. Vérifier la compatibilité **pièce par pièce** avant de transposer une référence : les volumes et cotes confirmés communs sont réutilisables ; optiques, boucliers, jantes, finitions ou accessoires d'une autre phase ne le sont pas sans preuve. Documenter les sources retenues et les écarts encore incertains. L'année d'une première immatriculation, d'une photo ou d'un dessin ne suffit pas à identifier la phase. Ne pas changer le millésime cible pour l'adapter à une source et ne pas certifier un recouvrement sur un dessin dont la version ou l'échelle est incertaine.
+
 Appliquer cette méthode à toute création ou refonte 3D de véhicule ; voir [les cas BMW M3 E30, Supercinq et Golf I GTI](references-vehicules.md#classics--références-pour-les-deux-faces-et-la-planche).
 
 1. **Réunir une vraie photo de face et une de dos**, si possible de la même voiture, d'origine et du bon millésime. Choisir les vues les plus centrées, de niveau et peu déformées ; noter les écarts de phase, la perspective et les modifications visibles. Utiliser les cotes et le plan indépendant pour les mesures ; les rapports tirés d'une photo orientent les formes, ils ne certifient pas des millimètres ni l'IoU.
