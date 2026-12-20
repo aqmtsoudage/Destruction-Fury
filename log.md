@@ -290,3 +290,7 @@ tools/blender/blend_cars.py, SPEC0 et w2_x, après 0c26400. DB 199 interprété,
 ## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · 251eddd
 
 guides/w2.md complète 964071e avec les empreintes des fichiers livrés hors Git. JPG vérifié à 390 px, ZIP relu, quatre paquets, essais Web Low et xHigh isolés positifs. Pas de chronométrage en partie, ni certification du plan.
+
+## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · 1df4dd0
+
+tools/blender/blend_cars.py, Hull.half/build, interior, w2_hood, w2_flare, rim_w2, w2_grille, w2_fascia, w2_x, SPEC0 et wheel_clash. Reprise des volumes et des appuis sur les photos 41445838. guides/w2.md détaille les références, les écarts et les essais. DFV et GLB vérifiés, WHEELCLASH nul sur 18 objets. Malle solidaire sur les deux bancs Low et xHigh. Certification ouverte.
