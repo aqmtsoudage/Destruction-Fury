@@ -1,5 +1,5 @@
-# a6 · Références
+# a6 · Coque grise
 
-Cotes Toyota, masse et trains à confirmer.
+Profil et trois-quarts rendus. Volant et pilote à droite.
 
-Suite — coque grise puis optiques et paquets. Voir guides/a6.md.
+Suite — habillage et phares, revoir les vitrages. Voir guides/a6.md.

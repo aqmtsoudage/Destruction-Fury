@@ -274,3 +274,5 @@ Dot · `ui/fonds-chargement` · base `050f853` · Web et Godot.
 - **Reprise :** PR dédiée, sans fusion. Safari/iPhone physique, multijoueur et rendu sur les binaires Mac/Windows non testés ; la modification native apparaîtra dans le prochain export.
 ## Classics a6 · Références
 Cotes Toyota, masse et trains à confirmer. Voir guides/a6.md.
+## Classics a6 · Coque grise
+Profil et trois-quarts rendus. Volant et pilote à droite. Voir guides/a6.md.
