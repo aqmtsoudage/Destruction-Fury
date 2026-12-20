@@ -14,10 +14,10 @@ Après examen, pavillon élargi, boucliers recentrés, pied de joues avancé, ca
 
 | Qualité | Triangles | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|
-| Standard | 18 578 | 151 553 | 864 120 | 0 |
-| xHigh | 122 578 | 826 012 | 3 839 376 | 0 |
+| Standard | 22 100 | 183 429 | 1 025 912 | 0 |
+| xHigh | 128 904 | 882 170 | 4 100 868 | 0 |
 
-Blender 4.3.2 Linux Cycles CPU. Contrôle du dépôt sur body puis nouvelle exécution en ajoutant sill, bumper, bumpr et trim à la liste locale de candidats (28 objets), zéro dans les deux qualités. Jantes à cinq branches pour Blender seulement, roues assemblées par le jeu à raccorder. Verre adouci, émission des phares réduite, essuie-glaces ajoutés. Volant en +Y Blender. Groupe part__spoiler__paint unique avec les supports.
+Blender 4.3.2 Linux Cycles CPU. Contrôle du dépôt sur body puis nouvelle exécution en ajoutant sill, bumper, bumpr et trim à la liste locale de candidats (58 objets), zéro dans les deux qualités. Jantes à cinq branches pour Blender seulement, roues assemblées par le jeu à raccorder. Verre adouci, émission des phares réduite, essuie-glaces ajoutés. Volant en +Y Blender. Groupe part__spoiler__paint unique avec les supports.
 
 Godot 4.7.2 headless, GLTFDocument.append_from_file puis generate_scene, comptage des faces des MeshInstance3D. Chromium headless, extrait inchangé de docs/index.html (vScale, loadVehicle et VSC), HTTP local sur les deux DFV. Même compte de triangles et un groupe spoiler partout. Longueur brute DFV 4,211 m, 5,81118 après vScale et dans les métadonnées générées par dfv_to_glb, qui applique déjà le facteur aux GLB.
 
@@ -32,7 +32,7 @@ Les quatre fichiers seuls sont copiés sous docs/veh/{std,xq} et assets/vehicles
 
 ## Reprise après inspection en grand
 
-La planche emploie EC_STUDIO=1 (AgX, reflets des deux lampes de studio masqués pour lire le pare-brise). RX=1664 pour f,r et 960 pour q,rq, SPP=16 sauf r à 20, EC_GREY=1 pour les deux vues grises seulement. Les images grises et peintes utilisent les mêmes caméras. Logements des antibrouillards rentrés et texture des optiques recadrée après lecture de la première face grand format. Baguettes allongées, +8 triangles dans chaque qualité. Nouvelle conversion et essais sur les deux formats.
+La planche emploie EC_STUDIO=1 (AgX, reflets des deux lampes de studio masqués pour lire le pare-brise). RX=1520 pour f,r et 880 pour q,rq, SPP=14, EC_GREY=1 pour les deux vues grises seulement. Les images grises et peintes utilisent les mêmes caméras. Logements des antibrouillards rentrés et texture des optiques recadrée après lecture de la première face grand format. Baguettes allongées, +8 triangles dans chaque qualité. Nouvelle conversion et essais sur les deux formats.
 
 Pour poursuivre, rechercher en priorité une brochure Ford 1992–94 et deux photos axiales nivelées de la même routière. NetCarShow 1992/93 sans résultat exploitable et page 1994 générique. Aucun emprunt de pièce tardive. Les vues FIA p.14 et 32 ne permettent pas de mesurer les contours en projection orthogonale. Manquent notamment la hauteur des appuis, le profil du bord de fuite, la largeur du jour sous la traverse, les courbes des baies, du capot et des deux boucliers. IoU ≥ 0,985 par vue, moyenne ≤ 3 mm par pièce, médiane ≤ 2 mm et 90 % sous 10 mm non évaluables. Inspecter encore les transitions d’ailes et de montants sur un rendu zébré à plus d’échantillons avant validation définitive.
 
@@ -47,3 +47,6 @@ IoU indicatif du contour projeté sur **une photo en perspective** de trois-quar
 Reproduction hors dépôt, p.14 rendue par pdftoppm -scale-to 3000 -jpeg, recadrage 910x590+1140+900, largeur 610. VIEWS=camA IDPASS=1, masque alpha > 127 sur 610 × 395. CAM_camA vaut
 -7.3523758701014446,-3.6039312821423986,0.666246320515404,0,0,0.666246320515404,68.59384958404581,610,395,0.19196433494784018,-0.11590549970789735,-0.008263711737232858
 
+En décalant la projection de −4 à +4 px sur les deux axes (81 translations communes aux deux rendus), le gain reste compris entre 0,0115 et 0,0174. Ce test ne couvre ni l'incertitude sur le modèle de caméra ni celle du tracé.
+
+[Planche des détails](https://github.com/aqmtsoudage/Destruction-Fury/blob/feat/classics-escort-rs-cosworth/guides/vehicules/ec-details.jpg). Les nouveaux paquets ont 54 groupes au lieu de 45. Surcoût du Standard de 3 522 triangles et 31 876 octets DFV, xHigh de 6 326 triangles et 56 158 octets DFV. Aucun relevé de performances sur appareil. Les groupes ecblue sont présents dans grille et static. Le contrôle par GLTFDocument et loadVehicle retrouve les valeurs du tableau et un seul aileron.

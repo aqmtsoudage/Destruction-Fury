@@ -262,3 +262,7 @@ Recentrage des antibrouillards, recadrage des optiques et reprise des baguettes.
 ## ec · Calandres, hayon, emblèmes fictifs et courbure de traverse
 
 Lecture des deux photos de la fiche de base. À caméra fixe, IoU photo arrière 0,8793 → 0,8950. Les IoU orthographiques restent sans référence. Paquets et planches à actualiser au jalon suivant.
+
+## ec · Paquets et planches après reprise des deux faces
+
+Rendus Blender et gros plans des emblèmes. Contrôles roue à zéro sur 58 objets dans chaque qualité. Godot et Chromium en isolation, 22 100 et 128 904 triangles. Gain IoU photo positif pour 81 décalages de ±4 px, aucune certification sur plan.
