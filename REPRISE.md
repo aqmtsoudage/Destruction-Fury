@@ -1,6 +1,6 @@
 # La Tornade · ec · 1993
 
-Base 050f853, branche feat/classics-escort-rs-cosworth. Catégorie Classics absente (classic est un mode). Paquets isolés, sans toucher aux catalogues. À raccorder ensuite comme compacte AWD, volant gauche, deux portes et hayon. Laisser ×1,38 au chargement du jeu.
+Base 050f853, branche feat/classics-escort-rs-cosworth. Catégorie Classics absente (classic est un mode). Paquets isolés, sans toucher aux catalogues. À raccorder ensuite comme compacte AWD, volant gauche, deux portes et hayon. Conserver ×1,38 dans vScale pour le Web et dans dfv_to_glb pour Godot.
 
 [Base FIA 5466](https://historicdb.fia.com/car/ford-escort-rs-cosworth-1994), [PDF N puis A](https://historicdb.fia.com/sites/default/files/car_attachment/1601050201/homologation_form_number_5466_group_n.pdf). Pages PDF 14–15, fiche de base Ford valable le 1/1/93, photos trois-quarts, 1994,5 cm³, 5 places, 4211 = 807 + 2551 + 853 mm, largeurs aux axes 1735/1742. Volant gauche p.31. Ne pas importer les extensions compétition ni le poids minimal 1185 kg et les voies maximales N 1470/1487 de la page 1 comme valeurs de série.
 [Source secondaire](https://en.wikipedia.org/wiki/Ford_Escort_RS_Cosworth) pour hauteur 1405, indique 1738 et 2552, priorité à la fiche pour les axes. Ford Heritage Vault sans brochure récupérée, Dimensions.com /element/ford-escort-rs-cosworth en 404. Bleu métallisé estimé. Manquent plan quatre vues coté, photos axiales appariées, sections et incidence de l’aileron. Recouvrement non certifié.
@@ -14,8 +14,8 @@ Après examen, pavillon élargi, boucliers recentrés, pied de joues avancé, ca
 
 | Qualité | Triangles | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|
-| Standard | 18 570 | 151 314 | 864 572 | 0 |
-| xHigh | 122 570 | 824 835 | 3 839 320 | 0 |
+| Standard | 18 578 | 151 553 | 864 120 | 0 |
+| xHigh | 122 578 | 826 012 | 3 839 376 | 0 |
 
 Blender 4.3.2 Linux Cycles CPU. Contrôle du dépôt sur body puis nouvelle exécution en ajoutant sill, bumper, bumpr et trim à la liste locale de candidats (28 objets), zéro dans les deux qualités. Jantes à cinq branches pour Blender seulement, roues assemblées par le jeu à raccorder. Verre adouci, émission des phares réduite, essuie-glaces ajoutés. Volant en +Y Blender. Groupe part__spoiler__paint unique avec les supports.
 
@@ -29,3 +29,11 @@ python tools/blender/pack_veh.py
 python tools/dfv_to_glb.py "$DF_VEH" /tmp/glb-$q docs/tex
 ```
 Les quatre fichiers seuls sont copiés sous docs/veh/{std,xq} et assets/vehicles/{,xq/}. À l’arrivée de Classics, ajouter les index, vehicles_meta.gd Standard, fiches, réglages AWD voiture, jantes, silhouettes, boutique, sélection et essais jeu des deux clients, y compris dégâts et caméra. Aucun test matériel Mac Intel ou iPhone.
+
+## Reprise après inspection en grand
+
+La planche emploie EC_STUDIO=1 (AgX, reflets des deux lampes de studio masqués pour lire le pare-brise). RX=1664 pour f,r et 960 pour q,rq, SPP=16 sauf r à 20, EC_GREY=1 pour les deux vues grises seulement. Les images grises et peintes utilisent les mêmes caméras. Logements des antibrouillards rentrés et texture des optiques recadrée après lecture de la première face grand format. Baguettes allongées, +8 triangles dans chaque qualité. Nouvelle conversion et essais sur les deux formats.
+
+Pour poursuivre, rechercher en priorité une brochure Ford 1992–94 et deux photos axiales nivelées de la même routière. NetCarShow 1992/93 sans résultat exploitable et page 1994 générique. Aucun emprunt de pièce tardive. Les vues FIA p.14 et 32 ne permettent pas de mesurer les contours en projection orthogonale. Manquent notamment la hauteur des appuis, le profil du bord de fuite, la largeur du jour sous la traverse, les courbes des baies, du capot et des deux boucliers. IoU ≥ 0,985 par vue, moyenne ≤ 3 mm par pièce, médiane ≤ 2 mm et 90 % sous 10 mm non évaluables. Inspecter encore les transitions d’ailes et de montants sur un rendu zébré à plus d’échantillons avant validation définitive.
+
+[Planche JPG](https://github.com/aqmtsoudage/Destruction-Fury/blob/feat/classics-escort-rs-cosworth/guides/vehicules/ec.jpg) · [Contrôles Blender](https://github.com/aqmtsoudage/Destruction-Fury/blob/feat/classics-escort-rs-cosworth/guides/vehicules/ec-controles.jpg). Quatre projections IDPASS à 270 px/m puis ONLY=body ZEBRA=1, f,q,rq. Le bruit des reflets limite la lecture fine. Aucun plan ni cliché source dans le dépôt.

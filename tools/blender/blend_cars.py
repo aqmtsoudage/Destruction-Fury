@@ -8616,7 +8616,7 @@ def ec_x(S,m):
     mirrors_all(S,m,.493,.932,paint,1.,.092)
     handles_all(S,m,[-.428],.788,m['TR'])
     for sd in (-1,1):
-        side_strip(S,'trim',-1.82,1.54,.706,.027,sd,m['TR'])
+        side_strip(S,'trim',-1.82,1.76,.706,.027,sd,m['TR'])
         box('sill',1.81,.089,.092,(.02,.798*sd,.202),paint,.031)
 
     mm_(m)
@@ -8632,16 +8632,16 @@ def ec_x(S,m):
         cpatch(S,name,mat,y,z,w,h,fw,proud=depth,pair=y!=0,nr=48,pw=10,snorm=True,**kw)
     face('grille',rubber,0,.607,.765,.109,.008,taper=-.11)
     face('bar',paint,0,.658,.788,.025,.02)
-    face('hl',m['LH'],.55,.615,.324,.14,.014,bez=rubber,bw=.007,lean=.29,slant=.035)
-    face('trim',rubber,.61,.618,.007,.13,.021,lean=.19)
+    face('hl',m['LH'],.55,.615,.324,.14,.014,bez=rubber,bw=.007,lean=.29,slant=.035,sub=(.105,.13,.895,.87))
+    face('trim',rubber,.61,.618,.005,.13,.021,lean=.19)
     face('ind',m['LO'],.749,.609,.082,.135,.014,bez=rubber,bw=.006)
     face('bumper',rubber,0,.268,1.085,.134,.043,taper=.064)
     for y in (.22,.425):
         face('bumper',rubber,y,.279,.014,.139,.054)
     for z in (.241,.276,.311):
         face('bumper',m['DK'],0,z,1.01,.009,.049)
-    face('bumper',rubber,.663,.403,.261,.162,.046)
-    face('hl',m['LH'],.703,.403,.148,.113,.054)
+    face('bumper',rubber,.623,.403,.236,.149,.04)
+    face('hl',m['LH'],.663,.403,.135,.104,.047,sub=(.11,.12,.89,.88))
     face('bumper',rubber,0,.473,.583,.061,.048)
     face('bumper',m['PL'],0,.391,.49,.088,.055)
     skin_loft(S,'bumper',rubber,[(-.025,.143),(.048,.143),(.049,.164),(-.025,.166)],taper=(.68,.788))
