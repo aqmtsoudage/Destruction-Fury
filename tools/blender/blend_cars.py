@@ -8577,14 +8577,14 @@ def ec_spec():
             (3.17,1.389,.65),(3.36,1.356,.22),(3.86,.979,.15),(3.94,.945,.08),
             (4.077,.907,.095),(4.161,.766,.04),(4.211,.48,0)]),
         beltx=DS(L,[(0,.69),(.81,.82),(1.35,.862),(2.7,.883),(3.5,.906),(4.211,.875)]),
-        botx=DS(L,[(0,.154),(.45,.192),(1.3,.16),(2.94,.16),(3.77,.255),(3.96,.305),(4.211,.329)]),
+        botx=DS(L,[(0,.154),(.235,.154),(.45,.192),(1.3,.16),(2.94,.16),(3.77,.255),(3.96,.305),(4.211,.329)]),
         widx=DS(L,[(0,.805),(.32,.844),(.807,.859),(1.13,.853),(1.48,.813),
             (2.48,.813),(2.94,.85),(3.358,.862),(3.69,.856),(4.211,.805)]),
         roofw=.751,crown=.043,tuck=.036,shl=.053,dsill=.032,bow=.014,rwid=.047,
         endF=(.36,.74,.065,3.8),endR=(.32,.76,.048,4.),hcam=.022,hedge=.021,
         seamsx=DX(L,[1.384,2.669]),sidex=DR(L,[(1.515,2.61),(2.688,3.624)]),
         screenx=DR(L,[(1.383,2.08),(3.422,3.84)]),ghx=(-1.5,.59),roofx=-.45,
-        extras=[ec_x])
+        checkw_extra=('sill','bumper','bumpr','trim','ind','exh'),extras=[ec_x])
 
 def ec_badges(S,m):
     """Ovale émaillé à éclair, centré sur la grille et décalé à droite sur le hayon."""
@@ -9301,7 +9301,9 @@ def export(S,vid):
 def wheel_clash(S):
     from mathutils.bvhtree import BVHTree
     TM=M('tyre_chk',(.03,.03,.03));RM=TM;DK=TM
-    before=set(bpy.context.scene.objects);cand=[o for o in before if o.type=='MESH' and not o.name.startswith('Plane') and o.name.split('.')[0] in('body','cargo','bed','guard','flare','rail','bedside','fender')]
+    # Inclure aussi les pièces rapportées susceptibles de traverser un pneu.
+    names=('body','cargo','bed','guard','flare','rail','bedside','fender')+S.get('checkw_extra',())
+    cand=[o for o in bpy.context.scene.objects if o.type=='MESH' and o.name.split('.')[0] in names]
     dg=GAME[S['id']].get('dual')
     for ia,xa in enumerate(S['axles']):
         for sd in(1,-1):

@@ -270,3 +270,7 @@ Rendus Blender et gros plans des emblèmes. Contrôles roue à zéro sur 58 obje
 ## ec · Profil et relief des deux calandres
 
 Lamelles en L, épaules, baies, ailes, seuils et aileron repris. Sur le même masque manuel FIA, 91,17 → 95,09 % à caméra recalée, 89,50 → 90,77 % avec la caméra initiale. Voir REPRISE.md pour la sensibilité et les limites. Régénération des paquets et planches en cours.
+
+## ec · Correction du bouclier, contrôles élargis et planches finales
+
+Station basse ajoutée à 235 mm du nez, CHECKW étendu pour ec, 70 objets et zéro conflit dans les deux qualités. Godot et Chromium en isolation, 24 076 et 129 028 triangles. Comparatif de profil et de calandre dans guides/vehicules/ec-profil.jpg. IoU sur la photo recalée 95,09 %, sur la projection initiale 90,75 %.
