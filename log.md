@@ -242,3 +242,7 @@ Codex · `fix/baie-cy` · base `1817b1e` après #113. Godot et Web, uniquement c
 - Nouveau `python tools/regression/cy_glass.py`, fonctions depths et check. Sur 27 rayons par qualité, minimum vitre moins peinture en Z, en mm de jeu. Anciens paquets −20,53 et −9,28 (échec attendu), nouveaux +13,98 et +15,61. Contrôle ponctuel hors encoche du plan. Import Godot headless, scripts de régression cockpit_fit (60 cas High/xHigh, OK) et roof_crush (bosse vitre nulle, sommet −80 mm) réussis.
 - [Captures du jeu avant et après](guides/audit-corrections/cy-vitrage.jpg), témoins #113 repris. Bancs tools/damage_test, ids=cy, q=0 puis 3, oneframe=1, tonneau, avant, arriere, cote, coin, gros. 24 sorties sur 24, Godot 4.8 Compatibility llvmpipe et Chromium SwiftShader. Même masque et seuil que #113 après tonneau, pixels clairs Godot Low 18,8 → 0 %, xHigh 2,4 → 0 %, Web Low 5,5 → 0,5 %, xHigh 0,6 → 0,5 %. Indicateur sensible aux reflets. Les pièces éjectées et les livrées varient. Godot signale parfois quatre instances ObjectDB à la fermeture et la V-Sync indisponible.
 - Banc temporaire identique à #113, huit voitures ht/cy/jp très abîmées, Godot Low 480×300, cinq images de chauffe et vingt chronométrées. Témoins 2,43 et 2,64 i/s, ici 2,54 et 2,53 i/s. Résultats dans la dispersion observée, sans conclusion sur GPU physique, Mobile ou appareil réel.
+
+## ec · Références de La Tornade
+
+Fiche Ford dans FIA 5466, choix de cotes et limites dans REPRISE.md. Base sans catégorie Classics.
