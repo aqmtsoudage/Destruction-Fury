@@ -270,3 +270,7 @@ Dot · `ui/fonds-chargement` · base `050f853` · Web et Godot.
 ## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · 6aceb2e
 
 guides/w2.md ouvre le dossier absent de main. Fiche 5505 Mercedes contrôlée contre 5515 et galerie Supercar Nostalgia. Aucun export ni essai moteur à ce stade.
+
+## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · 21e4849
+
+tools/blender/blend_cars.py ajoute GAME, RK, EXH, SPEC0, rim_w2, wheel et w2_x. hid_parts et export ouvrent la malle de cette berline. Première passe Blender 4.3.2 de profil et en perspective sur les cotes 5505. guides/w2.md complète les sources. Coque visible dans les boucliers et clignotants occultés à reprendre. Web et Godot non exportés.

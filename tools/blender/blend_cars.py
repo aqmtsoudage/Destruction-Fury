@@ -918,6 +918,7 @@ def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6,style=None,cf=1.,cr=None):
         p.use_smooth=True
         for li in p.loop_indices:uvl.data[li].uv=UV[me.loops[li].vertex_index]
     o=link(bpy.data.objects.new('tyre',me));me.materials.append(TM)
+    if style=='w2':return rim_w2(x,y,r,wd,side,r0,dark)
     if style=='r32':return rim_r32(x,y,r,wd,side,r0,dark)
     if style=='ji':return rim_ji(x,y,r,wd,side,r0,dark)
     if style=='cay':return rim_cay(x,y,r,wd,side,r0,dark)
@@ -1539,7 +1540,7 @@ def hid_parts(S,m):
             cyl(nm,.07,.03,(z0+.22,sd*(ym-.005),h0+.16),(math.pi/2,0,0),DK,16)                         # haut-parleur
     # coffre (berlines et coupés : couvercle découpé par le jeu, tz)
     scr=sorted(S.get('screens',[]),key=lambda ab:ab[0]);rr=scr[0] if len(scr)>1 and scr[0][1]<.5 else None
-    if rr and S['id'] in('rc','sd'):
+    if rr and S['id'] in('rc','sd','w2'):
         tz0=ux(S,rr[0]);x0,x1=-L/2+.26,tz0-.12;yb=belt0-.42;yt=belt0-.06;xm=(x0+x1)/2;hw=side(xm,belt0-.2,1)-.1;hp['trunkin']={}
         box('trunkin',x1-x0,2*hw,.02,(xm,0,yb),CP,.004)
         for sd in(1,-1):box('trunkin',x1-x0,.02,yt-yb,(xm,sd*hw,(yb+yt)/2),BR,.004)
@@ -8522,7 +8523,98 @@ def SPEC(id):
     S['screens']=[(uc(a),uc(b)) for a,b in S['screenx']];S['side']=[(uc(a),uc(b)) for a,b in S['sidex']];S['seams']=[uc(x) for x in sorted(S.get('seamsm',S['seamsx']))]   # seamsm : lignes d'ouvrants du jeu quand elles diffèrent des rainures modelées (seamsx)
     S['gh']=(uc(S['ghx'][0]),uc(S['ghx'][1]))
     return S
+def rim_w2(x,y,r,wd,side,r0,dark):
+    alloy=M('alloy',(.68,.69,.71),.72,.26)
+    face=y+side*(wd/2-.016)
+    def disk(dx,dz,dy,radius,depth,mat):
+        cyl('rim',radius,depth,(x+dx,face+side*dy,r+dz),(math.pi/2,0,0),mat,40,.002)
+    disk(0,0,-.06,r0,.06,dark)
+    disk(0,0,-.032,.147,.009,M('disc',(.22,.21,.2),.75,.48))
+    disk(0,0,0,.088,.028,alloy)
+    disk(0,0,.014,.036,.009,alloy)
+    for k in range(6):
+        a=k*math.pi/3+.21
+        box('spoke',.168,.031,.067,(x+.137*math.cos(a),face,r+.137*math.sin(a)),alloy,.013,(0,-a,0))
+    for k in range(5):
+        a=k*math.pi*.4
+        disk(.055*math.cos(a),.055*math.sin(a),.014,.009,.004,dark)
+    bpy.ops.mesh.primitive_torus_add(major_radius=r0-.012,minor_radius=.016,major_segments=64,
+        minor_segments=12,location=(x,face,r),rotation=(math.pi/2,0,0))
+    bpy.context.object.data.materials.append(alloy)
+
+def w2_x(S,m):
+    P,T,C,D=m['PA'],m['TR'],m['CH'],m['DK']
+    # Boucliers en sections horizontales, retours jusqu'aux passages.
+    for sign,stop in [(1,1.88),(-1,1.58)]:
+        def band(z,h,x,w,mat,rad):
+            poly=[(sign*u,s*v) for s in (1,-1) for u,v in
+                  ([(stop,w),(x-.14,w-.011),(x-.041,w-.053),(x-.009,w-.119),(x,.33)]
+                   [::s])]
+            prism_z('bumper',poly,z-h/2,z+h/2,mat,False,rad)
+        band(.316,.305,2.222,.833,P,.023)
+        band(.427,.106,2.263,.849,P,.028)
+        band(.37,.017,2.25,.84,T,.004)
+        band(.173,.034,2.271 if sign==1 else 2.24,.848,P,.009)
+        box('bumper',.028,.55,.124,(sign*2.254,0,.424 if sign==1 else .635),mm_(m)['PL'],.01)
+    box('bumper',.03,1.12,.132,(2.224,0,.277),D,.025)
+    for i in range(-4,5):box('bumper',.018,.011,.11,(2.24,i*.113,.28),T,.002)
+    # Calandre inclinée et optiques séparées.
+    def grille(dx,y,z,w,h,mat):
+        box('grille',.026,w,h,(2.194+dx-(z-.602)*.21,y,z),mat,.005,(0,-.207,0))
+    grille(0,0,.602,.672,.262,C)
+    grille(.011,0,.601,.633,.227,D)
+    for k in range(-3,4):grille(.018,0,.604+.029*k,.616,.005,C)
+    grille(.021,0,.602,.009,.217,C)
+    for s in (-1,1):
+        for name,x,y,w,z,h,mat,a in [
+            ('trim',2.141,.544,.437,.596,.215,T,-.105),
+            ('hl',2.164,.493,.314,.601,.184,m['LH'],-.105),
+            ('ind',2.122,.711,.113,.59,.185,m['LO'],-.39),
+            ('trim',-2.195,.546,.47,.638,.179,T,.078),
+            ('tl',-2.21,.545,.452,.636,.146,m['LT'],.078),
+            ('ind',-2.224,.719,.099,.674,.056,m['LO'],.09),
+            ('reverse',-2.242,.439,.065,.64,.118,mm_(m)['PL'],.078)]:
+            box(name,.068,w,h,(x,y*s,z),mat,.012,(0,0,a*s))
+        for k in range(5):
+            box('rib',.009,.448,.005,(-2.251,s*.544,.583+k*.027),T,.001,(0,0,.078*s))
+        box('sill',1.939,.077,.068,(.085,s*.808,.18),P,.018)
+        box('mould',1.951,.037,.023,(.085,s*.815,.459),T,.006,(0,.018,0))
+        # Joues de l'aileron et semelles sur la malle.
+        poly=[(-2.213,.91),(-2.154,.97),(-2.192,1.228),(-2.005,1.21),(-1.749,.948),(-1.73,.918)]
+        if not os.getenv('W2_NO_WING') or EXPORT:
+            prism_y('w2wing',poly,s*.633,s*.674,P)
+            box('w2wing',.46,.092,.046,(-1.98,s*.642,.934),P,.015)
+    if not os.getenv('W2_NO_WING') or EXPORT:
+        box('w2wing',.202,1.351,.044,(-2.095,0,1.218),P,.017,(0,.072,0))
+        box('w2wing',.086,1.271,.019,(-2.169,0,1.243),T,.007,(0,.13,0))
+    box('visor',.145,1.266,.034,(-.948,0,1.302),P,.015,(0,-.26,0))
+    handles_all(S,m,[-.98,-.015],.773,T,.154)
+    mirrors_all(S,m,.691,.878,T,.84)
+
+
+GAME["w2"]=dict(wb=2.665,cgF=.425,wr=.322,ww=.245)
+RK["w2"]=.696
+EXH["w2"]=("r",.421,.218,1)
+
 def SPEC0(id):
+    if id=='w2':  # W 201 E 25/2, archive Mercedes 5505. Stations estimées sur série S-KN 3028.
+        L=4.543
+        return V2(L,1.720,col=(.36,.36,.36),tz=.68,rim='w2',track=(1.474,1.453),
+            topx=DS(L,[(0,.39,0),(.09,.47,.02),(.15,.698,.04),(.21,.733,.045),
+                (.70,.789,.3),(1.29,.825,.06),(1.92,1.29,.24),(2.12,1.335,.36),
+                (2.78,1.343,.4),(3.10,1.316,.28),(3.76,.944,.08),(4.38,.916,.045),
+                (4.427,.865,.02),(4.48,.5,.015),(L,.4,0)]),
+            beltx=DS(L,[(0,.55),(1.30,.797),(2.5,.845),(3.5,.897),(L,.89)]),
+            botx=DS(L,[(0,.19),(.5,.158),(1,.159),(3.9,.16),(L,.224)]),
+            widx=DS(L,[(0,.68),(.18,.79),(.47,.816),(.76,.822),(1.35,.806),
+                (2.42,.817),(3.06,.81),(3.43,.822),(4.14,.809),(4.4,.789),(L,.71)]),
+            roofw=.814,crown=.024,tuck=.026,shl=.035,shp=1.5,tw=.53,dsill=.025,
+            endF=(.14,.88,.015),endR=(.13,.91,.016),hcam=.026,hedge=.026,
+            archgx=.044,archgz=.043,archp=2.16,flare=.038,lipw=.024,
+            seamsx=DX(L,[1.34,2.4,3.38]),sidex=DR(L,[(1.398,2.36),(2.46,3.34)]),
+            screenx=DR(L,[(1.31,1.93),(3.12,3.74)]),ghx=(-1.47,.96),roofx=-.24,
+            exx=-2.18,exl=.09,extras=[w2_x])
+
     if id=='rm':   # Ram 1500 Crew Cab caisse standard 6 pi 4 po (DT, 5e génération, 2019-2024, avant restylage de 2025) : quatre vues relevées sur le plan coté dimensions.com recalé sur les cotes Ram (L 6,14, l 2,09, H 1,97, empattement 3,90)
         L=6.14;dn=.0;dc=3.98
         return V2(L,2.09,col=(.13,.16,.22),cam=36,tz=1.0,camh=2.3,loftL=dc-dn,loftX=L/2-(dn+dc)/2,noglass=True,nogroove=True,rim='rm',track=(1.755,1.755),wva=[(.877,.296),(.877,.296)],tcr=.04,flare=.012,lipw=.016,
@@ -9069,7 +9161,7 @@ def export(S,vid):
     ex=S['exh'];exh=[ex[1],ex[2],ex[0]]
     meta=dict(id=vid,L=L,W=W,wx=round(S['wy'],4),dual=GAME[vid].get('dual'),axles=S['axles'],roof=roof,cab=cab,hood=hood,fz=round(fz-.04,3),door=[xd,(yb+yt)/2,min((yt-yb)*.42,.45)],
       L2=[W/2*.98,bot(.5),belt(.5)],zWF=ux(S,fr[0]),zWR=ux(S,rr[1]) if rr else None,eng=eng,exh=exh,groups=out,mats=mats,
-      seams=[ux(S,u) for u in S.get('seams',[])],belt=[belt(.5),belt(.85)],hz=[ux(S,fr[1]),L/2],tz=[ux(S,rr[0]),-L/2] if (rr and vid in('rc','sd')) else None,cabover=cabover,
+      seams=[ux(S,u) for u in S.get('seams',[])],belt=[belt(.5),belt(.85)],hz=[ux(S,fr[1]),L/2],tz=[ux(S,rr[0]),-L/2] if (rr and vid in('rc','sd','w2')) else None,cabover=cabover,
       side=[[ux(S,a),ux(S,b)] for a,b in S.get('side',[])],bot=bot(.5))
     os.makedirs(VEXP,exist_ok=True)
     open(f'{VEXP}/{vid}.json','w').write(json.dumps(meta));open(f'{VEXP}/{vid}.bin','wb').write(bytes(bin_))
