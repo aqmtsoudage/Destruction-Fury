@@ -1,6 +1,6 @@
 # La Turinoise · d1 · PR brouillon #125
 
-Dernier SHA vérifié du modèle et des quatre exports . Base main . Branche .
+Dernier commit vérifié du modèle et des quatre exports `fe7b50b8bc6ea96622bde2911e790e2b6e4c2514`. Base main `f044bd3`. Branche `feat/classics-lancia-delta-evo1`.
 
 La reprise Benzin couvre la calandre, le hayon, le bouclier arrière et la ligne de profil. Planche JPG relue à 390 px, ZIP de contrôles avec cinq superpositions photo et ZIP des paquets vérifiés hors dépôt. Les résultats, limites et commandes sont dans [guides/d1.md](guides/d1.md) et log.md.
 
