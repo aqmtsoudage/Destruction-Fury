@@ -8567,7 +8567,9 @@ def ec_seals(body,mat):
 
 def ec_spec():
     L=4.211
-    return V2(L,1.742,col=(.32,.32,.32),tz=.7,camh=1.45,
+    blue=(.012,.075,.29)  # Bleu métallisé estimé, pas de code peinture vérifié
+    color=(.32,.32,.32) if not EXPORT and os.getenv('EC_GREY')=='1' else blue
+    return V2(L,1.742,col=color,tz=.7,camh=1.45,
         seatdx=.32,rim="ec",gh0=.055,gh1=.137,loftL=L-.09,loftX=-.008,exx=-1.988,exl=.12,track=(1.465,1.48),flare=.009,lipw=.021,tcr=.03,
         topx=DS(L,[(0,.49,0),(.05,.565,.025),(.089,.72,.035),(.138,.764,.07),
             (.35,.807,.38),(.81,.87,.85),(1.24,.904,.12),(1.34,.916,.08),
@@ -8586,7 +8588,18 @@ def ec_spec():
 
 def ec_x(S,m):
     paint=m['PA']
+    m['GL'].node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.175
+    m['LH'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=.16
+    if not EXPORT and os.getenv('EC_STUDIO')=='1':
+        # Éviter la réflexion blanche de la boîte à lumière dans les baies.
+        bpy.data.objects['strip'].visible_glossy=False
+        bpy.data.objects['fill'].visible_glossy=False
+        bpy.context.scene.view_settings.view_transform='AgX'
     ec_seals(S['body'],m['TR'])
+    wipers(S,m,span=.486)
+    # Balai arrière au repos sur la lunette, sous la traverse.
+    tpatch(S,'wiper',m['TR'],-1.685,-1.669,-.49,.014,.009,2,12,pair=False)
+    tpatch(S,'wiper',m['TR'],-1.722,-1.67,-.025,.01,.01,3,2,pair=False)
     # Les deux plans et les joues forment une seule pièce détachable.
     box('spoiler',.19,1.47,.051,(-1.925,0,.958),paint,.021)
     for sd in (-1,1):
@@ -8638,6 +8651,7 @@ def ec_x(S,m):
     face('reverse',m['PL'],.47,.764,.124,.058,.022,-1)
     face('trim',rubber,0,.731,.771,.222,.012,-1)
     face('plate',m['PL'],0,.718,.511,.11,.022,-1)
+    face('trim',rubber,0,.853,.265,.022,.016,-1)
     face('bumpr',m['RD'],.62,.386,.168,.042,.044,-1)
     seam_top(S,[(.77,.68),(1.39,.651),(1.87,.57),(1.991,.443),(2.01,0)],w=.005)
     tpatch(S,'vent',rubber,1.09,1.428,.335,.518)

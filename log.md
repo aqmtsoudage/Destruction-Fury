@@ -250,3 +250,7 @@ Fiche Ford dans FIA 5466, choix de cotes et limites dans REPRISE.md. Base sans c
 ## ec · Coque grise et aileron
 
 Contrôle des volumes et reprise des faces avec les pages 32 et 34. Standard gris 18 426 triangles, WHEELCLASH 0. Mesures du plan indisponibles.
+
+## ec · Bleu métallisé et paquets isolés
+
+Blender 4.3.2, 18 570 / 122 570 triangles, WHEELCLASH 0 y compris contrôle élargi. Chargement isolé Godot et Chromium réussi, détails et poids dans REPRISE.md. Pas de modification des catalogues.
