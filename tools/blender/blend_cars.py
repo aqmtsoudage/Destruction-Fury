@@ -918,6 +918,7 @@ def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6,style=None,cf=1.,cr=None):
         p.use_smooth=True
         for li in p.loop_indices:uvl.data[li].uv=UV[me.loops[li].vertex_index]
     o=link(bpy.data.objects.new('tyre',me));me.materials.append(TM)
+    if style=='a6':return rim_a6(x,y,r,wd,side,r0,dark)
     if style=='r32':return rim_r32(x,y,r,wd,side,r0,dark)
     if style=='ji':return rim_ji(x,y,r,wd,side,r0,dark)
     if style=='cay':return rim_cay(x,y,r,wd,side,r0,dark)
@@ -954,7 +955,7 @@ def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6,style=None,cf=1.,cr=None):
             co=me.vertices[me.loops[li].vertex_index].co;uvl.data[li].uv=(co.x/(2*r0)+.5,co.y/(2*r0)+.5)
     me.materials.append(RM);cyl('barrel',r0*.97,wd*.45,(x,y,r),(math.pi/2,0,0),dark,32)
 
-GAME={'a6':dict(wb=2.4,cgF=.47,wr=.2946,ww=.185),'x4':dict(wb=2.73,cgF=0.423,wr=0.389,ww=0.265),'jp':dict(wb=2.46,cgF=0.4403,wr=0.415,ww=0.285),'rd':dict(wb=3.022,cgF=0.4494,wr=0.407,ww=0.255),'pk':dict(wb=2.84,cgF=0.448,wr=0.375,ww=0.215),
+GAME={'a6':dict(wb=2.4,cgF=.46,wr=.2946,ww=.185),'x4':dict(wb=2.73,cgF=0.423,wr=0.389,ww=0.265),'jp':dict(wb=2.46,cgF=0.4403,wr=0.415,ww=0.285),'rd':dict(wb=3.022,cgF=0.4494,wr=0.407,ww=0.255),'pk':dict(wb=2.84,cgF=0.448,wr=0.375,ww=0.215),
  'rc':dict(wb=2.45,cgF=0.48,wr=0.355,ww=0.27),'sd':dict(wb=2.946,cgF=0.479,wr=0.364,ww=0.28),'ht':dict(wb=2.517,cgF=0.52,wr=0.318,ww=0.225),'wg':dict(wb=2.65,cgF=0.4443,wr=0.31,ww=0.185),
  'tr':dict(wb=3.8,cgF=.4145,wr=.394,ww=.245,dual=.285),'dp':dict(wb=4.3,cgF=0.4157,wr=0.527,ww=0.28,tandem=1,dual=.31),'tw':dict(wb=4.013,cgF=.397,wr=.527,ww=.28,dual=.33),'bs':dict(wb=4.6,cgF=.3152,wr=.453,ww=.21,dual=.27),
  'mv':dict(wb=2.719,cgF=0.4741,wr=0.343,ww=0.255),'ml':dict(wb=2.89,cgF=0.4709,wr=0.392,ww=0.275),'ct':dict(wb=4.41,cgF=.4643,wr=.527,ww=.28,tandem=1,dual=.31),
@@ -8522,6 +8523,21 @@ def SPEC(id):
     S['screens']=[(uc(a),uc(b)) for a,b in S['screenx']];S['side']=[(uc(a),uc(b)) for a,b in S['sidex']];S['seams']=[uc(x) for x in sorted(S.get('seamsm',S['seamsx']))]   # seamsm : lignes d'ouvrants du jeu quand elles diffèrent des rainures modelées (seamsx)
     S['gh']=(uc(S['ghx'][0]),uc(S['ghx'][1]))
     return S
+def rim_a6(x,y,r,wd,sd,r0,dark):
+    # Quatre branches de l'alliage 13 pouces du catalogue japonais.
+    alloy=M('alloy',(.57,.56,.52),.68,.29)
+    face=y+sd*(wd*.5-.014)
+    rot=(math.pi/2,0,0)
+    cyl('rim',r0,.11,(x,face-sd*.062,r),rot,dark,48)
+    bpy.ops.mesh.primitive_torus_add(major_radius=r0-.012,minor_radius=.012,major_segments=64,minor_segments=10,location=(x,face,r),rotation=rot)
+    bpy.context.object.data.materials.append(alloy)
+    for i in range(4):
+        a=math.pi*(i+.5)/2
+        box('rim',.078,.031,.127,(x+.098*math.sin(a),face,r+.098*math.cos(a)),alloy,.013,(0,a,0))
+        cyl('bolt',.009,.012,(x+.052*math.sin(a),face+.018*sd,r+.052*math.cos(a)),rot,dark,6)
+    cyl('rim',.063,.034,(x,face,r),rot,alloy,32,.005)
+    cyl('rim',.035,.04,(x,face,r),rot,dark,32,.004)
+
 def a6_lids(S,m):
     # La peau du nez reste continue. Les réflecteurs sortis sont réservés au studio.
     opened=not EXPORT and os.getenv('A6_OPEN')=='1'
@@ -8542,11 +8558,13 @@ def a6_lids(S,m):
                 V=[]
                 for x in (1.60,1.88):
                     z=rtop(S,x,sd*y)
-                    for h in (.002,.003+.48*(x-1.6)):
+                    for h in (.003,.003+.60*(x-1.6)):
                         V.append((x,sd*y,z+h))
-                mesh_from('popup',V,[(0,2,3,1)],[m['TR']])
-            for w,h,x,mat in [(.26,.134,1.861,m['TR']),(.223,.102,1.875,m['CH']),(.21,.092,1.88,m['LH'])]:
-                o=box('popup',.025,w,h,(x,sd*.525,.736),mat,.008)
+                o=mesh_from('popup',V,[(0,2,3,1)],[m['TR']])
+                o.parent=hinge
+                o.matrix_parent_inverse=Matrix.Rotation(.61,4,'Y')@Matrix.Translation(-pivot)
+            for w,h,x,mat in [(.26,.126,1.861,m['TR']),(.223,.102,1.875,m['CH']),(.21,.092,1.88,m['LH'])]:
+                o=box('popup',.025,w,h,(x,sd*.525,.802),mat,.008)
                 o.parent=hinge
                 o.matrix_parent_inverse=Matrix.Rotation(.61,4,'Y')@Matrix.Translation(-pivot)
 
@@ -8559,13 +8577,22 @@ def a6_x(S,m):
     glass.inputs['IOR'].default_value=1.28
     body=S['body'].data
     body.materials.append(black)
+    # Coupe de peinture traversant chaque panneau, indépendante de la tessellation.
+    bm=bmesh.new()
+    bm.from_mesh(body)
+    bmesh.ops.bisect_plane(bm,geom=list(bm.verts)+list(bm.edges)+list(bm.faces),
+                           plane_co=(0,0,.517),plane_no=(0,0,1),dist=.00001)
+    bm.to_mesh(body)
+    bm.free()
+    body.update()
+    bpy.context.view_layer.update()
     for p in body.polygons:
         x,y,z=p.center
-        if p.material_index==0 and (z<.48 or (z>.82 and -.57<x<-.48 and abs(y)>.56)):
+        if p.material_index==0 and (z<.517 or (z>.82 and -.59<x<-.46 and abs(y)>.56)):
             p.material_index=len(body.materials)-1
-    mirrors_all(S,m,.56,.873,rubber,.86)
+    mirrors_all(S,m,.56,.952,rubber,.86)
     wipers(S,m)
-    for z,w,mat in [(.494,.014,black),(.566,.041,trim),(.584,.006,rubber),(.786,.018,rubber)]:
+    for z,w,mat in [(.59,.045,rubber),(.613,.007,trim)]:
         seam_side(S,[(.29,z-.03),(1.36,z),(3.96,z+.018)],w,mat,off=.006)
     for d in (1.344,2.638):
         seam_side(S,[(d,.79),(d+.025,.35),(d+.009,.24)],.006,rubber)
@@ -8574,47 +8601,77 @@ def a6_x(S,m):
         box('handle',.125,.012,.013,(-.38,sd*.804,.727),trim,.004)
     seam_top(S,[(1.32,.68),(.52,.675),(.51,.376),(.205,.376),(.205,0)],.005,rubber)
     a6_lids(S,m)
+    # Bande sous les feux et retours de coins.
+    box('hatch',.063,1.455,.066,(-2.01,0,.547),black,.014)
     for f,name in [(1,'bumper'),(-1,'bumpr')]:
         for z,h,w,b,mat in [(.38,.204,1.58,.218,trim),(.448,.03,1.592,.22,rubber),
                             (.285,.054,1.558,.174,black),(.244,.05,1.507,.165,trim)]:
             box(name,b,w,h,(f*(2.1025-b/2),0,z+(0 if f>0 else .045)),mat,.038)
         for sd in (1,-1):
             box(name,.32,.068,.216,(f*1.831,sd*.755,.375 if f>0 else .42),trim,.03)
-        plate(None,name,f*2.104,0,.365 if f>0 else .419,f,w=.33,h=.165,mat=rubber,frame=m['DK'])
-    box('grille',.057,1.394,.108,(1.994,0,.554),rubber,.014)
-    for z in (.52,.546,.572,.598):
+        plate(None,name,f*2.108,0,.336 if f>0 else .419,f,w=.33,h=.165,mat=mm_(m)['PL'],frame=m['DK'])
+    box('grille',.057,1.46,.141,(1.994,0,.58),rubber,.014)
+    for z in (.526,.558,.59,.622):
         box('grille',.018,.727,.008,(2.021,0,z),trim,.003)
     box('bumper',.014,1.076,.084,(2.102,0,.318),rubber,.006)
-    box('hatch',.061,1.443,.226,(-2.01,0,.671),black,.025)
+    box('hatch',.061,1.483,.241,(-2.01,0,.684),black,.025)
     box('hatch',.014,.632,.075,(-2.042,0,.695),rubber,.006)
+    for y in np.linspace(-.387,.387,11):
+        box('bumper',.013,.009,.075,(2.108,y,.388),trim,.002)
+    box('bumper',.014,.85,.081,(2.101,0,.388),rubber,.004)
     for sd in (1,-1):
-        for y,w,mat in [(.482,.21,m['LH']),(.639,.094,m['LO'])]:
-            box('hl',.038,w,.072,(2.016,sd*y,.555),mat,.007)
-        box('bumper',.022,.215,.057,(2.101,sd*.605,.388),m['LO'],.008)
+        box('grille',.041,.349,.125,(2.014,sd*.541,.58),black,.007)
+        box('grille',.063,.068,.096,(1.994,sd*.717,.58),rubber,.008)
+        box('bumper',.021,.285,.078,(2.101,sd*.588,.388),rubber,.008)
+        box('bumper',.022,.19,.053,(2.104,sd*.609,.388),m['LO'],.008)
+        box('bumper',.022,.048,.053,(2.104,sd*.481,.388),mm_(m)['PL'],.005)
         for z in (.295,.32,.345):
             box('bumper',.01,.333,.008,(2.109,sd*.362,z),trim,.003)
-        for y,w,z,h,mat in [(.415,.101,.686,.072,m['CH']),(.592,.24,.686,.072,m['LO']),(.54,.356,.601,.073,m['LT'])]:
+        for y,w,z,h,mat in [(.396,.078,.613,.056,m['CH']),(.52,.313,.712,.06,m['LT']),(.57,.237,.619,.06,m['LT']),(.713,.063,.702,.064,m['LO'])]:
             box('tl',.037,w,h,(-2.038,sd*y,z),mat,.007)
-        for z,mat in [(.601,m['LT']),(.686,m['LO'])]:
-            box('tl',.153,.063,.071,(-1.953,sd*.745,z),mat,.011)
+        for z,mat in [(.619,m['LT']),(.702,m['LO'])]:
+            box('tl',.156,.069,.058,(-1.953,sd*.748,z),mat,.011)
+
+    for sd in (1,-1):
+        box('grille',.237,.076,.099,(1.865,sd*.738,.58),rubber,.009)
+        box('grille',.195,.032,.047,(1.87,sd*.765,.58),m['LO'],.006)
+        box('hatch',.19,.084,.207,(-1.936,sd*.727,.668),black,.012)
+        box('hatch',.055,.043,.19,(-2.006,sd*.737,.665),black,.007)
+    cyl('hatch',.012,.013,(-2.049,0,.739),(0,math.pi/2,0),m['CH'],16)
+    seam_top(S,[(3.01,0),(3.01,.58),(3.934,.619),(3.934,0)],.016,rubber)
+    blade=[]
+    for t in np.linspace(0,1,16):
+        x=-1.82+.37*t
+        blade.append([(x,y,rtop(S,x,y)+.012) for y in (.35*t-.011,.35*t+.011)])
+    _strip('wiper',blade,rubber,(0,0,1))
+    # Les plaques définissent les deux extrémités de l'enveloppe de 4205 mm.
+    for obj in bpy.context.scene.objects:
+        if obj.name.split('.')[0] in ('bumper','bumpr'):
+            obj.location.x-=math.copysign(.0145,obj.location.x)
+    if not EXPORT and os.getenv('A6_GRAY'):
+        gray=M('clay',(.33,.33,.33),0,.55)
+        for obj in bpy.context.scene.objects:
+            if obj.type=='MESH' and obj.name.split('.')[0] not in ('Plane','tyre','rim'):
+                for slot in obj.material_slots:
+                    if slot.material not in (m['GL'],rubber):slot.material=gray
 
 def SPEC0(id):
     if id=='a6':
         L=4.205
         return V2(L,1.625,col=(.32,)*3 if os.getenv('A6_GRAY') and not EXPORT else (.84,.835,.79),
-         tz=.68,track=(1.355,1.35),loftL=4.005,loftX=-.014,
+         rim="a6",tz=.68,track=(1.355,1.345),loftL=4.005,loftX=-.014,
          archx=[(.048,.048),(.046,.037)],flare=.018,lipw=.024,inner0=.515,
-         topx=DS(L,[(.114,.579,0),(.18,.65,.045),(1.32,.819,.105),
-                    (1.995,1.286,.145),(2.32,1.331,.19),(2.85,1.32,.15),
-                    (3.02,1.297,.09),(3.957,.878,.055),(4.1,.837,0)]),
-         beltx=DS(L,[(0,.53),(.71,.729),(1.35,.786),(3.2,.829),(4.205,.804)]),
+         topx=DS(L,[(.114,.579,0),(.18,.692,.045),(.66,.814,.2),(1.256,.915,.08),
+                    (1.87,1.302,.145),(2.32,1.335,.19),(2.85,1.32,.15),
+                    (3.02,1.297,.09),(3.957,.946,.055),(4.1,.883,0)]),
+         beltx=DS(L,[(0,.53),(.71,.771),(1.35,.824),(3.2,.829),(4.205,.804)]),
          botx=DS(L,[(0,.244),(.57,.192),(3.75,.192),(4.205,.247)]),
          widx=DS(L,[(0,.718),(.35,.78),(.8,.795),(2,.787),(3.22,.795),(3.98,.778),(4.205,.735)]),
-         roofw=.766,crown=.032,rwid=.039,bow=.007,tuck=.031,shl=.025,tw=.52,dsill=.013,
+         roofw=.732,crown=.032,rwid=.039,bow=.007,tuck=.031,shl=.025,tw=.52,dsill=.013,
          endF=(.14,.962,.012),endR=(.13,.955,.012),hcam=.015,hedge=.012,blackpillars=False,
-         seamsx=DX(L,[1.34,2.64]),sidex=DR(L,[(1.42,2.59),(2.69,3.69)]),
-         screenx=DR(L,[(1.345,1.99),(3.035,3.887)]),ghx=(-1.95,.68),roofx=-.85,
-         exx=-1.935,exl=.185,exr=.032,local_parts=[(('popup',),'popup*',dict(z=0,th=24,r=.14))],extras=[a6_x])
+         seamsx=DX(L,[1.34,2.64]),sidex=DR(L,[(1.42,2.59),(2.69,3.76)]),
+         screenx=DR(L,[(1.275,1.88),(3.02,3.934)]),ghx=(-1.95,.68),roofx=-.85,
+         exx=-1.935,exl=.1775,exr=.032,local_parts=[(('popup',),'popup*',dict(z=0,th=24,r=.14))],extras=[a6_x])
 
     if id=='rm':   # Ram 1500 Crew Cab caisse standard 6 pi 4 po (DT, 5e génération, 2019-2024, avant restylage de 2025) : quatre vues relevées sur le plan coté dimensions.com recalé sur les cotes Ram (L 6,14, l 2,09, H 1,97, empattement 3,90)
         L=6.14;dn=.0;dc=3.98
