@@ -269,7 +269,16 @@ class Hull:
             gk=max(float(s.gblend(x)),1-float(sstep((x-float(s.wssw(abs(b[0]))))/s.gcow))) if (wsf and s.wssw is not None) else g      # raccord par point : le pied du pare-brise recule vers les montants
             if wgf>0 and k_<3:gk=gk+wgf*(1-gk)   # angle bas du vitrage, bord haut du vitrage, haut du cadre : toujours le gabarit de la cabine
             P.append((a[0]+(b[0]-a[0])*gk,a[1]+(b[1]-a[1])*gk))
-        P=np.array(P,float);P[:,0]*=ks
+        P=np.array(P,float)
+        if (bay_width := s.S.get('bay_width')) is not None:
+            # Deux points de section glissent vers le flanc au pied de la baie.
+            # La limite du verre suit ainsi le galbe sans panneau superposé.
+            amount = bay_width(x)
+            first, last = s.nex+9, s.nex+11
+            edge = P[last]-P[first]
+            for k, fraction in ((first+1,.16),(last,.30)):
+                P[k] += amount*(P[first]+edge*fraction-P[k])
+        P[:,0]*=ks
         if s.deckf is not None:
             for k in range(len(P)):
                 if P[k,1]>zs-.14:P[k,1]+=s.deckf(x,P[k,0],float(P[k,1]-zs))
@@ -316,7 +325,7 @@ class Hull:
                 elif k==7:mm=0
                 elif k in(8,9):mm=1 if (side and g>.5) else ((2 if s.S.get('blackpillars') and g>.5 else 0))
                 elif k==10:mm=0
-                else:mm=1 if (scr and (g>.35 or (s.ws and s.ws[0]<x<s.ws[1]))) else 0
+                else:mm=1 if (scr and (g>s.S.get('screen_min_blend',.35) or (s.ws and s.ws[0]<x<s.ws[1]))) else 0
                 if k<=3 and s.endp and (x>s.x1-s.endp[0] or x<s.x0+s.endp[1]):mm=0
                 out.append(mm)
             return [out[kmap(k)] for k in range(n-1)]
@@ -8543,14 +8552,32 @@ def rim_e3(x,y,r,wd,side,r0,dark):
     cyl('hub',.074,.039,(x,yf-side*.012,r),(math.pi/2,0,0),alu,32,.005)
     cyl('hub',.044,.016,(x,yf+side*.009,r),(math.pi/2,0,0),alu,6,.003)
 
+def e3_bay_width(x):
+    """Élargissement progressif du vitrage vers les angles bas des deux baies."""
+    dx = 2.1725-x
+    front = .84*float(sstep((1.70-dx)/.39))*float(sstep((dx-1.19)/.075))
+    rear = .89*float(sstep((dx-3.23)/.33))*float(sstep((3.72-dx)/.085))
+    return max(front,rear)
+
+
+def e3_nose(body):
+    # Dégage la peau du nez derrière la calandre et la jupe.
+    for vertex in body.data.vertices:
+        x,y,z = vertex.co
+        cap = float(sstep((x-1.880)/.21))
+        below_hood = 1-float(sstep((z-.710)/.085))
+        vertex.co.x = x-.106*cap*below_hood
+    body.data.update()
+
+
 def e3_bumper(S, rear, paint, trim):
     """Profil continu de lèvre à lèvre, avec retour tangent jusqu'aux ailes."""
     name = 'bumpr' if rear else 'bumper'
     direction = -1 if rear else 1
     # Une partie presque droite entre les optiques, puis un rayon progressif.
     front_x = 2.127 if rear else 2.132
-    width = .810 if rear else .814
-    corner = .12 if rear else .126
+    width = .787 if rear else .791
+    corner = .139 if rear else .155
     stop = 1.57 if rear else 1.79
     right = []
     for y in np.linspace(0, width - corner, 10 * QM):
@@ -8568,7 +8595,7 @@ def e3_bumper(S, rear, paint, trim):
     path = [(x,-y,nx,-ny) for x,y,nx,ny in reversed(right[1:])] + right
     # Le jonc suit le même retour que la peinture jusqu'au raccord d'aile.
     dz = .012 if rear else 0
-    low = .249 if rear else .156
+    low = .249 if rear else .143
     paint_profile = [(-.115,.489),(-.036,.491),(-.008,.487),(.017,.479),
                      (.029,.464),(.031,.445),(.025,.424),(.010,.407),
                      (-.008,.386),(-.025,.347),(-.028,low+.046),
@@ -8576,6 +8603,11 @@ def e3_bumper(S, rear, paint, trim):
                      (.004,low+.002),(-.006,low),(-.032,low-.002),(-.13,low+.004)]
     trim_profile = [(.020,.459),(.036,.459),(.038,.456),
                     (.038,.440),(.032,.436),(.019,.436)]
+    # La lèvre basse recule sous le nez (relevé au profil).
+    if not rear:
+        paint_profile = [(d-.048*float(sstep((.373-z)/.08)),z) for d,z in paint_profile]
+    else:
+        paint_profile = [(d-.026*float(sstep((.333-z)/.06)),z) for d,z in paint_profile]
     for profile, material in ((paint_profile,paint),(trim_profile,trim)):
         rings = []
         for x,y,nx,ny in path:
@@ -8583,7 +8615,10 @@ def e3_bumper(S, rear, paint, trim):
             rings.append([(direction*(x+nx*(dep-(1-fade)*.026)),
                            y+ny*(dep-(1-fade)*.026), z+dz+(1-fade)*max(.42-z,0)*.62)
                           for dep,z in profile])
-        loft_rings(name,rings,material)
+        obj = loft_rings(name,rings,material)
+        if material == paint:
+            skin = obj
+    return skin
 
 
 def e3_face_patch(name, mat, curve, y0, y1, z0, z1, bevel=.008, depth=.013, width_at=None):
@@ -8597,7 +8632,7 @@ def e3_face_patch(name, mat, curve, y0, y1, z0, z1, bevel=.008, depth=.013, widt
         ring=[]
         for dep,z in profile:
             yy = y if width_at is None else y*width_at(z)
-            x = curve(yy)
+            x = curve(yy,z)
             ring.append((x+math.copysign(1,x)*(dep-inset),yy,z))
         rings.append(ring)
     obj = loft_rings(name,rings,mat)
@@ -8606,61 +8641,73 @@ def e3_face_patch(name, mat, curve, y0, y1, z0, z1, bevel=.008, depth=.013, widt
 
 def e3_faces(S,m):
     paint,trim,dark,chrome = (m[k] for k in ('PA','TR','DK','CH'))
-    e3_bumper(S,False,paint,trim)
-    e3_bumper(S,True,paint,trim)
+    front_skin = e3_bumper(S,False,paint,trim)
+    rear_skin = e3_bumper(S,True,paint,trim)
+
+    def skin_x(obj, direction, y, z, fallback):
+        hit, loc, _, _ = obj.ray_cast(Vector((direction*8,y,z)),Vector((-direction,0,0)))
+        return loc.x if hit else fallback
+
+    def front_port(y,z):
+        x = skin_x(front_skin,1,y,z,2.053)
+        return max(x,skin_x(S['body'],1,y,z,x))+.005
+
+    def rear_port(y,z):
+        x = skin_x(rear_skin,-1,y,z,-2.083)
+        return min(x,skin_x(S['body'],-1,y,z,x))-.004
     # Calandre cintrée, extrémités en retrait sous le retour peint des ailes.
-    def grille(y):
-        return 2.157-.055*(abs(y)/.75)**2-.030*(abs(y)/.75)**8
-    def tail(y):
-        return -2.146+.039*(abs(y)/.78)**2+.046*(abs(y)/.78)**8
+    def grille(y,z):
+        return 2.107-.051*(abs(y)/.75)**2-.030*(abs(y)/.75)**8
+    def tail(y,z):
+        fallback = -2.104+.033*(abs(y)/.78)**2+.046*(abs(y)/.78)**8
+        return min(fallback,skin_x(S['body'],-1,y,z,fallback))
     def grille_width(z):
         return 1-.105*float(sstep((z-.64)/.088))
-    e3_face_patch('grille',trim,grille,-.747,.747,.503,.727,.012,.075,grille_width)
+    e3_face_patch('grille',trim,grille,-.747,.747,.491,.714,.012,.075,grille_width)
     for i in range(10):
-        z=.516+i*.020
-        e3_face_patch('bar',dark,lambda y:grille(y)+.008,-.699,.699,z,z+.006,.002,.006,grille_width)
+        z=.505+i*.020
+        e3_face_patch('bar',dark,lambda y,z:grille(y,z)+.008,-.699,.699,z,z+.006,.002,.006,grille_width)
     grille_black = M('grillebg',(.003,.004,.004),0,.38)
     for side in (-1,1):
-        cy=side*.067
+        cy=side*.074
         # Anneau de la calandre centrale et ailettes dans le fond.
-        for offset,w,h,mat in [(0,.124,.211,chrome),(.007,.106,.192,grille_black)]:
-            box('gframe',.032,w,h,(2.151+offset,cy,.627),mat,.012,seg=3)
+        for offset,w,h,mat in [(0,.139,.205,chrome),(.007,.121,.186,grille_black)]:
+            box('gframe',.032,w,h,(2.101+offset,cy,.607),mat,.012,seg=3)
         for i in range(5):
-            box('bar',.013,.0035,.171,(2.174,cy+(i-2)*.016,.627),dark,.001)
-        for y in (.444,.605):
+            box('bar',.013,.0035,.171,(2.124,cy+(i-2)*.017,.607),dark,.001)
+        for y in (.446,.617):
             y*=side
-            x=grille(y)
+            x=grille(y,.601)
             theta=side*.13
-            cyl('grille',.082,.022,(x+.011,y,.617),(0,math.pi/2,theta),trim,40,.004)
-            cyl('grille',.075,.022,(x+.017,y,.617),(0,math.pi/2,theta),chrome,40,.003)
-            lens=lens_round('hl',x+.033,y,.617,.071,.013,m['LH'],v=44)
+            cyl('grille',.082,.022,(x+.011,y,.601),(0,math.pi/2,theta),trim,40,.004)
+            cyl('grille',.075,.022,(x+.017,y,.601),(0,math.pi/2,theta),chrome,40,.003)
+            lens=lens_round('hl',x+.033,y,.601,.071,.013,m['LH'],v=44)
             # Le bord du verre suit le recul des ailes.
             for vertex in lens.data.vertices:
-                radius=math.hypot(vertex.co.y-y,vertex.co.z-.617)/.071
+                radius=math.hypot(vertex.co.y-y,vertex.co.z-.601)/.071
                 vertex.co.x+=.005*(1-min(1,radius**2))-theta*(vertex.co.y-y)
         for y,z,w,h,mat in [(side*.626,.397,.147,.049,m['LO']),
                             (side*.620,.290,.168,.075,chrome)]:
-            curve=lambda u:2.141-.041*(abs(u)/.76)**2
-            e3_face_patch('bumper',grille_black,curve,y-w/2-.012,y+w/2+.012,z-h/2-.009,z+h/2+.009,.010,.030)
-            e3_face_patch('bumper',mat,lambda u:curve(u)+.005,y-w/2,y+w/2,z-h/2,z+h/2,.006,.012)
+            e3_face_patch('bumper',grille_black,front_port,y-w/2-.012,y+w/2+.012,z-h/2-.009,z+h/2+.009,.010,.030)
+            e3_face_patch('bumper',mat,lambda u,v:front_port(u,v)+.007,y-w/2,y+w/2,z-h/2,z+h/2,.006,.012)
         # Feux arrière qui tournent dans l'aile, avec retour ambre latéral.
         def panel(name,mat,a,b,z0,z1,dep=0):
-            return e3_face_patch(name,mat,lambda y:tail(y)-dep,*sorted((side*a,side*b)),z0,z1)
-        panel('housing',trim,.292,.797,.546,.726)
+            return e3_face_patch(name,mat,lambda y,z:tail(y,z)-dep,*sorted((side*a,side*b)),z0,z1)
+        panel('housing',trim,.292,.781,.546,.726)
         panel('tl',m['LT'],.309,.686,.565,.608,.007)
         panel('tl',m['LT'],.385,.685,.615,.705,.009)
         panel('reverse',chrome,.313,.381,.568,.705,.011)
-        panel('indicator',m['LO'],.691,.788,.562,.708,.012)
-        exhaust(-2.086,.49+side*.035,.237,.032,.088,chrome,dark)
-    e3_face_patch('recess',trim,lambda y:-2.124,-.297,.297,.544,.722,.009)
+        panel('indicator',m['LO'],.691,.774,.562,.708,.012)
+        exhaust(-2.061,.49+side*.035,.237,.032,.088,chrome,dark)
+    e3_face_patch('recess',trim,lambda y,z:-2.083,-.297,.297,.544,.722,.009)
     # Support mince centré dans le renfoncement.
-    plate(S,'recess',-2.139,0,.626,-1,.520,.109,m['PL'],trim)
+    plate(S,'recess',-2.098,0,.626,-1,.520,.109,m['PL'],trim)
     plate(S,'bumper',2.157,0,.405,1,.520,.109,m['PL'],trim)
-    for y,z,w,h in [(0,.263,.485,.053),(0,.342,.445,.024)]:
-        e3_face_patch('bumper',grille_black,lambda u:2.126-.021*(u/.75)**2,
+    for z,w,h in [(.263,.485,.053),(.342,.445,.024)]:
+        e3_face_patch('bumper',grille_black,front_port,
                       -w/2,w/2,z-h/2,z+h/2,.010,.025)
-    e3_face_patch('bumpr',dark,lambda y:-2.113+.02*y*y,-.571,-.422,.310,.357,.008,.014)
-    e3_face_patch('bumpr',m['LT'],lambda y:-2.116+.02*y*y,-.554,-.438,.317,.348,.005,.009)
+    e3_face_patch('bumpr',dark,rear_port,-.571,-.422,.310,.357,.008,.014)
+    e3_face_patch('bumpr',m['LT'],lambda y,z:rear_port(y,z)-.007,-.554,-.438,.317,.348,.005,.009)
     # Profil aéro mince et supports obliques moulés avec retour sur le coffre.
     wing = [(-2.168,1.083),(-2.166,1.103),(-2.149,1.116),(-2.119,1.118),
             (-2.073,1.113),(-2.006,1.097),(-1.971,1.081),(-1.987,1.073),
@@ -8668,12 +8715,12 @@ def e3_faces(S,m):
     rings = []
     for y in (-.705,-.693,-.669,-.56,-.27,0,.27,.56,.669,.693,.705):
         taper = max(0,(abs(y)-.66)/.045)
-        rings.append([(-2.072+(x+2.072)*(1-.20*taper),y,z-.024-.034*taper-.012*(y/.705)**2)
+        rings.append([(-1.973+(x+2.072)*1.32*(1-.20*taper)+.046*float(sstep((x+2.10)/.12)),y,z-.045-.034*taper-.012*(y/.705)**2)
                       for x,z in wing])
     loft_rings('spoiler',rings,paint)
     for side in (-1,1):
-        path = [(-1.88,.647,.921,.25),(-1.94,.665,.948,1),(-2.019,.677,.980,1),
-                (-2.086,.683,1.032,.92),(-2.09,.680,1.066,.73)]
+        path = [(-1.82,.647,.928,.25),(-1.87,.665,.951,1),(-1.93,.677,.976,1),
+                (-1.991,.683,1.016,.92),(-1.997,.680,1.048,.73)]
         rings = [[(x+fx*k,side*(y+fy*k),z) for fx,fy in
                   [(-.094,-.019),(-.07,-.034),(.064,-.037),(.103,-.015),
                    (.105,.012),(.073,.035),(-.063,.033),(-.093,.018)]]
@@ -8689,8 +8736,8 @@ def e3_x(S,m):
     bs['Roughness'].default_value=.22
     p.node_tree.links.remove(bs['Normal'].links[0])
     # Les deux écrans sont intégrés à la coque. Joint de custode avec retour inférieur.
-    for pts in ([(1.39,.894),(1.90,1.291),(2.47,1.299),(2.47,.883)],
-                [(2.55,.886),(2.55,1.299),(2.96,1.286),(3.23,1.063),(3.23,.977),(3.15,.887)]):
+    for pts in ([(1.41,.907),(1.91,1.328),(2.46,1.329),(2.46,.891)],
+                [(2.55,.891),(2.55,1.329),(2.99,1.319),(3.32,1.057),(3.34,.982),(3.27,.894)]):
         seam_side(S,pts,.025,t,True,.006)
     seam_side(S,[(1.31,.865),(1.29,.74),(1.29,.283),(1.34,.245),(2.50,.245),(2.53,.32),(2.53,.90)],.006,t)
     seam_side(S,[(.12,.692),(1.3,.73),(2.6,.75),(4.23,.77)],.009,p,.006)
@@ -8701,9 +8748,9 @@ def e3_x(S,m):
     handles_all(S,m,[-.17],.769,t)
     for sd in (-1,1):
         # Le pied du rétroviseur suit la coque à l'arrachement, pas le bras du pilote.
-        mirror_unit(S,m,.68,.728,.952,sd,p,.94,.037)[2].name='mir'
+        mirror_unit(S,m,.63,.717,.977,sd,p,.84,.026)[2].name='mir'
     seam_side(S,[(3.802,.623),(3.98,.623),(3.98,.748),(3.802,.748)],.004,t,True,sides=(-1,))
-    for dx in (1.348,1.357,1.366,3.546,3.556):
+    for dx in (1.247,1.256,3.632,3.644):
         seam_top(S,[(dx,0),(dx,.59)],.011,t,.005)
     for i in range(13):
         seam_top(S,[(1.188,.255+i*.022),(1.258,.255+i*.022)],.009,t)
@@ -8712,26 +8759,28 @@ def e3_x(S,m):
     for side in (-1,1):
         box('sill',1.83,.061,.042,(.12,side*.79,.25),p,.011,(side*.42,0,0))
         box('sill',1.88,.074,.096,(.121,side*.783,.206),p,.016)
-        box('sill',1.88,.08,.019,(.121,side*.783,.169),t,.005)
+        box('sill',1.88,.08,.019,(.121,side*.783,.173),t,.005)
     e3_faces(S,m)
 
 def SPEC0(id):
     if id=='e3':
         L=4.345
         return V2(L,1.68,col=(.54,.012,.008),rim='e3',tz=.675,track=(1.412,1.425),seatdx=.18,
-         loftL=L-.21,flare=.006,lipw=.014,archx=[(.044,.045),(.04,.033)],
-         topx=DS(L,[(.105,.766,0),(.16,.782,.06),(.64,.832,.32),(1.24,.90,.09),(1.31,.919,.046),
-           (1.87,1.331,.14),(1.97,1.356,.22),(2.45,1.37,.55),(2.93,1.351,.18),(3.045,1.314,.12),
-           (3.60,.965,.07),(3.72,.951,.12),(4.19,.941,.035),(4.24,.923,0)]),
-         beltx=DS(L,[(0,.73),(1.3,.853),(2.6,.87),(3.6,.894),(4.345,.875)]),
+         loftL=L-.164,loftX=.023,flare=.006,lipw=.014,archx=[(.044,.045),(.04,.033)],
+         topx=DS(L,[(.060,.749,0),(.083,.767,.025),(.16,.800,.06),(.37,.84,.17),(.77,.886,.32),(1.19,.928,.14),
+           (1.30,.966,.045),(1.45,1.082,.08),(1.75,1.304,.10),(1.85,1.345,.14),
+           (1.99,1.365,.22),(2.45,1.37,.52),(2.92,1.367,.29),(3.04,1.349,.15),
+           (3.12,1.337,.12),(3.37,1.150,.12),(3.57,.960,.07),(3.72,.947,.12),
+           (4.11,.950,.06),(4.24,.929,0)]),
+         beltx=DS(L,[(0,.716),(1.3,.879),(2.6,.875),(3.6,.893),(4.345,.875)]),
          botx=DS(L,[(0,.226),(.77,.188),(1.28,.182),(2.95,.182),(3.45,.208),(4.345,.268)]),
-         widx=DS(L,[(0,.79),(.34,.826),(.65,.839),(1.054,.839),(1.214,.797),(1.36,.792),
-           (2.53,.792),(2.91,.837),(3.39,.84),(3.91,.835),(4.345,.79)]),
-         shl=DS(L,[(0,.033),(.72,.074),(1.1,.068),(1.29,.029),(2.5,.029),(2.94,.078),(3.50,.079),(4.345,.036)]),
-         roofw=.815,crown=.024,tuck=.026,tw=.72,shp=1.15,dsill=.015,bow=.007,rwid=.033,
+         widx=DS(L,[(0,.725),(.34,.810),(.65,.833),(1.054,.831),(1.214,.797),(1.36,.789),
+           (2.53,.789),(2.91,.831),(3.39,.838),(3.69,.824),(3.96,.799),(4.345,.776)]),
+         shl=DS(L,[(0,.033),(.72,.074),(1.1,.068),(1.29,.054),(2.5,.052),(2.94,.078),(3.50,.079),(4.345,.036)]),
+         roofw=.696,crown=.026,tuck=.026,tw=.72,shp=1.15,dsill=.015,bow=.007,rwid=.033,
          endF=(.24,.906,.019),endR=(.17,.930,.014),hcam=.026,hedge=.019,
-         seamsx=[],seamsm=DX(L,[1.30,2.52]),sidex=DR(L,[(1.43,2.47),(2.55,3.24)]),
-         screenx=DR(L,[(1.35,1.852),(3.074,3.56)]),ghx=(L/2-3.56,L/2-1.35),roofx=-.27,extras=[e3_x])
+         seamsx=[],seamsm=DX(L,[1.30,2.52]),sidex=DR(L,[(1.41,2.46),(2.55,3.32)]),
+         screenx=DR(L,[(1.238,1.824),(3.038,3.645)]),ghx=(L/2-3.645,L/2-1.238),screen_min_blend=-.001,bay_width=e3_bay_width,hullfix=e3_nose,roofx=-.27,extras=[e3_x])
 
     if id=='rm':   # Ram 1500 Crew Cab caisse standard 6 pi 4 po (DT, 5e génération, 2019-2024, avant restylage de 2025) : quatre vues relevées sur le plan coté dimensions.com recalé sur les cotes Ram (L 6,14, l 2,09, H 1,97, empattement 3,90)
         L=6.14;dn=.0;dc=3.98

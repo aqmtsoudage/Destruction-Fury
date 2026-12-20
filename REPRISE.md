@@ -35,3 +35,9 @@ Les références fournies dans le chat montrent la voiture en vue axiale. La bra
 0cb9e46 → joncs noirs relevés et raccordés au profil des boucliers. Exports vérifiés sous Chromium et Godot, 50 groupes. Recette et poids révisés dans guides/e3.md. Le studio calcule les deux portraits axiaux et leurs contrôles gris.
 
 e0ce0e8 → les ailettes de calandre restent dans leur cadre après la relecture du portrait avant. Valeurs finales Standard 27 932 et xHigh 136 000 triangles. WHEELCLASH 0, isolement des paquets et import des 50 groupes dans les deux moteurs revérifiés.
+
+## Reprise du recouvrement à partir de 54d44ce
+
+Profil et dessus à 97,30 % et 98,13 %. Face 92,75 %, dos 93,72 %. Références axiales incompatibles avec un IoU simultané de 97 % pour l’enveloppe unique du modèle. La méthode et la borne figurent dans guides/e3.md. Douze courbes contrôlées à 800 px/m, dont pare-brise, montants A/C, calandre et lunette. Les contours source restent peu définis.
+
+Paquets indépendants vérifiés après la reprise. WHEELCLASH 0 pour les deux qualités et 159 objets contrôlés. Standard 27 920 triangles, xHigh 141 480. Les 50 groupes sont chargés sous Chromium et Godot en isolation. Étape suivante après validation du socle Classics, raccorder e3 aux deux jeux et tester en partie.

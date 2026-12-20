@@ -289,3 +289,9 @@ Depuis e0ce0e8 sur feat/classics-bmw-m3-e30. e3_faces raccourcit les ailettes de
 ## 20 décembre 2026 · La Bavaroise e3 · Portraits avant et arrière
 
 Source 3708af9. Planche v2 JPG et deux portraits, géométries avant/après à cadrage constant, paires gris/matières et ZIP des contrôles remis dans le chat. Cycles CPU, 36 échantillons face et 44 dos, ciel Poly Haven CC0. Planche relue à 390 px, ZIP contrôlé par unzip -tq. Les preuves et poids des paquets isolés sont dans REPRISE.md et guides/e3.md. Matériaux de studio réservés aux portraits. Aucune mesure millimétrique ni essai en jeu réalisé à ce jalon.
+
+## 20 décembre 2026 · La Bavaroise e3 · Recouvrement et placement des baies
+
+Depuis 54d44ce, PR brouillon #122. Les quatre masques GetOutlines 6773 ont été relevés et verrouillés avant correction. tools/blender/blend_cars.py recale les profils du capot et du pavillon, les baies, les montants, les optiques, la calandre, les boucliers et la traverse. Le profil de section s’élargit vers le pied des deux baies avec une fonction propre à e3. La peau du nez est dégagée sous les pièces rapportées et les ouvertures de pare-chocs suivent la surface. Les valeurs par défaut de Hull sont conservées.
+
+IoU face 90,42 → 92,75 %, dos 91,92 → 93,72 %, profil 93,88 → 97,30 %, dessus 97,15 → 98,13 %. Mesures à 800 px/m. Médiane des écarts moyens par courbe 26,9 → 16,8 mm sur douze relevés indicatifs. Le plan est trop peu défini pour certifier les millimètres et les deux masques axiaux ne permettent pas d’atteindre simultanément 97 %. Standard 27 920 triangles, xHigh 141 480, WHEELCLASH 0 et contrôle étendu à 159 objets. Les deux DFV et GLB passent les vérifications d’indices et de pivots à l’échelle ×1,38 ainsi que les chargements isolés Chromium 156 et Godot 4.7.2. Aucun test de conduite, de chocs ni de FPS à ce jalon.
