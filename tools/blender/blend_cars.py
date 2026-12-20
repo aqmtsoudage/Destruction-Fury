@@ -302,6 +302,8 @@ class Hull:
         for x in X:
             P,inf=s.half(x);n=len(P);full=np.concatenate([P,P[-2:0:-1]*np.array([-1,1])]);rings.append(np.column_stack([np.full(len(full),x),full]));info.append(inf)
         n=len(P);rn=2*n-2;m=len(X);V=[];F=[];FM=[]
+        if s.S.get('shape_pillars'):
+            s.S['shape_pillars'](rings,s.nex,n)
         for r in rings:V.append(r)
         nex=s.nex;n0=n-nex
         kmap=lambda k:k if k<=6 else (6 if k<=6+nex else k-nex)     # anneau à points d'épaule ajoutés : indice de segment ramené à l'anneau de base (matières, vitrage, vinyle)
@@ -8590,9 +8592,13 @@ def d1_front(m):
         loft_rings('bumper',rings,paint,smooth=False)
     mask=rpoly([(-.791,.565),(.791,.565),(.766,.771),(-.766,.771)],.020,5)
     d1_panel('grille',mask,[],.030,lambda y,z:fascia(y,z)+.006,trim)
-    frame=rpoly([(-.453,.754),(.453,.754),(.431,.571),(-.431,.571)],.014,6)
-    opening=rpoly([(.015,.583),(.417,.583),(.436,.739),(.115,.739),(.077,.733),
-                   (.052,.715),(.030,.676)],.008,6)
+    # Le haut du cadre déborde du pied. Le rayon intérieur se referme
+    # progressivement vers la pointe basse du montant central.
+    frame=rpoly([(-.456,.762),(.456,.762),(.423,.565),(-.423,.565)],
+                [.013,.013,.019,.019],7)
+    opening=rpoly([(.016,.578),(.410,.578),(.440,.746),(.116,.746),
+                   (.092,.743),(.070,.734),(.051,.719),(.036,.697),
+                   (.025,.669),(.019,.628)],.009,6)
     grille_trim=M('d1grille_red',(.26,.007,.005),.12,.34)
     mesh_metal=M('d1grille_mesh',(.043,.043,.046),.42,.51)
     def mirrored(points,side):
@@ -8601,7 +8607,7 @@ def d1_front(m):
              lambda y,z:fascia(y,z)+.024,metal)
     for side in (-1,1):
         cy,cz=.231,.661
-        cells=[(cy+(y-cy)*.969,cz+(z-cz)*.935) for y,z in opening]
+        cells=[(cy+(y-cy)*.959,cz+(z-cz)*.922) for y,z in opening]
         d1_panel('bar',mirrored(opening,side),[mirrored(cells,side)],.012,
                  lambda y,z:fascia(y,z)+.022,grille_trim)
         # Fil de grille horizontal et vertical, rogné par le contour.
@@ -8612,10 +8618,10 @@ def d1_front(m):
                     t=(a-p[axis])/(q[axis]-p[axis])
                     hits.append(p[1-axis]+t*(q[1-axis]-p[1-axis]))
             return min(hits),max(hits)
-        for y in np.arange(.038,.426,.018):
+        for y in np.arange(.036,.424,.018):
             zl,zh=intersections(y,0)
             box('bar',.009,.003,zh-zl,(fascia(y,.66)+.009,side*y,(zh+zl)/2),mesh_metal,0)
-        for z in np.arange(.596,.736,.016):
+        for z in np.arange(.596,.739,.018):
             yl,yh=intersections(z,1)
             box('bar',.009,yh-yl,.003,(fascia(.23,z)+.008,side*(yl+yh)/2,z),mesh_metal,0)
         for y,r in ((.530,.069),(.680,.070)):
@@ -8635,43 +8641,45 @@ def d1_rear(S,m):
                     (x+.006,step-.008),(x-.014,step-.002),(x-.012,step+.009),
                     (x-.004,z1-.019),(x+.010,z1),(x+.059,z1),(x+.070,z0+.045)],
                    [.007,.010,.010,.004,.004,.004,.010,.010,.010,.009],4)
-        rings.append([(xx,y,zz) for xx,zz in ring])
+        rings.append([(xx,y,zz+.037) for xx,zz in ring])
     loft_rings('bumpr',rings,paint)
-    tow=d1_aperture(0,.307,.117,.059,.009)
+    tow=d1_aperture(0,.344,.117,.059,.009)
     d1_panel('bumpr',tow,[],-.009,lambda y,z:-1.939,trim)
-    rod('bumpr',(-1.946,-.038,.311),(-1.946,.038,.311),.006,dark,12)
-    box('bumpr',.016,.134,.097,(-1.918,.662,.260),dark,.015)
+    rod('bumpr',(-1.946,-.038,.348),(-1.946,.038,.348),.006,dark,12)
+    box('bumpr',.016,.134,.097,(-1.918,.662,.298),dark,.015)
 
     # Cadre peint de la niche et deux éclaireurs, sans plaque d'immatriculation réelle.
-    outer=d1_aperture(0,.748,.783,.183,.012)
-    inner=d1_aperture(0,.748,.746,.149,.007)
+    outer=d1_aperture(0,.791,.783,.183,.012)
+    inner=d1_aperture(0,.791,.746,.149,.007)
     d1_panel('plate',outer,[inner],-.035,lambda y,z:-1.901,paint)
-    box('plate',.015,.748,.152,(-1.881,0,.748),dark,.006)
-    box('plate',.013,.618,.132,(-1.893,0,.748),metal,.006)
-    box('plate',.012,.567,.104,(-1.900,0,.748),trim,.004)
+    box('plate',.015,.748,.152,(-1.881,0,.791),dark,.006)
+    box('plate',.013,.618,.132,(-1.893,0,.791),metal,.006)
+    box('plate',.012,.567,.104,(-1.900,0,.791),trim,.004)
     for side in (-1,1):
-        box('plate',.019,.044,.126,(-1.892,side*.347,.748),metal,.005)
-        box('plate',.011,.020,.017,(-1.902,side*.347,.751),dark,.004)
-        box('plate',.012,.139,.014,(-1.902,side*.176,.817),dark,.003)
+        box('plate',.019,.044,.126,(-1.892,side*.347,.791),metal,.005)
+        box('plate',.011,.020,.017,(-1.902,side*.347,.794),dark,.004)
+        box('plate',.012,.139,.014,(-1.902,side*.176,.860),dark,.003)
         # Feu extérieur effilé en haut, joint fin et trois sections jointives.
         outline=[(side*.622,.560),(side*.815,.561),(side*.810,.722),
                  (side*.777,.850),(side*.654,.850)]
-        tail_face=lambda y,z:-1.897+.032*((abs(y)-.63)/.19)**2+.03*max(0.,(z-.72)/.13)
-        d1_panel('bezel',rpoly(outline,.008,4),[],-.065,tail_face,trim)
+        tail_face=lambda y,z:-1.897+.032*((abs(y)-.63)/.19)**2+.03*max(0.,(z-.757)/.13)
+        d1_panel('bezel',rpoly([(y,z+.037) for y,z in outline],.008,4),[],-.065,tail_face,trim)
         for low,high,il,ol,ih,oh,mat in [
             (.566,.666,.631,.806,.641,.805,m['LT']),
             (.669,.766,.641,.805,.652,.789,m['LO']),
             (.769,.844,.652,.788,.661,.773,m['LT'])]:
+            low+=.037
+            high+=.037
             lens=rpoly([(side*il,low),(side*ol,low),(side*oh,high),(side*ih,high)],.004,4)
             obj=d1_panel('tl',lens,[],-.025,lambda y,z:tail_face(y,z)-.009,mat)
             planuv(obj,0)
         prism_y('spoiler',[(-1.319,1.300),(-1.413,1.205),(-1.602,1.352),(-1.545,1.359)],
                 side*.517,side*.566,paint)
     box('spoiler',.178,1.215,.029,(-1.571,0,1.354),paint,.012,(0,.24,0))
-    box('lock',.042,.164,.067,(-1.869,0,.607),trim,.008)
-    box('lock',.011,.088,.027,(-1.893,.016,.608),dark,.003)
-    cyl('lock',.009,.008,(-1.898,-.048,.608),(0,math.pi/2,0),metal,16)
-    seam_face(S,[(.610,.551),(.606,.789),(.661,.919)],-1,.004,dark)
+    box('lock',.042,.164,.067,(-1.869,0,.644),trim,.008)
+    box('lock',.011,.088,.027,(-1.893,.016,.645),dark,.003)
+    cyl('lock',.009,.008,(-1.898,-.048,.645),(0,math.pi/2,0),metal,16)
+    seam_face(S,[(.610,.588),(.606,.789),(.661,.919)],-1,.004,dark)
     def glass_point(y,z):
         return (surf(S,y,z,-1)-.012,y,z)
     pivot=glass_point(-.237,1.011)
@@ -8689,18 +8697,18 @@ def d1_profile(S,m):
                 (x,side*(y-.046),z1)] for x,y,z0,z1 in sill]
         loft_rings('sill',rings,paint)
         side_strip(S,'band',-1.42,.65,.897,.013,side,trim,step=.035,zf=lambda x:.897-.015*x)
-        seam_side(S,[(2.068,.92),(2.068,1.271)],.089,trim,off=.006,sides=(side,))
-        seam_side(S,[(2.827,.925),(2.827,1.285)],.052,trim,off=.006,sides=(side,))
+        seam_side(S,[(2.205,.918),(2.243,1.258)],.102,trim,off=.006,sides=(side,))
+        seam_side(S,[(2.832,.925),(2.832,1.245)],.052,trim,off=.006,sides=(side,))
         y=rside(S,.779,.851,side)
         cyl('indicator',.022,.013,(.779,side*(y+.003),.851),(math.pi/2,0,0),m['LO'],20,.003)
     seam_side(S,[(1.265,.889),(1.25,.618),(1.227,.247),(2.867,.247)],.004,trim)
-    seam_side(S,[(2.076,.906),(2.071,.248)],.004,trim)
+    seam_side(S,[(2.205,.906),(2.205,.248)],.004,trim)
     seam_side(S,[(3.009,.909),(2.989,.637),(2.865,.445),(2.860,.255)],.004,trim)
     for side in (-1,1):
         for d in (3.071,3.095,3.119):
             seam_side(S,[(d,1.278),(d+.207,.926)],.0027,trim,off=.001,sides=(side,))
     mirrors_all(S,m,.615,.960,paint,1.05,.020)
-    handles_all(S,m,[.025,-.811],.822,trim,.153)
+    handles_all(S,m,[-.119,-.898],.817,trim,.153)
 
 def d1_vents(S,m):
     aluminum=M('d1vent',(.22,.24,.25),.57,.31)
@@ -8750,20 +8758,55 @@ def d1_inner_ends(body):
             v.co.x=x+.072*float(sstep((-x-1.78)/.14))*(1-sstep((z-.78)/.097))
     body.data.update()
 
+def d1_pillars(rings,extra,half_count):
+    """Met en forme la baie et les cadres avant de creuser les vitrages."""
+    for ring in rings:
+        d=1.949-ring[0,0]
+        if not 1.18<d<3.75:
+            continue
+        for sign in (-1,1):
+            sill,mid,edge,screen=[ring[sign*(k+extra)] for k in (8,9,10,11)]
+            if 1.212<=d<=1.735:
+                t=_rmp(d,1.214,1.728)
+                # Montant A oblique de face, avec un joint continu côté pare-brise.
+                width=.728-.176*t
+                scale=width/abs(screen[1])
+                for k in range(11+extra,half_count-1):
+                    ring[sign*k,1]*=scale
+                edge[1]=sign*(width+.035)
+            if 1.30<d<3.50:
+                height=max(0.,edge[2]-sill[2])
+                inset=min(.063,height*.52)
+                edge[2]-=inset
+                mid[2]=(sill[2]+edge[2])*.5
+                mid[1]=(sill[1]+edge[1])*.5+sign*.004
+                # Le bord du déflecteur arrière descend vers la roue.
+                shift=.272*_rmp(d,2.852,3.265)*(1-_rmp(d,3.265,3.50))
+                edge[0]+=shift
+                mid[0]+=shift*.5
+                if d>=3.0:
+                    screen[1]=sign*min(abs(screen[1]),.544+.135*_rmp(d,3.26,3.73))
+            if 1.34<d<1.84:
+                edge[1]+=sign*.006
+            if 1.95<d<2.45:
+                slope=.041*(1-abs(d-2.20)/.25)
+                mid[0]-=slope*.5
+                edge[0]-=slope
+
 def d1_spec():
     L=3.898
-    return V2(L,1.767,col=(.55,.012,.009),tz=.69,hullfix=d1_inner_ends,rim='d1',exl=.046,exhx=-1.98,rwid=.034,apw=.032,shp=3.25,shf=[.36,.71],track=(1.506,1.504),flare=.012,lipw=.017,
-        topx=DS(L,[(0,.41,0),(.066,.54,0),(.09,.806,0),(.16,.822,0),(.62,.85,0),(1.15,.896,0),(1.19,.914,0),(1.743,1.331,0),(1.84,1.355,0),(2.47,1.365,0),(3.135,1.35,0),(3.275,1.319,0),(3.729,.93,0),(3.79,.889,0),(3.837,.524,0),(L,.465,0)]),
+    return V2(L,1.767,col=(.55,.012,.009),tz=.69,shape_pillars=d1_pillars,hullfix=d1_inner_ends,rim='d1',exl=.046,exhx=-1.98,rwid=.034,apw=.032,shp=3.25,shf=[.36,.71],track=(1.506,1.504),flare=.012,lipw=.017,
+        topx=DS(L,[(0,.41,0),(.066,.54,0),(.09,.806,0),(.16,.822,0),(.62,.85,0),(1.15,.896,0),(1.19,.914,0),(1.715,1.305,0),(1.821,1.351,0),(2.47,1.365,0),(3.135,1.35,0),(3.275,1.319,0),(3.729,.93,0),(3.79,.889,0),(3.837,.524,0),(L,.465,0)]),
         beltx=DS(L,[(0,.78),(1.16,.889),(3.75,.922),(L,.86)]),
         botx=DS(L,[(0,.32),(.242,.219),(.5,.183),(3.55,.184),(L,.288)]),
         widx=DS(L,[(0,.695),(.095,.843),(.163,.865),(.285,.875),(.53,.874),(.832,.879),(1.153,.860),(1.42,.816),(2.52,.817),(2.88,.855),(3.317,.881),(3.69,.849),(L,.746)]),
         shl=DS(L,[(0,.025),(.835,.092),(1.39,.025),(2.57,.026),(3.245,.091),(L,.029)]),
-        dsill=DS(L,[(0,.045),(L,.043)]),roofw=DS(L,[(0,.832),(1.74,.801),(3.38,.784),(L,.84)]),
+        dsill=DS(L,[(0,.045),(L,.043)]),roofw=DS(L,[(0,.832),(1.74,.725),(3.38,.735),(L,.84)]),
         crx=DS(L,[(.11,.613),(1.2,.536),(2.59,.545),(3.86,.628)]),crd=DS(L,[(0,0),(.68,.012),(1.24,.020),(2.73,.019),(3.32,.014),(L,0)]),crown=.021,tuck=.031,
         endF=(.022,.98,.014,4),endR=(.023,.98,.013,4),hcam=.015,hedge=.016,
-        stx=DX(L,[.03,.07,.092,.11,.145,.2,.3,.49,.93,1.14,3.75,3.785,3.81,3.84,3.855]),
-        seamsx=DX(L,[1.229,2.079,3.00]),sidex=DR(L,[(1.28,2.034),(2.099,2.812),(2.842,3.309)]),
-        screenx=DR(L,[(1.217,1.752),(3.278,3.756)]),ghx=(-1.76,.72),roofx=-.45,
+        stx=DX(L,[.03,.07,.092,.11,.145,.2,.3,.49,.93,1.14,1.295,1.37,1.47,1.59,1.70,1.76,1.84,2.92,3.05,3.16,3.22,3.298,3.35,3.48,3.56,3.75,3.785,3.81,3.84,3.855]),
+        seamsx=DX(L,[1.229,2.205,3.00]),sidex=DR(L,[(1.335,2.155),(2.255,2.812),(2.852,3.265)]),
+        screenx=DR(L,[(1.214,1.728),(3.278,3.756)]),ghx=(-1.76,.72),roofx=-.45,
         hoodu=[.96,.87,.79,.71,.65,.59,.53,.49,.43,.3,.14,0.],hoodf=hood_d1,extras=[d1_x])
 
 def SPEC(id):
