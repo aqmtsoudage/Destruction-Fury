@@ -258,3 +258,7 @@ Blender 4.3.2, 18 570 / 122 570 triangles, WHEELCLASH 0 y compris contrôle éla
 ## ec · Optiques corrigées et planche finale
 
 Recentrage des antibrouillards, recadrage des optiques et reprise des baguettes. Standard 18 578 et xHigh 122 578 triangles. WHEELCLASH 0 sur 1 puis 28 objets par qualité. GLB et DFV revérifiés dans Godot et Chromium. Planches sous guides/vehicules. Pas de certification IoU ou courbes sans plan.
+
+## ec · Calandres, hayon, emblèmes fictifs et courbure de traverse
+
+Lecture des deux photos de la fiche de base. À caméra fixe, IoU photo arrière 0,8793 → 0,8950. Les IoU orthographiques restent sans référence. Paquets et planches à actualiser au jalon suivant.

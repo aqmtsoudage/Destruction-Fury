@@ -37,3 +37,13 @@ La planche emploie EC_STUDIO=1 (AgX, reflets des deux lampes de studio masqués 
 Pour poursuivre, rechercher en priorité une brochure Ford 1992–94 et deux photos axiales nivelées de la même routière. NetCarShow 1992/93 sans résultat exploitable et page 1994 générique. Aucun emprunt de pièce tardive. Les vues FIA p.14 et 32 ne permettent pas de mesurer les contours en projection orthogonale. Manquent notamment la hauteur des appuis, le profil du bord de fuite, la largeur du jour sous la traverse, les courbes des baies, du capot et des deux boucliers. IoU ≥ 0,985 par vue, moyenne ≤ 3 mm par pièce, médiane ≤ 2 mm et 90 % sous 10 mm non évaluables. Inspecter encore les transitions d’ailes et de montants sur un rendu zébré à plus d’échantillons avant validation définitive.
 
 [Planche JPG](https://github.com/aqmtsoudage/Destruction-Fury/blob/feat/classics-escort-rs-cosworth/guides/vehicules/ec.jpg) · [Contrôles Blender](https://github.com/aqmtsoudage/Destruction-Fury/blob/feat/classics-escort-rs-cosworth/guides/vehicules/ec-controles.jpg). Quatre projections IDPASS à 270 px/m puis ONLY=body ZEBRA=1, f,q,rq. Le bruit des reflets limite la lecture fine. Aucun plan ni cliché source dans le dépôt.
+
+## Nouvelle passe sur les faces · comparatif avec 24a9d5d
+
+La vue A du PDF FIA p.14 et le détail p.34 guident les ouvertures et les lamelles, la vue B situe le macaron à droite de la serrure et montre le bombé de l’aileron. Éclair fictif argenté dans un ovale bleu, sans inscription. Avant attaché à grille, arrière sur tôle. Verres segmentés et bandeau de plaque. Les joues, lèvre basse et traverse haute restent groupées. Sommet de traverse ≈ 1,366 m estimé, remplace la première valeur de 1,319 m.
+
+IoU indicatif du contour projeté sur **une photo en perspective** de trois-quarts arrière, de 0,8793 à 0,8950. Même masque manuel et même caméra avant et après. L'essentiel du gain vient du galbe et des joues, pas des détails intérieurs à la silhouette. Incertitudes sur les pneus dans l’ombre, la focale, la hauteur du point de vue et les contours flous. Ne pas comparer ce chiffre au seuil orthographique du dépôt. Les quatre IoU sur plan restent indéterminés.
+
+Reproduction hors dépôt, p.14 rendue par pdftoppm -scale-to 3000 -jpeg, recadrage 910x590+1140+900, largeur 610. VIEWS=camA IDPASS=1, masque alpha > 127 sur 610 × 395. CAM_camA vaut
+-7.3523758701014446,-3.6039312821423986,0.666246320515404,0,0,0.666246320515404,68.59384958404581,610,395,0.19196433494784018,-0.11590549970789735,-0.008263711737232858
+

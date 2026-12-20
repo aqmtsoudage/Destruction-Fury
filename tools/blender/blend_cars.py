@@ -8586,6 +8586,41 @@ def ec_spec():
         screenx=DR(L,[(1.383,1.986),(3.422,3.84)]),ghx=(-1.5,.59),roofx=-.45,
         extras=[ec_x])
 
+def ec_badges(S,m):
+    """Ovale émaillé à éclair, centré sur la grille et décalé à droite sur le hayon."""
+    enamel=M('ecblue',(.003,.018,.088),.32,.19,coat=1)
+    for fw,y,z,offset,width in [(1,0,.625,.034,.128),(-1,-.314,.843,.022,.111)]:
+        name='grille' if fw==1 else 'badge'
+        # +Y à gauche du véhicule, donc à droite quand on regarde la calandre.
+        # Même repère tangent pour le serti, l'émail et le motif sur la tôle inclinée.
+        origin=Vector((surf(S,y,z,fw)+fw*offset,y,z))
+        dy=(surf(S,y+.01,z,fw)-surf(S,y-.01,z,fw))/.02
+        dz=(surf(S,y,z+.01,fw)-surf(S,y,z-.01,fw))/.02
+        right=Vector((fw*dy,fw,0)).normalized()
+        normal=right.cross(Vector((dz,0,1))).normalized()
+        up=normal.cross(right)
+        n=32*QM
+        for mat,scale,h in [(m['CH'],1,0),(enamel,.855,.002)]:
+            center=origin+normal*h
+            ring=[center+width*scale*(right*.5*math.cos(a)+up*.215*math.sin(a))
+                  for a in np.arange(n)*2*math.pi/n]
+            pts=ring+[v-normal*(offset+.002) for v in ring]
+            faces=[(i,i+n,(i+1)%n+n,(i+1)%n) for i in range(n)]
+            mesh_from(name,pts,faces+[tuple(range(n))],[mat],smooth=False)
+        bolt=[(-.36,-.045),(-.052,.043),(-.12,.025),(.155,.131),
+              (.042,.046),(.36,.055),(-.15,-.125),(-.023,-.027)]
+        verts=[origin+normal*.0035+width*(right*u+up*v) for u,v in bolt]
+        mesh_from(name,verts,[tuple(reversed(range(len(verts))))],[m['PL']],smooth=False)
+
+def ec_slats(S,name,mat,z,half,depth,height,y=0):
+    """Barrettes minces suivant le cintrage de la face avant."""
+    n=2 if half<.1 else 10*QM
+    verts=[]
+    for yy in np.linspace(y-half,y+half,n+1):
+        for zz in (z-height/2,z+height/2):
+            verts.append((surf(S,yy,zz)+depth,yy,zz))
+    mesh_from(name,verts,[(j,j+2,j+3,j+1) for j in range(0,n*2,2)],[mat])
+
 def ec_x(S,m):
     paint=m['PA']
     m['GL'].node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.175
@@ -8601,18 +8636,22 @@ def ec_x(S,m):
     tpatch(S,'wiper',m['TR'],-1.685,-1.669,-.49,.014,.009,2,12,pair=False)
     tpatch(S,'wiper',m['TR'],-1.722,-1.67,-.025,.01,.01,3,2,pair=False)
     # Les deux plans et les joues forment une seule pièce détachable.
-    box('spoiler',.19,1.47,.051,(-1.925,0,.958),paint,.021)
+    # Bord de fuite bombé et joues rentrantes, fiche de base A-5466, vues A et B.
+    lower=[]
+    upper=[]
+    for t in np.linspace(-1,1,33):
+        u=t*t
+        lower.append([(x+.072*u,.733*t,z-.026*u) for x,z in
+            [(-1.78,.964),(-1.85,1.018),(-2.04,1.008),(-2.04,.941),(-1.78,.91)]])
+        upper.append([(x+.165*u,.674*t,z-.049*u-.014*u**4) for x,z in
+            [(-1.796,1.294),(-1.812,1.319),(-1.858,1.332),(-2.074,1.366),
+             (-2.093,1.352),(-2.081,1.331),(-1.97,1.306),(-1.831,1.285)]])
+    for rings in (lower,upper):
+        loft_rings('spoiler',rings,paint)
     for sd in (-1,1):
-        prism_y('spoiler',[(-1.627,.933),(-1.704,1.014),(-1.86,1.233),
-            (-1.88,1.27),(-2.093,1.304),(-2.069,1.242),(-1.931,1.006),
-            (-1.916,.949)],sd*.639,sd*.704,paint)
-    rings=[]
-    for y in np.linspace(-.71,.71,25):
-        u=(y/.71)**2
-        rings.append([(x+.046*u,y,z-.015*u) for x,z in [
-            (-1.815,1.261),(-1.823,1.279),(-1.86,1.289),(-2.099,1.319),
-            (-2.105,1.296),(-1.96,1.253),(-1.84,1.247)]])
-    loft_rings('spoiler',rings,paint)
+        prism_y('spoiler',[(-1.59,.938),(-1.645,1.025),(-1.696,1.198),
+            (-1.68,1.255),(-1.905,1.283),(-1.899,1.223),(-1.816,1.024),
+            (-1.845,.929)],sd*.543,sd*.612,paint)
     mirrors_all(S,m,.493,.932,paint,1.,.092)
     handles_all(S,m,[-.428],.788,m['TR'])
     for sd in (-1,1):
@@ -8630,29 +8669,54 @@ def ec_x(S,m):
         skin_loft(S,name,rubber,[(-.01,hi),(.025,hi),(.025,hi+.019),(-.01,hi+.019)],end,taper=(.69,.795))
     def face(name,mat,y,z,w,h,depth,fw=1,**kw):
         cpatch(S,name,mat,y,z,w,h,fw,proud=depth,pair=y!=0,nr=48,pw=10,snorm=True,**kw)
-    face('grille',rubber,0,.607,.765,.109,.008,taper=-.11)
-    face('bar',paint,0,.658,.788,.025,.02)
+    ec_badges(S,m)
+    graphite=M('ecgraphite',(.048,.052,.059),.25,.39)
+    face('grille',rubber,0,.607,.756,.103,.011,taper=-.12)
+    for z in (.574,.593,.612,.631):
+        ec_slats(S,'grille',graphite,z,.322+(z-.574)*.46,.017,.004)
+    for y in (.098,.198,.298):
+        face('bar',m['DK'],y,.606,.009,.087,.019)
+
+    face('bar',paint,0,.663,.783,.032,.021)
     face('hl',m['LH'],.55,.615,.324,.14,.014,bez=rubber,bw=.007,lean=.29,slant=.035,sub=(.105,.13,.895,.87))
     face('trim',rubber,.61,.618,.005,.13,.021,lean=.19)
     face('ind',m['LO'],.749,.609,.082,.135,.014,bez=rubber,bw=.006)
     face('bumper',rubber,0,.268,1.085,.134,.043,taper=.064)
     for y in (.22,.425):
         face('bumper',rubber,y,.279,.014,.139,.054)
-    for z in (.241,.276,.311):
-        face('bumper',m['DK'],0,z,1.01,.009,.049)
+    for z in (.222,.245,.268,.291,.314):
+        ec_slats(S,'bumper',graphite,z,.489,.05,.006)
+    for z in (.46,.484):
+        ec_slats(S,'bumper',graphite,z,.268,.054,.005)
+    for side in (-1,1):
+        for z in (.365,.39,.415,.44):
+            ec_slats(S,'bumper',graphite,z,.03,.048,.006,side*.553)
     face('bumper',rubber,.623,.403,.236,.149,.04)
     face('hl',m['LH'],.663,.403,.135,.104,.047,sub=(.11,.12,.89,.88))
     face('bumper',rubber,0,.473,.583,.061,.048)
     face('bumper',m['PL'],0,.391,.49,.088,.055)
     skin_loft(S,'bumper',rubber,[(-.025,.143),(.048,.143),(.049,.164),(-.025,.166)],taper=(.68,.788))
     skin_loft(S,'bumpr',paint,[(-.016,.26),(.034,.265),(.045,.309),(.022,.338),(-.016,.34)],'r',taper=(.67,.78))
-    face('tl',m['LT'],.587,.722,.385,.186,.012,-1,bez=rubber,bw=.012)
-    face('ind',m['LO'],.688,.763,.177,.062,.022,-1)
-    face('reverse',m['PL'],.47,.764,.124,.058,.022,-1)
-    face('trim',rubber,0,.731,.771,.222,.012,-1)
-    face('plate',m['PL'],0,.718,.511,.11,.022,-1)
-    face('trim',rubber,0,.853,.265,.022,.016,-1)
-    face('bumpr',m['RD'],.62,.386,.168,.042,.044,-1)
+    # Bandeau fumé, lentilles segmentées et renfoncement de plaque.
+    face('tl',m['LT'],.585,.709,.389,.166,.012,-1,bez=rubber,bw=.009,lean=.09)
+    face('trim',rubber,.583,.756,.388,.079,.017,-1)
+    face('ind',m['LO'],.687,.756,.162,.055,.022,-1)
+    face('reverse',m['PL'],.47,.756,.118,.053,.022,-1)
+    face('trim',rubber,.582,.708,.386,.009,.024,-1)
+    for z in (.647,.667,.687):
+        face('trim',m['RD'],.579,z,.362,.004,.018,-1)
+    face('trim',rubber,0,.702,.764,.195,.009,-1,taper=-.085)
+    face('trim',graphite,0,.704,.631,.156,.014,-1,taper=-.095)
+    face('plate',m['PL'],0,.699,.504,.106,.022,-1)
+    for y in (.202,.145):
+        face('trim',m['DK'],y,.78,.046,.014,.022,-1)
+    face('trim',rubber,0,.802,.217,.024,.021,-1)
+    face('lock',m['CH'],0,.847,.026,.026,.012,-1)
+    face('lock',rubber,0,.847,.005,.017,.016,-1)
+    seam_face(S,[(0,.598),(.387,.598),(.402,.794),(.434,.898)],fwd=-1,w=.006)
+    face('bumpr',rubber,.62,.386,.17,.047,.039,-1)
+    face('bumpr',m['RD'],.62,.386,.156,.035,.044,-1)
+    skin_loft(S,'bumpr',rubber,[(-.005,.271),(.042,.271),(.042,.29),(-.005,.29)],'r',taper=(.65,.78))
     seam_top(S,[(.77,.68),(1.39,.651),(1.87,.57),(1.991,.443),(2.01,0)],w=.005)
     tpatch(S,'vent',rubber,1.09,1.428,.335,.518)
     for x in np.linspace(1.11,1.41,7):
