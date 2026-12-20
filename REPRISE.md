@@ -1,3 +1,3 @@
 # La Baronne · w2
-Branche feat/classics-mercedes-190e-evo2. Dernier jalon métier 5f08536a8eb925709c9529f7b90ccd395bc5b2c2. Voir guides/w2.md et log.md.
-Prochaine action — Vérifier la planche et les fichiers de contrôle révisés puis actualiser la PR 126.
+Branche feat/classics-mercedes-190e-evo2. Dernier jalon métier 49514e1972190cc4c9e9f08da4e5c571c87073e1. Voir guides/w2.md et log.md.
+Prochaine action — Après intégration de Classics dans main, enregistrer w2 et tester sélection, propulsion, dégâts et performances en Low et xHigh sur Web et Godot.
