@@ -207,6 +207,12 @@ Codex · `fix/vitrages-tonneau` · diagnostic sur `446688e` (PR 109), intégrati
 - Résultats visuels. Le centre de la baie est plus homogène et le toit reste froissé. Pour un indicateur simple, réduction BOX à 360×225 et part de pixels dont un canal RVB dépasse 100 dans un quadrilatère fixe par modèle. Sur ht (127,89 / 143,78 / 184,96 / 169,116), Godot Low et xHigh passent de 22,0 % et 40,7 % à 0 %, web de 30,6 % et 17,7 % à 0 %. Sur cy (116,82 / 137,71 / 179,93 / 162,113), Godot 74,4→21,2 % et 55,4→5,8 %, web 38,4→12,4 % et 13,0→1,3 %. Sur jp (137,78 / 143,65 / 200,82 / 195,96), Godot 61,6→0 % et 26,1→0 %, web 18,5→22,6 % et 20,9→10,0 %. L’indicateur inclut reflets et bord du toit déplacé. Il ne prouve pas une absence d’intersection. Des plages restent surtout en haut sur jp web Low et sur le côté de cy. Examiner ensuite le raccord géométrique de ces deux modèles avant de généraliser une éventuelle retouche des maillages. Aucun GLB ou DFV modifié.
 - Régressions sur les mêmes bancs, `shocks=avant,arriere,cote,coin,tonneau,gros`, en lots. Les six scénarios ont été exercés sur les trois témoins dans les deux qualités et les deux moteurs, en conservant les résultats acquis avant interruption. Un onglet Chromium Low a planté pendant le lot et le lancement xHigh suivant a échoué. Reprise des cas manquants par lots, dont cy gros et jp en Low, puis les 15 cas hors tonneau xHigh par version web. Après redémarrage, les fichiers temporaires hors espace de travail avaient disparu. Les 24 vues de tonneau ont été régénérées pour comparaison et les cas interrompus terminés sans erreur de script ni pageerror. Les captures des autres chocs ne constituent pas une seconde planche exhaustive. Essais de banc avec PV rétablis, pas des manches complètes. Base finale `20e7734` (PR 110), les fils corrigés sont inclus dans la version finale Godot.
 
+## 20 décembre 2026 — Documentation · Recherche par millésimes voisins
+
+Dot · `docs/modelisation-millesimes-voisins` · base `6aceb2e` · Documentation seulement.
+
+- Le millésime demandé fixe le modèle, pas les limites de recherche. Élargir les références et vérifier chaque pièce avant transposition. Les seuils de contrôle et le format des planches restent inchangés. Aucun changement de code ni test du jeu.
+
 ## 20 décembre 2026 — Documentation · Photographies axiales et planches véhicules
 
 Dot · `docs/references-rendu-classics` · base `a73fcf6` · Documentation seulement.
