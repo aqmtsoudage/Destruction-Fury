@@ -8567,10 +8567,30 @@ def w2_x(S,m):
     if not EXPORT:
         for node in P.node_tree.nodes:
             if node.type=='BUMP':node.inputs['Distance'].default_value=.00015
+        if os.getenv('W2_GREY')!='1':
+            paint=P.node_tree.nodes['Principled BSDF']
+            paint.inputs['Metallic'].default_value=.57
+            paint.inputs['Roughness'].default_value=.25
+            paint.inputs['Coat Roughness'].default_value=.095
         # La grande boîte à lumière ne doit pas blanchir le pare-brise.
         bpy.data.objects['strip'].visible_glossy=False
         bpy.data.objects['fill'].visible_glossy=False
-        front=M('prism',(.61,.65,.66),.27,.20,coat=.8)
+        bpy.context.scene.world.node_tree.nodes['Background'].inputs['Strength'].default_value=.58
+        for sign in (-1,1):
+            area=bpy.data.lights.new('softbox','AREA')
+            area.shape='RECTANGLE'
+            area.size=5
+            area.size_y=.86
+            area.energy=38
+            lamp=link(bpy.data.objects.new('softbox',area))
+            lamp.location=(sign*2.7,sign*4,2.7)
+            lamp.rotation_euler=(Vector((0,0,.68))-lamp.location).to_track_quat('-Z','Y').to_euler()
+        front=M('prism',(.45,.49,.5),.44,.22,coat=.8)
+        m['GL'].node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.145
+        m['LO'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=.12
+        if os.getenv('W2_RAKE')=='1':
+            bpy.data.objects['sun'].rotation_euler=(math.radians(84),0,math.radians(10))
+            bpy.data.lights['sun'].energy=6
     else:front=m['LH']
     # Boucliers en sections horizontales, retours jusqu'aux passages.
     for sign,stop in [(1,1.88),(-1,1.58)]:
@@ -8608,9 +8628,11 @@ def w2_x(S,m):
         for x in S['axles']:w2_flare(x,s,P)
 
         if not EXPORT:
+            for y,r in ((.451,.066),(.613,.076)):
+                cyl('reflector',r,.004,(2.181-(y-.529)*.105,y*s,.605),(0,math.pi/2,-.105*s),front,40,.002)
             for k in range(18):
                 y=.365+k*.018
-                box('flute',.003,.002,.154,(2.181-(y-.52)*.105,y*s,.60),C,.0006)
+                box('flute',.003,.002,.154,(2.185-(y-.52)*.105,y*s,.60),C,.0006)
         for name,x,y,w,z,h,mat,a in [
             ('trim',2.114,.548,.453,.602,.223,T,-.105),
             ('hl',2.146,.529,.36,.606,.184,front,-.105),
@@ -8642,7 +8664,8 @@ def w2_x(S,m):
     box('rooflip',.145,1.178,.034,(-.98,0,1.289),P,.015,(0,-.26,0))
     handles_all(S,m,[-.969,-.015],.782,T,.154)
     for s in (-1,1):
-        mirror_unit(S,m,.72,.735,.949,s,T,bw=.091,ch=.061,yo=.944,ex=4.2)
+        prism_y('mir',[(.665,.855),(.692,.969),(.844,.854)],s*.684,s*.754,T)
+        mirror_unit(S,m,.72,.72,.949,s,T,bw=.091,ch=.061,yo=.944,ex=4.2)
         cyl('bumper',.049,.018,(2.258,s*.427,.275),(0,math.pi/2,0),D,24,.004)
         box('bumper',.058,.18,.076,(2.231,s*.417,.27),T,.014)
     exhaust(-2.145,.336,.218,.034,.12,C,D)
@@ -8665,7 +8688,9 @@ EXH["w2"]=("r",.421,.218,1)
 def SPEC0(id):
     if id=='w2':  # W 201 E 25/2, archive Mercedes 5505. Stations estimées sur série S-KN 3028.
         L=4.543
-        return V2(L,1.720,col=(.36,.36,.36),tz=.68,loftL=4.316,loftX=-.022,partmap={'w2wing':'spoiler'},rim='w2',track=(1.474,1.453),
+        # Interprétation en RGB linéaire du bleu-noir métallisé DB 199.
+        color=(.36,.36,.36) if not EXPORT and os.getenv('W2_GREY')=='1' else (.029,.037,.052)
+        return V2(L,1.720,col=color,tz=.68,loftL=4.316,loftX=-.022,partmap={'w2wing':'spoiler'},rim='w2',track=(1.474,1.453),
             topx=DS(L,[(0,.39,0),(.09,.47,.02),(.13,.728,.04),(.195,.76,.045),
                 (.70,.825,.3),(1.235,.872,.06),(1.875,1.29,.24),(2.12,1.335,.36),
                 (2.78,1.343,.4),(3.155,1.316,.28),(3.834,.957,.08),(4.38,.916,.045),

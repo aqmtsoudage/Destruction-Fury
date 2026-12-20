@@ -282,3 +282,7 @@ tools/blender/blend_cars.py, w2_x, w2_flare et SPEC0. Les vues de Lohne 002/005 
 ## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · ca411b5
 
 tools/blender/blend_cars.py (SPEC0, w2_x, EXH) reprend le pavillon, les raccords du capot, les joues et les feux. guides/w2.md consigne le tracé manuel du plan fourni et les caméras de Lohne et Genève. Quatre orthos et malle sans aileron vérifiées. IoU 0,912 à 0,968, certification ouverte. Refaire les exports Web et Godot après peinture.
+
+## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · 7a9365e
+
+tools/blender/blend_cars.py, SPEC0 et w2_x, après 0c26400. DB 199 interprété, supports de rétroviseurs, optiques et éclairage studio. guides/w2.md documente le raccordement. Exports isolés DFV et GLB Standard/xHigh à 22 004 et 132 540 triangles. WHEELCLASH 0 et aileron solidaire du coffre sur les deux bancs. Échelle ×1,38 vérifiée. Aucune catégorie ni performance en partie validée.
