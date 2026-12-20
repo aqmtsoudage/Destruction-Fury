@@ -271,3 +271,9 @@ Branche feat/classics-bmw-m3-e30, départ 5dc2766. Suite à la coque grise, tool
 
 ## 19 décembre 2026 · La Bavaroise e3 · Codex
 Branche feat/classics-bmw-m3-e30, départ 744de82. Suite à 744de82. REPRISE.md consigne les SHA, contrôles et limites de livraison. Quatre orthos à 800 px/m, comparaison à deux photos BMW M, courbes partielles non certifiées. Chargement isolé Web Chromium 156 et Godot 4.7.2 différé réussi pour les deux qualités. JPG relu et unzip -tq réussi, iPhone physique non testé. Aucun autre modèle ni catalogue modifié.
+
+## 20 décembre 2026 · La Bavaroise e3 · Reprise des faces
+
+Branche feat/classics-bmw-m3-e30 depuis 13aa36d, PR brouillon #122. Les deux photos de série dans l’axe fournies par le propriétaire ont servi à revoir le nez, les retours des boucliers, la lecture de la calandre et des quatre phares, les optiques arrière et la traverse du coffre. tools/blender/blend_cars.py remplace les anciennes formes assemblées de e3 par des sections cintrées et une lame profilée. Cotes principales et matériel roulant repris du jalon précédent. guides/e3.md recense les volumes et la distinction studio/export.
+
+Exports isolés Standard 28 052 triangles, xHigh 136 240. WHEELCLASH e3 0 pour les deux, y compris au contrôle complémentaire des 159 objets. Les deux DFV gzip passent le chargeur Chromium 156 (50 groupes et ×1,38 une seule fois). Indices, pivots, quatre feux par face et sept ensembles détachables vérifiés par comparaison DFV/GLB. Le raccordement au catalogue et les tests en jeu restent en attente du socle Classics.
