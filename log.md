@@ -286,3 +286,7 @@ tools/blender/blend_cars.py (SPEC0, w2_x, EXH) reprend le pavillon, les raccords
 ## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · 7a9365e
 
 tools/blender/blend_cars.py, SPEC0 et w2_x, après 0c26400. DB 199 interprété, supports de rétroviseurs, optiques et éclairage studio. guides/w2.md documente le raccordement. Exports isolés DFV et GLB Standard/xHigh à 22 004 et 132 540 triangles. WHEELCLASH 0 et aileron solidaire du coffre sur les deux bancs. Échelle ×1,38 vérifiée. Aucune catégorie ni performance en partie validée.
+
+## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · 251eddd
+
+guides/w2.md complète 964071e avec les empreintes des fichiers livrés hors Git. JPG vérifié à 390 px, ZIP relu, quatre paquets, essais Web Low et xHigh isolés positifs. Pas de chronométrage en partie, ni certification du plan.
