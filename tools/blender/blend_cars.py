@@ -8522,8 +8522,81 @@ def SPEC(id):
     S['screens']=[(uc(a),uc(b)) for a,b in S['screenx']];S['side']=[(uc(a),uc(b)) for a,b in S['sidex']];S['seams']=[uc(x) for x in sorted(S.get('seamsm',S['seamsx']))]   # seamsm : lignes d'ouvrants du jeu quand elles diffèrent des rainures modelées (seamsx)
     S['gh']=(uc(S['ghx'][0]),uc(S['ghx'][1]))
     return S
+def a6_lids(S,m):
+    # La peau du nez reste continue. Les réflecteurs sortis sont réservés au studio.
+    opened=not EXPORT and os.getenv('A6_OPEN')=='1'
+    for sd in (1,-1):
+        pivot=Vector((1.591,.525*sd,rtop(S,1.591,.525*sd)+.005))
+        hinge=link(bpy.data.objects.new('pivot',None))
+        hinge.location=pivot
+        def attach(o):
+            o.parent=hinge
+            o.location-=pivot
+        for pad,h,mat in [(.005,.004,m['TR']),(0,.006,m['PA'])]:
+            cap=tpatch(S,'popup',mat,1.596-pad,1.89+pad,sd*(.385-pad),sd*(.665+pad),h,12,10,False)[0]
+            attach(cap)
+        if opened:
+            hinge.rotation_euler.y=-.61
+            # Logement trapézoïdal entre la peau et le volet relevé.
+            for y in (.398,.652):
+                V=[]
+                for x in (1.60,1.88):
+                    z=rtop(S,x,sd*y)
+                    for h in (.002,.003+.48*(x-1.6)):
+                        V.append((x,sd*y,z+h))
+                mesh_from('popup',V,[(0,2,3,1)],[m['TR']])
+            for w,h,x,mat in [(.26,.134,1.861,m['TR']),(.223,.102,1.875,m['CH']),(.21,.092,1.88,m['LH'])]:
+                o=box('popup',.025,w,h,(x,sd*.525,.736),mat,.008)
+                o.parent=hinge
+                o.matrix_parent_inverse=Matrix.Rotation(.61,4,'Y')@Matrix.Translation(-pivot)
+
 def a6_x(S,m):
-    mirrors_all(S,m,.56,.873,m['TR'],.86)
+    black=M('lacquer',(.016,.017,.021),.25,.25,coat=.8)
+    trim=M('polymer',(.038,.041,.045),0,.51)
+    rubber=m['TR']
+    glass=m['GL'].node_tree.nodes['Principled BSDF']
+    glass.inputs['Roughness'].default_value=.21
+    glass.inputs['IOR'].default_value=1.28
+    body=S['body'].data
+    body.materials.append(black)
+    for p in body.polygons:
+        x,y,z=p.center
+        if p.material_index==0 and (z<.48 or (z>.82 and -.57<x<-.48 and abs(y)>.56)):
+            p.material_index=len(body.materials)-1
+    mirrors_all(S,m,.56,.873,rubber,.86)
+    wipers(S,m)
+    for z,w,mat in [(.494,.014,black),(.566,.041,trim),(.584,.006,rubber),(.786,.018,rubber)]:
+        seam_side(S,[(.29,z-.03),(1.36,z),(3.96,z+.018)],w,mat,off=.006)
+    for d in (1.344,2.638):
+        seam_side(S,[(d,.79),(d+.025,.35),(d+.009,.24)],.006,rubber)
+    for sd in (1,-1):
+        box('handle',.162,.023,.039,(-.38,sd*.79,.725),rubber,.01)
+        box('handle',.125,.012,.013,(-.38,sd*.804,.727),trim,.004)
+    seam_top(S,[(1.32,.68),(.52,.675),(.51,.376),(.205,.376),(.205,0)],.005,rubber)
+    a6_lids(S,m)
+    for f,name in [(1,'bumper'),(-1,'bumpr')]:
+        for z,h,w,b,mat in [(.38,.204,1.58,.218,trim),(.448,.03,1.592,.22,rubber),
+                            (.285,.054,1.558,.174,black),(.244,.05,1.507,.165,trim)]:
+            box(name,b,w,h,(f*(2.1025-b/2),0,z+(0 if f>0 else .045)),mat,.038)
+        for sd in (1,-1):
+            box(name,.32,.068,.216,(f*1.831,sd*.755,.375 if f>0 else .42),trim,.03)
+        plate(None,name,f*2.104,0,.365 if f>0 else .419,f,w=.33,h=.165,mat=rubber,frame=m['DK'])
+    box('grille',.057,1.394,.108,(1.994,0,.554),rubber,.014)
+    for z in (.52,.546,.572,.598):
+        box('grille',.018,.727,.008,(2.021,0,z),trim,.003)
+    box('bumper',.014,1.076,.084,(2.102,0,.318),rubber,.006)
+    box('hatch',.061,1.443,.226,(-2.01,0,.671),black,.025)
+    box('hatch',.014,.632,.075,(-2.042,0,.695),rubber,.006)
+    for sd in (1,-1):
+        for y,w,mat in [(.482,.21,m['LH']),(.639,.094,m['LO'])]:
+            box('hl',.038,w,.072,(2.016,sd*y,.555),mat,.007)
+        box('bumper',.022,.215,.057,(2.101,sd*.605,.388),m['LO'],.008)
+        for z in (.295,.32,.345):
+            box('bumper',.01,.333,.008,(2.109,sd*.362,z),trim,.003)
+        for y,w,z,h,mat in [(.415,.101,.686,.072,m['CH']),(.592,.24,.686,.072,m['LO']),(.54,.356,.601,.073,m['LT'])]:
+            box('tl',.037,w,h,(-2.038,sd*y,z),mat,.007)
+        for z,mat in [(.601,m['LT']),(.686,m['LO'])]:
+            box('tl',.153,.063,.071,(-1.953,sd*.745,z),mat,.011)
 
 def SPEC0(id):
     if id=='a6':
@@ -8541,7 +8614,7 @@ def SPEC0(id):
          endF=(.14,.962,.012),endR=(.13,.955,.012),hcam=.015,hedge=.012,blackpillars=False,
          seamsx=DX(L,[1.34,2.64]),sidex=DR(L,[(1.42,2.59),(2.69,3.69)]),
          screenx=DR(L,[(1.345,1.99),(3.035,3.887)]),ghx=(-1.95,.68),roofx=-.85,
-         exx=-1.935,exl=.185,exr=.032,extras=[a6_x])
+         exx=-1.935,exl=.185,exr=.032,local_parts=[(('popup',),'popup*',dict(z=0,th=24,r=.14))],extras=[a6_x])
 
     if id=='rm':   # Ram 1500 Crew Cab caisse standard 6 pi 4 po (DT, 5e génération, 2019-2024, avant restylage de 2025) : quatre vues relevées sur le plan coté dimensions.com recalé sur les cotes Ram (L 6,14, l 2,09, H 1,97, empattement 3,90)
         L=6.14;dn=.0;dc=3.98
@@ -8990,7 +9063,7 @@ def export(S,vid):
         side=1 if P[:,0].mean()>0 else -1
         key='static';props=None
         pb=S.get('partmap',{}).get(base,base)                       # partmap : objet d'un véhicule rattaché à la pièce détachable d'un autre nom (pare-chocs, calandre)
-        for names,k,pr in PARTS:
+        for names,k,pr in PARTS+S.get('local_parts',[]):
             if pb in names:
                 props=dict(pr)
                 if k.endswith('*'):k=k[:-1]+('L' if side>0 else 'R');props.setdefault('z',2 if side>0 else 3)

@@ -1,5 +1,5 @@
-# a6 · Coque grise
+# a6 · Phares et premier contrôle
 
-Profil et trois-quarts rendus. Volant et pilote à droite.
+Deux poses Blender et groupes popupL/R, premier WHEELCLASH nul dans les deux qualités. Catalogue FCMVF retrouvé.
 
-Suite — habillage et phares, revoir les vitrages. Voir guides/a6.md.
+Suite — corriger voie AR, profil, feux et bicolore avec les pages 15 et 29, réexporter. Voir guides/a6.md.

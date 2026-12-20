@@ -276,3 +276,5 @@ Dot · `ui/fonds-chargement` · base `050f853` · Web et Godot.
 Cotes Toyota, masse et trains à confirmer. Voir guides/a6.md.
 ## Classics a6 · Coque grise
 Profil et trois-quarts rendus. Volant et pilote à droite. Voir guides/a6.md.
+## Classics a6 · Phares et premier contrôle
+Deux poses Blender et groupes popupL/R, premier WHEELCLASH nul dans les deux qualités. Catalogue FCMVF retrouvé. Voir guides/a6.md.
