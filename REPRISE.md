@@ -1,5 +1,13 @@
 # e3 · feat/classics-bmw-m3-e30
 
+## État livré · Recouvrement et baies recalées
+
+Source 73a2235b326cbe91219d238cddf3373d0c47251d, PR brouillon #122. Les données de la passe précédente sont conservées ci-dessous. Profil 97,30 %, dessus 98,13 %, face 92,75 %, dos 93,72 %. Contrôle des douze courbes et des centres des optiques. Voir guides/e3.md pour la méthode et les écarts du plan.
+
+- Recouvrement-e3.jpg, SHA-256 b6e2dffc30d64585698ec8420db87cf73808882a9731e6701607d511a38eb415.
+- La-Bavaroise-faces-recalees.jpg, SHA-256 5eeb576af87b4bf3c7bd2c924e7c3baf709e3304f0e620dd58850e9c3380e669.
+- Controles-e3-recouverture.zip, SHA-256 753c75b06f8a7bb051dd5d8398e1e42ae559bfe1665bc472492e59064517a0d2. Contient les rendus, les masques, la table des écarts, les scripts de mesure et les quatre paquets isolés. JPG relus et intégrité ZIP contrôlée.
+
 ## État livré · Faces révisées
 
 Source du modèle et des rendus 3708af941d3053f4d849aea6d45f62b5f0322502. PR #122 en brouillon. Reprise des faces selon les deux photos du propriétaire. Nez et coins cintrés, boucliers à profil continu, feux arrière enveloppants et traverse d’aileron affinée. Rouge et calage de la première version conservés.
