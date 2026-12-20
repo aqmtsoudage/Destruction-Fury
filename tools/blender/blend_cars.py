@@ -8616,9 +8616,17 @@ def d1_x(S,m):
     mirrors_all(S,m,.61,.963,P,.88,.018)
     handles_all(S,m,[.012,-.834],.799,T,.14)
 
+def d1_inner_ends(body):
+    # Garder la peau de caisse derrière les deux boucliers, y compris au centre.
+    for v in body.data.vertices:
+        x=v.co.x
+        if abs(x)>1.90:
+            v.co.x=math.copysign(1.90+.60*(abs(x)-1.90),x)
+    body.data.update()
+
 def d1_spec():
     L=3.898
-    return V2(L,1.767,col=(.55,.012,.009),tz=.69,rim='d1',exl=.046,exhx=-1.98,rwid=.034,apw=.032,shp=3.6,shf=[.36,.71],track=(1.506,1.504),flare=.012,lipw=.017,
+    return V2(L,1.767,col=(.55,.012,.009),tz=.69,hullfix=d1_inner_ends,rim='d1',exl=.046,exhx=-1.98,rwid=.034,apw=.032,shp=3.6,shf=[.36,.71],track=(1.506,1.504),flare=.012,lipw=.017,
         topx=DS(L,[(0,.41,0),(.066,.54,0),(.09,.777,0),(.16,.803,0),(.62,.85,0),(1.15,.896,0),(1.19,.914,0),(1.743,1.331,0),(1.84,1.355,0),(2.47,1.365,0),(3.262,1.35,0),(3.402,1.325,0),(3.729,.93,0),(3.79,.889,0),(3.837,.524,0),(L,.465,0)]),
         beltx=DS(L,[(0,.78),(1.16,.889),(3.75,.922),(L,.86)]),
         botx=DS(L,[(0,.32),(.242,.219),(.5,.183),(3.55,.184),(L,.288)]),

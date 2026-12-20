@@ -1,5 +1,5 @@
 # d1 · La Turinoise
 
-Dernier état avant ce jalon : b21dc2f8984b9c3b8f2bcc655752a896e3d9d6b0. Voir guides/d1.md.
+Dernier état avant ce jalon : 9d8040d080f10aa350affaf3ab2599efceca1453. Voir guides/d1.md.
 
-Suite : Assembler et relire le JPG à 390 px puis vérifier les archives de contrôle.
+Suite : Contrôler la planche finale et les deux ZIP, puis consigner la passation.
