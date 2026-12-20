@@ -2,6 +2,14 @@
 
 Lire obligatoirement [le bloc commun](commun.md), [les références de réalisations](references-vehicules.md), [le guide d'intégration véhicules](../../../guides/agents/vehicules.md) et, pour voitures, 4x4 et SUV, [le protocole de recouvrement](recouvrement-plan.md). Les noms de fonctions, commandes, seuils et vérifications restent ceux du prompt d'origine.
 
+## Photographies axiales et planche véhicule
+
+Appliquer cette méthode à toute création ou refonte 3D de véhicule ; voir [les cas BMW M3 E30, Supercinq et Golf I GTI](references-vehicules.md#classics--références-pour-les-deux-faces-et-la-planche).
+
+1. **Réunir une vraie photo de face et une de dos**, si possible de la même voiture, d'origine et du bon millésime. Choisir les vues les plus centrées, de niveau et peu déformées ; noter les écarts de phase, la perspective et les modifications visibles. Utiliser les cotes et le plan indépendant pour les mesures ; les rapports tirés d'une photo orientent les formes, ils ne certifient pas des millimètres ni l'IoU.
+2. **Reconstituer le cadrage photo pour corriger**, puis produire deux rendus studio dans l'axe du véhicule, avant et arrière. Sur la face, contrôler l'implantation et le relief des optiques, de la calandre et des boucliers ; au dos, contrôler les coins d'ailes, les feux, le bandeau, le hayon ou le coffre et les retours du pare-chocs. Contrôler aussi les raccords en trois-quarts, pour éviter de réussir seulement la projection de face. Utiliser le gris neutre avant la couleur. Si une vue manque, documenter le manque et poursuivre les contrôles possibles.
+3. **Remettre une planche finale par véhicule**, réalisée avec les rendus Blender du dernier état vérifié : en-tête avec surnom, identifiant, modèle et millésime ; grandes vues avant et arrière ; grille de trois-quarts avant/arrière en gris à gauche et en matières finales à droite, avec cadrage, focale et éclairage identiques entre colonnes. Indiquer en pied les triangles Standard/xHigh, `WHEELCLASH`, l'échelle et les limites (studio ≠ jeu, teinte estimée ou recouvrement non certifié). Livrer un JPG lisible sur téléphone comme fichier téléchargeable si possible, et les contrôles détaillés séparément. Ne pas remplacer les rendus finaux par les photos sources, ni commiter ces photos : elles restent en référence hors dépôt.
+
 ## Module Modélisation d'un véhicule (copie d'un modèle réel)
 
 Utilisation : coller le bloc commun, puis ce module en remplaçant `<MODÈLE>` par le véhicule voulu (marque, modèle, génération, carrosserie, version), par exemple « Volkswagen Golf IV R32 3 portes (2002-2004) », et `<ID>` par l'identifiant du véhicule dans le jeu.
