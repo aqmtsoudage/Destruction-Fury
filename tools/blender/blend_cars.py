@@ -6857,10 +6857,29 @@ def cy_x(S,m):
         for yy in(.53,.65):
             xs=surf(S,sd*yy,.372,-1)
             if xs is not None:tip_trap(xs+.08,sd*yy,.372,.092,.062,.09,m['CH'])   # sorties dans la cuvette
-def g1_hayon(body):
-    """Prolonger les plis du hayon jusqu'à la jupe sans gonfler les pieds des montants.
-    Dans la zone de transition, le générateur passe du pavillon à une section de capot.
-    Recaler seulement les cinq rangées de part et d'autre de l'axe, au-dessus de la ceinture."""
+def g1_baies(body):
+    """Aligner les bords de la baie avant et prolonger le galbe de la lunette."""
+    rows={}
+    for v in body.data.vertices:
+        x,y,z=v.co
+        if .305<x<.829 and z>.85:
+            rows.setdefault(x,[]).append(v)
+    for x,row in rows.items():
+        t=(x-.305)/.524
+        w=.558+.128*t
+        top=max(v.co.z for v in row)
+        # Traverse haute bombée, pied de pare-brise plus plat au niveau de l'auvent.
+        edge=top-.042+.015*t
+        for sign in (-1,1):
+            side=sorted((v for v in row if sign*v.co.y>0),key=lambda v:abs(v.co.y))
+            foot=side[4].co
+            profile=[(.5*w,top-.006),(w-.034,edge+.010),(w,edge),
+                     ((w+abs(foot.y))/2,(edge+foot.z)/2)]
+            for v,(y,z) in zip(side,profile):
+                v.co.y=sign*y
+                v.co.z=z
+
+    # Raccord de la lunette aux pieds des montants C.
     sections={}
     for v in body.data.vertices:
         x,y,z=v.co
@@ -6886,8 +6905,8 @@ def g1_hayon(body):
             face.material_index=0
     body.data.update()
 
-def g1_rear_glass(S,name,mat,outline,lift):
-    """Découper le contour convexe de la lunette dans une copie de la surface du hayon.
+def g1_glass(S,name,mat,outline,lift):
+    """Découper le contour convexe de la baie dans une copie de la tôle.
     Conserver les diagonales de la tôle pour éviter les traversées au pied de la baie."""
     body=S['body'].data
     body.calc_loop_triangles()
@@ -7032,12 +7051,12 @@ def g1_faces(S,m,mars):
     trim,dark=m['TR'],m['DK']
     g1_bumper(m,1)
     g1_bumper(m,-1)
-    lip=[(1.59,.377),(1.72,.389),(1.754,.374),(1.804,.241),
-         (1.824,.229),(1.824,.209),(1.803,.204),(1.687,.211),(1.595,.283)]
+    lip=[(1.59,.377),(1.72,.389),(1.754,.374),(1.804,.255),
+         (1.824,.246),(1.824,.226),(1.803,.221),(1.687,.228),(1.595,.283)]
     rings=[]
     for y in (-.733,-.725,-.687,-.60,-.48,0,.48,.60,.687,.725,.733):
         t=max(0.,(abs(y)-.48)/.253)**2.4
-        rings.append([(x-.064*t,y,z+.082*t*(.389-z)/.185) for x,z in lip])
+        rings.append([(x-.064*t,y,z+.072*t*(.389-z)/.168) for x,z in lip])
     sharp_edges(loft_rings('spoiler',rings,trim), 32.)
     # Tablier inférieur reculé derrière la lèvre, porte-plaque noir sobre.
     box('chin',.197,1.398,.119,(1.637,0,.337),dark,.022)
@@ -7100,15 +7119,15 @@ def g1_studio_glass(S,m,windows):
     def point(x,y,lift):
         return (x,y,rtop(S,x,y)+lift)
     # Les essuie-glaces restent dans la zone balayée, à quelques millimètres du verre.
-    for a,b,c in [((.827,.045),(.764,.221),(.760,.547)),
-                  ((.832,-.448),(.773,-.252),(.765,.008))]:
-        g1_wiper('wiper',point(*a,.016),point(*b,.015),point(*c,.014),rubber)
+    for a,b,c in [((.826,.045),(.750,.221),(.751,.547)),
+                  ((.829,-.448),(.758,-.252),(.748,.008))]:
+        g1_wiper('wiper',point(*a,.021),point(*b,.017),point(*c,.017),rubber)
     for sign in (-1,1):
         for i in range(13):
             y=sign*(.258+i*.019)
             x=.923+.041*(abs(y)-.38)**2
             box('cowlVent',.057,.008,.003,point(x,y,.0025),rubber,.001,rot=(0,.06,0),seg=1)
-    g1_wiper('rearwiper',point(-1.698,.130,.015),point(-1.558,.348,.015),
+    g1_wiper('rearwiper',point(-1.709,.130,.015),point(-1.611,.348,.015),
              point(-1.307,.442,.015),rubber)
     for x in np.linspace(-1.594,-1.272,11):
         width=.481+(abs(x)-1.240)*.17
@@ -7134,15 +7153,17 @@ def g1_studio_glass(S,m,windows):
             count=max(1,int(math.dist(a,a2)/.024)+1)
             for k in range(count):
                 t=k/count
-                for p,q,lift in [(a,a2,.0038),(b,b2,.0031)]:
+                for p,q,lift in [(a,a2,.005),(b,b2,.004)]:
                     vertices.append(point(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,lift))
         for i in range(0,len(vertices),2):
             j=(i+2)%len(vertices)
             faces.append((i,j,j+1,i+1))
         mesh_from(name+'seal',vertices,faces,[rubber],None,True)
-        g1_rear_glass(S,name,glass,inner,.002)
-        # Découpe sous le joint pour ne pas laisser de tôle visible derrière le verre.
-        hole=[(x+.28*(u-x),y+.28*(v-y)) for (x,y),(u,v) in zip(inner,outer)]
+        # Prolonger le verre sous le joint, au-delà de la découpe de la tôle.
+        def inset(t):
+            return [(x+t*(u-x),y+t*(v-y)) for (x,y),(u,v) in zip(inner,outer)]
+        g1_glass(S,name,glass,inset(.48),.002)
+        hole=inset(.28)
         cut(body,prism_z('window_cut',hole,.83,2.,cutter_mat,bev=0.))
     # Les faces générées par le booléen ne constituent pas une paroi intérieure.
     opened=bmesh.new()
@@ -7159,28 +7180,27 @@ def g1_x(S,m):
     if mars:g1_mars(m)
     trim,glass,dark=m['TR'],m['GL'],m['DK']
     # Les abscisses des vitrages latéraux sont les distances depuis le nez.
-    side_glass(S,'doorwin',glass,[(1.302,.923),(1.667,1.304),(2.325,1.318),(2.384,.923)],
-               r=[.048,.038,.025,.022],bez=trim,bw=.019,proud=.007)
+    side_glass(S,'doorwin',glass,[(1.241,.923),(1.640,1.304),(2.325,1.318),(2.384,.923)],
+               r=[.035,.035,.025,.022],bez=trim,bw=.019,proud=.007)
     side_glass(S,'quarter',glass,[(2.465,.923),(2.405,1.318),(2.968,1.289),(3.253,1.01),(3.187,.923)],
                r=[.025,.025,.048,.095,.08],bez=trim,bw=.019)
+    # Montant du déflecteur de porte, posé sur le vitrage.
+    cseam_side(S,[(1.585,.925),(1.668,1.293)],.017,mat=trim,off=.012,step=.025,name='doorwin')
     windows=[]
-    for name,d0,d1,w0,w1 in [('windshield',1.104,1.535,.629,.510),('rearwin',3.127,3.536,.503,.567)]:
-        for edge,mat,lift in [(.017,trim,.007),(0.,glass,.012)]:
+    for name,d0,d1,w0,w1 in [('windshield',1.098,1.546,.646,.516),('rearwin',3.161,3.580,.502,.574)]:
+        for edge,mat in [(.017,trim),(0.,glass)]:
             x0,x1=S['L']/2-d0+edge,S['L']/2-d1-edge
             a,b=w0+edge,w1+edge
-            P=rpoly([(x0,-a),(x0,a),(x1,b),(x1,-b)],.035)
+            P=rpoly([(x0,-a),(x0,a),(x1,b),(x1,-b)],.039+edge,n=6)
             if not EXPORT:
                 if edge:outer=P
                 else:windows.append((name,outer,P))
                 continue
             part=name+('seal' if edge else '')
-            if name=='rearwin':
-                g1_rear_glass(S,part,mat,P,.0008 if edge else .0016)
-            else:
-                wspatch(S,part,mat,P,lambda x,y:rtop(S,x,y),lift,.04 if EXPORT and not XQX else .022)
-    cseam_side(S,[(1.17,.92),(1.195,.336),(1.23,.312),(2.375,.312),(2.42,.352),(2.424,.905),(2.359,1.35)],.006,off=.006,step=.01)
+            g1_glass(S,part,mat,P,.0008 if edge else .0016)
+    cseam_side(S,[(1.17,.891),(1.195,.336),(1.23,.312),(2.375,.312),(2.42,.352),(2.424,.905),(2.359,1.35)],.006,off=.006,step=.01)
     cseam_top(S,[(.121,0),(.125,.59),(.15,.633),(1.02,.669),(1.055,.61),(1.055,0)],.005,off=.006,step=.01)
-    cseam_top(S,[(3.096,0),(3.096,.537),(3.683,.673)],.006,off=.006,step=.009)
+    cseam_top(S,[(3.105,0),(3.105,.537),(3.683,.673)],.006,off=.006,step=.009)
     for sd in (1,-1):
         edge=[(0,.793),(.701,.793),(.737,.808),(.673,.902)]
         cseam(S,[(sd*y,z) for y,z in edge],'face',fwd=-1)
@@ -7189,8 +7209,21 @@ def g1_x(S,m):
         side_strip(S,'sill',-.904,.804,.413,.009,sd,trim,step=.085)
         # Sonder le flanc à mi-largeur du bandeau, hors du vide du passage de roue.
         for axle,radius,peak in S['arches']:
-            arch_trim(S,'flare',axle,sd,trim,n=36,a0=0,a1=180,R=radius+.024,zat=peak+.024,zb=.269,
-                      prof=[(-.014,-.025),(.009,-.025),(.0118,-.019),(.0118,.008),(.006,.021),(-.013,.022)])
+            profile=[(-.014,-.031),(.014,-.031),(.024,-.024),
+                     (.023,-.010),(.009,.032),(-.014,.036)]
+            lip=arch_trim(S,'flare',axle,sd,trim,n=36,a0=0,a1=180,
+                          R=radius+.027,zat=peak+.027,zb=.269,prof=profile)
+            # Au pied, le rayon peut toucher le repli intérieur de l'aile subdivisée.
+            # Déplacer la section entière pour conserver le chanfrein et le retour.
+            verts=lip.data.vertices
+            for i in range(0,len(verts),len(profile)):
+                offset=max(0.,.726-abs(verts[i].co.y))
+                for j in range(len(profile)):
+                    v=verts[i+j]
+                    limit=.815-.017*sstep((.580-v.co.z)/.20)
+                    v.co.y=sd*min(limit,abs(v.co.y)+offset)
+            lip.data.update()
+            sharp_edges(lip,35.)
     # Bouchon sur l'aile droite. Son diamètre est provisoire.
     radius=.059
     cap_y=rside(S,-1.426,.835,-1)
@@ -7198,10 +7231,10 @@ def g1_x(S,m):
     cyl('fuelcap',radius,.024,(-1.426,-cap_y,.835),(math.pi/2+math.atan(slope),0,0),trim,28,.004)
     handles_all(S,m,[S['L']/2-2.229],.841,trim,.154)
     # Coque rectangulaire à coins arrondis, pied sous le bord avant de la vitre.
-    sections=[(.733,.481,.024,1.036,.039),(.746,.48,.034,1.039,.048),
-              (.849,.466,.033,1.042,.046),(.868,.46,.026,1.042,.042),(.876,.459,.018,1.042,.032)]
+    sections=[(.729,.481,.024,1.036,.039),(.746,.48,.034,1.039,.048),
+              (.849,.466,.033,1.042,.046),(.861,.46,.026,1.042,.042),(.868,.459,.018,1.042,.032)]
     for sd in (1,-1):
-        box('arm',.054,.116,.032,(.479,sd*.728,.979),trim,.01,rot=(sd*.68,0,0))
+        box('arm',.054,.116,.032,(.479,sd*.732,.976),trim,.01,rot=(sd*.68,0,0))
         mirror_sweep(S,m,sd,trim,sections,ex=4.,gl=(.802,.054,.037,-.13))
     g1_faces(S,m,mars)
     if not EXPORT:g1_studio_glass(S,m,windows)
@@ -8902,17 +8935,17 @@ def SPEC0(id):
         L=3.815
         return V2(L,1.630,col=(.36,.36,.36),tz=.69,rim='g1',track=(1.404,1.372),loftL=3.635,loftX=.004,
          archx=[(.057,.061),(.052,.047)],flare=.001,lipw=.017,inner0=.55,
-         topx=DS(L,[(.086,.762,0),(.113,.802,.018),(.54,.861,.14),(1.04,.911,.05),
-                    (1.592,1.365,.082),(2.12,1.394,.19),(2.48,1.395,.2),(3.096,1.347,.075),
-                    (3.681,.902,.04),(3.721,.837,0)]),
+         topx=DS(L,[(.086,.762,0),(.113,.802,.018),(.54,.884,.14),(1.04,.952,.05),
+                    (1.592,1.365,.082),(2.12,1.394,.19),(2.48,1.395,.2),(3.127,1.363,.075),
+                    (3.681,.956,.04),(3.721,.837,0)]),
          beltx=DS(L,[(0,.759),(1.05,.883),(1.29,.892),(3.32,.892),(3.815,.855)]),
          botx=DS(L,[(0,.369),(.378,.318),(.41,.266),(3.5,.266),(3.54,.318),(3.815,.38)]),
-         widx=DS(L,[(0,.738),(.22,.786),(.76,.803),(1.36,.799),(2.46,.799),(3.055,.803),(3.54,.789),(3.815,.736)]),
-         roofw=.698,crown=.030,rwid=.042,bow=.004,tuck=.04,shl=.063,tw=.51,dsill=.010,
+         widx=DS(L,[(0,.738),(.22,.780),(.76,.791),(1.36,.790),(2.46,.790),(3.055,.791),(3.54,.781),(3.815,.736)]),
+         roofw=.698,crown=.030,rwid=.042,bow=.004,tuck=.04,shl=.057,tw=.51,dsill=.003,
          endF=(.165,.954,.016),endR=(.151,.96,.015),hcam=.032,hedge=.021,blackpillars=False,
          noglass=True,nogroove=True,seamsx=DX(L,[1.19,2.4]),sidex=DR(L,[(1.29,2.36),(2.43,3.23)]),
-         screenx=DR(L,[(1.104,1.535),(3.127,3.536)]),ghx=(-1.668,.7825),roofx=-.45,
-         exx=-1.665,exl=.237,exr=.023,hullfix=g1_hayon,extras=[g1_x])
+         screenx=DR(L,[(1.098,1.546),(3.161,3.580)]),ghx=(-1.668,.7825),roofx=-.45,
+         exx=-1.665,exl=.237,exr=.023,hullfix=g1_baies,extras=[g1_x])
     if id=='rm':   # Ram 1500 Crew Cab caisse standard 6 pi 4 po (DT, 5e génération, 2019-2024, avant restylage de 2025) : quatre vues relevées sur le plan coté dimensions.com recalé sur les cotes Ram (L 6,14, l 2,09, H 1,97, empattement 3,90)
         L=6.14;dn=.0;dc=3.98
         return V2(L,2.09,col=(.13,.16,.22),cam=36,tz=1.0,camh=2.3,loftL=dc-dn,loftX=L/2-(dn+dc)/2,noglass=True,nogroove=True,rim='rm',track=(1.755,1.755),wva=[(.877,.296),(.877,.296)],tcr=.04,flare=.012,lipw=.016,

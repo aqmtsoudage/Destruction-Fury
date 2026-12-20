@@ -382,3 +382,21 @@ Blender 4.5.18 Linux, `ORTHO=1 PPM=400 SPP=1`, alpha > 127, intersection divisé
 Les deux profils bruts et le dessus recalé reculent légèrement. Le dessus utilise une autre version et les coins de pare-chocs et les rétros divergent. La pente du hayon, le bas des jupes et l’échappement restent les principaux écarts sur le dessin fourni. La vue arrière orthographique inclut également le spoiler avant visible sous le plancher. Impossible de valider 98,5 % par vue ou une médiane à 2 mm sur ce relevé manuel (environ 3,6 mm par pixel sur les profils avant recalage, plus de 7 mm sur le dessus). Aucune courbe intérieure certifiée.
 
 Contrôles du générateur sur g1 uniquement. Standard 23 431 triangles et 351 068 octets, xHigh 117 281 triangles et 1 313 380 octets, bruts. 38 groupes et WHEELCLASH 0 sur cinq objets pour chaque qualité. Pas de paquet, de modification des autres modèles ou d’essai en jeu. Rendus et masques hors Git.
+
+## 20 décembre 2026 — g1 · baies, montants et élargisseurs
+
+Départ `fdc49c0`. Sur la base du dessin noir et blanc fourni et des vues Benzin déjà documentées, reprise des sections de tôle du montant A, de la traverse et du pied de pare-brise. Le verre suit les triangles de la baie sur les deux exports. Reprise des angles de la lunette, du montant de déflecteur, des essuie-glaces, du galbe du capot et du haut du hayon. Ajustement des rétroviseurs et de la lèvre avant. Quatre élargisseurs en plastique noir de section radiale estimée à 67 mm au lieu de 47 mm, avec chanfrein et retour progressif. Les ailes sont rentrées pour conserver la largeur nominale. En Standard, largeur hors rétros mesurée aux arches de 1 629,09 mm. En xHigh, correction du pied pour éviter que le moulage suive le repli intérieur de l’aile subdivisée.
+
+Même protocole à 400 px/m et mêmes contours manuels que le jalon précédent. Mesures de silhouette indicatives, sans certification de la phase. Les quatre vues GTI viennent de la pièce jointe. Dessus provisoire sur Mk1 standard 21950.
+
+| Vue | Brut fdc49c0 | Brut actuel | Recalé fdc49c0 | Recalé actuel |
+|---|---:|---:|---:|---:|
+| Droit | 94,48 % | 93,15 % | 95,08 % | 96,02 % |
+| Gauche | 93,98 % | 92,68 % | 95,02 % | 95,82 % |
+| Face | 90,40 % | 91,44 % | 96,59 % | 97,59 % |
+| Arrière | 88,58 % | 89,75 % | 94,04 % | 95,24 % |
+| Dessus générique | 91,65 % | 92,07 % | 95,48 % | 95,97 % |
+
+Les cinq vues recalées progressent. Les deux profils bruts reculent de 1,33 et 1,31 point. Le dessin donne environ 3 650 mm par empattement contre 3 815 mm pare-chocs inclus pour la phase FIA. Le dessus utilise une autre version et les coins de pare-chocs et les rétros divergent. La pente du hayon, le bas des jupes et l’échappement restent les principaux écarts sur le dessin fourni. La vue arrière orthographique inclut également le spoiler avant visible sous le plancher. Impossible de valider 98,5 % par vue ou une médiane à 2 mm sur ce relevé manuel (environ 3,6 mm par pixel sur les profils avant recalage, plus de 7 mm sur le dessus). Aucune courbe intérieure certifiée.
+
+Contrôles du générateur sur g1 uniquement. Standard 22 390 triangles et 341 116 octets, xHigh 115 454 triangles et 1 298 624 octets, bruts. 38 groupes et WHEELCLASH 0 sur cinq objets pour chaque qualité. Pas de paquet, de modification des autres modèles ou d’essai en jeu. Rendus et masques hors Git.
