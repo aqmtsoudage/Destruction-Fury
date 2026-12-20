@@ -361,3 +361,24 @@ Planches et images sources hors Git. Les quatre caméras orthographiques habitue
 Contrôles `EXPORT=1 CHECKW=1` et `EXPORT=1 XQ=1 CHECKW=1` sous Blender 4.5.18, dossiers séparés. Standard 23 427 triangles, 350 800 octets bruts. XQ 116 645 triangles, 1 307 768 octets bruts. 38 groupes dans les deux cas, WHEELCLASH 0 pour chacun sur coque et quatre moulures. Aucun paquet installé. Vérification du générateur par AST après retrait des fonctions et entrées propres à g1, incluant la branche de sélection de sa jante.
 
 Les enveloppes alpha avant/après des vues cam2 et cam3 occupent les mêmes boîtes de cadrage 722 × 558 px à 400 px/m. Échantillon de contrôle de l'encombrement uniquement, sans score d’intersection. L'assemblage conserve les 3 815 mm, la largeur hors rétroviseurs de 1 630,07 mm et la hauteur de 1 394,85 mm du jalon coque.
+
+## 20 décembre 2026 — g1 · comparaison sur les deux profils et les deux faces
+
+Départ `60a5aed` sur `feat/classics-golf-1979`. Relevé manuel sur la planche noir et blanc « Volkswagen Golf I GTi 1979 » fournie par le propriétaire dans la conversation (1 127 × 1 280 affichés, auteur et conditions non précisés). Aucun fichier SVG source disponible. Les deux photos Benzin du jalon précédent servent au contrôle visuel des feux, de la calandre et des vitrages. Aucun millimètre déduit de leur perspective. Dessus absent de la pièce jointe, contrôle secondaire sur l'aperçu Mk1 standard 21950 déjà référencé.
+
+Le dessin noir et blanc donne une longueur de 1 006 px pour 661 à 662 px d’empattement, soit environ 3 650 mm portés à l'échelle de 2 400 mm. Les pare-chocs affleurent la coque sur ce dessin. Conservation des 3 815 mm et des pare-chocs enveloppants de l’évolution FIA 5731. Pavillon resserré, pare-brise redressé, raccord du hayon, baies et rétroviseurs repris. Pose des insignes arrière sur la surface, feux abaissés de 36 mm, clignotants arrière moins larges, joncs de calandre et bandes de flanc ajustés. Ces choix de forme restent des estimations.
+
+Blender 4.5.18 Linux, `ORTHO=1 PPM=400 SPP=1`, alpha > 127, intersection divisée par union, contours pleins sans antenne, rétros et échappement inclus. Caméras du guide avec profil gauche en miroir de caméra (y = 300) et dessus strictement vertical (0, 0, 10) pour éliminer le décalage d’environ 20 px observé en visée quasi verticale. Mêmes masques pour toutes les passes. Brut à échelle uniforme par empattement ou largeur nominale du dessin (1 610 mm retenus par analogie avec 17647). Recalé par essieux et porte-à-faux 655 / 760 mm en longueur, 1 630 mm en largeur et 1 395 mm en hauteur. Faces centrées sur l’axe, alignées au sol. Les voies de série du modèle restent inchangées.
+
+
+| Vue | Brut 60a5aed | Brut actuel | Recalé 60a5aed | Recalé actuel |
+|---|---:|---:|---:|---:|
+| Droit | 94,74 % | 94,48 % | 93,66 % | 95,08 % |
+| Gauche | 94,39 % | 93,98 % | 93,76 % | 95,02 % |
+| Face | 89,21 % | 90,40 % | 93,82 % | 96,59 % |
+| Arrière | 87,64 % | 88,58 % | 91,38 % | 94,04 % |
+| Dessus générique | 91,62 % | 91,65 % | 95,53 % | 95,48 % |
+
+Les deux profils bruts et le dessus recalé reculent légèrement. Le dessus utilise une autre version et les coins de pare-chocs et les rétros divergent. La pente du hayon, le bas des jupes et l’échappement restent les principaux écarts sur le dessin fourni. La vue arrière orthographique inclut également le spoiler avant visible sous le plancher. Impossible de valider 98,5 % par vue ou une médiane à 2 mm sur ce relevé manuel (environ 3,6 mm par pixel sur les profils avant recalage, plus de 7 mm sur le dessus). Aucune courbe intérieure certifiée.
+
+Contrôles du générateur sur g1 uniquement. Standard 23 431 triangles et 351 068 octets, xHigh 117 281 triangles et 1 313 380 octets, bruts. 38 groupes et WHEELCLASH 0 sur cinq objets pour chaque qualité. Pas de paquet, de modification des autres modèles ou d’essai en jeu. Rendus et masques hors Git.

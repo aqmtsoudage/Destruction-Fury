@@ -6870,7 +6870,7 @@ def g1_hayon(body):
         top=max(v.co.z for v in row)
         # Distance à l'axe, flèche de la baie et hauteur du pied, en mètres.
         t=float(sstep((-x-1.346)/.42))
-        w=.608+.096*t
+        w=.560+.126*t
         drop=.048-.016*t
         foot=min(.900-.008*t,top-drop-.025)
         edge=top-drop
@@ -6961,15 +6961,15 @@ def g1_badges(S,m,grille):
          (2.6,8.7),(3.5,9.6),(10,9.6),(10,12),(2,12),(0,10)],
         [(11.5,12),(21.5,12),(21.5,9.5),(18,9.5),(18,0),(15,0),(15,9.5),(11.5,9.5)],
         [(23.5,0),(26.5,0),(26.5,12),(23.5,12)]]
-    for f,y,z,r,gy,gz,h in [(1,0.,.645,.062,.223,.645,.043),(-1,.494,.854,.030,-.494,.854,.034)]:
+    for f,y,z,r,gy,gz,h in [(1,0.,.655,.054,.213,.655,.049),(-1,.554,.834,.030,-.554,.834,.039)]:
         name='gframe' if f==1 else 'hatchbadge'
         mount=grille if f==1 else S['body']
         def attach(obj):
             if f<0:
-                # Plan tangent sous le pli du hayon. L’embase pénètre la tôle, la face reste plane.
+                # Plaquer chaque sommet sur le galbe réel du hayon avant de percer la baie.
                 for v in obj.data.vertices:
                     p=obj.matrix_world@v.co
-                    v.co.x+=-1.798+.77*(p.z-.839)
+                    v.co.x+=surf(S,p.y,p.z,-1)-.001
                 obj.data.update()
             obj.parent=mount
             obj.matrix_parent_inverse=mount.matrix_world.inverted()
@@ -6999,7 +6999,7 @@ def g1_bumper(m, direction):
     # Profondeur depuis la face extérieure et hauteur sous l'arête supérieure.
     profile = [(.24,-.018),(.12,0),(.026,0),(.007,-.009),
                (.004,-.024),(0,-.038),(0,-.065),(.005,-.098),
-               (.024,-.128),(.09,-.151),(.24,-.151)]
+               (.024,-.118),(.09,-.133),(.24,-.133)]
     stations = [(-.805,.158),(-.797,.092),(-.781,.035),(-.750,.013),
                 (-.700,.003),(-.60,0.),(.60,0.),(.700,.003),
                 (.750,.013),(.781,.035),(.797,.092),(.805,.158)]
@@ -7041,12 +7041,12 @@ def g1_faces(S,m,mars):
     sharp_edges(loft_rings('spoiler',rings,trim), 32.)
     # Tablier inférieur reculé derrière la lèvre, porte-plaque noir sobre.
     box('chin',.197,1.398,.119,(1.637,0,.337),dark,.022)
-    box('plate',.021,.520,.109,(1.78,0,.348),trim,.007)
+    box('plate',.021,.520,.132,(1.849,0,.325),trim,.007)
     grille=box('grille',.057,1.527,.229,(1.797,0,.645),dark,.012)
     for i in range(-7,8):
         box('bar',.021,1.488,.0048,(1.828,0,.645+i*.0141),trim,.0016,seg=1)
     # Filet rouge continu et arrondi. Les bagues occultent ce qui passe derrière elles.
-    surround=rpoly([(-.745,.553),(.745,.553),(.745,.737),(-.745,.737)],.025,n=8)
+    surround=rpoly([(-.745,.573),(.745,.573),(.745,.737),(-.745,.737)],.025,n=8)
     path=[(1.838,y,z) for y,z in surround+[surround[0]]]
     axes=[]
     for i in range(len(path)):
@@ -7055,7 +7055,7 @@ def g1_faces(S,m,mars):
         normal=Vector((0,-(r[2]-q[2]),r[1]-q[1])).normalized()
         axes.append(tuple(normal))
     sweepf('gframe',path,[(1,0,0)]*len(path),axes,
-           [(-.006,-.003),(.003,-.003),(.004,.003),(-.006,.003)],m['PA'])
+           [(-.006,-.005),(.003,-.005),(.004,.005),(-.006,.005)],m['PA'])
     reflector=M('reflector',(.53,.53,.53),.24,.24)
     for sign in (-1,1):
         center=sign*.613
@@ -7068,13 +7068,13 @@ def g1_faces(S,m,mars):
         def section(name,mat,a,b,z0,z1,offset):
             y0,y1=sorted((sign*a,sign*b))
             g1_tail_lens(name,mat,y0,y1,z0,z1,offset)
-        section('tailbase',trim,.458,.769,.667,.821,.014)
-        for a,b,mat in [(.468,.522,reflector),(.526,.648,m['LT'] if mars else dark),
-                        (.652,.756,m['LO'] if mars else trim)]:
-            section('tail',mat,a,b,.682,.810,.017)
-    box('muffler',.292,.176,.107,(-1.563,.471,.231),dark,.032)
+        section('tailbase',trim,.449,.755,.631,.785,.019)
+        for a,b,mat in [(.459,.532,reflector),(.536,.657,m['LT'] if mars else dark),
+                        (.661,.746,m['LO'] if mars else trim)]:
+            section('tail',mat,a,b,.646,.774,.024)
+    box('muffler',.292,.176,.107,(-1.563,.471,.250),dark,.032)
     cyl('lock',.014,.019,(surf(S,0,.875,-1)-.005,0,.875),(0,math.pi/2,0),trim,16,.003)
-    plate_rear(S,m,.730,.510,.116)
+    plate_rear(S,m,.702,.534,.125)
     bpy.context.view_layer.update()
     g1_badges(S,m,grille)
 
@@ -7100,18 +7100,18 @@ def g1_studio_glass(S,m,windows):
     def point(x,y,lift):
         return (x,y,rtop(S,x,y)+lift)
     # Les essuie-glaces restent dans la zone balayée, à quelques millimètres du verre.
-    for a,b,c in [((.806,.045),(.754,.221),(.750,.547)),
-                  ((.816,-.448),(.759,-.252),(.755,.008))]:
+    for a,b,c in [((.827,.045),(.764,.221),(.760,.547)),
+                  ((.832,-.448),(.773,-.252),(.765,.008))]:
         g1_wiper('wiper',point(*a,.016),point(*b,.015),point(*c,.014),rubber)
     for sign in (-1,1):
         for i in range(13):
             y=sign*(.258+i*.019)
             x=.923+.041*(abs(y)-.38)**2
             box('cowlVent',.057,.008,.003,point(x,y,.0025),rubber,.001,rot=(0,.06,0),seg=1)
-    g1_wiper('rearwiper',point(-1.704,-.102,.015),point(-1.550,.232,.015),
-             point(-1.302,.310,.015),rubber)
-    for x in np.linspace(-1.605,-1.240,11):
-        width=.528+(abs(x)-1.240)*.17
+    g1_wiper('rearwiper',point(-1.698,.130,.015),point(-1.558,.348,.015),
+             point(-1.307,.442,.015),rubber)
+    for x in np.linspace(-1.594,-1.272,11):
+        width=.481+(abs(x)-1.240)*.17
         path=[point(x,y,.0028) for y in np.linspace(-width,width,27)]
         sweepf('defrost',path,[(1,0,0)]*len(path),[(0,0,1)]*len(path),
                [(-.00029,0),(.00029,0),(.00029,.00022),(-.00029,.00022)],
@@ -7141,8 +7141,8 @@ def g1_studio_glass(S,m,windows):
             faces.append((i,j,j+1,i+1))
         mesh_from(name+'seal',vertices,faces,[rubber],None,True)
         g1_rear_glass(S,name,glass,inner,.002)
-        cx=sum(x for x,y in inner)/len(inner)
-        hole=[(cx+(x-cx)*.978,y*.978) for x,y in inner]
+        # Découpe sous le joint pour ne pas laisser de tôle visible derrière le verre.
+        hole=[(x+.28*(u-x),y+.28*(v-y)) for (x,y),(u,v) in zip(inner,outer)]
         cut(body,prism_z('window_cut',hole,.83,2.,cutter_mat,bev=0.))
     # Les faces générées par le booléen ne constituent pas une paroi intérieure.
     opened=bmesh.new()
@@ -7159,12 +7159,12 @@ def g1_x(S,m):
     if mars:g1_mars(m)
     trim,glass,dark=m['TR'],m['GL'],m['DK']
     # Les abscisses des vitrages latéraux sont les distances depuis le nez.
-    side_glass(S,'doorwin',glass,[(1.295,.923),(1.702,1.294),(2.325,1.309),(2.36,.923)],
-               r=[.048,.038,.025,.022],bez=trim,bw=.019)
-    side_glass(S,'quarter',glass,[(2.435,.923),(2.405,1.309),(2.935,1.293),(3.247,1.01),(3.187,.923)],
+    side_glass(S,'doorwin',glass,[(1.302,.923),(1.667,1.304),(2.325,1.318),(2.384,.923)],
+               r=[.048,.038,.025,.022],bez=trim,bw=.019,proud=.007)
+    side_glass(S,'quarter',glass,[(2.465,.923),(2.405,1.318),(2.968,1.289),(3.253,1.01),(3.187,.923)],
                r=[.025,.025,.048,.095,.08],bez=trim,bw=.019)
     windows=[]
-    for name,d0,d1,w0,w1 in [('windshield',1.125,1.607,.662,.566),('rearwin',3.097,3.575,.55,.627)]:
+    for name,d0,d1,w0,w1 in [('windshield',1.104,1.535,.629,.510),('rearwin',3.127,3.536,.503,.567)]:
         for edge,mat,lift in [(.017,trim,.007),(0.,glass,.012)]:
             x0,x1=S['L']/2-d0+edge,S['L']/2-d1-edge
             a,b=w0+edge,w1+edge
@@ -7178,28 +7178,31 @@ def g1_x(S,m):
                 g1_rear_glass(S,part,mat,P,.0008 if edge else .0016)
             else:
                 wspatch(S,part,mat,P,lambda x,y:rtop(S,x,y),lift,.04 if EXPORT and not XQX else .022)
-    cseam_side(S,[(1.17,.92),(1.195,.336),(1.23,.312),(2.375,.312),(2.42,.352),(2.397,.905),(2.359,1.35)],.006,off=.006,step=.01)
+    cseam_side(S,[(1.17,.92),(1.195,.336),(1.23,.312),(2.375,.312),(2.42,.352),(2.424,.905),(2.359,1.35)],.006,off=.006,step=.01)
     cseam_top(S,[(.121,0),(.125,.59),(.15,.633),(1.02,.669),(1.055,.61),(1.055,0)],.005,off=.006,step=.01)
-    cseam_top(S,[(3.036,0),(3.036,.566),(3.683,.673)],.006,off=.006,step=.009)
+    cseam_top(S,[(3.096,0),(3.096,.537),(3.683,.673)],.006,off=.006,step=.009)
     for sd in (1,-1):
-        edge=[(0,.828),(.701,.828),(.737,.843),(.673,.902)]
+        edge=[(0,.793),(.701,.793),(.737,.808),(.673,.902)]
         cseam(S,[(sd*y,z) for y,z in edge],'face',fwd=-1)
-        side_strip(S,'moulding',-1.752,1.719,.737,.027,sd,trim,step=.022)
-        side_strip(S,'sill',-.861,.756,.289,.039,sd,trim)
+        side_strip(S,'moulding',-1.752,1.719,.737,.021,sd,trim,step=.022)
+        side_strip(S,'sill',-.904,.804,.453,.045,sd,trim,step=.085)
+        side_strip(S,'sill',-.904,.804,.413,.009,sd,trim,step=.085)
         # Sonder le flanc à mi-largeur du bandeau, hors du vide du passage de roue.
         for axle,radius,peak in S['arches']:
             arch_trim(S,'flare',axle,sd,trim,n=36,a0=0,a1=180,R=radius+.024,zat=peak+.024,zb=.269,
                       prof=[(-.014,-.025),(.009,-.025),(.0118,-.019),(.0118,.008),(.006,.021),(-.013,.022)])
     # Bouchon sur l'aile droite. Son diamètre est provisoire.
+    radius=.059
     cap_y=rside(S,-1.426,.835,-1)
-    cyl('fuelcap',.059,.024,(-1.426,-cap_y,.835),(math.pi/2,0,0),trim,28,.004)
+    slope=(rside(S,-1.426,.835+radius,-1)-rside(S,-1.426,.835-radius,-1))/(2*radius)
+    cyl('fuelcap',radius,.024,(-1.426,-cap_y,.835),(math.pi/2+math.atan(slope),0,0),trim,28,.004)
     handles_all(S,m,[S['L']/2-2.229],.841,trim,.154)
     # Coque rectangulaire à coins arrondis, pied sous le bord avant de la vitre.
-    sections=[(.76,.481,.024,1.004,.039),(.773,.48,.034,1.007,.048),
-              (.876,.466,.033,1.01,.046),(.895,.46,.026,1.01,.042),(.903,.459,.018,1.01,.032)]
+    sections=[(.733,.481,.024,1.036,.039),(.746,.48,.034,1.039,.048),
+              (.849,.466,.033,1.042,.046),(.868,.46,.026,1.042,.042),(.876,.459,.018,1.042,.032)]
     for sd in (1,-1):
-        box('arm',.054,.102,.039,(.479,sd*.747,.961),trim,.01,rot=(sd*.35,0,0))
-        mirror_sweep(S,m,sd,trim,sections,ex=4.,gl=(.829,.054,.037,-.13))
+        box('arm',.054,.116,.032,(.479,sd*.728,.979),trim,.01,rot=(sd*.68,0,0))
+        mirror_sweep(S,m,sd,trim,sections,ex=4.,gl=(.802,.054,.037,-.13))
     g1_faces(S,m,mars)
     if not EXPORT:g1_studio_glass(S,m,windows)
 
@@ -8900,15 +8903,15 @@ def SPEC0(id):
         return V2(L,1.630,col=(.36,.36,.36),tz=.69,rim='g1',track=(1.404,1.372),loftL=3.635,loftX=.004,
          archx=[(.057,.061),(.052,.047)],flare=.001,lipw=.017,inner0=.55,
          topx=DS(L,[(.086,.762,0),(.113,.802,.018),(.54,.861,.14),(1.04,.911,.05),
-                    (1.681,1.354,.083),(2.12,1.391,.19),(2.48,1.395,.2),(3.015,1.359,.07),
-                    (3.681,.884,.04),(3.721,.837,0)]),
+                    (1.592,1.365,.082),(2.12,1.394,.19),(2.48,1.395,.2),(3.096,1.347,.075),
+                    (3.681,.902,.04),(3.721,.837,0)]),
          beltx=DS(L,[(0,.759),(1.05,.883),(1.29,.892),(3.32,.892),(3.815,.855)]),
          botx=DS(L,[(0,.369),(.378,.318),(.41,.266),(3.5,.266),(3.54,.318),(3.815,.38)]),
          widx=DS(L,[(0,.738),(.22,.786),(.76,.803),(1.36,.799),(2.46,.799),(3.055,.803),(3.54,.789),(3.815,.736)]),
-         roofw=.761,crown=.036,rwid=.042,bow=.004,tuck=.04,shl=.026,tw=.51,dsill=.015,
+         roofw=.698,crown=.030,rwid=.042,bow=.004,tuck=.04,shl=.063,tw=.51,dsill=.010,
          endF=(.165,.954,.016),endR=(.151,.96,.015),hcam=.032,hedge=.021,blackpillars=False,
          noglass=True,nogroove=True,seamsx=DX(L,[1.19,2.4]),sidex=DR(L,[(1.29,2.36),(2.43,3.23)]),
-         screenx=DR(L,[(1.125,1.607),(3.097,3.575)]),ghx=(-1.668,.7825),roofx=-.45,
+         screenx=DR(L,[(1.104,1.535),(3.127,3.536)]),ghx=(-1.668,.7825),roofx=-.45,
          exx=-1.665,exl=.237,exr=.023,hullfix=g1_hayon,extras=[g1_x])
     if id=='rm':   # Ram 1500 Crew Cab caisse standard 6 pi 4 po (DT, 5e génération, 2019-2024, avant restylage de 2025) : quatre vues relevées sur le plan coté dimensions.com recalé sur les cotes Ram (L 6,14, l 2,09, H 1,97, empattement 3,90)
         L=6.14;dn=.0;dc=3.98
