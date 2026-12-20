@@ -8590,22 +8590,20 @@ def d1_front(m):
         loft_rings('bumper',rings,paint,smooth=False)
     mask=rpoly([(-.791,.565),(.791,.565),(.766,.771),(-.766,.771)],.020,5)
     d1_panel('grille',mask,[],.030,lambda y,z:fascia(y,z)+.006,trim)
-    bridge=rpoly([(-.102,.753),(.102,.753),(.046,.729),(.018,.664),
-                  (.020,.576),(-.020,.576),(-.018,.664),(-.046,.729)],.005,4)
-    d1_panel('gframe',bridge,[],.009,lambda y,z:fascia(y,z)+.023,metal)
-    grille=rpoly([(.011,.574),(.429,.574),(.453,.752),(.113,.752),
-                  (.065,.741),(.033,.714)],.016,6)
+    frame=rpoly([(-.453,.754),(.453,.754),(.431,.571),(-.431,.571)],.014,6)
+    opening=rpoly([(.015,.583),(.417,.583),(.436,.739),(.115,.739),(.077,.733),
+                   (.052,.715),(.030,.676)],.008,6)
+    grille_trim=M('d1grille_red',(.26,.007,.005),.12,.34)
+    mesh_metal=M('d1grille_mesh',(.043,.043,.046),.42,.51)
+    def mirrored(points,side):
+        return [(side*y,z) for y,z in points]
+    d1_panel('gframe',frame,[opening,mirrored(opening,-1)],.014,
+             lambda y,z:fascia(y,z)+.024,metal)
     for side in (-1,1):
-        def mirrored(points):
-            return [(side*y,z) for y,z in points]
-        center=(.232,.662)
-        def inset(scale_y,scale_z):
-            return [(center[0]+(y-center[0])*scale_y,center[1]+(z-center[1])*scale_z)
-                    for y,z in grille]
-        inner=inset(.945,.88)
-        d1_panel('gframe',mirrored(grille),[mirrored(inner)],.020,lambda y,z:fascia(y,z)+.024,metal)
-        cells=inset(.903,.81)
-        d1_panel('bar',mirrored(inner),[mirrored(cells)],.012,lambda y,z:fascia(y,z)+.022,paint)
+        cy,cz=.231,.661
+        cells=[(cy+(y-cy)*.969,cz+(z-cz)*.935) for y,z in opening]
+        d1_panel('bar',mirrored(opening,side),[mirrored(cells,side)],.012,
+                 lambda y,z:fascia(y,z)+.022,grille_trim)
         # Fil de grille horizontal et vertical, rogné par le contour.
         def intersections(a,axis):
             hits=[]
@@ -8614,12 +8612,12 @@ def d1_front(m):
                     t=(a-p[axis])/(q[axis]-p[axis])
                     hits.append(p[1-axis]+t*(q[1-axis]-p[1-axis]))
             return min(hits),max(hits)
-        for y in np.arange(.041,.429,.016):
+        for y in np.arange(.038,.426,.018):
             zl,zh=intersections(y,0)
-            box('bar',.009,.003,zh-zl,(fascia(y,.66)+.012,side*y,(zh+zl)/2),dark,0)
-        for z in np.arange(.600,.730,.013):
+            box('bar',.009,.003,zh-zl,(fascia(y,.66)+.009,side*y,(zh+zl)/2),mesh_metal,0)
+        for z in np.arange(.596,.736,.016):
             yl,yh=intersections(z,1)
-            box('bar',.009,yh-yl,.003,(fascia(.23,z)+.012,side*(yl+yh)/2,z),dark,0)
+            box('bar',.009,yh-yl,.003,(fascia(.23,z)+.008,side*(yl+yh)/2,z),mesh_metal,0)
         for y,r in ((.530,.069),(.680,.070)):
             x=fascia(y,.671)
             ring_tube('bezel',x-.004,side*y,.670,r,.013,trim,1,32,.018)
@@ -8632,21 +8630,29 @@ def d1_rear(S,m):
               (.841,-1.856,.271,.548),(.874,-1.774,.288,.550),(.863,-1.720,.327,.556)]
     rings=[]
     for y,x,z0,z1 in [(-y,x,z0,z1) for y,x,z0,z1 in reversed(sections[1:])]+sections:
-        ring=rpoly([(x+.046,z0),(x+.017,z0),(x,z0+.033),(x-.007,z1-.019),
-                    (x+.011,z1),(x+.052,z1),(x+.042,z0+.045)],.010,4)
+        step=z1-.144
+        ring=rpoly([(x+.076,z0),(x+.035,z0),(x+.018,z0+.029),
+                    (x+.006,step-.008),(x-.014,step-.002),(x-.012,step+.009),
+                    (x-.004,z1-.019),(x+.010,z1),(x+.059,z1),(x+.070,z0+.045)],
+                   [.007,.010,.010,.004,.004,.004,.010,.010,.010,.009],4)
         rings.append([(xx,y,zz) for xx,zz in ring])
     loft_rings('bumpr',rings,paint)
-    box('bumpr',.018,.099,.048,(-1.949,0,.312),trim,.006)
-    box('bumpr',.016,.134,.097,(-1.927,.662,.260),dark,.015)
+    tow=d1_aperture(0,.307,.117,.059,.009)
+    d1_panel('bumpr',tow,[],-.009,lambda y,z:-1.939,trim)
+    rod('bumpr',(-1.946,-.038,.311),(-1.946,.038,.311),.006,dark,12)
+    box('bumpr',.016,.134,.097,(-1.918,.662,.260),dark,.015)
 
     # Cadre peint de la niche et deux éclaireurs, sans plaque d'immatriculation réelle.
-    outer=d1_aperture(0,.730,.776,.172,.013)
-    inner=d1_aperture(0,.730,.714,.126,.009)
-    d1_panel('plate',outer,[inner],-.050,lambda y,z:-1.911,paint)
-    box('plate',.029,.727,.135,(-1.892,0,.730),trim,.007)
-    box('plate',.013,.544,.103,(-1.908,0,.730),metal,.004)
+    outer=d1_aperture(0,.748,.783,.183,.012)
+    inner=d1_aperture(0,.748,.746,.149,.007)
+    d1_panel('plate',outer,[inner],-.035,lambda y,z:-1.901,paint)
+    box('plate',.015,.748,.152,(-1.881,0,.748),dark,.006)
+    box('plate',.013,.618,.132,(-1.893,0,.748),metal,.006)
+    box('plate',.012,.567,.104,(-1.900,0,.748),trim,.004)
     for side in (-1,1):
-        box('plate',.014,.042,.110,(-1.908,side*.327,.730),metal,.004)
+        box('plate',.019,.044,.126,(-1.892,side*.347,.748),metal,.005)
+        box('plate',.011,.020,.017,(-1.902,side*.347,.751),dark,.004)
+        box('plate',.012,.139,.014,(-1.902,side*.176,.817),dark,.003)
         # Feu extérieur effilé en haut, joint fin et trois sections jointives.
         outline=[(side*.622,.560),(side*.815,.561),(side*.810,.722),
                  (side*.777,.850),(side*.654,.850)]
@@ -8662,11 +8668,18 @@ def d1_rear(S,m):
         prism_y('spoiler',[(-1.319,1.300),(-1.413,1.205),(-1.602,1.352),(-1.545,1.359)],
                 side*.517,side*.566,paint)
     box('spoiler',.178,1.215,.029,(-1.571,0,1.354),paint,.012,(0,.24,0))
-    box('lock',.044,.157,.062,(-1.869,0,.604),trim,.007)
+    box('lock',.042,.164,.067,(-1.869,0,.607),trim,.008)
+    box('lock',.011,.088,.027,(-1.893,.016,.608),dark,.003)
+    cyl('lock',.009,.008,(-1.898,-.048,.608),(0,math.pi/2,0),metal,16)
     seam_face(S,[(.610,.551),(.606,.789),(.661,.919)],-1,.004,dark)
-    xb=surf(S,0,1.003,-1)
-    box('blade',.023,.502,.014,(xb-.006,-.04,1.003),trim,.004)
-    box('blade',.034,.024,.067,(xb-.014,.162,.980),trim,.004,(0,.57,0))
+    def glass_point(y,z):
+        return (surf(S,y,z,-1)-.012,y,z)
+    pivot=glass_point(-.237,1.011)
+    arm=glass_point(-.168,1.060)
+    center=glass_point(.105,1.088)
+    rod('blade',pivot,arm,.011,trim,10)
+    rod('blade',arm,center,.008,trim,10)
+    rod('blade',glass_point(-.169,1.069),glass_point(.408,1.107),.007,trim,10)
 
 def d1_profile(S,m):
     paint,trim=m['PA'],m['TR']
@@ -8750,7 +8763,7 @@ def d1_spec():
         endF=(.022,.98,.014,4),endR=(.023,.98,.013,4),hcam=.015,hedge=.016,
         stx=DX(L,[.03,.07,.092,.11,.145,.2,.3,.49,.93,1.14,3.75,3.785,3.81,3.84,3.855]),
         seamsx=DX(L,[1.229,2.079,3.00]),sidex=DR(L,[(1.28,2.034),(2.099,2.812),(2.842,3.309)]),
-        screenx=DR(L,[(1.217,1.752),(3.302,3.718)]),ghx=(-1.76,.72),roofx=-.45,
+        screenx=DR(L,[(1.217,1.752),(3.278,3.756)]),ghx=(-1.76,.72),roofx=-.45,
         hoodu=[.96,.87,.79,.71,.65,.59,.53,.49,.43,.3,.14,0.],hoodf=hood_d1,extras=[d1_x])
 
 def SPEC(id):

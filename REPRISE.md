@@ -1,5 +1,5 @@
 # d1 · La Turinoise
 
-Dernier état avant ce jalon : 518a45b9e3427d34c0240fe8fdbd164e3bca52f3. Voir guides/d1.md.
+Dernier état avant ce jalon : dd858e65d3d28109bc96ea1fe07a9fecf9e7acc7. Voir guides/d1.md.
 
-Suite : Vérifier la planche JPG et les comparaisons Benzin, puis consigner la passation.
+Suite : Archiver les contrôles de profil et de trois-quarts avec la planche mise à jour.
