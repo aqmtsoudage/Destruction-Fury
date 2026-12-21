@@ -413,3 +413,24 @@ Claude Code · `claude/charming-rubin-53hq4w-feux` · base `fa0d441` · Godot un
   - `tools/damage_test/damage_test.tscn`, ids ht, cy, jp (Vulkan lavapipe, xvfb) : Low 18 captures sur 18, 0 `SCRIPT ERROR` ; xHigh arrêté au bout de 25 min (rendu logiciel trop lent) après 9 captures sur 18 (ht complet, cy en partie), 0 `SCRIPT ERROR`.
 - **Limites.** La séquence de combat réelle (où l'erreur était rare) n'a pas été rejouée ; pas de mesure de performance (une vérification de validité par feu et par `_push`, négligeable). Les entrées de `_lights` dont `mi` est libéré restent dans la liste jusqu'à la fin de la manche.
 - **Reprise.** Rien d'autre à faire sur ce point.
+
+## 21 décembre 2026 — Performances · Voiture de préparation construite par tranches, montage plus rapide (Web)
+
+Claude Code · `claude/charming-rubin-53hq4w` · base `c44f10e` (PR #137) · Web uniquement · suite de l'entrée « Supports des véhicules préparés pendant le menu »
+
+- **Avant.** `warmSup` (PR #135) découpait le calcul des supports, mais construisait d'un coup la voiture hors scène de chaque modèle neuf : à-coups dans le menu (jusqu'à 235 ms par appel en xHigh sur ce PC, 36 ms en Standard, 23 ms en Low). Le montage d'une voiture, préparée ou non, passait surtout dans `panel` (tous les triangles de la caisse testés pour chaque ouvrant), `computeVertexNormals` de three et la boucle de `mkBP`.
+- **[docs/index.html](docs/index.html)**
+  - `Car` : `build` devient `buildJ` (générateur) ; `build()` le vide d'un coup, comme avant. Une voiture `supA` garde `this.bJ` sans rien construire dans le constructeur, n'est pas ajoutée à la scène et saute `supLate`, `thin`, `mkBP`, `chInit` (inutiles au calcul des supports, qui s'en passait déjà en partie normale).
+  - `buildV` : générateur ; la boucle des groupes passe de `forEach` à `for` (`return` → `continue`) avec une tranche par groupe ; tranches aussi après `hidAttach` et `engBay`, et dans `buildJ` après `buildV`.
+  - `vGeoJ` (nouveau) : `vGeo` par tranches (décodage, normales, sphère) ; `vGeo` le vide d'un coup. Si une autre voiture a rempli `V.gc[gi]` entre deux tranches, c'est sa géométrie qui est gardée.
+  - `vNorm` (nouveau) : normales calculées sur les tableaux, mêmes opérations et même ordre que `computeVertexNormals`/`normalizeNormals` de three r128 ; utilisé dans `vGeoJ`, pour les géométries déformables et pour les ouvrants.
+  - `panel` : générateur (tranche toutes les 10 000 faces) ; nouveaux arguments `zl`, `zh` : une face dont le centre n'est pas dans l'intervalle de longueur du test est écartée avant le test complet (même expression que l'argument `z` du test, donc même sélection).
+  - `mkBP` : `fromBufferAttribute` + `applyMatrix4` écrits en ligne sur le tableau (mêmes opérations ; repli sur l'ancien chemin pour un attribut entrelacé).
+  - `warmGo` (nouveau) et `warmSup` : construction (`bJ`) puis calcul (`supJ`) dans le même générateur, par tranches de 4 ms ; arrêt du calcul si `V.sup` arrive d'ailleurs.
+- **Contrôles** (Chromium headless, SwiftShader, sur demande du propriétaire en Low et Standard ; xHigh seulement pour les premières mesures).
+  - Résultat identique à `main` (copie de `c44f10e` servie à côté), 30 modèles, Low et Standard (et xHigh avant l'ajout de `mkBP`) : empreinte de `V.sup` (calcul d'un bloc et par tranches), positions, normales, index et couleurs des géométries déformables et des ouvrants, faces et boîtes des pièces, points de collision `bp`, `top`, inerties `Ir`/`Ip`. `vNorm` comparé directement à `computeVertexNormals` sur toutes les géométries indexées de x4, jp, ht, cy (xHigh) : 0 écart.
+  - Menu réel (`warmSup` à chaque image, 7 modèles neufs), appel le plus long, `main` → branche : Standard 36,4 → 17,0 ms (appels > 16 ms : 6 → 2) ; Low 23,1 → 13,8 ms (2 → 0). xHigh, avant l'ajout des dernières tranches : 235 → 57 ms.
+  - Montage des 30 modèles aux supports prêts (somme des minima sur 3 essais), `main` → branche : Standard 211 → 150 ms, Low 208 → 146 ms.
+  - Tous les ouvrants arrachés (probe7b), Low et Standard : 0 pièce dans le vide. `web_test.js` q=0 et q=1 : 18 captures sur 18, rc=0. Démo puis `startGame` : Classique Low et Fury Standard, 8 voitures du tirage préparé, 0 erreur.
+- **Limites.** Restent des pas de 10 à 20 ms : les normales d'une caisse entière (`vNorm` d'un bloc) et, par moments, le ramasse-miettes du navigateur. xHigh n'a pas été remesuré après les dernières tranches et `mkBP`. Non vérifié : Safari/iPhone, GPU physique, cadence réelle de la démo.
+- **Reprise.** Si un à-coup reste sensible sur iPhone, mesurer d'abord sur l'appareil (démo, relance, départ) ; piste suivante : découper `vNorm` des grosses caisses.
