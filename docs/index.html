@@ -1895,9 +1895,9 @@ class Car{
   Object.assign(this,{x:0,z:0,h:0,vx:0,vz:0,w:0,vf:0,steer:0,delta:0,gear:1,rpm:T.idle,shiftT:0,spin:0,load:0,hp:100,zd:[0,0,0,0],wd:[0,0,0,0],lost:[false,false,false,false],lostN:0,alive:true,hold:false,axL:0,ayX:0,mud:0,slipR:0,dealt:0,kills:0,lastHitT:0,lastBy:null,lastByT:-99,maxHit:0,misT:0,wa:0,eA:0,sA:0,fA:0,y:0,vy:0,air:false,gP:0,pit:0,rol:0,tar:0,stun:0,dirt:0,dmgTot:0,glassBroke:false,deadT:0,place:0,thrP:0,outT:0,prevW:[]});
   this.vs={p:0,pv:0,r:0,rv:0,y:0,yv:0};this.sag={p:0,r:0};this.rl=0;this.rw=0;this.vgf=0;this.flip=0;this.flipT=0;this.flipR=0;this.build();this.supLate();this.thin();this.mkBP();this.chInit()}
  /* ombres (comme _trim_shadows de car.gd) : seules la caisse, la benne et les pneus projettent ; une pièce qui bouge ou part reprend la sienne (supGo, detach).
-    Sans modèle (VEH absent) : l'ancienne règle, seuls les gros morceaux projettent */
- thin(){if(this.shB){const B=this.shB;this.root.traverse(q=>{if(q.isMesh&&!q.isInstancedMesh)q.castShadow=B.includes(q)||q.material===MAT.tire})}
-  else this.root.traverse(q=>{if(q.isMesh&&q.castShadow&&q.geometry){if(!q.geometry.boundingSphere)q.geometry.computeBoundingSphere();if(q.geometry.boundingSphere.radius*Math.max(q.scale.x,q.scale.y,q.scale.z)<.32)q.castShadow=false}});
+    Ancienne règle (gros morceaux seulement) gardée en csW : sans modèle (VEH absent), et pour l'épave dès qu'un ouvrant tombe (shW) */
+ thin(){this.root.traverse(q=>{if(q.isMesh&&q.castShadow&&q.geometry){if(!q.geometry.boundingSphere)q.geometry.computeBoundingSphere();if(q.geometry.boundingSphere.radius*Math.max(q.scale.x,q.scale.y,q.scale.z)<.32)q.castShadow=false;else q.userData.csW=1}});
+  if(this.shB){const B=this.shB;this.root.traverse(q=>{if(q.isMesh&&!q.isInstancedMesh)q.castShadow=B.includes(q)||q.material===MAT.tire})}
   const b=this.blob=new THREE.Mesh(BLOBG,BLOBM.clone());b.scale.set(this.W*1.3,1,this.L*1.12);b.renderOrder=1;this.root.add(b)}
  build(){const T=this.T,W=T.W,L=T.L,Hh=T.H,rd=T.ride,cH=T.cabH,F=this.fury,sh=T.shape,tilt=this.tilt=new THREE.Group(),root=this.root=new THREE.Group();root.rotation.order='YXZ';root.add(tilt);scene.add(root);
   const lv=this.liv,lt=lv.t,LU=lt===1?[1,W*.045,W*.1,.03]:lt===2?[2,W*.13,0,.035]:lt===3?[3,.15,.05,.03]:lt===4?[4,.5,0,.035]:lt===5?[5,.13,0,0]:lt===9?[9,lv.w||0,0,0]:[0,0,0,0];
@@ -2432,7 +2432,8 @@ class Car{
   g.attributes.position.needsUpdate=true;(this.nq||(this.nq=new Set())).add(g);this.foldKids(p,L)}
  reveal(p){this.carry(p);if(p.din)p.din.visible=true;if(p.lo&&p.lo.k==='hood'&&this.eng&&!this.eng.visible){this.eng.visible=true;p.hole()}
   if(p.rev&&p.lo.k==='trunk'&&!p.rev.visible){p.rev.visible=true;p.hole()}}
- dropPanel(p,kick){p.done=true;this.def=this.def.filter(m=>m!==p.me);p.off();const hole=p.rev||(p.lo.k==='hood'&&this.eng)||(XQ&&p.lo.k==='door');if(p.rev)p.rev.visible=true;if(this.eng&&p.lo.k==='hood')this.eng.visible=true;if(hole)p.hole();
+ shW(){if(this.shWd)return;this.shWd=1;this.root.traverse(q=>{if(q.isMesh&&q.userData.csW)q.castShadow=true})}
+ dropPanel(p,kick){p.done=true;this.shW();this.def=this.def.filter(m=>m!==p.me);p.off();const hole=p.rev||(p.lo.k==='hood'&&this.eng)||(XQ&&p.lo.k==='door');if(p.rev)p.rev.visible=true;if(this.eng&&p.lo.k==='hood')this.eng.visible=true;if(hole)p.hole();
   const sh=Math.sin(this.h),ch=Math.cos(this.h),fresh=simT-(p.kt||-9)<.5;let kv=kick;
   if(!kv&&fresh){const k=clamp(p.ks/Math.max(p.th,1),.5,1.5),[nx,nz]=p.kn,wx=-(nx*ch+nz*sh),wz=-(-nx*sh+nz*ch),dv=p.kv||0,sp=clamp(dv*.55,1.2,8)*k;kv=[this.vx*.45+wx*sp*rnd(.35,.8)-wz*sp*rnd(-.7,.7),1.5+sp*.4+Math.random()*1.5,this.vz*.45+wz*sp*rnd(.35,.8)+wx*sp*rnd(-.7,.7)]}
   if(kv||fresh){const[x,y,z]=this.w2(p.hg[0],p.hg[1],p.hg[2]),l=Math.hypot(kv[0],kv[2])||1,k=kick?1:clamp(p.ks/Math.max(p.th,1),.5,1.5);tearPanelFx(x,y,z,kv[0]/l,kv[2]/l,k,this.color);if(simT-(this.tearT||-9)>.15){this.tearT=simT;tearSnd(this,x,z,k)}}
