@@ -27,11 +27,14 @@ var _tube_t := 4.0
 var _swing: Node3D
 var _drips: Array = []
 var _t := 0.0
+## Hasard propre à la variante : ne consomme pas celui du jeu (les voitures restent les mêmes avec ou sans elle).
+var _rng := RandomNumberGenerator.new()
 
 
 func _init(p_decor: ArenaDecor) -> void:
 	decor = p_decor
 	name = "CasseNuit"
+	_rng.seed = 20261221
 	fx = decor.AX + decor.D0
 	bx = decor.AX + decor.DB + 0.5
 
@@ -342,7 +345,7 @@ func _build_lights() -> void:
 		mi.visible = false
 		add_child(mi)
 		var z := -9.0 + i * (18.0 / maxi(1, n_drips - 1)) + sin(i * 2.7) * 1.3
-		_drips.append({"mi": mi, "x": fx - 2.8, "z": z, "t": randf() * 3.0, "period": 1.9 + 0.8 * i + 0.37 * sin(i * 4.1)})
+		_drips.append({"mi": mi, "x": fx - 2.8, "z": z, "t": _rng.randf() * 3.0, "period": 1.9 + 0.8 * i + 0.37 * sin(i * 4.1)})
 
 
 func _process(dt: float) -> void:
@@ -356,7 +359,7 @@ func _process(dt: float) -> void:
 		_tube_mat.emission_energy_multiplier = 0.4
 		if _tube_t < -0.12:
 			_tube_mat.emission_energy_multiplier = 3.0
-			_tube_t = randf_range(6.0, 14.0)
+			_tube_t = _rng.randf_range(6.0, 14.0)
 	var y0 := gy + 3.7
 	for d: Dictionary in _drips:
 		d["t"] = float(d["t"]) + dt

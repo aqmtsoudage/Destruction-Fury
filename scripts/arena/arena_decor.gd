@@ -585,7 +585,7 @@ func _build_stands() -> void:
 		if t < NT - 1:
 			rs.append([[dd + TD, h], [dd + TD, h + TR]])
 	sweep(tr, sm(0x323845, 0.85), 4.0, true)
-	sweep(rs, sm(0x5e5852, 0.9), 4.0, true)
+	sweep(rs, sm(0x3c3935 if cn else 0x5e5852, 0.9), 4.0, true)    # variante nocturne : contremarches moins claires sous la lune
 	if kind == Arena.CITY:
 		return
 	# Mur du fond.
@@ -1182,7 +1182,7 @@ func _build_terraces() -> void:
 			var tg := Vector3(p[3], 0.0, -float(p[2]))
 			var nrm := Vector3(p[2], 0.0, p[3])
 			var n := 1 + int(rng.randf() * 2.99)
-			var col := srgb(_pick(pal)) * (1.0 - 0.6 * depth)
+			var col := srgb(_pick(pal)) * (1.0 - 0.6 * depth) * 0.5    # loin, plus sombre que la piste : la silhouette s'efface dans la brume
 			for k in n:
 				var yaw := rng.randf_range(-0.1, 0.1)
 				var roll := rng.randf_range(-0.05, 0.05)

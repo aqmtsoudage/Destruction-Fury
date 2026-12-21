@@ -10,7 +10,7 @@ SwiftShader : valeurs relatives seulement).
 import os, sys, http.server, threading, time, pathlib, glob
 from playwright.sync_api import sync_playwright
 
-root = pathlib.Path.cwd() / 'docs'
+root = pathlib.Path(os.environ.get('FURY_DOCS', pathlib.Path.cwd() / 'docs'))   # FURY_DOCS : copie de docs/ pour le « avant »
 tmp = pathlib.Path(os.environ.get('FURY_CHECK_DIR', '/tmp/furycheck'))
 q = int(sys.argv[1]); night = sys.argv[2] == '1'; prefix = sys.argv[3]; views = sys.argv[4].split(',')
 n_time = int(sys.argv[5]) if len(sys.argv) > 5 else 0
