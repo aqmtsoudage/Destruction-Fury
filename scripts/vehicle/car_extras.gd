@@ -4,7 +4,6 @@ extends RefCounted
 ## dans reference/web/index.html) :
 ## - dessous de caisse : longerons, boîte, arbre de transmission, essieux, amortisseurs rouillés,
 ##   échappement et réservoir (l. 1586-1599) ;
-## - numéro de course sur le toit (l. 1572) ;
 ## - faisceaux des phares la nuit, avec un halo devant chaque phare (l. 1830, 479-482) ;
 ## - rampe de gyrophares des skins, gyrophares de toit et flashs de calandre qui clignotent
 ##   (l. 1564-1570 et 1839) ;
@@ -16,7 +15,6 @@ static var _beam_mesh: ArrayMesh
 static var _beam_mat: ShaderMaterial
 static var _glow_tex: GradientTexture2D
 static var _glow_mats := {}
-static var _num_shader: Shader
 
 # Skins avec gyrophares de toit (dome) et flashs dans la calandre (grille), comme SKN du jeu web.
 const DOME := ["ambu", "fire"]
@@ -110,37 +108,6 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 		cyl_z.call(0.04, t0 - t1, ex, yb - 0.08, (t0 + t1) * 0.5, ST, 6)
 	bx.call(W * 0.36, 0.2, 0.55, W * 0.16, yb - 0.1, -b + (1.2 if big else 0.75), BK)
 	return k.commit()
-
-
-# ================================================================ numéro sur le toit
-
-## Rond crème et numéro noir posés sur le toit (0,8 m, 1,3 m pour les longs véhicules).
-static func roof_number(car: Car, num: int) -> void:
-	var old := car.model.get_node_or_null("NumeroToit")
-	if old:
-		old.queue_free()
-	if num <= 0:
-		return
-	var t: Dictionary = VehicleTypes.TYPES[car.type_id]
-	var m: Dictionary = VehicleTypes.meta(car.type_id)
-	var roof: Array = m.get("roof", [float(t["ride"]) + float(t["H"]) + float(t["cabH"]), 0.0])
-	var ds := 1.3 if float(t["L"]) > 6.0 else 0.8
-	if _num_shader == null:
-		_num_shader = load("res://shaders/car_num.gdshader")
-	var mat := ShaderMaterial.new()
-	mat.shader = _num_shader
-	mat.set_shader_parameter("digits", LiveryArt.digits())
-	mat.set_shader_parameter("num", num)
-	var q := QuadMesh.new()
-	q.size = Vector2(ds, ds)
-	var mi := MeshInstance3D.new()
-	mi.name = "NumeroToit"
-	mi.mesh = q
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Couché sur le toit, le haut du numéro vers l'avant (rotation (-π/2, 0, π) du jeu web).
-	mi.transform = Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)), Vector3(0.0, float(roof[0]) + 0.012, float(roof[1])))
-	car.model.add_child(mi)
 
 
 # ================================================================ phares

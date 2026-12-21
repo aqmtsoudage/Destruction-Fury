@@ -386,6 +386,10 @@ class Hull:
             F2.append(tuple(h));M2.append(mm)
         o=mesh_from('body',V2,F2,mats,M2)
         bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
+        # caisse ouverte (bas, passages de roue) : recalc_face_normals peut tout tourner vers l'intérieur (cas de mv) ; le jeu peint
+        # les faces arrière en intérieur sombre, d'où une caisse noire. Orientation imposée vers l'extérieur (flux sortant positif).
+        cb=sum((v.co for v in bm.verts),Vector())/max(1,len(bm.verts))
+        if sum((f.calc_center_median()-cb).dot(f.normal)*f.calc_area() for f in bm.faces)<0:bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
         if s.S.get('ttz') is not None and len(mats)>3:      # caisse deux tons : coupe nette à z=ttz, peinture au-dessus (pavillon, vitrage) dans le matériau 3
             tz_=s.S['ttz'];bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(0,0,tz_),plane_no=(0,0,1))
             for f in bm.faces:
@@ -5403,8 +5407,9 @@ def ml_x(S,m):
     # pneu entre les plans x -2,397 (face arrière) et -2,194 (bride avant R .36 jusqu'à -2,159), housse arrière : disque R .370 puis moyeu R .317 (cercles de la vue arrière), face arrière à d 4,873
     lathe('spare',[(0,-.0995),(Rs_-.05,-.0995),(Rs_-.02,-.090),(Rs_,-.062),(Rs_,.068),(Rs_-.02,.095),(Rs_-.05,.1035),(0,.1035)],m['RB'],(X_(4.734),ys_,zs_),'x',64)
     lathe('spare',[(0,.1035),(.36,.1035),(.36,.139),(0,.139)],M('spareflange',(.035,.035,.038),0,.55),(X_(4.734),ys_,zs_),'x',64)                       # bride avant (R .36), ligne du plan à x -2,194
-    lathe('sparec',[(0,-.0995),(.358,-.0995),(.370,-.104),(.370,-.115),(.358,-.119),(0,-.119)],PA,(X_(4.734),ys_,zs_),'x',64)
-    lathe('sparec',[(0,-.119),(.317,-.119),(.317,-.139),(0,-.139)],M('spareboss',(.07,.07,.076),.2,.4),(X_(4.734),ys_,zs_),'x',64)                      # moyeu de la housse (cercle R .317 de la vue arrière)
+    # profils fermés par l'axe : closed=True oriente les faces vers l'extérieur (la 1re face, plane, ne le permettait pas : housse noire)
+    lathe('sparec',[(0,-.0995),(.358,-.0995),(.370,-.104),(.370,-.115),(.358,-.119),(0,-.119)],PA,(X_(4.734),ys_,zs_),'x',64,closed=True)
+    lathe('sparec',[(0,-.119),(.317,-.119),(.317,-.139),(0,-.139)],M('spareboss',(.07,.07,.076),.2,.4),(X_(4.734),ys_,zs_),'x',64,closed=True)                      # moyeu de la housse (cercle R .317 de la vue arrière)
     def hull2(P):
         P=sorted(set(map(tuple,np.round(P,5))));cr=lambda o,a,b:(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);lo=[];up=[]
         for p in P:
