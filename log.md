@@ -987,3 +987,22 @@ Claude Code · `claude/loving-meitner-9hygpv` · base `14d5711` (suite de « Sav
 - **[modelisation-vehicule.md](tools/blender/prompts/modelisation-vehicule.md)** : renvoi vers ce cas ; trois rappels ajoutés au module : échelle de chaque photo vérifiée sur une cote officielle, caisse refaite avant les pièces, gros plans contrôlés en Standard et en xHigh.
 - **Tests.** Aucun code ni asset modifié par cette entrée. Noms de fonctions cités vérifiés dans `blend_cars.py`.
 - **État Git.** Demande du propriétaire : PR vers `main` et fusion, avec la reprise de la Savane.
+
+## 21 décembre 2026 — Baroudeur (rd) · Faces avant et arrière refaites, caisse lissée, profil recalé, faux logos
+
+Claude Code · `claude/cool-thompson-lqhhqv` · base `ca73f7e`, fusion de `main` (`0a13b35`) · web et Godot (données du véhicule), générateur Blender
+
+- **Avant.** Signalé par le propriétaire : échappement et feux arrière difformes, face avant à reprendre, bosses sur la caisse, profils à contrôler. Cause des bosses : la coque générique `Hull` n'a que quatre niveaux de flanc et un toit trop large pour ce véhicule.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `HullRD` : caisse propre à `rd`, par sections relevées sur photos, choisie dans `build` pour ce seul identifiant ; `dfront` et `drear` donnent les surfaces exactes des deux faces.
+  - `fpanel`, `yprism`, `fake_badge`, `fake_text` : panneaux, pièces en volume, emblème et lettrage. `rd_x` réécrit.
+  - `SPEC0('rd')` : profils refaits, `seamsm` pour garder les portes du jeu sans rainure en double. `EXH['rd']` ramené aux sorties. `RDB` et `hood_rd` retirés (seul `rd` s'en servait).
+- **Repris.** Avant : module central, calandre à barre, fente, grille à mailles, phares ronds coupés en haut, carrés de jour, bouclier alu, platines perforées, antibrouillards. Arrière : feux carrés, porte et lunette arrondies, pare-chocs galbé, silencieux transversal à double sortie, roue de secours.
+- **Faux logos (demande du propriétaire).** Emblème inventé, deux sommets dans un hexagone : calandre, custodes, roue de secours. Lettrage BAROUDEUR : capot et porte arrière. Aucune marque réelle.
+- **Données.** `docs/veh/{std,xq}/rd.dfv.gz`, `assets/vehicles/rd.glb`, `assets/vehicles/xq/rd.glb`, entrée `rd` de `vehicles_meta.gd`. `H` 1,067 → 0,989 et `ride` 0,26 → 0,339 dans `REAL` et `TYPES` (somme inchangée, bas de caisse relevé sur photo). Masse, moteur, transmission et points de vie inchangés.
+- **Mesures.** Cotes à moins de 1 % des cotes constructeur. Triangles : Standard 32 076 → 47 675 (+49 %), xHigh 228 324 → 252 613 (+11 %).
+- **Tests.** `WHEELCLASH rd 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` : 4 cas OK. Chromium headless, Standard Classique et xHigh Fury : 33 modèles chargés, `new Car('rd')` construit, trois chocs appliqués, aucune erreur de page.
+- **Fusion.** Conflits limités à `rd` ; `cars.json` et `cars_xq.json` abandonnés au profit des paquets individuels. Aucun autre véhicule modifié.
+- **Écarts restants.** Rétroviseurs un peu larges et hauts de face, nez environ 1 cm en retrait, joint de porte arrière anguleux, lames au lieu d'une grille perforée sous la plaque, pas d'emblème au centre des quatre roues. Le jeu affiche « Défendeur 011 » (`VNAME` / `NAMES`) alors que le lettrage porte le surnom Baroudeur. Silhouette de carte non régénérée.
+- **Limites.** Godot non lancé : `.glb` contrôlés par rendu Blender et en structure. Aucune capture en jeu, à la demande du propriétaire. FPS non mesurés malgré la hausse des triangles Standard.
+- **Prochaine action.** Contrôle en jeu par le propriétaire.
