@@ -1894,7 +1894,10 @@ class Car{
   const DF=DIFFS[DIFF];this.pw=this.isP?1:DF.pw;this.nw=!!o.nawak;if(this.nw)this.pw*=1.25;this.item=null;this.flT=0;this.burnT=0;this.turbo=0;this.wet=0;this.shT=0;this.shF=0;this.shM=null;this.gunT=0;this.gunC=0;this.jmT=0;this.ai={t:0,tgt:null,stuck:0,unT:0,unRev:false,unSt:0,gain:rnd(1.8,2.8)*DF.g,lead:rnd(.5,1)*DF.l,pl:rnd(.75,1.1)*DF.pl,hb:Math.random()<DF.hb,revAt:rnd(25,55),rev:Math.random()<.3,thr:DF.thr};
   Object.assign(this,{x:0,z:0,h:0,vx:0,vz:0,w:0,vf:0,steer:0,delta:0,gear:1,rpm:T.idle,shiftT:0,spin:0,load:0,hp:100,zd:[0,0,0,0],wd:[0,0,0,0],lost:[false,false,false,false],lostN:0,alive:true,hold:false,axL:0,ayX:0,mud:0,slipR:0,dealt:0,kills:0,lastHitT:0,lastBy:null,lastByT:-99,maxHit:0,misT:0,wa:0,eA:0,sA:0,fA:0,y:0,vy:0,air:false,gP:0,pit:0,rol:0,tar:0,stun:0,dirt:0,dmgTot:0,glassBroke:false,deadT:0,place:0,thrP:0,outT:0,prevW:[]});
   this.vs={p:0,pv:0,r:0,rv:0,y:0,yv:0};this.sag={p:0,r:0};this.rl=0;this.rw=0;this.vgf=0;this.flip=0;this.flipT=0;this.flipR=0;this.build();this.supLate();this.thin();this.mkBP();this.chInit()}
- thin(){this.root.traverse(q=>{if(q.isMesh&&q.castShadow&&q.geometry){if(!q.geometry.boundingSphere)q.geometry.computeBoundingSphere();if(q.geometry.boundingSphere.radius*Math.max(q.scale.x,q.scale.y,q.scale.z)<.32)q.castShadow=false}});
+ /* ombres (comme _trim_shadows de car.gd) : seules la caisse, la benne et les pneus projettent ; une pièce qui bouge ou part reprend la sienne (supGo, detach).
+    Ancienne règle (gros morceaux seulement) gardée en csW : sans modèle (VEH absent), et pour l'épave dès qu'un ouvrant tombe (shW) */
+ thin(){this.root.traverse(q=>{if(q.isMesh&&q.castShadow&&q.geometry){if(!q.geometry.boundingSphere)q.geometry.computeBoundingSphere();if(q.geometry.boundingSphere.radius*Math.max(q.scale.x,q.scale.y,q.scale.z)<.32)q.castShadow=false;else q.userData.csW=1}});
+  if(this.shB){const B=this.shB;this.root.traverse(q=>{if(q.isMesh&&!q.isInstancedMesh)q.castShadow=B.includes(q)||q.material===MAT.tire})}
   const b=this.blob=new THREE.Mesh(BLOBG,BLOBM.clone());b.scale.set(this.W*1.3,1,this.L*1.12);b.renderOrder=1;this.root.add(b)}
  build(){const T=this.T,W=T.W,L=T.L,Hh=T.H,rd=T.ride,cH=T.cabH,F=this.fury,sh=T.shape,tilt=this.tilt=new THREE.Group(),root=this.root=new THREE.Group();root.rotation.order='YXZ';root.add(tilt);scene.add(root);
   const lv=this.liv,lt=lv.t,LU=lt===1?[1,W*.045,W*.1,.03]:lt===2?[2,W*.13,0,.035]:lt===3?[3,.15,.05,.03]:lt===4?[4,.5,0,.035]:lt===5?[5,.13,0,0]:lt===9?[9,lv.w||0,0,0]:[0,0,0,0];
@@ -2314,7 +2317,7 @@ class Car{
    if(g.k==='part'){let G=PG[g.key];if(!G){G=PG[g.key]=new THREE.Group();G.position.fromArray(g.p);tilt.add(G);const pr={m:G,z:g.z,th:g.th,r:g.r,key:g.key};if(g.bump)pr.bump=1;this.parts.push(pr)}m.userData.gi=gi;G.add(m);return}
    m.receiveShadow=true;m.userData.gi=gi;if(g.k==='int')m.userData.ckInt=1;else if(g.k==='static')m.userData.ckSt=1;tilt.add(m)});
   const lim=[(bb.max.x-bb.min.x)/2,(bb.max.y-bb.min.y)/2,(bb.max.z-bb.min.z)/2];for(const g of defs)g.userData.lim=lim;
-  const B=D.paint;
+  const B=D.paint;this.shB=[D.paint,D.cargo].filter(Boolean);
   {let t=-1;for(const m of[D.paint,D.cargo])if(m){const a=m.geometry.attributes.position.array;for(let i=0;i<a.length;i+=3)if(a[i+2]<-L/2+.75&&Math.abs(a[i])<.45&&a[i+1]>t)t=a[i+1]}this._rt=t>0?t:null}
   if(B){const bg=B.geometry,P=bg.attributes.position.array,N=bg.attributes.normal.array,I=bg.index.array,bot=V.bot,belt=V.belt;
    const OC=bg.attributes.aOcc?bg.attributes.aOcc.array:null,panel=(test,hinge,part,etest,push,dk)=>{const map=new Map(),pos=[],idx=[],occ=[],tl=[];
@@ -2429,7 +2432,8 @@ class Car{
   g.attributes.position.needsUpdate=true;(this.nq||(this.nq=new Set())).add(g);this.foldKids(p,L)}
  reveal(p){this.carry(p);if(p.din)p.din.visible=true;if(p.lo&&p.lo.k==='hood'&&this.eng&&!this.eng.visible){this.eng.visible=true;p.hole()}
   if(p.rev&&p.lo.k==='trunk'&&!p.rev.visible){p.rev.visible=true;p.hole()}}
- dropPanel(p,kick){p.done=true;this.def=this.def.filter(m=>m!==p.me);p.off();const hole=p.rev||(p.lo.k==='hood'&&this.eng)||(XQ&&p.lo.k==='door');if(p.rev)p.rev.visible=true;if(this.eng&&p.lo.k==='hood')this.eng.visible=true;if(hole)p.hole();
+ shW(){if(this.shWd)return;this.shWd=1;this.root.traverse(q=>{if(q.isMesh&&q.userData.csW)q.castShadow=true})}
+ dropPanel(p,kick){p.done=true;this.shW();this.def=this.def.filter(m=>m!==p.me);p.off();const hole=p.rev||(p.lo.k==='hood'&&this.eng)||(XQ&&p.lo.k==='door');if(p.rev)p.rev.visible=true;if(this.eng&&p.lo.k==='hood')this.eng.visible=true;if(hole)p.hole();
   const sh=Math.sin(this.h),ch=Math.cos(this.h),fresh=simT-(p.kt||-9)<.5;let kv=kick;
   if(!kv&&fresh){const k=clamp(p.ks/Math.max(p.th,1),.5,1.5),[nx,nz]=p.kn,wx=-(nx*ch+nz*sh),wz=-(-nx*sh+nz*ch),dv=p.kv||0,sp=clamp(dv*.55,1.2,8)*k;kv=[this.vx*.45+wx*sp*rnd(.35,.8)-wz*sp*rnd(-.7,.7),1.5+sp*.4+Math.random()*1.5,this.vz*.45+wz*sp*rnd(.35,.8)+wx*sp*rnd(-.7,.7)]}
   if(kv||fresh){const[x,y,z]=this.w2(p.hg[0],p.hg[1],p.hg[2]),l=Math.hypot(kv[0],kv[2])||1,k=kick?1:clamp(p.ks/Math.max(p.th,1),.5,1.5);tearPanelFx(x,y,z,kv[0]/l,kv[2]/l,k,this.color);if(simT-(this.tearT||-9)>.15){this.tearT=simT;tearSnd(this,x,z,k)}}
@@ -2508,7 +2512,8 @@ class Car{
   for(let i=this.supN;i<this.lights.length;i++)this.lights[i].sup=pick(this.lights[i].m)}
  /* p se met à bouger : les morceaux des garnitures posés sur p deviennent des maillages de p (ils le suivent et partent avec lui),
     le reste de chaque garniture garde un seul maillage */
- supGo(p){if(p.supD||!this.supR)return;p.supD=1;const L=this.supT.indexOf(p)+1;if(p.supX)for(const r of p.supX)this.supCut1(r,L);p.supX=null;
+ supGo(p){this.supGo0(p);if(!p.shd){p.shd=1;p.m.traverse(q=>{if(q.isMesh&&!q.isInstancedMesh)q.castShadow=true})}}
+ supGo0(p){if(p.supD||!this.supR)return;p.supD=1;const L=this.supT.indexOf(p)+1;if(p.supX)for(const r of p.supX)this.supCut1(r,L);p.supX=null;
   /* morceaux de p posés sur un autre ouvrant : ils restent sur lui */
   for(const r of this.supR)if(r.pend.size)for(let o=r.m.parent;o;o=o.parent)if(o===p.m){for(const l of[...r.pend.keys()])this.supCut1(r,l);break}}
  supCut1(r,L){const g=r.pend.get(L);if(!g)return;r.pend.delete(L);const m=r.m,t=this.supT[L-1];
