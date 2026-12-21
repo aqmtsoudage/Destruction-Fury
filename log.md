@@ -977,3 +977,13 @@ Claude Code · `claude/loving-meitner-9hygpv` · base `bf1c67d` · web et Godot 
 - **Tests.** `WHEELCLASH rv 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` : 4 cas OK. Chromium headless Standard : 33 modèles chargés, `new Car('rv')` construit et trois chocs appliqués, aucune erreur de page. Export de `gt`, `cy` et `tg` avant et après : identique, sauf le casque du pilote, déjà variable d'un export à l'autre. Aucune capture en jeu, à la demande du propriétaire.
 - **Écarts restants.** Dessin arrière du plan 3 cm trop bas par rapport à son propre profil et aux photos : hauteurs prises sur ces deux sources. Rétroviseurs à 2 cm près entre profil et face du plan. Montants décalés de 25 mm entre profil et dessus du plan : profil retenu. Reflets un peu hachés sous les phares avant en Standard. Jantes au dessin du jeu.
 - **Limites.** Godot non lancé : `.glb` contrôlés en structure seulement. FPS non mesurés. `rv` n'a pas de groupe `light` (feux ni cassables ni animés), comme avant et comme `mv`, `rc`, `rr` et `sp`.
+
+## 21 décembre 2026 — Consignes de modélisation : cas Lamborghini Urus « Savane »
+
+Claude Code · `claude/loving-meitner-9hygpv` · base `14d5711` (suite de « Savane (rv) · Faces avant et arrière, profils ») · documentation uniquement
+
+- **Avant.** Le cas Urus des références décrivait la première version (622861e, f6041a6), dont une partie des réglages n'existe plus.
+- **[references-vehicules.md](tools/blender/prompts/references-vehicules.md)** : cas remplacé par une section détaillée (ordre des étapes, pièges rencontrés avec cause et correction, mesures avant/après, points non validés).
+- **[modelisation-vehicule.md](tools/blender/prompts/modelisation-vehicule.md)** : renvoi vers ce cas ; trois rappels ajoutés au module : échelle de chaque photo vérifiée sur une cote officielle, caisse refaite avant les pièces, gros plans contrôlés en Standard et en xHigh.
+- **Tests.** Aucun code ni asset modifié par cette entrée. Noms de fonctions cités vérifiés dans `blend_cars.py`.
+- **État Git.** Demande du propriétaire : PR vers `main` et fusion, avec la reprise de la Savane.
