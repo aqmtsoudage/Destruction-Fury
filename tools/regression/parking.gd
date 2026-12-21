@@ -66,7 +66,7 @@ func run() -> void:
 	var pxf: Transform3D = player.global_transform
 	var free: Camera3D = _free_cam(m)
 	for v in views:
-		if v == "combat" or v == "seq" or v == "partie" or v.begins_with("choc"):
+		if v == "combat" or v == "seq" or v == "partie" or v.begins_with("choc") or v == "traverse" or v == "arbre":
 			continue
 		if v == "poursuite" or v == "cockpit":
 			# « Proche » (1) : caméra basse ; cockpit (3) par next_mode, qui montre aussi l'habitacle.
@@ -138,6 +138,9 @@ func run() -> void:
 	for v in ["choc_abri", "choc_epave"]:
 		if v in views:
 			await _choc2(m, v, prefix)
+	for v in ["traverse", "arbre"]:
+		if v in views:
+			await _choc3(m, v, prefix)
 	if "partie" in views:
 		await _partie(m)
 	if n_time > 0:
@@ -261,3 +264,43 @@ func _choc2(m: Node, v: String, prefix: String) -> void:
 		print("CHOC_ABRI morceaux_liberes=%d/%d z_joueur=%.2f" % [n, sh._pc.size(), player.global_position.z])
 	else:
 		print("CHOC_EPAVE z_max=%.2f pv_joueur=%.1f" % [zmax, player.hp])
+
+
+## Îlot franchissable (15,3 ; 18,5) : « traverse », le joueur le coupe en largeur à 14 m/s (vers +x, à z 18,4, à
+## travers un bloc de haie) ; « arbre », il fonce vers -z sur l'arbre de l'îlot (15,3 ; 22,5). Bilan TRAVERSE / ARBRE.
+func _choc3(m: Node, v: String, prefix: String) -> void:
+	var player = m.player
+	var zone = m.arena.decor.zone
+	var hp0: float = player.hp
+	if v == "traverse":
+		player.global_transform = Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(5.0, 0.4, 18.4))
+		player.linear_velocity = Vector3(14.0, 0.0, 0.0)
+	else:
+		player.global_transform = Transform3D(Basis(Vector3.UP, PI), Vector3(15.3, 0.4, 32.0))
+		player.linear_velocity = Vector3(0.0, 0.0, -14.0)
+	player.angular_velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	m.cam.mode = 1
+	paused = false
+	Input.action_press("accelerate")
+	var xm := -1e9
+	var zm := 1e9
+	var ym := 0.0
+	for i in 70:
+		await physics_frame
+		xm = maxf(xm, player.global_position.x)
+		zm = minf(zm, player.global_position.z)
+		ym = maxf(ym, player.global_position.y)
+		if i == 40:
+			await _shoot(m, m.cam, "%s_%s.png" % [prefix, v], false)
+	Input.action_release("accelerate")
+	var nt := 0
+	for t in zone._tufts:
+		if t["f"]:
+			nt += 1
+	var nh := 0
+	for hd in zone._hedges:
+		if float(hd["h"]) < 0.25:
+			nh += 1
+	var b: Dictionary = zone._bend[6]
+	print("%s x_max=%.2f z_min=%.2f y_max=%.2f touffes_couchees=%d haies_ecrasees=%d arbre_pli=%.2f rad pv=%.1f->%.1f" % [v.to_upper(), xm, zm, ym, nt, nh, (b["t"] as Vector2).length(), hp0, player.hp])
