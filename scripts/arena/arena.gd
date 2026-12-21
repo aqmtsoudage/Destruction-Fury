@@ -89,6 +89,9 @@ const STACK_H := 0.78       # hauteur d'une épave aplatie (m)
 
 var data: ArenaData
 var kind := STADE
+## Casse auto de nuit, variante « après la pluie » : sol détrempé, hangar éclairé, terrasses de carcasses
+## (voir CasseNight). Aspect seulement : tracé, collisions, adhérence, dégâts et sons ne changent pas.
+var after_rain := false
 ## Ponts de l'arène (Skatepark, Parking), vide ailleurs.
 var bridges: Array = []
 ## Obstacles fixes que l'IA contourne (Casse auto, Parking) : Vector3(x, z, rayon).
@@ -111,6 +114,7 @@ static func valid(k: int) -> int:
 ## Choisit l'arène. À appeler avant add_child().
 func setup(p_kind: int) -> void:
 	kind = valid(p_kind)
+	after_rain = kind == CASSE and Weather.wants_night()
 	bridges = BRIDGES if kind == SKATEPARK else PARK_BRIDGES if kind == PARKING else []
 	data = load("res://assets/arenas/%s.tres" % FILES[kind])
 	name = TITLES[kind]
@@ -339,6 +343,9 @@ func _build_ground() -> void:
 	mat.set_shader_parameter("hq", Quality.hq())
 	mat.set_shader_parameter("xq", Quality.xq())     # xHigh : détail du sol en pavage hexagonal
 	mat.set_shader_parameter("sand", 1.0 if is_dirt() else 0.0)     # Dôme et Casse auto : terre battue
+	if after_rain:
+		mat.set_shader_parameter("after_rain", 1.0)
+		mat.set_shader_parameter("spill", Vector4(data.half_x - 3.0, 0.0, 22.0, 1.0))   # reflet chaud devant le hangar
 	# Réglage Textures : détail de l'atlas 1K, 2K ou 4K, ou détail procédural (« Simples »).
 	var tx := clampi(Quality.value("tx"), 0, 3)
 	mat.set_shader_parameter("pbr", tx >= 1)
@@ -415,6 +422,9 @@ func _build_wall() -> void:
 	# Couleurs linéaires du jeu web (C3(0xb12a1d) et C3(0xd9d4c8)).
 	var red := Color.hex(0xb12a1dff).srgb_to_linear()
 	var white := Color.hex(0xd9d4c8ff).srgb_to_linear()
+	if after_rain:          # barrière délavée, mais encore lisible : le rouge s'assombrit, le blanc devient gris pierre
+		red = Color.hex(0x7a2a20ff).srgb_to_linear()
+		white = Color.hex(0xa09c92ff).srgb_to_linear()
 	if kind == MAIS:        # barrières vert foncé et beige mat (charte : le blanc vif est réservé à ce qui casse)
 		red = Color.hex(0x2f5a2aff).srgb_to_linear()
 		white = Color.hex(0xb8b09aff).srgb_to_linear()
@@ -508,7 +518,7 @@ func _build_bridges() -> void:
 					obstacles.append(Vector3(mi.position.x, mi.position.z, 0.8))
 
 
-## Casse auto : piles d'épaves aplaties (carrosserie + pavillon écrasé), une seule collision
+## Casse auto : piles de vraies carrosseries du jeu écrasées (CasseEpaves), une seule collision
 ## en boîte par pile.
 func _build_stacks() -> void:
 	var cols := [0xa03a2a, 0x3a6490, 0xa8a8a0, 0x4f7a4a, 0xd0b840, 0xe4decf, 0x8a5230, 0x3a3d44]
@@ -517,15 +527,10 @@ func _build_stacks() -> void:
 	var body := StaticBody3D.new()
 	body.name = "Epaves"
 	add_child(body)
-	var n := 0
-	for s in STACKS:
-		n += int(s[3]) * 2
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = BoxMesh.new()
-	mm.instance_count = n
-	var i := 0
+	var shapes := CasseEpaves.meshes()
+	var per: Array = []     # par modèle : [transformation, couleur] de chaque épave
+	for _m in shapes.size():
+		per.append([])
 	for s in STACKS:
 		var x: float = s[0]
 		var z: float = s[1]
@@ -534,14 +539,14 @@ func _build_stacks() -> void:
 		var y0 := height_at(x, z) - 0.12
 		var rot := Basis(Vector3.UP, a)
 		for l in lv:
-			var b := rot * Basis(Vector3.UP, rng.randf_range(-0.07, 0.07))
-			var o := Vector3(x + rng.randf_range(-0.15, 0.15), y0 + l * STACK_H, z + rng.randf_range(-0.15, 0.15))
+			# La caisse est modélisée avant vers +Z : on la couche le long de la pile, tête-bêche au hasard.
+			var yaw := a + PI * 0.5 + (PI if rng.randf() < 0.5 else 0.0) + rng.randf_range(-0.07, 0.07)
+			var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, rng.randf_range(-0.025, 0.025)) * Basis(Vector3.FORWARD, rng.randf_range(-0.025, 0.025))
+			var o := Vector3(x + rng.randf_range(-0.15, 0.15), y0 + l * STACK_H - 0.02, z + rng.randf_range(-0.15, 0.15))
 			var c := Color.hex((int(cols[rng.randi() % cols.size()]) << 8) | 0xff).srgb_to_linear()
-			mm.set_instance_transform(i, Transform3D(b.scaled_local(Vector3(4.4, 0.5, 1.9)), o + Vector3(0.0, 0.25, 0.0)))
-			mm.set_instance_color(i, c)
-			mm.set_instance_transform(i + 1, Transform3D(b.scaled_local(Vector3(2.1, 0.28, 1.55)), o + b * Vector3(-0.25, 0.64, 0.0)))
-			mm.set_instance_color(i + 1, c * 0.55)
-			i += 2
+			if after_rain:      # peintures passées : sombres et ternes, la rouille fait le reste (CasseNight.stack_mat)
+				c = c.lerp(Color(0.2, 0.18, 0.16), 0.55) * 0.8
+			per[rng.randi() % shapes.size()].append([Transform3D(b, o), c])
 		var cs := CollisionShape3D.new()
 		var shp := BoxShape3D.new()
 		shp.size = Vector3(4.5, lv * STACK_H + 0.12, 1.95)
@@ -550,10 +555,72 @@ func _build_stacks() -> void:
 		body.add_child(cs)
 		for k in [-1.35, 0.0, 1.35]:
 			obstacles.append(Vector3(x + cos(a) * k, z - sin(a) * k, 1.05))
+	var mat := CasseNight.stack_mat() if after_rain else ArenaDecor.grime(0xffffff, 0.7, 1.6, 0.4, 0.0, false, true)
+	for t in shapes.size():
+		var list: Array = per[t]
+		if list.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = shapes[t]
+		mm.instance_count = list.size()
+		for i in list.size():
+			mm.set_instance_transform(i, list[i][0])
+			mm.set_instance_color(i, list[i][1])
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "EpavesMaillage%d" % t
+		mi.multimesh = mm
+		mi.material_override = mat
+		add_child(mi)
+	_build_heaps(body)
+
+
+## Tas de pneus au bout de chaque pile d'épaves (sauf une sur trois) : trois colonnes serrées, une seule
+## collision cylindrique par tas, et le tas compte comme obstacle pour l'IA comme les piles.
+func _build_heaps(body: StaticBody3D) -> void:
+	var hr := RandomNumberGenerator.new()
+	hr.seed = 20261222
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.24
+	tm.outer_radius = 0.6
+	tm.rings = 14
+	tm.ring_segments = 8
+	var xf: Array[Transform3D] = []
+	var n := 0
+	for s in STACKS:
+		n += 1
+		if n % 3 == 0:
+			continue
+		var a: float = s[2]
+		var side := 1.0 if n % 2 == 0 else -1.0
+		var c := Vector3(float(s[0]) + cos(a) * side * 3.7, 0.0, float(s[1]) - sin(a) * side * 3.7)
+		var y0 := height_at(c.x, c.z)
+		var a0 := hr.randf() * TAU
+		for k in 3:
+			var ang := a0 + k * TAU / 3.0
+			var o := c + Vector3(cos(ang), 0.0, sin(ang)) * 0.7
+			for h in (3 if k == 0 else 2):
+				var b := Basis(Vector3.UP, hr.randf() * TAU) * Basis(Vector3.RIGHT, hr.randf_range(-0.05, 0.05))
+				xf.append(Transform3D(b, Vector3(o.x + hr.randf_range(-0.06, 0.06), y0 + 0.18 + h * 0.36, o.z + hr.randf_range(-0.06, 0.06))))
+		var cs := CollisionShape3D.new()
+		var shp := CylinderShape3D.new()
+		shp.radius = 1.35
+		shp.height = 1.15
+		cs.shape = shp
+		cs.position = Vector3(c.x, y0 + shp.height * 0.5, c.z)
+		body.add_child(cs)
+		obstacles.append(Vector3(c.x, c.z, 1.45))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = tm
+	mm.instance_count = xf.size()
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i])
 	var mi := MultiMeshInstance3D.new()
-	mi.name = "EpavesMaillage"
+	mi.name = "TasPneus"
 	mi.multimesh = mm
-	mi.material_override = ArenaDecor.grime(0xffffff, 0.7, 1.6, 0.4, 0.0, false, true)
+	mi.material_override = ArenaDecor.sm(0x18171a, 0.92, 0.7, false)
 	add_child(mi)
 
 
