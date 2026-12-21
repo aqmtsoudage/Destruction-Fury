@@ -2209,7 +2209,10 @@ class Car{
    const D=DM||FM;if(D&&['suv','jeep','pickup','coupe','sedan','hatch','box','dump','raid','wagon','tow'].includes(sh)){const b=D.userData.b,tz=z=>(z-b.pz)/b.hl,ze=nW>=2?(zf+zr)/2:zr,t0=clamp(tz(ze+.03),-.95,.95),t1=clamp(tz(zf-.03),-.95,.95);
     if(t1-t0>.1)for(const sd of[1,-1]){const q=D.userData.map(sd,0,t1),z0=b.pz+b.hl*t0,z1=b.pz+b.hl*t1,P=panel(D,sd>0?'L':'R',-.55,.92,t0,t1,6,8,[q[0]+b.px+sd*.014,b.py,z1]);
      this.parts.push({m:P.grp,me:P.me,z:sd>0?2:3,th:72,r:.45,lo:{th:38,k:'door',s:sd,b:.45,a:.35,f:6},off:()=>this.expose(D,(x,y,z)=>x*sd>b.hw*.8&&z>z0-.02&&z<z1+.02&&y>b.py-b.hh*.6,[-sd*.08,0,0],.85)})}}
-   for(const p of this.parts)if(p.bump)p.lo={th:22,k:'bump',s:Math.random()<.5?1:-1,b:.22,a:.08,f:9}}
+   for(const p of this.parts)if(p.bump)p.lo={th:22,k:'bump',s:Math.random()<.5?1:-1,b:.22,a:.08,f:9}
+   /* ouvrants de la carrosserie de secours (sans modèle) : mêmes champs que ceux du modèle (boîte, charnière, gain, longueur), sinon hurtPanels plante */
+   for(const p of this.parts)if(p.me&&!p.box){const o=p.me.userData.off,g=p.me.geometry;if(!g.boundingBox)g.computeBoundingBox();const gb=g.boundingBox;p.hg=[o.x,o.y,o.z];
+    p.box=[gb.min.x+o.x,gb.min.y+o.y,gb.min.z+o.z,gb.max.x+o.x,gb.max.y+o.y,gb.max.z+o.z];p.g={hood:1.25,trunk:1.25,door:1.3,fender:1.3}[p.lo.k]||1.25;p.len=gb.max.z-gb.min.z;p.hole=()=>{}}}
   if(lv.sk&&SKN[lv.sk]&&SKN[lv.sk].bar){const S=SKN[lv.sk],bw=Math.min(1.25,W*.62),c=S.bar==='blue'?0x2a62ff:0xff8a00,FL=this.flash={it:[],sp:[]};
    const lens=(geo,x,y,z,par,kind,ph)=>{const m=new THREE.MeshStandardMaterial({color:C3(c),emissive:C3(c),emissiveIntensity:.2,roughness:.25,transparent:true,opacity:.9}),me=new THREE.Mesh(geo,m);me.position.set(x,y,z);par.add(me);const it={m,kind,ph};FL.it.push(it);
     if(HQ){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:NFX.glow.map,color:C3(c),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));sp.scale.setScalar(kind==='g'?.7:1.4);sp.position.set(x,y+.03,z);par.add(sp);it.sp=sp}return me};
