@@ -11,7 +11,9 @@
 //   hasard et tourné, avec un fondu aux frontières, au lieu des deux échantillons répétés
 //   toutes les cases (le damier de la boue et de l'herbe disparaît) ;
 // - réglage Textures « Simples » : détail procédural (textures GDET et ADET du jeu web) ;
-// - pluie : sol assombri et lisse, flaques, ronds de gouttes (×2,6).
+// - pluie : sol assombri et lisse, flaques, ronds de gouttes (×2,6) ;
+// - Clairière à l'aube : ombre de la forêt précalculée (canal B de ground_rt, gen_ground.py)
+//   au-delà de la portée des vraies ombres (52 à 66 m, comme leur fondu), teinte froide.
 // Les textures chargées par three.js sont retournées (flipY) : fy() remet leurs coordonnées
 // à l'endroit pour lire les mêmes pixels que le jeu web.
 shader_type spatial;
@@ -19,7 +21,7 @@ render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 
 uniform sampler2D ground_col : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D ground_bump : filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D ground_rt : filter_linear_mipmap, repeat_disable;   // R rugosité, G goudron
+uniform sampler2D ground_rt : filter_linear_mipmap, repeat_disable;   // R rugosité, G goudron, B ombre de la forêt
 uniform vec2 g_origin = vec2(77.0, 52.0);    // le sol va de -g_origin à g_size - g_origin
 uniform vec2 g_size = vec2(154.0, 104.0);
 uniform bool hq = true;                       // matériaux High et xHigh (GHQ du jeu web)
@@ -39,6 +41,8 @@ uniform sampler2D atlas_normal : filter_linear_mipmap_anisotropic, repeat_disabl
 uniform sampler2D det_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D asp_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float wet = 0.0;
+uniform float shade_k = 0.0;                  // ombre de la forêt précalculée (Clairière, aube)
+uniform vec3 shade_tint = vec3(0.36, 0.42, 0.55);
 uniform float rain = 0.0;
 uniform float rain_t = 0.0;
 uniform sampler2D ripples : filter_linear, repeat_disable;
@@ -278,6 +282,7 @@ void fragment() {
 	float pm = smoothstep(0.52, 0.7, vn2(p * 0.09 + 7.0)) * wet;
 	c *= 1.0 - 0.28 * wet - 0.22 * pm;
 	g_wt = max(wet * 0.7, pm);
+	c *= mix(vec3(1.0), shade_tint, rt.b * shade_k * smoothstep(52.0, 66.0, dist));
 	ALBEDO = c;
 
 	// Rugosité : roughness 1 × rTex, puis les retouches du jeu web.

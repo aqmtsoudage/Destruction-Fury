@@ -438,6 +438,8 @@ func _build_wall() -> void:
 		var y0 := height_at(p0.x, p0.y) - 0.3
 		var y1 := height_at(p1.x, p1.y) - 0.3
 		st.set_color(red if i % 2 == 0 else white)
+		if kind == CLAIRIERE and _repaired((p0 + p1) * 0.5):
+			st.set_color(Color.hex(0xb08a5eff).srgb_to_linear())     # planches neuves d'une réparation
 		# face intérieure, dessus, face extérieure
 		_quad(st, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, top, p1.y), Vector3(p0.x, top, p0.y), u, seg)
 		_quad(st, Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y), Vector3(o1.x, top, o1.y), Vector3(o0.x, top, o0.y), u, seg)
@@ -459,6 +461,15 @@ func _build_wall() -> void:
 	shape.shape = cshape
 	body.add_child(shape)
 	add_child(body)
+
+
+## Clairière : trois endroits de la barrière réparés avec du bois neuf (même règle que le jeu web).
+static func _repaired(p: Vector2) -> bool:
+	var a := atan2(p.y, p.x)
+	for r in [0.38, 2.31, -1.12]:
+		if absf(wrapf(a - r, -PI, PI)) < 0.022:
+			return true
+	return false
 
 
 ## Skatepark et Parking : tablier des ponts (on passe dessous), garde-corps, culées et piles.

@@ -37,6 +37,9 @@ const CHOICES := [["auto", "Auto"], ["clear", "Soleil"], ["cloudy", "Couvert"], 
 const RAIN_DROPS := 2400
 ## Godot ACES avec ce blanc = ACES de three.js r128 (exposition web / 1,08).
 const TONEMAP_WHITE := 14.2611
+## Direction du soleil de l'aube de la Clairière (vers le soleil, 13° au-dessus de l'horizon, nord-est) :
+## la photo « dawn » de tools/gen_sky.py a son soleil dans cette direction.
+const DAWN_SUN := Vector3(63.4, 18.8, 29.6)
 
 ## Lus par les voitures et les effets.
 static var night := false
@@ -127,6 +130,11 @@ func _dome() -> bool:
 	return arena.kind == Arena.DOME
 
 
+## Aube de la Clairière (de jour) : lumière, brouillard et ciel « dawn » (tools/gen_sky.py).
+func dawn() -> bool:
+	return arena.kind == Arena.CLAIRIERE and not night
+
+
 ## Couleur linéaire de three.js r128 (hexadécimal) → couleur à donner à Godot (lue comme sRGB).
 static func lin(hex: int) -> Color:
 	return Color.hex((hex << 8) | 0xff).linear_to_srgb()
@@ -166,6 +174,22 @@ func _apply_time_of_day() -> void:
 	fill.light_color = lin(0xffcf98 if night else 0x8fb0ff)
 	fill.light_energy = 0.3 if night else 0.55
 	var expo := 1.1 if night else 1.08
+	var fill_from := Vector3(40.0, 30.0, 45.0)
+	if dawn():
+		# Clairière, « La première lumière » : soleil bas et chaud juste au-dessus de la forêt (nord-est),
+		# ombres et lointain bleu-vert (hémisphère et brouillard frais), appoint froid du sud-ouest.
+		_f0 = 95.0
+		_f1 = 380.0
+		_hemi_s = Color.hex(0x8fb0d8ff)
+		_hemi_g = Color.hex(0x3a3a2aff)
+		_hemi_i = 1.6
+		sun.light_color = lin(0xffb46e)
+		_sun_i = 3.5
+		sd = DAWN_SUN
+		fill.light_color = lin(0x87a8e0)
+		fill.light_energy = 0.7
+		fill_from = Vector3(-40.0, 25.0, -45.0)
+		expo = 1.6
 	if dome:
 		_fc = Color.hex(0x141210ff)
 		_f0 = 120.0
@@ -180,7 +204,7 @@ func _apply_time_of_day() -> void:
 		fill.light_energy = 0.35
 		expo = 1.1
 	sun.look_at_from_position(Vector3.ZERO, -sd.normalized(), Vector3.UP)
-	fill.look_at_from_position(Vector3(40.0, 30.0, 45.0), Vector3.ZERO, Vector3.UP)
+	fill.look_at_from_position(fill_from, Vector3.ZERO, Vector3.UP)
 	_exposure = expo / 1.08
 	env.tonemap_exposure = _exposure
 	if dome:
@@ -191,6 +215,8 @@ func _apply_time_of_day() -> void:
 		b.visible = night or dome
 	if arena.decor:
 		arena.decor.set_night(night)
+	if arena.ground_mat:
+		arena.ground_mat.set_shader_parameter("shade_k", 1.0 if dawn() else 0.0)
 
 
 ## Hémisphère du jeu web (HemisphereLight) d'intensité i.
@@ -228,7 +254,7 @@ func _apply_weather(fl: float) -> void:
 func _sky_names() -> Array[String]:
 	if night:
 		return ["night", "night_cloudy", "", ""]
-	return ["clear", "cloudy", "rain", "fog"]
+	return ["dawn" if dawn() else "clear", "cloudy", "rain", "fog"]
 
 
 ## Poids des photos selon les nuages c et le brouillard f : x couvert, y pluie (le reste :
@@ -474,6 +500,7 @@ func _process(dt: float) -> void:
 	_sky_t += dt
 	_apply_weather(fl)
 	if arena.ground_mat:
+		arena.ground_mat.set_shader_parameter("shade_k", (1.0 - c) if dawn() else 0.0)
 		arena.ground_mat.set_shader_parameter("wet", wet)
 		arena.ground_mat.set_shader_parameter("rain", r if not _dome() else 0.0)
 		_rain_t = fmod(_rain_t + dt, 64.0)
