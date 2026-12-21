@@ -662,7 +662,7 @@ const BRIDGES=A3?[{ax:'x',o:0,c:0,H:5,w2:4.5,sw:4,dl:26,tl:8,rl:22,pil:[-13,0,13
 /* scrapyard wreck stacks: [x, z, angle, wrecks] */
 const STACKS=A5?[[-17,-11.9,.3,3],[17,11.9,.3,3],[-17,13.6,-.5,2],[17,-13.6,-.5,2],[0,-20.4,1.57,3],[0,20.4,1.57,3],[-30.6,7.65,1.2,2],[30.6,-7.65,1.2,2],[-54.4,17,0,3],[54.4,-17,0,3],[-25.5,-35.7,0,2],[25.5,35.7,0,2]]:[];
 /* car park: painted plan (same as PKG in tools/gen_ground.py) and the planted islands (ParkingZone.ISL in Godot) */
-const PKG={isl:[[-51.7,-18.5],[-15.3,-18.5],[15.3,-18.5],[51.7,-18.5],[-51.7,18.5],[-15.3,18.5],[15.3,18.5],[51.7,18.5]],ihx:1.3,ihz:5.6,ir:1,ih:1.05,x0:17,sw:3.3,nst:10,zc:18.5,sd:5.6,
+const PKG={isl:[[-51.7,-18.5],[-15.3,-18.5],[15.3,-18.5],[51.7,-18.5],[-51.7,18.5],[-15.3,18.5],[15.3,18.5],[51.7,18.5]],lamps:[[-15.3,-13.6],[15.3,-13.6],[-15.3,13.6],[15.3,13.6]],ihx:1.3,ihz:5.6,ir:1,ih:1.05,x0:17,sw:3.3,nst:10,zc:18.5,sd:5.6,
  patch:[[-38,4,2.2,1.4,.1],[22,-31,3,1.6,-.05],[47,6,1.8,2.4,0],[-5,-21,2.6,1.2,.2],[-60,-30,2,2,0],[8,35,3.4,1.5,-.1],[-27,38,2,1.3,.05],[30,-8,1.6,1,0]],
  skid:[[-2,4,9,.4,1.9],[6,-8,12,3.6,5.1],[-40,-30,8,0,1.6],[36,31,10,3.3,4.6],[22,2,7,1.2,2.8],[-24,-6,11,4.4,5.9]],
  /* burnt-out car wrecks on the field's stalls (fixed obstacles): [model, x, z, yaw, half width, half length, roll, pitch] */
@@ -671,15 +671,19 @@ const PKG={isl:[[-51.7,-18.5],[-15.3,-18.5],[15.3,-18.5],[51.7,-18.5],[-51.7,18.
  arrow:[[-36,4.5,1],[36,4.5,1],[-36,-4.5,-1],[36,-4.5,-1],[0,34,-1],[0,-34,1],[-58,33,1],[58,-33,-1]],dlv:[60,67,-6,6]};
 const BOWLS=A3?[[-40,-30,13,3.2],[40,30,13,3.2]]:[],BOXES=A3?[[-40,30,5,3,2.1,5],[40,-30,5,3,2.1,5]]:[],SPINES=A3?[[0,26,24,2.2],[0,-26,24,2.2]]:[];
 const PILLARS=[];for(const B of BRIDGES)for(const p of B.pil)for(const sd of[-1,1])PILLARS.push(B.ax==='x'?[B.o+p,B.c+sd*(B.w2-.7),B.H]:[B.c+sd*(B.w2-.7),B.o+p,B.H]);
+/* car park: the island lamp posts are the only solid things on the islands */
+if(A6)for(const[x,z]of PKG.lamps)PILLARS.push([x,z,7.6,.16]);
 for(const[x,z,a,lv]of STACKS)for(const k of[-1.35,0,1.35])PILLARS.push([x+Math.cos(a)*k,z-Math.sin(a)*k,lv*.78+1.2,1.05]);
 /* scrapyard: a tyre heap at one end of 8 of the 12 stacks (3 columns, one cylinder collider, an AI obstacle through OBST) */
 const HEAPS=[];{let n=0;for(const[x,z,a]of STACKS){if(++n%3===0)continue;const sd=n%2?-1:1;HEAPS.push([x+Math.cos(a)*sd*3.7,z-Math.sin(a)*sd*3.7])}for(const[x,z]of HEAPS)PILLARS.push([x,z,2.3,1.35])}
 /* city: fixed obstacles (tree trunks, parked vehicles) from tools/gen_city.py: x, z, radius, height */
 if(A7)for(const[x,z,r,h]of CITY.FX)PILLARS.push([x,z,h,r]);
 /* fixed obstacles the AI steers around (scrapyard, car park): [x, z, radius] */
-const OBST=A5||A7?PILLARS.map(p=>[p[0],p[1],p[3]||.8]):A6?PKG.isl.flatMap(([x,z])=>[-4.2,-1.4,1.4,4.2].map(k=>[x,z+k,1.6])).concat(PKG.wreck.flatMap(([,x,z,,hx,hz])=>[-.6,0,.6].map(k=>[x,z+k*hz,1.5]))):[];
+const OBST=A5||A7?PILLARS.map(p=>[p[0],p[1],p[3]||.8]):A6?PKG.lamps.map(([x,z])=>[x,z,.6]).concat(PKG.wreck.flatMap(([,x,z,,hx,hz])=>[-.6,0,.6].map(k=>[x,z+k*hz,1.5]))):[];
 const brAB=(B,x,z)=>B.ax==='x'?[x-B.o,z-B.c]:[z-B.o,x-B.c];
-function skateFn(x,z){let h=0;
+/* car park: the planted islands are raised 0.18 m, the kerb is driven over in 0.3 m (same as isl_h in tools/gen_arenas.py) */
+function islH(x,z){let d=1e9;for(const[cx,cz]of PKG.isl){const qx=Math.abs(x-cx)-(PKG.ihx-PKG.ir),qz=Math.abs(z-cz)-(PKG.ihz-PKG.ir);d=Math.min(d,Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-PKG.ir)}return .18*clamp((.1-d)/.3,0,1)}
+function skateFn(x,z){let h=A6?islH(x,z):0;
  for(const B of BRIDGES){const[a,b]=brAB(B,x,z),aa=Math.abs(a),lat=clamp(1-(Math.abs(b)-B.w2)/B.sw,0,1);if(lat<=0)continue;let e=0;
   if(aa>=B.dl&&aa<=B.dl+B.tl)e=B.H;else if(aa>B.dl+B.tl&&aa<B.dl+B.tl+B.rl){const t=(aa-B.dl-B.tl)/B.rl;e=B.H*(1-t*t*(3-2*t))}h=Math.max(h,e*lat)}
  for(const[bx,bz,hx,hz,H2,sl]of BOXES){const d=Math.max(Math.abs(x-bx)-hx,Math.abs(z-bz)-hz,0);h=Math.max(h,H2*clamp(1-d/sl,0,1))}
@@ -690,8 +694,8 @@ function skateFn(x,z){let h=0;
 function deckAt(x,z){for(const B of BRIDGES){const[a,b]=brAB(B,x,z);if(Math.abs(a)<B.dl+.05&&Math.abs(b)<B.w2)return B.H}return-1e9}
 const gAt=(x,z,y)=>{const h=hgt(x,z);if(!SK)return h;const d=deckAt(x,z);return d>-1e8&&y>d-.8?Math.max(h,d):h};
 /* wall penetration in the skatepark: arena edge, deck rails for cars on a deck, abutment faces for cars below */
-/* car park: planted islands are solid kerbs with a hedge (rounded boxes), pushed out like the arena wall */
-function islSdf(x,z){let d=1e9;for(const[cx,cz]of PKG.isl){const qx=Math.abs(x-cx)-(PKG.ihx-PKG.ir),qz=Math.abs(z-cz)-(PKG.ihz-PKG.ir);d=Math.min(d,Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-PKG.ir)}
+/* car park: the burnt-out wrecks are solid (rounded boxes), pushed out like the arena wall; the islands are driven over (islH) */
+function islSdf(x,z){let d=1e9;
  for(const[,cx,cz,,hx,hz]of PKG.wreck){const qx=Math.abs(x-cx)-(hx-.3),qz=Math.abs(z-cz)-(hz-.3);d=Math.min(d,Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-.3)}return d}
 function psdf(x,z,c){let P=sdf(x,z);if(A6&&c.y<PKG.ih+.6)P=Math.max(P,-islSdf(x,z));for(const B of BRIDGES){const[a,b]=brAB(B,x,z),aa=Math.abs(a);
   if(c.y>B.H-.8){if(aa<B.dl&&Math.abs(b)<B.w2+1.5)P=Math.max(P,Math.abs(b)-(B.w2-.15))}
@@ -1268,21 +1272,31 @@ const CITY0=scene.children.length;
  {const ax=OX,az=OZ,bx=XF+22,bz=ZF+20,P=[];for(const[x0,z0,x1,z1]of[[-bx,-bz,bx,-az],[-bx,az,bx,bz],[-bx,-az,-ax,az],[ax,-az,bx,az]])P.push(x0,0,z0,x1,0,z1,x1,0,z0,x0,0,z0,x0,0,z1,x1,0,z1);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();
   const me=new THREE.Mesh(g,grime(new THREE.MeshStandardMaterial({color:col(0x2e2e30),roughness:.92}),.35,.35,.25));me.position.y=OY-.04;me.receiveShadow=true;scene.add(me)}
  {const o=soup(),g=col(0x3b4a2a);for(const sz of[-1,1])box(o,0,.08,sz*(ZF-2),2*XF-4,.16,3,0,g);for(const sx of[-1,1])for(const[z0,z1]of sx<0?[[-ZF+3.5,WG[0]-1],[WG[1]+1,ZF-3.5]]:[[-ZF+3.5,-GT-4],[GT+4,ZF-3.5]])box(o,sx*(XF-2),.08,(z0+z1)/2,3,.16,z1-z0,0,g);add(geo(o),grime(vm(1),.6,.45,0))}
- /* planted islands: high kerb, soil, clipped hedge in three blocks; one tree each */
- {const kb=soup(),tp=soup(),hd=soup(),kc=col(0x9c978b),so=col(0x3a3024);for(const[cx,cz]of PKG.isl){const IX=PKG.ihx,IZ=PKG.ihz,IR=PKG.ir;
+ /* planted islands, driven over (islH raises them 0.18 m): high kerb, lawn, two blocks of clipped hedge and grass tufts that cars crush, one tree each that bends when hit (pkIsl, same rules as ParkingZone in Godot) */
+ const I=Z.isl={hed:[],tuf:[],bend:[],q:[],sc:[]},UY=new THREE.Vector3(0,1,0),M4=new THREE.Matrix4(),Q4=new THREE.Quaternion(),Q5=new THREE.Quaternion(),V4=new THREE.Vector3(),V5=new THREE.Vector3(),AX4=new THREE.Vector3();
+ {const kb=soup(),tp=soup(),kc=col(0x9c978b),lw=col(0x46602e),TC=[];PKG.isl.forEach(([cx,cz],ii)=>{const IX=PKG.ihx,IZ=PKG.ihz,IR=PKG.ir,sg=Math.sign(cz);
    {/* high kerb: a 0.24 m wide, 0.22 m high ring following the rounded rectangle (top, outer and inner faces) */const O=[],N=[];[[1,1],[1,-1],[-1,-1],[-1,1]].forEach(([sx,sz],k)=>{const c0=[cx+sx*(IX-IR),cz+sz*(IZ-IR)];for(let i=0;i<7;i++){const t=Math.PI/2-k*Math.PI/2-i*Math.PI/12,d=[Math.cos(t),Math.sin(t)];O.push([c0[0]+d[0]*IR,c0[1]+d[1]*IR]);N.push(d)}});
     const td=(a,b,c,dx,dy,dz)=>{const n=[(c[1]-b[1])*(a[2]-b[2])-(c[2]-b[2])*(a[1]-b[1]),(c[2]-b[2])*(a[0]-b[0])-(c[0]-b[0])*(a[2]-b[2]),(c[0]-b[0])*(a[1]-b[1])-(c[1]-b[1])*(a[0]-b[0])];if(n[0]*dx+n[1]*dy+n[2]*dz<0)tri(kb,a,c,b,kc);else tri(kb,a,b,c,kc)};
     for(let i=0;i<O.length;i++){const j=(i+1)%O.length,a=O[i],b=O[j],nx=N[i][0]+N[j][0],nz=N[i][1]+N[j][1],ai=[a[0]-N[i][0]*.24,a[1]-N[i][1]*.24],bi=[b[0]-N[j][0]*.24,b[1]-N[j][1]*.24],P=(q,y)=>[q[0],y,q[1]];
      td(P(a,.22),P(b,.22),P(bi,.22),0,1,0);td(P(a,.22),P(bi,.22),P(ai,.22),0,1,0);td(P(a,0),P(b,0),P(b,.22),nx,0,nz);td(P(a,0),P(b,.22),P(a,.22),nx,0,nz);td(P(ai,0),P(bi,0),P(bi,.22),-nx,0,-nz);td(P(ai,0),P(bi,.22),P(ai,.22),-nx,0,-nz)}}
-   box(tp,cx,.17,cz,2*IX-.4,.04,2*IZ-.4,0,so);
-   for(let k=0;k<3;k++){const hz=(IZ-.9)*2/3,z=cz-(IZ-.9)+hz*(k+.5),h=.62+.16*h1(cx+k,cz),t=col(0x3e5a2c).lerp(col(0x58723a),h1(cz+k,cx)).multiplyScalar(.6);box(hd,cx,.19+h/2,z,2*IX-.75,h,hz-.18,0,t)}}
-  add(geo(kb),grime(vm(.9),1.4,.4,.8),true);add(geo(tp),grime(vm(1),1.2,.5,0));add(geo(hd),grime(vm(1),3,.55,0),true)}
+   box(tp,cx,.17,cz,2*IX-.3,.04,2*IZ-.3,0,lw);
+   for(let k=0;k<2;k++){const h=.6+.14*h1(cx+k,cz);I.hed.push({i:ii,x:cx,z:cz+sg*[-2.7,-.1][k],hx:IX-.42,hz:1.15,h,h0:h,c:col(0x3e5a2c).lerp(col(0x58723a),h1(cz+k,cx)).multiplyScalar(.6)})}
+   for(let s=-IZ+.55;s<IZ-.5;s+=.45){if((s>-3.85&&s<-1.55)||(s>-1.25&&s<1.05)||Math.abs(s-(IZ-1.6))<.45||Math.abs(s+(IZ-.7))<.35)continue;const zz=cz+sg*s;
+    for(let q=0;q<5;q++){const x=cx-.84+q*.42+(h1(s*7+q,cx)-.5)*.2,z=zz+(h1(q,s*5+cz)-.5)*.2;I.tuf.push({i:ii,x,z,a:h1(x,z)*Math.PI*2,s:.8+.5*h1(z,x),f:false});TC.push(col(0x4f6e2e).lerp(col(0x7a8c3a),h1(x*3,z*3)).multiplyScalar(.75))}}});
+  add(geo(kb),grime(vm(.9),1.4,.4,.8),true);add(geo(tp),grime(vm(1),1.2,.5,0));
+  const cb=soup();box(cb,0,.5,0,1,1,1,0,new THREE.Color(1,1,1));I.hedIM=inst(geo(cb),grime(vm(1),3,.55,0),I.hed.map(()=>[0,0,0]),I.hed.map(h=>h.c),true);
+  const bl=soup(),w=new THREE.Color(1,1,1);for(let k=0;k<3;k++){const a=k*Math.PI/3,dx=Math.cos(a)*.09,dz=Math.sin(a)*.09,t=[dx*.2,.24,dz*.2];tri(bl,[-dx,0,-dz],[dx,0,dz],t,w);tri(bl,[dx,0,dz],[-dx,0,-dz],t,w)}
+  I.tufIM=inst(geo(bl),vm(.95,0,true),I.tuf.map(()=>[0,0,0]),TC);
+  I.hedX=(k)=>{const h=I.hed[k],wd=1+(h.h0-h.h)*.35;M4.compose(V4.set(h.x,OY+.19,h.z),Q4.identity(),V5.set(2*h.hx*wd,h.h,2*h.hz));I.hedIM.setMatrixAt(k,M4);I.hedIM.instanceMatrix.needsUpdate=true};
+  I.tufX=(k)=>{const t=I.tuf[k];Q4.setFromAxisAngle(UY,t.a);if(t.f)V5.set(t.s*1.5,.18,t.s*1.5);else V5.set(t.s,t.s,t.s);M4.compose(V4.set(t.x,OY+(t.f?.195:.19),t.z),Q4,V5);I.tufIM.setMatrixAt(k,M4);I.tufIM.instanceMatrix.needsUpdate=true};
+  I.hed.forEach((h,k)=>I.hedX(k));I.tuf.forEach((t,k)=>I.tufX(k))}
  {const at=[];for(const[cx,cz]of PKG.isl)at.push([cx,.18,cz+Math.sign(cz)*(PKG.ihz-1.6)]);for(const sz of[-1,1])for(let k=0;k<7;k++)at.push([-72+k*24+(h1(k,sz)-.5)*3,.16,sz*(ZF-2)]);for(const z of[-48,-28,28,48])at.push([-(XF-2),.16,z]);
-  const tk=soup();cyl(tk,.14,.2,3.2,7,0,1.6,0,col(0x3b3026));inst(geo(tk),vm(.9),at.map(p=>[p[0],OY+p[1],p[2]]),null,true);
+  const tk=soup();cyl(tk,.14,.2,3.2,7,0,1.6,0,col(0x3b3026));I.trkIM=inst(geo(tk),vm(.9),at.map(p=>[p[0],OY+p[1],p[2]]),null,true);
   const cg=[];for(const[x,y,z,r]of[[0,4.3,0,2.1],[.9,3.7,.5,1.6],[-.8,3.9,-.6,1.5]])cg.push(new THREE.IcosahedronGeometry(r,1).toNonIndexed().translate(x,y,z));
   const P=[];for(const g of cg)P.push(...g.attributes.position.array);const crown=new THREE.BufferGeometry();crown.setAttribute('position',new THREE.Float32BufferAttribute(P,3));crown.computeVertexNormals();
   const cm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95});if(HQ)sway(cm);
-  inst(crown,cm,at.map((p,i)=>{const s=.85+.3*h1(i,1);return[p[0],OY+p[1],p[2],h1(i,2)*Math.PI*2,s,s*(.9+.2*h1(i,3))]}),at.map((p,i)=>col(0x2f4a22).lerp(col(0x556b2c),h1(i,4)).multiplyScalar(.75)),true)}
+  I.crnIM=inst(crown,cm,at.map((p,i)=>{const s=.85+.3*h1(i,1);return[p[0],OY+p[1],p[2],h1(i,2)*Math.PI*2,s,s*(.9+.2*h1(i,3))]}),at.map((p,i)=>col(0x2f4a22).lerp(col(0x556b2c),h1(i,4)).multiplyScalar(.75)),true);
+  for(let k=0;k<PKG.isl.length;k++){const s=.85+.3*h1(k,1);I.bend.push({p:at[k],t:[0,0],v:[0,0],pm:[0,0],cd:0,a:h1(k,2)*Math.PI*2,s:[s,s*(.9+.2*h1(k,3)),s]})}}
  /* staff rows: worn white stall lines (north, south, west row), cars from the baked file */
  {const o=soup(),w=col(0xcfcabd),z0=AZ+DB+.4,L=[],xw=-(AX+DB+.4);for(const sz of[-1,1]){for(let k=0;k<39;k++)L.push([-66.3+k*RW,sz*(z0+RD/2),0,RD]);L.push([0,sz*(z0+RD),Math.PI/2,38*RW])}
   for(let k=0;k<25;k++){const z=-40+k*RW;if(z>WG[0]-5&&z<WG[1]+3)continue;L.push([xw-RD/2,z,Math.PI/2,RD])}
@@ -1802,6 +1816,22 @@ const RAIN=(()=>{if(!HQ)return null;const N=2400,pos=new Float32Array(N*6),sd=ne
 function pkSet(n){const Z=NFX.pz;if(!Z)return;for(const m of Z.lm)m.emissiveIntensity=n?3.2:0;if(Z.fl)Z.fl.emissiveIntensity=n?3.2:0;for(const[m,a,b]of Z.win)m.emissiveIntensity=n?a:b;for(const me of Z.nt)me.visible=n;for(const l of Z.li)l.intensity=n?l.userData.i:0;if(Z.band)Z.band.visible=n;if(Z.clad)Z.clad.color.setRGB(n?.36:.82,n?.38:.84,n?.43:.86)}
 function pkTick(dt){const Z=NFX.pz;if(!Z||!dt)return;Z.t+=dt;const R=()=>(Z.rs=(Math.imul(Z.rs,1664525)+1013904223)>>>0)/4294967296;Z.bea.forEach((m,i)=>{const k=.5+.5*Math.sin(Z.t*Math.PI*2/2.4+i*2.1);m.emissiveIntensity=(.35+1.6*k*k)*(NIGHT?1:.45)});
  if(Z.fl&&NIGHT){Z.ft-=dt;if(Z.ft<=0){Z.fo=Z.fo>.9&&R()<.6?.35:1;Z.ft=Z.fo<.9?.04+R()*.08:1.5+R()*3.5}Z.fl.emissiveIntensity=3.2*Z.fo}if(Z.red)Z.red.emissiveIntensity=(NIGHT?2.5:.9)*((Z.t%2)<.9?1:.15)}
+/* car park islands: a car on an island lays the grass tufts down and crushes the hedge blocks under it (leaves fly, the car slows a little); a car rushing into the island's tree bends it along the hit, it springs back but keeps a lean, the car loses part of its speed (same as ParkingZone._island_hit in Godot) */
+function pkIsl(c){const Z=NFX.pz,I=Z&&Z.isl;if(!I||!I.bend.length)return;let near=-1;PKG.isl.forEach(([x,z],k)=>{if(Math.abs(c.x-x)<5.5&&Math.abs(c.z-z)<9)near=k});if(near<0||c.y>1.6)return;
+ const sh=Math.sin(c.h),ch=Math.cos(c.h),hl=c.L/2,hw=c.W/2,sp=Math.hypot(c.vx,c.vz),fx=sh,fz=ch,sx=ch,sz=-sh;
+ I.hed.forEach((h,k)=>{if(h.i!==near||h.h<.25)return;const dx=h.x-c.x,dz=h.z-c.z;if(Math.abs(dx)>h.hx+Math.abs(fx)*hl+Math.abs(sx)*hw||Math.abs(dz)>h.hz+Math.abs(fz)*hl+Math.abs(sz)*hw)return;
+  if(Math.abs(dx*fx+dz*fz)>hl+Math.abs(fx)*h.hx+Math.abs(fz)*h.hz||Math.abs(dx*sx+dz*sz)>hw+Math.abs(sx)*h.hx+Math.abs(sz)*h.hz)return;
+  h.h=.2;I.hedX(k);c.vx*=.88;c.vz*=.88;for(let i=0;i<18;i++)PSY.mud.emit(h.x+rnd(-.6,.6),.6,h.z+rnd(-1,1),c.vx*.3+rnd(-2,2),rnd(1,3.5),c.vz*.3+rnd(-2,2),rnd(.8,1.6),rnd(.05,.11),0,.24,.36,.14,1,6)});
+ I.tuf.forEach((t,k)=>{if(t.f||t.i!==near)return;const dx=t.x-c.x,dz=t.z-c.z;if(Math.abs(dx*fx+dz*fz)<hl+.1&&Math.abs(dx*sx+dz*sz)<hw+.1){t.f=true;I.tufX(k)}});
+ const q=I.bend[near],dx=q.p[0]-c.x,dz=q.p[2]-c.z;
+ if(q.cd<=0&&sp>1.5&&Math.abs(dx*fx+dz*fz)<hl+.35&&Math.abs(dx*sx+dz*sz)<hw+.35){const ux=c.vx/sp,uz=c.vz/sp,k=Math.min(4.5,sp*.4);q.v[0]+=ux*k;q.v[1]+=uz*k;const m=Math.min(.14,sp*.014);q.pm[0]+=ux*m;q.pm[1]+=uz*m;const l=Math.hypot(q.pm[0],q.pm[1]);if(l>.45){q.pm[0]*=.45/l;q.pm[1]*=.45/l}q.cd=.6;c.vx*=.8;c.vz*=.8;
+  propSnd(true,q.p[0],q.p[2],Math.min(sp*.5,8));for(let i=0;i<26;i++)PSY.mud.emit(q.p[0]+rnd(-1.5,1.5),rnd(3,5),q.p[2]+rnd(-1.5,1.5),ux*sp*.3+rnd(-1.5,1.5),rnd(-.5,1.5),uz*sp*.3+rnd(-1.5,1.5),rnd(1.2,2.4),rnd(.05,.1),0,.26,.38,.15,1,3)}}
+function pkIslStep(dt){const Z=NFX.pz,I=Z&&Z.isl;if(!I||!I.bend.length)return;const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Qy=new THREE.Quaternion(),A=new THREE.Vector3(),P=new THREE.Vector3(),S=new THREE.Vector3();let up=false;
+ I.bend.forEach((q,k)=>{q.cd=Math.max(0,q.cd-dt);const t=q.t,v=q.v;if(Math.abs(t[0]-q.pm[0])<1e-5&&Math.abs(t[1]-q.pm[1])<1e-5&&v[0]*v[0]+v[1]*v[1]<1e-6)return;
+  for(const i of[0,1]){v[i]+=(-(t[i]-q.pm[i])*40-v[i]*5)*dt;t[i]+=v[i]*dt}const a=Math.hypot(t[0],t[1]);if(a>1.1){t[0]*=1.1/a;t[1]*=1.1/a}
+  const aa=Math.min(a,1.1);if(aa>1e-4)Q.setFromAxisAngle(A.set(t[1]/a,0,-t[0]/a),aa);else Q.identity();P.set(q.p[0],q.p[1],q.p[2]);
+  M.compose(P,Q,S.set(1,1,1));I.trkIM.setMatrixAt(k,M);Qy.setFromAxisAngle(UPV,q.a);M.compose(P,Q.clone().multiply(Qy),S.set(q.s[0],q.s[1],q.s[2]));I.crnIM.setMatrixAt(k,M);up=true});
+ if(up){I.trkIM.instanceMatrix.needsUpdate=true;I.crnIM.instanceMatrix.needsUpdate=true}}
 function cnTick(dt){const c=NFX.cn;if(!c||!dt||!NIGHT)return;c.t+=dt;if(c.sw){c.sw.rotation.z=Math.sin(c.t*.85)*.055;c.sw.rotation.x=Math.sin(c.t*.61+1.3)*.035}
  c.tubeT-=dt;if(c.tubeT<0){c.tm.emissiveIntensity=.4;if(c.tubeT<-.12){c.tm.emissiveIntensity=3;c.tubeT=c.rr(6,14)}}
  {const mx=HQ?6:QS.li>=1?4:2,cand=[];for(const k of cars){if(!k.alive||!k.beams||!k.lights.some(l=>l.front&&!l.off))continue;cand.push([Math.hypot(k.x-camera.position.x,k.z-camera.position.z),k])}cand.sort((a,b)=>a[0]-b[0]);const H=GU.uHL.value,D=GU.uHD.value;let n=0;for(;n<cand.length&&n<mx;n++){const k=cand[n][1],y=k.hlY||k.T.ride+.35,z=k.hlZ||k.T.L*.5;_v1.set(0,y,z);k.tilt.localToWorld(_v1);H[n].set(_v1.x,_v1.y,_v1.z,1);_v2.set(0,0,1).transformDirection(k.tilt.matrixWorld);D[n].set(_v2.x,_v2.y,_v2.z,0)}GU.uHn.value=n}
@@ -3672,7 +3702,7 @@ function phys(dt){simT+=dt;if(state==='play')matchT+=dt;
  for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const P=cars[i],Q=cars[j];if(P.remote&&Q.remote)continue;const R=P.remote?P:Q.remote?Q:null;if(R){const k=[R.x,R.z,R.vx,R.vz,R.w];collide(P,Q);R.x=k[0];R.z=k[1];R.vx=k[2];R.vz=k[3];R.w=k[4]}else collide(P,Q)}
  for(const c of cars){if(c.remote)continue;walls(c);pillars(c)}
  if(mode==='nawak')nwStep(dt);
- for(const c of cars)propHit(c);if(BARN){for(const c of cars)BARN.hit(c);BARN.step(H)}if(SHELT){for(const c of cars)SHELT.hit(c);SHELT.step(H)}if(CORNF)for(const c of cars)CORNF.hit(c);propStep(dt);
+ for(const c of cars)propHit(c);if(BARN){for(const c of cars)BARN.hit(c);BARN.step(H)}if(SHELT){for(const c of cars)SHELT.hit(c);SHELT.step(H)}if(A6){for(const c of cars)pkIsl(c);pkIslStep(H)}if(CORNF)for(const c of cars)CORNF.hit(c);propStep(dt);
  stampAcc+=dt;if(stampAcc>=1/30){stampAcc=0;stamp()}
  rules()}
 
@@ -4304,7 +4334,7 @@ profUI();{const bk=store.get('back',null);store.set('back',null);goSc(!ADMIN&&!P
 function ldDone(){if(!LDT.on)return;const epoch=ldEpoch,t0=performance.now(),f=()=>{if(epoch!==ldEpoch)return;if(LDT.d<LDT.n&&performance.now()-t0<25000){setTimeout(f,100);return}
  try{const U=sky.material.uniforms;for(const t of[CONT,RIPT,FXT,PBR.A,PBR.N,U.tSD.value,U.tSN.value,...(window.CARTX||[])])if(t&&t.image)renderer.initTexture(t);renderer.render(scene,camera)}catch(e){console.warn(e)}LDT.p=1;LDT.d=LDT.n;$('ldF').style.width='100%';$('ldP').textContent='Prêt';ldFade(epoch,250)};f()}
 preload().catch(e=>{console.error(e);go.disabled=false;go.textContent="Entrer dans l'arène"}).then(ldDone);
-window.__derby={SKN,rutAt,nwUse,CROWDU,cheer,WX,wxStart,setTod,setDiff,get renderer(){return renderer},get dpr(){return dpr},get PROPS(){return PROPS},resetProps,hgt,STATS,newMatch,get state(){return state},set state(v){state=v},get cars(){return cars},get player(){return player},startGame,phys,tch,Car,get NW(){return NW},PSY,get AU(){return AU},sky,get count(){return count},get simT(){return simT},setK(a,b){TIPK=a;TRIPK=b},mkLiv,DBG,clearMatch};
+window.__derby={SKN,rutAt,nwUse,CROWDU,cheer,WX,wxStart,setTod,setDiff,get renderer(){return renderer},get dpr(){return dpr},get PROPS(){return PROPS},resetProps,hgt,STATS,newMatch,get state(){return state},set state(v){state=v},get cars(){return cars},get player(){return player},startGame,phys,tch,Car,get NW(){return NW},get PZ(){return NFX.pz},PSY,get AU(){return AU},sky,get count(){return count},get simT(){return simT},setK(a,b){TIPK=a;TRIPK=b},mkLiv,DBG,clearMatch};
 }
 
 if(window.THREE){try{main()}catch(e){console.error(e);$('go').textContent='Erreur : '+e.message}}else $('go').textContent='Moteur 3D indisponible, recharge la page';

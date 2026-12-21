@@ -16,8 +16,8 @@ Arènes (numéro ARN du jeu web) :
     3 dome       arène couverte, terre battue, virage relevé raide
     4 (stade_xl, supprimé : le numéro reste réservé)
     5 casse      casse auto : terre battue, talus bas, buttes (les piles d'épaves sont posées par le jeu)
-    6 parking    parking de zone industrielle : enrobé entièrement plat (ni rampe, ni bosse, ni niveau
-                 surélevé) ; îlots plantés, bordures et décor posés par le jeu
+    6 parking    parking de zone industrielle : enrobé plat (ni rampe, ni bosse, ni niveau surélevé) ; seuls
+                 les îlots plantés sont relevés de 0,18 m (bordure franchissable, pelouse) ; décor posé par le jeu
     7 city       quartier de ville (tools/city_plan.py) : place pavée, boulevard, rues et trottoirs, îlots bâtis
     8 mais       champ de maïs : le Stade agrandi de 26 %, sans virage relevé, terre labourée
                  sous les zones de maïs (le maïs lui-même est planté par le jeu)
@@ -300,8 +300,18 @@ class ArenaDef:
         ramp = np.where(u < 0, smooth(-7, 0, u), 1 - smooth(0, 2.4, u))
         return np.where(lat > 0, lat * ramp, 0)
 
+    def isl_h(self, x, z):
+        """Parking : îlots plantés relevés de 0,18 m, bordure franchissable sur 0,3 m. Mêmes valeurs que ISL,
+        IHX, IHZ, IR de scripts/arena/parking_zone.gd et islH de docs/index.html."""
+        d = np.full_like(x, 1e9)
+        for cx, cz in ((-51.7, -18.5), (-15.3, -18.5), (15.3, -18.5), (51.7, -18.5), (-51.7, 18.5), (-15.3, 18.5), (15.3, 18.5), (51.7, 18.5)):
+            qx = np.abs(x - cx) - (1.3 - 1.0)
+            qz = np.abs(z - cz) - (5.6 - 1.0)
+            d = np.minimum(d, np.hypot(np.maximum(qx, 0), np.maximum(qz, 0)) + np.minimum(np.maximum(qx, qz), 0) - 1.0)
+        return .18 * np.clip((.1 - d) / .3, 0, 1)
+
     def skate_fn(self, x, z):
-        h = np.zeros_like(x)
+        h = self.isl_h(x, z) if self.A6 else np.zeros_like(x)
         for B in self.BRIDGES:
             a, b = (x - B['o'], z - B['c']) if B['ax'] == 'x' else (z - B['o'], x - B['c'])
             aa = np.abs(a)

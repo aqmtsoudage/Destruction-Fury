@@ -3,8 +3,9 @@ extends Node3D
 ## Parking « Fermeture de zone » : le parking d'une zone d'activités à la fin du service, où un derby s'est
 ## installé derrière ses barrières. Construit par ArenaDecor pour l'arène Parking (jour et nuit).
 ## - Dans l'enceinte : enrobé plat (tools/gen_arenas.py), allées et places peintes (tools/gen_ground.py),
-##   huit îlots plantés en bout de rangée (bordure haute, haie taillée, un arbre, quatre lampadaires).
-##   Leurs collisions et les obstacles de l'IA sont posés par Arena (_build_islands) avec ISL, IHX, IHZ.
+##   huit îlots plantés en bout de rangée, franchissables : relief de 0,18 m dans le terrain, bordure, pelouse
+##   aux touffes d'herbe et deux blocs de haie qu'on écrase, un arbre qui plie quand on fonce dessus
+##   (_island_hit) ; seuls les poteaux des quatre lampadaires d'îlot sont solides (Arena._build_islands).
 ## - Derrière la barrière, hors d'atteinte : trottoir du public (ArenaDecor), rangées du personnel avec leurs
 ##   voitures garées (carrosseries du jeu simplifiées par tools/gen_parking_cars.py, sans physique),
 ##   allée de service, bandes plantées avec arbres et lampadaires, clôture rigide de la zone.
@@ -18,14 +19,13 @@ extends Node3D
 
 ## Échelle des voitures garées : celle des voitures du jeu (Car, × 1,38), pour qu'elles tiennent côte à côte.
 const S := 1.38
-## Îlots plantés de l'enceinte : centres [x, z], demi-largeurs IHX (x) et IHZ (z), arrondi IR, hauteur de
-## collision IH (bordure 0,22 m et haie jusqu'à 0,95 m : l'îlot se lit comme un obstacle plein).
+## Îlots plantés de l'enceinte : centres [x, z], demi-largeurs IHX (x) et IHZ (z), arrondi IR (mêmes valeurs que
+## isl_h de tools/gen_arenas.py et PKG de docs/index.html).
 const ISL := [[-51.7, -18.5], [-15.3, -18.5], [15.3, -18.5], [51.7, -18.5],
 	[-51.7, 18.5], [-15.3, 18.5], [15.3, 18.5], [51.7, 18.5]]
 const IHX := 1.3
 const IHZ := 5.6
 const IR := 1.0
-const IH := 1.05
 ## Carcasses de voitures brûlées sur les places de l'enceinte, obstacles fixes (collision et IA : Arena._build_islands) :
 ## [modèle, x, z, lacet, demi-largeur, demi-longueur, roulis, tangage]. Places des doubles rangées, loin des départs.
 const WRECKS := [["wg", 28.55, 15.7, 0.03, 1.15, 3.2, 0.03, -0.04], ["ht", -48.35, 21.3, PI - 0.04, 1.16, 2.8, -0.04, 0.03],
@@ -69,6 +69,15 @@ var _sky_band: MeshInstance3D
 var _red_mat: StandardMaterial3D
 var _clad: StandardMaterial3D
 var _night := false
+## Îlots franchissables : blocs de haie et touffes d'herbe qu'on écrase, arbres d'îlot qui plient au choc.
+var _hedges: Array = []           # {"i": îlot, "x", "z", "hx", "hz", "h", "h0", "col"}
+var _tufts: Array = []            # {"i": îlot, "x", "z", "a", "s", "f": écrasée}
+var _bend: Array = []             # arbres d'îlot : {"p": pied, "t": inclinaison, "v": vitesse, "perm": pli gardé, "cd"}
+var _hedge_mm: MultiMesh
+var _tuft_mm: MultiMesh
+var _trunk_mm: MultiMesh
+var _crown_mm: MultiMesh
+var _crown_b: Array[Basis] = []
 var _t := 0.0
 var _flick_t := 0.0
 var _flick_on := 1.0
@@ -83,6 +92,15 @@ func _init(p_decor: ArenaDecor) -> void:
 	for h in HANGARS:
 		decor._occ.append([h[0], h[1], h[2] * 0.5 + 6.0, h[3] * 0.5 + 6.0])
 	decor._occ.append([CHIMNEY.x, CHIMNEY.y, 6.0, 6.0])
+
+
+## Pieds des lampadaires des quatre îlots intérieurs (bout tourné vers l'allée centrale) : [x, z].
+static func island_lamps() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for c in ISL:
+		if absf(c[0]) < 20.0:
+			out.append(Vector2(c[0], c[1] - signf(c[1]) * (IHZ - 0.7)))
+	return out
 
 
 ## Distance signée (négative dedans) au plus proche des îlots plantés de l'enceinte.
@@ -125,6 +143,110 @@ func _process(dt: float) -> void:
 		_flick_mat.emission_energy_multiplier = 3.2 * _flick_on
 	if _red_mat:
 		_red_mat.emission_energy_multiplier = (2.5 if _night else 0.9) * (1.0 if fmod(_t, 2.0) < 0.9 else 0.15)
+
+
+## Îlots franchissables : une voiture qui passe sur un îlot couche les touffes d'herbe et écrase les blocs de
+## haie sous elle (feuilles qui volent, voiture un peu freinée) ; foncer dans l'arbre le fait plier dans le sens
+## du choc, il revient en oscillant mais garde un pli, la voiture perd une partie de sa vitesse. Même règle que
+## pkIsl dans docs/index.html.
+func _physics_process(dt: float) -> void:
+	var m := decor.arena.get_parent()
+	var cs: Variant = m.get("cars") if m else null
+	if cs is Array:
+		for c in cs:
+			if is_instance_valid(c) and c is Car:
+				_island_hit(c as Car)
+	for k in _bend.size():
+		var q: Dictionary = _bend[k]
+		q["cd"] = maxf(0.0, float(q["cd"]) - dt)
+		var t: Vector2 = q["t"]
+		var v: Vector2 = q["v"]
+		if t.is_equal_approx(q["perm"]) and v.length_squared() < 1e-6:
+			continue
+		v += (-(t - (q["perm"] as Vector2)) * 40.0 - v * 5.0) * dt
+		t += v * dt
+		if t.length() > 1.1:
+			t = t.normalized() * 1.1
+		q["t"] = t
+		q["v"] = v
+		var b := _tilt(t)
+		_trunk_mm.set_instance_transform(k, Transform3D(b, q["p"]))
+		_crown_mm.set_instance_transform(k, Transform3D(b * _crown_b[k], q["p"]))
+
+
+## Base inclinée de l'angle |t| vers la direction t (x, z).
+static func _tilt(t: Vector2) -> Basis:
+	var a := t.length()
+	if a < 1e-4:
+		return Basis()
+	return Basis(Vector3(t.y, 0.0, -t.x) / a, a)
+
+
+func _island_hit(car: Car) -> void:
+	var p := car.global_position
+	var near := -1
+	for k in ISL.size():
+		if absf(p.x - float(ISL[k][0])) < 5.5 and absf(p.z - float(ISL[k][1])) < 9.0:
+			near = k
+	if near < 0 or p.y > 1.6:
+		return
+	var ty: Dictionary = VehicleTypes.TYPES[car.type_id]
+	var hl: float = float(ty["L"]) * 0.5
+	var hw: float = float(ty["W"]) * 0.5
+	var fwd := car.global_basis.z
+	fwd.y = 0.0
+	if fwd.length_squared() < 1e-4:
+		return
+	fwd = fwd.normalized()
+	var side := Vector3(fwd.z, 0.0, -fwd.x)
+	var v := car.linear_velocity
+	var vh := Vector3(v.x, 0.0, v.z)
+	var sp := vh.length()
+	# Haies : rectangle du bloc contre le rectangle de la voiture (axes séparateurs, comme ArenaBarn).
+	for hd in _hedges:
+		if int(hd["i"]) != near or float(hd["h"]) < 0.25:
+			continue
+		var d := Vector3(float(hd["x"]) - p.x, 0.0, float(hd["z"]) - p.z)
+		var ex: float = hd["hx"]
+		var ez: float = hd["hz"]
+		if absf(d.x) > ex + absf(fwd.x) * hl + absf(side.x) * hw or absf(d.z) > ez + absf(fwd.z) * hl + absf(side.z) * hw:
+			continue
+		if absf(d.dot(fwd)) > hl + absf(fwd.x) * ex + absf(fwd.z) * ez or absf(d.dot(side)) > hw + absf(side.x) * ex + absf(side.z) * ez:
+			continue
+		hd["h"] = 0.2
+		_hedge_mm.set_instance_transform(_hedges.find(hd), _hedge_xf(hd))
+		car.linear_velocity = Vector3(v.x * 0.88, v.y, v.z * 0.88)
+		if Fx.inst:
+			for k in 18:
+				Fx.inst.mud.emit(Vector3(hd["x"], 0.6, hd["z"]) + Vector3(randf_range(-0.6, 0.6), 0.0, randf_range(-1.0, 1.0)),
+					Vector3(v.x * 0.3 + randf_range(-2.0, 2.0), randf_range(1.0, 3.5), v.z * 0.3 + randf_range(-2.0, 2.0)),
+					randf_range(0.8, 1.6), randf_range(0.05, 0.11), 0.0, Color(0.24, 0.36, 0.14, 1.0), 6.0)
+	# Touffes sous la voiture : couchées pour le reste du match.
+	for i in _tufts.size():
+		var t: Dictionary = _tufts[i]
+		if t["f"] or int(t["i"]) != near:
+			continue
+		var d := Vector3(float(t["x"]) - p.x, 0.0, float(t["z"]) - p.z)
+		if absf(d.dot(fwd)) < hl + 0.1 and absf(d.dot(side)) < hw + 0.1:
+			t["f"] = true
+			_tuft_mm.set_instance_transform(i, _tuft_xf(t))
+	# Arbre : il plie dans le sens du choc.
+	var q: Dictionary = _bend[near]
+	var tp: Vector3 = q["p"]
+	var dt := Vector3(tp.x - p.x, 0.0, tp.z - p.z)
+	if float(q["cd"]) <= 0.0 and sp > 1.5 and absf(dt.dot(fwd)) < hl + 0.35 and absf(dt.dot(side)) < hw + 0.35:
+		var dir := Vector2(vh.x, vh.z) / sp
+		q["v"] = (q["v"] as Vector2) + dir * minf(4.5, sp * 0.4)
+		var pm: Vector2 = (q["perm"] as Vector2) + dir * minf(0.14, sp * 0.014)
+		q["perm"] = pm.limit_length(0.45)
+		q["cd"] = 0.6
+		car.linear_velocity = Vector3(v.x * 0.8, v.y, v.z * 0.8)
+		Sound.crash(minf(sp * 0.5, 8.0), tp + Vector3(0.0, 1.0, 0.0), false)
+		if Fx.inst:
+			for k in 26:
+				Fx.inst.mud.emit(tp + Vector3(randf_range(-1.5, 1.5), randf_range(3.0, 5.0), randf_range(-1.5, 1.5)),
+					Vector3(dir.x * sp * 0.3 + randf_range(-1.5, 1.5), randf_range(-0.5, 1.5), dir.y * sp * 0.3 + randf_range(-1.5, 1.5)),
+					randf_range(1.2, 2.4), randf_range(0.05, 0.1), 0.0, Color(0.26, 0.38, 0.15, 1.0), 3.0)
 
 
 func set_night(on: bool) -> void:
@@ -344,26 +466,58 @@ func _ring(a: Vector2, b: Vector2, y: float, m: Material) -> void:
 func _build_islands() -> void:
 	var kerb: Array = []
 	var top: Array = []
-	var hedge: Array = []
 	var kc := ArenaDecor.srgb(0x9c978b)
-	var soil := ArenaDecor.srgb(0x3a3024)
-	for c in ISL:
+	var lawn := ArenaDecor.srgb(0x46602e)
+	var tl: Array = []
+	var tc: Array = []
+	for ii in ISL.size():
+		var c: Array = ISL[ii]
 		var cx: float = c[0]
 		var cz: float = c[1]
+		var sg := signf(cz)
 		_kerb_tris(cx, cz, kc, kerb)
-		_box_tris(Vector3(cx, 0.17, cz), Vector3(2.0 * IHX - 0.4, 0.04, 2.0 * IHZ - 0.4), 0.0, soil, top)
-		# Haie taillée, un peu irrégulière : trois blocs, plus bas devant la lampe.
-		for k in 3:
-			var hz := (IHZ - 0.9) * 2.0 / 3.0
-			var z := cz - (IHZ - 0.9) + hz * (k + 0.5)
-			var h := 0.62 + 0.16 * h1(cx + k, cz)
-			var tone := ArenaDecor.srgb(0x3e5a2c).lerp(ArenaDecor.srgb(0x58723a), h1(cz + k, cx))
-			_box_tris(Vector3(cx, 0.19 + h * 0.5, z), Vector3(2.0 * IHX - 0.75, h, hz - 0.18), 0.0, tone, hedge)
+		_box_tris(Vector3(cx, 0.17, cz), Vector3(2.0 * IHX - 0.3, 0.04, 2.0 * IHZ - 0.3), 0.0, lawn, top)
+		# Deux blocs de haie taillée au milieu de l'îlot (écrasables) : [x, z, demi-longueur z, hauteur].
+		for k in 2:
+			var z0: float = cz + sg * [-2.7, -0.1][k]
+			var h := 0.6 + 0.14 * h1(cx + k, cz)
+			_hedges.append({"i": ii, "x": cx, "z": z0, "hz": 1.15, "hx": IHX - 0.42, "h": h, "h0": h,
+				"col": ArenaDecor.srgb(0x3e5a2c).lerp(ArenaDecor.srgb(0x58723a), h1(cz + k, cx))})
+		# Touffes d'herbe sur la pelouse (écrasables), hors des haies et du pied de l'arbre et de la lampe.
+		var s := -IHZ + 0.55
+		while s < IHZ - 0.5:
+			var zz := cz + sg * s
+			var in_h := (s > -3.85 and s < -1.55) or (s > -1.25 and s < 1.05) or absf(s - (IHZ - 1.6)) < 0.45 or absf(s + (IHZ - 0.7)) < 0.35
+			if not in_h:
+				for q in 5:
+					var xx := cx - 0.84 + q * 0.42 + (h1(s * 7.0 + q, cx) - 0.5) * 0.2
+					var zj := zz + (h1(q, s * 5.0 + cz) - 0.5) * 0.2
+					_tufts.append({"i": ii, "x": xx, "z": zj, "a": h1(xx, zj) * TAU, "s": 0.8 + 0.5 * h1(zj, xx), "f": false})
+					tc.append(ArenaDecor.srgb(0x4f6e2e).lerp(ArenaDecor.srgb(0x7a8c3a), h1(xx * 3.0, zj * 3.0)))
+			s += 0.45
 	var km := ArenaDecor.grime(0xffffff, 0.9, 1.4, 0.4, 0.8, false, true)
 	_mesh_node(ArenaDecor._flat_mesh(kerb), km, decor.hq)
 	_mesh_node(ArenaDecor._flat_mesh(top), ArenaDecor.grime(0xffffff, 1.0, 1.2, 0.5, 0.0, false, true))
+	# Haies : un cube par bloc (MultiMesh), hauteur et couleur par instance.
+	var cube: Array = []
+	_box_tris(Vector3(0, 0.5, 0), Vector3.ONE, 0.0, Color.WHITE, cube)
 	var hm := ArenaDecor.grime(0xffffff, 1.0, 3.0, 0.55, 0.0, false, true)
-	_mesh_node(ArenaDecor._flat_mesh(hedge), hm, decor.hq)
+	for hd in _hedges:
+		tl.append(_hedge_xf(hd))
+	_hedge_mm = _multi(ArenaDecor._flat_mesh(cube), hm, tl, _hedges.map(func(hd: Dictionary) -> Color: return hd["col"]), decor.hq).multimesh
+	# Touffes : trois brins croisés, couleur par instance.
+	var bl: Array = []
+	for k in 3:
+		var a := k * PI / 3.0
+		var d := Vector3(cos(a), 0, sin(a)) * 0.09
+		bl.append([-d, d, Vector3(d.x * 0.2, 0.24, d.z * 0.2), Color.WHITE])
+		bl.append([d, -d, Vector3(d.x * 0.2, 0.24, d.z * 0.2), Color.WHITE])
+	var txf: Array = []
+	for t in _tufts:
+		txf.append(_tuft_xf(t))
+	var gm := _detail_mat(true)
+	gm.roughness = 0.95
+	_tuft_mm = _multi(ArenaDecor._flat_mesh(bl), gm, txf, tc).multimesh
 	# Un arbre par îlot, au bout opposé à l'allée centrale ; quelques arbres sur les bandes plantées.
 	var trees: Array = []
 	for c in ISL:
@@ -374,6 +528,21 @@ func _build_islands() -> void:
 	for z in [-48.0, -28.0, 28.0, 48.0]:
 		trees.append(Vector3(-(XF - 2.0), 0.16, z))
 	_build_trees(trees)
+	for k in ISL.size():
+		_bend.append({"p": trees[k], "t": Vector2.ZERO, "v": Vector2.ZERO, "perm": Vector2.ZERO, "cd": 0.0})
+
+
+func _hedge_xf(hd: Dictionary) -> Transform3D:
+	var h: float = hd["h"]
+	var w := 1.0 + (float(hd["h0"]) - h) * 0.35         # écrasée, elle s'étale un peu
+	return Transform3D(Basis.from_scale(Vector3(2.0 * float(hd["hx"]) * w, h, 2.0 * float(hd["hz"]))), Vector3(hd["x"], 0.19, hd["z"]))
+
+
+func _tuft_xf(t: Dictionary) -> Transform3D:
+	var sc: float = t["s"]
+	if t["f"]:
+		return Transform3D(Basis(Vector3.UP, t["a"]) * Basis.from_scale(Vector3(sc * 1.5, 0.18, sc * 1.5)), Vector3(t["x"], 0.195, t["z"]))
+	return Transform3D(Basis(Vector3.UP, t["a"]).scaled(Vector3(sc, sc, sc)), Vector3(t["x"], 0.19, t["z"]))
 
 
 ## Bordure haute d'un îlot : anneau de 0,24 m de large et 0,22 m de haut qui suit le rectangle arrondi
@@ -417,7 +586,7 @@ func _build_trees(at: Array) -> void:
 	# Feuillus : tronc et houppier de trois boules à facettes (couleur de l'instance), qui ondulent en High.
 	var trunk: Array = []
 	ArenaDecor._cyl_tris(0.14, 0.2, 3.2, 7, Transform3D(Basis(), Vector3(0, 1.6, 0)), ArenaDecor.srgb(0x3b3026), trunk)
-	_multi(ArenaDecor._flat_mesh(trunk), _detail_mat(), at.map(func(p: Vector3) -> Transform3D: return Transform3D(Basis(), p)), [], decor.hq)
+	_trunk_mm = _multi(ArenaDecor._flat_mesh(trunk), _detail_mat(), at.map(func(p: Vector3) -> Transform3D: return Transform3D(Basis(), p)), [], decor.hq).multimesh
 	var crown := SurfaceTool.new()
 	crown.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var blobs := [[Vector3(0, 4.3, 0), 2.1], [Vector3(0.9, 3.7, 0.5), 1.6], [Vector3(-0.8, 3.9, -0.6), 1.5]]
@@ -438,9 +607,11 @@ func _build_trees(at: Array) -> void:
 	for i in at.size():
 		var p: Vector3 = at[i]
 		var s := 0.85 + 0.3 * h1(i, 1.0)
-		xf.append(Transform3D(Basis(Vector3.UP, h1(i, 2.0) * TAU).scaled(Vector3(s, s * (0.9 + 0.2 * h1(i, 3.0)), s)), p))
+		var cb := Basis(Vector3.UP, h1(i, 2.0) * TAU).scaled(Vector3(s, s * (0.9 + 0.2 * h1(i, 3.0)), s))
+		_crown_b.append(cb)
+		xf.append(Transform3D(cb, p))
 		cols.append(ArenaDecor.srgb(0x2f4a22).lerp(ArenaDecor.srgb(0x556b2c), h1(i, 4.0)))
-	_multi(crown.commit(), cm, xf, cols, decor.hq)
+	_crown_mm = _multi(crown.commit(), cm, xf, cols, decor.hq).multimesh
 
 
 # ---------------------------------------------------------------- rangées du personnel

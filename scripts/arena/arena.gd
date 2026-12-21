@@ -679,21 +679,22 @@ func _build_bridges() -> void:
 				body.add_child(cs)
 
 
-## Parking : îlots plantés de l'enceinte (ParkingZone.ISL) et carcasses brûlées (WRECKS), une boîte de collision chacun ; îlot haut comme la
-## haie (le dessin, bordure, haie et arbre, est dans ParkingZone) ; quatre obstacles de l'IA le long de chacun.
+## Parking : obstacles solides de l'enceinte. Les îlots plantés (ParkingZone.ISL) se franchissent : ils ne sont
+## qu'un relief de 0,18 m dans le terrain (tools/gen_arenas.py), la haie s'écrase et l'arbre plie (ParkingZone) ;
+## seuls les poteaux des quatre lampadaires d'îlot restent solides. Les carcasses brûlées (WRECKS) aussi.
 func _build_islands() -> void:
 	var body := StaticBody3D.new()
 	body.name = "Ilots"
 	add_child(body)
-	for c in ParkingZone.ISL:
+	for p in ParkingZone.island_lamps():
 		var cs := CollisionShape3D.new()
-		var shp := BoxShape3D.new()
-		shp.size = Vector3(2.0 * ParkingZone.IHX, ParkingZone.IH, 2.0 * ParkingZone.IHZ)
+		var shp := CylinderShape3D.new()
+		shp.radius = 0.16
+		shp.height = 7.6
 		cs.shape = shp
-		cs.position = Vector3(c[0], ParkingZone.IH * 0.5, c[1])
+		cs.position = Vector3(p.x, 3.8, p.y)
 		body.add_child(cs)
-		for k in [-4.2, -1.4, 1.4, 4.2]:
-			obstacles.append(Vector3(c[0], c[1] + k, 1.6))
+		obstacles.append(Vector3(p.x, p.y, 0.6))
 	# Carcasses brûlées (ParkingZone.WRECKS) : une boîte de 1,4 m de haut chacune, trois obstacles de l'IA.
 	for w in ParkingZone.WRECKS:
 		var cs := CollisionShape3D.new()

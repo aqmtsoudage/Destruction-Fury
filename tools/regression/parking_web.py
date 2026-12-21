@@ -60,7 +60,7 @@ with sync_playwright() as pp:
         page.screenshot(path=f'{prefix}_{name}.png'); print('CAPTURE', f'{prefix}_{name}.png', flush=True)
 
     for v in views:
-        if v in ('seq', 'partie') or v.startswith('choc'):
+        if v in ('seq', 'partie', 'traverse', 'arbre') or v.startswith('choc'):
             continue
         if v in ('poursuite', 'cockpit'):
             page.evaluate('__derby.DBG.cam=null')
@@ -85,6 +85,14 @@ with sync_playwright() as pp:
         r = page.evaluate("""x=>new Promise(res=>{const D=__derby,c=D.player;c.x=x;c.z=4;c.h=0;c.vx=0;c.vz=14;c.w=0;let zm=-1e9;const t0=performance.now();
           const f=()=>{zm=Math.max(zm,c.z);if(performance.now()-t0>1600){const fr=D.PROPS.filter(p=>!p.fix&&['srail','spost','sroof'].includes(p.k)).length;res({z_max:+zm.toFixed(2),liberes:fr,hp:+c.hp.toFixed(1)});return}requestAnimationFrame(f)};requestAnimationFrame(f)})""", x)
         print('CHOC', v, r, flush=True)
+        shot(v)
+    for v in ('traverse', 'arbre'):
+        if v not in views:
+            continue
+        page.evaluate('__derby.DBG.cam=null')
+        r = page.evaluate("""v=>new Promise(res=>{const D=__derby,c=D.player,hp0=c.hp;if(v==='traverse'){c.x=5;c.z=18.4;c.h=Math.PI/2;c.vx=14;c.vz=0}else{c.x=15.3;c.z=32;c.h=Math.PI;c.vx=0;c.vz=-14}c.w=0;let xm=-1e9,zm=1e9;const t0=D.simT;
+          const f=()=>{xm=Math.max(xm,c.x);zm=Math.min(zm,c.z);if(D.simT-t0>1.4){const I=D.PZ.isl,b=I.bend[6];res({x_max:+xm.toFixed(2),z_min:+zm.toFixed(2),pv:[+hp0.toFixed(1),+c.hp.toFixed(1)],touffes:I.tuf.filter(t=>t.f).length,haies:I.hed.filter(h=>h.h<.25).length,pli:+Math.hypot(b.t[0],b.t[1]).toFixed(2),pli_garde:+Math.hypot(b.pm[0],b.pm[1]).toFixed(2)});return}requestAnimationFrame(f)};requestAnimationFrame(f)})""", v)
+        print(v.upper(), r, flush=True)
         shot(v)
     if 'partie' in views:
         page.evaluate('__derby.DBG.cam=null')
