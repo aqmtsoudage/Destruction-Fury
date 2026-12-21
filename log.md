@@ -413,3 +413,100 @@ Claude Code · `claude/charming-rubin-53hq4w-feux` · base `fa0d441` · Godot un
   - `tools/damage_test/damage_test.tscn`, ids ht, cy, jp (Vulkan lavapipe, xvfb) : Low 18 captures sur 18, 0 `SCRIPT ERROR` ; xHigh arrêté au bout de 25 min (rendu logiciel trop lent) après 9 captures sur 18 (ht complet, cy en partie), 0 `SCRIPT ERROR`.
 - **Limites.** La séquence de combat réelle (où l'erreur était rare) n'a pas été rejouée ; pas de mesure de performance (une vérification de validité par feu et par `_push`, négligeable). Les entrées de `_lights` dont `mi` est libéré restent dans la liste jusqu'à la fin de la manche.
 - **Reprise.** Rien d'autre à faire sur ce point.
+
+## 21 décembre 2026 — Clairière · La première lumière
+
+Claude Code · `claude/laughing-bardeen-0cl6ry` · base [f044bd3](https://github.com/aqmtsoudage/Destruction-Fury/commit/f044bd3) · Web et Godot · Clairière de jour uniquement (la nuit et les autres arènes ne changent pas).
+
+- **Avant.** Clairière en plein jour : ciel « clear » commun, soleil haut (−53, 73, −36), hémisphère neutre. Forêt de 640 arbres répartis uniformément sur un anneau (tirage différent à chaque chargement sur le web, graine fixe dans Godot, éclaircie au hasard par Décors) : un mur continu, sans trouée. Piste en goudron sombre uniforme (gris 56), sans ornières ni poussière. Pas de trace humaine en dehors de la tour. Low gardait 256 arbres sur le web et environ 371 dans Godot.
+- **Lumière, Godot.** Dans [scripts/arena/weather.gd](scripts/arena/weather.gd) :
+  - `DAWN_SUN` (63,4 ; 18,8 ; 29,6) place le soleil à l'est-nord-est, à 15° au-dessus de la forêt.
+  - `dawn()` vaut vrai dans la Clairière de jour.
+  - `_sky_names` prend le ciel « dawn ».
+  - `_apply_time_of_day` règle la lumière de l'aube :
+    - soleil 0xffb46e, intensité 3,5 ;
+    - hémisphère 0x8fb0d8 / 0x3a3a2a, intensité 1,6 ;
+    - appoint froid 0x87a8e0 (0,7) venant du sud-ouest ;
+    - brouillard de 95 à 380 m ; exposition 1,6.
+  - `shade_k` active l'ombre lointaine du sol et suit les nuages dans `_process`.
+  - [scripts/arena/backdrop.gd](scripts/arena/backdrop.gd) : horizon « dawn » dans `SKIES`.
+- **Lumière, web.** Dans [docs/index.html](docs/index.html), `setTod` reprend les mêmes valeurs quand `DW` est vrai :
+  - hémisphère 0x7f9ec4 / 0x2a2a1c (0,9) ;
+  - soleil 3,5 et caméra d'ombre reculée (`SUNOFF`) ;
+  - brouillard 0x9eaec0 ; exposition 1,1.
+  - Le shader du ciel reçoit `uRot` et `uLift` : la photo `sky_day.jpg`, déjà dans le dépôt, est tournée pour que son soleil se pose sur la lumière.
+  - Les halos des projecteurs sont masqués à l'aube et leurs lampes réduites à 0,3.
+  - La météo pilote `GU.uShK`.
+- **Ciel Godot.** Dans [tools/gen_sky.py](tools/gen_sky.py), les fonctions `ldr_pano`, `dawn_haze` et `grade_ldr` et l'entrée « dawn » produisent `assets/textures/sky/dawn_{4k,2k,env}.jpg` (108, 38 et 17 Ko). Source : la même photo du dépôt, relevée de 7°, avec voile bleuté bas et teinte d'aube. Aucun HDRI téléchargé.
+- **Forêt en profondeur.** Le tirage de référence est `forest_layout` dans [tools/gen_arenas.py](tools/gen_arenas.py) ; il est repris par `ArenaDecor.forest_layout` et `_build_forest` dans [scripts/arena/arena_decor.gd](scripts/arena/arena_decor.gd), et par `forestLayout` sur le web. Tirages déterministes `fh`/`fn2`, identiques dans les trois langages.
+  - Bosquets et clairières sont dessinés par un bruit : 581 arbres possibles.
+  - Une trouée crédible est ouverte sur la ligne du soleil.
+  - Les arbres de lisière sont plus grands, avec collet de racines et disque de mousse.
+  - Rotations et proportions des feuillus sont variées.
+  - Le lointain tire vers 0x56687a, jusqu'à 42 % à AR+72 m.
+  - Le réglage Décors garde d'abord la lisière, puis un tirage stable : Low 337, Standard 459, High 581 arbres.
+- **Matières du sol.** Dans [tools/gen_ground.py](tools/gen_ground.py), `base` (A2) et la peinture du sol web sont identiques :
+  - goudron plus clair et poussiéreux par plaques ;
+  - ornières de terre tassée sur trois lignes de course (rayons 21, 47 et 60 × PS, `ruts`), avec bourrelets de poussière ;
+  - poussière sèche sur le haut des bosses ;
+  - herbe couchée sur 3 à 7 m le long du mur ;
+  - sol plus lisse et humide de rosée hors piste.
+  - `forest_shade` précalcule l'ombre des couronnes projetée le long du soleil (canal B de `clairiere_rt.webp`).
+  - [shaders/ground.gdshader](shaders/ground.gdshader) (`shade_k`, `shade_tint`) l'applique à partir de 52-66 m, au-delà des vraies ombres ; sur le web (`SHT`, `GSHD`), à 44-56 m.
+  - Les ornières ne sont que couleur, relief et rugosité : la surface physique et l'adhérence sont inchangées.
+- **Histoire et mouvement.** `ArenaDecor._build_dawn` et le bloc web équivalent ne placent rien dans la zone de conduite : tout est derrière la barrière (AR+1,3 m et au-delà) ou sur la tour, sans collision.
+  - Les additions :
+    - hautes herbes de lisière (`grass_tuft`, `ArenaGrass._tuft_mesh` devenue statique) ;
+    - cinq pneus debout et deux couchés, mangés par l'herbe ;
+    - un fanion délavé au sommet de la tour (`flag.gdshader`, onde déphasée) ;
+    - des rayons seulement dans la trouée, en 4 ou 5 billboards additifs ([shaders/dawn_ray.gdshader](shaders/dawn_ray.gdshader)) ;
+    - une brume basse entre les troncs, 5, 9 ou 14 nappes à phases propres ([shaders/dawn_mist.gdshader](shaders/dawn_mist.gdshader)).
+  - Dans [scripts/arena/arena.gd](scripts/arena/arena.gd), `_build_wall` et `_repaired` posent trois planches neuves (0xb08a5e) sur la barrière ; même règle sur le web.
+  - Poussière : `CarFx._dawn` ([scripts/vehicle/car_fx.gd](scripts/vehicle/car_fx.gd)) et l'émetteur web lèvent une poussière sèche, brève et légère au-dessus de 9 m/s.
+  - Pas d'audio.
+- **Bancs ajoutés.**
+  - [tools/regression/clairiere_shots.gd](tools/regression/clairiere_shots.gd) et [tools/regression/clairiere_shots_web.js](tools/regression/clairiere_shots_web.js).
+  - Scénario fixe : Clairière, huit voitures (x4), Classique, jour, temps clair, graine 4242, 1280 × 720.
+  - Quatre vues : départ, poursuite après 3 s, cockpit, virage pied au plancher pendant 4 s.
+  - Mesures : chargement, temps par image et à-coups (images de plus de deux fois la médiane).
+- **Passes de correction** après les premières captures :
+  - sol à contre-jour trop sombre : soleil déplacé vers l'est-nord-est, exposition relevée ;
+  - ombres bouchées : hémisphère Godot 1,6 et appoint 0,7 ;
+  - web délavé : exposition 1,5 → 1,1 ;
+  - brume trop blanche : teintes assombries, opacité 0,4 à 0,6 ;
+  - rosée et poussière des bosses trop fortes : valeurs réduites ;
+  - ornières peu lisibles : élargies ;
+  - mousse décalée de son arbre dans Godot : transformation corrigée.
+- **Tests exécutés.** Rendu logiciel uniquement : Godot 4.7.2 `--rendering-driver opengl3` (Compatibility, llvmpipe, Xvfb, `--fixed-fps 60`) et Chromium SwiftShader avec three.js r128. Avant (`f044bd3`) puis après, en séquence, dans le même scénario. Aucune erreur JavaScript ; aucune nouvelle erreur de script Godot.
+  - Low (q0), avant → après :
+    - Godot : chargement 127,4 → 113,0 s ; ligne droite, image moyenne 298,4 → 295,6 ms (p95 354,5 → 367,7) ; virage, moyenne 253,9 → 226,1 ms, à-coups 3 → 0 sur 240.
+    - Web : chargement 121,9 → 118,6 s ; ligne droite, moyenne 362,0 → 398,5 ms (p95 744,2 → 921,2) ; virage, moyenne 328,3 → 341,4 ms, à-coups 51 → 53 sur 240.
+  - Standard (q1), avant → après (la passe après a été relancée seule : la première avait atteint la limite de deux heures du lot) :
+    - Godot : chargement 1021,7 → 1006,8 s ; ligne droite, moyenne 3701,1 → 4018,3 ms (p95 4115,4 → 4604,1) ; virage 3234,5 → 3232,4 ms, à-coups 0 → 0 sur 240.
+    - Web : chargement 487,9 → 517,7 s ; ligne droite, moyenne 2068,0 → 2074,2 ms (p95 4114,8 → 4544,0) ; virage 2232,0 → 2441,2 ms, à-coups 45 → 16 sur 240.
+    - Les positions des voitures en virage diffèrent d'une passe à l'autre (IA et physique au pas variable), ce qui rend les écarts de virage approximatifs.
+  - Le coût visible en rendu logiciel est d'environ +10 % par image sur le web Low en ligne droite (+4 % en virage) et de +9 % sur Godot Standard en ligne droite. Il n'y a pas de hausse sur Godot Low, ni en virage sur Godot Standard.
+  - Écart non lié : `SCRIPT ERROR: Trying to cast a freed object` dans `CarDamage._push` (car_damage.gd:1012), avant comme après.
+  - `git diff --check` propre.
+- **Coût.**
+  - Godot : +8 appels de dessin (racines, mousse, herbes, pneus, mât, fanion, rayons, brume). Web : +8, plus une lecture de texture dans le shader du sol.
+  - Sol : +256 Ko au total (+244 Ko pour la couleur).
+  - Ciel Godot : +163 Ko, importé avec les réglages par défaut de Godot (non compressé en mémoire vidéo), alors que les ciels « clear » et « cloudy » ont des `.import` versionnés en compression VRAM. Règle AGENTS « pas de .import » respectée : à arbitrer.
+  - Web : masque d'ombre calculé au chargement (canvas 4 px/m, trois flous).
+- **Abandonné.**
+  - Capture High : délai dépassé en rendu logiciel. Standard sert de qualité haute.
+  - Branche animée isolée : seuls les conifères existants ondulent en High.
+  - Vue cockpit web : le banc montre la paroi orange de l'habitacle avant comme après ; défaut du banc non corrigé.
+- **Limites.**
+  - Mac Intel, Apple Silicon, iPhone/Safari, GPU réels, rendu Mobile (Vulkan/Metal), xHigh et multijoueur non testés.
+  - En Compatibility logiciel, les ombres portées sur le sol restent presque noires dans Godot, avant comme après ; elles couvrent plus de surface à l'aube. Le diagnostic `zz` ponctuel, Low, soleil coupé, fait tomber tout le sol autour de 10/255. Dans ce rendu, l'ambiance et l'hémisphère n'éclairent presque pas le sol : ambiance ×3 donne +10, hémisphère ×3 donne +5, appoint ×4 donne +18. Défaut antérieur non corrigé, car le rendu Mobile (Vulkan) n'est pas disponible ici pour vérifier qu'un appoint plus fort ne l'éclaircirait pas trop. L'export Web de Godot utilise ce rendu Compatibility.
+  - Le masque d'ombre lointaine suit la forêt complète, même quand Décors retire des arbres.
+  - Les temps logiciels ne prédisent pas les fréquences d'images sur appareil.
+- **Reprise.**
+  - État Git : [PR 133](https://github.com/aqmtsoudage/Destruction-Fury/pull/133) depuis `claude/laughing-bardeen-0cl6ry`, fusionnée à la demande du propriétaire après fusion de `main` (`fa0d441`, PR 130 à 134, puis `c44f10e`, PR 135 et 137, sans conflit de code). Conflits résolus en gardant les deux côtés : uniformes du sol web (`GU`, `tShd` avec `uAR`/`uSp`/`uHL`), couleurs de la barrière (planches neuves et `CN`), `setTod` (aube et Casse de nuit), `ArenaDecor.set_night`, `ground.gdshader` (ombre lointaine puis `after_rain`). Commentaire de `DAWN_SUN` corrigé (15°, est-nord-est). Contrôle après fusion : réimport Godot (nouvelles classes `CasseNight` et `CasseEpaves`), puis partie Low Clairière avec le banc ci-dessus. Godot : chargement 137,2 s, virage 0 à-coup sur 240, seule l'erreur `CarDamage._push` antérieure (corrigée depuis par la PR 135). Web : 112,5 s, aucune erreur. Captures identiques à l'avant-fusion ; temps non comparables, car les deux clients tournaient en même temps. Après la seconde fusion (PR 135 et 137, préchargement web et `car_damage.gd`, sans recouvrement avec la Clairière), seule la syntaxe JS a été recontrôlée (`node --check`) ; la partie n'a pas été rejouée. La planche avant/après est jointe dans la conversation, non versionnée.
+  - Prochaine action :
+    - vérifier sur GPU réel (PC Mobile, iPhone Safari) la lisibilité de la piste à l'ombre, la trouée et la brume ;
+    - comprendre l'ambiance quasi nulle sur le sol en Compatibility ;
+    - mesurer la mémoire vidéo du ciel « dawn » ;
+    - décider de l'import compressé ;
+    - capturer en High sur matériel réel.
