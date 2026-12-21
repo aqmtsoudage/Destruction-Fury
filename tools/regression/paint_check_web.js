@@ -1,5 +1,5 @@
 // Contrôle des peintures (web, three.js r128) : même scénario que tools/regression/paint_check.gd, analysé par paint_check.py.
-// node tools/regression/paint_check_web.js mode=wit|arene|fit|roof out=/chemin q=0 [rf=0..2] [night=1] [ids=ht,x3,tr|all]
+// node tools/regression/paint_check_web.js mode=wit|arene|fit|roof|garage out=/chemin q=0 [rf=0..2] [night=1] [ids=ht,x3,tr|all] [size=720x405]
 //   [fins=0,...,6|avant] [views=q,s,rq,gp] [tag=] [part=all|pose|deco|num] [docs=/chemin/docs] [three=/chemin/three.min.js] [browser=/chemin/chrome]
 // wit : témoin neutre (ciel clear_env en fond et en reflets, hémisphère moyen du même ciel en ambiance, soleil du jour
 //       d'intensité 1,6, sans tonemap) ; arene : Stade (le vrai jeu), les 7 finitions côte à côte ; fit : pose sur toutes les
