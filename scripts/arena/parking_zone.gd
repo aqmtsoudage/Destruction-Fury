@@ -26,6 +26,15 @@ const IHX := 1.3
 const IHZ := 5.6
 const IR := 1.0
 const IH := 1.05
+## Voitures du jeu garées dans l'enceinte, destructibles comme les autres (main.gd, _spawn_parked) :
+## [modèle, x, z, lacet, peinture]. Places des doubles rangées, nez vers la ligne du milieu, loin des départs.
+const PARKED := [["wg", 28.55, 15.7, 0.03, 0xb9bcbf], ["ht", -48.35, 21.3, PI - 0.04, 0x8a2a22],
+	["ra", -45.05, 21.3, PI + 0.02, 0x4a5a4c], ["mu", -28.55, -15.7, PI + 0.03, 0x2a3a5c],
+	["dt", 48.35, -21.3, -0.02, 0xb8ac90], ["pk", 18.65, -21.3, 0.04, 0xe6e6e2]]
+## Abris de chariots (CartShelters) : centres [x, z], long axe selon x, dans les places voisines des îlots.
+const SHELTERS := [[22.3, 15.7], [-22.3, 15.7], [22.3, -15.7], [-22.3, -15.7]]
+## Chariots isolés (en plus de ceux rangés sous les abris) : [x, z, lacet].
+const CARTS := [[38.5, 9.0, 0.4], [-38.5, -29.5, 1.2], [6.5, -31.0, 2.4], [-9.0, 31.5, -0.6], [57.5, 29.0, 0.9], [-58.0, -10.5, -1.3]]
 ## Plan de la zone, hors de l'enceinte : rangées (z), allée, bande plantée, clôture (x et z), portail.
 const XF := 98.0
 const ZF := 69.2
@@ -340,16 +349,7 @@ func _build_islands() -> void:
 	for c in ISL:
 		var cx: float = c[0]
 		var cz: float = c[1]
-		# Bordure haute (0,22 m), arrondie aux bouts : un anneau de boîtes et deux demi-cercles approchés.
-		_box_tris(Vector3(cx - IHX + 0.12, 0.11, cz), Vector3(0.24, 0.22, 2.0 * (IHZ - IR)), 0.0, kc, kerb)
-		_box_tris(Vector3(cx + IHX - 0.12, 0.11, cz), Vector3(0.24, 0.22, 2.0 * (IHZ - IR)), 0.0, kc, kerb)
-		for sz in [-1.0, 1.0]:
-			_box_tris(Vector3(cx, 0.11, cz + sz * (IHZ - 0.12)), Vector3(2.0 * (IHX - IR), 0.22, 0.24), 0.0, kc, kerb)
-			for sx in [-1.0, 1.0]:
-				for k in 3:
-					var a := (k + 0.5) / 3.0 * PI * 0.5
-					var p := Vector3(cx + sx * (IHX - IR + sin(a) * (IR - 0.12)), 0.11, cz + sz * (IHZ - IR + cos(a) * (IR - 0.12)))
-					_box_tris(p, Vector3(0.26, 0.22, 0.6), sx * sz * a, kc, kerb)
+		_kerb_tris(cx, cz, kc, kerb)
 		_box_tris(Vector3(cx, 0.17, cz), Vector3(2.0 * IHX - 0.4, 0.04, 2.0 * IHZ - 0.4), 0.0, soil, top)
 		# Haie taillée, un peu irrégulière : trois blocs, plus bas devant la lampe.
 		for k in 3:
@@ -373,6 +373,43 @@ func _build_islands() -> void:
 	for z in [-48.0, -28.0, 28.0, 48.0]:
 		trees.append(Vector3(-(XF - 2.0), 0.16, z))
 	_build_trees(trees)
+
+
+## Bordure haute d'un îlot : anneau de 0,24 m de large et 0,22 m de haut qui suit le rectangle arrondi
+## (dessus, face extérieure, face intérieure), 6 pas par arrondi.
+static func _kerb_tris(cx: float, cz: float, col: Color, out: Array) -> void:
+	var o: Array[Vector3] = []
+	var n: Array[Vector3] = []
+	var corners := [[1.0, 1.0], [1.0, -1.0], [-1.0, -1.0], [-1.0, 1.0]]
+	for k in 4:
+		var c0 := Vector2(cx + corners[k][0] * (IHX - IR), cz + corners[k][1] * (IHZ - IR))
+		for i in 7:
+			var t := PI * 0.5 - k * PI * 0.5 - i * PI * 0.5 / 6.0
+			var d := Vector2(cos(t), sin(t))
+			o.append(Vector3(c0.x + d.x * IR, 0.0, c0.y + d.y * IR))
+			n.append(Vector3(d.x, 0.0, d.y))
+	var m := o.size()
+	for i in m:
+		var j := (i + 1) % m
+		var a := o[i]
+		var b := o[j]
+		var ai := a - n[i] * 0.24
+		var bi := b - n[j] * 0.24
+		var h := Vector3(0.0, 0.22, 0.0)
+		_tri_dir(a + h, b + h, bi + h, Vector3.UP, col, out)
+		_tri_dir(a + h, bi + h, ai + h, Vector3.UP, col, out)
+		_tri_dir(a, b, b + h, n[i] + n[j], col, out)
+		_tri_dir(a, b + h, a + h, n[i] + n[j], col, out)
+		_tri_dir(ai, bi, bi + h, -(n[i] + n[j]), col, out)
+		_tri_dir(ai, bi + h, ai + h, -(n[i] + n[j]), col, out)
+
+
+## Triangle (ordre de three.js, comme _flat_mesh) dont la face regarde vers dir.
+static func _tri_dir(a: Vector3, b: Vector3, c: Vector3, dir: Vector3, col: Color, out: Array) -> void:
+	if (c - b).cross(a - b).dot(dir) < 0.0:
+		out.append([a, c, b, col])
+	else:
+		out.append([a, b, c, col])
 
 
 func _build_trees(at: Array) -> void:

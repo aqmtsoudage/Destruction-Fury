@@ -59,6 +59,17 @@ const FURN := {
 	"table": {"h": Vector3(0.38, 0.37, 0.38), "m": 8.0, "r": 0.42, "cyl": true, "parts": [
 		["c", 0.38, 0.04, 0.0, 0.0, 0.72, 0.0, 0xd8d2c4], ["c", 0.035, 0.68, 0.0, 0.0, 0.36, 0.0, 0x333333],
 		["c", 0.22, 0.03, 0.0, 0.0, 0.015, 0.0, 0x333333]]},
+	# Parking : chariot de supermarché (grille d'acier, poignée rouge, quatre roulettes) ; il éclate en
+	# éclats de métal au-delà de 7 m/s ("bv"), sinon il se renverse et glisse.
+	"cart": {"h": Vector3(0.3, 0.5, 0.48), "m": 16.0, "r": 0.5, "cyl": false, "burst": Color(0.62, 0.65, 0.68, 1.0), "bv": 7.0, "parts": [
+		["b", 0.52, 0.03, 0.8, 0.0, 0.42, 0.05, 0x8e959a], ["b", 0.02, 0.38, 0.82, 0.27, 0.62, 0.05, 0xaab1b6],
+		["b", 0.02, 0.38, 0.82, -0.27, 0.62, 0.05, 0xaab1b6], ["b", 0.5, 0.36, 0.02, 0.0, 0.62, 0.46, 0xaab1b6],
+		["b", 0.56, 0.42, 0.02, 0.0, 0.64, -0.36, 0xaab1b6], ["b", 0.6, 0.05, 0.05, 0.0, 0.98, -0.44, 0xc0281c],
+		["b", 0.46, 0.02, 0.6, 0.0, 0.16, 0.0, 0x8e959a], ["b", 0.03, 0.4, 0.03, 0.22, 0.22, 0.4, 0x7d8489],
+		["b", 0.03, 0.4, 0.03, -0.22, 0.22, 0.4, 0x7d8489], ["b", 0.03, 0.4, 0.03, 0.24, 0.22, -0.36, 0x7d8489],
+		["b", 0.03, 0.4, 0.03, -0.24, 0.22, -0.36, 0x7d8489], ["b", 0.04, 0.1, 0.1, 0.22, 0.05, 0.4, 0x1e1e20],
+		["b", 0.04, 0.1, 0.1, -0.22, 0.05, 0.4, 0x1e1e20], ["b", 0.04, 0.1, 0.1, 0.24, 0.05, -0.36, 0x1e1e20],
+		["b", 0.04, 0.1, 0.1, -0.24, 0.05, -0.36, 0x1e1e20]]},
 	"chair": {"h": Vector3(0.22, 0.43, 0.22), "m": 4.0, "r": 0.28, "cyl": false, "parts": [
 		["b", 0.4, 0.04, 0.4, 0.0, 0.45, 0.0, 0xb03a2e], ["b", 0.4, 0.4, 0.04, 0.0, 0.66, -0.19, 0xb03a2e],
 		["b", 0.03, 0.44, 0.03, 0.17, 0.22, 0.17, 0x333333], ["b", 0.03, 0.44, 0.03, -0.17, 0.22, 0.17, 0x333333],
@@ -78,7 +89,8 @@ var _cone_mat: StandardMaterial3D
 
 ## Un accessoire : relève ses chocs avec les voitures et se redresse quand il ralentit.
 class Prop extends RigidBody3D:
-	var bale := false              # éclate au-delà de BURST_SPEED (botte, cagette, citrouille)
+	var bale := false              # éclate au-delà de bv (botte, cagette, citrouille, chariot)
+	var bv := ArenaProps.BURST_SPEED
 	var bcol := Color(0.82, 0.66, 0.32, 1.0)
 	var props: ArenaProps
 	var _pv := Vector3.ZERO        # vitesse au pas précédent (avant le choc)
@@ -99,7 +111,7 @@ class Prop extends RigidBody3D:
 					continue
 				var cv := st.get_contact_collider_velocity_at_position(i)
 				var vn := absf(Vector2(cv.x - _pv.x, cv.z - _pv.z).dot(nh.normalized()))
-				if vn > ArenaProps.BURST_SPEED:
+				if vn > bv:
 					_gone = true
 					props._burst.call_deferred(self, st.transform.origin, Vector3(cv.x, 0.0, cv.z))
 					break
@@ -162,6 +174,8 @@ func _ready() -> void:
 		_spawn(p[0], p[1], p[2], p[3])
 	if arena.kind == Arena.MAIS:
 		add_child(ArenaBarn.new(arena))
+	if arena.kind == Arena.PARKING:
+		add_child(CartShelters.new(arena))
 
 
 ## Clairière : bas des bottes plus sombre (paille humide), en couleur par sommet.
@@ -194,6 +208,7 @@ func _spawn(type: String, x: float, z: float, ang: float) -> void:
 	b.bale = bale or fu.has("burst")
 	if fu.has("burst"):
 		b.bcol = fu["burst"]
+		b.bv = fu.get("bv", BURST_SPEED)
 	b.props = self
 	b.mass = fu["m"] if not fu.is_empty() else (18.0 if bale else 4.0)
 	b.collision_layer = LAYER_PROPS
@@ -488,6 +503,12 @@ func _placements() -> Array:
 					L.append(["cone", sx * (51.7 - 0.9 + k * 1.8), sz * 11.6, 0.0])
 			L.append(["cone", 61.5, sx * 6.5, 0.0])
 			L.append(["cone", 66.5, sx * 6.5, 0.0])
+		# Chariots : rangés sous les abris (CartShelters), trois par abri, et quelques-uns laissés sur les allées.
+		for sh in ParkingZone.SHELTERS:
+			for dx in [-1.9, -0.85, 1.2]:
+				L.append(["cart", sh[0] + dx, sh[1], PI * 0.5])
+		for c in ParkingZone.CARTS:
+			L.append(["cart", c[0], c[1], c[2]])
 		return L
 	if kind == Arena.CASSE:
 		for i in 8:

@@ -15,7 +15,7 @@ root = pathlib.Path(os.environ.get('FURY_DOCS', pathlib.Path.cwd() / 'docs'))   
 tmp = pathlib.Path(os.environ.get('FURY_CHECK_DIR', '/tmp/furycheck'))
 q = int(sys.argv[1]); night = sys.argv[2] == '1'; prefix = sys.argv[3]; views = sys.argv[4].split(',')
 n_time = int(sys.argv[5]) if len(sys.argv) > 5 else 0
-CAMS = {'ensemble': [-96, 26, 70, 20, 0, -6], 'portail': [30, 3, 6, 100, 4, -2], 'ilot': [-6, 2.2, 6, -30, 1, 22], 'rangee': [20, 2.6, 26, -10, 1.2, 42]}
+CAMS = {'ensemble': [-96, 26, 70, 20, 0, -6], 'portail': [30, 3, 6, 100, 4, -2], 'ilot': [-6, 2.2, 6, -30, 1, 22], 'rangee': [20, 2.6, 26, -10, 1.2, 42], 'abri': [13, 2.6, 7, 24, 1, 16.5]}
 
 
 class H(http.server.SimpleHTTPRequestHandler):
@@ -60,7 +60,7 @@ with sync_playwright() as pp:
         page.screenshot(path=f'{prefix}_{name}.png'); print('CAPTURE', f'{prefix}_{name}.png', flush=True)
 
     for v in views:
-        if v in ('seq', 'partie', 'choc'):
+        if v in ('seq', 'partie') or v.startswith('choc'):
             continue
         if v in ('poursuite', 'cockpit'):
             page.evaluate('__derby.DBG.cam=null')
@@ -77,6 +77,15 @@ with sync_playwright() as pp:
           const f=()=>{xm=Math.max(xm,c.x);if(performance.now()-t0>2500){res({xmax:+xm.toFixed(2),x:+c.x.toFixed(2),z:+c.z.toFixed(2),alive:c.alive});return}requestAnimationFrame(f)};requestAnimationFrame(f)})""")
         print('CHOC', r, flush=True)
         shot('choc')
+    for v in ('choc_abri', 'choc_garee'):
+        if v not in views:
+            continue
+        page.evaluate('__derby.DBG.cam=null')
+        x = 22.3 if v == 'choc_abri' else 28.55
+        r = page.evaluate("""x=>new Promise(res=>{const D=__derby,c=D.player,t=D.cars.find(k=>k.parked&&Math.abs(k.x-28.55)<2),hp0=t?t.hp:-1;c.x=x;c.z=4;c.h=0;c.vx=0;c.vz=14;c.w=0;const t0=performance.now();
+          const f=()=>{if(performance.now()-t0>1600){const fr=D.PROPS.filter(p=>p.d&&p.d.k!==undefined&&!p.fix&&['srail','spost','sroof'].includes(p.k)).length;res({x:+c.x.toFixed(2),z:+c.z.toFixed(2),liberes:fr,hp0,hp:t?+t.hp.toFixed(1):-1,deplacee:t?+Math.hypot(t.x-28.55,t.z-15.7).toFixed(2):-1,vivante:t?t.alive:null,garees:D.cars.filter(k=>k.parked).length});return}requestAnimationFrame(f)};requestAnimationFrame(f)})""", x)
+        print('CHOC', v, r, flush=True)
+        shot(v)
     if 'partie' in views:
         page.evaluate('__derby.DBG.cam=null')
         page.keyboard.down('ArrowUp')
