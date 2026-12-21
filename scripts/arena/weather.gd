@@ -37,7 +37,7 @@ const CHOICES := [["auto", "Auto"], ["clear", "Soleil"], ["cloudy", "Couvert"], 
 const RAIN_DROPS := 2400
 ## Godot ACES avec ce blanc = ACES de three.js r128 (exposition web / 1,08).
 const TONEMAP_WHITE := 14.2611
-## Direction du soleil de l'aube de la Clairière (vers le soleil, 13° au-dessus de l'horizon, nord-est) :
+## Direction du soleil de l'aube de la Clairière (vers le soleil, 15° au-dessus de l'horizon, est-nord-est) :
 ## la photo « dawn » de tools/gen_sky.py a son soleil dans cette direction.
 const DAWN_SUN := Vector3(63.4, 18.8, 29.6)
 
@@ -47,6 +47,11 @@ static var night := false
 static var force := {}
 static var wet := 0.0
 
+## Heure du match (réglage du joueur ou imposée par l'hôte) : lue aussi par l'arène avant que Weather existe.
+static func wants_night() -> bool:
+	return bool(force["night"]) if force.has("night") else bool(SaveGame.pref("night"))
+
+
 var arena: Arena
 var env: Environment
 var sun: DirectionalLight3D
@@ -55,6 +60,8 @@ var hemi_up: DirectionalLight3D
 var hemi_dn: DirectionalLight3D
 var sky_mat: ShaderMaterial
 var hq := false
+## Casse auto de nuit, variante « après la pluie » (CasseNight) : lune froide, brume basse, pas de projecteurs de stade.
+var _cn := false
 var kind := "clear"
 var c := 0.0                 # nuages (0 à 1)
 var r := 0.0                 # pluie
@@ -95,7 +102,8 @@ func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky:
 	sun = p_sun
 	sky_mat = p_sky
 	hq = Quality.hq()
-	night = bool(force["night"]) if force.has("night") else bool(SaveGame.pref("night"))
+	night = wants_night()
+	_cn = night and arena.after_rain
 	wet = 0.0
 
 
@@ -203,6 +211,22 @@ func _apply_time_of_day() -> void:
 		fill.light_color = lin(0xfff0dd)
 		fill.light_energy = 0.35
 		expo = 1.1
+	if _cn:
+		# Lune froide, basse et derrière les gradins ouest : elle détache les silhouettes des voitures et des
+		# empilements. Peu de lumière ambiante, rebond chaud et sombre du sol, brume bleu-gris qui ne monte
+		# qu'à partir de 45 m : les coins restent noirs, la piste reste lisible.
+		_f0 = 38.0
+		_f1 = 240.0
+		_fc = Color.hex(0x202c3aff)
+		_hemi_s = Color.hex(0x5a6ea4ff)
+		_hemi_g = Color.hex(0x2e2118ff)
+		_hemi_i = 0.7
+		sun.light_color = lin(0xa9bdf2)
+		_sun_i = 2.3
+		sd = Vector3(-50.0, 60.0, -34.0)
+		fill.light_color = lin(0xff9a4a)
+		fill.light_energy = 0.0
+		expo = 1.12
 	sun.look_at_from_position(Vector3.ZERO, -sd.normalized(), Vector3.UP)
 	fill.look_at_from_position(fill_from, Vector3.ZERO, Vector3.UP)
 	_exposure = expo / 1.08
@@ -210,9 +234,10 @@ func _apply_time_of_day() -> void:
 	if dome:
 		env_cube = Backdrop.env_cube(true, 256 if hq else 128)
 	for l in _floods:
-		l.visible = night or dome
+		# Variante nocturne de la Casse auto : seuls les deux projecteurs ouest, à l'opposé du hangar.
+		l.visible = (night and not _cn) or dome or (_cn and l.position.x < 0.0)
 	for b in _beams:
-		b.visible = night or dome
+		b.visible = (night and not _cn) or dome
 	if arena.decor:
 		arena.decor.set_night(night)
 	if arena.ground_mat:
@@ -239,7 +264,7 @@ func _apply_weather(fl: float) -> void:
 	var w := _sky_weights()
 	# Brouillard couleur de l'horizon du ciel affiché (assombri par l'orage comme le ciel,
 	# éclairé par les éclairs).
-	var fl_lin := untonemap(_fc if _dome() else _horizon(w), _exposure)
+	var fl_lin := untonemap(_fc if (_dome() or _cn) else _horizon(w), _exposure)
 	fl_lin *= (1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * 1.5)
 	env.fog_light_color = fl_lin.linear_to_srgb()
 	RenderingServer.global_shader_parameter_set("df_sky", Vector4(c, _sky_t, fl * 0.8, _exposure))
@@ -322,6 +347,8 @@ func _build_lights() -> void:
 			# ajustés à la décroissance de three.js (énergie, spot_attenuation, angle_attenuation).
 			s.light_color = lin(0xfff0d8)
 			s.light_energy = 6.95 if as_ > 1.0 else 5.53
+			if _cn:
+				s.light_energy *= 0.28      # éclairage partiel : un fond froid côté ouest, pas un stade allumé
 			s.spot_range = 240.0 * as_
 			s.spot_attenuation = 0.41 if as_ > 1.0 else 0.40
 			s.spot_angle = rad_to_deg(0.62)
@@ -371,6 +398,8 @@ func apply_quality() -> void:
 func update_headlights(car: Car) -> void:
 	if _head == null:
 		return
+	if _cn:
+		_ground_sheen()
 	_place_head(_head, car if _lights_ok(car) else null, 17.0)
 	if not _head2.get_meta("on", false):
 		_head2.visible = false
@@ -388,6 +417,41 @@ func update_headlights(car: Car) -> void:
 				bd = dd
 				best = o
 	_place_head(_head2, best, 15.0)
+
+
+## Variante nocturne de la Casse auto : donne au sol les lampes des voitures les plus proches de la caméra
+## (reflet des phares dans les flaques, ground.gdshader). Low : 2 voitures, Standard : 4, High et plus : 6.
+func _ground_sheen() -> void:
+	var gm := arena.ground_mat
+	var cam := get_viewport().get_camera_3d()
+	if gm == null or cam == null:
+		return
+	var cand: Array = []
+	for n in get_parent().get_children():
+		var o := n as Car
+		if o == null or not _lights_ok(o):
+			continue
+		cand.append([cam.global_position.distance_squared_to(o.global_position), o])
+	cand.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var maxn := 6 if Quality.hq() else (4 if Quality.level() >= 1 else 2)
+	var n := mini(cand.size(), maxn)
+	var pos := PackedVector4Array()
+	var dir := PackedVector4Array()
+	pos.resize(6)
+	dir.resize(6)
+	for i in n:
+		var c: Car = cand[i][1]
+		if not _lamp_pos.has(c):
+			_lamp_pos[c] = _lamp_spot(c)
+		var lp: Vector2 = _lamp_pos[c]
+		var xf := c.get_global_transform_interpolated()
+		var wp := xf * Vector3(0.0, lp.x, lp.y)
+		pos[i] = Vector4(wp.x, wp.y, wp.z, 1.0)
+		var fw := xf.basis.z
+		dir[i] = Vector4(fw.x, fw.y, fw.z, 0.0)
+	gm.set_shader_parameter("hl_pos", pos)
+	gm.set_shader_parameter("hl_dir", dir)
+	gm.set_shader_parameter("hl_n", n)
 
 
 func _lights_ok(c: Car) -> bool:
@@ -448,10 +512,19 @@ func start() -> void:
 	wet = 0.0
 	_next = 1e9
 	_fixed = true
+	var pr: String = str(force["wx"]) if force.has("wx") else SaveGame.pref("weather")
+	if _cn and not (hq and KINDS.has(pr)):
+		# Casse auto après la pluie : nuit à demi couverte, brume légère, sol sec pour la physique
+		# (wet reste à 0 : l'humidité du décor est seulement visuelle). Un temps choisi à la main (High
+		# et xHigh) reste respecté.
+		kind = "cloudy"
+		c = 0.5
+		f = 0.22
+		_bind_sky()
+		return
 	if not hq or _dome():
 		_bind_sky()
 		return
-	var pr: String = str(force["wx"]) if force.has("wx") else SaveGame.pref("weather")
 	_fixed = KINDS.has(pr)
 	kind = pr if _fixed else (["clear", "clear", "cloudy", "rain", "storm", "fog"] as Array).pick_random()
 	var t: Dictionary = KINDS[kind]
