@@ -1153,6 +1153,7 @@ func _crush_step() -> void:
 	var cr := pow(clampf((maxf(float(car.zd[1]), _zv[1]) * 1.35 - 3.0) / 90.0, 0.0, 1.0), 0.75) * _crush_max.y
 	_crush.x = maxf(_crush.x, cf)
 	_crush.y = maxf(_crush.y, cr)
+	car.fit_crush(_crush.x, _crush.y)     # la zone de contact recule avec la tôle
 
 
 ## Bosse d'un choc d'ampleur d'affichage dg : à la hauteur du pare-chocs de l'adversaire, nette,

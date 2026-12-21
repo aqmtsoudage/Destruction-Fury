@@ -47,7 +47,7 @@ const srv = http.createServer((q, r) => {
     await pg.waitForTimeout(600);
     await ev(([id, sh]) => {
       const c = window.__c, T = c.T, L = T.L, W = T.W, ry = T.ride, hh = T.H;
-      const hit = (lx, lz, nx, nz, d, fy = .55) => { const l = Math.hypot(nx, nz); c.hurt(lx, lz, nx / l, nz / l, d * (T.armor * Math.pow(c.m, .32) * 205 * RES), null, false, c.m * Math.max(4, d * .35)); c.hp = 100 };
+      const hit = (lx, lz, nx, nz, d, fy = .55) => { const l = Math.hypot(nx, nz); c.hurt(lx, c.cz ? c.cz(lz) : lz, nx / l, nz / l, d * (T.armor * Math.pow(c.m, .32) * 205 * RES), null, false, c.m * Math.max(4, d * .35)); c.hp = 100 };
       if (sh === 'avant') for (let i = 0; i < 3; i++) hit(0, L / 2, 0, -1, 20);
       if (sh === 'arriere') for (let i = 0; i < 3; i++) hit(0, -L / 2, 0, 1, 20);
       if (sh === 'cote') for (let i = 0; i < 3; i++) hit(W / 2, .1, -1, 0, 20);
