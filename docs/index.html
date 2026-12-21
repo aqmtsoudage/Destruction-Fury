@@ -2150,8 +2150,8 @@ vec3 livery(vec3 c){
  gDirt=max(gDirt,smoothstep(.3,.85,vOcc)*clamp(.25+uDr.x*1.3,0.,1.)*(.55+.45*vn3(vOP*9.))*(1.-gWin));
 #endif
  c=mix(c,vec3(.3,.23,.15)*diffuse,gDirt*.9);
- /* vernis rayé, puis apprêt, puis métal nu sur les arêtes des plis ; rouille légère sur le métal nu (car_paint.gdshader) */
- {float rdg=1.-abs(2.*vn3(vOP*9.+3.)-1.),cf=smoothstep(.03,.4,vCrs),crest=smoothstep(.72,.9,rdg)*cf,prim=max(crest*.8,smoothstep(.45,.9,vD)*smoothstep(.7,.8,vn3(vOP*14.))*.5)*(1.-gWin),bare=crest*smoothstep(.35,.85,vD)*.9*(1.-gWin),rr=bare*smoothstep(.7,1.2,vD)*smoothstep(.5,.8,vn3(vOP*17.));
+ /* vernis rayé, puis apprêt (écailles fines, en long, de plus en plus larges avec les dégâts vD), puis métal nu sur les arêtes des plis ; rouille légère sur le métal nu (car_paint.gdshader) */
+ {float rdg=1.-abs(2.*vn3(vOP*vec3(4.,15.,4.)+3.)-1.),cf=smoothstep(.03,.4,vCrs),ct=mix(.95,.76,smoothstep(.3,1.2,vD)),crest=smoothstep(ct-.05,ct+.1,rdg)*cf*smoothstep(.1,.5,vD),prim=max(crest*.8,smoothstep(.45,.9,vD)*smoothstep(.7,.8,vn3(vOP*14.))*.5)*(1.-gWin),bare=crest*smoothstep(.35,.85,vD)*.9*(1.-gWin),rr=bare*smoothstep(.7,1.2,vD)*smoothstep(.5,.8,vn3(vOP*17.));
   c=mix(c,vec3(.3,.28,.26)*diffuse,vD*.35*(1.-gWin*.6)*(1.-gScr*.7));c=mix(c,vec3(.5,.49,.46)*diffuse,prim);c=mix(c,vec3(.62,.61,.6)*diffuse,bare);c=mix(c,mix(vec3(.3,.14,.06),vec3(.45,.24,.1),vn3(vOP*31.))*diffuse,rr*.8);gScr=max(gScr,bare);}
  if(uWOn>.5){float rr=smoothstep(.3,.75,gWr.g)*smoothstep(.62,.97,vD)*(1.-gWin);c=mix(c,mix(vec3(.09,.045,.025),vec3(.22,.1,.04),gWr.g*gWr.g)*diffuse,rr*.85);gDirt=max(gDirt,rr*.9);}
  return c;
@@ -2183,7 +2183,7 @@ vec3 chDisp(vec3 p,inout float dm,inout float cr){vec3 d=vec3(0.);float hl=max(u
    wr+=((chn(qq*.6+9.)-.5)*.35+(chr(qq*1.9+9.)-.5)*.45)*uDW.y*f*(1.-ring);}
   d+=(v.xyz*f+vn*(min(a,.3)*(.7*wr*(ring+.25*f)-rim*(.18+.1*chn(u*5.+v.w)))))*(vn.y<-.9?panel:1.);
   float sp=s*(1.+.5*max(sw,sz)*smoothstep(.45,1.,R));
-  dm+=(a+.04*(1.-exp(-a*40.)))*(1.-smoothstep(.5,1.25,sp))*3.2;cr+=a*(ring*5.+f*2.5);}
+  dm+=(a+.04*(1.-exp(-a*40.)))*(1.-smoothstep(.5,1.25,sp))*3.2*(1.-.35*sw*(1.-smoothstep(.5,1.,R)));cr+=a*(ring*5.+f*2.5);}
  if(uCr.x>0.&&p.z>uCg.x){float k=uCr.x,rg=chn(vec3(p.x*2.4,p.y*2.4,1.7))-.5,t=clamp((p.z-uCg.x)/(hl-uCg.x),0.,1.),tt=clamp(t*(1.+.3*rg),0.,1.),fold=(1.-abs(2.*tt-.9)/1.1)*smoothstep(0.,.12,tt),top=smoothstep(uCg.z-.2,uCg.z+.02,p.y),sd=smoothstep(uCh.y*.55,uCh.y*.92,abs(p.x));
   d.z-=k*t*(1.+.16*rg);d.y+=k*.45*fold*top*(.8+.5*(chn(vec3(p.x*2.2,3.3,.7))-.5));d.x+=sign(p.x)*k*.28*sin(3.1416*tt)*sd*(.6+.9*chn(vec3(tt*5.,p.y*4.,2.2)));
   if(uDW.y>0.){float pl=abs(fract(tt*3.2+.35*rg+p.x*.4)-.5)*2.;d.y+=k*.16*(pl-.5)*fold*top*uDW.y;d.z+=k*.05*(pl-.5)*fold*uDW.y;vec3 qc=vec3(p.x,p.y,tt*3.)*uDW.x*.9;d.z+=k*.07*(chr(qc+4.)-.5)*sin(3.1416*tt)*uDW.y;d.y+=k*.04*(chr(qc*1.9+8.)-.5)*sin(3.1416*tt)*uDW.y*uDW.z;}
@@ -3091,25 +3091,30 @@ class Car{
   this.roofFront=(T.id==="cy"||T.id==="jp")&&Number.isFinite(V?.zWF)?V.zWF:hl+1;
   this.dC=new Float32Array(96);this.dV=new Float32Array(96);this.cru=[0,0,0];this.roofX=0;this.zv=[0,0,0,0];this.cg=[zf,zr,by];this.chH=[top,T.W/2,zr,zf];
   this.cMax=[Math.min(.72,(hl-zf)*.6)*(truck?.7:1),Math.min(.68,(zr+hl)*.6)*(truck?.7:1)];this.roofMax=.248;this.dLim=[T.W*.25,(top-T.ride)*.25,T.L*.21]}
- dent(x,y,z,nx,ny,nz,depth,R,ding){if(depth<.004)return;const nl=Math.hypot(nx,ny,nz);if(nl<1e-3)return;const vx=nx/nl*depth,vy=ny/nl*depth,vz=nz/nl*depth,C=this.dC,Vv=this.dV;let cnt=0,best=-1,bd=1e9;
+ /* flancs en 4 sections (car_damage.gd : _flank_r, _flank_n) : fN = nombre de sections marquées selon la force du choc, fR = rayon de bosse qui couvre n sections */
+ fN(dg){return dg<=8?1:dg<16?2:dg<26?3:4}
+ fR(n){return n>3?9:.575*Math.pow(n*this.T.L/8,.6)}
+ dent(x,y,z,nx,ny,nz,depth,R,ding){if(depth<.004)return false;const nl=Math.hypot(nx,ny,nz);if(nl<1e-3)return false;const vx=nx/nl*depth,vy=ny/nl*depth,vz=nz/nl*depth,C=this.dC,Vv=this.dV;let cnt=0,best=-1,bd=1e9;
+  // Flanc : une seule bosse par section, les chocs suivants la creusent (elle ne s'étend que si elle devient profonde).
+  const side=!ding&&Math.abs(nx)>.7*nl,sec=q=>clamp(Math.floor((q/this.T.L+.5)*4),0,3);let sb=-1,sR=.2;if(side)for(let i=0;i<24;i++)if(C[i*4+3]>sR&&Vv[i*4]*vx>0&&Math.abs(Vv[i*4])>.7*Math.hypot(Vv[i*4],Vv[i*4+1],Vv[i*4+2])&&sec(C[i*4+2])===sec(z)){sb=i;sR=C[i*4+3]}
   for(let i=0;i<24;i++){if(C[i*4+3]<=0)continue;cnt++;const dd=Math.hypot(C[i*4]-x,C[i*4+1]-y,C[i*4+2]-z);if(dd<bd){bd=dd;best=i}}
-  if(ding&&cnt>=24)return;
-  if(!ding&&best>=0&&(bd<R*.45||cnt>=24)){const i=best,ov=Math.hypot(Vv[i*4],Vv[i*4+1],Vv[i*4+2]),k=depth/Math.max(.001,depth+ov)*.6;
+  if(ding&&cnt>=24)return false;if(sb>=0)best=sb;
+  if(!ding&&best>=0&&(sb>=0||bd<R*(side?.2:.45)||cnt>=24)){const i=best,ov=Math.hypot(Vv[i*4],Vv[i*4+1],Vv[i*4+2]),k=depth/Math.max(.001,depth+ov)*.6;
    C[i*4]+=(x-C[i*4])*k;C[i*4+1]+=(y-C[i*4+1])*k;C[i*4+2]+=(z-C[i*4+2])*k;
    let ax=Vv[i*4]+vx*.8,ay=Vv[i*4+1]+vy*.8,az=Vv[i*4+2]+vz*.8;const al=Math.hypot(ax,ay,az);if(al>.6){ax*=.6/al;ay*=.6/al;az*=.6/al}Vv[i*4]=ax;Vv[i*4+1]=ay;Vv[i*4+2]=az;
-   C[i*4+3]=Math.min(2.2,Math.max(C[i*4+3],R)+Math.min(.08,bd*.15))}
+   const dp=Math.min(al,.6);C[i*4+3]=side?Math.max(C[i*4+3],R,dp>.5?this.fR(2):0):Math.min(2.2,Math.max(C[i*4+3],R)+Math.min(.08,bd*.15));this.chDirty=true;return false}
   else for(let i=0;i<24;i++)if(C[i*4+3]<=0){C[i*4]=x;C[i*4+1]=y;C[i*4+2]=z;C[i*4+3]=R;Vv[i*4]=vx;Vv[i*4+1]=vy;Vv[i*4+2]=vz;Vv[i*4+3]=Math.random()*50;break}
-  this.chDirty=true}
+  this.chDirty=true;return true}
  dings(cx,cy,cz,nx,nz,depth,R,d){if(d<3)return;const nd=1+(d>=16)+(d>=30)+(d>=48);let tx=-nz,tz=nx;const tl=Math.hypot(tx,tz);if(tl>.01){tx/=tl;tz/=tl}else{tx=1;tz=0}
   for(let i=0;i<nd;i++){const a=rnd(-.5,.5),c=Math.cos(a),sn=Math.sin(a),u=rnd(-1,1)*R*.95,w=rnd(-1,1)*R*.5;this.dent(cx+tx*u,cy+w,cz+tz*u,nx*c+nz*sn,0,-nx*sn+nz*c,Math.min(.07,depth*rnd(.18,.45)),rnd(.07,.17),true)}}
  dentHit(lx,lz,nx,nz,d,py){const T=this.T,hl=T.L/2,hw=T.W/2,dg=d*(1+1.6*Math.exp(-d/8));if(dg<.8)return;
   let nl=Math.hypot(nx,nz);if(nl<.01){nx=-lx;nz=-lz;nl=Math.hypot(nx,nz)||1}nx/=nl;nz/=nl;
   const depth=.5*(1-Math.exp(-dg/14))*(T.cat==='truck'?.7:1);let R=.24+Math.min(.85,dg*.017);const ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
-  if(Math.abs(lz)>hl*.62&&Math.abs(lx)>hw*.45&&Math.abs(nx)>.28&&Math.abs(nz)>.28){const k=1-Math.exp(-dg/18),sgx=Math.sign(nx),sgz=Math.sign(nz),rl=lerp(.3,1.1,k),rf=lerp(.32,1.4,k);
+  if(Math.abs(lz)>hl*.62&&Math.abs(lx)>hw*.45&&Math.abs(nx)>.28&&Math.abs(nz)>.28){const k=1-Math.exp(-dg/18),sgx=Math.sign(nx),sgz=Math.sign(nz),rl=Math.min(lerp(.3,1.1,k),this.fR(this.fN(dg))),rf=lerp(.32,1.4,k);
    this.dent(lx,py,lz-Math.sign(lz)*.7*k,sgx,0,0,depth*clamp(Math.abs(nx)*1.25,0,1),rl);this.dent(lx-Math.sign(lx)*.5*k,py,lz,0,0,sgz,depth*1.2*clamp(Math.abs(nz)*1.25,0,1),rf);this.dings(lx,py,lz,nx,nz,depth,Math.min(rf,1.2),dg);return}
   if(Math.abs(lx)>hw*.6&&Math.abs(nx)>.25){nz*=.4;const l=Math.hypot(nx,nz);nx/=l;nz/=l}
-  const sx=ss(.2,.7,Math.abs(nx));R=lerp(R,lerp(.32,2,1-Math.exp(-dg/18)),sx);const sz=ss(.5,.85,Math.abs(nz));R=lerp(R,lerp(.3,1.5,1-Math.exp(-dg/22)),sz);
-  this.dent(lx,py,lz,nx,0,nz,depth*lerp(1,1.3,sz),R);this.dings(lx,py,lz,nx,nz,depth*lerp(1,1.3,sz),Math.min(R,1.2),dg)}
+  const sx=ss(.2,.7,Math.abs(nx));R=lerp(R,Math.min(lerp(.32,2,1-Math.exp(-dg/18)),this.fR(this.fN(dg))),sx);const sz=ss(.5,.85,Math.abs(nz));R=lerp(R,lerp(.3,1.5,1-Math.exp(-dg/22)),sz);
+  if(this.dent(lx,py,lz,nx,0,nz,depth*lerp(1,1.3,sz),R)||sx<1||dg>8)this.dings(lx,py,lz,nx,nz,depth*lerp(1,1.3,sz),Math.min(R,1.2),dg)}
  crushStep(){const f=(z,m)=>Math.pow(clamp((Math.max(this.zd[z],this.zv[z])*1.35-3)/90,0,1),.75)*m,C=this.cru;let ch=false;const a=f(0,this.cMax[0]),b=f(1,this.cMax[1]);if(a>C[0]){C[0]=a;ch=true}if(b>C[1]){C[1]=b;ch=true}if(ch){this.chDirty=true;this.fit()}}
  dispAt(x,y,z){const C=this.ch,hl=this.chHl,d=[0,0,0],dc=this.dC,dv=this.dV,ss=(a,b,t)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t)};
   const pane=this.cru[2]>0?ss(this.roofFront-.32,this.roofFront,z):0,panel=this.cru[2]>0?ss(.76,1,(y-this.cg[2])/Math.max(.1,this.chH[0]-this.cg[2]))*(1-pane):1;
