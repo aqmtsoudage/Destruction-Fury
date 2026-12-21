@@ -1006,17 +1006,21 @@ func _push() -> void:
 	for l in _lights:
 		if l["bar"]:
 			continue
+		# Feu parti avec sa pièce (_light_carry) : la pièce, devenue débris, peut déjà être libérée (plafond de Fx).
+		var ok := is_instance_valid(l["mi"])
 		if l.has("host"):
 			# Porté par un ouvrant ou une pièce (_carry) : il bouge avec lui.
 			var hp: Vector3 = l["hp"]
-			(l["mi"] as Node3D).position = hp
+			if ok:
+				(l["mi"] as Node3D).position = hp
 			if l.has("lens") and is_instance_valid(l["lens"]):
 				(l["lens"] as Node3D).position = hp + (l["lo"] as Vector3)
 			_wires_upd(l)
 			continue
 		var p0: Vector3 = l["p0"]
 		var dd := disp_at(p0)
-		(l["mi"] as Node3D).position = p0 + dd
+		if ok:
+			(l["mi"] as Node3D).position = p0 + dd
 		if l.has("lens") and is_instance_valid(l["lens"]):
 			(l["lens"] as Node3D).position = p0 + dd + (l["lo"] as Vector3)
 		_wires_upd(l)
