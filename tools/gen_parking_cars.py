@@ -46,8 +46,8 @@ ROOT = Path(__file__).resolve().parent.parent
 # Compacte, mini 4x4, break de service, berline, deux SUV compacts, pick-up utilitaire ; police (mu) et
 # ambulance (tr, fourgon) sont tirées des mêmes modèles, peintes par le jeu.
 IDS = ["ht", "ji", "wg", "mu", "dt", "ra", "pk", "tr"]
-CIBLE = {"tr": 1500}                      # triangles visés (carrosserie seule)
-CIBLE_DEF = 1100
+CIBLE = {"tr": 1000}                      # triangles visés (carrosserie seule) : vues de loin, derrière la barrière
+CIBLE_DEF = 700
 VERRE = {"glass", "lgl"}
 METAL = {"chrome", "alu", "galva", "mirg"}
 PEINT = {"paint", "cargo"}

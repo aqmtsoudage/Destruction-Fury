@@ -45,6 +45,7 @@ func run() -> void:
 	main.game_mode = "classic"
 	main.arena_kind = 6
 	main.opponents = 7
+	var t_load := Time.get_ticks_msec()
 	change_scene_to_file("res://scenes/main.tscn")
 	await scene_changed
 	seed(4242)
@@ -54,6 +55,7 @@ func run() -> void:
 		await physics_frame
 		waited += 1
 	assert(m.state == 2 and m.cars.size() == 8)
+	print("CHARGEMENT_S %.1f (scène jusqu'au compte à rebours, llvmpipe)" % ((Time.get_ticks_msec() - t_load) / 1000.0))
 	var player = m.player
 	Input.action_press("accelerate")
 	for i in 90:
@@ -139,10 +141,16 @@ func run() -> void:
 		for i in 10:
 			await RenderingServer.frame_post_draw
 		var t0 := Time.get_ticks_usec()
+		var dts: Array[float] = []
+		var tp := t0
 		for i in n_time:
 			await RenderingServer.frame_post_draw
+			var tn := Time.get_ticks_usec()
+			dts.append((tn - tp) / 1000.0)
+			tp = tn
 		var ms := (Time.get_ticks_usec() - t0) / 1000.0 / n_time
-		print("TEMPS_IMAGE_MS %.1f (%d images, llvmpipe, q=%d nuit=%s)" % [ms, n_time, quality, night])
+		dts.sort()
+		print("TEMPS_IMAGE_MS %.1f (%d images, llvmpipe, q=%d nuit=%s) max %.1f p90 %.1f" % [ms, n_time, quality, night, dts[-1], dts[int(dts.size() * 0.9)]])
 	unload_current_scene()
 	await process_frame
 	await process_frame

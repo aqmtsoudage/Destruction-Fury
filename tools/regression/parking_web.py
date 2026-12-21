@@ -41,9 +41,11 @@ with sync_playwright() as pp:
     page.route('**/three.min.js', lambda r: r.fulfill(path=str(tmp / 'three.min.js'), content_type='text/javascript'))
     page.route('https://fonts.googleapis.com/**', lambda r: r.abort()); page.route('https://fonts.gstatic.com/**', lambda r: r.abort())
     page.add_init_script(init)
+    t_load = time.time()
     page.goto(url, wait_until='domcontentloaded', timeout=180000)
     page.wait_for_function("window.__derby", timeout=180000)
     page.wait_for_function("document.getElementById('ld').hidden && !document.getElementById('go').disabled", timeout=300000)
+    print(f'CHARGEMENT_S {time.time() - t_load:.1f} (page jusqu\'au menu prêt, SwiftShader)', flush=True)
     for sel in ['#scHome [data-go=play]', '#bNext1', '#tabs [data-c=car]', '#cards [data-t=rc]', '#scVeh [data-go=ready]', '#go']:
         page.locator(sel).click(timeout=60000)
     page.wait_for_function("window.__derby && ['count','play'].includes(window.__derby.state) && window.__derby.cars.length>=2", timeout=300000)
@@ -67,8 +69,8 @@ with sync_playwright() as pp:
         shot(v)
     if n_time:
         page.evaluate('__derby.DBG.cam=null')
-        ms = page.evaluate("""n=>new Promise(r=>{let k=0,t0=0;const f=t=>{if(k===0)t0=t;if(++k>n){r((t-t0)/n);return}requestAnimationFrame(f)};requestAnimationFrame(f)})""", n_time)
-        print(f'TEMPS_IMAGE_MS {ms:.1f} ({n_time} images, SwiftShader, q={q}, nuit={night}, voitures={page.evaluate("__derby.cars.length")})', flush=True)
+        ms, mx, p90 = page.evaluate("""n=>new Promise(r=>{let k=0,t0=0,tp=0;const D=[];const f=t=>{if(k===0)t0=t;else D.push(t-tp);tp=t;if(++k>n){D.sort((a,b)=>a-b);r([(t-t0)/n,D[D.length-1],D[D.length*.9|0]]);return}requestAnimationFrame(f)};requestAnimationFrame(f)})""", n_time)
+        print(f'TEMPS_IMAGE_MS {ms:.1f} ({n_time} images, SwiftShader, q={q}, nuit={night}, voitures={page.evaluate("__derby.cars.length")}) max {mx:.1f} p90 {p90:.1f}', flush=True)
     if 'choc' in views:
         page.evaluate('__derby.DBG.cam=null')
         r = page.evaluate("""()=>new Promise(res=>{const c=__derby.player;c.x=4;c.z=18.5;c.h=Math.PI/2;c.vx=12;c.vz=0;c.w=0;let xm=-1e9,t0=performance.now();

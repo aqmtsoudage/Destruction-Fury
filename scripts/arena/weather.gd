@@ -340,7 +340,7 @@ func _build_lights() -> void:
 			s.light_color = lin(0xffa860 if arena.kind == Arena.PARKING else 0xfff0d8)
 			s.light_energy = 6.95 if as_ > 1.0 else 5.53
 			if arena.kind == Arena.PARKING:
-				s.light_energy *= 0.3       # mâts de parking à 18 m, sodium : un fond chaud, pas un stade allumé
+				s.light_energy *= 0.22      # mâts de parking à 18 m, sodium : un fond chaud, pas un stade allumé
 			if _cn:
 				s.light_energy *= 0.28      # éclairage partiel : un fond froid côté ouest, pas un stade allumé
 			s.spot_range = 240.0 * as_

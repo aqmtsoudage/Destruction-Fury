@@ -296,15 +296,11 @@ func _detail_mat(double := false) -> StandardMaterial3D:
 
 func _build_ground() -> void:
 	# Enrobé de la zone (allées, rangées, abords) et gravier au-delà de la voie qui longe la clôture.
-	var asphalt := ArenaDecor.grime(0x2e2e30, 0.92, 0.35, 0.35, 0.25)
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(2.0 * (XF + 22.0), 2.0 * (ZF + 20.0))
-	var g := _mesh_node(pm, asphalt)
-	g.position.y = decor.OY - 0.02
-	var far := PlaneMesh.new()
-	far.size = Vector2(900.0, 900.0)
-	var f := _mesh_node(far, ArenaDecor.grime(0x3a3b30, 1.0, 0.25, 0.4, 0.0))
-	f.position.y = decor.OY - 0.05
+	# Deux anneaux plats (rien sous le sol de l'enceinte ni sous l'enrobé : pas de pixels dessinés deux fois).
+	var ax := decor.arena.data.origin_x
+	var az := decor.arena.data.origin_z
+	_ring(Vector2(ax, az), Vector2(XF + 22.0, ZF + 20.0), decor.OY - 0.02, ArenaDecor.grime(0x2e2e30, 0.92, 0.35, 0.35, 0.25))
+	_ring(Vector2(XF + 22.0, ZF + 20.0), Vector2(450.0, 450.0), decor.OY - 0.03, ArenaDecor.grime(0x3a3b30, 1.0, 0.25, 0.4, 0.0))
 	# Bandes plantées le long de la clôture (côtés nord et sud, bout ouest) : bordure de béton et pelouse.
 	var tris: Array = []
 	var grass := ArenaDecor.srgb(0x3b4a2a)
@@ -317,6 +313,22 @@ func _build_ground() -> void:
 			_box_tris(Vector3(sx * (XF - 2.0), 0.08, (z0 + z1) * 0.5), Vector3(3.0, 0.16, z1 - z0), 0.0, grass, tris)
 	var gm := ArenaDecor.grime(0xffffff, 1.0, 0.6, 0.45, 0.0, false, true)
 	_mesh_node(ArenaDecor._flat_mesh(tris), gm)
+
+
+## Anneau rectangulaire au sol entre les demi-tailles a (trou) et b (bord), à la hauteur y.
+func _ring(a: Vector2, b: Vector2, y: float, m: Material) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in [Rect2(-b.x, -b.y, 2.0 * b.x, b.y - a.y), Rect2(-b.x, a.y, 2.0 * b.x, b.y - a.y),
+			Rect2(-b.x, -a.y, b.x - a.x, 2.0 * a.y), Rect2(a.x, -a.y, b.x - a.x, 2.0 * a.y)]:
+		var p0 := Vector3(r.position.x, y, r.position.y)
+		var p1 := Vector3(r.end.x, y, r.position.y)
+		var p2 := Vector3(r.end.x, y, r.end.y)
+		var p3 := Vector3(r.position.x, y, r.end.y)
+		for q in [p0, p1, p2, p0, p2, p3]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(q)
+	_mesh_node(st.commit(), m)
 
 
 func _build_islands() -> void:
@@ -748,7 +760,7 @@ func _build_lamps() -> void:
 			fh.transform = Transform3D(b, hp)
 		else:
 			heads[0 if i % 3 else 1].append(Transform3D(b, hp))
-		_pool(Vector3(hp.x, 0.0, hp.z), 7.5 if e[2] else 8.5, col)
+		_pool(Vector3(hp.x, 0.0, hp.z), 6.0 if e[2] else 6.5, col)
 		if e[2] and real < 4:
 			real += 1
 			_light(hp + Vector3(0, -0.4, 0), col, 15.0, 1.6)
@@ -793,7 +805,7 @@ func _build_sky_band() -> void:
 	var cm := CylinderMesh.new()
 	cm.top_radius = 470.0
 	cm.bottom_radius = 470.0
-	cm.height = 130.0
+	cm.height = 90.0
 	cm.radial_segments = 48
 	cm.rings = 1
 	cm.cap_top = false
@@ -801,4 +813,4 @@ func _build_sky_band() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = BAND
 	_sky_band = _mesh_node(cm, m)
-	_sky_band.position.y = 55.0
+	_sky_band.position.y = 40.0

@@ -12,7 +12,7 @@ void vertex() {
 }
 
 void fragment() {
-	float t = clamp(wy / 95.0, 0.0, 1.0);
+	float t = clamp(wy / 80.0, 0.0, 1.0);
 	ALBEDO = mix(low, high, sqrt(t));
 	ALPHA = (1.0 - smoothstep(0.0, 1.0, t)) * 0.9;
 }
