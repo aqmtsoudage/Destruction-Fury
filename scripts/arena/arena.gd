@@ -73,12 +73,6 @@ const BRIDGES := [
 	{"ax": "z", "o": 0.0, "c": -76.0, "H": 4.2, "w2": 4.0, "dl": 18.0, "pil": [-9.0, 0.0, 9.0]},
 ]
 
-## Niveaux surélevés du Parking (mêmes valeurs que tools/gen_arenas.py).
-const PARK_BRIDGES := [
-	{"ax": "x", "o": 0.0, "c": 15.0, "H": 4.2, "w2": 5.5, "dl": 17.0, "pil": [-12.0, -4.0, 4.0, 12.0]},
-	{"ax": "x", "o": 0.0, "c": -15.0, "H": 4.2, "w2": 5.5, "dl": 17.0, "pil": [-12.0, -4.0, 4.0, 12.0]},
-]
-
 ## Piles d'épaves de la Casse auto : [x, z, angle, nombre d'épaves empilées].
 const STACKS := [
 	[-17.0, -11.9, 0.3, 3], [17.0, 11.9, 0.3, 3], [-17.0, 13.6, -0.5, 2], [17.0, -13.6, -0.5, 2],
@@ -92,7 +86,7 @@ var kind := STADE
 ## Casse auto de nuit, variante « après la pluie » : sol détrempé, hangar éclairé, terrasses de carcasses
 ## (voir CasseNight). Aspect seulement : tracé, collisions, adhérence, dégâts et sons ne changent pas.
 var after_rain := false
-## Ponts de l'arène (Skatepark, Parking), vide ailleurs.
+## Ponts de l'arène (Skatepark), vide ailleurs.
 var bridges: Array = []
 ## Obstacles fixes que l'IA contourne (Casse auto, Parking) : Vector3(x, z, rayon).
 var obstacles: Array[Vector3] = []
@@ -115,7 +109,7 @@ static func valid(k: int) -> int:
 func setup(p_kind: int) -> void:
 	kind = valid(p_kind)
 	after_rain = kind == CASSE and Weather.wants_night()
-	bridges = BRIDGES if kind == SKATEPARK else PARK_BRIDGES if kind == PARKING else []
+	bridges = BRIDGES if kind == SKATEPARK else []
 	data = load("res://assets/arenas/%s.tres" % FILES[kind])
 	name = TITLES[kind]
 
@@ -129,6 +123,8 @@ func _ready() -> void:
 		_build_bridges()
 	if kind == CASSE:
 		_build_stacks()
+	if kind == PARKING:
+		_build_islands()
 	if kind == MAIS:
 		corn = ArenaCorn.new(self)
 		add_child(corn)
@@ -448,6 +444,8 @@ func _build_wall() -> void:
 		var y0 := height_at(p0.x, p0.y) - 0.3
 		var y1 := height_at(p1.x, p1.y) - 0.3
 		st.set_color(red if i % 2 == 0 else white)
+		if kind == CLAIRIERE and _repaired((p0 + p1) * 0.5):
+			st.set_color(Color.hex(0xb08a5eff).srgb_to_linear())     # planches neuves d'une réparation
 		# face intérieure, dessus, face extérieure
 		_quad(st, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, top, p1.y), Vector3(p0.x, top, p0.y), u, seg)
 		_quad(st, Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y), Vector3(o1.x, top, o1.y), Vector3(o0.x, top, o0.y), u, seg)
@@ -471,12 +469,21 @@ func _build_wall() -> void:
 	add_child(body)
 
 
-## Skatepark et Parking : tablier des ponts (on passe dessous), garde-corps, culées et piles.
+## Clairière : trois endroits de la barrière réparés avec du bois neuf (même règle que le jeu web).
+static func _repaired(p: Vector2) -> bool:
+	var a := atan2(p.y, p.x)
+	for r in [0.38, 2.31, -1.12]:
+		if absf(wrapf(a - r, -PI, PI)) < 0.022:
+			return true
+	return false
+
+
+## Skatepark : tablier des ponts (on passe dessous), garde-corps, culées et piles.
 ## Les remblais et les rampes d'accès sont dans le terrain précalculé.
 func _build_bridges() -> void:
 	var concrete := ArenaDecor.sm(0x8e8c86, 0.85, 0.5)
 	var rail := ArenaDecor.std()
-	rail.albedo_color = Color.hex(0xf2c200ff if kind == PARKING else 0xff6a13ff)
+	rail.albedo_color = Color.hex(0xff6a13ff)
 	rail.roughness = 0.55
 	var body := StaticBody3D.new()
 	body.name = "Ponts"
@@ -514,8 +521,33 @@ func _build_bridges() -> void:
 				cs.shape = shp
 				cs.position = mi.position
 				body.add_child(cs)
-				if kind == PARKING:
-					obstacles.append(Vector3(mi.position.x, mi.position.z, 0.8))
+
+
+## Parking : îlots plantés de l'enceinte (ParkingZone.ISL) et carcasses brûlées (WRECKS), une boîte de collision chacun ; îlot haut comme la
+## haie (le dessin, bordure, haie et arbre, est dans ParkingZone) ; quatre obstacles de l'IA le long de chacun.
+func _build_islands() -> void:
+	var body := StaticBody3D.new()
+	body.name = "Ilots"
+	add_child(body)
+	for c in ParkingZone.ISL:
+		var cs := CollisionShape3D.new()
+		var shp := BoxShape3D.new()
+		shp.size = Vector3(2.0 * ParkingZone.IHX, ParkingZone.IH, 2.0 * ParkingZone.IHZ)
+		cs.shape = shp
+		cs.position = Vector3(c[0], ParkingZone.IH * 0.5, c[1])
+		body.add_child(cs)
+		for k in [-4.2, -1.4, 1.4, 4.2]:
+			obstacles.append(Vector3(c[0], c[1] + k, 1.6))
+	# Carcasses brûlées (ParkingZone.WRECKS) : une boîte de 1,4 m de haut chacune, trois obstacles de l'IA.
+	for w in ParkingZone.WRECKS:
+		var cs := CollisionShape3D.new()
+		var shp := BoxShape3D.new()
+		shp.size = Vector3(2.0 * float(w[4]), 1.4, 2.0 * float(w[5]))
+		cs.shape = shp
+		cs.transform = Transform3D(Basis(Vector3.UP, w[3]), Vector3(w[1], 0.7, w[2]))
+		body.add_child(cs)
+		for k in [-0.6, 0.0, 0.6]:
+			obstacles.append(Vector3(w[1], w[2] + k * float(w[5]), 1.5))
 
 
 ## Casse auto : piles de vraies carrosseries du jeu écrasées (CasseEpaves), une seule collision

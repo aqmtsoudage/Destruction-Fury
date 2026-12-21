@@ -10,7 +10,8 @@ Usage :
 Sorties dans assets/arenas/ground/ :
     <arène>_c.webp   couleur du sol (sRGB), GS pixels par mètre (12, ou 9 dans le Stade XL)
     <arène>_b.webp   relief (carte de bosses, gris), même taille
-    <arène>_rt.webp  4 pixels par mètre : R = rugosité (canvas rTex), G = goudron (tarFn)
+    <arène>_rt.webp  4 pixels par mètre : R = rugosité (canvas rTex), G = goudron (tarFn),
+                     B = ombre de la forêt sous le soleil de l'aube (Clairière, sinon 0)
     detail_g.webp    détail procédural du sol (GDET : R brins, G herbe sèche, B cailloux), 1024²
     detail_a.webp    détail procédural du goudron (ADET), 512²
     tuft.webp        brins d'herbe des touffes (256 x 128, avec transparence)
@@ -26,10 +27,10 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gen_arenas import ArenaDef, smooth, lerp, vnoise, fbm, HR, _hash, corn_edge, corn_row  # noqa: E402
+from gen_arenas import ArenaDef, smooth, lerp, vnoise, fbm, HR, _hash, corn_edge, corn_row, forest_layout, ruts, DAWN_SUN  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "arenas" / "ground"
@@ -372,6 +373,19 @@ def text_cov(text, size, ax, ay, W, H, max_w=None, rot=0.0, band=0.0):
 
 # ---------------------------------------------------------------- peinture du sol d'une arène
 
+# Parking : plan peint au sol (mêmes valeurs que PKG dans docs/index.html et ISL dans scripts/arena/parking_zone.gd).
+PKG = dict(
+    isl=[(-51.7, -18.5), (-15.3, -18.5), (15.3, -18.5), (51.7, -18.5), (-51.7, 18.5), (-15.3, 18.5), (15.3, 18.5), (51.7, 18.5)],
+    ihx=1.3, ihz=5.6,
+    x0=17.0, sw=3.3, nst=10, zc=18.5, sd=5.6,
+    patch=[(-38, 4, 2.2, 1.4, .1), (22, -31, 3, 1.6, -.05), (47, 6, 1.8, 2.4, 0), (-5, -21, 2.6, 1.2, .2),
+           (-60, -30, 2, 2, 0), (8, 35, 3.4, 1.5, -.1), (-27, 38, 2, 1.3, .05), (30, -8, 1.6, 1, 0)],
+    skid=[(-2, 4, 9, .4, 1.9), (6, -8, 12, 3.6, 5.1), (-40, -30, 8, 0, 1.6), (36, 31, 10, 3.3, 4.6), (22, 2, 7, 1.2, 2.8), (-24, -6, 11, 4.4, 5.9)],
+    arrow=[(-36, 4.5, 1), (36, 4.5, 1), (-36, -4.5, -1), (36, -4.5, -1), (0, 34, -1), (0, -34, 1), (-58, 33, 1), (58, -33, -1)],
+    dlv=(60.0, 67.0, -6.0, 6.0),
+    wreck=[(28.55, 15.7), (-48.35, 21.3), (-45.05, 21.3), (-28.55, -15.7), (48.35, -21.3), (18.65, -21.3)],
+)
+
 class Ground:
     def __init__(self, arn, seed=0):
         A = ArenaDef(arn)
@@ -439,18 +453,41 @@ class Ground:
         g = lerp(g, 33, wet * .85)
         b = lerp(b, 27, wet * .85)
         tb = A.tar_fn(wx, wz) if (A.A2 or A.SK) else A.bank_band(wx, wz)
-        if A.SK:
+        if A.A6:
+            # Parking : enrobé gris sombre, un peu plus lisse et sombre dans les allées où l'on roule.
+            lane = np.maximum(np.exp(-(wz / 8.0) ** 2), np.exp(-((np.abs(wz) - 33.0) / 6.0) ** 2)) * (1 - smooth(55, 62, np.abs(wx)) * .5)
+            a = 64 + n2 * 14 + n * 7 + dry * 6 - lane * 6
+        elif A.SK:
             a = 128 + n2 * 22 + n * 8 - np.maximum(0, -hg) * 15 + np.minimum(hg, 5) * 2
         elif A.A2:
-            a = 56 + n2 * 18 + n * 6
+            a = 84 + n2 * 20 + n * 8    # vieux bitume poussiéreux (aube de la Clairière)
         else:
             W = A.bank_w(wx, wz)
             u = np.clip((A.sdf(wx, wz) + W) / W, 0, 1)
             gr = np.exp(-(((u - .42) / .16) ** 2))
             a = 54 + n2 * 16 - gr * 16 + u * 8
-        r = np.where(tb > 0, lerp(r, a + 2, tb), r)
-        g = np.where(tb > 0, lerp(g, a + 1, tb), g)
-        b = np.where(tb > 0, lerp(b, a, tb), b)
+        if A.A2:
+            # Clairière : bitume chaud couvert d'un voile de poussière par endroits ; herbe couchée
+            # (plus claire, paillée) le long du mur ; poussière sèche sur le haut des bosses.
+            dust = smooth(.45, .8, dry) * .3
+            ta = (lerp(a + 8, 140, dust), lerp(a + 3, 124, dust), lerp(a - 6, 100, dust))
+            band = smooth(-7, -3, A.sdf(wx, wz)) * (1 - smooth(-1.2, 0, A.sdf(wx, wz))) * (1 - mm) * .35
+            r, g, b = lerp(r, 118, band), lerp(g, 112, band), lerp(b, 58, band)
+            top = smooth(.35, .95, hg) * .32
+            r, g, b = lerp(r, 165, top), lerp(g, 145, top), lerp(b, 112, top)
+        else:
+            ta = (a + 2, a + 1, a)
+        r = np.where(tb > 0, lerp(r, ta[0], tb), r)
+        g = np.where(tb > 0, lerp(g, ta[1], tb), g)
+        b = np.where(tb > 0, lerp(b, ta[2], tb), b)
+        if A.A2:
+            # Ornières : terre tassée (ou gomme sur le bitume) dans les traces, bourrelets de poussière.
+            rg, rb = ruts(wx, wz, A.PS)
+            ec = (1 - tb) * rg * .85
+            r, g, b = lerp(r, 88, ec), lerp(g, 72, ec), lerp(b, 52, ec)
+            k = 1 - .35 * rg * tb
+            r, g, b = r * k, g * k, b * k
+            r, g, b = lerp(r, 150, rb * .35), lerp(g, 130, rb * .35), lerp(b, 100, rb * .35)
         if A.A7:
             # City : asphalte sombre autour, dalles de pierre claire sur la place (ton variable par dalle)
             qx, qz = np.abs(wx) - (A.AX - 14 - 6), np.abs(wz) - (A.AZ - 12 - 6)
@@ -465,7 +502,39 @@ class Ground:
         col = u8(np.stack([r, g, b], -1))
         bv = lerp(lerp(150 + n2 * 90, 90 + n * 80, mm) * (1 - wet * .55), 118 + n2 * 34, tb)
         rv = lerp(lerp(250, 205, mm) * (1 - wet * .8) + wet * 35, 214, tb)
+        if A.A2:
+            bv = bv - 60 * rg + 25 * rb
+            rv = rv - 25 * rg - 45 * (1 - mm) * (1 - tb)     # rosée : l'herbe brille au soleil rasant
         return col, u8(bv), u8(rv)
+
+    def forest_shade(self):
+        """Clairière : ombre de la forêt au sol sous le soleil de l'aube (0..1, 4 px/m), tirée des mêmes
+        arbres que le décor (forest_layout) : silhouette de chaque houppier projetée le long du soleil.
+        Le sol l'utilise au-delà de la portée des vraies ombres (shaders/ground.gdshader)."""
+        A, OX, OZ = self.A, self.OX, self.OZ
+        S = 8
+        img = Image.new("L", (self.CW * S, self.CH * S), 0)
+        dr = ImageDraw.Draw(img)
+        sl = np.hypot(DAWN_SUN[0], DAWN_SUN[2])
+        ux, uz = -DAWN_SUN[0] / sl, -DAWN_SUN[2] / sl
+        cot = sl / DAWN_SUN[1]
+        for x, z, con, k0, _rot, _c, _q in forest_layout(A.AR):
+            if con:
+                prof = [(0.85, 2.2), (3.66, 1.54), (8.34, 0.12)]
+            else:
+                prof = [(1.8 + 2.4 * (1 - np.cos(a)), 2.4 * np.sin(a)) for a in np.linspace(0.15, np.pi - 0.15, 7)]
+            left, right = [], []
+            for y, w in prof:
+                t = y * k0 * cot
+                cx, cz = x + ux * t, z + uz * t
+                w *= k0
+                left.append(((cx - uz * w + OX) * S, (cz + ux * w + OZ) * S))
+                right.append(((cx + uz * w + OX) * S, (cz - ux * w + OZ) * S))
+            dr.polygon(left + right[::-1], fill=255)
+            t = (0.85 if con else 1.8) * k0 * cot
+            dr.line([((x + OX) * S, (z + OZ) * S), ((x + ux * t + OX) * S, (z + uz * t + OZ) * S)], fill=255, width=max(1, int(.5 * k0 * S)))
+        img = img.resize((self.CW * 4, self.CH * 4), Image.BILINEAR).filter(ImageFilter.GaussianBlur(2.5))
+        return np.asarray(img, np.float32)
 
     def paint(self):
         A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
@@ -583,8 +652,8 @@ class Ground:
             tc, tx0, ty0 = text_cov("DESTRUCTION FURY !", int(2.3 * GS), X, Y, GW, GH, max_w=15 * GS)
             blend(gx, tc, tx0, ty0, (255, 106, 19), .8)
 
-        # -- Skatepark et Parking : quadrillage de 6 m
-        if A.A3 or A.A6:
+        # -- Skatepark : quadrillage de 6 m
+        if A.A3:
             w = .06 * GS
             x = -A.AX
             while x <= A.AX:
@@ -613,22 +682,11 @@ class Ground:
                 rgb = tuple(int(c2[k:k + 2], 16) for k in (1, 3, 5))
                 blend(gx, fc, fx0, fy0, rgb, .78)
 
-        # -- Parking : places le long des deux grands murs et double rangée au centre, grands « P »
+        # -- Parking « Fermeture de zone » : rustines, poussière au pied des îlots, taches d'huile, traces de
+        #    manœuvre, places des doubles rangées, ligne d'axe et flèches, passages piétons, aire de livraison.
+        #    Mêmes données et même ordre que le bloc « if(A6) » de docs/index.html (PKG).
         if A.A6:
-            P = lambda x, z: ((x + OX) * GS, (z + OZ) * GS)
-            lines = []
-            for k in range(43):
-                x = -54.6 + k * 2.6
-                for s in (-1, 1):
-                    lines.append(([P(x, s * (A.AZ - 1.2)), P(x, s * (A.AZ - 6.2))], False))
-            for k in range(20):
-                x = -24.7 + k * 2.6
-                lines.append(([P(x, -5), P(x, 5)], False))
-            lines.append(([P(-24.7, 0), P(24.7, 0)], False))
-            stroke(gx, lines, .12 * GS, (236, 230, 214), .8)
-            for s in (-1, 1):
-                tc, tx0, ty0 = text_cov("P", int(9 * GS), (s * 54 + OX) * GS, OZ * GS, GW, GH)
-                blend(gx, tc, tx0, ty0, (236, 230, 214), .7)
+            self.parking(gx, bx, rough)
 
         # -- City : joints des dalles, bordure de la place, ligne pointillée et passages piétons
         if A.A7:
@@ -698,6 +756,89 @@ class Ground:
         y, x = np.mgrid[0:sh, 0:sw].astype(np.float64)
         tar = A.tar_fn((x + .5) / 4 - OX, (y + .5) / 4 - OZ)
         return gx, bx, rough, tar
+
+    def parking(self, gx, bx, rough):
+        A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
+        rng = np.random.default_rng(6006)
+        P = lambda x, z: ((x + OX) * GS, (z + OZ) * GS)
+        CREAM, YEL = (232, 226, 208), (226, 184, 40)
+        # rustines de goudron (rectangles tournés, plus sombres et lisses)
+        for x, z, hx, hz, a in PKG["patch"]:
+            c, sn = np.cos(a), np.sin(a)
+            stroke(gx, [([P(x - c * hx, z - sn * hx), P(x + c * hx, z + sn * hx)], False)], 2 * hz * GS, (44, 44, 45), .42)
+            stroke(bx, [([P(x - c * hx, z - sn * hx), P(x + c * hx, z + sn * hx)], False)], 2 * hz * GS, 150, .6)
+        # poussière au pied des îlots et taches d'huile au milieu des places
+        for cx, cz in PKG["isl"]:
+            X, Y = (cx - PKG["ihx"] - .7 + OX) * GS, (cz - PKG["ihz"] - .7 + OZ) * GS
+            cov, x0, y0 = rrect_stroke_cov(X, Y, (2 * PKG["ihx"] + 1.4) * GS, (2 * PKG["ihz"] + 1.4) * GS, 1.6 * GS, 1.1 * GS, GW, GH)
+            blend(gx, cov, x0, y0, (122, 108, 86), .28)
+        for sz in (-1, 1):
+            for sx in (-1, 1):
+                for k in range(PKG["nst"]):
+                    if _hash(np.array([k * 7 + sx * 3 + sz]), np.array([11]))[0] < .55:
+                        continue
+                    x = sx * (PKG["x0"] + (k + .5) * PKG["sw"])
+                    for side in (-1, 1):
+                        z = sz * (PKG["zc"] + side * 3.0)
+                        X, Y = P(x, z)
+                        disc(gx, X, Y, .55 * GS, (22, 21, 20), .22)
+        # brûlures sous les carcasses de voitures
+        for x, z in PKG["wreck"]:
+            X, Y = P(x, z)
+            disc(gx, X, Y, 3.4 * GS, (14, 12, 10), .16)
+            disc(gx, X, Y, 2.3 * GS, (14, 12, 10), .32)
+        # traces de manœuvre (arcs sombres)
+        for cx, cz, r, a0, a1 in PKG["skid"]:
+            pts = [P(cx + np.cos(t) * r, cz + np.sin(t) * r) for t in np.linspace(a0, a1, 40)]
+            stroke(gx, [(pts, False)], .28 * GS, (18, 18, 18), .32)
+            pts = [P(cx + np.cos(t) * (r + 1.6), cz + np.sin(t) * (r + 1.6)) for t in np.linspace(a0, a1, 40)]
+            stroke(gx, [(pts, False)], .28 * GS, (18, 18, 18), .26)
+        # places des doubles rangées : séparations, ligne de fond ; usées au bord des allées
+        lines = []
+        for sz in (-1, 1):
+            for sx in (-1, 1):
+                for k in range(PKG["nst"] + 1):
+                    x = sx * (PKG["x0"] + k * PKG["sw"])
+                    lines.append(([P(x, sz * (PKG["zc"] - PKG["sd"] + .5)), P(x, sz * (PKG["zc"] + PKG["sd"] - .5))], False))
+                lines.append(([P(sx * PKG["x0"], sz * PKG["zc"]), P(sx * (PKG["x0"] + PKG["nst"] * PKG["sw"]), sz * PKG["zc"])], False))
+        stroke(gx, lines, .12 * GS, CREAM, .72)
+        # ligne d'axe de l'allée centrale (pointillés), flèches de sens
+        for sx in (-1, 1):
+            stroke(gx, [([P(sx * 17.5, 0), P(sx * 61, 0)], False)], .14 * GS, CREAM, .7, dash=(3 * GS, 3 * GS))
+        for x, z, d in PKG["arrow"]:
+            sh = [P(x - d * 1.6, z), P(x + d * 1.6, z)]
+            hd = [P(x + d * .6, z - .9), P(x + d * 1.7, z), P(x + d * .6, z + .9)]
+            stroke(gx, [(sh, False), (hd, False)], .32 * GS, CREAM, .75)
+        # passages piétons entre les îlots intérieurs, à travers l'allée centrale
+        bars = []
+        for sx in (-1, 1):
+            z = -PKG["zc"] + PKG["ihz"] + .9
+            while z < PKG["zc"] - PKG["ihz"] - .7:
+                bars.append(([P(sx * 15.3 - 1.5, z), P(sx * 15.3 + 1.5, z)], False))
+                z += 1.0
+        stroke(gx, bars, .5 * GS, CREAM, .55)
+        # aire de livraison hachurée au bout est
+        x0, x1, z0, z1 = PKG["dlv"]
+        stroke(gx, [([P(x0, z0), P(x1, z0), P(x1, z1), P(x0, z1), P(x0, z0)], False)], .16 * GS, YEL, .8)
+        hat = []
+        t = z0 - (x1 - x0)
+        while t < z1:
+            a, b = (x0, t), (x1, t + (x1 - x0))
+            if a[1] < z0:
+                a = (x0 + (z0 - a[1]), z0)
+            if b[1] > z1:
+                b = (x1 - (b[1] - z1), z1)
+            if a[0] < b[0]:
+                hat.append(([P(*a), P(*b)], False))
+            t += 1.4
+        stroke(gx, hat, .14 * GS, YEL, .7)
+        # grain de l'enrobé par-dessus la peinture : la peinture est usée, l'enrobé ressort au travers
+        N = int(GW * GH / 40)
+        px, py = rng.random(N) * GW, rng.random(N) * GH
+        l = 40 + rng.random(N) * 40
+        sz_ = 1 + rng.random(N) * 1.5
+        fill_rects(gx, px, py, sz_, sz_, np.stack([l, l, l * .97], -1), np.full(N, .45))
+        fill_rects(bx, px, py, sz_, sz_, np.minimum(255, l * 2.4), np.full(N, .4))
 
     @staticmethod
     def _clipwin(clip, x0, y0, shape):
@@ -909,7 +1050,8 @@ def main():
         col, bump, rough, tar = g.paint()
         save(col, OUT / (g.A.name + "_c.webp"), "RGB")
         save(bump, OUT / (g.A.name + "_b.webp"), "L")
-        rt = np.stack([rough, tar * 255.0, np.zeros_like(rough)], -1)
+        shade = g.forest_shade() if g.A.A2 else np.zeros_like(rough)
+        rt = np.stack([rough, tar * 255.0, shade], -1)
         save(rt, OUT / (g.A.name + "_rt.webp"), "RGB")
     if not args or "det" in args:
         rng = np.random.default_rng(77)

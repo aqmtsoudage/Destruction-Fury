@@ -16,7 +16,8 @@ Arènes (numéro ARN du jeu web) :
     3 dome       arène couverte, terre battue, virage relevé raide
     4 (stade_xl, supprimé : le numéro reste réservé)
     5 casse      casse auto : terre battue, talus bas, buttes (les piles d'épaves sont posées par le jeu)
-    6 parking    dalle de béton plate, deux niveaux surélevés sur piliers avec leurs rampes, tremplins
+    6 parking    parking de zone industrielle : enrobé entièrement plat (ni rampe, ni bosse, ni niveau
+                 surélevé) ; îlots plantés, bordures et décor posés par le jeu
     7 city       place de centre-ville : pavés au centre, chaussée en asphalte autour, tremplins
     8 mais       champ de maïs : le Stade agrandi de 26 %, sans virage relevé, terre labourée
                  sous les zones de maïs (le maïs lui-même est planté par le jeu)
@@ -99,6 +100,75 @@ def corn_row(i, x):
 
 POND = (48.0, -16.0, 2.0)   # mare du Champ de maïs : centre x, z et rayon moyen (m)
 
+# ---------------------------------------------------------------- Clairière : forêt et aube
+# Même forêt dans les trois versions (tools/gen_ground.py pour l'ombre peinte au sol,
+# ArenaDecor._build_forest pour Godot, CFOREST de docs/index.html) : un tirage à hachage
+# déterministe, identique en Python, GDScript et JavaScript (sin en double précision).
+DAWN_SUN = (63.4, 18.8, 29.6)   # vers le soleil de l'aube (weather.gd DAWN_SUN, SUNOFF du jeu web)
+TOWER = (-60.0, 64.0)           # tour de guet de la lisière nord (ArenaDecor.TOWER)
+
+
+def fh(i, k):
+    """Hachage déterministe (0..1) du tirage numéro i, composante k."""
+    v = np.sin(i * 12.9898 + k * 78.233) * 43758.5453
+    return v - np.floor(v)
+
+
+def fn2(x, z):
+    """Bruit de valeur lissé (réseau de 1 m), même formule que hs2 / vn2 des shaders."""
+    ix, iz = np.floor(x), np.floor(z)
+    fx, fz = x - ix, z - iz
+    fx, fz = fx * fx * (3 - 2 * fx), fz * fz * (3 - 2 * fz)
+    h = lambda a, b: (lambda v: v - np.floor(v))(np.sin(a * 127.1 + b * 311.7) * 43758.5453)
+    return lerp(lerp(h(ix, iz), h(ix + 1, iz), fx), lerp(h(ix, iz + 1), h(ix + 1, iz + 1), fx), fz)
+
+
+def forest_layout(AR, n=1000):
+    """Arbres de la Clairière : [x, z, sapin, échelle, rotation, couleur (0..4), tirage du réglage Décors].
+    Arc nord (z > 0) de AR + 4 à AR + 76 m ; bosquets et clairières (bruit de 22 m) ; une trouée
+    dans l'axe du soleil (les rayons de l'aube passent par là) ; rien autour de la tour de guet.
+    Lisière (moins de 14 m du mur) : arbres 15 % plus grands."""
+    sl = np.hypot(DAWN_SUN[0], DAWN_SUN[2])
+    ux, uz = DAWN_SUN[0] / sl, DAWN_SUN[2] / sl
+    out = []
+    for i in range(n):
+        a = -0.05 + fh(i, 1) * (np.pi + 0.1)
+        r = AR + 4.0 + fh(i, 2) ** 0.9 * 72.0
+        x, z = float(np.cos(a) * r), float(np.sin(a) * r)
+        dn = fn2(x * 0.045 + 3.1, z * 0.045 + 7.7)
+        if fh(i, 3) > 0.25 + 0.95 * smooth(0.3, 0.62, dn):
+            continue
+        along = x * ux + z * uz
+        if along > 0 and abs(x * uz - z * ux) < 6.0 + 0.06 * (along - AR) and r < AR + 45.0:
+            continue
+        if np.hypot(x - TOWER[0], z - TOWER[1]) < 5.0:
+            continue
+        k0 = 0.75 + 0.6 * fh(i, 5)
+        if r < AR + 14.0:
+            k0 *= 1.15
+        out.append([x, z, bool(fh(i, 4) < 0.62), float(k0), float(fh(i, 6) * 6.283), int(fh(i, 7) * 5), float(fh(i, 8))])
+    return out
+
+
+RUTS = [21.0, 47.0, 60.0]       # rayons des ornières de la Clairière (avant l'échelle PS)
+
+
+def ruts(x, z, PS):
+    """Ornières de la Clairière (deux traces de pneus à 1,7 m) sur trois tours irréguliers, et
+    bourrelets de terre sèche à côté : (creux 0..1, bourrelet 0..1). Peinture du sol seulement."""
+    r = np.hypot(x, z)
+    th = np.arctan2(z, x)
+    g = np.zeros_like(r)
+    b = np.zeros_like(r)
+    for k, R0 in enumerate(RUTS):
+        R = R0 * PS + 2.2 * np.sin(2 * th + k * 1.7) + 1.4 * (fn2(th * 2.4 + k * 5.0, k * 3.0) - 0.5) * 2
+        seg = smooth(0.3, 0.55, fn2(th * 3.1 + k * 7.0, k + 11.0))
+        d = np.abs(r - R)
+        g = np.maximum(g, np.exp(-((d - 0.9) / 0.38) ** 2) * seg)
+        b = np.maximum(b, (np.exp(-((d - 1.6) / 0.4) ** 2) * 0.7 + np.exp(-(d / 0.35) ** 2) * 0.4) * seg)
+    return g, b
+
+
 
 class ArenaDef:
     def __init__(self, arn):
@@ -138,14 +208,11 @@ class ArenaDef:
             self.WASH = [[w[0] * PS, w[1] * PS] for w in [[-6, -47], [0, -47], [6, -47], [-6, 47], [0, 47], [6, 47]]]
         else:
             self.WASH = [[w[0] * PS, w[1] * PS] for w in [[-6, -19], [0, -19], [6, -19], [-6, 19], [0, 19], [6, 19]]]
-        self.RAMPS = [[12, -44, 1], [-12, 44, -1]] if A3 else [[-34, 0, 1], [34, 0, -1]] if A6 else [[-26, 0, 1], [26, 0, -1]] if A7 else [[-46 * PS, -4 * PS, 1], [46 * PS, 4 * PS, -1]]
+        self.RAMPS = [[12, -44, 1], [-12, 44, -1]] if A3 else [] if A6 else [[-26, 0, 1], [26, 0, -1]] if A7 else [[-46 * PS, -4 * PS, 1], [46 * PS, 4 * PS, -1]]
         # Skatepark : ponts (avec un tablier sous lequel on passe), cuvettes, funbox, spines.
         self.BRIDGES = [dict(ax='x', o=0, c=0, H=5, w2=4.5, sw=4, dl=26, tl=8, rl=22, pil=[-13, 0, 13]),
                         dict(ax='z', o=0, c=76, H=4.2, w2=4, sw=3, dl=18, tl=6, rl=18, pil=[-9, 0, 9]),
-                        dict(ax='z', o=0, c=-76, H=4.2, w2=4, sw=3, dl=18, tl=6, rl=18, pil=[-9, 0, 9])] if A3 else [
-                        # Parking : deux niveaux surélevés le long de l'arène, sur piliers
-                        dict(ax='x', o=0, c=15, H=4.2, w2=5.5, sw=3, dl=17, tl=5, rl=18, pil=[-12, -4, 4, 12]),
-                        dict(ax='x', o=0, c=-15, H=4.2, w2=5.5, sw=3, dl=17, tl=5, rl=18, pil=[-12, -4, 4, 12])] if A6 else []
+                        dict(ax='z', o=0, c=-76, H=4.2, w2=4, sw=3, dl=18, tl=6, rl=18, pil=[-9, 0, 9])] if A3 else []
         self.BOWLS = [[-40, -30, 13, 3.2], [40, 30, 13, 3.2]] if A3 else []
         self.BOXES = [[-40, 30, 5, 3, 2.1, 5], [40, -30, 5, 3, 2.1, 5]] if A3 else []
         self.SPINES = [[0, 26, 24, 2.2], [0, -26, 24, 2.2]] if A3 else []

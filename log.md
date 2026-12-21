@@ -414,6 +414,175 @@ Claude Code · `claude/charming-rubin-53hq4w-feux` · base `fa0d441` · Godot un
 - **Limites.** La séquence de combat réelle (où l'erreur était rare) n'a pas été rejouée ; pas de mesure de performance (une vérification de validité par feu et par `_push`, négligeable). Les entrées de `_lights` dont `mi` est libéré restent dans la liste jusqu'à la fin de la manche.
 - **Reprise.** Rien d'autre à faire sur ce point.
 
+## 21 décembre 2026 — Clairière · La première lumière
+
+Claude Code · `claude/laughing-bardeen-0cl6ry` · base [f044bd3](https://github.com/aqmtsoudage/Destruction-Fury/commit/f044bd3) · Web et Godot · Clairière de jour uniquement (la nuit et les autres arènes ne changent pas).
+
+- **Avant.** Clairière en plein jour : ciel « clear » commun, soleil haut (−53, 73, −36), hémisphère neutre. Forêt de 640 arbres répartis uniformément sur un anneau (tirage différent à chaque chargement sur le web, graine fixe dans Godot, éclaircie au hasard par Décors) : un mur continu, sans trouée. Piste en goudron sombre uniforme (gris 56), sans ornières ni poussière. Pas de trace humaine en dehors de la tour. Low gardait 256 arbres sur le web et environ 371 dans Godot.
+- **Lumière, Godot.** Dans [scripts/arena/weather.gd](scripts/arena/weather.gd) :
+  - `DAWN_SUN` (63,4 ; 18,8 ; 29,6) place le soleil à l'est-nord-est, à 15° au-dessus de la forêt.
+  - `dawn()` vaut vrai dans la Clairière de jour.
+  - `_sky_names` prend le ciel « dawn ».
+  - `_apply_time_of_day` règle la lumière de l'aube :
+    - soleil 0xffb46e, intensité 3,5 ;
+    - hémisphère 0x8fb0d8 / 0x3a3a2a, intensité 1,6 ;
+    - appoint froid 0x87a8e0 (0,7) venant du sud-ouest ;
+    - brouillard de 95 à 380 m ; exposition 1,6.
+  - `shade_k` active l'ombre lointaine du sol et suit les nuages dans `_process`.
+  - [scripts/arena/backdrop.gd](scripts/arena/backdrop.gd) : horizon « dawn » dans `SKIES`.
+- **Lumière, web.** Dans [docs/index.html](docs/index.html), `setTod` reprend les mêmes valeurs quand `DW` est vrai :
+  - hémisphère 0x7f9ec4 / 0x2a2a1c (0,9) ;
+  - soleil 3,5 et caméra d'ombre reculée (`SUNOFF`) ;
+  - brouillard 0x9eaec0 ; exposition 1,1.
+  - Le shader du ciel reçoit `uRot` et `uLift` : la photo `sky_day.jpg`, déjà dans le dépôt, est tournée pour que son soleil se pose sur la lumière.
+  - Les halos des projecteurs sont masqués à l'aube et leurs lampes réduites à 0,3.
+  - La météo pilote `GU.uShK`.
+- **Ciel Godot.** Dans [tools/gen_sky.py](tools/gen_sky.py), les fonctions `ldr_pano`, `dawn_haze` et `grade_ldr` et l'entrée « dawn » produisent `assets/textures/sky/dawn_{4k,2k,env}.jpg` (108, 38 et 17 Ko). Source : la même photo du dépôt, relevée de 7°, avec voile bleuté bas et teinte d'aube. Aucun HDRI téléchargé.
+- **Forêt en profondeur.** Le tirage de référence est `forest_layout` dans [tools/gen_arenas.py](tools/gen_arenas.py) ; il est repris par `ArenaDecor.forest_layout` et `_build_forest` dans [scripts/arena/arena_decor.gd](scripts/arena/arena_decor.gd), et par `forestLayout` sur le web. Tirages déterministes `fh`/`fn2`, identiques dans les trois langages.
+  - Bosquets et clairières sont dessinés par un bruit : 581 arbres possibles.
+  - Une trouée crédible est ouverte sur la ligne du soleil.
+  - Les arbres de lisière sont plus grands, avec collet de racines et disque de mousse.
+  - Rotations et proportions des feuillus sont variées.
+  - Le lointain tire vers 0x56687a, jusqu'à 42 % à AR+72 m.
+  - Le réglage Décors garde d'abord la lisière, puis un tirage stable : Low 337, Standard 459, High 581 arbres.
+- **Matières du sol.** Dans [tools/gen_ground.py](tools/gen_ground.py), `base` (A2) et la peinture du sol web sont identiques :
+  - goudron plus clair et poussiéreux par plaques ;
+  - ornières de terre tassée sur trois lignes de course (rayons 21, 47 et 60 × PS, `ruts`), avec bourrelets de poussière ;
+  - poussière sèche sur le haut des bosses ;
+  - herbe couchée sur 3 à 7 m le long du mur ;
+  - sol plus lisse et humide de rosée hors piste.
+  - `forest_shade` précalcule l'ombre des couronnes projetée le long du soleil (canal B de `clairiere_rt.webp`).
+  - [shaders/ground.gdshader](shaders/ground.gdshader) (`shade_k`, `shade_tint`) l'applique à partir de 52-66 m, au-delà des vraies ombres ; sur le web (`SHT`, `GSHD`), à 44-56 m.
+  - Les ornières ne sont que couleur, relief et rugosité : la surface physique et l'adhérence sont inchangées.
+- **Histoire et mouvement.** `ArenaDecor._build_dawn` et le bloc web équivalent ne placent rien dans la zone de conduite : tout est derrière la barrière (AR+1,3 m et au-delà) ou sur la tour, sans collision.
+  - Les additions :
+    - hautes herbes de lisière (`grass_tuft`, `ArenaGrass._tuft_mesh` devenue statique) ;
+    - cinq pneus debout et deux couchés, mangés par l'herbe ;
+    - un fanion délavé au sommet de la tour (`flag.gdshader`, onde déphasée) ;
+    - des rayons seulement dans la trouée, en 4 ou 5 billboards additifs ([shaders/dawn_ray.gdshader](shaders/dawn_ray.gdshader)) ;
+    - une brume basse entre les troncs, 5, 9 ou 14 nappes à phases propres ([shaders/dawn_mist.gdshader](shaders/dawn_mist.gdshader)).
+  - Dans [scripts/arena/arena.gd](scripts/arena/arena.gd), `_build_wall` et `_repaired` posent trois planches neuves (0xb08a5e) sur la barrière ; même règle sur le web.
+  - Poussière : `CarFx._dawn` ([scripts/vehicle/car_fx.gd](scripts/vehicle/car_fx.gd)) et l'émetteur web lèvent une poussière sèche, brève et légère au-dessus de 9 m/s.
+  - Pas d'audio.
+- **Bancs ajoutés.**
+  - [tools/regression/clairiere_shots.gd](tools/regression/clairiere_shots.gd) et [tools/regression/clairiere_shots_web.js](tools/regression/clairiere_shots_web.js).
+  - Scénario fixe : Clairière, huit voitures (x4), Classique, jour, temps clair, graine 4242, 1280 × 720.
+  - Quatre vues : départ, poursuite après 3 s, cockpit, virage pied au plancher pendant 4 s.
+  - Mesures : chargement, temps par image et à-coups (images de plus de deux fois la médiane).
+- **Passes de correction** après les premières captures :
+  - sol à contre-jour trop sombre : soleil déplacé vers l'est-nord-est, exposition relevée ;
+  - ombres bouchées : hémisphère Godot 1,6 et appoint 0,7 ;
+  - web délavé : exposition 1,5 → 1,1 ;
+  - brume trop blanche : teintes assombries, opacité 0,4 à 0,6 ;
+  - rosée et poussière des bosses trop fortes : valeurs réduites ;
+  - ornières peu lisibles : élargies ;
+  - mousse décalée de son arbre dans Godot : transformation corrigée.
+- **Tests exécutés.** Rendu logiciel uniquement : Godot 4.7.2 `--rendering-driver opengl3` (Compatibility, llvmpipe, Xvfb, `--fixed-fps 60`) et Chromium SwiftShader avec three.js r128. Avant (`f044bd3`) puis après, en séquence, dans le même scénario. Aucune erreur JavaScript ; aucune nouvelle erreur de script Godot.
+  - Low (q0), avant → après :
+    - Godot : chargement 127,4 → 113,0 s ; ligne droite, image moyenne 298,4 → 295,6 ms (p95 354,5 → 367,7) ; virage, moyenne 253,9 → 226,1 ms, à-coups 3 → 0 sur 240.
+    - Web : chargement 121,9 → 118,6 s ; ligne droite, moyenne 362,0 → 398,5 ms (p95 744,2 → 921,2) ; virage, moyenne 328,3 → 341,4 ms, à-coups 51 → 53 sur 240.
+  - Standard (q1), avant → après (la passe après a été relancée seule : la première avait atteint la limite de deux heures du lot) :
+    - Godot : chargement 1021,7 → 1006,8 s ; ligne droite, moyenne 3701,1 → 4018,3 ms (p95 4115,4 → 4604,1) ; virage 3234,5 → 3232,4 ms, à-coups 0 → 0 sur 240.
+    - Web : chargement 487,9 → 517,7 s ; ligne droite, moyenne 2068,0 → 2074,2 ms (p95 4114,8 → 4544,0) ; virage 2232,0 → 2441,2 ms, à-coups 45 → 16 sur 240.
+    - Les positions des voitures en virage diffèrent d'une passe à l'autre (IA et physique au pas variable), ce qui rend les écarts de virage approximatifs.
+  - Le coût visible en rendu logiciel est d'environ +10 % par image sur le web Low en ligne droite (+4 % en virage) et de +9 % sur Godot Standard en ligne droite. Il n'y a pas de hausse sur Godot Low, ni en virage sur Godot Standard.
+  - Écart non lié : `SCRIPT ERROR: Trying to cast a freed object` dans `CarDamage._push` (car_damage.gd:1012), avant comme après.
+  - `git diff --check` propre.
+- **Coût.**
+  - Godot : +8 appels de dessin (racines, mousse, herbes, pneus, mât, fanion, rayons, brume). Web : +8, plus une lecture de texture dans le shader du sol.
+  - Sol : +256 Ko au total (+244 Ko pour la couleur).
+  - Ciel Godot : +163 Ko, importé avec les réglages par défaut de Godot (non compressé en mémoire vidéo), alors que les ciels « clear » et « cloudy » ont des `.import` versionnés en compression VRAM. Règle AGENTS « pas de .import » respectée : à arbitrer.
+  - Web : masque d'ombre calculé au chargement (canvas 4 px/m, trois flous).
+- **Abandonné.**
+  - Capture High : délai dépassé en rendu logiciel. Standard sert de qualité haute.
+  - Branche animée isolée : seuls les conifères existants ondulent en High.
+  - Vue cockpit web : le banc montre la paroi orange de l'habitacle avant comme après ; défaut du banc non corrigé.
+- **Limites.**
+  - Mac Intel, Apple Silicon, iPhone/Safari, GPU réels, rendu Mobile (Vulkan/Metal), xHigh et multijoueur non testés.
+  - En Compatibility logiciel, les ombres portées sur le sol restent presque noires dans Godot, avant comme après ; elles couvrent plus de surface à l'aube. Le diagnostic `zz` ponctuel, Low, soleil coupé, fait tomber tout le sol autour de 10/255. Dans ce rendu, l'ambiance et l'hémisphère n'éclairent presque pas le sol : ambiance ×3 donne +10, hémisphère ×3 donne +5, appoint ×4 donne +18. Défaut antérieur non corrigé, car le rendu Mobile (Vulkan) n'est pas disponible ici pour vérifier qu'un appoint plus fort ne l'éclaircirait pas trop. L'export Web de Godot utilise ce rendu Compatibility.
+  - Le masque d'ombre lointaine suit la forêt complète, même quand Décors retire des arbres.
+  - Les temps logiciels ne prédisent pas les fréquences d'images sur appareil.
+- **Reprise.**
+  - État Git : [PR 133](https://github.com/aqmtsoudage/Destruction-Fury/pull/133) depuis `claude/laughing-bardeen-0cl6ry`, fusionnée à la demande du propriétaire après fusion de `main` (`fa0d441`, PR 130 à 134, puis `c44f10e`, PR 135 et 137, sans conflit de code). Conflits résolus en gardant les deux côtés : uniformes du sol web (`GU`, `tShd` avec `uAR`/`uSp`/`uHL`), couleurs de la barrière (planches neuves et `CN`), `setTod` (aube et Casse de nuit), `ArenaDecor.set_night`, `ground.gdshader` (ombre lointaine puis `after_rain`). Commentaire de `DAWN_SUN` corrigé (15°, est-nord-est). Contrôle après fusion : réimport Godot (nouvelles classes `CasseNight` et `CasseEpaves`), puis partie Low Clairière avec le banc ci-dessus. Godot : chargement 137,2 s, virage 0 à-coup sur 240, seule l'erreur `CarDamage._push` antérieure (corrigée depuis par la PR 135). Web : 112,5 s, aucune erreur. Captures identiques à l'avant-fusion ; temps non comparables, car les deux clients tournaient en même temps. Après la seconde fusion (PR 135 et 137, préchargement web et `car_damage.gd`, sans recouvrement avec la Clairière), seule la syntaxe JS a été recontrôlée (`node --check`) ; la partie n'a pas été rejouée. La planche avant/après est jointe dans la conversation, non versionnée.
+  - Prochaine action :
+    - vérifier sur GPU réel (PC Mobile, iPhone Safari) la lisibilité de la piste à l'ombre, la trouée et la brume ;
+    - comprendre l'ambiance quasi nulle sur le sol en Compatibility ;
+    - mesurer la mémoire vidéo du ciel « dawn » ;
+    - décider de l'import compressé ;
+    - capturer en High sur matériel réel.
+
+## 21 décembre 2026 — Parking · Refonte « Fermeture de zone » (jalon 1 : plan au sol, zone d'activités, lumière)
+
+Claude Code · `feat/parking-fermeture-de-zone` · départ `0504114` (`main`) · Godot et Web · pas de fusion
+
+- **Avant.** Le Parking était un stade : tribunes, toit, public assis, tours de projecteurs de 32 m, dalle de béton clair quadrillée, deux niveaux surélevés sur piliers avec leurs rampes (`PARK_BRIDGES` / `BRIDGES` A6) et deux tremplins (`RAMPS`), places peintes le long des murs. Partie d'essai (banc ci-dessous, Low, jour) : hauteur maximale d'une voiture au-dessus du sol 3,49 m (Godot), voitures sur les tabliers.
+- **Terrain plat.** [tools/gen_arenas.py](tools/gen_arenas.py) : plus de rampes ni de niveaux pour l'arène 6 (`RAMPS` et `BRIDGES` vides) ; [assets/arenas/parking.tres](assets/arenas/parking.tres) régénéré, hauteur 0,00 partout. [scripts/arena/arena.gd](scripts/arena/arena.gd) : `PARK_BRIDGES` supprimé avec ses piliers et leurs obstacles ; [docs/index.html](docs/index.html) : `RAMPS` et `BRIDGES` vides pour A6 (plus de tablier, plus de `deckAt`/`psdf` de pont). [scripts/arena/arena_props.gd](scripts/arena/arena_props.gd) et le `PLACE` web : plus de bottes au pied des tremplins.
+- **Plan de l'enceinte.** Huit îlots plantés en bout des doubles rangées (`ParkingZone.ISL` en Godot, `PKG.isl` en web : centres ±15,3 et ±51,7 × ±18,5, 2,6 × 11,2 m) : bordure haute de 0,22 m, haie taillée, un arbre, lampadaire sur les quatre îlots intérieurs. Collision : une boîte de 1,05 m par îlot (`Arena._build_islands`) ; web : `islSdf` dans `psdf` (poussée comme le mur). Obstacles de l'IA : quatre cercles de 1,6 m par îlot (`obstacles`, `OBST`). Les départs en cercle ne touchent aucun îlot de 2 à 12 voitures (vérifié par le calcul des positions), ils sont inchangés. Peinture du sol ([tools/gen_ground.py](tools/gen_ground.py) `Ground.parking`, bloc `if(A6)` du sol web, mêmes données `PKG`) : enrobé sombre plus lisse dans les allées, rustines, poussière au pied des îlots, taches d'huile, traces de manœuvre, places des doubles rangées, axe en pointillés, flèches, passages piétons entre les îlots, aire de livraison hachurée au bout est.
+- **Zone d'activités** ([scripts/arena/parking_zone.gd](scripts/arena/parking_zone.gd), nouveau, et bloc `if(A6)` des alentours web). Plus de tribunes, de toit, de drapeaux, de panneaux, de pneus empilés ni de dirigeable : trottoir de béton derrière la barrière (public debout, comme au Champ de maïs), rangées du personnel (nord, sud, ouest) avec leurs voitures garées, allée de service, bandes plantées, clôture rigide, portail coulissant fermé sous un portique à enseigne (repère), poste de garde à fenêtre chaude, voiture de police devant le poste, ambulance devant l'accès dégagé de l'ouest, neuf hangars et une cheminée de 44 m à feu rouge lent derrière la clôture. Rien n'est atteignable hors de l'enceinte : aucune collision n'y est ajoutée.
+- **Voitures garées** ([tools/gen_parking_cars.py](tools/gen_parking_cars.py), nouveau) : carrosseries du jeu (compacte `ht`, mini `ji`, break `wg`, berline `mu`, SUV `dt` et `ra`, pick-up `pk`, fourgon `tr` pour l'ambulance) simplifiées à environ 1 200 triangles, quatre roues simples, et les 94 places (modèle, couleur, priorité, position) : `docs/maps/parking_cars.bin` et [assets/arenas/parking_cars_data.gd](assets/arenas/parking_cars_data.gd). Même tirage dans les deux versions ; le jeu garde les places sous 255 × (0,48 + 0,2 × Décors), 47 en Low. Échelle × 1,38 comme les voitures du jeu, ambulance × 1,13. Pas de physique, pas d'IA, pas d'ajout au catalogue. Police : blanc, bas de caisse bleu nuit, filet bleu, rampe de toit ; ambulance : blanc, bande en damier jaune et vert ; gyrophares lents (respiration de 2,4 s, pas de stroboscope).
+- **Textures** ([tools/gen_decor_textures.py](tools/gen_decor_textures.py) `zone()`, copiées dans `docs/tex/`) : `zone_sign.png` (enseignes inventées : « Zone d'activités du Pré-Long », poste de garde, quai B), `zone_fence.png` (panneau rigide, transparence), `zone_clad.png` (bardage nervuré des hangars).
+- **Lumière.** Les quatre tours deviennent des mâts de parking de 18 m à tête plus petite, sodium ambré (`ArenaDecor._build_lights`, tours web) ; éteints le jour, sans halo. Nuit « heure bleue » (`Weather._pz`, `setTod` A6) : ciel encore bleu (hémisphère 0x6a82c0 à 0,62), brume bleu marine de 90 à 380 m, rebond chaud ; bande dégradée bleu profond autour de l'horizon derrière les hangars ([shaders/sky_band.gdshader](shaders/sky_band.gdshader)) ; hangars en silhouette ; 22 lampadaires de deux teintes, une lampe d'îlot qui grésille, flaques de lumière additives au sol dès Low ([shaders/light_pool.gdshader](shaders/light_pool.gdshader)) ; vraies lumières (six, sans ombre) seulement en High et xHigh ; projecteurs des mâts à 0,3 (Godot) / 0,45 (web), sans faisceau.
+- **Aperçu.** `assets/ui/maps/parking.webp` et `docs/maps/parking.webp` régénérés par `tools/gen_map_previews.gd -- parking` (menu et écran de chargement, les deux versions) ; les autres aperçus ne changent pas.
+- **Bancs** (nouveaux) : [tools/regression/parking.gd](tools/regression/parking.gd) et [tools/regression/parking_web.py](tools/regression/parking_web.py), vues poursuite, cockpit, ensemble, portail, ilot, rangee, choc (joueur lancé à 12 m/s contre un îlot), partie (20 s de jeu : voitures bloquées, sorties, hauteur maximale), temps par image.
+- **Corrections apportées après les premiers rendus.** Halos des mâts visibles en plein jour (taches blanches près de la caméra) : cachés le jour. Bras des lampadaires d'îlot tournés vers l'îlot au lieu de l'allée : retournés. Haies presque noires (Godot) et vert acide (web) : teintes rapprochées. Projecteurs des mâts trop blancs la nuit en High (tache au centre du terrain, web) : ambrés et baissés.
+- **Tests réellement faits** (Godot 4.7 llvmpipe et Chromium SwiftShader, 960 × 540, huit voitures, graine fixe). `node --check` : SYNTAX_OK. Import Godot sans erreur de script. Partie d'essai Low jour : Godot hauteur maximale 0,07 m (3,49 avant), aucune sortie, aucune voiture bloquée 4 s ; web hauteur maximale 0, une voiture bloquée une fois 4 s. Choc contre l'îlot : arrêt à x 11,2 (Godot) et 10,9 (web) pour un bord d'îlot à 14,0 et une demi-longueur de 2,9 m ; pas de traversée. Captures Low jour et nuit (Godot, web), High jour et nuit (web). Temps par image Low jour, poursuite : Godot 296 ms avant, 176 ms après ; web 218 ms avant, 196 ms après (rendu logiciel, valeurs relatives ; le stade et son public assis ne sont plus dessinés). Web High : 1 112 ms jour, 1 362 ms nuit (pas de mesure « avant » au même réglage).
+- **Limites.** Erreur déjà présente, hors périmètre : `Trying to cast a freed object` dans `CarDamage._push` (`car_damage.gd:1012`, Godot) pendant la partie d'essai. Rien mesuré sur GPU, iPhone ni Mac Intel. Godot High en cours de rendu au moment de ce jalon ; Standard et xHigh non rendus.
+
+## 21 décembre 2026 — Parking · Refonte « Fermeture de zone » (jalon 2 : coût mesuré, comparaison avant / après, point de reprise)
+
+Claude Code · `feat/parking-fermeture-de-zone` · suite du jalon 1 (`c0796e8`) · Godot et Web · PR brouillon, pas de fusion
+
+- **Avant.** Au jalon 1, les mesures n'étaient pas faites dans le même scénario que la version de départ, et une première série « même cadrage » (après une vue de combat) donnait Godot Low plus lent après qu'avant (jour 303 contre 241 ms, nuit 212 contre 176 ms).
+- **[scripts/arena/parking_zone.gd](scripts/arena/parking_zone.gd) et bloc A6 web.** Enrobé de la zone et gravier en anneaux (`_ring`) autour du sol de l'arène au lieu de deux grands plans dessinés dessous : plus de pixels du terrain dessinés deux ou trois fois. Flaques de lumière ramenées à 6–6,5 m de rayon, bande de l'heure bleue ramenée à 90 m de haut ([shaders/sky_band.gdshader](shaders/sky_band.gdshader), même réglage web). [tools/gen_parking_cars.py](tools/gen_parking_cars.py) : 700 triangles par voiture (1 000 pour l'ambulance) au lieu de 1 100 ; `docs/maps/parking_cars.bin` (68 Ko) et `assets/arenas/parking_cars_data.gd` régénérés, mêmes places.
+- **[scripts/arena/weather.gd](scripts/arena/weather.gd), `setTod` web.** Projecteurs des mâts de nuit plus ambrés (0xffa860) et plus bas (Godot × 0,22, web 0,35) : le rendu High de nuit montrait un sol orangé uniforme qui écrasait le bleu de l'heure bleue.
+- **Bancs.** `tools/regression/parking.gd` et `parking_web.py` : temps de chargement (`CHARGEMENT_S`), image la plus longue et 90e centile (`max`, `p90`) en plus du temps moyen.
+- **Tests réellement faits.** Captures « avant » au même cadrage depuis une copie de `main` (`0504114`, bancs du Parking copiés dedans, non commités là) et depuis une copie de `docs/` de départ ; huit voitures, graine fixe, 960 × 540, Low. Temps par image en poursuite au départ, deux séries alternées avant / après, rendu logiciel seul sur la machine (2 cœurs, bruit d'environ ± 20 %) :
+  - Godot jour : 187,6 et 167,2 ms avant, 203,6 et 180,1 ms après (≈ + 8 %) ; nuit : 173,5 et 200,4 ms avant, 203,2 et 257,3 ms après (≈ + 23 % ; une troisième mesure après : 213 ms). Essais sans la bande d'horizon (235 ms) et sans les flaques (213 ms) : aucune des deux n'explique seule l'écart, qui reste dans le bruit de mesure de ce poste.
+  - Web jour : 204,4 et 177,2 ms avant, 203,9 et 184,4 ms après (≈ + 2 %) ; nuit : 223,3 et 240,5 ms avant, 186,7 et 205,5 ms après (≈ − 15 %).
+  - Chargement jusqu'au compte à rebours (Godot) : 49,4 et 55,3 s avant, 47,9 et 51,8 s après ; jusqu'au menu prêt (web) : 19,9 à 24,1 s avant, 19,4 à 22,6 s après.
+  - Godot High de nuit rendu (poursuite, îlot) sans erreur ; Web High jour et nuit rendu.
+  - Dernier rendu de contrôle (Godot jour : poursuite, cockpit, ensemble, portail, îlot, combat ; nuit : poursuite, ensemble, portail, îlot ; web : mêmes vues et séquence de course, cockpit) : aucune `SCRIPT ERROR`, aucune erreur de page en dehors de `net::ERR_FAILED` (ressource externe bloquée par le banc, déjà présente avant).
+- **Limites.** Ces temps viennent d'un rendu logiciel : ils ne disent rien d'un GPU, d'un iPhone ni d'un Mac Intel, qui n'ont pas été testés. Godot Standard et xHigh, web Standard et xHigh non rendus. Pas de test multijoueur ni de toutes les météos. L'erreur `Trying to cast a freed object` (`CarDamage._push`, `car_damage.gd:1012`) apparaît encore pendant certaines parties d'essai ; elle existe sur `main`.
+
+### Point de reprise
+
+- **Mission / agent / date.** Refonte complète du Parking (« Fermeture de zone »), Godot et Web, demandée le 21 décembre 2026 ; Claude Code.
+- **État Git.** Branche `feat/parking-fermeture-de-zone`, départ `0504114`, jalons `c0796e8` et le commit de cette entrée ; PR brouillon vers `main`, non fusionnée.
+- **Décisions durables.** Terrain du Parking entièrement plat (plus aucune rampe ni bosse ni niveau) ; îlots de l'enceinte = obstacles pleins (collision et IA), tout ce qui est derrière la barrière est hors d'atteinte et sans collision ; voitures garées = carrosseries du jeu cuites sans physique (`tools/gen_parking_cars.py`, places communes aux deux versions) ; pas de tribune ni de toit au Parking ; nuit = heure bleue propre au Parking (`Weather._pz`, `setTod` A6) ; vraies lumières des lampadaires seulement à partir de High, flaques additives dès Low. Écarté : rendre les voitures garées percutables (pas de nouveau système de dégâts), garer des voitures dans l'enceinte.
+- **Points ouverts.** Mesures sur matériel réel (Low sur puce intégrée, iPhone Safari) ; rendu Standard et xHigh ; l'écart de temps Godot de nuit (+ 8 à + 23 % en logiciel) à confirmer sur GPU ; les couleurs de végétation diffèrent un peu entre Godot (plus sombre) et Web.
+- **Prochaine action.** Ouvrir le Parking sur un GPU réel en Low et High, jour et nuit, avec `tools/regression/parking.gd` (Godot) et `parking_web.py` (Web, Chromium avec GPU), et comparer les temps à ceux de `main` dans les mêmes vues.
+
+## 21 décembre 2026 — Parking · Voitures garées destructibles, abris de chariots et chariots (jalon 3)
+
+Claude Code · `feat/parking-fermeture-de-zone` · suite du jalon 2 (`42d9575`) · Godot et Web · PR brouillon #136, pas de fusion
+
+- **Avant.** L'enceinte du Parking ne contenait que les îlots et des plots ; toutes les voitures garées étaient hors d'atteinte, derrière la barrière, sans physique. Demande du propriétaire : quelques voitures garées dans le parcours qui se détruisent comme les voitures du jeu, des abris de chariots et des chariots, destructibles.
+- **Voitures garées dans l'enceinte** (`ParkingZone.PARKED`, `PKG.parked`) : six vraies voitures du jeu (break `wg`, compacte `ht`, SUV `ra` et `dt`, berline `mu`, pick-up `pk`), peinture unie, sans numéro, sur des places des doubles rangées, à plus de 6 m de tous les départs de 2 à 12 voitures. Sans pilote ni IA, frein à main serré (le frein seul passe en marche arrière à l'arrêt : premier essai, voitures parties à reculer jusqu'au mur, corrigé). Elles se déforment, perdent leurs pièces, prennent des dégâts et brûlent comme les autres, mais ne sont pas des concurrentes : hors du compte des voitures en course, du vainqueur, de la disqualification sans contact, des cibles de l'IA et des missiles, du spectateur, des résultats, des annonces et des destructions comptées. Pas en multijoueur.
+  - Godot : [scripts/vehicle/car.gd](scripts/vehicle/car.gd) `parked` (pas de destruction comptée dans `die`) ; [scripts/main.gd](scripts/main.gd) `parked`, `_spawn_parked` (en fin de `_spawn_cars`, menu compris), contacts (`_process_contacts` sur `cars + parked`), épave quand les PV tombent à 0 (`_rules`), nettoyage (`_clear_cars`).
+  - Web : voitures ajoutées à `cars` avec `c.parked` dans `newMatch` ; exclues dans `rules`, `aliveN`, `think` (cible), `msTarget`, le spectateur, `showRes` et `die` ; `think` les laisse au frein à main ; pas de numéro quand `num` vaut 0 (`uDr.z`).
+- **Abris de chariots** (`ParkingZone.SHELTERS`, `PKG.shel` : quatre, dans les places voisines des îlots intérieurs) : [scripts/arena/cart_shelter.gd](scripts/arena/cart_shelter.gd) (nouveau, `CartShelters`) et `SHELT`/`shelPieces` (web), sur le principe de la grange du Champ de maïs : six poteaux, huit lisses et deux toits translucides par abri ; intacts, ils arrêtent une voiture lente ; au-delà de 3 m/s, les morceaux autour du choc se détachent et roulent, une lisse ou un toit qui ne porte plus sur rien tombe à son tour.
+- **Chariots** (`cart` dans `FURN`, Godot et Web) : grille d'acier, poignée rouge, roulettes, 16 kg ; renversés et poussés au contact, ils éclatent en éclats de métal au-delà de 7 m/s (seuil `bv` par type, 9 m/s par défaut comme avant pour les bottes, cagettes et citrouilles). Trois rangés sous chaque abri, six laissés sur les allées. Web : les plots du Parking reprennent enfin les positions de Godot (ils étaient restés à l'ancien plan au jalon 1).
+- **Bordure des îlots** : anneau continu qui suit l'arrondi (Godot `_kerb_tris`, web même construction) ; avant, les boîtes des arrondis se voyaient comme des blocs épars au bout des îlots.
+- **Bancs** : vues `abri`, `choc_abri` (joueur lancé à 14 m/s contre un abri) et `choc_garee` (contre la voiture garée de (28,55 ; 15,7)).
+- **Aperçu** du Parking régénéré (menu et chargement, Godot et Web).
+- **Tests réellement faits** (llvmpipe et SwiftShader, 960 × 540, Low, jour, huit concurrents, graine fixe). `node --check` : SYNTAX_OK ; import Godot sans erreur de script. Choc contre un abri : Godot, morceaux détachés et joueur arrêté dans l'abri ; web, 12 morceaux détachés. Choc contre la voiture garée : Godot 100 → 92,5 PV, poussée de 7,2 m ; web 100 → 93,6 PV, poussée de 2,8 m ; elle reste en place sinon. Partie d'essai : Godot, aucune voiture bloquée ni sortie, hauteur maximale 0,44 m ; web, concurrents non bloqués (les six voitures garées restent à l'arrêt, comme attendu). Temps par image en poursuite au départ, deux mesures : Godot 166,6 et 158,3 ms (jalon 2 : 203,6 et 180,1) ; web 233,9 et 242,2 ms (jalon 2 : 203,9 et 184,4), soit environ + 20 % côté web pour six voitures complètes de plus.
+- **Limites.** Rien mesuré sur GPU, iPhone ni Mac Intel. Nuit, High, Standard et xHigh non rendus pour ce jalon. Godot : les explosions du mode Nawak ne touchent pas les voitures garées (web : si). L'erreur déjà présente `Trying to cast a freed object` (`CarDamage._push`) revient plus souvent pendant la partie d'essai (12 fois), puisqu'il y a plus de chocs. Les abris ne cassent que sous les concurrents (pas sous une voiture garée poussée).
+- **Prochaine action.** Mesurer le Parking sur GPU réel (Low et High, jour et nuit) avec les bancs du Parking ; décider si le coût web des six voitures garées est acceptable sur iPhone, sinon en garder quatre.
+
+## 21 décembre 2026 — Parking · Carcasses brûlées à la place des voitures garées destructibles (jalon 4)
+
+Claude Code · `feat/parking-fermeture-de-zone` · suite du jalon 3 (`1f161bf`) · Godot et Web · PR brouillon #136, pas de fusion
+
+- **Avant.** Le jalon 3 avait posé six vraies voitures du jeu, destructibles, dans l'enceinte ; côté web, elles coûtaient environ + 20 % par image en Low (logiciel). Demande du propriétaire : six carcasses de voitures brûlées à la place, pour limiter le surcoût.
+- **Retiré.** Tout le système des voitures garées destructibles : `parked` de [scripts/vehicle/car.gd](scripts/vehicle/car.gd) et [scripts/main.gd](scripts/main.gd) (fichiers revenus à leur état du jalon 2), et côté web la création dans `newMatch` et les exclusions (`rules`, `aliveN`, `think`, `msTarget`, spectateur, `showRes`, `die`, numéro masqué).
+- **Carcasses brûlées** (`ParkingZone.WRECKS`, `PKG.wreck`, mêmes six places) : [scripts/arena/parking_zone.gd](scripts/arena/parking_zone.gd) `_build_wrecks` et bloc « burnt-out wrecks » du web. Mêmes carrosseries cuites que les rangées du personnel (`docs/maps/parking_cars.bin`), sans pneus (on ne garde que les jantes, sur lesquelles la carcasse repose), sans vitres, feux ni plaque ; peinture carbonisée, cendre sur le dessus, rouille par endroits ; un peu de roulis et de tangage. Une seule surface par carcasse, aucune physique de voiture. Obstacles fixes : boîte de 1,4 m (Godot, `Arena._build_islands`), boîte arrondie dans `islSdf` (web), trois obstacles de l'IA chacune. Brûlure au sol sous chacune ([tools/gen_ground.py](tools/gen_ground.py) et bloc `if(A6)` du sol web, peinture du Parking régénérée).
+- **Bancs** : `choc_garee` devient `choc_epave` (joueur lancé à 14 m/s contre la carcasse de (28,55 ; 15,7)), vue `epave`.
+- **Aperçu** du Parking régénéré.
+- **Tests réellement faits** (llvmpipe et SwiftShader, 960 × 540, Low, jour, huit concurrents, graine fixe). `node --check` : SYNTAX_OK ; import Godot sans erreur. Choc contre la carcasse : le joueur s'arrête à z 9,9 (Godot) et 9,4 (web), soit son avant contre l'arrière de la carcasse (z 12,5) ; il prend des dégâts comme contre un mur. Partie d'essai : aucune sortie ; Godot hauteur maximale 0,07 m. Temps par image en poursuite au départ, deux mesures : Godot 144,6 et 135,8 ms (jalon 3 : 166,6 et 158,3) ; web 231,7 et 206,7 ms (jalon 3 : 233,9 et 242,2 ; jalon 2 : 203,9 et 184,4). Captures de la carcasse de jour (Godot, web) et de nuit (Godot).
+- **Limites.** Mesures en rendu logiciel, très bruitées (± 20 %) : pas de conclusion pour un GPU, l'iPhone ou le Mac Intel, non testés. Les carcasses ne bougent pas et ne se cassent pas (choix : obstacles fixes). High, Standard et xHigh non rendus pour ce jalon. L'erreur déjà présente `Trying to cast a freed object` (`CarDamage._push`) apparaît toujours pendant les parties d'essai.
+- **Prochaine action.** Mesurer le Parking sur GPU réel (Low et High, jour et nuit) avec `tools/regression/parking.gd` et `parking_web.py`.
+- **Fusion de `main` (`dab8f9f`, PR #133, #135, #137) dans la branche.** Conflits résolus en gardant les deux côtés : `scripts/arena/arena.gd` (barrière réparée de la Clairière + commentaire des ponts), `scripts/arena/arena_decor.gd` (`set_night` : mâts du Parking puis aube de la Clairière), `docs/index.html` (base du sol : enrobé du Parking dans la nouvelle structure de la Clairière ; `setTod` : version de `main` avec l'heure bleue, les mâts et `pkSet` du Parking, faisceaux cachés au Parking), `log.md` (entrées des deux côtés). `parking.tres` et la peinture du sol du Parking régénérés avec les générateurs fusionnés : identiques. Vérifié après fusion : `node --check` (SYNTAX_OK), import Godot sans erreur, Godot Low jour (poursuite, abri, partie d'essai : aucune voiture bloquée, aucune sortie, hauteur maximale 0,09 m, plus aucune `SCRIPT ERROR` grâce à la correction de `CarDamage._push` venue de `main`) et nuit (poursuite), web Low jour (poursuite, abri, partie) et nuit (poursuite), sans erreur de page hors `net::ERR_FAILED`.
+
 ## 21 décembre 2026 — Performances · Voiture de préparation construite par tranches, montage plus rapide (Web)
 
 Claude Code · `claude/charming-rubin-53hq4w` · base `c44f10e` (PR #137) · Web uniquement · suite de l'entrée « Supports des véhicules préparés pendant le menu »
