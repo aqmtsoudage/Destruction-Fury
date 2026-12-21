@@ -1404,16 +1404,16 @@ function shardsFx(x,y,z,vx,vz,n,sz,col){for(let i=0;i<n;i++){const a=Math.random
    bit 0 = caisse fixe (et vitres), bit i = cible i (ouvrants, puis pièces rigides) ; calcul fait une fois par modèle (V.sup) */
 const SUPH=.05;
 /* G terminée : chaque case reçoit les bits de ses 26 voisines (supAt n'a plus qu'une case à lire) */
-function supDil(G){const[X,Y,Z]=G.n,a=G.m,b=new Int32Array(a.length),d=new Int32Array(a.length),YZ=Y*Z;
- for(let x=0;x<X;x++)for(let i=x*YZ,e=i+YZ;i<e;i++){let m=a[i];if(x>0)m|=a[i-YZ];if(x<X-1)m|=a[i+YZ];b[i]=m}
- for(let r=0;r<b.length;r+=Z){const y=(r/Z|0)%Y;for(let i=r,e=r+Z;i<e;i++){let m=b[i];if(y>0)m|=b[i-Z];if(y<Y-1)m|=b[i+Z];d[i]=m}}
- for(let r=0;r<d.length;r+=Z)for(let i=r,e=r+Z;i<e;i++){let m=d[i];if(i>r)m|=d[i-1];if(i<e-1)m|=d[i+1];b[i]=m}G.d=b}
+function* supDil(G){const[X,Y,Z]=G.n,a=G.m,b=new Int32Array(a.length),d=new Int32Array(a.length),YZ=Y*Z;
+ for(let x=0;x<X;x++){for(let i=x*YZ,e=i+YZ;i<e;i++){let m=a[i];if(x>0)m|=a[i-YZ];if(x<X-1)m|=a[i+YZ];b[i]=m}yield}
+ for(let r=0;r<b.length;r+=Z){const y=(r/Z|0)%Y;for(let i=r,e=r+Z;i<e;i++){let m=b[i];if(y>0)m|=b[i-Z];if(y<Y-1)m|=b[i+Z];d[i]=m}if(!y)yield}
+ for(let r=0;r<d.length;r+=Z){for(let i=r,e=r+Z;i<e;i++){let m=d[i];if(i>r)m|=d[i-1];if(i<e-1)m|=d[i+1];b[i]=m}if(r%YZ===0)yield}G.d=b}
 function supGrid(lo,hi){const o=[lo[0]-.3,lo[1]-.3,lo[2]-.3],n=[Math.ceil((hi[0]+.3-o[0])/SUPH)+1,Math.ceil((hi[1]+.3-o[1])/SUPH)+1,Math.ceil((hi[2]+.3-o[2])/SUPH)+1];return{o,n,m:new Int32Array(n[0]*n[1]*n[2])}}
 function supTri(G,P,a,b,c,bit){const ax=P[a],ay=P[a+1],az=P[a+2],ux=P[b]-ax,uy=P[b+1]-ay,uz=P[b+2]-az,vx=P[c]-ax,vy=P[c+1]-ay,vz=P[c+2]-az,
   wx=vx-ux,wy=vy-uy,wz=vz-uz,n=Math.min(200,Math.max(1,Math.ceil(Math.sqrt(Math.max(ux*ux+uy*uy+uz*uz,vx*vx+vy*vy+vz*vz,wx*wx+wy*wy+wz*wz))/SUPH))),o=G.o,N=G.n,M=G.m;
  for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const s=i/n,t=j/n,x=Math.floor((ax+ux*s+vx*t-o[0])/SUPH),y=Math.floor((ay+uy*s+vy*t-o[1])/SUPH),z=Math.floor((az+uz*s+vz*t-o[2])/SUPH);
   if(x>=0&&y>=0&&z>=0&&x<N[0]&&y<N[1]&&z<N[2])M[(x*N[1]+y)*N[2]+z]|=bit}}
-function supGeo(G,P,I,bit){const n=I?I.length:P.length/3;for(let t=0;t+2<n;t+=3)supTri(G,P,(I?I[t]:t)*3,(I?I[t+1]:t+1)*3,(I?I[t+2]:t+2)*3,bit)}
+function* supGeo(G,P,I,bit){const n=I?I.length:P.length/3;for(let t=0;t+2<n;t+=3){supTri(G,P,(I?I[t]:t)*3,(I?I[t+1]:t+1)*3,(I?I[t+2]:t+2)*3,bit);if(t%192===189)yield}}
 function supAt(G,x,y,z){const o=G.o,N=G.n,M=G.m,i=Math.floor((x-o[0])/SUPH),j=Math.floor((y-o[1])/SUPH),k=Math.floor((z-o[2])/SUPH);if(G.d&&i>0&&j>0&&k>0&&i<N[0]-1&&j<N[1]-1&&k<N[2]-1)return G.d[(i*N[1]+j)*N[2]+k];let m=0;
  for(let a=Math.max(0,i-1);a<=Math.min(N[0]-1,i+1);a++)for(let b=Math.max(0,j-1);b<=Math.min(N[1]-1,j+1);b++)for(let c=Math.max(0,k-1);c<=Math.min(N[2]-1,k+1);c++)m|=M[(a*N[1]+b)*N[2]+c];return m}
 /* sommets d'un maillage dans le repère du véhicule (ti : inverse du repère monde de tilt) */
@@ -1425,31 +1425,31 @@ function supCnt(G,P,c){for(let i=0;i<P.length;i+=3){const m=supAt(G,P[i],P[i+1],
 function supPick(c,allow,n,minf){let b=0,bc=0;for(let i=1;i<c.length;i++)if(((allow>>>i)&1)&&c[i]>bc){bc=c[i];b=i}return b&&bc>=1.5*c[0]&&bc>=minf*n?b:0}
 /* cible de chaque triangle d'un maillage fixe (repère du véhicule) : un morceau d'un seul tenant (sommets soudés au mm) part entier s'il tient
    dans la boîte de sa cible (poignée, élargisseur, prise d'air) ; une longue baguette qui court sur plusieurs ouvrants est coupée triangle par triangle */
-function supMesh(G,g,nt,allow,boxes,whole,minf){const P=g.attributes.position.array,I=g.index?g.index.array:null,nv=P.length/3,ntri=(I?I.length:nv)/3|0,out=new Int8Array(ntri);
- const vm=new Int32Array(nv);let any=false;for(let i=0;i<nv;i++){const m=supAt(G,P[i*3],P[i*3+1],P[i*3+2]);vm[i]=m;if(m&allow)any=true}if(!any)return null;
- const par=new Int32Array(nv),pk=new Map();for(let i=0;i<nv;i++){const k=(Math.round(P[i*3]*1e3)+20000)*16e8+(Math.round(P[i*3+1]*1e3)+20000)*4e4+Math.round(P[i*3+2]*1e3)+20000,j=pk.get(k);if(j===undefined){pk.set(k,i);par[i]=i}else par[i]=j}
+function* supMesh(G,g,nt,allow,boxes,whole,minf){const P=g.attributes.position.array,I=g.index?g.index.array:null,nv=P.length/3,ntri=(I?I.length:nv)/3|0,out=new Int8Array(ntri);
+ const vm=new Int32Array(nv);let any=false;for(let i=0;i<nv;i++){const m=supAt(G,P[i*3],P[i*3+1],P[i*3+2]);vm[i]=m;if(m&allow)any=true;if((i&2047)===2047)yield}if(!any)return null;
+ const par=new Int32Array(nv),pk=new Map();for(let i=0;i<nv;i++){const k=(Math.round(P[i*3]*1e3)+20000)*16e8+(Math.round(P[i*3+1]*1e3)+20000)*4e4+Math.round(P[i*3+2]*1e3)+20000,j=pk.get(k);if(j===undefined){pk.set(k,i);par[i]=i}else par[i]=j;if((i&4095)===4095)yield}
  const wd=Int32Array.from(par),f=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i},V=(t,q)=>I?I[t*3+q]:t*3+q,un=(a,b)=>{a=f(a);b=f(b);if(a!==b)par[b]=a};
- for(let t=0;t<ntri;t++){un(V(t,0),V(t,1));un(V(t,0),V(t,2))}
- const C=new Map();for(let t=0;t<ntri;t++){const r=f(V(t,0));let o=C.get(r);if(!o){o={t:[],c:new Float64Array(nt+1),n:0,lo:[1e9,1e9,1e9],hi:[-1e9,-1e9,-1e9],seen:new Set()};C.set(r,o)}o.t.push(t);
+ for(let t=0;t<ntri;t++){un(V(t,0),V(t,1));un(V(t,0),V(t,2));if((t&4095)===4095)yield}
+ const C=new Map();for(let t=0;t<ntri;t++){if((t&2047)===2047)yield;const r=f(V(t,0));let o=C.get(r);if(!o){o={t:[],c:new Float64Array(nt+1),n:0,lo:[1e9,1e9,1e9],hi:[-1e9,-1e9,-1e9],seen:new Set()};C.set(r,o)}o.t.push(t);
   for(let q=0;q<3;q++){const v=V(t,q);if(o.seen.has(v))continue;o.seen.add(v);o.n++;const m=vm[v];if(m)for(let b=0;b<=nt;b++)if((m>>>b)&1)o.c[b]++;for(let k=0;k<3;k++){o.lo[k]=Math.min(o.lo[k],P[v*3+k]);o.hi[k]=Math.max(o.hi[k],P[v*3+k])}}}
  const vl=m=>{if(m&1)return 0;const r=m&allow;return r?31-Math.clz32(r&-r):-1};let hit=false;
- for(const o of C.values()){let bi=0,bc=0;for(let i=1;i<=nt;i++)if(((allow>>>i)&1)&&o.c[i]>bc){bc=o.c[i];bi=i}if(!bi)continue;
+ for(const o of C.values()){yield;let bi=0,bc=0;for(let i=1;i<=nt;i++)if(((allow>>>i)&1)&&o.c[i]>bc){bc=o.c[i];bi=i}if(!bi)continue;
   const B=boxes[bi],e=.15;if(whole||o.lo[0]>B[0]-e&&o.lo[1]>B[1]-e&&o.lo[2]>B[2]-e&&o.hi[0]<B[3]+e&&o.hi[1]<B[4]+e&&o.hi[2]<B[5]+e){const L=supPick(o.c,allow,o.n,minf);if(L){hit=true;for(const t of o.t)out[t]=L}continue}
-  for(const t of o.t){const a=vl(vm[V(t,0)]),b=vl(vm[V(t,1)]),c=vl(vm[V(t,2)]),L=a>0&&(a===b||a===c)?a:b>0&&b===c?b:0;if(L){hit=true;out[t]=L}}
-  supIsle(o.t,out,t=>[wd[V(t,0)],wd[V(t,1)],wd[V(t,2)]],v=>vm[v])}
+  let nq=0;for(const t of o.t){const a=vl(vm[V(t,0)]),b=vl(vm[V(t,1)]),c=vl(vm[V(t,2)]),L=a>0&&(a===b||a===c)?a:b>0&&b===c?b:0;if(L){hit=true;out[t]=L}if((++nq&2047)===0)yield}
+  yield* supIsle(o.t,out,t=>[wd[V(t,0)],wd[V(t,1)],wd[V(t,2)]],v=>vm[v])}
  return hit?out:null}
 /* îlot d'une baguette coupée resté sur la caisse au milieu de la part d'un seul ouvrant, qu'il touche partout : il part avec lui
    (ts : triangles du morceau, tv(t) : ses sommets soudés, vb(v) : bits de contact d'un sommet) */
-function supIsle(ts,out,tv,vb){const vt=new Map();for(const t of ts)for(const r of tv(t)){let a=vt.get(r);if(!a)vt.set(r,a=[]);a.push(t)}
- const seen=new Set();for(const t0 of ts){if(out[t0]||seen.has(t0))continue;const isl=[t0],nb=new Set(),vs=new Set();seen.add(t0);
-  for(let i=0;i<isl.length;i++)for(const r of tv(isl[i])){vs.add(r);for(const u of vt.get(r))if(out[u])nb.add(out[u]);else if(!seen.has(u)){seen.add(u);isl.push(u)}}
+function* supIsle(ts,out,tv,vb){const vt=new Map();let n=0;for(const t of ts){for(const r of tv(t)){let a=vt.get(r);if(!a)vt.set(r,a=[]);a.push(t)}if((++n&1023)===0)yield}
+ const seen=new Set();for(const t0 of ts){if((++n&1023)===0)yield;if(out[t0]||seen.has(t0))continue;const isl=[t0],nb=new Set(),vs=new Set();seen.add(t0);
+  for(let i=0;i<isl.length;i++){for(const r of tv(isl[i])){vs.add(r);for(const u of vt.get(r))if(out[u])nb.add(out[u]);else if(!seen.has(u)){seen.add(u);isl.push(u)}}if((i&511)===511)yield}
   if(nb.size!==1)continue;const L=nb.values().next().value;let ok=true;for(const r of vs)if(!((vb(r)>>>L)&1)){ok=false;break}if(ok)for(const t of isl)out[t]=L}}
 /* morceaux d'un seul tenant (sommets soudés au mm) d'un maillage qui ne touchent rien dans G : listes de triangles */
-function supFloat(G,P,I){const nv=P.length/3,ntri=(I?I.length:nv)/3|0,V=(t,q)=>I?I[t*3+q]:t*3+q,vm=new Uint8Array(nv),par=new Int32Array(nv),pk=new Map();
- for(let i=0;i<nv;i++){vm[i]=supAt(G,P[i*3],P[i*3+1],P[i*3+2])?1:0;const k=(Math.round(P[i*3]*1e3)+20000)*16e8+(Math.round(P[i*3+1]*1e3)+20000)*4e4+Math.round(P[i*3+2]*1e3)+20000,j=pk.get(k);if(j===undefined){pk.set(k,i);par[i]=i}else par[i]=j}
+function* supFloat(G,P,I){const nv=P.length/3,ntri=(I?I.length:nv)/3|0,V=(t,q)=>I?I[t*3+q]:t*3+q,vm=new Uint8Array(nv),par=new Int32Array(nv),pk=new Map();
+ for(let i=0;i<nv;i++){vm[i]=supAt(G,P[i*3],P[i*3+1],P[i*3+2])?1:0;const k=(Math.round(P[i*3]*1e3)+20000)*16e8+(Math.round(P[i*3+1]*1e3)+20000)*4e4+Math.round(P[i*3+2]*1e3)+20000,j=pk.get(k);if(j===undefined){pk.set(k,i);par[i]=i}else par[i]=j;if((i&2047)===2047)yield}
  const f=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i},un=(a,b)=>{a=f(a);b=f(b);if(a!==b)par[b]=a};
- for(let t=0;t<ntri;t++){un(V(t,0),V(t,1));un(V(t,0),V(t,2))}
- const C=new Map();for(let t=0;t<ntri;t++){const r=f(V(t,0));let o=C.get(r);if(!o){o={t:[],hit:false};C.set(r,o)}o.t.push(t);if(vm[V(t,0)]|vm[V(t,1)]|vm[V(t,2)])o.hit=true}
+ for(let t=0;t<ntri;t++){un(V(t,0),V(t,1));un(V(t,0),V(t,2));if((t&4095)===4095)yield}
+ const C=new Map();for(let t=0;t<ntri;t++){if((t&2047)===2047)yield;const r=f(V(t,0));let o=C.get(r);if(!o){o={t:[],hit:false};C.set(r,o)}o.t.push(t);if(vm[V(t,0)]|vm[V(t,1)]|vm[V(t,2)])o.hit=true}
  const out=[];for(const o of C.values())if(!o.hit)out.push(o.t);return out}
 /* triangles tris d'un maillage (posé en o0 dans le véhicule) copiés à part, origine déplacée en h ; opos garde la position d'origine
    dans le véhicule (bosses, chPatch léger) */
@@ -1997,7 +1997,7 @@ const PLATE=(()=>{const c=mkCv(256,56),x=c.getContext('2d');x.fillStyle='#f4f4ef
 MAT.mix=new THREE.MeshStandardMaterial({map:(()=>{const c=mkCv(256,256),x=c.getContext('2d');x.fillStyle='#f2f2ee';x.fillRect(0,0,256,256);x.fillStyle='#ee7414';for(let i=-256;i<512;i+=64){x.beginPath();x.moveTo(i,0);x.lineTo(i+26,0);x.lineTo(i+282,256);x.lineTo(i+256,256);x.fill()}const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})(),roughness:.42,metalness:.25,envMap:HQ?ENV:null});const MIXG={};
 MAT.yel=new THREE.MeshStandardMaterial({color:C3(0xe0a21b),roughness:.45,metalness:.3,envMap:HQ?ENV:null});MAT.amber=new THREE.MeshStandardMaterial({color:C3(0xffa020),emissive:C3(0xff8a00),emissiveIntensity:1.3});
 class Car{
- constructor(tid,o){const T=this.T=TYPES[tid];this.kit=new Set(o.kit||[]);this.name=o.name;this.isP=!!o.isP;this.liv=o.liv;this.color=o.liv.base;this.fury=!!o.fury;this.num=o.num;this.cargo=o.cargo;this.ram=false;this.flames=null;
+ constructor(tid,o){const T=this.T=TYPES[tid];this.kit=new Set(o.kit||[]);this.name=o.name;this.isP=!!o.isP;this.liv=o.liv;this.color=o.liv.base;this.fury=!!o.fury;this.num=o.num;this.cargo=o.cargo;this.supA=!!o.supA;this.ram=false;this.flames=null;
   this.L=T.L;this.W=T.W;this.m=T.mass;this.I=this.m*(T.L*T.L+T.W*T.W)/12*1.15;this.b=T.cgF*T.wb;this.a=T.wb-this.b;this.hcg=T.hcg||T.ride+T.H*.55;this.hc=T.ride*.7+T.H*.5+T.cabH*.1;this.s0=.1;this.pq=0;this.gnd=1;this.wc=[.1,.1,.1,.1];this.wg=[0,0,0,0];this.airT=0;this.bpc=0;this.rad=Math.hypot(T.L,T.W)/2+.05;
   this.in={st:0,thr:0,brk:0,hb:false};
   const DF=DIFFS[DIFF];this.pw=this.isP?1:DF.pw;this.nw=!!o.nawak;if(this.nw)this.pw*=1.25;this.item=null;this.flT=0;this.burnT=0;this.turbo=0;this.wet=0;this.shT=0;this.shF=0;this.shM=null;this.gunT=0;this.gunC=0;this.jmT=0;this.ai={t:0,tgt:null,stuck:0,unT:0,unRev:false,unSt:0,gain:rnd(1.8,2.8)*DF.g,lead:rnd(.5,1)*DF.l,pl:rnd(.75,1.1)*DF.pl,hb:Math.random()<DF.hb,revAt:rnd(25,55),rev:Math.random()<.3,thr:DF.thr};
@@ -2589,36 +2589,8 @@ class Car{
   this.tilt.traverse(o=>{if(o.isMesh&&(o.userData.ckSt||o.userData.ckInt||o.userData.lk!=null||o===D.btrim))st.push(o)});
   const key=m=>m===D.btrim?'b':(m.userData.lk!=null?'l'+m.userData.gi+':'+m.userData.lk:'s'+m.userData.gi),pnl=(1<<(pan.length+1))-2;
   let S=V.sup;
-  if(!S){this.tilt.updateMatrixWorld(true);const ti=new THREE.Matrix4().copy(this.tilt.matrixWorld).invert(),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9],box=[null],pm=[];
-   const ext=(P,b)=>{for(let i=0;i<P.length;i+=3)for(let k=0;k<3;k++){const v=P[i+k];if(v<lo[k])lo[k]=v;if(v>hi[k])hi[k]=v;if(b){if(v<b[k])b[k]=v;if(v>b[k+3])b[k+3]=v}}};
-   const BP=B.geometry.userData.o||B.geometry.attributes.position.array,I=B.geometry.index.array;ext(BP);
-   tg.forEach((p,i)=>{if(p.me){box.push(p.box);return}const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];p.m.traverse(o=>{if(o.isMesh){const W=supW(o,ti);pm.push([W,o.geometry.index?o.geometry.index.array:null,1<<(i+1)]);ext(W,b)}});box.push(b)});
-   const G=supGrid(lo,hi),lab=new Int32Array(I.length/3).fill(1);tg.forEach((p,i)=>{if(p.pt)for(const t of p.pt)lab[t]=1<<(i+1)});
-   /* tôle de la caisse dans la zone de l'ouvrant (expose : elle recule ou disparaît quand il part) : elle ne tient rien ;
-      s'il la perce en partant (dropPanel : passage de roue, moteur), un seul sommet dans la zone suffit */
-   tg.forEach((p,i)=>{if(!p.et)return;const et=p.et,pv=new Int8Array(BP.length/3).fill(-1),ok=v=>{let r=pv[v];if(r<0)r=pv[v]=et(BP[v*3],BP[v*3+1],BP[v*3+2])?1:0;return r===1},ho=!!(p.rev||(p.lo.k==='hood'&&this.eng)||(XQ&&p.lo.k==='door'));
-    for(let t=0;t<lab.length;t++)if(lab[t]===1&&(ho?ok(I[t*3])||ok(I[t*3+1])||ok(I[t*3+2]):ok(I[t*3])&&ok(I[t*3+1])&&ok(I[t*3+2])))lab[t]=1<<(i+1)});
-   for(let t=0;t<lab.length;t++)supTri(G,BP,I[t*3]*3,I[t*3+1]*3,I[t*3+2]*3,lab[t]);
-   for(const k of['glass','cargo'])if(D[k])supGeo(G,D[k].geometry.attributes.position.array,D[k].geometry.index?D[k].geometry.index.array:null,1);
-   for(const[W,ix,b]of pm)supGeo(G,W,ix,b);supDil(G);
-   const all=nt>=30?0x7ffffffe:((1<<(nt+1))-2);S=V.sup={m:{},l:[],p:{},g:{},np:pan.length};
-   for(const m of st){const k=key(m);if(!(k in S.m))S.m[k]=supMesh(G,m.geometry,nt,all,box,!!m.userData.ckInt,m.userData.ckInt?.5:.25)}
-   this.lights.forEach((l,i)=>{const W=supW(l.m,ti);S.l[i]=supPick(supCnt(G,W,new Float64Array(nt+1)),all,W.length/3,.25)});
-   for(const q of this.parts){if(q.me)continue;const c=new Float64Array(nt+1);let n=0;q.m.traverse(o=>{if(o.isMesh){const W=supW(o,ti);n+=W.length/3;supCnt(G,W,c)}});S.p[q.key]=q.bump||/^mir/i.test(q.key||'')?0:supPick(c,pnl,n,.25);
-    /* pièce qui reste : ses morceaux posés sur un ouvrant (ouïes du capot d'une calandre) le suivent */
-    if(!S.p[q.key])for(const o of q.m.children)if(o.isMesh&&o.userData.gi!=null){const W=supW(o,ti);S.m['p'+o.userData.gi]=supMesh(G,{attributes:{position:{array:W}},index:o.geometry.index},nt,pnl,box,true,.25)}}
-   /* chaîne : un morceau qui ne touche ni la caisse ni une pièce (feu posé sur un élargisseur) suit ce qui le porte */
-   {const G2=supGrid(lo,hi),fl=[],seen=new Set(),V=(I,t,q)=>(I?I[t*3+q]:t*3+q)*3,put=(P,I,t,L)=>supTri(G2,P,V(I,t,0),V(I,t,1),V(I,t,2),L>0?1<<L:1);
-    for(const m of st){const k=key(m);if(seen.has(k))continue;seen.add(k);const g=m.geometry,P=g.attributes.position.array,I=g.index?g.index.array:null,n=(I?I.length:P.length/3)/3|0,sk=new Uint8Array(n);
-     for(const ts of supFloat(G,P,I)){fl.push({k,P,I,n,ts});for(const t of ts)sk[t]=1}
-     const tl=S.m[k];for(let t=0;t<n;t++)if(!sk[t])put(P,I,t,tl?tl[t]:0)}
-    for(let it=0;it<4&&fl.length;it++){let ch=false;for(let j=fl.length-1;j>=0;j--){const F=fl[j],vs=new Set(),c=new Float64Array(nt+1);let tot=0;
-      for(const t of F.ts)for(let q=0;q<3;q++)vs.add(V(F.I,t,q));for(const v of vs){const mm=supAt(G2,F.P[v],F.P[v+1],F.P[v+2]);if(mm){tot++;for(let b=0;b<=nt;b++)if((mm>>>b)&1)c[b]++}}
-      if(!tot)continue;const L=supPick(c,all,vs.size,0);if(L){if(!S.m[F.k])S.m[F.k]=new Int8Array(F.n);for(const t of F.ts)S.m[F.k][t]=L}
-      for(const t of F.ts)put(F.P,F.I,t,L);fl.splice(j,1);ch=true}if(!ch)break}
-    this.lights.forEach((l,i)=>{if(S.l[i])return;const W=supW(l.m,ti);if(supCnt(G,W,new Float64Array(nt+1)).some(x=>x))return;S.l[i]=supPick(supCnt(G2,W,new Float64Array(nt+1)),all,W.length/3,0)})}
-   /* grille des ouvrants seuls, gardée pour les pièces et feux ajoutés après (kits, Fury) : supLate */
-   const gp=pan.length<16?new Uint16Array(G.m.length):new Int32Array(G.m.length);for(let i=0;i<gp.length;i++)gp[i]=G.m[i]&(pnl|1);S.gp={o:G.o,n:G.n,m:gp}}
+  /* calcul lourd gardé par modèle (V.sup) ; warmSup le fait d'avance, par tranches, pour la prochaine partie (this.supA : sans montage) */
+  if(!S){const J=this.supCalc(V,B,D,tg,st,key,pan,pnl,nt);if(this.supA){this.supJ=J;return}let r;do r=J.next();while(!r.done);S=V.sup=r.value}
   const tgo=L=>tg[L-1];this.supN=this.lights.length;this.supP=new Set(this.parts);this.supR=[];
   const app=(m,k,o0)=>{const tl=S.m[k];
    if(!tl){if((m.userData.ckSt||m.userData.ckInt||m.userData.lk!=null)&&!m.geometry.attributes.opos){m.geometry.setAttribute('opos',m.geometry.attributes.position);m.geometry.userData.lite=1}return}
@@ -2635,6 +2607,36 @@ class Car{
   this.lights.forEach((l,i)=>{l.sup=S.l[i]?tgo(S.l[i]):null});
   for(const q of this.parts){if(q.me)continue;if(/^mir/i.test(q.key||'')){const sx=Math.sign(q.m.position.x+1e-4),z=q.m.position.z;let b=null;for(const p of pan)if(p.lo.k==='door'&&p.lo.s===sx&&z>p.box[2]-.3&&z<p.box[5]+.45&&(!b||p.box[5]>b.box[5]))b=p;if(b)q.sup=b}
    else if(S.p[q.key])q.sup=tgo(S.p[q.key])}}
+ *supCalc(V,B,D,tg,st,key,pan,pnl,nt){this.tilt.updateMatrixWorld(true);const ti=new THREE.Matrix4().copy(this.tilt.matrixWorld).invert(),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9],box=[null],pm=[];
+  const ext=(P,b)=>{for(let i=0;i<P.length;i+=3)for(let k=0;k<3;k++){const v=P[i+k];if(v<lo[k])lo[k]=v;if(v>hi[k])hi[k]=v;if(b){if(v<b[k])b[k]=v;if(v>b[k+3])b[k+3]=v}}};
+  const BP=B.geometry.userData.o||B.geometry.attributes.position.array,I=B.geometry.index.array;ext(BP);
+  tg.forEach((p,i)=>{if(p.me){box.push(p.box);return}const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];p.m.traverse(o=>{if(o.isMesh){const W=supW(o,ti);pm.push([W,o.geometry.index?o.geometry.index.array:null,1<<(i+1)]);ext(W,b)}});box.push(b)});yield;
+  const G=supGrid(lo,hi),lab=new Int32Array(I.length/3).fill(1);tg.forEach((p,i)=>{if(p.pt)for(const t of p.pt)lab[t]=1<<(i+1)});
+  /* tôle de la caisse dans la zone de l'ouvrant (expose : elle recule ou disparaît quand il part) : elle ne tient rien ;
+     s'il la perce en partant (dropPanel : passage de roue, moteur), un seul sommet dans la zone suffit */
+  for(let i=0;i<nt;i++){const p=tg[i];if(!p.et)continue;const et=p.et,pv=new Int8Array(BP.length/3).fill(-1),ok=v=>{let r=pv[v];if(r<0)r=pv[v]=et(BP[v*3],BP[v*3+1],BP[v*3+2])?1:0;return r===1},ho=!!(p.rev||(p.lo.k==='hood'&&this.eng)||(XQ&&p.lo.k==='door'));
+   for(let t=0;t<lab.length;t++){if(lab[t]===1&&(ho?ok(I[t*3])||ok(I[t*3+1])||ok(I[t*3+2]):ok(I[t*3])&&ok(I[t*3+1])&&ok(I[t*3+2])))lab[t]=1<<(i+1);if((t&4095)===4095)yield}yield}
+  for(let t=0;t<lab.length;t++){supTri(G,BP,I[t*3]*3,I[t*3+1]*3,I[t*3+2]*3,lab[t]);if((t&1023)===1023)yield}
+  for(const k of['glass','cargo'])if(D[k])yield* supGeo(G,D[k].geometry.attributes.position.array,D[k].geometry.index?D[k].geometry.index.array:null,1);
+  for(const[W,ix,b]of pm)yield* supGeo(G,W,ix,b);yield* supDil(G);
+  const all=nt>=30?0x7ffffffe:((1<<(nt+1))-2),S={m:{},l:[],p:{},g:{},np:pan.length};
+  for(const m of st){const k=key(m);if(!(k in S.m))S.m[k]=yield* supMesh(G,m.geometry,nt,all,box,!!m.userData.ckInt,m.userData.ckInt?.5:.25)}
+  this.lights.forEach((l,i)=>{const W=supW(l.m,ti);S.l[i]=supPick(supCnt(G,W,new Float64Array(nt+1)),all,W.length/3,.25)});
+  for(const q of this.parts){if(q.me)continue;const c=new Float64Array(nt+1);let n=0;q.m.traverse(o=>{if(o.isMesh){const W=supW(o,ti);n+=W.length/3;supCnt(G,W,c)}});S.p[q.key]=q.bump||/^mir/i.test(q.key||'')?0:supPick(c,pnl,n,.25);
+   /* pièce qui reste : ses morceaux posés sur un ouvrant (ouïes du capot d'une calandre) le suivent */
+   if(!S.p[q.key])for(const o of q.m.children)if(o.isMesh&&o.userData.gi!=null){const W=supW(o,ti);S.m['p'+o.userData.gi]=yield* supMesh(G,{attributes:{position:{array:W}},index:o.geometry.index},nt,pnl,box,true,.25)}yield}
+  /* chaîne : un morceau qui ne touche ni la caisse ni une pièce (feu posé sur un élargisseur) suit ce qui le porte */
+  {const G2=supGrid(lo,hi),fl=[],seen=new Set(),V=(I,t,q)=>(I?I[t*3+q]:t*3+q)*3,put=(P,I,t,L)=>supTri(G2,P,V(I,t,0),V(I,t,1),V(I,t,2),L>0?1<<L:1);
+   for(const m of st){const k=key(m);if(seen.has(k))continue;seen.add(k);const g=m.geometry,P=g.attributes.position.array,I=g.index?g.index.array:null,n=(I?I.length:P.length/3)/3|0,sk=new Uint8Array(n);
+    for(const ts of (yield* supFloat(G,P,I))){fl.push({k,P,I,n,ts});for(const t of ts)sk[t]=1}
+    const tl=S.m[k];for(let t=0;t<n;t++){if(!sk[t])put(P,I,t,tl?tl[t]:0);if((t&127)===127)yield}yield}
+   for(let it=0;it<4&&fl.length;it++){let ch=false;for(let j=fl.length-1;j>=0;j--){yield;const F=fl[j],vs=new Set(),c=new Float64Array(nt+1);let tot=0;
+     for(const t of F.ts)for(let q=0;q<3;q++)vs.add(V(F.I,t,q));for(const v of vs){const mm=supAt(G2,F.P[v],F.P[v+1],F.P[v+2]);if(mm){tot++;for(let b=0;b<=nt;b++)if((mm>>>b)&1)c[b]++}}
+     if(!tot)continue;const L=supPick(c,all,vs.size,0);if(L){if(!S.m[F.k])S.m[F.k]=new Int8Array(F.n);for(const t of F.ts)S.m[F.k][t]=L}
+     for(const t of F.ts)put(F.P,F.I,t,L);fl.splice(j,1);ch=true}if(!ch)break}
+   this.lights.forEach((l,i)=>{if(S.l[i])return;const W=supW(l.m,ti);if(supCnt(G,W,new Float64Array(nt+1)).some(x=>x))return;S.l[i]=supPick(supCnt(G2,W,new Float64Array(nt+1)),all,W.length/3,0)})}
+  /* grille des ouvrants seuls, gardée pour les pièces et feux ajoutés après (kits, Fury) : supLate */
+  const gp=pan.length<16?new Uint16Array(G.m.length):new Int32Array(G.m.length);for(let i=0;i<gp.length;i++){gp[i]=G.m[i]&(pnl|1);if((i&65535)===65535)yield}S.gp={o:G.o,n:G.n,m:gp};return S}
  /* pièces et feux ajoutés après le modèle (kits, Fury) : posés sur un ouvrant (aileron sur le coffre, compresseur sur le capot), ils le suivent */
  supLate(){const S=this.supV&&this.supV.sup;if(!S||!this.supT)return;const pan=this.supT.slice(0,S.np),G=S.gp,ti=new THREE.Matrix4();this.tilt.updateMatrixWorld(true);ti.copy(this.tilt.matrixWorld).invert();
   const pick=o=>{const c=new Float64Array(pan.length+1);let n=0;o.traverse(q=>{if(q.isMesh){const W=supW(q,ti);n+=W.length/3;supCnt(G,W,c)}});const L=supPick(c,(1<<(pan.length+1))-2,n,.25);return L?pan[L-1]:null};
@@ -3357,11 +3359,20 @@ let pType=store.get('type','x4'),nOpp=store.get('opp',7),mode=store.get('mode','
 const cam={p:new THREE.Vector3(0,30,-60),l:new THREE.Vector3(),mode:0,shake:0,orb:0};
 const disp=o=>o.traverse(q=>{const g=q.geometry;if(g&&!g.userData.keep){if(g.userData.kidx)g.attributes={};g.dispose()}});
 const MATS=new Set();const carFree=c=>{if(c.cmap)for(const m of c.cmap.values())m.dispose();if(!MATS.size)for(const k in MAT)MATS.add(MAT[k]);const n=c.paint.userData.u&&c.paint.userData.u.uNum.value;if(n)n.dispose();if(c.ck)c.ck.dispose()};
+const carDrop=c=>{scene.remove(c.root);disp(c.root);carFree(c);c.paint.dispose();c.pMat.dispose();c.solid.dispose();if(c.glassMat)c.glassMat.dispose()};
 const skinFree=()=>{for(const k in SKT){SKT[k].dispose();delete SKT[k]}};
-function clearMatch(){nwReset();for(const v of AU.eng||[]){v.car=null;v.mute()}for(const c of cars){scene.remove(c.root);disp(c.root);carFree(c);c.paint.dispose();c.pMat.dispose();c.solid.dispose();if(c.glassMat)c.glassMat.dispose()}skinFree();
+function clearMatch(){nwReset();for(const v of AU.eng||[]){v.car=null;v.mute()}for(const c of cars)carDrop(c);skinFree();
  FW.length=0;for(const j of JETS)j.t=0;cars=[];player=null;for(const d of debris){scene.remove(d.o);disp(d.o)}debris.length=0;for(const k in PSY)PSY[k].clear();gx.globalCompositeOperation='copy';gx.drawImage(gBase,0,0);gx.globalCompositeOperation='source-over';bx.globalCompositeOperation='copy';bx.drawImage(bBase,0,0);bx.globalCompositeOperation='source-over';gTex.needsUpdate=bTex.needsUpdate=true;dirtyT.clear();CHURN.fill(0);RUT.fill(0);$('feed').innerHTML=''}
+/* Supports (supBuild) des modèles de la prochaine partie, préparés pendant la démo du menu : le tirage des voitures est fait d'avance
+   (même tirage que newMatch, qui le reprend), puis une voiture hors scène par modèle et un calcul découpé en tranches de 4 ms.
+   Seul V.sup est gardé : rien de plus que ce que la partie suivante aurait calculé d'un bloc. */
+let nextPool=null,warmJ=null;const WTRY=new Set();
+function warmSup(){if(warmJ){const W=warmJ,t0=performance.now();let r={done:false};while(!W.V.sup&&!(r=W.J.next()).done&&performance.now()-t0<4);if(r.done&&!W.V.sup)W.V.sup=r.value;if(W.V.sup){carDrop(W.c);warmJ=null}return}
+ if(!VEH||LDT.on||matchLoading)return;if(!nextPool)nextPool=shuffle(Object.keys(TYPES));
+ const id=nextPool.slice(0,Math.max(XL?12:7,nOpp+1)).find(i=>VEH[i]&&!VEH[i].sup&&!WTRY.has(i));if(!id)return;WTRY.add(id);
+ const c=new Car(id,{name:'',isP:false,liv:{base:0x8a8f96,t:0,c2:0,c3:0},num:7,cargo:0xd2cab6,supA:1});scene.remove(c.root);if(c.supJ)warmJ={c,V:VEH[id],J:c.supJ};else carDrop(c)}
 function newMatch(attract){clearMatch();resetProps();simT=0;matchT=0;winner=null;endT=0;attractT=0;specIdx=0;
- const fury=mode==='fury',n=attract?(XL?12:7):nOpp+1,ids=Object.keys(TYPES);let pool=[];while(pool.length<n)pool=pool.concat(shuffle(ids.slice()));
+ const fury=mode==='fury',n=attract?(XL?12:7):nOpp+1,ids=Object.keys(TYPES);let pool=nextPool||[];nextPool=null;WTRY.clear();while(pool.length<n)pool=pool.concat(shuffle(ids.slice()));
  const names=shuffle((fury?FNAMES:NAMES).slice()),cols=shuffle((fury?FCOLS:mode==='nawak'?NCOLS:CLS).slice());
  for(let i=0;i<n;i++){const ang=-Math.PI/2+i/n*Math.PI*2,x=Math.cos(ang)*AX*.7,z=Math.sin(ang)*AZ*.64,isP=!attract&&i===0;
   const liv=isP?playerLiv():mkLiv(fury,cols[i%cols.length]);
@@ -3937,7 +3948,7 @@ function loop(now){requestAnimationFrame(loop);let dt=(now-last)/1000;last=now;i
  updCam(d||.016);if(AU.C&&run){sndUpd(d);musTick()}hud(d);sky.position.copy(camera.position);
  {const ext=focusCar?56:118*AS,sc=sun.shadow.camera;if(sc.right!==ext){sc.left=sc.bottom=-ext;sc.right=sc.top=ext;sc.updateProjectionMatrix()}const t=ext/1024,qx=focusCar?Math.round(focusCar.x/t)*t:0,qz=focusCar?Math.round(focusCar.z/t)*t:0;sun.position.set(qx+SUNOFF.x,SUNOFF.y,qz+SUNOFF.z);sun.target.position.set(qx,0,qz);sun.target.updateMatrixWorld()}
  roofFade(dt);if(NIGHT){headUpd();if(HEAD2)head2Upd()}fireLights(dt);adapt(dt);
- for(const c of cars)wheelLod(c,camera);renderer.render(scene,camera);
+ for(const c of cars)wheelLod(c,camera);renderer.render(scene,camera);if(state==='attract')warmSup();
  for(let i=0;i<SV.length;i+=5){const c=SV[i];c.x=SV[i+1];c.y=SV[i+2];c.z=SV[i+3];c.h=SV[i+4]}}
 const SV=[];let roofA=1;
 function roofFade(dt){const t=cam.mode===2&&focusCar&&state!=='garage'?.08:1;if(roofA===t)return;roofA+=(t-roofA)*Math.min(1,dt*7);if(Math.abs(roofA-t)<.01)roofA=t;for(const m of ROOF){const op=m.material.userData.op||1;m.material.opacity=roofA*op;m.material.depthWrite=roofA>.99&&op>.99}}
