@@ -29,7 +29,7 @@ with sync_playwright() as pp:
    for mode in (('old','new') if trial%2==0 else ('new','old')):
     ctx=browser.new_context();page=ctx.new_page();session=ctx.new_cdp_session(page);session.send('Network.enable');session.send('Network.setCacheDisabled',{'cacheDisabled':True})
     if net=='10Mbit':session.send('Network.emulateNetworkConditions',{'offline':False,'latency':40,'downloadThroughput':1250000,'uploadThroughput':1000000,'connectionType':'cellular4g'})
-    page.goto(url+'/'+mode);page.wait_for_function('window.result && window.result.count===30',timeout=120000);x=page.evaluate('window.result');results[mode].append(round(x['ms']));ctx.close();print(net,mode,x,flush=True)
+    page.goto(url+'/'+mode);page.wait_for_function('window.result && window.result.count===31',timeout=120000);x=page.evaluate('window.result');results[mode].append(round(x['ms']));ctx.close();print(net,mode,x,flush=True)
   print('Medians',net,{k:statistics.median(v) for k,v in results.items()},flush=True)
  browser.close()
 s.shutdown()

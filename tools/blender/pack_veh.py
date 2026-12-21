@@ -1,6 +1,6 @@
 """Empaquette les véhicules exportés en fichiers gzip DFV1 indépendants.
 Variables : DF_VEXP (exports <id>.json/.bin), DF_VEH (répertoire de qualité),
-IDS (liste séparée par virgules, défaut : les 30). Seuls les IDs demandés changent.
+IDS (liste séparée par virgules, défaut : les 31). Seuls les IDs demandés changent.
 """
 import json
 import os

@@ -43,9 +43,9 @@ with sync_playwright() as pp:
  page.on('pageerror',lambda e: errors.append(str(e)));page.on('console',lambda m:warnings.append(m.text[:300]) if ('veh, modèle indisponible' in m.text or 'veh xHigh, repli' in m.text or m.type=='error') else None)
  page.on('response',lambda r:responses.append((r.url,r.status)) if '/veh/' in r.url else None)
  page.add_init_script(f"localStorage.setItem('bf_qset',JSON.stringify({{mat:{q},res:60,sh:1,rf:0,gr:0,cr:40,dc:40,pt:50,li:0,tx:0,lod:3}}));localStorage.setItem('bf_arena','0');localStorage.setItem('bf_mode','classic');")
- t=time.monotonic();page.goto(url,wait_until='domcontentloaded',timeout=150000);page.wait_for_function('window.__packstatus && window.__packstatus.ids.length === 30',timeout=180000)
+ t=time.monotonic();page.goto(url,wait_until='domcontentloaded',timeout=150000);page.wait_for_function('window.__packstatus && window.__packstatus.ids.length === 31',timeout=180000)
  stat=page.evaluate('window.__packstatus');print(mode,q,'loaded',round(stat['loaded']/1000,2),'wall',round(time.monotonic()-t,2),'ids',len(stat['ids']),'requests',len(responses),'errors',errors,'warnings',warnings,flush=True)
- assert len(stat['ids'])==30 and not errors and all(status==200 for _,status in responses) and not any('veh, modèle indisponible' in x or 'veh xHigh, repli' in x for x in warnings)
+ assert len(stat['ids'])==31 and not errors and all(status==200 for _,status in responses) and not any('veh, modèle indisponible' in x or 'veh xHigh, repli' in x for x in warnings)
  if full:
   page.wait_for_function("document.getElementById('ld').hidden && !document.getElementById('go').disabled",timeout=240000)
   print('menu prêt',round(time.monotonic()-t,2),flush=True)
