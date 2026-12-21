@@ -59,6 +59,8 @@ var sky_mat: ShaderMaterial
 var hq := false
 ## Casse auto de nuit, variante « après la pluie » (CasseNight) : lune froide, brume basse, pas de projecteurs de stade.
 var _cn := false
+## City de jour : « Le dernier rayon », soleil bas à l'ouest qui enfile le boulevard.
+var _ev := false
 var kind := "clear"
 var c := 0.0                 # nuages (0 à 1)
 var r := 0.0                 # pluie
@@ -101,6 +103,7 @@ func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky:
 	hq = Quality.hq()
 	night = wants_night()
 	_cn = night and arena.after_rain
+	_ev = arena.kind == Arena.CITY and not night
 	wet = 0.0
 
 
@@ -203,6 +206,23 @@ func _apply_time_of_day() -> void:
 		fill.light_color = lin(0xff9a4a)
 		fill.light_energy = 0.0
 		expo = 1.12
+	if _ev:
+		# Fin d'après-midi : soleil chaud à 26° au-dessus de l'ouest (12° vers le sud), les rues sont à
+		# l'ombre et la lumière débouche sur la place. Le ciel bleu éclaire les ombres : les voitures
+		# s'y détachent des façades. Brume chaude au loin.
+		_f0 = 70.0
+		_f1 = 400.0
+		_hemi_s = Color.hex(0x7f93c6ff)
+		_hemi_g = Color.hex(0x5a4836ff)
+		_hemi_i = 0.55
+		sun.light_color = lin(0xffb47c)
+		_sun_i = 3.0
+		sd = Vector3(-88.0, 44.0, 19.0)
+		fill.light_color = lin(0x9cb4ff)
+		fill.light_energy = 0.45
+		expo = 1.1
+		# Ombres longues : la carte d'ombre couvre toute la longueur d'une rue.
+		sun.directional_shadow_max_distance = maxf(sun.directional_shadow_max_distance, 100.0)
 	sun.look_at_from_position(Vector3.ZERO, -sd.normalized(), Vector3.UP)
 	fill.look_at_from_position(Vector3(40.0, 30.0, 45.0), Vector3.ZERO, Vector3.UP)
 	_exposure = expo / 1.08
@@ -253,7 +273,7 @@ func _apply_weather(fl: float) -> void:
 func _sky_names() -> Array[String]:
 	if night:
 		return ["night", "night_cloudy", "", ""]
-	return ["clear", "cloudy", "rain", "fog"]
+	return ["evening" if _ev else "clear", "cloudy", "rain", "fog"]
 
 
 ## Poids des photos selon les nuages c et le brouillard f : x couvert, y pluie (le reste :

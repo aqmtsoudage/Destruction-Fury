@@ -526,10 +526,10 @@ func _spawn_cars(demo := false) -> void:
 		car.demo = demo
 		add_child(car)
 		# Placés en cercle, tournés vers le centre (comme le jeu web).
-		var ang := -PI * 0.5 + float(i) / n * TAU
-		var x := cos(ang) * arena.data.half_x * 0.7
-		var z := sin(ang) * arena.data.half_z * 0.64
-		var h := atan2(-x, -z) + (0.0 if is_p else randf_range(-0.06, 0.06))
+		var sp := arena.spawn_at(i, n)
+		var x := sp.x
+		var z := sp.y
+		var h := sp.z + (0.0 if is_p else randf_range(-0.06, 0.06))
 		car.global_transform = Transform3D(Basis(Vector3.UP, h), Vector3(x, arena.height_at(x, z) + 0.15, z))
 		car.reset_physics_interpolation()
 		car.eliminated.connect(_on_eliminated)
@@ -581,10 +581,8 @@ func _spawn_net() -> void:
 			car.ai = AIDriver.new(car, arena, difficulty)
 		car.hold = true
 		add_child(car)
-		var ang := -PI * 0.5 + float(i) / n * TAU
-		var x := cos(ang) * arena.data.half_x * 0.7
-		var z := sin(ang) * arena.data.half_z * 0.64
-		car.global_transform = Transform3D(Basis(Vector3.UP, atan2(-x, -z)), Vector3(x, arena.height_at(x, z) + 0.15, z))
+		var sp := arena.spawn_at(i, n)
+		car.global_transform = Transform3D(Basis(Vector3.UP, sp.z), Vector3(sp.x, arena.height_at(sp.x, sp.y) + 0.15, sp.y))
 		car.reset_physics_interpolation()
 		car.eliminated.connect(_on_eliminated)
 		car.notice.connect(func(t: String) -> void: _feed(t, true))
