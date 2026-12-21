@@ -147,7 +147,7 @@ func _tar(x: float, z: float) -> float:
 
 
 ## 3 quads de 0,72 x 0,34 m tournés de 60°, normales vers le haut.
-func _tuft_mesh() -> ArrayMesh:
+static func _tuft_mesh() -> ArrayMesh:
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var nm := PackedVector3Array()

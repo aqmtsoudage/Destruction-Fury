@@ -10,7 +10,8 @@ Usage :
 Sorties dans assets/arenas/ground/ :
     <arène>_c.webp   couleur du sol (sRGB), GS pixels par mètre (12, ou 9 dans le Stade XL)
     <arène>_b.webp   relief (carte de bosses, gris), même taille
-    <arène>_rt.webp  4 pixels par mètre : R = rugosité (canvas rTex), G = goudron (tarFn)
+    <arène>_rt.webp  4 pixels par mètre : R = rugosité (canvas rTex), G = goudron (tarFn),
+                     B = ombre de la forêt sous le soleil de l'aube (Clairière, sinon 0)
     detail_g.webp    détail procédural du sol (GDET : R brins, G herbe sèche, B cailloux), 1024²
     detail_a.webp    détail procédural du goudron (ADET), 512²
     tuft.webp        brins d'herbe des touffes (256 x 128, avec transparence)
@@ -26,10 +27,10 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gen_arenas import ArenaDef, smooth, lerp, vnoise, fbm, HR, _hash, corn_edge, corn_row  # noqa: E402
+from gen_arenas import ArenaDef, smooth, lerp, vnoise, fbm, HR, _hash, corn_edge, corn_row, forest_layout, ruts, DAWN_SUN  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "arenas" / "ground"
@@ -459,15 +460,34 @@ class Ground:
         elif A.SK:
             a = 128 + n2 * 22 + n * 8 - np.maximum(0, -hg) * 15 + np.minimum(hg, 5) * 2
         elif A.A2:
-            a = 56 + n2 * 18 + n * 6
+            a = 84 + n2 * 20 + n * 8    # vieux bitume poussiéreux (aube de la Clairière)
         else:
             W = A.bank_w(wx, wz)
             u = np.clip((A.sdf(wx, wz) + W) / W, 0, 1)
             gr = np.exp(-(((u - .42) / .16) ** 2))
             a = 54 + n2 * 16 - gr * 16 + u * 8
-        r = np.where(tb > 0, lerp(r, a + 2, tb), r)
-        g = np.where(tb > 0, lerp(g, a + 1, tb), g)
-        b = np.where(tb > 0, lerp(b, a, tb), b)
+        if A.A2:
+            # Clairière : bitume chaud couvert d'un voile de poussière par endroits ; herbe couchée
+            # (plus claire, paillée) le long du mur ; poussière sèche sur le haut des bosses.
+            dust = smooth(.45, .8, dry) * .3
+            ta = (lerp(a + 8, 140, dust), lerp(a + 3, 124, dust), lerp(a - 6, 100, dust))
+            band = smooth(-7, -3, A.sdf(wx, wz)) * (1 - smooth(-1.2, 0, A.sdf(wx, wz))) * (1 - mm) * .35
+            r, g, b = lerp(r, 118, band), lerp(g, 112, band), lerp(b, 58, band)
+            top = smooth(.35, .95, hg) * .32
+            r, g, b = lerp(r, 165, top), lerp(g, 145, top), lerp(b, 112, top)
+        else:
+            ta = (a + 2, a + 1, a)
+        r = np.where(tb > 0, lerp(r, ta[0], tb), r)
+        g = np.where(tb > 0, lerp(g, ta[1], tb), g)
+        b = np.where(tb > 0, lerp(b, ta[2], tb), b)
+        if A.A2:
+            # Ornières : terre tassée (ou gomme sur le bitume) dans les traces, bourrelets de poussière.
+            rg, rb = ruts(wx, wz, A.PS)
+            ec = (1 - tb) * rg * .85
+            r, g, b = lerp(r, 88, ec), lerp(g, 72, ec), lerp(b, 52, ec)
+            k = 1 - .35 * rg * tb
+            r, g, b = r * k, g * k, b * k
+            r, g, b = lerp(r, 150, rb * .35), lerp(g, 130, rb * .35), lerp(b, 100, rb * .35)
         if A.A7:
             # City : asphalte sombre autour, dalles de pierre claire sur la place (ton variable par dalle)
             qx, qz = np.abs(wx) - (A.AX - 14 - 6), np.abs(wz) - (A.AZ - 12 - 6)
@@ -482,7 +502,39 @@ class Ground:
         col = u8(np.stack([r, g, b], -1))
         bv = lerp(lerp(150 + n2 * 90, 90 + n * 80, mm) * (1 - wet * .55), 118 + n2 * 34, tb)
         rv = lerp(lerp(250, 205, mm) * (1 - wet * .8) + wet * 35, 214, tb)
+        if A.A2:
+            bv = bv - 60 * rg + 25 * rb
+            rv = rv - 25 * rg - 45 * (1 - mm) * (1 - tb)     # rosée : l'herbe brille au soleil rasant
         return col, u8(bv), u8(rv)
+
+    def forest_shade(self):
+        """Clairière : ombre de la forêt au sol sous le soleil de l'aube (0..1, 4 px/m), tirée des mêmes
+        arbres que le décor (forest_layout) : silhouette de chaque houppier projetée le long du soleil.
+        Le sol l'utilise au-delà de la portée des vraies ombres (shaders/ground.gdshader)."""
+        A, OX, OZ = self.A, self.OX, self.OZ
+        S = 8
+        img = Image.new("L", (self.CW * S, self.CH * S), 0)
+        dr = ImageDraw.Draw(img)
+        sl = np.hypot(DAWN_SUN[0], DAWN_SUN[2])
+        ux, uz = -DAWN_SUN[0] / sl, -DAWN_SUN[2] / sl
+        cot = sl / DAWN_SUN[1]
+        for x, z, con, k0, _rot, _c, _q in forest_layout(A.AR):
+            if con:
+                prof = [(0.85, 2.2), (3.66, 1.54), (8.34, 0.12)]
+            else:
+                prof = [(1.8 + 2.4 * (1 - np.cos(a)), 2.4 * np.sin(a)) for a in np.linspace(0.15, np.pi - 0.15, 7)]
+            left, right = [], []
+            for y, w in prof:
+                t = y * k0 * cot
+                cx, cz = x + ux * t, z + uz * t
+                w *= k0
+                left.append(((cx - uz * w + OX) * S, (cz + ux * w + OZ) * S))
+                right.append(((cx + uz * w + OX) * S, (cz - ux * w + OZ) * S))
+            dr.polygon(left + right[::-1], fill=255)
+            t = (0.85 if con else 1.8) * k0 * cot
+            dr.line([((x + OX) * S, (z + OZ) * S), ((x + ux * t + OX) * S, (z + uz * t + OZ) * S)], fill=255, width=max(1, int(.5 * k0 * S)))
+        img = img.resize((self.CW * 4, self.CH * 4), Image.BILINEAR).filter(ImageFilter.GaussianBlur(2.5))
+        return np.asarray(img, np.float32)
 
     def paint(self):
         A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
@@ -998,7 +1050,8 @@ def main():
         col, bump, rough, tar = g.paint()
         save(col, OUT / (g.A.name + "_c.webp"), "RGB")
         save(bump, OUT / (g.A.name + "_b.webp"), "L")
-        rt = np.stack([rough, tar * 255.0, np.zeros_like(rough)], -1)
+        shade = g.forest_shade() if g.A.A2 else np.zeros_like(rough)
+        rt = np.stack([rough, tar * 255.0, shade], -1)
         save(rt, OUT / (g.A.name + "_rt.webp"), "RGB")
     if not args or "det" in args:
         rng = np.random.default_rng(77)

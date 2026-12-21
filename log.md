@@ -368,6 +368,149 @@ Claude Code · `feat/casse-nuit-apres-pluie` · suite du jalon 3 (`826e783`) · 
 - **Limites.** Rien mesuré sur Mac Intel ni sur GPU réel. High non rendu côté Godot (llvmpipe trop lent : plus de 13 minutes sans image, processus arrêté), Standard et xHigh non rendus. Le reflet des phares n'a été vu qu'en Low (2 sources) : en `combat_libre` il donne des éclats blancs à liseré un peu secs. Au rechargement de la bascule, Réglages rouvre sur l'onglet Graphismes et non Jeu (`back` ne conserve pas l'onglet, non corrigé). Accessoires derrière la barrière : essayés puis retirés, car cachés par la barrière et le mur de pubs depuis la caméra basse. Erreurs déjà présentes, hors périmètre : `Cannot read properties of undefined (reading '0')` dans `Car.hurtPanels` (Web, au premier choc, aussi sur `main` ; en cours de vérification par le propriétaire) ; `Trying to cast a freed object` dans `CarDamage._push` (`scripts/vehicle/car_damage.gd:1012`, Godot) : le nœud `l["mi"]` d'une entrée de `_lights` est libéré alors que l'entrée reste, `lens` est protégé par `is_instance_valid` mais pas `mi`.
 - **Fusion de `main` (`61262c8`) dans la branche.** Seul `log.md` était en conflit (entrées des deux côtés conservées) ; `docs/index.html` s'est fusionné sans conflit. Vérifié après fusion : `node --check` sur le script principal, Chromium headless, Casse auto, Low, huit voitures, vues poursuite et large de jour et de nuit : rendu conforme, plus d'erreur `Car.hurtPanels` (corrigée par `main`), seule reste une ressource externe non chargée (`net::ERR_FAILED`) déjà présente. Godot non relancé après la fusion : `main` n'a touché aucun fichier Godot (seulement `docs/index.html` et `log.md`).
 
+## 21 décembre 2026 — Documentation · Module Peintures des carrosseries
+
+Claude Code · `claude/quirky-faraday-lk43y0` · base `0504114` · documentation uniquement
+
+- **Avant.** Aucun module ne décrivait le travail sur la peinture des carrosseries : [Rendu des véhicules](tools/blender/prompts/rendu-vehicule.md) ne donne que la cible Blender (vernis, peau d'orange), et la peinture avait été traitée au cas par cas (entrée « Audit, intervention 5 · Peinture Blender, véhicule témoin ht »).
+- **[tools/blender/prompts/peintures-vehicule.md](tools/blender/prompts/peintures-vehicule.md)** (nouveau) et **[tools/blender/PROMPTS.md](tools/blender/PROMPTS.md)** (entrée d'index « Module Peintures des carrosseries ») : prompt en quatre volets. Textures et reflets (finitions de référence Blender, puis port Godot et web, parité des trois moteurs, qualités Low à xHigh). Suppression du chiffre du toit (les numéros de portière restent). Test reproductible de la pose des peintures et des décorations sur chaque carrosserie. Nouvelles couleurs gratuites et premium (clé d'achat « col:<couleur> » et prix inchangés).
+- **Décisions consignées.** Le chiffre du toit doit disparaître dans les deux versions : [CarExtras.roof_number](scripts/vehicle/car_extras.gd), son appel dans [Livery.apply](scripts/vehicle/livery.gd), [shaders/car_num.gdshader](shaders/car_num.gdshader) et, côté web, `numTex` et le décalque posé sur le toit dans `Car.build`. À faire dans la mission décrite par le module, pas dans ce commit ; la ligne « numéros sur le toit » de [guides/agents/interface.md](guides/agents/interface.md) devra suivre.
+- **Vérification.** Contrôle documentaire : fichiers, fonctions et constantes cités relus dans le dépôt (30 véhicules, 13 couleurs gratuites et 5 premium en Classique, 15 skins, `liveryMat`, `LIV_GLSL`, `ENV`, `PREM`, `CUST_COL`, bancs `tools/regression/material_witness_*` et `tools/damage_test`), liens relatifs et blocs de code contrôlés. Aucun code, asset, shader ni réglage du jeu modifié ; aucun test de jeu exécuté.
+- **Reprise.** Lancer le module dans une nouvelle session, sur une branche dédiée. Les seuils chiffrés du module (teinte ±10°, luminance ±15 %, moins de 0,5 % de pixels non peints) sont des objectifs proposés, pas des mesures déjà faites.
+
+## 21 décembre 2026 — Performances · Supports des véhicules préparés pendant le menu (Web)
+
+Claude · `claude/charming-rubin-53hq4w` · base `edb34f2` (PR 130) · Web uniquement. Godot n'a pas d'équivalent : il calcule les attaches à la construction de chaque voiture (`car_damage.gd`, `_sup_apply`), sans cache par modèle ni démo qui se relance ; code Godot inchangé.
+
+- **Avant.** Depuis la PR #97 (entrée « 02 · Lancement et passage en course »), `preload` ne prépare plus que trois modèles. Le calcul des attaches (`supBuild`, mémorisé par modèle dans `V.sup`) tombe donc à la première apparition d'un modèle, dans `newMatch` : au lancement d'une partie, sous l'écran de chargement, et à chaque relance de la démo du menu, qui n'en a pas. Mesures (Chromium SwiftShader, CPU du conteneur, même démo rejouée deux fois sans recharger la page) : en xHigh, 2 172 ms au 1er passage dont 1 068 ms de calcul pour 4 modèles neufs, puis 679 ms au 2e dont 17 ms d'application des attaches. Par modèle : 1re construction 183 à 422 ms dont 88 à 215 ms de calcul, 2e construction 17 à 128 ms avec une application d'au plus 4 ms. En Low, 55 à 135 ms dont 38 à 117 ms de calcul. Seul le premier passage bloque. D'où ces choix : pas de cache persistant, pas de retour au préchauffage des 30 modèles, pas de modification du montage, déjà rapide.
+- **`docs/index.html`.**
+  - `Car.supBuild` : le calcul lourd passe dans le générateur `Car.supCalc`, à l'identique, avec des pauses (`yield`). `supBuild` le déroule d'un bloc et obtient le même résultat. Avec l'option `supA` du constructeur (`this.supA`), il garde le générateur en `this.supJ` sans monter les attaches.
+  - `supDil`, `supGeo`, `supMesh`, `supIsle`, `supFloat` deviennent des générateurs, avec des pauses régulières dans les boucles longues. Ils ne servent qu'à `supCalc`.
+  - Nouveaux `warmSup`, `nextPool`, `warmJ`, `WTRY`. Le tirage des voitures de la prochaine partie est fait d'avance avec le même `shuffle` d'une liste complète d'identifiants, puis repris par `newMatch` : la loi de tirage ne change pas. Pendant la démo du menu (`loop`, état `attract`), hors chargement et dans tous les modes, `warmSup` traite les modèles sans `V.sup` parmi les `max(7 ou 12, nOpp+1)` premiers du tirage. Pour chacun, il construit une voiture hors scène, puis déroule le calcul par tranches de 4 ms, une tranche par image. Seule `V.sup` est conservée et la voiture est libérée : rien de plus que ce que la partie suivante aurait calculé d'un bloc.
+  - Nouveau `carDrop` : la libération d'une voiture est extraite de `clearMatch` et réutilisée par `warmSup`.
+- **Contrôles exécutés** (Chromium SwiftShader, scripts temporaires hors dépôt, serveur local de `docs/` et copie de `main` pour la référence) :
+  - **Résultat identique à `main`** : empreinte de `V.sup` (attaches, feux, pièces, grille) des 30 modèles, en xHigh et en Low. Calcul d'un bloc et calcul par tranches donnent tous deux le même résultat que `main` : 0 écart sur 30 dans chaque cas.
+  - **Tranches** : 58 782 pas en xHigh, le plus long 8,2 ms (dp) ; 27 502 pas en Low, le plus long 12,6 ms (dp).
+  - **Démo du menu, xHigh** : `warmSup` appelé comme à chaque image jusqu'à ce que 7 modèles neufs soient prêts. 353 appels pour 2 204 ms de travail. Huit appels dépassent 16 ms : ce sont les constructions de la voiture hors scène, de 33 à 205 ms. Les autres appels restent sous 12 ms.
+  - **Construction des 7 mêmes modèles neufs** : xHigh 405 ms après préparation, contre 1 717 et 1 836 ms à froid (branche et `main`) ; High 163 ms contre 590 ms ; Low 132 ms contre 618 et 624 ms. Avant préparation, la branche (1 717 ms) n'est pas plus lente que `main` (1 836 ms).
+  - **Rien dans le vide** : tous les ouvrants arrachés, 0 pièce dans le vide sur les 21 modèles à ouvrants, en Low comme en xHigh.
+  - **Test de dégâts** : `node tools/damage_test/web_test.js ids=ht,cy,jp` en q=0 et q=3, 18 captures sur 18 chacun, sans erreur JavaScript.
+  - **Partie réelle** : démo du menu en Low avec `warmSup`, puis `startGame`. Huit voitures au décompte : le joueur (x4) et les 7 adversaires du tirage préparé (mx, mv, cy, cp, rd, tw, mu), sans erreur. Une démo de 60 s en xHigh avec relance ne lève aucune erreur non plus.
+- **Fusion de `main` (PR #131 à #134).** Depuis la PR #131, Fury utilise aussi les vrais modèles. `buildV` ne dépend pas du mode avant `supBuild`, donc `V.sup` est la même : `warmSup` tourne dans tous les modes. Contrôles après fusion : en Fury Low, après la démo, les 8 modèles du tirage préparé sont prêts, puis `startGame` lance 8 voitures Fury avec leurs supports, sans erreur. Empreintes Low : 0 écart sur 30 entre calcul d'un bloc et calcul par tranches, comme sur `main`, plus longue tranche 14,8 ms (tr). `web_test.js` q=0 : 18 captures sur 18. Seul conflit, `log.md` : entrées des deux branches gardées.
+- **Limites.** La construction de la voiture hors scène n'est pas découpée : un à-coup court par modèle neuf pendant la démo (jusqu'à environ 200 ms en xHigh et environ 60 ms en High sur ce PC), au lieu de l'arrêt cumulé à la relance. Le montage d'une voiture déjà préparée, environ 80 à 100 ms en xHigh (`panel`, normales), n'est pas traité. Si l'on part en partie avant la fin de la préparation, le reste est calculé d'un bloc, comme avant. Non vérifié : Safari/iPhone, GPU physique, cadence réelle de la démo (le rendu logiciel tourne à environ une image par seconde).
+- **Reprise.** Si l'à-coup de construction gêne sur iPhone, découper `Car.build` ou réutiliser l'extraction des panneaux par modèle. Mesurer d'abord sur l'appareil, au même scénario : démo du menu, relance, puis départ.
+
+## 21 décembre 2026 — Dégâts · Feu parti avec sa pièce : plus d'erreur « freed object » dans `_push` (Godot)
+
+Claude Code · `claude/charming-rubin-53hq4w-feux` · base `fa0d441` · Godot uniquement · pas de fusion
+
+- **Avant.** `CarDamage._push` écrivait la position de `l["mi"]` pour chaque feu non `bar` ; seul `lens` était protégé par `is_instance_valid`. Un feu porté par une pièce (`_carry` : `mi` déplacé dans le nœud de la pièce, `l["host"]`) part avec elle quand elle s'arrache (`_carry_off` → `_light_carry` : `st = 3`, `mi` caché, `host` conservé). La pièce devient un débris ; au-delà du plafond, `Fx.throw` libère le plus ancien (`scripts/fx/fx.gd:129`), donc aussi `mi`. Au `_push` suivant : `SCRIPT ERROR: Trying to cast a freed object` à `car_damage.gd:1012` (signalé dans les entrées « Casse auto » jalons 3 et 4). `_split_lamp` et `_hid` ne sont pas en cause (ils libèrent au montage des maillages hors de `_lights`) ; `_light_torn` ne jette que l'optique, `mi` reste sur la caisse.
+- **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd), `_push`** — `ok := is_instance_valid(l["mi"])` ; les deux écritures de position de `mi` (branche `host` et branche normale) ne se font que si `ok`. `_wires_upd` reste appelé (il gère déjà un `mi` libéré). Pas d'arrêt sur `st >= 3` : un feu arraché garde son logement vide, qui doit suivre la tôle ; pas d'effacement de `host` : la branche normale déplacerait `mi` dans la pièce en vol.
+- **Web non concerné** : un objet three.js retiré de la scène reste un objet JS valide, écrire sa position ne lève pas d'erreur ; rien modifié côté `docs/index.html`.
+- **Tests réellement faits** (Godot 4.7, `--headless` sauf captures).
+  - Reproduction par un script temporaire non commité (`tools/regression/zz_light_freed.gd`) : partie Classique, pour chaque feu porté par une pièce, `_drop_part` de la pièce, retrait de la pièce de `Fx._debris` et `queue_free` (comme le plafond), puis `_push` sur les 8 voitures. Avant : ht Low, 6 feux, 8 `Trying to cast a freed object` à `car_damage.gd:1012`. Après : ht et jp, Low et xHigh, 4 à 9 feux, 0 erreur.
+  - `--import` : 0 `SCRIPT ERROR`. `tools/regression/light_wires.gd` : `Fils de phare : true`.
+  - `tools/damage_test/damage_test.tscn`, ids ht, cy, jp (Vulkan lavapipe, xvfb) : Low 18 captures sur 18, 0 `SCRIPT ERROR` ; xHigh arrêté au bout de 25 min (rendu logiciel trop lent) après 9 captures sur 18 (ht complet, cy en partie), 0 `SCRIPT ERROR`.
+- **Limites.** La séquence de combat réelle (où l'erreur était rare) n'a pas été rejouée ; pas de mesure de performance (une vérification de validité par feu et par `_push`, négligeable). Les entrées de `_lights` dont `mi` est libéré restent dans la liste jusqu'à la fin de la manche.
+- **Reprise.** Rien d'autre à faire sur ce point.
+
+## 21 décembre 2026 — Clairière · La première lumière
+
+Claude Code · `claude/laughing-bardeen-0cl6ry` · base [f044bd3](https://github.com/aqmtsoudage/Destruction-Fury/commit/f044bd3) · Web et Godot · Clairière de jour uniquement (la nuit et les autres arènes ne changent pas).
+
+- **Avant.** Clairière en plein jour : ciel « clear » commun, soleil haut (−53, 73, −36), hémisphère neutre. Forêt de 640 arbres répartis uniformément sur un anneau (tirage différent à chaque chargement sur le web, graine fixe dans Godot, éclaircie au hasard par Décors) : un mur continu, sans trouée. Piste en goudron sombre uniforme (gris 56), sans ornières ni poussière. Pas de trace humaine en dehors de la tour. Low gardait 256 arbres sur le web et environ 371 dans Godot.
+- **Lumière, Godot.** Dans [scripts/arena/weather.gd](scripts/arena/weather.gd) :
+  - `DAWN_SUN` (63,4 ; 18,8 ; 29,6) place le soleil à l'est-nord-est, à 15° au-dessus de la forêt.
+  - `dawn()` vaut vrai dans la Clairière de jour.
+  - `_sky_names` prend le ciel « dawn ».
+  - `_apply_time_of_day` règle la lumière de l'aube :
+    - soleil 0xffb46e, intensité 3,5 ;
+    - hémisphère 0x8fb0d8 / 0x3a3a2a, intensité 1,6 ;
+    - appoint froid 0x87a8e0 (0,7) venant du sud-ouest ;
+    - brouillard de 95 à 380 m ; exposition 1,6.
+  - `shade_k` active l'ombre lointaine du sol et suit les nuages dans `_process`.
+  - [scripts/arena/backdrop.gd](scripts/arena/backdrop.gd) : horizon « dawn » dans `SKIES`.
+- **Lumière, web.** Dans [docs/index.html](docs/index.html), `setTod` reprend les mêmes valeurs quand `DW` est vrai :
+  - hémisphère 0x7f9ec4 / 0x2a2a1c (0,9) ;
+  - soleil 3,5 et caméra d'ombre reculée (`SUNOFF`) ;
+  - brouillard 0x9eaec0 ; exposition 1,1.
+  - Le shader du ciel reçoit `uRot` et `uLift` : la photo `sky_day.jpg`, déjà dans le dépôt, est tournée pour que son soleil se pose sur la lumière.
+  - Les halos des projecteurs sont masqués à l'aube et leurs lampes réduites à 0,3.
+  - La météo pilote `GU.uShK`.
+- **Ciel Godot.** Dans [tools/gen_sky.py](tools/gen_sky.py), les fonctions `ldr_pano`, `dawn_haze` et `grade_ldr` et l'entrée « dawn » produisent `assets/textures/sky/dawn_{4k,2k,env}.jpg` (108, 38 et 17 Ko). Source : la même photo du dépôt, relevée de 7°, avec voile bleuté bas et teinte d'aube. Aucun HDRI téléchargé.
+- **Forêt en profondeur.** Le tirage de référence est `forest_layout` dans [tools/gen_arenas.py](tools/gen_arenas.py) ; il est repris par `ArenaDecor.forest_layout` et `_build_forest` dans [scripts/arena/arena_decor.gd](scripts/arena/arena_decor.gd), et par `forestLayout` sur le web. Tirages déterministes `fh`/`fn2`, identiques dans les trois langages.
+  - Bosquets et clairières sont dessinés par un bruit : 581 arbres possibles.
+  - Une trouée crédible est ouverte sur la ligne du soleil.
+  - Les arbres de lisière sont plus grands, avec collet de racines et disque de mousse.
+  - Rotations et proportions des feuillus sont variées.
+  - Le lointain tire vers 0x56687a, jusqu'à 42 % à AR+72 m.
+  - Le réglage Décors garde d'abord la lisière, puis un tirage stable : Low 337, Standard 459, High 581 arbres.
+- **Matières du sol.** Dans [tools/gen_ground.py](tools/gen_ground.py), `base` (A2) et la peinture du sol web sont identiques :
+  - goudron plus clair et poussiéreux par plaques ;
+  - ornières de terre tassée sur trois lignes de course (rayons 21, 47 et 60 × PS, `ruts`), avec bourrelets de poussière ;
+  - poussière sèche sur le haut des bosses ;
+  - herbe couchée sur 3 à 7 m le long du mur ;
+  - sol plus lisse et humide de rosée hors piste.
+  - `forest_shade` précalcule l'ombre des couronnes projetée le long du soleil (canal B de `clairiere_rt.webp`).
+  - [shaders/ground.gdshader](shaders/ground.gdshader) (`shade_k`, `shade_tint`) l'applique à partir de 52-66 m, au-delà des vraies ombres ; sur le web (`SHT`, `GSHD`), à 44-56 m.
+  - Les ornières ne sont que couleur, relief et rugosité : la surface physique et l'adhérence sont inchangées.
+- **Histoire et mouvement.** `ArenaDecor._build_dawn` et le bloc web équivalent ne placent rien dans la zone de conduite : tout est derrière la barrière (AR+1,3 m et au-delà) ou sur la tour, sans collision.
+  - Les additions :
+    - hautes herbes de lisière (`grass_tuft`, `ArenaGrass._tuft_mesh` devenue statique) ;
+    - cinq pneus debout et deux couchés, mangés par l'herbe ;
+    - un fanion délavé au sommet de la tour (`flag.gdshader`, onde déphasée) ;
+    - des rayons seulement dans la trouée, en 4 ou 5 billboards additifs ([shaders/dawn_ray.gdshader](shaders/dawn_ray.gdshader)) ;
+    - une brume basse entre les troncs, 5, 9 ou 14 nappes à phases propres ([shaders/dawn_mist.gdshader](shaders/dawn_mist.gdshader)).
+  - Dans [scripts/arena/arena.gd](scripts/arena/arena.gd), `_build_wall` et `_repaired` posent trois planches neuves (0xb08a5e) sur la barrière ; même règle sur le web.
+  - Poussière : `CarFx._dawn` ([scripts/vehicle/car_fx.gd](scripts/vehicle/car_fx.gd)) et l'émetteur web lèvent une poussière sèche, brève et légère au-dessus de 9 m/s.
+  - Pas d'audio.
+- **Bancs ajoutés.**
+  - [tools/regression/clairiere_shots.gd](tools/regression/clairiere_shots.gd) et [tools/regression/clairiere_shots_web.js](tools/regression/clairiere_shots_web.js).
+  - Scénario fixe : Clairière, huit voitures (x4), Classique, jour, temps clair, graine 4242, 1280 × 720.
+  - Quatre vues : départ, poursuite après 3 s, cockpit, virage pied au plancher pendant 4 s.
+  - Mesures : chargement, temps par image et à-coups (images de plus de deux fois la médiane).
+- **Passes de correction** après les premières captures :
+  - sol à contre-jour trop sombre : soleil déplacé vers l'est-nord-est, exposition relevée ;
+  - ombres bouchées : hémisphère Godot 1,6 et appoint 0,7 ;
+  - web délavé : exposition 1,5 → 1,1 ;
+  - brume trop blanche : teintes assombries, opacité 0,4 à 0,6 ;
+  - rosée et poussière des bosses trop fortes : valeurs réduites ;
+  - ornières peu lisibles : élargies ;
+  - mousse décalée de son arbre dans Godot : transformation corrigée.
+- **Tests exécutés.** Rendu logiciel uniquement : Godot 4.7.2 `--rendering-driver opengl3` (Compatibility, llvmpipe, Xvfb, `--fixed-fps 60`) et Chromium SwiftShader avec three.js r128. Avant (`f044bd3`) puis après, en séquence, dans le même scénario. Aucune erreur JavaScript ; aucune nouvelle erreur de script Godot.
+  - Low (q0), avant → après :
+    - Godot : chargement 127,4 → 113,0 s ; ligne droite, image moyenne 298,4 → 295,6 ms (p95 354,5 → 367,7) ; virage, moyenne 253,9 → 226,1 ms, à-coups 3 → 0 sur 240.
+    - Web : chargement 121,9 → 118,6 s ; ligne droite, moyenne 362,0 → 398,5 ms (p95 744,2 → 921,2) ; virage, moyenne 328,3 → 341,4 ms, à-coups 51 → 53 sur 240.
+  - Standard (q1), avant → après (la passe après a été relancée seule : la première avait atteint la limite de deux heures du lot) :
+    - Godot : chargement 1021,7 → 1006,8 s ; ligne droite, moyenne 3701,1 → 4018,3 ms (p95 4115,4 → 4604,1) ; virage 3234,5 → 3232,4 ms, à-coups 0 → 0 sur 240.
+    - Web : chargement 487,9 → 517,7 s ; ligne droite, moyenne 2068,0 → 2074,2 ms (p95 4114,8 → 4544,0) ; virage 2232,0 → 2441,2 ms, à-coups 45 → 16 sur 240.
+    - Les positions des voitures en virage diffèrent d'une passe à l'autre (IA et physique au pas variable), ce qui rend les écarts de virage approximatifs.
+  - Le coût visible en rendu logiciel est d'environ +10 % par image sur le web Low en ligne droite (+4 % en virage) et de +9 % sur Godot Standard en ligne droite. Il n'y a pas de hausse sur Godot Low, ni en virage sur Godot Standard.
+  - Écart non lié : `SCRIPT ERROR: Trying to cast a freed object` dans `CarDamage._push` (car_damage.gd:1012), avant comme après.
+  - `git diff --check` propre.
+- **Coût.**
+  - Godot : +8 appels de dessin (racines, mousse, herbes, pneus, mât, fanion, rayons, brume). Web : +8, plus une lecture de texture dans le shader du sol.
+  - Sol : +256 Ko au total (+244 Ko pour la couleur).
+  - Ciel Godot : +163 Ko, importé avec les réglages par défaut de Godot (non compressé en mémoire vidéo), alors que les ciels « clear » et « cloudy » ont des `.import` versionnés en compression VRAM. Règle AGENTS « pas de .import » respectée : à arbitrer.
+  - Web : masque d'ombre calculé au chargement (canvas 4 px/m, trois flous).
+- **Abandonné.**
+  - Capture High : délai dépassé en rendu logiciel. Standard sert de qualité haute.
+  - Branche animée isolée : seuls les conifères existants ondulent en High.
+  - Vue cockpit web : le banc montre la paroi orange de l'habitacle avant comme après ; défaut du banc non corrigé.
+- **Limites.**
+  - Mac Intel, Apple Silicon, iPhone/Safari, GPU réels, rendu Mobile (Vulkan/Metal), xHigh et multijoueur non testés.
+  - En Compatibility logiciel, les ombres portées sur le sol restent presque noires dans Godot, avant comme après ; elles couvrent plus de surface à l'aube. Le diagnostic `zz` ponctuel, Low, soleil coupé, fait tomber tout le sol autour de 10/255. Dans ce rendu, l'ambiance et l'hémisphère n'éclairent presque pas le sol : ambiance ×3 donne +10, hémisphère ×3 donne +5, appoint ×4 donne +18. Défaut antérieur non corrigé, car le rendu Mobile (Vulkan) n'est pas disponible ici pour vérifier qu'un appoint plus fort ne l'éclaircirait pas trop. L'export Web de Godot utilise ce rendu Compatibility.
+  - Le masque d'ombre lointaine suit la forêt complète, même quand Décors retire des arbres.
+  - Les temps logiciels ne prédisent pas les fréquences d'images sur appareil.
+- **Reprise.**
+  - État Git : [PR 133](https://github.com/aqmtsoudage/Destruction-Fury/pull/133) depuis `claude/laughing-bardeen-0cl6ry`, fusionnée à la demande du propriétaire après fusion de `main` (`fa0d441`, PR 130 à 134, puis `c44f10e`, PR 135 et 137, sans conflit de code). Conflits résolus en gardant les deux côtés : uniformes du sol web (`GU`, `tShd` avec `uAR`/`uSp`/`uHL`), couleurs de la barrière (planches neuves et `CN`), `setTod` (aube et Casse de nuit), `ArenaDecor.set_night`, `ground.gdshader` (ombre lointaine puis `after_rain`). Commentaire de `DAWN_SUN` corrigé (15°, est-nord-est). Contrôle après fusion : réimport Godot (nouvelles classes `CasseNight` et `CasseEpaves`), puis partie Low Clairière avec le banc ci-dessus. Godot : chargement 137,2 s, virage 0 à-coup sur 240, seule l'erreur `CarDamage._push` antérieure (corrigée depuis par la PR 135). Web : 112,5 s, aucune erreur. Captures identiques à l'avant-fusion ; temps non comparables, car les deux clients tournaient en même temps. Après la seconde fusion (PR 135 et 137, préchargement web et `car_damage.gd`, sans recouvrement avec la Clairière), seule la syntaxe JS a été recontrôlée (`node --check`) ; la partie n'a pas été rejouée. La planche avant/après est jointe dans la conversation, non versionnée.
+  - Prochaine action :
+    - vérifier sur GPU réel (PC Mobile, iPhone Safari) la lisibilité de la piste à l'ombre, la trouée et la brume ;
+    - comprendre l'ambiance quasi nulle sur le sol en Compatibility ;
+    - mesurer la mémoire vidéo du ciel « dawn » ;
+    - décider de l'import compressé ;
+    - capturer en High sur matériel réel.
+
 ## 21 décembre 2026 — Parking · Refonte « Fermeture de zone » (jalon 1 : plan au sol, zone d'activités, lumière)
 
 Claude Code · `feat/parking-fermeture-de-zone` · départ `0504114` (`main`) · Godot et Web · pas de fusion
@@ -438,3 +581,4 @@ Claude Code · `feat/parking-fermeture-de-zone` · suite du jalon 3 (`1f161bf`) 
 - **Tests réellement faits** (llvmpipe et SwiftShader, 960 × 540, Low, jour, huit concurrents, graine fixe). `node --check` : SYNTAX_OK ; import Godot sans erreur. Choc contre la carcasse : le joueur s'arrête à z 9,9 (Godot) et 9,4 (web), soit son avant contre l'arrière de la carcasse (z 12,5) ; il prend des dégâts comme contre un mur. Partie d'essai : aucune sortie ; Godot hauteur maximale 0,07 m. Temps par image en poursuite au départ, deux mesures : Godot 144,6 et 135,8 ms (jalon 3 : 166,6 et 158,3) ; web 231,7 et 206,7 ms (jalon 3 : 233,9 et 242,2 ; jalon 2 : 203,9 et 184,4). Captures de la carcasse de jour (Godot, web) et de nuit (Godot).
 - **Limites.** Mesures en rendu logiciel, très bruitées (± 20 %) : pas de conclusion pour un GPU, l'iPhone ou le Mac Intel, non testés. Les carcasses ne bougent pas et ne se cassent pas (choix : obstacles fixes). High, Standard et xHigh non rendus pour ce jalon. L'erreur déjà présente `Trying to cast a freed object` (`CarDamage._push`) apparaît toujours pendant les parties d'essai.
 - **Prochaine action.** Mesurer le Parking sur GPU réel (Low et High, jour et nuit) avec `tools/regression/parking.gd` et `parking_web.py`.
+- **Fusion de `main` (`dab8f9f`, PR #133, #135, #137) dans la branche.** Conflits résolus en gardant les deux côtés : `scripts/arena/arena.gd` (barrière réparée de la Clairière + commentaire des ponts), `scripts/arena/arena_decor.gd` (`set_night` : mâts du Parking puis aube de la Clairière), `docs/index.html` (base du sol : enrobé du Parking dans la nouvelle structure de la Clairière ; `setTod` : version de `main` avec l'heure bleue, les mâts et `pkSet` du Parking, faisceaux cachés au Parking), `log.md` (entrées des deux côtés). `parking.tres` et la peinture du sol du Parking régénérés avec les générateurs fusionnés : identiques. Vérifié après fusion : `node --check` (SYNTAX_OK), import Godot sans erreur, Godot Low jour (poursuite, abri, partie d'essai : aucune voiture bloquée, aucune sortie, hauteur maximale 0,09 m, plus aucune `SCRIPT ERROR` grâce à la correction de `CarDamage._push` venue de `main`) et nuit (poursuite), web Low jour (poursuite, abri, partie) et nuit (poursuite), sans erreur de page hors `net::ERR_FAILED`.
