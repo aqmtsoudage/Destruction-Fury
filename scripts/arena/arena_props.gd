@@ -425,7 +425,7 @@ func _placements() -> Array:
 	var L: Array = []
 	var kind := arena.kind
 	var AS := 1.6 if kind == Arena.STADE_XL else 1.1 if (kind == Arena.STADE or kind == Arena.CLAIRIERE) else 1.0   # Stade et Clairière : +10 %
-	var ramps := [[12.0, -44.0, 1.0], [-12.0, 44.0, -1.0]] if kind == Arena.SKATEPARK else [[-34.0, 0.0, 1.0], [34.0, 0.0, -1.0]] if kind == Arena.PARKING else [[-39.0, -3.4, 1.0], [39.0, 3.4, -1.0]] if kind == Arena.CASSE else [[-57.96, -5.04, 1.0], [57.96, 5.04, -1.0]] if kind == Arena.MAIS else [[-46.0 * AS, -4.0 * AS, 1.0], [46.0 * AS, 4.0 * AS, -1.0]]
+	var ramps := [[12.0, -44.0, 1.0], [-12.0, 44.0, -1.0]] if kind == Arena.SKATEPARK else [] if kind == Arena.PARKING else [[-39.0, -3.4, 1.0], [39.0, 3.4, -1.0]] if kind == Arena.CASSE else [[-57.96, -5.04, 1.0], [57.96, 5.04, -1.0]] if kind == Arena.MAIS else [[-46.0 * AS, -4.0 * AS, 1.0], [46.0 * AS, 4.0 * AS, -1.0]]
 	if kind == Arena.MAIS:
 		# Toujours : bottes de paille le long des tremplins, bottes rondes autour de la grange,
 		# murets de bottes et un épouvantail dans chaque champ.
@@ -480,12 +480,14 @@ func _placements() -> Array:
 				L.append(["cone", bx[0] + sd * 12.0, bx[1], 0.0])
 		return L
 	if kind == Arena.PARKING:
-		for z in [-7.0, 7.0]:
-			for k in 7:
-				L.append(["cone", -18.0 + k * 6.0, z, 0.0])
+		# Plots au nez des îlots extérieurs (hors des trajectoires) et autour de l'aire de livraison hachurée
+		# du bout est (ParkingZone et tools/gen_ground.py).
 		for sx in [-1.0, 1.0]:
 			for sz in [-1.0, 1.0]:
-				L.append(["cone", sx * 54.0, sz * 7.0, 0.0])
+				for k in 2:
+					L.append(["cone", sx * (51.7 - 0.9 + k * 1.8), sz * 11.6, 0.0])
+			L.append(["cone", 61.5, sx * 6.5, 0.0])
+			L.append(["cone", 66.5, sx * 6.5, 0.0])
 		return L
 	if kind == Arena.CASSE:
 		for i in 8:
