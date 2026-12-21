@@ -89,6 +89,9 @@ const STACK_H := 0.78       # hauteur d'une épave aplatie (m)
 
 var data: ArenaData
 var kind := STADE
+## Casse auto de nuit, variante « après la pluie » : sol détrempé, hangar éclairé, terrasses de carcasses
+## (voir CasseNight). Aspect seulement : tracé, collisions, adhérence, dégâts et sons ne changent pas.
+var after_rain := false
 ## Ponts de l'arène (Skatepark, Parking), vide ailleurs.
 var bridges: Array = []
 ## Obstacles fixes que l'IA contourne (Casse auto, Parking) : Vector3(x, z, rayon).
@@ -111,6 +114,7 @@ static func valid(k: int) -> int:
 ## Choisit l'arène. À appeler avant add_child().
 func setup(p_kind: int) -> void:
 	kind = valid(p_kind)
+	after_rain = kind == CASSE and Weather.wants_night()
 	bridges = BRIDGES if kind == SKATEPARK else PARK_BRIDGES if kind == PARKING else []
 	data = load("res://assets/arenas/%s.tres" % FILES[kind])
 	name = TITLES[kind]
@@ -339,6 +343,9 @@ func _build_ground() -> void:
 	mat.set_shader_parameter("hq", Quality.hq())
 	mat.set_shader_parameter("xq", Quality.xq())     # xHigh : détail du sol en pavage hexagonal
 	mat.set_shader_parameter("sand", 1.0 if is_dirt() else 0.0)     # Dôme et Casse auto : terre battue
+	if after_rain:
+		mat.set_shader_parameter("after_rain", 1.0)
+		mat.set_shader_parameter("spill", Vector4(data.half_x - 3.0, 0.0, 22.0, 1.0))   # reflet chaud devant le hangar
 	# Réglage Textures : détail de l'atlas 1K, 2K ou 4K, ou détail procédural (« Simples »).
 	var tx := clampi(Quality.value("tx"), 0, 3)
 	mat.set_shader_parameter("pbr", tx >= 1)
@@ -415,6 +422,9 @@ func _build_wall() -> void:
 	# Couleurs linéaires du jeu web (C3(0xb12a1d) et C3(0xd9d4c8)).
 	var red := Color.hex(0xb12a1dff).srgb_to_linear()
 	var white := Color.hex(0xd9d4c8ff).srgb_to_linear()
+	if after_rain:          # barrière délavée, mais encore lisible : le rouge s'assombrit, le blanc devient gris pierre
+		red = Color.hex(0x7a2a20ff).srgb_to_linear()
+		white = Color.hex(0xa09c92ff).srgb_to_linear()
 	if kind == MAIS:        # barrières vert foncé et beige mat (charte : le blanc vif est réservé à ce qui casse)
 		red = Color.hex(0x2f5a2aff).srgb_to_linear()
 		white = Color.hex(0xb8b09aff).srgb_to_linear()
@@ -537,6 +547,8 @@ func _build_stacks() -> void:
 			var b := rot * Basis(Vector3.UP, rng.randf_range(-0.07, 0.07))
 			var o := Vector3(x + rng.randf_range(-0.15, 0.15), y0 + l * STACK_H, z + rng.randf_range(-0.15, 0.15))
 			var c := Color.hex((int(cols[rng.randi() % cols.size()]) << 8) | 0xff).srgb_to_linear()
+			if after_rain:      # peintures passées : sombres et ternes, la rouille fait le reste (CasseNight.stack_mat)
+				c = c.lerp(Color(0.2, 0.18, 0.16), 0.55) * 0.8
 			mm.set_instance_transform(i, Transform3D(b.scaled_local(Vector3(4.4, 0.5, 1.9)), o + Vector3(0.0, 0.25, 0.0)))
 			mm.set_instance_color(i, c)
 			mm.set_instance_transform(i + 1, Transform3D(b.scaled_local(Vector3(2.1, 0.28, 1.55)), o + b * Vector3(-0.25, 0.64, 0.0)))
@@ -553,7 +565,7 @@ func _build_stacks() -> void:
 	var mi := MultiMeshInstance3D.new()
 	mi.name = "EpavesMaillage"
 	mi.multimesh = mm
-	mi.material_override = ArenaDecor.grime(0xffffff, 0.7, 1.6, 0.4, 0.0, false, true)
+	mi.material_override = CasseNight.stack_mat() if after_rain else ArenaDecor.grime(0xffffff, 0.7, 1.6, 0.4, 0.0, false, true)
 	add_child(mi)
 
 

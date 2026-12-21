@@ -48,6 +48,9 @@ var _rings := {}
 ## Zones occupées au sol (parkings, maisons) : [x, z, demi-largeur x, demi-largeur z].
 var _occ: Array = []
 var hq := false
+## Casse auto de nuit, variante « après la pluie » (CasseNight) : tribune ouverte sur le hangar, terrasses
+## de carcasses à la place du public, drapeaux et dirigeable supprimés.
+var cn := false
 ## Ferveur du public (HYPE du jeu web) : 0 à 1, retombe de 0,3 par seconde.
 var hype := 0.0
 ## Têtes d'un spectateur sur 23 (flashs d'appareils photo, confettis).
@@ -100,6 +103,7 @@ func _init(p_arena: Arena) -> void:
 	k_crowd = Quality.amount("cr")
 	k_decor = Quality.amount("dc")
 	hq = Quality.hq()
+	cn = arena.after_rain
 	AX = d.half_x
 	AZ = d.half_z
 	AR = d.corner_r
@@ -143,8 +147,11 @@ func _ready() -> void:
 		_build_dome()
 	if kind == Arena.STADE:
 		_build_screen()
-	_build_crowd()
-	if hq and not city:
+	if cn:
+		_build_terraces()
+	else:
+		_build_crowd()
+	if hq and not city and not cn:
 		_build_flags()
 	_build_lights()
 	if not city:
@@ -158,10 +165,12 @@ func _ready() -> void:
 	_build_trees()
 	if kind == Arena.CLAIRIERE:
 		_build_forest()
-	if hq and kind != Arena.DOME:
+	if hq and kind != Arena.DOME and not cn:
 		_build_blimp()
 	pyro = Pyro.new(self)
 	add_child(pyro)
+	if cn:
+		add_child(CasseNight.new(self))
 
 
 ## Le public s'enflamme (cheer du jeu web) : élimination, victoire, gros choc. Les petits chocs
@@ -217,6 +226,18 @@ func _process(dt: float) -> void:
 ## Nuit (étape 7) : lampes, panneaux, bandeau du toit, dirigeable et fenêtres des alentours
 ## allumés, halos des projecteurs plus grands (setTod du jeu web).
 func set_night(on: bool) -> void:
+	if cn and on:
+		# Poteaux de stade éteints (les seules vraies lumières : projecteur du hangar, lune, atelier),
+		# toit à peine bordé de lumière, panneaux presque noirs, pas de halos.
+		for m in _lamp_mats:
+			m.emission_energy_multiplier = 0.25
+		if _sign_mat:
+			_sign_mat.emission_energy_multiplier = 0.06
+		if _fascia_mat:
+			_fascia_mat.emission_energy_multiplier = 0.18
+		for sp in _halos:
+			sp.visible = false
+		return
 	for m in _lamp_mats:
 		m.emission_energy_multiplier = 4.0 if on else 2.0
 	if _sign_mat:
@@ -334,6 +355,14 @@ func ring(off: float) -> Array:
 			px = x
 			pz = z
 			out.append([x, z, nx, nz, s])
+	if cn:
+		# Variante nocturne : deux points de plus sur la ligne droite est, aux bords de la baie du hangar,
+		# pour pouvoir ouvrir la tribune sur 26 m (mêmes points sur tous les anneaux).
+		for zz: float in [-CasseNight.HZ, CasseNight.HZ]:
+			s += Vector2(cx + R - px, zz - pz).length()
+			px = cx + R
+			pz = zz
+			out.append([px, pz, 1.0, 0.0, s])
 	var f: Array = out[0]
 	s += Vector2(f[0] - px, f[1] - pz).length()
 	out.append([f[0], f[1], f[2], f[3], s])
@@ -353,6 +382,11 @@ static func ring_at(r: Array, s: float, j: Array) -> Array:
 	var den := float(B[4]) - float(A[4])
 	var f := clampf((s - float(A[4])) / den, 0.0, 1.0) if den > 0.0 else 0.0
 	return [lerpf(A[0], B[0], f), lerpf(A[1], B[1], f), lerpf(A[2], B[2], f), lerpf(A[3], B[3], f)]
+
+
+## Vrai pour un point de la tribune est que la baie du hangar remplace (variante nocturne de la Casse auto).
+func _hcut(x: float, z: float) -> bool:
+	return cn and x > 1.0 and absf(z) <= CasseNight.HZ + 0.01
 
 
 ## Dans la Clairière, il n'y a des tribunes que du côté sud (la forêt est au nord).
@@ -380,6 +414,9 @@ func sweep(segs: Array, mat: Material, u_scale: float, cast := false) -> MeshIns
 			uvs.append(Vector2(float(rb[i][4]) / u_scale, 1.0))
 		for i in n - 1:
 			if _north_cut(ra[i][3]) or _north_cut(ra[i + 1][3]):
+				continue
+			# Gradins, murs et rambardes : ouverts sur la baie du hangar ; le toit reste (hauteurs > RB - 3).
+			if cn and maxf(a[1], b[1]) < RB - 3.0 and _hcut(ra[i][0], ra[i][1]) and _hcut(ra[i + 1][0], ra[i + 1][1]):
 				continue
 			var p := base + i
 			var w := p + n
@@ -569,7 +606,8 @@ func _build_stands() -> void:
 	_aisle_init()
 	_build_stairs()
 	_build_rail()
-	_build_seats()
+	if not cn:
+		_build_seats()
 	var dm := BoxMesh.new()
 	var det := _multimesh(dm, grime(0xffffff, 0.85, 0.7, 0.2, 0.6, false, true), _det.size(), true, false, true)
 	for i in _det.size():
@@ -629,6 +667,8 @@ static func _in_aisle(zones: Array, s: float, j: Array, pad: float) -> bool:
 ## Boîte posée à partir du point p d'un anneau ([x, z, nx, nz]) : dn mètres plus loin de l'arène,
 ## dt mètres le long du rang, centre à la hauteur y ; sx le long du rang, sy en hauteur, sz en profondeur.
 func _box(p: Array, dn: float, y: float, sx: float, sy: float, sz: float, hex: int, dt := 0.0) -> void:
+	if _hcut(p[0], p[1]):
+		return
 	var nrm := Vector3(p[2], 0.0, p[3])
 	var tg := Vector3(p[3], 0.0, -float(p[2]))
 	var pos := Vector3(p[0], y, p[1]) + nrm * dn + tg * dt
@@ -1112,6 +1152,53 @@ func _build_dome() -> void:
 
 
 # ---------------------------------------------------------------- public
+
+## Variante nocturne de la Casse auto : à la place du public, des terrasses de carcasses écrasées (une
+## rangée de dalles de ferraille tous les trois gradins), de plus en plus sombres vers le haut : le fond
+## de la casse disparaît par couches dans la brume. Rouille mate (CasseNight.stack_mat), MultiMesh.
+func _build_terraces() -> void:
+	var xf: Array[Transform3D] = []
+	var cols: Array[Color] = []
+	var pal := [0x4a4038, 0x3a3633, 0x504842, 0x2f3338, 0x5a4a3c, 0x3c3a36, 0x463a34, 0x58463a]
+	for t: int in [1, 4, 7, 10]:
+		var dd := D0 + t * TD + TD * 0.5
+		var h := H0 + t * TR
+		var r := ring(dd)
+		var tot: float = r[r.size() - 1][4]
+		var j := [0]
+		var zones := _aisle_zones(r, t)
+		var jz := [0]
+		var depth := float(t) / (NT - 1)
+		var s := rng.randf_range(0.0, 2.0)
+		while s < tot:
+			var ln := rng.randf_range(4.2, 5.4)
+			var here := s + ln * 0.5
+			s += ln + rng.randf_range(0.15, 1.2)
+			if rng.randf() < 0.16:
+				continue
+			var p := ring_at(r, here, j)
+			if _hcut(p[0], p[1]) or _in_aisle(zones, here, jz, ln * 0.5):
+				continue
+			var tg := Vector3(p[3], 0.0, -float(p[2]))
+			var nrm := Vector3(p[2], 0.0, p[3])
+			var n := 1 + int(rng.randf() * 2.99)
+			var col := srgb(_pick(pal)) * (1.0 - 0.6 * depth)
+			for k in n:
+				var yaw := rng.randf_range(-0.1, 0.1)
+				var roll := rng.randf_range(-0.05, 0.05)
+				var bs := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, roll)
+				var o := Vector3(p[0], h + 0.32 + k * 0.62, p[1]) + tg * rng.randf_range(-0.3, 0.3)
+				var bt := Basis(bs * tg * 4.3, bs * Vector3.UP * 0.55, bs * nrm * 1.8)
+				xf.append(Transform3D(bt, o))
+				cols.append((col * rng.randf_range(0.75, 1.15)).clamp())
+				var ct := Basis(bs * tg * 2.0, bs * Vector3.UP * 0.4, bs * nrm * 1.55)
+				xf.append(Transform3D(ct, o + bs * (tg * -0.35 + Vector3.UP * 0.45)))
+				cols.append((col * 0.62).clamp())
+	var mm := _multimesh(BoxMesh.new(), CasseNight.stack_mat(), xf.size(), true, false, false)
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i])
+		mm.set_instance_color(i, cols[i])
+
 
 func _build_crowd() -> void:
 	var TINTS := [0xc0392b, 0x2e5e8c, 0xe0b12b, 0xdedad0, 0x3f7a3a, 0x7a4a2a, 0x222222, 0xff6a13, 0x6b5b95, 0x1f8f8a]

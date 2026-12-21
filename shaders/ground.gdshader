@@ -42,6 +42,11 @@ uniform float wet = 0.0;
 uniform float rain = 0.0;
 uniform float rain_t = 0.0;
 uniform sampler2D ripples : filter_linear, repeat_disable;
+// Casse auto après la pluie : aspect seulement, indépendant de `wet` (que la voiture lit pour
+// l'adhérence). spill : x, z, rayon et force de la lumière rendue par le sol devant le hangar.
+uniform float after_rain = 0.0;
+uniform vec4 spill = vec4(0.0);
+uniform vec3 pd_sky : source_color = vec3(0.07, 0.082, 0.105);
 
 const vec3 PM0 = vec3(0.09883856773376465, 0.1572263389825821, 0.03726542368531227);
 const vec3 PM1 = vec3(0.07777319103479385, 0.07600006461143494, 0.07652860134840012);
@@ -278,6 +283,20 @@ void fragment() {
 	float pm = smoothstep(0.52, 0.7, vn2(p * 0.09 + 7.0)) * wet;
 	c *= 1.0 - 0.28 * wet - 0.22 * pm;
 	g_wt = max(wet * 0.7, pm);
+	float g_pd = 0.0, g_dm = 0.0;
+	if (after_rain > 0.5) {
+		// Terre battue détrempée par plaques, flaques peu profondes dans les creux, croûte plus claire
+		// et plus sèche entre les deux : trois brillances différentes, aucune uniforme.
+		float bg = vn2(p * 0.05 + 31.0) * 0.55 + vn2(p * 0.13 + 3.1) * 0.3 + vn2(p * 0.42 + 8.0) * 0.15;
+		g_pd = smoothstep(0.585, 0.64, bg) * (1.0 - v_tar);
+		g_dm = smoothstep(0.42, 0.55, bg) * (1.0 - v_tar);
+		// Terre détrempée : désaturée et refroidie par la lune (la chaleur ne vient que de l'atelier).
+		float lum = dot(c, vec3(0.3, 0.5, 0.2));
+		c = mix(vec3(lum) * vec3(0.8, 0.88, 1.08), c, 0.5);
+		c = mix(c * vec3(0.7, 0.74, 0.86), c * vec3(0.44, 0.47, 0.58), g_dm);
+		c = mix(c, vec3(0.022, 0.03, 0.042), g_pd * 0.8);
+		g_wt = max(g_wt, g_dm * 0.3);
+	}
 	ALBEDO = c;
 
 	// Rugosité : roughness 1 × rTex, puis les retouches du jeu web.
@@ -287,6 +306,7 @@ void fragment() {
 	rf = mix(rf, max(g_pr, 0.5), g_pf * 0.6);
 	rf = mix(rf, 1.0, g_ck * v_tar);
 	rf = mix(rf, 0.13, g_wt);
+	rf = mix(rf, 0.05, g_pd);
 	ROUGHNESS = rf;
 	METALLIC = 0.0;
 
@@ -318,6 +338,14 @@ void fragment() {
 			rn *= 2.6 * rain * smoothstep(0.25, 0.6, g_wt) * (1.0 - dc / 32.0);
 			n = normalize(n + (VIEW_MATRIX * vec4(rn.x, 0.0, rn.y, 0.0)).xyz);
 		}
+	}
+	if (after_rain > 0.5) {
+		// Flaque : surface plate, reflet du ciel froid (faux, sans sonde) et reflet chaud du hangar.
+		n = normalize(mix(n, normalize(NORMAL), g_pd * 0.85));
+		float fr = pow(1.0 - clamp(dot(n, normalize(VIEW)), 0.0, 1.0), 1.6);
+		vec2 sd = (p - spill.xy) * vec2(0.9, 0.55);
+		float sp = smoothstep(spill.z, 0.0, length(sd)) * spill.w;
+		EMISSION = pd_sky * g_pd * (0.35 + fr * 2.4) * (0.6 + 0.9 * vn2(p * 0.8 + 2.0)) + vec3(1.0, 0.52, 0.18) * sp * (0.11 + g_pd * 0.6 * fr + g_dm * 0.1);
 	}
 	NORMAL = n;
 }
