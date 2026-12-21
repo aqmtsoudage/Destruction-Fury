@@ -1,6 +1,6 @@
 """Contrôles des paquets individuels et migration exacte.
 python3 tools/test_dfv_packages.py [ancien_std.json ancien_xq.json]
-Sans anciennes archives : vérifie les 60 paquets, leurs groupes, alignements,
+Sans anciennes archives : vérifie tous les paquets, leurs groupes, alignements,
 identifiants, et que le ré-export d'un ID n'altère aucun autre paquet.
 """
 import hashlib

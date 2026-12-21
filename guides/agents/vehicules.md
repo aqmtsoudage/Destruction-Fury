@@ -22,3 +22,25 @@ Lire obligatoirement pour toute intervention sur la géométrie, les données, l
 Pour un nouvel identifiant, ajoute-le aussi à `CATS`, `VNAME` / `NAMES`, `SIL`, `silhouettes.gd` et `ENGP`.
 
 **Travail en parallèle** : plusieurs agents retouchent souvent des véhicules différents en même temps. À la fusion de `main`, conserve les paquets des autres véhicules, réexporte uniquement ton identifiant dans les deux qualités et régénère uniquement ses .glb. Vérifie qu'aucun autre véhicule n'a changé.
+
+### Checklist Classics après le pilote g1
+
+1. Dans `tools/blender/blend_cars.py`, contrôler `SPEC0`, `GAME`, `RK`, `EXH` et les groupes. Vérifier les vitrages rapportés (`glassx`), optiques (`lampx`) et supports (`partmap`). Un objet parenté dans Blender ne suit pas forcément son support dans le jeu.
+2. Depuis la racine, définir `id` et `work` (dossier absolu hors Git), puis exporter uniquement cet ID. Contrôler deux fois `WHEELCLASH 0`, triangles, groupes et poids.
+
+```bash
+for tier in std xq; do
+  xq=0
+  if [ "$tier" = xq ]; then xq=1; fi
+  mkdir -p "$work/$tier"
+  DF_TEX="$PWD/docs/tex" DF_VEXP="$work/$tier" EXPORT=1 CHECKW=1 XQ="$xq" blender -b --factory-startup --python-exit-code 1 -P tools/blender/blend_cars.py -- "$id" || exit 1
+  IDS="$id" DF_VEXP="$work/$tier" DF_VEH="docs/veh/$tier" python3 tools/blender/pack_veh.py || exit 1
+done
+IDS="$id" python3 tools/dfv_to_glb.py docs/veh/std assets/vehicles docs/tex
+IDS="$id" python3 tools/dfv_to_glb.py docs/veh/xq "$work/glb" docs/tex
+cp "$work/glb/$id.glb" assets/vehicles/xq/
+```
+
+3. Ajouter l’ID dans `tools/dfv_package.py` et aux listes **Classics** existantes de `scripts/ui/main_menu.gd`, `scripts/data/shop.gd` et `docs/index.html`. Garder la famille physique dans `cat`. Préserver le mode `classic` et les prix. Compléter `REAL/NAMES` de `scripts/data/vehicle_types.gd`, les stats boutique, `scripts/ui/silhouettes.gd`, `scripts/core/sound.gd` et les équivalents Web `TYPES/VNAME/SIL/ENGP`.
+4. Comparer les deux index, les quatre fichiers et les métadonnées Standard avec la base. Aucun autre modèle modifié. Tester `python3 tools/test_dfv_packages.py`, `node tools/test_web_vehicle_packages.js` et `godot --headless --path . --import`.
+5. Sélectionner la carte, ouvrir le garage et conduire sur chaque client en Low, Standard et xHigh. Vérifier le chemin réel `car.model.scene_file_path` et, à froid sur Web, le DFV demandé, son ID et le passage dans `buildV`. Un HTTP 200 seul ne prouve pas l’absence de repli. Contrôler dimensions ×1,38 une seule fois, roues, son, cockpit, kits et témoin. Rejouer les six chocs du [guide dégâts](degats.md) en Low et xHigh, dont vitrages et insignes. Consigner résultats et limites dans le journal et la PR.

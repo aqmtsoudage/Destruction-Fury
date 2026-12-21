@@ -7060,7 +7060,7 @@ def g1_faces(S,m,mars):
     sharp_edges(loft_rings('spoiler',rings,trim), 32.)
     # Tablier inférieur reculé derrière la lèvre, porte-plaque noir sobre.
     box('chin',.197,1.398,.119,(1.637,0,.337),dark,.022)
-    box('plate',.021,.520,.132,(1.849,0,.325),trim,.007)
+    box('plateF',.021,.520,.132,(1.849,0,.325),trim,.007)
     grille=box('grille',.057,1.527,.229,(1.797,0,.645),dark,.012)
     for i in range(-7,8):
         box('bar',.021,1.488,.0048,(1.828,0,.645+i*.0141),trim,.0016,seg=1)
@@ -7082,14 +7082,14 @@ def g1_faces(S,m,mars):
         ring_tube('bezel',1.846,center,.643,.096,.0035,m['CH'],1,44,.008)
         lens_round('lamp',1.855,center,.643,.096,.014,m['LH'] if mars or EXPORT else reflector,1,44)
         box('indicator',.021,.150,.049,(1.897,sign*.690,.450),
-            m['LO'] if mars else reflector,.005)
+            m['LO'] if mars or EXPORT else reflector,.005)
         # Blanc côté plaque, rouge au centre, ambre côté aile. Les trois surfaces ont le même galbe.
         def section(name,mat,a,b,z0,z1,offset):
             y0,y1=sorted((sign*a,sign*b))
             g1_tail_lens(name,mat,y0,y1,z0,z1,offset)
         section('tailbase',trim,.449,.755,.631,.785,.019)
-        for a,b,mat in [(.459,.532,reflector),(.536,.657,m['LT'] if mars else dark),
-                        (.661,.746,m['LO'] if mars else trim)]:
+        for a,b,mat in [(.459,.532,m['CH'] if EXPORT else reflector),(.536,.657,m['LT'] if mars or EXPORT else dark),
+                        (.661,.746,m['LO'] if mars or EXPORT else trim)]:
             section('tail',mat,a,b,.646,.774,.024)
     box('muffler',.292,.176,.107,(-1.563,.471,.250),dark,.032)
     cyl('lock',.014,.019,(surf(S,0,.875,-1)-.005,0,.875),(0,math.pi/2,0),trim,16,.003)
@@ -7234,7 +7234,7 @@ def g1_x(S,m):
     sections=[(.729,.481,.024,1.036,.039),(.746,.48,.034,1.039,.048),
               (.849,.466,.033,1.042,.046),(.861,.46,.026,1.042,.042),(.868,.459,.018,1.042,.032)]
     for sd in (1,-1):
-        box('arm',.054,.116,.032,(.479,sd*.732,.976),trim,.01,rot=(sd*.68,0,0))
+        box('mir',.054,.116,.032,(.479,sd*.732,.976),trim,.01,rot=(sd*.68,0,0))
         mirror_sweep(S,m,sd,trim,sections,ex=4.,gl=(.802,.054,.037,-.13))
     g1_faces(S,m,mars)
     if not EXPORT:g1_studio_glass(S,m,windows)
@@ -8945,7 +8945,9 @@ def SPEC0(id):
          endF=(.165,.954,.016),endR=(.151,.96,.015),hcam=.032,hedge=.021,blackpillars=False,
          noglass=True,nogroove=True,seamsx=DX(L,[1.19,2.4]),sidex=DR(L,[(1.29,2.36),(2.43,3.23)]),
          screenx=DR(L,[(1.098,1.546),(3.161,3.580)]),ghx=(-1.668,.7825),roofx=-.45,
-         exx=-1.665,exl=.237,exr=.023,hullfix=g1_baies,extras=[g1_x])
+         exx=-1.665,exl=.237,exr=.023,hullfix=g1_baies,extras=[g1_x],
+         lampx=('tail',),partmap={'spoiler':'bumper','indicator':'bumper','plateF':'bumper'},
+         glassx=('doorwin','quarter','rearwin','windshield'))
     if id=='rm':   # Ram 1500 Crew Cab caisse standard 6 pi 4 po (DT, 5e génération, 2019-2024, avant restylage de 2025) : quatre vues relevées sur le plan coté dimensions.com recalé sur les cotes Ram (L 6,14, l 2,09, H 1,97, empattement 3,90)
         L=6.14;dn=.0;dc=3.98
         return V2(L,2.09,col=(.13,.16,.22),cam=36,tz=1.0,camh=2.3,loftL=dc-dn,loftX=L/2-(dn+dc)/2,noglass=True,nogroove=True,rim='rm',track=(1.755,1.755),wva=[(.877,.296),(.877,.296)],tcr=.04,flare=.012,lipw=.016,
@@ -9382,6 +9384,10 @@ def export(S,vid):
         lamp=(base in('lamp','hl','tl','rlamp') or base in S.get('lampx',())) and mats[0] in('lamp','tail')   # lampx : noms d'objets supplémentaires qui sont des feux (propre à un véhicule)
         P,N,UV,T,FM,FC=odata(o,dg,20 if base=='cargo' else 30,lamp)
         if not len(T):continue
+        # Vitrages rapportés à déformer et briser comme ceux intégrés à la coque.
+        if base in S.get('glassx',()) and mats[0]=='glass':
+            G('def','glass','glass').add(P,N,UV,T)
+            continue
         if base=='cargo':G('def','cargo','cargo').add(P,N,UV,T);continue
         if lamp:
             g=Grp('light','L%d'%len(lights),MATK.get(mats[0],mats[0]));g.add(P,N,UV,T);g.props=dict(front=mats[0]=='lamp');lights.append(g);continue
