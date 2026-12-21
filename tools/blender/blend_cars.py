@@ -3110,7 +3110,7 @@ def hullfix_ht(body,S=None):
     kit.hole(G['lamp'],(.92,.39,0),GB,.05,grow=.003);kit.hole(G['grille'],F_,GB,.045,pair=False);kit.hole(G['inc'],F_,PA,.035,pair=False);kit.hole(G['ins'],F_,PA,.035)
     kit.hole(G['tl'],HT_TLD,GB,.02,grow=.003);kit.hole(G['pk'],R_,PA,.013,pair=False)
     kit.hole(G['sl0'],R_,PA,.03,pair=False);kit.hole(G['sl1'],R_,PA,.03);kit.hole(G['vent'],R_,PA,.025);kit.hole(G['hd'],Y_,PA,.013)
-    kit.cut.append(dict(Q=kit.flat(G['ex'],R_)[0],fr=ht_fr(R_),t=(1.90,2.2),rim=PA,depth=.03,pair=True,zmin=.222))
+    kit.cut.append(dict(Q=kit.flat(G['ex'],R_)[0],fr=ht_fr(R_),t=(1.90,2.2),rim=PA,depth=.03,pair=True,zmin=None))
     return ht_body(S,body,list(body.data.materials)[:3])
 def ht_x(S,m):
     """Golf IV R32 : vitrages au contour exact dans leur baie, optiques encastrées, calandre à lames, trois prises d'air, feux enveloppants, sorties d'échappement
