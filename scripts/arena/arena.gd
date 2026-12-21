@@ -512,7 +512,7 @@ func _build_bridges() -> void:
 				body.add_child(cs)
 
 
-## Parking : îlots plantés de l'enceinte (ParkingZone.ISL), une boîte de collision par îlot, haute comme la
+## Parking : îlots plantés de l'enceinte (ParkingZone.ISL) et carcasses brûlées (WRECKS), une boîte de collision chacun ; îlot haut comme la
 ## haie (le dessin, bordure, haie et arbre, est dans ParkingZone) ; quatre obstacles de l'IA le long de chacun.
 func _build_islands() -> void:
 	var body := StaticBody3D.new()
@@ -527,6 +527,16 @@ func _build_islands() -> void:
 		body.add_child(cs)
 		for k in [-4.2, -1.4, 1.4, 4.2]:
 			obstacles.append(Vector3(c[0], c[1] + k, 1.6))
+	# Carcasses brûlées (ParkingZone.WRECKS) : une boîte de 1,4 m de haut chacune, trois obstacles de l'IA.
+	for w in ParkingZone.WRECKS:
+		var cs := CollisionShape3D.new()
+		var shp := BoxShape3D.new()
+		shp.size = Vector3(2.0 * float(w[4]), 1.4, 2.0 * float(w[5]))
+		cs.shape = shp
+		cs.transform = Transform3D(Basis(Vector3.UP, w[3]), Vector3(w[1], 0.7, w[2]))
+		body.add_child(cs)
+		for k in [-0.6, 0.0, 0.6]:
+			obstacles.append(Vector3(w[1], w[2] + k * float(w[5]), 1.5))
 
 
 ## Casse auto : piles de vraies carrosseries du jeu écrasées (CasseEpaves), une seule collision

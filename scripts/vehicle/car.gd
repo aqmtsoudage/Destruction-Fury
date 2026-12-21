@@ -72,9 +72,6 @@ var speed := 0.0          # vitesse longitudinale (m/s, négative en marche arri
 var flip_t := 0.0
 var pw := 1.0             # puissance (difficulté de l'IA, turbo...)
 var hold := false         # immobilisée (compte à rebours)
-## Voiture garée du Parking (main.gd, _spawn_parked) : ni pilote, ni IA, frein à main serré ; elle se
-## déforme, s'abîme et brûle comme les autres, mais ne compte ni dans le match ni dans les éliminations.
-var parked := false
 var stun := 0.0           # sonnée après un gros choc (0 à 1) : aides de conduite réduites
 var demo := false         # match d'IA des menus (pas d'acclamation du public aux tonneaux)
 
@@ -1316,7 +1313,7 @@ func die(dq := false) -> void:
 	alive = false
 	hp = 0.0
 	var by: Car = last_by if (last_by and last_by != self and sim_t - last_by_t < 5.0) else null
-	if by and not dq and not parked:
+	if by and not dq:
 		by.kills += 1
 	# Épave : les vitres éclatent, puis elle brûle et noircit (car_damage.gd).
 	if damage:

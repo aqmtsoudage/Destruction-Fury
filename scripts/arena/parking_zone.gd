@@ -26,11 +26,11 @@ const IHX := 1.3
 const IHZ := 5.6
 const IR := 1.0
 const IH := 1.05
-## Voitures du jeu garées dans l'enceinte, destructibles comme les autres (main.gd, _spawn_parked) :
-## [modèle, x, z, lacet, peinture]. Places des doubles rangées, nez vers la ligne du milieu, loin des départs.
-const PARKED := [["wg", 28.55, 15.7, 0.03, 0xb9bcbf], ["ht", -48.35, 21.3, PI - 0.04, 0x8a2a22],
-	["ra", -45.05, 21.3, PI + 0.02, 0x4a5a4c], ["mu", -28.55, -15.7, PI + 0.03, 0x2a3a5c],
-	["dt", 48.35, -21.3, -0.02, 0xb8ac90], ["pk", 18.65, -21.3, 0.04, 0xe6e6e2]]
+## Carcasses de voitures brûlées sur les places de l'enceinte, obstacles fixes (collision et IA : Arena._build_islands) :
+## [modèle, x, z, lacet, demi-largeur, demi-longueur, roulis, tangage]. Places des doubles rangées, loin des départs.
+const WRECKS := [["wg", 28.55, 15.7, 0.03, 1.15, 3.2, 0.03, -0.04], ["ht", -48.35, 21.3, PI - 0.04, 1.16, 2.8, -0.04, 0.03],
+	["ra", -45.05, 21.3, PI + 0.02, 1.24, 3.08, 0.02, 0.05], ["mu", -28.55, -15.7, PI + 0.03, 1.32, 3.33, -0.03, -0.03],
+	["dt", 48.35, -21.3, -0.02, 1.21, 2.91, 0.04, 0.02], ["pk", 18.65, -21.3, 0.04, 1.13, 3.14, -0.02, -0.05]]
 ## Abris de chariots (CartShelters) : centres [x, z], long axe selon x, dans les places voisines des îlots.
 const SHELTERS := [[22.3, 15.7], [-22.3, 15.7], [22.3, -15.7], [-22.3, -15.7]]
 ## Chariots isolés (en plus de ceux rangés sous les abris) : [x, z, lacet].
@@ -103,6 +103,7 @@ func _ready() -> void:
 	_build_fence()
 	_build_gate()
 	_build_emergency()
+	_build_wrecks()
 	_build_hangars()
 	_build_lamps()
 	_build_sky_band()
@@ -656,6 +657,63 @@ func _car_node(ms: Array, pmat: Material, dmat: Material, xf: Transform3D, bar: 
 	_beacons.append(bm)
 	var mi2 := _mesh_node(b, bm)
 	mi2.transform = xf * Transform3D(Basis(), bar + Vector3(0, bsz.y * 0.5, 0))
+
+
+# ---------------------------------------------------------------- carcasses brûlées
+
+## Carcasses : les carrosseries cuites sans pneus (les roues sont les 120 derniers triangles : on n'en garde que
+## les jantes), ni vitres, ni feux, ni plaque ; peinture carbonisée, cendre sur le dessus, rouille par endroits ;
+## posées sur les jantes, un peu de travers.
+## Même construction que le bloc « burnt-out wrecks » de docs/index.html.
+func _build_wrecks() -> void:
+	var m := _detail_mat(true)
+	m.roughness = 0.95
+	var C0 := ArenaDecor.srgb(0x1b1917)
+	var C1 := ArenaDecor.srgb(0x2c2723)
+	var R0 := ArenaDecor.srgb(0x4a3326)
+	var R1 := ArenaDecor.srgb(0x5e3f2b)
+	var ash := ArenaDecor.srgb(0x77716a)
+	var dk := ArenaDecor.srgb(0x161514)
+	for w in WRECKS:
+		var d: Array = _models[w[0]]
+		var pos: PackedVector3Array = d[0]
+		var tri: PackedInt32Array = d[1]
+		var cls: PackedByteArray = d[2]
+		var nt := cls.size() - 120
+		var y0 := 1e9
+		var top := 0.0
+		for p in pos:
+			top = maxf(top, p.y)
+		for t in range(nt, cls.size()):
+			if cls[t] == 3:
+				for k in 3:
+					y0 = minf(y0, pos[tri[t * 3 + k]].y)
+		var out: Array = []
+		for t in cls.size():
+			var k := int(cls[t])
+			if (t < nt and k != 0 and k != 1 and k != 3) or (t >= nt and k != 3):
+				continue
+			var v: Array[Vector3] = []
+			for q in 3:
+				var p := pos[tri[t * 3 + q]]
+				v.append(Vector3(p.x * S, (p.y - y0) * S + 0.03, p.z * S))
+			var c := (v[0] + v[1] + v[2]) / 3.0
+			var nrm := (v[2] - v[1]).cross(v[0] - v[1]).normalized()
+			var hh := c.y / ((top - y0) * S)
+			var n1 := h1(c.x * 3.1 + c.z * 1.7, c.y * 5.3)
+			var n2 := h1(c.z * 2.3, c.x * 1.9)
+			var col := C0.lerp(C1, n1)
+			if t >= nt:
+				col = R0.lerp(dk, 0.5)
+			elif k != 0:
+				col = dk
+			elif nrm.y > 0.5 and n1 > 0.3:
+				col = ash.lerp(C1, n2 * 0.6)
+			elif n2 > 0.72 and hh > 0.25 and hh < 0.8:
+				col = R0.lerp(R1, n1)
+			out.append([v[0], v[1], v[2], col])
+		var mi := _mesh_node(ArenaDecor._flat_mesh(out), m, decor.hq)
+		mi.transform = Transform3D(Basis(Vector3.UP, w[3]) * Basis(Vector3.RIGHT, w[7]) * Basis(Vector3.BACK, w[6]), Vector3(w[1], decor.OY, w[2]))
 
 
 # ---------------------------------------------------------------- hangars, cheminée

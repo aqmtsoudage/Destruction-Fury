@@ -42,8 +42,6 @@ enum State { MENU, COUNT, PLAY, DEAD, END, SPECT, OVER }
 
 var arena: Arena
 var cars: Array[Car] = []
-## Parking : voitures garées dans l'enceinte (vraies voitures du jeu, destructibles), hors du match.
-var parked: Array[Car] = []
 var player: Car
 var cam: CarCamera
 ## Préchauffage en cours derrière l'écran de chargement (Warmup) : le jeu attend.
@@ -270,11 +268,10 @@ func _menu_scene() -> void:
 ## accessoires de l'arène sont remis à neuf si un match d'IA tournait.
 func _clear_cars() -> void:
 	var dirty := attract and not cars.is_empty()
-	for c in cars + parked:
+	for c in cars:
 		if is_instance_valid(c):
 			c.queue_free()
 	cars.clear()
-	parked.clear()
 	owners.clear()
 	player = null
 	_show_car = null
@@ -540,30 +537,6 @@ func _spawn_cars(demo := false) -> void:
 		cars.append(car)
 		if is_p:
 			player = car
-	_spawn_parked(demo)
-
-
-## Parking : quelques voitures du jeu garées sur les places de l'enceinte (ParkingZone.PARKED), sans pilote ni
-## IA, frein à main serré. Elles se déforment, perdent leurs pièces et brûlent comme les autres ; elles ne
-## comptent pas parmi les concurrents (règles, classement, cibles de l'IA, spectateur). Pas en multijoueur.
-func _spawn_parked(demo: bool) -> void:
-	if arena.kind != Arena.PARKING or net:
-		return
-	for e in ParkingZone.PARKED:
-		var car := Car.new()
-		car.parked = true
-		car.driver_name = ""
-		car.setup(e[0], arena, Shop.color(int(e[4])), "classic")
-		Livery.apply(car, {"base": int(e[4]), "t": 0, "c2": 0, "c3": 0}, 0)
-		car.demo = demo
-		car.in_brk = 0.0      # le frein, voiture arrêtée, passe en marche arrière : seul le frein à main
-		car.in_hb = true
-		add_child(car)
-		var x: float = e[1]
-		var z: float = e[2]
-		car.global_transform = Transform3D(Basis(Vector3.UP, e[3]), Vector3(x, arena.height_at(x, z) + 0.15, z))
-		car.reset_physics_interpolation()
-		parked.append(car)
 
 
 ## Multijoueur : les joueurs du salon (dans l'ordre des id réseau), puis les bots de l'hôte.
@@ -1144,7 +1117,7 @@ func _physics_process(dt: float) -> void:
 
 ## Transforme les contacts du dernier pas de physique en dégâts (collide et walls du jeu web).
 func _process_contacts() -> void:
-	for p in cars + parked:
+	for p in cars:
 		for c in p.contacts:
 			var other: Object = c["other"]
 			if other is Car:
@@ -1287,9 +1260,6 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 func _rules() -> void:
 	var last: Car = null
 	var demo := state == State.MENU
-	for c in parked:
-		if c.alive and c.hp <= 0.0:
-			c.die()        # épave : vitres, feu ; aucun signal relié (ni annonce, ni classement)
 	for c in cars:
 		if c.alive and not c.remote:
 			if c.hp <= 0.0:

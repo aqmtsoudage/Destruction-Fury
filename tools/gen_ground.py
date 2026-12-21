@@ -382,6 +382,7 @@ PKG = dict(
     skid=[(-2, 4, 9, .4, 1.9), (6, -8, 12, 3.6, 5.1), (-40, -30, 8, 0, 1.6), (36, 31, 10, 3.3, 4.6), (22, 2, 7, 1.2, 2.8), (-24, -6, 11, 4.4, 5.9)],
     arrow=[(-36, 4.5, 1), (36, 4.5, 1), (-36, -4.5, -1), (36, -4.5, -1), (0, 34, -1), (0, -34, 1), (-58, 33, 1), (58, -33, -1)],
     dlv=(60.0, 67.0, -6.0, 6.0),
+    wreck=[(28.55, 15.7), (-48.35, 21.3), (-45.05, 21.3), (-28.55, -15.7), (48.35, -21.3), (18.65, -21.3)],
 )
 
 class Ground:
@@ -729,6 +730,11 @@ class Ground:
                         z = sz * (PKG["zc"] + side * 3.0)
                         X, Y = P(x, z)
                         disc(gx, X, Y, .55 * GS, (22, 21, 20), .22)
+        # brûlures sous les carcasses de voitures
+        for x, z in PKG["wreck"]:
+            X, Y = P(x, z)
+            disc(gx, X, Y, 3.4 * GS, (14, 12, 10), .16)
+            disc(gx, X, Y, 2.3 * GS, (14, 12, 10), .32)
         # traces de manœuvre (arcs sombres)
         for cx, cz, r, a0, a1 in PKG["skid"]:
             pts = [P(cx + np.cos(t) * r, cz + np.sin(t) * r) for t in np.linspace(a0, a1, 40)]

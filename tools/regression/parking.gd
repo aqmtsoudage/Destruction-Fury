@@ -4,7 +4,7 @@ extends SceneTree
 ##   xvfb-run -a godot --rendering-driver opengl3 --path . --script tools/regression/parking.gd -- <qualité 0-3> <nuit 0|1> <préfixe> <vues> [images_mesurées]
 ## Vues (séparées par des virgules) : poursuite (caméra basse), cockpit, ensemble (vue d'ensemble),
 ## portail (vers l'entrée de zone), ilot (au ras d'un îlot), rangee (vers les rangées), choc (le joueur lancé contre
-## un îlot : bilan CHOC), combat (choc entre deux voitures, caméra de
+## un îlot : bilan CHOC), abri, choc_abri, choc_epave, combat (choc entre deux voitures, caméra de
 ## poursuite), partie (20 s de jeu des IA : bilan PARTIE sur la sortie standard, voitures bloquées, sorties,
 ## hauteur des roues), seq (24 images en course). Huit voitures, graine 4242, 960 x 540, météo « soleil ».
 ## Avec un dernier argument N, mesure les N images suivantes (ms/image, rendu logiciel Mesa
@@ -18,6 +18,7 @@ const CAMS := {
 	"ilot": [Vector3(-6.0, 2.2, 6.0), Vector3(-30.0, 1.0, 22.0)],
 	"rangee": [Vector3(20.0, 2.6, 26.0), Vector3(-10.0, 1.2, 42.0)],
 	"abri": [Vector3(13.0, 2.6, 7.0), Vector3(24.0, 1.0, 16.5)],
+	"epave": [Vector3(34.0, 2.2, 8.0), Vector3(28.5, 0.6, 15.7)],
 }
 
 
@@ -134,7 +135,7 @@ func run() -> void:
 		Input.action_release("accelerate")
 		print("CHOC x_max=%.2f x_fin=%.2f z_fin=%.2f vivant=%s" % [xmax, player.global_position.x, player.global_position.z, str(player.alive)])
 		await _shoot(m, m.cam, "%s_choc.png" % prefix)
-	for v in ["choc_abri", "choc_garee"]:
+	for v in ["choc_abri", "choc_epave"]:
 		if v in views:
 			await _choc2(m, v, prefix)
 	if "partie" in views:
@@ -232,19 +233,12 @@ func _partie(m: Node) -> void:
 	print("PARTIE voitures=%d vivantes=%d bloquees_4s=%s sorties=%d haut_max=%.2f" % [n, alive, str(stuck), outs, maxy])
 
 
-## Choc contre un abri de chariots (22,3 ; 15,7) ou contre la voiture garée (28,55 ; 15,7) : le joueur part de
-## z = 4 vers +z à 14 m/s. Bilan CHOC_ABRI (morceaux libérés) ou CHOC_GAREE (PV de la voiture garée avant / après).
+## Choc contre un abri de chariots (22,3 ; 15,7) ou contre la carcasse brûlée de (28,55 ; 15,7) : le joueur part de
+## z = 4 vers +z à 14 m/s. Bilan CHOC_ABRI (morceaux libérés) ou CHOC_EPAVE (z maximal atteint : l'arrière de la
+## carcasse est à z = 12,5).
 func _choc2(m: Node, v: String, prefix: String) -> void:
 	var player = m.player
 	var x := 22.3 if v == "choc_abri" else 28.55
-	var target = null
-	if v == "choc_garee":
-		for c in m.parked:
-			if absf(c.global_position.x - 28.55) < 2.0:
-				target = c
-	var hp0: float = target.hp if target else -1.0
-	for c in m.parked:
-		print("GAREE ", c.type_id, " ", c.global_position)
 	player.global_transform = Transform3D(Basis(), Vector3(x, 0.4, 4.0))
 	player.linear_velocity = Vector3(0.0, 0.0, 14.0)
 	player.angular_velocity = Vector3.ZERO
@@ -252,8 +246,10 @@ func _choc2(m: Node, v: String, prefix: String) -> void:
 	m.cam.mode = 1
 	paused = false
 	Input.action_press("accelerate")
+	var zmax := -1e9
 	for i in 75:
 		await physics_frame
+		zmax = maxf(zmax, player.global_position.z)
 	Input.action_release("accelerate")
 	await _shoot(m, m.cam, "%s_%s.png" % [prefix, v])
 	if v == "choc_abri":
@@ -264,4 +260,4 @@ func _choc2(m: Node, v: String, prefix: String) -> void:
 				n += 1
 		print("CHOC_ABRI morceaux_liberes=%d/%d z_joueur=%.2f" % [n, sh._pc.size(), player.global_position.z])
 	else:
-		print("CHOC_GAREE pv_avant=%.1f pv_apres=%.1f deplacee=%.2f vivante=%s" % [hp0, target.hp, target.global_position.distance_to(Vector3(28.55, target.global_position.y, 15.7)), str(target.alive)])
+		print("CHOC_EPAVE z_max=%.2f pv_joueur=%.1f" % [zmax, player.hp])
