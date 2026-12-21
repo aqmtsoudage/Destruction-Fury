@@ -120,7 +120,7 @@ func _arm_in(c: Vector3, tp: Vector3, lim: float, dmin: float) -> Vector3:
 	for i in 7:
 		var m := (lo + hi) * 0.5
 		var q := c.lerp(tp, m)
-		if arena.sdf(q.x, q.z) > lim:
+		if arena.psdf(q.x, q.z) > lim:
 			hi = m
 		else:
 			lo = m
@@ -195,9 +195,9 @@ func _process(dt: float) -> void:
 		shift = tp - _arm(c, hy, r, hg, h + 2.4 + _orb, _ob_prev)
 		lp = Vector3(c.x, c.y + hy, c.z)
 		if arena:
-			var s := arena.sdf(tp.x, tp.z)
+			var s := arena.psdf(tp.x, tp.z)
 			if s > -1.5:
-				var n := arena.sdf_normal(tp.x, tp.z)
+				var n := arena.psdf_normal(tp.x, tp.z)
 				tp.x -= n.x * (s + 1.5)
 				tp.z -= n.y * (s + 1.5)
 	else:
@@ -217,14 +217,16 @@ func _process(dt: float) -> void:
 		lp = Vector3(c.x + sin(h + _ob.x) * la, c.y + hy, c.z + cos(h + _ob.x) * la)
 		if arena:
 			# Reste dans l'arène (pendant un tour : le bras se raccourcit, sans passer dans la voiture).
-			var s := arena.sdf(tp.x, tp.z)
-			if s > 2.5:
+			# City : la caméra reste dans la rue, à 1,8 m des façades (hors des stores), jamais dans un immeuble.
+			var lim := 2.5 if arena.blocks.is_empty() else -1.8
+			var s := arena.psdf(tp.x, tp.z)
+			if s > lim:
 				if _ob == Vector2.ZERO:
-					var n := arena.sdf_normal(tp.x, tp.z)
-					tp.x -= n.x * (s - 2.5)
-					tp.z -= n.y * (s - 2.5)
+					var n := arena.psdf_normal(tp.x, tp.z)
+					tp.x -= n.x * (s - lim)
+					tp.z -= n.y * (s - lim)
 				else:
-					tp = _arm_in(c, tp, 2.5, L * 0.5 + 2.2)
+					tp = _arm_in(c, tp, lim, L * 0.5 + 2.2)
 	if arena:
 		tp.y = maxf(tp.y, arena.height_at(tp.x, tp.z) + (1.3 if _ob == Vector2.ZERO else 0.7))
 	if not _ready_once:
@@ -241,11 +243,12 @@ func _process(dt: float) -> void:
 	if arena and _ob != Vector2.ZERO:
 		# Garde-fous du tour : ni sous le sol, ni loin hors de l'arène, même quand le doigt va plus vite que le lissage.
 		_pos.y = maxf(_pos.y, arena.height_at(_pos.x, _pos.z) + 0.5)
-		var sq := arena.sdf(_pos.x, _pos.z)
-		if sq > 4.0:
-			var nq := arena.sdf_normal(_pos.x, _pos.z)
-			_pos.x -= nq.x * (sq - 4.0)
-			_pos.z -= nq.y * (sq - 4.0)
+		var sq := arena.psdf(_pos.x, _pos.z)
+		var lq := 4.0 if arena.blocks.is_empty() else -1.5
+		if sq > lq:
+			var nq := arena.psdf_normal(_pos.x, _pos.z)
+			_pos.x -= nq.x * (sq - lq)
+			_pos.z -= nq.y * (sq - lq)
 	var sk := shake
 	global_position = _pos + Vector3(randf_range(-sk, sk), randf_range(-sk, sk) * 0.6, randf_range(-sk, sk))
 	shake *= exp(-dt * 7.0)

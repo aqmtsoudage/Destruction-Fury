@@ -17,7 +17,7 @@ signal quit_game
 signal quality_changed        # réglage graphique appliqué tout de suite
 signal weather_changed        # météo choisie dans les paramètres
 signal night_changed          # jour / nuit : l'arène est rechargée
-signal reload_with(title: String, sub: String)   # rechargement avec écran de chargement (arène, matériaux)
+signal reload_with(title: String, sub: String, arena_preview: bool)   # rechargement avec écran de chargement (arène, matériaux)
 
 const MODES := [["classic", "Classique", "Véhicules d'origine, bandes de course"],
 	["fury", "Fury", "Pointes, béliers et lance-flammes"],
@@ -802,7 +802,7 @@ func _play_next() -> void:
 	var cur := Arena.valid(int(SaveGame.pref("arena")))
 	if cur != _arena_loaded:
 		screen = "veh"
-		reload_with.emit("Changement d'arène", Arena.TITLES[cur])
+		reload_with.emit("Changement d'arène", Arena.TITLES[cur], true)
 		return
 	go("veh")
 
@@ -1895,7 +1895,7 @@ static func _q_flat(s: StyleBox) -> StyleBox:
 ## Matériaux changés : le jeu est rechargé (écran « Changement de qualité »).
 func _reload_quality() -> void:
 	start_screen = "set"
-	reload_with.emit("Changement de qualité", Quality.NAMES[Quality.level()])
+	reload_with.emit("Changement de qualité", Quality.NAMES[Quality.level()], false)
 
 
 ## Met à jour les curseurs, le préréglage choisi et la note après un changement de qualité.

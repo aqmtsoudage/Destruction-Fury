@@ -28,6 +28,7 @@ Sorties dans assets/textures/sky/ :
                     « Simples » (Backdrop.env_cube) : le ciel au-dessus de l'horizon, le sol dessous ;
                     valeurs = luminance linéaire du ciel (couleur affichée « dé-tonemappée »)
                     encodée en sRGB, comme le lit shaders/env_box.gdshader.
+Le ciel « evening » (City) est aussi écrit pour le jeu web : docs/tex/sky_city.jpg (2048 x 1024).
 Le script imprime la couleur moyenne de l'horizon de chaque ciel : à recopier dans
 scripts/arena/backdrop.gd (SKIES).
 """
@@ -49,6 +50,8 @@ S_MIN = 1.0 - 2.0 * np.pi * 3.0 / 16.0
 CAP = 0.95                     # blanc affiché le plus fort
 SUN_U = 0.5 + np.arctan2(-53.0, 36.0) / (2.0 * np.pi)       # soleil du jour, sd = (−53, 73, −36)
 MOON_U = 0.5 + np.arctan2(-20.0, 13.0) / (2.0 * np.pi)      # lumière de la nuit, sd = (−20, 92, −13)
+EVE_U = 0.5 + np.arctan2(-88.0, -19.0) / (2.0 * np.pi)      # soleil bas de City, sd = (−88, 44, 19)
+DAWN_U = 0.5 + np.arctan2(63.4, -29.6) / (2.0 * np.pi)      # aube de la Clairière, sd = (63.4, 18.8, 29.6)
 
 # Ciels : photo, direction (u de la source où est le soleil/la lune : None = pixel le plus
 # lumineux), u voulu, exposition k, teinte (multiplie la luminance), saturation (affichée),
@@ -62,10 +65,19 @@ SKIES = {
                  tint=(0.97, 1.0, 1.04), sat=0.9, ground=(0.17, 0.165, 0.155)),
     "fog": dict(hdr="kloofendal_misty_morning_puresky", src_u=None, u=SUN_U, k=0.42,
                 tint=(1.0, 1.0, 1.0), sat=0.9, ground=(0.30, 0.30, 0.29)),
+    # City, « Le dernier rayon » : soleil bas à l'ouest, ciel chaud à l'horizon.
+    "evening": dict(hdr="kloppenheim_06_puresky", src_u=None, u=EVE_U, k=0.36,
+                    tint=(1.14, 1.0, 0.84), sat=1.25, ground=(0.20, 0.17, 0.14)),
     "night": dict(hdr="kloppenheim_02_puresky", src_u=None, u=MOON_U, k=0.09,
                   tint=(0.88, 0.96, 1.15), sat=1.1, ground=(0.035, 0.035, 0.04)),
     "night_cloudy": dict(hdr="kloppenheim_07_puresky", src_u=None, u=MOON_U, k=0.08,
                          tint=(0.9, 0.96, 1.1), sat=0.9, ground=(0.035, 0.035, 0.04)),
+    # Aube de la Clairière (« La première lumière ») : le lever de soleil du jeu web (docs/tex/sky_day.jpg,
+    # déjà en couleurs affichées, sans téléchargement). Le soleil, posé sur l'horizon de la photo, est
+    # remonté de lift degrés pour passer juste au-dessus de la forêt ; la bande sous lui reprend la
+    # couleur de l'horizon de la photo (brume du petit matin).
+    "dawn": dict(ldr="docs/tex/sky_day.jpg", src_u=None, u=DAWN_U, lift=7.0, haze=(0.60, 0.67, 0.72), tint=(0.96, 0.98, 1.03),
+                 sat=1.0, ground=(0.16, 0.17, 0.15)),
 }
 
 # ---------------------------------------------------------------- tonemap du jeu
@@ -166,6 +178,51 @@ def grade(p, cfg):
     return d, hz
 
 
+def ldr_pano(img, W, shift_u, lift, ns=6):
+    """Photo équirectangulaire déjà affichée (jeu web) → projection équivalente, horizon remonté de lift°."""
+    Hs, Ws, _ = img.shape
+    H = W * 3 // 16
+    xs = ((np.arange(W, dtype=np.float32) + 0.5) / W + shift_u) * Ws - 0.5
+    acc = np.zeros((H, W, 3), np.float32)
+    for k in range(ns):
+        s = 1.0 - (np.arange(H, dtype=np.float32) + (k + 0.5) / ns) / H * (1.0 - S_MIN)
+        el = np.degrees(np.arcsin(np.clip(s, -1.0, 1.0)))
+        es = np.maximum((el - lift) * 90.0 / (90.0 - lift), 0.4)
+        ys = np.clip((90.0 - es) / 180.0 * Hs - 0.5, 0.0, Hs - 1.0)
+        mx = np.broadcast_to(xs[None, :], (H, W)).astype(np.float32)
+        my = np.broadcast_to(ys[:, None], (H, W)).astype(np.float32)
+        acc += cv2.remap(img, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+    return acc / ns
+
+
+def dawn_haze(d, u_sun, lift, cool):
+    """Sous le soleil remonté : brume fraîche (cool) loin du soleil, sa lueur chaude près de lui,
+    fondue sur 3° avec le ciel de la photo."""
+    H, W, _ = d.shape
+    el = row_elev(H)
+    du = (np.arange(W, dtype=np.float32) + 0.5) / W - u_sun
+    du = np.abs(du - np.round(du))                                  # écart d'azimut (tours)
+    near = np.exp(-(du / 0.07) ** 2)[None, :, None]
+    src = d[np.argmin(np.abs(el - (lift + 0.6)))][None, :, :]       # ligne d'horizon de la photo
+    haze = np.asarray(cool, np.float32)[None, None, :] * (1.0 - near) + src * near
+    t = smoothstep(lift + 1.5, lift - 1.5, el)[:, None, None]
+    return d * (1.0 - t) + haze * t
+
+
+def grade_ldr(d, cfg):
+    """Couleurs déjà affichées : teinte, hautes lumières arrondies sous CAP, sous l'horizon fondu."""
+    d = d * np.asarray(cfg["tint"], np.float32)
+    k0 = CAP - 0.13
+    d = np.where(d > k0, k0 + 0.13 * np.tanh((d - k0) / 0.13), d)
+    d = np.clip(d, 0.0, 1.0)
+    el = row_elev(d.shape[0])
+    band = (el >= 0.2) & (el <= 2.0)
+    hz = d[band].reshape(-1, 3).mean(0)
+    t = smoothstep(0.0, -2.5, el)[:, None, None]
+    d = d * (1.0 - t) + hz[None, None, :] * t
+    return d, hz
+
+
 def save_jpg(path, d, q):
     rng = np.random.default_rng(7)
     n = (rng.random(d.shape, np.float32) - rng.random(d.shape, np.float32)) / 255.0   # tramage
@@ -217,6 +274,20 @@ def main():
     src = Path(a.src)
     for name in names:
         cfg = SKIES[name]
+        if "ldr" in cfg:
+            img = cv2.imread(str(ROOT / cfg["ldr"]), cv2.IMREAD_COLOR)[:, :, ::-1].astype(np.float32) / 255.0
+            Hs, Ws, _ = img.shape
+            lum = img[: Hs // 2] @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+            y, x = np.unravel_index(np.argmax(lum), lum.shape)
+            su = (x + 0.5) / Ws
+            print("%s : %s, soleil u = %.4f → %.4f" % (name, cfg["ldr"], su, cfg["u"]))
+            d = dawn_haze(ldr_pano(img, 4096, su - cfg["u"], cfg["lift"]), cfg["u"], cfg["lift"], cfg["haze"])
+            d, hz = grade_ldr(d, cfg)
+            save_jpg(OUT / ("%s_4k.jpg" % name), d, 90)
+            save_jpg(OUT / ("%s_2k.jpg" % name), cv2.resize(d, (2048, 384), interpolation=cv2.INTER_AREA), 90)
+            save_jpg(OUT / ("%s_env.jpg" % name), env_strip(d, hz, cfg["ground"]), 90)
+            print("  horizon : Color(%.4f, %.4f, %.4f)" % tuple(hz))
+            continue
         hdr = fetch(cfg["hdr"], src)
         Hs, Ws, _ = hdr.shape
         if cfg["src_u"] is None:
@@ -233,6 +304,16 @@ def main():
         save_jpg(OUT / ("%s_2k.jpg" % name), d2, 90)
         save_jpg(OUT / ("%s_env.jpg" % name), env_strip(d, hz, cfg["ground"]), 90)
         print("  horizon : Color(%.4f, %.4f, %.4f)" % tuple(hz))
+        if name == "evening":
+            # Jeu web : le même ciel en projection équirectangulaire (docs/tex/sky_city.jpg, 2048 x 1024).
+            he, we = 1024, 2048
+            sin_e = np.sin((0.5 - (np.arange(he) + 0.5) / he) * np.pi)
+            rows = np.clip((1.0 - sin_e) / (1.0 - S_MIN) * d.shape[0] - 0.5, 0, d.shape[0] - 1)
+            src = cv2.resize(d, (we, d.shape[0]), interpolation=cv2.INTER_AREA)
+            r0 = np.floor(rows).astype(int)
+            r1 = np.minimum(r0 + 1, d.shape[0] - 1)
+            f = (rows - r0)[:, None, None].astype(np.float32)
+            save_jpg(ROOT / "docs" / "tex" / "sky_city.jpg", src[r0] * (1 - f) + src[r1] * f, 88)
 
 
 if __name__ == "__main__":
