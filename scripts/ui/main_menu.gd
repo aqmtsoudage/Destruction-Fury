@@ -24,7 +24,7 @@ const MODES := [["classic", "Classique", "Véhicules d'origine, bandes de course
 	["nawak", "Nawak", "Bonus : foudre, bouclier, missiles, TNT…"]]
 const DIFFS := [["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]]
 ## Onglets et cartes des véhicules (CATS du jeu web, dans son ordre).
-const CATS := [["x4", "4x4", ["x4", "jp", "pk", "rd", "ml", "mk", "rm", "ji"]], ["car", "Voitures", ["rc", "sd", "ht", "wg", "mv", "sp", "mu", "cp"]],
+const CATS := [["x4", "4x4", ["x4", "jp", "pk", "rd", "ml", "mk", "rm", "ji"]], ["car", "Voitures", ["rc", "sd", "ht", "wg", "mv", "sp", "mu", "cp", "gt"]],
 	["suv", "SUV", ["cy", "rv", "tg", "x3", "rr", "dt", "my", "ra"]], ["truck", "Camions", ["tr", "dp", "bs", "tw", "ct", "mx"]],
 	["classic", "Classics", ["g1", "p9"]]]
 ## Choix de météo (#wxSel du jeu web).
