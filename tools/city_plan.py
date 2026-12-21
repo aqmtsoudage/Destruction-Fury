@@ -11,7 +11,7 @@ Sorties : aucune (module de données).
 Repère : x vers l'est, z vers le sud, mètres. Le soleil de fin d'après-midi est à l'ouest : il
 enfile le boulevard et frappe le cinéma au fond de la place.
 
-    +--------------------------------------------------------------+  z = -46
+    +--------------------------------------------------------------+  z = -50,5
     |                rue du Nord (rideaux baissés)                 |
     |   +--------------------------+  rue   +------------------+   |
     |   |          îlot NO         | courte |                  |   |
@@ -23,17 +23,51 @@ enfile le boulevard et frappe le cinéma au fond de la place.
     | O |    îlot SO   | courte |                              | E |
     |   +--------------+  sud   +------------------------------+   |
     |                 rue du Sud (commerces, terrasses)            |
-    +--------------------------------------------------------------+  z = 46
+    +--------------------------------------------------------------+  z = 50,5
 """
 import math
 
 import numpy as np
 
-AX, AZ, AR = 70.0, 46.0, 3.0      # demi-dimensions de l'enceinte et rayon de ses angles
+AX, AZ, AR = 74.0, 50.5, 3.0      # demi-dimensions de l'enceinte et rayon de ses angles
 SIDE = 2.5                        # largeur des trottoirs (m)
 KERB = 0.14                       # hauteur de la bordure (m)
 CHAMFER = 2.5                     # pan coupé des angles d'îlot (m)
 NAV = 1.7                         # marge des îlots pour les lignes de vue de l'IA (m)
+
+# Élargissement de 15 % des rues et de la place. Les listes ci-dessous gardent les cotes du plan
+# de base (boulevard de 18 m, rues courtes de 12 m, place de 48 x 36 m) ; mx et mz les portent sur
+# le plan élargi (20,7 m, 13,8 m, 55,2 x 41,4 m, rues du tour 16 et 15 m). La correspondance est
+# linéaire par morceaux : à moins de 4 m d'une façade l'écart au mur est conservé (mobilier,
+# arbres, passages piétons), l'élargissement se fait au milieu des chaussées.
+_KX = ([-70, -66, -60, -56, -25, -21, -17, -13, -9, -5, 5, 9, 13, 17, 19, 23, 56, 60, 66, 70],
+       [-74, -70, -62, -58, -28.6, -24.6, -17.9, -13.9, -8.1, -4.1, 4.1, 8.1, 13.9, 17.9, 22.6, 26.6, 58, 62, 70, 74])
+_KZ = ([-46, -42, -37, -33, -18, -14, -9, -5, 5, 9, 14, 18, 33, 37, 42, 46],
+       [-50.5, -46.5, -39.5, -35.5, -20.7, -16.7, -10.35, -6.35, 6.35, 10.35, 16.7, 20.7, 35.5, 39.5, 46.5, 50.5])
+
+
+def _remap(v, k):
+    if v <= k[0][0]:
+        return v + k[1][0] - k[0][0]
+    if v >= k[0][-1]:
+        return v + k[1][-1] - k[0][-1]
+    return float(np.interp(v, k[0], k[1]))
+
+
+def mx(x):
+    """Abscisse du plan de base → plan élargi."""
+    return round(_remap(x, _KX), 3)
+
+
+def mz(z):
+    """Ordonnée du plan de base → plan élargi."""
+    return round(_remap(z, _KZ), 3)
+
+
+def mp(p):
+    """Point (x, z, …) du plan de base → plan élargi ; les valeurs suivantes (cap) sont gardées."""
+    return (mx(p[0]), mz(p[1])) + tuple(p[2:])
+
 
 # Îlots avant pans coupés (sens horaire vu du dessus, z vers le bas).
 RAW = [
@@ -43,7 +77,7 @@ RAW = [
 ]
 PLAZA = (-25.0, -18.0, 23.0, 18.0)          # place : x0, z0, x1, z1
 # Rues de fond fermées (décor, non jouables) : côté de l'enceinte, centre le long du côté, demi-largeur.
-GAPS = [("w", 0.0, 9.0), ("n", 11.0, 6.0), ("s", -11.0, 6.0), ("e", 0.0, 6.0)]
+GAPS = [("w", 0.0, 10.35), ("n", 11.0, 6.9), ("s", -11.0, 6.9), ("e", 0.0, 6.9)]      # déjà élargies
 # Départs : x, z, cap (0 = vers +z, pi/2 = vers +x). Le premier est celui du joueur.
 SPAWNS = [
     (-48, 0, math.pi / 2), (14, 0, -math.pi / 2), (11, -28, 0), (-11, 28, math.pi),
@@ -65,6 +99,10 @@ TREES = [(x, sz * 7.9) for x in (-52.0, -40.0, -28.0) for sz in (-1, 1)] + [(21.
 # Plaques d'égout (chaussée) : x, z.
 MANHOLES = [(-44.0, 2.6), (-8.0, -6.0), (9.0, 8.0), (11.0, -30.0), (-11.0, 29.0), (-20.0, -39.9), (36.0, -39.0),
             (-36.0, 40.0), (20.0, 40.5), (-63.5, -15.0), (-62.5, 22.0), (63.0, -18.0), (62.6, 25.0)]
+
+RAW = [[mp(q) for q in p] for p in RAW]
+PLAZA = (mx(PLAZA[0]), mz(PLAZA[1]), mx(PLAZA[2]), mz(PLAZA[3]))
+SPAWNS, ITEMS, NODES, TREES, MANHOLES = ([mp(q) for q in L] for L in (SPAWNS, ITEMS, NODES, TREES, MANHOLES))
 
 
 def _area(p):

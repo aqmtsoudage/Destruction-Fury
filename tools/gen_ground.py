@@ -788,7 +788,7 @@ class Ground:
         bump = 128 + (n4 - .5) * 30 + (n2 - .5) * 14
         npatch = 46
         for k in range(npatch):
-            cx, cz = self.rnd(-66, 66), self.rnd(-43, 43)
+            cx, cz = self.rnd(-CP.AX + 4, CP.AX - 4), self.rnd(-CP.AZ + 3, CP.AZ - 3)
             w, h = (self.rnd(1.2, 4.5), self.rnd(.9, 2.2)) if rng.random() < .6 else (self.rnd(4, 14), self.rnd(.7, 1.2))
             if rng.random() < .5:
                 w, h = h, w
@@ -828,7 +828,7 @@ class Ground:
         tj = np.clip(1 - np.minimum(np.minimum(tfx, 1 - tfx), np.minimum(tfz, 1 - tfz)) * ts / .03, 0, 1)
         tt = 118 + (_hash(tcx, tcz) - .5) * 16 + n2 * 12 + n3 * 14
         sr, sg, sb = tt + 3, tt + 1, tt - 4
-        cine = (np.abs(wz) < 8.0) & (wx > 19.5) & (wx < 24)
+        cine = (np.abs(wz) < 8.0) & (wx > px1 - 3.5) & (wx < px1 + 1)
         chk = ((np.floor(wx / .625) + np.floor(wz / .625)) % 2)
         sr = np.where(cine, lerp(150, 104, chk) + n2 * 10, sr)
         sg = np.where(cine, lerp(134, 52, chk) + n2 * 8, sg)
@@ -851,12 +851,14 @@ class Ground:
         wear = (.3 + .6 * smooth(.3, .7, vnoise(wx * 1.7 + 3, wz * 1.7))).astype(np.float32)
         white = (214, 208, 192)
         # Axes pointillés, effacés par endroits.
-        lines = [([P(-50, 0), P(-31, 0)], False), ([P(-50, -39.5), P(50, -39.5)], False), ([P(-50, 39.5), P(50, 39.5)], False),
-                 ([P(-63, -30), P(-63, 30)], False), ([P(63, -30), P(63, 30)], False)]
+        M = lambda x, z: P(CP.mx(x), CP.mz(z))          # cotes du plan de base (voir city_plan.mx)
+        lines = [([M(-50, 0), M(-31, 0)], False), ([M(-50, -39.5), M(50, -39.5)], False), ([M(-50, 39.5), M(50, 39.5)], False),
+                 ([M(-63, -30), M(-63, 30)], False), ([M(63, -30), M(63, 30)], False)]
         stroke(gx, lines, .13 * GS, white, .7, dash=(3 * GS, 4.5 * GS), clip=road * wear)
         # Passages piétons aux débouchés (bandes dans le sens de la marche des voitures).
         bars = []
         def cross(x0, x1, z0, z1, alongx):
+            x0, x1, z0, z1 = CP.mx(x0), CP.mx(x1), CP.mz(z0), CP.mz(z1)
             if alongx:
                 z = z0 + .5
                 while z < z1:
@@ -890,6 +892,7 @@ class Ground:
             else:
                 x0, z0 = self.rnd(-64, 64), (-39.5 if rng.random() < .5 else 39.5) + self.rnd(-2, 2)
                 ang, ln, cur = self.rnd(-.2, .2) + (0 if rng.random() < .5 else 3.14), self.rnd(5, 14), self.rnd(-.05, .05)
+            x0, z0 = CP.mx(x0), CP.mz(z0)
             for off in (-.75, .75):
                 pts = []
                 px_, pz_, aa = x0 - np.sin(ang) * off, z0 + np.cos(ang) * off, ang
@@ -904,7 +907,7 @@ class Ground:
         # Fissures de l'asphalte.
         cracks = []
         for _ in range(40):
-            p = [P(self.rnd(-68, 68), self.rnd(-44, 44))]
+            p = [P(self.rnd(-CP.AX + 2, CP.AX - 2), self.rnd(-CP.AZ + 2, CP.AZ - 2))]
             for _k in range(7):
                 p.append((p[-1][0] + self.rnd(-16, 16), p[-1][1] + self.rnd(-16, 16)))
             cracks.append((p, False))
@@ -929,7 +932,7 @@ class Ground:
                 gx[..., c] = lerp(gx[..., c], v + n4 * 18, m) * (1 - rim * .35)
             rough = lerp(rough, 240.0, m)
         for _ in range(60):
-            cx, cz, rad = self.rnd(-66, 66), self.rnd(-43, 43), self.rnd(.25, .9)
+            cx, cz, rad = self.rnd(-CP.AX + 4, CP.AX - 4), self.rnd(-CP.AZ + 3, CP.AZ - 3), self.rnd(.25, .9)
             m = np.clip(1 - np.hypot(wx - cx, (wz - cz) * self.rnd(.6, 1.4)) / rad, 0, 1) ** 1.5 * free
             for c in range(3):
                 gx[..., c] *= 1 - m * .42

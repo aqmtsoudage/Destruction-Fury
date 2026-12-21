@@ -310,7 +310,7 @@ func _make_game() -> Dictionary:
 	names.shuffle()
 	var cols: Array = (Main.FURY_COLORS if fury else (Main.NAWAK_COLORS if md == "nawak" else Main.COLORS)).duplicate()
 	cols.shuffle()
-	var types: Array = VehicleTypes.TYPES.keys()
+	var types: Array = VehicleTypes.ids_for(ar)          # City : pas de camion
 	var bots: Array = []
 	for j in nb:
 		bots.append({"t": types.pick_random(), "n": names[j % names.size()], "liv": Livery.random(md, int(cols[j % cols.size()])),

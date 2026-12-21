@@ -37,14 +37,17 @@ T = 1.0 / 8.0     # une tuile de l'atlas des façades (tools/gen_city_facade.py)
 INSET = 1.5 / 2048.0
 
 # Styles de façade : rangée de l'atlas, teintes (multiplient la tuile), étages, toit, tuiles d'étage.
+# Tout le quartier est en pierre blonde, à la bordelaise : seules la patine et l'ordonnance changent.
 STYLES = {
-    # enduit : tuiles neutres teintées ; tons passés, jamais au-dessus de 0,8
-    "enduit": dict(row=0, tints=[(.80, .72, .58), (.78, .66, .52), (.74, .70, .62), (.70, .62, .50), (.76, .68, .60), (.66, .68, .60), (.78, .62, .50)],
-                   floors=(2, 4), roof=("tuile", "plat"), up=[0, 0, 1, 2, 3, 4], lit=[5, 6], trim=.82),
-    "brique": dict(row=1, tints=[(.80, .78, .76), (.74, .70, .68), (.78, .74, .70)],
-                   floors=(1, 3), roof=("plat", "shed"), up=[0, 0, 1, 2, 3, 5, 6, 7], lit=[4], trim=.7),
-    "pierre": dict(row=2, tints=[(.80, .78, .72), (.78, .74, .66), (.76, .74, .70)],
-                   floors=(4, 5), roof=("mansarde",), up=[0, 1, 1, 2, 6], lit=[4, 5], trim=.9),
+    # façade bordelaise sobre : hautes fenêtres à persiennes, toit de tuiles à faible pente
+    "enduit": dict(row=0, tints=[(.80, .77, .71), (.78, .74, .67), (.76, .73, .68), (.80, .75, .67), (.74, .71, .66)],
+                   floors=(2, 3), roof=("tuile", "tuile", "mansarde"), up=[0, 0, 1, 2, 2, 4, 4], lit=[5, 6], trim=.86),
+    # pierre patinée des rues de derrière (même calcaire, non ravalé)
+    "brique": dict(row=1, tints=[(.72, .70, .66), (.66, .64, .60), (.76, .73, .68)],
+                   floors=(2, 3), roof=("tuile", "plat"), up=[0, 0, 1, 1, 2, 2, 3, 5, 7], lit=[4], trim=.8),
+    # ordonnance classique de la place : arcs segmentaires, mascarons, balconnets, comble d'ardoise
+    "pierre": dict(row=2, tints=[(.80, .78, .72), (.80, .76, .68), (.78, .75, .70)],
+                   floors=(3, 4), roof=("mansarde",), up=[0, 1, 0, 1, 2, 6], lit=[4, 5], trim=.9),
 }
 # Rez-de-chaussée (rangée 3) : 0 vitrine sombre, 1 vitrine éclairée, 2 rideau baissé, 3 rideau peint,
 # 4 porte, 5 porte cochère, 6 mur aux affiches déchirées, 7 petite fenêtre à barreaux.
@@ -58,14 +61,14 @@ AWNING = [(.50, .16, .12), (.16, .30, .22), (.56, .44, .20), (.18, .22, .34), (.
 ROOFC = {"tuile": (.46, .27, .20), "plat": (.30, .30, .31), "shed": (.33, .35, .36), "mansarde": (.24, .27, .31)}
 # Ambiance de chaque rue : style dominant, programme du rez-de-chaussée, part de stores, hauteur.
 STREETS = {
-    "boulevard": dict(styles=["pierre", "pierre", "pierre", "enduit"], ground="commerce", awn=.45, dh=0),
-    "place": dict(styles=["enduit", "pierre", "enduit"], ground="commerce", awn=.75, dh=0),
-    "nord": dict(styles=["brique", "brique", "enduit"], ground="ferme", awn=.08, dh=0),
-    "sud": dict(styles=["enduit", "enduit", "enduit", "brique"], ground="commerce", awn=.6, dh=0),
-    "ouest": dict(styles=["enduit", "pierre", "brique"], ground="logis", awn=.2, dh=0),
+    "boulevard": dict(styles=["pierre", "pierre", "enduit"], ground="commerce", awn=.45, dh=0),
+    "place": dict(styles=["pierre"], ground="commerce", awn=.75, dh=0),
+    "nord": dict(styles=["brique", "enduit"], ground="ferme", awn=.08, dh=0),
+    "sud": dict(styles=["enduit", "enduit", "pierre"], ground="commerce", awn=.6, dh=0),
+    "ouest": dict(styles=["enduit", "pierre"], ground="logis", awn=.2, dh=0),
     "est": dict(styles=["brique", "enduit", "brique"], ground="arriere", awn=.0, dh=0),
     "courte": dict(styles=["enduit", "enduit", "brique"], ground="logis", awn=.25, dh=-1),
-    "fond": dict(styles=["enduit", "pierre", "brique"], ground="logis", awn=.15, dh=0),
+    "fond": dict(styles=["enduit", "pierre"], ground="logis", awn=.15, dh=0),
 }
 
 
@@ -120,15 +123,15 @@ def street_of(mx, mz, nx, nz):
     x0, z0, x1, z1 = P.PLAZA
     if x0 - .5 < px < x1 + .5 and z0 - .5 < pz < z1 + .5:
         return "place"
-    if abs(pz) < 9.5 and -56 < px < x0:
+    if abs(pz) < P.mz(9) + .5 and P.mx(-56) < px < x0:
         return "boulevard"
-    if pz < -33:
+    if pz < P.mz(-33):
         return "nord"
-    if pz > 33:
+    if pz > P.mz(33):
         return "sud"
-    if px < -56:
+    if px < P.mx(-56):
         return "ouest"
-    if px > 56:
+    if px > P.mx(56):
         return "est"
     return "courte"
 
@@ -162,10 +165,10 @@ def facade(D, p0, p1, n, lot, depth, detail=1.0, cast=True):
     fl = lot["floors"]
     H = GF + fl * FL
     tint = lot["tint"]
-    trim = tuple(min(.8, c * 1.06) * S["trim"] / .82 for c in tint) if row != 1 else (.50, .47, .44)
+    trim = tuple(min(.8, c * 1.04) * S["trim"] / .9 for c in tint)
     mx, mz = (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2
     # Corps du bâtiment, 6 cm derrière le plan de la façade.
-    side = tuple(c * .8 for c in tint) if row != 1 else (.42, .26, .20)
+    side = tuple(c * .8 for c in tint)
     D.box("body" if cast else "bm", (mx - n[0] * (depth / 2 + .06), H / 2, mz - n[1] * (depth / 2 + .06)), (ln, H, depth), yaw, side)
     nb = max(1, int(round(ln / BAY)))
     bw = ln / nb
@@ -203,7 +206,7 @@ def facade(D, p0, p1, n, lot, depth, detail=1.0, cast=True):
     for i, g in shops:
         t = (i + .5) * bw
         if g in (0, 1):
-            D.box("bg" if g == 1 else "bs", q(t, 1.75, .03), (bw * .78, 2.3, .05), yaw, (1.0, .78, .46) if g == 1 else (.09, .11, .13))
+            D.box("bg" if g == 1 else "bs", q(t, 1.63, .03), (bw * .76, 2.1, .05), yaw, (1.0, .78, .46) if g == 1 else (.09, .11, .13))
         if r.random() < lot["awn"]:
             c = lot["awc"] if r.random() < .7 else r.choice(AWNING)
             D.d["awn"] += [*q(t, 3.02, .78), bw * .86, 1.55, yaw, c[0], c[1], c[2], r.random()]
@@ -239,7 +242,7 @@ def facade(D, p0, p1, n, lot, depth, detail=1.0, cast=True):
             t = r.uniform(1.0, ln - 1.0) if ln > 2.4 else ln / 2
             o = -r.uniform(depth * .35, depth * .8)
             hc = r.uniform(1.3, 2.2)
-            D.box("bm", q(t, H2 + hc / 2 + (.9 if lot["roof"] != "plat" else 0), o), (.75, hc + 1.8, 1.0), yaw, (.44, .27, .21) if r.random() < .6 else (.52, .50, .46))
+            D.box("bm", q(t, H2 + hc / 2 + (.9 if lot["roof"] != "plat" else 0), o), (.75, hc + 1.8, 1.0), yaw, (.44, .27, .21) if r.random() < .3 else (.58, .55, .49))
     return H
 
 
@@ -299,14 +302,18 @@ def build_blocks(D):
             if cine:
                 continue
             L = lot_style(D, st)
-            if bi < 2 and mx > -38 and st in ("boulevard", "place"):
-                # Vers la place, les immeubles s'abaissent : le soleil rasant passe par-dessus.
-                S2 = STYLES["enduit"]
-                L.update(style="enduit", floors=2, tint=D.rng.choice(S2["tints"]), roof="tuile")
+            if st == "place":
+                # La place a une ordonnance unique : même pierre, même corniche, combles d'ardoise.
+                L.update(floors=3, tint=STYLES["pierre"]["tints"][0])
+            if bi < 2 and mx > P.mx(-38) and (st == "boulevard" or (st == "place" and n[0] > .5)):
+                # À l'ouest de la place, les immeubles s'abaissent : le soleil rasant passe par-dessus.
+                S2 = STYLES["pierre"]
+                L.update(style="pierre", floors=2, tint=S2["tints"][0] if st == "place" else D.rng.choice(S2["tints"]), roof="mansarde")
             for (p0, p1, nn) in lot["parts"]:
                 facade(D, p0, p1, nn, L, 8.5 if not lot["corner"] else 7.0)
     # Cœurs d'îlot (rectangles), sous la ligne des toits.
     for x0, z0, x1, z1 in [(-49, -26, -2, -25), (-49, -26, -32, -16), (-49, 16, -32, 26), (-49, 25, -24, 26), (33, -26, 49, 26), (2, 25, 49, 26)]:
+        x0, x1, z0, z1 = P.mx(x0), P.mx(x1), P.mz(z0), P.mz(z1)
         D.box("bm", ((x0 + x1) / 2, 3.2, (z0 + z1) / 2), (x1 - x0, 6.4, z1 - z0), 0.0, (.27, .27, .28))
 
 
@@ -454,7 +461,7 @@ def build_skyline(D):
                     D.quad((f0[0] + tx * o, (k + .5) * FL, f0[1] + tz * o), yaw, bw, FL, (u, 0), tint)
 
 
-CINE_X = 23.0
+CINE_X = P.PLAZA[2]
 
 
 def build_cinema(D):
@@ -479,8 +486,9 @@ def build_cinema(D):
         D.box("bm", (CINE_X + 6.0, H + .05, (z0 + z1) / 2), (z1 - z0 - .3, .1, 11.6), yaw, (.30, .30, .31))
         D.box("bm", q((z0 + z1) / 2, H + .35, -.14), (z1 - z0, .7, .28), yaw, (.60, .53, .45))
 
-    wall(-15.5, -8.0, GF + 3 * FL, [0, 2], [0, 1])
-    wall(8.0, 15.5, GF + 3 * FL, [2, 0], [1, 0])
+    zc = P.PLAZA[3] - P.CHAMFER          # les ailes vont jusqu'aux pans coupés de l'îlot
+    wall(-zc, -8.0, GF + 3 * FL, [0, 2], [0, 1])
+    wall(8.0, zc, GF + 3 * FL, [2, 0], [1, 0])
     Hc = GF + 4 * FL
     wall(-8.0, 8.0, Hc, [2, 3, 3, 3, 2], [1, 0, 1, 0, 1])
     # Fronton à gradins.
@@ -515,6 +523,7 @@ def build_street_life(D):
         fix(x, z, .34, 4.0)
 
     def parked(x, z, yaw, col, kind):
+        x, z = P.mx(x), P.mz(z)           # cotes du plan de base (voir city_plan.mx)
         D.car(x, z, yaw, col, kind)
         hl = 1.55 if kind == 1 else 1.25
         for s in (-1, 1):
@@ -550,6 +559,8 @@ def build_street_life(D):
     # Arrière-cours de la rue de l'Est : fûts, palettes, pneus.
     pr += [["barrel", 57.3, -12.0, 0.0], ["barrel", 57.4, -11.2, 0.0], ["barrel", 57.2, -24.0, 0.0], ["pallet", 57.4, 14.0, .2],
            ["crate", 57.4, 15.4, .4], ["tire", 57.3, 22.0, 0.0], ["tire", 57.5, 22.9, 0.0], ["crate", 57.3, 5.0, .1]]
+    # Le mobilier est coté sur le plan de base : report sur le plan élargi.
+    pr[:] = [[k, P.mx(x), P.mz(z), a] for k, x, z, a in pr]
 
 
 def build_decor():

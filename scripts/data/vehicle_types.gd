@@ -126,6 +126,21 @@ const META := preload("res://assets/vehicles/vehicles_meta.gd")
 
 ## Données géométriques issues du convertisseur (tools/dfv_to_glb.py) : empattement réel,
 ## voie (wx), cabine, boîtes englobantes de la carrosserie, matériaux.
+## Vrai si le véhicule peut rouler dans cette arène : pas de camion à City (rues trop étroites).
+static func allowed(id: String, arena_kind: int) -> bool:
+	return not (arena_kind == Arena.CITY and TYPES.has(id) and TYPES[id]["cat"] == "truck")
+
+
+## Véhicule réellement engagé dans cette arène : le même, ou la Brute si un camion est refusé.
+static func for_arena(id: String, arena_kind: int) -> String:
+	return id if allowed(id, arena_kind) else "x4"
+
+
+## Identifiants des véhicules admis dans cette arène.
+static func ids_for(arena_kind: int) -> Array:
+	return TYPES.keys().filter(func(id: String) -> bool: return allowed(id, arena_kind))
+
+
 static func meta(id: String) -> Dictionary:
 	return META.DATA.get(id, {})
 

@@ -25,6 +25,7 @@ Sorties (les mêmes pour Godot et le Web) :
     docs/tex/city_fac_a1k.jpg                                        couleur, 1024 x 1024 (téléphones)
     assets/textures/city_fac_e.jpg et docs/tex/city_fac_e.jpg       lumières, 1024 x 1024
 """
+import math
 from pathlib import Path
 
 import numpy as np
@@ -100,10 +101,11 @@ def plaster(n=TP):
     return np.stack([g, g - 1, g - 3], -1)
 
 
-def stone(n=TP, bh=.4, bw=.86, h=3.2):
-    """Pierre de taille : assises de 40 cm, joints fins, ton qui varie d'une pierre à l'autre."""
-    g = 206 + noise((n, n), 1.0, 2.5) + noise((n, n), 30, 5.0)
-    a = np.stack([g, g - 2, g - 7], -1)
+def stone(n=TP, bh=.4, bw=.86, h=3.2, tone=(214, 203, 178), boss=0.0, patina=0.0):
+    """Pierre de taille blonde (calcaire bordelais) : assises, joints fins, ton qui varie d'une pierre
+    à l'autre. boss : largeur des refends (bossages du rez-de-chaussée). patina : croûte sombre."""
+    g = noise((n, n), 1.0, 2.5) + noise((n, n), 30, 5.0)
+    a = np.stack([tone[0] + g, tone[1] + g, tone[2] + g * .9], -1)
     ppm = n / h
     nr = int(h / bh)
     for r in range(nr + 1):
@@ -114,10 +116,20 @@ def stone(n=TP, bh=.4, bw=.86, h=3.2):
             x0, x1 = int(x * ppm), int((x + bw) * ppm)
             a[max(0, y - int(bh * ppm)):max(0, y), max(0, x0):max(0, x1)] += rng.uniform(-7, 7)
             if 0 <= x0 < n:
-                a[max(0, y - int(bh * ppm)):max(0, y), x0:x0 + SS] -= 26
+                a[max(0, y - int(bh * ppm)):max(0, y), x0:x0 + SS] -= 14 if boss else 22
             x += bw
         if 0 <= y < n:
-            a[max(0, y - SS):y] -= 30
+            if boss:
+                k = max(SS, int(boss * ppm))
+                a[max(0, y - k):y] -= 52                       # refend creusé, dans l'ombre
+                a[y:min(n, y + SS)] += 12                      # arête éclairée de l'assise du dessous
+            else:
+                a[max(0, y - SS):y] -= 26
+    if patina:
+        # Croûte noire des pierres non ravalées : coulures verticales, plus denses sous les saillies.
+        v = np.repeat(np.clip(noise((n // 8, n), 6, .45) + .4, 0, 1), 8, axis=0)[:n] * np.clip(noise((n, n), 40, .4) + .7, 0, 1)
+        top = np.linspace(1.0, .35, n)[:, None]
+        a *= (1 - patina * v * top)[..., None]
     return a
 
 
@@ -250,6 +262,76 @@ def window(t, cx, y0, w, h, lit=None, shutters="open", rail=False, frame=FRAME, 
             x += .11
 
 
+IRON = (26, 26, 28)
+SUR = (226, 216, 194)        # encadrements et bandeaux : pierre plus claire
+SURD = (176, 164, 140)       # leur ombre
+
+
+def bwin(t, cx, y0, w, h, lit=None, shutters="none", rail=False, arch=0.0, key=False, sur=SUR):
+    """Fenêtre de façade bordelaise : haute, encadrement de pierre mouluré, linteau en arc
+    segmentaire (arch = flèche en m), clef sculptée (mascaron), persiennes, balconnet en fer forgé."""
+    x0, x1 = cx - w / 2, cx + w / 2
+    top = y0 + h + arch
+    t.rect(x0 - .19, y0 - .1, x1 + .19, top + .2, SURD)
+    t.rect(x0 - .17, y0 - .08, x1 + .15, top + .18, sur)
+    t.rect(x0 - .05, y0 - .04, x1 + .05, y0 + h, FRAME, (0, 0, 0))
+    if shutters == "closed":
+        t.rect(x0, y0, x1, y0 + h, SHUT)
+        y = y0 + .04
+        while y < y0 + h:
+            t.line(x0, y, x1, y, (84, 90, 84), .014)
+            y += .055
+        t.rect(cx - .012, y0, cx + .012, y0 + h, (70, 76, 70))
+        if arch:
+            t.d.chord([t.X(x0), t.Y(y0 + h + arch), t.X(x1), t.Y(y0 + h - arch)], 180, 360, fill=SHUT)
+    else:
+        glass(t, x0, y0, x1, y0 + h, lit, bars=(1, 3))
+        if arch:
+            c = tuple(int(GLASS_TOP[k] * .35 + lit[k] * .62) for k in range(3)) if lit else GLASS_TOP
+            bb = [t.X(x0), t.Y(y0 + h + arch), t.X(x1), t.Y(y0 + h - arch)]
+            t.d.chord(bb, 180, 360, fill=c)
+            t.e.chord(bb, 180, 360, fill=lit if lit else (0, 0, 0))
+            t.rect(cx - .025, y0 + h, cx + .025, y0 + h + arch, FRAME, (0, 0, 0))
+        if shutters == "open":
+            for sx in (-1, 1):
+                a = cx + sx * (w / 2 + .05)
+                b = a + sx * w * .3                     # persiennes repliées en tableau
+                t.rect(min(a, b), y0 - .02, max(a, b), y0 + h + .02, SHUT, (0, 0, 0))
+                y = y0 + .04
+                while y < y0 + h:
+                    t.line(min(a, b), y, max(a, b), y, (84, 90, 84), .014)
+                    y += .055
+    t.rect(x0 - .22, y0 - .15, x1 + .22, y0 - .06, sur)                     # appui mouluré
+    t.rect(x0 - .22, y0 - .17, x1 + .22, y0 - .15, SURD)
+    t.streak(x0 - .12, y0 - .17, .1, .8, .86)
+    t.streak(x1 + .12, y0 - .17, .1, 1.0, .84)
+    if key:
+        # Clef saillante et mascaron : un visage esquissé, ombré par-dessous.
+        yk = y0 + h + arch
+        t.d.polygon([(t.X(cx - .13), t.Y(yk - .06)), (t.X(cx + .13), t.Y(yk - .06)), (t.X(cx + .2), t.Y(yk + .3)), (t.X(cx - .2), t.Y(yk + .3))], fill=SURD)
+        t.d.polygon([(t.X(cx - .11), t.Y(yk - .04)), (t.X(cx + .11), t.Y(yk - .04)), (t.X(cx + .17), t.Y(yk + .28)), (t.X(cx - .17), t.Y(yk + .28))], fill=(232, 223, 202))
+        t.d.ellipse([t.X(cx - .085), t.Y(yk + .24), t.X(cx + .085), t.Y(yk + .0)], fill=(204, 193, 168))
+        t.d.ellipse([t.X(cx - .06), t.Y(yk + .2), t.X(cx + .06), t.Y(yk + .06)], fill=(222, 212, 190))
+        for sx in (-1, 1):
+            t.rect(cx + sx * .035 - .012, yk + .14, cx + sx * .035 + .012, yk + .16, (140, 128, 108))
+        t.rect(cx - .03, yk + .075, cx + .03, yk + .09, (140, 128, 108))
+    if rail:
+        # Balconnet de fer forgé : lisses, barreaux et rinceaux (cercles) entre deux lisses.
+        xa, xb = x0 - .16, x1 + .16
+        for yy in (.94, .74, .1):
+            t.rect(xa, y0 + yy, xb, y0 + yy + .035, IRON, (0, 0, 0))
+        x = xa
+        while x < xb:
+            t.rect(x, y0 - .04, x + .016, y0 + .96, IRON, (0, 0, 0))
+            x += .12
+        x = xa + .11
+        while x < xb - .08:
+            bb = [t.X(x - .075), t.Y(y0 + .74), t.X(x + .075), t.Y(y0 + .59)]
+            t.d.ellipse(bb, outline=IRON, width=max(1, SS))
+            x += .24
+        t.rect(xa - .02, y0 - .1, xb + .02, y0 - .04, IRON, (0, 0, 0))
+
+
 def font(path, px):
     return ImageFont.truetype(path, int(px))
 
@@ -295,65 +377,55 @@ def main():
     E = Image.new("RGB", (S, S), (0, 0, 0))
     warm, warm2, cool = (255, 196, 120), (255, 222, 160), (214, 226, 255)
 
-    # ---- rangée 0 : enduit
+    # ---- rangée 0 : façade bordelaise sobre (pierre blonde, hautes fenêtres à persiennes)
+    def band(t):
+        t.rect(0, 3.08, 3.2, 3.2, SUR)                          # bandeau d'étage mouluré
+        t.rect(0, 3.05, 3.2, 3.08, SURD)
+
     for c in range(8):
         t = Tile(A, E, c, 0)
-        p = plaster()
-        # Bas d'étage un peu plus sale, grandes coulures claires et sombres.
-        p *= (1 - .05 * np.clip(1 - np.linspace(1.6, 0, TP) / .5, 0, 1))[:, None, None]
-        t.base(p)
+        t.base(stone())
         if c in (0, 5):
-            window(t, 1.6, .95, 1.05, 1.65, warm if c == 5 else None, "open")
+            bwin(t, 1.6, .6, 1.1, 2.0, warm if c == 5 else None, "open")
         elif c == 1:
-            window(t, 1.6, .95, 1.05, 1.65, None, "closed")
+            bwin(t, 1.6, .6, 1.1, 2.0, None, "closed")
         elif c in (2, 6):
-            window(t, 1.6, .12, 1.15, 2.5, warm2 if c == 6 else None, "none", rail=True)
+            bwin(t, 1.6, .2, 1.15, 2.45, warm2 if c == 6 else None, "none", rail=True)
         elif c == 3:
-            t.streak(.9, 3.2, .5, 2.8, .88)
-            t.streak(2.5, 3.2, .3, 1.9, .9)
-            t.line(2.1, 2.9, 2.25, 2.2, (150, 146, 138), .012)
-            t.line(2.25, 2.2, 2.18, 1.5, (150, 146, 138), .012)
+            t.streak(.9, 3.05, .5, 2.6, .9)
+            t.streak(2.5, 3.05, .3, 1.9, .92)
         elif c == 4:
-            window(t, 1.6, .95, 1.05, 1.65, None, "none")
-            t.rect(2.45, 1.0, 2.95, 1.42, (168, 168, 164))            # caisson de climatiseur
-            t.rect(2.5, 1.06, 2.9, 1.36, (120, 122, 120))
-            t.streak(2.7, 1.0, .34, 1.0, .74)
+            bwin(t, 1.6, .6, 1.1, 2.0, None, "none", key=True)
         else:
-            # Réclame peinte, presque effacée (inventée).
+            # Réclame peinte à même la pierre, presque effacée (inventée).
             ov = Image.new("L", (TP, TP), 0)
             od = ImageDraw.Draw(ov)
-            od.rectangle([TP * .08, TP * .18, TP * .92, TP * .82], fill=60)
-            text_fit(od, [TP * .1, TP * .2, TP * .9, TP * .52], "LESSIVE", ANTON, 150, .06)
-            text_fit(od, [TP * .1, TP * .5, TP * .9, TP * .8], "DU SOIR", ANTON, 150, .06)
-            wear = np.clip(noise((TP, TP), 9, .9) + .55, 0, 1)
+            od.rectangle([TP * .08, TP * .18, TP * .92, TP * .82], fill=46)
+            text_fit(od, [TP * .1, TP * .2, TP * .9, TP * .52], "LESSIVE", ANTON, 120, .06)
+            text_fit(od, [TP * .1, TP * .5, TP * .9, TP * .8], "DU SOIR", ANTON, 120, .06)
+            wear = np.clip(noise((TP, TP), 9, .9) + .5, 0, 1)
             m = Image.fromarray((np.asarray(ov, np.float32) * wear).astype(np.uint8))
-            A.paste(Image.new("RGB", (TP, TP), (86, 104, 122)), (t.x0, t.y0), m)
-    # ---- rangée 1 : brique
+            A.paste(Image.new("RGB", (TP, TP), (96, 106, 116)), (t.x0, t.y0), m)
+        band(t)
+    # ---- rangée 1 : pierre patinée des rues de derrière (même calcaire, non ravalé)
     for c in range(8):
         t = Tile(A, E, c, 1)
-        t.base(brick())
-        steel = (52, 58, 60)
+        t.base(stone(patina=.3))
         if c in (0, 4):
-            lit = cool if c == 4 else None
-            t.rect(.55, .7, 2.65, 2.75, steel, (0, 0, 0))
-            glass(t, .6, .75, 2.6, 2.7, lit, bars=(4, 3))
-            t.rect(.45, .6, 2.75, .7, (150, 144, 134))
-            t.rect(.5, 2.75, 2.7, 2.9, (128, 116, 104))          # linteau
-            t.streak(.6, .6, .12, .6, .8)
+            bwin(t, 1.6, .6, 1.1, 2.0, cool if c == 4 else None, "none", arch=.12, sur=(206, 196, 174))
+        elif c == 1:
+            bwin(t, 1.6, .6, 1.1, 2.0, None, "closed", arch=.12, sur=(206, 196, 174))
         elif c == 2:
-            t.rect(.9, .6, 2.3, 2.2, steel, (0, 0, 0))
-            t.d.pieslice([t.X(.9), t.Y(2.9), t.X(2.3), t.Y(1.5)], 180, 360, fill=steel)
-            glass(t, .96, .66, 2.24, 2.2, None, bars=(2, 2))
-            t.d.pieslice([t.X(.96), t.Y(2.84), t.X(2.24), t.Y(1.56)], 180, 360, fill=GLASS_TOP)
-            t.d.arc([t.X(.8), t.Y(3.0), t.X(2.4), t.Y(1.4)], 180, 360, fill=(120, 70, 52), width=int(.1 / 3.2 * TP))
+            bwin(t, 1.6, .6, 1.1, 2.0, None, "open", sur=(206, 196, 174))
         elif c == 3:
-            # Baie murée : briques plus claires, appui resté en place.
-            sub = np.clip(brick(TP) * 1.12 + 8, 0, 255).astype(np.uint8)
-            m = Image.fromarray(sub).crop((int(TP * .28), int(TP * .2), int(TP * .72), int(TP * .78)))
-            A.paste(m, (t.x0 + int(TP * .28), t.y0 + int(TP * .2)))
-            t.rect(.82, .62, 2.38, .7, (150, 144, 134))
+            # Baie murée : moellons plus clairs dans l'encadrement resté en place.
+            t.rect(.86, .5, 2.34, 2.84, (206, 196, 174))
+            sub = np.clip(stone(TP, .2, .42) * 1.04, 0, 255).astype(np.uint8)
+            m = Image.fromarray(sub).crop((int(TP * .31), int(TP * .14), int(TP * .69), int(TP * .81)))
+            A.paste(m, (t.x0 + int(TP * .31), t.y0 + int(TP * .14)))
+            t.rect(.8, .44, 2.4, .52, (196, 186, 164))
         elif c == 5:
-            t.rect(1.52, 0, 1.64, 3.2, (70, 74, 76))
+            t.rect(1.52, 0, 1.64, 3.2, (70, 74, 76))               # descente d'eau en zinc
             for y in (.5, 1.7, 2.9):
                 t.rect(1.47, y, 1.69, y + .06, (48, 50, 52))
             t.streak(1.72, 3.2, .3, 3.2, .86)
@@ -366,97 +438,144 @@ def main():
             for k in range(5):
                 t.line(1.28, 2.26 + k * .09, 1.92, 2.26 + k * .09, (30, 30, 30), .03)
             t.streak(1.6, 2.2, .6, 1.4, .78)
-    # ---- rangée 2 : pierre
+        band(t)
+    # ---- rangée 2 : ordonnance classique de la place (arcs segmentaires, mascarons, fer forgé)
     for c in range(8):
         t = Tile(A, E, c, 2)
         t.base(stone())
-        sur = (222, 218, 206)
         if c in (0, 4):
-            window(t, 1.6, .18, 1.2, 2.55, warm2 if c == 4 else None, "none", rail=True, surround=sur)
+            bwin(t, 1.6, .2, 1.2, 2.3, warm2 if c == 4 else None, "none", rail=True, arch=.14, key=True)
         elif c in (1, 5):
-            window(t, 1.6, .8, 1.15, 1.9, warm if c == 5 else None, "none", surround=sur)
+            bwin(t, 1.6, .2, 1.2, 2.3, warm if c == 5 else None, "none", rail=True, arch=.14)
         elif c == 2:
-            window(t, 1.6, .5, 1.2, 2.1, None, "none", surround=sur)
-            t.d.polygon([(t.X(.85), t.Y(2.78)), (t.X(2.35), t.Y(2.78)), (t.X(1.6), t.Y(3.12))], fill=sur)
-            t.rect(.8, 2.7, 2.4, 2.8, (200, 196, 184))
+            bwin(t, 1.6, .5, 1.2, 2.0, None, "none", arch=.14, key=True)
         elif c == 6:
-            window(t, 1.6, .8, 1.15, 1.9, None, "closed", surround=sur)
+            bwin(t, 1.6, .2, 1.2, 2.3, None, "closed", rail=True, arch=.14, key=True)
         elif c == 3:
-            t.rect(1.3, 0, 1.9, 3.2, (214, 210, 198))
-            t.rect(1.3, 0, 1.33, 3.2, (176, 172, 160))
-            t.rect(1.87, 0, 1.9, 3.2, (176, 172, 160))
-        t.rect(0, 3.1, 3.2, 3.2, (188, 184, 172))              # bandeau d'étage
-        t.rect(0, 3.08, 3.2, 3.1, (150, 146, 134))
-    # ---- rangée 3 : rez-de-chaussée (3,2 m x 4 m)
+            # Pilastre : fût cannelé, base et chapiteau.
+            t.rect(1.22, 0, 1.98, 3.05, SURD)
+            t.rect(1.25, 0, 1.95, 3.05, SUR)
+            for x in (1.39, 1.53, 1.67, 1.81):
+                t.rect(x - .012, .3, x + .012, 2.75, SURD)
+            t.rect(1.16, 0, 2.04, .22, SUR)
+            t.rect(1.16, .22, 2.04, .25, SURD)
+            t.rect(1.14, 2.8, 2.06, 3.05, SUR)
+            t.rect(1.14, 2.77, 2.06, 2.8, SURD)
+        band(t)
+    # ---- rangée 3 : rez-de-chaussée à bossages et arcades (3,2 m x 4 m)
+    WINE, WINED = (92, 34, 36), (70, 24, 27)
+
+    def arcade(t, fill, emis=None):
+        """Arcade en anse de panier : claveaux rayonnants, clef, ouverture remplie de fill."""
+        xa, xb, ys, rise = .35, 2.85, 2.75, .95
+        cxm = (xa + xb) / 2
+        bb = lambda g: [t.X(xa - g), t.Y(ys + rise + g), t.X(xb + g), t.Y(ys - rise - g)]
+        t.d.chord(bb(.34), 180, 360, fill=SURD)
+        t.d.chord(bb(.31), 180, 360, fill=SUR)
+        t.rect(xa - .31, 0, xb + .31, ys, SUR)
+        t.rect(xa - .34, 0, xa - .31, ys, SURD)
+        for k in range(1, 12):
+            a = math.pi * k / 12
+            ca, sa = math.cos(a), math.sin(a)
+            t.line(cxm + ca * (xb - cxm), ys + sa * rise, cxm + ca * (xb - cxm + .31), ys + sa * (rise + .31), SURD, .018)
+        y = .5
+        while y < ys:
+            for xx in (xa - .31, xb):
+                t.rect(xx, y - .03, xx + .31, y, SURD)             # refends des piédroits
+            y += .5
+        t.d.chord(bb(0), 180, 360, fill=fill)
+        if emis is not None:
+            t.e.chord(bb(0), 180, 360, fill=emis)
+        t.rect(xa, 0, xb, ys, fill, emis)
+        yk = ys + rise
+        t.d.polygon([(t.X(cxm - .14), t.Y(yk - .05)), (t.X(cxm + .14), t.Y(yk - .05)), (t.X(cxm + .22), t.Y(yk + .3)), (t.X(cxm - .22), t.Y(yk + .3))], fill=(232, 223, 202), outline=SURD)
+        return xa, xb, ys, rise, cxm
+
+    def fanlight(t, xa, xb, ys, rise, cxm, lit, frame):
+        """Imposte vitrée en éventail dans le cintre."""
+        g = .08
+        bb = [t.X(xa + g), t.Y(ys + rise - g), t.X(xb - g), t.Y(ys - rise + g)]
+        c = tuple(int(GLASS_TOP[k] * .35 + lit[k] * .62) for k in range(3)) if lit else GLASS_TOP
+        t.d.chord(bb, 180, 360, fill=c)
+        t.e.chord(bb, 180, 360, fill=tuple(int(v * .8) for v in lit) if lit else (0, 0, 0))
+        for k in range(1, 6):
+            a = math.pi * k / 6
+            t.line(cxm, ys, cxm + math.cos(a) * (xb - g - cxm), ys + math.sin(a) * (rise - g), frame, .03)
+        t.rect(xa, ys - .06, xb, ys + .04, frame, (0, 0, 0))
+
     for c in range(8):
         t = Tile(A, E, c, 3, 3.2, 4.0)
-        p = plaster()
-        p[int(TP * (1 - .62 / 4)):] *= .8                        # soubassement
-        p += noise((TP, TP), 14, 4.0)[..., None]
+        p = stone(TP, .5, 1.07, 4.0, boss=.05)
+        p[int(TP * (1 - .5 / 4)):] *= .86                       # soubassement
+        p += noise((TP, TP), 14, 3.0)[..., None]
         t.base(p)
-        t.rect(0, .6, 3.2, .64, (150, 146, 138))
-        wood = (70, 50, 38)
+        t.rect(0, 3.9, 3.2, 4.0, SUR)
+        t.rect(0, 3.87, 3.2, 3.9, SURD)
         if c in (0, 1):
             lit = c == 1
-            t.rect(.2, 0, 3.0, 3.1, (44, 40, 38), (0, 0, 0))                      # devanture en bois sombre
-            t.rect(.2, 2.62, 3.0, 3.1, (58, 52, 46), (0, 0, 0))
-            glass(t, .34, .55, 2.0, 2.5, (255, 190, 110) if lit else None, bars=(0, 0))
-            glass(t, 2.14, .1, 2.86, 2.5, (255, 200, 130) if lit else None, bars=(0, 1))   # porte
-            t.rect(.34, .1, 2.0, .5, (52, 46, 42), (0, 0, 0))
+            wood = (40, 44, 42)
+            xa, xb, ys, rise, cxm = arcade(t, wood, (0, 0, 0))                     # devanture en bois sombre
+            fanlight(t, xa, xb, ys, rise, cxm, (255, 200, 130) if lit else None, wood)
+            glass(t, xa + .12, .55, 1.95, 2.55, (255, 190, 110) if lit else None, bars=(0, 0))
+            glass(t, 2.08, .1, xb - .12, 2.55, (255, 200, 130) if lit else None, bars=(0, 1))   # porte
             if lit:
                 # Étagères et objets à contre-jour derrière la vitre.
                 for y in (1.05, 1.6, 2.1):
-                    t.rect(.4, y, 1.94, y + .04, (120, 80, 44), (150, 100, 50))
-                    x = .46
-                    while x < 1.85:
+                    t.rect(xa + .16, y, 1.9, y + .04, (120, 80, 44), (150, 100, 50))
+                    x = xa + .22
+                    while x < 1.8:
                         w = rng.uniform(.08, .2)
                         hh = rng.uniform(.14, .34)
-                        t.rect(x, y + .04, x + w, y + .04 + hh, (110, 70, 40), (140, 86, 40))
+                        t.rect(x, y + .04, min(1.9, x + w), y + .04 + hh, (110, 70, 40), (140, 86, 40))
                         x += w + rng.uniform(.03, .12)
             else:
-                t.line(.5, .7, 1.5, 2.4, (120, 126, 132), .05)                     # reflet
+                t.line(.7, .7, 1.6, 2.4, (120, 126, 132), .05)                     # reflet
         elif c in (2, 3):
             col = (136, 138, 136) if c == 2 else (72, 104, 88)
+            xa, xb, ys, rise, cxm = arcade(t, (58, 58, 58))
             sl = metal_slats(TP, 4.0, col)
-            m = Image.fromarray(np.clip(sl, 0, 255).astype(np.uint8)).crop((int(TP * .08), int(TP * (1 - 3.05 / 4)), int(TP * .92), TP))
-            A.paste(m, (t.x0 + int(TP * .08), t.y0 + int(TP * (1 - 3.05 / 4))))
-            t.rect(.2, 3.05, 3.0, 3.3, (64, 64, 64))                               # coffre du rideau
-            t.rect(.2, 0, .27, 3.05, (58, 58, 58))
-            t.rect(2.93, 0, 3.0, 3.05, (58, 58, 58))
+            bx = (int(TP * (xa + .06) / 3.2), int(TP * (1 - ys / 4)), int(TP * (xb - .06) / 3.2), TP)
+            A.paste(Image.fromarray(np.clip(sl, 0, 255).astype(np.uint8)).crop(bx), (t.x0 + bx[0], t.y0 + bx[1]))
+            fanlight(t, xa, xb, ys, rise, cxm, None, (58, 58, 58))
             t.rect(1.45, .1, 1.75, .2, (40, 40, 40))
             if c == 3:
-                torn_poster(t, 1.9, 1.2, .8, 1.1, (190, 176, 140))
+                torn_poster(t, 1.75, 1.2, .8, 1.1, (190, 176, 140))
         elif c == 4:
-            t.rect(.95, 0, 2.25, 2.95, (150, 146, 138))
-            t.rect(1.05, 0, 2.15, 2.3, wood)
+            # Porte d'immeuble : encadrement mouluré, imposte, vantaux « rouge bordeaux ».
+            t.rect(.87, 0, 2.33, 3.18, SURD)
+            t.rect(.9, 0, 2.3, 3.15, SUR)
+            t.rect(1.05, 0, 2.15, 2.3, WINE)
             for x in (1.14, 1.66):
-                t.rect(x, .2, x + .4, 1.0, (56, 40, 30))
-                t.rect(x, 1.2, x + .4, 2.1, (56, 40, 30))
-            glass(t, 1.05, 2.36, 2.15, 2.85, None, bars=(1, 0))                   # imposte
-            t.rect(2.0, 1.1, 2.06, 1.25, (170, 150, 90))
-            t.rect(.9, 0, 2.3, .1, (160, 156, 148))                                # seuil
+                t.rect(x, .2, x + .4, 1.0, WINED)
+                t.rect(x, 1.2, x + .4, 2.1, WINED)
+            t.rect(1.59, 0, 1.61, 2.3, (40, 14, 16))
+            glass(t, 1.05, 2.4, 2.15, 2.95, None, bars=(2, 0))                    # imposte
+            t.rect(1.5, 1.1, 1.56, 1.25, (170, 150, 90))
+            t.rect(.85, 0, 2.35, .1, (176, 168, 150))                              # seuil
+            t.d.polygon([(t.X(1.47), t.Y(3.1)), (t.X(1.73), t.Y(3.1)), (t.X(1.79), t.Y(3.42)), (t.X(1.41), t.Y(3.42))], fill=(232, 223, 202), outline=SURD)
         elif c == 5:
-            t.rect(.3, 0, 2.9, 3.2, (150, 146, 138))
-            t.d.pieslice([t.X(.3), t.Y(3.75), t.X(2.9), t.Y(2.65)], 180, 360, fill=(150, 146, 138))
-            t.rect(.42, 0, 2.78, 3.2, (44, 62, 52))
-            t.d.pieslice([t.X(.42), t.Y(3.65), t.X(2.78), t.Y(2.75)], 180, 360, fill=(44, 62, 52))
-            t.rect(1.585, 0, 1.615, 3.6, (24, 34, 28))
-            for x0 in (.55, 1.72):
-                t.rect(x0, .25, x0 + .93, 1.3, (36, 52, 44))
-                t.rect(x0, 1.5, x0 + .93, 2.9, (36, 52, 44))
-            t.streak(.6, .5, .5, .5, .7)
+            # Porte cochère sous l'arcade, vantaux pleins.
+            xa, xb, ys, rise, cxm = arcade(t, WINE)
+            t.rect(cxm - .015, 0, cxm + .015, ys + rise - .02, (40, 14, 16))
+            t.rect(xa, ys - .05, xb, ys + .05, WINED)
+            for x0 in (xa + .14, cxm + .12):
+                t.rect(x0, .25, x0 + .96, 1.3, WINED)
+                t.rect(x0, 1.5, x0 + .96, 2.6, WINED)
+            t.rect(cxm - .12, 1.35, cxm - .06, 1.5, (170, 150, 90))
+            t.streak(.6, .5, .5, .5, .8)
         elif c == 6:
             torn_poster(t, .25, 1.0, 1.2, 1.7, (176, 150, 92), "SAMEDI")
             torn_poster(t, 1.25, 1.3, 1.15, 1.6, (120, 136, 140))
             torn_poster(t, 1.9, .8, 1.05, 1.5, (156, 70, 52), "NAWAK")
             torn_poster(t, .6, .75, .8, 1.0, (200, 192, 170))
-            t.streak(1.6, 4.0, 1.4, 1.2, .9)
+            t.streak(1.6, 3.87, 1.4, 1.2, .9)
         else:
-            t.rect(1.05, 2.1, 2.15, 2.9, (150, 146, 138))
-            glass(t, 1.12, 2.17, 2.08, 2.83, None, bars=(0, 0))
+            t.rect(.97, 1.95, 2.23, 3.05, SURD)
+            t.rect(1.0, 1.98, 2.2, 3.02, SUR)
+            glass(t, 1.12, 2.1, 2.08, 2.9, None, bars=(0, 0))
             for k in range(6):
-                t.rect(1.16 + k * .17, 2.15, 1.185 + k * .17, 2.85, (30, 30, 32))
-            t.streak(1.6, 2.1, 1.0, 1.3, .86)
+                t.rect(1.16 + k * .17, 2.08, 1.185 + k * .17, 2.92, IRON)
+            t.streak(1.6, 1.95, 1.0, 1.3, .88)
     # ---- rangée 4 : cinéma
     stucco = (206, 180, 150)
     for c in range(4):

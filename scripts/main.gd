@@ -488,7 +488,7 @@ func _spawn_cars(demo := false) -> void:
 		_spawn_net()
 		return
 	var n := (12 if arena.kind == Arena.STADE_XL else 7) if demo else clampi(opponents, 1, arena.data.max_cars - 1) + 1
-	var ids: Array = VehicleTypes.TYPES.keys()
+	var ids: Array = VehicleTypes.ids_for(arena.kind)       # City : pas de camion
 	var pool: Array = []
 	while pool.size() < n:
 		var s := ids.duplicate()
@@ -507,7 +507,7 @@ func _spawn_cars(demo := false) -> void:
 		car.difficulty = difficulty
 		var pname: String = SaveGame.profile()["name"] if not no_save else ""
 		car.driver_name = (pname if pname != "" else "Toi") if is_p else names[j % names.size()] + (" Jr" if j >= names.size() else "")
-		var id: String = player_car if is_p else pool[i]
+		var id: String = VehicleTypes.for_arena(player_car, arena.kind) if is_p else pool[i]
 		# Décoration : celle du garage pour le joueur, au hasard pour les autres (étape 6).
 		var liv := Livery.player(game_mode, id) if is_p and not no_save else Livery.random(game_mode, int(cols[j % cols.size()]))
 		car.setup(id, arena, Shop.color(liv["base"]), game_mode)
@@ -559,13 +559,13 @@ func _spawn_net() -> void:
 			# Chaque joueur garde la difficulté choisie sur son ordinateur (comme le jeu web).
 			car.difficulty = (str(SaveGame.pref("difficulty")) if not no_save else difficulty) if car.is_player else "medium"
 			car.driver_name = info["n"]
-			car.setup(info["ty"], arena, Shop.color(liv["base"]), game_mode)
+			car.setup(VehicleTypes.for_arena(info["ty"], arena.kind), arena, Shop.color(liv["base"]), game_mode)
 			Livery.apply(car, liv, e["num"])
 			ShopKit.build(car, e["kit"], liv)
 		else:
 			var b: Dictionary = bt[i - pl.size()]
 			var liv: Dictionary = b["liv"]
-			var ty: String = b["t"] if VehicleTypes.TYPES.has(b["t"]) else "x4"
+			var ty: String = VehicleTypes.for_arena(b["t"], arena.kind) if VehicleTypes.TYPES.has(b["t"]) else "x4"
 			car.difficulty = difficulty
 			car.driver_name = str(b["n"]).left(20)
 			car.setup(ty, arena, Shop.color(int(liv["base"])), game_mode)

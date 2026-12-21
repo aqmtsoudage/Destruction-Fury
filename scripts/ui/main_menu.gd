@@ -902,6 +902,12 @@ func _veh_info(with_stats: bool) -> UiBox:
 # ---------------------------------------------------------------- jouer · 2 : véhicule
 
 func _veh() -> void:
+	# City : pas de camion (rues trop étroites). Un camion déjà choisi laisse la place à la Brute.
+	var ak := Arena.valid(int(SaveGame.pref("arena")))
+	if not VehicleTypes.allowed(vehicle(), ak):
+		SaveGame.set_pref("vehicle", "x4")
+		_cat = _catalogue("x4")
+		showroom_changed.emit.call_deferred()
 	var cur := vehicle()
 	_header("Jouer", [_steps(2)])
 	var sw := _side_w(300.0, 0.4, 540.0)
@@ -912,6 +918,8 @@ func _veh() -> void:
 	for c in CATS:
 		var cid: String = c[0]
 		var list: Array = c[2]
+		if not VehicleTypes.allowed(list[0], ak):
+			continue
 		var tfs := 18 if (sw if _land else _cw) >= 380.0 else 15
 		var b := UiTheme.button(c[1], func() -> void:
 			_cat = cid
