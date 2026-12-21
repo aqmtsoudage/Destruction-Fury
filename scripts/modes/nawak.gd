@@ -632,7 +632,9 @@ func _gun_shot(c: Car) -> void:
 		for ax in 2:
 			var po := (-rx * c2 + rz * s2) if ax == 0 else (-rx * s2 - rz * c2)
 			var u := (dx * c2 - dz * s2) if ax == 0 else (dx * s2 + dz * c2)
-			var hh := float(ot["W"] if ax == 0 else ot["L"]) * 0.5 + 0.12
+			var hh := (float(ot["W"]) if ax == 0 else o.hf + o.hr) * 0.5 + 0.12
+			if ax == 1:
+				po -= (o.hf - o.hr) * 0.5          # la boîte suit la tôle enfoncée
 			if absf(u) < 1e-5:
 				if absf(po) > hh:
 					t1 = -1.0
@@ -1069,7 +1071,7 @@ func _step_missiles(dt: float) -> void:
 					continue
 				var ct: Dictionary = VehicleTypes.TYPES[c.type_id]
 				var lp := c.global_transform.affine_inverse() * p
-				if absf(lp.x) < float(ct["W"]) * 0.5 + 0.25 and absf(lp.z) < float(ct["L"]) * 0.5 + 0.25 and p.y > cp.y - 0.2 and p.y < cp.y + _top(c) + 0.4:
+				if absf(lp.x) < float(ct["W"]) * 0.5 + 0.25 and lp.z < c.hf + 0.25 and lp.z > -c.hr - 0.25 and p.y > cp.y - 0.2 and p.y < cp.y + _top(c) + 0.4:
 					hit = true
 					var dir := Vector3(sa, 0.0, ca)
 					c.hurt(p, 230000.0 if hm else 310000.0, o if o != c else null, false, c.mass_kg * 4.0, dir)

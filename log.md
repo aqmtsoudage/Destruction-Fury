@@ -923,6 +923,90 @@ Claude Code · `claude/dragon-gt-1797854774` · base [4b64e7c](https://github.co
 - **Corrigé en cours de route.** Lames du diffuseur d'abord nommées `dinn` : le préfixe `din` les classait en intérieur caché (groupe `hid`, montré seulement quand un ouvrant bouge) ; renommées `dlam`, rattachées au bouclier arrière.
 - **Limites.** Godot non lancé (pas de binaire dans cette session) : chargement Godot non vérifié, `.glb` contrôlés en structure seulement. Rendus studio Blender, pas de capture en jeu. Photos de presse en basse définition. Étriers non modélisés (hors demande). Aucun appareil réel testé.
 
+## 21 décembre 2026 — Zone de contact qui suit la tôle enfoncée
+
+Claude Code · `claude/charming-rubin-53hq4w` · base [eeacba6](https://github.com/aqmtsoudage/Destruction-Fury/commit/eeacba6) · Web et Godot · pas de PR ni de fusion sans accord
+
+- **Avant.** Signalé par le propriétaire : une voiture au nez enfoncé touchait « dans le vide ». Seul le dessin de la tôle reculait ; la boîte de contact gardait la longueur de la voiture neuve. Mesure web Low, 33 véhicules, 5 séries de chocs chacun : vide médian de 0,62 m devant la partie encore en avant (tôle ou roues), 0,92 m au plus. Entre deux voitures écrasées face à face : jusqu'à 1,40 m (web) et 1,33 m (Godot).
+- **Règle.** Demi-longueurs de contact avant et arrière (`hf`, `hr`) = longueur neuve moins le tassement déjà calculé (`cru` / `_crush`), sans passer en deçà des roues. **Par paliers de 15 cm** (demande du propriétaire, pour ne pas coûter) : boîte refaite seulement au passage d'un palier, au plus 5 fois par extrémité et par match. Les bosses et la largeur ne sont pas suivies.
+- **Équilibre inchangé.** Un point touché sur la voiture abîmée est ramené à sa place sur la voiture neuve (`uz` / `z_new`) avant le calcul de la zone, des roues, des bosses, des pièces et des phares. Masse, inertie, centre de gravité, `rad` et seuils non touchés.
+- **[docs/index.html](docs/index.html)** : `fit`, `uz`, `cz` (nouvelles), appel depuis `crushStep` ; `zoneAt`, `hurt`, `bodyHit` ; `proj`, `corners`, `collide`, `walls`, `pillars`, `propHit` ; points de coque `bp` ; tir à la mitrailleuse et missiles (Nawak) ; maïs, grange, abris de chariots, îlots du parking ; `netTick` (point de choc des voitures distantes).
+- **[scripts/vehicle/car.gd](scripts/vehicle/car.gd)** : `CRUSH_STEP`, `fit_crush`, `z_new`, `z_now`, `to_new` (nouvelles) ; `_add_box` garde les boîtes et leurs cotes ; `zone_at`, `hurt`, `body_hit`. **[car_damage.gd](scripts/vehicle/car_damage.gd)** `_crush_step` appelle `fit_crush`. **[mode_kit.gd](scripts/vehicle/mode_kit.gd)** `build_fury` : la boîte du bélier recule avec le nez. Mêmes corrections dans `barn.gd`, `cart_shelter.gd`, `corn.gd`, `parking_zone.gd`, `nawak.gd`.
+- **Tests.** Nouveau [tools/regression/crush_box.gd](tools/regression/crush_box.gd) (chocs répétés contre une voiture et contre le mur). `damage_test.gd` et `web_test.js` frappent la même tôle à chaque choc, nez déjà enfoncé compris.
+  - Web Low, 33 véhicules : écart entre la boîte et la partie la plus avancée, médiane 0,62 → 0,02 m, maximum 0,92 → 0,26 m. Quatre véhicules (`ht`, `cy`, `jp`, `mx`) contre une voiture puis contre le mur : contact entre −0,11 et +0,06 m à partir du quatrième choc ; dégâts par choc identiques de face, au plus 2 points d'écart contre le mur et de flanc.
+  - Web, 110 matchs IA simulés de 60 s par version, Classique, Stade, Low : dégâts par voiture 133,1 ± 1,2 → 135,0 ± 1,4 ; voitures en vie 1,63 ± 0,10 → 1,38 ± 0,09 ; première élimination 14,3 → 13,8 s ; roues perdues 0,49 → 0,52 ; aucune position anormale.
+  - Godot sans affichage, Low, `crush_box.gd` sur `ht` et `cy` : ÉCHEC avant (vide jusqu'à 1,33 m), OK après (−0,34 à +0,06 m) ; dégâts par choc égaux ou un peu plus faibles (au plus −4,6 sur 17,7 contre le mur).
+  - Godot, 12 s de match au Champ de maïs (Classique) et au Parking (Nawak) : 6 voitures sur 8 raccourcies dans chacun, 0 `SCRIPT ERROR`, aucune position anormale. `--import` : 0 `SCRIPT ERROR`.
+  - Bancs de dégâts : web `ht`, `jp`, Low 12/12 et Standard 12/12 ; Godot `ht` Low 6/6.
+- **Limites.** Écart restant : la toupie (`mx`) dépasse sa boîte de 0,43 m à l'arrière (goulotte non tassée). Creux locaux et flancs enfoncés non suivis. Non vérifiés : xHigh, Fury en match dans Godot, multijoueur, iPhone et cartes graphiques réelles.
+- **Prochaine action.** Essai du propriétaire, puis PR vers `main` s'il le demande.
+
+## 21 décembre 2026 — Petits chocs de flanc : marque limitée à une section sur quatre
+
+Claude Code · `claude/charming-rubin-53hq4w` · base `0fe070c` (suite de « Zone de contact qui suit la tôle enfoncée ») · web et Godot
+
+- **Avant.** Signalé par le propriétaire : un petit choc rayait presque tout le flanc. Le rayon des bosses de flanc montait trop vite avec la force du choc, chaque choc voisin l'agrandissait encore, et le dessin de l'apprêt du jeu web couvrait la zone de taches rondes, comme un camouflage.
+- **Règle.** Flanc découpé en 4 sections. Selon la force d'affichage du choc : 1 section jusqu'à 8, 2 jusqu'à 16, 3 jusqu'à 26, puis tout le flanc. Une seule bosse par section : les chocs suivants la creusent, et elle s'étend à 2 sections si elle dépasse 50 cm.
+- **[docs/index.html](docs/index.html)** : `fN`, `fR` (nouvelles) ; `dent` fusionne par section et renvoie vrai si une bosse est ajoutée ; `dentHit` borne le rayon et n'ajoute de petites marques que pour une bosse nouvelle ou un choc plus fort. `CH_GLSL` : peinture moins usée sur les petites bosses de flanc. `LIV_GLSL` : apprêt en écailles étirées en long, dont la surface suit les dégâts (toute la carrosserie).
+- **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** : `_flank_n`, `_flank_r`, `_flank_sec` (nouvelles), `dent`, `_dent_hit`, mêmes règles. **[shaders/car_dent.gdshaderinc](shaders/car_dent.gdshaderinc)** `dent_disp` : même réduction d'usure. Le motif de rayures de Godot, déjà progressif, n'est pas modifié.
+- **Équilibre inchangé.** Points de dégâts identiques à chaque choc mesuré ; seul l'aspect change.
+- **Tests.** Nouveau choc `petit` dans `web_test.js` et `damage_test.gd`.
+  - Web Low, chocs réels sur `ht`, `cy`, `dp`, surface du flanc marquée : à 22 km/h 25 → 13 %, 15 → 10 %, 4 → 3 % ; à 40 km/h 70 → 28 %, 52 → 21 %, 15 → 11 %. Aucune erreur de page.
+  - 14 petits chocs le long du flanc : 20 à 24 bosses → 7 ; plus forts : 20 à 24 → 13 à 15.
+  - Captures avant/après : web `ht` et `jp` Standard (`petit`, `cote`), web `ht` Low (6 chocs habituels), Godot `ht` Low (`petit`, `cote`). Avant, arrière et toit gardent leurs déformations.
+  - Godot : `--import` 0 `SCRIPT ERROR` ; `crush_box.gd` (`ht`, `cy`) OK ; `roof_crush.gd` sans erreur.
+- **Limites.** 8 chocs au même endroit marquent un peu plus long qu'avant (`cy` 32 → 42 % de la longueur, `dp` 15 → 35 %) et 14 chocs étalés creusent davantage (`ht` 0,21 → 0,44 m), car les bosses s'additionnent au lieu de se multiplier. FPS non mesurés. Non vérifiés : xHigh, multijoueur, iPhone et cartes graphiques réelles.
+- **Prochaine action.** Essai du propriétaire, puis PR vers `main` s'il le demande.
+
+## 21 décembre 2026 — Savane (rv) · Faces avant et arrière, profils : recalage sur plan coté et photos
+
+Claude Code · `claude/loving-meitner-9hygpv` · base `bf1c67d` · web et Godot (données du véhicule), générateur Blender
+
+- **Avant.** Signalé par le propriétaire : sorties d'échappement et feux arrière difformes, face avant et profils à recaler. La caisse par sections (`Hull`) s'écartait du plan : IoU des silhouettes 0,923 (profil), 0,927 (face), 0,897 (arrière), 0,939 (dessus).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - Bloc `RV-BEGIN` / `RV-END` : remplace l'ancien `rv_x`. `PLCC['rv']` (24 courbes du plan), `rv_body` (caisse nappée sur le plan), `rv_creases` (plis de tôle), `RvKit` (pièces posées et découpes selon l'axe de la vue), pièces avant, flancs et arrière.
+  - `build` : clé `bodyf` (caisse propre à un véhicule) et `wva` (voie et largeur de pneu des rendus). `body_creases` : vue `front` ajoutée. `Hull` : `tailz` retiré, avec `rv_tailz` et `hood_rv` (seul `rv` s'en servait).
+  - `SPEC('rv')` : profils `topx`, `beltx`, `botx`, `widx` relus sur la nouvelle caisse. `EXH['rv']` : fumée ramenée aux sorties (−2,46 ; 0,757 ; 0,403).
+- **Repris.** Arrière : quatre sorties cylindriques dans leur logement, feux effilés avec barre et retour en Y, bouclier, diffuseur, nid d'abeille, ouïes, creux de plaque, lunette. Avant : optiques, feux de jour, clignotants, entrées d'air à trois lames, cadre en Y, calandre, montants, lame. Flancs : arches, plis, vitrages, cadre de custode, joints de portes jusqu'au bas de caisse, poignées, ouïes d'aile.
+- **Données.** `docs/veh/{std,xq}/rv.dfv.gz`, `assets/vehicles/rv.glb`, `assets/vehicles/xq/rv.glb`, entrée `rv` de `vehicles_meta.gd`, silhouette de carte régénérée sur le modèle ([docs/index.html](docs/index.html) `SIL.rv` et [scripts/ui/silhouettes.gd](scripts/ui/silhouettes.gd)). Masse, moteur, transmission, points de vie et cotes de jeu inchangés.
+- **Mesures.**
+  - IoU : profil 0,987, face 0,986, dessus 0,994, arrière 0,955. L'arrière atteint 0,988 sans la bande sous la caisse, où la lame avant, plus basse, dépasse dans la projection ; le dessin arrière du plan ne la montre pas.
+  - Profil, 42 traits principaux (36 m) : 2,2 mm en moyenne, 96 % sous 10 mm. Plis de tôle : 0,8 mm en moyenne, 2 mm au plus. Exclus : dessin des jantes, plis (mesurés à part), rétroviseurs, traits de boucliers et de bas de caisse calés sur les photos. Tous traits confondus, profil : médiane 4,5 mm, 66 % sous 10 mm.
+  - Contours sur photo (1 pixel = 2,5 à 2,7 mm) : arrière 4,8 mm de médiane, 85 % sous 10 mm (échappements 3,3, feux 3,1) ; avant 5,6 mm, 72 % sous 10 mm.
+- **Triangles.** Standard 46 545 → 53 611 (+15 %, sommets 37 167 → 52 463), xHigh 295 930 → 213 628 (−28 %). 60 maillages. La hausse Standard vient des cavités réelles, des échappements et des lames.
+- **Tests.** `WHEELCLASH rv 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` : 4 cas OK. Chromium headless Standard : 33 modèles chargés, `new Car('rv')` construit et trois chocs appliqués, aucune erreur de page. Export de `gt`, `cy` et `tg` avant et après : identique, sauf le casque du pilote, déjà variable d'un export à l'autre. Aucune capture en jeu, à la demande du propriétaire.
+- **Écarts restants.** Dessin arrière du plan 3 cm trop bas par rapport à son propre profil et aux photos : hauteurs prises sur ces deux sources. Rétroviseurs à 2 cm près entre profil et face du plan. Montants décalés de 25 mm entre profil et dessus du plan : profil retenu. Reflets un peu hachés sous les phares avant en Standard. Jantes au dessin du jeu.
+- **Limites.** Godot non lancé : `.glb` contrôlés en structure seulement. FPS non mesurés. `rv` n'a pas de groupe `light` (feux ni cassables ni animés), comme avant et comme `mv`, `rc`, `rr` et `sp`.
+
+## 21 décembre 2026 — Consignes de modélisation : cas Lamborghini Urus « Savane »
+
+Claude Code · `claude/loving-meitner-9hygpv` · base `14d5711` (suite de « Savane (rv) · Faces avant et arrière, profils ») · documentation uniquement
+
+- **Avant.** Le cas Urus des références décrivait la première version (622861e, f6041a6), dont une partie des réglages n'existe plus.
+- **[references-vehicules.md](tools/blender/prompts/references-vehicules.md)** : cas remplacé par une section détaillée (ordre des étapes, pièges rencontrés avec cause et correction, mesures avant/après, points non validés).
+- **[modelisation-vehicule.md](tools/blender/prompts/modelisation-vehicule.md)** : renvoi vers ce cas ; trois rappels ajoutés au module : échelle de chaque photo vérifiée sur une cote officielle, caisse refaite avant les pièces, gros plans contrôlés en Standard et en xHigh.
+- **Tests.** Aucun code ni asset modifié par cette entrée. Noms de fonctions cités vérifiés dans `blend_cars.py`.
+- **État Git.** Demande du propriétaire : PR vers `main` et fusion, avec la reprise de la Savane.
+
+## 21 décembre 2026 — Baroudeur (rd) · Faces avant et arrière refaites, caisse lissée, profil recalé, faux logos
+
+Claude Code · `claude/cool-thompson-lqhhqv` · base `ca73f7e`, fusion de `main` (`0a13b35`) · web et Godot (données du véhicule), générateur Blender
+
+- **Avant.** Signalé par le propriétaire : échappement et feux arrière difformes, face avant à reprendre, bosses sur la caisse, profils à contrôler. Cause des bosses : la coque générique `Hull` n'a que quatre niveaux de flanc et un toit trop large pour ce véhicule.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `HullRD` : caisse propre à `rd`, par sections relevées sur photos, choisie dans `build` pour ce seul identifiant ; `dfront` et `drear` donnent les surfaces exactes des deux faces.
+  - `fpanel`, `yprism`, `fake_badge`, `fake_text` : panneaux, pièces en volume, emblème et lettrage. `rd_x` réécrit.
+  - `SPEC0('rd')` : profils refaits, `seamsm` pour garder les portes du jeu sans rainure en double. `EXH['rd']` ramené aux sorties. `RDB` et `hood_rd` retirés (seul `rd` s'en servait).
+- **Repris.** Avant : module central, calandre à barre, fente, grille à mailles, phares ronds coupés en haut, carrés de jour, bouclier alu, platines perforées, antibrouillards. Arrière : feux carrés, porte et lunette arrondies, pare-chocs galbé, silencieux transversal à double sortie, roue de secours.
+- **Faux logos (demande du propriétaire).** Emblème inventé, deux sommets dans un hexagone : calandre, custodes, roue de secours. Lettrage BAROUDEUR : capot et porte arrière. Aucune marque réelle.
+- **Données.** `docs/veh/{std,xq}/rd.dfv.gz`, `assets/vehicles/rd.glb`, `assets/vehicles/xq/rd.glb`, entrée `rd` de `vehicles_meta.gd`. `H` 1,067 → 0,989 et `ride` 0,26 → 0,339 dans `REAL` et `TYPES` (somme inchangée, bas de caisse relevé sur photo). Masse, moteur, transmission et points de vie inchangés.
+- **Mesures.** Cotes à moins de 1 % des cotes constructeur. Triangles : Standard 32 076 → 47 675 (+49 %), xHigh 228 324 → 252 613 (+11 %).
+- **Tests.** `WHEELCLASH rd 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` : 4 cas OK. Chromium headless, Standard Classique et xHigh Fury : 33 modèles chargés, `new Car('rd')` construit, trois chocs appliqués, aucune erreur de page.
+- **Fusion.** Conflits limités à `rd` ; `cars.json` et `cars_xq.json` abandonnés au profit des paquets individuels. Aucun autre véhicule modifié.
+- **Écarts restants.** Rétroviseurs un peu larges et hauts de face, nez environ 1 cm en retrait, joint de porte arrière anguleux, lames au lieu d'une grille perforée sous la plaque, pas d'emblème au centre des quatre roues. Le jeu affiche « Défendeur 011 » (`VNAME` / `NAMES`) alors que le lettrage porte le surnom Baroudeur. Silhouette de carte non régénérée.
+- **Limites.** Godot non lancé : `.glb` contrôlés par rendu Blender et en structure. Aucune capture en jeu, à la demande du propriétaire. FPS non mesurés malgré la hausse des triangles Standard.
+- **Prochaine action.** Contrôle en jeu par le propriétaire.
+
 ## 21 décembre 2026 — Dragon (gt) · Face arrière refaite : feux ronds, sorties d'échappement, coin arrière
 
 Claude Code · `claude/dragon-gt-1797854774` · base [eeacba6](https://github.com/aqmtsoudage/Destruction-Fury/commit/eeacba6) · Web et Godot · suite de l'entrée « Dragon (gt) · Arêtes vives de caisse… » ci-dessus · pas de fusion sans accord
@@ -966,3 +1050,12 @@ Claude Code · `claude/dragon-gt-1797854774` · base [a4620be](https://github.co
 - **Triangles.** Standard 58 419 (avant 61 908 ; premier jet 73 428), xHigh 170 326 (avant 207 197 ; premier jet 168 024, dépassé de 1,4 %). 48 groupes (avant 41) : matières séparées de la calandre et des optiques.
 - **Tests.** `WHEELCLASH gt 0` en Standard et xHigh. `python3 tools/test_dfv_packages.py` : 33 paquets Standard et 33 xHigh validés. `node tools/test_web_vehicle_packages.js` : 4 cas OK. Chromium sur `docs/` : `gt` chargé et dessiné avec le moteur et les matières du jeu, paquets Standard et xHigh (face, trois-quarts avant et arrière, capot, profil), aucune erreur de page ni requête en échec. Zébrures : bandes continues sur capot, toit, ailes et malle. Empreintes : seuls les fichiers `gt` et l'entrée `gt` de `vehicles_meta.gd` changent. Groupes : 2 feux avant, 4 arrière, pièces détachables `bumpF`, `bumpR`, `exh`, `grille`, `mirL`, `mirR`, `spoiler`.
 - **Limites.** Godot non lancé (pas de binaire). Paquet xHigh dessiné avec les réglages Standard du navigateur. Fluidité non mesurée. Capot arraché en jeu non testé : les joints relevés restent sur la caisse. Étriers non modélisés (hors demande).
+
+## 21 décembre 2026 — Dragon (gt) · Fusion de main (0bbaa9b) dans la branche
+
+Claude Code · `claude/dragon-gt-1797854774` · base [196b863](https://github.com/aqmtsoudage/Destruction-Fury/commit/196b863), fusion de `main` [0bbaa9b](https://github.com/aqmtsoudage/Destruction-Fury/commit/0bbaa9b) · générateur Blender et paquets `gt`
+
+- **Conflits.** [tools/blender/blend_cars.py](tools/blender/blend_cars.py), deux côtés gardés : vues `front` (Savane) et `face` (Dragon) de `body_creases` ; table des échappements, `rv` de `main` et `gt` de la branche. `log.md` : entrées des deux côtés conservées.
+- **Paquets.** Seul `gt` réexporté : Standard 58 413 triangles (58 419 avant fusion), xHigh 170 326. Tous les autres véhicules identiques à `main` (`git diff origin/main`), seule l'entrée `gt` de `vehicles_meta.gd` diffère.
+- **Tests après fusion.** `WHEELCLASH gt 0` en Standard et xHigh ; IoU identiques à l'entrée ci-dessus ; `test_dfv_packages.py` 33 + 33 validés ; `test_web_vehicle_packages.js` 4 cas OK ; rendu Chromium Standard sans erreur. Courbes et plis non remesurés après la fusion.
+- **Limites.** Godot non lancé (pas de binaire).
