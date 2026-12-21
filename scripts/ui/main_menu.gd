@@ -24,8 +24,9 @@ const MODES := [["classic", "Classique", "Véhicules d'origine, bandes de course
 	["nawak", "Nawak", "Bonus : foudre, bouclier, missiles, TNT…"]]
 const DIFFS := [["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]]
 ## Onglets et cartes des véhicules (CATS du jeu web, dans son ordre).
-const CATS := [["x4", "4x4", ["x4", "jp", "pk", "rd", "ml", "mk", "rm", "ji"]], ["car", "Voitures", ["rc", "sd", "ht", "wg", "mv", "sp", "mu", "cp"]],
-	["suv", "SUV", ["cy", "rv", "tg", "x3", "rr", "dt", "my", "ra"]], ["truck", "Camions", ["tr", "dp", "bs", "tw", "ct", "mx"]]]
+const CATS := [["x4", "4x4", ["x4", "jp", "pk", "rd", "ml", "mk", "rm", "ji"]], ["car", "Voitures", ["rc", "sd", "ht", "wg", "mv", "sp", "mu", "cp", "gt"]],
+	["suv", "SUV", ["cy", "rv", "tg", "x3", "rr", "dt", "my", "ra"]], ["truck", "Camions", ["tr", "dp", "bs", "tw", "ct", "mx"]],
+	["classic", "Classics", ["g1", "p9"]]]
 ## Choix de météo (#wxSel du jeu web).
 const WX := [["auto", "Évolutive"], ["clear", "Soleil"], ["rain", "Pluie"], ["storm", "Orage"], ["fog", "Brouillard"]]
 ## Arènes de l'écran Jouer : description, sol, taille (index = numéro d'arène, voir Arena).
@@ -121,7 +122,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	SaveGame.load_game()
-	_cat = VehicleTypes.TYPES[vehicle()]["cat"]
+	_cat = _catalogue(vehicle())
 	_arena_loaded = Arena.valid(int(SaveGame.pref("arena")))
 	Net.lobby_changed.connect(func() -> void:
 		if screen == "mp":
@@ -162,6 +163,14 @@ func _layout() -> void:
 
 func mode() -> String:
 	return SaveGame.pref("mode")
+
+
+## Le catalogue est indépendant du gabarit physique (cat).
+func _catalogue(id: String) -> String:
+	for c in CATS:
+		if id in c[2]:
+			return c[0]
+	return CATS[0][0]
 
 
 func vehicle() -> String:
@@ -1148,7 +1157,7 @@ func _garage() -> void:
 	var cats: Array = []
 	for c in CATS:
 		cats.append([c[0], c[1]])
-	iv.add_child(_seg(cats, VehicleTypes.TYPES[vehicle()]["cat"], func(v: Variant) -> void:
+	iv.add_child(_seg(cats, _catalogue(vehicle()), func(v: Variant) -> void:
 		for c in CATS:
 			if c[0] == v and not (c[2] as Array).has(vehicle()):
 				_cat = v
@@ -1174,7 +1183,7 @@ func _picker(avail: float) -> HBoxContainer:
 	var h := _hbox(6)
 	var step := func(d: int) -> void:
 		var i := (all.find(vehicle()) + d + all.size()) % all.size()
-		_cat = VehicleTypes.TYPES[all[i]]["cat"]
+		_cat = _catalogue(all[i])
 		_pending = {}
 		_set_pref("vehicle", all[i], true)
 	var prev := UiTheme.button("‹", func() -> void: step.call(-1), 26, 58)

@@ -73,12 +73,6 @@ const BRIDGES := [
 	{"ax": "z", "o": 0.0, "c": -76.0, "H": 4.2, "w2": 4.0, "dl": 18.0, "pil": [-9.0, 0.0, 9.0]},
 ]
 
-## Niveaux surélevés du Parking (mêmes valeurs que tools/gen_arenas.py).
-const PARK_BRIDGES := [
-	{"ax": "x", "o": 0.0, "c": 15.0, "H": 4.2, "w2": 5.5, "dl": 17.0, "pil": [-12.0, -4.0, 4.0, 12.0]},
-	{"ax": "x", "o": 0.0, "c": -15.0, "H": 4.2, "w2": 5.5, "dl": 17.0, "pil": [-12.0, -4.0, 4.0, 12.0]},
-]
-
 ## Piles d'épaves de la Casse auto : [x, z, angle, nombre d'épaves empilées].
 const STACKS := [
 	[-17.0, -11.9, 0.3, 3], [17.0, 11.9, 0.3, 3], [-17.0, 13.6, -0.5, 2], [17.0, -13.6, -0.5, 2],
@@ -92,10 +86,18 @@ var kind := STADE
 ## Casse auto de nuit, variante « après la pluie » : sol détrempé, hangar éclairé, terrasses de carcasses
 ## (voir CasseNight). Aspect seulement : tracé, collisions, adhérence, dégâts et sons ne changent pas.
 var after_rain := false
-## Ponts de l'arène (Skatepark, Parking), vide ailleurs.
+## Ponts de l'arène (Skatepark), vide ailleurs.
 var bridges: Array = []
-## Obstacles fixes que l'IA contourne (Casse auto, Parking) : Vector3(x, z, rayon).
+## Obstacles fixes que l'IA contourne (Casse auto, Parking, City) : Vector3(x, z, rayon).
 var obstacles: Array[Vector3] = []
+## City : îlots bâtis (polygones) à l'intérieur de l'enceinte, et leurs boîtes englobantes.
+## Vide ailleurs : psdf() vaut alors sdf().
+var blocks: Array = []
+var _block_box: Array[Rect2] = []
+var _nav: Array = []            # City : îlots élargis de la marge de l'IA (lignes de vue)
+var _nodes := PackedVector2Array()      # City : carrefours
+var _nav_next: Array = []       # City : carrefour suivant sur le plus court chemin, par paire de carrefours
+var _nav_len: Array = []        # City : longueur du plus court chemin entre deux carrefours
 ## Maïs du Champ de maïs (null ailleurs).
 var corn: ArenaCorn
 var decor: ArenaDecor
@@ -115,7 +117,21 @@ static func valid(k: int) -> int:
 func setup(p_kind: int) -> void:
 	kind = valid(p_kind)
 	after_rain = kind == CASSE and Weather.wants_night()
-	bridges = BRIDGES if kind == SKATEPARK else PARK_BRIDGES if kind == PARKING else []
+	bridges = BRIDGES if kind == SKATEPARK else []
+	blocks = []
+	_nav = []
+	if kind == CITY:
+		for p: Array in CityData.BLOCKS:
+			blocks.append(CityData.pts(p))
+		for p: Array in CityData.NAV:
+			_nav.append(CityData.pts(p))
+		_nodes = CityData.pts(CityData.NODES)
+	_block_box.clear()
+	for p: PackedVector2Array in blocks:
+		var bb := Rect2(p[0], Vector2.ZERO)
+		for q in p:
+			bb = bb.expand(q)
+		_block_box.append(bb)
 	data = load("res://assets/arenas/%s.tres" % FILES[kind])
 	name = TITLES[kind]
 
@@ -129,6 +145,10 @@ func _ready() -> void:
 		_build_bridges()
 	if kind == CASSE:
 		_build_stacks()
+	if kind == CITY:
+		_build_blocks()
+	if kind == PARKING:
+		_build_islands()
 	if kind == MAIS:
 		corn = ArenaCorn.new(self)
 		add_child(corn)
@@ -260,7 +280,9 @@ func bank_band(x: float, z: float) -> float:
 
 
 ## Matériau de l'herbe sombre autour de l'arène, avec ses taches de saleté (jeu web).
-func outer_ground_material() -> ShaderMaterial:
+func outer_ground_material() -> Material:
+	if kind == CITY:        # la ville continue : bitume sombre entre les immeubles du fond
+		return ArenaDecor.grime(0x2e2e30, 0.95, 0.3, 0.3, 0.5)
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/ground_outer.gdshader")
 	return m
@@ -283,6 +305,135 @@ func sdf_normal(x: float, z: float) -> Vector2:
 	var e := 0.05
 	var n := Vector2(sdf(x + e, z) - sdf(x - e, z), sdf(x, z + e) - sdf(x, z - e))
 	return n.normalized() if n.length() > 0.0 else Vector2.ZERO
+
+
+## Distance signée à la zone où l'on roule (négative dedans) : l'enceinte, et à City les îlots
+## bâtis. Pour l'IA, la caméra, les accessoires et les projectiles ; sdf() reste l'enceinte seule.
+func psdf(x: float, z: float) -> float:
+	var s := sdf(x, z)
+	for i in blocks.size():
+		var bb := _block_box[i]
+		# L'îlot ne compte que s'il est plus près que le bord déjà trouvé.
+		var dx := maxf(maxf(bb.position.x - x, x - bb.end.x), 0.0)
+		var dz := maxf(maxf(bb.position.y - z, z - bb.end.y), 0.0)
+		if dx * dx + dz * dz >= s * s and s < 0.0:
+			continue
+		s = maxf(s, -poly_sd(blocks[i], x, z))
+	return s
+
+
+func psdf_normal(x: float, z: float) -> Vector2:
+	if blocks.is_empty():
+		return sdf_normal(x, z)
+	var e := 0.05
+	var n := Vector2(psdf(x + e, z) - psdf(x - e, z), psdf(x, z + e) - psdf(x, z - e))
+	return n.normalized() if n.length() > 0.0 else Vector2.ZERO
+
+
+## Distance signée à un polygone (négative dedans).
+static func poly_sd(p: PackedVector2Array, x: float, z: float) -> float:
+	var d := 1e18
+	var inside := false
+	var n := p.size()
+	var a := p[n - 1]
+	for i in n:
+		var b := p[i]
+		var ex := b.x - a.x
+		var ez := b.y - a.y
+		var wx := x - a.x
+		var wz := z - a.y
+		var t := clampf((wx * ex + wz * ez) / (ex * ex + ez * ez), 0.0, 1.0)
+		var qx := wx - ex * t
+		var qz := wz - ez * t
+		d = minf(d, qx * qx + qz * qz)
+		if (a.y > z) != (b.y > z) and x < a.x + (z - a.y) * ex / ez:
+			inside = not inside
+		a = b
+	return -sqrt(d) if inside else sqrt(d)
+
+
+## City : vrai si rien ne coupe la ligne droite de a à b (îlots élargis de la marge de l'IA).
+func sight(a: Vector2, b: Vector2) -> bool:
+	for p: PackedVector2Array in _nav:
+		var n := p.size()
+		var c := p[n - 1]
+		for i in n:
+			var d := p[i]
+			if Geometry2D.segment_intersects_segment(a, b, c, d) != null:
+				return false
+			c = d
+	return true
+
+
+## City : point à viser pour aller de a à b. b lui-même s'il est en vue, sinon le premier
+## carrefour du plus court chemin par les rues (CityData.NODES / LINKS).
+func route(a: Vector2, b: Vector2) -> Vector2:
+	if blocks.is_empty() or sight(a, b):
+		return b
+	if _nav_next.is_empty():
+		_nav_init()
+	var nodes := _nodes
+	var n := nodes.size()
+	var from: Array[int] = []
+	var to: Array[int] = []
+	for i in n:
+		if sight(a, nodes[i]):
+			from.append(i)
+		if sight(b, nodes[i]):
+			to.append(i)
+	var best := -1
+	var bl := 1e18
+	for i in from:
+		var di := a.distance_to(nodes[i])
+		for j in to:
+			var l: float = di + _nav_len[i][j] + b.distance_to(nodes[j])
+			if l < bl:
+				bl = l
+				best = i if (i == j or di > 4.0) else int(_nav_next[i][j])
+				# Carrefour presque atteint : viser le suivant s'il est déjà en vue.
+				if best != i and not sight(a, nodes[best]):
+					best = i
+	return nodes[best] if best >= 0 else b
+
+
+func _nav_init() -> void:
+	var nodes := _nodes
+	var n := nodes.size()
+	for i in n:
+		var row: Array[float] = []
+		var nx: Array[int] = []
+		row.resize(n)
+		nx.resize(n)
+		row.fill(1e9)
+		nx.fill(-1)
+		row[i] = 0.0
+		nx[i] = i
+		_nav_len.append(row)
+		_nav_next.append(nx)
+	for l in CityData.LINKS:
+		var w := nodes[l[0]].distance_to(nodes[l[1]])
+		_nav_len[l[0]][l[1]] = w
+		_nav_len[l[1]][l[0]] = w
+		_nav_next[l[0]][l[1]] = l[1]
+		_nav_next[l[1]][l[0]] = l[0]
+	for k in n:
+		for i in n:
+			for j in n:
+				var w: float = _nav_len[i][k] + _nav_len[k][j]
+				if w < _nav_len[i][j]:
+					_nav_len[i][j] = w
+					_nav_next[i][j] = _nav_next[i][k]
+
+
+## Place et cap de départ du véhicule i parmi n : Vector3(x, z, cap). Cercle tourné vers le
+## centre comme le jeu web ; à City, des places dans les rues et sur la place (CityData.SPAWNS).
+func spawn_at(i: int, n: int) -> Vector3:
+	if kind == CITY:
+		return CityData.SPAWNS[i % CityData.SPAWNS.size()]
+	var ang := -PI * 0.5 + float(i) / n * TAU
+	var x := cos(ang) * data.half_x * 0.7
+	var z := sin(ang) * data.half_z * 0.64
+	return Vector3(x, z, atan2(-x, -z))
 
 
 # ---------------------------------------------------------------- construction
@@ -448,6 +599,8 @@ func _build_wall() -> void:
 		var y0 := height_at(p0.x, p0.y) - 0.3
 		var y1 := height_at(p1.x, p1.y) - 0.3
 		st.set_color(red if i % 2 == 0 else white)
+		if kind == CLAIRIERE and _repaired((p0 + p1) * 0.5):
+			st.set_color(Color.hex(0xb08a5eff).srgb_to_linear())     # planches neuves d'une réparation
 		# face intérieure, dessus, face extérieure
 		_quad(st, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, top, p1.y), Vector3(p0.x, top, p0.y), u, seg)
 		_quad(st, Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y), Vector3(o1.x, top, o1.y), Vector3(o0.x, top, o0.y), u, seg)
@@ -460,6 +613,7 @@ func _build_wall() -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Mur"
 	mi.mesh = mesh
+	mi.visible = kind != CITY       # City : les façades bordent la chaussée (CityDecor), le mur n'est qu'une collision
 	add_child(mi)
 	var body := StaticBody3D.new()
 	body.name = "MurCollision"
@@ -471,12 +625,21 @@ func _build_wall() -> void:
 	add_child(body)
 
 
-## Skatepark et Parking : tablier des ponts (on passe dessous), garde-corps, culées et piles.
+## Clairière : trois endroits de la barrière réparés avec du bois neuf (même règle que le jeu web).
+static func _repaired(p: Vector2) -> bool:
+	var a := atan2(p.y, p.x)
+	for r in [0.38, 2.31, -1.12]:
+		if absf(wrapf(a - r, -PI, PI)) < 0.022:
+			return true
+	return false
+
+
+## Skatepark : tablier des ponts (on passe dessous), garde-corps, culées et piles.
 ## Les remblais et les rampes d'accès sont dans le terrain précalculé.
 func _build_bridges() -> void:
 	var concrete := ArenaDecor.sm(0x8e8c86, 0.85, 0.5)
 	var rail := ArenaDecor.std()
-	rail.albedo_color = Color.hex(0xf2c200ff if kind == PARKING else 0xff6a13ff)
+	rail.albedo_color = Color.hex(0xff6a13ff)
 	rail.roughness = 0.55
 	var body := StaticBody3D.new()
 	body.name = "Ponts"
@@ -514,8 +677,62 @@ func _build_bridges() -> void:
 				cs.shape = shp
 				cs.position = mi.position
 				body.add_child(cs)
-				if kind == PARKING:
-					obstacles.append(Vector3(mi.position.x, mi.position.z, 0.8))
+
+
+## Parking : obstacles solides de l'enceinte. Les îlots plantés (ParkingZone.ISL) se franchissent : ils ne sont
+## qu'un relief de 0,18 m dans le terrain (tools/gen_arenas.py), la haie s'écrase et l'arbre plie (ParkingZone) ;
+## seuls les poteaux des quatre lampadaires d'îlot restent solides. Les carcasses brûlées (WRECKS) aussi.
+func _build_islands() -> void:
+	var body := StaticBody3D.new()
+	body.name = "Ilots"
+	add_child(body)
+	for p in ParkingZone.island_lamps():
+		var cs := CollisionShape3D.new()
+		var shp := CylinderShape3D.new()
+		shp.radius = 0.16
+		shp.height = 7.6
+		cs.shape = shp
+		cs.position = Vector3(p.x, 3.8, p.y)
+		body.add_child(cs)
+		obstacles.append(Vector3(p.x, p.y, 0.6))
+	# Carcasses brûlées (ParkingZone.WRECKS) : une boîte de 1,4 m de haut chacune, trois obstacles de l'IA.
+	for w in ParkingZone.WRECKS:
+		var cs := CollisionShape3D.new()
+		var shp := BoxShape3D.new()
+		shp.size = Vector3(2.0 * float(w[4]), 1.4, 2.0 * float(w[5]))
+		cs.shape = shp
+		cs.transform = Transform3D(Basis(Vector3.UP, w[3]), Vector3(w[1], 0.7, w[2]))
+		body.add_child(cs)
+		for k in [-0.6, 0.0, 0.6]:
+			obstacles.append(Vector3(w[1], w[2] + k * float(w[5]), 1.5))
+
+
+## City : collision des îlots bâtis (un prisme convexe par morceau d'îlot, 14 m de haut) et des
+## obstacles fixes (arbres, voitures garées). Les façades sont posées par CityDecor.
+func _build_blocks() -> void:
+	var body := StaticBody3D.new()
+	body.name = "Ilots"
+	add_child(body)
+	for p: PackedVector2Array in blocks:
+		for part: PackedVector2Array in Geometry2D.decompose_polygon_in_convex(p):
+			var pts := PackedVector3Array()
+			for q in part:
+				pts.append(Vector3(q.x, -1.0, q.y))
+				pts.append(Vector3(q.x, 14.0, q.y))
+			var shp := ConvexPolygonShape3D.new()
+			shp.points = pts
+			var cs := CollisionShape3D.new()
+			cs.shape = shp
+			body.add_child(cs)
+	for o: Array in CityData.FIXED:
+		var shp := CylinderShape3D.new()
+		shp.radius = o[2]
+		shp.height = o[3]
+		var cs := CollisionShape3D.new()
+		cs.shape = shp
+		cs.position = Vector3(o[0], height_at(o[0], o[1]) + o[3] * 0.5, o[1])
+		body.add_child(cs)
+		obstacles.append(Vector3(o[0], o[1], o[2]))
 
 
 ## Casse auto : piles de vraies carrosseries du jeu écrasées (CasseEpaves), une seule collision
