@@ -272,3 +272,12 @@ Dot · `ui/fonds-chargement` · base `050f853` · Web et Godot.
 - **Godot · `LoadingScreen._init/_add_art`, `Main._show_menu/_start_match` et `MainMenu.reload_with` :** même distinction démarrage/arène, textures existantes réutilisées. Le premier écran du moteur (`assets/branding/splash.png`) reprend aussi l’illustration de l’icône à 38 %. La qualité graphique conserve l’écran neutre. Aucun changement de modèle, d’arène, de physique ou de préréglage.
 - **Contrôles :** `node --check` sur les scripts Web, `git diff --check`. Chromium 131 SwiftShader en Low : ouverture, choix du Parking, entrée en partie jusqu’au compte à rebours, aucune erreur JavaScript. Captures Chromium 960×540 et 390×844, visuels de démarrage, Parking et City décodés et lisibles. Godot 4.8 headless : test ciblé du logo, des huit aperçus, du fond neutre et de la fin du fondu, réussi sans erreur de script.
 - **Reprise :** PR dédiée, sans fusion. Safari/iPhone physique, multijoueur et rendu sur les binaires Mac/Windows non testés ; la modification native apparaîtra dans le prochain export.
+
+## 21 décembre 2026 — Audit 4 · Ombres des véhicules (Web)
+
+Claude · `claude/beautiful-darwin-3kydvx` · base `f044bd3` · Web uniquement (Godot a déjà la même règle dans `car.gd _trim_shadows`). Travail en cours, non fusionné.
+
+- **Avant :** dans `docs/index.html`, `thin()` laissait projeter une ombre à toute pièce de rayon ≥ 0,32 ; une voiture au garage envoyait 35 objets à la passe d'ombre.
+- **`docs/index.html` · `buildV`** : `this.shB` retient la caisse (`D.paint`) et la benne (`D.cargo`). **`thin()`** : seuls `shB` et les pneus (`MAT.tire`) projettent ; sans modèle chargé, l'ancienne règle reste. **`supGo`** (enveloppe de `supGo0`) : une pièce qui s'ouvre ou pend reprend son ombre ; `detach()` le faisait déjà pour les débris. Le LOD des pneus (`wheelLod`, PR 107) ne change que la géométrie et garde l'ombre.
+- **Mesure :** Chromium SwiftShader, garage, même voiture, comptage des appels `renderBufferDirect` sur 60 images : passe d'ombre 48 → 18 par image, passe couleur 105 → 105, aucune erreur JavaScript. Mesure faite sur la base `d77bac1`, le correctif s'applique sans changement sur `f044bd3`.
+- **Non vérifié :** contrôle visuel des ombres, mesure en match à huit voitures, Safari/iPhone.
