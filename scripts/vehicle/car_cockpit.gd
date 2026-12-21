@@ -670,7 +670,10 @@ static func _window(id: String) -> Dictionary:
 	for n in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		var bits := String(mi.name).split("__")
-		if bits.size() < 3 or bits[0] != "static" or bits[2] != "glass" or mi.mesh == null:
+		if bits.size() < 3 or bits[2] != "glass" or mi.mesh == null:
+			continue
+		# Sur g1 le pare-brise posé sur la coque appartient au verre déformable.
+		if bits[0] != "static" and not (id == "g1" and bits[0] == "def" and bits[1] == "glass"):
 			continue
 		var xf := _rel(mi, root)
 		var pts := mi.mesh.get_faces()

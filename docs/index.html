@@ -1891,7 +1891,7 @@ class Car{
   this.solid=new THREE.MeshStandardMaterial({color:C3(this.color),roughness:F?.7:.42,metalness:.35,envMap:ENV});
   this.def=[];this.parts=[];this.lights=[];this.lamps=[];this.wheels=[];this.tf=[0,0,0,0];this.hlv=[0,0,0];
   const pc=C3(this.color),cc=C3(this.cargo||0xd2cab6);
-  const VD=!F&&VEH&&VEH[T.id]&&!(lv.sk==='mixer'&&['box','dump','tow'].includes(sh))?VEH[T.id]:null,wx=VD?VD.wx:W/2-T.ww*(sh==='jeep'||sh==='dump'||sh==='raid'||sh==='tow'?.12:.3),ax=T.tandem?[[this.a,1],[-this.b+(T.tsp||1.4)/2,0],[-this.b-(T.tsp||1.4)/2,0]]:[[this.a,1],[-this.b,0]];
+  const VD=(!F||T.id==="g1")&&VEH&&VEH[T.id]&&!(lv.sk==='mixer'&&['box','dump','tow'].includes(sh))?VEH[T.id]:null,wx=VD?VD.wx:W/2-T.ww*(sh==='jeep'||sh==='dump'||sh==='raid'||sh==='tow'?.12:.3),ax=T.tandem?[[this.a,1],[-this.b+(T.tsp||1.4)/2,0],[-this.b-(T.tsp||1.4)/2,0]]:[[this.a,1],[-this.b,0]];
   const arcs=ax.map(([z])=>[z,T.wr,T.wr+(sh==='jeep'?.15:sh==='raid'?.12:.07)]);
   this.wl=[{x:wx,z:this.a},{x:-wx,z:this.a},{x:wx,z:-this.b},{x:-wx,z:-this.b}];
   const body=o=>{const hw=o.w/2,hh=o.h/2,hl=o.l/2,[px,py,pz]=o.p,E=o.e||[10,8,10],R0=o.r||[hw*1.6/E[0],hh*1.6/E[1],hl*1.6/E[2]],R=[Math.min(R0[0],hw*.9),Math.min(R0[1],hh*.9),Math.min(R0[2],hl*.9)],nb=HQ?5:3,dn=HQ?8.5:4.5,
@@ -1947,7 +1947,7 @@ class Car{
    {const c=new THREE.CylinderGeometry(.22,.22,W*.62,14);c.rotateZ(Math.PI/2);add(c,MAT.steel,0,y0+R*1.75,z0+.05,{z:1,th:50,r:.22})}
    tube([0,y0+R*1.25+.35,z1+.05],[0,y0+R*.55,z1-.5],.11,MAT.steel,tilt);add(rbg(.36,.06,.8,.02),MAT.steel,0,y0+R*.45,z1-.75,{z:1,th:40,r:.1}).rotation.x=.5;
    for(let i=0;i<6;i++)add(rbg(.3,.03,.04,.01),MAT.dark,W*.32,y0+.2+i*.25,z1+.3)};
-  if(VD){const R=this.buildV(VD,pc,cc,mkL);roof=R.roof;exh=R.exh;eng=R.eng;K=R.K}else if(sh==='suv'){
+  if(VD){const R=this.buildV(VD,pc,cc,mkL);roof=R.roof;exh=R.exh;eng=R.eng;K=R.K;if(F)K.pipes=sill(rd+.12,this.a-.5,-this.b+.25)}else if(sh==='suv'){
    const lo=FM=body({w:W,h:Hh,l:L,r:[.07,.09,.14],p:[0,yB,0],mod:MOD({hd:[.55,.04],cf:[.8,.16],cr:[.82,.12]}),shp:{tuck:.035,cr:[.64,.012],fl:.03,pn:[.035,.03],fs:.06},arch:1});
    const zf=.72,C=cabin(zf,-L/2+.16,W*.93,.62,.07,.88,3,1);
    GR={w:W*.5,h:Hh*.28,y:rd+Hh*.62,fr:MAT.chrome};
@@ -3662,6 +3662,24 @@ function ckHead(id){if(CK.heads[id]!==undefined)return CK.heads[id];const f=ckFi
 /* position de l'œil du pilote dans le repère de la caisse (tilt) */
 const ckEye=c=>ckFit(c.T.id).eye;
 const ckIn=f=>!!f&&cam.mode===3&&f.alive&&['play','count','spect','pause'].includes(state);
+/* Le vitrage rapporté de g1 recouvre une coque pleine. Découpe en coordonnées
+   de repos, selon les deux traverses de windshield dans g1_x. Le verre intérieur
+   reste visible avec ses fissures. Les matériaux sont propres à cette voiture. */
+function ckGolfWindow(ck,materials,liner){
+ const active=ck.windowCut={value:false};
+ for(const m of [...materials,liner]){
+  const patch=m.onBeforeCompile,key=m.customProgramCacheKey(),pos=m===liner?'vLp':'vOP';
+  m.customProgramCacheKey=()=>key+'|g1-window';
+  m.onBeforeCompile=function(sh,r){
+   patch.call(this,sh,r);sh.uniforms.uGolfCut=active;
+   sh.fragmentShader='uniform bool uGolfCut;\n'+sh.fragmentShader.replace('void main() {',`void main() {
+    vec3 pane=${pos}/${VSC};
+    float row=(pane.z-.3615)/.448;
+    if(uGolfCut && pane.y>.94 && row>.02 && row<.98 && abs(pane.x)<mix(.506,.636,row))discard;`);
+  };
+  m.needsUpdate=true;
+ }
+}
 function cockpit(c){if(c.ck)return c.ck;if(!CK.kit)return null;const T=c.T,id=T.id,f=ckFit(id),truck=T.cat==='truck',x4=T.cat==='x4'||T.cat==='suv',SM=ckShared(),g=new THREE.Group(),E=f.eye,fl=f.floor,V3=(x,y,z)=>new THREE.Vector3(x,y,z),
   ck={g,on:false,lock:truck?2.6:1.75,tach:T.red>4000?8000:4000,spd:truck?140:220,nv:[0,0,.5,.8],needles:[],arms:[],sh:[],wr:[],extra:[],hide:[],int:[],own:[],flow:new THREE.Vector2(),lit:-1},
   own=m=>{ck.own.push(m);return m},pc=C3(c.color),cs=new THREE.Color(c.color),
@@ -3709,11 +3727,12 @@ function cockpit(c){if(c.ck)return c.ck;if(!CK.kit)return null;const T=c.T,id=T.
   if(o.userData.ckSt){if(bx.intersectsBox(inner)&&Math.max(Math.abs(bx.min.x),Math.abs(bx.max.x))<bi){ck.hide.push(o);if(ck.on)o.visible=false}return}
   const mat=o.material===c.paint||o.material===c.pMat?liner:c.glassMat&&o.material===c.glassMat?glass:null;if(!mat||!o.visible||!bx.intersectsBox(cab)||!o.geometry.attributes.opos)return;
   const d=new THREE.Mesh(o.geometry,mat);d.visible=!!ck.on;d.renderOrder=mat===glass?3:0;o.add(d);ck.extra.push(d)};
+ if(id==="g1")ckGolfWindow(ck,[c.paint,c.pMat,c.glassMat],liner);
  for(const o of ms)cls(o);
  /* morceau de garniture coupé plus tard (supGo) : rangé comme les autres */
  ck.add=o=>{c.tilt.updateMatrixWorld(true);inv.copy(c.tilt.matrixWorld).invert();cls(o)};
  g.visible=false;c.tilt.add(g);ckArms(ck);
- ck.show=v=>{ck.on=v;g.visible=v;for(const m of ck.extra)m.visible=v;for(const m of ck.hide)m.visible=!v;for(const m of ck.int)m.visible=!v;if(v)ck.upd(0)};
+ ck.show=v=>{if(ck.windowCut)ck.windowCut.value=v;ck.on=v;g.visible=v;for(const m of ck.extra)m.visible=v;for(const m of ck.hide)m.visible=!v;for(const m of ck.int)m.visible=!v;if(v)ck.upd(0)};
  ck.upd=dt=>ckUpd(c,ck,dt);ck.dispose=()=>{for(const m of ck.own)m.dispose();for(const m of ck.extra)if(m.parent)m.parent.remove(m)};
  return c.ck=ck}
 /* bras pliés au coude : de l'épaule (fixe) à la manchette (qui suit le volant) */
