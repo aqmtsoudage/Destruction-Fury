@@ -16,7 +16,8 @@ Arènes (numéro ARN du jeu web) :
     3 dome       arène couverte, terre battue, virage relevé raide
     4 (stade_xl, supprimé : le numéro reste réservé)
     5 casse      casse auto : terre battue, talus bas, buttes (les piles d'épaves sont posées par le jeu)
-    6 parking    dalle de béton plate, deux niveaux surélevés sur piliers avec leurs rampes, tremplins
+    6 parking    parking de zone industrielle : enrobé entièrement plat (ni rampe, ni bosse, ni niveau
+                 surélevé) ; îlots plantés, bordures et décor posés par le jeu
     7 city       place de centre-ville : pavés au centre, chaussée en asphalte autour, tremplins
     8 mais       champ de maïs : le Stade agrandi de 26 %, sans virage relevé, terre labourée
                  sous les zones de maïs (le maïs lui-même est planté par le jeu)
@@ -207,14 +208,11 @@ class ArenaDef:
             self.WASH = [[w[0] * PS, w[1] * PS] for w in [[-6, -47], [0, -47], [6, -47], [-6, 47], [0, 47], [6, 47]]]
         else:
             self.WASH = [[w[0] * PS, w[1] * PS] for w in [[-6, -19], [0, -19], [6, -19], [-6, 19], [0, 19], [6, 19]]]
-        self.RAMPS = [[12, -44, 1], [-12, 44, -1]] if A3 else [[-34, 0, 1], [34, 0, -1]] if A6 else [[-26, 0, 1], [26, 0, -1]] if A7 else [[-46 * PS, -4 * PS, 1], [46 * PS, 4 * PS, -1]]
+        self.RAMPS = [[12, -44, 1], [-12, 44, -1]] if A3 else [] if A6 else [[-26, 0, 1], [26, 0, -1]] if A7 else [[-46 * PS, -4 * PS, 1], [46 * PS, 4 * PS, -1]]
         # Skatepark : ponts (avec un tablier sous lequel on passe), cuvettes, funbox, spines.
         self.BRIDGES = [dict(ax='x', o=0, c=0, H=5, w2=4.5, sw=4, dl=26, tl=8, rl=22, pil=[-13, 0, 13]),
                         dict(ax='z', o=0, c=76, H=4.2, w2=4, sw=3, dl=18, tl=6, rl=18, pil=[-9, 0, 9]),
-                        dict(ax='z', o=0, c=-76, H=4.2, w2=4, sw=3, dl=18, tl=6, rl=18, pil=[-9, 0, 9])] if A3 else [
-                        # Parking : deux niveaux surélevés le long de l'arène, sur piliers
-                        dict(ax='x', o=0, c=15, H=4.2, w2=5.5, sw=3, dl=17, tl=5, rl=18, pil=[-12, -4, 4, 12]),
-                        dict(ax='x', o=0, c=-15, H=4.2, w2=5.5, sw=3, dl=17, tl=5, rl=18, pil=[-12, -4, 4, 12])] if A6 else []
+                        dict(ax='z', o=0, c=-76, H=4.2, w2=4, sw=3, dl=18, tl=6, rl=18, pil=[-9, 0, 9])] if A3 else []
         self.BOWLS = [[-40, -30, 13, 3.2], [40, 30, 13, 3.2]] if A3 else []
         self.BOXES = [[-40, 30, 5, 3, 2.1, 5], [40, -30, 5, 3, 2.1, 5]] if A3 else []
         self.SPINES = [[0, 26, 24, 2.2], [0, -26, 24, 2.2]] if A3 else []
