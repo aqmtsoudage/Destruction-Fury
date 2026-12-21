@@ -191,7 +191,7 @@ func _island_hit(car: Car) -> void:
 	if near < 0 or p.y > 1.6:
 		return
 	var ty: Dictionary = VehicleTypes.TYPES[car.type_id]
-	var hl: float = float(ty["L"]) * 0.5
+	var hl: float = (car.hf + car.hr) * 0.5         # longueur actuelle, tôle enfoncée comprise
 	var hw: float = float(ty["W"]) * 0.5
 	var fwd := car.global_basis.z
 	fwd.y = 0.0
@@ -199,6 +199,7 @@ func _island_hit(car: Car) -> void:
 		return
 	fwd = fwd.normalized()
 	var side := Vector3(fwd.z, 0.0, -fwd.x)
+	p += fwd * (car.hf - car.hr) * 0.5              # milieu de la boîte de contact
 	var v := car.linear_velocity
 	var vh := Vector3(v.x, 0.0, v.z)
 	var sp := vh.length()

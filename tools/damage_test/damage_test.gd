@@ -164,7 +164,7 @@ func _shock(c: Car, sh: String) -> void:
 	var hh := float(t["H"])
 	var e := func(d: float) -> float: return d * c.armor * pow(c.mass_kg, 0.32) * 205.0
 	var hit := func(lx: float, lz: float, nx: float, nz: float, d: float, fy := 0.55) -> void:
-		var p := c.global_transform * Vector3(lx, ry + hh * fy, lz)
+		var p := c.global_transform * Vector3(lx, ry + hh * fy, c.z_now(lz))     # même tôle à chaque choc, nez déjà enfoncé compris
 		var n := c.global_basis * Vector3(nx, 0.0, nz).normalized()
 		c.hurt(p, e.call(d), null, false, c.mass_kg * maxf(4.0, d * 0.35), n, 1.0, 8.0)
 		c.hp = 100.0
