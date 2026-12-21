@@ -340,11 +340,11 @@ Claude Code · `claude/laughing-bardeen-0cl6ry` · base [f044bd3](https://github
   - Low (q0), avant → après :
     - Godot : chargement 127,4 → 113,0 s ; ligne droite, image moyenne 298,4 → 295,6 ms (p95 354,5 → 367,7) ; virage, moyenne 253,9 → 226,1 ms, à-coups 3 → 0 sur 240.
     - Web : chargement 121,9 → 118,6 s ; ligne droite, moyenne 362,0 → 398,5 ms (p95 744,2 → 921,2) ; virage, moyenne 328,3 → 341,4 ms, à-coups 51 → 53 sur 240.
-  - Standard (q1), avant :
-    - Godot : chargement 1021,7 s ; ligne droite, moyenne 3701,1 ms ; virage 3234,5 ms, à-coups 0 sur 240.
-    - Web : chargement 487,9 s ; ligne droite, moyenne 2068,0 ms ; virage 2232,0 ms, à-coups 45 sur 240.
-    - Après : première mesure interrompue par la limite de deux heures du lot ; relancée, résultat ajouté dans le commit suivant.
-  - Côté web Low, le temps par image augmente d'environ 10 % en ligne droite et de 4 % en virage. C'est le coût visible de la passe en rendu logiciel. Godot ne montre pas de hausse.
+  - Standard (q1), avant → après (la passe après a été relancée seule : la première avait atteint la limite de deux heures du lot) :
+    - Godot : chargement 1021,7 → 1006,8 s ; ligne droite, moyenne 3701,1 → 4018,3 ms (p95 4115,4 → 4604,1) ; virage 3234,5 → 3232,4 ms, à-coups 0 → 0 sur 240.
+    - Web : chargement 487,9 → 517,7 s ; ligne droite, moyenne 2068,0 → 2074,2 ms (p95 4114,8 → 4544,0) ; virage 2232,0 → 2441,2 ms, à-coups 45 → 16 sur 240.
+    - Les positions des voitures en virage diffèrent d'une passe à l'autre (IA et physique au pas variable), ce qui rend les écarts de virage approximatifs.
+  - Le coût visible en rendu logiciel est d'environ +10 % par image sur le web Low en ligne droite (+4 % en virage) et de +9 % sur Godot Standard en ligne droite. Il n'y a pas de hausse sur Godot Low, ni en virage sur Godot Standard.
   - Écart non lié : `SCRIPT ERROR: Trying to cast a freed object` dans `CarDamage._push` (car_damage.gd:1012), avant comme après.
   - `git diff --check` propre.
 - **Coût.**
@@ -358,13 +358,14 @@ Claude Code · `claude/laughing-bardeen-0cl6ry` · base [f044bd3](https://github
   - Vue cockpit web : le banc montre la paroi orange de l'habitacle avant comme après ; défaut du banc non corrigé.
 - **Limites.**
   - Mac Intel, Apple Silicon, iPhone/Safari, GPU réels, rendu Mobile (Vulkan/Metal), xHigh et multijoueur non testés.
-  - En Compatibility logiciel, les ombres portées sur le sol restent presque noires dans Godot, avant comme après ; elles couvrent plus de surface à l'aube. Diagnostic non fait (ambiance, hémisphère ou ombre du soleil en Compatibility).
+  - En Compatibility logiciel, les ombres portées sur le sol restent presque noires dans Godot, avant comme après ; elles couvrent plus de surface à l'aube. Le diagnostic `zz` ponctuel, Low, soleil coupé, fait tomber tout le sol autour de 10/255. Dans ce rendu, l'ambiance et l'hémisphère n'éclairent presque pas le sol : ambiance ×3 donne +10, hémisphère ×3 donne +5, appoint ×4 donne +18. Défaut antérieur non corrigé, car le rendu Mobile (Vulkan) n'est pas disponible ici pour vérifier qu'un appoint plus fort ne l'éclaircirait pas trop. L'export Web de Godot utilise ce rendu Compatibility.
   - Le masque d'ombre lointaine suit la forêt complète, même quand Décors retire des arbres.
   - Les temps logiciels ne prédisent pas les fréquences d'images sur appareil.
 - **Reprise.**
-  - État Git : PR brouillon depuis `claude/laughing-bardeen-0cl6ry`, non fusionnée.
+  - État Git : [PR 133](https://github.com/aqmtsoudage/Destruction-Fury/pull/133), brouillon depuis `claude/laughing-bardeen-0cl6ry`, non fusionnée. La planche avant/après est jointe dans la conversation, non versionnée.
   - Prochaine action :
     - vérifier sur GPU réel (PC Mobile, iPhone Safari) la lisibilité de la piste à l'ombre, la trouée et la brume ;
+    - comprendre l'ambiance quasi nulle sur le sol en Compatibility ;
     - mesurer la mémoire vidéo du ciel « dawn » ;
     - décider de l'import compressé ;
     - capturer en High sur matériel réel.
