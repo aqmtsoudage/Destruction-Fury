@@ -62,6 +62,10 @@ var sky_mat: ShaderMaterial
 var hq := false
 ## Casse auto de nuit, variante « après la pluie » (CasseNight) : lune froide, brume basse, pas de projecteurs de stade.
 var _cn := false
+## City de jour : « Le dernier rayon », soleil bas à l'ouest qui enfile le boulevard.
+var _ev := false
+## Parking de nuit : « heure bleue » de fin de service (ciel bleu profond à l'horizon, sodium ambré).
+var _pz := false
 var kind := "clear"
 var c := 0.0                 # nuages (0 à 1)
 var r := 0.0                 # pluie
@@ -104,6 +108,8 @@ func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky:
 	hq = Quality.hq()
 	night = wants_night()
 	_cn = night and arena.after_rain
+	_ev = arena.kind == Arena.CITY and not night
+	_pz = night and arena.kind == Arena.PARKING
 	wet = 0.0
 
 
@@ -227,6 +233,38 @@ func _apply_time_of_day() -> void:
 		fill.light_color = lin(0xff9a4a)
 		fill.light_energy = 0.0
 		expo = 1.12
+	if _ev:
+		# Fin d'après-midi : soleil chaud à 26° au-dessus de l'ouest (12° vers le sud), les rues sont à
+		# l'ombre et la lumière débouche sur la place. Le ciel bleu éclaire les ombres : les voitures
+		# s'y détachent des façades. Brume chaude au loin.
+		_f0 = 70.0
+		_f1 = 400.0
+		_hemi_s = Color.hex(0x7f93c6ff)
+		_hemi_g = Color.hex(0x5a4836ff)
+		_hemi_i = 0.55
+		sun.light_color = lin(0xffb47c)
+		_sun_i = 3.0
+		sd = Vector3(-88.0, 44.0, 19.0)
+		fill.light_color = lin(0x9cb4ff)
+		fill.light_energy = 0.45
+		expo = 1.1
+		# Ombres longues : la carte d'ombre couvre toute la longueur d'une rue.
+		sun.directional_shadow_max_distance = maxf(sun.directional_shadow_max_distance, 100.0)
+	if _pz:
+		# Heure bleue : lumière du ciel encore bleue et assez forte pour lire les silhouettes, pas de lune
+		# dure ; brume bleu marine qui commence loin (hangars en silhouette) ; rebond chaud des lampadaires.
+		_f0 = 90.0
+		_f1 = 380.0
+		_fc = Color.hex(0x22324fff)
+		_hemi_s = Color.hex(0x6a82c0ff)
+		_hemi_g = Color.hex(0x2a221cff)
+		_hemi_i = 0.62
+		sun.light_color = lin(0x9fb4ea)
+		_sun_i = 1.0
+		sd = Vector3(60.0, 40.0, -30.0)
+		fill.light_color = lin(0xffa860)
+		fill.light_energy = 0.22
+		expo = 1.14
 	sun.look_at_from_position(Vector3.ZERO, -sd.normalized(), Vector3.UP)
 	fill.look_at_from_position(fill_from, Vector3.ZERO, Vector3.UP)
 	_exposure = expo / 1.08
@@ -237,7 +275,7 @@ func _apply_time_of_day() -> void:
 		# Variante nocturne de la Casse auto : seuls les deux projecteurs ouest, à l'opposé du hangar.
 		l.visible = (night and not _cn) or dome or (_cn and l.position.x < 0.0)
 	for b in _beams:
-		b.visible = (night and not _cn) or dome
+		b.visible = (night and not _cn and not _pz) or dome
 	if arena.decor:
 		arena.decor.set_night(night)
 	if arena.ground_mat:
@@ -264,7 +302,7 @@ func _apply_weather(fl: float) -> void:
 	var w := _sky_weights()
 	# Brouillard couleur de l'horizon du ciel affiché (assombri par l'orage comme le ciel,
 	# éclairé par les éclairs).
-	var fl_lin := untonemap(_fc if (_dome() or _cn) else _horizon(w), _exposure)
+	var fl_lin := untonemap(_fc if (_dome() or _cn or _pz) else _horizon(w), _exposure)
 	fl_lin *= (1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * 1.5)
 	env.fog_light_color = fl_lin.linear_to_srgb()
 	RenderingServer.global_shader_parameter_set("df_sky", Vector4(c, _sky_t, fl * 0.8, _exposure))
@@ -279,7 +317,7 @@ func _apply_weather(fl: float) -> void:
 func _sky_names() -> Array[String]:
 	if night:
 		return ["night", "night_cloudy", "", ""]
-	return ["dawn" if dawn() else "clear", "cloudy", "rain", "fog"]
+	return ["evening" if _ev else "dawn" if dawn() else "clear", "cloudy", "rain", "fog"]
 
 
 ## Poids des photos selon les nuages c et le brouillard f : x couvert, y pluie (le reste :
@@ -345,8 +383,10 @@ func _build_lights() -> void:
 			var s := SpotLight3D.new()
 			# SpotLight(0xfff0d8, 1.5, 240·AS, 0.62, 0.75, 1.1) du jeu web : distance et cône
 			# ajustés à la décroissance de three.js (énergie, spot_attenuation, angle_attenuation).
-			s.light_color = lin(0xfff0d8)
+			s.light_color = lin(0xffa860 if arena.kind == Arena.PARKING else 0xfff0d8)
 			s.light_energy = 6.95 if as_ > 1.0 else 5.53
+			if arena.kind == Arena.PARKING:
+				s.light_energy *= 0.22      # mâts de parking à 18 m, sodium : un fond chaud, pas un stade allumé
 			if _cn:
 				s.light_energy *= 0.28      # éclairage partiel : un fond froid côté ouest, pas un stade allumé
 			s.spot_range = 240.0 * as_

@@ -15,8 +15,8 @@ const root=path.join(__dirname,'..','docs');
   const result=await run(fetch,{add:()=>()=>done++},xq,mob,{warn:(...args)=>warnings.push(args)});
   assert.deepEqual(Object.keys(result).sort(),[...ids].sort());assert.equal(done,1);assert(max<=6);
   for(const id of ids){const v=result[id];assert.equal(v.id,id);assert.equal(v.sc,1.38);assert.equal(Object.keys(v.gc).length,0);assert(v.buf.byteLength>0);}
-  assert.equal(requests.length,fail?32:31);
-  const tier=xq&&!mob?'xq':'std';assert.equal(requests.filter(p=>p.startsWith('veh/'+tier+'/')).length,31);
+  assert.equal(requests.length,ids.length+(fail?1:0));
+  const tier=xq&&!mob?'xq':'std';assert.equal(requests.filter(p=>p.startsWith('veh/'+tier+'/')).length,ids.length);
   assert.equal(warnings.length,fail?1:0);
   console.log('OK',xq?'xHigh':'Standard',mob?'mobile':'bureau',fail?'repli Standard':'',requests.length,'requêtes, concurrence',max);
  }

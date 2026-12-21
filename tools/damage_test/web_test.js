@@ -33,7 +33,7 @@ const srv = http.createServer((q, r) => {
   await pg.waitForFunction(() => window.__ev && window.__ev('cars.length>0&&state!=="load"'), null, { timeout: 180000 });
   const actual=await ev(()=>Promise.all([VEHP,CKP]).then(()=>({q:QL,xq:XQ,models:Object.keys(VEH||{}).length})));
   console.log('QUALITE DEMANDEE',Q,'ACTUELLE',actual);
-  if(actual.q!==Q||actual.xq!==(Q===3)||actual.models!==30)throw new Error('Qualité ou modèles non conformes');
+  if(actual.q!==Q||actual.xq!==(Q===3)||actual.models!==JSON.parse(fs.readFileSync(path.join(DOCS,'veh/std/index.json'),'utf8')).ids.length)throw new Error('Qualité ou modèles non conformes');
   await ev(() => { document.querySelectorAll('body > *:not(canvas)').forEach(e => { if (e.id !== 'gl') e.style.display = 'none' }); document.getElementById('gl').style.display = 'block'; updCam = () => {}; });
   const fpsRun = !!A.fps;
   for (const id of IDS) for (const sh of SH) {

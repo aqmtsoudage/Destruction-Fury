@@ -11,6 +11,8 @@ Lire pour l'intégration des arènes, des textures, des ciels, des sons et des g
 | Ciels (HDR Poly Haven CC0) | `python3 tools/gen_sky.py [ciels]` | ciels du jeu ; reporter les couleurs d'horizon dans `SKIES` de `backdrop.gd` |
 | Textures à texte du décor | `python3 tools/gen_decor_textures.py` | pancartes, publicités |
 | Façades de City | `python3 tools/gen_city_facade.py` | `assets/textures/` et `docs/tex/` |
+| Plan et décor de City | `python3 tools/gen_city.py` (plan unique : `tools/city_plan.py`), puis `gen_arenas.py` et `gen_ground.py 7` | `assets/arenas/city_data.gd`, `docs/maps/city.json`, bloc `CITY` de `docs/index.html`, `docs/maps/city_sol_*.webp` |
+| Bancs de City | `tools/regression/city.gd` (Godot) et `tools/regression/city_web.py` (Web) | captures, temps de chargement et d'image, trace des voitures |
 | Textures Blender (sol, béton, ciel, feu, pneus, jantes, phares, toits, façades, public) | `tools/blender/blend_*.py` puis `post_*.py` | voir `tools/blender/README.md` |
 | Aperçus des arènes | `godot --rendering-driver opengl3 --path . -s tools/gen_map_previews.gd` | `assets/ui/maps/*.webp` (copier aussi dans `docs/maps/`) |
 | Sons et musique | `node tools/sounds/render_sounds.js` | `assets/sounds/` |

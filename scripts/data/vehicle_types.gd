@@ -28,6 +28,8 @@ static func _scaled(src: Dictionary) -> Dictionary:
 ## Noms affichés en jeu : clins d'œil aux vrais modèles. À part de REAL pour que la retouche d'un véhicule
 ## (sa ligne de REAL) n'entre jamais en conflit avec eux.
 const NAMES := {
+	"g1": "La Gouaille",
+	"p9": "Échappée belle",
 	"rc": "Comette 611",
 	"sp": "Alpage A101",
 	"ht": "Golfe R33",
@@ -95,6 +97,8 @@ const REAL := {
 	"my": {"name": "Sillage", "cat": "suv", "desc": "SUV électrique compact · nez fermé, grand hayon vitré", "shape": "suv", "mass": 2030.0, "L": 4.751, "W": 1.921, "H": 0.983, "cabH": 0.474, "ride": 0.167, "wr": 0.3744, "ww": 0.26, "rk": 0.777, "wb": 2.902, "cgF": 0.4861, "drive": "awd", "tq": 660.0, "idle": 700.0, "red": 7200.0, "gears": [3.2, 2.1, 1.5, 1.15, 0.92], "fin": 4.0, "cyl": 4, "irr": 0.08, "grip": 1.04, "mudGrip": 0.9, "armor": 1.25, "steer": 0.76, "cd": 0.34, "hcg": 0.76},
 	"ra": {"name": "Marmotte", "cat": "suv", "desc": "SUV compact · calandre hexagonale, feux arrière en Z", "shape": "suv", "mass": 1590.0, "L": 4.6, "W": 1.855, "H": 0.955, "cabH": 0.535, "ride": 0.195, "wr": 0.3706, "ww": 0.235, "rk": 0.7356, "wb": 2.69, "cgF": 0.4833, "drive": "awd", "tq": 480.0, "idle": 800.0, "red": 6400.0, "gears": [3.4, 2.1, 1.45, 1.1, 0.9], "fin": 4.2, "cyl": 4, "irr": 0.3, "grip": 1.0, "mudGrip": 1.0, "armor": 1.2, "steer": 0.76, "cd": 0.46, "hcg": 0.83},
 	"cp": {"name": "Galet", "cat": "car", "desc": "Coupé sportif compact · calandre à cadre unique, becquet rétractable", "shape": "coupe", "mass": 1260.0, "L": 4.178, "W": 1.842, "H": 0.805, "cabH": 0.382, "ride": 0.165, "wr": 0.3145, "ww": 0.245, "rk": 0.804, "wb": 2.468, "cgF": 0.5165, "drive": "fwd", "tq": 470.0, "idle": 900.0, "red": 6800.0, "gears": [3.4, 2.2, 1.6, 1.25, 1.0], "fin": 4.5, "cyl": 4, "irr": 0.16, "grip": 1.1, "mudGrip": 0.85, "armor": 1.2, "steer": 0.8, "cd": 0.31, "hcg": 0.69},
+	"g1": {"name": "La Gouaille", "cat": "car", "desc": "Compacte sportive de 1979 · 3 portes", "shape": "hatch", "mass": 810.0, "L": 3.815, "W": 1.63, "H": 0.742, "cabH": 0.503, "ride": 0.15, "wr": 0.2876, "ww": 0.175, "rk": 0.575, "wb": 2.4, "cgF": 0.521875, "drive": "fwd", "tq": 295.0, "idle": 900.0, "red": 6800.0, "gears": [3.45, 2.12, 1.44, 1.13, 0.91], "fin": 3.94, "cyl": 4, "irr": 0.22, "grip": 1.04, "mudGrip": 0.9, "armor": 1.0, "steer": 0.87, "cd": 0.42, "hcg": 0.64},
+	"p9": {"name": "Échappée belle", "cat": "car", "desc": "Compacte sportive de 1989 · 3 portes", "shape": "hatch", "mass": 880.0, "L": 3.705, "W": 1.589, "H": 0.657, "cabH": 0.537, "ride": 0.155, "wr": 0.29225, "ww": 0.185, "rk": 0.6518391787852865, "wb": 2.42, "cgF": 0.515495867768595, "drive": "fwd", "tq": 305.0, "idle": 900.0, "red": 6800.0, "gears": [3.25, 1.85, 1.28, 0.97, 0.76], "fin": 3.69, "cyl": 4, "irr": 0.22, "grip": 1.04, "mudGrip": 0.9, "armor": 1.0, "steer": 0.88, "cd": 0.34, "hcg": 0.64},
 }
 
 ## Transmission : couple perdu par % de dégâts arrière (r) et avant (f).

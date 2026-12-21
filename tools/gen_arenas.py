@@ -16,15 +16,20 @@ Arènes (numéro ARN du jeu web) :
     3 dome       arène couverte, terre battue, virage relevé raide
     4 (stade_xl, supprimé : le numéro reste réservé)
     5 casse      casse auto : terre battue, talus bas, buttes (les piles d'épaves sont posées par le jeu)
-    6 parking    dalle de béton plate, deux niveaux surélevés sur piliers avec leurs rampes, tremplins
-    7 city       place de centre-ville : pavés au centre, chaussée en asphalte autour, tremplins
+    6 parking    parking de zone industrielle : enrobé plat (ni rampe, ni bosse, ni niveau surélevé) ; seuls
+                 les îlots plantés sont relevés de 0,18 m (bordure franchissable, pelouse) ; décor posé par le jeu
+    7 city       quartier de ville (tools/city_plan.py) : place pavée, boulevard, rues et trottoirs, îlots bâtis
     8 mais       champ de maïs : le Stade agrandi de 26 %, sans virage relevé, terre labourée
                  sous les zones de maïs (le maïs lui-même est planté par le jeu)
 """
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 import numpy as np
+
+import city_plan
 
 HR = 2  # 2 échantillons de hauteur par mètre
 
@@ -183,9 +188,9 @@ class ArenaDef:
         A0 = arn == 0
         PS = .85 if A5 else 1.26 if A8 else 1.1 if (A0 or A2) else AS   # échelle des positions (Casse -15 %, Maïs +26 %, Stade et Clairière +10 %)
         self.PS = PS
-        self.AX = [82.5, 70.5, 92, 66, 120, 66, 71, 66, 94.5][arn]
-        self.AZ = [55, 70.5, 61, 44, 80, 46, 46, 44, 63][arn]
-        self.AR = [23.1, 70.5, 26, 24, 34, 15, 10, 8, 26.5][arn]
+        self.AX = [82.5, 70.5, 92, 66, 120, 66, 71, city_plan.AX, 94.5][arn]
+        self.AZ = [55, 70.5, 61, 44, 80, 46, 46, city_plan.AZ, 63][arn]
+        self.AR = [23.1, 70.5, 26, 24, 34, 15, 10, city_plan.AR, 26.5][arn]
         self.MAXC = 20 if XL else 12
         self.BANK = 0 if (A2 or A6 or A7 or A8) else 4.6 if A3 else 3.3 if A4 else 1.4 if A5 else 2.6
         self.TZ = [] if (A2 or SK or DIRT or A8) else [[v * PS for v in t] for t in [[0, 0, 15, 9.5, 4], [10, 33, 30, 3.5, 2], [-10, -33, 30, 3.5, 2]]]
@@ -207,14 +212,11 @@ class ArenaDef:
             self.WASH = [[w[0] * PS, w[1] * PS] for w in [[-6, -47], [0, -47], [6, -47], [-6, 47], [0, 47], [6, 47]]]
         else:
             self.WASH = [[w[0] * PS, w[1] * PS] for w in [[-6, -19], [0, -19], [6, -19], [-6, 19], [0, 19], [6, 19]]]
-        self.RAMPS = [[12, -44, 1], [-12, 44, -1]] if A3 else [[-34, 0, 1], [34, 0, -1]] if A6 else [[-26, 0, 1], [26, 0, -1]] if A7 else [[-46 * PS, -4 * PS, 1], [46 * PS, 4 * PS, -1]]
+        self.RAMPS = [[12, -44, 1], [-12, 44, -1]] if A3 else [] if A6 or A7 else [[-46 * PS, -4 * PS, 1], [46 * PS, 4 * PS, -1]]
         # Skatepark : ponts (avec un tablier sous lequel on passe), cuvettes, funbox, spines.
         self.BRIDGES = [dict(ax='x', o=0, c=0, H=5, w2=4.5, sw=4, dl=26, tl=8, rl=22, pil=[-13, 0, 13]),
                         dict(ax='z', o=0, c=76, H=4.2, w2=4, sw=3, dl=18, tl=6, rl=18, pil=[-9, 0, 9]),
-                        dict(ax='z', o=0, c=-76, H=4.2, w2=4, sw=3, dl=18, tl=6, rl=18, pil=[-9, 0, 9])] if A3 else [
-                        # Parking : deux niveaux surélevés le long de l'arène, sur piliers
-                        dict(ax='x', o=0, c=15, H=4.2, w2=5.5, sw=3, dl=17, tl=5, rl=18, pil=[-12, -4, 4, 12]),
-                        dict(ax='x', o=0, c=-15, H=4.2, w2=5.5, sw=3, dl=17, tl=5, rl=18, pil=[-12, -4, 4, 12])] if A6 else []
+                        dict(ax='z', o=0, c=-76, H=4.2, w2=4, sw=3, dl=18, tl=6, rl=18, pil=[-9, 0, 9])] if A3 else []
         self.BOWLS = [[-40, -30, 13, 3.2], [40, 30, 13, 3.2]] if A3 else []
         self.BOXES = [[-40, 30, 5, 3, 2.1, 5], [40, -30, 5, 3, 2.1, 5]] if A3 else []
         self.SPINES = [[0, 26, 24, 2.2], [0, -26, 24, 2.2]] if A3 else []
@@ -298,8 +300,18 @@ class ArenaDef:
         ramp = np.where(u < 0, smooth(-7, 0, u), 1 - smooth(0, 2.4, u))
         return np.where(lat > 0, lat * ramp, 0)
 
+    def isl_h(self, x, z):
+        """Parking : îlots plantés relevés de 0,18 m, bordure franchissable sur 0,3 m. Mêmes valeurs que ISL,
+        IHX, IHZ, IR de scripts/arena/parking_zone.gd et islH de docs/index.html."""
+        d = np.full_like(x, 1e9)
+        for cx, cz in ((-51.7, -18.5), (-15.3, -18.5), (15.3, -18.5), (51.7, -18.5), (-51.7, 18.5), (-15.3, 18.5), (15.3, 18.5), (51.7, 18.5)):
+            qx = np.abs(x - cx) - (1.3 - 1.0)
+            qz = np.abs(z - cz) - (5.6 - 1.0)
+            d = np.minimum(d, np.hypot(np.maximum(qx, 0), np.maximum(qz, 0)) + np.minimum(np.maximum(qx, qz), 0) - 1.0)
+        return .18 * np.clip((.1 - d) / .3, 0, 1)
+
     def skate_fn(self, x, z):
-        h = np.zeros_like(x)
+        h = self.isl_h(x, z) if self.A6 else np.zeros_like(x)
         for B in self.BRIDGES:
             a, b = (x - B['o'], z - B['c']) if B['ax'] == 'x' else (z - B['o'], x - B['c'])
             aa = np.abs(a)
@@ -325,6 +337,8 @@ class ArenaDef:
         return h
 
     def bump_fn(self, x, z):
+        if self.A7:
+            return city_plan.height(x, z)      # trottoirs : 14 cm, rampe de 0,5 m
         if self.SK:
             return self.skate_fn(x, z) + self.bank_fn(x, z)
         h = np.zeros_like(x)
