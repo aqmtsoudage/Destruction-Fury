@@ -125,7 +125,7 @@ func _hit(c: Car) -> void:
 	if not near:
 		return
 	var t: Dictionary = VehicleTypes.TYPES[c.type_id]
-	var hl: float = float(t["L"]) * 0.5 + 0.35
+	var hl: float = (c.hf + c.hr) * 0.5 + 0.35      # longueur actuelle, tôle enfoncée comprise
 	var hw: float = float(t["W"]) * 0.5 + 0.35
 	var fwd := c.global_basis.z
 	fwd.y = 0.0
@@ -133,6 +133,7 @@ func _hit(c: Car) -> void:
 		return
 	fwd = fwd.normalized()
 	var side := Vector3(fwd.z, 0.0, -fwd.x)
+	var bc := p + fwd * (c.hf - c.hr) * 0.5         # milieu de la boîte de contact
 	var v := c.linear_velocity
 	var vh := Vector3(v.x, 0.0, v.z)
 	var sp := vh.length()
@@ -146,7 +147,7 @@ func _hit(c: Car) -> void:
 		if q["out"] or q["k"] == 3:
 			continue
 		var h: Vector3 = q["h"]
-		var d: Vector3 = q["p"] - Vector3(p.x, 0.0, p.z)
+		var d: Vector3 = q["p"] - Vector3(bc.x, 0.0, bc.z)
 		d.y = 0.0
 		if float(q["p"].y) - h.y + base > p.y + 2.0:
 			continue

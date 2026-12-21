@@ -923,6 +923,41 @@ Claude Code · `claude/dragon-gt-1797854774` · base [4b64e7c](https://github.co
 - **Corrigé en cours de route.** Lames du diffuseur d'abord nommées `dinn` : le préfixe `din` les classait en intérieur caché (groupe `hid`, montré seulement quand un ouvrant bouge) ; renommées `dlam`, rattachées au bouclier arrière.
 - **Limites.** Godot non lancé (pas de binaire dans cette session) : chargement Godot non vérifié, `.glb` contrôlés en structure seulement. Rendus studio Blender, pas de capture en jeu. Photos de presse en basse définition. Étriers non modélisés (hors demande). Aucun appareil réel testé.
 
+## 21 décembre 2026 — Zone de contact qui suit la tôle enfoncée
+
+Claude Code · `claude/charming-rubin-53hq4w` · base [eeacba6](https://github.com/aqmtsoudage/Destruction-Fury/commit/eeacba6) · Web et Godot · pas de PR ni de fusion sans accord
+
+- **Avant.** Signalé par le propriétaire : une voiture au nez enfoncé touchait « dans le vide ». Seul le dessin de la tôle reculait ; la boîte de contact gardait la longueur de la voiture neuve. Mesure web Low, 33 véhicules, 5 séries de chocs chacun : vide médian de 0,62 m devant la partie encore en avant (tôle ou roues), 0,92 m au plus. Entre deux voitures écrasées face à face : jusqu'à 1,40 m (web) et 1,33 m (Godot).
+- **Règle.** Demi-longueurs de contact avant et arrière (`hf`, `hr`) = longueur neuve moins le tassement déjà calculé (`cru` / `_crush`), sans passer en deçà des roues. **Par paliers de 15 cm** (demande du propriétaire, pour ne pas coûter) : boîte refaite seulement au passage d'un palier, au plus 5 fois par extrémité et par match. Les bosses et la largeur ne sont pas suivies.
+- **Équilibre inchangé.** Un point touché sur la voiture abîmée est ramené à sa place sur la voiture neuve (`uz` / `z_new`) avant le calcul de la zone, des roues, des bosses, des pièces et des phares. Masse, inertie, centre de gravité, `rad` et seuils non touchés.
+- **[docs/index.html](docs/index.html)** : `fit`, `uz`, `cz` (nouvelles), appel depuis `crushStep` ; `zoneAt`, `hurt`, `bodyHit` ; `proj`, `corners`, `collide`, `walls`, `pillars`, `propHit` ; points de coque `bp` ; tir à la mitrailleuse et missiles (Nawak) ; maïs, grange, abris de chariots, îlots du parking ; `netTick` (point de choc des voitures distantes).
+- **[scripts/vehicle/car.gd](scripts/vehicle/car.gd)** : `CRUSH_STEP`, `fit_crush`, `z_new`, `z_now`, `to_new` (nouvelles) ; `_add_box` garde les boîtes et leurs cotes ; `zone_at`, `hurt`, `body_hit`. **[car_damage.gd](scripts/vehicle/car_damage.gd)** `_crush_step` appelle `fit_crush`. **[mode_kit.gd](scripts/vehicle/mode_kit.gd)** `build_fury` : la boîte du bélier recule avec le nez. Mêmes corrections dans `barn.gd`, `cart_shelter.gd`, `corn.gd`, `parking_zone.gd`, `nawak.gd`.
+- **Tests.** Nouveau [tools/regression/crush_box.gd](tools/regression/crush_box.gd) (chocs répétés contre une voiture et contre le mur). `damage_test.gd` et `web_test.js` frappent la même tôle à chaque choc, nez déjà enfoncé compris.
+  - Web Low, 33 véhicules : écart entre la boîte et la partie la plus avancée, médiane 0,62 → 0,02 m, maximum 0,92 → 0,26 m. Quatre véhicules (`ht`, `cy`, `jp`, `mx`) contre une voiture puis contre le mur : contact entre −0,11 et +0,06 m à partir du quatrième choc ; dégâts par choc identiques de face, au plus 2 points d'écart contre le mur et de flanc.
+  - Web, 110 matchs IA simulés de 60 s par version, Classique, Stade, Low : dégâts par voiture 133,1 ± 1,2 → 135,0 ± 1,4 ; voitures en vie 1,63 ± 0,10 → 1,38 ± 0,09 ; première élimination 14,3 → 13,8 s ; roues perdues 0,49 → 0,52 ; aucune position anormale.
+  - Godot sans affichage, Low, `crush_box.gd` sur `ht` et `cy` : ÉCHEC avant (vide jusqu'à 1,33 m), OK après (−0,34 à +0,06 m) ; dégâts par choc égaux ou un peu plus faibles (au plus −4,6 sur 17,7 contre le mur).
+  - Godot, 12 s de match au Champ de maïs (Classique) et au Parking (Nawak) : 6 voitures sur 8 raccourcies dans chacun, 0 `SCRIPT ERROR`, aucune position anormale. `--import` : 0 `SCRIPT ERROR`.
+  - Bancs de dégâts : web `ht`, `jp`, Low 12/12 et Standard 12/12 ; Godot `ht` Low 6/6.
+- **Limites.** Écart restant : la toupie (`mx`) dépasse sa boîte de 0,43 m à l'arrière (goulotte non tassée). Creux locaux et flancs enfoncés non suivis. Non vérifiés : xHigh, Fury en match dans Godot, multijoueur, iPhone et cartes graphiques réelles.
+- **Prochaine action.** Essai du propriétaire, puis PR vers `main` s'il le demande.
+
+## 21 décembre 2026 — Petits chocs de flanc : marque limitée à une section sur quatre
+
+Claude Code · `claude/charming-rubin-53hq4w` · base `0fe070c` (suite de « Zone de contact qui suit la tôle enfoncée ») · web et Godot
+
+- **Avant.** Signalé par le propriétaire : un petit choc rayait presque tout le flanc. Le rayon des bosses de flanc montait trop vite avec la force du choc, chaque choc voisin l'agrandissait encore, et le dessin de l'apprêt du jeu web couvrait la zone de taches rondes, comme un camouflage.
+- **Règle.** Flanc découpé en 4 sections. Selon la force d'affichage du choc : 1 section jusqu'à 8, 2 jusqu'à 16, 3 jusqu'à 26, puis tout le flanc. Une seule bosse par section : les chocs suivants la creusent, et elle s'étend à 2 sections si elle dépasse 50 cm.
+- **[docs/index.html](docs/index.html)** : `fN`, `fR` (nouvelles) ; `dent` fusionne par section et renvoie vrai si une bosse est ajoutée ; `dentHit` borne le rayon et n'ajoute de petites marques que pour une bosse nouvelle ou un choc plus fort. `CH_GLSL` : peinture moins usée sur les petites bosses de flanc. `LIV_GLSL` : apprêt en écailles étirées en long, dont la surface suit les dégâts (toute la carrosserie).
+- **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** : `_flank_n`, `_flank_r`, `_flank_sec` (nouvelles), `dent`, `_dent_hit`, mêmes règles. **[shaders/car_dent.gdshaderinc](shaders/car_dent.gdshaderinc)** `dent_disp` : même réduction d'usure. Le motif de rayures de Godot, déjà progressif, n'est pas modifié.
+- **Équilibre inchangé.** Points de dégâts identiques à chaque choc mesuré ; seul l'aspect change.
+- **Tests.** Nouveau choc `petit` dans `web_test.js` et `damage_test.gd`.
+  - Web Low, chocs réels sur `ht`, `cy`, `dp`, surface du flanc marquée : à 22 km/h 25 → 13 %, 15 → 10 %, 4 → 3 % ; à 40 km/h 70 → 28 %, 52 → 21 %, 15 → 11 %. Aucune erreur de page.
+  - 14 petits chocs le long du flanc : 20 à 24 bosses → 7 ; plus forts : 20 à 24 → 13 à 15.
+  - Captures avant/après : web `ht` et `jp` Standard (`petit`, `cote`), web `ht` Low (6 chocs habituels), Godot `ht` Low (`petit`, `cote`). Avant, arrière et toit gardent leurs déformations.
+  - Godot : `--import` 0 `SCRIPT ERROR` ; `crush_box.gd` (`ht`, `cy`) OK ; `roof_crush.gd` sans erreur.
+- **Limites.** 8 chocs au même endroit marquent un peu plus long qu'avant (`cy` 32 → 42 % de la longueur, `dp` 15 → 35 %) et 14 chocs étalés creusent davantage (`ht` 0,21 → 0,44 m), car les bosses s'additionnent au lieu de se multiplier. FPS non mesurés. Non vérifiés : xHigh, multijoueur, iPhone et cartes graphiques réelles.
+- **Prochaine action.** Essai du propriétaire, puis PR vers `main` s'il le demande.
+
 ## 21 décembre 2026 — Dôme · Refonte « Pleins feux » : vrai sable, creux d'ornière, lumière de rampe (Godot et Web)
 
 Claude Code · `feat/dome-sable` · base [eeacba6](https://github.com/aqmtsoudage/Destruction-Fury/commit/eeacba6) · Web et Godot · modèles : Clairière (PR 133), City (PR 140)
