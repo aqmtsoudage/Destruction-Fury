@@ -1,0 +1,190 @@
+// Sol du Dôme, « Pleins feux » : sable blond et ornières en creux. Le shader commun (ground.gdshader)
+// reste celui des autres arènes, Casse auto comprise ; le jeu web porte les mêmes formules
+// (docs/index.html, DOMEF). Trois échelles de sable :
+// - macro : teinte et grandes ondulations de la peinture du sol (tools/gen_ground.py, paint_dome) ;
+// - méso : rides de vent (période 14 cm, 7 mm, un seul vent pour toute l'arène) là où le sable est meuble
+//   (canal B de ground_rt), effacées dans les traces de roues et fondues avant de devenir plus fines
+//   qu'un pixel ;
+// - micro : grain de l'atlas du Dôme (case sable de 3 m, tools/blender/post_tex_dome.py), ou grain
+//   procédural quand le réglage Textures vaut « Simples ».
+// Ornières : rut_tex est la carte de profondeur que lit aussi la physique (GroundMarks.rut_at, 1 octet =
+// 1 mm, 12 px/m) : le creux dessiné est celui où les roues s'enfoncent.
+// - Low (rut_steps = 0) : normales du creux renforcées, fond assombri, bourrelets éclaircis ;
+// - Standard et au-delà : parallaxe courte (rut_steps couches, coupée entre 18 et 26 m), ombre propre du
+//   creux vers les projecteurs (sh_steps pas vers key_dir), reflets de grains en High et xHigh.
+shader_type spatial;
+render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
+
+uniform sampler2D ground_col : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D ground_bump : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D ground_rt : filter_linear_mipmap, repeat_disable;   // R rugosité, B sable meuble
+uniform sampler2D rut_tex : filter_linear, repeat_disable;            // profondeur d'ornière (1 = 255 mm)
+uniform vec2 g_origin = vec2(68.0, 46.0);
+uniform vec2 g_size = vec2(136.0, 92.0);
+uniform bool hq = true;
+uniform bool pbr = true;
+uniform int rut_steps = 0;                    // couches de parallaxe (0 : Low)
+uniform int sh_steps = 0;                     // pas de l'ombre propre
+uniform float rut_gain = 1.0;                 // Low : normales du creux renforcées
+uniform vec3 key_dir = vec3(-0.47, 0.64, -0.61);   // vers la rampe de projecteurs (Arena.DOME_KEY)
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+uniform sampler2D atlas_albedo : filter_linear_mipmap, repeat_disable;
+uniform sampler2D atlas_normal : filter_linear_mipmap, repeat_disable;
+#else
+uniform sampler2D atlas_albedo : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D atlas_normal : filter_linear_mipmap_anisotropic, repeat_disable;
+#endif
+
+const vec3 PM3 = vec3(0.5990105577339955, 0.5193351349872332, 0.3726357368106982);
+const float ST = 3.0;                         // la case sable couvre 3 m
+const float RPX = 12.0;                       // pixels par mètre de rut_tex
+const float DMAX = 0.16;                      // creux le plus profond (m)
+const vec2 WIND = vec2(0.866, 0.5);           // le vent des rides
+const float RIP = 44.88;                      // 2 pi / 14 cm
+
+varying vec3 wp;
+varying vec3 wn;
+
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wn = NORMAL;
+}
+
+float hs2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn2(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hs2(i), hs2(i + vec2(1.0, 0.0)), f.x), mix(hs2(i + vec2(0.0, 1.0)), hs2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+vec2 fy(vec2 uv) { return vec2(uv.x, 1.0 - uv.y); }
+vec3 srgb_lin(vec3 c) {
+	return mix(pow(c * 0.9478672986 + 0.0521327014, vec3(2.4)), c * 0.0773993808, vec3(lessThanEqual(c, vec3(0.04045))));
+}
+// Case sable de l'atlas (bas-droite), voir a_uv de ground.gdshader.
+vec2 a_uv(vec2 p, float h) {
+	vec2 u = (fract(p) * 0.984375 + 0.0078125) * 0.5;
+	return fy(clamp(u, vec2(h), vec2(0.5 - h)) + vec2(0.5, 0.0));
+}
+float rut(vec2 p) { return texture(rut_tex, (p + g_origin) / g_size).r * 0.255; }
+
+void fragment() {
+	vec2 p0 = wp.xz;
+	vec2 p = p0;
+	vec3 cv = wp - CAMERA_POSITION_WORLD;
+	float dc = length(cv);
+	float flt = smoothstep(0.8, 0.96, wn.y);
+	// Empreinte d'un pixel au sol (m) : sert à fondre ce qui deviendrait plus fin qu'un pixel.
+	vec2 ddx = dFdx(p0), ddy = dFdy(p0);
+	float fp = max(length(ddx), length(ddy));
+
+	// ---- parallaxe courte : le rayon descend dans le creux jusqu'à toucher son fond ou sa paroi
+	float d = rut(p);
+	if (rut_steps > 0 && d > 0.002 && dc < 26.0) {
+		vec3 v = cv / dc;
+		vec2 off = v.xz / max(-v.y, 0.07) * (1.0 - smoothstep(18.0, 26.0, dc)) * flt;
+		float dl = DMAX / float(rut_steps);
+		float l = 0.0, pl = 0.0, pd = d, dd = d;
+		for (int i = 0; i < 24; i++) {
+			if (i >= rut_steps) break;
+			l += dl;
+			dd = rut(p0 + off * l);
+			if (l >= dd) break;
+			pl = l;
+			pd = dd;
+		}
+		float a = pd - pl, b = l - dd;
+		p = p0 + off * mix(pl, l, clamp(a / max(a + b, 0.00001), 0.0, 1.0));
+		d = rut(p);
+	}
+	vec2 uvg = (p + g_origin) / g_size;
+	vec2 gdx = ddx / g_size, gdy = ddy / g_size;
+	float gb = hq ? 1.0 : 1.5;
+
+	// ---- profil du creux : pente (4 lectures à ±1,5 pixel) et bourrelet de déblais au bord
+	float e = 1.5 / RPX;
+	float dE = rut(p + vec2(e, 0.0)), dW = rut(p - vec2(e, 0.0)), dS = rut(p + vec2(0.0, e)), dN = rut(p - vec2(0.0, e));
+	vec2 gd = vec2(dE - dW, dS - dN) / (2.0 * e);
+	float da = (dE + dW + dS + dN) * 0.25;
+	float dm = (d + da) * 0.5;                                        // profondeur lissée (teintes)
+	float out_k = 1.0 - smoothstep(0.0, 0.03, d);                     // hors du creux, ou creux à peine marqué
+	float berm = smoothstep(0.0, 0.02, da - d) * out_k;
+	float wet = smoothstep(0.012, 0.07, dm);                          // fond : sable humide, tassé
+	float sh = 0.0;
+	if (sh_steps > 0 && d > 0.004) {
+		float te = key_dir.y / max(length(key_dir.xz), 0.001);
+		vec2 ld = normalize(key_dir.xz) * (d / te) / float(sh_steps);
+		for (int i = 1; i <= 8; i++) {
+			if (i > sh_steps) break;
+			float ry = d * (1.0 - float(i) / float(sh_steps));
+			sh = max(sh, smoothstep(0.0, 0.012, ry - rut(p + ld * float(i))));
+		}
+	}
+
+	// ---- sable
+	vec3 c = srgb_lin(textureGrad(ground_col, uvg, gdx * gb, gdy * gb).rgb);
+	vec4 rt = textureGrad(ground_rt, uvg, gdx, gdy);
+	float loose = rt.b;
+	float dist = length(VERTEX);
+	vec2 g_pn = vec2(0.0);
+	float g_pr = 0.8, g_pf = 0.0;
+	if (pbr) {
+		float fdd = 1.0 - smoothstep(28.0, 80.0, dist);
+		vec2 q1 = p / ST, q2 = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * p * 0.43 / ST + 0.37;
+		vec2 k = vec2(1.0, -1.0) * 0.4921875;
+		vec2 dx1 = ddx / ST, dy1 = ddy / ST;
+		vec2 dx2 = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * ddx * 0.43 / ST, dy2 = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * ddy * 0.43 / ST;
+		float h1 = min(max(length(dx1 * k), length(dy1 * k)), 0.24);
+		float h2 = min(max(length(dx2 * k), length(dy2 * k)), 0.24);
+		vec2 a1 = a_uv(q1, h1), a2 = a_uv(q2, h2);
+		float bl = smoothstep(0.25, 0.75, vn2(p * 0.09 + 3.0));
+		vec3 al = mix(textureGrad(atlas_albedo, a1, dx1 * k, dy1 * k).rgb, textureGrad(atlas_albedo, a2, dx2 * k, dy2 * k).rgb, bl);
+		vec3 nr = mix(textureGrad(atlas_normal, a1, dx1 * k, dy1 * k).rgb, textureGrad(atlas_normal, a2, dx2 * k, dy2 * k).rgb, bl);
+		g_pn = (nr.rg * 2.0 - 1.0) * fdd;
+		g_pr = nr.b;
+		g_pf = fdd;
+		c *= mix(vec3(1.0), clamp(pow(al, vec3(2.2)) / PM3, 0.0, 3.0), fdd * 0.92);
+	} else {
+		// Textures « Simples » : grain procédural, chaque octave fondue avant de passer sous le pixel.
+		float f1 = 1.0 - smoothstep(0.35, 0.9, fp * 38.0), f2 = 1.0 - smoothstep(0.35, 0.9, fp * 9.0);
+		float g2 = vn2(p * 9.0);
+		c *= 1.0 + (vn2(p * 38.0) - 0.5) * 0.2 * f1 + (g2 - 0.5) * 0.07 * f2 + (vn2(p * 2.1 + 4.0) - 0.5) * 0.06;
+		g_pn = vec2(g2 - vn2(p * 9.0 + vec2(0.3, 0.0)), g2 - vn2(p * 9.0 + vec2(0.0, 0.3))) * 0.35 * f2;
+	}
+	// Rides de vent : sable meuble seulement, par plaques, jamais dans une trace.
+	float rs = dot(p, WIND) + (vn2(p * 0.23 + 5.0) - 0.5) * 1.6 + (vn2(p * 0.9 + 2.0) - 0.5) * 0.25;
+	float ph = rs * RIP;
+	float rm = smoothstep(0.35, 0.75, loose) * smoothstep(0.3, 0.6, vn2(p * 0.11 + 9.0)) * (1.0 - smoothstep(0.0, 0.006, da)) 
+		* (1.0 - smoothstep(0.2, 0.45, fp * RIP * 0.159)) * flt;
+	float rsl = cos(ph + 0.6 * sin(ph)) * (1.0 + 0.6 * cos(ph)) * 0.16 * rm;      // pente de la ride (7 mm)
+	c *= 1.0 + 0.05 * rm * sin(ph + 0.6 * sin(ph));
+	// Creux : fond humide plus sombre, parois de sable frais, bourrelet poudreux plus clair, ombre.
+	c = mix(c, c * vec3(0.6, 0.58, 0.55), wet * 0.8);
+	c *= 1.0 + 0.1 * clamp(length(gd) * 2.0, 0.0, 1.0) * (1.0 - wet) + 0.12 * berm;
+	c *= 1.0 - (rut_steps > 0 ? 0.18 : 0.34) * smoothstep(0.0, 0.1, dm);
+	c *= 1.0 - 0.7 * sh;
+	ALBEDO = c;
+
+	float rf = rt.r;
+	rf = mix(rf, max(g_pr, 0.5), g_pf * 0.6);
+	rf = mix(rf, 0.62, wet * 0.6);
+	if (hq) {
+		// Grains de quartz : quelques reflets près de la caméra, sous les projecteurs.
+		float sp = step(0.99, hs2(floor(p * 140.0))) * (1.0 - smoothstep(5.0, 13.0, dc)) * (1.0 - smoothstep(0.3, 0.7, fp * 140.0)) * (1.0 - wet);
+		rf = mix(rf, 0.22, sp);
+	}
+	ROUGHNESS = rf;
+	METALLIC = 0.0;
+
+	// Relief : grandes ondulations de la peinture (bumpScale 0,05, comme ground.gdshader).
+	float hll = 0.05 * textureGrad(ground_bump, uvg, gdx * gb, gdy * gb).r;
+	float dbx = 0.05 * textureGrad(ground_bump, uvg + gdx, gdx * gb, gdy * gb).r - hll;
+	float dby = 0.05 * textureGrad(ground_bump, uvg + gdy, gdx * gb, gdy * gb).r - hll;
+	vec3 n = normalize(NORMAL);
+	vec3 sx = dFdx(VERTEX), sy = dFdy(VERTEX);
+	vec3 r1 = cross(sy, n), r2 = cross(n, sx);
+	float fdet = dot(sx, r1);
+	n = normalize(abs(fdet) * n - sign(fdet) * (dbx * r1 + dby * r2));
+	// Creux (pente vers le fond), bourrelet (pente inverse hors du creux), rides et grain.
+	vec2 tn = gd * rut_gain * mix(1.0, -0.6, out_k) - WIND * rsl + g_pn * (pbr ? 1.1 : 1.0);
+	NORMAL = normalize(n + (VIEW_MATRIX * vec4(tn.x, 0.0, tn.y, 0.0)).xyz);
+}

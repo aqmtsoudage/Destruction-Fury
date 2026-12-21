@@ -96,6 +96,63 @@ def pond_depth(x, z):
     return .55 * (1 - smooth(-1.6, 1.2, pond_edge(x, z)))
 
 
+# Dôme, « Pleins feux » : lignes de course déjà creusées au départ (tours et cercles de dérapage).
+# Formule unique, recopiée dans scripts/arena/ground_marks.gd (DOME_LINES, _dome_lines) et docs/index.html
+# (DLN, domeLines), comme corn_edge et pond_edge : ellipse (cx, cz, a, b), profondeur de base (mm),
+# nombre d'ondes et phase de sa variation le long du tour. Deux traces de roues à ±0,78 m de la ligne.
+DOME_LINES = [
+    (0.0, 0.0, 34.3, 19.4, 46.0, 3.0, 0.7),
+    (0.0, 0.0, 56.8, 35.2, 38.0, 5.0, 2.1),
+    (-14.0, 5.0, 5.5, 5.5, 60.0, 2.0, 0.0),
+    (16.0, -6.0, 4.5, 4.5, 55.0, 2.0, 1.3),
+]
+DOME_DQ = 12            # pixels par mètre de la carte de profondeur (1 octet = 1 mm)
+DOME_TRACK = 0.78       # demi-voie des traces (m)
+
+
+def dome_stamp(dep, ox, oz, x0, z0, x1, z1, dc, hw, sl):
+    """Creuse un tronçon de trace dans la carte de profondeur dep (mm, uint8) : fond plat de demi-largeur
+    hw (m) à la profondeur dc (mm), talus de pente sl (0,65 = 33°, angle de repos) ; on garde le plus
+    profond. Même calcul que GroundMarks._dig et dig() du jeu web."""
+    DQ = DOME_DQ
+    H, W = dep.shape
+    R = hw + dc / (1000.0 * sl)
+    i0 = max(0, int(np.floor((min(x0, x1) - R + ox) * DQ)))
+    i1 = min(W - 1, int(np.floor((max(x0, x1) + R + ox) * DQ)))
+    j0 = max(0, int(np.floor((min(z0, z1) - R + oz) * DQ)))
+    j1 = min(H - 1, int(np.floor((max(z0, z1) + R + oz) * DQ)))
+    if i1 < i0 or j1 < j0:
+        return
+    j, i = np.mgrid[j0:j1 + 1, i0:i1 + 1].astype(np.float64)
+    px, pz = (i + .5) / DQ - ox, (j + .5) / DQ - oz
+    dx, dz = x1 - x0, z1 - z0
+    l2 = dx * dx + dz * dz
+    t = np.clip(((px - x0) * dx + (pz - z0) * dz) / l2, 0, 1) if l2 > 1e-9 else 0.0
+    r = np.hypot(px - x0 - dx * t, pz - z0 - dz * t)
+    v = np.floor(np.minimum(dc, dc - (r - hw) * sl * 1000.0) + .5)
+    sub = dep[j0:j1 + 1, i0:i1 + 1]
+    np.maximum(sub, np.clip(v, 0, 255).astype(np.uint8), out=sub)
+
+
+def dome_lines(dep, ox, oz):
+    """Creuse les lignes de course du départ dans dep (voir DOME_LINES)."""
+    for cx, cz, a, b, base, k, ph in DOME_LINES:
+        n = int(np.ceil(np.pi * (a + b) / .3))
+        for s in (-1.0, 1.0):
+            px = pz = None
+            for q in range(n + 1):
+                th = 2 * np.pi * q / n
+                c, sn = np.cos(th), np.sin(th)
+                nx, nz = b * c, a * sn
+                nl = np.hypot(nx, nz)
+                x = cx + a * c + nx / nl * s * DOME_TRACK
+                z = cz + b * sn + nz / nl * s * DOME_TRACK
+                if q > 0:
+                    d = base * (.55 + .45 * np.sin(k * th + ph))
+                    dome_stamp(dep, ox, oz, px, pz, x, z, d, .11, .45)
+                px, pz = x, z
+
+
 def corn_row(i, x):
     """Décalage en z (m) des rangs de la zone i à l'abscisse x : les rangs serpentent."""
     ph = i * 2.39 + .7
