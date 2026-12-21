@@ -318,7 +318,9 @@ void fragment() {
 		base = mix(base, tone2, fin_shift.x * pow(1.0 - nv, fin_shift.y));
 	}
 	float g_rust = 0.0;
-	vec3 pc = livery(base, g_rust);
+	// Livrée (bandes, deux tons, numéro, skin) sur l'extérieur seulement : l'envers de la tôle garde la couleur de base,
+	// comme le web (sinon la bande se voyait sur l'intérieur de la caisse à travers la lunette de p9).
+	vec3 pc = FRONT_FACING ? livery(base, g_rust) : base;
 	float p_met = cargo ? cargo_fin.x : paint_metallic;
 	float p_rgh = cargo ? cargo_fin.y : paint_roughness;
 	float p_cc = cargo ? min(cargo_fin.z, clearcoat_amount) : clearcoat_amount;

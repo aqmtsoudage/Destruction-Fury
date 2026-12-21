@@ -249,7 +249,7 @@ def deco_mask(a, b, thr=0.12, rel=0.3):
 def body_mask(p):
     """Carrosserie pour les décorations : tôle peinte (rouge) et caisson (magenta), qui reçoivent tous deux la livrée,
     y compris les pixels de bord mélangés par l'anticrénelage (filets de tôle vus entre un élargisseur d'aile et la roue),
-    et leur face arrière (cyan : intérieur d'une goulotte, d'une benne), qui porte la même livrée."""
+    et leur face arrière (cyan : intérieur d'une goulotte, d'une benne), qui garde la couleur de base sans la livrée."""
     a = np.asarray(Image.open(p).convert("RGB"), dtype=np.int16)
     return ((a[..., 0] >= 100) & (a[..., 0] - a[..., 1] >= 50)) | ((a[..., 0] < 60) & (a[..., 1] >= 200) & (a[..., 2] >= 200))
 
