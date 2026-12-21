@@ -47,21 +47,24 @@ def stade_paths(x, z, A):
     """Stade : trajectoires tassées par les passages répétés (0..1) : une boucle intérieure qui coupe les virages
     et deux diagonales qui traversent le centre. Peinture seulement (l'adhérence suit toujours mud et tar).
     Même formule que stTr de docs/index.html."""
-    qx = np.abs(x) - (A.AX - 37.5)
-    qz = np.abs(z) - (A.AZ - 35.5)
+    qx = np.abs(x) - (A.AX - 46)
+    qz = np.abs(z) - (A.AZ - 44)
     rr = np.hypot(np.maximum(qx, 0), np.maximum(qz, 0)) + np.minimum(np.maximum(qx, qz), 0) - 16
     d1 = np.abs(rr + 1.5 * np.sin(x * .07) + 1.2 * np.sin(z * .11 + 1))
-    lim = 1 - smooth(52, 62, np.abs(x))
+    lim = 1 - smooth(48, 58, np.abs(x))
     da = np.abs(x * .53 - z * .85)
     db = np.abs(x * .53 + z * .85)
-    return np.maximum(np.exp(-(d1 / 2.6) ** 2), np.maximum(np.exp(-(da / 2.2) ** 2), np.exp(-(db / 2.2) ** 2)) * lim)
+    return np.maximum(np.exp(-(d1 / 2.4) ** 2), np.maximum(np.exp(-(da / 2) ** 2), np.exp(-(db / 2) ** 2)) * lim)
 
 
 def stade_grass(x, z, A):
-    """Stade : restes d'herbe pelée (0..1), loin des murs et des trajectoires. Même formule que stGr de
-    docs/index.html ; les touffes d'herbe du jeu n'y poussent que là (canal B de <arène>_rt pour Godot)."""
-    return smooth(.6, .72, vnoise(x * .06 + 13.3, z * .06 + 5.1)) * (1 - smooth(-15, -10, A.sdf(x, z))) * \
-        (1 - smooth(.15, .5, stade_paths(x, z, A)))
+    """Stade : herbe usée (0..1) : grandes plaques à l'intérieur et bande presque continue le long de la piste,
+    coupées par les trajectoires. Même formule que stGr de docs/index.html ; les touffes d'herbe du jeu n'y
+    poussent que là (canal B de <arène>_rt pour Godot)."""
+    sd = A.sdf(x, z)
+    g = np.maximum(smooth(.42, .56, vnoise(x * .06 + 13.3, z * .06 + 5.1)),
+                   smooth(.25, .4, vnoise(x * .11 + 3.7, z * .11 + 9.1)) * np.exp(-((sd + 23) / 3.6) ** 2))
+    return g * (1 - smooth(-20.5, -18, sd)) * (1 - smooth(.3, .7, stade_paths(x, z, A)))
 
 
 # ---------------------------------------------------------------- outils canvas
@@ -478,9 +481,9 @@ class Ground:
             # d'herbe pelée loin des murs, boue dans les creux (mêmes zones de boue qu'avant : l'adhérence ne change pas).
             mm = smooth(.12, .62, m + (n2 - .5) * .05)      # bord de boue net, sans semis de taches sur la terre claire
             T = stade_paths(wx, wz, A)
-            G = stade_grass(wx, wz, A) * (1 - smooth(.2, .3, m))
+            G = stade_grass(wx, wz, A) * (1 - smooth(.3, .5, m))
             Wb = A.bank_w(wx, wz)
-            edge = np.exp(-((A.sdf(wx, wz) + Wb + 2.0) / 3.2) ** 2)
+            edge = np.exp(-((A.sdf(wx, wz) + Wb + 1.0) / 1.8) ** 2)
             dust = np.clip(edge * (.75 + (n2 - .5) * .6) + smooth(.25, .8, hg) * .45, 0, 1)
             r = 122 + n * 14 + dry * 10
             g = 104 + n * 12 + dry * 8
@@ -488,7 +491,7 @@ class Ground:
             r, g, b = lerp(r, 152 + n * 8, dust), lerp(g, 138 + n * 6, dust), lerp(b, 114 + n * 5, dust)
             pk = T * (.72 + (n2 - .5) * .3)
             r, g, b = lerp(r, 90 - n2 * 10, pk), lerp(g, 76 - n2 * 8, pk), lerp(b, 62 - n2 * 6, pk)
-            r, g, b = lerp(r, 72 + n * 22, G * .85), lerp(g, 80 + n * 22, G * .85), lerp(b, 40 + n * 8, G * .85)
+            r, g, b = lerp(r, 58 + n * 24 + dry * 14, G * .92), lerp(g, 82 + n * 24 + dry * 8, G * .92), lerp(b, 34 + n * 9, G * .92)
             r, g, b = lerp(r, 64 - n2 * 12, mm), lerp(g, 50 - n2 * 10, mm), lerp(b, 39 - n2 * 8, mm)
             self.st_T, self.st_G = T, G
         else:
@@ -525,7 +528,7 @@ class Ground:
             # Virage relevé : vieil enrobé, sillon de gomme sur la ligne extérieure (haut du virage), voile de
             # terre apportée par les roues au pied.
             groove = np.exp(-(((u - .74) / .12) ** 2)) * (.7 + (n - .5) * .4)
-            film = (1 - smooth(.05, .4, u)) * (.35 + .5 * smooth(.3, .75, n2 + (dry - .5) * .5))
+            film = (1 - smooth(.03, .2, u)) * (.35 + .5 * smooth(.3, .75, n2 + (dry - .5) * .5))
             aa = a + 4 - groove * 12
             ta = (lerp(aa + 2, 124, film), lerp(aa + 1, 108, film), lerp(aa, 88, film))
         else:
@@ -705,7 +708,8 @@ class Ground:
             if A.arn == 0:
                 # Stade : plus de double ligne jaune de circuit ; une ligne blanche usée au pied du virage (en
                 # tronçons, effacée par endroits) et une autre le long du muret, salie.
-                line(lambda W: W + .5, (226, 220, 204), .42, .16, (5.5, 2.5))
+                line(lambda W: W - .5, (222, 186, 60), .62, .2)          # ligne jaune de pied de piste (ovale de vitesse)
+                line(lambda W: W * .52, (226, 220, 204), .4, .14, (3, 6))
                 line(lambda W: 1.1, (226, 220, 204), .5, .17, (9, 1.6))
             else:
                 line(lambda W: W + .35, (242, 196, 24), .92, .13)
@@ -859,6 +863,15 @@ class Ground:
                 stroke(gx, [(pts, False)], .26 * GS, (16, 15, 14) if tar else (70, 56, 42), .3 if tar else .38)
                 if not tar:
                     stroke(bx, [(pts, False)], .26 * GS, 70, .35)
+        # Ligne de départ en damier usé, en travers de la piste devant la tribune principale (+z).
+        z = A.AZ - 16.4
+        k = 0
+        while z < A.AZ - 1.3:
+            for c in range(3):
+                col = (226, 222, 210) if (k + c) % 2 else (20, 20, 20)
+                stroke(gx, [([P(-1.2 + c * .8, z + .4), P(-.4 + c * .8, z + .4)], False)], .8 * GS, col, .62)
+            z += .8
+            k += 1
         # Pied du muret : traînées de gomme et de peinture des pare-chocs (lignes droites, 0,5 à 1,5 m du mur).
         smear = []
         for _ in range(46):

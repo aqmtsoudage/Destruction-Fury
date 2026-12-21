@@ -6,8 +6,9 @@ extends Node3D
 ##   muret, portail fermé du tunnel des stands (la collision du mur reste continue : rien ne ressemble à une sortie) ;
 ## - repère : tunnel des stands au milieu de la tribune principale (+z, face à la grille de départ), éclairé en
 ##   ambre, avec une ambulance garée derrière le portail et deux mécaniciens ; bâche du club sur le linteau ; vieux
-##   tableau de score à plaques au-dessus de la tribune ;
-## - lettres de tribune peintes, fanions qui battent à des rythmes différents sur les rambardes ;
+##   tableau de score à plaques au bord du deuxième étage ;
+## - deuxième étage raide (UN rangs), public du haut en bandes texturées ; sponsors inventés sur le muret et l'étage ;
+## - fanions qui battent à des rythmes différents sur les rambardes ;
 ## - lumière : flaque ambrée du tunnel sur le virage (vraie lumière en High et xHigh), voile de poussière très léger
 ##   au-dessus de la terre, que les projecteurs révèlent (rien à moins de 8 m de la caméra : un adversaire reste net).
 ## Même construction que le bloc « stade » de docs/index.html (STD). Aspect seulement : tracé, adhérence et dégâts
@@ -16,6 +17,10 @@ extends Node3D
 const TW := 4.6             # demi-largeur du tunnel des stands (m)
 const TH := 3.3             # hauteur libre du tunnel au-dessus de la coursive (BANK)
 const CUT := 3.35           # gradins ouverts au-dessus du tunnel jusqu'à BANK + CUT (trois premiers rangs)
+const NL := 7              # rangs du bas détaillés ; les suivants et tout l'étage sont des bandes de public
+const UN := 14             # deuxième étage : rangs, profondeur et hauteur d'un rang (m)
+const UD := 1.1
+const UR := 0.9
 const LAND := 4.2           # profondeur du linteau : le 4e rang reprend derrière lui
 const PENNANT := preload("res://shaders/stade_pennant.gdshader")
 const HAZE := preload("res://shaders/stade_haze.gdshader")
@@ -80,7 +85,8 @@ func _ready() -> void:
 	_build_gate()
 	_build_crew()
 	_build_tarp()
-	_build_letters()
+	_build_tiers()
+	_build_sponsors()
 	_build_scoreboard()
 	_build_pennants()
 	_build_glow()
@@ -100,7 +106,7 @@ func _process(dt: float) -> void:
 ## Nuit : tunnel et flaque ambrée un peu plus forts (le reste est réglé par ArenaDecor et Weather).
 func set_night(on: bool) -> void:
 	for m in _amber:
-		m.emission_energy_multiplier = 2.6 if on else 2.0
+		m.emission_energy_multiplier = 1.7 if on else 1.3
 	if _pool_mat:
 		_pool_mat.set_shader_parameter("strength", 0.85 if on else 0.7)
 	if _tun_mat:
@@ -135,7 +141,7 @@ func _tunnel_mat() -> ShaderMaterial:
 		_tun_mat = ShaderMaterial.new()
 		_tun_mat.shader = TUNNEL
 		_tun_mat.set_shader_parameter("z0", arena.data.half_z + decor.D0)
-		_tun_mat.set_shader_parameter("z1", arena.data.half_z + decor.DB)
+		_tun_mat.set_shader_parameter("z1", arena.data.half_z + decor.D1)
 	return _tun_mat
 
 
@@ -248,27 +254,27 @@ func _build_tunnel() -> void:
 	var AZ := arena.data.half_z
 	var B := arena.data.bank
 	var D0 := decor.D0
-	var DB := decor.DB
+	var DB := decor.D1
 	var z0 := AZ + D0 - 0.35
 	var z1 := AZ + DB - 0.2
 	var top := B + TH
 	var tris: Array = []
-	_bx(tris, -TW, TW, B - 0.12, B + 0.02, AZ + 0.7, z1, 0x55524c)                              # sol
+	_bx(tris, -TW, TW, B - 0.12, B + 0.02, AZ + 0.7, z1, 0x7d776c)                              # sol
 	_bx(tris, -TW - 0.4, TW + 0.4, top, decor.H0 + 3.0 * decor.TR, z0, AZ + D0 + LAND, 0x7a766e)   # linteau et palier
-	_bx(tris, -TW - 0.4, TW + 0.4, top, top + 0.25, AZ + D0 + LAND, z1, 0x4a4742)            # plafond
+	_bx(tris, -TW - 0.4, TW + 0.4, top, top + 0.25, AZ + D0 + LAND, z1, 0x8a8478)            # plafond
 	for s in [-1.0, 1.0]:
 		var xp: float = s * (TW + 0.2)
 		_bx(tris, xp - 0.2, xp + 0.2, B, top, z0, z0 + 0.7, 0x77736b)   # piliers du portique
 		var xi: float = s * (TW + 0.2)
-		_bx(tris, xi - 0.2, xi + 0.2, B, B + 1.3, z0 + 0.7, z1, 0x2f4a3a)                   # soubassement vert
-		_bx(tris, xi - 0.2, xi + 0.2, B + 1.3, top, z0 + 0.7, z1, 0x6c6860)                 # mur
+		_bx(tris, xi - 0.2, xi + 0.2, B, B + 1.3, z0 + 0.7, z1, 0x567a62)                   # soubassement vert
+		_bx(tris, xi - 0.2, xi + 0.2, B + 1.3, top, z0 + 0.7, z1, 0xa39c8e)                 # mur
 	# Caisse à outils, bidons, roues de rechange contre le mur ouest du tunnel.
 	_bx(tris, -TW + 0.1, -TW + 1.1, B, B + 0.95, AZ + D0 + 2.2, AZ + D0 + 2.8, 0x6a2a22)
 	for k in 3:
 		_bx(tris, -TW + 0.15 + k * 0.32, -TW + 0.42 + k * 0.32, B, B + 0.45, AZ + D0 + 3.3, AZ + D0 + 3.5, 0x3d4a2e)
 	_node(ArenaDecor._flat_mesh(tris), _tunnel_mat(), true)
 	# Fond ambré : la lumière des stands au bout du tunnel.
-	var back := ArenaDecor.emissive_mat(0xe0913f, 2.0)
+	var back := ArenaDecor.emissive_mat(0xd4772a, 1.0)
 	back.albedo_color = ArenaDecor.srgb(0x8a5a2a)
 	_amber.append(back)
 	_quad(back, 0.0, z1 - 0.05, 2.0 * TW, B, top, PI)
@@ -321,69 +327,145 @@ func _build_tarp() -> void:
 	var AZ := arena.data.half_z
 	var B := arena.data.bank
 	var m := _tex_mat("res://assets/textures/stade_bache.png", 0.9)
-	_quad(m, 0.0, AZ + decor.D0 - 0.4, 8.6, B + TH + 0.08, B + TH + 2.23, PI)
+	_quad(m, 0.0, AZ + decor.D0 - 0.4, 8.6, B + TH + 0.4, B + TH + 2.55, PI)
 
 
-## Lettres de tribune au pochoir sur le bandeau de béton : A (tribune principale, +z), B (+x), C (−z), D (−x).
-func _build_letters() -> void:
-	var AX := arena.data.half_x
-	var AZ := arena.data.half_z
-	var B := arena.data.bank
-	var D0 := decor.D0
-	var tex := load("res://assets/textures/stade_sect.png") as Texture2D
-	var y0 := B + 0.08
-	var y1 := decor.H0 - 0.06
-	var places := [[-24.0, AZ, 0], [24.0, AZ, 0], [AX, -14.0, 1], [AX, 14.0, 1], [-24.0, -AZ, 2], [24.0, -AZ, 2], [-AX, -14.0, 3], [-AX, 14.0, 3]]
-	for p in places:
-		var k: int = p[2]
-		var m := _tex_mat("res://assets/textures/stade_sect.png", 0.9, true)
-		m.albedo_texture = tex
-		m.uv1_scale = Vector3(0.25, 1.0, 1.0)
-		m.uv1_offset = Vector3(0.25 * k, 0.0, 0.0)
-		var x: float = p[0]
-		var z: float = p[1]
-		var yaw := PI
-		if k == 1:
-			x += D0 - 0.03
-			yaw = -PI * 0.5
-		elif k == 2:
-			z -= D0 - 0.03
-			yaw = 0.0
-		elif k == 3:
-			x -= D0 - 0.03
-			yaw = PI * 0.5
-		else:
-			z += D0 - 0.03
-		_quad(m, x, z, y1 - y0, y0, y1, yaw)
+## Haut des tribunes : une bande de public opaque par rang (texture stade_foule.png, 4 rangs différents, escaliers
+## alignés d'un rang à l'autre), à la place de milliers de sièges et de spectateurs : un maillage, un appel de dessin.
+## Rangs du bas à partir de NL, puis le deuxième étage ; de plus en plus sombres en montant (hors des projecteurs).
+func _build_tiers() -> void:
+	var ref := decor.ring(decor.DB + 0.25)
+	var tot: float = ref[ref.size() - 1][4]
+	var nb := int(tot / 14.0)                       # une bande de 14 m par escalier (même pas qu'ArenaDecor._aisle_init)
+	var rows: Array = []
+	for t in range(NL, decor.NT):
+		rows.append([decor.D0 + (t + 1) * decor.TD - 0.05, decor.H0 + t * decor.TR, decor.TR, lerpf(0.62, 0.42, float(t - NL) / (decor.NT - NL))])
+	for t in UN:
+		rows.append([decor.U0 + (t + 1) * UD - 0.05, decor.HU + t * UR, UR, lerpf(0.6, 0.16, float(t) / (UN - 1))])
+	var v := PackedVector3Array()
+	var nn := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var col := PackedColorArray()
+	var idx := PackedInt32Array()
+	for q in rows.size():
+		var r := decor.ring(rows[q][0])
+		var h: float = rows[q][1]
+		var c := Color(rows[q][3], rows[q][3], rows[q][3])
+		var v0 := float((q * 3) % 4) * 0.25
+		var b := v.size()
+		for i in r.size():
+			var n := Vector3(-float(r[i][2]), 0.6, -float(r[i][3])).normalized()
+			var u := float(ref[i][4]) / tot * nb
+			for e in 2:
+				v.append(Vector3(r[i][0], h + e * float(rows[q][2]), r[i][1]))
+				nn.append(n)
+				uv.append(Vector2(u, v0 + (0.245 if e == 0 else 0.005)))
+				col.append(c)
+			if i > 0:
+				var p := b + (i - 1) * 2
+				idx.append_array([p, p + 1, p + 2, p + 2, p + 1, p + 3])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nn
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_COLOR] = col
+	arr[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var m := _tex_mat("res://assets/textures/stade_foule.png", 1.0)
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_node(mesh, m)
+	# Giron des rangs de l'étage (vu d'en haut), dessous, mur de la coursive et son filet de lumière.
+	var tr: Array = []
+	for t in UN:
+		tr.append([[decor.U0 + t * UD, decor.HU + t * UR], [decor.U0 + (t + 1) * UD, decor.HU + t * UR]])
+	decor.sweep(tr, ArenaDecor.sm(0x1a1c22, 0.95), 4.0)
+	var y := decor.HU - 1.5
+	decor.sweep([[[decor.U0, y], [decor.DB, y]], [[decor.D1, decor.H1], [decor.D1, y]]], ArenaDecor.sm(0x262320, 0.95), 4.0)
+	var lm := ArenaDecor.emissive_mat(0xffb060, 1.2)
+	_amber.append(lm)
+	decor.sweep([[[decor.D1 - 0.06, y - 0.3], [decor.D1 - 0.06, y - 0.12]]], lm, 4.0)
 
 
-## Vieux tableau de score à plaques suspendu au bord du toit, au-dessus du tunnel : vu de toute l'arène et de la
-## grille de départ. Trois lampes à abat-jour l'éclairent ; il ne projette pas d'ombre sur la piste.
+## Sponsors inventés sur les bords de la piste : panneaux de 4 m peints sur le muret (un sur six manque, béton nu) et
+## bandeau continu sur le bord du deuxième étage. Visuel seulement, à 6 cm du mur : rien n'accroche les roues.
+func _build_sponsors() -> void:
+	var m := _tex_mat("res://assets/textures/stade_spon.png", 0.75)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var pts := arena.wall_points()
+	pts.append(pts[0])
+	var acc := PackedFloat32Array([0.0])
+	for i in range(1, pts.size()):
+		acc.append(acc[i - 1] + pts[i].distance_to(pts[i - 1]))
+	var tot := acc[acc.size() - 1]
+	var n := int(tot / 4.0)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var j := 0
+	var y0 := arena.data.bank + 0.1
+	for k in n:
+		var q := PackedVector2Array()
+		var ok := h1(k, 5.0) > 0.16
+		for e in 5:
+			var s := minf((k + 0.02 + e * 0.24) * tot / n, tot - 0.001)
+			while j < acc.size() - 2 and acc[j + 1] < s:
+				j += 1
+			var p := pts[j].lerp(pts[j + 1], (s - acc[j]) / maxf(acc[j + 1] - acc[j], 0.001))
+			if p.y > 40.0 and absf(p.x) < TW + 1.3:
+				ok = false
+			q.append(p - arena.sdf_normal(p.x, p.y) * 0.06)
+		if not ok:
+			continue
+		var u0 := float((k * 3) % 4) * 0.25
+		for e in 4:
+			var a := q[e]
+			var b := q[e + 1]
+			var ua := u0 + 0.0625 * e
+			var ub := ua + 0.0625
+			var V := [Vector3(a.x, y0, a.y), Vector3(b.x, y0, b.y), Vector3(b.x, y0 + 0.86, b.y), Vector3(a.x, y0 + 0.86, a.y)]
+			var U := [Vector2(ua, 1.0), Vector2(ub, 1.0), Vector2(ub, 0.0), Vector2(ua, 0.0)]
+			st.set_normal(Vector3(-arena.sdf_normal(a.x, a.y).x, 0.0, -arena.sdf_normal(a.x, a.y).y))
+			for i in [0, 1, 2, 0, 2, 3]:
+				st.set_uv(U[i])
+				st.add_vertex(V[i])
+	_node(st.commit(), m)
+	var r := _tex_mat("res://assets/textures/stade_spon.png", 0.75)
+	r.cull_mode = BaseMaterial3D.CULL_DISABLED
+	r.uv1_scale = Vector3(1.0, -1.0, 1.0)
+	r.emission_enabled = true
+	r.emission_texture = r.albedo_texture
+	r.emission_energy_multiplier = 0.12
+	decor.sweep([[[decor.U0 - 0.02, decor.HU - 1.5], [decor.U0 - 0.02, decor.HU + 0.2]]], r, 27.2)
+
+
+## Vieux tableau de score à plaques accroché au bord du deuxième étage, au-dessus du tunnel : vu de toute l'arène et de
+## la grille de départ. Trois lampes à abat-jour l'éclairent ; il ne projette pas d'ombre sur la piste.
 func _build_scoreboard() -> void:
-	var z := arena.data.half_z + decor.RD + 0.55
-	var yt := decor.RF - 1.0
+	var z := arena.data.half_z + decor.U0 - 0.9
+	var yb := decor.HU - 1.9
+	var W := 8.6
+	var H := 8.6
 	var tris: Array = []
-	for sx in [-4.2, 4.2]:
-		_bx(tris, sx - 0.05, sx + 0.05, yt - 0.1, decor.RF - 0.2, z + 0.25, z + 0.35, 0x2a2b2c)     # suspentes
-	_bx(tris, -6.6, 6.6, yt - 6.9, yt, z + 0.02, z + 0.8, 0x18261f)                                  # caisson
+	_bx(tris, -W - 0.2, W + 0.2, yb - 0.2, yb + H + 0.2, z + 0.02, z + 0.75, 0x18261f)      # caisson
 	for k in 3:
-		var x := -4.2 + k * 4.2
-		_bx(tris, x - 0.45, x + 0.45, yt + 0.12, yt + 0.32, z - 0.75, z - 0.15, 0x2a2b2c)              # abat-jour
-	var mi := _node(ArenaDecor._flat_mesh(tris), _vcol(0.6))
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var x := (k - 1) * 5.6
+		_bx(tris, x - 0.5, x + 0.5, yb + H + 0.45, yb + H + 0.68, z - 0.9, z - 0.2, 0x2a2b2c)  # abat-jour
+		_bx(tris, x - 0.05, x + 0.05, yb + H + 0.1, yb + H + 0.5, z - 0.3, z + 0.1, 0x2a2b2c)
+	_node(ArenaDecor._flat_mesh(tris), _vcol(0.6))
 	var m := _tex_mat("res://assets/textures/stade_score.png", 0.7)
 	m.emission_enabled = true
 	m.emission_texture = m.albedo_texture
 	m.emission_energy_multiplier = 0.45
 	m.disable_receive_shadows = true
-	_quad(m, 0.0, z - 0.01, 12.6, yt - 6.6, yt - 0.3, PI)
+	_quad(m, 0.0, z - 0.01, 2.0 * W, yb, yb + H, PI)
 	var lm := ArenaDecor.emissive_mat(0xffe2b0, 2.4)
 	_amber.append(lm)
 	var lb := BoxMesh.new()
-	lb.size = Vector3(0.7, 0.05, 0.45)
+	lb.size = Vector3(0.8, 0.05, 0.5)
 	for k in 3:
-		var l := _node(lb, lm)
-		l.position = Vector3(-4.2 + k * 4.2, yt + 0.1, z - 0.45)
+		_node(lb, lm).position = Vector3((k - 1) * 5.6, yb + H + 0.43, z - 0.55)
 
 
 ## Fanions : guirlandes sur les rambardes des deux grandes tribunes (±z), triangles de toile aux couleurs du club,

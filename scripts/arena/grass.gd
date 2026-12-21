@@ -72,7 +72,7 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 	var xl := arena.kind == Arena.STADE_XL
 	var ng := int((30000.0 if xl else 20000.0) * 1.5)
 	if arena.kind == Arena.STADE:
-		ng = 6000      # Stade : l'herbe ne couvre que quelques plaques (même densité au mètre carré, tirage court)
+		ng = 18000     # Stade : l'herbe pousse par plaques et le long de la piste (tirage plus court qu'ailleurs)
 	var nx := ceili(2.0 * AX / CHUNK)
 	var nz := ceili(2.0 * AZ / CHUNK)
 	var all := PackedFloat32Array()

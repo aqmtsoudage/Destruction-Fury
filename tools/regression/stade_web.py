@@ -88,7 +88,7 @@ with sync_playwright() as pp:
     if 'croisement' in views:
         page.keyboard.down('ArrowUp')
         r = sim("""()=>new Promise(res=>{const D=__derby,p=D.player,o=D.cars.find(c=>c!==p);
-          const put=(c,x,z,h,v)=>{c.x=x;c.z=z;c.h=h;c.vx=Math.sin(h)*v;c.vz=Math.cos(h)*v;c.w=0};put(p,-34,-48.5,Math.PI/2,17);put(o,-4,-18,Math.PI,10);
+          const put=(c,x,z,h,v)=>{c.x=x;c.z=z;c.h=h;c.vx=Math.sin(h)*v;c.vz=Math.cos(h)*v;c.w=0;c.y=D.hgt(x,z)+.15;c.vy=0};put(p,-34,-48.5,Math.PI/2,17);put(o,-4,-18,Math.PI,10);
           const t0=D.simT;let dm=1e9,shot=false;const g=()=>{dm=Math.min(dm,Math.hypot(p.x-o.x,p.z-o.z));if((D.simT-t0>1.58||D.state!=='play')&&!shot){shot=true;res({distance_min:+dm.toFixed(1),joueur:[+p.x.toFixed(1),+p.z.toFixed(1)],adversaire:[+o.x.toFixed(1),+o.z.toFixed(1)]});return}requestAnimationFrame(g)};requestAnimationFrame(g)})""")
         page.screenshot(path=f'{prefix}_croisement.png'); print('CAPTURE', f'{prefix}_croisement.png', flush=True)
         page.keyboard.up('ArrowUp')
@@ -96,7 +96,7 @@ with sync_playwright() as pp:
     if 'muret' in views:
         page.keyboard.down('ArrowUp')
         r = sim("""()=>new Promise(res=>{const D=__derby,p=D.player,o=D.cars.filter(c=>c!==p)[1];
-          const put=(c,x,z,h,v)=>{c.x=x;c.z=z;c.h=h;c.vx=Math.sin(h)*v;c.vz=Math.cos(h)*v;c.w=0};put(p,8,26,0,14);put(o,13,25,-.15,14);
+          const put=(c,x,z,h,v)=>{c.x=x;c.z=z;c.h=h;c.vx=Math.sin(h)*v;c.vz=Math.cos(h)*v;c.w=0;c.y=D.hgt(x,z)+.15;c.vy=0};put(p,8,26,0,14);put(o,13,25,-.15,14);
           const t0=D.simT;let hit=null,hy=0;const g=()=>{hy=Math.max(hy,p.y-D.hgt(p.x,p.z));if(hit===null&&D.sdf(p.x,p.z)>-3)hit=D.simT;if((hit!==null&&D.simT-hit>.4)||D.simT-t0>5||D.state!=='play'){res({contact:hit!==null,haut_max:+hy.toFixed(2),pv:+p.hp.toFixed(1)});return}requestAnimationFrame(g)};requestAnimationFrame(g)})""")
         page.keyboard.up('ArrowUp')
         page.screenshot(path=f'{prefix}_muret_04.png'); print('CAPTURE', f'{prefix}_muret_04.png', flush=True)
@@ -107,6 +107,7 @@ with sync_playwright() as pp:
         page.evaluate('__derby.DBG.cam=null')
         ms, mx, p90 = page.evaluate("""n=>new Promise(r=>{let k=0,t0=0,tp=0;const D=[];const f=t=>{if(k===0)t0=t;else D.push(t-tp);tp=t;if(++k>n){D.sort((a,b)=>a-b);r([(t-t0)/n,D[D.length-1],D[D.length*.9|0]]);return}requestAnimationFrame(f)};requestAnimationFrame(f)})""", n_time)
         print(f'TEMPS_IMAGE_MS {ms:.1f} ({n_time} images, SwiftShader, q={q}, nuit={night}, voitures={page.evaluate("__derby.cars.length")}) max {mx:.1f} p90 {p90:.1f}', flush=True)
+        print('DESSIN', page.evaluate("({appels:__derby.renderer.info.render.calls,triangles:__derby.renderer.info.render.triangles,geometries:__derby.renderer.info.memory.geometries,textures:__derby.renderer.info.memory.textures})"), flush=True)
     if 'partie' in views:
         page.keyboard.down('ArrowUp')
         r = sim("""()=>new Promise(res=>{const D=__derby,n=D.cars.length,last=D.cars.map(c=>[c.x,c.z]),st=D.cars.map(()=>0);let hy=0,t0=D.simT,k=0;

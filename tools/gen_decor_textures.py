@@ -25,8 +25,8 @@ Sortie dans assets/textures/ :
     zone_clad.png  Parking : bardage nervuré des hangars (tuilable, salissures en bas)
     stade_score.png  Stade : vieux tableau de score à plaques (repère, au-dessus de la tribune principale)
     stade_bache.png  Stade : bâche du club tendue sur la rambarde de la tribune principale
-    stade_band.png   Stade : bandeau en béton peint au pied des tribunes (vieilles réclames passées, repeint)
-    stade_sect.png   Stade : lettres de tribune peintes au pochoir, à moitié effacées (atlas 4 x 1, transparence)
+    stade_spon.png   Stade : sponsors inventés du muret et du bord de l'étage ; stade_band.png : ceux du pied des tribunes
+    stade_foule.png  Stade : bandes de public (4 rangs), pour les rangs du haut dessinés d'un seul maillage
 Les textures « zone_ » et « stade_ » sont aussi copiées dans docs/tex/ pour le jeu web.
 """
 import math
@@ -359,29 +359,61 @@ def stade():
             ImageDraw.Draw(im).ellipse([x - 6, y - 6, x + 6, y + 6], fill=(150, 150, 140, 255))
     save(im, "stade_bache.png")
     im.convert("RGB").save(web / "stade_bache.png")
-    # Bandeau en béton au pied des tribunes, 2048 x 128 (27 m) : béton gris, deux vieilles réclames passées,
-    # un pan repeint plus clair.
-    im = Image.new("RGBA", (2048, 128), rgba("#7a766e"))
-    fill_rect(im, 620, 0, 380, 128, "#8a867d")
-    fill_rect(im, 60, 16, 480, 96, "#7c4a36")
-    text(im, "GARAGE BRÉCHU", ANTON, 62, "#c9b99a", 300, 64, 440)
-    fill_rect(im, 1180, 18, 560, 92, "#3d4f5c")
-    text(im, "BOUCHERIE DU MARCHÉ", ANTON, 56, "#cdc3a8", 1460, 64, 520)
-    fill_rect(im, 0, 0, 2048, 6, "#5e5a53")
-    im = _wear(im, 13, 1.4)
-    save(im, "stade_band.png")
-    im.convert("RGB").save(web / "stade_band.png")
-    # Lettres de tribune au pochoir, 4 cases de 256 x 256, blanc cassé à moitié effacé (alpha).
-    im = Image.new("RGBA", (1024, 256), (0, 0, 0, 0))
-    rng = np.random.default_rng(14)
-    for i, ch in enumerate("ABCD"):
-        text(im, "TRIBUNE", SANS_BOLD, 34, (222, 216, 200, 235), i * 256 + 128, 40)
-        text(im, ch, ANTON, 170, (222, 216, 200, 235), i * 256 + 128, 150)
-    a = np.asarray(im).astype(np.float32)
-    lo = np.asarray(Image.fromarray((rng.random((20, 68)) * 255).astype(np.uint8)).resize((1024, 256), Image.BICUBIC), np.float32) / 255
-    a[..., 3] *= np.clip(.25 + 1.1 * lo - .35 * rng.random((256, 1024)), 0, 1)
-    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA").save(OUT / "stade_sect.png")
-    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA").save(web / "stade_sect.png")
+    # Sponsors inventés, 2 bandes de 2048 x 128 (4 panneaux 4:1 chacune, tuilables) : muret et étage, puis tribunes.
+    A = [("#1c1510", "#ff6a13", "DESTRUCTION FURY !"), ("#c9b99a", "#2a2018", "PNEUS GÉGÉ"),
+         ("#27506e", "#f3ead8", "RADIO CAMBOUIS 101.7"), ("#8a2f22", "#f3ead8", "CARROSSERIE TAMPONNE")]
+    B = [("#c8861f", "#1a120a", "CASSE AUTO DU PONT"), ("#f0e6cf", "#8a2f22", "FRITERIE CHEZ MOMO"),
+         ("#2f5a3e", "#f3ead8", "GARAGE BRÉCHU"), ("#1f2a38", "#e6c04a", "DÉPANNAGE RORO 24 H/24")]
+    for name, L, sd in (("stade_spon.png", A, 13), ("stade_band.png", B, 15)):
+        im = Image.new("RGBA", (2048, 128), (0, 0, 0, 255))
+        for i, (bg, fg, s) in enumerate(L):
+            fill_rect(im, i * 512, 0, 512, 128, bg)
+            fill_rect(im, i * 512, 0, 512, 5, fg, .5)
+            fill_rect(im, i * 512, 123, 512, 5, fg, .5)
+            text(im, s, ANTON, 76, fg, i * 512 + 256, 66, 468)
+        im = _wear(im, sd, .8)
+        save(im, name)
+        im.convert("RGB").save(web / name)
+    foule(web)
+
+
+def foule(web):
+    """Stade : bandes de public, 1024 x 256 : 4 rangs différents de 14 m sur 0,9 m (sièges, spectateurs assis de
+    l'atlas crowd.png, un escalier au milieu). Un seul maillage dessine tous les rangs du haut des tribunes."""
+    rng = np.random.default_rng(45)
+    at = np.asarray(Image.open(OUT / "crowd.png").convert("RGBA").resize((188, 160), Image.LANCZOS)).astype(np.float32) / 255
+    out = np.zeros((256, 1024, 3), np.float32)
+    TI = [(192, 57, 43), (46, 94, 140), (224, 177, 43), (222, 218, 208), (63, 122, 58), (122, 74, 42), (34, 34, 34), (255, 106, 19), (107, 91, 149), (31, 143, 138)]
+    SK = [(241, 201, 165), (224, 172, 126), (141, 85, 36), (92, 58, 33)]
+    for r in range(4):
+        row = np.zeros((64, 1024, 3), np.float32) + np.array([52, 49, 46], np.float32)
+        row[52:] = (40, 44, 54)
+        for k in range(26):                         # sièges, deux blocs de couleur de part et d'autre de l'escalier
+            x = int(4 + k * 39.4)
+            c = np.array((38, 78, 136) if k < 13 else (128, 138, 150), np.float32) * rng.uniform(.8, 1.05)
+            row[30:58, x:x + 32] = c
+            row[30:33, x:x + 32] = c * 1.25
+        for k in range(26):
+            if rng.random() < .14:
+                continue
+            x = int(4 + k * 39.4 + rng.integers(-4, 5)) - 7
+            v = int(rng.integers(4))
+            s = at[80:144, v * 47:v * 47 + 47]
+            sk = np.clip((s[..., 2] - .7) / .2, 0, 1)[..., None]
+            hr = np.clip((s[..., 2] - .3) / .15, 0, 1)[..., None] - sk
+            col = np.array([40, 46, 60], np.float32) * (1 - s[..., 1:2]) + np.array(TI[rng.integers(10)], np.float32) * s[..., 1:2]
+            col = col * (1 - sk) + np.array(SK[rng.integers(4)], np.float32) * sk
+            col = col * (1 - np.clip(hr, 0, 1)) + np.array([44, 34, 26], np.float32) * np.clip(hr, 0, 1)
+            col *= .45 + .75 * s[..., 0:1]
+            a = (s[..., 3:4] > .5).astype(np.float32)
+            x0, x1 = max(0, x), min(1024, x + 47)
+            row[:, x0:x1] = row[:, x0:x1] * (1 - a[:, x0 - x:x1 - x]) + col[:, x0 - x:x1 - x] * a[:, x0 - x:x1 - x]
+        row[:, 464:560] = (74, 71, 66)             # escalier : béton, nez de marche jaune
+        row[30:33, 464:560] = (170, 140, 40)
+        out[r * 64:r * 64 + 64] = row
+    im = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB")
+    im.save(OUT / "stade_foule.png")
+    im.save(web / "stade_foule.png")
 
 
 if __name__ == "__main__":

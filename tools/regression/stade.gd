@@ -139,6 +139,7 @@ func run() -> void:
 		var ms := (Time.get_ticks_usec() - t0) / 1000.0 / n_time
 		dts.sort()
 		print("TEMPS_IMAGE_MS %.1f (%d images, llvmpipe, q=%d nuit=%s) max %.1f p90 %.1f" % [ms, n_time, quality, night, dts[-1], dts[int(dts.size() * 0.9)]])
+		print("DESSIN appels=%d primitives=%d objets=%d memoire_video_Mo=%.0f" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
 	unload_current_scene()
 	await process_frame
 	await process_frame

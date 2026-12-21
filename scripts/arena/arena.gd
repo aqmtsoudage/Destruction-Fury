@@ -275,7 +275,7 @@ func bank_band(x: float, z: float) -> float:
 	if kind != STADE and kind != STADE_XL:
 		return 0.0
 	var R := data.corner_r
-	var W := lerpf(11.0, 7.5, smoothstep(-6.0, 0.0, absf(x) - (data.half_x - R)) * smoothstep(-6.0, 0.0, absf(z) - (data.half_z - R)))
+	var W := lerpf(16.0 if kind == STADE else 11.0, 16.0 if kind == STADE else 7.5, smoothstep(-6.0, 0.0, absf(x) - (data.half_x - R)) * smoothstep(-6.0, 0.0, absf(z) - (data.half_z - R)))
 	return smoothstep(-W - 1.6, -W - 1.0, sdf(x, z))
 
 

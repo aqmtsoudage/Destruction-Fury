@@ -43,6 +43,11 @@ var RF := 19.6
 var RD := -10.2
 ## Niveau du sol autour de l'arène : plus bas au Skatepark pour ne pas recouvrir les cuvettes.
 var OY := 0.0
+var D1 := 21.4              # fond et dernier rang de l'étage du bas (= DB et HB sans deuxième étage)
+var H1 := 13.9
+var U0 := 0.0               # Stade : bord et premier rang du deuxième étage
+var HU := 0.0
+var ND := 13                # rangs détaillés (sièges et spectateurs un par un) ; au Stade, les autres sont des bandes de public
 
 var _rings := {}
 ## Zones occupées au sol (parkings, maisons) : [x, z, demi-largeur x, demi-largeur z].
@@ -138,10 +143,22 @@ func _init(p_arena: Arena) -> void:
 	HB = H0 + (NT - 1) * TR
 	RB = HB + 4.6
 	RF = RB + 1.1
-	RD = -36.0 if kind == Arena.SKATEPARK else -10.2
+	D1 = DB
+	H1 = HB
+	if kind == Arena.STADE:
+		# Deuxième étage : 14 rangs plus raides (39°) en léger surplomb des derniers rangs du bas, toit au-dessus de lui.
+		# NT, TD et TR restent ceux de l'étage du bas ; DB et HB deviennent le fond et le haut de l'étage.
+		U0 = D1 - 2.0
+		HU = H1 + 3.6
+		DB = U0 + StadeDecor.UN * StadeDecor.UD
+		HB = HU + (StadeDecor.UN - 1) * StadeDecor.UR
+		RB = HB + 4.6
+		RF = RB + 1.1
+	RD = -36.0 if kind == Arena.SKATEPARK else (6.0 if kind == Arena.STADE else -10.2)
 	OY = -5.0 if kind == Arena.SKATEPARK else 0.0
 	VT0 = NT / 2 - 2
 	_st = kind == Arena.STADE
+	ND = StadeDecor.NL if _st else NT
 
 
 func _ready() -> void:
@@ -641,7 +658,7 @@ func _build_stands() -> void:
 	sweep([[[0.75, BANK + 0.015], [D0, BANK + 0.015]]], sm(0x4d473f, 0.95), 4.0)
 	sweep([[[D0, 0.0], [D0, BANK]]], sm(0x5a544c, 0.9), 4.0)
 	var ads := std()
-	# Stade : bandeau de béton aux vieilles réclames passées (pas de mur de publicités qui défile).
+	# Stade : sponsors inventés, usés, fixes (pas de bandeau qui défile).
 	ads.albedo_texture = load("res://assets/textures/stade_band.png") if _st else preload("res://assets/textures/ads.png")
 	ads.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ads.roughness = 0.7
@@ -662,11 +679,10 @@ func _build_stands() -> void:
 			rs.append([[dd + TD, h], [dd + TD, h + TR]])
 	if _st:
 		# Stade : le haut des tribunes tombe dans l'ombre (sous le toit, hors des projecteurs) : rangs du haut plus sombres.
-		var k := 5
-		sweep(tr.slice(0, k), sm(0x323845, 0.85), 4.0, true)
-		sweep(tr.slice(k), sm(0x14161c, 0.95), 4.0, true)
-		sweep(rs.slice(0, k), sm(0x5e5852, 0.9), 4.0, true)
-		sweep(rs.slice(k), sm(0x1f1d1b, 0.95), 4.0, true)
+		# Au-delà des rangs détaillés, les contremarches sont les bandes de public de StadeDecor._build_tiers.
+		sweep(tr.slice(0, 5), sm(0x323845, 0.85), 4.0)
+		sweep(tr.slice(5), sm(0x14161c, 0.95), 4.0)
+		sweep(rs.slice(0, ND), sm(0x4a4540, 0.9), 4.0)
 	else:
 		sweep(tr, sm(0x323845, 0.85), 4.0, true)
 		sweep(rs, sm(0x3c3935 if cn else 0x5e5852, 0.9), 4.0, true)    # variante nocturne : contremarches moins claires sous la lune
@@ -770,7 +786,7 @@ func _build_stairs() -> void:
 	for a in _aisles:
 		var p := _aisle_pt(r, a)
 		var vom: bool = a[2]
-		for t in NT:
+		for t in ND:
 			if vom and (t == VT0 + 1 or t == VT0 + 2):
 				continue
 			var dn := t * TD
@@ -835,7 +851,7 @@ func _build_seats() -> void:
 	var c1 := srgb(pal[1])
 	var xf: Array[Transform3D] = []
 	var cols: Array[Color] = []
-	for t in NT:
+	for t in ND:
 		var r := ring(D0 + t * TD + 1.02)
 		var h := H0 + t * TR
 		var tot: float = r[r.size() - 1][4]
@@ -1271,7 +1287,7 @@ func _build_crowd() -> void:
 	var spacing := 1.4 if (AS > 1.0 and not hq) else 1.0
 	var ncr := 26000 if AS > 1.0 else 12500
 	var ci := 0
-	for t in NT:
+	for t in ND:
 		var dd := D0 + t * TD + TD * 0.5
 		var h := H0 + t * TR
 		var r := ring(dd)
@@ -1375,7 +1391,7 @@ func _build_lights() -> void:
 	var CX := AX - AR
 	var CZ := AZ - AR
 	var R := AR + DB + 5.0
-	var k := 1.35 if AS > 1.0 else 1.0
+	var k := 1.35 if AS > 1.0 else (1.45 if _st else 1.0)      # Stade : tours plus hautes que le toit du deuxième étage
 	var pole_m := no_recv(mat(0x5a5a58, 0.6, 0.6, false))
 	var lamp_m := no_recv(emissive_mat(0xffb86a if kind == Arena.PARKING else 0xfff0c8, 2.0))   # Parking : sodium ambré
 	_lamp_mats.append(lamp_m)
