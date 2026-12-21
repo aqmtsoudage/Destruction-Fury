@@ -58,6 +58,10 @@ Arènes du jeu (tools/gen_arenas.py) : Stade, Clairière, Skatepark, Dôme, Cass
 
 [Ouvrir les consignes complètes](prompts/rendu-vehicule.md).
 
+## Module Peintures des carrosseries
+
+[Ouvrir les consignes complètes](prompts/peintures-vehicule.md).
+
 ## Module Modélisation d'un véhicule (copie d'un modèle réel)
 
 [Ouvrir les consignes complètes](prompts/modelisation-vehicule.md) ; [références des véhicules](prompts/references-vehicules.md).
