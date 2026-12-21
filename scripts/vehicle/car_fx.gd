@@ -20,6 +20,7 @@ var _exh := Vector3.ZERO                # sortie d'échappement (repère du véh
 var _has_exh := false
 var _hq := false
 var _dome := false
+var _dawn := false             # Clairière à l'aube : poussière sèche derrière les voitures
 var _L := 4.5
 var _W := 1.9
 
@@ -37,6 +38,7 @@ func _init(p_car: Car) -> void:
 		_exh = Vector3(e[0], e[1], e[2])
 		_has_exh = true
 	_dome = car.arena != null and car.arena.is_dirt()
+	_dawn = car.arena != null and car.arena.kind == Arena.CLAIRIERE and not Weather.night
 
 
 func _physics_process(dt: float) -> void:
@@ -117,6 +119,13 @@ func _physics_process(dt: float) -> void:
 		fx.smoke.emit(Vector3(dp.x, gy + 0.3, dp.z),
 			Vector3(v.x * 0.3 + randf_range(-0.6, 0.6), randf_range(0.3, 1.0), v.z * 0.3 + randf_range(-0.6, 0.6)),
 			randf_range(1.2, 2.0), randf_range(0.6, 0.9), 2.2, Color(0.62, 0.52, 0.38, 0.22), -0.05)
+	# Clairière à l'aube : poussière sèche soulevée brièvement, chaude dans la lumière rasante ;
+	# légère et vite retombée, elle ne cache ni le virage suivant ni l'adversaire.
+	elif _dawn and not air and spd > 9.0 and randf() < dt * spd * (0.22 if _hq else 0.12):
+		var dp := xf * Vector3(randf_range(-0.5, 0.5) * _W, 0.0, -_L * 0.5)
+		fx.smoke.emit(Vector3(dp.x, gy + 0.25, dp.z),
+			Vector3(v.x * 0.25 + randf_range(-0.5, 0.5), randf_range(0.3, 0.8), v.z * 0.25 + randf_range(-0.5, 0.5)),
+			randf_range(0.8, 1.3), randf_range(0.45, 0.7), 1.8, Color(0.74, 0.6, 0.42, 0.16), -0.05)
 
 	# Jantes à nu : elles raclent le sol (beaucoup plus sur le goudron).
 	if spd > 3.0 and not air:

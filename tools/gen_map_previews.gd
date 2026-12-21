@@ -1,0 +1,81 @@
+extends SceneTree
+## Aperçus des arènes de l'écran Jouer (assets/ui/maps/<arène>.webp, 480 x 300) : chaque arène est
+## chargée comme au menu (décor, ciel, match d'IA), puis photographiée en vue aérienne.
+## Usage (à la racine du projet, après un premier import) :
+##   godot --rendering-driver opengl3 --path . -s tools/gen_map_previews.gd [-- dome skatepark…]
+## (sans liste : toutes les arènes)
+## Sans écran : xvfb-run -a godot --rendering-driver opengl3 --path . -s tools/gen_map_previews.gd
+
+const OUT := "res://assets/ui/maps/"
+## Angle de la vue aérienne autour de chaque arène (rad) et taille de l'image.
+const ORBIT := 0.75
+const SIZE := Vector2i(480, 300)
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	DisplayServer.window_set_size(Vector2i(1280, 800))
+	root.size = Vector2i(1280, 800)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	# Classes chargées ici (et non nommées dans le script) : les autoloads n'existent pas encore à la compilation.
+	var sg: GDScript = load("res://scripts/core/save_game.gd")
+	var ar: GDScript = load("res://scripts/arena/arena.gd")
+	var qu: GDScript = load("res://scripts/core/quality.gd")
+	sg.call("load_game")
+	var data: Dictionary = sg.get("data")
+	# Low avec ombres, décors et public (sans rien enregistrer) : rendu logiciel supportable.
+	var q: Dictionary = qu.call("preset", 0)
+	q.merge({"res": 100, "sh": 2, "cr": 70, "dc": 100, "tx": 1, "lod": 0}, true)
+	data["quality"] = q
+	var prefs: Dictionary = data["prefs"]
+	prefs["night"] = false
+	prefs["weather"] = "clear"
+	var profile: Dictionary = data["profile"]
+	if profile["name"] == "":
+		profile["name"] = "Aperçu"
+	var files: Array = ar.get("FILES")
+	var only := OS.get_cmdline_user_args()
+	# Vue aérienne : toits et plafonds (Dôme, Skatepark) presque effacés, comme en jeu.
+	qu.set("far", true)
+	for kind in ar.get("KINDS"):
+		if not only.is_empty() and not only.has(String(files[kind])):
+			continue
+		prefs["arena"] = kind
+		change_scene_to_file("res://scenes/main.tscn")
+		var t0 := Time.get_ticks_msec()
+		while current_scene == null or current_scene.get("menu") == null or not (current_scene.get("menu") as Node).is_inside_tree():
+			await process_frame
+			if Time.get_ticks_msec() - t0 > 300000:
+				push_error("arène %d : délai dépassé" % kind)
+				quit(1)
+				return
+		for i in 40:
+			await process_frame
+		var main: Node = current_scene
+		(main.get("menu") as CanvasItem).visible = false
+		main.set_process(false)
+		qu.set("far", true)
+		var cam: Camera3D = main.get("_mcam")
+		var s := 1.6 if kind == 4 else 1.0
+		cam.fov = 55.0
+		cam.global_position = Vector3(sin(ORBIT) * 74.0 * s, 42.0 * s, cos(ORBIT) * 58.0 * s)
+		cam.look_at(Vector3(0, -5.0, 0), Vector3.UP)
+		if kind == 7:
+			# City : depuis le boulevard, vers la place au soleil et le cinéma (la vue d'orbite ne montre que des toits).
+			cam.global_position = Vector3(-47.0, 31.0, 2.5)
+			cam.look_at(Vector3(12.0, 2.0, 0.0), Vector3.UP)
+		for i in 20:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var img := root.get_texture().get_image()
+		# Recadrage au format 16:10 puis réduction.
+		var h := int(img.get_width() * SIZE.y / float(SIZE.x))
+		img = img.get_region(Rect2i(0, (img.get_height() - h) / 2, img.get_width(), h))
+		img.resize(SIZE.x, SIZE.y, Image.INTERPOLATE_LANCZOS)
+		var path: String = OUT + String(files[kind]) + ".webp"
+		img.save_webp(ProjectSettings.globalize_path(path), true, 0.82)
+		print("aperçu ", path)
+	quit(0)

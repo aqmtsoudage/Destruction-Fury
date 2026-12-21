@@ -1,60 +1,95 @@
 class_name MainMenu
 extends Control
-## Menus du jeu, repris du jeu web (#menu) : accueil, Jouer, Garage (peinture, décorations,
-## équipements, skins et boutique), Pilote, Multijoueur, Paramètres. Colonne de 780 px à
-## gauche sur un dégradé sombre ; derrière, l'arène montre un match d'IA (ou le véhicule
-## du joueur au garage), voir main.gd. Tous les choix sont enregistrés (SaveGame).
-## Raccourci : Entrée = Jouer / lancer le match (si aucun bouton n'a le focus).
+## Menus du jeu : accueil, Jouer en trois étapes (arène avec aperçus, véhicule, départ),
+## Garage (peinture, déco, équipements, skins et boutique, un onglet à la fois), Pilote,
+## Multijoueur, Paramètres. Charte du jeu web (UiTheme) : brun sombre, crème, un seul orange,
+## Anton et Barlow Condensed.
+## Mise en page : paysage (panneau sur le côté) ou portrait (empilé), recalculée à chaque
+## changement de taille ; ce qui ne tient pas défile à l'intérieur de son cadre, rien ne sort
+## de l'écran. Sur les écrans Véhicule, Départ et Garage, une zone vide (« scène », stage_rect)
+## laisse voir le vrai véhicule 3D, que la caméra du menu cadre dedans (main.gd).
+## Tous les choix sont enregistrés (SaveGame).
+## Raccourcis : Entrée = étape suivante / lancer le match, Échap = retour.
 
 signal start
-signal showroom_changed       # mode ou véhicule du garage changé : le décor du menu est refait
+signal showroom_changed       # mode, véhicule ou passage par une scène de véhicule : le décor du menu est refait
 signal quit_game
 signal quality_changed        # réglage graphique appliqué tout de suite
 signal weather_changed        # météo choisie dans les paramètres
 signal night_changed          # jour / nuit : l'arène est rechargée
-signal reload_with(title: String, sub: String)   # rechargement avec écran de chargement (arène, matériaux)
+signal reload_with(title: String, sub: String, arena_preview: bool)   # rechargement avec écran de chargement (arène, matériaux)
 
 const MODES := [["classic", "Classique", "Véhicules d'origine, bandes de course"],
 	["fury", "Fury", "Pointes, béliers et lance-flammes"],
 	["nawak", "Nawak", "Bonus : foudre, bouclier, missiles, TNT…"]]
 const DIFFS := [["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]]
-## Onglets et cartes de l'écran Jouer (CATS du jeu web, dans son ordre).
-const CATS := [["x4", "4x4", ["x4", "jp", "pk", "rd", "ml", "mk"]], ["car", "Voitures", ["rc", "sd", "ht", "wg", "mv", "sp"]],
-	["suv", "SUV", ["cy", "rv", "tg", "x3", "rr", "dt"]], ["truck", "Camions", ["tr", "dp", "bs", "tw", "ct", "mx"]]]
-## Choix de météo des paramètres (#wxSel du jeu web).
-## Véhicules du garage, dans l'ordre de TYPES du jeu web.
-const GARAGE := ["x4", "jp", "rd", "pk", "rc", "sd", "ht", "wg", "tr", "dp", "tw", "bs", "mv", "ml", "ct", "sp", "mk", "mx", "cy", "rv", "tg", "x3", "rr", "dt"]
+## Onglets et cartes des véhicules (CATS du jeu web, dans son ordre).
+const CATS := [["x4", "4x4", ["x4", "jp", "pk", "rd", "ml", "mk", "rm", "ji"]], ["car", "Voitures", ["rc", "sd", "ht", "wg", "mv", "sp", "mu", "cp", "gt"]],
+	["suv", "SUV", ["cy", "rv", "tg", "x3", "rr", "dt", "my", "ra"]], ["truck", "Camions", ["tr", "dp", "bs", "tw", "ct", "mx"]],
+	["classic", "Classics", ["g1", "p9"]]]
+## Choix de météo (#wxSel du jeu web).
 const WX := [["auto", "Évolutive"], ["clear", "Soleil"], ["rain", "Pluie"], ["storm", "Orage"], ["fog", "Brouillard"]]
+## Arènes de l'écran Jouer : description, sol, taille (index = numéro d'arène, voir Arena).
+const MAP_INFO := {
+	0: ["Piste de bitume autour d'une pelouse défoncée, tribunes pleines et écran géant.", "Bitume et herbe", "Grande"],
+	1: ["Piste ronde en pleine forêt, plaques d'herbe glissantes au milieu du bitume.", "Bitume et herbe", "Moyenne"],
+	2: ["Béton, bowls et rampes : ça décolle.", "Béton", "Grande"],
+	3: ["Arène couverte, sable profond sous les projecteurs.", "Sable", "Compacte"],
+	5: ["Terre battue semée d'épaves.", "Terre", "Compacte"],
+	6: ["Bitume, places marquées et abris à percuter.", "Bitume", "Moyenne"],
+	7: ["Une place pavée en ville, cernée de rues et de façades.", "Pavés", "Compacte"],
+	8: ["Maïs haut, boue, une mare et une grange.", "Terre et boue", "Immense"],
+}
 const TIP := "Bottes de paille et plots de chantier se percutent. Gauche : glisse le pouce pour braquer. " \
 	+ "Droite : gaz, frein (maintenu à l'arrêt = marche arrière), frein à main. Un contact obligatoire toutes les 60 s. " \
 	+ "Les zones goudronnées accrochent mieux, les bosses font décoller. Propulsion : l'arrière décroche et les chocs " \
 	+ "arrière coupent la puissance. Traction : sous-vire et craint les chocs avant. 4x4 : meilleure motricité, pertes " \
 	+ "réparties. Clavier : flèches ou ZQSD, Espace frein à main, C vue (dont l'intérieur), Échap pause, Entrée pour " \
-	+ "lancer. Paysage conseillé."
+	+ "lancer."
+const GOLD := Color("ffd27a")       # prix, points
+const OWNED := Color("8fd17a")      # objet déjà acheté
+const ICONS := {"spoiler": "▲", "scoop": "◆", "skirts": "▬", "splitter": "◣", "lightbar": "✦", "goldrims": "◎",
+	"pipes": "≡", "studs": "✹", "roofspikes": "▲", "plates": "▦", "skull": "☠", "blueflame": "🔥"}
 
 ## Écran affiché à l'ouverture (« garage » depuis l'écran de résultats, « set » après un rechargement…).
 static var start_screen := "home"
 
 var screen := "home"
 var _ql := 0                # niveau de matériaux chargé (QL du jeu web) : « Appliquer ↻ » s'il change
-var _scroll: ScrollContainer
-var _col: VBoxContainer     # .mw : colonne de 780 px au plus
-var _content: VBoxContainer
-var _h1: Shout
-var _prof_name: Label
-var _prof_pts: Label
-var _helmet: Helmet
+var _arena_loaded := 0      # arène chargée derrière le menu
+var _from := ""             # garage ouvert depuis Véhicule ou Départ : « Valider » y ramène
+var _gtab := "paint"        # onglet du garage
+var _stab := "gfx"          # onglet des paramètres
 var _cat := ""
 var _pending := {}          # achat en attente : id, nom, prix, action
+var _shade: TextureRect
+var _page: VBoxContainer
+var _head: HFlowContainer
+var _body: Control
+var _stage: Control         # zone où se voit le véhicule 3D (null : match d'IA en fond)
+var _scrolls: Array[ScrollContainer] = []
+var _modal: Control
+var _render_queued := false
+var _laid := Vector2.ZERO   # taille pour laquelle l'écran a été construit
+# Mise en page en cours (voir _layout).
+var _w := 1280.0
+var _h := 720.0
+var _land := true           # paysage
+var _short := false         # peu de hauteur (téléphone en paysage)
+var _pad := 20.0
+var _cw := 780.0            # largeur utile du contenu
 var _pilot_col := 0
 var _pilot_edit: LineEdit
 var _hel: HFlowContainer
 var _pilot_msg: Label
+var _ip_edit: LineEdit
 var _q_preset_btns: Array[Button] = []
 var _q_sliders := {}
 var _q_values := {}
 var _q_note: Label
 var _q_apply: Button
+var _thumbs := {}
+var _optw := 780.0          # largeur du cadre des réglages (_opt : libellé à côté ou dessus)
 
 
 func _init() -> void:
@@ -62,123 +97,80 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ql = Quality.level()
-	# Fond : linear-gradient(90deg, rgba(18,13,9,.95), rgba(18,13,9,.8) 55%, rgba(18,13,9,.42)).
-	var shade := TextureRect.new()
-	var g := GradientTexture2D.new()
-	var gr := Gradient.new()
-	var c0 := Color8(18, 13, 9)
-	gr.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
-	gr.colors = PackedColorArray([Color(c0, 0.95), Color(c0, 0.8), Color(c0, 0.42)])
-	g.gradient = gr
-	g.width = 256
-	g.height = 4
-	g.fill_to = Vector2(1, 0)
-	shade.texture = g
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(shade)
-
-	_scroll = ScrollContainer.new()
-	_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_scroll.offset_left = 16
-	_scroll.offset_right = -16
-	_scroll.offset_top = 14
-	_scroll.offset_bottom = -14
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(_scroll)
-	# min-height:100% + justify-content:center : la colonne est centrée en hauteur.
-	var outer := VBoxContainer.new()
-	outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	outer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	outer.alignment = BoxContainer.ALIGNMENT_CENTER
-	_scroll.add_child(outer)
-	_col = VBoxContainer.new()
-	_col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_col.add_theme_constant_override("separation", 12)
-	outer.add_child(_col)
-
-	# En-tête : titre et bouton du pilote.
-	# (flex-wrap : le bouton du pilote passe sous le titre sur un écran étroit)
-	var head := HFlowContainer.new()
-	head.add_theme_constant_override("h_separation", 14)
-	head.add_theme_constant_override("v_separation", 8)
-	_h1 = Shout.make("", 52, UiTheme.INK, [[Vector2(3, 3), UiTheme.ORG], [Vector2(6, 6), Color(0, 0, 0, 0.6)]], UiTheme.anton_lh(52))
-	_h1.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(_h1)
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(sp)
-	var prof := _tap(Color(0, 0, 0, 0.53), Color(0, 0, 0, 0.53), UiTheme.LINE, 1.5, 23, Vector4(8, 4, 16, 4))
-	prof.custom_minimum_size = Vector2(0, 46)
-	prof.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	prof.pressed.connect(func() -> void: go("pilot"))
-	var ph := HBoxContainer.new()
-	ph.add_theme_constant_override("separation", 8)
-	_helmet = Helmet.new()
-	ph.add_child(_helmet)
-	_prof_name = UiTheme.label("", 17, UiTheme.INK, UiTheme.barlow_bold())
-	ph.add_child(_prof_name)
-	_prof_pts = UiTheme.label("", 17, UiTheme.ORG, UiTheme.barlow_bold())
-	ph.add_child(_prof_pts)
-	for c in ph.get_children():
-		(c as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	prof.add_child(_ignore(ph))
-	head.add_child(prof)
-	_col.add_child(head)
-
-	_content = VBoxContainer.new()
-	_content.add_theme_constant_override("separation", 12)
-	_col.add_child(_content)
+	_shade = TextureRect.new()
+	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_shade.stretch_mode = TextureRect.STRETCH_SCALE
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_shade)
+	_page = VBoxContainer.new()
+	_page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_page.add_theme_constant_override("separation", 12)
+	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_page)
+	_head = HFlowContainer.new()
+	_head.add_theme_constant_override("h_separation", 12)
+	_head.add_theme_constant_override("v_separation", 8)
+	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_page.add_child(_head)
+	_body = Control.new()
+	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_page.add_child(_body)
 	resized.connect(_fit)
 
 
 func _ready() -> void:
 	SaveGame.load_game()
-	_cat = VehicleTypes.TYPES[vehicle()]["cat"]
+	_cat = _catalogue(vehicle())
+	_arena_loaded = Arena.valid(int(SaveGame.pref("arena")))
 	Net.lobby_changed.connect(func() -> void:
 		if screen == "mp":
 			render())
 	Controls.music_toggled.connect(func() -> void:
 		if screen == "set":
 			render())
-	_fit()
 	var sc := start_screen
 	start_screen = "home"
 	go(sc)
 
 
-## Largeur de l'écran en pixels « CSS » (celle des requêtes @media du jeu web).
-func _vw() -> float:
-	return size.x if size.x > 0.0 else get_viewport_rect().size.x
-
-
-## Largeur de la colonne : 780 px au plus (.mw).
+## Taille de l'écran changée (rotation du téléphone, fenêtre) : l'écran est reconstruit.
 func _fit() -> void:
-	var w := size.x if size.x > 0.0 else get_viewport_rect().size.x
-	var nr := w < 400.0
-	if nr != UiTheme.narrow:
-		UiTheme.narrow = nr
-		if _content.get_child_count() > 0:
-			render.call_deferred()
-	# h1 : font clamp(34px, 6vw, 52px)
-	var fs := clampi(int(w * 0.06), 34, 52)
-	if _h1.font_size != fs:
-		_h1.font_size = fs
-		_h1.font = UiTheme.anton_lh(fs)
-		_h1.update_minimum_size()
-		_h1.queue_redraw()
-	var cw := minf(780.0, maxf(w - 32.0, 280.0))
-	if absf(cw - _col.custom_minimum_size.x) < 1.0:
+	if size.distance_to(_laid) < 1.0 or _render_queued:
 		return
-	_col.custom_minimum_size.x = cw
-	if _content.get_child_count() > 0:
-		render.call_deferred()
+	_render_queued = true
+	render.call_deferred()
+
+
+## Mise en page selon la taille (pixels « CSS » dans le navigateur).
+func _layout() -> void:
+	var s := size if size.x > 0.0 else get_viewport_rect().size
+	_w = s.x
+	_h = s.y
+	_laid = s
+	_land = _w > _h * 1.1
+	_short = _h < 520.0
+	UiTheme.narrow = _w < 400.0
+	_pad = 12.0 if (_w < 600.0 or _short) else 22.0
+	_page.offset_left = _pad
+	_page.offset_right = -_pad
+	_page.offset_top = 10.0 if _short else _pad
+	_page.offset_bottom = -(10.0 if _short else _pad)
+	_page.add_theme_constant_override("separation", 8 if _short else 14)
+	_cw = _w - _pad * 2.0
 
 
 func mode() -> String:
 	return SaveGame.pref("mode")
+
+
+## Le catalogue est indépendant du gabarit physique (cat).
+func _catalogue(id: String) -> String:
+	for c in CATS:
+		if id in c[2]:
+			return c[0]
+	return CATS[0][0]
 
 
 func vehicle() -> String:
@@ -194,74 +186,95 @@ static func max_opponents() -> int:
 	return 11
 
 
+## Écrans où le véhicule du joueur est montré en 3D (au lieu du match d'IA).
+func shows_car() -> bool:
+	return screen in ["veh", "ready", "garage"]
+
+
+## Zone de l'écran (unités d'interface) où la caméra du menu cadre le véhicule ; vide sinon.
+func stage_rect() -> Rect2:
+	if _stage == null or not is_instance_valid(_stage) or not _stage.is_visible_in_tree():
+		return Rect2()
+	var r := _stage.get_global_rect()
+	return r if r.size.x > 40.0 and r.size.y > 40.0 else Rect2()
+
+
 ## Change d'écran (et redessine).
 func go(sc: String) -> void:
 	if SaveGame.profile()["name"] == "":
 		sc = "pilot"           # premier lancement : créer son pilote d'abord
-	var was_garage := screen == "garage"
+	var had_car := shows_car()
+	if sc == "garage" and screen not in ["veh", "ready", "garage"]:
+		_from = ""
 	screen = sc
 	_pending = {}
 	if sc == "mp":
 		Net.send_info()          # véhicule ou garage peut-être changé depuis
-	_scroll.scroll_vertical = 0       # nouvel écran : en haut (avant render(), qui garde le défilement en cours)
-	_td_pos = 0.0
+	_td = -1
 	_fling = 0.0
 	render()
-	if was_garage != (sc == "garage"):
+	if had_car != shows_car():
 		showroom_changed.emit()
 
 
+## Retour : étape précédente de Jouer, écran d'où vient le garage, sinon l'accueil.
+func back() -> void:
+	match screen:
+		"veh": go("play")
+		"ready": go("veh")
+		"garage": go(_from if _from != "" else "home")
+		_: go("home")
+
+
 func render() -> void:
-	var keep := _scroll.scroll_vertical
-	for c in _content.get_children():
-		_content.remove_child(c)
+	_render_queued = false
+	_layout()
+	_optw = _cw - 60.0
+	_scrolls.clear()
+	_stage = null
+	for c in _head.get_children() + _body.get_children():
+		c.get_parent().remove_child(c)
 		c.queue_free()
-	_update_head()
+	if _modal:
+		_modal.queue_free()
+		_modal = null
+	_set_shade()
+	_head.visible = screen != "home"
 	match screen:
 		"home": _home()
 		"play": _play()
+		"veh": _veh()
+		"ready": _ready_scr()
 		"garage": _garage()
 		"pilot": _pilot()
 		"set": _settings()
 		"mp": _mp()
-	_restore_scroll.call_deferred(keep)
 
 
-func _restore_scroll(v: int) -> void:
-	_scroll.scroll_vertical = v
-
-
-## Titre (FURY à la couleur du mode) et bouton du pilote.
-func _update_head() -> void:
-	var mc := mode_color(mode())
-	var sh: Array = [[Vector2(3, 3), UiTheme.ORG], [Vector2(6, 6), Color(0, 0, 0, 0.6)]]
-	_h1.parts = [["DESTRUCTION ", UiTheme.INK, sh], ["FURY", mc, [[Vector2(3, 3), Color.BLACK]]], [" !", UiTheme.INK, sh]]
-	_h1.text = "DESTRUCTION FURY !"
-	_h1.queue_redraw()
-	var p := SaveGame.profile()
-	_prof_name.text = p["name"] if p["name"] != "" else "Crée ton pilote"
-	_prof_pts.text = "★ %d" % int(p["pts"])
-	_helmet.color = Shop.color(int(p["helmet"]))
-	_helmet.queue_redraw()
-
-
-## Barre de titre d'un écran : « ‹ Menu », titre, et à droite un texte (points au garage).
-func _bar(title: String, right := "") -> void:
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 12)
-	if SaveGame.profile()["name"] != "":
-		h.add_child(UiTheme.back("‹ Menu", func() -> void: go("home")))
-	var t := UiTheme.label(title, 30, UiTheme.INK, UiTheme.anton_lh(30))
-	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	h.add_child(t)
-	if right != "":
-		var sp := Control.new()
-		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(sp)
-		var r := UiTheme.label(right, 19, UiTheme.ORG, UiTheme.barlow_bold())
-		r.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		h.add_child(r)
-	_content.add_child(h)
+## Fond : dégradé de gauche à droite à l'accueil (l'arène reste visible à droite), voile sombre
+## uniforme ailleurs ; rien devant le véhicule 3D (ses panneaux ont leur propre fond).
+func _set_shade() -> void:
+	var c0 := Color8(18, 13, 9)
+	var gr := Gradient.new()
+	var g := GradientTexture2D.new()
+	g.width = 256
+	g.height = 4
+	if shows_car():
+		gr.offsets = PackedFloat32Array([0.0, 1.0])
+		gr.colors = PackedColorArray([Color(c0, 0.5), Color(c0, 0.0)])
+		g.width = 4
+		g.height = 256
+		g.fill_to = Vector2(0, 0.25)
+	elif screen == "home" and _land:
+		gr.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+		gr.colors = PackedColorArray([Color(c0, 0.95), Color(c0, 0.8), Color(c0, 0.35)])
+		g.fill_to = Vector2(1, 0)
+	else:
+		gr.offsets = PackedFloat32Array([0.0, 1.0])
+		gr.colors = PackedColorArray([Color(c0, 0.86), Color(c0, 0.93)])
+		g.fill_to = Vector2(0, 1)
+	g.gradient = gr
+	_shade.texture = g
 
 
 # ---------------------------------------------------------------- éléments
@@ -278,6 +291,19 @@ func _tap(top: Color, bot: Color, border: Color, bw: float, r: float, pad: Vecto
 	return t
 
 
+## Carte cliquable de la charte (fond brun dégradé, bord orange et anneau quand choisie).
+func _card_tap(on: bool, pad := Vector4(10, 8, 10, 8), r := 12.0) -> Tap:
+	var b := _tap(Color("2e2318"), Color("1d1610"), UiTheme.ORG if on else UiTheme.LINE, 2, r, pad)
+	if on:
+		b.ring = Color("ff6a1338")
+	return b
+
+
+## Panneau (fond dégradé de la charte, bord brun).
+func _panel(pad := Vector4(16, 14, 16, 14)) -> UiBox:
+	return UiBox.make(UiTheme.BG, UiTheme.BG2, UiTheme.LINE, 2, 16, pad)
+
+
 ## Rend un contrôle et ses enfants transparents aux clics (contenu d'un bouton).
 static func _ignore(c: Control) -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -291,117 +317,239 @@ static func _wrap(l: Label) -> Label:
 	return l
 
 
-## Groupe à choix unique avec son libellé (.seg du jeu web) ; options = [[valeur, texte], ...].
-func _seg(text: String, options: Array, current: Variant, cb: Callable) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0.33), UiTheme.LINE, 1, 12, Vector4(12, 4, 6, 4)))
-	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+## Texte sur une ligne, coupé avec « … » s'il ne tient pas.
+static func _one_line(l: Label) -> Label:
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.clip_text = true
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.custom_minimum_size.x = 10
+	return l
+
+
+## Petit titre en capitales espacées (.lab).
+static func _cap(text: String, col := UiTheme.DIM) -> Label:
+	var l := UiTheme.label(text.to_upper(), 13, col, UiTheme.barlow_bold())
+	l.add_theme_constant_override("outline_size", 0)
+	return l
+
+
+static func _vgap(v: Control, h: float) -> void:
+	var g := Control.new()
+	g.custom_minimum_size = Vector2(0, h)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(g)
+
+
+static func _spacer(vertical := false) -> Control:
+	var s := Control.new()
+	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if vertical:
+		s.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	else:
+		s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return s
+
+
+static func _vbox(sep := 10) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", sep)
+	return v
+
+
+static func _hbox(sep := 10) -> HBoxContainer:
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 6)
-	if text != "":
-		var l := UiTheme.label(text, 16)
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		h.add_child(l)
-		var gap := Control.new()
-		gap.custom_minimum_size = Vector2(4, 0)
-		h.add_child(gap)
+	h.add_theme_constant_override("separation", sep)
+	return h
+
+
+## Cadre qui défile verticalement (au doigt, à la molette) ; inner prend toute sa largeur.
+func _vscroll(inner: Control) -> ScrollContainer:
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var m := MarginContainer.new()
+	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m.add_theme_constant_override("margin_right", 8)
+	m.add_theme_constant_override("margin_left", 4)    # anneau des cartes choisies
+	m.add_theme_constant_override("margin_top", 4)
+	m.add_theme_constant_override("margin_bottom", 6)
+	m.add_child(inner)
+	sc.add_child(m)
+	_scrolls.append(sc)
+	return sc
+
+
+## Barre de titre : « ← Retour », titre, puis à droite les éléments donnés (étapes, points…).
+func _header(title: String, right: Array = [], with_back := true) -> void:
+	if with_back and SaveGame.profile()["name"] != "":
+		var b := UiTheme.back("← Retour", back)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_head.add_child(b)
+	var fs := 26 if (_short or _w < 600.0) else 36
+	var t := Shout.make(title, fs, UiTheme.INK, [[Vector2(3, 3), UiTheme.ORG], [Vector2(5, 5), Color(0, 0, 0, 0.5)]], UiTheme.anton_lh(fs))
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_head.add_child(t)
+	if right.is_empty():
+		return
+	_head.add_child(_spacer())
+	for c in right:
+		(c as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_head.add_child(c)
+
+
+## Pastille de texte (points, mode et arène en cours).
+func _pill(text: String, col := UiTheme.INK, border := UiTheme.LINE) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0.45), border, 1, 15, Vector4(12, 3, 12, 3)))
+	p.add_child(UiTheme.label(text, 16, col, UiTheme.barlow_bold()))
+	return p
+
+
+func _points_pill() -> PanelContainer:
+	return _pill("★ %s points" % _thousands(SaveGame.points()), GOLD)
+
+
+static func _thousands(n: int) -> String:
+	var s := str(absi(n))
+	var out := ""
+	while s.length() > 3:
+		out = " " + s.right(3) + out
+		s = s.left(s.length() - 3)
+	return ("-" if n < 0 else "") + s + out
+
+
+## Étapes de Jouer (1 Arène · 2 Véhicule · 3 Départ) ; les étapes faites ramènent en arrière.
+func _steps(n: int) -> Control:
+	var h := _hbox(6)
+	var names := ["Arène", "Véhicule", "Départ"]
+	var targets := ["play", "veh", "ready"]
+	for i in 3:
+		if i > 0:
+			var ln := ColorRect.new()
+			ln.color = UiTheme.LINE
+			ln.custom_minimum_size = Vector2(10 if _w < 600.0 else 22, 2)
+			ln.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ln.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			h.add_child(ln)
+		var done := i + 1 < n
+		var cur := i + 1 == n
+		var t := _tap(UiTheme.ORG if cur else Color(0, 0, 0, 0), UiTheme.ORG if cur else Color(0, 0, 0, 0),
+			UiTheme.ORG if (cur or done) else UiTheme.LINE, 2, 13, Vector4(0, 0, 0, 0))
+		t.custom_minimum_size = Vector2(26, 26)
+		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var num := UiTheme.label("✓" if done else str(i + 1), 14, UiTheme.DARK if cur else (UiTheme.ORG if done else UiTheme.DIM), UiTheme.anton())
+		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		t.add_child(_ignore(num))
+		var row := _hbox(6)
+		row.add_child(t)
+		if _w >= 520.0 or cur:
+			var l := UiTheme.label(names[i], 15, UiTheme.INK if cur else (UiTheme.SOFT if done else UiTheme.DIM), UiTheme.barlow_bold())
+			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			row.add_child(l)
+		if done:
+			var target: String = targets[i]
+			t.pressed.connect(func() -> void: go(target))
+		else:
+			t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			t.focus_mode = Control.FOCUS_NONE
+		h.add_child(row)
+	return h
+
+
+## Groupe à choix unique (.seg du jeu web) ; options = [[valeur, texte], ...]. Les boutons
+## passent à la ligne s'ils ne tiennent pas.
+func _seg(options: Array, current: Variant, cb: Callable, fs := 16) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0.33), Color(0, 0, 0, 0), 0, 12, Vector4(4, 4, 4, 4)))
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", 4)
+	f.add_theme_constant_override("v_separation", 4)
 	for o in options:
 		var val: Variant = o[0]
-		h.add_child(UiTheme.seg_button(o[1], func() -> void: cb.call(val), val == current))
-	# Écran étroit (téléphone) : #arena du jeu web a flex-wrap:wrap ; ici tous les groupes passent à la ligne.
-	if UiTheme.narrow or h.get_combined_minimum_size().x + 18.0 > _col.custom_minimum_size.x:
-		var f := HFlowContainer.new()
-		f.add_theme_constant_override("h_separation", 6)
-		f.add_theme_constant_override("v_separation", 6)
-		for c in h.get_children():
-			h.remove_child(c)
-			f.add_child(c)
-		h.free()
-		p.size_flags_horizontal = Control.SIZE_FILL
-		p.add_child(f)
-		return p
-	p.add_child(h)
+		var b := UiTheme.seg_button(o[1], func() -> void: cb.call(val), val == current)
+		b.add_theme_font_size_override("font_size", fs)
+		b.custom_minimum_size.y = 40
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		f.add_child(b)
+	p.add_child(f)
 	return p
 
 
 ## Compteur − / + (.step du jeu web). wrap : passe de la borne haute à la basse (numéro).
-func _stepper(text: String, val: int, lo: int, hi: int, cb: Callable, wrap := false) -> PanelContainer:
+func _stepper(val: int, lo: int, hi: int, cb: Callable, wrap := false) -> PanelContainer:
 	var p := PanelContainer.new()
-	if text != "":
-		p.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0.33), UiTheme.LINE, 1, 12, Vector4(12, 4, 6, 4)))
-	else:
-		p.add_theme_stylebox_override("panel", StyleBoxEmpty.new())      # .cust .step : sans cadre
+	p.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0.33), Color(0, 0, 0, 0), 0, 12, Vector4(4, 4, 4, 4)))
 	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 6)
-	if text != "":
-		h.add_child(UiTheme.label(text, 16))
+	var h := _hbox(4)
 	var mk := func(s: String, nv: int) -> Button:
-		var b := UiTheme.button(s, func() -> void: cb.call(nv), 24, 44)
+		var b := UiTheme.button(s, func() -> void: cb.call(nv), 24, 42)
 		b.custom_minimum_size.x = 44
-		b.add_theme_font_override("font", UiTheme.barlow())
+		b.add_theme_font_override("font", UiTheme.barlow_bold())
 		return b
 	h.add_child(mk.call("−", (hi if val <= lo else val - 1) if wrap else maxi(lo, val - 1)))
-	var l := UiTheme.label(str(val), 24, UiTheme.INK, UiTheme.anton())
-	l.custom_minimum_size = Vector2(30, 0)
+	var l := UiTheme.label(str(val), 26, UiTheme.INK, UiTheme.anton())
+	l.custom_minimum_size = Vector2(50, 0)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	h.add_child(l)
 	h.add_child(mk.call("+", (lo if val >= hi else val + 1) if wrap else mini(hi, val + 1)))
-	for c in h.get_children():
-		(c as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	p.add_child(h)
 	return p
 
 
-## Boîte des réglages du garage et du pilote (.cust du jeu web).
-func _cust_box() -> VBoxContainer:
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0.47), UiTheme.LINE, 1, 14, Vector4(14, 12, 14, 12)))
-	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	p.custom_minimum_size.x = minf(540.0, _col.custom_minimum_size.x)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 9)
-	p.add_child(v)
-	_content.add_child(p)
-	return v
+## Ligne « libellé : contenu » des réglages ; le contenu passe dessous sur un écran étroit.
+func _opt(parent: Control, text: String, content: Control, lw := 120.0) -> void:
+	var l := UiTheme.label(text, 16, UiTheme.SOFT)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if _optw < 480.0:
+		var v := _vbox(6)
+		v.add_child(l)
+		v.add_child(content)
+		parent.add_child(v)
+		return
+	var h := _hbox(14)
+	l.custom_minimum_size = Vector2(lw, 0)
+	h.add_child(l)
+	if content.size_flags_horizontal != Control.SIZE_SHRINK_BEGIN:
+		content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(content)
+	parent.add_child(h)
 
 
-# ---------------------------------------------------------------- accueil
-
-func _home() -> void:
-	_content.add_child(_wrap(UiTheme.label("Destruction derby · le dernier véhicule encore capable de rouler gagne", 18, UiTheme.SOFT)))
-	var nav := VBoxContainer.new()
-	nav.add_theme_constant_override("separation", 10)
-	nav.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	nav.custom_minimum_size.x = minf(660.0, _col.custom_minimum_size.x)
-	nav.add_child(UiTheme.cta("Jouer", func() -> void: go("play"), 36, 76))
-	var grid := GridContainer.new()
-	grid.columns = 1 if _vw() <= 560.0 else 2   # @media (max-width:560px){.home{grid-template-columns:1fr}}
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	for e in [["Garage", "Peinture, kits et boutique", "garage"], ["Pilote", "Ton personnage et tes points", "pilot"],
-			["Multijoueur", "Téléphones et PC ensemble, avec ou sans bots", "mp"], ["Paramètres", "Difficulté, jour / nuit, sons", "set"]]:
-		var target: String = e[2]
-		var b := _tap(Color("2e2318"), Color("1d1610"), UiTheme.LINE, 2, 12, Vector4(14, 12, 14, 12))
-		b.custom_minimum_size = Vector2(0, 76)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(func() -> void: go(target))
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 3)
-		v.add_child(UiTheme.label(e[0], 25, UiTheme.INK, UiTheme.anton_lh(25)))
-		v.add_child(_wrap(UiTheme.label(e[1], 14, UiTheme.DIM)))
-		b.add_child(_ignore(v))
-		grid.add_child(b)
-	nav.add_child(grid)
-	_content.add_child(nav)
-	if OS.get_name() != "Android" and OS.get_name() != "iOS" and not OS.has_feature("web"):
-		# Pas de bouton Quitter dans le jeu web (onglet du navigateur) : ajouté pour l'ordinateur.
-		var q := UiTheme.back("Quitter le jeu", func() -> void: quit_game.emit())
-		q.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		_content.add_child(q)
+## Aperçu d'une arène (assets/ui/maps, fabriqués par tools/gen_map_previews.gd).
+func _thumb(k: int) -> Texture2D:
+	if not _thumbs.has(k):
+		var p := "res://assets/ui/maps/%s.webp" % Arena.FILES[k]
+		_thumbs[k] = load(p) if ResourceLoader.exists(p) else null
+	return _thumbs[k]
 
 
-# ---------------------------------------------------------------- jouer
+func _thumb_rect(k: int, h: float) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.texture = _thumb(k)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	tr.custom_minimum_size = Vector2(0, h)
+	tr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+
+## Nombre de colonnes d'une grille de cartes d'au moins min_w de large.
+static func _cols(avail: float, min_w: float, gap := 10.0, lo := 2, hi := 6) -> int:
+	return clampi(int((avail + gap) / (min_w + gap)), lo, hi)
+
+
+static func _grid(cols: int, gap := 10) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = cols
+	g.add_theme_constant_override("h_separation", gap)
+	g.add_theme_constant_override("v_separation", gap)
+	return g
+
 
 func _set_pref(k: String, v: Variant, rebuild := false) -> void:
 	SaveGame.set_pref(k, v)
@@ -410,11 +558,93 @@ func _set_pref(k: String, v: Variant, rebuild := false) -> void:
 		showroom_changed.emit()
 
 
-func _play() -> void:
-	_bar("Jouer")
+# ---------------------------------------------------------------- accueil
+
+func _home() -> void:
+	var col := _vbox(14 if not _short else 10)
+	var cw := minf(640.0, _cw - 12.0)
+	col.custom_minimum_size.x = cw
+	col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(UiTheme.brand_plate(minf(cw, 230.0 if _short else 348.0)))
+	col.add_child(_wrap(UiTheme.label("Destruction derby · le dernier véhicule encore capable de rouler gagne", 17 if _w < 600.0 else 19, UiTheme.SOFT)))
+	var pilot := _pilot_card()
+	var pilot_inline := not _land or _short or _w < 900.0
+	if pilot_inline:
+		pilot.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		col.add_child(pilot)
+	col.add_child(UiTheme.cta("JOUER ▸", func() -> void: go("play"), 30 if _short else 38, 60 if _short else 78))
+	var grid := _grid(1 if cw < 440.0 else 2, 10)
+	for e in [["Garage", "Peinture, déco, équipements, skins", "garage", "🔧"], ["Pilote", "Ton personnage et tes points", "pilot", "★"],
+			["Multijoueur", "PC et téléphones ensemble, avec ou sans bots", "mp", "⇄"], ["Paramètres", "Graphismes, jour / nuit, sons", "set", "⚙"]]:
+		var target: String = e[2]
+		var b := _card_tap(false, Vector4(12, 10, 12, 10))
+		b.custom_minimum_size = Vector2(0, 64 if _short else 80)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func() -> void: go(target))
+		var h := _hbox(12)
+		var ic := PanelContainer.new()
+		ic.add_theme_stylebox_override("panel", UiTheme.box(Color(UiTheme.ORG, 0.13), Color(0, 0, 0, 0), 0, 12, Vector4.ZERO))
+		ic.custom_minimum_size = Vector2(44, 44)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var il := UiTheme.label(e[3], 22, UiTheme.ORG)
+		il.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		il.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		ic.add_child(il)
+		h.add_child(ic)
+		var v := _vbox(2)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		v.add_child(UiTheme.label(e[0], 24, UiTheme.INK, UiTheme.anton_lh(24)))
+		v.add_child(_wrap(UiTheme.label(e[1], 14, UiTheme.DIM)))
+		h.add_child(v)
+		b.add_child(_ignore(h))
+		grid.add_child(b)
+	col.add_child(grid)
+	if OS.get_name() != "Android" and OS.get_name() != "iOS" and not OS.has_feature("web"):
+		# Pas de bouton Quitter dans le jeu web (onglet du navigateur) : ajouté pour l'ordinateur.
+		var q := UiTheme.back("Quitter le jeu", func() -> void: quit_game.emit())
+		q.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		col.add_child(q)
+	var outer := _vbox(0)
+	outer.add_child(_spacer(true))
+	outer.add_child(col)
+	outer.add_child(_spacer(true))
+	var sc := _vscroll(outer)
+	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	outer.custom_minimum_size.y = maxf(0.0, _h + _page.offset_bottom - _page.offset_top - 14.0)
+	_body.add_child(sc)
+	if not pilot_inline:
+		pilot.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		pilot.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		pilot.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_body.add_child(pilot)
+
+
+## Carte du pilote (casque, pseudo, points) : ouvre l'écran Pilote.
+func _pilot_card() -> Tap:
+	var p := SaveGame.profile()
+	var t := _tap(Color(0, 0, 0, 0.5), Color(0, 0, 0, 0.5), UiTheme.LINE, 2, 14, Vector4(14, 10, 18, 10))
+	t.pressed.connect(func() -> void: go("pilot"))
+	var h := _hbox(12)
+	var hm := Helmet.new()
+	hm.color = Shop.color(int(p["helmet"]))
+	hm.custom_minimum_size = Vector2(40, 40)
+	hm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(hm)
+	var v := _vbox(0)
+	v.add_child(UiTheme.label(p["name"] if p["name"] != "" else "Crée ton pilote", 22, UiTheme.INK, UiTheme.anton_lh(22)))
+	v.add_child(UiTheme.label("★ %s points · %d victoire%s" % [_thousands(int(p["pts"])), SaveGame.wins(), "s" if SaveGame.wins() > 1 else ""], 14, UiTheme.DIM))
+	h.add_child(v)
+	t.add_child(_ignore(h))
+	return t
+
+
+# ---------------------------------------------------------------- jouer · 1 : mode et arène
+
+func _mode_row() -> HBoxContainer:
 	var md := mode()
-	var modes := HBoxContainer.new()
-	modes.add_theme_constant_override("separation", 8)
+	var row := _hbox(8)
+	var small := _cw < 620.0 or _short
 	for m in MODES:
 		var id: String = m[0]
 		var on := id == md
@@ -425,267 +655,400 @@ func _play() -> void:
 			bc = mode_color(id)
 			top = {"fury": Color("5a1a0e"), "nawak": Color("5a0e3a")}.get(id, Color("3a2410"))
 			bot = {"fury": Color("2a0d06"), "nawak": Color("2a0620")}.get(id, Color("3a2410"))
-		var b := _tap(top, bot, bc, 2, 10, Vector4(10, 4, 10, 4))
-		b.custom_minimum_size = Vector2(0, 46)
+		var b := _tap(top, bot, bc, 2, 10, Vector4(12, 4, 12, 4))
+		b.custom_minimum_size = Vector2(0, 44 if small else 58)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func() -> void:
 			if id != mode():
 				_set_pref("mode", id, true))
 		var col := UiTheme.INK if on else UiTheme.DIM
-		var v := VBoxContainer.new()
+		var v := _vbox(0)
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
-		v.add_theme_constant_override("separation", 0)
-		v.add_child(UiTheme.label(m[1], 20, col, UiTheme.anton_lh(20)))
-		v.add_child(_wrap(UiTheme.label(m[2], 13, col)))
+		var n := UiTheme.label(m[1], 20 if small else 22, col, UiTheme.anton_lh(20 if small else 22))
+		if small:
+			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(n)
+		if not small:
+			v.add_child(_one_line(UiTheme.label(m[2], 14, col)))
 		b.add_child(_ignore(v))
-		modes.add_child(b)
-	_content.add_child(modes)
-
-	var cur_ar := Arena.valid(int(SaveGame.pref("arena")))
-	var ars: Array = []
-	for i in Arena.KINDS:
-		ars.append([i, Arena.TITLES[i]])
-	_content.add_child(_seg("Arène", ars, cur_ar, func(k: Variant) -> void:
-		if int(k) == cur_ar:
-			return
-		SaveGame.set_pref("arena", int(k))
-		SaveGame.set_pref("opponents", clampi(int(SaveGame.pref("opponents")), 3, max_opponents()))
-		reload_with.emit("Changement d'arène", Arena.TITLES[int(k)])))
-
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 8)
-	for c in CATS:
-		var cid: String = c[0]
-		var list: Array = c[2]
-		var b := UiTheme.button(c[1], func() -> void:
-			_cat = cid
-			if not list.has(vehicle()):
-				SaveGame.set_pref("vehicle", list[0])
-			render(), 19, 46)
-		b.toggle_mode = true
-		b.button_pressed = cid == _cat
-		b.add_theme_font_override("font", UiTheme.anton_lh(19))
-		UiTheme.style_toggle(b, UiTheme.box(Color(0, 0, 0, 0.33), UiTheme.LINE, 2, 10),
-			UiTheme.box(Color("3a2410"), UiTheme.ORG, 2, 10), UiTheme.DIM, UiTheme.INK)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tabs.add_child(b)
-	_content.add_child(tabs)
-
-	var cards := GridContainer.new()
-	cards.columns = 4 if _col.custom_minimum_size.x > 700.0 else 2
-	cards.add_theme_constant_override("h_separation", 10)
-	cards.add_theme_constant_override("v_separation", 10)
-	for c in CATS:
-		if c[0] != _cat:
-			continue
-		for id in c[2]:
-			cards.add_child(_card(id))
-	_content.add_child(cards)
-
-	var bottom := HFlowContainer.new()
-	bottom.add_theme_constant_override("h_separation", 10)
-	bottom.add_theme_constant_override("v_separation", 10)
-	var opp := clampi(int(SaveGame.pref("opponents")), 3, max_opponents())
-	bottom.add_child(_stepper("Adversaires", opp, 3, max_opponents(), func(v: int) -> void: _set_pref("opponents", v)))
-	var go_b := UiTheme.cta("Entrer dans l'arène", func() -> void: start.emit(), 24, 54)
-	go_b.custom_minimum_size.x = 200
-	go_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bottom.add_child(go_b)
-	_content.add_child(bottom)
+		row.add_child(b)
+	return row
 
 
-## Carte d'un véhicule (.card du jeu web) : silhouette, nom, description, transmission, notes.
-func _card(id: String) -> Tap:
-	var t: Dictionary = VehicleTypes.TYPES[id]
-	var on := id == vehicle()
-	var b := _tap(Color("2e2318"), Color("1d1610"), UiTheme.ORG if on else UiTheme.LINE, 2, 12, Vector4(11, 10, 11, 12))
+func _play() -> void:
+	var cur := Arena.valid(int(SaveGame.pref("arena")))
+	_header("Jouer", [_steps(1)])
+	var side := _land and _w >= 900.0 and not _short
+	var pw := clampf(_cw * 0.32, 300.0, 420.0)
+	var grid_w := (_cw - pw - 18.0 if side else _cw) - 14.0
+	var cols := _cols(grid_w, 150.0 if _w < 600.0 else 175.0, 10.0, 2, 4)
+	var cell := (grid_w - 10.0 * (cols - 1)) / cols
+	var left := _vbox(12)
+	left.add_child(_mode_row())
+	left.add_child(_cap("Choisis ton arène · %d maps" % Arena.KINDS.size()))
+	var grid := _grid(cols)
+	for k in Arena.KINDS:
+		grid.add_child(_map_card(k, k == cur, cell))
+	left.add_child(grid)
+	var go_next := UiTheme.cta("Suivant : véhicule ▸", _play_next, 22, 54)
+	if side:
+		var row := _hbox(18)
+		row.set_anchors_preset(Control.PRESET_FULL_RECT)
+		row.add_child(_vscroll(left))
+		var pan := _panel(Vector4(0, 0, 0, 0))
+		pan.custom_minimum_size.x = pw
+		var pv := _vbox(0)
+		var info := _vbox(10)
+		var big := _thumb_rect(cur, pw * 0.6)
+		pv.add_child(big)
+		var im := MarginContainer.new()
+		for s in ["left", "right"]:
+			im.add_theme_constant_override("margin_" + s, 18)
+		im.add_theme_constant_override("margin_top", 14)
+		im.add_child(info)
+		info.add_child(UiTheme.label(Arena.TITLES[cur], 32, UiTheme.INK, UiTheme.anton_lh(32)))
+		var mi: Array = MAP_INFO.get(cur, ["", "", ""])
+		info.add_child(_wrap(UiTheme.label(mi[0], 16, UiTheme.SOFT)))
+		var facts := _grid(2, 8)
+		for f in [["Sol", mi[1]], ["Taille", mi[2]]]:
+			var fp := PanelContainer.new()
+			fp.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0.35), Color(0, 0, 0, 0), 0, 10, Vector4(10, 6, 10, 6)))
+			fp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var fv := _vbox(0)
+			fv.add_child(_cap(f[0]))
+			fv.add_child(_wrap(UiTheme.label(f[1], 19, UiTheme.INK, UiTheme.anton_lh(19, 1.1))))
+			fp.add_child(fv)
+			facts.add_child(fp)
+		info.add_child(facts)
+		pv.add_child(_vscroll(im))
+		var bm := MarginContainer.new()
+		for s in ["left", "right", "bottom"]:
+			bm.add_theme_constant_override("margin_" + s, 16)
+		bm.add_theme_constant_override("margin_top", 8)
+		bm.add_child(go_next)
+		pv.add_child(bm)
+		pan.add_child(pv)
+		row.add_child(pan)
+		_body.add_child(row)
+		return
+	# Sans panneau latéral : description sous l'arène choisie, et barre du bas toujours visible.
+	var v := _vbox(10)
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.add_child(_vscroll(left))
+	v.add_child(_footer(_cap("Arène"), Arena.TITLES[cur], go_next))
+	_body.add_child(v)
+
+
+## Barre du bas : ce qui est choisi, et le bouton de l'étape suivante.
+func _footer(cap: Control, name: String, btn: Button) -> UiBox:
+	var f := _panel(Vector4(14, 8, 10, 8))
+	var h := _hbox(12)
+	var v := _vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v.add_child(cap)
+	v.add_child(_one_line(UiTheme.label(name, 22, UiTheme.INK, UiTheme.anton_lh(22, 1.1))))
+	h.add_child(v)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if _cw < 420.0:
+		btn.add_theme_font_size_override("font_size", 20)
+		btn.text = btn.text.split(" : ")[0].replace(" ▸", "") + " ▸"
+	h.add_child(btn)
+	f.add_child(h)
+	return f
+
+
+func _map_card(k: int, on: bool, cell: float) -> Tap:
+	var b := _card_tap(on, Vector4(4, 4, 4, 8))
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if on:
-		b.ring = Color("ff6a1338")
-		b.shadow_dy = 8.0
-		b.shadow_blur = 20.0
-		b.shadow_col = Color(0, 0, 0, 0.6)
 	b.pressed.connect(func() -> void:
-		if id != vehicle():
-			_set_pref("vehicle", id))
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 0)
-	var sil := SilView.new()
-	sil.id = id
-	sil.color = UiTheme.ORG if on else Color("8f7a5c")
-	sil.custom_minimum_size = Vector2(0, 40)
-	v.add_child(sil)
-	_vgap(v, 4)
-	var n := UiTheme.label(t["name"], 22, UiTheme.INK, UiTheme.anton_lh(22, 1.05))
-	v.add_child(n)
-	v.add_child(_wrap(UiTheme.label(t["desc"], 14, UiTheme.DIM)))
-	_vgap(v, 6)
-	var drv := PanelContainer.new()
-	drv.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0.4), Color("6b5636"), 1, 10, Vector4(8, 2, 8, 2)))
-	var rt := RichTextLabel.new()
-	rt.bbcode_enabled = true
-	rt.fit_content = true
-	rt.scroll_active = false
-	rt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	rt.add_theme_font_override("normal_font", UiTheme.barlow_bold())
-	rt.add_theme_font_override("bold_font", UiTheme.barlow_bold())
-	rt.add_theme_font_size_override("normal_font_size", 13)
-	rt.add_theme_font_size_override("bold_font_size", 13)
-	rt.add_theme_color_override("default_color", Color("e8d6b2"))
-	var dn: String = "6x6" if t["drive"] == "awd" and t.get("tandem", false) else VehicleTypes.DRV[t["drive"]]["n"]
-	# .drv b hérite de .card b : Anton 22 orange, en capitales.
-	rt.text = "[font=res://assets/fonts/Anton-Regular.ttf][font_size=22][color=#ff6a13]%s[/color][/font_size][/font] · %s" % [dn.to_upper(), Shop.DRIVE_HINT[t["drive"]]]
-	drv.add_child(rt)
-	v.add_child(drv)
-	_vgap(v, 7)
-	var st := GridContainer.new()
-	st.columns = 2
-	st.add_theme_constant_override("h_separation", 8)
-	st.add_theme_constant_override("v_separation", 3)
-	for k in Shop.STATS[id]:
-		var l := UiTheme.label(k, 13, Color("cdbd9f"))
-		l.add_theme_constant_override("line_spacing", -3)
-		st.add_child(l)
-		var bar := StatBar.new()
-		bar.value = Shop.STATS[id][k]
-		st.add_child(bar)
-	v.add_child(st)
+		if k != Arena.valid(int(SaveGame.pref("arena"))):
+			SaveGame.set_pref("arena", k)
+			SaveGame.set_pref("opponents", clampi(int(SaveGame.pref("opponents")), 3, max_opponents()))
+			render())
+	var v := _vbox(6)
+	var th := _thumb_rect(k, roundf(cell * 0.58))
+	var mi: Array = MAP_INFO.get(k, ["", "", ""])
+	var tag := PanelContainer.new()
+	tag.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0.68), Color(0, 0, 0, 0), 0, 8, Vector4(7, 1, 7, 1)))
+	tag.add_child(UiTheme.label(mi[2], 12, UiTheme.SOFT, UiTheme.barlow_bold()))
+	tag.position = Vector2(6, 6)
+	th.add_child(tag)
+	if on:
+		var ck := PanelContainer.new()
+		ck.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.ORG, Color(0, 0, 0, 0), 0, 12, Vector4(6, 0, 6, 0)))
+		ck.add_child(UiTheme.label("✓", 15, UiTheme.DARK, UiTheme.barlow_bold()))
+		ck.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		ck.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		ck.position = Vector2(-6, 6)
+		th.add_child(ck)
+	v.add_child(th)
+	var nm := MarginContainer.new()
+	nm.add_theme_constant_override("margin_left", 6)
+	nm.add_theme_constant_override("margin_right", 6)
+	var nv := _vbox(2)
+	nv.add_child(_one_line(UiTheme.label(Arena.TITLES[k], 20, UiTheme.INK, UiTheme.anton_lh(20, 1.1))))
+	# Sans panneau latéral, la description de l'arène choisie est sur sa carte.
+	if on and not (_land and _w >= 900.0 and not _short):
+		nv.add_child(_wrap(UiTheme.label(mi[0], 14, UiTheme.DIM)))
+	nm.add_child(nv)
+	v.add_child(nm)
 	b.add_child(_ignore(v))
 	return b
 
 
-static func _vgap(v: Control, h: float) -> void:
-	var g := Control.new()
-	g.custom_minimum_size = Vector2(0, h)
-	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(g)
-
-
-# ---------------------------------------------------------------- multijoueur
-
-var _ip_edit: LineEdit
-
-
-func _mp() -> void:
-	_bar("Multijoueur")
-	if not Net.online() and not Net.connecting():
-		_content.add_child(_wrap(UiTheme.label("Jouez à plusieurs sur le même réseau (box, wifi). Un joueur héberge, "
-			+ "les autres entrent son adresse IP. Chacun choisit son véhicule dans Jouer et son look au Garage.", 18, UiTheme.SOFT)))
-		var h := UiTheme.cta("Héberger une partie", func() -> void: Net.host(), 24, 54)
-		h.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		h.custom_minimum_size.x = 300
-		_content.add_child(h)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		_ip_edit = LineEdit.new()
-		_ip_edit.placeholder_text = "Adresse IP de l'hôte (ex. 192.168.1.20)"
-		_ip_edit.text = str(SaveGame.pref("mpip"))
-		_ip_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_ip_edit.custom_minimum_size = Vector2(0, 46)
-		WebText.attach(_ip_edit)
-		var do_join := func(_t := "") -> void:
-			SaveGame.set_pref("mpip", _ip_edit.text.strip_edges())
-			Net.join(_ip_edit.text)
-		_ip_edit.text_submitted.connect(do_join)
-		row.add_child(_ip_edit)
-		row.add_child(UiTheme.sec("Rejoindre", do_join))
-		_content.add_child(row)
-		if Net.status != "":
-			_content.add_child(_wrap(UiTheme.label(Net.status, 17, Color("ffb27a"))))
-		_content.add_child(_wrap(UiTheme.label("Si ça ne se connecte pas : autorise « Destruction Fury » (ou Godot) dans le pare-feu "
-			+ "de l'ordinateur qui héberge, Windows ou macOS (port UDP %d). Par Internet, l'hôte doit ouvrir ce port sur sa box." % Net.PORT, 15, UiTheme.DIM)))
+## Étape suivante : si l'arène choisie n'est pas celle du menu, elle est chargée d'abord.
+func _play_next() -> void:
+	var cur := Arena.valid(int(SaveGame.pref("arena")))
+	if cur != _arena_loaded:
+		screen = "veh"
+		reload_with.emit("Changement d'arène", Arena.TITLES[cur], true)
 		return
-	if Net.connecting():
-		_content.add_child(UiTheme.label(Net.status, 18, UiTheme.SOFT))
-		var cb := UiTheme.back("Annuler", func() -> void: Net.leave())
-		cb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		_content.add_child(cb)
+	go("veh")
+
+
+# ---------------------------------------------------------------- écrans avec le véhicule 3D
+
+## Mise en page des écrans qui montrent le véhicule : side (liste, réglages) sur le côté en
+## paysage, sous le véhicule en portrait ; info (nom, notes) et actions (boutons) sous le véhicule.
+func _car_layout(side: Control, info: Control, actions: Control, side_right := false, side_w := 0.0, stage_k := 0.27) -> void:
+	_stage = Control.new()
+	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if _land:
+		var row := _hbox(18 if not _short else 12)
+		row.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var col := _vbox(10)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		col.add_child(_stage)
+		if info:
+			col.add_child(info)
+		if actions:
+			col.add_child(actions)
+		side.custom_minimum_size.x = side_w
+		side.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		if side_right:
+			row.add_child(col)
+			row.add_child(side)
+		else:
+			row.add_child(side)
+			row.add_child(col)
+		_body.add_child(row)
 		return
-	var host := Net.is_host()
-	var c: Dictionary = Net.cfg
-	var mdn := {"classic": "Classique", "fury": "Fury", "nawak": "Nawak"}
-	var n := Net.players.size()
-	var st := "En attente d'autres joueurs… (tu peux aussi jouer seul contre les bots)" if n <= 1 else \
-		"%d joueurs connectés · arène %s · mode %s" % [n, Arena.TITLES[int(c.get("ar", 0))], mdn.get(c.get("md", ""), "?")]
-	_content.add_child(_wrap(UiTheme.label(st, 18, UiTheme.SOFT)))
-	if host:
-		var ips := Net.local_ips()
-		_content.add_child(_wrap(UiTheme.label("Ton adresse IP à donner aux autres : %s" % (", ".join(ips) if not ips.is_empty() else "introuvable"), 18, UiTheme.ORG)))
-	elif Net.status != "":
-		_content.add_child(_wrap(UiTheme.label(Net.status, 17, UiTheme.SOFT)))
-	# Joueurs du salon (.mplist du jeu web).
-	var ids: Array = Net.players.keys()
-	ids.sort()
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 6)
-	list.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	list.custom_minimum_size.x = minf(620.0, _col.custom_minimum_size.x)
-	for id in ids:
-		var p: Dictionary = Net.players[id]
-		var me := int(id) == Net.my_id()
-		var pan := PanelContainer.new()
-		pan.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0.47), UiTheme.ORG if me else UiTheme.LINE, 1, 10, Vector4(12, 8, 12, 8)))
-		var r := HBoxContainer.new()
-		r.add_theme_constant_override("separation", 10)
-		var dot := Dot.new()
-		dot.color = Shop.color(int(p.get("hc", 0xff6a13)))
-		r.add_child(dot)
-		var nm := UiTheme.label(str(p.get("n", "Pilote")).left(14) + (" (toi)" if me else ""), 20, UiTheme.INK, UiTheme.anton_lh(20))
-		r.add_child(nm)
-		var ty: String = p.get("ty", "x4")
-		var tn: String = VehicleTypes.TYPES[ty]["name"] if VehicleTypes.TYPES.has(ty) else "?"
-		r.add_child(UiTheme.label("%s · %s" % [tn, Arena.TITLES[Arena.valid(int(c.get("ar", SaveGame.pref("arena"))))]], 15, UiTheme.DIM))
-		var sp := Control.new()
-		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		r.add_child(sp)
-		# État (.mpr em du jeu web) : « Prêt » en vert, sinon « En attente ».
-		var rd := bool(p.get("rd", false))
-		r.add_child(UiTheme.label(("Prêt" if rd else "En attente") + (" · hôte" if int(id) == 1 else ""), 16,
-			Color("8fd16a") if rd else UiTheme.DIM, UiTheme.barlow_bold()))
-		for x in r.get_children():
-			(x as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		pan.add_child(r)
-		list.add_child(pan)
-	_content.add_child(list)
-	if host:
-		var md := []
-		for m in MODES:
-			md.append([m[0], m[1]])
-		_content.add_child(_seg("Mode", md, mode(), func(v: Variant) -> void:
-			SaveGame.set_pref("mode", v)
-			Net.send_info()
-			render()))
-		var ars: Array = []
-		for i in Arena.KINDS:
-			ars.append([i, Arena.TITLES[i]])
-		_content.add_child(_seg("Arène", ars, Arena.valid(int(SaveGame.pref("arena"))), func(v: Variant) -> void:
-			SaveGame.set_pref("arena", int(v))
-			Net.send_info()
-			render()))
-	var bottom := HFlowContainer.new()
-	bottom.add_theme_constant_override("h_separation", 10)
-	bottom.add_theme_constant_override("v_separation", 10)
-	if host:
-		var maxb := Net.max_cars(int(SaveGame.pref("arena"))) - 1
-		bottom.add_child(_stepper("Bots", clampi(int(SaveGame.pref("mpbots")), 0, maxb), 0, maxb, func(v: int) -> void:
-			SaveGame.set_pref("mpbots", v)
-			Net.send_info()
-			render()))
-	bottom.add_child(UiTheme.sec("Prêt ✓" if Net.lobby_ready else "Prêt", func() -> void: Net.toggle_ready()))
-	if host:
-		var go_b := UiTheme.cta("Lancer la partie", func() -> void: Net.start_game(), 24, 54)
-		go_b.custom_minimum_size.x = 200
-		go_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bottom.add_child(go_b)
-	else:
-		bottom.add_child(UiTheme.label("En attente du lancement par l'hôte…", 18, Color("ffb27a")))
-	bottom.add_child(UiTheme.sec("Quitter le salon", func() -> void: Net.leave()))
-	_content.add_child(bottom)
-	var tip := _wrap(UiTheme.label("Chacun choisit son véhicule dans Jouer et son look au Garage. Celui qui héberge impose le mode, "
-		+ "l'arène et le nombre de bots. Jusqu'à %d véhicules au total." % Net.max_cars(int(SaveGame.pref("arena"))), 15, UiTheme.DIM))
-	tip.custom_minimum_size.x = minf(560.0, _col.custom_minimum_size.x)
-	tip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_content.add_child(tip)
+	var v := _vbox(10)
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_stage.custom_minimum_size.y = clampf(_h * stage_k, 130.0, 380.0)
+	v.add_child(_stage)
+	if info:
+		v.add_child(info)
+	side.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(side)
+	if actions:
+		v.add_child(actions)
+	_body.add_child(v)
+
+
+## Largeur du panneau latéral en paysage.
+func _side_w(lo: float, k: float, hi: float) -> float:
+	return clampf(_cw * k, lo, minf(hi, _cw * 0.55))
+
+
+## Nom, description et transmission du véhicule (et ses notes s'il y a la place).
+func _veh_info(with_stats: bool) -> UiBox:
+	var id := vehicle()
+	var t: Dictionary = VehicleTypes.TYPES[id]
+	var pan := _panel(Vector4(16, 10, 16, 12))
+	var h := _hbox(18)
+	var v := _vbox(4)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(_one_line(UiTheme.label(t["name"], 28 if not _short else 24, UiTheme.INK, UiTheme.anton_lh(28 if not _short else 24, 1.1))))
+	v.add_child(_one_line(UiTheme.label(t["desc"], 15, UiTheme.SOFT)))
+	var drv := PanelContainer.new()
+	drv.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0.4), Color("6b5636"), 1, 10, Vector4(10, 1, 10, 1)))
+	drv.size_flags_horizontal = Control.SIZE_FILL
+	var dh := _hbox(8)
+	var dn: String = "6x6" if t["drive"] == "awd" and t.get("tandem", false) else VehicleTypes.DRV[t["drive"]]["n"]
+	var dl := UiTheme.label(dn.to_upper(), 20, UiTheme.ORG, UiTheme.anton_lh(20, 1.2))
+	dh.add_child(dl)
+	var hint := UiTheme.label(Shop.DRIVE_HINT[t["drive"]], 14, Color("e8d6b2"), UiTheme.barlow_bold())
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dh.add_child(_one_line(hint))
+	drv.add_child(dh)
+	v.add_child(drv)
+	if not with_stats:
+		pan.add_child(v)
+		return pan
+	var st := _grid(2, 8)
+	st.add_theme_constant_override("v_separation", 4)
+	st.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	st.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for k in Shop.STATS[id]:
+		st.add_child(UiTheme.label(k, 14, Color("cdbd9f")))
+		var bar := StatBar.new()
+		bar.value = Shop.STATS[id][k]
+		bar.custom_minimum_size.x = 60
+		st.add_child(bar)
+	# Notes à côté du nom, ou dessous sur un écran étroit.
+	var box: BoxContainer = _vbox(10) if _cw < 560.0 else h
+	box.add_child(v)
+	box.add_child(st)
+	if box != h:
+		h.queue_free()
+	pan.add_child(box)
+	return pan
+
+
+# ---------------------------------------------------------------- jouer · 2 : véhicule
+
+func _veh() -> void:
+	var cur := vehicle()
+	_header("Jouer", [_steps(2)])
+	var sw := _side_w(300.0, 0.4, 540.0)
+	var side := _panel(Vector4(12, 12, 12, 12))
+	var sv := _vbox(10)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 6)
+	for c in CATS:
+		var cid: String = c[0]
+		var list: Array = c[2]
+		var tfs := 18 if (sw if _land else _cw) >= 380.0 else 15
+		var b := UiTheme.button(c[1], func() -> void:
+			_cat = cid
+			if not list.has(vehicle()):
+				_set_pref("vehicle", list[0], true)
+			else:
+				render(), tfs, 42)
+		b.toggle_mode = true
+		b.button_pressed = cid == _cat
+		b.add_theme_font_override("font", UiTheme.anton_lh(tfs))
+		b.clip_text = true
+		UiTheme.style_toggle(b, UiTheme.box(Color(0, 0, 0, 0.33), UiTheme.LINE, 2, 10, Vector4(4, 0, 4, 0)),
+			UiTheme.box(Color("3a2410"), UiTheme.ORG, 2, 10, Vector4(4, 0, 4, 0)), UiTheme.DIM, UiTheme.INK)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.x = 10
+		tabs.add_child(b)
+	sv.add_child(tabs)
+	var avail := (sw if _land else _cw) - 24.0 - 14.0
+	var cols := _cols(avail, 130.0, 8.0, 2, 4)
+	var grid := _grid(cols, 8)
+	for c in CATS:
+		if c[0] != _cat:
+			continue
+		for id in c[2]:
+			grid.add_child(_veh_card(id, id == cur))
+	var sc := _vscroll(grid)
+	sv.add_child(sc)
+	side.add_child(sv)
+	var acts := _hbox(10)
+	var cust := UiTheme.sec("Personnaliser", func() -> void:
+		_from = "veh"
+		go("garage"))
+	cust.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	acts.add_child(cust)
+	var nx := UiTheme.cta("Suivant ▸", func() -> void: go("ready"), 22, 54)
+	nx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	acts.add_child(nx)
+	_car_layout(side, _veh_info(not _short and (_land or _h >= 900.0)), acts, false, sw, 0.25)
+
+
+func _veh_card(id: String, on: bool) -> Tap:
+	var t: Dictionary = VehicleTypes.TYPES[id]
+	var b := _card_tap(on, Vector4(10, 8, 10, 8))
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.pressed.connect(func() -> void:
+		if id != vehicle():
+			_set_pref("vehicle", id, true))
+	var v := _vbox(2)
+	var sil := SilView.new()
+	sil.id = id
+	sil.color = UiTheme.ORG if on else Color("8f7a5c")
+	sil.custom_minimum_size = Vector2(0, 36)
+	v.add_child(sil)
+	v.add_child(_one_line(UiTheme.label(t["name"], 17, UiTheme.INK, UiTheme.anton_lh(17, 1.15))))
+	b.add_child(_ignore(v))
+	return b
+
+
+# ---------------------------------------------------------------- jouer · 3 : départ
+
+func _ready_scr() -> void:
+	_header("Jouer", [_steps(3)])
+	var cur := Arena.valid(int(SaveGame.pref("arena")))
+	var sw := _side_w(320.0, 0.42, 520.0)
+	_optw = (sw if _land else _cw) - 44.0
+	var side := _panel(Vector4(16, 14, 16, 14))
+	var sv := _vbox(14)
+	sv.add_child(_cap("Réglages du match"))
+	var opp := clampi(int(SaveGame.pref("opponents")), 3, max_opponents())
+	_opt(sv, "Adversaires", _stepper(opp, 3, max_opponents(), func(v: int) -> void: _set_pref("opponents", v)))
+	_opt(sv, "Difficulté", _seg(DIFFS, SaveGame.pref("difficulty"), func(v: Variant) -> void: _set_pref("difficulty", v)))
+	var night: bool = SaveGame.pref("night")
+	_opt(sv, "Heure", _seg([[false, "☀ Jour"], [true, "☾ Nuit"]], night, func(v: Variant) -> void:
+		if bool(v) != bool(SaveGame.pref("night")):
+			SaveGame.set_pref("night", v)
+			night_changed.emit()))
+	if _ql >= 2:      # #wxRow : seulement en qualité High et xHigh, comme le jeu web
+		var wx: String = SaveGame.pref("weather")
+		_opt(sv, "Météo", _seg(WX, wx if wx != "cloudy" else "auto", func(v: Variant) -> void:
+			SaveGame.set_pref("weather", v)
+			weather_changed.emit()
+			render(), 15))
+	var gain := UiTheme.label("Victoire : +%d ★ · +%d ★ par véhicule détruit" % [Shop.WIN_POINTS.get(SaveGame.pref("difficulty"), 300), Shop.KILL_POINTS], 14, UiTheme.DIM)
+	sv.add_child(_wrap(gain))
+	var sc := _vscroll(sv)
+	side.add_child(sc)
+	# Sous le véhicule : arène, véhicule et mode choisis (chacun ramène à son étape).
+	var info := _panel(Vector4(10, 8, 10, 8))
+	var ih := HFlowContainer.new()
+	ih.add_theme_constant_override("h_separation", 12)
+	ih.add_theme_constant_override("v_separation", 8)
+	var ar := _tap(Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 10, Vector4(2, 2, 8, 2))
+	ar.pressed.connect(func() -> void: go("play"))
+	var ah := _hbox(10)
+	var th := _thumb_rect(cur, 46)
+	th.custom_minimum_size.x = 74
+	th.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	ah.add_child(th)
+	var av := _vbox(0)
+	av.add_child(_cap("Arène"))
+	av.add_child(UiTheme.label(Arena.TITLES[cur], 20, UiTheme.INK, UiTheme.anton_lh(20, 1.1)))
+	ah.add_child(av)
+	ar.add_child(_ignore(ah))
+	ih.add_child(ar)
+	var ve := _tap(Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 10, Vector4(6, 2, 8, 2))
+	ve.pressed.connect(func() -> void: go("veh"))
+	var vv := _vbox(0)
+	vv.add_child(_cap("Véhicule"))
+	vv.add_child(UiTheme.label(VehicleTypes.TYPES[vehicle()]["name"], 20, UiTheme.INK, UiTheme.anton_lh(20, 1.1)))
+	ve.add_child(_ignore(vv))
+	ih.add_child(ve)
+	var mo := _tap(Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 10, Vector4(6, 2, 8, 2))
+	mo.pressed.connect(func() -> void: go("play"))
+	var mv := _vbox(0)
+	mv.add_child(_cap("Mode"))
+	var mn := ""
+	for m in MODES:
+		if m[0] == mode():
+			mn = m[1]
+	mv.add_child(UiTheme.label(mn, 20, mode_color(mode()), UiTheme.anton_lh(20, 1.1)))
+	mo.add_child(_ignore(mv))
+	ih.add_child(mo)
+	info.add_child(ih)
+	var acts := _hbox(10)
+	var cust := UiTheme.sec("Personnaliser", func() -> void:
+		_from = "ready"
+		go("garage"))
+	acts.add_child(cust)
+	# Largeur sous le véhicule : à côté du panneau en paysage, tout l'écran en portrait.
+	var colw := (_cw - sw - 18.0) if _land else _cw
+	var go_b := UiTheme.cta("ENTRER DANS L'ARÈNE ▸", func() -> void: start.emit(), 26 if colw >= 520.0 else 20, 58)
+	go_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	acts.add_child(go_b)
+	if colw < 470.0:
+		cust.text = "🔧"
+		cust.custom_minimum_size.x = 56
+	_car_layout(side, info, acts, true, sw, 0.22)
 
 
 # ---------------------------------------------------------------- garage
@@ -703,124 +1066,437 @@ func _ask_buy(id: String, n: String, price: int, apply: Callable) -> void:
 
 
 func _garage() -> void:
-	_bar("Garage", "★ %d points" % SaveGame.points())
 	var md := mode()
 	var fury := md == "fury"
-	var c := SaveGame.cust(md)
+	if fury and _gtab == "skin":
+		_gtab = "paint"
 	var ms: Array = []
 	for m in MODES:
 		ms.append([m[0], m[1]])
-	_content.add_child(_seg("Mode", ms, md, func(v: Variant) -> void:
+	var mseg := _seg(ms, md, func(v: Variant) -> void:
 		if v != mode():
-			_set_pref("mode", v, true)))
-
-	var vf := UiTheme.flow()
-	for id in GARAGE:
-		var vid: String = id
-		vf.add_child(UiTheme.chip(VehicleTypes.TYPES[id]["name"], func() -> void:
-			_cat = VehicleTypes.TYPES[vid]["cat"]
+			_set_pref("mode", v, true), 15)
+	if _cw >= 620.0:
+		mseg.custom_minimum_size.x = minf(300.0, _cw - 8.0)
+		_header("Garage", [mseg, _points_pill()])
+	else:
+		# Écran étroit : les modes sur toute la largeur, sous le titre et les points.
+		_header("Garage", [_pill("★ " + _thousands(SaveGame.points()), GOLD)])
+		mseg.custom_minimum_size.x = _cw
+		_head.add_child(mseg)
+	var sw := _side_w(330.0, 0.38, 470.0)
+	# Panneau des réglages : onglets, contenu qui défile, bas du panneau.
+	var side := _panel(Vector4(0, 0, 0, 0))
+	var sv := _vbox(0)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 0)
+	for t in [["paint", "Peinture", "🎨"], ["deco", "Guerre" if fury else "Déco", "✎"], ["kit", "Équipements", "🔧"], ["skin", "Skins", "★"]]:
+		if t[0] == "skin" and fury:
+			continue
+		var tid: String = t[0]
+		var on := _gtab == tid
+		var b := _tap(Color(UiTheme.ORG, 0.1) if on else Color(0, 0, 0, 0), Color(UiTheme.ORG, 0.1) if on else Color(0, 0, 0, 0),
+			Color(0, 0, 0, 0), 0, 14, Vector4(4, 6, 4, 6))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func() -> void:
+			_gtab = tid
 			_pending = {}
-			_set_pref("vehicle", vid, true), id == vehicle(), false, 36))
-	_content.add_child(vf)
+			render())
+		var v := _vbox(0)
+		var ic := UiTheme.label(t[2], 20, UiTheme.ORG if on else UiTheme.DIM)
+		ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(ic)
+		var tl := UiTheme.label(t[1], 14, UiTheme.INK if on else UiTheme.DIM, UiTheme.barlow_bold())
+		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tl.clip_text = true
+		tl.custom_minimum_size.x = 10
+		v.add_child(tl)
+		var under := ColorRect.new()
+		under.color = UiTheme.ORG if on else Color(0, 0, 0, 0)
+		under.custom_minimum_size = Vector2(0, 3)
+		v.add_child(under)
+		b.add_child(_ignore(v))
+		tabs.add_child(b)
+	sv.add_child(tabs)
+	var sep := ColorRect.new()
+	sep.color = UiTheme.LINE
+	sep.custom_minimum_size = Vector2(0, 2)
+	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sv.add_child(sep)
+	var body := _vbox(16)
+	var pw := (sw if _land else _cw) - 32.0 - 12.0
+	match _gtab:
+		"paint": _g_paint(body, pw)
+		"deco": _g_deco(body, pw)
+		"kit": _g_kit(body)
+		"skin": _g_skins(body, pw)
+	var bm := MarginContainer.new()
+	for s in ["left", "right", "top"]:
+		bm.add_theme_constant_override("margin_" + s, 14)
+	bm.add_theme_constant_override("margin_bottom", 4)
+	bm.add_child(body)
+	var sc := _vscroll(bm)
+	sv.add_child(sc)
+	side.add_child(sv)
+	# Sous le véhicule : son nom et le choix du véhicule (par catégorie, flèches).
+	var info := _panel(Vector4(10, 8, 10, 10))
+	var iv := _vbox(8)
+	var nh := _hbox(10)
+	var t: Dictionary = VehicleTypes.TYPES[vehicle()]
+	var nv := _vbox(0)
+	nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nv.add_child(_one_line(UiTheme.label(t["name"], 24, UiTheme.INK, UiTheme.anton_lh(24, 1.1))))
+	if _land and not _short:
+		nv.add_child(_one_line(UiTheme.label(t["desc"], 14, UiTheme.DIM)))
+	nh.add_child(nv)
+	if _from != "":
+		var ok := UiTheme.cta("Valider ▸", back, 20, 44)
+		ok.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		nh.add_child(ok)
+	iv.add_child(nh)
+	var cats: Array = []
+	for c in CATS:
+		cats.append([c[0], c[1]])
+	iv.add_child(_seg(cats, _catalogue(vehicle()), func(v: Variant) -> void:
+		for c in CATS:
+			if c[0] == v and not (c[2] as Array).has(vehicle()):
+				_cat = v
+				_pending = {}
+				_set_pref("vehicle", c[2][0], true), 15))
+	iv.add_child(_picker(((_cw - sw - 18.0) if _land else _cw) - 24.0))
+	info.add_child(iv)
+	_car_layout(side, info, null, true, sw, 0.22)
+	if not _pending.is_empty():
+		_buy_modal()
 
-	var box := _cust_box()
-	# Carrosserie : couleurs gratuites puis peintures premium.
-	var body := UiTheme.flow(7)
+
+## Bande des véhicules de la catégorie : flèches (véhicule précédent / suivant) et miniatures.
+func _picker(avail: float) -> HBoxContainer:
+	var cur := vehicle()
+	var list: Array = []
+	for c in CATS:
+		if (c[2] as Array).has(cur):
+			list = c[2]
+	var all: Array = []
+	for c in CATS:
+		all.append_array(c[2])
+	var h := _hbox(6)
+	var step := func(d: int) -> void:
+		var i := (all.find(vehicle()) + d + all.size()) % all.size()
+		_cat = _catalogue(all[i])
+		_pending = {}
+		_set_pref("vehicle", all[i], true)
+	var prev := UiTheme.button("‹", func() -> void: step.call(-1), 26, 58)
+	prev.custom_minimum_size.x = 36
+	h.add_child(prev)
+	var n := clampi(int((avail - 2.0 * 42.0 + 6.0) / 82.0), 1, list.size())
+	var at := list.find(cur)
+	var first := clampi(at - n / 2, 0, list.size() - n)
+	var strip := _hbox(6)
+	strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for i in range(first, first + n):
+		var id: String = list[i]
+		var on := id == cur
+		var b := _tap(Color("3a2410") if on else Color(0, 0, 0, 0.4), Color("3a2410") if on else Color(0, 0, 0, 0.4),
+			UiTheme.ORG if on else UiTheme.LINE, 2, 10, Vector4(4, 4, 4, 3))
+		b.custom_minimum_size = Vector2(0, 58)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func() -> void:
+			if id != vehicle():
+				_pending = {}
+				_set_pref("vehicle", id, true))
+		var v := _vbox(0)
+		var sil := SilView.new()
+		sil.id = id
+		sil.color = UiTheme.ORG if on else Color("8f7a5c")
+		sil.custom_minimum_size = Vector2(0, 30)
+		v.add_child(sil)
+		var l := _one_line(UiTheme.label(VehicleTypes.TYPES[id]["name"], 12, UiTheme.SOFT, UiTheme.barlow_bold()))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+		b.add_child(_ignore(v))
+		strip.add_child(b)
+	h.add_child(strip)
+	var nxt := UiTheme.button("›", func() -> void: step.call(1), 26, 58)
+	nxt.custom_minimum_size.x = 36
+	h.add_child(nxt)
+	return h
+
+
+## Titre d'une partie d'un onglet, avec un texte à droite.
+func _sect(parent: Control, title: String, right := "", right_col := UiTheme.DIM) -> VBoxContainer:
+	var v := _vbox(9)
+	var h := _hbox(8)
+	var l := _cap(title)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(l)
+	if right != "":
+		h.add_child(_cap(right, right_col))
+	v.add_child(h)
+	parent.add_child(v)
+	return v
+
+
+static func _swatches(gap := 10) -> HFlowContainer:
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", gap)
+	f.add_theme_constant_override("v_separation", gap)
+	return f
+
+
+func _g_paint(body: VBoxContainer, pw: float) -> void:
+	var md := mode()
+	var c := SaveGame.cust(md)
+	var sk_on: bool = md != "fury" and String(c.get("sk", "")) != ""
+	var free := _swatches()
 	for col in Shop.BODY[md]:
 		var cv: int = col
-		body.add_child(UiTheme.swatch(Shop.color(cv), cv == c["base"], false, func() -> void: _cust("base", cv)))
+		free.add_child(_dot(Shop.color(cv), cv == c["base"] and not sk_on, func() -> void: _paint(cv)))
+	_sect(body, "Couleurs gratuites").add_child(free)
+	var prem := _grid(_cols(pw, 120.0, 8.0, 2, 3), 8)
 	for p in Shop.PREMIUM[md]:
 		var cv: int = p[0]
 		var pn: String = p[1]
 		var owned := SaveGame.owns("col:%d" % cv)
-		var s := UiTheme.swatch(Shop.color(cv), cv == c["base"], not owned, func() -> void:
+		var b := _item_card(cv == c["base"] and not sk_on and owned)
+		b.pressed.connect(func() -> void:
 			if owned:
-				_cust("base", cv)
+				_paint(cv)
 			else:
-				_ask_buy("col:%d" % cv, "Peinture " + pn, Shop.PREMIUM_PRICE, func() -> void: _cust("base", cv)))
-		s.tooltip_text = pn + ("" if owned else " · %d points" % Shop.PREMIUM_PRICE)
-		body.add_child(s)
-	UiTheme.row(box, "Carrosserie", body)
+				_ask_buy("col:%d" % cv, "Peinture " + pn, Shop.PREMIUM_PRICE, func() -> void: _paint(cv)))
+		var h := _hbox(8)
+		var d := ColorDot.new()
+		d.color = Shop.color(cv)
+		d.custom_minimum_size = Vector2(28, 28)
+		d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(d)
+		h.add_child(_name_state(pn, owned, Shop.PREMIUM_PRICE, "Acquise"))
+		b.add_child(_ignore(h))
+		prem.add_child(b)
+	_sect(body, "Peintures premium", "%d ★ chacune" % Shop.PREMIUM_PRICE, GOLD).add_child(prem)
+	if sk_on:
+		body.add_child(_wrap(UiTheme.label("Un skin est posé : choisir une couleur l'enlève.", 14, UiTheme.DIM)))
 
-	var lv := UiTheme.flow()
+
+## Couleur de carrosserie choisie : enlève le skin (il remplace la peinture).
+func _paint(cv: int) -> void:
+	if mode() != "fury":
+		SaveGame.set_cust(mode(), "sk", "")
+	_cust("base", cv)
+
+
+## Nom d'un objet et son état (acquis, ou prix avec cadenas).
+func _name_state(n: String, owned: bool, price: int, got := "Acquis") -> VBoxContainer:
+	var v := _vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v.add_child(_one_line(UiTheme.label(n, 15, UiTheme.INK if owned else UiTheme.SOFT, UiTheme.barlow_bold())))
+	v.add_child(UiTheme.label(("✓ " + got) if owned else ("🔒 %d ★" % price), 13, OWNED if owned else GOLD, UiTheme.barlow_bold()))
+	return v
+
+
+func _item_card(on: bool) -> Tap:
+	var b := _tap(Color("3a2410") if on else Color(0, 0, 0, 0.35), Color("3a2410") if on else Color(0, 0, 0, 0.35),
+		UiTheme.ORG if on else UiTheme.LINE, 1.5 if not on else 2.0, 10, Vector4(8, 7, 8, 7))
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return b
+
+
+func _dot(col: Color, on: bool, cb: Callable) -> Button:
+	var s := UiTheme.swatch(col, on, false, cb)
+	s.custom_minimum_size = Vector2(40, 40)
+	return s
+
+
+func _g_deco(body: VBoxContainer, pw: float) -> void:
+	var md := mode()
+	var fury := md == "fury"
+	var c := SaveGame.cust(md)
 	var key := "w" if fury else "t"
+	var tiles := _grid(_cols(pw, 110.0, 8.0, 2, 3), 8)
 	for l in Shop.LIVERIES[md]:
-		var v: int = l[0]
-		lv.add_child(UiTheme.chip(l[1], func() -> void: _cust(key, v), v == int(c[key]), false, 36))
-	UiTheme.row(box, "Peinture de guerre" if fury else "Décoration", lv)
-
-	var c2 := UiTheme.flow(7)
+		var lv: int = l[0]
+		var on := lv == int(c[key])
+		var b := _item_card(on)
+		b.pressed.connect(func() -> void: _cust(key, lv))
+		var v := _vbox(5)
+		var pv := LivTile.new()
+		pv.kind = lv
+		pv.fury = fury
+		pv.base = Shop.color(int(c["base"]))
+		pv.c2 = Shop.color(int(c["c2"]))
+		pv.c3 = Shop.color(int(c.get("c3", c["c2"])))
+		pv.custom_minimum_size = Vector2(0, 30)
+		v.add_child(pv)
+		var tl := _one_line(UiTheme.label(l[1], 14, UiTheme.INK if on else UiTheme.SOFT, UiTheme.barlow_bold()))
+		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(tl)
+		b.add_child(_ignore(v))
+		tiles.add_child(b)
+	_sect(body, "Peinture de guerre" if fury else "Motif").add_child(tiles)
+	var c2 := _swatches()
 	for col in Shop.DECO:
 		var cv: int = col
-		c2.add_child(UiTheme.swatch(Shop.color(cv), cv == c["c2"], false, func() -> void: _cust("c2", cv)))
-	UiTheme.row(box, "Couleur déco", c2)
+		c2.add_child(_dot(Shop.color(cv), cv == c["c2"], func() -> void: _cust("c2", cv)))
+	_sect(body, "Couleur de la peinture" if fury else "Couleur du motif").add_child(c2)
 	if not fury:
-		var c3 := UiTheme.flow(7)
+		var c3 := _swatches()
 		for col in Shop.DECO:
 			var cv: int = col
-			c3.add_child(UiTheme.swatch(Shop.color(cv), cv == c["c3"], false, func() -> void: _cust("c3", cv)))
-		UiTheme.row(box, "Liseré", c3)
-	var num := _stepper("", int(c["num"]), 1, 99, func(v: int) -> void: _cust("num", v), true)
-	UiTheme.row(box, "Numéro", num)
-	num.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			c3.add_child(_dot(Shop.color(cv), cv == c["c3"], func() -> void: _cust("c3", cv)))
+		_sect(body, "Liseré").add_child(c3)
+	_sect(body, "Numéro").add_child(_stepper(int(c["num"]), 1, 99, func(v: int) -> void: _cust("num", v), true))
+	if md != "fury" and String(c.get("sk", "")) != "":
+		body.add_child(_wrap(UiTheme.label("Un skin est posé : il cache la peinture et le motif.", 14, UiTheme.DIM)))
 
-	var kits := UiTheme.flow()
-	var kit: Array = c["kit"]
-	for it in Shop.ITEMS["fury" if fury else "classic"]:
+
+func _g_kit(body: VBoxContainer) -> void:
+	var md := mode()
+	var kit: Array = SaveGame.cust(md)["kit"]
+	var items: Array = Shop.ITEMS["fury" if md == "fury" else "classic"]
+	var own := _vbox(8)
+	var shop := _vbox(8)
+	for it in items:
 		var id: String = it["id"]
 		var owned := SaveGame.owns(id)
-		kits.add_child(UiTheme.chip(("" if owned else "🔒 ") + it["n"] + ("" if owned else " · %d" % int(it["p"])), func() -> void:
-			if not owned:
-				_ask_buy(id, it["n"], it["p"], func() -> void: _toggle_kit(id, true))
+		var on := owned and kit.has(id)
+		var row := _item_card(false)
+		var h := _hbox(12)
+		var ic := PanelContainer.new()
+		ic.add_theme_stylebox_override("panel", UiTheme.box(Color("3a2d20"), Color(0, 0, 0, 0), 0, 10, Vector4.ZERO))
+		ic.custom_minimum_size = Vector2(38, 38)
+		var il := UiTheme.label(ICONS.get(id, "◆"), 19, UiTheme.INK if owned else UiTheme.DIM)
+		il.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		il.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		ic.add_child(il)
+		h.add_child(ic)
+		var v := _vbox(0)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		v.add_child(_one_line(UiTheme.label(it["n"], 16, UiTheme.INK if owned else UiTheme.SOFT, UiTheme.barlow_bold())))
+		if owned:
+			v.add_child(UiTheme.label("Monté sur le véhicule" if on else "Au garage", 13, UiTheme.DIM))
+		h.add_child(v)
+		if owned:
+			var sw := Switch.new()
+			sw.on = on
+			sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h.add_child(sw)
+			row.pressed.connect(func() -> void: _toggle_kit(id, false))
+		else:
+			var pr := PanelContainer.new()
+			pr.add_theme_stylebox_override("panel", UiTheme.box(Color(UiTheme.ORG, 0.12), UiTheme.ORG, 1, 9, Vector4(10, 4, 10, 4)))
+			pr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			pr.add_child(UiTheme.label("%d ★" % int(it["p"]), 15, GOLD, UiTheme.barlow_bold()))
+			h.add_child(pr)
+			row.pressed.connect(func() -> void: _ask_buy(id, it["n"], it["p"], func() -> void: _toggle_kit(id, true)))
+		row.add_child(_ignore(h))
+		(own if owned else shop).add_child(row)
+	if own.get_child_count() > 0:
+		_sect(body, "Tes équipements", "%d monté%s" % [kit.size(), "s" if kit.size() > 1 else ""]).add_child(own)
+	if shop.get_child_count() > 0:
+		_sect(body, "Boutique").add_child(shop)
+
+
+func _g_skins(body: VBoxContainer, pw: float) -> void:
+	var c := SaveGame.cust(mode())
+	var cur: String = c.get("sk", "")
+	body.add_child(_wrap(UiTheme.label("Un skin remplace la peinture et la déco.", 14, UiTheme.DIM)))
+	var grid := _grid(_cols(pw, 150.0, 8.0, 1, 3), 8)
+	var none := _item_card(cur == "")
+	none.pressed.connect(func() -> void: _cust("sk", ""))
+	var nh := _hbox(10)
+	var nd := ColorDot.new()
+	nd.color = Shop.color(int(c["base"]))
+	nd.square = true
+	nd.custom_minimum_size = Vector2(32, 32)
+	nd.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	nh.add_child(nd)
+	var nv := _vbox(0)
+	nv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	nv.add_child(UiTheme.label("Aucun", 15, UiTheme.INK, UiTheme.barlow_bold()))
+	nv.add_child(UiTheme.label("Ta peinture", 13, UiTheme.DIM, UiTheme.barlow_bold()))
+	nh.add_child(nv)
+	none.add_child(_ignore(nh))
+	grid.add_child(none)
+	var vcat: String = VehicleTypes.TYPES[vehicle()]["cat"]
+	for s in Shop.SKINS:
+		if s.has("cat") and s["cat"] != vcat:
+			continue
+		var id: String = s["id"]
+		var owned := SaveGame.owns("sk:" + id)
+		var b := _item_card(cur == id and owned)
+		b.pressed.connect(func() -> void:
+			if owned:
+				_cust("sk", id)
 			else:
-				_toggle_kit(id, false), owned and kit.has(id), not owned, 36))
-	UiTheme.row(box, "Équipements", kits)
+				_ask_buy("sk:" + id, "Skin " + s["n"], s["p"], func() -> void: _cust("sk", id)))
+		var h := _hbox(10)
+		var d := ColorDot.new()
+		d.color = Shop.color(int(s["base"]))
+		d.square = true
+		d.custom_minimum_size = Vector2(32, 32)
+		d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(d)
+		h.add_child(_name_state(s["n"], owned, int(s["p"])))
+		b.add_child(_ignore(h))
+		grid.add_child(b)
+	body.add_child(grid)
 
-	if not fury:
-		var sk := UiTheme.flow()
-		var cur: String = c.get("sk", "")
-		sk.add_child(UiTheme.chip("Aucun", func() -> void: _cust("sk", ""), cur == "", false, 36))
-		var vcat: String = VehicleTypes.TYPES[vehicle()]["cat"]
-		for s in Shop.SKINS:
-			if s.has("cat") and s["cat"] != vcat:
-				continue
-			var id: String = s["id"]
-			var owned := SaveGame.owns("sk:" + id)
-			sk.add_child(UiTheme.chip(("" if owned else "🔒 ") + s["n"] + ("" if owned else " · %d" % int(s["p"])), func() -> void:
-				if owned:
-					_cust("sk", id)
-				else:
-					_ask_buy("sk:" + id, "Skin " + s["n"], s["p"], func() -> void: _cust("sk", id)), cur == id and owned, not owned, 36))
-		UiTheme.row(box, "Skins", sk)
 
-	if not _pending.is_empty():
-		var pan := PanelContainer.new()
-		pan.add_theme_stylebox_override("panel", UiTheme.box(Color("2a1a0c"), UiTheme.ORG, 2, 12, Vector4(12, 10, 12, 10)))
-		pan.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		pan.custom_minimum_size.x = minf(540.0, _col.custom_minimum_size.x)
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 12)
-		var price: int = _pending["p"]
-		var ok := SaveGame.points() >= price
-		var l := _wrap(UiTheme.label("%s · %d points%s" % [_pending["n"], price, "" if ok else " (il t'en manque %d)" % (price - SaveGame.points())], 17))
+## Fenêtre d'achat : prix, points, solde après achat.
+func _buy_modal() -> void:
+	_modal = Control.new()
+	_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_modal.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_modal)
+	var dim := ColorRect.new()
+	dim.color = Color(0.04, 0.03, 0.02, 0.72)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and not e.is_pressed():
+			_pending = {}
+			render())
+	_modal.add_child(dim)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_modal.add_child(cc)
+	var pan := _panel(Vector4(22, 18, 22, 20))
+	pan.custom_minimum_size.x = minf(440.0, _w - 24.0)
+	var v := _vbox(10)
+	var price: int = _pending["p"]
+	var pts := SaveGame.points()
+	var ok := pts >= price
+	v.add_child(_cap("Boutique"))
+	v.add_child(_wrap(UiTheme.label(_pending["n"], 30, UiTheme.INK, UiTheme.anton_lh(30, 1.1))))
+	for r in [["Prix", "%d ★" % price, GOLD], ["Tes points", "%s ★" % _thousands(pts), UiTheme.INK],
+			["Après achat", ("%s ★" % _thousands(pts - price)) if ok else "il t'en manque %d" % (price - pts), UiTheme.INK if ok else Color("ff8a6a")]]:
+		var h := _hbox(8)
+		var l := UiTheme.label(r[0], 17, UiTheme.SOFT)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(l)
-		var buy := UiTheme.cta("Acheter", func() -> void:
-			var p := _pending
-			if SaveGame.buy(p["id"], p["p"]):
-				_pending = {}
-				(p["apply"] as Callable).call(), 20, 46)
-		buy.custom_minimum_size.x = 140
-		buy.disabled = not ok
-		h.add_child(buy)
-		pan.add_child(h)
-		_content.add_child(pan)
-		_scroll_to_end.call_deferred()
-
-
-func _scroll_to_end() -> void:
-	_scroll.scroll_vertical = int(_scroll.get_v_scroll_bar().max_value)
+		h.add_child(UiTheme.label(r[1], 18, r[2], UiTheme.barlow_bold()))
+		v.add_child(h)
+	var bh := _hbox(10)
+	var cancel := UiTheme.back("Annuler", func() -> void:
+		_pending = {}
+		render())
+	cancel.custom_minimum_size.y = 54
+	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bh.add_child(cancel)
+	var buy := UiTheme.cta("Acheter", func() -> void:
+		var p := _pending
+		if SaveGame.buy(p["id"], p["p"]):
+			_pending = {}
+			(p["apply"] as Callable).call(), 24, 54)
+	buy.disabled = not ok
+	buy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bh.add_child(buy)
+	_vgap(v, 4)
+	v.add_child(bh)
+	pan.add_child(v)
+	cc.add_child(pan)
 
 
 func _toggle_kit(id: String, force: bool) -> void:
@@ -838,46 +1514,60 @@ func _toggle_kit(id: String, force: bool) -> void:
 func _pilot() -> void:
 	var p := SaveGame.profile()
 	var first: bool = p["name"] == ""
-	_bar("Crée ton pilote" if first else "Pilote")
+	_header("Crée ton pilote" if first else "Pilote", [] if first else [_points_pill()], not first)
 	_pilot_col = int(p["helmet"])
-	var box := _cust_box()
+	var pan := _panel(Vector4(18, 16, 18, 18))
+	pan.custom_minimum_size.x = minf(580.0, _cw - 12.0)
+	pan.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var v := _vbox(16)
+	var nv := _vbox(8)
+	nv.add_child(_cap("Pseudo"))
 	_pilot_edit = LineEdit.new()
 	_pilot_edit.max_length = 14
 	_pilot_edit.placeholder_text = "Ton nom de pilote"
 	_pilot_edit.text = p["name"]
-	_pilot_edit.custom_minimum_size = Vector2(0, 46)
+	_pilot_edit.custom_minimum_size = Vector2(0, 48)
 	_pilot_edit.text_submitted.connect(func(_t: String) -> void: _save_pilot())
-	UiTheme.row(box, "Pseudo", _pilot_edit)
 	WebText.attach(_pilot_edit)
+	nv.add_child(_pilot_edit)
+	v.add_child(nv)
 	if first and _pilot_edit.focus_mode != Control.FOCUS_NONE:
-		_pilot_edit.grab_focus.call_deferred()
-	_hel = UiTheme.flow(7)
+		# Une reconstruction du menu peut retirer le champ avant le prochain tour.
+		var field := _pilot_edit
+		(func() -> void:
+			if is_instance_valid(field) and field == _pilot_edit and field.is_visible_in_tree():
+				field.grab_focus()
+		).call_deferred()
+	var hv := _vbox(10)
+	hv.add_child(_cap("Casque"))
+	_hel = _swatches(10)
 	_fill_helmets()
-	UiTheme.row(box, "Casque", _hel)
-
+	hv.add_child(_hel)
+	v.add_child(hv)
 	var objs := 0
 	for id in p["owned"]:
 		if not String(id).begins_with("col:"):
 			objs += 1
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 8)
-	for e in [["Points", str(int(p["pts"]))], ["Victoires", str(SaveGame.wins())], ["Objets", str(objs)]]:
-		var pan := PanelContainer.new()
-		pan.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0.4), Color(0, 0, 0, 0), 0, 10, Vector4(10, 8, 10, 8)))
-		pan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 0)
-		v.add_child(UiTheme.label(e[0], 13, UiTheme.DIM))
-		v.add_child(UiTheme.label(e[1], 24, UiTheme.INK, UiTheme.anton()))
-		pan.add_child(v)
-		grid.add_child(pan)
-	box.add_child(grid)
+	var grid := _grid(3, 8)
+	for e in [["Points", _thousands(int(p["pts"]))], ["Victoires", str(SaveGame.wins())], ["Objets", str(objs)]]:
+		var sp := PanelContainer.new()
+		sp.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0.4), Color(0, 0, 0, 0), 0, 10, Vector4(12, 8, 12, 8)))
+		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var sv := _vbox(0)
+		sv.add_child(UiTheme.label(e[0], 13, UiTheme.DIM))
+		sv.add_child(UiTheme.label(e[1], 26, UiTheme.INK, UiTheme.anton()))
+		sp.add_child(sv)
+		grid.add_child(sp)
+	v.add_child(grid)
 	_pilot_msg = UiTheme.label("", 16, Color("ffb27a"))
-	_pilot_msg.custom_minimum_size = Vector2(0, 22)
-	_content.add_child(_pilot_msg)
-	var save := UiTheme.cta("Enregistrer", _save_pilot, 24, 54)
-	_content.add_child(save)
+	v.add_child(_pilot_msg)
+	v.add_child(UiTheme.cta("Enregistrer", _save_pilot, 24, 54))
+	pan.add_child(v)
+	var holder := _vbox(0)
+	holder.add_child(pan)
+	var sc := _vscroll(holder)
+	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_body.add_child(sc)
 
 
 ## Pastilles des casques (redessinées seules : garde le pseudo en cours de saisie).
@@ -887,7 +1577,7 @@ func _fill_helmets() -> void:
 		c.queue_free()
 	for col in Shop.HELMETS:
 		var cv: int = col
-		_hel.add_child(UiTheme.swatch(Shop.color(cv), cv == _pilot_col, false, func() -> void:
+		_hel.add_child(_dot(Shop.color(cv), cv == _pilot_col, func() -> void:
 			_pilot_col = cv
 			_fill_helmets.call_deferred()))
 
@@ -905,44 +1595,223 @@ func _save_pilot() -> void:
 	go("home")
 
 
+# ---------------------------------------------------------------- multijoueur
+
+func _mp() -> void:
+	_header("Multijoueur")
+	var v := _vbox(14)
+	var sc := _vscroll(v)
+	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_body.add_child(sc)
+	var cw := minf(900.0, _cw - 16.0)
+	if not Net.online() and not Net.connecting():
+		var cards := _grid(2 if cw >= 640.0 else 1, 16)
+		cards.custom_minimum_size.x = cw
+		cards.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		var hp := _panel(Vector4(20, 18, 20, 18))
+		hp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var hv := _vbox(12)
+		hv.add_child(UiTheme.label("Héberger", 30, UiTheme.INK, UiTheme.anton_lh(30)))
+		hv.add_child(_wrap(UiTheme.label("Tu choisis le mode, l'arène et les bots, puis tu donnes ton adresse IP aux autres joueurs.", 16, UiTheme.SOFT)))
+		hv.add_child(_spacer(true))
+		hv.add_child(UiTheme.cta("Héberger une partie", func() -> void: Net.host(), 22, 54))
+		hp.add_child(hv)
+		cards.add_child(hp)
+		var jp := _panel(Vector4(20, 18, 20, 18))
+		jp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var jv := _vbox(12)
+		jv.add_child(UiTheme.label("Rejoindre", 30, UiTheme.INK, UiTheme.anton_lh(30)))
+		jv.add_child(_wrap(UiTheme.label("Entre l'adresse affichée chez l'hôte. Tu gardes ton véhicule (Jouer) et ton look (Garage).", 16, UiTheme.SOFT)))
+		_ip_edit = LineEdit.new()
+		_ip_edit.placeholder_text = "Adresse IP de l'hôte (ex. 192.168.1.20)"
+		_ip_edit.text = str(SaveGame.pref("mpip"))
+		_ip_edit.custom_minimum_size = Vector2(0, 48)
+		WebText.attach(_ip_edit)
+		var do_join := func(_t := "") -> void:
+			SaveGame.set_pref("mpip", _ip_edit.text.strip_edges())
+			Net.join(_ip_edit.text)
+		_ip_edit.text_submitted.connect(do_join)
+		jv.add_child(_ip_edit)
+		jv.add_child(UiTheme.sec("Rejoindre", do_join))
+		jp.add_child(jv)
+		cards.add_child(jp)
+		v.add_child(cards)
+		if Net.status != "":
+			v.add_child(_wrap(UiTheme.label(Net.status, 17, Color("ffb27a"))))
+		var tip := _wrap(UiTheme.label("Si ça ne se connecte pas : autorise « Destruction Fury » (ou Godot) dans le pare-feu "
+			+ "de l'ordinateur qui héberge, Windows ou macOS (port UDP %d). Par Internet, l'hôte doit ouvrir ce port sur sa box." % Net.PORT, 15, UiTheme.DIM))
+		tip.custom_minimum_size.x = cw
+		tip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		v.add_child(tip)
+		return
+	if Net.connecting():
+		v.add_child(UiTheme.label(Net.status, 18, UiTheme.SOFT))
+		var cb := UiTheme.back("Annuler", func() -> void: Net.leave())
+		cb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		v.add_child(cb)
+		return
+	var host := Net.is_host()
+	var c: Dictionary = Net.cfg
+	var mdn := {"classic": "Classique", "fury": "Fury", "nawak": "Nawak"}
+	var n := Net.players.size()
+	var st := "En attente d'autres joueurs… (tu peux aussi jouer seul contre les bots)" if n <= 1 else \
+		"%d joueurs connectés · arène %s · mode %s" % [n, Arena.TITLES[int(c.get("ar", 0))], mdn.get(c.get("md", ""), "?")]
+	v.add_child(_wrap(UiTheme.label(st, 18, UiTheme.SOFT)))
+	if host:
+		var ips := Net.local_ips()
+		v.add_child(_wrap(UiTheme.label("Ton adresse IP à donner aux autres : %s" % (", ".join(ips) if not ips.is_empty() else "introuvable"), 18, UiTheme.ORG)))
+	elif Net.status != "":
+		v.add_child(_wrap(UiTheme.label(Net.status, 17, UiTheme.SOFT)))
+	# Joueurs du salon (.mplist du jeu web).
+	var ids: Array = Net.players.keys()
+	ids.sort()
+	var list := _vbox(6)
+	list.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	list.custom_minimum_size.x = minf(640.0, cw)
+	for id in ids:
+		var p: Dictionary = Net.players[id]
+		var me := int(id) == Net.my_id()
+		var pan := PanelContainer.new()
+		pan.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0.47), UiTheme.ORG if me else UiTheme.LINE, 1, 10, Vector4(12, 8, 12, 8)))
+		var r := _hbox(10)
+		var dot := Dot.new()
+		dot.color = Shop.color(int(p.get("hc", 0xff6a13)))
+		r.add_child(dot)
+		var nv := _vbox(0)
+		nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nv.add_child(_one_line(UiTheme.label(str(p.get("n", "Pilote")).left(14) + (" (toi)" if me else ""), 20, UiTheme.INK, UiTheme.anton_lh(20))))
+		var ty: String = p.get("ty", "x4")
+		var tn: String = VehicleTypes.TYPES[ty]["name"] if VehicleTypes.TYPES.has(ty) else "?"
+		nv.add_child(_one_line(UiTheme.label("%s · %s" % [tn, Arena.TITLES[Arena.valid(int(c.get("ar", SaveGame.pref("arena"))))]], 15, UiTheme.DIM)))
+		r.add_child(nv)
+		# État (.mpr em du jeu web) : « Prêt » en vert, sinon « En attente ».
+		var rd := bool(p.get("rd", false))
+		r.add_child(UiTheme.label(("Prêt" if rd else "En attente") + (" · hôte" if int(id) == 1 else ""), 16,
+			Color("8fd16a") if rd else UiTheme.DIM, UiTheme.barlow_bold()))
+		for x in r.get_children():
+			(x as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pan.add_child(r)
+		list.add_child(pan)
+	v.add_child(list)
+	if host:
+		var md := []
+		for m in MODES:
+			md.append([m[0], m[1]])
+		var hs := _vbox(10)
+		hs.custom_minimum_size.x = minf(640.0, cw)
+		hs.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_opt(hs, "Mode", _seg(md, mode(), func(val: Variant) -> void:
+			SaveGame.set_pref("mode", val)
+			Net.send_info()
+			render()))
+		var ars: Array = []
+		for i in Arena.KINDS:
+			ars.append([i, Arena.TITLES[i]])
+		_opt(hs, "Arène", _seg(ars, Arena.valid(int(SaveGame.pref("arena"))), func(val: Variant) -> void:
+			SaveGame.set_pref("arena", int(val))
+			Net.send_info()
+			render(), 15))
+		var maxb := Net.max_cars(int(SaveGame.pref("arena"))) - 1
+		_opt(hs, "Bots", _stepper(clampi(int(SaveGame.pref("mpbots")), 0, maxb), 0, maxb, func(val: int) -> void:
+			SaveGame.set_pref("mpbots", val)
+			Net.send_info()
+			render()))
+		v.add_child(hs)
+	var bottom := HFlowContainer.new()
+	bottom.add_theme_constant_override("h_separation", 10)
+	bottom.add_theme_constant_override("v_separation", 10)
+	bottom.custom_minimum_size.x = minf(640.0, cw)
+	bottom.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	bottom.add_child(UiTheme.sec("Prêt ✓" if Net.lobby_ready else "Prêt", func() -> void: Net.toggle_ready()))
+	if host:
+		var go_b := UiTheme.cta("Lancer la partie", func() -> void: Net.start_game(), 24, 54)
+		go_b.custom_minimum_size.x = 200
+		go_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bottom.add_child(go_b)
+	else:
+		bottom.add_child(_wrap(UiTheme.label("En attente du lancement par l'hôte…", 18, Color("ffb27a"))))
+	bottom.add_child(UiTheme.back("Quitter le salon", func() -> void: Net.leave()))
+	v.add_child(bottom)
+	var tip := _wrap(UiTheme.label("Chacun choisit son véhicule dans Jouer et son look au Garage. Celui qui héberge impose le mode, "
+		+ "l'arène et le nombre de bots. Jusqu'à %d véhicules au total." % Net.max_cars(int(SaveGame.pref("arena"))), 15, UiTheme.DIM))
+	tip.custom_minimum_size.x = minf(640.0, cw)
+	tip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.add_child(tip)
+
+
 # ---------------------------------------------------------------- paramètres
 
 func _settings() -> void:
-	_bar("Paramètres")
-	_content.add_child(_seg("Difficulté", DIFFS, SaveGame.pref("difficulty"), func(v: Variant) -> void: _set_pref("difficulty", v)))
+	_header("Paramètres")
+	var tabs_def := [["gfx", "Graphismes"], ["game", "Jeu"], ["snd", "Sons"]]
+	var pan := _panel(Vector4(18, 16, 18, 16))
+	pan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pan.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var v := _vbox(14)
+	match _stab:
+		"gfx": _s_gfx(v)
+		"game": _s_game(v)
+		"snd": _s_snd(v)
+	pan.add_child(_vscroll(v))
+	if _land and _cw >= 700.0:
+		var row := _hbox(18)
+		row.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var tv := _vbox(8)
+		tv.custom_minimum_size.x = 200
+		for t in tabs_def:
+			var tid: String = t[0]
+			var b := UiTheme.seg_button(t[1], func() -> void:
+				_stab = tid
+				render(), tid == _stab)
+			b.add_theme_font_size_override("font_size", 19)
+			b.custom_minimum_size.y = 50
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			tv.add_child(b)
+		row.add_child(tv)
+		pan.custom_minimum_size.x = 0
+		var holder := _vbox(0)
+		holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pan.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if _cw > 1100.0 else Control.SIZE_EXPAND_FILL
+		pan.custom_minimum_size.x = minf(760.0, _cw - 218.0) if _cw > 1100.0 else 0.0
+		holder.add_child(pan)
+		row.add_child(holder)
+		_body.add_child(row)
+		return
+	var col := _vbox(12)
+	col.set_anchors_preset(Control.PRESET_FULL_RECT)
+	col.add_child(_seg(tabs_def, _stab, func(val: Variant) -> void:
+		_stab = val
+		render()))
+	col.add_child(pan)
+	_body.add_child(col)
+
+
+func _s_gfx(v: VBoxContainer) -> void:
+	v.add_child(_cap("Préréglage"))
 	var qn: Array = []
 	for i in Quality.NAMES.size():
 		qn.append([i, Quality.NAMES[i]])
-	var qseg := _seg("Qualité", qn, Quality.preset_index(), func(v: Variant) -> void:
-		Quality.use_preset(int(v))
+	var qseg := _seg(qn, Quality.preset_index(), func(val: Variant) -> void:
+		Quality.use_preset(int(val))
 		if Quality.level() != _ql:
 			_reload_quality()
 			return
 		_q_sync()
 		quality_changed.emit())
-	_content.add_child(qseg)
+	v.add_child(qseg)
 	_q_preset_btns.clear()
 	for b in qseg.find_children("*", "Button", true, false):
 		_q_preset_btns.append(b as Button)
-
 	# Curseurs (.qsb du jeu web).
-	var qp := PanelContainer.new()
-	qp.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0.33), UiTheme.LINE, 1, 12, Vector4(14, 10, 14, 12)))
-	qp.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	qp.custom_minimum_size.x = minf(560.0, _col.custom_minimum_size.x)
-	var qv := VBoxContainer.new()
-	qv.add_theme_constant_override("separation", 0)
-	qp.add_child(qv)
 	_q_sliders.clear()
 	_q_values.clear()
 	for sd in Quality.SLIDERS:
 		var k: String = sd[0]
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 12)
+		var h := _hbox(12)
 		h.custom_minimum_size = Vector2(0, 40)
 		var name: String = "Matériaux ↻" if k == "mat" else String(sd[1])
-		var lab := UiTheme.label(name, 16)
-		lab.custom_minimum_size = Vector2(118 if UiTheme.narrow else 134, 0)
+		var lab := UiTheme.label(name, 16, UiTheme.SOFT)
+		lab.custom_minimum_size = Vector2(104 if UiTheme.narrow else 140, 0)
 		lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(lab)
 		var sl := HSlider.new()
@@ -952,26 +1821,25 @@ func _settings() -> void:
 		sl.value = Quality.value(k)
 		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		sl.custom_minimum_size = Vector2(0, 32)
+		sl.custom_minimum_size = Vector2(60, 32)
 		sl.focus_mode = Control.FOCUS_NONE
 		h.add_child(sl)
 		var val := UiTheme.label("", 17, UiTheme.INK, UiTheme.barlow_bold())
-		val.custom_minimum_size = Vector2(74 if UiTheme.narrow else 86, 0)
+		val.custom_minimum_size = Vector2(70 if UiTheme.narrow else 90, 0)
 		val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		val.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(val)
-		sl.value_changed.connect(func(v: float) -> void:
-			if int(v) == Quality.value(k):
+		sl.value_changed.connect(func(x: float) -> void:
+			if int(x) == Quality.value(k):
 				return
-			Quality.set_value(k, int(v))
+			Quality.set_value(k, int(x))
 			_q_sync()
 			if k != "mat":       # les matériaux attendent « Appliquer ↻ » (rechargement)
 				quality_changed.emit())
-		qv.add_child(h)
+		v.add_child(h)
 		_q_sliders[k] = sl
 		_q_values[k] = val
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 10)
+	var foot := _hbox(10)
 	_q_note = _wrap(UiTheme.label("", 14, UiTheme.DIM))
 	_q_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_q_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -981,36 +1849,38 @@ func _settings() -> void:
 	_q_apply.add_theme_stylebox_override("hover", _q_flat(_q_apply.get_theme_stylebox("hover")))
 	_q_apply.add_theme_stylebox_override("pressed", _q_flat(_q_apply.get_theme_stylebox("pressed")))
 	foot.add_child(_q_apply)
-	_vgap(qv, 4)
-	qv.add_child(foot)
-	_content.add_child(qp)
+	v.add_child(foot)
 	_q_sync()
 
+
+func _s_game(v: VBoxContainer) -> void:
+	_opt(v, "Difficulté", _seg(DIFFS, SaveGame.pref("difficulty"), func(val: Variant) -> void: _set_pref("difficulty", val)))
+	var night: bool = SaveGame.pref("night")
+	_opt(v, "Heure", _seg([[false, "☀ Jour"], [true, "☾ Nuit"]], night, func(val: Variant) -> void:
+		if bool(val) != bool(SaveGame.pref("night")):
+			SaveGame.set_pref("night", val)
+			night_changed.emit()))
 	if _ql >= 2:      # #wxRow : seulement en qualité High et xHigh, comme le jeu web
 		var wx: String = SaveGame.pref("weather")
-		_content.add_child(_seg("Météo", WX, wx if wx != "cloudy" else "auto", func(v: Variant) -> void:
-			SaveGame.set_pref("weather", v)
+		_opt(v, "Météo", _seg(WX, wx if wx != "cloudy" else "auto", func(val: Variant) -> void:
+			SaveGame.set_pref("weather", val)
 			weather_changed.emit()
-			render()))
+			render(), 15))
+	else:
+		v.add_child(_wrap(UiTheme.label("Météo : en qualité High ou xHigh.", 14, UiTheme.DIM)))
+	_vgap(v, 4)
+	v.add_child(_cap("Commandes"))
+	v.add_child(_wrap(UiTheme.label(TIP, 15, UiTheme.DIM)))
 
-	var row := HFlowContainer.new()
-	row.add_theme_constant_override("h_separation", 10)
-	row.add_theme_constant_override("v_separation", 10)
-	var night: bool = SaveGame.pref("night")
-	row.add_child(UiTheme.sec("☾ Nuit" if night else "☀ Jour", func() -> void:
-		SaveGame.set_pref("night", not night)
-		night_changed.emit()))
-	row.add_child(UiTheme.sec("Musique : " + ("oui" if SaveGame.pref("music") else "non"), func() -> void: Controls.toggle_music()))
-	row.add_child(UiTheme.sec("Sons : " + ("oui" if SaveGame.pref("sounds") else "non"), func() -> void:
-		var on := not bool(SaveGame.pref("sounds"))
-		SaveGame.set_pref("sounds", on)
-		Sound.set_sounds(on)
+
+func _s_snd(v: VBoxContainer) -> void:
+	_opt(v, "Musique", _seg([[true, "Oui"], [false, "Non"]], bool(SaveGame.pref("music")), func(val: Variant) -> void:
+		if bool(val) != bool(SaveGame.pref("music")):
+			Controls.toggle_music()))
+	_opt(v, "Sons", _seg([[true, "Oui"], [false, "Non"]], bool(SaveGame.pref("sounds")), func(val: Variant) -> void:
+		SaveGame.set_pref("sounds", bool(val))
+		Sound.set_sounds(bool(val))
 		render()))
-	_content.add_child(row)
-	var tip := _wrap(UiTheme.label(TIP, 15, UiTheme.DIM))
-	tip.custom_minimum_size.x = minf(600.0, _col.custom_minimum_size.x)
-	tip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_content.add_child(tip)
 
 
 static func _q_flat(s: StyleBox) -> StyleBox:
@@ -1025,7 +1895,7 @@ static func _q_flat(s: StyleBox) -> StyleBox:
 ## Matériaux changés : le jeu est rechargé (écran « Changement de qualité »).
 func _reload_quality() -> void:
 	start_screen = "set"
-	reload_with.emit("Changement de qualité", Quality.NAMES[Quality.level()])
+	reload_with.emit("Changement de qualité", Quality.NAMES[Quality.level()], false)
 
 
 ## Met à jour les curseurs, le préréglage choisi et la note après un changement de qualité.
@@ -1049,37 +1919,42 @@ func _q_sync() -> void:
 
 const DRAG_DEADZONE := 10.0      # px : en dessous, le geste reste un appui (un clic)
 const FLING_DECAY := 3.0         # 1/s : l'élan laissé par le doigt s'éteint en à peu près une seconde
-var _td := -1                    # doigt posé sur le menu (index), -1 : aucun
+var _td := -1                    # doigt posé sur un cadre qui défile (index), -1 : aucun
+var _tsc: ScrollContainer        # ce cadre
 var _td_from := Vector2.ZERO     # où il s'est posé
-var _td_on := false              # la page suit le doigt
-var _td_horiz := false           # geste plutôt horizontal (curseur de réglage) : la page reste en place
+var _td_on := false              # le cadre suit le doigt
+var _td_horiz := false           # geste plutôt horizontal (curseur de réglage) : le cadre reste en place
 var _td_pos := 0.0               # défilement suivi au pixel près (scroll_vertical est entier)
-var _td_v := 0.0                 # vitesse du doigt (px/s, vers le bas = page qui descend), lissée
+var _td_v := 0.0                 # vitesse du doigt (px/s, vers le bas = contenu qui descend), lissée
 var _td_t := 0                   # date du dernier déplacement (µs)
 var _fling := 0.0                # élan après le geste (px/s)
 
 
-## Glisser le doigt n'importe où fait défiler la page, comme sur une page web : plus besoin de la barre de droite.
-## Les boutons et cartes touchés au départ abandonnent leur appui dès que la page bouge.
+## Glisser le doigt sur un cadre qui défile le fait défiler, comme sur une page web.
+## Les boutons et cartes touchés au départ abandonnent leur appui dès que le cadre bouge.
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventScreenTouch or event is InputEventScreenDrag) or not is_visible_in_tree():
 		return
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
 		if t.pressed:
-			if _td != -1 or not _over_scroll(t.position):
+			if _td != -1:
 				return
+			var sc := _scroll_at(t.position)
+			if sc == null:
+				return
+			if _fling != 0.0:        # un doigt posé arrête le cadre lancé : ce n'est pas un clic
+				_fling = 0.0
+				Tap.guard_until = Time.get_ticks_msec() + 300
+				_page_moves()
+			_tsc = sc
 			_td = t.index
 			_td_from = t.position
 			_td_on = false
 			_td_horiz = false
 			_td_v = 0.0
 			_td_t = Time.get_ticks_usec()
-			_td_pos = float(_scroll.scroll_vertical)
-			if _fling != 0.0:        # un doigt posé arrête la page lancée : ce n'est pas un clic
-				_fling = 0.0
-				Tap.guard_until = Time.get_ticks_msec() + 300
-				_page_moves()
+			_td_pos = float(sc.scroll_vertical)
 		elif t.index == _td:
 			_td = -1
 			if _td_on and (Time.get_ticks_usec() - _td_t) < 80000 and absf(_td_v) > 150.0:
@@ -1087,7 +1962,7 @@ func _input(event: InputEvent) -> void:
 			_td_on = false
 		return
 	var d := event as InputEventScreenDrag
-	if d.index != _td or _td_horiz:
+	if d.index != _td or _td_horiz or not is_instance_valid(_tsc):
 		return
 	if not _td_on:
 		var m := d.position - _td_from
@@ -1097,7 +1972,7 @@ func _input(event: InputEvent) -> void:
 		if absf(m.y) <= DRAG_DEADZONE:
 			return
 		_td_on = true
-		_td_pos = float(_scroll.scroll_vertical)
+		_td_pos = float(_tsc.scroll_vertical)
 		_page_moves()
 	get_viewport().set_input_as_handled()
 	var now := Time.get_ticks_usec()
@@ -1107,23 +1982,36 @@ func _input(event: InputEvent) -> void:
 	_scroll_by(-d.relative.y)
 
 
-## La page se met à bouger : les appuis en cours (cartes, boutons) ne sont plus des clics.
+## Le cadre se met à bouger : les appuis en cours (cartes, boutons) ne sont plus des clics.
 func _page_moves() -> void:
 	Tap.drag_gen += 1
-	_scroll.propagate_notification(Control.NOTIFICATION_SCROLL_BEGIN)
+	if is_instance_valid(_tsc):
+		_tsc.propagate_notification(Control.NOTIFICATION_SCROLL_BEGIN)
 
 
-func _over_scroll(p: Vector2) -> bool:
-	var local := _scroll.get_global_transform_with_canvas().affine_inverse() * p
-	return Rect2(Vector2.ZERO, _scroll.size).has_point(local)
+## Cadre qui défile sous le doigt (seulement s'il a de quoi défiler).
+func _scroll_at(p: Vector2) -> ScrollContainer:
+	if _modal:
+		return null
+	for i in range(_scrolls.size() - 1, -1, -1):
+		var sc := _scrolls[i]
+		if not is_instance_valid(sc) or not sc.is_visible_in_tree():
+			continue
+		var local := sc.get_global_transform_with_canvas().affine_inverse() * p
+		if Rect2(Vector2.ZERO, sc.size).has_point(local):
+			var bar := sc.get_v_scroll_bar()
+			return sc if bar.max_value - bar.page > 0.5 else null
+	return null
 
 
-## Fait défiler de dy pixels ; renvoie false si la page est arrivée en haut ou en bas.
+## Fait défiler de dy pixels ; renvoie false si le cadre est arrivé en haut ou en bas.
 func _scroll_by(dy: float) -> bool:
-	var bar := _scroll.get_v_scroll_bar()
+	if not is_instance_valid(_tsc):
+		return false
+	var bar := _tsc.get_v_scroll_bar()
 	var hi := maxf(0.0, bar.max_value - bar.page)
 	_td_pos = clampf(_td_pos + dy, 0.0, hi)
-	_scroll.scroll_vertical = roundi(_td_pos)
+	_tsc.scroll_vertical = roundi(_td_pos)
 	return _td_pos > 0.0 and _td_pos < hi
 
 
@@ -1142,15 +2030,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.is_pressed() and not event.is_echo():
 		var k := (event as InputEventKey).physical_keycode
 		if k == KEY_ENTER or k == KEY_KP_ENTER:
-			if screen == "play":
-				start.emit()
-			elif screen == "home":
-				go("play")
-			else:
-				return
+			match screen:
+				"home": go("play")
+				"play": _play_next()
+				"veh": go("ready")
+				"ready": start.emit()
+				_: return
 			get_viewport().set_input_as_handled()
 		elif k == KEY_ESCAPE and screen != "home" and SaveGame.profile()["name"] != "":
-			go("home")
+			if not _pending.is_empty():
+				_pending = {}
+				render()
+			else:
+				back()
 			get_viewport().set_input_as_handled()
 
 
@@ -1159,9 +2051,9 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Boîte cliquable à fond dégradé (UiBox) ; anneau orange autour quand choisie (.card.on).
 class Tap extends UiBox:
 	signal pressed
-	## Augmente chaque fois qu'un glissement du doigt fait défiler la page : l'appui en cours n'est alors plus un clic.
+	## Augmente chaque fois qu'un glissement du doigt fait défiler un cadre : l'appui en cours n'est alors plus un clic.
 	static var drag_gen := 0
-	static var guard_until := 0      # ms : juste après l'arrêt d'une page lancée, un appui n'est pas un clic
+	static var guard_until := 0      # ms : juste après l'arrêt d'un cadre lancé, un appui n'est pas un clic
 	var ring := Color(0, 0, 0, 0)
 	var _gen := -1
 
@@ -1188,9 +2080,9 @@ class Tap extends UiBox:
 			draw_colored_polygon(UiBox.outline(Rect2(Vector2.ZERO, size).grow(3.0), radius + 3.0), ring)
 		super._draw()
 		if has_focus():
-			var o := UiBox.outline(Rect2(Vector2.ZERO, size).grow(5.0), radius + 5.0)
+			var o := UiBox.outline(Rect2(Vector2.ZERO, size).grow(3.0), radius + 3.0)
 			o.append(o[0])
-			draw_polyline(o, UiTheme.ORG, 3.0, true)
+			draw_polyline(o, UiTheme.ORG, 2.0, true)
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_FOCUS_ENTER or what == NOTIFICATION_FOCUS_EXIT:
@@ -1210,7 +2102,7 @@ class StatBar extends Control:
 	func _draw() -> void:
 		var r := Rect2(0, (size.y - 6.0) * 0.5, size.x, 6.0)
 		var track := UiBox.outline(r, 3.0)
-		draw_colored_polygon(track, Color(0, 0, 0, 0.47))
+		draw_colored_polygon(track, Color(1, 1, 1, 0.12))
 		var w := r.size.x * clampf(value, 0.0, 1.0)
 		if w < 1.0:
 			return
@@ -1219,11 +2111,97 @@ class StatBar extends Control:
 		for poly in Geometry2D.intersect_polygons(track, fill):
 			var cols := PackedColorArray()
 			for p in poly:
-				cols.append(Color("b9933f").lerp(UiTheme.ORG, clampf(p.x / w, 0.0, 1.0)))
+				cols.append(Color("c8400a").lerp(UiTheme.ORG, clampf(p.x / w, 0.0, 1.0)))
 			draw_polygon(poly, cols)
 
 
-## Casque du bouton du pilote (icône SVG du jeu web, 24 x 24 dessinée en 30 px).
+## Pastille (ronde ou carrée) d'une couleur : peintures premium, skins.
+class ColorDot extends Control:
+	var color := UiTheme.ORG
+	var square := false
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		var rad := 7.0 if square else size.x * 0.5
+		draw_colored_polygon(UiBox.outline(r.grow(1.0), rad + 1.0), Color(0, 0, 0, 0.6))
+		draw_colored_polygon(UiBox.outline(r, rad), color)
+		# Ombre intérieure en bas (box-shadow: inset 0 -4px 0 #0005).
+		var low := Rect2(r.position.x, r.end.y - 4.0, r.size.x, 4.0)
+		for poly in Geometry2D.intersect_polygons(UiBox.outline(r, rad), PackedVector2Array([low.position,
+				Vector2(low.end.x, low.position.y), low.end, Vector2(low.position.x, low.end.y)])):
+			draw_colored_polygon(poly, Color(0, 0, 0, 0.3))
+
+
+## Aperçu d'un motif de décoration (bandes, deux tons, damier ; en Fury : rouille, bande, griffures).
+class LivTile extends Control:
+	var kind := 0
+	var fury := false
+	var base := UiTheme.ORG
+	var c2 := Color("161412")
+	var c3 := Color("f3ead8")
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		draw_colored_polygon(UiBox.outline(Rect2(0, 0, w, h), 5.0), base)
+		if fury:
+			match kind:
+				0:
+					draw_circle(Vector2(w * 0.3, h * 0.55), h * 0.2, Color("7a3420", 0.7))
+					draw_circle(Vector2(w * 0.7, h * 0.4), h * 0.13, Color("7a3420", 0.6))
+				1: draw_rect(Rect2(0, h * 0.38, w, h * 0.22), c2)
+				2:
+					for i in 3:
+						var x := w * (0.3 + i * 0.12)
+						draw_line(Vector2(x, h * 0.15), Vector2(x + h * 0.4, h * 0.85), c2, 3.0, true)
+			return
+		match kind:
+			1:
+				draw_rect(Rect2(0, h * 0.3, w, h * 0.1), c2)
+				draw_rect(Rect2(0, h * 0.52, w, h * 0.1), c2)
+			2:
+				draw_rect(Rect2(0, h * 0.28, w, h * 0.36), c2)
+				draw_rect(Rect2(0, h * 0.25, w, h * 0.04), c3)
+				draw_rect(Rect2(0, h * 0.64, w, h * 0.04), c3)
+			3:
+				draw_rect(Rect2(0, h * 0.68, w, h * 0.14), c2)
+				draw_rect(Rect2(0, h * 0.82, w, h * 0.04), c3)
+			4:
+				draw_colored_polygon(PackedVector2Array([Vector2(0, h * 0.52), Vector2(w, h * 0.52), Vector2(w, h - 4.0),
+					Vector2(w - 4.0, h), Vector2(4.0, h), Vector2(0, h - 4.0)]), c2)
+				draw_rect(Rect2(0, h * 0.49, w, h * 0.04), c3)
+			5:
+				var n := maxi(4, int(w / 7.0))
+				var s := w / n
+				for i in n:
+					for j in 2:
+						if (i + j) % 2 == 1:
+							draw_rect(Rect2(i * s, h * 0.3 + j * s, s, s), c2)
+				draw_rect(Rect2(0, h * 0.27, w, h * 0.03), c3)
+
+
+## Interrupteur (équipement monté ou non).
+class Switch extends Control:
+	var on := false
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(52, 28)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var r := Rect2(Vector2(0, (size.y - 28.0) * 0.5), Vector2(52, 28))
+		draw_colored_polygon(UiBox.outline(r, 14.0), UiTheme.ORG if on else Color("3a2d20"))
+		var c := Vector2(r.end.x - 14.0 if on else r.position.x + 14.0, r.get_center().y)
+		draw_circle(c, 11.0, Color.WHITE if on else UiTheme.SOFT, true, -1.0, true)
+
+
+## Casque du pilote (icône SVG du jeu web, 24 x 24 dessinée à la taille du contrôle).
 class Helmet extends Control:
 	var color := UiTheme.ORG
 
@@ -1239,7 +2217,7 @@ class Helmet extends Control:
 		return pts
 
 	func _draw() -> void:
-		var s := size.x / 24.0
+		var s := minf(size.x, size.y) / 24.0
 		# M12 2.5 a8.5 8.5 0 0 0 -8.5 8.5 v3.2 L5.6 17 H9 v-4.6 h9.6 V17 h-1.2 l2.1-2.8 V11 A8.5 8.5 0 0 0 12 2.5z
 		var p := PackedVector2Array([Vector2(12, 2.5)])
 		p.append_array(_arc(Vector2(12, 11), 8.5, -PI * 0.5, -PI))

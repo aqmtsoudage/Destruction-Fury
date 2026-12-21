@@ -65,7 +65,10 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	_build_meshes()
 	# Caisses bonus : 5 sur un cercle intérieur, 7 sur un cercle extérieur (NWBP du jeu web).
-	for ring in [[0.42, 5, 0.3], [0.8, 7, 0.0]]:
+	# City : places fixes sur la place et dans les rues (un cercle tomberait dans les îlots).
+	for q: Vector2 in (CityData.ITEMS if arena.kind == Arena.CITY else []):
+		_boxes.append({"p": Vector3(q.x, arena.height_at(q.x, q.y) + 1.1, q.y), "t": 0.0})
+	for ring in ([] if arena.kind == Arena.CITY else [[0.42, 5, 0.3], [0.8, 7, 0.0]]):
 		for i in int(ring[1]):
 			var a: float = float(ring[2]) + float(i) / float(ring[1]) * TAU
 			var dx := cos(a)
@@ -606,7 +609,7 @@ func _gun_shot(c: Car) -> void:
 	var rl := GUN_RANGE
 	var d := 2.0
 	while d <= GUN_RANGE:
-		if arena.sdf(sx + dx * d, sz + dz * d) > -0.2:
+		if arena.psdf(sx + dx * d, sz + dz * d) > -0.2:
 			rl = d - 1.0
 			break
 		d += 2.0
@@ -629,7 +632,9 @@ func _gun_shot(c: Car) -> void:
 		for ax in 2:
 			var po := (-rx * c2 + rz * s2) if ax == 0 else (-rx * s2 - rz * c2)
 			var u := (dx * c2 - dz * s2) if ax == 0 else (dx * s2 + dz * c2)
-			var hh := float(ot["W"] if ax == 0 else ot["L"]) * 0.5 + 0.12
+			var hh := (float(ot["W"]) if ax == 0 else o.hf + o.hr) * 0.5 + 0.12
+			if ax == 1:
+				po -= (o.hf - o.hr) * 0.5          # la boîte suit la tôle enfoncée
 			if absf(u) < 1e-5:
 				if absf(po) > hh:
 					t1 = -1.0
@@ -963,7 +968,7 @@ func _step_grenades(dt: float) -> void:
 			v.z *= 0.6
 		g["p"] = p
 		g["v"] = v
-		var hit := float(g["t"]) > 1.9 or arena.sdf(p.x, p.z) > 0.0
+		var hit := float(g["t"]) > 1.9 or arena.psdf(p.x, p.z) > 0.0
 		if not hit:
 			for c in cars:
 				if c == g["o"] and float(g["t"]) < 0.4:
@@ -1052,7 +1057,7 @@ func _step_missiles(dt: float) -> void:
 		if hm and tg and tg.is_player and Car.sim_t - float(q["bp"]) > 0.32 and Vector2(tg.global_position.x - p.x, tg.global_position.z - p.z).length() < 45.0:
 			q["bp"] = Car.sim_t
 			Sound.beep(1500)
-		var hit := t > (5.5 if hm else 2.4) or arena.sdf(p.x, p.z) > -0.2 or p.y < arena.height_at(p.x, p.z) + 0.05
+		var hit := t > (5.5 if hm else 2.4) or arena.psdf(p.x, p.z) > -0.2 or p.y < arena.height_at(p.x, p.z) + 0.05
 		if not hit:
 			for c in cars:
 				if not c.alive and Car.sim_t - float(_dead_at.get(c, Car.sim_t)) > 8.0:
@@ -1066,7 +1071,7 @@ func _step_missiles(dt: float) -> void:
 					continue
 				var ct: Dictionary = VehicleTypes.TYPES[c.type_id]
 				var lp := c.global_transform.affine_inverse() * p
-				if absf(lp.x) < float(ct["W"]) * 0.5 + 0.25 and absf(lp.z) < float(ct["L"]) * 0.5 + 0.25 and p.y > cp.y - 0.2 and p.y < cp.y + _top(c) + 0.4:
+				if absf(lp.x) < float(ct["W"]) * 0.5 + 0.25 and lp.z < c.hf + 0.25 and lp.z > -c.hr - 0.25 and p.y > cp.y - 0.2 and p.y < cp.y + _top(c) + 0.4:
 					hit = true
 					var dir := Vector3(sa, 0.0, ca)
 					c.hurt(p, 230000.0 if hm else 310000.0, o if o != c else null, false, c.mass_kg * 4.0, dir)

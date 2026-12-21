@@ -97,7 +97,7 @@ func setup(p_arena: Arena) -> void:
 	_cols.resize(MAXS)
 	_prm.resize(MAXS)
 	# Touffes : seulement dans les arènes en herbe, si le réglage Herbe les montre.
-	_flat_on = arena.kind in [Arena.STADE, Arena.CLAIRIERE, Arena.STADE_XL] and Quality.value("gr") > 0
+	_flat_on = arena.kind in [Arena.STADE, Arena.CLAIRIERE, Arena.STADE_XL, Arena.MAIS] and Quality.value("gr") > 0
 	flat_img = Image.create(rw, rh, false, Image.FORMAT_L8)
 	flat_tex = ImageTexture.create_from_image(flat_img)
 	_blob_mesh = PlaneMesh.new()

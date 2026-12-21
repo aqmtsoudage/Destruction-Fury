@@ -8,6 +8,9 @@
 //   vitesse (flow) ; en High et plus (GLASS_HQ), elles réfractent l'image derrière la vitre.
 // Inclus par cockpit_glass.gdshader et cockpit_glass_hq.gdshader.
 
+#include "res://shaders/cockpit_window.gdshaderinc"
+varying vec3 ck_pos;
+
 uniform vec4 brk = vec4(0.0);
 uniform vec3 win = vec3(0.6, -99.0, 0.0);
 uniform float dirt = 0.0;
@@ -60,11 +63,15 @@ void vertex() {
 	lpos = VERTEX;
 	// Rentrée de 3 mm vers l'habitacle, quel que soit le sens des normales du modèle.
 	vec3 cp = (loc * vec4(VERTEX, 1.0)).xyz;
+	ck_pos = cp;
 	vec3 dc = transpose(mat3(loc)) * vec3(-cp.x, axis_y - cp.y, 0.0);
 	VERTEX += NORMAL * (dot(NORMAL, dc) >= 0.0 ? 0.003 : -0.003);
 }
 
 void fragment() {
+	if (ck_cut && !ck_window(ck_pos)) {
+		discard;
+	}
 	if (dot(NORMAL, VIEW) < 0.0) {
 		NORMAL = -NORMAL;
 	}

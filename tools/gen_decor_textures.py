@@ -16,9 +16,14 @@ Sortie dans assets/textures/ :
     bigsign.png    grand panneau « DESTRUCTION FURY ! » au-dessus des tribunes
     signs.png      pancartes du public (atlas 4 x 4)
     jumbo.png      écran géant du Dôme
+    jumbo_stade.png  écran géant du Stade (repère, sur pylône derrière la tribune nord)
     parking.png    bitume des parkings : grain, taches d'huile et lignes des places
     blimp.png      enveloppe du dirigeable
     dome_ceil.png  plafond quadrillé du Dôme
+    zone_sign.png  Parking : enseignes fictives de la zone d'activités (atlas : portail, poste de garde, quai)
+    zone_fence.png Parking : panneau de clôture rigide (transparence dans l'alpha)
+    zone_clad.png  Parking : bardage nervuré des hangars (tuilable, salissures en bas)
+Les trois textures « zone_ » sont aussi copiées dans docs/tex/ pour le jeu web.
 """
 import math
 import random
@@ -180,16 +185,16 @@ def signs():
     save(im, "signs.png")
 
 
-def jumbo():
+def jumbo(name="jumbo.png", title="LE DÔME"):
     im = Image.new("RGBA", (512, 256), rgba("#07080b"))
     fill_rect(im, 0, 0, 512, 40, "#ff6a13")
     fill_rect(im, 0, 216, 512, 40, "#ff6a13")
     # « bold 58px Anton » : Anton n'a pas de graisse grasse, le navigateur l'épaissit.
     text(im, "DESTRUCTION", ANTON, 58, "#ffe9c8", 256, 100, fake_bold=True)
     text(im, "FURY !", ANTON, 58, "#ff6a13", 256, 160, fake_bold=True)
-    text(im, "LE DÔME", SANS_BOLD, 26, "#111", 256, 20)
+    text(im, title, SANS_BOLD, 26, "#111", 256, 20)
     text(im, "CRASH · BOUM · TÔLE", SANS_BOLD, 26, "#111", 256, 236)
-    save(im, "jumbo.png")
+    save(im, name)
 
 
 def parking():
@@ -240,12 +245,63 @@ def dome_ceil():
     save(im, "dome_ceil.png")
 
 
+def zone():
+    """Parking « Fermeture de zone » : enseignes inventées, clôture rigide, bardage des hangars."""
+    web = ROOT / "docs" / "tex"
+    # Atlas 1024 x 512 : en haut l'enseigne du portail, en bas à gauche le poste de garde, à droite le quai.
+    im = Image.new("RGBA", (1024, 512), rgba("#20262d"))
+    fill_rect(im, 0, 0, 1024, 256, "#25303a")
+    fill_rect(im, 0, 236, 1024, 20, "#c9b27a")
+    text(im, "ZONE D'ACTIVITÉS DU PRÉ-LONG", ANTON, 92, "#e8e1cf", 512, 92, 960)
+    text(im, "ACCÈS 3  ·  ENTRÉE DU PERSONNEL ET LIVRAISONS", SANS_BOLD, 40, "#b9c2c8", 512, 184, 960)
+    fill_rect(im, 0, 256, 512, 256, "#e5e0d2")
+    text(im, "POSTE DE GARDE", ANTON, 70, "#26303a", 256, 340, 470)
+    text(im, "Présentez-vous à l'accueil", SANS_BOLD, 32, "#4a5058", 256, 430, 470)
+    fill_rect(im, 512, 256, 512, 256, "#2f5a3e")
+    text(im, "QUAI B", ANTON, 96, "#e8e1cf", 768, 340, 470)
+    text(im, "VITESSE LIMITÉE 20", SANS_BOLD, 36, "#d8dccf", 768, 440, 470)
+    for x in (0, 1023):
+        fill_rect(im, x, 0, 1, 512, "#11151a")
+    im.convert("RGB").save(OUT / "zone_sign.png")
+    im.convert("RGB").save(web / "zone_sign.png")
+    # Clôture rigide 256 x 256 (un panneau de 2,5 m de long sur 2 m de haut) : fils verticaux, plis horizontaux.
+    fe = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    d = ImageDraw.Draw(fe)
+    col = (88, 101, 92, 255)
+    for x in range(4, 256, 13):
+        d.rectangle([x, 0, x + 1, 255], fill=col)
+    for y in (6, 70, 134, 198, 250):
+        d.rectangle([0, y, 255, y + 2], fill=col)
+    for y in (64, 128, 192):
+        d.rectangle([0, y, 255, y + 4], fill=col)
+    fe.save(OUT / "zone_fence.png")
+    fe.save(web / "zone_fence.png")
+    # Bardage nervuré 256 x 256, tuilable : nervures verticales, coulures et salissures au pied.
+    rnd = random.Random(7)
+    yy, xx = np.mgrid[0:256, 0:256].astype(np.float32)
+    rib = 0.5 + 0.5 * np.cos(xx / 256 * 2 * np.pi * 8)
+    base = 150 - 26 * rib ** 3
+    a = np.stack([base * .86, base * .9, base * .95], -1)
+    for _ in range(40):
+        x0, w, ln = rnd.random() * 256, 1 + rnd.random() * 3, rnd.random() * 120
+        m = (np.abs(xx - x0) < w) & (yy < ln)
+        a[m] *= .88
+    dirt = np.clip((yy - 170) / 86, 0, 1)[..., None]
+    a = a * (1 - .35 * dirt) + np.array([70, 62, 50]) * .35 * dirt
+    a += (np.random.default_rng(3).random((256, 256, 1)) - .5) * 10
+    cl = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB")
+    cl.save(OUT / "zone_clad.png")
+    cl.save(web / "zone_clad.png")
+
+
 if __name__ == "__main__":
+    zone()
     parking()
     ads()
     bigsign()
     signs()
     jumbo()
+    jumbo("jumbo_stade.png", "LE STADE")
     blimp()
     dome_ceil()
     print("ok")

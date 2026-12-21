@@ -1,0 +1,46 @@
+# Destruction Fury ! — Journal des modifications
+
+Lire ce journal et [AGENTS.md](AGENTS.md) avant de toucher au code. Ajouter une entrée dans chaque commit de code, sans effacer les précédentes. Pour retrouver les lignes exactes, consulter [l’historique de log.md](https://github.com/aqmtsoudage/Destruction-Fury/commits/main/log.md) sur la branche intégrée ou le diff de la branche en cours.
+
+## 18 décembre 2026 — Point de départ vérifié
+
+La révision [d77bac1](https://github.com/aqmtsoudage/Destruction-Fury/commit/d77bac1cbed722946f8b71e70be6fa319f72332e) contient déjà les versions Three.js et Godot, 30 véhicules, huit arènes, les générateurs Blender et les dégâts par panneaux. [Audit initial, PR 95](https://github.com/aqmtsoudage/Destruction-Fury/pull/95). Sur le Stade, huit voitures, Godot 4.7 OpenGL logiciel, le parcours complet signalait 192 dépassements en Low et 231 en Standard. Le menu web Low simulé apparaissait vers 100 s. Des marques noires traversaient le sol en Standard. Les performances sur appareils réels restent à mesurer.
+
+## 18 décembre 2026 — 01 · Garnitures et paramètres de shaders
+
+Codex · `fix/01-garnitures-shaders` · base `d77bac1` · Godot uniquement
+
+- **Avant.** Chaque maillage utilisant le shader des garnitures réservait des paramètres par instance, y compris les éléments fixes. OpenGL saturait sa réserve de 4 096 emplacements lors de la préparation des voitures.
+- **[shaders/car_part.gdshader](shaders/car_part.gdshader)** — Passage de `lpos_off`, `pfold` et `dent_k` aux paramètres du matériau. Les garnitures fixes partagent leurs valeurs par voiture et matériau source.
+- **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** — `_sup_apply` isole le matériau de chaque garniture mobile pour garder son pivot et son coefficient de déformation. `_fold_kids` propage le pli au bon matériau. Les copies suivent les bosses via `_mats` et les brûlures via `_moving_trim` dans `_emit`. Les panneaux peints gardent leurs paramètres par instance. Contrepartie à surveiller, les copies de matériaux consomment de la mémoire.
+- **[AGENTS.md](AGENTS.md), section 13** — Lecture préalable et mise à jour de ce journal dans chaque commit de code pour tous les agents. Claude Code importe déjà ces consignes.
+- **Contrôle.** Scène ciblée sous Godot 4.7 Compatibility, Mesa llvmpipe, 960 × 540, Standard, Stade, huit voitures, graine 4242 avant la génération des adversaires. Départ direct sans balayage de préchauffage dans le banc de test. 117 erreurs de capacité avant, zéro après. Ce périmètre diffère du parcours complet de l’audit. Restent à valider les 30 véhicules, l’arrachement des ouvrants, le multijoueur et les pilotes matériels.
+
+## 18 décembre 2026 — 02 · Lancement et passage en course
+
+Codex · `perf/02-prechauffage` · base [2fcd66c](https://github.com/aqmtsoudage/Destruction-Fury/commit/2fcd66c631177a7ea5a8499a10f11d311cd78f47) · suite de 01 · Web et Godot
+
+- **[docs/index.html](docs/index.html), preload** — Au lieu de 30 modèles × 2 modes, préparer le véhicule choisi, une compacte et un camion, sans doublons, dans les deux modes. Conserver le passage Nawak, les effets et le cockpit du véhicule choisi. Le paquet de 30 véhicules reste chargé. Le premier affichage d’un modèle non préparé peut coûter davantage. Aucun changement de sélection des adversaires.
+- **[scripts/core/warmup.gd](scripts/core/warmup.gd), Warmup.run** — L’ancien balayage repassait deux images sur chacune des 17 vues. Le premier passage couvre neuf vues (dix attentes). Après un préchauffage terminé, trois vues (quatre attentes) suffisent pour le parcours court si arène, mode, nuit et réglages sont identiques. Les échantillons de matériaux, particules, lumières et la passe cockpit sont conservés. Une autre configuration reprend le parcours long.
+- **[scripts/ui/loading_screen.gd](scripts/ui/loading_screen.gd) et docs/index.html** — Le texte de progression indique la préparation de la scène, qui comprend aussi les véhicules et shaders.
+- **[scripts/ui/main_menu.gd](scripts/ui/main_menu.gd), _pilot** — Au premier lancement le champ pouvait quitter l’arbre dès la reconstruction de l’écran. Vérifier son identité et sa visibilité avant le focus différé.
+- **Tests du préchauffage après 01**, avant le dernier ajustement de libellé et du focus. Même banc logiciel que l’audit. En Web Low simulé, menu à 42,3 s contre 99,6 s et huit voitures en piste. En Godot Low, préchauffage du menu à 75,2 s contre 121,7 s, partie prête à 101,1 s cumulées contre 176,8 s. Départ, choc et élimination observés, zéro dépassement du tampon des shaders. Syntaxe JS contrôlée après changement du libellé.
+- **Limites.** Mesures ponctuelles avec des caches et charges système différents. Pas de gain de FPS établi (Web 2,83 contre 3,30, Godot 6,82 contre 6,42). Contrôler les premières collisions, les changements de qualité, la revanche, Fury et Nawak sur les appareils cibles. Aucun changement des pas de physique.
+
+## 18 décembre 2026 — 03 · Taches noires sur le terrain
+
+Codex · `fix/03-sol-stade` · base [35ddc5c](https://github.com/aqmtsoudage/Destruction-Fury/commit/35ddc5c05561a99f3a7c1c2f8e8716c554cad934) · suite de 02 · Godot Compatibility
+
+- **Avant.** En Standard, des bandes de pixels noirs traversaient la piste du Stade. Désactiver les ombres ou changer leur biais n’a pas supprimé ces bandes. Le test isolant le filtrage des deux atlas a supprimé le défaut.
+- **[shaders/ground.gdshader](shaders/ground.gdshader)** — Sur Compatibility uniquement, les échantillonneurs `atlas_albedo` et `atlas_normal` utilisent le filtrage linéaire avec mipmaps sans anisotropie. Le relief, les ombres, les traces et les textures sources restent en place. Le rendu Mobile, Forward+ et le web Three.js gardent leur filtrage antérieur. Compromis possible sur la netteté à angle rasant.
+- **Contrôle visuel.** Stade, Standard, huit voitures, même protocole ciblé que 01. Capture 960 × 540, région x de 110 à 409 et y de 218 à 251, comptage des pixels dont chaque canal RVB est inférieur à 25. Après 01 avant filtrage, 884 pixels. Après 03, zéro. Ombres toujours visibles. Aucune erreur de saturation sur cette scène. Il reste à vérifier les autres arènes, les pilotes matériels, la pluie, la nuit et xHigh.
+- **Suivi de 02.** Relance du profil sans affichage après la protection du focus, aucune erreur de focus ni de script. L’avertissement de quatre objets encore actifs à la fermeture forcée du test reste à analyser.
+
+## 18 décembre 2026 — Documentation · Protocole de passation inter-agents
+
+Dot (ChatGPT) · `docs/passation-agents-20261218` · base [020dae1](https://github.com/aqmtsoudage/Destruction-Fury/commit/020dae1581df8c8c0d054303b92a496ed8af28be) · documentation uniquement
+
+- **[AGENTS.md](AGENTS.md), section 14** — Ajout du protocole obligatoire avant, pendant et après chaque intervention : révision de référence, contrôle des branches et PR, conservation des décisions, validation reproductible, état des travaux et prochaine action. Procédure pour importer de la connaissance utile issue d'une conversation sans exposer de données privées.
+- **[README.md](README.md)** — Point d'entrée vers les règles communes et le journal ; Claude Code continue à importer `AGENTS.md` via `CLAUDE.md`.
+- **[log.md](log.md)** — Cette entrée documente la modification des règles. Aucun code, asset, réglage ou comportement du jeu n'est modifié ; aucun test du jeu n'est nécessaire pour cette intervention documentaire.
+- **Reprise.** Pour la prochaine mission, vérifier les dernières entrées du journal et les audits existants. La synthèse d'éventuelles conversations Claude anciennes reste à effectuer à partir de leur contenu réel ; aucune mémoire de conversation n'a été importée ni présentée comme vérifiée ici.

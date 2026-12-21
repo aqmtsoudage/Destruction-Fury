@@ -1,8 +1,7 @@
 class_name LoadingScreen
 extends Control
-## Écran de chargement du jeu web (#ld) : au lancement (« Chargement ») et quand on change
-## d'arène ou de qualité des matériaux. Fond brun en dégradé radial, nom du jeu en orange,
-## titre, nom de l'arène, barre de progression orange et pourcentage. Disparaît en fondu (0,45 s).
+## Fond de chargement : logo complet au démarrage, aperçu de l’arène pour la préparer
+## ou y jouer, plaque seule pour les réglages. Le titre et la progression restent devant.
 
 ## Écrans de chargement affichés (les champs de texte du navigateur se cachent dessous).
 static var active := 0
@@ -13,7 +12,7 @@ var _bar: Control
 var _fade := -1.0
 
 
-func _init(title: String, sub: String) -> void:
+func _init(title: String, sub: String, startup := false, arena_kind := -1) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := TextureRect.new()
@@ -23,6 +22,7 @@ func _init(title: String, sub: String) -> void:
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
+	var art := _add_art(startup, arena_kind)
 	var c := CenterContainer.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -31,11 +31,11 @@ func _init(title: String, sub: String) -> void:
 	v.custom_minimum_size = Vector2(440, 0)
 	v.add_theme_constant_override("separation", 0)
 	c.add_child(v)
-	var k := UiTheme.label("DESTRUCTION FURY !", 15, UiTheme.ORG, UiTheme.anton_lh(15))
-	k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	k.text = _spaced(k.text)
-	v.add_child(k)
-	v.add_child(_gap(18))
+	if not art:
+		var k := UiTheme.brand_plate(165.0)
+		k.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(k)
+		v.add_child(_gap(18))
 	var t := UiTheme.label(title.to_upper(), 38, UiTheme.INK, UiTheme.anton_lh(38, 1.1))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
@@ -50,23 +50,47 @@ func _init(title: String, sub: String) -> void:
 	_bar.draw.connect(_draw_bar)
 	v.add_child(_bar)
 	v.add_child(_gap(10))
-	_pct = UiTheme.label("Chargement des textures…", 14, Color("c9b99c"), UiTheme.system())
+	_pct = UiTheme.label("Préparation de la scène…", 14, Color("c9b99c"), UiTheme.system())
 	_pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_pct)
+
+
+## Réutilise les ressources de l’icône et des cartes d’arènes, sans charger toutes les cartes.
+func _add_art(startup: bool, arena_kind: int) -> bool:
+	var path := ""
+	if startup:
+		path = "res://assets/branding/icon.png"
+	elif arena_kind >= 0:
+		path = "res://assets/ui/maps/%s.webp" % Arena.FILES[Arena.valid(arena_kind)]
+	if path.is_empty() or not ResourceLoader.exists(path, "Texture2D"):
+		return false
+	var tex := load(path) as Texture2D
+	if tex == null:
+		return false
+	var art := TextureRect.new()
+	art.name = "LoadingArt"
+	art.texture = tex
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if startup:
+		art.set_anchor(SIDE_LEFT, 0.11)
+		art.set_anchor(SIDE_TOP, 0.11)
+		art.set_anchor(SIDE_RIGHT, 0.89)
+		art.set_anchor(SIDE_BOTTOM, 0.89)
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.modulate.a = 0.38
+	else:
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.modulate.a = 0.42
+	add_child(art)
+	return true
 
 
 static func _gap(h: float) -> Control:
 	var g := Control.new()
 	g.custom_minimum_size = Vector2(0, h)
 	return g
-
-
-## Espacement des lettres (letter-spacing .12em) : espaces fines entre les lettres.
-static func _spaced(s: String) -> String:
-	var out := ""
-	for i in s.length():
-		out += s[i] + (" " if i < s.length() - 1 else "")
-	return out
 
 
 ## radial-gradient(ellipse at 50% 40%, #2a1d12, #0c0907 75%), calculé une fois.
@@ -101,7 +125,7 @@ func _draw_bar() -> void:
 func set_progress(v: float) -> void:
 	_fill = clampf(v, 0.0, 1.0)
 	var pc := roundi(minf(0.99, _fill) * 100.0)
-	_pct.text = "Prêt" if _fill >= 1.0 else "Chargement des textures… %d %%" % pc
+	_pct.text = "Prêt" if _fill >= 1.0 else "Préparation de la scène… %d %%" % pc
 	if _fill >= 1.0:
 		_shown = 1.0
 	_bar.queue_redraw()
