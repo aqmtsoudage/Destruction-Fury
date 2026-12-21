@@ -94,10 +94,14 @@ def hue_gap(a, b):
 
 
 def _font():
+    # Barlow Condensed du jeu (accents) ; la police par défaut de Pillow n'a pas « é ».
     try:
-        return ImageFont.load_default(size=12)   # police vectorielle de Pillow (accents) ; bitmap si FreeType manque
-    except (TypeError, OSError):
-        return ImageFont.load_default()
+        return ImageFont.truetype(str(ROOT / "assets/fonts/BarlowCondensed-Medium.ttf"), 13)
+    except OSError:
+        try:
+            return ImageFont.load_default(size=12)
+        except (TypeError, OSError):
+            return ImageFont.load_default()
 
 
 def label(im, txt, xy=(4, 2)):
