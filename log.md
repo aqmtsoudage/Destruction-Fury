@@ -987,3 +987,21 @@ Claude Code · `claude/loving-meitner-9hygpv` · base `14d5711` (suite de « Sav
 - **[modelisation-vehicule.md](tools/blender/prompts/modelisation-vehicule.md)** : renvoi vers ce cas ; trois rappels ajoutés au module : échelle de chaque photo vérifiée sur une cote officielle, caisse refaite avant les pièces, gros plans contrôlés en Standard et en xHigh.
 - **Tests.** Aucun code ni asset modifié par cette entrée. Noms de fonctions cités vérifiés dans `blend_cars.py`.
 - **État Git.** Demande du propriétaire : PR vers `main` et fusion, avec la reprise de la Savane.
+
+## 21 décembre 2026 — Brute (x4) · Avant, arrière et pavillon refaits d'après six photos
+
+Claude Code · `claude/focused-ramanujan-0gaug6` · base `0a13b35` (suite de `00c6ac4`, première version du Land Cruiser 76) · web et Godot (données du véhicule), générateur Blender
+
+- **Avant.** Signalé par le propriétaire : échappement et feux arrière difformes, bosses sur la face avant, profils à contrôler. Caisse trop large aux portes (1,79 m), optiques à 11 cm de leur place, snorkel et prise d'air de capot inventés.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `x4_x` réécrite : panneau avant, optiques à feux de jour, calandre en losanges, clignotants d'angle, pare-chocs à marche ; élargisseurs, vitrages au contour, pare-brise tendu sur son plan, gouttière, rétroviseurs, marchepieds ; portes arrière asymétriques, feux encastrés, roue de secours, échappement unique mat à gauche. Badges « BRUTE » et emblème inventés.
+  - Outils ajoutés avant `x4_x` : `crisp`, `bevd`, `prism`, `band`, `skin`, `lettering`, `cut_body`. `rim_ax` : six fourches en U à face usinée. `hood_x4`, `_x4e`, `hoodu_x4` : creux central entre deux plateaux.
+  - `Hull` : clés facultatives `crownp` (galbe du pavillon, 2 par défaut) et `rearpane` (hayon incliné) ; `hoodu` accepte une fonction. `finish` : clé `exown` (échappement modélisé dans les équipements). `SPEC('x4')` et `EXH['x4']` relus.
+- **Données.** `docs/veh/{std,xq}/x4.dfv.gz`, `assets/vehicles/x4.glb`, `assets/vehicles/xq/x4.glb`, entrée `x4` de `vehicles_meta.gd`, `docs/tex/rim_ax.jpg`, silhouette de carte ([docs/index.html](docs/index.html) `SIL.x4`, [scripts/ui/silhouettes.gd](scripts/ui/silhouettes.gd)). Masse, moteur, transmission, points de vie et cotes de jeu inchangés.
+- **Méthode.** Caméras de six photos ajustées ensemble (points communs, symétrie, empattement 2,73 m) : erreur moyenne de 1,4 à 6,5 pixels selon la photo. Gouttière triangulée sur cinq photos : ±0,65 m, de 1,76 m à 1,85 m de haut.
+- **Cotes du modèle.** L 4,89 m hors plaque, l 1,870 m, H 1,920 m, empattement 2,73 m : égales aux cotes Toyota.
+- **Triangles.** Standard 29 188 → 33 378 (+14 %), xHigh 208 008 → 219 522 (+6 %). Groupes 55 → 68 : l'ancien paquet datait d'avant les intérieurs de portes et passages de roue ; `snorkR` et `scoop` disparaissent.
+- **Tests.** `WHEELCLASH x4 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` OK. Chromium headless : 33 modèles chargés, `new Car('x4')` construit (93 maillages), aucune erreur de page. Export Standard des 32 autres véhicules avant et après : métadonnées et tailles identiques ; seuls quelques octets varient (casque du pilote, et quelques pièces de `tw`, `mx`, `pk`, `tr`), aux mêmes endroits que `main` exporté deux fois. Aucune capture en jeu, à la demande du propriétaire.
+- **Écarts restants.** Pavillon 1 à 2 cm trop bas vu de profil, juste sur les autres photos. Coins du pare-chocs avant plus vifs que sur la voiture. Rétroviseur sur tige de l'aile gauche non modélisé. Jonc de porte peu marqué.
+- **Limites.** Pas de recouvrement sur plan coté : relevé fait sur photos. Godot non lancé : `.glb` et `vehicles_meta.gd` contrôlés en structure seulement. Chocs et FPS non testés.
+- **État Git.** Poussé sur la branche, pas de PR.
