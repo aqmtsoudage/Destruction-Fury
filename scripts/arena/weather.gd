@@ -37,6 +37,9 @@ const CHOICES := [["auto", "Auto"], ["clear", "Soleil"], ["cloudy", "Couvert"], 
 const RAIN_DROPS := 2400
 ## Godot ACES avec ce blanc = ACES de three.js r128 (exposition web / 1,08).
 const TONEMAP_WHITE := 14.2611
+## Direction du soleil de l'aube de la Clairière (vers le soleil, 15° au-dessus de l'horizon, est-nord-est) :
+## la photo « dawn » de tools/gen_sky.py a son soleil dans cette direction.
+const DAWN_SUN := Vector3(63.4, 18.8, 29.6)
 
 ## Lus par les voitures et les effets.
 static var night := false
@@ -61,6 +64,8 @@ var hq := false
 var _cn := false
 ## City de jour : « Le dernier rayon », soleil bas à l'ouest qui enfile le boulevard.
 var _ev := false
+## Parking de nuit : « heure bleue » de fin de service (ciel bleu profond à l'horizon, sodium ambré).
+var _pz := false
 var kind := "clear"
 var c := 0.0                 # nuages (0 à 1)
 var r := 0.0                 # pluie
@@ -104,6 +109,7 @@ func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky:
 	night = wants_night()
 	_cn = night and arena.after_rain
 	_ev = arena.kind == Arena.CITY and not night
+	_pz = night and arena.kind == Arena.PARKING
 	wet = 0.0
 
 
@@ -136,6 +142,11 @@ func _dir_light(n: String, hemi: bool) -> DirectionalLight3D:
 
 func _dome() -> bool:
 	return arena.kind == Arena.DOME
+
+
+## Aube de la Clairière (de jour) : lumière, brouillard et ciel « dawn » (tools/gen_sky.py).
+func dawn() -> bool:
+	return arena.kind == Arena.CLAIRIERE and not night
 
 
 ## Couleur linéaire de three.js r128 (hexadécimal) → couleur à donner à Godot (lue comme sRGB).
@@ -177,6 +188,22 @@ func _apply_time_of_day() -> void:
 	fill.light_color = lin(0xffcf98 if night else 0x8fb0ff)
 	fill.light_energy = 0.3 if night else 0.55
 	var expo := 1.1 if night else 1.08
+	var fill_from := Vector3(40.0, 30.0, 45.0)
+	if dawn():
+		# Clairière, « La première lumière » : soleil bas et chaud juste au-dessus de la forêt (nord-est),
+		# ombres et lointain bleu-vert (hémisphère et brouillard frais), appoint froid du sud-ouest.
+		_f0 = 95.0
+		_f1 = 380.0
+		_hemi_s = Color.hex(0x8fb0d8ff)
+		_hemi_g = Color.hex(0x3a3a2aff)
+		_hemi_i = 1.6
+		sun.light_color = lin(0xffb46e)
+		_sun_i = 3.5
+		sd = DAWN_SUN
+		fill.light_color = lin(0x87a8e0)
+		fill.light_energy = 0.7
+		fill_from = Vector3(-40.0, 25.0, -45.0)
+		expo = 1.6
 	if dome:
 		_fc = Color.hex(0x141210ff)
 		_f0 = 120.0
@@ -223,8 +250,23 @@ func _apply_time_of_day() -> void:
 		expo = 1.1
 		# Ombres longues : la carte d'ombre couvre toute la longueur d'une rue.
 		sun.directional_shadow_max_distance = maxf(sun.directional_shadow_max_distance, 100.0)
+	if _pz:
+		# Heure bleue : lumière du ciel encore bleue et assez forte pour lire les silhouettes, pas de lune
+		# dure ; brume bleu marine qui commence loin (hangars en silhouette) ; rebond chaud des lampadaires.
+		_f0 = 90.0
+		_f1 = 380.0
+		_fc = Color.hex(0x22324fff)
+		_hemi_s = Color.hex(0x6a82c0ff)
+		_hemi_g = Color.hex(0x2a221cff)
+		_hemi_i = 0.62
+		sun.light_color = lin(0x9fb4ea)
+		_sun_i = 1.0
+		sd = Vector3(60.0, 40.0, -30.0)
+		fill.light_color = lin(0xffa860)
+		fill.light_energy = 0.22
+		expo = 1.14
 	sun.look_at_from_position(Vector3.ZERO, -sd.normalized(), Vector3.UP)
-	fill.look_at_from_position(Vector3(40.0, 30.0, 45.0), Vector3.ZERO, Vector3.UP)
+	fill.look_at_from_position(fill_from, Vector3.ZERO, Vector3.UP)
 	_exposure = expo / 1.08
 	env.tonemap_exposure = _exposure
 	if dome:
@@ -233,9 +275,11 @@ func _apply_time_of_day() -> void:
 		# Variante nocturne de la Casse auto : seuls les deux projecteurs ouest, à l'opposé du hangar.
 		l.visible = (night and not _cn) or dome or (_cn and l.position.x < 0.0)
 	for b in _beams:
-		b.visible = (night and not _cn) or dome
+		b.visible = (night and not _cn and not _pz) or dome
 	if arena.decor:
 		arena.decor.set_night(night)
+	if arena.ground_mat:
+		arena.ground_mat.set_shader_parameter("shade_k", 1.0 if dawn() else 0.0)
 
 
 ## Hémisphère du jeu web (HemisphereLight) d'intensité i.
@@ -258,7 +302,7 @@ func _apply_weather(fl: float) -> void:
 	var w := _sky_weights()
 	# Brouillard couleur de l'horizon du ciel affiché (assombri par l'orage comme le ciel,
 	# éclairé par les éclairs).
-	var fl_lin := untonemap(_fc if (_dome() or _cn) else _horizon(w), _exposure)
+	var fl_lin := untonemap(_fc if (_dome() or _cn or _pz) else _horizon(w), _exposure)
 	fl_lin *= (1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * 1.5)
 	env.fog_light_color = fl_lin.linear_to_srgb()
 	RenderingServer.global_shader_parameter_set("df_sky", Vector4(c, _sky_t, fl * 0.8, _exposure))
@@ -273,7 +317,7 @@ func _apply_weather(fl: float) -> void:
 func _sky_names() -> Array[String]:
 	if night:
 		return ["night", "night_cloudy", "", ""]
-	return ["evening" if _ev else "clear", "cloudy", "rain", "fog"]
+	return ["evening" if _ev else "dawn" if dawn() else "clear", "cloudy", "rain", "fog"]
 
 
 ## Poids des photos selon les nuages c et le brouillard f : x couvert, y pluie (le reste :
@@ -339,8 +383,10 @@ func _build_lights() -> void:
 			var s := SpotLight3D.new()
 			# SpotLight(0xfff0d8, 1.5, 240·AS, 0.62, 0.75, 1.1) du jeu web : distance et cône
 			# ajustés à la décroissance de three.js (énergie, spot_attenuation, angle_attenuation).
-			s.light_color = lin(0xfff0d8)
+			s.light_color = lin(0xffa860 if arena.kind == Arena.PARKING else 0xfff0d8)
 			s.light_energy = 6.95 if as_ > 1.0 else 5.53
+			if arena.kind == Arena.PARKING:
+				s.light_energy *= 0.22      # mâts de parking à 18 m, sodium : un fond chaud, pas un stade allumé
 			if _cn:
 				s.light_energy *= 0.28      # éclairage partiel : un fond froid côté ouest, pas un stade allumé
 			s.spot_range = 240.0 * as_
@@ -567,6 +613,7 @@ func _process(dt: float) -> void:
 	_sky_t += dt
 	_apply_weather(fl)
 	if arena.ground_mat:
+		arena.ground_mat.set_shader_parameter("shade_k", (1.0 - c) if dawn() else 0.0)
 		arena.ground_mat.set_shader_parameter("wet", wet)
 		arena.ground_mat.set_shader_parameter("rain", r if not _dome() else 0.0)
 		_rain_t = fmod(_rain_t + dt, 64.0)

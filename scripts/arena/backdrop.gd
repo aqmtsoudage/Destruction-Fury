@@ -19,6 +19,7 @@ const SKIES := {
 	"evening": Color(0.6764, 0.6164, 0.5489),
 	"night": Color(0.1185, 0.1517, 0.2028),
 	"night_cloudy": Color(0.1033, 0.1065, 0.1183),
+	"dawn": Color(0.6178, 0.6819, 0.7524),
 }
 
 
