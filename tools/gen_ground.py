@@ -31,6 +31,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gen_arenas import ArenaDef, smooth, lerp, vnoise, fbm, HR, _hash, corn_edge, corn_row, forest_layout, ruts, DAWN_SUN  # noqa: E402
+import city_plan  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "arenas" / "ground"
@@ -539,6 +540,8 @@ class Ground:
     def paint(self):
         A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
         rng = self.rng
+        if A.A7:
+            return self.paint_city()
         s1, s2, s3 = self.base()
         gx = upscale(s1, GW, GH)
         bx = upscale(s2, GW, GH)
@@ -756,6 +759,196 @@ class Ground:
         y, x = np.mgrid[0:sh, 0:sw].astype(np.float64)
         tar = A.tar_fn((x + .5) / 4 - OX, (y + .5) / 4 - OZ)
         return gx, bx, rough, tar
+
+    # -- City, « Le dernier rayon » : chaussées rapiécées, bordures de pierre, trottoirs, place pavée.
+    #    Tout vient du plan (tools/city_plan.py) ; le jeu web charge cette même image (docs/maps).
+    def paint_city(self):
+        A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
+        rng = self.rng
+        CP = city_plan
+        y, x = np.mgrid[0:GH, 0:GW].astype(np.float64)
+        wx, wz = (x + .5) / GS - OX, (y + .5) / GS - OZ
+        osd = -CP.outer_sdf(wx, wz)
+        d = np.minimum(CP.block_sd(wx, wz), np.where(CP.gap_road(wx, wz), 1e9, osd))   # distance aux façades
+        n1 = vnoise(wx * .9, wz * .9)
+        n2 = vnoise(wx * 3.1 + 5, wz * 3.1 + 2)
+        n3 = vnoise(wx * .22 + 40, wz * .22)
+        n4 = vnoise(wx * 9.0, wz * 9.0 + 7)
+        S = CP.SIDE
+        side = np.clip((S - .28 - d) / .06, 0, 1)                 # trottoir (dessus)
+        kerb = np.clip(1 - np.abs(d - (S - .14)) / .16, 0, 1) ** .5 * (d < S + .05)   # bordure de pierre
+        gut = np.clip(1 - np.abs(d - (S + .42)) / .3, 0, 1)        # fil d'eau
+        px0, pz0, px1, pz1 = CP.PLAZA
+        plaza = np.clip(np.minimum(np.minimum(wx - px0, px1 - wx), np.minimum(wz - pz0, pz1 - wz)) / .08 + .5, 0, 1)
+
+        # Asphalte : gris sombre, usé clair dans les traces de roulement, reprises plus sombres ou plus claires.
+        a = 56 + n2 * 14 + n1 * 6 + n3 * 16 + n4 * 5
+        ar, ag, ab = a + 2, a + 1, a
+        rough = np.full((GH, GW), 214.0)
+        bump = 128 + (n4 - .5) * 30 + (n2 - .5) * 14
+        npatch = 46
+        for k in range(npatch):
+            cx, cz = self.rnd(-66, 66), self.rnd(-43, 43)
+            w, h = (self.rnd(1.2, 4.5), self.rnd(.9, 2.2)) if rng.random() < .6 else (self.rnd(4, 14), self.rnd(.7, 1.2))
+            if rng.random() < .5:
+                w, h = h, w
+            dd = np.maximum(np.abs(wx - cx) - w, np.abs(wz - cz) - h)
+            m = np.clip(.5 - dd / .05, 0, 1)
+            edge = np.clip(1 - np.abs(dd) / .07, 0, 1)
+            t = self.rnd(-13, 9)
+            ar, ag, ab = ar + m * t, ag + m * t, ab + m * (t + 1)
+            ar, ag, ab = ar * (1 - edge * .45), ag * (1 - edge * .45), ab * (1 - edge * .45)     # joint bitumé
+            rough = rough - m * 22
+            bump = bump + m * 6 - edge * 26
+        # Place : dalles de pierre chaude en appareil décalé, cercle de pavés sombres au centre.
+        sw, sh = 1.2, .6
+        row = np.floor((wz + 200) / sh)
+        col = np.floor((wx + 200 + (row % 2) * sw / 2) / sw)
+        fx = (wx + 200 + (row % 2) * sw / 2) / sw - col
+        fz = (wz + 200) / sh - row
+        joint = np.clip(1 - np.minimum(np.minimum(fx, 1 - fx) * sw, np.minimum(fz, 1 - fz) * sh) / .035, 0, 1)
+        tone = (_hash(col, row) - .5) * 20 + n2 * 12 + n1 * 8 + n3 * 10
+        rc = np.hypot(wx + 1.0, wz)
+        ring = np.clip(1 - np.abs(rc - 10.0) / .45, 0, 1) + np.clip(1 - np.abs(rc - 3.2) / .3, 0, 1)
+        pr, pg, pb = 150 + tone, 138 + tone, 118 + tone * .8
+        dark = np.clip(ring, 0, 1) * .3 + joint * .42
+        pr, pg, pb = pr * (1 - dark), pg * (1 - dark), pb * (1 - dark)
+        on_plaza = plaza * (1 - side)
+        r, g, b = lerp(ar, pr, on_plaza), lerp(ag, pg, on_plaza), lerp(ab, pb, on_plaza)
+        rough = lerp(rough, 186 - joint * 0 + (_hash(col, row) - .5) * 26, on_plaza)
+        bump = lerp(bump, 150 - joint * 70 + (n4 - .5) * 12, on_plaza)
+        # Fil d'eau : sombre, humide par endroits.
+        wet = gut * (1 - on_plaza) * (.35 + .4 * smooth(.45, .75, n3))
+        r, g, b = r * (1 - wet * .5), g * (1 - wet * .5), b * (1 - wet * .45)
+        rough = rough - wet * 90
+        # Trottoirs : dalles de béton de 1,25 m, salies au pied des murs ; damier devant le cinéma.
+        ts = 1.25
+        tcx, tcz = np.floor((wx + 200) / ts), np.floor((wz + 200) / ts)
+        tfx, tfz = (wx + 200) / ts - tcx, (wz + 200) / ts - tcz
+        tj = np.clip(1 - np.minimum(np.minimum(tfx, 1 - tfx), np.minimum(tfz, 1 - tfz)) * ts / .03, 0, 1)
+        tt = 118 + (_hash(tcx, tcz) - .5) * 16 + n2 * 12 + n3 * 14
+        sr, sg, sb = tt + 3, tt + 1, tt - 4
+        cine = (np.abs(wz) < 8.0) & (wx > 19.5) & (wx < 24)
+        chk = ((np.floor(wx / .625) + np.floor(wz / .625)) % 2)
+        sr = np.where(cine, lerp(150, 104, chk) + n2 * 10, sr)
+        sg = np.where(cine, lerp(134, 52, chk) + n2 * 8, sg)
+        sb = np.where(cine, lerp(108, 44, chk) + n2 * 6, sb)
+        sr, sg, sb = sr * (1 - tj * .4), sg * (1 - tj * .4), sb * (1 - tj * .4)
+        r, g, b = lerp(r, sr, side), lerp(g, sg, side), lerp(b, sb, side)
+        rough = lerp(rough, np.where(cine, 150.0, 226.0), side)
+        bump = lerp(bump, 140 - tj * 60 + (n4 - .5) * 16, side)
+        # Bordure : pierre claire polie par les roues, joints tous les mètres.
+        along = np.where(np.abs(np.mod(wx, 1.0) - .5) > .47, 1.0, 0.0) + np.where(np.abs(np.mod(wz, 1.0) - .5) > .47, 1.0, 0.0)
+        kr = 156 + n2 * 20 + n3 * 10 - np.clip(along, 0, 1) * 30
+        r, g, b = lerp(r, kr, kerb), lerp(g, kr - 6, kerb), lerp(b, kr - 16, kerb)
+        rough = lerp(rough, 140.0, kerb)
+        bump = lerp(bump, 170.0, kerb)
+        gx = np.stack([r, g, b], -1)
+        bx = bump
+
+        P = lambda px, pz: ((px + OX) * GS, (pz + OZ) * GS)
+        road = ((1 - side) * (1 - on_plaza) * (d > S + .2)).astype(np.float32)
+        wear = (.3 + .6 * smooth(.3, .7, vnoise(wx * 1.7 + 3, wz * 1.7))).astype(np.float32)
+        white = (214, 208, 192)
+        # Axes pointillés, effacés par endroits.
+        lines = [([P(-50, 0), P(-31, 0)], False), ([P(-50, -39.5), P(50, -39.5)], False), ([P(-50, 39.5), P(50, 39.5)], False),
+                 ([P(-63, -30), P(-63, 30)], False), ([P(63, -30), P(63, 30)], False)]
+        stroke(gx, lines, .13 * GS, white, .7, dash=(3 * GS, 4.5 * GS), clip=road * wear)
+        # Passages piétons aux débouchés (bandes dans le sens de la marche des voitures).
+        bars = []
+        def cross(x0, x1, z0, z1, alongx):
+            if alongx:
+                z = z0 + .5
+                while z < z1:
+                    bars.append(([P(x0, z), P(x1, z)], False))
+                    z += 1.0
+            else:
+                xx = x0 + .5
+                while xx < x1:
+                    bars.append(([P(xx, z0), P(xx, z1)], False))
+                    xx += 1.0
+        cross(-30.5, -27.5, -6, 6, True)
+        cross(-55, -52, -6, 6, True)
+        cross(8, 14, -22.5, -19.5, False)
+        cross(-14, -8, 19.5, 22.5, False)
+        cross(8, 14, -36.5, -33.8, False)
+        cross(-14, -8, 33.8, 36.5, False)
+        cross(-55.5, -52.5, -43, -36, True)
+        cross(52.5, 55.5, 36, 43, True)
+        cross(52.5, 55.5, -43, -36, True)
+        cross(-55.5, -52.5, 36, 43, True)
+        stroke(gx, bars, .5 * GS, white, .78, clip=road * wear)
+        # Traces de pneus : freinages à l'entrée de la place, cercles sur les dalles, virages des angles.
+        marks = []
+        for k in range(26):
+            if k < 8:
+                x0, z0 = self.rnd(-36, -24), self.rnd(-6, 6)
+                ang, ln, cur = self.rnd(-.25, .25), self.rnd(6, 16), self.rnd(-.03, .03)
+            elif k < 18:
+                x0, z0 = self.rnd(-20, 16), self.rnd(-13, 13)
+                ang, ln, cur = self.rnd(0, 6.28), self.rnd(8, 22), self.rnd(.08, .22) * (1 if rng.random() < .5 else -1)
+            else:
+                x0, z0 = self.rnd(-64, 64), (-39.5 if rng.random() < .5 else 39.5) + self.rnd(-2, 2)
+                ang, ln, cur = self.rnd(-.2, .2) + (0 if rng.random() < .5 else 3.14), self.rnd(5, 14), self.rnd(-.05, .05)
+            for off in (-.75, .75):
+                pts = []
+                px_, pz_, aa = x0 - np.sin(ang) * off, z0 + np.cos(ang) * off, ang
+                for i in range(int(ln / .5)):
+                    pts.append(P(px_, pz_))
+                    px_ += np.cos(aa) * .5
+                    pz_ += np.sin(aa) * .5
+                    aa += cur * .5
+                marks.append((pts, False))
+        free = ((1 - side) * (d > S)).astype(np.float32)
+        stroke(gx, marks, .24 * GS, (22, 21, 20), .34, clip=free * (.4 + .6 * wear))
+        # Fissures de l'asphalte.
+        cracks = []
+        for _ in range(40):
+            p = [P(self.rnd(-68, 68), self.rnd(-44, 44))]
+            for _k in range(7):
+                p.append((p[-1][0] + self.rnd(-16, 16), p[-1][1] + self.rnd(-16, 16)))
+            cracks.append((p, False))
+        stroke(gx, cracks, 1.3, (18, 18, 18), .55, clip=road)
+        stroke(bx, cracks, 1.6, 40, .6, clip=road)
+        gx = np.asarray(gx, np.float64)
+        # Plaques d'égout, fosses d'arbre, taches d'huile.
+        for mx, mz in CP.MANHOLES:
+            rr = np.hypot(wx - mx, wz - mz)
+            m = np.clip((.38 - rr) / .04, 0, 1)
+            rim = np.clip(1 - np.abs(rr - .36) / .05, 0, 1)
+            pat = ((np.floor((wx - mx) / .09) + np.floor((wz - mz) / .09)) % 2) * 10
+            for c in range(3):
+                gx[..., c] = lerp(gx[..., c], 46 + pat, m) * (1 - rim * .5)
+            rough = lerp(rough, 120.0, m)
+            bx = lerp(bx, 120 + pat * 4, m)
+        for tx, tz in CP.TREES:
+            dd = np.maximum(np.abs(wx - tx), np.abs(wz - tz))
+            m = np.clip((.7 - dd) / .04, 0, 1)
+            rim = np.clip(1 - np.abs(dd - .72) / .06, 0, 1)
+            for c, v in enumerate((58, 46, 34)):
+                gx[..., c] = lerp(gx[..., c], v + n4 * 18, m) * (1 - rim * .35)
+            rough = lerp(rough, 240.0, m)
+        for _ in range(60):
+            cx, cz, rad = self.rnd(-66, 66), self.rnd(-43, 43), self.rnd(.25, .9)
+            m = np.clip(1 - np.hypot(wx - cx, (wz - cz) * self.rnd(.6, 1.4)) / rad, 0, 1) ** 1.5 * free
+            for c in range(3):
+                gx[..., c] *= 1 - m * .42
+            rough = rough - m * 60
+        # Pied des murs sali ; hors de la zone jouable, noir.
+        ao = 1 - .3 * smooth(1.6, 0.0, d) - .12 * smooth(4.0, 0.0, d)
+        gx *= ao[..., None]
+        self.city_web = gx.copy()      # le jeu web garde la peinture telle quelle (voir main)
+        self.city_web[d < -.3] = (26, 26, 27)
+        # Godot : image éclaircie comme celles des autres arènes (bitume vers 125) ; mesuré, la même image
+        # que le Web y donne un sol quatre fois plus sombre (rues à l'ombre noires).
+        gx = 255.0 * (np.clip(gx, 0, 255) / 255.0) ** .62
+        gx[d < -.3] = (26, 26, 27)
+        # Rugosité et goudron à 4 px/m.
+        r4 = np.asarray(Image.fromarray(u8(rough)).resize((self.CW * 4, self.CH * 4), Image.BOX), np.float64)
+        sh_, sw_ = r4.shape
+        yy, xx = np.mgrid[0:sh_, 0:sw_].astype(np.float64)
+        tar = A.tar_fn((xx + .5) / 4 - OX, (yy + .5) / 4 - OZ)
+        return gx, bx, r4, tar
 
     def parking(self, gx, bx, rough):
         A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
@@ -1053,6 +1246,14 @@ def main():
         shade = g.forest_shade() if g.A.A2 else np.zeros_like(rough)
         rt = np.stack([rough, tar * 255.0, shade], -1)
         save(rt, OUT / (g.A.name + "_rt.webp"), "RGB")
+        if g.A.A7:
+            # City : le jeu web charge la même peinture au lieu de la redessiner (docs/maps, avec perte).
+            web = ROOT / "docs" / "maps"
+            u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
+            Image.fromarray(u(g.city_web), "RGB").save(web / "city_sol_c.webp", quality=84, method=6)
+            Image.fromarray(u(bump), "L").save(web / "city_sol_b.webp", quality=78, method=6)
+            Image.fromarray(u(rough), "L").save(web / "city_sol_r.webp", quality=80, method=6)
+            print("   docs/maps/city_sol_{c,b,r}.webp")
     if not args or "det" in args:
         rng = np.random.default_rng(77)
         save(gen_gdet(rng), OUT / "detail_g.webp", "RGB")
