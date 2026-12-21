@@ -940,3 +940,20 @@ Claude Code · `claude/charming-rubin-53hq4w` · base [eeacba6](https://github.c
   - Bancs de dégâts : web `ht`, `jp`, Low 12/12 et Standard 12/12 ; Godot `ht` Low 6/6.
 - **Limites.** Écart restant : la toupie (`mx`) dépasse sa boîte de 0,43 m à l'arrière (goulotte non tassée). Creux locaux et flancs enfoncés non suivis. Non vérifiés : xHigh, Fury en match dans Godot, multijoueur, iPhone et cartes graphiques réelles.
 - **Prochaine action.** Essai du propriétaire, puis PR vers `main` s'il le demande.
+
+## 21 décembre 2026 — Petits chocs de flanc : marque limitée à une section sur quatre
+
+Claude Code · `claude/charming-rubin-53hq4w` · base `0fe070c` (suite de « Zone de contact qui suit la tôle enfoncée ») · web et Godot
+
+- **Avant.** Signalé par le propriétaire : un petit choc rayait presque tout le flanc. Le rayon des bosses de flanc montait trop vite avec la force du choc, chaque choc voisin l'agrandissait encore, et le dessin de l'apprêt du jeu web couvrait la zone de taches rondes, comme un camouflage.
+- **Règle.** Flanc découpé en 4 sections. Selon la force d'affichage du choc : 1 section jusqu'à 8, 2 jusqu'à 16, 3 jusqu'à 26, puis tout le flanc. Une seule bosse par section : les chocs suivants la creusent, et elle s'étend à 2 sections si elle dépasse 50 cm.
+- **[docs/index.html](docs/index.html)** : `fN`, `fR` (nouvelles) ; `dent` fusionne par section et renvoie vrai si une bosse est ajoutée ; `dentHit` borne le rayon et n'ajoute de petites marques que pour une bosse nouvelle ou un choc plus fort. `CH_GLSL` : peinture moins usée sur les petites bosses de flanc. `LIV_GLSL` : apprêt en écailles étirées en long, dont la surface suit les dégâts (toute la carrosserie).
+- **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** : `_flank_n`, `_flank_r`, `_flank_sec` (nouvelles), `dent`, `_dent_hit`, mêmes règles. **[shaders/car_dent.gdshaderinc](shaders/car_dent.gdshaderinc)** `dent_disp` : même réduction d'usure. Le motif de rayures de Godot, déjà progressif, n'est pas modifié.
+- **Équilibre inchangé.** Points de dégâts identiques à chaque choc mesuré ; seul l'aspect change.
+- **Tests.** Nouveau choc `petit` dans `web_test.js` et `damage_test.gd`.
+  - Web Low, chocs réels sur `ht`, `cy`, `dp`, surface du flanc marquée : à 22 km/h 25 → 13 %, 15 → 10 %, 4 → 3 % ; à 40 km/h 70 → 28 %, 52 → 21 %, 15 → 11 %. Aucune erreur de page.
+  - 14 petits chocs le long du flanc : 20 à 24 bosses → 7 ; plus forts : 20 à 24 → 13 à 15.
+  - Captures avant/après : web `ht` et `jp` Standard (`petit`, `cote`), web `ht` Low (6 chocs habituels), Godot `ht` Low (`petit`, `cote`). Avant, arrière et toit gardent leurs déformations.
+  - Godot : `--import` 0 `SCRIPT ERROR` ; `crush_box.gd` (`ht`, `cy`) OK ; `roof_crush.gd` sans erreur.
+- **Limites.** 8 chocs au même endroit marquent un peu plus long qu'avant (`cy` 32 → 42 % de la longueur, `dp` 15 → 35 %) et 14 chocs étalés creusent davantage (`ht` 0,21 → 0,44 m), car les bosses s'additionnent au lieu de se multiplier. FPS non mesurés. Non vérifiés : xHigh, multijoueur, iPhone et cartes graphiques réelles.
+- **Prochaine action.** Essai du propriétaire, puis PR vers `main` s'il le demande.

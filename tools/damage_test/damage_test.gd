@@ -3,7 +3,7 @@ extends Node
 ## godot --path . res://tools/damage_test/damage_test.tscn -- out=/chemin q=0 ids=ht,cy,jp [shocks=avant,gros] [oneframe=1]
 ## Écrit <out>/<id>_q<q>_<n>_<choc>.png (960×600), puis quitte.
 
-const SHOCKS := ["avant", "arriere", "cote", "coin", "tonneau", "gros", "phare", "pc", "retro", "roue", "arrach", "vide"]   # les 6 premiers : scène standard ; les autres, gros plans par élément
+const SHOCKS := ["avant", "arriere", "cote", "coin", "tonneau", "gros", "phare", "pc", "retro", "roue", "arrach", "vide", "petit"]   # les 6 premiers : scène standard ; les autres, gros plans par élément
 var _out := "user://damage_test"
 var _q := 0
 var _ids := ["ht", "cy", "jp"]
@@ -95,7 +95,7 @@ func _run() -> void:
 			await _frames(24)
 			var t: Dictionary = VehicleTypes.TYPES[id]
 			var L := float(t["L"])
-			var V := {"avant": Vector3(2.2, 1.5, L * 0.5 + 2.6), "arriere": Vector3(-2.2, 1.5, -L * 0.5 - 2.6), "cote": Vector3(3.9, 1.4, 0.4),
+			var V := {"avant": Vector3(2.2, 1.5, L * 0.5 + 2.6), "arriere": Vector3(-2.2, 1.5, -L * 0.5 - 2.6), "cote": Vector3(3.9, 1.4, 0.4), "petit": Vector3(5.2, 1.5, 0.4),
 				"coin": Vector3(2.9, 1.4, L * 0.5 + 1.9), "tonneau": Vector3(2.7, 3.0, 2.7), "gros": Vector3(1.6, 1.2, L * 0.5 + 2.6),
 				"phare": Vector3(1.4, 0.7, L * 0.5 + 1.1), "pc": Vector3(2.1, 0.8, L * 0.5 + 2.1), "retro": Vector3(0.0, 1.9, L * 0.5 + 2.2), "roue": Vector3(2.9, 0.8, L * 0.25 + 2.3), "arrach": Vector3(3.2, 1.5, L * 0.5 + 2.2), "vide": Vector3(3.6, 1.4, 2.4)}
 			var o := car.global_position
@@ -173,6 +173,8 @@ func _shock(c: Car, sh: String) -> void:
 			for i in 3: hit.call(0.0, L / 2, 0.0, -1.0, 20.0)
 		"arriere":
 			for i in 3: hit.call(0.0, -L / 2, 0.0, 1.0, 20.0)
+		"petit":
+			hit.call(W / 2, 0.1, -1.0, 0.0, 5.0)      # petit choc de flanc : une seule section marquée
 		"cote":
 			for i in 3: hit.call(W / 2, 0.1, -1.0, 0.0, 20.0)
 		"coin":

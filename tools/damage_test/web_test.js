@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), http = require('http');
 const { chromium } = require('playwright');
 const A = Object.fromEntries(process.argv.slice(2).map(a => a.split('=')));
 const OUT = A.out || '/tmp/damage_web', Q = +(A.q || 0), IDS = (A.ids || 'ht,cy,jp').split(','), THREE = A.three;
-const SHOCKS = ['avant', 'arriere', 'cote', 'coin', 'tonneau', 'gros', 'phare', 'pc', 'retro', 'roue', 'arrach'], SH = (A.shocks || SHOCKS.slice(0, 6).join(',')).split(',');
+const SHOCKS = ['avant', 'arriere', 'cote', 'coin', 'tonneau', 'gros', 'phare', 'pc', 'retro', 'roue', 'arrach', 'vide', 'petit'], SH = (A.shocks || SHOCKS.slice(0, 6).join(',')).split(',');
 const DOCS = A.docs || path.join(__dirname, '..', '..', 'docs');
 const ONEFRAME=A.oneframe==='1';
 if(ONEFRAME && A.fps)throw new Error('oneframe incompatible avec fps');
@@ -51,6 +51,7 @@ const srv = http.createServer((q, r) => {
       if (sh === 'avant') for (let i = 0; i < 3; i++) hit(0, L / 2, 0, -1, 20);
       if (sh === 'arriere') for (let i = 0; i < 3; i++) hit(0, -L / 2, 0, 1, 20);
       if (sh === 'cote') for (let i = 0; i < 3; i++) hit(W / 2, .1, -1, 0, 20);
+      if (sh === 'petit') hit(W / 2, .1, -1, 0, 5);   // petit choc de flanc : une seule section marquée
       if (sh === 'coin') for (let i = 0; i < 3; i++) hit(W * .42, L * .46, -.6, -.8, 22);
       if (sh === 'tonneau') for (let i = 0; i < 2; i++) { c.bhT = -9; c.bodyHit(8, [0, ry + hh + T.cabH + .05 - c.hc, 0]); c.hp = 100 }
       if (sh === 'gros') { hit(0, L / 2, 0, -1, 60); hit(.2, L / 2, 0, -1, 35) }
@@ -68,7 +69,7 @@ const srv = http.createServer((q, r) => {
         for (const p of c.parts) if (p.key && /mir/i.test(p.key)) console.log('CONTROLE retro x=' + p.m.position.x.toFixed(2) + ' fixe=' + !p.done);
       }
       if (sh === 'roue') { c.tire(2, 2); c.loseWheel(0, -1, -.3, .5) }
-      const V = { avant: [2.2, 1.5, L * .5 + 2.6], arriere: [-2.2, 1.5, -L * .5 - 2.6], cote: [3.9, 1.4, .4], coin: [2.9, 1.4, L * .5 + 1.9], tonneau: [2.7, 3, 2.7], gros: [1.6, 1.2, L * .5 + 2.6], phare: [1.9, .9, L * .5 + 1.5], pc: [2.1, .8, L * .5 + 2.1], retro: [0, 1.9, L * .5 + 2.2], roue: [2.9, .8, L * .25 + 2.3], arrach: [3.2, 1.5, L * .5 + 2.2] }[sh];
+      const V = { avant: [2.2, 1.5, L * .5 + 2.6], arriere: [-2.2, 1.5, -L * .5 - 2.6], cote: [3.9, 1.4, .4], petit: [5.2, 1.5, .4], coin: [2.9, 1.4, L * .5 + 1.9], tonneau: [2.7, 3, 2.7], gros: [1.6, 1.2, L * .5 + 2.6], phare: [1.9, .9, L * .5 + 1.5], pc: [2.1, .8, L * .5 + 2.1], retro: [0, 1.9, L * .5 + 2.2], roue: [2.9, .8, L * .25 + 2.3], arrach: [3.2, 1.5, L * .5 + 2.2] }[sh];
       if (sh === 'phare') { const a = window.__aim; camera.position.set(a[0] + .9, c.y + a[1] - .05, a[2] + 1); camera.lookAt(a[0], c.y + a[1], a[2]) } else { camera.position.set(V[0], c.y + V[1], V[2]); camera.lookAt(0, c.y + ry + hh * .5, 0) } camera.updateMatrixWorld();
     }, [id, sh]);
     await pg.waitForTimeout(1500);
