@@ -987,3 +987,22 @@ Claude Code · `claude/loving-meitner-9hygpv` · base `14d5711` (suite de « Sav
 - **[modelisation-vehicule.md](tools/blender/prompts/modelisation-vehicule.md)** : renvoi vers ce cas ; trois rappels ajoutés au module : échelle de chaque photo vérifiée sur une cote officielle, caisse refaite avant les pièces, gros plans contrôlés en Standard et en xHigh.
 - **Tests.** Aucun code ni asset modifié par cette entrée. Noms de fonctions cités vérifiés dans `blend_cars.py`.
 - **État Git.** Demande du propriétaire : PR vers `main` et fusion, avec la reprise de la Savane.
+
+## 21 décembre 2026 — Duchesse (rr) · Caisse refaite en surface lisse, deux faces et profils recalés, emblèmes parodiques
+
+Claude Code · `claude/nice-goldberg-55kdao` · base `0a13b35` (suite de la reprise de l'avant et du profil, PR #51) · web et Godot (données du véhicule), générateur Blender
+
+- **Avant.** Signalé par le propriétaire : bas de caisse arrière et feux difformes, bosses sur la face avant, profils à contrôler. La caisse par sections (`Hull`) facettait les coins, et les pièces de `rr_x` repeignaient des faces de caisse mal alignées.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - Bloc `RR-GEO-BEGIN` / `RR-BLOCK` : caisse calculée (`rrA` coque, `rrG` serre, `rr_hood`, `rr_roof`), contours `RR_FT` relevés sur les photos, maillage `rr_body` avec vraies poches pour les phares, la calandre et la prise d'air. Branché par la clé `bodyf` déjà créée pour `rv`.
+  - `rr_x` réécrit, avec `rr_pat`, `rr_lin`, `rr_cover` (pièces posées au contour exact), `rr_bump` (bouclier arrière en volume) et `rr_logos`.
+  - `build` : clé `nosubdiv` (caisse déjà affinée à la construction, `subdiv_body` sautée en xHigh).
+  - `rim_rr` : jante 23 pouces, cinq paires de larges branches et cinq fines. `RK['rr']` 0,69 → 0,775. Anciennes courbes `rr_*` de `PLC` retirées (seul l'ancien `rr_x` s'en servait).
+- **Repris.** Arrière : feux verticaux, bandeau, jonc, plaque, pli du hayon, seuil laqué, catadioptres, lame, becquet et joues. Sorties d'échappement cachées, comme sur le modèle réel. Avant : optiques et feux de jour, calandre à cinq rangées, cadre, prise d'air à deux barres, lame, plis de capot. Flancs : vitrages, joints, poignées, trappe, ouïe, arches, bas de caisse. Toit vitré, antennes, essuie-glaces, rétroviseurs.
+- **Emblèmes (demande du propriétaire).** Lettrage « RANCE ROVER » (nom parodique déjà affiché en jeu) dessiné à la main, sans police, sur le capot et le bandeau ; écusson ovale vert à couronne, dessin original, sur la calandre et le hayon. Aucune marque réelle.
+- **Données.** `docs/veh/{std,xq}/rr.dfv.gz`, `assets/vehicles/rr.glb`, `assets/vehicles/xq/rr.glb`, entrée `rr` de `vehicles_meta.gd`, silhouette de carte ([docs/index.html](docs/index.html) `SIL.rr`, [scripts/ui/silhouettes.gd](scripts/ui/silhouettes.gd)), diamètre visuel de jante `rk` 0,68 → 0,765 (`docs/index.html` `TYPES`, [scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd)). Phares et feux exportés dans huit groupes `light` ; la version précédente n'en avait aucun. Masse, moteur, transmission, points de vie et cotes de jeu inchangés.
+- **Mesures.** Silhouette au-dessus des roues sur les trois vues officielles (1 pixel ≈ 5,7 mm, bords de photo flous compris) : profil IoU 0,984, écart moyen 12 mm ; face 0,977, 10 mm ; arrière 0,965, 18 mm. Bas de caisse et roues exclus (ombre portée).
+- **Triangles.** Standard 37 474 → 39 004 (+4 %), xHigh 237 954 → 83 806 (−65 %). 69 groupes.
+- **Tests.** `WHEELCLASH rr 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` : 4 cas OK. Deux exports successifs comparés : seul le casque du pilote varie, comme déjà noté. Entrées des autres véhicules de `vehicles_meta.gd` identiques. Aucune capture en jeu, à la demande du propriétaire.
+- **Écarts restants.** Rétroviseurs 1 à 2 cm trop larges de face et trop étroits de dos. Flancs 1 à 2 cm plus étroits que la photo arrière. Coins du bouclier arrière un peu anguleux. Montants et bandeau noirs plus clairs que sur la photo (ciel blanc du studio). Pli du hayon plus discret. Pneus au dessin du jeu.
+- **Limites.** Godot non lancé. Comportement en jeu des nouveaux groupes `light` (casse, allumage) et des dégâts sur la nouvelle caisse non vérifié. FPS non mesurés.
