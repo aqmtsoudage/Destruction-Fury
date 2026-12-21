@@ -21,6 +21,7 @@ var _has_exh := false
 var _hq := false
 var _dome := false
 var _dawn := false             # Clairière à l'aube : poussière sèche derrière les voitures
+var _stade := false            # Stade « Sous les projecteurs » : poussière claire de la terre sèche
 var _L := 4.5
 var _W := 1.9
 
@@ -39,6 +40,7 @@ func _init(p_car: Car) -> void:
 		_has_exh = true
 	_dome = car.arena != null and car.arena.is_dirt()
 	_dawn = car.arena != null and car.arena.kind == Arena.CLAIRIERE and not Weather.night
+	_stade = car.arena != null and car.arena.kind == Arena.STADE
 
 
 func _physics_process(dt: float) -> void:
@@ -126,6 +128,14 @@ func _physics_process(dt: float) -> void:
 		fx.smoke.emit(Vector3(dp.x, gy + 0.25, dp.z),
 			Vector3(v.x * 0.25 + randf_range(-0.5, 0.5), randf_range(0.3, 0.8), v.z * 0.25 + randf_range(-0.5, 0.5)),
 			randf_range(0.8, 1.3), randf_range(0.45, 0.7), 1.8, Color(0.74, 0.6, 0.42, 0.16), -0.05)
+
+	# Stade : la terre sèche lâche une poussière claire que les projecteurs éclairent ; courte et basse, elle ne
+	# masque pas l'adversaire (pas sur le goudron ni dans la boue).
+	elif _stade and not air and spd > 8.0 and tar < 0.5 and mud < 0.45 and randf() < dt * spd * (0.2 if _hq else 0.11):
+		var dp := xf * Vector3(randf_range(-0.5, 0.5) * _W, 0.0, -_L * 0.5)
+		fx.smoke.emit(Vector3(dp.x, gy + 0.25, dp.z),
+			Vector3(v.x * 0.25 + randf_range(-0.5, 0.5), randf_range(0.3, 0.8), v.z * 0.25 + randf_range(-0.5, 0.5)),
+			randf_range(0.7, 1.1), randf_range(0.45, 0.7), 1.7, Color(0.72, 0.63, 0.5, 0.15), -0.05)
 
 	# Jantes à nu : elles raclent le sol (beaucoup plus sur le goudron).
 	if spd > 3.0 and not air:
