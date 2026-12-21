@@ -376,7 +376,11 @@ func _wit() -> void:
 
 
 func _load_arena(night: bool) -> Arena:
+	# Main._ready remet Weather.force à zéro (multijoueur) : temps clair et heure passent aussi par les réglages
+	# en mémoire (Main.no_save : la sauvegarde n'est pas relue).
 	Weather.force = {"wx": "clear", "night": night}
+	SaveGame.data["prefs"]["night"] = night
+	SaveGame.data["prefs"]["weather"] = "clear"
 	Main.arena_kind = 0
 	Main.skip_menu = false
 	_main = load("res://scenes/main.tscn").instantiate()

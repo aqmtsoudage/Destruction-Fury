@@ -40,7 +40,7 @@ const WIT_A = 0xd8261c, WIT_B = 0x1c4fd8;
     const qs = [{ mat: 0, res: 60, sh: 1, rf: 0, gr: 0, cr: 40, dc: 40, pt: 50, li: 0, tx: 0, lod: 3 }, { mat: 1, res: 100, sh: 3, rf: 0, gr: 0, cr: 80, dc: 70, pt: 75, li: 0, tx: 1, lod: 2 },
       { mat: 2, res: 100, sh: 5, rf: 1, gr: 70, cr: 100, dc: 100, pt: 100, li: 2, tx: 2, lod: 2 }, { mat: 3, res: 100, sh: 5, rf: 2, gr: 100, cr: 100, dc: 100, pt: 100, li: 2, tx: 3, lod: 1 }][q];
     if (rf != null) qs.rf = rf; qs.res = 100;
-    localStorage.setItem('bf_qset', JSON.stringify(qs)); localStorage.setItem('bf_arena', '0'); localStorage.setItem('bf_night', JSON.stringify(night));
+    localStorage.setItem('bf_qset', JSON.stringify(qs)); localStorage.setItem('bf_arena', '0'); localStorage.setItem('bf_night', JSON.stringify(night)); localStorage.setItem('bf_wx', JSON.stringify('clear'));
   }, [Q, RF, NIGHT]);
   await pg.goto(url);
   // Contexte WebGL perdu (mémoire) : les images suivantes seraient noires, on arrête.
