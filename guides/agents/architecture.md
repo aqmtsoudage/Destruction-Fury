@@ -1,0 +1,33 @@
+# 3. Carte du dépôt
+
+Lire pour comprendre l'organisation du dépôt, des versions et des données.
+
+## 3. Carte du dépôt
+
+```
+project.godot, export_presets.cfg   projet Godot et préréglages d'export (macOS, Windows, Web)
+scenes/main.tscn                     scène principale
+scripts/main.gd                      boucle de match, apparition des véhicules
+scripts/core/                        Controls, Sound, Net (autoloads), Quality, SaveGame, warmup, render_adapt, diag, reflections
+scripts/vehicle/                     car.gd (physique), car_damage.gd (dégâts), body_mesh.gd, wheel_mesh.gd, car_cockpit.gd, livery*.gd, kits
+scripts/arena/                       arènes : terrain, décor, objets renversables, fond de paysage, météo, herbe, maïs, grange
+scripts/ai/ai_driver.gd              IA des adversaires
+scripts/modes/nawak.gd               mode Nawak (objets bonus)
+scripts/ui/                          menus, HUD, thème (ui_theme.gd), silhouettes des cartes
+scripts/data/vehicle_types.gd        données des véhicules (REAL, NAMES, TYPES), DRV, DIFFS
+shaders/                             car_paint, car_glass, car_metal, car_part, car_dent.gdshaderinc (déformation), car_env, sky…
+assets/vehicles/                     modèles .glb des véhicules (+ xq/ pour xHigh) et vehicles_meta.gd : GÉNÉRÉS (section 6)
+assets/arenas/                       terrains .tres et peinture du sol : GÉNÉRÉS par tools/gen_arenas.py et gen_ground.py
+assets/textures, sounds, fonts, ui   textures (dont damage/), sons, polices, aperçus des arènes
+docs/index.html                      jeu web complet
+docs/veh/std/, docs/veh/xq/         paquets DFV1 individuels par véhicule, source des .glb Godot
+tools/                               générateurs Python, tests, conversion des véhicules, préparation de l'export Web
+tools/blender/                       scripts Blender (textures, ciels, véhicules, cockpit) et PROMPTS.md (modules de travail)
+```
+
+## Ressources indépendantes
+
+- Modèles : un fichier par identifiant et niveau de détail (`docs/veh/std/<id>.dfv.gz`, `docs/veh/xq/<id>.dfv.gz`, `assets/vehicles/<id>.glb` et `assets/vehicles/xq/<id>.glb`). Les index JSON ne contiennent que les identifiants ; ne reconstruire que les paquets modifiés. Les formats existants de géométrie, pivots, groupes, matériaux et dégâts doivent être conservés.
+- Arènes : terrains `assets/arenas/<nom>.tres`, textures de sol `assets/arenas/ground/<nom>_*` et aperçus par arène, déjà indépendants ; le web construit ses arènes procéduralement à partir des fonctions du jeu. Ne pas agréger les données lourdes entre arènes.
+- Autres ressources : séparer par objet, famille ou niveau de qualité lorsque les usages sont indépendants. Conserver les atlas réellement partagés si leur découpage augmente les appels de dessin, les coutures ou le coût mémoire. Éviter les archives globales générées et viser des fichiers inférieurs à 10 Mio lorsque possible sans perte de qualité ; examiner toute ressource dépassant 50 Mio avant commit.
+- Vérifier le diff : une retouche d'un véhicule ou d'une arène ne doit pas produire de changements binaires ailleurs sans raison documentée. Ne réécris pas l'historique pour cette optimisation.

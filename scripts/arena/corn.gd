@@ -96,7 +96,7 @@ func _crush(c: Car) -> void:
 	if p.y - arena.height_at(p.x, p.z) > HEIGHT:
 		return                      # passe au-dessus (saut)
 	var t: Dictionary = VehicleTypes.TYPES[c.type_id]
-	var hl: float = float(t["L"]) * 0.5 + 0.25
+	var hl: float = (c.hf + c.hr) * 0.5 + 0.25      # longueur actuelle, tôle enfoncée comprise
 	var hw: float = float(t["W"]) * 0.5 + 0.25
 	var fwd := c.global_basis.z
 	fwd.y = 0.0
@@ -104,7 +104,8 @@ func _crush(c: Car) -> void:
 		return
 	fwd = fwd.normalized()
 	var side := Vector3(fwd.z, 0.0, -fwd.x)
-	var r := hl + 0.5
+	var bc := p + fwd * (c.hf - c.hr) * 0.5         # milieu de la boîte de contact
+	var r := float(t["L"]) * 0.5 + 0.75
 	var v := c.linear_velocity
 	var dir := Vector3(v.x, 0.0, v.z)
 	if dir.length_squared() < 0.25:
@@ -119,7 +120,7 @@ func _crush(c: Car) -> void:
 			for i in _grid[key]:
 				if _flat[i] != 0:
 					continue
-				var d := _pos[i] - p
+				var d := _pos[i] - bc
 				if absf(d.dot(fwd)) > hl or absf(d.dot(side)) > hw:
 					continue
 				_flat[i] = 1

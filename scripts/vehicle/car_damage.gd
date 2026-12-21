@@ -50,11 +50,16 @@ var brk := Vector4.ZERO            # état des vitres : avant, arrière, gauche,
 var _t: Dictionary                 # VehicleTypes.TYPES[id]
 var _m: Dictionary                 # VehicleTypes.meta(id)
 var _mats: Array[ShaderMaterial] = []   # matériaux qui portent les déformations
+var _moving_trim: Array[ShaderMaterial] = []
 var _pmats := {}                   # matériaux des pièces fixes, par matériau d'origine
 var _parts: Array[Dictionary] = []
 var _loose: Array[Dictionary] = []
 var _lights: Array[Dictionary] = []
 var _lamps: Array[Dictionary] = []     # verres et clignotants du modèle, coupés par côté (_split_lamp)
+var _sup := {}                     # ce qui tient aux ouvrants et aux pièces (_support), commun aux voitures du modèle
+var _sup_tg: Array[Dictionary] = []   # cibles : ouvrants puis pièces rigides (bit i + 1)
+var _sup_root: Node3D
+var _sup_on := false
 var _flick: Array[Dictionary] = []
 var _drag: Array[Dictionary] = []  # pièces qui pendent et peuvent racler le sol
 var _lim := Vector3.ONE            # demi-dimensions de la carrosserie (limite des déformations)
@@ -85,6 +90,7 @@ var _dc := PackedVector4Array()    # centre, rayon
 var _dv := PackedVector4Array()    # poussée, graine
 var _crush := Vector4.ZERO         # recul avant, recul arrière, toit, vrille
 var _crush_g := Vector4.ZERO
+var _roof_front := 100.0  # hors caisse si le raccord n’est pas calibré
 var _crush_h := Vector4.ZERO
 var _roof_x := 0.0
 var _bend := Vector4.ZERO          # châssis fléchi : creux au milieu, banane, nez qui pique, queue qui pique (m)
@@ -113,7 +119,8 @@ static var _cache := {}
 static var _lens_info := {}
 static var _engine_cache := {}      # maillage du moteur par modèle
 static var _hid_cache := {}         # structure cachée par modèle : clé -> maillage fusionné (couleurs dans les sommets)
-static var _hid_mat: StandardMaterial3D
+static var _hid_src_m: StandardMaterial3D
+static var _sup_cache := {}         # support par modèle et niveau (_support)
 
 
 ## Prépare le modèle 3D (model) de la voiture : matériaux, maillages déformables, pièces.
@@ -177,6 +184,8 @@ func setup(p_car: Car, model: Node3D) -> void:
 	var aabb := AABB()
 	var first := true
 	var lamp_mis: Array[MeshInstance3D] = []
+	var stat_mis: Array[MeshInstance3D] = []
+	var def_mis := {}
 	for n in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		var bits := String(mi.name).split("__")
@@ -194,6 +203,8 @@ func setup(p_car: Car, model: Node3D) -> void:
 			mi.material_override = glass_mat if key == "glass" else _part_mat(CarMats.vtrim())
 		elif k == "static":
 			mi.material_override = _part_mat(CarMats.v_mat(mat, car.type_id))
+			if mat == "glass":
+				mi.material_override.set_meta("cockpit_fixed_glass", true)
 		elif k != "light":
 			mi.material_override = CarMats.shiny(CarMats.v_mat(mat, car.type_id))
 		if k == "int":
@@ -205,6 +216,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 			continue
 		if k == "def":
 			mi.extra_cull_margin = 0.6
+			def_mis[key] = mi
 			if key == "paint":
 				body_mi = mi
 			elif key == "glass":
@@ -216,6 +228,8 @@ func setup(p_car: Car, model: Node3D) -> void:
 			mi.extra_cull_margin = 0.6
 			if mat == "amber" or mat == "lgl":
 				lamp_mis.append(mi)
+			else:
+				stat_mis.append(mi)
 		elif k == "part":
 			# Les morceaux d'une même pièce sont réunis sous un pivot placé au point d'accroche.
 			if not groups.has(key):
@@ -263,6 +277,8 @@ func setup(p_car: Car, model: Node3D) -> void:
 			_add_panel(body_mi, pd)
 		_setup_engine(body_mi)
 	_setup_hid()
+	if body_mi:
+		_support(body_mi, def_mis, stat_mis)
 	if _burn_pts.is_empty():
 		_burn_pts.append(Vector3(0.0, _top, 0.0))
 	for p in _parts:
@@ -279,6 +295,7 @@ func add_part(node: Node3D, zone: int, th: float, r: float, off := Callable()) -
 		p["off"] = off
 	_fit_part(p)
 	_parts.append(p)
+	_sup_late(p)
 
 
 ## Boîte de la pièce au repos (repère du véhicule) et fragilité g : un choc n'atteint que les pièces
@@ -571,12 +588,14 @@ func _panel(body: Dictionary, out: Array[Dictionary], test: Callable, hf: float,
 	var nrm := PackedVector3Array()
 	var col := PackedColorArray()
 	var idx := PackedInt32Array()
+	var tl := PackedInt32Array()       # triangles de la caisse sous le panneau (_support)
 	for t in range(0, I.size(), 3):
 		var a := I[t]
 		var b := I[t + 1]
 		var c := I[t + 2]
 		if not test.call((P[a] + P[b] + P[c]) / 3.0, (N[a] + N[b] + N[c]) / 3.0):
 			continue
+		tl.append(t / 3)
 		for v in [a, b, c]:
 			cnt[v] = int(cnt.get(v, 0)) + 1
 			var j: int = map.get(v, -1)
@@ -609,7 +628,7 @@ func _panel(body: Dictionary, out: Array[Dictionary], test: Callable, hf: float,
 	parr[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, parr)
-	out.append({"mesh": mesh, "hg": hg, "id": pid, "part": part, "push": push})
+	out.append({"mesh": mesh, "hg": hg, "id": pid, "part": part, "push": push, "pt": tl})
 
 
 ## Moteur modélisé sous le capot (voitures et camions à capot : voir EngineBay), posé caché ; le capot qui s'ouvre,
@@ -636,7 +655,7 @@ func _setup_engine(body_mi: MeshInstance3D) -> void:
 	body_mi.get_parent().add_child(_engine)
 
 
-## Structure cachée exportée par blend_cars.py (groupes hid) : intérieurs de portes (dinL0, dinR1...), coffre vide (tub),
+## Structure cachée exportée par blend_cars.py (groupes hid) : intérieurs de portes (dinL0, dinR1...), coffre vide (trunkin),
 ## passages de roue avant (archL, archR). Les morceaux d'une clé (un par matériau) sont fusionnés en un seul maillage,
 ## couleur dans les sommets : un appel de dessin par pièce, et seulement quand elle se voit.
 ## - intérieur de porte : suit sa porte, visible dès que le jeu s'ouvre ;
@@ -655,12 +674,6 @@ func _setup_hid() -> void:
 			mi.get_parent().remove_child(mi)
 			mi.queue_free()
 	_hid.clear()
-	if _hid_mat == null:
-		_hid_mat = StandardMaterial3D.new()
-		_hid_mat.vertex_color_use_as_albedo = true
-		_hid_mat.roughness = 0.75
-		_hid_mat.metallic = 0.25
-		_hid_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for key: String in merged:
 		var mesh: ArrayMesh = merged[key]
 		var bb := mesh.get_aabb()
@@ -682,7 +695,8 @@ func _setup_hid() -> void:
 			if door.is_empty():
 				mi.free()
 				continue
-			mi.material_override = _hid_mat
+			# Même shader que les pièces fixes : sa position locale est celle du véhicule, il suit donc les bosses de la porte.
+			mi.material_override = _part_mat(_hid_src())
 			var g: Node3D = door["m"]
 			g.add_child(mi)
 			mi.position = -g.position
@@ -694,19 +708,20 @@ func _setup_hid() -> void:
 				if not p.has("pid"):
 					continue
 				var k: String = p["lo"]["k"]
-				if (key == "tub" and k == "trunk" and not p.get("cover", false)) \
+				if (key == "trunkin" and k == "trunk" and not p.get("cover", false)) \
 						or (key.begins_with("arch") and k == "fender" and float(p["lo"]["s"]) * c.x > 0.0):
 					p["rev"] = mi
 
 
-## Matériau source des structures cachées fixes (couleur des sommets = couleur et occlusion).
+## Matériau source des structures cachées fixes (couleur des sommets = couleur et occlusion), commun à toutes les voitures.
 static func _hid_src() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color.WHITE
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 0.75
-	m.metallic = 0.25
-	return m
+	if _hid_src_m == null:
+		_hid_src_m = StandardMaterial3D.new()
+		_hid_src_m.albedo_color = Color.WHITE
+		_hid_src_m.vertex_color_use_as_albedo = true
+		_hid_src_m.roughness = 0.75
+		_hid_src_m.metallic = 0.25
+	return _hid_src_m
 
 
 func _merge_hid() -> Dictionary:
@@ -803,6 +818,7 @@ func _add_panel(body_mi: MeshInstance3D, pd: Dictionary) -> void:
 	part["box"] = AABB(hg + pb.position, pb.size)
 	part["mi"] = mi                    # pour plier le panneau (instance uniform pfold)
 	part["len"] = pb.size.z            # longueur du panneau, de la charnière au bout libre
+	part["pt"] = pd["pt"]
 	if part["lo"]["k"] == "hood":
 		part["lo"]["s"] = 1.0 if randf() < 0.5 else -1.0
 	_parts.append(part)
@@ -822,39 +838,67 @@ func _setup_crush() -> void:
 	_crush_g = Vector4(zf, zr, by, hl)
 	var boxes: Dictionary = _m.get("boxes", {})
 	var gb: Array = boxes.get("glass", [0.0, 0.0, -hl * 0.4, 0.0, 0.0, hl * 0.4])
+	_roof_front = float(_m["zWF"]) if car.type_id in ["cy", "jp"] and _m.get("zWF") != null else hl + 1.0
 	_crush_h = Vector4(_top, float(_m.get("W", _t["W"])) * 0.5, float(gb[2]), float(gb[5]))
 	var truck: bool = _t["cat"] == "truck"
 	_crush_max = Vector2(minf(0.15 if cab else 0.72, (hl - zf) * 0.6), minf(0.68, (zr + hl) * 0.6)) * (0.7 if truck else 1.0)
 	# Toit : il s'arrête à 6 cm au-dessus des yeux du pilote (vue cockpit) ; le panneau s'affaisse
 	# encore de 45 % au milieu (car_dent.gdshaderinc), d'où le facteur 1,45.
-	var eye := car.eye_position()
+	var eye := CarCockpit.eye(car.type_id, false) # limite historique de déformation, indépendante du cadrage
 	_roof_max = clampf((_top - eye.y - 0.06) / 1.45, 0.05, 0.28)
 
 
 # ================================================================ déformations
 
+## Flancs découpés en 4 sections (jeu web : fN, fR) : nombre de sections marquées par un choc d'ampleur
+## d'affichage dg. Petit choc : une seule ; très gros : tout le flanc.
+static func _flank_n(dg: float) -> int:
+	return 1 if dg <= 8.0 else (2 if dg < 16.0 else (3 if dg < 26.0 else 4))
+
+
+## Rayon de bosse (m) qui couvre n sections du flanc (sans limite pour le flanc entier).
+func _flank_r(n: int) -> float:
+	return 9.0 if n > 3 else 0.575 * pow(n * float(_t["L"]) / 8.0, 0.6)
+
+
+## Section du flanc (0 à 3, de l'arrière vers l'avant) du point z.
+func _flank_sec(z: float) -> int:
+	return clampi(floori((z / float(_t["L"]) + 0.5) * 4.0), 0, 3)
+
+
 ## Ajoute ou creuse une bosse en l (repère du véhicule) : poussée n × depth (m), rayon R (m).
 ## ding : petit creux autour d'un choc, jamais fusionné (abandonné s'il n'y a plus de place).
-func dent(l: Vector3, n: Vector3, depth: float, R: float, ding := false) -> void:
+## Flanc : une seule bosse par section, les chocs suivants la creusent (elle ne s'étend que si elle devient profonde).
+## Renvoie true si une nouvelle bosse a été ajoutée.
+func dent(l: Vector3, n: Vector3, depth: float, R: float, ding := false) -> bool:
 	Diag.car(car, "bosse")
 	if depth < 0.004 or n.length_squared() < 1e-6:
-		return
+		return false
 	var v := n.normalized() * depth
 	var cnt := 0
 	var best := -1
 	var bd := 1e9
+	var side := not ding and absf(v.x) > 0.7 * depth
+	var sb := -1
+	var sr := 0.2
 	for i in MAX_DENTS:
 		if _dc[i].w <= 0.0:
 			continue
 		cnt += 1
 		var c := Vector3(_dc[i].x, _dc[i].y, _dc[i].z)
+		if side and _dc[i].w > sr and _dv[i].x * v.x > 0.0 and _flank_sec(c.z) == _flank_sec(l.z) \
+				and absf(_dv[i].x) > 0.7 * Vector3(_dv[i].x, _dv[i].y, _dv[i].z).length():
+			sb = i
+			sr = _dc[i].w
 		var dd := c.distance_to(l)
 		if dd < bd:
 			bd = dd
 			best = i
 	if ding and cnt >= MAX_DENTS:
-		return
-	var merge := not ding and best >= 0 and (bd < R * 0.45 or cnt >= MAX_DENTS)
+		return false
+	if sb >= 0:
+		best = sb
+	var merge := not ding and best >= 0 and (sb >= 0 or bd < R * (0.2 if side else 0.45) or cnt >= MAX_DENTS)
 	if merge:
 		var c := Vector3(_dc[best].x, _dc[best].y, _dc[best].z)
 		var ov := Vector3(_dv[best].x, _dv[best].y, _dv[best].z)
@@ -864,8 +908,12 @@ func dent(l: Vector3, n: Vector3, depth: float, R: float, ding := false) -> void
 		if nv.length() > 0.6:
 			nv = nv.normalized() * 0.6
 		var nr := maxf(_dc[best].w, R) + minf(0.08, bd * 0.15)
+		if side:
+			nr = maxf(maxf(_dc[best].w, R), _flank_r(2) if nv.length() > 0.5 else 0.0)
 		_dc[best] = Vector4(nc.x, nc.y, nc.z, minf(nr, 2.2))
 		_dv[best] = Vector4(nv.x, nv.y, nv.z, _dv[best].w)
+		_dirty = true
+		return false
 	else:
 		for i in MAX_DENTS:
 			if _dc[i].w <= 0.0:
@@ -873,11 +921,15 @@ func dent(l: Vector3, n: Vector3, depth: float, R: float, ding := false) -> void
 				_dv[i] = Vector4(v.x, v.y, v.z, randf() * 50.0)
 				break
 	_dirty = true
+	return true
 
 
 ## Même calcul que dent_disp (car_dent.gdshaderinc), sans les plis ni les irrégularités du bout :
 ## sert à déplacer les pièces, phares et accessoires avec la tôle.
 func disp_at(p: Vector3) -> Vector3:
+	# Même transition entre la baie et le pavillon que dans dent_disp.
+	var pane := smoothstep(_roof_front - 0.32, _roof_front, p.z) if _crush.z > 0.0 else 0.0
+	var panel := smoothstep(0.76, 1.0, (p.y - _crush_g.z) / maxf(0.1, _crush_h.x - _crush_g.z)) * (1.0 - pane) if _crush.z > 0.0 else 1.0
 	var d := Vector3.ZERO
 	for i in MAX_DENTS:
 		var c := _dc[i]
@@ -901,7 +953,7 @@ func disp_at(p: Vector3) -> Vector3:
 		var s := r / (c.w * lob)
 		var f := 1.0 - smoothstep(0.58, 0.95, s)
 		f = lerpf(f, pow(1.0 - minf(s, 1.0), 1.5), maxf(sw, sz) * smoothstep(0.45, 1.0, c.w) * 0.4)
-		d += v * f
+		d += v * f * (panel if v.y < -0.9 * a else 1.0)
 	var hl := _crush_g.w
 	if _crush.x > 0.0 and p.z > _crush_g.x:
 		var t := clampf((p.z - _crush_g.x) / (hl - _crush_g.x), 0.0, 1.0)
@@ -921,8 +973,8 @@ func disp_at(p: Vector3) -> Vector3:
 		var k := clampf((p.y - _crush_g.z) / maxf(0.1, _crush_h.x - _crush_g.z), 0.0, 1.0)
 		k *= smoothstep(_crush_h.z - 0.5, _crush_h.z + 0.1, p.z) * (1.0 - smoothstep(_crush_h.w - 0.1, _crush_h.w + 0.5, p.z))
 		var mid := 1.0 - smoothstep(0.0, _crush_h.y * 0.9, absf(p.x))
-		d.y -= _crush.z * (pow(k, 1.3) + 0.45 * mid * k * k)
-		d.x += _roof_x * k + signf(p.x) * _crush.z * 0.3 * sin(PI * k)
+		d.y -= _crush.z * lerpf(pow(k, 1.3) + 0.45 * mid * k * k, k, pane)
+		d.x += _roof_x * k + (1.0 - pane) * signf(p.x) * (1.0 - mid) * _crush.z * 0.3 * sin(PI * k)
 	if _crush.w != 0.0:
 		var th := _crush.w * p.z / hl
 		d.x -= (p.y - _crush_g.z) * th
@@ -970,6 +1022,7 @@ func _push() -> void:
 		m.set_shader_parameter("crush", _crush)
 		m.set_shader_parameter("crush_g", _crush_g)
 		m.set_shader_parameter("crush_h", _crush_h)
+		m.set_shader_parameter("roof_front", _roof_front)
 		m.set_shader_parameter("roof_x", _roof_x)
 		m.set_shader_parameter("dent_lim", lim)
 		m.set_shader_parameter("bend", _bend)
@@ -977,7 +1030,7 @@ func _push() -> void:
 	glass_mat.set_shader_parameter("gi", _gi)
 	# Pièces, phares et accessoires suivent la tôle.
 	for p in _parts:
-		if p["done"] or not p.has("p0"):
+		if p["done"] or not p.has("p0") or p.get("hosted", false):
 			continue
 		var nd: Node3D = p.get("hinge", p["m"])
 		if is_instance_valid(nd):
@@ -985,9 +1038,21 @@ func _push() -> void:
 	for l in _lights:
 		if l["bar"]:
 			continue
+		# Feu parti avec sa pièce (_light_carry) : la pièce, devenue débris, peut déjà être libérée (plafond de Fx).
+		var ok := is_instance_valid(l["mi"])
+		if l.has("host"):
+			# Porté par un ouvrant ou une pièce (_carry) : il bouge avec lui.
+			var hp: Vector3 = l["hp"]
+			if ok:
+				(l["mi"] as Node3D).position = hp
+			if l.has("lens") and is_instance_valid(l["lens"]):
+				(l["lens"] as Node3D).position = hp + (l["lo"] as Vector3)
+			_wires_upd(l)
+			continue
 		var p0: Vector3 = l["p0"]
 		var dd := disp_at(p0)
-		(l["mi"] as Node3D).position = p0 + dd
+		if ok:
+			(l["mi"] as Node3D).position = p0 + dd
 		if l.has("lens") and is_instance_valid(l["lens"]):
 			(l["lens"] as Node3D).position = p0 + dd + (l["lo"] as Vector3)
 		_wires_upd(l)
@@ -1120,6 +1185,7 @@ func _crush_step() -> void:
 	var cr := pow(clampf((maxf(float(car.zd[1]), _zv[1]) * 1.35 - 3.0) / 90.0, 0.0, 1.0), 0.75) * _crush_max.y
 	_crush.x = maxf(_crush.x, cf)
 	_crush.y = maxf(_crush.y, cr)
+	car.fit_crush(_crush.x, _crush.y)     # la zone de contact recule avec la tôle
 
 
 ## Bosse d'un choc d'ampleur d'affichage dg : à la hauteur du pare-chocs de l'adversaire, nette,
@@ -1150,7 +1216,7 @@ func _dent_hit(lp: Vector3, n: Vector3, o: Car, dg: float) -> void:
 		var k := 1.0 - exp(-dg / 18.0)
 		var sgx := signf(nn.x)
 		var sgz := signf(nn.z)
-		var rl := lerpf(0.3, 1.1, k)
+		var rl := minf(lerpf(0.3, 1.1, k), _flank_r(_flank_n(dg)))
 		var rf := lerpf(0.32, 1.4, k)
 		dent(cen - Vector3(0.0, 0.0, signf(lp.z) * 0.7 * k), Vector3(sgx, 0.0, 0.0), depth * clampf(absf(nn.x) * 1.25, 0.0, 1.0), rl)
 		dent(cen - Vector3(signf(lp.x) * 0.5 * k, 0.0, 0.0), Vector3(0.0, 0.0, sgz), depth * 1.2 * clampf(absf(nn.z) * 1.25, 0.0, 1.0), rf)
@@ -1163,14 +1229,15 @@ func _dent_hit(lp: Vector3, n: Vector3, o: Car, dg: float) -> void:
 	if absf(lp.x) > hw * 0.6 and absf(nn.x) > 0.25:
 		nn = Vector3(nn.x, 0.0, nn.z * 0.4).normalized()
 	var sx := smoothstep(0.2, 0.7, absf(nn.x))
-	R = lerpf(R, lerpf(0.32, 2.0, 1.0 - exp(-dg / 18.0)), sx)
+	# Un petit choc ne marque qu'une section du flanc sur quatre, un moyen deux, un gros trois (_flank_n).
+	R = lerpf(R, minf(lerpf(0.32, 2.0, 1.0 - exp(-dg / 18.0)), _flank_r(_flank_n(dg))), sx)
 	# Choc de face ou d'arrière : toute la face avant (ou arrière) s'enfonce, plus profond et sur toute la largeur
 	# (le shader étire la bosse en travers) ; le capot ou le coffre se plisse derrière.
 	var sz := smoothstep(0.5, 0.85, absf(nn.z))
 	depth *= lerpf(1.0, 1.3, sz)
 	R = lerpf(R, lerpf(0.3, 1.5, 1.0 - exp(-dg / 22.0)), sz)
-	dent(cen, nn, depth, R)
-	_dings(cen, nn, depth, minf(R, 1.2), dg)
+	if dent(cen, nn, depth, R) or sx < 1.0 or dg > 8.0:
+		_dings(cen, nn, depth, minf(R, 1.2), dg)
 
 
 ## Petits creux autour du choc (centre cen, poussée nn, profondeur et rayon de la bosse principale) :
@@ -1332,12 +1399,14 @@ func _check_parts() -> void:
 			# Jeux qui s'ouvrent avant que le panneau ne se mette à pendre.
 			if not lo.get("gap", false) and lv >= float(lo["th"]) * 0.55:
 				lo["gap"] = true
+				_carry(p)
 				_reveal_hid(p, false)
 				if not lo.get("on", false):
 					_loose.append(p)
 					lo["t"] = randf() * 6.0
 			if not lo.get("on", false) and lv >= float(lo["th"]):
 				lo["on"] = true
+				_carry(p)
 				p["t_lo"] = Car.sim_t
 				lo["t"] = randf() * 6.0
 				if not _loose.has(p):
@@ -1436,6 +1505,7 @@ func _split_lamp(mi: MeshInstance3D) -> void:
 		nm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a2)
 		var c := MeshInstance3D.new()
 		c.name = "lampe"
+		c.set_meta("sk", "%s#%d,%d" % [mi.name, key.x, key.y])
 		c.mesh = nm
 		c.material_override = mi.material_override
 		c.extra_cull_margin = mi.extra_cull_margin
@@ -1446,16 +1516,860 @@ func _split_lamp(mi: MeshInstance3D) -> void:
 	mi.queue_free()
 
 
+# ================================================================ rien dans le vide
+
+## Ce qui tient à un ouvrant ou à une pièce rigide (comme supBuild du jeu web) : garnitures, joints, baguettes,
+## élargisseurs, verres, plaque, feux, antenne, rétroviseurs. Contacts avec la tôle dans une grille de 5 cm :
+## bit 0 = caisse fixe (et vitres, benne), bit i = cible i (ouvrants, puis pièces rigides). Un morceau d'un seul
+## tenant suit la cible qu'il touche le plus si elle l'emporte nettement sur la caisse fixe ; il passe dans son nœud
+## (sous-maillage) et bouge, plie et part avec elle. Calcul fait une fois par modèle et par niveau (_sup_cache).
+func _support(body_mi: MeshInstance3D, defs: Dictionary, stats: Array[MeshInstance3D]) -> void:
+	var root := body_mi.get_parent()
+	_sup_root = root as Node3D
+	var pan: Array[Dictionary] = []
+	var rig: Array[Dictionary] = []
+	for p in _parts:
+		if p.has("pid"):
+			pan.append(p)
+		else:
+			rig.append(p)
+	var tg: Array[Dictionary] = pan.duplicate()
+	tg.append_array(rig)
+	if tg.size() > 30:
+		tg.resize(30)
+	_sup_tg = tg
+	var items: Array[MeshInstance3D] = []
+	for mi in stats:
+		if is_instance_valid(mi) and not mi.is_queued_for_deletion():
+			items.append(mi)
+	for lm in _lamps:
+		items.append(lm["mi"])
+	if defs.has("btrim"):
+		var bt: MeshInstance3D = defs["btrim"]
+		bt.set_meta("sk", "def:btrim")
+		items.append(bt)
+	var ckey := "%s%s#%d" % [car.type_id, "_xq" if Quality.xq() else "", Quality.level()]
+	if not _sup_cache.has(ckey):
+		_sup_cache[ckey] = _sup_build(root, body_mi, defs, items, tg, pan.size())
+	var S: Dictionary = _sup_cache[ckey]
+	_sup = S
+	var M: Dictionary = S["m"]
+	for q in rig:
+		if int((S["p"] as Dictionary).get(q["key"], 0)) == 0:
+			for mi in (q["m"] as Node).find_children("*", "MeshInstance3D", true, false):
+				var k := "p:%s/%s" % [q["key"], mi.name]
+				if M.has(k):
+					_sup_apply(mi as MeshInstance3D, k, S, tg, root)
+	for mi in items:
+		_sup_apply(mi, _sup_key(mi), S, tg, root)
+	var ls: Array = S["l"]
+	for i in mini(ls.size(), _lights.size()):
+		var L: int = ls[i]
+		_lights[i]["sup"] = (tg[L - 1]["m"] if L > 0 else null)
+	for q in rig:
+		var key: String = q["key"]
+		if key.begins_with("mir"):
+			# Rétroviseur : la porte avant de son côté.
+			var px: Vector3 = q["p0"]
+			var best := {}
+			for p in pan:
+				var b: AABB = p["box"]
+				if p["lo"]["k"] == "door" and float(p["lo"]["s"]) == signf(px.x + 1e-4) and px.z > b.position.z - 0.3 and px.z < b.end.z + 0.45 \
+						and (best.is_empty() or b.end.z > (best["box"] as AABB).end.z):
+					best = p
+			if not best.is_empty():
+				q["sup"] = best["m"]
+		else:
+			var L: int = (S["p"] as Dictionary).get(key, 0)
+			if L > 0:
+				q["sup"] = tg[L - 1]["m"]
+	_sup_on = true
+
+
+static func _sup_rigid(q: Dictionary) -> bool:
+	return not (q.has("lo") and q["lo"]["k"] == "bump") and not String(q["key"]).begins_with("mir")
+
+
+func _sup_key(mi: MeshInstance3D) -> String:
+	return String(mi.get_meta("sk", String(mi.name)))
+
+
+func _sup_build(root: Node, body_mi: MeshInstance3D, defs: Dictionary, items: Array[MeshInstance3D], tg: Array[Dictionary], np: int) -> Dictionary:
+	var nt := tg.size()
+	var bt := _mesh_tris(body_mi.mesh, _rel_xf(body_mi, root))
+	var BP: PackedVector3Array = bt[0]
+	var BI: PackedInt32Array = bt[1]
+	var lo := Vector3(1e9, 1e9, 1e9)
+	var hi := -lo
+	for v in BP:
+		lo = lo.min(v)
+		hi = hi.max(v)
+	var boxes: Array = [AABB()]
+	var pm := []
+	for i in nt:
+		var p := tg[i]
+		if p.has("pid"):
+			boxes.append(p["box"])
+			continue
+		var b := AABB()
+		var first := true
+		for mi in (p["m"] as Node).find_children("*", "MeshInstance3D", true, false):
+			var mt := _mesh_tris((mi as MeshInstance3D).mesh, _rel_xf(mi as Node3D, root))
+			pm.append([mt[0], mt[1], 1 << (i + 1)])
+			for v: Vector3 in mt[0]:
+				lo = lo.min(v)
+				hi = hi.max(v)
+				if first:
+					b = AABB(v, Vector3.ZERO)
+					first = false
+				else:
+					b = b.expand(v)
+		boxes.append(b)
+	var o := lo - Vector3.ONE * 0.3
+	var lab := PackedInt32Array()
+	lab.resize(BI.size() / 3)
+	lab.fill(1)
+	for i in nt:
+		if tg[i].has("pt"):
+			for t: int in tg[i]["pt"]:
+				lab[t] = 1 << (i + 1)
+	var R := {}
+	# Caisse affinée (BodyMesh.refine) : à partir du niveau 2, ses arêtes font environ une case ; ses sommets suffisent.
+	_sg_mark(R, o, BP, BI, 0, lab, BodyMesh.edge_for(Quality.level()) <= 0.06)
+	for k in ["glass", "cargo"]:
+		if defs.has(k) and is_instance_valid(defs[k]):
+			var gt := _mesh_tris((defs[k] as MeshInstance3D).mesh, _rel_xf(defs[k], root))
+			_sg_mark(R, o, gt[0], gt[1], 1)
+	for e in pm:
+		_sg_mark(R, o, e[0], e[1], e[2])
+	var D := _sg_dilate(R)
+	var all := 0x7ffffffe if nt >= 30 else (1 << (nt + 1)) - 2
+	var pnl := (1 << (np + 1)) - 2
+	var S := {"m": {}, "l": [], "p": {}, "g": {}, "np": np, "o": o}
+	var M: Dictionary = S["m"]
+	var smt := {}
+	for mi in items:
+		var k := _sup_key(mi)
+		if M.has(k) or mi.mesh == null or mi.mesh.get_surface_count() != 1:
+			continue
+		var mt := _mesh_tris(mi.mesh, _rel_xf(mi, root))
+		smt[k] = mt
+		M[k] = _sup_mesh(D, o, mt[0], mt[1], nt, all, boxes, false, 0.25)
+	var lfl := []
+	for l in _lights:
+		var lm: MeshInstance3D = l["mi"]
+		var mt := _mesh_tris(lm.mesh, _rel_xf(lm, root))
+		var c := PackedInt32Array()
+		c.resize(nt + 1)
+		c = _sup_cnt(D, o, mt[0], c)
+		var L := _sup_pick(c, all, (mt[0] as PackedVector3Array).size(), 0.25)
+		if L == 0 and c.count(0) == c.size():
+			lfl.append([(S["l"] as Array).size(), mt[0]])
+		(S["l"] as Array).append(L)
+	for q in tg:
+		if q.has("pid"):
+			continue
+		var c := PackedInt32Array()
+		c.resize(nt + 1)
+		var n := 0
+		var mts := []
+		for mi in (q["m"] as Node).find_children("*", "MeshInstance3D", true, false):
+			var mt := _mesh_tris((mi as MeshInstance3D).mesh, _rel_xf(mi as Node3D, root))
+			mts.append([mi, mt])
+			n += (mt[0] as PackedVector3Array).size()
+			c = _sup_cnt(D, o, mt[0], c)
+		var L := _sup_pick(c, pnl, n, 0.25) if _sup_rigid(q) else 0
+		(S["p"] as Dictionary)[q["key"]] = L
+		if L == 0:
+			# Pièce qui reste : ses morceaux posés sur un ouvrant (ouïes du capot d'une calandre) le suivent.
+			for e in mts:
+				var mi: MeshInstance3D = e[0]
+				if mi.mesh.get_surface_count() == 1:
+					M["p:%s/%s" % [q["key"], mi.name]] = _sup_mesh(D, o, e[1][0], e[1][1], nt, pnl, boxes, true, 0.25)
+	_sup_chain(S, D, o, smt, lfl, nt, all)
+	# Grille des ouvrants seuls, gardée pour les pièces ajoutées après (kits, Fury) : _sup_late.
+	var gp := {}
+	for k: int in D:
+		var m: int = int(D[k]) & (pnl | 1)
+		if m != 0:
+			gp[k] = m
+	S["gp"] = gp
+	return S
+
+
+## Chaîne : un morceau fixe ou un feu qui ne touche ni la caisse ni une pièce (feu posé sur un élargisseur) suit ce qui le porte.
+static func _sup_chain(S: Dictionary, D: Dictionary, o: Vector3, smt: Dictionary, lfl: Array, nt: int, all: int) -> void:
+	var M: Dictionary = S["m"]
+	var R2 := {}
+	var fl := []
+	for k: String in smt:
+		var P: PackedVector3Array = smt[k][0]
+		var I: PackedInt32Array = smt[k][1]
+		var tl: PackedByteArray = M[k]
+		var lab := PackedInt32Array()
+		lab.resize(I.size() / 3)
+		for t in lab.size():
+			lab[t] = (1 << tl[t]) if (not tl.is_empty() and tl[t] > 0) else 1
+		for ts: PackedInt32Array in _sup_float(D, o, P, I):
+			fl.append([k, ts])
+			for t in ts:
+				lab[t] = 0
+		_sg_mark(R2, o, P, I, 0, lab)
+	if fl.is_empty() and lfl.is_empty():
+		return
+	var D2 := _sg_dilate(R2)
+	for it in 4:
+		var ch := false
+		for j in range(fl.size() - 1, -1, -1):
+			var k: String = fl[j][0]
+			var ts: PackedInt32Array = fl[j][1]
+			var P: PackedVector3Array = smt[k][0]
+			var I: PackedInt32Array = smt[k][1]
+			var vs := {}
+			for t in ts:
+				for q in 3:
+					vs[I[t * 3 + q]] = true
+			var pv := PackedVector3Array()
+			for v: int in vs:
+				pv.append(P[v])
+			var c := PackedInt32Array()
+			c.resize(nt + 1)
+			c = _sup_cnt(D2, o, pv, c)
+			if c.count(0) == c.size():
+				continue
+			var L := _sup_pick(c, all, pv.size(), 0.0)
+			var lab := PackedInt32Array()
+			lab.resize(I.size() / 3)
+			if L > 0:
+				var tl: PackedByteArray = M[k]
+				if tl.is_empty():
+					tl.resize(I.size() / 3)
+				for t in ts:
+					tl[t] = L
+				M[k] = tl
+			for t in ts:
+				lab[t] = (1 << L) if L > 0 else 1
+			_sg_mark(R2, o, P, I, 0, lab)
+			fl.remove_at(j)
+			ch = true
+		if not ch:
+			break
+		D2 = _sg_dilate(R2)
+	var SL: Array = S["l"]
+	for e in lfl:
+		var c := PackedInt32Array()
+		c.resize(nt + 1)
+		c = _sup_cnt(D2, o, e[1], c)
+		SL[e[0]] = _sup_pick(c, all, (e[1] as PackedVector3Array).size(), 0.0)
+
+
+## Morceaux d'un seul tenant (sommets soudés au mm) qui ne touchent rien dans D : listes de triangles.
+static func _sup_float(D: Dictionary, o: Vector3, P: PackedVector3Array, I: PackedInt32Array) -> Array:
+	var nv := P.size()
+	var par := PackedInt32Array()
+	par.resize(nv)
+	var hitv := PackedByteArray()
+	hitv.resize(nv)
+	var pk := {}
+	for i in nv:
+		var q := P[i]
+		var kk := _sg_key(o, q)
+		if kk >= 0 and int(D.get(kk, 0)) != 0:
+			hitv[i] = 1
+		var key := Vector3i(roundi(q.x * 1000.0), roundi(q.y * 1000.0), roundi(q.z * 1000.0))
+		var j: int = pk.get(key, -1)
+		if j < 0:
+			pk[key] = i
+			par[i] = i
+		else:
+			par[i] = j
+	for t in I.size() / 3:
+		for e in 2:
+			var a := I[t * 3]
+			var b := I[t * 3 + 1 + e]
+			while par[a] != a:
+				par[a] = par[par[a]]
+				a = par[a]
+			while par[b] != b:
+				par[b] = par[par[b]]
+				b = par[b]
+			if a != b:
+				par[b] = a
+	var comp := {}
+	for t in I.size() / 3:
+		var r := I[t * 3]
+		while par[r] != r:
+			r = par[r]
+		if not comp.has(r):
+			comp[r] = [PackedInt32Array(), false]
+		var e: Array = comp[r]
+		var ts: PackedInt32Array = e[0]
+		ts.append(t)
+		e[0] = ts
+		if hitv[I[t * 3]] or hitv[I[t * 3 + 1]] or hitv[I[t * 3 + 2]]:
+			e[1] = true
+	var out := []
+	for r: int in comp:
+		if not comp[r][1]:
+			out.append(comp[r][0])
+	return out
+
+
+## Pièce ajoutée après le modèle (kits, Fury) posée sur un ouvrant (aileron sur le coffre, compresseur sur le capot) : elle le suit.
+func _sup_late(p: Dictionary) -> void:
+	if not _sup_on or _sup.is_empty():
+		return
+	var gp: Dictionary = _sup["gp"]
+	var o: Vector3 = _sup["o"]
+	var np: int = _sup["np"]
+	var c := PackedInt32Array()
+	c.resize(np + 1)
+	var n := 0
+	var nd: Node3D = p["m"]
+	var mis: Array = nd.find_children("*", "MeshInstance3D", true, false)
+	if nd is MeshInstance3D:
+		mis.append(nd)
+	for mi in mis:
+		if (mi as MeshInstance3D).mesh == null:
+			continue
+		var mt := _mesh_tris((mi as MeshInstance3D).mesh, _rel_xf(mi as Node3D, _sup_root))
+		n += (mt[0] as PackedVector3Array).size()
+		c = _sup_cnt(gp, o, mt[0], c)
+	var L := _sup_pick(c, (1 << (np + 1)) - 2, n, 0.25)
+	if L > 0:
+		p["sup"] = _sup_tg[L - 1]["m"]
+
+
+## Morceaux de mi qui tiennent à une cible : sous-maillages dans le nœud de la cible ; ce qui reste garde mi.
+func _sup_apply(mi: MeshInstance3D, k: String, S: Dictionary, tg: Array[Dictionary], root: Node) -> void:
+	var tl: PackedByteArray = (S["m"] as Dictionary).get(k, PackedByteArray())
+	if tl.is_empty() or not is_instance_valid(mi):
+		return
+	var G: Dictionary = S["g"]
+	if not G.has(k):
+		var arr := mi.mesh.surface_get_arrays(0)
+		var by := {}
+		for t in tl.size():
+			var L: int = tl[t]
+			if not by.has(L):
+				by[L] = PackedInt32Array()
+			var a: PackedInt32Array = by[L]
+			a.append(t)
+			by[L] = a
+		var xf := _rel_xf(mi, root)
+		var outs := []
+		for L: int in by:
+			if L > 0:
+				var t: Dictionary = tg[L - 1]
+				var h: Vector3 = t["hg"] if t.has("hg") else (t["m"] as Node3D).position
+				outs.append([L, _sup_cut(arr, by[L], xf, h), h])
+		G[k] = {"keep": _sup_keep(arr, by[0]) if by.has(0) else null, "outs": outs}
+	var R: Dictionary = G[k]
+	var i := 0
+	for e in R["outs"]:
+		var t: Dictionary = tg[int(e[0]) - 1]
+		var pan := t.has("pid")
+		var s := MeshInstance3D.new()
+		s.name = "porte_%d" % i
+		i += 1
+		s.mesh = e[1]
+		s.cast_shadow = mi.cast_shadow
+		s.extra_cull_margin = mi.extra_cull_margin
+		var mat := mi.material_override
+		if pan and mat is StandardMaterial3D:
+			mat = _part_mat(mat)          # pièce rigide qui passe sur un ouvrant : elle en suit les bosses
+		# Sur OpenGL, réserver les paramètres par instance aux panneaux peints.
+		# Chaque garniture mobile conserve son pivot et son pli sans affecter les pièces fixes.
+		if mat is ShaderMaterial and mat.shader == preload("res://shaders/car_part.gdshader"):
+			var trim := mat.duplicate() as ShaderMaterial
+			trim.set_shader_parameter("lpos_off", e[2])
+			trim.set_shader_parameter("dent_k", 1.0 if pan else 0.0)
+			_mats.append(trim)
+			_moving_trim.append(trim)
+			mat = trim
+		s.material_override = mat
+		(t["m"] as Node3D).add_child(s)
+		if mat == paint:
+			s.set_instance_shader_parameter("lpos_off", e[2])
+			s.set_instance_shader_parameter("dent_k", 1.0 if pan else 0.0)
+		if pan:
+			if not t.has("subs"):
+				t["subs"] = []
+			(t["subs"] as Array).append(s)
+	if R["keep"] != null:
+		mi.mesh = R["keep"]
+	else:
+		for j in range(_lamps.size() - 1, -1, -1):
+			if _lamps[j]["mi"] == mi:
+				_lamps.remove_at(j)
+		mi.get_parent().remove_child(mi)
+		mi.queue_free()
+
+
+## L'ouvrant ou la pièce p se met à bouger (jeu, ouverture, pliage, chute) : ce qui y tient passe dans son nœud.
+func _carry(p: Dictionary) -> void:
+	if not _sup_on or p.get("cy", false):
+		return
+	p["cy"] = true
+	var h: Node3D = p["m"]
+	if not is_instance_valid(h):
+		return
+	for q in _parts:
+		if q.get("sup") == h and not q["done"] and is_instance_valid(q["m"]):
+			var nd: Node3D = q.get("hinge", q["m"])
+			if nd.get_parent() != h:
+				nd.reparent(h, true)
+			q["hosted"] = true
+	for l in _lights:
+		if l.get("sup") == h and not l.has("host") and int(l["st"]) < 3:
+			var mi: MeshInstance3D = l["mi"]
+			mi.reparent(h, true)
+			l["host"] = h
+			l["hp"] = mi.position
+			l["hp0"] = mi.position
+			var lens = l.get("lens")
+			if lens != null and is_instance_valid(lens):
+				(lens as Node3D).reparent(h, true)
+			if l.has("wires"):
+				for w in l["wires"]:
+					if is_instance_valid(w):
+						(w as Node3D).reparent(h, true)
+
+
+## Capot ou coffre plié (pfold) : les sous-maillages plient avec lui (shader), les pièces et feux portés suivent le pli.
+func _fold_kids(p: Dictionary, f: Vector4) -> void:
+	var m: Node3D = p["m"]
+	var subs: Array = p.get("subs", [])
+	for s in subs:
+		if is_instance_valid(s):
+			var mi := s as MeshInstance3D
+			var mat := mi.material_override as ShaderMaterial
+			if mat == paint:
+				mi.set_instance_shader_parameter("pfold", f)
+			elif mat and mat.shader == preload("res://shaders/car_part.gdshader"):
+				mat.set_shader_parameter("pfold", f)
+	for c in m.get_children():
+		if c == p["mi"] or subs.has(c) or c == p.get("din") or not (c is Node3D):
+			continue
+		var n3 := c as Node3D
+		if not n3.has_meta("fp"):
+			n3.set_meta("fp", Vector4(n3.position.x, n3.position.y, n3.position.z, n3.rotation.x))
+		var fp: Vector4 = n3.get_meta("fp")
+		var r := _fold_pt(Vector3(fp.x, fp.y, fp.z), fp.z, f)
+		n3.position = Vector3(r.x, r.y, r.z)
+		n3.rotation.x = fp.w + r.w
+	for l in _lights:
+		if l.get("host") == m:
+			var h0: Vector3 = l["hp0"]
+			var r := _fold_pt(h0, h0.z, f)
+			l["hp"] = Vector3(r.x, r.y, r.z)
+	_dirty = true
+
+
+## Pli de car_paint (fold_rot) appliqué au point v (repère du panneau, z d'origine z0) : position pliée (xyz) et rotation autour de x (w).
+static func _fold_pt(v: Vector3, z0: float, f: Vector4) -> Vector4:
+	var sg := -1.0 if f.x < 0.0 else 1.0
+	var a := 0.0
+	for e in [Vector2(f.x + sg * f.z, f.w), Vector2(f.x, f.y)]:
+		var zc: float = e.x
+		var an: float = e.y * smoothstep(-0.05, 0.1, (z0 - zc) * sg)
+		var c := cos(an)
+		var s := sin(an)
+		var dz := (v.z - zc) * sg
+		var y := v.y * c + dz * s
+		var z := dz * c - v.y * s
+		v.y = y
+		v.z = zc + sg * z
+		a += an
+	return Vector4(v.x, v.y, v.z, -sg * a)
+
+
+## Transformation de n dans le repère de root (le véhicule).
+static func _rel_xf(n: Node3D, root: Node) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var q: Node = n
+	while q != null and q != root:
+		if q is Node3D:
+			xf = (q as Node3D).transform * xf
+		q = q.get_parent()
+	if q == null and n.is_inside_tree() and root is Node3D and (root as Node3D).is_inside_tree():
+		return (root as Node3D).global_transform.affine_inverse() * n.global_transform
+	return xf
+
+
+## Sommets (transformés par xf) et triangles de toutes les surfaces d'un maillage.
+static func _mesh_tris(mesh: Mesh, xf: Transform3D) -> Array:
+	var P := PackedVector3Array()
+	var I := PackedInt32Array()
+	if mesh == null:
+		return [P, I]
+	for s in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(s)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var o := P.size()
+		P.append_array(xf * v)
+		if a[Mesh.ARRAY_INDEX] == null:
+			for i in v.size():
+				I.append(o + i)
+		else:
+			for i: int in a[Mesh.ARRAY_INDEX]:
+				I.append(o + i)
+	return [P, I]
+
+
+const SUP_H := 0.05
+const SUP_Y := 4096
+const SUP_Z := 16777216
+
+static func _sg_key(o: Vector3, q: Vector3) -> int:
+	var x := floori((q.x - o.x) / SUP_H)
+	var y := floori((q.y - o.y) / SUP_H)
+	var z := floori((q.z - o.z) / SUP_H)
+	if x < 1 or y < 1 or z < 1 or x > 4094 or y > 4094 or z > 4094:
+		return -1
+	return x + y * SUP_Y + z * SUP_Z
+
+
+## Marque dans R (case -> bits) les triangles (P, I) avec bit, ou lab[t] par triangle : des points tous les 5 cm
+## (les sommets seuls pour un petit triangle).
+static func _sg_mark(R: Dictionary, o: Vector3, P: PackedVector3Array, I: PackedInt32Array, bit: int, lab := PackedInt32Array(), small := false) -> void:
+	var vb := PackedInt32Array()
+	vb.resize(P.size())
+	var h2 := SUP_H * SUP_H
+	if small:
+		for t in I.size() / 3:
+			var bt := bit if lab.is_empty() else lab[t]
+			vb[I[t * 3]] |= bt
+			vb[I[t * 3 + 1]] |= bt
+			vb[I[t * 3 + 2]] |= bt
+	for t in (0 if small else I.size() / 3):
+		var ia := I[t * 3]
+		var ib := I[t * 3 + 1]
+		var ic := I[t * 3 + 2]
+		var bt := bit if lab.is_empty() else lab[t]
+		var a := P[ia]
+		var u := P[ib] - a
+		var v := P[ic] - a
+		var e := maxf(maxf(u.length_squared(), v.length_squared()), (v - u).length_squared())
+		if e <= h2:
+			vb[ia] |= bt
+			vb[ib] |= bt
+			vb[ic] |= bt
+			continue
+		var n := mini(200, ceili(sqrt(e) / SUP_H))
+		for i in n + 1:
+			for j in n + 1 - i:
+				var k := _sg_key(o, a + u * (float(i) / n) + v * (float(j) / n))
+				if k >= 0:
+					R[k] = int(R.get(k, 0)) | bt
+	for i in P.size():
+		if vb[i] != 0:
+			var k := _sg_key(o, P[i])
+			if k >= 0:
+				R[k] = int(R.get(k, 0)) | vb[i]
+
+
+## Contact = une des 27 cases autour : chaque case reçoit les bits de ses voisines.
+static func _sg_dilate(R: Dictionary) -> Dictionary:
+	var off := PackedInt64Array()
+	for dz in [-SUP_Z, 0, SUP_Z]:
+		for dy in [-SUP_Y, 0, SUP_Y]:
+			for dx in [-1, 0, 1]:
+				off.append(dx + dy + dz)
+	var D := {}
+	for k: int in R:
+		var b: int = R[k]
+		for d in off:
+			var q: int = k + d
+			D[q] = int(D.get(q, 0)) | b
+	return D
+
+
+static func _sup_cnt(D: Dictionary, o: Vector3, P: PackedVector3Array, c: PackedInt32Array) -> PackedInt32Array:
+	var nb := c.size()
+	for q in P:
+		var k := _sg_key(o, q)
+		if k < 0:
+			continue
+		var m: int = D.get(k, 0)
+		if m == 0:
+			continue
+		for b in nb:
+			if (m >> b) & 1:
+				c[b] += 1
+	return c
+
+
+## Cible d'un ensemble de n sommets (c : contacts, c[0] avec la caisse fixe) : la plus touchée, si elle a au moins 1,5 fois
+## plus de contacts que la caisse fixe et touche au moins la part minf des sommets ; 0 (reste sur la caisse) sinon.
+static func _sup_pick(c: PackedInt32Array, allow: int, n: int, minf: float) -> int:
+	var b := 0
+	var bc := 0
+	for i in range(1, c.size()):
+		if (allow >> i) & 1 and c[i] > bc:
+			bc = c[i]
+			b = i
+	return b if (b > 0 and bc >= 1.5 * c[0] and bc >= minf * n) else 0
+
+
+## Cible de chaque triangle d'un maillage fixe (sommets P dans le repère du véhicule) : un morceau d'un seul tenant (sommets
+## soudés au mm) part entier s'il tient dans la boîte de sa cible (ou si whole) ; une longue baguette qui court sur plusieurs
+## ouvrants est coupée triangle par triangle. Vide si rien ne part.
+static func _sup_mesh(D: Dictionary, o: Vector3, P: PackedVector3Array, I: PackedInt32Array, nt: int, allow: int, boxes: Array, whole: bool, minf: float) -> PackedByteArray:
+	var nv := P.size()
+	var ntri := I.size() / 3
+	var vm := PackedInt32Array()
+	vm.resize(nv)
+	var any := false
+	for i in nv:
+		var k := _sg_key(o, P[i])
+		var m: int = int(D.get(k, 0)) if k >= 0 else 0
+		vm[i] = m
+		if m & allow:
+			any = true
+	if not any:
+		return PackedByteArray()
+	var par := PackedInt32Array()
+	par.resize(nv)
+	var pk := {}
+	for i in nv:
+		var q := P[i]
+		var key := Vector3i(roundi(q.x * 1000.0), roundi(q.y * 1000.0), roundi(q.z * 1000.0))
+		var j: int = pk.get(key, -1)
+		if j < 0:
+			pk[key] = i
+			par[i] = i
+		else:
+			par[i] = j
+	var wd := par.duplicate()
+	for t in ntri:
+		for e in 2:
+			var a := I[t * 3]
+			var b := I[t * 3 + 1 + e]
+			while par[a] != a:
+				par[a] = par[par[a]]
+				a = par[a]
+			while par[b] != b:
+				par[b] = par[par[b]]
+				b = par[b]
+			if a != b:
+				par[b] = a
+	for i in nv:
+		var r := i
+		while par[r] != r:
+			r = par[r]
+		par[i] = r
+	# Morceaux : sommets, contacts, boîte, triangles.
+	var ci := {}
+	var cn := PackedInt32Array()
+	var cc: Array[PackedInt32Array] = []
+	var cb: Array[AABB] = []
+	var ct: Array[PackedInt32Array] = []
+	var used := PackedByteArray()
+	used.resize(nv)
+	for t in ntri:
+		for q in 3:
+			used[I[t * 3 + q]] = 1
+	for i in nv:
+		if used[i] == 0:
+			continue
+		var r := par[i]
+		var c: int = ci.get(r, -1)
+		if c < 0:
+			c = cn.size()
+			ci[r] = c
+			cn.append(0)
+			var z := PackedInt32Array()
+			z.resize(nt + 1)
+			cc.append(z)
+			cb.append(AABB(P[i], Vector3.ZERO))
+			ct.append(PackedInt32Array())
+		cn[c] += 1
+		var m := vm[i]
+		if m != 0:
+			var a := cc[c]
+			for b in nt + 1:
+				if (m >> b) & 1:
+					a[b] += 1
+			cc[c] = a
+		cb[c] = cb[c].expand(P[i])
+	for t in ntri:
+		var c: int = ci[par[I[t * 3]]]
+		ct[c].append(t)
+	var out := PackedByteArray()
+	out.resize(ntri)
+	var hit := false
+	for c in cn.size():
+		var a := cc[c]
+		var bi := 0
+		var bc := 0
+		for i in range(1, nt + 1):
+			if (allow >> i) & 1 and a[i] > bc:
+				bc = a[i]
+				bi = i
+		if bi == 0:
+			continue
+		if whole or (boxes[bi] as AABB).grow(0.15).encloses(cb[c]):
+			var L := _sup_pick(a, allow, cn[c], minf)
+			if L > 0:
+				hit = true
+				for t in ct[c]:
+					out[t] = L
+			continue
+		for t in ct[c]:
+			var la := _sup_vl(vm[I[t * 3]], allow)
+			var lb := _sup_vl(vm[I[t * 3 + 1]], allow)
+			var lc := _sup_vl(vm[I[t * 3 + 2]], allow)
+			var L := la if (la > 0 and (la == lb or la == lc)) else (lb if (lb > 0 and lb == lc) else 0)
+			if L > 0:
+				hit = true
+				out[t] = L
+		out = _sup_isle(ct[c], out, I, wd, vm)
+	return out if hit else PackedByteArray()
+
+
+## Îlot d'une baguette coupée resté sur la caisse au milieu de la part d'un seul ouvrant, qu'il touche partout : il part avec lui
+## (ts : triangles du morceau, wd : sommet soudé de chaque sommet, vm : bits de contact).
+static func _sup_isle(ts: PackedInt32Array, out: PackedByteArray, I: PackedInt32Array, wd: PackedInt32Array, vm: PackedInt32Array) -> PackedByteArray:
+	var vt := {}
+	for t in ts:
+		for q in 3:
+			var r := wd[I[t * 3 + q]]
+			var a: PackedInt32Array = vt.get(r, PackedInt32Array())
+			a.append(t)
+			vt[r] = a
+	var seen := {}
+	for t0 in ts:
+		if out[t0] != 0 or seen.has(t0):
+			continue
+		var isl := PackedInt32Array([t0])
+		seen[t0] = true
+		var nb := {}
+		var vs := {}
+		var i := 0
+		while i < isl.size():
+			var t := isl[i]
+			i += 1
+			for q in 3:
+				var r := wd[I[t * 3 + q]]
+				vs[r] = true
+				for u: int in vt[r]:
+					if out[u] != 0:
+						nb[out[u]] = true
+					elif not seen.has(u):
+						seen[u] = true
+						isl.append(u)
+		if nb.size() != 1:
+			continue
+		var L: int = nb.keys()[0]
+		var ok := true
+		for r: int in vs:
+			if not ((vm[r] >> L) & 1):
+				ok = false
+				break
+		if ok:
+			for t in isl:
+				out[t] = L
+	return out
+
+
+## Cible d'un sommet : 0 s'il touche la caisse fixe, sinon la cible permise de plus petit numéro qu'il touche (-1 : aucune).
+static func _sup_vl(m: int, allow: int) -> int:
+	if m & 1:
+		return 0
+	var r := m & allow
+	if r == 0:
+		return -1
+	var i := 1
+	while not ((r >> i) & 1):
+		i += 1
+	return i
+
+
+## Triangles tris d'une surface : maillage à part, sommets dans le repère du véhicule (xf) moins h (origine du nœud de la cible).
+static func _sup_cut(arr: Array, tris: PackedInt32Array, xf: Transform3D, h: Vector3) -> ArrayMesh:
+	var V: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var I: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(V.size()))
+	var remap := PackedInt32Array()
+	remap.resize(V.size())
+	remap.fill(-1)
+	var order := PackedInt32Array()
+	var ix := PackedInt32Array()
+	for t in tris:
+		for q in 3:
+			var v := I[t * 3 + q]
+			if remap[v] < 0:
+				remap[v] = order.size()
+				order.append(v)
+			ix.append(remap[v])
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	var pv := PackedVector3Array()
+	for v in order:
+		pv.append(xf * V[v] - h)
+	out[Mesh.ARRAY_VERTEX] = pv
+	if arr[Mesh.ARRAY_NORMAL] != null:
+		var N: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var pn := PackedVector3Array()
+		for v in order:
+			pn.append((xf.basis * N[v]).normalized())
+		out[Mesh.ARRAY_NORMAL] = pn
+	if arr[Mesh.ARRAY_COLOR] != null:
+		var C: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+		var pc := PackedColorArray()
+		for v in order:
+			pc.append(C[v])
+		out[Mesh.ARRAY_COLOR] = pc
+	for ch in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
+		if arr[ch] != null:
+			var U: PackedVector2Array = arr[ch]
+			var pu := PackedVector2Array()
+			for v in order:
+				pu.append(U[v])
+			out[ch] = pu
+	out[Mesh.ARRAY_INDEX] = ix
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	return mesh
+
+
+## Ce qui reste du maillage (mêmes sommets, triangles tris).
+static func _sup_keep(arr: Array, tris: PackedInt32Array) -> ArrayMesh:
+	var V: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var I: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(V.size()))
+	var ix := PackedInt32Array()
+	for t in tris:
+		ix.append(I[t * 3])
+		ix.append(I[t * 3 + 1])
+		ix.append(I[t * 3 + 2])
+	var a2 := arr.duplicate()
+	a2[Mesh.ARRAY_INDEX] = ix
+	a2[Mesh.ARRAY_TANGENT] = null
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a2)
+	return mesh
+
+
 ## Une pièce de carrosserie arrachée emporte ce qui y tient : phare ou feu avec pare-chocs, capot, coffre ou aile du même côté,
 ## rétroviseur avec sa porte. Rien ne reste accroché dans le vide (logement de phare ou rétroviseur sans tôle derrière).
 func _carry_off(p: Dictionary, m: Node3D) -> void:
+	if _sup_on:
+		# Ce qui tient à la pièce (_support) part avec elle : pièces et feux portés, éteints, fils coupés.
+		_carry(p)
+		for q in _parts:
+			if q.get("sup") == m and not q["done"]:
+				q["done"] = true
+				_drag.erase(q)
+		for l in _lights:
+			if l.get("host") == m and int(l["st"]) < 3:
+				_light_carry(l, m)
 	if not p.has("lo"):
 		return
 	var k: String = p["lo"]["k"]
 	var c: Vector3 = (p["box"] as AABB).get_center()
 	if k == "door":
 		for q in _parts:
-			if q["done"] or not String(q["key"]).begins_with("mir") or not is_instance_valid(q["m"]):
+			if q["done"] or q.has("sup") or not String(q["key"]).begins_with("mir") or not is_instance_valid(q["m"]):
 				continue
 			if signf((q["p0"] as Vector3).x) != signf(c.x):
 				continue
@@ -1467,7 +2381,7 @@ func _carry_off(p: Dictionary, m: Node3D) -> void:
 		return
 	for lm in _lamps:
 		var lmi: MeshInstance3D = lm["mi"]
-		if lm.get("gone", false) or not is_instance_valid(lmi):
+		if _sup_on or lm.get("gone", false) or not is_instance_valid(lmi):
 			continue
 		var lf: bool = int(lm["sz"]) > 0
 		var lx: float = float(lm["sx"])
@@ -1485,7 +2399,7 @@ func _carry_off(p: Dictionary, m: Node3D) -> void:
 			lm["gone"] = true
 			lmi.reparent(m, true)
 	for l in _lights:
-		if l["bar"]:
+		if l["bar"] or l.has("sup"):
 			continue
 		var p0: Vector3 = l["p0"]
 		var front: bool = l["front"]
@@ -1670,6 +2584,7 @@ func _panel_event(p: Dictionary, mode: String) -> void:
 	var lo: Dictionary = p["lo"]
 	var sg := 1.0 if lo["k"] == "hood" else -1.0       # le capot est devant la charnière (+z), le coffre derrière (-z)
 	p["ev"] = mode
+	_carry(p)
 	_shadow_on(p["m"])
 	lo["gap"] = true
 	lo["on"] = true
@@ -1890,16 +2805,23 @@ static func _wire_mesh() -> CylinderMesh:
 func _wires_upd(l: Dictionary) -> void:
 	if not l.has("wires"):
 		return
+	# Le support peut avoir disparu avec un débris avant la fin de la manche.
+	if not is_instance_valid(l["mi"]):
+		for wire in l["wires"]:
+			if is_instance_valid(wire):
+				wire.queue_free()
+		l.erase("wires")
+		return
 	var hs: Vector3 = l["wh"]
 	var mi: MeshInstance3D = l["mi"]
 	var fz := signf((l["p0"] as Vector3).z + 1e-4)
 	var ws: Array = l["wires"]
-	var lens: Node3D = l.get("lens")
-	var live := lens != null and is_instance_valid(lens)
+	var live := is_instance_valid(l.get("lens"))
+	var lens: Node3D = l["lens"] if live else null
 	for i in ws.size():
-		var w: MeshInstance3D = ws[i]
-		if not is_instance_valid(w):
+		if not is_instance_valid(ws[i]):
 			continue
+		var w: MeshInstance3D = ws[i]
 		var sx := (-1.0 if i == 0 else 1.0) * hs.x * 0.45
 		var a := mi.position + mi.basis * Vector3(sx, -hs.y * 0.3, fz * hs.z * 0.4)
 		var b: Vector3
@@ -2158,8 +3080,9 @@ func _animate_panel_event(p: Dictionary, L: Dictionary, k: String, m: Node3D, dt
 		if fc < 1.0:
 			fc = minf(1.0, lerpf(fc, 1.0, minf(1.0, dt * 12.0)) + dt * 0.4)
 			L["fc"] = fc
-			(p["mi"] as MeshInstance3D).set_instance_shader_parameter("pfold",
-				Vector4(float(L["fz"]), float(L["fa"]) * fc, float(L["fz2"]), float(L["fa2"]) * fc))
+			var pf := Vector4(float(L["fz"]), float(L["fa"]) * fc, float(L["fz2"]), float(L["fa2"]) * fc)
+			(p["mi"] as MeshInstance3D).set_instance_shader_parameter("pfold", pf)
+			_fold_kids(p, pf)
 		m.rotation.x = -sg * (0.09 + 0.015 * sin(t * 9.0) * kk)
 		m.rotation.z = float(L.get("s", 1.0)) * 0.04
 
@@ -2339,6 +3262,8 @@ func _emit(dt: float, t: float) -> void:
 			glass_mat.set_shader_parameter("burn", bu)
 			for m: ShaderMaterial in _pmats.values():
 				m.set_shader_parameter("burn", bu * 0.85)
+			for trim in _moving_trim:
+				trim.set_shader_parameter("burn", bu * 0.85)
 			_burn_g = sp * fd
 		elif td < 53.0:
 			paint.set_shader_parameter("glow", 0.0)

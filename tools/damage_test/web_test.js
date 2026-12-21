@@ -1,32 +1,39 @@
 // Scène de test des dégâts (web) : mêmes chocs aux mêmes endroits que damage_test.gd.
-// node tools/damage_test/web_test.js [docs=/chemin/docs] out=/chemin q=0 ids=ht,cy,jp [shocks=avant,gros] [three=/chemin/three.min.js] [fps=1]
-// Écrit <out>/web_<id>_q<q>_<n>_<choc>.png (960×600). three : copie locale de three r128 (le jeu la charge depuis un CDN).
+// node tools/damage_test/web_test.js [docs=/chemin/docs] out=/chemin q=0 ids=ht,cy,jp [shocks=avant,gros] [three=/chemin/three.min.js] [fps=1] [browser=/chemin/chrome-headless-shell] [oneframe=1]
+// oneframe=1 : isole le banc du préchauffage menu et masque les dessins intermédiaires, capture le canevas réel à sa résolution ; incompatible avec fps.
+// Écrit <out>/web_<id>_q<q>_<n>_<choc>.png (960×600, ou taille native du canevas en oneframe). three : copie locale de three r128 (le jeu la charge depuis un CDN).
 const fs = require('fs'), path = require('path'), http = require('http');
 const { chromium } = require('playwright');
 const A = Object.fromEntries(process.argv.slice(2).map(a => a.split('=')));
 const OUT = A.out || '/tmp/damage_web', Q = +(A.q || 0), IDS = (A.ids || 'ht,cy,jp').split(','), THREE = A.three;
-const SHOCKS = ['avant', 'arriere', 'cote', 'coin', 'tonneau', 'gros', 'phare', 'pc', 'retro', 'roue', 'arrach'], SH = (A.shocks || SHOCKS.slice(0, 6).join(',')).split(',');
+const SHOCKS = ['avant', 'arriere', 'cote', 'coin', 'tonneau', 'gros', 'phare', 'pc', 'retro', 'roue', 'arrach', 'vide', 'petit'], SH = (A.shocks || SHOCKS.slice(0, 6).join(',')).split(',');
 const DOCS = A.docs || path.join(__dirname, '..', '..', 'docs');
+const ONEFRAME=A.oneframe==='1';
+if(ONEFRAME && A.fps)throw new Error('oneframe incompatible avec fps');
+if(!Number.isInteger(Q)||Q<0||Q>3)throw new Error('Qualité hors de 0..3');
 const MIME = { html: 'text/html', json: 'application/json', jpg: 'image/jpeg', png: 'image/png', glb: 'model/gltf-binary', js: 'text/javascript', mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav' };
 fs.mkdirSync(OUT, { recursive: true });
 const srv = http.createServer((q, r) => {
   const f = path.join(DOCS, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html'));
   // le jeu tient dans un bloc : __ev évalue dans sa portée
-  fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); return } if (f.endsWith('index.html')) b = Buffer.from(b.toString().replace('newMatch(true);requestAnimationFrame(loop);', 'newMatch(true);requestAnimationFrame(loop);window.__ev=s=>eval(s);'));  r.writeHead(200, { 'Content-Type': MIME[f.split('.').pop()] || 'application/octet-stream' }); r.end(b) });
+  fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); return } if (f.endsWith('index.html')) {let s=b.toString().replace('newMatch(true);requestAnimationFrame(loop);', 'newMatch(true);requestAnimationFrame(loop);window.__ev=s=>eval(s);');if(ONEFRAME){const draw='for(const c of cars)wheelLod(c,camera);renderer.render(scene,camera);',warm="preload().catch(e=>{console.error(e);go.disabled=false;go.textContent=\"Entrer dans l\'arène\"}).then(ldDone);";if(!s.includes(draw)||!s.includes(warm))throw new Error('Banc oneframe : ancrage absent');s=s.replace(draw,'for(const c of cars)wheelLod(c,camera);if(window.__drawDamage){renderer.render(scene,camera);window.__damagePng=renderer.domElement.toDataURL(\"image/png\");window.__drawDamage=false;}').replace(warm,'Promise.all([VEHP,CKP]).then(()=>{window.__damageReady=true;});');}b=Buffer.from(s);}  r.writeHead(200, { 'Content-Type': MIME[f.split('.').pop()] || 'application/octet-stream' }); r.end(b) });
 });
 (async () => {
   await new Promise(r => srv.listen(0, r));
   const url = 'http://127.0.0.1:' + srv.address().port + '/';
-  const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const br = await chromium.launch({ ...(A.browser?{executablePath:A.browser}:{}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const pg = await (await br.newContext({ viewport: { width: 960, height: 600 } })).newPage();
   await pg.route(/^(?!http:\/\/127).*/, r => r.abort());
   if (THREE) await pg.route('**/three.min.js', r => r.fulfill({ path: THREE, contentType: 'text/javascript' }));
   pg.on('console', m => { if (m.text().startsWith('CONTROLE')) console.log(m.text()) });
-  pg.on('pageerror', e => console.log('pageerror', e.message));
-  await pg.addInitScript(q => { localStorage.setItem('bf_qset', JSON.stringify({ mat: 0, res: 60, sh: 1, rf: 0, gr: 0, cr: 40, dc: 40, pt: 50, li: 0, tx: 0, lod: 3 })); localStorage.setItem('bf_arena', '0'); }, Q);
+  const errors=[];pg.on('pageerror', e => {errors.push(e.message);console.log('pageerror', e.message)});
+  await pg.addInitScript(q => { localStorage.setItem('bf_qset', JSON.stringify({ mat: q, res: 60, sh: 1, rf: 0, gr: 0, cr: 40, dc: 40, pt: 50, li: 0, tx: 0, lod: 3 })); localStorage.setItem('bf_arena', '0'); }, Q);
   await pg.goto(url);
   const ev = (fn, arg) => pg.evaluate(([f, a]) => window.__ev('(' + f + ')')(a), [fn.toString(), arg]);
   await pg.waitForFunction(() => window.__ev && window.__ev('cars.length>0&&state!=="load"'), null, { timeout: 180000 });
+  const actual=await ev(()=>Promise.all([VEHP,CKP]).then(()=>({q:QL,xq:XQ,models:Object.keys(VEH||{}).length})));
+  console.log('QUALITE DEMANDEE',Q,'ACTUELLE',actual);
+  if(actual.q!==Q||actual.xq!==(Q===3)||actual.models!==JSON.parse(fs.readFileSync(path.join(DOCS,'veh/std/index.json'),'utf8')).ids.length)throw new Error('Qualité ou modèles non conformes');
   await ev(() => { document.querySelectorAll('body > *:not(canvas)').forEach(e => { if (e.id !== 'gl') e.style.display = 'none' }); document.getElementById('gl').style.display = 'block'; updCam = () => {}; });
   const fpsRun = !!A.fps;
   for (const id of IDS) for (const sh of SH) {
@@ -40,10 +47,11 @@ const srv = http.createServer((q, r) => {
     await pg.waitForTimeout(600);
     await ev(([id, sh]) => {
       const c = window.__c, T = c.T, L = T.L, W = T.W, ry = T.ride, hh = T.H;
-      const hit = (lx, lz, nx, nz, d, fy = .55) => { const l = Math.hypot(nx, nz); c.hurt(lx, lz, nx / l, nz / l, d * (T.armor * Math.pow(c.m, .32) * 205 * RES), null, false, c.m * Math.max(4, d * .35)); c.hp = 100 };
+      const hit = (lx, lz, nx, nz, d, fy = .55) => { const l = Math.hypot(nx, nz); c.hurt(lx, c.cz ? c.cz(lz) : lz, nx / l, nz / l, d * (T.armor * Math.pow(c.m, .32) * 205 * RES), null, false, c.m * Math.max(4, d * .35)); c.hp = 100 };
       if (sh === 'avant') for (let i = 0; i < 3; i++) hit(0, L / 2, 0, -1, 20);
       if (sh === 'arriere') for (let i = 0; i < 3; i++) hit(0, -L / 2, 0, 1, 20);
       if (sh === 'cote') for (let i = 0; i < 3; i++) hit(W / 2, .1, -1, 0, 20);
+      if (sh === 'petit') hit(W / 2, .1, -1, 0, 5);   // petit choc de flanc : une seule section marquée
       if (sh === 'coin') for (let i = 0; i < 3; i++) hit(W * .42, L * .46, -.6, -.8, 22);
       if (sh === 'tonneau') for (let i = 0; i < 2; i++) { c.bhT = -9; c.bodyHit(8, [0, ry + hh + T.cabH + .05 - c.hc, 0]); c.hp = 100 }
       if (sh === 'gros') { hit(0, L / 2, 0, -1, 60); hit(.2, L / 2, 0, -1, 35) }
@@ -61,12 +69,15 @@ const srv = http.createServer((q, r) => {
         for (const p of c.parts) if (p.key && /mir/i.test(p.key)) console.log('CONTROLE retro x=' + p.m.position.x.toFixed(2) + ' fixe=' + !p.done);
       }
       if (sh === 'roue') { c.tire(2, 2); c.loseWheel(0, -1, -.3, .5) }
-      const V = { avant: [2.2, 1.5, L * .5 + 2.6], arriere: [-2.2, 1.5, -L * .5 - 2.6], cote: [3.9, 1.4, .4], coin: [2.9, 1.4, L * .5 + 1.9], tonneau: [2.7, 3, 2.7], gros: [1.6, 1.2, L * .5 + 2.6], phare: [1.9, .9, L * .5 + 1.5], pc: [2.1, .8, L * .5 + 2.1], retro: [0, 1.9, L * .5 + 2.2], roue: [2.9, .8, L * .25 + 2.3], arrach: [3.2, 1.5, L * .5 + 2.2] }[sh];
+      const V = { avant: [2.2, 1.5, L * .5 + 2.6], arriere: [-2.2, 1.5, -L * .5 - 2.6], cote: [3.9, 1.4, .4], petit: [5.2, 1.5, .4], coin: [2.9, 1.4, L * .5 + 1.9], tonneau: [2.7, 3, 2.7], gros: [1.6, 1.2, L * .5 + 2.6], phare: [1.9, .9, L * .5 + 1.5], pc: [2.1, .8, L * .5 + 2.1], retro: [0, 1.9, L * .5 + 2.2], roue: [2.9, .8, L * .25 + 2.3], arrach: [3.2, 1.5, L * .5 + 2.2] }[sh];
       if (sh === 'phare') { const a = window.__aim; camera.position.set(a[0] + .9, c.y + a[1] - .05, a[2] + 1); camera.lookAt(a[0], c.y + a[1], a[2]) } else { camera.position.set(V[0], c.y + V[1], V[2]); camera.lookAt(0, c.y + ry + hh * .5, 0) } camera.updateMatrixWorld();
     }, [id, sh]);
     await pg.waitForTimeout(1500);
-    await pg.screenshot({ path: `${OUT}/web_${id}_q${Q}_${n}_${sh}.png` });
-    console.log('ok', id, Q, sh);
+    const dest=`${OUT}/web_${id}_q${Q}_${n}_${sh}.png`;
+    if(ONEFRAME){await ev(()=>{window.__drawDamage=true});await pg.waitForFunction(()=>window.__ev && !window.__ev('window.__drawDamage'),null,{timeout:120000});const png=await ev(()=>window.__damagePng);if(!png?.startsWith('data:image/png;base64,'))throw new Error('Capture du canevas absente');fs.writeFileSync(dest,Buffer.from(png.split(',')[1],'base64'));}
+    else await pg.screenshot({ path:dest,timeout:120000 });
+    const stats=await ev(()=>({draws:renderer.info.render.calls,triangles:renderer.info.render.triangles}));
+    console.log('ok', id, Q, sh, stats);
   }
   if (fpsRun) {
     const ids = IDS;
@@ -81,4 +92,5 @@ const srv = http.createServer((q, r) => {
     console.log('FPS web (8 voitures très abîmées, rendu logiciel) :', f.toFixed(2));
   }
   await br.close(); srv.close();
+  if(errors.length)throw new Error('Erreurs JavaScript : '+errors.join('; '));
 })();

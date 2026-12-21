@@ -22,6 +22,7 @@ uniform int dent_n = 0;
 uniform vec4 crush = vec4(0.0);                        // recul de l'avant, de l'arrière, toit écrasé (m), vrille (rad)
 uniform vec4 crush_g = vec4(1.0, -1.0, 0.9, 2.5);      // z de début des zones avant et arrière, y de la ceinture, demi-longueur
 uniform vec4 crush_h = vec4(1.4, 0.9, -1.0, 1.0);      // y du toit, demi-largeur, z arrière et avant de l'habitacle
+uniform float roof_front = 100.0; // traverse du pare-brise, hors caisse par défaut
 uniform float roof_x = 0.0;                            // toit parti de côté (m)
 uniform vec3 dent_lim = vec3(0.5, 0.5, 1.2);           // déplacement maximal (m)
 uniform vec4 bend = vec4(0.0);                         // châssis : creux au milieu (m), banane latérale (m), nez qui pique (m), queue qui pique (m)
@@ -52,6 +53,10 @@ float dr(vec3 p) {
 
 vec3 dent_disp(vec3 p, inout float dm, inout float cr) {
 	vec3 d = vec3(0.0);
+	// En tonneau, réserver les bosses locales du dessus au pavillon. La baie suit le cadre.
+	// Le verre et sa coque doivent suivre le même déplacement linéaire entre les montants.
+	float pane = crush.z > 0.0 ? smoothstep(roof_front - 0.32, roof_front, p.z) : 0.0;
+	float panel = crush.z > 0.0 ? smoothstep(0.76, 1.0, (p.y - crush_g.z) / max(0.1, crush_h.x - crush_g.z)) * (1.0 - pane) : 1.0;
 	for (int i = 0; i < dent_n; i++) {
 		vec4 c = dent_c[i];
 		vec4 v = dent_v[i];
@@ -103,11 +108,14 @@ vec3 dent_disp(vec3 p, inout float dm, inout float cr) {
 			wr += ((dn(qq * 0.6 + 9.0) - 0.5) * 0.35 + (dr(qq * 1.9 + 9.0) - 0.5) * 0.45) * dent_wr.y * f * (1.0 - ring);
 		}
 #endif
-		d += v.xyz * f + vn * (min(a, 0.3) * (0.7 * wr * (ring + 0.25 * f) - rim * (0.18 + 0.1 * dn(u * 5.0 + v.w))));
+		vec3 local_dent = v.xyz * f + vn * (min(a, 0.3) * (0.7 * wr * (ring + 0.25 * f) - rim * (0.18 + 0.1 * dn(u * 5.0 + v.w))));
+		d += local_dent * (vn.y < -0.9 ? panel : 1.0);
 		// Même un petit creux écaille le vernis (rayures dès 2 cm) : sinon un choc léger ne se lit pas.
 		// Sur une grande cloche de côté, la peinture n'est abîmée qu'autour du point d'impact.
 		float sp = s * (1.0 + 0.5 * max(sw, sz) * smoothstep(0.45, 1.0, R));
-		dm += (a + 0.04 * (1.0 - exp(-a * 40.0))) * (1.0 - smoothstep(0.5, 1.25, sp)) * 3.2;
+		// Petite bosse de flanc (une ou deux sections, _flank_r) : peinture moins usée, sans rouille.
+		float kd = 3.2 * (1.0 - 0.35 * sw * (1.0 - smoothstep(0.5, 1.0, R)));
+		dm += (a + 0.04 * (1.0 - exp(-a * 40.0))) * (1.0 - smoothstep(0.5, 1.25, sp)) * kd;
 		cr += a * (ring * 5.0 + f * 2.5);
 	}
 	// Zones de déformation : la tôle se tasse vers le centre, le dessus se plie en toit.
@@ -168,14 +176,14 @@ vec3 dent_disp(vec3 p, inout float dm, inout float cr) {
 		k *= zc;
 		// Le panneau de toit s'affaisse entre les montants : creux au milieu, bords moins enfoncés.
 		float mid = 1.0 - smoothstep(0.0, crush_h.y * 0.9, abs(p.x));
-		d.y -= crush.z * (pow(k, 1.3) + 0.45 * mid * k * k);
-		d.x += roof_x * k + sign(p.x) * crush.z * 0.3 * sin(3.1416 * k) * (0.7 + 0.6 * dn(vec3(p.z * 2.0, 1.1, 6.4)));
+		d.y -= crush.z * mix(pow(k, 1.3) + 0.45 * mid * k * k, k, pane);
+		d.x += roof_x * k + (1.0 - pane) * sign(p.x) * (1.0 - mid) * crush.z * 0.3 * sin(3.1416 * k) * (0.7 + 0.6 * dn(vec3(p.z * 2.0, 1.1, 6.4)));
 #ifdef DENT_WRINKLES
 		if (dent_wr.y > 0.0) {
 			// Le toit se plisse : arêtes en travers et en long, qui suivent l'écrasement.
 			float rw = dr(vec3(p.x * 1.6, p.z * dent_wr.x * 0.8, 2.0)) - 0.5;
 			rw += (dr(vec3(p.x * dent_wr.x * 0.9, p.z * 1.3, 5.0)) - 0.5) * 0.6;
-			d.y += crush.z * 0.3 * rw * k * dent_wr.y;
+			d.y += crush.z * 0.3 * rw * k * dent_wr.y * panel;
 		}
 #endif
 		dm += crush.z * k * 1.2;

@@ -71,7 +71,18 @@ static func parts(r: float, w: float, rk := 0.6) -> Dictionary:
 			var b0 := (i + 1) * np + j
 			_quad_idx(st, a0, b0, b0 + 1, a0 + 1)
 	st.generate_tangents()
-	var tire := st.commit()
+	# Même profil/sommets, normales, UV et tangentes ; seule l'indexation des
+	# segments angulaires est allégée loin de la caméra par le LOD natif Godot.
+	# La silhouette à 16 segments s'écarte au plus de r*(1-cos(PI/16)).
+	# Seuil volontairement plus conservateur que cet écart (estimation écran).
+	var far_idx := PackedInt32Array()
+	for i in range(0, SEG, 2):
+		for j in np - 1:
+			var a0 := i * np + j
+			var b0 := (i + 2) * np + j
+			far_idx.append_array([a0, b0 + 1, b0, a0, a0 + 1, b0 + 1])
+	var tire := ArrayMesh.new()
+	tire.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays(), [], {maxf(0.035, r * 0.07): far_idx})
 	tire.surface_set_material(0, CarMats.tire())
 
 	var rim := _cyl(r0, r0, w * 0.8, 20, true)

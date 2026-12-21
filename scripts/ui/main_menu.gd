@@ -17,15 +17,16 @@ signal quit_game
 signal quality_changed        # réglage graphique appliqué tout de suite
 signal weather_changed        # météo choisie dans les paramètres
 signal night_changed          # jour / nuit : l'arène est rechargée
-signal reload_with(title: String, sub: String)   # rechargement avec écran de chargement (arène, matériaux)
+signal reload_with(title: String, sub: String, arena_preview: bool)   # rechargement avec écran de chargement (arène, matériaux)
 
 const MODES := [["classic", "Classique", "Véhicules d'origine, bandes de course"],
 	["fury", "Fury", "Pointes, béliers et lance-flammes"],
 	["nawak", "Nawak", "Bonus : foudre, bouclier, missiles, TNT…"]]
 const DIFFS := [["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]]
 ## Onglets et cartes des véhicules (CATS du jeu web, dans son ordre).
-const CATS := [["x4", "4x4", ["x4", "jp", "pk", "rd", "ml", "mk"]], ["car", "Voitures", ["rc", "sd", "ht", "wg", "mv", "sp", "mu"]],
-	["suv", "SUV", ["cy", "rv", "tg", "x3", "rr", "dt", "my"]], ["truck", "Camions", ["tr", "dp", "bs", "tw", "ct", "mx"]]]
+const CATS := [["x4", "4x4", ["x4", "jp", "pk", "rd", "ml", "mk", "rm", "ji"]], ["car", "Voitures", ["rc", "sd", "ht", "wg", "mv", "sp", "mu", "cp", "gt"]],
+	["suv", "SUV", ["cy", "rv", "tg", "x3", "rr", "dt", "my", "ra"]], ["truck", "Camions", ["tr", "dp", "bs", "tw", "ct", "mx"]],
+	["classic", "Classics", ["g1", "p9"]]]
 ## Choix de météo (#wxSel du jeu web).
 const WX := [["auto", "Évolutive"], ["clear", "Soleil"], ["rain", "Pluie"], ["storm", "Orage"], ["fog", "Brouillard"]]
 ## Arènes de l'écran Jouer : description, sol, taille (index = numéro d'arène, voir Arena).
@@ -121,7 +122,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	SaveGame.load_game()
-	_cat = VehicleTypes.TYPES[vehicle()]["cat"]
+	_cat = _catalogue(vehicle())
 	_arena_loaded = Arena.valid(int(SaveGame.pref("arena")))
 	Net.lobby_changed.connect(func() -> void:
 		if screen == "mp":
@@ -162,6 +163,14 @@ func _layout() -> void:
 
 func mode() -> String:
 	return SaveGame.pref("mode")
+
+
+## Le catalogue est indépendant du gabarit physique (cat).
+func _catalogue(id: String) -> String:
+	for c in CATS:
+		if id in c[2]:
+			return c[0]
+	return CATS[0][0]
 
 
 func vehicle() -> String:
@@ -556,14 +565,7 @@ func _home() -> void:
 	var cw := minf(640.0, _cw - 12.0)
 	col.custom_minimum_size.x = cw
 	col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var fs := clampi(int(minf(cw * 0.105, 74.0)), 30, 74)
-	if _short:
-		fs = mini(fs, 46)
-	var h1 := Shout.make("", fs, UiTheme.INK, [[Vector2(3, 3), UiTheme.ORG], [Vector2(6, 6), Color(0, 0, 0, 0.6)]], UiTheme.anton_lh(fs))
-	var sh: Array = [[Vector2(3, 3), UiTheme.ORG], [Vector2(6, 6), Color(0, 0, 0, 0.6)]]
-	h1.parts = [["DESTRUCTION ", UiTheme.INK, sh], ["FURY", mode_color(mode()), [[Vector2(3, 3), Color.BLACK]]], [" !", UiTheme.INK, sh]]
-	h1.text = "DESTRUCTION FURY !"
-	col.add_child(h1)
+	col.add_child(UiTheme.brand_plate(minf(cw, 230.0 if _short else 348.0)))
 	col.add_child(_wrap(UiTheme.label("Destruction derby · le dernier véhicule encore capable de rouler gagne", 17 if _w < 600.0 else 19, UiTheme.SOFT)))
 	var pilot := _pilot_card()
 	var pilot_inline := not _land or _short or _w < 900.0
@@ -800,7 +802,7 @@ func _play_next() -> void:
 	var cur := Arena.valid(int(SaveGame.pref("arena")))
 	if cur != _arena_loaded:
 		screen = "veh"
-		reload_with.emit("Changement d'arène", Arena.TITLES[cur])
+		reload_with.emit("Changement d'arène", Arena.TITLES[cur], true)
 		return
 	go("veh")
 
@@ -1155,7 +1157,7 @@ func _garage() -> void:
 	var cats: Array = []
 	for c in CATS:
 		cats.append([c[0], c[1]])
-	iv.add_child(_seg(cats, VehicleTypes.TYPES[vehicle()]["cat"], func(v: Variant) -> void:
+	iv.add_child(_seg(cats, _catalogue(vehicle()), func(v: Variant) -> void:
 		for c in CATS:
 			if c[0] == v and not (c[2] as Array).has(vehicle()):
 				_cat = v
@@ -1181,7 +1183,7 @@ func _picker(avail: float) -> HBoxContainer:
 	var h := _hbox(6)
 	var step := func(d: int) -> void:
 		var i := (all.find(vehicle()) + d + all.size()) % all.size()
-		_cat = VehicleTypes.TYPES[all[i]]["cat"]
+		_cat = _catalogue(all[i])
 		_pending = {}
 		_set_pref("vehicle", all[i], true)
 	var prev := UiTheme.button("‹", func() -> void: step.call(-1), 26, 58)
@@ -1530,7 +1532,12 @@ func _pilot() -> void:
 	nv.add_child(_pilot_edit)
 	v.add_child(nv)
 	if first and _pilot_edit.focus_mode != Control.FOCUS_NONE:
-		_pilot_edit.grab_focus.call_deferred()
+		# Une reconstruction du menu peut retirer le champ avant le prochain tour.
+		var field := _pilot_edit
+		(func() -> void:
+			if is_instance_valid(field) and field == _pilot_edit and field.is_visible_in_tree():
+				field.grab_focus()
+		).call_deferred()
 	var hv := _vbox(10)
 	hv.add_child(_cap("Casque"))
 	_hel = _swatches(10)
@@ -1888,7 +1895,7 @@ static func _q_flat(s: StyleBox) -> StyleBox:
 ## Matériaux changés : le jeu est rechargé (écran « Changement de qualité »).
 func _reload_quality() -> void:
 	start_screen = "set"
-	reload_with.emit("Changement de qualité", Quality.NAMES[Quality.level()])
+	reload_with.emit("Changement de qualité", Quality.NAMES[Quality.level()], false)
 
 
 ## Met à jour les curseurs, le préréglage choisi et la note après un changement de qualité.

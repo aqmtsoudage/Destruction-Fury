@@ -23,7 +23,7 @@ const ENGT := {
 	"dsl": [[600.0, 1, 0, 17640], [1099.98, 1, 17640, 19244], [1800.0, 1, 36884, 20580], [2700.0, 1, 57464, 19600], [4000.0, 1, 77064, 19845], [600.0, 0, 96909, 17640], [1099.98, 0, 114549, 19244], [1800.0, 0, 133793, 20580], [2700.0, 0, 154373, 19600], [4000.0, 0, 173973, 19845]],
 }
 ## Hauteur du son par véhicule (ENGP du jeu web).
-const ENGP := {"rc": 1.07, "ht": 1.02, "wg": 0.93, "sd": 0.94, "pk": 0.96, "x4": 1.0, "jp": 1.0, "rd": 1.0, "tr": 1.0, "dp": 0.93, "bs": 0.97, "tw": 1.04, "mv": 0.97, "ml": 0.92, "ct": 0.95, "sp": 1.1, "mk": 0.9, "mx": 0.91, "cy": 0.98, "rv": 1.0, "tg": 1.03, "x3": 1.04, "rr": 0.95, "dt": 1.02, "mu": 1.25, "my": 1.2}
+const ENGP := {"rc": 1.07, "ht": 1.02, "g1": 1.09, "p9": 1.04, "wg": 0.93, "sd": 0.94, "pk": 0.96, "x4": 1.0, "jp": 1.0, "rd": 1.0, "tr": 1.0, "dp": 0.93, "bs": 0.97, "tw": 1.04, "mv": 0.97, "ml": 0.92, "ct": 0.95, "sp": 1.1, "mk": 0.9, "mx": 0.91, "cy": 0.98, "rv": 1.0, "tg": 1.03, "x3": 1.04, "rr": 0.95, "dt": 1.02, "mu": 1.25, "my": 1.2, "cp": 1.04, "gt": 0.98, "rm": 0.92, "ji": 1.1, "ra": 1.02}
 
 var sounds_on := true
 var music_on := true
@@ -160,12 +160,24 @@ func match_start(p_cars: Array, p_focus: Car) -> void:
 
 
 ## Retour au menu : silence des moteurs et de la musique.
-func match_end() -> void:
+func match_end(stop_music := true) -> void:
 	cars = []
 	focus = null
 	quiet = true
 	rain = 0.0
-	_music.stop()
+	# Les lecteurs appartiennent à l'autoload, pas à la scène qui vient de sortir.
+	for shot in _shots:
+		shot.stop()
+	_follow.clear()
+	for shot in _flat:
+		shot.stop()
+	_last_gear = 0
+	_last_thr = 0.0
+	_pick_t = 0.0
+	_scr = 0.0
+	_crash_times.clear()
+	if stop_music:
+		_music.stop()
 	for v in _voices:
 		_release(v)
 
@@ -312,8 +324,11 @@ func cheer(I: float) -> void:
 func _process(dt: float) -> void:
 	_now += dt
 	for p: AudioStreamPlayer3D in _follow.keys():
-		var n: Node3D = _follow[p]
-		if not p.playing or not is_instance_valid(n):
+		var n: Variant = _follow[p]
+		if not is_instance_valid(n) or not n.is_inside_tree():
+			p.stop()
+			_follow.erase(p)
+		elif not p.playing:
 			_follow.erase(p)
 		else:
 			p.global_position = n.global_position
@@ -322,7 +337,7 @@ func _process(dt: float) -> void:
 
 
 func _update_loops(dt: float) -> void:
-	var f := focus if (focus and is_instance_valid(focus) and not quiet) else null
+	var f := focus if (is_instance_valid(focus) and focus.is_inside_tree() and not quiet) else null
 	var sk := 0.0
 	var sq := 0.0
 	var rl := 0.0
@@ -395,14 +410,14 @@ func _update_engines(dt: float) -> void:
 		var want: Array = []
 		if not quiet:
 			var l: Array = []
-			for c: Car in cars:
-				if is_instance_valid(c) and (c.alive or c.rpm > 90.0):
+			for c: Variant in cars:
+				if is_instance_valid(c) and c.is_inside_tree() and (c.alive or c.rpm > 90.0):
 					l.append([c, -1.0 if c == focus else cp.distance_to(c.global_position)])
 			l.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
 			for i in mini(l.size(), VOICES):
 				want.append(l[i][0])
 		for v in _voices:
-			if v["car"] and not want.has(v["car"]):
+			if not is_instance_valid(v["car"]) or not want.has(v["car"]):
 				_release(v)
 		for c in want:
 			var has := false
@@ -415,11 +430,12 @@ func _update_engines(dt: float) -> void:
 						v["car"] = c
 						break
 	for v in _voices:
-		var c: Car = v["car"]
-		if c == null or not is_instance_valid(c):
+		var ref: Variant = v["car"]
+		if not is_instance_valid(ref) or not ref.is_inside_tree():
 			v["car"] = null
 			_fade_all(v, dt)
 			continue
+		var c: Car = ref
 		var d := Vector2(c.global_position.x - cp.x, c.global_position.z - cp.z).length()
 		var vol := 1.0 if c == focus else clampf(10.0 / (d + 6.0), 0.0, 0.8) * 0.75
 		if c.mis_t > 0.0:

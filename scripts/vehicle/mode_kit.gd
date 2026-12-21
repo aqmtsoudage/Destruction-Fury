@@ -235,8 +235,8 @@ static func _meshes(id: String, car: Car) -> Dictionary:
 	out["frame"] = k.commit()
 
 	# ---- compresseur chromé sur le capot (voitures et 4x4).
-	if m.get("hood") != null:
-		var hood: Array = m["hood"]
+	var hood := VehicleTypes.hood_anchor(m)
+	if not hood.is_empty():
 		var sc := 1.5 if big else 1.0     # camions : compresseur plus gros, avec sa courroie
 		k = KitMesh.new()
 		k.box(Vector3(0.42, 0.26, 0.55) * sc, Transform3D(Basis(), Vector3(0.0, 0.13 * sc, 0.0)), KitMesh.CHROME)
@@ -262,7 +262,9 @@ static func build_fury(car: Car) -> void:
 	bx.size = d["ram_box"]
 	cs.shape = bx
 	cs.position = (d["ram_pos"] as Vector3) + Vector3(0.0, 0.0, 0.02)
+	cs.set_meta("z", cs.position.z)
 	car.add_child(cs)
+	car.ram_box = cs                      # recule avec le nez enfoncé (Car.fit_crush)
 	car.ram = true
 	car.damage.add_part(ram, 0, 88.0, 0.35, func() -> void:
 		car.ram = false
