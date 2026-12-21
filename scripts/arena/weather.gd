@@ -210,7 +210,8 @@ func _apply_time_of_day() -> void:
 	if dome:
 		env_cube = Backdrop.env_cube(true, 256 if hq else 128)
 	for l in _floods:
-		l.visible = (night and not _cn) or dome
+		# Variante nocturne de la Casse auto : seuls les deux projecteurs ouest, à l'opposé du hangar.
+		l.visible = (night and not _cn) or dome or (_cn and l.position.x < 0.0)
 	for b in _beams:
 		b.visible = (night and not _cn) or dome
 	if arena.decor:
@@ -320,6 +321,8 @@ func _build_lights() -> void:
 			# ajustés à la décroissance de three.js (énergie, spot_attenuation, angle_attenuation).
 			s.light_color = lin(0xfff0d8)
 			s.light_energy = 6.95 if as_ > 1.0 else 5.53
+			if _cn:
+				s.light_energy *= 0.28      # éclairage partiel : un fond froid côté ouest, pas un stade allumé
 			s.spot_range = 240.0 * as_
 			s.spot_attenuation = 0.41 if as_ > 1.0 else 0.40
 			s.spot_angle = rad_to_deg(0.62)
@@ -369,6 +372,8 @@ func apply_quality() -> void:
 func update_headlights(car: Car) -> void:
 	if _head == null:
 		return
+	if _cn:
+		_ground_sheen()
 	_place_head(_head, car if _lights_ok(car) else null, 17.0)
 	if not _head2.get_meta("on", false):
 		_head2.visible = false
@@ -386,6 +391,41 @@ func update_headlights(car: Car) -> void:
 				bd = dd
 				best = o
 	_place_head(_head2, best, 15.0)
+
+
+## Variante nocturne de la Casse auto : donne au sol les lampes des voitures les plus proches de la caméra
+## (reflet des phares dans les flaques, ground.gdshader). Low : 2 voitures, Standard : 4, High et plus : 6.
+func _ground_sheen() -> void:
+	var gm := arena.ground_mat
+	var cam := get_viewport().get_camera_3d()
+	if gm == null or cam == null:
+		return
+	var cand: Array = []
+	for n in get_parent().get_children():
+		var o := n as Car
+		if o == null or not _lights_ok(o):
+			continue
+		cand.append([cam.global_position.distance_squared_to(o.global_position), o])
+	cand.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var maxn := 6 if Quality.hq() else (4 if Quality.level() >= 1 else 2)
+	var n := mini(cand.size(), maxn)
+	var pos := PackedVector4Array()
+	var dir := PackedVector4Array()
+	pos.resize(6)
+	dir.resize(6)
+	for i in n:
+		var c: Car = cand[i][1]
+		if not _lamp_pos.has(c):
+			_lamp_pos[c] = _lamp_spot(c)
+		var lp: Vector2 = _lamp_pos[c]
+		var xf := c.get_global_transform_interpolated()
+		var wp := xf * Vector3(0.0, lp.x, lp.y)
+		pos[i] = Vector4(wp.x, wp.y, wp.z, 1.0)
+		var fw := xf.basis.z
+		dir[i] = Vector4(fw.x, fw.y, fw.z, 0.0)
+	gm.set_shader_parameter("hl_pos", pos)
+	gm.set_shader_parameter("hl_dir", dir)
+	gm.set_shader_parameter("hl_n", n)
 
 
 func _lights_ok(c: Car) -> bool:

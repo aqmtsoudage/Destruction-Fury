@@ -47,6 +47,11 @@ uniform sampler2D ripples : filter_linear, repeat_disable;
 uniform float after_rain = 0.0;
 uniform vec4 spill = vec4(0.0);
 uniform vec3 pd_sky : source_color = vec3(0.07, 0.082, 0.105);
+// Reflet des phares dans les flaques (variante nocturne de la Casse auto, posé par Weather) : hl_pos = lampe
+// (xyz) et force, hl_dir = axe du faisceau ; hl_n = nombre de voitures éclairées (2 en Low, jusqu'à 6 en High).
+uniform int hl_n = 0;
+uniform vec4 hl_pos[6];
+uniform vec4 hl_dir[6];
 
 const vec3 PM0 = vec3(0.09883856773376465, 0.1572263389825821, 0.03726542368531227);
 const vec3 PM1 = vec3(0.07777319103479385, 0.07600006461143494, 0.07652860134840012);
@@ -346,6 +351,23 @@ void fragment() {
 		vec2 sd = (p - spill.xy) * vec2(0.9, 0.55);
 		float sp = smoothstep(spill.z, 0.0, length(sd)) * spill.w;
 		EMISSION = pd_sky * g_pd * (0.35 + fr * 2.4) * (0.6 + 0.9 * vn2(p * 0.8 + 2.0)) + vec3(1.0, 0.52, 0.18) * sp * (0.11 + g_pd * 0.6 * fr + g_dm * 0.1);
+		if (hl_n > 0 && g_pd + g_dm > 0.04) {
+			// Le miroir de la flaque renvoie la lampe là où le rayon caméra-sol-lampe se referme : la traînée
+			// glisse sur l'eau quand la voiture (ou la caméra) bouge, et s'étire dans le sens du regard.
+			vec3 vw = normalize(CAMERA_POSITION_WORLD - wp);
+			vec3 nw = normalize(vec3((vn2(p * 3.1) - 0.5) * 0.12, 1.0, (vn2(p * 3.1 + 5.0) - 0.5) * 0.12));
+			vec3 rw = reflect(-vw, mix(vec3(0.0, 1.0, 0.0), nw, g_pd));
+			vec3 sh = vec3(0.0);
+			for (int i = 0; i < hl_n; i++) {
+				vec3 lv = hl_pos[i].xyz - wp;
+				float dl = length(lv);
+				vec3 ld = lv / dl;
+				float lobe = pow(max(dot(ld, rw), 0.0), 150.0);
+				float cone = smoothstep(0.15, 0.7, dot(-ld, hl_dir[i].xyz));
+				sh += lobe * cone * hl_pos[i].w / (1.0 + dl * dl * 0.004);
+			}
+			EMISSION += vec3(1.0, 0.9, 0.72) * sh * 5.0 * (g_pd + g_dm * 0.18);
+		}
 	}
 	NORMAL = n;
 }

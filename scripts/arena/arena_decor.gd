@@ -71,6 +71,8 @@ var _glow_mat: ShaderMaterial
 var _glow_far: ShaderMaterial
 var _halos: Array[MeshInstance3D] = []
 var _lamp_mats: Array[StandardMaterial3D] = []
+## Variante nocturne de la Casse auto : matériau des deux poteaux de stade restés allumés.
+var _flood_mat: StandardMaterial3D
 var _sign_mat: StandardMaterial3D
 var _fascia_mat: StandardMaterial3D
 var _ads_mat: StandardMaterial3D
@@ -227,16 +229,22 @@ func _process(dt: float) -> void:
 ## allumés, halos des projecteurs plus grands (setTod du jeu web).
 func set_night(on: bool) -> void:
 	if cn and on:
-		# Poteaux de stade éteints (les seules vraies lumières : projecteur du hangar, lune, atelier),
-		# toit à peine bordé de lumière, panneaux presque noirs, pas de halos.
+		# Éclairage du stade partiel : seuls les deux poteaux du côté ouest, à l'opposé du hangar, restent
+		# allumés (à moitié, petit halo) ; les deux autres sont éteints. Toit à peine bordé de lumière,
+		# panneaux presque noirs.
 		for m in _lamp_mats:
 			m.emission_energy_multiplier = 0.25
+		if _flood_mat:
+			_flood_mat.emission_energy_multiplier = 1.8
 		if _sign_mat:
 			_sign_mat.emission_energy_multiplier = 0.06
 		if _fascia_mat:
 			_fascia_mat.emission_energy_multiplier = 0.18
 		for sp in _halos:
-			sp.visible = false
+			sp.visible = sp.position.x < 0.0
+		for g in [_glow_mat, _glow_far]:
+			if g:
+				g.set_shader_parameter("size", 15.0)
 		return
 	for m in _lamp_mats:
 		m.emission_energy_multiplier = 4.0 if on else 2.0
@@ -1318,6 +1326,10 @@ func _build_lights() -> void:
 	var pole_m := no_recv(mat(0x5a5a58, 0.6, 0.6, false))
 	var lamp_m := no_recv(emissive_mat(0xfff0c8, 2.0))
 	_lamp_mats.append(lamp_m)
+	var lamp_off: StandardMaterial3D = null
+	if cn:
+		_flood_mat = lamp_m
+		lamp_off = no_recv(emissive_mat(0xfff0c8, 0.25))
 	# Halo (sprite additif de 13 m, 26 m la nuit) : shaders/flood_glow.gdshader.
 	_glow_mat = ShaderMaterial.new()
 	_glow_mat.shader = preload("res://shaders/flood_glow.gdshader")
@@ -1354,7 +1366,7 @@ func _build_lights() -> void:
 			hb.size = Vector3(5.0, 2.4, 0.5)
 			var hd := MeshInstance3D.new()
 			hd.mesh = hb
-			hd.material_override = lamp_m
+			hd.material_override = lamp_off if (cn and sx > 0.0) else lamp_m
 			hd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(hd)
 			var tgt := Vector3(x * 0.3, 0.0, z * 0.3) if dome else Vector3.ZERO
