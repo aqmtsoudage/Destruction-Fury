@@ -2,7 +2,8 @@ class_name ArenaGrass
 extends Node3D
 ## Touffes d'herbe et cailloux posés sur le sol, repris du jeu web (« tufts » et « pebbles ») :
 ## - touffes : Stade, Clairière et Stade XL ; 30 000 (45 000 dans le XL) × réglage Herbe ;
-##   pas sur le goudron, le virage relevé, la boue (> 0,26) ni à moins de 1,5 m du mur ;
+##   pas sur le goudron, le virage relevé, la boue (> 0,26) ni à moins de 1,5 m du mur ; au Stade, seulement
+##   sur les restes d'herbe peints (canal B de stade_rt.webp) ;
 ##   cachées en vue aérienne si « Vue éloignée » ≥ Allégée + ; couchées là où les roues ont
 ##   retourné la terre (grass_tuft.gdshader) ;
 ## - cailloux : 2 600 (1 400 dans le Dôme, aucun au Skatepark) × réglage Décors.
@@ -70,6 +71,8 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 	var AZ := d.half_z
 	var xl := arena.kind == Arena.STADE_XL
 	var ng := int((30000.0 if xl else 20000.0) * 1.5)
+	if arena.kind == Arena.STADE:
+		ng = 18000     # Stade : l'herbe pousse par plaques et le long de la piste (tirage plus court qu'ailleurs)
 	var nx := ceili(2.0 * AX / CHUNK)
 	var nz := ceili(2.0 * AZ / CHUNK)
 	var all := PackedFloat32Array()
@@ -85,6 +88,9 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 		if _tar(x, z) > 0.03:
 			continue
 		if d.mud[arena._cell(x, z)] > 0.26:
+			continue
+		# Stade : l'herbe ne reste que sur les plaques peintes (canal B de stade_rt.webp, tools/gen_ground.py).
+		if arena.kind == Arena.STADE and _px(x, z).b < 0.45:
 			continue
 		var s := rng.randf_range(0.7, 1.35)
 		var sy := rng.randf_range(0.8, 1.3)
@@ -142,8 +148,13 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 
 ## Goudron (tarFn du jeu web) lu dans l'image précalculée.
 func _tar(x: float, z: float) -> float:
+	return _px(x, z).g
+
+
+## Pixel de <arène>_rt.webp sous (x, z) : R rugosité, G goudron, B ombre de la forêt ou restes d'herbe du Stade.
+func _px(x: float, z: float) -> Color:
 	var d := arena.data
-	return _rt.get_pixel(clampi(int((x + d.origin_x) * 4.0), 0, _rt.get_width() - 1), clampi(int((z + d.origin_z) * 4.0), 0, _rt.get_height() - 1)).g
+	return _rt.get_pixel(clampi(int((x + d.origin_x) * 4.0), 0, _rt.get_width() - 1), clampi(int((z + d.origin_z) * 4.0), 0, _rt.get_height() - 1))
 
 
 ## 3 quads de 0,72 x 0,34 m tournés de 60°, normales vers le haut.

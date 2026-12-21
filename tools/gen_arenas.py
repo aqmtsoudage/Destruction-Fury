@@ -10,7 +10,7 @@ en GDScript au lancement.
 Sortie : assets/arenas/<nom>.tres (ressource ArenaData, voir scripts/arena/arena_data.gd).
 
 Arènes (numéro ARN du jeu web) :
-    0 stade      rectangle 150 x 100 m, virage relevé goudronné, bosses, tremplins
+    0 stade      rectangle 165 x 110 m, virage relevé goudronné, bosses basses, tôle ondulée (sans tremplin)
     1 clairiere  cercle de 70,5 m de rayon, sol plat (pas de virage), goudron et terre
     2 skatepark  tout en béton : ponts sur remblais, cuvettes, spines, funbox, tremplins
     3 dome       arène couverte, terre battue, virage relevé raide
@@ -192,8 +192,8 @@ class ArenaDef:
         self.AZ = [55, 70.5, 61, 44, 80, 46, 46, city_plan.AZ, 63][arn]
         self.AR = [23.1, 70.5, 26, 24, 34, 15, 10, city_plan.AR, 26.5][arn]
         self.MAXC = 20 if XL else 12
-        self.BANK = 0 if (A2 or A6 or A7 or A8) else 4.6 if A3 else 3.3 if A4 else 1.4 if A5 else 2.6
-        self.TZ = [] if (A2 or SK or DIRT or A8) else [[v * PS for v in t] for t in [[0, 0, 15, 9.5, 4], [10, 33, 30, 3.5, 2], [-10, -33, 30, 3.5, 2]]]
+        self.BANK = 0 if (A2 or A6 or A7 or A8) else 4.6 if A3 else 3.3 if A4 else 1.4 if A5 else 3.4 if A0 else 2.6    # Stade : anneau large type ovale de vitesse, relevé plus haut
+        self.TZ = [] if (A2 or SK or DIRT or A8) else [[0, 0, 16.5, 10.45, 4.4]] if A0 else [[v * PS for v in t] for t in [[0, 0, 15, 9.5, 4], [10, 33, 30, 3.5, 2], [-10, -33, 30, 3.5, 2]]]
         if A4:
             self.MOUNDS = [[-28, -13, 7, 7, .9], [28, 13, 7, 7, .9], [-18, 21, 5.6, 8, .7], [18, -21, 5.6, 8, .7], [-46, 8, 6, 6, .75], [46, -8, 6, 6, .75]]
         elif A5:
@@ -203,8 +203,9 @@ class ArenaDef:
         else:
             m0 = [[-30, -17, 7, 7, .95], [30, 17, 7, 7, .95], [-22, 25, 5.6, 8.4, .7], [22, -25, 5.6, 8.4, .7],
                   [-58, 24, 8.4, 5.6, .78], [58, -24, 8.4, 5.6, .78], [-62, -14, 5.6, 5.6, .6], [62, 14, 5.6, 5.6, .6]]
+            # Stade « Sous les projecteurs » : bosses abaissées de moitié (terrain bombé, pas de bosse à tonneau).
             self.MOUNDS = [[m[0] * AS, m[1] * AS, m[2] * 1.3, m[3] * 1.3, m[4] * 1.15] for m in m0] if AS > 1 else \
-                [[m[0] * PS, m[1] * PS, m[2], m[3], m[4]] for m in m0] if (A8 or A0) else m0
+                [[m[0] * PS, m[1] * PS, m[2], m[3], m[4] * (.5 if A0 else 1)] for m in m0] if (A8 or A0) else m0
         # Champ de maïs : zones plantées [centre x, centre z, demi-largeur x, demi-largeur z]
         self.CORN = [[-30, 0, 9, 14], [30, 0, 9, 14], [0, 20, 12, 6], [0, -20, 12, 6],
                      [-72, 42, 12, 9], [72, 42, 12, 9], [-72, -42, 12, 9], [72, -42, 12, 9]] if A8 else []
@@ -212,7 +213,7 @@ class ArenaDef:
             self.WASH = [[w[0] * PS, w[1] * PS] for w in [[-6, -47], [0, -47], [6, -47], [-6, 47], [0, 47], [6, 47]]]
         else:
             self.WASH = [[w[0] * PS, w[1] * PS] for w in [[-6, -19], [0, -19], [6, -19], [-6, 19], [0, 19], [6, 19]]]
-        self.RAMPS = [[12, -44, 1], [-12, 44, -1]] if A3 else [] if A6 or A7 else [[-46 * PS, -4 * PS, 1], [46 * PS, 4 * PS, -1]]
+        self.RAMPS = [[12, -44, 1], [-12, 44, -1]] if A3 else [] if A6 or A7 or A0 else [[-46 * PS, -4 * PS, 1], [46 * PS, 4 * PS, -1]]
         # Skatepark : ponts (avec un tablier sous lequel on passe), cuvettes, funbox, spines.
         self.BRIDGES = [dict(ax='x', o=0, c=0, H=5, w2=4.5, sw=4, dl=26, tl=8, rl=22, pil=[-13, 0, 13]),
                         dict(ax='z', o=0, c=76, H=4.2, w2=4, sw=3, dl=18, tl=6, rl=18, pil=[-9, 0, 9]),
@@ -245,7 +246,7 @@ class ArenaDef:
             return np.full_like(x, 9.0)
         if self.DIRT:
             return np.full_like(x, 7.5)
-        return lerp(11, 7.5, smooth(-6, 0, np.abs(x) - (self.AX - self.AR)) * smooth(-6, 0, np.abs(z) - (self.AZ - self.AR)))
+        return lerp(*((16, 16) if self.arn == 0 else (11, 7.5)), smooth(-6, 0, np.abs(x) - (self.AX - self.AR)) * smooth(-6, 0, np.abs(z) - (self.AZ - self.AR)))
 
     def bank_band(self, x, z):
         if self.A2 or self.SK or self.DIRT or self.A8:
@@ -352,7 +353,9 @@ class ArenaDef:
             h += 1.25 * self._ramp(x, z, bx, bz, dr)
         h += (fbm(x * .08 + 20, z * .08 + 4) - .15) * .3
         k = 1.0 if self.A2 else 1 - self.tar_fn(x, z)
-        h = np.maximum(0, h) * np.clip(-self.sdf(x, z) / 9, 0, 1) * k + self.bank_fn(x, z)
+        # Stade : les bosses s'effacent 6 m avant la piste (pas de marche au bord de l'enrobé).
+        fade = (-self.sdf(x, z) - self.bank_w(x, z) - 1.6) / 6 if self.arn == 0 else -self.sdf(x, z) / 9
+        h = np.maximum(0, h) * np.clip(fade, 0, 1) * k + self.bank_fn(x, z)
         return h - pond_depth(x, z) if self.A8 else h
 
     def grids(self):

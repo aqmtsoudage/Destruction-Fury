@@ -28,7 +28,8 @@ Sorties dans assets/textures/sky/ :
                     « Simples » (Backdrop.env_cube) : le ciel au-dessus de l'horizon, le sol dessous ;
                     valeurs = luminance linéaire du ciel (couleur affichée « dé-tonemappée »)
                     encodée en sRGB, comme le lit shaders/env_box.gdshader.
-Le ciel « evening » (City) est aussi écrit pour le jeu web : docs/tex/sky_city.jpg (2048 x 1024).
+Les ciels « evening » (City) et « dusk » (Stade) sont aussi écrits pour le jeu web : docs/tex/sky_city.jpg et
+docs/tex/sky_stade.jpg (2048 x 1024).
 Le script imprime la couleur moyenne de l'horizon de chaque ciel : à recopier dans
 scripts/arena/backdrop.gd (SKIES).
 """
@@ -52,6 +53,7 @@ SUN_U = 0.5 + np.arctan2(-53.0, 36.0) / (2.0 * np.pi)       # soleil du jour, sd
 MOON_U = 0.5 + np.arctan2(-20.0, 13.0) / (2.0 * np.pi)      # lumière de la nuit, sd = (−20, 92, −13)
 EVE_U = 0.5 + np.arctan2(-88.0, -19.0) / (2.0 * np.pi)      # soleil bas de City, sd = (−88, 44, 19)
 DAWN_U = 0.5 + np.arctan2(63.4, -29.6) / (2.0 * np.pi)      # aube de la Clairière, sd = (63.4, 18.8, 29.6)
+DUSK_U = 0.5 + np.arctan2(-1.0, -0.3) / (2.0 * np.pi)       # lueur du couchant du Stade, à l'ouest (−x)
 
 # Ciels : photo, direction (u de la source où est le soleil/la lune : None = pixel le plus
 # lumineux), u voulu, exposition k, teinte (multiplie la luminance), saturation (affichée),
@@ -68,6 +70,9 @@ SKIES = {
     # City, « Le dernier rayon » : soleil bas à l'ouest, ciel chaud à l'horizon.
     "evening": dict(hdr="kloppenheim_06_puresky", src_u=None, u=EVE_U, k=0.36,
                     tint=(1.14, 1.0, 0.84), sat=1.25, ground=(0.20, 0.17, 0.14)),
+    # Stade, « Sous les projecteurs » : soleil couché, le ciel garde du bleu, lueur du couchant à l'ouest.
+    "dusk": dict(hdr="qwantani_dusk_2_puresky", src_u=None, u=DUSK_U, k=0.13,
+                 tint=(0.86, 0.95, 1.14), sat=1.35, ground=(0.05, 0.05, 0.06)),
     "night": dict(hdr="kloppenheim_02_puresky", src_u=None, u=MOON_U, k=0.09,
                   tint=(0.88, 0.96, 1.15), sat=1.1, ground=(0.035, 0.035, 0.04)),
     "night_cloudy": dict(hdr="kloppenheim_07_puresky", src_u=None, u=MOON_U, k=0.08,
@@ -304,8 +309,8 @@ def main():
         save_jpg(OUT / ("%s_2k.jpg" % name), d2, 90)
         save_jpg(OUT / ("%s_env.jpg" % name), env_strip(d, hz, cfg["ground"]), 90)
         print("  horizon : Color(%.4f, %.4f, %.4f)" % tuple(hz))
-        if name == "evening":
-            # Jeu web : le même ciel en projection équirectangulaire (docs/tex/sky_city.jpg, 2048 x 1024).
+        if name in ("evening", "dusk"):
+            # Jeu web : le même ciel en projection équirectangulaire (docs/tex/sky_city.jpg ou sky_stade.jpg, 2048 x 1024).
             he, we = 1024, 2048
             sin_e = np.sin((0.5 - (np.arange(he) + 0.5) / he) * np.pi)
             rows = np.clip((1.0 - sin_e) / (1.0 - S_MIN) * d.shape[0] - 0.5, 0, d.shape[0] - 1)
@@ -313,7 +318,7 @@ def main():
             r0 = np.floor(rows).astype(int)
             r1 = np.minimum(r0 + 1, d.shape[0] - 1)
             f = (rows - r0)[:, None, None].astype(np.float32)
-            save_jpg(ROOT / "docs" / "tex" / "sky_city.jpg", src[r0] * (1 - f) + src[r1] * f, 88)
+            save_jpg(ROOT / "docs" / "tex" / ("sky_city.jpg" if name == "evening" else "sky_stade.jpg"), src[r0] * (1 - f) + src[r1] * f, 88)
 
 
 if __name__ == "__main__":

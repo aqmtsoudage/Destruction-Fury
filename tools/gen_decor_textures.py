@@ -23,7 +23,11 @@ Sortie dans assets/textures/ :
     zone_sign.png  Parking : enseignes fictives de la zone d'activités (atlas : portail, poste de garde, quai)
     zone_fence.png Parking : panneau de clôture rigide (transparence dans l'alpha)
     zone_clad.png  Parking : bardage nervuré des hangars (tuilable, salissures en bas)
-Les trois textures « zone_ » sont aussi copiées dans docs/tex/ pour le jeu web.
+    stade_score.png  Stade : vieux tableau de score à plaques (repère, au-dessus de la tribune principale)
+    stade_bache.png  Stade : bâche du club tendue sur la rambarde de la tribune principale
+    stade_spon.png   Stade : sponsors inventés du muret et du bord de l'étage ; stade_band.png : ceux du pied des tribunes
+    stade_foule.png  Stade : bandes de public (4 rangs), pour les rangs du haut dessinés d'un seul maillage
+Les textures « zone_ » et « stade_ » sont aussi copiées dans docs/tex/ pour le jeu web.
 """
 import math
 import random
@@ -294,7 +298,126 @@ def zone():
     cl.save(web / "zone_clad.png")
 
 
+def _wear(im, seed, k=1.0, streaks=True):
+    """Usure : grain, taches et coulures sombres verticales (rouille, pluie), sur une image RGB(A)."""
+    rng = np.random.default_rng(seed)
+    a = np.asarray(im).astype(np.float32)
+    H, W = a.shape[:2]
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    lo = np.asarray(Image.fromarray((rng.random((H // 16 + 1, W // 16 + 1)) * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
+    mul = 1 - k * (.16 * lo + .06 * rng.random((H, W)))
+    if streaks:
+        for _ in range(int(W / 18)):
+            x0, w, ln = rng.random() * W, 1 + rng.random() * 4, rng.random() * H * .8
+            y0 = rng.random() * H * .4
+            m = (np.abs(xx - x0) < w) & (yy > y0) & (yy < y0 + ln)
+            mul[m] *= 1 - k * .18 * (1 - (yy[m] - y0) / ln)
+    a[..., :3] *= mul[..., None]
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), im.mode)
+
+
+def stade():
+    """Stade « Sous les projecteurs » : tableau de score, bâche du club, bandeau des tribunes, lettres de tribune.
+    Noms et réclames inventés ; couleurs sourdes (le vif est réservé à ce qui se renverse ou se casse)."""
+    web = ROOT / "docs" / "tex"
+    # Tableau de score à plaques, 1024 x 512 : caisson vert bouteille, titre peint, plaques crème à chiffres noirs.
+    im = Image.new("RGBA", (1024, 512), rgba("#1f3127"))
+    fill_rect(im, 0, 0, 1024, 92, "#18261f")
+    text(im, "STADE DES PEUPLIERS", ANTON, 70, "#d9cfb2", 512, 50, 900)
+    fill_rect(im, 0, 92, 1024, 6, "#8c7a4e")
+    for i, (lab, val) in enumerate((("MANCHE", "3"), ("ENGAGÉS", "08"), ("EN PISTE", "08"))):
+        x = 40 + i * 330
+        text(im, lab, SANS_BOLD, 34, "#cfc6aa", x + 125, 140, 250)
+        for k, ch in enumerate(val.rjust(2)):
+            px = x + 60 + k * 100
+            fill_rect(im, px, 172, 84, 120, "#d8d1bd")
+            fill_rect(im, px, 284, 84, 8, "#8f8873")
+            if ch.strip():
+                text(im, ch, ANTON, 104, "#16140f", px + 42, 236)
+    fill_rect(im, 0, 330, 1024, 4, "#8c7a4e")
+    text(im, "TEMPS", SANS_BOLD, 30, "#cfc6aa", 210, 372)
+    fill_rect(im, 110, 396, 200, 92, "#0d1411")
+    text(im, "-- : --", ANTON, 70, "#c9a35a", 210, 442)
+    text(im, "AMICALE DU DERBY · BUVETTE SOUS LA TRIBUNE", SANS_BOLD, 28, "#a99f84", 660, 380, 640)
+    text(im, "MERCI DE NE PAS FRANCHIR LE GRILLAGE", SANS_BOLD, 26, "#8f876f", 660, 450, 640)
+    im = _wear(im, 11, 1.2)
+    save(im, "stade_score.png")
+    im.convert("RGB").save(web / "stade_score.png")
+    # Bâche du club 1024 x 256 : toile rouge brique passée, liseré crème, plis.
+    im = Image.new("RGBA", (1024, 256), rgba("#6e2a22"))
+    fill_rect(im, 0, 0, 1024, 14, "#d6cbb0")
+    fill_rect(im, 0, 242, 1024, 14, "#d6cbb0")
+    text(im, "DERBY CLUB DE BRÉCHU-LES-FORGES", ANTON, 98, "#e4d8bb", 512, 110, 940)
+    text(im, "FONDÉ EN 1977  ·  ON CASSE, ON RÉPARE, ON REVIENT", SANS_BOLD, 34, "#d9c9a6", 512, 196, 940)
+    a = np.asarray(im).astype(np.float32)
+    xx = np.arange(1024, dtype=np.float32)[None, :]
+    fold = 1 + .10 * np.sin(xx / 1024 * 2 * np.pi * 5.3) * np.sin(xx / 1024 * 2 * np.pi * 1.7 + 1)
+    a[..., :3] *= fold[..., None]
+    im = _wear(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA"), 12, .9, streaks=False)
+    for x in (24, 1000):                 # œillets
+        for y in (7, 249):
+            ImageDraw.Draw(im).ellipse([x - 6, y - 6, x + 6, y + 6], fill=(150, 150, 140, 255))
+    save(im, "stade_bache.png")
+    im.convert("RGB").save(web / "stade_bache.png")
+    # Sponsors inventés, 2 bandes de 2048 x 128 (4 panneaux 4:1 chacune, tuilables) : muret et étage, puis tribunes.
+    A = [("#1c1510", "#ff6a13", "DESTRUCTION FURY !"), ("#c9b99a", "#2a2018", "PNEUS GÉGÉ"),
+         ("#27506e", "#f3ead8", "RADIO CAMBOUIS 101.7"), ("#8a2f22", "#f3ead8", "CARROSSERIE TAMPONNE")]
+    B = [("#c8861f", "#1a120a", "CASSE AUTO DU PONT"), ("#f0e6cf", "#8a2f22", "FRITERIE CHEZ MOMO"),
+         ("#2f5a3e", "#f3ead8", "GARAGE BRÉCHU"), ("#1f2a38", "#e6c04a", "DÉPANNAGE RORO 24 H/24")]
+    for name, L, sd in (("stade_spon.png", A, 13), ("stade_band.png", B, 15)):
+        im = Image.new("RGBA", (2048, 128), (0, 0, 0, 255))
+        for i, (bg, fg, s) in enumerate(L):
+            fill_rect(im, i * 512, 0, 512, 128, bg)
+            fill_rect(im, i * 512, 0, 512, 5, fg, .5)
+            fill_rect(im, i * 512, 123, 512, 5, fg, .5)
+            text(im, s, ANTON, 76, fg, i * 512 + 256, 66, 468)
+        im = _wear(im, sd, .8)
+        save(im, name)
+        im.convert("RGB").save(web / name)
+    foule(web)
+
+
+def foule(web):
+    """Stade : bandes de public, 1024 x 256 : 4 rangs différents de 14 m sur 0,9 m (sièges, spectateurs assis de
+    l'atlas crowd.png, un escalier au milieu). Un seul maillage dessine tous les rangs du haut des tribunes."""
+    rng = np.random.default_rng(45)
+    at = np.asarray(Image.open(OUT / "crowd.png").convert("RGBA").resize((188, 160), Image.LANCZOS)).astype(np.float32) / 255
+    out = np.zeros((256, 1024, 3), np.float32)
+    TI = [(192, 57, 43), (46, 94, 140), (224, 177, 43), (222, 218, 208), (63, 122, 58), (122, 74, 42), (34, 34, 34), (255, 106, 19), (107, 91, 149), (31, 143, 138)]
+    SK = [(241, 201, 165), (224, 172, 126), (141, 85, 36), (92, 58, 33)]
+    for r in range(4):
+        row = np.zeros((64, 1024, 3), np.float32) + np.array([52, 49, 46], np.float32)
+        row[52:] = (40, 44, 54)
+        for k in range(26):                         # sièges, deux blocs de couleur de part et d'autre de l'escalier
+            x = int(4 + k * 39.4)
+            c = np.array((38, 78, 136) if k < 13 else (128, 138, 150), np.float32) * rng.uniform(.8, 1.05)
+            row[30:58, x:x + 32] = c
+            row[30:33, x:x + 32] = c * 1.25
+        for k in range(26):
+            if rng.random() < .14:
+                continue
+            x = int(4 + k * 39.4 + rng.integers(-4, 5)) - 7
+            v = int(rng.integers(4))
+            s = at[80:144, v * 47:v * 47 + 47]
+            sk = np.clip((s[..., 2] - .7) / .2, 0, 1)[..., None]
+            hr = np.clip((s[..., 2] - .3) / .15, 0, 1)[..., None] - sk
+            col = np.array([40, 46, 60], np.float32) * (1 - s[..., 1:2]) + np.array(TI[rng.integers(10)], np.float32) * s[..., 1:2]
+            col = col * (1 - sk) + np.array(SK[rng.integers(4)], np.float32) * sk
+            col = col * (1 - np.clip(hr, 0, 1)) + np.array([44, 34, 26], np.float32) * np.clip(hr, 0, 1)
+            col *= .45 + .75 * s[..., 0:1]
+            a = (s[..., 3:4] > .5).astype(np.float32)
+            x0, x1 = max(0, x), min(1024, x + 47)
+            row[:, x0:x1] = row[:, x0:x1] * (1 - a[:, x0 - x:x1 - x]) + col[:, x0 - x:x1 - x] * a[:, x0 - x:x1 - x]
+        row[:, 464:560] = (74, 71, 66)             # escalier : béton, nez de marche jaune
+        row[30:33, 464:560] = (170, 140, 40)
+        out[r * 64:r * 64 + 64] = row
+    im = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB")
+    im.save(OUT / "stade_foule.png")
+    im.save(web / "stade_foule.png")
+
+
 if __name__ == "__main__":
+    stade()
     zone()
     parking()
     ads()

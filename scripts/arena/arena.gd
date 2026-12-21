@@ -275,7 +275,7 @@ func bank_band(x: float, z: float) -> float:
 	if kind != STADE and kind != STADE_XL:
 		return 0.0
 	var R := data.corner_r
-	var W := lerpf(11.0, 7.5, smoothstep(-6.0, 0.0, absf(x) - (data.half_x - R)) * smoothstep(-6.0, 0.0, absf(z) - (data.half_z - R)))
+	var W := lerpf(16.0 if kind == STADE else 11.0, 16.0 if kind == STADE else 7.5, smoothstep(-6.0, 0.0, absf(x) - (data.half_x - R)) * smoothstep(-6.0, 0.0, absf(z) - (data.half_z - R)))
 	return smoothstep(-W - 1.6, -W - 1.0, sdf(x, z))
 
 
@@ -493,7 +493,7 @@ func _build_ground() -> void:
 	mat.set_shader_parameter("g_size", Vector2(data.cells_x, data.cells_z))
 	mat.set_shader_parameter("hq", Quality.hq())
 	mat.set_shader_parameter("xq", Quality.xq())     # xHigh : détail du sol en pavage hexagonal
-	mat.set_shader_parameter("sand", 1.0 if is_dirt() else 0.0)     # Dôme et Casse auto : terre battue
+	mat.set_shader_parameter("sand", 1.0 if (is_dirt() or kind == STADE) else 0.0)     # Dôme, Casse auto et Stade : terre battue
 	if after_rain:
 		mat.set_shader_parameter("after_rain", 1.0)
 		mat.set_shader_parameter("spill", Vector4(data.half_x - 3.0, 0.0, 22.0, 1.0))   # reflet chaud devant le hangar
@@ -542,7 +542,8 @@ func _build_ground() -> void:
 ## par tronçons de 2 m comme dans le jeu web : 0,7 m d'épaisseur, 1 m au-dessus du virage relevé,
 ## béton « grime » (ArenaDecor.grime). La collision monte plus haut (mur invisible)
 ## pour que les voitures qui sautent ne passent pas par-dessus.
-func _build_wall() -> void:
+## Points du pied intérieur du mur d'enceinte (le tour de l'arène) : environ 2 m par tronçon.
+func wall_points() -> PackedVector2Array:
 	var r := data.corner_r
 	var cx := data.half_x - r
 	var cz := data.half_z - r
@@ -562,6 +563,11 @@ func _build_wall() -> void:
 		var k := int(p0.distance_to(p1) / 2.0)
 		for i in k:
 			pts.append(p0.lerp(p1, float(i) / k))
+	return pts
+
+
+func _build_wall() -> void:
+	var pts := wall_points()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cst := SurfaceTool.new()
@@ -601,8 +607,24 @@ func _build_wall() -> void:
 		st.set_color(red if i % 2 == 0 else white)
 		if kind == CLAIRIERE and _repaired((p0 + p1) * 0.5):
 			st.set_color(Color.hex(0xb08a5eff).srgb_to_linear())     # planches neuves d'une réparation
-		# face intérieure, dessus, face extérieure
-		_quad(st, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, top, p1.y), Vector3(p0.x, top, p0.y), u, seg)
+		if kind == STADE:
+			var m := (p0 + p1) * 0.5
+			if StadeDecor.in_gate(m.x, m.y):
+				# Portail du tunnel des stands (StadeDecor) : il remplace le muret, la collision reste.
+				_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
+				u += seg
+				continue
+			# Muret en béton : panneaux repeints de teintes voisines, bandes de caoutchouc noir dans les virages, bas
+			# du muret noirci par les pare-chocs et la gomme (bande basse plus sombre).
+			var c := StadeDecor.wall_color(m.x, m.y, i, absf(m.x) > data.half_x - data.corner_r and absf(m.y) > data.half_z - data.corner_r)
+			var yb := height_at(m.x, m.y) + 0.42
+			st.set_color(c * Color(0.42, 0.4, 0.38))
+			_quad(st, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, yb, p1.y), Vector3(p0.x, yb, p0.y), u, seg)
+			st.set_color(c)
+			_quad(st, Vector3(p0.x, yb, p0.y), Vector3(p1.x, yb, p1.y), Vector3(p1.x, top, p1.y), Vector3(p0.x, top, p0.y), u, seg)
+		else:
+			# face intérieure, dessus, face extérieure
+			_quad(st, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, top, p1.y), Vector3(p0.x, top, p0.y), u, seg)
 		_quad(st, Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y), Vector3(o1.x, top, o1.y), Vector3(o0.x, top, o0.y), u, seg)
 		_quad(st, Vector3(o0.x, top, o0.y), Vector3(o1.x, top, o1.y), Vector3(o1.x, 0.0, o1.y), Vector3(o0.x, 0.0, o0.y), u, seg)
 		_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)

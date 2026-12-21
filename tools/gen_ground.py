@@ -11,7 +11,9 @@ Sorties dans assets/arenas/ground/ :
     <arène>_c.webp   couleur du sol (sRGB), GS pixels par mètre (12, ou 9 dans le Stade XL)
     <arène>_b.webp   relief (carte de bosses, gris), même taille
     <arène>_rt.webp  4 pixels par mètre : R = rugosité (canvas rTex), G = goudron (tarFn),
-                     B = ombre de la forêt sous le soleil de l'aube (Clairière, sinon 0)
+                     B = ombre de la forêt sous le soleil de l'aube (Clairière), restes d'herbe où
+                     poussent les touffes (Stade), sinon 0
+    docs/maps/stade_sol_{c,b,r}.webp et city_sol_{c,b,r}.webp : la même peinture pour le jeu web (avec perte)
     detail_g.webp    détail procédural du sol (GDET : R brins, G herbe sèche, B cailloux), 1024²
     detail_a.webp    détail procédural du goudron (ADET), 512²
     tuft.webp        brins d'herbe des touffes (256 x 128, avec transparence)
@@ -37,6 +39,32 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "arenas" / "ground"
 ANTON = str(ROOT / "assets" / "fonts" / "Anton-Regular.ttf")
 SS = 4          # sur-échantillonnage du texte
+
+
+# ---------------------------------------------------------------- Stade « Sous les projecteurs »
+
+def stade_paths(x, z, A):
+    """Stade : trajectoires tassées par les passages répétés (0..1) : une boucle intérieure qui coupe les virages
+    et deux diagonales qui traversent le centre. Peinture seulement (l'adhérence suit toujours mud et tar).
+    Même formule que stTr de docs/index.html."""
+    qx = np.abs(x) - (A.AX - 46)
+    qz = np.abs(z) - (A.AZ - 44)
+    rr = np.hypot(np.maximum(qx, 0), np.maximum(qz, 0)) + np.minimum(np.maximum(qx, qz), 0) - 16
+    d1 = np.abs(rr + 1.5 * np.sin(x * .07) + 1.2 * np.sin(z * .11 + 1))
+    lim = 1 - smooth(48, 58, np.abs(x))
+    da = np.abs(x * .53 - z * .85)
+    db = np.abs(x * .53 + z * .85)
+    return np.maximum(np.exp(-(d1 / 2.4) ** 2), np.maximum(np.exp(-(da / 2) ** 2), np.exp(-(db / 2) ** 2)) * lim)
+
+
+def stade_grass(x, z, A):
+    """Stade : herbe usée (0..1) : grandes plaques à l'intérieur et bande presque continue le long de la piste,
+    coupées par les trajectoires. Même formule que stGr de docs/index.html ; les touffes d'herbe du jeu n'y
+    poussent que là (canal B de <arène>_rt pour Godot)."""
+    sd = A.sdf(x, z)
+    g = np.maximum(smooth(.42, .56, vnoise(x * .06 + 13.3, z * .06 + 5.1)),
+                   smooth(.25, .4, vnoise(x * .11 + 3.7, z * .11 + 9.1)) * np.exp(-((sd + 23) / 3.6) ** 2))
+    return g * (1 - smooth(-20.5, -18, sd)) * (1 - smooth(.3, .7, stade_paths(x, z, A)))
 
 
 # ---------------------------------------------------------------- outils canvas
@@ -447,9 +475,29 @@ class Ground:
             r = lerp(56 + n * 26 + dry * 32, 80 - n2 * 24, mm)
             g = lerp(80 + n * 26 + dry * 16, 59 - n2 * 18, mm)
             b = lerp(30 + n * 10, 38 - n2 * 12, mm)
-        r = lerp(r, 112 - n2 * 20, dirt * .75)
-        g = lerp(g, 88 - n2 * 16, dirt * .75)
-        b = lerp(b, 60 - n2 * 10, dirt * .75)
+        if A.arn == 0:
+            # Stade « Sous les projecteurs » : terre sèche et meuble partout, poussière claire au pied du virage
+            # et sur le haut des bosses, terre tassée et sombre sur les trajectoires des passages répétés, restes
+            # d'herbe pelée loin des murs, boue dans les creux (mêmes zones de boue qu'avant : l'adhérence ne change pas).
+            mm = smooth(.12, .62, m + (n2 - .5) * .05)      # bord de boue net, sans semis de taches sur la terre claire
+            T = stade_paths(wx, wz, A)
+            G = stade_grass(wx, wz, A) * (1 - smooth(.3, .5, m))
+            Wb = A.bank_w(wx, wz)
+            edge = np.exp(-((A.sdf(wx, wz) + Wb + 1.0) / 1.8) ** 2)
+            dust = np.clip(edge * (.75 + (n2 - .5) * .6) + smooth(.25, .8, hg) * .45, 0, 1)
+            r = 122 + n * 14 + dry * 10
+            g = 104 + n * 12 + dry * 8
+            b = 84 + n * 8 + dry * 5
+            r, g, b = lerp(r, 152 + n * 8, dust), lerp(g, 138 + n * 6, dust), lerp(b, 114 + n * 5, dust)
+            pk = T * (.72 + (n2 - .5) * .3)
+            r, g, b = lerp(r, 90 - n2 * 10, pk), lerp(g, 76 - n2 * 8, pk), lerp(b, 62 - n2 * 6, pk)
+            r, g, b = lerp(r, 58 + n * 24 + dry * 14, G * .92), lerp(g, 82 + n * 24 + dry * 8, G * .92), lerp(b, 34 + n * 9, G * .92)
+            r, g, b = lerp(r, 64 - n2 * 12, mm), lerp(g, 50 - n2 * 10, mm), lerp(b, 39 - n2 * 8, mm)
+            self.st_T, self.st_G = T, G
+        else:
+            r = lerp(r, 112 - n2 * 20, dirt * .75)
+            g = lerp(g, 88 - n2 * 16, dirt * .75)
+            b = lerp(b, 60 - n2 * 10, dirt * .75)
         r = lerp(r, 40, wet * .85)
         g = lerp(g, 33, wet * .85)
         b = lerp(b, 27, wet * .85)
@@ -476,6 +524,13 @@ class Ground:
             r, g, b = lerp(r, 118, band), lerp(g, 112, band), lerp(b, 58, band)
             top = smooth(.35, .95, hg) * .32
             r, g, b = lerp(r, 165, top), lerp(g, 145, top), lerp(b, 112, top)
+        elif A.arn == 0:
+            # Virage relevé : vieil enrobé, sillon de gomme sur la ligne extérieure (haut du virage), voile de
+            # terre apportée par les roues au pied.
+            groove = np.exp(-(((u - .74) / .12) ** 2)) * (.7 + (n - .5) * .4)
+            film = (1 - smooth(.03, .2, u)) * (.35 + .5 * smooth(.3, .75, n2 + (dry - .5) * .5))
+            aa = a + 4 - groove * 12
+            ta = (lerp(aa + 2, 124, film), lerp(aa + 1, 108, film), lerp(aa, 88, film))
         else:
             ta = (a + 2, a + 1, a)
         r = np.where(tb > 0, lerp(r, ta[0], tb), r)
@@ -503,6 +558,11 @@ class Ground:
         col = u8(np.stack([r, g, b], -1))
         bv = lerp(lerp(150 + n2 * 90, 90 + n * 80, mm) * (1 - wet * .55), 118 + n2 * 34, tb)
         rv = lerp(lerp(250, 205, mm) * (1 - wet * .8) + wet * 35, 214, tb)
+        if A.arn == 0:
+            # Terre tassée : plus lisse et un peu moins mate ; poussière meuble : grain fin et très mate.
+            bv = lerp(128 + (bv - 128) * .55, bv, tb)          # relief de la terre plus doux (pas des dunes)
+            bv = lerp(bv, 126 + n2 * 22, self.st_T * .7 * (1 - tb))
+            rv = lerp(rv, 196, self.st_T * .6 * (1 - tb))
         if A.A2:
             bv = bv - 60 * rg + 25 * rb
             rv = rv - 25 * rg - 45 * (1 - mm) * (1 - tb)     # rosée : l'herbe brille au soleil rasant
@@ -559,6 +619,8 @@ class Ground:
         r1 = rng.random(N)
         r2 = rng.random(N)
         grass = m < .42
+        if A.arn == 0:   # Stade : brins seulement sur les restes d'herbe, ailleurs mottes et cailloux
+            grass = (stade_grass(px / GS - OX, py / GS - OZ, A) > .45) & (m < .26)
         l_g = 40 + r1 * 60
         l_m = np.where(r1 < .5, 25.0, 95.0)
         s_m = 1 + r2 * 2
@@ -604,8 +666,10 @@ class Ground:
             lw = .22 * GS
             bc, bx0, by0 = rrect_stroke_cov(X + .7 * GS, Y + .7 * GS, W - 1.4 * GS, Hh - 1.4 * GS, max(4, R - .7 * GS), lw, GW, GH)
             bc = bc * clip[by0:by0 + bc.shape[0], bx0:bx0 + bc.shape[1]]
-            blend(gx, bc, bx0, by0, (236, 230, 214), .85)
-            if zi == 0:
+            blend(gx, bc, bx0, by0, (236, 230, 214), .5 if A.arn == 0 else .85)
+            if A.arn == 0 and zi:
+                pass    # Stade : allées de service sans pointillés (peinture effacée)
+            elif zi == 0:
                 tc, tx0, ty0 = text_cov("DESTRUCTION FURY !", int(2.6 * GS), (cx + OX) * GS, (cz + OZ) * GS, GW, GH, max_w=W * .8)
                 tc = tc * self._clipwin(clip, tx0, ty0, tc.shape)
                 blend(gx, tc, tx0, ty0, (255, 106, 19), .78)
@@ -641,10 +705,17 @@ class Ground:
                     P.append(((x - nx * d + OX) * GS, (z - nz * d + OZ) * GS))
                 stroke(gx, [(P, True)], w * GS, col, alpha, dash=(dash[0] * GS, dash[1] * GS) if dash else None)
 
-            line(lambda W: W + .35, (242, 196, 24), .92, .13)
-            line(lambda W: W + .65, (242, 196, 24), .92, .13)
-            line(lambda W: W * .55, (240, 236, 224), .7, .15, (3, 3.5))
-            line(lambda W: 1, (240, 236, 224), .85, .17)
+            if A.arn == 0:
+                # Stade : plus de double ligne jaune de circuit ; une ligne blanche usée au pied du virage (en
+                # tronçons, effacée par endroits) et une autre le long du muret, salie.
+                line(lambda W: W - .5, (222, 186, 60), .62, .2)          # ligne jaune de pied de piste (ovale de vitesse)
+                line(lambda W: W * .52, (226, 220, 204), .4, .14, (3, 6))
+                line(lambda W: 1.1, (226, 220, 204), .5, .17, (9, 1.6))
+            else:
+                line(lambda W: W + .35, (242, 196, 24), .92, .13)
+                line(lambda W: W + .65, (242, 196, 24), .92, .13)
+                line(lambda W: W * .55, (240, 236, 224), .7, .15, (3, 3.5))
+                line(lambda W: 1, (240, 236, 224), .85, .17)
 
         # -- Clairière : cercles et logo
         if A.A2:
@@ -754,11 +825,68 @@ class Ground:
                 stroke(gx, rows, .28 * GS, (52, 38, 24), .55)
                 stroke(bx, rows, .28 * GS, 40, .6)
 
+        # -- Stade : traces de gomme et de pneus (arcs de dérapage), salissures de pare-chocs au pied du muret
+        if A.arn == 0:
+            self.stade_marks(gx, bx)
+
         # -- goudron (tarFn) à 4 px/m, aux centres des pixels
         sh, sw = rough.shape
         y, x = np.mgrid[0:sh, 0:sw].astype(np.float64)
         tar = A.tar_fn((x + .5) / 4 - OX, (y + .5) / 4 - OZ)
         return gx, bx, rough, tar
+
+    def stade_marks(self, gx, bx):
+        """Stade : arcs de dérapage (gomme sur l'enrobé, terre retournée sur la terre), tirés au hasard (graine fixe)
+        surtout sur les trajectoires ; traînées noires de pare-chocs au pied du muret, le long des lignes droites."""
+        A, GS, OX, OZ = self.A, self.GS, self.OX, self.OZ
+        rng = np.random.default_rng(4040)
+        P = lambda x, z: ((x + OX) * GS, (z + OZ) * GS)
+        arcs = []
+        n = 0
+        while len(arcs) < 70 and n < 4000:
+            n += 1
+            x, z = rng.uniform(-A.AX + 4, A.AX - 4), rng.uniform(-A.AZ + 4, A.AZ - 4)
+            sd = float(A.sdf(np.array([x]), np.array([z]))[0])
+            if sd > -2.5:
+                continue
+            T = float(stade_paths(np.array([x]), np.array([z]), A)[0])
+            tb = float(A.bank_band(np.array([x]), np.array([z]))[0])
+            if rng.random() > .25 + .75 * max(T, tb):
+                continue
+            R, a0 = rng.uniform(4, 12), rng.uniform(0, 6.283)
+            a1 = a0 + rng.uniform(.4, 1.1) * (1 if rng.random() < .5 else -1)
+            arcs.append((x, z, R, a0, a1, tb > .5))
+        for x, z, R, a0, a1, tar in arcs:
+            for dr in (0.0, 1.6):
+                t = np.linspace(a0, a1, 30)
+                pts = [P(x + np.cos(v) * (R + dr) - np.cos(a0) * R, z + np.sin(v) * (R + dr) - np.sin(a0) * R) for v in t]
+                stroke(gx, [(pts, False)], .26 * GS, (16, 15, 14) if tar else (70, 56, 42), .3 if tar else .38)
+                if not tar:
+                    stroke(bx, [(pts, False)], .26 * GS, 70, .35)
+        # Ligne de départ en damier usé, en travers de la piste devant la tribune principale (+z).
+        z = A.AZ - 16.4
+        k = 0
+        while z < A.AZ - 1.3:
+            for c in range(3):
+                col = (226, 222, 210) if (k + c) % 2 else (20, 20, 20)
+                stroke(gx, [([P(-1.2 + c * .8, z + .4), P(-.4 + c * .8, z + .4)], False)], .8 * GS, col, .62)
+            z += .8
+            k += 1
+        # Pied du muret : traînées de gomme et de peinture des pare-chocs (lignes droites, 0,5 à 1,5 m du mur).
+        smear = []
+        for _ in range(46):
+            side = rng.integers(4)
+            if side < 2:
+                x0 = rng.uniform(-A.AX + A.AR, A.AX - A.AR)
+                L = rng.uniform(3, 11)
+                z = (A.AZ - rng.uniform(.6, 1.6)) * (1 if side == 0 else -1)
+                smear.append([P(x0, z), P(x0 + L, z + rng.uniform(-.3, .3))])
+            else:
+                z0 = rng.uniform(-A.AZ + A.AR, A.AZ - A.AR)
+                L = rng.uniform(3, 9)
+                x = (A.AX - rng.uniform(.6, 1.6)) * (1 if side == 2 else -1)
+                smear.append([P(x, z0), P(x + rng.uniform(-.3, .3), z0 + L)])
+        stroke(gx, [(p, False) for p in smear], .35 * GS, (12, 12, 12), .45)
 
     # -- City, « Le dernier rayon » : chaussées rapiécées, bordures de pierre, trottoirs, place pavée.
     #    Tout vient du plan (tools/city_plan.py) ; le jeu web charge cette même image (docs/maps).
@@ -1243,9 +1371,25 @@ def main():
         col, bump, rough, tar = g.paint()
         save(col, OUT / (g.A.name + "_c.webp"), "RGB")
         save(bump, OUT / (g.A.name + "_b.webp"), "L")
-        shade = g.forest_shade() if g.A.A2 else np.zeros_like(rough)
+        if g.A.A2:
+            shade = g.forest_shade()
+        elif g.A.arn == 0:
+            # Stade : restes d'herbe pelée (les touffes d'herbe du jeu ne poussent que là, scripts/arena/grass.gd)
+            sh, sw = rough.shape
+            y, x = np.mgrid[0:sh, 0:sw].astype(np.float64)
+            shade = stade_grass((x + .5) / 4 - g.OX, (y + .5) / 4 - g.OZ, g.A) * 255.0
+        else:
+            shade = np.zeros_like(rough)
         rt = np.stack([rough, tar * 255.0, shade], -1)
         save(rt, OUT / (g.A.name + "_rt.webp"), "RGB")
+        if g.A.arn == 0:
+            # Stade : le jeu web charge la même peinture au lieu de la redessiner (docs/maps, avec perte).
+            web = ROOT / "docs" / "maps"
+            u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
+            Image.fromarray(u(col), "RGB").save(web / "stade_sol_c.webp", quality=84, method=6)
+            Image.fromarray(u(bump), "L").save(web / "stade_sol_b.webp", quality=78, method=6)
+            Image.fromarray(u(rough), "L").save(web / "stade_sol_r.webp", quality=80, method=6)
+            print("   docs/maps/stade_sol_{c,b,r}.webp")
         if g.A.A7:
             # City : le jeu web charge la même peinture au lieu de la redessiner (docs/maps, avec perte).
             web = ROOT / "docs" / "maps"

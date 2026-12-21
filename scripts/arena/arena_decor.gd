@@ -43,6 +43,11 @@ var RF := 19.6
 var RD := -10.2
 ## Niveau du sol autour de l'arène : plus bas au Skatepark pour ne pas recouvrir les cuvettes.
 var OY := 0.0
+var D1 := 21.4              # fond et dernier rang de l'étage du bas (= DB et HB sans deuxième étage)
+var H1 := 13.9
+var U0 := 0.0               # Stade : bord et premier rang du deuxième étage
+var HU := 0.0
+var ND := 13                # rangs détaillés (sièges et spectateurs un par un) ; au Stade, les autres sont des bandes de public
 
 var _rings := {}
 ## Zones occupées au sol (parkings, maisons) : [x, z, demi-largeur x, demi-largeur z].
@@ -81,6 +86,8 @@ var _ads_mat: StandardMaterial3D
 var _town_mats: Array[StandardMaterial3D] = []
 var _blimp: Node3D
 var city_decor: CityDecor       # quartier de l'arène City (null ailleurs)
+var stade: StadeDecor           # Stade « Sous les projecteurs » : tunnel, portail, grillage, tableau de score (null ailleurs)
+var _st := false                # Stade : tunnel des stands sous la tribune principale (gradins ouverts au-dessus)
 var _wheel: Node3D              # roue de l'éolienne du Champ de maïs
 var _blimp_mat: StandardMaterial3D
 ## Pièces du toit qui s'effacent en vue aérienne : [matériau, opacité propre, nuanceur opaque].
@@ -136,9 +143,22 @@ func _init(p_arena: Arena) -> void:
 	HB = H0 + (NT - 1) * TR
 	RB = HB + 4.6
 	RF = RB + 1.1
-	RD = -36.0 if kind == Arena.SKATEPARK else -10.2
+	D1 = DB
+	H1 = HB
+	if kind == Arena.STADE:
+		# Deuxième étage : 14 rangs plus raides (39°) en léger surplomb des derniers rangs du bas, toit au-dessus de lui.
+		# NT, TD et TR restent ceux de l'étage du bas ; DB et HB deviennent le fond et le haut de l'étage.
+		U0 = D1 - 2.0
+		HU = H1 + 3.6
+		DB = U0 + StadeDecor.UN * StadeDecor.UD
+		HB = HU + (StadeDecor.UN - 1) * StadeDecor.UR
+		RB = HB + 4.6
+		RF = RB + 1.1
+	RD = -36.0 if kind == Arena.SKATEPARK else (6.0 if kind == Arena.STADE else -10.2)
 	OY = -5.0 if kind == Arena.SKATEPARK else 0.0
 	VT0 = NT / 2 - 2
+	_st = kind == Arena.STADE
+	ND = StadeDecor.NL if _st else NT
 
 
 func _ready() -> void:
@@ -158,8 +178,6 @@ func _ready() -> void:
 		_build_roof()
 	if kind == Arena.DOME:
 		_build_dome()
-	if kind == Arena.STADE:
-		_build_screen()
 	if cn:
 		_build_terraces()
 	else:
@@ -170,6 +188,9 @@ func _ready() -> void:
 	if not city:
 		_build_signs()
 		_build_tires()
+	if _st:
+		stade = StadeDecor.new(self)
+		add_child(stade)
 	if kind == Arena.CLAIRIERE:
 		_build_tower()
 	if pk:
@@ -280,8 +301,10 @@ func set_night(on: bool) -> void:
 			if g:
 				g.set_shader_parameter("size", 15.0)
 		return
+	if stade:
+		stade.set_night(on)
 	for m in _lamp_mats:
-		m.emission_energy_multiplier = 4.0 if on else (0.3 if dawn else 2.0)
+		m.emission_energy_multiplier = 4.0 if (on or _st) else (0.3 if dawn else 2.0)
 	for sp in _halos:
 		sp.visible = not dawn
 	for nd in _dawn_nodes:
@@ -298,8 +321,9 @@ func set_night(on: bool) -> void:
 		city_decor.set_night(on)
 	for g in [_glow_mat, _glow_far]:
 		if g:
-			g.set_shader_parameter("size", 26.0 if on else 13.0)
-			g.set_shader_parameter("night", 1.0 if on else 0.0)
+			# Stade au crépuscule : projecteurs déjà allumés, halo moyen sur un ciel encore bleu.
+			g.set_shader_parameter("size", 26.0 if on else (19.0 if _st else 13.0))
+			g.set_shader_parameter("night", 1.0 if (on or _st) else 0.0)
 
 
 ## Matériaux des halos, qui recalculent le ciel derrière eux : Weather leur donne les photos du ciel.
@@ -403,6 +427,12 @@ func ring(off: float) -> Array:
 			px = x
 			pz = z
 			out.append([x, z, nx, nz, s])
+		if _st and qd == 0:
+			# Stade : deux points de plus sur la ligne droite +z, aux bords du tunnel des stands (tous les anneaux).
+			for xx: float in [StadeDecor.TW, -StadeDecor.TW]:
+				s += absf(px - xx)
+				px = xx
+				out.append([px, pz, 0.0, 1.0, s])
 	if cn:
 		# Variante nocturne : deux points de plus sur la ligne droite est, aux bords de la baie du hangar,
 		# pour pouvoir ouvrir la tribune sur 26 m (mêmes points sur tous les anneaux).
@@ -437,6 +467,11 @@ func _hcut(x: float, z: float) -> bool:
 	return cn and x > 1.0 and absf(z) <= CasseNight.HZ + 0.01
 
 
+## Stade : point de la tribune principale au-dessus du tunnel des stands.
+func _tcut(x: float, z: float) -> bool:
+	return _st and z > 40.0 and absf(x) <= StadeDecor.TW + 0.01
+
+
 ## Dans la Clairière, il n'y a des tribunes que du côté sud (la forêt est au nord).
 func _north_cut(nz: float) -> bool:
 	return kind == Arena.CLAIRIERE and nz > 0.01
@@ -465,6 +500,10 @@ func sweep(segs: Array, mat: Material, u_scale: float, cast := false) -> MeshIns
 				continue
 			# Gradins, murs et rambardes : ouverts sur la baie du hangar ; le toit reste (hauteurs > RB - 3).
 			if cn and maxf(a[1], b[1]) < RB - 3.0 and _hcut(ra[i][0], ra[i][1]) and _hcut(ra[i + 1][0], ra[i + 1][1]):
+				continue
+			# Stade : bandeau, rambarde et trois premiers rangs ouverts au-dessus du tunnel des stands.
+			if _st and minf(a[0], b[0]) >= D0 - 0.01 and minf(a[1], b[1]) >= BANK - 0.05 and minf(a[1], b[1]) < BANK + StadeDecor.CUT \
+					and _tcut(ra[i][0], ra[i][1]) and _tcut(ra[i + 1][0], ra[i + 1][1]):
 				continue
 			var p := base + i
 			var w := p + n
@@ -619,13 +658,15 @@ func _build_stands() -> void:
 	sweep([[[0.75, BANK + 0.015], [D0, BANK + 0.015]]], sm(0x4d473f, 0.95), 4.0)
 	sweep([[[D0, 0.0], [D0, BANK]]], sm(0x5a544c, 0.9), 4.0)
 	var ads := std()
-	ads.albedo_texture = preload("res://assets/textures/ads.png")
+	# Stade : sponsors inventés, usés, fixes (pas de bandeau qui défile).
+	ads.albedo_texture = load("res://assets/textures/stade_band.png") if _st else preload("res://assets/textures/ads.png")
 	ads.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ads.roughness = 0.7
 	ads.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	# Le haut de l'image (v = 0 dans Godot) va en haut du bandeau : texte droit et lisible depuis l'arène.
 	ads.uv1_scale = Vector3(1.0, -1.0, 1.0)
-	_ads_mat = ads
+	if not _st:
+		_ads_mat = ads
 	sweep([[[D0, BANK], [D0, H0]]], ads, (H0 - BANK) * 16.0)
 	# Gradins : marches (assises) et contremarches.
 	var tr: Array = []
@@ -636,8 +677,15 @@ func _build_stands() -> void:
 		tr.append([[dd, h], [dd + TD, h]])
 		if t < NT - 1:
 			rs.append([[dd + TD, h], [dd + TD, h + TR]])
-	sweep(tr, sm(0x323845, 0.85), 4.0, true)
-	sweep(rs, sm(0x3c3935 if cn else 0x5e5852, 0.9), 4.0, true)    # variante nocturne : contremarches moins claires sous la lune
+	if _st:
+		# Stade : le haut des tribunes tombe dans l'ombre (sous le toit, hors des projecteurs) : rangs du haut plus sombres.
+		# Au-delà des rangs détaillés, les contremarches sont les bandes de public de StadeDecor._build_tiers.
+		sweep(tr.slice(0, 5), sm(0x323845, 0.85), 4.0)
+		sweep(tr.slice(5), sm(0x14161c, 0.95), 4.0)
+		sweep(rs.slice(0, ND), sm(0x4a4540, 0.9), 4.0)
+	else:
+		sweep(tr, sm(0x323845, 0.85), 4.0, true)
+		sweep(rs, sm(0x3c3935 if cn else 0x5e5852, 0.9), 4.0, true)    # variante nocturne : contremarches moins claires sous la lune
 	if kind == Arena.CITY:
 		return
 	# Mur du fond.
@@ -721,6 +769,8 @@ static func _in_aisle(zones: Array, s: float, j: Array, pad: float) -> bool:
 func _box(p: Array, dn: float, y: float, sx: float, sy: float, sz: float, hex: int, dt := 0.0) -> void:
 	if _hcut(p[0], p[1]):
 		return
+	if _st and y < BANK + StadeDecor.CUT + 0.6 and StadeDecor.in_tunnel(float(p[0]) + float(p[3]) * dt, float(p[1]) - float(p[2]) * dt):
+		return
 	var nrm := Vector3(p[2], 0.0, p[3])
 	var tg := Vector3(p[3], 0.0, -float(p[2]))
 	var pos := Vector3(p[0], y, p[1]) + nrm * dn + tg * dt
@@ -736,7 +786,7 @@ func _build_stairs() -> void:
 	for a in _aisles:
 		var p := _aisle_pt(r, a)
 		var vom: bool = a[2]
-		for t in NT:
+		for t in ND:
 			if vom and (t == VT0 + 1 or t == VT0 + 2):
 				continue
 			var dn := t * TD
@@ -777,6 +827,12 @@ func _build_rail() -> void:
 		_box(p, 0.0, H0 + 0.5, 0.06, 1.0, 0.06, 0x8d9399)
 
 
+## Stade : éclat des rangs (1 en bas, 0,16 en haut) : le haut des tribunes reste dans l'ombre du toit, hors des
+## projecteurs. 1 ailleurs.
+func _row_shade(t: int) -> float:
+	return lerpf(1.0, 0.16, smoothstep(2.0, 9.0, float(t))) if _st else 1.0
+
+
 ## Sièges en plastique (MultiMesh) : un tous les 55 cm sur chaque gradin, sauf dans les escaliers.
 ## Couleur par bloc (entre deux escaliers) : un bloc sur trois prend la couleur secondaire de l'arène.
 func _build_seats() -> void:
@@ -795,7 +851,7 @@ func _build_seats() -> void:
 	var c1 := srgb(pal[1])
 	var xf: Array[Transform3D] = []
 	var cols: Array[Color] = []
-	for t in NT:
+	for t in ND:
 		var r := ring(D0 + t * TD + 1.02)
 		var h := H0 + t * TR
 		var tot: float = r[r.size() - 1][4]
@@ -810,12 +866,14 @@ func _build_seats() -> void:
 			var p := ring_at(r, s, j)
 			if _north_cut(p[3]):
 				continue
+			if _st and h < BANK + StadeDecor.CUT and StadeDecor.in_tunnel(p[0], p[1]):
+				continue
 			var nrm := Vector3(p[2], 0.0, p[3])
 			xf.append(Transform3D(Basis(Vector3(p[3], 0.0, -float(p[2])), Vector3.UP, nrm), Vector3(p[0], h, p[1])))
 			# Bloc : numéro de la zone suivante (jz), décalé si le siège est après elle.
 			var sec: int = jz[0] + (1 if (not zones.is_empty() and s > float(zones[jz[0]][0])) else 0)
 			var fade := 0.86 + 0.2 * fposmod(sin(k * 12.9898 + t * 78.233) * 43758.5453, 1.0)
-			cols.append((c1 if sec % 3 == 1 else c0) * fade)
+			cols.append((c1 if sec % 3 == 1 else c0) * fade * _row_shade(t))
 	var sm2 := std()
 	sm2.vertex_color_use_as_albedo = true
 	sm2.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -866,7 +924,11 @@ func _build_roof() -> void:
 	roof.roughness = 0.48
 	roof.metallic = 0.6
 	roof.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var cast := true
+	if _st:
+		roof.metallic = 0.1
+		roof.roughness = 0.9
+		roof.albedo_color = Color(0.3, 0.3, 0.33)     # Stade au crépuscule : tôle sombre, les projecteurs ne l'éclairent pas
+	var cast := not _st      # Stade : pas d'ombre du toit sur le virage, les projecteurs éclairent toute la piste
 	var op := 1.0
 	if kind == Arena.SKATEPARK:
 		# Verrière translucide : même tôle texturée, à 42 % d'opacité, sans ombre.
@@ -900,7 +962,7 @@ func _build_roof() -> void:
 	# Poteaux et poutres : ombres portées, pas reçues (comme le jeu web).
 	var beam_m := sm(0x3a3632, 0.6, 0.7, false)
 	var cols := _multimesh(col_mesh, sm(0x3a3632, 0.6, 0.7, false), n, false, false, true)
-	var beams := _multimesh(beam_mesh, beam_m, n * 2, false, false, true)
+	var beams := _multimesh(beam_mesh, beam_m, n * 2, false, false, not _st)
 	_over_sheet(get_child(get_child_count() - 1), beam_m)
 	_roof_add(beam_m)
 	var span := DB + 0.25 - RD - 0.3
@@ -1078,43 +1140,6 @@ static func _sphere_mesh(ws: int, hs: int) -> ArrayMesh:
 	return st.commit()
 
 
-## Repère du Stade : écran géant (12 x 6,75 m) sur deux pylônes d'acier derrière la tribune nord,
-## au-dessus du toit, tourné vers le terrain. Visible de toute l'arène.
-func _build_screen() -> void:
-	var z := -(AZ + DB + 3.2)
-	var steel := sm(0x4a4c50, 0.6, 0.6, false)
-	var lm := BoxMesh.new()
-	lm.size = Vector3(0.7, 22.0, 0.7)
-	for sx in [-3.5, 3.5]:
-		var leg := MeshInstance3D.new()
-		leg.mesh = lm
-		leg.material_override = steel
-		leg.position = Vector3(sx, 11.0, z - 0.6)
-		add_child(leg)
-	var bm := BoxMesh.new()
-	bm.size = Vector3(12.6, 7.3, 0.9)
-	var back := MeshInstance3D.new()
-	back.mesh = bm
-	back.material_override = sm(0x1d1e21, 0.5, 0.6, false)
-	back.position = Vector3(0.0, 23.4, z - 0.2)
-	add_child(back)
-	var jm := std()
-	jm.albedo_texture = preload("res://assets/textures/jumbo_stade.png")
-	jm.emission_enabled = true
-	jm.emission_texture = jm.albedo_texture
-	jm.emission_energy_multiplier = 0.9
-	jm.roughness = 0.5
-	jm.disable_receive_shadows = true
-	var q := QuadMesh.new()
-	q.size = Vector2(12.0, 6.75)
-	var sc := MeshInstance3D.new()
-	sc.mesh = q
-	sc.material_override = jm
-	sc.position = Vector3(0.0, 23.4, z + 0.26)
-	sc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(sc)
-
-
 func _build_dome() -> void:
 	# Murs jusqu'au plafond, talus extérieur, plafond quadrillé et écran géant.
 	sweep([[[DB + 0.5, HB + 1.3], [DB + 0.6, HB + 7.4]]], sm(0x2c2a28, 0.9), 4.0, true)
@@ -1262,7 +1287,7 @@ func _build_crowd() -> void:
 	var spacing := 1.4 if (AS > 1.0 and not hq) else 1.0
 	var ncr := 26000 if AS > 1.0 else 12500
 	var ci := 0
-	for t in NT:
+	for t in ND:
 		var dd := D0 + t * TD + TD * 0.5
 		var h := H0 + t * TR
 		var r := ring(dd)
@@ -1283,11 +1308,11 @@ func _build_crowd() -> void:
 			var yaw := atan2(-float(p[2]), -float(p[3])) + rng.randf_range(-0.3, 0.3)
 			var pos := Vector3(float(p[0]) + rng.randf_range(-0.1, 0.1), h + 0.3 * up + 0.02, float(p[1]) + rng.randf_range(-0.1, 0.1))
 			var b := Basis(Vector3.UP, yaw).scaled_local(Vector3(rng.randf_range(0.9, 1.1), up, 1.0))
-			var tint := srgb(_pick(TINTS))
+			var tint := srgb(_pick(TINTS)) * _row_shade(t)
 			var head := Vector3(pos.x, h + 0.6 * up + 0.14, pos.z)
 			# Personne dans les escaliers ni sur les vomitoires : la place est tirée quand même
 			# (le tirage du reste du décor ne change pas), puis laissée vide.
-			var ais := _in_aisle(zones, here, jz, 0.25)
+			var ais := _in_aisle(zones, here, jz, 0.25) or (_st and h < BANK + StadeDecor.CUT and StadeDecor.in_tunnel(p[0], p[1]))
 			if ci % 23 == 0 and not ais:
 				crowd_points.append(head)
 			ci += 1
@@ -1366,7 +1391,7 @@ func _build_lights() -> void:
 	var CX := AX - AR
 	var CZ := AZ - AR
 	var R := AR + DB + 5.0
-	var k := 1.35 if AS > 1.0 else 1.0
+	var k := 1.35 if AS > 1.0 else (1.45 if _st else 1.0)      # Stade : tours plus hautes que le toit du deuxième étage
 	var pole_m := no_recv(mat(0x5a5a58, 0.6, 0.6, false))
 	var lamp_m := no_recv(emissive_mat(0xffb86a if kind == Arena.PARKING else 0xfff0c8, 2.0))   # Parking : sodium ambré
 	_lamp_mats.append(lamp_m)
@@ -1440,7 +1465,7 @@ func _build_signs() -> void:
 	sg.roughness = 0.6
 	sg.disable_receive_shadows = true
 	for s in [-1.0, 1.0]:
-		if kind == Arena.CLAIRIERE and s > 0.0:
+		if (kind == Arena.CLAIRIERE or _st) and s > 0.0:
 			continue
 		var q := QuadMesh.new()
 		q.size = Vector2(30.0, 3.75)
@@ -1451,7 +1476,7 @@ func _build_signs() -> void:
 		a.rotation.y = PI if s > 0.0 else 0.0
 		a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(a)
-		if kind != Arena.CLAIRIERE:
+		if kind != Arena.CLAIRIERE and not _st:
 			var q2 := QuadMesh.new()
 			q2.size = Vector2(18.0, 2.25)
 			var b := MeshInstance3D.new()

@@ -987,3 +987,38 @@ Claude Code · `claude/loving-meitner-9hygpv` · base `14d5711` (suite de « Sav
 - **[modelisation-vehicule.md](tools/blender/prompts/modelisation-vehicule.md)** : renvoi vers ce cas ; trois rappels ajoutés au module : échelle de chaque photo vérifiée sur une cote officielle, caisse refaite avant les pièces, gros plans contrôlés en Standard et en xHigh.
 - **Tests.** Aucun code ni asset modifié par cette entrée. Noms de fonctions cités vérifiés dans `blend_cars.py`.
 - **État Git.** Demande du propriétaire : PR vers `main` et fusion, avec la reprise de la Savane.
+
+## 21 décembre 2026 — Stade · Refonte « Sous les projecteurs » (jalon 1 : sol, tunnel, périmètre, lumière)
+
+Claude Code · `feat/stade-sous-les-projecteurs` · départ `eeacba6` (`main`) · Godot et Web, Stade seulement
+
+- **Avant.** Stade de plein jour : pelouse et boue, double ligne jaune, deux tremplins de 1,25 m, huit bosses jusqu'à 0,95 m, barrière rouge et blanche, bandeau publicitaire continu, écran géant dans le dos de la grille de départ.
+- **Relief** ([tools/gen_arenas.py](tools/gen_arenas.py), `MOUNDS` / `RAMPS` du web, [scripts/arena/arena_props.gd](scripts/arena/arena_props.gd)) : tremplins et bottes de paille associées retirés, bosses abaissées de moitié, tôle ondulée gardée.
+- **Sol** ([tools/gen_ground.py](tools/gen_ground.py) `stade_paths`, `stade_grass`, `stade_marks`) : terre, trajectoires tassées, poussière claire, sillon de gomme, traces de pare-chocs. Le web charge la même image (`docs/maps/stade_sol_*.webp`) au lieu de la repeindre.
+- **Décor** ([scripts/arena/stade_decor.gd](scripts/arena/stade_decor.gd), bloc `if(ST)` de `docs/index.html`) : tunnel des stands ambré au milieu de la tribune +z (face au départ), portail fermé, ambulance et mécaniciens derrière, grillage sur le muret, bâche, tableau de score, fanions, voile de poussière. La collision du mur reste continue. `_build_screen` supprimé (servait au Stade seul).
+- **Lumière** ([scripts/arena/weather.gd](scripts/arena/weather.gd) `_st`, `setTod`) : réglage Jour = crépuscule, ciel `dusk` (Poly Haven `qwantani_dusk_2_puresky`, CC0, `tools/gen_sky.py`). Aucune lampe à ombre ajoutée ; le toit du Stade ne projette plus d'ombre sur la piste.
+- **Poussière** ([scripts/vehicle/car_fx.gd](scripts/vehicle/car_fx.gd), [scripts/fx/fx.gd](scripts/fx/fx.gd)) : traînée de 0,7 à 1,1 s, bouffée de choc de 0,5 à 0,8 s.
+- **Stade XL** : déjà retiré du jeu avant cette mission (numéro réservé, pas de terrain) ; ses branches de code ne sont pas modifiées.
+- **Bancs** : [tools/regression/stade.gd](tools/regression/stade.gd), [tools/regression/stade_web.py](tools/regression/stade_web.py) (`__derby.sdf` exposé).
+- **Tests faits** (sans GPU, 960 × 540, Low). Départ groupé Godot et Web : aucune voiture au muret ni retournée. Partie Godot : aucune bloquée, aucune sortie, hauteur max 0,20 m. Temps par image, deux paires : Godot 405,8 et 318,5 ms avant, 310,7 et 246,3 après ; Web 350,4 et 385,8 avant, 401,2 et 347,1 après. Les séries précédentes ont été écartées : un Chromium resté ouvert occupait un cœur.
+- **Limites.** High non rendu sous Godot (chargement de plus de 9 min en rendu logiciel, `main` compris).
+
+## 22 décembre 2026 — Stade · Piste large, herbe, sponsors, deuxième étage de tribune (jalon 2)
+
+Claude Code · `feat/stade-sous-les-projecteurs` · suite de `7e3a30d` (jalon 1) · Godot et Web, Stade seulement
+
+- **Demande du propriétaire** : plus d'herbe, sponsors sur les bords, route élargie type NASCAR, tribunes plus hautes et plus raides (allure de stade de 45 000 à 50 000 places), fluidité contrôlée.
+- **Piste** (`bank_w`, `BANK`, `TZ` de [tools/gen_arenas.py](tools/gen_arenas.py) ; `bankW`, `BANK`, `TZ` du web ; `Arena.bank_band`) : anneau d'enrobé de 16 m partout (7,5 à 11 m avant), relevé de 3,4 m (2,6 avant), pente maximale plus douce. Les deux allées d'enrobé intérieures disparaissent (elles touchaient la piste) ; les bosses s'effacent 6 m avant le bord. Ligne jaune de pied de piste, ligne de départ en damier devant le tunnel. **Conséquence sur la conduite** : les coefficients d'adhérence ne changent pas, mais l'enrobé couvre plus de surface qu'avant, au Stade seulement.
+- **Herbe** (`stade_grass`, `stGr`) : grandes plaques et bande le long de la piste, coupées par les trajectoires ; 18 000 touffes en High et xHigh au lieu de 30 000 (chargement plus court).
+- **Sponsors inventés** (`stade_spon.png`, `stade_band.png`, `StadeDecor._build_sponsors`) : panneaux de 4 m sur le muret, bandeau au pied des tribunes et au bord de l'étage. Visuels seulement, à 6 cm du mur.
+- **Tribunes** (`ArenaDecor` `D1`, `H1`, `U0`, `HU`, `ND` ; `StadeDecor._build_tiers`) : 14 rangs de plus à 39° (30° en bas), toit et tours de projecteurs remontés. Seuls les 7 premiers rangs gardent sièges et spectateurs un par un ; les 20 autres sont des bandes de public imprimées (`stade_foule.png`), un maillage et un appel de dessin. Alternative écartée : environ 15 000 spectateurs et 18 000 sièges de plus en instances. Ces rangs ne sautent pas et ne font pas la ola.
+- **Tableau de score** au bord de l'étage, au-dessus du tunnel ; lettres de tribune du jalon 1 retirées (elles recouvraient les sponsors).
+- **Fluidité** (Low, 960 × 540, sans GPU, deux paires, voitures tirées au sort). Godot : 292,8 et 360,8 ms par image avant, 271,2 et 311,2 après ; 476 000 et 737 000 triangles avant, 518 000 et 509 000 après ; mémoire vidéo 121 à 125 Mo avant, 132 à 141 après. Web : 375,4 et 380,0 ms avant, 443,7 et 392,1 après. Web, décor seul (voitures masquées, trois caméras) : 223/187/348 et 166/187/300 ms avant, 182/183/336 et 191/293/322 après ; triangles + 4 % ; appels de dessin 38/51/78 avant, 69/63/100 après.
+- **Essais de jeu (Low).** Départ groupé : aucun contact avec le muret, aucune voiture retournée (Godot et Web). Parties : aucune sortie, hauteur maximale 0,14 m (Godot) et 0,15 m (Web). Aucune IA bloquée ; le joueur du banc reste contre le muret dans une partie de chaque version (il accélère tout droit). Choc au muret, croisement, cockpit et nuit rendus.
+- **Autres arènes.** Dôme, Champ de maïs et Casse auto (Web) : appels de dessin et triangles identiques avant et après sur trois caméras. Stade XL n'est plus dans le jeu ; son code n'est pas modifié.
+- **Essai trompeur à ne pas répéter** : une voiture projetée à 180 m venait du banc Web, qui la téléportait sous la piste relevée. Corrigé (`put` recale la hauteur), non reproduit ensuite.
+- **Web en High** (une mesure de 8 images, sans GPU) : 1885 ms par image avant, 1825 après ; chargement 136,1 s avant, 133,6 après ; captures correctes, aucune erreur de la page.
+- **Limites.** GPU réel, iPhone et Mac Intel non mesurés. High non rendu sous Godot (plus de 9 min de chargement en rendu logiciel, `main` compris). `jumbo_stade.png` n'est plus utilisé.
+- **Point de reprise.** PR brouillon vers `main`, sans fusion. Prochaine action : essai par le propriétaire sur iPhone et Mac (fluidité en High, lisibilité du crépuscule).
+- **Fusion de `main` (`bf1c67d`, PR #142 et #143, dégâts)** : seul conflit dans ce journal, entrées des deux branches gardées.
+- **Fusion de `main` (`0a13b35`, PR #145, Savane)** : seul conflit dans ce journal, entrées des deux branches gardées.

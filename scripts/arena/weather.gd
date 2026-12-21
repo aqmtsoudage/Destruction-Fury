@@ -66,6 +66,8 @@ var _cn := false
 var _ev := false
 ## Parking de nuit : « heure bleue » de fin de service (ciel bleu profond à l'horizon, sodium ambré).
 var _pz := false
+## Stade, « Sous les projecteurs » (réglage Jour) : soleil couché, ciel encore bleu, projecteurs allumés.
+var _st := false
 var kind := "clear"
 var c := 0.0                 # nuages (0 à 1)
 var r := 0.0                 # pluie
@@ -110,6 +112,7 @@ func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky:
 	_cn = night and arena.after_rain
 	_ev = arena.kind == Arena.CITY and not night
 	_pz = night and arena.kind == Arena.PARKING
+	_st = not night and arena.kind == Arena.STADE
 	wet = 0.0
 
 
@@ -250,6 +253,22 @@ func _apply_time_of_day() -> void:
 		expo = 1.1
 		# Ombres longues : la carte d'ombre couvre toute la longueur d'une rue.
 		sun.directional_shadow_max_distance = maxf(sun.directional_shadow_max_distance, 100.0)
+	if _st:
+		# Soirée de derby : le soleil vient de se coucher (lueur à l'ouest dans la photo « dusk »), le ciel éclaire
+		# encore les ombres en bleu ; la lumière principale est celle des quatre tours de projecteurs, haute et
+		# blanche chaude (ombres courtes et nettes des voitures). Brume bleu-violet au loin, appoint ambré du tunnel.
+		_f0 = 85.0
+		_f1 = 400.0
+		_hemi_s = Color.hex(0x6474a8ff)
+		_hemi_g = Color.hex(0x2a221cff)
+		_hemi_i = 0.5
+		sun.light_color = lin(0xfff0dc)
+		_sun_i = 2.15
+		sd = Vector3(-30.0, 95.0, -20.0)
+		fill.light_color = lin(0xffb070)
+		fill.light_energy = 0.2
+		fill_from = Vector3(0.0, 12.0, 70.0)
+		expo = 1.1
 	if _pz:
 		# Heure bleue : lumière du ciel encore bleue et assez forte pour lire les silhouettes, pas de lune
 		# dure ; brume bleu marine qui commence loin (hangars en silhouette) ; rebond chaud des lampadaires.
@@ -273,9 +292,9 @@ func _apply_time_of_day() -> void:
 		env_cube = Backdrop.env_cube(true, 256 if hq else 128)
 	for l in _floods:
 		# Variante nocturne de la Casse auto : seuls les deux projecteurs ouest, à l'opposé du hangar.
-		l.visible = (night and not _cn) or dome or (_cn and l.position.x < 0.0)
+		l.visible = (night and not _cn) or dome or (_cn and l.position.x < 0.0) or _st
 	for b in _beams:
-		b.visible = (night and not _cn and not _pz) or dome
+		b.visible = (night and not _cn and not _pz) or dome or _st
 	if arena.decor:
 		arena.decor.set_night(night)
 	if arena.ground_mat:
@@ -317,6 +336,9 @@ func _apply_weather(fl: float) -> void:
 func _sky_names() -> Array[String]:
 	if night:
 		return ["night", "night_cloudy", "", ""]
+	if _st:
+		# Stade au crépuscule : le ciel couvert ou pluvieux reste un ciel du soir (photo de nuit nuageuse).
+		return ["dusk", "night_cloudy", "night_cloudy", ""]
 	return ["evening" if _ev else "dawn" if dawn() else "clear", "cloudy", "rain", "fog"]
 
 
@@ -389,6 +411,8 @@ func _build_lights() -> void:
 				s.light_energy *= 0.22      # mâts de parking à 18 m, sodium : un fond chaud, pas un stade allumé
 			if _cn:
 				s.light_energy *= 0.28      # éclairage partiel : un fond froid côté ouest, pas un stade allumé
+			if _st:
+				s.light_energy *= 0.55      # crépuscule : la lumière principale (soleil) joue déjà le rôle des projecteurs
 			s.spot_range = 240.0 * as_
 			s.spot_attenuation = 0.41 if as_ > 1.0 else 0.40
 			s.spot_angle = rad_to_deg(0.62)

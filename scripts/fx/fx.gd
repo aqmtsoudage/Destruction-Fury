@@ -145,6 +145,14 @@ func impact(pos: Vector3, I: float) -> void:
 			randf_range(0.25, 0.55), randf_range(0.06, 0.13), -0.04, Color(1.0, randf_range(0.55, 0.85), randf_range(0.15, 0.35), 1.0), 9.8)
 	if I <= 4.0:
 		return
+	# Stade : un choc soulève une bouffée de poussière basse qui retombe vite (0,5 à 0,8 s) : la scène redevient
+	# lisible tout de suite.
+	if arena.kind == Arena.STADE and arena.tar_at(pos.x, pos.z) < 0.5:
+		for i in mini(7, int(I / 2.0)):
+			var a := randf() * TAU
+			var s := randf_range(1.0, 2.6)
+			smoke.emit(Vector3(pos.x + cos(a) * 0.6, gy + 0.3, pos.z + sin(a) * 0.6), Vector3(cos(a) * s, randf_range(0.3, 0.9), sin(a) * s),
+				randf_range(0.5, 0.8), randf_range(0.5, 0.8), 1.6, Color(0.7, 0.62, 0.5, 0.2), 1.2)
 	if _chunk_mesh == null:
 		_chunk_mesh = BoxMesh.new()
 		_chunk_mesh.size = Vector3(0.28, 0.07, 0.2)
