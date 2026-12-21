@@ -199,9 +199,9 @@ func _spawn(type: String, x: float, z: float, ang: float) -> void:
 		_furn[type] = _make_furn(fu)
 	# Un accessoire posé hors de l'arène (Dôme) est ramené contre le mur, comme dans le jeu web.
 	var r: float = fu["r"] if not fu.is_empty() else (0.5 if bale else 0.24)
-	var sd := arena.sdf(x, z)
+	var sd := arena.psdf(x, z)
 	if sd > -r:
-		var nn := arena.sdf_normal(x, z)
+		var nn := arena.psdf_normal(x, z)
 		x -= nn.x * (sd + r)
 		z -= nn.y * (sd + r)
 	var b := Prop.new()
@@ -462,20 +462,9 @@ func _placements() -> Array:
 			L.append_array(mais_extras(true))
 		return L
 	if kind == Arena.CITY:
-		# Potelets le long de la place, bancs et poubelles, deux terrasses de café.
-		for sz in [-1.0, 1.0]:
-			for k in 12:
-				L.append(["bollard", -44.0 + k * 8.0, sz * 31.5, 0.0])
-			for x in [-14.0, 14.0]:
-				L.append(["bench", x, sz * 12.0, 0.0 if sz < 0.0 else PI])
-				L.append(["bin", x + 2.2 * signf(x), sz * 12.0, 0.0])
-			L.append(["bench", 0.0, sz * 18.0, 0.0 if sz < 0.0 else PI])
-			L.append(["bin", 2.2, sz * 18.0, 0.0])
-			for tx in [35.5, 40.5]:
-				for tz in [24.0, 28.0]:
-					L.append(["table", sz * tx, sz * tz, 0.0])
-					L.append(["chair", sz * tx + 0.8, sz * tz, -PI * 0.5])
-					L.append(["chair", sz * tx - 0.8, sz * tz, PI * 0.5])
+		# Mobilier du quartier : liste générée par tools/gen_city.py (la même sur le Web).
+		for e: Array in CityData.PROPS:
+			L.append([e[0], e[1], e[2], e[3]])
 		return L
 	# Bottes de chaque côté des tremplins (toutes les arènes).
 	for r in ramps:
