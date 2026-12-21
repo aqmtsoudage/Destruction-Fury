@@ -252,6 +252,186 @@ Codex · `fix/raccords-baies` · base `9c65317` après les PR 112 et 111. Porté
 - [Comparatif des 24 vues](guides/audit-corrections/raccords-baies.jpg). Réemploi des témoins PR 112, nouvelles captures sur le même banc `ids=ht,cy,jp shocks=tonneau q=0` puis `q=3 oneframe=1` dans les deux qualités, Godot 4.8 Compatibility llvmpipe 960×600 et Chromium 131 SwiftShader 576×360 Three.js r128, 30 modèles chargés. Douze nouvelles poses réussies sans erreur de script. Graphismes de stade modifiés par la PR 111, météo variable. Même indicateur RVB et zones fixes que la PR 112. Sur cy, Godot Low 21,2→18,8 %, xHigh 5,8→2,4 %, web Low 12,4→5,5 %, xHigh 1,3→0,6 %. Sur jp, web 22,6→0 % et 10→0 %, Godot reste à 0 %. Témoin ht stable à 0 %. Le seuil inclut les reflets. Une zone claire subsiste à droite sur cy, surtout en Low. Isoler la coque et les garnitures par matériau avant toute reprise du maillage.
 - Banc temporaire huit véhicules du point 6 (PR 112), 14 impacts puis tonneau par voiture, Low Godot 480×300, cinq images de chauffe puis vingt chronométrées. Avant/après 2,51/2,43 i/s sous charge puis 2,60/2,64 i/s en séquence. Variations de sens opposé, aucune conclusion de gain. Ni mesure GPU physique ni Safari ou Godot Mobile. Contrôles ciblés du tonneau, pas de nouvelle campagne des autres chocs déjà validés.
 
+## 19 décembre 2026 — Classics · Golf I GTI, calage provisoire
+
+Codex sur `feat/classics-golf-1979`, départ `050f853`, après la préparation documentaire `2527d05` (PR 114). Brouillon, log.md seul. Aucun changement de comportement Web ou Godot. Cible européenne Type 17 trois portes, conduite à gauche, rouge Mars, petits feux, début 1979. Aucune géométrie reprise.
+
+Sources consultées le 19 décembre. [FIA 5731](https://historicdb.fia.com/car/volkswagen-golf-gti-typ-17-0), [PDF](https://historicdb.fia.com/sites/default/files/car_attachment/1601039101/homologation_form_number_5731_group_1.pdf), [fiche Volkswagen](https://www.volkswagen-newsroom.com/en/vehicle-data-golf-1-gti-profile-19499) et [chronologie Volkswagen](https://www.volkswagen-newsroom.com/en/golf-1-gti-19761983-19498). Les deux photos retenues sont les trois-quarts avant et arrière de la même voiture WOB-V 378, p. 31, évolution de série 05/01 E applicable au 1er janvier 1979. Dossier Volkswagen AG publié par la FIA, photographe non indiqué, aucune licence libre identifiée. Consultation uniquement pour les volumes et raccords. Pas de mesure métrique sur photo. Les options de compétition sont exclues.
+
+| Repère | Valeur retenue | Justification et limites |
+|---|---|---|
+| Longueur, empattement, porte-à-faux AV / AR | 3 815, 2 400, 760 / 655 mm | VW dès 1978 et FIA p. 1 et 31. Somme exacte. La p. 31 donne 3 635 sans pare-chocs, acier et PVC de 6 et 6,5 kg. Écarter les anciennes longueurs de 3 710 (p. 1) et 3 725 (VW). |
+| Largeur et hauteur | 1 630 × 1 395 mm | VW, largeur FIA p. 1 et hauteur compatible avec 1 390 ± 15 p. 8 |
+| Voies AV / AR et garde au sol | 1 404 / 1 372 et 105 ± 15 mm | FIA p. 8 art. 110–112, garde de contrôle des voies. Valeur routière en charge non confirmée. |
+| Roues | acier 5½ × 13 pouces, 175/70 HR 13 | FIA p. 8 art. 124–127 et VW. Diamètre théorique 575,2 mm, rayon chargé non confirmé. |
+| Masse | 810 kg | FIA p. 8 art. 116, masse exacte après évolution non confirmée |
+| Mécanique | quatre cylindres 1 588 cm³, 81 kW, injection, moteur avant transversal, traction, boîte manuelle 4 | FIA p. 1, 2, 5 art. 93 et VW. La chronologie place la boîte 5 de série en 1980, les grands feux en 1981 et la série spéciale à quatre phares en 1983. |
+
+[Dimensions](https://www.dimensions.com/sitemap.xml) ne liste que les Golf VIII. Les aperçus commerciaux Vector Templates au 1/25 restent hors Git, sans achat ni accès au SVG. Aucun relevé du filigrane. [17647](https://www.vector-templates.com/templates/show/volkswagen_golf_i_gti/17647/) porte la mention GTi 1979 mais montre deux profils, face et arrière, 3 705 × 1 610 × 1 395 mm. [21950](https://www.vector-templates.com/templates/show/volkswagen_golf_mk_1/21950/) montre une Mk1 générique de 3 705 mm avec dessus. [20433](https://www.vector-templates.com/templates/show/volkswagen_golf_gti_mark_1_typ_17/20433/) est datée 1975 sur le dessin. Aucun quatre-vues homogène confirmé pour la phase.
+
+Calage manuel provisoire sur aperçus 1 010 × 714, coordonnées en pixels depuis le coin supérieur gauche. Origine du modèle au milieu de la longueur, nez +x, gauche +y, sol z = 0. À 400 px/m, cadres 2 400 × 1 000 pour 1 et 4, 1 040 × 720 pour 2 et 3. Conserver les sources et les deux calages indépendamment de la coque.
+
+| Vue | Repères et transformation | Mesures à effectuer |
+|---|---|---|
+| 1 profil droit 17647 | Abscisses 98, 178, 512, 607 vers −1 907,5, −1 252,5, +1 147,5, +1 907,5 mm par segments. Sol 261, toit 74. | Ceinture, montant C, arches et baies. À l’échelle des axes, longueur lue 3 657,5 mm, soit 47,5 de moins que la légende. Contrôler les extrémités sur une meilleure source. |
+| 2 face 17647 | Centre 833, largeur estimée 227 px, sol 261 et toit 74 | Ailes, calandre, logements, spoiler et voie. Vérifier les pare-chocs sur la p. 31. |
+| 3 arrière 17647 | Même largeur provisoire, sol 590 et toit 403 | Lunette, hayon, petits feux, voie arrière et raccord du pare-chocs. |
+| 4 dessus 21950 | Rotation 180°, abscisses 632, 551, 223, 128 vers les mêmes x que le profil, axe transversal ligne 496, largeur estimée 221 px | Orientation des baies et du pavillon seulement. Contours GTI, rétros et extrémités non confirmés. |
+
+À l’échelle de l’empattement seul, les porte-à-faux AV / AR sont trop courts d’environ 77 / 80 mm au profil et 65 / 62 mm au-dessus. Après mise à largeur, les pneus sont espacés de 194 px de centre à centre sur les deux vues frontales, soit environ 1 393 mm (−11 à l’avant, +21 à l’arrière). Conserver les voies FIA et isoler les pneus du contrôle de largeur de caisse. Ces écarts concernent les dessins avant modélisation.
+
+La résolution native vaut 7,19 mm/px au profil et 7,32 au-dessus. Un demi-pixel représente déjà plus de 3,5 mm. Les aperçus filigranés servent au calage uniquement. Impossible d’en déduire une référence indépendante fiable pour les courbes à 2 mm. Pas de masque validé, de PLC, d’IoU, de CHECKW, d’export ou de test en jeu. Prochaine action commune aux deux moteurs, obtenir une planche GTI trois portes à petits feux avec dessus et pare-chocs 3 815 mm, exploitable sous licence, idéalement vectorielle.
+
+Test Linux Cloud sur le témoin `rv` avec `tools/blender/blend_cars.py`, RX=256 SPP=1 VIEWS=q. Après erreur de texture absente dans tools/blender/tex, DF_TEX dirigé vers docs/tex. PNG 256 × 144 de 117 435 octets sous Blender 4.3.2 puis 117 504 sous 4.5.18 LTS (4b433dc91dcc, archive Linux vérifiée par SHA-256). Avec cette dernière version, ORTHO=1 PPM=400 SPP=1 et CAM_cam1 à CAM_cam4 du guide de recouvrement, quatre PNG du témoin aux tailles prévues, respectivement 1 784 495, 726 284, 717 532 et 2 204 466 octets. Aucun essai Mac.
+
+## 19 décembre 2026 — Classics · La Gouaille (g1), coque grise
+
+Codex, `feat/classics-golf-1979`, départ `13ad910`, [PR 117](https://github.com/aqmtsoudage/Destruction-Fury/pull/117) en brouillon. Suite au calage ci-dessus, le propriétaire autorise une construction provisoire sans quatre-vues exact. La Golf I GTI Type 17 européenne trois portes de janvier 1979 existe désormais dans le générateur seulement. Aucun changement Godot ou Web, de catégorie ou de mode de jeu.
+
+Dans `tools/blender/blend_cars.py`, ajout des entrées g1 de GAME (essieux et pneus), RK (rapport visuel provisoire), EXH (sortie simple), SPEC0 (sections inédites, proportions et arches) et de g1_x (vitrages et joints projetés, capot et hayon délimités, bandeaux, rétros, calandre à deux phares, petits feux, pare-chocs et lèvre). Le premier profil montrait un spoiler et un échappement sans raccord visible. Ajout du raccord au silencieux et d’une lèvre relevée aux extrémités. Correction des moulures qui plongeaient dans les passages de roue, du joint arrière asymétrique et des clignotants coplanaires.
+
+| Cote VW ou FIA en mm | Cible | Maillage Blender évalué | Écart |
+|---|---:|---:|---:|
+| Longueur, clignotants de pare-chocs compris | 3 815 | 3 815 | 0 |
+| Coque hors pare-chocs | 3 635 | 3 635 | 0 |
+| Largeur avec élargisseurs hors rétros | 1 630 | 1 630,07 | +0,07 |
+| Hauteur au sol | 1 395 | 1 394,85 | −0,15 |
+| Empattement | 2 400 | 2 400 | 0 |
+| Porte-à-faux AV / AR | 760 / 655 | 760 / 655 | 0 / 0 |
+| Voies AV / AR | 1 404 / 1 372 | 1 404 / 1 372 | 0 / 0 |
+
+Mesures des sommets et centres des enveloppes des pneus, sans facteur de jeu. Contrôle du paramétrage uniquement. Sur cam1 à 400 px/m, l’enveloppe alpha mesure 1 526 × 558 px, soit 3 815 × 1 395 mm à la résolution de l’image.
+
+**Estimations** d’après le dessin provisoire et les photos FIA p. 31 du jalon précédent. Profil du pavillon, inclinaison des baies, montant C, galbes, arcs et détails. Les phares de diamètre 174 mm à z = 666 mm et les blocs arrière de 319 × 157 mm sont des choix de construction. Jantes génériques, dessous incomplet, garde au sol de contrôle non validée. Les ouvrants restent des contours sur coque, sans validation des détachements.
+
+**Contrôles Linux Cloud Blender 4.5.18** sur g1 seul avec DF_TEX dirigé vers docs/tex et sorties hors Git. ORTHO=1 PPM=400 SPP=1 VIEWS=cam1,cam2,cam3,cam4, caméras du guide, quatre PNG vérifiés. VIEWS=q,rq RX=1200 SPP=6, deux PNG 1 200 × 675 débruités, gris mat appliqué dans le lanceur local. ZEBRA=1 ONLY=body en face et trois-quarts à 512 px, contrôle préliminaire peu lisible aux raccords de baies. EXPORT=1 CHECKW=1 donne WHEELCLASH g1 0 sur la coque et les quatre moulures. Le pas intérieur des deux baies en Standard passe de 22 à 40 mm pour réduire le coût, de 29 817 à 22 743 triangles, 317 352 octets pour le binaire brut final. Aucun paquet installé. AST Python identique à main 050f853 après retrait des seuls ajouts g1. Diff limité au générateur et au journal.
+
+**Non validés** sur chacune des quatre vues, IoU cible 98,5 % et médiane des courbes cible 2 mm. Zéro courbe de référence mesurée, aucune statistique déduite des seules cotes. La résolution et la phase des dessins ne permettent pas cette conclusion. Ni peinture finale ni essais en jeu. Prochain geste proposé lors de la reprise, affiner le raccord des baies au montant C sur une référence de phase plus précise.
+
+## 19 décembre 2026 — g1 · affleurement de la lunette et logements des phares
+
+Codex, PR 117 en brouillon, `feat/classics-golf-1979`, départ `9b51d12`. Dans `tools/blender/blend_cars.py`, g1_x plaquait deux grilles indépendantes au-dessus de la tôle. Le verre dépassait verticalement de 12 mm et le fond de joint de 7 mm. La fonction locale au modèle g1_rear_glass découpe désormais une copie des triangles du hayon suivant les mêmes contours. Les décalages verticaux de 1,6 et 0,8 mm évitent les faces confondues. Écarts contrôlés par rayons verticaux aux sommets, dispersion inférieure à 0,002 mm. Empreintes des coordonnées inchangées pour body, quarter et quarter.001. Le galbe transversal de la tôle laisse une portion du verre visible de profil.
+
+Photo avant FIA 5731 p. 31, deux optiques au sein de la grille. La perspective ne fixe pas leur profondeur. Les lentilles restent à x = 1 858 mm, 17 mm devant les barrettes. Le dos des bagues passait entre les barrettes à 2,3 mm du fond. Dans g1_x, prolongement vers l’intérieur de x = 1 832,8 à 1 823,2 mm, soit 7,3 mm de recouvrement nominal avec le fond. Diamètre et profondeur de série non validés.
+
+Blender Linux 4.5.18, avant/après gris à cadrage constant, profil cam1 à 400 px/m et rq à 1 200 × 675, 6 échantillons. EXPORT=1 CHECKW=1 sur g1 seul, WHEELCLASH 0 sur 5 objets, 21 621 triangles Standard et 305 056 octets bruts. Pas de modification des jeux, de paquet, de validation XQ ou de mesure de fidélité supplémentaire. Les quatre IoU et toutes les statistiques de courbes restent non validés.
+
+## 19 décembre 2026 — g1 · étude rouge Mars séparée
+
+Codex sur `feat/classics-golf-1979`, départ `745e1b4`, PR 117 en brouillon. Dans `tools/blender/blend_cars.py`, g1_mars et g1_x activent uniquement en rendu Blender avec `G1_MARS=1` un rouge uni estimé (RVB linéaire 0,36 / 0,011 / 0,003, métal 0, vernis 0,44), grain du plastique, vitrages teintés réfléchissants et textures existantes des optiques. Gris conservé par défaut. Aucune écriture dans les jeux.
+
+Cycles CPU 4.5.18, gris et rouge, même lumière et mêmes caméras. Sept PNG par version, q/s/rq à 1 200 × 675, SPP=6, et cam1–4 à 400 px/m, SPP=1. Les quatre canaux alpha comparés entre variantes sont identiques. Les planches de lunette, de face et de finitions, les orthos et les originaux sont hors Git. Les statistiques par rapport au plan restent non validées. La teinte n’est pas calibrée sur échantillon, le reflet du studio masque une partie de la lunette de dos, les vitrages ne montrent pas encore l’habitacle et les roues restent provisoires.
+
+Contrôle Standard local, avec puis sans G1_MARS, 21 621 triangles et WHEELCLASH 0. Métadonnées identiques. Les binaires bruts diffèrent uniquement dans le groupe casque du conducteur. Après tri, mêmes positions, normales, occlusion et triangles. Aucun paquet livré, aucun test Web, Godot, XQ ni Mac. Prochain geste proposé, contrôler la transparence à la jonction des vitres et de la tôle avant de travailler l’intérieur.
+
+## 19 décembre 2026 — g1 · suppression des deux bosses de tôle en bas de lunette
+
+Codex, PR 117, départ `ba7b9e1` sur `feat/classics-golf-1979`. Les deux annotations du propriétaire précisent le défaut restant après la première correction du vitrage. Au pied de chaque montant C, la transition entre les sections de toit et d’extrémité de caisse créait une remontée locale. Dans `tools/blender/blend_cars.py`, SPEC0 branche g1_hayon sur hullfix pour g1 seul. Cinq rangées par côté au-dessus de la ceinture sont recalées entre x = −1 766 et −1 346 mm, par symétrie, en conservant la ligne médiane du hayon. Le contour de lunette se reprojette sur cette tôle. Aucune modification du générateur commun ni des matériaux.
+
+**Diagnostic de forme** par interpolation de sections du maillage Standard arrondies au millimètre, à 690 mm de l’axe. De l’avant vers l’arrière, pour x ≈ −1 432, −1 497, −1 547, −1 576, −1 604 et −1 668 mm, z valait environ 981, 959, 979, 983, 975 et 932 mm. Il descend désormais de 987 à 974, 965, 959, 951 puis 925 mm. La remontée locale d’environ 24 mm a disparu. Ces chiffres décrivent le modèle, sans valeur de mesure de la voiture réelle. Coordonnées des deux custodes vérifiées identiques par empreintes. Cotes hors tout conservées.
+
+**Blender 4.5.18 Linux**, profil cam1 et trois-quarts arrière rq gris avant/après, même caméra et lumière. EXPORT=1 CHECKW=1 sur g1, puis XQ=1 dans un dossier séparé. WHEELCLASH 0 dans les deux cas, cinq objets contrôlés. Standard 21 551 triangles et 303 996 octets bruts, XQ 117 689 triangles et 1 275 944 octets bruts. Aucun changement dans les jeux. Fidélité métrique au plan et performances en jeu non validées.
+
+## 19 décembre 2026 — g1 · médaillons et inscriptions GTI
+
+Codex sur `feat/classics-golf-1979`, départ `189d59c`, PR 117 en brouillon. À la demande du propriétaire, exception au choix initial sans texte pour cette Golf. Dans `tools/blender/blend_cars.py`, g1_badges et g1_x ajoutent un losange au-dessus de deux ailes dans un cercle argenté, avec les lettres GTI en relief tracées à la main. Aucun fichier de police, logo importé ou texture ajoutée. Les centres, hauteurs et diamètres sont des choix visuels, sans validation métrique sur photo. Gauche et droite du tableau sont celles de l’observateur. Repère du script en mm.
+
+| Élément | Centre y / z | Dimensions |
+|---|---:|---:|
+| Médaillon avant | 0 / 666 | Ø 144 mm |
+| GTI avant à droite | +326 / 666 | lettres 114,8 × 52 mm |
+| Médaillon arrière à gauche | +494 / 837 | Ø 68 mm en projection |
+| GTI arrière à droite | −494 / 837 | lettres 86,1 × 39 mm |
+
+À l’arrière, le premier essai voyait disparaître une partie du support sous la tôle. Le relief est désormais posé sur un plan tangent sous le pli du hayon. Huit objets par face vérifiés avec parent grille devant et body derrière dans Blender. Les groupes d’export sont grille à l’avant et static à l’arrière. La sélection du support par contact dans les deux moteurs et le détachement du hayon restent à tester après intégration.
+
+Blender 4.5.18 Linux, EXPORT=1 CHECKW=1 sur g1, puis XQ=1 séparé. WHEELCLASH 0 pour les deux, 5 objets contrôlés. Standard 23 015 triangles et 329 100 octets bruts, XQ 120 017 triangles et 1 314 152 octets bruts, 36 groupes chacun. Surcoût des insignes de 1 464 et 2 328 triangles respectivement. AST du générateur identique à main dacc5d2 après exclusion des seules entrées et fonctions g1. Diff de branche limité au journal et au générateur. Aucune intégration ni fusion.
+
+Sept vues de contrôle produites en gris et en rouge, cam1–4 et q/s/rq. Gros plans avant/arrière vérifiés, inscriptions lisibles. Les quatre IoU et statistiques des courbes restent non validés. Reprise proposée, contrôler en jeu le rattachement des insignes lors de l’ouverture et du détachement, une fois le modèle intégré.
+
+## 19 décembre 2026 — g1 · reprise des faces de la GTI sur photos dans l’axe
+
+Codex sur `feat/classics-golf-1979`, départ `db05199`, [PR 117](https://github.com/aqmtsoudage/Destruction-Fury/pull/117). Le propriétaire a demandé de reprendre les deux faces et de présenter une planche dans la composition de La Frondeuse.
+
+[Galerie Benzin](https://benzin.fr/en/auctions/show/golf-gti-1600-46k-kms-1979-645e173bd115c), [photo 4 de face](https://benzin.fra1.digitaloceanspaces.com/lead/original/img_645e0ce5f415b.jpg), [photo 11 de dos](https://benzin.fra1.digitaloceanspaces.com/lead/original/img_645e0cf80f426.jpg). Deux photos de la même GTI 1600 de 1979 selon l'annonce, première immatriculation en janvier 1980. Photos publiées par Benzin, auteur individuel et licence libre non indiqués. Images entières conservées hors dépôt avec le crédit visible. Le véhicule photographié a des trains roulants modifiés et des répétiteurs d’aile supprimés. Les photos montrent un léger roulis et de la perspective. La disposition des deux projecteurs ronds, de la calandre, des petits feux et des pare-chocs concorde avec la [p. 31 FIA](https://historicdb.fia.com/sites/default/files/car_attachment/1601039101/homologation_form_number_5731_group_1.pdf) utilisée pour la phase. Les cotes du premier jalon restent la référence dimensionnelle.
+
+| Repère, rapport à la largeur du pare-chocs de la même vue | Relevé photo approximatif | Modèle précédent | Modèle repris |
+|---|---:|---:|---:|
+| Face, entraxe des projecteurs | 753 / 983 px, 0,766 | 0,699 | 0,761 |
+| Face, diamètre visible d'un projecteur | 121 / 983 px, 0,123 | 0,108 | 0,119 |
+| Dos, distance entre bords extérieurs des deux blocs | 882 / 944 px, 0,934 | 0,882 | 0,955 |
+
+Les rapports sont des indices de composition, sensibles à la perspective et à la définition du bord. Les valeurs du modèle sont nominales, arrondies. Les quatre IoU et toutes les mesures de courbes restent non validés. Aucune valeur millimétrique n’est déduite des photos.
+
+Dans `tools/blender/blend_cars.py`, g1_faces, g1_bumper et g1_tail_lens relèvent les faces sur ces observations. Calandre élargie, projecteurs de 192 mm écartés à ±613 mm et filet continu à coins arrondis. Bandeaux noirs sur pare-chocs enveloppants à moulures, lèvre basse, clignotants, plaque avant, petits feux arrière déportés vers les ailes, serrure, joint de panneau arrière et plaque arrière. g1_hayon remet en peinture les faces centrales qui donnaient une tache sombre au-dessus du pare-chocs. g1_badges recentre le GTI avant et remonte les deux insignes arrière. rim_g1 ajoute les jantes acier à dix ajours, 13 pouces, via la branche de sélection dédiée dans wheel. g1_studio_glass et g1_wiper ouvrent les deux baies pour le studio de rendu. Verre teinté sur la tôle corrigée, joints en anneau, deux essuie-glaces à l’avant, un à l’arrière, dégivrage, appuie-têtes et rétroviseur intérieur. Les vitrages de studio et leurs découpes restent hors du chemin d’export. La scène de studio retire le pilote du cadre. La fidélité de la teinte rouge et les détails de l’habitacle restent estimés.
+
+Planches et images sources hors Git. Les quatre caméras orthographiques habituelles cadrent les contrôles du modèle. La planche utilise deux caméras axiales à 720 px/m et les trois-quarts q/rq sous le même éclairage en gris et rouge. Aucun changement de catalogue ni de mode de jeu. Aucun test de jeu.
+
+Contrôles `EXPORT=1 CHECKW=1` et `EXPORT=1 XQ=1 CHECKW=1` sous Blender 4.5.18, dossiers séparés. Standard 23 427 triangles, 350 800 octets bruts. XQ 116 645 triangles, 1 307 768 octets bruts. 38 groupes dans les deux cas, WHEELCLASH 0 pour chacun sur coque et quatre moulures. Aucun paquet installé. Vérification du générateur par AST après retrait des fonctions et entrées propres à g1, incluant la branche de sélection de sa jante.
+
+Les enveloppes alpha avant/après des vues cam2 et cam3 occupent les mêmes boîtes de cadrage 722 × 558 px à 400 px/m. Échantillon de contrôle de l'encombrement uniquement, sans score d’intersection. L'assemblage conserve les 3 815 mm, la largeur hors rétroviseurs de 1 630,07 mm et la hauteur de 1 394,85 mm du jalon coque.
+
+## 20 décembre 2026 — g1 · comparaison sur les deux profils et les deux faces
+
+Départ `60a5aed` sur `feat/classics-golf-1979`. Relevé manuel sur la planche noir et blanc « Volkswagen Golf I GTi 1979 » fournie par le propriétaire dans la conversation (1 127 × 1 280 affichés, auteur et conditions non précisés). Aucun fichier SVG source disponible. Les deux photos Benzin du jalon précédent servent au contrôle visuel des feux, de la calandre et des vitrages. Aucun millimètre déduit de leur perspective. Dessus absent de la pièce jointe, contrôle secondaire sur l'aperçu Mk1 standard 21950 déjà référencé.
+
+Le dessin noir et blanc donne une longueur de 1 006 px pour 661 à 662 px d’empattement, soit environ 3 650 mm portés à l'échelle de 2 400 mm. Les pare-chocs affleurent la coque sur ce dessin. Conservation des 3 815 mm et des pare-chocs enveloppants de l’évolution FIA 5731. Pavillon resserré, pare-brise redressé, raccord du hayon, baies et rétroviseurs repris. Pose des insignes arrière sur la surface, feux abaissés de 36 mm, clignotants arrière moins larges, joncs de calandre et bandes de flanc ajustés. Ces choix de forme restent des estimations.
+
+Blender 4.5.18 Linux, `ORTHO=1 PPM=400 SPP=1`, alpha > 127, intersection divisée par union, contours pleins sans antenne, rétros et échappement inclus. Caméras du guide avec profil gauche en miroir de caméra (y = 300) et dessus strictement vertical (0, 0, 10) pour éliminer le décalage d’environ 20 px observé en visée quasi verticale. Mêmes masques pour toutes les passes. Brut à échelle uniforme par empattement ou largeur nominale du dessin (1 610 mm retenus par analogie avec 17647). Recalé par essieux et porte-à-faux 655 / 760 mm en longueur, 1 630 mm en largeur et 1 395 mm en hauteur. Faces centrées sur l’axe, alignées au sol. Les voies de série du modèle restent inchangées.
+
+
+| Vue | Brut 60a5aed | Brut actuel | Recalé 60a5aed | Recalé actuel |
+|---|---:|---:|---:|---:|
+| Droit | 94,74 % | 94,48 % | 93,66 % | 95,08 % |
+| Gauche | 94,39 % | 93,98 % | 93,76 % | 95,02 % |
+| Face | 89,21 % | 90,40 % | 93,82 % | 96,59 % |
+| Arrière | 87,64 % | 88,58 % | 91,38 % | 94,04 % |
+| Dessus générique | 91,62 % | 91,65 % | 95,53 % | 95,48 % |
+
+Les deux profils bruts et le dessus recalé reculent légèrement. Le dessus utilise une autre version et les coins de pare-chocs et les rétros divergent. La pente du hayon, le bas des jupes et l’échappement restent les principaux écarts sur le dessin fourni. La vue arrière orthographique inclut également le spoiler avant visible sous le plancher. Impossible de valider 98,5 % par vue ou une médiane à 2 mm sur ce relevé manuel (environ 3,6 mm par pixel sur les profils avant recalage, plus de 7 mm sur le dessus). Aucune courbe intérieure certifiée.
+
+Contrôles du générateur sur g1 uniquement. Standard 23 431 triangles et 351 068 octets, xHigh 117 281 triangles et 1 313 380 octets, bruts. 38 groupes et WHEELCLASH 0 sur cinq objets pour chaque qualité. Pas de paquet, de modification des autres modèles ou d’essai en jeu. Rendus et masques hors Git.
+
+## 20 décembre 2026 — g1 · baies, montants et élargisseurs
+
+Départ `fdc49c0`. Sur la base du dessin noir et blanc fourni et des vues Benzin déjà documentées, reprise des sections de tôle du montant A, de la traverse et du pied de pare-brise. Le verre suit les triangles de la baie sur les deux exports. Reprise des angles de la lunette, du montant de déflecteur, des essuie-glaces, du galbe du capot et du haut du hayon. Ajustement des rétroviseurs et de la lèvre avant. Quatre élargisseurs en plastique noir de section radiale estimée à 67 mm au lieu de 47 mm, avec chanfrein et retour progressif. Les ailes sont rentrées pour conserver la largeur nominale. En Standard, largeur hors rétros mesurée aux arches de 1 629,09 mm. En xHigh, correction du pied pour éviter que le moulage suive le repli intérieur de l’aile subdivisée.
+
+Même protocole à 400 px/m et mêmes contours manuels que le jalon précédent. Mesures de silhouette indicatives, sans certification de la phase. Les quatre vues GTI viennent de la pièce jointe. Dessus provisoire sur Mk1 standard 21950.
+
+| Vue | Brut fdc49c0 | Brut actuel | Recalé fdc49c0 | Recalé actuel |
+|---|---:|---:|---:|---:|
+| Droit | 94,48 % | 93,15 % | 95,08 % | 96,02 % |
+| Gauche | 93,98 % | 92,68 % | 95,02 % | 95,82 % |
+| Face | 90,40 % | 91,44 % | 96,59 % | 97,59 % |
+| Arrière | 88,58 % | 89,75 % | 94,04 % | 95,24 % |
+| Dessus générique | 91,65 % | 92,07 % | 95,48 % | 95,97 % |
+
+Les cinq vues recalées progressent. Les deux profils bruts reculent de 1,33 et 1,31 point. Le dessin donne environ 3 650 mm par empattement contre 3 815 mm pare-chocs inclus pour la phase FIA. Le dessus utilise une autre version et les coins de pare-chocs et les rétros divergent. La pente du hayon, le bas des jupes et l’échappement restent les principaux écarts sur le dessin fourni. La vue arrière orthographique inclut également le spoiler avant visible sous le plancher. Impossible de valider 98,5 % par vue ou une médiane à 2 mm sur ce relevé manuel (environ 3,6 mm par pixel sur les profils avant recalage, plus de 7 mm sur le dessus). Aucune courbe intérieure certifiée.
+
+Contrôles du générateur sur g1 uniquement. Standard 22 390 triangles et 341 116 octets, xHigh 115 454 triangles et 1 298 624 octets, bruts. 38 groupes et WHEELCLASH 0 sur cinq objets pour chaque qualité. Pas de paquet, de modification des autres modèles ou d’essai en jeu. Rendus et masques hors Git.
+
+## 21 décembre 2026 — Classics · intégration de La Gouaille (g1)
+
+Codex sur `feat/classics-golf-1979`, PR #117, départ 849322c. Main vérifié à f044bd3. Le bloc Golf est placé avant la dernière entrée de 050f853 pour laisser intact le point d’ajout du journal de main. Aucune fusion ni reprise des autres Classics.
+
+- `blend_cars.py` conserve les formes. Nouveau classement à l’export du pare-brise, de la lunette et des vitrages latéraux en verre déformable, deux feux arrière et deux phares, bras de rétros sur leurs pivots, plaque avant, clignotants et lame sur le pare-chocs avant. Médaillon et lettres avant dans le groupe grille. Le hayon fait partie de la coque (tz nul) et ne possède pas de pivot d’arrachement autonome.
+- Blender 4.5.18 Linux, EXPORT=1 CHECKW=1, XQ=0 puis 1. IDS=g1 pour les deux empaquetages et conversions, métadonnées Standard uniquement. WHEELCLASH 0 sur cinq objets et 39 groupes par qualité. Standard 22 390 triangles, DFV 175 898 octets, GLB 1 064 484 octets. xHigh 115 454 triangles, DFV 751 567 octets, GLB 3 637 056 octets. Fidélité non certifiée, voir relevés du 20 décembre.
+- `VehicleTypes` et TYPES, catalogues des menus et de la boutique, silhouettes et son. Classics est l’onglet classic. La famille car conserve le comportement de compacte pour les kits, le cockpit et les dégâts. Aucun changement de mode, de prix ou de réglage existant. Masse 810 kg (FIA 5731), quatre cylindres 1,6 l traction. Choix de jeu estimés pour cette compacte légère, couple arcade 295, cinq rapports, pont 3,94, grip 1,04 et boue 0,90. Le joueur conserve ses choix de peinture.
+- Le test de paquets Python valide 31 modèles par qualité. Le test Node vérifie 31 demandes en Standard, xHigh et mobile, puis le repli intentionnel de rc. Le contrôle Chromium à froid en Low a sélectionné la seule carte Classics, chargé g1 Standard en HTTP 200 par buildV et mesuré 5,2647 m pour 3,815 × 1,38. Déplacement 1,69 m sous accélération, quatre roues, cockpit 3. Après trois impacts frontaux de référence, pare-chocs, grille avec ses quatre sous-groupes, capot et ailes détachés. Rendu logiciel limité à une image active, Three r128 local et polices distantes bloquées. Aucun résultat de performance ni test Mac Intel.
+
+## 21 décembre 2026 — Classics · conduite et cockpit de g1
+
+Codex, PR #117 en brouillon sur `feat/classics-golf-1979`, suite de 650e94b. La vérification en partie a révélé deux problèmes que le contrôle des paquets ne détectait pas.
+
+- Godot trouvait zéro matériau de découpe car le pare-brise de g1 est déformable. `car_cockpit.gd` reconnaît désormais son groupe `def__glass__glass` pour rasteriser la baie. Sur Web, `ckGolfWindow` ouvre la tôle et la doublure entre les traverses en vue 3, avec marge aux montants. Le verre intérieur conserve ses fissures. Trois programmes WebGL liés avec l’uniforme de découpe actif et bascule hors cockpit puis retour vérifiée.
+- Web court-circuitait `buildV` en Fury. Pour g1 uniquement, conservation du DFV et utilisation des tuyaux de bas de caisse du système Fury. Le mode, les prix et les variantes des autres modèles restent inchangés.
+- Essais automatisés Linux en partie depuis le menu, accélération réelle et chocs injectés selon le guide. Godot 4.7.2 sans affichage, Chromium et Three r128 local. Rendu Web limité pour les tests fonctionnels, une image en Low à froid et une en cockpit Standard. Ni captures, ni mesure de fluidité. Les premiers contrôles Godot ont utilisé une copie avec compression des textures simplifiée, mêmes scripts et GLB. Second import dans le projet original sans erreur.
+- Témoin ht en Low, GLB ht en Nawak sur Godot (6,42 m), buildV ht en Classique sur Web (1,23 m). Les durées de conduite diffèrent entre moteurs. Comparaison Git avec main f044bd3, 120 fichiers des autres véhicules et leurs 30 fiches de métadonnées identiques.
+- Web, entrée Classics seule, garage, identifiant sauvegardé, HTTP 200 et identité de l’objet modèle passé à buildV. Après correction, Low Classique 1,21 m, Standard Nawak 1,01 m, xHigh Fury 1,29 m. Quatre roues avec rotation, caméra 3, 39 groupes, longueur 5,2647 m dans chaque cas. Le premier essai Fury sans DFV et l’essai intermédiaire sans tuyaux sont remplacés par celui avec DFV et accessoires.
+- Sur chaque moteur et en Low puis xHigh, six chocs sur voitures neuves et perte d’une roue. Dégâts avant, arrière et côté à 90 sur leur axe, coin à 99, gros à 100. Tonneau, quatre canaux de verre affectés, 0,28 Godot et 0,56 Web après la séquence du banc respectif. Les bancs ne donnent pas la même intensité. La grille arrachée garde quatre enfants, dont son décor. En choc de coin le pare-chocs avant part aussi. À l’arrière l’échappement se détache, ainsi que le pare-chocs sur le banc Web. Aucun détachement indépendant du hayon ni de son insigne.
+- Godot, sélection de l’unique carte Classics, garage et démarrage Classique. Chargement direct de `res://assets/vehicles/g1.glb` en Low et Standard et de `res://assets/vehicles/xq/g1.glb` en xHigh. Masse 810 kg, traction, quatre roues et contact, longueurs du modèle et du véhicule à 5,2647 m. Après correction dans le projet original, 74 pas en accélération à 60 Hz, Low 5,22 m avec 21 matériaux découpés, xHigh 5,01 m avec 22. En Standard, `tools/regression/cockpit_match.gd -- 1 g1 0 nawak` vérifie 21 matériaux, la désactivation hors cockpit et les adversaires. Premier parcours Fury xHigh 5,01 m avec les accessoires avant la correction cockpit.
+- Checklist dans `guides/agents/vehicules.md`. Restent à contrôler visuellement les bords de baie en mouvement et à écouter le son sur matériel cible. Aucun achat ni rechargement complet de profil contrôlé, aucun essai Mac Intel. IoU et lignes intérieures non certifiés. PR laissée à Quentin sans fusion.
+
 ## 19 décembre 2026 — Audit 6 · Pare-brise de cy
 
 Codex · `fix/baie-cy` · base `1817b1e` après #113. Godot et Web, uniquement cy. Équilibrage et calcul des dégâts inchangés.
