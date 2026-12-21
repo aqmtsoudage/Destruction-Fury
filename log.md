@@ -957,3 +957,33 @@ Claude Code · `claude/charming-rubin-53hq4w` · base `0fe070c` (suite de « Zon
   - Godot : `--import` 0 `SCRIPT ERROR` ; `crush_box.gd` (`ht`, `cy`) OK ; `roof_crush.gd` sans erreur.
 - **Limites.** 8 chocs au même endroit marquent un peu plus long qu'avant (`cy` 32 → 42 % de la longueur, `dp` 15 → 35 %) et 14 chocs étalés creusent davantage (`ht` 0,21 → 0,44 m), car les bosses s'additionnent au lieu de se multiplier. FPS non mesurés. Non vérifiés : xHigh, multijoueur, iPhone et cartes graphiques réelles.
 - **Prochaine action.** Essai du propriétaire, puis PR vers `main` s'il le demande.
+
+## 21 décembre 2026 — Savane (rv) · Faces avant et arrière, profils : recalage sur plan coté et photos
+
+Claude Code · `claude/loving-meitner-9hygpv` · base `bf1c67d` · web et Godot (données du véhicule), générateur Blender
+
+- **Avant.** Signalé par le propriétaire : sorties d'échappement et feux arrière difformes, face avant et profils à recaler. La caisse par sections (`Hull`) s'écartait du plan : IoU des silhouettes 0,923 (profil), 0,927 (face), 0,897 (arrière), 0,939 (dessus).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - Bloc `RV-BEGIN` / `RV-END` : remplace l'ancien `rv_x`. `PLCC['rv']` (24 courbes du plan), `rv_body` (caisse nappée sur le plan), `rv_creases` (plis de tôle), `RvKit` (pièces posées et découpes selon l'axe de la vue), pièces avant, flancs et arrière.
+  - `build` : clé `bodyf` (caisse propre à un véhicule) et `wva` (voie et largeur de pneu des rendus). `body_creases` : vue `front` ajoutée. `Hull` : `tailz` retiré, avec `rv_tailz` et `hood_rv` (seul `rv` s'en servait).
+  - `SPEC('rv')` : profils `topx`, `beltx`, `botx`, `widx` relus sur la nouvelle caisse. `EXH['rv']` : fumée ramenée aux sorties (−2,46 ; 0,757 ; 0,403).
+- **Repris.** Arrière : quatre sorties cylindriques dans leur logement, feux effilés avec barre et retour en Y, bouclier, diffuseur, nid d'abeille, ouïes, creux de plaque, lunette. Avant : optiques, feux de jour, clignotants, entrées d'air à trois lames, cadre en Y, calandre, montants, lame. Flancs : arches, plis, vitrages, cadre de custode, joints de portes jusqu'au bas de caisse, poignées, ouïes d'aile.
+- **Données.** `docs/veh/{std,xq}/rv.dfv.gz`, `assets/vehicles/rv.glb`, `assets/vehicles/xq/rv.glb`, entrée `rv` de `vehicles_meta.gd`, silhouette de carte régénérée sur le modèle ([docs/index.html](docs/index.html) `SIL.rv` et [scripts/ui/silhouettes.gd](scripts/ui/silhouettes.gd)). Masse, moteur, transmission, points de vie et cotes de jeu inchangés.
+- **Mesures.**
+  - IoU : profil 0,987, face 0,986, dessus 0,994, arrière 0,955. L'arrière atteint 0,988 sans la bande sous la caisse, où la lame avant, plus basse, dépasse dans la projection ; le dessin arrière du plan ne la montre pas.
+  - Profil, 42 traits principaux (36 m) : 2,2 mm en moyenne, 96 % sous 10 mm. Plis de tôle : 0,8 mm en moyenne, 2 mm au plus. Exclus : dessin des jantes, plis (mesurés à part), rétroviseurs, traits de boucliers et de bas de caisse calés sur les photos. Tous traits confondus, profil : médiane 4,5 mm, 66 % sous 10 mm.
+  - Contours sur photo (1 pixel = 2,5 à 2,7 mm) : arrière 4,8 mm de médiane, 85 % sous 10 mm (échappements 3,3, feux 3,1) ; avant 5,6 mm, 72 % sous 10 mm.
+- **Triangles.** Standard 46 545 → 53 611 (+15 %, sommets 37 167 → 52 463), xHigh 295 930 → 213 628 (−28 %). 60 maillages. La hausse Standard vient des cavités réelles, des échappements et des lames.
+- **Tests.** `WHEELCLASH rv 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` : 4 cas OK. Chromium headless Standard : 33 modèles chargés, `new Car('rv')` construit et trois chocs appliqués, aucune erreur de page. Export de `gt`, `cy` et `tg` avant et après : identique, sauf le casque du pilote, déjà variable d'un export à l'autre. Aucune capture en jeu, à la demande du propriétaire.
+- **Écarts restants.** Dessin arrière du plan 3 cm trop bas par rapport à son propre profil et aux photos : hauteurs prises sur ces deux sources. Rétroviseurs à 2 cm près entre profil et face du plan. Montants décalés de 25 mm entre profil et dessus du plan : profil retenu. Reflets un peu hachés sous les phares avant en Standard. Jantes au dessin du jeu.
+- **Limites.** Godot non lancé : `.glb` contrôlés en structure seulement. FPS non mesurés. `rv` n'a pas de groupe `light` (feux ni cassables ni animés), comme avant et comme `mv`, `rc`, `rr` et `sp`.
+
+## 21 décembre 2026 — Consignes de modélisation : cas Lamborghini Urus « Savane »
+
+Claude Code · `claude/loving-meitner-9hygpv` · base `14d5711` (suite de « Savane (rv) · Faces avant et arrière, profils ») · documentation uniquement
+
+- **Avant.** Le cas Urus des références décrivait la première version (622861e, f6041a6), dont une partie des réglages n'existe plus.
+- **[references-vehicules.md](tools/blender/prompts/references-vehicules.md)** : cas remplacé par une section détaillée (ordre des étapes, pièges rencontrés avec cause et correction, mesures avant/après, points non validés).
+- **[modelisation-vehicule.md](tools/blender/prompts/modelisation-vehicule.md)** : renvoi vers ce cas ; trois rappels ajoutés au module : échelle de chaque photo vérifiée sur une cote officielle, caisse refaite avant les pièces, gros plans contrôlés en Standard et en xHigh.
+- **Tests.** Aucun code ni asset modifié par cette entrée. Noms de fonctions cités vérifiés dans `blend_cars.py`.
+- **État Git.** Demande du propriétaire : PR vers `main` et fusion, avec la reprise de la Savane.
