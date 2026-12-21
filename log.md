@@ -987,6 +987,7 @@ Claude Code · `feat/stade-sous-les-projecteurs` · suite de `7e3a30d` (jalon 1)
 - **Essais de jeu (Low).** Départ groupé : aucun contact avec le muret, aucune voiture retournée (Godot et Web). Parties : aucune sortie, hauteur maximale 0,14 m (Godot) et 0,15 m (Web). Aucune IA bloquée ; le joueur du banc reste contre le muret dans une partie de chaque version (il accélère tout droit). Choc au muret, croisement, cockpit et nuit rendus.
 - **Autres arènes.** Dôme, Champ de maïs et Casse auto (Web) : appels de dessin et triangles identiques avant et après sur trois caméras. Stade XL n'est plus dans le jeu ; son code n'est pas modifié.
 - **Essai trompeur à ne pas répéter** : une voiture projetée à 180 m venait du banc Web, qui la téléportait sous la piste relevée. Corrigé (`put` recale la hauteur), non reproduit ensuite.
+- **Web en High** (une mesure de 8 images, sans GPU) : 1885 ms par image avant, 1825 après ; chargement 136,1 s avant, 133,6 après ; captures correctes, aucune erreur de la page.
 - **Limites.** GPU réel, iPhone et Mac Intel non mesurés. High non rendu sous Godot (plus de 9 min de chargement en rendu logiciel, `main` compris). `jumbo_stade.png` n'est plus utilisé.
 - **Point de reprise.** PR brouillon vers `main`, sans fusion. Prochaine action : essai par le propriétaire sur iPhone et Mac (fluidité en High, lisibilité du crépuscule).
 - **Fusion de `main` (`bf1c67d`, PR #142 et #143, dégâts)** : seul conflit dans ce journal, entrées des deux branches gardées.
