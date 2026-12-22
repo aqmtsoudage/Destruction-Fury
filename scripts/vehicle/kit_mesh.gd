@@ -68,8 +68,9 @@ func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, col: Colo
 	_tri(a, c, d, n, col)
 
 
-## Pavé de dimensions size, placé par xf (centre du pavé).
-func box(size: Vector3, xf: Transform3D, col: Color) -> void:
+## Pavé de dimensions size, placé par xf (centre du pavé). cell : côté maximal des mailles de chaque face (0 : une seule),
+## pour un pavé qui doit se creuser avec la tôle.
+func box(size: Vector3, xf: Transform3D, col: Color, cell := 0.0) -> void:
 	var h := size * 0.5
 	var bs := xf.basis
 	var faces := [
@@ -84,7 +85,14 @@ func box(size: Vector3, xf: Transform3D, col: Color) -> void:
 		var uu := u * h
 		var vv := v * h
 		var nw := (bs * n).normalized()
-		_quad(xf * (c - uu - vv), xf * (c + uu - vv), xf * (c + uu + vv), xf * (c - uu + vv), nw, col)
+		var nu := ceili(2.0 * uu.length() / cell) if cell > 0.0 else 1
+		var nv := ceili(2.0 * vv.length() / cell) if cell > 0.0 else 1
+		uu /= nu
+		vv /= nv
+		for i in nu:
+			for j in nv:
+				var m := c + uu * (2 * i + 1 - nu) + vv * (2 * j + 1 - nv)
+				_quad(xf * (m - uu - vv), xf * (m + uu - vv), xf * (m + uu + vv), xf * (m - uu + vv), nw, col)
 
 
 ## Cône ou cylindre le long de dir, de la base p (rayon r0) au sommet (rayon r1), longueur h.

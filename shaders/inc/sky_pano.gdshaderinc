@@ -10,6 +10,7 @@
 // Les nuages défilent : le ciel tourne lentement, d'au plus 8° de part et d'autre (le soleil
 // reste près de la direction de la lumière).
 // Inclure après untonemap.gdshaderinc.
+// df_sky.z négatif : éclair lointain, limité à l'horizon (Champ de maïs).
 
 uniform sampler2D sky_a : filter_linear, repeat_enable;   // dégagé (nuit : nuit claire)
 uniform sampler2D sky_b : filter_linear, repeat_enable;   // couvert (nuit : nuit couverte)
@@ -82,6 +83,15 @@ vec3 df_sky_linear(vec3 d, float e) {
 		float a = dot(normalize(d.xz + vec2(1e-5)), sd) * 0.5 + 0.5;
 		float lobe = a * a * a * a * (1.0 - 0.6 * clamp(d.y, 0.0, 1.0));
 		l += l * fl * (1.2 + 7.0 * lobe) + vec3(0.75, 0.8, 1.0) * fl * 0.03;
+	} else if (fl < 0.0) {
+		// Éclair lointain du Champ de maïs (df_sky.z négatif) : seul un pan d'horizon s'éclaire, avec un trait fin.
+		float az = atan(d.x, -d.z) - df_sky2.w;
+		az = abs(az) > 3.14159265 ? az - sign(az) * 6.2831853 : az;
+		float el = asin(clamp(d.y, -1.0, 1.0)), q = el * 46.0 + df_sky2.w * 31.0, i = floor(q), f = q - i;
+		float z0 = fract(sin(i * 12.9898) * 43758.5453), z1 = fract(sin((i + 1.0) * 12.9898) * 43758.5453);
+		float b = abs(az - 0.045 * (mix(z0, z1, f) - 0.5) - 0.25 * (el - 0.07) * (fract(df_sky2.w * 7.0) - 0.5));
+		l += l * -fl * 2.4 * exp(-az * az * 16.0 - el * el * 70.0);
+		l += vec3(0.95, 1.0, 1.25) * -fl * smoothstep(0.0032, 0.0008, b) * smoothstep(0.16, 0.13, el);
 	}
 	return l;
 }
