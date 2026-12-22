@@ -70,7 +70,14 @@ const srv = http.createServer((q, r) => fs.readFile(path.join(DOCS, decodeURICom
   await up(7); await up(5); s = await st(); check('doigts levés', s.id === null && s.st === 0 && s.thr === 1, s);
   await ev(() => { player.hold = false; return 0 }); { const ok = await pg.waitForFunction(() => window.__ev('CO.x===0&&CO.y===0'), null, { timeout: 25000 }).then(() => true, () => false);
     check('retour derrière la voiture qui roule', ok, await ev(() => ({ x: CO.x, y: CO.y, id: CO.id, thr: player.in.thr, v: Math.hypot(player.vx, player.vz), state, alive: player.alive }))) }
-  await up(6); await stop(); await ev(() => { cam.mode = 2; cycleCam(); return 0 }); await frames(3); await shot('cockpit_avant'); const g0 = (await st()).g;
+  await up(6); await stop(); // Le cockpit se charge en plusieurs images, vue extérieure en attendant : un demi-tour fait là ne doit pas suivre dans l'habitacle.
+  // Il est souvent déjà prêt ici : on le met de côté le temps de deux images pour jouer ce cas.
+  const late = await ev(() => { cam.mode = 2; const c = player.ck; let v = null; Object.defineProperty(player, 'ck', { configurable: true, get: () => v, set: n => { v = n } });
+    window.__ck = () => { delete player.ck; player.ck = v || c }; cycleCam(); CO.id = -9; CO.x = 2.5; updCam(1 / 60); return !ckIn(player) && CO.x === 2.5 });
+  check('cockpit en chargement : tour extérieur permis', late); await ev(() => { __ck(); updCam(1 / 60); CO.id = null; return 0 });
+  await pg.waitForFunction(() => window.__ev('ckIn(player)'), null, { timeout: 25000 }); await frames(3);
+  { const c = await st(); check('entrée dans le cockpit : regard devant', c.on && c.x === 0, c.x) }
+  await shot('cockpit_avant'); const g0 = (await st()).g;
   for (const sd of [1, -1]) {
     const x = .75 - .1 * sd; await down(1, x, Y); await drag(1, x + .1 * sd, Y + .2); await frames(2); s = await st(); let d = wrap((s.g - g0) * D);
     check(`cockpit, glisser à ${sd > 0 ? 'droite' : 'gauche'} : 36° du même côté`, Math.abs(d + 36 * sd) < 4 && s.on && s.y === 0, d);
@@ -80,6 +87,6 @@ const srv = http.createServer((q, r) => fs.readFile(path.join(DOCS, decodeURICom
   }
   await down(1, .6, Y); await drag(1, .7, Y); await up(1); await down(6, ...g); await ev(() => { player.hold = false; return 0 });
   await pg.waitForFunction(() => window.__ev('CO.x===0'), null, { timeout: 25000 }).then(async () => check('cockpit, le regard revient devant en roulant', (await st()).on), () => check('cockpit, le regard revient devant en roulant', false));
-  await up(6); await ev(() => { CO.x = 1; cycleCam(); return 0 }); s = await st(); check('changement de vue : regard remis à zéro', s.m === 0 && s.x === 0);
+  await up(6); await ev(() => { CO.x = 1; cycleCam(); return 0 }); await frames(2); s = await st(); check('changement de vue : regard remis à zéro', s.m === 0 && s.x === 0);
   console.log('LOOK FIN echecs=' + bad); await br.close(); srv.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1) });

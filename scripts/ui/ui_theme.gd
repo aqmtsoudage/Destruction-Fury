@@ -409,11 +409,31 @@ static func flow(gap := 6) -> HFlowContainer:
 	return f
 
 
-## Plaque de course Destruction Fury, commune à l’accueil et au chargement.
-static func brand_plate(width: float) -> TextureRect:
+static var _logo_tex: Texture2D
+
+
+## Logo Destruction Fury (tools/blender/logo.py), avec ses mipmaps : net à toutes les tailles du menu.
+static func logo_texture() -> Texture2D:
+	if _logo_tex == null:
+		var img := (preload("res://assets/branding/logo.webp") as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.generate_mipmaps()
+		_logo_tex = ImageTexture.create_from_image(img)
+	return _logo_tex
+
+
+## Hauteur du logo pour une largeur donnée.
+static func logo_height(width: float) -> float:
+	return width * 498.0 / 1000.0
+
+
+## Logo, commun à l’accueil, au chargement et aux fiches.
+static func brand_logo(width: float) -> TextureRect:
 	var logo := TextureRect.new()
-	logo.texture = preload("res://assets/branding/plate.webp")
-	logo.custom_minimum_size = Vector2(width, width * 258.0 / 800.0)
+	logo.texture = logo_texture()
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	logo.custom_minimum_size = Vector2(width, logo_height(width))
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

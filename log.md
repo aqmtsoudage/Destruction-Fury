@@ -2193,6 +2193,86 @@ Claude Code · `perf/web-fluidite` · base [7e5eeb3](https://github.com/aqmtsoud
 - **Prochaine action.** Essai du propriétaire sur iPhone 16 en xHigh, puis décision de fusion ; ensuite, au choix, piste 1 (fusion des pièces simples, gain estimé −35 % de commandes graphiques).
 - **Après fusion de `main` (`ddec43a`).** Conflits résolus dans `clearMatch` et `loop` en gardant les deux côtés (`DLO`, `dLo` du Dôme et vidage de `FIRES`, `burnLights`). Le filtre d'ombre du sable (`DPCF`) reste compatible avec `sunShadow`. Rejoué : Stade et Dôme de nuit en xHigh mobile, vues comparées au Stade en xHigh et au Dôme en Standard, tri des ombres sans pixel d'écart au Dôme, mémoire stable après quatre parties (28 + 97 Mo), aucune erreur de page. Stade : 1 003 000 → 856 000 triangles. Fusion dans `main` demandée par le propriétaire le 22 décembre.
 
+## 22 décembre 2026 — Menu · Nouveau logo en tôle froissée à la place de la plaque (web et Godot)
+
+- **Agent** : Claude Code. **Branche** : `claude/nice-ritchie-vu9hdf`. **Départ** : `ddec43a` (`main`).
+- **Avant** : le logo était la plaque de course (`plate.webp`), aussi peinte dans le visuel de la voiture nº 17 (`cover.webp`). Suite de l'entrée « Menu · Lecture, plaque et logo ». Le propriétaire a demandé un autre logo et choisi la piste A parmi trois.
+- **[tools/blender/logo.py](tools/blender/logo.py)** (nouveau) : `rendu` modélise et rend le logo (FURY dessiné pour le jeu, DESTRUCTION en Anton, tôle peinte, choc dans le R) ; `image` ajoute le liseré noir et l'ombre, retire la plaque du visuel de la voiture et écrit toutes les images.
+- **Images** : `docs/icons/{logo,art17}.webp`, `assets/branding/{logo,art17}.webp` (93 et 153 Ko) et `assets/branding/splash.png` (démarrage Godot). `assets/branding/{plate,cover}.webp` supprimés.
+- **[docs/index.html](docs/index.html)** : logo à l'accueil (`.brand`), au chargement (`.ldk`) et dans les fiches (`.fpl`) ; en portrait, il est posé sur le visuel (`.art17`, `#ld::before`). Téléphone couché : pilote et accroche à droite du logo. `brandImage` charge `plate.webp` à part : le marquage des arènes ne change pas. Accueil sous 380 px de large : marges des tuiles réduites, « Multijoueur » et « Paramètres » débordaient de quelques pixels.
+- **[ui_theme.gd](scripts/ui/ui_theme.gd)** : `brand_plate` remplacé par `logo_texture` (mipmaps), `logo_height`, `brand_logo`. **[key_art.gd](scripts/ui/key_art.gd)** : `_draw` pose le logo en portrait, `shows_plate` devient `shows_logo`. **[loading_screen.gd](scripts/ui/loading_screen.gd)** `_layout`, **[main_menu.gd](scripts/ui/main_menu.gd)** `_home` et `_open_sheet` : même mise en page que le web.
+- **Tests.**
+  - Web, Chromium, rendu logiciel, Low : accueil en 320 × 568, 360 × 640, 375 × 667, 390 × 844, 768 × 1024, 568 × 320, 667 × 375, 844 × 390, 1024 × 768, 1280 × 720 et 1920 × 1080, chargement en cinq tailles : aucun débordement. Partie lancée, 0 erreur de page. `node --check` : OK.
+  - Godot 4.7.2, OpenGL logiciel, copie du projet : accueil, fiche et chargement en sept tailles de 360 × 640 à 1280 × 720, aucun débordement ; partie lancée depuis le menu, 0 `SCRIPT ERROR`. Au tout premier import d'une copie neuve, Godot signale les deux images pas encore converties ; aucun message à l'import suivant.
+- **Limites.** Icône de l'application et image de partage (`docs/icons/cover.webp`) : ancienne plaque, non demandées. Web en 568 × 320 : les écrans véhicule, départ et garage débordent, défaut déjà présent avant. Non vérifiés : iPhone et Android réels, export Godot, fluidité.
+- **Prochaine action.** Aucune.
+
+## 22 décembre 2026 — Cockpit web · Freeze au premier passage en vue intérieure (iPhone, xHigh)
+
+Claude Code · `claude/vibrant-carson-9gq03c` · base `ddec43a` (`main`) · **web uniquement** · suite de « Cockpit · Montants garnis, arceau noir »
+
+- **Signalement du propriétaire.** Gros freeze sur iPhone en xHigh en passant en vue intérieure.
+- **Cause.** Le préchauffage de la page ne prépare que le véhicule mémorisé à l'ouverture. Pour tout autre véhicule, le premier passage faisait d'un bloc, en pleine partie : mesure des vitres (`ckWin`), garnitures, montage de l'habitacle, jusqu'à 2 shaders propres à la famille d'intérieur (dont `ck_pillar`, ajouté par l'entrée précédente), 1 à 2 Mo de textures décodées.
+- **La vue affichée n'est pas en cause.** Image complète au Stade, xHigh, 852 × 393, rendu logiciel, dehors → dedans : `rc` 2 094 → 1 638 ms, `x4` 2 342 → 1 778 ms. L'habitacle seul y pèse peu : l'arène fait environ 85 % du coût.
+- **[docs/index.html](docs/index.html)**
+  - `ckPre`, `ckWarm` (nouvelles), appelées par `startGame` : ambiance, vitres et garnitures calculées une étape à la fois, puis habitacle dessiné une fois, sous l'écran de chargement. Attente du réseau limitée à 5 s.
+  - `ckStep`, `ckAsk` (nouvelles), `ckIn`, `loop`, `updCam` : voiture suivie en spectateur préparée sur 3 à 4 images, en vue de poursuite en attendant. Si l'intérieur ne se télécharge pas, la partie reste en vue de poursuite et bascule quand il arrive.
+  - `ckRas` : remplissage par lignes. Grilles fines libérées après usage : 1 Mo par vitrage, soit environ 2 Mo par modèle vu.
+  - `ck_paint.jpg` n'est plus chargée (seuls le plancher et l'arceau y faisaient référence) : 190 Ko de téléchargement et environ 5 Mo de mémoire graphique. Code des éclats de peinture (`uChips`) retiré de `ckPatchK`.
+- **Mesures** (Chromium, profil iPhone, xHigh, page complète, rendu logiciel). Premières images après le passage en vue, avant → après :
+  - calcul : `x4` 157 → 10 ms, `tr` 158 → 9, `sd` 218 → 8, `g1` 124 → 8, `bs` 103 → 8, `mk` 94 → 10 ;
+  - shaders compilés : 1 (`x4`, `tr`, `g1`), 2 (`sd`), 0 (`bs`, `mk`, lancés après) → 0 partout ; textures et géométrie envoyées : 0,3 à 2,3 Mo → 0.
+  - `ckWin` : 64 → 38 ms en moyenne. Masques, garnitures et position de l'œil identiques sur les 33 véhicules.
+- **Tests.**
+  - Spectateur en vue intérieure, trois voitures de suite : 60 ms de calcul au plus par image avant fusion, 110 ms après (famille d'intérieur jamais vue, 2 shaders compilés).
+  - Planches de bord injoignables puis de retour : partie jouable, intérieur affiché ensuite.
+  - Parties réelles avec dégâts et changements de vue : `rc` (Standard), `tr` (High, Fury), sans erreur. Intérieurs de `rc`, `x4`, `tr`, `g1` : mêmes images, plancher à peine changé.
+  - `test_web_vehicle_packages.js` : OK.
+- **Limites.**
+  - iPhone réel non testé : durée du freeze avant et après non mesurée sur l'appareil. Multijoueur non testé.
+  - Spectateur : une famille d'intérieur jamais vue compile encore un shader en jeu.
+  - Godot : même calcul à la première vue cockpit, non modifié.
+- **Fusion de `main` (`44e3ece` : fluidité web, nouveau logo).** Conflit sur une ligne de `loop` dans `docs/index.html` : appel de `ckStep` gardé, `fireLights()` devenu `burnLights()` comme dans la PR 164. Entrées des deux branches gardées dans ce journal.
+  - Refait sur la version fusionnée, xHigh, profil iPhone : `x4`, `tr`, `sd`, `g1`, 7 à 13 ms de calcul au passage en vue, 0 shader, 0 texture.
+  - Partie Fury avec dégâts et changements de vue (`x4`, xHigh), spectateur, lancement direct en vue intérieure (`tr`, `sd`, `g1`), intérieurs de `rc`, `x4`, `tr`, `g1` : sans erreur. `test_web_vehicle_packages.js` et `test_dfv_packages.py` : OK.
+- **Prochaine action.** Essai sur iPhone par le propriétaire.
+
+## 22 décembre 2026 — Éclaireur (tg) · Caisse, faces avant et arrière refaites sur plan coté, faux logos, contrôle en jeu des tôles et vitres
+
+Claude Code · `claude/adoring-ritchie-y28sp4` · base [ddec43a](https://github.com/aqmtsoudage/Destruction-Fury/commit/ddec43a) · suite du commit `0115471` (`tg`), même mécanisme que les entrées « Titan (mk) » et « Murmure (mu) et Sillage (my) » · Web et Godot
+
+- **Demande du propriétaire.** Reprendre la face arrière (les deux feux difformes) et la face avant (formes, emplacements, bosses), contrôler les profils et l'IoU, ajouter de faux logos, puis vérifier en jeu que tôles et vitres n'ont pas le défaut du Cayenne.
+- **Avant.** Caisse en bandes et pièces posées dessus : bosses au capot, aux ailes et au bouclier, feux arrière plissés au coin, aucun emblème. En jeu, capot, portes et ailes redécoupés 12 mm au-dessus de la caisse : dents au bas des vitres, haut des phares mangé, joints en pointillé.
+- **Sources.** Plan https://www.the-blueprints.com/vectordrawings/show/28177/skoda_kodiaq/ ; cotes de la fiche technique citée dans `0115471` ; photos Wikimedia Commons : « Škoda Kodiaq II IMG 8996 », « 9428 », « 9433 », « 9825 », « Škoda Kodiaq II Sindelfingen 2024 IMG 9188 », « Skoda Kodiaq 1.5 TSI iV Selection (II) – f 01032025 » et « h 01032025 », « Moscow, Škoda Kodiaq II, Aug 2025 01 ». Ni plan ni photo dans le dépôt.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, blocs de `tg` seulement :
+  - `EV_TG`, `TgSkin` (dérivée d'`EvSkin`), `TgRel`, `tg_face`, `tg_dos`, `tg_flanc`, `tg_capot`, `tg_toit` : la caisse est une seule surface lisse tirée de courbes réglées sur le plan ; nervures du capot, plis de flanc, galbe d'aile et creux du hayon sont du relief continu.
+  - `TG_C`, `TG_ARC`, `TG_AR`, `TG_BEC`, `tg_pts`, `hullfix_tg` : phares, antibrouillards, calandre, grille basse, ouïes, feux arrière, vitres et bas noirs découpés dans la tôle le long de leur contour. Ils remplacent `PLCC['tg']`, `cowl_tg` et l'ancien `tg_x`.
+  - `tg_x`, `tg_lames`, `tg_nid`, `tg_becquet` réécrits : optiques avant à quatre modules et guide de lumière, calandre à lames doubles, nid d'abeille, feux arrière en deux parties (hayon et aile) avec guides, bandeau, becquet et 3e stop, custode argentée, trappe à carburant, poignées, rétroviseurs, essuie-glaces, plaques, échappement caché sous le bouclier.
+  - `tg_embleme` : faux logo inventé (une montagne dans un cercle) sur le nez ; lettrages « ÉCLAIREUR » et « 4x4 » sur le hayon. Aucune marque réelle.
+- **[docs/index.html](docs/index.html)** et **[car_damage.gd](scripts/vehicle/car_damage.gd)** : `tg` ajouté à `FLUSH` (panneaux au ras de la caisse). Cotes, masse, moteur, transmission, points de vie et facteur 1,38 inchangés.
+- **Paquets `tg`** std et xHigh, deux .glb et bloc `tg` de `vehicles_meta.gd` régénérés. Triangles Standard 66 206 → 51 710, xHigh 346 499 → 113 072 ; groupes 53 → 55 (matériau du lettrage, détail d'optique). Paquet std 637 → 504 Ko, xq 2 365 → 1 052 Ko ; .glb std 3,2 → 2,1 Mo, xq 11,9 → 4,0 Mo. `WHEELCLASH` 0 dans les deux qualités.
+- **IoU des silhouettes** (ORTHO 400 px/m, même masque avant et après) :
+
+  | | profil | face | arrière | dessus |
+  |---|---|---|---|---|
+  | avant | .9840 | .9890 | .9827 | .9943 |
+  | après | .9867 | .9866 | .9807 | .9927 |
+
+- **Courbes intérieures** (IDMAP 800 px/m, Standard) : 34 courbes sur 34 à moins de 10 mm du plan en moyenne (32 sur 35 avant), médiane 1,7 mm (1,8 avant), 18 sous 2 mm, 26 sous 4 mm. Au-dessus de 4 mm : bas du pare-brise de face 8,2, bas noir arrière 5,5, contour des vitres 5,3, calandre 5,3, grille basse 5,1, barres de toit 4,8, antibrouillard 4,2, feu arrière vu de dos 4,2.
+- **Contrôle en jeu, web** (Chromium, OpenGL logiciel, Stade, Standard et xHigh) : avant, arrière, deux flancs, vitres, phare, feu, face, dos, dessus : bas des vitres nets, phares entiers, joints continus, pas de tube d'échappement, 0 erreur de page. Chocs avant, latéral et arrière : panneaux pliés et détachés, vitres brisées sans défaut d'affichage. Chocs et flancs vus avant l'éclaircissement du lettrage, seule retouche faite ensuite.
+- **Contrôle en jeu, Godot** (4.7, Compatibility, OpenGL logiciel, copie de travail aux textures réduites à 1 024 px) : avant, arrière, deux flancs, phare et feu en Standard et xHigh, sans défaut ni `SCRIPT ERROR` ; chocs avant et arrière sans défaut dans les deux qualités, choc latéral sans défaut en Standard.
+- **Autres tests.** `tools/test_dfv_packages.py` 33 + 33 validés, `tools/test_web_vehicle_packages.js` 4 cas OK. Aucun autre véhicule modifié (seuls les fichiers `tg` changent).
+- **Fiches du menu** refaites : `docs/fiches/tg{,_v}.webp` par `tools/blender/fiches.py`, `assets/ui/fiches/tg{,_v}.res` par `tools/gen_fiches.gd` ; planche regardée, menu non ouvert.
+- **Limites.**
+  - Arrière à .9807, sous le seuil .985 : la vue arrière du plan est à une autre échelle que la face (1 681 mm de haut contre 1 659, bas de bouclier 12 mm plus haut, rétroviseurs plus hauts). La caisse suit la cote officielle.
+  - Face, arrière et dessus perdent environ .002 par rapport à l'ancien modèle.
+  - Bas du pare-brise : la face et le dessus du plan ne le placent pas au même endroit ; le dessus est suivi (1,0 mm d'écart, contre 8,2 de face).
+  - Godot xHigh, trois gros chocs latéraux au même endroit : la portière enfoncée passe derrière les sièges, qui restent visibles au travers. Même résultat sur `mu`, `my`, `mk` et `ht` avec le même banc : défaut général des dégâts, antérieur, non corrigé ici.
+  - Dans Godot, `tg` garde la jante commune (seul `mk` a la sienne) : déjà le cas avant.
+  - FPS, mémoire, appareil réel, rendu Godot Mobile et qualité Low non vérifiés.
+- **Fusion de `main` (08b910e : fluidité web, nouveau logo, cockpit web) dans la branche.** Conflit dans `log.md` seulement (entrées des deux côtés gardées). Paquets 33 + 33 validés, 4 cas de chargement web OK, `tg` revu en jeu web en Standard et xHigh sans défaut ni erreur de page. Godot non relancé : `main` n'y change que le menu et le chargement.
+- **Prochaine action.** Aucune prévue.
+
 ## 22 décembre 2026 — Doigt caméra : tour à 360° autour de la voiture et tête tournée dans le cockpit (Web et Godot)
 
 Claude Code · `claude/beautiful-darwin-3kydvx` · départ `e0b31e2` (main) · demande du propriétaire : un doigt pour tourner à 360° autour de la voiture, ou regarder à gauche et à droite en vue cockpit
@@ -2200,7 +2280,7 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `e0b31e2` (main) · d
 - **Avant.** Web : aucun réglage de la caméra au doigt. Godot : le tour existait, mais en vue cockpit il faisait sortir de l'habitacle, et rien ne l'annonçait à l'écran.
 - **Geste, identique dans les deux versions.** Doigt posé dans la moitié droite hors des pédales, ou second doigt à gauche ; braquage et gaz restent tenus. Largeur de l'écran = un tour, hauteur = 2 rad. La vue reste où on la laisse à l'arrêt et revient derrière la voiture (devant, dans le cockpit) dès que la voiture roule ou accélère, doigt levé.
 - **Cockpit.** Le doigt tourne la tête à gauche ou à droite, 80° au plus de chaque côté. À 90° et au-delà, la roue arrière et le dossier du siège entrent dans l'image (rendus `ht`, `mk`, `tr`, `rd`). Pas de mouvement vertical. Entrer dans le cockpit ou en sortir remet le regard à zéro.
-- **Web, [docs/index.html](docs/index.html).** État `CO` et `LOOK`, zone `#lkz`, `lookOn` / `lookMv` / `lookEnd`, bras `camArm` et `camArmIn` (portage de `_arm` et `_arm_in`), `updCam`, `ckCam`, `cycleCam`. Au repos, la caméra est la même qu'avant.
+- **Web, [docs/index.html](docs/index.html).** État `CO` et `LOOK`, zone `#lkz`, `lookOn` / `lookMv` / `lookEnd`, bras `camArm` et `camArmIn` (portage de `_arm` et `_arm_in`), `updCam`, `ckCam`. Au repos, la caméra est la même qu'avant.
 - **Godot, [scripts/camera/car_camera.gd](scripts/camera/car_camera.gd).** `LOOK_MAX`, `orbit_drag`, `next_mode`, `_process` (le cockpit n'est plus quitté), `_cockpit`.
 - **Murs (deux versions).** Pendant un tour, voiture contre une façade de City, la caméra pouvait entrer dans la voiture : elle passe au-dessus. Coins de rue : repoussée deux fois, 1,5 m des façades partout (1,08 m avant avec `tr`).
 - **Indice « Glisse pour regarder ».** Même principe que « Glisse pour braquer », effacé au premier toucher : `#lkhint` et `LookHint` de [scripts/ui/touch_controls.gd](scripts/ui/touch_controls.gd). Conseil du menu complété ([scripts/ui/main_menu.gd](scripts/ui/main_menu.gd), page web).
@@ -2208,5 +2288,7 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `e0b31e2` (main) · d
   - Web, Low : `ht` en 844 × 390, 390 × 844 et 667 × 375 ; arènes 0, 3, 5, 6, 7, 8 (`ht`), 5 (`mk`), 7 (`tr`) : 0 échec.
   - Godot, Low : arènes 0, 3, 5, 6, 7 (`ht`), 7 (`tr`), 8 (`mk`) sans affichage ; captures en Compatibilité 844 × 390 et 390 × 844 : 0 échec. `cockpit_match.gd` OK ; `--import` 0 erreur ; `node --check` OK.
 - **Fusion de `main` (`27443c6` : fluidité Web, Murmure et Sillage).** Conflit sur ce journal seulement, les deux côtés gardés. Tests repassés sur le résultat : Web arène 0 `ht` (Low en 844 × 390 et 390 × 844, xHigh en 844 × 390) et arène 7 `tr` ; Godot arène 0 `ht` : 0 échec. Import : 16 lignes d'erreur au premier passage (images locales de `mu` et `my` remplacées), 0 au second.
+- **Seconde fusion de `main` (`fa50c27` : logo, vue intérieure sans freeze, Éclaireur).** Conflits : `updCam` (même repli extérieur écrit des deux côtés, un seul gardé) et ce journal. Le cockpit web se charge maintenant en plusieurs images, vue extérieure en attendant : un tour fait à ce moment aurait suivi dans l'habitacle, au-delà de 80°. `updCam` remet donc le regard à zéro quand le cockpit s'affiche ou se quitte (`CO.in`), à la place de `cycleCam`. Cas ajouté au test web.
+  - Repassés sur ce résultat : Web `ht` Low 844 × 390, `mk` Standard 390 × 844, `tr` xHigh à City ; Godot `ht` arène 0 : 0 échec. Import : 0 erreur au second passage.
 - **Limites.** Tactile simulé dans Chromium et Godot ; vrai téléphone non essayé (Safari iPhone en particulier). FPS non mesurés (aucun objet ni dessin ajouté en jeu). Doigt seulement : souris et manette inchangées. Mode spectateur : commandes tactiles cachées, comme avant.
-- **Reprise.** Branche `claude/beautiful-darwin-3kydvx`, non fusionnée. Prochaine action : PR vers `main` sur demande du propriétaire, puis essai sur iPhone.
+- **Reprise.** PR 178, fusion demandée par le propriétaire. Prochaine action : essai sur iPhone.
