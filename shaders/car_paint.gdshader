@@ -27,6 +27,7 @@ render_mode cull_disabled;
 #define DENT_WRINKLES
 #include "res://shaders/car_dent.gdshaderinc"
 #include "res://shaders/car_env.gdshaderinc"
+#include "res://shaders/cockpit_window.gdshaderinc"
 
 uniform vec3 paint_color : source_color = vec3(0.5, 0.03, 0.02);
 uniform float paint_metallic = 0.35;
@@ -277,6 +278,9 @@ vec3 livery(vec3 c) {
 }
 
 void fragment() {
+	if (ck_cut && ck_window(lpos)) {
+		discard;
+	}
 	if (v_hole > 0.2) {
 		discard;
 	}
@@ -292,6 +296,9 @@ void fragment() {
 	// Masques : R rayures, G écaillage, B rouille et grain, A coulures (environ 0,6 m par motif).
 	// (Toujours lus, même en Textures « Simples » : une seule lecture en Low, voir tri().)
 	vec4 M = tri(dmg_m, lpos * 1.6, w);
+	// Rayures dans le sens du frottement : la même carte étirée de 4 fois à l'horizontale (en long sur les flancs,
+	// en travers sur le nez et la queue), comme les traces d'un mur ou d'un rail.
+	float sr = tri(dmg_m, lpos * vec3(0.4, 1.6, 0.4), w).r;
 	// Tôle froissée : normale et relief des plis (arêtes qui perdent la peinture, creux sombres).
 	vec3 cn = normalize(lnrm);
 	float ch = 0.5;
@@ -305,8 +312,8 @@ void fragment() {
 	float vall = (1.0 - smoothstep(0.18, 0.45, ch)) * cfl;
 	// Rayures : les plus profondes apparaissent d'abord ; vernis rayé (clair), puis apprêt et métal.
 	float sth = 1.0 - smoothstep(0.02, 0.65, dmg) * 0.9;
-	float scr = smoothstep(sth, sth + 0.1, M.r) * step(0.015, dmg);
-	float sdeep = scr * smoothstep(0.55, 0.95, M.r) * smoothstep(0.25, 0.8, dmg);
+	float scr = smoothstep(sth, sth + 0.1, sr) * step(0.015, dmg);
+	float sdeep = scr * smoothstep(0.55, 0.95, sr) * smoothstep(0.25, 0.8, dmg);
 	// Écaillage : surface couverte proportionnelle aux dégâts (G est uniforme de 0 à 1).
 	// Les éclats se concentrent dans les plis (v_crs) et au cœur des bosses ; peu de surface en tout.
 	float ca = clamp((dmg - 0.35) * 0.25 + v_crs * 0.08, 0.0, 0.16);
@@ -316,13 +323,13 @@ void fragment() {
 	float bare = max(smoothstep(1.0 - cb, 1.0 - cb + aa, M.g) * step(0.001, cb), sdeep * 0.8);
 	// Les arêtes des plis perdent la peinture : apprêt, puis métal nu quand la tôle est très abîmée.
 	chp = max(chp, crest * 0.8);
-	bare = max(bare, crest * smoothstep(0.45, 0.95, dmg) * 0.9);
+	bare = max(bare, crest * smoothstep(0.35, 0.85, dmg) * 0.9);
 	vec3 metal = vec3(0.6, 0.6, 0.59) * (0.85 + 0.25 * M.b);
 	pc = mix(pc, mix(pc, vec3(0.62, 0.61, 0.6), 0.3), scr * (1.0 - chp));
 	pc = mix(pc, primer * (0.85 + 0.25 * M.b), chp);
 	pc = mix(pc, metal, bare);
 	// Rouille légère sur le métal nu très abîmé.
-	float rr = bare * smoothstep(0.75, 0.92, M.b) * smoothstep(0.9, 1.4, dmg);
+	float rr = bare * smoothstep(0.75, 0.92, M.b) * smoothstep(0.7, 1.2, dmg);
 	pc = mix(pc, mix(vec3(0.3, 0.14, 0.06), vec3(0.45, 0.24, 0.1), M.b), rr * 0.8);
 	// Boue : surtout en bas de caisse, en taches.
 	float dn = vnoise(lpos * vec3(3.0, 7.0, 3.0)) * 0.6 + vnoise(lpos * 13.0) * 0.4;

@@ -82,7 +82,8 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 		cyl_z.call(0.045, z0 - z1, 0.0, minf(yb - 0.09, wr * 1.05), (z0 + z1) * 0.5, ST, 8)
 	var ax := [[a, true], [-b, false]]
 	if t.get("tandem", false):
-		ax = [[a, true], [-b + 0.7, false], [-b - 0.7, false]]
+		var th := float(t.get("tsp", 1.4)) * 0.5
+		ax = [[a, true], [-b + th, false], [-b - th, false]]
 	for e in ax:
 		var z: float = e[0]
 		var front: bool = e[1]
@@ -402,7 +403,9 @@ static func mixer(car: Car) -> void:
 		var key := String(n.name).split("__")
 		if key.size() >= 3 and (key[1] in ["cargo", "boom"] or key[2] in ["cargo", "bed", "gravel", "deckm"]):
 			(n as MeshInstance3D).visible = false
-	var g: Array = (m.get("boxes", {}) as Dictionary).get("glass", [0.0, 0.0, 0.0, 0.0, 0.0, L * 0.5])
+	var bx: Dictionary = m.get("boxes", {})
+	# Vitrages : groupe « glass » (caisse) ou « static » (vitres rapportées des modèles relevés sur photos).
+	var g: Array = bx.get("glass", bx.get("static", [0.0, 0.0, 0.0, 0.0, 0.0, L * 0.5]))
 	var z0: float = float(g[2]) - 0.1 - (0.2 if shape == "tow" else 0.0)
 	var z1 := -L * 0.5 + 0.25
 	var y0 := 2.0 * wr + (0.06 if shape == "dump" else 0.1)

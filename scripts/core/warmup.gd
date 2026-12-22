@@ -5,8 +5,8 @@ extends RefCounted
 ## chargement : compilation des shaders et des pipelines (surtout dans le navigateur et en
 ## OpenGL, où chaque nouveau matériau, chaque lumière et chaque ombre compile au premier dessin),
 ## envoi des textures à la carte graphique, glyphes des grands textes du HUD.
-## - balayage de la caméra dans toutes les directions, de haut puis à hauteur de voiture :
-##   chaque objet de l'arène et chaque voiture est dessiné une fois, ombres comprises ;
+## - échantillonnage de la vue du dessus et des vues à hauteur de voiture :
+##   les variantes sont préparées avec leurs ombres ;
 ## - une lumière ponctuelle et un projecteur pendant le balayage (variantes éclairées) ;
 ## - échantillons des matériaux qui n'apparaissent qu'en cours de match (phares cassés, éclats,
 ##   matériaux ajoutés par d'autres scripts dans extra), particules de chaque sorte, lumières de
@@ -15,6 +15,8 @@ extends RefCounted
 
 ## Matériaux à préchauffer en plus (ajoutés par les scripts qui en créent en cours de match).
 static var extra: Array[Material] = []
+# Dernière configuration entièrement préchauffée dans cette session.
+static var _last_setup: Array = []
 const DAMAGE_SHADERS := ["res://shaders/car_part.gdshader", "res://shaders/car_lamp_crack.gdshader",
 	"res://shaders/car_socket.gdshader"]
 ## Morceaux de texte des grands messages du HUD (compte à rebours, fin de match).
@@ -95,15 +97,19 @@ static func run(main: Node, cam: Camera3D, ld: LoadingScreen, p0: float, p1: flo
 		marks._flush(Rect2i(0, 0, 4, 4), 0, false)
 		marks._flush(Rect2i(0, 0, 4, 4), 0, true)
 
-	# Balayage : 8 directions vues de haut, la verticale, puis 8 directions à hauteur de voiture.
+	# Le passage menu → course réutilise les programmes déjà compilés.
+	# Conserver les échantillons, les feux et le cockpit, même à la revanche.
+	var setup := [arena.kind, main.get("game_mode"), Weather.night, Quality.data().duplicate(true)]
+	var repeat_setup := setup == _last_setup
+	var directions := 1 if repeat_setup else 4
 	var c := Vector3(0.0, arena.height_at(0.0, 0.0), 0.0)
 	var s := 1.6 if arena.kind == Arena.STADE_XL else 1.0
 	var views: Array[Transform3D] = []
-	for k in 8:
-		views.append(_view(c + Vector3(0.0, 30.0 * s, 0.0), k * TAU / 8.0, -0.45))
+	for k in directions:
+		views.append(_view(c + Vector3(0.0, 30.0 * s, 0.0), k * TAU / directions, -0.45))
 	views.append(_view(c + Vector3(0.0, 60.0 * s, 0.0), 0.0, -1.45))
-	for k in 8:
-		var a := k * TAU / 8.0 + PI / 8.0
+	for k in directions:
+		var a := k * TAU / directions + PI / 8.0
 		var p := c + Vector3(sin(a), 0.0, cos(a)) * 25.0 * s
 		p.y = arena.height_at(p.x, p.z) + 2.5
 		views.append(_view(p, a + PI, -0.08))
@@ -118,7 +124,7 @@ static func run(main: Node, cam: Camera3D, ld: LoadingScreen, p0: float, p1: flo
 				for pool: ParticlePool in [fx.fire, fx.smoke, fx.spark, fx.fw, fx.mud, fx.conf]:
 					if pool:
 						pool.emit(front, Vector3.ZERO, 0.2, 0.05, 0.0, Color(1, 1, 1, 0.01), 0.0)
-		for f in 2:
+		for f in (2 if i == 0 else 1):
 			await tree.process_frame
 		if ld:
 			ld.set_progress(lerpf(p0, p1, float(i + 1) / float(views.size() + 2)))
@@ -133,6 +139,7 @@ static func run(main: Node, cam: Camera3D, ld: LoadingScreen, p0: float, p1: flo
 			await tree.process_frame
 		car.set_interior_visible(cam is CarCamera and (cam as CarCamera).mode == 3)
 
+	_last_setup = setup
 	root.queue_free()
 	samples.queue_free()
 	cam.global_transform = xf

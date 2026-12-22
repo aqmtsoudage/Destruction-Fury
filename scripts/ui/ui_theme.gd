@@ -363,3 +363,16 @@ static func flow(gap := 6) -> HFlowContainer:
 	f.add_theme_constant_override("h_separation", gap)
 	f.add_theme_constant_override("v_separation", gap)
 	return f
+
+
+## Plaque de course Destruction Fury, commune à l’accueil et au chargement.
+static func brand_plate(width: float) -> TextureRect:
+	var logo := TextureRect.new()
+	logo.texture = preload("res://assets/branding/plate.webp")
+	logo.custom_minimum_size = Vector2(width, width * 258.0 / 800.0)
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	logo.accessibility_name = "Destruction Fury"
+	return logo

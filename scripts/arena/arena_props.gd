@@ -15,6 +15,40 @@ const BURST_SPEED := 9.0
 ## en cylindre ; pièces : ["b", largeur, hauteur, profondeur, x, y, z, couleur] (boîte) ou
 ## ["c", rayon, hauteur, 0, x, y, z, couleur] (cylindre), y compté depuis le sol.
 const FURN := {
+	# Champ de maïs ("h" : cylindre couché le long de x).
+	"rbale": {"h": Vector3(0.65, 0.6, 0.6), "m": 200.0, "r": 0.8, "cyl": false, "parts": [
+		["h", 0.6, 1.3, 0.0, 0.0, 0.6, 0.0, 0xc9a24e], ["h", 0.605, 0.06, 0.0, 0.3, 0.6, 0.0, 0x6b4a22],
+		["h", 0.605, 0.06, 0.0, -0.3, 0.6, 0.0, 0x6b4a22]]},
+	"barrel": {"h": Vector3(0.3, 0.45, 0.3), "m": 20.0, "r": 0.32, "cyl": true, "parts": [
+		["c", 0.3, 0.9, 0.0, 0.0, 0.45, 0.0, 0x2f5f9a], ["c", 0.31, 0.05, 0.0, 0.0, 0.25, 0.0, 0x333333],
+		["c", 0.31, 0.05, 0.0, 0.0, 0.65, 0.0, 0x333333]]},
+	"crate": {"h": Vector3(0.4, 0.4, 0.4), "m": 15.0, "r": 0.45, "cyl": false, "burst": Color(0.62, 0.45, 0.26, 1.0), "parts": [
+		["b", 0.8, 0.8, 0.8, 0.0, 0.4, 0.0, 0xa87a46], ["b", 0.82, 0.1, 0.82, 0.0, 0.4, 0.0, 0x7a5430]]},
+	"scarecrow": {"h": Vector3(0.12, 0.95, 0.12), "m": 8.0, "r": 0.5, "cyl": true, "parts": [
+		["b", 0.08, 1.9, 0.08, 0.0, 0.95, 0.0, 0x6b4a22], ["b", 1.1, 0.07, 0.07, 0.0, 1.45, 0.0, 0x6b4a22],
+		["b", 0.5, 0.55, 0.22, 0.0, 1.3, 0.0, 0x8a2f24], ["b", 0.24, 0.26, 0.22, 0.0, 1.72, 0.0, 0xd8c08a],
+		["c", 0.22, 0.04, 0.0, 0.0, 1.86, 0.0, 0x4a3a22], ["c", 0.11, 0.14, 0.0, 0.0, 1.94, 0.0, 0x4a3a22]]},
+	"pumpkin": {"h": Vector3(0.28, 0.2, 0.28), "m": 6.0, "r": 0.3, "cyl": true, "burst": Color(0.88, 0.45, 0.11, 1.0), "parts": [
+		["c", 0.28, 0.36, 0.0, 0.0, 0.2, 0.0, 0xe0741c], ["c", 0.03, 0.1, 0.0, 0.0, 0.42, 0.0, 0x3d5a22]]},
+	# Stade : pneu couché et barrière de chantier légère (rail à bandes rouges et blanches).
+	"tire": {"h": Vector3(0.34, 0.11, 0.34), "m": 9.0, "r": 0.36, "cyl": true, "parts": [
+		["c", 0.34, 0.22, 0.0, 0.0, 0.11, 0.0, 0x1a1918], ["c", 0.19, 0.225, 0.0, 0.0, 0.11, 0.0, 0x3a3836]]},
+	"cbar": {"h": Vector3(0.9, 0.47, 0.25), "m": 12.0, "r": 0.5, "cyl": false, "parts": [
+		["b", 0.6, 0.2, 0.04, -0.6, 0.82, 0.0, 0xd8301c], ["b", 0.6, 0.2, 0.04, 0.0, 0.82, 0.0, 0xf2efe6],
+		["b", 0.6, 0.2, 0.04, 0.6, 0.82, 0.0, 0xd8301c], ["b", 0.05, 0.9, 0.05, 0.8, 0.45, 0.0, 0x5a5a5a],
+		["b", 0.05, 0.9, 0.05, -0.8, 0.45, 0.0, 0x5a5a5a], ["b", 0.12, 0.06, 0.5, 0.8, 0.03, 0.0, 0x4a4a4a],
+		["b", 0.12, 0.06, 0.5, -0.8, 0.03, 0.0, 0x4a4a4a]]},
+	# Clairière : rondin couché (renversable) et palette en bois (éclate).
+	"log": {"h": Vector3(0.6, 0.12, 0.12), "m": 30.0, "r": 0.6, "cyl": false, "parts": [
+		["h", 0.12, 1.2, 0.0, 0.0, 0.12, 0.0, 0x5a4030], ["h", 0.1, 0.01, 0.0, 0.6, 0.12, 0.0, 0xb8925e],
+		["h", 0.1, 0.01, 0.0, -0.6, 0.12, 0.0, 0xb8925e]]},
+	"pallet": {"h": Vector3(0.6, 0.072, 0.4), "m": 20.0, "r": 0.65, "cyl": false, "burst": Color(0.72, 0.6, 0.41, 1.0), "parts": [
+		["b", 1.2, 0.022, 0.12, 0.0, 0.133, -0.34, 0xb89868], ["b", 1.2, 0.022, 0.12, 0.0, 0.133, -0.17, 0xb89868],
+		["b", 1.2, 0.022, 0.12, 0.0, 0.133, 0.0, 0xb89868], ["b", 1.2, 0.022, 0.12, 0.0, 0.133, 0.17, 0xb89868],
+		["b", 1.2, 0.022, 0.12, 0.0, 0.133, 0.34, 0xb89868], ["b", 1.2, 0.1, 0.1, 0.0, 0.072, -0.35, 0x9a7a52],
+		["b", 1.2, 0.1, 0.1, 0.0, 0.072, 0.0, 0x9a7a52], ["b", 1.2, 0.1, 0.1, 0.0, 0.072, 0.35, 0x9a7a52],
+		["b", 0.1, 0.022, 0.8, -0.55, 0.011, 0.0, 0xb89868], ["b", 0.1, 0.022, 0.8, 0.0, 0.011, 0.0, 0xb89868],
+		["b", 0.1, 0.022, 0.8, 0.55, 0.011, 0.0, 0xb89868]]},
 	"bench": {"h": Vector3(0.8, 0.42, 0.28), "m": 35.0, "r": 0.85, "cyl": false, "parts": [
 		["b", 1.6, 0.06, 0.45, 0.0, 0.44, 0.03, 0x8a5a2b], ["b", 1.6, 0.34, 0.05, 0.0, 0.67, -0.22, 0x8a5a2b],
 		["b", 0.06, 0.42, 0.45, 0.65, 0.21, 0.03, 0x1f3a2a], ["b", 0.06, 0.42, 0.45, -0.65, 0.21, 0.03, 0x1f3a2a]]},
@@ -25,6 +59,17 @@ const FURN := {
 	"table": {"h": Vector3(0.38, 0.37, 0.38), "m": 8.0, "r": 0.42, "cyl": true, "parts": [
 		["c", 0.38, 0.04, 0.0, 0.0, 0.72, 0.0, 0xd8d2c4], ["c", 0.035, 0.68, 0.0, 0.0, 0.36, 0.0, 0x333333],
 		["c", 0.22, 0.03, 0.0, 0.0, 0.015, 0.0, 0x333333]]},
+	# Parking : chariot de supermarché (grille d'acier, poignée rouge, quatre roulettes) ; il éclate en
+	# éclats de métal au-delà de 7 m/s ("bv"), sinon il se renverse et glisse.
+	"cart": {"h": Vector3(0.3, 0.5, 0.48), "m": 16.0, "r": 0.5, "cyl": false, "burst": Color(0.62, 0.65, 0.68, 1.0), "bv": 7.0, "parts": [
+		["b", 0.52, 0.03, 0.8, 0.0, 0.42, 0.05, 0x8e959a], ["b", 0.02, 0.38, 0.82, 0.27, 0.62, 0.05, 0xaab1b6],
+		["b", 0.02, 0.38, 0.82, -0.27, 0.62, 0.05, 0xaab1b6], ["b", 0.5, 0.36, 0.02, 0.0, 0.62, 0.46, 0xaab1b6],
+		["b", 0.56, 0.42, 0.02, 0.0, 0.64, -0.36, 0xaab1b6], ["b", 0.6, 0.05, 0.05, 0.0, 0.98, -0.44, 0xc0281c],
+		["b", 0.46, 0.02, 0.6, 0.0, 0.16, 0.0, 0x8e959a], ["b", 0.03, 0.4, 0.03, 0.22, 0.22, 0.4, 0x7d8489],
+		["b", 0.03, 0.4, 0.03, -0.22, 0.22, 0.4, 0x7d8489], ["b", 0.03, 0.4, 0.03, 0.24, 0.22, -0.36, 0x7d8489],
+		["b", 0.03, 0.4, 0.03, -0.24, 0.22, -0.36, 0x7d8489], ["b", 0.04, 0.1, 0.1, 0.22, 0.05, 0.4, 0x1e1e20],
+		["b", 0.04, 0.1, 0.1, -0.22, 0.05, 0.4, 0x1e1e20], ["b", 0.04, 0.1, 0.1, 0.24, 0.05, -0.36, 0x1e1e20],
+		["b", 0.04, 0.1, 0.1, -0.24, 0.05, -0.36, 0x1e1e20]]},
 	"chair": {"h": Vector3(0.22, 0.43, 0.22), "m": 4.0, "r": 0.28, "cyl": false, "parts": [
 		["b", 0.4, 0.04, 0.4, 0.0, 0.45, 0.0, 0xb03a2e], ["b", 0.4, 0.4, 0.04, 0.0, 0.66, -0.19, 0xb03a2e],
 		["b", 0.03, 0.44, 0.03, 0.17, 0.22, 0.17, 0x333333], ["b", 0.03, 0.44, 0.03, -0.17, 0.22, 0.17, 0x333333],
@@ -34,7 +79,7 @@ const FURN := {
 var arena: Arena
 ## Maillage et collision de chaque type de mobilier déjà construit.
 var _furn := {}
-var _bale_mesh: BoxMesh
+var _bale_mesh: Mesh
 var _bale_shape: BoxShape3D
 var _cone_mesh: ArrayMesh
 var _cone_shape: CylinderShape3D
@@ -44,7 +89,9 @@ var _cone_mat: StandardMaterial3D
 
 ## Un accessoire : relève ses chocs avec les voitures et se redresse quand il ralentit.
 class Prop extends RigidBody3D:
-	var bale := false
+	var bale := false              # éclate au-delà de bv (botte, cagette, citrouille, chariot)
+	var bv := ArenaProps.BURST_SPEED
+	var bcol := Color(0.82, 0.66, 0.32, 1.0)
 	var props: ArenaProps
 	var _pv := Vector3.ZERO        # vitesse au pas précédent (avant le choc)
 	var _gone := false
@@ -64,7 +111,7 @@ class Prop extends RigidBody3D:
 					continue
 				var cv := st.get_contact_collider_velocity_at_position(i)
 				var vn := absf(Vector2(cv.x - _pv.x, cv.z - _pv.z).dot(nh.normalized()))
-				if vn > ArenaProps.BURST_SPEED:
+				if vn > bv:
 					_gone = true
 					props._burst.call_deferred(self, st.transform.origin, Vector3(cv.x, 0.0, cv.z))
 					break
@@ -101,16 +148,20 @@ func _init(p_arena: Arena) -> void:
 
 
 func _ready() -> void:
-	_bale_mesh = BoxMesh.new()
-	_bale_mesh.size = Vector3(0.9, 0.42, 0.46)
+	var bx := BoxMesh.new()
+	bx.size = Vector3(0.9, 0.42, 0.46)
+	_bale_mesh = bx
 	_bale_shape = BoxShape3D.new()
-	_bale_shape.size = _bale_mesh.size
+	_bale_shape.size = bx.size
 	_bale_mat = ArenaDecor.std()
 	_bale_mat.albedo_texture = preload("res://assets/textures/bale_a.jpg")
 	_bale_mat.normal_enabled = true
 	_bale_mat.normal_texture = preload("res://assets/textures/bale_n.jpg")
 	_bale_mat.normal_scale = 1.2
 	_bale_mat.roughness = 0.95
+	if arena.kind == Arena.CLAIRIERE:
+		_bale_mesh = _damp(bx)
+		_bale_mat.vertex_color_use_as_albedo = true
 	_cone_mesh = _make_cone()
 	_cone_shape = CylinderShape3D.new()
 	_cone_shape.radius = 0.17
@@ -121,6 +172,24 @@ func _ready() -> void:
 	_cone_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for p in _placements():
 		_spawn(p[0], p[1], p[2], p[3])
+	if arena.kind == Arena.MAIS:
+		add_child(ArenaBarn.new(arena))
+	if arena.kind == Arena.PARKING:
+		add_child(CartShelters.new(arena))
+
+
+## Clairière : bas des bottes plus sombre (paille humide), en couleur par sommet.
+static func _damp(bx: BoxMesh) -> ArrayMesh:
+	var a := bx.get_mesh_arrays()
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var c := PackedColorArray()
+	c.resize(v.size())
+	for i in v.size():
+		c[i] = Color(0.62, 0.56, 0.46) if v[i].y < 0.0 else Color.WHITE
+	a[Mesh.ARRAY_COLOR] = c
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
 
 
 func _spawn(type: String, x: float, z: float, ang: float) -> void:
@@ -130,13 +199,16 @@ func _spawn(type: String, x: float, z: float, ang: float) -> void:
 		_furn[type] = _make_furn(fu)
 	# Un accessoire posé hors de l'arène (Dôme) est ramené contre le mur, comme dans le jeu web.
 	var r: float = fu["r"] if not fu.is_empty() else (0.5 if bale else 0.24)
-	var sd := arena.sdf(x, z)
+	var sd := arena.psdf(x, z)
 	if sd > -r:
-		var nn := arena.sdf_normal(x, z)
+		var nn := arena.psdf_normal(x, z)
 		x -= nn.x * (sd + r)
 		z -= nn.y * (sd + r)
 	var b := Prop.new()
-	b.bale = bale
+	b.bale = bale or fu.has("burst")
+	if fu.has("burst"):
+		b.bcol = fu["burst"]
+		b.bv = fu.get("bv", BURST_SPEED)
 	b.props = self
 	b.mass = fu["m"] if not fu.is_empty() else (18.0 if bale else 4.0)
 	b.collision_layer = LAYER_PROPS
@@ -191,10 +263,11 @@ static func _make_furn(fu: Dictionary) -> Array:
 		var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 		var col := Color.hex((int(p[7]) << 8) | 0xff).srgb_to_linear()
+		var rot := Basis(Vector3.BACK, PI * 0.5) if p[0] == "h" else Basis()
 		for i in idx:
 			st.set_color(col)
-			st.set_normal(nrm[i])
-			st.add_vertex(v[i] + Vector3(p[4], p[5] - h.y, p[6]))
+			st.set_normal(rot * nrm[i])
+			st.add_vertex(rot * v[i] + Vector3(p[4], p[5] - h.y, p[6]))
 	var shape: Shape3D
 	if fu["cyl"]:
 		var cy := CylinderShape3D.new()
@@ -208,7 +281,7 @@ static func _make_furn(fu: Dictionary) -> Array:
 	return [st.commit(), shape]
 
 
-## Botte de paille éclatée : 46 brins de paille et 8 bouffées de poussière, puis elle disparaît.
+## Botte de paille, cagette ou citrouille éclatée : 46 éclats (couleur bcol) et 8 bouffées de poussière, puis elle disparaît.
 func _burst(b: Prop, p: Vector3, v: Vector3) -> void:
 	var fx := Fx.inst
 	if fx:
@@ -217,7 +290,7 @@ func _burst(b: Prop, p: Vector3, v: Vector3) -> void:
 			var s := randf_range(1.0, 5.0)
 			fx.mud.emit(p + Vector3(randf_range(-0.4, 0.4), 0.0, randf_range(-0.4, 0.4)),
 				Vector3(v.x * 0.4 + cos(a) * s, randf_range(1.5, 5.0), v.z * 0.4 + sin(a) * s),
-				randf_range(1.0, 2.0), randf_range(0.07, 0.16), 0.0, Color(0.82, 0.66, 0.32, 1.0), 6.0)
+				randf_range(1.0, 2.0), randf_range(0.07, 0.16), 0.0, b.bcol if is_instance_valid(b) else Color(0.82, 0.66, 0.32, 1.0), 6.0)
 		for i in 8:
 			fx.smoke.emit(p, Vector3(randf_range(-1.0, 1.0), randf_range(0.5, 1.5), randf_range(-1.0, 1.0)),
 				randf_range(1.0, 1.8), 0.6, 2.0, Color(0.72, 0.62, 0.4, 0.4), -0.2)
@@ -275,27 +348,123 @@ static func _make_cone() -> ArrayMesh:
 	return st.commit()
 
 
+## Champ de maïs : accessoires en plus selon les réglages (xq : la série du réglage xHigh).
+## Mêmes listes que maisExtras dans docs/index.html.
+static func mais_extras(xq: bool) -> Array:
+	var E: Array = []
+	for sx in [-1.0, 1.0]:
+		if not xq:
+			for k in 3:
+				E.append(["rbale", sx * 46.0, (k - 1) * 1.4, 0.0])
+			for sz in [-1.0, 1.0]:
+				E.append(["barrel", sx * 58.0, sz * 28.0, 0.0])
+				E.append(["barrel", sx * 58.8, sz * 28.6, 0.0])
+				E.append(["barrel", sx * 57.4, sz * 28.9, 0.0])
+			for k in 3:
+				E.append(["crate", sx * (20.0 + k * 1.0), sx * 48.0, 0.0])
+			E.append(["crate", sx * 20.5, sx * 47.0, 0.3])
+			for k in 5:
+				E.append(["pumpkin", sx * 19.5, -10.0 + k * 5.0, 0.0])
+		else:
+			for k in 5:
+				E.append(["pumpkin", sx * (12.0 + k * 0.9), -sx * (9.0 + (k % 2) * 0.7), 0.0])
+			E.append(["crate", sx * 8.3, 2.4, 0.2])
+			E.append(["crate", sx * 8.3, -2.4, -0.1])
+			E.append(["rbale", sx * 40.0, 46.0, 0.3])
+			E.append(["rbale", sx * 40.0, -46.0, -0.3])
+	if xq:
+		E.append(["barrel", 52.5, -10.5, 0.0])
+		E.append(["barrel", 53.3, -11.2, 0.0])
+		for k in 4:
+			E.append(["pumpkin", 42.0 + k * 1.1, -22.5 - (k % 2) * 0.6, 0.0])
+	return E
+
+
+## Clairière : accessoires en plus selon les réglages (positions avant l'agrandissement de 10 %).
+## Mêmes listes que clairiereExtras dans docs/index.html.
+static func clairiere_extras(xq: bool) -> Array:
+	var E: Array = []
+	for s in [-1.0, 1.0]:
+		if not xq:
+			for k in 3:
+				E.append(["log", s * 56.0, s * (12.0 + k * 0.5), 0.0])
+			for k in 2:
+				E.append(["log", s * 18.0, s * 18.0 + k * 0.45, 0.0])
+			for k in 3:
+				E.append(["pallet", (k - 1) * 1.4, s * 52.0, 0.0])
+			for k in 2:
+				E.append(["pallet", s * 40.0, s * 40.0 + k * 1.0, 0.0])
+		else:
+			for k in 2:
+				E.append(["log", s * 48.0, -s * 22.0 + k * 0.45, 0.0])
+				E.append(["pallet", s * 22.0 + k * 1.4, -s * 46.0, 0.0])
+			E.append(["log", s * 14.0, -s * 6.0, 0.5])
+	return E
+
+
+## Stade : accessoires en plus selon les réglages (positions avant l'agrandissement de 10 %).
+## Mêmes listes que stadeExtras dans docs/index.html.
+static func stade_extras(xq: bool) -> Array:
+	var E: Array = []
+	var tri := func(x: float, z: float) -> void:
+		E.append(["tire", x, z, 0.0])
+		E.append(["tire", x + 0.8, z + 0.5, 0.0])
+		E.append(["tire", x + 0.2, z + 0.9, 0.0])
+	for s in [-1.0, 1.0]:
+		if not xq:
+			tri.call(s * 20.0, s * 14.0)
+			tri.call(s * 66.0, 0.0)
+			for k in 3:
+				E.append(["cbar", (k - 1) * 2.1, s * 44.0, 0.0])
+			E.append(["cbar", s * 60.0, -s * 7.0, 0.5])
+			E.append(["cbar", s * 60.0, -s * 9.2, -0.5])
+		else:
+			E.append(["cbar", s * 30.0, -1.2, 0.3])
+			E.append(["cbar", s * 30.0, 1.2, -0.3])
+			tri.call(s * 40.0, 36.0)
+			tri.call(s * 40.0, -36.0)
+	return E
+
+
+## Garde une part f d'une liste, toujours les mêmes éléments (comme le jeu web).
+static func _thin(E: Array, f: float) -> Array:
+	var out: Array = []
+	for j in E.size():
+		if fmod(j * 0.618034, 1.0) < f:
+			out.append(E[j])
+	return out
+
+
 ## Liste de [type, x, z, angle].
 func _placements() -> Array:
 	var L: Array = []
 	var kind := arena.kind
-	var AS := 1.6 if kind == Arena.STADE_XL else 1.0
-	var ramps := [[12.0, -44.0, 1.0], [-12.0, 44.0, -1.0]] if kind == Arena.SKATEPARK else [[-34.0, 0.0, 1.0], [34.0, 0.0, -1.0]] if kind == Arena.PARKING else [[-39.0, -3.4, 1.0], [39.0, 3.4, -1.0]] if kind == Arena.CASSE else [[-46.0 * AS, -4.0 * AS, 1.0], [46.0 * AS, 4.0 * AS, -1.0]]
+	var AS := 1.6 if kind == Arena.STADE_XL else 1.1 if (kind == Arena.STADE or kind == Arena.CLAIRIERE) else 1.0   # Stade et Clairière : +10 %
+	var ramps := [[12.0, -44.0, 1.0], [-12.0, 44.0, -1.0]] if kind == Arena.SKATEPARK else [] if kind == Arena.PARKING else [[-39.0, -3.4, 1.0], [39.0, 3.4, -1.0]] if kind == Arena.CASSE else [[-57.96, -5.04, 1.0], [57.96, 5.04, -1.0]] if kind == Arena.MAIS else [[-46.0 * AS, -4.0 * AS, 1.0], [46.0 * AS, 4.0 * AS, -1.0]]
+	if kind == Arena.MAIS:
+		# Toujours : bottes de paille le long des tremplins, bottes rondes autour de la grange,
+		# murets de bottes et un épouvantail dans chaque champ.
+		for r in ramps:
+			for sd in [-1.0, 1.0]:
+				for k in 3:
+					L.append(["bale", r[0] - r[2] * (5.2 - k * 1.7), r[1] + sd * 4.3, 0.0])
+		for sx in [-1.0, 1.0]:
+			L.append(["rbale", sx * 10.0, sx * 6.0, 0.6])
+			L.append(["rbale", -sx * 8.0, sx * 8.0, -0.4])
+			for k in 7:
+				L.append(["bale", (k - 3) * 1.0, sx * 32.0, 0.0])
+		for c in Arena.CORN:
+			L.append(["scarecrow", c[0], c[1], 0.3])
+		# Selon le réglage « Décors » : bottes rondes, fûts, cagettes et citrouilles en plus
+		# (part dc, de 40 % en Low à 100 %), puis une dernière série en xHigh.
+		L.append_array(_thin(mais_extras(false), Quality.amount("dc")))
+		if Quality.xq():
+			L.append_array(mais_extras(true))
+		return L
 	if kind == Arena.CITY:
-		# Potelets le long de la place, bancs et poubelles, deux terrasses de café.
-		for sz in [-1.0, 1.0]:
-			for k in 12:
-				L.append(["bollard", -44.0 + k * 8.0, sz * 31.5, 0.0])
-			for x in [-14.0, 14.0]:
-				L.append(["bench", x, sz * 12.0, 0.0 if sz < 0.0 else PI])
-				L.append(["bin", x + 2.2 * signf(x), sz * 12.0, 0.0])
-			L.append(["bench", 0.0, sz * 18.0, 0.0 if sz < 0.0 else PI])
-			L.append(["bin", 2.2, sz * 18.0, 0.0])
-			for tx in [35.5, 40.5]:
-				for tz in [24.0, 28.0]:
-					L.append(["table", sz * tx, sz * tz, 0.0])
-					L.append(["chair", sz * tx + 0.8, sz * tz, -PI * 0.5])
-					L.append(["chair", sz * tx - 0.8, sz * tz, PI * 0.5])
+		# Mobilier du quartier : liste générée par tools/gen_city.py (la même sur le Web).
+		for e: Array in CityData.PROPS:
+			L.append([e[0], e[1], e[2], e[3]])
 		return L
 	# Bottes de chaque côté des tremplins (toutes les arènes).
 	for r in ramps:
@@ -315,12 +484,20 @@ func _placements() -> Array:
 				L.append(["cone", bx[0] + sd * 12.0, bx[1], 0.0])
 		return L
 	if kind == Arena.PARKING:
-		for z in [-7.0, 7.0]:
-			for k in 7:
-				L.append(["cone", -18.0 + k * 6.0, z, 0.0])
+		# Plots au nez des îlots extérieurs (hors des trajectoires) et autour de l'aire de livraison hachurée
+		# du bout est (ParkingZone et tools/gen_ground.py).
 		for sx in [-1.0, 1.0]:
 			for sz in [-1.0, 1.0]:
-				L.append(["cone", sx * 54.0, sz * 7.0, 0.0])
+				for k in 2:
+					L.append(["cone", sx * (51.7 - 0.9 + k * 1.8), sz * 11.6, 0.0])
+			L.append(["cone", 61.5, sx * 6.5, 0.0])
+			L.append(["cone", 66.5, sx * 6.5, 0.0])
+		# Chariots : rangés sous les abris (CartShelters), trois par abri, et quelques-uns laissés sur les allées.
+		for sh in ParkingZone.SHELTERS:
+			for dx in [-1.9, -0.85, 1.2]:
+				L.append(["cart", sh[0] + dx, sh[1], PI * 0.5])
+		for c in ParkingZone.CARTS:
+			L.append(["cart", c[0], c[1], c[2]])
 		return L
 	if kind == Arena.CASSE:
 		for i in 8:
@@ -333,16 +510,19 @@ func _placements() -> Array:
 	if kind == Arena.CLAIRIERE:
 		for i in 10:
 			var a := i / 10.0 * TAU
-			L.append(["cone", cos(a) * 10.0, sin(a) * 10.0, 0.0])
+			L.append(["cone", cos(a) * 10.0 * AS, sin(a) * 10.0 * AS, 0.0])
 		for c in [-1.0, 1.0]:
 			for k in 6:
 				var a: float = c * PI * 0.5 + (k - 2.5) * 0.12
-				L.append(["bale", cos(a) * 24.0, sin(a) * 24.0, a + PI * 0.5])
+				L.append(["bale", cos(a) * 24.0 * AS, sin(a) * 24.0 * AS, a + PI * 0.5])
 		for z in [-40.0, 40.0]:
 			for k in 5:
-				L.append(["cone", (k - 2) * 5.0, z, 0.0])
+				L.append(["cone", (k - 2) * 5.0 * AS, z * AS, 0.0])
 		for p in [[38, 30], [-38, 30], [38, -30], [-38, -30], [44, 26], [-44, -26]]:
-			L.append(["cone", float(p[0]), float(p[1]), 0.0])
+			L.append(["cone", p[0] * AS, p[1] * AS, 0.0])
+		# Selon le réglage « Décors » : rondins et palettes en plus (part dc), puis une série en xHigh.
+		for e in _thin(clairiere_extras(false), Quality.amount("dc")) + (clairiere_extras(true) if Quality.xq() else []):
+			L.append([e[0], e[1] * AS, e[2] * AS, e[3]])
 		return L
 	# Stade, Dôme, Stade XL (le Dôme garde tous les placements du Stade, comme le jeu web)
 	for i in range(-3, 4):
@@ -358,4 +538,9 @@ func _placements() -> Array:
 		L.append(["bale", (44.0 + cos(a) * 15.0) * AS, (-14.0 + sin(a) * 10.0) * AS, a + PI * 0.5])
 	for p in [[-62, -30], [-60, -31.5], [62, 30], [60, 31.5], [-8, -24], [8, 24]]:
 		L.append(["cone", p[0] * AS, p[1] * AS, 0.0])
+	if kind == Arena.STADE:
+		# Selon le réglage « Décors » : pneus seuls et barrières de chantier en plus (part dc),
+		# puis une dernière série en xHigh.
+		for e in _thin(stade_extras(false), Quality.amount("dc")) + (stade_extras(true) if Quality.xq() else []):
+			L.append([e[0], e[1] * AS, e[2] * AS, e[3]])
 	return L

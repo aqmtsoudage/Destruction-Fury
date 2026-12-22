@@ -48,6 +48,11 @@ var _rings := {}
 ## Zones occupées au sol (parkings, maisons) : [x, z, demi-largeur x, demi-largeur z].
 var _occ: Array = []
 var hq := false
+## Casse auto de nuit, variante « après la pluie » (CasseNight) : tribune ouverte sur le hangar, terrasses
+## de carcasses à la place du public, drapeaux et dirigeable supprimés.
+var cn := false
+## Parking : la zone d'activités (rangées, clôture, portail, hangars, éclairage public), null ailleurs.
+var zone: ParkingZone
 ## Ferveur du public (HYPE du jeu web) : 0 à 1, retombe de 0,3 par seconde.
 var hype := 0.0
 ## Têtes d'un spectateur sur 23 (flashs d'appareils photo, confettis).
@@ -68,11 +73,15 @@ var _glow_mat: ShaderMaterial
 var _glow_far: ShaderMaterial
 var _halos: Array[MeshInstance3D] = []
 var _lamp_mats: Array[StandardMaterial3D] = []
+## Variante nocturne de la Casse auto : matériau des deux poteaux de stade restés allumés.
+var _flood_mat: StandardMaterial3D
 var _sign_mat: StandardMaterial3D
 var _fascia_mat: StandardMaterial3D
 var _ads_mat: StandardMaterial3D
 var _town_mats: Array[StandardMaterial3D] = []
 var _blimp: Node3D
+var city_decor: CityDecor       # quartier de l'arène City (null ailleurs)
+var _wheel: Node3D              # roue de l'éolienne du Champ de maïs
 var _blimp_mat: StandardMaterial3D
 ## Pièces du toit qui s'effacent en vue aérienne : [matériau, opacité propre, nuanceur opaque].
 var _roof: Array = []
@@ -99,6 +108,7 @@ func _init(p_arena: Arena) -> void:
 	k_crowd = Quality.amount("cr")
 	k_decor = Quality.amount("dc")
 	hq = Quality.hq()
+	cn = arena.after_rain
 	AX = d.half_x
 	AZ = d.half_z
 	AR = d.corner_r
@@ -108,12 +118,20 @@ func _init(p_arena: Arena) -> void:
 	TR = 0.95 if kind == Arena.DOME else 0.8
 	H0 = BANK + 1.7
 	if kind == Arena.CITY:
-		# Pas de tribunes : le public est debout sur le trottoir, derrière la barrière.
+		# Pas de tribunes ni de public : les immeubles bordent la chaussée (CityDecor), sur 13 m de profondeur.
+		D0 = 13.0
+		TD = 1.1
+		NT = 0
+		TR = 0.0
+		H0 = 0.0
+	elif kind == Arena.MAIS or kind == Arena.PARKING:
+		# Pas de tribunes : le public est debout dans l'herbe (Champ de maïs) ou sur le trottoir du parking,
+		# derrière la barrière.
 		D0 = 1.2
 		TD = 1.1
 		NT = 4
-		TR = 0.12
-		H0 = 0.18
+		TR = 0.0
+		H0 = 0.15 if kind == Arena.PARKING else 0.02
 	DB = D0 + NT * TD
 	HB = H0 + (NT - 1) * TR
 	RB = HB + 4.6
@@ -124,29 +142,53 @@ func _init(p_arena: Arena) -> void:
 
 
 func _ready() -> void:
-	var city := kind == Arena.CITY
+	var field := kind == Arena.MAIS
+	var pk := kind == Arena.PARKING             # zone d'activités : ni tribunes, ni toit (ParkingZone)
+	var city := kind == Arena.CITY or field or pk     # ni toit, ni drapeaux, ni panneaux, ni pneus
+	if kind == Arena.CITY:
+		# Quartier bâti : ni gradins, ni public, ni projecteurs de stade.
+		city_decor = CityDecor.new(self)
+		add_child(city_decor)
+		_build_outskirts()
+		pyro = Pyro.new(self)
+		add_child(pyro)
+		return
 	_build_stands()
-	if city:
-		_build_city()
-	else:
+	if not field and not pk:
 		_build_roof()
 	if kind == Arena.DOME:
 		_build_dome()
-	_build_crowd()
-	if hq and not city:
+	if kind == Arena.STADE:
+		_build_screen()
+	if cn:
+		_build_terraces()
+	else:
+		_build_crowd()
+	if hq and not city and not cn:
 		_build_flags()
 	_build_lights()
 	if not city:
 		_build_signs()
 		_build_tires()
-	_build_outskirts()
-	_build_trees()
+	if kind == Arena.CLAIRIERE:
+		_build_tower()
+	if pk:
+		zone = ParkingZone.new(self)
+		add_child(zone)
+	else:
+		_build_outskirts()
+	if field:
+		_build_farm()
+	if not pk:
+		_build_trees()      # Parking : pas de sapins, la zone d'activités et ses hangars (ParkingZone)
 	if kind == Arena.CLAIRIERE:
 		_build_forest()
-	if hq and kind != Arena.DOME:
+	if hq and kind != Arena.DOME and not cn and not pk:
 		_build_blimp()
 	pyro = Pyro.new(self)
 	add_child(pyro)
+	if cn:
+		add_child(CasseNight.new(self))
 
 
 ## Le public s'enflamme (cheer du jeu web) : élimination, victoire, gros choc. Les petits chocs
@@ -161,7 +203,7 @@ func _process(dt: float) -> void:
 		return
 	if _main == null:
 		_main = arena.get_parent() as Main
-	var garage := _main != null and _main.state == Main.State.MENU and _main.menu != null and _main.menu.screen == "garage"
+	var garage := _main != null and _main.state == Main.State.MENU and _main.menu != null and _main.menu.shows_car()
 	in_garage = garage
 	_ut += dt
 	hype = maxf(0.0, hype - dt * 0.3)
@@ -174,6 +216,10 @@ func _process(dt: float) -> void:
 		m.set_shader_parameter("wave", wave)
 	for m in _time_mats:
 		m.set_shader_parameter("t", _ut)
+	# Aube de la Clairière : rayons et brume s'effacent quand le ciel se couvre (HQ).
+	if hq and not _dawn_mats.is_empty() and _main != null and _main.weather != null:
+		for m in _dawn_mats:
+			m.set_shader_parameter("k", 1.0 - _main.weather.c)
 	# Vent des drapeaux et des arbres (uWd = 0,3 + nuages x 0,5 + pluie x 0,4).
 	if hq and not _wind_mats.is_empty() and _main != null and _main.weather != null:
 		var wd := 0.3 + _main.weather.c * 0.5 + _main.weather.r * 0.4
@@ -182,6 +228,8 @@ func _process(dt: float) -> void:
 	# Bandeau publicitaire qui défile (HQ).
 	if hq and _ads_mat:
 		_ads_mat.uv1_offset.x = fmod(_ads_mat.uv1_offset.x + dt * 0.025, 1.0)
+	if _wheel:
+		_wheel.rotate_object_local(Vector3.FORWARD, dt * 1.6)
 	# Dirigeable : tour du stade à 58 m, léger roulis.
 	if _blimp:
 		var st := _ut if (_main == null or _main.state == Main.State.MENU) else Car.sim_t
@@ -200,8 +248,44 @@ func _process(dt: float) -> void:
 ## Nuit (étape 7) : lampes, panneaux, bandeau du toit, dirigeable et fenêtres des alentours
 ## allumés, halos des projecteurs plus grands (setTod du jeu web).
 func set_night(on: bool) -> void:
+	if zone:
+		zone.set_night(on)
+		# Mâts d'éclairage du parking : éteints le jour (sans halo), sodium ambré la nuit, halo modeste.
+		for m in _lamp_mats:
+			m.emission_energy_multiplier = 3.5 if on else 0.15
+		for sp in _halos:
+			sp.visible = on
+		for g in [_glow_mat, _glow_far]:
+			if g:
+				g.set_shader_parameter("size", 12.0)
+				g.set_shader_parameter("night", 1.0 if on else 0.0)
+		return
+	# Clairière à l'aube : projecteurs éteints (pas de halo), rayons et brume dans la forêt.
+	var dawn := kind == Arena.CLAIRIERE and not on
+	if cn and on:
+		# Éclairage du stade partiel : seuls les deux poteaux du côté ouest, à l'opposé du hangar, restent
+		# allumés (à moitié, petit halo) ; les deux autres sont éteints. Toit à peine bordé de lumière,
+		# panneaux presque noirs.
+		for m in _lamp_mats:
+			m.emission_energy_multiplier = 0.25
+		if _flood_mat:
+			_flood_mat.emission_energy_multiplier = 1.8
+		if _sign_mat:
+			_sign_mat.emission_energy_multiplier = 0.06
+		if _fascia_mat:
+			_fascia_mat.emission_energy_multiplier = 0.18
+		for sp in _halos:
+			sp.visible = sp.position.x < 0.0
+		for g in [_glow_mat, _glow_far]:
+			if g:
+				g.set_shader_parameter("size", 15.0)
+		return
 	for m in _lamp_mats:
-		m.emission_energy_multiplier = 4.0 if on else 2.0
+		m.emission_energy_multiplier = 4.0 if on else (0.3 if dawn else 2.0)
+	for sp in _halos:
+		sp.visible = not dawn
+	for nd in _dawn_nodes:
+		nd.visible = not on
 	if _sign_mat:
 		_sign_mat.emission_energy_multiplier = 0.95 if on else 0.35
 	if _fascia_mat:
@@ -210,6 +294,8 @@ func set_night(on: bool) -> void:
 		_blimp_mat.emission_energy_multiplier = 0.9 if on else 0.05
 	for m in _town_mats:
 		m.emission_energy_multiplier = 1.1 if on else 0.0
+	if city_decor:
+		city_decor.set_night(on)
 	for g in [_glow_mat, _glow_far]:
 		if g:
 			g.set_shader_parameter("size", 26.0 if on else 13.0)
@@ -317,6 +403,14 @@ func ring(off: float) -> Array:
 			px = x
 			pz = z
 			out.append([x, z, nx, nz, s])
+	if cn:
+		# Variante nocturne : deux points de plus sur la ligne droite est, aux bords de la baie du hangar,
+		# pour pouvoir ouvrir la tribune sur 26 m (mêmes points sur tous les anneaux).
+		for zz: float in [-CasseNight.HZ, CasseNight.HZ]:
+			s += Vector2(cx + R - px, zz - pz).length()
+			px = cx + R
+			pz = zz
+			out.append([px, pz, 1.0, 0.0, s])
 	var f: Array = out[0]
 	s += Vector2(f[0] - px, f[1] - pz).length()
 	out.append([f[0], f[1], f[2], f[3], s])
@@ -336,6 +430,11 @@ static func ring_at(r: Array, s: float, j: Array) -> Array:
 	var den := float(B[4]) - float(A[4])
 	var f := clampf((s - float(A[4])) / den, 0.0, 1.0) if den > 0.0 else 0.0
 	return [lerpf(A[0], B[0], f), lerpf(A[1], B[1], f), lerpf(A[2], B[2], f), lerpf(A[3], B[3], f)]
+
+
+## Vrai pour un point de la tribune est que la baie du hangar remplace (variante nocturne de la Casse auto).
+func _hcut(x: float, z: float) -> bool:
+	return cn and x > 1.0 and absf(z) <= CasseNight.HZ + 0.01
 
 
 ## Dans la Clairière, il n'y a des tribunes que du côté sud (la forêt est au nord).
@@ -363,6 +462,9 @@ func sweep(segs: Array, mat: Material, u_scale: float, cast := false) -> MeshIns
 			uvs.append(Vector2(float(rb[i][4]) / u_scale, 1.0))
 		for i in n - 1:
 			if _north_cut(ra[i][3]) or _north_cut(ra[i + 1][3]):
+				continue
+			# Gradins, murs et rambardes : ouverts sur la baie du hangar ; le toit reste (hauteurs > RB - 3).
+			if cn and maxf(a[1], b[1]) < RB - 3.0 and _hcut(ra[i][0], ra[i][1]) and _hcut(ra[i + 1][0], ra[i + 1][1]):
 				continue
 			var p := base + i
 			var w := p + n
@@ -506,6 +608,14 @@ func _occupied(x: float, z: float, margin: float) -> bool:
 
 func _build_stands() -> void:
 	# Bande de béton derrière la barrière, mur avant, bandeau publicitaire.
+	if kind == Arena.MAIS:
+		# Champ de maïs : de l'herbe derrière la barrière, le public debout dessus.
+		sweep([[[0.75, 0.015], [DB + 0.5, 0.015]]], grime(0x4a5e2a, 1.0, 0.5, 0.35, 0.0), 4.0)
+		return
+	if kind == Arena.PARKING:
+		# Parking : trottoir de béton derrière la barrière, bordure haute côté rangées ; le public y est debout.
+		sweep([[[0.75, H0], [DB + 0.5, H0]], [[DB + 0.5, H0], [DB + 0.5, 0.0]]], grime(0x77736b, 0.92, 0.9, 0.35, 1.0), 4.0)
+		return
 	sweep([[[0.75, BANK + 0.015], [D0, BANK + 0.015]]], sm(0x4d473f, 0.95), 4.0)
 	sweep([[[D0, 0.0], [D0, BANK]]], sm(0x5a544c, 0.9), 4.0)
 	var ads := std()
@@ -527,7 +637,7 @@ func _build_stands() -> void:
 		if t < NT - 1:
 			rs.append([[dd + TD, h], [dd + TD, h + TR]])
 	sweep(tr, sm(0x323845, 0.85), 4.0, true)
-	sweep(rs, sm(0x5e5852, 0.9), 4.0, true)
+	sweep(rs, sm(0x3c3935 if cn else 0x5e5852, 0.9), 4.0, true)    # variante nocturne : contremarches moins claires sous la lune
 	if kind == Arena.CITY:
 		return
 	# Mur du fond.
@@ -548,7 +658,8 @@ func _build_stands() -> void:
 	_aisle_init()
 	_build_stairs()
 	_build_rail()
-	_build_seats()
+	if not cn:
+		_build_seats()
 	var dm := BoxMesh.new()
 	var det := _multimesh(dm, grime(0xffffff, 0.85, 0.7, 0.2, 0.6, false, true), _det.size(), true, false, true)
 	for i in _det.size():
@@ -608,6 +719,8 @@ static func _in_aisle(zones: Array, s: float, j: Array, pad: float) -> bool:
 ## Boîte posée à partir du point p d'un anneau ([x, z, nx, nz]) : dn mètres plus loin de l'arène,
 ## dt mètres le long du rang, centre à la hauteur y ; sx le long du rang, sy en hauteur, sz en profondeur.
 func _box(p: Array, dn: float, y: float, sx: float, sy: float, sz: float, hex: int, dt := 0.0) -> void:
+	if _hcut(p[0], p[1]):
+		return
 	var nrm := Vector3(p[2], 0.0, p[3])
 	var tg := Vector3(p[3], 0.0, -float(p[2]))
 	var pos := Vector3(p[0], y, p[1]) + nrm * dn + tg * dt
@@ -667,9 +780,19 @@ func _build_rail() -> void:
 ## Sièges en plastique (MultiMesh) : un tous les 55 cm sur chaque gradin, sauf dans les escaliers.
 ## Couleur par bloc (entre deux escaliers) : un bloc sur trois prend la couleur secondaire de l'arène.
 func _build_seats() -> void:
-	var PAL := [[0x1f4e8c, 0x8f9aa6], [0x356b33, 0x8c7d5c], [0x1f7f7a, 0xb08a22], [0x3a3f49, 0xb0540f], [0xa32a22, 0xa9a69d]]
-	var c0 := srgb(PAL[kind][0])
-	var c1 := srgb(PAL[kind][1])
+	# Les arènes sans sièges (City, Champ de maïs) quittent _build_stands avant cet appel.
+	var palettes := {
+		Arena.STADE: [0x1f4e8c, 0x8f9aa6],
+		Arena.CLAIRIERE: [0x356b33, 0x8c7d5c],
+		Arena.SKATEPARK: [0x1f7f7a, 0xb08a22],
+		Arena.DOME: [0x3a3f49, 0xb0540f],
+		Arena.STADE_XL: [0xa32a22, 0xa9a69d],
+		Arena.CASSE: [0x514b43, 0x80715c],
+		Arena.PARKING: [0x414a53, 0x88939c],
+	}
+	var pal: Array = palettes.get(kind, palettes[Arena.STADE])
+	var c0 := srgb(pal[0])
+	var c1 := srgb(pal[1])
 	var xf: Array[Transform3D] = []
 	var cols: Array[Color] = []
 	for t in NT:
@@ -698,6 +821,7 @@ func _build_seats() -> void:
 	sm2.cull_mode = BaseMaterial3D.CULL_DISABLED
 	sm2.roughness = 0.5
 	var mm := _multimesh(_seat_mesh(Quality.level() == 0), sm2, xf.size(), true)
+	get_child(get_child_count() - 1).name = "Sieges"
 	for i in xf.size():
 		mm.set_instance_transform(i, xf[i])
 		mm.set_instance_color(i, cols[i])
@@ -954,6 +1078,43 @@ static func _sphere_mesh(ws: int, hs: int) -> ArrayMesh:
 	return st.commit()
 
 
+## Repère du Stade : écran géant (12 x 6,75 m) sur deux pylônes d'acier derrière la tribune nord,
+## au-dessus du toit, tourné vers le terrain. Visible de toute l'arène.
+func _build_screen() -> void:
+	var z := -(AZ + DB + 3.2)
+	var steel := sm(0x4a4c50, 0.6, 0.6, false)
+	var lm := BoxMesh.new()
+	lm.size = Vector3(0.7, 22.0, 0.7)
+	for sx in [-3.5, 3.5]:
+		var leg := MeshInstance3D.new()
+		leg.mesh = lm
+		leg.material_override = steel
+		leg.position = Vector3(sx, 11.0, z - 0.6)
+		add_child(leg)
+	var bm := BoxMesh.new()
+	bm.size = Vector3(12.6, 7.3, 0.9)
+	var back := MeshInstance3D.new()
+	back.mesh = bm
+	back.material_override = sm(0x1d1e21, 0.5, 0.6, false)
+	back.position = Vector3(0.0, 23.4, z - 0.2)
+	add_child(back)
+	var jm := std()
+	jm.albedo_texture = preload("res://assets/textures/jumbo_stade.png")
+	jm.emission_enabled = true
+	jm.emission_texture = jm.albedo_texture
+	jm.emission_energy_multiplier = 0.9
+	jm.roughness = 0.5
+	jm.disable_receive_shadows = true
+	var q := QuadMesh.new()
+	q.size = Vector2(12.0, 6.75)
+	var sc := MeshInstance3D.new()
+	sc.mesh = q
+	sc.material_override = jm
+	sc.position = Vector3(0.0, 23.4, z + 0.26)
+	sc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sc)
+
+
 func _build_dome() -> void:
 	# Murs jusqu'au plafond, talus extérieur, plafond quadrillé et écran géant.
 	sweep([[[DB + 0.5, HB + 1.3], [DB + 0.6, HB + 7.4]]], sm(0x2c2a28, 0.9), 4.0, true)
@@ -1044,6 +1205,53 @@ func _build_dome() -> void:
 
 # ---------------------------------------------------------------- public
 
+## Variante nocturne de la Casse auto : à la place du public, des terrasses de carcasses écrasées (une
+## rangée de dalles de ferraille tous les trois gradins), de plus en plus sombres vers le haut : le fond
+## de la casse disparaît par couches dans la brume. Rouille mate (CasseNight.stack_mat), MultiMesh.
+func _build_terraces() -> void:
+	var xf: Array[Transform3D] = []
+	var cols: Array[Color] = []
+	var pal := [0x4a4038, 0x3a3633, 0x504842, 0x2f3338, 0x5a4a3c, 0x3c3a36, 0x463a34, 0x58463a]
+	for t: int in [1, 4, 7, 10]:
+		var dd := D0 + t * TD + TD * 0.5
+		var h := H0 + t * TR
+		var r := ring(dd)
+		var tot: float = r[r.size() - 1][4]
+		var j := [0]
+		var zones := _aisle_zones(r, t)
+		var jz := [0]
+		var depth := float(t) / (NT - 1)
+		var s := rng.randf_range(0.0, 2.0)
+		while s < tot:
+			var ln := rng.randf_range(4.2, 5.4)
+			var here := s + ln * 0.5
+			s += ln + rng.randf_range(0.15, 1.2)
+			if rng.randf() < 0.16:
+				continue
+			var p := ring_at(r, here, j)
+			if _hcut(p[0], p[1]) or _in_aisle(zones, here, jz, ln * 0.5):
+				continue
+			var tg := Vector3(p[3], 0.0, -float(p[2]))
+			var nrm := Vector3(p[2], 0.0, p[3])
+			var n := 1 + int(rng.randf() * 2.99)
+			var col := srgb(_pick(pal)) * (1.0 - 0.6 * depth) * 0.5    # loin, plus sombre que la piste : la silhouette s'efface dans la brume
+			for k in n:
+				var yaw := rng.randf_range(-0.1, 0.1)
+				var roll := rng.randf_range(-0.05, 0.05)
+				var bs := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, roll)
+				var o := Vector3(p[0], h + 0.32 + k * 0.62, p[1]) + tg * rng.randf_range(-0.3, 0.3)
+				var bt := Basis(bs * tg * 4.3, bs * Vector3.UP * 0.55, bs * nrm * 1.8)
+				xf.append(Transform3D(bt, o))
+				cols.append((col * rng.randf_range(0.75, 1.15)).clamp())
+				var ct := Basis(bs * tg * 2.0, bs * Vector3.UP * 0.4, bs * nrm * 1.55)
+				xf.append(Transform3D(ct, o + bs * (tg * -0.35 + Vector3.UP * 0.45)))
+				cols.append((col * 0.62).clamp())
+	var mm := _multimesh(BoxMesh.new(), CasseNight.stack_mat(), xf.size(), true, false, false)
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i])
+		mm.set_instance_color(i, cols[i])
+
+
 func _build_crowd() -> void:
 	var TINTS := [0xc0392b, 0x2e5e8c, 0xe0b12b, 0xdedad0, 0x3f7a3a, 0x7a4a2a, 0x222222, 0xff6a13, 0x6b5b95, 0x1f8f8a]
 	var xf: Array[Transform3D] = []
@@ -1071,7 +1279,7 @@ func _build_crowd() -> void:
 			var p := ring_at(r, here, j)
 			if _north_cut(p[3]):
 				continue
-			var up := 1.45 if (rng.randf() < 0.3 or kind == Arena.CITY) else 1.0
+			var up := 1.45 if (rng.randf() < 0.3 or kind == Arena.CITY or kind == Arena.MAIS or kind == Arena.PARKING) else 1.0
 			var yaw := atan2(-float(p[2]), -float(p[3])) + rng.randf_range(-0.3, 0.3)
 			var pos := Vector3(float(p[0]) + rng.randf_range(-0.1, 0.1), h + 0.3 * up + 0.02, float(p[1]) + rng.randf_range(-0.1, 0.1))
 			var b := Basis(Vector3.UP, yaw).scaled_local(Vector3(rng.randf_range(0.9, 1.1), up, 1.0))
@@ -1160,8 +1368,12 @@ func _build_lights() -> void:
 	var R := AR + DB + 5.0
 	var k := 1.35 if AS > 1.0 else 1.0
 	var pole_m := no_recv(mat(0x5a5a58, 0.6, 0.6, false))
-	var lamp_m := no_recv(emissive_mat(0xfff0c8, 2.0))
+	var lamp_m := no_recv(emissive_mat(0xffb86a if kind == Arena.PARKING else 0xfff0c8, 2.0))   # Parking : sodium ambré
 	_lamp_mats.append(lamp_m)
+	var lamp_off: StandardMaterial3D = null
+	if cn:
+		_flood_mat = lamp_m
+		lamp_off = no_recv(emissive_mat(0xfff0c8, 0.25))
 	# Halo (sprite additif de 13 m, 26 m la nuit) : shaders/flood_glow.gdshader.
 	_glow_mat = ShaderMaterial.new()
 	_glow_mat.shader = preload("res://shaders/flood_glow.gdshader")
@@ -1182,23 +1394,24 @@ func _build_lights() -> void:
 			var dome := kind == Arena.DOME
 			var x: float = sx * AX * 0.42 if dome else sx * (CX + R * 0.7071)
 			var z: float = sz * AZ * 0.42 if dome else sz * (CZ + R * 0.7071)
-			var ty := HB + 6.2 if dome else 32.4 * k
+			var mast := kind == Arena.PARKING      # mât d'éclairage de parking : 18 m, tête plus petite
+			var ty := HB + 6.2 if dome else (18.4 if mast else 32.4 * k)
 			if not dome:
 				var cyl := CylinderMesh.new()
-				cyl.top_radius = 0.3
-				cyl.bottom_radius = 0.45
-				cyl.height = 32.0 * k
+				cyl.top_radius = 0.22 if mast else 0.3
+				cyl.bottom_radius = 0.32 if mast else 0.45
+				cyl.height = 18.0 if mast else 32.0 * k
 				cyl.radial_segments = 8
 				var p := MeshInstance3D.new()
 				p.mesh = cyl
 				p.material_override = pole_m
-				p.position = Vector3(x, 16.0 * k, z)
+				p.position = Vector3(x, (9.0 if mast else 16.0 * k), z)
 				add_child(p)
 			var hb := BoxMesh.new()
-			hb.size = Vector3(5.0, 2.4, 0.5)
+			hb.size = Vector3(2.6, 1.1, 0.4) if mast else Vector3(5.0, 2.4, 0.5)
 			var hd := MeshInstance3D.new()
 			hd.mesh = hb
-			hd.material_override = lamp_m
+			hd.material_override = lamp_off if (cn and sx > 0.0) else lamp_m
 			hd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(hd)
 			var tgt := Vector3(x * 0.3, 0.0, z * 0.3) if dome else Vector3.ZERO
@@ -1269,83 +1482,162 @@ func _build_tires() -> void:
 					i += 1
 
 
-# ---------------------------------------------------------------- City
+# ---------------------------------------------------------------- Champ de maïs
 
-## City : rue autour de la place, immeubles en pierre sur les quatre côtés (façade
-## tools/gen_city_facade.py, spectateurs aux fenêtres, toit d'ardoise), voitures de police
-## garées dans la rue, gyrophare allumé.
-func _build_city() -> void:
-	var street := 8.0
-	var dep := 12.0
-	var bh := 20.0
-	var d0 := DB + street
-	sweep([[[DB, HB], [DB, 0.03]], [[DB, 0.03], [d0 + dep + 6.0, 0.03]]], grime(0x39393b, 0.9, 0.3, 0.35, 0.5), 8.0)
-	var stone := mat(0xd6c4a0, 0.9, 0.0, false)
-	var slate := mat(0x3a4048, 0.6, 0.1, false)
-	var body := StaticBody3D.new()
-	body.name = "Immeubles"
-	add_child(body)
-	# [centre x, centre z, longueur, angle de la façade]
-	var blocks := [[0.0, AZ + d0, 2.0 * (AX - 4.0), PI], [0.0, -(AZ + d0), 2.0 * (AX - 4.0), 0.0],
-		[AX + d0, 0.0, 2.0 * (AZ - 4.0), -PI * 0.5], [-(AX + d0), 0.0, 2.0 * (AZ - 4.0), PI * 0.5]]
-	for b in blocks:
-		var ln: float = b[2]
-		var rot := Basis(Vector3.UP, b[3])
-		var face := Vector3(b[0], 0.0, b[1])
-		var back := rot * Vector3(0.0, 0.0, -dep * 0.5)
-		for part in [[Vector3(ln, bh, dep), bh * 0.5, stone], [Vector3(ln - 1.2, 2.6, dep - 1.2), bh + 1.3, slate]]:
-			var bm := BoxMesh.new()
-			bm.size = part[0]
-			var mi := MeshInstance3D.new()
-			mi.mesh = bm
-			mi.material_override = part[2]
-			mi.transform = Transform3D(rot, face + back + Vector3(0.0, part[1], 0.0))
-			add_child(mi)
-		var fm := std()
-		fm.albedo_texture = load("res://assets/textures/fac_stone_a.jpg")
-		fm.roughness = 0.9
-		fm.uv1_scale = Vector3(ln / 16.0, 1.0, 1.0)
-		fm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		fm.emission_enabled = true
-		fm.emission_texture = load("res://assets/textures/fac_stone_e.jpg")
-		fm.emission_energy_multiplier = 1.1 if Weather.night else 0.0
-		_town_mats.append(fm)
-		var q := QuadMesh.new()
-		q.size = Vector2(ln, bh)
-		var qi := MeshInstance3D.new()
-		qi.mesh = q
-		qi.material_override = fm
-		qi.transform = Transform3D(rot, face + rot * Vector3(0.0, bh * 0.5, 0.04))
-		add_child(qi)
-		var cs := CollisionShape3D.new()
-		var shp := BoxShape3D.new()
-		shp.size = Vector3(ln, bh, dep)
-		cs.shape = shp
-		cs.transform = Transform3D(rot, face + back + Vector3(0.0, bh * 0.5, 0.0))
-		body.add_child(cs)
-	# Police : 10 voitures blanches à bande bleue le long de la rue.
-	var r := ring(DB + 4.0)
-	var tot: float = r[r.size() - 1][4]
-	var j := [0]
-	var n := 10
-	var pcm := std()
-	pcm.vertex_color_use_as_albedo = true
-	pcm.roughness = 0.35
-	pcm.metallic = 0.3
-	var cars := _multimesh(_parked_car_mesh(), pcm, n, true)
-	var band := _multimesh(BoxMesh.new(), mat(0x1a3f9c, 0.5, 0.1, false), n)
-	var gm := ShaderMaterial.new()
-	gm.shader = preload("res://shaders/gyro.gdshader")
-	var bar := _multimesh(BoxMesh.new(), gm, n)
-	for k in n:
-		var p := ring_at(r, (k + 0.5) / n * tot, j)
-		var yaw := atan2(-float(p[3]), float(p[2]))
-		var bs := Basis(Vector3.UP, yaw)
-		var o := Vector3(p[0], 0.05, p[1])
-		cars.set_instance_transform(k, Transform3D(bs, o))
-		cars.set_instance_color(k, srgb(0xf2f2f2))
-		band.set_instance_transform(k, Transform3D(bs.scaled_local(Vector3(1.84, 0.18, 3.0)), o + Vector3(0.0, 0.62, 0.0)))
-		bar.set_instance_transform(k, Transform3D(bs.scaled_local(Vector3(1.1, 0.14, 0.3)), o + bs * Vector3(0.0, 1.42, -0.25)))
+## Campagne autour du Champ de maïs : grands champs de maïs (blocs de 2,2 m de haut) au-delà du
+## chemin de terre, deux fermes avec grange rouge et silo.
+func _build_farm() -> void:
+	var SD := DB + 2.5
+	_build_windpump(Vector3(0.0, OY, AZ + SD + 32.0))
+	var blocks: Array = []
+	var gx := -AX - SD - 120.0
+	while gx <= AX + SD + 120.0:
+		var gz := -AZ - SD - 120.0
+		while gz <= AZ + SD + 120.0:
+			var x := gx + rng.randf_range(-3.0, 3.0)
+			var z := gz + rng.randf_range(-3.0, 3.0)
+			gz += 34.0
+			var dd := arena.sdf(x, z)
+			if dd < SD + 30.0 or dd > SD + 150.0 or _occupied(x, z, 18.0):
+				continue
+			if qrng.randf() > maxf(0.4, k_decor):
+				continue
+			blocks.append([x, z, rng.randf_range(26.0, 30.0), rng.randf_range(24.0, 30.0)])
+			_occ.append([x, z, 15.0, 15.0])
+		gx += 38.0
+	var fm := grime(0xffffff, 1.0, 0.9, 0.45, 0.0, false, true)
+	var mm := _multimesh(BoxMesh.new(), fm, blocks.size(), true)
+	var FC := [0x55702a, 0x627a2e, 0x6e7f34, 0x4e6a26]
+	for i in blocks.size():
+		var b: Array = blocks[i]
+		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(b[2], 2.2, b[3])), Vector3(b[0], OY + 1.1, b[1])))
+		mm.set_instance_color(i, srgb(_pick(FC)))
+	# Fermes : grange rouge à toit sombre et silo, d'un côté et de l'autre.
+	# Charte : décor fixe en tons sourds (rouge délavé, acier mat), le rouge vif reste à la grange qui casse.
+	var red := mat(0x6e3a30, 0.9, 0.0, false)
+	var roof := mat(0x3a3330, 0.7, 0.1, false)
+	var silo := mat(0x8a8e90, 0.5, 0.4, false)
+	for s in [-1.0, 1.0]:
+		var p := Vector3(s * (AX + SD + 22.0), OY, -s * (AZ * 0.3))
+		var bm := BoxMesh.new()
+		bm.size = Vector3(14.0, 7.0, 22.0)
+		var barn := MeshInstance3D.new()
+		barn.mesh = bm
+		barn.material_override = red
+		barn.position = p + Vector3(0.0, 3.5, 0.0)
+		add_child(barn)
+		var rf := MeshInstance3D.new()
+		rf.mesh = _roof_mesh()
+		rf.material_override = roof
+		rf.transform = Transform3D(Basis().scaled(Vector3(15.0, 4.5, 23.0)), p + Vector3(0.0, 7.0, 0.0))
+		add_child(rf)
+		var cy := CylinderMesh.new()
+		cy.top_radius = 3.0
+		cy.bottom_radius = 3.0
+		cy.height = 14.0
+		cy.radial_segments = 16
+		var sl := MeshInstance3D.new()
+		sl.mesh = cy
+		sl.material_override = silo
+		sl.position = p + Vector3(s * 11.0, 7.0, 6.0)
+		add_child(sl)
+		var dm := SphereMesh.new()
+		dm.radius = 3.0
+		dm.height = 3.0
+		dm.is_hemisphere = true
+		var dome := MeshInstance3D.new()
+		dome.mesh = dm
+		dome.material_override = silo
+		dome.position = p + Vector3(s * 11.0, 14.0, 6.0)
+		add_child(dome)
+		_occ.append([p.x, p.z, 20.0, 16.0])
+
+
+## Repère du Champ de maïs : éolienne de pompage de ferme (18 m), tour en treillis d'acier,
+## roue à 18 pales qui tourne face au terrain et gouvernail. Silhouette visible de toute l'arène.
+func _build_windpump(p: Vector3) -> void:
+	var steel := mat(0x6f7376, 0.6, 0.5, false)
+	var blade := mat(0x9a9c98, 0.5, 0.4, true)
+	var g := Node3D.new()
+	g.name = "Eolienne"
+	g.position = p
+	add_child(g)
+	var H := 16.0
+	var bars: Array = []
+	# Quatre montants inclinés (4 m d'écart au pied, 0,8 m en haut) et des entretoises en croix.
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			bars.append([Vector3(sx * 2.0, 0.0, sz * 2.0), Vector3(sx * 0.4, H, sz * 0.4), 0.09])
+	for k in 6:
+		var y0 := k * H / 6.0
+		var y1 := (k + 1) * H / 6.0
+		var w0 := lerpf(2.0, 0.4, y0 / H)
+		var w1 := lerpf(2.0, 0.4, y1 / H)
+		for f in 4:
+			var a := f * PI * 0.5
+			var u := Vector3(cos(a), 0.0, sin(a))
+			var v := Vector3(-sin(a), 0.0, cos(a))
+			bars.append([u * w0 + v * w0 + Vector3(0, y0, 0), u * w1 - v * w1 + Vector3(0, y1, 0), 0.04])
+			bars.append([u * w0 - v * w0 + Vector3(0, y0, 0), u * w1 + v * w1 + Vector3(0, y1, 0), 0.04])
+	for b in bars:
+		var a: Vector3 = b[0]
+		var c: Vector3 = b[1]
+		var cm := CylinderMesh.new()
+		cm.top_radius = b[2]
+		cm.bottom_radius = b[2]
+		cm.height = a.distance_to(c)
+		cm.radial_segments = 5
+		cm.rings = 1
+		var mi := MeshInstance3D.new()
+		mi.mesh = cm
+		mi.material_override = steel
+		var dir := (c - a).normalized()
+		var ax := Vector3.UP.cross(dir)
+		var bs := Basis() if ax.length() < 1e-4 else Basis(ax.normalized(), Vector3.UP.angle_to(dir))
+		mi.transform = Transform3D(bs, (a + c) * 0.5)
+		g.add_child(mi)
+	# Tête : moyeu, roue à pales (tourne), gouvernail.
+	var head := Node3D.new()
+	head.position = Vector3(0.0, H + 0.4, 0.0)
+	head.rotation.y = PI          # la roue regarde le terrain (vers -z)
+	g.add_child(head)
+	_wheel = Node3D.new()
+	_wheel.position = Vector3(0.0, 0.0, 0.6)
+	head.add_child(_wheel)
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.36, 1.6, 0.03)
+	for k in 18:
+		var a := k * TAU / 18.0
+		var mi := MeshInstance3D.new()
+		mi.mesh = bm
+		mi.material_override = blade
+		mi.transform = Transform3D(Basis(Vector3.FORWARD, a) * Basis(Vector3.UP, 0.35), Vector3(-sin(a), cos(a), 0.0) * 1.5)
+		_wheel.add_child(mi)
+	var rim := TorusMesh.new()
+	rim.inner_radius = 2.2
+	rim.outer_radius = 2.32
+	rim.rings = 24
+	rim.ring_segments = 4
+	var rm := MeshInstance3D.new()
+	rm.mesh = rim
+	rm.material_override = steel
+	rm.rotation.x = PI * 0.5
+	_wheel.add_child(rm)
+	var tb := BoxMesh.new()
+	tb.size = Vector3(0.08, 0.08, 3.2)
+	var tail := MeshInstance3D.new()
+	tail.mesh = tb
+	tail.material_override = steel
+	tail.position = Vector3(0.0, 0.0, -1.6)
+	head.add_child(tail)
+	var vb := BoxMesh.new()
+	vb.size = Vector3(0.03, 1.4, 1.8)
+	var vane := MeshInstance3D.new()
+	vane.mesh = vb
+	vane.material_override = blade
+	vane.position = Vector3(0.0, 0.2, -3.0)
+	head.add_child(vane)
+	_occ.append([p.x, p.z, 4.0, 4.0])
 
 
 # ---------------------------------------------------------------- alentours
@@ -1353,7 +1645,8 @@ func _build_city() -> void:
 func _build_outskirts() -> void:
 	var city := kind == Arena.SKATEPARK or kind == Arena.DOME or kind == Arena.PARKING or kind == Arena.CITY
 	var vil := kind == Arena.CLAIRIERE
-	var SD := DB + (21.0 if kind == Arena.DOME else 24.0 if kind == Arena.CITY else 2.5)
+	var farm := kind == Arena.MAIS          # campagne : chemin de terre, fermes isolées
+	var SD := DB + (21.0 if kind == Arena.DOME else 75.0 - DB if kind == Arena.CITY else 2.5)
 
 	# Sol autour de l'arène.
 	var outer := PlaneMesh.new()
@@ -1368,12 +1661,12 @@ func _build_outskirts() -> void:
 	add_child(g)
 
 	# Route qui fait le tour.
-	sweep([[[SD + 2.0, OY + 0.012], [SD + 10.0, OY + 0.012]]], grime(0x39393b, 0.9, 0.3, 0.35, 0.5), 8.0)
+	sweep([[[SD + 2.0, OY + 0.012], [SD + 10.0, OY + 0.012]]], grime(0x6b5a40, 1.0, 0.5, 0.4, 0.0) if farm else grime(0x39393b, 0.9, 0.3, 0.35, 0.5), 8.0)
 
 	# Parkings remplis de voitures garées.
 	var parked: Array = []
 	var LD := AX + SD + 13.0 + 16.0
-	if not vil:
+	if not vil and not farm:
 		_lot(LD, 0.0, 2, 2.0 * AZ * 0.85, false, parked)
 		_lot(-LD, 0.0, 2, 2.0 * AZ * 0.85, false, parked)
 		_lot(0.0, AZ + SD + 29.0, 2, 2.0 * AX * 0.8, true, parked)
@@ -1411,9 +1704,9 @@ func _build_outskirts() -> void:
 				continue
 			if _occupied(x, z, 9.0):
 				continue
-			if rng.randf() > (0.85 if city else 0.6 if vil else 0.62) * (1.0 if hq else 0.75):
+			if rng.randf() > (0.85 if city else 0.6 if vil else 0.12 if farm else 0.62) * (1.0 if hq else 0.75):
 				continue
-			if city or rng.randf() < (0.0 if vil else 0.22):
+			if city or rng.randf() < (0.0 if (vil or farm) else 0.22):
 				var w := rng.randf_range(10.0, 15.0)
 				var dp := rng.randf_range(10.0, 15.0)
 				var h := rng.randf_range(12.0, 36.0 if kind == Arena.DOME else 28.0) if city else rng.randf_range(9.0, 15.0)
@@ -1731,9 +2024,109 @@ static func _bush_mesh(r: float) -> ArrayMesh:
 	return _flat_mesh(tris)
 
 
-## Forêt de la Clairière, du côté nord (sapins et feuillus).
+## Clairière : tour de guet en bois de 22 m dans la lisière nord, repère visible de partout.
+const TOWER := Vector2(-60.0, 64.0)
+
+func _build_tower() -> void:
+	var post := sm(0x5a4330, 0.9)
+	var wood := sm(0x6b4a2e, 0.9)
+	var box := func(sz: Vector3, p: Vector3, m: Material) -> void:
+		var bm := BoxMesh.new()
+		bm.size = sz
+		var mi := MeshInstance3D.new()
+		mi.mesh = bm
+		mi.material_override = m
+		mi.position = Vector3(TOWER.x, OY, TOWER.y) + p
+		add_child(mi)
+	for sx in [-1.4, 1.4]:
+		for sz in [-1.4, 1.4]:
+			box.call(Vector3(0.35, 20.0, 0.35), Vector3(sx, 10.0, sz), post)
+	for y in [5.0, 10.0, 15.0]:
+		for s in [-1.4, 1.4]:
+			box.call(Vector3(3.15, 0.2, 0.2), Vector3(0.0, y, s), post)
+			box.call(Vector3(0.2, 0.2, 3.15), Vector3(s, y, 0.0), post)
+	box.call(Vector3(4.0, 0.3, 4.0), Vector3(0.0, 17.0, 0.0), wood)
+	for s in [-1.0, 1.0]:
+		box.call(Vector3(4.0, 1.1, 0.15), Vector3(0.0, 17.7, s * 1.93), wood)
+		box.call(Vector3(0.15, 1.1, 4.0), Vector3(s * 1.93, 17.7, 0.0), wood)
+	var rm := CylinderMesh.new()
+	rm.top_radius = 0.0
+	rm.bottom_radius = 3.4
+	rm.height = 2.2
+	rm.radial_segments = 4
+	rm.rings = 1
+	var roof := MeshInstance3D.new()
+	roof.mesh = rm
+	roof.material_override = sm(0x3e2f24, 0.95)
+	roof.position = Vector3(TOWER.x, OY + 21.1, TOWER.y)
+	roof.rotation.y = PI * 0.25
+	add_child(roof)
+	_occ.append([TOWER.x, TOWER.y, 6.0, 6.0])
+
+
+# ---------------------------------------------------------------- Clairière : forêt et aube
+
+## Hachage déterministe (0..1) du tirage i, composante k (fh de tools/gen_arenas.py et du jeu web).
+static func fh(i: int, k: int) -> float:
+	var v := sin(i * 12.9898 + k * 78.233) * 43758.5453
+	return v - floorf(v)
+
+
+static func _h2(a: float, b: float) -> float:
+	var v := sin(a * 127.1 + b * 311.7) * 43758.5453
+	return v - floorf(v)
+
+
+## Bruit de valeur lissé, réseau de 1 m (fn2 de tools/gen_arenas.py).
+static func fn2(x: float, z: float) -> float:
+	var ix := floorf(x)
+	var iz := floorf(z)
+	var fx := x - ix
+	var fz := z - iz
+	fx = fx * fx * (3.0 - 2.0 * fx)
+	fz = fz * fz * (3.0 - 2.0 * fz)
+	return lerpf(lerpf(_h2(ix, iz), _h2(ix + 1.0, iz), fx), lerpf(_h2(ix, iz + 1.0), _h2(ix + 1.0, iz + 1.0), fx), fz)
+
+
+## Arbres de la Clairière : [x, z, sapin, échelle, rotation, couleur (0..4), tirage, rayon], les mêmes
+## que forest_layout (tools/gen_arenas.py, qui en tire l'ombre précalculée du sol) et que le jeu web.
+## Arc nord de AR + 4 à AR + 76 m ; bosquets et clairières (bruit de 22 m) ; une trouée dans l'axe
+## du soleil de l'aube (les rayons passent par là) ; rien autour de la tour de guet. Lisière (moins
+## de 14 m du mur) : arbres 15 % plus grands. Rangés lisière d'abord, puis par tirage : le réglage
+## Décors garde les premiers (la lisière qui cadre la vue reste toujours).
+static func forest_layout(ar: float, n := 1000) -> Array:
+	var u := Vector2(Weather.DAWN_SUN.x, Weather.DAWN_SUN.z).normalized()
+	var edge: Array = []
+	var rest: Array = []
+	for i in n:
+		var a := -0.05 + fh(i, 1) * (PI + 0.1)
+		var r := ar + 4.0 + pow(fh(i, 2), 0.9) * 72.0
+		var x := cos(a) * r
+		var z := sin(a) * r
+		var dn := fn2(x * 0.045 + 3.1, z * 0.045 + 7.7)
+		if fh(i, 3) > 0.25 + 0.95 * smoothstep(0.3, 0.62, dn):
+			continue
+		var along := x * u.x + z * u.y
+		if along > 0.0 and absf(x * u.y - z * u.x) < 6.0 + 0.06 * (along - ar) and r < ar + 45.0:
+			continue
+		if Vector2(x, z).distance_to(TOWER) < 5.0:
+			continue
+		var k0 := 0.75 + 0.6 * fh(i, 5)
+		if r < ar + 14.0:
+			k0 *= 1.15
+		var t := [x, z, fh(i, 4) < 0.62, k0, fh(i, 6) * 6.283, int(fh(i, 7) * 5.0), fh(i, 8), r]
+		(edge if r < ar + 14.0 else rest).append(t)
+	rest.sort_custom(func(p: Array, q: Array) -> bool: return float(p[6]) < float(q[6]))
+	return edge + rest
+
+
+## Forêt de la Clairière, du côté nord : sapins et feuillus en bosquets, lisière plus haute avec
+## l'empattement des racines et de la mousse au pied des troncs, lointain plus froid et moins
+## contrasté (couleur de chaque arbre mêlée au gris-bleu du brouillard de l'aube).
 func _build_forest() -> void:
-	var NTR := 640
+	var trees := forest_layout(AR)
+	trees = trees.slice(0, roundi(trees.size() * (0.3 + 0.7 * k_decor)))     # au moins 30 % de la forêt
+	var n := trees.size()
 	var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.18
 	trunk.bottom_radius = 0.28
@@ -1746,39 +2139,201 @@ func _build_forest() -> void:
 	con.height = 5.5
 	con.radial_segments = 8
 	con.rings = 1
+	var root := CylinderMesh.new()
+	root.top_radius = 0.27
+	root.bottom_radius = 0.66
+	root.height = 0.55
+	root.radial_segments = 7
+	root.rings = 1
+	var moss := CylinderMesh.new()
+	moss.top_radius = 1.05
+	moss.bottom_radius = 1.3
+	moss.height = 0.06
+	moss.radial_segments = 10
+	moss.rings = 1
 	var leaf := _sway_mat(0xffffff, 0.95)      # couleur de chaque arbre (MultiMesh)
-	var trk := _multimesh(trunk, mat(0x4a3524, 1.0, 0.0, false), NTR, false, false, true)
-	var cm := _multimesh(con, leaf, NTR * 2, true, false, true)
-	var bm := _multimesh(_bush_mesh(2.4), leaf, NTR, true, false, true)
+	var trk := _multimesh(trunk, mat(0x4a3524, 1.0, 0.0, false), n, false, false, true)
+	var cm := _multimesh(con, leaf, n * 2, true, false, true)
+	var bm := _multimesh(_bush_mesh(2.4), leaf, n, true, false, true)
+	var rm := _multimesh(root, mat(0x3b2a1c, 1.0, 0.0, false), n)
+	var mm_mat := mat(0xffffff, 1.0, 0.0, false)
+	mm_mat.vertex_color_use_as_albedo = true
+	var mo := _multimesh(moss, mm_mat, n, true)
 	var gC := [0x1f3d1c, 0x2a4a22, 0x233a1a, 0x34562a, 0x1b331a]
 	var gR := [0x3e6b2c, 0x4f7a30, 0x5c7d2a, 0x6b8a33, 0x3a5e28]
+	var haze := srgb(0x56687a)
 	var nc := 0
 	var nr := 0
 	var nt := 0
-	for i in NTR:
-		var a := rng.randf() * PI * 1.06 - 0.03
-		var r := AR + 4.5 + pow(rng.randf(), 0.85) * 64.0
-		var x := cos(a) * r
-		var z := sin(a) * r
-		var k0 := rng.randf_range(0.75, 1.35)
-		# Réglage Décors : au moins 30 % de la forêt reste.
-		if qrng.randf() > 0.3 + 0.7 * k_decor:
-			continue
-		trk.set_instance_transform(nt, Transform3D(Basis().scaled(Vector3.ONE * k0), Vector3(x, 1.5 * k0, z)))
+	var ne := 0
+	for t in trees:
+		var x: float = t[0]
+		var z: float = t[1]
+		var k0: float = t[3]
+		var rot: float = t[4]
+		var ci: int = t[5]
+		var r: float = t[7]
+		var far := smoothstep(AR + 18.0, AR + 72.0, r) * 0.42
+		trk.set_instance_transform(nt, Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * k0), Vector3(x, 1.5 * k0, z)))
 		nt += 1
-		if rng.randf() < 0.6:
+		if t[2]:
 			for k in 2:
 				var k2 := k0 * (1.0 - k * 0.3)
-				var b := Basis(Vector3.UP, rng.randf() * 6.0).scaled_local(Vector3(k2, k0 * (1.0 - k * 0.15), k2))
+				var b := Basis(Vector3.UP, rot + k * 1.3).scaled_local(Vector3(k2, k0 * (1.0 - k * 0.15), k2))
 				cm.set_instance_transform(nc, Transform3D(b, Vector3(x, (3.6 + k * 2.4) * k0, z)))
-				cm.set_instance_color(nc, srgb(_pick(gC)))
+				cm.set_instance_color(nc, srgb(gC[(ci + k) % 5]).lerp(haze, far))
 				nc += 1
 		else:
-			var b := Basis.from_euler(Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * 6.0, 0.0))
-			b = b.scaled_local(Vector3(k0 * rng.randf_range(0.9, 1.2), k0 * rng.randf_range(0.85, 1.1), k0 * rng.randf_range(0.9, 1.2)))
+			var b := Basis.from_euler(Vector3(sin(rot * 3.7) * 0.3, rot, 0.0))
+			b = b.scaled_local(Vector3(k0 * (1.05 + 0.15 * sin(rot * 5.1)), k0 * (0.97 + 0.12 * sin(rot * 2.3)), k0 * (1.05 + 0.15 * cos(rot * 4.3))))
 			bm.set_instance_transform(nr, Transform3D(b, Vector3(x, 4.2 * k0, z)))
-			bm.set_instance_color(nr, srgb(_pick(gR)))
+			bm.set_instance_color(nr, srgb(gR[ci]).lerp(haze, far))
 			nr += 1
+		if r < AR + 14.0:
+			rm.set_instance_transform(ne, Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * k0), Vector3(x, 0.24 * k0, z)))
+			var ms := k0 * (0.9 + 0.5 * fh(int(rot * 1000.0), 9))
+			mo.set_instance_transform(ne, Transform3D(Basis(Vector3.UP, rot).scaled_local(Vector3(ms, 1.0, ms * 0.8)), Vector3(x, 0.0, z)))
+			mo.set_instance_color(ne, srgb([0x3f5224, 0x4a5a26, 0x56602c][ci % 3]))
+			ne += 1
 	_fit(trk, nt)
 	_fit(cm, nc)
 	_fit(bm, nr)
+	_fit(rm, ne)
+	_fit(mo, ne)
+	_build_dawn()
+
+
+## Clairière : ce qui raconte le lieu et ce qui bouge, sans gêner le jeu (tout hors de l'aire de
+## conduite) : hautes herbes de la lisière, pneus à moitié repris par l'herbe, fanion sur la tour
+## de guet ; à l'aube seulement, rayons dans la trouée et nappes de brume entre les troncs.
+var _dawn_nodes: Array[Node3D] = []
+var _dawn_mats: Array[ShaderMaterial] = []
+
+func _build_dawn() -> void:
+	# Hautes herbes en touffes irrégulières entre le mur et les arbres (et autour des pneus).
+	var tyres := [[2.12, AR + 2.4, 5], [0.9, AR + 3.2, 2]]
+	var G: Array = []
+	for j in 900:
+		var a := -0.08 + fh(j + 3000, 1) * (PI + 0.16)
+		var r := AR + 1.3 + pow(fh(j + 3000, 2), 1.6) * 10.0
+		var x := cos(a) * r
+		var z := sin(a) * r
+		if fn2(x * 0.16 + 1.7, z * 0.16 + 4.2) < 0.45:
+			continue
+		G.append([x, z, fh(j + 3000, 3)])
+	for ty in tyres:
+		for j in 7:
+			var a: float = float(ty[0]) + (fh(j + 3900 + int(ty[2]), 1) - 0.5) * 0.08
+			var r: float = float(ty[1]) + (fh(j + 3900 + int(ty[2]), 2) - 0.5) * 1.6
+			G.append([cos(a) * r, sin(a) * r, fh(j + 3900, 3)])
+	G = G.slice(0, roundi(G.size() * (0.4 + 0.6 * k_decor)))
+	var gm := ShaderMaterial.new()
+	gm.shader = preload("res://shaders/grass_tuft.gdshader")
+	gm.set_shader_parameter("tuft_tex", preload("res://assets/arenas/ground/tuft.webp"))
+	gm.set_shader_parameter("g_origin", Vector2(d.origin_x, d.origin_z))
+	gm.set_shader_parameter("g_size", Vector2(d.cells_x, d.cells_z))
+	if arena.marks:
+		gm.set_shader_parameter("flat_mask", arena.marks.flat_tex)
+	_wind_mats.append(gm)
+	var gq := _multimesh(ArenaGrass._tuft_mesh(), gm, G.size(), true)
+	for j in G.size():
+		var g: Array = G[j]
+		var h: float = g[2]
+		var b := Basis(Vector3.UP, h * 37.0).scaled(Vector3(2.0 + h, 3.0 + 1.6 * fh(j, 11), 2.0 + h))
+		gq.set_instance_transform(j, Transform3D(b, Vector3(g[0], -0.02, g[1])))
+		var c := Color(0.95, 1.0, 0.62).lerp(Color(1.15, 1.0, 0.55), fh(j, 12))
+		gq.set_instance_color(j, c)
+
+	# Pneus à moitié enterrés : une rangée plantée debout près de la tour, deux couchés plus loin.
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.24
+	tm.outer_radius = 0.6
+	tm.rings = 16
+	tm.ring_segments = 8
+	var tym := _multimesh(tm, mat(0x24221f, 0.95, 0.0, false), 7)
+	var nty := 0
+	for k in 5:
+		var a: float = float(tyres[0][0]) + (k - 2) * 0.0158
+		var r: float = tyres[0][1]
+		var b := Basis(Vector3.UP, atan2(cos(a), sin(a))) * Basis(Vector3.RIGHT, PI * 0.5 + (fh(k, 13) - 0.5) * 0.12)
+		tym.set_instance_transform(nty, Transform3D(b, Vector3(cos(a) * r, 0.1 - 0.06 * fh(k, 14), sin(a) * r)))
+		nty += 1
+	for k in 2:
+		var a: float = float(tyres[1][0]) + k * 0.016
+		var r: float = float(tyres[1][1]) + k * 0.5
+		var b := Basis(Vector3.UP, k * 1.1) * Basis(Vector3.RIGHT, 0.12 + k * 0.1)
+		tym.set_instance_transform(nty, Transform3D(b, Vector3(cos(a) * r, -0.06 + k * 0.08, sin(a) * r)))
+		nty += 1
+
+	# Fanion délavé en haut de la tour de guet (flag.gdshader : il flotte, phase propre).
+	var pole := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.035
+	pm.bottom_radius = 0.05
+	pm.height = 3.0
+	pm.radial_segments = 6
+	pm.rings = 1
+	pole.mesh = pm
+	pole.material_override = mat(0x3a3632, 0.7, 0.0, false)
+	pole.position = Vector3(TOWER.x, OY + 23.4, TOWER.y)
+	add_child(pole)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 8:
+		var x0 := i * 0.25
+		var x1 := x0 + 0.25
+		var h0 := 0.36 * (1.0 - x0 / 2.0)
+		var h1 := 0.36 * (1.0 - x1 / 2.0)
+		for p in [Vector3(x0, h0, 0.0), Vector3(x1, -h1, 0.0), Vector3(x0, -h0, 0.0), Vector3(x0, h0, 0.0), Vector3(x1, h1, 0.0), Vector3(x1, -h1, 0.0)]:
+			st.set_normal(Vector3.BACK)
+			st.add_vertex(p)
+	var fm := ShaderMaterial.new()
+	fm.shader = preload("res://shaders/flag.gdshader")
+	_time_mats.append(fm)
+	_wind_mats.append(fm)
+	var pen := _multimesh(st.commit(), fm, 1, true)
+	pen.set_instance_transform(0, Transform3D(Basis(Vector3.UP, 2.6), Vector3(TOWER.x, OY + 24.5, TOWER.y)))
+	pen.set_instance_color(0, srgb(0x9a3b28))
+
+	# Rayons de l'aube dans la trouée : du haut des arbres (11 m) jusqu'à la lisière.
+	var sd := Weather.DAWN_SUN.normalized()
+	var u := Vector2(sd.x, sd.z).normalized()
+	var rq := QuadMesh.new()
+	var rmat := ShaderMaterial.new()
+	rmat.shader = preload("res://shaders/dawn_ray.gdshader")
+	rmat.set_shader_parameter("ray_dir", -sd)
+	_time_mats.append(rmat)
+	_dawn_mats.append(rmat)
+	var R := [[-4.2, 3.0, 0.7, 0.4], [-1.6, 4.4, 1.0, 1.7], [1.2, 2.4, 0.8, 2.9], [3.6, 3.6, 0.6, 4.4], [0.0, 1.6, 0.5, 5.2]]
+	var nray := 5 if hq else 4
+	var rays := _multimesh(rq, rmat, nray, false, true)
+	var y0 := 11.0
+	var ln := y0 / sd.y
+	for i in nray:
+		var c: Array = R[i]
+		var al := AR + 3.0 + y0 / sd.y * Vector2(sd.x, sd.z).length()
+		var p := Vector3(u.x * al - u.y * float(c[0]), y0, u.y * al + u.x * float(c[0]))
+		rays.set_instance_transform(i, Transform3D(Basis(), p))
+		rays.set_instance_custom_data(i, Color(ln, c[1], c[2], c[3]))
+	var rmi := get_child(get_child_count() - 1) as MultiMeshInstance3D
+	rmi.custom_aabb = AABB(Vector3(-160.0, -5.0, -40.0), Vector3(320.0, 30.0, 200.0))
+	_dawn_nodes.append(rmi)
+
+	# Brume basse entre les troncs, plus nombreuse en qualité haute (pas de boucle synchronisée).
+	var nm := 14 if hq else (9 if Quality.value("mat") >= 1 else 5)
+	var mmat := ShaderMaterial.new()
+	mmat.shader = preload("res://shaders/dawn_mist.gdshader")
+	mmat.set_shader_parameter("sun_dir", sd)
+	_time_mats.append(mmat)
+	_dawn_mats.append(mmat)
+	var mist := _multimesh(QuadMesh.new(), mmat, nm, false, true)
+	for i in nm:
+		var a := 0.12 + fh(i + 5000, 1) * (PI - 0.24)
+		var r := AR + 5.0 + fh(i + 5000, 2) * 26.0
+		mist.set_instance_transform(i, Transform3D(Basis(), Vector3(cos(a) * r, -0.2, sin(a) * r)))
+		mist.set_instance_custom_data(i, Color(16.0 + 14.0 * fh(i + 5000, 3), 3.5 + 2.5 * fh(i + 5000, 4), 0.4 + 0.2 * fh(i + 5000, 5), fh(i + 5000, 6) * 37.0))
+	var mmi := get_child(get_child_count() - 1) as MultiMeshInstance3D
+	mmi.custom_aabb = AABB(Vector3(-160.0, -2.0, -20.0), Vector3(320.0, 12.0, 180.0))
+	_dawn_nodes.append(mmi)
+	for nd in _dawn_nodes:
+		nd.visible = not Weather.night
