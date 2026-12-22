@@ -1687,6 +1687,74 @@ Claude Code · `claude/optimistic-newton-yzyqfl` · base `139d16f`
 - **Limites.** **Non vérifié** dans Godot (absent). Chocs vus en Low web seulement.
 - **Prochaine action.** Regarder `mv` sur une machine avec Godot, dégâts compris.
 
+## 22 décembre 2026 — Rocheuse (jp) · Faces avant et arrière refaites sur photos, vitres et tôles contrôlées en jeu
+
+Claude Code · `claude/determined-knuth-sstbhf` · base `1c313e8` (main) · web et Godot, `jp` seul · suite de la PR #40 (première version JL) et de « Fusée (rc) · Contrôle en jeu » (réglage `FLUSH`)
+
+- **Demande du propriétaire.** Reprendre l'arrière (échappement, deux feux difformes) et l'avant (formes, emplacements, bosses), contrôler les profils et le recouvrement, mettre les faux logos, puis vérifier que carrosserie et vitres n'ont pas les défauts d'affichage du Cayenne.
+- **Avant.** Caisse issue du tube commun lissé : nez bombé, fentes déchirées en bas, feux et pare-chocs en boîtes, échappement mal placé. Panneaux du jeu posés 12 mm au-dessus de la caisse. Après un choc arrière, tôle au travers de la lunette et arceau intérieur éjecté à travers la caisse.
+- **`tools/blender/blend_cars.py`**
+  - `JpSkin`, `jp_body`, `jp_nlis` (nouveaux) : caisse en sections, grandes faces planes, arêtes franches, normales exportées pondérées par la surface.
+  - `jp_x` réécrit, avec `jp_flare`, `jp_bar`, `jp_tube`, `jp_emblem` : sept fentes, phares ronds, élargisseurs avec feux de jour, pare-chocs, feux à cadre pincé et feu de recul, silencieux transversal et sortie oblique à droite, charnières, poignées, marchepieds, housse de roue de secours.
+  - `jp_creux` (nouvelle, à l'export) : tôle ouverte sous les vitres latérales et la lunette, reculée de 3 cm derrière le pare-brise ; `jp_nlis` calcule les normales sur les positions d'origine. Essai écarté : reculer la tôle de 3 puis 6 cm partout ; après un fort choc latéral en Low et High, la vitre s'enfonçait plus que la tôle, qui la perçait encore.
+  - Arceau renommé `arceau` : solidaire de la caisse au lieu de pièce arrachable.
+  - `side_glass(keepv)`, `fake_text(off)` : options nouvelles, valeurs par défaut identiques à avant.
+  - Fiche `jp` : voie 1,598 m (cote FCA, 1,636 avant), pare-brise, joints, vitres et sortie d'échappement aux cotes relevées.
+- **`docs/index.html`** — `jp` ajouté à `FLUSH`, `OWNTAIL` (pas d'échappement générique) et `NOSPF` (pas d'autocollant sur l'ouïe d'aile). **`scripts/vehicle/car_damage.gd`** (`FLUSH`) et **`scripts/vehicle/car_extras.gd`** (`OWN_TAIL`) : mêmes réglages.
+- **Paquets, `.glb` et bloc `jp` de `vehicles_meta.gd`** régénérés, les 32 autres véhicules identiques à `main`. Triangles : 21 468 → 35 565 en Standard, 113 660 → 80 497 en xHigh. Groupes 51 → 67.
+- **Emblème inventé** (trois aiguilles de roche dans une bague) et lettrage ROCHEUSE : housse, capot, flancs. Aucune marque réelle.
+- **Méthode.** Trois caméras reconstituées (profil, face, dos), cotes lues dessus. La photo de face est un 4 portes de la même phase. Aucun plan coté du JL trouvé : pas de recouvrement sur plan. Silhouette comparée à la photo détourée automatiquement (GrabCut) : profil .964, dos .954, bruit de détourage compris ; pas de chiffre de face.
+- **Tests.**
+  - Web, Chromium, rendu logiciel, Stade, version finale : neuf et chocs `arriere`, `cote`, `avant` en Standard ; neuf, `arriere`, `cote` en xHigh ; neuf et `cote` en Low et High. 0 erreur de page, plus de tôle dans les vitres.
+  - Godot 4.7.1, Compatibility, rendu logiciel, version finale : neuf, `arriere`, `cote`, `avant` en Standard et xHigh. 0 erreur de script.
+  - `cockpit_fit.gd` limité à `jp` : OK en High et xHigh. Le script complet s'arrête sur un autre véhicule, après `ct` (assertion ligne 24), cause non cherchée.
+  - `WHEELCLASH` 0. `test_dfv_packages.py` 33 + 33. `test_web_vehicle_packages.js` 4 cas OK.
+- **Fluidité.** `web_test.js fps=1` ramené à 40 images, Standard, 8 Rocheuses très abîmées, rendu logiciel : 1,19 et 1,10 image/s avant, 0,94 et 1,00 après (mesuré juste avant l'ouverture sous les vitres) ; 0,87 pour `x4` sur le même banc. Baisse d'environ 15 %, due au passage de 21 000 à 35 000 triangles, dans la fourchette des autres 4x4 (`x4` 34 114, `rd` 47 675, `ml` 52 570).
+- **Écarts restants.** Pare-chocs arrière, feux et élargisseurs environ 1 cm trop larges selon la caméra de dos ; jantes de 2018-2023, les photos montrent celles de 2024. Hauteur 1,862 m pour 1,868 m officiels.
+- **Limites.** Appareil réel et Godot Mobile non testés, Godot Low et High non vus. La voie réduite de 3,8 cm déplace aussi les roues dans la physique.
+- **Fusion de `main` (`7e5eeb3`, `mk` et `mv` refaits, vitres qui éclatent, châssis qui plie).** Conflits dans `docs/index.html` et `car_damage.gd` (`FLUSH` : `mk`, `mv` et `jp` gardés) et ce journal. `jp` réexporté avec le script fusionné, mêmes triangles, seul `jp` diffère de `main`. Tests refaits sur l'état fusionné, rendu logiciel :
+  - web : neuf, `arriere`, `cote` en Low, Standard et xHigh, `avant` en Standard ; vitres éclatées et liserés propres, 0 erreur de page ;
+  - Godot : import sans erreur ; neuf, `arriere`, `cote`, `avant` en Standard et xHigh, 0 erreur de script ; `vide` en Standard : 0 morceau ; `cockpit_fit.gd` limité à `jp` OK ;
+  - `test_dfv_packages.py` 33 + 33, `test_web_vehicle_packages.js` 4 cas OK. Fluidité non remesurée après la fusion.
+- **Prochaine action.** Fusion dans `main` demandée par le propriétaire.
+
+## 22 décembre 2026 — Menu · Lecture, plaque et logo, catégories, fiches des 33 véhicules, écran de chargement (web et Godot)
+
+Claude Code · `claude/nice-ritchie-vu9hdf` · base `1c313e8` (main) · web et Godot, mêmes écrans des deux côtés · suite de la refonte du menu ([PR 85](https://github.com/aqmtsoudage/Destruction-Fury/pull/85))
+
+- **Demande du propriétaire.** Menu plus lisible en portrait et en paysage, véhicules mieux classés, aucune étiquette ni texte qui déborde, fiches comme celles des Classics pour tous les véhicules, liste qui ne remonte pas à chaque choix, écran de chargement et menu retravaillés avec la plaque et son logo.
+- **Avant (`1c313e8`).** Textes de 12 à 14 px sur fond translucide ; onglets « Voitures », « Camions », « Classics » et noms de véhicules coupés par « … » sur téléphone ; chaque choix reconstruisait la liste, qui repartait en haut ; cartes en silhouettes ; onglets du garage réglés sur la famille physique (`cat`), donc un Classic s'affichait dans Voitures ; chargement avec un petit logo et une barre fine.
+- **Catégories.** Même liste dans les deux versions, du plus léger au plus lourd (`mass`) : Voitures `ht rc cp sp gt mv sd mu`, Classics `g1 p9 wg`, SUV `dt ra tg rv x3 my rr cy`, 4x4 `ji jp rd x4 pk ml rm mk`, Camions `tw tr bs dp ct mx`. Seul changement de catégorie : le break `wg` passe de Voitures à Classics. `cat` et l'équilibre ne changent pas.
+- **[tools/blender/fiches.py](tools/blender/fiches.py)** (nouveau) : construit chaque véhicule avec `blend_cars.py` (xHigh, modèle inchangé) et rend six vues de studio (avant, arrière, trois quarts avant et arrière, en gris puis en orange) sur fond transparent. `-- pack` en fait `docs/fiches/<id>.webp` (1280 × 1280) et `<id>_v.webp` (320 × 200). L'antenne fouet de plus de 40 cm est masquée pour le cadrage.
+- **[tools/gen_fiches.gd](tools/gen_fiches.gd)** (nouveau) : convertit ces images en `assets/ui/fiches/*.res` (`PortableCompressedTexture2D`, avec perte), l'import standard sans perte étant bien plus lourd.
+- **[docs/index.html](docs/index.html)** : styles du menu et du chargement ; `CATS`, `vth` (vignette, silhouette de secours `sil`), `playSide`, `showOn`, `pickVeh` (change la carte choisie sans reconstruire `#cards`), `vehInfo`, `openFiche` et `#fiche`, `catalogOf` pour les onglets du garage, `menuBack` ferme d'abord la fiche ; `#ld` : visuel de la voiture n° 17 ou arène choisie, plaque, nom, sol et taille, barre en tirets orange, conseil `LDC`.
+- **[scripts/ui/main_menu.gd](scripts/ui/main_menu.gd)** : `render` garde la position des cadres (`_scroll_back`) tant que l'écran et la liste sont les mêmes, `_scroll_show` amène la carte choisie à l'ouverture ; `_fill` et `_fit_fs` remplacent la coupe par « … » ; `_vignette`, `_stats`, `_open_sheet`, `_view` ; `_home`, `_header`, `_steps`, `_veh`, `_veh_card`, `_veh_info`, `_garage`, `_picker` revus. `CATS` vient de [scripts/data/shop.gd](scripts/data/shop.gd).
+- **[scripts/ui/plaque.gd](scripts/ui/plaque.gd)**, **[scripts/ui/key_art.gd](scripts/ui/key_art.gd)** (nouveaux) : titres et barre sur plaque, visuel n° 17 (`assets/branding/cover.webp`, copie de `docs/icons/cover.webp`). **[scripts/ui/loading_screen.gd](scripts/ui/loading_screen.gd)** réécrit, mêmes appels. **[scripts/ui/ui_theme.gd](scripts/ui/ui_theme.gd)** : textes secondaires plus clairs, fonds plus sombres.
+- **Guides.** `vehicules.md` (fiche à refaire avec le véhicule, liste unique) et `interface.md` (couleurs, plaque, règles de lisibilité).
+- **Tests.**
+  - Web, Chromium, rendu logiciel, Low : accueil, arènes (trois modes), liste, fiche et garage des 33 véhicules en 320 × 568, 360 × 640, 390 × 844, 768 × 1024, 667 × 375, 844 × 390, 1280 × 720 et 1920 × 1080. Contrôle automatique : aucun élément hors de l'écran, aucun texte hors de son étiquette, défilement identique après chaque choix. Les défauts trouvés en 320 × 568 (onglets du garage, fiche) et sur l'accueil en 667 × 375 sont corrigés, écrans concernés recontrôlés. Partie lancée jusqu'au jeu, 0 erreur de page. Écran de chargement contrôlé sur cinq tailles. `node --check` : OK.
+  - Godot 4.7.2, OpenGL logiciel, copie temporaire du projet : même contrôle, 33 véhicules, sur dix tailles de 320 × 568 à 1920 × 1080, menu seul ; vrai menu avec arène et véhicule 3D en 1280 × 720 ; partie lancée depuis le menu, 0 `SCRIPT ERROR`.
+  - `test_dfv_packages.py` : 33 + 33. `test_web_vehicle_packages.js` : 3 cas affichés, tous OK.
+- **Poids.** `docs/fiches` : 5,1 Mo, chargés image par image (une vignette d'environ 13 ko par carte visible, une planche d'environ 130 ko à l'ouverture d'une fiche). Godot : environ 9,5 Mo de plus dans le jeu exporté ; une planche n'est en mémoire que pendant l'affichage de sa fiche.
+- **Limites.** En 320 × 568 sous Godot, la liste remonte d'une ligne de texte quand une description passe de trois à deux lignes. Non vérifiés : iPhone et Android réels, export Godot, fluidité.
+- **Fusion de `main` (`7e5eeb3`, puis `a378ac4`).** `mk`, `mv` et `jp` refaits entre-temps : leurs fiches sont rendues à nouveau sur les modèles fusionnés.
+- **Prochaine action.** Refaire la fiche d'un véhicule quand son modèle change (`guides/agents/vehicules.md`).
+
+## 22 décembre 2026 — Tribu (mv) · Vérification dans Godot
+
+Claude Code · `claude/optimistic-newton-yzyqfl` · base `d1a1e19` · aucun code modifié
+
+- **Demande du propriétaire.** Vérifier la Tribu dans Godot, au moins en Low : point resté ouvert à la [PR 163](https://github.com/aqmtsoudage/Destruction-Fury/pull/163).
+- **Conditions.** Godot 4.7, rendu Mobile (Vulkan logiciel lavapipe), copie temporaire de `28537fe` avec huit vues de voiture intacte ajoutées à `damage_test.gd`. Depuis, `main` n'a changé ni les fichiers de `mv`, ni ses réglages.
+- **Tests.**
+  - `--import` : 0 `SCRIPT ERROR` au second passage. Le premier en affiche 19, les images préchargées n'étant pas encore importées.
+  - Low, livrée à bandes : 8 vues. Standard : 4 vues. Tôle, vitres, optiques, joints, bandes, numéro et faux logos entiers ; aucun tube générique.
+  - Low, chocs `avant`, `arriere`, `cote`, `coin`, `tonneau`, `gros`, `arrach`, `roue`, `vide` : 0 erreur de script ; `VIDE mv` : 0 morceau.
+  - Habitacle : ouverture du pare-brise de `mv` trouvée en High et xHigh.
+- **Constaté hors périmètre.** `cockpit_fit.gd` complet s'arrête sur `sp`. `sp`, `rr` et `p9` n'ont pas de pare-brise trouvé : non corrigé.
+- **Limites.** Ni xHigh, ni appareil réel, ni fluidité. Le banc ne se fermait pas toujours seul après la dernière capture : processus arrêté à la main.
+- **Prochaine action.** Aucune pour `mv`.
+
 ## 22 décembre 2026 — Titan (mk) · Contrôle des chocs : phares détachables, élargisseurs en deux segments, « TITAN » sur la calandre
 
 Claude Code · `claude/jolly-pasteur-pb8ms0` · base [ddf6aa1](https://github.com/aqmtsoudage/Destruction-Fury/commit/ddf6aa1) · suite de la PR 161 · Web et Godot (modèle seul, aucun code de jeu modifié)
@@ -1705,6 +1773,7 @@ Claude Code · `claude/jolly-pasteur-pb8ms0` · base [ddf6aa1](https://github.co
   - `CHECKW=1` : `WHEELCLASH mk 0` dans les deux qualités. `test_dfv_packages.py` : 33 + 33. `test_web_vehicle_packages.js` : 4 cas OK.
   - Godot 4.7 stable officiel (somme SHA-512 vérifiée), copie du projet hors dépôt, rendu Mobile, Vulkan logiciel (llvmpipe), Low : `damage_test.tscn`, `ids=mk oneframe=1`, mêmes 12 chocs, 12 images, 0 erreur dans la sortie. `FLUSH` (écusson et ouïes d'aile visibles), phare qui pend, « TITAN » parti avec la calandre, élargisseurs entiers et vitres contrôlés à l'image. Second `--import` : 0 erreur (le premier, à froid, signale des images pas encore importées).
 - **Fusion de `main`** (Tribu, PR 163) : `mk` réexporté avec le script fusionné, mêmes triangles ; tests web de chocs faits avant cette fusion, tests de paquets et Godot après.
+- **Seconde fusion de `main`** (Rocheuse, menu et fiches) : `mk` réexporté, fiche refaite (`docs/fiches/mk*.webp`, `assets/ui/fiches/mk*.res`). Recontrôle `cote`, `phare`, `pc` en Low, web et Godot : 0 erreur ; paquets 33 + 33, 4 cas web OK.
 - **Limites.** Godot contrôlé en Low seulement, pas en Standard ni xHigh. Avec `oneframe=1`, la scène de test écrit toutes ses images mais ne s'est pas fermée seule (arrêtée par délai) : cause non cherchée. Jante commune à tous les véhicules dans Godot (`wheel_mesh.gd`), étoile du Titan sur le web seulement. Diodes des feux arrière fixes : elles restent sur le boîtier quand le feu est arraché. FPS et mémoire non mesurés.
 - **Fusion.** Demandée par le propriétaire si le contrôle est bon.
 - **Prochaine action.** Regarder `mk` dans Godot en Standard et xHigh.
