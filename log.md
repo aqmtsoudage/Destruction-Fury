@@ -988,6 +988,25 @@ Claude Code · `claude/loving-meitner-9hygpv` · base `14d5711` (suite de « Sav
 - **Tests.** Aucun code ni asset modifié par cette entrée. Noms de fonctions cités vérifiés dans `blend_cars.py`.
 - **État Git.** Demande du propriétaire : PR vers `main` et fusion, avec la reprise de la Savane.
 
+## 21 décembre 2026 — Duchesse (rr) · Caisse refaite en surface lisse, deux faces et profils recalés, emblèmes parodiques
+
+Claude Code · `claude/nice-goldberg-55kdao` · base `0a13b35` (suite de la reprise de l'avant et du profil, PR #51) · web et Godot (données du véhicule), générateur Blender
+
+- **Avant.** Signalé par le propriétaire : bas de caisse arrière et feux difformes, bosses sur la face avant, profils à contrôler. La caisse par sections (`Hull`) facettait les coins, et les pièces de `rr_x` repeignaient des faces de caisse mal alignées.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - Bloc `RR-GEO-BEGIN` / `RR-BLOCK` : caisse calculée (`rrA` coque, `rrG` serre, `rr_hood`, `rr_roof`), contours `RR_FT` relevés sur les photos, maillage `rr_body` avec vraies poches pour les phares, la calandre et la prise d'air. Branché par la clé `bodyf` déjà créée pour `rv`.
+  - `rr_x` réécrit, avec `rr_pat`, `rr_lin`, `rr_cover` (pièces posées au contour exact), `rr_bump` (bouclier arrière en volume) et `rr_logos`.
+  - `build` : clé `nosubdiv` (caisse déjà affinée à la construction, `subdiv_body` sautée en xHigh).
+  - `rim_rr` : jante 23 pouces, cinq paires de larges branches et cinq fines. `RK['rr']` 0,69 → 0,775. Anciennes courbes `rr_*` de `PLC` retirées (seul l'ancien `rr_x` s'en servait).
+- **Repris.** Arrière : feux verticaux, bandeau, jonc, plaque, pli du hayon, seuil laqué, catadioptres, lame, becquet et joues. Sorties d'échappement cachées, comme sur le modèle réel. Avant : optiques et feux de jour, calandre à cinq rangées, cadre, prise d'air à deux barres, lame, plis de capot. Flancs : vitrages, joints, poignées, trappe, ouïe, arches, bas de caisse. Toit vitré, antennes, essuie-glaces, rétroviseurs.
+- **Emblèmes (demande du propriétaire).** Lettrage « RANCE ROVER » (nom parodique déjà affiché en jeu) dessiné à la main, sans police, sur le capot et le bandeau ; écusson ovale vert à couronne, dessin original, sur la calandre et le hayon. Aucune marque réelle.
+- **Données.** `docs/veh/{std,xq}/rr.dfv.gz`, `assets/vehicles/rr.glb`, `assets/vehicles/xq/rr.glb`, entrée `rr` de `vehicles_meta.gd`, silhouette de carte ([docs/index.html](docs/index.html) `SIL.rr`, [scripts/ui/silhouettes.gd](scripts/ui/silhouettes.gd)), diamètre visuel de jante `rk` 0,68 → 0,765 (`docs/index.html` `TYPES`, [scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd)). Phares et feux exportés dans huit groupes `light` ; la version précédente n'en avait aucun. Masse, moteur, transmission, points de vie et cotes de jeu inchangés.
+- **Mesures.** Silhouette au-dessus des roues sur les trois vues officielles (1 pixel ≈ 5,7 mm, bords de photo flous compris) : profil IoU 0,984, écart moyen 12 mm ; face 0,977, 10 mm ; arrière 0,965, 18 mm. Bas de caisse et roues exclus (ombre portée).
+- **Triangles.** Standard 37 474 → 39 004 (+4 %), xHigh 237 954 → 83 806 (−65 %). 69 groupes.
+- **Tests.** `WHEELCLASH rr 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` : 4 cas OK. Deux exports successifs comparés : seul le casque du pilote varie, comme déjà noté. Entrées des autres véhicules de `vehicles_meta.gd` identiques. Aucune capture en jeu, à la demande du propriétaire.
+- **Écarts restants.** Rétroviseurs 1 à 2 cm trop larges de face et trop étroits de dos. Flancs 1 à 2 cm plus étroits que la photo arrière. Coins du bouclier arrière un peu anguleux. Montants et bandeau noirs plus clairs que sur la photo (ciel blanc du studio). Pli du hayon plus discret. Pneus au dessin du jeu.
+- **Limites.** Godot non lancé. Comportement en jeu des nouveaux groupes `light` (casse, allumage) et des dégâts sur la nouvelle caisse non vérifié. FPS non mesurés.
+
 ## 21 décembre 2026 — Baroudeur (rd) · Faces avant et arrière refaites, caisse lissée, profil recalé, faux logos
 
 Claude Code · `claude/cool-thompson-lqhhqv` · base `ca73f7e`, fusion de `main` (`0a13b35`) · web et Godot (données du véhicule), générateur Blender
@@ -1036,3 +1055,26 @@ Claude Code · `claude/cool-thompson-lqhhqv` · base `d9a938f` · web et Godot, 
 - **Limites.** Rendu logiciel seulement (SwiftShader, llvmpipe) : ni appareil réel, ni rendu Mobile de Godot, ni FPS. Low non rendu dans Godot.
 - **Autres véhicules.** Même mécanisme sur `cy` : avec `FLUSH`, les optiques avant ne sont plus coupées dans le web (essai hors dépôt, non livré).
 - **Prochaine action.** Au choix du propriétaire : étendre `FLUSH` aux autres véhicules.
+
+## 22 décembre 2026 — Duchesse (rr) · Contrôle en jeu de la carrosserie et des vitres, pièces invisibles corrigées
+
+Claude Code · `claude/nice-goldberg-55kdao` · base `e5d7570` · web et Godot, générateur Blender
+
+- **Demande.** Vérifier en jeu que la Duchesse n'a pas le défaut vu sur le Cayenne (`cy`) : tôle en dents de scie sur les vitres et les phares. Suite de l'entrée « Caisse refaite en surface lisse », livrée sans contrôle en jeu.
+- **Constat.** Défaut reproduit sur `cy` dans les deux versions, absent de `rr`. Autres défauts trouvés sur `rr` :
+  - faces tournées vers l'intérieur, invisibles en jeu (une seule face affichée) mais pas sous Blender : cadres de calandre, ouïes, lettrage, filets, parois de passages de roue ;
+  - lettres du capot, poignées et lave-phares recouverts : le jeu double le capot, les ailes et les portes d'une peau gonflée de 12 mm ;
+  - tube d'échappement générique du dessous de caisse qui dépassait sous le bouclier arrière ;
+  - reflet en dents de scie sur l'épaule en Standard, petite tache noire dans un feu arrière en xHigh.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `rr_pat`, `rr_lin` : sens des faces corrigé. `rr_body` : paroi des passages de roue et points bas de l'arche corrigés, trois rangs de points parallèles à la ligne de ceinture.
+  - `RR_PO` (9,8 mm) : saillie des pièces posées sur le capot, les ailes et les portes (`rr_logos`, `rr_x`). Feux arrière 3,2 → 5,5 mm. Trappe 0,4 → 1,4 mm.
+  - Copies en double de `rr_pat`, `rr_lin`, `rr_cover`, `rr_bump`, `rr_logos` et `RR_*` retirées (787 lignes, laissées par un script de travail dès `be30e68`). Définitions finales identiques, export identique hors casque du pilote.
+- **Dessous de caisse.** Nouvelle clé facultative `pot` : retrait de la sortie du tube depuis l'arrière, 0,04 m par défaut (autres véhicules inchangés), 0,95 m pour `rr`. `underbody` et `TYPES` dans [docs/index.html](docs/index.html), `_build_underbody` dans [scripts/vehicle/car_extras.gd](scripts/vehicle/car_extras.gd), [scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd). Aspect seulement.
+- **Données.** `docs/veh/{std,xq}/rr.dfv.gz`, `assets/vehicles/rr.glb`, `assets/vehicles/xq/rr.glb`. `vehicles_meta.gd` inchangé.
+- **Triangles.** Standard 39 004 → 39 636, xHigh 83 806 → 84 354. 69 groupes.
+- **Tests.** Web, Chromium headless : garage du Stade en Standard, banc isolé en xHigh, aucune erreur de page. Godot 4.7.1, rendu Mobile logiciel (llvmpipe) : Standard et xHigh, 0 `SCRIPT ERROR`. Surface visible tournée vers l'intérieur : 1,6 % au plus par groupe (plancher). `WHEELCLASH rr 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` : 4 cas OK.
+- **Dégâts.** Trois chocs simulés en Web Standard : lettrage, feux et vitres restent en place. Deux lames noires apparaissent de part et d'autre de la face avant, à l'identique sur `rd` : comportement commun, cause non cherchée. Sous Godot, chocs exagérés hors partie, avec 9 `SCRIPT ERROR` (`Fx.inst` absent du banc) : non concluant.
+- **Correction de l'entrée précédente.** La jante 23 pouces de `rim_rr` ne sert qu'aux rendus Blender ; le jeu affiche ses propres jantes.
+- **Limites.** Aucune partie jouée, aucun appareil réel, FPS non mesurés. IoU des silhouettes non remesuré (silhouette non modifiée). `cy` non corrigé, hors demande.
+- **Fusion.** `main` (`fb97ccb`, Puce et Baroudeur) intégrée. Conflits résolus en gardant les deux côtés : `underbody` (`pot` pour `rr`, `OWNTAIL` pour `rd`), `build` (`nosubdiv` pour `rr`, `skinned` pour `ht`), journal.
