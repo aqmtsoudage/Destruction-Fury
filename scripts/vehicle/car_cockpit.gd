@@ -669,8 +669,8 @@ static func _window(id: String) -> Dictionary:
 		var bits := String(mi.name).split("__")
 		if bits.size() < 3 or bits[2] != "glass" or mi.mesh == null:
 			continue
-		# Sur g1 le pare-brise posé sur la coque appartient au verre déformable.
-		if bits[0] != "static" and not (id == "g1" and bits[0] == "def" and bits[1] == "glass"):
+		# Sur g1 et s5 le pare-brise appartient au verre déformable de la coque.
+		if bits[0] != "static" and not (id in ["g1", "s5"] and bits[0] == "def" and bits[1] == "glass"):
 			continue
 		var xf := _rel(mi, root)
 		var pts := mi.mesh.get_faces()

@@ -1765,3 +1765,14 @@ Claude Code · `claude/nice-ritchie-vu9hdf` · base `1c313e8` (main) · web et G
 - **Limites.** En 320 × 568 sous Godot, la liste remonte d'une ligne de texte quand une description passe de trois à deux lignes. Non vérifiés : iPhone et Android réels, export Godot, fluidité.
 - **Fusion de `main` (`7e5eeb3`, puis `a378ac4`).** `mk`, `mv` et `jp` refaits entre-temps : leurs fiches sont rendues à nouveau sur les modèles fusionnés.
 - **Prochaine action.** Refaire la fiche d'un véhicule quand son modèle change (`guides/agents/vehicules.md`).
+
+## 22 décembre 2026 — La Frondeuse (s5) · Renault 5 Turbo 2 à la place de la Supercinq, intégrée aux deux jeux (Web et Godot)
+
+Claude Code · `feat/classics-supercinq-gt-turbo` · base `d1a1e19` (main), haut précédent de la branche `b05a796` · Web et Godot · [PR 120](https://github.com/aqmtsoudage/Destruction-Fury/pull/120)
+
+- **Demande du propriétaire.** Rendre `s5` jouable comme `g1` et `p9`, avec Blender 5.3 et la méthode de contrôle de `rv` et `rc` ; puis remplacer la Supercinq GT Turbo par la Renault 5 Turbo 2.
+- **Avant.** `s5` était une Supercinq présente seulement dans `blend_cars.py`, sans paquet ni fiche de jeu.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : bloc `T2-BLOCK-BEGIN` / `T2-BLOCK-END`, `SPEC0['s5']`, `GAME['s5']`, `RK`, `EXH`. Le code de la Supercinq est retiré (il reste dans `b05a796`).
+- **Données générées** : `docs/veh/{std,xq}/s5.dfv.gz` et leurs `index.json`, `assets/vehicles/s5.glb`, `assets/vehicles/xq/s5.glb`, bloc `s5` de `vehicles_meta.gd`, `docs/tex/rim_s5.jpg`, `docs/fiches/s5*.webp`, `assets/ui/fiches/s5*.res`.
+- **[docs/index.html](docs/index.html)** : `TYPES`, `VNAME`, `CATS`, `SIL`, `ENGP`, `FLUSH`.
+- **Godot** : `vehicle_types.gd` (`NAMES`, `REAL`), `shop.gd` (`STATS`, `CATS`), `sound.gd`, `silhouettes.gd`, `car_damage.gd` (`FLUSH`), `car_cockpit.gd` (`_window` : pare-brise de `s5` dans le verre de la coque, comme `g1`). **[tools/dfv_package.py](tools/dfv_package.py)** : `s5` dans la liste.
