@@ -41,7 +41,7 @@ static func wheel_disc(car_: Car, front: bool) -> MeshInstance3D:
 	var q := axle(t, front)
 	var solid: bool = q["live"] or q["beam"]
 	var rk := float(t.get("rk", 0.6))
-	if not solid and WheelMesh.parts(car_.wr, car_.ww, rk).has("disc"):
+	if not solid and WheelMesh.parts(car_.wr, car_.ww, rk, car_.rim_own()).has("disc"):
 		return null
 	var h := 0.07 if solid else 0.02
 	var key := "%s%s" % [car_.type_id, "t" if solid else ""]
@@ -395,7 +395,7 @@ static func _build(car_: Car, t: Dictionary, ax: Array) -> Dictionary:
 	var GR := Color(0.24, 0.24, 0.24)
 	var RT := Color(0.24, 0.12, 0.06)
 	var SP := Color(0.42, 0.1, 0.05)
-	var wheel_disc: bool = WheelMesh.parts(wr, ww, float(t.get("rk", 0.6))).has("disc")   # la roue a déjà le sien
+	var wheel_disc: bool = WheelMesh.parts(wr, ww, float(t.get("rk", 0.6)), car_.rim_own()).has("disc")   # la roue a déjà le sien
 	var q2: Array[Vector2] = []
 	for e in ax:
 		var q := axle(t, e[1])
