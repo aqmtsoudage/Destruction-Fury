@@ -4,7 +4,8 @@
 // ici à partir de la position d'origine du sommet (lpos) ; lpos_off rend cette position aux
 // panneaux qui pendent ; dent_k = 0 pour les pièces rigides (déplacées par car_damage.gd).
 // COLOR.rgb = occlusion du modèle (1 - 0,6 occ, tools/dfv_to_glb.py) ; COLOR.a < 1 marque la tôle
-// cachée sous un panneau découpé (capot, portes...) : 1 - a = numéro du panneau / 16. Elle est
+// cachée sous un panneau découpé (capot, portes...) : 1 - a = numéro du panneau / 16 (PanelCut) ; -0,25 au bord de
+// la zone (elle ne recule jamais), +0,25 là où le panneau ne la couvre pas (visible tant qu'il est en place). Elle est
 // sombre (on la voit dans les jeux quand le panneau s'ouvre) et recule quand le panneau tombe
 // (pnl[numéro - 1] : poussée, w = 1 quand il est tombé ; w = 2 : la tôle disparaît, trou sur le moteur).
 // Dégâts (v_dmg, tôle abîmée autour des bosses) : rayures du vernis (clair), puis plus profondes,
@@ -132,15 +133,21 @@ void vertex() {
 		v_dmg = dmc.x;
 		v_crs = dmc.y;
 	}
-	// Tôle sous un panneau découpé : elle recule quand le panneau est tombé.
+	// Tôle de la zone d'un panneau découpé (PanelCut.mark) : code = numéro, - 0,25 au bord de la zone, + 0,25 si le
+	// panneau ne la couvre pas (elle se voit tant qu'il est en place). Quand il est tombé, elle recule, sauf le bord.
 	float pc = (1.0 - COLOR.a) * 16.0;
-	v_cov = clamp(pc, 0.0, 1.0);
-	v_hole = 0.0;
 	int pid = int(pc + 0.5);
+	float cd = pc - float(pid);
+	v_cov = 0.0;
+	v_hole = 0.0;
 	if (pid > 0 && pid <= 12) {
 		vec4 pp = pnl[pid - 1];
+		bool off = pp.w > 1.5 || dot(pp.xyz, pp.xyz) > 4e-4;   // tombé (12 mm : tôle cachée d'un panneau posé au ras)
+		v_cov = off || abs(cd) < 0.12 ? 1.0 : 0.0;
 		// w = 1 : la tôle recule ; w = 2 : elle disparaît (capot ouvert ou parti : on voit le moteur).
-		VERTEX += pp.xyz * min(pp.w, 1.0) * step(pp.w, 1.5);
+		if (cd > -0.12 && (off || cd < 0.12)) {
+			VERTEX += pp.xyz * min(pp.w, 1.0) * step(pp.w, 1.5);
+		}
 		v_hole = step(1.5, pp.w);
 	}
 	lnrm = NORMAL;

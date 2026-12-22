@@ -2192,3 +2192,38 @@ Claude Code · `perf/web-fluidite` · base [7e5eeb3](https://github.com/aqmtsoud
 - **Limites.** iPhone et carte graphique réelle **non essayés** : aucun gain de FPS chiffré. Au-delà de 28 m du centre du cadre, l'ombre est deux fois moins fine (écart non visible en 1704 × 786). Multijoueur non rejoué. Godot inchangé.
 - **Prochaine action.** Essai du propriétaire sur iPhone 16 en xHigh, puis décision de fusion ; ensuite, au choix, piste 1 (fusion des pièces simples, gain estimé −35 % de commandes graphiques).
 - **Après fusion de `main` (`ddec43a`).** Conflits résolus dans `clearMatch` et `loop` en gardant les deux côtés (`DLO`, `dLo` du Dôme et vidage de `FIRES`, `burnLights`). Le filtre d'ombre du sable (`DPCF`) reste compatible avec `sunShadow`. Rejoué : Stade et Dôme de nuit en xHigh mobile, vues comparées au Stade en xHigh et au Dôme en Standard, tri des ombres sans pixel d'écart au Dôme, mémoire stable après quatre parties (28 + 97 Mo), aucune erreur de page. Stade : 1 003 000 → 856 000 triangles. Fusion dans `main` demandée par le propriétaire le 22 décembre.
+
+## 22 décembre 2026 — Dégâts · Bords nets des ouvrants, fin des pointes de tôle (web et Godot)
+
+Claude Code · `claude/charming-rubin-53hq4w` · base `27443c6` (travail commencé sur `a378ac4`, posé sur `main` avant le commit) · web et Godot · suite de « Bouseux (pk) · Courbes du plan reprises, panneaux arrachés à bords francs » (même défaut traité dans le modèle de `pk` ; ici au chargement, pour tous)
+
+- **Demande du propriétaire.** « Corrige les pointes, puis la vue cockpit sp et p9. »
+- **Avant.** Un ouvrant (capot, coffre, porte, aile) était pris triangle par triangle : son bord et celui de son trou suivaient les triangles, en pointes et en dents de scie. Les longues garnitures noires étaient partagées de même entre la caisse et l'ouvrant, en dents de peigne.
+- **[docs/index.html](docs/index.html) (web).**
+  - `panDefs` (nouvelle) : zones des ouvrants, calculées une fois par modèle ; mêmes limites qu'avant.
+  - `cutPan` (nouvelle, appelée par `vGeoJ`) : les triangles à cheval sur une limite sont coupés dessus, leurs voisins au même point (aucune fente), les sommets du bord doublés. Exécutée par tranches.
+  - `buildV` (`panel`), `expose`, `supCalc` : utilisent ces zones ; la tôle du bord reste en place quand le reste recule.
+  - `supSlice` (nouvelle) et `supMesh` : une longue garniture est coupée en tranches entières de 25 cm au plus, arrêtées au bord des ouvrants ; une pièce rigide n'emporte que les tranches qu'elle touche de près. `supTv` (nouvelle) : le contact serré départage un petit morceau posé entre caisse et ouvrant (lettres de l'insigne de `x4`).
+  - `vGeoJ` : doublures de passage de roue (`arch`) affinées à 20 cm. Les restes de tôle dentelés cachaient un écart entre la joue d'aile et la jambe de suspension après trois chocs latéraux très forts ; sans eux il se voyait plus souvent.
+- **Godot.**
+  - **[scripts/vehicle/panel_cut.gd](scripts/vehicle/panel_cut.gd)** (nouveau, `PanelCut`) : même coupe que `cutPan`.
+  - **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** : `_type_data`, `_cut_panels`, `_panel` passent par `PanelCut` ; `_pan_defs`, `_sup_slice`, `_sup_tv` ajoutées ; `_sup_build` et `_sup_mesh` adaptées ; `_sup_vl` retirée (plus utilisée).
+  - **[shaders/car_paint.gdshader](shaders/car_paint.gdshader)** : code de l'ouvrant dans l'alpha des sommets, -0,25 au bord de la zone (en place quand la tôle recule), +0,25 si l'ouvrant ne le couvre pas.
+- **Vue cockpit.** `sp`, `p9` et `rr` sont corrigés dans `main` par la PR 170, dans les deux versions. La correction Godot préparée ici a été abandonnée au profit de celle-là ; de même la remise à l'endroit de la cabine de `rm`, déjà faite par la refonte des peintures. Aucun modèle régénéré.
+- **Équilibre.** Inchangé (points de vie, seuils, masses, adhérence).
+- **Tests réellement effectués.**
+  - Contrôle « rien dans le vide », Low, 33 véhicules × 9 chocs (petit, cote, avant, arriere, coin, gros, tonneau, roue, latéral fort), sur `705df9f` : Godot 297 cas, 0 élément ; web 363 cas (deux tirages latéraux de plus), 1 (`tw`, voir limites), 0 erreur de page.
+  - Même contrôle sur `27443c6`, Low : web `mu my rm x4 pk rr rv rd ra ht g1 mv`, 132 cas, 0 ; Godot `mu my rm x4 pk rr tw ra ht`, 81 cas, 3 (`mu`, voir limites).
+  - Standard, sur `705df9f` : web `x4 ra rm tw`, 20 cas, 0 ; Godot `x4 ra rm tw pk sp`, 30 cas, 0.
+  - Latéral fort, 12 tirages sur `rr`, `rv`, `rd` (web) : 1 cas sur 36 avant, 0 après. Godot, 8 tirages sur `rr rv rd ra x3 tg` : 48 cas, 0.
+  - Aire de tôle identique avant et après sur les 33 modèles (Godot, à 0,01 m² près, sur `a378ac4`).
+  - Captures en choc latéral regardées : web Low et Standard (`ra`, `rm`, `pk`, `mu`, `x4`), Godot Low (`ra ji rm x3 rc`) et Standard (`ra`, `rm`, `mu`) : bords droits, plus de pointes.
+  - Vue cockpit de `sp`, `p9`, `rr`, sur `705df9f` : captures web Low (neuf et choc avant) et Godot Standard (neuf), vue dégagée. `cockpit_fit.gd` OK ; `cockpit_match.gd` OK sur les trois, puis sur `sp` après `27443c6` (Standard, Nawak).
+  - `crush_box.gd` OK, valeurs de référence retrouvées (`ht` 33,0 et 11,0, `cy` 39,8 et 18,2) ; `wheel_damage.gd` OK ; matchs de 60 s au Stade en Fury et en Classique, 0 anomalie, 0 erreur de script.
+  - Coût. Godot, préparation des 33 modèles : 60,8 s contre 63,6 s. Web, première préparation d'un modèle, 12 modèles sur ce poste : 2,62 s contre 2,28 s au total, soit 28 ms de plus par modèle, une fois par session ; triangles + 3 %. Mesuré avant l'affinage des doublures.
+- **Limites.**
+  - Déjà présents dans `main` sans cette modification, non traités : Godot, `mu`, choc avant, une pièce du compartiment moteur à 10,5 cm (nouveau modèle) ; web, `tw`, choc arrière, un levier de benne à 10 cm (1 tirage sur 24 avant, 1 sur 32 après).
+  - Le rétroviseur de `pk` est à 6 cm de la porte dans le modèle, avant comme après : l'écart se voit de près une fois la vitre cassée.
+  - `rm` porte « RAM » sur la calandre et un emblème au hayon, contraires à la règle « aucune marque » : déjà en production, non touché.
+  - Non testé : GPU réel, iPhone et Safari, High et xHigh en jeu, fluidité en images par seconde.
+- **Prochaine action.** Aucune en attente sur ce sujet.
