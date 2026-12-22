@@ -2,6 +2,7 @@
 // tournées selon la graine et l'âge. Repris du jeu web (PFSA, atl = 2).
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 #include "res://shaders/fx_particle.gdshaderinc"
 
@@ -27,6 +28,6 @@ void fragment() {
 		discard;
 	}
 	// Teinte de la bouffée : appliquée à la valeur affichée dans le jeu web (≈ puissance 2,2 ici).
-	ALBEDO = COLOR.rgb * pow(0.5 + 0.8 * t.g, 2.2);
+	ALBEDO = df_out(COLOR.rgb * pow(0.5 + 0.8 * t.g, 2.2));
 	ALPHA = min(a, 1.0);
 }

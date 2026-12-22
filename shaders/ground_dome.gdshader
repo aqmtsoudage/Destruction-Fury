@@ -14,11 +14,13 @@
 //   creux vers les projecteurs (sh_steps pas vers key_dir), reflets de grains en High et xHigh.
 shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 uniform sampler2D ground_col : filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D ground_bump : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D ground_bump : filter_linear_mipmap, repeat_disable;   // carte lisse (4 px/m) : pas de filtrage anisotrope
 uniform sampler2D ground_rt : filter_linear_mipmap, repeat_disable;   // R rugosité, B sable meuble
 uniform sampler2D rut_tex : filter_linear, repeat_disable;            // profondeur d'ornière (1 = 255 mm)
+uniform sampler2D rut_lo : filter_nearest, repeat_disable;            // cases de 16 pixels : > 0 là où une ornière existe ou passe à côté
 uniform vec2 g_origin = vec2(68.0, 46.0);
 uniform vec2 g_size = vec2(136.0, 92.0);
 uniform bool hq = true;
@@ -77,48 +79,55 @@ void fragment() {
 	vec2 ddx = dFdx(p0), ddy = dFdy(p0);
 	float fp = max(length(ddx), length(ddy));
 
-	// ---- parallaxe courte : le rayon descend dans le creux jusqu'à toucher son fond ou sa paroi
-	float d = rut(p);
-	if (rut_steps > 0 && d > 0.002 && dc < 26.0) {
-		vec3 v = cv / dc;
-		vec2 off = v.xz / max(-v.y, 0.07) * (1.0 - smoothstep(18.0, 26.0, dc)) * flt;
-		float dl = DMAX / float(rut_steps);
-		float l = 0.0, pl = 0.0, pd = d, dd = d;
-		for (int i = 0; i < 24; i++) {
-			if (i >= rut_steps) break;
-			l += dl;
-			dd = rut(p0 + off * l);
-			if (l >= dd) break;
-			pl = l;
-			pd = dd;
-		}
-		float a = pd - pl, b = l - dd;
-		p = p0 + off * mix(pl, l, clamp(a / max(a + b, 0.00001), 0.0, 1.0));
+	// ---- sable intact (carte grossière à 0, GroundMarks.dlo) : aucune lecture de profondeur
+	float d = 0.0, dE = 0.0, dW = 0.0, dS = 0.0, dN = 0.0, sh = 0.0;
+	float e = 1.5 / RPX;
+	if (texture(rut_lo, (p0 + g_origin) / g_size).r > 0.0) {
+		// ---- parallaxe courte : le rayon descend dans le creux jusqu'à toucher son fond ou sa paroi
 		d = rut(p);
+		if (rut_steps > 0 && d > 0.002 && dc < 26.0) {
+			vec3 v = cv / dc;
+			vec2 off = v.xz / max(-v.y, 0.07) * (1.0 - smoothstep(18.0, 26.0, dc)) * flt;
+			float dl = DMAX / float(rut_steps);
+			float l = 0.0, pl = 0.0, pd = d, dd = d;
+			for (int i = 0; i < 24; i++) {
+				if (i >= rut_steps) break;
+				l += dl;
+				dd = rut(p0 + off * l);
+				if (l >= dd) break;
+				pl = l;
+				pd = dd;
+			}
+			float a = pd - pl, b = l - dd;
+			p = p0 + off * mix(pl, l, clamp(a / max(a + b, 0.00001), 0.0, 1.0));
+			d = rut(p);
+		}
+		// ---- pente (4 lectures à ±1,5 pixel) et ombre propre du creux vers les projecteurs
+		dE = rut(p + vec2(e, 0.0));
+		dW = rut(p - vec2(e, 0.0));
+		dS = rut(p + vec2(0.0, e));
+		dN = rut(p - vec2(0.0, e));
+		if (sh_steps > 0 && d > 0.004) {
+			float te = key_dir.y / max(length(key_dir.xz), 0.001);
+			vec2 ld = normalize(key_dir.xz) * (d / te) / float(sh_steps);
+			for (int i = 1; i <= 8; i++) {
+				if (i > sh_steps) break;
+				float ry = d * (1.0 - float(i) / float(sh_steps));
+				sh = max(sh, smoothstep(0.0, 0.012, ry - rut(p + ld * float(i))));
+			}
+		}
 	}
 	vec2 uvg = (p + g_origin) / g_size;
 	vec2 gdx = ddx / g_size, gdy = ddy / g_size;
 	float gb = hq ? 1.0 : 1.5;
 
-	// ---- profil du creux : pente (4 lectures à ±1,5 pixel) et bourrelet de déblais au bord
-	float e = 1.5 / RPX;
-	float dE = rut(p + vec2(e, 0.0)), dW = rut(p - vec2(e, 0.0)), dS = rut(p + vec2(0.0, e)), dN = rut(p - vec2(0.0, e));
+	// ---- profil du creux et bourrelet de déblais au bord
 	vec2 gd = vec2(dE - dW, dS - dN) / (2.0 * e);
 	float da = (dE + dW + dS + dN) * 0.25;
 	float dm = (d + da) * 0.5;                                        // profondeur lissée (teintes)
 	float out_k = 1.0 - smoothstep(0.0, 0.03, d);                     // hors du creux, ou creux à peine marqué
 	float berm = smoothstep(0.0, 0.02, da - d) * out_k;
 	float wet = smoothstep(0.012, 0.07, dm);                          // fond : sable humide, tassé
-	float sh = 0.0;
-	if (sh_steps > 0 && d > 0.004) {
-		float te = key_dir.y / max(length(key_dir.xz), 0.001);
-		vec2 ld = normalize(key_dir.xz) * (d / te) / float(sh_steps);
-		for (int i = 1; i <= 8; i++) {
-			if (i > sh_steps) break;
-			float ry = d * (1.0 - float(i) / float(sh_steps));
-			sh = max(sh, smoothstep(0.0, 0.012, ry - rut(p + ld * float(i))));
-		}
-	}
 
 	// ---- sable
 	vec3 c = srgb_lin(textureGrad(ground_col, uvg, gdx * gb, gdy * gb).rgb);
@@ -146,24 +155,36 @@ void fragment() {
 	} else {
 		// Textures « Simples » : grain procédural, chaque octave fondue avant de passer sous le pixel.
 		float f1 = 1.0 - smoothstep(0.35, 0.9, fp * 38.0), f2 = 1.0 - smoothstep(0.35, 0.9, fp * 9.0);
-		float g2 = vn2(p * 9.0);
-		c *= 1.0 + (vn2(p * 38.0) - 0.5) * 0.2 * f1 + (g2 - 0.5) * 0.07 * f2 + (vn2(p * 2.1 + 4.0) - 0.5) * 0.06;
-		g_pn = vec2(g2 - vn2(p * 9.0 + vec2(0.3, 0.0)), g2 - vn2(p * 9.0 + vec2(0.0, 0.3))) * 0.35 * f2;
+		// Une octave n'est calculée que là où elle n'est pas fondue (même image).
+		float g = (vn2(p * 2.1 + 4.0) - 0.5) * 0.06;
+		if (f2 > 0.0) {
+			float g2 = vn2(p * 9.0);
+			g += (g2 - 0.5) * 0.07 * f2;
+			g_pn = vec2(g2 - vn2(p * 9.0 + vec2(0.3, 0.0)), g2 - vn2(p * 9.0 + vec2(0.0, 0.3))) * 0.35 * f2;
+			if (f1 > 0.0) {
+				g += (vn2(p * 38.0) - 0.5) * 0.2 * f1;
+			}
+		}
+		c *= 1.0 + g;
 	}
 	// Rides de vent : sable meuble seulement (carte de boue), jamais dans une trace.
-	float rs = dot(p, WIND) + (vn2(p * 0.23 + 5.0) - 0.5) * 1.6 + (vn2(p * 0.9 + 2.0) - 0.5) * 0.25;
-	float ph = rs * RIP;
 	// Fondu : empreinte du pixel mesurée en travers des rides (le long du vent), pas le long des crêtes.
 	float fw = max(abs(dot(ddx, WIND)), abs(dot(ddy, WIND)));
 	float rm = smoothstep(0.35, 0.75, loose) * (1.0 - smoothstep(0.0, 0.006, da)) * (1.0 - smoothstep(0.2, 0.45, fw * RIP * 0.159)) * flt;
-	float rsl = cos(ph + 0.6 * sin(ph)) * (1.0 + 0.6 * cos(ph)) * 0.16 * rm;      // pente de la ride (7 mm)
-	c *= 1.0 + 0.05 * rm * sin(ph + 0.6 * sin(ph));
+	float rsl = 0.0;
+	if (rm > 0.0) {
+		float rs = dot(p, WIND) + (vn2(p * 0.23 + 5.0) - 0.5) * 1.6 + (vn2(p * 0.9 + 2.0) - 0.5) * 0.25;
+		float ph = rs * RIP;
+		rsl = cos(ph + 0.6 * sin(ph)) * (1.0 + 0.6 * cos(ph)) * 0.16 * rm;        // pente de la ride (7 mm)
+		c *= 1.0 + 0.05 * rm * sin(ph + 0.6 * sin(ph));
+	}
 	// Creux : fond humide plus sombre, parois de sable frais, bourrelet poudreux plus clair, ombre.
 	c = mix(c, c * vec3(0.6, 0.58, 0.55), wet * 0.8);
 	c *= 1.0 + 0.1 * clamp(length(gd) * 2.0, 0.0, 1.0) * (1.0 - wet) + 0.12 * berm;
 	c *= 1.0 - (rut_steps > 0 ? 0.18 : 0.34) * smoothstep(0.0, 0.1, dm);
 	c *= 1.0 - 0.7 * sh;
-	ALBEDO = c;
+	c *= vec3(0.74, 0.65, 0.5);        // blond du sable, même teinte que domeGround dans docs/index.html
+	ALBEDO = df_out(c);
 
 	float rf = rt.r;
 	rf = mix(rf, max(g_pr, 0.5), g_pf * 0.6);

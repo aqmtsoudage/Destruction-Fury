@@ -445,10 +445,15 @@ static func lod_range(mi: MeshInstance3D) -> void:
 		mi.visibility_range_end = maxf(d, 14.0)
 
 
+## Jante propre au véhicule (clé « rim » de vehicle_types) ; vide : jante commune (et toujours en mode Fury).
+func rim_own() -> String:
+	return "" if fury else String(VehicleTypes.TYPES[type_id].get("rim", ""))
+
+
 func _build_wheels(t: Dictionary) -> void:
 	# Roue du jeu web : pivot (braquage, carrossage) > tournant (pneu, jante, moyeu).
 	var rk := float(t.get("rk", 0.6))
-	var wm := WheelMesh.parts(wr, ww, rk)
+	var wm := WheelMesh.parts(wr, ww, rk, rim_own())
 	var tandem: bool = t.get("tandem", false)
 	for i in 4:
 		var front := i < 2

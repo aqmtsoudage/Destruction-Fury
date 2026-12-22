@@ -3,6 +3,7 @@
 // Les faces du cube sont en sRGB : on les décode, la sonde garde des valeurs linéaires.
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 uniform samplerCube env_cube : filter_linear;
 
@@ -14,5 +15,5 @@ void vertex() {
 
 void fragment() {
 	vec3 c = texture(env_cube, normalize(dir)).rgb;
-	ALBEDO = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+	ALBEDO = df_out(mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)));
 }

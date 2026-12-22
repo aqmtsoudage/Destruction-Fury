@@ -32,9 +32,12 @@ func run() -> void:
 	Input.action_release("accelerate")
 	assert(car.cockpit != null and car.cockpit.visible)
 	var cut: Array = car.cockpit._cut_mats
-	assert(cut.is_empty() if car.type_id == "wg" else not cut.is_empty())
+	assert(not cut.is_empty())
+	# Vitrage posé sur une coque pleine : découpe ; coque déjà percée : teinte des montants seule.
+	var solid: bool = car.cockpit._window(car.type_id).has("texture")
 	for mat in cut:
 		assert(mat.get_shader_parameter("ck_cut") == true)
+		assert((mat.get_shader_parameter("ck_win") != null) == solid)
 	for opponent in m.cars:
 		if opponent != car:
 			assert(opponent.damage.paint.get_shader_parameter("ck_cut") != true)

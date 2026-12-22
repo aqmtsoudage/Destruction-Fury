@@ -2,6 +2,7 @@
 // BoxMesh range ses 6 faces dans une grille 3 x 2 de la texture : on retrouve les UV de chaque face.
 shader_type spatial;
 render_mode cull_back;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 float seg(vec2 p, vec2 a, vec2 b) {
 	vec2 pa = p - a, ba = b - a;
@@ -31,7 +32,7 @@ void fragment() {
 	float q = qmark(uv);
 	if (q < 0.035) col = vec3(0.05);
 	if (q < 0.0) col = vec3(1.0);
-	ALBEDO = col * col;
-	EMISSION = col * col * 0.45;
+	ALBEDO = df_out(col * col);
+	EMISSION = df_out(col * col * 0.45);
 	ROUGHNESS = 0.3;
 }

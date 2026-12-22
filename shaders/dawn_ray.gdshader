@@ -5,6 +5,7 @@
 // et avant le sol (le rayon s'arrête à la lisière, jamais sur l'arène).
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, skip_vertex_transform;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 uniform vec3 ray_dir = vec3(-0.876, -0.26, -0.409);   // sens de la lumière (-DAWN_SUN normé)
 uniform vec3 tint : source_color = vec3(1.0, 0.7, 0.42);
@@ -36,5 +37,5 @@ void fragment() {
 	float e = (1.0 - x * x) * (1.0 - x * x);
 	float l = smoothstep(0.0, 0.22, UV.y) * (1.0 - smoothstep(0.55, 0.95, UV.y));
 	float s = 0.72 + 0.28 * sin(UV.x * 7.0 + t * 0.21 + v_ph) * sin(UV.x * 3.1 - t * 0.13 + v_ph * 2.0);
-	ALBEDO = tint * (e * l * s * v_f * v_i * k * 0.35);
+	ALBEDO = df_out(df_in(tint) * (e * l * s * v_f * v_i * k * 0.35));
 }

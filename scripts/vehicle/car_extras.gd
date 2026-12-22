@@ -2,9 +2,8 @@ class_name CarExtras
 extends RefCounted
 ## Éléments du jeu web ajoutés aux modèles 3D des voitures (Car.build, underbody, mkBeams et vis
 ## dans reference/web/index.html) :
-## - dessous de caisse : longerons, boîte, arbre de transmission, différentiels, échappement et
-##   réservoir (l. 1586-1599) ; les trains roulants sont dans car_corners.gd ;
-## - numéro de course sur le toit (l. 1572) ;
+## - dessous de caisse : longerons, boîte, arbre de transmission, différentiels et réservoir (l. 1586-1599) ;
+##   l'échappement est celui de chaque modèle 3D, les trains roulants sont dans car_corners.gd ;
 ## - faisceaux des phares la nuit, avec un halo devant chaque phare (l. 1830, 479-482) ;
 ## - rampe de gyrophares des skins, gyrophares de toit et flashs de calandre qui clignotent
 ##   (l. 1564-1570 et 1839) ;
@@ -16,13 +15,12 @@ static var _beam_mesh: ArrayMesh
 static var _beam_mat: ShaderMaterial
 static var _glow_tex: GradientTexture2D
 static var _glow_mats := {}
-static var _num_shader: Shader
 
 # Skins avec gyrophares de toit (dome) et flashs dans la calandre (grille), comme SKN du jeu web.
 const DOME := ["ambu", "fire"]
 const GRILLE := ["police", "gend", "ambu", "fire"]
-## Modèles dont la ligne d'échappement arrière est modelée : ni silencieux ni tube générique, longerons arrêtés à l'essieu (web : OWNTAIL).
-const OWN_TAIL := ["rd"]
+## Modèles dont l'arrière du châssis est modelé : longerons communs arrêtés à l'essieu (web : OWNTAIL).
+const OWN_TAIL := ["rd", "jp", "pk"]
 
 
 # ================================================================ dessous de caisse
@@ -32,6 +30,7 @@ static func underbody(car: Car) -> void:
 	var id := car.type_id
 	if not _ub.has(id):
 		_ub[id] = _build_underbody(car)
+		Quality.srgb_mesh(_ub[id])
 	if _ub_mat == null:
 		_ub_mat = StandardMaterial3D.new()
 		_ub_mat.vertex_color_use_as_albedo = true
@@ -76,9 +75,8 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 		k.box(Vector3(w, h, l), Transform3D(Basis(), Vector3(x, y, z)), c)
 	var cyl_z := func(r: float, l: float, x: float, y: float, z: float, c: Color, n: int) -> void:
 		k.cone(Vector3(x, y, z - l * 0.5), Vector3(0, 0, 1), r, r, l, c, n)
-	var own: bool = car.type_id in OWN_TAIL
 	if big:
-		var r0 := -b if own else -L * 0.42
+		var r0 := -b if car.type_id in OWN_TAIL else -L * 0.42
 		var r1 := L * 0.42
 		for sx in [-1.0, 1.0]:
 			bx.call(0.11, 0.16, r1 - r0, sx * W * 0.3, yb - 0.07, (r0 + r1) * 0.5, DK)
@@ -108,55 +106,11 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 			var yi: float = q["yi"]
 			k.cone(Vector3(-xi - 0.03, yi, z), Vector3.RIGHT, 0.07, 0.07, 2.0 * xi + 0.06, GR, 10)
 			bx.call(0.18, absf(yb - 0.04 - yi) + 0.12, 0.22, 0.0, (yb - 0.04 + yi) * 0.5, z, GR)
-	var ex := -W * 0.22
-	var m0 := -b + 0.65
-	var e0 := a - 0.45
-	var e1 := m0 + 0.28
-	var t0 := m0 - 0.28
-	# pot : retrait (m) du bout de tube, pour un modèle dont l'échappement est caché (rr)
-	var t1 := -L * 0.5 + float(t.get("pot", 0.04))
-	cyl_z.call(0.035, e0 - e1, ex, yb - 0.08, (e0 + e1) * 0.5, ST, 6)
-	if not own:
-		cyl_z.call(0.12, 0.56, ex, yb - 0.1, m0, RU, 12)
-	if t0 > t1 and not own and not t.get("xo", false):      # xo : sortie d'échappement déjà dans le modèle, silencieux générique gardé
-		cyl_z.call(0.04, t0 - t1, ex, yb - 0.08, (t0 + t1) * 0.5, ST, 6)
 	bx.call(W * 0.36, 0.2, 0.55, W * 0.16, yb - 0.1, -b + (1.2 if big else 0.75), BK)
 	for q: Array in BRACES.get(car.type_id, []):
 		for sx: float in ([-1.0, 1.0] if q[6] else [1.0]):
 			bx.call(q[0], q[1], q[2], sx * float(q[3]), q[4], q[5], DK)
 	return CarDamage._fine(k.commit(), 0.6, true)     # longerons, tunnel et arbre en tronçons : ils plient
-
-
-# ================================================================ numéro sur le toit
-
-## Rond crème et numéro noir posés sur le toit (0,8 m, 1,3 m pour les longs véhicules).
-static func roof_number(car: Car, num: int) -> void:
-	var old := car.model.get_node_or_null("NumeroToit")
-	if old:
-		old.queue_free()
-	if num <= 0:
-		return
-	var t: Dictionary = VehicleTypes.TYPES[car.type_id]
-	var m: Dictionary = VehicleTypes.meta(car.type_id)
-	var roof: Array = m.get("roof", [float(t["ride"]) + float(t["H"]) + float(t["cabH"]), 0.0])
-	var ds := 1.3 if float(t["L"]) > 6.0 else 0.8
-	if _num_shader == null:
-		_num_shader = load("res://shaders/car_num.gdshader")
-	var mat := ShaderMaterial.new()
-	mat.shader = _num_shader
-	mat.set_shader_parameter("digits", LiveryArt.digits())
-	mat.set_shader_parameter("num", num)
-	var q := QuadMesh.new()
-	q.size = Vector2(ds, ds)
-	var mi := MeshInstance3D.new()
-	mi.name = "NumeroToit"
-	mi.mesh = q
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Couché sur le toit, le haut du numéro vers l'avant (rotation (-π/2, 0, π) du jeu web).
-	mi.transform = Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)), Vector3(0.0, float(roof[0]) + 0.012, float(roof[1])))
-	mi.set_meta("p0", mi.position)
-	car.model.add_child(mi)
 
 
 # ================================================================ phares

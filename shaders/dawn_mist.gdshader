@@ -5,6 +5,7 @@
 // ligne au sol) et de près. Couleur : brouillard froid, réchauffée face au soleil.
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 uniform vec3 cool : source_color = vec3(0.56, 0.63, 0.7);
 uniform vec3 warm : source_color = vec3(0.96, 0.8, 0.58);
@@ -43,6 +44,6 @@ void fragment() {
 	float n = vn(q) * 0.6 + vn(q * 2.3 + 5.0) * 0.4;
 	float x = abs(UV.x * 2.0 - 1.0);
 	float a = smoothstep(0.25, 0.75, n) * (1.0 - x * x) * smoothstep(0.0, 0.75, UV.y) * smoothstep(1.0, 0.92, UV.y);
-	ALBEDO = mix(cool, warm, v_w * 0.7);
+	ALBEDO = df_out(mix(df_in(cool), df_in(warm), v_w * 0.7));
 	ALPHA = clamp(a * v_a * k, 0.0, 1.0);
 }

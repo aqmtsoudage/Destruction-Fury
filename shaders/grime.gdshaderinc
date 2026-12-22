@@ -4,6 +4,7 @@
 // nf = fréquence du bruit, na = force du bruit, cc = part du béton (0 = bruit seul).
 // La texture de béton n'est pas lue en sRGB : R = teinte, G et B = relief (normales).
 
+#include "res://shaders/inc/rendu.gdshaderinc"
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform float roughness = 0.85;
 uniform float metallic = 0.0;
@@ -34,7 +35,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 c = albedo.rgb;
+	vec3 c = df_in(albedo.rgb);
 	if (vcol) {
 		c *= COLOR.rgb;
 	}
@@ -55,7 +56,7 @@ void fragment() {
 			+ vec3(tz.g - 0.5, tz.b - 0.5, 0.0) * w.z) * (2.4 * cc);
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(g, 0.0)).xyz);
 	}
-	ALBEDO = c;
+	ALBEDO = df_out(c);
 	ROUGHNESS = roughness;
 	METALLIC = metallic;
 #ifdef GRIME_FADE
