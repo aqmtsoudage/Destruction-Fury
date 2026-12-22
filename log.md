@@ -2724,3 +2724,37 @@ Claude Code · `claude/lucid-euler-u0ki21` · base [d941d7a](https://github.com/
   - FPS, mémoire, appareil réel, rendu Godot Mobile et qualité Low non vérifiés.
 - **Fusion de `main` (43f17ae : La Bavaroise) dans la branche.** Conflits dans `log.md` et les listes `FLUSH` web et Godot, les deux côtés gardés. Paquets 35 + 35 validés, 4 cas de chargement web OK, export `x3` de géométrie identique dans les deux qualités ; `x3` revu en Standard, web (flanc, arrière) et Godot (flanc, arrière), sans défaut ni erreur.
 - **Prochaine action.** Aucune prévue.
+
+## 22 décembre 2026 — Marmotte (ra) · Caisse, faces avant et arrière refaites sur plan coté, faux logos, contrôle en jeu des tôles et vitres
+
+Claude Code · `claude/gallant-lovelace-9xafkx` · base `08b910e` (`main`) · web et Godot · suite de l'ajout de `ra` (PR 90)
+
+- **Demande du propriétaire.** Face arrière (deux feux difformes), face avant (formes, emplacements, bosses), profils conformes au plan, faux logos ; puis vérifier que tôles et vitres ne buguent pas en jeu comme sur la Cayenne.
+- **Avant.** Caisse en sections lissées : bosses autour des phares, feux et boucliers, optiques ondulées, pas d'emblème.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - Bloc `RA-SKIN-BEGIN` … `RA-SKIN-END` (nouveau, remplace l'ancien `ra_x`) : `RaSkin` (hérite de `EvSkin`), caisse en surface continue réglée par moindres carrés sur le plan ; `RaGrid`, `ra_rel` : reliefs (moulures d'arche, bas de porte, tour de calandre, marche et pli sous le phare, creux de plaque, bord des feux) ; `RA_C` : contours du plan ; `hullfix_ra`, `ra_x` : vitres, noirs, ouvertures et pièces ; `ra_embleme` : emblème maison (ovale et deux fuseaux, sans lettre), un sur la calandre (groupe `grille`), un sur le hayon.
+  - `RaSkin.ferme`, `RaSkin.bouche` : maillage refermé et sans croisement avant les découpes ; sinon une arche ou un feu pouvait rester bouché.
+  - `ht_body` (partagé avec `mu`, `my`) : appelle `ferme` si la surface l'a ; ouvertures marquées `z` tracées dans la tôle, sans opération booléenne. `ev_zones` : ignore un sommet déjà supprimé.
+  - Fiche `ra` : joints de portes utilisés par le jeu calés sur les joints dessinés ; `EXH` : fumée au bout de l'échappement droit.
+- **[docs/index.html](docs/index.html) (`FLUSH`), [scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd) (`FLUSH`)** : `ra` ajouté. Sans cela, le jeu pose capot, portes et ailes 12 mm au-dessus de la caisse et la tôle passe devant le verre et les optiques : c'est le défaut vu sur la Cayenne.
+- **Sorties** : `docs/veh/{std,xq}/ra.dfv.gz`, `assets/vehicles/ra.glb`, `assets/vehicles/xq/ra.glb`, bloc `ra` de `vehicles_meta.gd`, fiches web et Godot. Standard 77 953 → 58 807 triangles, xHigh 341 688 → 124 655 ; paquet xHigh 2,2 → 1,1 Mo. Équilibrage inchangé.
+- **Sources.** Géométrie : plan coté dimensions.com (RAV4 XA50). Cotes : fiches techniques Toyota Europe. Détail des optiques et des plis : photos Wikimedia Commons (Ethan Llamas, MercurySable99, vues avant et arrière des versions Excel et G ; CC BY-SA 4.0). Ni plan ni photo dans le dépôt.
+- **Mesures** (800 px/m, Standard).
+
+  | IoU | profil | face | arrière | dessus |
+  |---|---|---|---|---|
+  | avant → après | .9836 → .9907 | .9870 → .9935 | .9865 → .9927 | .9909 → .9924 |
+
+  - 41 courbes intérieures : médiane des médianes 1,25 mm, médiane des moyennes 3,2 mm ; 34 sur 41 sous 10 mm de moyenne. Vitres latérales, custode, contour vitré, lunette, barres de calandre, prise basse, hayon : 1 mm au plus en moyenne. Phare 3,2 mm, capot 3,0 mm, antibrouillard 4,9 mm.
+  - Au-dessus de 10 mm de moyenne : bas noir avant 45, garniture arrière 38, moulures d'arche 27 et 19, joints de porte 22 et 13, feu vu de dos 11. Médiane de 0 à 4 mm sauf le bas noir avant (40) : l'écart vient surtout de la mesure (contours du plan fermés par une corde, noirs fusionnés, joints cachés sous le noir).
+- **Écarts réels restants.** Haut du boîtier de feu 39 mm (local), custode 27 mm (local), coin bas de lunette 21 mm, coin de bouclier arrière 20 mm. Le plan se contredit entre ses vues : voie 1,537 m contre 1,610/1,640 officiels, demi-largeur arrière 0,905 contre 0,927 m, dessous de caisse 0,28 à 0,31 contre 0,244 m. Emblèmes, plaques, essuie-glaces et embouts n'y figurent pas.
+- **Tests.**
+  - Moteur web (Chromium, rendu logiciel), paquets définitifs, Standard et xHigh, neuf puis quatre chocs : trois-quarts, flancs, face, dos, gros plans phare, feu et vitres. 0 erreur de page ; ni tôle devant le verre, ni optique recouverte, ni panneau décalé.
+  - Défauts trouvés en jeu et corrigés : pli bosselé entre calandre et antibrouillard (relief inversé par rapport aux photos, maillage qui ne suivait pas l'arête) ; plaque blanche qui passait sous son cadre après un choc.
+  - Godot 4.7 stable officiel (SHA-512 vérifiée), copie du projet hors dépôt, six vues ajoutées à `damage_test.gd`, Compatibility, OpenGL logiciel : `--import` puis captures Standard et xHigh sans `SCRIPT ERROR`, vues avant, arrière, vitres des deux côtés, optiques : propres. Choc latéral : même aspect que `my` et `ht`. Choc avant : la calandre part avec son emblème.
+  - Maillage : fermé, 0 croisement, toutes les ouvertures percées des deux côtés. `CHECKW=1` : `WHEELCLASH` 0 en Standard et xHigh. Zébrures regardées, avant et arrière.
+  - `test_dfv_packages.py` : 35 + 35 validés (base à jour). `test_web_vehicle_packages.js` : 4 cas OK.
+  - `mu` et `my` (fonctions partagées modifiées), Standard : mêmes métadonnées, mêmes triangles et mêmes positions qu'avec l'ancien code. Paquets des autres véhicules non touchés.
+- **Report sur `main` (`2420fa2`).** Conflits : `FLUSH` (web et Godot), `blend_cars.py`, ce journal ; côté `main` gardé, blocs de `ra` ajoutés. Générateur fusionné : même nombre de triangles et `WHEELCLASH` 0 pour `ra` ; `x3`, `tg`, `my`, `e3` (Standard) identiques à `main`. Tests de paquets et contrôle en jeu web refaits sur cette base ; contrôle Godot fait avant le report, non refait.
+- **Limites.** Rendu Mobile de Godot, vraie carte graphique et iPhone non testés ; FPS non mesurés. Silhouette du menu inchangée (tirée du plan).
+- **Prochaine action.** Aucune sur `ra`.
