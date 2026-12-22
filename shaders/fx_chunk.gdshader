@@ -2,6 +2,7 @@
 // mélange normal, couleur de la particule. Forme tirée au hasard selon la graine.
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 #include "res://shaders/fx_particle.gdshaderinc"
 
@@ -36,6 +37,6 @@ void fragment() {
 	if (side < 0.0 || al < 0.01) {
 		discard;
 	}
-	ALBEDO = COLOR.rgb;
+	ALBEDO = df_out(COLOR.rgb);
 	ALPHA = al;
 }

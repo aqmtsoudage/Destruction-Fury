@@ -262,7 +262,9 @@ static func build_fury(car: Car) -> void:
 	bx.size = d["ram_box"]
 	cs.shape = bx
 	cs.position = (d["ram_pos"] as Vector3) + Vector3(0.0, 0.0, 0.02)
+	cs.set_meta("z", cs.position.z)
 	car.add_child(cs)
+	car.ram_box = cs                      # recule avec le nez enfoncé (Car.fit_crush)
 	car.ram = true
 	car.damage.add_part(ram, 0, 88.0, 0.35, func() -> void:
 		car.ram = false

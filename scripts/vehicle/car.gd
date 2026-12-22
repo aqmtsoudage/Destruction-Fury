@@ -9,6 +9,7 @@ extends RigidBody3D
 
 const G := 9.81
 const S0 := 0.1           # tassement statique de la suspension (m)
+const CRUSH_STEP := 0.15   # palier de recul de la zone de contact quand la tôle s'enfonce (m)
 const RAY_UP := 0.35      # le rayon part 35 cm au-dessus du centre de la roue au repos
 ## Bosses à basse vitesse (jusqu'à 40 km/h, plus d'effet au-delà de 68 km/h : les sauts de rampe
 ## restent ceux du jeu web) : la butée de compression arrive plus tard et plus douce, et une sangle de
@@ -47,6 +48,7 @@ var paint_color := Color(0.5, 0.03, 0.02)
 var in_steer := 0.0
 var in_thr := 0.0
 var in_brk := 0.0
+var corners: CarCorners               # trains roulants visibles (arbres de roue, bras, moyeux)
 var in_hb := false
 
 # --- état
@@ -144,6 +146,13 @@ var _tn_t := -9.0
 var _body_gnd := false    # la carrosserie touche le sol (contact au dernier pas)
 var _body_pt := Vector3.ZERO
 var _hull := PackedVector3Array()      # coins des boîtes de collision (repère voiture)
+## Demi-longueurs de contact, à l'avant et à l'arrière (m) : elles raccourcissent avec la tôle enfoncée (fit_crush).
+var hf := 2.0
+var hr := 2.0
+var ram_box: CollisionShape3D            # boîte du bélier Fury : elle recule avec le nez
+var _boxes: Array[Dictionary] = []       # boîtes de la caisse : forme et cotes z0, z1 de la voiture neuve
+var _hl := 2.0                           # demi-longueur de la voiture neuve
+var _ax := Vector2.ONE                   # distance du centre aux essieux extrêmes, avant et arrière
 var _mr_w := 0.0          # commissaires : vitesse de roulis et de tangage imposées (rad/s)
 var _mr_q := 0.0
 var _mr_sd := 0.0         # sens de roulis choisi pour la remise sur les roues
@@ -220,6 +229,10 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 	wx = m.get("wx", float(t["W"]) * 0.5 - ww * 0.3)
 	hcg = t["hcg"]
 	hc = float(t["ride"]) * 0.7 + float(t["H"]) * 0.5 + float(t["cabH"]) * 0.1
+	_hl = float(t["L"]) * 0.5
+	hf = _hl
+	hr = _hl
+	_ax = Vector2(a, b + (float(t.get("tsp", 1.4)) * 0.5 if t.get("tandem", false) else 0.0))
 	gears = t["gears"]
 	fin = t["fin"]
 	tq_max = t["tq"]
@@ -322,6 +335,61 @@ func _add_box(size: Vector3, pos: Vector3) -> void:
 	cs.shape = box
 	cs.position = pos
 	add_child(cs)
+	_boxes.append({"cs": cs, "box": box, "z0": pos.z - box.size.z * 0.5, "z1": pos.z + box.size.z * 0.5})
+
+
+## La zone de contact suit la tôle (jeu web : fit) : cf et cr = recul du nez et de la poupe (m, CarDamage._crush).
+## Par paliers de CRUSH_STEP : les boîtes ne sont refaites que quelques fois par match, rien entre deux paliers.
+## Elles ne passent pas en deçà des roues, qui restent en place. Masse, inertie et centre de gravité inchangés.
+func fit_crush(cf: float, cr: float) -> void:
+	var nf := minf(_hl, maxf(_hl - snappedf(cf, CRUSH_STEP), _ax.x + wr))
+	var nr := minf(_hl, maxf(_hl - snappedf(cr, CRUSH_STEP), _ax.y + wr))
+	if is_equal_approx(nf, hf) and is_equal_approx(nr, hr):
+		return
+	hf = nf
+	hr = nr
+	for i in _boxes.size():
+		var bx: Dictionary = _boxes[i]
+		var z0 := z_now(bx["z0"])
+		var z1 := z_now(bx["z1"])
+		var box: BoxShape3D = bx["box"]
+		if is_equal_approx(box.size.z, z1 - z0):
+			continue
+		box.size = Vector3(box.size.x, box.size.y, maxf(z1 - z0, 0.1))
+		var cs: CollisionShape3D = bx["cs"]
+		cs.position.z = (z0 + z1) * 0.5
+		for k in 8:
+			_hull[i * 8 + k].z = z1 if k & 4 else z0
+	if is_instance_valid(ram_box):
+		ram_box.position.z = float(ram_box.get_meta("z")) + hf - _hl
+
+
+## Point z de la voiture abîmée -> même endroit sur la voiture neuve : les zones, les roues et les bosses
+## (rangées dans le repère de la voiture neuve) ne changent pas quand la boîte de contact raccourcit.
+func z_new(z: float) -> float:
+	var h := hf if z > 0.0 else hr
+	var ax := _ax.x if z > 0.0 else _ax.y
+	var s := absf(z)
+	if h == _hl or s <= ax:
+		return z
+	return signf(z) * (maxf(s, _hl) if s >= h else ax + (s - ax) * (_hl - ax) / (h - ax))
+
+
+## Inverse de z_new : où se trouve maintenant le point z de la voiture neuve.
+func z_now(z: float) -> float:
+	var h := hf if z > 0.0 else hr
+	var ax := _ax.x if z > 0.0 else _ax.y
+	var s := absf(z)
+	if h == _hl or s <= ax:
+		return z
+	return signf(z) * (s - _hl + h if s >= _hl else ax + (s - ax) * (h - ax) / (_hl - ax))
+
+
+## Point du monde dans le repère de la voiture neuve (z_new).
+func to_new(p: Vector3) -> Vector3:
+	var lp := global_transform.affine_inverse() * p
+	lp.z = z_new(lp.z)
+	return lp
 
 
 func _build_model() -> void:
@@ -377,10 +445,15 @@ static func lod_range(mi: MeshInstance3D) -> void:
 		mi.visibility_range_end = maxf(d, 14.0)
 
 
+## Jante propre au véhicule (clé « rim » de vehicle_types) ; vide : jante commune (et toujours en mode Fury).
+func rim_own() -> String:
+	return "" if fury else String(VehicleTypes.TYPES[type_id].get("rim", ""))
+
+
 func _build_wheels(t: Dictionary) -> void:
 	# Roue du jeu web : pivot (braquage, carrossage) > tournant (pneu, jante, moyeu).
 	var rk := float(t.get("rk", 0.6))
-	var wm := WheelMesh.parts(wr, ww, rk)
+	var wm := WheelMesh.parts(wr, ww, rk, rim_own())
 	var tandem: bool = t.get("tandem", false)
 	for i in 4:
 		var front := i < 2
@@ -459,6 +532,8 @@ func _build_wheels(t: Dictionary) -> void:
 		add_child(hs)
 		_hubs.append(hs)
 	CarExtras.underbody(self)
+	corners = CarCorners.make(self)
+	add_child(corners)
 
 
 static var _spikes := {}
@@ -968,7 +1043,7 @@ func _physics_process(dt: float) -> void:
 	if damage and absf(dirt - _dirt_sent) > 0.01:
 		_dirt_sent = dirt
 		damage.paint.set_shader_parameter("dirt", dirt)
-		damage.glass_mat.set_shader_parameter("dirt", dirt)
+		damage.glass_set("dirt", dirt)
 	if Fx.inst and (fury or nawak):
 		_mode_fx(dt)
 	# Gerbes d'eau derrière les roues sur le goudron mouillé (étape 7 ; HQ comme le jeu web).
@@ -1019,6 +1094,8 @@ func _wheels_vis(dt: float) -> void:
 			p.position.z = float(p.get_meta("z0", w["z"])) + oz
 			p.rotation = Vector3(0.0, (-delta if w["front"] else 0.0) + toe, cam)
 			(p.get_child(0) as Node3D).rotation.x = _wa
+	if corners:
+		corners.update()
 
 
 ## Train de travers : une roue reculée plus que l'autre fait braquer tout l'essieu (angle en rad,
@@ -1126,7 +1203,7 @@ func add_name_label() -> void:
 ## Zone touchée par un point du monde.
 func zone_at(p: Vector3) -> int:
 	var t: Dictionary = VehicleTypes.TYPES[type_id]
-	var lp := global_transform.affine_inverse() * p
+	var lp := to_new(p)
 	var fz := lp.z / (float(t["L"]) * 0.5)
 	var fx := lp.x / (float(t["W"]) * 0.5)
 	if absf(fz) > absf(fx) * 0.85:
@@ -1161,7 +1238,7 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZE
 	if d < 0.15:
 		# Pas de dégâts, mais la tôle garde la marque du choc (celui qui fonce, choc léger).
 		if damage and vi > 0.0:
-			damage.tap(global_transform.affine_inverse() * p, global_basis.inverse() * n_in, o, zone, vi)
+			damage.tap(to_new(p), global_basis.inverse() * n_in, o, zone, vi)
 		return
 	# Sonnée par un gros choc : elle part en tête-à-queue au lieu de se rattraper aussitôt.
 	stun = maxf(stun, clampf((j / mass_kg - 1.2) / 5.0, 0.0, 1.0))
@@ -1171,7 +1248,7 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZE
 	dmg_tot += d
 	# Roues proches du point d'impact : jante tordue, pneu crevé ou arraché, roue perdue (arrachée
 	# d'un coup par un choc violent en plein sur elle).
-	var lp := global_transform.affine_inverse() * p
+	var lp := to_new(p)
 	var nl := global_basis.inverse() * n_in
 	for k in 4:
 		var w: Dictionary = wheels[k]
@@ -1230,7 +1307,7 @@ func body_hit(p: Vector3, v: float) -> void:
 		shield_f = 1.0
 		return
 	if damage:
-		damage.on_body_hit(global_transform.affine_inverse() * p, v)
+		damage.on_body_hit(to_new(p), v)
 	if not alive:
 		return
 	var e := 0.5 * mass_kg * v * v

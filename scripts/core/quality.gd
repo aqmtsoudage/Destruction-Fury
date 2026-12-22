@@ -213,3 +213,58 @@ static func apply_viewport(vp: Viewport, sun: DirectionalLight3D) -> void:
 		# Web : PCF doux en High+, PCF simple sinon (le tramage SOFT_VERY_LOW faisait du grain).
 		RenderingServer.directional_soft_shadow_filter_set_quality(
 			RenderingServer.SHADOW_QUALITY_SOFT_LOW if hq() else RenderingServer.SHADOW_QUALITY_HARD)
+
+
+# ---------------------------------------------------------------- rendu Compatibilité
+
+## Vrai en rendu Compatibilité (OpenGL, navigateur) : les couleurs y sont attendues en sRGB (shaders/inc/rendu.gdshaderinc).
+static func compat() -> bool:
+	return RenderingServer.get_current_rendering_method() == "gl_compatibility"
+
+
+## Les couleurs de sommets et d'instances du jeu sont linéaires. En Compatibilité, un StandardMaterial3D les prend pour du
+## sRGB (décor trop sombre) : on les convertit une fois l'arène construite. Rien à faire dans les autres rendus.
+static func srgb_colors(root: Node) -> void:
+	if not compat():
+		return
+	for n: Node in root.find_children("*", "GeometryInstance3D", true, false):
+		var gi := n as GeometryInstance3D
+		var mm: MultiMesh = (gi as MultiMeshInstance3D).multimesh if gi is MultiMeshInstance3D else null
+		var mesh: Mesh = mm.mesh if mm else (gi as MeshInstance3D).mesh if gi is MeshInstance3D else null
+		if mesh == null or mesh.get_surface_count() == 0:
+			continue
+		var m := (gi.material_override if gi.material_override else mesh.surface_get_material(0)) as StandardMaterial3D
+		if m == null or not m.vertex_color_use_as_albedo:
+			continue
+		if mesh is ArrayMesh:
+			srgb_mesh(mesh)
+		if mm and mm.use_colors and mm.transform_format == MultiMesh.TRANSFORM_3D:
+			var buf := mm.buffer
+			var stride := 16 + (4 if mm.use_custom_data else 0)
+			for i in range(12, buf.size(), stride):
+				var c := Color(buf[i], buf[i + 1], buf[i + 2]).linear_to_srgb()
+				buf[i] = c.r
+				buf[i + 1] = c.g
+				buf[i + 2] = c.b
+			if not buf.is_empty():
+				mm.buffer = buf
+
+
+## Couleurs de sommets d'un maillage, une seule fois (maillage partagé), en Compatibilité seulement.
+static func srgb_mesh(mesh: ArrayMesh) -> void:
+	if not compat() or mesh.has_meta("srgb"):
+		return
+	mesh.set_meta("srgb", true)
+	var surf: Array = []
+	for k in mesh.get_surface_count():
+		var arr := mesh.surface_get_arrays(k)
+		if arr[Mesh.ARRAY_COLOR] != null:
+			var col: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+			for i in col.size():
+				col[i] = col[i].linear_to_srgb()
+			arr[Mesh.ARRAY_COLOR] = col
+		surf.append([mesh.surface_get_primitive_type(k), arr, mesh.surface_get_material(k)])
+	mesh.clear_surfaces()
+	for k in surf.size():
+		mesh.add_surface_from_arrays(surf[k][0], surf[k][1])
+		mesh.surface_set_material(k, surf[k][2])

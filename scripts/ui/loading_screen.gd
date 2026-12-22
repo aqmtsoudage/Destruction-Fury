@@ -1,124 +1,160 @@
 class_name LoadingScreen
 extends Control
-## Fond de chargement : logo complet au démarrage, aperçu de l’arène pour la préparer
-## ou y jouer, plaque seule pour les réglages. Le titre et la progression restent devant.
+## Écran de chargement : la voiture nº 17 (démarrage, réglages) ou l'arène choisie en plein écran, la plaque,
+## puis le nom, la progression sur sa plaque et un conseil de conduite.
+
+const TIPS := ["Un contact obligatoire toutes les 60 s : reste dans la mêlée.",
+	"Propulsion : l'arrière décroche et craint les chocs arrière.",
+	"Traction : elle sous-vire et craint les chocs avant.",
+	"4x4 : meilleure motricité, pertes réparties.",
+	"Les zones goudronnées accrochent mieux, les bosses font décoller.",
+	"Frein maintenu à l'arrêt : marche arrière.",
+	"Bottes de paille et plots de chantier se percutent.",
+	"Chaque véhicule détruit rapporte 50 ★."]
 
 ## Écrans de chargement affichés (les champs de texte du navigateur se cachent dessous).
 static var active := 0
 var _fill := 0.0
 var _shown := 0.0
 var _pct: Label
-var _bar: Control
+var _bar: Plaque
 var _fade := -1.0
+var _name: Label
+var _tip: Label
+var _logo: TextureRect
+var _box: MarginContainer
+var _arena := false
 
 
 func _init(title: String, sub: String, startup := false, arena_kind := -1) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var bg := TextureRect.new()
-	bg.texture = _background()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
-	var art := _add_art(startup, arena_kind)
-	var c := CenterContainer.new()
-	c.set_anchors_preset(Control.PRESET_FULL_RECT)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(c)
+	theme = UiTheme.theme()
+	_arena = _add_arena(arena_kind)
+	if not _arena:
+		var art := KeyArt.new()
+		art.name = "LoadingArt"
+		art.drop = 0.4
+		add_child(art)
+	add_child(_shade())
+	_logo = UiTheme.brand_logo(300.0)
+	_logo.custom_minimum_size = Vector2.ZERO      # taille donnée par _layout
+	add_child(_logo)
+	_box = MarginContainer.new()
+	_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_box)
 	var v := VBoxContainer.new()
-	v.custom_minimum_size = Vector2(440, 0)
-	v.add_theme_constant_override("separation", 0)
-	c.add_child(v)
-	if not art:
-		var k := UiTheme.brand_plate(165.0)
-		k.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		v.add_child(k)
-		v.add_child(_gap(18))
-	var t := UiTheme.label(title.to_upper(), 38, UiTheme.INK, UiTheme.anton_lh(38, 1.1))
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(t)
+	v.alignment = BoxContainer.ALIGNMENT_END
+	v.add_theme_constant_override("separation", 4)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_box.add_child(v)
+	v.add_child(_text(title.to_upper(), 18, Color("ffb27a"), UiTheme.barlow_bold()))
+	_name = _text(sub, 60, UiTheme.INK, UiTheme.anton_lh(60, 1.15))
+	_name.visible = not startup and sub != ""
+	v.add_child(_name)
+	if _arena:
+		var mi: Array = MainMenu.MAP_INFO.get(Arena.valid(arena_kind), ["", "", ""])
+		v.add_child(_text("%s · %s" % [mi[1], mi[2]], 18, UiTheme.SOFT, UiTheme.barlow()))
 	v.add_child(_gap(8))
-	var n := UiTheme.label(sub, 28, Color("ffb27a"), UiTheme.anton_lh(28, 1.1))
-	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	n.custom_minimum_size = Vector2(0, 31)
-	v.add_child(n)
-	v.add_child(_gap(26))
-	_bar = Control.new()
-	_bar.custom_minimum_size = Vector2(440, 10)
+	_bar = Plaque.new()
+	_bar.corners = false
+	_bar.add_theme_stylebox_override("panel", Plaque.style(Vector4(20, 9, 20, 9), 9))
+	_bar.custom_minimum_size = Vector2(0, 32)
 	_bar.draw.connect(_draw_bar)
 	v.add_child(_bar)
-	v.add_child(_gap(10))
-	_pct = UiTheme.label("Préparation de la scène…", 14, Color("c9b99c"), UiTheme.system())
-	_pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_gap(2))
+	_pct = _text("Préparation de la scène…", 18, UiTheme.INK, UiTheme.barlow_bold())
 	v.add_child(_pct)
+	_tip = _text(TIPS[randi() % TIPS.size()], 18, UiTheme.SOFT, UiTheme.barlow())
+	var tb := UiTheme.box(Color(0, 0, 0, 0), UiTheme.ORG, 0, 0, Vector4(14, 0, 0, 0))
+	tb.border_width_left = 4
+	_tip.add_theme_stylebox_override("normal", tb)
+	v.add_child(_tip)
+	resized.connect(_layout)
+	_layout()
 
 
-## Réutilise les ressources de l’icône et des cartes d’arènes, sans charger toutes les cartes.
-func _add_art(startup: bool, arena_kind: int) -> bool:
-	var path := ""
-	if startup:
-		path = "res://assets/branding/icon.png"
-	elif arena_kind >= 0:
-		path = "res://assets/ui/maps/%s.webp" % Arena.FILES[Arena.valid(arena_kind)]
-	if path.is_empty() or not ResourceLoader.exists(path, "Texture2D"):
+static func _text(t: String, fs: int, col: Color, font: Font) -> Label:
+	var l := UiTheme.label(t, fs, col, font)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	return l
+
+
+## Marges, logo et corps du nom selon la taille de l'écran.
+func _layout() -> void:
+	var s := size if size.x > 0.0 else Vector2(1280, 720)
+	var m := clampf(s.x * 0.04, 20.0, 56.0)
+	var mv := clampf(s.y * 0.04, 14.0, 36.0)
+	_box.add_theme_constant_override("margin_left", int(m))
+	_box.add_theme_constant_override("margin_right", int(maxf(m, s.x - m - 1100.0)))
+	_box.add_theme_constant_override("margin_top", int(mv))
+	_box.add_theme_constant_override("margin_bottom", int(mv))
+	var pw := minf(s.x * 0.62, 420.0) if s.x <= s.y else clampf(minf(s.x * 0.3, s.y * 0.46), 190.0, 420.0)
+	_logo.visible = _arena or not KeyArt.shows_logo(s)
+	_logo.size = Vector2(pw, UiTheme.logo_height(pw))
+	_logo.position = Vector2(m, mv)
+	var fs := int(clampf(s.x * 0.08, 38.0, 40.0 if s.y < 440.0 else 76.0))
+	_name.add_theme_font_size_override("font_size", fs)
+	_name.add_theme_font_override("font", UiTheme.anton_lh(fs, 1.15))
+	_tip.visible = s.y >= 440.0
+
+
+## Arène choisie en plein écran (aperçu de sa carte).
+func _add_arena(arena_kind: int) -> bool:
+	if arena_kind < 0:
 		return false
-	var tex := load(path) as Texture2D
+	var path := "res://assets/ui/maps/%s.webp" % Arena.FILES[Arena.valid(arena_kind)]
+	var tex: Texture2D = load(path) if ResourceLoader.exists(path, "Texture2D") else null
 	if tex == null:
 		return false
 	var art := TextureRect.new()
 	art.name = "LoadingArt"
 	art.texture = tex
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	art.set_anchors_preset(Control.PRESET_FULL_RECT)
-	if startup:
-		art.set_anchor(SIDE_LEFT, 0.11)
-		art.set_anchor(SIDE_TOP, 0.11)
-		art.set_anchor(SIDE_RIGHT, 0.89)
-		art.set_anchor(SIDE_BOTTOM, 0.89)
-		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		art.modulate.a = 0.38
-	else:
-		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		art.modulate.a = 0.42
 	add_child(art)
 	return true
+
+
+## Voile sombre en bas, sous le texte (et un peu en haut, sous le logo).
+func _shade() -> TextureRect:
+	var gr := Gradient.new()
+	gr.offsets = PackedFloat32Array([0.0, 0.3, 0.62, 1.0])
+	var k := 0.6 if _arena else 0.0
+	gr.colors = PackedColorArray([Color(KeyArt.BG, k), Color(KeyArt.BG, 0.0), Color(KeyArt.BG, 0.7 if _arena else 0.35), Color(KeyArt.BG, 0.95)])
+	var g := GradientTexture2D.new()
+	g.width = 4
+	g.height = 256
+	g.fill_to = Vector2(0, 1)
+	g.gradient = gr
+	var t := TextureRect.new()
+	t.texture = g
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_SCALE
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.set_anchors_preset(Control.PRESET_FULL_RECT)
+	return t
 
 
 static func _gap(h: float) -> Control:
 	var g := Control.new()
 	g.custom_minimum_size = Vector2(0, h)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return g
 
 
-## radial-gradient(ellipse at 50% 40%, #2a1d12, #0c0907 75%), calculé une fois.
-static func _background() -> ImageTexture:
-	var w := 160
-	var h := 90
-	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
-	var a := Color("2a1d12")
-	var b := Color("0c0907")
-	for y in h:
-		for x in w:
-			var du := (x + 0.5) / w - 0.5
-			var dv := (y + 0.5) / h - 0.4
-			var r := sqrt(pow(du / 0.901, 2.0) + pow(dv / 0.721, 2.0))
-			img.set_pixel(x, y, a.lerp(b, clampf(r / 0.75, 0.0, 1.0)))
-	return ImageTexture.create_from_image(img)
-
-
+## Progression en tirets orange, comme ceux de la plaque.
 func _draw_bar() -> void:
-	var r := Rect2(Vector2.ZERO, _bar.size)
-	UiBox.draw_box(_bar, r, 5.0, Color("2c2016"), Color("3a2b1d"))
-	if _shown > 0.001:
-		var fr := Rect2(Vector2.ZERO, Vector2(r.size.x * _shown, r.size.y))
-		var pts := UiBox.outline(fr, minf(5.0, fr.size.x * 0.5))
-		var cols := PackedColorArray()
-		for p in pts:
-			cols.append(UiTheme.ORG.lerp(Color("ffc04a"), clampf(p.x / maxf(fr.size.x, 1.0), 0.0, 1.0)))
-		_bar.draw_polygon(pts, cols)
+	var w := (_bar.size.x - 40.0) * _shown
+	var x := 0.0
+	while x < w:
+		_bar.draw_rect(Rect2(20.0 + x, 9.0, minf(20.0, w - x), _bar.size.y - 18.0), UiTheme.ORG)
+		x += 25.0
 
 
 ## Progression de 0 à 1.

@@ -4,6 +4,7 @@
 // 0,9 rad, hauteur × 0,35 (tuftUpd du jeu web).
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx, skip_vertex_transform;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 uniform sampler2D tuft_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D flat_mask : filter_nearest, repeat_disable;
@@ -38,7 +39,7 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(tuft_tex, UV);
-	ALBEDO = t.rgb * COLOR.rgb;
+	ALBEDO = df_out(df_in(t.rgb) * COLOR.rgb);
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ROUGHNESS = 0.9;
