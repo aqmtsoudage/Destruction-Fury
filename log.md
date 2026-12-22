@@ -1516,3 +1516,28 @@ Claude Code · `claude/fusee-911-passe5-1797885974` · base `7fd82fb` (main `a37
 - **Limites.** Godot absent : `FLUSH`, `xo`, `ub`, normales et cockpit **non vérifiés** dans Godot. FPS et mémoire sur appareil réel non mesurés. Le Cayenne n'est pas concerné par cette entrée.
 - **Fusion.** Autorisée par le propriétaire le 22 décembre 2026, une fois ce contrôle bon.
 - **Prochaine action.** Lancer `cockpit_fit.gd` et `cockpit_match.gd` et regarder `rc` sur une machine avec Godot.
+
+## 22 décembre 2026 — Dégâts : roue arrachée avec son disque, moyeu qui racle, châssis qui plie au gros choc de côté
+
+Claude Code · `claude/charming-rubin-53hq4w` · base `b6bbe46` (fusion de `main` `6c368c5`) · web et Godot · aspect seulement · suite de « rien dans le vide… transmission visible aux roues »
+
+- **Demande.** Roue arrachée : le disque part avec elle, l'arbre et le moyeu frottent par terre. Gros choc latéral : le châssis ne reste pas parfaitement droit avec la carrosserie enfoncée dedans, il plie aussi, moins que la tôle.
+- **Avant.** Le disque restait sur la voiture ; le moyeu nu pendait à hauteur fixe, sans toucher le sol. Sous un choc de côté, le bas de caisse traversait les longerons, qui se décalaient d'un bloc ou restaient droits faute de sommets au milieu.
+- **Roue arrachée** ([docs/index.html](docs/index.html) : `wheelDisc`, `loseWheel`, `cornGeo`, `cornUp`, `rimSparks` ; [car_corners.gd](scripts/vehicle/car_corners.gd) : `wheel_disc`, `update`, `_ground`, `scraping` ; [car_damage.gd](scripts/vehicle/car_damage.gd) : `on_lose_wheel`, `_rim_sparks`)
+  - Disque sur les suspensions indépendantes, tambour sur les essieux rigides, fixé à la roue qui s'envole. Roues jumelées : les deux partent ensemble ; essieux en tandem : une roue par essieu. Godot, qualités hautes : la roue a déjà son disque, rien n'est ajouté.
+  - Le bras descend jusqu'à ce que le moyeu porte par terre (85 % du rayon de roue au plus), avec étincelles et bruit de raclage en roulant. La physique n'est pas touchée : elle s'appuyait déjà sur un moyeu nu.
+- **Châssis** ([car_dent.gdshaderinc](shaders/car_dent.gdshaderinc) `dent_disp`, `frame_y` ; `disp_at`, `_push` ; web : `CH_GLSL`, `dispAt`, `chApply`, `yF`)
+  - Sous le plancher, l'enfoncement de côté est réduit : nul aux petits chocs, au moins 45 % au-delà de 10 cm, et assez pour que la tôle ne traverse pas le longeron. Il diminue vers les essieux : le châssis plie au point d'impact. Même formule pour le bas de caisse, le châssis et la mécanique, sans programme de shader en plus.
+  - Longs profilés découpés en long pour pouvoir plier : dessous générique à 60 cm (`_build_underbody`, `underbody`), châssis et ridelles de `ct`, `dp`, `mx`, `tr`, `tw`, `pk`, `rm`, `rd` à 90 cm (`LONG_FRAME`, `LONGF`, `_fine`, `tess`, [body_mesh.gd](scripts/vehicle/body_mesh.gd) `refine`).
+  - `disp_at` et `dispAt` tiennent compte de la tôle qui bombe autour d'un creux, comme le shader : les rétroviseurs du côté opposé ne flottent plus.
+- **Rien dans le vide sous ce nouveau choc.** Trois chocs latéraux très forts (`latf`) ajoutés au contrôle :
+  - une pièce rigide, pare-chocs compris, tombe quand une de ses attaches part de plus de 8 cm en travers des autres, 4 cm pour une calandre large (`anRip`, `_an_rip`) ;
+  - ce qui tient à une pièce qui tombe part avec elle, de proche en proche (`carryOff`, `_carry_off`) : feu de la roue de secours de `jp`, gyrophares et phares de l'arceau de `tw` ; un feu déjà arraché y laisse son logement et ses fils (`carry`, `_carry`) ;
+  - `ji` : bout de joint de 3 cm enfermé dans le pare-chocs arrière, retiré au chargement.
+- **Équilibrage.** Points de vie, seuils, masses, couples et adhérence non modifiés. `crush_box.gd` : ht 33,0 et 11,0 ; cy 39,8 et 18,2, comme avant.
+- **Mesure (web, Low, 10 véhicules, chocs latéraux).** Flèche du longeron 5 à 20 cm pour 25 à 73 cm de tôle enfoncée.
+- **Tests (avant la fusion de `main` `1c313e8`).**
+  - Contrôle du vide en Low, 33 véhicules × 9 chocs (297 cas) par version : Godot 0 cas ; web 1 cas, la calandre de `sp` sous `latf`, d'où la limite de 4 cm.
+  - Godot 4.7 : `--import` sans `SCRIPT ERROR` ; `crush_box.gd` OK ; deux parties sans affichage (Classique au Stade en Low, 60 s ; Nawak dans la City en Standard, 50 s) sans erreur.
+  - Web, Chromium en rendu logiciel : captures de côté et de dessous après `latf`, `cy`, `ht`, `tr` en Low et `ht`, `tr`, `sp` en Standard ; roue avant et arrière arrachée, `cy` et `tr` en Low. Sans erreur de page.
+- **Limites.** FPS non mesurés ; High, xHigh et appareils réels non essayés.

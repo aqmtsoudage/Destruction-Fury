@@ -4,12 +4,14 @@ extends MeshInstance3D
 ## un seul maillage par voiture, un coin par roue. Selon la transmission du modèle : arbre de roue à soufflets,
 ## bras, biellette et combiné ressort-amortisseur, ou essieu (rigide s'il est moteur) avec tambour, lames ou ressort.
 ## Deux matrices par coin (shaders/car_corners.gdshader) : la jambe va du moyeu à son accroche sous la caisse, le
-## moyeu suit la roue. Roue arrachée : le coin reste, pend un peu et montre son moyeu nu ; la roue emporte le disque.
+## moyeu suit la roue. Roue arrachée : elle emporte son disque ou son tambour ; le bras descend jusqu'à ce que le
+## moyeu nu porte par terre, où il racle.
 
 const MAX := 6                       # coins au plus (camions à double essieu arrière)
 const FAR := 40.0                    # au-delà : caché (24 m en Low)
 
 static var _geo := {}
+static var _discs := {}
 
 var car: Car
 var _l: Array[Dictionary] = []
@@ -30,6 +32,33 @@ static func axle(t: Dictionary, front: bool) -> Dictionary:
 		return {"drv": drv, "live": live, "beam": beam, "xi": 0.1 if live else 0.02, "yi": wr}
 	return {"drv": drv, "live": false, "beam": false, "xi": float(t["W"]) * 0.13,
 		"yi": clampf(float(t["ride"]) - 0.06, wr - 0.07, wr + 0.07)}
+
+
+## Disque (ou tambour d'un essieu rigide) emporté par la roue arrachée, à poser dans la roue du côté gauche (x vers
+## l'extérieur) ; null si la roue a déjà le sien (qualités hautes).
+static func wheel_disc(car_: Car, front: bool) -> MeshInstance3D:
+	var t: Dictionary = VehicleTypes.TYPES[car_.type_id]
+	var q := axle(t, front)
+	var solid: bool = q["live"] or q["beam"]
+	var rk := float(t.get("rk", 0.6))
+	if not solid and WheelMesh.parts(car_.wr, car_.ww, rk).has("disc"):
+		return null
+	var h := 0.07 if solid else 0.02
+	var key := "%s%s" % [car_.type_id, "t" if solid else ""]
+	if not _discs.has(key):
+		var r := car_.wr * rk * (0.7 if solid else 0.84)
+		var k := KitMesh.new()
+		k.metal = 0.35
+		# Piste, bol et alésage : [rayon, épaisseur, couleur].
+		for q2: Array in [[r, h, Color(0.13, 0.07, 0.04) if solid else Color(0.3, 0.29, 0.28)],
+				[r * 0.5, h + 0.03, Color(0.08, 0.05, 0.035) if solid else Color(0.12, 0.115, 0.11)],
+				[r * 0.2, h + 0.036, Color(0.03, 0.03, 0.033)]]:
+			k.cone(Vector3(float(q2[1]) * -0.5, 0, 0), Vector3.RIGHT, q2[0], q2[0], q2[1], q2[2], 20)
+		_discs[key] = k.commit()
+	var mi := MeshInstance3D.new()
+	mi.mesh = _discs[key]
+	mi.position.x = car_.ww * 0.4 + 0.004 + h * 0.5
+	return mi
 
 
 ## Essieux [z, avant] du véhicule.
@@ -138,7 +167,7 @@ func _setup() -> void:
 			var h: float = float(t["ride"]) - 0.08 - car.wr if big else float(g["top"][ci])
 			_l.append({"w": wi, "piv": piv, "sx": sx, "A": Vector3(sx * float(q["xi"]), q["yi"], z),
 				"n": Vector2(car.wx - float(q["xi"]), car.wr - float(q["yi"])).length(), "H": Vector3(sx * car.wx, car.wr, z),
-				"rot": Vector3.ZERO, "h": h, "B": Vector3(sx * (car.wx - (0.35 if big else 0.2)), car.wr + h, z)})
+				"rot": Vector3.ZERO, "h": h, "hr": car.wr * (0.27 if (q["live"] or q["beam"]) else 0.21), "B": Vector3(sx * (car.wx - (0.35 if big else 0.2)), car.wr + h, z)})
 			ci += 1
 	_r.resize(MAX * 6)
 	_mat = ShaderMaterial.new()
@@ -175,16 +204,29 @@ func update() -> void:
 			rot = p.rotation
 			c["H"] = H
 			c["rot"] = rot
-		elif not c.has("lo"):
-			c["lo"] = true
-			H.y -= 0.06
-			rot.z -= sx * 0.12
+		else:
+			# Roue partie : le bras descend jusqu'à ce que le moyeu nu porte par terre, ou pend si le sol est trop loin.
+			if not c.has("y0"):
+				c["y0"] = H.y
+				c["dr"] = 0.06
+				c["r0"] = rot.z
+			var y0: float = c["y0"]
+			var dr: float = c["dr"]
+			var top := global_transform * Vector3(H.x, y0, H.z)
+			var hr: float = c["hr"]
+			var k := _ground(top, hr + car.wr) - hr
+			var most := car.wr * 0.85
+			c["gd"] = k < most + 0.04
+			dr += (clampf(k, 0.0, most) - dr) * minf(1.0, get_physics_process_delta_time() * 14.0)
+			c["dr"] = dr
+			H.y = y0 - dr
+			rot.z = float(c["r0"]) - sx * (0.04 + atan(dr / float(c["n"])))
 			c["H"] = H
 			c["rot"] = rot
 		if _dirty or not c.has("P"):
 			var A: Vector3 = c["A"]
 			var B: Vector3 = c["B"]
-			c["P"] = A + (car.damage.chassis_at(A) if car.damage else Vector3.ZERO)
+			c["P"] = A + (car.damage.disp_at(A) if car.damage else Vector3.ZERO)
 			c["T"] = Vector3(B.x, B.y + (car.damage.disp_at(B).y if car.damage else 0.0), B.z)
 		var d := xf * (c["P"] as Vector3) - H
 		var n := maxf(d.length(), 1e-3)
@@ -199,6 +241,27 @@ func update() -> void:
 		_put(i * 2 + 1, b.x * -sx, b.y, b.z * -sx, H, 1.0 if gone else 0.0)
 	_dirty = false
 	_mat.set_shader_parameter("cm", _r)
+
+
+## Hauteur du point p au-dessus du sol (tremplins et étages compris), far au plus.
+func _ground(p: Vector3, far: float) -> float:
+	if not is_inside_tree():
+		return far
+	car._rq.from = p + Vector3.UP * 0.4
+	car._rq.to = p + Vector3.DOWN * far
+	var hit := get_world_3d().direct_space_state.intersect_ray(car._rq)
+	return p.y - (hit["position"] as Vector3).y if not hit.is_empty() else far
+
+
+## Points des moyeux nus qui touchent le sol.
+func scraping() -> PackedVector3Array:
+	var o := PackedVector3Array()
+	if visible:
+		for c in _l:
+			if car.lost[c["w"]] and c.get("gd", false):
+				var H: Vector3 = c["H"]
+				o.append(global_transform * Vector3(H.x + float(c["sx"]) * 0.05, H.y - float(c["hr"]), H.z))
+	return o
 
 
 func _put(k: int, x: Vector3, y: Vector3, z: Vector3, o: Vector3, lost: float) -> void:
@@ -375,12 +438,11 @@ static func _build(car_: Car, t: Dictionary, ax: Array) -> Dictionary:
 					g.rod(Vector3(o + 0.05, -0.02, 0), Vector3(maxf(wx - W * 0.33, o + 0.06), yb - 0.03 - wr, f * 0.44), 0.028, DK)
 					g.coil(o + 0.07, f * 0.1, 0.0, top[ci], SP, DK, GR)
 				g.k = ci * 2 + 1
+				g.f = -1.0
 				g.rod(Vector3(iw + 0.005, 0, 0), Vector3(iw + 0.075, 0, 0), r0 * 0.7, RT, 14)
 				if not front and t.has("dual"):
 					# Roues jumelées : le moyeu les relie, même pneu arraché.
-					g.f = -1.0
 					g.rod(Vector3(-float(t["dual"]) * 0.5, 0, 0), Vector3(iw + 0.01, 0, 0), r0 * 0.45, DK, 12)
-					g.f = 0.0
 			else:
 				var u := minf(1.0, (L - iw) / 0.46)
 				if q["drv"]:

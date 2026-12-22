@@ -124,7 +124,7 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 	for q: Array in BRACES.get(car.type_id, []):
 		for sx: float in ([-1.0, 1.0] if q[6] else [1.0]):
 			bx.call(q[0], q[1], q[2], sx * float(q[3]), q[4], q[5], DK)
-	return k.commit()
+	return CarDamage._fine(k.commit(), 0.6, true)     # longerons, tunnel et arbre en tronçons : ils plient
 
 
 # ================================================================ numéro sur le toit

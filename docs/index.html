@@ -1581,7 +1581,9 @@ const texSoft=mkTex(x=>{for(let i=0;i<7;i++){const cx=20+Math.random()*24,cy=20+
 const texChunk=mkTex(x=>{x.fillStyle='#fff';x.beginPath();for(let i=0;i<9;i++){const a=i/9*6.283,r=18+Math.random()*10;x.lineTo(32+Math.cos(a)*r,32+Math.sin(a)*r)}x.fill()});
 const texSpark=mkTex(x=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.2,'rgba(255,255,255,.8)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)});
 const T0=c=>c.T.cat==='truck';/* numéro peint sur le toit d'une cabine : plus lisible une fois le toit écrasé */
-const UBG={},CORNG={},GLK={};let UBM=null;
+/* modèles à longs profilés d'un seul tenant (châssis, ridelles) : tronçons de 90 cm au plus, pour qu'ils plient */
+const HUBV=new THREE.Vector3(),LONGF={ct:1,dp:1,mx:1,tr:1,tw:1,pk:1,rm:1,rd:1};
+const DISCG={},UBG={},CORNG={},GLK={};let UBM=null;
 /* essieu d'une voiture (car_corners.gd : axle) : drv moteur, live pont rigide, beam essieu simple ; xi, yi : accroche de la jambe sous la caisse */
 function cornAx(T,wx,front){const big=T.cat!=='car'&&T.cat!=='suv',drv=T.drive==='awd'||(front?T.drive==='fwd':T.drive==='rwd'),live=big&&drv,beam=!drv&&(big||!front),yb=T.ride-.01;
  return live||beam?{drv,live,beam,xi:live?.1:.02,yi:T.wr}:{drv,xi:T.W*.13,yi:clamp(yb-.05,T.wr-.07,T.wr+.07)}}
@@ -1593,7 +1595,7 @@ function cornGeo(T,wx,ax,W,top){const P=[],n=[],yb=T.ride-.01,big=T.cat!=='car'&
   coil=(x,z,y0,y1)=>{const p=[],n=Math.max(8,Math.round((y1-y0-.1)/.028));for(let i=0;i<=n;i++)p.push(new THREE.Vector2(i&1?.068:.046,lerp(y0+.1,y1,i/n)));add(new THREE.LatheGeometry(p,9),new THREE.Matrix4().makeTranslation(x,0,z),SP);rod([x,y0,z],[x,y0+.14,z],.034,DK,8);rod([x,y0+.09,z],[x,y0+.11,z],.075,GR,10)};
  for(const[z,front]of ax){const q=cornAx(T,wx,front),L=Math.hypot(wx-q.xi,T.wr-q.yi),iw=T.ww*.4+(!front&&T.dual?T.dual/2:0),r0=T.wr*(T.rk||.6),e=iw+.03;
   for(const sx of[1,-1]){const f=-sx;
-   if(q.live||q.beam){const r=q.live?.05*s:.036*s;rod([e,0,0],[L+.02,0,0],r,q.live?DK:GR,8);rod([iw+.005,0,0],[iw+.075,0,0],r0*.7,RT,14,1);if(!front&&T.dual)rod([-T.dual/2,0,0],[iw+.01,0,0],r0*.45,DK,12,1,-1);
+   if(q.live||q.beam){const r=q.live?.05*s:.036*s;rod([e,0,0],[L+.02,0,0],r,q.live?DK:GR,8);rod([iw+.005,0,0],[iw+.075,0,0],r0*.7,RT,14,1,-1);if(!front&&T.dual)rod([-T.dual/2,0,0],[iw+.01,0,0],r0*.45,DK,12,1,-1);
     if(big){const xl=Math.max(e+.09,wx-W*.3),yt=Math.max(.1,yb-.08-T.wr),h=Math.min(.5,T.wr);for(let i=0;i<3;i++){const l=h*(1-i*.24);add(new THREE.BoxGeometry(.065,.016,l*2),new THREE.Matrix4().makeTranslation(xl,.075-i*.018,0),GR)}for(const zz of[-1,1])rod([xl,.075,zz*h*.96],[xl,yt,zz*h*.9],.018,DK,6);rod([xl,-.06,0],[xl,.1,0],.06,DK,8);rod([xl,-.03,f*.1],[wx-W*.3,yb-.06-T.wr,f*(front?-.3:.3)],.03,GR,8);rod([xl,-.03,f*.1],[lerp(xl,wx-W*.3,.5),(yb-.09-T.wr)/2,f*(front?-.1:.2)],.042,SP,8)}
     else{const xl=wx-W*.33;rod([e+.05,-.02,0],[Math.max(xl,e+.06),yb-.03-T.wr,f*.44],.028,DK,8);coil(e+.07,f*.1,0,top[ci])}}
    else{const u=Math.min(1,(L-iw)/.46);
@@ -1679,10 +1681,11 @@ function* vGeoJ(V,gi){if(V.gc[gi])return V.gc[gi];const g=V.groups[gi],ab=V.buf,
  if(g.on!=null){const N=new Int8Array(ab,b+g.on,g.nv*3),n=new Float32Array(g.nv*3);for(let i=0;i<n.length;i++)n[i]=N[i]/127;geo.setAttribute('normal',new THREE.BufferAttribute(n,3))}
  if(g.ou!=null){const U=new Uint16Array(ab,b+g.ou,g.nv*2),t=new Float32Array(g.nv*2);for(let i=0;i<t.length;i++)t[i]=U[i]/65535;geo.setAttribute('uv',new THREE.BufferAttribute(t,2))}
  if(g.oa!=null)geo.setAttribute('aOcc',new THREE.BufferAttribute(new Uint8Array(ab,b+g.oa,g.nv).slice(),1,true));
- geo.setIndex(new THREE.BufferAttribute((g.i32?new Uint32Array(ab,b+g.oi,g.ni):new Uint16Array(ab,b+g.oi,g.ni)).slice(),1));yield;if(g.on==null)vNorm(geo);yield;geo.computeBoundingSphere();geo.userData.keep=true;if(V.gc[gi])return V.gc[gi];if((g.k==='static'||g.k==='def')&&(g.mat==='glass'||g.key==='glass'))gPanes(V,geo);if(g.k==='def'&&g.key==='btrim')archIn(V,geo);if(g.k==='def'&&g.key!=='glass'&&g.key!=='btrim'){geo.computeBoundingBox();const B=geo.boundingBox;g.key==='paint'?tess(geo,.35):tess(geo,1,.5,Math.max(-B.min.z,B.max.z)-1.6)}if(g.k==='static'&&g.mat==='paint')tess(geo,.35);if(g.k==='hid'&&/^din/.test(g.key)){if(V.id==='rr'&&g.mat==='dark'&&/0$/.test(g.key)){/* haut-parleur des portes arrière à 9 cm de la garniture dans le modèle : retiré */const I=geo.index.array,q=geo.attributes.position.array,O=[];for(let t=0;t<I.length;t+=3)if(q[I[t]*3+2]>=-1.4)O.push(I[t],I[t+1],I[t+2]);geo.setIndex(O)}tess(geo,.2)}return V.gc[gi]=geo}
+ geo.setIndex(new THREE.BufferAttribute((g.i32?new Uint32Array(ab,b+g.oi,g.ni):new Uint16Array(ab,b+g.oi,g.ni)).slice(),1));yield;if(g.on==null)vNorm(geo);yield;geo.computeBoundingSphere();geo.userData.keep=true;if(V.gc[gi])return V.gc[gi];if((g.k==='static'||g.k==='def')&&(g.mat==='glass'||g.key==='glass'))gPanes(V,geo);if(g.k==='def'&&g.key==='btrim')archIn(V,geo);if(g.k==='def'&&g.key!=='glass'&&g.key!=='btrim'){geo.computeBoundingBox();const B=geo.boundingBox;g.key==='paint'?tess(geo,.35):tess(geo,1,.5,Math.max(-B.min.z,B.max.z)-1.6)}if(V.id==='ji'&&g.k==='static'&&g.mat==='seamk'){/* bout de joint de 3 cm enfermé dans le pare-chocs arrière : retiré, il resterait seul une fois celui-ci tombé */const I=geo.index.array,q=geo.attributes.position.array,O=[],h=i=>Math.abs(q[i*3])>.95&&q[i*3+1]<.6&&q[i*3+2]<-2.11&&q[i*3+2]>-2.19;for(let t=0;t<I.length;t+=3)if(!(h(I[t])&&h(I[t+1])&&h(I[t+2])))O.push(I[t],I[t+1],I[t+2]);geo.setIndex(O)}
+ if(g.k==='static'&&g.mat==='paint')tess(geo,.35);else if(g.k==='static'&&g.mat!=='glass'&&LONGF[V.id])tess(geo,.9,0,0,1);if(g.k==='hid'&&/^din/.test(g.key)){if(V.id==='rr'&&g.mat==='dark'&&/0$/.test(g.key)){/* haut-parleur des portes arrière à 9 cm de la garniture dans le modèle : retiré */const I=geo.index.array,q=geo.attributes.position.array,O=[];for(let t=0;t<I.length;t+=3)if(q[I[t]*3+2]>=-1.4)O.push(I[t],I[t+1],I[t+2]);geo.setIndex(O)}tess(geo,.2)}return V.gc[gi]=geo}
 /* tôle des modèles à grands triangles (camions) : arêtes de plus de h (h1 au-delà de z1, aux deux bouts) coupées en deux, pour qu'elle se creuse comme ce qui est posé dessus (car_damage.gd : tess) */
-function tess(geo,h,h1,z1){for(let it=0;it<5;it++){const A=geo.attributes,P=A.position.array,I=geo.index.array,nv=P.length/3,M=new Map(),pr=[],O=[];
-  const mid=(a,b)=>{const x=P[a*3]-P[b*3],y=P[a*3+1]-P[b*3+1],z=P[a*3+2]-P[b*3+2];const e=h1&&Math.abs(P[a*3+2]+P[b*3+2])>z1*2?h1:h;if(x*x+y*y+z*z<=e*e)return -1;const k=a<b?a*1e6+b:b*1e6+a;let m=M.get(k);if(m===undefined){M.set(k,m=nv+pr.length/2);pr.push(a,b)}return m};
+function tess(geo,h,h1,z1,lg){for(let it=0;it<5;it++){const A=geo.attributes,P=A.position.array,I=geo.index.array,nv=P.length/3,M=new Map(),pr=[],O=[];
+  const mid=(a,b)=>{const x=P[a*3]-P[b*3],y=P[a*3+1]-P[b*3+1],z=P[a*3+2]-P[b*3+2];if(lg&&Math.abs(z)<=h)return -1;const e=h1&&Math.abs(P[a*3+2]+P[b*3+2])>z1*2?h1:h;if(x*x+y*y+z*z<=e*e)return -1;const k=a<b?a*1e6+b:b*1e6+a;let m=M.get(k);if(m===undefined){M.set(k,m=nv+pr.length/2);pr.push(a,b)}return m};
   for(let t=0;t<I.length;t+=3){const v=[I[t],I[t+1],I[t+2]],m=[mid(v[0],v[1]),mid(v[1],v[2]),mid(v[2],v[0])],n=m.filter(x=>x>=0).length;if(!n){O.push(...v);continue}if(n===3){O.push(v[0],m[0],m[2],m[0],v[1],m[1],m[2],m[1],v[2],m[0],m[1],m[2]);continue}
    const e=n===1?m.findIndex(x=>x>=0):m.indexOf(-1),a=v[e],b=v[(e+1)%3],c=v[(e+2)%3];if(n===1)O.push(a,m[e],c,m[e],b,c);else{const y=m[(e+1)%3],z=m[(e+2)%3];O.push(c,z,y,z,a,b,z,b,y)}}
   if(!pr.length)return;const nn=nv+pr.length/2;for(const n in A){const s=A[n].itemSize,o=A[n].array,q=new o.constructor(nn*s);q.set(o);for(let i=0;i<pr.length;i+=2){const w=nv+i/2;let l=0;for(let k=0;k<s;k++){const x=(o[pr[i]*s+k]+o[pr[i+1]*s+k])/2;q[w*s+k]=x;l+=x*x}if(n==='normal'&&l>1e-6){l=Math.sqrt(l);for(let k=0;k<3;k++)q[w*3+k]/=l}}geo.setAttribute(n,new THREE.BufferAttribute(q,s,A[n].normalized))}
@@ -2348,7 +2351,9 @@ vec3 chDisp(vec3 p,inout float dm,inout float cr){vec3 d=vec3(0.);float hl=max(u
    float ph=(dot(q,th)+abs(dot(q,tl))*.9)*uDW.x*.62+v.w,ch=1.-abs(2.*fract(ph)-1.);
    wr=(ch-.5)*.95+(chr(qq)-.5)*.3;if(uDW.z>.5)wr+=(chr(qq*2.3+3.7)-.5)*.4;wr*=uDW.y;
    wr+=((chn(qq*.6+9.)-.5)*.35+(chr(qq*1.9+9.)-.5)*.45)*uDW.y*f*(1.-ring);}
-  d+=(v.xyz*f+vn*(min(a,.3)*(.7*wr*(ring+.25*f)-rim*(.18+.1*chn(u*5.+v.w)))))*(vn.y<-.9?panel:1.);
+  /* sous le plancher (uCr.w), le châssis cède moins que la tôle : il ne recule qu'au gros choc, assez pour que le bas de caisse ne le traverse pas ; tenu aux essieux, il plie au point d'impact */
+  float lo=1.,D=a*f;if(sw>0.&&p.y<uCr.w+.25){float e=uCh.y+sign(v.x)*p.x;lo=mix(1.,D>1e-3?min(1.,max(D-max(e-.1,0.),.45*max(D-.1,0.))/D)*(1.-.8*smoothstep(.2,.8,abs(p.z-uDC[i].z)/max(uTw.z,.5))):0.,sw*(1.-smoothstep(uCr.w,uCr.w+.25,p.y)));}
+  d+=lo*(v.xyz*f+vn*(min(a,.3)*(.7*wr*(ring+.25*f)-rim*(.18+.1*chn(u*5.+v.w)))))*(vn.y<-.9?panel:1.);
   float sp=s*(1.+.5*max(sw,sz)*smoothstep(.45,1.,R));
   dm+=(a+.04*(1.-exp(-a*40.)))*(1.-smoothstep(.5,1.25,sp))*3.2*(1.-.35*sw*(1.-smoothstep(.5,1.,R)));cr+=a*(ring*5.+f*2.5);}
  if(uCr.x>0.&&p.z>uCg.x){float k=uCr.x,rg=chn(vec3(p.x*2.4,p.y*2.4,1.7))-.5,t=clamp((p.z-uCg.x)/(hl-uCg.x),0.,1.),tt=clamp(t*(1.+.3*rg),0.,1.),fold=(1.-abs(2.*tt-.9)/1.1)*smoothstep(0.,.12,tt),top=smoothstep(uCg.z-.2,uCg.z+.02,p.y),sd=smoothstep(uCh.y*.55,uCh.y*.92,abs(p.x));
@@ -2852,7 +2857,7 @@ class Car{
    box(W*.36,.2,.55,W*.16,yb-.1,-b+(big?1.2:.75),BK);
    /* supports ajoutés là où le modèle laisse un vide : pupitre des leviers (tw), console du marchepied (ct), barres des bavettes (bs) */
    for(const[w,h,l,x,y,z,m]of{tw:[[.56,.3,.24,1.205,1.75,-3.705,1]],ct:[[.25,.36,.3,.83,.82,1.72]],bs:[[.42,.04,.12,1.25,.665,-2.8,1],[.3,.04,.1,1.33,.665,3.55,1]]}[T.id]||[])for(const s of m?[1,-1]:[1])box(w,h,l,s*x,y,z,DK);
-   g=UBG[T.id]=mergeCol(P)}
+   g=UBG[T.id]=mergeCol(P);if(!g.index)g.setIndex([...Array(g.attributes.position.count).keys()]);tess(g,.6,0,0,1)/* longerons, tunnel et arbre en tronçons : ils plient */}
   const u=new THREE.Mesh(g,UBM||(UBM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:.35,envMap:ENV,envMapIntensity:.4})));this.tilt.add(u);this.defOwn(u);this.corners(wx,ax)}
  /* trains roulants (car_corners.gd) : un seul maillage par voiture, un coin par roue (arbre de roue à soufflets, ou essieu, bras, disque, moyeu).
     Deux matrices par coin : la jambe va du moyeu au point d'accroche sous la caisse, le moyeu suit la roue. Roue arrachée : le coin reste */
@@ -2863,12 +2868,14 @@ class Car{
  corners(wx,ax){const T=this.T,L=[];let i=0,G=CORNG[T.id];
   if(!G){const Q=[],R=[];for(const[z,front]of ax){const q=cornAx(T,wx,front),e=T.ww*.4+(!front&&T.dual?T.dual/2:0)+.03;for(const sx of[1,-1])Q.push([sx*(wx-e-(q.beam||q.live?.07:.045)),z+(front?-.1:.1)])}
    for(const y of this.archTop(Q,T.wr+.2))R.push(y==null||y>T.wr*2.5?T.wr*1.15:y-T.wr+.03);G=CORNG[T.id]=cornGeo(T,wx,ax,this.W||T.W,R);G.userData.top=R}
-  for(const[z,front]of ax)for(const sx of[1,-1]){const q=cornAx(T,wx,front),w=this.wheels.find(w=>w.side===sx&&Math.abs(w.z0-z)<.01);L.push({w,sx,ox:w.x0-sx*wx,A:[sx*q.xi,q.yi,z],n:Math.hypot(wx-q.xi,T.wr-q.yi),H:[sx*wx,T.wr,z],ry:0,rz:0,i:i++});for(const c of L){const b=T.cat!=='car'&&T.cat!=='suv';c.h=b?T.ride-.08-T.wr:G.userData.top[c.i];c.B=[c.H[0]-c.sx*(b?.35:.2),T.wr+c.h,c.H[2]]}}
+  for(const[z,front]of ax)for(const sx of[1,-1]){const q=cornAx(T,wx,front),w=this.wheels.find(w=>w.side===sx&&Math.abs(w.z0-z)<.01);L.push({w,sx,big:q.live||q.beam,ox:w.x0-sx*wx,A:[sx*q.xi,q.yi,z],n:Math.hypot(wx-q.xi,T.wr-q.yi),H:[sx*wx,T.wr,z],ry:0,rz:0,i:i++});for(const c of L){const b=T.cat!=='car'&&T.cat!=='suv';c.h=b?T.ride-.08-T.wr:G.userData.top[c.i];c.B=[c.H[0]-c.sx*(b?.35:.2),T.wr+c.h,c.H[2]]}}
   const U={uCm:{value:Array.from({length:12},()=>new THREE.Matrix4())}},m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.3,envMap:ENV,envMapIntensity:.9});
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform mat4 uCm[12];attribute vec2 aC;').replace('#include <beginnormal_vertex>','mat4 cM=uCm[int(aC.x+.5)];vec3 objectNormal=mat3(cM)*normal;').replace('#include <begin_vertex>','vec3 transformed=aC.y*(cM[0].w-.5)<0.?vec3(0.):(cM*vec4(position,1.)).xyz;')};m.customProgramCacheKey=()=>'corn';
   const me=new THREE.Mesh(G,m);me.userData.corn=1;this.root.add(me);this.corn={me,L,U,d:1};this.cornUp()}
- cornUp(){const C=this.corn;if(!C)return;const near=camera.position.distanceToSquared(this.root.position)<(LQ?600:1600);C.me.visible=near;if(!near&&!C.d)return;this.tilt.updateMatrix();const e=this.tilt.matrix.elements,M=C.U.uCm.value;
-  for(const c of C.L){const w=c.w,H=c.H;if(!w.lost){const p=w.piv.position,r=w.piv.rotation;H[0]=p.x-c.ox;H[1]=p.y;H[2]=p.z;c.ry=r.y;c.rz=r.z}else if(!c.lo){c.lo=1;H[1]-=.06;c.rz-=c.sx*.12}
+ cornUp(dt){const C=this.corn;if(!C)return;const near=camera.position.distanceToSquared(this.root.position)<(LQ?600:1600);C.me.visible=near;if(!near&&!C.d)return;this.tilt.updateMatrix();const e=this.tilt.matrix.elements,M=C.U.uCm.value;
+  const T=this.T;for(const c of C.L){const w=c.w,H=c.H;if(!w.lost){const p=w.piv.position,r=w.piv.rotation;H[0]=p.x-c.ox;H[1]=p.y;H[2]=p.z;c.ry=r.y;c.rz=r.z}else{/* roue partie : le bras descend jusqu'à ce que le moyeu nu porte par terre (c.gd), ou pend si le sol est trop loin */
+    if(!c.lo){c.lo=1;c.y0=H[1];c.dr=.06;c.r0=c.rz;c.hr=T.wr*(c.big?.27:.21)}const v=HUBV.set(H[0],c.y0,H[2]).applyMatrix4(this.root.matrixWorld),k=v.y-gAt(v.x,v.z,v.y)-c.hr,R=T.wr*.85;c.gd=k<R+.04;c.dr+=(clamp(k,0,R)-c.dr)*Math.min(1,(dt||0)*14);
+    H[1]=c.y0-c.dr;c.rz=c.r0-c.sx*(.04+Math.atan(c.dr/c.n))}
    if(C.d||!c.P){const d=this.ch?this.chAt(c.A[0],c.A[1],c.A[2]):[0,0,0];c.P=[c.A[0]+d[0],c.A[1]+d[1],c.A[2]+d[2]];c.Y=c.B[1]+(this.ch?this.dispAt(c.B[0],c.B[1],c.B[2])[1]:0)}
    const a=c.P,X=e[0]*a[0]+e[4]*a[1]+e[8]*a[2]+e[12]-H[0],Y=e[1]*a[0]+e[5]*a[1]+e[9]*a[2]+e[13]-H[1],Z=e[2]*a[0]+e[6]*a[1]+e[10]*a[2]+e[14]-H[2],n=Math.hypot(X,Y,Z)||1,x=X/n,y=Y/n,z=Z/n,k=n/c.n,h=Math.hypot(x,z)||1,v=c.h>.15?clamp((e[1]*c.B[0]+e[5]*c.Y+e[9]*c.B[2]+e[13]-H[1])/c.h,.45,1.7):1,ux=-x*y/h,uy=h,uz=-z*y/h;
    M[c.i*2].set(x*k,ux*v,y*uz-z*uy,H[0],y*k,uy*v,z*ux-x*uz,H[1],z*k,uz*v,x*uy-y*ux,H[2],0,0,0,1);
@@ -3208,7 +3215,8 @@ class Car{
  /* l'ouvrant ou la pièce p se met à bouger (jeu, ouverture, pliage, chute) : ce qui y tient passe dans son groupe */
  carry(p){if(p.cy)return;p.cy=1;const h=p.m;this.supGo(p);
   for(const q of this.parts)if(q.sup===p&&!q.done&&q.m.parent&&(q.hinge||q.m).parent===this.tilt){const o=q.hinge||q.m;this.supGo(q);h.attach(o)}
-  for(const l of this.lights)if(l.sup===p&&!l.host&&l.st!==3&&l.m.parent===this.tilt){this.lightInit(l);l.host=p;h.attach(l.m);if(l.sock){h.attach(l.sock);l.hp=l.sock.position.clone()}else l.hp=l.m.position.clone();if(l.wires)for(const w of l.wires)h.attach(w)}}
+  for(const l of this.lights)if(l.sup===p&&!l.host&&l.st!==3&&l.m.parent===this.tilt){this.lightInit(l);l.host=p;h.attach(l.m);if(l.sock){h.attach(l.sock);l.hp=l.sock.position.clone()}else l.hp=l.m.position.clone();if(l.wires)for(const w of l.wires)h.attach(w)}
+   /* feu déjà arraché : son logement et ses fils restent sur la pièce */else if(l.sup===p&&!l.host&&l.st===3&&l.sock&&l.sock.parent===this.tilt){l.host=p;h.attach(l.sock);l.hp=l.sock.position.clone();if(l.wires)for(const w of l.wires)h.attach(w)}}
  /* pliage du capot (foldPanel) appliqué à un point v (repère du panneau, z d'origine z0) ; renvoie la rotation (autour de x) qu'il y prend */
  foldPt(v,z0,L){const sg=L.fz<0?-1:1;let a=0;for(const[zc,an]of[[L.fz+sg*L.fz2,L.fa2*L.fc],[L.fz,L.fa*L.fc]]){const w=clamp(((z0-zc)*sg+.05)/.15,0,1),e=an*w*w*(3-2*w),c=Math.cos(e),s=Math.sin(e),dz=(v[2]-zc)*sg,y=v[1]*c+dz*s,z=dz*c-v[1]*s;v[1]=y;v[2]=zc+sg*z;a+=e}return -sg*a}
  foldKids(p,L){for(const c of p.m.children){if(c===p.me)continue;const u=c.userData;
@@ -3267,14 +3275,18 @@ class Car{
     for(const fx of[-.3,.3]){const o=new THREE.Vector3(c.x+fx*sz.x,c.y,c.z+bk);this.tilt.localToWorld(o);RC.set(o,dir);const h=RC.intersectObjects(tg,false)[0];if(h&&h.distance<best)best=h.distance}}
    if(best<1.2){const Ls=best+.06;for(const fx of[-.3,.3]){const st=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.05,sz.x*.035),Math.max(.06,Math.min(.16,sz.y*.3)),Ls),CORM(0));st.position.set(fx*sz.x,0,bk+sg*.02-sg*Ls*.5);st.castShadow=true;g.add(st)}}else g.remove(foam,beam)}catch(e){}}
  /* pneu arraché : la jante nue racle le sol (car_damage.gd : _rim_sparks) */
- rimSparks(dt,sp){for(const w of this.wheels){if(w.lost||this.tf[w.k]<2)continue;const [x,y,z]=this.w2(w.piv.position.x,0,w.piv.position.z),gy=gAt(x,z,y);if(y-gy>.12)continue;if(this.isFocus&&w.k===0)AU.scr=Math.max(AU.scr||0,sp*.5);
+ rimSparks(dt,sp){
+  /* roue partie : le moyeu et l'arbre raclent */
+  if(this.lostN&&this.corn&&this.corn.me.visible)for(const c of this.corn.L){if(!c.w.lost||!c.gd)continue;if(this.isFocus)AU.scr=Math.max(AU.scr||0,sp*.7);if(Math.random()<dt*sp*2.2){const v=HUBV.set(c.H[0]+c.sx*.05,c.H[1]-c.hr,c.H[2]).applyMatrix4(this.root.matrixWorld);
+   PSY.spark.emit(v.x,v.y+rnd(.01,.08),v.z,-this.vx*.4+rnd(-1,1),rnd(1,3),-this.vz*.4+rnd(-1,1),rnd(.2,.45),rnd(.05,.1),0,1,.7,.3,1,9.8)}}
+  for(const w of this.wheels){if(w.lost||this.tf[w.k]<2)continue;const [x,y,z]=this.w2(w.piv.position.x,0,w.piv.position.z),gy=gAt(x,z,y);if(y-gy>.12)continue;if(this.isFocus&&w.k===0)AU.scr=Math.max(AU.scr||0,sp*.5);
    if(Math.random()<dt*sp*1.6)PSY.spark.emit(x,gy+rnd(.02,.12),z,-this.vx*.4+rnd(-1,1),rnd(1,3),-this.vz*.4+rnd(-1,1),rnd(.2,.45),rnd(.05,.1),0,1,.7,.3,1,9.8)}}
  dragSparks(dt){const sp=Math.hypot(this.vx,this.vz);if(sp<2.5)return;this.rimSparks(dt,sp);if(!this.drag||!this.drag.length)return;
   for(const p of this.drag){if(p.done||!p.hinge)continue;const w=p.hinge.localToWorld(p.dragPt.clone()),gy=gAt(w.x,w.z,w.y);if(w.y-gy>.09)continue;if(this.isFocus)AU.scr=Math.max(AU.scr||0,sp*.7);
    if(Math.random()<dt*sp*2.2)PSY.spark.emit(w.x,gy+rnd(.02,.12),w.z,-this.vx*.4+rnd(-1,1),rnd(1,3),-this.vz*.4+rnd(-1,1),rnd(.2,.45),rnd(.05,.1),0,1,.7,.3,1,9.8)}}
  /* pièce arrachée : elle emporte ce qui y tient (car_damage.gd : _carry_off) ; phare ou feu avec pare-chocs, capot, coffre ou aile du même côté,
     rétroviseur avec sa porte : rien ne reste accroché dans le vide */
- carryOff(p){this.carry(p);for(const q of this.parts)if(q.sup===p)q.done=true;
+ carryOff(p){this.carry(p);for(const q of this.parts)if(q.sup===p&&!q.done){q.done=true;this.carryOff(q)/* et ce qui y tient (feu de la roue de secours) */}
   for(const l of this.lights)if(l.host===p&&l.st!==3){const was=!l.off,w=this.lightWorld(l);l.st=3;l.off=true;l.fl=null;l.cut=true;if(l.m.parent===p.m)l.m.material=MAT.off;
    if(was)for(let i=0;i<4;i++){const a=Math.random()*6.283,s2=rnd(1,3);PSY.spark.emit(w.x,w.y,w.z,Math.cos(a)*s2,rnd(.3,2),Math.sin(a)*s2,rnd(.08,.2),rnd(.04,.07),0,1,.95,.8,1,4)}}
   if(!p.lo)return;const k=p.lo.k,c=this.tilt.worldToLocal(p.m.getWorldPosition(new THREE.Vector3()));
@@ -3362,7 +3374,7 @@ class Car{
  dentInit(){const T=this.T,V=VEH&&VEH[T.id],hl=T.L/2,truck=T.cat==='truck',top=T.ride+T.H+T.cabH,zf=V&&V.hz?V.hz[0]+.05:hl-1,zr=V&&V.tz?V.tz[0]-.05:-hl+1,by=V&&V.belt?(V.belt[0]+V.belt[1])/2:T.ride+T.H;
   // Raccord des vitrages rapportés : amortir les plis avant la traverse. uTw.w porte sa cote.
   this.roofFront=(T.id==="cy"||T.id==="jp")&&Number.isFinite(V?.zWF)?V.zWF:hl+1;
-  this.dC=new Float32Array(96);this.dV=new Float32Array(96);this.cru=[0,0,0];this.roofX=0;this.zv=[0,0,0,0];this.cg=[zf,zr,by];this.chH=[top,T.W/2,zr,zf];
+  this.dC=new Float32Array(96);this.dV=new Float32Array(96);this.cru=[0,0,0];this.roofX=0;this.zv=[0,0,0,0];this.cg=[zf,zr,by];this.chH=[top,T.W/2,zr,zf];/* dessus du châssis */this.yF=Math.max(T.ride,V&&V.bot!=null?V.bot:0)+(truck?.2:.1)+(T.ub||0);
   this.cMax=[Math.min(.72,(hl-zf)*.6)*(truck?.7:1),Math.min(.68,(zr+hl)*.6)*(truck?.7:1)];this.roofMax=.248;this.dLim=[T.W*.25,(top-T.ride)*.25,T.L*.21]}
  /* flancs en 4 sections (car_damage.gd : _flank_r, _flank_n) : fN = nombre de sections marquées selon la force du choc, fR = rayon de bosse qui couvre n sections */
  fN(dg){return dg<=8?1:dg<16?2:dg<26?3:4}
@@ -3393,8 +3405,9 @@ class Car{
   const pane=this.cru[2]>0?ss(this.roofFront-.32,this.roofFront,z):0,panel=this.cru[2]>0?ss(.76,1,(y-this.cg[2])/Math.max(.1,this.chH[0]-this.cg[2]))*(1-pane):1;
   for(let i=0;i<24;i++){const R=dc[i*4+3];if(R<=0)continue;const vx=dv[i*4],vy=dv[i*4+1],vz=dv[i*4+2],a=Math.hypot(vx,vy,vz),ax=Math.abs(vx)/Math.max(a,1e-4),az=Math.abs(vz)/Math.max(a,1e-4);
    let qx=x-dc[i*4],qy=y-dc[i*4+1],qz=z-dc[i*4+2];const sw=ss(.2,.7,ax),sz=ss(.5,.85,az);qy*=lerp(1.35,.9,sw);qx*=lerp(1,lerp(.72,.5,ss(.6,1.2,R)),az);qz*=lerp(1,lerp(.72,.36,ss(.5,1.1,R)),sw);
-   const r=Math.hypot(qx,qy,qz);if(r>R*1.4)continue;const ux=qx/Math.max(r,1e-4),uy=qy/Math.max(r,1e-4),uz=qz/Math.max(r,1e-4),w=dv[i*4+3],lob=1+.17*Math.sin((ux*2.9+uy*1.7+uz*3.3)*2.2+w)+.1*Math.sin((-ux*1.3+uy*3.1+uz*2.1)*2.9+w*1.7),sr=r/(R*lob);
-   let f=1-ss(.58,.95,sr);f=lerp(f,Math.pow(1-Math.min(sr,1),1.5),Math.max(sw,sz)*ss(.45,1,R)*.4);if(vy<-.9*a)f*=panel;d[0]+=vx*f;d[1]+=vy*f;d[2]+=vz*f}
+   const r=Math.hypot(qx,qy,qz);if(r>R*1.7)continue;const ux=qx/Math.max(r,1e-4),uy=qy/Math.max(r,1e-4),uz=qz/Math.max(r,1e-4),w=dv[i*4+3],lob=1+.17*Math.sin((ux*2.9+uy*1.7+uz*3.3)*2.2+w)+.1*Math.sin((-ux*1.3+uy*3.1+uz*2.1)*2.9+w*1.7),sr=r/(R*lob);
+   let f=1-ss(.58,.95,sr);f=lerp(f,Math.pow(1-Math.min(sr,1),1.5),Math.max(sw,sz)*ss(.45,1,R)*.4);const D=a*f;/* tôle qui bombe autour du creux (rim du shader) */if(sr>.8&&sr<1.5)f-=ss(.8,1,sr)*(1-ss(1,1.5,sr))*.23*Math.min(a,.3)/a;if(vy<-.9*a)f*=panel;
+   if(sw>0&&y<this.yF+.25){const e=this.chH[1]+Math.sign(vx)*x;f*=lerp(1,D>1e-3?Math.min(1,Math.max(D-Math.max(e-.1,0),.45*Math.max(D-.1,0))/D)*(1-.8*ss(.2,.8,Math.abs(z-dc[i*4+2])/hl)):0,sw*(1-ss(this.yF,this.yF+.25,y)))}d[0]+=vx*f;d[1]+=vy*f;d[2]+=vz*f}
   const K=this.cru,g=this.cg,H=this.chH;
   if(K[0]>0&&z>g[0]){const t=clamp((z-g[0])/(hl-g[0]),0,1),top=ss(g[2]-.2,g[2]+.02,y),fold=(1-Math.abs(2*t-.9)/1.1)*ss(0,.12,t);d[2]-=K[0]*t;d[1]+=K[0]*.45*fold*top*.8;d[0]+=Math.sign(x)*K[0]*.28*Math.sin(Math.PI*t)*ss(H[1]*.55,H[1]*.92,Math.abs(x))*1.05}
   if(K[1]>0&&z<g[1]){const t=clamp((g[1]-z)/(hl+g[1]),0,1),top=ss(g[2]-.2,g[2]+.02,y),fold=(1-Math.abs(2*t-.9)/1.1)*ss(0,.12,t);d[2]+=K[1]*t;d[1]+=K[1]*.4*fold*top*.8;d[0]+=Math.sign(x)*K[1]*.26*Math.sin(Math.PI*t)*ss(H[1]*.55,H[1]*.92,Math.abs(x))*1.05}
@@ -3404,12 +3417,15 @@ class Car{
   const L=this.dLim;return[clamp(d[0],-L[0],L[0]),clamp(d[1],-L[1],L[1]),clamp(d[2],-L[2],L[2])]}
  chAt(x,y,z){return this.dispAt(x,y,z)}
  /* petite pièce dont la tôle se déforme de plus de 10 cm entre ses points d'accroche : elle lâche */
- anRip(A,k){const mx=/^mir/i.test(k||'')?.06:.1;if(!A||A.length<2)return false;const D=A.map(a=>this.dispAt(a[0],a[1],a[2]));for(let i=1;i<A.length;i++)for(let j=0;j<i;j++)if(Math.hypot(A[i][0]-A[j][0],A[i][1]-A[j][1],A[i][2]-A[j][2])<.4&&Math.hypot(D[i][0]-D[j][0],D[i][1]-D[j][1],D[i][2]-D[j][2])>mx)return true;return false}
+ anRip(A,k,lo){const mx=/^mir/i.test(k||'')?.06:.1;if(!A||A.length<2)return false;const D=A.map(a=>this.dispAt(a[0],a[1],a[2]));
+  /* gros choc de côté : une accroche part de plus de 8 cm en travers des autres (4 cm pour une calandre large, dont le bout bouge davantage), la pièce rigide ne peut plus suivre */
+  let m=0,x0=9,x1=-9;for(const d of D)m+=d[0]/D.length;for(const a of A){x0=Math.min(x0,a[0]);x1=Math.max(x1,a[0])}const lx=!lo&&x1-x0>1.2?.04:.08;if(D.some(d=>Math.abs(d[0]-m)>lx))return true;if(!lo)for(let i=1;i<A.length;i++)for(let j=0;j<i;j++)if(Math.hypot(A[i][0]-A[j][0],A[i][1]-A[j][1],A[i][2]-A[j][2])<.4&&Math.hypot(D[i][0]-D[j][0],D[i][1]-D[j][1],D[i][2]-D[j][2])>mx)return true;return false}
  /* feu en barrettes : l'une d'elles s'écarte de plus de 5 cm de son boîtier */
  lightRip(l){const A=l.m.userData.an,m=this.anAt(A);return!l.bar&&A.some(a=>{const d=this.dispAt(a[0],a[1],a[2]);return Math.hypot(d[0]-m[0],d[1]-m[1],d[2]-m[2])>.05})}
  /* pièce rigide décalée de plus de 3 cm d'une de ses accroches : ce qui y est posé passe dans son groupe */
  anOff(A){const m=this.anAt(A);return !!m&&A.some(a=>{const d=this.dispAt(a[0],a[1],a[2]);return Math.hypot(d[0]-m[0],d[1]-m[1],d[2]-m[2])>.03})}
- dropRigid(p){p.done=true;if(/^mir/i.test(p.key||''))this.splitMirror(p);this.carryOff(p);detach(p.m,this,p.r)}
+ dropRigid(p){p.done=true;if(/^mir/i.test(p.key||''))this.splitMirror(p);if(p.lo&&p.lo.k==='bump')this.bumperCore(p);this.carryOff(p);detach(p.m,this,p.r);if(p.hinge){if(p.hinge.parent)p.hinge.parent.remove(p.hinge);p.hinge=null}
+  /* tw : les gyrophares tiennent aussi à l'arceau */if(this.T.id==='tw'&&p.key==='boom~1')for(const q of this.parts)if(q.key==='beacons'&&!q.done)this.dropRigid(q)}
  /* recul moyen de la tôle aux points d'accroche (supAnc) */
  anAt(A){if(!A)return null;const s=[0,0,0];for(const a of A){const d=this.dispAt(a[0],a[1],a[2]);for(let k=0;k<3;k++)s[k]+=d[k]/A.length}return s}
  chHit(lx,lz,nx,nz,d,zone){const T=this.T,C=this.ch;
@@ -3420,11 +3436,11 @@ class Car{
    if(dd<1.3&&d>8){const inc=d*(1.3-dd)*.0025,sg=Math.abs(nz)>.3?(w.x>0?1:-1):(Math.random()<.5?1:-1);q.toe=clamp(q.toe+sg*inc,-.16,.16);q.camb=clamp(q.camb-(w.x>0?1:-1)*inc*.8,-.14,.14)}
    if(dd<1.3&&d>12){const sb=(d-12)*(1.3-dd)*.003;q.dz=clamp(q.dz+nz*sb,-.14,.14);q.dx=clamp(q.dx+nx*sb*.5,-.06,.06)}}
   this.chDirty=true}
- chApply(){this.chDirty=false;if(this.dec&&T0(this)&&this.cru[2]>.08)this.dec.visible=false;if(this.corn)this.corn.d=1;const C=this.ch,U=this.chU;U.uBnd.value.fromArray(C.b);U.uTw.value.x=C.tw;{let n=0;for(let i=0;i<24;i++){U.uDC.value[i].fromArray(this.dC,i*4);U.uDV.value[i].fromArray(this.dV,i*4);if(this.dC[i*4+3]>0)n=i+1}U.uDn.value=n;U.uCr.value.set(this.cru[0],this.cru[1],this.cru[2],0);U.uRx.value=this.roofX}
+ chApply(){this.chDirty=false;if(this.dec&&T0(this)&&this.cru[2]>.08)this.dec.visible=false;if(this.corn)this.corn.d=1;const C=this.ch,U=this.chU;U.uBnd.value.fromArray(C.b);U.uTw.value.x=C.tw;{let n=0;for(let i=0;i<24;i++){U.uDC.value[i].fromArray(this.dC,i*4);U.uDV.value[i].fromArray(this.dV,i*4);if(this.dC[i*4+3]>0)n=i+1}U.uDn.value=n;U.uCr.value.set(this.cru[0],this.cru[1],this.cru[2],this.yF);U.uRx.value=this.roofX}
   /* porté par un ouvrant (non plié) : il en suit aussi les bosses */
   const ho=(o,h)=>h&&h.me&&o.parent===h.m&&o.userData.an&&!o.userData.fp;
   const mv=o=>{if(!o.userData.c0)o.userData.c0=[0,0,0];const p=o.userData.p0||(o.userData.p0=[o.position.x,o.position.y,o.position.z]),d=this.anAt(o.userData.an)||this.chAt(p[0],p[1],p[2]),c=o.userData.c0;o.position.x+=d[0]-c[0];o.position.y+=d[1]-c[1];o.position.z+=d[2]-c[2];o.userData.c0=d};
-  for(const p of this.parts.slice()){if(p.core)mv(p.core);if(!p.done&&!p.me){const o=p.hinge||p.m;if(o.parent===this.tilt){if(!p.lo&&p.key&&this.anRip(p.m.userData.an,p.key)){this.dropRigid(p);continue}mv(o);if(p.supX&&this.anOff(p.m.userData.an))this.supGo(p)}else if(ho(o,p.sup)){if(!p.lo&&p.key&&this.anRip(o.userData.an,p.key))this.dropRigid(p);else mv(o)}}}for(const l of this.lights){if(l.rip&&l.st!==3&&this.lightRip(l)){this.lightInit(l);this.lightTorn(l);continue}if(ho(l.m,l.host)){mv(l.m);if(l.sock)mv(l.sock)}else if(l.m.parent===this.tilt)mv(l.m);if(l.sock&&l.sock.parent===this.tilt){mv(l.sock);if(l.cut&&l.wires)this.lightWires(l)}}}
+  for(const p of this.parts.slice()){if(p.core)mv(p.core);if(!p.done&&!p.me){const o=p.hinge||p.m;if(o.parent===this.tilt){if((!p.lo||p.lo.k==='bump')&&p.key&&!p.ram&&this.anRip(p.m.userData.an,p.key,p.lo)){this.dropRigid(p);continue}mv(o);if(p.supX&&this.anOff(p.m.userData.an))this.supGo(p)}else if(ho(o,p.sup)){if(!p.lo&&p.key&&this.anRip(o.userData.an,p.key))this.dropRigid(p);else mv(o)}}}for(const l of this.lights){if(l.rip&&l.st!==3&&this.lightRip(l)){this.lightInit(l);this.lightTorn(l);continue}if(ho(l.m,l.host)){mv(l.m);if(l.sock)mv(l.sock)}else if(l.m.parent===this.tilt)mv(l.m);if(l.sock&&l.sock.parent===this.tilt){mv(l.sock);if(l.cut&&l.wires)this.lightWires(l)}}}
  axYaw(front){const w=this.ch.w,i=front?0:2;return(w[i+1].dz-w[i].dz)/Math.max(.5,2*this.wl[0].x)}
  bentPull(){if(!this.ch)return 0;const w=this.ch.w,yf=(w[0].toe+w[1].toe)*.5+this.axYaw(true),yr=(w[2].toe+w[3].toe)*.5+this.axYaw(false);return clamp(-yf*.5+yr*.25,-.035,.035)}
  tire(k,lv){if(this.lost[k]||lv<=this.tf[k])return;const was=this.tf[k];this.tf[k]=lv;const r=this.T.wr,f=was===0&&lv===2?.65:.35;
@@ -3434,11 +3450,15 @@ class Car{
   rubberFx(px,this.y+r,pz,this.vx,this.vy,this.vz,lv>=2);
   if(lv>=2&&!LQ){const w=this.wheels.find(q=>q.k===k);if(w)for(let i=0;i<3;i++){const sp=new THREE.Mesh(STRIPG,MAT.vrub),a=Math.random()*6.283;sp.scale.set(this.T.ww*rnd(.5,.9),.025,r*rnd(.35,.7));sp.position.set(0,Math.sin(a)*r*.72,Math.cos(a)*r*.72);sp.rotation.set(-a+rnd(-.5,.5),0,rnd(-.3,.3));w.spn.add(sp)}}
   if(this.isP&&state!=='attract')feed(lv===1?'Pneu crevé !':'Pneu arraché !',1)}
- loseWheel(k,inx,inz,dv){this.lost[k]=true;this.lostN++;let first=true;for(const w of this.wheels)if(w.k===k){w.lost=true;if(w.tm.parent===w.spn)w.tm.geometry=wheelGeo[this.T.id].t;if(first){first=false;let kick=null;
+ /* la roue emporte son disque (ou son tambour) ; roues jumelées : les deux ensemble */
+ wheelDisc(w){const T=this.T,q=cornAx(T,0,w.front),big=q.live||q.beam,r=T.wr*(T.rk||.6)*(big?.7:.84),h=big?.07:.02,k=T.id+(big?'b':''),M4=()=>new THREE.Matrix4().makeRotationZ(Math.PI/2),cy=(r,h,c)=>[new THREE.CylinderGeometry(r,r,h,20),M4(),c],g=DISCG[k]||(DISCG[k]=mergeCol([cy(r,h,big?[.13,.07,.04]:[.3,.29,.28]),cy(r*.5,h+.03,big?[.08,.05,.035]:[.12,.115,.11]),cy(r*.2,h+.036,[.03,.03,.033])]));
+  const m=new THREE.Mesh(g,UBM||MAT.steel);m.position.x=-w.side*(T.ww*.4+.004+h/2);w.spn.add(m)}
+ loseWheel(k,inx,inz,dv){this.lost[k]=true;this.lostN++;const seen=new Map();for(const w of this.wheels)if(w.k===k){w.lost=true;if(w.tm.parent===w.spn)w.tm.geometry=wheelGeo[this.T.id].t;const f0=seen.get(w.z0);if(!f0){seen.set(w.z0,w);this.wheelDisc(w);let kick=null;
    if(dv>0){const[wx,wy,wz]=this.w2(w.piv.position.x,this.T.wr,w.piv.position.z),l=Math.hypot(inx,inz);kick=kickV(this,inx,inz,dv,1.1);tearFx(wx,wy,wz,l>.1?-inx/l:0,l>.1?0:1,l>.1?-inz/l:0,1.1,.1)}
    detach(w.piv,this,this.T.wr,true,kick);
    /* le marchepied posé contre la roue part avec elle */
-   for(const p of this.parts)if(!p.done&&!p.me&&/^step/.test(p.key||'')){const b=this.partBox(p.m);if(p.m.parent===this.tilt&&(b.min.x+b.max.x)*w.x0>0&&b.min.z<w.z0+this.T.wr&&b.max.z>w.z0-this.T.wr*.6)this.dropRigid(p)}}else w.piv.visible=false}
+   for(const p of this.parts)if(!p.done&&!p.me&&/^step/.test(p.key||'')){const b=this.partBox(p.m);if(p.m.parent===this.tilt&&(b.min.x+b.max.x)*w.x0>0&&b.min.z<w.z0+this.T.wr&&b.max.z>w.z0-this.T.wr*.6)this.dropRigid(p)}}}
+  for(const w of this.wheels)if(w.k===k&&seen.get(w.z0)!==w){const f=seen.get(w.z0);w.piv.visible=false;w.spn.position.x=w.x0-f.x0;f.piv.add(w.spn)}
   this.sag.p+=k<2?.06:-.05;this.sag.r+=k%2===0?-.07:.07;if(this.isP&&state!=='attract')feed('Roue arrachée !',1);crash(9,this.x,this.z,false)}
  die(dq){if(!this.alive)return;this.alive=false;this.hp=0;this.deadT=simT;setTimeout(()=>{if(!this.paint)return;(this.nq||(this.nq=new Set()));for(let z=0;z<4;z++)this.glass(z,1);this.glassHit(0,0,0,0,1);if(AU.C)crash(6,this.x,this.z,false)},rnd(1200,2600));
   const by=this.lastBy&&simT-this.lastByT<5&&this.lastBy!==this?this.lastBy:null;if(by&&!dq)by.kills++;STATS[dq?'dq':'ko']=(STATS[dq?'dq':'ko']||0)+1;
@@ -3512,7 +3532,7 @@ class Car{
    if(!L.on){const g=.03+.008*Math.sin(L.t*31)*Math.min(1,sp/15);if(L.k==='hood')p.m.rotation.x=-g;else if(L.k==='trunk')p.m.rotation.x=g*.8;else if(L.k==='door')p.m.rotation.y=-L.s*g;else if(L.k==='fender')p.m.rotation.y=L.s*g*.6;continue}
    const a=L.b+L.a*Math.sin(L.t*L.f)*kk+(L.k==='hood'?Math.min(.5,sp*.02):0);
    if(L.k==='hood')p.m.rotation.x=-a;else if(L.k==='trunk')p.m.rotation.x=a;else if(L.k==='door')p.m.rotation.y=-L.s*a;else if(L.k==='fender')p.m.rotation.y=L.s*a;else if(L.k==='bump'){if(p.hinge)p.hinge.rotation.z=-L.s*Math.min(a,p.amax)}else p.m.rotation.z=L.s*a}}
-  this.cornUp();this.dragSparks(dt)}
+  this.cornUp(dt);this.dragSparks(dt)}
  emit(dt){if(!this.rA)this.rA=[0,0,0,0];const T=this.T,sh=Math.sin(this.h),ch=Math.cos(this.h),spd=Math.hypot(this.vx,this.vz);
   if(HQ&&this.alive){if(this.tailM&&this.tailM!==MAT.tail){const br=!this.remote&&this.in.brk>.1&&this.gear>0&&spd>1;this.tailM.emissiveIntensity=(NIGHT?2:1)*(br?2.8:1)}
    if(!this.air&&this.mud>.25&&this.tar<.5&&spd>4){this.sA2=(this.sA2||0)+dt*spd*this.mud*3.2;let n2=0;while(this.sA2>=1&&n2++<6){this.sA2--;const k=Math.random()*4|0,w=this.wl[k],sd=w.x>0?1:-1,[px,,pz]=this.w2(w.x+sd*.15,0,w.z),f=rnd(1.5,4.5),c=rnd(.7,1.1),dk=this.mud>.5;PSY.mud.emit(px,this.y+.12,pz,this.vx*.55+ch*sd*f,rnd(1.5,4.5)+spd*.06,this.vz*.55-sh*sd*f,rnd(.5,1.1),rnd(.05,.17),0,(A4?.72:A8?.34:dk?.22:.26)*c,(A4?.62:A8?.18:dk?.16:.21)*c,(A4?.45:A8?.11:dk?.1:.1)*c,1,9.8)}if(this.sA2>3)this.sA2=0}

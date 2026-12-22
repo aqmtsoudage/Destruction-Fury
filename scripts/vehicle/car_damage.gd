@@ -27,6 +27,8 @@ extends Node
 ##
 ## Repère : celui du véhicule (origine au sol, avant vers +Z, gauche vers +X).
 
+## Modèles à longs profilés d'un seul tenant (châssis, ridelles) : tronçons de 90 cm au plus, pour qu'ils plient (web : LONGF).
+const LONG_FRAME := ["ct", "dp", "mx", "tr", "tw", "pk", "rm", "rd"]
 const BODY_HIT_GAP := 0.18     # délai minimal entre deux chocs de carrosserie au sol (s)
 const MAX_DENTS := 24
 const MAX_PNL := 12
@@ -99,6 +101,7 @@ var _dc := PackedVector4Array()    # centre, rayon
 var _dv := PackedVector4Array()    # poussée, graine
 var _crush := Vector4.ZERO         # recul avant, recul arrière, toit, vrille
 var _crush_g := Vector4.ZERO
+var _frame_y := -10.0               # dessus du châssis (frame_y de car_dent.gdshaderinc)
 var _roof_front := 100.0  # hors caisse si le raccord n’est pas calibré
 var _crush_h := Vector4.ZERO
 var _roof_x := 0.0
@@ -262,6 +265,29 @@ func setup(p_car: Car, model: Node3D) -> void:
 				if not _cache.has(fk):
 					_cache[fk] = _fine(mi.mesh, 0.35)
 				mi.mesh = _cache[fk]
+			elif mat != "glass" and car.type_id in LONG_FRAME:
+				var lk := "long#%s#%s%s" % [mi.name, car.type_id, "_xq" if Quality.xq() else ""]
+				if not _cache.has(lk):
+					_cache[lk] = _fine(mi.mesh, 0.9, true)
+				mi.mesh = _cache[lk]
+			elif car.type_id == "ji" and mat == "seamk":
+				# Bout de joint de 3 cm enfermé dans le pare-chocs arrière : retiré, il resterait seul une fois celui-ci tombé.
+				var sk := "seam#ji%s" % ("_xq" if Quality.xq() else "")
+				if not _cache.has(sk):
+					var arr := mi.mesh.surface_get_arrays(0)
+					var P: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+					var keep := PackedInt32Array()
+					var bx := AABB(Vector3(0.95, 0.5, -2.19), Vector3(0.2, 0.1, 0.08))
+					var I: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+					for q in range(0, I.size(), 3):
+						if not (bx.has_point(P[I[q]] * Vector3(signf(P[I[q]].x), 1, 1)) and bx.has_point(P[I[q + 1]] * Vector3(signf(P[I[q + 1]].x), 1, 1)) and bx.has_point(P[I[q + 2]] * Vector3(signf(P[I[q + 2]].x), 1, 1))):
+							keep.append_array([I[q], I[q + 1], I[q + 2]])
+					arr[Mesh.ARRAY_INDEX] = keep
+					var am := ArrayMesh.new()
+					am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+					am.surface_set_material(0, mi.mesh.surface_get_material(0))
+					_cache[sk] = am
+				mi.mesh = _cache[sk]
 			if mat == "amber" or mat == "lgl":
 				lamp_mis.append(mi)
 			else:
@@ -362,8 +388,8 @@ func _step_link(groups: Dictionary) -> void:
 		g.add_child(mi)
 
 
-## Copie d'un maillage dont aucune arête ne dépasse e (m).
-static func _fine(src: Mesh, e: float) -> Mesh:
+## Copie d'un maillage dont aucune arête ne dépasse e (m), seulement dans le sens de la caisse si lengthwise.
+static func _fine(src: Mesh, e: float, lengthwise := false) -> Mesh:
 	if src.get_surface_count() != 1:
 		return src
 	var arr := src.surface_get_arrays(0)
@@ -372,7 +398,7 @@ static func _fine(src: Mesh, e: float) -> Mesh:
 		col.resize((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 		col.fill(Color.WHITE)
 		arr[Mesh.ARRAY_COLOR] = col
-	arr = BodyMesh.refine(arr, e)
+	arr = BodyMesh.refine(arr, e, 4, lengthwise)
 	arr[Mesh.ARRAY_TANGENT] = null
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
@@ -1078,6 +1104,8 @@ func _setup_crush() -> void:
 	_roof_front = float(_m["zWF"]) if car.type_id in ["cy", "jp"] and _m.get("zWF") != null else hl + 1.0
 	_crush_h = Vector4(_top, float(_m.get("W", _t["W"])) * 0.5, float(gb[2]), float(gb[5]))
 	var truck: bool = _t["cat"] == "truck"
+	var bot: Variant = _m.get("bot")
+	_frame_y = maxf(float(_t["ride"]), float(bot) if bot != null else 0.0) + (0.2 if truck else 0.1) + float(_t.get("ub", 0.0))
 	_crush_max = Vector2(minf(0.15 if cab else 0.72, (hl - zf) * 0.6), minf(0.68, (zr + hl) * 0.6)) * (0.7 if truck else 1.0)
 	# Toit : il s'arrête à 6 cm au-dessus des yeux du pilote (vue cockpit) ; le panneau s'affaisse
 	# encore de 45 % au milieu (car_dent.gdshaderinc), d'où le facteur 1,45.
@@ -1161,7 +1189,7 @@ func dent(l: Vector3, n: Vector3, depth: float, R: float, ding := false) -> bool
 	return true
 
 
-## Même calcul que dent_disp (car_dent.gdshaderinc), sans les plis ni les irrégularités du bout :
+## Même calcul que dent_disp (car_dent.gdshaderinc), sans les plis :
 ## sert à déplacer les pièces, phares et accessoires avec la tôle.
 func disp_at(p: Vector3) -> Vector3:
 	# Même transition entre la baie et le pavillon que dans dent_disp.
@@ -1182,7 +1210,7 @@ func disp_at(p: Vector3) -> Vector3:
 		q.x *= lerpf(1.0, lerpf(0.72, 0.5, smoothstep(0.6, 1.2, c.w)), an.z)
 		q.z *= lerpf(1.0, lerpf(0.72, 0.36, smoothstep(0.5, 1.1, c.w)), sw)
 		var r := q.length()
-		if r > c.w * 1.4:
+		if r > c.w * 1.7:
 			continue
 		var u := q / maxf(r, 1e-4)
 		var w := _dv[i].w
@@ -1190,6 +1218,12 @@ func disp_at(p: Vector3) -> Vector3:
 		var s := r / (c.w * lob)
 		var f := 1.0 - smoothstep(0.58, 0.95, s)
 		f = lerpf(f, pow(1.0 - minf(s, 1.0), 1.5), maxf(sw, sz) * smoothstep(0.45, 1.0, c.w) * 0.4)
+		var depth := a * f
+		if s > 0.8 and s < 1.5:      # tôle qui bombe autour du creux (rim du shader)
+			f -= smoothstep(0.8, 1.0, s) * (1.0 - smoothstep(1.0, 1.5, s)) * 0.23 * minf(a, 0.3) / a
+		if sw > 0.0 and p.y < _frame_y + 0.25:
+			var e := _crush_h.y + signf(v.x) * p.x
+			f *= lerpf(1.0, minf(1.0, maxf(depth - maxf(e - 0.1, 0.0), 0.45 * maxf(depth - 0.1, 0.0)) / depth) * (1.0 - 0.8 * smoothstep(0.2, 0.8, absf(p.z - c.z) / _crush_g.w)) if depth > 1e-3 else 0.0, sw * (1.0 - smoothstep(_frame_y, _frame_y + 0.25, p.y)))
 		d += v * f * (panel if v.y < -0.9 * a else 1.0)
 	var hl := _crush_g.w
 	if _crush.x > 0.0 and p.z > _crush_g.x:
@@ -1255,7 +1289,9 @@ func _an_at(e: Dictionary) -> Vector3:
 	return s / an.size()
 
 
-## Petite pièce dont la tôle se déforme de plus de 10 cm entre ses points d'accroche : elle lâche.
+## Petite pièce dont la tôle se déforme de plus de 10 cm entre ses points d'accroche, ou pièce rigide (pare-chocs compris)
+## dont une accroche part de plus de 8 cm en travers des autres (gros choc de côté ; 4 cm pour une calandre large, dont
+## le bout bouge davantage) : elle lâche.
 func _an_rip(p: Dictionary) -> bool:
 	if not p.has("an") or p["key"] == "kit":
 		return false
@@ -1264,6 +1300,22 @@ func _an_rip(p: Dictionary) -> bool:
 	var d := PackedVector3Array()
 	for a in an:
 		d.append(disp_at(a))
+	if an.size() < 2:
+		return false
+	var mean := 0.0
+	for q in d:
+		mean += q.x / d.size()
+	var x0 := INF
+	var x1 := -INF
+	for a in an:
+		x0 = minf(x0, a.x)
+		x1 = maxf(x1, a.x)
+	var lx := 0.04 if not p.has("lo") and x1 - x0 > 1.2 else 0.08
+	for q in d:
+		if absf(q.x - mean) > lx:
+			return true
+	if p.has("lo"):
+		return false
 	for i in an.size():
 		for j in i:
 			if an[i].distance_to(an[j]) < 0.4 and d[i].distance_to(d[j]) > mx:
@@ -1296,6 +1348,7 @@ func _push() -> void:
 		m.set_shader_parameter("crush_g", _crush_g)
 		m.set_shader_parameter("crush_h", _crush_h)
 		m.set_shader_parameter("roof_front", _roof_front)
+		m.set_shader_parameter("frame_y", _frame_y)
 		m.set_shader_parameter("roof_x", _roof_x)
 		m.set_shader_parameter("dent_lim", lim)
 		m.set_shader_parameter("bend", _bend)
@@ -1320,7 +1373,7 @@ func _push() -> void:
 			if p.has("hb") and is_instance_valid(hn) and not hn.has_meta("fp"):
 				hn.position = (p["hb"] as Vector3) + _an_at(p) - (p["hd"] as Vector3)
 			continue
-		if not p.has("lo") and _an_rip(p):
+		if (not p.has("lo") or p["lo"]["k"] == "bump") and _an_rip(p):
 			_drop_part(p)
 			continue
 		var nd: Node3D = p.get("hinge", p["m"])
@@ -2709,7 +2762,8 @@ func _carry(p: Dictionary) -> void:
 				q["hb"] = nd.position          # l'ouvrant se creuse encore après : _push
 				q["hd"] = q.get("da", Vector3.ZERO)
 	for l in _lights:
-		if l.get("sup") == h and not l.has("host") and int(l["st"]) < 3:
+		# Un feu déjà arraché laisse son logement et ses fils sur la pièce.
+		if l.get("sup") == h and not l.has("host") and is_instance_valid(l["mi"]):
 			var mi: MeshInstance3D = l["mi"]
 			mi.reparent(h, true)
 			l["host"] = h
@@ -3158,9 +3212,23 @@ func _carry_off(p: Dictionary, m: Node3D) -> void:
 			if q.get("sup") == m and not q["done"]:
 				q["done"] = true
 				_drag.erase(q)
+				if is_instance_valid(q["m"]):
+					_carry_off(q, q["m"])      # et ce qui y tient (feu de la roue de secours)
+		# tw : les gyrophares tiennent aussi à l'arceau.
+		if car.type_id == "tw" and p["key"] == "boom~1":
+			for q in _parts:
+				if q["key"] == "beacons" and not q["done"]:
+					_drop_part(q)
 		for l in _lights:
-			if l.get("host") == m and int(l["st"]) < 3:
+			if l.get("host") != m:
+				continue
+			if int(l["st"]) < 3:
 				_light_carry(l, m)
+			elif l.has("wires"):
+				for w in l["wires"]:
+					if is_instance_valid(w):
+						(w as Node).queue_free()
+				l.erase("wires")
 	if not p.has("lo"):
 		return
 	var k: String = p["lo"]["k"]
@@ -3302,6 +3370,9 @@ func _bend_part(p: Dictionary) -> void:
 		else:
 			for a in an:
 				k += a / an.size()
+			# Accroche prise sur une grande pièce voisine (marchepied tenu par le pare-chocs) : pas de bras de levier.
+			if p.has("box") and not (p["box"] as AABB).grow(0.2).has_point(k):
+				k = p["p0"]
 		k -= p["p0"] as Vector3
 		var d := k - m.basis * k
 		if key.begins_with("mir"):
@@ -3499,15 +3570,34 @@ func on_lose_wheel(k: int, n := Vector3.ZERO, dv := 0.0) -> void:
 	var nodes: Array = w["nodes"]
 	if nodes.is_empty():
 		return
-	var piv: Node3D = nodes.pop_front()        # le moyeu nu reste (car_corners.gd)
-	var kick := Vector3.ZERO
-	if dv > 0.0:
-		var pos := piv.global_position
-		var nw := car.global_basis * n
-		var out := Vector3(-nw.x, 0.0, -nw.z).normalized() if Vector2(nw.x, nw.z).length() > 0.1 else Vector3.UP
-		kick = _kick(n, dv, 1.1)
-		Fx.inst.tear(pos, out, 1.1, Color(0.1, 0.1, 0.1))
-	Fx.inst.add_debris(piv, car.wr, car.linear_velocity, true, kick)
+	# Une roue par essieu s'envole avec son disque ou son tambour (roues jumelées : les deux ensemble) ; le moyeu nu
+	# reste (car_corners.gd).
+	var gone := {}
+	for piv: Node3D in nodes:
+		var z0 := float(piv.get_meta("z0", w["z"]))
+		var spn := piv.get_child(0) as Node3D
+		if gone.has(z0):
+			var mate: Node3D = gone[z0]
+			spn.reparent(mate, false)
+			spn.position.x = float(piv.get_meta("x0", 0.0)) - float(mate.get_meta("x0", 0.0))
+			piv.queue_free()
+			continue
+		gone[z0] = piv
+		var disc := CarCorners.wheel_disc(car, k < 2)
+		if disc:
+			disc.position.x *= -float(w["side"])
+			spn.add_child(disc)
+	nodes.clear()
+	for z0: float in gone:
+		var piv: Node3D = gone[z0]
+		var kick := Vector3.ZERO
+		if dv > 0.0:
+			var pos := piv.global_position
+			var nw := car.global_basis * n
+			var out := Vector3(-nw.x, 0.0, -nw.z).normalized() if Vector2(nw.x, nw.z).length() > 0.1 else Vector3.UP
+			kick = _kick(n, dv, 1.1)
+			Fx.inst.tear(pos, out, 1.1, Color(0.1, 0.1, 0.1))
+		Fx.inst.add_debris(piv, car.wr, car.linear_velocity, true, kick)
 	# Le marchepied posé contre la roue part avec elle.
 	var wx := float(w["x"])
 	var wz := float(w["z"])
@@ -3997,6 +4087,13 @@ func _drag_sparks(dt: float) -> void:
 
 ## Pneu arraché : la jante nue racle le sol (étincelles au ras du sol, bruit métallique).
 func _rim_sparks(dt: float, lv: Vector3, sp: float) -> void:
+	# Roue partie : le moyeu et l'arbre raclent.
+	if car.corners:
+		for wp: Vector3 in car.corners.scraping():
+			if car.is_player:
+				Sound.scrape(sp * 0.7)
+			if randf() < dt * sp * 2.2:
+				Fx.inst.scrape(wp, -lv / sp, sp, true)
 	for k in car.wheels.size():
 		if car.lost[k] or car.tf[k] < 2:
 			continue
