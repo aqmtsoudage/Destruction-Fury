@@ -34,7 +34,10 @@ const MAX_DENTS := 24
 const MAX_PNL := 12
 ## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
 ## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
-const FLUSH := ["rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg"]
+const FLUSH := ["rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm"]
+## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
+## en l'air (web : HOODF).
+const HOOD_FRONT := {"rm": 3.1}
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
 const L_LOOSE := 24.0
@@ -741,7 +744,7 @@ func _pan_defs() -> Array[Dictionary]:
 	var tz = _m.get("tz")
 	if _m.get("hood") != null and hz != null:
 		# hy : demi-largeurs du capot (pare-brise, nez), données du modèle si son arête est en biais.
-		out.append({"s": 0.0, "z0": float(hz[0]) + 0.08, "z1": L * 0.5 - 0.16, "y0": float(belt[1]) - 0.12, "y1": 99.0,
+		out.append({"s": 0.0, "z0": float(hz[0]) + 0.08, "z1": float(HOOD_FRONT.get(car.type_id, L * 0.5 - 0.16)), "y0": float(belt[1]) - 0.12, "y1": 99.0,
 			"hx": _m.get("hy", [W * 0.39, W * 0.39]), "ax": Vector3.UP, "nt": 0.45, "hf": -1.0, "hs": 0.0, "top": true,
 			"part": {"z": 0, "th": 96.0, "r": 0.5, "cover": true, "lo": {"th": 30.0, "k": "hood", "b": 0.3, "a": 0.2, "f": 8.0}},
 			"push": Vector3(0.0, -0.2, 0.0)})
