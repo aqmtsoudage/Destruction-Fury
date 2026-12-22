@@ -2719,9 +2719,82 @@ Claude Code · `feat/classics-bmw-m3-e30` · départ `5e439b0`, `main` fusionné
 - **Limites.** Plan public peu précis et sans vue de dessus, recouvrement au millimètre non certifié ; écart maximal aux photos 26 mm, à l'aile arrière. Achat non rejoué dans Godot. FPS, mémoire, iPhone réel, rendu Godot Mobile, multijoueur et rendu dans les arènes autres que le Stade non vérifiés.
 - **Prochaine action.** Fusion de la PR 122 dans `main`, demandée par le propriétaire.
 
+## 22 décembre 2026 — Rapace (x3) · Caisse, faces avant et arrière refaites sur plan coté, faux logos, contrôle en jeu des tôles et vitres
+
+Claude Code · `claude/lucid-euler-u0ki21` · base [d941d7a](https://github.com/aqmtsoudage/Destruction-Fury/commit/d941d7a) · suite des commits `fd86c35`, `6daec55` et `d3f4269` (`x3`), même méthode que l'entrée « Éclaireur (tg) » · Web et Godot
+
+- **Demande du propriétaire.** Reprendre la face arrière (les deux feux difformes) et la face avant (formes, emplacements, bosses), contrôler les profils et l'IoU, ajouter de faux logos, puis vérifier en jeu que tôles et vitres n'ont pas le défaut du Cayenne.
+- **Avant.** Caisse lofée par stations et pièces posées dessus : bosses au capot, au bouclier et au hayon, feux arrière plissés au coin, aucun emblème. En jeu, panneaux redécoupés 12 mm au-dessus de la caisse : tôle qui dépasse sur les vitres et les phares.
+- **Sources.** Plan https://www.dimensions.com/element/bmw-x5-g05 (tracé du G05, ligne M) ; cotes du X5 M : L 4 938, l 2 015, H 1 748, empattement 2 972 mm (fiche technique BMW, 03/2021 ; auto-data.net) ; photos Wikimedia Commons du F95 pour les détails. Ni plan ni photo dans le dépôt.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** :
+  - `EV_X3`, `X3Skin` (dérivée d'`EvSkin`), `x3_nerf`, `x3_flanc`, `x3_face`, `x3_dos`, `x3_capot`, `x3_toit` : la caisse est une seule surface lisse tirée de courbes réglées sur les quatre vues du plan ; nervures du capot, plis de flanc, galbes d'aile et creux du hayon sont du relief continu.
+  - `X3_C`, `X3_ARC`, `X3_AR`, `X3_BEC`, `hullfix_x3` : phares, feux, calandre, entrée basse, fentes de coin, ouïes, sorties d'échappement, poignées, vitres et bas noirs découpés dans la tôle le long de leur contour. Ils remplacent `cowl_x3`, `hood_x3` et l'ancien `x3_x`.
+  - `x3_x`, `x3_barreaux`, `x3_becquet` réécrits : optiques à deux chevrons, double calandre, nid d'abeille, feux arrière d'un seul tenant sur l'aile et le hayon, becquet et 3e stop, diffuseur, quatre sorties, rétroviseurs, essuie-glaces, plaques.
+  - `x3_embleme` : faux logo inventé (un rapace dans un cercle) sur le nez et le hayon ; lettrages « RAPACE » et « V8 ». Aucune marque réelle.
+  - `ht_bas` (nouvelle, commune) et une ligne dans `ht_body` : bandes noires du bas de caisse coupées par plans (`kit.bas`). Une zone dont le contour passait sous la caisse déchirait le dessous et supprimait les parois de passage de roue. Sans effet sur un véhicule qui ne définit pas `kit.bas`.
+- **[docs/index.html](docs/index.html)** et **[car_damage.gd](scripts/vehicle/car_damage.gd)** : `x3` ajouté à `FLUSH` (panneaux au ras de la caisse). Cotes, masse, moteur, transmission, points de vie et facteur 1,38 inchangés.
+- **Paquets `x3`** std et xHigh, deux .glb et bloc `x3` de `vehicles_meta.gd` régénérés. Triangles de la scène Blender Standard 75 183 → 75 019, xHigh 283 616 → 153 418 ; 54 groupes. Paquet std 675 → 586 Ko, xq 1 983 → 1 216 Ko ; .glb std 3,3 → 2,4 Mo, xq 9,9 → 4,6 Mo. `WHEELCLASH` 0 dans les deux qualités.
+- **IoU des silhouettes** (ORTHO 400 px/m) :
+
+  | | profil | face | arrière | dessus |
+  |---|---|---|---|---|
+  | avant | .9902 | .9924 | .9909 | .9905 |
+  | après | .9952 | .9903 | .9917 | .9957 |
+
+- **Lignes intérieures** (part du tracé du plan à moins de 5 mm). Avant : calandre 92 %, phares de face 91, entrée basse 91, fentes de coin 94, emblème 99. Arrière : feux 84, lunette 96, diffuseur 88, sorties 98, emblème 100. Profil : bas de caisse, montants et entourage de vitres 100, vitres et arches 92, phares 74, ouïe 72, feux 62.
+- **Contrôle en jeu, web** (Chromium, OpenGL logiciel, Stade) : neuf vues en Standard (avant, arrière, deux flancs, vitres, phare, feu, face, dessus) et cinq en xHigh sur l'ancienne base `d2f3082`, puis avant, arrière et flanc gauche dans les deux qualités sur `d941d7a` : bas des vitres nets, phares et feux entiers, joints continus, logos lisibles de près, 0 erreur de page. Chocs avant, latéral et arrière en Standard : panneaux pliés et détachés, vitres brisées, pas de tôle devant les vitres. L'autocollant de publicité reste sur la portière, il ne touche pas l'ouïe.
+- **Contrôle en jeu, Godot** (4.7, Compatibility, OpenGL logiciel, copie de travail aux textures de décor réduites à 512 px) : avant, arrière, deux flancs, phare et feu en Standard, avant, arrière, flanc et feu en xHigh sur `d2f3082` ; avant, arrière et flancs revus dans les deux qualités sur `d941d7a` (découpe des ouvrants par `panel_cut.gd`), plus chocs avant, latéral et arrière en Standard. Sans défaut ni `SCRIPT ERROR`.
+- **Autres tests.** `tools/test_dfv_packages.py` 34 + 34 validés, `tools/test_web_vehicle_packages.js` 4 cas OK. Export refait avec le générateur de `main` : géométrie identique (écart 0,00 mm dans les deux qualités). Aucun autre véhicule modifié.
+- **Fiches du menu** refaites : `docs/fiches/x3{,_v}.webp` par `tools/blender/fiches.py`, `assets/ui/fiches/x3{,_v}.res` par `tools/gen_fiches.gd` ; planche regardée, menu non ouvert.
+- **Guides.** [references-vehicules.md](tools/blender/prompts/references-vehicules.md) et [recouvrement-plan.md](tools/blender/prompts/recouvrement-plan.md) : lignes du X5 M mises à jour (nouvelles fonctions, limite de l'IoU, usage de `kit.bas`).
+- **Limites.**
+  - Le plan se contredit entre ses vues : bas de feu arrière 2 cm plus bas de dos que de profil, joint de bouclier arrière 2 cm, bas de phare 8 mm, coins bas du pare-brise (73 % à moins de 5 mm de face, 84 % de dessus), antenne 17 mm. Tracés moyens retenus.
+  - Vitrage 1 cm plus étroit que sur la vue de face, la vue arrière donnant une autre largeur ; la face perd .002 par rapport à l'ancien modèle.
+  - Plis du hayon rendus en relief, sans trait ; joint du haut du hayon non tracé dans l'encadrement noir de la lunette.
+  - Dans Godot, `x3` garde la jante commune : déjà le cas avant.
+  - Chocs en xHigh, web et Godot, non regardés.
+  - FPS, mémoire, appareil réel, rendu Godot Mobile et qualité Low non vérifiés.
+- **Fusion de `main` (43f17ae : La Bavaroise) dans la branche.** Conflits dans `log.md` et les listes `FLUSH` web et Godot, les deux côtés gardés. Paquets 35 + 35 validés, 4 cas de chargement web OK, export `x3` de géométrie identique dans les deux qualités ; `x3` revu en Standard, web (flanc, arrière) et Godot (flanc, arrière), sans défaut ni erreur.
+
+## 22 décembre 2026 — Paquebot (sd) · Caisse en surface continue, faces avant et arrière refaites sur plan coté, faux logos, contrôle en jeu des tôles et vitres
+
+Claude Code · `claude/upbeat-mayer-cjt1vo` · base [fa50c27](https://github.com/aqmtsoudage/Destruction-Fury/commit/fa50c27) · suite du commit `e459b02` (`sd`), même mécanisme que les entrées « Titan (mk) », « Murmure (mu) et Sillage (my) » et « Éclaireur (tg) » · Web et Godot
+
+- **Demande du propriétaire.** Reprendre la face arrière (les deux feux difformes) et la face avant (formes, emplacements, bosses), contrôler les profils et l'IoU, ajouter de faux logos, puis vérifier en jeu que tôles et vitres n'ont pas le défaut du Cayenne.
+- **Avant.** Caisse en bandes et pièces posées dessus : feux arrière plissés, bosses au capot, aux ailes et au bouclier, aucun emblème. En jeu, capot, portes et ailes redécoupés 12 mm au-dessus de la caisse (`sd` absent de `FLUSH`) : même cause que les dents au bas des vitres et les phares mangés du Cayenne.
+- **Sources.** Plan coté quatre vues Dimensions.com (Dodge Challenger SRT Hellcat), cotes et photos citées dans `e459b02`. Aucune photo arrière exploitable de plus : l'arrière suit le plan. Ni plan ni photo dans le dépôt.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** :
+  - `EV_SD`, `SD_SM`, `SdSkin` : la caisse est une seule surface lisse tirée de courbes réglées sur les lignes du plan (écart moyen 1,5 mm sur les familles de lignes de caisse). `sd_capot`, `sd_flanc`, `sd_dos` : bossages du capot, ligne de caractère, bords d'aile et cadre des feux en relief continu. Remplacent `hood_sd` et les bandes de l'ancien modèle.
+  - `SD_C`, `SD_AR`, `SD_BAV`, `hullfix_sd` : calandre, prise d'air basse, écopes, bandeau de feux, logement de plaque, diffuseur, poignées, vitres et bas noirs découpés dans la tôle le long de leur contour du plan.
+  - `sd_x`, `sd_fond`, `sd_puits`, `sd_barres`, `sd_tour`, `sd_phare` réécrits : quatre phares ronds à anneau, tous identiques (choix du propriétaire : la vraie voiture a un phare intérieur creux en prise d'air), trame de calandre en retrait, montants de prise d'air, lame, feux arrière en anneau dans un verre fumé, plaque logée, bavolet, diffuseur, sorties rectangulaires, joints, rétroviseurs, essuie-glaces, toit ouvrant, trappe à carburant.
+  - `SD_CHAT`, `sd_chat`, `sd_pose` : faux logos inventés, tête de chat à cornes (calandre et deux ailes), lettrages « HELLCHAT » et « DODGY ». Aucun logo réel.
+  - `ht_body` : option `etanche` (seul `SdSkin` l'active), qui referme après chaque zone les fentes laissées aux croisements de contours ; sans elle, la découpe Standard échouait. Chemin des autres véhicules inchangé.
+  - Fiche `sd` de `SPEC` : clés de construction seulement (`hullfix`, `skinned`, `ycn`, `wva`, `tcr`).
+- **[docs/index.html](docs/index.html)** (`FLUSH`, `OWNTAIL`), **[car_damage.gd](scripts/vehicle/car_damage.gd)** (`FLUSH`), **[car_extras.gd](scripts/vehicle/car_extras.gd)** (`OWN_TAIL`) : `sd` ajouté (panneaux au ras de la caisse, longerons communs arrêtés à l'essieu arrière). Cotes, masse, moteur, transmission, points de vie et facteur 1,38 inchangés.
+- **Paquets `sd`** std et xHigh, deux .glb et bloc `sd` de `vehicles_meta.gd` régénérés. Triangles Standard 26 611 → 49 947 (voisins `mu`, `my`, `tg` : 40 à 52 000), xHigh 249 083 → 107 920 ; groupes 38 → 57. Paquet std 198 → 463 Ko, xq 1 529 → 942 Ko ; .glb std 1,1 → 2,0 Mo, xq 8,1 → 3,7 Mo. `WHEELCLASH` 0 dans les deux qualités.
+- **IoU des silhouettes** (ORTHO 400 px/m, même masque avant et après) :
+
+  | | profil | face | arrière | dessus |
+  |---|---|---|---|---|
+  | avant | .9806 | .9628 | .9571 | .9835 |
+  | après | .9899 | .9922 | .9892 | .9969 |
+
+- **Lignes intérieures** (IDMAP 800 px/m, xHigh), écart moyen au plan : ouverture de calandre 0,3 mm, phares 0,2, prise d'air 0,1, feux arrière 0,3 (bord intérieur 1,1), plaque arrière 0,0, bavolet 0,0, diffuseur 0,1, sorties d'échappement 0,1, portes 0,2 à 1,0, vitres latérales 0,7 à 1,0, lunette de profil 0,6. Au-dessus de 3 mm : contour des écopes vu de face 3,8, vu de dessus 4,2, pare-brise de face 3,6 à 4,5, lunette vue de dos 4,7 à 4,9.
+- **Contrôle en jeu, web** (Chromium, OpenGL logiciel, Stade, Standard et xHigh) : face, dos, trois-quarts, deux flancs, vitres des deux côtés, phare, feu, capot, dessus : bas des vitres nets, phares et feux entiers, joints continus, logos visibles, 0 erreur de page. Chocs avant, latéral et arrière en Standard : panneaux pliés et détachés, vitres brisées normalement ; intérieur de coffre et éclats noirs après trois gros chocs arrière, déjà présents avec l'ancien modèle. Low : trois quarts, arrière et vitre, 0 erreur. Chocs vus avant les dernières retouches des feux et des phares ; face, phare, feu et dos revus sur les paquets définitifs.
+- **Contrôle en jeu, Godot** (4.7 stable, site officiel, empreinte SHA-512 non vérifiée faute d'accès à la liste ; Compatibility, OpenGL logiciel, copie de travail hors dépôt aux textures de décor réduites à 256 px) : face, dos, trois-quarts, vitres des deux côtés, phare et feu en Standard et xHigh, capot en Standard, sans défaut ni `SCRIPT ERROR`. Chocs avant et latéral en Standard : panneaux pliés, vitres brisées normalement. Face, dos, phare et feu revus en Standard sur les .glb définitifs.
+- **Autres tests.** `tools/test_dfv_packages.py` 33 + 33 validés, `tools/test_web_vehicle_packages.js` 4 cas OK, `node --check` du script de la page OK. Export Standard de `mu` avec le nouveau `ht_body` : mêmes triangles que le paquet publié, ordre des sommets différent. Aucun autre véhicule modifié (seuls les fichiers `sd` changent).
+- **Fiches du menu** refaites : `docs/fiches/sd{,_v}.webp` par `tools/blender/fiches.py`, `assets/ui/fiches/sd{,_v}.res` par `tools/gen_fiches.gd` ; planche regardée, menu non ouvert.
+- **Limites.**
+  - Le plan ne place pas le capot à la même hauteur de face et de profil (2,5 cm) : le profil est suivi, les lignes de capot vues de face s'écartent d'autant.
+  - Bord intérieur des rétroviseurs environ 1,5 cm trop court. Dessin des branches de jante non repris (écart de 12 à 18 mm au plan) ; Godot garde sa jante commune.
+  - Le Standard compte plus de triangles qu'avant. FPS, mémoire, appareil réel et rendu Godot Mobile non vérifiés.
+- **Prochaine action.** Aucune prévue.
+
+- **Fusion de `main`** (2420fa2, 35 véhicules) dans la branche : conflits sur `FLUSH`, `OWN_TAIL`/`OWNTAIL`, `ht_body` (découpe zone par zone puis `ht_bas`) et ce journal, les deux côtés gardés. Contrôles après fusion : `sd` (std et xq) et `rm` (std) réexportés avec l'outil fusionné, mêmes triangles qu'avant ; WHEELCLASH 0 ; `test_dfv_packages.py` 35 + 35 validés ; `test_web_vehicle_packages.js` 4 cas OK ; page web rejouée en Standard et xHigh, choc avant compris, 0 erreur ; Godot 4.7 (Compatibility) en Standard, face, vitre, feu et choc avant, sans `SCRIPT ERROR`.
+
 ## 22 décembre 2026 — La Baronne (w2) : modèle refait sous Blender 5.3 et raccordement Web et Godot
 
-Claude Code · `feat/classics-mercedes-190e-evo2` · départ `1a3a5de`, `main` fusionnée jusqu'à `43f17ae` · PR 126 · web et Godot · demandes du propriétaire : finir l'intégration, puis « Utilise BLENDER 5.3 et corrige les défauts de forme extérieur et intérieur » et « N'oublies pas le faux logo à la fin »
+Claude Code · `feat/classics-mercedes-190e-evo2` · départ `1a3a5de`, `main` fusionnée jusqu'à `fe20dd5` · PR 126 · web et Godot · demandes du propriétaire : finir l'intégration, puis « Utilise BLENDER 5.3 et corrige les défauts de forme extérieur et intérieur » et « N'oublies pas le faux logo à la fin »
 
 - **Avant.** Quatre paquets isolés hors dépôt, aucun raccordement. Carrosserie à sections (23 646 et 133 974 triangles) : vitrage plat, ailes et boucliers rapportés, habitacle commun à toutes les voitures.
 - **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), w2 (entre `W2-BEGIN` et `W2-END`).** Caisse refaite en maillage propre (`w2_stations`, `w2_cote`, `w2_vitre`, `w2_dessus`, `w2_avant`, `w2_arriere`, `w2_body`), élargisseurs soudés à la caisse (`w2_flares`), optiques posées sur le contour (`w2_coque`), boucliers (`w2_fascia`), calandre, aileron et lèvre de toit (`w2_calandre`, `w2_aileron`, `w2_levre_toit`), habitacle propre (`w2_habitacle`). Emblème inventé, une couronne dans une bague, et lettrages « BARONNE » et « 16S » (`w2_ecusson`, `w2_logos`).
@@ -2740,13 +2813,13 @@ Claude Code · `feat/classics-mercedes-190e-evo2` · départ `1a3a5de`, `main` f
 - **Documentation.** [guides/w2.md](guides/w2.md) réécrit ; 36 véhicules dans [AGENTS.md](AGENTS.md) et [README.md](README.md).
 - **Tests, tous en rendu logiciel.**
   - Paquets : `test_dfv_packages.py` 36 + 36, `test_web_vehicle_packages.js` 4 cas. Import Godot sans erreur.
-  - Aileron, malle arrachée puis position de l'aileron : 0 séparation sur les derniers tirages. Web Low 10 chocs et 6 collisions, Web xHigh 2 chocs (test arrêté au délai) et 4 collisions, Godot Low 5 chocs et 5 collisions, Godot xHigh 4 chocs (arrêté au délai) et 3 collisions.
-  - Six chocs dans les deux moteurs en Low et en xHigh, 24 captures regardées.
+  - Aileron, sur l'état fusionné final : 52 malles arrachées, 0 aileron séparé. Web Low 10 tirages de chocs et 6 de collisions entre voitures, Web xHigh 6 et 5, Godot Low 8 et 6, Godot xHigh 6 et 5.
+  - Six chocs dans les deux moteurs en Low et en xHigh, 24 captures regardées (avant la fusion de `fe20dd5`, qui ne touche que sd et x3).
   - Parcours réel (menu, Classics, sélection, fiche, partie à 8, conduite) : Web Low Fury, Low Nawak, Standard Nawak, xHigh Fury ; Godot Low Nawak et Low Fury, avec achat et montage. Garage et achat Web vérifiés à part, y compris après rechargement.
   - Conduite : Fury 0 à 60 en 2,0 s, Nawak 1,8 s, écart de moins de 0,1 s entre les moteurs.
   - Godot : `cockpit_fit` (w2 et cinq autres Classics), `cockpit_match`, `fury_kits`, `crush_box`, `wheel_damage`.
-  - Générateur : `w2`, `e3` et `s5` identiques à leurs paquets au triangle près. `g1` et `pk` diffèrent de leurs paquets avec le générateur de `main` aussi : effet de la version de Blender. Paquets non touchés.
+  - Générateur : `w2` (Standard et xHigh), `e3`, `s5`, `sd` et `x3` identiques à leurs paquets au triangle près. `g1` et `pk` diffèrent de leurs paquets avec le générateur de `main` aussi : effet de la version de Blender. Paquets non touchés.
   - Autres Classics (g1, s5, p9, e3, wg) : chocs avant et arrière en Low dans les deux moteurs, sans erreur.
 - **Avertissement ObjectDB à la fermeture de Godot.** Quatre instances : deux `AudioStreamWAV` et leurs deux lectures, créées par l'autoload `Sound`. Il apparaît sans aucun véhicule chargé, donc sans rapport avec w2. Non corrigé ici.
-- **Limites.** Non testés : iPhone, Safari, carte graphique réelle, images par seconde, rendu Mobile de Godot, multijoueur, autres arènes que le Stade. Aileron rigide sur une tôle froissée : jusqu'à 10 à 25 cm d'écart à une accroche après un gros choc. `tq`, boîte, `cd` et `grip` sont des valeurs de jeu, sans source.
+- **Limites.** Non testés : iPhone, Safari, carte graphique réelle, images par seconde, rendu Mobile de Godot, multijoueur, autres arènes que le Stade. Aileron rigide sur une tôle froissée : à l'accroche la plus éloignée, jusqu'à 33 cm mesurés sur le Web et 42 cm dans Godot après de gros chocs, contre 8 et 26 cm à l'état neuf (échelle du jeu ; dans Godot, une accroche tombe hors du panneau de malle). `tq`, boîte, `cd` et `grip` sont des valeurs de jeu, sans source.
 - **Suite.** Validation de la PR 126 par le propriétaire.
