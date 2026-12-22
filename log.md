@@ -1051,3 +1051,16 @@ Claude Code · `claude/laughing-bardeen-0cl6ry` · travail commencé sur [eeacba
   - Mission : refonte du Champ de maïs, terminée côté code.
   - État Git : [PR 150](https://github.com/aqmtsoudage/Destruction-Fury/pull/150), brouillon, depuis `claude/laughing-bardeen-0cl6ry`, sans fusion. La [PR 144](https://github.com/aqmtsoudage/Destruction-Fury/pull/144) (Stade) touche aussi `arena.gd`, `arena_decor.gd`, `weather.gd` et `index.html` : conflits probables pour la seconde fusionnée.
   - Prochaine action : essai du propriétaire sur PC et iPhone, fluidité pendant la rafale (38 à 50 s) et lisibilité des percées ; fusion s'il le demande.
+
+## 21 décembre 2026 — Puce (ht) · Caisse en surface continue d'après le plan coté de la Golf IV R32
+
+Claude Code · `claude/amazing-galileo-30lqro` · base `0a13b35` · Web et Godot · aspect seulement
+
+- **Avant.** Caisse faite de sections raccordées à la main : bosses sur les ailes et le bouclier, feux arrière et sorties d'échappement déformés, pare-chocs arrière trop carré, montants de lunette irréguliers.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), `HtSkin`, `ht_net`, `ht_solid`, `ht_body`, `hullfix_ht`** — La caisse est le niveau zéro d'un champ défini par les courbes relevées sur le plan coté, maillé puis recalé sur la surface ; passages de roue, phares, prises d'air, plaque et sorties sont de vraies découpes. `HtKit` et `ht_x` posent vitrages, optiques, joints, grilles et plaques sur cette surface, aux coordonnées du plan (`HT_C`).
+- **`build`, `odata`, `custom_normals`** — Pour un véhicule `skinned=True` (ht seul) : normales de la surface théorique gardées dans l'attribut `cn` et exportées, caisse non découpée conservée le temps de poser les détails. Les autres véhicules suivent le chemin précédent.
+- **Feux arrière** — La bande rouge basse de chaque feu et le troisième feu stop sont des objets `tl` avec le matériau de feu : ils s'allument, se cassent et se détachent comme avant (`light L4` à `L6`). Ils étaient devenus fixes pendant la reprise.
+- **Données** — `cgF` .5301 → .5199 dans [docs/index.html](docs/index.html) et [scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd) (essieux avancés de 27 mm, selon le plan) ; masse, moteur, transmission et points de vie inchangés. Paquets, .glb, `vehicles_meta.gd` et silhouette de ht régénérés.
+- **Recouvrement sur le plan** (400 px/m, antenne exclue) : profil .9870, face .9862, arrière .9851, dessus .9853 ; écarts moyens de contour 5,9 / 4,8 / 5,2 / 9,1 mm. Lignes intérieures : médiane 3,5 à 5 mm (vitrages, prises d'air, sorties), 5 à 10 mm (optiques).
+- **Tests.** Export 37 920 triangles std (25 470 avant), 96 138 xHigh, `WHEELCLASH 0` dans les deux. `test_dfv_packages.py` : 33 modèles validés par qualité. `test_web_vehicle_packages.js` : quatre profils OK. `web_test.js` (Chromium, rendu logiciel) : chocs avant, arrière et côté en Low et xHigh, sans erreur. Godot 4.7, Compatibility, rendu logiciel, Low : import sans erreur, voiture neuve et choc avant sans erreur de script.
+- **Limites.** Objectif de 3 mm sur les lignes intérieures non atteint. Pneus plus étroits d'environ 2,5 cm que sur le plan. Le bouclier avant peint fait partie de la caisse : seules les grilles se détachent. FPS non mesurés, pas d'essai sur appareil réel ni en rendu Mobile de Godot.
