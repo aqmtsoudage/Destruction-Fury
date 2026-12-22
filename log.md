@@ -2605,3 +2605,40 @@ Claude Code · `feat/classics-supercinq-gt-turbo` · base `40a8e1e` (fusion de m
   - `test_dfv_packages.py` 34 + 34. `test_web_vehicle_packages.js` 4 cas OK.
 - **Limites.** Celles de l'entrée précédente. En Low, le lettrage du hayon n'est plus lisible à distance de jeu.
 - **Prochaine action.** Fusion de la PR 120 dans `main`, demandée par le propriétaire.
+
+## 22 décembre 2026 — Rapace (x3) · Caisse, faces avant et arrière refaites sur plan coté, faux logos, contrôle en jeu des tôles et vitres
+
+Claude Code · `claude/lucid-euler-u0ki21` · base [d941d7a](https://github.com/aqmtsoudage/Destruction-Fury/commit/d941d7a) · suite des commits `fd86c35`, `6daec55` et `d3f4269` (`x3`), même méthode que l'entrée « Éclaireur (tg) » · Web et Godot
+
+- **Demande du propriétaire.** Reprendre la face arrière (les deux feux difformes) et la face avant (formes, emplacements, bosses), contrôler les profils et l'IoU, ajouter de faux logos, puis vérifier en jeu que tôles et vitres n'ont pas le défaut du Cayenne.
+- **Avant.** Caisse lofée par stations et pièces posées dessus : bosses au capot, au bouclier et au hayon, feux arrière plissés au coin, aucun emblème. En jeu, panneaux redécoupés 12 mm au-dessus de la caisse : tôle qui dépasse sur les vitres et les phares.
+- **Sources.** Plan https://www.dimensions.com/element/bmw-x5-g05 (tracé du G05, ligne M) ; cotes du X5 M : L 4 938, l 2 015, H 1 748, empattement 2 972 mm (fiche technique BMW, 03/2021 ; auto-data.net) ; photos Wikimedia Commons du F95 pour les détails. Ni plan ni photo dans le dépôt.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** :
+  - `EV_X3`, `X3Skin` (dérivée d'`EvSkin`), `x3_nerf`, `x3_flanc`, `x3_face`, `x3_dos`, `x3_capot`, `x3_toit` : la caisse est une seule surface lisse tirée de courbes réglées sur les quatre vues du plan ; nervures du capot, plis de flanc, galbes d'aile et creux du hayon sont du relief continu.
+  - `X3_C`, `X3_ARC`, `X3_AR`, `X3_BEC`, `hullfix_x3` : phares, feux, calandre, entrée basse, fentes de coin, ouïes, sorties d'échappement, poignées, vitres et bas noirs découpés dans la tôle le long de leur contour. Ils remplacent `cowl_x3`, `hood_x3` et l'ancien `x3_x`.
+  - `x3_x`, `x3_barreaux`, `x3_becquet` réécrits : optiques à deux chevrons, double calandre, nid d'abeille, feux arrière d'un seul tenant sur l'aile et le hayon, becquet et 3e stop, diffuseur, quatre sorties, rétroviseurs, essuie-glaces, plaques.
+  - `x3_embleme` : faux logo inventé (un rapace dans un cercle) sur le nez et le hayon ; lettrages « RAPACE » et « V8 ». Aucune marque réelle.
+  - `ht_bas` (nouvelle, commune) et une ligne dans `ht_body` : bandes noires du bas de caisse coupées par plans (`kit.bas`). Une zone dont le contour passait sous la caisse déchirait le dessous et supprimait les parois de passage de roue. Sans effet sur un véhicule qui ne définit pas `kit.bas`.
+- **[docs/index.html](docs/index.html)** et **[car_damage.gd](scripts/vehicle/car_damage.gd)** : `x3` ajouté à `FLUSH` (panneaux au ras de la caisse). Cotes, masse, moteur, transmission, points de vie et facteur 1,38 inchangés.
+- **Paquets `x3`** std et xHigh, deux .glb et bloc `x3` de `vehicles_meta.gd` régénérés. Triangles de la scène Blender Standard 75 183 → 75 019, xHigh 283 616 → 153 418 ; 54 groupes. Paquet std 675 → 586 Ko, xq 1 983 → 1 216 Ko ; .glb std 3,3 → 2,4 Mo, xq 9,9 → 4,6 Mo. `WHEELCLASH` 0 dans les deux qualités.
+- **IoU des silhouettes** (ORTHO 400 px/m) :
+
+  | | profil | face | arrière | dessus |
+  |---|---|---|---|---|
+  | avant | .9902 | .9924 | .9909 | .9905 |
+  | après | .9952 | .9903 | .9917 | .9957 |
+
+- **Lignes intérieures** (part du tracé du plan à moins de 5 mm). Avant : calandre 92 %, phares de face 91, entrée basse 91, fentes de coin 94, emblème 99. Arrière : feux 84, lunette 96, diffuseur 88, sorties 98, emblème 100. Profil : bas de caisse, montants et entourage de vitres 100, vitres et arches 92, phares 74, ouïe 72, feux 62.
+- **Contrôle en jeu, web** (Chromium, OpenGL logiciel, Stade) : neuf vues en Standard (avant, arrière, deux flancs, vitres, phare, feu, face, dessus) et cinq en xHigh sur l'ancienne base `d2f3082`, puis avant, arrière et flanc gauche dans les deux qualités sur `d941d7a` : bas des vitres nets, phares et feux entiers, joints continus, logos lisibles de près, 0 erreur de page. Chocs avant, latéral et arrière en Standard : panneaux pliés et détachés, vitres brisées, pas de tôle devant les vitres. L'autocollant de publicité reste sur la portière, il ne touche pas l'ouïe.
+- **Contrôle en jeu, Godot** (4.7, Compatibility, OpenGL logiciel, copie de travail aux textures de décor réduites à 512 px) : avant, arrière, deux flancs, phare et feu en Standard, avant, arrière, flanc et feu en xHigh sur `d2f3082` ; avant, arrière et flancs revus dans les deux qualités sur `d941d7a` (découpe des ouvrants par `panel_cut.gd`), plus chocs avant, latéral et arrière en Standard. Sans défaut ni `SCRIPT ERROR`.
+- **Autres tests.** `tools/test_dfv_packages.py` 34 + 34 validés, `tools/test_web_vehicle_packages.js` 4 cas OK. Export refait avec le générateur de `main` : géométrie identique (écart 0,00 mm dans les deux qualités). Aucun autre véhicule modifié.
+- **Fiches du menu** refaites : `docs/fiches/x3{,_v}.webp` par `tools/blender/fiches.py`, `assets/ui/fiches/x3{,_v}.res` par `tools/gen_fiches.gd` ; planche regardée, menu non ouvert.
+- **Guides.** [references-vehicules.md](tools/blender/prompts/references-vehicules.md) et [recouvrement-plan.md](tools/blender/prompts/recouvrement-plan.md) : lignes du X5 M mises à jour (nouvelles fonctions, limite de l'IoU, usage de `kit.bas`).
+- **Limites.**
+  - Le plan se contredit entre ses vues : bas de feu arrière 2 cm plus bas de dos que de profil, joint de bouclier arrière 2 cm, bas de phare 8 mm, coins bas du pare-brise (73 % à moins de 5 mm de face, 84 % de dessus), antenne 17 mm. Tracés moyens retenus.
+  - Vitrage 1 cm plus étroit que sur la vue de face, la vue arrière donnant une autre largeur ; la face perd .002 par rapport à l'ancien modèle.
+  - Plis du hayon rendus en relief, sans trait ; joint du haut du hayon non tracé dans l'encadrement noir de la lunette.
+  - Dans Godot, `x3` garde la jante commune : déjà le cas avant.
+  - Chocs en xHigh, web et Godot, non regardés.
+  - FPS, mémoire, appareil réel, rendu Godot Mobile et qualité Low non vérifiés.
+- **Prochaine action.** Aucune prévue.
