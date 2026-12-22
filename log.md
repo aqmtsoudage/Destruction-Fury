@@ -2534,6 +2534,63 @@ Claude Code · `claude/friendly-hopper-g11ej9` · base [27443c6](https://github.
 - **Seconde fusion de `main` ([d2f3082](https://github.com/aqmtsoudage/Destruction-Fury/commit/d2f3082) : Skatepark).** Conflit dans `log.md` seulement (entrées des deux côtés gardées). Rejoué : paquets 33 + 33, 4 cas de chargement web, `node --check`, `--import` Godot sans `SCRIPT ERROR`, vues du Ram au Stade en web Standard et Godot Low sans défaut.
 - **Prochaine action.** Aucune prévue. Fusion dans `main` demandée par le propriétaire le 22 décembre.
 
+## 22 décembre 2026 — Dégâts · Bords nets des ouvrants, fin des pointes de tôle (web et Godot)
+
+Claude Code · `claude/charming-rubin-53hq4w` · base `27443c6` (travail commencé sur `a378ac4`, posé sur `main` avant le commit) · web et Godot · suite de « Bouseux (pk) · Courbes du plan reprises, panneaux arrachés à bords francs » (même défaut traité dans le modèle de `pk` ; ici au chargement, pour tous)
+
+- **Demande du propriétaire.** « Corrige les pointes, puis la vue cockpit sp et p9. »
+- **Avant.** Un ouvrant (capot, coffre, porte, aile) était pris triangle par triangle : son bord et celui de son trou suivaient les triangles, en pointes et en dents de scie. Les longues garnitures noires étaient partagées de même entre la caisse et l'ouvrant, en dents de peigne.
+- **[docs/index.html](docs/index.html) (web).**
+  - `panDefs` (nouvelle) : zones des ouvrants, calculées une fois par modèle ; mêmes limites qu'avant.
+  - `cutPan` (nouvelle, appelée par `vGeoJ`) : les triangles à cheval sur une limite sont coupés dessus, leurs voisins au même point (aucune fente), les sommets du bord doublés. Exécutée par tranches.
+  - `buildV` (`panel`), `expose`, `supCalc` : utilisent ces zones ; la tôle du bord reste en place quand le reste recule.
+  - `supSlice` (nouvelle) et `supMesh` : une longue garniture est coupée en tranches entières de 25 cm au plus, arrêtées au bord des ouvrants ; une pièce rigide n'emporte que les tranches qu'elle touche de près. `supTv` (nouvelle) : le contact serré départage un petit morceau posé entre caisse et ouvrant (lettres de l'insigne de `x4`).
+  - `vGeoJ` : doublures de passage de roue (`arch`) affinées à 20 cm. Les restes de tôle dentelés cachaient un écart entre la joue d'aile et la jambe de suspension après trois chocs latéraux très forts ; sans eux il se voyait plus souvent.
+- **Godot.**
+  - **[scripts/vehicle/panel_cut.gd](scripts/vehicle/panel_cut.gd)** (nouveau, `PanelCut`) : même coupe que `cutPan`.
+  - **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** : `_type_data`, `_cut_panels`, `_panel` passent par `PanelCut` ; `_pan_defs`, `_sup_slice`, `_sup_tv` ajoutées ; `_sup_build` et `_sup_mesh` adaptées ; `_sup_vl` retirée (plus utilisée).
+  - **[shaders/car_paint.gdshader](shaders/car_paint.gdshader)** : code de l'ouvrant dans l'alpha des sommets, -0,25 au bord de la zone (en place quand la tôle recule), +0,25 si l'ouvrant ne le couvre pas.
+- **Vue cockpit.** `sp`, `p9` et `rr` sont corrigés dans `main` par la PR 170, dans les deux versions. La correction Godot préparée ici a été abandonnée au profit de celle-là ; de même la remise à l'endroit de la cabine de `rm`, déjà faite par la refonte des peintures. Aucun modèle régénéré.
+- **Équilibre.** Inchangé (points de vie, seuils, masses, adhérence).
+- **Tests réellement effectués.**
+  - Contrôle « rien dans le vide », Low, 33 véhicules × 9 chocs (petit, cote, avant, arriere, coin, gros, tonneau, roue, latéral fort), sur `705df9f` : Godot 297 cas, 0 élément ; web 363 cas (deux tirages latéraux de plus), 1 (`tw`, voir limites), 0 erreur de page.
+  - Même contrôle sur `27443c6`, Low : web `mu my rm x4 pk rr rv rd ra ht g1 mv`, 132 cas, 0 ; Godot `mu my rm x4 pk rr tw ra ht`, 81 cas, 3 (`mu`, voir limites).
+  - Standard, sur `705df9f` : web `x4 ra rm tw`, 20 cas, 0 ; Godot `x4 ra rm tw pk sp`, 30 cas, 0.
+  - Latéral fort, 12 tirages sur `rr`, `rv`, `rd` (web) : 1 cas sur 36 avant, 0 après. Godot, 8 tirages sur `rr rv rd ra x3 tg` : 48 cas, 0.
+  - Aire de tôle identique avant et après sur les 33 modèles (Godot, à 0,01 m² près, sur `a378ac4`).
+  - Captures en choc latéral regardées : web Low et Standard (`ra`, `rm`, `pk`, `mu`, `x4`), Godot Low (`ra ji rm x3 rc`) et Standard (`ra`, `rm`, `mu`) : bords droits, plus de pointes.
+  - Vue cockpit de `sp`, `p9`, `rr`, sur `705df9f` : captures web Low (neuf et choc avant) et Godot Standard (neuf), vue dégagée. `cockpit_fit.gd` OK ; `cockpit_match.gd` OK sur les trois, puis sur `sp` après `27443c6` (Standard, Nawak).
+  - `crush_box.gd` OK, valeurs de référence retrouvées (`ht` 33,0 et 11,0, `cy` 39,8 et 18,2) ; `wheel_damage.gd` OK ; matchs de 60 s au Stade en Fury et en Classique, 0 anomalie, 0 erreur de script.
+  - Coût. Godot, préparation des 33 modèles : 60,8 s contre 63,6 s. Web, première préparation d'un modèle, 12 modèles sur ce poste : 2,62 s contre 2,28 s au total, soit 28 ms de plus par modèle, une fois par session ; triangles + 3 %. Mesuré avant l'affinage des doublures.
+- **Limites.**
+  - Déjà présents dans `main` sans cette modification, non traités : Godot, `mu`, choc avant, une pièce du compartiment moteur à 10,5 cm (nouveau modèle) ; web, `tw`, choc arrière, un levier de benne à 10 cm (1 tirage sur 24 avant, 1 sur 32 après). Le levier de `tw` est corrigé dans l'entrée suivante.
+  - Le rétroviseur de `pk` est à 6 cm de la porte dans le modèle, avant comme après : l'écart se voit de près une fois la vitre cassée.
+  - `rm` porte « RAM » sur la calandre et un emblème au hayon, contraires à la règle « aucune marque » : déjà en production, non touché.
+  - Non testé : GPU réel, iPhone et Safari, High et xHigh en jeu, fluidité en images par seconde.
+- **Prochaine action.** Aucune en attente sur ce sujet.
+
+## 22 décembre 2026 — Dépanneuse (tw) · Leviers tenus par leur pupitre, bouts de longerons sans pointes (web et Godot)
+
+Claude Code · `claude/charming-rubin-53hq4w` · base `d4ca113` + `main` (`1adcb19`) · web et Godot · suite de l'entrée précédente
+
+- **Demande du propriétaire.** « Règle Tw. »
+- **Avant.** Les leviers de la dépanneuse reposent sur un pupitre ajouté par le code, un pavé de 12 triangles déformé à ses seuls coins : après un choc arrière la tôle et les leviers se creusaient, le pupitre non, et un levier restait en l'air (jusqu'à 7,0 cm sur le web, 8,4 cm dans Godot). Les longerons (7,7 m d'un seul tenant) et la rambarde perdaient leur bout avec le panneau arrière, en pointes.
+- **[docs/index.html](docs/index.html)** : `underbody`, supports ajoutés (pupitre de `tw`, console de `ct`, barres de `bs`) en mailles de 12 cm ; `supSlice`, une pièce de plus de 1,5 m dans le sens de la caisse ne cède plus son bout à une pièce rigide (elle suit toujours les ouvrants).
+- **[scripts/vehicle/kit_mesh.gd](scripts/vehicle/kit_mesh.gd)** : `box` accepte un côté de maille `cell` (0 par défaut : comme avant). **[scripts/vehicle/car_extras.gd](scripts/vehicle/car_extras.gd)** : `_build_underbody`, mêmes supports en mailles de 12 cm. **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** : `_sup_slice`, même règle des longerons.
+- **Portée.** Partage des pièces comparé sur les 33 modèles avant et après : il ne change que pour `rc`, `x4`, `tw`, `ct` et, sur le web, `rd`. Équilibre et modèles inchangés.
+- **Tests réellement effectués (Low sauf mention).**
+  - Écart levier-support, choc arrière. Web : 30 tirages avec les seules mailles fines, 240 leviers restés en place, maximum 7,0 cm avant, 1,4 après ; 15 tirages avec la règle des longerons, maximum 1,6 cm. Godot, 18 tirages, 144 leviers, mailles fines seules : 8,4 cm avant, 1,0 après.
+  - « Rien dans le vide », code final, `rc x4 rd tw ct bs` × 11 chocs : web 66 cas, 0 ; Godot 66 cas, 0. Avant la règle des longerons, `tw ct bs tg x4 rm` × 9 chocs : 54 cas dans chaque version, 0.
+  - `crush_box.gd`, `wheel_damage.gd` OK ; match de 60 s en Fury, 0 anomalie, 0 erreur de script ; `test_dfv_packages.py` et `test_web_vehicle_packages.js` OK (33 modèles).
+  - Captures de l'arrière de `tw` après choc regardées : web Low avant et après, Godot Standard après.
+  - Après fusion de `main` (`d2f3082`, Skatepark ; conflit dans `log.md` seul, entrées des deux côtés gardées) : « rien dans le vide » web Low au Skatepark `tw rm` 6 cas, web Standard au Stade `tw ra` 4 cas, Godot Low `tw x4 tg` 9 cas, 0 partout ; match de 60 s au Skatepark en Fury, 0 anomalie, 0 erreur de script ; `crush_box.gd` OK (`ht`).
+- **Balèze (rm), après fusion de `main` (`3e48fd2`, modèle refait).** Le capot du nouveau modèle finit à 3,07 m, sa zone s'arrêtait à 2,91 m : après un choc avant, la bande de tôle restante était seule en l'air (web : 3 chocs sur 4 dans `main`, 4 sur 4 avec la coupe nette ; Godot aussi). Bord avant du capot donné pour `rm` : `HOODF` et `panDefs` dans [docs/index.html](docs/index.html), `HOOD_FRONT` et `_pan_defs` dans [car_damage.gd](scripts/vehicle/car_damage.gd). Seul `rm` change (géométrie et partage comparés sur les 33 modèles, web).
+  - « Rien dans le vide », `rm`, Low : web 15 cas, Godot 12 cas ; Standard, `rm tw` × arriere, avant, coin : 6 cas dans chaque version ; web Low, `tw x4 mu` × arriere, latf, avant : 9 cas. 0 partout.
+  - `crush_box.gd`, `wheel_damage.gd`, match de 60 s au Skatepark en Fury, `test_dfv_packages.py` et `test_web_vehicle_packages.js` repassés : OK, 0 anomalie. Captures regardées : `rm` neuf, web et Godot Standard (web : même aspect qu'avant) ; `rm` après choc avant, Godot Standard.
+  - Le conflit de fusion était dans `log.md` seul, entrées des deux côtés gardées. Le nouveau modèle porte toujours « RAM » (calandre, portières), marque réelle : non touché ici.
+- **Limites.** GPU réel, iPhone, High et xHigh non testés.
+- **Prochaine action.** `mu` dans Godot : pièce du compartiment moteur à 10,5 cm après un choc avant.
+
 ## 22 décembre 2026 — La Bavaroise (e3) : modèle refait sous Blender 5.3 et raccordement Web et Godot
 
 Claude Code · `feat/classics-bmw-m3-e30` · départ `5e439b0`, `main` fusionnée jusqu'à `1adcb19` · PR 122 · demande du propriétaire : rendre e3 jouable sur les deux clients, avec Blender 5.3 et la méthode de contrôle de `rv` et `rc`
@@ -2552,7 +2609,13 @@ Claude Code · `feat/classics-bmw-m3-e30` · départ `5e439b0`, `main` fusionné
 - **Conduite, même exercice.** 0 à 60 km/h en 1,97 s (Web) et 2,00 s (Godot), virage à fond 145 et 147 °/s. L'arrière glisse, comme `rc` et `sp`.
 - **Non-régression.** Export de `ht` et `pk` avec cet outil et avec celui de `main` : mêmes triangles un à un (l'ordre des sommets varie d'un export à l'autre, avec le même code aussi). Paquets, GLB, textures et fiches des autres véhicules identiques à `main`. `g1`, `p9`, `wg` vus et conduits sur le Web ou Godot. `tools/test_dfv_packages.py` 34 + 34, `tools/test_web_vehicle_packages.js` 4 cas OK.
 - **Fusion de `main`.** Conflits sur `FLUSH` (Web et Godot) et la jante Godot : version de `main` gardée, `e3` ajouté.
-- **Seconde fusion de `main` (`d2f3082`, Skatepark).** Conflit sur ce journal seulement, entrées des deux côtés gardées. Repassés sur le résultat : départ et conduite Web en Low Nawak et xHigh Classique, 0 erreur de page ; import Godot, conduite en Standard Classique et xHigh Fury, `cockpit_match` au Skatepark ; paquets 34 + 34 et 4 cas Web OK. Chocs non rejoués, le code des dégâts n'y change pas.
+- **Seconde fusion de `main` (`d2f3082`, Skatepark).** Conflit sur ce journal seulement, entrées des deux côtés gardées. Repassés sur le résultat : départ et conduite Web en Low Nawak et xHigh Classique, 0 erreur de page ; import Godot, conduite en Standard Classique et xHigh Fury, `cockpit_match` au Skatepark ; paquets 34 + 34 et 4 cas Web OK. Chocs non rejoués à cette étape, le code des dégâts n'y change pas.
 - **Troisième fusion de `main` (`3e48fd2`, Balèze).** Conflits : `FLUSH` (Web et Godot, `rm` et `e3` gardés), le booléen de `ht_body` (option `libre` de `main` gardée avec `use_self`), ce journal. Réexport : e3 identique dans les deux qualités, `rm` Standard identique triangle par triangle au paquet de `main`. Départ et conduite en Standard sur les deux clients, import Godot, paquets 34 + 34 et 4 cas Web OK.
+- **Quatrième fusion de `main` (`cb38d05`, bords nets des ouvrants).** Conflits : `FLUSH` (Web et Godot, `e3` ajouté à côté de `HOODF` et `HOOD_FRONT`) et ce journal. Le code des dégâts ayant changé, les chocs ont été rejoués.
+  - **Défaut trouvé et corrigé.** En Low, capot parti, la bande de tôle au bord avant du capot restait seule en l'air (800 cm², chocs avant, coin, gros et arrachement, Web). Même cause que sur `rm`. `HOODF` dans [docs/index.html](docs/index.html) et `HOOD_FRONT` dans [car_damage.gd](scripts/vehicle/car_damage.gd) : `e3` à 2,92 m. Seul `e3` change.
+  - **Lames de calandre.** Isolées les unes des autres, celles du haut suivaient le capot et pendaient dessous (une avant ce réglage, quatre de chaque côté après). `e3_patte`, nouvelle dans [blend_cars.py](tools/blender/blend_cars.py), relie chaque lame au fond de calandre par un triangle caché : la calandre reste d'un seul tenant. Quatre paquets régénérés : Standard 52 459 triangles, xHigh 155 999, 54 groupes, WHEELCLASH 0 (52 441 et 155 981 avant). Bloc e3 de `vehicles_meta.gd` inchangé. Points photo et silhouettes non remesurés, la surface extérieure est la même.
+  - **Contrôle « rien dans le vide », Web** (composantes visibles à plus de 3 cm du reste), modèle final : 10 chocs en Low, avant et coin en xHigh, 0 morceau. Tonneau en Low et les chocs avant, coin, gros et arrachement en Standard faits avant l'ajout des pattes : seule l'antenne de toit reste écartée après le tonneau, comme sur `ht`, comportement commun non touché. Non mesuré dans Godot.
+  - **Chocs avec captures.** Web : 11 en Low et 11 en xHigh avant ces deux corrections, 0 erreur de page. Godot, modèle final : 11 en Low, 0 `SCRIPT ERROR` ; xHigh, voir la cinquième fusion.
+  - Paquets 34 + 34, 4 cas Web, import Godot et conduite Web en Standard OK.
 - **Limites.** Plan public peu précis et sans vue de dessus, recouvrement au millimètre non certifié ; écart maximal aux photos 26 mm, à l'aile arrière. Achat non rejoué dans Godot. FPS, mémoire, iPhone réel, rendu Godot Mobile, multijoueur et rendu dans les arènes autres que le Stade non vérifiés.
 - **Prochaine action.** Validation du propriétaire sur la PR 122, sans fusion.

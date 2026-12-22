@@ -15091,6 +15091,18 @@ def hullfix_e3(body,S=None):
     G['ev']=kr.pts(ml_fil(e3_z(C['ev'])),'r')
     kf.hole(G['inc'],F_,PA,.03,pair=False);kf.hole(G['inb'],F_,PA,.03,pair=False);kf.hole(G['duc'],F_,PA,.03,pair=False);kf.hole(G['ci'],F_,PA,.016);kf.hole(G['fg'],F_,PA,.022);kr.hole(G['ev']*(1,-1,1),R_,PA,.02,pair=False)
     ml_shell(S,'bumper',KF,kf,mats);ml_shell(S,'bumpr',KR,kr,mats);return ref
+def e3_patte(bars,fond):
+    """Relie chaque lame au fond de calandre par un triangle caché derrière elle : sans cela, en jeu, les lames du haut, isolées, suivent le capot."""
+    F=[f.matrix_world@v.co for f in fond for v in f.data.vertices]
+    for o in bars:
+        bm=bmesh.new();bm.from_mesh(o.data);iv=o.matrix_world.inverted();xm=min((o.matrix_world@v.co).x for v in bm.verts)
+        best=None
+        for e in bm.edges:
+            A,B=(o.matrix_world@v.co for v in e.verts);c=(A+B)/2
+            if len(e.link_faces)>1 or c.y*c.y<.18**2 or c.y*c.y>.32**2:continue
+            q=min(F,key=lambda w:(w-c).length);d=(q-c).length
+            if best is None or d<best[0]:best=(d,e,q)
+        d,e,q=best;bm.faces.new((*e.verts,bm.verts.new(iv@q))).material_index=0;bm.to_mesh(o.data);bm.free();print('PATTE',o.name,round(d*1000),'mm')
 def e3_x(S,m):
     """La Bavaroise (coupé 1988) : pièces posées sur la caisse E3Skin et les boucliers E3Bump, aux contours E3_C relevés sur photos ; ni emblème ni sigle de marque"""
     mm_(m);L=S['L'];PA=m['PA'];GL=m['GL'];CH=m['CH'];DK=m['DK'];TR=m['TR'];GB=M('grillebg',(.008,.008,.008),0,.6);K=S['skin'];kit=S['kit'];G=S['geo'];P=kit.patch;kf=S['kf'];kr=S['kr'];Pf=kf.patch;Pr=kr.patch;F_,R_,Y_=(1,0,0),(-1,0,0),(0,1,0);C=E3_C;Z=E3_Z
@@ -15104,10 +15116,10 @@ def e3_x(S,m):
         kit.ring('trim',TR,G[o],d,.001,-.011,-.001,.0035,.045,pair=p_);kit.ring('trim',TR,G[o],d,-.011,-.017,.0035,-.004,.045,pair=p_)
     P('trim',TR,ps([(-.390,1.281),(-.415,1.281),(-.391,1.08),(-.348,.844),(-.327,.844),(-.369,1.08)]),E3_GD,.0025,.03,skirt=.004)      # montant central noir entre les deux baies
     # --- calandre noire à lames, haricots cerclés, quatre optiques rondes dans leur cuvelage
-    P('grille',GB,G['grille'],F_,0,.12,pair=False,grow=.002,along=.053)
+    fd=P('grille',GB,G['grille'],F_,0,.12,pair=False,grow=.002,along=.053)
     for i in range(9):
         z=.521+.0168*i;y1=.655-.0*i if z<.62 else .640-.5*(z-.62)
-        P('bar',DK,pf([(.143,z),(.143,z+.0055),(y1,z+.0055),(y1,z)]),F_,-.016,.16,skirt=.012)
+        e3_patte(P('bar',DK,pf([(.143,z),(.143,z+.0055),(y1,z+.0055),(y1,z)]),F_,-.016,.16,skirt=.012),fd)
     for sd in(1,):
         kit.ring('gframe',CH,pf(C['kid']),F_,0,-.0045,-.004,.013,.02,skirt=0.);kit.ring('gframe',CH,pf(C['kid']),F_,-.0045,-.0095,.013,.006,.02);kit.ring('gframe',CH,pf(C['kid']),F_,.0,.0005,-.004,-.03,.02)
         P('gframe',GB,pf(C['kii']),F_,-.012,.06)
