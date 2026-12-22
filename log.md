@@ -1472,3 +1472,23 @@ Claude Code · `claude/fusee-911-passe5-1797885974` · base `7fd82fb` (main `a37
 - **Limites.** Godot absent : `FLUSH`, `xo`, `ub`, normales et cockpit **non vérifiés** dans Godot. FPS et mémoire sur appareil réel non mesurés. Le Cayenne n'est pas concerné par cette entrée.
 - **Fusion.** Autorisée par le propriétaire le 22 décembre 2026, une fois ce contrôle bon.
 - **Prochaine action.** Lancer `cockpit_fit.gd` et `cockpit_match.gd` et regarder `rc` sur une machine avec Godot.
+
+## 22 décembre 2026 — Tribu (mv) · Troisième passe : caisse en surface continue, faces avant et arrière refaites, affichage en jeu (Godot et Web)
+
+Claude Code · `claude/optimistic-newton-yzyqfl` · base `6c368c5`
+
+- **Demande.** Reprendre la face arrière (sorties d'échappement et feux difformes) et la face avant (formes, emplacements, bosses), contrôler les profils et le recouvrement, puis l'affichage de la carrosserie et des vitres en jeu.
+- **Avant.** Caisse en anneaux déformée localement pour chaque pièce : bosses sur le bouclier, le capot et autour des optiques, feux et sorties posés sur une tôle ondulée. En jeu, `mv` n'était pas dans `FLUSH` et gardait le tube d'échappement et la mécanique génériques sous la caisse.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `MV-BEGIN` / `MV-END` :
+  - `MV_C`, `MV_S`, `MV_T`, `MV_ZC`, `MV_Y0`… : contour en plan, sections, capot, pavillon et vitrage relevés sur le plan coté. `mv_tab`, `mv_rel`, `mv_f` : une seule surface implicite pour toute la caisse, arêtes vives aux plis (lèvre de coffre, nez de capot).
+  - `mv_mesh`, `mv_close`, `mv_body` : maillage dont les sommets se placent sur les arêtes, allégé, fermé, symétrique. `mv_cn`, `mv_nlis` : normales exactes de la surface, gardées par le jeu (clé `nm`).
+  - `MvKit` (dérivée de `RvKit`), `mv_rear`, `mv_front`, `mv_sides`, nouvelle `mv_x` : optiques, calandre, prises d'air, creux de plaque, jupe, alcôves et passages de roue creusés dans la tôle, pièces posées dans leur logement. Feux à trois barres coudées dans un fond noir, quatre sorties rondes affleurant la jupe, phares à trois cellules, montants de calandre en crosse, prises d'angle en équerre. Ancienne `mv_x` retirée.
+  - `RvKit.carve` : seuil des lambeaux retirés réglable par `lam` ; valeur par défaut inchangée, seul `mv` la modifie.
+- **[docs/index.html](docs/index.html)**, **[car_damage.gd](scripts/vehicle/car_damage.gd)** (`FLUSH`), **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : `mv` ajouté à `FLUSH`, `xo` et `ub` .24 dans sa fiche. Équilibre inchangé (vie, masse, couple, adhérence).
+- **Paquets `mv`** std et xHigh, deux .glb et bloc `mv` de `vehicles_meta.gd` régénérés. Triangles 57 035 → 49 477 en Standard, 273 623 → 123 326 en xHigh. Poids xHigh web 1,85 → 1,17 Mo, .glb 9,6 → 4,9 Mo.
+- **Tests.**
+  - Recouvrement avec le plan (400 px/m), avant → après : profil .9875 → .9889, dessus .9878 → .9921, face .9657 → .9798, arrière .9658 → .9798. Longueur 4,812 m pour 4,811.
+  - `CHECKW=1` : `WHEELCLASH mv 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33. `test_web_vehicle_packages.js` : 4 cas OK. Seul le bloc `mv` de `vehicles_meta.gd` change.
+  - Jeu web (Chromium, rendu logiciel, Stade, livrée à bandes) : 8 vues en Standard, 4 en xHigh. Vitres, optiques, joints, bandes et numéro entiers, aucun tube générique. Défauts trouvés et corrigés pendant ce contrôle : peinture devant les feux, lambeaux peints sous la jupe, éclat dans une sortie.
+- **Limites.** Godot absent : `FLUSH`, `xo`, `ub`, normales et cockpit **non vérifiés** dans Godot. Dégâts après choc non testés. Bas de caisse 2 cm sous le trait du plan de face, dont la garde au sol contredit celle du profil, suivi ici. Sorties d'échappement placées d'après la photo de la GT, le plan les dessine plus rapprochées. Silhouettes des cartes non régénérées.
+- **Prochaine action.** Regarder `mv` sur une machine avec Godot, dégâts compris.
