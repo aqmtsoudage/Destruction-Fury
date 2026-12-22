@@ -4883,10 +4883,11 @@ def x4_x(S,m):
 def _resamp(pts,n):
     P=np.array(pts,float);sl=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]);t=np.linspace(0,sl[-1],n)
     return np.stack([np.interp(t,sl,P[:,0]),np.interp(t,sl,P[:,1])],1)
-def flare_jl(S,name,outer,inner,mat,yo=None,yb=.80,n=26,th=.022,rise=0.):
+def flare_jl(S,name,outer,inner,mat,yo=None,yb=.80,n=26,th=.022,rise=0.,seg=1):
     """élargisseur d'aile (Wrangler) : bande entre le bord haut outer et le bord de passage inner [(d,z)] (de l'avant vers l'arrière),
     dessus en pente douce du flanc (yb) jusqu'à la face extérieure (yo), lèvre arrondie ; les deux côtés ; rise : le bord du dessus contre
-    le flanc monte de rise au-dessus du bord extérieur (dessus en pente vers l'extérieur)"""
+    le flanc monte de rise au-dessus du bord extérieur (dessus en pente vers l'extérieur) ; seg : nombre de segments séparés par un joint de 3 mm
+    (le jeu garde entière une garniture de moins de 1,30 m, à l'échelle du jeu, et découpe en dents de scie une plus longue quand la tôle part)"""
     L=S['L'];yo=yo or S['W']/2;O=_resamp(outer,n);I=_resamp(inner,n)
     for sd in(1,-1):
         rings=[]
@@ -4894,7 +4895,13 @@ def flare_jl(S,name,outer,inner,mat,yo=None,yb=.80,n=26,th=.022,rise=0.):
             e=o-p;e=e/max(1e-9,np.linalg.norm(e))
             sec=[(o+e*rise,yb),(o+e*.004,yo-.03),(o-e*.012,yo-.002),(p+e*.012,yo-.002),(p+e*.002,yo-.022),(p+e*.03,yb-.02)]
             rings.append([(L/2-q[0],sd*y,q[1]) for q,y in sec])
-        loft_rings(name,rings,mat)
+        if seg<2:loft_rings(name,rings,mat);continue
+        q=[round(k*(n-1)/seg) for k in range(seg+1)]
+        for a,b in zip(q,q[1:]):
+            R=rings[a:b+1]
+            if a:
+                t=.003/max(1e-9,(Vector(R[1][2])-Vector(R[0][2])).length);R=[[tuple(Vector(u).lerp(Vector(v),t)) for u,v in zip(R[0],R[1])]]+R[1:]
+            loft_rings(name,R,mat)
 def prism_z(name,poly,z0,z1,mat,smooth=False,bev=.012):
     """prisme : polygone (x,y) extrudé en z de z0 à z1"""
     n=len(poly);V=[(x,y,z0) for x,y in poly]+[(x,y,z1) for x,y in poly];F=[]
@@ -8168,8 +8175,8 @@ def mk_x(S,m):
     FF=[(.20,.76),(.25,.80),(.32,.842),(.39,.883),(.456,.921),(.546,.948),(.676,.965),(.81,.968),(.95,.955),(1.07,.925),(1.17,.87),(1.25,.80),(1.31,.72),(1.34,.64)]
     FRr=[(3.03,.54),(3.08,.58),(3.163,.662),(3.26,.765),(3.359,.87),(3.494,.95),(3.701,.988),(3.953,.971),(4.065,.954),(4.216,.897),(4.313,.827),(4.36,.74)]
     FF=[(d,z+.03*max(0.,1-((d-.80)/.62)**2)) for d,z in FF]                                    # haut de l'élargisseur avant relevé sur le plan coté
-    O,I=fl_band(FF,daf,[(0,.03),(.15,.10),(.30,.115),(.50,.07),(.70,.06),(.85,.05),(1,.03)]);flare_jl(S,'flare',O,I,FL,yb=.80,rise=.11)
-    O,I=fl_band(FRr,dar,[(0,.03),(.20,.05),(.50,.06),(.80,.05),(1,.03)]);flare_jl(S,'flare',O,I,FL,yb=.80,rise=.11)
+    O,I=fl_band(FF,daf,[(0,.03),(.15,.10),(.30,.115),(.50,.07),(.70,.06),(.85,.05),(1,.03)]);flare_jl(S,'flare',O,I,FL,yb=.80,rise=.11,seg=2)
+    O,I=fl_band(FRr,dar,[(0,.03),(.20,.05),(.50,.06),(.80,.05),(1,.03)]);flare_jl(S,'flare',O,I,FL,yb=.80,rise=.11,seg=2)
     # --- face avant : calandre pleine largeur (±.765, z .77-1.06), phares ronds (±.65) traversés par la barre de jour ; rangée haute de trois
     #     ouvertures (la centrale pleine), barre centrale noire sans lettres, rangée basse à montants (relevés sur la photo de face et cam3)
     GF=M('grillef',(.040,.042,.046),.4,.45);GP=M('grillep',(.12,.125,.13),.6,.35)
@@ -8180,12 +8187,13 @@ def mk_x(S,m):
     cpatch(S,'grille',GB,0,.858,.86,.052,1,0,.009,.01,pw=8,pair=False)                      # rangée basse
     cpatch(S,'bar',GM,0,.858,.84,.008,1,0,.0105,.01,pw=8,pair=False)
     for y in(0,.135,-.135):cpatch(S,'bar',GM,y,.858,.025,.05,1,0,.011,.01,pw=6,pair=False)
-    cpatch(S,'lamp',LHM,.65,.92,.205,.205,1,0,.016,.03,pw=2,sub=(.02,.02,.98,.98),bez=CRM,bw=.016)
+    cpatch(S,'lamp',LHM,.65,.92,.205,.205,1,0,.016,.03,pw=2,sub=(.02,.02,.98,.98),bez=CRM,bw=.016)            # cuvette et cerclage : restent sur la caisse
+    cpatch(S,'lamp',m['LH'],.65,.92,.150,.150,1,0,.0195,.01,pw=2,sub=(.02,.02,.98,.98))       # optique : feu détachable (matière « lamp » → groupe light)
     cpatch(S,'bar',DRL,.562,.92,.292,.030,1,0,.022,.01,pw=8)                                  # barre de jour (y .42-.71) traversant le phare
     cpatch(S,'bar',GB,0,.92,.80,.056,1,0,.012,.01,pw=10,pair=False,bez=GM,bw=.006)           # barre centrale noire
     # --- faux logos (aucune marque) : lettrage « TITAN » sur la barre centrale, écusson inventé (bouclier à T cimier) sur les ailes et l'arrière
     LTR=M('ltrmk',(.86,.87,.88),.9,.22);CHm=M('chrome',(.9,.9,.92),1,.08)
-    xb=surf(S,0,.92,1);lettering('badge','TITAN',(xb+.0125,0,.92),(0,1,0),.044,.004,LTR,lw=.82,sp=1.6)
+    xb=surf(S,0,.92,1);lettering('bar','TITAN',(xb+.0125,0,.92),(0,1,0),.044,.004,LTR,lw=.82,sp=1.6)
     def badge(P,U,N,w):
         P=Vector(P);U=Vector(U);N=Vector(N);Z=Vector((0,0,1));at=lambda u,v,h:tuple(P+U*(u*w)+Z*(v*w)+N*h)
         sh=lambda k:[(-.5*k,.40*k),(-.5*k,-.02*k),(0,-.52*k),(.5*k,-.02*k),(.5*k,.40*k)]

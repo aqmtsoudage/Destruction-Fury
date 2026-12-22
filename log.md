@@ -1754,3 +1754,26 @@ Claude Code · `claude/optimistic-newton-yzyqfl` · base `d1a1e19` · aucun code
 - **Constaté hors périmètre.** `cockpit_fit.gd` complet s'arrête sur `sp`. `sp`, `rr` et `p9` n'ont pas de pare-brise trouvé : non corrigé.
 - **Limites.** Ni xHigh, ni appareil réel, ni fluidité. Le banc ne se fermait pas toujours seul après la dernière capture : processus arrêté à la main.
 - **Prochaine action.** Aucune pour `mv`.
+
+## 22 décembre 2026 — Titan (mk) · Contrôle des chocs : phares détachables, élargisseurs en deux segments, « TITAN » sur la calandre
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base [ddf6aa1](https://github.com/aqmtsoudage/Destruction-Fury/commit/ddf6aa1) · suite de la PR 161 · Web et Godot (modèle seul, aucun code de jeu modifié)
+
+- **Demande du propriétaire.** Contrôler les chocs et au moins Godot en Low, puis PR et fusion si tout est bon.
+- **Avant (`ddf6aa1`), vu dans le moteur web.**
+  - Phares avant exportés en pièce fixe (matière `lampmk`) : jamais fêlés, décrochés ni arrachés, jamais allumés ; le choc `phare` du banc s'arrêtait en erreur, faute d'optique avant.
+  - Lettrage « TITAN » resté en l'air quand la calandre partait.
+  - Choc latéral : élargisseurs découpés en dents de scie, une moitié sur l'aile arrachée, l'autre sur la caisse. Le jeu garde entière une garniture qui tient dans la boîte de sa tôle (+ 15 cm) ou fait moins de 1,30 m ; l'élargisseur fait 1,57 m en jeu et dépasse de l'aile.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** :
+  - `mk_x` : optique `lamp` en matière `m['LH']` posée dans la cuvette ronde (groupe `light`) ; cuvette et cerclage restent sur la caisse. Lettrage nommé `bar`, donc rattaché à la pièce `grille`.
+  - `flare_jl` : paramètre facultatif `seg` (1 par défaut, autres véhicules inchangés), segments séparés par un joint de 3 mm ; `seg=2` pour les élargisseurs avant et arrière de `mk`.
+- **Paquets `mk`** std et xHigh et deux .glb régénérés. Triangles 29 383 → 29 847 en Standard, 139 559 → 140 839 en xHigh ; 67 → 69 groupes.
+- **Tests.**
+  - `tools/damage_test/web_test.js`, `mk`, Low et xHigh : `avant`, `arriere`, `cote`, `coin`, `tonneau`, `gros`, `phare`, `pc`, `retro`, `roue`, `arrach`, `petit` ; 24 images, 0 erreur de page. Phare qui pend à ses fils, « TITAN » parti avec la calandre, élargisseurs entiers, vitres brisées sans tôle qui les traverse. Comparaison du choc latéral avec `x4`.
+  - `CHECKW=1` : `WHEELCLASH mk 0` dans les deux qualités. `test_dfv_packages.py` : 33 + 33. `test_web_vehicle_packages.js` : 4 cas OK.
+  - Godot 4.7 stable officiel (somme SHA-512 vérifiée), copie du projet hors dépôt, rendu Mobile, Vulkan logiciel (llvmpipe), Low : `damage_test.tscn`, `ids=mk oneframe=1`, mêmes 12 chocs, 12 images, 0 erreur dans la sortie. `FLUSH` (écusson et ouïes d'aile visibles), phare qui pend, « TITAN » parti avec la calandre, élargisseurs entiers et vitres contrôlés à l'image. Second `--import` : 0 erreur (le premier, à froid, signale des images pas encore importées).
+- **Fusion de `main`** (Tribu, PR 163) : `mk` réexporté avec le script fusionné, mêmes triangles ; tests web de chocs faits avant cette fusion, tests de paquets et Godot après.
+- **Seconde fusion de `main`** (Rocheuse, menu et fiches) : `mk` réexporté, fiche refaite (`docs/fiches/mk*.webp`, `assets/ui/fiches/mk*.res`). Recontrôle `cote`, `phare`, `pc` en Low, web et Godot : 0 erreur ; paquets 33 + 33, 4 cas web OK.
+- **Limites.** Godot contrôlé en Low seulement, pas en Standard ni xHigh. Avec `oneframe=1`, la scène de test écrit toutes ses images mais ne s'est pas fermée seule (arrêtée par délai) : cause non cherchée. Jante commune à tous les véhicules dans Godot (`wheel_mesh.gd`), étoile du Titan sur le web seulement. Diodes des feux arrière fixes : elles restent sur le boîtier quand le feu est arraché. FPS et mémoire non mesurés.
+- **Fusion.** Demandée par le propriétaire si le contrôle est bon.
+- **Prochaine action.** Regarder `mk` dans Godot en Standard et xHigh.
