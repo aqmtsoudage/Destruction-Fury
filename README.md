@@ -1,5 +1,5 @@
 # Destruction-Fury
-Destruction Fury ! — destruction derby 3D arcade sous Godot 4.7 (PC : Windows, Linux ; Mac : macOS Intel et Apple Silicon ; Android abandonné). 34 véhicules déformables, 8 arènes, modes Classique, Fury et Nawak, IA, multijoueur, réglages graphiques Low à xHigh.
+Destruction Fury ! — destruction derby 3D arcade sous Godot 4.7 (PC : Windows, Linux ; Mac : macOS Intel et Apple Silicon ; Android abandonné). 36 véhicules déformables, 8 arènes, modes Classique, Fury et Nawak, IA, multijoueur, réglages graphiques Low à xHigh.
 
 ## Reprendre le travail avec Claude, Codex ou un autre agent
 
