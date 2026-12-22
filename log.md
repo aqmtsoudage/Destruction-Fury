@@ -1024,6 +1024,7 @@ Claude Code · `claude/cool-thompson-lqhhqv` · base `ca73f7e`, fusion de `main`
 - **Fusion.** Conflits limités à `rd` ; `cars.json` et `cars_xq.json` abandonnés au profit des paquets individuels. Aucun autre véhicule modifié.
 - **Écarts restants.** Rétroviseurs un peu larges et hauts de face, nez environ 1 cm en retrait, joint de porte arrière anguleux, lames au lieu d'une grille perforée sous la plaque, pas d'emblème au centre des quatre roues. Le jeu affiche « Défendeur 011 » (`VNAME` / `NAMES`) alors que le lettrage porte le surnom Baroudeur. Silhouette de carte non régénérée.
 - **Limites.** Godot non lancé : `.glb` contrôlés par rendu Blender et en structure. Aucune capture en jeu, à la demande du propriétaire. FPS non mesurés malgré la hausse des triangles Standard.
+- **Constaté hors périmètre.** `cockpit_fit.gd` complet s'arrête sur `p9` (aucun pare-brise trouvé), dont les fichiers sont identiques à ceux de `main` : non corrigé.
 - **Prochaine action.** Contrôle en jeu par le propriétaire.
 
 ## 21 décembre 2026 — Champ de maïs · L'œil du champ
@@ -1171,3 +1172,24 @@ Claude Code · `claude/focused-ramanujan-0gaug6` · base `be2d184` + `main` `fb9
 - **État Git.** Demande du propriétaire : PR vers `main` et fusion.
 
 Deuxième fusion avant PR : `main` `ff26f8e` (Duchesse, Champ de maïs). Conflits : `underbody` web (`pot` de `rr` et `xo` de `x4` cumulés) et journal. Mêmes contrôles refaits : paquets, page web, export de `x4`, `rr`, `ht`, `rd`.
+
+## 22 décembre 2026 — Panthère (cy) · Avant, arrière et profils refaits d'après photos, faux logos
+
+Claude Code · `claude/youthful-thompson-u0s9e9` · base `5da70d5`, fusion de `main` (`d9a938f`, `ff26f8e`, puis `8ee649b`) · web et Godot (données du véhicule), générateur Blender
+
+- **Avant.** Signalé par le propriétaire : échappement et feux arrière difformes, face avant à reprendre, bosses un peu partout, profils à contrôler, faux logo demandé. La `cy` de `main` (Cayenne Coupé 2024, `ed7d057`, `3634b51`, `beb20de`, `5be64e7`) avait ces défauts : elle est remplacée. L'ancienne version reste dans l'historique de `main`.
+- **Décision.** Modèle copié : Cayenne Turbo GT Coupé (2021-2023), arrière d'après les photos du modèle restylé fournies par le propriétaire. Relevé par caméras reconstituées sur photos, et non sur le plan coté.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `Skin`, `skin_body` : caisse en peau continue passant par les points relevés en 3D ; `S['body']` est une caisse maîtresse très fine où sont posés les détails, `S['bodyx']` la caisse exportée. Choisie dans `build` par la clé `skin` de la fiche (`cy` seul).
+  - `skpanel`, `skcut`, `skgroove`, `skline`, `skframe`, `wpanel`, `flare_band`, `emblem`, `letters` : panneaux, découpes, joints, encadrements, feux et emblèmes posés sur cette peau. `odata` exporte leurs normales (attribut `skn`).
+  - `cy_x`, `SPEC0('cy')` réécrits ; `rim_tgt` remplace `rim_cay` ; `EXH`, `GAME`, `RK` de `cy` recalés. Retirés car propres à l'ancienne `cy` : `rim_cay`, bloc `PLCC['cy']`, entrée de `SHARP`.
+- **Panneaux détachables.** Le jeu décale la tôle de 12 mm : elle est découpée sous les phares, les vitres et les élargisseurs, les joints sont de vraies rainures, poignées et emblème sont relevés. `partmap` rattache la lame avant et le diffuseur aux pare-chocs.
+- **Faux logos (demande du propriétaire).** Tête de panthère dans un hexagone sur le capot, mot PANTHÈRE à l'arrière. Aucune marque réelle. Sur les moyeux, l'emblème n'existe que dans les rendus Blender.
+- **Données.** Paquets `docs/veh/{std,xq}/cy.dfv.gz`, les deux `.glb`, entrée `cy` de `vehicles_meta.gd`, silhouettes, `docs/tex/rim_tgt.jpg` (à la place de `rim_cay.jpg`). `TYPES` et `REAL` : L 4,931 → 4,942, W 1,983 → 1,995, H 0,99 → 0,94, cabH 0,486 → 0,466, ride 0,20 → 0,23, ww 0,33 → 0,30, rk 0,70 → 0,74. Masse, moteur, transmission, adhérence et blindage inchangés.
+- **Mesures.** Triangles : Standard 40 637 → 40 152, xHigh 175 709 → 87 387. Contours superposés à sept photos avant et de trois quarts et aux photos arrière : quelques centimètres d'écart. Pas d'IoU sur le plan coté.
+- **Tests.** `WHEELCLASH cy 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` : 4 cas OK. `cy_glass.py` : 15,1 mm (Standard) et 14,9 mm (xHigh). `web_test.js` (Chromium, rendu logiciel) : six chocs en Low et xHigh sans erreur de page, plus pare-chocs et arrachement en Low. Garage web en Standard : aucune erreur. Godot 4.7 Linux (rendu Compatibility logiciel) : second `--import` sans erreur de script ; `damage_test` six chocs en Low et trois en xHigh, sans erreur de script ; `cockpit_match.gd`, `roof_crush.gd` et `crush_box.gd` OK ; `cockpit_fit.gd` limité à `cy` OK en High et xHigh.
+- **Après la fusion de `ff26f8e`.** Conflits de `blend_cars.py` (`RK`, deux lignes de `build`) : les deux côtés gardés, `nosubdiv` de `rr` et `skin` de `cy` cohabitent. Refaits sur cette base : tests de paquets, chargement web, `cy_glass.py`, trois chocs web en Low, import Godot et six chocs Godot en Low, sans erreur. `ht` et `rr` réexportés : mêmes tailles, écarts d'octets du même ordre qu'entre deux exports de `main` seul.
+- **Après la fusion de `8ee649b` (Brute).** Seul le journal était en conflit. Option `xo` de la Brute activée pour `cy` dans `TYPES` et `REAL` : le tube générique qui dépassait sous l'échappement disparaît, web et Godot. Refaits : export (mêmes tailles, `WHEELCLASH cy 0`), tests de paquets, chargement web, `cy_glass.py`, deux chocs web en Low, garage web en Standard, import Godot et trois chocs Godot en Low pour `cy` et `x4`, sans erreur. Garage web en xHigh non revu sur cette base (chargement trop long en rendu logiciel).
+- **Limites.** Le bouclier peint fait partie de la caisse : seuls la lame, les grilles et le diffuseur se détachent. Bas des prises d'air avant un peu beige en jeu. FPS non mesurés, aucun essai sur appareil réel ni en rendu Mobile de Godot.
+- **Constaté hors périmètre.** `cockpit_fit.gd` complet s'arrête sur `p9` (aucun pare-brise trouvé), dont les fichiers sont identiques à ceux de `main` : non corrigé.
+- **Prochaine action.** Contrôle en jeu par le propriétaire.
