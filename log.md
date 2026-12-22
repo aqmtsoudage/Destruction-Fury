@@ -3064,3 +3064,41 @@ Claude Code · `feat/classics-escort-rs-cosworth` · base `85fd4b9` · web et Go
 - **Limites.** Aucune mesure sur appareil réel, rendu logiciel seulement. Pas de son de turbo propre. Exceptions du recouvrement : voir l'entrée précédente.
 - **Cinquième fusion de `main`** ([c024105](https://github.com/aqmtsoudage/Destruction-Fury/commit/c024105), voitures en lots sur le Web) : conflit dans ce journal seulement, les deux côtés gardés. `ec` sous les nouvelles limites : 40 173 et 104 990 triangles, 18 matières, 52 objets. `lots_web.js` : `ec` en Standard, xHigh et High Fury, `rc ht tw rv` en Standard, 63 états sans écart. Rejoués sur le code fusionné : couleur des pièces partagées (cinq modèles, 0 fautif), parcours complet Low Nawak (95 km/h) et xHigh Fury (88 km/h), 0 erreur. Le coût du rendu ci-dessus a été mesuré avant les lots.
 - **Prochaine action.** Aucune prévue. Fusion de la PR 127 dans `main` demandée par le propriétaire si tout est bon.
+
+## 22 décembre 2026 — Galet (cp) · Caisse, faces avant et arrière refaites sur plan coté, faux logo, contrôle en jeu des tôles et vitres
+
+Claude Code · `claude/determined-hopper-6macy4` · base [4b31d8c](https://github.com/aqmtsoudage/Destruction-Fury/commit/4b31d8c) · suite de la [PR 87](https://github.com/aqmtsoudage/Destruction-Fury/pull/87) (`cp`), même méthode que l'entrée « Rapace (x3) » · Web et Godot
+
+- **Demande du propriétaire.** Reprendre la face arrière (les deux feux difformes) et la face avant (formes, emplacements, bosses), contrôler les profils et l'IoU, remplacer l'emblème par un faux logo, puis vérifier en jeu que tôles et vitres n'ont pas le défaut du Cayenne.
+- **Avant.** Caisse lofée par stations et pièces posées dessus : bosses au capot, aux ailes et au bouclier, feux et phares plissés. Emblème à quatre anneaux trop proche d'une vraie marque. En jeu, `cp` absent de `FLUSH` : panneaux redécoupés 12 mm au-dessus de la caisse, comme sur le Cayenne.
+- **Sources.** Plan https://www.dimensions.com/element/audi-tt-2009 ; cotes constructeur 4 178 × 1 842 × 1 352 mm, empattement 2 468 mm ; photos du web pour les détails. Ni plan ni photo dans le dépôt.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** (aucun autre véhicule modifié : seuls `PLCC['cp']`, `cp_x` et la fiche `cp` de `SPEC0` changent parmi l'existant) :
+  - `EV_CP`, `CP_SM`, `CP_EVEN`, `CP_FF`, `CP_FR`, `CP_BAS`, `cp_bas`, `cp_bosse`, `CpSkin` (dérivée d'`EvSkin`) : la caisse est une seule surface lisse tirée de courbes réglées sur les quatre vues du plan.
+  - `CP_C`, `CP_AR`, `hullfix_cp`, `cp_creux` : phares, feux, calandre, prises d'air, fentes, creux de plaque, niches d'échappement, poignées, vitres et entourages découpés dans la tôle le long de leur contour.
+  - `cp_x`, `cp_barres`, `cp_nid`, `cp_plaque` : phares à deux modules, feux à deux optiques, bandeau et recul, calandre quadrillée à jonc clair, nid d'abeille, antibrouillards, troisième feu, diffuseur, deux sorties, rétroviseurs, trappe à carburant.
+  - `cp_galet` : emblème inventé, un galet ovale et trois ricochets, sur la calandre et le hayon. Remplace `cp_rings` (quatre anneaux, supprimé). Aucune marque réelle.
+  - `cp_dessous` : dessous et parois noires cachées allégés, sans toucher à la silhouette. Une première version, plus forte, faisait perdre .0025 d'IoU de face : écartée.
+  - Retirés : `cp_chain`, `cp_mirror`, et 50 courbes de `PLCC['cp']` que plus rien ne lit.
+- **[docs/index.html](docs/index.html)**, **[car_damage.gd](scripts/vehicle/car_damage.gd)**, **[car_extras.gd](scripts/vehicle/car_extras.gd)** : `cp` ajouté à `FLUSH` (panneaux au ras de la caisse) et à `UBUP` / `UB_UP` (.2 : le châssis commun dépassait sous le bouclier avant ; affichage seulement). Cotes, masse, moteur, transmission, adhérence, points de vie inchangés.
+- **Paquets `cp`** std et xHigh, deux .glb et bloc `cp` de `vehicles_meta.gd` régénérés. Triangles : Standard 43 634 → 49 800, xHigh 145 530 → 120 295 ; 54 objets, 24 matières (limites du guide respectées). `WHEELCLASH` 0 dans les deux qualités.
+- **IoU des silhouettes** (ORTHO 400 px/m, Standard) :
+
+  | | profil | face | arrière | dessus |
+  |---|---|---|---|---|
+  | avant | .9885 | .9803 | .9704 | .9953 |
+  | après | .9919 | .9841 | .9745 | .9954 |
+
+- **Lignes du plan** (800 px/m, 51 tracés, écart en mm). Standard : médiane 1,25, moyenne 2,42, 92,7 % sous 10 mm ; moyenne par pièce 3,13, 35 pièces sur 51 à 3 mm ou moins. xHigh : 1,25 / 2,40 / 92,7 %, moyenne par pièce 3,09. Avant : moyenne par pièce 4,05. Mesuré juste avant deux retouches sans effet sur les tracés (liseré du creux de plaque en couleur de caisse, 1 % de triangles en moins en Standard) ; l'IoU, lui, est celui des fichiers livrés.
+- **Contrôle en jeu, web** (Chromium, OpenGL logiciel, Stade, base `4b31d8c`).
+  - Fichiers livrés : avant, arrière, plaque, phare, feu, vitres et choc arrière en Standard ; avant, arrière, plaque et vitres en xHigh. Bas des vitres nets, optiques entières, joints continus, 0 erreur de page.
+  - Versions précédentes de la journée, même caisse avant allègement ou avant la retouche du liseré : flanc, calandre, chocs avant et latéral en Standard ; phare, feu, calandre et choc avant en xHigh. Panneaux pliés et détachés, vitres brisées, pas de tôle devant les vitres.
+- **Contrôle en jeu, Godot** (4.7, Compatibility, OpenGL logiciel, copie de travail aux textures de décor réduites à 512 px).
+  - Fichiers livrés : avant, arrière et vitres en Standard, 0 `SCRIPT ERROR`.
+  - Versions précédentes de la journée : phare, feu, chocs avant, arrière et latéral en Standard ; avant, arrière et feu en xHigh. Sans défaut.
+- **Autres tests.** `tools/test_dfv_packages.py` 38 + 38 validés, `tools/test_web_vehicle_packages.js` 4 cas OK, `node --check` de la page OK. `tools/regression/lots_web.js` sur `cp` : 9 états sans écart en Standard et 9 en xHigh, rejoué avant la retouche du liseré.
+- **Fiches du menu** refaites : `docs/fiches/cp{,_v}.webp` par `tools/blender/fiches.py`, `assets/ui/fiches/cp{,_v}.res` par `tools/gen_fiches.gd` ; planche regardée, menu non ouvert.
+- **Seuils manqués.** IoU de face .9841 et arrière .9745 (objectif .985) : le plan se contredit entre ses vues (pneus avant plus larges de face que de dos, rétroviseurs à 1,013 m ou ,989, épaule à ,912 de dessus et ,895 de face). Contour des feux vu de dos environ 7 mm trop petit : le tracé de dos ne s'accorde ni au profil ni au dessus, qui sont suivis. Joint pare-chocs / aile avant à 10 mm de face, juste de profil. Rétroviseur de profil à 10 mm.
+- **Limites.**
+  - Dans Godot, `cp` garde la jante commune : déjà le cas avant.
+  - FPS, mémoire, appareil réel, rendu Godot Mobile et qualité Low non vérifiés. Chocs en xHigh dans Godot non regardés.
+- **Prochaine action.** Contrôle en jeu par le propriétaire, puis PR sur sa demande.
