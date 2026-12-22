@@ -29,6 +29,7 @@ pose : pose des peintures et décorations sur toutes les carrosseries (fit_q<q>_
     mosaïques pose_<moteur>_q<q>_<vue>.png.
 palette : mêmes couleurs, noms, finitions et prix dans scripts/data/shop.gd et docs/index.html ; écart CIEDE2000
     des nouvelles couleurs entre elles et avec les anciennes, test en niveaux de gris ; clés d'achat uniques.
+    Couleur d'origine (« col ») de chaque véhicule : présente, la même des deux côtés, ni premium ni déjà gratuite.
     Sorties : palette.json, palette.md, palette.png.
 arene : planches des 7 finitions dans le Stade (vues poursuite, aérienne, avant), par rendu, qualité, niveau de reflets,
     jour et nuit, avant / après la refonte (arene_<id>_<vue>.png).
@@ -559,6 +560,15 @@ def web_palette(src):
     return body, prem, fins, int(pp.group(1)) if pp else None
 
 
+def origines(src, web):
+    """Couleur d'origine (« col ») de chaque véhicule : TYPES du web ou REAL de Godot."""
+    if web:
+        src = src[src.index("const TYPES="):src.index("const VNAME=")]
+    lignes = re.findall(r'^ ?([a-z][a-z0-9]):(\{"?name.*)$' if web else r'^\t"([a-z][a-z0-9])": (\{"name.*)$', src, re.M)
+    cols = {k: re.search(r'\bcol"?: ?0x([0-9a-f]{6})', v) for k, v in lignes}
+    return {k: int(m.group(1), 16) if m else None for k, m in cols.items()}
+
+
 def lab(v):
     c = lin(np.array([(v >> 16) & 255, (v >> 8) & 255, v & 255], dtype=np.float64) / 255.0)
     M = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]])
@@ -622,6 +632,13 @@ def palette(a):
             errs.append(f"finition {i} : métal/rugosité/vernis Godot {gf[:4]} et web {wf[:4]} diffèrent")
     if g_price != 150 or w_price != 150 or o_price != g_price:
         errs.append(f"prix premium : Godot {g_price}, web {w_price}, avant {o_price}")
+    g_col, w_col = origines((ROOT / "scripts/data/vehicle_types.gd").read_text(), False), origines(wsrc, True)
+    prises = {c for b in g_body.values() for c in b} | {p[0] for v in g_prem.values() for p in v}
+    for k in sorted(set(g_col) | set(w_col)):
+        if g_col.get(k) is None or g_col.get(k) != w_col.get(k):
+            errs.append(f"couleur d'origine {k} : Godot {g_col.get(k)} et web {w_col.get(k)} (absente ou différente)")
+        elif g_col[k] in prises:
+            errs.append(f"couleur d'origine {k} : #{g_col[k]:06x} déjà gratuite ou premium")
     # 2. Ajouts, écarts entre couleurs (CIEDE2000) et en niveaux de gris (L*).
     for md in ("classic", "fury", "nawak"):
         new = [c for c in g_body[md] if c not in o_body.get(md, [])]
@@ -655,7 +672,7 @@ def palette(a):
         names = [p[1] for p in gp[md]]
         if len(set(names)) != len(names):
             errs.append(f"{md} : noms premium en double")
-    json.dump({"resume": rep, "erreurs": errs}, open(out / "palette.json", "w"), indent=1, ensure_ascii=False)
+    json.dump({"resume": rep, "origines": {k: f"#{v:06x}" for k, v in g_col.items() if v is not None}, "erreurs": errs}, open(out / "palette.json", "w"), indent=1, ensure_ascii=False)
     md_ = ["# Palette (Godot et web)", "", f"Référence d'avant : {a.base}. Prix premium : Godot {g_price} ★, web {w_price} ★.", "",
            "Écart CIEDE2000 de chaque ajout avec la peinture la plus proche du mode : au moins 12 à finition égale, 4 si la finition diffère.", "",
            "| mode | gratuites (avant → après) | premium (avant → après) | finitions premium | ΔE00 min à finition égale | ΔE00 min, finition différente | ΔL* min |", "|---|---|---|---|---|---|---|"]
