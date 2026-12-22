@@ -1025,3 +1025,25 @@ Claude Code · `claude/cool-thompson-lqhhqv` · base `ca73f7e`, fusion de `main`
 - **Écarts restants.** Rétroviseurs un peu larges et hauts de face, nez environ 1 cm en retrait, joint de porte arrière anguleux, lames au lieu d'une grille perforée sous la plaque, pas d'emblème au centre des quatre roues. Le jeu affiche « Défendeur 011 » (`VNAME` / `NAMES`) alors que le lettrage porte le surnom Baroudeur. Silhouette de carte non régénérée.
 - **Limites.** Godot non lancé : `.glb` contrôlés par rendu Blender et en structure. Aucune capture en jeu, à la demande du propriétaire. FPS non mesurés malgré la hausse des triangles Standard.
 - **Prochaine action.** Contrôle en jeu par le propriétaire.
+
+## 22 décembre 2026 — Duchesse (rr) · Contrôle en jeu de la carrosserie et des vitres, pièces invisibles corrigées
+
+Claude Code · `claude/nice-goldberg-55kdao` · base `e5d7570` · web et Godot, générateur Blender
+
+- **Demande.** Vérifier en jeu que la Duchesse n'a pas le défaut vu sur le Cayenne (`cy`) : tôle en dents de scie sur les vitres et les phares. Suite de l'entrée « Caisse refaite en surface lisse », livrée sans contrôle en jeu.
+- **Constat.** Défaut reproduit sur `cy` dans les deux versions, absent de `rr`. Autres défauts trouvés sur `rr` :
+  - faces tournées vers l'intérieur, invisibles en jeu (une seule face affichée) mais pas sous Blender : cadres de calandre, ouïes, lettrage, filets, parois de passages de roue ;
+  - lettres du capot, poignées et lave-phares recouverts : le jeu double le capot, les ailes et les portes d'une peau gonflée de 12 mm ;
+  - tube d'échappement générique du dessous de caisse qui dépassait sous le bouclier arrière ;
+  - reflet en dents de scie sur l'épaule en Standard, petite tache noire dans un feu arrière en xHigh.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `rr_pat`, `rr_lin` : sens des faces corrigé. `rr_body` : paroi des passages de roue et points bas de l'arche corrigés, trois rangs de points parallèles à la ligne de ceinture.
+  - `RR_PO` (9,8 mm) : saillie des pièces posées sur le capot, les ailes et les portes (`rr_logos`, `rr_x`). Feux arrière 3,2 → 5,5 mm. Trappe 0,4 → 1,4 mm.
+  - Copies en double de `rr_pat`, `rr_lin`, `rr_cover`, `rr_bump`, `rr_logos` et `RR_*` retirées (787 lignes, laissées par un script de travail dès `be30e68`). Définitions finales identiques, export identique hors casque du pilote.
+- **Dessous de caisse.** Nouvelle clé facultative `pot` : retrait de la sortie du tube depuis l'arrière, 0,04 m par défaut (autres véhicules inchangés), 0,95 m pour `rr`. `underbody` et `TYPES` dans [docs/index.html](docs/index.html), `_build_underbody` dans [scripts/vehicle/car_extras.gd](scripts/vehicle/car_extras.gd), [scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd). Aspect seulement.
+- **Données.** `docs/veh/{std,xq}/rr.dfv.gz`, `assets/vehicles/rr.glb`, `assets/vehicles/xq/rr.glb`. `vehicles_meta.gd` inchangé.
+- **Triangles.** Standard 39 004 → 39 636, xHigh 83 806 → 84 354. 69 groupes.
+- **Tests.** Web, Chromium headless : garage du Stade en Standard, banc isolé en xHigh, aucune erreur de page. Godot 4.7.1, rendu Mobile logiciel (llvmpipe) : Standard et xHigh, 0 `SCRIPT ERROR`. Surface visible tournée vers l'intérieur : 1,6 % au plus par groupe (plancher). `WHEELCLASH rr 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` : 4 cas OK.
+- **Dégâts.** Trois chocs simulés en Web Standard : lettrage, feux et vitres restent en place. Deux lames noires apparaissent de part et d'autre de la face avant, à l'identique sur `rd` : comportement commun, cause non cherchée. Sous Godot, chocs exagérés hors partie, avec 9 `SCRIPT ERROR` (`Fx.inst` absent du banc) : non concluant.
+- **Correction de l'entrée précédente.** La jante 23 pouces de `rim_rr` ne sert qu'aux rendus Blender ; le jeu affiche ses propres jantes.
+- **Limites.** Aucune partie jouée, aucun appareil réel, FPS non mesurés. IoU des silhouettes non remesuré (silhouette non modifiée). `cy` non corrigé, hors demande.

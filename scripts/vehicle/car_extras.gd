@@ -103,7 +103,8 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 	var e0 := a - 0.45
 	var e1 := m0 + 0.28
 	var t0 := m0 - 0.28
-	var t1 := -L * 0.5 + 0.04
+	# pot : retrait (m) du bout de tube, pour un modèle dont l'échappement est caché (rr)
+	var t1 := -L * 0.5 + float(t.get("pot", 0.04))
 	cyl_z.call(0.035, e0 - e1, ex, yb - 0.08, (e0 + e1) * 0.5, ST, 6)
 	cyl_z.call(0.12, 0.56, ex, yb - 0.1, m0, RU, 12)
 	if t0 > t1:
