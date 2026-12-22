@@ -6,7 +6,8 @@ extends Camera3D
 ## Voiture HS ou fin du match : la caméra tourne lentement autour d'elle.
 ## Tour au doigt (TouchControls) : un doigt qui glisse hors des commandes fait tourner la caméra à 360° autour
 ## de la voiture (lacet) et la monte ou la baisse (élévation) ; elle reste là où on la laisse tant que la voiture
-## ne roule pas, puis revient derrière elle. Depuis le cockpit, elle sort en poursuite le temps du tour.
+## ne roule pas, puis revient derrière elle. En vue cockpit, le même doigt tourne la tête du pilote à gauche et à
+## droite (LOOK_MAX au plus) ; le regard revient vers l'avant dans les mêmes conditions.
 ## Secousses : chocs (shake_hit, appelé par car.gd et main.gd), roulage sur les jantes, Nawak.
 
 const NAMES := ["Poursuite", "Proche", "Aérienne", "Cockpit"]
@@ -14,6 +15,7 @@ const ORBIT_YAW := TAU           # lacet (rad) d'un glissement sur toute la larg
 const ORBIT_PITCH := 2.0         # élévation (rad) d'un glissement sur toute la hauteur
 const EL_MIN := -0.1             # élévation de la caméra au-dessus du point visé (rad) : au ras du sol...
 const EL_MAX := 1.45             # ... et presque à la verticale
+const LOOK_MAX := 1.4            # vue cockpit : tête tournée de 80° au plus de chaque côté (au-delà, la roue arrière est à nu)
 
 ## Caméra du match en cours (pour les secousses déclenchées par les voitures).
 static var inst: CarCamera
@@ -66,6 +68,9 @@ static func shake_hit(a: Car, b: Car, s: float) -> void:
 
 func next_mode() -> void:
 	mode = (mode + 1) % 4
+	if mode == 3 or mode == 0:     # entrée ou sortie du cockpit : regard et tour repartent de zéro
+		_ob = Vector2.ZERO
+		_ob_prev = Vector2.ZERO
 	if not Main.no_save:
 		SaveGame.set_pref("cam", mode)
 	if target:
@@ -92,8 +97,11 @@ func set_target(c: Car) -> void:
 
 ## Le doigt (déplacement frac, en part de l'écran : 1 = toute la largeur ou toute la hauteur) fait tourner la caméra
 ## autour de la voiture : glisser vers la droite amène la caméra du côté gauche de la voiture, vers le bas la monte
-## (comme si le doigt tenait la voiture).
+## (comme si le doigt tenait la voiture). Cockpit : la tête tourne du côté où va le doigt, sans lever ni baisser.
 func orbit_drag(frac: Vector2) -> void:
+	if _ck_on:
+		_ob = Vector2(clampf(_ob.x - frac.x * ORBIT_YAW, -LOOK_MAX, LOOK_MAX), 0.0)
+		return
 	_ob.x = wrapf(_ob.x - frac.x * ORBIT_YAW, -PI, PI)
 	_ob.y = clampf(_ob.y + frac.y * ORBIT_PITCH, EL_MIN - _el0, EL_MAX - _el0)
 
@@ -154,7 +162,7 @@ func _process(dt: float) -> void:
 	var H: float = t["H"]
 	_rims_shake()
 
-	# Doigt levé : le tour revient derrière la voiture dès qu'elle roule (ou que le joueur accélère).
+	# Doigt levé : le tour revient derrière la voiture (le regard vers l'avant) dès qu'elle roule ou que le joueur accélère.
 	if not _ob_down and _ob != Vector2.ZERO:
 		var sp := Vector2(target.linear_velocity.x, target.linear_velocity.z).length()
 		if sp > 3.0 or (target.is_player and target.in_thr > 0.3):
@@ -162,8 +170,8 @@ func _process(dt: float) -> void:
 			if _ob.length() < 0.004:
 				_ob = Vector2.ZERO
 
-	# Cockpit : voiture vivante seulement, et pas pendant un tour au doigt. Tête du pilote dans l'habitacle (car_cockpit.gd).
-	var ck := mode == 3 and target.alive and not ended and _ob.length() < 0.03
+	# Cockpit : voiture vivante seulement. Tête du pilote dans l'habitacle (car_cockpit.gd).
+	var ck := mode == 3 and target.alive and not ended
 	if ck != _ck_on:
 		_ck_on = ck
 		target.set_interior_visible(ck)
@@ -178,7 +186,7 @@ func _process(dt: float) -> void:
 		_ready_once = true
 		return
 
-	var vm := 0 if mode == 3 else mode     # cockpit quitté par un tour au doigt : on tourne en poursuite
+	var vm := 0 if mode == 3 else mode     # cockpit d'une voiture HS ou match fini : vue de poursuite
 	fov = (84.0 if portrait else 72.0) if vm == 2 else (74.0 if portrait else 60.0)
 	var c := tb.origin
 	var tp: Vector3
@@ -243,12 +251,18 @@ func _process(dt: float) -> void:
 	if arena and _ob != Vector2.ZERO:
 		# Garde-fous du tour : ni sous le sol, ni loin hors de l'arène, même quand le doigt va plus vite que le lissage.
 		_pos.y = maxf(_pos.y, arena.height_at(_pos.x, _pos.z) + 0.5)
-		var sq := arena.psdf(_pos.x, _pos.z)
 		var lq := 4.0 if arena.blocks.is_empty() else -1.5
-		if sq > lq:
-			var nq := arena.psdf_normal(_pos.x, _pos.z)
-			_pos.x -= nq.x * (sq - lq)
-			_pos.z -= nq.y * (sq - lq)
+		for i in 2:     # deux fois : un coin de rue a deux façades
+			var sq := arena.psdf(_pos.x, _pos.z)
+			if sq > lq:
+				var nq := arena.psdf_normal(_pos.x, _pos.z)
+				_pos.x -= nq.x * (sq - lq)
+				_pos.z -= nq.y * (sq - lq)
+		# Voiture contre un mur : la caméra passe au-dessus d'elle, jamais dedans.
+		var dh := Vector2(_pos.x - c.x, _pos.z - c.z).length()
+		var dm := L * 0.5 + 1.2
+		if dh < dm:
+			_pos.y = maxf(_pos.y, c.y + 0.9 + sqrt(dm * dm - dh * dh))
 	var sk := shake
 	global_position = _pos + Vector3(randf_range(-sk, sk), randf_range(-sk, sk) * 0.6, randf_range(-sk, sk))
 	shake *= exp(-dt * 7.0)
@@ -275,7 +289,8 @@ func _rims_shake() -> void:
 ## Vue cockpit : l'œil du pilote suit la caisse suspendue (tangage, roulis, rebonds de
 ## Car._body_vis). Pour le confort, la tête garde l'horizon à moitié droit (70 % du roulis et
 ## 30 % du tangage compensés) ; elle part doucement à l'opposé des accélérations (ressort amorti,
-## 6 cm au plus), sursaute aux chocs (shake) et regarde un peu vers l'intérieur des virages.
+## 6 cm au plus), sursaute aux chocs (shake), regarde un peu vers l'intérieur des virages et tourne à gauche ou à
+## droite avec le doigt (_ob.x).
 func _cockpit(dt: float, tb: Transform3D, portrait: bool) -> void:
 	fov = 88.0 if portrait else 68.0
 	var mt := tb * target.model.transform if target.model else tb
@@ -305,7 +320,7 @@ func _cockpit(dt: float, tb: Transform3D, portrait: bool) -> void:
 		if flat.length() > 0.2:
 			fw = fw.lerp(flat.normalized(), 0.3).normalized()
 		up = up.lerp(Vector3.UP, 0.7).normalized()
-	fw = fw.rotated(up, _yaw)
+	fw = fw.rotated(up, _yaw + _ob.x)
 	var look := eye + fw * 12.0 - up * 0.3
 	global_position = eye
 	look_at(look, up)
