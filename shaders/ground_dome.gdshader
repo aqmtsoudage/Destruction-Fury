@@ -14,6 +14,7 @@
 //   creux vers les projecteurs (sh_steps pas vers key_dir), reflets de grains en High et xHigh.
 shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 uniform sampler2D ground_col : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D ground_bump : filter_linear_mipmap, repeat_disable;   // carte lisse (4 px/m) : pas de filtrage anisotrope
@@ -182,7 +183,8 @@ void fragment() {
 	c *= 1.0 + 0.1 * clamp(length(gd) * 2.0, 0.0, 1.0) * (1.0 - wet) + 0.12 * berm;
 	c *= 1.0 - (rut_steps > 0 ? 0.18 : 0.34) * smoothstep(0.0, 0.1, dm);
 	c *= 1.0 - 0.7 * sh;
-	ALBEDO = c;
+	c *= vec3(0.74, 0.65, 0.5);        // blond du sable, même teinte que domeGround dans docs/index.html
+	ALBEDO = df_out(c);
 
 	float rf = rt.r;
 	rf = mix(rf, max(g_pr, 0.5), g_pf * 0.6);

@@ -417,6 +417,10 @@ class Hull:
             F2.append(tuple(h));M2.append(mm)
         o=mesh_from('body',V2,F2,mats,M2)
         bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
+        # caisse ouverte (bas, passages de roue) : recalc_face_normals peut tout tourner vers l'intérieur (cas de mv) ; le jeu peint
+        # les faces arrière en intérieur sombre, d'où une caisse noire. Orientation imposée vers l'extérieur (flux sortant positif).
+        cb=sum((v.co for v in bm.verts),Vector())/max(1,len(bm.verts))
+        if sum((f.calc_center_median()-cb).dot(f.normal)*f.calc_area() for f in bm.faces)<0:bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
         if s.S.get('ttz') is not None and len(mats)>3:      # caisse deux tons : coupe nette à z=ttz, peinture au-dessus (pavillon, vitrage) dans le matériau 3
             tz_=s.S['ttz'];bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(0,0,tz_),plane_no=(0,0,1))
             for f in bm.faces:

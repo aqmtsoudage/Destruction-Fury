@@ -2,6 +2,7 @@
 // (mais_decor.gd). Couleur d'instance, deux faces éclairées pareil, ombre du front.
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 #include "res://shaders/inc/front.gdshaderinc"
 
@@ -13,7 +14,7 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = v_c;
+	ALBEDO = df_out(v_c);
 	ROUGHNESS = 1.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 }

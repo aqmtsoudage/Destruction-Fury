@@ -12,10 +12,11 @@ uniform float env_k = 0.0;
 const float ENV_GAIN = 4.0;
 
 // Couleur linéaire de l'environnement dans la direction réfléchie par la normale n (espace vue) ;
-// bias flou le reflet (rugosité, de 0 à 5 niveaux de mipmap).
+// bias flou le reflet (rugosité, de 0 à 5 niveaux de mipmap). Niveau imposé (textureLod) : la pente du
+// reflet à l'angle rasant faisait choisir au GPU des niveaux trop petits, d'où un semis de points clairs.
 vec3 car_env(vec3 n, vec3 view, mat4 inv_view, float bias) {
 	vec3 r = reflect(-normalize(view), n);
-	vec3 c = texture(env_cube, (inv_view * vec4(r, 0.0)).xyz, bias).rgb;
+	vec3 c = textureLod(env_cube, (inv_view * vec4(r, 0.0)).xyz, bias).rgb;
 	// sRGB -> linéaire (approximation polynomiale)
 	return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
 }

@@ -21,6 +21,9 @@
 // 4 deux tons, 5 damier ; couleurs liv_c2 et liv_c3), numéro sur les portières (num, lu dans
 // l'image des chiffres digits) et skin dessiné sur les flancs (skin_tex, voir livery_art.gd).
 // tint (par instance, linéaire, a = 1) remplace la couleur : caisson beige des camions.
+// Finitions (Shop.FINISHES, posées par Livery.finish) : métal, rugosité, vernis et sa rugosité,
+// paillettes (flake, HQ), second ton à l'angle rasant (fin_shift, tone2, HQ : nacre, candy, caméléon),
+// faux reflets (env_fin). Le caisson garde la finition Vernie (Patinée en Fury) : cargo_fin.
 shader_type spatial;
 render_mode cull_disabled;
 
@@ -38,6 +41,12 @@ uniform float paint_metallic = 0.35;
 uniform float paint_roughness = 0.38;
 uniform float expo = 1.0;                    // exposition de la peinture : sous 1, le capot ne vire plus au crème sous le soleil
 uniform float clearcoat_amount = 0.85;
+uniform float coat_rough = 0.12;                // rugosité du vernis
+uniform float flake = 0.14;                     // paillettes (HQ) : force du bruit de normale
+uniform vec2 fin_shift = vec2(0.0, 1.0);        // second ton (HQ) : quantité, exposant de l'angle rasant
+uniform vec3 tone2 : source_color = vec3(0.0);
+uniform vec2 env_fin = vec2(1.0, 0.38);         // faux reflets : force du reflet du vernis, rugosité du flou
+uniform vec4 cargo_fin = vec4(0.35, 0.38, 0.85, 0.14); // caisson : métal, rugosité, vernis, paillettes
 uniform float burn = 0.0;
 uniform float glow = 0.0;
 uniform float rust_amount = 0.0;
@@ -198,7 +207,8 @@ float digit(int d, vec2 q) {
 	return texture(digits, vec2((float(d) + q.x) / 10.0, 1.0 - q.y)).a;
 }
 
-vec3 livery(vec3 c) {
+// rr : plaques de rouille du mode Fury (mates, sans vernis ni reflet).
+vec3 livery(vec3 c, inout float rr) {
 	float ax = abs(lpos.x);
 	float y = lpos.y;
 	float z = lpos.z;
@@ -231,10 +241,20 @@ vec3 livery(vec3 c) {
 		m1 = inb * ck;
 		m2 = inb * (1.0 - ck);
 	}
+	if (liv_t >= 3 && liv_t <= 5) {
+		// Bandes définies par la hauteur (bande latérale, liseré du deux tons, damier) : effacées sur les faces presque
+		// horizontales (dessus d'un caisson, d'un pare-chocs), où la projection les étirerait sur toute la face.
+		float fy = 1.0 - smoothstep(0.9, 0.97, abs(normalize(lnrm).y));
+		m2 *= fy;
+		if (liv_t != 4) {
+			m1 *= fy;
+		}
+	}
 	if (rust_amount > 0.5) {
 		// Fury : plaques de rouille, tôle inégale, coulures, puis peinture de guerre.
 		float nn = vnoise(lpos * 2.2) * 0.55 + vnoise(lpos * 5.3 + 3.1) * 0.3 + vnoise(lpos * 13.0) * 0.15;
 		float r = smoothstep(0.57, 0.72, nn);
+		rr = r;
 		vec3 rc = mix(vec3(0.2, 0.09, 0.04), vec3(0.4, 0.19, 0.08), vnoise(lpos * 8.0 + 7.0));
 		c = mix(c, rc, r * 0.85);
 		c *= 0.82 + 0.18 * vnoise(lpos * 3.7 + 9.0);
@@ -261,8 +281,12 @@ vec3 livery(vec3 c) {
 		}
 	}
 	if (num > 0) {
-		// Rond crème et numéro noir sur chaque portière.
-		float sd = step(hw * 0.84, ax) * step(y, yh - 0.015) * step(yl + 0.04, y);
+		// Rond crème et numéro noir sur chaque portière : tôle au bord de la largeur de caisse, ou face tournée vers son
+		// côté (portière d'une cabine plus étroite que la caisse, comme la dépanneuse tw, que le seul critère de largeur
+		// privait de numéro).
+		vec3 nn = normalize(lnrm);
+		float side = max(step(hw * 0.84, ax), step(0.7, abs(nn.x)) * step(0.0, lpos.x * nn.x) * step(hw * 0.5, ax));
+		float sd = side * step(y, yh - 0.015) * step(yl + 0.04, y);
 		vec2 p = vec2((lpos.x > 0.0 ? -1.0 : 1.0) * (z - door.x), y - door.y) / door.z;
 		float r = length(p);
 		if (sd > 0.5 && r < 1.0) {
@@ -290,7 +314,22 @@ void fragment() {
 	}
 	float dmg = clamp(v_dmg, 0.0, 1.5);
 	float occ = clamp((1.0 - COLOR.r) / 0.6, 0.0, 1.0);
-	vec3 pc = livery(tint.a > 0.5 ? tint.rgb : paint_color);
+	bool cargo = tint.a > 0.5;
+	vec3 base = cargo ? tint.rgb : paint_color;
+	if (hq && !cargo && fin_shift.x > 0.0) {
+		// Second ton de la finition à l'angle rasant : nacre, caméléon, fond profond du candy.
+		float nv = clamp(abs(dot(normalize(NORMAL), VIEW)), 0.0, 1.0);
+		base = mix(base, tone2, fin_shift.x * pow(1.0 - nv, fin_shift.y));
+	}
+	float g_rust = 0.0;
+	// Livrée (bandes, deux tons, numéro, skin) sur l'extérieur seulement : l'envers de la tôle garde la couleur de base,
+	// comme le web (sinon la bande se voyait sur l'intérieur de la caisse à travers la lunette de p9).
+	vec3 pc = FRONT_FACING ? livery(base, g_rust) : base;
+	float p_met = cargo ? cargo_fin.x : paint_metallic;
+	float p_rgh = cargo ? cargo_fin.y : paint_roughness;
+	float p_cc = cargo ? min(cargo_fin.z, clearcoat_amount) : clearcoat_amount;
+	float p_fl = cargo ? cargo_fin.w : flake;
+	vec2 p_env = cargo ? vec2(1.0, cargo_fin.y) : env_fin;
 	float yl = liv_l2.y;
 	float yh = liv_l2.z;
 	vec3 w = abs(lnrm);
@@ -356,18 +395,25 @@ void fragment() {
 	pc = mix(pc, vec3(0.012, 0.011, 0.01), so * 0.92);
 	// Tôle sous un panneau : nue et sombre (vue dans les jeux, puis quand le panneau est tombé).
 	pc = mix(pc, vec3(0.07, 0.066, 0.06), v_cov);
-	float rgh = paint_roughness + dirt * 0.1;
+	float rgh = p_rgh + dirt * 0.1;
 	rgh = mix(rgh, 0.55, scr * 0.6) + M.b * 0.08 * dmg;
 	rgh = mix(rgh, 0.62, chp);
 	rgh = mix(rgh, 0.28 + 0.25 * M.b, bare);
 	rgh = mix(rgh, 0.88, max(rr, so));
-	float met = mix(paint_metallic, 0.0, chp);
+	float met = mix(p_met, 0.0, chp);
 	met = mix(met, 0.45, bare * (1.0 - rr));   // peu métallique : sans reflets (Compatibility), le métal nu virerait au noir
 	rgh = mix(rgh, 0.95, gd);
 	met = mix(met, 0.0, max(gd, so));
 	rgh = mix(rgh, 0.8, v_cov);
 	met *= 1.0 - v_cov;
-	float cc = clearcoat_amount * (1.0 - gd) * (1.0 - max(scr, chp)) * (1.0 - so) * (1.0 - v_cov) * (1.0 - clamp(v_crs * 0.4, 0.0, 0.5));
+	// Rouille du mode Fury : mate et sans vernis, quelle que soit la finition (Patinée inchangée).
+	rgh = mix(rgh, max(rgh, 0.7), g_rust);
+	met = mix(met, min(met, 0.3), g_rust);
+	// Épave brûlée : ni vernis, ni métal, ni reflet net (le web fait de même).
+	rgh = mix(rgh, 0.9, burn);
+	met *= 1.0 - burn;
+	vec3 n_cc = NORMAL;      // normale du vernis (sans les paillettes, qui sont dessous) : faux reflets
+	float cc = p_cc * (1.0 - g_rust) * (1.0 - burn) * (1.0 - gd) * (1.0 - max(scr, chp)) * (1.0 - so) * (1.0 - v_cov) * (1.0 - clamp(v_crs * 0.4, 0.0, 0.5));
 	if (!FRONT_FACING) {
 		// Envers de la tôle (panneaux qui pendent) : sombre et mat, un peu de la couleur de la caisse.
 		pc = mix(pc * 0.4, vec3(0.11, 0.105, 0.1), 0.5) * (1.0 + 0.3 * M.b);
@@ -390,13 +436,14 @@ void fragment() {
 			vec3 gr = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
 			NORMAL = normalize(abs(det) * NORMAL - gr * 0.6);
 		}
+		n_cc = NORMAL;
 		if (hq) {
 			// Paillettes du vernis : normale un peu bruitée par cellules de 4 mm.
 			// (Atténuées quand une cellule devient plus petite qu'un pixel, faute d'anticrénelage.)
 			vec3 fc = floor(lpos * 240.0);
 			vec3 fl = vec3(hash3(fc), hash3(fc + 7.1), hash3(fc + 3.7)) - 0.5;
 			float fa = clamp(1.6 - length(fwidth(lpos * 240.0)), 0.0, 1.0);
-			NORMAL = normalize(NORMAL + fl * 0.14 * fa * (1.0 - gd) * (1.0 - max(scr, chp)));
+			NORMAL = normalize(NORMAL + fl * p_fl * fa * (1.0 - gd) * (1.0 - max(scr, chp)) * (1.0 - burn));
 		}
 	}
 	// Ombre en bas de caisse et dans les passages de roue (carAO), occlusion du modèle :
@@ -421,17 +468,21 @@ void fragment() {
 	METALLIC = met;
 	ROUGHNESS = clamp(rgh, 0.0, 1.0);
 	CLEARCOAT = cc;
-	CLEARCOAT_ROUGHNESS = 0.12;
+	CLEARCOAT_ROUGHNESS = coat_rough;
 	vec3 em = vec3(0.9, 0.28, 0.05) * glow;
 	if (env_k > 0.0 && FRONT_FACING) {
 		// Faux reflets (rendu sans sonde, car_env.gdshaderinc) : le vernis reflète le ciel de plus en plus
 		// vers l'incidence rasante, le fond métallique reflète en teinte de la peinture. Ni sur la tôle
-		// rayée, écaillée, sale ou brûlée (gl), ni dans l'ombre de la caisse.
-		float gl = (1.0 - gd) * (1.0 - max(scr, chp)) * (1.0 - so) * (1.0 - v_cov) * (1.0 - burn);
+		// rayée, écaillée, sale ou brûlée (gl), ni dans l'ombre de la caisse. La finition règle la force
+		// du reflet du vernis et son flou (env_fin : net sur le vernis, flou sur la satinée, nul sur la mate) ;
+		// les dégâts le floutent comme avant (rgh - p_rgh).
+		float gl = (1.0 - gd) * (1.0 - max(scr, chp)) * (1.0 - so) * (1.0 - v_cov) * (1.0 - burn) * (1.0 - g_rust);
 		float ra = clamp(ao * (1.0 - occ * 0.85), 0.0, 1.0);
-		vec3 f = vec3(car_fresnel(NORMAL, VIEW, 0.04) * ENV_GAIN * gl)
-			+ mix(vec3(0.04), pc, met) * (1.0 - clamp(rgh, 0.0, 1.0)) * 0.6;
-		em += car_env(NORMAL, VIEW, INV_VIEW_MATRIX, clamp(rgh, 0.0, 1.0) * 3.0) * f * ra * env_k;
+		// Le vernis est lisse au-dessus des paillettes : le reflet suit sa normale (n_cc), sans scintillement.
+		// (Au plus le ciel lui-même à l'angle rasant : un vernis ne renvoie jamais plus que ce qu'il reçoit.)
+		vec3 f = (vec3(min(car_fresnel(n_cc, VIEW, 0.04) * ENV_GAIN * p_env.x, 1.0))
+			+ mix(vec3(0.04), pc, met) * (1.0 - clamp(rgh, 0.0, 1.0)) * 0.6) * gl;
+		em += car_env(n_cc, VIEW, INV_VIEW_MATRIX, clamp(rgh - p_rgh + p_env.y, 0.0, 1.0) * 3.0) * f * ra * env_k;
 	}
 	EMISSION = em;
 	if (ck_cut && dent_k > 0.5 && lpos.y > ck_belt && lpos.z < ck_front.x - max(lpos.y - ck_front.z, 0.0) * ck_front.y

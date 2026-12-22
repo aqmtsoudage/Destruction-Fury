@@ -1388,12 +1388,6 @@ func _push() -> void:
 	paint.set_shader_parameter("pnl", _pnl)
 	if car.corners:
 		car.corners.dirty()
-	# Le numéro du toit suit la tôle ; il disparaît avec un toit écrasé.
-	var num := car.model.get_node_or_null("NumeroToit") as Node3D
-	if num:
-		var n0: Vector3 = num.get_meta("p0")
-		num.position = n0 + disp_at(n0)
-		num.visible = _crush.z <= 0.08
 	# Pièces, phares et accessoires suivent la tôle.
 	for p in _parts:
 		if p["done"] or not p.has("p0"):

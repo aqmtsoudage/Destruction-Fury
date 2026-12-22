@@ -5,7 +5,7 @@ Lire pour les menus, le HUD, la charte visuelle et les choix graphiques. Pour le
 ## 4. Charte graphique
 
 **Interface (Godot `scripts/ui/ui_theme.gd`, web en tête du `<style>` de `docs/index.html`)**
-- Ton : destruction derby de campagne un samedi soir, bruyant et crasseux. Portes peintes à la bombe, numéros sur le toit, tôle larmée.
+- Ton : destruction derby de campagne un samedi soir, bruyant et crasseux. Portes peintes à la bombe, numéros sur les portières, tôle larmée.
 - Couleurs : fond brun très sombre `#0b0907` / `#17110c` / `#2a2017`, texte crème `#f3ead8`, texte secondaire `#efe0c2`, petits textes `#d6c5a3`, filets `#5c4934`, **un seul orange** `#ff6a13`. Mode Fury : rouge `#d8301c`. Mode Nawak : rose `#ff2fa8`.
 - Polices : **Anton** pour les titres et les gros chiffres, **Barlow Condensed** pour le reste ; police de pictogrammes `assets/fonts/Symbols.ttf` en secours.
 - Plaque de course : logo à l'accueil et au chargement (`UiTheme.brand_plate`, `icons/plate.webp`) ; les titres d'écran et la barre de chargement reprennent ses codes (fond noir, filet crème `#efe0bd`, vis, tirets orange ; `scripts/ui/plaque.gd`, `.plq` du web).

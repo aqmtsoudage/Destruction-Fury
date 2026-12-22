@@ -2,6 +2,7 @@
 // UV = position dans la flaque (-1 à 1). seed varie d'une flaque à l'autre.
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 instance uniform float seed = 0.0;
 
@@ -24,9 +25,9 @@ void fragment() {
 	float t = vn(p * 3.4 + seed * 2.3 + vec2(TIME * 0.05, -TIME * 0.03)) * 2.4 + e * 1.7 + ndv * 1.2;
 	vec3 ir = 0.5 + 0.5 * cos(6.2832 * (t + vec3(0.0, 0.33, 0.67)));
 	float band = smoothstep(0.3, 0.7, vn(p * 1.9 + seed + 5.0)) * smoothstep(0.97, 0.55, e);
-	ALBEDO = vec3(0.012, 0.01, 0.008);
+	ALBEDO = df_out(vec3(0.012, 0.01, 0.008));
 	ROUGHNESS = 0.05;
 	METALLIC = 0.0;
 	SPECULAR = 0.8;
-	EMISSION = ir * band * 0.05;
+	EMISSION = df_out(ir * band * 0.05);
 }
