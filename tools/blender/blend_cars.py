@@ -10886,12 +10886,29 @@ def mv_sides(K,m):
             z=1.340+.0655*t;c1=float(np.interp(z,[1.33,1.361,1.374,1.384,1.392,1.399,1.4035,1.4062],[3.133,3.137,3.152,3.169,3.188,3.213,3.236,3.262]));c2=float(np.interp(z,[1.33,1.356,1.390,1.397,1.401,1.4062],[3.326,3.313,3.335,3.330,3.318,3.274]));w=.043*(1-t)**1.9+.0045*(1-t**6)+.0008;R.append([(L/2-((c1+c2)/2-(c2-c1)/2*math.cos(2*math.pi*i/16)),w*math.sin(2*math.pi*i/16),z) for i in range(16)])
         loft_rings('ant',R,PA)
     return late
+def mv_logos(K,m):
+    """faux logos (demande du propriétaire), dessins originaux, aucune marque réelle : bison en charge sur la calandre, surnom TRIBU en relief sur le hayon"""
+    CR=M('logomv',(.78,.79,.80),.25,.34);w=.200
+    B=[(.500,-.085),(.470,.005),(.425,.060),(.462,.092),(.476,.150),(.440,.122),(.392,.112),(.345,.205),(.265,.285),(.165,.310),(.060,.272),(-.060,.205),(-.210,.160),(-.340,.165),(-.420,.130),(-.490,.172),(-.575,.168),(-.490,.140),(-.452,.085),(-.470,.010),
+       (-.500,-.060),(-.590,-.135),(-.640,-.235),(-.585,-.245),(-.535,-.165),(-.440,-.115),(-.360,-.070),(-.200,-.085),(-.040,-.115),(.060,-.130),(.160,-.200),(.250,-.290),(.300,-.265),(.250,-.190),(.232,-.125),(.300,-.150),(.345,-.235),(.385,-.165),(.450,-.150)]
+    B=[(a[0]*u+b[0]*(1-u),a[1]*u+b[1]*(1-u)) for a,b in zip(B,B[1:]+B[:1]) for u in(.80,.20)]                         # angles arrondis
+    K.fill('grillelogo',CR,[(a*w,.628+b*w) for a,b in B],'F',0.,.03,.009,dx=-.017,pair=False,bev=.0022)
+    arc=lambda cx,cy,rx,ry,a0,a1,n=7:[(cx+rx*math.cos(math.radians(a0+(a1-a0)*i/n)),cy+ry*math.sin(math.radians(a0+(a1-a0)*i/n))) for i in range(n+1)]
+    LT_={'T':[[(0,1),(.72,1)],[(.36,.95),(.36,-.1)]],'R':[[(0,-.1),(0,1),(.36,1)]+arc(.36,.76,.30,.24,90,-90)+[(.05,.52)],[(.36,.50),(.70,-.08)]],'I':[[(0,-.1),(0,1.1)]],
+         'B':[[(.38,0),(0,0),(0,1),(.36,1)]+arc(.36,.77,.27,.23,90,-90),[(.05,.54)]+arc(.38,.27,.30,.27,90,-90)],'U':[[(0,1.1),(0,.32)]+arc(.34,.32,.34,.32,180,360)+[(.68,1.1)]]}
+    W_={'T':.72,'R':.68,'I':0.,'B':.68,'U':.68};h=.040;gap=.62;x=-(sum(W_[c] for c in 'TRIBU')+4*gap)/2
+    for c in 'TRIBU':
+        for j,P in enumerate(LT_[c]):
+            P=[q for i,q in enumerate(P) if not i or math.dist(q,P[i-1])>.02]
+            K.band('badge',CR,[(-(x+a)*h*1.15,.795+b*h) for a,b in P],.0080,'R',((-1,-.002),(-1,.0036-.0005*j),(1,.0036-.0005*j),(1,-.002)),pair=False,st=.02)
+        x+=W_[c]+gap
 def mv_x(S,m):
-    """Mustang GT (S650, 2024), sans marque : pièces posées sur les courbes du plan coté et des photos de la GT, dans une caisse calculée et réellement creusée (optiques, calandre, prises d'air, feux, plaque, sorties, vitrages, roues)"""
+    """Mustang GT (S650, 2024), sans marque réelle (emblème et surnom inventés, mv_logos) : pièces posées sur les courbes du plan coté et des photos de la GT, dans une caisse calculée et réellement creusée (optiques, calandre, prises d'air, feux, plaque, sorties, vitrages, roues)"""
     m=mv_mats(m);K=MvKit(S);K.lam=.5;K.GK=m['GB'];L_=[f(K,m) for f in(mv_rear,mv_front,mv_sides)];K.carve();b=S['body'];L=S['L']
     for p in b.data.polygons:
         if p.normal.z<-.75 and p.center.z<.32:p.material_index=2                                                                                          # dessous de caisse
     for f in L_:f()
+    mv_logos(K,m)
 # MV-END
 def band_s(S,name,pts,w,mat,pr=.012,dp=.03,fwd=1,st=.012):
     """jonc en volume continu qui épouse la face avant (fwd=1) ou arrière (-1) : polyligne (y,z) de largeur w, saillie pr, ancrage dp"""

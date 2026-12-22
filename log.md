@@ -1571,3 +1571,14 @@ Claude Code · `claude/optimistic-newton-yzyqfl` · base `6c368c5`
   - Après fusion de `main` (`1c313e8`) : paquets régénérés, mêmes triangles, tests de paquets OK, 4 vues en Standard revues.
 - **Limites.** Godot absent : `FLUSH`, `xo`, `ub`, normales et cockpit **non vérifiés** dans Godot. Dégâts après choc non testés. Bas de caisse 2 cm sous le trait du plan de face, dont la garde au sol contredit celle du profil, suivi ici. Sorties d'échappement placées d'après la photo de la GT, le plan les dessine plus rapprochées. Silhouettes des cartes non régénérées.
 - **Prochaine action.** Regarder `mv` sur une machine avec Godot, dégâts compris.
+
+## 22 décembre 2026 — Tribu (mv) · Faux logos : bison sur la calandre, TRIBU sur le hayon (Godot et Web)
+
+Claude Code · `claude/optimistic-newton-yzyqfl` · base `139d16f`
+
+- **Demande du propriétaire.** Ajouter le faux logo. Avant : aucun emblème sur `mv`.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : nouvelle `mv_logos`, appelée à la fin de `mv_x`. Bison en charge, 23 cm de large, au centre de la calandre ; surnom TRIBU en lettres de 4 cm en relief entre les feux. Dessins originaux, aucune marque réelle. Argent satiné (`logomv`) : le chrome reflétait le sol et rendait le bison brun en jeu.
+- **Paquets `mv`** std et xHigh, deux .glb et bloc `mv` de `vehicles_meta.gd` régénérés. Triangles : 50 213 en Standard, 124 366 en xHigh.
+- **Tests.** `WHEELCLASH mv 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33. `test_web_vehicle_packages.js` : 4 cas OK. Seul le bloc `mv` de `vehicles_meta.gd` change. Jeu web (Chromium, rendu logiciel) : 4 vues en Standard, 2 en xHigh, logos entiers et lisibles.
+- **Limites.** **Non vérifié** dans Godot (absent), ni après un choc.
+- **Prochaine action.** Regarder `mv` sur une machine avec Godot, dégâts compris.
