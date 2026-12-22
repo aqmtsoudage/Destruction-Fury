@@ -96,6 +96,7 @@ var fury := false         # équipement Fury : bélier, blindage, pots à flamme
 var nawak := false        # mode Nawak : bonus et armes
 var res := 1.0            # résistance générale : tous les dégâts sont divisés par res (3 en Nawak)
 var ram := false          # bélier encore en place
+var fury_frame: Array = []    # cadre Fury : [nœud, maillage complet, maillage sans la grille du pare-brise (vue cockpit)]
 var flame_pipes: Array = []   # pots Fury : [sortie, direction] dans le repère du véhicule
 var flame_blue := false   # équipement « Flammes bleues » (garage, étape 6)
 var item := ""            # objet Nawak en réserve ("" = aucun)
@@ -561,6 +562,8 @@ func set_interior_visible(v: bool) -> void:
 		model.add_child(cockpit)
 	if cockpit:
 		cockpit.set_shown(v)
+	if not fury_frame.is_empty() and is_instance_valid(fury_frame[0]):
+		(fury_frame[0] as MeshInstance3D).mesh = fury_frame[2 if v and cockpit else 1]
 
 
 ## Position de l'œil du pilote dans le repère du modèle (vue cockpit).
