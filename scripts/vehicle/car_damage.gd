@@ -32,7 +32,7 @@ const MAX_DENTS := 24
 const MAX_PNL := 12
 ## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
 ## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
-const FLUSH := ["rd", "rv", "sp", "rc"]
+const FLUSH := ["rd", "rv", "sp", "rc", "ht", "ml"]
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
 const L_LOOSE := 24.0
@@ -1663,7 +1663,9 @@ func _sup_build(root: Node, body_mi: MeshInstance3D, defs: Dictionary, items: Ar
 			continue
 		var mt := _mesh_tris(mi.mesh, _rel_xf(mi, root))
 		smt[k] = mt
-		M[k] = _sup_mesh(D, o, mt[0], mt[1], nt, all, boxes, false, 0.25)
+		# Une vitre reste entière : coupée triangle par triangle, elle laissait des dents en bas quand la porte bouge.
+		var gl := k.begins_with("static__") and k.contains("__glass__")
+		M[k] = _sup_mesh(D, o, mt[0], mt[1], nt, all, boxes, gl, 0.5 if gl else 0.25)
 	var lfl := []
 	for l in _lights:
 		var lm: MeshInstance3D = l["mi"]
