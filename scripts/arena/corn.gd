@@ -1,21 +1,29 @@
 class_name ArenaCorn
 extends Node3D
-## Maïs de l'arène Champ de maïs : des plants de 2 m plantés en rangs (0,75 m entre les rangs)
-## dans les zones Arena.CORN. Une voiture qui roule dedans les couche dans son sens de marche ;
-## ils restent couchés jusqu'au match suivant (reset). Un seul MultiMesh pour tous les plants.
+## Maïs du Champ de maïs : des touffes plantées sur des rangs qui vont du sud au nord, vers le silo
+## (MaisData.corn_d, tracé de tools/mais_plan.py). Aucune collision : une voiture qui roule dedans couche les
+## touffes dans son sens de marche, jusqu'au match suivant (reset).
+## Le champ est découpé en carrés de CHUNK m, chacun en deux MultiMesh : plants complets de près, silhouette
+## simple (10 triangles) au loin ; les ombres viennent d'un seul volume invisible (_shadow_mesh), pas des plants.
+## S'y ajoutent les roseaux de la mare (couchables aussi) et les tiges cassées (décor seul).
+## Même construction que CORNF dans docs/index.html.
 
-const ROW := 0.75           # écart entre deux rangs (m)
 const CELL := 2.0           # taille des cases de la grille de recherche (m)
-const HEIGHT := 2.0         # hauteur d'un plant (m)
+const CHUNK := 20.0
+const HEIGHT := 2.35        # hauteur d'un plant, panicule comprise (m)
 
 var arena: Arena
-var _mm: MultiMesh
+var _near: Array[MultiMesh] = []
+var _far: Array[MultiMesh] = []
 var _pos: PackedVector3Array = PackedVector3Array()
 var _yaw: PackedFloat32Array = PackedFloat32Array()
+var _sc: PackedFloat32Array = PackedFloat32Array()
+var _dry: PackedFloat32Array = PackedFloat32Array()
 var _flat: PackedByteArray = PackedByteArray()
-var _grid := {}             # Vector2i -> PackedInt32Array des plants de la case
+var _at: PackedInt32Array = PackedInt32Array()     # numéro du carré * 4096 + rang dans le carré
+var _cen: PackedVector3Array = PackedVector3Array()     # centre de chaque carré
+var _grid := {}             # Vector2i -> PackedInt32Array des touffes de la case
 var _tick := 0
-var _mat: ShaderMaterial
 
 
 func _init(p_arena: Arena) -> void:
@@ -24,57 +32,241 @@ func _init(p_arena: Arena) -> void:
 
 
 func _ready() -> void:
+	var lv := Quality.level()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
-	# Plus serré avec les matériaux High / xHigh (un plant tous les 0,5 m dans le rang, sinon 0,75 m).
-	var step := 0.5 if Quality.hq() else 0.75
-	for zi in Arena.CORN.size():
-		var c: Array = Arena.CORN[zi]
-		# Rangs qui serpentent (Arena.corn_row), coupés au bord ondulé de la zone (Arena.corn_edge).
-		var z: float = c[1] - c[3] * 1.25 + ROW * 0.5
-		while z < c[1] + c[3] * 1.25:
-			var x: float = c[0] - c[2] * 1.25 + step * 0.5
-			while x < c[0] + c[2] * 1.25:
-				var px := x + rng.randf_range(-0.12, 0.12)
-				var pz := z + Arena.corn_row(zi, x) + rng.randf_range(-0.08, 0.08)
-				x += step
-				if Arena.corn_edge(zi, px, pz) > 0.0 or arena.sdf(px, pz) > -1.5:
-					continue
-				var i := _pos.size()
-				_pos.append(Vector3(px, arena.height_at(px, pz) - 0.05, pz))
-				_yaw.append(rng.randf() * TAU)
-				_flat.append(0)
-				var key := Vector2i(floori(px / CELL), floori(pz / CELL))
-				if not _grid.has(key):
-					_grid[key] = PackedInt32Array()
-				var a: PackedInt32Array = _grid[key]
-				a.append(i)
-				_grid[key] = a
-			z += ROW
-	_mm = MultiMesh.new()
-	_mm.transform_format = MultiMesh.TRANSFORM_3D
-	_mm.use_custom_data = true
-	_mm.mesh = _plant_mesh(rng)
-	_mm.instance_count = _pos.size()
-	var mi := MultiMeshInstance3D.new()
-	mi.name = "Plants"
-	mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	mi.multimesh = _mm
-	_mat = ShaderMaterial.new()
-	_mat.shader = preload("res://shaders/corn.gdshader")
-	mi.material_override = _mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	var step: float = [1.0, 0.85, 0.8, 0.7][lv]
+	var chunks := {}        # Vector2i -> indices
+	var d := arena.data
+	for r in ceili(d.half_x * 2.0 / MaisData.ROW):
+		var x0 := -d.half_x + r * MaisData.ROW
+		var z := -d.half_z + 1.5 + step * fmod(r * 0.618, 1.0)
+		while z < d.half_z:
+			var px := x0 + MaisData.row_x(z) + rng.randf_range(-0.07, 0.07)
+			var pz := z + rng.randf_range(-0.14, 0.14)
+			z += step
+			var s := arena.sdf(px, pz)
+			if s > -MaisData.LOOP + 2.5 or Vector2(px / MaisData.BOWL[0], pz / MaisData.BOWL[1]).length() < 0.98:
+				continue
+			var cd := MaisData.corn_d(px, pz, s)
+			# Lisière : quelques manques et des plants plus courts et plus secs.
+			if cd > 0.0 or (cd > -1.0 and rng.randf() < 0.16):
+				continue
+			var edge := clampf(1.0 + cd / 1.8, 0.0, 1.0)
+			var i := _plant(Vector3(px, arena.height_at(px, pz) - 0.04, pz), rng.randf() * TAU,
+				(0.93 + 0.09 * sin(px * 0.13 + pz * 0.07) + 0.07 * sin(pz * 0.17 - px * 0.05 + 2.0) + rng.randf_range(-0.05, 0.05)) * (1.0 - 0.14 * edge),
+				clampf(edge * rng.randf_range(0.2, 0.9) + (0.5 if rng.randf() < 0.06 else 0.0), 0.0, 1.0))
+			var ck := Vector2i(floori(px / CHUNK), floori(pz / CHUNK))
+			if not chunks.has(ck):
+				chunks[ck] = PackedInt32Array()
+			var ca: PackedInt32Array = chunks[ck]
+			ca.append(i)
+			chunks[ck] = ca
+	var reeds := _reeds(rng, lv)
+	_at.resize(_pos.size())
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/corn.gdshader")
+	var mesh := [_plant_mesh(rng, lv), _far_mesh()]
+	var reach: float = [24.0, 32.0, 42.0, 58.0][lv]
+	for ck: Vector2i in chunks:
+		var ids: PackedInt32Array = chunks[ck]
+		var cen := Vector3((ck.x + 0.5) * CHUNK, 0.0, (ck.y + 0.5) * CHUNK)
+		var near := _chunk(ids, cen, mesh[0], mat, CHUNK)
+		var far := _chunk(ids, cen, mesh[1], mat, CHUNK)
+		near.visibility_range_end = reach
+		far.visibility_range_begin = reach
+		for k in ids.size():
+			_at[ids[k]] = _near.size() * 4096 + k
+		_near.append(near.multimesh)
+		_far.append(far.multimesh)
+		_cen.append(cen)
+	# Roseaux : un seul lot, sans version lointaine.
+	var rc := Vector3(MaisData.POND[0], 0.0, MaisData.POND[1])
+	var rm := _chunk(reeds, rc, _reed_mesh(rng, lv), mat, 10.0)
+	for k in reeds.size():
+		_at[reeds[k]] = _near.size() * 4096 + k
+	_near.append(rm.multimesh)
+	_far.append(rm.multimesh)
+	_cen.append(rc)
+	_build_stalks(rng, lv)
+	var sh := MeshInstance3D.new()
+	sh.name = "Ombre des rangs"
+	sh.mesh = _shadow_mesh()
+	sh.material_override = StandardMaterial3D.new()
+	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	add_child(sh)
 	reset()
 
 
-## Relève tous les plants (nouveau match).
+## Un lot de plants autour de cen (côté size).
+func _chunk(ids: PackedInt32Array, cen: Vector3, mesh: ArrayMesh, mat: ShaderMaterial, size: float) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.use_colors = true           # sans elles, COLOR vaut zéro en Compatibility : maïs noir
+	mm.mesh = mesh
+	mm.instance_count = ids.size()
+	for k in ids.size():
+		mm.set_instance_color(k, Color.WHITE)
+	var mi := MultiMeshInstance3D.new()
+	mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	mi.position = cen
+	mi.multimesh = mm
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3(-size * 0.5 - 1.0, -2.5, -size * 0.5 - 1.0), Vector3(size + 2.0, 6.5, size + 2.0))
+	add_child(mi)
+	return mi
+
+
+## Inscrit un plant (couchable) dans la grille ; renvoie son numéro.
+func _plant(p: Vector3, yaw: float, sc: float, dry: float) -> int:
+	var i := _pos.size()
+	_pos.append(p)
+	_yaw.append(yaw)
+	_sc.append(sc)
+	_dry.append(dry)
+	_flat.append(0)
+	var key := Vector2i(floori(p.x / CELL), floori(p.z / CELL))
+	if not _grid.has(key):
+		_grid[key] = PackedInt32Array()
+	var a: PackedInt32Array = _grid[key]
+	a.append(i)
+	_grid[key] = a
+	return i
+
+
+## Roseaux de la mare, en bouquets sur la rive ; le côté de la cuvette (est) reste ouvert sur l'eau.
+func _reeds(rng: RandomNumberGenerator, lv: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var n: int = [44, 64, 90, 120][lv]
+	var px: float = MaisData.POND[0]
+	var pz: float = MaisData.POND[1]
+	while out.size() < n:
+		var a := rng.randf() * TAU
+		if cos(a - 0.35) > 0.35 or sin(a * 3.0 + 0.6) < -0.45:
+			continue
+		var r := MaisData.POND[2] + rng.randf_range(-0.9, 0.9)
+		var x := px + cos(a) * r
+		var z := pz + sin(a) * r
+		var e := MaisData.pond_edge(x, z)
+		if e < -0.45 or e > 0.5:
+			continue
+		out.append(_plant(Vector3(x, arena.height_at(x, z) - 0.04, z), rng.randf() * TAU, rng.randf_range(0.7, 1.1), rng.randf_range(0.0, 0.45)))
+	return out
+
+
+## Bouquet de roseaux : lames fines, et un ou deux épis bruns.
+static func _reed_mesh(rng: RandomNumberGenerator, lv: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in ([6, 7, 9, 11][lv] as int):
+		var a := rng.randf() * TAU
+		var d := Vector3(cos(a), 0.0, sin(a))
+		var o := Vector3(rng.randf_range(-0.16, 0.16), 0.0, rng.randf_range(-0.16, 0.16))
+		var h := rng.randf_range(1.0, 1.7)
+		var w := Vector3(-d.z, 0.0, d.x) * 0.026
+		var m := o + d * 0.1 * h + Vector3(0.0, h * 0.62, 0.0)
+		_quad(st, o - w, o + w, m + w * 0.8, m - w * 0.8, STEM, LEAF, d)
+		_tri(st, m - w * 0.8, m + w * 0.8, o + d * 0.34 * h + Vector3(0.0, h, 0.0), LEAF, LEAF, TIP, d)
+		if k < 2:
+			var e := Vector3(-d.z, 0.0, d.x) * 0.034
+			var b := o - d * 0.05 + Vector3(0.0, 1.45 + 0.2 * k, 0.0)
+			_quad(st, o - w * 0.4, o + w * 0.4, b + w * 0.4, b - w * 0.4, STEM, STEM, d)
+			_quad(st, b - e, b + e, b + e + Vector3(0.0, 0.2, 0.0), b - e + Vector3(0.0, 0.2, 0.0), REED, REED, d)
+			_quad(st, b - d * 0.034, b + d * 0.034, b + d * 0.034 + Vector3(0.0, 0.2, 0.0), b - d * 0.034 + Vector3(0.0, 0.2, 0.0), REED, REED, w)
+	return st.commit()
+
+
+## Tiges cassées : chaume en rangs devant la grange, tiges couchées et pâles au bord des masses de maïs. Décor seul,
+## affiché jusqu'à 45 m.
+func _build_stalks(rng: RandomNumberGenerator, lv: int) -> void:
+	var n: int = [260, 450, 800, 1200][lv]
+	var d := arena.data
+	var by := {}             # Vector2i -> [transform, couleur] à la suite
+	var got := 0
+	var tries := 0
+	while got < n and tries < 60000:
+		tries += 1
+		var stub := tries % 2 == 0
+		var x := rng.randf_range(-d.half_x, d.half_x)
+		var z := rng.randf_range(-d.half_z, d.half_z)
+		if stub:             # chaume : sur les rangs de la moissonneuse (0,8 m)
+			x = MaisData.STUBBLE[0] + rng.randf_range(-1.0, 1.0) * MaisData.STUBBLE[2]
+			z = MaisData.STUBBLE[1] + rng.randf_range(-1.0, 1.0) * MaisData.STUBBLE[3]
+			x = roundf(x / MaisData.ROW) * MaisData.ROW + MaisData.row_x(z)
+		var s := arena.sdf(x, z)
+		if s > -1.2 or MaisData.pond_edge(x, z) < 0.4:
+			continue
+		var cd := MaisData.corn_d(x, z, s)
+		var chaume := Vector2((x - MaisData.STUBBLE[0]) / MaisData.STUBBLE[2], (z - MaisData.STUBBLE[1]) / MaisData.STUBBLE[3]).length()
+		if cd < 0.05 or (stub and (chaume > 0.97 or s > -MaisData.LOOP + 3.0)) or (not stub and cd > 1.5):
+			continue
+		var y := arena.height_at(x, z)
+		var b := Basis(Vector3.UP, rng.randf() * TAU)
+		if stub:
+			b = b * Basis(Vector3.RIGHT, rng.randf_range(-0.35, 0.35))
+			b = b.scaled_local(Vector3(1.0, rng.randf_range(0.6, 1.25), 1.0))
+		else:
+			b = b * Basis(Vector3.RIGHT, rng.randf_range(1.25, 1.5))
+			b = b.scaled_local(Vector3(1.0, rng.randf_range(2.2, 4.5), 1.0))
+		var c := Color.hex(0xb79a62ff).lerp(Color.hex(0x7d6740ff), rng.randf()).srgb_to_linear()
+		var ck := Vector2i(floori(x / 30.0), floori(z / 30.0))
+		if not by.has(ck):
+			by[ck] = []
+		(by[ck] as Array).append([Transform3D(b, Vector3(x, y - 0.02, z)), c])
+		got += 1
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for w: Vector3 in [Vector3(0.022, 0.0, 0.0), Vector3(0.0, 0.0, 0.022)]:
+		var t := Vector3(0.0, 0.26, 0.0)
+		for v: Vector3 in [-w, w, w * 0.8 + t, -w, w * 0.8 + t, -w * 0.8 + t * 0.86]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(v)
+	for v: Vector3 in [Vector3(0.0, 0.1, -0.03), Vector3(0.0, 0.14, 0.03), Vector3(0.2, 0.05, 0.02)]:      # une feuille qui pend
+		st.set_normal(Vector3.UP)
+		st.add_vertex(v)
+	var mesh := st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/leaf.gdshader")
+	for ck: Vector2i in by:
+		var it: Array = by[ck]
+		var cen := Vector3((ck.x + 0.5) * 30.0, 0.0, (ck.y + 0.5) * 30.0)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = mesh
+		mm.instance_count = it.size()
+		for k in it.size():
+			var t: Transform3D = it[k][0]
+			t.origin -= cen
+			mm.set_instance_transform(k, t)
+			mm.set_instance_color(k, it[k][1])
+		var mi := MultiMeshInstance3D.new()
+		mi.position = cen
+		mi.multimesh = mm
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 45.0
+		add_child(mi)
+
+
+## Relève toutes les touffes (nouveau match).
 func reset() -> void:
 	for i in _pos.size():
 		_flat[i] = 0
-		var s := 0.9 + 0.2 * fmod(i * 0.618, 1.0)
-		_mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, _yaw[i]).scaled(Vector3(1.0, s, 1.0)), _pos[i]))
-		_mm.set_instance_custom_data(i, Color(0, 0, 0, 0))
+		_put(i, Basis(Vector3.UP, _yaw[i]).scaled(Vector3(1.0, _sc[i], 1.0)), 0.0, 0.0)
+
+
+func _put(i: int, b: Basis, up: float, lay: float) -> void:
+	var c := _at[i] >> 12
+	var k := _at[i] & 4095
+	var p := _pos[i]
+	var t := Transform3D(b, p - _cen[c] + Vector3(0.0, up, 0.0))
+	var cd := Color(lay, fmod(i * 0.618, 1.0), _dry[i], 0.0)
+	for mm: MultiMesh in [_near[c], _far[c]]:
+		mm.set_instance_transform(k, t)
+		mm.set_instance_custom_data(k, cd)
 
 
 func _physics_process(_dt: float) -> void:
@@ -90,14 +282,14 @@ func _physics_process(_dt: float) -> void:
 			_crush(c as Car)
 
 
-## Couche les plants sous la voiture c (boîte de la carrosserie, un peu élargie).
+## Couche les touffes sous la voiture c (boîte de la carrosserie, un peu élargie).
 func _crush(c: Car) -> void:
 	var p := c.global_position
-	if p.y - arena.height_at(p.x, p.z) > HEIGHT:
+	if p.y - arena.height_at(p.x, p.z) > 2.0:
 		return                      # passe au-dessus (saut)
 	var t: Dictionary = VehicleTypes.TYPES[c.type_id]
-	var hl: float = (c.hf + c.hr) * 0.5 + 0.25      # longueur actuelle, tôle enfoncée comprise
-	var hw: float = float(t["W"]) * 0.5 + 0.25
+	var hl: float = (c.hf + c.hr) * 0.5 + 0.3      # longueur actuelle, tôle enfoncée comprise
+	var hw: float = float(t["W"]) * 0.5 + 0.3
 	var fwd := c.global_basis.z
 	fwd.y = 0.0
 	if fwd.length_squared() < 1e-4:
@@ -105,7 +297,7 @@ func _crush(c: Car) -> void:
 	fwd = fwd.normalized()
 	var side := Vector3(fwd.z, 0.0, -fwd.x)
 	var bc := p + fwd * (c.hf - c.hr) * 0.5         # milieu de la boîte de contact
-	var r := float(t["L"]) * 0.5 + 0.75
+	var r := float(t["L"]) * 0.5 + 0.8
 	var v := c.linear_velocity
 	var dir := Vector3(v.x, 0.0, v.z)
 	if dir.length_squared() < 0.25:
@@ -128,53 +320,131 @@ func _crush(c: Car) -> void:
 				# Couché dans le sens de marche (un peu de désordre), presque à plat.
 				var ax := Vector3.UP.cross(dir.rotated(Vector3.UP, randf_range(-0.35, 0.35))).normalized()
 				var b := Basis(ax, randf_range(1.3, 1.5)) * Basis(Vector3.UP, _yaw[i])
-				_mm.set_instance_transform(i, Transform3D(b.scaled(Vector3(1.0, 0.92, 1.0)), _pos[i] + Vector3(0.0, 0.08, 0.0)))
-				_mm.set_instance_custom_data(i, Color(1, 0, 0, 0))
+				_put(i, b.scaled(Vector3(1.0, 0.92, 1.0)), 0.1, 1.0)
 	# Quelques feuilles qui volent.
 	if n > 0 and Fx.inst:
 		for k in mini(n, 6):
 			var q := p + side * randf_range(-hw, hw) + fwd * randf_range(-hl, hl) + Vector3(0.0, 0.4, 0.0)
 			Fx.inst.mud.emit(q, Vector3(v.x * 0.3 + randf_range(-1.5, 1.5), randf_range(1.5, 3.5), v.z * 0.3 + randf_range(-1.5, 1.5)),
-				randf_range(0.8, 1.5), randf_range(0.08, 0.16), 0.0, Color(0.42, 0.55, 0.16, 1.0), 5.0)
+				randf_range(0.8, 1.5), randf_range(0.08, 0.16), 0.0, Color(0.55, 0.5, 0.18, 1.0), 5.0)
 
 
-## Un plant : tige, 6 feuilles retombantes, épi et panicule (couleur par sommet), base en y = 0.
-static func _plant_mesh(rng: RandomNumberGenerator) -> ArrayMesh:
+# Couleurs de fin d'été : vert olive en bas, feuilles qui sèchent, panicules dorées.
+const STEM := Color(0.40, 0.46, 0.16)
+const LEAF := Color(0.33, 0.42, 0.13)
+const TIP := Color(0.66, 0.55, 0.27)
+const TASSEL := Color(0.74, 0.58, 0.32)
+const COB := Color(0.78, 0.66, 0.40)
+const REED := Color(0.42, 0.26, 0.14)
+
+
+## Couleur d'un sommet : assombrie vers le pied (les rangs se font de l'ombre).
+static func _shade(c: Color, y: float) -> Color:
+	var k := lerpf(0.3, 1.0, clampf(y / 1.9, 0.0, 1.0))
+	var l := c.srgb_to_linear()
+	return Color(l.r * k, l.g * k, l.b * k)
+
+
+## Une touffe : 1 plant en Low et Standard, 2 en High et xHigh ; tige, feuilles arquées, épi et panicule.
+static func _plant_mesh(rng: RandomNumberGenerator, lv: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var stem := Color(0.36, 0.52, 0.16).srgb_to_linear()
-	var leaf := Color(0.30, 0.50, 0.12).srgb_to_linear()
-	var leaf_tip := Color(0.62, 0.62, 0.26).srgb_to_linear()
-	var tassel := Color(0.80, 0.68, 0.38).srgb_to_linear()
-	var cob := Color(0.70, 0.72, 0.36).srgb_to_linear()
-	# Tige : deux bandes croisées.
-	for a in [0.0, PI * 0.5]:
-		var o := Vector3(cos(a), 0.0, sin(a)) * 0.035
-		_quad(st, -o, o, o + Vector3(0.0, HEIGHT, 0.0), -o + Vector3(0.0, HEIGHT, 0.0), stem, stem)
-	# Feuilles : partent de la tige, montent un peu puis retombent.
-	for k in 6:
-		var y := 0.45 + k * 0.22
-		var a := k * 2.4 + rng.randf_range(-0.3, 0.3)
-		var dir := Vector3(cos(a), 0.0, sin(a))
-		var side := Vector3(-dir.z, 0.0, dir.x) * 0.055
-		var ln := 0.75 - k * 0.05
-		var p0 := Vector3(0.0, y, 0.0)
-		var p1 := p0 + dir * ln * 0.5 + Vector3(0.0, 0.18, 0.0)
-		var p2 := p0 + dir * ln + Vector3(0.0, -0.05, 0.0)
-		_quad(st, p0 - side * 0.5, p0 + side * 0.5, p1 + side, p1 - side, leaf, leaf)
-		_quad(st, p1 - side, p1 + side, p2, p2, leaf, leaf_tip)
-	# Épi, panicule.
-	var cb := Vector3(0.06, 1.05, 0.0)
-	_quad(st, cb + Vector3(-0.04, 0.0, 0.0), cb + Vector3(0.04, 0.0, 0.0), cb + Vector3(0.05, 0.28, 0.0), cb + Vector3(-0.03, 0.28, 0.0), cob, cob)
-	for a in [0.0, PI * 0.5]:
-		var o := Vector3(cos(a), 0.0, sin(a)) * 0.1
-		var t0 := Vector3(0.0, HEIGHT - 0.05, 0.0)
-		_quad(st, t0 - o, t0 + o, t0 + o * 0.4 + Vector3(0.0, 0.32, 0.0), t0 - o * 0.4 + Vector3(0.0, 0.32, 0.0), tassel, tassel)
-	st.generate_normals()
+	var np: int = [1, 1, 2, 2][lv]
+	var nl: int = [6, 7, 6, 8][lv]
+	for q in np:
+		var o := Vector3(0.0, 0.0, (q - (np - 1) * 0.5) * 0.4)
+		var h := 2.0 - q * 0.16
+		var a0 := rng.randf() * TAU
+		for a: float in ([a0] if lv < 2 else [a0, a0 + PI * 0.5]):
+			var w := Vector3(cos(a), 0.0, sin(a)) * 0.03
+			_quad(st, o - w, o + w, o + w * 0.6 + Vector3(0.0, h, 0.0), o - w * 0.6 + Vector3(0.0, h, 0.0), STEM, STEM, w)
+		for k in nl:
+			var f := float(k) / (nl - 1)
+			var y := lerpf(0.35, h - 0.25, f)
+			var a := a0 + k * PI + rng.randf_range(-0.6, 0.6)
+			var dir := Vector3(cos(a), 0.0, sin(a))
+			var side := Vector3(-dir.z, 0.0, dir.x) * (0.062 if lv > 0 else 0.085)
+			var ln := lerpf(0.72, 0.5, absf(f - 0.45) * 2.0)
+			var p0 := o + Vector3(0.0, y, 0.0)
+			var p1 := p0 + dir * ln * 0.5 + Vector3(0.0, 0.24, 0.0)
+			var p2 := p0 + dir * ln + Vector3(0.0, -0.02 - 0.2 * (1.0 - f), 0.0)
+			var tip := LEAF.lerp(TIP, 0.45 + 0.55 * (1.0 - f))
+			_quad(st, p0 - side * 0.5, p0 + side * 0.5, p1 + side, p1 - side, LEAF, LEAF.lerp(tip, 0.4), dir)
+			_tri(st, p1 - side, p1 + side, p2, LEAF.lerp(tip, 0.4), LEAF.lerp(tip, 0.4), tip, dir)
+		var cb := o + Vector3(cos(a0) * 0.07, 1.0, sin(a0) * 0.07)
+		var cw := Vector3(-sin(a0), 0.0, cos(a0)) * 0.045
+		_quad(st, cb - cw, cb + cw, cb + cw + Vector3(0.0, 0.27, 0.0), cb - cw + Vector3(0.0, 0.27, 0.0), COB, COB, Vector3(cos(a0), 0.0, sin(a0)))
+		for a: float in ([a0 + 0.8] if lv == 0 else [a0 + 0.8, a0 + 2.4]):
+			var w := Vector3(cos(a), 0.0, sin(a)) * 0.13
+			var t0 := o + Vector3(0.0, h - 0.06, 0.0)
+			_tri(st, t0, t0 + w + Vector3(0.0, 0.36, 0.0), t0 + w * 0.2 + Vector3(0.0, 0.2, 0.0), TASSEL, TASSEL, TASSEL, w)
+			_tri(st, t0, t0 - w * 0.2 + Vector3(0.0, 0.2, 0.0), t0 - w + Vector3(0.0, 0.32, 0.0), TASSEL, TASSEL, TASSEL, -w)
 	return st.commit()
 
 
-static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, c0: Color, c1: Color) -> void:
-	for e in [[a, c0], [c, c1], [b, c0], [a, c0], [d, c1], [c, c1]]:
-		st.set_color(e[1])
+## Silhouette d'une touffe au loin : deux plans croisés, sommet en trois pointes.
+static func _far_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	# Plus sombre que les vraies feuilles : la silhouette est pleine, sans les trous d'ombre d'un plant (55 % en linéaire).
+	var leaf := LEAF * 0.76
+	var mid := LEAF.lerp(TIP, 0.15) * 0.76
+	var high := LEAF.lerp(TIP, 0.25) * 0.76
+	var tassel := LEAF.lerp(TASSEL, 0.6) * 0.76
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for a: float in [0.35, 1.9]:
+		var d := Vector3(cos(a), 0.0, sin(a))
+		var n := Vector3(-d.z, 0.0, d.x)
+		var up := Vector3.UP
+		_quad(st, -d * 0.3, d * 0.3, d * 0.52 + up * 1.45, -d * 0.52 + up * 1.45, leaf, mid, n)
+		for k in 3:
+			var c := d * (k - 1) * 0.35
+			_tri(st, c - d * 0.19 + up * 1.45, c + d * 0.19 + up * 1.45, c * 1.15 + up * (2.32 - 0.14 * absf(k - 0.8)), mid, high, tassel, n)
+	return st.commit()
+
+
+## Volume des masses de maïs (cases de 2 m), qui ne sert qu'à projeter les ombres.
+func _shadow_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var g := 2.0
+	var hit := {}
+	var nx := ceili(arena.data.half_x / g)
+	var nz := ceili(arena.data.half_z / g)
+	for i in range(-nx, nx):
+		for j in range(-nz, nz):
+			var c := Vector2((i + 0.5) * g, (j + 0.5) * g)
+			if MaisData.corn_d(c.x, c.y, arena.sdf(c.x, c.y)) < -0.5:
+				hit[Vector2i(i, j)] = true
+	var top := func(i: int, j: int) -> Vector3:
+		var x := i * g
+		var z := j * g
+		return Vector3(x, arena.height_at(x, z) + 1.75 + 0.35 * fposmod(sin(i * 12.99 + j * 78.23) * 437.58, 1.0), z)
+	for k: Vector2i in hit:
+		var t := [top.call(k.x, k.y), top.call(k.x + 1, k.y), top.call(k.x + 1, k.y + 1), top.call(k.x, k.y + 1)]
+		for v: Vector3 in [t[0], t[1], t[2], t[0], t[2], t[3]]:
+			st.add_vertex(v)
+		var nb := [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
+		for e in 4:
+			if hit.has(k + nb[e]):
+				continue
+			var a: Vector3 = t[e]
+			var b: Vector3 = t[(e + 1) % 4]
+			var a1 := Vector3(a.x, a.y - 1.75, a.z)
+			var b1 := Vector3(b.x, b.y - 1.75, b.z)
+			for v: Vector3 in [a, a1, b1, a, b1, b]:
+				st.add_vertex(v)
+	return st.commit()
+
+
+## Faces avec une normale à moitié tournée vers le ciel : le champ prend le soleil rasant comme une masse.
+static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color, out: Vector3) -> void:
+	var n := (Vector3.UP * 0.7 + Vector3(out.x, 0.0, out.z).normalized() * 0.7).normalized()
+	for e: Array in [[a, ca], [b, cb], [c, cc]]:
+		st.set_color(_shade(e[1], (e[0] as Vector3).y))
+		st.set_normal(n)
 		st.add_vertex(e[0])
+
+
+static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, c0: Color, c1: Color, out: Vector3) -> void:
+	_tri(st, a, b, c, c0, c0, c1, out)
+	_tri(st, a, c, d, c0, c1, c1, out)
