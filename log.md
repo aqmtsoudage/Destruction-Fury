@@ -1686,3 +1686,32 @@ Claude Code · `claude/optimistic-newton-yzyqfl` · base `139d16f`
 - **Après fusion de `main` (`ddf6aa1`, `mk` refait et nouveaux dégâts).** `mv` réexporté, mêmes triangles, tests de paquets OK, 4 vues en Standard revues. `web_test.js` sur `mv` en Low, 8 chocs (avant, arrière, côté, coin, tonneau, gros, pièces arrachées, roue) : pièces qui se détachent normalement, aucune erreur de page.
 - **Limites.** **Non vérifié** dans Godot (absent). Chocs vus en Low web seulement.
 - **Prochaine action.** Regarder `mv` sur une machine avec Godot, dégâts compris.
+
+## 22 décembre 2026 — Bouseux (pk) · Caisse en surface continue, faces avant et arrière refaites, faux logos, affichage en jeu (Godot et Web)
+
+Claude Code · `claude/sharp-shannon-1f2uzd` · base `7e5eeb3`
+
+- **Demande du propriétaire.** Reprendre la face arrière (échappement, deux feux difformes) et la face avant (formes, emplacements, bosses), contrôler les profils et le recouvrement, ajouter les faux logos, puis vérifier en jeu que carrosserie et vitres ne présentent pas le défaut vu sur la Cayenne.
+- **Avant.** Caisse en anneaux déformée localement pour chaque pièce : tôle ondulée autour des optiques et des feux, lignes du plan tracées en rubans posés sur la tôle. En jeu, `pk` n'était pas dans `FLUSH` et gardait la ligne d'échappement générique en plus de la sienne.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** :
+  - Bloc `Hilux LN106 (pk)` : quatre surfaces implicites, `PkCab` (cabine, capot, ailes avant), `PkBed` (benne, hayon embouti, caissons de roue), `PkBar` (pare-chocs en deux pièces) et `PkSur` (entourage de calandre). `hullfix_pk` déclare les ouvertures, `pk_shell` les perce, `pk_dark` noircit dessous, passages de roue et cloison derrière le pare-chocs. `pk_view`, `pk_wrap`, `pk_ring`, `pk_lens`, `pk_tube` : contours pris sur plusieurs vues, pièces qui épousent un angle, optiques, tube coudé.
+  - `pk_x` réécrite : phares rectangulaires dans leur logement, veilleuses d'angle, calandre à lames et deux montants, clignotants dans le pare-chocs ; feux arrière d'angle à trois zones (orange, blanc, rouge) en boîtier noir ; échappement unique à gauche, silencieux, passage au-dessus du pont, sortie derrière la roue.
+  - Faux logos : BOUSEUX sur la calandre et le hayon, « 4x4 » sur les flancs de benne et les bavettes. Aucune marque réelle.
+  - `pk_chassis` réécrite (longerons relevés au-dessus du pont, traverses, boîte de transfert, réservoir, ponts, lames, amortisseurs, arbres) ; utilisée par `pk` seul. `pk_clip` et `pk_tf`, devenues sans usage, retirées.
+  - `fake_text` : paramètre `res` facultatif, valeur par défaut inchangée. Export : clé facultative `roofnx` (place du numéro de toit), les autres fiches gardent le calcul d'origine.
+- **[docs/index.html](docs/index.html)**, **[car_damage.gd](scripts/vehicle/car_damage.gd)**, **[car_extras.gd](scripts/vehicle/car_extras.gd)** : `pk` ajouté à `FLUSH` et à `OWNTAIL` / `OWN_TAIL`.
+- **[docs/index.html](docs/index.html)**, `NOSPF` et `LIV_GLSL` (web, xHigh) : nouvelle valeur 2, pas d'autocollant entre porte et roue arrière. Sur `pk`, l'autocollant tombait sur la jonction cabine/benne et ressortait à l'envers dans la benne. Les valeurs 0 et 1 gardent leur effet.
+- **Équilibre** inchangé (vie, masse, couple, adhérence, facteur 1,38).
+- **Paquets `pk`** std et xHigh, deux .glb et bloc `pk` de `vehicles_meta.gd` régénérés. Triangles 75 502 → 77 709 en Standard, 336 522 → 217 570 en xHigh ; 37 → 51 groupes (matériaux et pièces détachables en plus). Poids : std 580 → 689 Ko, xq 2,18 → 1,75 Mo, pk.glb 3,07 → 3,15 Mo, xq/pk.glb 11,4 → 7,2 Mo.
+- **Tests.**
+  - Recouvrement avec le plan (400 px/m), avant → après : profil .9874 → .9872, face .9872 → .9874, dos .9868 → .9864, dessus .9889 → .9860. Seuil .985 tenu sur les quatre vues.
+  - Lignes intérieures, 39 courbes : médiane 9,6 mm, 21 sous 10 mm. Les objectifs (médiane 2 mm, 90 % sous 10 mm) **ne sont pas atteints** : l'ancien modèle traçait les lignes du plan, celui-ci place de vraies pièces d'après les photos.
+  - Zébrures Blender (caisse seule) : bandes régulières sur capot, flancs et hayon.
+  - `CHECKW=1` : `WHEELCLASH pk 0` dans les deux qualités. `test_dfv_packages.py` : 33 + 33. `test_web_vehicle_packages.js` : 4 cas OK. `node --check` du script de la page : OK.
+  - Jeu web (Chromium, rendu logiciel, Stade) en Low, Standard, High et xHigh : carrosserie, vitres, optiques et feux entiers, un seul échappement. Corrigés pendant ce contrôle : bas de caisse peint visible sous le pare-chocs, autocollant xHigh.
+  - `tools/damage_test/web_test.js` en Standard : avant, arrière et côté sur la version finale ; coin et pièces arrachées, comme les captures High et xHigh, juste avant le dernier noircissement de la cloison (couleur seule). Pièces détachées et vitres brisées normalement, aucune erreur.
+  - `rm` et `ht` exportés avant et après : mêmes groupes, sommets et triangles. L'export n'est pas reproductible octet pour octet, même avec le script d'origine lancé deux fois ; aucun autre paquet n'est modifié.
+- **Écarts restants.** Pare-brise vu de dessus 47 à 50 mm (profil et dessus du plan se contredisent, profil, face et photos suivis) ; rétroviseurs 38 mm de profil ; séparations des feux arrière 20 à 25 mm ; bord latéral du capot 21 mm ; clignotants avant 18 mm ; pare-chocs 10 à 14 mm ; bas de hayon 12 mm.
+- **Limites.** Godot absent du conteneur : `FLUSH`, `OWN_TAIL`, les .glb et les dégâts **non vérifiés** dans Godot. Tonneau et roue arrachée non rejoués. FPS et mémoire non mesurés.
+- **Sources.** Plan getoutlines.com (1992 Hilux V 4WD, benne courte, allongé de 0,235 m) ; cotes tc-v.com, carsensor.net, global.toyota ; photos Wikimedia Commons (Vauxford et MSC1963, CC BY-SA 4.0 ; Wilshire, CC BY-SA 3.0) et annonces japaneseclassics.com, classiccars.com, pour mesure seulement, non versées au dépôt.
+- **Prochaine action.** Regarder `pk` sur une machine avec Godot, dégâts compris.
