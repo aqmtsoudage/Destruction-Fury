@@ -9,6 +9,7 @@ Lire obligatoirement pour toute intervention sur la géométrie, les données, l
 - **Échelle de jeu : × 1,38.** À l'échelle exacte, les véhicules faisaient voitures télécommandées à côté des tribunes. Le facteur est appliqué au chargement : `VSC` dans `docs/index.html`, `VehicleTypes.SCALE` dans Godot, `SCALE` dans `tools/dfv_to_glb.py` (les .glb sortent déjà agrandis). Garde les données sources à l'échelle réelle ; ne les agrandis jamais à la main. Le rapport de pont suit le même facteur : vitesses et accélérations inchangées.
 - **Noms affichés** : table `VNAME` (web) et `NAMES` (Godot), séparées des lignes de `TYPES` / `REAL` pour que la retouche d'un véhicule n'entre jamais en conflit avec les noms.
 - Catégories et ordre des cartes : `CATS` (web) et `Shop.CATS` (Godot, seule liste, reprise par le menu), identiques, du plus léger au plus lourd (`mass`) ; la famille physique reste dans `cat`.
+- **Couleur d'origine** : clé `col` de `TYPES` (web) et de `REAL` (Godot), même valeur des deux côtés, obligatoire pour chaque véhicule. C'est la teinte de série ou de lancement du modèle réel. Elle est prise par défaut dans les trois modes, proposée en premier au garage, et sert à la fiche du menu. Le choix du joueur est retenu par véhicule et par mode (`base_<id>`). Ne pas prendre une couleur déjà gratuite ou premium : `tools/regression/paint_check.py palette` le contrôle.
 - Cartes et fiche du véhicule : `docs/fiches/<id>.webp` (planche avant, arrière, coque grise, peinture) et `<id>_v.webp` (vignette), fabriquées par `tools/blender/fiches.py`, converties pour Godot par `tools/gen_fiches.gd` (`assets/ui/fiches/*.res`). Sans vignette, la silhouette `SIL` (web) ou `scripts/ui/silhouettes.gd` la remplace.
 - Son moteur : `ENGP` (`scripts/core/sound.gd` et web).
 
@@ -18,7 +19,7 @@ Lire obligatoirement pour toute intervention sur la géométrie, les données, l
 3. Paquets : `IDS=<id> DF_VEH=docs/veh/std python3 tools/blender/pack_veh.py` (export Standard), puis `DF_VEH=docs/veh/xq` avec le dossier d’export XQ correspondant. Chaque qualité contient `<id>.dfv.gz` et un petit `index.json` ; conserver les autres paquets à l’identique. Préciser `DF_VEXP` si nécessaire.
 4. Godot : `IDS=<id> python3 tools/dfv_to_glb.py docs/veh/std assets/vehicles docs/tex` (modèle et `vehicles_meta.gd` mis à jour en conservant les autres entrées) ; pour xHigh, convertis avec `IDS=<id>`, `docs/veh/xq` et un dossier temporaire, puis copie seulement le .glb correspondant dans `assets/vehicles/xq/`. Ne retouche jamais un .glb ou `vehicles_meta.gd` à la main.
 5. Mets à jour les cotes partout : `GAME` de blend_cars.py, `REAL` (Godot), `TYPES` (web), silhouettes.
-6. Refais la fiche : `XQ=1 DF_TEX=docs/tex DF_OUT=<dossier hors dépôt> python3 tools/blender/fiches.py -- <id>`, puis `-- pack` avec le même `DF_OUT`, puis `godot --headless --path . -s tools/gen_fiches.gd -- <id>`.
+6. Refais la fiche : `XQ=1 DF_TEX=docs/tex DF_OUT=<dossier hors dépôt> python3 tools/blender/fiches.py -- <id>`, puis `-- pack` avec le même `DF_OUT`, puis `godot --headless --path . -s tools/gen_fiches.gd -- <id>`. La peinture suit `col`. Pour un simple changement de couleur, `VUES=av,ar,pav,par` garde les vues grises en place.
 
 **Refaire ou ajouter un véhicule** : bloc commun puis module « Modélisation d'un véhicule (copie d'un modèle réel) » de `tools/blender/PROMPTS.md`, puis module « Recouvrement du plan coté » pour les voitures, 4x4 et SUV. Références réussies citées dans le module (Golf IV R32, Volvo 240, Land Cruiser 76, Wrangler, Urus, 911 « Fusée », X5 M).
 Pour un nouvel identifiant, ajoute-le aussi à `CATS`, `VNAME` / `NAMES`, `SIL`, `silhouettes.gd` et `ENGP`.
@@ -47,6 +48,8 @@ for p in sys.argv[1:]:
 ```
 
 **Travail en parallèle** : plusieurs agents retouchent souvent des véhicules différents en même temps. À la fusion de `main`, conserve les paquets des autres véhicules, réexporte uniquement ton identifiant dans les deux qualités et régénère uniquement ses .glb. Vérifie qu'aucun autre véhicule n'a changé.
+
+**Utilitaires** : liste de travail `u1` à `u8`, profils de conduite, banc et checklist dans [Utilitaires](utilitaires.md).
 
 ### Checklist Classics après le pilote g1
 

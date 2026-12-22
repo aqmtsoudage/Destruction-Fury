@@ -3264,6 +3264,58 @@ Claude Code · `claude/determined-hopper-6macy4` · base [4b31d8c](https://githu
   - Paquets 39 + 39 validés, chargement web 4 cas OK, syntaxe de la page OK. Avant, arrière et vitres regardés en Standard : `cp` sur le web, `cp` et `dt` dans Godot, 0 `SCRIPT ERROR`.
 - **Prochaine action.** Fusion dans `main` demandée par le propriétaire. Ensuite, contrôle sur appareil réel.
 
+## 22 décembre 2026 — Le Facteur (u1) · Première fourgonnette et catégorie « Utilitaires »
+
+Claude Code · `feat/utilitaires-kangoo-i` · base [99e8d3f](https://github.com/aqmtsoudage/Destruction-Fury/commit/99e8d3f) · Web et Godot
+
+- **Demande du propriétaire.** Nouvelle catégorie Utilitaires, liste de travail `u1` à `u8` dans un guide, et premier véhicule : Renault Kangoo I phase 1, fourgonnette tôlée courte, France 2000, portes arrière battantes, 1.9 D. Jaune uni, sans marquage.
+- **Avant.** Cinq catégories, aucun utilitaire. ID `u1` libre dans `main` et sur les branches distantes.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `U1-BLOCK` : `U1Skin` (caisse), `U1Clad` (habillage bas), `U1Bump` (boucliers), `U1Ray` (rayons lancés depuis la boîte de la caisse, sans dépassement), `U1_C` (contours relevés sur plan et photos), `hullfix_u1`, `u1_x` (pièces), `rim_u1` (jante tôle). Entrées `SPEC0`, `GAME`, `RK`, `EXH`. Une ligne commune : `wheel` reconnaît le style `u1`.
+- **[tools/blender/fiches.py](tools/blender/fiches.py)** : couleur d'origine de `u1` dans `PROPRE`. **[tools/dfv_package.py](tools/dfv_package.py)** : `u1` dans la liste.
+- **[docs/index.html](docs/index.html)** : `TYPES`, `VNAME`, `CATS` (groupe `util`), `SIL`, `ENGP`, `FLUSH` ; onglets de l'écran Véhicule resserrés sous 410 et 320 px, le sixième débordait de quelques pixels en portrait.
+- **Godot** : `vehicle_types.gd` (`REAL`, `NAMES`), `shop.gd` (`STATS`, `CATS`), `sound.gd` (`ENGP`), `silhouettes.gd`, `car_damage.gd` (`FLUSH`).
+- **Faux logos (demande du propriétaire, « comme pour la Renault 5 »).** `u1_logos` : emblème au lance-pierre de la Frondeuse au bord du capot, « FACTEUR » en relief à liseré noir en bas du vantail droit. Aucune marque réelle, `t2_logos` (`s5`) inchangé.
+- **Famille physique.** `cat` reste `car` et `shape` `wagon` : `util` n'existe que dans le catalogue. Les branches `truck` (châssis, roues jumelées, kits larges) et `car`/`suv` relues dans les deux jeux n'ont demandé aucun changement.
+- **Fusions de `main`** (4b31d8c, La Tornade et voitures en lots ; 5f80591, La Baronne ; b1a6d4a, Pionnier et Galet) : les deux côtés gardés, 40 véhicules et 6 catégories. Poids ramené sous la limite commune : 50 841 triangles à 49 755 en Standard (144 983 en xHigh), 53 objets, 20 matières. `checkw_extra` ajouté à la fiche de `u1` : `WHEELCLASH` teste 82 objets au lieu de 5, 0 intersection dans les deux qualités.
+- **Mesures du modèle.** IoU au-dessus de 0,36 m : profil 0,9947, face 0,9766 (0,9849 à la largeur officielle), dos 0,9843. Contours : 10 pièces sur 24 à 3 mm de moyenne ou moins, 94 % des points sous 10 mm. Cible par pièce non atteinte sur 14 pièces, détail dans [guides/u1.md](guides/u1.md).
+- **Banc de conduite**, Web et Godot, même scénario que `g1`, `p9`, `pk`, `dt` et `ct` : tableau dans [guides/agents/utilitaires.md](guides/agents/utilitaires.md). `u1` tourne le plus court (2,19 m à 15 km/h contre 2,32 pour `g1`), accélère le moins (0-60 en 3,07 s contre 2,59) et perd plus de vie qu'une `g1` face au Hilouxe et au camion-citerne.
+- **Pneus**, cylindre contre les pièces du .glb Standard, volant et débattement : rien au repos ; à fond de course, contacts cachés dans l'arche du même ordre que `g1`, moins que `p9`.
+- **Essais sur les paquets définitifs.**
+  - Paquets : 40 + 40 validés, quatre cas de chargement web. `lots_web ids=u1` : neuf états, 0 écart.
+  - Godot sans affichage : import propre, `cockpit_fit`, `cockpit_match` (Standard Nawak, xHigh Fury), `fury_kits` 2 et 3, `crush_box` 0. Parties à huit voitures avec `u1` : Fury et Nawak au Parking (Standard) et au Skatepark (xHigh), modèle attendu à chaque fois ; `g1` en témoin léger sur les deux arènes.
+  - Godot avec affichage logiciel : onglet Utilitaires, vitrine et garage Classique, Fury et Nawak montrent bien `u1`.
+  - Web, chocs avant et arrière en Low avec les faux logos : aucun morceau d'emblème ni de lettrage ne reste en l'air (emblème non visible sur la tôle tombée).
+  - Web, onglets de l'écran Véhicule entiers à 390 × 844 et 320 × 568.
+  - Troisième fusion de `main` (b1a6d4a, Pionnier et Galet, `ht_body` modifié) : export de `u1` refait hors dépôt, mêmes groupes et mêmes comptes ; paquets, chargement web, import Godot et parties Nawak Parking / Fury xHigh Skatepark rejoués. Sens des faces du .glb : aire retournée inférieure à 0,001 m² sur 101.
+- **Essais faits avant la pose des logos, non rejoués** : six chocs web Low et xHigh, six chocs Godot Low et xHigh, écrans web en quatre tailles, parties web Fury (Parking, Stade) et Nawak (Skatepark), vues poursuite et cockpit. 0 erreur.
+- **Limites.** Rendu logiciel seulement : aucun FPS, aucune mémoire, aucun iPhone ni Mac Intel mesuré. Vue de dessus non mesurée. Portes arrière et porte coulissante solidaires de la caisse. Rapports de boîte, garde au sol et voies du fourgon non sourcés.
+- **Prochaine action.** Relecture du propriétaire sur la PR brouillon, puis `u2`.
+
+
+## 22 décembre 2026 — Couleur d'origine pour chaque véhicule
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · base [86648bf](https://github.com/aqmtsoudage/Destruction-Fury/commit/86648bf) · web et Godot · suite de l'entrée « La Turinoise (d1) » (clé `col`)
+
+- **Demande du propriétaire.** « mets à jour pour chaque véhicule une couleur par défaut d'origine : pour la delta c'est le blanc, la golf gti c'est le rouge, la 205 c'est le noir/gris, etc. », vignettes de la liste comprises, puis pull request et fusion.
+- **Avant.** Seuls `d1` et `u1` avaient leur couleur (`col`). Les 38 autres prenaient l'orange du mode (rose en Nawak) et leurs vignettes étaient toutes orange.
+- **[docs/index.html](docs/index.html), `TYPES` et [scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd), `REAL`** : clé `col` sur les 40 véhicules, même valeur des deux côtés. Aucun autre code de jeu changé : le mécanisme de `d1` s'applique (couleur prise par défaut dans les trois modes, première pastille du garage, choix retenu par véhicule et par mode).
+- **Effet sur les sauvegardes.** Une couleur choisie avant ce changement valait pour tous les véhicules d'un mode ; elle n'est plus reprise, chaque véhicule repart de sa couleur d'origine. Peintures achetées conservées. Motif, numéro et équipements inchangés. Les adversaires gardent leurs couleurs tirées au hasard.
+- **Teintes retrouvées dans une source** : `gt` orange du lancement 2017, `ji` Kinetic Yellow, `rv` Giallo Auge, `rd` Pangea Green, `mk` Cactus Gray (4 portes de la présentation), `rc` Racing Yellow, `cy` Arctic Grey, `ra` Lunar Rock, `rm` Patriot Blue, `x3` Marina Bay Blue, `dt` Kaki Lichen, `tg` Bronx Gold, `mv` Grabber Blue, `sd` Plum Crazy, `ml` Obsidian Black, `rr` Belgravia Green, `ec` Pacifica Blue, `s5` Bleu Olympe (palette de la R5 Turbo de 1980, celle de la Turbo 2 non trouvée), `jp` Mojito!, `x4` beige de la version 2023, `p9` Graphite, `a6` blanc et noir, `ht` Deep Blue Pearl, `cp` Ice Silver, `wg` Rose Beige, `w2` bleu-noir DB 199 (source dans [w2.md](guides/w2.md)).
+- **Teintes choisies sans source vérifiée** : `g1` rouge, `e3` rouge, `pk` rouge, `sp` bleu, `mu` rouge, `my` blanc, `bs` rouge et crème ; camions, livrés blancs ou à la couleur de l'exploitant : `tr` et `ct` blanc, `dp` bleu, `mx` rouge, `tw` jaune.
+- **Valeurs hexadécimales estimées** : les codes de peinture des constructeurs ne donnent pas de valeur écran. Aucune n'est étalonnée.
+- **[tools/blender/fiches.py](tools/blender/fiches.py)** : la peinture des fiches est lue dans `TYPES` (`origine`), la table `PROPRE` disparaît. Variable `VUES` : avec `av,ar,pav,par`, `pack` garde les vues grises de la planche en place (seconde compression : 46,9 à 48,8 dB sur `g1`, `tr`, `cp`).
+- **`docs/fiches/*.webp` et `assets/ui/fiches/*.res`** : planches et vignettes refaites avec Blender 5.3.1 pour les 38 véhicules hors `d1` et `u1`, déjà dans leur couleur. `cp` et `dt` : leurs modèles refaits dans `main` le même jour.
+- **[tools/regression/paint_check.py](tools/regression/paint_check.py), `palette`** : contrôle que chaque véhicule a sa `col`, la même des deux côtés, ni premium ni déjà gratuite.
+- **Guides** : [vehicules.md](guides/agents/vehicules.md) (clé `col` obligatoire pour un nouveau véhicule), [a6.md](guides/a6.md), [e3.md](guides/e3.md).
+- **Validation.**
+  - Page web chargée dans Chromium : 729 contrôles sur 40 véhicules et 3 modes (couleur par défaut, première pastille, livrée appliquée, choix retenu par véhicule), 0 échec, 0 erreur de page. Écran Véhicule regardé pour `g1`, `w2`, `cp`, `u1`.
+  - Godot sans affichage : 360 contrôles (couleur, personnalisation, livrée), 0 échec. Écran Véhicule regardé en OpenGL logiciel, onglets Classics et Utilitaires : vignettes dans leurs couleurs, 0 `SCRIPT ERROR`.
+  - `paint_check.py palette` : aucune erreur, 40 couleurs. `col` identiques entre `TYPES` et `REAL`. Syntaxe de la page OK.
+  - Vignettes des 40 véhicules regardées sur une planche ; planches `cp` et `dt` regardées en grand.
+- **Non vérifié.** Aucun appareil réel (iPhone, PC). Vitrine 3D de Godot vue avec `x4` seulement.
+- **État Git.** Pull request vers `main`, fusion demandée par le propriétaire.
+- **Prochaine action.** Portage des optimisations de la PR 185 dans Godot, sujet séparé.
+
 ## 22 décembre 2026 — Le Furieux (u8) · Fourgon de course de 1994, première géométrie
 
 Claude Code · `feat/utilitaires-ford-supervan-3` · base [c024105](https://github.com/aqmtsoudage/Destruction-Fury/commit/c024105) · modèle Blender seul, rien d'intégré aux deux jeux
