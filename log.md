@@ -1932,3 +1932,18 @@ Claude Code · `claude/jolly-pasteur-pb8ms0` · base [900b598](https://github.co
 - **Limites.** Godot non contrôlé en Standard ni xHigh. FPS et mémoire non mesurés. La jante des autres véhicules reste commune dans Godot.
 - **Fusion.** Demandée par le propriétaire si le contrôle est bon.
 - **Prochaine action.** Regarder `mk` dans Godot en Standard et xHigh.
+
+## 22 décembre 2026 — Titan (mk) · Roue de secours transparente
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base [77aabaa](https://github.com/aqmtsoudage/Destruction-Fury/commit/77aabaa) · suite de la PR 171 · Web et Godot (modèle seul)
+
+- **Demande du propriétaire.** Roue de secours à moitié transparente en jeu : corriger et fusionner.
+- **Avant (`77aabaa`).** Faces du pneu de secours tournées vers l'intérieur et pneu ouvert côté jante. Le jeu ne dessine qu'un côté des faces : on voyait la carrosserie à travers. Blender dessine les deux côtés, le défaut n'y apparaît pas ; il se voyait sur les captures de jeu des contrôles précédents et n'avait pas été relevé.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** (`spare_mk`, `mk` seul) : couture du pneu soudée, bande de fermeture côté jante, faces orientées vers l'extérieur.
+- **Paquets `mk`** std et xHigh, deux .glb et fiche du menu régénérés. Triangles 29 859 → 29 955 en Standard, 140 667 → 140 763 en xHigh ; 69 groupes.
+- **Tests.**
+  - Orientation des pièces des deux paquets : le pneu de secours était la seule pièce pleine retournée ; il est fermé et bien orienté. Restent signalées des coques minces ouvertes (vitres de custode et leur cadre), sans défaut visible sur les captures.
+  - Web, Low et xHigh : vue arrière intacte et choc `arriere`, 0 erreur. Godot 4.7, Low, rendu Mobile : roue de secours vue des deux côtés, `arriere`, `vide` (`VIDE mk` : 0 morceau), 0 erreur.
+  - `WHEELCLASH mk 0`. Paquets 33 + 33, 4 cas web OK.
+- **Limites.** Godot non contrôlé en Standard ni xHigh. Autres véhicules non passés à ce contrôle d'orientation.
+- **Fusion.** Demandée par le propriétaire.
