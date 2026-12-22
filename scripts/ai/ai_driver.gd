@@ -139,7 +139,7 @@ func think(cars: Array[Car], dt: float) -> void:
 			var az := z + vz * 0.9
 			var st := clampf(-nose * 0.25, -0.45, 0.45)
 			if arena.psdf(ax, az) > -4.0:
-				st = clampf(-_wrap((atan2(-x, -z) if arena.blocks.is_empty() else _inward(ax, az)) - h) * 1.5, -1.0, 1.0)
+				st = clampf(-_wrap((atan2(-x, -z) if (arena.blocks.is_empty() and not _near_rail(ax, az)) else _inward(ax, az)) - h) * 1.5, -1.0, 1.0)
 			_cmd(st, 0.9, 0.0, false)
 		if d > bo_d and absf(nose) < (0.6 if bo_rev else 1.2):
 			bo = 0.0
@@ -175,7 +175,7 @@ func think(cars: Array[Car], dt: float) -> void:
 	var ax2 := x + vx * 0.9
 	var az2 := z + vz * 0.9
 	if not go_rev and arena.psdf(ax2, az2) > -3.5 and (d > 10.0 or _wp_on):
-		var to_c := atan2(-x * 0.6, -z) if arena.blocks.is_empty() else _inward(ax2, az2)
+		var to_c := atan2(-x * 0.6, -z) if (arena.blocks.is_empty() and not _near_rail(ax2, az2)) else _inward(ax2, az2)
 		des += _wrap(to_c - des) * (0.7 if arena.blocks.is_empty() else 0.45)
 	# Casse auto, Parking : contourne l'obstacle fixe le plus proche sur la route (épaves, piliers).
 	if not go_rev and not arena.obstacles.is_empty():
@@ -214,6 +214,12 @@ func think(cars: Array[Car], dt: float) -> void:
 
 
 ## City : cap qui éloigne de la façade la plus proche du point (ax, az).
+## Skatepark : vrai à moins de 6 m du garde-corps de la grande rampe. On s'en écarte alors selon sa normale, comme
+## d'un îlot de City : viser le centre de l'aire ramènerait dessus une voiture qui roule sur la rampe.
+func _near_rail(ax: float, az: float) -> bool:
+	return arena.kind == Arena.SKATEPARK and SkateData.rail_sd(ax, az) < 6.0
+
+
 func _inward(ax: float, az: float) -> float:
 	var n := arena.psdf_normal(ax, az)
 	return atan2(-n.x, -n.y)
