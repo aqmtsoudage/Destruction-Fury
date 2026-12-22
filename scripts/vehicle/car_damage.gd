@@ -323,7 +323,17 @@ func setup(p_car: Car, model: Node3D) -> void:
 			if mat == "tail" and tail_mat == null and Quality.hq():
 				tail_mat = CarMats.tail(true)
 			mi.material_override = tail_mat if (mat == "tail" and tail_mat) else CarMats.v_mat(mat, car.type_id)
+			mi.set_meta("lk", key)
 			_new_light(mi, front, false, mat == "tail")
+		elif k == "lsub":
+			# Pièce portée par un feu (recul) : fille du bloc optique, elle pend et part avec lui (_lens_copy).
+			for l in _lights:
+				var lm: MeshInstance3D = l["mi"]
+				if lm.get_meta("lk", "") == key:
+					mi.owner = null
+					mi.reparent(lm, false)
+					mi.position = Vector3.ZERO
+					break
 	for lm in lamp_mis:
 		_split_lamp(lm)
 	_step_link(groups)
@@ -3876,6 +3886,9 @@ func _lens_copy(l: Dictionary, mat: Material) -> MeshInstance3D:
 	c.cast_shadow = mi.cast_shadow
 	mi.get_parent().add_child(c)
 	c.transform = mi.transform
+	for s in mi.get_children():
+		if String(s.name).begins_with("lsub__"):
+			s.reparent(c, false)
 	return c
 
 
