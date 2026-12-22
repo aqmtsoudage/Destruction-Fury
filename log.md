@@ -988,6 +988,25 @@ Claude Code · `claude/loving-meitner-9hygpv` · base `14d5711` (suite de « Sav
 - **Tests.** Aucun code ni asset modifié par cette entrée. Noms de fonctions cités vérifiés dans `blend_cars.py`.
 - **État Git.** Demande du propriétaire : PR vers `main` et fusion, avec la reprise de la Savane.
 
+## 21 décembre 2026 — Duchesse (rr) · Caisse refaite en surface lisse, deux faces et profils recalés, emblèmes parodiques
+
+Claude Code · `claude/nice-goldberg-55kdao` · base `0a13b35` (suite de la reprise de l'avant et du profil, PR #51) · web et Godot (données du véhicule), générateur Blender
+
+- **Avant.** Signalé par le propriétaire : bas de caisse arrière et feux difformes, bosses sur la face avant, profils à contrôler. La caisse par sections (`Hull`) facettait les coins, et les pièces de `rr_x` repeignaient des faces de caisse mal alignées.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - Bloc `RR-GEO-BEGIN` / `RR-BLOCK` : caisse calculée (`rrA` coque, `rrG` serre, `rr_hood`, `rr_roof`), contours `RR_FT` relevés sur les photos, maillage `rr_body` avec vraies poches pour les phares, la calandre et la prise d'air. Branché par la clé `bodyf` déjà créée pour `rv`.
+  - `rr_x` réécrit, avec `rr_pat`, `rr_lin`, `rr_cover` (pièces posées au contour exact), `rr_bump` (bouclier arrière en volume) et `rr_logos`.
+  - `build` : clé `nosubdiv` (caisse déjà affinée à la construction, `subdiv_body` sautée en xHigh).
+  - `rim_rr` : jante 23 pouces, cinq paires de larges branches et cinq fines. `RK['rr']` 0,69 → 0,775. Anciennes courbes `rr_*` de `PLC` retirées (seul l'ancien `rr_x` s'en servait).
+- **Repris.** Arrière : feux verticaux, bandeau, jonc, plaque, pli du hayon, seuil laqué, catadioptres, lame, becquet et joues. Sorties d'échappement cachées, comme sur le modèle réel. Avant : optiques et feux de jour, calandre à cinq rangées, cadre, prise d'air à deux barres, lame, plis de capot. Flancs : vitrages, joints, poignées, trappe, ouïe, arches, bas de caisse. Toit vitré, antennes, essuie-glaces, rétroviseurs.
+- **Emblèmes (demande du propriétaire).** Lettrage « RANCE ROVER » (nom parodique déjà affiché en jeu) dessiné à la main, sans police, sur le capot et le bandeau ; écusson ovale vert à couronne, dessin original, sur la calandre et le hayon. Aucune marque réelle.
+- **Données.** `docs/veh/{std,xq}/rr.dfv.gz`, `assets/vehicles/rr.glb`, `assets/vehicles/xq/rr.glb`, entrée `rr` de `vehicles_meta.gd`, silhouette de carte ([docs/index.html](docs/index.html) `SIL.rr`, [scripts/ui/silhouettes.gd](scripts/ui/silhouettes.gd)), diamètre visuel de jante `rk` 0,68 → 0,765 (`docs/index.html` `TYPES`, [scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd)). Phares et feux exportés dans huit groupes `light` ; la version précédente n'en avait aucun. Masse, moteur, transmission, points de vie et cotes de jeu inchangés.
+- **Mesures.** Silhouette au-dessus des roues sur les trois vues officielles (1 pixel ≈ 5,7 mm, bords de photo flous compris) : profil IoU 0,984, écart moyen 12 mm ; face 0,977, 10 mm ; arrière 0,965, 18 mm. Bas de caisse et roues exclus (ombre portée).
+- **Triangles.** Standard 37 474 → 39 004 (+4 %), xHigh 237 954 → 83 806 (−65 %). 69 groupes.
+- **Tests.** `WHEELCLASH rr 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` : 4 cas OK. Deux exports successifs comparés : seul le casque du pilote varie, comme déjà noté. Entrées des autres véhicules de `vehicles_meta.gd` identiques. Aucune capture en jeu, à la demande du propriétaire.
+- **Écarts restants.** Rétroviseurs 1 à 2 cm trop larges de face et trop étroits de dos. Flancs 1 à 2 cm plus étroits que la photo arrière. Coins du bouclier arrière un peu anguleux. Montants et bandeau noirs plus clairs que sur la photo (ciel blanc du studio). Pli du hayon plus discret. Pneus au dessin du jeu.
+- **Limites.** Godot non lancé. Comportement en jeu des nouveaux groupes `light` (casse, allumage) et des dégâts sur la nouvelle caisse non vérifié. FPS non mesurés.
+
 ## 21 décembre 2026 — Baroudeur (rd) · Faces avant et arrière refaites, caisse lissée, profil recalé, faux logos
 
 Claude Code · `claude/cool-thompson-lqhhqv` · base `ca73f7e`, fusion de `main` (`0a13b35`) · web et Godot (données du véhicule), générateur Blender
@@ -1008,6 +1027,51 @@ Claude Code · `claude/cool-thompson-lqhhqv` · base `ca73f7e`, fusion de `main`
 - **Constaté hors périmètre.** `cockpit_fit.gd` complet s'arrête sur `p9` (aucun pare-brise trouvé), dont les fichiers sont identiques à ceux de `main` : non corrigé.
 - **Prochaine action.** Contrôle en jeu par le propriétaire.
 
+## 21 décembre 2026 — Champ de maïs · L'œil du champ
+
+Claude Code · `claude/laughing-bardeen-0cl6ry` · travail commencé sur [eeacba6](https://github.com/aqmtsoudage/Destruction-Fury/commit/eeacba6), livré sur `main` [0bbaa9b](https://github.com/aqmtsoudage/Destruction-Fury/commit/0bbaa9b) · Web et Godot · Champ de maïs uniquement (de nuit : même tracé, éclairage de nuit inchangé).
+
+- **Avant.** Huit carrés de maïs autour d'une grange au centre, terrain presque plat, barrière pleine, gradins et ferme derrière, ciel commun « clear », soleil haut. Aucun repère lointain ; les IA se battaient dans le maïs (492 présences sur 800, 308 au centre, 0 sur la boucle). Mêmes données écrites à la main dans trois fichiers (`arena.gd`, `gen_arenas.py`, `index.html`).
+- **Tracé, source unique.** [tools/mais_plan.py](tools/mais_plan.py) (nouveau) contient tout le plan et réécrit [scripts/arena/mais_data.gd](scripts/arena/mais_data.gd) et le bloc `/*MAIS<*/` de [docs/index.html](docs/index.html) ; `tools/gen_arenas.py` (`mais`, anciennes fonctions `corn_*` retirées) et `tools/gen_ground.py` l'importent.
+  - Cuvette de terre rouge de 100 × 66 m, creusée de 2 m, sans obstacle ; silo dans l'axe du départ.
+  - Boucle extérieure de 13 m le long d'une clôture basse, deux tremplins qu'on peut éviter.
+  - Raccourci droit de 7 m à l'est entre deux bandes de maïs, sortie visible dès l'entrée ; sept autres percées vers le centre.
+  - À l'ouest, chaume moissonné ouvert, avec la grange qui casse et la mare (toutes deux conservées à la demande du propriétaire, la mare agrandie à 10 m, 30 cm de creux, roseaux).
+  - Relief −1,96 à 1,00 m, pente maximale 17 % ; petites bosses retirées. Physique globale, adhérence, dégâts, dimensions de l'enceinte : inchangés.
+  - Départs : joueur dans les rangs, sept rivaux au bord de la cuvette, 28 m d'écart au moins.
+- **Godot.**
+  - [scripts/arena/arena.gd](scripts/arena/arena.gd) : `CORN`, `POND`, `SHOW_MAIS`, `corn_edge`, `corn_row`, `pond_edge`, `_build_pond` retirés (données dans `MaisData`, mare dans `MaisDecor`) ; `spawn_at`, `show_pos` ; `_build_wall` et `_fence` (clôture basse de planches, même mur de collision).
+  - [scripts/arena/corn.gd](scripts/arena/corn.gd) : plants en rangs, découpés par carrés de 20 m avec silhouette simple au loin ; couché au passage d'une voiture ; roseaux, chaume et tiges cassées ; ombre portée par un volume caché, pas par tige. `_crush` reprend la boîte de contact `hf` / `hr` arrivée de `main`.
+  - [scripts/arena/mais_decor.gd](scripts/arena/mais_decor.gd) (nouveau) : lointain en un seul maillage (parcelles en pente, arbres, silo, hangar, bâche), mare, feuilles poussées par la rafale autour de la caméra.
+  - [scripts/arena/weather.gd](scripts/arena/weather.gd) : `_fr`, `_front`, `FRONT_T`, `STRIKES`, `front_force` (phase figée pour les essais) ; lumière rasante du soir.
+  - [scripts/arena/arena_decor.gd](scripts/arena/arena_decor.gd) : ferme, éolienne et gradins retirés de cette arène, mâts de 18 m, public limité à deux côtés. [arena_props.gd](scripts/arena/arena_props.gd) : `mais_extras` remplacé par les listes de `MaisData`. [barn.gd](scripts/arena/barn.gd) : planches grises, tôle, déplacée dans le chaume. [car_fx.gd](scripts/vehicle/car_fx.gd) : terre rouge projetée. `grass.gd`, `ground_marks.gd` : plus de pelouse ici. `main_menu.gd` : texte de la carte.
+  - [scripts/ai/ai_driver.gd](scripts/ai/ai_driver.gd) `think` : dans cette arène seulement, une cible située de l'autre côté du maïs est rejointe par la cuvette (`MaisData.via_bowl`).
+  - Shaders : [inc/front.gdshaderinc](shaders/inc/front.gdshaderinc) (ombre du nuage et vagues de vent), `corn`, `leaf`, `mais_loin`, `pond`, éclair dans `inc/sky_pano.gdshaderinc`, relief et ombre dans `ground`. Globaux `df_front` et `df_front2` dans `project.godot` : à 0 dans les autres arènes.
+- **Web.** Mêmes données et mêmes réglages dans [docs/index.html](docs/index.html) : blocs `MZ`, `CORNF`, `MAISD`, `FENCE`, `FRT`, `FRONTG`, grange, `mzVia` dans `think`.
+- **Passage du front.** Boucle de 150 s depuis le départ, sans caméra imposée : calme (0 à 34 s), rafale (38 à 50 s), ombre du nuage qui traverse la cuvette (34 à 78 s), éclairs lointains derrière le silo (78, 83,5, 91 et 99 s), retour du soleil par le nord (94 à 138 s). Actif avec les temps « Auto » et « Soleil » ; un autre temps choisi par le joueur le remplace. Ni pluie, ni flash plein écran, ni son ajouté.
+- **Ressources.** [tools/gen_front_sky.py](tools/gen_front_sky.py) (deux ciels, à partir des photos déjà dans le dépôt), [tools/gen_mais_loin.py](tools/gen_mais_loin.py) (lointain : 16 195 sommets), `gen_ground.py 8`. Aucun pack externe. Web : +2,0 Mo de fichiers propres à l'arène, chargés seulement pour elle. Godot : +3,0 Mo environ (sol compris).
+- **Aperçu.** `assets/ui/maps/mais.webp` et `docs/maps/mais.webp` (même fichier), caméra ajoutée dans [tools/gen_map_previews.gd](tools/gen_map_previews.gd). Les autres aperçus ne changent pas. Il a révélé un écart de teinte : maïs lointain 2,7 fois plus clair que les vrais plants. Corrigé dans les deux versions (`_far_mesh`, `far` : 55 % en linéaire).
+- **Bancs ajoutés.** [tools/regression/mais.gd](tools/regression/mais.gd) et [tools/regression/mais_web.js](tools/regression/mais_web.js) : poses en caméra de jeu, parcours au pilote automatique, accrochage, partie d'IA, temps d'image, phase du front figée (`@0.42`).
+- **Tests exécutés** (rendu logiciel, graine 4242, huit voitures, Low sauf mention).
+  - Parcours complet (cuvette, boucle, raccourci, percées, tremplins), refait après la fusion de `main` (`bf1c67d`, contact raccourci `hf` / `hr`) : 26 points sur 26 à chaque fois, aucun arrêt ni marche arrière. Godot petite voiture (`ji`) 51,0 s, 1,13 m et 20° au plus, 9,4 g au plus, 98 points de vie à l'arrivée ; Godot camion large (`mx`) 56,8 s, 0,24 m, 2,8 g, 100 points ; web 4x4 (`jp`) 50,3 s, 0,42 s en l'air (0,65 s avant), 93 points.
+  - Accrochage dans la cuvette puis reprise, après fusion : Godot 100 → 93 points de vie, repart à 16,8 m/s ; web 100 → 39, repart à 3,6 m/s. Même essai sur l'ancienne carte web : 100 → 82, choc à un autre endroit et sous un autre angle, donc non comparable.
+  - Parties d'IA de 20 s, sur le code final (`main` `0bbaa9b`) : aucune sortie ; Godot 5 voitures sur 8 en vie, aucun arrêt de 4 s ; web 7 sur 8, seule la voiture du joueur, laissée sans pilote, s'arrête. Un passage précédent donnait 8 sur 8 dans les deux versions : le résultat varie d'une partie à l'autre. Présence dans la zone centrale (100 × 66 m) : ancienne carte 308 relevés sur 800 (Godot) et 166 sur 748 (web), nouvelle 646 sur 800 et 496 sur 775.
+  - Parcours web refait sur le code final : 26 sur 26 en 49,9 s, 0,33 s en l'air, 100 points de vie, 0 erreur.
+  - Nuit et pluie (Low, débouché et cuvette, deux versions, Godot en rendu Mobile) : 0 erreur.
+  - Autres arènes (code partagé : `arena.gd`, `arena_decor.gd`, `weather.gd`, `ground.gdshader`, `car_fx.gd`, `index.html`) : Stade, Clairière, Skatepark, Dôme, Casse auto, Parking et City, avant et après, départ et vue d'ensemble, deux versions : 0 erreur, images identiques hors voitures tirées au hasard. Deux captures web du Stade ont montré une bande sombre au loin, jamais revue en quatre essais de plus de chaque côté : non expliquée.
+  - Hauteur et bord du maïs : écart de 0,00000 m entre Python et JavaScript.
+  - Temps d'image, machine seule, avant → après, au débouché.
+    - Godot Low, scène figée (`FIGE=1`) : 310 → 281 ms au calme, 285 → 267 ms pendant la rafale ; appels de dessin 763 → 639.
+    - Web Low, rendu synchrone d'une même image (moyenne de deux passes) : débouché 308 → 291 ms, cuvette 256 → 281, raccourci 288 → 258, boucle 213 → 218. Écarts dans le bruit de mesure (10 % environ).
+    - Standard, IA en mouvement : Godot 3548 → 2925 ms au calme, 3596 → 2702 pendant la rafale ; web 1679 → 1598 au calme, 1532 → 1625 pendant la rafale.
+    - Première version du sol web : jusqu'à +50 % dans la boucle. Corrigé : l'ombre du front est calculée au sommet (`vFl`, `v_front` dans Godot) et le goudron, absent ici, n'est plus calculé.
+- **Rendu Mobile capturé.** `mesa-vulkan-drivers` (lavapipe) permet de lancer ici le vrai rendu Mobile de Godot : `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`, `--rendering-driver vulkan --rendering-method mobile`. Ses images sont proches du web. Le rendu Compatibility (`opengl3`) est plus sombre et plus saturé, ici comme avant.
+- **Limites.** iPhone, Mac Intel, Apple Silicon, cartes graphiques réelles, xHigh et multijoueur non testés. Les temps logiciels ne valent qu'en comparaison. Les traces de pneus et le sol de l'export Web de Godot n'ont pas été regardés.
+- **Reprise.**
+  - Mission : refonte du Champ de maïs, terminée côté code.
+  - État Git : [PR 150](https://github.com/aqmtsoudage/Destruction-Fury/pull/150) depuis `claude/laughing-bardeen-0cl6ry`, fusionnée à la demande du propriétaire. La [PR 144](https://github.com/aqmtsoudage/Destruction-Fury/pull/144) (Stade) touche aussi `arena.gd`, `arena_decor.gd`, `weather.gd` et `index.html` : conflits probables quand elle sera reprise.
+  - Prochaine action : essai du propriétaire sur PC et iPhone, fluidité pendant la rafale (38 à 50 s) et lisibilité des percées.
+
 ## 21 décembre 2026 — Puce (ht) · Caisse en surface continue d'après le plan coté de la Golf IV R32
 
 Claude Code · `claude/amazing-galileo-30lqro` · base `0a13b35` · Web et Godot · aspect seulement
@@ -1021,9 +1085,49 @@ Claude Code · `claude/amazing-galileo-30lqro` · base `0a13b35` · Web et Godot
 - **Tests.** Export 37 920 triangles std (25 470 avant), 96 138 xHigh, `WHEELCLASH 0` dans les deux. `test_dfv_packages.py` : 33 modèles validés par qualité. `test_web_vehicle_packages.js` : quatre profils OK. `web_test.js` (Chromium, rendu logiciel) : chocs avant, arrière et côté en Low et xHigh, sans erreur. Godot 4.7, Compatibility, rendu logiciel, Low : import sans erreur, voiture neuve et choc avant sans erreur de script.
 - **Limites.** Objectif de 3 mm sur les lignes intérieures non atteint. Pneus plus étroits d'environ 2,5 cm que sur le plan. Le bouclier avant peint fait partie de la caisse : seules les grilles se détachent. FPS non mesurés, pas d'essai sur appareil réel ni en rendu Mobile de Godot.
 
+## 22 décembre 2026 — Baroudeur (rd) · Défauts de tôle visibles en jeu
+
+Claude Code · `claude/cool-thompson-lqhhqv` · base `d9a938f` · web et Godot, `rd` seulement · suite de « Baroudeur (rd) · Faces avant et arrière refaites »
+
+- **Avant.** Contrôle demandé par le propriétaire à partir de défauts vus sur le Cayenne (bas de vitres en dents de scie, phares mangés par la tôle). Les vitres du Baroudeur étaient propres, mais en jeu le lettrage et les joints du capot, les prises de capot, les feux de jour, l'ouïe d'aile et le creux de poignée avant étaient recouverts ou hachés. Un tube et deux poutres dépassaient sous le pare-chocs arrière. Rien de cela n'apparaît dans les rendus Blender.
+- **Cause 1.** Capot, portes et ailes sont redécoupés dans la caisse par le jeu et posés 12 mm au-dessus : tout détail moins saillant passe dessous, et le bord du panneau suit les triangles.
+- **Cause 2.** Le dessous de caisse générique est calé sur la longueur totale, roue de secours comprise.
+- **[docs/index.html](docs/index.html)** : `FLUSH`, dans `buildV` (`panel`) : panneau au ras de la tôle, normales de la caisse reprises, pas de décalage de profondeur. `OWNTAIL`, dans `underbody` : ni silencieux ni tube générique, longerons arrêtés à l'essieu. `NOSPF` et `LIV_GLSL` : pas d'autocollant entre roue avant et porte, il tombait sous l'ouïe (xHigh).
+- **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** : `FLUSH`, dans `_panel` et `_add_panel`. Panneau au ras de la tôle et tôle cachée reculée de 12 mm par `pnl`, sinon la tôle sombre du dessous se mélange au panneau (essai à écart nul seul : taches noires, abandonné).
+- **[scripts/vehicle/car_extras.gd](scripts/vehicle/car_extras.gd)** : `OWN_TAIL`, dans `_build_underbody`, même effet que `OWNTAIL`.
+- **Inchangé.** Modèle, paquets, équilibre du jeu et tous les autres véhicules (listes limitées à `rd`).
+- **Tests web** (Chromium, rendu logiciel). Low : quatre vues neuves, chocs avant et côté. Standard et xHigh : tour complet et gros plans, chocs avant, arrière, côté, coin, tonneau, gros, phare, pare-chocs, rétroviseur, arrachage. Aucune erreur de page, aucun défaut de vitre. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` : 4 cas OK.
+- **Tests Godot 4.7** (Compatibility, llvmpipe, copie temporaire du projet avec vues ajoutées au banc). Import et exécution sans erreur de script. Standard : six vues neuves et huit chocs ; xHigh : trois vues neuves et quatre chocs. `VIDE rd` : 0 morceau flottant dans les deux qualités. Choc latéral comparé avec et sans `FLUSH` : même rendu, les plaques sombres du froissement existaient déjà.
+- **Limites.** Rendu logiciel seulement (SwiftShader, llvmpipe) : ni appareil réel, ni rendu Mobile de Godot, ni FPS. Low non rendu dans Godot.
+- **Autres véhicules.** Même mécanisme sur `cy` : avec `FLUSH`, les optiques avant ne sont plus coupées dans le web (essai hors dépôt, non livré).
+- **Prochaine action.** Au choix du propriétaire : étendre `FLUSH` aux autres véhicules.
+
+## 22 décembre 2026 — Duchesse (rr) · Contrôle en jeu de la carrosserie et des vitres, pièces invisibles corrigées
+
+Claude Code · `claude/nice-goldberg-55kdao` · base `e5d7570` · web et Godot, générateur Blender
+
+- **Demande.** Vérifier en jeu que la Duchesse n'a pas le défaut vu sur le Cayenne (`cy`) : tôle en dents de scie sur les vitres et les phares. Suite de l'entrée « Caisse refaite en surface lisse », livrée sans contrôle en jeu.
+- **Constat.** Défaut reproduit sur `cy` dans les deux versions, absent de `rr`. Autres défauts trouvés sur `rr` :
+  - faces tournées vers l'intérieur, invisibles en jeu (une seule face affichée) mais pas sous Blender : cadres de calandre, ouïes, lettrage, filets, parois de passages de roue ;
+  - lettres du capot, poignées et lave-phares recouverts : le jeu double le capot, les ailes et les portes d'une peau gonflée de 12 mm ;
+  - tube d'échappement générique du dessous de caisse qui dépassait sous le bouclier arrière ;
+  - reflet en dents de scie sur l'épaule en Standard, petite tache noire dans un feu arrière en xHigh.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `rr_pat`, `rr_lin` : sens des faces corrigé. `rr_body` : paroi des passages de roue et points bas de l'arche corrigés, trois rangs de points parallèles à la ligne de ceinture.
+  - `RR_PO` (9,8 mm) : saillie des pièces posées sur le capot, les ailes et les portes (`rr_logos`, `rr_x`). Feux arrière 3,2 → 5,5 mm. Trappe 0,4 → 1,4 mm.
+  - Copies en double de `rr_pat`, `rr_lin`, `rr_cover`, `rr_bump`, `rr_logos` et `RR_*` retirées (787 lignes, laissées par un script de travail dès `be30e68`). Définitions finales identiques, export identique hors casque du pilote.
+- **Dessous de caisse.** Nouvelle clé facultative `pot` : retrait de la sortie du tube depuis l'arrière, 0,04 m par défaut (autres véhicules inchangés), 0,95 m pour `rr`. `underbody` et `TYPES` dans [docs/index.html](docs/index.html), `_build_underbody` dans [scripts/vehicle/car_extras.gd](scripts/vehicle/car_extras.gd), [scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd). Aspect seulement.
+- **Données.** `docs/veh/{std,xq}/rr.dfv.gz`, `assets/vehicles/rr.glb`, `assets/vehicles/xq/rr.glb`. `vehicles_meta.gd` inchangé.
+- **Triangles.** Standard 39 004 → 39 636, xHigh 83 806 → 84 354. 69 groupes.
+- **Tests.** Web, Chromium headless : garage du Stade en Standard, banc isolé en xHigh, aucune erreur de page. Godot 4.7.1, rendu Mobile logiciel (llvmpipe) : Standard et xHigh, 0 `SCRIPT ERROR`. Surface visible tournée vers l'intérieur : 1,6 % au plus par groupe (plancher). `WHEELCLASH rr 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` : 4 cas OK.
+- **Dégâts.** Trois chocs simulés en Web Standard : lettrage, feux et vitres restent en place. Deux lames noires apparaissent de part et d'autre de la face avant, à l'identique sur `rd` : comportement commun, cause non cherchée. Sous Godot, chocs exagérés hors partie, avec 9 `SCRIPT ERROR` (`Fx.inst` absent du banc) : non concluant.
+- **Correction de l'entrée précédente.** La jante 23 pouces de `rim_rr` ne sert qu'aux rendus Blender ; le jeu affiche ses propres jantes.
+- **Limites.** Aucune partie jouée, aucun appareil réel, FPS non mesurés. IoU des silhouettes non remesuré (silhouette non modifiée). `cy` non corrigé, hors demande.
+- **Fusion.** `main` (`fb97ccb`, Puce et Baroudeur) intégrée. Conflits résolus en gardant les deux côtés : `underbody` (`pot` pour `rr`, `OWNTAIL` pour `rd`), `build` (`nosubdiv` pour `rr`, `skinned` pour `ht`), journal.
+
 ## 22 décembre 2026 — Panthère (cy) · Avant, arrière et profils refaits d'après photos, faux logos
 
-Claude Code · `claude/youthful-thompson-u0s9e9` · base `5da70d5`, fusion de `main` (`d9a938f`) · web et Godot (données du véhicule), générateur Blender
+Claude Code · `claude/youthful-thompson-u0s9e9` · base `5da70d5`, fusion de `main` (`d9a938f`, puis `ff26f8e`) · web et Godot (données du véhicule), générateur Blender
 
 - **Avant.** Signalé par le propriétaire : échappement et feux arrière difformes, face avant à reprendre, bosses un peu partout, profils à contrôler, faux logo demandé. La `cy` de `main` (Cayenne Coupé 2024, `ed7d057`, `3634b51`, `beb20de`, `5be64e7`) avait ces défauts : elle est remplacée. L'ancienne version reste dans l'historique de `main`.
 - **Décision.** Modèle copié : Cayenne Turbo GT Coupé (2021-2023), arrière d'après les photos du modèle restylé fournies par le propriétaire. Relevé par caméras reconstituées sur photos, et non sur le plan coté.
@@ -1036,6 +1140,7 @@ Claude Code · `claude/youthful-thompson-u0s9e9` · base `5da70d5`, fusion de `m
 - **Données.** Paquets `docs/veh/{std,xq}/cy.dfv.gz`, les deux `.glb`, entrée `cy` de `vehicles_meta.gd`, silhouettes, `docs/tex/rim_tgt.jpg` (à la place de `rim_cay.jpg`). `TYPES` et `REAL` : L 4,931 → 4,942, W 1,983 → 1,995, H 0,99 → 0,94, cabH 0,486 → 0,466, ride 0,20 → 0,23, ww 0,33 → 0,30, rk 0,70 → 0,74. Masse, moteur, transmission, adhérence et blindage inchangés.
 - **Mesures.** Triangles : Standard 40 637 → 40 152, xHigh 175 709 → 87 387. Contours superposés à sept photos avant et de trois quarts et aux photos arrière : quelques centimètres d'écart. Pas d'IoU sur le plan coté.
 - **Tests.** `WHEELCLASH cy 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` : 4 cas OK. `cy_glass.py` : 15,1 mm (Standard) et 14,9 mm (xHigh). `web_test.js` (Chromium, rendu logiciel) : six chocs en Low et xHigh sans erreur de page, plus pare-chocs et arrachement en Low. Garage web en Standard : aucune erreur. Godot 4.7 Linux (rendu Compatibility logiciel) : second `--import` sans erreur de script ; `damage_test` six chocs en Low et trois en xHigh, sans erreur de script ; `cockpit_match.gd`, `roof_crush.gd` et `crush_box.gd` OK ; `cockpit_fit.gd` limité à `cy` OK en High et xHigh.
+- **Après la fusion de `ff26f8e`.** Conflits de `blend_cars.py` (`RK`, deux lignes de `build`) : les deux côtés gardés, `nosubdiv` de `rr` et `skin` de `cy` cohabitent. Refaits sur cette base : tests de paquets, chargement web, `cy_glass.py`, trois chocs web en Low, import Godot et six chocs Godot en Low, sans erreur. `ht` et `rr` réexportés : mêmes tailles, écarts d'octets du même ordre qu'entre deux exports de `main` seul.
 - **Limites.** Le bouclier peint fait partie de la caisse : seuls la lame, les grilles et le diffuseur se détachent. Bas des prises d'air avant un peu beige en jeu. Tube clair visible sous l'arrière, commun à d'autres véhicules (vu sous `rv`), non traité. FPS non mesurés, aucun essai sur appareil réel ni en rendu Mobile de Godot.
 - **Constaté hors périmètre.** `cockpit_fit.gd` complet s'arrête sur `p9` (aucun pare-brise trouvé), dont les fichiers sont identiques à ceux de `main` : non corrigé.
 - **Prochaine action.** Contrôle en jeu par le propriétaire.
