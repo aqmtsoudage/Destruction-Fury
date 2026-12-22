@@ -2171,7 +2171,7 @@ Claude Code · `claude/gifted-carson-vzze24` · base [53a25c8](https://github.co
 Claude Code · `claude/vibrant-carson-9gq03c` · base `ddec43a` (`main`) · **web uniquement** · suite de « Cockpit · Montants garnis, arceau noir »
 
 - **Signalement du propriétaire.** Gros freeze sur iPhone en xHigh en passant en vue intérieure.
-- **Cause.** Le préchauffage de la page ne prépare que le véhicule mémorisé à l'ouverture. Pour tout autre véhicule, le premier passage faisait d'un bloc, en pleine partie : mesure des vitres (`ckWin`), garnitures, montage de l'habitacle, 1 à 2 shaders propres à la famille d'intérieur (`ck_pillar`, ajouté la veille, en fait partie), 1 à 2 Mo de textures décodées.
+- **Cause.** Le préchauffage de la page ne prépare que le véhicule mémorisé à l'ouverture. Pour tout autre véhicule, le premier passage faisait d'un bloc, en pleine partie : mesure des vitres (`ckWin`), garnitures, montage de l'habitacle, jusqu'à 2 shaders propres à la famille d'intérieur (dont `ck_pillar`, ajouté par l'entrée précédente), 1 à 2 Mo de textures décodées.
 - **La vue affichée n'est pas en cause.** Image complète au Stade, xHigh, 852 × 393, rendu logiciel, dehors → dedans : `rc` 2 094 → 1 638 ms, `x4` 2 342 → 1 778 ms. L'habitacle seul y pèse peu : l'arène fait environ 85 % du coût.
 - **[docs/index.html](docs/index.html)**
   - `ckPre`, `ckWarm` (nouvelles), appelées par `startGame` : ambiance, vitres et garnitures calculées une étape à la fois, puis habitacle dessiné une fois, sous l'écran de chargement. Attente du réseau limitée à 5 s.
@@ -2180,7 +2180,7 @@ Claude Code · `claude/vibrant-carson-9gq03c` · base `ddec43a` (`main`) · **we
   - `ck_paint.jpg` n'est plus chargée (seuls le plancher et l'arceau y faisaient référence) : 190 Ko de téléchargement et environ 5 Mo de mémoire graphique. Code des éclats de peinture (`uChips`) retiré de `ckPatchK`.
 - **Mesures** (Chromium, profil iPhone, xHigh, page complète, rendu logiciel). Premières images après le passage en vue, avant → après :
   - calcul : `x4` 157 → 10 ms, `tr` 158 → 9, `sd` 218 → 8, `g1` 124 → 8, `bs` 103 → 8, `mk` 94 → 10 ;
-  - shaders compilés : 1 à 2 → 0 ; textures et géométrie envoyées : 0,3 à 2,3 Mo → 0.
+  - shaders compilés : 1 (`x4`, `tr`, `g1`), 2 (`sd`), 0 (`bs`, `mk`, lancés après) → 0 partout ; textures et géométrie envoyées : 0,3 à 2,3 Mo → 0.
   - `ckWin` : 64 → 38 ms en moyenne. Masques, garnitures et position de l'œil identiques sur les 33 véhicules.
 - **Tests.**
   - Spectateur en vue intérieure, trois voitures de suite : 60 ms de calcul au plus par image.
