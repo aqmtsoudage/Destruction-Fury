@@ -241,6 +241,12 @@ func setup(p_car: Car, model: Node3D) -> void:
 				if not _cache.has(bk):
 					_cache[bk] = CarCorners.arch_in(car, mi.mesh)
 				mi.mesh = _cache[bk]
+			elif key == "cargo":
+				# Caisse de camion à très grands triangles : elle se creuse comme ses charnières et ses feux.
+				var gk := "cargo#%s%s" % [car.type_id, "_xq" if Quality.xq() else ""]
+				if not _cache.has(gk):
+					_cache[gk] = _fine(mi.mesh, 0.6)
+				mi.mesh = _cache[gk]
 			if key == "paint":
 				body_mi = mi
 			elif key == "glass":
@@ -250,6 +256,12 @@ func setup(p_car: Car, model: Node3D) -> void:
 			first = false
 		elif k == "static":
 			mi.extra_cull_margin = 0.6
+			if mat == "paint":
+				# Tôle fixe (cabine de tw) : même finesse que la carrosserie, pour ce qui est posé dessus.
+				var fk := "stat#%s#%s%s" % [mi.name, car.type_id, "_xq" if Quality.xq() else ""]
+				if not _cache.has(fk):
+					_cache[fk] = _fine(mi.mesh, 0.35)
+				mi.mesh = _cache[fk]
 			if mat == "amber" or mat == "lgl":
 				lamp_mis.append(mi)
 			else:
@@ -288,6 +300,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 			_new_light(mi, front, false, mat == "tail")
 	for lm in lamp_mis:
 		_split_lamp(lm)
+	_step_link(groups)
 	_part_split(stat_mis)
 	_lim = aabb.size * 0.5
 	_top = aabb.end.y
@@ -323,6 +336,48 @@ func setup(p_car: Car, model: Node3D) -> void:
 		_fit_part(p)
 	_setup_crush()
 	_push()
+
+
+## Marchepieds de ct : la marche haute n'est reliée à rien dans le modèle ; une patte la tient au support de la marche basse.
+func _step_link(groups: Dictionary) -> void:
+	if car.type_id != "ct":
+		return
+	for s: float in [1.0, -1.0]:
+		var g: Node3D = groups.get("stepL" if s > 0.0 else "stepR")
+		if g == null or g.get_child_count() == 0:
+			continue
+		var bx := BoxMesh.new()
+		bx.size = Vector3(0.08, 0.035, 0.2)
+		var msh := ArrayMesh.new()
+		var arr := bx.get_mesh_arrays()
+		var P: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for i in P.size():
+			P[i] += Vector3(s * 1.51, 0.955, 4.32) - g.position
+		arr[Mesh.ARRAY_VERTEX] = P
+		msh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mi := MeshInstance3D.new()
+		mi.name = "part__%s__patte__1" % g.name.trim_prefix("piece_")
+		mi.mesh = msh
+		mi.material_override = CarMats.shiny(CarMats.v_mat("greytrim", car.type_id))
+		g.add_child(mi)
+
+
+## Copie d'un maillage dont aucune arête ne dépasse e (m).
+static func _fine(src: Mesh, e: float) -> Mesh:
+	if src.get_surface_count() != 1:
+		return src
+	var arr := src.surface_get_arrays(0)
+	if arr[Mesh.ARRAY_COLOR] == null:
+		var col := PackedColorArray()
+		col.resize((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+		col.fill(Color.WHITE)
+		arr[Mesh.ARRAY_COLOR] = col
+	arr = BodyMesh.refine(arr, e)
+	arr[Mesh.ARRAY_TANGENT] = null
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	m.surface_set_material(0, src.surface_get_material(0))
+	return m
 
 
 ## Une pièce du modèle en plusieurs morceaux éloignés (plus de 50 cm entre eux : gyrophares avant et arrière) devient plusieurs
@@ -420,6 +475,17 @@ func _split_calc(ms: Array, o0: Vector3, near: float, fix: bool) -> Array:
 			gr.append([])
 		gr[-1].append(c)
 		end = maxf(end, b.end.z)
+	if near == 0.0 and not fix and gr.size() == 1:
+		# Deux moitiés écartées, une par côté (échappement) : chacune suit et perd ses attaches de son côté.
+		var lr := [[], []]
+		for c in cs:
+			var b: AABB = c[2]
+			if b.position.x < 0.2 and b.end.x > -0.2:
+				lr = [[], []]
+				break
+			lr[0 if b.position.x > 0.0 else 1].append(c)
+		if not lr[0].is_empty() and not lr[1].is_empty():
+			gr = lr
 	if near < 0.0:
 		gr = [[], cs]
 	elif near > 0.0 and cs.size() < 400:
@@ -502,7 +568,7 @@ func _fit_part(p: Dictionary) -> void:
 		var key: String = p["key"]
 		if key.begins_with("mir"):
 			g = 1.8
-		elif key == "exh" or key == "ant":
+		elif key.begins_with("exh") or key == "ant":
 			g = 1.5
 	p["g"] = g
 
@@ -913,14 +979,21 @@ func _merge_hid() -> Dictionary:
 				for i in P.size():
 					idx.append(o + i)
 			else:
-				for i: int in I:
-					idx.append(o + i)
+				# rr : haut-parleur des portes arrière à 9 cm de la garniture dans le modèle, retiré.
+				var air := car.type_id == "rr" and mat == "dark" and key.begins_with("din") and key.ends_with("0")
+				for q in range(0, I.size(), 3):
+					if air and (xf * P[I[q]]).z < -1.4:
+						continue
+					for e in 3:
+						idx.append(o + int(I[q + e]))
 		var arr := []
 		arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = pos
 		arr[Mesh.ARRAY_NORMAL] = nrm
 		arr[Mesh.ARRAY_COLOR] = col
 		arr[Mesh.ARRAY_INDEX] = idx
+		if key.begins_with("din"):
+			arr = BodyMesh.refine(arr, 0.2)      # l'habillage de porte se creuse comme ce qui est posé dessus
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		out[key] = mesh
@@ -1187,12 +1260,13 @@ func _an_rip(p: Dictionary) -> bool:
 	if not p.has("an") or p["key"] == "kit":
 		return false
 	var an: PackedVector3Array = p["an"]
+	var mx := 0.06 if String(p["key"]).begins_with("mir") else 0.1      # un rétroviseur casse plus tôt
 	var d := PackedVector3Array()
 	for a in an:
 		d.append(disp_at(a))
 	for i in an.size():
 		for j in i:
-			if an[i].distance_to(an[j]) < 0.4 and d[i].distance_to(d[j]) > 0.1:
+			if an[i].distance_to(an[j]) < 0.4 and d[i].distance_to(d[j]) > mx:
 				return true
 	return false
 
@@ -2021,11 +2095,16 @@ func _sup_build(root: Node, body_mi: MeshInstance3D, defs: Dictionary, items: Ar
 		rmt[q["key"]] = [mts, own, s, ws]
 		(S["a"] as Dictionary)[q["key"]] = _sup_anc(D, R, o, ws, own, false)
 		var L := _sup_pick(c, pnl, n, 0.25) if _sup_rigid(q) else 0
+		if L == 0 and _sup_rigid(q) and not _sup_any(s):
+			# Posée près d'une aile sans rien toucher (antenne) : elle part avec l'aile.
+			for i in np:
+				if tg[i]["lo"]["k"] == "fender" and c[i + 1] > 0 and c[i + 1] >= c[0]:
+					L = i + 1
 		if L == 0 and s[0] == 0 and not q.has("lo"):
 			L = _sup_host(S, tg, s, own)            # ne touche vraiment qu'une autre pièce : elle la suit
 		(S["p"] as Dictionary)[q["key"]] = L
-		if L == 0:
-			# Pièce qui reste : ses morceaux posés sur un ouvrant (ouïes du capot d'une calandre) le suivent.
+		if L == 0 and not String(q["key"]).begins_with("mir"):
+			# Pièce qui reste : ses morceaux posés sur un ouvrant (ouïes du capot d'une calandre) le suivent ; un rétroviseur part en entier.
 			for e in mts:
 				var mi: MeshInstance3D = e[0]
 				if mi.mesh.get_surface_count() == 1:
@@ -3191,7 +3270,7 @@ func _bend_part(p: Dictionary) -> void:
 	var sx := signf((p["p0"] as Vector3).x + 1e-4)
 	if key.begins_with("mir"):
 		m.rotation = Vector3(randf_range(-0.15, 0.15), sx * randf_range(0.7, 1.1), -sx * randf_range(0.1, 0.35))
-	elif key == "exh":
+	elif key.begins_with("exh"):
 		m.rotation.x = randf_range(0.25, 0.45)
 		p["dp"] = Vector3(0.0, -0.05, 0.0)
 		p["drag"] = Vector3(0.0, 0.0, -0.12)
@@ -3204,22 +3283,29 @@ func _bend_part(p: Dictionary) -> void:
 	elif not key.contains("~"):
 		# Pièce longue : elle bouge à peine, ses bouts restent contre la caisse.
 		var bb: AABB = p.get("bb", AABB())
-		var am := minf(0.12, 0.05 / maxf(0.1, bb.get_longest_axis_size()))
+		var am := minf(0.08, 0.03 / maxf(0.1, bb.get_longest_axis_size()))
 		m.rotation = Vector3(randf_range(-am, am), randf_range(-am, am), randf_range(-am, am))
-	if p.has("an") and key != "exh":
+	if p.has("an") and not key.begins_with("exh"):
 		# Elle tourne autour de son accroche (la plus proche de la caisse pour un rétroviseur), pas de son pivot.
 		var an: PackedVector3Array = p["an"]
 		var k := Vector3.ZERO
 		if key.begins_with("mir"):
-			k = an[0]
+			var x0 := 1e9
 			for a in an:
-				if absf(a.x) < absf(k.x):
-					k = a
+				x0 = minf(x0, absf(a.x))
+			var nk := 0
+			for a in an:
+				if absf(a.x) < x0 + 0.015:
+					k += a
+					nk += 1
+			k /= nk
 		else:
 			for a in an:
 				k += a / an.size()
 		k -= p["p0"] as Vector3
 		var d := k - m.basis * k
+		if key.begins_with("mir"):
+			d.x -= sx * 0.02          # rabattu, il s'appuie contre la porte
 		if p.get("hosted", false):
 			m.position += d
 			if p.has("hb"):

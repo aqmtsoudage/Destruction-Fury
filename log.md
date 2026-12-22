@@ -1382,7 +1382,7 @@ Claude Code · `feat/dome-sable` · base [454f65b](https://github.com/aqmtsoudag
 
 ## 22 décembre 2026 — Dégâts : rien dans le vide après un choc, vitres qui éclatent, transmission visible aux roues
 
-Claude Code · `claude/charming-rubin-53hq4w` · base `d9a938f` (travail commencé sur `bf1c67d`), puis fusion de `main` (`9b2c129`) · web et Godot · aspect seulement · suite de « rien dans le vide » (P4), « Avant enfoncé » et « Petits chocs »
+Claude Code · `claude/charming-rubin-53hq4w` · base `d9a938f` (travail commencé sur `bf1c67d`), puis fusions de `main` (`9b2c129`, `a37f979`) · web et Godot · aspect seulement · suite de « rien dans le vide » (P4), « Avant enfoncé » et « Petits chocs »
 
 - **Demande.** Aucun élément dans le vide après un choc ; voir les vitres exploser ; voir la transmission au niveau des roues (« draft » compris comme arbres de transmission).
 - **Avant.** Un contrôle par mesure (33 véhicules, 8 chocs) trouvait encore des pièces détachées de tout support : 73 cas au web ; dans Godot 15 cas sur 48 (6 véhicules). Les vitres se fissuraient par zone (avant, arrière, côtés), sans éclater vitre par vitre. Rien ne reliait les roues à la caisse.
@@ -1403,13 +1403,23 @@ Claude Code · `claude/charming-rubin-53hq4w` · base `d9a938f` (travail commenc
   - un feu tenu par son boîtier suit le boîtier, pas l'ouvrant voisin ;
   - un feu fait de plus de deux barrettes a une accroche par barrette ; il casse au-delà de 5 cm d'écart, sans pendre au bout de fils (`_light_rip`, `multi` ; web : `lightRip`, `mlt`) ;
   - web seulement : une pièce rigide décalée de plus de 3 cm d'une de ses accroches emmène aussitôt ce qui y est posé (`anOff`, catadioptre de pare-chocs de `x4`) ; Godot le faisait déjà.
+- **Corrections après la fusion de `a37f979`.** Le contrôle refait avec d'autres tirages du hasard a montré des cas que le premier passage ne voyait pas :
+  - web : la tôle des modèles à grands triangles (camions, `ml`) est affinée au chargement comme dans Godot (`tess` : arêtes de 35 cm au plus ; tôles fixes comprises, comme la cabine de `tw` ; caisses de camion 50 cm aux bouts, 1 m ailleurs) ; elle se creuse comme ce qui est posé dessus. Godot : caisses de camion à 60 cm, tôles fixes à 35 cm (`_fine`) ;
+  - échappement double : une pièce par côté (`partSplit`, `_split_calc`) ;
+  - roues jumelées : un moyeu les relie, même pneu arraché (`cornGeo`, `car_corners.gd`) ;
+  - rétroviseur : il casse si ses attaches s'écartent de 6 cm (10 cm pour les autres pièces) ; plié, il s'appuie contre la porte (`anRip`, `bendMirror` ; `_an_rip`, `_bend_part`) ;
+  - marchepieds : patte entre les deux marches de `ct`, séparées dans le modèle (`_step_link` ; web : `buildV`) ; torsion réduite dans Godot ;
+  - un rétroviseur tombe en entier (un morceau de celui de `cy` restait sur la porte) ; l'antenne posée près d'une aile (`jp`) part avec elle ;
+  - habillage de porte affiné à 20 cm ; web : longues pièces du compartiment moteur affinées à 35 cm (`engBayGeo`) ;
+  - `rr` : haut-parleur des portes arrière, à 9 cm de la garniture dans le modèle même neuf, retiré au chargement (`_merge_hid`, `vGeoJ`).
 - **Vitesse de montage.** `_sup_chain` et `supCalc` ne revoient que les morceaux voisins de ceux posés à la passe précédente : résultat identique (empreintes comparées : 6 modèles dans Godot, 8 au web).
 - **Équilibrage.** Points de vie, seuils, masses, couples et adhérence non modifiés. `crush_box.gd` : mêmes points de dégâts qu'avant au bruit près (ht 33,0 et 11,0 ; cy 39,8 et 18,1).
 - **Tests.**
-  - Contrôle du vide en Low, 33 véhicules × 8 chocs (264 cas), chaque version : Godot 0 cas. Web : 1 cas (`rd` petit, 7 cm pour 6 tolérés) sur le modèle remplacé depuis par `main` ; `ht`, `rd` et `rv` refaits sur les modèles de `d9a938f`, 0 cas dans les deux versions.
+  - Contrôle du vide en Low sur l'état fusionné : 33 véhicules × 8 chocs × 2 tirages du hasard (528 cas) par version. Godot 0 cas ; web 1 cas (clignotant de 4 cm sur la cabine de `tw`), corrigé par l'affinage des tôles fixes. Les 7 modèles que cet affinage change (`dt`, `ml`, `mv`, `pk`, `rm`, `tw`, `x4`) ont été refaits, 112 cas par version : 0 dans les deux.
+  - État final, en plus des essais ci-dessous (faits avant la fusion) : import sans `SCRIPT ERROR` ; `crush_box.gd` OK (ht 33,0 et 11,0 ; cy 39,8 et 18,2) ; deux parties sans affichage de 20 s (Classique au Stade en Low, Nawak en arène 6 en High), 14 et 9 vitres éclatées, sans erreur de script ; captures coin et côté : web `tw`, `tr`, `x4` en Low et `ht`, `cy` en Standard, Godot `tw`, `tr`, `x4` en Low.
   - Godot 4.7 : `--import` sans `SCRIPT ERROR` ; `crush_box.gd` et `wheel_damage.gd` OK, `roof_crush.gd` sans erreur ; trois parties sans affichage (Classique au Stade, Fury et Nawak, 20 à 25 s) sans erreur de script, 12 à 23 vitres éclatées par partie. Captures `damage_test` : `cy` et `jp` en Low, `ht` et `cy` en Standard. Vue cockpit : `ht` et `cy` en Low.
   - Web, Chromium en rendu logiciel, sans erreur de page : `web_test.js` sur `ht`, `jp` en Low et `ht`, `cy` en Standard ; vue cockpit sur `ht`, `g1`, `jp` en Low et `ht`, `wg` en Standard. Appels de dessin en Standard : 102 à 145, contre 96 à 142 sur `main`.
-  - Premier montage d'un modèle en Low, mêmes machines : Godot `ct` 25,6 s → 5,4 s, `tw` 8,3 → 4,1 s, `ht` 0,54 → 0,86 s, `jp` 0,63 → 1,07 s. Web `ct` 161 → 585 ms, `dp` 154 → 855 ms, `ht` 57 → 136 ms, découpé en tranches dans le menu. Voitures suivantes du même modèle : inchangées.
+  - Premier montage d'un modèle en Low, mêmes machines : Godot `ct` 25,6 s → 5,4 s, `tw` 8,3 → 4,1 s, `ht` 0,54 → 0,86 s, `jp` 0,63 → 1,07 s. Web `ct` 161 → 585 ms, `dp` 154 → 855 ms, `ht` 57 → 136 ms, découpé en tranches dans le menu. Voitures suivantes du même modèle : inchangées. Après affinage de la tôle, web : `ct` 725 ms, `tw` 528, `tr` 536, `ht` 102.
 - **Limites.** FPS non mesurés ; High, xHigh et appareils réels non essayés. Le contrôle du vide porte sur 8 chocs types, pas sur toutes les combinaisons possibles.
-- **Constaté, non traité (déjà sur `main`).** Web, vue cockpit : la tôle bouche le pare-brise de `cy` et `jp`, même voiture neuve ; la doublure intérieure de tôle ne suit pas les bosses.
+- **Constaté, non traité (déjà sur `main`).** Web, vue cockpit : la tôle bouche le pare-brise de `jp`, même voiture neuve (vu aussi sur l'ancien `cy`, non revu depuis sa refonte) ; la doublure intérieure de tôle ne suit pas les bosses.
 - **Prochaine action.** Essai du propriétaire, en particulier sur iPhone.

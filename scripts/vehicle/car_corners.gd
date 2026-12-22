@@ -376,6 +376,11 @@ static func _build(car_: Car, t: Dictionary, ax: Array) -> Dictionary:
 					g.coil(o + 0.07, f * 0.1, 0.0, top[ci], SP, DK, GR)
 				g.k = ci * 2 + 1
 				g.rod(Vector3(iw + 0.005, 0, 0), Vector3(iw + 0.075, 0, 0), r0 * 0.7, RT, 14)
+				if not front and t.has("dual"):
+					# Roues jumelées : le moyeu les relie, même pneu arraché.
+					g.f = -1.0
+					g.rod(Vector3(-float(t["dual"]) * 0.5, 0, 0), Vector3(iw + 0.01, 0, 0), r0 * 0.45, DK, 12)
+					g.f = 0.0
 			else:
 				var u := minf(1.0, (L - iw) / 0.46)
 				if q["drv"]:
