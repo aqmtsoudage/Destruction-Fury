@@ -1582,7 +1582,7 @@ const texChunk=mkTex(x=>{x.fillStyle='#fff';x.beginPath();for(let i=0;i<9;i++){c
 const texSpark=mkTex(x=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.2,'rgba(255,255,255,.8)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)});
 const UBG={};let UBM=null;
 /* FLUSH : modèles dont les détails affleurent la tôle, panneaux découpés posés au ras (12 mm au-dessus sinon) ; OWNTAIL : échappement arrière modelé, pas de ligne générique, longerons arrêtés à l'essieu (car_damage.gd FLUSH, car_extras.gd OWN_TAIL) ; NOSPF : pas d'autocollant entre roue avant et porte (ouïe d'aile) */
-const FLUSH={rd:1,rv:1,sp:1,rc:1,mv:1},OWNTAIL={rd:1},NOSPF={rd:1,rv:1};
+const FLUSH={rd:1,rv:1,sp:1,rc:1,ht:1,ml:1,mv:1},OWNTAIL={rd:1},NOSPF={rd:1,rv:1};
 function mergeCol(parts){const Pp=[],Nn=[],Cc=[];for(const[g0,mx,c]of parts){const q=g0.index?g0.toNonIndexed():g0;q.applyMatrix4(mx);const p=q.attributes.position.array,nr=q.attributes.normal.array;for(let i=0;i<p.length;i++){Pp.push(p[i]);Nn.push(nr[i])}for(let i=0;i<p.length/3;i++)Cc.push(c[0],c[1],c[2]);g0.dispose();if(q!==g0)q.dispose()}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Pp,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.userData.keep=true;return g}
 class PS{
@@ -1676,12 +1676,33 @@ function mergeMix(list){let n=0;const gs=list.map(([g,c])=>{const q=g.index?g.to
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));return g}
 function engMat(k){if(k==='dark')return addOcc(MAT.dark);if(k==='chrome')return addOcc(MAT.chrome);if(BAYM[k])return BAYM[k];const c={iron:[0x5a5753,.35,.6,.22],alu:[0xb2b0ab,.6,.4,.12],rust:[0x5e3a24,.35,.85,0],red:[0x8e1d16,.2,.6,0]}[k];
  const m=new THREE.MeshStandardMaterial({color:c[0],metalness:c[1],roughness:c[2],envMap:ENV});if(c[3])m.emissive=new THREE.Color(c[0]).multiplyScalar(c[3]);return BAYM[k]=m}
-function engBayGeo(hb,V,T){const km={},M4=()=>new THREE.Matrix4(),V3=THREE.Vector3,mul=(...a)=>a.reduce((x,y)=>x.clone().multiply(y)),tr=(x,y,z)=>M4().makeTranslation(x,y,z),rz=a=>M4().makeRotationZ(a);
+/* le compartiment moteur reste dans la carrosserie (engine_bay.gd : shell) : surfaces fixes de l'avant relevées une fois par modèle en cases de 3 cm.
+   X(ya,yb,za,zb) : demi-largeur sûre sur cette plage ; F(x,ya,yb) : z de la façade devant |x| ; 3 cm de marge */
+const BSC=.03,BSM=.03;
+function* bayShell(L,zb,y0,y1){const c=BSC,oy=y0-.09,oz=zb-.12,ny=Math.ceil((y1-y0+.18)/c)+1,nz=90,nx=50,S=new Float32Array(ny*nz).fill(-1),f=new Float32Array(nx*ny).fill(-9),len=(P,a,b)=>Math.hypot(P[a]-P[b],P[a+1]-P[b+1],P[a+2]-P[b+2]);let k=0;
+ const put=(x,y,z)=>{const j=Math.floor((y-oy)/c),i=Math.floor((z-oz)/c),q=Math.floor(x/c);if(j<0||j>=ny||i<0)return;if(i<nz&&x>S[j*nz+i])S[j*nz+i]=x;if(q<nx&&z>f[j*nx+q])f[j*nx+q]=z};
+ for(const[P,I]of L){const n=I?I.length:P.length/3;for(let t=0;t+2<n;t+=3){if(++k%4000===0)yield;const a=(I?I[t]:t)*3,b=(I?I[t+1]:t+1)*3,d=(I?I[t+2]:t+2)*3;if(Math.max(P[a+2],P[b+2],P[d+2])<oz||Math.max(P[a+1],P[b+1],P[d+1])<oy||Math.min(P[a+1],P[b+1],P[d+1])>oy+ny*c)continue;
+  /* origine en face du plus grand côté : un triangle étroit ne se parcourt que dans sa longueur */
+  const ab=len(P,a,b),bd=len(P,b,d),da=len(P,d,a),e=Math.max(ab,bd,da),[A,B,D]=e===bd?[a,b,d]:e===da?[b,d,a]:[d,a,b],mu=clamp(Math.ceil(len(P,A,B)/c),1,80),mv=clamp(Math.ceil(len(P,A,D)/c),1,80);
+  for(let i=0;i<=mu;i++)for(let j=0,m=Math.floor(mv*(mu-i)/mu);j<=m;j++){const p=i/mu,q=j/mv,r=1-p-q;put(Math.abs(P[A]*r+P[B]*p+P[D]*q),P[A+1]*r+P[B+1]*p+P[D+1]*q,P[A+2]*r+P[B+2]*p+P[D+2]*q)}}}
+ /* case sans tôle : passage de roue, entre deux tôles voisines ; devant la dernière tôle, on est dehors */
+ for(let j=0;j<ny;j++){let l=-1;for(let i=0;i<nz;i++){const o=j*nz+i;if(S[o]<0)continue;if(l<i-1)for(let r=l+1;r<i;r++)S[j*nz+r]=l<0?S[o]:S[j*nz+l]+(S[o]-S[j*nz+l])*(r-l)/(i-l);l=i}for(let r=l+1;r<nz;r++)S[j*nz+r]=0}
+ const J=y=>clamp(Math.floor((y-oy)/c),0,ny-1),Z=z=>clamp(Math.floor((z-oz)/c),0,nz-1);
+ return{X(ya,yb,za,zz){let m=9;for(let j=Math.max(0,J(ya)-1);j<=Math.min(ny-1,J(yb)+1);j++)for(let i=Math.max(0,Z(za)-1);i<=Math.min(nz-1,Z(zz)+1);i++)m=Math.min(m,S[j*nz+i]);
+   m-=BSM;while(m>0&&this.F(m,ya,yb)<zz)m-=c;return Math.max(0,m)},
+  F(x,ya,yb){let m=9;const q=clamp(Math.floor(x/c),0,nx-1);for(let j=Math.max(0,J(ya)-1);j<=Math.min(ny-1,J(yb)+1);j++)for(let i=Math.max(0,q-1);i<=Math.min(nx-1,q+1);i++){const z=f[j*nx+i];if(z>-9)m=Math.min(m,z)}return m-BSM}}}
+function engBayGeo(hb,V,T,sh){const km={},M4=()=>new THREE.Matrix4(),V3=THREE.Vector3,mul=(...a)=>a.reduce((x,y)=>x.clone().multiply(y)),tr=(x,y,z)=>M4().makeTranslation(x,y,z),rz=a=>M4().makeRotationZ(a);
  const add=(k,g)=>{g.deleteAttribute('uv');(km[k]||(km[k]=[])).push(g.index?g.toNonIndexed():g)};
  const bx=(e,k,s,p,r)=>{const g=new THREE.BoxGeometry(s[0],s[1],s[2]);g.applyMatrix4(mul(e,tr(p[0],p[1],p[2]),r||M4()));add(k,g)};
  const tb=(e,k,a,b,r,seg)=>{const A=new V3(...a).applyMatrix4(e),B=new V3(...b).applyMatrix4(e),d=B.clone().sub(A),l=d.length();if(l<1e-4)return;const g=new THREE.CylinderGeometry(r,r,l,seg||8,1);g.applyMatrix4(M4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),d.normalize())));g.translate((A.x+B.x)/2,(A.y+B.y)/2,(A.z+B.z)/2);add(k,g)};
+ /* facette vue des deux côtés */
+ const qd=(k,a,b,c,d)=>{const n=new V3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).cross(new V3(d[0]-a[0],d[1]-a[1],d[2]-a[2])).normalize(),P=[],N=[];for(const[q,w]of[[[a,b,c,a,c,d],1],[[a,c,b,a,d,c],-1]])for(const v of q){P.push(...v);N.push(n.x*w,n.y*w,n.z*w)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(N),3));add(k,g)};
  const e0=M4(),hw=(hb.max[0]-hb.min[0])/2-.02,zb=hb.min[2],zf=hb.max[2],ytop=hb.min[1]-.04,yfl=Math.max((V.bot!=null?V.bot:.2)+.05,.1),cyl=T.cyl||6,v8=cyl>=8,diesel=!!T.diesel,trans=T.drive==='fwd',S=clamp(hw/.72,.9,1.3);
- let L=(v8?.62:cyl<=4?.5:.76)*(.9+.1*S),dz=trans?.5*S+.1:L;const zr=zf-.05,avail=zr-.16-(zb+.1);if(dz>avail){const f=Math.max(.6,avail/dz);L*=f;dz*=f}
+ /* radiateur derrière la façade : reculé si elle l'est, relevé si le bas du bouclier s'arrête avant lui */
+ const xs=(ya,y2,za,zz)=>Math.min(hw-.012,sh.X(ya,y2,za,zz)),rt=ytop-.04;let zr=zf-.05,rb=yfl+.05,rw=Math.min(hw*.84,.4*S);
+ {const f=y=>{let m=9;for(let x=0;x<=rw;x+=BSC)m=Math.min(m,sh.F(x,y,y));return m-.045},ym=rb+(rt-rb)*.3;for(let y=ym;y<=rt;y+=BSC)zr=Math.min(zr,f(y));zr=Math.max(zr,zf-.35);while(rb<ym&&f(rb)<zr)rb+=BSC;rw=Math.max(.2,Math.min(rw,xs(rb,rt,zr-.08,zr)-.02))}
+ let L=(v8?.62:cyl<=4?.5:.76)*(.9+.1*S),dz=trans?.5*S+.1:L;const avail=zr-.16-(zb+.1);if(dz>avail){const f=Math.max(.6,avail/dz);L*=f;dz*=f}
  const ec=zr-.16-dz/2,yb=Math.max(yfl+.03,ytop-.62),ky=clamp((ytop-.02-yb)/(v8?.62:.72),.62,1),kb=M4().makeScale(1,ky,1),el=trans?mul(tr(0,yb,ec),M4().makeRotationY(Math.PI/2),kb):mul(tr(0,yb,ec),kb),e=el;
  bx(e,'iron',[.34*S,.1,L*.8],[0,.05,-.02]);
  if(v8){bx(e,'iron',[.44*S,.27,L],[0,.23,0]);for(const s of[-1,1]){const r=rz(-s*.38);bx(e,'alu',[.15*S,.12,L*.92],[s*.2*S,.37,0],r);bx(e,'red',[.11*S,.055,L*.78],[s*.235*S,.455,0],r);bx(e,'rust',[.06,.12,L*.74],[s*.31*S,.22,0]);tb(e,'rust',[s*.31*S,.17,-L*.34],[s*.26*S,0,-L*.62],.035,6)}
@@ -1693,13 +1714,18 @@ function engBayGeo(hb,V,T){const km={},M4=()=>new THREE.Matrix4(),V3=THREE.Vecto
  const zq=L/2;tb(e,'alu',[0,.2,zq],[0,.2,zq+.05],.075,10);tb(e,'alu',[-.12*S,.34,zq-.03],[-.12*S,.34,zq+.04],.05,8);tb(e,'iron',[.14*S,.34,zq-.14],[.14*S,.34,zq+.04],.055,8);
  tb(e,'dark',[0,.2,zq+.045],[.14*S,.34,zq+.045],.009,5);tb(e,'dark',[.14*S,.34,zq+.045],[-.12*S,.34,zq+.045],.009,5);tb(e,'dark',[-.12*S,.34,zq+.045],[0,.2,zq+.045],.009,5);
  if(!trans){const zk=ec-L/2,y=yb+.22*ky;tb(e0,'iron',[0,y,zk],[0,y,zk-.1],.17*ky,10);tb(e0,'iron',[0,y,zk-.1],[0,y,zb+.04],.12*ky,10)}else bx(e0,'iron',[.3,.3*ky,.3],[-.36*S,yb+.22*ky,ec]);
- const rw=Math.min(hw*.84,.4*S),rb=yfl+.05,rt=ytop-.04,rh=Math.max(.2,rt-rb),fy=(rt+rb)/2;
+ const rh=Math.max(.2,rt-rb),fy=(rt+rb)/2;
  bx(e0,'dark',[rw*2,rh,.06],[0,fy,zr]);bx(e0,'alu',[rw*2,.07,.09],[0,rt-.035,zr]);bx(e0,'alu',[rw*2,.06,.09],[0,rb+.03,zr]);for(let i=0;i<4;i++)bx(e0,'chrome',[rw*1.8,.012,.01],[0,rb+.1+(rh-.2)*(i+.5)/4,zr+.033]);bx(e0,'dark',[rw*1.9,rh*.92,.04],[0,fy,zr-.06]);
  const fz=zr-.088;for(let i=0;i<3;i++)bx(e0,'alu',[rh*.78,.045,.012],[0,fy,fz-.003*i],rz(.3+i*Math.PI/3));tb(e0,'iron',[0,fy,fz-.012],[0,fy,fz+.012],.045,8);
  const ha=new V3(.1*S,.4,zq-.03).applyMatrix4(el),hb2=new V3(-.08*S,.22,zq).applyMatrix4(el);tb(e0,'dark',[.2*S,rt-.1,zr-.07],[ha.x,ha.y,ha.z],.03,6);tb(e0,'dark',[-.2*S,rb+.1,zr-.07],[hb2.x,hb2.y,hb2.z],.03,6);
- const bxp=-(hw-.2*S),by=ytop-.3;bx(e0,'iron',[.3,.025,.22],[bxp,by,zr-.2]);bx(e0,'dark',[.26,.2,.16],[bxp,by+.1125,zr-.2]);tb(e0,'chrome',[bxp-.08,by+.2125,zr-.2],[bxp-.08,by+.2425,zr-.2],.018,6);tb(e0,'red',[bxp+.08,by+.2125,zr-.2],[bxp+.08,by+.2425,zr-.2],.018,6);
- for(const s of[-1,1]){tb(e0,'iron',[s*(hw-.1),yfl+.04,ec],[s*(hw-.1),ytop-.1,ec],.1,8);bx(e0,'dark',[.025,ytop-yfl,zf-zb-.02],[s*(hw-.012),(ytop+yfl)/2,(zb+zf)/2])}
- bx(e0,'dark',[hw*2,ytop-yfl+.05,.03],[0,(ytop+yfl)/2+.02,zb+.025]);tb(e0,'iron',[-.22*S,ytop-.2,zb+.04],[-.22*S,ytop-.2,zb+.17],.09,8);tb(e0,'dark',[-.22*S,ytop-.2,zb+.17],[-.22*S,ytop-.2,zb+.28],.035,6);bx(e0,'dark',[hw*2,.02,zf-zb-.04],[0,yfl,(zb+zf)/2]);
+ const by=ytop-.3,bxp=-Math.min(hw-.2*S,xs(by,by+.25,zr-.31,zr-.09)-.16);bx(e0,'iron',[.3,.025,.22],[bxp,by,zr-.2]);bx(e0,'dark',[.26,.2,.16],[bxp,by+.1125,zr-.2]);tb(e0,'chrome',[bxp-.08,by+.2125,zr-.2],[bxp-.08,by+.2425,zr-.2],.018,6);tb(e0,'red',[bxp+.08,by+.2125,zr-.2],[bxp+.08,by+.2425,zr-.2],.018,6);
+ {const x=xs(yfl+.12,ytop-.1,ec-.1,ec+.1)-.088;for(const s of[-1,1])tb(e0,'iron',[s*x,yfl+.04,ec],[s*x,ytop-.1,ec],.1,8)}
+ /* parois et plancher : anneaux tous les 15 cm, chacun à la largeur de la caisse à cet endroit ; ils s'arrêtent où le nez se referme */
+ {const n=Math.max(2,Math.ceil((zf-zb-.02)/.15)),dw=(zf-zb-.02)/n,ym=(yfl+ytop)/2;let R=null;
+  for(let i=0;i<=n;i++){const z=zb+.01+dw*i,xm=xs(ym,ytop,z,z);let y0=yfl;const lw=()=>{const x=xs(y0,y0,z,z);if(x<xm*.7)return true;for(let q=0;q<x;q+=BSC)if(sh.F(q,y0,y0)<z)return true;return false};while(y0<ym&&lw())y0+=BSC;const Q=[],h3=(ytop-y0)/3;for(let k=0;k<4;k++){const y=y0+h3*k;Q.push([xs(Math.max(y0,y-h3/2),Math.min(ytop,y+h3/2),z-dw/2,z+dw/2),y,z])}
+   if(Q.some(q=>q[0]<.2))break;if(R){for(const s of[-1,1])for(let k=0;k<3;k++)qd('dark',[s*R[k][0],R[k][1],R[k][2]],[s*Q[k][0],Q[k][1],Q[k][2]],[s*Q[k+1][0],Q[k+1][1],Q[k+1][2]],[s*R[k+1][0],R[k+1][1],R[k+1][2]]);
+    qd('dark',[-R[0][0],R[0][1],R[0][2]],[R[0][0],R[0][1],R[0][2]],[Q[0][0],Q[0][1],Q[0][2]],[-Q[0][0],Q[0][1],Q[0][2]])}R=Q}}
+ bx(e0,'dark',[2*(xs(yfl+.1,ytop,zb,zb+.04)+.012),ytop-yfl+.05,.03],[0,(ytop+yfl)/2+.02,zb+.025]);tb(e0,'iron',[-.22*S,ytop-.2,zb+.04],[-.22*S,ytop-.2,zb+.17],.09,8);tb(e0,'dark',[-.22*S,ytop-.2,zb+.17],[-.22*S,ytop-.2,zb+.28],.035,6);
  const out={};for(const k in km){let n=0;for(const g of km[k])n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3);let o=0;for(const g of km[k]){P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);o+=g.attributes.position.count;g.dispose()}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.userData.keep=true;out[k]=g}return out}
 const YUP=new THREE.Vector3(0,1,0);
@@ -2014,14 +2040,14 @@ const TYPES={
  pk:{name:'Bouseux',cat:'x4',desc:'Pick-up simple cabine 4x4 · benne ouverte',shape:'pickup',mass:2350,L:4.69,W:1.69,H:0.722,cabH:0.495,ride:0.54,wr:0.375,ww:0.215,rk:0.52,rim:'hl',wb:2.84,cgF:0.448,drive:'awd',tq:820,idle:700,red:5000,gears:[3.5,2.1,1.4,1],fin:4.1,cyl:8,irr:.6,grip:.98,mudGrip:1.02,armor:1.34,steer:.7,cd:.6,hcg:0.936,stats:{Vitesse:.55,Couple:.8,Poids:.6,Blindage:.7,Boue:.85}},
  rc:{name:'Fusée',cat:'car',desc:'Coupé sport · moteur arrière, nerveux',shape:'coupe',mass:1180,L:4.519,W:1.852,H:0.742,cabH:0.426,ride:0.13,wr:0.355,ww:0.27,rk:0.78,rim:'rc',wb:2.45,ub:.2,xo:1,cgF:0.48,drive:'rwd',tq:520,idle:950,red:7800,gears:[3.2,2.1,1.5,1.15,.92],fin:5,cyl:4,irr:.12,grip:1.12,mudGrip:.8,armor:1.22,steer:.72,cd:.32,hcg:0.682,stats:{Vitesse:1,Couple:.6,Poids:.2,Blindage:.3,Boue:.35}},
  sd:{name:'Paquebot',cat:'car',desc:'Muscle car V8 · phares ronds, capot à prises d\'air',shape:'sedan',mass:1950,L:5.018,W:1.923,H:0.82,cabH:0.449,ride:0.18,wr:0.364,ww:0.28,rk:0.73,rim:'sd',wb:2.946,cgF:0.479,drive:'rwd',tq:740,idle:650,red:5200,gears:[2.9,1.8,1.25,1],fin:3.9,cyl:8,irr:.5,grip:1,mudGrip:.85,armor:1.33,steer:.7,cd:.45,hcg:0.751,stats:{Vitesse:.75,Couple:.65,Poids:.5,Blindage:.7,Boue:.45}},
- ht:{name:'Puce',cat:'car',desc:'Compacte sportive 3 portes · vive',shape:'hatch',mass:1120,L:4.176,W:1.735,H:0.751,cabH:0.538,ride:0.15,wr:0.318,ww:0.225,rk:0.72,rim:'r32',wb:2.517,cgF:0.5199,drive:'fwd',tq:440,idle:900,red:7500,gears:[3.4,2.3,1.7,1.3,1.05],fin:4.6,cyl:4,irr:.18,grip:1.08,mudGrip:.95,armor:1.18,steer:.82,cd:.38,hcg:0.697,stats:{Vitesse:.8,Couple:.7,Poids:.2,Blindage:.25,Boue:.7}},
+ ht:{name:'Puce',cat:'car',desc:'Compacte sportive 3 portes · vive',shape:'hatch',mass:1120,L:4.176,W:1.735,H:0.751,cabH:0.538,ride:0.15,wr:0.318,ww:0.225,rk:0.72,rim:'r32',ub:.15,xo:1,wb:2.517,cgF:0.5199,drive:'fwd',tq:440,idle:900,red:7500,gears:[3.4,2.3,1.7,1.3,1.05],fin:4.6,cyl:4,irr:.18,grip:1.08,mudGrip:.95,armor:1.18,steer:.82,cd:.38,hcg:0.697,stats:{Vitesse:.8,Couple:.7,Poids:.2,Blindage:.25,Boue:.7}},
  wg:{name:'Familiale',cat:'car',desc:'Grand break familial · increvable',shape:'wagon',mass:1550,L:4.785,W:1.715,H:0.745,cabH:0.5,ride:0.21,wr:0.31,ww:0.185,rk:0.58,wb:2.65,cgF:0.4443,drive:'rwd',tq:480,idle:800,red:6000,gears:[3.3,2.1,1.45,1.1,.9],fin:4.1,cyl:4,irr:.3,grip:1.02,mudGrip:.88,armor:1.3,steer:.74,cd:.4,hcg:0.699,stats:{Vitesse:.65,Couple:.55,Poids:.4,Blindage:.6,Boue:.5}},
  tr:{name:'Mastodonte',cat:'truck',desc:'Porteur fourgon · roues AR jumelées',shape:'box',mass:3600,L:7.1,W:2.55,H:.83,cabH:.9,ride:.93,wr:.394,ww:.245,rk:.56,wb:3.8,cgF:.4145,drive:'rwd',dual:.285,tq:1300,idle:600,red:3000,gears:[5,3,1.9,1.3,1.05],fin:4.1,cyl:6,irr:.3,diesel:1,grip:.96,mudGrip:.92,armor:1.14,steer:.64,cd:.85,hcg:1.2975,stats:{Vitesse:.4,Couple:.65,Poids:.75,Blindage:.8,Boue:.6}},
  dp:{name:'Benne',cat:'truck',desc:'Camion-benne 6x4 · massif',shape:'dump',mass:4000,L:7.515,W:2.47,H:0.95,cabH:1.005,ride:0.72,wr:.527,ww:.28,rk:0.56,rim:'dp',wb:4.3,cgF:.4157,drive:'awd',tandem:1,dual:.31,tq:1550,idle:550,red:2800,gears:[5.5,3.2,2,1.4],fin:4.3,cyl:6,irr:.38,diesel:1,grip:.96,mudGrip:1,armor:1.2,steer:.6,cd:.95,hcg:1.33,stats:{Vitesse:.3,Couple:.7,Poids:.85,Blindage:.9,Boue:.8}},
  tw:{name:'Dépanneuse',cat:'truck',desc:'Dépanneuse à capot · grue et lève-roues',shape:'tow',mass:3500,L:6.29,W:2.456,H:.85,cabH:.58,ride:.84,wr:.527,ww:.28,rk:.54,wb:4.013,cgF:.397,drive:'rwd',dual:.33,tq:1250,idle:600,red:3000,gears:[5,3,1.9,1.3,1.05],fin:4.1,cyl:6,irr:.3,diesel:1,grip:.96,mudGrip:.9,armor:1.16,steer:.66,cd:.85,hcg:1.28,stats:{Vitesse:.42,Couple:.65,Poids:.72,Blindage:.78,Boue:.55}},
  bs:{name:'Bahut',cat:'truck',desc:'Vieil autocar à face plate · roues AR jumelées',shape:'bus',mass:3800,L:8.54,W:2.42,H:1.24,cabH:1.25,ride:.4,wr:.453,ww:.21,rk:.56,wb:4.6,cgF:.3152,drive:'rwd',dual:.27,tq:1350,idle:600,red:2900,gears:[5,3,1.9,1.3,1.05],fin:4.2,cyl:6,irr:.32,diesel:1,grip:.94,mudGrip:.85,armor:1.06,steer:.68,cd:1,hcg:1.16,stats:{Vitesse:.4,Couple:.65,Poids:.8,Blindage:.7,Boue:.45}},
  mv:{name:'Tribu',cat:'car',desc:'Muscle car V8 · fastback à trois barres',shape:'coupe',mass:1750,L:4.811,W:1.916,H:0.822,cabH:0.435,ride:0.14,wr:0.343,ww:0.255,rk:0.7,rim:'mv',wb:2.719,ub:.24,xo:1,cgF:0.4741,drive:'fwd',tq:520,idle:800,red:6200,gears:[3.3,2.1,1.45,1.1,.9],fin:4.2,cyl:6,irr:.3,grip:1,mudGrip:.9,armor:1.28,steer:.74,cd:.42,hcg:0.658,stats:{Vitesse:.6,Couple:.5,Poids:.5,Blindage:.55,Boue:.45}},
- ml:{name:'Bunker',cat:'x4',desc:'4x4 de luxe 5 portes V8 · carré et blindé',shape:'suv',mass:2600,L:4.873,W:1.984,H:0.814,cabH:0.665,ride:0.49,wr:0.392,ww:0.275,rk:0.727,rim:'gw',wb:2.89,cgF:0.4709,drive:'awd',tq:900,idle:700,red:4200,gears:[3.9,2.3,1.5,1.05],fin:4.3,cyl:8,irr:.6,diesel:1,grip:1,mudGrip:1.15,armor:1.42,steer:.68,cd:.7,hcg:1.109,stats:{Vitesse:.45,Couple:.85,Poids:.7,Blindage:.9,Boue:1}},
+ ml:{name:'Bunker',cat:'x4',desc:'4x4 de luxe 5 portes V8 · carré et blindé',shape:'suv',mass:2600,L:4.873,W:1.984,H:0.814,cabH:0.665,ride:0.49,wr:0.392,ww:0.275,rk:0.727,rim:'gw',xo:1,wb:2.89,cgF:0.4709,drive:'awd',tq:900,idle:700,red:4200,gears:[3.9,2.3,1.5,1.05],fin:4.3,cyl:8,irr:.6,diesel:1,grip:1,mudGrip:1.15,armor:1.42,steer:.68,cd:.7,hcg:1.109,stats:{Vitesse:.45,Couple:.85,Poids:.7,Blindage:.9,Boue:1}},
  ct:{name:'Citerne',cat:'truck',desc:'Camion-citerne 6x4 · lourd',shape:'box',mass:4200,L:7.605,W:2.445,H:1.08,cabH:1.05,ride:.72,wr:.527,ww:.28,rk:0.56,rim:'ct',wb:4.41,cgF:.4643,drive:'rwd',tandem:1,dual:.31,tq:1450,idle:580,red:2900,gears:[5.2,3.1,1.95,1.35,1.05],fin:4.2,cyl:6,irr:.35,diesel:1,grip:.95,mudGrip:.9,armor:1.18,steer:.62,cd:.9,hcg:1.38,stats:{Vitesse:.32,Couple:.72,Poids:.9,Blindage:.82,Boue:.6}},
  sp:{name:'Comète',cat:'car',desc:'Berlinette à moteur central · phares ronds à croix lumineuse',shape:'coupe',mass:1380,L:4.178,W:1.798,H:0.727,cabH:0.395,ride:0.13,wr:0.316,ww:0.22,rk:0.77,rim:'sp',wb:2.419,ub:.2,xo:1,cgF:0.513,drive:'rwd',tq:720,idle:950,red:8500,gears:[3.1,2.1,1.6,1.25,1,.82],fin:3.7,cyl:8,irr:.2,grip:1.12,mudGrip:.7,armor:.9,steer:.86,cd:.3,hcg:0.544,stats:{Vitesse:1,Couple:.7,Poids:.3,Blindage:.3,Boue:.25}},
  mk:{name:'Titan',cat:'x4',desc:'4x4 4 portes · toit noir, élargisseurs',shape:'jeep',mass:3400,L:4.811,W:1.928,H:0.725,cabH:0.627,ride:0.5,wr:0.407,ww:0.265,rk:0.592,rim:'mk',wb:2.949,cgF:0.4742,drive:'awd',tq:1300,idle:750,red:5600,gears:[3.6,2.2,1.45,1.05],fin:4.6,cyl:8,irr:.45,grip:1.05,mudGrip:1.3,armor:1.3,steer:.7,cd:.8,hcg:1.167,stats:{Vitesse:.55,Couple:1,Poids:.8,Blindage:.75,Boue:1}},
@@ -2822,7 +2848,7 @@ class Car{
    if(V.hood&&doors.length){const zr=Math.max(...doors.map(d=>d[1]))+.05,zf=L/2-.3;
     if(zf-zr>.4)for(const sd of[1,-1])yield* panel((x,y,z,nx)=>nx*sd>.55&&z>zr&&z<zf&&y>bot+.12&&y<belt[1]-.02,pa=>{const e=ext(pa,-1);return[sd*e.x,e.ym,e.zb]},{z:0,z2:sd>0?2:3,th:55,r:.35,lo:{th:34,k:'fender',s:sd,b:.1,a:.08,f:11}},(x,y,z)=>x*sd>W*.38&&z>zr&&z<zf&&y<belt[1],[-sd*.05,0,0],.8,zr,zf)}}
   if(LQ){V.hidm=V.hidm||{};for(const key in HG){const G=HG[key];let g=V.hidm[key];if(!g){g=V.hidm[key]=mergeMix(G.children.map(m=>[m.geometry,m.material.color]));g.userData.keep=true}while(G.children.length)G.remove(G.children[0]);G.add(new THREE.Mesh(g,mixMat()))}}
-  this.hidAttach(HG);yield;{const h=this.parts.find(p=>p.me&&p.lo&&p.lo.k==='hood');if(h)this.engBay(h,V)}yield;
+  this.hidAttach(HG);yield;{const h=this.parts.find(p=>p.me&&p.lo&&p.lo.k==='hood');if(h)yield* this.engBay(h,V)}yield;
   if(B)this.supBuild(V,B,D);
   this.pMat.polygonOffset=!FLUSH[T.id];this.pMat.polygonOffsetFactor=-1;this.pMat.polygonOffsetUnits=-1;
   return{roof:[V.roof[0]!=null?V.roof[0]:T.ride+T.H+T.cabH,V.roof[1]],exh:V.exh,eng:V.eng,K:{fz:V.fz,hood:V.hood,cab:V.cab,side:null,pipes:null}}}
@@ -2917,13 +2943,16 @@ class Car{
  reveal(p){this.carry(p);if(p.din)p.din.visible=true;if(p.lo&&p.lo.k==='hood'&&this.eng&&!this.eng.visible){this.eng.visible=true;p.hole()}
   if(p.rev&&p.lo.k==='trunk'&&!p.rev.visible){p.rev.visible=true;p.hole()}}
  shW(){if(this.shWd)return;this.shWd=1;this.root.traverse(q=>{if(q.isMesh&&q.userData.csW)q.castShadow=true})}
- dropPanel(p,kick){p.done=true;this.shW();this.def=this.def.filter(m=>m!==p.me);p.off();const hole=p.rev||(p.lo.k==='hood'&&this.eng)||(XQ&&p.lo.k==='door');if(p.rev)p.rev.visible=true;if(this.eng&&p.lo.k==='hood')this.eng.visible=true;if(hole)p.hole();
+ dropPanel(p,kick){p.done=true;this.shW();this.def=this.def.filter(m=>m!==p.me);if(p.lo.k==='hood'&&this.eng)p.hole();/* percée avant d'être abaissée : la zone se teste sur la tôle en place */p.off();const hole=p.rev||(p.lo.k==='hood'&&this.eng)||(XQ&&p.lo.k==='door');if(p.rev)p.rev.visible=true;if(this.eng&&p.lo.k==='hood')this.eng.visible=true;if(hole)p.hole();
   const sh=Math.sin(this.h),ch=Math.cos(this.h),fresh=simT-(p.kt||-9)<.5;let kv=kick;
   if(!kv&&fresh){const k=clamp(p.ks/Math.max(p.th,1),.5,1.5),[nx,nz]=p.kn,wx=-(nx*ch+nz*sh),wz=-(-nx*sh+nz*ch),dv=p.kv||0,sp=clamp(dv*.55,1.2,8)*k;kv=[this.vx*.45+wx*sp*rnd(.35,.8)-wz*sp*rnd(-.7,.7),1.5+sp*.4+Math.random()*1.5,this.vz*.45+wz*sp*rnd(.35,.8)+wx*sp*rnd(-.7,.7)]}
   if(kv||fresh){const[x,y,z]=this.w2(p.hg[0],p.hg[1],p.hg[2]),l=Math.hypot(kv[0],kv[2])||1,k=kick?1:clamp(p.ks/Math.max(p.th,1),.5,1.5);tearPanelFx(x,y,z,kv[0]/l,kv[2]/l,k,this.color);if(simT-(this.tearT||-9)>.15){this.tearT=simT;tearSnd(this,x,z,k)}}
   this.carryOff(p);detach(p.m,this,p.r,false,kv)}
  /* moteur et compartiment sous le capot (engine_bay.gd), un maillage par matériau, préparé une fois par modèle, caché jusqu'à ce que le capot s'ouvre ou parte */
- engBay(h,V){const T=this.T;let G=BAYG[T.id];if(!G){const b=h.box;G=BAYG[T.id]=engBayGeo({min:[b[0],b[1],b[2]],max:[b[3],b[4],b[5]]},V,T)}
+ *engBay(h,V){const T=this.T;let G=BAYG[T.id];
+  if(!G){const b=h.box,O=[],pm=new Set(this.parts.map(p=>p.me)),ti=new THREE.Matrix4();this.tilt.updateWorldMatrix(true,false);ti.copy(this.tilt.matrixWorld).invert();
+   this.tilt.traverseVisible(m=>{if(m.isMesh&&!pm.has(m)&&!m.userData.ckInt)O.push(m)});const Ls=[];for(const m of O){Ls.push([supW(m,ti),m.geometry.index?m.geometry.index.array:null]);yield}
+   const sh=yield* bayShell(Ls,b[2],Math.max((V.bot!=null?V.bot:.2)+.05,.1),b[4]);G=BAYG[T.id]||(BAYG[T.id]=engBayGeo({min:[b[0],b[1],b[2]],max:[b[3],b[4],b[5]]},V,T,sh))}
   // copie par voiture, déformée avec la caisse (deform) : un nez écrasé écrase aussi le radiateur et le moteur
   const grp=new THREE.Group(),lim=this.def[0]&&this.def[0].geometry.userData.lim;grp.visible=false;
   if(LQ){const mk='_mix';if(!G[mk]){G[mk]=mergeMix(Object.keys(G).filter(k=>k!==mk).map(k=>[G[k],engMat(k).color]));G[mk].userData.keep=true}const m=new THREE.Mesh(G[mk],mixMat());m.castShadow=false;grp.add(m);this.defOwn(m);this.tilt.add(grp);this.eng=grp;return}
@@ -2974,7 +3003,7 @@ class Car{
   for(const k of['glass','cargo'])if(D[k])yield* supGeo(G,D[k].geometry.attributes.position.array,D[k].geometry.index?D[k].geometry.index.array:null,1);
   for(const[W,ix,b]of pm)yield* supGeo(G,W,ix,b);yield* supDil(G);
   const all=nt>=30?0x7ffffffe:((1<<(nt+1))-2),S={m:{},l:[],p:{},g:{},np:pan.length};
-  for(const m of st){const k=key(m);if(!(k in S.m))S.m[k]=yield* supMesh(G,m.geometry,nt,all,box,!!m.userData.ckInt,m.userData.ckInt?.5:.25)}
+  for(const m of st){const k=key(m);if(k in S.m)continue;/* une vitre reste entière (sinon dents au bas des vitres quand la porte bouge) */const e=!!m.userData.ckInt||!!m.userData.ckSt&&V.groups[m.userData.gi].mat==='glass';S.m[k]=yield* supMesh(G,m.geometry,nt,all,box,e,e?.5:.25)}
   this.lights.forEach((l,i)=>{const W=supW(l.m,ti);S.l[i]=supPick(supCnt(G,W,new Float64Array(nt+1)),all,W.length/3,.25)});
   for(const q of this.parts){if(q.me)continue;const c=new Float64Array(nt+1);let n=0;q.m.traverse(o=>{if(o.isMesh){const W=supW(o,ti);n+=W.length/3;supCnt(G,W,c)}});S.p[q.key]=q.bump||/^mir/i.test(q.key||'')?0:supPick(c,pnl,n,.25);
    /* pièce qui reste : ses morceaux posés sur un ouvrant (ouïes du capot d'une calandre) le suivent */
