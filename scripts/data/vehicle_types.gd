@@ -2,6 +2,7 @@ class_name VehicleTypes
 ## Valeurs de réglage reprises telles quelles du jeu web (reference/web/index.html, TYPES / DRV / DIFFS).
 ## Unités : masse en kg, longueurs en m, couple en N·m, régimes en tr/min.
 ## drive : rwd = propulsion, fwd = traction, awd = 4x4. cyl/diesel choisissent le son moteur.
+## col : couleur d'origine propre au véhicule, proposée et prise par défaut au garage (absente : celle du mode).
 
 ## Agrandissement des véhicules par rapport à leurs cotes réelles (REAL) : à l'échelle exacte, ils font voitures
 ## télécommandées à côté des tribunes. Même facteur que VSC du jeu web et que SCALE de tools/dfv_to_glb.py (modèles
@@ -33,6 +34,7 @@ const NAMES := {
 	"s5": "La Frondeuse",
 	"a6": "La Fulgurante",
 	"e3": "La Bavaroise",
+	"d1": "La Turinoise",
 	"rc": "Comette 611",
 	"sp": "Alpage A101",
 	"ht": "Golfe R33",
@@ -105,6 +107,7 @@ const REAL := {
 	"s5": {"name": "La Frondeuse", "cat": "car", "desc": "Compacte à moteur central de 1983 · 3 portes", "shape": "hatch", "mass": 970.0, "L": 3.664, "W": 1.752, "H": 0.695, "cabH": 0.478, "ride": 0.15, "wr": 0.289, "ww": 0.205, "rk": 0.66, "wb": 2.43, "xo": true, "cgF": 0.47489711934156376, "drive": "rwd", "tq": 325.0, "idle": 950.0, "red": 6500.0, "gears": [3.36, 2.06, 1.38, 1.06, 0.87], "fin": 3.87, "cyl": 4, "irr": 0.2, "grip": 1.08, "mudGrip": 0.85, "armor": 1.0, "steer": 0.86, "cd": 0.38, "hcg": 0.64},
 	"a6": {"name": "La Fulgurante", "cat": "car", "desc": "Coupé à hayon de 1983 · 3 portes, conduite à droite", "shape": "hatch", "mass": 940.0, "L": 4.205, "W": 1.625, "H": 0.711, "cabH": 0.474, "ride": 0.15, "wr": 0.2946, "ww": 0.185, "rk": 0.5805, "rim": "a6", "xo": true, "rhd": true, "wb": 2.4, "cgF": 0.4752, "drive": "rwd", "tq": 305.0, "idle": 850.0, "red": 7500.0, "gears": [3.587, 2.022, 1.384, 1.0, 0.861], "fin": 4.3, "cyl": 4, "irr": 0.2, "grip": 1.05, "mudGrip": 0.87, "armor": 1.0, "steer": 0.87, "cd": 0.35, "hcg": 0.63},
 	"e3": {"name": "La Bavaroise", "cat": "car", "desc": "Coupé sportif de 1988 · 2 portes", "shape": "coupe", "mass": 1200.0, "L": 4.345, "W": 1.68, "H": 0.726, "cabH": 0.494, "ride": 0.15, "wr": 0.303, "ww": 0.205, "rk": 0.63, "rim": "e3", "ub": 0.15, "xo": true, "wb": 2.562, "cgF": 0.452576, "drive": "rwd", "tq": 470.0, "idle": 900.0, "red": 7250.0, "gears": [3.72, 2.4, 1.77, 1.26, 1.0], "fin": 3.25, "cyl": 4, "irr": 0.18, "grip": 1.08, "mudGrip": 0.85, "armor": 1.1, "steer": 0.8, "cd": 0.33, "hcg": 0.65},
+	"d1": {"name": "La Turinoise", "cat": "car", "desc": "Compacte intégrale turbo de 1992 · 5 portes", "shape": "hatch", "mass": 1300.0, "L": 3.898, "W": 1.767, "H": 0.74, "cabH": 0.465, "ride": 0.16, "wr": 0.293, "ww": 0.205, "rk": 0.675, "rim": "d1", "col": 0xe9ecef, "xo": true, "wb": 2.479, "cgF": 0.524, "drive": "awd", "drvn": "Intégrale", "tq": 572.0, "idle": 900.0, "red": 6500.0, "gears": [3.5, 2.18, 1.52, 1.16, 0.92], "fin": 3.11, "cyl": 4, "irr": 0.2, "grip": 1.08, "mudGrip": 0.95, "armor": 1.08, "steer": 0.84, "cd": 0.41, "hcg": 0.64},
 }
 
 ## Transmission : couple perdu par % de dégâts arrière (r) et avant (f).
@@ -134,6 +137,15 @@ const META := preload("res://assets/vehicles/vehicles_meta.gd")
 ## voie (wx), cabine, boîtes englobantes de la carrosserie, matériaux.
 static func meta(id: String) -> Dictionary:
 	return META.DATA.get(id, {})
+
+
+## Transmission affichée : libellé propre au véhicule (« drvn » : d1, voiture de route à transmission intégrale),
+## sinon 6x6 en tandem, sinon celui de DRV (drvName du jeu web).
+static func drive_name(id: String) -> String:
+	var t: Dictionary = REAL[id]
+	if t.has("drvn"):
+		return t["drvn"]
+	return "6x6" if t["drive"] == "awd" and t.get("tandem", false) else String(DRV[t["drive"]]["n"])
 
 
 ## Ancrage [hauteur, z] mesuré sur le capot pour les accessoires optionnels.
