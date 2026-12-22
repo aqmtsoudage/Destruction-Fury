@@ -1,6 +1,7 @@
 // Étincelles et éclats de verre : point lumineux additif (texSpark du jeu web).
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 #include "res://shaders/fx_particle.gdshaderinc"
 
@@ -15,6 +16,6 @@ void fragment() {
 	if (a < 0.01) {
 		discard;
 	}
-	ALBEDO = COLOR.rgb;
+	ALBEDO = df_out(COLOR.rgb);
 	ALPHA = a;
 }

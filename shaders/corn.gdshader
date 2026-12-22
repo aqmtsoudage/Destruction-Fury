@@ -3,6 +3,7 @@
 // montrent le dessous pâle des feuilles. INSTANCE_CUSTOM : r couché par une voiture, g teinte, b plant sec (lisière).
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled, world_vertex_coords;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 #include "res://shaders/inc/front.gdshaderinc"
 
@@ -24,7 +25,7 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = v_tint;
+	ALBEDO = df_out(v_tint);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.0;
 	if (!FRONT_FACING) {
