@@ -34,7 +34,7 @@ const MAX_DENTS := 24
 const MAX_PNL := 12
 ## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
 ## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
-const FLUSH := ["rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "a6"]
+const FLUSH := ["rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "a6"]
 ## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
 ## en l'air (web : HOODF).
 const HOOD_FRONT := {"rm": 3.1, "e3": 2.92}
