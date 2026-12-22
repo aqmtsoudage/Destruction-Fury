@@ -2,17 +2,18 @@
 
 Construit un kit de pièces modulaires, cuit l'occlusion ambiante par sommet (Cycles, cuisson
 « AO » vers l'attribut de couleur des sommets) dans une disposition de référence (une berline),
-puis exporte assets/vehicles/cockpit/cockpit.glb, un nœud par pièce :
+puis exporte assets/vehicles/cockpit/cockpit.glb, un nœud par pièce (et un fichier par planche de bord) :
 
-  dash         tableau de bord (dessus en vinyle grainé, face en plastique, console centrale,
-               aérateurs, boîte à gants, plaque « autoradio supprimé », interrupteurs, démarreur)
+  dash_car, dash_x4, dash_truck, dash_classic
+               quatre tableaux de bord, un par famille : sport (voitures), aventure (4x4, SUV),
+               utilitaire (camions, car) et rétro (Classics) ; interrupteurs et démarreur communs
   binnacle     casquette du combiné : compte-tours, compteur, température, essence, témoins
   needle       aiguille (pivot au centre du cadran, pointe vers +y)
   wheel_car    volant sport 3 branches (jante gainée, repère à midi, branches ajourées, moyeu)
   wheel_truck  grand volant de camion / car (bakélite, 4 branches)
   glove_*_L/R  gants qui tiennent la jante (dans le repère du volant)
   column       colonne de direction et commodos (dans le repère du volant, vers +z)
-  sleeve       manche de combinaison (longueur 1 suivant +z) : bras et avant-bras
+  sleeve       manche de combinaison plissée, bande cousue (longueur 1 suivant +z) : bras et avant-bras
   seat         siège baquet, harnais 5 points, buste et jambes du pilote
   shifter      levier de vitesses et soufflet
   mirror       rétroviseur intérieur (fixation au pare-brise)
@@ -27,8 +28,8 @@ qu'à nommer les surfaces : le jeu (scripts/vehicle/car_cockpit.gd) les remplace
 (textures de assets/vehicles/cockpit, faites par tools/blender/post_cockpit.py).
 
 Lancement : blender -b -P tools/blender/blend_cockpit.py
-Variables : OUT (dossier de sortie), SPP (échantillons de la cuisson, 64), PREVIEW=1 (rendu
-de contrôle depuis l'œil du pilote dans PREVIEW_DIR/preview.png, à défaut OUT/preview.png : à ne pas commiter).
+Variables : OUT (dossier de sortie), SPP (échantillons de la cuisson, 64), DASH (planche montrée
+par PREVIEW : car, x4, truck, classic), PREVIEW=1 (rendu de contrôle depuis l'œil du pilote dans PREVIEW_DIR/preview.png, à défaut OUT/preview.png : à ne pas commiter).
 Avec la version de Blender des distributions Linux, le module numpy (utilisé par l'export glTF)
 peut manquer : PYTHONPATH=<dossier contenant numpy pour le Python de Blender>.
 """
@@ -58,7 +59,10 @@ MATS = {
     'ck_suit': ((0.5, 0.12, 0.02), 0.0, 0.85), 'ck_cage': ((0.5, 0.5, 0.48), 0.6, 0.5),
     'ck_foam': ((0.015, 0.015, 0.015), 0.0, 0.95), 'ck_mirror': ((0.9, 0.9, 0.9), 1.0, 0.03),
     'ck_floor': ((0.05, 0.05, 0.05), 0.5, 0.6), 'ck_rubber': ((0.02, 0.02, 0.02), 0.0, 0.9),
-    'ck_bakelite': ((0.012, 0.012, 0.012), 0.0, 0.25),
+    'ck_bakelite': ((0.012, 0.012, 0.012), 0.0, 0.25), 'ck_panel': ((0.08, 0.075, 0.07), 0.0, 0.6),
+    'ck_inlay': ((0.05, 0.03, 0.02), 0.0, 0.3), 'ck_face': ((0.4, 0.1, 0.03), 0.0, 0.3),
+    'ck_stitch': ((0.3, 0.04, 0.03), 0.0, 0.8), 'ck_pipe': ((0.5, 0.45, 0.35), 0.0, 0.6),
+    'ck_label_off': ((0.02, 0.05, 0.04), 0.0, 0.2), 'ck_stripe': ((0.6, 0.6, 0.6), 0.0, 0.8),
 }
 
 
@@ -342,18 +346,36 @@ def rz(a):
     return Matrix.Rotation(a, 4, 'Z')
 
 
-# ================================================================ tableau de bord
-# Repère : origine au bas du pare-brise (milieu), demi-largeur 0,75 m, profondeur 0,55 m vers -z.
+# ================================================================ tableaux de bord
+# Quatre planches, une par famille de véhicules (le jeu n'en montre qu'une) : sport (voitures), aventure (4x4, SUV),
+# utilitaire (camions, car), rétro (Classics). Repère commun : origine au bas du pare-brise (milieu), demi-largeur
+# 0,75 m, profondeur 0,55 m vers -z. Les motifs lisibles depuis le siège font au moins 3 mm.
 DASH_HW = 0.75
 DASH_D = 0.55
-DASH_PROF = [  # (y, z), contour fermé : dessus (du pare-brise vers le pilote), face, dessous, tablier
-    (-0.012, 0.03), (0.004, -0.02), (0.012, -0.10), (0.014, -0.20), (0.011, -0.30), (0.004, -0.38),
-    (-0.007, -0.445), (-0.022, -0.500), (-0.042, -0.530), (-0.068, -0.548),
-    (-0.10, -0.554), (-0.16, -0.552), (-0.22, -0.546), (-0.265, -0.534),
-    (-0.295, -0.515), (-0.33, -0.475), (-0.37, -0.41), (-0.42, -0.345), (-0.47, -0.285),
-    (-0.52, -0.22), (-0.56, -0.12), (-0.56, 0.0), (-0.45, 0.04), (-0.25, 0.045), (-0.08, 0.04),
-]
-DASH_TOP = 10   # segments 0..9 : dessus en vinyle
+# (y, z, matériau du segment qui part de ce point), contour fermé : dessus, face, dessous, tablier
+UNDER = [(-0.33, -0.475, 'ck_plastic'), (-0.37, -0.41, 'ck_plastic'), (-0.42, -0.345, 'ck_plastic'), (-0.47, -0.285, 'ck_plastic'),
+         (-0.52, -0.22, 'ck_plastic'), (-0.56, -0.12, 'ck_plastic'), (-0.56, 0.0, 'ck_plastic'), (-0.45, 0.04, 'ck_plastic'),
+         (-0.25, 0.045, 'ck_plastic'), (-0.08, 0.04, 'ck_plastic')]
+V, P, N, I, D, F = 'ck_vinyl', 'ck_plastic', 'ck_panel', 'ck_inlay', 'ck_dark', 'ck_face'
+DASHES = {
+    # casquette moussée en surplomb, bandeau de carbone en retrait, bourrelet bas gainé
+    'car': [(-0.012, 0.03, V), (0.004, -0.02, V), (0.012, -0.10, V), (0.014, -0.20, V), (0.010, -0.30, V), (0.002, -0.38, V),
+            (-0.010, -0.45, V), (-0.026, -0.50, V), (-0.046, -0.530, V), (-0.066, -0.538, V), (-0.082, -0.528, D), (-0.088, -0.506, I),
+            (-0.152, -0.500, D), (-0.158, -0.520, N), (-0.174, -0.546, N), (-0.205, -0.556, N), (-0.245, -0.550, N), (-0.285, -0.525, P)] + UNDER,
+    # étagère plate, rebord franc, grand panneau vertical boulonné
+    'x4': [(-0.012, 0.03, V), (0.006, -0.02, V), (0.012, -0.10, V), (0.012, -0.24, V), (0.012, -0.38, V), (0.008, -0.45, V),
+           (-0.004, -0.492, V), (-0.022, -0.510, V), (-0.046, -0.514, V), (-0.058, -0.504, D), (-0.062, -0.492, D), (-0.070, -0.520, N),
+           (-0.080, -0.532, N), (-0.245, -0.546, N), (-0.258, -0.536, D), (-0.264, -0.505, P), (-0.30, -0.495, P)] + UNDER,
+    # rebord de vide-poches en travers, brise de face haute et droite, tablette basse
+    'truck': [(-0.012, 0.03, V), (0.004, -0.02, V), (0.008, -0.10, V), (0.008, -0.20, V), (0.008, -0.315, V), (0.026, -0.325, V),
+              (0.029, -0.340, V), (0.022, -0.355, V), (0.006, -0.38, V), (-0.004, -0.43, V), (-0.024, -0.482, V), (-0.052, -0.510, V),
+              (-0.082, -0.518, D), (-0.088, -0.500, N), (-0.285, -0.488, N), (-0.292, -0.520, P), (-0.312, -0.526, P)] + UNDER,
+    # coussin mince à passepoil, tôle laquée couleur caisse, bandeau de noyer, bourrelet de genoux
+    'classic': [(-0.012, 0.03, V), (0.006, -0.02, V), (0.014, -0.10, V), (0.015, -0.22, V), (0.012, -0.34, V), (0.003, -0.43, V),
+                (-0.008, -0.475, V), (-0.022, -0.494, V), (-0.040, -0.494, V), (-0.052, -0.476, D), (-0.055, -0.458, F), (-0.078, -0.455, I),
+                (-0.150, -0.452, F), (-0.196, -0.452, D), (-0.200, -0.470, V), (-0.214, -0.492, V), (-0.236, -0.498, V), (-0.258, -0.488, V),
+                (-0.268, -0.462, P)] + UNDER,
+}
 
 
 def dash_warp(x, y, z):
@@ -368,50 +390,257 @@ def dash_warp(x, y, z):
     return (x, y2, z2)
 
 
-def build_dash():
-    p = Part('dash')
-    xs = [-DASH_HW + 2 * DASH_HW * i / 40 for i in range(41)]
-    p.extrude(DASH_PROF, xs, lambda i: 'ck_vinyl' if 0 <= i < DASH_TOP else 'ck_plastic', warp=dash_warp)
-    # Fente de désembuage le long du pare-brise
-    p.box((0, 0.0135, -0.045), (1.1, 0.004, 0.018), 'ck_dark')
-    # Console centrale : bloc qui descend jusqu'au tunnel, en saillie de 3 cm
-    p.box((0, -0.33, -0.535), (0.30, 0.46, 0.08), 'ck_plastic', bev=0.012)
-    p.box((0, -0.64, -0.40), (0.26, 0.18, 0.34), 'ck_plastic', bev=0.02)
-    # Aérateurs centraux : cadre + lamelles
+def span(a, b, n):
+    return [a + (b - a) * i / n for i in range(n + 1)]
+
+
+def pz(x, z=-0.55):
+    """Décalage en z de la face à cette abscisse (côté passager reculé)."""
+    return dash_warp(x, 0.0, z)[2] - z
+
+
+def rail(p, y, z, h, mat, x0=-0.735, x1=0.735, d=0.004, n=16):
+    """Jonc horizontal (hauteur h, saillie d vers le pilote) qui suit la courbe de la planche."""
+    prof = [(y + h / 2, z), (y + h / 2, z - d), (y - h / 2, z - d), (y - h / 2, z)]
+    p.extrude(prof, span(x0, x1, n), lambda i: mat, warp=dash_warp)
+
+
+def ribbon(p, pts, side, w=0.018, mat='ck_stitch'):
+    """Ruban de couture posé sur la gaine : pts (points), side (direction de la largeur en chaque point).
+    UV en mètres, u le long de la couture, v en travers (0 au milieu) : le jeu y dessine les points de fil."""
+    L = 0.0
+    prev = None
+    for q, sd in zip(pts, side):
+        q, sd = v3(q), v3(sd).normalized()
+        cur = (p.bm.verts.new(q - sd * w / 2), p.bm.verts.new(q + sd * w / 2), q)
+        if prev:
+            l1 = L + (q - prev[2]).length
+            f = p.bm.faces.new((prev[0], prev[1], cur[1], cur[0]))
+            f.normal_update()
+            uv = [(L, -w / 2), (L, w / 2), (l1, w / 2), (l1, -w / 2)]
+            if f.normal.y < 0 or (abs(f.normal.y) < 0.2 and f.normal.z > 0):
+                f.normal_flip()
+                uv = [uv[0]] + uv[:0:-1]
+            p.tag([f], mat)
+            p.keep.add(f)
+            # normal_flip inverse l'ordre des boucles : les UV suivent les sommets
+            by = {prev[0]: (L, -w / 2), prev[1]: (L, w / 2), cur[1]: (l1, w / 2), cur[0]: (l1, -w / 2)}
+            p.uv[f] = [by[l.vert] for l in f.loops]
+            L = l1
+        prev = cur
+
+
+def prof_at(prof, z):
+    """Hauteur du dessus de la planche à la profondeur z."""
+    for a, b in zip(prof, prof[1:]):
+        if b[1] <= z <= a[1]:
+            return a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1])
+    return prof[0][0]
+
+
+def seam_x(p, prof, z, x0=-0.74, x1=0.74, n=36):
+    """Couture en travers de la planche, à la profondeur z."""
+    pts, side = [], []
+    for x in span(x0, x1, n):
+        a, b = dash_warp(x, prof_at(prof, z + 0.004), z + 0.004), dash_warp(x, prof_at(prof, z - 0.004), z - 0.004)
+        pts.append(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.0012, (a[2] + b[2]) / 2))
+        side.append((v3(b) - v3(a)))
+    ribbon(p, pts, side)
+
+
+def seam_z(p, prof, x, z0=0.0, z1=-0.47, n=12):
+    """Couture du pare-brise vers le pilote, à l'abscisse x."""
+    pts = [dash_warp(x, prof_at(prof, z) + 0.0012, z) for z in span(z0, z1, n)]
+    ribbon(p, pts, [(1, 0, 0)] * len(pts))
+
+
+def rvent(p, x, y, z, r=0.036, ring='ck_alu', seg=24):
+    """Aérateur rond : bague, fond sombre, moyeu et ailettes."""
+    z += pz(x)
+    p.cyl((x, y, z), (x, y, z - 0.012), r, r * 0.94, 'ck_dark', seg=seg)
+    p.torus((x, y, z - 0.011), r, 0.0042, ring, nu=seg, nv=4)
+    for k in range(3):
+        p.box((x, y, z - 0.0135), (r * 1.72, 0.0035, 0.004), 'ck_plastic', rot=rz(math.radians(60 * k)))
+    p.cyl((x, y, z - 0.012), (x, y, z - 0.018), 0.008, 0.007, ring, seg=12)
+
+
+def bvent(p, x, y, z, w=0.115, h=0.062, frame='ck_plastic', n=4):
+    """Aérateur rectangulaire : cadre épais, fond sombre, lamelles et molette."""
+    z += pz(x)
+    p.box((x, y, z), (w, h, 0.008), 'ck_dark')
     for sx in (-1, 1):
-        cx = sx * 0.07
-        p.box((cx, -0.135, -0.576), (0.115, 0.06, 0.006), 'ck_dark')
-        for k in range(4):
-            p.box((cx, -0.115 - k * 0.013, -0.58), (0.105, 0.004, 0.012), 'ck_plastic', rot=rx(math.radians(-15)))
-    # Plaque « autoradio supprimé » (aluminium riveté)
-    p.box((0, -0.215, -0.578), (0.19, 0.07, 0.004), 'ck_alu', bev=0.002, seg=1)
-    for (a, b) in ((-0.085, -0.188), (0.085, -0.188), (-0.085, -0.242), (0.085, -0.242)):
-        p.cyl((a, b, -0.58), (a, b, -0.583), 0.004, 0.003, 'ck_chrome', seg=8)
-    # Panneau d'interrupteurs : plaque, 4 inverseurs (gauche -> droite vus du pilote), démarreur rouge, étiquettes
-    p.box((0, -0.32, -0.578), (0.22, 0.09, 0.004), 'ck_alu', bev=0.002, seg=1)
+        p.box((x + sx * (w / 2), y, z - 0.004), (0.009, h + 0.009, 0.016), frame, bev=0.003, seg=1)
+        p.box((x, y + sx * (h / 2), z - 0.004), (w + 0.009, 0.009, 0.016), frame, bev=0.003, seg=1)
+    for k in range(n):
+        p.box((x, y - h / 2 + h * (k + 0.5) / n, z - 0.006), (w - 0.008, 0.004, 0.012), frame, rot=rx(math.radians(-18)))
+    p.box((x, y, z - 0.012), (0.012, 0.012, 0.008), 'ck_alu', bev=0.002, seg=1)
+
+
+def switches(p, y, z, plate='ck_alu'):
+    """Panneau d'interrupteurs : plaque, 4 inverseurs (gauche -> droite vus du pilote), démarreur rouge, étiquettes."""
+    p.box((0, y, z), (0.22, 0.09, 0.004), plate, bev=0.002, seg=1)
     for k in range(4):
         x = 0.075 - k * 0.04
-        p.cyl((x, -0.31, -0.58), (x, -0.31, -0.592), 0.008, 0.007, 'ck_chrome', seg=10)
-        p.cyl((x, -0.31, -0.59), (x, -0.296, -0.612), 0.0025, 0.0022, 'ck_chrome', seg=6)
-        p.sphere((x, -0.296, -0.612), 0.0035, 'ck_chrome', seg=8, rings=4)
+        p.cyl((x, y + 0.01, z - 0.002), (x, y + 0.01, z - 0.014), 0.008, 0.007, 'ck_chrome', seg=8)
+        p.cyl((x, y + 0.01, z - 0.012), (x, y + 0.024, z - 0.034), 0.0028, 0.0034, 'ck_chrome', seg=6)
         # étiquette (atlas : bande des étiquettes, 128 px par case)
-        p.quad([(x + 0.016, -0.342, -0.5805), (x - 0.016, -0.342, -0.5805), (x - 0.016, -0.330, -0.5805), (x + 0.016, -0.330, -0.5805)],
+        p.quad([(x + 0.016, y - 0.022, z - 0.0025), (x - 0.016, y - 0.022, z - 0.0025), (x - 0.016, y - 0.010, z - 0.0025), (x + 0.016, y - 0.010, z - 0.0025)],
                'ck_label', uv_rect=(k * 128 + 4, 964, k * 128 + 124, 1020))
-    p.cyl((-0.095, -0.32, -0.58), (-0.095, -0.32, -0.588), 0.013, 0.013, 'ck_chrome', seg=16)
-    p.cyl((-0.095, -0.32, -0.586), (-0.095, -0.32, -0.597), 0.0095, 0.0095, 'ck_red', seg=16)
-    # Boîte à gants côté passager
-    p.box((-0.42, -0.205, -0.548), (0.36, 0.12, 0.012), 'ck_plastic', bev=0.004)
-    p.cyl((-0.42, -0.16, -0.552), (-0.42, -0.16, -0.558), 0.008, 0.008, 'ck_chrome', seg=10)
-    # Aérateurs ronds aux extrémités
-    for sx in (-1, 1):
-        x = sx * 0.66
-        p.cyl((x, -0.12, -0.545), (x, -0.12, -0.556), 0.04, 0.04, 'ck_plastic', seg=20)
-        p.cyl((x, -0.12, -0.552), (x, -0.12, -0.5565), 0.03, 0.03, 'ck_dark', seg=20)
-        for k in range(3):
-            p.box((x, -0.12 + (k - 1) * 0.016, -0.558), (0.056, 0.003, 0.01), 'ck_plastic')
-    # Autocollant (cible de l'atlas : case 4 de la bande des étiquettes)
-    p.quad([(-0.30, -0.115, -0.5565), (-0.42, -0.115, -0.5565), (-0.42, -0.085, -0.5565), (-0.30, -0.085, -0.5565)],
+    p.cyl((-0.095, y, z - 0.002), (-0.095, y, z - 0.010), 0.013, 0.013, 'ck_chrome', seg=14)
+    p.cyl((-0.095, y, z - 0.008), (-0.095, y, z - 0.019), 0.0095, 0.0095, 'ck_red', seg=14)
+
+
+def sticker(p, x, y, z):
+    """Autocollant (cible de l'atlas : case 4 de la bande des étiquettes)."""
+    p.quad([(x + 0.06, y - 0.015, z), (x - 0.06, y - 0.015, z), (x - 0.06, y + 0.015, z), (x + 0.06, y + 0.015, z)],
            'ck_label', uv_rect=(4 * 128 + 4, 964, 6 * 128 - 4, 1020))
+
+
+def bolt(p, x, y, z, r=0.008):
+    p.cyl((x, y, z), (x, y, z - 0.003), r * 1.45, r * 1.45, 'ck_dark', seg=12)
+    p.cyl((x, y, z - 0.002), (x, y, z - 0.009), r, r * 0.9, 'ck_chrome', seg=6)
+
+
+def dash_shell(name, nx=36):
+    prof = DASHES[name]
+    p = Part('dash_' + name)
+    p.extrude([(y, z) for y, z, _ in prof], span(-DASH_HW, DASH_HW, nx), lambda i: prof[i][2] if i >= 0 else 'ck_plastic', warp=dash_warp)
+    p.box((0, prof_at(prof, -0.045) + 0.001, -0.045), (1.1, 0.004, 0.018), 'ck_dark')   # désembuage
+    return p, prof
+
+
+def build_dash_car():
+    p, prof = dash_shell('car')
+    seam_x(p, prof, -0.435)
+    for x in (-0.08, 0.60):
+        seam_z(p, prof, x, z1=-0.424)
+    rail(p, -0.0865, -0.506, 0.004, 'ck_alu')
+    rail(p, -0.1535, -0.500, 0.004, 'ck_alu')
+    for x in (-0.66, -0.045, 0.045, 0.66):
+        rvent(p, x, -0.120, -0.500, r=0.029)
+    # console inclinée : habillage lisse, joncs, interrupteurs et démarreur
+    p.box((0, -0.35, -0.530), (0.29, 0.40, 0.08), 'ck_plastic', bev=0.014)
+    p.box((0, -0.64, -0.40), (0.25, 0.18, 0.34), 'ck_plastic', bev=0.02)
+    p.box((0, -0.225, -0.571), (0.23, 0.058, 0.004), 'ck_inlay', bev=0.002, seg=1)
+    for sx in (-1, 1):
+        p.box((sx * 0.139, -0.33, -0.566), (0.006, 0.32, 0.012), 'ck_alu', bev=0.002, seg=1)
+        p.cyl((sx * 0.075, -0.225, -0.572), (sx * 0.075, -0.225, -0.592), 0.017, 0.015, 'ck_alu', seg=16)
+    switches(p, -0.315, -0.573, 'ck_dark')
+    # boîte à gants gainée : joint creux, tirette
+    zg = -0.556 + pz(-0.44)
+    p.box((-0.44, -0.207, zg + 0.004), (0.372, 0.094, 0.010), 'ck_dark')
+    p.box((-0.44, -0.207, zg), (0.360, 0.082, 0.012), 'ck_panel', bev=0.006)
+    p.box((-0.44, -0.176, zg - 0.008), (0.07, 0.012, 0.008), 'ck_alu', bev=0.003, seg=1)
+    sticker(p, -0.53, -0.120, -0.5045 + pz(-0.53, -0.5))
+    return p
+
+
+def build_dash_x4():
+    p, prof = dash_shell('x4')
+    # tapis de caoutchouc nervuré sur l'étagère
+    y = prof_at(prof, -0.25) + 0.002
+    p.box((-0.30, y, -0.265), (0.62, 0.006, 0.235), 'ck_rubber', bev=0.003, seg=1)
+    for k in range(9):
+        p.box((-0.30, y + 0.005, -0.168 - k * 0.024), (0.59, 0.006, 0.010), 'ck_rubber')
+    seam_x(p, prof, -0.468)
+    # panneau boulonné : vis aux angles, nervures verticales côté conducteur
+    for x in (-0.715, -0.185, 0.185, 0.715):
+        for yb in (-0.092, -0.234):
+            bolt(p, x, yb, -0.533 + pz(x) - (0.012 if yb < -0.2 else 0))
+    for x in (-0.62, 0.62):
+        bvent(p, x, -0.150, -0.537, w=0.105, h=0.080)
+    # poignée de maintien passager, sur deux pattes
+    for x in (-0.53, -0.25):
+        p.box((x, -0.100, -0.556 + pz(x)), (0.036, 0.044, 0.050), 'ck_plastic', bev=0.006, seg=1)
+        bolt(p, x, -0.100, -0.580 + pz(x), 0.006)
+    p.sweep([(-0.56, -0.100, -0.604 + pz(-0.56)), (-0.39, -0.100, -0.604 + pz(-0.45)), (-0.22, -0.100, -0.604 + pz(-0.3))], 0.0125, 'ck_rubber', sides=10)
+    # poche de toile sanglée
+    zg = -0.545 + pz(-0.4)
+    p.box((-0.39, -0.188, zg), (0.31, 0.094, 0.022), 'ck_fabric', bev=0.008)
+    for x in (-0.49, -0.39, -0.29):
+        p.box((x, -0.188, zg - 0.0125), (0.026, 0.098, 0.004), 'ck_webbing')
+        p.box((x, -0.205, zg - 0.0155), (0.034, 0.018, 0.005), 'ck_plastic', bev=0.002, seg=1)
+    # console carrée : aérateurs, interrupteurs, prise
+    p.box((0, -0.34, -0.535), (0.31, 0.50, 0.08), 'ck_panel', bev=0.008, seg=1)
+    p.box((0, -0.64, -0.40), (0.27, 0.18, 0.34), 'ck_plastic', bev=0.012, seg=1)
+    for sx in (-1, 1):
+        bvent(p, sx * 0.070, -0.150, -0.576, w=0.110, h=0.070)
+        for yb in (-0.245, -0.395):
+            bolt(p, sx * 0.138, yb, -0.575, 0.0055)
+    switches(p, -0.320, -0.577, 'ck_alu')
+    sticker(p, 0.0, -0.232, -0.5765)
+    return p
+
+
+def build_dash_truck():
+    p, prof = dash_shell('truck')
+    # vide-poches garni de moquette derrière le rebord
+    p.box((-0.04, prof_at(prof, -0.2) + 0.001, -0.195), (1.22, 0.005, 0.215), 'ck_fabric')
+    seam_x(p, prof, -0.455)
+    rail(p, -0.0965, -0.500, 0.005, 'ck_dark', d=0.006)
+    for x in (-0.655, 0.655):
+        bvent(p, x, -0.170, -0.496, w=0.120, h=0.095, n=5)
+    # façade passager : boîte à gants à charnière, poignée en creux, porte-documents
+    zg = -0.494 + pz(-0.40)
+    p.box((-0.40, -0.215, zg + 0.003), (0.352, 0.112, 0.008), 'ck_dark')
+    p.box((-0.40, -0.215, zg - 0.001), (0.340, 0.100, 0.012), 'ck_panel', bev=0.004, seg=1)
+    p.box((-0.40, -0.182, zg - 0.008), (0.095, 0.018, 0.006), 'ck_dark', bev=0.002, seg=1)
+    p.box((-0.40, -0.130, zg - 0.002), (0.340, 0.030, 0.010), 'ck_dark')
+    p.box((-0.40, -0.144, zg - 0.010), (0.340, 0.008, 0.010), 'ck_panel')
+    # console large : aérateurs, autoradio, 7 interrupteurs à bascule, interrupteurs du circuit de course
+    p.box((0, -0.36, -0.505), (0.40, 0.56, 0.08), 'ck_panel', bev=0.012, seg=1)
+    p.box((0, -0.66, -0.40), (0.34, 0.18, 0.34), 'ck_plastic', bev=0.02)
+    for sx in (-1, 1):
+        bvent(p, sx * 0.092, -0.135, -0.546, w=0.150, h=0.062)
+    p.box((0, -0.208, -0.546), (0.300, 0.050, 0.008), 'ck_dark', bev=0.002, seg=1)
+    p.box((0.01, -0.204, -0.551), (0.130, 0.024, 0.003), 'ck_label_off')
+    for sx in (-1, 1):
+        p.cyl((sx * 0.122, -0.208, -0.550), (sx * 0.122, -0.208, -0.566), 0.014, 0.012, 'ck_plastic', seg=14)
+    p.box((0, -0.262, -0.546), (0.300, 0.044, 0.006), 'ck_dark')
+    for k in range(7):
+        x = 0.123 - k * 0.041
+        p.box((x, -0.262, -0.550), (0.030, 0.034, 0.010), 'ck_plastic', bev=0.002, seg=1, rot=rx(math.radians(10 if k % 3 else -10)))
+        p.box((x, -0.254, -0.556), (0.010, 0.004, 0.002), 'ck_red' if k == 5 else 'ck_alu', rot=rx(math.radians(10 if k % 3 else -10)))
+    switches(p, -0.345, -0.547, 'ck_alu')
+    sticker(p, -0.40, -0.236, zg - 0.0078)
+    return p
+
+
+def build_dash_classic():
+    p, prof = dash_shell('classic')
+    # passepoil au bord du coussin et au bourrelet, joncs chromés autour du bandeau de noyer
+    for y, z in ((-0.0315, -0.4955), (-0.247, -0.4955)):
+        p.extrude([(y + 0.0042 * math.cos(a), z + 0.0042 * math.sin(a)) for a in [math.radians(60 * k) for k in range(6)]],
+                  span(-0.74, 0.74, 20), lambda i: 'ck_pipe', warp=dash_warp)
+    seam_x(p, prof, -0.415)
+    rail(p, -0.079, -0.455, 0.005, 'ck_chrome')
+    rail(p, -0.149, -0.452, 0.005, 'ck_chrome')
+    for x in (-0.66, 0.66):
+        rvent(p, x, -0.114, -0.455, r=0.029, ring='ck_chrome')
+    # boîte à gants dans le bandeau : joint creux, cadre fin, bouton chromé
+    zg = -0.4535 + pz(-0.40, -0.45)
+    for (cx, cy, w, h) in ((-0.40, -0.0855, 0.34, 0.0028), (-0.40, -0.1425, 0.34, 0.0028), (-0.23, -0.114, 0.0028, 0.059), (-0.57, -0.114, 0.0028, 0.059)):
+        p.box((cx, cy, -0.4545 + pz(cx, -0.45)), (w, h, 0.004), 'ck_dark')
+    p.cyl((-0.40, -0.100, zg), (-0.40, -0.100, zg - 0.014), 0.009, 0.012, 'ck_chrome', seg=14)
+    # poste à touches
+    p.box((0, -0.114, -0.4535), (0.200, 0.060, 0.012), 'ck_chrome', bev=0.004, seg=1)
+    p.box((0, -0.114, -0.4600), (0.188, 0.050, 0.004), 'ck_dark')
+    p.box((0, -0.103, -0.4625), (0.098, 0.018, 0.003), 'ck_label_off')
+    for k in range(5):
+        p.box((0.040 - k * 0.020, -0.127, -0.466), (0.016, 0.011, 0.010), 'ck_chrome', bev=0.002, seg=1)
+    for sx in (-1, 1):
+        p.cyl((sx * 0.074, -0.114, -0.461), (sx * 0.074, -0.114, -0.480), 0.014, 0.012, 'ck_bakelite', seg=16)
+        p.cyl((sx * 0.074, -0.114, -0.480), (sx * 0.074, -0.114, -0.483), 0.006, 0.006, 'ck_chrome', seg=10)
+    # tirettes en bakélite sur la tôle laquée
+    for k in range(5):
+        x = 0.10 - k * 0.05
+        p.cyl((x, -0.174, -0.452), (x, -0.174, -0.468), 0.004, 0.004, 'ck_chrome', seg=8)
+        p.sphere((x, -0.174, -0.474), 0.0105, 'ck_bakelite', seg=10, rings=5)
+        p.cyl((x, -0.174, -0.4515), (x, -0.174, -0.455), 0.011, 0.010, 'ck_chrome', seg=12)
+    # tablette basse et circuit de course
+    p.box((0, -0.36, -0.475), (0.26, 0.17, 0.05), 'ck_plastic', bev=0.012)
+    switches(p, -0.345, -0.503, 'ck_alu')
+    p.box((0, -0.64, -0.38), (0.22, 0.18, 0.30), 'ck_plastic', bev=0.02)
     return p
 
 
@@ -448,7 +677,7 @@ def build_binnacle():
     # Cadrans, enjoliveurs et témoins
     for (nm, x, y, r, rect) in DIALS:
         p.disc((x, y, -0.0045), r, (0, 0, -1), 'ck_gauge', seg=40, uv_rect=rect)
-        p.torus((x, y, -0.006), r + 0.004, 0.0032, 'ck_chrome', nu=40, nv=6)
+        p.torus((x, y, -0.006), r + 0.004, 0.0032, 'ck_chrome', nu=36, nv=5)
     # Bande de 8 témoins sous les grands cadrans (atlas : rangée y 832..960, 128 px par témoin)
     w = 0.024
     for k in range(8):
@@ -583,10 +812,28 @@ def build_column():
 
 
 def build_sleeve():
+    """Manche : plis au coude et au poignet, bande cousue sur le côté, bourrelet de poignet."""
     p = Part('sleeve')
-    rr = [0.040, 0.046, 0.048, 0.046, 0.043]
-    path = [(0, 0, i / 4) for i in range(5)]
-    p.sweep(path, rr, 'ck_suit', sides=12, caps=True)
+    nu, nv = 18, 14
+    rows = []
+    for i in range(nu + 1):
+        t = i / nu
+        r = 0.041 + 0.008 * math.sin(math.pi * min(1.0, t * 1.15)) - 0.002 * t
+        crease = math.exp(-((t - 0.08) / 0.10) ** 2) + 0.9 * math.exp(-((t - 0.88) / 0.11) ** 2) + 0.25
+        row = []
+        for j in range(nv):
+            a = 2 * math.pi * j / nv
+            k = 0.0030 * crease * math.sin(t * 44 + 1.4 * math.sin(a) + 0.8 * math.sin(2 * a + 1.0))
+            k += 0.0016 * math.sin(3 * a + t * 9)
+            row.append(((r + k) * math.cos(a), (r + k) * math.sin(a), t))
+        rows.append(row)
+    vs, fs = p.grid(rows, 'ck_suit', closed_v=True)
+    # bande de tissu contrastée, face visible du siège (dessus, vers l'extérieur)
+    for k, f in enumerate(fs):
+        if k % nv in (3,):
+            f.material_index = p.mi('ck_stripe')
+    for row, flip in ((vs[0], False), (vs[-1], True)):
+        p.tag([p.bm.faces.new(list(reversed(row)) if flip else row)], 'ck_suit')
     return p
 
 
@@ -710,7 +957,9 @@ def main():
     FLOOR = 0.24
     objs = {}
     dash_sz = (COWL.z - (E.z + 0.85)) / DASH_D
-    objs['dash'] = build_dash().finish(COWL, scale=(0.78 / DASH_HW, 1.0, dash_sz))
+    # Les quatre planches occupent la même place : chacune est cuite seule (voir la cuisson)
+    for k, fn in (('car', build_dash_car), ('x4', build_dash_x4), ('truck', build_dash_truck), ('classic', build_dash_classic)):
+        objs['dash_' + k] = fn().finish(COWL, scale=(0.78 / DASH_HW, 1.0, dash_sz))
     K = E + Vector((0, -0.30, 0.78))
     pitch = math.atan2(E.y - K.y, K.z - E.z)
     objs['binnacle'] = build_binnacle().finish(K, rot=rx(pitch))
@@ -763,16 +1012,25 @@ def main():
     # --- cuisson de l'occlusion ambiante dans l'attribut de couleur « AO »
     sc = bpy.context.scene
     sc.render.bake.target = 'VERTEX_COLORS'
-    bpy.ops.object.select_all(action='DESELECT')
     bake = [o for k, o in objs.items() if o.data.color_attributes.get('AO') and k not in ('sleeve', 'tube', 'pad', 'joint')]
-    for o in bake:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = bake[0]
-    bpy.ops.object.bake(type='AO')
+    dashes = [o for o in bake if o.name.startswith('dash_')]
+    for turn, dash in enumerate(dashes):
+        for o in dashes:
+            o.hide_render = o is not dash
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in ([dash] if turn else [dash] + [o for o in bake if o not in dashes]):
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = dash
+        bpy.ops.object.bake(type='AO')
+    show = os.environ.get('DASH', 'car')
+    for o in dashes:
+        o.hide_render = o.name != 'dash_' + show
     # léger relèvement : l'occlusion cuite reste douce, le moteur ajoute la sienne
     for o in bake:
         for d in o.data.color_attributes['AO'].data:
             a = d.color[0] ** 0.8
+            if o in dashes:
+                a = 0.32 + 0.68 * a      # façades à l'ombre de la casquette et du combiné : garder la matière lisible
             d.color = (a, a, a, 1.0)
 
     if PREVIEW:
@@ -817,19 +1075,22 @@ def main():
 
     for o in tmp:
         bpy.data.objects.remove(o, do_unlink=True)
-    # --- export : un nœud par pièce (le jeu remplace transformations et matériaux)
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in objs.values():
-        o.select_set(True)
-    path = os.path.join(OUT, 'cockpit.glb')
-    kw = dict(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_yup=True,
-              export_texcoords=True, export_normals=True, export_materials='EXPORT', export_extras=False)
-    try:
-        bpy.ops.export_scene.gltf(export_colors=True, **kw)
-    except TypeError:
-        bpy.ops.export_scene.gltf(export_vertex_color='ACTIVE', **kw)
+    # --- export : un nœud par pièce (le jeu remplace transformations et matériaux) ; les planches de bord à part,
+    # une par fichier : le jeu ne charge que celle du véhicule suivi
+    for fn in ['cockpit'] + [k for k in objs if k.startswith('dash_')]:
+        bpy.ops.object.select_all(action='DESELECT')
+        for k, o in objs.items():
+            o.hide_render = False
+            o.select_set(k == fn if fn != 'cockpit' else not k.startswith('dash_'))
+        path = os.path.join(OUT, fn + '.glb')
+        kw = dict(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_yup=True,
+                  export_texcoords=True, export_normals=True, export_materials='EXPORT', export_extras=False)
+        try:
+            bpy.ops.export_scene.gltf(export_colors=True, **kw)
+        except TypeError:
+            bpy.ops.export_scene.gltf(export_vertex_color='ACTIVE', **kw)
     tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs.values())
-    print('COCKPIT', path, 'objets', len(objs), 'triangles', tris, flush=True)
+    print('COCKPIT', OUT, 'objets', len(objs), 'triangles', tris, flush=True)
 
 
 main()

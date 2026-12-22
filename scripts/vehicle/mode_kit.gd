@@ -220,6 +220,8 @@ static func _meshes(id: String, car: Car) -> Dictionary:
 		k.tube(p[0], p[1], 0.08 if big else 0.06, KitMesh.CHROME)
 		flames.append([p[1], ((p[1] as Vector3) - (p[0] as Vector3)).normalized()])
 	out["flames"] = flames
+	out["frame_ck"] = k.commit()   # même cadre sans la grille du pare-brise, pour la vue cockpit
+	k.st.deindex()                 # commit() a figé les indices : à défaire avant d'ajouter la grille
 	# Grille de protection sur le pare-brise.
 	var yb: float = cab["yb"]
 	var yt: float = cab["yt"]
@@ -262,14 +264,18 @@ static func build_fury(car: Car) -> void:
 	bx.size = d["ram_box"]
 	cs.shape = bx
 	cs.position = (d["ram_pos"] as Vector3) + Vector3(0.0, 0.0, 0.02)
+	cs.set_meta("z", cs.position.z)
 	car.add_child(cs)
+	car.ram_box = cs                      # recule avec le nez enfoncé (Car.fit_crush)
 	car.ram = true
 	car.damage.add_part(ram, 0, 88.0, 0.35, func() -> void:
 		car.ram = false
 		cs.queue_free())
 	car.damage.add_part(_mi(car, d["plate_l"], false), 2, 34.0, 0.05)
 	car.damage.add_part(_mi(car, d["plate_r"], false), 3, 34.0, 0.05)
-	_mi(car, d["frame"], false)
+	# Vue cockpit : la grille du pare-brise est à hauteur des yeux, le cadre est montré sans elle (jeu web, ckBar).
+	var fr := _mi(car, d["frame"], false)
+	car.fury_frame = [fr, d["frame"], d["frame_ck"]]
 	_mi(car, d["extras"], false)
 	if d.has("cans"):
 		if d["cans_side"]:

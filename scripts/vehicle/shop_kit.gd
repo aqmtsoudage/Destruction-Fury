@@ -18,6 +18,10 @@ static func _mi(car: Car, mesh: Mesh, pos := Vector3.ZERO) -> MeshInstance3D:
 	return mi
 
 
+## Modèles dont le grand aileron occupe la place de celui de la boutique : ce dernier le remplace (web : KITSP).
+const OWN_WING := ["ec"]
+
+
 static func build(car: Car, kit: Array, _liv: Dictionary) -> void:
 	var t: Dictionary = VehicleTypes.TYPES[car.type_id]
 	var m: Dictionary = VehicleTypes.meta(car.type_id)
@@ -35,6 +39,8 @@ static func build(car: Car, kit: Array, _liv: Dictionary) -> void:
 	var k: KitMesh
 
 	if kit.has("spoiler"):
+		if car.type_id in OWN_WING:
+			car.damage.remove_part("spoiler")
 		# Hauteur : haut du coffre mesuré sur le modèle, sinon d'après la forme.
 		var rt: float = rd + H
 		match shape:

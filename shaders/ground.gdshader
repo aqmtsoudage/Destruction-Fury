@@ -11,15 +11,18 @@
 //   hasard et tourné, avec un fondu aux frontières, au lieu des deux échantillons répétés
 //   toutes les cases (le damier de la boue et de l'herbe disparaît) ;
 // - réglage Textures « Simples » : détail procédural (textures GDET et ADET du jeu web) ;
-// - pluie : sol assombri et lisse, flaques, ronds de gouttes (×2,6).
+// - pluie : sol assombri et lisse, flaques, ronds de gouttes (×2,6) ;
+// - Clairière à l'aube : ombre de la forêt précalculée (canal B de ground_rt, gen_ground.py)
+//   au-delà de la portée des vraies ombres (52 à 66 m, comme leur fondu), teinte froide.
 // Les textures chargées par three.js sont retournées (flipY) : fy() remet leurs coordonnées
 // à l'endroit pour lire les mêmes pixels que le jeu web.
 shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 uniform sampler2D ground_col : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D ground_bump : filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D ground_rt : filter_linear_mipmap, repeat_disable;   // R rugosité, G goudron
+uniform sampler2D ground_rt : filter_linear_mipmap, repeat_disable;   // R rugosité, G goudron, B ombre de la forêt
 uniform vec2 g_origin = vec2(77.0, 52.0);    // le sol va de -g_origin à g_size - g_origin
 uniform vec2 g_size = vec2(154.0, 104.0);
 uniform bool hq = true;                       // matériaux High et xHigh (GHQ du jeu web)
@@ -39,19 +42,37 @@ uniform sampler2D atlas_normal : filter_linear_mipmap_anisotropic, repeat_disabl
 uniform sampler2D det_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D asp_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float wet = 0.0;
+uniform float shade_k = 0.0;                  // ombre portée précalculée (forêt de la Clairière, rangs du Champ de maïs)
+uniform float grain = 1.0;                    // force du grain de l'enrobé (Skatepark : béton lissé, grain atténué)
+uniform float relief = 1.0;                   // force du petit relief et du reflet (Champ de maïs : terre poudreuse, soleil rasant)
+uniform vec3 shade_tint = vec3(0.36, 0.42, 0.55);
 uniform float rain = 0.0;
 uniform float rain_t = 0.0;
 uniform sampler2D ripples : filter_linear, repeat_disable;
+// Casse auto après la pluie : aspect seulement, indépendant de `wet` (que la voiture lit pour
+// l'adhérence). spill : x, z, rayon et force de la lumière rendue par le sol devant le hangar.
+uniform float after_rain = 0.0;
+uniform vec4 spill = vec4(0.0);
+uniform vec3 pd_sky : source_color = vec3(0.07, 0.082, 0.105);
+// Reflet des phares dans les flaques (variante nocturne de la Casse auto, posé par Weather) : hl_pos = lampe
+// (xyz) et force, hl_dir = axe du faisceau ; hl_n = nombre de voitures éclairées (2 en Low, jusqu'à 6 en High).
+uniform int hl_n = 0;
+uniform vec4 hl_pos[6];
+uniform vec4 hl_dir[6];
 
 const vec3 PM0 = vec3(0.09883856773376465, 0.1572263389825821, 0.03726542368531227);
 const vec3 PM1 = vec3(0.07777319103479385, 0.07600006461143494, 0.07652860134840012);
 const vec3 PM2 = vec3(0.18118281662464142, 0.12738390266895294, 0.07515972852706909);
 const vec3 PM3 = vec3(0.60889732837677, 0.4934120178222656, 0.3372800648212433);
 
+#include "res://shaders/inc/front.gdshaderinc"
+
 varying vec3 wp;
+varying vec3 v_front;                         // calculé au sommet : l'ombre du front a un bord de 26 m
 
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_front = df_front.z > 0.0 ? front_light(wp.xz) : vec3(1.0);
 }
 
 float hs2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -227,10 +248,10 @@ void fragment() {
 		}
 		al_s /= max(ws, 0.001);
 		nr_s /= max(ws, 0.001);
-		g_pn = (nr_s.rg * 2.0 - 1.0) * fdd;
+		g_pn = (nr_s.rg * 2.0 - 1.0) * fdd * mix(1.0, grain, v_tar);
 		g_pr = nr_s.b;
 		g_pf = fdd;
-		c *= mix(vec3(1.0), clamp(al_s, 0.0, 3.0), fdd * 0.92);
+		c *= mix(vec3(1.0), clamp(al_s, 0.0, 3.0), fdd * 0.92 * mix(1.0, grain, v_tar));
 		if (hq) {
 			c *= mix(vec3(1.0), vec3(1.12, 1.05, 0.7), smoothstep(0.55, 0.8, vn2(p * 0.045 + 11.0)) * 0.4 * gr);
 			c *= mix(1.0, 0.82, smoothstep(0.5, 0.75, vn2(p * 0.31 + 4.0)) * 0.45 * gr);
@@ -248,7 +269,7 @@ void fragment() {
 		float as = texture(asp_tex, fy(p / 1.7), db).r * 0.6 + texture(asp_tex, fy(q / 4.3), db).r * 0.4;
 		g_h = dt.r * gr + dt.b * md * 0.7 + as * v_tar * 0.5;
 		float d = vn2(p * 1.7) * 0.5 + vn2(p * 4.3) * 0.3 + vn2(p * 11.0) * 0.2;
-		c *= mix(0.86 + 0.28 * d, 0.62 + 0.76 * as, v_tar);
+		c *= mix(0.86 + 0.28 * d, mix(1.0, 0.62 + 0.76 * as, grain), v_tar);
 		c *= mix(1.0, 0.42 + 1.3 * dt.r, gr);
 		c = mix(c, c * vec3(1.4, 1.18, 0.5), dt.g * gr * 0.55);
 		c *= mix(1.0, 0.68 + 0.64 * dt.b, md);
@@ -258,7 +279,7 @@ void fragment() {
 		float am = texture(asp_tex, fy(r2 / 0.55 + 0.71), db).r;
 		vec3 gc = c * mix(1.0, 0.6 + 0.8 * mi.r, fd * 0.7);
 		vec3 mc = c * mix(1.0, 0.65 + 0.7 * mi.b, fd * 0.7);
-		vec3 ac = c * mix(1.0, 0.75 + 0.5 * am, fd * 0.8);
+		vec3 ac = c * mix(1.0, 0.75 + 0.5 * am, fd * 0.8 * grain);
 		if (hq) {
 			float pt = vn2(p * 0.045 + 11.0), pt2 = vn2(p * 0.31 + 4.0);
 			gc *= mix(vec3(1.0), vec3(1.16, 1.07, 0.66), smoothstep(0.55, 0.8, pt) * 0.5);
@@ -278,7 +299,25 @@ void fragment() {
 	float pm = smoothstep(0.52, 0.7, vn2(p * 0.09 + 7.0)) * wet;
 	c *= 1.0 - 0.28 * wet - 0.22 * pm;
 	g_wt = max(wet * 0.7, pm);
-	ALBEDO = c;
+	c *= mix(vec3(1.0), shade_tint, rt.b * shade_k * smoothstep(52.0, 66.0, dist));
+	float g_pd = 0.0, g_dm = 0.0;
+	if (after_rain > 0.5) {
+		// Terre battue détrempée par plaques, flaques peu profondes dans les creux, croûte plus claire
+		// et plus sèche entre les deux : trois brillances différentes, aucune uniforme.
+		float bg = vn2(p * 0.05 + 31.0) * 0.55 + vn2(p * 0.13 + 3.1) * 0.3 + vn2(p * 0.42 + 8.0) * 0.15;
+		g_pd = smoothstep(0.585, 0.64, bg) * (1.0 - v_tar);
+		g_dm = smoothstep(0.42, 0.55, bg) * (1.0 - v_tar);
+		// Terre détrempée : désaturée et refroidie par la lune (la chaleur ne vient que de l'atelier).
+		float lum = dot(c, vec3(0.3, 0.5, 0.2));
+		c = mix(vec3(lum) * vec3(0.8, 0.88, 1.08), c, 0.5);
+		c = mix(c * vec3(0.7, 0.74, 0.86), c * vec3(0.44, 0.47, 0.58), g_dm);
+		c = mix(c, vec3(0.022, 0.03, 0.042), g_pd * 0.8);
+		g_wt = max(g_wt, g_dm * 0.3);
+	}
+	if (df_front.z > 0.0) {
+		c *= v_front;              // Champ de maïs : ombre du front qui traverse l'arène
+	}
+	ALBEDO = df_out(c);
 
 	// Rugosité : roughness 1 × rTex, puis les retouches du jeu web.
 	float rf = rt.r;
@@ -287,8 +326,10 @@ void fragment() {
 	rf = mix(rf, max(g_pr, 0.5), g_pf * 0.6);
 	rf = mix(rf, 1.0, g_ck * v_tar);
 	rf = mix(rf, 0.13, g_wt);
+	rf = mix(rf, 0.05, g_pd);
 	ROUGHNESS = rf;
 	METALLIC = 0.0;
+	SPECULAR = 0.5 * relief;
 
 	// Relief : carte de bosses (bumpScale 0,05) comme three.js (dHdxy_fwd, perturbNormalArb).
 	vec2 dstx = dFdx(uvg), dsty = dFdy(uvg);
@@ -302,12 +343,12 @@ void fragment() {
 	vec3 grad = sign(fdet) * (dbx * r1 + dby * r2);
 	n = normalize(abs(fdet) * n - grad);
 	if (g_pf > 0.0) {
-		vec2 tn = g_pn * 1.1;
+		vec2 tn = g_pn * 1.1 * relief;
 		n = normalize(n + (VIEW_MATRIX * vec4(tn.x, 0.0, tn.y, 0.0)).xyz);
 	} else {
 		vec2 q = p * 2.6;
 		float h0 = vn2(q), hx = vn2(q + vec2(0.06, 0.0)), hz = vn2(q + vec2(0.0, 0.06));
-		vec3 gw = vec3(h0 - hx, 0.0, h0 - hz) * 4.0 * (1.0 - v_tar);
+		vec3 gw = vec3(h0 - hx, 0.0, h0 - hz) * 4.0 * relief * (1.0 - v_tar);
 		n = normalize(n + (VIEW_MATRIX * vec4(gw, 0.0)).xyz);
 	}
 	if (rain > 0.02 && g_wt > 0.25) {
@@ -318,6 +359,32 @@ void fragment() {
 			rn *= 2.6 * rain * smoothstep(0.25, 0.6, g_wt) * (1.0 - dc / 32.0);
 			n = normalize(n + (VIEW_MATRIX * vec4(rn.x, 0.0, rn.y, 0.0)).xyz);
 		}
+	}
+	if (after_rain > 0.5) {
+		// Flaque : surface plate, reflet du ciel froid (faux, sans sonde) et reflet chaud du hangar.
+		n = normalize(mix(n, normalize(NORMAL), g_pd * 0.85));
+		float fr = pow(1.0 - clamp(dot(n, normalize(VIEW)), 0.0, 1.0), 1.6);
+		vec2 sd = (p - spill.xy) * vec2(0.9, 0.55);
+		float sp = smoothstep(spill.z, 0.0, length(sd)) * spill.w;
+		vec3 em = df_in(pd_sky) * g_pd * (0.35 + fr * 2.4) * (0.6 + 0.9 * vn2(p * 0.8 + 2.0)) + vec3(1.0, 0.52, 0.18) * sp * (0.11 + g_pd * 0.6 * fr + g_dm * 0.1);
+		if (hl_n > 0 && g_pd + g_dm > 0.04) {
+			// Le miroir de la flaque renvoie la lampe là où le rayon caméra-sol-lampe se referme : la traînée
+			// glisse sur l'eau quand la voiture (ou la caméra) bouge, et s'étire dans le sens du regard.
+			vec3 vw = normalize(CAMERA_POSITION_WORLD - wp);
+			vec3 nw = normalize(vec3((vn2(p * 3.1) - 0.5) * 0.12, 1.0, (vn2(p * 3.1 + 5.0) - 0.5) * 0.12));
+			vec3 rw = reflect(-vw, mix(vec3(0.0, 1.0, 0.0), nw, g_pd));
+			vec3 sh = vec3(0.0);
+			for (int i = 0; i < hl_n; i++) {
+				vec3 lv = hl_pos[i].xyz - wp;
+				float dl = length(lv);
+				vec3 ld = lv / dl;
+				float lobe = pow(max(dot(ld, rw), 0.0), 150.0);
+				float cone = smoothstep(0.15, 0.7, dot(-ld, hl_dir[i].xyz));
+				sh += lobe * cone * hl_pos[i].w / (1.0 + dl * dl * 0.004);
+			}
+			em += vec3(1.0, 0.9, 0.72) * sh * 5.0 * (g_pd + g_dm * 0.18);
+		}
+		EMISSION = df_out(em);
 	}
 	NORMAL = n;
 }

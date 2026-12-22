@@ -3,6 +3,7 @@
 // Mouvement, taille et opacité : fx_particle.gdshaderinc (sd = graine, âge 0..1).
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 #include "res://shaders/fx_particle.gdshaderinc"
 
@@ -27,6 +28,6 @@ void fragment() {
 	if (a < 0.01) {
 		discard;
 	}
-	ALBEDO = mix(COLOR.rgb, hot, l * l * 0.3);
+	ALBEDO = df_out(mix(COLOR.rgb, hot, l * l * 0.3));
 	ALPHA = a;
 }

@@ -51,6 +51,9 @@ func run() -> void:
 			var mesh := d.get(key) as Mesh
 			complete = complete and mesh != null and mesh.get_surface_count() > 0 and mesh.get_aabb().size.is_finite()
 		check(complete, id + " : kit incomplet")
+		if complete:
+			# Vue cockpit : même cadre sans la grille du pare-brise (Car.set_interior_visible).
+			check(d["frame_ck"].get_faces().size() > 0 and d["frame_ck"].get_faces().size() < d["frame"].get_faces().size(), id + " : grille du pare-brise")
 		check(car.ram and kit_parts(car, 88.0).size() == 1, id + " : bélier absent")
 		check(kit_parts(car, 34.0).size() == 2, id + " : blindage absent")
 		check(car.flame_pipes.size() == 2, id + " : échappements absents")
