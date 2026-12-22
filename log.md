@@ -2862,3 +2862,31 @@ Claude Code · `feat/classics-mercedes-190e-evo2` · départ `1a3a5de`, `main` f
 - **Avertissement ObjectDB à la fermeture de Godot.** Quatre instances : deux `AudioStreamWAV` et leurs deux lectures, créées par l'autoload `Sound`. Il apparaît sans aucun véhicule chargé, donc sans rapport avec w2. Non corrigé ici.
 - **Limites.** Non testés : iPhone, Safari, carte graphique réelle, images par seconde, rendu Mobile de Godot, multijoueur, autres arènes que le Stade. Aileron rigide sur une tôle froissée : à l'accroche la plus éloignée, jusqu'à 33 cm mesurés sur le Web et 42 cm dans Godot après de gros chocs, contre 8 et 26 cm à l'état neuf (échelle du jeu ; dans Godot, une accroche tombe hors du panneau de malle). `tq`, boîte, `cd` et `grip` sont des valeurs de jeu, sans source.
 - **Suite.** Validation de la PR 126 par le propriétaire.
+
+## 22 décembre 2026 — La Baronne (w2) : contours, pieds de l'aileron et rapport de pont
+
+Claude Code · `feat/classics-mercedes-190e-evo2` · départ `cdf3304` (suite de l'entrée précédente) · PR 126 · web et Godot · demande du propriétaire : « Reprend les élément non atteints stp et prête attention à la fidélité / Puis si ok pr et fusion »
+
+- **Avant.** Trois points non atteints : recouvrement du plan sous 0,985, pieds de l'aileron jusqu'à 33 cm (Web) et 42 cm (Godot) de la tôle froissée, valeurs de jeu sans source.
+- **Cause des largeurs fausses.** Le dessin est 2,6 % trop large pour les 1720 mm officiels et avait été lu à l'échelle du profil. Chaque vue est maintenant redressée et ramenée aux cotes du constructeur.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), bloc w2 seulement.**
+  - Caisse : vitrage, malle et nez resserrés (`W2_E`, `W2_ZC`, `W2_YM`, `w2_cote`, `w2_vitre`, `w2_body`), élargisseurs (`W2_AILES`, `w2_flares`), bas de caisse, joints de porte plus fins et poignées inclinées avec la tôle.
+  - Boucliers (`w2_plan`, `w2_fascia`), calandre plus étroite (`w2_calandre`), aileron abaissé de 4 à 5 cm et lame plus étroite (`w2_aileron`), lèvre de toit plus courte, rétroviseurs différents à gauche et à droite comme sur les photos.
+  - Trou triangulaire à côté de la grille basse et maille qui traversait le bouclier : corrigés.
+  - `SPEC` : `wva` et `tcr` règlent les roues des rendus seulement ; le jeu garde `track`.
+- **Recouvrement, mesure redressée, avant → après.** Profil 0,964 → 0,985, dessus 0,973 → 0,990, face 0,960 → 0,968, dos 0,915 → 0,925. Le seuil de 0,985 est tenu de profil et de dessus, pas de face ni de dos : le dessin comparé à son propre miroir ne donne que 0,984 et 0,973. Détail des contradictions dans [guides/w2.md](guides/w2.md).
+- **Pieds de l'aileron.**
+  - [docs/index.html](docs/index.html) : `flexInit` (nouvelle, appelée par `supCalc`) et `anFlex` (nouvelle, appelée par `chApply`). [car_damage.gd](scripts/vehicle/car_damage.gd) : `_flex_init` (nouvelle, appelée par `_support`) et `_an_flex` (nouvelle, appelée par `_push`). La lame reste rigide, chaque point du bas suit le triangle de malle qui le porte.
+  - `anTilt` et `_an_tilt` : angles comptés depuis la pose neuve. Défaut trouvé : avec des accroches dissymétriques, l'aileron pivotait d'environ 12° au premier choc.
+  - Accroches prises aux deux bouts de chaque pied : l'une d'elles tombait hors de la malle dans Godot.
+  - Essai abandonné : recul lu sur une grille de 15 cm, jusqu'à 16 cm d'écart sur le Web, les creux sont trop raides.
+  - Seules les pièces de seuil supérieur à 900 passent par ce code, et w2 est la seule à en avoir.
+- **Pont 3,27 → 3,46**, `TYPES.w2` et [vehicle_types.gd](scripts/data/vehicle_types.gd) : deux sources concordantes, 3,27 étant celui de la 2.5-16 et de l'Evolution I. Boîte et régime maximal confirmés. `tq` et `grip` restent à l'échelle du jeu, `cd` reste sans source.
+- **Fichiers régénérés.** Paquets, .glb, métadonnées, silhouette, fiche et vignette de w2. Standard 50 032 triangles, xHigh 95 582, 68 groupes, `WHEELCLASH` 0.
+- **Tests, tous en rendu logiciel.**
+  - Aileron : 24 malles arrachées (12 par moteur, Low et xHigh, chocs et collisions), 0 aileron séparé, écart maximal 2,5 cm sur le Web et 1,2 cm dans Godot.
+  - Coût de la flexion par choc : 0,5 à 0,8 ms sur le Web, 1,5 à 1,9 ms dans Godot. Préparation au chargement : 16 à 30 ms et 91 ms, une fois par modèle.
+  - Six chocs dans les deux moteurs en Low et en xHigh, 24 captures regardées, sans erreur (avant la retouche de la grille basse).
+  - Parcours réel : Web Fury Low et Nawak xHigh, Godot Fury Low, Nawak Low et Nawak xHigh. Ce dernier sans affichage : avec affichage, il a dépassé deux fois sa limite de temps après l'achat au garage. 0 à 60 km/h en 1,97 s en Fury dans les deux moteurs, 1,77 à 1,88 s en Nawak.
+  - Godot : `cockpit_fit` (w2, e3, wg), `cockpit_match`, `fury_kits` (w2), `crush_box`, `wheel_damage` (Low). Import : 0 erreur au second passage ; le premier signale deux textures extraites du .glb encore absentes.
+  - Paquets : 36 + 36 validés, 4 cas de chargement Web.
