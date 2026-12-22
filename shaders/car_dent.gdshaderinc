@@ -22,6 +22,7 @@ uniform int dent_n = 0;
 uniform vec4 crush = vec4(0.0);                        // recul de l'avant, de l'arrière, toit écrasé (m), vrille (rad)
 uniform vec4 crush_g = vec4(1.0, -1.0, 0.9, 2.5);      // z de début des zones avant et arrière, y de la ceinture, demi-longueur
 uniform vec4 crush_h = vec4(1.4, 0.9, -1.0, 1.0);      // y du toit, demi-largeur, z arrière et avant de l'habitacle
+uniform float frame_y = -10.0; // dessus du châssis : au-dessous, un choc de côté enfonce moins que la tôle
 uniform float roof_front = 100.0; // traverse du pare-brise, hors caisse par défaut
 uniform float roof_x = 0.0;                            // toit parti de côté (m)
 uniform vec3 dent_lim = vec3(0.5, 0.5, 1.2);           // déplacement maximal (m)
@@ -109,7 +110,15 @@ vec3 dent_disp(vec3 p, inout float dm, inout float cr) {
 		}
 #endif
 		vec3 local_dent = v.xyz * f + vn * (min(a, 0.3) * (0.7 * wr * (ring + 0.25 * f) - rim * (0.18 + 0.1 * dn(u * 5.0 + v.w))));
-		d += local_dent * (vn.y < -0.9 ? panel : 1.0);
+		// Sous le plancher, le châssis cède moins que la tôle : il ne recule qu'au gros choc, assez pour que le bas de
+		// caisse ne le traverse pas ; tenu aux essieux, il plie au point d'impact (même formule dans car_damage.gd).
+		float lo = 1.0;
+		float depth = a * f;
+		if (sw > 0.0 && p.y < frame_y + 0.25) {
+			float e = crush_h.y + sign(v.x) * p.x;
+			lo = mix(1.0, depth > 1e-3 ? min(1.0, max(depth - max(e - 0.1, 0.0), 0.45 * max(depth - 0.1, 0.0)) / depth) * (1.0 - 0.8 * smoothstep(0.2, 0.8, abs(p.z - c.z) / crush_g.w)) : 0.0, sw * (1.0 - smoothstep(frame_y, frame_y + 0.25, p.y)));
+		}
+		d += lo * local_dent * (vn.y < -0.9 ? panel : 1.0);
 		// Même un petit creux écaille le vernis (rayures dès 2 cm) : sinon un choc léger ne se lit pas.
 		// Sur une grande cloche de côté, la peinture n'est abîmée qu'autour du point d'impact.
 		float sp = s * (1.0 + 0.5 * max(sw, sz) * smoothstep(0.45, 1.0, R));
