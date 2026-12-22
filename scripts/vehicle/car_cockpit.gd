@@ -134,7 +134,7 @@ var _glass: ShaderMaterial
 var _glass_mats: Array[ShaderMaterial] = []
 var _cut_mats: Array[ShaderMaterial] = []
 static var _windows := {} # masque du pare-brise, propre à chaque modèle et qualité
-var _g_brk := Vector4(-1, -1, -1, -1)    # dernières valeurs envoyées aux vitres
+var _g_brk := -1                         # dernières valeurs envoyées aux vitres
 var _g_dirt := -1.0
 var _g_rain := -1.0
 var _tach_max := 8000.0
@@ -327,7 +327,7 @@ func _physics_process(dt: float) -> void:
 		var cam := CarCamera.inst
 		if cam and is_instance_valid(cam) and cam.get_parent() is Main and (cam.get_parent() as Main).weather:
 			rain = (cam.get_parent() as Main).weather.r
-		var gs := Vector4(car.damage.brk.x, car.damage.brk.y, car.damage.brk.z, car.damage.brk.w)
+		var gs := car.damage.pn_v
 		var changed := gs != _g_brk or absf(car.dirt - _g_dirt) > 0.005 or rain != _g_rain
 		if rain > 0.01:
 			var v := absf(car.speed)
@@ -339,7 +339,7 @@ func _physics_process(dt: float) -> void:
 			_g_dirt = car.dirt
 			_g_rain = rain
 			for m in _glass_mats:
-				m.set_shader_parameter("brk", gs)
+				m.set_shader_parameter("pn", car.damage.pn)
 				m.set_shader_parameter("dirt", car.dirt)
 				m.set_shader_parameter("rain", rain)
 				m.set_shader_parameter("flow", _flow)
@@ -592,10 +592,7 @@ func _line_body() -> void:
 		add_child(hl)
 	_glass = ShaderMaterial.new()
 	_glass.shader = load("res://shaders/cockpit_glass_hq.gdshader" if Quality.hq() else "res://shaders/cockpit_glass.gdshader")
-	if dm.glass_mat:
-		var wn: Variant = dm.glass_mat.get_shader_parameter("win")
-		if wn is Vector3:
-			_glass.set_shader_parameter("win", wn)
+	_glass.set_shader_parameter("win", dm.win)
 	_glass.set_shader_parameter("drops_tex", _texture("ck_drops.png"))
 	_glass.set_shader_parameter("axis_y", (float(f["floor"]) + float(f["roof_in"])) * 0.5)
 	var E: Vector3 = f["eye"]
