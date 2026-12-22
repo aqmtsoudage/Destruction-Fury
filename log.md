@@ -2165,3 +2165,30 @@ Claude Code · `claude/gifted-carson-vzze24` · base [53a25c8](https://github.co
 - **Fusion de `main` (e0b31e2 : cockpit, Titan, Bouseux, peintures et éclairage) dans la branche.** Conflits dans `log.md` (entrées des deux côtés gardées) et sur la ligne `FLUSH` de `docs/index.html` et `car_damage.gd` (union : `pk`, `mu`, `my`). Export Standard de `mu` et `my` refait avec le code fusionné : mêmes métadonnées, `WHEELCLASH` 0 ; .glb Standard identiques à l'octet après reconversion. Paquets 33 + 33 validés, 4 cas de chargement web OK, captures web Standard et xHigh des deux voitures sans défaut ni erreur, `--import` Godot sans erreur.
 - **Fiches du menu de `mu` et `my` refaites** (elles montraient les anciens modèles) : `docs/fiches/{mu,my}{,_v}.webp` par `tools/blender/fiches.py`, `assets/ui/fiches/{mu,my}{,_v}.res` par `tools/gen_fiches.gd` ; planches regardées, menu non ouvert.
 - **Godot sur le code fusionné** (4.7, Compatibility, OpenGL logiciel, Standard) : avant, arrière, vitres et choc latéral des deux voitures, sans défaut ni `SCRIPT ERROR`.
+
+## 22 décembre 2026 — Cockpit web · Freeze au premier passage en vue intérieure (iPhone, xHigh)
+
+Claude Code · `claude/vibrant-carson-9gq03c` · base `ddec43a` (`main`) · **web uniquement** · suite de « Cockpit · Montants garnis, arceau noir »
+
+- **Signalement du propriétaire.** Gros freeze sur iPhone en xHigh en passant en vue intérieure.
+- **Cause.** Le préchauffage de la page ne prépare que le véhicule mémorisé à l'ouverture. Pour tout autre véhicule, le premier passage faisait d'un bloc, en pleine partie : mesure des vitres (`ckWin`), garnitures, montage de l'habitacle, 1 à 2 shaders propres à la famille d'intérieur (`ck_pillar`, ajouté la veille, en fait partie), 1 à 2 Mo de textures décodées.
+- **La vue affichée n'est pas en cause.** Image complète au Stade, xHigh, 852 × 393, rendu logiciel, dehors → dedans : `rc` 2 094 → 1 638 ms, `x4` 2 342 → 1 778 ms. L'habitacle seul y pèse peu : l'arène fait environ 85 % du coût.
+- **[docs/index.html](docs/index.html)**
+  - `ckPre`, `ckWarm` (nouvelles), appelées par `startGame` : ambiance, vitres et garnitures calculées une étape à la fois, puis habitacle dessiné une fois, sous l'écran de chargement. Attente du réseau limitée à 5 s.
+  - `ckStep`, `ckAsk` (nouvelles), `ckIn`, `loop`, `updCam` : voiture suivie en spectateur préparée sur 3 à 4 images, en vue de poursuite en attendant. Si l'intérieur ne se télécharge pas, la partie reste en vue de poursuite et bascule quand il arrive.
+  - `ckRas` : remplissage par lignes. Grilles fines libérées après usage : 1 Mo par vitrage, soit environ 2 Mo par modèle vu.
+  - `ck_paint.jpg` n'est plus chargée (seuls le plancher et l'arceau y faisaient référence) : 190 Ko de téléchargement et environ 5 Mo de mémoire graphique. Code des éclats de peinture (`uChips`) retiré de `ckPatchK`.
+- **Mesures** (Chromium, profil iPhone, xHigh, page complète, rendu logiciel). Premières images après le passage en vue, avant → après :
+  - calcul : `x4` 157 → 10 ms, `tr` 158 → 9, `sd` 218 → 8, `g1` 124 → 8, `bs` 103 → 8, `mk` 94 → 10 ;
+  - shaders compilés : 1 à 2 → 0 ; textures et géométrie envoyées : 0,3 à 2,3 Mo → 0.
+  - `ckWin` : 64 → 38 ms en moyenne. Masques, garnitures et position de l'œil identiques sur les 33 véhicules.
+- **Tests.**
+  - Spectateur en vue intérieure, trois voitures de suite : 60 ms de calcul au plus par image.
+  - Planches de bord injoignables puis de retour : partie jouable, intérieur affiché ensuite.
+  - Parties réelles avec dégâts et changements de vue : `rc` (Standard), `tr` (High, Fury), sans erreur. Intérieurs de `rc`, `x4`, `tr`, `g1` : mêmes images, plancher à peine changé.
+  - `test_web_vehicle_packages.js` : OK.
+- **Limites.**
+  - iPhone réel non testé : durée du freeze avant et après non mesurée sur l'appareil. Multijoueur non testé.
+  - Spectateur : une famille d'intérieur jamais vue compile encore un shader en jeu.
+  - Godot : même calcul à la première vue cockpit, non modifié.
+- **Prochaine action.** Essai sur iPhone par le propriétaire. La PR 164, encore ouverte, allège l'arène en xHigh.
