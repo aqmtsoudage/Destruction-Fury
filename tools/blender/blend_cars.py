@@ -7153,9 +7153,9 @@ def sp_f0g(d,y,z):
 def sp_f(k,d,y,z):
     d,y,z=np.broadcast_arrays(np.asarray(d,float),np.abs(np.asarray(y,float)),np.asarray(z,float));sh=d.shape;d,y,z=d.ravel(),y.ravel(),z.ravel()
     f=np.minimum(sp_f0l(d,y,z),sp_f0g(d,y,z)) if k=='u' else (sp_f0l if k=='l' else sp_f0g)(d,y,z);return f.reshape(sh)
-def sp_mesh():
+def sp_mesh(fin=0):
     """maillage de la caisse : anneaux sur des stations cintrées (parallèles au nez puis à la queue), deux calottes en grille pour les faces avant et arrière ; sommets posés sur f=0 -> V (x,y,z), F, matières (0 peinture)"""
-    T=sp_tab();hi=2 if XQX else 1
+    T=sp_tab();hi=2 if XQX or fin else 1                        # fin : maillage dense de référence (lecture des normales)
     zlip=pchip([(0,.197),(.38,.195),(.42,.187),(.47,.173),(.52,.164),(.62,.157),(.9,.157)]);zcut=pchip([(0,.397),(.30,.396),(.45,.391),(.55,.381),(.60,.366),(.63,.340),(.655,.300),(.67,.262),(.685,.226),(.72,.208),(.78,.193),(.83,.184),(.9,.178)])
     zsi=pchip([(.5,.157),(.60,.150),(1.2,.146),(3.2,.150),(3.62,.160),(3.70,.178),(3.9,.182),(4.2,.182)])
     zb=lambda d,y:np.where(d<.55,zlip(y),np.where(d>3.80,np.maximum(zcut(y),zsi(d)),zsi(d)))
@@ -7163,10 +7163,10 @@ def sp_mesh():
     Gr=T['RL']
     # stations (abscisse sur l'axe)
     a=np.concatenate([np.linspace(.062,.30,6)[:-1],np.linspace(.30,1.15,13)[:-1],np.linspace(1.15,1.95,13)[:-1],np.linspace(1.95,2.50,8)[:-1],np.linspace(2.50,3.10,15)[:-1],np.linspace(3.10,3.80,16)[:-1],np.linspace(3.80,4.10,7)])
-    if hi>1:a=np.concatenate([np.column_stack([a[:-1],(a[:-1]+a[1:])/2]).ravel(),a[-1:]])
+    for _ in range(hi-1):a=np.concatenate([np.column_stack([a[:-1],(a[:-1]+a[1:])/2]).ravel(),a[-1:]])
     wf=lambda s:1-sstep((s-1.1)/1.0)*1.;wr=lambda s:sstep((s-2.7)/1.1)
     ysp=pchip([(.06,.50),(.30,.47),(.6,.55),(1.0,.66),(1.2,.69),(3.50,.605),(3.60,.562),(3.65,.512),(3.70,.462),(3.74,.448),(3.79,.470),(3.85,.530),(3.92,.595),(4.0,.655),(4.10,.70),(4.2,.72)])                          # ligne de maillage qui suit les joints des capots, dans le prolongement du bas des vitres
-    K1,K2=(22,14) if hi<2 else (32,26);TH=np.linspace(-.62,math.pi/2,(150 if hi<2 else 240));out=[];zp=.52;rp=None
+    K1,K2=(48,38) if fin else (22,14) if hi<2 else (32,26);TH=np.linspace(-.62,math.pi/2,(150 if hi<2 else 240));out=[];zp=.52;rp=None
     for s in a:
         G=lambda y:s+wf(s)*Gf(y)-wr(s)*Gr(y);ct,st=np.cos(TH),np.sin(TH)
         def both(d,y,z):
@@ -7277,6 +7277,30 @@ def sp_dl(P,a,b):
     """distance à une polyligne ouverte et côté (positif à gauche du sens de parcours)"""
     P=np.asarray(P,float);A=P[:-1];E=np.diff(P,axis=0);q=np.column_stack([a,b])[:,None]-A[None];t=np.clip((q*E[None]).sum(2)/(E**2).sum(1),0,1);r=q-t[...,None]*E[None];D=np.sqrt((r**2).sum(2));k=D.argmin(1);i=np.arange(len(k))
     return D[i,k]*np.sign(E[k,0]*q[i,k,1]-E[k,1]*q[i,k,0])
+def sp_plq(Y,z):
+    """profondeur du creux de plaque arrière (m, vers l'avant) aux points (y signé, z)"""
+    U=np.array([(-a,b) for a,b in SPC['PLQ'][6:0:-1]]+SPC['PLQ'][:7]);y=np.abs(Y);zl=np.interp(y,[0,.28,.32,.36,.385],[.487,.490,.505,.530,.560]);e=np.abs(sp_dl(U,Y,z))
+    return np.interp(z,[.489,.50,.52,.55,.58,.62,.655],[0,.011,.021,.035,.045,.031,.018])*np.minimum(e/.010,1.)*(1-sstep((y-.29)/.10))*sstep((z-zl+.002)/(.004+.075*sstep((y-.24)/.05)))
+def sp_nlis(P,N,T,FM):
+    """normales de caisse pour le jeu (repère y, z, x) : lues sur un maillage dense de la surface, donc sans les facettes de la triangulation gravée ; les parois de cavité et l'autre côté des plis gardent les leurs.
+    Plancher de bouche : normale tournée vers l'avant (horizontal et noir, il prend sinon le soleil et paraît clair)"""
+    from mathutils.bvhtree import BVHTree
+    V,F,_=sp_mesh(1);V=np.array(V,float);L_=4.178;Q=sp_feat(np.column_stack([L_/2-V[:,0],V[:,1],V[:,2]]));V=np.column_stack([L_/2-Q[:,0],Q[:,1],Q[:,2]]);k=(V[:,0]<L_/2-3.9)&sp_in(SPC['PLQ'],np.abs(V[:,1]),V[:,2]);V[k,0]+=sp_plq(V[k,1],V[k,2])
+    F=np.array([t for f in F for t in((f[0],f[1],f[2]),)+(((f[0],f[2],f[3]),) if len(f)>3 else ())]);fn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);vn=np.zeros_like(V)
+    for k in range(3):
+        a=V[F[:,(k+1)%3]]-V[F[:,k]];b=V[F[:,(k+2)%3]]-V[F[:,k]];w=np.arccos(np.clip((a*b).sum(1)/np.maximum(1e-12,np.linalg.norm(a,axis=1)*np.linalg.norm(b,axis=1)),-1,1));np.add.at(vn,F[:,k],fn/np.maximum(1e-12,np.linalg.norm(fn,axis=1))[:,None]*w[:,None])
+    vn/=np.maximum(1e-12,np.linalg.norm(vn,axis=1))[:,None];bv=BVHTree.FromPolygons([tuple(v) for v in V],[tuple(int(i) for i in f) for f in F])
+    n=N/np.maximum(1e-9,np.linalg.norm(N,axis=1,keepdims=True));X=P[:,[2,0,1]];c=np.zeros_like(X);m=np.zeros(len(X));g=X[T].mean(1)
+    for k in range(3):np.add.at(c,T[:,k],g);np.add.at(m,T[:,k],1.)
+    d=c/np.maximum(m,1)[:,None]-X;q=X+d*np.minimum(1,.003/np.maximum(1e-9,np.linalg.norm(d,axis=1)))[:,None];no=n[:,[2,0,1]].copy()            # point lu à 3 mm dans ses propres faces : bon côté des plis
+    for i in range(len(X)):
+        h=bv.find_nearest(q[i],.012)
+        if h[0] is None:continue
+        f=F[h[2]];A,B,C=V[f];p=np.array(h[0]);S_=np.linalg.norm(np.cross(B-A,C-A));w=np.array([np.linalg.norm(np.cross(B-p,C-p)),np.linalg.norm(np.cross(C-p,A-p)),np.linalg.norm(np.cross(A-p,B-p))])/max(S_,1e-12);r=w@vn[f];r/=max(1e-9,np.linalg.norm(r));t=float(r@no[i])
+        if t<0:r=-r;t=-t
+        if t>.85:no[i]=r
+    n=no[:,[1,2,0]];k=(P[:,2]>1.70)&(np.abs(P[:,0])<.78)&(P[:,1]>.225)&(P[:,1]<.33)&(n[:,1]>.6)&(np.isin(np.arange(len(P)),np.unique(T[(np.abs(P[T][:,:,1].mean(1)-.28)<.06)])));k[np.unique(T[np.asarray(FM)==0])]=False;n[k]=[0.,-.25,.968]
+    return n
 def sp_feat(D):
     """reliefs doux ajoutés à la surface (d,y,z) : bossages au-dessus des feux ronds, creux des portes, creux de plaque"""
     D=D.copy();d,y,z=D.T;ay=np.abs(y);sg=np.sign(y)
@@ -7443,7 +7467,8 @@ def sp_shell(S,mats):
     PU=[(-a,b) for a,b in C['PLQ'][6:0:-1]]+C['PLQ'][:7];PV=sp_off(PU,-.010);PW=sp_off(PU,-.045)                                                         # arête haute du creux de plaque et pied de sa paroi
     sp_grave(bm,'r',two(C['TL'],True,True)+[(PU,False,True),(PV,False,False),(PW,False,False)]+[(P[:-1]+[(0.,P[-1][1])]+[(-a,b) for a,b in P[:-1]][::-1],False,False) for P in(C['PLI'],[tuple(q) for q in sp_off(C['PLI'],-.013)[2:]],[tuple(q) for q in sp_off(C['PLI'],.030)[3:]],[tuple(q) for q in sp_off(C['PLI'],.062)[4:]])]+two(C['LEVRE'],False,True)[:0],L)
     sp_grave(bm,'t',[(WSL,True,True),(IN['ws'],True,True),(axe(C['COWL']),False,True),(RWL,True,True),(IN['rw'],True,True),([(a,b) for a,b in C['NERV']],False,False),([(a,-b) for a,b in C['NERV']],False,False)]+top2(C['LOUV'],False,False),L)
-    for v in 'sS':sp_grave(bm,v,[(C['VIT'],True,True),(IN['vit'],True,True),(C['QG'],True,True),(IN['qg'],True,True),(C['BANDE'],True,True),(C['CREUX'],False,False),(sp_off(C['CREUX'],-.035),False,False),(sp_off(C['CREUX'],-.08),False,False)]+[(arc(c),False,True) for c in C['ARC']],L)
+    MB=[(2.569,.904),(2.600,.906),(2.678,1.124),(2.646,1.132)]                                                          # montant noir entre les deux vitres
+    for v in 'sS':sp_grave(bm,v,[(C['VIT'],True,True),(IN['vit'],True,True),(C['QG'],True,True),(IN['qg'],True,True),(C['BANDE'],True,True),(C['CREUX'],False,False),(sp_off(C['CREUX'],-.035),False,False),(sp_off(C['CREUX'],-.08),False,False)]+[(arc(c),False,True) for c in C['ARC']]+[(MB[:2],False,True),(MB[2:],False,True)],L)
     # reliefs, puis peau de référence pour poser les détails
     D=sp_feat(np.array([(L/2-v.co.x,v.co.y,v.co.z) for v in bm.verts]))
     for v,q in zip(bm.verts,D):v.co=(L/2-q[0],0. if abs(v.co.y)<1e-6 else q[1],q[2])
@@ -7459,7 +7484,7 @@ def sp_shell(S,mats):
         A=np.array(arc(c));bmesh.ops.delete(bm,geom=faces(lambda d,y,z,n:(y>.6)&sp_in(A,d,z)&(np.abs(n[:,1])>.2)),context='FACES')
     # vitrages, noirs
     TOP=lambda P:(lambda d,y,z,n:sp_in(P,d,y)&(n[:,2]>.04)&(z>.8));cw=loop(C['COWL']+[(1.385,.697)]+C['WSB'][1:]);SD=lambda P:(lambda d,y,z,n:(y>.4)&(np.abs(n[:,1])>.04)&sp_in(P,d,z))
-    for f in faces(TOP(WSL))+faces(TOP(RWL))+faces(TOP(cw))+faces(SD(C['VIT']))+faces(SD(C['QG']))+faces(SD(C['BANDE'])):f.material_index=2
+    for f in faces(TOP(WSL))+faces(TOP(RWL))+faces(TOP(cw))+faces(SD(inset_poly(C['VIT'],.0025)))+faces(SD(inset_poly(C['QG'],.0025)))+faces(SD([MB[0],MB[1],(2.628,.99),MB[2],MB[3],(2.590,.98)]))+faces(SD(C['BANDE'])):f.material_index=2          # vitres : tri 2,5 mm en retrait, la pose sur l'épaule remonte le contour gravé de 4 mm (sinon dents de peinture en bas de vitre)
     for f in faces(TOP(IN['ws']))+faces(TOP(IN['rw']))+faces(SD(IN['vit']))+faces(SD(IN['qg'])):f.material_index=1
     # creux : logements des phares et des feux ronds, bouche, prises d'air
     def pocket(fs,v,mf=2,mw=2,k=1.):
@@ -7481,9 +7506,8 @@ def sp_shell(S,mats):
     pocket(faces(lambda d,y,z,n:(d<.5)&sp_in(mir(C['MO']),y,z)&(n[:,0]>.03)),(-.085,0,0))
     for f in faces(lambda d,y,z,n:(d>3.5)&sp_in(C['TL'],y,z)&(n[:,0]<-.03)):f.material_index=2
     # creux de plaque : paroi raide sous l'arc, fond qui remonte jusqu'au pli du bouclier
-    zt=lambda y:np.interp(y,[p[0] for p in C['PLQ'][:7]],[p[1] for p in C['PLQ'][:7]]);zl=lambda y:np.interp(y,[0,.28,.32,.36,.385],[.487,.490,.505,.530,.560]);PU=np.array(PU)
     for q in {w for f in faces(lambda d,y,z,n:(d>3.9)&sp_in(C['PLQ'],y,z)&(n[:,0]<0)) for w in f.verts}:
-        y,z=abs(q.co.y),q.co.z;e=float(np.abs(sp_dl(PU,np.array([q.co.y]),np.array([z])))[0]);q.co.x+=float(np.interp(z,[.489,.50,.52,.55,.58,.62,.655],[0,.011,.021,.035,.045,.031,.018]))*min(e/.010,1.)*float((1-sstep((y-.29)/.10))*sstep((z-zl(y)+.002)/(.004+.075*sstep((y-.24)/.05))))
+        q.co.x+=float(sp_plq(np.array([q.co.y]),np.array([q.co.z]))[0])
     # dessous : ourlet, voûtes et parois des passages de roue, fond plat
     bm.edges.ensure_lookup_table();bd=[e for e in bm.edges if len(e.link_faces)==1];ho={};mi={};fl={};yi=.50;zf=.150
     def arch(v):return any(abs(math.hypot((L/2-v.co.x-c[0])/c[2],(v.co.z-c[1])/c[3])-1)<.02 for c in C['ARC']) and v.co.z>.17 and abs(v.co.y)>.6
@@ -7514,9 +7538,9 @@ def sp_shell(S,mats):
 def sp_x(S,m):
     """A110 (2017-2022, version de base), sans marque : optiques, bouche à lames, prises d'air, plaques, joints, rétroviseurs, feux arrière à bandes ondulées, diffuseur à ailettes, sortie d'échappement centrale ; contours relevés sur le dessin coté (SPC), posés sur la peau calculée"""
     mm_(m);L=S['L'];C=SPC;X_=lambda d:L/2-d;PA=m['PA'];TR=m['TR'];DK=m['DK'];GB=M('grillebg',(.008,.008,.008),0,.6)
-    PB=M('pianosp',(.01,.01,.011),0,.12,coat=1.);BK=M('bumpsp',(.025,.025,.028),0,.55);HAL=M('halosp',(.9,.93,1.),0,.15,emit=(1,1,1),es=1.4);LHM=M('lampsp',(.012,.013,.018),0.,.32,emit=(.5,.6,1.),es=.03,spec=.12);SM=M('seamsp',(.004,.012,.035),0,.6)
+    PB=M('pianosp',(.01,.01,.011),0,.12,coat=1.);BK=M('bumpsp',(.012,.012,.013),0,.95);HAL=M('halosp',(.9,.93,1.),0,.15,emit=(1,1,1),es=1.4);LHM=M('lampsp',(.012,.013,.018),0.,.32,emit=(.5,.6,1.),es=.03,spec=.12);SM=M('seamsp',(.004,.012,.035),0,.6)
     REFL=M('reflecsp',(.55,.57,.60),.9,.25);LK=M('lentsp',(.05,.06,.08),.4,.08,coat=1.);TS=M('tlsmokesp',(.085,.004,.006),0,.14,coat=1.,emit=(1.,.04,.02),es=.05,spec=.3);XB=M('xbarsp',(.9,.04,.03),0,.3,emit=(1.,.07,.03),es=1.6);PLK=M('platesp',(.025,.025,.03),0,.45);REF=M('reflsp',(.45,.02,.02),0,.3,emit=(1,.05,.02),es=.15)
-    AL=M('exhsp',(.60,.61,.63),1.,.30);DG=M('diffsp',(.030,.030,.033),0,.45);EL=M('difeds',(.10,.10,.11),.3,.35)
+    AL=M('exhsp',(.60,.61,.63),1.,.30);DG=M('diffsp',(.012,.012,.013),0,.95);EL=M('difeds',(.035,.035,.038),0,.7)
     dis=lambda c,n,r,k=40:[c+(E1*math.cos(2*math.pi*i/k)+E2*math.sin(2*math.pi*i/k))*r for i in range(k) for E1,E2 in [axes(n)]]
     def axes(n):
         e1=Vector((0,0,1)).cross(n).normalized();return e1,n.cross(e1)
@@ -7599,7 +7623,7 @@ def sp_x(S,m):
         P,N=sp_c3(S,'s',[(2.567,.904),(2.604,.906),(2.682,1.121),(2.645,1.133)],sd,.012,True);sp_pat(S,'trim',PB,P,.003,.02,.006)            # montant B laqué
         P,N=sp_c3(S,'s',[(1.735,.878),(1.752,.877),(1.722,1.014),(1.708,1.006)],sd,.012,True);sp_pat(S,'trim',PB,P,.003,.02,.006)          # montant du triangle de vitre
         # rétroviseur : coque goutte et pied qui descend sur l'angle de la porte
-        T=[(.795,1.655,1.545,.905,.935),(.812,1.678,1.528,.872,.965),(.845,1.702,1.545,.852,.982),(.885,1.720,1.572,.849,.986),(.925,1.734,1.612,.853,.981),(.958,1.743,1.650,.865,.966),(.984,1.738,1.695,.895,.935)]
+        T=[(.795,1.655,1.545,.905,.935),(.812,1.678,1.528,.872,.965),(.845,1.702,1.545,.852,.982),(.885,1.720,1.572,.849,.986),(.925,1.734,1.612,.853,.981),(.958,1.743,1.650,.865,.966),(.980,1.739,1.692,.892,.938),(.985,1.730,1.704,.904,.926)]
         sh,gl=mirror_swept(S,m,sd,PA,[(y,X_(a),X_(b),z0,z1) for y,a,b,z0,z1 in T],[(.822,.890,.950),(.845,.870,.968),(.89,.864,.971),(.935,.867,.966),(.962,.880,.952)],2.5)
         R=[[(X_(d+a_*math.cos(2*math.pi*i/16)),sd*(y+b_*math.sin(2*math.pi*i/16)),z) for i in range(16)] for d,y,z,a_,b_ in((1.522,.842,.780,.040,.014),(1.530,.837,.800,.046,.013),(1.545,.834,.818,.050,.014),(1.562,.834,.836,.052,.024),(1.583,.833,.852,.052,.036),(1.600,.835,.868,.042,.042))]
         loft_rings('arm',R,PA)
@@ -13503,7 +13527,7 @@ def SPEC0(id):
          hcam=DS(L,[(0,0),(1.3,-.01),(2.8,.02),(3.4,.08),(4.0,.11),(4.18,.09)]),
          crown=.05,tuck=.07,archx=[(.055,.06),(.055,.06)],dkz=(L/2-3.75,.23),stx=[round(L/2-3.30-.04*k,4) for k in range(21)],gh0=.02,gh1=.30,endF=(.65,.30,.05,2.0),endR=(.60,.45,.05,2.0),hedge=.02,
          seamsx=DX(L,[1.38,2.52]),sidex=DR(L,[(1.43,2.52),(2.60,3.0)]),screenx=DR(L,[(1.30,1.98),(2.85,3.60)]),ghx=(L/2-3.6,L/2-1.32),roofx=L/2-2.3,
-         shell=sp_shell,dashw=.60,dashdx=-.12,dashdz=-.07,extras=[sp_x])
+         shell=sp_shell,nlis=sp_nlis,dashw=.60,dashdx=-.12,dashdz=-.07,extras=[sp_x])
     if id=='mk':   # Ford Bronco 4 portes (U725, 2021-2024) : profil, vitrages, ouvrants et élargisseurs relevés sur trois vues calibrées (deux trois-quarts et un trois-quarts avant), cotes Ford
         L=4.811
         return V2(L,1.928,col=(.10,.30,.55),cam=37,tz=1.0,camh=1.9,loftL=4.40,loftX=L/2-.20-4.40/2,noglass=True,rim='mk',track=1.651,flare=0.,lipw=.012,
@@ -13645,7 +13669,8 @@ def export(S,vid):
         if o.type!='MESH' or o.name.startswith('Plane'):continue
         base=o.name.split('.')[0];mats=[sl.material.name.split('.')[0] if sl.material else 'dark' for sl in o.material_slots] or ['dark']
         if base=='body':
-            P,N,UV,T,FM,FC=odata(o,dg,50,False,bool(S.get('creases')))
+            P,N,UV,T,FM,FC=odata(o,dg,50,False,bool(S.get('creases') or S.get('nlis')))
+            if S.get('nlis'):N=S['nlis'](P,N,T,FM)                               # normales lues sur la surface théorique du véhicule
             for mi,mn in enumerate(mats):
                 sel=FM==mi
                 if not sel.any():continue
@@ -13741,7 +13766,7 @@ def export(S,vid):
         else:pv=np.zeros(3)
         rec=dict(k=g.kind,key=g.key,mat=g.mat,p=[round(float(v),4) for v in pv],nv=int(len(P)),ni=int(T.size));rec.update(g.props)
         q=np.round((P-pv)*2048).astype(np.int16);rec['op']=len(bin_);bin_+=q.tobytes();pad()
-        if g.kind!='def' or S.get('skinned'):nn=N/np.maximum(1e-9,np.linalg.norm(N,axis=1,keepdims=True));rec['on']=len(bin_);bin_+=np.round(nn*127).astype(np.int8).tobytes();pad()
+        if g.kind!='def' or S.get('skinned') or S.get('nlis'):nn=N/np.maximum(1e-9,np.linalg.norm(N,axis=1,keepdims=True));rec['on']=len(bin_);bin_+=np.round(nn*127).astype(np.int8).tobytes();pad()
         if g.kind=='light':rec['ou']=len(bin_);bin_+=np.round(np.clip(UV,0,1)*65535).astype(np.uint16).tobytes();pad()
         rec['oa']=len(bin_);bin_+=np.round(g.occ*255).astype(np.uint8).tobytes();pad()
         big=len(P)>65535;rec['i32']=big;rec['oi']=len(bin_);bin_+=T.astype(np.uint32 if big else np.uint16).tobytes();pad()
@@ -13779,6 +13804,7 @@ def export(S,vid):
       side=[[ux(S,a),ux(S,b)] for a,b in S.get('side',[])],bot=bot(.5))
     if S.get('hoodhw'):meta['hy']=list(S['hoodhw'])   # demi-largeurs (pare-brise, nez) du capot découpé en jeu (défaut .39 W) : suit une arête en biais, sinon un triangle sur deux monte
     os.makedirs(VEXP,exist_ok=True)
+    if S.get('nlis'):meta['nm']=1                      # le jeu web garde les normales de caisse exportées au lieu de les recalculer
     open(f'{VEXP}/{vid}.json','w').write(json.dumps(meta));open(f'{VEXP}/{vid}.bin','wb').write(bytes(bin_))
     tv=sum(g['nv'] for g in out);ti=sum(g['ni'] for g in out)//3
     print('EXPORTED',vid,'verts',tv,'tris',ti,'bytes',len(bin_),'groups',len(out),flush=True)

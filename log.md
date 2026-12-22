@@ -1315,3 +1315,29 @@ Claude Code · `claude/bold-maxwell-7af4yn` · base `d9a938f` · web et Godot
   - Planches Blender sur photos (profil, face, dos, gros plans) et sur le plan (4 vues).
 - **Limites.** Seuil de 0,985 non atteint de face (0,9836) et de dos (0,9845) : les vues de face et de dos du plan ne placent pas les rétroviseurs au même endroit, et les pneus gardent les cotes du jeu. De face, le trait de cote collé au pneu a été écarté en bornant le contour par celui de dos. Plaque avant environ 14 mm trop en avant, bout de lame 14 mm trop en arrière. Creux de poignée absent, ailettes du diffuseur simplifiées, reflet irrégulier au départ de la lame avant, jantes différentes de la photo. Aucune capture en jeu (demande du propriétaire) : allumage, casse et décrochage des feux non vérifiés en web ni en Godot ; Godot non lancé ; FPS non mesurés.
 - **Prochaine action.** Essai du propriétaire, puis PR vers `main` s'il le demande.
+
+## 22 décembre 2026 — Comète (sp) · Contrôle en jeu de la carrosserie et des vitres
+
+Claude Code · `claude/bold-maxwell-7af4yn` · base `9b2c129` (main fusionné) · web et Godot, `sp` seulement · suite de « Comète (sp) : caisse, face avant et face arrière refaites sur le plan coté »
+
+- **Avant.** Demande du propriétaire : vérifier que la Comète n'a pas en jeu les défauts de tôle et de vitre du Cayenne. Relevés sur captures web : dents de peinture en bas de vitre derrière le rétroviseur, filet orange entre les deux vitres, joints d'ouvrants en pointillés et répétiteur à demi enterré (panneaux posés 12 mm au-dessus), tube d'échappement générique sous le diffuseur et mécanique visible sous la lame, reflets cassés sur le bouclier et sous la plaque arrière, plancher de bouche et lames du diffuseur trop clairs, bout de rétroviseur plat.
+- **[docs/index.html](docs/index.html)** :
+  - `FLUSH.sp` et `TYPES.sp.xo` : mécanisme commun déjà utilisé par `rd` et `rv` (panneaux au ras de la tôle, pas de tube générique).
+  - `TYPES.sp.ub` (.2 m) lu par `underbody` : mécanique générique remontée dans la caisse, trop basse pour elle.
+  - `buildV` : clé `nm` du paquet, normales de caisse du modèle gardées au lieu d'être recalculées par `vNorm`.
+- **Godot** : `FLUSH` ([car_damage.gd](scripts/vehicle/car_damage.gd)), `ub` dans `_build_underbody` ([car_extras.gd](scripts/vehicle/car_extras.gd)), `ub` et `xo` de `sp` ([vehicle_types.gd](scripts/data/vehicle_types.gd)). Les normales du .glb étaient déjà utilisées.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** :
+  - `sp_nlis` (nouvelle, clé `nlis`) : normales lues sur un maillage dense de la surface, `sp_mesh(fin=1)`, et exportées avec la clé `nm`. `sp_plq` (nouvelle) : creux de plaque partagé entre la caisse et ce maillage.
+  - `sp_shell` : vitres triées 2,5 mm en retrait du contour. La pose sur l'épaule remontait la gravure de 4 mm et une facette sur deux passait en noir. Montant entre les deux vitres noirci.
+  - `sp_x` : `bumpsp`, `difeds` et `diffsp` mats et plus sombres, bout de rétroviseur arrondi.
+- **Paquets `sp`** std et xHigh, deux .glb et entrée `sp` de `vehicles_meta.gd` régénérés. Masse, moteur, transmission, roues et échelle inchangés.
+- **Tests.**
+  - `EXPORT=1 CHECKW=1`, Standard et xHigh : code 0, `WHEELCLASH sp 0`. 44 603 et 86 990 triangles.
+  - Silhouettes contre le plan inchangées : profil .990, face .984, dos .984, dessus .991.
+  - Facettes à cheval sur le contour de vitre mesurées sur les paquets : plus d'alternance peinture/noir sur l'épaule, une seule ligne.
+  - Captures web Chromium (three.js r128, 1100 × 700) : Low 12 vues, xHigh 4 vues, Standard après chocs 3 vues, 0 erreur de page. Vitres, joints, phares, feux et échappement nets ; capot, porte, feux et roue se déforment et se détachent.
+  - Godot 4.7 Compatibility, Mesa llvmpipe, 960 × 600, copie temporaire du projet : Low 6 vues, xHigh 4 vues, Low après chocs 2 vues, 0 erreur de script.
+  - `tools/test_dfv_packages.py` : 33 modèles validés par qualité. `tools/test_web_vehicle_packages.js` : 4 scénarios OK. `vehicles_meta.gd` : seule l'entrée `sp` change sur 33.
+  - Fusion de `build` : export Standard de `cy` identique à celui du script de `main`, `rr` identique à deux exports sur trois du script de `main` (il varie de lui-même d'une exécution à l'autre), `rv` : code 0.
+- **Limites.** Captures Godot en rendu Compatibility logiciel : le rendu Mobile n'a pas abouti dans ce conteneur. FPS non mesurés, partie complète non jouée. Paquet Standard 382 → 423 ko (normales exportées). En Low, les joints fins restent en pointillés de loin, faute d'anticrénelage, comme sur les autres voitures. Un autocollant tiré au sort en xHigh peut passer sous le répétiteur d'aile.
+- **Prochaine action.** Aucune sur `sp`.
