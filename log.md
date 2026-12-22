@@ -1443,3 +1443,32 @@ Claude Code · `claude/fusee-911-passe5-1797885974` · départ demandé [eeacba6
 - Petite encoche sombre de 2 à 3 cm au bord droit de la baie d'essuie-glace en jeu, visible en gros plan.
 - Essais à ne pas répéter : lissage direct des nœuds de cage à peau verticale (182 replis) ; relèvement sommet par sommet des clignotants (contour déchiré).
 - **Prochaine action** : contrôle en jeu par le propriétaire, puis décision de fusion ; lancer les deux scripts de cockpit sur une machine avec Godot.
+
+## 22 décembre 2026 — Fusée (rc) · Contrôle en jeu après la cinquième passe : panneaux au ras, jours fermés, échappement générique retiré
+
+Claude Code · `claude/fusee-911-passe5-1797885974` · base `7fd82fb` (main `a37f979`) · web et Godot, `rc` seulement · suite de « Fusée (rc) · Cinquième passe », complète « Même défaut que le Cayenne » (`rd`, `rv`, `sp`)
+
+- **Demande du propriétaire.** Vérifier que `rc` n'a pas en jeu les défauts de tôle et de vitre du Cayenne, puis PR et fusion si tout est bon.
+- **Avant (`7fd82fb`), vu dans le moteur web.** Vitres et phares propres, mais :
+  - tube d'échappement générique sous l'arrière, mécanique générique visible sous les bas de caisse ;
+  - capot, portes et ailes posés 12 mm au-dessus : reflets en escalier sur l'aile et le bouclier, bandes de livrée décalées au bord du capot et du coffre, joints interrompus sur l'aile ;
+  - feu latéral plié dans le passage de roue ; rond du numéro percé par le toit ; coques de rétroviseur froissées en Standard, pointe noire au bout ; facettes au pied du montant en Standard ;
+  - fentes sous les pièces plaquées (baie d'essuie-glace, triangle de vitre, phares, lunette) par lesquelles on voyait à travers la voiture : 797 rayons sur 674 601 en Standard, 707 en xHigh.
+- **[docs/index.html](docs/index.html)**, **[car_damage.gd](scripts/vehicle/car_damage.gd)** (`FLUSH`), **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : `rc` ajouté à `FLUSH`, `xo` et `ub` .2 dans sa fiche. Mécanismes communs déjà utilisés par `rd`, `rv` et `sp`. Ces fichiers étaient hors du périmètre de la cinquième passe : l'échappement générique et le décalage des panneaux viennent du jeu, pas du modèle. Équilibre inchangé.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** :
+  - `panneaux_jeu` et `releve_jeu` retirées : elles compensaient les 12 mm, inutiles avec `FLUSH`.
+  - `rebord` (nouvelle) : les cadres de vitre, la baie d'essuie-glace et le verre de phare reçoivent un bord de 9 à 12 mm vers l'intérieur. Verres exclus : leur bord ajoutait des fragments à la baie calculée par la vue cockpit.
+  - `retro` : sections du pied à abscisse curviligne, même finesse en Standard et xHigh, bout de coque en couleur caisse, normales lissées (couche `cn`), forme relevée inchangée. Essai à ne pas répéter : lisser la géométrie de la coque la déforme jusqu'à 51 mm.
+  - `rc_x` : feu latéral arrêté au bord du passage de roue, pointe du triangle raccourcie. `export` : normales de la tôle entière exportées (clé `nm`, comme `sp`) quand `peau` existe, `roofu` de `rc` au sommet du pavillon.
+- **Paquets `rc`** std et xHigh, deux .glb et bloc `rc` de `vehicles_meta.gd` régénérés. Triangles 39 036 → 42 756 en Standard, 87 447 → 91 067 en xHigh. Poids : rc.glb 1,66 Mo, xq/rc.glb 3,00 Mo, std 375 Ko, xq 748 Ko.
+- **Tests.**
+  - Moteur web (Chromium, rendu logiciel, Stade, livrée à bandes) : Low, Standard, High et xHigh, 12 vues finales par qualité, des deux côtés, 0 erreur de page. Vitres, phares, joints, bandes, feux et échappement nets.
+  - Rayons traversants : 797 → 52 en Standard, 707 → 39 en xHigh (128 pour `sp`), épars, surtout au-dessus du bandeau de feux. Peinture devant une vitre ou la plaque : 0 rayon.
+  - Chocs `avant`, `arriere`, `cote`, `coin`, `pc`, `arrach` : OK en Standard et xHigh. Après un choc latéral fort, petits jours entre le verre et son cadre, déjà présents avant.
+  - `CHECKW=1` : `WHEELCLASH rc 0` dans les deux qualités. `test_dfv_packages.py` : 33 + 33. `test_web_vehicle_packages.js` : 4 cas OK. Mêmes groupes et mêmes pivots.
+  - Recouvrement conservé : IoU recalé .9917 / .9914 / .9914 / .9952 en Standard, .9919 / .9915 / .9915 / .9956 en xHigh ; traits de la passe 4 : médiane 1,93 mm, 107 sur 108 sous 10 mm.
+  - Réplique Python de `cockpit_fit.gd` : OK dans les deux qualités, aucun fragment hors baie.
+  - Autres véhicules : `sha256` identiques pour tous les paquets et .glb hors `rc`, seul le bloc `rc` de `vehicles_meta.gd` change. 32 véhicules reconstruits en Standard avec le script de `main` et celui de la branche : aucune différence due à la branche (la caisse de `gt` varie d'elle-même entre deux exécutions du script de `main`). Reconstruction xHigh en cours au moment de ce commit.
+- **Limites.** Godot absent : `FLUSH`, `xo`, `ub`, normales et cockpit **non vérifiés** dans Godot. FPS et mémoire sur appareil réel non mesurés. Le Cayenne n'est pas concerné par cette entrée.
+- **Fusion.** Autorisée par le propriétaire le 22 décembre 2026, une fois ce contrôle bon.
+- **Prochaine action.** Lancer `cockpit_fit.gd` et `cockpit_match.gd` et regarder `rc` sur une machine avec Godot.
