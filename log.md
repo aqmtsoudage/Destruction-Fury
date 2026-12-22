@@ -2571,3 +2571,21 @@ Claude Code · `claude/charming-rubin-53hq4w` · base `d4ca113` + `main` (`1adcb
   - Le conflit de fusion était dans `log.md` seul, entrées des deux côtés gardées. Le nouveau modèle porte toujours « RAM » (calandre, portières), marque réelle : non touché ici.
 - **Limites.** GPU réel, iPhone, High et xHigh non testés.
 - **Prochaine action.** `mu` dans Godot : pièce du compartiment moteur à 10,5 cm après un choc avant.
+
+## 22 décembre 2026 — La Turinoise (d1) · Carrosserie et habitacle refaits sous Blender 5.3
+
+Claude Code · `feat/classics-lancia-delta-evo1` · base `f10adca` (main fusionnée jusqu'à `cb38d05`) · modèle seul, raccordement dans l'entrée suivante · [PR 125](https://github.com/aqmtsoudage/Destruction-Fury/pull/125) · suite des entrées « La Turinoise d1 »
+
+- **Demande du propriétaire.** « Utilise Blender 5.3 et corrige les défauts de forme extérieur et intérieur. »
+- **Avant.** Caisse issue de la fonction commune `Hull` : ailes molles sans arête, essieux reculés de 7 cm, toit cassé au-dessus du pare-brise, jours entre boucliers et ailes, pas de trappe à carburant, habitacle générique en boîtes. Aucun plan exploité.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), d1.**
+  - `D1T` (nouvelle) : cotes relevées sur le plan quatre vues de l'Evoluzione et contrôlées sur 68 photos d'une Evo I blanche de 1992. `d1_arch`, `d1_wall`, `d1_green`, `d1_tuck`, `d1_hatch`, `d1_rail`, `d1_section`, `d1_stations`, `d1_body` (nouvelles) : caisse propre au véhicule, ailes élargies à arête, pli de porte, bord oblique de l'élargisseur arrière, montants, hayon, vitrages creusés dans la peau. Remplacent `d1_pillars`, `d1_inner_ends`, `hood_d1`.
+  - `D1Wrap`, `d1_cells`, `d1_bumper`, `d1_rib` (nouvelles) : boucliers d'un seul tenant jusqu'aux passages de roue, ouvertures vraies.
+  - `d1_front`, `d1_rear`, `d1_profile`, `d1_vents` : optiques, calandre à filet rouge, feux qui tournent sur l'aile, becquet relevé à bouts effilés, échappement ovale à gauche, trappe ronde à gauche, gouttières, volets de custode, rétroviseurs, poignées, ouïes.
+  - `d1_cabin` (nouvelle) : baquets matelassés vert-gris à appuis-tête, banquette en deux parties, planche à combiné et aérateurs, console, levier, volant trois branches à gauche, tablette arrière, pilote.
+  - `GAME['d1']` : `cgF` 0,552 → 0,524 (essieux au plan). `EXH`, `d1_spec` adaptés.
+- **Même fichier, fonctions communes.** `Hull.build` : l'appel `shape_pillars`, propre à l'ancienne d1, est retiré ; la classe redevient celle de `main`. `interior` : clé facultative `cabin` d'une fiche (habitacle propre). Aucun autre véhicule ne l'utilise.
+- **Paquets** `docs/veh/{std,xq}/d1.dfv.gz` réexportés sous Blender 5.3.1 : Standard 33 540 → 40 690 triangles, xHigh 251 450 → 235 218, 60 → 66 groupes, `WHEELCLASH` 0 dans les deux. Rosso Monza, cinq portes, volant à gauche et cotes hors tout inchangés.
+- **Mesures.** Recouvrement des silhouettes sur le plan (profil, face, dos, dessus) : 0,940 / 0,935 / 0,930 / 0,952 avant, 0,979 / 0,966 / 0,961 / 0,985 après, mêmes valeurs en xHigh à 0,001 près. Cible de 0,985 atteinte sur le dessus seulement : le becquet est relevé comme sur les photos et couché sur le plan, le dos du plan est dessiné en miroir et décentré.
+- **Contrôles effectués.** Rendus Cycles trois-quarts, face, dos, profil et gros plans dans les deux qualités, relus à côté des photos ; habitacle rendu seul sous quatre angles.
+- **Limites.** Profondeurs de niches et sections entre les vues du plan estimées. Aucun essai en jeu à ce stade.
