@@ -1,7 +1,7 @@
 class_name Arena
 extends Node3D
 ## Arène : sol (maillage + collision) construit à partir d'un terrain précalculé (ArenaData),
-## mur d'enceinte, structures du Skatepark, puis décor et public (ArenaDecor) et accessoires
+## mur d'enceinte, puis décor et public (ArenaDecor) et accessoires
 ## (bottes de paille et plots, ArenaProps).
 ## Les 8 arènes : Stade, Clairière, Skatepark, Dôme, Casse auto, Parking, City, Champ de maïs
 ## (assets/arenas/*.tres, générés par tools/gen_arenas.py).
@@ -26,16 +26,8 @@ const KINDS := [STADE, CLAIRIERE, SKATEPARK, DOME, CASSE, PARKING, CITY, MAIS]
 
 ## Place du véhicule exposé au garage.
 func show_pos() -> Vector2:
-	return MaisData.SHOW if kind == MAIS else Vector2.ZERO
+	return MaisData.SHOW if kind == MAIS else SkateData.SHOW if kind == SKATEPARK else Vector2.ZERO
 
-
-## Ponts du Skatepark (mêmes valeurs que tools/gen_arenas.py) : axe, décalage, centre, hauteur du
-## tablier H, demi-largeur w2, talus sw, demi-longueur du tablier dl, piles.
-const BRIDGES := [
-	{"ax": "x", "o": 0.0, "c": 0.0, "H": 5.0, "w2": 4.5, "dl": 26.0, "pil": [-13.0, 0.0, 13.0]},
-	{"ax": "z", "o": 0.0, "c": 76.0, "H": 4.2, "w2": 4.0, "dl": 18.0, "pil": [-9.0, 0.0, 9.0]},
-	{"ax": "z", "o": 0.0, "c": -76.0, "H": 4.2, "w2": 4.0, "dl": 18.0, "pil": [-9.0, 0.0, 9.0]},
-]
 
 ## Piles d'épaves de la Casse auto : [x, z, angle, nombre d'épaves empilées].
 const STACKS := [
@@ -50,8 +42,6 @@ var kind := STADE
 ## Casse auto de nuit, variante « après la pluie » : sol détrempé, hangar éclairé, terrasses de carcasses
 ## (voir CasseNight). Aspect seulement : tracé, collisions, adhérence, dégâts et sons ne changent pas.
 var after_rain := false
-## Ponts de l'arène (Skatepark), vide ailleurs.
-var bridges: Array = []
 ## Obstacles fixes que l'IA contourne (Casse auto, Parking, City) : Vector3(x, z, rayon).
 var obstacles: Array[Vector3] = []
 ## City : îlots bâtis (polygones) à l'intérieur de l'enceinte, et leurs boîtes englobantes.
@@ -81,7 +71,6 @@ static func valid(k: int) -> int:
 func setup(p_kind: int) -> void:
 	kind = valid(p_kind)
 	after_rain = kind == CASSE and Weather.wants_night()
-	bridges = BRIDGES if kind == SKATEPARK else []
 	blocks = []
 	_nav = []
 	if kind == CITY:
@@ -105,12 +94,12 @@ func _ready() -> void:
 		setup(kind)
 	_build_ground()
 	_build_wall()
-	if not bridges.is_empty():
-		_build_bridges()
 	if kind == CASSE:
 		_build_stacks()
 	if kind == CITY:
 		_build_blocks()
+	if kind == SKATEPARK:
+		_build_rail()
 	if kind == PARKING:
 		_build_islands()
 	if kind == MAIS:
@@ -177,17 +166,9 @@ func clear_marks() -> void:
 		corn.reset()
 
 
-## Hauteur du sol sous un objet à l'altitude y : au Skatepark, le tablier d'un pont compte si
-## l'objet est au-dessus (gAt du jeu web).
-func ground_y(x: float, z: float, y: float) -> float:
-	var h := height_at(x, z)
-	for B in bridges:
-		var bx: bool = B["ax"] == "x"
-		var a: float = (x if bx else z) - B["o"]
-		var b: float = (z if bx else x) - B["c"]
-		if absf(a) < B["dl"] + 0.05 and absf(b) < B["w2"]:
-			return maxf(h, B["H"]) if y > B["H"] - 0.8 else h
-	return h
+## Hauteur du sol sous un objet à l'altitude y (gAt du jeu web) : plus aucune arène n'a de tablier sous lequel passer.
+func ground_y(x: float, z: float, _y: float) -> float:
+	return height_at(x, z)
 
 
 ## Bande de goudron au pied du virage relevé, 0 à 1 (bankBand du jeu web).
@@ -231,6 +212,8 @@ func sdf_normal(x: float, z: float) -> Vector2:
 ## bâtis. Pour l'IA, la caméra, les accessoires et les projectiles ; sdf() reste l'enceinte seule.
 func psdf(x: float, z: float) -> float:
 	var s := sdf(x, z)
+	if kind == SKATEPARK:
+		return maxf(s, -SkateData.rail_sd(x, z))      # garde-corps de la grande rampe
 	for i in blocks.size():
 		var bb := _block_box[i]
 		# L'îlot ne compte que s'il est plus près que le bord déjà trouvé.
@@ -243,7 +226,7 @@ func psdf(x: float, z: float) -> float:
 
 
 func psdf_normal(x: float, z: float) -> Vector2:
-	if blocks.is_empty():
+	if blocks.is_empty() and kind != SKATEPARK:
 		return sdf_normal(x, z)
 	var e := 0.05
 	var n := Vector2(psdf(x + e, z) - psdf(x - e, z), psdf(x, z + e) - psdf(x, z - e))
@@ -346,12 +329,15 @@ func _nav_init() -> void:
 
 
 ## Place et cap de départ du véhicule i parmi n : Vector3(x, z, cap). Cercle tourné vers le
-## centre comme le jeu web ; à City, des places dans les rues et sur la place (CityData.SPAWNS).
+## centre comme le jeu web ; à City, des places dans les rues et sur la place (CityData.SPAWNS) ;
+## au Skatepark, une ellipse sur l'esplanade (SkateData.spawn).
 func spawn_at(i: int, n: int) -> Vector3:
 	if kind == CITY:
 		return CityData.SPAWNS[i % CityData.SPAWNS.size()]
 	if kind == MAIS:
 		return MaisData.SPAWNS[i % MaisData.SPAWNS.size()]
+	if kind == SKATEPARK:
+		return SkateData.spawn(i, n)
 	var ang := -PI * 0.5 + float(i) / n * TAU
 	var x := cos(ang) * data.half_x * 0.7
 	var z := sin(ang) * data.half_z * 0.64
@@ -603,51 +589,6 @@ static func _repaired(p: Vector2) -> bool:
 	return false
 
 
-## Skatepark : tablier des ponts (on passe dessous), garde-corps, culées et piles.
-## Les remblais et les rampes d'accès sont dans le terrain précalculé.
-func _build_bridges() -> void:
-	var concrete := ArenaDecor.sm(0x8e8c86, 0.85, 0.5)
-	var rail := ArenaDecor.std()
-	rail.albedo_color = Color.hex(0xff6a13ff)
-	rail.roughness = 0.55
-	var body := StaticBody3D.new()
-	body.name = "Ponts"
-	add_child(body)
-	for B in bridges:
-		var bx: bool = B["ax"] == "x"
-		var h: float = B["H"]
-		var w2: float = B["w2"]
-		var dl: float = B["dl"]
-		var len := 2.0 * dl + 0.6
-		var at := func(a: float, b: float, y: float) -> Vector3:
-			return Vector3(B["o"] + a, y, B["c"] + b) if bx else Vector3(B["c"] + b, y, B["o"] + a)
-		var sz := func(w: float, hh: float, l: float) -> Vector3:
-			return Vector3(l, hh, w) if bx else Vector3(w, hh, l)
-		_box(body, sz.call(2.0 * w2, 0.7, len), at.call(0.0, 0.0, h - 0.35), concrete)
-		for sd in [-1.0, 1.0]:
-			_box(body, sz.call(0.25, 0.85, len), at.call(0.0, sd * (w2 - 0.12), h + 0.42), rail)
-			_box(body, sz.call(2.0 * w2 + 1.0, h, 0.6), at.call(sd * (dl + 0.3), 0.0, h * 0.5), concrete)
-		for p in B["pil"]:
-			for sd in [-1.0, 1.0]:
-				var cyl := CylinderMesh.new()
-				cyl.top_radius = 0.7
-				cyl.bottom_radius = 0.8
-				cyl.height = h - 0.7
-				cyl.radial_segments = 14
-				var mi := MeshInstance3D.new()
-				mi.mesh = cyl
-				mi.material_override = concrete
-				mi.position = at.call(p, sd * (w2 - 0.7), (h - 0.7) * 0.5)
-				body.add_child(mi)
-				var cs := CollisionShape3D.new()
-				var shp := CylinderShape3D.new()
-				shp.radius = 0.8
-				shp.height = h - 0.7
-				cs.shape = shp
-				cs.position = mi.position
-				body.add_child(cs)
-
-
 ## Parking : obstacles solides de l'enceinte. Les îlots plantés (ParkingZone.ISL) se franchissent : ils ne sont
 ## qu'un relief de 0,18 m dans le terrain (tools/gen_arenas.py), la haie s'écrase et l'arbre plie (ParkingZone) ;
 ## seuls les poteaux des quatre lampadaires d'îlot restent solides. Les carcasses brûlées (WRECKS) aussi.
@@ -702,6 +643,28 @@ func _build_blocks() -> void:
 		cs.position = Vector3(o[0], height_at(o[0], o[1]) + o[3] * 0.5, o[1])
 		body.add_child(cs)
 		obstacles.append(Vector3(o[0], o[1], o[2]))
+
+
+## Skatepark : mur plein et garde-corps de la grande rampe, côté piste (SkateData.RAIL). Une boîte tous les 3 m,
+## du sol à 4 m au-dessus du dessus de la rampe (un camion lancé franchissait une collision de 1,1 m) ; l'habillage,
+## plus bas, est posé par SkateDecor.
+func _build_rail() -> void:
+	var body := StaticBody3D.new()
+	body.name = "GardeCorps"
+	add_child(body)
+	var r: Array = SkateData.RAIL
+	var n := int(ceil((float(r[1]) - float(r[0])) / 3.0))
+	var dx := (float(r[1]) - float(r[0])) / n
+	for i in n:
+		var x0 := float(r[0]) + dx * i
+		var zi := float(r[2]) - float(r[3]) - 0.6          # juste derrière le garde-corps, sur le dessus
+		var top := maxf(height_at(x0, zi), height_at(x0 + dx, zi)) + 4.0
+		var shp := BoxShape3D.new()
+		shp.size = Vector3(dx, top + 1.0, float(r[3]) * 2.0)
+		var cs := CollisionShape3D.new()
+		cs.shape = shp
+		cs.position = Vector3(x0 + dx * 0.5, (top - 1.0) * 0.5, float(r[2]))
+		body.add_child(cs)
 
 
 ## Casse auto : piles de vraies carrosseries du jeu écrasées (CasseEpaves), une seule collision
@@ -818,22 +781,6 @@ func is_concrete() -> bool:
 ## Terre battue (Dôme, Casse auto).
 func is_dirt() -> bool:
 	return kind == DOME or kind == CASSE
-
-
-func _box(body: StaticBody3D, size: Vector3, pos: Vector3, mat: Material) -> void:
-	var bm := BoxMesh.new()
-	bm.size = size
-	var mi := MeshInstance3D.new()
-	mi.mesh = bm
-	mi.material_override = mat
-	mi.position = pos
-	body.add_child(mi)
-	var cs := CollisionShape3D.new()
-	var shp := BoxShape3D.new()
-	shp.size = size
-	cs.shape = shp
-	cs.position = pos
-	body.add_child(cs)
 
 
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, u: float, seg: float) -> void:
