@@ -1653,3 +1653,36 @@ Claude Code · `claude/jolly-pasteur-pb8ms0` · base [6c368c5](https://github.co
   - `CHECKW=1` : `WHEELCLASH mk 0` dans les deux qualités. `test_dfv_packages.py` : 33 + 33 validés. `test_web_vehicle_packages.js` : 4 cas OK.
 - **Limites.** IoU recalé plafonné vers .95–.96 : résolution de l'aperçu (un pixel de bord vaut déjà .985 / .978 d'IoU sur ces masques), plan en finition Base (pneus plus petits, pare-chocs plastique, sans galerie) alors que le Titan garde pneus, pare-chocs modulaire et galerie ; porte-à-faux gardés (.856 / 1,005 m contre .788 / 1,05 m au plan) pour ne pas toucher `cgF`. Pas de vue de dessus. Godot absent du conteneur : `FLUSH`, `xo` et les .glb **non vérifiés** dans Godot. Chocs du guide dégâts non rejoués. FPS et mémoire non mesurés.
 - **Prochaine action.** Regarder `mk` dans Godot (Low, Standard, xHigh) et rejouer les six chocs du guide dégâts, vitres comprises.
+
+## 22 décembre 2026 — Tribu (mv) · Troisième passe : caisse en surface continue, faces avant et arrière refaites, affichage en jeu (Godot et Web)
+
+Claude Code · `claude/optimistic-newton-yzyqfl` · base `6c368c5`
+
+- **Demande.** Reprendre la face arrière (sorties d'échappement et feux difformes) et la face avant (formes, emplacements, bosses), contrôler les profils et le recouvrement, puis l'affichage de la carrosserie et des vitres en jeu.
+- **Avant.** Caisse en anneaux déformée localement pour chaque pièce : bosses sur le bouclier, le capot et autour des optiques, feux et sorties posés sur une tôle ondulée. En jeu, `mv` n'était pas dans `FLUSH` et gardait le tube d'échappement et la mécanique génériques sous la caisse.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `MV-BEGIN` / `MV-END` :
+  - `MV_C`, `MV_S`, `MV_T`, `MV_ZC`, `MV_Y0`… : contour en plan, sections, capot, pavillon et vitrage relevés sur le plan coté. `mv_tab`, `mv_rel`, `mv_f` : une seule surface implicite pour toute la caisse, arêtes vives aux plis (lèvre de coffre, nez de capot).
+  - `mv_mesh`, `mv_close`, `mv_body` : maillage dont les sommets se placent sur les arêtes, allégé, fermé, symétrique. `mv_cn`, `mv_nlis` : normales exactes de la surface, gardées par le jeu (clé `nm`).
+  - `MvKit` (dérivée de `RvKit`), `mv_rear`, `mv_front`, `mv_sides`, nouvelle `mv_x` : optiques, calandre, prises d'air, creux de plaque, jupe, alcôves et passages de roue creusés dans la tôle, pièces posées dans leur logement. Feux à trois barres coudées dans un fond noir, quatre sorties rondes affleurant la jupe, phares à trois cellules, montants de calandre en crosse, prises d'angle en équerre. Ancienne `mv_x` retirée.
+  - `RvKit.carve` : seuil des lambeaux retirés réglable par `lam` ; valeur par défaut inchangée, seul `mv` la modifie.
+- **[docs/index.html](docs/index.html)**, **[car_damage.gd](scripts/vehicle/car_damage.gd)** (`FLUSH`), **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : `mv` ajouté à `FLUSH`, `xo` et `ub` .24 dans sa fiche. Équilibre inchangé (vie, masse, couple, adhérence).
+- **Paquets `mv`** std et xHigh, deux .glb et bloc `mv` de `vehicles_meta.gd` régénérés. Triangles 57 035 → 49 477 en Standard, 273 623 → 123 326 en xHigh. Poids xHigh web 1,85 → 1,17 Mo, .glb 9,6 → 4,9 Mo.
+- **Tests.**
+  - Recouvrement avec le plan (400 px/m), avant → après : profil .9875 → .9889, dessus .9878 → .9921, face .9657 → .9798, arrière .9658 → .9798. Longueur 4,812 m pour 4,811.
+  - `CHECKW=1` : `WHEELCLASH mv 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33. `test_web_vehicle_packages.js` : 4 cas OK. Seul le bloc `mv` de `vehicles_meta.gd` change.
+  - Jeu web (Chromium, rendu logiciel, Stade, livrée à bandes) : 8 vues en Standard, 4 en xHigh. Vitres, optiques, joints, bandes et numéro entiers, aucun tube générique. Défauts trouvés et corrigés pendant ce contrôle : peinture devant les feux, lambeaux peints sous la jupe, éclat dans une sortie.
+  - Après fusion de `main` (`1c313e8`) : paquets régénérés, mêmes triangles, tests de paquets OK, 4 vues en Standard revues.
+- **Limites.** Godot absent : `FLUSH`, `xo`, `ub`, normales et cockpit **non vérifiés** dans Godot. Dégâts après choc non testés. Bas de caisse 2 cm sous le trait du plan de face, dont la garde au sol contredit celle du profil, suivi ici. Sorties d'échappement placées d'après la photo de la GT, le plan les dessine plus rapprochées. Silhouettes des cartes non régénérées.
+- **Prochaine action.** Regarder `mv` sur une machine avec Godot, dégâts compris.
+
+## 22 décembre 2026 — Tribu (mv) · Faux logos : bison sur la calandre, TRIBU sur le hayon (Godot et Web)
+
+Claude Code · `claude/optimistic-newton-yzyqfl` · base `139d16f`
+
+- **Demande du propriétaire.** Ajouter le faux logo. Avant : aucun emblème sur `mv`.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : nouvelle `mv_logos`, appelée à la fin de `mv_x`. Bison en charge, 23 cm de large, au centre de la calandre ; surnom TRIBU en lettres de 4 cm en relief entre les feux. Dessins originaux, aucune marque réelle. Argent satiné (`logomv`) : le chrome reflétait le sol et rendait le bison brun en jeu.
+- **Paquets `mv`** std et xHigh, deux .glb et bloc `mv` de `vehicles_meta.gd` régénérés. Triangles : 50 213 en Standard, 124 366 en xHigh.
+- **Tests.** `WHEELCLASH mv 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33. `test_web_vehicle_packages.js` : 4 cas OK. Seul le bloc `mv` de `vehicles_meta.gd` change. Jeu web (Chromium, rendu logiciel) : 4 vues en Standard, 2 en xHigh, logos entiers et lisibles.
+- **Après fusion de `main` (`ddf6aa1`, `mk` refait et nouveaux dégâts).** `mv` réexporté, mêmes triangles, tests de paquets OK, 4 vues en Standard revues. `web_test.js` sur `mv` en Low, 8 chocs (avant, arrière, côté, coin, tonneau, gros, pièces arrachées, roue) : pièces qui se détachent normalement, aucune erreur de page.
+- **Limites.** **Non vérifié** dans Godot (absent). Chocs vus en Low web seulement.
+- **Prochaine action.** Regarder `mv` sur une machine avec Godot, dégâts compris.
