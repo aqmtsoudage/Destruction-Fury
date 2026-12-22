@@ -511,6 +511,16 @@ Dot · `ui/fonds-chargement` · base `050f853` · Web et Godot.
 - **Godot · `LoadingScreen._init/_add_art`, `Main._show_menu/_start_match` et `MainMenu.reload_with` :** même distinction démarrage/arène, textures existantes réutilisées. Le premier écran du moteur (`assets/branding/splash.png`) reprend aussi l’illustration de l’icône à 38 %. La qualité graphique conserve l’écran neutre. Aucun changement de modèle, d’arène, de physique ou de préréglage.
 - **Contrôles :** `node --check` sur les scripts Web, `git diff --check`. Chromium 131 SwiftShader en Low : ouverture, choix du Parking, entrée en partie jusqu’au compte à rebours, aucune erreur JavaScript. Captures Chromium 960×540 et 390×844, visuels de démarrage, Parking et City décodés et lisibles. Godot 4.8 headless : test ciblé du logo, des huit aperçus, du fond neutre et de la fin du fondu, réussi sans erreur de script.
 - **Reprise :** PR dédiée, sans fusion. Safari/iPhone physique, multijoueur et rendu sur les binaires Mac/Windows non testés ; la modification native apparaîtra dans le prochain export.
+## Classics a6 · Références
+Cotes Toyota, masse et trains à confirmer. Voir guides/a6.md.
+## Classics a6 · Coque grise
+Profil et trois-quarts rendus. Volant et pilote à droite. Voir guides/a6.md.
+## Classics a6 · Phares et premier contrôle
+Deux poses Blender et groupes popupL/R, premier WHEELCLASH nul dans les deux qualités. Catalogue FCMVF retrouvé. Voir guides/a6.md.
+## Classics a6 · Recalage Toyota et exports individuels
+IoU profil 0,9170 → 0,9558, face 0,9103 → 0,9375, arrière 0,9127 → 0,9400, dessus 0,9714 → 0,9727. Courbes millimétriques non certifiables. WHEELCLASH 0/0, Godot et chargeur Web isolés validés. Voir guides/a6.md.
+## Classics a6 · Planche mobile et relevés des courbes
+Planche 1400 × 4220 relue à 390 px, phares sans intersection aux deux poses. Médiane indicative 9,25 mm sur huit contours, 1/2/5 sous 2/4/10 mm. Paquets isolés et commandes dans guides/a6.md. Voir guides/a6.md.
 
 ### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · a73fcf6
 guides/s5.md introduit la fiche absente et sépare données constructeur, homologation et estimations. Lecture des branches et références, aucun changement runtime.
@@ -2891,3 +2901,30 @@ Claude Code · `feat/classics-lancia-delta-evo1` · base `e70ed1f` · Web et God
   - Avant la correction du sens des faces : carte, départ et garage web en Standard, face en gros plan web en Low et xHigh.
 - **Limites.** Inchangées : FPS, mémoire, iPhone, Mac, Godot Mobile, son et multijoueur non vérifiés.
 - **Troisième fusion de `main` (`fc7dfab` : Chamois).** Conflits dans `FLUSH` (web et Godot) et ce journal, les deux côtés gardés. Refait après la fusion : `d1` réexportée, triangles et métadonnées identiques, `WHEELCLASH` 0 ; paquets 36 + 36, 4 cas de chargement web ; six chocs en Low sur le web et sous Godot ; parties web Low Nawak et Fury ; import Godot, parties `d1` en Fury Low et Nawak xHigh, `ji` en Nawak Standard ; `cockpit_fit.gd` sur `d1` et `ji`. Aucune erreur. Chocs xHigh non rejoués après cette fusion.
+
+## 22 décembre 2026 — La Fulgurante (a6) · Modèle refait et voiture jouable sur les deux jeux, conduite à droite
+
+Claude Code · `feat/classics-toyota-ae86` (PR 128) · base de la reprise [4349da2](https://github.com/aqmtsoudage/Destruction-Fury/commit/4349da2), `main` fusionné jusqu'à [2420fa2](https://github.com/aqmtsoudage/Destruction-Fury/commit/2420fa2) · suite des entrées « Classics a6 » · Web et Godot
+
+- **Demande du propriétaire.** Reprendre la voiture avec Blender 5.3, la modéliser à nouveau selon les consignes du dépôt, puis la reprendre vue par vue (profil, face, arrière, dessus), l'intégrer aux Classics avec volant, pilote et caméra à droite et phares fermés.
+- **Avant.** Coque à sections, boucliers en boîtes, feux arrière faux (deux rangées séparées), aucune donnée de jeu, aucun paquet dans les index : la voiture n'existait que dans Blender.
+- **Sources.** Catalogue Toyota 60009032 (dessin coté p. 29, tableau p. 30, photos), plan drawingdatabase.com de la Trueno trois portes, photos Wikimedia Commons. Détail et écarts dans [guides/a6.md](guides/a6.md). Ni plan ni photo dans le dépôt.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `A6-BLOCK` réécrit : `EV_A6`, `A6Skin` (caisse), `A6_C` et `A6_AR` (contours), `a6_teintes` (bas noir, moulure), `A6Bar` (boucliers en une nappe), `a6_x` (pièces), `rim_a6` (jante), `hullfix_a6`. Entrées `SPEC0`, `GAME`, `RK`, `EXH`. Une ligne commune, dans `export` : position du numéro de portière prise dans `doorn` si la fiche la donne ; seul `a6` le définit.
+- **[docs/index.html](docs/index.html)** : `TYPES`, `VNAME`, `CATS`, `SIL`, `ENGT`/`ENGP`, `FLUSH`, `NOSPF` (pas d'autocollants sur les portes deux tons) ; `ckSide` (nouvelle) place à droite l'œil, le volant, le filet et la diagonale d'arceau si `rhd`.
+- **Godot** : `vehicle_types.gd`, `shop.gd`, `sound.gd`, `silhouettes.gd`, `car_damage.gd` (`FLUSH`) ; `car_cockpit.gd`, `side(id)` (nouvelle), même rôle que `ckSide`. [tools/dfv_package.py](tools/dfv_package.py) : `a6` dans la liste.
+- **Paquets `a6`** std et xHigh, deux .glb, bloc `a6` de `vehicles_meta.gd`, `rim_a6.jpg`, fiches du menu. Standard 35 654 triangles, xHigh 96 712, 54 groupes, `WHEELCLASH` 0 et 0. Aucun autre véhicule modifié dans les index.
+- **Silhouettes contre plan** : profil 0,9558 → 0,9814, face 0,9375 → 0,9927, dos 0,9400 → 0,9918, dessus 0,9727 → 0,9906. Écart moyen au dessin : capot 5,8 mm, pare-brise 6,5, toit 1,9, hayon 4,0, nez 10,5, poupe 5,9.
+- **Défauts trouvés et corrigés en route.**
+  - Boucliers invisibles en jeu : faces de la nappe tournées vers l'intérieur. Blender affiche les deux côtés, pas le jeu. Vues de dos : 5 175 sur 45 170 avant, 6 sur 44 916 après.
+  - Panneau de soubassement trop large et visible sous la voiture : remplacé par deux longerons à la garde au sol cotée.
+- **Tests, sur le modèle final au soubassement près** (longerons et réservoir retouchés ensuite, voir la fusion ci-dessous pour les contrôles rejoués). Chromium et Godot 4.7 en OpenGL logiciel ; Godot sur une copie aux textures de décor réduites à 512 px.
+  - Web : partie réelle en Nawak et Fury (Standard) et en Nawak xHigh : paquet `a6` demandé, vrai modèle, propulsion, 5 rapports, 940 kg, 70 à 74 km/h après 9 s de rendu ralenti, cockpit à droite, vue dégagée, 0 erreur de page. Parcours au clic : mode, Classics, carte, fiche, garage, départ. Témoin `s5` : œil toujours à gauche.
+  - Godot : matchs à 8 voitures en Classique (Low), Fury et Nawak (Standard et xHigh), 105 à 112 km/h après 7 s, 3 rapports passés, bon `.glb`. Menu : Classics, fiche, vitrine, achat et montage des plaques de blindage.
+  - `cockpit_fit.gd` (a6, s5, High et xHigh), `cockpit_match.gd` (1 nawak, 3 fury), `fury_kits.gd` (2 et 3), `wheel_damage.gd` (tw en xHigh, a6 en Low) : OK. `test_dfv_packages.py` 36 + 36, `test_web_vehicle_packages.js` 4 cas.
+  - Six chocs en Low et xHigh sur les deux clients, 24 captures regardées : tôle, boucliers, volets de phares, rétroviseurs, échappement et vitres se déforment ou partent, 0 `SCRIPT ERROR`, 0 erreur de page.
+  - `crush_box.gd` : **ECHEC** sur `a6` (« mur », 2e choc). Le test pose la voiture à plat au bord du talus du Stade, le nez 2 cm dans le sol : contact frontal et arrêt net. Départ reculé de 0,5 puis 1 m dans une copie : OK. `s5`, `ht`, `e3`, `cy`, `g1`, `sp` OK sans changement. Test commun non modifié.
+- **Fusion de `main` ([fc7dfab](https://github.com/aqmtsoudage/Destruction-Fury/commit/fc7dfab) : Paquebot, Chamois).** Conflits dans `log.md` et les listes `FLUSH` web et Godot, les deux côtés gardés. Contrôles rejoués avec le modèle définitif, 0 erreur : réexport identique triangle par triangle dans les deux qualités, `WHEELCLASH` 0 et 0 ; paquets 36 + 36, 4 cas web, import Godot ; matchs Godot Fury (Standard) et Nawak (xHigh), `cockpit_match.gd` (a6, s5), `cockpit_fit.gd` (a6, s5, sd, ji), `fury_kits.gd` (2) ; Web Nawak Standard avec `a6` (œil à droite) et `s5` (œil à gauche) ; chocs avant et arrière en Standard sur les deux jeux. Fiches refaites.
+- **Seconde fusion de `main` ([701b4b5](https://github.com/aqmtsoudage/Destruction-Fury/commit/701b4b5) : La Turinoise), sur demande de fusion du propriétaire.** Conflits dans les listes communes (`FLUSH`, `NOSPF`, `ENGP`, `ENGL`, `VNAME`, `CATS`, index des paquets, `DEFAULT_IDS`) et ce journal : version de `main` gardée, `a6` ajoutée. Bloc `a6` de `vehicles_meta.gd` régénéré par `dfv_to_glb.py`, identique. 37 véhicules, comptes d'AGENTS.md et README.md mis à jour. Contrôles rejoués, 0 erreur : réexport `a6` identique triangle par triangle, `WHEELCLASH` 0 et 0, paquets 37 + 37, 4 cas web, import Godot ; Godot : match Fury Standard, `cockpit_match.gd` (a6, d1), `cockpit_fit.gd` (a6, d1, s5) ; Web Standard : partie Fury `a6`, partie Nawak `d1` (œil à gauche), parcours au clic du menu à sept Classics.
+- **Équilibrage.** Aucun autre véhicule touché. Pour `a6`, couple, rupteur, rapports, pont, adhérence et Cx sont estimés.
+- **Limites.** Profil sous 0,985 : le bas du bouclier avant suit les photos, pas le dessin. Couleur choisie au garage, blanc non imposé. Achat web non rejoué : tout y est acquis (`ADMIN`). FPS, mémoire, appareils réels, rendu Godot Mobile, multijoueur et arènes autres que le Stade non vérifiés.
+- **Prochaine action.** Aucune prévue. Fusion de la PR 128 dans `main` demandée par le propriétaire.
