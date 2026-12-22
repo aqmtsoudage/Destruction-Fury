@@ -1468,7 +1468,7 @@ Claude Code · `claude/fusee-911-passe5-1797885974` · base `7fd82fb` (main `a37
   - `CHECKW=1` : `WHEELCLASH rc 0` dans les deux qualités. `test_dfv_packages.py` : 33 + 33. `test_web_vehicle_packages.js` : 4 cas OK. Mêmes groupes et mêmes pivots.
   - Recouvrement conservé : IoU recalé .9917 / .9914 / .9914 / .9952 en Standard, .9919 / .9915 / .9915 / .9956 en xHigh ; traits de la passe 4 : médiane 1,93 mm, 107 sur 108 sous 10 mm.
   - Réplique Python de `cockpit_fit.gd` : OK dans les deux qualités, aucun fragment hors baie.
-  - Autres véhicules : `sha256` identiques pour tous les paquets et .glb hors `rc`, seul le bloc `rc` de `vehicles_meta.gd` change. 32 véhicules reconstruits en Standard avec le script de `main` et celui de la branche : aucune différence due à la branche (la caisse de `gt` varie d'elle-même entre deux exécutions du script de `main`). Reconstruction xHigh en cours au moment de ce commit.
+  - Autres véhicules : `sha256` identiques pour tous les paquets et .glb hors `rc`, seul le bloc `rc` de `vehicles_meta.gd` change. 32 véhicules reconstruits avec le script de `main` et celui de la branche : 0 pièce différente en xHigh, aucune différence due à la branche en Standard (la caisse de `gt` y varie d'elle-même entre deux exécutions du script de `main`).
 - **Limites.** Godot absent : `FLUSH`, `xo`, `ub`, normales et cockpit **non vérifiés** dans Godot. FPS et mémoire sur appareil réel non mesurés. Le Cayenne n'est pas concerné par cette entrée.
 - **Fusion.** Autorisée par le propriétaire le 22 décembre 2026, une fois ce contrôle bon.
 - **Prochaine action.** Lancer `cockpit_fit.gd` et `cockpit_match.gd` et regarder `rc` sur une machine avec Godot.
