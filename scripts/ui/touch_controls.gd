@@ -7,7 +7,8 @@ extends Control
 ## - à droite, pédales en tôle larmée : GAZ (bord orange), Frein (maintenu : marche arrière),
 ##   Frein à main au-dessus du frein, et OBJET (rose, mode Nawak) au-dessus du GAZ ;
 ## - tout autre doigt posé hors des pédales et des boutons du haut (96 px) fait tourner la caméra
-##   autour de la voiture (CarCamera.orbit_drag) : à droite, ou un second doigt à gauche.
+##   autour de la voiture, ou la tête du pilote en vue cockpit (CarCamera.orbit_drag) : à droite, ou un second doigt
+##   à gauche ; l'indice « Glisse pour regarder » s'efface au premier toucher.
 ## Plusieurs doigts à la fois sont gérés (braquer + accélérer + regarder). Cachées quand on joue au clavier.
 
 const STEER_PX := 56.0
@@ -18,6 +19,8 @@ static var ui_k := 1.0
 
 ## Indice de braquage déjà effacé (une fois par lancement du jeu, comme le jeu web).
 static var hint_gone := false
+## Le même pour l'indice de la caméra.
+static var look_gone := false
 
 var nawak := false
 var item_on := false:
@@ -34,6 +37,7 @@ var _fingers := {}          # index du doigt -> nom de la pédale
 var _pedals := {}           # nom -> Pedal
 var _ring: Control
 var _hint: Control
+var _hint2: Control         # indice de la caméra
 var _ring_a := 0.0
 
 
@@ -47,6 +51,9 @@ func _ready() -> void:
 	_hint = Hint.new()
 	_hint.modulate.a = 0.0 if hint_gone else 1.0
 	add_child(_hint)
+	_hint2 = LookHint.new()
+	_hint2.modulate.a = 0.0 if look_gone else 1.0
+	add_child(_hint2)
 	_add_pedal("hb", ["Frein à main"], 14, Vector4(120, 130, 86, 46), Color(1, 1, 1, 0.22))
 	_add_pedal("brk", ["Frein", "maintenu : arrière"], 17, Vector4(120, 18, 86, 100), Color(1, 1, 1, 0.22))
 	_add_pedal("gas", ["GAZ"], 17, Vector4(16, 18, 94, 136), UiTheme.ORG)
@@ -84,6 +91,8 @@ func _layout() -> void:
 		var rb: Vector2 = p.get_meta("rb")
 		p.position = Vector2(s.x - rb.x - p.size.x, s.y - rb.y - p.size.y)
 	_hint.position = Vector2(22, s.y - 20 - 46)
+	# À gauche des pédales, ou au-dessus en portrait (#lkhint du jeu web).
+	_hint2.position = s - _hint2.size - (Vector2(54, 240) if s.y > s.x else Vector2(222, 104))
 
 
 func _process(dt: float) -> void:
@@ -92,6 +101,8 @@ func _process(dt: float) -> void:
 	_ring.modulate.a = _ring_a
 	if hint_gone and _hint.modulate.a > 0.0:
 		_hint.modulate.a = maxf(0.0, _hint.modulate.a - dt / 0.4)
+	if look_gone and _hint2.modulate.a > 0.0:
+		_hint2.modulate.a = maxf(0.0, _hint2.modulate.a - dt / 0.4)
 
 
 func _pedal_at(pos: Vector2) -> String:
@@ -122,6 +133,7 @@ func _input(event: InputEvent) -> void:
 					hint_gone = true
 			elif t.position.y > 96.0 and _look_finger == -1 and not get_tree().paused:
 				_look_finger = t.index
+				look_gone = true
 				_orbit_hold(true)
 		else:
 			if t.index == _steer_finger:
@@ -288,3 +300,28 @@ class Hint extends Control:
 		draw_line(Vector2(24, 29) * k, Vector2(24, 43) * k, col, 3.0 * k, true)
 		var f := UiTheme.barlow_bold()
 		draw_string(f, Vector2(54, 23 + f.get_ascent(15) * 0.5 - 1), "Glisse pour braquer", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col)
+
+
+## Indice « Glisse pour regarder » (#lkhint) : un œil au-dessus du texte.
+class LookHint extends Control:
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size = Vector2(124, 64)
+
+	func _draw() -> void:
+		var col := Color(UiTheme.INK, 0.69)
+		var k := 46.0 / 48.0
+		var o := Vector2(size.x * 0.5, 23.0)
+		# Paupières : deux courbes de Bézier (Q) du dessin web, de (4, 24) à (44, 24) par (24, 2) et (24, 46).
+		var eye := PackedVector2Array()
+		for i in 33:
+			var t := fmod(i / 16.0, 1.0) if i < 32 else 0.0
+			var up := i < 16 or i == 32
+			var x := lerpf(-20.0, 20.0, t) if up else lerpf(20.0, -20.0, t)
+			eye.append(o + Vector2(x, (-44.0 if up else 44.0) * t * (1.0 - t)) * k)
+		draw_polyline(eye, col, 3.0 * k, true)
+		draw_arc(o, 6.0 * k, 0.0, TAU, 24, col, 3.0 * k, true)
+		var f := UiTheme.barlow_bold()
+		var s := "Glisse pour regarder"
+		var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		draw_string(f, Vector2((size.x - w) * 0.5, 46.0 + f.get_ascent(15)), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col)
