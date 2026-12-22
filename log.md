@@ -1294,6 +1294,54 @@ Claude Code · `claude/loving-meitner-9hygpv` · base `d9a938f` · Web et Godot 
 - **Géométrie du jeu, sans capture.** Web, Standard et xHigh : voiture construite par `buildV`, extraite puis examinée dans Blender ; contours de vitres, phares et ouïe intacts, aucune face à l'envers qui découvre la peinture. Godot 4.7 sans affichage (copie temporaire, seul `rv` copié) : les sept panneaux ont exactement les positions et normales de la caisse en Standard et xHigh ; quinze chocs sans erreur de script liée à `rv`.
 - **Limites.** Rendu à l'écran non vu en jeu, ni web ni Godot : aucune capture (demande du propriétaire). FPS non mesurés. Petits éclats de peinture de moins de 1,5 cm² sur les retours de l'entourage de calandre, vus de profil : ce sont des pièces peintes en partie masquées. Paquet Standard : 489 → 542 ko (normales exportées).
 
+## 22 décembre 2026 — Comète (sp) : caisse, face avant et face arrière refaites sur le plan coté
+
+Claude Code · `claude/bold-maxwell-7af4yn` · base `d9a938f` · web et Godot
+
+- **Avant.** Signalé par le propriétaire : échappement et feux arrière difformes, bosses sur la face avant, profils à contrôler. La caisse par sections (`Hull`) s'écartait du plan : IoU des silhouettes 0,945 (profil), 0,954 (face), 0,939 (dos), 0,962 (dessus). Les feux étaient devenus fixes depuis `80015b6` : ils ne s'allumaient plus et ne se cassaient plus en jeu.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** :
+  - `build` : clé `shell` (caisse propre à un véhicule, déjà fine en xHigh, sans subdivision). Seul `sp` s'en sert ; les autres véhicules suivent le chemin précédent.
+  - `sp_tab`, `sp_f0l`, `sp_f0g`, `sp_warp`, `sp_mesh`, `sp_grave`, `sp_shell` et leurs aides (nouvelles) : peau calculée à partir des courbes du plan et des points relevés sur les photos, plis de ceinture à l'intersection exacte des deux nappes, découpes de vitrages et d'ouvertures gravées dans la caisse.
+  - `sp_x` réécrite : phares et feux auxiliaires, bouche, prises d'air, lame, feux arrière à deux bandes ondulées, creux de plaque, diffuseur, sortie d'échappement centrale, ouïes, joints d'ouvrants. `feu` (interne) réunit chaque bloc lumineux en un objet `hl` ou `tl` : groupes `light` L0 à L3 à l'avant, L4 et L5 à l'arrière.
+  - `hood_sp` retirée (inutilisée).
+- **Paquets `sp`** (`docs/veh/{std,xq}/sp.dfv.gz`, `assets/vehicles/{,xq/}sp.glb`, `vehicles_meta.gd`) réexportés. Standard 32 455 → 44 499 triangles, xHigh 205 651 → 86 882 ; groupes 38 → 46.
+- **[docs/index.html](docs/index.html)** (`SIL.sp`) et **[scripts/ui/silhouettes.gd](scripts/ui/silhouettes.gd)** : silhouette des cartes retracée sur le nouveau modèle, même tracé dans les deux versions.
+- **Équilibre inchangé.** Masse, moteur, transmission, voies, roues et échelle non touchés.
+- **Tests.**
+  - IoU contre le plan : profil 0,990, face 0,984 (0,992 sans les rétroviseurs), dos 0,985 (0,9845), dessus 0,991.
+  - `EXPORT=1 CHECKW=1`, Standard et xHigh : code 0, `WHEELCLASH sp 0`.
+  - `tools/test_dfv_packages.py` : 33 modèles validés par qualité. `tools/test_web_vehicle_packages.js` : 4 scénarios OK.
+  - `vehicles_meta.gd` : seule l'entrée `sp` change sur 33.
+  - Planches Blender sur photos (profil, face, dos, gros plans) et sur le plan (4 vues).
+- **Limites.** Seuil de 0,985 non atteint de face (0,9836) et de dos (0,9845) : les vues de face et de dos du plan ne placent pas les rétroviseurs au même endroit, et les pneus gardent les cotes du jeu. De face, le trait de cote collé au pneu a été écarté en bornant le contour par celui de dos. Plaque avant environ 14 mm trop en avant, bout de lame 14 mm trop en arrière. Creux de poignée absent, ailettes du diffuseur simplifiées, reflet irrégulier au départ de la lame avant, jantes différentes de la photo. Aucune capture en jeu (demande du propriétaire) : allumage, casse et décrochage des feux non vérifiés en web ni en Godot ; Godot non lancé ; FPS non mesurés.
+- **Prochaine action.** Essai du propriétaire, puis PR vers `main` s'il le demande.
+
+## 22 décembre 2026 — Comète (sp) · Contrôle en jeu de la carrosserie et des vitres
+
+Claude Code · `claude/bold-maxwell-7af4yn` · base `9b2c129` (main fusionné) · web et Godot, `sp` seulement · suite de « Comète (sp) : caisse, face avant et face arrière refaites sur le plan coté »
+
+- **Avant.** Demande du propriétaire : vérifier que la Comète n'a pas en jeu les défauts de tôle et de vitre du Cayenne. Relevés sur captures web : dents de peinture en bas de vitre derrière le rétroviseur, filet orange entre les deux vitres, joints d'ouvrants en pointillés et répétiteur à demi enterré (panneaux posés 12 mm au-dessus), tube d'échappement générique sous le diffuseur et mécanique visible sous la lame, reflets cassés sur le bouclier et sous la plaque arrière, plancher de bouche et lames du diffuseur trop clairs, bout de rétroviseur plat.
+- **[docs/index.html](docs/index.html)** :
+  - `FLUSH.sp` et `TYPES.sp.xo` : mécanisme commun déjà utilisé par `rd` et `rv` (panneaux au ras de la tôle, pas de tube générique).
+  - `TYPES.sp.ub` (.2 m) lu par `underbody` : mécanique générique remontée dans la caisse, trop basse pour elle.
+  - `buildV` : clé `nm` du paquet, normales de caisse du modèle gardées au lieu d'être recalculées par `vNorm`.
+- **Godot** : `FLUSH` ([car_damage.gd](scripts/vehicle/car_damage.gd)), `ub` dans `_build_underbody` ([car_extras.gd](scripts/vehicle/car_extras.gd)), `ub` et `xo` de `sp` ([vehicle_types.gd](scripts/data/vehicle_types.gd)). Les normales du .glb étaient déjà utilisées.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** :
+  - `sp_nlis` (nouvelle, clé `nlis`) : normales lues sur un maillage dense de la surface, `sp_mesh(fin=1)`, et exportées avec la clé `nm`. `sp_plq` (nouvelle) : creux de plaque partagé entre la caisse et ce maillage.
+  - `sp_shell` : vitres triées 2,5 mm en retrait du contour. La pose sur l'épaule remontait la gravure de 4 mm et une facette sur deux passait en noir. Montant entre les deux vitres noirci.
+  - `sp_x` : `bumpsp`, `difeds` et `diffsp` mats et plus sombres, bout de rétroviseur arrondi.
+- **Paquets `sp`** std et xHigh, deux .glb et entrée `sp` de `vehicles_meta.gd` régénérés. Masse, moteur, transmission, roues et échelle inchangés.
+- **Tests.**
+  - `EXPORT=1 CHECKW=1`, Standard et xHigh : code 0, `WHEELCLASH sp 0`. 44 603 et 86 990 triangles.
+  - Silhouettes contre le plan inchangées : profil .990, face .984, dos .984, dessus .991.
+  - Facettes à cheval sur le contour de vitre mesurées sur les paquets : plus d'alternance peinture/noir sur l'épaule, une seule ligne.
+  - Captures web Chromium (three.js r128, 1100 × 700) : Low 12 vues, xHigh 4 vues, Standard après chocs 3 vues, 0 erreur de page. Vitres, joints, phares, feux et échappement nets ; capot, porte, feux et roue se déforment et se détachent.
+  - Godot 4.7 Compatibility, Mesa llvmpipe, 960 × 600, copie temporaire du projet : Low 6 vues, xHigh 4 vues, Low après chocs 2 vues, 0 erreur de script.
+  - `tools/test_dfv_packages.py` : 33 modèles validés par qualité. `tools/test_web_vehicle_packages.js` : 4 scénarios OK. `vehicles_meta.gd` : seule l'entrée `sp` change sur 33.
+  - Fusion de `build` : export Standard de `cy` identique à celui du script de `main`, `rr` identique à deux exports sur trois du script de `main` (il varie de lui-même d'une exécution à l'autre), `rv` : code 0.
+- **Limites.** Captures Godot en rendu Compatibility logiciel : le rendu Mobile n'a pas abouti dans ce conteneur. FPS non mesurés, partie complète non jouée. Paquet Standard 382 → 423 ko (normales exportées). En Low, les joints fins restent en pointillés de loin, faute d'anticrénelage, comme sur les autres voitures. Un autocollant tiré au sort en xHigh peut passer sous le répétiteur d'aile.
+- **Prochaine action.** Aucune sur `sp`.
+
 ## 21 décembre 2026 — Dôme · Refonte « Pleins feux » : vrai sable, creux d'ornière, lumière de rampe (Godot et Web)
 
 Claude Code · `feat/dome-sable` · base [eeacba6](https://github.com/aqmtsoudage/Destruction-Fury/commit/eeacba6) · Web et Godot · modèles : Clairière (PR 133), City (PR 140)
@@ -1330,3 +1378,4 @@ Claude Code · `feat/dome-sable` · base [454f65b](https://github.com/aqmtsoudag
 - **Limites.** Surcoût web Low en ligne droite non corrigé : il vient du calcul par pixel (cinq lectures de profondeur, grain procédural) que le rendu logiciel amplifie ; le même shader est plus rapide qu'avant dans Godot Low. À mesurer sur un vrai téléphone. Godot Standard et xHigh toujours non mesurés, Standard web non remesuré après ces retouches (Low seulement, à la demande du propriétaire). Essais par véhicule faits dans Godot seulement (le web lit la même carte par la même formule). Aucun appareil réel testé. Écart `sand` de la Casse auto entre Godot et web conservé.
 - **Reprise.** Mesures sur GPU réel (Low sur téléphone, Standard, xHigh) ; si la secousse au franchissement gêne en jeu, adoucir la pente maximale de `_dig` / `dig` (0,65) plutôt que la profondeur.
 - **Fusion de `main` (9b2c129, Champ de maïs « L'œil du champ », Savane, Dragon) dans la branche.** Conflits résolus en gardant les deux côtés : [docs/index.html](docs/index.html) (sol : branchement `domeGround` du Dôme + éclairage du front du maïs ; `NT` : 14 rangées au Dôme, ligne d'herbe du maïs retirée comme sur `main` ; projections : teintes sable du Dôme et terre du maïs ; boucle : `CORNF.lod()` + carte de profondeur), [scripts/vehicle/car_fx.gd](scripts/vehicle/car_fx.gd) (mêmes teintes), [tools/gen_arenas.py](tools/gen_arenas.py) (fonctions du maïs parties dans `mais_plan.py` comme sur `main`, lignes du Dôme gardées), [tools/gen_ground.py](tools/gen_ground.py) (`paint_dome` et `paint_mais`), [guides/agents/arenes.md](guides/agents/arenes.md), log.md. Après fusion : `node --check` OK ; `gen_ground` et `gen_arenas` s'importent, `dome_lines.py` inchangé (49 138 pixels, 60 mm, départ à 6,1 m) ; `--import` : 9 erreurs au premier passage (la nouvelle image `mais_loin.webp` de `main` préchargée avant son import), 0 au second ; banc Godot Low du Dôme : chargement 61,9 s, image moyenne 193,7 ms, virage 187,8 ms, 0 à-coup, 647 commandes de dessin ; banc web Low du Dôme : 0 erreur de console, 342 et 417 ms en ligne droite, 396 et 468 ms en virage, contre 329 et 274 ms sur `main` actuel (une passe). Les passes web ne sont pas comparables entre elles en virage : la scène change d'un lancement à l'autre (caméra derrière le muret dans les passes rapides, carambolage avec la bétonnière en plein champ dans les passes lentes) ; l'écart n'est donc pas attribué. Le Champ de maïs et les véhicules venus de `main` n'ont pas été retestés ici.
+- **Seconde fusion de `main` (8f7cb88, Comète).** Seul log.md était en conflit, les deux côtés gardés ; `docs/index.html` fusionné sans conflit. `node --check` OK, `--import` sans SCRIPT ERROR ; le Dôme n'a pas été repassé au banc après cette seconde fusion, la Comète non retestée ici.
