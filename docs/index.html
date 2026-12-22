@@ -1869,7 +1869,7 @@ const ENGT={"v8":[[700.0,1,0,18900],[1500.0,1,18900,19404],[2599.98,1,38304,2035
 /* boîtes englobantes par clé (caisse, benne, vitrage), comme boxes de tools/dfv_to_glb.py : accessoires Fury posés sur le modèle */
 function vBoxes(V){if(V.bx)return V.bx;const B=V.bx={};V.groups.forEach((g,gi)=>{if(g.k!=='def'&&!(g.k==='static'&&g.mat==='glass'))return;const geo=vGeo(V,gi);if(!geo.boundingBox)geo.computeBoundingBox();const b=geo.boundingBox,o=B[g.key],n=[b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z];B[g.key]=o?n.map((v,i)=>i<3?Math.min(o[i],v):Math.max(o[i],v)):n});return B}
 function vScale(m,k){const S=v=>Array.isArray(v)?v.map(S):typeof v==='number'?v*k:v;m.sc=k;
- for(const f of['L','W','wx','axles','roof','hood','fz','door','L2','zWF','zWR','eng','exh','seams','belt','hz','tz','side','bot'])if(m[f]!=null)m[f]=S(m[f]);
+ for(const f of['L','W','wx','axles','roof','hood','fz','door','L2','zWF','zWR','eng','exh','seams','belt','hz','tz','side','bot','hy'])if(m[f]!=null)m[f]=S(m[f]);
  if(m.cab)for(const f of['w','yb','yt','zf','rf'])if(m.cab[f]!=null)m.cab[f]*=k;
  for(const g of m.groups){if(g.p)g.p=S(g.p);if(g.r!=null)g.r*=k}}
 // Un paquet indépendant par modèle et qualité ; pas d'agrégat ni de base64.
@@ -1938,7 +1938,7 @@ function musStop(){M.playing=false;clearInterval(M.timer);if(AU.mus)setG(AU.mus.
 
 /* ---------- vehicles ---------- */
 const TYPES={
- x4:{name:'Brute',cat:'x4',desc:'Break 4x4 tôlé 5 portes · costaud',shape:'suv',mass:2150,L:4.89,W:1.87,H:0.768,cabH:0.61,ride:0.54,wr:0.389,ww:0.265,rk:0.55,rim:'ax',wb:2.73,cgF:0.423,drive:'awd',tq:760,idle:750,red:5400,gears:[3.4,2.1,1.45,1.05],fin:4.1,cyl:8,irr:.55,grip:1,mudGrip:1.05,armor:1.29,steer:.72,cd:.55,hcg:1.074,stats:{Vitesse:.6,Couple:.75,Poids:.55,Blindage:.65,Boue:.9}},
+ x4:{name:'Brute',cat:'x4',desc:'Break 4x4 tôlé 5 portes · costaud',shape:'suv',mass:2150,L:4.89,W:1.87,H:0.768,cabH:0.61,ride:0.54,wr:0.389,ww:0.265,rk:0.55,rim:'ax',xo:1,wb:2.73,cgF:0.423,drive:'awd',tq:760,idle:750,red:5400,gears:[3.4,2.1,1.45,1.05],fin:4.1,cyl:8,irr:.55,grip:1,mudGrip:1.05,armor:1.29,steer:.72,cd:.55,hcg:1.074,stats:{Vitesse:.6,Couple:.75,Poids:.55,Blindage:.65,Boue:.9}},
  jp:{name:'Rocheuse',cat:'x4',desc:'Tout-terrain 2 portes · franchisseur',shape:'jeep',mass:1600,L:4.237,W:1.875,H:0.617,cabH:0.631,ride:0.59,wr:0.415,ww:0.285,rk:0.52,rim:'jl',wb:2.46,cgF:0.4403,drive:'awd',tq:580,idle:800,red:5600,gears:[3.6,2.2,1.5,1.08],fin:4.3,cyl:6,irr:.4,grip:1,mudGrip:1.12,armor:1.13,steer:.84,cd:.6,hcg:1,stats:{Vitesse:.55,Couple:.7,Poids:.4,Blindage:.5,Boue:1}},
  rd:{name:'Baroudeur',cat:'x4',desc:'4x4 d\'expédition 5 portes · robuste',shape:'raid',mass:2050,L:5.018,W:1.996,H:1.067,cabH:0.553,ride:0.26,wr:0.407,ww:0.255,rk:0.65,rim:'rd',wb:3.022,cgF:0.4494,drive:'awd',tq:640,idle:750,red:4800,gears:[3.8,2.2,1.45,1.05],fin:4.4,cyl:6,irr:.45,diesel:1,grip:1,mudGrip:1.1,armor:1.3,steer:.72,cd:.62,hcg:1.001,stats:{Vitesse:.45,Couple:.75,Poids:.55,Blindage:.7,Boue:.95}},
  pk:{name:'Bouseux',cat:'x4',desc:'Pick-up simple cabine 4x4 · benne ouverte',shape:'pickup',mass:2350,L:4.69,W:1.69,H:0.722,cabH:0.495,ride:0.54,wr:0.375,ww:0.215,rk:0.52,rim:'hl',wb:2.84,cgF:0.448,drive:'awd',tq:820,idle:700,red:5000,gears:[3.5,2.1,1.4,1],fin:4.1,cyl:8,irr:.6,grip:.98,mudGrip:1.02,armor:1.34,steer:.7,cd:.6,hcg:0.936,stats:{Vitesse:.55,Couple:.8,Poids:.6,Blindage:.7,Boue:.85}},
@@ -2654,7 +2654,7 @@ class Car{
    if(T.drive!=='fwd'){const z0=a-1.02,z1=-b+.14;cylZ(.045,z0-z1,0,Math.min(yb-.09,wr*1.05),(z0+z1)/2,ST)}
    for(const[z,front]of ax){const y=wr;if(big||!front){cylX(.055,2*wx-.25,0,y,z,DK);add(new THREE.SphereGeometry(.15,10,8),0,y,z,0,0,0,GR)}else for(const sx of[-1,1]){box(wx*.8,.05,.12,sx*wx*.5,y-.03,z+.13,DK);box(wx*.75,.05,.1,sx*wx*.5,y+.1,z-.1,DK)}
     for(const sx of[-1,1]){const h=Math.max(.2,rd+.3-y);add(new THREE.CylinderGeometry(.075,.075,h,8),sx*(wx-.22),y+h/2,z+(front?-.17:.17),0,0,0,RU)}}
-   const ex=-W*.22,m0=-b+.65,e0=a-.45,e1=m0+.28,t0=m0-.28,t1=-L/2+.04;cylZ(.035,e0-e1,ex,yb-.08,(e0+e1)/2,ST,6);cylZ(.12,.56,ex,yb-.1,m0,RU,12);if(t0>t1)cylZ(.04,t0-t1,ex,yb-.08,(t0+t1)/2,ST,6);
+   const ex=-W*.22,m0=-b+.65,e0=a-.45,e1=m0+.28,t0=m0-.28,t1=-L/2+.04;cylZ(.035,e0-e1,ex,yb-.08,(e0+e1)/2,ST,6);cylZ(.12,.56,ex,yb-.1,m0,RU,12);if(t0>t1&&!T.xo)cylZ(.04,t0-t1,ex,yb-.08,(t0+t1)/2,ST,6);/* xo : sortie d'échappement déjà dans le modèle */
    box(W*.36,.2,.55,W*.16,yb-.1,-b+(big?1.2:.75),BK);g=UBG[T.id]=mergeCol(P)}
   const u=new THREE.Mesh(g,UBM||(UBM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:.35,envMap:ENV,envMapIntensity:.4})));this.tilt.add(u);this.defOwn(u)}
  step(dt){if(this.alive&&simT<(this.efT||0)&&!(this.shT>0))this.hp-=.45*dt;
@@ -2740,8 +2740,8 @@ class Car{
     geo.computeBoundingBox();const gb=geo.boundingBox;
     this.parts.push(Object.assign({m:grp,me,hg,box:[gb.min.x+hg[0],gb.min.y+hg[1],gb.min.z+hg[2],gb.max.x+hg[0],gb.max.y+hg[1],gb.max.z+hg[2]],g:{hood:1.25,trunk:1.25,door:1.3,fender:1.3}[part.lo.k],len:gb.max.z-gb.min.z,pt:tl,et:etest,off:()=>this.expose(B,etest,push,dk),hole:()=>this.expose(B,etest,[0,0,0],2)},part))}.bind(this);
    const ext=(pa,f)=>{let zb=f>0?-1e9:1e9,x=0,ys=0,yn=0;for(let i=0;i<pa.length;i+=3){if(f>0?pa[i+2]>zb:pa[i+2]<zb)zb=pa[i+2];x=Math.max(x,Math.abs(pa[i]));ys+=pa[i+1];yn++}let yt=-9;for(let i=0;i<pa.length;i+=3)if(Math.abs(pa[i+2]-zb)<.06)yt=Math.max(yt,pa[i+1]);return{zb,x,ym:ys/Math.max(1,yn),yt}};
-   if(V.hood&&V.hz){const z0=V.hz[0]+.08,z1=L/2-.16,yb=belt[1]-.12;
-    yield* panel((x,y,z,nx,ny)=>ny>.45&&z>z0&&z<z1&&Math.abs(x)<W*.39&&y>yb,pa=>{const e=ext(pa,-1);return[0,e.yt,e.zb]},{z:0,th:62,r:.5,lo:{th:30,k:'hood',b:.3,a:.2,f:8}},(x,y,z)=>y>yb&&z>z0-.02&&z<z1+.02&&Math.abs(x)<W*.38,[0,-.2,0],.95,z0,z1)}
+   if(V.hood&&V.hz){const z0=V.hz[0]+.08,z1=L/2-.16,yb=belt[1]-.12,hy=V.hy||[W*.39,W*.39];
+    yield* panel((x,y,z,nx,ny)=>ny>.45&&z>z0&&z<z1&&Math.abs(x)<hy[0]+(hy[1]-hy[0])*(z-z0)/(z1-z0)&&y>yb,pa=>{const e=ext(pa,-1);return[0,e.yt,e.zb]},{z:0,th:62,r:.5,lo:{th:30,k:'hood',b:.3,a:.2,f:8}},(x,y,z)=>y>yb&&z>z0-.02&&z<z1+.02&&Math.abs(x)<W*.38,[0,-.2,0],.95,z0,z1)}
    if(V.tz){const z0=-L/2+.16,z1=V.tz[0]-.06,yb=belt[0]-.12;
     yield* panel((x,y,z,nx,ny)=>ny>.45&&z>z0&&z<z1&&Math.abs(x)<W*.39&&y>yb,pa=>{const e=ext(pa,1);return[0,e.yt,e.zb]},{z:1,th:62,r:.4,lo:{th:30,k:'trunk',b:.36,a:.24,f:7}},(x,y,z)=>y>yb&&z<z1+.02&&z>z0-.02&&Math.abs(x)<W*.38,[0,-.18,0],.95,z0,z1)}
    const sm=V.seams.slice().sort((a,b)=>a-b),sw=V.side||[];let doors=[];

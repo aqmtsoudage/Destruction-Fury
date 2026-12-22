@@ -106,7 +106,7 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 	var t1 := -L * 0.5 + 0.04
 	cyl_z.call(0.035, e0 - e1, ex, yb - 0.08, (e0 + e1) * 0.5, ST, 6)
 	cyl_z.call(0.12, 0.56, ex, yb - 0.1, m0, RU, 12)
-	if t0 > t1:
+	if t0 > t1 and not t.get("xo", false):      # xo : sortie d'échappement déjà dans le modèle
 		cyl_z.call(0.04, t0 - t1, ex, yb - 0.08, (t0 + t1) * 0.5, ST, 6)
 	bx.call(W * 0.36, 0.2, 0.55, W * 0.16, yb - 0.1, -b + (1.2 if big else 0.75), BK)
 	return k.commit()

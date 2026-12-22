@@ -1005,3 +1005,22 @@ Claude Code · `claude/focused-ramanujan-0gaug6` · base `0a13b35` (suite de `00
 - **Écarts restants.** Pavillon 1 à 2 cm trop bas vu de profil, juste sur les autres photos. Coins du pare-chocs avant plus vifs que sur la voiture. Rétroviseur sur tige de l'aile gauche non modélisé. Jonc de porte peu marqué.
 - **Limites.** Pas de recouvrement sur plan coté : relevé fait sur photos. Godot non lancé : `.glb` et `vehicles_meta.gd` contrôlés en structure seulement. Chocs et FPS non testés.
 - **État Git.** Poussé sur la branche, pas de PR.
+
+## 22 décembre 2026 — Brute (x4) · Défauts de carrosserie et de vitre dans le moteur du jeu
+
+Claude Code · `claude/focused-ramanujan-0gaug6` · base `6da26f2` (suite de « Brute (x4) · Avant, arrière et pavillon refaits d'après six photos ») · web, Godot et générateur Blender
+
+- **Avant.** Le propriétaire a signalé sur le Cayenne des dents de scie de tôle, des phares rognés et un échappement en trop, et demandé de vérifier le Brute. Mêmes causes trouvées sur `x4` : le jeu découpe capot, portes et ailes dans la caisse, triangle par triangle, et les avance de 12 mm. Une limite de découpe qui traverse les facettes fait des dents ; un détail en relief plus faible que ces 12 mm disparaît.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `SPEC('x4')` : `hoodhw` (demi-largeur du capot découpé, suivant son arête), `z5x` (rangée de facettes à hauteur fixe : bas de porte net une fois ouverte), `benchk` (banquette plus étroite, visible dans le passage de roue en xHigh), fin de `topx` corrigée (toit sous le plancher : tôle repliée aux coins arrière en xHigh).
+  - `x4_x` : vitre de custode reculée de 2,7 cm (la tôle du montant la perçait) ; joint de capot, poignées et badges d'aile au-dessus des 12 mm ; roue de secours et cerclages de réflecteurs refermés (faces à l'envers, invisibles en jeu) ; retour de pare-chocs arrière et gouttière lissés.
+  - `lettering` : quadrilatères à l'envers retournés (jambe du « R » absente en jeu).
+  - `Hull` (`z5x`), `interior` (`benchk`), export (`hy`) : clés facultatives, sans effet sur les autres véhicules.
+- **Jeu.** Demi-largeur de capot `hy` lue dans les données du modèle, `W × 0,39` par défaut comme avant : `vScale` et découpe du capot dans [docs/index.html](docs/index.html), `_cut_panels` dans [car_damage.gd](scripts/vehicle/car_damage.gd), `METRIC` de [dfv_to_glb.py](tools/dfv_to_glb.py). Clé `xo` de `x4` (`TYPES`, [vehicle_types.gd](scripts/data/vehicle_types.gd)) : le tube d'échappement générique n'est plus ajouté à celui du modèle (`underbody`, [car_extras.gd](scripts/vehicle/car_extras.gd)).
+- **Données.** `docs/veh/{std,xq}/x4.dfv.gz`, `assets/vehicles/x4.glb`, `assets/vehicles/xq/x4.glb`, entrée `x4` de `vehicles_meta.gd`. Masse, moteur, transmission et points de vie inchangés.
+- **Triangles.** Standard 33 378 → 34 114, xHigh 219 522 → 216 940. 68 groupes.
+- **Essai annulé.** Chanfrein d'arche `ch` porté à 20 mm : sans effet sur l'arche, dents en bas de porte en xHigh.
+- **Tests.** Rendus sur fond neutre avec le code de rendu du jeu web, en Standard et xHigh : véhicule intact, capot et portes ouverts, capot et ailes retirés. `WHEELCLASH x4 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` OK. `node --check` OK. Chromium headless : 33 modèles chargés, `new Car('x4')` construit, aucune erreur de page. Export Standard de `jp`, `cy` et `bs` avant et après : métadonnées et tailles identiques, environ 1 000 octets variables, du même ordre que d'un export à l'autre.
+- **Écarts restants.** Porte arrière ouverte : petits éclats d'élargisseur au-dessus de l'arche (règle commune de `supCalc`, qui rattache les garnitures à l'ouvrant) et, en xHigh, bord haut finement dentelé. xHigh : points noirs en vue rasante, présents aussi sur `jp`.
+- **Limites.** Godot non lancé. Chocs et FPS non testés. Le Cayenne n'est pas corrigé.
+- **État Git.** Poussé sur la branche, pas de PR.
