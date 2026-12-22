@@ -414,6 +414,7 @@ func _build_ground() -> void:
 		# selon le niveau des matériaux (Low : normales renforcées et couleur seulement).
 		var lv := Quality.level()
 		mat.set_shader_parameter("rut_tex", marks.dep_tex)
+		mat.set_shader_parameter("rut_lo", marks.dlo_tex)
 		mat.set_shader_parameter("rut_steps", [0, 8, 12, 20][lv])
 		mat.set_shader_parameter("sh_steps", [0, 4, 6, 8][lv])
 		mat.set_shader_parameter("rut_gain", 1.8 if lv == 0 else 1.4)
