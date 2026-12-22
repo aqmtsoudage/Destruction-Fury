@@ -16,6 +16,7 @@ VUES={'av':(0,5,85,640,480,0,(0,0)),'ar':(180,5,85,640,480,0,(640,0)),
       'gav':(38,14,70,640,400,1,(0,480)),'pav':(38,14,70,640,400,0,(640,480)),
       'gar':(142,14,70,640,400,1,(0,880)),'par':(142,14,70,640,400,0,(640,880))}
 ORANGE=(1.,.1441,.0065)   # #ff6a13, orange de la charte et peinture de départ du jeu
+PROPRE={'d1':(.815,.838,.863)}   # couleur d'origine propre au véhicule (clé « col » de TYPES)
 GRIS=(.17,.175,.18)
 
 def fondu(im,n=60):
@@ -56,7 +57,7 @@ def rendre(vid,B):
     mt=.2
     for b in peint:b.inputs['Metallic'].default_value=mt
     for v,(az,el,ln,w,h,gris,_) in VUES.items():
-        for b in peint:b.inputs['Base Color'].default_value=(*(GRIS if gris else ORANGE),1);b.inputs['Metallic'].default_value=0. if gris else mt
+        for b in peint:b.inputs['Base Color'].default_value=(*(GRIS if gris else PROPRE.get(vid,ORANGE)),1);b.inputs['Metallic'].default_value=0. if gris else mt
         a,e=math.radians(az),math.radians(el);cam.data.type='PERSP';cam.data.lens=ln;cam.data.clip_end=400;cam.data.shift_x=cam.data.shift_y=0.
         sc.render.resolution_x=w;sc.render.resolution_y=h;f=ln/36
         dirv=Vector((math.cos(a)*math.cos(e),-math.sin(a)*math.cos(e),math.sin(e)));q=(-dirv).to_track_quat('-Z','Y');qi=q.inverted()
