@@ -37,7 +37,7 @@ const MAX_PNL := 12
 const FLUSH := ["rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "d1"]
 ## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
 ## en l'air (web : HOODF).
-const HOOD_FRONT := {"rm": 3.1, "e3": 2.92}
+const HOOD_FRONT := {"rm": 3.1, "e3": 2.92, "d1": 2.72}
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
 const L_LOOSE := 24.0

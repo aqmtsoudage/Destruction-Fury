@@ -2834,3 +2834,20 @@ Claude Code · `feat/classics-lancia-delta-evo1` · base `a7af358` (main fusionn
   - `test_dfv_packages.py` 36 + 36. `test_web_vehicle_packages.js` 4 cas OK.
 - **Limites.** FPS, mémoire, iPhone, Mac et Godot Mobile non mesurés ; son non écouté ; multijoueur non testé. En mode Classique, la déco de départ du mode (double bande noire) reste posée sur le blanc.
 - **Seconde fusion de `main` (`fe20dd5` : Paquebot).** Conflits dans `FLUSH` (web et Godot), `blend_cars.py` (bloc `sd` de `main`, bloc `d1` à la suite) et ce journal, les deux côtés gardés. Refait après la fusion : `d1` réexportée (std et xHigh) et `sd` (Standard), triangles et groupes inchangés, `WHEELCLASH` 0 ; paquets 36 + 36, 4 cas de chargement web ; web Low en Nawak et Fury ; import Godot, parties `d1` en Fury Low et Nawak xHigh, `sd` en Nawak Standard, `cockpit_fit.gd` sur `d1` et `sd`. Aucune erreur. Les six chocs n'ont pas été rejoués après cette seconde fusion.
+
+## 22 décembre 2026 — La Turinoise (d1) · Coins du bouclier, faces masquées sur le web, bande de capot
+
+Claude Code · `feat/classics-lancia-delta-evo1` · base `e70ed1f` · Web et Godot · [PR 125](https://github.com/aqmtsoudage/Destruction-Fury/pull/125) · suite de l'entrée précédente
+
+- **Avant.** Bas du bouclier trop étroit aux coins par rapport à la photo de face, maille et antibrouillards peu lisibles. Sur le web en Low et Standard, ouïes de capot et d'aile, avertisseurs et moitié gauche du filet rouge invisibles : faces tournées vers l'intérieur. En Low, capot parti, bande de tôle de 584 cm² en l'air (chocs avant, coin, gros, arrachement), même cause que sur `rm` et `e3`.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), `d1` seule.**
+  - `d1_shield` : retrait propre au flanc (`fl`, `low`), l'arête du coin reste vive jusqu'en bas ; clignotants élargis.
+  - `d1_front` : fond de calandre noir (`d1void`), maille plus claire, clignotants plus foncés, avertisseurs à bague noire, optique des antibrouillards en facettes (`d1foglens`).
+  - `d1_net` : option `fwd` pour le filet rouge. `d1_vents`, `d1_profile` et avertisseurs : faces tournées vers l'extérieur.
+- **[docs/index.html](docs/index.html) `HOODF`, [car_damage.gd](scripts/vehicle/car_damage.gd) `HOOD_FRONT`** : `d1` à 2,72 m. Plus de tôle peinte devant le capot dans les quatre chocs, mesuré sur le web en Low.
+- **Essai annulé.** Rétroviseurs rapprochés à 0,90 m de l'axe d'après la photo : recouvrement de face de 0,966 à 0,963. Cote du plan (0,94 m) rétablie.
+- **Paquets.** DFV, GLB, bloc `d1` de `vehicles_meta.gd` et fiches refaits. Standard 42 866 triangles, xHigh 253 290, 69 groupes (deux matières de plus), `WHEELCLASH` 0. Fiches rendues avant la correction du sens des faces, sans effet dans Blender. Recouvrement 0,978 / 0,966 / 0,961 / 0,985, mesuré avant cette même correction, qui ne déplace aucun sommet.
+- **Contrôles** (rendu logiciel, Stade).
+  - Modèle final : six chocs en Low et xHigh sur le web et sous Godot, 0 erreur ; parties web Low Nawak et Fury ; import Godot sans `SCRIPT ERROR`, parties Fury Low, Nawak Standard, Fury xHigh ; `cockpit_fit.gd`, `fury_kits.gd` 2 et 3 ; paquets 36 + 36, 4 cas de chargement web ; comparaison simple face et double face sur sept vues, web Low.
+  - Avant la correction du sens des faces : carte, départ et garage web en Standard, face en gros plan web en Low et xHigh.
+- **Limites.** Inchangées : FPS, mémoire, iPhone, Mac, Godot Mobile, son et multijoueur non vérifiés.

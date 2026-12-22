@@ -15506,9 +15506,10 @@ def d1_in(P,q):
         if (a[1]>q[1])!=(b[1]>q[1]) and q[0]<(b[0]-a[0])*(q[1]-a[1])/(b[1]-a[1])+a[0]:c=not c
     return c
 
-def d1_net(name,outline,holes,lines,seeds,f,mat,rh=(),ro=()):
+def d1_net(name,outline,holes,lines,seeds,f,mat,rh=(),ro=(),fwd=False):
     """Peau galbée d'un seul tenant : triangulation contrainte du contour, des trous, des plis (lines) et des points (seeds) dans le plan
-    (u, w), posée par f(u, w, retrait). rh et ro : retours des trous et du bord, liste de (décalage du contour, retrait)."""
+    (u, w), posée par f(u, w, retrait). rh et ro : retours des trous et du bord, liste de (décalage du contour, retrait).
+    fwd : aucune face ne regarde vers l'arrière (filet très fin, où le recalcul des normales se trompe)."""
     from mathutils.geometry import delaunay_2d_cdt
     V=[];E=[]
     def add(P,closed):
@@ -15530,6 +15531,8 @@ def d1_net(name,outline,holes,lines,seeds,f,mat,rh=(),ro=()):
     o=mesh_from(name,C,T,[mat],None,True);bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=1e-5);bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS')
     bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
     if sum(p.normal.x*p.calc_area() for p in bm.faces)<0:bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
+    bad=[p for p in bm.faces if fwd and p.normal.x<-.2]
+    if bad:bmesh.ops.reverse_faces(bm,faces=bad)
     bm.to_mesh(o.data);bm.free();o.data.update();return o
 
 def d1_arc(r,deep,n):
@@ -15553,18 +15556,22 @@ D1FA=dict(cadre=((.3935,.7480),(.3705,.5900)),
 
 def d1_shield(w,paint,dark):
     """bouclier avant à deux niveaux : bandeau et socle de plaque en saillie, bas du bouclier en retrait, ouvertures à retours arrondis"""
-    A=D1FA;sy,sz0,sz1=A['socle'];tot=w.tot;sb=float(w.inv(.118));e1=.0045
+    A=D1FA;sy,sz0,sz1=A['socle'];tot=w.tot;sb=float(w.inv(.150));e1=.0045
     lo=pchip([(.20,.105),(.262,.094),(.312,.070),(.360,.047),(.405,.026),(.420,.020),(.437,.0125),(.4425,.0105),(.60,.0105)])
+    fl=pchip([(.20,.082),(.262,.064),(.30,.052),(.36,.031),(.41,.011),(.437,.002),(.60,.002)])
     hi=pchip([(.20,.004),(.39,.004),(.42,.001),(.4425,0),(.552,0),(.566,.0022),(.576,.0075),(.583,.0165),(.587,.030),(.5885,.046)])
     def ledge(e):
         """bord du niveau en saillie, décalé de e : horizontal sur les côtés, il descend autour du socle de plaque"""
         B=tot+.02;b=e*.25;return rpoly([(-B,sz1-e),(-sy-e,sz1-e),(-sy-e,sz0-b),(sy+e,sz0-b),(sy+e,sz1-e),(B,sz1-e),(B,.70),(-B,.70)],[0,.014-e,.018+e,.018+e,.014-e,0,0,0],4*QM)
     mid=ledge(e1/2)
+    def low(s,z,off):
+        # la face recule d'un bloc, le flanc rentre moins : l'arête du coin reste vive et large, le bord d'arche ne bouge pas
+        x,y,h=w.pt(s,z,off,0.);k=abs(s);t=max(0.,min(1.,(k-.71)/max(.05,w.end(z)-.71)))
+        return (x-float(lo(z))*(1-t),y-math.copysign(float(fl(z))*(.2*float(sstep((k-.60)/.11))*(1-t)+t),s),h)
     def f(s,zp,off):
         z=zp
         if zp<.300:zb=w.zb(s);z=zb+(zp-.24)/.06*(.300-zb)
-        return w.pt(w.clip(s,z),z,off,float((hi if d1_in(mid,(s,zp)) else lo)(z)))
-    low=lambda s,z,off:w.pt(s,z,off,float(lo(z)))
+        s=w.clip(s,z);return w.pt(s,z,off,float(hi(z))) if d1_in(mid,(s,zp)) else low(s,z,off)
     # trous : le contour relevé est le bord sombre, l'arrondi du bord s'y ajoute
     g=.0035;gy,gz1,gz0,gzc=A['grille'];(cx1,cz1),(cx0,cz0)=A['centre'];(sx1,sz_1),(sx0,sz_0)=A['cote'];(f0,f1),(f2,f3),(fz1,fz0)=A['brouillard']
     h_c=rpoly([(-cx0,cz0),(cx0,cz0),(cx1,cz1),(-cx1,cz1)],[.012,.012,.008,.008],3*QM)
@@ -15595,7 +15602,7 @@ def d1_shield(w,paint,dark):
 def d1_front(m):
     paint,trim,dark,metal=m['PA'],m['TR'],m['DK'],m['CH'];A=D1FA
     w=D1Wrap(False);B=d1_shield(w,paint,dark);low,up,sb=B['lo'],B['hi'],B['sb'];L2=1.949
-    satin=M('d1mesh',(.043,.043,.046),.42,.51);amber=M('d1amber',(.80,.155,.006),0,.20,coat=.6);fog=M('d1fog',(.62,.40,.012),.10,.16,coat=.7)
+    satin=M('d1mesh',(.085,.085,.090),.35,.45);void=M('d1void',(.002,.002,.002),.0,.95,spec=.05);amber=M('d1amber',(.55,.110,.003),0,.22,coat=.6);fog=M('d1fog',(.78,.52,.012),.10,.16,coat=.7);lens=M('d1foglens',(.105,.080,.010),.20,.12,coat=.8)
     # grille basse : deux barres et cinq montants peints
     gy,gz1,gz0,gzc=A['grille']
     def bar(s0,s1,z0,z1,off,th,mat,n,fn,z0b=None):
@@ -15617,15 +15624,17 @@ def d1_front(m):
         P=[[up(sd*(s0(q)+(sb-s0(q))*t),q,.004-.0035*math.sin(math.pi*min(1.,max(0.,(q-.4668)/.0758)))**.5) for t in T] for q in z]
         d1_cells('bumper',P,[[up(sd*(s0(q)+(sb-s0(q))*t),q,.024) for t in T] for q in z],lambda i,j:True,amber)
         # avertisseur derrière l'ouverture latérale
-        hx=up(.508,.5148,.030)[0];ring_tube('bumper',hx,sd*.508,.5148,.0125,.0072,satin,1,12*QM,.007);lathe('bumper',[(0.,.005),(.006,.004),(.0125,.0)],metal if QM>1 else satin,(hx,sd*.508,.5148),'x',10*QM)
+        hx=up(.508,.5148,.030)[0];ring_tube('bumper',hx,sd*.508,.5148,.0190,.0060,trim,1,12*QM,.007);lathe('bumper',[(.0165,.0),(.008,.003),(0.,.004)],satin,(hx,sd*.508,.5148),'x',10*QM)
         # antibrouillard jaune rectangulaire dans son boîtier noir vissé
         H=B['h_f'][0 if sd<0 else 1];Lr=rpoly([(sd*.4865,.3255),(sd*.5715,.3255),(sd*.5730,.3945),(sd*.4865,.3945)],.008,2*QM)
         d1_net('bumper',d1_dens(d1_grow(H,.001),.05),[d1_grow(Lr,.0035)],[],[],lambda s,q,o:low(s,q,o+.0035),trim,d1_arc(.003,.014,QM))
         dome=lambda s,q,o:low(s,q,o+.0080-.0055*max(0.,1-((abs(s)-.5295)/.0425)**2)*max(0.,1-((q-.3600)/.0345)**2))
-        d1_net('bumper',d1_grow(Lr,.0012),[],[],[(sd*a,b) for a in (.504,.5295,.555) for b in (.341,.3600,.379)],dome,fog)
-        for a in (.506,.550):
-            for b in (.3345,.3510,.3680,.3850):
-                q=[dome(sd*(a+u),b+v,-.0003-k) for k in (0,.0016) for u,v in ((-.0115,-.0042),(.0115,-.0042),(.0115,.0042),(-.0115,.0042))]
+        d1_net('bumper',d1_grow(Lr,.0012),[],[],[(sd*a,b) for a in (.504,.5295,.555) for b in (.341,.3600,.379)],dome,lens)
+        edge=lambda e:d1_grow(Lr,e);d1_net('bumper',edge(-.0010),[edge(-.0030)],[],[],lambda s,q,o:dome(s,q,o-.0010),fog)
+        T3=((-.0345,-.0130),(-.0115,.0115),(.0130,.0345));T2=((-.0345,-.0110),(.0110,.0345))
+        for v0,v1,U in ((.0170,.0290,T3),(.0095,.0145,T2),(.0015,.0065,T2),(-.0065,-.0015,T2),(-.0145,-.0095,T2),(-.0290,-.0170,T3)):
+            for u0,u1 in U:
+                q=[dome(sd*(.5295+u),.3600+v,-.0003-k) for k in (0,.0016) for u,v in ((u0,v0),(u1,v0),(u1,v1),(u0,v1))]
                 solid('bumper',q,[(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],fog,False)
         for a,b in ((.4775,.4000),(.5950,.4000),(.4775,.3200),(.5865,.3200)):p=low(sd*a,b,.003);box('bumper',.004,.0065,.0065,p,dark,0)
     # masque noir des optiques, couché vers l'arrière et cintré en plan
@@ -15646,8 +15655,8 @@ def d1_front(m):
     d1_net('gframe',d1_dens(d1_grow(frame,-r),.10),[d1_dens(d1_grow(j,.0036),.10) for j in jours],[],[],chrome,metal,d1_arc(.0036,.018,na),d1_arc(r,.018,na))
     red=M('d1grille_red',(.50,.010,.008),.10,.34)
     for s,j in zip((1,-1),jours):
-        d1_net('bar',d1_grow(j,-.0042),[d1_grow(j,-.0080)],[],[],lambda y,z,o:F(y,z,o-.0065),red,d1_arc(.0014,.010,QM),d1_arc(.0014,.010,QM))
-        d1_net('bar',d1_grow(j,-.0010),[],[],[],lambda y,z,o:F(y,z,o+.0060),dark)
+        d1_net('bar',d1_grow(j,-.0042),[d1_grow(j,-.0080)],[],[],lambda y,z,o:F(y,z,o-.0065),red,d1_arc(.0014,.010,QM),d1_arc(.0014,.010,QM),True)
+        d1_net('bar',d1_grow(j,-.0010),[],[],[],lambda y,z,o:F(y,z,o+.0060),void)
     net=[(abs(y),z) for y,z in d1_grow(jour,-.0085)]
     def cut(a,axis):
         H=[p[1-axis]+(a-p[axis])/(q_[axis]-p[axis])*(q_[1-axis]-p[1-axis]) for p,q_ in zip(net,net[1:]+net[:1]) if min(p[axis],q_[axis])<=a<max(p[axis],q_[axis])];return (min(H),max(H)) if len(H)>1 else None
@@ -15664,7 +15673,7 @@ def d1_front(m):
                 if yb-ya<.002:continue
                 fr=[F(s*u,zz,-.0010) for u,zz in ((ya,z-.0011),(yb,z-.0011),(yb,z+.0011),(ya,z+.0011))];bk=[F(s*u,z+.0011,.0060) for u in (ya,yb)]
                 Q+=[fr[::s]];J_+=[[fr[3],fr[2],bk[1],bk[0]][::s]]
-    d1_quads('bar',Q,satin);d1_quads('bar',J_,dark)
+    d1_quads('bar',Q,satin);d1_quads('bar',J_,void)
     # écusson vierge : ni nom ni emblème
     navy=M('d1navy',(.012,.022,.060),.15,.22,coat=.6);half=[(0.,.6845),(.0095,.6880),(.0200,.6950),(.0275,.7070),(.0302,.7230),(.0296,.7385),(.0175,.7432),(0.,.7455)]
     E_=half+[(-y,z) for y,z in half[-2:0:-1]];E_=rpoly(E_,.004,QM);sh=lambda y,z,o:F(y,z,o-.0180+.0040*min(1.,(math.hypot(y,z-.716)/.032)**2))
@@ -15751,7 +15760,7 @@ def d1_profile(S,m):
         rows=[]
         for d,z in ((1.183,.690),(1.170,.672),(1.166,.630),(1.170,.590),(1.176,.566)):
             e=1.199+.35*max(0.,.63-z)*.4;ya,yb=rside(S,L2-d,z),rside(S,L2-e,z);rows.append([(L2-d,side*(ya+.003),z),(L2-e,side*(yb+.003),z)])
-        mesh_from('vent',[p for r in rows for p in r],[(2*i,2*i+1,2*i+3,2*i+2)[::side] for i in range(len(rows)-1)],[dark],smooth=False)
+        mesh_from('vent',[p for r in rows for p in r],[(2*i,2*i+1,2*i+3,2*i+2)[::-side] for i in range(len(rows)-1)],[dark],smooth=False)
         # gouttière noire au-dessus des portes
         rings=[]
         for D in (1.755,1.80,1.95,2.15,2.35,2.60,2.85,3.05,3.125,3.140):
@@ -15803,7 +15812,7 @@ def d1_vents(S,m):
                     if inner:v=math.copysign(max(abs(yy),inner(d)+(.008 if abs(yy)>min(abs(y0),abs(y1))+.002 else 0.)),yy)     # bord intérieur parallèle au pied du bossage
                     sk=skew*(abs(v)-min(abs(y0),abs(y1))) if y0*y1>0 else skew*abs(v);row.append((L2-(d+sk),v,rtop(S,L2-(d+sk),v)+off))
                 R.append(row)
-            mesh_from('vent',[p for r in R for p in r],[(2*i,2*i+1,2*i+3,2*i+2) for i in range(ny)],[mat],smooth=False)
+            mesh_from('vent',[p for r in R for p in r],[(2*i,2*i+2,2*i+3,2*i+1) for i in range(ny)],[mat],smooth=False)     # faces vers le haut
         patch(d0,d1,.0015,dark);p=(d1-d0)/n
         for i in range(n+1):
             c=d0+i*p;patch(c-p*.24,c+p*.24,.0035,paint)
