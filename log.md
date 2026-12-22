@@ -512,6 +512,32 @@ Dot · `ui/fonds-chargement` · base `050f853` · Web et Godot.
 - **Contrôles :** `node --check` sur les scripts Web, `git diff --check`. Chromium 131 SwiftShader en Low : ouverture, choix du Parking, entrée en partie jusqu’au compte à rebours, aucune erreur JavaScript. Captures Chromium 960×540 et 390×844, visuels de démarrage, Parking et City décodés et lisibles. Godot 4.8 headless : test ciblé du logo, des huit aperçus, du fond neutre et de la fin du fondu, réussi sans erreur de script.
 - **Reprise :** PR dédiée, sans fusion. Safari/iPhone physique, multijoueur et rendu sur les binaires Mac/Windows non testés ; la modification native apparaîtra dans le prochain export.
 
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · a73fcf6
+guides/s5.md introduit la fiche absente et sépare données constructeur, homologation et estimations. Lecture des branches et références, aucun changement runtime.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · 94a5131
+tools/blender/blend_cars.py ajoute GAME, RK, EXH, SPEC0 et s5_x pour la coque indépendante. guides/s5.md précise la monte et les corrections. Blender 4.3.2, vues grises q/rq et quatre orthos, zébrures, débruitage désactivé sur copie temporaire (OIDN absent). Recouvrement ouvert, aucune inscription Web/Godot.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · a056fed
+Suite coque. tools/blender/blend_cars.py, s5_x, rim_s5, wheel et SPEC0 ajoutent la peinture, les optiques, les groupes déformables et la jante atelier. Supports rattachés aux rétroviseurs. guides/s5.md décrit la conversion. Exports isolés Web/Godot, WHEELCLASH 0 deux fois, 12 pivots et indices contrôlés, 17 792 / 103 576 triangles. Essais de chocs en cours hors dépôt, Classics absent.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · 66ea55d
+Révision des faces demandée après le premier rendu. tools/blender/blend_cars.py, s5_bumper et s5_faces remplacent les blocs par des sections balayées et des optiques inclinées. SPEC0 et s5_x ajustent calandre, capot, moulures et lunette. Contrôle Blender gris des six vues, comparaison aux twinner 001 et 003, pas encore réexporté. Web initial expiré à 30 s, Godot en import.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · 15f8133
+Après 15f8133, demande de logos et portraits texturés. tools/blender/blend_cars.py, s5_badges, s5_faces, s5_materials, s5_studio_glass, s5_x, SPEC0 et EXH. Ajout des inscriptions, vernis, réflecteurs et mode studio, alignement des feux et sortie. guides/s5.md consigne les écarts. Validation DFV/GLB s5 à AO 28, 12 pivots, indices, WHEELCLASH nul sur 23 objets par qualité. Bancs hors dépôt en cours avec fiche provisoire.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · b7c29d7
+Suite b7c29d7. Le quatre-vues 19583 suggère un porte-à-faux avant de 618 mm. tools/blender/blend_cars.py GAME, s5_bumper, s5_x, SPEC0 avancent les deux essieux de 84 mm, raccordent les jupes et déplacent le montant B. guides/s5.md consigne relevés et limites. Nouveaux contrôles indépendants s5 Web/Godot, WHEELCLASH 0 et 12 pivots, 20 784 et 109 880 triangles, IoU ouverte. Essais sur version antérieure à renouveler.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · b6f213e
+
+- Reprise des validations de `s5` sans changement de la géométrie ni des paquets. Portrait avant HD conservé et portrait arrière HD terminé. Planche gris/blanc à cadrage identique, planche des quatre orthos et zébrures, puis ZIP des quatre paquets et des preuves assemblés hors dépôt. `guides/s5.md` consigne les 36 captures à 480 × 300 sur copie temporaire, neuf dans chaque combinaison Web/Godot Low/xHigh. Les six chocs Godot xHigh manquants ont été repris séparément. La catégorie, le raccordement des roues en jeu et le réglage dynamique restent à intégrer quand Classics sera disponible.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · ded1ced
+
+- Fin des mesures Godot et Web sur logiciel, témoin `ht` et véhicule `s5`. Huit voitures endommagées en Low, une en xHigh après interruption des premiers essais xHigh trop lents. Les quatre séries de comparaison terminent avec le code zéro. Protocole, cadences et limites consignés dans `guides/s5.md`. Planche et ZIP finalisés hors dépôt. Aucun changement de code ni de paquet à ce jalon. PR brouillon, aucun raccordement à la catégorie sur main.
+
 ## 21 décembre 2026 — Audit 4 · Ombres des véhicules (Web)
 
 Claude · `claude/beautiful-darwin-3kydvx` · base `f044bd3` · Web uniquement (Godot a déjà la même règle dans `car.gd _trim_shadows`). Travail en cours, non fusionné.
@@ -2540,3 +2566,42 @@ Claude Code · `claude/charming-rubin-53hq4w` · base `d4ca113` + `main` (`1adcb
   - Le conflit de fusion était dans `log.md` seul, entrées des deux côtés gardées. Le nouveau modèle porte toujours « RAM » (calandre, portières), marque réelle : non touché ici.
 - **Limites.** GPU réel, iPhone, High et xHigh non testés.
 - **Prochaine action.** `mu` dans Godot : pièce du compartiment moteur à 10,5 cm après un choc avant.
+
+## 22 décembre 2026 — La Frondeuse (s5) · Renault 5 Turbo 2 à la place de la Supercinq, intégrée aux deux jeux (Web et Godot)
+
+Claude Code · `feat/classics-supercinq-gt-turbo` · base `d1a1e19` (main), haut précédent de la branche `b05a796` · Web et Godot · [PR 120](https://github.com/aqmtsoudage/Destruction-Fury/pull/120)
+
+- **Demande du propriétaire.** Rendre `s5` jouable comme `g1` et `p9`, avec Blender 5.3 et la méthode de contrôle de `rv` et `rc` ; puis remplacer la Supercinq GT Turbo par la Renault 5 Turbo 2.
+- **Avant.** `s5` était une Supercinq présente seulement dans `blend_cars.py`, sans paquet ni fiche de jeu.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : bloc `T2-BLOCK-BEGIN` / `T2-BLOCK-END`, `SPEC0['s5']`, `GAME['s5']`, `RK`, `EXH`. Le code de la Supercinq est retiré (il reste dans `b05a796`).
+- **Données générées** : `docs/veh/{std,xq}/s5.dfv.gz` et leurs `index.json`, `assets/vehicles/s5.glb`, `assets/vehicles/xq/s5.glb`, bloc `s5` de `vehicles_meta.gd`, `docs/tex/rim_s5.jpg`, `docs/fiches/s5*.webp`, `assets/ui/fiches/s5*.res`.
+- **[docs/index.html](docs/index.html)** : `TYPES`, `VNAME`, `CATS`, `SIL`, `ENGP`, `FLUSH`.
+- **Godot** : `vehicle_types.gd` (`NAMES`, `REAL`), `shop.gd` (`STATS`, `CATS`), `sound.gd`, `silhouettes.gd`, `car_damage.gd` (`FLUSH`). **[tools/dfv_package.py](tools/dfv_package.py)** : `s5` dans la liste.
+- **Documents** : `guides/s5.md` réécrit (sources, cotes estimées, mesures), 34 véhicules dans `AGENTS.md` et `README.md`, `references-vehicules.md` signale que le cas Supercinq est l'ancienne `s5`.
+- **Fusion de `main` (`1adcb19`).** Conflits dans `docs/index.html` et `car_damage.gd` (`FLUSH` : listes de `main` et `s5` gardées), `car_cockpit.gd` (version de `main` reprise telle quelle, elle mesure aussi le verre déformable) et ce journal. `s5` réexporté avec le script fusionné : mêmes triangles, mêmes métadonnées, seul l'ordre des sommets du casque du pilote change ; paquets déjà testés conservés.
+- **Mesures.** Standard 23 320 triangles, xHigh 99 946, `WHEELCLASH` 0 dans les deux. Recouvrement du plan 0,977 / 0,964 / 0,955 / 0,980 (profil, face, arrière, dessus), **sous la cible de 0,985** ; causes dans `guides/s5.md`.
+- **Tests sur l'état fusionné** (rendu logiciel, Stade).
+  - Web, Chromium : menu, carte Classics, fiche, garage et achat d'un équipement par les boutons, partie Fury et vue cockpit en Low, partie Nawak et vue cockpit en Standard ; chocs `avant`, `arriere`, `cote`, `tonneau`, `roue` en Low et xHigh. Seul `std/s5.dfv.gz` demandé en Low et Standard, 0 erreur de page.
+  - Godot 4.7.2, Compatibility : import sans erreur ; menu, fiche, garage et fenêtre d'achat ; parties Nawak en Low, Fury en Standard et en xHigh avec vue cockpit, `scene_file_path` = `s5.glb` (Low, Standard) et `xq/s5.glb` ; chocs `avant`, `arriere`, `cote`, `gros` en xHigh. `cockpit_fit.gd` complet (34 modèles, High et xHigh) OK, `fury_kits.gd` `s5` en High et xHigh OK, `cockpit_match.gd` `s5` Nawak xHigh OK.
+  - `test_dfv_packages.py` 34 + 34. `test_web_vehicle_packages.js` 4 cas OK.
+- **Tests avant la fusion, non refaits** : web, partie Nawak en Low et Fury en xHigh (seul `xq/s5.dfv.gz` demandé) ; Godot, six chocs en Low.
+- **Conduite, témoins `g1` et `p9`.** Vitesse après 2,7 s pied au plancher : web Fury Low, `s5` 75 km/h, `g1` 62, `p9` 58 (témoins mesurés avant la fusion) ; Godot Nawak Low, `s5` 77, `g1` 61, `p9` 58. `g1` et `p9` rejoués sans erreur (Godot après la fusion ; web, `g1` après, `p9` avant pour la conduite et après pour le choc de côté).
+- **Limites.** iPhone, Mac, Godot Mobile et fluidité non mesurés ; qualité High non jouée en partie ; son non écouté ; multijoueur non testé. Godot affiche la jante commune, la jante d'origine n'est visible que sur le web.
+- **Suite.** Voir l'entrée suivante.
+
+## 22 décembre 2026 — La Frondeuse (s5) · Faux logos, puis fusion (Web et Godot)
+
+Claude Code · `feat/classics-supercinq-gt-turbo` · base `40a8e1e` (fusion de main `cb38d05`) · Web et Godot · suite de l'entrée précédente, [PR 120](https://github.com/aqmtsoudage/Destruction-Fury/pull/120)
+
+- **Demande du propriétaire.** Mettre de faux logos, puis PR et fusion.
+- **Avant.** Turbo 2 sans aucun logo ; sur le web, l'autocollant entre porte et roue arrière couvrait les ouïes.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `t2_logos` (nouvelle, appelée par `t2_x`) : emblème inventé au lance-pierre dans une bague sur la calandre, rattaché à la pièce `grille` ; lettrages « FRONDEUSE » et « TURBO » sur le hayon, « TURBO » sur les ailes arrière, posés sur la courbure de la tôle avec `fake_text`. Aucune marque réelle.
+- **[docs/index.html](docs/index.html)** : `NOSPF.s5=2`, plus d'autocollant entre la porte et la roue arrière. Sans objet sous Godot.
+- **Régénérés** : paquets `s5` std et xHigh, deux .glb, bloc `s5` de `vehicles_meta.gd`, fiches du menu. Triangles 23 320 → 24 810 en Standard, 99 946 → 102 276 en xHigh ; groupes 47 → 51 ; `WHEELCLASH` 0 dans les deux.
+- **Fusion de `main` (`cb38d05` : Skatepark, Balèze, Dépanneuse).** Conflits dans `FLUSH` (`rm` et `s5` gardés, web et Godot) et ce journal.
+- **Tests sur l'état final** (rendu logiciel, Stade).
+  - Web : menu, fiche, garage, achat et partie Nawak en Low, 0 erreur de page ; chocs `avant`, `arriere`, `cote`, `petit` en Low et xHigh : ouïes dégagées, aucune lettre en l'air.
+  - Godot 4.7.2 : import sans erreur ; chocs `avant`, `arriere`, `petit` en Low et xHigh, l'emblème part avec la calandre ; partie Nawak en Low ; `cockpit_fit.gd` sur `s5`, `g1`, `p9` et `fury_kits.gd` sur `s5` en High et xHigh OK.
+  - `test_dfv_packages.py` 34 + 34. `test_web_vehicle_packages.js` 4 cas OK.
+- **Limites.** Celles de l'entrée précédente. En Low, le lettrage du hayon n'est plus lisible à distance de jeu.
+- **Prochaine action.** Fusion de la PR 120 dans `main`, demandée par le propriétaire.
