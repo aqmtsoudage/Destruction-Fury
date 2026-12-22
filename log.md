@@ -1472,3 +1472,38 @@ Claude Code · `claude/fusee-911-passe5-1797885974` · base `7fd82fb` (main `a37
 - **Limites.** Godot absent : `FLUSH`, `xo`, `ub`, normales et cockpit **non vérifiés** dans Godot. FPS et mémoire sur appareil réel non mesurés. Le Cayenne n'est pas concerné par cette entrée.
 - **Fusion.** Autorisée par le propriétaire le 22 décembre 2026, une fois ce contrôle bon.
 - **Prochaine action.** Lancer `cockpit_fit.gd` et `cockpit_match.gd` et regarder `rc` sur une machine avec Godot.
+
+## 22 décembre 2026 — Capot · Le compartiment moteur reste dans la carrosserie, ouverture complète quand le capot part (web et Godot)
+
+Claude Code · `claude/capot-moteur-1797924320` · base `6c368c5` (main) · web et Godot, code commun à tous les véhicules à moteur sous capot · suite de « Dragon (gt) · contrôle en jeu » (défaut signalé, non traité)
+
+- **Demande du propriétaire.** Traiter le capot : quand il part seul, des plaques du compartiment moteur dépassent du bouclier avant.
+- **Avant (`6c368c5`).**
+  - Le compartiment (`engBayGeo` du web, `EngineBay.build` de Godot) était une boîte à parois droites, aussi large que l'arrière du capot, jusqu'au bord avant. Rien ne le limitait à la caisse : il sortait du nez là où elle se resserre, et le radiateur passait devant la calandre (`gt`, `sd`). 26 véhicules ont un moteur sous capot ; 24 montraient le moteur de face, 25 de trois quarts.
+  - Web seulement : dans `dropPanel`, la tôle sous le capot était abaissée de 20 cm avant d'être percée, or la zone à percer se teste sur sa hauteur. Capot arraché sans s'être ouvert avant : trou partiel, bord dentelé, radiateur au travers de la tôle.
+- **[docs/index.html](docs/index.html)** :
+  - `bayShell` (nouvelle) : relève une fois par modèle l'enveloppe de l'avant sur les surfaces fixes (tôles, garnitures, verres, feux, pièces rigides ; ni ouvrants, ni habitacle) en cases de 3 cm : demi-largeur à (y, z) et avancée de la façade à (x, y). Marge de 3 cm.
+  - `engBayGeo` : parois et plancher en anneaux tous les 15 cm à la largeur de la caisse, arrêtés où le nez se referme ; plancher relevé si le bas du bouclier le découvre ; radiateur derrière la façade, relevé ou rétréci au besoin ; batterie, tourelles et cloison ramenées à l'intérieur. Formes du moteur inchangées.
+  - `engBay` : devient un générateur (`yield*` dans `buildV`), pour rester découpé en tranches pendant le chargement.
+  - `dropPanel` : capot, tôle percée avant d'être abaissée.
+- **[scripts/vehicle/engine_bay.gd](scripts/vehicle/engine_bay.gd)** : classe `Shell` (même relevé), `_walls`, `_qd`, `floor_y` ; `build` reçoit l'enveloppe. Moteur arrière (autocar) : sans enveloppe, maillage identique avant et après (mêmes sommets, comparés par surface).
+- **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** : `_engine_shell` (nouvelle), `_setup_engine` reçoit les tôles et les pièces fixes. Le trou du capot y était déjà complet.
+- Aucun modèle, paquet ni réglage d'équilibre modifié.
+- **Mesure.** Moteur affiché en magenta, capot fermé, 640 × 400, pixels visibles. Total des 26 véhicules, web, Standard :
+
+  | Vue | Avant | Après | Véhicules touchés après |
+  |---|---|---|---|
+  | face | 48 581 | 688 | `x4` (640), `ht` (48) |
+  | trois quarts gauche | 87 916 | 425 | `x4`, `ht`, `jp` |
+  | dessus | 14 490 | 0 | aucun |
+  | au ras du sol | 85 653 | 1 442 | dessous du plancher (`cp`, `sp`, `mu`, `pk`, `jp`, `ht`) |
+  | profil | 173 560 | 3 887 | par les passages de roue |
+
+  Dragon : 6 923 → 0 de face, 8 590 → 0 de trois quarts. Restes : radiateur derrière l'entrée d'air ouverte du `x4`, fond sombre dans le jour autour des phares du `ht`, paroi vue au-dessus du pare-chocs du `jp`.
+- **Tests.**
+  - Web, Chromium, rendu logiciel : même mesure sur les 26 véhicules en Low, Standard, High et xHigh, 0 erreur de page. Dragon en Low : 26 et 56 pixels, au fond des prises d'air. Vrai jeu, capot arraché puis choc avant : `gt`, `cp`, `cy` en Standard, `gt`, `rv` en xHigh. `web_test.js` (`avant`, `coin`, `gros`, `arrach`) : `gt`, `cy`, `jp` en Low et xHigh, comparé à `main` en Low.
+  - Godot 4.7, OpenGL logiciel (llvmpipe), copie temporaire du projet : même mesure, 26 véhicules en Standard, 0 `SCRIPT ERROR`. Dragon : 6 948 → 0 de face, 8 557 → 0 de trois quarts. `gt`, `cy`, `jp` en Low et `gt`, `rv`, `jp` en xHigh : mêmes valeurs que le web à quelques pixels près. `damage_test.tscn` (`avant`, `coin`, `gros`, `arrach`, `vide`) : `gt`, `cy`, `jp` en Low et xHigh, `VIDE` 0 morceau partout, 0 erreur de script.
+  - `node --check` : OK. `test_dfv_packages.py` : 33 + 33. `test_web_vehicle_packages.js` : 4 cas OK.
+- **Coût.** Une fois par modèle, au chargement. Web : 3 à 17 ms en Standard, 10 à 47 ms en xHigh, découpés en tranches. Godot : 68 à 213 ms en Standard sur cette machine sans carte graphique, contre 505 à 1 334 ms pour le calcul des supports (`_sup_build`) fait au même moment. Appels de dessin inchangés (un par matériau).
+- **Limites.** Fluidité non mesurée sur une vraie carte graphique. Le cas `vide` de `web_test.js` plante, à l'identique sur `main` (pas de vue définie pour ce choc). En Low, Standard et High, les pneus traversent encore les parois du compartiment sur les modèles sans passage de roue intérieur, comme avant.
+- **Prochaine action.** Aucune.
