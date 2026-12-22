@@ -72,6 +72,7 @@ Vérification
 - Rendus q, s, rq comparés côte à côte avec les photos de face, de profil et de trois-quarts.
 - Gros plans des deux faces en Standard et en xHigh : trous, tôle qui traverse une vitre et plis n'apparaissent parfois que dans l'une des deux qualités.
 - CHECKW=1 pour contrôler les roues : WHEELCLASH doit être à 0.
+- Poids : triangles, matières et objets sous les limites de [guides/agents/vehicules.md](../../../guides/agents/vehicules.md) (« Poids d'un modèle ») dans les deux qualités ; donne les trois chiffres avant et après.
 - Chaîne complète : EXPORT=1 (puis XQ=1) blender -b -P blend_cars.py -- <ID>, pack_veh.py, tools/dfv_to_glb.py, puis capture dans le jeu.
 - Après l'export, compare les groupes du jeu (feux, pièces détachables, statique) avec ceux de la version précédente du véhicule : un objet renommé part dans `static`, ses feux ne s'allument plus et sa grille ou son diffuseur restent en place quand le pare-chocs s'arrache. export() reconnaît lamp, hl, tl et rlamp pour les feux, et la liste PARTS pour les pièces détachables ; pour un nouvel objet, ajoute lampx ou partmap dans le SPEC du véhicule. Relève aussi le nombre de triangles en std et en XQ, avant et après.
 - Liste les sources (plans cotés, les 3 à 4 photos avec ce que chacune a servi à relever, et cotes) dans le message de commit, ainsi que les écarts restants.
