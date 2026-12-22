@@ -2236,3 +2236,39 @@ Claude Code · `claude/vibrant-carson-9gq03c` · base `ddec43a` (`main`) · **we
   - Refait sur la version fusionnée, xHigh, profil iPhone : `x4`, `tr`, `sd`, `g1`, 7 à 13 ms de calcul au passage en vue, 0 shader, 0 texture.
   - Partie Fury avec dégâts et changements de vue (`x4`, xHigh), spectateur, lancement direct en vue intérieure (`tr`, `sd`, `g1`), intérieurs de `rc`, `x4`, `tr`, `g1` : sans erreur. `test_web_vehicle_packages.js` et `test_dfv_packages.py` : OK.
 - **Prochaine action.** Essai sur iPhone par le propriétaire.
+
+## 22 décembre 2026 — Éclaireur (tg) · Caisse, faces avant et arrière refaites sur plan coté, faux logos, contrôle en jeu des tôles et vitres
+
+Claude Code · `claude/adoring-ritchie-y28sp4` · base [ddec43a](https://github.com/aqmtsoudage/Destruction-Fury/commit/ddec43a) · suite du commit `0115471` (`tg`), même mécanisme que les entrées « Titan (mk) » et « Murmure (mu) et Sillage (my) » · Web et Godot
+
+- **Demande du propriétaire.** Reprendre la face arrière (les deux feux difformes) et la face avant (formes, emplacements, bosses), contrôler les profils et l'IoU, ajouter de faux logos, puis vérifier en jeu que tôles et vitres n'ont pas le défaut du Cayenne.
+- **Avant.** Caisse en bandes et pièces posées dessus : bosses au capot, aux ailes et au bouclier, feux arrière plissés au coin, aucun emblème. En jeu, capot, portes et ailes redécoupés 12 mm au-dessus de la caisse : dents au bas des vitres, haut des phares mangé, joints en pointillé.
+- **Sources.** Plan https://www.the-blueprints.com/vectordrawings/show/28177/skoda_kodiaq/ ; cotes de la fiche technique citée dans `0115471` ; photos Wikimedia Commons : « Škoda Kodiaq II IMG 8996 », « 9428 », « 9433 », « 9825 », « Škoda Kodiaq II Sindelfingen 2024 IMG 9188 », « Skoda Kodiaq 1.5 TSI iV Selection (II) – f 01032025 » et « h 01032025 », « Moscow, Škoda Kodiaq II, Aug 2025 01 ». Ni plan ni photo dans le dépôt.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, blocs de `tg` seulement :
+  - `EV_TG`, `TgSkin` (dérivée d'`EvSkin`), `TgRel`, `tg_face`, `tg_dos`, `tg_flanc`, `tg_capot`, `tg_toit` : la caisse est une seule surface lisse tirée de courbes réglées sur le plan ; nervures du capot, plis de flanc, galbe d'aile et creux du hayon sont du relief continu.
+  - `TG_C`, `TG_ARC`, `TG_AR`, `TG_BEC`, `tg_pts`, `hullfix_tg` : phares, antibrouillards, calandre, grille basse, ouïes, feux arrière, vitres et bas noirs découpés dans la tôle le long de leur contour. Ils remplacent `PLCC['tg']`, `cowl_tg` et l'ancien `tg_x`.
+  - `tg_x`, `tg_lames`, `tg_nid`, `tg_becquet` réécrits : optiques avant à quatre modules et guide de lumière, calandre à lames doubles, nid d'abeille, feux arrière en deux parties (hayon et aile) avec guides, bandeau, becquet et 3e stop, custode argentée, trappe à carburant, poignées, rétroviseurs, essuie-glaces, plaques, échappement caché sous le bouclier.
+  - `tg_embleme` : faux logo inventé (une montagne dans un cercle) sur le nez ; lettrages « ÉCLAIREUR » et « 4x4 » sur le hayon. Aucune marque réelle.
+- **[docs/index.html](docs/index.html)** et **[car_damage.gd](scripts/vehicle/car_damage.gd)** : `tg` ajouté à `FLUSH` (panneaux au ras de la caisse). Cotes, masse, moteur, transmission, points de vie et facteur 1,38 inchangés.
+- **Paquets `tg`** std et xHigh, deux .glb et bloc `tg` de `vehicles_meta.gd` régénérés. Triangles Standard 66 206 → 51 710, xHigh 346 499 → 113 072 ; groupes 53 → 55 (matériau du lettrage, détail d'optique). Paquet std 637 → 504 Ko, xq 2 365 → 1 052 Ko ; .glb std 3,2 → 2,1 Mo, xq 11,9 → 4,0 Mo. `WHEELCLASH` 0 dans les deux qualités.
+- **IoU des silhouettes** (ORTHO 400 px/m, même masque avant et après) :
+
+  | | profil | face | arrière | dessus |
+  |---|---|---|---|---|
+  | avant | .9840 | .9890 | .9827 | .9943 |
+  | après | .9867 | .9866 | .9807 | .9927 |
+
+- **Courbes intérieures** (IDMAP 800 px/m, Standard) : 34 courbes sur 34 à moins de 10 mm du plan en moyenne (32 sur 35 avant), médiane 1,7 mm (1,8 avant), 18 sous 2 mm, 26 sous 4 mm. Au-dessus de 4 mm : bas du pare-brise de face 8,2, bas noir arrière 5,5, contour des vitres 5,3, calandre 5,3, grille basse 5,1, barres de toit 4,8, antibrouillard 4,2, feu arrière vu de dos 4,2.
+- **Contrôle en jeu, web** (Chromium, OpenGL logiciel, Stade, Standard et xHigh) : avant, arrière, deux flancs, vitres, phare, feu, face, dos, dessus : bas des vitres nets, phares entiers, joints continus, pas de tube d'échappement, 0 erreur de page. Chocs avant, latéral et arrière : panneaux pliés et détachés, vitres brisées sans défaut d'affichage. Chocs et flancs vus avant l'éclaircissement du lettrage, seule retouche faite ensuite.
+- **Contrôle en jeu, Godot** (4.7, Compatibility, OpenGL logiciel, copie de travail aux textures réduites à 1 024 px) : avant, arrière, deux flancs, phare et feu en Standard et xHigh, sans défaut ni `SCRIPT ERROR` ; chocs avant et arrière sans défaut dans les deux qualités, choc latéral sans défaut en Standard.
+- **Autres tests.** `tools/test_dfv_packages.py` 33 + 33 validés, `tools/test_web_vehicle_packages.js` 4 cas OK. Aucun autre véhicule modifié (seuls les fichiers `tg` changent).
+- **Fiches du menu** refaites : `docs/fiches/tg{,_v}.webp` par `tools/blender/fiches.py`, `assets/ui/fiches/tg{,_v}.res` par `tools/gen_fiches.gd` ; planche regardée, menu non ouvert.
+- **Limites.**
+  - Arrière à .9807, sous le seuil .985 : la vue arrière du plan est à une autre échelle que la face (1 681 mm de haut contre 1 659, bas de bouclier 12 mm plus haut, rétroviseurs plus hauts). La caisse suit la cote officielle.
+  - Face, arrière et dessus perdent environ .002 par rapport à l'ancien modèle.
+  - Bas du pare-brise : la face et le dessus du plan ne le placent pas au même endroit ; le dessus est suivi (1,0 mm d'écart, contre 8,2 de face).
+  - Godot xHigh, trois gros chocs latéraux au même endroit : la portière enfoncée passe derrière les sièges, qui restent visibles au travers. Même résultat sur `mu`, `my`, `mk` et `ht` avec le même banc : défaut général des dégâts, antérieur, non corrigé ici.
+  - Dans Godot, `tg` garde la jante commune (seul `mk` a la sienne) : déjà le cas avant.
+  - FPS, mémoire, appareil réel, rendu Godot Mobile et qualité Low non vérifiés.
+- **Fusion de `main` (08b910e : fluidité web, nouveau logo, cockpit web) dans la branche.** Conflit dans `log.md` seulement (entrées des deux côtés gardées). Paquets 33 + 33 validés, 4 cas de chargement web OK, `tg` revu en jeu web en Standard et xHigh sans défaut ni erreur de page. Godot non relancé : `main` n'y change que le menu et le chargement.
+- **Prochaine action.** Aucune prévue.
