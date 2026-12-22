@@ -443,6 +443,38 @@ Codex · `fix/baie-cy` · base `1817b1e` après #113. Godot et Web, uniquement c
 - [Captures du jeu avant et après](guides/audit-corrections/cy-vitrage.jpg), témoins #113 repris. Bancs tools/damage_test, ids=cy, q=0 puis 3, oneframe=1, tonneau, avant, arriere, cote, coin, gros. 24 sorties sur 24, Godot 4.8 Compatibility llvmpipe et Chromium SwiftShader. Même masque et seuil que #113 après tonneau, pixels clairs Godot Low 18,8 → 0 %, xHigh 2,4 → 0 %, Web Low 5,5 → 0,5 %, xHigh 0,6 → 0,5 %. Indicateur sensible aux reflets. Les pièces éjectées et les livrées varient. Godot signale parfois quatre instances ObjectDB à la fermeture et la V-Sync indisponible.
 - Banc temporaire identique à #113, huit voitures ht/cy/jp très abîmées, Godot Low 480×300, cinq images de chauffe et vingt chronométrées. Témoins 2,43 et 2,64 i/s, ici 2,54 et 2,53 i/s. Résultats dans la dispersion observée, sans conclusion sur GPU physique, Mobile ou appareil réel.
 
+## ec · Références de La Tornade
+
+Fiche Ford dans FIA 5466, choix de cotes et limites dans REPRISE.md. Base sans catégorie Classics.
+
+## ec · Coque grise et aileron
+
+Contrôle des volumes et reprise des faces avec les pages 32 et 34. Standard gris 18 426 triangles, WHEELCLASH 0. Mesures du plan indisponibles.
+
+## ec · Bleu métallisé et paquets isolés
+
+Blender 4.3.2, 18 570 / 122 570 triangles, WHEELCLASH 0 y compris contrôle élargi. Chargement isolé Godot et Chromium réussi, détails et poids dans REPRISE.md. Pas de modification des catalogues.
+
+## ec · Optiques corrigées et planche finale
+
+Recentrage des antibrouillards, recadrage des optiques et reprise des baguettes. Standard 18 578 et xHigh 122 578 triangles. WHEELCLASH 0 sur 1 puis 28 objets par qualité. GLB et DFV revérifiés dans Godot et Chromium. Planches sous guides/vehicules. Pas de certification IoU ou courbes sans plan.
+
+## ec · Calandres, hayon, emblèmes fictifs et courbure de traverse
+
+Lecture des deux photos de la fiche de base. À caméra fixe, IoU photo arrière 0,8793 → 0,8950. Les IoU orthographiques restent sans référence. Paquets et planches à actualiser au jalon suivant.
+
+## ec · Paquets et planches après reprise des deux faces
+
+Rendus Blender et gros plans des emblèmes. Contrôles roue à zéro sur 58 objets dans chaque qualité. Godot et Chromium en isolation, 22 100 et 128 904 triangles. Gain IoU photo positif pour 81 décalages de ±4 px, aucune certification sur plan.
+
+## ec · Profil et relief des deux calandres
+
+Lamelles en L, épaules, baies, ailes, seuils et aileron repris. Sur le même masque manuel FIA, 91,17 → 95,09 % à caméra recalée, 89,50 → 90,77 % avec la caméra initiale. Voir REPRISE.md pour la sensibilité et les limites. Régénération des paquets et planches en cours.
+
+## ec · Correction du bouclier, contrôles élargis et planches finales
+
+Station basse ajoutée à 235 mm du nez, CHECKW étendu pour ec, 70 objets et zéro conflit dans les deux qualités. Godot et Chromium en isolation, 24 076 et 129 028 triangles. Comparatif de profil et de calandre dans guides/vehicules/ec-profil.jpg. IoU sur la photo recalée 95,09 %, sur la projection initiale 90,75 %.
+
 ## 19 décembre 2026 — Classics · première coque neutre p9
 
 Codex, feat/classics-205-gti-19 depuis a73fcf6. Suite au pilote décrit dans guides/classics.md, catégorie jouable absente de main (#117 ouverte). Aucun changement Web ou Godot. Dans tools/blender/blend_cars.py, nouvelle fiche SPEC0, GAME, RK et EXH pour Échappée belle. wheel appelle rim_p9 pour les huit ajours. p9_x habille la coque indépendante sans inscriptions. Les boîtiers projetés corrigent les phares occultés. Le bandeau arrière reste sur la coque pour séparer son pivot de la calandre (axe longitudinal de celle-ci passé de 0,023 à 1,779 m).
@@ -2963,3 +2995,72 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base [2420fa2](https://github
 - **Fusion de `main`** ([fe20dd5](https://github.com/aqmtsoudage/Destruction-Fury/commit/fe20dd5), Paquebot refait) : conflit dans ce journal seulement, les deux côtés gardés. `sd` revu avec `lots_web.js` en Standard, xHigh et High Fury : 27 états sans écart. `ht` relancé en Standard : deux états sur neuf avec 4 et 5 points isolés, comme avant. `test_dfv_packages.py` 35 + 35 validés, `test_web_vehicle_packages.js` OK. `sd` retiré de la liste des dépassements (108 k triangles en xHigh).
 - **Seconde fusion de `main`** ([99e8d3f](https://github.com/aqmtsoudage/Destruction-Fury/commit/99e8d3f), 37 véhicules) : conflit dans ce journal seulement, les deux côtés gardés. `ji`, `d1` et `a6` contrôlés avec `lots_web.js` en Standard, xHigh et High Fury : 81 états sans écart. Un match IA au Stade en Standard et `look_touch_web.js` rejoués sur le code fusionné : 0 erreur, 0 échec. Paquets 37 + 37 validés, `test_web_vehicle_packages.js` OK. Liste des dépassements mise à jour (`d1` 253 k en xHigh, `ji` 68 k et 179 k).
 - **Prochaine action.** Relever le compteur sur iPhone, au même endroit et à la même qualité, en début de match puis avec plusieurs épaves.
+
+## 22 décembre 2026 — La Tornade (ec) · Raccordement complet, jouable sur Web et Godot
+
+Claude Code · `feat/classics-escort-rs-cosworth` · base `ee6fcba` + `main` (`cb38d05`) · web et Godot · suite des entrées « ec · … » et de la PR 127
+
+- **Demande du propriétaire.** Reprendre la PR 127 sans remodeler, raccorder `ec` dans Classics (compacte sportive trois portes, quatre cylindres turbo, intégrale routière, cinq rapports, volant à gauche), contrôler l'aileron, les roues, le cockpit et les chocs. Aucun rendu studio.
+- **Avant.** Quatre paquets isolés, absents des index, des métadonnées et des menus : la voiture n'était pas jouable.
+- **Paquets.** Réexport du script fusionné sous Blender 5.3.1 : 24 076 et 129 028 triangles, 57 groupes, en-têtes identiques au sous-millimètre. Les paquets de la PR étaient donc bien ceux de la dernière révision. Trois défauts vus en jeu ont ensuite été corrigés, et `ec` seul réexporté.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), `ec_x`** : bras de rétroviseur nommés `mir` (rangés avec l'habitacle, ils manquaient hors xHigh et restaient en l'air après l'arrachement) ; joint du haut d'aile arrêté au pied du pare-brise (il traversait la vitre) ; embase de rétroviseur posée sur la tôle au lieu d'un prisme droit qui dépassait. Carrosserie, prises d'air, vitrages, profil et aileron inchangés.
+- **Résultat.** Standard 24 046 triangles, xHigh 128 998, 56 groupes (le groupe des bras a disparu), WHEELCLASH 0/0 sur 70 objets, contrôle étendu. Échelle ×1,38 appliquée une seule fois : 4,211 m → 5,811 m dans les deux clients.
+- **[docs/index.html](docs/index.html)** : `TYPES.ec`, `VNAME`, `CATS`, `SIL`, `FLUSH`, `ENGP`, `ENGL` ; `KITSP` et `buildV`, l'aileron de la boutique remplace celui d'origine sur `ec` (les deux se traversaient).
+- **Godot.** [vehicle_types.gd](scripts/data/vehicle_types.gd) (`NAMES`, `REAL`), [shop.gd](scripts/data/shop.gd) (`STATS`, `CATS`), [silhouettes.gd](scripts/ui/silhouettes.gd), [sound.gd](scripts/core/sound.gd) (`ENGP`), [car_damage.gd](scripts/vehicle/car_damage.gd) (`FLUSH`, nouvelle `remove_part`), [shop_kit.gd](scripts/vehicle/shop_kit.gd) (`OWN_WING`, même règle que `KITSP`).
+- **Vue cockpit Fury, Godot, tous les véhicules.** La grille de protection du pare-brise barrait la vue du pilote (à 28 cm de l'œil sur `ec`, 42 à 48 cm sur `g1`, `p9`, `wg`) ; le web la cache déjà (`ckBar`). [mode_kit.gd](scripts/vehicle/mode_kit.gd) (`_meshes`, `build_fury`) prépare le cadre sans grille, [car.gd](scripts/vehicle/car.gd) (`fury_frame`, `set_interior_visible`) l'échange en vue cockpit : aucun appel de dessin de plus, rien ne change vu de l'extérieur. Contrôle ajouté dans [fury_kits.gd](tools/regression/fury_kits.gd).
+- **Données.** `rim_ec.jpg` (jante cinq branches modelée, cuite par [jante.py](tools/blender/jante.py)), index, `DEFAULT_IDS`, `vehicles_meta.gd` (ajouts seulement). Fiche et vignette composées avec le modèle affiché par le jeu (Chromium, xHigh), pas avec `fiches.py`.
+- **Tests réellement effectués.**
+  - Web, parcours réel menu → arène → véhicule → fiche → garage → équipement → départ → conduite → cockpit, Low en Nawak et xHigh en Fury : 0 erreur, modèle réel, 8 voitures. En 2,5 s : 36,7 m et 95 km/h (Nawak), 33,7 m et 87 km/h (Fury).
+  - Godot, mêmes écrans en Nawak Low, conduite en Nawak Low (36,1 m, 95 km/h) et Fury xHigh (31,2 m, 82 km/h), quatre roues au sol, 0 erreur de script.
+  - Motricité, web, départ dans la boue pendant 2 s : `ec` 58 km/h ; la même voiture forcée en propulsion 54, en traction 44. `gt` 58, `mu` 47, `wg` 39, `g1` 39, `p9` 34.
+  - Six chocs de référence, web et Godot, Low et xHigh, sur les paquets définitifs : 24 captures regardées.
+  - Aileron (1 038 triangles, supports compris), web et Godot, Low et xHigh : reste en place et suit la tôle au petit choc arrière (4), part d'un seul bloc à 8, 13, 20 et en coin. Toit écrasé : reste en place sur le web et dans Godot Low, est tombé dans Godot xHigh. Choc latéral (3 × 20), Godot, 10 tirages : tombé 4 fois, par la règle commune du gros choc de côté (`_an_rip`), observée aussi sur `p9`.
+  - `cockpit_match.gd` (`ec`, Standard Nawak et xHigh Fury), `cockpit_fit.gd` (`ec g1 p9 wg`, High et xHigh), `fury_kits.gd` (34 modèles), `fury_match.gd` (Fury et Nawak), `crush_box.gd` (`ec`), `wheel_damage.gd` (Low et xHigh), `roof_crush.gd`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` : OK. Grille Fury retirée en cockpit et remise dehors : 34 modèles sur 34.
+- **Fiche.** `REPRISE.md` devient [guides/ec.md](guides/ec.md), comme pour `e3` et `s5`.
+- **Limites.** Recouvrements orthographiques non certifiés (aucun plan quatre vues coté). Aucune mesure sur appareil réel : Chromium SwiftShader et OpenGL logiciel seulement. Masse (1 275 kg), couple et rapports de boîte de série donnés de mémoire, sans nouvelle recherche. Le turbo n'a pas de son propre : il se traduit par le couple et la hauteur du moteur. Le menu affiche « 4x4 » pour toutes les intégrales, `ec` comprise.
+- **Seconde fusion de `main` (`2420fa2`, La Frondeuse, La Bavaroise, Rapace).** 14 fichiers en conflit, données des trois voitures gardées : Classics = `g1 s5 p9 e3 ec wg`, 36 véhicules. `vehicles_meta.gd` repris de `main` puis complété par `dfv_to_glb.py` pour `ec` seul (ajouts uniquement). Réexport de `ec` avec le script fusionné : mêmes comptes, en-têtes identiques, seul le groupe du casque change (permutation de sommets) ; paquets déjà testés conservés.
+  - Repassés après fusion, tous OK : `test_dfv_packages.py` et `test_web_vehicle_packages.js` (36 modèles), import Godot, `fury_kits.gd` (36 modèles), `cockpit_fit.gd` (`ec g1 s5 p9 e3 wg`), `cockpit_match.gd` (`ec`), `crush_box.gd` (`ec`, `ht`), `wheel_damage.gd` (xHigh), `fury_match.gd` (Fury et Nawak), parcours web complet de `ec` en Standard Classique (33,8 m et 87 km/h en 2,5 s, 0 erreur), départs sur sec et dans la boue des six Classics.
+  - Chocs avant, arrière, côté et gros, Low : web `ec s5 e3`, Godot `ec e3`, 20 captures regardées, 0 erreur.
+- **Troisième fusion de `main` (`fc7dfab`, Paquebot `sd`, Chamois `ji`).** Trois fichiers en conflit : `docs/index.html` (`FLUSH`, `KITSP`), `car_damage.gd` (`FLUSH`), `log.md`. Entrées des deux côtés gardées. Contrôles repassés avec l'entrée suivante.
+- **Prochaine action.** Recouvrement et contrôles restants, voir les deux entrées suivantes.
+
+## 22 décembre 2026 — La Tornade (ec) · Caisse et pièces recalées sur plan coté
+
+Claude Code · `feat/classics-escort-rs-cosworth` · base `3d507f6` · web et Godot · suite de l'entrée « La Tornade (ec) · Raccordement complet »
+
+- **Demande du propriétaire.** « Fais le vérification et les corrections », puis « surtout les recouvrement extérieur et pièce intérieur » ; pull request et fusion si tout est bon.
+- **Avant.** Recouvrements jamais mesurés, faute de plan. Sur le plan retrouvé, l'ancien modèle donne un IoU de 0,9191 de profil, 0,9512 de face, 0,9507 de dos et 0,9788 de dessus, sous le seuil de 0,985.
+- **Source.** Aperçu public du dessin 7506 de the-blueprints.com, « Ford Escort RS Cosworth 1992-1996 » (quatre vues), recalé sur 807 + 2 552 + 852 = 4 211 mm, 1 738 mm et 1 405 mm. Aperçu tramé, environ 5,7 mm par pixel : une lecture vaut ±2 à 3 mm. Fichier payant non acheté, filigrane laissé, ni plan ni photo dans le dépôt. Formes contrôlées sur six photos Wikimedia Commons.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), bloc `ec` seul.** Caisse refaite en surface continue (`EcSkin`, `ec_geo`, moteur `HtSkin` et `HtKit` de La Puce) ; vitrages, optiques, calandre, prises d'air, lame, ouïes de capot, feux, plaque, échappement, baguettes, rétroviseurs, aileron à deux plans avec support central, essuie-glaces, antenne et joints posés aux coordonnées du plan (`ec_x`). `EXH` : fumée à la sortie réelle, à gauche. Empattement, voies, roues, jante et réglages de conduite inchangés. Aucun autre véhicule touché.
+- **Silhouettes des quatre vues.** IoU 0,9894 de profil, 0,9925 de face, 0,9886 de dos, 0,9921 de dessus.
+- **Pièces intérieures.** 85 courbes mesurées : écart moyen 2,05 mm, 97,2 % des points sous 10 mm, 66 courbes à 3 mm ou moins, 84 à 6 mm ou moins. Plus gros écarts : arête du hayon sous l'aileron bas 8,9 mm, fin de la découpe d'échappement 6,0 mm.
+- **Exceptions.** La vue de dessus du plan ne dessine pas l'aileron haut, qui cache la lunette sur le modèle : lunette non mesurable de dessus, sa largeur suit la vue arrière et les photos (environ 6 cm de plus en bas que la vue de dessus). Antenne hors des silhouettes. Cinq lignes cachées ou ambiguës non mesurées.
+- **Paquets.** Standard 40 173 triangles, xHigh 104 990 (avant 24 046 et 128 998), 52 groupes, WHEELCLASH 0/0 en contrôle étendu. Silhouette de la carte et métadonnées refaites.
+- **Contrôles en jeu.** Non faits à ce commit : ils portent sur l'état fusionné avec `main`, voir l'entrée suivante.
+- **Quatrième fusion de `main` (`99e8d3f`, La Turinoise, La Fulgurante).** 14 fichiers en conflit, données des deux côtés gardées : Classics = `g1 s5 p9 a6 e3 ec d1 wg`, 38 véhicules. `vehicles_meta.gd` repris de `main` puis complété par `dfv_to_glb.py` pour `ec` seul (404 lignes ajoutées, aucune retirée). Libellé « Intégrale » (`drvn`, arrivé avec `d1`) appliqué à `ec` dans [docs/index.html](docs/index.html) et [vehicle_types.gd](scripts/data/vehicle_types.gd) : le menu n'affiche plus « 4x4 ».
+
+## 22 décembre 2026 — La Tornade (ec) · Contrôles en jeu, couleur des pièces partagées, achat, libellé
+
+Claude Code · `feat/classics-escort-rs-cosworth` · base `85fd4b9` · web et Godot · suite de l'entrée « La Tornade (ec) · Caisse et pièces recalées sur plan coté »
+
+- **Web, tous les véhicules : tôle de la mauvaise couleur.** Constaté sur la fiche grise de `ec` : le logement de plaque restait orange. `partSplit` gardait par modèle la découpe d'un pare-chocs ou d'un rétroviseur, couleur comprise : toute voiture suivante du même modèle prenait la teinte de la première. Mesuré sur les 38 modèles, deux voitures de couleurs différentes : `rc`, `ht`, `tw`, `rv` et `ec` fautifs.
+  - [docs/index.html](docs/index.html), `partSplit` : la découpe reste commune, chaque voiture reçoit sa copie avec sa propre couleur. Après correction, 0 modèle fautif sur les dix contrôlés (`rc ht tw rv ec e3 ml cy s5 d1`). Godot n'utilise pas ce cache.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), `ec_x`** : les quatre caches ronds de remorquage passent du pare-chocs aux joints de caisse. Ils restaient seuls en l'air à côté du pare-chocs tombé, la tôle n'en faisant pas partie. Géométrie inchangée, `ec` seul réexporté : 40 173 et 104 990 triangles, 52 groupes, WHEELCLASH 0/0.
+- **Fiche et vignette du menu** refaites avec le nouveau modèle ([docs/fiches/ec.webp](docs/fiches/ec.webp), `ec_v.webp`, `assets/ui/fiches/ec.res`, `ec_v.res`), depuis le modèle affiché par le jeu.
+- **Valeurs de série vérifiées** : masse 1 275 kg (poids DIN), couple 304 N·m, pont 3,62, rapports 3,61 / 2,08 / 1,36 / 1,00 / 0,83 ; sources dans [guides/ec.md](guides/ec.md). Aucune valeur changée.
+- **Tests réellement effectués**, sur l'état fusionné avec `99e8d3f`.
+  - Paquets : `test_dfv_packages.py` et `test_web_vehicle_packages.js`, 38 modèles, OK. Réexport de `ec` avec le script fusionné : mêmes sommets, ordre près.
+  - Web, parcours complet menu → fiche → garage → départ → conduite → cockpit : Low Nawak, Standard Nawak, xHigh Fury, 0 erreur ; en 2,5 s, 95, 95 et 89 km/h.
+  - Achat réel en boutique : web avec `ADMIN` à faux dans une copie hors dépôt (aileron, 5 000 → 4 700 points), Godot par les boutons du menu (aileron 5 000 → 4 700, crâne 5 000 → 4 780) ; objet possédé et monté, l'aileron acheté remplace celui du modèle.
+  - Godot, écrans de sélection, fiche, boutique et achat capturés après la fin du fondu de chargement ; conduite Low Nawak 95 km/h et xHigh Fury 82 km/h en 2,5 s, quatre roues au sol.
+  - Six chocs, web et Godot, Low et xHigh : 24 captures regardées, 0 erreur.
+  - Aileron (1 916 triangles, une pièce, supports compris) : suit la tôle à 4 et 8 ; web, tombe à 20 et toit écrasé ; Godot Low, tombe à 13, 20 et en coin, tient toit écrasé et choc latéral.
+  - Nuit, web, Low et xHigh : phares, antibrouillards et feux allumés, sortie d'échappement à gauche.
+  - Départ web, 2,5 s sur sec : `ec` 88 km/h, `d1` 82, `e3` 74, `a6` 71. Boue, 2 s : `ec` 58, `d1` 58, `a6` 45, `e3` 44 ; `ec` forcée en propulsion 54, en traction 44.
+  - `fury_kits` (38 modèles), `cockpit_fit` (huit Classics), `cockpit_match` (Standard Nawak et xHigh Fury), `crush_box` (`ec ht`), `wheel_damage` (xHigh), `fury_match` (Fury et Nawak) : OK. `roof_crush` terminé sans erreur (indépendant du modèle).
+  - Contrôle final sur les paquets définitifs : tests de paquets, `fury_kits`, `cockpit_fit`, `crush_box`, `cockpit_match` rejoués, OK ; web Low, chocs avant et arrière de `ec`, `rc` et `ht`, pièces tombées à la bonne couleur.
+  - Coût du rendu, web, Chromium en rendu logiciel (4 cœurs, 960 × 600), huit voitures du même modèle très abîmées, médiane de neuf images. Low : ancienne caisse 607 et 610 ms, nouvelle 1 026 et 1 206 ms, `ht` 1 125, `e3` 1 126. xHigh : 3 209 ms avant, 3 222 après, `ht` 2 912. Le Standard passe de 24 046 à 40 173 triangles : `ec` coûte plus qu'avant en Low et rejoint les autres modèles refaits.
+- **Constaté, non traité** : toit écrasé en xHigh dans Godot, le casque affleure la tôle sur `ec`, `ht`, `e3` et `d1` (comportement commun). Reflets en légères bandes diagonales sur les portes, communs à `ht` : normales recalculées sur des positions arrondies.
+- **Limites.** Aucune mesure sur appareil réel, rendu logiciel seulement. Pas de son de turbo propre. Exceptions du recouvrement : voir l'entrée précédente.
+- **Cinquième fusion de `main`** ([c024105](https://github.com/aqmtsoudage/Destruction-Fury/commit/c024105), voitures en lots sur le Web) : conflit dans ce journal seulement, les deux côtés gardés. `ec` sous les nouvelles limites : 40 173 et 104 990 triangles, 18 matières, 52 objets. `lots_web.js` : `ec` en Standard, xHigh et High Fury, `rc ht tw rv` en Standard, 63 états sans écart. Rejoués sur le code fusionné : couleur des pièces partagées (cinq modèles, 0 fautif), parcours complet Low Nawak (95 km/h) et xHigh Fury (88 km/h), 0 erreur. Le coût du rendu ci-dessus a été mesuré avant les lots.
+- **Prochaine action.** Aucune prévue. Fusion de la PR 127 dans `main` demandée par le propriétaire si tout est bon.

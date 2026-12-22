@@ -34,7 +34,7 @@ const MAX_DENTS := 24
 const MAX_PNL := 12
 ## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
 ## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
-const FLUSH := ["rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6"]
+const FLUSH := ["rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "ec"]
 ## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
 ## en l'air (web : HOODF).
 const HOOD_FRONT := {"rm": 3.1, "e3": 2.92, "d1": 2.72}
@@ -587,6 +587,14 @@ func add_part(node: Node3D, zone: int, th: float, r: float, off := Callable()) -
 	_fit_part(p)
 	_parts.append(p)
 	_sup_late(p)
+
+
+## Retire une pièce du modèle qu'un accessoire de boutique remplace (aileron de ec, voir ShopKit.OWN_WING).
+func remove_part(key: String) -> void:
+	for p: Dictionary in _parts.duplicate():
+		if p["key"] == key:
+			_parts.erase(p)
+			(p["m"] as Node3D).visible = false
 
 
 ## Boîte de la pièce au repos (repère du véhicule) et fragilité g : un choc n'atteint que les pièces
