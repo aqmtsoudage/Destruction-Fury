@@ -9298,6 +9298,10 @@ class RvKit:
                     F.append((a,b,K[b],K[a]))
             out.append(s._end(name,V,F,mat,bev))
         return out
+    @staticmethod
+    def vote(V,Z,F):
+        """sens d'un ruban jugé sur toutes ses faces de dessus (un premier segment court peut être replié)"""
+        return sum((Vector(V[f[2]])-Vector(V[f[0]])).cross(Vector(V[f[3]])-Vector(V[f[1]])).dot(Z[f[0]]) for f in F)
     def band(s,name,mat,P,w,v,pr=((-1,-.004),(-1,.003),(1,.003),(1,-.004)),dx=0.,pair=True,closed=False,st=.035,sides=None,bev=0.):
         """ruban le long d'une polyligne : profil pr = [(t,h)], t de -1 à 1 en travers de la largeur w (nombre ou liste par point), h = hauteur sur la caisse"""
         out=[];st*=s.q;P=[tuple(q) for q in P];n=len(P);wl=[w]*n
@@ -9317,9 +9321,7 @@ class RvKit:
                 j=(i+1)%m_
                 for k in range(K-1):F.append((i*K+k,j*K+k,j*K+k+1,i*K+k+1))
             if len(pr)>2 and not closed:F+=[tuple(range(K)),tuple((m_-1)*K+k for k in range(K-1,-1,-1))]
-            if len(pr)==2 or closed or len(pr)>2:
-                q,r,u=[Vector(V[i]) for i in F[(K-1)//2][:3]]
-                if (r-q).cross(u-q).dot(Z[F[(K-1)//2][0]])<0:F=[f[::-1] for f in F]
+            if s.vote(V,Z,F[(K-1)//2:(m_ if closed else m_-1)*(K-1):K-1])<0:F=[f[::-1] for f in F]
             o=mesh_from(name,V,F,[mat],None,True) if len(pr)==2 or len(pr)==4 else solid(name,V,F,mat)
             o.data.set_sharp_from_angle(angle=math.radians(32));out.append(o)
         return out
@@ -9334,8 +9336,7 @@ class RvKit:
             for (a,b),g in zip(Q,G):
                 for t,hh in pr:p,nn=s.hit(v,a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,sd,hh*g if hh>0 else hh,dx);V.append(tuple(p));Z.append(nn)
             F=[(i*K+k,(i+1)*K+k,(i+1)*K+k+1,i*K+k+1) for i in range(len(Q)-1) for k in range(K-1)]+[tuple(range(K)),tuple((len(Q)-1)*K+k for k in range(K-1,-1,-1))]
-            k0=(K-1)//2;q,r,u=[Vector(V[i]) for i in F[k0][:3]]
-            if (r-q).cross(u-q).dot(Z[F[k0][0]])<0:F=[f[::-1] for f in F]
+            if s.vote(V,Z,F[(K-1)//2:(len(Q)-1)*(K-1):K-1])<0:F=[f[::-1] for f in F]
             o=mesh_from(name,V,F,[mat],None,True);o.data.set_sharp_from_angle(angle=math.radians(32));O.append(o)
         return O
     def seam(s,P,v,w=.004,mat=None,p=.0014,st=.012,**k):return s.band('seam',mat or s.GK,P,w,v,((-1,p),(1,p)),st=st,**k)
@@ -9446,11 +9447,11 @@ def rv_rear(K,m):
         K.fill('bumpr',PB,sym(B25+F31b[::-1]),'r',pf(.002),.035,.03,dxs(-.012),pair=False)                                       # bandeau noir laqué, retour jusqu'à l'arche
         K.fill('bumpr',GRF,sym(F31+INR+R_([(.5554,.5877),(.5063,.6436)])+[(0,.6437)]),'r',pf(.0045),.03,.035,dxs(.002),pair=False,bev=.005);K.hem('bumpr',PB,'r',.366,.560,p=.0065);K.hem('bumpr',GRF,'r',.347,.366,p=.0085)               # cadre gris : traverse, montants, arches des sorties
         r1=lambda q:tuple(K.inv('r',K.hit('R',*q)[0]))
-        for o in K.strip('bumpr',GRY,[(r1(a),r1(b)) for a,b in zip(OP,OQ)],'r',((0,.004),(.12,.0015),(1,-.032),(1,-.060)),dxs(.002)):
+        for o in K.strip('bumpr',GRY,[(r1(a),r1(b)) for a,b in zip(OP,OQ)],'r',((-.14,.002),(.12,.0015),(1,-.032),(1,-.060)),dxs(.002)):
             for w in o.data.vertices:w.co.z=max(w.co.z,.361)                                   # chanfrein des bouches
         K.fill('bumpr',GRY,sym([(0,.5819)]+R_([(.5622,.5818),(.5809,.5475),(.5934,.5156),(.5959,.4698),(.599,.4158),(.6,.3951)])+[(0,.3953)]),'r',.002,.04,.03,dxs(-.010),pair=False,bev=.003)   # panneau du diffuseur
         K.band('bumpr',GRF,sym([(0,.5853)]+R_([(.5554,.5853)]))[1:],.012,'r',((-1,-.03),(-1,.004),(1,.004),(1,-.03)),dxs(.0),pair=False,st=.06)                       # tablette sous le nid d'abeille
-        K.fill('grille',GB,sym([(0,.6476)]+R_([(.5092,.6476),(.5495,.5916)])+[(0,.5917)]),'r',.002,.06,0,dxs(-.030),pair=False)            # fond du nid d'abeille
+        K.fill('grille',GB,sym([(0,.6476)]+R_([(.5092,.6476),(.5495,.5800)])+[(0,.5800)]),'r',.002,.06,0,dxs(-.030),pair=False)            # fond du nid d'abeille
         cw,ch,E=.0451,.0231,{}
         for i in range(-17,18):
             for j in range(-1,5):
