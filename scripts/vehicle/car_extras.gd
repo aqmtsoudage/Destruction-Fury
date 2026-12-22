@@ -20,7 +20,7 @@ static var _glow_mats := {}
 const DOME := ["ambu", "fire"]
 const GRILLE := ["police", "gend", "ambu", "fire"]
 ## Modèles dont l'arrière du châssis est modelé : longerons communs arrêtés à l'essieu (web : OWNTAIL).
-const OWN_TAIL := ["rd", "jp"]
+const OWN_TAIL := ["rd", "jp", "pk"]
 
 
 # ================================================================ dessous de caisse
