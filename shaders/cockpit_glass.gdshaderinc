@@ -2,7 +2,7 @@
 // voiture (car_damage.gd le déforme), rentré de 3 mm vers l'habitacle.
 // Les vitres du modèle ne se voient pas de dedans (cull_back) : cette face donne le verre vu du pilote.
 // - fissures au même endroit que dehors (mêmes cellules de Voronoï que car_glass.gdshaderinc, même
-//   choix de vitre par win et brk), éclat laiteux autour, trous (vitre éclatée) ;
+//   état par vitre : pn et UV2, voir car_glass.gd), éclat laiteux autour, trous (vitre éclatée) ;
 // - voile de poussière et de boue (dirt), reflets rasants ;
 // - pluie (rain) : gouttes de ck_drops.png qui apparaissent avec l'averse et ruissellent avec la
 //   vitesse (flow) ; en High et plus (GLASS_HQ), elles réfractent l'image derrière la vitre.
@@ -11,7 +11,7 @@
 #include "res://shaders/cockpit_window.gdshaderinc"
 varying vec3 ck_pos;
 
-uniform vec4 brk = vec4(0.0);
+uniform vec4 pn[24];
 uniform vec3 win = vec3(0.6, -99.0, 0.0);
 uniform float dirt = 0.0;
 uniform mat4 loc = mat4(1.0);   // repère du maillage -> repère de la voiture
@@ -24,6 +24,7 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 #endif
 
 varying vec3 lpos;
+varying float v_b;
 
 float hs3(vec3 p) {
 	return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
@@ -61,6 +62,8 @@ float vor_e(vec2 p) {
 
 void vertex() {
 	lpos = VERTEX;
+	int k = int(UV2.x + 0.5);
+	v_b = k % 4 == 3 ? 0.0 : pn[k / 4].z;
 	// Rentrée de 3 mm vers l'habitacle, quel que soit le sens des normales du modèle.
 	vec3 cp = (loc * vec4(VERTEX, 1.0)).xyz;
 	ck_pos = cp;
@@ -75,18 +78,15 @@ void fragment() {
 	if (dot(NORMAL, VIEW) < 0.0) {
 		NORMAL = -NORMAL;
 	}
-	float b;
+	float b = v_b;
 	vec2 p;
 	bool front = false;
 	if (lpos.z > win.x - 0.02) {
-		b = brk.x;
 		p = lpos.xy;
 		front = true;
 	} else if (win.z > 0.5 && lpos.z < win.y + 0.02) {
-		b = brk.y;
 		p = lpos.xy;
 	} else {
-		b = lpos.x > 0.0 ? brk.z : brk.w;
 		p = lpos.zy;
 	}
 	float cr = 0.0;
