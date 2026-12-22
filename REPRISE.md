@@ -1,5 +1,66 @@
-# La Turinoise · d1 · PR brouillon #125
+# e3 · feat/classics-bmw-m3-e30
 
-Dernier modèle et quatre paquets vérifiés au commit 7031a41b1b79fc3bf429e6126046af99472ed50b sur feat/classics-lancia-delta-evo1, base f044bd3. Les planches de studio et de recouvrement, le ZIP de contrôles et les quatre paquets ont été vérifiés. Voir guides/d1.md et log.md pour les limites, le contrôle des quatre portières, des montants et de la calandre et la reproduction des exports.
+## État livré · Jouable sur Web et Godot
 
-Dès validation de Classics, récupérer origin/main et relever la clé de catégorie dans docs/index.html et scripts/data/vehicle_types.gd. Raccorder d1 en AWD routier, intégrer les index et DATA.d1, puis tester sélection, chocs et performances en Low et xHigh sur les deux moteurs. Conserver la PR en brouillon.
+22 décembre 2026. Modèle refait sous Blender 5.3.1 et raccordé aux deux jeux. Standard 52 459 triangles, xHigh 155 999, 54 groupes, WHEELCLASH 0. Mesures et limites dans guides/e3.md, essais dans log.md. Fusion de la PR 122 demandée par le propriétaire le 22 décembre 2026. Les états ci-dessous décrivent l'ancienne géométrie et ne sont gardés que pour l'historique.
+
+## État livré · Quatre montants
+
+Source 396dfee, reprise des montants A et C des deux côtés. Planche de gros plans relue et archive contrôlée. Les quatre scores de silhouette restent stables. Géométrie et pivots des 27 groupes d’optique et de pièces détachables identiques à 081dc17. Voir plus bas pour le parcours de raccordement.
+
+- La-Bavaroise-quatre-montants.jpg, SHA-256 efb92591f20371409d64f3945c0e13a485a3000070088cf234dddc3e4cbe0a01.
+- Controles-e3-montants.zip, SHA-256 567dce663d859ed0845b080b3f33e3c10694c02cc72a5768d95052c87b451356. Rendus avant/après, relevés, vérification hors baies et quatre paquets isolés.
+
+## État livré · Recouvrement et baies recalées
+
+Source 73a2235b326cbe91219d238cddf3373d0c47251d, PR brouillon #122. Les données de la passe précédente sont conservées ci-dessous. Profil 97,30 %, dessus 98,13 %, face 92,75 %, dos 93,72 %. Contrôle des douze courbes et des centres des optiques. Voir guides/e3.md pour la méthode et les écarts du plan.
+
+- Recouvrement-e3.jpg, SHA-256 b6e2dffc30d64585698ec8420db87cf73808882a9731e6701607d511a38eb415.
+- La-Bavaroise-faces-recalees.jpg, SHA-256 5eeb576af87b4bf3c7bd2c924e7c3baf709e3304f0e620dd58850e9c3380e669.
+- Controles-e3-recouverture.zip, SHA-256 753c75b06f8a7bb051dd5d8398e1e42ae559bfe1665bc472492e59064517a0d2. Contient les rendus, les masques, la table des écarts, les scripts de mesure et les quatre paquets isolés. JPG relus et intégrité ZIP contrôlée.
+
+## État livré · Faces révisées
+
+Source du modèle et des rendus 3708af941d3053f4d849aea6d45f62b5f0322502. PR #122 en brouillon. Reprise des faces selon les deux photos du propriétaire. Nez et coins cintrés, boucliers à profil continu, feux arrière enveloppants et traverse d’aileron affinée. Rouge et calage de la première version conservés.
+
+- La-Bavaroise-e3-v2.jpg, 1440 × 3490, SHA-256 9c4ee4c7ff73819dee8879690c5f571b06df58cb266d94b38a8f84eeeba67f2b. Portraits avant et arrière disponibles séparément en 1320 × 828.
+- Comparatif-geometrie-e3.jpg, SHA-256 60a2827e77e14dd26da0895379e8c90d07024c95f3fc35db691701cd1f564d60. Première géométrie et géométrie révisée sous même éclairage et même caméra.
+- Controles-e3-v2.zip, SHA-256 7701ad5ff34132ab0bd488e6d138a821d2060a7329d53c342e6794b05c6240a0. Originaux Cycles, commandes de reproduction, contrôles et quatre paquets. ZIP testé et planche relue à 390 px de large.
+
+Standard 27 932 triangles, xHigh 136 000. WHEELCLASH 0 dans les deux qualités et 50 groupes chargés en isolation par Chromium et Godot. Vitrage mince, jantes, relief des lentilles et vernis de studio distincts des matériaux exportés. Rouge 138 estimé, recouvrement non certifié. La prochaine étape reste le raccordement à la catégorie après validation du socle Classics, puis les essais en jeu.
+
+## État livré · Première planche
+
+Source 744de821b8f4254929bd6baa9512b3eda07fe6d2 sur main a73fcf6. PR #122 en brouillon. La Bavaroise, M3 E30 2,3 Europe 1988, rouge uni estimé. Fichiers remis dans le chat, hors Git comme les références.
+
+- La-Bavaroise-e3.jpg, 1440 × 3490, SHA-256 0178d712c66c73ca0ded886b479707b52b9fea59d5336f68925b0fd8488b1824
+- Controles-e3.zip, SHA-256 c902c139ab24fc72cc1d040fdb264becb792a795011d4c98e8700d639c538476. Contient les quatre paquets, rapports, originaux du studio, gros plans, quatre orthos, relevés partiels et deux comparaisons photo. Recouvrement non certifié. Écarts aux baies, boucliers et supports d’aileron. Les jantes treillis et l’éclairage restent au studio.
+- Chromium 156, loadVehicle isolé en Standard et xHigh, 49 groupes et longueur après échelle 5,9961 m. Godot 4.7.2, import puis instanciation et lecture GLTFDocument différée réussis, 49 maillages par qualité. Plantage du premier essai direct dans _init, non reproduit en lecture différée dans le projet isolé.
+
+**Prochaine action** après validation du socle Golf, appliquer guides/e3.md à la catégorie classic existante dans les deux jeux, puis tester sélection, propulsion, dégâts et performances Low/xHigh. Aucun de ces essais en jeu réalisé. Ne pas remplacer les index partagés par les index individuels.
+
+## Historique
+
+Départ a73fcf6. Voir guides/e3.md pour les mesures. Les PR 117, 119 et 120 ne livrent pas leurs planches dans les diffs ni les commentaires. Format repris de #121. Socle classic absent de main. Étape suivante réalisée, construire la coque et contrôler en gris.
+
+4c729f4 → coque grise dans tools/blender/blend_cars.py. Blender 4.3.2, contrôles gF/gB/gS/gT/gq/gr/gl, premier Standard 23 992 triangles et WHEELCLASH e3 0 (coque). Bas de caisse recentré. Étape suivante réalisée, reprendre le joint de custode, les baguettes et les optiques avant les paquets.
+
+5dc2766 → teinte, treillis studio, finitions et exports isolés. guides/e3.md contient la recette. Standard 25 440 triangles, xHigh 137 528. WHEELCLASH e3 0 pour les deux, y compris au contrôle complémentaire de 191 objets. Comparaison numérique positions, indices et pivots DFV/GLB ×1,38 réussie. Godot 4.7.2 charge deux fois 49 maillages par import de projet isolé. Étape suivante réalisée, terminer les planches et archiver les paquets hors catalogue.
+
+## Reprise des faces à partir de 13aa36d
+
+Les références fournies dans le chat montrent la voiture en vue axiale. La branche remodèle les coins des boucliers et de la calandre, les phares et feux, le nez et l’aileron en préservant les cotes et le train roulant. Export indépendant validé, Standard 28 052 triangles, xHigh 136 240. WHEELCLASH 0 dans les deux qualités. Le tableau de l’état livré ci-dessus correspond à la première planche. La nouvelle planche et le ZIP seront joints au jalon de rendu.
+
+0cb9e46 → joncs noirs relevés et raccordés au profil des boucliers. Exports vérifiés sous Chromium et Godot, 50 groupes. Recette et poids révisés dans guides/e3.md. Le studio calcule les deux portraits axiaux et leurs contrôles gris.
+
+e0ce0e8 → les ailettes de calandre restent dans leur cadre après la relecture du portrait avant. Valeurs finales Standard 27 932 et xHigh 136 000 triangles. WHEELCLASH 0, isolement des paquets et import des 50 groupes dans les deux moteurs revérifiés.
+
+## Reprise du recouvrement à partir de 54d44ce
+
+Profil et dessus à 97,30 % et 98,13 %. Face 92,75 %, dos 93,72 %. Références axiales incompatibles avec un IoU simultané de 97 % pour l’enveloppe unique du modèle. La méthode et la borne figurent dans guides/e3.md. Douze courbes contrôlées à 800 px/m, dont pare-brise, montants A/C, calandre et lunette. Les contours source restent peu définis.
+
+Paquets indépendants vérifiés après la reprise. WHEELCLASH 0 pour les deux qualités et 159 objets contrôlés. Standard 27 920 triangles, xHigh 141 480. Les 50 groupes sont chargés sous Chromium et Godot en isolation. Étape suivante après validation du socle Classics, raccorder e3 aux deux jeux et tester en partie.
+
+## Reprise des quatre montants à partir de 081dc17
+
+Montants A et C gauche et droit recadrés dans la géométrie e3 et joints des baies raccordés. Optiques et pièces détachables identiques en Standard et xHigh, positions et pivots vérifiés. WHEELCLASH 0 dans les deux qualités, 155 objets contrôlés. Les quatre paquets isolés passent les vérifications numériques et les chargements Chromium et Godot. Profil 97,31 % et dessus 98,13 %. L’étape suivante reste le raccordement à Classics après validation du socle.
