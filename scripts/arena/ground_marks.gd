@@ -23,6 +23,7 @@ const STAMP_DT := 1.0 / 30.0  # cadence des traces (stampAcc du jeu web)
 const MIP_DT := 0.2           # envoi des traces aux niveaux de détail (gUp du jeu web)
 const FLAT_DT := 0.4          # touffes couchées (tuftUpd du jeu web)
 const DQ := 12                # Dôme : pixels par mètre de la carte de profondeur
+const LQ := 16                # Dôme : pixels de dep par case de la carte grossière dlo
 const DOME_TRACK := 0.78      # demi-voie des lignes de course du départ (m)
 ## Lignes de course du départ : ellipse (cx, cz, a, b), profondeur de base (mm), ondes et phase.
 const DOME_LINES := [
@@ -59,6 +60,14 @@ var dep_tex: ImageTexture
 var _dep0 := PackedByteArray()
 var _dep_img: Image
 var _dep_dirty := false
+## Dôme : carte grossière (une case = LQ pixels de dep, 255 là où une ornière existe ou passe dans une case
+## voisine). Le shader du sol la lit d'abord et saute toutes ses lectures de profondeur sur le sable intact.
+var lw := 0
+var lh := 0
+var dlo := PackedByteArray()
+var dlo_tex: ImageTexture
+var _dlo0 := PackedByteArray()
+var _dlo_img: Image
 var _dt := 0.0
 
 var _mat: ShaderMaterial
@@ -114,8 +123,16 @@ func setup(p_arena: Arena) -> void:
 		dw = cw * DQ
 		dh = ch * DQ
 		dep.resize(dw * dh)
+		@warning_ignore("integer_division")
+		lw = dw / LQ
+		@warning_ignore("integer_division")
+		lh = dh / LQ
+		dlo.resize(lw * lh)
 		_dome_lines()
 		_dep0 = dep.duplicate()
+		_dlo0 = dlo.duplicate()
+		_dlo_img = Image.create_from_data(lw, lh, false, Image.FORMAT_R8, dlo)
+		dlo_tex = ImageTexture.create_from_image(_dlo_img)
 		_dep_img = Image.create_from_data(dw, dh, false, Image.FORMAT_R8, dep)
 		dep_tex = ImageTexture.create_from_image(_dep_img)
 	var f: String = Arena.FILES[arena.kind]
@@ -162,6 +179,7 @@ func clear() -> void:
 	rut.fill(0.0)
 	if dome:
 		dep = _dep0.duplicate()
+		dlo = _dlo0.duplicate()
 		_dep_dirty = true
 		_dt = MIP_DT
 	flat_img.fill(Color.BLACK)
@@ -244,6 +262,8 @@ func _process(dt: float) -> void:
 			_dep_dirty = false
 			_dep_img.set_data(dw, dh, false, Image.FORMAT_R8, dep)
 			dep_tex.update(_dep_img)
+			_dlo_img.set_data(lw, lh, false, Image.FORMAT_R8, dlo)
+			dlo_tex.update(_dlo_img)
 	_ft += dt
 	if _ft >= FLAT_DT:
 		_ft = 0.0
@@ -418,6 +438,12 @@ func _dig(x0: float, z0: float, x1: float, z1: float, dc: float, hw: float, sl: 
 			var v := floori(minf(dc, dc - (sqrt(ex * ex + ez * ez) - hw) * k) + 0.5)
 			if v > dep[row + i]:
 				dep[row + i] = v
+	# Carte grossière : les cases du tampon et leurs voisines.
+	@warning_ignore("integer_division")
+	for j in range(maxi(0, j0 / LQ - 1), mini(lh - 1, j1 / LQ + 1) + 1):
+		@warning_ignore("integer_division")
+		for i in range(maxi(0, i0 / LQ - 1), mini(lw - 1, i1 / LQ + 1) + 1):
+			dlo[j * lw + i] = 255
 	_dep_dirty = true
 
 

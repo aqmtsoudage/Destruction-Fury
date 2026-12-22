@@ -4,17 +4,49 @@ extends RefCounted
 ## couleurs de carrosserie, décorations, équipements à acheter, peintures premium, skins,
 ## couleurs de casque et points gagnés à chaque victoire.
 
-## Couleurs de carrosserie gratuites, par mode.
+## Couleurs de carrosserie gratuites, par mode (finition Vernie, Patinée en Fury : voir free_finish).
+## Les dix dernières (six en Fury) sont celles de la refonte des peintures : écart CIEDE2000 d'au moins
+## 12 avec toutes les autres couleurs du mode (tools/regression/paint_check.py palette).
 const BODY := {
-	"classic": [0xff6a13, 0xc2412d, 0xe0b12b, 0x2f6fa8, 0x1d4f9c, 0x3f7a3a, 0x15703d, 0x1f8f8a, 0x7b3fa0, 0x9c1e4a, 0xece6d8, 0x9a9a96, 0x1d1d1f],
-	"fury": [0xff6a13, 0x6e6a64, 0xa58a62, 0x26241f, 0x7a3420, 0x5b5e3a, 0xc2a878, 0x4f5d68, 0xcfc6ae, 0x3b2f27, 0x8a7a5a, 0x5a2a1a],
-	"nawak": [0xff2fa8, 0x39e61a, 0x00c8ff, 0xffe11a, 0xff6a13, 0xa64dff, 0x00e0b0, 0xff3b3b, 0xece6d8, 0x1d1d1f],
+	"classic": [0xff6a13, 0xc2412d, 0xe0b12b, 0x2f6fa8, 0x1d4f9c, 0x3f7a3a, 0x15703d, 0x1f8f8a, 0x7b3fa0, 0x9c1e4a, 0xece6d8, 0x9a9a96, 0x1d1d1f,
+		0xf0dc3c, 0x88bb3a, 0x3ba6e3, 0xe8907c, 0x5e1626, 0x563723, 0xc9ae80, 0x292944, 0x6e6b2c, 0xa690d4],
+	"fury": [0xff6a13, 0x6e6a64, 0xa58a62, 0x26241f, 0x7a3420, 0x5b5e3a, 0xc2a878, 0x4f5d68, 0xcfc6ae, 0x3b2f27, 0x8a7a5a, 0x5a2a1a,
+		0x356fa8, 0xd6b021, 0x264b40, 0x4a2a3e, 0x4f8a80, 0x8a5a6a],
+	"nawak": [0xff2fa8, 0x39e61a, 0x00c8ff, 0xffe11a, 0xff6a13, 0xa64dff, 0x00e0b0, 0xff3b3b, 0xece6d8, 0x1d1d1f,
+		0x2a4bff, 0xc8ff2a, 0xff8fd0, 0x7d06db, 0xfe9e33, 0xd8ffb0, 0xd2f2fb, 0xe8d0ff, 0x7a0030, 0x008080],
 }
-## Peintures premium (à acheter) : [couleur, nom].
+## Finitions de la peinture (FIN du jeu web) : métal, rugosité, vernis et rugosité du vernis, paillettes
+## (force du bruit de normale, qualité High et plus), second ton (quantité et exposant de l'angle rasant,
+## High et plus), faux reflets du rendu Compatibilité (force du reflet du vernis, rugosité du flou).
+## La Vernie garde le métal, la rugosité et le vernis d'avant la refonte ; la Patinée est celle du mode Fury.
+## Force des faux reflets calée sur les rendus Blender de référence (tools/regression/paint_check.py parite).
+const VERNIE := 0
+const PATINEE := 7
+const FINISHES := [
+	{"n": "Vernie", "m": 0.35, "r": 0.38, "c": 0.85, "cr": 0.12, "fl": 0.14, "s": 0.0, "e": 1.0, "es": 0.35, "eb": 0.38},
+	{"n": "Métallisée", "m": 0.62, "r": 0.3, "c": 1.0, "cr": 0.07, "fl": 0.32, "s": 0.0, "e": 1.0, "es": 0.4, "eb": 0.14},
+	{"n": "Nacrée", "m": 0.28, "r": 0.3, "c": 1.0, "cr": 0.07, "fl": 0.18, "s": 0.6, "e": 2.2, "es": 1.0, "eb": 0.18},
+	{"n": "Candy", "m": 0.7, "r": 0.2, "c": 1.0, "cr": 0.04, "fl": 0.22, "s": 0.75, "e": 1.4, "es": 1.5, "eb": 0.2},
+	{"n": "Satinée", "m": 0.18, "r": 0.56, "c": 0.3, "cr": 0.5, "fl": 0.0, "s": 0.0, "e": 1.0, "es": 0.19, "eb": 0.56},
+	{"n": "Mate", "m": 0.04, "r": 0.86, "c": 0.0, "cr": 0.5, "fl": 0.0, "s": 0.0, "e": 1.0, "es": 0.0, "eb": 0.86},
+	{"n": "Caméléon", "m": 0.55, "r": 0.24, "c": 1.0, "cr": 0.06, "fl": 0.26, "s": 1.0, "e": 1.0, "es": 1.25, "eb": 0.16},
+	{"n": "Patinée", "m": 0.3, "r": 0.7, "c": 0.0, "cr": 0.12, "fl": 0.14, "s": 0.0, "e": 1.0, "es": 1.0, "eb": 0.7},
+]
+## Peintures premium (à acheter) : [couleur, nom, finition, second ton]. La couleur reste la clé d'achat
+## (« col:<couleur> ») : unique par mode, jamais celle d'une couleur gratuite du même mode (sauf les deux
+## néons d'origine, aussi gratuits en Nawak). Second ton : nacre et caméléon (teinte à l'angle rasant),
+## candy (teinte profonde dans les creux du reflet) ; 0 sinon.
 const PREMIUM := {
-	"classic": [[0xd4a017, "Or"], [0x39e61a, "Vert néon"], [0x5b2a86, "Violet nacré"], [0x0b0b0d, "Noir profond"], [0xff2fa8, "Rose fluo"]],
-	"fury": [[0x8a8f96, "Acier brut"], [0x3a4a22, "Kaki militaire"], [0xb87333, "Cuivre"], [0x6a0a0a, "Sang séché"]],
-	"nawak": [[0xd4a017, "Or"], [0x39e61a, "Vert néon"], [0x5b2a86, "Violet nacré"], [0x0b0b0d, "Noir profond"], [0xff2fa8, "Rose fluo"]],
+	"classic": [[0xd4a017, "Or", 1, 0], [0x39e61a, "Vert néon", 0, 0], [0x5b2a86, "Violet nacré", 2, 0x2a6ab0],
+		[0x0b0b0d, "Noir profond", 0, 0], [0xff2fa8, "Rose fluo", 0, 0],
+		[0x16307a, "Bleu nuit", 1, 0], [0x5a5e66, "Gris canon", 1, 0], [0xb06a4f, "Cuivre rosé", 1, 0],
+		[0xf4f2ec, "Blanc nacré", 2, 0xe2c6d8], [0x8fc6e0, "Bleu glacier", 2, 0xcbb8ee],
+		[0xa8001c, "Griotte", 3, 0x3a0010], [0x0f8f5a, "Vert sirop", 3, 0x02301c],
+		[0x8a4a2a, "Sienne", 4, 0], [0x2a2a2c, "Noir mat", 5, 0],
+		[0x14584a, "Scarabée", 6, 0x5a2a8a], [0xd2551e, "Crépuscule", 6, 0x6a1a8c]],
+	"fury": [[0x8a8f96, "Acier brut", 1, 0], [0x3a4a22, "Kaki militaire", 5, 0], [0xb87333, "Cuivre", 1, 0], [0x6a0a0a, "Sang séché", 4, 0],
+		[0x7a6338, "Bronze", 1, 0], [0x0e0d0c, "Noir de suie", 5, 0], [0xc42a10, "Incendie", 3, 0x3a0a04],
+		[0x2c2c3a, "Vidange", 6, 0x2a6a5a], [0xa87a78, "Poussière", 2, 0x7a8aa8], [0x2a3a5a, "Salopette", 4, 0]],
 }
 const PREMIUM_PRICE := 150
 ## Couleurs des décorations (bandes) et du liseré.
@@ -47,7 +79,7 @@ const HELMETS := [0xff6a13, 0xc2412d, 0xe0b12b, 0x2f6fa8, 0x3f7a3a, 0x7b3fa0, 0x
 const WIN_POINTS := {"easy": 150, "medium": 300, "hard": 500}
 const KILL_POINTS := 50
 
-## Fiches des véhicules sur l'écran Jouer (0 à 1), et catégories.
+## Notes des véhicules sur l'écran Jouer et leur fiche (0 à 1).
 const STATS := {
 	"x4": {"Vitesse": 0.6, "Couple": 0.75, "Poids": 0.55, "Blindage": 0.65, "Boue": 0.9},
 	"jp": {"Vitesse": 0.55, "Couple": 0.7, "Poids": 0.4, "Blindage": 0.5, "Boue": 1.0},
@@ -83,9 +115,10 @@ const STATS := {
 	"ji": {"Vitesse": 0.5, "Couple": 0.5, "Poids": 0.15, "Blindage": 0.3, "Boue": 0.95},
 	"ra": {"Vitesse": 0.6, "Couple": 0.46, "Poids": 0.43, "Blindage": 0.5, "Boue": 0.62},
 }
-const CATS := [["x4", "4x4", ["x4", "jp", "rd", "pk", "ml", "mk", "rm", "ji"]], ["car", "Voitures", ["rc", "sd", "ht", "wg", "mv", "sp", "mu", "cp", "gt"]],
-	["suv", "SUV", ["cy", "rv", "tg", "x3", "rr", "dt", "my", "ra"]], ["truck", "Camions", ["tr", "dp", "bs", "tw", "ct", "mx"]],
-	["classic", "Classics", ["g1", "p9"]]]
+## Catalogue du menu (CATS du jeu web) : catégories, puis véhicules du plus léger au plus lourd (mass).
+const CATS := [["car", "Voitures", ["ht", "rc", "cp", "sp", "gt", "mv", "sd", "mu"]], ["classic", "Classics", ["g1", "p9", "wg"]],
+	["suv", "SUV", ["dt", "ra", "tg", "rv", "x3", "my", "rr", "cy"]], ["x4", "4x4", ["ji", "jp", "rd", "x4", "pk", "ml", "rm", "mk"]],
+	["truck", "Camions", ["tw", "tr", "bs", "dp", "ct", "mx"]]]
 const DRIVE_HINT := {"rwd": "arrière glissant, craint les chocs arrière", "fwd": "sous-vireuse, craint les chocs avant",
 	"awd": "motricité, pertes réparties"}
 
@@ -143,11 +176,30 @@ static func item(mode: String, id: String) -> Dictionary:
 	return {}
 
 
+## Peintures premium du mode (Nawak : celles de Classique, comme le jeu web).
+static func premium(mode: String) -> Array:
+	return PREMIUM["fury" if mode == "fury" else "classic"]
+
+
 static func premium_name(mode: String, col: int) -> String:
-	for p in PREMIUM[mode]:
+	for p in premium(mode):
 		if int(p[0]) == col:
 			return p[1]
 	return ""
+
+
+## Finition par défaut d'une couleur gratuite (et des adversaires) : Vernie, Patinée en Fury.
+static func free_finish(mode: String) -> int:
+	return PATINEE if mode == "fury" else VERNIE
+
+
+## Finition et second ton d'une couleur de carrosserie : ceux de la peinture premium de cette couleur,
+## sinon la finition des couleurs gratuites du mode. Renvoie [finition, second ton].
+static func finish(mode: String, col: int) -> Array:
+	for p in premium(mode):
+		if int(p[0]) == col:
+			return [int(p[2]), int(p[3])]
+	return [free_finish(mode), 0]
 
 
 static func color(v: int) -> Color:

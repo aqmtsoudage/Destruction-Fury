@@ -48,6 +48,7 @@ var paint_color := Color(0.5, 0.03, 0.02)
 var in_steer := 0.0
 var in_thr := 0.0
 var in_brk := 0.0
+var corners: CarCorners               # trains roulants visibles (arbres de roue, bras, moyeux)
 var in_hb := false
 
 # --- état
@@ -444,10 +445,15 @@ static func lod_range(mi: MeshInstance3D) -> void:
 		mi.visibility_range_end = maxf(d, 14.0)
 
 
+## Jante propre au véhicule (clé « rim » de vehicle_types) ; vide : jante commune (et toujours en mode Fury).
+func rim_own() -> String:
+	return "" if fury else String(VehicleTypes.TYPES[type_id].get("rim", ""))
+
+
 func _build_wheels(t: Dictionary) -> void:
 	# Roue du jeu web : pivot (braquage, carrossage) > tournant (pneu, jante, moyeu).
 	var rk := float(t.get("rk", 0.6))
-	var wm := WheelMesh.parts(wr, ww, rk)
+	var wm := WheelMesh.parts(wr, ww, rk, rim_own())
 	var tandem: bool = t.get("tandem", false)
 	for i in 4:
 		var front := i < 2
@@ -526,6 +532,8 @@ func _build_wheels(t: Dictionary) -> void:
 		add_child(hs)
 		_hubs.append(hs)
 	CarExtras.underbody(self)
+	corners = CarCorners.make(self)
+	add_child(corners)
 
 
 static var _spikes := {}
@@ -1035,7 +1043,7 @@ func _physics_process(dt: float) -> void:
 	if damage and absf(dirt - _dirt_sent) > 0.01:
 		_dirt_sent = dirt
 		damage.paint.set_shader_parameter("dirt", dirt)
-		damage.glass_mat.set_shader_parameter("dirt", dirt)
+		damage.glass_set("dirt", dirt)
 	if Fx.inst and (fury or nawak):
 		_mode_fx(dt)
 	# Gerbes d'eau derrière les roues sur le goudron mouillé (étape 7 ; HQ comme le jeu web).
@@ -1086,6 +1094,8 @@ func _wheels_vis(dt: float) -> void:
 			p.position.z = float(p.get_meta("z0", w["z"])) + oz
 			p.rotation = Vector3(0.0, (-delta if w["front"] else 0.0) + toe, cam)
 			(p.get_child(0) as Node3D).rotation.x = _wa
+	if corners:
+		corners.update()
 
 
 ## Train de travers : une roue reculée plus que l'autre fait braquer tout l'essieu (angle en rad,

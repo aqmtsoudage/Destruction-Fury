@@ -5,6 +5,7 @@
 // t : temps du public (CROWDU.uT, arrêté en pause).
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 uniform sampler2D atlas : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float jump = 0.04;
@@ -39,7 +40,7 @@ void fragment() {
 	vec3 b = mix(pa, COLOR.rgb, tc.g);
 	b = mix(b, sn, sk);
 	b = mix(b, ha, hr);
-	ALBEDO = b * (0.3 + 1.05 * tc.r);
+	ALBEDO = df_out(b * (0.3 + 1.05 * tc.r));
 	EMISSION = ALBEDO * lift;
 	ROUGHNESS = 0.85;
 }

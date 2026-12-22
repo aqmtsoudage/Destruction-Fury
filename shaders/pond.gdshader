@@ -2,6 +2,7 @@
 // Weather, donc aussi le front et ses éclairs), rides poussées par la rafale. Même calcul que PONDG (docs/index.html).
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, unshaded, world_vertex_coords;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 #include "res://shaders/inc/untonemap.gdshaderinc"
 #include "res://shaders/inc/sky_pano.gdshaderinc"
@@ -27,6 +28,6 @@ void fragment() {
 	r.y = max(r.y, 0.02);
 	float f = 0.16 + 0.84 * pow(1.0 - clamp(-v.y, 0.0, 1.0), 2.0);
 	vec3 mud = vec3(0.030, 0.026, 0.016) * mix(1.0, 0.5, df_front2.z);
-	ALBEDO = mix(mud, df_sky_linear(normalize(r), df_sky.w), f);
+	ALBEDO = df_out(mix(mud, df_sky_linear(normalize(r), df_sky.w), f));
 	ALPHA = mix(0.94, 0.55, smoothstep(0.82, 1.0, v_edge));
 }

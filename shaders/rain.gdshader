@@ -3,6 +3,7 @@
 shader_type spatial;
 // Le jeu web la dessine sans tonemap : df_untonemap redonne la même couleur à l'écran.
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform, fog_disabled;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 #include "res://shaders/inc/untonemap.gdshaderinc"
 
@@ -27,6 +28,6 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = df_untonemap(vec3(0.78, 0.83, 0.9), df_sky.w);
+	ALBEDO = df_out(df_untonemap(vec3(0.78, 0.83, 0.9), df_sky.w));
 	ALPHA = va;
 }

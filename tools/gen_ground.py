@@ -1142,12 +1142,7 @@ class Ground:
         # Pied des murs sali ; hors de la zone jouable, noir.
         ao = 1 - .3 * smooth(1.6, 0.0, d) - .12 * smooth(4.0, 0.0, d)
         gx *= ao[..., None]
-        self.city_web = gx.copy()      # le jeu web garde la peinture telle quelle (voir main)
-        self.city_web[d < -.3] = (26, 26, 27)
-        # Godot : image éclaircie comme celles des autres arènes (bitume vers 125) ; mesuré, la même image
-        # que le Web y donne un sol quatre fois plus sombre (rues à l'ombre noires).
-        gx = 255.0 * (np.clip(gx, 0, 255) / 255.0) ** .62
-        gx[d < -.3] = (26, 26, 27)
+        gx[d < -.3] = (26, 26, 27)     # même image pour Godot et pour le web (voir main)
         # Rugosité et goudron à 4 px/m.
         r4 = np.asarray(Image.fromarray(u8(rough)).resize((self.CW * 4, self.CH * 4), Image.BOX), np.float64)
         sh_, sw_ = r4.shape
@@ -1687,7 +1682,7 @@ def main():
             # City : le jeu web charge la même peinture au lieu de la redessiner (docs/maps, avec perte).
             web = ROOT / "docs" / "maps"
             u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
-            Image.fromarray(u(g.city_web), "RGB").save(web / "city_sol_c.webp", quality=84, method=6)
+            Image.fromarray(u(col), "RGB").save(web / "city_sol_c.webp", quality=84, method=6)
             Image.fromarray(u(bump), "L").save(web / "city_sol_b.webp", quality=78, method=6)
             Image.fromarray(u(rough), "L").save(web / "city_sol_r.webp", quality=80, method=6)
             print("   docs/maps/city_sol_{c,b,r}.webp")

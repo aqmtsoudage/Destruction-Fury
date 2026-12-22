@@ -3,11 +3,13 @@ extends Node3D
 ## Habitacle de la vue cockpit (vue 3 de car_camera.gd), pour la voiture suivie seulement :
 ## créé à la première demande (Car.set_interior_visible), caché sinon (aucun coût hors de la vue).
 ##
-## Pièces du kit Blender assets/vehicles/cockpit/cockpit.glb (tools/blender/blend_cockpit.py),
-## placées et mises à l'échelle pour chacun des 12 véhicules d'après leurs vitres et leur tôle
+## Pièces du kit Blender assets/vehicles/cockpit/cockpit.glb et planche de bord de la famille (dash_*.glb),
+## faites par tools/blender/blend_cockpit.py,
+## placées et mises à l'échelle pour chaque véhicule d'après leurs vitres et leur tôle
 ## (mesure faite une fois par modèle, _fit) : tableau de bord, combiné d'instruments, volant et
 ## colonne, gants et bras du pilote, siège baquet et harnais, levier, rétroviseur, pare-soleil,
-## plancher, filet de fenêtre et arceau-cage soudé (construit ici en tubes, à la couleur de la caisse).
+## plancher, filet de fenêtre, demi-arceau noir derrière le pilote et garniture moulée des montants de pare-brise
+## (construits ici, _cage et _trim).
 ## Variantes : volant plat et combiné bas des voitures, plus haut pour les 4x4, grand volant de
 ## camion presque à plat et cadrans diesel (4000 tr/min, 140 km/h) pour les camions et le car.
 ##
@@ -15,11 +17,10 @@ extends Node3D
 ## et bras (braquage), témoins (moteur, huile, batterie, température, pneu, frein à main, phares, feu),
 ## rétroéclairage la nuit : rotations de nœuds et paramètres de shaders seulement.
 ## La tôle et les vitres de la voiture sont doublées par l'intérieur (même maillage, déformé par
-## car_damage.gd) : tôle peinte (cockpit_liner) et verre vu de dedans, fissuré comme dehors
+## car_damage.gd) : garnitures (cockpit_liner) et verre vu de dedans, fissuré comme dehors
 ## (cockpit_glass, lit brk et dirt sans rien modifier), avec les gouttes de pluie en High et plus.
 ## Low : sans textures ; Low et Standard : sans ombres portées.
 
-const KIT := "res://assets/vehicles/cockpit/cockpit.glb"
 const TEX := "res://assets/vehicles/cockpit/"
 const LOCK_CAR := 1.75          # rotation du volant en butée (rad) : voitures, 4x4
 const LOCK_TRUCK := 2.6         # camions, car
@@ -48,19 +49,80 @@ const MATS := {
 	"ck_floor": [Color(0.26, 0.26, 0.25), 0.8, 0.2, "paint", 3.0, 0.8, 0.6, Vector3(0, 0, 1), 0.3],
 	"ck_rubber": [Color(0.09, 0.09, 0.09), 0.92, 0.0, "plastic", 6.0, 0.5, 0.4, Vector3(1, 0, 0), 0.3],
 	"ck_bakelite": [Color(0.07, 0.07, 0.07), 0.25, 0.0, "", 1.0, 0.0, 0.0, Vector3.ZERO, 0.0],
+	"ck_label_off": [Color(0.06, 0.12, 0.1), 0.16, 0.0, "", 1.0, 0.0, 0.0, Vector3.ZERO, 0.0],
 }
+
+## Quatre ambiances d'intérieur, une par famille (family) : voitures (sport, carbone), 4x4 et SUV (aventure,
+## toile), camions et car (utilitaire, moquette), Classics (rétro, noyer et écossais). mats : fiches qui
+## remplacent celles de MATS ; inlay : placage ck_in_* ; head : ciel de toit ; door : panneau de portière ;
+## sew : fil des coutures ; ck_pillar : garniture des montants et du haut de pare-brise (psew : cousue). Tissu : ck_fab_*. Seule l'ambiance du véhicule suivi est chargée.
+const FAMILIES := {
+	"car": {"inlay": true, "psew": true, "head": Color(0.4, 0.4, 0.42), "door": Color(0.17, 0.17, 0.18), "sew": Color(0.8, 0.1, 0.07), "mats": {
+		"ck_pillar": [Color(0.215, 0.215, 0.235), 0.93, 0.0, "fabric", 5.0, 0.8, 0.4, Vector3(0, 1, 0), 0.35],
+		"ck_vinyl": [Color(0.215, 0.215, 0.235), 0.66, 0.0, "grain", 3.4, 1.15, 0.5, Vector3(1, 0, 0), 0.35],
+		"ck_panel": [Color(0.15, 0.15, 0.165), 0.58, 0.0, "grain", 4.2, 1.1, 0.5, Vector3(1, 0, 0), 0.3],
+		"ck_plastic": [Color(0.2, 0.2, 0.215), 0.52, 0.0, "plastic", 2.6, 0.7, 0.5, Vector3(1, 0, 0), 0.45],
+		"ck_inlay": [Color(0.15, 0.15, 0.16), 0.2, 0.0, "plastic", 2.0, 0.12, 0.1, Vector3.ZERO, 0.0],
+		"ck_fabric": [Color(0.27, 0.27, 0.3), 0.92, 0.0, "fabric", 9.0, 0.8, 0.4, Vector3(0, 1, 0), 0.25],
+		"ck_stripe": [Color(0.86, 0.87, 0.9), 0.85, 0.0, "fabric", 8.0, 1.0, 0.5, Vector3(0, 1, 0), 0.5],
+	}},
+	"x4": {"inlay": false, "psew": false, "head": Color(0.47, 0.45, 0.4), "door": Color(0.33, 0.31, 0.27), "sew": Color(0.8, 0.68, 0.46), "mats": {
+		"ck_pillar": [Color(0.4, 0.375, 0.32), 0.78, 0.0, "grain", 5.0, 0.9, 0.4, Vector3(1, 0, 0), 0.1],
+		"ck_vinyl": [Color(0.225, 0.225, 0.21), 0.78, 0.0, "grain", 2.6, 1.3, 0.5, Vector3(1, 0, 0), 0.4],
+		"ck_panel": [Color(0.5, 0.455, 0.375), 0.7, 0.0, "plastic", 2.2, 0.9, 0.5, Vector3(1, 0, 0), 0.35],
+		"ck_plastic": [Color(0.19, 0.19, 0.18), 0.7, 0.0, "plastic", 2.2, 0.8, 0.5, Vector3(1, 0, 0), 0.45],
+		"ck_fabric": [Color(0.42, 0.4, 0.28), 0.94, 0.0, "fabric", 9.0, 1.0, 0.4, Vector3(0, 1, 0), 0.25],
+		"ck_webbing": [Color(0.16, 0.16, 0.15), 0.88, 0.0, "fabric", 10.0, 1.0, 0.5, Vector3(0, 1, 0), 0.5],
+		"ck_marker": [Color(0.93, 0.42, 0.07), 0.5, 0.0, "grain", 9.0, 0.8, 0.5, Vector3.ZERO, 0.0],
+		"ck_suit": [Color(0.36, 0.38, 0.26), 0.9, 0.0, "fabric", 6.0, 1.2, 0.5, Vector3(0, 1, 0), 0.55],
+		"ck_stripe": [Color(0.9, 0.42, 0.08), 0.85, 0.0, "fabric", 8.0, 1.0, 0.5, Vector3(0, 1, 0), 0.5],
+		"ck_glove": [Color(0.45, 0.34, 0.2), 0.68, 0.0, "grain", 8.0, 1.1, 0.6, Vector3(1, 0, 0), 0.3],
+	}},
+	"truck": {"inlay": false, "psew": false, "head": Color(0.52, 0.53, 0.53), "door": Color(0.38, 0.41, 0.43), "sew": Color(0.62, 0.68, 0.72), "mats": {
+		"ck_pillar": [Color(0.4, 0.42, 0.435), 0.74, 0.0, "grain", 5.0, 0.9, 0.4, Vector3(1, 0, 0), 0.1],
+		"ck_vinyl": [Color(0.225, 0.255, 0.29), 0.74, 0.0, "grain", 2.6, 1.2, 0.5, Vector3(1, 0, 0), 0.4],
+		"ck_panel": [Color(0.47, 0.49, 0.5), 0.62, 0.0, "plastic", 2.2, 0.8, 0.5, Vector3(1, 0, 0), 0.4],
+		"ck_plastic": [Color(0.235, 0.25, 0.27), 0.62, 0.0, "plastic", 2.2, 0.8, 0.5, Vector3(1, 0, 0), 0.45],
+		"ck_fabric": [Color(0.19, 0.24, 0.35), 0.96, 0.0, "fabric", 7.0, 1.0, 0.4, Vector3(0, 1, 0), 0.25],
+		"ck_webbing": [Color(0.75, 0.42, 0.06), 0.85, 0.0, "fabric", 10.0, 1.0, 0.5, Vector3(0, 1, 0), 0.5],
+		"ck_suit": [Color(0.86, 0.36, 0.06), 0.88, 0.0, "fabric", 6.0, 1.2, 0.5, Vector3(0, 1, 0), 0.55],
+		"ck_stripe": [Color(0.78, 0.8, 0.76), 0.4, 0.2, "fabric", 8.0, 0.8, 0.4, Vector3(0, 1, 0), 0.4],
+		"ck_glove": [Color(0.3, 0.31, 0.32), 0.7, 0.0, "grain", 8.0, 1.1, 0.6, Vector3(1, 0, 0), 0.3],
+	}},
+	"classic": {"inlay": true, "psew": true, "head": Color(0.62, 0.58, 0.49), "door": Color(0.31, 0.18, 0.105), "sew": Color(0.84, 0.76, 0.6), "mats": {
+		"ck_pillar": [Color(0.33, 0.19, 0.115), 0.6, 0.0, "grain", 3.0, 1.3, 0.5, Vector3(1, 0, 0), 0.4],
+		"ck_vinyl": [Color(0.33, 0.19, 0.115), 0.6, 0.0, "grain", 3.0, 1.3, 0.5, Vector3(1, 0, 0), 0.4],
+		"ck_panel": [Color(0.33, 0.19, 0.115), 0.6, 0.0, "grain", 3.0, 1.3, 0.5, Vector3(1, 0, 0), 0.4],
+		"ck_plastic": [Color(0.15, 0.13, 0.12), 0.45, 0.0, "plastic", 2.4, 0.5, 0.5, Vector3(1, 0, 0), 0.35],
+		"ck_inlay": [Color(0.42, 0.23, 0.11), 0.24, 0.0, "plastic", 2.0, 0.15, 0.1, Vector3.ZERO, 0.0],
+		"ck_fabric": [Color(0.33, 0.2, 0.19), 0.94, 0.0, "fabric", 9.0, 0.9, 0.4, Vector3(0, 1, 0), 0.25],
+		"ck_pipe": [Color(0.82, 0.76, 0.62), 0.6, 0.0, "", 1.0, 0.0, 0.0, Vector3.ZERO, 0.0],
+		"ck_leather": [Color(0.34, 0.17, 0.08), 0.34, 0.0, "grain", 7.0, 0.5, 0.4, Vector3(1, 0, 0), 0.2],
+		"ck_marker": [Color(0.34, 0.17, 0.08), 0.34, 0.0, "grain", 7.0, 0.5, 0.4, Vector3.ZERO, 0.0],
+		"ck_webbing": [Color(0.13, 0.13, 0.15), 0.85, 0.0, "fabric", 10.0, 1.0, 0.5, Vector3(0, 1, 0), 0.5],
+		"ck_suit": [Color(0.74, 0.7, 0.6), 0.9, 0.0, "fabric", 6.0, 1.2, 0.5, Vector3(0, 1, 0), 0.5],
+		"ck_stripe": [Color(0.62, 0.1, 0.08), 0.85, 0.0, "fabric", 8.0, 1.0, 0.5, Vector3(0, 1, 0), 0.5],
+		"ck_glove": [Color(0.36, 0.2, 0.1), 0.55, 0.0, "grain", 8.0, 1.1, 0.6, Vector3(1, 0, 0), 0.3],
+	}},
+}
+const CLOTH := ["ck_fabric", "ck_suit", "ck_stripe", "ck_webbing", "ck_foam"]   # reflet rasant du tissu
+const DUSTY := ["ck_vinyl", "ck_stitch", "ck_rubber", "ck_plastic", "ck_panel"]  # poussière sur le dessus (High)
 
 static var _kit := {}           # nom de pièce -> Mesh
 static var _fits := {}          # type de véhicule -> mesures (voir _fit)
 static var _cages := {}         # type de véhicule -> ArrayMesh de l'arceau
+static var _trims := {}         # type de véhicule -> ArrayMesh de la garniture des montants (ou null)
 static var _heads := {}         # type de véhicule -> ArrayMesh du ciel de toit (ou null)
-static var _mats := {}          # matériaux communs (nom -> ShaderMaterial), pour _mats_lv
+static var _mats_by := {}       # famille -> matériaux communs (nom -> ShaderMaterial), pour _mats_lv
 static var _mats_lv := -1
 static var _tex := {}
 
 var car: Car
 var f: Dictionary               # mesures du véhicule
 var truck := false
+var fam := "car"                # ambiance (clé de FAMILIES)
+var _mats := {}                 # matériaux communs de la famille
+var _face: ShaderMaterial       # tôle laquée de la planche rétro, à la couleur de la caisse
 var _shown := false
 var _extra: Array[MeshInstance3D] = []   # doublures de la tôle et des vitres (enfants des maillages de la voiture)
 var _hide: Array[MeshInstance3D] = []    # décors du modèle qui traversent l'habitacle (bandes...), cachés en vue cockpit
@@ -77,8 +139,8 @@ var _needle_mat: ShaderMaterial
 var _glass: ShaderMaterial
 var _glass_mats: Array[ShaderMaterial] = []
 var _cut_mats: Array[ShaderMaterial] = []
-static var _windows := {} # masque du pare-brise, propre à chaque modèle et qualité
-var _g_brk := Vector4(-1, -1, -1, -1)    # dernières valeurs envoyées aux vitres
+static var _windows := {} # vitres mesurées (_window), propres à chaque modèle et qualité
+var _g_brk := -1                         # dernières valeurs envoyées aux vitres
 var _g_dirt := -1.0
 var _g_rain := -1.0
 var _tach_max := 8000.0
@@ -86,6 +148,8 @@ var _spd_max := 220.0
 var _nv := [0.0, 0.0, 0.5, 0.8]          # positions affichées des aiguilles (0 à 1)
 var _flow := Vector2.ZERO
 var _lit := -1.0
+var _bounce := Color(-1, -1, -1)         # lumière du ciel renvoyée par l'habitacle, dernière valeur envoyée
+var _liner_mats: Array[ShaderMaterial] = []
 
 
 func _init(p_car: Car) -> void:
@@ -98,15 +162,26 @@ static func eye(id: String, cockpit_fit := true) -> Vector3:
 	return _fit(id, cockpit_fit)["eye"]
 
 
+## Ambiance d'intérieur d'un véhicule (clé de FAMILIES). Classics : liste du catalogue, comme au garage.
+static func family(id: String) -> String:
+	for c: Array in Shop.CATS:
+		if c[0] == "classic" and id in c[2]:
+			return "classic"
+	var cat: String = VehicleTypes.TYPES[id]["cat"]
+	return "x4" if cat == "suv" else cat
+
+
 func _ready() -> void:
 	f = _fit(car.type_id)
 	var t: Dictionary = VehicleTypes.TYPES[car.type_id]
 	truck = t["cat"] == "truck"
+	fam = family(car.type_id)
 	var x4: bool = t["cat"] == "x4" or t["cat"] == "suv"
 	_lock = LOCK_TRUCK if truck else LOCK_CAR
 	_tach_max = 8000.0 if car.red > 4000.0 else 4000.0
 	_spd_max = 140.0 if truck else 220.0
-	_load_kit()
+	_load_kit("cockpit")
+	_load_kit("dash_" + fam)
 	_make_mats()
 	var E: Vector3 = f["eye"]
 	var fl: float = f["floor"]
@@ -114,7 +189,7 @@ func _ready() -> void:
 	var cowl := Vector3(0.0, float(f["y0"]) - 0.005, float(f["zb"]) - 0.02)
 	var sz := clampf((float(f["zb"]) - (E.z + 0.85)) / 0.55, 0.42, 1.5)
 	var sy := clampf((cowl.y - fl - 0.05) / 0.62, 0.45, 1.6) if truck else 1.0
-	_add("dash", Transform3D(Basis.from_scale(Vector3(float(f["cowl_hw"]) / 0.75, sy, sz)), cowl))
+	_add("dash_" + fam, Transform3D(Basis.from_scale(Vector3(float(f["cowl_hw"]) / 0.75, sy, sz)), cowl))
 	# Combiné d'instruments, tourné vers l'œil.
 	var K := E + (Vector3(0.0, -0.36, 0.80) if truck else Vector3(0.0, -0.31 if x4 else -0.30, 0.78))
 	var bb := Basis(Vector3.RIGHT, atan2(E.y - K.y, K.z - E.z))
@@ -153,21 +228,27 @@ func _ready() -> void:
 	var bw: float = f["body_in"]
 	_add("floor", Transform3D(Basis.from_scale(Vector3(bw * 2.0, 1.0, 2.3)), Vector3(0.0, fl, E.z + 0.4)))
 	# Rétroviseur au haut du pare-brise, pare-soleil repliés sous le pavillon.
-	var zm := float(f["zt"]) - 0.045
-	var mirror_scale := 1.0
-	var mirror_y := minf(float(f["y1"]) - 0.035, _ceil_at(f, 0.0, zm) - 0.01)
-	if _window(car.type_id).has("opening"):
-		mirror_y = minf(float(f["roof_in"]) - 0.01, maxf(float(f["y1"]) + 0.06, _ceil_at(f, 0.0, zm) - 0.01))
-		mirror_scale = 0.65
-	_add("mirror", Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * mirror_scale), Vector3(0.0, mirror_y, zm)))
-	for sx: float in [1.0, -1.0]:
-		var vz := float(f["zt"]) - 0.07
-		_add("visor", Transform3D(Basis.IDENTITY, Vector3(E.x * sx, _ceil_at(f, E.x * sx, vz) - 0.005, vz)))
+	# Rétroviseur (7 cm de haut) devant le bandeau, son bas sur la ligne du haut du pare-brise ; 2 cm plus bas au plus
+	# sous un toit bas.
+	var zm := float(f["zt"]) - 0.12
+	var ym := E.y + maxf(0.1, (float(f["y1"]) - E.y) / maxf(0.1, float(f["zt"]) - E.z)) * (zm - E.z)
+	_add("mirror", Transform3D(Basis.from_scale(Vector3.ONE * 0.65), Vector3(0.0, maxf(minf(_ceil_at(f, 0.0, zm) - 0.005, ym + 0.068), ym + 0.045), zm)))
+	var vz := float(f["zt"]) - 0.07
+	if (_ceil_at(f, E.x, vz) - 0.075 - E.y) / maxf(0.05, vz - E.z) > float(f["up"]):
+		for sx: float in [1.0, -1.0]:
+			_add("visor", Transform3D(Basis.IDENTITY, Vector3(E.x * sx, _ceil_at(f, E.x * sx, vz) - 0.005, vz)))
 	# Filet de la fenêtre du pilote, juste derrière la vitre.
 	var nz := minf(float(f["side_zf"]) - 0.06, E.z + 0.42)
 	var nh := clampf((float(f["roof_in"]) - float(f["belt"]) - 0.1) / 0.32, 0.6, 1.0)
 	_add("net", Transform3D(Basis.from_scale(Vector3(1.0, nh, 1.0)), Vector3(float(f["side_x"]) - 0.07, float(f["belt"]) + 0.03, nz)))
-	# Arceau-cage.
+	# Demi-arceau et garniture des montants.
+	var tm := _trim(car.type_id)
+	if tm:
+		var ti := MeshInstance3D.new()
+		ti.mesh = tm
+		ti.material_override = _mats["ck_pillar"]
+		_shadow(ti)
+		add_child(ti)
 	var cage := MeshInstance3D.new()
 	cage.mesh = _cage(car.type_id)
 	cage.set_surface_override_material(0, _cage_mat())
@@ -251,13 +332,14 @@ func _physics_process(dt: float) -> void:
 		_gauge.set_shader_parameter("back", lit)
 		_label.set_shader_parameter("back", lit)
 		_needle_mat.set_shader_parameter("emission_k", 2.2 * lit)
+	_bounce_upd()
 	# Vitres de dedans : fissures (brk), boue, pluie qui coule et file avec la vitesse.
 	if car.damage and not _glass_mats.is_empty():
 		var rain := 0.0
 		var cam := CarCamera.inst
 		if cam and is_instance_valid(cam) and cam.get_parent() is Main and (cam.get_parent() as Main).weather:
 			rain = (cam.get_parent() as Main).weather.r
-		var gs := Vector4(car.damage.brk.x, car.damage.brk.y, car.damage.brk.z, car.damage.brk.w)
+		var gs := car.damage.pn_v
 		var changed := gs != _g_brk or absf(car.dirt - _g_dirt) > 0.005 or rain != _g_rain
 		if rain > 0.01:
 			var v := absf(car.speed)
@@ -269,10 +351,30 @@ func _physics_process(dt: float) -> void:
 			_g_dirt = car.dirt
 			_g_rain = rain
 			for m in _glass_mats:
-				m.set_shader_parameter("brk", gs)
+				m.set_shader_parameter("pn", car.damage.pn)
 				m.set_shader_parameter("dirt", car.dirt)
 				m.set_shader_parameter("rain", rain)
 				m.set_shader_parameter("flow", _flow)
+
+
+## Lumière du ciel entrée par les vitres et renvoyée par l'habitacle : le sol n'éclaire presque pas, sans elle
+## le dessous du toit et le bas de la planche sont noirs. Suit la météo et la nuit ; envoyée si elle change.
+func _bounce_upd() -> void:
+	var cam := CarCamera.inst
+	if cam == null or not is_instance_valid(cam) or not cam.get_parent() is Main:
+		return
+	var w: Weather = (cam.get_parent() as Main).weather
+	if w == null or w.env == null:
+		return
+	var b := w._hemi_s.srgb_to_linear() * w.env.ambient_light_energy
+	if absf(b.b - _bounce.b) + absf(b.r - _bounce.r) < 0.01:
+		return
+	_bounce = b
+	var v := Vector3(b.r, b.g, b.b)
+	for m: ShaderMaterial in _mats.values():
+		m.set_shader_parameter("bounce", v)
+	for m in _liner_mats:
+		m.set_shader_parameter("bounce", v)
 
 
 ## Bras pliés au coude : de l'épaule (fixe) à la manchette (qui suit le volant).
@@ -338,13 +440,17 @@ func _mat_for(key: String) -> Material:
 			return _needle_mat
 		"ck_cage":
 			return _cage_mat()
+		"ck_face":
+			return _face if _face else _mats["ck_panel"]
 	return _mats.get(key, _mats["ck_plastic"])
 
 
-static func _load_kit() -> void:
-	if not _kit.is_empty():
+## Pièces d'un fichier du kit (commun, ou planche de bord d'une famille), lues une fois.
+static func _load_kit(file: String) -> void:
+	if _kit.has("@" + file):
 		return
-	var root := (load(KIT) as PackedScene).instantiate()
+	_kit["@" + file] = true
+	var root := (load(TEX + file + ".glb") as PackedScene).instantiate()
 	for n in root.find_children("*", "MeshInstance3D", true, false):
 		_kit[String(n.name)] = (n as MeshInstance3D).mesh
 	root.free()
@@ -352,7 +458,14 @@ static func _load_kit() -> void:
 
 static func _texture(n: String) -> Texture2D:
 	if not _tex.has(n):
-		_tex[n] = load(TEX + n)
+		var t: Texture2D = load(TEX + n)
+		if n.begins_with("ck_fab_") or n.begins_with("ck_in_"):
+			# Importées avec les réglages par défaut (sans mipmaps) : les ajouter, sinon la trame scintille au loin.
+			var im := t.get_image()
+			if im and not im.has_mipmaps() and not im.is_compressed():
+				im.generate_mipmaps()
+				t = ImageTexture.create_from_image(im)
+		_tex[n] = t
 	return _tex[n]
 
 
@@ -361,10 +474,12 @@ func _make_mats() -> void:
 	var sh: Shader = load("res://shaders/cockpit.gdshader")
 	if _mats_lv != lv:
 		_mats_lv = lv
-		_mats.clear()
-		for k: String in MATS:
-			var d: Array = MATS[k]
-			_mats[k] = _shader_mat(sh, d, lv)
+		_mats_by.clear()
+	if not _mats_by.has(fam):
+		_mats_by[fam] = _family_mats(sh, lv)
+	_mats = _mats_by[fam]
+	if fam == "classic":
+		_face = _shader_mat(sh, [car.paint_color, 0.22, 0.05, "plastic", 2.0, 0.1, 0.15, Vector3.ZERO, 0.0], lv)
 	# Propres à cette voiture : combiné (cadrans diesel des camions, zone rouge), aiguilles, vitres.
 	var gs: Shader = load("res://shaders/cockpit_gauge.gdshader")
 	_gauge = ShaderMaterial.new()
@@ -379,6 +494,32 @@ func _make_mats() -> void:
 	_label.set_shader_parameter("mode", 2)
 	_needle_mat = _shader_mat(sh, [Color(1.0, 0.42, 0.08), 0.4, 0.0, "", 1.0, 0.0, 0.0, Vector3.ZERO, 0.0], lv)
 	_needle_mat.set_shader_parameter("emission", Color(1.0, 0.35, 0.05))
+
+
+## Matériaux communs d'une famille : MATS remplacé par ses fiches ; ck_stitch, la gaine cousue, reprend ck_vinyl.
+func _family_mats(sh: Shader, lv: int) -> Dictionary:
+	var fd: Dictionary = FAMILIES[fam]
+	var defs := MATS.duplicate()
+	defs.merge(fd["mats"], true)
+	defs["ck_stitch"] = defs["ck_vinyl"]
+	var out := {}
+	for k: String in defs:
+		var m := _shader_mat(sh, defs[k], lv)
+		if k in CLOTH:
+			m.set_shader_parameter("cloth", 0.9)
+		if k == "ck_pillar":
+			m.set_shader_parameter("near_k", 0.025)
+		if lv >= 1:
+			if k == "ck_fabric" or (k == "ck_inlay" and fd["inlay"]):
+				m.set_shader_parameter("tile", true)
+				m.set_shader_parameter("tile_tex", _texture(("ck_fab_%s.jpg" if k == "ck_fabric" else "ck_in_%s.jpg") % fam))
+			elif k == "ck_stitch" or (k == "ck_pillar" and fd["psew"]):
+				m.set_shader_parameter("sew", true)
+				m.set_shader_parameter("sew_color", fd["sew"])
+			if lv >= 2 and k in DUSTY:
+				m.set_shader_parameter("dust", 1.0)
+		out[k] = m
+	return out
 
 
 static func _shader_mat(sh: Shader, d: Array, lv: int) -> ShaderMaterial:
@@ -401,15 +542,13 @@ static func _shader_mat(sh: Shader, d: Array, lv: int) -> ShaderMaterial:
 	return m
 
 
-## Arceau peint à la bombe de la couleur de la caisse, écaillé (High : éclats et triplanaire).
+## Arceau : tubes noir satiné.
 func _cage_mat() -> ShaderMaterial:
 	if has_meta("cage_mat"):
 		return get_meta("cage_mat")
-	var c := car.paint_color.lerp(Color(0.2, 0.2, 0.2), 0.25)
-	var m := _shader_mat(load("res://shaders/cockpit.gdshader"), [c, 0.42, 0.15, "paint", 9.0, 0.5, 0.5, Vector3(0, 0, 0.6), 0.3], Quality.level())
+	var m := _shader_mat(load("res://shaders/cockpit.gdshader"), [Color(0.075, 0.077, 0.082), 0.38, 0.2, "paint", 9.0, 0.25, 0.3, Vector3.ZERO, 0.0], Quality.level())
 	if Quality.level() >= 1:
 		m.set_shader_parameter("tri", true)
-		m.set_shader_parameter("chips", 0.7 if Quality.hq() else 0.0)
 	set_meta("cage_mat", m)
 	return m
 
@@ -422,35 +561,66 @@ func _line_body() -> void:
 		return
 	var liner := ShaderMaterial.new()
 	liner.shader = load("res://shaders/cockpit_liner.gdshader")
-	liner.set_shader_parameter("paint_color", car.paint_color)
 	liner.set_shader_parameter("belt", float(f["belt"]))
 	liner.set_shader_parameter("hq", Quality.level() >= 1)
 	liner.set_shader_parameter("axis_y", (float(f["floor"]) + float(f["roof_in"])) * 0.5)
+	# Garnitures de la famille : ciel de toit et panneau de portière (jusqu'à 6 cm du passage de roue avant).
+	var fd: Dictionary = FAMILIES[fam]
+	var pillar: Color = fd["mats"]["ck_pillar"][0]
+	# Limite de l'habitacle vers l'avant : 8 cm derrière la ligne du pare-brise [z en bas, recul par mètre de hauteur, y du bas].
+	var front := Vector3(float(f["zb"]) - 0.08, maxf(0.0, float(f["zb"]) - float(f["zt"])) / maxf(0.1, float(f["y1"]) - float(f["y0"])), float(f["y0"]))
+	liner.set_shader_parameter("front", front)
+	liner.set_shader_parameter("pillar_color", pillar)
+	var lo := float(f["floor"]) + 0.1
+	var ez: float = (f["eye"] as Vector3).z
+	var ax: Array = VehicleTypes.meta(car.type_id).get("axles", [9.0])
+	var zf := minf(ez + 1.0, float(ax[0]) - float(VehicleTypes.TYPES[car.type_id]["wr"]) - 0.06)
+	liner.set_shader_parameter("door", Vector4(lo, maxf(float(f["belt"]) - 0.012, lo + 0.05), ez - 0.62, zf))
+	liner.set_shader_parameter("trim", Vector3(minf(float(f["body_in"]) - 0.16, float(f["side_x"]) - 0.1), float(f["y1"]) - 0.012, 0.04))
+	liner.set_shader_parameter("head_color", fd["head"])
+	liner.set_shader_parameter("door_color", fd["door"])
+	liner.set_shader_parameter("sew_color", fd["sew"])
+	liner.set_shader_parameter("fabric_color", fd["mats"]["ck_fabric"][0])
+	if Quality.level() >= 1:
+		liner.set_shader_parameter("det_tex", _texture("ck_detail.jpg"))
+		liner.set_shader_parameter("tile", true)
+		liner.set_shader_parameter("tile_tex", _texture("ck_fab_%s.jpg" % fam))
 	var aperture := _window(car.type_id)
-	var fixed := not aperture.is_empty()
+	var fixed := aperture.has("texture")
 	if fixed:
 		_set_window(liner, aperture, true)
-		# Le matériau de chaque voiture est déjà indépendant. Activer la découpe seulement
-		# sur celle suivie en cockpit, y compris les garnitures qui suivent les ouvrants.
-		for mat in dm._mats:
-			if mat is ShaderMaterial and mat.shader and mat.shader.resource_path in [
-				"res://shaders/car_paint.gdshader", "res://shaders/car_part.gdshader"]:
-				_set_window(mat, aperture, false)
-				_cut_mats.append(mat)
+	# Le matériau de chaque voiture est déjà indépendant. Activer la découpe seulement sur celle suivie en cockpit,
+	# y compris les garnitures qui suivent les ouvrants. Tôle peinte des montants et des cadres de porte aperçue du
+	# siège : à la teinte de la garniture (ck_frame), aussi sur les modèles dont la coque est déjà percée.
+	for mat in dm._mats:
+		var sm := mat as ShaderMaterial
+		if sm == null or sm.shader == null:
+			continue
+		var paint := sm.shader.resource_path == "res://shaders/car_paint.gdshader"
+		if not paint and not (fixed and sm.shader.resource_path == "res://shaders/car_part.gdshader"):
+			continue
+		if fixed:
+			_set_window(sm, aperture, false)
+		else:
+			sm.set_shader_parameter("ck_sd", Vector2(float(f["side_x"]), 0.0))
+		if paint:
+			sm.set_shader_parameter("ck_tint", Color(pillar.r * 0.85, pillar.g * 0.85, pillar.b * 0.85))
+			sm.set_shader_parameter("ck_front", front)
+			sm.set_shader_parameter("ck_belt", float(f["belt"]) - 0.14)
+		_cut_mats.append(sm)
 	var hm := _headliner(car.type_id)
 	if hm:
 		var hl := MeshInstance3D.new()
 		hl.mesh = hm
 		hl.material_override = liner.duplicate()
 		(hl.material_override as ShaderMaterial).set_shader_parameter("ck_cut", false)
+		(hl.material_override as ShaderMaterial).set_shader_parameter("trim", Vector3(9.0, -9.0, 0.0))
+		_liner_mats.append(hl.material_override)
 		hl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(hl)
 	_glass = ShaderMaterial.new()
 	_glass.shader = load("res://shaders/cockpit_glass_hq.gdshader" if Quality.hq() else "res://shaders/cockpit_glass.gdshader")
-	if dm.glass_mat:
-		var wn: Variant = dm.glass_mat.get_shader_parameter("win")
-		if wn is Vector3:
-			_glass.set_shader_parameter("win", wn)
+	_glass.set_shader_parameter("win", dm.win)
 	_glass.set_shader_parameter("drops_tex", _texture("ck_drops.png"))
 	_glass.set_shader_parameter("axis_y", (float(f["floor"]) + float(f["roof_in"])) * 0.5)
 	var E: Vector3 = f["eye"]
@@ -475,8 +645,8 @@ func _line_body() -> void:
 			mat = _glass
 		else:
 			continue
-		if not cab.intersects(_rel(mi, car.model) * mi.get_aabb()):
-			continue
+		if not cab.intersects(_rel(mi, car.model) * mi.get_aabb()) or String(mi.get_parent().name).begins_with("piece_mir"):
+			continue                     # rétroviseurs extérieurs : pas de doublure
 		# Une copie par maillage : rentrée vers l'habitacle et bruits dans le repère de la voiture.
 		mat = mat.duplicate() as ShaderMaterial
 		(mat as ShaderMaterial).set_shader_parameter("loc", Projection(_rel(mi, car.model)))
@@ -484,6 +654,8 @@ func _line_body() -> void:
 			if fixed_glass:
 				_set_window(mat, aperture, true)
 			_glass_mats.append(mat)
+		else:
+			_liner_mats.append(mat)
 		var d := MeshInstance3D.new()
 		d.mesh = mi.mesh
 		d.material_override = mat
@@ -586,7 +758,7 @@ static func _fit(id: String, cockpit_fit := true) -> Dictionary:
 			if p.y > y1 - h * 0.2 and q.x > pt.x:
 				pt = q
 	var aperture := _window(id) if cockpit_fit else {}
-	if not aperture.is_empty() and aperture.has("opening"):
+	if aperture.has("opening"):
 		var op: Dictionary = aperture["opening"]
 		y0 = op["y0"]
 		y1 = op["y1"]
@@ -594,9 +766,14 @@ static func _fit(id: String, cockpit_fit := true) -> Dictionary:
 		zt = op["zt"]
 		pb = op["pb"]
 		pt = op["pt"]
-		# Ni devant le vitrage, ni contre la paroi arrière : l'œil est placé
-		# par rapport à la surface réellement visible du pare-brise.
-		ez = minf(zt - 0.30, maxf(ez, float(op["zm"]) - 0.82))
+		# Œil à 1 m du milieu du pare-brise ; reculé si la vitre latérale commence à plus de 36 degrés de côté (montant
+		# large), sans descendre sous 12 degrés de vue vers le haut du pare-brise (pare-brise bas : plus près).
+		var h := (y1 - y0) * 0.42
+		var sa := _side_at(aperture, y1 - h)
+		var e0 := float(op["zm"]) - 1.0
+		if sa.is_finite():
+			e0 = minf(e0, sa.x - (sa.y - float(cab["w"]) * 0.21) / 0.727)
+		ez = minf(zt - 0.30, maxf(ez, maxf(e0, zt - h / 0.213)))
 	var belt := yb
 	var side_x := float(cab["w"]) * 0.5
 	var side_zf := zf
@@ -614,7 +791,9 @@ static func _fit(id: String, cockpit_fit := true) -> Dictionary:
 	var cw := 0.0
 	for i in range(0, paint.size() - 2, 3):
 		var ce := (paint[i] + paint[i + 1] + paint[i + 2]) / 3.0
-		if ce.y > y1 - 0.15 and absf(((paint[i + 1] - paint[i]).cross(paint[i + 2] - paint[i])).normalized().y) > 0.7:
+		# Pas la tôle derrière le pare-brise : le ciel de toit descendrait devant.
+		if ce.y > y1 - 0.15 and absf(((paint[i + 1] - paint[i]).cross(paint[i + 2] - paint[i])).normalized().y) > 0.7 \
+				and not _behind(aperture, ce) and not (_behind(aperture, paint[i]) and _behind(aperture, paint[i + 1])):
 			roof_pts.append_array([paint[i], paint[i + 1], paint[i + 2]])
 	for p in paint:
 		if absf(p.z - ez) < 0.3 and absf(p.x) < 0.3 and p.y > y0:
@@ -644,14 +823,23 @@ static func _fit(id: String, cockpit_fit := true) -> Dictionary:
 	var fl := maxf(e.y - drop, float(m.get("bot", 0.2)) + 0.05)
 	var r := {"eye": e, "y0": y0, "y1": y1, "zb": zb, "zt": zt, "pb": pb, "pt": pt, "belt": belt,
 		"side_x": side_x, "side_zf": side_zf, "roof_in": roof_in, "body_in": body_in, "cowl_hw": cowl_hw, "floor": fl,
-		"roof_pts": roof_pts}
+		"roof_pts": roof_pts,
+		# Pente du regard vers le haut du pare-brise (20 degrés au plus) : les pare-soleil restent au-dessus.
+		"up": clampf((y1 - e.y) / maxf(0.1, zt - e.z), 0.1, 0.36)}
 	_fits[cache_key] = r
 	return r
 
 
-## Masque de profondeur du pare-brise posé sur la coque (aucune modification des GLB).
-## Rasterisé une seule fois à l'ouverture du cockpit. Les faces latérales et les phares
-## sont exclus par leur orientation, la hauteur et la position de la cabine.
+const WN := 256                 # points par côté des vitres projetées
+## Vitre latérale absente du modèle (portière avant du Pionnier en tôle pleine) : ouverte vue du siège seulement ; (z, y, |x|).
+const PANE := {"dt": [Vector3(-0.36, 1.62, 1.135), Vector3(0.72, 1.62, 1.065), Vector3(0.24, 2.08, 0.985), Vector3(-0.36, 2.08, 0.996)]}
+
+
+## Vitres d'un modèle, mesurées une fois à l'ouverture du cockpit (aucune modification des GLB ; même méthode que ckWin
+## du jeu web) : triées une par une, puis projetées, pare-brise sur XY (profondeur z), vitres latérales sur ZY
+## (profondeur |x|). rim, side : grilles {lo, span, d} (_raster) ; opening : mesures du pare-brise devant le conducteur.
+## Coque pleine sous un vitrage posé dessus : aussi la découpe (rect, rect_s, fd, sd, texture : rg = pare-brise,
+## profondeur et présence ; ba = côtés). Pas de découpe si la coque est déjà percée.
 static func _window(id: String) -> Dictionary:
 	var path := "res://assets/vehicles/%s.glb" % id
 	var xq := "res://assets/vehicles/xq/%s.glb" % id
@@ -663,130 +851,310 @@ static func _window(id: String) -> Dictionary:
 	var yb := float(cab.get("yb", 0.9))
 	var yt := float(cab.get("yt", 1.35))
 	var zf := float(cab.get("zf", 0.4)) - float(cab.get("rf", 0.0)) * 0.62
+	var out := {}
+	_windows[path] = out
+	var panes: Array[Dictionary] = []
 	var root := (load(path) as PackedScene).instantiate() as Node3D
-	var faces := PackedVector3Array()
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
 	for n in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		var bits := String(mi.name).split("__")
-		if bits.size() < 3 or bits[2] != "glass" or mi.mesh == null:
+		if bits.size() < 3 or bits[2] != "glass" or mi.mesh == null or not (bits[0] == "static" or bits[0] == "def"):
 			continue
-		# Sur g1 le pare-brise posé sur la coque appartient au verre déformable.
-		if bits[0] != "static" and not (id == "g1" and bits[0] == "def" and bits[1] == "glass"):
-			continue
-		var xf := _rel(mi, root)
-		var pts := mi.mesh.get_faces()
-		for i in range(0, pts.size() - 2, 3):
-			var a := xf * pts[i]
-			var b := xf * pts[i + 1]
-			var c := xf * pts[i + 2]
-			var ce := (a + b + c) / 3.0
-			var nr := (b - a).cross(c - a).normalized()
-			if absf(nr.z) < 0.35 or ce.z < zf - 0.6 or ce.z > zf + 1.4 or ce.y < yb - 0.14 or ce.y > yt + 0.12:
-				continue
-			faces.append_array([a, b, c])
-			for v: Vector3 in [a, b, c]:
-				lo = lo.min(Vector2(v.x, v.y))
-				hi = hi.max(Vector2(v.x, v.y))
+		# g1 : verre déformable posé, lui aussi, sur une coque pleine.
+		_panes(mi.mesh, _rel(mi, root), bits[0] == "static" or id == "g1", panes)
 	root.free()
-	_windows[path] = {}
-	if faces.is_empty() or (hi - lo).x < 0.05 or (hi - lo).y < 0.05:
+	# Pare-brise : la vitre la plus en avant de la cabine (et sa voisine : deux parties sur le car) ; phares, lunette
+	# et toit vitré exclus.
+	var fr: Array[Dictionary] = []
+	var sides := PackedVector3Array()
+	for q in panes:
+		if q["a"] < 0.08 or q["y"] < yb - 0.1 or q["y"] > yt + 0.1:
+			continue
+		if q["a"] > 0.5 and q["nz"] > 0.25 and q["nz"] > q["nx"] and q["z"] > zf - 0.2:
+			fr.append(q)
+		elif q["nx"] > q["nz"] and q["nx"] > 0.4:
+			for v: Vector3 in q["t"]:
+				sides.append(Vector3(v.z, v.y, absf(v.x)))
+	if fr.is_empty():
+		return out
+	fr.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["z"] > b["z"])
+	var ws := PackedVector3Array()
+	for q in fr:
+		if float(fr[0]["z"]) - float(q["z"]) < 0.3:
+			ws.append_array(q["t"])
+	var r := _raster(ws)
+	if r.is_empty():
+		return out
+	_notch(r["d"])
+	out["rim"] = r
+	if PANE.has(id):
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			sides.append(PANE[id][k])
+	var sr := _raster(sides)
+	if not sr.is_empty():
+		out["side"] = sr
+	# Mesures sur la colonne du conducteur.
+	var d: PackedFloat32Array = r["d"]
+	var lo: Vector2 = r["lo"]
+	var span: Vector2 = r["span"]
+	var col := clampi(int((float(cab.get("w", 1.5)) * 0.21 - lo.x) / span.x * WN), 0, WN - 1)
+	var ba := 0
+	var bb := WN - 1
+	while ba < WN and d[ba * WN + col] < -999.0:
+		ba += 1
+	while bb > ba and d[bb * WN + col] < -999.0:
+		bb -= 1
+	if bb - ba < 12:
+		return out
+	bb += 1
+	var y0 := lo.y + float(ba) / WN * span.y
+	var y1 := lo.y + float(bb) / WN * span.y
+	var zb := d[(ba + 2) * WN + col]
+	var zt := d[(bb - 3) * WN + col]
+	var rb := ba + int((bb - ba) * 0.12)
+	var rt := ba + int((bb - ba) * 0.76)
+	var xb := 0.0
+	var xt := 0.0
+	for x in WN:
+		var px := absf(lo.x + (x + 0.5) / WN * span.x)
+		if d[rb * WN + x] > -999.0:
+			xb = maxf(xb, px)
+		if d[rt * WN + x] > -999.0:
+			xt = maxf(xt, px)
+	out["opening"] = {"y0": y0, "y1": y1, "zb": zb, "zt": zt, "zm": d[((ba + bb) >> 1) * WN + col],
+		"pb": Vector3(xb, y0, zb), "pt": Vector3(xt, y1, zt)}
+	if not fr[0]["cut"]:
+		return out
+	var px8 := PackedByteArray()
+	px8.resize(WN * WN * 4)
+	out["rect"] = Vector4(lo.x, lo.y, span.x, span.y)
+	out["fd"] = _pack(r, px8, 0)
+	out["rect_s"] = Vector4(1e4, 1e4, 1.0, 1.0)
+	out["sd"] = Vector2.ZERO
+	if not sr.is_empty():
+		var sl: Vector2 = sr["lo"]
+		var ss: Vector2 = sr["span"]
+		out["rect_s"] = Vector4(sl.x, sl.y, ss.x, ss.y)
+		out["sd"] = _pack(sr, px8, 2)
+	out["texture"] = ImageTexture.create_from_image(Image.create_from_data(WN, WN, false, Image.FORMAT_RGBA8, px8))
+	return out
+
+
+## Ajoute à out les vitres du maillage (morceaux soudés à 2 mm) : t triangles, a aire doublée, nx et nz orientation
+## moyenne, y et z du centre, cut (posée sur une coque pleine). Pare-brise et vitres latérales d'un seul tenant (Titan
+## en xHigh) : séparés d'après l'orientation des facettes.
+static func _panes(mesh: Mesh, xf: Transform3D, cut: bool, out: Array[Dictionary]) -> void:
+	for si in mesh.get_surface_count():
+		var arr := mesh.surface_get_arrays(si)
+		var P: PackedVector3Array = xf * (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		var I: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(P.size()))
+		var par := PackedInt32Array()
+		par.resize(P.size())
+		var seen := {}
+		for i in P.size():
+			par[i] = seen.get_or_add(Vector3i((P[i] * 500.0).round()), i)
+		for t in range(0, I.size() - 2, 3):
+			for e in 2:
+				var a := CarGlass._root(par, I[t])
+				var b := CarGlass._root(par, I[t + 1 + e])
+				if a != b:
+					par[b] = a
+		var by := {}
+		for t in range(0, I.size() - 2, 3):
+			var k := CarGlass._root(par, I[t])
+			if not by.has(k):
+				by[k] = []
+			(by[k] as Array).append_array([P[I[t]], P[I[t + 1]], P[I[t + 2]]])
+		for k: int in by:
+			var q := _pane(PackedVector3Array(by[k]), cut)
+			if q["a"] > 1.0 and q["nx"] > 0.25 and q["nz"] > 0.25:
+				var T: PackedVector3Array = q["t"]
+				var front := PackedVector3Array()
+				var side := PackedVector3Array()
+				for i in range(0, T.size(), 3):
+					var n := (T[i + 1] - T[i]).cross(T[i + 2] - T[i]).abs()
+					if n.x > n.z:
+						side.append_array(T.slice(i, i + 3))
+					else:
+						front.append_array(T.slice(i, i + 3))
+				out.append(_pane(front, cut))
+				out.append(_pane(side, cut))
+			else:
+				out.append(q)
+
+
+static func _pane(t: PackedVector3Array, cut: bool) -> Dictionary:
+	var a := 0.0
+	var n := Vector3.ZERO
+	var c := Vector3.ZERO
+	for i in range(0, t.size(), 3):
+		var x := (t[i + 1] - t[i]).cross(t[i + 2] - t[i])
+		var l := x.length()
+		a += l
+		n += x.abs()
+		c += (t[i] + t[i + 1] + t[i + 2]) * (l / 3.0)
+	var k := 1.0 / maxf(a, 1e-9)
+	return {"t": t, "a": a, "nx": n.x * k, "nz": n.z * k, "y": c.y * k, "z": c.z * k, "cut": cut}
+
+
+## Triangles (u, v, profondeur) dessinés dans une grille WN x WN, la plus grande profondeur gagne (-1000 : vide).
+static func _raster(t: PackedVector3Array) -> Dictionary:
+	if t.is_empty():
 		return {}
-	const N := 256
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for v in t:
+		lo = lo.min(Vector2(v.x, v.y))
+		hi = hi.max(Vector2(v.x, v.y))
+	if hi.x - lo.x < 0.05 or hi.y - lo.y < 0.05:
+		return {}
 	lo -= Vector2.ONE * 0.02
-	hi += Vector2.ONE * 0.02
-	var span := hi - lo
-	var depth := PackedFloat32Array()
-	depth.resize(N * N)
-	depth.fill(-1000.0)
-	for i in range(0, faces.size(), 3):
-		var a := faces[i]
-		var b := faces[i + 1]
-		var c := faces[i + 2]
-		var p := (Vector2(a.x, a.y) - lo) / span * N
-		var q := (Vector2(b.x, b.y) - lo) / span * N
-		var r := (Vector2(c.x, c.y) - lo) / span * N
-		var det := (q - p).cross(r - p)
-		if absf(det) < 0.00001:
+	var span := hi + Vector2.ONE * 0.02 - lo
+	var g := Vector2(WN, WN) / span
+	var d := PackedFloat32Array()
+	d.resize(WN * WN)
+	d.fill(-1000.0)
+	for i in range(0, t.size(), 3):
+		var p := (Vector2(t[i].x, t[i].y) - lo) * g
+		var q := (Vector2(t[i + 1].x, t[i + 1].y) - lo) * g - p
+		var r := (Vector2(t[i + 2].x, t[i + 2].y) - lo) * g - p
+		var det := q.cross(r)
+		if absf(det) < 1e-5:
 			continue
-		var mn := p.min(q).min(r)
-		var mx := p.max(q).max(r)
-		for y in range(maxi(0, floori(mn.y)), mini(N, ceili(mx.y))):
-			for x in range(maxi(0, floori(mn.x)), mini(N, ceili(mx.x))):
-				var t := Vector2(x + 0.5, y + 0.5) - p
-				var u := t.cross(r - p) / det
-				var v := (q - p).cross(t) / det
-				if u >= 0.0 and v >= 0.0 and u + v <= 1.0:
-					depth[y * N + x] = maxf(depth[y * N + x], a.z + u * (b.z - a.z) + v * (c.z - a.z))
-	_windows[path] = {"rect": Vector4(lo.x, lo.y, span.x, span.y)}
-	# Choisir la partie continue du vitrage devant le conducteur (évite les
-	# autres vitres, phares et petits reflets éventuellement dans le masque).
-	var col := clampi(int((float(cab.get("w", 1.5)) * 0.21 - lo.x) / span.x * N), 0, N - 1)
-	var start := 0
-	var best_a := 0
-	var best_b := 0
-	for j in range(N + 1):
-		if j < N and depth[j * N + col] > -999.0:
+		var dq := t[i + 1].z - t[i].z
+		var dr := t[i + 2].z - t[i].z
+		var ku := r.y / det
+		var kv := -q.y / det
+		for y in range(maxi(0, floori(p.y + minf(0.0, minf(q.y, r.y)))), mini(WN, ceili(p.y + maxf(0.0, maxf(q.y, r.y))))):
+			# Sur la ligne : poids u, v et 1 - u - v affines en x, tous positifs dans le triangle.
+			var ty := y + 0.5 - p.y
+			var mu := -ty * r.x / det
+			var mv := q.x * ty / det
+			var a := -1e9
+			var b := 1e9
+			for e: Vector2 in [Vector2(ku, mu), Vector2(kv, mv), Vector2(-ku - kv, 1.0 - mu - mv)]:
+				if absf(e.x) < 1e-9:
+					if e.y < 0.0:
+						b = -1e9
+				elif e.x > 0.0:
+					a = maxf(a, -e.y / e.x)
+				else:
+					b = minf(b, -e.y / e.x)
+			var x0 := maxi(0, ceili(a + p.x - 0.5001))
+			var x1 := mini(WN - 1, floori(b + p.x - 0.4999))
+			var tx := x0 + 0.5 - p.x
+			var z := t[i].z + (ku * tx + mu) * dq + (kv * tx + mv) * dr
+			var dz := ku * dq + kv * dr
+			for k in range(y * WN + x0, y * WN + x1 + 1):
+				if z > d[k]:
+					d[k] = z
+				z += dz
+	return {"lo": lo, "span": span, "d": d}
+
+
+## Échancrure du verre en haut du pare-brise (embase de rétroviseur) comblée : point vide avec du verre à gauche, à
+## droite et plus bas ; le montant central du car, sans verre au-dessous, reste.
+static func _notch(d: PackedFloat32Array) -> void:
+	var low := PackedByteArray()
+	low.resize(WN)
+	for o in range(0, WN * WN, WN):
+		var l := -1
+		for x in WN:
+			var v := d[o + x]
+			if v < -999.0:
+				continue
+			if l >= 0 and x - l > 1:
+				for k in range(l + 1, x):
+					if low[k]:
+						d[o + k] = lerpf(d[o + l], v, float(k - l) / (x - l))
+			l = x
+			low[x] = 1
+
+
+## Écrit une grille dans deux canaux de px (o, o + 1) : profondeur sur 8 bits (moins de 1 cm), prolongée de 4 points
+## autour des vitres pour rester juste après le lissage, et présence adoucie sur le bord. Rend [mini, étendue].
+static func _pack(r: Dictionary, px: PackedByteArray, o: int) -> Vector2:
+	var d: PackedFloat32Array = r["d"]
+	var lo := 1e9
+	var hi := -1e9
+	for v in d:
+		if v > -999.0:
+			lo = minf(lo, v)
+			hi = maxf(hi, v)
+	if hi < lo:
+		return Vector2.ZERO
+	var sp := maxf(hi - lo, 0.01)
+	var k := 255.0 / sp
+	var edge := {}
+	for y in range(1, WN - 1):
+		for i in range(y * WN + 1, y * WN + WN - 1):
+			if d[i] > -999.0:
+				px[i * 4 + o] = int((d[i] - lo) * k)
+				px[i * 4 + o + 1] = 255
+				if d[i - 1] < -999.0 or d[i + 1] < -999.0 or d[i - WN] < -999.0 or d[i + WN] < -999.0:
+					edge[i] = true
+	# Bord : présence = part de verre des 9 points voisins (contour lisse au seuil de 0,5).
+	var rim := {}
+	for i: int in edge:
+		for y in [-WN, 0, WN]:
+			for x in [-1, 0, 1]:
+				rim[i + x + y] = true
+	for i: int in rim:
+		if i < WN + 1 or i >= WN * WN - WN - 1:
 			continue
-		if j - start > best_b - best_a:
-			best_a = start
-			best_b = j
-		start = j + 1
-	if best_b - best_a >= 12:
-		var low := mini(best_a + 2, best_b - 1)
-		var high := maxi(best_a, best_b - 3)
-		var mid := (best_a + best_b) >> 1
-		# Conserver la composante connexe traversée par le regard du pilote.
-		# Les fines bandes de vitres latérales disjointes ne sont pas un pare-brise.
-		var visited := PackedByteArray()
-		visited.resize(N * N)
-		var queue := PackedInt32Array([mid * N + col])
-		visited[mid * N + col] = 1
-		var head := 0
-		while head < queue.size():
-			var index := queue[head]
-			head += 1
-			for offset: int in [-1, 1, -N, N]:
-				if (offset == -1 and index % N == 0) or (offset == 1 and index % N == N - 1):
-					continue
-				var next := index + offset
-				if next < 0 or next >= depth.size() or visited[next] != 0:
-					continue
-				if depth[next] < -999.0 or absf(depth[next] - depth[index]) > 0.12:
-					continue
-				visited[next] = 1
-				queue.append(next)
-		for index in depth.size():
-			if visited[index] == 0:
-				depth[index] = -1000.0
-		var b_y := lo.y + float(best_a) / N * span.y
-		var t_y := lo.y + float(best_b) / N * span.y
-		var bottom_z := depth[low * N + col]
-		var top_z := depth[high * N + col]
-		var bottom_x := 0.0
-		var top_x := 0.0
-		var row_b := best_a + int((best_b - best_a) * 0.12)
-		var row_t := best_a + int((best_b - best_a) * 0.76)
-		var z_b := depth[row_b * N + col]
-		var z_t := depth[row_t * N + col]
-		for x in N:
-			var px := absf(lo.x + (float(x) + 0.5) / N * span.x)
-			if absf(depth[row_b * N + x] - z_b) < 0.35:
-				bottom_x = maxf(bottom_x, px)
-			if absf(depth[row_t * N + x] - z_t) < 0.35:
-				top_x = maxf(top_x, px)
-		_windows[path]["opening"] = {"y0": b_y, "y1": t_y, "zb": bottom_z, "zt": top_z,
-			"zm": depth[mid * N + col], "pb": Vector3(bottom_x, b_y, bottom_z),
-			"pt": Vector3(top_x, t_y, top_z)}
-	var im := Image.create_from_data(N, N, false, Image.FORMAT_RF, depth.to_byte_array())
-	_windows[path]["texture"] = ImageTexture.create_from_image(im)
-	return _windows[path]
+		var c := 0
+		for y in [-WN, 0, WN]:
+			for x in [-1, 0, 1]:
+				c += int(d[i + x + y] > -999.0)
+		px[i * 4 + o + 1] = c * 255 / 9
+	var done := {}
+	for n in 4:
+		var nx := {}
+		for i: int in edge:
+			for j: int in [i - 1, i + 1, i - WN, i + WN]:
+				if j >= 0 and j < WN * WN and d[j] < -999.0 and not done.has(j):
+					done[j] = true
+					px[j * 4 + o] = px[i * 4 + o]
+					nx[j] = true
+		edge = nx
+	return Vector2(lo, sp)
+
+
+## Point à moins de 22 cm du pare-brise d'une coque pleine (tôle retirée par la découpe).
+static func _behind(w: Dictionary, p: Vector3) -> bool:
+	if not w.has("texture"):
+		return false
+	var r: Dictionary = w["rim"]
+	var c := ((Vector2(p.x, p.y) - (r["lo"] as Vector2)) / (r["span"] as Vector2) * WN).floor()
+	if c.x < 0.0 or c.y < 0.0 or c.x >= WN or c.y >= WN:
+		return false
+	var d: float = (r["d"] as PackedFloat32Array)[int(c.y) * WN + int(c.x)]
+	return d > -999.0 and absf(p.z - d) < 0.22
+
+
+## Bord avant de la vitre latérale à la hauteur y : (z, |x|), ou INF s'il n'y en a pas.
+static func _side_at(w: Dictionary, y: float) -> Vector2:
+	if not w.has("side"):
+		return Vector2.INF
+	var r: Dictionary = w["side"]
+	var d: PackedFloat32Array = r["d"]
+	var lo: Vector2 = r["lo"]
+	var span: Vector2 = r["span"]
+	var j := floori((y - lo.y) / span.y * WN)
+	if j < 0 or j >= WN:
+		return Vector2.INF
+	for i in range(WN - 1, -1, -1):
+		if d[j * WN + i] > -999.0:
+			return Vector2(lo.x + float(i) / WN * span.x, d[j * WN + i])
+	return Vector2.INF
 
 
 static func _set_window(mat: ShaderMaterial, aperture: Dictionary, active: bool) -> void:
 	mat.set_shader_parameter("ck_rect", aperture["rect"])
-	mat.set_shader_parameter("ck_depth", aperture["texture"])
+	mat.set_shader_parameter("ck_rect_s", aperture["rect_s"])
+	mat.set_shader_parameter("ck_fd", aperture["fd"])
+	mat.set_shader_parameter("ck_sd", aperture["sd"])
+	mat.set_shader_parameter("ck_win", aperture["texture"])
 	mat.set_shader_parameter("ck_cut", active)
 
 
@@ -836,7 +1204,8 @@ static func _headliner(id: String) -> ArrayMesh:
 		for i in N + 1:
 			var x := -hx + 2.0 * hx * i / N
 			var z := za + (zc - za) * j / N
-			grid.append(Vector3(x, _ceil_at(f, x, z), z))
+			# jamais devant le haut du pare-brise
+			grid.append(Vector3(x, maxf(_ceil_at(f, x, z), E.y + (float(f["up"]) + 0.03) * (z - E.z) if z > E.z + 0.15 else -9.0), z))
 	for j in N:
 		for i in N:
 			var a := grid[j * (N + 1) + i]
@@ -852,60 +1221,207 @@ static func _headliner(id: String) -> ArrayMesh:
 	return mesh
 
 
-## Arceau-cage soudé : montants de pare-brise (le long des montants de la caisse), arceau
-## principal derrière le pilote, barres de pavillon, traverse de pare-brise, barres de portière
-## (3 côté pilote dont une gainée de mousse, 2 côté passager), nœuds aux angles.
+## Demi-arceau noir : arceau principal derrière le pilote, diagonale, barre de harnais et une barre de seuil par côté.
+## Aucun tube devant les yeux.
 static func _cage(id: String) -> ArrayMesh:
 	var cache_key := id + ("_xq" if Quality.xq() else "")
 	if _cages.has(cache_key):
 		return _cages[cache_key]
-	_load_kit()
+	_load_kit("cockpit")
 	var f: Dictionary = _fit(id)
 	var E: Vector3 = f["eye"]
-	var pb: Vector3 = f["pb"]
-	var pt: Vector3 = f["pt"]
 	var bi: float = f["body_in"]
-	var ri: float = f["roof_in"]
 	var fl: float = f["floor"]
-	var belt: float = f["belt"]
 	var zh := E.z - 0.4
 	var st := SurfaceTool.new()
 	var sp := SurfaceTool.new()
 	var tube: Mesh = _kit["tube"]
-	var joint: Mesh = _kit["joint"]
-	var pad: Mesh = _kit["pad"]
-	var at := {}
 	var bt := {}
 	for sx: float in [1.0, -1.0]:
-		var top_lift := 0.04 if _window(id).has("opening") else 0.0
-		var a_t := Vector3(sx * minf(pt.x + 0.01, bi - 0.03), minf(pt.y + top_lift, ri) - 0.04, pt.z - 0.07)
-		a_t.y = minf(a_t.y, _ceil_at(f, a_t.x, a_t.z) - 0.03)
-		var a_b := Vector3(sx * minf(pb.x + 0.03, bi - 0.03), pb.y - 0.02, pb.z - 0.12)
-		var b_t := Vector3(sx * minf(absf(a_t.x) + 0.06, bi - 0.05), ri - 0.04, zh)
-		b_t.y = minf(b_t.y, _ceil_at(f, b_t.x, b_t.z) - 0.03)
-		var b_b := Vector3(sx * (bi - 0.05), fl, zh)
-		at[sx] = a_t
-		bt[sx] = b_t
-		_tube(st, tube, a_t, a_b + (a_b - a_t) * 0.7)
-		_tube(st, tube, a_t, b_t)
-		_tube(st, tube, b_t, b_b)
-		st.append_from(joint, 0, Transform3D(Basis.IDENTITY, a_t))
-		st.append_from(joint, 0, Transform3D(Basis.IDENTITY, b_t))
-		var xd := sx * (bi - 0.07)
-		var z0 := minf(pb.z - 0.3, E.z + 0.8)
-		var ys := [belt - 0.06, belt - 0.22, belt - 0.38] if sx > 0.0 else [belt - 0.1, belt - 0.3]
-		for y: float in ys:
-			_tube(st, tube, Vector3(xd, y, z0), Vector3(xd, y, zh))
-		if sx > 0.0:
-			_tube(sp, pad, Vector3(xd, ys[0], E.z + 0.35), Vector3(xd, ys[0], zh + 0.08))
-			_tube(sp, pad, a_t.lerp(b_t, 0.35), a_t.lerp(b_t, 0.85))
-	_tube(st, tube, at[1.0], at[-1.0])
+		var t := Vector3(sx * (bi - 0.12), float(f["roof_in"]) - 0.04, zh)
+		t.y = minf(t.y, _ceil_at(f, t.x, t.z) - 0.03)
+		bt[sx] = t
+		_tube(st, tube, t, Vector3(sx * (bi - 0.05), fl, zh))
+		st.append_from(_kit["joint"], 0, Transform3D(Basis.IDENTITY, t))
+		_tube(st, tube, Vector3(sx * (bi - 0.07), fl + 0.3, zh), Vector3(sx * (bi - 0.07), fl + 0.06, E.z + 0.75))
 	_tube(st, tube, bt[1.0], bt[-1.0])
 	_tube(st, tube, bt[1.0], Vector3(-(bi - 0.05), fl, zh))
+	var yh := E.y - 0.3
+	_tube(st, tube, Vector3(bi - 0.08, yh, zh), Vector3(-(bi - 0.08), yh, zh))
+	_tube(sp, _kit["pad"], Vector3(0.5, yh, zh), Vector3(-0.5, yh, zh))
 	var mesh := st.commit()
 	sp.commit(mesh)
 	_cages[cache_key] = mesh
 	return mesh
+
+
+## Profil de la garniture, de la vitre vers l'extérieur : retrait (m), part de la largeur, relief (m), occlusion.
+const PROFILE: Array[Vector4] = [Vector4(-0.012, 0.0, 0.0, 0.5), Vector4(-0.013, 0.0, 0.016, 0.75), Vector4(0.008, 0.0, 0.026, 1.0),
+	Vector4(0.0, 0.36, 0.031, 1.0), Vector4(0.0, 0.68, 0.03, 1.0), Vector4(-0.01, 1.0, 0.022, 0.9), Vector4(0.012, 1.0, 0.012, 0.7),
+	Vector4(0.013, 1.0, -0.004, 0.5)]
+
+
+## Garniture moulée des montants et du haut de pare-brise (même construction que ckTrim du jeu web) : bande galbée balayée
+## le long du bord mesuré de la vitre (_window), d'une base de montant à l'autre. Elle couvre le bord du pare-brise, puis
+## rejoint la vitre latérale (montants) ou le ciel de toit (haut). UV en mètres : x le long, y en travers, centré sur 1.
+static func _trim(id: String) -> ArrayMesh:
+	var cache_key := id + ("_xq" if Quality.xq() else "")
+	if _trims.has(cache_key):
+		return _trims[cache_key]
+	_trims[cache_key] = null
+	var w := _window(id)
+	if not w.has("rim"):
+		return null
+	var f: Dictionary = _fit(id)
+	var r: Dictionary = w["rim"]
+	var d: PackedFloat32Array = r["d"]
+	var lo: Vector2 = r["lo"]
+	var span: Vector2 = r["span"]
+	var mn := Vector2(INF, INF)
+	var mx := Vector2(-INF, -INF)
+	for y in WN:
+		for x in WN:
+			if d[y * WN + x] > -999.0:
+				mn = Vector2(minf(mn.x, x), minf(mn.y, y))
+				mx = Vector2(maxf(mx.x, x), maxf(mx.y, y))
+	var cy := lo.y + ((mn.y + mx.y) * 0.5 + 0.5) / WN * span.y
+	var hh := (mx.y - mn.y) * 0.5 / WN * span.y
+	var hw := lo.x + (mx.x + 0.5) / WN * span.x
+	# Bord extérieur du verre, moitié gauche (x > 0), de la base du montant au milieu du haut, cherché de dehors vers le centre.
+	var C := PackedVector3Array()
+	const M := 44
+	for i in M + 1:
+		var th := deg_to_rad(-42.0 + 132.0 * i / M)
+		var q := 1.45
+		while q > 0.2:
+			var x := cos(th) * hw * q
+			var y := cy + sin(th) * hh * q
+			var a := floori((x - lo.x) / span.x * WN)
+			var b := floori((y - lo.y) / span.y * WN)
+			if a >= 0 and b >= 0 and a < WN and b < WN and d[b * WN + a] > -999.0:
+				C.append(Vector3(0.0 if i == M else x, y, d[b * WN + a]))
+				break
+			q -= 0.004
+	if C.size() < 20:
+		return null
+	for k in 3:
+		C = _smooth(C)
+	C.insert(0, C[0] + (C[0] - C[3]).normalized() * 0.09)
+	var n := C.size()
+	var T := PackedVector3Array()
+	for i in n:
+		T.append(Vector3.LEFT if i == n - 1 else (C[i + 1] - C[maxi(i - 1, 0)]).normalized())
+	# Vers l'extérieur : bord avant de la vitre latérale à la même hauteur, ou ciel de toit.
+	var S := PackedVector3Array()
+	var last := Vector3.INF
+	for c in C:
+		var q := _side_at(w, c.y)
+		var o := Vector3(q.y - 0.004, c.y, q.x) - c if q.is_finite() else Vector3.INF
+		if o.is_finite() and (o.z > 0.03 or o.length() > 0.34):
+			o = Vector3.INF
+		S.append(o)
+		if o.is_finite() and not last.is_finite():
+			last = o
+	if not last.is_finite():
+		last = Vector3(0.04, 0.0, -0.1)
+	var O := PackedVector3Array()
+	for i in n:
+		if S[i].is_finite():
+			last = S[i]
+		var o := last.normalized() * clampf(last.length(), 0.05, 0.2)
+		var up := Vector3(0.0, clampf(_ceil_at(f, C[i].x, C[i].z - 0.085) + 0.02 - C[i].y, 0.02, 0.11), -0.085)
+		var k := smoothstep(0.45, 0.9, absf(T[i].x))
+		O.append(o.lerp(up, k) * (1.0 + 1.4 * k * (1.0 - k)))          # plus large dans l'angle
+	for k in 12:
+		O = _smooth(O)
+	var np := PROFILE.size()
+	var mid := Vector3(0.0, cy - 0.1, (f["eye"] as Vector3).z)
+	var V := PackedVector3Array()
+	var UV := PackedVector2Array()
+	var col := PackedColorArray()
+	var tg := PackedFloat32Array()
+	var u := 0.0
+	for i in n:
+		if i > 0:
+			u += C[i].distance_to(C[i - 1])
+		var len := O[i].length()
+		var dir := O[i] / len
+		var nr := T[i].cross(dir).normalized()
+		if nr.dot(mid - C[i]) < 0.0:
+			nr = -nr
+		var sg := 1.0 if nr.cross(T[i]).dot(dir) > 0.0 else -1.0
+		# En haut, bande droite jusqu'au ciel de toit : pas de retour arrondi.
+		var top := smoothstep(0.45, 0.9, absf(T[i].x))
+		for k in np:
+			var pf := PROFILE[k]
+			if k > 4:
+				pf.x = lerpf(pf.x, 0.006 * (k - 6), top)
+				pf.z = lerpf(pf.z, 0.034 - 0.002 * k, top)
+			var e := pf.x + pf.y * len
+			var q := C[i] + dir * e + nr * (pf.z + 0.004)
+			if i == n - 1:
+				q.x = 0.0
+			V.append(q)
+			UV.append(Vector2(u, 1.0 + e - len * 0.5))
+			var ao := pf.w * (0.6 + 0.1 * i if i < 4 else 1.0)
+			col.append(Color(ao, ao, ao))
+			tg.append_array([T[i].x, T[i].y, T[i].z, sg])
+	var half := V.size()
+	for i in half:
+		V.append(V[i] * Vector3(-1.0, 1.0, 1.0))
+		UV.append(UV[i])
+		col.append(col[i])
+		tg.append_array([-tg[i * 4], tg[i * 4 + 1], tg[i * 4 + 2], -tg[i * 4 + 3]])
+	# Faces avant vers l'habitacle (sens des aiguilles d'une montre) ; normales douces, communes aux deux moitiés au milieu.
+	var I := PackedInt32Array()
+	var N := PackedVector3Array()
+	N.resize(V.size())
+	var m0 := np * (n >> 1) + 3
+	var flip := (V[m0 + np] - V[m0]).cross(V[m0 + 1] - V[m0]).dot(mid - V[m0]) > 0.0
+	for i in n - 1:
+		for k in np - 1:
+			var a := i * np + k
+			for h in 2:
+				var o := half * h
+				for tr: Array in [[a, a + np, a + 1], [a + 1, a + np, a + np + 1]]:
+					var p0: int = tr[0] + o
+					var p1: int = tr[1] + o
+					var p2: int = tr[2] + o
+					if flip == (h == 0):
+						var x := p1
+						p1 = p2
+						p2 = x
+					I.append_array([p0, p1, p2])
+					var fn := (V[p2] - V[p0]).cross(V[p1] - V[p0])
+					N[p0] += fn
+					N[p1] += fn
+					N[p2] += fn
+	for i in half:
+		var v := N[i]
+		if i >= half - np:
+			v.x = 0.0
+		N[i] = v.normalized()
+		N[i + half] = N[i] * Vector3(-1.0, 1.0, 1.0)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = V
+	arr[Mesh.ARRAY_NORMAL] = N
+	arr[Mesh.ARRAY_TANGENT] = tg
+	arr[Mesh.ARRAY_COLOR] = col
+	arr[Mesh.ARRAY_TEX_UV] = UV
+	arr[Mesh.ARRAY_INDEX] = I
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_trims[cache_key] = mesh
+	return mesh
+
+
+## Points adoucis (1, 2, 1), extrémités fixes.
+static func _smooth(p: PackedVector3Array) -> PackedVector3Array:
+	var o := p.duplicate()
+	for i in range(1, p.size() - 1):
+		o[i] = (p[i - 1] + p[i] * 2.0 + p[i + 1]) * 0.25
+	return o
 
 
 static func _tube(st: SurfaceTool, m: Mesh, a: Vector3, b: Vector3) -> void:

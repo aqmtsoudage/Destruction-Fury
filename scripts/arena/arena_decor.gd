@@ -35,6 +35,8 @@ var BANK := 2.6
 var AS := 1.0
 var NT := 13
 var TR := 0.8
+var TR2 := 0.8             # contremarche des rangs du haut, à partir du rang KS (Dôme : plus raide)
+var KS := 13
 var H0 := 4.3
 var DB := 21.4
 var HB := 13.9
@@ -115,7 +117,7 @@ func _init(p_arena: Arena) -> void:
 	AR = d.corner_r
 	BANK = d.bank
 	AS = 1.6 if kind == Arena.STADE_XL else 1.0
-	NT = 21 if AS > 1.0 else 14 if kind == Arena.DOME else 13      # Dôme : une rangée de plus
+	NT = 21 if AS > 1.0 else 15 if kind == Arena.DOME else 13      # Dôme : deux rangées de plus
 	TR = 0.95 if kind == Arena.DOME else 0.8
 	H0 = BANK + 1.7
 	if kind == Arena.CITY or kind == Arena.SKATEPARK:
@@ -135,12 +137,15 @@ func _init(p_arena: Arena) -> void:
 		TR = 0.0
 		H0 = 0.15 if kind == Arena.PARKING else 0.02
 	DB = D0 + NT * TD
-	HB = H0 + (NT - 1) * TR
+	# Dôme : la moitié haute des gradins (au-dessus des vomitoires) monte 1,3 fois plus raide.
+	VT0 = NT / 2 - 2
+	KS = VT0 + 3 if kind == Arena.DOME else NT
+	TR2 = TR * 1.3 if kind == Arena.DOME else TR
+	HB = row_h(NT - 1)
 	RB = HB + 4.6
 	RF = RB + 1.1
 	RD = -10.2
 	OY = 0.0
-	VT0 = NT / 2 - 2
 
 
 func _ready() -> void:
@@ -654,10 +659,10 @@ func _build_stands() -> void:
 	var rs: Array = []
 	for t in NT:
 		var dd := D0 + t * TD
-		var h := H0 + t * TR
+		var h := row_h(t)
 		tr.append([[dd, h], [dd + TD, h]])
 		if t < NT - 1:
-			rs.append([[dd + TD, h], [dd + TD, h + TR]])
+			rs.append([[dd + TD, h], [dd + TD, row_h(t + 1)]])
 	sweep(tr, sm(0x323845, 0.85), 4.0, true)
 	sweep(rs, sm(0x3c3935 if cn else 0x5e5852, 0.9), 4.0, true)    # variante nocturne : contremarches moins claires sous la lune
 	if kind == Arena.CITY:
@@ -751,6 +756,11 @@ func _box(p: Array, dn: float, y: float, sx: float, sy: float, sz: float, hex: i
 
 ## Escaliers (une marche intermédiaire par gradin, nez de marche jaunes) et vomitoires
 ## (bloc de béton, porte sombre, bandeau vert, parapets autour du palier du dessus).
+## Hauteur du rang t : contremarches de TR jusqu'au rang KS, de TR2 au-delà.
+func row_h(t: int) -> float:
+	return H0 + minf(t, KS) * TR + maxf(t - KS, 0.0) * TR2
+
+
 func _build_stairs() -> void:
 	var CON := 0x77726a
 	var YEL := 0xcfa91f
@@ -762,14 +772,15 @@ func _build_stairs() -> void:
 			if vom and (t == VT0 + 1 or t == VT0 + 2):
 				continue
 			var dn := t * TD
-			var h := H0 + t * TR
+			var h := row_h(t)
 			_box(p, dn + 0.05, h + 0.006, AW, 0.012, 0.1, YEL)
 			if t < NT - 1 and not (vom and t == VT0):
-				_box(p, dn + TD * 0.75, h + TR * 0.25, AW, TR * 0.5, TD * 0.5, CON)
-				_box(p, dn + TD * 0.5 + 0.05, h + TR * 0.5 + 0.006, AW, 0.012, 0.1, YEL)
+				var rz := row_h(t + 1) - h
+				_box(p, dn + TD * 0.75, h + rz * 0.25, AW, rz * 0.5, TD * 0.5, CON)
+				_box(p, dn + TD * 0.5 + 0.05, h + rz * 0.5 + 0.006, AW, 0.012, 0.1, YEL)
 		if vom:
 			var dn := (VT0 + 1) * TD
-			var h := H0 + VT0 * TR
+			var h := row_h(VT0)
 			var top := h + 3.0 * TR
 			_box(p, dn + TD, h + 1.5 * TR, VW, 3.0 * TR, 2.0 * TD, CON)
 			_box(p, dn - 0.02, h + 0.975, 1.5, 1.95, 0.08, 0x0c0b0a)
@@ -819,7 +830,7 @@ func _build_seats() -> void:
 	var cols: Array[Color] = []
 	for t in NT:
 		var r := ring(D0 + t * TD + 1.02)
-		var h := H0 + t * TR
+		var h := row_h(t)
 		var tot: float = r[r.size() - 1][4]
 		var zones := _aisle_zones(r, t)
 		var j := [0]
@@ -1240,6 +1251,98 @@ func _build_dome() -> void:
 		g.add_child(mi)
 	for ch in g.get_children():
 		(ch as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_build_dome_boards(jm, frame, rgm)
+
+
+## Dôme : un écran géant de tribune par grand côté (13,4 x 6,7 m, dans un caisson qui prend les quatre
+## rangées du haut de la travée la plus proche du milieu) et des panneaux publicitaires éclairés
+## (10 x 2,5 m, enseignes fictives de ads.png) sur le mur du fond, un par travée droite entre deux
+## poteaux du toit. Ni ombre portée ni collision : tout est au-dessus du public.
+func _build_dome_boards(screen: StandardMaterial3D, frame: Material, glow: StandardMaterial3D) -> void:
+	var r := ring(DB + 0.25)
+	var tot: float = r[r.size() - 1][4]
+	var n := int(tot / 14.0)
+	var j := [0]
+	var pts: Array = []
+	for k in n:
+		pts.append(ring_at(r, k * tot / n, j))
+	# Travées droites : milieu de deux poteaux voisins de même normale, [x, z, nx, nz].
+	var bays: Array = []
+	for k in n:
+		var a: Array = pts[k]
+		var b: Array = pts[(k + 1) % n]
+		if absf(float(a[2]) - float(b[2])) + absf(float(a[3]) - float(b[3])) < 0.001:
+			bays.append([(float(a[0]) + float(b[0])) * 0.5, (float(a[1]) + float(b[1])) * 0.5, float(a[2]), float(a[3])])
+	# Écran : sur chaque grand côté (normale selon z), la travée la plus proche du milieu.
+	var scr := {}
+	for i in bays.size():
+		var b: Array = bays[i]
+		if absf(b[3]) > 0.999:
+			var s := signf(b[3])
+			if not scr.has(s) or absf(b[0]) < absf(float(bays[scr[s]][0])):
+				scr[s] = i
+	var d_f := D0 + (NT - 4) * TD
+	var y0 := row_h(NT - 4)
+	var y1 := RB - 0.3
+	var ym := (y0 + y1) * 0.5
+	var box := BoxMesh.new()
+	box.size = Vector3(13.7, y1 - y0, DB + 0.55 - d_f)
+	var qs := QuadMesh.new()
+	qs.size = Vector2(13.4, 6.7)
+	var ql := QuadMesh.new()
+	ql.size = Vector2(13.4, 0.14)
+	for i: int in scr.values():
+		var b: Array = bays[i]
+		var nrm := Vector3(b[2], 0.0, b[3])
+		var edge := Vector3(b[0], 0.0, b[1]) - nrm * (DB + 0.25)
+		var bas := Basis(Vector3.UP, atan2(-nrm.x, -nrm.z))
+		_board(box, frame, Transform3D(bas, edge + nrm * ((d_f - 0.05 + DB + 0.5) * 0.5) + Vector3(0.0, ym, 0.0)))
+		_board(qs, screen, Transform3D(bas, edge + nrm * (d_f - 0.09) + Vector3(0.0, ym, 0.0)))
+		# Liseré turquoise sous l'écran (accent réservé aux écrans, comme la couronne du cube central).
+		_board(ql, glow, Transform3D(bas, edge + nrm * (d_f - 0.09) + Vector3(0.0, ym - 3.65, 0.0)))
+	# Panneaux : un seul maillage, une case de ads.png par panneau, à 8 cm devant le mur du fond.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var na := 0
+	for i in bays.size():
+		if scr.values().has(i):
+			continue
+		var b: Array = bays[i]
+		var nrm := Vector3(b[2], 0.0, b[3])
+		var tg := Vector3(-nrm.z, 0.0, nrm.x)     # vers la droite pour qui regarde depuis la piste
+		var c := Vector3(b[0], HB + 2.95, b[1]) + nrm * 0.17
+		var u := (na % 4) * 0.25
+		var q: Array = []
+		for e: Array in [[-5.0, 1.25], [5.0, 1.25], [5.0, -1.25], [-5.0, -1.25]]:
+			q.append([c + tg * float(e[0]) + Vector3(0.0, e[1], 0.0), Vector2(u + (0.25 if e[0] > 0.0 else 0.0), 0.0 if e[1] > 0.0 else 1.0)])
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			st.set_normal(-nrm)
+			st.set_uv(q[k][1])
+			st.add_vertex(q[k][0])
+		na += 1
+	if na == 0:
+		return
+	var pm := std()
+	pm.albedo_texture = preload("res://assets/textures/ads.png")
+	pm.emission_enabled = true
+	pm.emission_texture = pm.albedo_texture
+	pm.emission_energy_multiplier = 0.25
+	pm.roughness = 0.6
+	pm.disable_receive_shadows = true
+	var pan := MeshInstance3D.new()
+	pan.mesh = st.commit()
+	pan.material_override = pm
+	pan.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(pan)
+
+
+func _board(mesh: Mesh, m: Material, xf: Transform3D) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = m
+	mi.transform = xf
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
 # ---------------------------------------------------------------- public
@@ -1253,7 +1356,7 @@ func _build_terraces() -> void:
 	var pal := [0x4a4038, 0x3a3633, 0x504842, 0x2f3338, 0x5a4a3c, 0x3c3a36, 0x463a34, 0x58463a]
 	for t: int in [1, 4, 7, 10]:
 		var dd := D0 + t * TD + TD * 0.5
-		var h := H0 + t * TR
+		var h := row_h(t)
 		var r := ring(dd)
 		var tot: float = r[r.size() - 1][4]
 		var j := [0]
@@ -1303,7 +1406,7 @@ func _build_crowd() -> void:
 	var ci := 0
 	for t in NT:
 		var dd := D0 + t * TD + TD * 0.5
-		var h := H0 + t * TR
+		var h := row_h(t)
 		var r := ring(dd)
 		var tot: float = r[r.size() - 1][4]
 		var j := [0]

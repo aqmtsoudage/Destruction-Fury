@@ -267,6 +267,16 @@ static func rim() -> StandardMaterial3D:
 	return _m["rim"]
 
 
+## Jante propre à un véhicule (rimMat du jeu web, clé « rim » de vehicle_types) : rim_<id>.jpg sans relief, creux
+## sombres peints dans la texture ; elle n'a donc pas de trous vides en rendu Compatibilité.
+static func rim_own(id: String) -> StandardMaterial3D:
+	var key := "rim_" + id
+	if not _m.has(key):
+		var m := _std(key, Color.WHITE, 0.32, 0.8)
+		m.albedo_texture = load(TEX + key + ".jpg")
+	return _m[key]
+
+
 ## Jante rouillée du mode Fury (MAT.rimF) : rimf_a + rim_n, rugosité 0,6, métal 0,6.
 static func rim_fury() -> StandardMaterial3D:
 	if not _m.has("rimF"):
