@@ -10479,7 +10479,8 @@ def gt_face(S):
     for t_ in(.14,.42,.71):                                                                                                      # menton : deux rangées de sommets parallèles à l'arête (reflet régulier)
         q=[(float(y),float(N['zM'](abs(y)))*(1-t_)+.2395*t_) for y in np.linspace(-.42,.42,int(.84/pas)+1)];ii=list(range(len(pts),len(pts)+len(q)));pts.extend(q);ed.extend(zip(ii,ii[1:]))
     LP=N['LO'][:,1:];cont=lambda y,z:gt_dans(P2,y,z)&~gt_dans(BO,y,z)&~gt_dans(np.vstack([I0,[[.80,zi0-.0],[.80,zi1]]]),np.abs(y),z)&~gt_dans(LP,np.abs(y),z)
-    gy,gz=np.meshgrid(np.arange(-.80,.80,pas),np.arange(.17,.75,pas*.866));gy=gy+(np.arange(gy.shape[0])%2)[:,None]*pas/2;gy=np.concatenate([gy.ravel()]);gz=gz.ravel();k=cont(gy,gz);gy,gz=gy[k],gz[k];dm=gt_ecart(pts,ed,gy,gz,pas)
+    # xHigh : une rangée passe à z 0,7063, bas du panneau de capot du jeu (belt[1]-0,12) : sinon son bord coupe une rangée en deux, en dents de scie
+    gy,gz=np.meshgrid(np.arange(-.80,.80,pas),np.arange(.1763 if XQX else .17,.75,pas*.866));gy=gy+(np.arange(gy.shape[0])%2)[:,None]*pas/2;gy=np.concatenate([gy.ravel()]);gz=gz.ravel();k=cont(gy,gz);gy,gz=gy[k],gz[k];dm=gt_ecart(pts,ed,gy,gz,pas)
     pts+=[(float(a),float(b)) for a,b,d in zip(gy,gz,dm) if d>.5*pas];r=delaunay_2d_cdt([Vector(p) for p in pts],[tuple(int(i) for i in e) for e in ed],[],0,1e-6);X=[];src={}
     for i,(p,og) in enumerate(zip(r[0],r[3])):
         w=next((vb[j] for j in og if j<len(vb)),None);X.append(w if w is not None else bm.verts.new((float(XF(abs(p.x),p.y)),p.x,p.y)))
@@ -10619,7 +10620,8 @@ def gt_hautd():
     srt=lambda A,a,b:(lambda P:P[np.argsort(P[:,0])])(np.asarray(A)[:,[a,b]]);itp=lambda P:(lambda q:np.interp(q,P[:,0],P[:,1]))
     S14=srt(PL('side14'),0,1);S14=S14[S14[:,0]>-2.08];T58=srt(PL('top58'),0,1);xe=.70;sl=lambda P:(P[-1,1]-P[-2,1])/(P[-1,0]-P[-2,0])                   # montant prolongé en ligne droite devant x .70
     zr=lambda x:np.where(x>xe,np.interp(xe,*S14.T)+(x-xe)*sl(S14),np.interp(x,*S14.T));yr=lambda x:np.where(x>xe,np.interp(xe,*T58.T)+(x-xe)*sl(T58),np.interp(x,*T58.T))
-    S132=PL('side132');o=S132[(S132[:,1]>.95)&(np.abs(S132[:,0])<1.9)];o=o[~((o[:,0]>-1.9)&(o[:,0]<-1.85))];o=srt(o,0,1);S31=PL('side31');S30=PL('side30');pc=np.vstack([S31[S31[:,1]>=.969],S30,PL('side16')[8:16]]);hm=srt(pc,0,1)
+    S132=PL('side132');o=S132[(S132[:,1]>.95)&(np.abs(S132[:,0])<1.9)];o=o[~((o[:,0]>-1.9)&(o[:,0]<-1.85))];o=srt(o,0,1);S31=PL('side31');S31=S31[int(np.argmin(S31[:,0])):];S30=PL('side30');pc=np.vstack([S31[S31[:,1]>=.969],S30,PL('side16')[8:16]]);hm=srt(pc,0,1)
+    # le trait #31 replie son bout sous le bord arrière du toit (x -0,93 à -0,97) : seul le dessus compte, sinon l'axe plonge de 4 cm
     zu={};[zu.__setitem__(round(float(x),3),max(zu.get(round(float(x),3),0),float(z))) for x,z in hm];xk=np.array(sorted(zu));zk=np.array([zu[x] for x in xk]);zc=lambda x:np.interp(x,xk,zk)                 # axe : pavillon et pare-brise
     ZW=lambda x,y:zc(x)-(zc(x)-zr(x))*np.minimum(np.abs(y)/yr(x),1.15)**2.8
     # tour du vitrage (#23), partagé en bord bas, bord haut (|y| > 0,6 derrière x 0) et arcs avant
@@ -10762,6 +10764,7 @@ def gt_haut(S):
     km=[q for q in kq if xe+.004<q[0]<xj-.004];seg=dict(rail=lin(yr,zr,xR,xe,110)[:-1]+[pe],belt=lK+[kq[i] for i in ie]+[pe],pied=[pe]+km+[pj],auv=[pj]+[kq[i] for i in ij],joint=[pj]+lin(N['yj'],N['zj'],xj+.02,pl[0],60),toit=[lK[0]]+cX+ht)
     seg['car']=lin(N['yl'],N['zl'],xR,.90,120)+[(x,math.atan2(float(N['yl'](x)),float(N['z5'](x))-GTZC)) for x in np.linspace(.945,xF,50)]
     seg['capot']=lin(N['y9'],N['z9'],1.02,2.09,60)
+    for k,d in(('raila',-.015),('railb',.015)):seg[k]=[(x,a+d) for x,a in seg['rail'] if .16<x<.62]                             # montant avant : une rangée à 1 cm de part et d'autre de l'arête (18 degrés), sinon le reflet du montant noir est en dents de scie
     for q in seg.values():
         for sg in(1,-1):ligne([(x,sg*a) for x,a in q])
     OU=np.array([(x,math.atan2(y,float(ZH(x,y))-GTZC)) for x,y in PL('top46')])                                            # ouïes de capot (#46) découpées dans la tôle : le panneau de capot du jeu ne copie que la peinture, l'ouïe reste ouverte
@@ -10891,15 +10894,16 @@ def gt_x(S,m):
     seam_side(S,D_(S44),w=WS,mat=SM,sm=0,off=.008,name='sm44')                                                      # arête de la poignée (trait #44)
     gt_jupe(S,BK)
     # ================= rétroviseurs : sections relevées sur les vues de dessus (#54) et de dos (#69) =================
-    T54=PL('top54');R69=PL('rear69');ys=np.linspace(R69[:,0].min()+.0012,R69[:,0].max()-.0012,15)
+    T54=PL('top54');R69=PL('rear69');y0,y1=float(R69[:,0].min()),float(R69[:,0].max());t0,t1=float(T54[:,1].min()),float(T54[:,1].max());ys=y0+.0006+(y1-y0-.0012)*(1-np.cos(np.linspace(0,math.pi,19)))/2      # sections resserrées aux deux bouts
+    yt_=lambda y:y+(t1-.0006-(y1-.0006))*float(sstep((y-.985)/(y1-.0006-.985)))+(t0+.0006-(y0+.0006))*float(sstep((.840-y)/(.840-y0-.0006)))                                # les deux vues n'ont pas le même écartement (dos 0,995, dessus 1,012) : le dessus est ramené sur le dos aux deux bouts, la coque se referme sur son arrondi au lieu d'un bout plat de 8 x 4 cm
     MT=[];S22=PL('side22');dxm=0.   # la vue de dessus (#54) place la coque 1,5 cm plus en avant que le profil (#22) : position du dessus gardée (décalée, l'écart passait de 1,75 à 13,7 mm en vue de dessus pour 16 -> 9 mm en profil)
     for y in ys:
-        xs=_xing(T54,1,float(np.clip(y,T54[:,1].min()+.003,T54[:,1].max()-.003)));zs=_xing(R69,0,float(y))      # le dessus (#54) ne couvre pas tout l'écartement de la vue arrière (#69) : sections des bouts prolongées
+        xs=_xing(T54,1,float(np.clip(yt_(y),t0+.0005,t1-.0005)));zs=_xing(R69,0,float(y))      # le dessus (#54) ne couvre pas tout l'écartement de la vue arrière (#69) : sections des bouts prolongées
         if len(xs)>=2 and len(zs)>=2:MT.append((float(y),min(xs)-dxm,max(xs)-dxm,min(zs),max(zs)))
-    MG=[(y,zb+.012,zt-.012) for y,xr,xf,zb,zt in MT[2:-3]]
+    MG=[(y,zb+.012,zt-.012) for y,xr,xf,zb,zt in MT if .846<y<.959]
     for sd in(1,-1):
         mirror_swept(S,m,sd,PA,MT,MG)
-        mirror_foot(S,sd,PA,.222,.338,[(.790,.900,.950,.80),(.825,.900,.956,.90),(.855,.900,.957,1.),(.876,.900,.957,1.)])
+        mirror_foot(S,sd,PA,.228,.344,[(.785,.872,.940,1.),(.826,.884,.953,.97),(.850,.905,.968,.88),(.872,.934,.988,.76),(.892,.966,1.010,.60)],name='mir')      # pied évasé vers la porte, monté dans la coque (photo trois-quarts) ; nommé 'mir' : 'arm' est rangé par l'export avec le bras du pilote (xHigh seulement)
     # ================= face avant : creux et pièces posés sur la surface neuve du nez (gt_face) =================
     gt_bouche(S,GB,BK,GRF);gt_entrees(S,GB,BK,DRL);gt_optiques(S,LH,GB,BK,DRL);gt_levre(S,BK)
     # évents de capot (#46)

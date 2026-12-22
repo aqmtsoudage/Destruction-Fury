@@ -1059,3 +1059,23 @@ Claude Code · `claude/dragon-gt-1797854774` · base [196b863](https://github.co
 - **Paquets.** Seul `gt` réexporté : Standard 58 413 triangles (58 419 avant fusion), xHigh 170 326. Tous les autres véhicules identiques à `main` (`git diff origin/main`), seule l'entrée `gt` de `vehicles_meta.gd` diffère.
 - **Tests après fusion.** `WHEELCLASH gt 0` en Standard et xHigh ; IoU identiques à l'entrée ci-dessus ; `test_dfv_packages.py` 33 + 33 validés ; `test_web_vehicle_packages.js` 4 cas OK ; rendu Chromium Standard sans erreur. Courbes et plis non remesurés après la fusion.
 - **Limites.** Godot non lancé (pas de binaire).
+
+## 22 décembre 2026 — Dragon (gt) · Contrôle en jeu de la carrosserie et des vitres
+
+Claude Code · `claude/dragon-gt-1797854774` · base [5670953](https://github.com/aqmtsoudage/Destruction-Fury/commit/5670953) · Web et Godot · suite de l'entrée « Dragon (gt) · Face avant, haut de caisse et profil refaits » ci-dessus · fusion demandée par le propriétaire si le contrôle est bon
+
+- **Demande.** Vérifier que le Dragon n'a pas les défauts vus sur la Panthère (cy) : tôle devant les phares, éclats de peinture autour des vitres. Le Dragon n'a que le panneau de capot détachable (`seams` et `side` vides) : ni panneau de porte ni panneau d'aile, donc pas le mécanisme de la Panthère.
+- **Méthode.** Vrai jeu (`docs/index.html`, arène Stade, Chromium, livrée orange à bandes), caméra libre, 8 vues d'ensemble et 12 vues rapprochées, états neuf et abîmés. Le banc reproduit les défauts de la Panthère en Standard ; il est donc probant.
+- **Trouvé et corrigé** dans [tools/blender/blend_cars.py](tools/blender/blend_cars.py) (parties propres à `gt`) :
+  - `gt_hautd` : gorge de 16 à 24 mm en travers du toit devant la lunette (x −0,92 à −0,97), xHigh seulement. Le trait #31 du plan replie son bout sous le bord du toit et ces points entraient dans le profil d'axe ; seul le dessus est gardé.
+  - `gt_x`, pied de rétroviseur : nommé `arm`, l'export le rangeait avec le bras du pilote, donc absent en Low, Standard et High, et coupé net sous la coque en xHigh. Il est nommé `mir`, évasé vers la porte et monté dans la coque (photo trois-quarts) ; il part avec le rétroviseur.
+  - `gt_x`, coque de rétroviseur : bout plat de 8 × 4 cm à arête cassée (vue de dos 0,995 m, vue de dessus 1,012 m). Sections resserrées aux bouts et contour de dessus ramené sur l'écartement de la vue de dos.
+  - `gt_haut`, montant de pare-brise : reflet en dents de scie le long de l'arête entre toit et montant (18°) ; une rangée de triangles à 1 cm de chaque côté.
+  - `gt_face`, xHigh : une rangée de triangles à z 0,7063, bas du panneau de capot du jeu (`belt[1]` − 0,12) ; les bandes ne sont plus dentelées au bord avant du capot.
+- **États abîmés** (Standard ; côté aussi en xHigh) : choc léger, avant, côté, arrière : vitres et optiques normales, aucune erreur de page.
+- **Vu, non corrigé, commun à toutes les voitures essayées** (Dragon avant refonte, `cp`, `rv`) : panneau de capot retiré seul, sans caisse froissée, les joues du compartiment moteur (`engBayGeo`) et le radiateur dépassent du bouclier avant. État forcé par le banc (`dropPanel` direct) ; code du jeu, hors périmètre.
+- **Paquets.** Les deux `gt.dfv.gz` et les deux `gt.glb` régénérés, aucun retouché à la main. Standard 58 897 triangles (avant 58 413), xHigh 170 784 (avant 170 326) ; 47 groupes (avant 48, le pied n'est plus une pièce d'habitacle).
+- **IoU (plan recalé).** Standard : profil 0,9909 · face 0,9856 · arrière **0,9839** · dessus 0,9942 (avant 0,9909 / 0,9853 / 0,9837 / 0,9943). xHigh : 0,9912 · 0,9857 · **0,9841** · 0,9942 (avant 0,9912 / 0,9854 / 0,9839 / 0,9943). Arrière sous le seuil pour la même cause (plan contradictoire, plafond 0,9849).
+- **Courbes.** Rétroviseurs 2,98 mm de moyenne en Standard et 2,98 mm en xHigh, coque seule (avant 2,74 ; seuil 3 mm) : 4,14 mm sur la vue de dessus, à cause des 17 mm d'écart entre les deux vues. Calandre inchangée, au-dessus du seuil : 3,96 / 3,89 mm (causes dans l'entrée précédente). Autres familles à 0,01 mm près. Plis : moyenne 0,21 / 0,20 mm, 100 % sous 10 mm.
+- **Tests.** `WHEELCLASH gt 0` en Standard et xHigh. `python3 tools/test_dfv_packages.py` : 33 + 33 validés. `node tools/test_web_vehicle_packages.js` : 4 cas OK.
+- **Limites.** Godot non lancé (pas de binaire). Fluidité non mesurée.
