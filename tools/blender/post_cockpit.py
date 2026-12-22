@@ -8,6 +8,9 @@
   ck_fabric.jpg  tissu de siège (ambientCG Fabric061, 512 px)  : idem
   ck_paint.jpg   peinture écaillée de l'arceau (PaintedMetal004) : idem
   ck_detail.jpg  détails en niveaux de gris : R plastique (rayures), G tissu (trame), B éclats de peinture
+  ck_fab_*.jpg   tissus par famille, couleur, 512 px (32 cm), raccordables : car (maille technique), x4 (toile
+                 indéchirable), truck (moquette de car), classic (écossais) ; dessinés ici, sans image source
+  ck_in_*.jpg    placages, couleur, 512 px (32 cm) : car (fibre de carbone), classic (ronce de noyer)
   ck_drops.png   gouttes de pluie du pare-brise (512 px, raccordable) : RG = pente, B = épaisseur,
                  A = ordre d'apparition de la goutte (0 à 1)
 
@@ -369,8 +372,122 @@ def drops(S=512, n=420, seed=7):
     Image.fromarray((out * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(OUT, 'ck_drops.png'), optimize=True)
 
 
+# ================================================================ tissus et placages des quatre familles
+def tnoise(S, cells, rng, stretch=(1, 1)):
+    """Bruit lisse raccordable : grille de valeurs (cells x cells) interpolée, 0 à 1."""
+    cy, cx = max(1, int(cells * stretch[0])), max(1, int(cells * stretch[1]))
+    g = rng.random((cy, cx))
+    y, x = np.arange(S) * cy / S, np.arange(S) * cx / S
+    y0, x0 = y.astype(int), x.astype(int)
+    fy, fx = y - y0, x - x0
+    fy, fx = (fy * fy * (3 - 2 * fy))[:, None], (fx * fx * (3 - 2 * fx))[None, :]
+    a, b = g[y0 % cy][:, x0 % cx], g[y0 % cy][:, (x0 + 1) % cx]
+    c, d = g[(y0 + 1) % cy][:, x0 % cx], g[(y0 + 1) % cy][:, (x0 + 1) % cx]
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+
+
+def fbm(S, cells, rng, octs=4, stretch=(1, 1)):
+    v, k, t = 0.0, 1.0, 0.0
+    for o in range(octs):
+        v, t, k, cells = v + tnoise(S, cells, rng, stretch) * k, t + k, k * 0.5, cells * 2
+    return v / t
+
+
+def rgb(h):
+    return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], np.float32) / 255.0
+
+
+def save_tile(a, name):
+    im = Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGB')
+    im.save(os.path.join(OUT, name), quality=86, optimize=True)
+
+
+def weave(S, n, rng, amp=0.10):
+    """Armure toile : n fils par tuile, relief discret et fils irréguliers (facteur autour de 1)."""
+    u = np.arange(S) * n / S
+    th = np.abs(np.sin(np.pi * u))
+    over = ((u.astype(int)[:, None] + u.astype(int)[None, :]) % 2) == 0
+    w = np.where(over, th[None, :], th[:, None])
+    yarn = rng.normal(0, 0.05, n)[u.astype(int)]
+    return 1 + amp * (w - 0.64) * 2 + np.where(over, yarn[None, :], yarn[:, None])
+
+
+def trims():
+    S = 512
+    yy, xx = np.mgrid[0:S, 0:S]
+    # voitures : maille technique anthracite, alvéoles en quinconce, liseré rouge tous les 16 cm
+    r = np.random.default_rng(11)
+    q = S / 32
+    cx, cy = (xx + (((yy // (q / 2)).astype(int) % 2) * q / 2)) % q - q / 2, yy % (q / 2) - q / 4
+    hole = np.clip(1.25 - np.hypot(cx / (q * 0.30), cy / (q * 0.17)), 0, 1)
+    a = rgb('4b4d54')[None, None] * weave(S, 128, r, 0.06)[..., None]
+    a = a * (1 - 0.72 * hole[..., None])
+    for c, col, w in ((S * 0.25, 'c02a1c', 5), (S * 0.25 + 15, 'd8d8d4', 2), (S * 0.75, 'c02a1c', 5), (S * 0.75 + 15, 'd8d8d4', 2)):
+        m = np.clip(w / 2 + 0.7 - np.abs(xx - c), 0, 1)[..., None]
+        a = a * (1 - m) + rgb(col) * weave(S, 128, r, 0.12)[..., None] * m
+    save_tile(a * (0.93 + 0.14 * fbm(S, 4, r)[..., None]), 'ck_fab_car.jpg')
+    # 4x4, SUV : toile indéchirable kaki, fils de renfort tous les 2 cm, passages d'usure
+    r = np.random.default_rng(12)
+    a = rgb('6f6b4c')[None, None] * weave(S, 128, r, 0.10)[..., None]
+    g = S / 16
+    k = np.maximum(np.clip(2.2 - np.abs(xx % g - g / 2), 0, 1), np.clip(2.2 - np.abs(yy % g - g / 2), 0, 1))[..., None]
+    a = a * (1 - k) + a * np.array([1.28, 1.26, 1.20]) * k
+    wear = np.clip(fbm(S, 5, r) * 2.4 - 1.0, 0, 1)[..., None]
+    a = a * (1 - 0.35 * wear) + rgb('9b9270') * 0.35 * wear
+    save_tile(a * (0.86 + 0.28 * fbm(S, 3, r)[..., None]), 'ck_fab_x4.jpg')
+    # camions, car : moquette rase bleu nuit, motif géométrique répété
+    r = np.random.default_rng(13)
+    im = Image.new('RGB', (S * 2, S * 2), (37, 50, 82))
+    d = ImageDraw.Draw(im)
+    cell = S * 2 // 4
+    for j in range(-1, 5):
+        for i in range(-1, 5):
+            x, y = i * cell + (cell // 2 if j % 2 else 0), j * cell
+            d.polygon([(x + 40, y + 128), (x + 128, y + 40), (x + 216, y + 128), (x + 128, y + 216)], outline=(76, 122, 158), width=11)
+            d.polygon([(x + 92, y + 128), (x + 128, y + 92), (x + 164, y + 128), (x + 128, y + 164)], fill=(214, 112, 40))
+            d.line([(x + 6, y + 30), (x + 40, y + 64)], fill=(182, 184, 178), width=11)
+            d.line([(x + 216, y + 192), (x + 250, y + 226)], fill=(182, 184, 178), width=11)
+            d.rectangle([x + 238, y + 18, x + 254, y + 34], fill=(150, 40, 44))
+    a = np.asarray(im.resize((S, S), Image.LANCZOS)).astype(np.float32) / 255.0
+    pile = r.normal(0, 1, (S, S))
+    pile = (pile + np.roll(pile, 1, 0) + np.roll(pile, 2, 0)) / 1.73
+    save_tile(a * (1 + 0.09 * pile[..., None]) * (0.86 + 0.28 * fbm(S, 6, r)[..., None]), 'ck_fab_truck.jpg')
+    # Classics : écossais noir, rouge, gris et blanc, sergé
+    r = np.random.default_rng(14)
+    seq = [('1b1b1d', 40), ('8f8f8c', 10), ('1b1b1d', 14), ('b3231d', 34), ('1b1b1d', 14), ('8f8f8c', 10), ('1b1b1d', 40), ('d9d6cc', 6),
+           ('55565a', 38), ('b3231d', 6), ('55565a', 38), ('d9d6cc', 6)]
+    line = np.concatenate([np.repeat(rgb(h)[None], n, 0) for h, n in seq])
+    assert line.shape[0] == S // 2
+    line = np.concatenate([line, line])
+    tw = ((xx + yy) // 2 % 4) < 2                         # sergé : un fil de chaîne, un fil de trame
+    a = np.where(tw[..., None], line[xx], line[yy])
+    a = a * 0.62 + (line[xx] + line[yy]) * 0.19           # fond plus doux à distance
+    save_tile(a * weave(S, 128, r, 0.05)[..., None] * (0.92 + 0.16 * fbm(S, 4, r)[..., None]), 'ck_fab_classic.jpg')
+    # carbone : sergé 2 x 2, mèches de 5 mm
+    n = 64
+    u, v = xx * n / S, yy * n / S
+    iu, iv = u.astype(int), v.astype(int)
+    warp = ((iu + iv) % 4) < 2
+    along = np.where(warp, v, u)
+    across = np.where(warp, u - iu, v - iv)
+    k = np.where(warp, 0.62, 0.27) * (0.78 + 0.22 * np.sin(np.pi * across)) * (0.96 + 0.04 * np.sin(along * 40))
+    save_tile(k[..., None] * rgb('9ca1ae')[None, None], 'ck_in_car.jpg')
+    # noyer : veines étirées, ronces, pores
+    r = np.random.default_rng(16)
+    w = fbm(S, 3, r, 4, (1.0, 0.7))
+    ring = yy / S * 9 + (w - 0.5) * 7.0
+    ring = 0.5 + 0.5 * np.sin(2 * np.pi * ring)
+    fine = fbm(S, 16, r, 3, (6, 0.4))
+    t = np.clip(ring ** 1.6 * 0.62 + fine * 0.48 - 0.05, 0, 1)[..., None]
+    a = rgb('5a2c14') * (1 - t) + rgb('cf8743') * t
+    pores = np.clip((tnoise(S, 32, r, (5, 0.5)) - 0.80) * 6, 0, 1)[..., None]
+    save_tile(a * (1 - 0.45 * pores) * (0.85 + 0.3 * fbm(S, 3, r)[..., None]), 'ck_in_classic.jpg')
+
+
 if __name__ == '__main__':
-    what = sys.argv[1:] or ['gauges', 'maps', 'drops']
+    what = sys.argv[1:] or ['gauges', 'maps', 'trims', 'drops']
+    if 'trims' in what:
+        trims()
     if 'gauges' in what:
         gauges()
     if 'maps' in what:
