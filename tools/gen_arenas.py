@@ -19,8 +19,8 @@ Arènes (numéro ARN du jeu web) :
     6 parking    parking de zone industrielle : enrobé plat (ni rampe, ni bosse, ni niveau surélevé) ; seuls
                  les îlots plantés sont relevés de 0,18 m (bordure franchissable, pelouse) ; décor posé par le jeu
     7 city       quartier de ville (tools/city_plan.py) : place pavée, boulevard, rues et trottoirs, îlots bâtis
-    8 mais       champ de maïs : le Stade agrandi de 26 %, sans virage relevé, terre labourée
-                 sous les zones de maïs (le maïs lui-même est planté par le jeu)
+    8 mais       champ de maïs (tools/mais_plan.py) : cuvette de terre rouge, couronne de maïs percée,
+                 boucle extérieure (le maïs lui-même est planté par le jeu)
 """
 import sys
 from pathlib import Path
@@ -30,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 
 import city_plan
+import mais_plan
 
 HR = 2  # 2 échantillons de hauteur par mètre
 
@@ -66,43 +67,6 @@ def fbm(x, y):
 NAMES = ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking", "city", "mais"]
 TITLES = ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking", "City", "Champ de maïs"]
 
-
-def corn_edge(i, zone, x, z):
-    """Distance (m, négative dedans) au bord de la zone de maïs i : un carré arrondi dont le bord
-    ondule au hasard (somme de sinus, phases tirées de l'indice). Même formule dans arena.gd et
-    docs/index.html."""
-    cx, cz, hx, hz = zone
-    u = (x - cx) / hx
-    v = (z - cz) / hz
-    th = np.arctan2(v, u)
-    r = (u ** 4 + v ** 4) ** .25
-    ph = i * 2.39 + .7
-    R = .95 + .11 * np.sin(3 * th + ph) + .06 * np.sin(5 * th + 2 * ph) + .03 * np.sin(8 * th + 3 * ph)
-    return (r / R - 1) * min(hx, hz)
-
-
-def pond_edge(x, z):
-    """Distance (m, négative dedans) au bord de la mare du Champ de maïs : environ 4 m de large,
-    bord irrégulier. Même formule dans arena.gd et docs/index.html."""
-    cx, cz, r0 = POND
-    dx, dz = x - cx, z - cz
-    th = np.arctan2(dz, dx)
-    R = r0 * (1 + .16 * np.sin(3 * th + .8) + .09 * np.sin(5 * th + 2.1) + .05 * np.sin(7 * th + .3))
-    return np.hypot(dx, dz) - R
-
-
-def pond_depth(x, z):
-    """Creux de la mare : 0,55 m au fond, remonte jusqu'à 1,2 m au-delà du bord."""
-    return .55 * (1 - smooth(-1.6, 1.2, pond_edge(x, z)))
-
-
-def corn_row(i, x):
-    """Décalage en z (m) des rangs de la zone i à l'abscisse x : les rangs serpentent."""
-    ph = i * 2.39 + .7
-    return .9 * np.sin(x * .11 + ph) + .4 * np.sin(x * .27 + 2 * ph)
-
-
-POND = (48.0, -16.0, 2.0)   # mare du Champ de maïs : centre x, z et rayon moyen (m)
 
 # ---------------------------------------------------------------- Clairière : forêt et aube
 # Même forêt dans les trois versions (tools/gen_ground.py pour l'ombre peinte au sol,
@@ -186,11 +150,11 @@ class ArenaDef:
         self.DIRT = DIRT = A4 or A5    # terre battue
         self.AS = AS = 1.6 if XL else 1.0
         A0 = arn == 0
-        PS = .85 if A5 else 1.26 if A8 else 1.1 if (A0 or A2) else AS   # échelle des positions (Casse -15 %, Maïs +26 %, Stade et Clairière +10 %)
+        PS = .85 if A5 else 1.1 if (A0 or A2) else AS   # échelle des positions (Casse -15 %, Stade et Clairière +10 %)
         self.PS = PS
-        self.AX = [82.5, 70.5, 92, 66, 120, 66, 71, city_plan.AX, 94.5][arn]
-        self.AZ = [55, 70.5, 61, 44, 80, 46, 46, city_plan.AZ, 63][arn]
-        self.AR = [23.1, 70.5, 26, 24, 34, 15, 10, city_plan.AR, 26.5][arn]
+        self.AX = [82.5, 70.5, 92, 66, 120, 66, 71, city_plan.AX, mais_plan.AX][arn]
+        self.AZ = [55, 70.5, 61, 44, 80, 46, 46, city_plan.AZ, mais_plan.AZ][arn]
+        self.AR = [23.1, 70.5, 26, 24, 34, 15, 10, city_plan.AR, mais_plan.AR][arn]
         self.MAXC = 20 if XL else 12
         self.BANK = 0 if (A2 or A6 or A7 or A8) else 4.6 if A3 else 3.3 if A4 else 1.4 if A5 else 2.6
         self.TZ = [] if (A2 or SK or DIRT or A8) else [[v * PS for v in t] for t in [[0, 0, 15, 9.5, 4], [10, 33, 30, 3.5, 2], [-10, -33, 30, 3.5, 2]]]
@@ -204,10 +168,7 @@ class ArenaDef:
             m0 = [[-30, -17, 7, 7, .95], [30, 17, 7, 7, .95], [-22, 25, 5.6, 8.4, .7], [22, -25, 5.6, 8.4, .7],
                   [-58, 24, 8.4, 5.6, .78], [58, -24, 8.4, 5.6, .78], [-62, -14, 5.6, 5.6, .6], [62, 14, 5.6, 5.6, .6]]
             self.MOUNDS = [[m[0] * AS, m[1] * AS, m[2] * 1.3, m[3] * 1.3, m[4] * 1.15] for m in m0] if AS > 1 else \
-                [[m[0] * PS, m[1] * PS, m[2], m[3], m[4]] for m in m0] if (A8 or A0) else m0
-        # Champ de maïs : zones plantées [centre x, centre z, demi-largeur x, demi-largeur z]
-        self.CORN = [[-30, 0, 9, 14], [30, 0, 9, 14], [0, 20, 12, 6], [0, -20, 12, 6],
-                     [-72, 42, 12, 9], [72, 42, 12, 9], [-72, -42, 12, 9], [72, -42, 12, 9]] if A8 else []
+                [[m[0] * PS, m[1] * PS, m[2], m[3], m[4]] for m in m0] if A0 else m0
         if A2:
             self.WASH = [[w[0] * PS, w[1] * PS] for w in [[-6, -47], [0, -47], [6, -47], [-6, 47], [0, 47], [6, 47]]]
         else:
@@ -274,6 +235,8 @@ class ArenaDef:
         return np.maximum(t, self.bank_band(x, z))
 
     def mud_base(self, x, z):
+        if self.A8:
+            return mais_plan.mud(x, z)
         if self.DIRT:
             f = fbm(x * .06 + 7.3, z * .06 + 2.1)
             return np.clip(.22 + (f - .45) * 1.6, .12, .85) * (1 - smooth(-9, -4, self.sdf(x, z)) * .5)
@@ -282,17 +245,7 @@ class ArenaDef:
         m = np.clip((m - (.34 if self.A2 else .4)) * 2.5, 0, 1)
         c = np.exp(-(((x / AS + 42) / 13) ** 2 + ((z / AS - 16) / 8) ** 2)) + np.exp(-(((x / AS - 44) / 13) ** 2 + ((z / AS + 14) / 8) ** 2))
         m = np.clip(m + c * .7, 0, 1)
-        if self.CORN:
-            m = np.maximum(m, self.corn_fn(x, z) * .82)    # terre labourée sous le maïs
-            m = np.maximum(m, 1 - smooth(-.5, 5.0, pond_edge(x, z)) * .55 - smooth(1.0, 5.0, pond_edge(x, z)) * .45)  # boue autour de la mare
         return m * (1 - self.tar_fn(x, z)) * (1 - smooth(-11, -5, self.sdf(x, z)))
-
-    def corn_fn(self, x, z):
-        """1 dans les zones de maïs, 0 ailleurs (bord adouci sur 1 m)."""
-        c = np.zeros_like(x)
-        for i, zone in enumerate(self.CORN):
-            c = np.maximum(c, np.clip(.5 - corn_edge(i, zone, x, z), 0, 1))
-        return c
 
     def _ramp(self, x, z, bx, bz, dr):
         u = (x - bx) * dr
@@ -339,6 +292,8 @@ class ArenaDef:
     def bump_fn(self, x, z):
         if self.A7:
             return city_plan.height(x, z)      # trottoirs : 14 cm, rampe de 0,5 m
+        if self.A8:
+            return mais_plan.height(x, z)
         if self.SK:
             return self.skate_fn(x, z) + self.bank_fn(x, z)
         h = np.zeros_like(x)
@@ -352,8 +307,7 @@ class ArenaDef:
             h += 1.25 * self._ramp(x, z, bx, bz, dr)
         h += (fbm(x * .08 + 20, z * .08 + 4) - .15) * .3
         k = 1.0 if self.A2 else 1 - self.tar_fn(x, z)
-        h = np.maximum(0, h) * np.clip(-self.sdf(x, z) / 9, 0, 1) * k + self.bank_fn(x, z)
-        return h - pond_depth(x, z) if self.A8 else h
+        return np.maximum(0, h) * np.clip(-self.sdf(x, z) / 9, 0, 1) * k + self.bank_fn(x, z)
 
     def grids(self):
         ox, oz = self.AX + 2, self.AZ + 2

@@ -1,7 +1,7 @@
 class_name ArenaBarn
 extends Node3D
-## Grange du Champ de maïs, au centre de l'arène : bois peint en rouge, poteaux d'angle blancs,
-## toit à deux pans. Elle est entièrement destructible, en morceaux : planches de mur, pignons,
+## Grange du Champ de maïs, dans le chaume à l'ouest (MaisData.BARN) : bois patiné au vieux rouge écaillé, poteaux
+## d'angle à la chaux, toit de tôle à deux pans. Elle est entièrement destructible, en morceaux : planches de mur, pignons,
 ## pans de toit et poteaux. Le nombre de morceaux suit le niveau graphique (pieces() : environ 30
 ## en Low, 140 en xHigh).
 ## Intacts, les morceaux sont des RigidBody3D gelés sur la couche du monde : la grange arrête une
@@ -105,8 +105,9 @@ static func pieces(lv: int) -> Array:
 
 
 func _ready() -> void:
-	_mats = [_plank_mat(), ArenaDecor.mat(0xe8e4d8, 0.8, 0.0, false), _plank_mat(), _roof_mat()]
-	var base := arena.height_at(0.0, 0.0) - 0.05
+	_mats = [_plank_mat(), ArenaDecor.mat(0xb9b09c, 0.9, 0.0, false), _plank_mat(), _roof_mat()]
+	position = Vector3(MaisData.BARN.x, 0.0, MaisData.BARN.y)
+	var base := arena.height_at(position.x, position.z) - 0.05
 	_pc = pieces(Quality.level())
 	for p in _pc:
 		var b := RigidBody3D.new()
@@ -128,9 +129,7 @@ func _ready() -> void:
 		cs.shape = bx
 		b.add_child(cs)
 		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = h * 2.0
-		mi.mesh = bm
+		mi.mesh = _piece_mesh(p)
 		mi.material_override = _mats[p["k"]]
 		b.add_child(mi)
 		b.transform = Transform3D(Basis(Vector3.RIGHT, p["rx"]), p["p"] + Vector3(0.0, base, 0.0))
@@ -168,7 +167,7 @@ func _physics_process(dt: float) -> void:
 
 ## Une voiture rapide qui touche la grange libère les morceaux autour du point de choc.
 func _hit(c: Car) -> void:
-	var p := c.global_position
+	var p := c.global_position - position        # repère de la grange
 	if absf(p.x) > L * 0.5 + 4.5 or absf(p.z) > D * 0.5 + 4.5:
 		return
 	var t: Dictionary = VehicleTypes.TYPES[c.type_id]
@@ -186,7 +185,7 @@ func _hit(c: Car) -> void:
 	var sp := vh.length()
 	if sp < SPEED:
 		return
-	var base := arena.height_at(0.0, 0.0)
+	var base := arena.height_at(position.x, position.z)
 	var hit := -1
 	var best := 1e9
 	for i in _pc.size():
@@ -225,10 +224,10 @@ func _hit(c: Car) -> void:
 			_free(q, vh * randf_range(0.5, 0.8) + Vector3(randf_range(-1.0, 1.0), randf_range(0.8, 2.5), randf_range(-1.0, 1.0)))
 			freed += float(q["m"])
 	c.linear_velocity = v * (1.0 - minf(0.35, freed / c.mass * 0.8))
-	Sound.crash(minf(sp, 14.0), c0 + Vector3(0.0, base + 1.0, 0.0), true)
+	Sound.crash(minf(sp, 14.0), position + c0 + Vector3(0.0, base + 1.0, 0.0), true)
 	if Fx.inst:
 		for k in 14:
-			Fx.inst.mud.emit(p + fwd * hl + Vector3(0.0, 1.0, 0.0), Vector3(v.x * 0.4 + randf_range(-3.0, 3.0), randf_range(1.0, 4.0), v.z * 0.4 + randf_range(-3.0, 3.0)),
+			Fx.inst.mud.emit(position + p + fwd * hl + Vector3(0.0, 1.0, 0.0), Vector3(v.x * 0.4 + randf_range(-3.0, 3.0), randf_range(1.0, 4.0), v.z * 0.4 + randf_range(-3.0, 3.0)),
 				randf_range(0.8, 1.6), randf_range(0.06, 0.14), 0.0, Color(0.55, 0.18, 0.12, 1.0), 9.0)
 	arena.cheer(0.5)
 
@@ -249,47 +248,106 @@ func _free(q: Dictionary, vel: Vector3) -> void:
 	b.sleeping = false
 
 
-## Planches verticales peintes en rouge, joints sombres et peinture usée (texture faite au lancement,
-## plaquée en triplanaire : 1 répétition pour 2 m).
+## Boîte d'un morceau, avec des coordonnées de texture prises dans la grange entière (les planches se suivent d'un
+## morceau à l'autre). Le haut des pignons (k = 2) suit la pente du toit.
+static func _piece_mesh(p: Dictionary) -> ArrayMesh:
+	var h: Vector3 = p["h"]
+	var o: Vector3 = p["p"]
+	var top := func(z: float) -> float:
+		if int(p["k"]) != 2:
+			return h.y
+		return maxf(HW + HR * (1.0 - absf(z + o.z) / (D * 0.5 + 0.35)) - o.y, 0.02 - h.y)
+	var z0 := -h.z
+	var z1 := h.z
+	var y0: float = top.call(z0)
+	var y1: float = top.call(z1)
+	var c := [Vector3(-h.x, -h.y, z0), Vector3(h.x, -h.y, z0), Vector3(h.x, -h.y, z1), Vector3(-h.x, -h.y, z1),
+		Vector3(-h.x, y0, z0), Vector3(h.x, y0, z0), Vector3(h.x, y1, z1), Vector3(-h.x, y1, z1)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for f: Array in [[0, 1, 5, 4, 2], [2, 3, 7, 6, 2], [1, 2, 6, 5, 0], [3, 0, 4, 7, 0], [4, 5, 6, 7, 1], [3, 2, 1, 0, 1]]:
+		var n: Vector3 = ((c[f[2]] - c[f[0]]) as Vector3).cross(c[f[1]] - c[f[0]]).normalized()
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			var v: Vector3 = c[f[i]]
+			var w := v + o
+			st.set_normal(n)
+			st.set_uv(Vector2(w.z if f[4] == 0 else w.x, -w.y if f[4] != 1 else v.z) * 0.25)
+			st.add_vertex(v)
+	return st.commit()
+
+
+## Bruit lissé (0 à 1) qui se répète : nx par nz valeurs sur la largeur et la hauteur de l'image.
+static func _noise(rng: RandomNumberGenerator, nx: int, ny: int, size: int) -> PackedFloat32Array:
+	var g := PackedFloat32Array()
+	for i in nx * ny:
+		g.append(rng.randf())
+	var out := PackedFloat32Array()
+	out.resize(size * size)
+	for y in size:
+		var fy := float(y) * ny / size
+		var y0 := floori(fy)
+		var ty := smoothstep(0.0, 1.0, fy - y0)
+		for x in size:
+			var fx := float(x) * nx / size
+			var x0 := floori(fx)
+			var tx := smoothstep(0.0, 1.0, fx - x0)
+			var y1 := (y0 + 1) % ny
+			var x1 := (x0 + 1) % nx
+			out[y * size + x] = lerpf(lerpf(g[y0 * nx + x0], g[y0 * nx + x1], tx), lerpf(g[y1 * nx + x0], g[y1 * nx + x1], tx), ty)
+	return out
+
+
+## Planches verticales de 25 cm : bois argenté par les saisons, vieux rouge qui s'écaille par plaques allongées,
+## joints sombres (texture faite au lancement, 1 répétition pour 4 m).
 static func _plank_mat() -> StandardMaterial3D:
-	var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
+	const S := 192
+	var img := Image.create(S, S, false, Image.FORMAT_RGB8)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
-	for x in 128:
-		var board := floori(x / 16.0)
-		for y in 128:
-			var n := rng.randf_range(-0.04, 0.04)
-			var worn := 1.0 if rng.randf() < 0.03 else 0.0
-			var c := Color(0.56 + n + board * 0.006, 0.17 + n * 0.6, 0.12 + n * 0.5)
-			c = c.lerp(Color(0.55, 0.46, 0.36), worn * 0.7)
-			if x % 16 == 0 or x % 16 == 15:
-				c = c.darkened(0.55)
+	var wide := _noise(rng, 5, 3, S)
+	var mid := _noise(rng, 16, 7, S)
+	var flake := _noise(rng, 96, 24, S)
+	var grain := _noise(rng, S, 7, S)
+	for x in S:
+		var board := x / 12
+		var bk := 0.86 + 0.24 * fposmod(sin(board * 12.99) * 437.58, 1.0)
+		var bp := 0.16 * fposmod(sin(board * 78.23) * 437.58, 1.0)
+		for y in S:
+			var k := y * S + x
+			var gr := 0.8 + 0.4 * grain[k]
+			var wood := Color(0.44, 0.40, 0.345) * (bk * gr)
+			var paint := Color(0.44, 0.165, 0.115) * (0.86 + 0.18 * grain[k] + 0.1 * bk)
+			var c := wood.lerp(paint, smoothstep(0.5, 0.6, 0.3 * wide[k] + 0.4 * mid[k] + 0.36 * flake[k] + bp - 0.08))
+			if x % 12 == 0:
+				c = c.darkened(0.6)
+			elif x % 12 == 11:
+				c = c.darkened(0.25)
 			img.set_pixel(x, y, c)
 	img.generate_mipmaps()
 	var m := ArenaDecor.std()
 	m.albedo_texture = ImageTexture.create_from_image(img)
-	m.uv1_triplanar = true
-	m.uv1_scale = Vector3(0.5, 0.5, 0.5)
-	m.roughness = 0.9
+	m.roughness = 0.92
 	return m
 
 
-## Toit en bardeaux gris sombre (rangées horizontales).
+## Toit de tôle sombre, ondulée dans le sens de la pente, avec des plaques de rouille.
 static func _roof_mat() -> StandardMaterial3D:
-	var img := Image.create(64, 64, false, Image.FORMAT_RGB8)
+	const S := 128
+	var img := Image.create(S, S, false, Image.FORMAT_RGB8)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 78
-	for y in 64:
-		for x in 64:
-			var n := rng.randf_range(-0.03, 0.03)
-			var c := Color(0.22 + n, 0.21 + n, 0.2 + n)
-			if y % 8 == 0 or (x + floori(y / 8.0) * 5) % 13 == 0:
-				c = c.darkened(0.4)
+	var big := _noise(rng, 5, 4, S)
+	var fine := _noise(rng, 32, 9, S)
+	for y in S:
+		for x in S:
+			var k := y * S + x
+			var c := Color(0.225, 0.22, 0.215).lerp(Color(0.33, 0.19, 0.115), smoothstep(0.55, 0.78, 0.7 * big[k] + 0.4 * fine[k]))
+			c = c * (0.82 + 0.3 * (0.5 + 0.5 * sin(x * TAU / 8.0)))
+			if y % 64 == 0:
+				c = c.darkened(0.45)
 			img.set_pixel(x, y, c)
 	img.generate_mipmaps()
 	var m := ArenaDecor.std()
 	m.albedo_texture = ImageTexture.create_from_image(img)
-	m.uv1_triplanar = true
-	m.uv1_scale = Vector3(0.7, 0.7, 0.7)
-	m.roughness = 0.85
+	m.roughness = 0.8
 	return m

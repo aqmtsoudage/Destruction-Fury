@@ -41,7 +41,8 @@ uniform sampler2D atlas_normal : filter_linear_mipmap_anisotropic, repeat_disabl
 uniform sampler2D det_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D asp_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float wet = 0.0;
-uniform float shade_k = 0.0;                  // ombre de la forêt précalculée (Clairière, aube)
+uniform float shade_k = 0.0;                  // ombre portée précalculée (forêt de la Clairière, rangs du Champ de maïs)
+uniform float relief = 1.0;                   // force du petit relief et du reflet (Champ de maïs : terre poudreuse, soleil rasant)
 uniform vec3 shade_tint = vec3(0.36, 0.42, 0.55);
 uniform float rain = 0.0;
 uniform float rain_t = 0.0;
@@ -62,10 +63,14 @@ const vec3 PM1 = vec3(0.07777319103479385, 0.07600006461143494, 0.07652860134840
 const vec3 PM2 = vec3(0.18118281662464142, 0.12738390266895294, 0.07515972852706909);
 const vec3 PM3 = vec3(0.60889732837677, 0.4934120178222656, 0.3372800648212433);
 
+#include "res://shaders/inc/front.gdshaderinc"
+
 varying vec3 wp;
+varying vec3 v_front;                         // calculé au sommet : l'ombre du front a un bord de 26 m
 
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_front = df_front.z > 0.0 ? front_light(wp.xz) : vec3(1.0);
 }
 
 float hs2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -307,6 +312,9 @@ void fragment() {
 		c = mix(c, vec3(0.022, 0.03, 0.042), g_pd * 0.8);
 		g_wt = max(g_wt, g_dm * 0.3);
 	}
+	if (df_front.z > 0.0) {
+		c *= v_front;              // Champ de maïs : ombre du front qui traverse l'arène
+	}
 	ALBEDO = c;
 
 	// Rugosité : roughness 1 × rTex, puis les retouches du jeu web.
@@ -319,6 +327,7 @@ void fragment() {
 	rf = mix(rf, 0.05, g_pd);
 	ROUGHNESS = rf;
 	METALLIC = 0.0;
+	SPECULAR = 0.5 * relief;
 
 	// Relief : carte de bosses (bumpScale 0,05) comme three.js (dHdxy_fwd, perturbNormalArb).
 	vec2 dstx = dFdx(uvg), dsty = dFdy(uvg);
@@ -332,12 +341,12 @@ void fragment() {
 	vec3 grad = sign(fdet) * (dbx * r1 + dby * r2);
 	n = normalize(abs(fdet) * n - grad);
 	if (g_pf > 0.0) {
-		vec2 tn = g_pn * 1.1;
+		vec2 tn = g_pn * 1.1 * relief;
 		n = normalize(n + (VIEW_MATRIX * vec4(tn.x, 0.0, tn.y, 0.0)).xyz);
 	} else {
 		vec2 q = p * 2.6;
 		float h0 = vn2(q), hx = vn2(q + vec2(0.06, 0.0)), hz = vn2(q + vec2(0.0, 0.06));
-		vec3 gw = vec3(h0 - hx, 0.0, h0 - hz) * 4.0 * (1.0 - v_tar);
+		vec3 gw = vec3(h0 - hx, 0.0, h0 - hz) * 4.0 * relief * (1.0 - v_tar);
 		n = normalize(n + (VIEW_MATRIX * vec4(gw, 0.0)).xyz);
 	}
 	if (rain > 0.02 && g_wt > 0.25) {
