@@ -2242,6 +2242,15 @@ def cut(o,cutter):
     b=o.modifiers.new('cut','BOOLEAN');b.operation='DIFFERENCE';b.object=cutter;b.solver='EXACT'
     bpy.context.view_layer.objects.active=o;bpy.ops.object.modifier_apply(modifier='cut');bpy.data.objects.remove(cutter)
 
+def unite(o,L):
+    """réunit les objets L à o en une seule surface fermée (UV gardées) : un feu fait d'un seul tenant pend puis part d'un bloc en jeu"""
+    for q in [o]+list(L):
+        bpy.context.view_layer.objects.active=q
+        for b in list(q.modifiers):bpy.ops.object.modifier_apply(modifier=b.name)
+    bpy.context.view_layer.objects.active=o
+    for q in L:
+        b=o.modifiers.new('u','BOOLEAN');b.operation='UNION';b.object=q;b.solver='EXACT';bpy.ops.object.modifier_apply(modifier='u');bpy.data.objects.remove(q)
+
 # ---------------------------------------------------------------- intérieur, échappements, rendu
 EXH={'p9':('r',-.478,.218,1),'g1':('r',.471,.235,1),'rc':('x',-2.33,.41,.33),'sd':('x',-2.55,.52,.30),'ht':('x',-2.12,.4475,.256),'wg':('r',-.55,.28,1),'x4':('r',.604,.52,1),'jp':('x',-1.83,-.509,.464),'rd':('x',-2.11,.46,.40),'pk':('r',-.45,.50,1),
  'tr':('x',-.2,-.62,.55),'dp':('x',.36,-.78,.56),'tw':('x',-.62,-.80,.42),'bs':('r',.85,.38,1),'mv':('x',-2.55,.64,.31),'ml':('x',-.70,.88,.33),'ct':('x',.41,-.88,.64),'sp':('x',-2.12,0.,.318),'mk':('x',-2.12,.58,.36),'mx':('x',2.19,.55,3.30),
@@ -8347,15 +8356,18 @@ def mk_x(S,m):
     # --- arrière (plan coté, vues arrière et profil) : face de la caisse à d = 4,525 ; feux verticaux en coin (y .70-.82, z .86-1.21), visibles
     #     de côté sur 10 cm, à liseré lumineux en J et feu de recul blanc en bas ; pare-chocs arrière profond jusque sous la roue de secours
     #     (d 4,33-4,785, z .46-.60, marche haute .60-.685 devant la roue), plaque à gauche, attelage, échappement à droite sous le pare-chocs
-    xR=X_(4.525);LED=M('tlmk',(1.,.16,.12),0,.25,emit=(1.,.12,.08),es=1.4);REV=M('revmk',(.85,.85,.82),0,.15,coat=1.)
+    xR=X_(4.525);LU=(.354,.471,.368,.486);REV=M('revmk',(.85,.85,.82),0,.15,coat=1.)
     for sd in(1,-1):
         yo=(rside(S,X_(4.48),1.03,sd) or .812)+.006
         box('tl',.105,yo-.70,.35,(X_(4.4825),sd*(yo+.70)/2,1.035),GB,.010,seg=2)                         # boîtier noir
-        box('tl',.098,yo-.712,.335,(X_(4.4825)-.004,sd*(yo+.712)/2+sd*.0035,1.035),m['LT'],.010,seg=2)   # verre rouge (face arrière et flanc)
+        gl=box('tl',.098,yo-.712,.335,(X_(4.4825)-.004,sd*(yo+.712)/2+sd*.0035,1.035),m['LT'],.010,seg=2)   # verre rouge (face arrière et flanc)
+        led=[]                                                                                           # diodes : même bloc que le verre, prises dans le point le plus vif de sa texture (LU)
         for (y0,y1,z0,z1) in((.79,.80,.90,1.18),(.72,.80,.895,.905),(.72,.73,.895,.97)):                  # liseré en J
-            box('tl',.006,y1-y0,z1-z0,(xR-.0115,sd*(y0+y1)/2,(z0+z1)/2),LED,.002,seg=1)
-        box('tl',.006,.052,.055,(xR-.0115,sd*.752,.935),REV,.003,seg=1)                                  # recul
-        box('tl',.07,.004,.012,(X_(4.47),sd*(yo+.0015),1.18),LED,.002,seg=1)                             # rappel latéral du liseré
+            led.append(box('tl',.006,y1-y0,z1-z0,(xR-.0115,sd*(y0+y1)/2,(z0+z1)/2),m['LT'],.002,seg=1))
+        box('tlsub',.006,.052,.055,(xR-.0115,sd*.752,.935),REV,.003,seg=1)                               # recul : pièce portée par le feu (lsub), elle part avec lui
+        led.append(box('tl',.07,.004,.012,(X_(4.47),sd*(yo+.0015),1.18),m['LT'],.002,seg=1))             # rappel latéral du liseré
+        for q in led:boxuv(q,LU)
+        unite(gl,led)
     Q=[(4.33,.88),(4.42,.905),(4.57,.905),(4.605,.87),(4.605,-.87),(4.57,-.905),(4.42,-.905),(4.33,-.88)]
     prism_y('bumpr',[(X_(d),z) for d,z in((4.22,.60),(4.22,.43),(4.42,.42),(4.53,.42),(4.605,.47),(4.605,.60))],-.86,.86,TR)
     prism_z('bumpr',[(X_(d),y) for d,y in Q],.47,.60,TR)
@@ -14729,7 +14741,7 @@ def export(S,vid):
         k=(key,mat)
         if k not in groups:groups[k]=Grp(kind,key,mat,props)
         return groups[k]
-    lights=[]
+    lights=[];subs=[]
     for o in list(bpy.context.scene.objects):
         if o.type!='MESH' or o.name.startswith('Plane'):continue
         base=o.name.split('.')[0];mats=[sl.material.name.split('.')[0] if sl.material else 'dark' for sl in o.material_slots] or ['dark']
@@ -14761,6 +14773,8 @@ def export(S,vid):
         if base=='cargo':G('def','cargo','cargo').add(P,N,UV,T);continue
         if lamp:
             g=Grp('light','L%d'%len(lights),MATK.get(mats[0],mats[0]));g.add(P,N,UV,T);g.props=dict(front=mats[0]=='lamp');lights.append(g);continue
+        if base=='tlsub':                                           # pièce portée par un feu (recul) : elle bouge et part avec lui
+            g=Grp('lsub','',MATK.get(mats[0],mats[0]));g.add(P,N,UV,T);subs.append(g);continue
         if base in('dash','seat','stw','stcol','drv','helm','visor','arm','leg'):
             for mi,mn in enumerate(mats):
                 sel=FM==mi
@@ -14779,7 +14793,9 @@ def export(S,vid):
             sel=FM==mi
             if not sel.any():continue
             mk=MATK.get(mn,mn);G('part' if key!='static' else 'static',key,mk,props).add(*subset(P,N,UV,T,sel))
-    allg=list(groups.values())+lights
+    mid=lambda g:(np.concatenate(g.P).min(0)+np.concatenate(g.P).max(0))/2
+    for g in subs:g.host=min(lights,key=lambda l:np.linalg.norm(mid(l)-mid(g)));g.key=g.host.key   # le feu le plus proche
+    allg=list(groups.values())+lights+subs
     # ---- baked ambient occlusion per vertex (vehicle + its wheels + ground), stored as occlusion 0..1
     from mathutils.bvhtree import BVHTree
     VV=[];TT=[];off=0
@@ -14832,6 +14848,7 @@ def export(S,vid):
         P=np.concatenate(g.P);N=np.concatenate(g.N);UV=np.concatenate(g.UV);T=np.concatenate(g.T)
         if g.kind=='part':pv=piv[g.key]
         elif g.kind=='light':pv=(P.min(0)+P.max(0))/2
+        elif g.kind=='lsub':pv=mid(g.host)
         else:pv=np.zeros(3)
         rec=dict(k=g.kind,key=g.key,mat=g.mat,p=[round(float(v),4) for v in pv],nv=int(len(P)),ni=int(T.size));rec.update(g.props)
         q=np.round((P-pv)*2048).astype(np.int16);rec['op']=len(bin_);bin_+=q.tobytes();pad()

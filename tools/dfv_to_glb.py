@@ -238,7 +238,7 @@ def convert(raw, v, tex_dir, out_dir, sc=SCALE):
         name = "%s__%s__%s__%d" % (grp["k"], grp["key"], grp["mat"], count[k])
         node = {"name": name, "mesh": len(meshes) - 1}
         off = (0, 0, 0)
-        if grp["k"] in ("part", "light"):
+        if grp["k"] in ("part", "light", "lsub"):
             off = tuple(grp["p"])
             node["translation"] = list(off)
         nodes.append(node)

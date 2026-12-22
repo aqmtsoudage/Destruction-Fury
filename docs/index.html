@@ -3057,7 +3057,8 @@ class Car{
     for(let t=0;t+2<n;t+=3){const a=I?I[t]:t,b=I?I[t+1]:t+1,c=I?I[t+2]:t+2,cx=(P[a*3]+P[b*3]+P[c*3])/3,cz=(P[a*3+2]+P[b*3+2]+P[c*3+2])/3,k=(cx>=0?1:-1)+','+(cz>=0?1:-1);(gr[k]||(gr[k]=[])).push(a,b,c)}
     for(const k in gr){const g2=geo.clone();g2.setIndex(gr[k]);const mm=new THREE.Mesh(g2,mat);mm.receiveShadow=true;mm.userData.gi=gi;mm.userData.lk=k;tilt.add(mm);const[sx,sz]=k.split(',').map(Number);this.lamps.push({m:mm,sx,sz})}continue}
    const m=new THREE.Mesh(geo,mat);
-   if(g.k==='light'){m.position.fromArray(g.p);tilt.add(m);this.lights.push({m,front:!!g.front});continue}
+   if(g.k==='light'){m.position.fromArray(g.p);tilt.add(m);this.lights.push({m,front:!!g.front,k:g.key});continue}
+   if(g.k==='lsub'){const l=this.lights.find(l=>l.k===g.key);if(l){m.receiveShadow=true;l.m.add(m)}continue} /* pièce portée par un feu (recul) : elle pend et part avec lui */
    m.castShadow=g.k!=='int';
    if(g.k==='part'){let G=PG[g.key];if(!G){G=PG[g.key]=new THREE.Group();G.position.fromArray(g.p);tilt.add(G);const pr={m:G,z:g.z,th:g.th,r:g.r,key:g.key};if(g.bump)pr.bump=1;this.parts.push(pr)}m.userData.gi=gi;G.add(m);continue}
    m.receiveShadow=true;m.userData.gi=gi;if(g.k==='int')m.userData.ckInt=1;else if(g.k==='static')m.userData.ckSt=1;tilt.add(m)}
