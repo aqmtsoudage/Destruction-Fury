@@ -3315,3 +3315,31 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base [86648bf](https://github
 - **Non vérifié.** Aucun appareil réel (iPhone, PC). Vitrine 3D de Godot vue avec `x4` seulement.
 - **État Git.** Pull request vers `main`, fusion demandée par le propriétaire.
 - **Prochaine action.** Portage des optimisations de la PR 185 dans Godot, sujet séparé.
+
+
+## 22 décembre 2026 — Le Bricoleur (u2) · Deuxième fourgonnette de la catégorie « Utilitaires »
+
+Claude Code · `feat/utilitaires-berlingo-i` · base [7957751](https://github.com/aqmtsoudage/Destruction-Fury/commit/7957751) · Web et Godot · suite de l'entrée « Le Facteur (u1) »
+
+- **Demande du propriétaire.** Citroën Berlingo I phase 1, fourgonnette tôlée courte, France 2001, 2.0 HDi, traction, blanc cassé à pare-chocs noirs ; profil polyvalent, alternative au Kangoo et non amélioration systématique ; faux logo.
+- **Avant.** `u2` réservé dans le guide Utilitaires, libre dans `main` et sur les branches distantes. Travail commencé sur `b1a6d4a`, avant l'arrivée de `u1` ; resynchronisé sur `main` après la fusion de la PR 188, sans recréer le groupe `util`.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `U2-BLOCK` : `U2Base`, `U2Skin` (caisse), `U2Bump` (boucliers), `U2_C` (contours), `hullfix_u2`, `u2_x` (pièces), `u2_logos`, `u2_cabine`, `rim_u2` (jante). Entrées `SPEC0`, `GAME`, `RK`, `EXH`. Une ligne commune : `wheel` reconnaît le style `u2`. Aucune ligne existante modifiée.
+- **[docs/index.html](docs/index.html)** : `TYPES`, `VNAME`, `CATS`, `SIL`, `ENGP`, `FLUSH`. **Godot** : `vehicle_types.gd` (`REAL`, `NAMES`), `shop.gd` (`STATS`, `CATS`), `sound.gd` (`ENGP`), `silhouettes.gd`, `car_damage.gd` (`FLUSH`). **[tools/dfv_package.py](tools/dfv_package.py)** : `u2` dans la liste.
+- **Paquets `u2`** : DFV et .glb en Standard et xHigh, bloc `u2` de `vehicles_meta.gd`, jante, fiche et vignette. Aucun autre paquet modifié. Standard 48 081 triangles, xHigh 144 401 ; 54 objets, 23 matières ; `WHEELCLASH` 0 sur 97 objets dans les deux qualités.
+- **Sources et choix de version** : [guides/u2.md](guides/u2.md). Motorisation et caisse confirmées par une fiche de 2000 à 2002 ; 1 186 kg à vide. Pas de porte coulissante : elle n'existait qu'en option sur ce fourgon.
+- **Faux logo.** Rondelle de citron sur la calandre, « CITRON PRESSÉ » et « BRICOLEUR ». Aucune marque réelle.
+- **Mesures du modèle.** IoU : dessus 0,9856, profil 0,9837, dos 0,9603, face 0,9500. **Cible de 0,985 atteinte seulement de dessus** : le plan est 3,4 % trop haut et ses vues de face et de dos ne concordent entre elles qu'à 0,9640. Contours : phare, feu, bandeau et trappe dans la cible ; vitre de porte (3,7 mm de moyenne), lunette (3,5) et pare-brise (6,3) hors cible.
+- **Banc de conduite**, web : 0-60 en 2,92 s (`u1` 3,08, `g1` 2,60), rayon à 15 km/h 2,52 m (`u1` 2,17, `g1` 2,28), chocs de face un peu mieux encaissés que `u1`. Même classement dans Godot. Tableau complet dans la fiche.
+- **Essais sur l'intégration définitive.**
+  - Paquets : 41 + 41 validés, quatre cas de chargement web. `paint_check.py palette` : couleur d'origine de `u2` identique des deux côtés.
+  - Godot sans affichage : import sans `SCRIPT ERROR`, `cockpit_fit`, `cockpit_match` (Standard Nawak, xHigh Fury), `fury_kits` 2 et 3, `crush_box` 0. Parties à huit voitures de 20 s : Fury et Nawak au Parking et à la Casse auto (Standard), au Skatepark (xHigh), modèle attendu à chaque fois ; `g1` en témoin léger.
+  - Godot avec affichage logiciel : onglet Utilitaires, vitrine, fiche et garage Classique, Fury et Nawak.
+  - Web : écran Véhicule, fiche et garage en 1280 × 720 et 390 × 844 ; vues de poursuite et de cockpit ; parties Fury et Nawak au Parking, Fury à la Casse auto (Standard), Nawak au Skatepark (xHigh). Paquet `u2` de la bonne qualité chargé, 0 erreur de page.
+  - Sens des faces des deux .glb : aire retournée inférieure à 0,001 m² sur 101.
+  - Pneus contre la caisse : aucun contact jusqu'à 40° de braquage.
+  - Export refait dans les deux qualités avec le générateur commité : mêmes points, à 0,00 mm ; seul l'ordre des sommets varie d'un export à l'autre.
+- **Essais faits juste avant la resynchronisation, avec les mêmes paquets, non rejoués** : six chocs en Low et xHigh sur les deux jeux, `lots_web ids=u2` (neuf états, 0 écart), Skatepark web (parcours 24 points sur 24, 21 épreuves sur 21, comme `g1`), `crush_box` 3.
+- **À savoir pour les bancs.** L'arène 5 est la Casse auto, le Parking est la 6. Dans Godot, `no_save` empêche la vitrine du menu de suivre la sélection. Une seule partie ne prouve rien : `u2` a été éliminé en 9 s dans un essai plein gaz, puis a gardé 58 points de vie en moyenne sur 24 parties (46 pour `g1`, 44 pour `u1`, erreur d'environ 6).
+- **Limites.** Rendu logiciel seulement : aucun FPS, aucune mémoire, aucun iPhone ni Mac Intel mesuré. Portes arrière solidaires de la caisse. Teinte, garde au sol et hauteur du centre de gravité estimées.
+- **État Git.** Pull request en brouillon vers `main`, non fusionnée.
+- **Prochaine action.** Relecture du propriétaire.

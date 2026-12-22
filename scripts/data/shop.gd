@@ -87,6 +87,7 @@ const STATS := {
 	"pk": {"Vitesse": 0.55, "Couple": 0.8, "Poids": 0.6, "Blindage": 0.7, "Boue": 0.85},
 	"rc": {"Vitesse": 1.0, "Couple": 0.6, "Poids": 0.2, "Blindage": 0.3, "Boue": 0.35},
 	"sd": {"Vitesse": 0.75, "Couple": 0.65, "Poids": 0.5, "Blindage": 0.7, "Boue": 0.45},
+	"u2": {"Vitesse": 0.52, "Couple": 0.52, "Poids": 0.21, "Blindage": 0.2, "Boue": 0.62},
 	"g1": {"Vitesse": 0.69, "Couple": 0.48, "Poids": 0.12, "Blindage": 0.16, "Boue": 0.62},
 	"p9": {"Vitesse": 0.72, "Couple": 0.5, "Poids": 0.14, "Blindage": 0.16, "Boue": 0.62},
 	"s5": {"Vitesse": 0.74, "Couple": 0.53, "Poids": 0.16, "Blindage": 0.16, "Boue": 0.5},
@@ -125,7 +126,7 @@ const STATS := {
 ## Catalogue du menu (CATS du jeu web) : catégories, puis véhicules du plus léger au plus lourd (mass).
 const CATS := [["car", "Voitures", ["ht", "rc", "cp", "sp", "gt", "mv", "sd", "mu"]], ["classic", "Classics", ["g1", "s5", "p9", "a6", "e3", "w2", "ec", "d1", "wg"]],
 	["suv", "SUV", ["dt", "ra", "tg", "rv", "x3", "my", "rr", "cy"]], ["x4", "4x4", ["ji", "jp", "rd", "x4", "pk", "ml", "rm", "mk"]],
-	["util", "Utilitaires", ["u1"]],
+	["util", "Utilitaires", ["u1", "u2"]],
 	["truck", "Camions", ["tw", "tr", "bs", "dp", "ct", "mx"]]]
 const DRIVE_HINT := {"rwd": "arrière glissant, craint les chocs arrière", "fwd": "sous-vireuse, craint les chocs avant",
 	"awd": "motricité, pertes réparties"}
