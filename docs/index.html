@@ -1582,7 +1582,7 @@ const texChunk=mkTex(x=>{x.fillStyle='#fff';x.beginPath();for(let i=0;i<9;i++){c
 const texSpark=mkTex(x=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.2,'rgba(255,255,255,.8)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)});
 const UBG={};let UBM=null;
 /* FLUSH : modèles dont les détails affleurent la tôle, panneaux découpés posés au ras (12 mm au-dessus sinon) ; OWNTAIL : échappement arrière modelé, pas de ligne générique, longerons arrêtés à l'essieu (car_damage.gd FLUSH, car_extras.gd OWN_TAIL) ; NOSPF : pas d'autocollant entre roue avant et porte (ouïe d'aile) */
-const FLUSH={rd:1,rv:1,sp:1,rc:1,ht:1,ml:1},OWNTAIL={rd:1},NOSPF={rd:1,rv:1};
+const FLUSH={rd:1,rv:1,sp:1,rc:1,ht:1,ml:1,jp:1},OWNTAIL={rd:1,jp:1},NOSPF={rd:1,rv:1,jp:1};
 function mergeCol(parts){const Pp=[],Nn=[],Cc=[];for(const[g0,mx,c]of parts){const q=g0.index?g0.toNonIndexed():g0;q.applyMatrix4(mx);const p=q.attributes.position.array,nr=q.attributes.normal.array;for(let i=0;i<p.length;i++){Pp.push(p[i]);Nn.push(nr[i])}for(let i=0;i<p.length/3;i++)Cc.push(c[0],c[1],c[2]);g0.dispose();if(q!==g0)q.dispose()}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Pp,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.userData.keep=true;return g}
 class PS{
