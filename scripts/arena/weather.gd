@@ -43,7 +43,7 @@ const NIGHT_FLOOD := 0.25
 ## Rendu Compatibilité : Godot y ajoute la lumière qui porte une ombre à l'image déjà convertie en sRGB, d'où une piste trop
 ## claire. Part de l'énergie du soleil (ou de la lune) qui redonne au sol la luminance du rendu Mobile, jour et nuit.
 const COMPAT_SHADOW_SUN := 0.6
-const COMPAT_SHADOW_CITY := 0.2       # City de jour : pavés clairs en plein soleil, plus vite saturés
+const COMPAT_SHADOW_CITY := [0.2, 0.3]       # City de jour (Low, qualités au-dessus) : pavés clairs en plein soleil, plus vite saturés
 ## Direction du soleil de l'aube de la Clairière (vers le soleil, 15° au-dessus de l'horizon, est-nord-est) :
 ## la photo « dawn » de tools/gen_sky.py a son soleil dans cette direction.
 const DAWN_SUN := Vector3(63.4, 18.8, 29.6)
@@ -349,7 +349,7 @@ func _apply_weather(fl: float) -> void:
 		if _dome():     # projecteurs partout : ajoutée en sRGB, la rampe brûlerait le sable ; l'ombre de contact (GroundMarks) reste
 			sun.shadow_enabled = false
 		else:
-			sun.light_energy *= COMPAT_SHADOW_CITY if _ev else COMPAT_SHADOW_SUN
+			sun.light_energy *= float(COMPAT_SHADOW_CITY[mini(Quality.level(), 1)]) if _ev else COMPAT_SHADOW_SUN
 	_set_hemi(_hemi_i * (1.0 - 0.25 * c) * (1.0 - 0.38 * _kc) + fl * (0.16 if _front else 1.6))
 	env.fog_depth_begin = _f0 * (1.0 - 0.75 * f)
 	env.fog_depth_end = _f1 * (1.0 - 0.62 * f - 0.15 * r)

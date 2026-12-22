@@ -1786,3 +1786,24 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `6d65103` (PR 158, `m
   - [shaders/car_corners.gdshader](shaders/car_corners.gdshader) : `df_out` ajouté, comme les autres couleurs calculées en linéaire.
   - Contrôles après fusion : `--import` 0 erreur ; `node --check` OK ; pose des peintures sur `ht`, `ml`, `mv`, `mk`, `sp`, Low et xHigh, Godot (Compatibilité) et web : 20 jeux, 0 échec ; chocs avant, côté et train ou roue sur `sp` et `mk` en Low (Compatibilité et web), avant et train sur `sp` et `mv` en Standard (Mobile) : 0 erreur ; `test_dfv_packages.py` 33 + 33, `test_web_vehicle_packages.js` 4 cas OK.
 - **Reprise.** Branche `claude/beautiful-darwin-3kydvx`, PR 158 vers `main`, non fusionnée. Prochaine action : sur demande du propriétaire, fusionner, puis regarder la Casse, le Dôme et le Stade de nuit sur un PC avec GPU.
+
+## 22 décembre 2026 — City : sol à la teinte du web (Godot) · Stade de nuit : projecteurs du web réduits
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `cb97809` (PR 158) · demande du propriétaire : régler City et le Stade de nuit, les deux écarts laissés ouverts à l'entrée précédente
+
+- **City (Godot), cause.** `paint_city` de [tools/gen_ground.py](tools/gen_ground.py) éclaircissait l'image du sol de Godot (puissance 0,62) parce que « la même image que le Web y donne un sol quatre fois plus sombre ». C'était le défaut de couleur du rendu Compatibilité, corrigé à l'entrée précédente : l'éclaircissement s'ajoutait donc, en Mobile comme en Compatibilité.
+- **City, changement.** Une seule peinture pour les deux versions : éclaircissement et copie `city_web` retirés, `assets/arenas/ground/city_c.webp` régénérée (`gen_ground.py 7`). Relief, rugosité et fichiers `docs/maps/city_sol_*` identiques à l'octet ou au pixel près ; rien ne change sur le web. [scripts/arena/weather.gd](scripts/arena/weather.gd), `COMPAT_SHADOW_CITY` : 0,2 en Low, 0,3 au-dessus.
+- **Stade de nuit (web), changement.** `setTod` de [docs/index.html](docs/index.html) : projecteurs de 1,5 à 0,375 en High et xHigh, comme `NIGHT_FLOOD` (0,25) dans Godot ; mêmes arènes que lui (Stade, Clairière, Skatepark, Champ de maïs). Dôme, Parking et Casse auto gardent leur réglage. Low et Standard n'ont pas ces projecteurs.
+- **Mesures** (même banc que l'entrée précédente, vue poursuite ; Stade : poursuite / bord de piste).
+
+  | Scène | Godot Mobile avant | Godot Mobile après | Compatibilité après | Web |
+  |---|---|---|---|---|
+  | City, jour, xHigh | 0,508 | 0,381 | 0,348 | 0,358 |
+  | City, jour, Standard | — | 0,421 | 0,417 | 0,398 |
+  | City, jour, Low | 0,639 | 0,510 | 0,442 | 0,457 |
+  | City, nuit, xHigh | — | 0,328 | 0,353 | 0,314 |
+  | City, rue à l'ombre, jour, xHigh | — | 0,086 | 0,076 | 0,069 |
+
+  Stade, web xHigh : jour 0,151 / 0,182 ; nuit 0,206 / 0,238 avant, 0,110 / 0,127 après (High 0,112 / 0,130 ; Godot Mobile 0,137 / 0,131). [Planche](guides/audit-corrections/eclairage-godot.jpg), deux dernières lignes.
+- **Limites.** Rendu logiciel seulement ; GPU réel, téléphone et FPS non mesurés (aucun calcul ajouté). Pluie et orage non rendus. En Compatibilité Standard, 0,417 vient du même banc avec le soleil à 1,5 × 0,2.
+- **Reprise.** Branche `claude/beautiful-darwin-3kydvx`, PR 158 : fusion dans `main` demandée par le propriétaire.
