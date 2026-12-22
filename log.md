@@ -3290,3 +3290,28 @@ Claude Code · `feat/utilitaires-kangoo-i` · base [99e8d3f](https://github.com/
 - **Essais faits avant la pose des logos, non rejoués** : six chocs web Low et xHigh, six chocs Godot Low et xHigh, écrans web en quatre tailles, parties web Fury (Parking, Stade) et Nawak (Skatepark), vues poursuite et cockpit. 0 erreur.
 - **Limites.** Rendu logiciel seulement : aucun FPS, aucune mémoire, aucun iPhone ni Mac Intel mesuré. Vue de dessus non mesurée. Portes arrière et porte coulissante solidaires de la caisse. Rapports de boîte, garde au sol et voies du fourgon non sourcés.
 - **Prochaine action.** Relecture du propriétaire sur la PR brouillon, puis `u2`.
+
+
+## 22 décembre 2026 — Couleur d'origine pour chaque véhicule
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · base [86648bf](https://github.com/aqmtsoudage/Destruction-Fury/commit/86648bf) · web et Godot · suite de l'entrée « La Turinoise (d1) » (clé `col`)
+
+- **Demande du propriétaire.** « mets à jour pour chaque véhicule une couleur par défaut d'origine : pour la delta c'est le blanc, la golf gti c'est le rouge, la 205 c'est le noir/gris, etc. », vignettes de la liste comprises, puis pull request et fusion.
+- **Avant.** Seuls `d1` et `u1` avaient leur couleur (`col`). Les 38 autres prenaient l'orange du mode (rose en Nawak) et leurs vignettes étaient toutes orange.
+- **[docs/index.html](docs/index.html), `TYPES` et [scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd), `REAL`** : clé `col` sur les 40 véhicules, même valeur des deux côtés. Aucun autre code de jeu changé : le mécanisme de `d1` s'applique (couleur prise par défaut dans les trois modes, première pastille du garage, choix retenu par véhicule et par mode).
+- **Effet sur les sauvegardes.** Une couleur choisie avant ce changement valait pour tous les véhicules d'un mode ; elle n'est plus reprise, chaque véhicule repart de sa couleur d'origine. Peintures achetées conservées. Motif, numéro et équipements inchangés. Les adversaires gardent leurs couleurs tirées au hasard.
+- **Teintes retrouvées dans une source** : `gt` orange du lancement 2017, `ji` Kinetic Yellow, `rv` Giallo Auge, `rd` Pangea Green, `mk` Cactus Gray (4 portes de la présentation), `rc` Racing Yellow, `cy` Arctic Grey, `ra` Lunar Rock, `rm` Patriot Blue, `x3` Marina Bay Blue, `dt` Kaki Lichen, `tg` Bronx Gold, `mv` Grabber Blue, `sd` Plum Crazy, `ml` Obsidian Black, `rr` Belgravia Green, `ec` Pacifica Blue, `s5` Bleu Olympe (palette de la R5 Turbo de 1980, celle de la Turbo 2 non trouvée), `jp` Mojito!, `x4` beige de la version 2023, `p9` Graphite, `a6` blanc et noir, `ht` Deep Blue Pearl, `cp` Ice Silver, `wg` Rose Beige, `w2` bleu-noir DB 199 (source dans [w2.md](guides/w2.md)).
+- **Teintes choisies sans source vérifiée** : `g1` rouge, `e3` rouge, `pk` rouge, `sp` bleu, `mu` rouge, `my` blanc, `bs` rouge et crème ; camions, livrés blancs ou à la couleur de l'exploitant : `tr` et `ct` blanc, `dp` bleu, `mx` rouge, `tw` jaune.
+- **Valeurs hexadécimales estimées** : les codes de peinture des constructeurs ne donnent pas de valeur écran. Aucune n'est étalonnée.
+- **[tools/blender/fiches.py](tools/blender/fiches.py)** : la peinture des fiches est lue dans `TYPES` (`origine`), la table `PROPRE` disparaît. Variable `VUES` : avec `av,ar,pav,par`, `pack` garde les vues grises de la planche en place (seconde compression : 46,9 à 48,8 dB sur `g1`, `tr`, `cp`).
+- **`docs/fiches/*.webp` et `assets/ui/fiches/*.res`** : planches et vignettes refaites avec Blender 5.3.1 pour les 38 véhicules hors `d1` et `u1`, déjà dans leur couleur. `cp` et `dt` : leurs modèles refaits dans `main` le même jour.
+- **[tools/regression/paint_check.py](tools/regression/paint_check.py), `palette`** : contrôle que chaque véhicule a sa `col`, la même des deux côtés, ni premium ni déjà gratuite.
+- **Guides** : [vehicules.md](guides/agents/vehicules.md) (clé `col` obligatoire pour un nouveau véhicule), [a6.md](guides/a6.md), [e3.md](guides/e3.md).
+- **Validation.**
+  - Page web chargée dans Chromium : 729 contrôles sur 40 véhicules et 3 modes (couleur par défaut, première pastille, livrée appliquée, choix retenu par véhicule), 0 échec, 0 erreur de page. Écran Véhicule regardé pour `g1`, `w2`, `cp`, `u1`.
+  - Godot sans affichage : 360 contrôles (couleur, personnalisation, livrée), 0 échec. Écran Véhicule regardé en OpenGL logiciel, onglets Classics et Utilitaires : vignettes dans leurs couleurs, 0 `SCRIPT ERROR`.
+  - `paint_check.py palette` : aucune erreur, 40 couleurs. `col` identiques entre `TYPES` et `REAL`. Syntaxe de la page OK.
+  - Vignettes des 40 véhicules regardées sur une planche ; planches `cp` et `dt` regardées en grand.
+- **Non vérifié.** Aucun appareil réel (iPhone, PC). Vitrine 3D de Godot vue avec `x4` seulement.
+- **État Git.** Pull request vers `main`, fusion demandée par le propriétaire.
+- **Prochaine action.** Portage des optimisations de la PR 185 dans Godot, sujet séparé.
