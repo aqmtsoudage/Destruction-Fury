@@ -351,38 +351,6 @@ static func _make_cone() -> ArrayMesh:
 	return st.commit()
 
 
-## Champ de maïs : accessoires en plus selon les réglages (xq : la série du réglage xHigh).
-## Mêmes listes que maisExtras dans docs/index.html.
-static func mais_extras(xq: bool) -> Array:
-	var E: Array = []
-	for sx in [-1.0, 1.0]:
-		if not xq:
-			for k in 3:
-				E.append(["rbale", sx * 46.0, (k - 1) * 1.4, 0.0])
-			for sz in [-1.0, 1.0]:
-				E.append(["barrel", sx * 58.0, sz * 28.0, 0.0])
-				E.append(["barrel", sx * 58.8, sz * 28.6, 0.0])
-				E.append(["barrel", sx * 57.4, sz * 28.9, 0.0])
-			for k in 3:
-				E.append(["crate", sx * (20.0 + k * 1.0), sx * 48.0, 0.0])
-			E.append(["crate", sx * 20.5, sx * 47.0, 0.3])
-			for k in 5:
-				E.append(["pumpkin", sx * 19.5, -10.0 + k * 5.0, 0.0])
-		else:
-			for k in 5:
-				E.append(["pumpkin", sx * (12.0 + k * 0.9), -sx * (9.0 + (k % 2) * 0.7), 0.0])
-			E.append(["crate", sx * 8.3, 2.4, 0.2])
-			E.append(["crate", sx * 8.3, -2.4, -0.1])
-			E.append(["rbale", sx * 40.0, 46.0, 0.3])
-			E.append(["rbale", sx * 40.0, -46.0, -0.3])
-	if xq:
-		E.append(["barrel", 52.5, -10.5, 0.0])
-		E.append(["barrel", 53.3, -11.2, 0.0])
-		for k in 4:
-			E.append(["pumpkin", 42.0 + k * 1.1, -22.5 - (k % 2) * 0.6, 0.0])
-	return E
-
-
 ## Clairière : accessoires en plus selon les réglages (positions avant l'agrandissement de 10 %).
 ## Mêmes listes que clairiereExtras dans docs/index.html.
 static func clairiere_extras(xq: bool) -> Array:
@@ -443,26 +411,13 @@ func _placements() -> Array:
 	var L: Array = []
 	var kind := arena.kind
 	var AS := 1.6 if kind == Arena.STADE_XL else 1.1 if (kind == Arena.STADE or kind == Arena.CLAIRIERE) else 1.0   # Stade et Clairière : +10 %
-	var ramps := [[12.0, -44.0, 1.0], [-12.0, 44.0, -1.0]] if kind == Arena.SKATEPARK else [] if kind == Arena.PARKING else [[-39.0, -3.4, 1.0], [39.0, 3.4, -1.0]] if kind == Arena.CASSE else [[-57.96, -5.04, 1.0], [57.96, 5.04, -1.0]] if kind == Arena.MAIS else [[-46.0 * AS, -4.0 * AS, 1.0], [46.0 * AS, 4.0 * AS, -1.0]]
+	var ramps := [[12.0, -44.0, 1.0], [-12.0, 44.0, -1.0]] if kind == Arena.SKATEPARK else [] if kind == Arena.PARKING else [[-39.0, -3.4, 1.0], [39.0, 3.4, -1.0]] if kind == Arena.CASSE else [[-46.0 * AS, -4.0 * AS, 1.0], [46.0 * AS, 4.0 * AS, -1.0]]
 	if kind == Arena.MAIS:
-		# Toujours : bottes de paille le long des tremplins, bottes rondes autour de la grange,
-		# murets de bottes et un épouvantail dans chaque champ.
-		for r in ramps:
-			for sd in [-1.0, 1.0]:
-				for k in 3:
-					L.append(["bale", r[0] - r[2] * (5.2 - k * 1.7), r[1] + sd * 4.3, 0.0])
-		for sx in [-1.0, 1.0]:
-			L.append(["rbale", sx * 10.0, sx * 6.0, 0.6])
-			L.append(["rbale", -sx * 8.0, sx * 8.0, -0.4])
-			for k in 7:
-				L.append(["bale", (k - 3) * 1.0, sx * 32.0, 0.0])
-		for c in Arena.CORN:
-			L.append(["scarecrow", c[0], c[1], 0.3])
-		# Selon le réglage « Décors » : bottes rondes, fûts, cagettes et citrouilles en plus
-		# (part dc, de 40 % en Low à 100 %), puis une dernière série en xHigh.
-		L.append_array(_thin(mais_extras(false), Quality.amount("dc")))
+		# Liste de tools/mais_plan.py (la même sur le Web) : toujours, part du réglage « Décors », puis xHigh.
+		L.append_array(MaisData.PROPS)
+		L.append_array(_thin(MaisData.PROPS_DC, Quality.amount("dc")))
 		if Quality.xq():
-			L.append_array(mais_extras(true))
+			L.append_array(MaisData.PROPS_XQ)
 		return L
 	if kind == Arena.CITY:
 		# Mobilier du quartier : liste générée par tools/gen_city.py (la même sur le Web).

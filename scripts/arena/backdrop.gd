@@ -20,6 +20,9 @@ const SKIES := {
 	"night": Color(0.1185, 0.1517, 0.2028),
 	"night_cloudy": Color(0.1033, 0.1065, 0.1183),
 	"dawn": Color(0.6178, 0.6819, 0.7524),
+	# Champ de maïs (tools/gen_front_sky.py) : le front arrive, puis il couvre tout.
+	"front_a": Color(0.7451, 0.6745, 0.5804),
+	"front_b": Color(0.5333, 0.5412, 0.5490),
 }
 
 

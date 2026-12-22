@@ -73,7 +73,7 @@ func _physics_process(dt: float) -> void:
 			var p := xf * Vector3(float(w["x"]) + sd * 0.15, 0.0, w["z"])
 			var f := randf_range(1.5, 4.5)
 			var c := randf_range(0.7, 1.1)
-			var col := Color(0.72, 0.62, 0.45) if _sand else Color(0.5, 0.4, 0.26) if _dome else (Color(0.22, 0.16, 0.1) if mud > 0.5 else Color(0.26, 0.21, 0.1))
+			var col := Color(0.72, 0.62, 0.45) if _sand else Color(0.5, 0.4, 0.26) if _dome else Color(0.34, 0.18, 0.11) if car.arena.kind == Arena.MAIS else (Color(0.22, 0.16, 0.1) if mud > 0.5 else Color(0.26, 0.21, 0.1))
 			fx.mud.emit(Vector3(p.x, gy + 0.12, p.z),
 				Vector3(v.x * 0.55, randf_range(1.5, 4.5) + spd * 0.06, v.z * 0.55) + lx * sd * f,
 				randf_range(0.5, 1.1), randf_range(0.05, 0.17), 0.0, Color(col.r * c, col.g * c, col.b * c, 1.0), 9.8)
@@ -120,7 +120,7 @@ func _physics_process(dt: float) -> void:
 					fx.smoke.emit(Vector3(p.x, gy + 0.25, p.z), Vector3(vel.x * 0.3, randf_range(0.6, 1.4) + spin, vel.z * 0.3),
 						randf_range(1.3, 2.1), randf_range(0.45, 0.75), 1.7, Color(1.0, 0.92, 0.75, 0.2), 0.55)
 				continue
-			var col := Color(0.5, 0.4, 0.26) if _dome else (Color(0.2, 0.24, 0.1) if car.arena.mud_at(p.x, p.z) < 0.35 else Color(0.25, 0.18, 0.11))
+			var col := Color(0.5, 0.4, 0.26) if _dome else Color(0.34, 0.18, 0.11) if car.arena.kind == Arena.MAIS else (Color(0.2, 0.24, 0.1) if car.arena.mud_at(p.x, p.z) < 0.35 else Color(0.25, 0.18, 0.11))
 			fx.mud.emit(Vector3(p.x + randf_range(-0.2, 0.2), gy + 0.2, p.z + randf_range(-0.2, 0.2)),
 				Vector3(vel.x, randf_range(1.5, 3.5) + spin * 2.0, vel.z),
 				randf_range(0.9, 1.6), randf_range(0.08, 0.2), 0.0, Color(col.r * c, col.g * c, col.b * c, 1.0), 9.8)
