@@ -2444,3 +2444,42 @@ Claude Code · `claude/skatepark-urban-fury` · base `433ea8d` + `origin/main` `
 - **Tests après fusion** (Low, rendu logiciel) : import Godot, 0 `SCRIPT ERROR` au second passage ; Godot `opengl3` : `depart` et `porte` regardées, épreuves `jp` 21/21 ; web : `porte` regardée, épreuves `g1` 21/21, partie d'IA de 20 s (0 s retournée, 0 sortie, 2 arrêts de 4 s, 5 voitures vivantes sur 8), 0 erreur de page ; syntaxe des deux scripts de `docs/index.html` vérifiée.
 - **Non relancés** : rendu Mobile, temps d'image, High et xHigh, nuit, pluie, autres arènes, caméra au doigt de `main` sur le Skatepark. Aucun essai sur iPhone, Mac ni carte graphique réelle.
 
+## 22 décembre 2026 — Balèze (rm) · Carrosserie, faces avant et arrière refaites sur plan coté, faux logos, contrôle en jeu des tôles et vitres
+
+Claude Code · `claude/friendly-hopper-g11ej9` · base [27443c6](https://github.com/aqmtsoudage/Destruction-Fury/commit/27443c6) · suite de la PR #88 (ajout de `rm`), même mécanisme que l'entrée « Murmure (mu) et Sillage (my) » · Web et Godot
+
+- **Demande du propriétaire.** Reprendre la face arrière (deux feux difformes) et la face avant (formes, emplacements, bosses), contrôler les profils par IoU, garder les faux logos, puis vérifier en jeu que tôles et vitres n'ont pas le défaut du Cayenne.
+- **Avant.** Caisse en bandes et pièces posées : bosses au capot, aux ailes et à la calandre, feux arrière plissés. En jeu, panneaux redécoupés 12 mm au-dessus de la caisse et longerons communs sous l'arrière.
+- **Sources.** Plan coté https://www.dimensions.com/element/ram-1500-crew-cab-standard-bed-dt-5th-gen ; photos Wikimedia Commons citées dans `8707979`. Ni plan ni photo dans le dépôt.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** :
+  - `RmCab`, `RmBed`, `RmTail`, `RmGate`, `RmBar`, `RmBpr` (nouveaux) : cabine et capot, benne, hayon et pare-chocs sont des surfaces continues tirées de tables réglées sur le plan, avec nervures de capot et de toit, pli d'épaule, pli bas de porte et arches.
+  - `rm_sheet`, `rm_cut`, `RmKit` (nouveaux) : phares, feux, calandre, vitres et ouvertures de pare-chocs découpés dans la tôle le long de leur contour, retour vers l'intérieur compris, et maillage aligné sur les plis (reflets nets sur le chrome).
+  - `rm_x`, `rm_head_polys` réécrits : optiques à deux projecteurs et répétiteur, feux arrière à quatre zones, calandre à lames ondulées, antibrouillards, crochets, marchepied, attelage, deux sorties d'échappement, joints, poignées, rétroviseurs.
+  - Faux logos : « RAM » sur la calandre et les portières, tête de bélier stylisée au hayon (et aux moyeux, sur les fiches du menu seulement : le jeu garde ses roues), « 1500 » au capot, « BALEZE » et « 4x4 » au hayon.
+  - Chrome du Ram moins métallique (`chromeb`) : au Stade, le chrome commun reflétait le sol et virait au brun sur ces grandes surfaces. Les autres véhicules gardent le leur.
+  - Fonctions partagées : `ht_corner` (seuil d'arrondi facultatif `thr`), `ht_body` (modificateurs retirés si `libre`), `pk_cut` (hauteurs facultatives `zh`). Valeurs par défaut inchangées.
+- **[docs/index.html](docs/index.html)** : `rm` ajouté à `FLUSH`, `OWNTAIL` et `NOSPF` ; nouvelle valeur 3 de `NOSPF`, lue dans le shader de peinture : aucun autocollant de flanc. En xHigh, « FURY OIL » recouvrait le logo des portières. Valeurs 0, 1 et 2 inchangées.
+- **[car_damage.gd](scripts/vehicle/car_damage.gd)** (`FLUSH`) et **[car_extras.gd](scripts/vehicle/car_extras.gd)** (`OWN_TAIL`) : `rm` ajouté. Masse, moteur, adhérence et points de vie inchangés.
+- **Paquets `rm`** std et xHigh, deux .glb, bloc `rm` de `vehicles_meta.gd` et fiches du menu régénérés. Triangles Standard 62 861 → 86 360, xHigh 363 335 → 267 934 ; groupes 57 → 62. Poids std 482 → 767 Ko, xq 2 284 → 2 209 Ko.
+- **Recouvrement du plan**, scène Standard. « Plis doux » : la mesure compte aussi les plis sans arête franche.
+
+  | | profil | face | arrière | dessus |
+  |---|---|---|---|---|
+  | IoU | .9928 | .9913 | .9925 | .9945 |
+  | courbes, écart médian | 2 mm | 2 mm | 0 mm | 2 mm |
+  | courbes à moins de 10 mm | 86,5 % | 93,8 % | 90,7 % | 80,0 % |
+  | idem, plis doux compris | 93,7 % | 96,3 % | 95,5 % | 88,7 % |
+
+- **Tests.**
+  - Web (Chromium, rendu logiciel, Stade) en Low, Standard et xHigh : avant, arrière, deux profils, vitres, phare, feu, vue basse. Vitres entières, phares dégagés, une seule paire d'échappements. Six chocs en Standard : casse normale.
+  - Godot 4.7 stable officiel (SHA-512 vérifiée), copie hors dépôt aux textures réduites, Compatibility, OpenGL logiciel : mêmes vues en Low et xHigh, propres. Chocs avant, arrière, côté, tonneau, arrachement et contrôle du vide en Low : 0 morceau flottant, 0 `SCRIPT ERROR`. Plaques sombres au choc latéral : même aspect que `ht`, `mk`, `mu` et `pk`.
+  - `CHECKW=1` : `WHEELCLASH` 0 en std et xHigh. `test_dfv_packages.py` : 33 + 33 validés. `test_web_vehicle_packages.js` : 4 cas OK. `node --check` OK.
+  - Autres véhicules : paquets non touchés. Export Standard de `pk` et `ml` avec l'ancien et le nouveau code : mêmes sommets, triangles et groupes.
+  - Fluidité web, Standard, huit `rm` très abîmés, rendu logiciel, deux passes alternées : 0,59 et 0,65 image/s avant, 0,55 et 0,57 après, soit environ −10 % dans ce cas extrême. Comparaison relative seulement.
+- **Limites.**
+  - Objectif de 90 % des courbes à moins de 10 mm non atteint de dessus, plis doux compris : nervures de toit et de capot, ligne d'axe, contour du troisième feu stop.
+  - Standard est le plus lourd du parc (`pk` : 81 316 triangles).
+  - High, rendu Godot Mobile, Standard dans Godot, multijoueur et appareil réel non vérifiés.
+- **Fusion de `main` ([1adcb19](https://github.com/aqmtsoudage/Destruction-Fury/commit/1adcb19) : logo, cockpit web, Éclaireur, doigt caméra) dans la branche.** Conflits dans `log.md` (entrées des deux côtés gardées) et sur `FLUSH` de `docs/index.html` et `car_damage.gd` (union : `tg`, `rm`). Rejoué : export Standard de `rm` aux métadonnées identiques, `WHEELCLASH` 0, paquets 33 + 33, 4 cas de chargement web, `--import` Godot sans `SCRIPT ERROR`, vues web Standard et Godot Low sans défaut. Face à `main`, seul le bloc `rm` de `vehicles_meta.gd` change.
+- **Seconde fusion de `main` ([d2f3082](https://github.com/aqmtsoudage/Destruction-Fury/commit/d2f3082) : Skatepark).** Conflit dans `log.md` seulement (entrées des deux côtés gardées). Rejoué : paquets 33 + 33, 4 cas de chargement web, `node --check`, `--import` Godot sans `SCRIPT ERROR`, vues du Ram au Stade en web Standard et Godot Low sans défaut.
+- **Prochaine action.** Aucune prévue. Fusion dans `main` demandée par le propriétaire le 22 décembre.
