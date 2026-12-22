@@ -35,6 +35,8 @@ var BANK := 2.6
 var AS := 1.0
 var NT := 13
 var TR := 0.8
+var TR2 := 0.8             # contremarche des rangs du haut, à partir du rang KS (Dôme : plus raide)
+var KS := 13
 var H0 := 4.3
 var DB := 21.4
 var HB := 13.9
@@ -114,7 +116,7 @@ func _init(p_arena: Arena) -> void:
 	AR = d.corner_r
 	BANK = d.bank
 	AS = 1.6 if kind == Arena.STADE_XL else 1.0
-	NT = 21 if AS > 1.0 else 14 if kind == Arena.DOME else 13      # Dôme : une rangée de plus
+	NT = 21 if AS > 1.0 else 15 if kind == Arena.DOME else 13      # Dôme : deux rangées de plus
 	TR = 0.95 if kind == Arena.DOME else 0.8
 	H0 = BANK + 1.7
 	if kind == Arena.CITY:
@@ -133,12 +135,15 @@ func _init(p_arena: Arena) -> void:
 		TR = 0.0
 		H0 = 0.15 if kind == Arena.PARKING else 0.02
 	DB = D0 + NT * TD
-	HB = H0 + (NT - 1) * TR
+	# Dôme : la moitié haute des gradins (au-dessus des vomitoires) monte 1,3 fois plus raide.
+	VT0 = NT / 2 - 2
+	KS = VT0 + 3 if kind == Arena.DOME else NT
+	TR2 = TR * 1.3 if kind == Arena.DOME else TR
+	HB = row_h(NT - 1)
 	RB = HB + 4.6
 	RF = RB + 1.1
 	RD = -36.0 if kind == Arena.SKATEPARK else -10.2
 	OY = -5.0 if kind == Arena.SKATEPARK else 0.0
-	VT0 = NT / 2 - 2
 
 
 func _ready() -> void:
@@ -642,10 +647,10 @@ func _build_stands() -> void:
 	var rs: Array = []
 	for t in NT:
 		var dd := D0 + t * TD
-		var h := H0 + t * TR
+		var h := row_h(t)
 		tr.append([[dd, h], [dd + TD, h]])
 		if t < NT - 1:
-			rs.append([[dd + TD, h], [dd + TD, h + TR]])
+			rs.append([[dd + TD, h], [dd + TD, row_h(t + 1)]])
 	sweep(tr, sm(0x323845, 0.85), 4.0, true)
 	sweep(rs, sm(0x3c3935 if cn else 0x5e5852, 0.9), 4.0, true)    # variante nocturne : contremarches moins claires sous la lune
 	if kind == Arena.CITY:
@@ -739,6 +744,11 @@ func _box(p: Array, dn: float, y: float, sx: float, sy: float, sz: float, hex: i
 
 ## Escaliers (une marche intermédiaire par gradin, nez de marche jaunes) et vomitoires
 ## (bloc de béton, porte sombre, bandeau vert, parapets autour du palier du dessus).
+## Hauteur du rang t : contremarches de TR jusqu'au rang KS, de TR2 au-delà.
+func row_h(t: int) -> float:
+	return H0 + minf(t, KS) * TR + maxf(t - KS, 0.0) * TR2
+
+
 func _build_stairs() -> void:
 	var CON := 0x77726a
 	var YEL := 0xcfa91f
@@ -750,14 +760,15 @@ func _build_stairs() -> void:
 			if vom and (t == VT0 + 1 or t == VT0 + 2):
 				continue
 			var dn := t * TD
-			var h := H0 + t * TR
+			var h := row_h(t)
 			_box(p, dn + 0.05, h + 0.006, AW, 0.012, 0.1, YEL)
 			if t < NT - 1 and not (vom and t == VT0):
-				_box(p, dn + TD * 0.75, h + TR * 0.25, AW, TR * 0.5, TD * 0.5, CON)
-				_box(p, dn + TD * 0.5 + 0.05, h + TR * 0.5 + 0.006, AW, 0.012, 0.1, YEL)
+				var rz := row_h(t + 1) - h
+				_box(p, dn + TD * 0.75, h + rz * 0.25, AW, rz * 0.5, TD * 0.5, CON)
+				_box(p, dn + TD * 0.5 + 0.05, h + rz * 0.5 + 0.006, AW, 0.012, 0.1, YEL)
 		if vom:
 			var dn := (VT0 + 1) * TD
-			var h := H0 + VT0 * TR
+			var h := row_h(VT0)
 			var top := h + 3.0 * TR
 			_box(p, dn + TD, h + 1.5 * TR, VW, 3.0 * TR, 2.0 * TD, CON)
 			_box(p, dn - 0.02, h + 0.975, 1.5, 1.95, 0.08, 0x0c0b0a)
@@ -807,7 +818,7 @@ func _build_seats() -> void:
 	var cols: Array[Color] = []
 	for t in NT:
 		var r := ring(D0 + t * TD + 1.02)
-		var h := H0 + t * TR
+		var h := row_h(t)
 		var tot: float = r[r.size() - 1][4]
 		var zones := _aisle_zones(r, t)
 		var j := [0]
@@ -1241,7 +1252,7 @@ func _build_terraces() -> void:
 	var pal := [0x4a4038, 0x3a3633, 0x504842, 0x2f3338, 0x5a4a3c, 0x3c3a36, 0x463a34, 0x58463a]
 	for t: int in [1, 4, 7, 10]:
 		var dd := D0 + t * TD + TD * 0.5
-		var h := H0 + t * TR
+		var h := row_h(t)
 		var r := ring(dd)
 		var tot: float = r[r.size() - 1][4]
 		var j := [0]
@@ -1291,7 +1302,7 @@ func _build_crowd() -> void:
 	var ci := 0
 	for t in NT:
 		var dd := D0 + t * TD + TD * 0.5
-		var h := H0 + t * TR
+		var h := row_h(t)
 		var r := ring(dd)
 		var tot: float = r[r.size() - 1][4]
 		var j := [0]
