@@ -1517,6 +1517,84 @@ Claude Code · `claude/fusee-911-passe5-1797885974` · base `7fd82fb` (main `a37
 - **Fusion.** Autorisée par le propriétaire le 22 décembre 2026, une fois ce contrôle bon.
 - **Prochaine action.** Lancer `cockpit_fit.gd` et `cockpit_match.gd` et regarder `rc` sur une machine avec Godot.
 
+## 22 décembre 2026 — Bunker (`ml`) : caisse du G 63 en surface continue
+
+Claude Code · `claude/amazing-galileo-30lqro` · base `d9a938f` · modèle 3D web et Godot, même paquet ; suite de l'entrée Puce (`ht`), même méthode
+
+- **Avant.** Caisse issue d'un loft adouci, arêtes molles, lignes du plan posées en rubans (23 560 triangles `dark` en Standard), boucliers presque vides, jante à dents irrégulières.
+- **`tools/blender/blend_cars.py`, `MlPol`, `MlBase`, `MlSkin`, `MlBump`** — Caisse et deux boucliers définis par les contours relevés sur le plan coté (Getoutlines, AMG G 63 2018) : capot à plateau, blocs de phare en biais, élargisseurs, toit, arrière en deux plans.
+- **`hullfix_ml`, `ml_shell`, `ml_band`, `ml_star`, `ml_x`, `ML_C`** — Vraies découpes (vitrages, calandre, phares, feux, prises d'air, poignée arrière) et pièces posées aux coordonnées du plan. Boucliers détachables avec leurs grilles, montants satinés, plaque et catadioptres. Emblèmes : dessin maison, demandé par le propriétaire. Formes des rétroviseurs conservées. Ancien `ml_x` et courbes `PLCC['ml']` retirés.
+- **`rim_ml_win`, `rim_ml`** — Dix branches droites, moyeu à cinq vis et cache à étoile, d'après le plan.
+- **Outils communs, `ht_net`, `HtKit`, `ht_body`** — Limites, portées, passages de roue et budget de triangles lus sur la surface. Nouveaux `ht_ridge`, `ht_flip`, `ht_axis`, `ht_corner`, actifs si `sharp`/`corner` : sommets calés sur les arêtes, diagonales alignées, pli continu au plan de symétrie, normales nettes. Ondulation d'un millimètre pendant la simplification pour obtenir des triangles réguliers. `HtKit.patch` : bord rabattu sur le vrai contour du maillage.
+- **Paquets et `.glb` `ml`, `vehicles_meta.gd`** — Régénérés pour `ml` seul. Masse, moteur, roues, voies et équilibrage inchangés.
+- **Mesures.** Triangles : 46 008 → 52 006 en Standard, 173 756 → 146 664 en xHigh. WHEELCLASH 0/0. Paquet web : 394 → 455 Ko en Standard, 1 202 → 1 186 Ko en xHigh. Recouvrement avec le plan : profil 0,9851, dessus 0,9946, face 0,9833, dos 0,9821 ; caisse seule au-dessus de z 0,45 : profil 0,992, face 0,989, dos 0,988. Plan recalé de 2,5 mm au plus ; creux non fermés des pneus comblés sur ses vues de face et de dos.
+- **Tests.** `test_dfv_packages.py` : 33 + 33 validés. `test_web_vehicle_packages.js` : quatre profils corrects. Web Low et xHigh, Godot 4.7 Compatibility Low : voiture neuve, chocs avant, arrière et latéral sans erreur de script. Export de `ht` avec l'ancien et le nouveau script : même taille et mêmes métadonnées ; les octets varient aussi entre deux passes de l'ancien script. Paquet `ht` non régénéré.
+- **Limites.** Face et dos restent sous 0,985 avec les pneus : rayon et largeur du jeu gardés, pneus écrasés au sol et tracé légèrement asymétrique sur le plan. Pendant la mise au point, un choc latéral web Low a montré des débris en longues lanières, non revus ensuite. Ni FPS, ni appareil réel, ni rendu Godot Mobile mesurés.
+
+## 22 décembre 2026 — Puce (`ht`) et Bunker (`ml`) · Contrôle en jeu : tôles, vitres et trous
+
+Claude Code · `claude/amazing-galileo-30lqro` · base `13ee917` + main `6c368c5` · web et Godot · suite de « Bunker (`ml`) : caisse du G 63 en surface continue » et de l'entrée Puce (`ht`), même contrôle que « Fusée (rc) · Contrôle en jeu »
+
+- **Demande du propriétaire.** Vérifier que la Golf et le G 63 n'ont pas en jeu les défauts de tôle et de vitre du Cayenne, puis PR et fusion si tout est bon.
+- **Avant, vu dans le moteur web.**
+  - `ht` : haut des phares mangé, joints de capot et de porte en pointillé, baguette à moitié noyée, tube d'échappement générique, mécanique générique sous les bas de caisse, jours au-dessus des phares, des feux et des sorties.
+  - `ml` : bord arrière du capot en dents, joints, charnières et insigne de capot cachés, même tube générique, jours aux vitres de custode et aux feux.
+  - Les deux : glace de rétroviseur plate qui perçait la coque, pied de rétroviseur absent en Standard.
+  - Choc latéral : dents au bas des vitres. La vitre était coupée triangle par triangle et les triangles posés sur la porte partaient avec elle. Défaut commun, vu aussi sur `cy` et `rc`.
+- **`docs/index.html`** — `FLUSH` : `ht`, `ml`. `TYPES` : `xo` pour les deux, `ub` .15 pour `ht`. `supCalc` : une vitre fixe (`static`, matériau `glass`) reste entière ; elle ne suit un ouvrant que si au moins la moitié de ses sommets y tiennent. **Vaut pour tous les véhicules.**
+- **`scripts/vehicle/car_damage.gd`** — `FLUSH` et `_sup_build` : mêmes changements. **`scripts/data/vehicle_types.gd`** — `xo`, `ub` comme sur le web.
+- **`tools/blender/blend_cars.py`**
+  - `mirror_glace` (nouvelle) : glace qui suit l'arrière de la coque ; pied exporté dans le groupe du rétroviseur (`mir`).
+  - `ht_x` : fonds noirs derrière phares, feux et sorties ; joint latéral du bouclier arrière posé sur le pli. `HtSkin.__call__` : raccord du bouclier arrière adouci.
+  - `ml_x` : fonds noirs derrière custodes et feux.
+- **Paquets, `.glb` et blocs `ht`, `ml` de `vehicles_meta.gd`** régénérés. Triangles : `ht` 37 920 → 38 354 en Standard, 96 138 → 96 758 en xHigh ; `ml` 52 006 → 52 570 et 146 664 → 147 836. Masse, moteur, roues et équilibrage inchangés.
+- **Tests.**
+  - Moteur web (Chromium, rendu logiciel, Stade), version finale : voiture neuve, 12 vues en Standard et xHigh, 0 erreur ; vitres, phares, joints, feux, rétroviseurs et échappements nets. Low et High vus avant les dernières retouches de rétroviseur et de bouclier.
+  - Chocs web avec les vitres entières : `cote` en Low, Standard et xHigh ; `avant`, `arriere`, `coin`, `pc`, `arrach` en Standard. Plus de dents. Les mêmes chocs, sans `pc` et avec `retro`, étaient passés sans erreur en Low, Standard et xHigh juste avant ce dernier changement.
+  - Autres véhicules, choc `cote` web : 31 sans erreur ; `cy` et `rc` n'ont plus de dents.
+  - Godot 4.7, Compatibility, rendu logiciel : `ht` et `ml` neufs, `avant`, `arriere`, `cote` en Standard, `cote` en xHigh, `ht` `cote` en Low ; `cy`, `rc`, `bs` `cote` en Standard. Aucune erreur de script pendant ces essais.
+  - Rayons traversants (Standard/xHigh) : `ht` 928/887 → 114/98, `ml` 550/516 → 74/60, restes épars en bord de silhouette, sous l'échappement et par les passages de roue.
+  - Recouvrement avec le plan : `ht` profil .9872, face .9861, dos .9850, dessus .9853 ; `ml` dos .9820, dessus .9946, face caisse seule .9894.
+  - `WHEELCLASH` 0 partout. `test_dfv_packages.py` : 33 + 33. `test_web_vehicle_packages.js` : 4 cas OK. Paquets et `.glb` des autres véhicules identiques à `main`.
+- **Limites.** FPS, mémoire, appareil réel et rendu Godot Mobile non mesurés. Vu sans y toucher : sur `dt`, `ji`, `ra`, `tg`, `x3`, `mu` et `sd`, la tôle froissée passe devant les vitres après un fort choc latéral, à l'identique sur `main`.
+- **Fusion.** Autorisée par le propriétaire le 22 décembre 2026, une fois ce contrôle bon.
+
+## 22 décembre 2026 — Capot · Le compartiment moteur reste dans la carrosserie, ouverture complète quand le capot part (web et Godot)
+
+Claude Code · `claude/capot-moteur-1797924320` · base `6c368c5` (main) · web et Godot, code commun à tous les véhicules à moteur sous capot · suite de « Dragon (gt) · contrôle en jeu » (défaut signalé, non traité)
+
+- **Demande du propriétaire.** Traiter le capot : quand il part seul, des plaques du compartiment moteur dépassent du bouclier avant.
+- **Avant (`6c368c5`).**
+  - Le compartiment (`engBayGeo` du web, `EngineBay.build` de Godot) était une boîte à parois droites, aussi large que l'arrière du capot, jusqu'au bord avant. Rien ne le limitait à la caisse : il sortait du nez là où elle se resserre, et le radiateur passait devant la calandre (`gt`, `sd`). 26 véhicules ont un moteur sous capot ; 24 montraient le moteur de face, 25 de trois quarts.
+  - Web seulement : dans `dropPanel`, la tôle sous le capot était abaissée de 20 cm avant d'être percée, or la zone à percer se teste sur sa hauteur. Capot arraché sans s'être ouvert avant : trou partiel, bord dentelé, radiateur au travers de la tôle.
+- **[docs/index.html](docs/index.html)** :
+  - `bayShell` (nouvelle) : relève une fois par modèle l'enveloppe de l'avant sur les surfaces fixes (tôles, garnitures, verres, feux, pièces rigides ; ni ouvrants, ni habitacle) en cases de 3 cm : demi-largeur à (y, z) et avancée de la façade à (x, y). Marge de 3 cm.
+  - `engBayGeo` : parois et plancher en anneaux tous les 15 cm à la largeur de la caisse, arrêtés où le nez se referme ; plancher relevé si le bas du bouclier le découvre ; radiateur derrière la façade, relevé ou rétréci au besoin ; batterie, tourelles et cloison ramenées à l'intérieur. Formes du moteur inchangées.
+  - `engBay` : devient un générateur (`yield*` dans `buildV`), pour rester découpé en tranches pendant le chargement.
+  - `dropPanel` : capot, tôle percée avant d'être abaissée.
+- **[scripts/vehicle/engine_bay.gd](scripts/vehicle/engine_bay.gd)** : classe `Shell` (même relevé), `_walls`, `_qd`, `floor_y` ; `build` reçoit l'enveloppe. Moteur arrière (autocar) : sans enveloppe, maillage identique avant et après (mêmes sommets, comparés par surface).
+- **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** : `_engine_shell` (nouvelle), `_setup_engine` reçoit les tôles et les pièces fixes. Le trou du capot y était déjà complet.
+- Aucun modèle, paquet ni réglage d'équilibre modifié.
+- **Mesure.** Moteur affiché en magenta, capot fermé, 640 × 400, pixels visibles. Total des 26 véhicules, web, Standard :
+
+  | Vue | Avant | Après | Véhicules touchés après |
+  |---|---|---|---|
+  | face | 48 581 | 688 | `x4` (640), `ht` (48) |
+  | trois quarts gauche | 87 916 | 425 | `x4`, `ht`, `jp` |
+  | dessus | 14 490 | 0 | aucun |
+  | au ras du sol | 85 653 | 1 442 | dessous du plancher (`cp`, `sp`, `mu`, `pk`, `jp`, `ht`) |
+  | profil | 173 560 | 3 887 | par les passages de roue |
+
+  Dragon : 6 923 → 0 de face, 8 590 → 0 de trois quarts. Restes : radiateur derrière l'entrée d'air ouverte du `x4`, fond sombre dans le jour autour des phares du `ht`, paroi vue au-dessus du pare-chocs du `jp`.
+- **Tests.**
+  - Web, Chromium, rendu logiciel : même mesure sur les 26 véhicules en Low, Standard, High et xHigh, 0 erreur de page. Dragon en Low : 26 et 56 pixels, au fond des prises d'air. Vrai jeu, capot arraché puis choc avant : `gt`, `cp`, `cy` en Standard, `gt`, `rv` en xHigh. `web_test.js` (`avant`, `coin`, `gros`, `arrach`) : `gt`, `cy`, `jp` en Low et xHigh, comparé à `main` en Low.
+  - Godot 4.7, OpenGL logiciel (llvmpipe), copie temporaire du projet : même mesure, 26 véhicules en Standard, 0 `SCRIPT ERROR`. Dragon : 6 948 → 0 de face, 8 557 → 0 de trois quarts. `gt`, `cy`, `jp` en Low et `gt`, `rv`, `jp` en xHigh : mêmes valeurs que le web à quelques pixels près. `damage_test.tscn` (`avant`, `coin`, `gros`, `arrach`, `vide`) : `gt`, `cy`, `jp` en Low et xHigh, `VIDE` 0 morceau partout, 0 erreur de script.
+  - `node --check` : OK. `test_dfv_packages.py` : 33 + 33. `test_web_vehicle_packages.js` : 4 cas OK.
+  - Après fusion de `main` (`d3f8c07`, `ht` et `ml` refaits) : `ht`, `ml`, `gt` remesurés sur le web en Low, Standard et xHigh, 0 pixel de face pour `ht` et `ml` ; le jour autour des phares du `ht` a disparu avec son nouveau modèle.
+- **Coût.** Une fois par modèle, au chargement. Web : 3 à 17 ms en Standard, 10 à 47 ms en xHigh, découpés en tranches. Godot : 68 à 213 ms en Standard sur cette machine sans carte graphique, contre 505 à 1 334 ms pour le calcul des supports (`_sup_build`) fait au même moment. Appels de dessin inchangés (un par matériau).
+- **Limites.** Fluidité non mesurée sur une vraie carte graphique. Le cas `vide` de `web_test.js` plante, à l'identique sur `main` (pas de vue définie pour ce choc). En Low, Standard et High, les pneus traversent encore les parois du compartiment sur les modèles sans passage de roue intérieur, comme avant.
+- **Prochaine action.** Aucune.
+
 ## 22 décembre 2026 — Dégâts : roue arrachée avec son disque, moyeu qui racle, châssis qui plie au gros choc de côté
 
 Claude Code · `claude/charming-rubin-53hq4w` · base `b6bbe46` (fusion de `main` `6c368c5`) · web et Godot · aspect seulement · suite de « rien dans le vide… transmission visible aux roues »
@@ -1531,13 +1609,23 @@ Claude Code · `claude/charming-rubin-53hq4w` · base `b6bbe46` (fusion de `main
   - Longs profilés découpés en long pour pouvoir plier : dessous générique à 60 cm (`_build_underbody`, `underbody`), châssis et ridelles de `ct`, `dp`, `mx`, `tr`, `tw`, `pk`, `rm`, `rd` à 90 cm (`LONG_FRAME`, `LONGF`, `_fine`, `tess`, [body_mesh.gd](scripts/vehicle/body_mesh.gd) `refine`).
   - `disp_at` et `dispAt` tiennent compte de la tôle qui bombe autour d'un creux, comme le shader : les rétroviseurs du côté opposé ne flottent plus.
 - **Rien dans le vide sous ce nouveau choc.** Trois chocs latéraux très forts (`latf`) ajoutés au contrôle :
-  - une pièce rigide, pare-chocs compris, tombe quand une de ses attaches part de plus de 8 cm en travers des autres, 4 cm pour une calandre large (`anRip`, `_an_rip`) ;
+  - une pièce rigide, pare-chocs compris, tombe quand une de ses attaches part de plus de 8 cm en travers des autres, 3 cm pour une calandre large (`anRip`, `_an_rip`) ;
   - ce qui tient à une pièce qui tombe part avec elle, de proche en proche (`carryOff`, `_carry_off`) : feu de la roue de secours de `jp`, gyrophares et phares de l'arceau de `tw` ; un feu déjà arraché y laisse son logement et ses fils (`carry`, `_carry`) ;
   - `ji` : bout de joint de 3 cm enfermé dans le pare-chocs arrière, retiré au chargement.
 - **Équilibrage.** Points de vie, seuils, masses, couples et adhérence non modifiés. `crush_box.gd` : ht 33,0 et 11,0 ; cy 39,8 et 18,2, comme avant.
 - **Mesure (web, Low, 10 véhicules, chocs latéraux).** Flèche du longeron 5 à 20 cm pour 25 à 73 cm de tôle enfoncée.
 - **Tests (avant la fusion de `main` `1c313e8`).**
-  - Contrôle du vide en Low, 33 véhicules × 9 chocs (297 cas) par version : Godot 0 cas ; web 1 cas, la calandre de `sp` sous `latf`, d'où la limite de 4 cm.
+  - Contrôle du vide en Low, 33 véhicules × 9 chocs (297 cas) par version : Godot 0 cas ; web 1 cas, la calandre de `sp` sous `latf`, d'où la limite de 3 cm.
   - Godot 4.7 : `--import` sans `SCRIPT ERROR` ; `crush_box.gd` OK ; deux parties sans affichage (Classique au Stade en Low, 60 s ; Nawak dans la City en Standard, 50 s) sans erreur.
   - Web, Chromium en rendu logiciel : captures de côté et de dessous après `latf`, `cy`, `ht`, `tr` en Low et `ht`, `tr`, `sp` en Standard ; roue avant et arrière arrachée, `cy` et `tr` en Low. Sans erreur de page.
-- **Limites.** FPS non mesurés ; High, xHigh et appareils réels non essayés.
+- **Fusion de `main` (`1c313e8`)** : `ht` et `ml` refaits, compartiment moteur dans la carrosserie. Conflits dans [docs/index.html](docs/index.html) (`engBayGeo`, `dropPanel`, `supBuild`), [car_damage.gd](scripts/vehicle/car_damage.gd) (`_sup_build`), [engine_bay.gd](scripts/vehicle/engine_bay.gd) (`build`) et ce journal. Deux côtés gardés :
+  - parois et plancher à la largeur de la caisse (`main`) ; support de batterie prolongé jusqu'à la nouvelle paroi, boîte transversale contre le moteur ;
+  - sous le capot, tôle percée avant d'être abaissée (`main`), et vitres trempées de l'ouvrant qui éclatent ;
+  - une vitre fixe reste entière (`main`), avec nos règles d'appui.
+- **Tests sur l'état fusionné.**
+  - Contrôle du vide en Low, 33 véhicules × 9 chocs (297 cas) par version : 0 cas dans Godot, 0 au web, 0 erreur de page.
+  - Godot 4.7 : `--import` sans `SCRIPT ERROR` ; `crush_box.gd` OK (ht 33,0 et 11,0 ; cy 39,8 et 18,2) ; `wheel_damage.gd` OK en Low ; une partie sans affichage (Classique au Stade en Low, 45 s) sans erreur. Roues arrachées sur `tr` et `cy` : chaque moyeu nu touche le sol, 5,6 ms au plus par image. Captures `cy` en Low (choc latéral, roue avant arrachée) ; avant la fusion, `ht` et `tr`.
+  - Web : capot arraché puis choc avant, `ht`, `ml`, `gt` en Low. `test_dfv_packages.py` : 33 + 33. `test_web_vehicle_packages.js` : quatre profils corrects.
+  - Premier montage web en Low, découpé en tranches dans le menu : `ct` 0,47 → 0,67 s, plus longue tranche 39 → 57 ms (mesures bruitées) ; `tw`, `tr`, `ht` au même niveau. Découpage à 1,5 m essayé sur `ct` : aucun gain, non gardé.
+- **Limites.** FPS non mesurés ; High, xHigh et appareils réels non essayés. Le contrôle du vide porte sur 9 chocs types.
+- **Prochaine action.** Essai du propriétaire, puis décision de pull request.

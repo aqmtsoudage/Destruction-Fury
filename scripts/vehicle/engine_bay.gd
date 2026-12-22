@@ -9,9 +9,127 @@ extends RefCounted
 ## (car_part.gdshader), donc un nez écrasé écrase aussi le radiateur et le moteur.
 ## Moteur transversal pour les tractions, en long pour les autres ; en V pour les 8 cylindres ; turbo pour les diesels.
 ## Moteur arrière (l'autocar) : même compartiment tourné d'un demi-tour, sous une trappe sur la face arrière.
+## À l'avant, tout reste dans la carrosserie : parois, plancher, radiateur, batterie et tourelles suivent
+## l'enveloppe relevée par Shell (même calcul que bayShell du jeu web).
 
 ## Matériaux, dans l'ordre des surfaces.
 const MATS := ["iron", "alu", "dark", "chrome", "rust", "red"]
+
+
+## Pas des relevés et marge laissée sous la tôle (m).
+const CELL := 0.03
+const MARGIN := 0.03
+
+
+## Enveloppe de l'avant de la caisse, relevée une fois par modèle sur ses surfaces fixes en cases de 3 cm :
+## demi-largeur à (y, z) et avancée de la façade à (|x|, y).
+class Shell:
+	const NZ := 90
+	const NX := 50
+	var _oy := 0.0
+	var _oz := 0.0
+	var _ny := 1
+	var _s := PackedFloat32Array()
+	var _f := PackedFloat32Array()
+
+	func _init(zb: float, y0: float, y1: float) -> void:
+		_oy = y0 - 0.09
+		_oz = zb - 0.12
+		_ny = ceili((y1 - y0 + 0.18) / CELL) + 1
+		_s.resize(_ny * NZ)
+		_s.fill(-1.0)
+		_f.resize(_ny * NX)
+		_f.fill(-9.0)
+
+	func _put(p: Vector3) -> void:
+		var j := floori((p.y - _oy) / CELL)
+		var i := floori((p.z - _oz) / CELL)
+		if j < 0 or j >= _ny or i < 0:
+			return
+		var x := absf(p.x)
+		if i < NZ and x > _s[j * NZ + i]:
+			_s[j * NZ + i] = x
+		var q := floori(x / CELL)
+		if q < NX and p.z > _f[j * NX + q]:
+			_f[j * NX + q] = p.z
+
+	## Sommets et triangles d'un maillage (repère du véhicule) : les sommets d'abord, puis l'intérieur des grands triangles.
+	func add(pos: PackedVector3Array, idx: PackedInt32Array) -> void:
+		var yh := _oy + _ny * CELL
+		for p in pos:
+			if p.z >= _oz and p.y >= _oy and p.y < yh:
+				_put(p)
+		for t in range(0, idx.size() - 2, 3):
+			var a := pos[idx[t]]
+			var b := pos[idx[t + 1]]
+			var c := pos[idx[t + 2]]
+			if maxf(a.z, maxf(b.z, c.z)) < _oz or maxf(a.y, maxf(b.y, c.y)) < _oy or minf(a.y, minf(b.y, c.y)) > yh:
+				continue
+			var ab := a.distance_squared_to(b)
+			var bc := b.distance_squared_to(c)
+			var ca := c.distance_squared_to(a)
+			var e2 := maxf(ab, maxf(bc, ca))
+			if e2 <= CELL * CELL:
+				continue
+			# Origine en face du plus grand côté : un triangle étroit ne se parcourt que dans sa longueur.
+			var o := c
+			var u := a - c
+			var v := b - c
+			if e2 == bc:
+				o = a
+				u = b - a
+				v = c - a
+			elif e2 == ca:
+				o = b
+				u = c - b
+				v = a - b
+			var mu := clampi(ceili(u.length() / CELL), 1, 80)
+			var mv := clampi(ceili(v.length() / CELL), 1, 80)
+			for i in mu + 1:
+				var p := o + u * (float(i) / mu)
+				for j in mv * (mu - i) / mu + 1:
+					_put(p + v * (float(j) / mv))
+
+	## Cases sans tôle : passage de roue, entre deux tôles voisines ; devant la dernière tôle, on est dehors.
+	func close() -> void:
+		for j in _ny:
+			var l := -1
+			for i in NZ:
+				var o := j * NZ + i
+				if _s[o] < 0.0:
+					continue
+				for r in range(l + 1, i):
+					_s[j * NZ + r] = _s[o] if l < 0 else lerpf(_s[j * NZ + l], _s[o], float(r - l) / float(i - l))
+				l = i
+			for r in range(l + 1, NZ):
+				_s[j * NZ + r] = 0.0
+
+	## Demi-largeur sûre pour y de ya à yb et z de za à zz.
+	func x(ya: float, yb: float, za: float, zz: float) -> float:
+		var m := 9.0
+		var i0 := maxi(0, clampi(floori((za - _oz) / CELL), 0, NZ - 1) - 1)
+		var i1 := mini(NZ - 1, clampi(floori((zz - _oz) / CELL), 0, NZ - 1) + 1)
+		for j in range(_j(ya, -1), _j(yb, 1) + 1):
+			for i in range(i0, i1 + 1):
+				m = minf(m, _s[j * NZ + i])
+		m -= MARGIN
+		while m > 0.0 and front(m, ya, yb) < zz:
+			m -= CELL
+		return maxf(0.0, m)
+
+	## z sûr derrière la façade, à la distance ax du milieu, pour y de ya à yb (9 : rien devant).
+	func front(ax: float, ya: float, yb: float) -> float:
+		var m := 9.0
+		var q := clampi(floori(ax / CELL), 0, NX - 1)
+		for j in range(_j(ya, -1), _j(yb, 1) + 1):
+			for i in range(maxi(0, q - 1), mini(NX - 1, q + 1) + 1):
+				var z := _f[j * NX + i]
+				if z > -9.0:
+					m = minf(m, z)
+		return m - MARGIN
+
+	func _j(y: float, d: int) -> int:
+		return clampi(clampi(floori((y - _oy) / CELL), 0, _ny - 1) + d, 0, _ny - 1)
 
 
 static func src_mat(k: String) -> StandardMaterial3D:
@@ -51,10 +169,22 @@ static func _tb(km: Dictionary, e: Transform3D, mat: String, a: Vector3, b: Vect
 	_k(km, mat).cone(e * a, d, r, r, d.length(), Color.WHITE, seg)
 
 
+## Facette a, b, c, d (repère du véhicule) vue des deux côtés.
+static func _qd(km: Dictionary, mat: String, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	var n := (b - a).cross(d - a).normalized()
+	_k(km, mat)._quad(a, b, c, d, n, Color.WHITE)
+	_k(km, mat)._quad(a, d, c, b, -n, Color.WHITE)
+
+
+## Plancher du compartiment.
+static func floor_y(m: Dictionary) -> float:
+	return maxf(float(m.get("bot", 0.2)) + 0.05, 0.1)
+
+
 ## hb : boîte du capot, ou de la trappe arrière (repère du véhicule) ; m : métadonnées du modèle ; t : caractéristiques
-## (cylindres, transmission...) ; rear : moteur arrière, sous une trappe verticale.
+## (cylindres, transmission...) ; rear : moteur arrière, sous une trappe verticale ; sh : enveloppe de l'avant (null si rear).
 ## Renvoie {"mesh": ArrayMesh, "mats": clés des matériaux surface par surface}.
-static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false) -> Dictionary:
+static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false, sh: Shell = null) -> Dictionary:
 	var km := {}
 	# Le compartiment arrière se construit comme un compartiment avant (z vers la trappe), puis tourne d'un demi-tour.
 	var e0 := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) if rear else Transform3D()
@@ -66,7 +196,7 @@ static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false) -> Dict
 		zf = -hb.position.z - 0.02
 		zb = zf - 1.5
 		ytop = hb.end.y - 0.08
-	var yfl := maxf(float(m.get("bot", 0.2)) + 0.05, 0.1)   # plancher du compartiment
+	var yfl := floor_y(m)
 	var cyl := int(t.get("cyl", 6))
 	var v8 := cyl >= 8
 	var diesel := bool(t.get("diesel", false))
@@ -77,6 +207,30 @@ static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false) -> Dict
 	var dz := (0.5 * S + 0.1) if trans else L
 	# Radiateur contre la calandre, moteur juste derrière son ventilateur.
 	var zr := zf - 0.05
+	var rw := minf(hw * 0.84, 0.4 * S)
+	var rb := yfl + 0.05
+	var rt := ytop - 0.04
+	# Demi-largeur utile : l'ouverture du capot, sans sortir de la caisse.
+	var xs := func(ya: float, y2: float, za: float, zz: float) -> float:
+		return minf(hw - 0.012, sh.x(ya, y2, za, zz)) if sh else hw - 0.012
+	if sh:
+		# Radiateur derrière la façade : reculé si elle l'est, relevé si le bas du bouclier s'arrête avant lui.
+		var fr := func(y: float) -> float:
+			var v := 9.0
+			var x := 0.0
+			while x <= rw:
+				v = minf(v, sh.front(x, y, y))
+				x += CELL
+			return v - 0.045
+		var ym := rb + (rt - rb) * 0.3
+		var y := ym
+		while y <= rt:
+			zr = minf(zr, fr.call(y))
+			y += CELL
+		zr = maxf(zr, zf - 0.35)
+		while rb < ym and float(fr.call(rb)) < zr:
+			rb += CELL
+		rw = maxf(0.2, minf(rw, float(xs.call(rb, rt, zr - 0.08, zr)) - 0.02))
 	var avail := (zr - 0.16) - (zb + 0.1)
 	if dz > avail:
 		var fit := maxf(0.6, avail / dz)
@@ -137,9 +291,6 @@ static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false) -> Dict
 		_bx(km, e0, "iron", Vector3(0.3, 0.3 * ky, 0.3), Vector3(-(L * 0.5 + 0.14), yb + 0.22 * ky, ec))         # boîte transversale
 
 	# ---- Radiateur, ventilateur, durites
-	var rw := minf(hw * 0.84, 0.4 * S)
-	var rb := yfl + 0.05
-	var rt := ytop - 0.04
 	var rh := maxf(0.2, rt - rb)
 	var fy := (rt + rb) * 0.5
 	if not rear:
@@ -169,23 +320,30 @@ static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false) -> Dict
 
 	# ---- Batterie, tourelles, cloison, parois (plus clairs derrière, à l'ombre de la caisse)
 	var wl := "iron" if rear else "dark"
-	var bxp := (hw - 0.2 * S) if rear else -(hw - 0.2 * S)
 	var by := ytop - 0.3
-	var wsp := maxf(0.3, hw - absf(bxp) + 0.15)   # le support de batterie va jusqu'à la paroi
+	var bxp := hw - 0.2 * S
+	if not rear:
+		bxp = -minf(bxp, float(xs.call(by, by + 0.25, zr - 0.31, zr - 0.09)) - 0.16)
+	var wsp := maxf(0.3, (hw if rear else float(xs.call(by, by + 0.03, zr - 0.31, zr - 0.09))) - absf(bxp) + 0.15)   # le support de batterie va jusqu'à la paroi
 	_bx(km, e0, "iron", Vector3(wsp, 0.025, 0.22), Vector3(signf(bxp) * (absf(bxp) - 0.15 + wsp * 0.5), by, zr - 0.2))
 	_bx(km, e0, "dark", Vector3(0.26, 0.2, 0.16), Vector3(bxp, by + 0.1125, zr - 0.2))
 	_tb(km, e0, "chrome", Vector3(bxp - 0.08, by + 0.2125, zr - 0.2), Vector3(bxp - 0.08, by + 0.2425, zr - 0.2), 0.018, 6)
 	_tb(km, e0, "red", Vector3(bxp + 0.08, by + 0.2125, zr - 0.2), Vector3(bxp + 0.08, by + 0.2425, zr - 0.2), 0.018, 6)
-	for s in [-1.0, 1.0]:
-		if not rear:
-			_tb(km, e0, "iron", Vector3(s * (hw - 0.1), yfl + 0.04, ec), Vector3(s * (hw - 0.1), ytop - 0.1, ec), 0.1, 8)   # tourelle d'amortisseur
-		for i in 4:      # paroi en quatre tronçons : elle suit les bosses comme ce qui s'y appuie
-			_bx(km, e0, wl, Vector3(0.025, ytop - yfl, (zf - zb - 0.02) * 0.25), Vector3(s * (hw - 0.012), (ytop + yfl) * 0.5, (zb + zf) * 0.5 + (zf - zb - 0.02) * (float(i) - 1.5) * 0.25))
-	_bx(km, e0, wl, Vector3(hw * 2.0, ytop - yfl + 0.05, 0.03), Vector3(0.0, (ytop + yfl) * 0.5 + 0.02, zb + 0.025))   # cloison pare-feu
+	if rear:
+		for s in [-1.0, 1.0]:
+			for i in 4:      # paroi en quatre tronçons : elle suit les bosses comme ce qui s'y appuie
+				_bx(km, e0, wl, Vector3(0.025, ytop - yfl, (zf - zb - 0.02) * 0.25), Vector3(s * (hw - 0.012), (ytop + yfl) * 0.5, (zb + zf) * 0.5 + (zf - zb - 0.02) * (float(i) - 1.5) * 0.25))
+		_bx(km, e0, wl, Vector3(hw * 2.0, 0.02, zf - zb - 0.04), Vector3(0.0, yfl, (zb + zf) * 0.5))      # plancher
+	else:
+		var xt: float = float(xs.call(yfl + 0.12, ytop - 0.1, ec - 0.1, ec + 0.1)) - 0.088
+		for s in [-1.0, 1.0]:
+			_tb(km, e0, "iron", Vector3(s * xt, yfl + 0.04, ec), Vector3(s * xt, ytop - 0.1, ec), 0.1, 8)   # tourelle d'amortisseur
+		_walls(km, sh, xs, yfl, ytop, zb, zf)
+	var xf: float = float(xs.call(yfl + 0.1, ytop, zb, zb + 0.04)) + 0.012
+	_bx(km, e0, wl, Vector3(xf * 2.0, ytop - yfl + 0.05, 0.03), Vector3(0.0, (ytop + yfl) * 0.5 + 0.02, zb + 0.025))   # cloison pare-feu
 	if not rear:
 		_tb(km, e0, "iron", Vector3(-0.22 * S, ytop - 0.2, zb + 0.04), Vector3(-0.22 * S, ytop - 0.2, zb + 0.17), 0.09, 8)      # servofrein
 		_tb(km, e0, "dark", Vector3(-0.22 * S, ytop - 0.2, zb + 0.17), Vector3(-0.22 * S, ytop - 0.2, zb + 0.28), 0.035, 6)
-	_bx(km, e0, wl, Vector3(hw * 2.0, 0.02, zf - zb - 0.04), Vector3(0.0, yfl, (zb + zf) * 0.5))      # plancher
 
 	var mesh := ArrayMesh.new()
 	var mats: Array[String] = []
@@ -197,3 +355,41 @@ static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false) -> Dict
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, kit.st.commit_to_arrays())
 		mats.append(k)
 	return {"mesh": mesh, "mats": mats}
+
+
+## Parois et plancher à l'avant : anneaux tous les 15 cm, chacun à la largeur de la caisse à cet endroit (xs) ;
+## ils s'arrêtent où le nez se referme, et le plancher remonte quand le bas du bouclier le découvrirait.
+static func _walls(km: Dictionary, sh: Shell, xs: Callable, yfl: float, ytop: float, zb: float, zf: float) -> void:
+	var n := maxi(2, ceili((zf - zb - 0.02) / 0.15))
+	var dw := (zf - zb - 0.02) / n
+	var ym := (yfl + ytop) * 0.5
+	var r: Array[Vector3] = []
+	for i in n + 1:
+		var z := zb + 0.01 + dw * i
+		var xm: float = xs.call(ym, ytop, z, z)
+		var y0 := yfl
+		while y0 < ym:
+			var x: float = xs.call(y0, y0, z, z)
+			var out := x < xm * 0.7
+			var q := 0.0
+			while not out and sh and q < x:
+				out = sh.front(q, y0, y0) < z
+				q += CELL
+			if not out:
+				break
+			y0 += CELL
+		var h3 := (ytop - y0) / 3.0
+		var c: Array[Vector3] = []
+		for k in 4:
+			var y := y0 + h3 * k
+			var x: float = xs.call(maxf(y0, y - h3 * 0.5), minf(ytop, y + h3 * 0.5), z - dw * 0.5, z + dw * 0.5)
+			if x < 0.2:
+				return
+			c.append(Vector3(x, y, z))
+		if not r.is_empty():
+			var fl := Vector3(-1.0, 1.0, 1.0)
+			for k in 3:
+				_qd(km, "dark", r[k], c[k], c[k + 1], r[k + 1])
+				_qd(km, "dark", r[k] * fl, c[k] * fl, c[k + 1] * fl, r[k + 1] * fl)
+			_qd(km, "dark", r[0] * fl, r[0], c[0], c[0] * fl)
+		r = c

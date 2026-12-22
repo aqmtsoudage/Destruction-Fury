@@ -34,7 +34,7 @@ const MAX_DENTS := 24
 const MAX_PNL := 12
 ## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
 ## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
-const FLUSH := ["rd", "rv", "sp", "rc"]
+const FLUSH := ["rd", "rv", "sp", "rc", "ht", "ml"]
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
 const L_LOOSE := 24.0
@@ -342,7 +342,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 		_burn_pts = td["burn"]
 		for pd: Dictionary in td["panels"]:
 			_add_panel(body_mi, pd)
-		_setup_engine(body_mi)
+		_setup_engine(body_mi, def_mis, stat_mis)
 	_setup_hid()
 	pn.resize(CarGlass.MAX)
 	pn.fill(Vector4.ZERO)
@@ -885,7 +885,7 @@ func _panel(body: Dictionary, out: Array[Dictionary], test: Callable, hf: float,
 
 ## Moteur modélisé sous le capot (voitures et camions à capot : voir EngineBay), posé caché ; le capot qui s'ouvre,
 ## se plie ou part le dévoile (_reveal_engine). Les camions à cabine avancée n'ont pas de capot.
-func _setup_engine(body_mi: MeshInstance3D) -> void:
+func _setup_engine(body_mi: MeshInstance3D, defs: Dictionary, stats: Array[MeshInstance3D]) -> void:
 	var hood := {}
 	for p in _parts:
 		if p.get("cover", false):
@@ -894,7 +894,8 @@ func _setup_engine(body_mi: MeshInstance3D) -> void:
 		return
 	var id: String = car.type_id
 	if not _engine_cache.has(id):
-		_engine_cache[id] = EngineBay.build(hood["box"], _m, _t, hood["lo"]["k"] == "trunk")
+		var rear: bool = hood["lo"]["k"] == "trunk"
+		_engine_cache[id] = EngineBay.build(hood["box"], _m, _t, rear, null if rear else _engine_shell(body_mi.get_parent(), hood["box"], defs, stats))
 	var d: Dictionary = _engine_cache[id]
 	_engine = MeshInstance3D.new()
 	_engine.name = "moteur"
@@ -905,6 +906,28 @@ func _setup_engine(body_mi: MeshInstance3D) -> void:
 	_engine.extra_cull_margin = 0.6
 	_engine.visible = false
 	body_mi.get_parent().add_child(_engine)
+
+
+## Enveloppe de l'avant pour le compartiment moteur : tôles, garnitures, verres, feux et pièces rigides, sans les ouvrants.
+func _engine_shell(root: Node, hb: AABB, defs: Dictionary, stats: Array[MeshInstance3D]) -> EngineBay.Shell:
+	var sh := EngineBay.Shell.new(hb.position.z, EngineBay.floor_y(_m), hb.end.y)
+	var mis: Array = defs.values()
+	mis.append_array(stats)
+	for lm in _lamps:
+		mis.append(lm["mi"])
+	for l in _lights:
+		mis.append(l["mi"])
+	for p in _parts:
+		if not p.has("pid"):
+			mis.append_array((p["m"] as Node).find_children("*", "MeshInstance3D", true, false))
+	for mi: MeshInstance3D in mis:
+		var xf := _rel_xf(mi, root)
+		if mi.mesh == null or (xf * mi.mesh.get_aabb()).end.z < hb.position.z - 0.12:
+			continue      # pièce de l'arrière
+		var mt := _mesh_tris(mi.mesh, xf)
+		sh.add(mt[0], mt[1])
+	sh.close()
+	return sh
 
 
 ## Structure cachée exportée par blend_cars.py (groupes hid) : intérieurs de portes (dinL0, dinR1...), coffre vide (trunkin),
@@ -1290,7 +1313,7 @@ func _an_at(e: Dictionary) -> Vector3:
 
 
 ## Petite pièce dont la tôle se déforme de plus de 10 cm entre ses points d'accroche, ou pièce rigide (pare-chocs compris)
-## dont une accroche part de plus de 8 cm en travers des autres (gros choc de côté ; 4 cm pour une calandre large, dont
+## dont une accroche part de plus de 8 cm en travers des autres (gros choc de côté ; 3 cm pour une calandre large, dont
 ## le bout bouge davantage) : elle lâche.
 func _an_rip(p: Dictionary) -> bool:
 	if not p.has("an") or p["key"] == "kit":
@@ -1310,7 +1333,7 @@ func _an_rip(p: Dictionary) -> bool:
 	for a in an:
 		x0 = minf(x0, a.x)
 		x1 = maxf(x1, a.x)
-	var lx := 0.04 if not p.has("lo") and x1 - x0 > 1.2 else 0.08
+	var lx := 0.03 if not p.has("lo") and x1 - x0 > 1.2 else 0.08
 	for q in d:
 		if absf(q.x - mean) > lx:
 			return true
@@ -2110,7 +2133,9 @@ func _sup_build(root: Node, body_mi: MeshInstance3D, defs: Dictionary, items: Ar
 				big.append(b)
 	for k: String in smt:
 		var e: Array = smt[k]
-		M[k] = _sup_mesh(D, R, o, e[0], e[1], e[2], nt, all, boxes, false, 0.25, al, e[3], ab if k == "def:btrim" else all, hw, pnl)
+		# Une vitre reste entière : coupée triangle par triangle, elle laissait des dents en bas quand la porte bouge.
+		var gl := k.begins_with("static__") and k.contains("__glass__")
+		M[k] = _sup_mesh(D, R, o, e[0], e[1], e[2], nt, all, boxes, gl, 0.5 if gl else 0.25, al, e[3], ab if k == "def:btrim" else all, hw, pnl)
 	var lfl := []
 	var hold: Array[AABB] = []         # feux et pièces rigides : ce qui les porte ne tombe pas
 	for i in nt:
