@@ -498,7 +498,7 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
      <div class="opt" data-wxr><span>Météo</span><div class="seg" data-segw></div></div>
      <p class="note" data-wxn>Météo : en qualité High ou xHigh.</p>
      <span class="lab">Commandes</span>
-     <p class="tip">Bottes de paille et plots de chantier se percutent. Gauche : glisse le pouce pour braquer. Droite : gaz, frein (maintenu à l'arrêt = marche arrière), frein à main. Un contact obligatoire toutes les 60 s. Les zones goudronnées accrochent mieux, les bosses font décoller. Propulsion : l'arrière décroche et les chocs arrière coupent la puissance. Traction : sous-vire et craint les chocs avant. 4x4 : meilleure motricité, pertes réparties. Clavier : flèches ou ZQSD, Espace frein à main, C vue (dont l'intérieur), Échap pause, Entrée pour lancer. Paysage conseillé.</p>
+     <p class="tip">Bottes de paille et plots de chantier se percutent. Gauche : glisse le pouce pour braquer. Droite : gaz, frein (maintenu à l'arrêt = marche arrière), frein à main ; à côté des pédales, glisse un doigt pour tourner la caméra. Un contact obligatoire toutes les 60 s. Les zones goudronnées accrochent mieux, les bosses font décoller. Propulsion : l'arrière décroche et les chocs arrière coupent la puissance. Traction : sous-vire et craint les chocs avant. 4x4 : meilleure motricité, pertes réparties. Clavier : flèches ou ZQSD, Espace frein à main, C vue (dont l'intérieur), Échap pause, Entrée pour lancer. Paysage conseillé.</p>
     </div>
     <div data-sp="snd" class="sopt" hidden>
      <div class="mrow"><button id="sMus" class="sec">Musique : oui</button><button id="sSnd" class="sec">Sons : oui</button></div>
@@ -560,12 +560,15 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
 <style>
 #ctrl{position:fixed;inset:0;pointer-events:none;z-index:3}
 #stz{position:absolute;left:0;bottom:0;top:96px;width:50%;pointer-events:auto;touch-action:none}
+#lkz{position:absolute;right:0;bottom:0;top:calc(var(--sat) + 96px);width:50%;pointer-events:auto;touch-action:none}
 #ring{position:fixed;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;border:2px solid #ffffff45;background:radial-gradient(#0000 52%,#0005);opacity:0;transition:opacity .12s;pointer-events:none}
 #ring.on{opacity:1}
 #ring:before{content:"";position:absolute;left:8px;right:8px;top:50%;height:2px;background:#ffffff30}
 #knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:#f3ead8d8;box-shadow:0 3px 8px #000a}
 #sthint{position:absolute;left:calc(var(--sal) + 22px);bottom:calc(var(--sab) + 20px);display:flex;align-items:center;gap:8px;font:700 15px "Barlow Condensed",system-ui,sans-serif;color:#f3ead8b0;pointer-events:none;transition:opacity .4s}
-#sthint svg{width:46px;height:46px}
+#sthint svg,#lkhint svg{width:46px;height:46px}
+#lkhint{position:absolute;right:calc(var(--sar) + 222px);bottom:calc(var(--sab) + 104px);display:flex;flex-direction:column;align-items:center;font:700 15px "Barlow Condensed",system-ui,sans-serif;color:#f3ead8b0;pointer-events:none;transition:opacity .4s}
+@media (orientation:portrait){#lkhint{right:calc(var(--sar) + 54px);bottom:calc(var(--sab) + 240px)}}
 .ped{position:absolute;pointer-events:auto;touch-action:none;border-radius:14px;border:2px solid #ffffff38;color:#f3ead8;font:700 17px/1.05 "Barlow Condensed",sans-serif;background:repeating-linear-gradient(45deg,#3b3733 0 6px,#2b2824 6px 12px);box-shadow:0 5px 0 #000a,inset 0 1px 0 #fff3;text-shadow:0 1px 2px #000}
 .ped small{font-size:12px;font-weight:500;opacity:.85}
 .ped.on{transform:translateY(3px);box-shadow:0 2px 0 #000a;filter:brightness(1.45)}
@@ -592,6 +595,8 @@ body.kb #keys{display:block}
 <div id="ctrl" hidden>
  <div id="stz"><div id="ring"><div id="knob"></div></div></div>
  <div id="sthint"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><circle cx="24" cy="24" r="19"/><circle cx="24" cy="24" r="5"/><path d="M5 22h14M29 22h14M24 29v14"/></svg>Glisse pour braquer</div>
+ <div id="lkz"></div>
+ <div id="lkhint"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 24Q24 2 44 24Q24 46 4 24Z"/><circle cx="24" cy="24" r="6"/></svg>Glisse pour regarder</div>
  <button id="bHb" class="ped">Frein à main</button>
  <button id="bBrk" class="ped">Frein<br><small>maintenu : arrière</small></button>
  <button id="bGas" class="ped">GAZ</button>
@@ -4212,6 +4217,9 @@ function propSnd(bale,x,z,I){if(!AU.C)return;const C=AU.C,t=C.currentTime;AU.pr=
 const STATS={};let state='load',prevState='play',cars=[],player=null,focusCar=null,simT=0,matchT=0,count=0,lastCount=9,specIdx=0,endT=0,winner=null,attractT=0,acc=0;
 let pType=store.get('type','x4'),nOpp=store.get('opp',7),mode=store.get('mode','classic');if(!TYPES[pType])pType='x4';if(!['classic','fury','nawak'].includes(mode))mode='classic';RES=mode==='nawak'?3:1;
 const cam={p:new THREE.Vector3(0,30,-60),l:new THREE.Vector3(),mode:0,shake:0,orb:0};
+/* doigt caméra (CarCamera.orbit_drag de Godot) : lacet x et élévation y ajoutés à la vue, px py à l'image d'avant, id du doigt posé ;
+   en vue cockpit, x tourne la tête du pilote, LOOK rad (80°) au plus de chaque côté : au-delà, la roue arrière est à nu */
+const CO={x:0,y:0,px:0,py:0,el0:.2,f:null,in:false,id:null,lx:0,ly:0},LOOK=1.4;
 const disp=o=>o.traverse(q=>{const g=q.geometry;if(g&&!g.userData.keep){if(g.userData.kidx)g.attributes={};g.dispose()}});
 const MATS=new Set();const carFree=c=>{if(c.cmap)for(const m of c.cmap.values())m.dispose();if(!MATS.size)for(const k in MAT)MATS.add(MAT[k]);const n=c.paint.userData.u&&c.paint.userData.u.uNum.value;if(n)n.dispose();if(c.ck)c.ck.dispose()};
 const carDrop=c=>{scene.remove(c.root);disp(c.root);carFree(c);c.paint.dispose();c.pMat.dispose();c.solid.dispose();if(c.glassMat)c.glassMat.dispose()};
@@ -4256,10 +4264,17 @@ function phys(dt){simT+=dt;if(state==='play')matchT+=dt;
 /* ---------- controls ---------- */
 const tch={st:0,thr:0,brk:0,hb:0},keys={};let stId=null,stX0=0,hintGone=false;
 const stz=$('stz'),ring=$('ring'),knob=$('knob');
-stz.addEventListener('pointerdown',e=>{if(stId!==null)return;stId=e.pointerId;stX0=e.clientX;try{stz.setPointerCapture(e.pointerId)}catch(_){}ring.style.left=e.clientX+'px';ring.style.top=e.clientY+'px';ring.classList.add('on');tch.st=0;if(!hintGone){hintGone=true;$('sthint').style.opacity=0}e.preventDefault()});
+stz.addEventListener('pointerdown',e=>{if(stId!==null){lookOn(e,stz);return}stId=e.pointerId;stX0=e.clientX;try{stz.setPointerCapture(e.pointerId)}catch(_){}ring.style.left=e.clientX+'px';ring.style.top=e.clientY+'px';ring.classList.add('on');tch.st=0;if(!hintGone){hintGone=true;$('sthint').style.opacity=0}e.preventDefault()});
 stz.addEventListener('pointermove',e=>{if(e.pointerId!==stId)return;tch.st=clamp((e.clientX-stX0)/56,-1,1);knob.style.transform=`translateX(${tch.st*46}px)`});
 const stEnd=e=>{if(e.pointerId!==stId)return;stId=null;tch.st=0;ring.classList.remove('on');knob.style.transform=''};
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>stz.addEventListener(ev,stEnd));
+/* doigt caméra : moitié droite hors des pédales, ou second doigt à gauche ; toute la largeur = un tour, toute la hauteur = 2 rad */
+const lkz=$('lkz');
+function lookOn(e,el){if(CO.id!==null&&!e.isPrimary||state==='pause')return;CO.id=e.pointerId;CO.lx=e.clientX;CO.ly=e.clientY;try{el.setPointerCapture(e.pointerId)}catch(_){}$('lkhint').style.opacity=0;e.preventDefault()}
+function lookMv(e){if(e.pointerId!==CO.id)return;const dx=(e.clientX-CO.lx)/innerWidth*6.283185,dy=(e.clientY-CO.ly)/innerHeight*2;CO.lx=e.clientX;CO.ly=e.clientY;
+ if(ckIn(focusCar)){CO.x=clamp(CO.x-dx,-LOOK,LOOK);CO.y=0}else{CO.x-=dx;CO.x-=Math.round(CO.x/6.283185)*6.283185;CO.y=clamp(CO.y+dy,-.1-CO.el0,1.45-CO.el0)}}
+const lookEnd=e=>{if(e.pointerId===CO.id)CO.id=null};
+lkz.addEventListener('pointerdown',e=>lookOn(e,lkz));for(const el of[stz,lkz]){el.addEventListener('pointermove',lookMv);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,lookEnd))}
 function pedal(el,k){const on=e=>{tch[k]=1;el.classList.add('on');try{el.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()},off=()=>{tch[k]=0;el.classList.remove('on')};
  el.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,off));el.addEventListener('contextmenu',e=>e.preventDefault())}
 $('bItem').addEventListener('pointerdown',e=>{e.preventDefault();tch.use=true});pedal($('bGas'),'thr');pedal($('bBrk'),'brk');pedal($('bHb'),'hb');
@@ -4979,7 +4994,7 @@ function ckCam(f,dt){const H=CKH,d=Math.min(dt,.05);if(H.f!==f){H.f=f;H.head.set
  const vz=Math.abs(f.vf||0),yt=clamp((f.w||0)*.1+f.steer*.06,-.16,.16)*clamp((vz-2)/6,0,1);H.yaw+=(yt-H.yaw)*Math.min(1,d*3);
  const eye=f.tilt.localToWorld(H.eye.copy(ckEye(f)).add(H.head)),fw=H.bz,up=H.by;
  if(up.y>.3){H.flat.set(fw.x,0,fw.z);if(H.flat.length()>.2)fw.lerp(H.flat.normalize(),.3).normalize();up.lerp(THREE.Object3D.DefaultUp,.7).normalize()}
- fw.applyAxisAngle(up,H.yaw);const look=H.look.copy(eye).addScaledVector(fw,12).addScaledVector(up,-.3);
+ fw.applyAxisAngle(up,H.yaw+CO.x);const look=H.look.copy(eye).addScaledVector(fw,12).addScaledVector(up,-.3);
  camera.position.copy(eye);H.m.lookAt(eye,look,up);camera.quaternion.setFromRotationMatrix(H.m);cam.p.copy(eye);cam.l.copy(look);cam.shake*=Math.exp(-dt*7)}
 function setFov(v){if(camera.fov===v)return;camera.fov=v;camera.updateProjectionMatrix();const sc=innerHeight*renderer.getPixelRatio()/(2*Math.tan(v*Math.PI/360));renderer.getDrawingBufferSize(PVP.value);for(const k in PSY)PSY[k].mat.uniforms.scale.value=sc}
 /* Véhicule du menu (Véhicule, Départ, Garage) : la caméra le cadre dans la zone .stage de l'écran, centre de projection décalé. */
@@ -4989,18 +5004,29 @@ function stageView(T,hg){const r=menuStage(),cv=renderer.domElement,W=cv.clientW
 function stageProj(){const r=state==='garage'?menuStage():null,v=camera.view;if(!r){if(v&&v.enabled)camera.clearViewOffset();return false}
  const cv=renderer.domElement,W=cv.clientWidth||innerWidth,H=cv.clientHeight||innerHeight,ox=Math.round(W/2-(r.left+r.width/2)),oy=Math.round(H/2-(r.top+r.height/2));setFov(Math.atan(stTan)*360/Math.PI);
  if(!v||!v.enabled||v.offsetX!==ox||v.offsetY!==oy||v.fullWidth!==W||v.fullHeight!==H)camera.setViewOffset(W,H,ox,oy,W,H);return true}
+/* bras de la caméra autour du point visé : distance d et hauteur hg au repos, même rayon une fois tourné de (ax, ay) */
+const _ca=new THREE.Vector3(),_cb=new THREE.Vector3();
+function camArm(o,f,hy,d,hg,hd,ax,ay){const dy=hg-hy,r=Math.hypot(d,dy),el=clamp(Math.atan2(dy,d)+ay,-.1,1.45),a=hd+ax,q=r*Math.cos(el);return o.set(f.x-Math.sin(a)*q,f.y+hy+r*Math.sin(el),f.z-Math.cos(a)*q)}
+/* le bras se raccourcit tant que la caméra sort de l'arène, jamais plus près que dm */
+function camArmIn(o,f,L,dm){let a=0,b=1;for(let i=0;i<7;i++){const m=(a+b)/2;if(sdf(f.x+(o.x-f.x)*m,f.z+(o.z-f.z)*m)>L)b=m;else a=m}const d=Math.hypot(o.x-f.x,o.z-f.z),t=d<.01?a:Math.max(a,Math.min(1,dm/d));o.set(f.x+(o.x-f.x)*t,f.y+(o.y-f.y)*t,f.z+(o.z-f.z)*t)}
 function updCam(dt){if(DBG.cam){const c=DBG.cam;camera.position.set(c[0],c[1],c[2]);camera.lookAt(c[3],c[4],c[5]);camera.updateMatrixWorld();camR.setFromMatrixColumn(camera.matrixWorld,0);return}const f=focusCar;let tx,ty,tz,lx,ly,lz;
- const inside=ckIn(f),por=innerWidth<innerHeight;if(!stageProj())setFov(inside?(por?88:68):cam.mode===2?(por?84:72):por?74:60);{const nr=inside?.07:.1;if(camera.near!==nr){camera.near=nr;camera.updateProjectionMatrix()}}
- if(inside){ckCam(f,dt);camera.updateMatrixWorld();camR.setFromMatrixColumn(camera.matrixWorld,0);return}
+ const inside=ckIn(f);if(f!==CO.f||inside!==CO.in){CO.f=f;CO.in=inside;CO.x=CO.y=CO.px=CO.py=0}/* autre voiture, ou cockpit affiché ou quitté : regard à zéro */
+ if(CO.id===null&&f&&state!=='pause'&&(CO.x||CO.y)&&(Math.hypot(f.vx,f.vz)>3||f.isP&&f.in.thr>.3)){const k=Math.exp(-dt*2.2);CO.x*=k;CO.y*=k;if(Math.hypot(CO.x,CO.y)<.004)CO.x=CO.y=0}
+ const por=innerWidth<innerHeight,turn=CO.x!==0||CO.y!==0;let sh=null;if(!stageProj())setFov(inside?(por?88:68):cam.mode===2?(por?84:72):por?74:60);{const nr=inside?.07:.1;if(camera.near!==nr){camera.near=nr;camera.updateProjectionMatrix()}}
+ if(inside){ckCam(f,dt);CO.px=CO.x;CO.py=CO.y;camera.updateMatrixWorld();camR.setFromMatrixColumn(camera.matrixWorld,0);return}
  if(!f){cam.orb+=dt*.07;tx=Math.sin(cam.orb)*75*AS;tz=Math.cos(cam.orb)*56*AS;ty=31*AS;lx=ly=lz=0}
  else if(state==='garage'){cam.orb+=dt*.22;const T=f.T,a=cam.orb+.7,hg=T.ride+T.H+T.cabH,d=stageView(T,hg),el=.3,cy=f.y+hg*.45;tx=f.x+Math.sin(a)*Math.cos(el)*d;tz=f.z+Math.cos(a)*Math.cos(el)*d;ty=cy+Math.sin(el)*d;lx=f.x;ly=cy;lz=f.z}
- else{const T=f.T,por=innerWidth<innerHeight;let dist=[T.L*1.05+5.2,T.L*.7+3.4,17][cam.mode%3],hg=[2.4+T.H*1.1,1.7+T.H*.7,25][cam.mode%3];if(por){dist*=1.3;hg*=1.25}
-  if(state==='end'||state==='dead'||state==='over'||!f.alive){cam.orb+=dt*.3;const hh=f.h+2.4+cam.orb,r=T.L+5.5;tx=f.x-Math.sin(hh)*r;tz=f.z-Math.cos(hh)*r;ty=f.y+3.2+T.H;lx=f.x;ly=f.y+T.ride+T.H*.6;lz=f.z;
+ else{const T=f.T,por=innerWidth<innerHeight;const vm=cam.mode===3?0:cam.mode;let dist=[T.L*1.05+5.2,T.L*.7+3.4,17][vm],hg=[2.4+T.H*1.1,1.7+T.H*.7,25][vm];if(por){dist*=1.3;hg*=1.25}
+  if(state==='end'||state==='dead'||state==='over'||!f.alive){cam.orb+=dt*.3;const hh=f.h+2.4+cam.orb,r=T.L+5.5,hy=T.ride+T.H*.6,hg=3.2+T.H;CO.el0=Math.atan2(hg-hy,r);camArm(_ca,f,hy,r,hg,hh,CO.x,CO.y);sh=camArm(_cb,f,hy,r,hg,hh,CO.px,CO.py).sub(_ca);tx=_ca.x;ty=_ca.y;tz=_ca.z;lx=f.x;ly=f.y+hy;lz=f.z;
    const s=sdf(tx,tz);if(s>-1.5){const[nx,nz]=sdfN(tx,tz);tx-=nx*(s+1.5);tz-=nz*(s+1.5)}}
-  else{cam.orb=0;const hh=f.h;tx=f.x-Math.sin(hh)*dist;tz=f.z-Math.cos(hh)*dist;ty=f.y+hg;const la=cam.mode===2?0:4;lx=f.x+Math.sin(hh)*la;ly=f.y+(cam.mode===2?0:.9);lz=f.z+Math.cos(hh)*la;
-   const s=sdf(tx,tz),L=A7?-1.8:2.5;/* City: 1.8 m off the house fronts, clear of the awnings */if(s>L){const[nx,nz]=sdfN(tx,tz);tx-=nx*(s-L);tz-=nz*(s-L)}}}
- if(f)ty=Math.max(ty,hgt(tx,tz)+1.3);
- const k=Math.min(1,1-Math.exp(-dt*(f?5:1.5)));cam.p.x+=(tx-cam.p.x)*k;cam.p.y+=(ty-cam.p.y)*k;cam.p.z+=(tz-cam.p.z)*k;if(A7&&f){const s=sdf(cam.p.x,cam.p.z);if(s>-1.5){const[nx,nz]=sdfN(cam.p.x,cam.p.z);cam.p.x-=nx*(s+1.5);cam.p.z-=nz*(s+1.5)}}const k2=Math.min(1,k*1.5);cam.l.x+=(lx-cam.l.x)*k2;cam.l.y+=(ly-cam.l.y)*k2;cam.l.z+=(lz-cam.l.z)*k2;
+  else{cam.orb=0;const hh=f.h+CO.x,hy=vm===2?0:.9;CO.el0=Math.atan2(hg-hy,dist);camArm(_ca,f,hy,dist,hg,f.h,CO.x,CO.y);sh=camArm(_cb,f,hy,dist,hg,f.h,CO.px,CO.py).sub(_ca);
+   /* au repos la caméra regarde 4 m devant la voiture ; pendant un tour, la voiture revient au milieu de l'écran */
+   const la=vm===2?0:4*(1-clamp(Math.max(Math.abs(CO.x)/.6,Math.abs(CO.y)/.4),0,1));lx=f.x+Math.sin(hh)*la;ly=f.y+hy;lz=f.z+Math.cos(hh)*la;
+   const s=sdf(_ca.x,_ca.z),L=A7?-1.8:2.5;/* City: 1.8 m off the house fronts, clear of the awnings */if(s>L){if(turn)camArmIn(_ca,f,L,T.L*.5+2.2);else{const[nx,nz]=sdfN(_ca.x,_ca.z);_ca.x-=nx*(s-L);_ca.z-=nz*(s-L)}}tx=_ca.x;ty=_ca.y;tz=_ca.z}}
+ if(f)ty=Math.max(ty,hgt(tx,tz)+(turn?.7:1.3));
+ if(sh)cam.p.sub(sh);CO.px=CO.x;CO.py=CO.y;/* le doigt déplace la caméra tout de suite, en arc autour de la voiture */
+ const k=Math.min(1,1-Math.exp(-dt*(f?5:1.5)));cam.p.x+=(tx-cam.p.x)*k;cam.p.y+=(ty-cam.p.y)*k;cam.p.z+=(tz-cam.p.z)*k;if(A7&&f)for(let i=0;i<2;i++){/* deux fois : un coin de rue a deux façades */const s=sdf(cam.p.x,cam.p.z);if(s>-1.5){const[nx,nz]=sdfN(cam.p.x,cam.p.z);cam.p.x-=nx*(s+1.5);cam.p.z-=nz*(s+1.5)}}if(sh&&turn){/* ni sous le sol, ni loin hors de l'arène, même quand le doigt va plus vite que le lissage */cam.p.y=Math.max(cam.p.y,hgt(cam.p.x,cam.p.z)+.5);const s=sdf(cam.p.x,cam.p.z);if(s>4){const[nx,nz]=sdfN(cam.p.x,cam.p.z);cam.p.x-=nx*(s-4);cam.p.z-=nz*(s-4)}
+  /* voiture contre un mur : au-dessus d'elle, jamais dedans */const dh=Math.hypot(cam.p.x-f.x,cam.p.z-f.z),dm=f.T.L*.5+1.2;if(dh<dm)cam.p.y=Math.max(cam.p.y,f.y+.9+Math.sqrt(dm*dm-dh*dh))}const k2=Math.min(1,k*1.5);cam.l.x+=(lx-cam.l.x)*k2;cam.l.y+=(ly-cam.l.y)*k2;cam.l.z+=(lz-cam.l.z)*k2;
  const s=cam.shake;camera.position.set(cam.p.x+rnd(-s,s),cam.p.y+rnd(-s,s)*.6,cam.p.z+rnd(-s,s));cam.shake*=Math.exp(-dt*7);
  camera.lookAt(cam.l);camera.updateMatrixWorld();camR.setFromMatrixColumn(camera.matrixWorld,0)}
 let sndA=0,sndQ=null;
