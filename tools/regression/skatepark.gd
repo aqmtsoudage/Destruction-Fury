@@ -40,6 +40,8 @@ const CAMS := {
 	"secours": [Vector3(-70.0, 5.0, 12.0), Vector3(-112.0, 2.5, -8.0)],
 	"nord": [Vector3(-10.0, 5.0, -30.0), Vector3(-40.0, 8.0, -76.0)],
 }
+## Caméra fixe de la vue « allumage » (position, cible) : de l'esplanade vers l'arche et le village.
+const ALLUMAGE := [Vector3(34.0, 5.5, -4.0), Vector3(-70.0, 8.0, 34.0)]
 ## Rivaux posés sur l'esplanade pour les poses (x, z, cap).
 const RIVALS := [[7.0, 10.0, 2.6], [-13.0, 16.0, 1.2], [21.0, 20.0, -2.2], [-30.0, 4.0, 1.8], [34.0, 0.0, -1.2], [-6.0, 28.0, 3.0], [48.0, 12.0, -1.6]]
 ## Tour d'essai au sol : boucle complète, puis traversées de l'esplanade, sans monter sur un module.
@@ -129,6 +131,23 @@ func run() -> void:
 		c.hold = c != m.player
 	for v0 in views:
 		if v0 in ["partie", "parcours", "releve", "essais", "saut"]:
+			continue
+		if v0 == "allumage":
+			# Moment signature : quatre images du décompte (3,3 ; 2,5 ; 1,7 ; 0,6 s avant le départ), caméra fixe.
+			var fx := Camera3D.new()
+			m.add_child(fx)
+			fx.fov = 62.0
+			fx.far = 600.0
+			fx.global_position = ALLUMAGE[0]
+			fx.look_at(ALLUMAGE[1], Vector3.UP)
+			for k in 4:
+				m.state = 1
+				m.count = [3.3, 2.5, 1.7, 0.6][k]
+				await process_frame
+				await process_frame
+				await _shoot(m, fx, "%s_allumage_%d.png" % [prefix, k])
+			m.state = 2
+			fx.queue_free()
 			continue
 		var v := v0
 		_rivals(m)

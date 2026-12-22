@@ -18,6 +18,8 @@ Sorties dans assets/arenas/ground/ :
     detail_a.webp    détail procédural du goudron (ADET), 512²
     tuft.webp        brins d'herbe des touffes (256 x 128, avec transparence)
 Images en WebP sans perte.
+Pour le Dôme, City, le Champ de maïs et le Skatepark, la même peinture est aussi écrite pour le jeu web
+dans docs/maps/<arène>_sol_{c,b,r}.webp (WebP avec perte).
 
 La qualité « HQ » du jeu web est utilisée partout (12 px/m, 135 000 mouchetures, sol assombri
 le long des murs) : elle sert aussi aux réglages plus bas, ce qui est au moins aussi beau.
@@ -1374,7 +1376,7 @@ class Ground:
         ao = 1 - .26 * smooth(1.4, 0.0, -sd) * inside - .22 * smooth(1.2, 0.0, rsd)
         gx *= ao[..., None]
         # Jeu web : la même peinture assombrie (son sol rend l'image plus claire que Godot sous les projecteurs).
-        self.skate_web = 255.0 * (np.clip(gx, 0, 255) / 255.0) ** 1.35
+        self.skate_web = 255.0 * .68 * (np.clip(gx, 0, 255) / 255.0) ** 1.35
         # Godot : image un peu éclaircie (son sol rend la même image plus sombre que le Web), moins que celle de
         # City : le béton reste un gris moyen sous les projecteurs.
         gx = 255.0 * (np.clip(gx, 0, 255) / 255.0) ** .94

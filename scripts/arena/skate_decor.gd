@@ -8,7 +8,8 @@ extends CityDecor
 ## - "scr" : écrans géants animés (shaders/skate_screen.gdshader) ;
 ## - "flag" : drapeaux au vent ; "crowd" : public sur ses plateformes (même atlas et même shader que les tribunes) ;
 ## - "crane" : grue de retransmission, dont le bras balaie lentement la terrasse du village ;
-## - "halo" : halos doux des projecteurs ; "light" : quelques vraies lumières à partir de High.
+## - "halo" : halos doux des projecteurs ; "light" : quelques vraies lumières à partir de High ;
+## - "beam" : faisceaux des quatre mâts dans l'air du soir, à partir de High (cône et shader de Backdrop).
 ## Rien n'a de collision ici : le mur et le garde-corps sont dans Arena.
 ## Avant le départ, les écrans s'allument, puis les panneaux et les lignes de lumière, puis les projecteurs.
 ## Qualité : mêmes volumes et mêmes repères en Low (une vingtaine de commandes de dessin) ; les vraies lumières
@@ -22,6 +23,7 @@ var _lines: StandardMaterial3D
 var _floods: StandardMaterial3D
 var _scr: ShaderMaterial
 var _halo: ShaderMaterial
+var _beam: ShaderMaterial
 var _real: Array[OmniLight3D] = []
 var _real_e: PackedFloat32Array = []
 var _boom: Node3D
@@ -62,6 +64,7 @@ func _ready() -> void:
 	_crane_build(_f(d, "crane"))
 	if Quality.hq():
 		_lights_real(_f(d, "light"))
+		_beams(_f(d, "beam"))
 	set_night(Weather.night)
 
 
@@ -81,7 +84,8 @@ func _process(dt: float) -> void:
 	# Allumage avant le départ : écrans, puis panneaux et lignes, puis projecteurs.
 	var s := 9.0
 	var m := decor.arena.get_parent() as Main
-	if m != null and m.state == Main.State.COUNT:
+	# Pendant le préchauffage (chargement), tout reste allumé : la sonde de reflets n'est capturée qu'une fois.
+	if m != null and m.state == Main.State.COUNT and not m._warming:
 		s = 3.6 - m.count
 	var on := Vector3(smoothstep(0.0, 1.0, s), smoothstep(0.7, 1.9, s), smoothstep(1.6, 3.2, s))
 	if on.is_equal_approx(_last):
@@ -104,8 +108,18 @@ func _apply(on: Vector3) -> void:
 	_floods.albedo_color = Color(1.0, 1.0, 1.0) * (1.9 * k * f)
 	if _halo:
 		_halo.set_shader_parameter("on", f * k)
+	if _beam:
+		_beam.set_shader_parameter("intensity", 0.075 * f * k)
 	for i in _real.size():
 		_real[i].light_energy = _real_e[i] * f * k
+	# Les mâts s'allument : la lumière qui fait les ombres monte de 45 % à 100 %.
+	var m := decor.arena.get_parent() as Main
+	if m != null and m.weather != null:
+		m.weather.set_key(0.45 + 0.55 * on.z)
+
+
+func _exit_tree() -> void:
+	Weather.key_gain = 1.0
 
 
 ## Heure bleue ou nuit : les mêmes lumières, un peu plus fortes la nuit.
@@ -281,13 +295,33 @@ func _crane_build(a: PackedFloat32Array) -> void:
 	_boom.add_child(mi)
 
 
+## Faisceaux des mâts (High et xHigh) : x, y, z de la lampe, x, y, z de la cible, échelle. Cône additif de
+## Backdrop.beam_mesh() ; matériau propre, pour que sa force suive l'allumage sans toucher aux autres arènes.
+func _beams(a: PackedFloat32Array) -> void:
+	var n := a.size() / 7
+	if n == 0:
+		return
+	_beam = ShaderMaterial.new()
+	_beam.shader = preload("res://shaders/flood_beam.gdshader")
+	for k in n:
+		var i := k * 7
+		var b := MeshInstance3D.new()
+		b.mesh = Backdrop.beam_mesh()
+		b.material_override = _beam
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(b)
+		b.look_at_from_position(Vector3(a[i], a[i + 1], a[i + 2]), Vector3(a[i + 3], a[i + 4], a[i + 5]), Vector3.UP)
+		b.scale = Vector3.ONE * a[i + 6]
+
+
 ## Vraies lumières (High et xHigh) : x, y, z, r, g, b, portée, énergie. Sans ombre ; les plus proches de l'aire
 ## d'abord, huit en High, toutes en xHigh.
 func _lights_real(a: PackedFloat32Array) -> void:
 	var n := a.size() / 8
 	var order: Array = range(n)
 	order.sort_custom(func(p: int, q: int) -> bool: return Vector2(a[p * 8], a[p * 8 + 2]).length() < Vector2(a[q * 8], a[q * 8 + 2]).length())
-	var budget := n if Quality.xq() else mini(n, 8)
+	# Rendu Mobile : 8 lumières ponctuelles par maillage au plus, et fx.gd en ajoute jusqu'à 4 pour les feux.
+	var budget := mini(n, 4 if Quality.xq() else 3)
 	for k in budget:
 		var i: int = order[k] * 8
 		var l := OmniLight3D.new()

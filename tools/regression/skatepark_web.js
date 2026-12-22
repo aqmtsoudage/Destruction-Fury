@@ -47,7 +47,7 @@ const srv = http.createServer((rq, rs) => {
   }, [QP[q], carId, process.env.NUIT === '1', process.env.TEMPS || 'clear', +(process.env.ARENE || 2)]);   // ARENE=<n> : une autre arène, pour vérifier le code partagé
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push('PAGEERROR ' + e.message));
-  p.on('console', m => { if (m.type() === 'error' && !/fonts|ERR_FAILED/.test(m.text())) errs.push(m.text().slice(0, 300)); });
+  p.on('console', m => { if ((m.type() === 'error' || /^grain/.test(m.text())) && !/fonts|ERR_FAILED/.test(m.text())) errs.push(m.text().slice(0, 300)); });   // « grain » : un remplacement du shader du sol n'a pas trouvé son motif
   await p.route('**/*', r => {
     const u = r.request().url();
     if (u.includes('three.min.js')) return r.fulfill({ body: fs.readFileSync(process.env.THREE_JS || '/tmp/furycheck/three.min.js'), contentType: 'application/javascript' });
@@ -144,6 +144,11 @@ const srv = http.createServer((rq, rs) => {
   for (const v0 of views) {
     const v = v0;
     if (['partie', 'parcours', 'releve', 'essais', 'saut'].includes(v)) continue;
+    if (v === 'allumage') {   // moment signature : quatre images du décompte, caméra fixe (comme skatepark.gd)
+      await p.evaluate(() => { window.__derby.DBG.cam = [34, 5.5, -4, -70, 8, 34]; });
+      for (let k = 0; k < 4; k++) { await p.evaluate(c => { const D = window.__derby; for (const x of D.cars) x.hold = true; D.state = 'count'; D.count = c; }, [3.3, 2.5, 1.7, .6][k]); await frames(2); await shot('allumage_' + k); }
+      await p.evaluate(() => { window.__derby.state = 'play'; window.__derby.DBG.cam = null; }); continue;
+    }
     await p.evaluate(() => window.__riv());
     if (POSES[v]) await p.evaluate(a => window.__pose(...a), POSES[v]);
     else await p.evaluate(c => { window.__derby.DBG.cam = c; }, CAMS[v]);

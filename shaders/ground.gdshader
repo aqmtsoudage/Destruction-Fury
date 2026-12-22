@@ -42,6 +42,7 @@ uniform sampler2D det_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D asp_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float wet = 0.0;
 uniform float shade_k = 0.0;                  // ombre portée précalculée (forêt de la Clairière, rangs du Champ de maïs)
+uniform float lo_gain = 1.0;                  // gain de l'enrobé sans atlas (Skatepark : béton aussi sombre en Low qu'avec l'atlas)
 uniform float grain = 1.0;                    // force du grain de l'enrobé (Skatepark : béton lissé, grain atténué)
 uniform float relief = 1.0;                   // force du petit relief et du reflet (Champ de maïs : terre poudreuse, soleil rasant)
 uniform vec3 shade_tint = vec3(0.36, 0.42, 0.55);
@@ -278,7 +279,7 @@ void fragment() {
 		float am = texture(asp_tex, fy(r2 / 0.55 + 0.71), db).r;
 		vec3 gc = c * mix(1.0, 0.6 + 0.8 * mi.r, fd * 0.7);
 		vec3 mc = c * mix(1.0, 0.65 + 0.7 * mi.b, fd * 0.7);
-		vec3 ac = c * mix(1.0, 0.75 + 0.5 * am, fd * 0.8 * grain);
+		vec3 ac = c * lo_gain * mix(1.0, 0.75 + 0.5 * am, fd * 0.8 * grain);
 		if (hq) {
 			float pt = vn2(p * 0.045 + 11.0), pt2 = vn2(p * 0.31 + 4.0);
 			gc *= mix(vec3(1.0), vec3(1.16, 1.07, 0.66), smoothstep(0.55, 0.8, pt) * 0.5);

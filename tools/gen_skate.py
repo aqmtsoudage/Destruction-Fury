@@ -20,6 +20,7 @@ tuiles de l'atlas tools/gen_skate_atlas.py, et en plus :
     crane  grue de retransmission : x, y, z du pied, hauteur du mât, longueur de la flèche, cap moyen, demi-balayage
     light  vraies lumières des qualités hautes : x, y, z, r, g, b, portée, énergie
     halo   halos des projecteurs : x, y, z, taille, r, g, b
+    beam   faisceaux des mâts, qualités hautes : x, y, z (lampe), x, y, z (cible), échelle (1 = 62 m de long)
     flash  points d'où partent les flashs des photographes : x, y, z
 Le hasard est tiré d'une graine fixe : deux exécutions donnent les mêmes fichiers.
 """
@@ -68,7 +69,7 @@ def unit(x, z):
 
 class Decor:
     KEYS = ("body", "bm", "bs", "bg", "bw", "bn", "quad", "cyl", "roof", "tree", "leaf", "car", "lamp", "awn",
-            "scr", "flag", "crowd", "crane", "light", "halo", "flash")
+            "scr", "flag", "crowd", "crane", "light", "halo", "flash", "beam")
 
     def __init__(self):
         self.d = {k: [] for k in self.KEYS}
@@ -207,7 +208,8 @@ class Decor:
             for i in range(n):
                 o = (i - (n - 1) / 2) * w / n
                 self.box("bw", (c[0] + tx * o, c[1] + (j - (rows - 1) / 2) * .62, c[2] + tz * o), (w / n * .78, .46, .14), yaw, WHITE)
-        self.d["halo"] += [c[0] + fx * .3, c[1], c[2] + fz * .3, halo, .92, .95, 1.0]
+        if halo > 0.0:
+            self.d["halo"] += [c[0] + fx * .3, c[1], c[2] + fz * .3, halo, .92, .95, 1.0]
 
     def mast(self, x, z, h, face, y0=Y0, sec=1.1):
         """Mât de projecteurs en treillis, deux rampes en tête."""
@@ -215,8 +217,9 @@ class Decor:
         self.box("bm", (x, y0 + .25, z), (sec + 1.2, .5, sec + 1.2), 0.0, CONC)
         fx, fz = unit(*face)
         for k in range(2):
-            self.flood_rack((x + fx * .7, y0 + h + .5 + k * 1.55, z + fz * .7), face, n=4, w=3.6, rows=2, halo=7.0 if k else 0.1)
+            self.flood_rack((x + fx * .7, y0 + h + .5 + k * 1.55, z + fz * .7), face, n=4, w=3.6, rows=2, halo=7.0 if k else 0.0)
         self.box("bs", (x, y0 + h + 1.2, z), (.5, 3.2, .5), 0.0, DARK)
+        self.d["beam"] += [x + fx * 1.2, y0 + h + 1.2, z + fz * 1.2, x * .42, 0.0, z * .42, 1.05]
 
 
 # ---------------------------------------------------------------- façades
@@ -592,19 +595,22 @@ def build_south(D):
 def build_west(D):
     """Ouest : l'arche monumentale de l'événement, à l'entrée de l'avenue fermée ; secours derrière les barrières."""
     xa = -AX - 7.0
-    hw, Ht, sec = 18.0, 17.0, 2.6
+    hw, Ht, sec = 18.0, 21.0, 2.6
     for s in (-1, 1):
         D.truss((xa, Y0, s * hw), (xa, Y0 + Ht, s * hw), sec, STEEL, panel=2.6, t=.14)
         D.box("bm", (xa, Y0 + .6, s * hw), (sec + 1.6, 1.2, sec + 1.6), 0.0, CONC)
-        D.beam("bg", (xa + sec / 2 + .08, Y0 + 1.4, s * (hw - sec / 2)), (xa + sec / 2 + .08, Y0 + Ht - 4.8, s * (hw - sec / 2)), .1, AMBER)
+        for zz in (hw - sec / 2, hw + sec / 2):
+            D.beam("bg", (xa + sec / 2 + .08, Y0 + 1.4, s * zz), (xa + sec / 2 + .08, Y0 + Ht - 6.4, s * zz), .1, AMBER)
+        D.box("bw", (xa + sec / 2 + 1.0, Y0 + .35, s * hw), (.5, .3, 1.4), 0.0, WHITE)
+        D.d["halo"] += [xa + sec / 2 + 1.0, Y0 + 1.0, s * hw, 4.0, 1.0, .82, .6]
         D.quad((xa + sec / 2 + .1, Y0 + 4.6, s * hw), PI / 2, 2.2, 4.4, (7, 7), (.86, .42, .13))
     # Poutre : deux treillis, l'enseigne entre eux, face à l'aire.
-    for y in (Y0 + Ht - 4.6, Y0 + Ht - .6):
+    for y in (Y0 + Ht - 5.4, Y0 + Ht - .6):
         D.truss((xa, y, -hw - sec / 2), (xa, y, hw + sec / 2), 1.2, STEEL, panel=2.4, t=.1)
-    sw, sh = 28.2, 4.7
-    D.box("bm", (xa + .5, Y0 + Ht - 2.6, 0.0), (.2, sh + .5, sw + .6), 0.0, DARK)
-    D.quad((xa + .62, Y0 + Ht - 2.6, 0.0), PI / 2, sw, sh, (0, 6), (1, 1, 1), 6, 1)
-    D.beam("bg", (xa + .68, Y0 + Ht - 5.1, -sw / 2), (xa + .68, Y0 + Ht - 5.1, sw / 2), .1, AMBER)
+    sw, sh = 33.0, 5.5
+    D.box("bm", (xa + .5, Y0 + Ht - 3.0, 0.0), (.2, sh + .5, sw + .6), 0.0, DARK)
+    D.quad((xa + .62, Y0 + Ht - 3.0, 0.0), PI / 2, sw, sh, (0, 6), (1, 1, 1), 6, 1)
+    D.beam("bg", (xa + .68, Y0 + Ht - 5.9, -sw / 2), (xa + .68, Y0 + Ht - 5.9, sw / 2), .1, AMBER)
     D.beam("bg", (xa + .68, Y0 + Ht - .1, -sw / 2), (xa + .68, Y0 + Ht - .1, sw / 2), .1, AMBER)
     for z in (-10.0, 0.0, 10.0):
         D.flood_rack((xa + .9, Y0 + Ht + 1.1, z), (1, 0), n=4, w=3.4, rows=1, halo=5.5)
@@ -748,7 +754,7 @@ def main():
     d = build_decor()
     write_gd(d)
     write_web(d)
-    N = dict(body=11, bm=11, bs=11, bg=11, bw=11, quad=13, cyl=8, roof=10, tree=4, leaf=7, car=8, scr=7, flag=9, crowd=6, crane=7, light=8, halo=7, flash=3)
+    N = dict(body=11, bm=11, bs=11, bg=11, bw=11, quad=13, cyl=8, roof=10, tree=4, leaf=7, car=8, scr=7, flag=9, crowd=6, crane=7, light=8, halo=7, flash=3, beam=7)
     print("ok skate :", ", ".join("%s %d" % (k, len(v) // N[k]) for k, v in d.items() if v))
 
 

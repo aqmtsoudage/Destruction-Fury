@@ -55,6 +55,8 @@ static var night := false
 ## Multijoueur (étape 8) : météo et heure imposées par l'hôte : {"wx": type, "night": bool}.
 static var force := {}
 static var wet := 0.0
+## Force de la lumière directionnelle (1 partout ; SkateDecor la fait monter avant le départ : les projecteurs s'allument).
+static var key_gain := 1.0
 
 ## Heure du match (réglage du joueur ou imposée par l'hôte) : lue aussi par l'arène avant que Weather existe.
 static func wants_night() -> bool:
@@ -131,6 +133,7 @@ func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky:
 	_pz = night and arena.kind == Arena.PARKING
 	_fr = arena.kind == Arena.MAIS and not night
 	_bh = arena.kind == Arena.SKATEPARK and not night
+	key_gain = 1.0
 	wet = 0.0
 	RenderingServer.global_shader_parameter_set("df_front", Vector4(-1000.0, -1000.0, 0.0, 0.0))
 	RenderingServer.global_shader_parameter_set("df_front2", Vector4(FRONT_WIND.x, FRONT_WIND.y, 0.0, 0.0))
@@ -354,9 +357,15 @@ func _set_hemi(i: float) -> void:
 	hemi_dn.light_energy = i
 
 
+## Règle key_gain et l'applique tout de suite : sous High, _process ne repasse pas par _apply_weather.
+func set_key(g: float) -> void:
+	key_gain = g
+	_apply_weather(0.0)
+
+
 ## Applique nuages, brouillard et éclair (fl) aux lumières, au ciel et au brouillard (wxUpd).
 func _apply_weather(fl: float) -> void:
-	sun.light_energy = _sun_i * (1.0 - 0.58 * c) * (1.0 - 0.88 * _kc)
+	sun.light_energy = _sun_i * key_gain * (1.0 - 0.58 * c) * (1.0 - 0.88 * _kc)
 	_set_hemi(_hemi_i * (1.0 - 0.25 * c) * (1.0 - 0.38 * _kc) + fl * (0.16 if _front else 1.6))
 	env.fog_depth_begin = _f0 * (1.0 - 0.75 * f)
 	env.fog_depth_end = _f1 * (1.0 - 0.62 * f - 0.15 * r)
