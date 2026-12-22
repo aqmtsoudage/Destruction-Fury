@@ -2206,3 +2206,33 @@ Claude Code · `perf/web-fluidite` · base [7e5eeb3](https://github.com/aqmtsoud
   - Godot 4.7.2, OpenGL logiciel, copie du projet : accueil, fiche et chargement en sept tailles de 360 × 640 à 1280 × 720, aucun débordement ; partie lancée depuis le menu, 0 `SCRIPT ERROR`. Au tout premier import d'une copie neuve, Godot signale les deux images pas encore converties ; aucun message à l'import suivant.
 - **Limites.** Icône de l'application et image de partage (`docs/icons/cover.webp`) : ancienne plaque, non demandées. Web en 568 × 320 : les écrans véhicule, départ et garage débordent, défaut déjà présent avant. Non vérifiés : iPhone et Android réels, export Godot, fluidité.
 - **Prochaine action.** Aucune.
+
+## 22 décembre 2026 — Cockpit web · Freeze au premier passage en vue intérieure (iPhone, xHigh)
+
+Claude Code · `claude/vibrant-carson-9gq03c` · base `ddec43a` (`main`) · **web uniquement** · suite de « Cockpit · Montants garnis, arceau noir »
+
+- **Signalement du propriétaire.** Gros freeze sur iPhone en xHigh en passant en vue intérieure.
+- **Cause.** Le préchauffage de la page ne prépare que le véhicule mémorisé à l'ouverture. Pour tout autre véhicule, le premier passage faisait d'un bloc, en pleine partie : mesure des vitres (`ckWin`), garnitures, montage de l'habitacle, jusqu'à 2 shaders propres à la famille d'intérieur (dont `ck_pillar`, ajouté par l'entrée précédente), 1 à 2 Mo de textures décodées.
+- **La vue affichée n'est pas en cause.** Image complète au Stade, xHigh, 852 × 393, rendu logiciel, dehors → dedans : `rc` 2 094 → 1 638 ms, `x4` 2 342 → 1 778 ms. L'habitacle seul y pèse peu : l'arène fait environ 85 % du coût.
+- **[docs/index.html](docs/index.html)**
+  - `ckPre`, `ckWarm` (nouvelles), appelées par `startGame` : ambiance, vitres et garnitures calculées une étape à la fois, puis habitacle dessiné une fois, sous l'écran de chargement. Attente du réseau limitée à 5 s.
+  - `ckStep`, `ckAsk` (nouvelles), `ckIn`, `loop`, `updCam` : voiture suivie en spectateur préparée sur 3 à 4 images, en vue de poursuite en attendant. Si l'intérieur ne se télécharge pas, la partie reste en vue de poursuite et bascule quand il arrive.
+  - `ckRas` : remplissage par lignes. Grilles fines libérées après usage : 1 Mo par vitrage, soit environ 2 Mo par modèle vu.
+  - `ck_paint.jpg` n'est plus chargée (seuls le plancher et l'arceau y faisaient référence) : 190 Ko de téléchargement et environ 5 Mo de mémoire graphique. Code des éclats de peinture (`uChips`) retiré de `ckPatchK`.
+- **Mesures** (Chromium, profil iPhone, xHigh, page complète, rendu logiciel). Premières images après le passage en vue, avant → après :
+  - calcul : `x4` 157 → 10 ms, `tr` 158 → 9, `sd` 218 → 8, `g1` 124 → 8, `bs` 103 → 8, `mk` 94 → 10 ;
+  - shaders compilés : 1 (`x4`, `tr`, `g1`), 2 (`sd`), 0 (`bs`, `mk`, lancés après) → 0 partout ; textures et géométrie envoyées : 0,3 à 2,3 Mo → 0.
+  - `ckWin` : 64 → 38 ms en moyenne. Masques, garnitures et position de l'œil identiques sur les 33 véhicules.
+- **Tests.**
+  - Spectateur en vue intérieure, trois voitures de suite : 60 ms de calcul au plus par image avant fusion, 110 ms après (famille d'intérieur jamais vue, 2 shaders compilés).
+  - Planches de bord injoignables puis de retour : partie jouable, intérieur affiché ensuite.
+  - Parties réelles avec dégâts et changements de vue : `rc` (Standard), `tr` (High, Fury), sans erreur. Intérieurs de `rc`, `x4`, `tr`, `g1` : mêmes images, plancher à peine changé.
+  - `test_web_vehicle_packages.js` : OK.
+- **Limites.**
+  - iPhone réel non testé : durée du freeze avant et après non mesurée sur l'appareil. Multijoueur non testé.
+  - Spectateur : une famille d'intérieur jamais vue compile encore un shader en jeu.
+  - Godot : même calcul à la première vue cockpit, non modifié.
+- **Fusion de `main` (`44e3ece` : fluidité web, nouveau logo).** Conflit sur une ligne de `loop` dans `docs/index.html` : appel de `ckStep` gardé, `fireLights()` devenu `burnLights()` comme dans la PR 164. Entrées des deux branches gardées dans ce journal.
+  - Refait sur la version fusionnée, xHigh, profil iPhone : `x4`, `tr`, `sd`, `g1`, 7 à 13 ms de calcul au passage en vue, 0 shader, 0 texture.
+  - Partie Fury avec dégâts et changements de vue (`x4`, xHigh), spectateur, lancement direct en vue intérieure (`tr`, `sd`, `g1`), intérieurs de `rc`, `x4`, `tr`, `g1` : sans erreur. `test_web_vehicle_packages.js` et `test_dfv_packages.py` : OK.
+- **Prochaine action.** Essai sur iPhone par le propriétaire.
