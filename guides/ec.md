@@ -9,7 +9,7 @@ Raccordée le 22 décembre 2026 dans Classics, jouable sur Web et Godot (PR 127)
 | Standard | 40 173 | 382 990 | 1 656 356 | 52 | 0 |
 | xHigh | 104 990 | 943 184 | 3 610 440 | 52 | 0 |
 
-Blender 5.3.1. Caisse refaite en surface continue (moteur HtSkin de La Puce), pièces posées aux coordonnées du plan. Avant cette passe : 24 046 et 128 998 triangles, 56 groupes.
+Blender 5.3.1. Caisse refaite en surface continue (moteur HtSkin de La Puce), pièces posées aux coordonnées du plan. 18 matières, 52 objets : sous les limites de poids de [Véhicules](agents/vehicules.md). Avant cette passe : 24 046 et 128 998 triangles, 56 groupes.
 
 ## Recouvrement sur plan coté
 

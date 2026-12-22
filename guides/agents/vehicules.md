@@ -23,6 +23,29 @@ Lire obligatoirement pour toute intervention sur la géométrie, les données, l
 **Refaire ou ajouter un véhicule** : bloc commun puis module « Modélisation d'un véhicule (copie d'un modèle réel) » de `tools/blender/PROMPTS.md`, puis module « Recouvrement du plan coté » pour les voitures, 4x4 et SUV. Références réussies citées dans le module (Golf IV R32, Volvo 240, Land Cruiser 76, Wrangler, Urus, 911 « Fusée », X5 M).
 Pour un nouvel identifiant, ajoute-le aussi à `CATS`, `VNAME` / `NAMES`, `SIL`, `silhouettes.gd` et `ENGP`.
 
+**Poids d'un modèle** (à respecter pour tout véhicule nouveau ou refait) :
+
+| Par véhicule, dans le .glb exporté | Standard | xHigh |
+|---|---|---|
+| Triangles | 50 000 au plus | 150 000 au plus |
+| Matières | 25 au plus | les mêmes |
+| Objets (maillages séparés) | 55 au plus | les mêmes |
+
+- Les matières et les objets comptent plus que les triangles : chacun coûte un dessin par voiture, doublé par l'ombre, et il y en a huit en piste. Le web les regroupe (« lots », [Performances](performances.md)), Godot non.
+- Un objet séparé se justifie s'il bouge, s'arrache, s'allume ou se casse ; sinon, joins-le à son support. Une matière se justifie si son aspect diffère vraiment ; une simple nuance passe par la couleur des sommets.
+- Où prendre les triangles : faces cachées, dessous, intérieur des roues, boulons et lettrages d'abord. Ni la silhouette, ni les optiques, ni les lignes du plan : l'IoU et les contrôles de fidélité restent les mêmes.
+- Au 22 décembre 2026 dépassent en triangles, en Standard : `rm` 86 k, `pk` 81, `ra` 78, `ji` 68, `x3` et `gt` 59, `rv` 56, `ml` et `e3` 53, `tg` 52, `mv` 50,2 ; en xHigh : `ra` 342 k, `rm` 268, `d1` et `rd` 253, `bs` 229, `dt` 224, `pk` 222, `x4` 217, `rv` 209, `wg` 205, `ji` 179, `gt` 171, `e3` 156. À ramener sous la limite quand le véhicule est repris, pas avant. Un dépassement se justifie dans `log.md`.
+- Compter (triangles, objets, matières) :
+
+```bash
+python3 -c "
+import json,struct,sys
+for p in sys.argv[1:]:
+    b=open(p,'rb').read(); j=json.loads(b[20:20+struct.unpack('<I',b[12:16])[0]]); P=[q for m in j['meshes'] for q in m['primitives']]
+    print(p, sum(j['accessors'][q['indices']]['count']//3 for q in P), len(j['meshes']), len({q.get('material') for q in P}))
+" assets/vehicles/<id>.glb assets/vehicles/xq/<id>.glb
+```
+
 **Travail en parallèle** : plusieurs agents retouchent souvent des véhicules différents en même temps. À la fusion de `main`, conserve les paquets des autres véhicules, réexporte uniquement ton identifiant dans les deux qualités et régénère uniquement ses .glb. Vérifie qu'aucun autre véhicule n'a changé.
 
 ### Checklist Classics après le pilote g1
