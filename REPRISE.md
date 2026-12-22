@@ -1,5 +1,9 @@
 # e3 · feat/classics-bmw-m3-e30
 
+## État livré · Jouable sur Web et Godot
+
+22 décembre 2026. Modèle refait sous Blender 5.3.1 et raccordé aux deux jeux. Standard 52 441 triangles, xHigh 155 981, 54 groupes, WHEELCLASH 0. Mesures et limites dans guides/e3.md, essais dans log.md. Prochaine action : validation du propriétaire. Les états ci-dessous décrivent l'ancienne géométrie et ne sont gardés que pour l'historique.
+
 ## État livré · Quatre montants
 
 Source 396dfee, reprise des montants A et C des deux côtés. Planche de gros plans relue et archive contrôlée. Les quatre scores de silhouette restent stables. Géométrie et pivots des 27 groupes d’optique et de pièces détachables identiques à 081dc17. Voir plus bas pour le parcours de raccordement.
