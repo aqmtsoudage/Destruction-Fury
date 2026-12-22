@@ -39,7 +39,7 @@ const MAP_INFO := {
 	8: ["Cuvette de terre rouge sous l'orage, percées dans le maïs, une mare et une grange.", "Terre et boue", "Immense"],
 }
 const TIP := "Bottes de paille et plots de chantier se percutent. Gauche : glisse le pouce pour braquer. " \
-	+ "Droite : gaz, frein (maintenu à l'arrêt = marche arrière), frein à main. Un contact obligatoire toutes les 60 s. " \
+	+ "Droite : gaz, frein (maintenu à l'arrêt = marche arrière), frein à main ; à côté des pédales, glisse un doigt pour tourner la caméra. Un contact obligatoire toutes les 60 s. " \
 	+ "Les zones goudronnées accrochent mieux, les bosses font décoller. Propulsion : l'arrière décroche et les chocs " \
 	+ "arrière coupent la puissance. Traction : sous-vire et craint les chocs avant. 4x4 : meilleure motricité, pertes " \
 	+ "réparties. Clavier : flèches ou ZQSD, Espace frein à main, C vue (dont l'intérieur), Échap pause, Entrée pour " \
