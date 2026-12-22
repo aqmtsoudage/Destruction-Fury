@@ -431,7 +431,6 @@ func _build_ground() -> void:
 		mat.set_shader_parameter("relief", 0.5)
 	if kind == SKATEPARK:
 		mat.set_shader_parameter("grain", 0.35)      # béton coulé et lissé, pas un enrobé
-		mat.set_shader_parameter("lo_gain", 0.62)    # mesuré : sans atlas (Low) le même béton sortait 30 % plus clair à l'écran
 	ground_mat = mat
 	mesh.surface_set_material(0, mat)
 

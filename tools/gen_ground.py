@@ -1375,11 +1375,11 @@ class Ground:
         rsd = SP.rail_sd(wx, wz)
         ao = 1 - .26 * smooth(1.4, 0.0, -sd) * inside - .22 * smooth(1.2, 0.0, rsd)
         gx *= ao[..., None]
-        # Jeu web : la même peinture assombrie (son sol rend l'image plus claire que Godot sous les projecteurs).
-        self.skate_web = 255.0 * .68 * (np.clip(gx, 0, 255) / 255.0) ** 1.35
-        # Godot : image un peu éclaircie (son sol rend la même image plus sombre que le Web), moins que celle de
-        # City : le béton reste un gris moyen sous les projecteurs.
-        gx = 255.0 * (np.clip(gx, 0, 255) / 255.0) ** .94
+        # Peinture assombrie : sous les projecteurs le béton doit rester un gris moyen, pas la zone la plus claire
+        # de l'image. Même image pour les deux clients : le rendu Mobile de Godot et le jeu web donnent le même
+        # niveau à image égale (mesuré ; le rendu Compatibilité de Godot, lui, sort le sol plus sombre).
+        gx = 255.0 * .82 * (np.clip(gx, 0, 255) / 255.0) ** 1.35
+        self.skate_web = gx
         r4 = np.asarray(Image.fromarray(u8(rough)).resize((self.CW * 4, self.CH * 4), Image.BOX), np.float64)
         sh_, sw_ = r4.shape
         yy, xx = np.mgrid[0:sh_, 0:sw_].astype(np.float64)
