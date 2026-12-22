@@ -2166,6 +2166,47 @@ Claude Code · `claude/gifted-carson-vzze24` · base [53a25c8](https://github.co
 - **Fiches du menu de `mu` et `my` refaites** (elles montraient les anciens modèles) : `docs/fiches/{mu,my}{,_v}.webp` par `tools/blender/fiches.py`, `assets/ui/fiches/{mu,my}{,_v}.res` par `tools/gen_fiches.gd` ; planches regardées, menu non ouvert.
 - **Godot sur le code fusionné** (4.7, Compatibility, OpenGL logiciel, Standard) : avant, arrière, vitres et choc latéral des deux voitures, sans défaut ni `SCRIPT ERROR`.
 
+## 22 décembre 2026 — Fluidité Web : flammes et fumée, lampes éteintes, cailloux, herbe, ombre du soleil, fuite mémoire
+
+Claude Code · `perf/web-fluidite` · base [7e5eeb3](https://github.com/aqmtsoudage/Destruction-Fury/commit/7e5eeb3) (développé sur `6c368c5`, contrôlé de nouveau après avance rapide) · Web uniquement
+
+- **Demande du propriétaire.** Ralentissements en xHigh sur iPhone 16 quand beaucoup de véhicules sont à l'écran et quand les épaves brûlent : corriger les pistes 2 à 6 et le bug trouvé, à qualité d'image égale. La fusion des pièces simples des voitures (piste 1) n'est pas faite.
+- **Avant.** Chaque flamme et bouffée de fumée remplissait un carré dont 40 à 70 % était vide. Quatre lampes ponctuelles éteintes étaient calculées à chaque pixel. 2 600 cailloux de 80 faces et 30 000 touffes, jamais écartés hors champ. Une carte d'ombre de 4096 × 4096. `fireLights` défini deux fois : la seconde fonction masquait la première, les éclairs d'explosion n'éclairaient rien et `FIRES` gardait en mémoire toutes les voitures brûlées.
+- **[docs/index.html](docs/index.html)** :
+  - **Bug.** La seconde `fireLights` devient `burnLights` (épaves). `fireLights(d)` éclaire de nouveau explosions, éclairs, jets et voitures en feu pas encore détruites, vide `FIRES` et se fige en pause. `clearMatch` vide `FIRES`, `FLS` et éteint `FPL`. **Changement visible voulu** : ces lueurs réapparaissent.
+  - **Lampes.** Bloc `lights_fragment_begin` de three r128 : reflet calculé seulement si `directLight.visible` (lampes ponctuelles et projecteurs). Résultat mathématiquement identique.
+  - **Flammes et fumée** (`PS`, `PVSA`, `PFSA`, `pHull`, `PHF`, `PHS`, `PVP`). Un octogone par particule, ajusté à chaque dessin de `fx.png` au seuil où le pixel est abandonné ; rotation de la fumée calculée par sommet. `pack` n'envoie et ne dessine que les particules en vie. Un système sans particule n'est plus dessiné.
+  - **Cailloux.** 20 faces lissées à sommets partagés partout ; les 80 faces d'origine restent posées sur ceux à moins de 9 m de la caméra (jusqu'à 18 m sur grand écran), `pebUpd`.
+  - **Herbe.** Sommets partagés, zones d'environ 60 m écartées hors champ ; `tuftUpd` revoit une zone à la fois au lieu de tout d'un coup.
+  - **Ombre du soleil** (`SHF`, `sun.shadow.set2`, `updateMatrices`, `sunShadow`, `applyQS`). Deux cadres de même centre, 14 m devant la voiture dans l'axe de la caméra, dans une carte de 4096 × 2048 en xHigh : proche (±28 m, même finesse qu'avant) et large (±56 m, deux fois moins fin). Un objet n'est dessiné que dans les cadres où son ombre peut se voir. Bord du cadre large fondu, cadre calé sur la grille de la carte. Cartes de 1024 et 512 : un seul cadre, comme avant. three r128 n'écarte jamais les `InstancedMesh` : `castShadow` y est un accesseur qui fait ce tri pendant la passe du soleil.
+- **Essai écarté.** Un seul cadre de ±28 m (carte quatre fois plus petite, piste annoncée au départ) : les ombres au-delà de 30 m auraient disparu.
+- **Mesures.** Chromium sans carte graphique (SwiftShader), `?mob=1`, 852 × 393, xHigh, huit voitures identiques avant et après.
+  - Surface repeinte par flammes et fumée, comptée fragment par fragment, huit épaves en feu : 7,0 → 4,9 écrans à 13 m, 11,6 → 7,9 à 10 m, 16,8 → 10,3 à 5 m (−30 à −39 %).
+  - Image des particules seules, mêmes données : écart moyen 0,03 sur 255 ; 0,3 à 0,5 % des pixels diffèrent de plus de 4.
+  - Triangles de l'image principale, Stade : 995 000 → 845 000 ; Clairière : 1 023 000 → 795 000 ; Maïs : 1 028 000 → 874 000. Dôme, Skatepark, Parking, City : inchangés.
+  - Appels de dessin : égaux à une dizaine près (680 → 685 au Stade). Passe d'ombre : jusqu'à 50 000 triangles en plus pour les objets à cheval sur les deux cadres.
+  - Carte d'ombre : 16,8 → 8,4 millions de pixels, environ 96 → 48 Mo (calculé).
+  - Mémoire après quatre parties : 24 + 90 → 33 + 116 Mo avant, 25 + 87 → 26 + 87 Mo après ; `FIRES` 32 → 0.
+  - Temps d'une image près des épaves : −10 à −20 % (deux vues, mesures alternées, bruit de l'ordre de ±10 %). Indicatif seulement.
+- **Contrôles.** Images avant/après de jour dans les huit arènes, de nuit au Stade : équivalentes. Tri des ombres activé puis coupé dans la même page, quatre vues : aucun pixel différent au Stade, à la Clairière, au Dôme, au Parking et en City. Parties jouées avec chocs, morts et partie suivante : Stade, Dôme de nuit, Casse de nuit, Casse en Fury et en Nawak, Maïs (High) en mobile, City en PC xHigh, Parking en Standard, Clairière de nuit en Low ; vues de dessus, cockpit et poursuite ; aucune erreur de page. Réglage des ombres passé de 5 à 0 puis remis à 5 en cours de partie : même image. `node --check` OK.
+- **Limites.** iPhone et carte graphique réelle **non essayés** : aucun gain de FPS chiffré. Au-delà de 28 m du centre du cadre, l'ombre est deux fois moins fine (écart non visible en 1704 × 786). Multijoueur non rejoué. Godot inchangé.
+- **Prochaine action.** Essai du propriétaire sur iPhone 16 en xHigh, puis décision de fusion ; ensuite, au choix, piste 1 (fusion des pièces simples, gain estimé −35 % de commandes graphiques).
+- **Après fusion de `main` (`ddec43a`).** Conflits résolus dans `clearMatch` et `loop` en gardant les deux côtés (`DLO`, `dLo` du Dôme et vidage de `FIRES`, `burnLights`). Le filtre d'ombre du sable (`DPCF`) reste compatible avec `sunShadow`. Rejoué : Stade et Dôme de nuit en xHigh mobile, vues comparées au Stade en xHigh et au Dôme en Standard, tri des ombres sans pixel d'écart au Dôme, mémoire stable après quatre parties (28 + 97 Mo), aucune erreur de page. Stade : 1 003 000 → 856 000 triangles. Fusion dans `main` demandée par le propriétaire le 22 décembre.
+
+## 22 décembre 2026 — Menu · Nouveau logo en tôle froissée à la place de la plaque (web et Godot)
+
+- **Agent** : Claude Code. **Branche** : `claude/nice-ritchie-vu9hdf`. **Départ** : `ddec43a` (`main`).
+- **Avant** : le logo était la plaque de course (`plate.webp`), aussi peinte dans le visuel de la voiture nº 17 (`cover.webp`). Suite de l'entrée « Menu · Lecture, plaque et logo ». Le propriétaire a demandé un autre logo et choisi la piste A parmi trois.
+- **[tools/blender/logo.py](tools/blender/logo.py)** (nouveau) : `rendu` modélise et rend le logo (FURY dessiné pour le jeu, DESTRUCTION en Anton, tôle peinte, choc dans le R) ; `image` ajoute le liseré noir et l'ombre, retire la plaque du visuel de la voiture et écrit toutes les images.
+- **Images** : `docs/icons/{logo,art17}.webp`, `assets/branding/{logo,art17}.webp` (93 et 153 Ko) et `assets/branding/splash.png` (démarrage Godot). `assets/branding/{plate,cover}.webp` supprimés.
+- **[docs/index.html](docs/index.html)** : logo à l'accueil (`.brand`), au chargement (`.ldk`) et dans les fiches (`.fpl`) ; en portrait, il est posé sur le visuel (`.art17`, `#ld::before`). Téléphone couché : pilote et accroche à droite du logo. `brandImage` charge `plate.webp` à part : le marquage des arènes ne change pas. Accueil sous 380 px de large : marges des tuiles réduites, « Multijoueur » et « Paramètres » débordaient de quelques pixels.
+- **[ui_theme.gd](scripts/ui/ui_theme.gd)** : `brand_plate` remplacé par `logo_texture` (mipmaps), `logo_height`, `brand_logo`. **[key_art.gd](scripts/ui/key_art.gd)** : `_draw` pose le logo en portrait, `shows_plate` devient `shows_logo`. **[loading_screen.gd](scripts/ui/loading_screen.gd)** `_layout`, **[main_menu.gd](scripts/ui/main_menu.gd)** `_home` et `_open_sheet` : même mise en page que le web.
+- **Tests.**
+  - Web, Chromium, rendu logiciel, Low : accueil en 320 × 568, 360 × 640, 375 × 667, 390 × 844, 768 × 1024, 568 × 320, 667 × 375, 844 × 390, 1024 × 768, 1280 × 720 et 1920 × 1080, chargement en cinq tailles : aucun débordement. Partie lancée, 0 erreur de page. `node --check` : OK.
+  - Godot 4.7.2, OpenGL logiciel, copie du projet : accueil, fiche et chargement en sept tailles de 360 × 640 à 1280 × 720, aucun débordement ; partie lancée depuis le menu, 0 `SCRIPT ERROR`. Au tout premier import d'une copie neuve, Godot signale les deux images pas encore converties ; aucun message à l'import suivant.
+- **Limites.** Icône de l'application et image de partage (`docs/icons/cover.webp`) : ancienne plaque, non demandées. Web en 568 × 320 : les écrans véhicule, départ et garage débordent, défaut déjà présent avant. Non vérifiés : iPhone et Android réels, export Godot, fluidité.
+- **Prochaine action.** Aucune.
+
 ## 22 décembre 2026 — Cockpit web · Freeze au premier passage en vue intérieure (iPhone, xHigh)
 
 Claude Code · `claude/vibrant-carson-9gq03c` · base `ddec43a` (`main`) · **web uniquement** · suite de « Cockpit · Montants garnis, arceau noir »
@@ -2183,7 +2224,7 @@ Claude Code · `claude/vibrant-carson-9gq03c` · base `ddec43a` (`main`) · **we
   - shaders compilés : 1 (`x4`, `tr`, `g1`), 2 (`sd`), 0 (`bs`, `mk`, lancés après) → 0 partout ; textures et géométrie envoyées : 0,3 à 2,3 Mo → 0.
   - `ckWin` : 64 → 38 ms en moyenne. Masques, garnitures et position de l'œil identiques sur les 33 véhicules.
 - **Tests.**
-  - Spectateur en vue intérieure, trois voitures de suite : 60 ms de calcul au plus par image.
+  - Spectateur en vue intérieure, trois voitures de suite : 60 ms de calcul au plus par image avant fusion, 110 ms après (famille d'intérieur jamais vue, 2 shaders compilés).
   - Planches de bord injoignables puis de retour : partie jouable, intérieur affiché ensuite.
   - Parties réelles avec dégâts et changements de vue : `rc` (Standard), `tr` (High, Fury), sans erreur. Intérieurs de `rc`, `x4`, `tr`, `g1` : mêmes images, plancher à peine changé.
   - `test_web_vehicle_packages.js` : OK.
@@ -2191,4 +2232,7 @@ Claude Code · `claude/vibrant-carson-9gq03c` · base `ddec43a` (`main`) · **we
   - iPhone réel non testé : durée du freeze avant et après non mesurée sur l'appareil. Multijoueur non testé.
   - Spectateur : une famille d'intérieur jamais vue compile encore un shader en jeu.
   - Godot : même calcul à la première vue cockpit, non modifié.
-- **Prochaine action.** Essai sur iPhone par le propriétaire. La PR 164, encore ouverte, allège l'arène en xHigh.
+- **Fusion de `main` (`44e3ece` : fluidité web, nouveau logo).** Conflit sur une ligne de `loop` dans `docs/index.html` : appel de `ckStep` gardé, `fireLights()` devenu `burnLights()` comme dans la PR 164. Entrées des deux branches gardées dans ce journal.
+  - Refait sur la version fusionnée, xHigh, profil iPhone : `x4`, `tr`, `sd`, `g1`, 7 à 13 ms de calcul au passage en vue, 0 shader, 0 texture.
+  - Partie Fury avec dégâts et changements de vue (`x4`, xHigh), spectateur, lancement direct en vue intérieure (`tr`, `sd`, `g1`), intérieurs de `rc`, `x4`, `tr`, `g1` : sans erreur. `test_web_vehicle_packages.js` et `test_dfv_packages.py` : OK.
+- **Prochaine action.** Essai sur iPhone par le propriétaire.
