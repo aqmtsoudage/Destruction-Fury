@@ -273,7 +273,7 @@ func _apply_time_of_day() -> void:
 	_exposure = expo / 1.08
 	env.tonemap_exposure = _exposure
 	if dome:
-		env_cube = Backdrop.env_cube(true, 256 if hq else 128)
+		env_cube = Backdrop.env_cube(true, 256 if hq else 128, true)
 	for l in _floods:
 		# Variante nocturne de la Casse auto : seuls les deux projecteurs ouest, à l'opposé du hangar.
 		l.visible = (night and not _cn) or dome or (_cn and l.position.x < 0.0)

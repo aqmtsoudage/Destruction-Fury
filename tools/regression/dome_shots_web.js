@@ -2,7 +2,8 @@
 // Scénario fixe : huit voitures (x4 joueur), Classique, jour, temps dégagé, Math.random à graine 4242,
 // images à pas fixe de 1/60 s (horloge virtuelle), 1280 x 720 ; Low en profil téléphone (?mob=1).
 // Vues sans HUD : départ, poursuite après 3 s d'accélération, cockpit, virage à gauche pied au plancher pendant 4 s,
-// rasante (caméra à 0,5 m du sol, en travers de l'ornière de la roue arrière droite du joueur au départ), aérienne ;
+// rasante (caméra à 0,5 m du sol, en travers de l'ornière de la roue arrière droite du joueur au départ), mobilier
+// (bottes et plots, Dôme seulement), aérienne ;
 // puis, si <sim_s> > 0, match d'IA (joueur confié à l'IA) et de nouveau aérienne et rasante (suffixe _fin).
 // Mesure le chargement, le temps réel par image (90 images en ligne droite, 240 en virage), les à-coups, la coupe
 // rutAt en travers de l'ornière de départ et, pendant le match d'IA, les demi-secondes passées à l'arrêt.
@@ -65,6 +66,8 @@ const srv = http.createServer((rq, rs) => {
   if (arn === 3) { const png = await p.evaluate(() => { const D = window.__derby, W = 136 * 12, H = 92 * 12, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), im = x.createImageData(W, H);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const v = Math.round(D.rutAt((i + .5) / 12 - 68, (j + .5) / 12 - 46) * 1000), k = (j * W + i) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = v; im.data[k + 3] = 255; } x.putImageData(im, 0, 0); return c.toDataURL('image/png'); });
     fs.writeFileSync(`${out}/web_${tag}_q${q}_profondeur.png`, Buffer.from(png.split(',')[1], 'base64')); }
+  const pr = await p.evaluate(() => { const P = window.__derby.PROPS; return [P.length, P.filter(o => o.bale).length, P.reduce((a, o) => a + Math.abs(o.p.x), 0), P.reduce((a, o) => a + Math.abs(o.p.z), 0)]; });
+  console.log(`DOME web ${tag} q${q} mobilier ${pr[0]} (dont ${pr[1]} qui éclatent) · somme |x| ${pr[2].toFixed(1)} · somme |z| ${pr[3].toFixed(1)}`);
   const s0 = await p.evaluate(() => { const c = window.__derby.player; return [c.x, c.z, c.wl[3].x]; });
   await p.keyboard.down('ArrowUp');
   await frames(90);
@@ -93,12 +96,12 @@ const srv = http.createServer((rq, rs) => {
   const rp = [s0[0] + fx * 7 + rx * tw, s0[1] + fz * 7 + rz * tw];
   const gy = (x, z) => p.evaluate(([x, z]) => window.__derby.hgt(x, z), [x, z]);
   const cp = [rp[0] + rx * 2.2 - fx * 1.2, rp[1] + rz * 2.2 - fz * 1.2], ct = [rp[0] + fx * .6, rp[1] + fz * .6];
-  const views = { rasante: [cp[0], await gy(cp[0], cp[1]) + .5, cp[1], ct[0], await gy(ct[0], ct[1]), ct[1]], aerien: [0, 86, 58, 0, 0, 4] };
+  const views = { rasante: [cp[0], await gy(cp[0], cp[1]) + .5, cp[1], ct[0], await gy(ct[0], ct[1]), ct[1]], aerien: [0, 86, 58, 0, 0, 4], mobilier: [-37, 2.2, 15, -29, .3, 8.4] };
   // Vue aérienne : le toit du Dôme (tout ce qui commence à plus de 13 m) est masqué le temps de la capture.
   const roof = on => p.evaluate(on => { const sc = window.__derby.sky.parent, bb = new THREE.Box3(); if (on) { for (const o of window.__roof || []) o.visible = true; return; }
     window.__roof = []; sc.traverse(o => { if ((o.isMesh || o.isSprite || o.isPoints) && o.visible && o !== window.__derby.sky) { bb.setFromObject(o); if (o.isInstancedMesh && o.count) { const m4 = new THREE.Matrix4(); o.getMatrixAt(0, m4); bb.applyMatrix4(m4); } if (bb.min.y > 13) { o.visible = false; window.__roof.push(o); } } }); }, on);
   const free = async (v, suf) => { if (v === 'aerien') await roof(false); await p.evaluate(c => { window.__derby.DBG.cam = c; }, views[v]); await frames(3); await shot(v + suf); await p.evaluate(() => { window.__derby.DBG.cam = null; }); if (v === 'aerien') await roof(true); };
-  await free('rasante', ''); await free('aerien', '');
+  await free('rasante', ''); if (arn === 3) await free('mobilier', ''); await free('aerien', '');
   const cut = await p.evaluate(([rp, rx, rz]) => { const o = []; for (let i = 0; i < 25; i++) o.push(window.__derby.rutAt(rp[0] + rx * (i - 12) * .05, rp[1] + rz * (i - 12) * .05).toFixed(3)); return o.join(' '); }, [rp, rx, rz]);
   console.log(`DOME web ${tag} q${q} coupe rutAt (m, -0,6 à +0,6 m) : ${cut}`);
   if (simS > 0) {

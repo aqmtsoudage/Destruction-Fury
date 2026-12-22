@@ -159,6 +159,9 @@ func _ready() -> void:
 	_bale_mat.normal_texture = preload("res://assets/textures/bale_n.jpg")
 	_bale_mat.normal_scale = 1.2
 	_bale_mat.roughness = 0.95
+	if arena.kind == Arena.DOME:
+		# Dôme : bottes sous bâche turquoise, pour se détacher du sable blond (même valeur de gris sinon).
+		_bale_mat.albedo_color = Color("22c7c0")
 	if arena.kind == Arena.CLAIRIERE:
 		_bale_mesh = _damp(bx)
 		_bale_mat.vertex_color_use_as_albedo = true

@@ -114,7 +114,7 @@ func _init(p_arena: Arena) -> void:
 	AR = d.corner_r
 	BANK = d.bank
 	AS = 1.6 if kind == Arena.STADE_XL else 1.0
-	NT = 21 if AS > 1.0 else 13
+	NT = 21 if AS > 1.0 else 14 if kind == Arena.DOME else 13      # Dôme : une rangée de plus
 	TR = 0.95 if kind == Arena.DOME else 0.8
 	H0 = BANK + 1.7
 	if kind == Arena.CITY:

@@ -150,11 +150,12 @@ void fragment() {
 		c *= 1.0 + (vn2(p * 38.0) - 0.5) * 0.2 * f1 + (g2 - 0.5) * 0.07 * f2 + (vn2(p * 2.1 + 4.0) - 0.5) * 0.06;
 		g_pn = vec2(g2 - vn2(p * 9.0 + vec2(0.3, 0.0)), g2 - vn2(p * 9.0 + vec2(0.0, 0.3))) * 0.35 * f2;
 	}
-	// Rides de vent : sable meuble seulement, par plaques, jamais dans une trace.
+	// Rides de vent : sable meuble seulement (carte de boue), jamais dans une trace.
 	float rs = dot(p, WIND) + (vn2(p * 0.23 + 5.0) - 0.5) * 1.6 + (vn2(p * 0.9 + 2.0) - 0.5) * 0.25;
 	float ph = rs * RIP;
-	float rm = smoothstep(0.35, 0.75, loose) * smoothstep(0.3, 0.6, vn2(p * 0.11 + 9.0)) * (1.0 - smoothstep(0.0, 0.006, da)) 
-		* (1.0 - smoothstep(0.2, 0.45, fp * RIP * 0.159)) * flt;
+	// Fondu : empreinte du pixel mesurée en travers des rides (le long du vent), pas le long des crêtes.
+	float fw = max(abs(dot(ddx, WIND)), abs(dot(ddy, WIND)));
+	float rm = smoothstep(0.35, 0.75, loose) * (1.0 - smoothstep(0.0, 0.006, da)) * (1.0 - smoothstep(0.2, 0.45, fw * RIP * 0.159)) * flt;
 	float rsl = cos(ph + 0.6 * sin(ph)) * (1.0 + 0.6 * cos(ph)) * 0.16 * rm;      // pente de la ride (7 mm)
 	c *= 1.0 + 0.05 * rm * sin(ph + 0.6 * sin(ph));
 	// Creux : fond humide plus sombre, parois de sable frais, bourrelet poudreux plus clair, ombre.
