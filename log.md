@@ -1019,3 +1019,25 @@ Claude Code · `claude/amazing-galileo-30lqro` · base `0a13b35` · Web et Godot
 - **Recouvrement sur le plan** (400 px/m, antenne exclue) : profil .9870, face .9862, arrière .9851, dessus .9853 ; écarts moyens de contour 5,9 / 4,8 / 5,2 / 9,1 mm. Lignes intérieures : médiane 3,5 à 5 mm (vitrages, prises d'air, sorties), 5 à 10 mm (optiques).
 - **Tests.** Export 37 920 triangles std (25 470 avant), 96 138 xHigh, `WHEELCLASH 0` dans les deux. `test_dfv_packages.py` : 33 modèles validés par qualité. `test_web_vehicle_packages.js` : quatre profils OK. `web_test.js` (Chromium, rendu logiciel) : chocs avant, arrière et côté en Low et xHigh, sans erreur. Godot 4.7, Compatibility, rendu logiciel, Low : import sans erreur, voiture neuve et choc avant sans erreur de script.
 - **Limites.** Objectif de 3 mm sur les lignes intérieures non atteint. Pneus plus étroits d'environ 2,5 cm que sur le plan. Le bouclier avant peint fait partie de la caisse : seules les grilles se détachent. FPS non mesurés, pas d'essai sur appareil réel ni en rendu Mobile de Godot.
+
+## 22 décembre 2026 — Comète (sp) : caisse, face avant et face arrière refaites sur le plan coté
+
+Claude Code · `claude/bold-maxwell-7af4yn` · base `d9a938f` · web et Godot
+
+- **Avant.** Signalé par le propriétaire : échappement et feux arrière difformes, bosses sur la face avant, profils à contrôler. La caisse par sections (`Hull`) s'écartait du plan : IoU des silhouettes 0,945 (profil), 0,954 (face), 0,939 (dos), 0,962 (dessus). Les feux étaient devenus fixes depuis `80015b6` : ils ne s'allumaient plus et ne se cassaient plus en jeu.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** :
+  - `build` : clé `shell` (caisse propre à un véhicule, déjà fine en xHigh, sans subdivision). Seul `sp` s'en sert ; les autres véhicules suivent le chemin précédent.
+  - `sp_tab`, `sp_f0l`, `sp_f0g`, `sp_warp`, `sp_mesh`, `sp_grave`, `sp_shell` et leurs aides (nouvelles) : peau calculée à partir des courbes du plan et des points relevés sur les photos, plis de ceinture à l'intersection exacte des deux nappes, découpes de vitrages et d'ouvertures gravées dans la caisse.
+  - `sp_x` réécrite : phares et feux auxiliaires, bouche, prises d'air, lame, feux arrière à deux bandes ondulées, creux de plaque, diffuseur, sortie d'échappement centrale, ouïes, joints d'ouvrants. `feu` (interne) réunit chaque bloc lumineux en un objet `hl` ou `tl` : groupes `light` L0 à L3 à l'avant, L4 et L5 à l'arrière.
+  - `hood_sp` retirée (inutilisée).
+- **Paquets `sp`** (`docs/veh/{std,xq}/sp.dfv.gz`, `assets/vehicles/{,xq/}sp.glb`, `vehicles_meta.gd`) réexportés. Standard 32 455 → 44 499 triangles, xHigh 205 651 → 86 882 ; groupes 38 → 46.
+- **[docs/index.html](docs/index.html)** (`SIL.sp`) et **[scripts/ui/silhouettes.gd](scripts/ui/silhouettes.gd)** : silhouette des cartes retracée sur le nouveau modèle, même tracé dans les deux versions.
+- **Équilibre inchangé.** Masse, moteur, transmission, voies, roues et échelle non touchés.
+- **Tests.**
+  - IoU contre le plan : profil 0,990, face 0,984 (0,992 sans les rétroviseurs), dos 0,985 (0,9845), dessus 0,991.
+  - `EXPORT=1 CHECKW=1`, Standard et xHigh : code 0, `WHEELCLASH sp 0`.
+  - `tools/test_dfv_packages.py` : 33 modèles validés par qualité. `tools/test_web_vehicle_packages.js` : 4 scénarios OK.
+  - `vehicles_meta.gd` : seule l'entrée `sp` change sur 33.
+  - Planches Blender sur photos (profil, face, dos, gros plans) et sur le plan (4 vues).
+- **Limites.** Seuil de 0,985 non atteint de face (0,9836) et de dos (0,9845) : les vues de face et de dos du plan ne placent pas les rétroviseurs au même endroit, et les pneus gardent les cotes du jeu. De face, le trait de cote collé au pneu a été écarté en bornant le contour par celui de dos. Plaque avant environ 14 mm trop en avant, bout de lame 14 mm trop en arrière. Creux de poignée absent, ailettes du diffuseur simplifiées, reflet irrégulier au départ de la lame avant, jantes différentes de la photo. Aucune capture en jeu (demande du propriétaire) : allumage, casse et décrochage des feux non vérifiés en web ni en Godot ; Godot non lancé ; FPS non mesurés.
+- **Prochaine action.** Essai du propriétaire, puis PR vers `main` s'il le demande.
