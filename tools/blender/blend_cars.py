@@ -1150,6 +1150,11 @@ def spare_mk(S,m,xr,zs,ws=None,rs=None):
     T=Matrix.Translation((xr+ws/2,0,zs))@Matrix.Rotation(math.pi/2,4,'Z')@Matrix.Translation((0,0,-rs))
     for o in list(bpy.data.objects):
         if o in b4:continue
+        if o.name.startswith('tyre'):                                              # pneu fermé côté jante, faces vers l'extérieur : le jeu ne dessine qu'un côté des faces
+            bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=1e-5)
+            bmesh.ops.bridge_loops(bm,edges=[e for e in bm.edges if e.is_boundary]);bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
+            for f in bm.faces:f.smooth=True
+            bm.to_mesh(o.data);bm.free()
         o.matrix_world=T@o.matrix_world;o.name='spare' if o.name.startswith('tyre') else 'sparec'
 def rim_ml_win():
     """ouverture entre deux branches (axe vertical, repère roue), d'après le plan coté : branches de 22 mm au bord, 30 mm au moyeu, bord extérieur R .258, fond R .108, coins arrondis"""
