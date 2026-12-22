@@ -30,6 +30,8 @@ static func _scaled(src: Dictionary) -> Dictionary:
 const NAMES := {
 	"g1": "La Gouaille",
 	"p9": "Échappée belle",
+	"s5": "La Frondeuse",
+	"e3": "La Bavaroise",
 	"w2": "La Baronne",
 	"rc": "Comette 611",
 	"sp": "Alpage A101",
@@ -100,6 +102,8 @@ const REAL := {
 	"cp": {"name": "Galet", "cat": "car", "desc": "Coupé sportif compact · calandre à cadre unique, becquet rétractable", "shape": "coupe", "mass": 1260.0, "L": 4.178, "W": 1.842, "H": 0.805, "cabH": 0.382, "ride": 0.165, "wr": 0.3145, "ww": 0.245, "rk": 0.804, "wb": 2.468, "cgF": 0.5165, "drive": "fwd", "tq": 470.0, "idle": 900.0, "red": 6800.0, "gears": [3.4, 2.2, 1.6, 1.25, 1.0], "fin": 4.5, "cyl": 4, "irr": 0.16, "grip": 1.1, "mudGrip": 0.85, "armor": 1.2, "steer": 0.8, "cd": 0.31, "hcg": 0.69},
 	"g1": {"name": "La Gouaille", "cat": "car", "desc": "Compacte sportive de 1979 · 3 portes", "shape": "hatch", "mass": 810.0, "L": 3.815, "W": 1.63, "H": 0.742, "cabH": 0.503, "ride": 0.15, "wr": 0.2876, "ww": 0.175, "rk": 0.575, "wb": 2.4, "cgF": 0.521875, "drive": "fwd", "tq": 295.0, "idle": 900.0, "red": 6800.0, "gears": [3.45, 2.12, 1.44, 1.13, 0.91], "fin": 3.94, "cyl": 4, "irr": 0.22, "grip": 1.04, "mudGrip": 0.9, "armor": 1.0, "steer": 0.87, "cd": 0.42, "hcg": 0.64},
 	"p9": {"name": "Échappée belle", "cat": "car", "desc": "Compacte sportive de 1989 · 3 portes", "shape": "hatch", "mass": 880.0, "L": 3.705, "W": 1.589, "H": 0.657, "cabH": 0.537, "ride": 0.155, "wr": 0.29225, "ww": 0.185, "rk": 0.6518391787852865, "wb": 2.42, "cgF": 0.515495867768595, "drive": "fwd", "tq": 305.0, "idle": 900.0, "red": 6800.0, "gears": [3.25, 1.85, 1.28, 0.97, 0.76], "fin": 3.69, "cyl": 4, "irr": 0.22, "grip": 1.04, "mudGrip": 0.9, "armor": 1.0, "steer": 0.88, "cd": 0.34, "hcg": 0.64},
+	"s5": {"name": "La Frondeuse", "cat": "car", "desc": "Compacte à moteur central de 1983 · 3 portes", "shape": "hatch", "mass": 970.0, "L": 3.664, "W": 1.752, "H": 0.695, "cabH": 0.478, "ride": 0.15, "wr": 0.289, "ww": 0.205, "rk": 0.66, "wb": 2.43, "xo": true, "cgF": 0.47489711934156376, "drive": "rwd", "tq": 325.0, "idle": 950.0, "red": 6500.0, "gears": [3.36, 2.06, 1.38, 1.06, 0.87], "fin": 3.87, "cyl": 4, "irr": 0.2, "grip": 1.08, "mudGrip": 0.85, "armor": 1.0, "steer": 0.86, "cd": 0.38, "hcg": 0.64},
+	"e3": {"name": "La Bavaroise", "cat": "car", "desc": "Coupé sportif de 1988 · 2 portes", "shape": "coupe", "mass": 1200.0, "L": 4.345, "W": 1.68, "H": 0.726, "cabH": 0.494, "ride": 0.15, "wr": 0.303, "ww": 0.205, "rk": 0.63, "rim": "e3", "ub": 0.15, "xo": true, "wb": 2.562, "cgF": 0.452576, "drive": "rwd", "tq": 470.0, "idle": 900.0, "red": 7250.0, "gears": [3.72, 2.4, 1.77, 1.26, 1.0], "fin": 3.25, "cyl": 4, "irr": 0.18, "grip": 1.08, "mudGrip": 0.85, "armor": 1.1, "steer": 0.8, "cd": 0.33, "hcg": 0.65},
 	"w2": {"name": "La Baronne", "cat": "car", "desc": "Berline sportive de 1990 · 4 portes, grand aileron", "shape": "sedan", "mass": 1340.0, "L": 4.543, "W": 1.72, "H": 0.711, "cabH": 0.481, "ride": 0.15, "wr": 0.322, "ww": 0.245, "rk": 0.696, "rim": "w2", "ub": 0.15, "wb": 2.665, "cgF": 0.425, "drive": "rwd", "tq": 480.0, "idle": 900.0, "red": 7700.0, "gears": [4.08, 2.52, 1.77, 1.26, 1.0], "fin": 3.27, "cyl": 4, "irr": 0.18, "grip": 1.1, "mudGrip": 0.84, "armor": 1.15, "steer": 0.78, "cd": 0.31, "hcg": 0.64},
 }
 

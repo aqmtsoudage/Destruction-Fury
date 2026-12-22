@@ -512,6 +512,82 @@ Dot · `ui/fonds-chargement` · base `050f853` · Web et Godot.
 - **Contrôles :** `node --check` sur les scripts Web, `git diff --check`. Chromium 131 SwiftShader en Low : ouverture, choix du Parking, entrée en partie jusqu’au compte à rebours, aucune erreur JavaScript. Captures Chromium 960×540 et 390×844, visuels de démarrage, Parking et City décodés et lisibles. Godot 4.8 headless : test ciblé du logo, des huit aperçus, du fond neutre et de la fin du fondu, réussi sans erreur de script.
 - **Reprise :** PR dédiée, sans fusion. Safari/iPhone physique, multijoueur et rendu sur les binaires Mac/Windows non testés ; la modification native apparaîtra dans le prochain export.
 
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · a73fcf6
+guides/s5.md introduit la fiche absente et sépare données constructeur, homologation et estimations. Lecture des branches et références, aucun changement runtime.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · 94a5131
+tools/blender/blend_cars.py ajoute GAME, RK, EXH, SPEC0 et s5_x pour la coque indépendante. guides/s5.md précise la monte et les corrections. Blender 4.3.2, vues grises q/rq et quatre orthos, zébrures, débruitage désactivé sur copie temporaire (OIDN absent). Recouvrement ouvert, aucune inscription Web/Godot.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · a056fed
+Suite coque. tools/blender/blend_cars.py, s5_x, rim_s5, wheel et SPEC0 ajoutent la peinture, les optiques, les groupes déformables et la jante atelier. Supports rattachés aux rétroviseurs. guides/s5.md décrit la conversion. Exports isolés Web/Godot, WHEELCLASH 0 deux fois, 12 pivots et indices contrôlés, 17 792 / 103 576 triangles. Essais de chocs en cours hors dépôt, Classics absent.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · 66ea55d
+Révision des faces demandée après le premier rendu. tools/blender/blend_cars.py, s5_bumper et s5_faces remplacent les blocs par des sections balayées et des optiques inclinées. SPEC0 et s5_x ajustent calandre, capot, moulures et lunette. Contrôle Blender gris des six vues, comparaison aux twinner 001 et 003, pas encore réexporté. Web initial expiré à 30 s, Godot en import.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · 15f8133
+Après 15f8133, demande de logos et portraits texturés. tools/blender/blend_cars.py, s5_badges, s5_faces, s5_materials, s5_studio_glass, s5_x, SPEC0 et EXH. Ajout des inscriptions, vernis, réflecteurs et mode studio, alignement des feux et sortie. guides/s5.md consigne les écarts. Validation DFV/GLB s5 à AO 28, 12 pivots, indices, WHEELCLASH nul sur 23 objets par qualité. Bancs hors dépôt en cours avec fiche provisoire.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · b7c29d7
+Suite b7c29d7. Le quatre-vues 19583 suggère un porte-à-faux avant de 618 mm. tools/blender/blend_cars.py GAME, s5_bumper, s5_x, SPEC0 avancent les deux essieux de 84 mm, raccordent les jupes et déplacent le montant B. guides/s5.md consigne relevés et limites. Nouveaux contrôles indépendants s5 Web/Godot, WHEELCLASH 0 et 12 pivots, 20 784 et 109 880 triangles, IoU ouverte. Essais sur version antérieure à renouveler.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · b6f213e
+
+- Reprise des validations de `s5` sans changement de la géométrie ni des paquets. Portrait avant HD conservé et portrait arrière HD terminé. Planche gris/blanc à cadrage identique, planche des quatre orthos et zébrures, puis ZIP des quatre paquets et des preuves assemblés hors dépôt. `guides/s5.md` consigne les 36 captures à 480 × 300 sur copie temporaire, neuf dans chaque combinaison Web/Godot Low/xHigh. Les six chocs Godot xHigh manquants ont été repris séparément. La catégorie, le raccordement des roues en jeu et le réglage dynamique restent à intégrer quand Classics sera disponible.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · ded1ced
+
+- Fin des mesures Godot et Web sur logiciel, témoin `ht` et véhicule `s5`. Huit voitures endommagées en Low, une en xHigh après interruption des premiers essais xHigh trop lents. Les quatre séries de comparaison terminent avec le code zéro. Protocole, cadences et limites consignés dans `guides/s5.md`. Planche et ZIP finalisés hors dépôt. Aucun changement de code ni de paquet à ce jalon. PR brouillon, aucun raccordement à la catégorie sur main.
+
+## 19 décembre 2026 · La Bavaroise e3 · Codex
+Branche feat/classics-bmw-m3-e30, départ a73fcf6. Véhicule absent. guides/e3.md et REPRISE.md consignent les sources et la mesure du profil. Identifiant vérifié sur les branches distantes. Aucun changement Web ou Godot.
+
+## 19 décembre 2026 · La Bavaroise e3 · Codex
+Branche feat/classics-bmw-m3-e30, départ 4c729f4. Suite au calage. tools/blender/blend_cars.py ajoute GAME/RK/EXH, SPEC0 et e3_x au générateur Web/Godot, sans inscription au catalogue. Preuves et réserves dans REPRISE.md. Dénoyautage OpenImageDenoise indisponible, contrôles Cycles sans débruitage.
+
+## 19 décembre 2026 · La Bavaroise e3 · Codex
+Branche feat/classics-bmw-m3-e30, départ 5dc2766. Suite à la coque grise, tools/blender/blend_cars.py affine e3_x et SPEC0, ajoute rim_e3 via wheel pour les roues studio et rattache les pieds aux rétros. Paquets Web/Godot indépendants produits en répertoire temporaire, sans modification des index partagés. Voir guides/e3.md et REPRISE.md pour les mesures. Le premier essai GLTFDocument direct en _init a planté (signal 11). Import éditeur isolé puis instanciation PackedScene réussis pour les deux GLB. Pas de test en jeu.
+
+## 19 décembre 2026 · La Bavaroise e3 · Codex
+Branche feat/classics-bmw-m3-e30, départ 744de82. Suite à 744de82. REPRISE.md consigne les SHA, contrôles et limites de livraison. Quatre orthos à 800 px/m, comparaison à deux photos BMW M, courbes partielles non certifiées. Chargement isolé Web Chromium 156 et Godot 4.7.2 différé réussi pour les deux qualités. JPG relu et unzip -tq réussi, iPhone physique non testé. Aucun autre modèle ni catalogue modifié.
+
+## 20 décembre 2026 · La Bavaroise e3 · Reprise des faces
+
+Branche feat/classics-bmw-m3-e30 depuis 13aa36d, PR brouillon #122. Les deux photos de série dans l’axe fournies par le propriétaire ont servi à revoir le nez, les retours des boucliers, la lecture de la calandre et des quatre phares, les optiques arrière et la traverse du coffre. tools/blender/blend_cars.py remplace les anciennes formes assemblées de e3 par des sections cintrées et une lame profilée. Cotes principales et matériel roulant repris du jalon précédent. guides/e3.md recense les volumes et la distinction studio/export.
+
+Exports isolés Standard 28 052 triangles, xHigh 136 240. WHEELCLASH e3 0 pour les deux, y compris au contrôle complémentaire des 159 objets. Les deux DFV gzip passent le chargeur Chromium 156 (50 groupes et ×1,38 une seule fois). Indices, pivots, quatre feux par face et sept ensembles détachables vérifiés par comparaison DFV/GLB. Le raccordement au catalogue et les tests en jeu restent en attente du socle Classics.
+
+## 20 décembre 2026 · La Bavaroise e3 · Joncs de pare-chocs
+
+Depuis 0cb9e46 sur feat/classics-bmw-m3-e30. e3_bumper utilise le même retour pour la peinture et le jonc noir. La bande est décalée de quelques millimètres pour éviter qu’elle affleure sous la peau peinte en vue axiale. Exports std/xq régénérés, 28 052 et 136 240 triangles, WHEELCLASH 0 et contrôle étendu à 159 objets réussi. Les pivots et la conversion ×1,38 passent le contrôle, Chromium charge les 50 groupes et Godot 4.7.2 instancie les 50 maillages de chaque qualité en isolation. Pas de test en jeu.
+
+## 20 décembre 2026 · La Bavaroise e3 · Finition de la calandre
+
+Depuis e0ce0e8 sur feat/classics-bmw-m3-e30. e3_faces raccourcit les ailettes de la calandre pour les garder sous le cadre lorsque ses bords se resserrent. Standard 27 932 triangles, xHigh 136 000. WHEELCLASH 0 sur la coque et les 159 pièces visibles dans les deux qualités. Indices et pivots vérifiés, DFV chargé sous Chromium 156 et GLB sous Godot 4.7.2 pour les deux qualités. Exports isolés hors catalogue.
+
+## 20 décembre 2026 · La Bavaroise e3 · Portraits avant et arrière
+
+Source 3708af9. Planche v2 JPG et deux portraits, géométries avant/après à cadrage constant, paires gris/matières et ZIP des contrôles remis dans le chat. Cycles CPU, 36 échantillons face et 44 dos, ciel Poly Haven CC0. Planche relue à 390 px, ZIP contrôlé par unzip -tq. Les preuves et poids des paquets isolés sont dans REPRISE.md et guides/e3.md. Matériaux de studio réservés aux portraits. Aucune mesure millimétrique ni essai en jeu réalisé à ce jalon.
+
+## 20 décembre 2026 · La Bavaroise e3 · Recouvrement et placement des baies
+
+Depuis 54d44ce, PR brouillon #122. Les quatre masques GetOutlines 6773 ont été relevés et verrouillés avant correction. tools/blender/blend_cars.py recale les profils du capot et du pavillon, les baies, les montants, les optiques, la calandre, les boucliers et la traverse. Le profil de section s’élargit vers le pied des deux baies avec une fonction propre à e3. La peau du nez est dégagée sous les pièces rapportées et les ouvertures de pare-chocs suivent la surface. Les valeurs par défaut de Hull sont conservées.
+
+IoU face 90,42 → 92,75 %, dos 91,92 → 93,72 %, profil 93,88 → 97,30 %, dessus 97,15 → 98,13 %. Mesures à 800 px/m. Médiane des écarts moyens par courbe 26,9 → 16,8 mm sur douze relevés indicatifs. Le plan est trop peu défini pour certifier les millimètres et les deux masques axiaux ne permettent pas d’atteindre simultanément 97 %. Standard 27 920 triangles, xHigh 141 480, WHEELCLASH 0 et contrôle étendu à 159 objets. Les deux DFV et GLB passent les vérifications d’indices et de pivots à l’échelle ×1,38 ainsi que les chargements isolés Chromium 156 et Godot 4.7.2. Aucun test de conduite, de chocs ni de FPS à ce jalon.
+
+## 20 décembre 2026 · La Bavaroise e3 · Preuves du recouvrement
+
+Depuis 73a2235. REPRISE.md consigne le SHA source et les empreintes des trois fichiers remis. Planche relue à 390 px, deux portraits vérifiés, archive contrôlée avec unzip -tq. Les rapports contiennent les douze courbes, les quatre centres d’optique, les masques avant/après et les paquets indépendants.
+
+## 20 décembre 2026 · La Bavaroise e3 · Quatre montants de pare-brise et de lunette
+
+Depuis 081dc17, PR #122. Les bords des deux baies présentaient des pincements dans les raccords de montant. Dans tools/blender/blend_cars.py, Hull.half utilise désormais pour e3 les demi-largeurs définies par e3_bay_edge pour placer le bord du verre et le cadre sur la même section. e3_bay_seals remplace les bandes transversales par un joint conforme sur chaque baie. Les deux côtés descendent du même profil. Les joints de porte et de custode sont conservés.
+
+IoU face 92,75 %, dos 93,72 %, profil 97,31 %, dessus 98,13 % sur les mêmes masques. Absence d’inversion vérifiée sur 301 sections par baie et par qualité. Comparaison numérique des 27 groupes d’optiques et de pièces détachables avec le jalon précédent, triangles et pivots identiques. Standard 28 148 triangles et xHigh 142 332, WHEELCLASH 0 à chaque qualité, contrôle complémentaire de 155 objets. Exports isolés et chargement vérifié sous Chromium 156 et Godot 4.7.2. Les essais en jeu attendent le socle Classics.
+
+## 20 décembre 2026 · La Bavaroise e3 · Gros plans des montants
+
+Source 396dfee. Planche JPEG de 1 440 × 1 610 relue et ZIP contrôlé avec unzip -tq. Les gros plans comparent la géométrie à caméra et lumière constantes. Le pare-brise de face passe de 8,9 à 6,6 mm d’écart moyen indicatif au tracé. Le bord du verre du montant C en profil reste à environ 21 mm selon ce plan peu défini. Les fichiers, les SHA et les limites sont consignés dans REPRISE.md.
+
 ## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · 6aceb2e
 
 guides/w2.md ouvre le dossier absent de main. Fiche 5505 Mercedes contrôlée contre 5515 et galerie Supercar Nostalgia. Aucun export ni essai moteur à ce stade.
@@ -2573,9 +2649,79 @@ Claude Code · `claude/charming-rubin-53hq4w` · base `d4ca113` + `main` (`1adcb
 - **Limites.** GPU réel, iPhone, High et xHigh non testés.
 - **Prochaine action.** `mu` dans Godot : pièce du compartiment moteur à 10,5 cm après un choc avant.
 
+## 22 décembre 2026 — La Frondeuse (s5) · Renault 5 Turbo 2 à la place de la Supercinq, intégrée aux deux jeux (Web et Godot)
+
+Claude Code · `feat/classics-supercinq-gt-turbo` · base `d1a1e19` (main), haut précédent de la branche `b05a796` · Web et Godot · [PR 120](https://github.com/aqmtsoudage/Destruction-Fury/pull/120)
+
+- **Demande du propriétaire.** Rendre `s5` jouable comme `g1` et `p9`, avec Blender 5.3 et la méthode de contrôle de `rv` et `rc` ; puis remplacer la Supercinq GT Turbo par la Renault 5 Turbo 2.
+- **Avant.** `s5` était une Supercinq présente seulement dans `blend_cars.py`, sans paquet ni fiche de jeu.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : bloc `T2-BLOCK-BEGIN` / `T2-BLOCK-END`, `SPEC0['s5']`, `GAME['s5']`, `RK`, `EXH`. Le code de la Supercinq est retiré (il reste dans `b05a796`).
+- **Données générées** : `docs/veh/{std,xq}/s5.dfv.gz` et leurs `index.json`, `assets/vehicles/s5.glb`, `assets/vehicles/xq/s5.glb`, bloc `s5` de `vehicles_meta.gd`, `docs/tex/rim_s5.jpg`, `docs/fiches/s5*.webp`, `assets/ui/fiches/s5*.res`.
+- **[docs/index.html](docs/index.html)** : `TYPES`, `VNAME`, `CATS`, `SIL`, `ENGP`, `FLUSH`.
+- **Godot** : `vehicle_types.gd` (`NAMES`, `REAL`), `shop.gd` (`STATS`, `CATS`), `sound.gd`, `silhouettes.gd`, `car_damage.gd` (`FLUSH`). **[tools/dfv_package.py](tools/dfv_package.py)** : `s5` dans la liste.
+- **Documents** : `guides/s5.md` réécrit (sources, cotes estimées, mesures), 34 véhicules dans `AGENTS.md` et `README.md`, `references-vehicules.md` signale que le cas Supercinq est l'ancienne `s5`.
+- **Fusion de `main` (`1adcb19`).** Conflits dans `docs/index.html` et `car_damage.gd` (`FLUSH` : listes de `main` et `s5` gardées), `car_cockpit.gd` (version de `main` reprise telle quelle, elle mesure aussi le verre déformable) et ce journal. `s5` réexporté avec le script fusionné : mêmes triangles, mêmes métadonnées, seul l'ordre des sommets du casque du pilote change ; paquets déjà testés conservés.
+- **Mesures.** Standard 23 320 triangles, xHigh 99 946, `WHEELCLASH` 0 dans les deux. Recouvrement du plan 0,977 / 0,964 / 0,955 / 0,980 (profil, face, arrière, dessus), **sous la cible de 0,985** ; causes dans `guides/s5.md`.
+- **Tests sur l'état fusionné** (rendu logiciel, Stade).
+  - Web, Chromium : menu, carte Classics, fiche, garage et achat d'un équipement par les boutons, partie Fury et vue cockpit en Low, partie Nawak et vue cockpit en Standard ; chocs `avant`, `arriere`, `cote`, `tonneau`, `roue` en Low et xHigh. Seul `std/s5.dfv.gz` demandé en Low et Standard, 0 erreur de page.
+  - Godot 4.7.2, Compatibility : import sans erreur ; menu, fiche, garage et fenêtre d'achat ; parties Nawak en Low, Fury en Standard et en xHigh avec vue cockpit, `scene_file_path` = `s5.glb` (Low, Standard) et `xq/s5.glb` ; chocs `avant`, `arriere`, `cote`, `gros` en xHigh. `cockpit_fit.gd` complet (34 modèles, High et xHigh) OK, `fury_kits.gd` `s5` en High et xHigh OK, `cockpit_match.gd` `s5` Nawak xHigh OK.
+  - `test_dfv_packages.py` 34 + 34. `test_web_vehicle_packages.js` 4 cas OK.
+- **Tests avant la fusion, non refaits** : web, partie Nawak en Low et Fury en xHigh (seul `xq/s5.dfv.gz` demandé) ; Godot, six chocs en Low.
+- **Conduite, témoins `g1` et `p9`.** Vitesse après 2,7 s pied au plancher : web Fury Low, `s5` 75 km/h, `g1` 62, `p9` 58 (témoins mesurés avant la fusion) ; Godot Nawak Low, `s5` 77, `g1` 61, `p9` 58. `g1` et `p9` rejoués sans erreur (Godot après la fusion ; web, `g1` après, `p9` avant pour la conduite et après pour le choc de côté).
+- **Limites.** iPhone, Mac, Godot Mobile et fluidité non mesurés ; qualité High non jouée en partie ; son non écouté ; multijoueur non testé. Godot affiche la jante commune, la jante d'origine n'est visible que sur le web.
+- **Suite.** Voir l'entrée suivante.
+
+## 22 décembre 2026 — La Frondeuse (s5) · Faux logos, puis fusion (Web et Godot)
+
+Claude Code · `feat/classics-supercinq-gt-turbo` · base `40a8e1e` (fusion de main `cb38d05`) · Web et Godot · suite de l'entrée précédente, [PR 120](https://github.com/aqmtsoudage/Destruction-Fury/pull/120)
+
+- **Demande du propriétaire.** Mettre de faux logos, puis PR et fusion.
+- **Avant.** Turbo 2 sans aucun logo ; sur le web, l'autocollant entre porte et roue arrière couvrait les ouïes.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `t2_logos` (nouvelle, appelée par `t2_x`) : emblème inventé au lance-pierre dans une bague sur la calandre, rattaché à la pièce `grille` ; lettrages « FRONDEUSE » et « TURBO » sur le hayon, « TURBO » sur les ailes arrière, posés sur la courbure de la tôle avec `fake_text`. Aucune marque réelle.
+- **[docs/index.html](docs/index.html)** : `NOSPF.s5=2`, plus d'autocollant entre la porte et la roue arrière. Sans objet sous Godot.
+- **Régénérés** : paquets `s5` std et xHigh, deux .glb, bloc `s5` de `vehicles_meta.gd`, fiches du menu. Triangles 23 320 → 24 810 en Standard, 99 946 → 102 276 en xHigh ; groupes 47 → 51 ; `WHEELCLASH` 0 dans les deux.
+- **Fusion de `main` (`cb38d05` : Skatepark, Balèze, Dépanneuse).** Conflits dans `FLUSH` (`rm` et `s5` gardés, web et Godot) et ce journal.
+- **Tests sur l'état final** (rendu logiciel, Stade).
+  - Web : menu, fiche, garage, achat et partie Nawak en Low, 0 erreur de page ; chocs `avant`, `arriere`, `cote`, `petit` en Low et xHigh : ouïes dégagées, aucune lettre en l'air.
+  - Godot 4.7.2 : import sans erreur ; chocs `avant`, `arriere`, `petit` en Low et xHigh, l'emblème part avec la calandre ; partie Nawak en Low ; `cockpit_fit.gd` sur `s5`, `g1`, `p9` et `fury_kits.gd` sur `s5` en High et xHigh OK.
+  - `test_dfv_packages.py` 34 + 34. `test_web_vehicle_packages.js` 4 cas OK.
+- **Limites.** Celles de l'entrée précédente. En Low, le lettrage du hayon n'est plus lisible à distance de jeu.
+- **Prochaine action.** Fusion de la PR 120 dans `main`, demandée par le propriétaire.
+
+## 22 décembre 2026 — La Bavaroise (e3) : modèle refait sous Blender 5.3 et raccordement Web et Godot
+
+Claude Code · `feat/classics-bmw-m3-e30` · départ `5e439b0`, `main` fusionnée jusqu'à `1adcb19` · PR 122 · demande du propriétaire : rendre e3 jouable sur les deux clients, avec Blender 5.3 et la méthode de contrôle de `rv` et `rc`
+
+- **Avant.** Quatre paquets isolés hors dépôt, aucun raccordement, aucun essai en partie. Géométrie à sections (28 148 et 142 332 triangles) à 15 mm de médiane des points photo.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), e3.** Modèle refait en surface continue : `E3Skin` (caisse, plis des ailes et du capot), `E3Bump` (boucliers), `E3_C` (contours relevés), `e3_x` (vitrages, calandre, optiques, joncs, aileron, rétroviseurs, échappement double), `hullfix_e3`, branche e3 de `SPEC0`. Remplace `e3_faces`, `e3_bumper`, `e3_bay_edge`, `e3_bay_seals`. Badges remplacés par un anneau vide.
+- **Même fichier, fonctions communes.** `ht_fold` : coupe des triangles le long des plis déclarés, puis nettoyage. `ht_body` l'appelle, et passe `use_self` au booléen, seulement si le véhicule a `folds`. `wheel` : style `e3`. Les anciennes retouches de `Hull` propres à e3 sont retirées, ces fonctions redeviennent celles de `main`.
+- **Paquets e3** régénérés sous Blender 5.3.1 : `docs/veh/{std,xq}/e3.dfv.gz`, `assets/vehicles/e3.glb`, `assets/vehicles/xq/e3.glb`, bloc e3 de `vehicles_meta.gd`, les deux `index.json`, `DEFAULT_IDS` de [tools/dfv_package.py](tools/dfv_package.py). Standard 52 441 triangles, xHigh 155 981, 54 groupes, WHEELCLASH 0. Les valeurs de la demande (28 148, 142 332, 50 groupes) sont celles de l'ancien modèle.
+- **Web, [docs/index.html](docs/index.html).** `TYPES.e3`, `VNAME`, `CATS`, `SIL`, `ENGP`, `ENGL`, `FLUSH`.
+- **Godot.** `REAL` et `NAMES` de [vehicle_types.gd](scripts/data/vehicle_types.gd), statistiques et `CATS` de [shop.gd](scripts/data/shop.gd), [silhouettes.gd](scripts/ui/silhouettes.gd), `ENGP` de [sound.gd](scripts/core/sound.gd), `FLUSH` de [car_damage.gd](scripts/vehicle/car_damage.gd). La jante passe par `rim_own`, déjà présent dans `main`.
+- **Données de conduite.** Masse, rapports, pont, rupteur et Cx réels. Couple 470, soit 240 N·m × 1,96, entre `p9` et `g1`. Adhérence 1,08 comme `ht`. Aucun autre véhicule modifié.
+- **Jante et fiche.** Nouveau [tools/blender/jante.py](tools/blender/jante.py), qui rend la jante modelée en `rim_e3.jpg` (Web et Godot). Fiche et vignette : `docs/fiches/e3{,_v}.webp`, `assets/ui/fiches/e3{,_v}.res`.
+- **Contrôle de forme.** 55 points triangulés sur quatre photos : médiane 15 → 3 mm, 90 % des points sous 35 → 10 mm, mêmes valeurs en xHigh. Silhouettes recalées sur le plan public : profils 95,0 → 95,4 %, face 95,9 → 96,6 %, dos 92,8 → 95,4 %. Superposition sur deux photos et zébré relus. Détails dans [guides/e3.md](guides/e3.md).
+- **Web, Chromium, OpenGL logiciel, Stade.** Parcours réel du menu jusqu'au départ en Low, Standard (Nawak) et xHigh (Fury) : DFV demandé conforme à la qualité, 54 groupes, longueur 5,9961 m, cockpit affiché, jante chargée hors Fury, 0 erreur de page. Fiche, garage et montage d'un aileron ; achat débité (300 points) avec `ADMIN` à faux dans une copie servie pour l'essai, le dépôt ayant `ADMIN=true`. Kits Classique et Fury vus de l'extérieur. 11 chocs (six de référence, pièces, rétroviseur, roue, arrachement, phare) en Low et xHigh.
+- **Godot 4.7.2, OpenGL logiciel.** Import et essais sans `SCRIPT ERROR`. Menu, fiche, garage, boutique affichée, départ réel à huit voitures. `e3.glb` chargé en Low, Standard et `xq/e3.glb` en xHigh. `cockpit_fit` (e3, g1, p9, wg), `cockpit_match` (Standard Nawak, xHigh Fury), `fury_kits` 2 et 3, `fury_match` OK. Mêmes 11 chocs en Low et xHigh.
+- **Conduite, même exercice.** 0 à 60 km/h en 1,97 s (Web) et 2,00 s (Godot), virage à fond 145 et 147 °/s. L'arrière glisse, comme `rc` et `sp`.
+- **Non-régression.** Export de `ht` et `pk` avec cet outil et avec celui de `main` : mêmes triangles un à un (l'ordre des sommets varie d'un export à l'autre, avec le même code aussi). Paquets, GLB, textures et fiches des autres véhicules identiques à `main`. `g1`, `p9`, `wg` vus et conduits sur le Web ou Godot. `tools/test_dfv_packages.py` 34 + 34, `tools/test_web_vehicle_packages.js` 4 cas OK.
+- **Fusion de `main`.** Conflits sur `FLUSH` (Web et Godot) et la jante Godot : version de `main` gardée, `e3` ajouté.
+- **Seconde fusion de `main` (`d2f3082`, Skatepark).** Conflit sur ce journal seulement, entrées des deux côtés gardées. Repassés sur le résultat : départ et conduite Web en Low Nawak et xHigh Classique, 0 erreur de page ; import Godot, conduite en Standard Classique et xHigh Fury, `cockpit_match` au Skatepark ; paquets 34 + 34 et 4 cas Web OK. Chocs non rejoués à cette étape, le code des dégâts n'y change pas.
+- **Troisième fusion de `main` (`3e48fd2`, Balèze).** Conflits : `FLUSH` (Web et Godot, `rm` et `e3` gardés), le booléen de `ht_body` (option `libre` de `main` gardée avec `use_self`), ce journal. Réexport : e3 identique dans les deux qualités, `rm` Standard identique triangle par triangle au paquet de `main`. Départ et conduite en Standard sur les deux clients, import Godot, paquets 34 + 34 et 4 cas Web OK.
+- **Quatrième fusion de `main` (`cb38d05`, bords nets des ouvrants).** Conflits : `FLUSH` (Web et Godot, `e3` ajouté à côté de `HOODF` et `HOOD_FRONT`) et ce journal. Le code des dégâts ayant changé, les chocs ont été rejoués.
+  - **Défaut trouvé et corrigé.** En Low, capot parti, la bande de tôle au bord avant du capot restait seule en l'air (800 cm², chocs avant, coin, gros et arrachement, Web). Même cause que sur `rm`. `HOODF` dans [docs/index.html](docs/index.html) et `HOOD_FRONT` dans [car_damage.gd](scripts/vehicle/car_damage.gd) : `e3` à 2,92 m. Seul `e3` change.
+  - **Lames de calandre.** Isolées les unes des autres, celles du haut suivaient le capot et pendaient dessous (une avant ce réglage, quatre de chaque côté après). `e3_patte`, nouvelle dans [blend_cars.py](tools/blender/blend_cars.py), relie chaque lame au fond de calandre par un triangle caché : la calandre reste d'un seul tenant. Quatre paquets régénérés : Standard 52 459 triangles, xHigh 155 999, 54 groupes, WHEELCLASH 0 (52 441 et 155 981 avant). Bloc e3 de `vehicles_meta.gd` inchangé. Points photo et silhouettes non remesurés, la surface extérieure est la même.
+  - **Contrôle « rien dans le vide », Web** (composantes visibles à plus de 3 cm du reste), modèle final : 10 chocs en Low, avant et coin en xHigh, 0 morceau. Tonneau en Low et les chocs avant, coin, gros et arrachement en Standard faits avant l'ajout des pattes : seule l'antenne de toit reste écartée après le tonneau, comme sur `ht`, comportement commun non touché. Non mesuré dans Godot.
+  - **Chocs avec captures.** Web : 11 en Low et 11 en xHigh avant ces deux corrections, 0 erreur de page. Godot, modèle final : 11 en Low, 0 `SCRIPT ERROR` ; xHigh, voir la cinquième fusion.
+  - Paquets 34 + 34, 4 cas Web, import Godot et conduite Web en Standard OK.
+- **Cinquième fusion de `main` (`d941d7a`, La Frondeuse `s5`).** Les deux voitures s'ajoutent aux mêmes listes et tables : les deux sont gardées, `s5` avant `e3`, 35 véhicules. Vérifié sur le résultat : réexport de `e3` et `s5` en Standard identique triangle par triangle à leurs paquets, paquets 35 + 35, 4 cas Web, import Godot sans erreur, conduite de `e3` et `s5` sur les deux clients.
+  - Chocs Godot de `e3` avec le modèle final, juste avant cette fusion qui ne change aucun code de dégâts : 11 en Low et 11 en xHigh, 0 `SCRIPT ERROR`, captures regardées.
+- **Limites.** Plan public peu précis et sans vue de dessus, recouvrement au millimètre non certifié ; écart maximal aux photos 26 mm, à l'aile arrière. Achat non rejoué dans Godot. FPS, mémoire, iPhone réel, rendu Godot Mobile, multijoueur et rendu dans les arènes autres que le Stade non vérifiés.
+- **Prochaine action.** Fusion de la PR 122 dans `main`, demandée par le propriétaire.
+
 ## 22 décembre 2026 — La Baronne (w2) : modèle refait sous Blender 5.3 et raccordement Web et Godot
 
-Claude Code · `feat/classics-mercedes-190e-evo2` · départ `1a3a5de`, `main` fusionnée jusqu'à `cb38d05` · PR 126 · web et Godot · demandes du propriétaire : finir l'intégration, puis « Utilise BLENDER 5.3 et corrige les défauts de forme extérieur et intérieur » et « N'oublies pas le faux logo à la fin »
+Claude Code · `feat/classics-mercedes-190e-evo2` · départ `1a3a5de`, `main` fusionnée jusqu'à `43f17ae` · PR 126 · web et Godot · demandes du propriétaire : finir l'intégration, puis « Utilise BLENDER 5.3 et corrige les défauts de forme extérieur et intérieur » et « N'oublies pas le faux logo à la fin »
 
 - **Avant.** Quatre paquets isolés hors dépôt, aucun raccordement. Carrosserie à sections (23 646 et 133 974 triangles) : vitrage plat, ailes et boucliers rapportés, habitacle commun à toutes les voitures.
 - **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), w2 (entre `W2-BEGIN` et `W2-END`).** Caisse refaite en maillage propre (`w2_stations`, `w2_cote`, `w2_vitre`, `w2_dessus`, `w2_avant`, `w2_arriere`, `w2_body`), élargisseurs soudés à la caisse (`w2_flares`), optiques posées sur le contour (`w2_coque`), boucliers (`w2_fascia`), calandre, aileron et lèvre de toit (`w2_calandre`, `w2_aileron`, `w2_levre_toit`), habitacle propre (`w2_habitacle`). Emblème inventé, une couronne dans une bague, et lettrages « BARONNE » et « 16S » (`w2_ecusson`, `w2_logos`).
@@ -2585,4 +2731,22 @@ Claude Code · `feat/classics-mercedes-190e-evo2` · départ `1a3a5de`, `main` f
 - **Godot.** [vehicle_types.gd](scripts/data/vehicle_types.gd), [shop.gd](scripts/data/shop.gd), [silhouettes.gd](scripts/ui/silhouettes.gd), [sound.gd](scripts/core/sound.gd), `FLUSH` de [car_damage.gd](scripts/vehicle/car_damage.gd).
 - **Jante et fiche.** `rim_w2.jpg` (Web et Godot) par [tools/blender/jante.py](tools/blender/jante.py), fiche et vignette `docs/fiches/w2{,_v}.webp`.
 - **Recouvrement du plan à 400 px/m.** Profil 0,958, face 0,931, dos 0,908, dessus 0,981. L'objectif de 0,985 n'est pas atteint.
-- **Tests de cette étape.** Paquets 34 + 34, 4 cas Web, import Godot sans erreur ; six chocs Web en Low et xHigh, six chocs Godot en Low, captures regardées, 0 erreur.
+- **Aileron et malle : défaut trouvé et corrigé.** Au deuxième choc arrière, l'aileron se détachait avant la malle (seuil 22 contre 62 sur le Web et 90 dans Godot, et règle des accroches déformées) ; en xHigh, il n'était rattaché à rien dans les deux moteurs.
+  - `blend_cars.py`, `export` : clé de fiche facultative `partprop`, qui règle une pièce pour un seul véhicule. w2 donne `th` 999 à `spoiler`. Les autres paquets ne changent pas.
+  - `docs/index.html` : `supCalc` (pièce `th` > 900 rattachée à la malle), `chApply` (jamais lâchée seule, suit encore la malle après son départ), `anTilt` (nouvelle : pivote avec ses deux pieds et la pente de la tôle), `panelRoll` (malle raidie : elle saute au lieu de se plier).
+  - `car_damage.gd` : mêmes règles dans `_sup_build`, `_an_rip`, `_push`, `_an_tilt` (nouvelle) et `_panel_roll`.
+  - Aucune autre voiture n'a de pièce au-dessus de 900 : leur comportement ne change pas.
+- **Calandre.** Tôle derrière les lames peinte en noir (`w2_body`) : la couleur de caisse se voyait au travers. Paquets, fiche et vignette refaits.
+- **Documentation.** [guides/w2.md](guides/w2.md) réécrit ; 36 véhicules dans [AGENTS.md](AGENTS.md) et [README.md](README.md).
+- **Tests, tous en rendu logiciel.**
+  - Paquets : `test_dfv_packages.py` 36 + 36, `test_web_vehicle_packages.js` 4 cas. Import Godot sans erreur.
+  - Aileron, malle arrachée puis position de l'aileron : 0 séparation sur les derniers tirages. Web Low 10 chocs et 6 collisions, Web xHigh 2 chocs (test arrêté au délai) et 4 collisions, Godot Low 5 chocs et 5 collisions, Godot xHigh 4 chocs (arrêté au délai) et 3 collisions.
+  - Six chocs dans les deux moteurs en Low et en xHigh, 24 captures regardées.
+  - Parcours réel (menu, Classics, sélection, fiche, partie à 8, conduite) : Web Low Fury, Low Nawak, Standard Nawak, xHigh Fury ; Godot Low Nawak et Low Fury, avec achat et montage. Garage et achat Web vérifiés à part, y compris après rechargement.
+  - Conduite : Fury 0 à 60 en 2,0 s, Nawak 1,8 s, écart de moins de 0,1 s entre les moteurs.
+  - Godot : `cockpit_fit` (w2 et cinq autres Classics), `cockpit_match`, `fury_kits`, `crush_box`, `wheel_damage`.
+  - Générateur : `w2`, `e3` et `s5` identiques à leurs paquets au triangle près. `g1` et `pk` diffèrent de leurs paquets avec le générateur de `main` aussi : effet de la version de Blender. Paquets non touchés.
+  - Autres Classics (g1, s5, p9, e3, wg) : chocs avant et arrière en Low dans les deux moteurs, sans erreur.
+- **Avertissement ObjectDB à la fermeture de Godot.** Quatre instances : deux `AudioStreamWAV` et leurs deux lectures, créées par l'autoload `Sound`. Il apparaît sans aucun véhicule chargé, donc sans rapport avec w2. Non corrigé ici.
+- **Limites.** Non testés : iPhone, Safari, carte graphique réelle, images par seconde, rendu Mobile de Godot, multijoueur, autres arènes que le Stade. Aileron rigide sur une tôle froissée : jusqu'à 10 à 25 cm d'écart à une accroche après un gros choc. `tq`, boîte, `cd` et `grip` sont des valeurs de jeu, sans source.
+- **Suite.** Validation de la PR 126 par le propriétaire.

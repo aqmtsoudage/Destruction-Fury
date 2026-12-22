@@ -34,10 +34,10 @@ const MAX_DENTS := 24
 const MAX_PNL := 12
 ## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
 ## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
-const FLUSH := ["rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "w2"]
+const FLUSH := ["rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "w2"]
 ## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
 ## en l'air (web : HOODF).
-const HOOD_FRONT := {"rm": 3.1}
+const HOOD_FRONT := {"rm": 3.1, "e3": 2.92}
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
 const L_LOOSE := 24.0
@@ -1310,11 +1310,49 @@ func _an_at(e: Dictionary) -> Vector3:
 	return s / an.size()
 
 
+## Pièce tenue par ses deux pieds (th 999, aileron de w2) : elle pivote avec eux et suit la pente de la tôle. Oriente nd et
+## renvoie le recul de son pivot ; les autres pièces gardent leur orientation (_an_at).
+func _an_tilt(p: Dictionary, nd: Node3D) -> Vector3:
+	if float(p["th"]) <= 900.0 or not p.has("an"):
+		return _an_at(p)
+	var an: PackedVector3Array = p["an"]
+	var d := PackedVector3Array()
+	var at: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var dp: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var n := [0, 0]
+	for a in an:
+		var k := 0 if a.x < 0.0 else 1
+		d.append(disp_at(a))
+		at[k] += a
+		dp[k] += d[-1]
+		n[k] += 1
+	if n[0] == 0 or n[1] == 0:
+		return _an_at(p)
+	for k in 2:
+		at[k] /= float(n[k])
+		dp[k] /= float(n[k])
+	var sy := 0.0
+	var sz := 0.0
+	for i in an.size():
+		var k := 0 if an[i].x < 0.0 else 1
+		var z := an[i].z - at[k].z
+		sy += z * (d[i].y - dp[k].y)
+		sz += z * (z + d[i].z - dp[k].z)
+	var pitch := clampf(-atan2(sy, sz), -0.5, 0.5) if sz > 0.002 else 0.0
+	var v := at[1] + dp[1] - at[0] - dp[0]
+	var b := Basis(Vector3.UP, atan2(-v.z, v.x)) * Basis(Vector3.BACK, atan2(v.y, Vector2(v.x, v.z).length())) * Basis(Vector3.RIGHT, pitch)
+	nd.basis = b
+	var e := (at[0] + at[1]) * 0.5
+	var p0: Vector3 = p["p0"]
+	return e + (dp[0] + dp[1]) * 0.5 + b * (p0 - e) - p0
+
+
 ## Petite pièce dont la tôle se déforme de plus de 10 cm entre ses points d'accroche, ou pièce rigide (pare-chocs compris)
 ## dont une accroche part de plus de 8 cm en travers des autres (gros choc de côté ; 3 cm pour une calandre large, dont
 ## le bout bouge davantage) : elle lâche.
 func _an_rip(p: Dictionary) -> bool:
-	if not p.has("an") or p["key"] == "kit":
+	# th 999 (partprop de blend_cars.py) : pièce tenue par son support, elle ne le quitte jamais (aileron de w2 sur sa malle).
+	if not p.has("an") or p["key"] == "kit" or float(p["th"]) > 900.0:
 		return false
 	var an: PackedVector3Array = p["an"]
 	var mx := 0.06 if String(p["key"]).begins_with("mir") else 0.1      # un rétroviseur casse plus tôt
@@ -1378,22 +1416,22 @@ func _push() -> void:
 		car.corners.dirty()
 	# Pièces, phares et accessoires suivent la tôle.
 	for p in _parts:
-		if p["done"] or not p.has("p0"):
-			continue
+		if not p.has("p0") or (p["done"] and not (float(p["th"]) > 900.0 and p.get("hosted", false) and is_instance_valid(p["m"]))):
+			continue                                    # aileron de w2 : il suit encore les creux de sa malle quand elle est partie
 		if p.get("hosted", false):
 			if not p.has("lo") and _an_rip(p):
 				_drop_part(p)
 				continue
 			var hn: Node3D = p.get("hinge", p["m"])
 			if p.has("hb") and is_instance_valid(hn) and not hn.has_meta("fp"):
-				hn.position = (p["hb"] as Vector3) + _an_at(p) - (p["hd"] as Vector3)
+				hn.position = (p["hb"] as Vector3) + _an_tilt(p, hn) - (p["hd"] as Vector3)
 			continue
 		if (not p.has("lo") or p["lo"]["k"] == "bump") and _an_rip(p):
 			_drop_part(p)
 			continue
 		var nd: Node3D = p.get("hinge", p["m"])
 		if is_instance_valid(nd):
-			p["da"] = _an_at(p)
+			p["da"] = _an_tilt(p, nd)
 			nd.position = (p["h0"] if p.has("hinge") else p["p0"]) + (p["da"] as Vector3) + (p["dp"] if p.has("dp") else Vector3.ZERO)
 	for l in _lights:
 		if l["bar"]:
@@ -2171,6 +2209,11 @@ func _sup_build(root: Node, body_mi: MeshInstance3D, defs: Dictionary, items: Ar
 		rmt[q["key"]] = [mts, own, s, ws]
 		(S["a"] as Dictionary)[q["key"]] = _sup_anc(D, R, o, ws, own, false)
 		var L := _sup_pick(c, pnl, n, 0.25) if _sup_rigid(q) else 0
+		if float(q["th"]) > 900.0:
+			# Vissée sur la malle (th 999, aileron de w2), quel que soit le nombre de sommets qui la touchent.
+			for i in np:
+				if tg[i]["lo"]["k"] == "trunk":
+					L = i + 1
 		if L == 0 and _sup_rigid(q) and not _sup_any(s):
 			# Posée près d'une aile sans rien toucher (antenne) : elle part avec l'aile.
 			for i in np:
@@ -3620,7 +3663,10 @@ func _panel_roll(p: Dictionary, sev: float) -> void:
 		return
 	if randf() > clampf((sev - 8.0) / 32.0, 0.3, 0.95):
 		return
-	_panel_event(p, "pop" if (randf() < 0.5 or float(p["len"]) < 0.4) else "fold")   # une trappe verticale ne se plie pas
+	var stiff := false                                  # malle raidie par son aileron (w2)
+	for q in _parts:
+		stiff = stiff or (q.get("sup") == p["m"] and float(q["th"]) > 900.0)
+	_panel_event(p, "pop" if (randf() < 0.5 or float(p["len"]) < 0.4 or stiff) else "fold")   # une trappe verticale ne se plie pas
 
 
 ## mode "pop" : le panneau saute en grand sur sa charnière, rebondit, vibre, puis est arraché par le vent ;
