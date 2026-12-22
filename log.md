@@ -1686,3 +1686,34 @@ Claude Code · `claude/optimistic-newton-yzyqfl` · base `139d16f`
 - **Après fusion de `main` (`ddf6aa1`, `mk` refait et nouveaux dégâts).** `mv` réexporté, mêmes triangles, tests de paquets OK, 4 vues en Standard revues. `web_test.js` sur `mv` en Low, 8 chocs (avant, arrière, côté, coin, tonneau, gros, pièces arrachées, roue) : pièces qui se détachent normalement, aucune erreur de page.
 - **Limites.** **Non vérifié** dans Godot (absent). Chocs vus en Low web seulement.
 - **Prochaine action.** Regarder `mv` sur une machine avec Godot, dégâts compris.
+
+## 22 décembre 2026 — Rocheuse (jp) · Faces avant et arrière refaites sur photos, vitres et tôles contrôlées en jeu
+
+Claude Code · `claude/determined-knuth-sstbhf` · base `1c313e8` (main) · web et Godot, `jp` seul · suite de la PR #40 (première version JL) et de « Fusée (rc) · Contrôle en jeu » (réglage `FLUSH`)
+
+- **Demande du propriétaire.** Reprendre l'arrière (échappement, deux feux difformes) et l'avant (formes, emplacements, bosses), contrôler les profils et le recouvrement, mettre les faux logos, puis vérifier que carrosserie et vitres n'ont pas les défauts d'affichage du Cayenne.
+- **Avant.** Caisse issue du tube commun lissé : nez bombé, fentes déchirées en bas, feux et pare-chocs en boîtes, échappement mal placé. Panneaux du jeu posés 12 mm au-dessus de la caisse. Après un choc arrière, tôle au travers de la lunette et arceau intérieur éjecté à travers la caisse.
+- **`tools/blender/blend_cars.py`**
+  - `JpSkin`, `jp_body`, `jp_nlis` (nouveaux) : caisse en sections, grandes faces planes, arêtes franches, normales exportées pondérées par la surface.
+  - `jp_x` réécrit, avec `jp_flare`, `jp_bar`, `jp_tube`, `jp_emblem` : sept fentes, phares ronds, élargisseurs avec feux de jour, pare-chocs, feux à cadre pincé et feu de recul, silencieux transversal et sortie oblique à droite, charnières, poignées, marchepieds, housse de roue de secours.
+  - `jp_creux` (nouvelle, à l'export) : tôle ouverte sous les vitres latérales et la lunette, reculée de 3 cm derrière le pare-brise ; `jp_nlis` calcule les normales sur les positions d'origine. Essai écarté : reculer la tôle de 3 puis 6 cm partout ; après un fort choc latéral en Low et High, la vitre s'enfonçait plus que la tôle, qui la perçait encore.
+  - Arceau renommé `arceau` : solidaire de la caisse au lieu de pièce arrachable.
+  - `side_glass(keepv)`, `fake_text(off)` : options nouvelles, valeurs par défaut identiques à avant.
+  - Fiche `jp` : voie 1,598 m (cote FCA, 1,636 avant), pare-brise, joints, vitres et sortie d'échappement aux cotes relevées.
+- **`docs/index.html`** — `jp` ajouté à `FLUSH`, `OWNTAIL` (pas d'échappement générique) et `NOSPF` (pas d'autocollant sur l'ouïe d'aile). **`scripts/vehicle/car_damage.gd`** (`FLUSH`) et **`scripts/vehicle/car_extras.gd`** (`OWN_TAIL`) : mêmes réglages.
+- **Paquets, `.glb` et bloc `jp` de `vehicles_meta.gd`** régénérés, les 32 autres véhicules identiques à `main`. Triangles : 21 468 → 35 565 en Standard, 113 660 → 80 497 en xHigh. Groupes 51 → 67.
+- **Emblème inventé** (trois aiguilles de roche dans une bague) et lettrage ROCHEUSE : housse, capot, flancs. Aucune marque réelle.
+- **Méthode.** Trois caméras reconstituées (profil, face, dos), cotes lues dessus. La photo de face est un 4 portes de la même phase. Aucun plan coté du JL trouvé : pas de recouvrement sur plan. Silhouette comparée à la photo détourée automatiquement (GrabCut) : profil .964, dos .954, bruit de détourage compris ; pas de chiffre de face.
+- **Tests.**
+  - Web, Chromium, rendu logiciel, Stade, version finale : neuf et chocs `arriere`, `cote`, `avant` en Standard ; neuf, `arriere`, `cote` en xHigh ; neuf et `cote` en Low et High. 0 erreur de page, plus de tôle dans les vitres.
+  - Godot 4.7.1, Compatibility, rendu logiciel, version finale : neuf, `arriere`, `cote`, `avant` en Standard et xHigh. 0 erreur de script.
+  - `cockpit_fit.gd` limité à `jp` : OK en High et xHigh. Le script complet s'arrête sur un autre véhicule, après `ct` (assertion ligne 24), cause non cherchée.
+  - `WHEELCLASH` 0. `test_dfv_packages.py` 33 + 33. `test_web_vehicle_packages.js` 4 cas OK.
+- **Fluidité.** `web_test.js fps=1` ramené à 40 images, Standard, 8 Rocheuses très abîmées, rendu logiciel : 1,19 et 1,10 image/s avant, 0,94 et 1,00 après (mesuré juste avant l'ouverture sous les vitres) ; 0,87 pour `x4` sur le même banc. Baisse d'environ 15 %, due au passage de 21 000 à 35 000 triangles, dans la fourchette des autres 4x4 (`x4` 34 114, `rd` 47 675, `ml` 52 570).
+- **Écarts restants.** Pare-chocs arrière, feux et élargisseurs environ 1 cm trop larges selon la caméra de dos ; jantes de 2018-2023, les photos montrent celles de 2024. Hauteur 1,862 m pour 1,868 m officiels.
+- **Limites.** Appareil réel et Godot Mobile non testés, Godot Low et High non vus. La voie réduite de 3,8 cm déplace aussi les roues dans la physique.
+- **Fusion de `main` (`7e5eeb3`, `mk` et `mv` refaits, vitres qui éclatent, châssis qui plie).** Conflits dans `docs/index.html` et `car_damage.gd` (`FLUSH` : `mk`, `mv` et `jp` gardés) et ce journal. `jp` réexporté avec le script fusionné, mêmes triangles, seul `jp` diffère de `main`. Tests refaits sur l'état fusionné, rendu logiciel :
+  - web : neuf, `arriere`, `cote` en Low, Standard et xHigh, `avant` en Standard ; vitres éclatées et liserés propres, 0 erreur de page ;
+  - Godot : import sans erreur ; neuf, `arriere`, `cote`, `avant` en Standard et xHigh, 0 erreur de script ; `vide` en Standard : 0 morceau ; `cockpit_fit.gd` limité à `jp` OK ;
+  - `test_dfv_packages.py` 33 + 33, `test_web_vehicle_packages.js` 4 cas OK. Fluidité non remesurée après la fusion.
+- **Prochaine action.** Fusion dans `main` demandée par le propriétaire.
