@@ -3171,3 +3171,51 @@ Claude Code · `feat/classics-mercedes-190e-evo2` · départ `cdf3304` (suite de
   - Refait sur l'état fusionné : syntaxe du script Web, paquets 39 + 39, 4 cas de chargement Web, import Godot sans erreur ; `lots_web.js` sur w2 en Standard, 9 états sans écart ; aileron, 4 malles arrachées, 0 séparé, 1,2 cm au plus ; chocs avant et arrière de w2 et ec en Low dans les deux moteurs ; `cockpit_fit`, `cockpit_match`, `fury_kits` ; parcours réel en Fury Low dans les deux moteurs, 0 à 60 km/h en 1,96 s (Web) et 1,97 s (Godot).
 - **Limites.** Non testés : iPhone, Safari, carte graphique réelle, images par seconde, rendu Mobile de Godot, multijoueur, arènes autres que le Stade. Face et dos sous 0,985. `cd` sans source.
 - **Suite.** Fusion de la PR 126 dans `main`, demandée par le propriétaire.
+
+## 22 décembre 2026 — Pionnier (dt) · Caisse, faces avant et arrière refaites sur plan coté, faux logos, contrôle en jeu des tôles et vitres
+
+Claude Code · `claude/busy-shannon-ps3vud` · base [5f80591](https://github.com/aqmtsoudage/Destruction-Fury/commit/5f80591) · suite de la PR 52 (`dt`), même méthode que l'entrée « Rapace (x3) » · Web et Godot
+
+- **Demande du propriétaire.** Reprendre la face arrière (les deux feux difformes) et la face avant (formes, emplacements, bosses), contrôler les profils et l'IoU, ajouter de faux logos, puis vérifier en jeu que tôles et vitres n'ont pas le défaut du Cayenne.
+- **Avant.** Caisse lofée par stations et pièces posées dessus : bosses, feux déformés, aucun emblème, portière avant sans vitre (tôle pleine, ouverte par une exception dans l'habitacle). En jeu, panneaux redécoupés 12 mm au-dessus de la caisse, comme sur le Cayenne.
+- **Sources.** Plan constructeur Dacia (P1310) https://www.dacia.co.uk/hybrid-and-electric-range/duster-suv/dimensions-and-modularity.html, d'où viennent aussi les cotes : L 4 343, l 1 813, H 1 656 avec barres, empattement 2 657, porte-à-faux 857 et 828, voies 1 574 et 1 547 mm. Photos Wikimedia Commons pour les détails : Corvettec6r (CC BY 4.0), © M 93 (CC BY-SA 3.0 de), Mihnea Lazăr (CC BY-SA 4.0), Trop86 (CC0). Ni plan ni photo dans le dépôt.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** :
+  - `EV_DT`, `DtSkin` (dérivée d'`EvSkin`), `dt_flanc`, `dt_face`, `dt_dos`, `dt_capot` : la caisse est une seule surface lisse, réglée sur les quatre vues du plan. Élargisseurs, bas de caisse, becquet, logement de plaque et bossage du capot sont du relief continu.
+  - `DT_C`, `DT_ARC`, `DT_AR`, `DT_CAD`, `hullfix_dt` : phares, calandre, cadre gris, prises d'air, feux, vitres (portière avant comprise), montants et bas noirs découpés dans la tôle le long de leur contour.
+  - `dt_x` réécrit, `dt_barre` nouvelle : phares et feux en Y, calandre à barrettes, nid d'abeille, antibrouillards, plaques, barres de toit, rétroviseurs, poignées, joints d'ouvrants. `hood_dt` et l'ancien `dt_x` retirés.
+  - `dt_embleme` : faux logo inventé (une datcha entre deux paires de barrettes) sur la calandre ; lettrages « DATCHA » au hayon, « DUSTEUR » au hayon et sur les panneaux d'aile. Aucune marque réelle.
+  - Fonctions communes : `ht_sens` (nouvelle, active si `sens` est vrai) oriente les facettes vers l'extérieur ; `ht_body` accepte `axe` (plis qui traversent l'axe sans pointe) ; `tg_nid` accepte ses dimensions en paramètres et tire deux rangées de plus. Aucun autre véhicule réexporté.
+- **[docs/index.html](docs/index.html)** : `dt` ajouté à `FLUSH` (panneaux au ras de la caisse) et à `NOSPF` (pas d'autocollant sur le panneau d'aile) ; `CKPANE` retirée, la portière a maintenant sa vitre. **[car_damage.gd](scripts/vehicle/car_damage.gd)** : `dt` ajouté à `FLUSH`. **[car_cockpit.gd](scripts/vehicle/car_cockpit.gd)** : `PANE` retirée. Cotes du jeu, masse, moteur, transmission, points de vie et facteur 1,38 inchangés.
+- **Poids** (.glb, avant → après) :
+
+  | | Standard | xHigh |
+  |---|---|---|
+  | Triangles | 31 350 → 49 344 | 224 314 → 108 816 |
+  | Objets | 63 → 53 | 63 → 53 |
+  | Matières | 21 → 22 | 21 → 22 |
+  | .glb | 1,36 → 2,05 Mo | 7,39 → 3,83 Mo |
+  | Paquet web | 259 → 491 Ko | 1 422 → 1 023 Ko |
+
+  `WHEELCLASH` 0 dans les deux qualités. Seul le bloc `dt` de `vehicles_meta.gd` change.
+- **IoU des silhouettes** (paquets du jeu vus par les caméras retrouvées du plan ; antenne, barres et rétroviseurs exclus de face et de dos) :
+
+  | | profil | face | arrière | dessus |
+  |---|---|---|---|---|
+  | avant | .8955 | .8933 | .8680 | .9774 |
+  | après, Standard | .9921 | .9857 | .9917 | .9933 |
+  | après, xHigh | .9922 | .9856 | .9916 | .9933 |
+
+- **Défauts trouvés en jeu et corrigés.** Une grande partie du hayon n'était pas dessinée : facettes tournées vers l'intérieur, invisibles au rendu Blender qui montre les deux faces (`ht_sens`). Pointes sombres en étoile autour des poignées : l'occlusion par sommet s'étalait sur la portière, une couronne de tôle l'arrête. Éclats de peinture sous la ligne du pare-chocs arrière en xHigh.
+- **Contrôle en jeu, web** (Chromium, OpenGL logiciel, Stade, sur `4b31d8c`) : en Standard, avant, arrière, deux flancs, vitres des deux côtés, phare, feu et coin arrière ; en xHigh, avant, arrière, vitres, phare et coin arrière. Bas des vitres nets, phares et feux entiers, joints continus, logos lisibles, 0 erreur de page. Chocs avant, latéral et arrière en Standard : pas de tôle devant les vitres ; vitres blanchies après un choc, comme sur `x3`.
+- **Contrôle en jeu, Godot** (4.7, Compatibility, OpenGL logiciel, copie de travail aux textures de décor réduites, sur `4b31d8c`) : mêmes vues en Standard, avant, arrière, vitres et feu en xHigh, chocs avant, latéral et arrière en Standard. Sans défaut ni erreur de script.
+- **Vues non refaites après la dernière retouche** (couronne des poignées, sans effet ailleurs) : flancs, chocs, avant et arrière en xHigh, fiches du menu.
+- **Autres tests.** `lots_web.js ids=dt` : 9 états, 0 écart. `cockpit_fit.gd` : aucune tôle devant les vitres, deux qualités. `fury_kits.gd` : 0 échec, deux qualités. `test_dfv_packages.py` 39 + 39 validés, `test_web_vehicle_packages.js` 4 cas OK. Export refait avec le générateur de `5f80591` : géométrie identique (0,00 mm dans les deux qualités).
+- **Fiches du menu** refaites : `docs/fiches/dt{,_v}.webp` et `assets/ui/fiches/dt{,_v}.res` ; planche regardée, menu non ouvert.
+- **Guides.** [references-vehicules.md](tools/blender/prompts/references-vehicules.md) : ligne du Duster ajoutée. [vehicules.md](guides/agents/vehicules.md) : `dt` retiré des dépassements en xHigh.
+- **Limites.**
+  - Le plan montre la voiture chargée : hauteur avec barres 1,62 m au lieu de 1,656 m, caisse plus basse que sur les photos d'environ 2 cm à l'avant et 8 cm à l'arrière. Proportions du plan retenues, hauteur du jeu inchangée.
+  - La face reste la vue la moins proche du plan (.986).
+  - Icône de silhouette du menu et voitures du décor de parking : ancien dessin, non refaits.
+  - Dans Godot, `dt` garde la jante commune : déjà le cas avant.
+  - Chocs en xHigh, qualité Low, FPS, mémoire, appareil réel et rendu Godot Mobile non vérifiés.
+- **Prochaine action.** Aucune prévue.
