@@ -2858,3 +2858,17 @@ Claude Code · `feat/classics-escort-rs-cosworth` · base `ee6fcba` + `main` (`c
   - Chocs avant, arrière, côté et gros, Low : web `ec s5 e3`, Godot `ec e3`, 20 captures regardées, 0 erreur.
 - **Troisième fusion de `main` (`fc7dfab`, Paquebot `sd`, Chamois `ji`).** Trois fichiers en conflit : `docs/index.html` (`FLUSH`, `KITSP`), `car_damage.gd` (`FLUSH`), `log.md`. Entrées des deux côtés gardées. Contrôles repassés avec l'entrée suivante.
 - **Prochaine action.** Validation de la PR 127 par le propriétaire.
+
+## 22 décembre 2026 — La Tornade (ec) · Caisse et pièces recalées sur plan coté
+
+Claude Code · `feat/classics-escort-rs-cosworth` · base `3d507f6` · web et Godot · suite de l'entrée « La Tornade (ec) · Raccordement complet »
+
+- **Demande du propriétaire.** « Fais le vérification et les corrections », puis « surtout les recouvrement extérieur et pièce intérieur » ; pull request et fusion si tout est bon.
+- **Avant.** Recouvrements jamais mesurés, faute de plan. Sur le plan retrouvé, l'ancien modèle donne un IoU de 0,9191 de profil, 0,9512 de face, 0,9507 de dos et 0,9788 de dessus, sous le seuil de 0,985.
+- **Source.** Aperçu public du dessin 7506 de the-blueprints.com, « Ford Escort RS Cosworth 1992-1996 » (quatre vues), recalé sur 807 + 2 552 + 852 = 4 211 mm, 1 738 mm et 1 405 mm. Aperçu tramé, environ 5,7 mm par pixel : une lecture vaut ±2 à 3 mm. Fichier payant non acheté, filigrane laissé, ni plan ni photo dans le dépôt. Formes contrôlées sur six photos Wikimedia Commons.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), bloc `ec` seul.** Caisse refaite en surface continue (`EcSkin`, `ec_geo`, moteur `HtSkin` et `HtKit` de La Puce) ; vitrages, optiques, calandre, prises d'air, lame, ouïes de capot, feux, plaque, échappement, baguettes, rétroviseurs, aileron à deux plans avec support central, essuie-glaces, antenne et joints posés aux coordonnées du plan (`ec_x`). `EXH` : fumée à la sortie réelle, à gauche. Empattement, voies, roues, jante et réglages de conduite inchangés. Aucun autre véhicule touché.
+- **Silhouettes des quatre vues.** IoU 0,9894 de profil, 0,9925 de face, 0,9886 de dos, 0,9921 de dessus.
+- **Pièces intérieures.** 85 courbes mesurées : écart moyen 2,05 mm, 97,2 % des points sous 10 mm, 66 courbes à 3 mm ou moins, 84 à 6 mm ou moins. Plus gros écarts : arête du hayon sous l'aileron bas 8,9 mm, fin de la découpe d'échappement 6,0 mm.
+- **Exceptions.** La vue de dessus du plan ne dessine pas l'aileron haut, qui cache la lunette sur le modèle : lunette non mesurable de dessus, sa largeur suit la vue arrière et les photos (environ 6 cm de plus en bas que la vue de dessus). Antenne hors des silhouettes. Cinq lignes cachées ou ambiguës non mesurées.
+- **Paquets.** Standard 40 173 triangles, xHigh 104 990 (avant 24 046 et 128 998), 52 groupes, WHEELCLASH 0/0 en contrôle étendu. Silhouette de la carte et métadonnées refaites.
+- **Contrôles en jeu.** Non faits à ce commit : ils portent sur l'état fusionné avec `main`, voir la suite de cette entrée.
