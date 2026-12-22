@@ -1194,6 +1194,88 @@ Claude Code · `claude/youthful-thompson-u0s9e9` · base `5da70d5`, fusion de `m
 - **Constaté hors périmètre.** `cockpit_fit.gd` complet s'arrête sur `p9` (aucun pare-brise trouvé), dont les fichiers sont identiques à ceux de `main` : non corrigé.
 - **Prochaine action.** Contrôle en jeu par le propriétaire.
 
+## 21 décembre 2026 — Dragon (gt) · Face arrière refaite : feux ronds, sorties d'échappement, coin arrière
+
+Claude Code · `claude/dragon-gt-1797854774` · base [eeacba6](https://github.com/aqmtsoudage/Destruction-Fury/commit/eeacba6) · Web et Godot · suite de l'entrée « Dragon (gt) · Arêtes vives de caisse… » ci-dessus · pas de fusion sans accord
+
+- **Avant.** Feux arrière plaqués sur la caisse (`gt_cfillb`) : le feu extérieur suivait l'angle et s'étirait vers l'aile ; sorties d'échappement ovalisées et trop basses ; coin arrière trop rond (|y| ≈ 0,74) ; cuvette de plaque marquée par un simple pli ; sommets du diffuseur projetés à travers la voiture jusqu'au bouclier avant. Demande du propriétaire : reprendre la face arrière, échappements et feux.
+- **Source.** Photo de presse de dos (hors dépôt), caméra reconstituée. **La photo l'emporte ici sur le plan pour les sorties d'échappement** ; les feux restent aux centres et diamètres du plan.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** (parties propres à `gt`, aucun autre véhicule modifié) :
+  - Coque : `gt_angle` (nouvelle, clé `hullfix`) déplace le coin arrière à |y| ≈ 0,83 par sections et passe le bas du coin en noir sous le joint du plan ; `gt_poupe` (nouvelle) retire les éclats repliés, régularise la maille arrière en Standard et lisse la surface (8 mm au plus).
+  - `gt_trou`, `gt_cuvette` (nouvelles) : ouvertures à parois réelles ; la cuvette de plaque est un creux de 4 cm en haut. Le pli #18 correspondant quitte `gt_creases` ; le crochet du pli #3 est raccourci.
+  - `gt_tour`, `gt_feux` (nouvelles) : quatre feux en disques plans inclinés dans des puits ronds couleur caisse, anneau et cœur séparés (matières `tail`, `tlring`, `tlref`), à la place des glaces plaquées.
+  - `gt_echap` (nouvelle) : quatre sorties rondes Ø 121 mm (|y| 0,558 / 0,689 ; z 0,345 / 0,352) dans deux niches oblongues, panneau en retrait et filet ; `EXH` de `gt` recalé.
+  - Diffuseur (`GTBAS`, `YP(zdm)`) : plus aucun sommet projeté à l'avant ; filet argent de 2,3 cm au centre et 1 cm sur les montants ; quatre lames sombres. Réflecteurs rouges latéraux (`rfl`) à la place de la fausse trappe ; trappe à carburant ronde sur le flanc droit (position estimée sur photo) ; aileron sur un seul support central et troisième feu stop de 39 cm (`stopgt`). `partmap` : niches et panneau suivent `bumpR`, troisième feu suit `spoiler`.
+- **Corrigé en cours de route.** Feux et une partie des tubes invisibles dans le jeu (faces à l'envers, que Blender affiche et que le jeu masque) : sens des faces corrigé, contrôlé pièce par pièce puis dans le moteur du jeu.
+- **Paquets.** Les deux `gt.dfv.gz`, les deux `gt.glb` et l'entrée `gt` de `vehicles_meta.gd` régénérés, aucun retouché à la main ; `index.json` inchangés.
+- **IoU (plan recalé).** Standard : profil 0,9882 · face 0,9856 · arrière **0,9839** · dessus 0,9907 (avant 0,9875 / 0,9856 / 0,9839 / 0,9905). xHigh : 0,9870 · **0,9847** · **0,9829** · 0,9903 (avant 0,9861 / 0,9847 / 0,9829 / 0,9900). Plan brut : Standard 0,9854 / 0,9804 / 0,9791 / 0,9892, xHigh 0,9824 / 0,9787 / 0,9771 / 0,9887.
+- **Courbes (médiane / moyenne / part sous 10 mm).** Standard : vitrage 1,25 / 1,72 / 99,2 % ; joints 0,00 / 2,03 / 95,7 % ; poignée 1,25 / 1,04 / 100 % ; calandre et optiques 0,00 / 0,60 / 100 % ; arrière 1,25 / 2,73 / 92,8 % ; rétroviseurs 1,25 / 2,74 / 91,3 % ; aileron 0,00 / 1,48 / 95,3 % ; évent de capot 1,25 / 0,89 / 100 % ; aile avant 0,00 / 0,61 / 100 %. xHigh : vitrage 1,25 / 1,53 / 99,2 % ; **joints 0,00 / 3,20 / 93,6 %** ; arrière 1,25 / 2,86 / 92,3 % ; aile avant 0,00 / 0,49 / 100 %. Plis : moyenne 0,11 mm (100 % sous 10 mm) en Standard, 0,19 mm (99,9 %) en xHigh.
+- **Seuils manqués, non masqués.** IoU arrière 0,9839 / 0,9829 et face xHigh 0,9847 : causes inchangées (plan contradictoire sur le bas de caisse, plafond conjoint 0,9849). Joints xHigh 3,20 mm de moyenne : joint avant de porte (#46) 6,92 mm, caché sous le cadre de vitre, et joint capot / aile (#52). Arrière : moyenne passée de 0,98 à 2,73 mm, écart voulu, les sorties suivent la photo (moyennes 11,8 à 21,3 mm contre le plan).
+- **Triangles.** Standard 61 908 (avant 49 931 ; premier jet 73 428), **xHigh 207 197** (avant 196 391 ; premier jet 168 024, dépassé de 23,3 %) : maille arrière régulière, puits de feux et tubes ronds. 41 groupes (avant 37).
+- **Tests.** `WHEELCLASH gt 0` en Standard et xHigh. `python3 tools/test_dfv_packages.py` : 33 paquets Standard et 33 xHigh validés. `node tools/test_web_vehicle_packages.js` : 4 cas OK. Chromium sur `docs/` : `gt` chargé et dessiné avec le moteur et les matières du jeu (vues de dos et trois-quarts), feux et sorties visibles, aucune erreur de page ni requête en échec. Empreintes : seuls les fichiers `gt` et l'entrée `gt` de `vehicles_meta.gd` changent.
+- **Limites.** Godot non lancé (pas de binaire). Effet des triangles ajoutés sur la fluidité non mesuré. Position de la trappe à carburant estimée sur photo. Étriers non modélisés (hors demande).
+
+## 21 décembre 2026 — Dragon (gt) · Face avant, haut de caisse et profil refaits
+
+Claude Code · `claude/dragon-gt-1797854774` · base [a4620be](https://github.com/aqmtsoudage/Destruction-Fury/commit/a4620be) · Web et Godot · suite de l'entrée « Dragon (gt) · Face arrière refaite… » ci-dessus · pas de fusion sans accord
+
+- **Avant.** Face avant plaquée sur la coque lofée : optiques étirées par-dessus le capot, calandre sans profondeur, épaules rentrées de 5 à 6 cm sous la ceinture, capot levé de 4 cm près des ailes, passages de roue trop larges (R modèle au-dessus du trait #16). Demande du propriétaire : même travail que l'arrière sur la face avant, et contrôle du profil.
+- **Source.** Plan coté, plus deux photos de presse (face et profil, hors dépôt) avec caméras reconstituées. L'intérieur des optiques suit la photo ; leur contour, le plan.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** (parties propres à `gt`, aucun autre véhicule modifié) :
+  - `gt_nezd`, `gt_face` (nouvelles) : tôle neuve du nez posée sur les traits du plan, ouvertures réelles pour la bouche, les entrées d'air et les optiques ; parois de passage de roue conservées.
+  - `gt_bouche`, `gt_entrees`, `gt_optiques`, `gt_levre` (nouvelles) : barre en V argent, traverse, grilles en nid d'abeilles (`netgt`), quatre LED par entrée d'air, trois projecteurs, feu de jour et clignotant dans l'optique creusée, lèvre de bouclier.
+  - `gt_hautd`, `gt_haut` (nouvelles) : pavillon, montants, épaules, ailes et capot remplacés par une tôle régulière calée sur les traits de profil et de dessus ; tour de vitrage noir ; ouïes de capot (#46) découpées dans la tôle ; raccord lissé avec la coque.
+  - `gt_ailes` (nouvelle) : plis d'élargissement d'aile #11, #12 et #13. `gt_vitre`, `gt_jupe` (nouvelles) : glaces latérales sur nappe lisse, bas de caisse au trait #132. `gt_creases` : lignes désormais portées par les tôles neuves retirées.
+  - `gt_coque`, `gt_nez` (nouvelles, clé `hullfix`) : nez de la coque lofée préparé avant la pose de la tôle neuve.
+  - `body_creases` (fonction commune) : vue `face` ajoutée, employée par `gt` seulement ; les vues existantes sont inchangées.
+  - Fiche `gt` : `archx`, `archp` recalés sur #16 (rayons 0,427 et 0,424 m), largeur de portes, planche de bord et `partmap` de la barre en V (`grille`).
+- **Corrigé en cours de route.** (1) Barre en V et traverse invisibles dans le jeu : faces à l'envers, que Blender affiche et que le jeu masque. (2) Joints de capot et ouïes cachés dans le jeu par le panneau de capot détachable, copie de la peinture 12 mm plus haut : joints relevés à 10,5 mm, ouïes découpées. (3) Trou visible devant la roue avant. (4) Triangles couchés de l'ancienne coque restés dans le capot en Standard : creux de 7 à 14 mm supprimés.
+- **Paquets.** Les deux `gt.dfv.gz`, les deux `gt.glb` et l'entrée `gt` de `vehicles_meta.gd` régénérés, aucun retouché à la main ; `index.json` inchangés.
+- **IoU (plan recalé).** Standard : profil 0,9909 · face 0,9853 · arrière **0,9837** · dessus 0,9943 (avant 0,9882 / 0,9856 / 0,9839 / 0,9907). xHigh : 0,9912 · 0,9854 · **0,9839** · 0,9943 (avant 0,9870 / 0,9847 / 0,9829 / 0,9903). Plan brut : Standard 0,9887 / 0,9817 / 0,9802 / 0,9931, xHigh 0,9890 / 0,9817 / 0,9801 / 0,9929.
+- **Courbes (médiane / moyenne / part sous 10 mm).** Standard : vitrage 1,25 / 1,33 / 99,6 % ; joints 0,00 / 0,95 / 99,1 % ; poignée 1,25 / 0,94 / 100 % ; **calandre, optiques et pare-chocs avant 1,25 / 3,96 / 84,0 %** ; arrière 1,25 / 2,73 / 92,8 % ; rétroviseurs 1,25 / 2,74 / 91,3 % ; aileron 0,00 / 1,48 / 95,3 % ; évent de capot 1,25 / 0,89 / 100 % ; aile avant 0,00 / 0,71 / 100 %. xHigh : vitrage 1,25 / 1,22 / 99,4 % ; joints 0,00 / 0,96 / 99,0 % ; poignée 1,25 / 0,85 / 100 % ; **calandre 1,25 / 3,89 / 84,0 %** ; arrière 1,25 / 2,86 / 92,3 % ; rétroviseurs, aileron et évent identiques ; aile avant 0,00 / 0,65 / 100 %. 59 courbes sur 65 (91 %) sous 10 mm. Plis : moyenne 0,21 mm en Standard, 0,20 mm en xHigh, 100 % sous 10 mm (7 plis, 3 035 points).
+- **Seuils manqués, non masqués.** IoU arrière 0,9837 / 0,9839 : le plan se contredit sur le bas de caisse, plafond conjoint 0,9849. Moyenne de la calandre 3,96 / 3,89 mm (seuil 3 mm) : lignes intérieures de l'optique #1 à #4 placées d'après la photo (4,5 à 13,3 mm), LED en retrait de 9,3 mm dans leur cadre #35, barre saillante #18 du dessus 14,5 mm (2,335 m en vue de dessus contre 2,320 m de profil sur le même plan).
+- **Triangles.** Standard 58 419 (avant 61 908 ; premier jet 73 428), xHigh 170 326 (avant 207 197 ; premier jet 168 024, dépassé de 1,4 %). 48 groupes (avant 41) : matières séparées de la calandre et des optiques.
+- **Tests.** `WHEELCLASH gt 0` en Standard et xHigh. `python3 tools/test_dfv_packages.py` : 33 paquets Standard et 33 xHigh validés. `node tools/test_web_vehicle_packages.js` : 4 cas OK. Chromium sur `docs/` : `gt` chargé et dessiné avec le moteur et les matières du jeu, paquets Standard et xHigh (face, trois-quarts avant et arrière, capot, profil), aucune erreur de page ni requête en échec. Zébrures : bandes continues sur capot, toit, ailes et malle. Empreintes : seuls les fichiers `gt` et l'entrée `gt` de `vehicles_meta.gd` changent. Groupes : 2 feux avant, 4 arrière, pièces détachables `bumpF`, `bumpR`, `exh`, `grille`, `mirL`, `mirR`, `spoiler`.
+- **Limites.** Godot non lancé (pas de binaire). Paquet xHigh dessiné avec les réglages Standard du navigateur. Fluidité non mesurée. Capot arraché en jeu non testé : les joints relevés restent sur la caisse. Étriers non modélisés (hors demande).
+
+## 21 décembre 2026 — Dragon (gt) · Fusion de main (0bbaa9b) dans la branche
+
+Claude Code · `claude/dragon-gt-1797854774` · base [196b863](https://github.com/aqmtsoudage/Destruction-Fury/commit/196b863), fusion de `main` [0bbaa9b](https://github.com/aqmtsoudage/Destruction-Fury/commit/0bbaa9b) · générateur Blender et paquets `gt`
+
+- **Conflits.** [tools/blender/blend_cars.py](tools/blender/blend_cars.py), deux côtés gardés : vues `front` (Savane) et `face` (Dragon) de `body_creases` ; table des échappements, `rv` de `main` et `gt` de la branche. `log.md` : entrées des deux côtés conservées.
+- **Paquets.** Seul `gt` réexporté : Standard 58 413 triangles (58 419 avant fusion), xHigh 170 326. Tous les autres véhicules identiques à `main` (`git diff origin/main`), seule l'entrée `gt` de `vehicles_meta.gd` diffère.
+- **Tests après fusion.** `WHEELCLASH gt 0` en Standard et xHigh ; IoU identiques à l'entrée ci-dessus ; `test_dfv_packages.py` 33 + 33 validés ; `test_web_vehicle_packages.js` 4 cas OK ; rendu Chromium Standard sans erreur. Courbes et plis non remesurés après la fusion.
+- **Limites.** Godot non lancé (pas de binaire).
+
+## 22 décembre 2026 — Dragon (gt) · Contrôle en jeu de la carrosserie et des vitres
+
+Claude Code · `claude/dragon-gt-1797854774` · base [5670953](https://github.com/aqmtsoudage/Destruction-Fury/commit/5670953) · Web et Godot · suite de l'entrée « Dragon (gt) · Face avant, haut de caisse et profil refaits » ci-dessus · fusion demandée par le propriétaire si le contrôle est bon
+
+- **Demande.** Vérifier que le Dragon n'a pas les défauts vus sur la Panthère (cy) : tôle devant les phares, éclats de peinture autour des vitres. Le Dragon n'a que le panneau de capot détachable (`seams` et `side` vides) : ni panneau de porte ni panneau d'aile, donc pas le mécanisme de la Panthère.
+- **Méthode.** Vrai jeu (`docs/index.html`, arène Stade, Chromium, livrée orange à bandes), caméra libre, 8 vues d'ensemble et 12 vues rapprochées, états neuf et abîmés. Le banc reproduit les défauts de la Panthère en Standard ; il est donc probant.
+- **Trouvé et corrigé** dans [tools/blender/blend_cars.py](tools/blender/blend_cars.py) (parties propres à `gt`) :
+  - `gt_hautd` : gorge de 16 à 24 mm en travers du toit devant la lunette (x −0,92 à −0,97), xHigh seulement. Le trait #31 du plan replie son bout sous le bord du toit et ces points entraient dans le profil d'axe ; seul le dessus est gardé.
+  - `gt_x`, pied de rétroviseur : nommé `arm`, l'export le rangeait avec le bras du pilote, donc absent en Low, Standard et High, et coupé net sous la coque en xHigh. Il est nommé `mir`, évasé vers la porte et monté dans la coque (photo trois-quarts) ; il part avec le rétroviseur.
+  - `gt_x`, coque de rétroviseur : bout plat de 8 × 4 cm à arête cassée (vue de dos 0,995 m, vue de dessus 1,012 m). Sections resserrées aux bouts et contour de dessus ramené sur l'écartement de la vue de dos.
+  - `gt_haut`, montant de pare-brise : reflet en dents de scie le long de l'arête entre toit et montant (18°) ; une rangée de triangles à 1 cm de chaque côté.
+  - `gt_face`, xHigh : une rangée de triangles à z 0,7063, bas du panneau de capot du jeu (`belt[1]` − 0,12) ; les bandes ne sont plus dentelées au bord avant du capot.
+- **États abîmés** (Standard ; côté aussi en xHigh) : choc léger, avant, côté, arrière : vitres et optiques normales, aucune erreur de page.
+- **Vu, non corrigé, commun à toutes les voitures essayées** (Dragon avant refonte, `cp`, `rv`) : panneau de capot retiré seul, sans caisse froissée, les joues du compartiment moteur (`engBayGeo`) et le radiateur dépassent du bouclier avant. État forcé par le banc (`dropPanel` direct) ; code du jeu, hors périmètre.
+- **Paquets.** Les deux `gt.dfv.gz` et les deux `gt.glb` régénérés, aucun retouché à la main. Standard 58 897 triangles (avant 58 413), xHigh 170 784 (avant 170 326) ; 47 groupes (avant 48, le pied n'est plus une pièce d'habitacle).
+- **IoU (plan recalé).** Standard : profil 0,9909 · face 0,9856 · arrière **0,9839** · dessus 0,9942 (avant 0,9909 / 0,9853 / 0,9837 / 0,9943). xHigh : 0,9912 · 0,9857 · **0,9841** · 0,9942 (avant 0,9912 / 0,9854 / 0,9839 / 0,9943). Arrière sous le seuil pour la même cause (plan contradictoire, plafond 0,9849).
+- **Courbes.** Rétroviseurs 2,98 mm de moyenne en Standard et 2,98 mm en xHigh, coque seule (avant 2,74 ; seuil 3 mm) : 4,14 mm sur la vue de dessus, à cause des 17 mm d'écart entre les deux vues. Calandre inchangée, au-dessus du seuil : 3,96 / 3,89 mm (causes dans l'entrée précédente). Autres familles à 0,01 mm près. Plis : moyenne 0,21 / 0,20 mm, 100 % sous 10 mm.
+- **Tests.** `WHEELCLASH gt 0` en Standard et xHigh. `python3 tools/test_dfv_packages.py` : 33 + 33 validés. `node tools/test_web_vehicle_packages.js` : 4 cas OK.
+- **Limites.** Godot non lancé (pas de binaire). Fluidité non mesurée.
+
+## 22 décembre 2026 — Dragon (gt) · Fusion de main (df75f5a) dans la branche
+
+Claude Code · `claude/dragon-gt-1797854774` · base [28ed6b6](https://github.com/aqmtsoudage/Destruction-Fury/commit/28ed6b6), fusion de `main` [df75f5a](https://github.com/aqmtsoudage/Destruction-Fury/commit/df75f5a) (Puce, Baroudeur, Duchesse, Brute, Panthère, Champ de maïs) · générateur Blender et paquets `gt`
+
+- **Conflit.** [tools/blender/blend_cars.py](tools/blender/blend_cars.py), table des échappements : ligne de `main` (nouvelle sortie de `cy`) avec l'entrée `gt` de la branche. `log.md` : entrées des deux côtés conservées. Toutes les autres lignes ajoutées de part et d'autre sont présentes.
+- **Paquets.** Seul `gt` réexporté : Standard 58 897 triangles, xHigh 170 784. Tous les autres véhicules, `docs/index.html`, `scripts/` et `shaders/` identiques à `main` ; seule l'entrée `gt` de `vehicles_meta.gd` diffère.
+- **Tests après fusion.** `WHEELCLASH gt 0` en Standard et xHigh ; `test_dfv_packages.py` 33 + 33 validés ; `test_web_vehicle_packages.js` 4 cas OK. Contrôle dans le jeu (Chromium, Stade) : neuf en Low, Standard, High et xHigh, abîmé en Standard (léger, avant, côté, arrière) : optiques, vitres et carrosserie propres, aucune erreur de page. IoU et courbes non remesurées après la fusion.
+- **Limites.** Godot non lancé (pas de binaire). Fluidité non mesurée.
+
 ## 22 décembre 2026 — Savane (rv) · Peinture qui traversait les vitres et les pièces noires
 
 Claude Code · `claude/loving-meitner-9hygpv` · base `d9a938f` · Web et Godot · suite de l'entrée du 21 décembre « Savane (rv) · Faces avant et arrière, profils » et du contrôle en jeu du Baroudeur (`rd`)
