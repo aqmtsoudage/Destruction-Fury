@@ -157,6 +157,12 @@ func _init(p_car: Car) -> void:
 	name = "Cockpit"
 
 
+## Côté du pilote : 1 à gauche (x > 0), -1 à droite (« rhd » dans VehicleTypes). Vitres et tôle sont mesurées des deux
+## côtés ensemble (|x|) : seuls l'œil, ce qui s'y accroche, le filet de portière et la diagonale de l'arceau changent de côté.
+static func side(id: String) -> float:
+	return -1.0 if VehicleTypes.TYPES[id].get("rhd", false) else 1.0
+
+
 ## Œil du pilote dans le repère du véhicule (Car.eye_position).
 static func eye(id: String, cockpit_fit := true) -> Vector3:
 	return _fit(id, cockpit_fit)["eye"]
@@ -240,7 +246,8 @@ func _ready() -> void:
 	# Filet de la fenêtre du pilote, juste derrière la vitre.
 	var nz := minf(float(f["side_zf"]) - 0.06, E.z + 0.42)
 	var nh := clampf((float(f["roof_in"]) - float(f["belt"]) - 0.1) / 0.32, 0.6, 1.0)
-	_add("net", Transform3D(Basis.from_scale(Vector3(1.0, nh, 1.0)), Vector3(float(f["side_x"]) - 0.07, float(f["belt"]) + 0.03, nz)))
+	var sd := side(car.type_id)
+	_add("net", Transform3D(Basis.from_scale(Vector3(sd, nh, 1.0)), Vector3((float(f["side_x"]) - 0.07) * sd, float(f["belt"]) + 0.03, nz)))
 	# Demi-arceau et garniture des montants.
 	var tm := _trim(car.type_id)
 	if tm:
@@ -807,9 +814,9 @@ static func _fit(id: String, cockpit_fit := true) -> Dictionary:
 	var roof_in := roof - 0.04
 	var body_in := bw - 0.05
 	var cowl_hw := minf(cw - 0.06, body_in) if cw > 0.3 else body_in
-	# Œil : derrière le volant à gauche, sous le pavillon, au-dessus de l'auvent.
+	# Œil : derrière le volant (à gauche, ou à droite selon side), sous le pavillon, au-dessus de l'auvent.
 	var e := Vector3(float(cab["w"]) * 0.21, yb + (yt - yb) * 0.62, ez)
-	e.x = minf(e.x, body_in - 0.3)
+	e.x = minf(e.x, body_in - 0.3) * side(id)
 	# Pare-brise très incliné : zf recule avec le haut du pare-brise et l'œil finissait derrière la paroi
 	# arrière des cabines courtes (dépanneuse). Il reste donc à 1,17 m au plus du bas du pare-brise.
 	if aperture.has("opening"):
@@ -1245,7 +1252,8 @@ static func _cage(id: String) -> ArrayMesh:
 		st.append_from(_kit["joint"], 0, Transform3D(Basis.IDENTITY, t))
 		_tube(st, tube, Vector3(sx * (bi - 0.07), fl + 0.3, zh), Vector3(sx * (bi - 0.07), fl + 0.06, E.z + 0.75))
 	_tube(st, tube, bt[1.0], bt[-1.0])
-	_tube(st, tube, bt[1.0], Vector3(-(bi - 0.05), fl, zh))
+	var sd := side(id)
+	_tube(st, tube, bt[sd], Vector3(-(bi - 0.05) * sd, fl, zh))
 	var yh := E.y - 0.3
 	_tube(st, tube, Vector3(bi - 0.08, yh, zh), Vector3(-(bi - 0.08), yh, zh))
 	_tube(sp, _kit["pad"], Vector3(0.5, yh, zh), Vector3(-0.5, yh, zh))
