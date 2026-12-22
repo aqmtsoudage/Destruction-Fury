@@ -278,7 +278,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 		_burn_pts = td["burn"]
 		for pd: Dictionary in td["panels"]:
 			_add_panel(body_mi, pd)
-		_setup_engine(body_mi)
+		_setup_engine(body_mi, def_mis, stat_mis)
 	_setup_hid()
 	if body_mi:
 		_support(body_mi, def_mis, stat_mis)
@@ -638,7 +638,7 @@ func _panel(body: Dictionary, out: Array[Dictionary], test: Callable, hf: float,
 
 ## Moteur modélisé sous le capot (voitures et camions à capot : voir EngineBay), posé caché ; le capot qui s'ouvre,
 ## se plie ou part le dévoile (_reveal_engine). Les camions à cabine avancée n'ont pas de capot.
-func _setup_engine(body_mi: MeshInstance3D) -> void:
+func _setup_engine(body_mi: MeshInstance3D, defs: Dictionary, stats: Array[MeshInstance3D]) -> void:
 	var hood := {}
 	for p in _parts:
 		if p.get("cover", false):
@@ -647,7 +647,8 @@ func _setup_engine(body_mi: MeshInstance3D) -> void:
 		return
 	var id: String = car.type_id
 	if not _engine_cache.has(id):
-		_engine_cache[id] = EngineBay.build(hood["box"], _m, _t, hood["lo"]["k"] == "trunk")
+		var rear: bool = hood["lo"]["k"] == "trunk"
+		_engine_cache[id] = EngineBay.build(hood["box"], _m, _t, rear, null if rear else _engine_shell(body_mi.get_parent(), hood["box"], defs, stats))
 	var d: Dictionary = _engine_cache[id]
 	_engine = MeshInstance3D.new()
 	_engine.name = "moteur"
@@ -658,6 +659,28 @@ func _setup_engine(body_mi: MeshInstance3D) -> void:
 	_engine.extra_cull_margin = 0.6
 	_engine.visible = false
 	body_mi.get_parent().add_child(_engine)
+
+
+## Enveloppe de l'avant pour le compartiment moteur : tôles, garnitures, verres, feux et pièces rigides, sans les ouvrants.
+func _engine_shell(root: Node, hb: AABB, defs: Dictionary, stats: Array[MeshInstance3D]) -> EngineBay.Shell:
+	var sh := EngineBay.Shell.new(hb.position.z, EngineBay.floor_y(_m), hb.end.y)
+	var mis: Array = defs.values()
+	mis.append_array(stats)
+	for lm in _lamps:
+		mis.append(lm["mi"])
+	for l in _lights:
+		mis.append(l["mi"])
+	for p in _parts:
+		if not p.has("pid"):
+			mis.append_array((p["m"] as Node).find_children("*", "MeshInstance3D", true, false))
+	for mi: MeshInstance3D in mis:
+		var xf := _rel_xf(mi, root)
+		if mi.mesh == null or (xf * mi.mesh.get_aabb()).end.z < hb.position.z - 0.12:
+			continue      # pièce de l'arrière
+		var mt := _mesh_tris(mi.mesh, xf)
+		sh.add(mt[0], mt[1])
+	sh.close()
+	return sh
 
 
 ## Structure cachée exportée par blend_cars.py (groupes hid) : intérieurs de portes (dinL0, dinR1...), coffre vide (trunkin),
