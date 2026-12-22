@@ -1629,3 +1629,27 @@ Claude Code · `claude/charming-rubin-53hq4w` · base `b6bbe46` (fusion de `main
   - Premier montage web en Low, découpé en tranches dans le menu : `ct` 0,47 → 0,67 s, plus longue tranche 39 → 57 ms (mesures bruitées) ; `tw`, `tr`, `ht` au même niveau. Découpage à 1,5 m essayé sur `ct` : aucun gain, non gardé.
 - **Limites.** FPS non mesurés ; High, xHigh et appareils réels non essayés. Le contrôle du vide porte sur 9 chocs types.
 - **Prochaine action.** Essai du propriétaire, puis décision de pull request.
+
+## 22 décembre 2026 — Titan (mk) · Faces avant et arrière reprises sur plan coté, faux logos, contrôle en jeu (panneaux au ras, échappement générique retiré)
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base [6c368c5](https://github.com/aqmtsoudage/Destruction-Fury/commit/6c368c5) · suite de la PR 47 · Web et Godot
+
+- **Demande du propriétaire.** Reprendre l'arrière (feux et échappement difformes) et l'avant (formes, emplacements, bosses), contrôler les profils par IoU, ajouter de faux logos, puis vérifier en jeu que tôle et vitres n'ont pas le défaut du Cayenne.
+- **Avant (`6c368c5`).** Profil, face et arrière à IoU recalé .890 / .890 / .892 sur le plan coté. Feux arrière déformés, pare-chocs arrière mince, échappement posé dans le vide, voies de capot et pieds de galerie décalés, rétroviseurs trop en avant, aucun lettrage. En jeu web : capot, portes et ailes redécoupés 12 mm au-dessus de la caisse, qui masquaient les ouïes d'aile et l'écusson d'aile ; tube d'échappement générique en plus de la sortie modelée.
+- **Source de forme.** Plan coté getoutlines « 2021-2026 Ford Bronco drawings », 4 portes Base 2021, aperçu 1185 px (profil, face, arrière ; pas de vue de dessus), environ 7,5 mm/px, échelle prise sur l'empattement 2,949 m. Le plan n'est pas commité.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** :
+  - `SPEC0` `mk` : `topx`, `beltx`, `botx`, `widx`, `roofw`, `dsill`, `rwid`, `seamsx`, `sidex`, `screenx` refaits sur le plan (capot plus plat, pare-brise 1,42 → 1,875 m du nez, ressaut du hardtop à 4,40 m, caisse à 4,525 m).
+  - `flare_jl` : paramètre facultatif `rise` (0 par défaut, autres véhicules inchangés) pour relever le haut de l'élargisseur avant.
+  - `mk_x`, avant : pare-chocs modulaire en retrait de 18 mm au centre (les platines ne dépassent plus la longueur), sabot, crochets, plaque ; ailettes du capot en profil bas à la place des lames verticales ; ouïes relevées ; pare-brise, essuie-glaces, vitres avant, pieds de galerie et rétroviseurs replacés (rétro à 1,63 m du nez comme sur le plan).
+  - `mk_x`, arrière réécrit : feux verticaux en boîtier noir (barre LED en J, recul, rappel latéral), pare-chocs arrière en trois prismes (profondeur et bord du plan), attelage, plaque à gauche, troisième feu sur potence, sortie d'échappement unique à droite sous le pare-chocs ; lunette sans cadre parasite.
+  - `mk_x`, dessous : longerons, traverses, sabots, ponts, différentiels, bras, amortisseurs (pièces sombres), pour ne plus voir le vide sous la caisse.
+  - Faux logos sans marque : lettrage « TITAN » en relief (glyphes `I`, `N`, `A` ajoutés à `GLYPH`, réutilisés par `lettering`) sur la barre centrale de calandre ; écusson inventé (bouclier chromé, T cimier) sur chaque aile avant et en haut à gauche de la caisse arrière.
+- **[docs/index.html](docs/index.html)** et **[car_damage.gd](scripts/vehicle/car_damage.gd)** : `mk` ajouté à `FLUSH` (panneaux découpés au ras, tôle cachée reculée), même mécanisme que `rd`, `rv`, `sp`, `rc`. **`TYPES.mk`** et **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : `xo` (sortie modelée, tube générique retiré ; silencieux générique gardé). Masse, moteur, transmission, adhérence et `cgF` inchangés.
+- **Paquets `mk`** std et xHigh, deux .glb et bloc `mk` de `vehicles_meta.gd` régénérés. Triangles 26 370 → 29 383 en Standard, 129 858 → 139 559 en xHigh ; 61 → 67 groupes. Poids : std 220 → 223 Ko, xq 866 → 883 Ko, mk.glb 1,18 → 1,37 Mo, xq/mk.glb 4,01 → 4,35 Mo.
+- **Tests.**
+  - IoU sur le plan (rendus orthographiques 400 px/m), brut / recalé : profil .9485 / .9632, face .9420 / .9532, arrière .9437 / .9547 (avant : .886 / .890, .870 / .890, .872 / .892). Seuil .985 non atteint, voir limites.
+  - Rendus zébrés Blender du capot, des ailes et du nez : bandes continues, pas de bosse isolée.
+  - Moteur web (Chromium, rendu logiciel, `new Car('mk')`) en Low, Standard et xHigh, vues trois-quarts, profils, face, arrière, dessus et gros plans vitres, montants, capot, ailes, feux et dessous : 0 erreur de page ; pas de dents de scie au bas des vitres ; avant `FLUSH`, écusson et ouïes d'aile invisibles, visibles après ; avant `xo`, deux échappements, un seul après.
+  - `CHECKW=1` : `WHEELCLASH mk 0` dans les deux qualités. `test_dfv_packages.py` : 33 + 33 validés. `test_web_vehicle_packages.js` : 4 cas OK.
+- **Limites.** IoU recalé plafonné vers .95–.96 : résolution de l'aperçu (un pixel de bord vaut déjà .985 / .978 d'IoU sur ces masques), plan en finition Base (pneus plus petits, pare-chocs plastique, sans galerie) alors que le Titan garde pneus, pare-chocs modulaire et galerie ; porte-à-faux gardés (.856 / 1,005 m contre .788 / 1,05 m au plan) pour ne pas toucher `cgF`. Pas de vue de dessus. Godot absent du conteneur : `FLUSH`, `xo` et les .glb **non vérifiés** dans Godot. Chocs du guide dégâts non rejoués. FPS et mémoire non mesurés.
+- **Prochaine action.** Regarder `mk` dans Godot (Low, Standard, xHigh) et rejouer les six chocs du guide dégâts, vitres comprises.
