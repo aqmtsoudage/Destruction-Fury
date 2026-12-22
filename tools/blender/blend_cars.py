@@ -17529,7 +17529,7 @@ def w2_x(S,m):
     if not os.getenv('W2_NO_WING') or EXPORT:w2_aileron(S,m)
     w2_levre_toit(S,m);w2_logos(S,m)
     for y in (.332,.402):
-        cyl('exh',.031,.150,(-2.150,y,.266),(0,math.pi/2,0),T,24,.003);cyl('exh',.026,.006,(-2.224,y,.266),(0,math.pi/2,0),D,24)
+        cyl('exh',.031,.150,(-2.150,y,.266),(0,math.pi/2,0),T,24,.003);cyl('exh',.026,.006,(-2.224,y,.266),(0,math.pi/2,0),D,16)
     box('exh',.120,.140,.050,(-2.13,.367,.266),T,.018)
     def pb(y,x,dz=.012):
         t=(x-.485)/.56;st=(0,.40+.53*t,.485+.56*t,0)
@@ -17698,7 +17698,9 @@ def SPEC0(id):
         L=4.543
         # Interprétation en RGB linéaire du bleu-noir métallisé DB 199.
         color=(.36,.36,.36) if not EXPORT and os.getenv('W2_GREY')=='1' else (.029,.037,.052)
-        return V2(L,1.720,col=color,tz=.68,partmap={'w2wing':'spoiler'},partprop={'spoiler':dict(th=999)},rim='w2',track=(1.474,1.453),wva=[(.728,.245),(.7185,.245)],tcr=.034,
+        return V2(L,1.720,col=color,tz=.68,partmap={'w2wing':'spoiler'},partprop={'spoiler':dict(th=999)},rim='w2',
+            fusmat={('bump','dark'):'trim',('exh','dark'):'trim',('mir','dark'):'trim',('static','trim'):'dark',('int','trim'):'dark',('din','dark'):'dcard',('arch','dark'):'bare',('trunkin','dark'):'carpet'},
+            track=(1.474,1.453),wva=[(.728,.245),(.7185,.245)],tcr=.034,
             topx=[(x,float(W2_ZC(x)),0) for x in (-2.15,-2.,-1.8,-1.61,-1.575,-1.35,-1.045,-1.015,-.8,-.5,-.2,.1,.3,.455,.485,.75,1.045,1.105,1.2,1.4,1.6,1.8,1.95,2.05,2.135)],
             beltx=[(x,float(W2_C1(x))) for x in (-2.05,-1.5,-1.1,-.6,0,.5,.9,1.4,1.8,1.985)],botx=[(-2.2,.17),(2.2,.17)],widx=[(x,float(W2_YM(x))) for x in (-2.05,-1.8,-1.5,-1.1,-.6,0,.5,1.,1.4,1.7,1.985)],
             bodyf=w2_body,nosubdiv=True,interieur=w2_habitacle,hoodhw=(.731,.697),
@@ -18172,6 +18174,7 @@ def export(S,vid):
     import json
     dg=bpy.context.evaluated_depsgraph_get();L=S['L'];W=S['W'];groups={}
     def G(kind,key,mat,props=None):
+        mat=next((v for (p,a),v in S.get('fusmat',{}).items() if a==mat and key.startswith(p)),mat)   # fusmat : matières voisines jointes par pièce, un objet de moins (propre à un véhicule)
         k=(key,mat)
         if k not in groups:groups[k]=Grp(kind,key,mat,props)
         return groups[k]

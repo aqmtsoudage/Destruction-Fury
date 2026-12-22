@@ -2961,6 +2961,41 @@ Claude Code · `feat/classics-toyota-ae86` (PR 128) · base de la reprise [4349d
 - **Limites.** Profil sous 0,985 : le bas du bouclier avant suit les photos, pas le dessin. Couleur choisie au garage, blanc non imposé. Achat web non rejoué : tout y est acquis (`ADMIN`). FPS, mémoire, appareils réels, rendu Godot Mobile, multijoueur et arènes autres que le Stade non vérifiés.
 - **Prochaine action.** Aucune prévue. Fusion de la PR 128 dans `main` demandée par le propriétaire.
 
+## 22 décembre 2026 — Web · Voitures en lots, version de loin, résolution automatique, compteur caché, limite de poids
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · base [2420fa2](https://github.com/aqmtsoudage/Destruction-Fury/commit/2420fa2) · suite de la [PR 164](https://github.com/aqmtsoudage/Destruction-Fury/pull/164) · Web uniquement, guides communs aux deux versions
+
+- **Demande du propriétaire.** Économiser le plus possible de ressources sans perdre en qualité, dans l'ordre validé : résolution automatique et compteur, limite de poids, regroupement des pièces des voitures et des épaves, version de loin.
+- **Avant.** Chaque pièce d'une voiture était un dessin (50 à 160 par voiture, ombre en plus), épaves comprises et à toute distance. La résolution automatique réagissait à des à-coups isolés et pouvait rester basse sans gain. Aucun moyen de lire les images par seconde sur le téléphone. Aucune limite chiffrée pour les modèles.
+- **[docs/index.html](docs/index.html)**
+  - `adapt` réécrite : durée médiane par tranche de 0,75 s, deux tranches lentes avant de baisser, remontée quand la scène s'allège, retour à la résolution de départ si baisser ne rapporte rien, nouvel essai après 20, 40, 80 puis 160 s.
+  - `fpsB`, `fpsSet`, `fpsTick`, `setT` : compteur caché, cinq appuis rapides sur le titre « Paramètres », choix mémorisé. Images par seconde, résolution, dessins et triangles, ombres comprises.
+  - `Lot`, `lotUpd`, `lotCompile`, `lotLiv` (juste avant « collisions ») : les pièces de même rendu sont recopiées dans un maillage par famille. Les originaux restent en place sur la couche 1 ; positions, couleurs, feux et saleté sont relus à chaque image. Une pièce qui change, se cache ou se détache sort du lot et se dessine elle-même. Lots refaits par tranches de 1,5 ms, une voiture à la fois, après 1,5 s de calme ou 3 s de dégâts. Coupés sans WebGL2 ou sous 512 vecteurs de paramètres : le rendu est alors celui d'avant. Refaits après une perte du contexte graphique.
+  - `lotLod`, `Lot.lod` : version de loin faite par le jeu, sans remodeler. Les sommets d'une même case (3 cm, puis 7 cm) de même orientation, teinte et ombre de joint sont confondus. Le niveau change quand une case fait moins d'un demi-pixel à l'écran, soit vers 23 et 55 m sur iPhone. Bosses et pièces perdues suivent.
+  - `Car` (fin du constructeur), `carDrop`, `preload` : création, libération et préparation des lots. Lancer de rayon du pare-chocs de secours : `RC.layers.enableAll()`.
+  - **Ombre du soleil, défaut corrigé** (présent depuis les deux cadres d'ombre) : les deux cadres partageaient la même caméra, three r128 ne renvoyait donc pas toujours la projection du second, et l'ombre d'un mur pouvait disparaître. Une caméra par cadre (`CA`, `CB`).
+- **[tools/regression/lots_web.js](tools/regression/lots_web.js)** (nouveau) : à neuf stades de dégâts, même image avec et sans lots, comparée point par point.
+- **Guides.** [vehicules.md](guides/agents/vehicules.md), « Poids d'un modèle » : par véhicule, 50 000 triangles en Standard, 150 000 en xHigh, 25 matières, 55 objets. Seuils proches du milieu du parc actuel, avec la liste de ceux qui dépassent et la commande de comptage. Renvoi dans [modelisation-vehicule.md](tools/blender/prompts/modelisation-vehicule.md) ; règles des lots et compteur dans [performances.md](guides/agents/performances.md).
+- **Écarté.** Feu et fumée en plus basse résolution : perte visible et une passe de plus. Textures communes : peu à gagner, elles le sont déjà pour l'essentiel.
+- **Mesures avant/après** (Chromium, OpenGL logiciel, `?mob=1`, 426 × 196, huit voitures menées par l'IA, vrai préchargement, dessins GL neutralisés : seul le calcul du navigateur est chronométré). Mêmes images, sans puis avec lots :
+
+  | | dessins par image, médiane | 90 % des images sous | calcul du rendu, médiane |
+  |---|---|---|---|
+  | Stade, xHigh | 988 → 531 | 1 104 → 605 | 6,6 → 4,2 ms |
+  | City, Standard | 909 → 514 | 1 045 → 625 | 7,0 → 4,9 ms |
+
+  Le reste des dessins est surtout le décor. Une épave seule passe de 42-74 dessins à 7-14. Triangles des voitures à 28 m : 341 000 → 253 000 (huit épaves, Standard). Mise à jour des lots : 0,3 ms par image en médiane, 4,6 ms pour 99 % des images, 13,9 ms au pire pendant une réfection. Temps de chargement et de nouveau match du même ordre qu'avant, mémoire stable sur cinq matchs.
+- **Images.** `lots_web.js`, 35 véhicules au Stade (12 Classique et 12 Fury en Standard, 11 en xHigh) : 315 états, 312 sans écart, trois avec 4 à 6 points isolés sur 64 000 (`ht`, `x3`), indiscernables à l'œil. Complément sans écart : `s5`, `e3`, `x3` en Standard, High Fury et xHigh dans trois arènes, `ra` en Standard, `wg` en High Fury. Après de vrais matchs en Classique, Fury et Nawak : 0 à 3 points par voiture. Habitacle : 0 écart. Version de loin regardée à 28 et 58 m, à la résolution de l'iPhone, voitures neuves et épaves : pas de différence visible en grossissant deux à trois fois.
+- **Autres tests.** Résolution automatique en page avec durées simulées : 60 images/s stable, à-coup ignoré, baisse à 1,75 puis retour à 2 quand la carte graphique est en cause, retour à 2 en 5 s quand c'est le processeur. `look_touch_web.js` 0 échec ; `mais_web.js` 0 erreur ; `paint_check_web.js mode=arene` : voitures identiques, l'écart d'image restant (public, sol) existe aussi entre deux passages de l'ancien code. 0 erreur de page partout.
+- **Limites.**
+  - Aucune mesure sur un vrai téléphone : le gain en images par seconde sur iPhone reste à lire avec le compteur.
+  - Pendant un choc, les pièces touchées se dessinent seules jusqu'à la réfection : le gain est moindre dans la mêlée.
+  - Godot n'a ni lots, ni version de loin, ni compteur dans ce lot de travail. Multijoueur non rejoué.
+  - Aucun modèle allégé ici : la limite vaut pour les prochains passages.
+- **Fusion de `main`** ([fe20dd5](https://github.com/aqmtsoudage/Destruction-Fury/commit/fe20dd5), Paquebot refait) : conflit dans ce journal seulement, les deux côtés gardés. `sd` revu avec `lots_web.js` en Standard, xHigh et High Fury : 27 états sans écart. `ht` relancé en Standard : deux états sur neuf avec 4 et 5 points isolés, comme avant. `test_dfv_packages.py` 35 + 35 validés, `test_web_vehicle_packages.js` OK. `sd` retiré de la liste des dépassements (108 k triangles en xHigh).
+- **Seconde fusion de `main`** ([99e8d3f](https://github.com/aqmtsoudage/Destruction-Fury/commit/99e8d3f), 37 véhicules) : conflit dans ce journal seulement, les deux côtés gardés. `ji`, `d1` et `a6` contrôlés avec `lots_web.js` en Standard, xHigh et High Fury : 81 états sans écart. Un match IA au Stade en Standard et `look_touch_web.js` rejoués sur le code fusionné : 0 erreur, 0 échec. Paquets 37 + 37 validés, `test_web_vehicle_packages.js` OK. Liste des dépassements mise à jour (`d1` 253 k en xHigh, `ji` 68 k et 179 k).
+- **Prochaine action.** Relever le compteur sur iPhone, au même endroit et à la même qualité, en début de match puis avec plusieurs épaves.
+
 ## 22 décembre 2026 — La Baronne (w2) : modèle refait sous Blender 5.3 et raccordement Web et Godot
 
 Claude Code · `feat/classics-mercedes-190e-evo2` · départ `1a3a5de`, `main` fusionnée jusqu'à `fe20dd5` · PR 126 · web et Godot · demandes du propriétaire : finir l'intégration, puis « Utilise BLENDER 5.3 et corrige les défauts de forme extérieur et intérieur » et « N'oublies pas le faux logo à la fin »
@@ -3024,5 +3059,10 @@ Claude Code · `feat/classics-mercedes-190e-evo2` · départ `cdf3304` (suite de
   - Conflits d'ajouts parallèles : version de `main` gardée, entrées de w2 ajoutées (`FLUSH`, `ENGP`, `VNAME`, `CATS`, `TYPES`, étoiles, `DEFAULT_IDS`, les deux `index.json`, `vehicles_meta.gd`, compte de 38 véhicules dans [AGENTS.md](AGENTS.md) et [README.md](README.md)), ce journal. Paquets et .glb des autres véhicules identiques à ceux de `main`.
   - w2 réexportée avec le générateur fusionné : mêmes triangles en Standard et en xHigh, métadonnées identiques ; les fichiers déjà contrôlés sont gardés.
   - Refait sur l'état fusionné : syntaxe du script Web, paquets 38 + 38, 4 cas de chargement Web, import Godot sans erreur ; chocs avant et arrière en Low de w2, d1, a6 et wg dans les deux moteurs, 16 captures regardées, sans erreur ; aileron, 6 malles arrachées, 0 aileron séparé, 1,4 cm d'écart au plus ; parcours réel en Fury Low dans les deux moteurs, 0 à 60 km/h en 1,96 s (Web) et 1,97 s (Godot).
+- **Fusion de `main` (`c024105` : voitures en lots, limite de poids) dans la branche.** Conflit dans ce journal seulement, les deux côtés gardés.
+  - w2 dépassait la nouvelle limite : 50 032 triangles et 68 objets. Elle passe à 49 968 en Standard et 95 454 en xHigh, 55 objets, 21 matières. Forme inchangée.
+  - [blend_cars.py](tools/blender/blend_cars.py), `export` : clé de fiche facultative `fusmat`, qui joint des matières voisines d'une même pièce. w2 seule l'utilise : les deux noirs (`dark`, `trim`) du bouclier, de l'échappement, des rétroviseurs, des pièces fixes et de l'habitacle, et le noir des pièces cachées (portes, passages de roue, coffre), qui prend la teinte voisine, un peu plus claire. Fond des sorties d'échappement : 16 côtés au lieu de 24.
+  - `lots_web.js` sur w2 en Standard, xHigh et High Fury : 27 états, 26 sans écart, un avec 5 points isolés d'arrondi (Standard, « léger refait »), images identiques à l'œil.
+  - Refait sur la version allégée : aileron, 8 malles arrachées, 0 aileron séparé, 1,3 cm d'écart au plus ; six chocs dans les deux moteurs en Low et en xHigh, captures regardées ; d1 et a6 en xHigh dans Godot, chocs avant et arrière ; `cockpit_fit`, `cockpit_match`, `fury_kits`, `wheel_damage`, `crush_box` ; paquets 38 + 38, 4 cas de chargement Web, import Godot sans erreur au second passage.
 - **Limites.** Non testés : iPhone, Safari, carte graphique réelle, images par seconde, rendu Mobile de Godot, multijoueur, arènes autres que le Stade. Face et dos sous 0,985. `cd` sans source.
 - **Suite.** Fusion de la PR 126 dans `main`, demandée par le propriétaire.
