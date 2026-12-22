@@ -1602,10 +1602,10 @@ func _g_paint(body: VBoxContainer, pw: float) -> void:
 	var free := _swatches()
 	for col in Shop.BODY[md]:
 		var cv: int = col
-		free.add_child(_dot(Shop.color(cv), cv == c["base"] and not sk_on, func() -> void: _paint(cv)))
+		free.add_child(_dot(Shop.color(cv), cv == c["base"] and not sk_on, func() -> void: _paint(cv), Shop.free_finish(md)))
 	_sect(body, "Couleurs gratuites").add_child(free)
 	var prem := _grid(_cols(pw, 120.0, 8.0, 2, 3), 8)
-	for p in Shop.PREMIUM[md]:
+	for p in Shop.premium(md):
 		var cv: int = p[0]
 		var pn: String = p[1]
 		var owned := SaveGame.owns("col:%d" % cv)
@@ -1618,6 +1618,8 @@ func _g_paint(body: VBoxContainer, pw: float) -> void:
 		var h := _hbox(8)
 		var d := ColorDot.new()
 		d.color = Shop.color(cv)
+		d.fin = int(p[2])
+		d.tone2 = Shop.color(int(p[3]))
 		d.custom_minimum_size = Vector2(28, 28)
 		d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(d)
@@ -1653,8 +1655,8 @@ func _item_card(on: bool) -> Tap:
 	return b
 
 
-func _dot(col: Color, on: bool, cb: Callable) -> Button:
-	var s := UiTheme.swatch(col, on, false, cb)
+func _dot(col: Color, on: bool, cb: Callable, fin := -1) -> Button:
+	var s := UiTheme.swatch(col, on, false, cb, fin)
 	s.custom_minimum_size = Vector2(40, 40)
 	return s
 
@@ -2476,6 +2478,8 @@ class StatBar extends Control:
 class ColorDot extends Control:
 	var color := UiTheme.ORG
 	var square := false
+	var fin := -1                 # finition de peinture (Shop.FINISHES) : reflet dessiné sur la pastille ronde
+	var tone2 := Color.BLACK
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2490,6 +2494,8 @@ class ColorDot extends Control:
 		for poly in Geometry2D.intersect_polygons(UiBox.outline(r, rad), PackedVector2Array([low.position,
 				Vector2(low.end.x, low.position.y), low.end, Vector2(low.position.x, low.end.y)])):
 			draw_colored_polygon(poly, Color(0, 0, 0, 0.3))
+		if fin >= 0 and not square:
+			UiTheme.finish_dot(self, size * 0.5, size.x * 0.5 - 1.0, color, fin, tone2)
 
 
 ## Aperçu d'un motif de décoration (bandes, deux tons, damier ; en Fury : rouille, bande, griffures).

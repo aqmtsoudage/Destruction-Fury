@@ -2,6 +2,7 @@
 // couleur par instance. wind = uWd du jeu web (0,3 + nuages x 0,5 + pluie x 0,4), t = temps du public.
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, shadows_disabled;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 uniform float wind = 0.3;
 uniform float t = 0.0;
@@ -12,6 +13,6 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = COLOR.rgb;
+	ALBEDO = df_out(COLOR.rgb);
 	ROUGHNESS = 0.8;
 }
