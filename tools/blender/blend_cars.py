@@ -4300,7 +4300,7 @@ def ht_flip(bm,K,n=5):
         bmesh.ops.rotate_edges(bm,edges=R,use_ccw=False);bm.verts.index_update()
 def ht_fr(d):
     """repère d'une direction de projection d : (d, e1, e2)"""
-    d=np.array(d,float)/np.linalg.norm(d);e1=np.cross((0,0,1.),d);e1/=np.linalg.norm(e1);return d,e1,np.cross(d,e1)
+    d=np.array(d,float)/np.linalg.norm(d);e1=np.cross((0,0,1.),d);n=np.linalg.norm(e1);e1=e1/n if n>1e-6 else np.array((0.,1.,0.));return d,e1,np.cross(d,e1)
 def _x2(a,b):return a[0]*b[1]-a[1]*b[0]
 def ht_sym(H):
     """contour central à partir de sa moitié gauche [(u>=0,v)...] parcourue du haut au bas (ou l'inverse)"""
@@ -4321,7 +4321,7 @@ def ht_step(P,st,ang=None):
     return np.array(out)
 class HtKit:
     """outils de pose sur la surface HtSkin : contours 3D, découpes, panneaux conformes et joncs ; tout est défini côté gauche (ou au centre) et répété à droite"""
-    def __init__(s,K,ang=None):s.K=K;s.cut=[];s.ang=ang
+    def __init__(s,K,ang=None):s.K=K;s.cut=[];s.ang=ang;s.zones=[]
     def pts(s,Q,v):
         """points relevés sur une vue du dessin -> points de la caisse ; v : 'f' (y,z) de face, 'r' (y,z) de dos, 's' (x,z) de côté, 't' (x,y) de dessus"""
         Q=np.atleast_2d(np.array(Q,float));o=0*Q[:,0]
@@ -4379,6 +4379,9 @@ class HtKit:
     def hole(s,C,d,rim,depth,grow=0.,pair=True,st=.02,zmin=None):
         """ouverture dans la caisse au contour C, bord rentré de depth (matière rim)"""
         Q,d,e1,e2=s.flat(C,d,grow,st*(.6 if XQX else 1.));P,_=s.on(Q,d,e1,e2,0.);t=P@d;s.cut.append(dict(Q=Q,fr=(d,e1,e2),t=(t.min()-.09,t.max()+.05),rim=rim,depth=depth,pair=pair,zmin=zmin))
+    def zone(s,C,d,mi,pair=True,t=None,st=.02,gd=()):
+        """tôle changée de matière (indice mi : 1 verre, 2 noir) à l'intérieur du contour C, projeté selon d ; t : étendue le long de d, gd : contours parallèles (voir ev_zones)"""
+        Q,d,e1,e2=s.flat(C,d,0.,st*(.6 if XQX else 1.));w=s.on(Q,d,e1,e2,0.)[0]@d if t is None else None;s.zones.append((Q,(d,e1,e2))+(tuple(t) if t else (w.min()-.12,w.max()+.12))+(mi,pair,gd))
 def ht_solid(Q,fr,t0,t1,sd):
     """prisme fermé de section Q pour la découpe"""
     d,e1,e2=fr;n=len(Q);V=np.concatenate([Q[:,:1]*e1+Q[:,1:]*e2+d*t for t in(t0,t1)])*(1,sd,1)
@@ -4417,7 +4420,9 @@ def ht_body(S,body,mats):
     P=np.array([tuple(v.co) for v in bm.verts]);b=np.array([v.is_boundary for v in bm.verts]);P[b,1]=0;P=K.snap(P,3);P[b,1]=0
     for v,p in zip(bm.verts,P):v.co=p
     if getattr(K,'sharp',False):ht_axis(bm,K);bm.verts.index_update();ht_flip(bm,K)
+    elif getattr(K,'flip',False):bm.verts.index_update();ht_flip(bm,K)
     bmesh.ops.mirror(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],axis='Y',merge_dist=1e-5);bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
+    if kit.zones:ev_zones(bm,K,kit)      # vitres et parties noires découpées dans la tôle (mu, my)
     me=body.data;me.clear_geometry();bm.to_mesh(me);bm.free()
     # découpe : passages de roue (parois gardées, noires) puis ouvertures (parois remplacées par un bord rentré)
     CM=[];VV=[];FF=[];MI=[];off=0;cu=[]
@@ -12902,63 +12907,6 @@ def dt_x(S,m):
     if z:
         cyl('ant',.018,.03,(X_(3.92),0,z+.01),(0,0,0),TR,12);rod('ant',(X_(3.92),0,z+.02),(X_(4.20),0,z+.38),.005,TR,6)
     wipers(S,m,2,X_(1.42),.50)
-MUP={   # pièces du plan coté (dimensions.com) : (vue, genre, contours) ; profil (x,z), face et arrière (u,z) en coordonnée d'écran, dessus (x,y), en m
- 'hl':('front','center',[[(-0.4768,0.6806),(-0.5169,0.6641),(-0.5294,0.6635),(-0.5339,0.6581),(-0.5806,0.6464),(-0.6219,0.6425),(-0.6806,0.6425),(-0.7594,0.6476),(-0.8044,0.6539),(-0.8544,0.6654),(-0.8781,0.6742),(-0.8872,0.6794),(-0.8999,0.6906),(-0.9072,0.7031),(-0.9146,0.7231),(-0.9211,0.7606),(-0.9237,0.7906),(-0.9221,0.8081),(-0.9194,0.8115),(-0.9106,0.8158),(-0.8956,0.8186),(-0.8356,0.8174),(-0.7644,0.8061),(-0.6781,0.7846),(-0.6181,0.7646),(-0.5769,0.7458),(-0.5106,0.7071),(-0.4771,0.6831)],[(0.4843,0.6806),(0.4853,0.6844),(0.5156,0.7059),(0.5856,0.7465),(0.6344,0.7683),(0.6981,0.7884),(0.7594,0.8036),(0.8056,0.8124),(0.8431,0.8174),(0.9031,0.8186),(0.9186,0.8156),(0.9269,0.8112),(0.9299,0.8069),(0.9300,0.7769),(0.9261,0.7456),(0.9209,0.7194),(0.9147,0.7031),(0.9069,0.6903),(0.8997,0.6831),(0.8856,0.6747),(0.8619,0.6654),(0.8119,0.6539),(0.7531,0.6464),(0.6881,0.6425),(0.6294,0.6425),(0.5969,0.6451),(0.5681,0.6504),(0.5419,0.6579),(0.5369,0.6635),(0.5231,0.6642)]]),
- 'band':('front','center',[[(0.4070,0.6369),(0.4019,0.6350),(0.1331,0.6350),(0.0919,0.6324),(0.0781,0.6296),(0.0569,0.6196),(0.0456,0.6112),(0.0031,0.5703),(-0.0150,0.5894),(-0.0481,0.6184),(-0.0706,0.6296),(-0.0844,0.6324),(-0.1244,0.6350),(-0.3969,0.6350),(-0.4008,0.6369),(-0.3944,0.6409),(-0.3506,0.6524),(-0.2806,0.6636),(-0.2306,0.6675),(-0.1044,0.6712),(0.1131,0.6712),(0.2556,0.6662),(0.2969,0.6624),(0.3369,0.6561),(0.3869,0.6446),(0.4031,0.6396)]]),
- 'wscr':('front','center',[[(0.6812,1.0494),(0.6784,1.0344),(0.6734,1.0231),(0.6681,1.0163),(0.6594,1.0091),(0.6469,1.0029),(0.6369,1.0001),(0.6006,0.9963),(-0.0381,1.0000),(-0.0494,0.9988),(-0.5844,0.9963),(-0.6144,0.9976),(-0.6306,1.0001),(-0.6535,1.0094),(-0.6649,1.0194),(-0.6696,1.0281),(-0.6749,1.0481),(-0.6750,1.0631),(-0.6709,1.0881),(-0.6534,1.1506),(-0.6184,1.2506),(-0.6024,1.2794),(-0.5896,1.2894),(-0.5794,1.2934),(-0.5206,1.2987),(-0.3494,1.3075),(-0.1181,1.3162),(-0.0956,1.3133),(-0.0556,1.2916),(-0.0356,1.2851),(0.0406,1.2850),(0.0599,1.2906),(0.1031,1.3134),(0.1256,1.3162),(0.1444,1.3162),(0.5269,1.2987),(0.5756,1.2949),(0.5944,1.2903),(0.6044,1.2837),(0.6134,1.2731),(0.6246,1.2506),(0.6509,1.1781),(0.6709,1.1131),(0.6799,1.0744)]]),
- 'bumF':('front','center',[[(0.9373,0.2144),(0.9244,0.2008),(-0.9231,0.2002),(-0.9373,0.2144),(-0.9377,0.2256),(-0.9400,0.2306),(-0.9402,0.2506),(-0.9425,0.2556),(-0.9425,0.2794),(-0.9450,0.2856),(-0.9450,0.3219),(-0.9475,0.3281),(-0.9475,0.3644),(-0.9500,0.3719),(-0.9499,0.6206),(-0.9481,0.6224),(-0.9381,0.6166),(-0.8944,0.6076),(-0.8056,0.5939),(-0.6731,0.5789),(-0.6381,0.5763),(-0.6019,0.5763),(-0.5644,0.5801),(-0.5094,0.5916),(-0.4506,0.6129),(-0.4094,0.6336),(-0.0969,0.6312),(-0.0706,0.6271),(-0.0481,0.6159),(-0.0225,0.5944),(0.0031,0.5674),(0.0363,0.6006),(0.0531,0.6146),(0.0781,0.6271),(0.1044,0.6312),(0.4144,0.6336),(0.4644,0.6091),(0.5069,0.5941),(0.5544,0.5826),(0.6056,0.5763),(0.6644,0.5776),(0.7719,0.5889),(0.8931,0.6064),(0.9481,0.6187),(0.9500,0.6144),(0.9500,0.3706),(0.9475,0.3644),(0.9450,0.2856),(0.9425,0.2794),(0.9425,0.2556),(0.9402,0.2506),(0.9400,0.2306),(0.9377,0.2256)]]),
- 'tl':('rear','center',[[(-0.4650,0.7819),(-0.4669,0.7776),(-0.4719,0.7763),(-0.8931,0.7763),(-0.9181,0.7789),(-0.9294,0.7829),(-0.9336,0.7906),(-0.9337,0.8019),(-0.9296,0.8231),(-0.9128,0.8681),(-0.8959,0.8981),(-0.8806,0.9169),(-0.8631,0.9290),(-0.8431,0.9359),(-0.8331,0.9375),(-0.8269,0.9351),(-0.8044,0.9411),(-0.7769,0.9412),(-0.5806,0.9274),(-0.5444,0.9224),(-0.5206,0.9147),(-0.5106,0.9075),(-0.5041,0.8981),(-0.5001,0.8894),(-0.5011,0.8844),(-0.5331,0.8824),(-0.5681,0.8774),(-0.6181,0.8659),(-0.6356,0.8596),(-0.6544,0.8496),(-0.6719,0.8350),(-0.6757,0.8269),(-0.6681,0.8239),(-0.6456,0.8225),(-0.4806,0.8223),(-0.4766,0.8169),(-0.4654,0.7869)],[(0.9487,0.8056),(0.9486,0.7894),(0.9447,0.7831),(0.9344,0.7789),(0.9081,0.7763),(0.4881,0.7763),(0.4831,0.7773),(0.4813,0.7806),(0.4841,0.7956),(0.4935,0.8194),(0.4969,0.8224),(0.6619,0.8225),(0.6844,0.8239),(0.6920,0.8269),(0.6899,0.8331),(0.6731,0.8484),(0.6619,0.8553),(0.6381,0.8646),(0.5944,0.8761),(0.5181,0.8848),(0.5164,0.8894),(0.5204,0.8981),(0.5276,0.9081),(0.5344,0.9134),(0.5481,0.9196),(0.5856,0.9261),(0.7681,0.9400),(0.8194,0.9412),(0.8419,0.9354),(0.8519,0.9374),(0.8769,0.9296),(0.8922,0.9206),(0.9046,0.9081),(0.9278,0.8694),(0.9434,0.8294)]]),
- 'spoil':('rear','center',[[(0.6399,1.0181),(0.6360,1.0131),(0.6281,1.0091),(0.6106,1.0063),(0.5194,1.0189),(0.4294,1.0336),(0.3581,1.0411),(0.2231,1.0487),(0.1156,1.0512),(-0.0944,1.0512),(-0.2031,1.0487),(-0.3044,1.0437),(-0.4219,1.0324),(-0.5931,1.0063),(-0.6119,1.0091),(-0.6206,1.0138),(-0.6236,1.0194),(-0.6194,1.0246),(-0.6044,1.0309),(-0.5506,1.0436),(-0.4606,1.0586),(-0.3619,1.0711),(-0.2919,1.0775),(-0.2031,1.0825),(0.0131,1.0862),(0.2194,1.0825),(0.2906,1.0787),(0.3781,1.0711),(0.4844,1.0574),(0.5856,1.0399),(0.6306,1.0271),(0.6375,1.0231)]]),
- 'rglass':('rear','center',[[(0.5250,1.2006),(0.5221,1.1806),(0.5109,1.1456),(0.4959,1.1169),(0.4875,1.1069),(0.4744,1.0954),(0.4619,1.0891),(0.4469,1.0851),(0.3119,1.0775),(0.2694,1.0812),(0.1806,1.0850),(0.0031,1.0875),(-0.1631,1.0850),(-0.2519,1.0812),(-0.2969,1.0775),(-0.3194,1.0800),(-0.4219,1.0839),(-0.4419,1.0879),(-0.4581,1.0954),(-0.4749,1.1106),(-0.4846,1.1244),(-0.4909,1.1369),(-0.5059,1.1806),(-0.5087,1.2094),(-0.5058,1.2256),(-0.5027,1.2319),(-0.4947,1.2394),(-0.4719,1.2508),(-0.4394,1.2596),(-0.3956,1.2674),(-0.2894,1.2799),(-0.1869,1.2875),(-0.1006,1.2912),(0.0469,1.2925),(0.1531,1.2900),(0.2769,1.2824),(0.3656,1.2736),(0.4481,1.2611),(0.4881,1.2508),(0.5119,1.2387),(0.5181,1.2331),(0.5221,1.2256),(0.5249,1.2119)]]),
- 'diff':('rear','center',[[(0.8150,0.2019),(0.8127,0.1919),(0.8081,0.1900),(0.6981,0.1902),(0.6965,0.1919),(0.6953,0.2056),(0.6919,0.2099),(0.6869,0.2124),(0.6819,0.2103),(0.6781,0.2059),(0.6773,0.1919),(0.6731,0.1900),(0.4606,0.1900),(0.4494,0.1974),(0.4369,0.1900),(0.2194,0.1900),(0.2081,0.1974),(0.1944,0.1900),(-0.1794,0.1900),(-0.1919,0.1974),(-0.2009,0.1906),(-0.4219,0.1900),(-0.4331,0.1974),(-0.4456,0.1900),(-0.6569,0.1900),(-0.6610,0.1919),(-0.6629,0.2069),(-0.6669,0.2109),(-0.6719,0.2124),(-0.6759,0.2106),(-0.6795,0.2056),(-0.6802,0.1919),(-0.6819,0.1902),(-0.7956,0.1905),(-0.7975,0.1931),(-0.8000,0.2106),(-0.7949,0.2469),(-0.7846,0.2831),(-0.7681,0.3122),(-0.7575,0.3244),(-0.7519,0.3273),(-0.7487,0.3331),(-0.7194,0.3534),(-0.7019,0.3608),(-0.6731,0.3686),(-0.6344,0.3749),(-0.5769,0.3800),(-0.4906,0.3825),(0.5069,0.3825),(0.5919,0.3800),(0.6494,0.3749),(0.6756,0.3711),(0.7094,0.3634),(0.7394,0.3509),(0.7631,0.3337),(0.7673,0.3269),(0.7731,0.3247),(0.7881,0.3060),(0.7958,0.2931),(0.8046,0.2706),(0.8111,0.2444),(0.8149,0.2206)]]),
- 'bumR':('rear','center',[[(0.9473,0.2019),(0.9369,0.1908),(0.6994,0.1900),(0.6965,0.1919),(0.6946,0.2069),(0.6906,0.2109),(0.6856,0.2124),(0.6780,0.2056),(0.6773,0.1919),(0.6731,0.1900),(0.4606,0.1900),(0.4494,0.1974),(0.4369,0.1900),(0.2194,0.1900),(0.2081,0.1974),(0.1944,0.1900),(-0.1794,0.1900),(-0.1919,0.1974),(-0.2009,0.1906),(-0.4219,0.1900),(-0.4331,0.1974),(-0.4456,0.1900),(-0.6569,0.1900),(-0.6610,0.1919),(-0.6629,0.2069),(-0.6669,0.2109),(-0.6719,0.2124),(-0.6759,0.2106),(-0.6795,0.2056),(-0.6802,0.1919),(-0.6831,0.1900),(-0.9306,0.1901),(-0.9381,0.1957),(-0.9470,0.2069),(-0.9500,0.2181),(-0.9502,0.2331),(-0.9525,0.2381),(-0.9525,0.2544),(-0.9550,0.2606),(-0.9550,0.2844),(-0.9575,0.2906),(-0.9575,0.3169),(-0.9600,0.3231),(-0.9600,0.3494),(-0.9625,0.3556),(-0.9625,0.3794),(-0.9650,0.3856),(-0.9650,0.4069),(-0.9675,0.4131),(-0.9700,0.4594),(-0.9725,0.4656),(-0.9725,0.4869),(-0.9750,0.4931),(-0.9749,0.5806),(-0.9731,0.5832),(-0.9469,0.5921),(-0.9069,0.6011),(-0.8881,0.6036),(-0.7106,0.6037),(-0.7069,0.6029),(-0.6937,0.5831),(-0.6769,0.5691),(-0.6606,0.5617),(-0.6331,0.5563),(0.6469,0.5563),(0.6756,0.5616),(0.6944,0.5704),(0.7087,0.5819),(0.7217,0.6019),(0.7244,0.6036),(0.9031,0.6037),(0.9356,0.5986),(0.9731,0.5886),(0.9750,0.5856),(0.9750,0.4931),(0.9725,0.4869),(0.9700,0.4381),(0.9677,0.4331),(0.9675,0.4131),(0.9650,0.4069),(0.9650,0.3856),(0.9625,0.3794),(0.9625,0.3556),(0.9600,0.3494),(0.9600,0.3231),(0.9575,0.3169),(0.9575,0.2906),(0.9550,0.2844),(0.9550,0.2606),(0.9527,0.2556),(0.9525,0.2381),(0.9502,0.2331),(0.9500,0.2181),(0.9477,0.2131)]]),
- 'roofg':('top','center',[[(-0.6919,-0.5015),(-0.7006,-0.5037),(-0.7569,-0.5037),(-0.8181,-0.5000),(-0.9544,-0.4886),(-1.0731,-0.4749),(-1.1144,-0.4674),(-1.1356,-0.4609),(-1.1431,-0.4562),(-1.1524,-0.4469),(-1.1594,-0.4336),(-1.1650,-0.4044),(-1.1650,0.4019),(-1.1609,0.4256),(-1.1534,0.4419),(-1.1460,0.4506),(-1.1311,0.4594),(-1.0906,0.4686),(-1.0181,0.4786),(-0.9306,0.4874),(-0.7856,0.4987),(-0.7331,0.5012),(-0.6981,0.4999),(-0.6844,0.4946),(-0.6767,0.4856),(-0.6739,0.4769),(-0.6725,0.4606),(-0.6713,0.3819),(-0.6700,-0.0294),(-0.6712,-0.0394),(-0.6713,-0.3869),(-0.6739,-0.4806),(-0.6767,-0.4894),(-0.6813,-0.4956)],[(-0.0369,-0.4565),(-0.0619,-0.4659),(-0.0944,-0.4712),(-0.4169,-0.4712),(-0.4444,-0.4699),(-0.4694,-0.4659),(-0.4781,-0.4612),(-0.4834,-0.4531),(-0.4874,-0.4406),(-0.4900,-0.4219),(-0.4900,0.4169),(-0.4846,0.4469),(-0.4799,0.4556),(-0.4719,0.4620),(-0.4331,0.4675),(-0.0881,0.4674),(-0.0594,0.4621),(-0.0306,0.4496),(-0.0119,0.4347),(0.0047,0.4106),(0.0108,0.3969),(0.0186,0.3669),(0.0411,0.2081),(0.0450,0.1656),(0.0475,0.0931),(0.0475,-0.0981),(0.0450,-0.1681),(0.0374,-0.2394),(0.0159,-0.3831),(0.0059,-0.4119),(-0.0044,-0.4285),(-0.0194,-0.4449)]]),
- 'skirt':('side','side',[[(-1.0250,0.1731),(-1.0250,0.2419),(-1.0239,0.2444),(0.9056,0.2262),(0.9144,0.2250),(1.0306,0.2250),(1.0381,0.2238),(1.1231,0.2237),(1.1256,0.2227),(1.1259,0.2006),(1.1119,0.1704),(1.0569,0.1563),(-0.8431,0.1562),(-1.0056,0.1538),(-1.0112,0.1556),(-1.0237,0.1694)]]),
- 'gl1':('side','side',[[(0.5258,1.1169),(0.5244,1.1152),(0.5019,1.1108),(0.4906,1.1059),(0.4769,1.0956),(0.4678,1.0831),(0.4591,1.0606),(0.4551,1.0331),(0.4564,1.0081),(0.4622,0.9881),(0.4594,0.9863),(0.3831,0.9863),(0.1806,0.9913),(-0.1306,1.0050),(-0.2081,1.0101),(-0.2107,1.0119),(-0.3297,1.3581),(-0.3269,1.3600),(-0.3106,1.3600),(-0.2419,1.3549),(-0.1306,1.3411),(-0.0406,1.3236),(0.0306,1.3059),(0.1444,1.2721),(0.2506,1.2359),(0.3281,1.2071),(0.4281,1.1658),(0.5094,1.1272)]]),
- 'gl2':('side','side',[[(-0.3753,1.0219),(-0.3781,1.0200),(-0.3906,1.0200),(-0.5994,1.0351),(-0.8056,1.0539),(-1.0469,1.0826),(-1.1256,1.0939),(-1.1292,1.0956),(-1.1299,1.0981),(-1.0081,1.3070),(-0.8319,1.3311),(-0.6806,1.3474),(-0.5306,1.3587),(-0.4431,1.3612),(-0.4402,1.3594)]]),
- 'gl3':('side','side',[[(-1.0116,1.3044),(-1.1254,1.1069),(-1.1331,1.0964),(-1.1519,1.0976),(-1.2394,1.1114),(-1.3331,1.1289),(-1.3656,1.1366),(-1.4106,1.1528),(-1.4244,1.1613),(-1.4333,1.1719),(-1.4336,1.1819),(-1.4309,1.1931),(-1.4246,1.2056),(-1.4206,1.2099),(-1.3956,1.2245),(-1.3594,1.2371),(-1.2869,1.2561),(-1.1719,1.2799),(-1.0144,1.3062)]]),
- 'hdl1':('side','side',[[(0.0861,0.8569),(0.0831,0.8529),(0.0744,0.8501),(0.0531,0.8500),(-0.0456,0.8550),(-0.0794,0.8589),(-0.0969,0.8653),(-0.1172,0.8781),(-0.1294,0.8903),(-0.1311,0.8969),(-0.1294,0.8995),(-0.1244,0.9011),(-0.0981,0.9012),(-0.0081,0.8975),(0.0406,0.8924),(0.0569,0.8884),(0.0681,0.8824),(0.0821,0.8669),(0.0858,0.8606)]]),
- 'hdl2':('side','side',[[(-0.9676,0.9181),(-0.9704,0.9144),(-0.9756,0.9126),(-1.0131,0.9125),(-1.0506,0.9150),(-1.0881,0.9150),(-1.1344,0.9189),(-1.1456,0.9217),(-1.1747,0.9406),(-1.1834,0.9494),(-1.1849,0.9569),(-1.1831,0.9595),(-1.1756,0.9611),(-1.0769,0.9600),(-1.0156,0.9549),(-0.9956,0.9496),(-0.9890,0.9456),(-0.9756,0.9319)]]),
-}
-MUL={   # lignes intérieures du plan coté (dimensions.com), hors pièces : joints de panneaux et filets ; profil (x,z), dessus (x,y), face et arrière (u,z) en coordonnée d'écran, en m
- 'doorb':('side',[(-0.2350,0.2384),(-0.2327,0.8289),(-0.2335,0.8633),(-0.2369,0.9038),(-0.2401,0.9236),(-0.2449,0.9454),(-0.2497,0.9629),(-0.2572,0.9850),(-0.2633,1.0000)]),
- 'doorr':('side',[(-0.7848,0.2439),(-1.1809,0.7412),(-1.2285,0.8027),(-1.2654,0.8524),(-1.3067,0.9108),(-1.3269,0.9417),(-1.3403,0.9640),(-1.3465,0.9756),(-1.3539,0.9926)]),
- 'quarter':('side',[(-2.4251,0.6856),(-2.1627,0.6618),(-1.7681,0.6293)]),
- 'nosecut':('side',[(2.0163,0.4419),(2.1163,0.4279),(2.2118,0.4135),(2.2546,0.4054),(2.2768,0.4001),(2.2962,0.3945),(2.3155,0.3874),(2.3282,0.3814),(2.3364,0.3755),(2.3456,0.3668),(2.3538,0.3575),(2.3620,0.3467),(2.3738,0.3274),(2.3853,0.3037),(2.3877,0.3003),(2.3922,0.2970),(2.3967,0.2955),(2.4003,0.2955),(2.4499,0.3006),(2.4551,0.3032),(2.4590,0.3071),(2.4617,0.3124),(2.4617,0.3188),(2.4521,0.3651),(2.4487,0.3884),(2.4472,0.4040),(2.4458,0.4327),(2.4456,0.4514),(2.4462,0.4699),(2.4476,0.4874),(2.4498,0.5040),(2.4541,0.5248),(2.4630,0.5580),(2.4649,0.5708),(2.4649,0.5805),(2.4610,0.5876),(2.4549,0.5930),(2.4416,0.6017),(2.4225,0.6118)]),
- 'hood':('top',[(0.7104,0.9134),(0.7274,0.8935),(0.7434,0.8760),(0.7659,0.8543),(0.7781,0.8442),(0.7897,0.8358),(0.8036,0.8278),(0.8152,0.8232),(0.9371,0.7936),(0.9717,0.7860),(1.0356,0.7733),(1.0920,0.7640),(1.3902,0.7203),(1.5264,0.6985),(1.6081,0.6835),(1.6462,0.6759),(1.7338,0.6562),(1.7872,0.6421),(1.8639,0.6186),(1.9046,0.6049),(1.9909,0.5737),(2.0813,0.5384),(2.1417,0.5130),(2.1943,0.4892),(2.2391,0.4669),(2.2759,0.4464),(2.3053,0.4273),(2.3307,0.4083),(2.3422,0.3988),(2.3599,0.3828),(2.3755,0.3666),(2.3940,0.3437),(2.4048,0.3271),(2.4195,0.2995),(2.4303,0.2741),(2.4380,0.2513),(2.4461,0.2196),(2.4507,0.1936),(2.4543,0.1622),(2.4578,0.1117),(2.4594,0.0671),(2.4603,-0.0012),(2.4594,-0.0693),(2.4578,-0.1139),(2.4543,-0.1645),(2.4507,-0.1958),(2.4461,-0.2218),(2.4380,-0.2536),(2.4303,-0.2764),(2.4195,-0.3018),(2.4048,-0.3293),(2.3916,-0.3492),(2.3726,-0.3721),(2.3565,-0.3882),(2.3422,-0.4010),(2.3266,-0.4138),(2.2962,-0.4358),(2.2703,-0.4520),(2.2391,-0.4693),(2.1943,-0.4914),(2.1417,-0.5153),(2.0813,-0.5406),(1.9909,-0.5760),(1.9470,-0.5923),(1.9046,-0.6072),(1.8440,-0.6272),(1.7872,-0.6443),(1.7338,-0.6585),(1.6824,-0.6704),(1.6081,-0.6857),(1.5682,-0.6933),(1.4828,-0.7081),(1.3902,-0.7225),(1.0786,-0.7683),(1.0356,-0.7756),(0.9717,-0.7882),(0.9006,-0.8043),(0.8158,-0.8253),(0.8059,-0.8290),(0.7961,-0.8341),(0.7848,-0.8414),(0.7712,-0.8520),(0.7549,-0.8667),(0.7315,-0.8911),(0.7104,-0.9156)]),
- 'hatch':('rear',[(0.6965,1.2006),(0.7057,1.1394),(0.7154,1.0918),(0.7192,1.0783),(0.7226,1.0692),(0.7372,1.0391),(0.7487,1.0104),(0.7529,0.9949),(0.7555,0.9778),(0.7576,0.9459),(0.7575,0.9015),(0.7542,0.8218),(0.7485,0.7402),(0.7430,0.6917),(0.7352,0.6497),(0.7293,0.6274),(0.7238,0.6106),(0.7201,0.6013),(0.7151,0.5923),(0.7096,0.5849),(0.7015,0.5768),(0.6920,0.5701),(0.6841,0.5661),(0.6732,0.5621),(0.6628,0.5596),(0.6516,0.5580),(0.6353,0.5572),(-0.6207,0.5572),(-0.6371,0.5580),(-0.6483,0.5596),(-0.6603,0.5626),(-0.6726,0.5675),(-0.6821,0.5731),(-0.6904,0.5799),(-0.6993,0.5903),(-0.7042,0.5984),(-0.7082,0.6075),(-0.7127,0.6205),(-0.7216,0.6536),(-0.7285,0.6917),(-0.7340,0.7402),(-0.7396,0.8218),(-0.7417,0.8619),(-0.7433,0.9111),(-0.7433,0.9378),(-0.7424,0.9611),(-0.7406,0.9809),(-0.7379,0.9974),(-0.7349,1.0085),(-0.7286,1.0251),(-0.7197,1.0458),(-0.7085,1.0682),(-0.7043,1.0796),(-0.7018,1.0885),(-0.6966,1.1109),(-0.6913,1.1394),(-0.6821,1.2006)]),
- 'plate':('rear',[(0.4947,0.8250),(0.4623,0.7449),(0.4439,0.7035),(0.4357,0.6864),(0.4228,0.6622),(0.4175,0.6540),(0.4115,0.6472),(0.4020,0.6395),(0.3904,0.6328),(0.3759,0.6268),(0.3626,0.6229),(0.3426,0.6189),(0.3229,0.6166),(0.2846,0.6150),(-0.2701,0.6150),(-0.3024,0.6161),(-0.3199,0.6178),(-0.3360,0.6203),(-0.3527,0.6241),(-0.3723,0.6311),(-0.3867,0.6389),(-0.3976,0.6478),(-0.4058,0.6580),(-0.4173,0.6788),(-0.4383,0.7230),(-0.4579,0.7692),(-0.4803,0.8250)]),
- 'rbump':('rear',[(0.9729,0.4388),(0.9486,0.4459),(0.9176,0.4520),(0.8801,0.4572),(0.8360,0.4615),(0.7853,0.4648),(0.7279,0.4672),(0.6640,0.4686),(0.5936,0.4690),(-0.6496,0.4686),(-0.7135,0.4672),(-0.7970,0.4633),(-0.8444,0.4594),(-0.8757,0.4560),(-0.9115,0.4506),(-0.9341,0.4459),(-0.9585,0.4388)]),
- 'fbump':('front',[(0.6043,0.4690),(0.4574,0.4575),(0.3831,0.4529),(0.3081,0.4493),(0.2325,0.4464),(0.1563,0.4443),(0.0795,0.4431),(0.0020,0.4427),(-0.0753,0.4431),(-0.1521,0.4443),(-0.2284,0.4464),(-0.3040,0.4493),(-0.3789,0.4529),(-0.4533,0.4575),(-0.6002,0.4690)]),
- 'gril_t':('front',[(0.5503,0.3623),(0.4604,0.3515),(0.3789,0.3439),(0.3062,0.3394),(0.2730,0.3382),(-0.2379,0.3379),(-0.2852,0.3387),(-0.3374,0.3412),(-0.4144,0.3474),(-0.4562,0.3515),(-0.5461,0.3623)]),
- 'gril_b':('front',[(-0.8800,0.2290),(0.8800,0.2290)]),
- 'gril_l':('front',[(-0.4280,0.2287),(-0.4167,0.3475)]),
- 'gril_r':('front',[(0.4321,0.2287),(0.4209,0.3475)]),
- 'sin_l':('front',[(-0.5812,0.3068),(-0.5597,0.2749),(-0.5518,0.2646),(-0.5450,0.2574),(-0.5335,0.2480),(-0.5227,0.2409),(-0.5080,0.2330),(-0.4973,0.2287)]),
- 'sin_r':('front',[(0.5854,0.3068),(0.5609,0.2709),(0.5491,0.2574),(0.5376,0.2480),(0.5269,0.2409),(0.5121,0.2330),(0.5014,0.2287)]),
- 'fend_l':('front',[(-0.7758,0.8083),(-0.7848,0.8433),(-0.7941,0.8719),(-0.8023,0.8938),(-0.8189,0.9308),(-0.8278,0.9480),(-0.8399,0.9691)]),
- 'fend_r':('front',[(0.7800,0.8083),(0.7890,0.8433),(0.7982,0.8719),(0.8065,0.8938),(0.8146,0.9130),(0.8230,0.9308),(0.8319,0.9480),(0.8440,0.9691)]),
-}
-MUP.update({
- 'grill':('front','center',[[(-0.5461,0.3623),(-0.4562,0.3515),(-0.4144,0.3474),(-0.3374,0.3412),(-0.2852,0.3387),(-0.2379,0.3379),(0.2730,0.3382),(0.3062,0.3394),(0.3789,0.3439),(0.4604,0.3515),(0.5503,0.3623),(0.5854,0.3068),(0.5609,0.2709),(0.5491,0.2574),(0.5376,0.2480),(0.5269,0.2409),(0.5121,0.2330),(0.5014,0.2287),(-0.4973,0.2287),(-0.4973,0.2287),(-0.5080,0.2330),(-0.5227,0.2409),(-0.5335,0.2480),(-0.5450,0.2574),(-0.5518,0.2646),(-0.5597,0.2749),(-0.5812,0.3068)]]),
- 'mk':('side','side',[[(1.0531,0.7760),(1.0510,0.7775),(1.0491,0.7803),(1.0484,0.7850),(1.0491,0.7873),(1.0508,0.7898),(1.0560,0.7927),(1.1890,0.7890),(1.1915,0.7882),(1.1940,0.7865),(1.1961,0.7835),(1.1968,0.7813),(1.1960,0.7765),(1.1943,0.7740),(1.1488,0.7287),(1.1440,0.7263),(1.1393,0.7270)]]),
- 'bar':('rear','center',[[(0.0072,0.8953),(-0.2080,0.8941),(-0.3065,0.8925),(-0.4298,0.8886),(-0.4875,0.8855),(-0.5345,0.8816),(-0.5591,0.8788),(-0.5843,0.8747),(-0.6094,0.8686),(-0.6322,0.8613),(-0.6462,0.8554),(-0.6580,0.8480),(-0.6730,0.8345),(-0.6760,0.8307),(-0.6769,0.8279),(-0.6756,0.8268),(-0.6693,0.8253),(-0.6425,0.8243),(0.6575,0.8243),(0.6852,0.8254),(0.6902,0.8267),(0.6919,0.8281),(0.6909,0.8311),(0.6881,0.8346),(0.6718,0.8491),(0.6612,0.8556),(0.6473,0.8615),(0.6245,0.8688),(0.5994,0.8749),(0.5742,0.8790),(0.5496,0.8818),(0.5026,0.8857),(0.4449,0.8888),(0.3270,0.8925),(0.2231,0.8943)]]),
-})
-SLATS=[(-0.5228, 0.5269, 0.2507),(-0.5377, 0.5413, 0.2645),(-0.548, 0.552, 0.2784),(-0.5574, 0.5614, 0.2922),(-0.5667, 0.5709, 0.3061),(-0.5589, 0.5631, 0.3199)]
-def mu_lines(S,m,LD=None,SLS=None,OFFX=None):
-    """joints de panneaux du plan coté (MUL) : rubans conformes à la caisse (cseam), largeur constante dans le plan tangent ; lamelles de la calandre basse"""
-    L=S['L'];GB=M('grillebg',(.008,.008,.008),0,.6);SL=M('grilleslat',(.05,.05,.055),.2,.4);OFF={'nosecut':.0045,'fbump':.0045,'gril_t':.0045,'gril_b':.0045,'gril_l':.0045,'gril_r':.0045,'sin_l':.0045,'sin_r':.0045,'rbump':.0045} if OFFX is None else OFFX   # sous un patch de pare-chocs (décollé de 3 mm) : ruban plus haut
-    def tag(k,f):
-        n0=set(bpy.data.objects.keys());f()
-        for n in set(bpy.data.objects.keys())-n0:bpy.data.objects[n]['lid']=k
-    for k,(view,P) in (LD or MUL).items():
-        if view=='side':
-            for sd in(1,-1):tag(k,lambda:cseam(S,[(L/2-a,b) for a,b in P],'side',.005,GB,OFF.get(k,.0025),.02,'seam',False,None,sd))
-        elif view=='top':tag(k,lambda:cseam(S,[(L/2-a,b) for a,b in P],'top',.006,GB,OFF.get(k,.0025),.02,'seam',False,None,1))
-        else:
-            fw=1 if view=='front' else -1
-            tag(k,lambda:cseam(S,[((a if fw>0 else -a),b) for a,b in P],'face',.005,GB,OFF.get(k,.0025),.02,'seam',False,None,1,fw))
-    for i,(a,b,z) in enumerate(SLATS if SLS is None else SLS):tag('slat%d'%i,lambda:cseam(S,[(a,z),(b,z)],'face',.006,SL,.009,.02,'bar',False,None,1,1))
 def _mu_hit(S,view,sd,a,b,proud):
     """appui de la caisse sous (a,b) vu de profil (a=x, b=z ; lancer le long de y) ou de dessus (a=x, b=y ; le long de z), décollé de proud le long du lancer : l'empreinte vue reste exacte"""
     body=S['body']
@@ -13003,9 +12951,9 @@ def _mu_slope(S,fw,pr):
         return x if c is None or z>=c[0]-1e-9 else c[1]+c[2]*(z-c[0])
     return f
 def mu_p(S,key,name,mat,proud=.003,h=.02,bez=None,bw=.004,xl=None,gz=0.,dmr=0.,xf=0,dk=.5,dmhit=False,D=None,gr=0.):
-    """pièce du plan coté : contours relevés (MUP[key]) triangulés puis projetés sur la caisse par lancers de rayons (profil : le long de y ; face et arrière : le long de x ;
-    dessus : le long de z), décollés de proud le long du lancer ; bez : joint sombre débordant de bw autour ; gr : contour de la pièce agrandi de gr (m) ; D : table de contours (défaut MUP)"""
-    view,kind,polys=(D or MUP)[key];out=[];fw=1 if view=='front' else -1;XL=xl
+    """pièce du plan coté : contours relevés (D[key]) triangulés puis projetés sur la caisse par lancers de rayons (profil : le long de y ; face et arrière : le long de x ;
+    dessus : le long de z), décollés de proud le long du lancer ; bez : joint sombre débordant de bw autour ; gr : contour de la pièce agrandi de gr (m) ; D : table de contours"""
+    view,kind,polys=D[key];out=[];fw=1 if view=='front' else -1;XL=xl
     for P in polys:
         for mt,pr,g,nm in(((bez,proud*.5,bw,'bezel'),) if bez else ())+((mat,proud,gr,name),):
             Q=poly_grow(P,g) if g else P;ob=[]
@@ -13019,18 +12967,6 @@ def mu_p(S,key,name,mat,proud=.003,h=.02,bez=None,bw=.004,xl=None,gz=0.,dmr=0.,x
                 for o in ob:_mu_uv(o,view);o['pid']=key;out.append(o)
         if not out:print('mu_p : contour manquant',key)
     return out
-MIRF=[(1.0966,1.0298),(1.0903,1.0506),(1.0808,1.0662),(1.0493,1.0956),(0.9774,1.1176),(0.9161,1.1266),(0.9018,1.1216),(0.8868,1.0973),(0.8781,1.0544),(0.8778,1.0076),(0.8858,0.9842),(0.8977,0.9781),(0.9696,0.9722),(1.0465,0.9736),(1.066,0.9776),(1.0822,0.9899),(1.0929,1.0074)]   # contour du rétroviseur gauche en vue de face du plan coté (y,z) ; MIRR : étendues normalisées par tranche de x relevées sur les vues de dessus et de profil (x,y min,y max,z min,z max)
-MIRR=[(0.455,0.9066,0.9607,0.3526,0.4923),(0.4583,0.9066,0.9607,0.25,0.6256),(0.468,0.8601,0.9765,0.1314,0.8013),(0.4836,0.666,1.0,0.0577,0.9122),(0.5043,0.4351,0.9957,0.0051,0.9731),(0.5292,0.1629,0.9751,0.0,1.0),(0.5568,0.0144,0.897,0.0019,0.9974),(0.586,0.0,0.7753,0.0038,0.9647),(0.6152,0.0,0.6373,0.0051,0.8974),(0.6428,0.0,0.5055,0.0064,0.8),(0.6677,0.0,0.3795,0.0083,0.6654),(0.6884,0.0048,0.2683,0.0256,0.5019),(0.704,0.0134,0.1735,0.1333,0.2519),(0.7137,0.0311,0.0982,0.1494,0.2282),(0.717,0.0489,0.0695,0.1494,0.2282)]
-def mu_mirror(S,m,mat,sd,MF=None,MR=None,clip=False):
-    """rétroviseur : coque lofée dont chaque tranche reprend le contour de face du plan, mis aux étendues y et z des vues de dessus et de profil à ce x ;
-    clip=False : contour mis à l'échelle de la boîte (mu) ; clip=True : contour coupé par la boîte (intersection des trois vues, coins du plan conservés)"""
-    MF=MF or MIRF;MR=MR or MIRR
-    y0=min(p[0] for p in MF);y1=max(p[0] for p in MF);z0=min(p[1] for p in MF);z1=max(p[1] for p in MF);rings=[]
-    for x,yl,yr,zl,zh in MR:   # étendues normalisées (0..1) rapportées à la boîte du contour de face
-        ya=y0+yl*(y1-y0);yb=y0+max(yr,yl+.04)*(y1-y0);za=z0+zl*(z1-z0);zb=z0+max(zh,zl+.04)*(z1-z0)
-        if clip:rings.append([(x,sd*min(max(y,ya),yb),min(max(z,za),zb)) for y,z in MF])    # intersection des trois vues : le contour de face coupé par la boîte (y,z) de la tranche
-        else:rings.append([(x,sd*(ya+(y-y0)/(y1-y0)*(yb-ya)),za+(z-z0)/(z1-z0)*(zb-za)) for y,z in MF])
-    return loft_rings('mir',rings,mat)
 # GT-X-BEGIN
 def gt_creases(S):
     """arêtes vives de la caisse (traits du plan coté) hors de la tôle neuve de gt_haut : bas de porte en marche jusqu'à l'ouïe d'aile (#7 saillant, #55 creux), arête d'aile devant x 1,52 jusqu'au-dessus du joint vertical aile / bouclier (#55), pli du bouclier arrière (#3 de dos)"""
@@ -13924,112 +13860,409 @@ def gt_x(S,m):
     ystrip(S,'exhb',BK,F3(A[:4]),.010,proud=.013,fwd=-1,h=.012);ystrip(S,'exhb',BK,F3(A[:4]*np.array([-1.,1.])),.010,proud=.013,fwd=-1,h=.012)
     gt_feux(S,m,LT,TLC);gt_echap(S,GRF,EXD,GB,BK)                                                                       # en dernier : ils percent la caisse et le bouclier
 # GT-X-END
+# ---------------------------------------------------------------- mu (Murmure), my (Sillage) : caisses en surface continue
+# Chaque caisse est la surface de niveau 0 d'un champ (EvSkin) réglé par moindres carrés sur les courbes des quatre vues du plan coté (dimensions.com).
+# Toit vitré, vitres et bas noirs sont découpés dans la tôle elle-même (HtKit.zones) : rien n'est posé par-dessus, rien ne peut la traverser ni se décoller en jeu.
+# Feux, phares, prises d'air : contours relevés sur des photos calées en 3D (Wikimedia Commons), la vue arrière du plan plaçant les feux 4 à 8 cm trop bas ou trop en dehors.
+class EvTab:
+    """courbe 1D lisse : spline C2 par les nœuds, prolongée en ligne droite, lissée par un noyau gaussien ; valeur et pente"""
+    def __init__(s,T,sm,st=.002):
+        x,y=[np.array([p[k] for p in T],float) for k in(0,1)];n_=len(x);h=np.diff(x);A=np.zeros((n_,n_));b=np.zeros(n_);A[0,0]=A[-1,-1]=1
+        for i in range(1,n_-1):A[i,i-1]=h[i-1];A[i,i]=2*(h[i-1]+h[i]);A[i,i+1]=h[i];b[i]=6*((y[i+1]-y[i])/h[i]-(y[i]-y[i-1])/h[i-1])
+        M_=np.linalg.solve(A,b)
+        def f(q):i=np.clip(np.searchsorted(x,q)-1,0,n_-2);t=q-x[i];u=x[i+1]-q;return (M_[i]*u**3+M_[i+1]*t**3)/(6*h[i])+(y[i]/h[i]-M_[i]*h[i]/6)*u+(y[i+1]/h[i]-M_[i+1]*h[i]/6)*t
+        a,b=x[0],x[-1];n=int(np.ceil(4*sm/st));X_=np.arange(-n-2,int(np.ceil((b-a)/st))+n+3)*st+a;e=1e-4;s0=(f(np.array([a+e]))[0]-y[0])/e;s1=(y[-1]-f(np.array([b-e]))[0])/e
+        Y=f(np.clip(X_,a,b))+np.minimum(X_-a,0)*s0+np.maximum(X_-b,0)*s1;g=np.exp(-.5*(np.arange(-n,n+1)*st/sm)**2);g/=g.sum()
+        Y=np.convolve(np.concatenate([Y[0]-(Y[1]-Y[0])*np.arange(n,0,-1),Y,Y[-1]+(Y[-1]-Y[-2])*np.arange(1,n+1)]),g,'valid');s.x0=X_[0];s.st=st;s.Y=Y;s.D=np.gradient(Y,st);s.n=len(Y)
+    def __call__(s,q):
+        t=(np.asarray(q,float)-s.x0)/s.st;i=np.clip(np.round(t).astype(int),1,s.n-2);u=t-i;Y=s.Y;a,b,c=Y[i-1],Y[i],Y[i+1];v=np.clip(u,-.5,.5)      # interpolation quadratique : pente continue
+        return b+.5*(c-a)*v+.5*(a-2*b+c)*v*v+np.where(np.abs(u)<=.5000001,0.,(u-v)*s.D[i]*s.st)
+    def d(s,q):t=np.clip((np.asarray(q,float)-s.x0)/s.st,0,s.n-1.001);i=t.astype(int);u=t-i;return s.D[i]*(1-u)+s.D[i+1]*u
+EV_SM=dict(wx=.05,pm=.02,pff=.02,prr=.02,yb=.05,zb=.05,zc=.03,ds=.06,q=.08,rs=.08,k=.08,c=.1,tr=.03,kr=.1,cv=.03,fv=.05,rc=.08,pf=.007,of=.02,ozf=.02,pr=.008,ou=.02,ozr=.02,rn=.05,rt=.05,bt=.03)      # lissage de chaque courbe (m)
+class EvSkin(HtSkin):
+    """berline ou SUV électrique : flanc, pont (capot, épaules, malle), habitacle (vitrage latéral, pavillon), faces avant et arrière, chacun donné par des courbes lisses,
+    réunis par des congés circulaires. T : wx demi-largeur(x), pm/pff/prr rentrée(z) au milieu, à l'avant, à l'arrière ; yb,zb ceinture ; zc axe du capot et de la malle ; ds,q épaule ; rs congé ;
+    k,c rentrée et galbe des vitres ; tr,kr,cv,fv pavillon ; rc congé de pavillon ; pf,of,ozf,rn face avant ; pr,ou,ozr,rt face arrière ; bt dessous ; of, ou et cv sont paires en y (pas d'arête dans l'axe)"""
+    FARD=2.9;FAR=dict(f=2.9,r=2.9,s=1.3,t=2.1);yarch=.64;flip=True;lisse=None;aile=()
+    def __init__(s,T,arches,BX,NT,H):s.t={k:EvTab([(-a,b) for a,b in v[:0:-1]]+list(v) if k in('of','ou','cv') else v,EV_SM[k]) for k,v in T.items()};s.arches=arches;s.BX=BX;s.NT=NT;s.H=H
+    def __call__(s,P):
+        P=np.asarray(P,float);x,y,z=P[...,0],np.abs(P[...,1]),P[...,2];t=s.t;W=lambda a,b,r:np.sqrt(1+a*a+b*b)
+        rf=_ss((x-.75)/.7);rr=_ss((-.75-x)/.7);sz=t['pm'].d(z)+rf*t['pff'].d(z)+rr*t['prr'].d(z);ys=t['wx'](x)-t['pm'](z)-rf*t['pff'](z)-rr*t['prr'](z)
+        for xc,zc,a,b,A in s.aile:ys=ys+A*(1-_ss((np.hypot(x-xc,z-zc)-a)/(b-a)))      # galbe d'aile autour du passage de roue
+        side=(y-ys)/W(sz,t['wx'].d(x),0)
+        yb,zb,zc=t['yb'](x),t['zb'](x),t['zc'](x);d=y-yb;sl=2*(zc-zb)/yb+t['ds'](x);q=t['q'](x)
+        D=np.where(d>0,zb-sl*d-q*d*d,zc+(zb-zc)*(y/yb)**2);Dy=np.where(d>0,-sl-2*q*d,2*(zb-zc)*y/yb**2);low=_smax(side,(z-D)/W(Dy,t['zc'].d(x),0),t['rs'](x))
+        h=z-zb;k=t['k'](x);c=t['c'](x);cb=np.where(h>0,c,1.);cs=(y-(yb-k*h-cb*h*h))/np.sqrt(1+(k+2*cb*h)**2)      # sous la ceinture l'habitacle rentre peu à peu dans la caisse : pas de ressaut au raccord
+        X_=x+t['cv'](y)*t['fv'](x);kr=t['kr'](x);roof=(z-t['tr'](X_)+kr*y*y)/W(t['tr'].d(X_),2*kr*y,0);cab=_smax(_smax(cs,roof,t['rc'](x)),zb-.30-.5*(yb-y)-z,.04)
+        g=_smin(low,cab,.012+.05*_ss((-1.25-x)/.4))
+        a=1+t['ozf'](z);g=_smax(g,(x-t['pf'](z)+t['of'](y)*a)/W(t['of'].d(y)*a,t['pf'].d(z),0),t['rn'](y))
+        a=1+t['ozr'](z);pz,pd=t['pr'](z),t['pr'].d(z)
+        if s.lisse:      # arête de couvercle limitée au milieu : la surface redevient lisse vers les feux
+            z0,z1,y0,y1=s.lisse;a0,a1,d0,d1=t['pr'](z0),t['pr'](z1),t['pr'].d(z0)*(z1-z0),t['pr'].d(z1)*(z1-z0);u=np.clip((z-z0)/(z1-z0),0,1);w=_ss((y-y0)/(y1-y0))*((u>0)&(u<1));H=(2*u-3)*u*u;pz=pz*(1-w)+w*(a0*(1+H)-a1*H+d0*u*(1-u)**2+d1*u*u*(u-1));pd=pd*(1-w)+w*(a1-a0)/(z1-z0)
+        g=_smax(g,(pz+t['ou'](y)*a-x)/W(t['ou'].d(y)*a,pd,0),t['rt'](y))
+        return _smax(g,t['bt'](x)-z,.03)
+    def hit(s,P,d,far=None):
+        """comme HtSkin.hit, avec des pas courts et une dichotomie finale : loin de la caisse le champ croît plus vite que la distance"""
+        far=far or s.FARD;P=np.atleast_2d(np.asarray(P,float));d=np.asarray(d,float)/np.linalg.norm(d);t=np.full(len(P),far);t0=t.copy();op=np.arange(len(P));ok=np.zeros(len(P),bool)
+        for _ in range(500):
+            f=s(P[op]+d*t[op,None]);h=f<2e-5;ok[op[h]]=True;op=op[~h];t0[op]=t[op];t[op]-=np.clip(.6*f[~h],2e-5,.05);op=op[t[op]>-far]
+            if not len(op):break
+        for _ in range(18):m=(t+t0)/2;i=s(P+d*m[:,None])<0;t=np.where(i,m,t);t0=np.where(i,t0,m)
+        out=P+d*t[:,None];out[~ok]=np.nan;return out
+def ev_zones(bm,K,kit):
+    """change la matière de la tôle à l'intérieur de chaque contour de kit.zones : les triangles traversés sont retaillés le long du contour (Delaunay contraint dans le plan de projection),
+    nouveaux sommets sur la surface ; le reste du maillage ne bouge pas. gd : décalages de contours parallèles ajoutés au maillage, pour qu'il suive un pli qui longe le contour (ceinture de caisse)"""
+    from mathutils.geometry import delaunay_2d_cdt
+    inside=lambda G,A,B:((((A[None,:,1]>G[:,1:])!=(B[None,:,1]>G[:,1:]))&(G[:,:1]<A[None,:,0]+(G[:,1:]-A[None,:,1])/np.where(np.abs(B[:,1]-A[:,1])<1e-12,1e-12,B[:,1]-A[:,1])[None]*(B[None,:,0]-A[None,:,0]))).sum(1)%2)==1
+    for Q,(d,e1,e2),t0,t1,mi,pair,gd in kit.zones:
+        Ra,Rb=Q,np.roll(Q,-1,0);R=[Q]+[np.array(poly_grow(Q,g)) for g in gd];Qa=np.concatenate(R);Qb=np.concatenate([np.roll(q,-1,0) for q in R]);LE=[];o_=0
+        for q in R:LE+=[(o_+i,o_+(i+1)%len(q)) for i in range(len(q))];o_+=len(q)
+        for sd in((1,-1) if pair else (1,)):
+            sg=np.array((1.,sd,1.));bm.verts.ensure_lookup_table();bm.faces.ensure_lookup_table();bm.verts.index_update();bm.faces.index_update()
+            V=np.array([tuple(v.co) for v in bm.verts])*sg;F=np.array([[v.index for v in f.verts] for f in bm.faces]);U=np.stack([V@e1,V@e2],1);t=V@d;A,B,C=[U[F[:,i]] for i in range(3)]
+            n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]])*sd;ok=(n@d>.04*np.linalg.norm(n,axis=1))&(t[F].min(1)>t0)&(t[F].max(1)<t1);lo,hi=Qa.min(0)-.03,Qa.max(0)+.03
+            ca=np.where(ok&(np.minimum(np.minimum(A,B),C)<hi).all(1)&(np.maximum(np.maximum(A,B),C)>lo).all(1))[0]
+            if not len(ca):continue
+            # triangles traversés par le contour, ou dont un sommet est trop près de lui
+            E=np.sort(np.concatenate([F[ca][:,[0,1]],F[ca][:,[1,2]],F[ca][:,[2,0]]]),1);E,ie=np.unique(E,axis=0,return_inverse=True);ie=ie.reshape(3,-1).T;hm=.33*float(np.median(np.linalg.norm(U[E[:,0]]-U[E[:,1]],axis=1)))
+            p,r=U[E[:,0]][:,None],(U[E[:,1]]-U[E[:,0]])[:,None];s_=(Qb-Qa)[None];w=Qa[None]-p;c2=lambda a,b:a[...,0]*b[...,1]-a[...,1]*b[...,0];de=c2(r,s_);de=np.where(np.abs(de)<1e-14,1e-14,de);u=c2(w,s_)/de;v=c2(w,r)/de;X_=((u>=0)&(u<=1)&(v>=0)&(v<=1)).any(1)
+            vs=np.unique(F[ca]);ab=(Qb-Qa)[None];l=np.clip(((U[vs][:,None]-Qa[None])*ab).sum(-1)/np.maximum((ab*ab).sum(-1),1e-14),0,1);dv=np.linalg.norm(Qa[None]+ab*l[...,None]-U[vs][:,None],axis=-1).min(1);near=np.zeros(len(V),bool);near[vs[dv<hm]]=True
+            a_,b_,c_=A[ca],B[ca],C[ca];ar=c2(b_-a_,c_-a_);pt=np.zeros(len(ca),bool)
+            for q in Qa:pt|=(c2(b_-a_,q-a_)*ar>=0)&(c2(c_-b_,q-b_)*ar>=0)&(c2(a_-c_,q-c_)*ar>=0)
+            bf=ca[X_[ie].any(1)|near[F[ca]].any(1)|pt]
+            if len(bf):
+                inb=np.zeros(len(F),bool);inb[bf]=True;ed={}
+                for i in bf:
+                    for e in bm.faces[i].edges:ed[e]=1
+                bd=[];mb=[]
+                for e in ed:
+                    q=[f for f in e.link_faces if inb[f.index]];k=tuple(x.index for x in e.verts)
+                    if len(q)==1:bd.append(k)
+                    elif len(q)==2 and q[0].material_index!=q[1].material_index:mb.append(k)
+                keep={i for k in bd for i in k};brd={i for k in mb for i in k}-keep;fre=[i for i in np.unique(F[bf]) if i not in keep and i not in brd and not near[i]]
+                ids=list(keep)+list(brd)+fre;ix={k:i for i,k in enumerate(ids)};nk=len(ids);P2=np.concatenate([U[ids],Qa])
+                r=delaunay_2d_cdt([Vector(p) for p in P2],[(ix[a],ix[b]) for a,b in bd+mb]+[(nk+i,nk+j) for i,j in LE],[],0,1e-7);W2=np.array([tuple(p) for p in r[0]]);T=np.array([tuple(f) for f in r[2] if len(f)==3])
+                T=T[np.abs(c2(W2[T[:,1]]-W2[T[:,0]],W2[T[:,2]]-W2[T[:,0]]))>1e-10];G=W2[T].mean(1);BA=U[[a for a,b in bd]];BB=U[[b for a,b in bd]];T=T[inside(G,BA,BB)];G=W2[T].mean(1)
+                a_,b_,c_=A[bf],B[bf],C[bf];ar=c2(b_-a_,c_-a_);mt=np.array([bm.faces[i].material_index for i in bf]);g=G[:,None];sc=np.minimum(np.minimum(c2(b_-a_,g-a_)/ar,c2(c_-b_,g-b_)/ar),c2(a_-c_,g-c_)/ar);om=mt[sc.argmax(1)]      # matière d'origine sous chaque nouveau triangle
+                old=[bm.verts[i] for i in keep];bv=dict(zip(keep,old));co={i:V[i] for i in ids};bmesh.ops.delete(bm,geom=[bm.faces[i] for i in bf],context='FACES')
+                src=[next((ids[j] for j in o_ if j<nk),None) for o_ in r[3]];us=np.unique(T);nw=[i for i in us if src[i] is None];P3=dict(zip(nw,kit.on(W2[nw],d,e1,e2,0.)[0])) if nw else {};vm={}
+                for i in us:k=src[i];vm[i]=bv[k] if k in bv else bm.verts.new(tuple((co[k] if k is not None else P3[i])*sg))
+                for f,m_ in zip(T,om):
+                    a,b,c=[vm[i] for i in f]
+                    if c2(W2[f[1]]-W2[f[0]],W2[f[2]]-W2[f[0]])*sd<0:b,c=c,b
+                    if len({a,b,c})==3 and bm.faces.get((a,b,c)) is None:q=bm.faces.new((a,b,c));q.material_index=int(m_);q.smooth=True
+            bm.normal_update();bm.faces.ensure_lookup_table();fs=list(bm.faces);G=np.array([tuple(f.calc_center_median()) for f in fs])*sg;n=np.array([tuple(f.normal) for f in fs])*sg;g2=np.stack([G@e1,G@e2],1);tt=G@d
+            k=np.where((n@d>.02)&(tt>t0)&(tt<t1)&(g2>lo).all(1)&(g2<hi).all(1))[0];k=k[inside(g2[k],Ra,Rb)]
+            for i in k:fs[i].material_index=mi
+def ev_clip(P,a,b,c):
+    """polygone coupé par la droite (a,b), côté du point c gardé"""
+    s=lambda p:((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]));k=1 if s(c)>0 else -1;out=[]
+    for p,q in zip(P,list(P[1:])+[P[0]]):
+        u,v=k*s(p),k*s(q)
+        if u>=0:out.append(tuple(p))
+        if (u<0)!=(v<0):t=u/(u-v);out.append((p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t))
+    return out
+def ev_lisse(C,st=.012,ang=42.,closed=True):
+    """contour relevé -> courbe lisse passant par ses points (Catmull-Rom centripète), coins de plus de ang degrés gardés vifs, pas st"""
+    P=np.array(C,float);n=len(P);sg=lambda a,b:(b-a)/max(1e-9,np.linalg.norm(b-a));c=math.cos(math.radians(ang));K=[i for i in range(n) if (not closed and i in(0,n-1)) or sg(P[i-1],P[i])@sg(P[i],P[(i+1)%n])<c];out=[]
+    if not K:K=[0] if not closed else [];
+    for i in range(n if closed else n-1):
+        j=(i+1)%n;a,b=P[i],P[j];p=2*a-b if i in K else P[i-1];q=2*b-a if j in K else P[(j+1)%n];T=np.cumsum([0]+[max(1e-6,np.linalg.norm(v-u))**.5 for u,v in((p,a),(a,b),(b,q))]);m=max(1,int(round(np.linalg.norm(b-a)/st)))
+        for t in T[1]+(T[2]-T[1])*np.arange(m)/m:
+            L=lambda A,B,u,v:A*(v-t)/(v-u)+B*(t-u)/(v-u);A1,A2,A3=L(p,a,T[0],T[1]),L(a,b,T[1],T[2]),L(b,q,T[2],T[3]);out.append(L(L(A1,A2,T[0],T[2]),L(A2,A3,T[1],T[3]),T[1],T[2]))
+    return np.array(out if closed else out+[P[-1]])
+def ev_dir(K,C):
+    """direction de pose d'une pièce : normale moyenne de la caisse le long de son contour"""
+    n=K.nrm(K.snap(np.array(C,float))).mean(0);return tuple(n/np.linalg.norm(n))
+def ev_seam(kit,C,w=.005,off=.0012,mat=None,pair=True,step=.022,name='seam',closed=False):
+    """joint d'ouvrant : ruban fin couché sur la caisse le long des points 3D C"""
+    K=kit.K;C=np.array(C,float);C=np.concatenate([C,C[:1]]) if closed else C;s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))];st=step*(.6 if XQX else 1.)
+    q=np.unique(np.concatenate([np.linspace(a,b,max(2,int(round((b-a)/st))+1)) for a,b in zip(s[:-1],s[1:])]));q=q[np.r_[True,np.diff(q)>.002]];P=K.snap(np.stack([np.interp(q,s,C[:,k]) for k in range(3)],1),6,.03)
+    if len(P)>5:
+        for _ in range(3):P[1:-1]=.25*P[:-2]+.5*P[1:-1]+.25*P[2:]
+        P=K.snap(P,3)
+    N=K.nrm(P);T=np.gradient(P,axis=0);T/=np.linalg.norm(T,axis=1,keepdims=True);B=np.cross(N,T);B/=np.linalg.norm(B,axis=1,keepdims=True);V=np.concatenate([K.snap(P+B*k*w/2,2)+N*off for k in(-1,1)]);n=len(P)
+    return kit.emit(name,V,[(i,i+1,n+i+1,n+i) for i in range(n-1)],mat or M('grillebg',(.008,.008,.008),0,.6),np.concatenate([N,N]),pair)
+def ev_becquet(kit,mat,R):
+    """lame de becquet posée sur l'arrière du coffre ; R : (y, x du bord avant, x du bord de fuite, z du bord de fuite, z du dessous) du milieu vers la pointe ; la pointe plonge franchement dans la tôle"""
+    K=kit.K;q=np.array(R,float);yb=q[-1,0];y=yb*np.sin(np.linspace(0,np.pi/2,17 if XQX else 12));A=[pchip([(a,b) for a,b in q[:,[0,k]]])(y) for k in(1,2,3,4)];xi,xo,zu,zl=A;Q=[]
+    top=lambda x:np.nan_to_num(K.hit(np.stack([x,y,0*y],1),(0,0,1))[:,2],nan=-9.);w=1-_ss((y-yb+.09)/.09);p=.006*w-.012*(1-w);zi=top(xi);x2,x3=.5*xi+.5*xo,.12*xi+.88*xo
+    z2=np.maximum((.5*zi+.5*zu-.002)*w+(1-w)*0,top(x2)+p);z3=np.maximum((zu-.001)*w,top(x3)+p);zt=np.minimum(np.maximum(zu*w,z3-.002),zu+.012);xb=lambda z:K.hit(np.stack([0*y,y,z],1),(-1,0,0))[:,0];zb=zl*w+(1-w)*(zt-.022);e=np.minimum(xo,xb(zt-.008)-p-.002);e=e*w+(1-w)*(xb(zt-.008)+.012)
+    for a,b in((xi,zi-.004),(x2,z2),(x3,z3),(e,zt-.006),(e+.004,zt-.014),(xb(zb)+.006+.018*_ss((y-.30)/.15),zb)):Q.append(np.stack([a,y,b],1))
+    Q=np.array(Q);Q=np.concatenate([Q[:,:0:-1]*(1,-1,1),Q],1);k,m=Q.shape[:2];o=mesh_from('spoiler',Q.reshape(-1,3),[(i*m+j,i*m+j+1,(i+1)*m+j+1,(i+1)*m+j) for i in range(k-1) for j in range(m-1)],[mat],None,True)
+    return orient_faces(o,lambda c,n_:n_[2]-.6*n_[0])
+def ev_levre(kit,mat,R,z0,z1,z2,name='bumper'):
+    """lame basse de bouclier : bord d'attaque R (x,y) du milieu vers le côté, à la hauteur z1 ; raccordée à la caisse en haut (z0) et en bas (z2)"""
+    K=kit.K;q=np.array(R,float);y=np.linspace(0,q[-1,1],19 if XQX else 12);x=pchip([(b,a) for a,b in q])(y);h=lambda z:K.hit(np.stack([0*y,y,0*y+z],1),(1,0,0))[:,0];Q=[]
+    for a,z in((np.minimum(h(z0),x)-.005,z0),(.35*np.minimum(h(z0),x)+.65*x,.42*z0+.58*z1),(x-.004,z1+.004),(x,z1-.002),(x-.006,z1-.009),(np.minimum(h(z2),x)-.02,z2)):Q.append(np.stack([a,y,0*y+z],1))
+    Q=np.array(Q);Q=np.concatenate([Q[:,:0:-1]*(1,-1,1),Q],1);k,m=Q.shape[:2];o=mesh_from(name,Q.reshape(-1,3),[(i*m+j,i*m+j+1,(i+1)*m+j+1,(i+1)*m+j) for i in range(k-1) for j in range(m-1)],[mat],None,True)
+    return orient_faces(o,lambda c,n_:n_[0]+.5*n_[2]*(1 if c[2]>z1 else -1))
+def ev_plaque(S,m,z,fw=1,w=.52,h=.11):
+    """plaque verticale au ras du point le plus saillant de la tôle qu'elle recouvre"""
+    K=S['skin'];x=fw*np.nanmax(fw*K.hit([(0.,y,z+k*h/2) for y in np.linspace(0,w/2,6) for k in(-1,-.5,0,.5,1)],(fw,0,0))[:,0]);return plate(S,'plate',float(x)+fw*.008,0,z,fw,w,h,m['PL'],m['TR'])
+def ev_disc(C,r,d,n=24):
+    """cercle de rayon r autour du point C, dans le plan de normale d"""
+    d,e1,e2=ht_fr(d);return np.array([np.array(C)+r*(e1*math.cos(t)+e2*math.sin(t)) for t in np.linspace(0,2*math.pi,n,endpoint=False)])
+def ev_glow(obs,uv):
+    """pièce lumineuse de teinte unie : toutes ses faces prennent le même point de la texture de feu"""
+    for o in obs:
+        for q in (o.data.uv_layers.active or o.data.uv_layers.new()).data:q.uv=uv
+def ev_badge(kit,z,h,d,CH,DK,name='badge',lift=0.):
+    """emblème inventé (« Edison ») : ampoule cerclée de chrome, éclair au milieu, deux filets de culot ; aucun rapport avec une marque réelle. Plaque plane posée au ras de la caisse, relevée de lift"""
+    K=kit.K;d,e1,e2=ht_fr(d);n=K.nrm(K.hit([(0.,0.,z+a*h) for a in(-.4,0.,.4)],d)).mean(0);n[1]=0;n/=np.linalg.norm(n);U_=np.array((0.,1.,0.))*(1 if d[0]>0 else -1);up=np.cross(n,U_);P0=K.hit([(0.,0.,z)],d)[0]
+    ar=[(.36*math.cos(t),.17+.36*math.sin(t)) for t in np.linspace(math.radians(-48),math.radians(228),30 if XQX else 18)];O=ar+[(-.17,-.26),(.17,-.26)];I=[(u*.79,.17+(v-.17)*.79 if v>-.2 else -.20) for u,v in O];m_=len(O)
+    w=np.array([P0+U_*u*h+up*v*h for u,v in O]);t0=max(0.,float(((K.hit(w,d)-w)@n).max()))+lift;at=lambda u,v,t:tuple(P0+U_*u*h+up*v*h+n*(t0+t))
+    _relief(name,DK,[(u,v,.0008) for u,v in O],[tuple(range(m_))],at,n)
+    _relief(name,CH,[(u,v,.0026) for u,v in O]+[(u,v,.0026) for u,v in I]+[(u,v,-.006) for u,v in O]+[(u,v,.0008) for u,v in I],[(i,(i+1)%m_,m_+(i+1)%m_,m_+i) for i in range(m_)]+[(2*m_+i,2*m_+(i+1)%m_,(i+1)%m_,i) for i in range(m_)]+[(m_+i,m_+(i+1)%m_,3*m_+(i+1)%m_,3*m_+i) for i in range(m_)],at,n)
+    for q,b in(([(.05,.42),(-.15,.13),(-.015,.13),(-.06,-.10),(.15,.22),(.02,.22)],.0008),([(-.15,-.36),(.15,-.36),(.15,-.30),(-.15,-.30)],-.006),([(-.10,-.46),(.10,-.46),(.10,-.40),(-.10,-.40)],-.006)):
+        k=len(q);_relief(name,CH,[(u,v,.0026) for u,v in q]+[(u,v,b) for u,v in q],[tuple(range(k))]+[(i,(i+1)%k,k+(i+1)%k,k+i) for i in range(k)],at,n)
+def ev_mirror(S,m,sd,FC,TC,foot,x0,x1):
+    """rétroviseur : coque lissée dont les sections suivent les contours du plan vus de face (FC) et de dessus (TC), glace qui épouse sa face arrière, pied noir entre la porte et la coque"""
+    MS,_=mirsec(np.array(TC),np.array(FC),14 if XQX else 11,.0035);mirror_sweep(S,m,sd,m['PA'],MS,ex=2.7,n=26 if XQX else 18);y0,y1=MS[0][0],MS[-1][0];mirror_glace(sd,m['DK'],MS,2.7,y0+.10*(y1-y0),y1-.09*(y1-y0),v=.82);mirror_foot(S,sd,m['TR'],x0,x1,foot,name='mir')
+EV_MU=dict(   # courbes réglées sur le plan coté (dimensions.com) : (abscisse, valeur) en m, voir EvSkin
+ wx=[(-2.5,1.075),(-2.2,1.0798),(-1.9,1.0372),(-1.6,.9754),(-1.3,.9723),(-1.05,.9668),(-.8,.9393),(-.5,.9382),(0,.9358),(.5,.9341),(.9,.9368),(1.2,.9598),(1.5,.9755),(1.8,.9589),(2.1,1.0017),(2.5,1.1118)],
+ pm=[(.14,.074),(.2,.0462),(.27,.0218),(.35,.0034),(.45,-.0056),(.56,-.0063),(.66,-.0016),(.75,.0092),(.83,.021),(.9,.0405),(.97,.0732),(1.05,.1151),(1.15,.1731)],
+ pff=[(.14,-.0203),(.25,-.014),(.4,-.0009),(.6,.0014),(.8,-.0062),(1,-.0031)],
+ prr=[(.14,.0001),(.25,.0005),(.4,-.0033),(.6,-.0082),(.8,.0056),(1,.0023)],
+ yb=[(-2.5,.3468),(-2.2,.5635),(-1.9,.6889),(-1.6,.7),(-1.35,.729),(-1.1,.7819),(-.8,.8157),(-.4,.8407),(0,.851),(.4,.8448),(.7,.8274),(.9,.808),(1.05,.7821),(1.3,.7341),(1.6,.664),(1.9,.5841),(2.15,.5097),(2.45,.3423)],
+ zb=[(-2.5,1.1143),(-2.2,1.0512),(-1.9,1.0412),(-1.6,1.1053),(-1.35,1.1138),(-1.1,1.0634),(-.8,1.046),(-.4,1.0305),(0,1.0022),(.4,.9814),(.7,.9913),(.9,1.0032),(1.05,.9639),(1.3,.9154),(1.6,.8964),(1.9,.8363),(2.15,.7664),(2.45,.6365)],
+ zc=[(-2.5,1.05),(-2.36,1.062),(-2.25,1.0709),(-2.1,1.0798),(-1.9,1.1313),(-1.6,1.1432),(-1.1,1.0832),(-.4,1.0307),(.4,1.0111),(.85,1.0329),(1.05,.99),(1.2,.9812),(1.4,.9741),(1.6,.9514),(1.8,.9134),(2,.863),(2.2,.802),(2.35,.7383),(2.5,.6414)],
+ ds=[(-2.5,.1399),(-2.1,.3422),(-1.8,.4334),(-1.5,.4743),(-1.2,.473),(-.9,.4426),(0,.2564),(.7,.0597),(.95,-.0149),(1.2,-.0849),(1.6,-.171),(2.5,-.2227)],
+ q=[(-2.5,.4461),(-1.8,.317),(-1.2,.2077),(-.6,.1164),(.6,.0658),(1.2,.1362),(1.8,.2682),(2.5,.4724)],
+ rs=[(-2.5,.1064),(-2,.1181),(-1.5,.0996),(-1.1,.0715),(-.7,.0467),(.5,.0373),(.9,.059),(1.3,.1002),(1.8,.1685),(2.5,.1769)],
+ k=[(-2,.372),(-1.4,.3892),(-.8,.3951),(-.2,.3856),(.4,.3573),(.9,.3297)],
+ c=[(-1.6,.1969),(-.6,.2506),(.4,.203),(.9,.1499)],
+ tr=[(-2.45,.7257),(-2.2,1.0169),(-2,1.1401),(-1.8,1.2181),(-1.6,1.2825),(-1.4,1.338),(-1.2,1.3799),(-1,1.4095),(-.8,1.4311),(-.6,1.4452),(-.4,1.444),(-.2,1.437),(0,1.416),(.2,1.3743),(.4,1.3141),(.6,1.2406),(.8,1.1514),(1,1.0493),(1.15,.9557),(1.4,.7101)],
+ kr=[(-2.2,.09),(-1.6,.1203),(-1.1,.1048),(-.5,.0682),(0,.0534),(.5,.0189),(1.1,0)],
+ cv=[(0,-.003),(.1,.0006),(.2,.0094),(.3,.0242),(.4,.0448),(.5,.0708),(.6,.1026),(.7,.1431),(.8,.1999),(.95,.3329)],
+ fv=[(-.6,0),(-.55,0),(-.45,.08),(-.35,.26),(-.25,.5),(-.15,.74),(-.05,.92),(.05,1),(1.6,1)],
+ rc=[(-2,.0659),(-1.2,.0356),(-.4,.023),(.4,.0216),(1,.0426)],
+ pf=[(.14,2.4413),(.2,2.3882),(.235,2.4066),(.27,2.4056),(.32,2.4316),(.4,2.425),(.5,2.4256),(.57,2.434),(.64,2.4342),(.7,2.4571),(.8,2.4458),(1,2.4989)],
+ of=[(0,-.0263),(.1,-.0263),(.2,-.0263),(.3,-.0161),(.4,.0143),(.5,.0561),(.6,.1021),(.7,.1608),(.8,.2368),(.88,.3284),(.95,.438)],
+ ozf=[(.15,-.0576),(.35,-.0813),(.5,.0265),(.65,.1915),(.8,.3394),(1,.4365)],
+ pr=[(.18,-2.3597),(.24,-2.3965),(.3,-2.4342),(.35,-2.4693),(.42,-2.4873),(.47,-2.5016),(.53,-2.4996),(.58,-2.4921),(.63,-2.462),(.68,-2.4377),(.75,-2.4193),(.85,-2.406),(.95,-2.3958),(1.03,-2.3911),(1.055,-2.386),(1.08,-2.376),(1.12,-2.36),(1.25,-2.32)],
+ ou=[(0,.0113),(.1,.0118),(.2,.0187),(.3,.0306),(.4,.0533),(.5,.0812),(.6,.1138),(.7,.1605),(.8,.2339),(.88,.3974),(.96,.6128)],
+ ozr=[(.15,.0069),(.35,.1058),(.5,.0969),(.7,-.0271),(.9,-.1159),(1.1,-.0312)],
+ rn=[(0,.008),(.3,.0644),(.5,.1048),(.7,.1291),(.9,.1261)],
+ rt=[(0,.01),(.3,.0475),(.5,.0794),(.7,.0997),(.9,.0968)],
+ bt=[(-2.5,.31),(-2.31,.262),(-2.22,.232),(-2.05,.208),(-1.9,.188),(-1.6,.17),(-1,.155),(0,.155),(1.1,.155),(1.6,.18),(1.95,.2),(2.5,.2)])
+EV_MY=dict(   # courbes réglées sur le plan coté (dimensions.com) : (abscisse, valeur) en m, voir EvSkin
+ wx=[(-2.4,1.002),(-2.1,.9681),(-1.8,.9576),(-1.5,.9593),(-1.25,.9503),(-1,.9208),(-.8,.915),(-.5,.9214),(0,.9247),(.5,.9156),(.9,.9115),(1.1,.9302),(1.3,.9494),(1.6,.9541),(1.85,.9274),(2.1,.9881),(2.4,1.1503)],
+ pm=[(.14,.0998),(.2,.0644),(.27,.0353),(.35,.0141),(.45,.0047),(.55,.003),(.66,.0027),(.75,.0054),(.85,.0219),(.93,.0393),(1,.0551),(1.07,.0748),(1.15,.1187),(1.3,.2429)],
+ pff=[(.14,-0),(.25,.0001),(.4,.0001),(.6,-.0049),(.8,.0054),(1.1,.0016)],
+ prr=[(.14,-0),(.25,.0011),(.4,-.0034),(.6,-.0211),(.8,-.0065),(1.1,.034),(1.3,.0074)],
+ yb=[(-2.4,.5113),(-2.1,.601),(-1.85,.6491),(-1.6,.6779),(-1.35,.7251),(-1.1,.7688),(-.8,.8034),(-.4,.8288),(0,.8428),(.4,.8346),(.7,.8023),(.95,.7628),(1.12,.7101),(1.35,.6573),(1.6,.6109),(1.85,.5818),(2.1,.5809),(2.35,.5835)],
+ zb=[(-2.4,1.1912),(-2.1,1.2275),(-1.85,1.2217),(-1.6,1.2294),(-1.35,1.2),(-1.1,1.1626),(-.8,1.1503),(-.4,1.1284),(0,1.0904),(.4,1.0936),(.7,1.1669),(.95,1.1674),(1.12,1.1153),(1.35,1.0642),(1.6,1.0317),(1.85,.9587),(2.1,.8534),(2.35,.7604)],
+ zc=[(-2.4,1.2179),(-2.3,1.2474),(-2.2,1.2552),(-2.05,1.2374),(-1.85,1.1675),(-1.6,1.0793),(-1.1,1.1066),(-.4,1.1154),(.4,1.0786),(.85,1.0764),(1.05,1.0891),(1.2,1.0997),(1.4,1.074),(1.6,1.0296),(1.8,.98),(2,.9163),(2.2,.831),(2.32,.7736),(2.45,.6954)],
+ ds=[(-2.4,.3374),(-2,.4474),(-1.7,.4812),(-1.4,.4786),(-1.1,.4486),(-.8,.4042),(0,.2788),(.7,.1874),(.95,.1515),(1.2,.111),(1.6,.0338),(2.4,-.1638)],
+ q=[(-2.4,.515),(-1.8,.3431),(-1.2,.2127),(-.6,.1291),(.6,.1168),(1.2,.1791),(1.8,.2739),(2.4,.3917)],
+ rs=[(-2.4,.1044),(-1.9,.112),(-1.5,.0959),(-1.1,.0682),(-.7,.0422),(.5,.0442),(.9,.069),(1.3,.1054),(1.8,.1455),(2.4,.1591)],
+ k=[(-2,.2),(-1.4,.2402),(-.8,.3048),(-.2,.3442),(.4,.3073),(1,.2072)],
+ c=[(-1.6,.163),(-.6,.0008),(.4,.0153),(1,.1109)],
+ tr=[(-2.45,1.0679),(-2.3,1.1587),(-2.15,1.2404),(-2,1.304),(-1.8,1.3751),(-1.6,1.4384),(-1.4,1.4906),(-1.2,1.5335),(-1,1.5712),(-.8,1.6016),(-.6,1.6214),(-.4,1.6246),(-.2,1.6171),(0,1.6024),(.2,1.5649),(.4,1.5043),(.6,1.4213),(.8,1.3211),(1,1.2127),(1.2,1.0942),(1.4,.9439)],
+ kr=[(-2.2,.1085),(-1.6,.0648),(-1.1,.0659),(-.5,.0738),(0,.0339),(.5,0),(1.2,0)],
+ cv=[(0,-.0034),(.1,.0022),(.2,.0138),(.3,.0315),(.4,.0545),(.5,.0822),(.6,.1153),(.7,.1588),(.8,.2219),(.95,.3578)],
+ fv=[(-.25,0),(-.15,0),(.05,.05),(.25,.18),(.43,.34),(.6,.51),(.8,.7),(1,.86),(1.2,.97),(1.35,1),(1.6,1)],
+ rc=[(-2,.0817),(-1.2,.0432),(-.4,.044),(.4,.0288),(1,.0346)],
+ pf=[(.14,2.2847),(.24,2.2329),(.3,2.3777),(.33,2.3615),(.36,2.3245),(.42,2.3315),(.45,2.3432),(.475,2.3871),(.5,2.3822),(.54,2.3546),(.58,2.3441),(.66,2.3425),(.74,2.3484),(.8,2.3079),(1,2.1949)],
+ of=[(0,.0056),(.1,.0056),(.2,.0146),(.3,.0289),(.4,.0531),(.5,.0868),(.6,.133),(.7,.1858),(.8,.253),(.88,.3136),(.95,.3684)],
+ ozf=[(.15,.02),(.35,.1011),(.5,.0988),(.65,.0604),(.8,.0737),(1,.2598)],
+ pr=[(.2,-2.2695),(.26,-2.2944),(.3,-2.3145),(.34,-2.3244),(.38,-2.3082),(.42,-2.3217),(.47,-2.3449),(.52,-2.364),(.58,-2.3698),(.65,-2.3792),(.7,-2.3718),(.75,-2.3516),(.82,-2.3255),(.9,-2.304),(.96,-2.2899),(.985,-2.2958),(1.005,-2.3246),(1.06,-2.3332),(1.15,-2.3265),(1.21,-2.3279),(1.25,-2.3342),(1.4,-2.2996)],
+ ou=[(0,-.0014),(.1,-.0014),(.2,.0106),(.3,.039),(.4,.0737),(.5,.13),(.6,.1846),(.7,.235),(.8,.3141),(.88,.4735),(.95,.7115)],
+ ozr=[(.2,-.0039),(.4,.0271),(.6,.0331),(.8,.0004),(1,-.0355),(1.2,-.0033)],
+ rn=[(0,.008),(.3,.017),(.5,.052),(.7,.0865),(.9,.1182)],
+ rt=[(0,.01),(.3,.0517),(.5,.0754),(.7,.0815),(.9,.0544)],
+ bt=[(-2.4,.29),(-2.2,.282),(-1.9,.26),(-1.5,.2),(-1.2,.178),(-.98,.178),(-.84,.209),(-.68,.226),(-.3,.226),(0,.225),(1.05,.222),(1.6,.21),(1.9,.186),(2.12,.243),(2.4,.3)])
+MU_C=dict(   # contours de la Murmure (m, côté gauche) ; s : profil (x,z), t : dessus (x,y) du plan coté ; 3D (x,y,z) : photos calées (face 2021+, dos)
+ dlo=[(-1.556,1.203),(-1.42,1.247),(-1.325,1.274),(-1.209,1.303),(-1.118,1.322),(-1.005,1.34),(-.863,1.36),(-.714,1.375),(-.569,1.386),(-.441,1.39),(-.33,1.387),(-.197,1.378),(-.092,1.366),(.008,1.345),(.108,1.318),(.199,1.289),(.336,1.239),(.464,1.185),(.581,1.127),(.706,1.06),(.773,1.018),(.808,.993),(.841,.965),(.70,.962),(.563,.96),(.449,.96),(.038,.972),(-.26,.985),(-.59,1.007),(-.855,1.03),(-1.033,1.049),(-1.148,1.065),(-1.244,1.082),(-1.346,1.104),(-1.42,1.124),(-1.455,1.138),(-1.506,1.167)],
+ dli=[(.531,1.116),(.437,1.162),(.322,1.21),(.188,1.258),(.052,1.3),(-.049,1.326),(-.121,1.34),(-.238,1.355),(-.334,1.362),(-.461,1.362),(-.601,1.355),(-.755,1.341),(-.993,1.311),(-1.182,1.279),(-1.328,1.247),(-1.369,1.235),(-1.398,1.224),(-1.421,1.211),(-1.429,1.199),(-1.434,1.187),(-1.435,1.174),(-1.429,1.165),(-1.405,1.15),(-1.357,1.135),(-1.269,1.117),(-1.154,1.098),(-.887,1.063),(-.605,1.036),(-.389,1.02),(-.15,1.006),(.197,.991),(.464,.986),(.628,.984),(.655,.99),(.668,1.003),(.662,1.025),(.642,1.048),(.60,1.078)],
+ toit=[(1.247,0),(1.243,.134),(1.234,.242),(1.218,.34),(1.207,.393),(1.194,.442),(1.162,.533),(1.139,.587),(1.119,.628),(1.092,.676),(1.068,.713),(1.036,.756),(.975,.76),(.883,.76),(.822,.758),(.731,.751),(.609,.734),(.423,.701),(.231,.672),(.033,.648),(-.224,.624),(-.461,.608),(-1.139,.58),(-1.755,.557),(-1.82,.551),(-1.883,.54),(-1.921,.53),(-1.95,.518),(-1.974,.504),(-1.995,.486),(-2.02,.46),(-2.04,.433),(-2.063,.395),(-2.084,.355),(-2.095,.331),(-2.109,.29),(-2.119,.251),(-2.128,.208),(-2.139,.111),(-2.143,0)],
+ pb=[(1.052,0),(1.05,.107),(1.044,.202),(1.034,.285),(1.02,.355),(.993,.46),(.976,.512),(.959,.557),(.942,.595),(.925,.627),(.91,.648),(.891,.667),(.861,.684),(.825,.694),(.783,.696),(.729,.693),(.626,.68),(.404,.645),(.319,.628),(.292,.62),(.279,.613),(.273,.604),(.271,.596),(.272,.582),(.294,.51),(.341,.334),(.362,.24),(.38,.14),(.387,.128),(.436,.09),(.451,.076),(.46,.062),(.469,.04),(.472,0)],
+ tav=[(-.491,0),(-.491,.416),(-.487,.446),(-.48,.46),(-.471,.467),(-.456,.47),(-.417,.473),(-.098,.473),(-.069,.469),(-.048,.462),(-.027,.45),(-.01,.436),(.006,.412),(.017,.376),(.041,.207),(.047,.101),(.047,0)],
+ tar=[(-1.166,0),(-1.166,.4),(-1.162,.43),(-1.157,.442),(-1.149,.452),(-1.133,.463),(-1.107,.47),(-1.042,.48),(-.967,.489),(-.832,.5),(-.737,.506),(-.7,.505),(-.689,.502),(-.681,.496),(-.676,.489),(-.674,.48),(-.672,.442),(-.671,0)],
+ lun=[(-2.061,0),(-2.06,.076),(-2.055,.163),(-2.046,.227),(-2.035,.28),(-2.015,.331),(-1.988,.383),(-1.962,.42),(-1.934,.448),(-1.897,.472),(-1.855,.488),(-1.793,.5),(-1.716,.507),(-1.625,.509),(-1.557,.504),(-1.535,.498),(-1.519,.493),(-1.503,.484),(-1.491,.472),(-1.481,.453),(-1.474,.43),(-1.47,.4),(-1.467,.348),(-1.467,.303),(-1.474,.116),(-1.475,0)],
+ phare=[(2.320,.462,.677),(2.272,.525,.706),(2.203,.592,.738),(2.131,.663,.7645),(2.059,.734,.784),(1.985,.803,.7935),(1.9,.857,.7955),(1.8255,.8825,.795),(1.829,.882,.793),(1.887,.884,.765),(1.951,.884,.731),(2.012,.874,.696),(2.056,.854,.669),(2.098,.824,.656),(2.132,.791,.648),(2.156,.763,.648),(2.170,.741,.660),(2.186,.715,.666),(2.212,.676,.663),(2.247,.624,.654),(2.284,.565,.653),(2.306,.514,.663)],
+ drl=[(2.314,.483,.673),(2.274,.526,.705),(2.216,.573,.736),(2.142,.648,.762),(2.071,.726,.780),(2.006,.789,.788),(1.905,.857,.785),(1.937,.873,.755),(1.999,.870,.722),(2.050,.855,.691),(2.082,.836,.673),(2.123,.799,.659),(2.155,.762,.654),(2.170,.738,.668),(2.121,.798,.679),(2.087,.829,.696),(2.055,.842,.719),(2.012,.847,.746),(1.975,.840,.769),(2.037,.797,.769),(2.097,.736,.764),(2.165,.657,.747),(2.233,.580,.722),(2.271,.542,.699),(2.302,.508,.674)],
+ refl=[(2.245,.572,.708),(2.196,.622,.738),(2.140,.681,.753),(2.088,.738,.764),(2.050,.783,.765),(2.075,.780,.750),(2.109,.739,.756),(2.136,.724,.743),(2.160,.706,.7315),(2.199,.651,.7205)],
+ filet=[(2.263,.553,.703),(2.201,.654,.718),(2.162,.709,.729),(2.138,.726,.741),(2.111,.738,.755),(2.107,.733,.756),(2.134,.721,.745),(2.158,.703,.734),(2.199,.647,.723),(2.261,.549,.707)],
+ lame=[(2.491,0),(2.491,.22),(2.487,.26),(2.479,.30),(2.468,.34),(2.456,.38),(2.441,.42),(2.425,.46),(2.407,.50),(2.387,.54),(2.365,.58),(2.33,.64),(2.285,.70),(2.23,.76)],
+ bandeau=[(0,.675),(.17,.671),(.33,.657),(.405,.640),(.4055,.632),(.32,.627),(.18,.625),(.117,.619),(.084,.607),(0,.564)],
+ anti=[(2.072,.893,.460),(2.140,.844,.459),(2.197,.788,.455),(2.236,.739,.446),(2.273,.687,.434),(2.303,.650,.417),(2.328,.620,.395),(2.288,.679,.398),(2.244,.743,.404),(2.183,.815,.410),(2.105,.883,.410),(2.121,.885,.371),(2.132,.880,.315),(2.133,.858,.273),(2.124,.875,.297),(2.111,.895,.345),(2.089,.896,.400)],
+ antiv=[(2.079,.886,.452),(2.140,.838,.452),(2.195,.783,.448),(2.234,.735,.439),(2.268,.688,.428),(2.293,.656,.414),(2.283,.680,.405),(2.242,.740,.411),(2.183,.810,.417),(2.100,.880,.418)],
+ prise=[(0,.371),(.36,.370),(.45,.355),(.497,.343),(.535,.318),(.568,.284),(.590,.262),(0,.262)],
+ feu=[(-1.899,.920,.821),(-1.928,.895,.860),(-1.970,.855,.902),(-2.024,.815,.932),(-2.090,.786,.946),(-2.195,.738,.951),(-2.247,.688,.942),(-2.294,.604,.934),(-2.316,.538,.926),(-2.324,.513,.913),(-2.332,.498,.873),(-2.341,.479,.824),(-2.342,.480,.811),(-2.320,.561,.810),(-2.258,.717,.809),(-2.177,.813,.8085),(-2.067,.869,.806),(-1.977,.901,.806),(-1.918,.917,.813)],
+ rouge=[(-2.104,.841,.856),(-2.100,.828,.886),(-2.113,.807,.913),(-2.139,.784,.933),(-2.207,.737,.941),(-2.274,.649,.932),(-2.306,.572,.922),(-2.319,.536,.905),(-2.330,.511,.861),(-2.249,.730,.861)],
+ fume=[(-2.165,.809,.873),(-2.160,.797,.901),(-2.173,.781,.917),(-2.216,.745,.923),(-2.277,.651,.917),(-2.307,.573,.909),(-2.315,.552,.894),(-2.321,.538,.874),(-2.248,.730,.873)],
+ blanc=[(-2.177,.794,.8955),(-2.179,.787,.903),(-2.197,.770,.9085),(-2.300,.585,.902),(-2.311,.566,.895),(-2.253,.714,.8945)],
+ blanc2=[(-2.167,.806,.8785),(-2.230,.756,.8835),(-2.315,.558,.8835),(-2.319,.545,.8775),(-2.248,.730,.8775)],
+ bas=[(-2.136,.832,.844),(-2.255,.719,.847),(-2.327,.525,.8465),(-2.328,.526,.8395),(-2.255,.719,.8395),(-2.138,.833,.837)],
+ cata=[(-1.937,.899,.846),(-1.955,.884,.865),(-1.996,.871,.866),(-2.064,.850,.864),(-2.071,.856,.847),(-2.040,.868,.843),(-1.983,.885,.845)],
+ bande=[(0,.903),(.30,.9015),(.46,.898),(.498,.894),(.489,.867),(.30,.866),(0,.866)],
+ loge=[(0,.858),(.318,.858),(.336,.855),(.343,.846),(.340,.832),(.312,.716),(.304,.702),(.288,.697),(0,.697)],
+ diff=[(0,.438),(.12,.438),(.30,.438),(.432,.437),(.55,.434),(.624,.428),(.655,.422),(.679,.411),(.697,.393),(.709,.368),(.716,.335),(.722,.283),(.73,.0),(0,.0)],
+ cat2=[(.679,.390),(.637,.413),(.546,.4205),(.422,.4205),(.449,.404),(.589,.393)],
+ poi1=[(.056,.851),(-.034,.855),(-.085,.860),(-.096,.865),(-.124,.884),(-.130,.890),(-.132,.897),(-.126,.902),(-.049,.900),(.016,.896),(.050,.891),(.067,.884),(.081,.869),(.086,.859),(.086,.855),(.080,.852)],
+ poi2=[(-.998,.912),(-1.106,.916),(-1.139,.920),(-1.150,.924),(-1.175,.940),(-1.185,.950),(-1.187,.957),(-1.180,.962),(-1.103,.961),(-1.043,.959),(-1.006,.954),(-.995,.950),(-.987,.944),(-.973,.929),(-.968,.920),(-.968,.916),(-.974,.913)],
+ rep=[(1.053,.776),(1.049,.780),(1.048,.785),(1.051,.790),(1.056,.793),(1.189,.789),(1.194,.787),(1.197,.781),(1.194,.774),(1.149,.729),(1.144,.726),(1.139,.727)],
+ bec=[(0,-2.358,-2.426,1.087,1.051),(.10,-2.355,-2.424,1.086,1.0505),(.20,-2.343,-2.414,1.083,1.048),(.30,-2.318,-2.395,1.0775,1.044),(.38,-2.289,-2.368,1.070,1.038),(.455,-2.254,-2.334,1.062,1.028),(.512,-2.228,-2.298,1.053,1.019),(.541,-2.214,-2.273,1.046,1.015),(.562,-2.208,-2.248,1.040,1.014),(.571,-2.212,-2.226,1.034,1.016)],
+ retf=[(.881,.981),(.905,.976),(.953,.973),(1.015,.972),(1.050,.975),(1.059,.979),(1.069,.986),(1.080,1.0),(1.086,1.015),(1.088,1.023),(1.087,1.036),(1.079,1.054),(1.068,1.071),(1.050,1.089),(1.034,1.099),(1.0,1.110),(.953,1.121),(.929,1.125),(.905,1.126),(.896,1.123),(.884,1.109),(.874,1.075),(.870,1.040),(.871,1.009),(.875,.990)],
+ rett=[(.690,.872),(.572,.872),(.553,.884),(.543,.895),(.538,.901),(.478,1.037),(.466,1.071),(.465,1.080),(.466,1.084),(.474,1.088),(.482,1.089),(.510,1.087),(.533,1.083),(.557,1.071),(.592,1.041),(.673,.959),(.697,.931),(.712,.909),(.717,.900),(.716,.895),(.713,.892),(.700,.888)])
+MU_AR=[[(1.907,.05),(1.907,.368),(1.904,.406),(1.896,.445),(1.885,.484),(1.869,.522),(1.849,.558),(1.826,.592),(1.795,.628),(1.76,.659),(1.722,.685),(1.681,.707),(1.639,.723),(1.596,.734),(1.554,.74),(1.504,.742),(1.459,.738),(1.414,.728),(1.368,.713),(1.328,.694),(1.29,.67),(1.255,.642),(1.226,.613),(1.195,.573),(1.177,.544),(1.161,.513),(1.147,.477),(1.136,.441),(1.129,.404),(1.126,.364),(1.126,.05)],
+ [(-1.026,.05),(-1.026,.351),(-1.029,.398),(-1.035,.437),(-1.044,.471),(-1.058,.51),(-1.073,.544),(-1.098,.585),(-1.123,.62),(-1.149,.648),(-1.177,.673),(-1.212,.699),(-1.248,.722),(-1.282,.737),(-1.326,.753),(-1.36,.762),(-1.404,.769),(-1.441,.771),(-1.484,.769),(-1.523,.764),(-1.558,.756),(-1.597,.743),(-1.637,.726),(-1.67,.708),(-1.711,.68),(-1.746,.652),(-1.773,.624),(-1.804,.585),(-1.826,.553),(-1.846,.515),(-1.864,.471),(-1.876,.432),(-1.884,.393),(-1.888,.351),(-1.888,.05)]]      # passages de roue (profil du plan)
+def ev_vitres(kit,C,bars,panes):
+    """toit noir, entourage noir des vitres latérales, puis les verres, tous découpés dans la tôle ; bars : bords (avant, arrière) des montants, en profil"""
+    Z=kit.zone;f=lambda P,v:np.array([(p[0],0.,p[1]) if v=='s' else (p[0],p[1],0.) for p in P]);T_=(0,0,1);Y_=(0,1,0)
+    Z(f(ht_sx(C['toit']),'t'),T_,2,pair=False,t=(.80,1.75),st=.035);Z(f(C['dlo'],'s'),Y_,2,t=(.40,1.0),st=.03,gd=(.007,-.006,-.014))
+    for k in panes:Z(f(ht_sx(C[k]),'t'),T_,1,pair=False,t=(.80,1.75),st=.035)
+    I=[tuple(p) for p in C['dli']];e=[None]+[b for q in bars for b in q]+[None];c=lambda a,b:((a[0][0]+b[0][0])/2,1.2)      # e : bords successifs, d'avant en arrière
+    for i in range(0,len(e),2):
+        P=I;a,b=e[i],e[i+1]
+        if a:P=ev_clip(P,a[0],a[1],(-3.,1.2))
+        if b:P=ev_clip(P,b[0],b[1],(3.,1.2))
+        Z(f(P,'s'),Y_,1,t=(.40,1.0),st=.035)
+def hullfix_mu(body,S):
+    """caisse de la Murmure : surface EvSkin, vitres et bas noir découpés dans la tôle, ouvertures des phares, feux et prises d'air"""
+    K=S['skin']=EvSkin(EV_MU,MU_AR,((-2.53,2.53),1.02,(.08,1.50)),(36000,13000),(.011,.014));kit=S['kit']=HtKit(K);C=MU_C;PA=body.data.materials[0];GB=M('grillebg',(.008,.008,.008),0,.6);F_,R_=(1,0,0),(-1,0,0)
+    ev_vitres(kit,C,[([(-.332,1.362),(-.211,1.01)],[(-.441,1.363),(-.375,1.02)]),([(-.993,1.308),(-1.117,1.095)],[(-1.025,1.308),(-1.149,1.095)])],('pb','tav','tar','lun'))
+    fy=lambda P:np.array([(0.,p[0],p[1]) for p in P]);kit.zone(fy(ht_sym(C['diff'])),R_,2,pair=False,t=(1.95,2.6),st=.035)
+    G=S['geo']=dict({k:ev_lisse(C[k]) for k in('phare','feu','anti')},prise=ev_lisse(fy(ht_sym(C['prise']))),bandeau=ev_lisse(fy(ht_sym(C['bandeau']))),bande=fy(ht_sym(C['bande'])),loge=ev_lisse(fy(ht_sym(C['loge'])),ang=70.));D=S['dir']=dict(phare=ev_dir(K,C['phare']),feu=ev_dir(K,C['feu']),anti=ev_dir(K,C['anti']))
+    kit.hole(G['phare'],D['phare'],GB,.045,grow=.002);kit.hole(G['feu'],D['feu'],GB,.022,grow=.002);kit.hole(G['anti'],D['anti'],GB,.03);kit.hole(G['prise'],F_,PA,.035,pair=False);kit.hole(G['bandeau'],F_,GB,.020,pair=False);kit.hole(G['bande'],R_,GB,.014,pair=False);kit.hole(G['loge'],R_,PA,.026,pair=False)
+    return ht_body(S,body,list(body.data.materials)[:3])
 def mu_x(S,m):
-    """Berline électrique liftback (2021+), sans marque ni logo : toutes les pièces sont des contours relevés sur le plan coté (MUP) puis projetés sur la caisse :
-    vitres de portes et de custode sans cadre (joint noir), pare-brise et lunette, toit vitré en deux panneaux, poignées affleurantes, jupes latérales, phares,
-    bandeau de nez fermé (pas de calandre), pare-chocs avant et arrière en volume, diffuseur, feux arrière, becquet de malle ; rétroviseurs au gabarit du plan"""
-    mm_(m);L=S['L'];PA=m['PA'];GL=m['GL'];LH=m['LH'];LT=m['LT']
-    GB=M('grillebg',(.008,.008,.008),0,.6);BK=M('bumpblk',(.025,.025,.028),0,.55)
-    for sd in(1,-1):
-        mu_mirror(S,m,PA,sd)
-    for k in('gl1','gl2','gl3'):mu_p(S,k,'glassd',GL,.004,bez=GB,bw=.012)
-    mu_p(S,'wscr','glassw',GL,.004,bez=GB,bw=.02,gz=.12)
-    mu_p(S,'rglass','glassr',GL,.004,bez=GB,bw=.008,gz=.2,xf=1)
-    mu_p(S,'roofg','glassr',GL,.0035,bez=GB,bw=.008)
-    for k in('hdl1','hdl2'):mu_p(S,k,'hdl',PA,.004,h=.005,bez=GB,bw=.003)
-    mu_p(S,'skirt','trim',BK,.005)
-    mu_p(S,'hl','hl',LH,.006,bez=GB,bw=.004)
-    mu_p(S,'band','bumper',PA,.003,bez=GB,bw=.003)
-    mu_p(S,'bumF','bumper',PA,.003,xl=1.8,dmr=.02,dk=1.,dmhit=2)
-    mu_p(S,'bumR','bumpr',PA,.003,xl=-1.75,dmr=.02,dk=1.,dmhit=2)
-    mu_p(S,'diff','bumpr',BK,.006,xl=-1.75,dmr=.02,dk=1.,dmhit=2)
-    mu_p(S,'tl','tl',LT,.006,bez=GB,bw=.004)
-    mu_p(S,'spoil','spoiler',PA,.004,h=.005,bez=GB,bw=.003,dmr=.03)
-    mu_p(S,'grill','grille',GB,.005)
-    mu_p(S,'mk','mark',GB,.004)
-    mu_p(S,'bar','lift',GB,.004)
-    mu_lines(S,m)
-MYP={   # pièces du plan coté (dimensions.com, Model Y) : (vue, genre, contours) ; profil (x,z), face et arrière (u,z) en coordonnée d'écran, dessus (x,y), en m
- 'hl':('front','center',[[(-0.5254,0.7981),(-0.5306,0.7913),(-0.5381,0.7866),(-0.5756,0.7729),(-0.6144,0.7639),(-0.6344,0.7614),(-0.6694,0.7613),(-0.7019,0.7664),(-0.7281,0.7729),(-0.7844,0.7904),(-0.8119,0.8016),(-0.8274,0.8144),(-0.8371,0.8294),(-0.8433,0.8444),(-0.8462,0.8619),(-0.8461,0.8831),(-0.8421,0.9031),(-0.8296,0.9444),(-0.8209,0.9631),(-0.8137,0.9731),(-0.8044,0.9819),(-0.7931,0.9884),(-0.7831,0.9911),(-0.7581,0.9896),(-0.7306,0.9784),(-0.7069,0.9612),(-0.6938,0.9481),(-0.6712,0.9194),(-0.6522,0.9006),(-0.6419,0.8941),(-0.5919,0.8734),(-0.5828,0.8681),(-0.5790,0.8631),(-0.5719,0.8599),(-0.5256,0.8097),(-0.5238,0.8044)],[(0.5254,0.7981),(0.5238,0.8056),(0.5256,0.8110),(0.5731,0.8612),(0.5956,0.8759),(0.6306,0.8891),(0.6485,0.8981),(0.6694,0.9175),(0.6901,0.9444),(0.7081,0.9625),(0.7306,0.9784),(0.7581,0.9896),(0.7831,0.9911),(0.7931,0.9884),(0.8022,0.9831),(0.8196,0.9644),(0.8296,0.9431),(0.8421,0.9019),(0.8461,0.8806),(0.8462,0.8619),(0.8434,0.8456),(0.8346,0.8256),(0.8256,0.8125),(0.8119,0.8016),(0.7944,0.7941),(0.7281,0.7729),(0.6694,0.7613),(0.6331,0.7614),(0.5844,0.7704),(0.5419,0.7847),(0.5357,0.7881)]]),
- 'wscr':('front','center',[[(0.6550,1.1706),(0.6520,1.1606),(0.6484,1.1556),(0.6406,1.1504),(0.6294,1.1475),(-0.6294,1.1475),(-0.6431,1.1516),(-0.6509,1.1581),(-0.6549,1.1681),(-0.6550,1.1881),(-0.6499,1.2244),(-0.6359,1.2881),(-0.6184,1.3594),(-0.5946,1.4419),(-0.5812,1.4669),(-0.5647,1.4806),(-0.5556,1.4859),(-0.5244,1.4949),(-0.4681,1.5036),(-0.3756,1.5136),(-0.2594,1.5236),(-0.1169,1.5312),(0.0656,1.5325),(0.2031,1.5275),(0.4006,1.5111),(0.5169,1.4961),(0.5456,1.4896),(0.5644,1.4809),(0.5781,1.4694),(0.5884,1.4556),(0.6009,1.4219),(0.6184,1.3581),(0.6461,1.2419),(0.6536,1.1981)]]),
- 'fog':('front','center',[[(-0.8811,0.5456),(-0.8781,0.5534),(-0.8706,0.5561),(-0.8294,0.5536),(-0.6344,0.5249),(-0.6256,0.5220),(-0.6251,0.5156),(-0.6301,0.5056),(-0.6431,0.4954),(-0.6631,0.4866),(-0.6856,0.4801),(-0.7094,0.4814),(-0.8106,0.4937),(-0.8296,0.4906),(-0.8346,0.4856),(-0.8336,0.4756),(-0.8164,0.4131),(-0.8179,0.3944),(-0.8219,0.3917),(-0.8410,0.4031),(-0.8559,0.4194),(-0.8646,0.4369),(-0.8746,0.4719),(-0.8812,0.5194)],[(0.8811,0.5431),(0.8811,0.5231),(0.8761,0.4831),(0.8646,0.4381),(0.8571,0.4219),(0.8481,0.4100),(0.8419,0.4041),(0.8206,0.3914),(0.8181,0.3923),(0.8164,0.3994),(0.8164,0.4144),(0.8336,0.4781),(0.8333,0.4869),(0.8296,0.4906),(0.8106,0.4937),(0.7081,0.4814),(0.6856,0.4801),(0.6619,0.4867),(0.6406,0.4966),(0.6288,0.5069),(0.6239,0.5181),(0.6256,0.5224),(0.6331,0.5249),(0.8406,0.5549),(0.8719,0.5559),(0.8781,0.5522)]]),
- 'intake':('front','center',[[(0.5699,0.3506),(0.5683,0.3456),(0.5649,0.3431),(0.5444,0.3389),(0.4581,0.3325),(0.2781,0.3263),(0.0756,0.3250),(0.0656,0.3238),(-0.2156,0.3250),(-0.4006,0.3300),(-0.4806,0.3338),(-0.5444,0.3389),(-0.5656,0.3429),(-0.5694,0.3455),(-0.5700,0.3494),(-0.5684,0.3569),(-0.5646,0.3631),(-0.5469,0.3825),(-0.5219,0.4037),(-0.4994,0.4196),(-0.4744,0.4328),(-0.4594,0.4383),(-0.4356,0.4424),(-0.4081,0.4437),(-0.2019,0.4437),(-0.1906,0.4425),(0.4081,0.4437),(0.4344,0.4424),(0.4519,0.4399),(0.4694,0.4346),(0.4944,0.4221),(0.5169,0.4071),(0.5581,0.3712),(0.5659,0.3606)]]),
- 'lip':('front','center',[[(0.9200,0.3481),(0.9124,0.2956),(0.9034,0.2556),(0.8959,0.2356),(0.8806,0.2156),(0.8606,0.2016),(0.8381,0.1941),(0.8056,0.1901),(0.7581,0.1875),(0.7256,0.1875),(0.7069,0.1901),(0.6906,0.1942),(0.6606,0.2059),(0.6590,0.2044),(0.6585,0.1919),(0.6544,0.1900),(-0.6544,0.1900),(-0.6585,0.1919),(-0.6590,0.2031),(-0.6619,0.2050),(-0.6944,0.1929),(-0.7231,0.1876),(-0.7569,0.1875),(-0.8169,0.1914),(-0.8481,0.1967),(-0.8644,0.2041),(-0.8794,0.2156),(-0.8921,0.2319),(-0.8996,0.2469),(-0.9059,0.2681),(-0.9187,0.3444),(-0.9181,0.3476),(-0.9156,0.3479),(-0.9049,0.3331),(-0.8956,0.3238),(-0.8731,0.3117),(-0.8369,0.3064),(-0.7756,0.3025),(-0.5831,0.2975),(-0.3906,0.2975),(-0.3819,0.2963),(-0.1906,0.2962),(-0.1819,0.2950),(0.1819,0.2950),(0.1906,0.2962),(0.5844,0.2975),(0.7456,0.3013),(0.8194,0.3050),(0.8581,0.3089),(0.8794,0.3141),(0.8910,0.3206),(0.9022,0.3306),(0.9169,0.3516),(0.9194,0.3514)]]),
- 'tl':('rear','center',[[(-0.8386,0.9794),(-0.8384,0.9894),(-0.8121,1.0769),(-0.8009,1.0981),(-0.7881,1.1096),(-0.7769,1.1146),(-0.7606,1.1186),(-0.7194,1.1225),(-0.5494,1.1225),(-0.5156,1.1158),(-0.4956,1.1059),(-0.4797,1.0919),(-0.4629,1.0669),(-0.4480,1.0394),(-0.4353,1.0106),(-0.4369,1.0090),(-0.4456,1.0075),(-0.5119,1.0075),(-0.5831,1.0049),(-0.5944,1.0021),(-0.6156,0.9921),(-0.6381,0.9762),(-0.6469,0.9676),(-0.6556,0.9625),(-0.8206,0.9626),(-0.8312,0.9669),(-0.8359,0.9719)],[(0.8374,0.9781),(0.8346,0.9719),(0.8300,0.9669),(0.8206,0.9626),(0.6544,0.9625),(0.6469,0.9663),(0.6194,0.9896),(0.5994,0.9996),(0.5831,1.0046),(0.5719,1.0062),(0.4456,1.0075),(0.4361,1.0094),(0.4351,1.0131),(0.4579,1.0594),(0.4781,1.0910),(0.4906,1.1034),(0.5144,1.1158),(0.5481,1.1225),(0.7194,1.1225),(0.7594,1.1186),(0.7794,1.1134),(0.7897,1.1081),(0.8009,1.0969),(0.8096,1.0806),(0.8171,1.0594),(0.8371,0.9906)]]),
- 'rglass':('rear','center',[[(0.4787,1.4419),(0.4699,1.3931),(0.4584,1.3456),(0.4484,1.3206),(0.4375,1.3056),(0.4219,1.2942),(0.4069,1.2879),(0.3906,1.2839),(0.3181,1.2788),(0.2744,1.2788),(0.2181,1.2825),(0.0981,1.2862),(-0.1006,1.2862),(-0.2194,1.2825),(-0.2756,1.2788),(-0.3481,1.2800),(-0.3919,1.2839),(-0.4144,1.2904),(-0.4244,1.2954),(-0.4356,1.3031),(-0.4459,1.3144),(-0.4520,1.3256),(-0.4621,1.3556),(-0.4787,1.4369),(-0.4786,1.4481),(-0.4749,1.4556),(-0.4681,1.4609),(-0.4544,1.4636),(-0.3244,1.4786),(-0.2144,1.4886),(-0.1131,1.4950),(-0.0381,1.4975),(0.0381,1.4975),(0.1369,1.4937),(0.2144,1.4886),(0.3356,1.4774),(0.4631,1.4621),(0.4694,1.4596),(0.4756,1.4535)]]),
- 'spoil':('rear','center',[[(0.3970,1.0056),(0.3956,1.0040),(0.3694,1.0001),(0.2219,0.9839),(0.1406,0.9775),(0.0556,0.9738),(-0.0606,0.9738),(-0.1781,0.9800),(-0.3194,0.9939),(-0.3969,1.0040),(-0.3983,1.0056),(-0.3956,1.0074),(-0.3681,1.0087),(-0.1869,1.0112),(0.1894,1.0112),(0.1969,1.0100),(0.3681,1.0087),(0.3944,1.0074)]]),
- 'diff':('rear','center',[[(0.7661,0.2419),(0.7652,0.2394),(0.4031,0.2386),(0.3781,0.2349),(0.3531,0.2284),(0.2906,0.2054),(0.2556,0.1976),(0.2394,0.1963),(-0.2419,0.1963),(-0.2819,0.2029),(-0.3106,0.2117),(-0.3544,0.2284),(-0.3856,0.2361),(-0.4044,0.2386),(-0.7631,0.2388),(-0.7672,0.2406),(-0.7446,0.3044),(-0.7244,0.3536),(-0.6996,0.4006),(-0.6856,0.4187),(-0.6794,0.4249),(-0.6748,0.4269),(-0.6719,0.4324),(-0.6597,0.4419),(-0.6406,0.4521),(-0.6169,0.4596),(-0.5894,0.4649),(-0.5394,0.4687),(0.5394,0.4687),(0.5969,0.4636),(0.6219,0.4583),(0.6456,0.4496),(0.6681,0.4349),(0.6731,0.4273),(0.6794,0.4249),(0.6894,0.4135),(0.7046,0.3906),(0.7221,0.3569),(0.7446,0.3019)]]),
- 'roofg':('top','center',[[(0.1794,-0.5485),(0.1660,-0.5619),(0.1469,-0.5721),(0.1219,-0.5774),(0.0894,-0.5787),(-0.2981,-0.5588),(-1.0231,-0.5312),(-1.0769,-0.5274),(-1.1256,-0.5211),(-1.1531,-0.5146),(-1.1722,-0.5044),(-1.1894,-0.4872),(-1.1996,-0.4681),(-1.2111,-0.4281),(-1.2224,-0.3644),(-1.2311,-0.2969),(-1.2387,-0.2031),(-1.2437,-0.0294),(-1.2412,0.1456),(-1.2362,0.2394),(-1.2311,0.2956),(-1.2211,0.3719),(-1.2121,0.4219),(-1.2009,0.4631),(-1.1934,0.4794),(-1.1869,0.4885),(-1.1744,0.5012),(-1.1656,0.5071),(-1.1519,0.5134),(-1.1381,0.5171),(-1.0856,0.5249),(-1.0169,0.5300),(-0.3194,0.5563),(0.0706,0.5762),(0.1281,0.5749),(0.1456,0.5708),(0.1660,0.5606),(0.1809,0.5444),(0.1934,0.5144),(0.2074,0.4556),(0.2199,0.3769),(0.2261,0.3206),(0.2325,0.2294),(0.2375,0.0356),(0.2350,-0.1719),(0.2261,-0.3219),(0.2199,-0.3781),(0.2074,-0.4581),(0.1946,-0.5119),(0.1871,-0.5331)]]),
- 'gl1':('side','side',[[(0.6760,1.2094),(0.6744,1.2077),(0.6531,1.2061),(0.6369,1.2009),(0.6269,1.1949),(0.6166,1.1844),(0.6092,1.1694),(0.6064,1.1569),(0.6063,1.1206),(0.6099,1.0994),(0.6069,1.0963),(0.4631,1.1025),(-0.1931,1.1405),(-0.2071,1.1794),(-0.3222,1.5331),(-0.3194,1.5350),(-0.2756,1.5350),(-0.1969,1.5312),(-0.1356,1.5261),(-0.0269,1.5124),(0.0994,1.4884),(0.1806,1.4684),(0.2619,1.4446),(0.3519,1.4134),(0.4106,1.3896),(0.4844,1.3558),(0.5544,1.3184),(0.6344,1.2709),(0.6594,1.2537),(0.6656,1.2472),(0.6696,1.2394)]]),
- 'gl2':('side','side',[[(-0.3377,1.1506),(-0.3406,1.1488),(-0.3569,1.1488),(-0.8669,1.1775),(-1.1556,1.1977),(-1.1583,1.2006),(-1.1836,1.4381),(-1.1832,1.4481),(-1.1694,1.4524),(-1.0881,1.4674),(-0.8806,1.4999),(-0.7794,1.5136),(-0.6906,1.5224),(-0.5981,1.5287),(-0.4894,1.5337),(-0.4094,1.5348),(-0.4064,1.5306)]]),
- 'gl3':('side','side',[[(-1.2318,1.2119),(-1.2344,1.2101),(-1.3219,1.2354),(-1.3981,1.2604),(-1.4581,1.2829),(-1.5056,1.3053),(-1.5231,1.3163),(-1.5296,1.3244),(-1.5296,1.3356),(-1.5235,1.3431),(-1.5081,1.3515),(-1.4331,1.3808),(-1.3281,1.4134),(-1.2556,1.4323),(-1.2526,1.4244),(-1.2326,1.2619)]]),
- 'hdl1':('side','side',[[(0.0873,0.9594),(0.0844,0.9575),(0.0456,0.9575),(-0.0106,0.9600),(-0.0656,0.9600),(-0.0919,0.9626),(-0.1019,0.9660),(-0.1106,0.9713),(-0.1206,0.9828),(-0.1284,0.9956),(-0.1219,0.9987),(-0.0769,0.9974),(-0.0681,0.9937),(-0.0594,0.9829),(-0.0456,0.9789),(0.0719,0.9761),(0.0831,0.9721)]]),
- 'hdl2':('side','side',[[(-0.9402,1.0081),(-0.9431,1.0063),(-0.9869,1.0063),(-1.1131,1.0101),(-1.1256,1.0129),(-1.1356,1.0176),(-1.1456,1.0278),(-1.1560,1.0444),(-1.1494,1.0475),(-1.1056,1.0461),(-1.0981,1.0437),(-1.0881,1.0316),(-1.0744,1.0276),(-1.0331,1.0275),(-0.9506,1.0236),(-0.9441,1.0194)]]),
- 'rep':('side','side',[[(1.1911,0.8631),(1.1806,0.8494),(1.1560,0.8281),(1.1431,0.8204),(1.1319,0.8201),(1.1156,0.8255),(1.0494,0.8605),(1.0353,0.8706),(1.0327,0.8769),(1.0356,0.8796),(1.0431,0.8811),(1.0781,0.8812),(1.1594,0.8761),(1.1869,0.8709),(1.1907,0.8681)]]),
-}
-MYL={   # lignes intérieures du plan coté (dimensions.com, Model Y), hors pièces : joints de panneaux et filets ; profil (x,z), dessus (x,y), face et arrière (u,z) en coordonnée d'écran, en m
- 'doorb':('side',[(-0.1974,0.3096),(-0.1833,0.3915),(-0.1754,0.4448),(-0.1698,0.4910),(-0.1674,0.5178),(-0.1657,0.5472),(-0.1658,0.5822),(-0.1692,0.6498),(-0.1760,0.7295),(-0.1847,0.8035),(-0.1890,0.8331),(-0.1995,0.8920),(-0.2056,0.9212),(-0.2158,0.9647),(-0.3653,1.5367)]),
- 'doorr':('side',[(-1.2285,0.8065),(-1.2454,0.8552),(-1.2551,0.8856),(-1.2636,0.9142),(-1.2741,0.9540),(-1.2807,0.9844),(-1.2854,1.0120),(-1.2898,1.0505),(-1.2924,1.0879),(-1.2924,1.1048),(-1.2915,1.1164),(-1.2901,1.1229),(-1.2857,1.1337),(-1.2741,1.1527),(-1.2426,1.1923),(-1.2343,1.2064),(-1.2321,1.2120),(-1.2311,1.2168),(-1.2307,1.2298),(-1.2312,1.2421),(-1.2335,1.2676),(-1.2541,1.4341)]),
- 'doorf':('side',[(0.8164,1.1873),(0.8422,1.1667),(0.8603,1.1511),(0.8771,1.1354),(0.9027,1.1089),(0.9251,1.0820),(0.9462,1.0520),(0.9561,1.0354),(0.9715,1.0054),(0.9810,0.9846),(0.9924,0.9555),(0.9982,0.9373),(1.0026,0.9201),(1.0058,0.9020),(1.0071,0.8833),(1.0056,0.8014),(1.0009,0.6744),(0.9989,0.6356),(0.9959,0.5945),(0.9919,0.5512),(0.9810,0.4576),(0.9741,0.4075),(0.9574,0.3003)]),
- 'quarter':('side',[(-1.7559,0.7003),(-1.9155,0.7166),(-1.9956,0.7264),(-2.0146,0.7297),(-2.0278,0.7334),(-2.0399,0.7385),(-2.0487,0.7441),(-2.0558,0.7510),(-2.0598,0.7573),(-2.0617,0.7621),(-2.0664,0.7801),(-2.0720,0.8071),(-2.0861,0.8884),(-2.0976,0.9643)]),
- 'nosecut':('side',[(2.0697,0.4832),(2.1743,0.4711),(2.2052,0.4681),(2.2256,0.4671),(2.2408,0.4691),(2.2500,0.4731),(2.2543,0.4766),(2.2600,0.4837),(2.2613,0.4878),(2.2610,0.4931),(2.2601,0.4948),(2.2572,0.4974),(2.2495,0.5013),(2.2380,0.5054),(2.2113,0.5119),(2.1831,0.5164),(2.1254,0.5236),(2.0627,0.5301),(2.0598,0.5292),(2.0571,0.5273),(2.0552,0.5243),(2.0546,0.5220),(2.0553,0.5166),(2.0761,0.4696),(2.0933,0.4326),(2.1068,0.4060),(2.1128,0.3957),(2.1186,0.3875),(2.1269,0.3790),(2.1342,0.3734),(2.1422,0.3686),(2.1511,0.3645),(2.1619,0.3609),(2.1811,0.3569),(2.2292,0.3495),(2.3290,0.3368)]),
- 'shl':('side',[(1.0863,0.8819),(0.8295,0.8960),(-0.0375,0.9319),(-0.6007,0.9504),(-1.1353,0.9626)]),
- 'rock':('side',[(-0.7311,0.5437),(-0.6090,0.5284),(-0.4849,0.5140),(-0.2356,0.4883),(0.0087,0.4670),(0.2394,0.4504),(0.4166,0.4402),(0.5842,0.4330),(0.7481,0.4281),(0.9139,0.4250)]),
- 'qline':('side',[(-1.9048,1.1175),(-1.7696,1.1172),(-1.6293,1.1147),(-1.4837,1.1097),(-1.3329,1.1024),(-1.1769,1.0928),(-1.0157,1.0809),(-0.8494,1.0666),(-0.6778,1.0499)]),
- 'fh':('front',[(-0.5662,1.6024),(-0.4939,1.6091),(-0.4221,1.6149),(-0.3508,1.6199),(-0.2799,1.6239),(-0.2094,1.6271),(-0.1394,1.6293),(-0.0699,1.6307),(-0.0008,1.6311),(0.0683,1.6307),(0.1378,1.6293),(0.2078,1.6271),(0.2783,1.6239),(0.3492,1.6199),(0.4205,1.6149),(0.4923,1.6091),(0.5646,1.6024),(0.5825,1.5745),(0.6012,1.5413),(0.6174,1.5075),(0.6256,1.4878),(0.6365,1.4580),(0.6518,1.4082),(0.6739,1.3322),(0.6837,1.2958),(0.6924,1.2606),(0.6995,1.2265),(0.7050,1.1933),(0.7093,1.1573),(0.7105,1.1315),(0.7098,1.1119),(0.7074,1.0946),(0.7024,1.0775),(0.6969,1.0662),(0.6871,1.0517),(0.6662,1.0255),(0.6405,0.9960),(0.5991,0.9516),(0.5815,0.9338),(0.5559,0.9097),(0.5393,0.8953),(0.5192,0.8790),(0.4996,0.8647),(0.4881,0.8571),(0.4695,0.8461),(0.4543,0.8386),(0.4349,0.8306),(0.4190,0.8254),(0.3987,0.8206),(0.3736,0.8169),(0.3479,0.8157),(-0.3581,0.8158),(-0.3837,0.8178),(-0.4003,0.8206),(-0.4247,0.8266),(-0.4443,0.8336),(-0.4635,0.8422),(-0.4748,0.8482),(-0.4898,0.8571),(-0.5090,0.8702),(-0.5288,0.8853),(-0.5492,0.9023),(-0.5831,0.9338),(-0.6006,0.9516),(-0.6421,0.9960),(-0.6678,1.0255),(-0.6826,1.0438),(-0.6938,1.0589),(-0.7007,1.0701),(-0.7053,1.0809),(-0.7093,1.0960),(-0.7114,1.1119),(-0.7122,1.1315),(-0.7109,1.1573),(-0.7066,1.1933),(-0.7027,1.2181),(-0.6941,1.2606),(-0.6854,1.2958),(-0.6754,1.3322),(-0.6413,1.4480),(-0.6347,1.4680),(-0.6272,1.4878),(-0.6190,1.5075),(-0.6052,1.5365),(-0.5897,1.5650),(-0.5724,1.5932)]),
- 'cowl':('front',[(0.7082,1.0994),(-0.7098,1.0994)]),
- 'nosearc':('front',[(0.5790,0.6260),(0.5677,0.6404),(0.5521,0.6558),(0.5307,0.6718),(0.5114,0.6834),(0.4864,0.6956),(0.4620,0.7055),(0.4392,0.7133),(0.4230,0.7181),(0.3883,0.7270),(0.3603,0.7331),(0.3097,0.7418),(0.2657,0.7476),(0.2186,0.7523),(0.1683,0.7560),(0.1151,0.7586),(0.0587,0.7602),(-0.0008,0.7607),(-0.0603,0.7602),(-0.1167,0.7586),(-0.1700,0.7560),(-0.2202,0.7523),(-0.2673,0.7476),(-0.3112,0.7418),(-0.3619,0.7331),(-0.3899,0.7270),(-0.4246,0.7181),(-0.4408,0.7133),(-0.4636,0.7055),(-0.4881,0.6956),(-0.5130,0.6834),(-0.5349,0.6701),(-0.5537,0.6558),(-0.5694,0.6404),(-0.5806,0.6260)]),
- 'nosebar':('front',[(0.5287,0.5133),(0.4141,0.5027),(0.3210,0.4952),(0.2495,0.4907),(0.1994,0.4891),(-0.2010,0.4891),(-0.2365,0.4900),(-0.3226,0.4952),(-0.4157,0.5027),(-0.5303,0.5133)]),
- 'bumcut':('front',[(0.9210,0.3631),(0.9138,0.3483),(0.9048,0.3351),(0.8943,0.3246),(0.8859,0.3188),(0.8759,0.3141),(0.8646,0.3112),(0.8497,0.3092),(0.8192,0.3066),(0.7869,0.3047),(0.7012,0.3016),(0.5874,0.2994),(-0.0008,0.2957),(-0.5890,0.2994),(-0.7028,0.3016),(-0.7885,0.3047),(-0.8405,0.3081),(-0.8662,0.3112),(-0.8775,0.3141),(-0.8876,0.3188),(-0.8991,0.3273),(-0.9078,0.3368),(-0.9166,0.3504),(-0.9225,0.3631)]),
- 'hatchcut':('rear',[(0.6708,1.1239),(0.6282,0.7937),(0.6142,0.6975),(0.6090,0.6666),(0.6046,0.6456),(0.6000,0.6323),(0.5953,0.6234),(0.5896,0.6156),(0.5828,0.6090),(0.5782,0.6055),(0.5698,0.6007),(0.5558,0.5957),(0.5440,0.5935),(0.5312,0.5927),(-0.5333,0.5927),(-0.5462,0.5935),(-0.5531,0.5946),(-0.5641,0.5975),(-0.5720,0.6007),(-0.5803,0.6055),(-0.5882,0.6119),(-0.5945,0.6191),(-0.5986,0.6253),(-0.6028,0.6338),(-0.6059,0.6423),(-0.6112,0.6666),(-0.6164,0.6975),(-0.6304,0.7937),(-0.6730,1.1239)]),
- 'tg143':('rear',[(0.5696,1.1645),(0.2665,1.1580),(-0.0011,1.1559),(-0.2687,1.1580),(-0.5717,1.1645)]),
- 'tg142':('rear',[(-0.4311,1.0091),(-0.3708,1.0007),(-0.3124,0.9934),(-0.2558,0.9873),(-0.2011,0.9823),(-0.1482,0.9784),(-0.0973,0.9756),(-0.0483,0.9739),(-0.0011,0.9734),(0.0461,0.9739),(0.0952,0.9756),(0.1461,0.9784),(0.1989,0.9823),(0.2536,0.9873),(0.3102,0.9934),(0.3686,1.0007),(0.4289,1.0091)]),
- 'diffline':('rear',[(-0.6540,0.3169),(0.6519,0.3169)]),
- 'roofedge':('rear',[(-0.5193,1.6066),(-0.5041,1.5376),(-0.5004,1.5260),(-0.4956,1.5149),(-0.4917,1.5094),(-0.4853,1.5053),(-0.4770,1.5030),(-0.4686,1.5023),(-0.4555,1.5029),(-0.3964,1.5108),(-0.3432,1.5168),(-0.2889,1.5219),(-0.2335,1.5261),(-0.1770,1.5294),(-0.1194,1.5316),(-0.0608,1.5331),(-0.0011,1.5335),(0.0587,1.5331),(0.1173,1.5316),(0.1748,1.5294),(0.2314,1.5261),(0.2867,1.5219),(0.3410,1.5168),(0.3942,1.5108),(0.4533,1.5029),(0.4626,1.5023),(0.4725,1.5027),(0.4822,1.5049),(0.4885,1.5085),(0.4918,1.5120),(0.4964,1.5213),(0.5004,1.5323),(0.5035,1.5433),(0.5171,1.6066)]),
- 'c253':('rear',[(-0.2837,1.2789),(-0.3263,1.2795),(-0.3639,1.2814),(-0.3894,1.2838),(-0.4176,1.2881),(-0.4383,1.2929),(-0.4547,1.2986),(-0.4659,1.3048),(-0.4737,1.3117),(-0.4872,1.3289),(-0.4968,1.3446),(-0.5046,1.3610),(-0.5108,1.3783),(-0.5238,1.4331),(-0.5389,1.5079),(-0.5476,1.5474),(-0.5542,1.5717),(-0.5592,1.5857),(-0.5658,1.6004),(-0.5696,1.6060),(-0.5735,1.6101),(-0.5760,1.6111),(-0.5805,1.6111),(-0.5893,1.6091),(-0.6055,1.6030),(-0.6155,1.5978),(-0.6304,1.5877),(-0.6427,1.5774),(-0.6595,1.5609),(-0.6652,1.5536),(-0.6756,1.5370),(-0.6845,1.5193),(-0.6938,1.4979),(-0.7037,1.4725),(-0.7246,1.4105),(-0.7756,1.2396),(-0.8106,1.1257)]),
- 'c245':('rear',[(0.2815,1.2789),(0.3241,1.2795),(0.3617,1.2814),(0.3872,1.2838),(0.4154,1.2881),(0.4361,1.2929),(0.4526,1.2986),(0.4650,1.3057),(0.4715,1.3117),(0.4849,1.3289),(0.4958,1.3468),(0.5024,1.3610),(0.5085,1.3783),(0.5216,1.4331),(0.5444,1.5434),(0.5507,1.5675),(0.5581,1.5886),(0.5641,1.6013),(0.5676,1.6063),(0.5712,1.6100),(0.5738,1.6111),(0.5783,1.6111),(0.5871,1.6091),(0.6033,1.6030),(0.6133,1.5978),(0.6282,1.5877),(0.6424,1.5757),(0.6573,1.5609),(0.6625,1.5544),(0.6734,1.5370),(0.6823,1.5193),(0.6982,1.4813),(0.7066,1.4585),(0.7170,1.4274),(0.7327,1.3767),(0.7750,1.2345),(0.8084,1.1257)]),
- 'q252':('rear',[(-0.8019,1.1529),(-0.7591,1.1790),(-0.7196,1.2053),(-0.6920,1.2259),(-0.6791,1.2365),(-0.6643,1.2499),(-0.6550,1.2594),(-0.6462,1.2699),(-0.6314,1.2907),(-0.6149,1.3171),(-0.6094,1.3275),(-0.6041,1.3397),(-0.5995,1.3559),(-0.5964,1.3732),(-0.5945,1.3904),(-0.5934,1.4115),(-0.5936,1.4268),(-0.5957,1.4487),(-0.5974,1.4604),(-0.6033,1.4882),(-0.6186,1.5428),(-0.6261,1.5653),(-0.6328,1.5715),(-0.6374,1.5732),(-0.6404,1.5732),(-0.6472,1.5705),(-0.6588,1.5608)]),
- 'q244':('rear',[(0.7997,1.1529),(0.7569,1.1790),(0.7175,1.2053),(0.6898,1.2259),(0.6769,1.2365),(0.6621,1.2499),(0.6501,1.2625),(0.6441,1.2699),(0.6258,1.2958),(0.6127,1.3171),(0.6072,1.3275),(0.6023,1.3388),(0.5973,1.3559),(0.5949,1.3691),(0.5927,1.3859),(0.5912,1.4115),(0.5916,1.4294),(0.5928,1.4431),(0.5958,1.4634),(0.5996,1.4818),(0.6151,1.5383),(0.6237,1.5650),(0.6299,1.5711),(0.6352,1.5732),(0.6382,1.5732),(0.6451,1.5705),(0.6567,1.5608)]),
- 'diffo':('rear',[(-0.7995,0.2497),(-0.7885,0.2812),(-0.7719,0.3252),(-0.7560,0.3633),(-0.7441,0.3884),(-0.7303,0.4134),(-0.7225,0.4251),(-0.7113,0.4395),(-0.6956,0.4556),(-0.6801,0.4679),(-0.6710,0.4738),(-0.6614,0.4789),(-0.6423,0.4868),(-0.6248,0.4919),(-0.6019,0.4964),(-0.5761,0.4996),(-0.5477,0.5014),(-0.5178,0.5019),(0.5157,0.5019),(0.5456,0.5014),(0.5635,0.5004),(0.5842,0.4985),(0.6093,0.4948),(0.6226,0.4919),(0.6401,0.4868),(0.6521,0.4822),(0.6688,0.4738),(0.6833,0.4640),(0.6934,0.4556),(0.7061,0.4429),(0.7148,0.4326),(0.7256,0.4173),(0.7342,0.4030),(0.7420,0.3884),(0.7538,0.3633),(0.7698,0.3252),(0.7974,0.2497)]),
- 'shoulder':('top',[(-2.2135,-0.0001),(-2.2126,0.0474),(-2.2097,0.0932),(-2.2049,0.1372),(-2.2000,0.1690),(-2.1940,0.1998),(-2.1817,0.2488),(-2.1696,0.2860),(-2.1593,0.3126),(-2.1460,0.3424),(-2.1336,0.3661),(-2.1249,0.3810),(-2.1136,0.3985),(-2.0942,0.4238),(-2.0840,0.4353),(-2.0707,0.4486),(-2.0568,0.4607),(-2.0454,0.4694),(-2.0244,0.4829),(-2.0120,0.4895),(-1.9959,0.4966),(-1.9688,0.5059),(-1.9468,0.5120),(-1.9233,0.5176),(-1.8715,0.5277),(-1.8335,0.5333),(-1.7713,0.5403),(-1.7029,0.5454),(-0.5363,0.6151),(-0.3430,0.6246),(-0.0178,0.6381),(0.1207,0.6461),(0.1844,0.6507),(0.3005,0.6611),(0.5619,0.6906),(0.7833,0.7133),(0.8391,0.7185),(0.9432,0.7261),(1.0151,0.7294),(1.0813,0.7308),(1.1421,0.7301),(1.2000,0.7275),(1.2416,0.7245),(1.3328,0.7156),(1.4348,0.7026),(1.5477,0.6858),(1.6343,0.6702),(1.6895,0.6582),(1.7430,0.6448),(1.7944,0.6302),(1.8560,0.6100),(1.9031,0.5924),(1.9482,0.5735),(2.0011,0.5487),(2.0486,0.5241),(2.0824,0.5048),(2.1128,0.4855),(2.1456,0.4617),(2.1705,0.4405),(2.1867,0.4241),(2.2057,0.4006),(2.2228,0.3756),(2.2382,0.3489),(2.2519,0.3206),(2.2661,0.2843),(2.2761,0.2521),(2.2845,0.2184),(2.2927,0.1768),(2.2991,0.1341),(2.3037,0.0904),(2.3065,0.0456),(2.3075,-0.0001),(2.3065,-0.0460),(2.3037,-0.0907),(2.2991,-0.1344),(2.2927,-0.1772),(2.2845,-0.2188),(2.2761,-0.2525),(2.2661,-0.2846),(2.2593,-0.3031),(2.2519,-0.3209),(2.2382,-0.3493),(2.2228,-0.3760),(2.2057,-0.4010),(2.1867,-0.4244),(2.1654,-0.4455),(2.1456,-0.4620),(2.1198,-0.4810),(2.0904,-0.5002),(2.0486,-0.5245),(2.0011,-0.5490),(1.9482,-0.5739),(1.9031,-0.5928),(1.8560,-0.6103),(1.8317,-0.6187),(1.7944,-0.6305),(1.7430,-0.6452),(1.6895,-0.6585),(1.6343,-0.6706),(1.5771,-0.6812),(1.4900,-0.6950),(1.3825,-0.7099),(1.2859,-0.7208),(1.2205,-0.7264),(1.1612,-0.7299),(1.1022,-0.7311),(1.0598,-0.7310),(0.9917,-0.7289),(0.8924,-0.7231),(0.8391,-0.7188),(0.7833,-0.7137),(0.5619,-0.6909),(0.3005,-0.6615),(0.1844,-0.6511),(0.1207,-0.6465),(-0.0178,-0.6384),(-0.3430,-0.6249),(-0.5363,-0.6154),(-1.7029,-0.5458),(-1.7713,-0.5406),(-1.8134,-0.5362),(-1.8715,-0.5280),(-1.9151,-0.5198),(-1.9468,-0.5124),(-1.9688,-0.5062),(-1.9893,-0.4995),(-2.0024,-0.4943),(-2.0152,-0.4883),(-2.0395,-0.4739),(-2.0512,-0.4655),(-2.0652,-0.4539),(-2.0840,-0.4357),(-2.0967,-0.4212),(-2.1089,-0.4054),(-2.1205,-0.3884),(-2.1293,-0.3740),(-2.1379,-0.3588),(-2.1480,-0.3386),(-2.1593,-0.3130),(-2.1663,-0.2953),(-2.1788,-0.2586),(-2.1894,-0.2201),(-2.1940,-0.2002),(-2.2000,-0.1694),(-2.2049,-0.1376),(-2.2097,-0.0936),(-2.2120,-0.0594),(-2.2135,-0.0123)]),
- 'tq284':('top',[(-1.3202,-0.6467),(-1.3282,-0.6211),(-1.3427,-0.5700),(-1.3493,-0.5446),(-1.3609,-0.4941),(-1.3728,-0.4313),(-1.3817,-0.3689),(-1.3877,-0.3072),(-1.3902,-0.2580),(-1.3942,-0.0834),(-1.3954,-0.0001),(-1.3902,0.2577),(-1.3877,0.3068),(-1.3817,0.3687),(-1.3728,0.4310),(-1.3636,0.4811),(-1.3553,0.5190),(-1.3427,0.5697),(-1.3282,0.6208),(-1.3202,0.6464)]),
- 'tq299':('top',[(-1.2297,-0.6498),(-1.2286,-0.6684),(-1.2230,-0.7058),(-1.2230,-0.7187),(-1.2241,-0.7258),(-1.2260,-0.7322),(-1.2308,-0.7429),(-1.2510,-0.7761),(-1.2564,-0.7864),(-1.2613,-0.7980),(-1.2651,-0.8099),(-1.2689,-0.8289),(-1.2698,-0.8412),(-1.2689,-0.8542),(-1.2669,-0.8621),(-1.2650,-0.8665),(-1.2582,-0.8768),(-1.2182,-0.9203),(-1.2062,-0.9324),(-1.1937,-0.9435)]),
- 'tq313':('top',[(-1.2297,0.6495),(-1.2296,0.6575),(-1.2283,0.6706),(-1.2230,0.7054),(-1.2230,0.7184),(-1.2240,0.7249),(-1.2260,0.7319),(-1.2308,0.7425),(-1.2521,0.7778),(-1.2564,0.7860),(-1.2613,0.7976),(-1.2657,0.8120),(-1.2689,0.8286),(-1.2698,0.8409),(-1.2689,0.8538),(-1.2669,0.8617),(-1.2642,0.8678),(-1.2566,0.8784),(-1.2148,0.9235),(-1.2062,0.9321),(-1.1937,0.9431)]),
- 'tb296':('top',[(-0.3435,-0.6814),(-0.3161,-0.7164),(-0.2709,-0.7772),(-0.2106,-0.8546),(-0.1749,-0.9031)]),
- 'tb310':('top',[(-0.3435,0.6811),(-0.3161,0.7160),(-0.2709,0.7769),(-0.2106,0.8543),(-0.1749,0.9027)]),
- 'ws288':('top',[(1.1204,-0.7310),(1.1394,-0.6973),(1.1628,-0.6517),(1.1738,-0.6286),(1.1942,-0.5819),(1.2124,-0.5345),(1.2248,-0.4983),(1.2360,-0.4618),(1.2491,-0.4125),(1.2602,-0.3623),(1.2715,-0.2999),(1.2792,-0.2519),(1.2857,-0.2055),(1.2933,-0.1393),(1.2968,-0.0974),(1.3000,-0.0377),(1.3006,-0.0001),(1.3000,0.0374),(1.2982,0.0767),(1.2933,0.1389),(1.2885,0.1827),(1.2792,0.2515),(1.2715,0.2995),(1.2602,0.3620),(1.2491,0.4121),(1.2360,0.4615),(1.2248,0.4980),(1.2124,0.5341),(1.1942,0.5815),(1.1738,0.6283),(1.1628,0.6514),(1.1394,0.6969),(1.1204,0.7306)]),
- 'ws289':('top',[(1.2029,-0.7277),(1.2230,-0.6833),(1.2416,-0.6389),(1.2591,-0.5942),(1.2752,-0.5494),(1.2900,-0.5045),(1.3036,-0.4594),(1.3159,-0.4141),(1.3268,-0.3688),(1.3365,-0.3232),(1.3449,-0.2775),(1.3520,-0.2317),(1.3578,-0.1857),(1.3623,-0.1396),(1.3656,-0.0932),(1.3675,-0.0468),(1.3681,-0.0001),(1.3675,0.0464),(1.3656,0.0929),(1.3623,0.1392),(1.3578,0.1853),(1.3520,0.2313),(1.3449,0.2772),(1.3365,0.3229),(1.3268,0.3684),(1.3159,0.4138),(1.3036,0.4590),(1.2900,0.5041),(1.2752,0.5490),(1.2591,0.5939),(1.2416,0.6385),(1.2230,0.6830),(1.2029,0.7273)]),
-}
-MIRFY=[(0.8505,1.0581),(0.8488,1.0644),(0.8489,1.0819),(0.8524,1.0894),(0.8591,1.1181),(0.8691,1.1544),(0.8767,1.1781),(0.8797,1.1844),(0.8844,1.1912),(0.8919,1.1971),(0.8994,1.2008),(0.9131,1.2037),(0.9406,1.2037),(0.9594,1.2011),(1.0019,1.1909),(1.0231,1.1834),(1.0356,1.1762),(1.0424,1.1694),(1.0459,1.1644),(1.0521,1.1506),(1.0611,1.1181),(1.0661,1.0931),(1.0659,1.0806),(1.0634,1.0744),(1.0606,1.0716),(1.0494,1.0667),(1.0369,1.0639),(1.0169,1.0614),(1.0056,1.0611),(1.0019,1.0601),(0.9869,1.0599),(0.9819,1.0588),(0.9444,1.0575),(0.9381,1.0563),(0.9156,1.0562),(0.9094,1.0550),(0.8844,1.0550),(0.8769,1.0538),(0.8569,1.0539),(0.8531,1.0554)]   # contour du rétroviseur vu de face (y,z), côté +y
-MIRRY=[(0.648, 0.9257, 1.0005, 0.275, 1.0001),(0.6652, 0.7245, 1.0063, 0.2667, 1.0168),(0.6825, 0.5577, 1.0063, 0.2584, 1.0168),(0.6997, 0.391, 1.0063, 0.2584, 1.0001),(0.7169, 0.2357, 0.9947, 0.0, 0.9668),(0.7342, 0.0, 0.966, 0.0, 0.9168),(0.7514, 0.0, 0.9257, 0.0, 0.8418),(0.7686, 0.0, 0.8682, 0.0, 0.7251),(0.7858, 0.0, 0.7877, 0.0, 0.5584),(0.8031, 0.0, 0.69, 0.0, 1.0),(0.8203, 0.0, 0.5922, 0.0, 1.0),(0.8375, 0.0, 0.4887, 0.0, 1.0),(0.8548, 0.0, 0.391, 0.0, 1.0),(0.872, 0.1897, 0.2702, 0.0, 1.0)]
+    """Berline électrique liftback (2021+) : optiques à filet de jour, bandeau de nez fermé, feux fumés à anneau rouge, bandeau arrière, diffuseur ; faux logos « Edison » (invention, à la demande du propriétaire)"""
+    mm_(m);PA=m['PA'];CH=m['CH'];TR=m['TR'];GB=M('grillebg',(.008,.008,.008),0,.6);SM=M('noirlaq',(.010,.010,.012),0,.10,coat=1.);K=S['skin'];kit=S['kit'];C=MU_C;G=S['geo'];D=S['dir'];P=kit.patch;F_,R_,Y_=(1,0,0),(-1,0,0),(0,1,0);A=lambda k:ev_lisse(C[k]);fy=lambda Q:np.array([(0.,p[0],p[1]) for p in Q]);T=lambda Q:kit.pts(Q,'t')
+    # --- phares : boîtier noir laqué, filet de jour blanc, deux projecteurs
+    d=D['phare'];BZ=M('optnoir',(.030,.032,.036),.3,.22,coat=1.);LN=M('lentille',(.10,.11,.13),.6,.06,coat=1.)
+    P('bezel',GB,G['phare'],d,0,.10,grow=.008,along=.040);P('bezel',BZ,G['phare'],d,-.0035,.035,skirt=.022)
+    ev_glow(P('lamp',m['LH'],A('drl'),d,-.0012,.03,skirt=.002),(.30,.45));P('bezel',M('fil',(.70,.72,.75),.6,.2),A('filet'),d,-.0014,.03)
+    P('bezel',M('refl',(.20,.215,.235),.6,.25,coat=1.),A('refl'),d,-.0022,.04)
+    for c,r in(((2.207,.665,.697),.030),((2.073,.823,.727),.022)):q=ev_disc(c,r,d,20);kit.ring('bezel',CH,q,d,0.,-.004,-.0015,-.0025,.016);P('lens',LN,q,d,-.0025,.02,grow=-.004,dome=.004)
+    # --- bandeau de nez, prise d'air, antibrouillards, plaque
+    P('grille',GB,G['bandeau'],F_,0,.09,pair=False,grow=.006,along=.016);P('grille',SM,G['bandeau'],F_,-.004,.04,skirt=.014,pair=False,grow=-.0015);ev_badge(kit,.628,.070,F_,CH,SM,'grille',-.003)
+    ev_levre(kit,PA,C['lame'],.246,.222,.204)
+    P('bumper',GB,G['prise'],F_,0,.09,pair=False,grow=.003,along=.034)
+    for z,w in((.283,.553),(.304,.533),(.325,.512),(.346,.470)):P('bumper',TR,kit.pts([(-w,z-.0035),(-w,z+.0035),(w,z+.0035),(w,z-.0035)],'f'),F_,-.016,.12,skirt=.012,pair=False)
+    P('bumper',GB,G['anti'],D['anti'],0,.07,grow=.003,along=.028);P('bumper',SM,A('antiv'),D['anti'],-.003,.05,skirt=.02);P('bumper',LN,A('antiv')[[0,1,2,3,6,7,8,9]]*.86+A('antiv').mean(0)*.14,D['anti'],-.001,.04,skirt=.003)
+    ev_plaque(S,m,.431)
+    ev_seam(kit,ev_disc((2.386,.508,.453),.027,ev_dir(K,[(2.386,.508,.453)]*3),20),w=.003,closed=True,pair=False)
+    # --- feux : verre fumé, anneau rouge, filets clairs, catadioptre d'aile
+    d=D['feu'];RD=M('tlrefl',(.36,.010,.012),0,.18,coat=1.,emit=(1.,.02,.02),es=.05);WH=M('tlclair',(.62,.64,.67),.3,.18,coat=1.)
+    P('tlb',GB,G['feu'],d,0,.10,grow=.008,along=.018);P('tlb',SM,G['feu'],d,-.0022,.03,skirt=.016);ev_glow(P('tl',m['LT'],A('rouge'),d,-.0002,.03,skirt=.0015,hole=A('fume')),(.359,.859))
+    for k in('blanc','blanc2','bas'):P('tlb',WH,A(k),d,-.0006,.03,skirt=.001)
+    P('tlb',RD,A('cata'),d,-.0004,.03,skirt=.0015)
+    ev_seam(kit,[(-2.043,.806,.937),(-2.080,.842,.871),(-2.087,.860,.811)],.003,.0010,name='tlb');ev_seam(kit,[(-2.197,.734,.951),(-2.241,.740,.881),(-2.255,.723,.811)],.007,.0012,name='tlb')
+    # --- hayon : bandeau noir et lettrage, plaque, béquet ; catadioptres du diffuseur
+    P('trim',GB,G['bande'],R_,0,.09,pair=False,grow=.004,along=.012);P('trim',SM,G['bande'],R_,-.0015,.05,skirt=.010,pair=False,grow=-.0008);P('trim',PA,G['loge'],R_,0,.07,pair=False,grow=.003,along=.022)
+    def at(u,v,t):p=K.hit([(0.,-u,.8845+v)],R_)[0];return tuple(p+K.nrm(p[None])[0]*(t-.0015))
+    fake_text('badge','EDISON',at,R_,.30,.0155,CH,.0022)
+    x=float(K.hit([(0.,0.,.779)],R_)[0][0]);plate(S,'plate',x+.010,0,.779,-1,.52,.11,m['PL'],TR)
+    ev_becquet(kit,SM,C['bec'])
+    P('bumpr',RD,fy(C['cat2']),R_,.0018,.04,skirt=.006)
+    # --- joints d'ouvrants
+    sd_=lambda Q,**k:ev_seam(kit,kit.pts(Q,'s'),**k)
+    sd_([(.848,.958),(.861,.946),(.879,.923),(.892,.9),(.905,.862),(.914,.813),(.917,.764),(.912,.599),(.887,.250)]);sd_([(-.262,.984),(-.245,.945),(-.237,.904),(-.233,.863),(-.235,.245)])
+    sd_([(-1.262,1.082),(-1.289,1.055),(-1.328,1.045),(-1.346,1.034),(-1.355,1.012),(-1.347,.976),(-1.307,.911),(-1.228,.803),(-.99,.503),(-.80,.262)]);sd_([(1.118,.225),(.887,.232),(-.235,.240),(-.785,.244),(-1.02,.246)])
+    sd_([(1.822,.794),(1.76,.777),(1.69,.737)])
+    ev_seam(kit,T([(1.016,.779),(1.097,.800),(1.164,.810),(1.239,.814),(1.327,.813),(1.538,.801),(1.704,.787),(1.881,.767),(2.052,.741)]));ev_seam(kit,[(2.322,.458,.676),(2.352,.430,.655),(2.372,.407,.638)])
+    ev_seam(kit,T([(-1.289,.574),(-1.296,.600),(-1.322,.632),(-1.37,.655),(-1.45,.668),(-1.558,.677),(-1.70,.692),(-1.864,.713),(-2.03,.727),(-2.194,.735)]))
+    H=[(-2.254,.727,.808),(-2.262,.720,.760),(-2.267,.713,.714),(-2.288,.694,.663),(-2.318,.651,.638),(-2.36,.54,.633),(-2.402,.416,.632),(-2.425,.20,.633),(-2.432,0.,.634)];ev_seam(kit,H+[(x,-y,z) for x,y,z in H[-2::-1]],pair=False);ev_seam(kit,[(-1.70,.972,.627),(-1.893,.939,.639),(-2.03,.89,.650),(-2.153,.833,.658),(-2.286,.695,.663)])
+    # --- flancs : poignées affleurantes, répétiteur, rétroviseurs, essuie-glaces
+    for k in('poi1','poi2'):P('hdl',SM,kit.pts(C[k],'s'),Y_,.0015,.05,skirt=.005)
+    P('trim',SM,kit.pts(C['rep'],'s'),Y_,.0018,.04,skirt=.005)
+    for sd in(1,-1):ev_mirror(S,m,sd,C['retf'],C['rett'],[(.80,.952,1.000,1.),(.845,.956,1.006,1.),(.885,.978,1.012,.9),(.925,.988,1.020,.6)],.565,.745)
+    ev_essuie(kit,TR,1.10,1.13)
+def ev_essuie(kit,TR,xa,xb):
+    """deux balais couchés au pied du pare-brise"""
+    for y0,y1 in((.56,-.05),(-.10,-.62)):
+        q=kit.pts([(xa-.25*abs(y)**2.2,y) for y in np.linspace(y0,y1,6)],'t');n=kit.K.nrm(q);q=q+n*.010
+        for a,b in zip(q[:-1],q[1:]):rod('wiper',tuple(a),tuple(b),.006,TR,6)
+        c=kit.pts([(xb-.10*abs(y0)**2,y0*.96)],'t')[0];rod('wiper',tuple(c+(0,0,.012)),tuple(q[2]+(0,0,.010)),.007,TR,6)
+MY_C=dict(   # contours de la Sillage (m, côté gauche) ; s : profil (x,z), t : dessus (x,y), f : face (y,z) du plan coté ; 3D (x,y,z) : photos calées (face et dos)
+ dlo=[(-1.636,1.345),(-1.571,1.371),(-1.432,1.421),(-1.333,1.451),(-1.223,1.479),(-1.092,1.503),(-.898,1.532),(-.692,1.555),(-.512,1.566),(-.35,1.568),(-.202,1.563),(-.087,1.551),(.044,1.53),(.213,1.492),(.31,1.462),(.426,1.416),(.515,1.373),(.675,1.282),(.774,1.218),(.842,1.167),(.903,1.109),(.946,1.052),(.836,1.049),(.55,1.063),(.242,1.08),(-.18,1.105),(-.616,1.132),(-.9,1.152),(-1.166,1.17),(-1.291,1.194),(-1.433,1.236),(-1.492,1.26),(-1.54,1.284),(-1.586,1.31)],
+ dli=[(.80,1.087),(.610,1.096),(.10,1.124),(-.41,1.152),(-.923,1.181),(-1.189,1.201),(-1.222,1.207),(-1.288,1.225),(-1.453,1.281),(-1.523,1.316),(-1.532,1.328),(-1.53,1.338),(-1.501,1.356),(-1.427,1.384),(-1.247,1.436),(-1.114,1.464),(-.844,1.506),(-.695,1.523),(-.513,1.534),(-.33,1.537),(-.211,1.533),(-.072,1.519),(.06,1.497),(.217,1.459),(.336,1.42),(.407,1.392),(.489,1.354),(.634,1.271),(.735,1.198),(.79,1.142),(.812,1.105)],
+ toit=[(1.368,0),(1.366,.095),(1.358,.188),(1.345,.281),(1.327,.374),(1.304,.466),(1.275,.557),(1.242,.648),(1.203,.738),(1.081,.741),(.943,.736),(.839,.729),(.301,.671),(.121,.655),(-.536,.624),(-1.12,.589),(-1.703,.553),(-1.813,.543),(-1.915,.527),(-1.989,.506),(-2.04,.48),(-2.065,.46),(-2.089,.436),(-2.129,.379),(-2.152,.335),(-2.17,.29),(-2.194,.203),(-2.21,.095),(-2.213,0)],
+ pb=[(1.226,0),(1.219,.185),(1.21,.265),(1.198,.339),(1.179,.425),(1.155,.507),(1.117,.621),(1.102,.656),(1.094,.667),(1.069,.682),(1.036,.689),(.943,.691),(.809,.686),(.677,.674),(.535,.655),(.46,.639),(.438,.632),(.426,.623),(.419,.609),(.416,.589),(.43,.503),(.443,.357),(.449,.227),(.451,0)],
+ tav=[(.237,0),(.235,.17),(.226,.327),(.204,.48),(.192,.524),(.18,.553),(.167,.568),(.147,.579),(.122,.585),(.087,.586),(-.296,.567),(-1.012,.539),(-1.108,.531),(-1.156,.52),(-1.18,.505),(-1.197,.482),(-1.207,.452),(-1.218,.403),(-1.232,.298),(-1.239,.212),(-1.245,0)],
+ lun=[(-1.591,0),(-1.587,.388),(-1.592,.435),(-1.599,.45),(-1.609,.461),(-1.631,.471),(-1.678,.475),(-1.758,.474),(-1.835,.467),(-1.897,.454),(-1.936,.443),(-1.978,.423),(-2.012,.398),(-2.042,.366),(-2.071,.324),(-2.094,.279),(-2.11,.237),(-2.125,.147),(-2.131,0)],
+ clad=[(2.05,.311),(1.951,.310),(1.95,.406),(1.936,.492),(1.903,.584),(1.853,.665),(1.787,.734),(1.709,.788),(1.667,.808),(1.619,.825),(1.575,.836),(1.528,.842),(1.48,.842),(1.432,.839),(1.383,.831),(1.333,.816),(1.289,.799),(1.248,.776),(1.215,.754),(1.182,.723),(1.149,.685),(1.12,.642),(1.093,.592),(1.071,.538),(1.04,.433),(1.02,.30),(.1,.308),(-.931,.315),(-.936,.416),(-.956,.508),(-.975,.557),(-.997,.599),(-1.049,.674),(-1.115,.738),(-1.195,.79),(-1.282,.824),(-1.374,.841),(-1.42,.842),(-1.469,.839),(-1.519,.83),(-1.568,.816),(-1.655,.776),(-1.696,.749),(-1.74,.714),(-1.806,.642),(-1.857,.559),(-1.894,.461),(-1.912,.366),(-2.03,.369),(-2.03,.05),(2.05,.05)],
+ levre=[(0,.296),(.30,.297),(.602,.299),(.75,.303),(.84,.307),(.886,.311),(.98,.315),(.98,.05),(0,.05)],
+ jupe=[(0,.587),(.20,.587),(.38,.586),(.45,.584),(.504,.580),(.5465,.566),(.5965,.5385),(.63,.50),(.66,.45),(.685,.412),(.72,.390),(.80,.376),(.90,.369),(1.0,.367),(1.0,.05),(0,.05)],
+ phare=[(1.740,.8035,.960),(1.768,.789,.960),(1.820,.764,.952),(1.890,.724,.932),(1.956,.682,.9065),(2.023,.6435,.879),(2.060,.6035,.8645),(2.1005,.572,.847),(2.147,.5475,.822),(2.191,.525,.7935),(2.2005,.518,.793),(2.198,.5545,.781),(2.1885,.592,.772),(2.174,.6305,.766),(2.1505,.668,.768),(2.100,.7315,.777),(2.0445,.7875,.7895),(2.0085,.814,.7985),(1.9725,.8255,.8145),(1.928,.833,.8415),(1.857,.834,.8855),(1.782,.830,.928),(1.7505,.8165,.9495)],
+ drl=[(2.158,.533,.819),(2.144,.588,.810),(2.112,.659,.804),(2.074,.716,.806),(2.027,.767,.814),(1.970,.810,.831),(1.966,.807,.836),(2.021,.764,.821),(2.068,.713,.813),(2.106,.656,.811),(2.137,.584,.816),(2.147,.541,.824)],
+ drl2=[(2.133,.576,.823),(2.100,.652,.817),(2.063,.710,.818),(2.015,.761,.828),(1.967,.797,.843),(1.965,.792,.848),(2.009,.758,.834),(2.058,.706,.824),(2.094,.649,.823),(2.123,.581,.828)],
+ refl=[(2.067,.610,.858),(2.007,.666,.881),(1.915,.729,.918),(1.812,.779,.950),(1.769,.799,.954),(1.806,.800,.941),(1.921,.755,.903),(1.991,.703,.877),(2.045,.642,.863)],
+ anti=[(2.042,.856,.5275),(2.126,.760,.5215),(2.1895,.6725,.515),(2.2365,.595,.508),(2.227,.627,.494),(2.207,.660,.4825),(2.1865,.699,.4825),(2.162,.73,.485),(2.1085,.803,.4885),(2.059,.8585,.4875)],
+ antiv=[(2.052,.851,.519),(2.126,.764,.513),(2.187,.678,.507),(2.196,.668,.4905),(2.184,.697,.4895),(2.160,.728,.491),(2.1085,.798,.4945),(2.065,.849,.495)],
+ ambre=[(2.194,.666,.506),(2.226,.612,.5015),(2.218,.632,.494),(2.203,.657,.4895)],
+ prise=[(0,.444),(.20,.4445),(.432,.444),(.456,.442),(.475,.438),(.496,.428),(.522,.412),(.553,.388),(.577,.365),(.584,.352),(.583,.347),(.579,.343),(.529,.337),(.397,.330),(.211,.325),(0,.324)],
+ feu=[(-2.240,.406,.996),(-2.250,.431,1.016),(-2.236,.458,1.055),(-2.215,.485,1.081),(-2.195,.517,1.0935),(-2.168,.561,1.099),(-2.138,.6185,1.1025),(-2.069,.735,1.1105),(-1.970,.783,1.1125),(-1.849,.8165,1.1105),(-1.897,.827,1.078),(-1.950,.830,1.0415),(-1.991,.8155,1.004),(-2.002,.792,.984),(-2.022,.7645,.9675),(-2.043,.7545,.9645),(-2.068,.698,.9605),(-2.100,.630,.959),(-2.1285,.567,.958),(-2.1395,.548,.971),(-2.158,.5305,.985),(-2.180,.504,.9905),(-2.230,.427,.996)],
+ rouge=[(-2.040,.757,.986),(-2.062,.763,1.02),(-2.077,.755,1.051),(-2.084,.729,1.083),(-2.098,.701,1.096),(-2.139,.619,1.095),(-2.191,.523,1.087),(-2.214,.489,1.072),(-2.235,.468,1.040),(-2.237,.440,1.007),(-2.226,.462,1.008),(-2.223,.488,1.041),(-2.209,.503,1.061),(-2.188,.533,1.073),(-2.140,.620,1.080),(-2.111,.689,1.079),(-2.098,.718,1.068),(-2.095,.735,1.044),(-2.078,.730,1.000),(-2.126,.602,.990),(-2.121,.590,.977)],
+ blanc=[(-2.098,.731,1.024),(-2.100,.727,1.047),(-2.106,.708,1.060),(-2.144,.624,1.057),(-2.201,.520,1.053),(-2.222,.488,1.023),(-2.220,.457,1.000),(-2.212,.473,1.001),(-2.211,.511,1.031),(-2.200,.525,1.044),(-2.146,.626,1.048),(-2.112,.702,1.051),(-2.107,.717,1.041),(-2.104,.720,1.023)],
+ blanc2=[(-2.112,.707,1.040),(-2.147,.627,1.0375),(-2.198,.531,1.034),(-2.198,.531,1.027),(-2.113,.708,1.033)],
+ cata=[(-1.940,.818,1.071),(-2.049,.771,1.070),(-2.050,.786,1.035),(-1.995,.816,1.035)],
+ cat2=[(-2.190,.576,.545),(-2.216,.539,.567),(-2.260,.470,.575),(-2.310,.372,.574),(-2.308,.375,.561),(-2.293,.405,.552),(-2.258,.469,.548),(-2.219,.530,.543)],
+ poi1=[(-.125,.989),(-.108,.969),(-.084,.962),(.082,.957),(.087,.959),(.083,.972),(.076,.976),(-.051,.981),(-.059,.983),(-.070,.995),(-.079,.999),(-.126,.999),(-.130,.996)],
+ poi2=[(-1.153,1.038),(-1.136,1.018),(-1.112,1.010),(-.946,1.006),(-.941,1.008),(-.945,1.021),(-.952,1.025),(-1.079,1.029),(-1.087,1.032),(-1.098,1.044),(-1.107,1.047),(-1.154,1.048),(-1.158,1.045)],
+ rep=[(1.139,.820),(1.116,.825),(1.052,.860),(1.035,.870),(1.032,.879),(1.046,.882),(1.073,.882),(1.162,.877),(1.188,.871),(1.192,.865),(1.186,.856),(1.153,.827)],
+ retf=[(.875,1.107),(.895,1.174),(.904,1.192),(.915,1.200),(.929,1.204),(.965,1.205),(1.030,1.190),(1.051,1.183),(1.064,1.174),(1.072,1.165),(1.080,1.144),(1.091,1.103),(1.093,1.083),(1.086,1.072),(1.054,1.063),(.877,1.054),(.871,1.058),(.868,1.066)],
+ rett=[(.855,.868),(.732,.868),(.723,.905),(.710,.923),(.679,.989),(.648,1.061),(.644,1.079),(.655,1.084),(.711,1.083),(.742,1.071),(.766,1.055),(.812,1.002),(.869,.926),(.875,.912),(.874,.868)])
+MY_AR=[[(1.912,.05),(1.912,.384),(1.907,.443),(1.885,.528),(1.847,.605),(1.819,.645),(1.787,.682),(1.75,.715),(1.71,.743),(1.668,.766),(1.619,.785),(1.57,.797),(1.526,.803),(1.469,.804),(1.423,.798),(1.382,.789),(1.336,.773),(1.292,.75),(1.254,.725),(1.219,.695),(1.183,.656),(1.131,.576),(1.093,.482),(1.074,.397),(1.056,.221),(1.056,.05)],
+ [(-.977,.05),(-.977,.174),(-.975,.374),(-.98,.433),(-1.002,.517),(-1.043,.6),(-1.072,.641),(-1.105,.678),(-1.138,.708),(-1.179,.737),(-1.217,.758),(-1.266,.779),(-1.316,.794),(-1.366,.802),(-1.414,.804),(-1.463,.8),(-1.513,.791),(-1.559,.777),(-1.604,.758),(-1.648,.734),(-1.69,.704),(-1.733,.666),(-1.79,.595),(-1.834,.512),(-1.859,.428),(-1.877,.28),(-1.88,.05)]]      # passages de roue (profil du plan)
+def hullfix_my(body,S):
+    """caisse de la Sillage : surface EvSkin, vitres, entourages de roue et bas de boucliers découpés dans la tôle, ouvertures des phares, feux et prises d'air"""
+    K=S['skin']=EvSkin(EV_MY,MY_AR,((-2.42,2.42),1.0,(.10,1.68)),(38000,14000),(.011,.014));K.lisse=(.93,1.07,.36,.50);K.aile=((1.4913,.36,.47,.56,.008),(-1.4107,.36,.47,.56,.008));kit=S['kit']=HtKit(K);C=MY_C;PA=body.data.materials[0];GB=M('grillebg',(.008,.008,.008),0,.6);F_,R_,Y_=(1,0,0),(-1,0,0),(0,1,0)
+    fy=lambda P:np.array([(0.,p[0],p[1]) for p in P])
+    kit.zone(np.array([(p[0],0.,p[1]) for p in C['clad']]),Y_,2,t=(.45,1.05),st=.03);kit.zone(fy(ht_sym(C['levre'])),F_,2,pair=False,t=(1.85,2.6),st=.035);kit.zone(fy(ht_sym(C['jupe'])),R_,2,pair=False,t=(1.90,2.6),st=.03)
+    ev_vitres(kit,C,[([(-.324,1.537),(-.194,1.138)],[(-.408,1.536),(-.337,1.146)]),([(-1.167,1.198),(-1.193,1.45)],[(-1.214,1.198),(-1.240,1.45)])],('pb','tav','lun'))
+    G=S['geo']=dict({k:ev_lisse(C[k]) for k in('phare','feu','anti')},prise=ev_lisse(fy(ht_sym(C['prise']))));D=S['dir']=dict(phare=ev_dir(K,C['phare']),feu=ev_dir(K,C['feu']),anti=ev_dir(K,C['anti']))
+    kit.hole(G['phare'],D['phare'],GB,.045,grow=.002);kit.hole(G['feu'],D['feu'],GB,.022,grow=.002);kit.hole(G['anti'],D['anti'],GB,.03);kit.hole(G['prise'],F_,PA,.05,pair=False)
+    return ht_body(S,body,list(body.data.materials)[:3])
+def my_x(S,m):
+    """SUV électrique (2020-2024) : optiques en amande à deux filets, capot fermé, prise d'air basse, feux en C rouge, bas de caisse noirs ; faux logos « Edison » (invention, à la demande du propriétaire)"""
+    mm_(m);PA=m['PA'];CH=m['CH'];TR=m['TR'];GB=M('grillebg',(.008,.008,.008),0,.6);SM=M('noirlaq',(.010,.010,.012),0,.10,coat=1.);K=S['skin'];kit=S['kit'];C=MY_C;G=S['geo'];D=S['dir'];P=kit.patch;F_,R_,Y_=(1,0,0),(-1,0,0),(0,1,0);A=lambda k:ev_lisse(C[k]);T=lambda Q:kit.pts(Q,'t')
+    # --- phares : boîtier noir laqué, réflecteur clair en haut, deux projecteurs, deux filets de jour
+    d=D['phare'];BZ=M('optnoir',(.030,.032,.036),.3,.22,coat=1.);LN=M('lentille',(.10,.11,.13),.6,.06,coat=1.)
+    P('bezel',GB,G['phare'],d,0,.10,grow=.008,along=.040);P('bezel',BZ,G['phare'],d,-.0035,.035,skirt=.022);P('bezel',M('refl2',(.50,.52,.55),.6,.22,coat=1.),A('refl'),d,-.0018,.04)
+    for k in('drl','drl2'):ev_glow(P('lamp',m['LH'],A(k),d,-.0012,.03,skirt=.002),(.30,.45))
+    for c,r in(((1.999,.735,.855),.023),((2.068,.645,.845),.024)):q=ev_disc(c,r,d,20);kit.ring('bezel',CH,q,d,0.,-.004,-.0015,-.0025,.016);P('lens',LN,q,d,-.0025,.02,grow=-.004,dome=.004)
+    # --- bouclier : prise d'air à lames, antibrouillards, plaque ; logo sur le nez du capot
+    P('bumper',GB,G['prise'],F_,0,.05,pair=False,grow=.003,along=.055)
+    for z,w in((.350,.555),(.374,.540),(.398,.512),(.422,.476)):P('bumper',TR,kit.pts([(-w,z-.004),(-w,z+.004),(w,z+.004),(w,z-.004)],'f'),F_,-.010,.06,skirt=.014,pair=False)
+    P('bumper',GB,G['anti'],D['anti'],0,.07,grow=.003,along=.028);P('bumper',BZ,G['anti'],D['anti'],-.007,.05,skirt=.018,grow=-.001);P('bumper',M('lentille2',(.42,.44,.47),.5,.12,coat=1.),A('antiv'),D['anti'],-.004,.04,skirt=.003);P('bumper',M('ambre',(.55,.20,.02),0,.2,coat=1.),A('ambre'),D['anti'],-.004,.03,skirt=.003)
+    ev_plaque(S,m,.522)
+    ev_badge(kit,.848,.075,F_,CH,SM,'badge')
+    # --- feux : verre fumé, C rouge, filets clairs, catadioptre d'aile
+    d=D['feu'];RD=M('tlrefl',(.36,.010,.012),0,.18,coat=1.,emit=(1.,.02,.02),es=.05);WH=M('tlclair',(.62,.64,.67),.3,.18,coat=1.)
+    P('tlb',GB,G['feu'],d,0,.10,grow=.008,along=.018);P('tlb',SM,G['feu'],d,-.0022,.03,skirt=.016);ev_glow(P('tl',m['LT'],A('rouge'),d,-.0002,.03,skirt=.0015),(.359,.859))
+    for k in('blanc','blanc2'):P('tlb',WH,A(k),d,-.0006,.03,skirt=.001)
+    P('tlb',RD,A('cata'),d,.0006,.03,skirt=.0015)
+    ev_seam(kit,[(-2.051,.7465,1.1095),(-2.0585,.7635,1.0685),(-2.0545,.778,1.025),(-2.0265,.785,.9975),(-2.010,.796,.995)],.003,.0010,name='tlb');ev_seam(kit,[(-2.1365,.6215,1.1015),(-2.154,.6125,1.033),(-2.1275,.5685,.960)],.007,.0012,name='tlb')
+    # --- hayon : arête du couvercle, plaque, logo et lettrage ; catadioptres bas
+    ev_seam(kit,kit.pts([(y,.994) for y in np.linspace(-.40,.40,15)],'r'),.010,.0014,pair=False)
+    ev_plaque(S,m,.905,-1);ev_badge(kit,1.120,.080,R_,CH,SM,'badge')
+    def at(u,v,t):p=K.hit([(0.,-.40-u,.765+v)],R_)[0];return tuple(p+K.nrm(p[None])[0]*(t+.0004))
+    fake_text('badge','EDISON',at,R_,.17,.0125,CH,.0020)
+    P('bumpr',RD,A('cat2'),ev_dir(K,C['cat2']),.0016,.04,skirt=.006)
+    # --- joints d'ouvrants
+    sd_=lambda Q,**k:ev_seam(kit,kit.pts(Q,'s'),**k)
+    sd_([(.950,1.046),(.974,1.0),(.992,.955),(1.003,.92),(1.007,.883),(.996,.595),(.981,.458),(.957,.304)]);sd_([(-.216,1.103),(-.216,.965),(-.200,.892),(-.185,.804),(-.169,.65),(-.166,.547),(-.173,.461),(-.197,.312)])
+    sd_([(-1.262,1.186),(-1.286,1.134),(-1.291,1.116),(-1.292,1.088),(-1.286,1.017),(-1.274,.954),(-1.255,.886),(-1.229,.809)])
+    H=[(p[0],p[1]) for p in((1.203,.738),(1.333,.726),(1.548,.696),(1.69,.668),(1.794,.639),(1.891,.605),(2.001,.557),(2.065,.522))];h=np.concatenate([T(H),kit.pts([(.462,.838),(.43,.826),(.39,.818),(.34,.8145),(.18,.814),(0,.814)],'f')]);ev_seam(kit,np.concatenate([h,h[-2::-1]*(1,-1,1)]),pair=False)
+    ev_seam(kit,[(2.176,.452,.8335),(2.176,.49,.823),(2.1905,.524,.800)]);ev_seam(kit,[(1.712,.925,.800),(1.796,.901,.821),(1.856,.881,.827),(1.948,.839,.822)])
+    ev_seam(kit,np.concatenate([T([(-1.395,0),(-1.39,.262),(-1.383,.362),(-1.361,.501),(-1.343,.578),(-1.32,.636)]),[(-1.47,.640,1.405),(-1.758,.640,1.300),(-1.846,.649,1.258),(-1.930,.668,1.213),(-1.99,.705,1.175),(-2.043,.750,1.111)]]))
+    H=[(-2.128,.569,.957),(-2.1415,.566,.899),(-2.1615,.5575,.830),(-2.191,.544,.7675),(-2.2225,.527,.7125),(-2.245,.5015,.680),(-2.2655,.4685,.665),(-2.31,.37,.658),(-2.355,.20,.659),(-2.383,0.,.660)];ev_seam(kit,H+[(x,-y,z) for x,y,z in H[-2::-1]],pair=False)
+    ev_seam(kit,[(-2.03,.755,.962),(-2.021,.783,.878),(-2.0135,.80,.815),(-1.9985,.821,.760),(-1.978,.839,.741),(-1.92,.865,.73),(-1.79,.908,.72)])
+    # --- flancs : poignées affleurantes, répétiteur, rétroviseurs, essuie-glaces
+    for k in('poi1','poi2'):P('hdl',SM,kit.pts(C[k],'s'),Y_,.0015,.05,skirt=.005)
+    P('trim',SM,kit.pts(C['rep'],'s'),Y_,.0018,.04,skirt=.005)
+    for sd in(1,-1):ev_mirror(S,m,sd,C['retf'],C['rett'],[(.80,1.050,1.090,1.),(.85,1.052,1.092,1.),(.885,1.058,1.098,.9),(.92,1.066,1.104,.6)],.63,.86)
+    ev_essuie(kit,TR,1.262,1.30)
 RIMMY={   # branches de la jante (plan coté de profil, roues arrière et avant), (dx,dz) depuis le moyeu, en m
  'r':[[(0.0200,0.0460),(0.0172,0.0475),(0.0147,0.0512),(0.0095,0.0712),(0.0095,0.0812),(0.0447,0.2625),(0.0500,0.2727),(0.0537,0.2742),(0.0637,0.2742),(0.0887,0.2665),(0.1012,0.2593),(0.1115,0.2475),(0.1130,0.2425),(0.1130,0.2325),(0.0990,0.2037),(0.0647,0.1512),(0.0422,0.1112),(0.0370,0.0912),(0.0370,0.0837),(0.0393,0.0712),(0.0384,0.0587),(0.0300,0.0497)],[(-0.0113,0.0486),(-0.0175,0.0497),(-0.0288,0.0569),(-0.0356,0.0637),(-0.0414,0.0725),(-0.1125,0.2245),(-0.1177,0.2375),(-0.1193,0.2487),(-0.1156,0.2550),(-0.1080,0.2600),(-0.0838,0.2677),(-0.0675,0.2693),(-0.0538,0.2652),(-0.0488,0.2612),(-0.0450,0.2555),(-0.0408,0.2350),(-0.0355,0.1462),(-0.0318,0.1187),(-0.0278,0.1062),(-0.0228,0.0962),(-0.0085,0.0800),(-0.0033,0.0687),(-0.0048,0.0587),(-0.0085,0.0512)],[(0.0447,0.0250),(0.0432,0.0275),(0.0435,0.0350),(0.0557,0.0575),(0.1800,0.1743),(0.1950,0.1865),(0.2025,0.1892),(0.2087,0.1877),(0.2155,0.1812),(0.2309,0.1587),(0.2367,0.1412),(0.2352,0.1300),(0.2287,0.1207),(0.2150,0.1122),(0.2012,0.1060),(0.1287,0.0777),(0.1025,0.0652),(0.0925,0.0580),(0.0832,0.0487),(0.0727,0.0300),(0.0662,0.0247),(0.0625,0.0232),(0.0500,0.0231)],[(-0.0374,0.0325),(-0.0438,0.0294),(-0.0638,0.0310),(-0.0763,0.0353),(-0.1013,0.0485),(-0.2350,0.1235),(-0.2430,0.1325),(-0.2430,0.1387),(-0.2403,0.1450),(-0.2243,0.1675),(-0.2138,0.1765),(-0.2000,0.1818),(-0.1913,0.1815),(-0.1825,0.1777),(-0.1645,0.1600),(-0.1156,0.1000),(-0.0903,0.0737),(-0.0738,0.0635),(-0.0500,0.0577),(-0.0425,0.0531),(-0.0373,0.0412)],[(0.2817,0.0187),(0.2817,-0.0025),(0.2789,-0.0163),(0.2731,-0.0275),(0.2675,-0.0328),(0.2600,-0.0355),(0.2387,-0.0343),(0.1625,-0.0148),(0.1250,-0.0070),(0.1050,-0.0070),(0.0975,-0.0086),(0.0775,-0.0177),(0.0675,-0.0180),(0.0587,-0.0143),(0.0525,-0.0079),(0.0508,-0.0038),(0.0537,0.0012),(0.0597,0.0062),(0.0787,0.0155),(0.2562,0.0380),(0.2700,0.0380),(0.2762,0.0355),(0.2802,0.0300)],[(-0.2805,-0.0188),(-0.2805,-0.0025),(-0.2777,0.0162),(-0.2706,0.0275),(-0.2663,0.0315),(-0.2600,0.0342),(-0.2438,0.0342),(-0.1500,0.0110),(-0.1225,0.0057),(-0.1038,0.0057),(-0.0938,0.0085),(-0.0763,0.0165),(-0.0663,0.0167),(-0.0575,0.0130),(-0.0514,0.0075),(-0.0496,0.0025),(-0.0550,-0.0046),(-0.0663,-0.0116),(-0.0788,-0.0168),(-0.2575,-0.0393),(-0.2675,-0.0393),(-0.2763,-0.0356),(-0.2790,-0.0300)],[(-0.2100,-0.1869),(-0.2188,-0.1766),(-0.2290,-0.1613),(-0.2340,-0.1488),(-0.2356,-0.1400),(-0.2340,-0.1313),(-0.2313,-0.1259),(-0.2269,-0.1213),(-0.2088,-0.1110),(-0.1488,-0.0877),(-0.1038,-0.0678),(-0.0913,-0.0593),(-0.0820,-0.0500),(-0.0715,-0.0313),(-0.0650,-0.0254),(-0.0488,-0.0244),(-0.0435,-0.0263),(-0.0419,-0.0325),(-0.0437,-0.0400),(-0.0550,-0.0591),(-0.0644,-0.0688),(-0.1875,-0.1831),(-0.1963,-0.1889),(-0.2013,-0.1905),(-0.2050,-0.1902)],[(0.2402,-0.1488),(0.2230,-0.1713),(0.2150,-0.1778),(0.2025,-0.1830),(0.1937,-0.1830),(0.1887,-0.1814),(0.1812,-0.1768),(0.1669,-0.1625),(0.1180,-0.1025),(0.0912,-0.0745),(0.0750,-0.0648),(0.0687,-0.0623),(0.0512,-0.0590),(0.0450,-0.0556),(0.0411,-0.0500),(0.0385,-0.0425),(0.0386,-0.0338),(0.0437,-0.0308),(0.0662,-0.0320),(0.0742,-0.0350),(0.2287,-0.1198),(0.2412,-0.1282),(0.2439,-0.1325),(0.2442,-0.1400)],[(-0.0675,-0.2743),(-0.0900,-0.2665),(-0.1013,-0.2593),(-0.1075,-0.2529),(-0.1118,-0.2425),(-0.1118,-0.2350),(-0.1084,-0.2250),(-0.0978,-0.2050),(-0.0573,-0.1425),(-0.0410,-0.1125),(-0.0358,-0.0925),(-0.0358,-0.0838),(-0.0381,-0.0725),(-0.0372,-0.0600),(-0.0291,-0.0513),(-0.0188,-0.0470),(-0.0148,-0.0500),(-0.0110,-0.0600),(-0.0083,-0.0713),(-0.0083,-0.0838),(-0.0408,-0.2525),(-0.0448,-0.2675),(-0.0488,-0.2738),(-0.0538,-0.2756)],[(0.1100,-0.2609),(0.0850,-0.2690),(0.0700,-0.2706),(0.0550,-0.2665),(0.0461,-0.2563),(0.0420,-0.2350),(0.0380,-0.1613),(0.0330,-0.1188),(0.0265,-0.1013),(0.0218,-0.0938),(0.0072,-0.0775),(0.0045,-0.0688),(0.0073,-0.0563),(0.0125,-0.0499),(0.0162,-0.0498),(0.0287,-0.0570),(0.0380,-0.0663),(0.0427,-0.0738),(0.1146,-0.2275),(0.1202,-0.2425),(0.1205,-0.2500),(0.1175,-0.2556)]],
  'f':[[(0.0207,0.0458),(0.0155,0.0500),(0.0102,0.0687),(0.0102,0.0862),(0.0455,0.2650),(0.0482,0.2703),(0.0519,0.2734),(0.0644,0.2742),(0.0919,0.2652),(0.1035,0.2575),(0.1110,0.2487),(0.1137,0.2362),(0.1109,0.2262),(0.0997,0.2050),(0.0654,0.1525),(0.0429,0.1125),(0.0377,0.0950),(0.0377,0.0800),(0.0400,0.0675),(0.0378,0.0575),(0.0284,0.0487)],[(-0.0106,0.0486),(-0.0143,0.0485),(-0.0218,0.0522),(-0.0318,0.0600),(-0.0383,0.0675),(-0.0457,0.0812),(-0.1158,0.2325),(-0.1186,0.2412),(-0.1186,0.2500),(-0.1168,0.2541),(-0.1131,0.2576),(-0.0843,0.2677),(-0.0668,0.2693),(-0.0531,0.2652),(-0.0453,0.2562),(-0.0426,0.2475),(-0.0401,0.2275),(-0.0361,0.1525),(-0.0311,0.1162),(-0.0257,0.1012),(-0.0221,0.0950),(-0.0068,0.0778),(-0.0038,0.0712),(-0.0041,0.0600)],[(0.0444,0.0251),(0.0426,0.0300),(0.0442,0.0375),(0.0483,0.0425),(0.0542,0.0550),(0.0620,0.0637),(0.1869,0.1805),(0.2019,0.1892),(0.2069,0.1889),(0.2112,0.1862),(0.2297,0.1612),(0.2359,0.1462),(0.2362,0.1325),(0.2346,0.1275),(0.2306,0.1225),(0.2244,0.1172),(0.2069,0.1085),(0.1344,0.0802),(0.1032,0.0652),(0.0851,0.0512),(0.0792,0.0425),(0.0744,0.0321),(0.0657,0.0241),(0.0507,0.0231)],[(-0.0372,0.0325),(-0.0418,0.0295),(-0.0518,0.0295),(-0.0643,0.0310),(-0.0781,0.0361),(-0.2293,0.1197),(-0.2381,0.1257),(-0.2433,0.1325),(-0.2433,0.1375),(-0.2396,0.1462),(-0.2261,0.1650),(-0.2118,0.1777),(-0.2031,0.1815),(-0.1906,0.1814),(-0.1831,0.1777),(-0.1663,0.1625),(-0.1174,0.1025),(-0.0968,0.0794),(-0.0881,0.0722),(-0.0731,0.0634),(-0.0668,0.0610),(-0.0493,0.0577),(-0.0437,0.0537),(-0.0403,0.0500),(-0.0362,0.0362)],[(0.2812,0.0262),(0.2813,-0.0063),(0.2796,-0.0150),(0.2725,-0.0288),(0.2607,-0.0355),(0.2382,-0.0343),(0.1469,-0.0110),(0.1257,-0.0070),(0.1044,-0.0070),(0.0944,-0.0098),(0.0769,-0.0178),(0.0682,-0.0180),(0.0619,-0.0159),(0.0553,-0.0113),(0.0514,-0.0050),(0.0518,-0.0013),(0.0557,0.0030),(0.0732,0.0134),(0.0857,0.0167),(0.2044,0.0307),(0.2569,0.0381),(0.2694,0.0380),(0.2757,0.0359),(0.2784,0.0337)],[(-0.2798,-0.0275),(-0.2799,0.0050),(-0.2783,0.0137),(-0.2718,0.0268),(-0.2643,0.0326),(-0.2593,0.0342),(-0.2443,0.0342),(-0.2306,0.0317),(-0.1506,0.0110),(-0.1231,0.0057),(-0.1043,0.0057),(-0.0968,0.0073),(-0.0768,0.0164),(-0.0656,0.0167),(-0.0552,0.0112),(-0.0501,0.0050),(-0.0516,-0.0013),(-0.0556,-0.0053),(-0.0731,-0.0153),(-0.0843,-0.0180),(-0.2581,-0.0394),(-0.2681,-0.0393),(-0.2743,-0.0372),(-0.2770,-0.0350)],[(-0.2118,-0.1856),(-0.2271,-0.1650),(-0.2348,-0.1463),(-0.2348,-0.1350),(-0.2333,-0.1300),(-0.2249,-0.1200),(-0.1931,-0.1048),(-0.1268,-0.0790),(-0.0968,-0.0640),(-0.0825,-0.0513),(-0.0731,-0.0334),(-0.0643,-0.0254),(-0.0493,-0.0244),(-0.0431,-0.0264),(-0.0412,-0.0313),(-0.0431,-0.0393),(-0.0553,-0.0600),(-0.1856,-0.1818),(-0.1956,-0.1889),(-0.2006,-0.1905),(-0.2056,-0.1902)],[(0.2409,-0.1475),(0.2287,-0.1650),(0.2132,-0.1790),(0.2044,-0.1827),(0.1932,-0.1828),(0.1844,-0.1790),(0.1726,-0.1688),(0.1275,-0.1138),(0.0969,-0.0795),(0.0782,-0.0661),(0.0682,-0.0623),(0.0519,-0.0590),(0.0438,-0.0538),(0.0389,-0.0438),(0.0394,-0.0328),(0.0432,-0.0308),(0.0594,-0.0307),(0.0749,-0.0350),(0.2244,-0.1173),(0.2385,-0.1263),(0.2434,-0.1313),(0.2449,-0.1375)],[(-0.0618,-0.2755),(-0.0843,-0.2690),(-0.0972,-0.2625),(-0.1071,-0.2538),(-0.1108,-0.2463),(-0.1123,-0.2363),(-0.1090,-0.2263),(-0.0983,-0.2063),(-0.0566,-0.1413),(-0.0416,-0.1138),(-0.0363,-0.0963),(-0.0363,-0.0800),(-0.0387,-0.0688),(-0.0365,-0.0588),(-0.0306,-0.0523),(-0.0193,-0.0470),(-0.0156,-0.0488),(-0.0140,-0.0513),(-0.0091,-0.0675),(-0.0075,-0.0775),(-0.0428,-0.2613),(-0.0459,-0.2700),(-0.0490,-0.2738),(-0.0531,-0.2755)],[(0.1082,-0.2615),(0.0832,-0.2693),(0.0682,-0.2705),(0.0532,-0.2653),(0.0457,-0.2555),(0.0414,-0.2275),(0.0374,-0.1538),(0.0337,-0.1225),(0.0272,-0.1025),(0.0200,-0.0913),(0.0082,-0.0791),(0.0052,-0.0725),(0.0055,-0.0613),(0.0093,-0.0525),(0.0119,-0.0499),(0.0169,-0.0498),(0.0219,-0.0523),(0.0331,-0.0613),(0.0397,-0.0688),(0.1107,-0.2195),(0.1197,-0.2413),(0.1200,-0.2500),(0.1169,-0.2568)]]}
 RIMGT={   # lames de la jante 20 pouces à dix branches en fourche (plan coté de profil, roue arrière et roue avant relevées séparément) : régions pleines des branches, (dx,dz) depuis le moyeu, en m
  'r':[[(-0.0750,0.2430),(-0.0760,0.1210),(-0.0790,0.1140),(-0.0880,0.1060),(-0.1030,0.1080),(-0.1420,0.1220),(-0.2020,0.1400),(-0.2070,0.1430),(-0.2130,0.1430),(-0.2170,0.1370),(-0.2170,0.1340),(-0.0810,0.0810),(-0.0570,0.0550),(-0.0320,0.0220),(-0.0330,0.0210),(-0.0940,0.0380),(-0.1080,0.0440),(-0.1370,0.0510),(-0.1550,0.0580),(-0.2290,0.0790),(-0.2380,0.0830),(-0.2420,0.0830),(-0.2460,0.0760),(-0.2450,0.0690),(-0.2380,0.0680),(-0.2080,0.0560),(-0.0710,0.0100),(-0.0390,-0.0030),(-0.0970,-0.0200),(-0.1180,-0.0220),(-0.2440,0.0130),(-0.2570,0.0140),(-0.2560,0.0030),(-0.1440,-0.0330),(-0.1370,-0.0370),(-0.1320,-0.0470),(-0.1320,-0.0520),(-0.1390,-0.0640),(-0.2040,-0.1510),(-0.2050,-0.1570),(-0.2010,-0.1620),(-0.1960,-0.1620),(-0.1900,-0.1560),(-0.1680,-0.1260),(-0.1090,-0.0540),(-0.1020,-0.0480),(-0.0690,-0.0340),(-0.0340,-0.0220),(-0.0330,-0.0230),(-0.0520,-0.0520),(-0.0700,-0.0750),(-0.1080,-0.1320),(-0.1570,-0.2010),(-0.1570,-0.2040),(-0.1500,-0.2100),(-0.1460,-0.2100),(-0.1420,-0.2070),(-0.1270,-0.1850),(-0.0130,-0.0360),(-0.0120,-0.0530),(-0.0140,-0.0990),(-0.0170,-0.1130),(-0.0440,-0.1570),(-0.0950,-0.2320),(-0.0960,-0.2370),(-0.0910,-0.2410),(-0.0860,-0.2410),(-0.0830,-0.2390),(-0.0120,-0.1410),(-0.0010,-0.1380),(0.0050,-0.1400),(0.0190,-0.1560),(0.0800,-0.2410),(0.0900,-0.2390),(0.0910,-0.2340),(0.0140,-0.1180),(0.0090,-0.0990),(0.0060,-0.0360),(0.0070,-0.0350),(0.0550,-0.0990),(0.0650,-0.1100),(0.1340,-0.2030),(0.1410,-0.2100),(0.1450,-0.2100),(0.1520,-0.2040),(0.1510,-0.1990),(0.0270,-0.0230),(0.0300,-0.0220),(0.0720,-0.0370),(0.1010,-0.0510),(0.1910,-0.1620),(0.1960,-0.1620),(0.2000,-0.1570),(0.1990,-0.1510),(0.1280,-0.0550),(0.1270,-0.0460),(0.1330,-0.0360),(0.1420,-0.0320),(0.2400,0.0000),(0.2480,0.0010),(0.2530,0.0050),(0.2520,0.0140),(0.2400,0.0130),(0.1140,-0.0220),(0.0920,-0.0200),(0.0340,-0.0030),(0.0690,0.0110),(0.2400,0.0690),(0.2420,0.0710),(0.2390,0.0820),(0.2340,0.0830),(0.0270,0.0200),(0.0260,0.0210),(0.0550,0.0590),(0.0760,0.0810),(0.1250,0.1010),(0.1370,0.1040),(0.2120,0.1330),(0.2120,0.1370),(0.2080,0.1430),(0.2030,0.1430),(0.0910,0.1060),(0.0840,0.1060),(0.0790,0.1090),(0.0720,0.1160),(0.0710,0.1210),(0.0710,0.2420),(0.0610,0.2440),(0.0590,0.2370),(0.0550,0.1300),(0.0520,0.0990),(0.0430,0.0810),(0.0100,0.0330),(0.0080,0.0350),(0.0040,0.2520),(-0.0080,0.2530),(-0.0100,0.2500),(-0.0130,0.0520),(-0.0150,0.0330),(-0.0430,0.0730),(-0.0570,0.0970),(-0.0590,0.1100),(-0.0650,0.2430)]],
  'f':[[(-0.0750,0.2430),(-0.0760,0.1210),(-0.0790,0.1140),(-0.0880,0.1060),(-0.1030,0.1080),(-0.1420,0.1220),(-0.2020,0.1400),(-0.2070,0.1430),(-0.2130,0.1430),(-0.2170,0.1380),(-0.2170,0.1330),(-0.0810,0.0810),(-0.0610,0.0600),(-0.0320,0.0220),(-0.0330,0.0210),(-0.2100,0.0730),(-0.2380,0.0830),(-0.2430,0.0830),(-0.2470,0.0750),(-0.2470,0.0710),(-0.2450,0.0690),(-0.0710,0.0100),(-0.0390,-0.0030),(-0.0970,-0.0200),(-0.1180,-0.0220),(-0.2480,0.0140),(-0.2570,0.0140),(-0.2570,0.0030),(-0.1490,-0.0310),(-0.1380,-0.0360),(-0.1320,-0.0480),(-0.1330,-0.0540),(-0.2050,-0.1520),(-0.2050,-0.1580),(-0.2010,-0.1620),(-0.1960,-0.1620),(-0.1190,-0.0660),(-0.1020,-0.0480),(-0.0690,-0.0340),(-0.0340,-0.0220),(-0.0330,-0.0230),(-0.0520,-0.0520),(-0.0700,-0.0750),(-0.1080,-0.1320),(-0.1270,-0.1560),(-0.1570,-0.2000),(-0.1570,-0.2040),(-0.1500,-0.2100),(-0.1460,-0.2100),(-0.1400,-0.2040),(-0.0120,-0.0340),(-0.0130,-0.0840),(-0.0170,-0.1130),(-0.0440,-0.1570),(-0.0950,-0.2320),(-0.0960,-0.2380),(-0.0910,-0.2410),(-0.0860,-0.2410),(-0.0830,-0.2390),(-0.0420,-0.1800),(-0.0160,-0.1460),(-0.0100,-0.1400),(-0.0010,-0.1380),(0.0050,-0.1400),(0.0190,-0.1560),(0.0800,-0.2410),(0.0900,-0.2390),(0.0910,-0.2340),(0.0140,-0.1180),(0.0090,-0.0990),(0.0060,-0.0360),(0.0070,-0.0350),(0.1370,-0.2070),(0.1410,-0.2100),(0.1470,-0.2090),(0.1510,-0.2050),(0.1510,-0.1990),(0.1460,-0.1940),(0.1320,-0.1710),(0.1170,-0.1520),(0.0670,-0.0780),(0.0270,-0.0230),(0.0300,-0.0220),(0.0720,-0.0370),(0.1010,-0.0510),(0.1680,-0.1330),(0.1840,-0.1550),(0.1910,-0.1620),(0.1960,-0.1620),(0.2000,-0.1570),(0.2000,-0.1540),(0.1280,-0.0550),(0.1270,-0.0460),(0.1330,-0.0360),(0.1420,-0.0320),(0.1910,-0.0170),(0.2050,-0.0110),(0.2190,-0.0080),(0.2390,0.0000),(0.2470,0.0010),(0.2520,0.0040),(0.2520,0.0140),(0.2390,0.0130),(0.1140,-0.0220),(0.0920,-0.0200),(0.0340,-0.0030),(0.0440,0.0020),(0.1130,0.0250),(0.1290,0.0320),(0.1390,0.0340),(0.2160,0.0620),(0.2400,0.0690),(0.2400,0.0790),(0.2370,0.0830),(0.2330,0.0830),(0.0270,0.0200),(0.0260,0.0210),(0.0550,0.0590),(0.0760,0.0810),(0.1250,0.1010),(0.2110,0.1330),(0.2120,0.1360),(0.2080,0.1430),(0.2020,0.1430),(0.1970,0.1400),(0.1680,0.1320),(0.1570,0.1270),(0.1370,0.1220),(0.0910,0.1060),(0.0840,0.1060),(0.0790,0.1090),(0.0720,0.1160),(0.0710,0.1210),(0.0710,0.2420),(0.0610,0.2440),(0.0590,0.2370),(0.0530,0.1020),(0.0430,0.0810),(0.0100,0.0330),(0.0080,0.0450),(0.0050,0.2450),(0.0030,0.2530),(-0.0080,0.2530),(-0.0100,0.2460),(-0.0130,0.0460),(-0.0150,0.0330),(-0.0430,0.0730),(-0.0580,0.1010),(-0.0650,0.2430)]]}
-def my_x(S,m):
-    """SUV électrique compact 5 portes (2020-2024), sans marque ni logo : mêmes outils que mu_x, contours relevés sur le plan coté (MYP) puis projetés sur la caisse :
-    vitres de portes et de custode sans cadre, pare-brise, lunette, toit vitré, poignées affleurantes, phares et feux de jour bas, entrée d'air basse, lèvre noire, diffuseur, feux arrière"""
-    mm_(m);L=S['L'];PA=m['PA'];GL=m['GL'];LH=m['LH'];LT=m['LT']
-    GB=M('grillebg',(.008,.008,.008),0,.6);BK=M('bumpblk',(.025,.025,.028),0,.55)
-    for sd in(1,-1):
-        mu_mirror(S,m,PA,sd,MIRFY,MIRRY,clip=True)
-    for k in('gl1','gl2','gl3'):mu_p(S,k,'glassd',GL,.004,bez=GB,bw=.012,D=MYP)
-    mu_p(S,'wscr','glassw',GL,.004,bez=GB,bw=.02,gz=.12,D=MYP)
-    mu_p(S,'rglass','glassr',GL,.004,bez=GB,bw=.008,gz=.2,xf=1,D=MYP)
-    mu_p(S,'roofg','glassr',GL,.0035,bez=GB,bw=.008,D=MYP)
-    for k,g in(('hdl1',.0002),('hdl2',0.)):mu_p(S,k,'hdl',PA,.004,h=.005,bez=GB,bw=.003,D=MYP,gr=g)   # gr : contour agrandi de 0,2 mm (poignée avant, 10 px de haut à 400 px/m)
-    mu_p(S,'rep','mark',GB,.004,D=MYP)
-    mu_p(S,'hl','hl',LH,.006,bez=GB,bw=.004,D=MYP)
-    mu_p(S,'fog','hl',LH,.005,bez=GB,bw=.003,D=MYP)
-    mu_p(S,'intake','grille',GB,.005,D=MYP)
-    mu_p(S,'lip','bumper',BK,.004,xl=1.8,dmr=.02,dk=1.,dmhit=2,D=MYP)
-    mu_p(S,'tl','tl',LT,.006,bez=GB,bw=.004,D=MYP)
-    mu_p(S,'spoil','spoiler',PA,.004,h=.005,bez=GB,bw=.003,dmr=.03,D=MYP)
-    mu_p(S,'diff','bumpr',BK,.006,xl=-1.75,dmr=.02,dk=1.,dmhit=2,D=MYP)
-    box('floorp',.58,1.32,.10,(-1.41,0,.217),m['TR'],.01,seg=1)   # fond de caisse (batterie) entre les roues : bas de la vue arrière du plan (z .167, garde au sol officielle), caché dans le disque de roue en vue de profil
-    mu_lines(S,m,MYL,[],{})
 def cp_chain(ks,ex=()):
     """polyligne : courbes PL(k) mises bout à bout (chaque courbe retournée si sa fin est plus proche du bout courant), puis points ex"""
     out=None
@@ -14644,7 +14877,7 @@ def SPEC0(id):
          roofw=0.9164,crown=0.0359,tuck=0.0112,shl=DS(L,[(0,.02),(.8,.02),(1.3,.1),(1.8,.1934),(4.98,.1934)]),shp=1.9614,tw=0.5174,dsill=0.043,rwid=0.052,bow=0.0126,ugm=(0.175,0.5122),
          endF=(.1,1.,.03,2.),endR=(.1,1.,.03,2.),hcam=[(-L/2,.03),(.8,.03),(1.05,.06),(1.2,.07),(1.4,.098),(1.6,.098),(1.8,.103),(2.0,.118),(2.2,.092),(L/2,.092)],hedge=0.03,gh0=0.08,gh1=0.2,
          stx=DX(L,[.032,.05,.08,.12,.2,.3,4.7,4.8,4.86,4.9,4.92,4.935,4.945,4.955,4.965,4.972]),
-         seamsx=[],sidex=DR(L,[(1.965,2.82),(2.865,3.62),(3.5,3.92)]),screenx=DR(L,[(1.43,2.24),(4.04,4.64)]),ghx=(L/2-4.64,L/2-1.43),roofx=L/2-2.9,ycn=True,extras=[mu_x])
+         seamsx=[],sidex=DR(L,[(1.965,2.82),(2.865,3.62),(3.5,3.92)]),screenx=DR(L,[(1.43,2.24),(4.04,4.64)]),ghx=(L/2-4.64,L/2-1.43),roofx=L/2-2.9,ycn=True,extras=[mu_x],skinned=True,wva=[(.854,.250),(.847,.250)],tcr=.03,hullfix=hullfix_mu)
     if id=='my':   # SUV électrique compact 5 portes (2020-2024) : profil, dessus, face et arrière relevés sur le plan coté (dimensions.com), cotes constructeur
         L=4.751
         return V2(L,1.92,col=(.2,.22,.25),cam=37,tz=.75,camh=1.7,noglass=True,rim='my',track=(1.585,1.585),flare=0.,lipw=.014,archgx=.04,archgz=.04,
@@ -14655,7 +14888,7 @@ def SPEC0(id):
          roofw=[(-2.2,0.3000),(-1.5,0.7033),(-0.8,0.7392),(0,0.7362),(0.8,0.7826),(1.5,0.5097)],crown=0.0245,tuck=0.0059,shl=[(-2.2,0.0500),(-1.5,0.1400),(-0.8,0.1200),(0,0.1000),(0.8,0.1000),(1.5,0.0600)],shp=1.1194,tw=0.3806,dsill=[(-2.2,0.0300),(-1.5,0.1150),(-0.8,0.0928),(0,0.0950),(0.8,0.0985),(1.5,0.0948)],rwid=0.0500,bow=0.0400,ugm=(0.1000,0.4139),
          endF=(.1,1.,.03,2.),endR=(.1,1.,.03,2.),hcam=.03,hedge=0.03,gh0=0.08,gh1=0.2,
          stx=DX(L,[.03,.05,.08,.12,.2,.3,4.47,4.56,4.63,4.66,4.68,4.696,4.706,4.716,4.726,4.736]),
-         seamsx=[],sidex=DR(L,[(1.66,2.74),(2.67,3.60),(3.57,3.94)]),screenx=DR(L,[(1.20,2.20),(3.60,4.47)]),ghx=(L/2-4.47,L/2-1.20),roofx=L/2-2.88,ycn=True,extras=[my_x])
+         seamsx=[],sidex=DR(L,[(1.66,2.74),(2.67,3.60),(3.57,3.94)]),screenx=DR(L,[(1.20,2.20),(3.60,4.47)]),ghx=(L/2-4.47,L/2-1.20),roofx=L/2-2.88,ycn=True,extras=[my_x],skinned=True,wva=[(.8115,.274),(.7975,.270)],tcr=.03,hullfix=hullfix_my)
     if id=='ra':   # Toyota RAV4 (5e génération, XA50, 2019-2021 avant restylage, standard) : profil, dessus, face et arrière relevés sur le plan coté (dimensions.com, RAV4 XA50), recalé sur les cotes Toyota Europe
         L=4.600
         S_=V2(L,1.855,col=(.46,.50,.47),cam=37,tz=.85,camh=1.75,exl=.07,noglass=True,nogroove=True,rim='ra',tcr=.035,track=(1.610,1.640),flare=0.,lipw=.014,

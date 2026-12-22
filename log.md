@@ -2126,6 +2126,73 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `cb97809` (PR 158) ·
 - **Limites.** Rendu logiciel seulement ; GPU réel, téléphone et FPS non mesurés (aucun calcul ajouté). Pluie et orage non rendus.
 - **Reprise.** Branche `claude/beautiful-darwin-3kydvx`, PR 158 : fusion dans `main` demandée par le propriétaire.
 
+## 22 décembre 2026 — Murmure (mu) et Sillage (my) · Caisses, faces avant et arrière refaites sur plan coté, faux logos, contrôle en jeu des tôles et vitres
+
+Claude Code · `claude/gifted-carson-vzze24` · base [53a25c8](https://github.com/aqmtsoudage/Destruction-Fury/commit/53a25c8) · suite des commits `5f8aa91`, `2fd7e9f` (`mu`) et `4ace5b0` (`my`), même mécanisme que l'entrée « Titan (mk) » · Web et Godot
+
+- **Demande du propriétaire.** Reprendre la face arrière (feux difformes) et la face avant (formes, emplacements, bosses) des deux voitures, contrôler les profils par IoU, ajouter de faux logos, puis vérifier en jeu que tôles et vitres n'ont pas le défaut du Cayenne.
+- **Avant.** Caisse en bandes posées pièce par pièce : bosses au capot, aux ailes et aux boucliers, feux arrière plissés, optiques sans détail interne, aucun emblème. En jeu, panneaux redécoupés 12 mm au-dessus de la caisse et tube d'échappement générique sur deux voitures électriques.
+- **Sources.** Plans cotés https://www.dimensions.com/element/tesla-model-s et https://www.dimensions.com/element/tesla-model-y ; photos Wikimedia Commons (`mu` : « 21 Tesla Model S Plaid », « Tesla Model S Plaid Autofrühling Ulm IMG 9278 » et « 9321 », « Tesla Model S (2023) Motorworld Munich 1X7A0025 » ; `my` : les cinq vues citées dans `4ace5b0`). Ni plan ni photo dans le dépôt.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** :
+  - `EvTab`, `EvSkin` (nouveaux) : la caisse est une seule surface lisse tirée de courbes réglées sur le plan (`EV_MU`, `EV_MY`), avec congés, galbe d'aile (`aile`) et arête de coffre limitée au milieu (`lisse`) ; `hit` avance à pas courts puis par dichotomie.
+  - `ev_zones` et `HtKit.zone` (nouveaux) : feux, phares, vitres et bandeaux découpés dans la tôle le long de leur contour, au lieu de pièces posées dessus. `ht_body` appelle `ev_zones`, `ht_fr` accepte une direction verticale ; `flip` seulement si le véhicule le demande.
+  - `mu_x`, `my_x`, `hullfix_mu`, `hullfix_my` réécrits, contours `MU_C`, `MY_C`, `MU_AR`, `MY_AR` : optiques avant et feux arrière avec guides de lumière, calandre basse, entrées latérales, becquet, diffuseur, joints, poignées, rétroviseurs, plaques.
+  - `ev_badge` : faux logo inventé, une ampoule stylisée, sur le nez des deux voitures et sur le hayon de `my` ; lettrage « EDISON » à l'arrière. Aucune marque réelle.
+  - Fiches `mu` et `my` : `skinned`, `hullfix`, et `wva` / `tcr` (voie, largeur et arrondi des pneus) pour les rendus de mesure seulement ; le jeu garde ses roues.
+- **[docs/index.html](docs/index.html)**, **[car_damage.gd](scripts/vehicle/car_damage.gd)**, **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : `mu` et `my` ajoutés à `FLUSH` (panneaux au ras de la caisse) et `xo` (tube d'échappement générique retiré). Masse, moteur, adhérence, points de vie et facteur 1,38 inchangés.
+- **Paquets `mu` et `my`** std et xHigh, quatre .glb et blocs `mu` / `my` de `vehicles_meta.gd` régénérés. Triangles Standard 64 143 → 42 078 (`mu`) et 64 567 → 40 429 (`my`), xHigh 159 948 → 93 768 et 159 112 → 92 445 ; groupes 24 → 40 et 23 → 36. Poids std 416 → 402 Ko et 422 → 378 Ko, xq 1 010 → 840 Ko et 1 009 → 829 Ko.
+- **IoU des silhouettes**, avant → après, même outil. « Recalé » : plan remis à la largeur officielle.
+
+  | | profil | face | arrière | dessus |
+  |---|---|---|---|---|
+  | `mu` brut | .9905 → .9923 | .9859 → .9779 | .9834 → .9836 | .9928 → .9927 |
+  | `mu` recalé | .9905 → .9923 | .9799 → .9811 | .9778 → .9852 | .9921 → .9951 |
+  | `my` brut | .9908 → .9927 | .9734 → .9600 | .9703 → .9654 | .9921 → .9830 |
+  | `my` recalé | .9908 → .9927 | .9550 → .9795 | .9662 → .9703 | .9821 → .9948 |
+
+- **Tests.**
+  - Moteur web (Chromium, rendu logiciel), paquets définitifs, Standard et xHigh : face, arrière, trois-quarts, gros plans phares, feux et vitres des deux côtés, 0 erreur de page ; ni pointe de tôle au bas des vitres, ni tôle devant le verre. Low : 0 erreur, images non regardées.
+  - Godot 4.7 stable officiel (SHA-512 vérifiée), copie du projet hors dépôt avec textures de décor réduites et quatre vues ajoutées à `damage_test.gd`, Compatibility, OpenGL logiciel, paquets définitifs : `--import` et captures sans `SCRIPT ERROR`. Vues avant, arrière et vitres en Standard, vitres des deux côtés en xHigh : propres.
+  - Choc latéral (`cote`, Godot Standard, paquets définitifs) : vitres brisées normalement, aucune tôle devant le verre, plis de même aspect que `ht` et `mk`. Chocs latéral et avant sur le web en Standard et xHigh, avant la dernière retouche des flancs (3,5 mm au plus) : même constat.
+  - Défaut trouvé pendant ce contrôle et corrigé : trait sombre irrégulier 5 cm sous les vitres. L'habitacle s'arrêtait net sous la ceinture ; il rentre maintenant peu à peu dans la caisse (`EvSkin.__call__`) et la pente du flanc est croissante (table `pm`).
+  - `CHECKW=1` : `WHEELCLASH` 0 pour `mu` et `my` en std et xHigh. `test_dfv_packages.py` : 33 + 33 validés. `test_web_vehicle_packages.js` : 4 cas OK.
+  - Autres véhicules : paquets non touchés. Export de `cp` identique avec l'ancien et le nouveau code ; `ht` et `ml` : mêmes métadonnées, octets variables, comme entre deux passes de l'ancien code.
+- **Limites.**
+  - Seuil .985 non atteint : face de `mu` (.9811), face et arrière de `my` (.9795 / .9703). Les silhouettes de face et d'arrière du plan ne se recouvrent entre elles qu'à .979 (`mu`) et .9646 (`my`), une caisse unique ne peut pas suivre les deux.
+  - Sur le plan non recalé, la face de `mu` et la face, l'arrière et le dessus de `my` baissent : la caisse suit la largeur officielle, pas celle du dessin.
+  - Phares, feux, pare-brise et lunette : .60 à .88 dans les vues de face et d'arrière, que le plan place à plusieurs centimètres du profil et du dessus ; profil et photos ont servi d'arbitre. Vitres latérales de profil : `mu` .907 / .979 / .931, `my` .933 / .989 / .915.
+  - FPS, mémoire et appareil réel non mesurés ; rendu Godot Mobile et Low, et chocs autres que `cote` dans Godot, non vérifiés.
+- **Fusion de `main` (e0b31e2 : cockpit, Titan, Bouseux, peintures et éclairage) dans la branche.** Conflits dans `log.md` (entrées des deux côtés gardées) et sur la ligne `FLUSH` de `docs/index.html` et `car_damage.gd` (union : `pk`, `mu`, `my`). Export Standard de `mu` et `my` refait avec le code fusionné : mêmes métadonnées, `WHEELCLASH` 0 ; .glb Standard identiques à l'octet après reconversion. Paquets 33 + 33 validés, 4 cas de chargement web OK, captures web Standard et xHigh des deux voitures sans défaut ni erreur, `--import` Godot sans erreur.
+- **Fiches du menu de `mu` et `my` refaites** (elles montraient les anciens modèles) : `docs/fiches/{mu,my}{,_v}.webp` par `tools/blender/fiches.py`, `assets/ui/fiches/{mu,my}{,_v}.res` par `tools/gen_fiches.gd` ; planches regardées, menu non ouvert.
+- **Godot sur le code fusionné** (4.7, Compatibility, OpenGL logiciel, Standard) : avant, arrière, vitres et choc latéral des deux voitures, sans défaut ni `SCRIPT ERROR`.
+
+## 22 décembre 2026 — Fluidité Web : flammes et fumée, lampes éteintes, cailloux, herbe, ombre du soleil, fuite mémoire
+
+Claude Code · `perf/web-fluidite` · base [7e5eeb3](https://github.com/aqmtsoudage/Destruction-Fury/commit/7e5eeb3) (développé sur `6c368c5`, contrôlé de nouveau après avance rapide) · Web uniquement
+
+- **Demande du propriétaire.** Ralentissements en xHigh sur iPhone 16 quand beaucoup de véhicules sont à l'écran et quand les épaves brûlent : corriger les pistes 2 à 6 et le bug trouvé, à qualité d'image égale. La fusion des pièces simples des voitures (piste 1) n'est pas faite.
+- **Avant.** Chaque flamme et bouffée de fumée remplissait un carré dont 40 à 70 % était vide. Quatre lampes ponctuelles éteintes étaient calculées à chaque pixel. 2 600 cailloux de 80 faces et 30 000 touffes, jamais écartés hors champ. Une carte d'ombre de 4096 × 4096. `fireLights` défini deux fois : la seconde fonction masquait la première, les éclairs d'explosion n'éclairaient rien et `FIRES` gardait en mémoire toutes les voitures brûlées.
+- **[docs/index.html](docs/index.html)** :
+  - **Bug.** La seconde `fireLights` devient `burnLights` (épaves). `fireLights(d)` éclaire de nouveau explosions, éclairs, jets et voitures en feu pas encore détruites, vide `FIRES` et se fige en pause. `clearMatch` vide `FIRES`, `FLS` et éteint `FPL`. **Changement visible voulu** : ces lueurs réapparaissent.
+  - **Lampes.** Bloc `lights_fragment_begin` de three r128 : reflet calculé seulement si `directLight.visible` (lampes ponctuelles et projecteurs). Résultat mathématiquement identique.
+  - **Flammes et fumée** (`PS`, `PVSA`, `PFSA`, `pHull`, `PHF`, `PHS`, `PVP`). Un octogone par particule, ajusté à chaque dessin de `fx.png` au seuil où le pixel est abandonné ; rotation de la fumée calculée par sommet. `pack` n'envoie et ne dessine que les particules en vie. Un système sans particule n'est plus dessiné.
+  - **Cailloux.** 20 faces lissées à sommets partagés partout ; les 80 faces d'origine restent posées sur ceux à moins de 9 m de la caméra (jusqu'à 18 m sur grand écran), `pebUpd`.
+  - **Herbe.** Sommets partagés, zones d'environ 60 m écartées hors champ ; `tuftUpd` revoit une zone à la fois au lieu de tout d'un coup.
+  - **Ombre du soleil** (`SHF`, `sun.shadow.set2`, `updateMatrices`, `sunShadow`, `applyQS`). Deux cadres de même centre, 14 m devant la voiture dans l'axe de la caméra, dans une carte de 4096 × 2048 en xHigh : proche (±28 m, même finesse qu'avant) et large (±56 m, deux fois moins fin). Un objet n'est dessiné que dans les cadres où son ombre peut se voir. Bord du cadre large fondu, cadre calé sur la grille de la carte. Cartes de 1024 et 512 : un seul cadre, comme avant. three r128 n'écarte jamais les `InstancedMesh` : `castShadow` y est un accesseur qui fait ce tri pendant la passe du soleil.
+- **Essai écarté.** Un seul cadre de ±28 m (carte quatre fois plus petite, piste annoncée au départ) : les ombres au-delà de 30 m auraient disparu.
+- **Mesures.** Chromium sans carte graphique (SwiftShader), `?mob=1`, 852 × 393, xHigh, huit voitures identiques avant et après.
+  - Surface repeinte par flammes et fumée, comptée fragment par fragment, huit épaves en feu : 7,0 → 4,9 écrans à 13 m, 11,6 → 7,9 à 10 m, 16,8 → 10,3 à 5 m (−30 à −39 %).
+  - Image des particules seules, mêmes données : écart moyen 0,03 sur 255 ; 0,3 à 0,5 % des pixels diffèrent de plus de 4.
+  - Triangles de l'image principale, Stade : 995 000 → 845 000 ; Clairière : 1 023 000 → 795 000 ; Maïs : 1 028 000 → 874 000. Dôme, Skatepark, Parking, City : inchangés.
+  - Appels de dessin : égaux à une dizaine près (680 → 685 au Stade). Passe d'ombre : jusqu'à 50 000 triangles en plus pour les objets à cheval sur les deux cadres.
+  - Carte d'ombre : 16,8 → 8,4 millions de pixels, environ 96 → 48 Mo (calculé).
+  - Mémoire après quatre parties : 24 + 90 → 33 + 116 Mo avant, 25 + 87 → 26 + 87 Mo après ; `FIRES` 32 → 0.
+  - Temps d'une image près des épaves : −10 à −20 % (deux vues, mesures alternées, bruit de l'ordre de ±10 %). Indicatif seulement.
+- **Contrôles.** Images avant/après de jour dans les huit arènes, de nuit au Stade : équivalentes. Tri des ombres activé puis coupé dans la même page, quatre vues : aucun pixel différent au Stade, à la Clairière, au Dôme, au Parking et en City. Parties jouées avec chocs, morts et partie suivante : Stade, Dôme de nuit, Casse de nuit, Casse en Fury et en Nawak, Maïs (High) en mobile, City en PC xHigh, Parking en Standard, Clairière de nuit en Low ; vues de dessus, cockpit et poursuite ; aucune erreur de page. Réglage des ombres passé de 5 à 0 puis remis à 5 en cours de partie : même image. `node --check` OK.
+- **Limites.** iPhone et carte graphique réelle **non essayés** : aucun gain de FPS chiffré. Au-delà de 28 m du centre du cadre, l'ombre est deux fois moins fine (écart non visible en 1704 × 786). Multijoueur non rejoué. Godot inchangé.
+- **Prochaine action.** Essai du propriétaire sur iPhone 16 en xHigh, puis décision de fusion ; ensuite, au choix, piste 1 (fusion des pièces simples, gain estimé −35 % de commandes graphiques).
+- **Après fusion de `main` (`ddec43a`).** Conflits résolus dans `clearMatch` et `loop` en gardant les deux côtés (`DLO`, `dLo` du Dôme et vidage de `FIRES`, `burnLights`). Le filtre d'ombre du sable (`DPCF`) reste compatible avec `sunShadow`. Rejoué : Stade et Dôme de nuit en xHigh mobile, vues comparées au Stade en xHigh et au Dôme en Standard, tri des ombres sans pixel d'écart au Dôme, mémoire stable après quatre parties (28 + 97 Mo), aucune erreur de page. Stade : 1 003 000 → 856 000 triangles. Fusion dans `main` demandée par le propriétaire le 22 décembre.
+
 ## 22 décembre 2026 — Doigt caméra : tour à 360° autour de la voiture et tête tournée dans le cockpit (Web et Godot)
 
 Claude Code · `claude/beautiful-darwin-3kydvx` · départ `e0b31e2` (main) · demande du propriétaire : un doigt pour tourner à 360° autour de la voiture, ou regarder à gauche et à droite en vue cockpit
@@ -2140,5 +2207,6 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `e0b31e2` (main) · d
 - **Tests.** [tools/regression/look_touch.gd](tools/regression/look_touch.gd) et [tools/regression/look_touch_web.js](tools/regression/look_touch_web.js), vrais événements tactiles à plusieurs doigts : tour complet, braquage et gaz tenus, second doigt à gauche, retour, butées du cockpit, changement de vue ; balayage de 3 456 positions (places de départ et bords, trois vues) : caméra dans l'arène, au-dessus du sol, hors de la voiture.
   - Web, Low : `ht` en 844 × 390, 390 × 844 et 667 × 375 ; arènes 0, 3, 5, 6, 7, 8 (`ht`), 5 (`mk`), 7 (`tr`) : 0 échec.
   - Godot, Low : arènes 0, 3, 5, 6, 7 (`ht`), 7 (`tr`), 8 (`mk`) sans affichage ; captures en Compatibilité 844 × 390 et 390 × 844 : 0 échec. `cockpit_match.gd` OK ; `--import` 0 erreur ; `node --check` OK.
+- **Fusion de `main` (`27443c6` : fluidité Web, Murmure et Sillage).** Conflit sur ce journal seulement, les deux côtés gardés. Tests repassés sur le résultat : Web arène 0 `ht` (Low en 844 × 390 et 390 × 844, xHigh en 844 × 390) et arène 7 `tr` ; Godot arène 0 `ht` : 0 échec. Import : 16 lignes d'erreur au premier passage (images locales de `mu` et `my` remplacées), 0 au second.
 - **Limites.** Tactile simulé dans Chromium et Godot ; vrai téléphone non essayé (Safari iPhone en particulier). FPS non mesurés (aucun objet ni dessin ajouté en jeu). Doigt seulement : souris et manette inchangées. Mode spectateur : commandes tactiles cachées, comme avant.
 - **Reprise.** Branche `claude/beautiful-darwin-3kydvx`, non fusionnée. Prochaine action : PR vers `main` sur demande du propriétaire, puis essai sur iPhone.
