@@ -1777,3 +1777,23 @@ Claude Code · `claude/jolly-pasteur-pb8ms0` · base [ddf6aa1](https://github.co
 - **Limites.** Godot contrôlé en Low seulement, pas en Standard ni xHigh. Avec `oneframe=1`, la scène de test écrit toutes ses images mais ne s'est pas fermée seule (arrêtée par délai) : cause non cherchée. Jante commune à tous les véhicules dans Godot (`wheel_mesh.gd`), étoile du Titan sur le web seulement. Diodes des feux arrière fixes : elles restent sur le boîtier quand le feu est arraché. FPS et mémoire non mesurés.
 - **Fusion.** Demandée par le propriétaire si le contrôle est bon.
 - **Prochaine action.** Regarder `mk` dans Godot en Standard et xHigh.
+
+## 22 décembre 2026 — Titan (mk) · Feux arrière arrachés d'un bloc et jante en étoile dans Godot
+
+Claude Code · `claude/jolly-pasteur-pb8ms0` · base [900b598](https://github.com/aqmtsoudage/Destruction-Fury/commit/900b598) · suite de « Titan (mk) · Contrôle des chocs » (deux limites notées dans cette entrée) · Web et Godot
+
+- **Demande du propriétaire.** Corriger les diodes arrière qui restent sur le boîtier et la jante du Titan absente de Godot, puis PR et fusion si tout est bon.
+- **Avant (`900b598`).** Diodes en J, rappel latéral et recul exportés en pièces fixes (`static`, matières `tlmk` et `revmk`) : ils restaient sur le boîtier, feu parti. Dans Godot, `WheelMesh.parts` montait la jante commune `rim_a` sur tous les véhicules ; la clé `rim` n'existait que sur le web.
+- **Feux.**
+  - **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : `unite` (nouvelle) réunit plusieurs objets en une surface. Dans `mk_x`, les diodes sont soudées au verre et prises dans un point rouge vif de `lamp_tail.jpg`. D'un seul tenant, car un feu de plus de deux morceaux est traité comme des barrettes séparées et ne pend plus à ses fils. Dans `export`, un objet `tlsub` donne un groupe `lsub`, qui porte la clé et le pivot du feu le plus proche : c'est le recul, dont le blanc ne peut pas venir de la matière rouge du feu.
+  - **[docs/index.html](docs/index.html)** (`buildV`), **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** (lecture du modèle, `_lens_copy`) : un groupe `lsub` devient enfant du bloc optique ; il pend, tombe et part avec lui. **[tools/dfv_to_glb.py](tools/dfv_to_glb.py)** (`convert`) : pivot des `lsub`.
+- **Jante (Godot).**
+  - **[scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd)** : `"rim": "mk"` pour `mk` seul. `assets/textures/rim_mk.jpg` : copie de `docs/tex/rim_mk.jpg`.
+  - **[car_mats.gd](scripts/vehicle/car_mats.gd)** (`rim_own`, nouvelle), **[wheel_mesh.gd](scripts/vehicle/wheel_mesh.gd)** (`parts`, paramètre facultatif `own`), **[car.gd](scripts/vehicle/car.gd)** (`rim_own`, `_build_wheels`), **[car_corners.gd](scripts/vehicle/car_corners.gd)** (`wheel_disc` et bras de roue) : mêmes réglages que `rimMat` du web, sans relief. En rendu Compatibilité, les creux restent peints : leur teinte est trop proche de celle des branches pour les percer sans trouer la jante ; ni disque ni étrier derrière. Mode Fury et autres véhicules : jante commune, inchangée.
+- **Paquets `mk`** std et xHigh, deux .glb, `vehicles_meta.gd` et fiche du menu régénérés. Triangles 29 847 → 29 859 en Standard, 140 839 → 140 667 en xHigh ; 69 groupes. Masse, moteur, boîte et adhérence inchangés.
+- **Tests, avant fusion de `main`.**
+  - Web, `mk`, Low et xHigh : `avant`, `arriere`, `cote`, `coin`, `tonneau`, `gros`, `phare`, `pc`, `retro`, `roue`, `arrach`, `petit`, 0 erreur de page. Gros plans du feu arrière intact, pendant et arraché dans les deux qualités (banc temporaire, hors dépôt) : diodes et recul suivent le bloc, boîtier nu.
+  - Godot 4.7, copie hors dépôt, rendu Mobile (Vulkan logiciel), Low : les mêmes chocs plus `vide` (`VIDE mk` : 0 morceau), 13 images, 0 erreur ; mêmes gros plans du feu ; roue avant et profil. Compatibilité (OpenGL logiciel), Low : roue de `mk` et de `x4` (jante commune, percée), roue arrachée, `mk` en mode Fury.
+  - `CHECKW=1` : `WHEELCLASH mk 0` dans les deux qualités. `test_dfv_packages.py` : 33 + 33. `test_web_vehicle_packages.js` : OK.
+- **Constaté hors périmètre.** `web_test.js` s'arrête en erreur sur `vide`, sur `main` aussi : aucune caméra n'y est prévue pour ce choc.
+- **Limites.** Godot non contrôlé en Standard ni xHigh. FPS et mémoire non mesurés. La jante des autres véhicules reste commune dans Godot.
