@@ -1778,6 +1778,138 @@ Claude Code · `claude/jolly-pasteur-pb8ms0` · base [ddf6aa1](https://github.co
 - **Fusion.** Demandée par le propriétaire si le contrôle est bon.
 - **Prochaine action.** Regarder `mk` dans Godot en Standard et xHigh.
 
+## 22 décembre 2026 — Dôme · Coût du sable réduit, ombres de charpente retirées du sable (web), gradins à 15 rangées dont la moitié haute plus raide (Godot et Web)
+
+Claude Code · `feat/dome-sable` (repartie de `main` après la fusion de la PR #149) · base [6c368c5](https://github.com/aqmtsoudage/Destruction-Fury/commit/6c368c5) · suite de l'entrée « Dôme · Points de charte restants, contrôles par véhicule, gradins + 1 rangée » du 22 décembre · Web et Godot
+
+- **Avant.** L'entrée précédente laissait un « surcoût web Low en ligne droite non corrigé » (+ 13 %), mesuré en mouvement. Gradins du Dôme à 14 rangées de pente constante. Sur le web, les poutres instanciées du toit projetaient de larges bandes sombres sur le sable, absentes dans Godot.
+- **Mesure.** [tools/regression/dome_cost_web.js](tools/regression/dome_cost_web.js) (nouveau) : scène figée au départ, voitures retirées, cinq vues fixes, médiane de 16 images, part du sol, des maillages au-dessus de 2,5 m et du reste. Le banc en mouvement ne permet pas de comparer deux versions : les adversaires sont tirés au sort à un instant qui dépend du chargement, la scène change d'un lancement à l'autre. Le « + 13 % » était de cet ordre ; à scène égale, l'ancien `main` (eeacba6, avant la refonte) et `main` sont au même niveau (567 et 543 ms en moyenne). [guides/agents/arenes.md](guides/agents/arenes.md) complété.
+- **Constat (web Low, rendu logiciel).** Le sol pèse 55 à 60 % de l'image. Par bloc du shader, vues piste / rasante, base 737 / 612 ms : filtrage anisotrope des trois cartes − 260 / − 163 ms, relief (trois lectures) − 95 / − 131, ombres (17 lectures) − 82 / − 88, reflet d'environnement − 50 / − 101, lectures de profondeur − 45 / 0, grain − 31, rides − 28.
+- **Web, [docs/index.html](docs/index.html).**
+  - Textures du sol : au Dôme, cartes de relief et de rugosité sans filtrage anisotrope (écart d'image 2 / 255 au plus), carte de couleur à 2 en Low (6 à 7 au plus) ; à 1 la couleur s'écartait de 9 à 13, essai abandonné.
+  - Matériau du sol : pas de reflet d'environnement au Dôme sous High (`envMap`), sable mat, écart 2 / 255 au plus.
+  - `DPCF` (nouveau) et `domeGround` : ombre du sable en deux temps, 9 lectures (centre et couronne extérieure) puis les 8 autres seulement si les 9 premières ne sont pas d'accord ; même résultat que les 17 lectures de three r128 hors cas où une ombre plus fine que le noyau passerait entre les points. Un premier essai à 5 lectures changeait les bords d'ombre (jusqu'à 47 / 255 sur 0,25 % des pixels), abandonné.
+  - Carte grossière `DLO` (cases de 16 pixels de `DEP`, case et voisines mises à 255 par `dig`, copie `DLO0` rétablie par `clearMatch`, texture `dLo` envoyée avec `dTex`) : `domeGround` la lit d'abord et saute les cinq lectures de profondeur, la parallaxe et l'ombre propre sur le sable intact.
+  - `domeGround` : octaves fines du grain et rides de vent calculées seulement là où leur fondu n'est pas nul (image identique).
+  - `setTod` (Dôme) : la règle « rien de ce qui commence à plus de 8 m ne projette d'ombre » ignorait les maillages instanciés ; elle prend maintenant l'instance la plus basse. Les poutres du toit ne projettent plus de bandes sombres sur le sable, comme dans Godot.
+  - Gradins : `NT` 15 au Dôme, `KS`, `TR2`, `rowH(t)` (nouveaux) ; rangées, contremarches, public et toit suivent `rowH`.
+- **Godot.**
+  - [shaders/ground_dome.gdshader](shaders/ground_dome.gdshader) : `ground_bump` sans filtrage anisotrope, uniforme `rut_lo` (carte grossière) lue avant les lectures de profondeur, la parallaxe et l'ombre propre ; grain fin et rides sous condition de fondu.
+  - [scripts/arena/ground_marks.gd](scripts/arena/ground_marks.gd) : `LQ`, `lw`, `lh`, `dlo`, `dlo_tex`, `_dlo0`, `_dlo_img` ; `setup` crée la carte, `_dig` marque les cases du tampon et leurs voisines, `clear` la rétablit, `_process` l'envoie avec `dep_tex`. [scripts/arena/arena.gd](scripts/arena/arena.gd) (`_build_ground`) : paramètre `rut_lo`.
+  - [scripts/arena/arena_decor.gd](scripts/arena/arena_decor.gd) : `NT` 15 au Dôme, `KS`, `TR2`, `row_h(t)` (nouveaux) ; gradins, contremarches, escaliers, vomitoires, sièges et public suivent `row_h`.
+- **Gradins.** Dôme seulement : 15 rangées au lieu de 14 (+ 1,4 m de profondeur). Les 8 premières contremarches gardent 0,95 m ; à partir de la rangée 8 (au-dessus des vomitoires) elles passent à 1,235 m (× 1,3). Haut des gradins + 2,66 m ; mur du fond, poteaux, toit et rampe de projecteurs suivent. Collisions, limites de l'aire de jeu, départs et IA inchangés. Aperçus `assets/ui/maps/dome.webp` et `docs/maps/dome.webp` régénérés. Les autres arènes gardent leurs gradins.
+- **Tests web Low** (`dome_cost_web.js`, un seul banc à la fois, ms par image, ancien `main` / `main` / après) : poursuite 635 / 647 / 378, piste 591 / 479 / 338, rasante 475 / 444 / 332, mobilier 657 / 574 / 411, tribune 478 / 573 / 383 ; moyenne 567 / 543 / 368, soit − 32 % par rapport à `main`. Part du sol 108 à 182 ms (220 à 383 sur `main`). 0 erreur de console. Bruit de mesure de l'ordre de ± 20 à 40 ms.
+- **Image.** Optimisation seule contre `main`, même géométrie (copie de travail avec les gradins et les ombres de `main`), quatre vues fixes : écart moyen 0,16 à 0,58 / 255, 99e centile 1 à 4, 0,17 à 0,72 % de pixels à plus de 6 ; sur la vue rasante, regardée de près, ce sont des bottes déplacées d'un lancement à l'autre. La vue poursuite (caméra du jeu, placée différemment à chaque lancement) n'est pas comparable.
+- **Tests Godot Low** (`dome_shots.gd`, même jour, même machine, `main` puis après) : image moyenne 469,0 → 455,2 ms, virage 421,5 → 396,0 ms (médiane 422,8 → 397,0), 0 à-coup, 650 → 656 commandes de dessin, 764 093 → 774 421 primitives ; pas de surcoût malgré la rangée en plus, gain dans le bruit. Ce jour-là la machine rend Godot environ 2,4 fois plus lentement que la veille (193,7 ms) : seules les mesures du même jour se comparent. Ornières creusées en jeu visibles (vue rasante), mobilier 58 dont 30 bottes. `--import` sans SCRIPT ERROR ni SHADER ERROR.
+- **Autres contrôles.** Banc web en mouvement (`dome_shots_web.js`, Low) : 0 erreur, ornières creusées en jeu visibles, mobilier 58 dont 30 bottes ; 640,6 ms en ligne droite et 822,6 en virage contre 786,4 et 665,0 sur `main` le même jour, scènes différentes (épave en feu dans le champ du virage après), non comparables. `dome_lines.py` : carte Godot identique à Python (49 138 pixels, 0 différent) ; carte web 3 503 pixels différents, les empreintes de roues déjà creusées à l'instant de la capture (3 124 sur `main`). `node --check` OK.
+- **Limites.** Standard, High et xHigh non mesurés (web et Godot) : Low seulement, à la demande du propriétaire. Aucun appareil réel testé, le rendu logiciel amplifie le calcul par pixel. Le gain Godot Low n'est pas démontré au-delà du bruit. L'ombre en deux temps peut manquer une ombre plus fine que le noyau de filtrage. Le toit plus haut n'a pas été regardé depuis chaque caméra de jeu (départ, rasante, tribune, aérienne vus).
+- **Reprise.** Sur le web, les maillages au-dessus de 2,5 m (gradins, public, toit) coûtent maintenant autant que le sable (75 à 145 ms) : prochain levier. Les mêmes réglages (filtrage des cartes de relief et de rugosité, ombre en deux temps, pas de reflet sur un sol mat) sont à mesurer arène par arène avant de les étendre.
+
+## 22 décembre 2026 — Dôme · Écrans géants de tribune et panneaux publicitaires en haut des gradins (Godot et Web)
+
+Claude Code · `feat/dome-sable` · base [b80ffe4](https://github.com/aqmtsoudage/Destruction-Fury/commit/b80ffe4) · suite de l'entrée « Dôme · Coût du sable réduit… gradins à 15 rangées » du 22 décembre · Web et Godot
+
+- **Avant.** Au Dôme, seul écran : le cube suspendu au centre. Le mur du fond, entre le haut des gradins et le toit, était nu (les grands panneaux « DESTRUCTION FURY ! » des autres arènes n'y sont pas posés).
+- **Demande du propriétaire.** « N'oublie pas écran géant panneau publicitaire dans le stade », précisé ensuite : ajouter au Dôme un écran géant et des panneaux publicitaires en haut des gradins, en plus de l'écran suspendu.
+- **Godot, [scripts/arena/arena_decor.gd](scripts/arena/arena_decor.gd).** `_build_dome_boards` (nouveau, appelé par `_build_dome`) et `_board` (nouveau). Les travées droites sont les milieux de deux poteaux de toit voisins de même normale (même anneau `ring(DB + 0.25)` et même pas que les poteaux). Sur chaque grand côté, la travée la plus proche du milieu reçoit un écran de 13,4 x 6,7 m (texture `jumbo.png` et matériau du cube central) dans un caisson sombre de 13,7 m qui prend les quatre rangées du haut, de `row_h(NT - 4)` à 0,3 m sous le toit, avec un liseré turquoise sous l'écran. Les autres travées droites reçoivent un panneau éclairé de 10 x 2,5 m à 8 cm devant le mur du fond : un seul maillage, une case de `ads.png` par panneau (enseignes fictives déjà utilisées sur le bandeau), matériau propre qui ne défile pas, émission 0,25. Ni ombre portée ni collision.
+- **Web, [docs/index.html](docs/index.html).** Même construction dans le bloc du Dôme (mêmes travées, mêmes cotes) : écran sur un clone du matériau du cube central (le clone ne suit pas le fondu du toit), caisson, liseré, panneaux en une seule géométrie sur une seconde texture du même canevas (`NFX.adsP`, redessinée avec le bandeau dans `drawTx` et après le chargement du logo), émission 0,35.
+- **Résultat.** 2 écrans de tribune (nord et sud) et 12 panneaux (4 par grand côté, 2 par petit côté), aux mêmes places dans les deux versions. Aperçus `assets/ui/maps/dome.webp` et `docs/maps/dome.webp` régénérés.
+- **Tests.** Captures Low regardées de près dans les deux versions (vue de départ) : écran et panneaux lisibles, à l'endroit, aucun poteau ni poutre au travers. Web Low (`dome_cost_web.js`) : 259 à 313 ms par image sur les cinq vues (332 à 411 avant l'ajout, écart dans le bruit de la machine), 0 erreur de console, `node --check` OK. Godot Low (`dome_shots.gd`) : image moyenne 383,1 ms, virage 321,5 ms, 0 à-coup, 639 commandes de dessin en vue aérienne (455,2 ms, 396,0 ms et 656 à la passe précédente du même jour) ; `--import` sans SCRIPT ERROR ni SHADER ERROR.
+- **Limites.** La capture Godot regardée a été prise avec une émission des panneaux de 0,45 (orange délavé), ramenée ensuite à 0,25 : la valeur finale n'a été vue que sur l'aperçu de carte. Standard, High, xHigh et la variante de nuit non regardés. Le public et les sièges des quatre rangées du haut restent construits à l'intérieur des caissons (cachés, non retirés). Aucun appareil réel testé.
+- **Reprise.** Si l'écran paraît petit depuis la piste, il ne peut s'élargir qu'en prenant deux travées (un poteau et ses poutres à déplacer).
+- **Fusion de `main` (900b598 : Rocheuse, menu et fiches, Tribu, Titan) dans la branche.** Seul log.md était en conflit, les deux côtés gardés ; `docs/index.html` fusionné sans conflit, aucun fichier d'arène touché par `main`. `node --check` OK, `--import` relancé ; le Dôme n'a pas été repassé au banc après cette fusion.
+
+## 22 décembre 2026 — Cockpit web · Vue dégagée sur les 33 véhicules
+
+Claude Code · `claude/vibrant-carson-9gq03c` · base `6c368c5` (main) · **web seulement**, Godot inchangé · suite de l'intégration de la vue intérieure dans la version web ; corrige la « paroi orange de l'habitacle » notée comme défaut du banc (« Vue cockpit web » plus haut) : le défaut était dans le jeu
+
+- **Demande du propriétaire.** La vue cockpit web est bouchée par la carrosserie ; la régler pour que jouabilité et visibilité soient correctes sur tous les véhicules.
+- **Avant (`6c368c5`).**
+  - Sur presque tous les modèles, les vitres sont un verre opaque posé sur une coque pleine. Vus du siège, la peinture et sa doublure bouchaient pare-brise et vitres latérales. Seul `g1` avait une découpe, écrite à la main ; `wg`, `sp`, `rr`, `p9` et `gt` sont ouverts d'origine.
+  - Même vitre ouverte, le ciel de toit, la traverse d'arceau et les pare-soleil descendaient dans le champ de vision, et l'œil était mal placé selon le modèle.
+  - En Fury, les trois barres de protection du pare-brise passaient à hauteur d'horizon.
+  - Le plancher du kit était invisible du siège (faces tournées vers le bas) : pneus, moteur et vide visibles sous la planche de bord.
+- **[docs/index.html](docs/index.html)** :
+  - `ckWin` (nouvelle) : trie les vitres du modèle par morceau de maillage, mesure le pare-brise devant le conducteur et dessine un masque de 256 × 256 (pare-brise et côtés), une fois par modèle. Aides : `ckRas`, `ckPack`, `ckNotch` (comble l'échancrure du verre à l'embase du rétroviseur).
+  - `ckCut` et `CKCUT` (nouvelles) : retirent au dessin la tôle, la doublure et les garnitures devant les vitres, en vue cockpit seulement et sur les matériaux de la seule voiture suivie. Le verre intérieur transparent, avec ses fissures, prend leur place. Remplacent `ckGolfWindow`, retirée.
+  - `ckFit` : œil placé d'après le pare-brise mesuré ; `up`, pente du regard vers le haut du pare-brise.
+  - `ckHead`, `ckCage`, pare-soleil et rétroviseur : tenus au-dessus de cette pente. Pas de doublure sur les rétroviseurs extérieurs.
+  - `ckShared` : plancher visible du siège. `cockpit` : tablier ajouté entre le plancher et la planche de bord.
+  - Barres de pare-brise Fury (constructeur de `Car`) : marquées `ckBar`, cachées en vue cockpit, visibles de l'extérieur.
+  - `CKPANE.dt` : le modèle de `dt` n'a pas de vitre dans la portière avant (tôle pleine, visible aussi de l'extérieur). Ouverture vue du siège seulement ; modèle inchangé.
+- Modèles, équilibre et vue extérieure inchangés.
+- **Tests** (Chromium, rendu logiciel).
+  - Cockpit seul, tous les kits montés, part dégagée devant le pilote : 33 véhicules sans erreur de console. Standard Classique 640 × 360 : 97 % en moyenne, 82 % au minimum (`sd`, capot et prise d'air). xHigh Fury : 90 % en moyenne, 76 % au minimum (`sd`, moteur sur le capot). Vue libre jusqu'à 11,7° au moins au-dessus de l'horizon. Low Fury et portrait 360 × 640 : 33 sur 33 dégagés, mesurés juste avant `ckNotch`, non relancés depuis.
+  - Parties réelles au Stade : `rc`, `sp`, `tg`, `ra` (Standard), `mk`, `bs` (xHigh), `ht`, `dt` (Standard, Fury). Vue neuve, chocs avant et latéral avec capot et portières arrachés, passage en vue extérieure puis retour : aucune erreur, découpe coupée hors cockpit, aucun matériau partagé avec les adversaires.
+  - Vue extérieure de `rc`, `g1`, `mk`, `bs`, `dt`, `x4` (Standard, Fury) : 0 pixel différent avec `6c368c5`.
+  - `web_test.js` `avant`, `cote`, `arrach` : OK pour `rc` et `ht` en Standard. `test_web_vehicle_packages.js` et `test_dfv_packages.py` : OK.
+  - Coût d'une image du cockpit seul, 960 × 540, Standard : `rc` 183 → 209 ms, `x4` 175 → 229 ms, `bs` 64 → 106 ms. Il vient surtout du verre transparent et du capot redevenu visible, le reste de la découpe. Vue extérieure : 34 → 35, 28 → 28 et 78 → 81 ms. Appels de dessin : 110 → 100, 111 → 107, 69 → 69. Masque : 35 à 76 ms, une fois par modèle.
+- **Limites.**
+  - iPhone, Safari et GPU réels non testés ; fluidité réelle en vue cockpit non mesurée.
+  - Bords du montant avant un peu dentelés sur `tg` et `cy`.
+  - La vue latérale gauche reste étroite sur `cp`, `sp` et `g1` avec le kit Fury (pots d'échappement, plaques et arceau).
+  - Vue cockpit de Godot non contrôlée dans cette mission.
+- **Prochaine action.** Contrôle par le propriétaire sur iPhone et PC, puis décision de PR.
+
+## 22 décembre 2026 — Cockpit · Quatre ambiances d'intérieur, une par famille
+
+Claude Code · `claude/vibrant-carson-9gq03c` · base `67d128b` (branche, avec `main` fusionné) · **web et Godot** · suite de « Cockpit web · Vue dégagée sur les 33 véhicules »
+
+- **Demande du propriétaire.** Améliorer les intérieurs (plastiques des tableaux de bord, tissus), avec 3 ou 4 intérieurs par catégorie et non par modèle, sans demander trop de ressources.
+- **Avant (`67d128b`).** Une seule planche de bord pour les 33 véhicules, grain trop fin pour se voir, façades et plafond presque noirs, portières en tôle nue. Sur le web, la doublure de tôle perdait ses détails : `clone()` de three.js r128 remet `defines` à zéro.
+- **Familles.** Voitures : sport, gaine cousue de rouge, carbone, maille technique. 4x4 et SUV : façade sable, toile kaki, gants fauves. Camions et car : gris bleu, moquette à motifs, combinaison orange. Classics : gaine brune, noyer, tôle à la couleur de la caisse, écossais.
+- **[tools/blender/blend_cockpit.py](tools/blender/blend_cockpit.py)** — Quatre planches (`build_dash_car`, `_x4`, `_truck`, `_classic`), chacune cuite seule et exportée dans son fichier `dash_<famille>.glb` ; manches plissées avec bande (`build_sleeve`). La planche commune quitte `cockpit.glb`.
+- **[tools/blender/post_cockpit.py](tools/blender/post_cockpit.py)** — `trims` : quatre tissus et deux placages de 512 px raccordables, dessinés par calcul, sans image source ni marque.
+- **[docs/index.html](docs/index.html)** — `CKF`, `ckFam`, `ckLoad` (une ambiance chargée à la fois, nouvel essai si le téléchargement échoue), `ckGlb` et `ckTex` (sortis de `CKP`), `ckShared` par famille, `ckStd` et `ckPatchK` (tuile de couleur, couture `CKSEW`, reflet du tissu, poussière en High et plus), `ckPatchL` (ciel de toit en tissu, panneau de portière cousu ; apprêt et rouille calculés en High et plus), `ckAO` (lumière du ciel renvoyée par l'habitacle), `cockpit` (copie de la doublure corrigée, pièces dessinées avant la doublure), `preload` et `startGame` (attente de l'ambiance).
+- **[scripts/vehicle/car_cockpit.gd](scripts/vehicle/car_cockpit.gd)** — `FAMILIES`, `family`, `_load_kit` par fichier, `_family_mats`, `_bounce_upd` (suit météo et nuit), garnitures dans `_line_body`, `_texture` (mipmaps ajoutés aux tuiles importées sans). **[shaders/cockpit.gdshader](shaders/cockpit.gdshader)** et **[shaders/cockpit_liner.gdshader](shaders/cockpit_liner.gdshader)** : mêmes effets que sur le web.
+- Low : planche et couleurs de la famille, sans texture. Modèles des véhicules, équilibre et vue extérieure inchangés.
+- **Poids par véhicule.** Un kit et une planche : 0,99 à 1,05 Mo, contre 1,08 Mo. Tissu et placage : 66 à 126 Ko de plus, absents en Low.
+- **Tests web** (Chromium, rendu logiciel).
+  - Part dégagée devant le pilote, 33 véhicules, avant → après : Standard Classique 96,7 → 96,7 % (minimum 82 %) ; xHigh Fury 90,3 → 90,3 % (minimum 76 %) ; Low Fury 89,9 → 90,1 % ; portrait 96,4 → 96,6 %. Standard relancé sur le code final ; les trois autres mesurés avant l'ordre de dessin et la poussière réservée à High, sans effet sur la découpe. Aucune erreur de console.
+  - Coût d'une image du cockpit, 960 × 540, Standard, anciennes et nouvelles pages chronométrées à tour de rôle : `rc` 217 → 173 ms, `x4` 216 → 216, `bs` 121 → 119, `g1` 145 → 157.
+  - Parties réelles au Stade avec dégâts puis retour en cockpit : `rc`, `g1` (Standard), `tr` (Standard, Fury), sans erreur. Vue extérieure en Fury de `rc`, `x4`, `bs`, `g1` : 0 pixel différent.
+  - `web_test.js` `avant`, `cote`, `arrach` (`rc`, `x4`), `test_web_vehicle_packages.js`, `test_dfv_packages.py` : OK.
+- **Tests Godot 4.7** — `cockpit_match.gd` OK : `rc` (High), `tr` (High), `x4` (xHigh, Fury), `wg` (Low, Nawak). Images en rendu Mobile, Vulkan logiciel, Standard, sans erreur de shader : `g1` et `x4` avec les réglages finaux, `rc` et `tr` juste avant le dernier réglage de lumière et de trame.
+- **Limites.**
+  - iPhone, Safari et GPU réels non testés ; fluidité réelle non mesurée ; coût d'une image non mesuré sous Godot.
+  - `cockpit_fit.gd` échoue à la ligne 24, au même endroit avant et après cette modification : le test n'admet que `wg` sans découpe de pare-brise.
+  - Dans Godot, la vitre latérale du conducteur reste opaque sur `x4` et `g1`, comme avant : la découpe des vitres latérales n'existe que sur le web.
+- **Prochaine action.** Contrôle par le propriétaire sur iPhone et PC, puis décision de PR.
+
+## 22 décembre 2026 — Cockpit · Montants garnis, arceau noir, vitres latérales ouvertes dans Godot
+
+Claude Code · `claude/vibrant-carson-9gq03c` · base `b2a0bd0` (branche, avec `main` fusionné) · **web et Godot** · suite de « Cockpit · Quatre ambiances d'intérieur », dont les deux limites Godot sont levées
+
+- **Demande du propriétaire.** Corriger les deux défauts Godot signalés, garder les tableaux de bord, refaire les montants et les renforts peints, jugés laids, puis PR et fusion.
+- **Avant (`b2a0bd0`).** Arceau-cage et montants à la couleur de la caisse, tubes en travers de la vue. Dans Godot, vitre latérale du conducteur bouchée par la tôle sur `x4` et `g1`, et `cockpit_fit.gd` en échec à la ligne 24.
+- **[docs/index.html](docs/index.html)**
+  - `ckTrim` (nouvelle) : garniture moulée balayée le long du bord mesuré du pare-brise, montants et haut, dans la matière de la famille (`ck_pillar`), cousue pour les voitures et les Classics. Une géométrie par modèle.
+  - `ckCage` : demi-arceau noir satiné, derrière le pilote seulement. Plus aucun tube devant les yeux.
+  - `ckPatchL` : doublure garnie, sans peinture ni rouille ; ne déborde plus sur le capot. `ckCut` : tôle peinte des montants et cadres de porte vue du siège à la teinte de la garniture. `ckStd`, `ckPatchK` : option `near`. `ckWin` : bord mesuré (`rim`).
+  - `cockpit` : rétroviseur posé devant le bandeau, sur la ligne haute du pare-brise.
+- **[scripts/vehicle/car_cockpit.gd](scripts/vehicle/car_cockpit.gd)**
+  - `_window`, `_panes`, `_pane`, `_raster`, `_notch`, `_pack`, `_set_window` : découpe du pare-brise et des vitres latérales d'après le verre du modèle, comme sur le web.
+  - `_fit`, `_behind`, `_side_at` : œil placé selon les règles du web. `_trim`, `_smooth`, `_cage`, `_line_body` : mêmes garnitures, arceau et teintes que le web.
+- **Shaders Godot.** `cockpit_window.gdshaderinc` (texture des vitres, rectangles avant et côtés), `car_paint.gdshader` (teinte des montants), `cockpit_liner.gdshader` (montants, limite avant), `cockpit.gdshader` (`near_k` ; éclats de peinture de l'ancien arceau retirés).
+- **[tools/regression/cockpit_fit.gd](tools/regression/cockpit_fit.gd)** réécrit : 33 véhicules en High et xHigh, part de tôle restant devant le pare-brise et les vitres latérales (moins de 3 %), garniture présente ; code de sortie non nul en cas d'échec. L'ancien test n'admettait que `wg` sans découpe. **`cockpit_match.gd`** adapté à la nouvelle texture.
+- Tableaux de bord, modèles des véhicules, équilibre et vue extérieure inchangés.
+- **Tests Godot 4.7.**
+  - `cockpit_fit.gd` : OK, 33 véhicules, High et xHigh, 0 % de tôle devant les vitres. Contre-épreuve sans la découpe latérale : le test signale bien `x4` et `g1`.
+  - `cockpit_match.gd` : OK pour `rc` (High), `tr` (High), `x4` (xHigh, Fury), `wg` (Low, Nawak).
+  - Images en rendu Mobile, Vulkan logiciel, Standard : `rc`, `rr`, `mx` au réglage final ; `x4`, `sp`, `g1`, `tr`, `p9`, `wg`, `mk` avant la retouche du bandeau et du rétroviseur.
+- **Tests web** (Chromium, rendu logiciel).
+  - Part dégagée devant le pilote, 33 véhicules, avant → après : Standard Classique 96,7 → 96,5 % (minimum 82 → 78 %, `sd`) ; xHigh Fury 90,3 → 90,1 % (minimum 76 → 73 %, `sd`) ; Low Fury 90,1 → 89,9 % ; portrait 96,6 → 96,5 %. Low et portrait mesurés avant la retouche du bandeau. À gauche : 61 → 56 % en Standard, 51 → 52 % en xHigh Fury.
+  - Coût d'une image du cockpit, 960 × 540, Standard, anciennes et nouvelles pages chronométrées à tour de rôle : `rc` 174 → 180 ms, `x4` 202 → 213, `g1` 132 → 142, `bs` 113 → 130.
+  - Parties réelles au Stade avec dégâts puis retour en cockpit : `rc` (Standard), `x4` (High), `bs` (Standard, Nawak), sans erreur. Vue extérieure en Fury de `rc`, `x4`, `bs`, `g1`, `p9`, `mk` : 0 pixel différent.
+  - `web_test.js` `avant`, `cote`, `arrach` (`rc`, `x4`), `test_web_vehicle_packages.js`, `test_dfv_packages.py` : OK.
+- **Après fusion de `main` `53a25c8`** (`jp`, `mk` et `mv` refaits, menu, Dôme), seul `log.md` en conflit, entrées des deux branches gardées.
+  - Godot : `cockpit_fit.gd` OK, 33 véhicules, High et xHigh ; `cockpit_match.gd` OK pour `jp` (High), `mv` (xHigh, Fury), `mk` (Low, Nawak) ; images `jp` et `mv` en rendu Mobile.
+  - Web : 33 véhicules, Standard Classique 96,5 % (minimum 78 %), Low Fury 89,9 % (minimum 72 %, `sd`) ; parties réelles avec dégâts `jp` (Standard) et `mv` (High, Fury) sans erreur ; `test_web_vehicle_packages.js` et `test_dfv_packages.py` OK. xHigh Fury et portrait non relancés après la fusion.
+- **Limites.**
+  - iPhone, Safari et GPU réels non testés ; fluidité réelle non mesurée ; coût d'une image non mesuré sous Godot.
+  - Godot : la découpe des vitres prend 64 à 278 ms, une fois par modèle, à la première vue cockpit (48 à 83 ms avant).
+  - `cy` : bord du toit un peu dentelé au-dessus de la vitre du conducteur, déjà présent.
+
 ## 22 décembre 2026 — Titan (mk) · Feux arrière arrachés d'un bloc et jante en étoile dans Godot
 
 Claude Code · `claude/jolly-pasteur-pb8ms0` · base [900b598](https://github.com/aqmtsoudage/Destruction-Fury/commit/900b598) · suite de « Titan (mk) · Contrôle des chocs » (deux limites notées dans cette entrée) · Web et Godot
@@ -1795,5 +1927,8 @@ Claude Code · `claude/jolly-pasteur-pb8ms0` · base [900b598](https://github.co
   - Web, `mk`, Low et xHigh : `avant`, `arriere`, `cote`, `coin`, `tonneau`, `gros`, `phare`, `pc`, `retro`, `roue`, `arrach`, `petit`, 0 erreur de page. Gros plans du feu arrière intact, pendant et arraché dans les deux qualités (banc temporaire, hors dépôt) : diodes et recul suivent le bloc, boîtier nu.
   - Godot 4.7, copie hors dépôt, rendu Mobile (Vulkan logiciel), Low : les mêmes chocs plus `vide` (`VIDE mk` : 0 morceau), 13 images, 0 erreur ; mêmes gros plans du feu ; roue avant et profil. Compatibilité (OpenGL logiciel), Low : roue de `mk` et de `x4` (jante commune, percée), roue arrachée, `mk` en mode Fury.
   - `CHECKW=1` : `WHEELCLASH mk 0` dans les deux qualités. `test_dfv_packages.py` : 33 + 33. `test_web_vehicle_packages.js` : OK.
+- **Fusion de `main`** (Dôme, cockpit ; `cf32d9b`) : seul `log.md` en conflit, `blend_cars.py` inchangé côté `main`, donc pas de réexport. Recontrôle : web Low et xHigh `feu`, `cote`, `arriere`, `arrach` ; Godot Low `feu`, roue, `arriere`, `cote`, `vide` : 0 erreur ; paquets 33 + 33, 4 cas web OK.
 - **Constaté hors périmètre.** `web_test.js` s'arrête en erreur sur `vide`, sur `main` aussi : aucune caméra n'y est prévue pour ce choc.
 - **Limites.** Godot non contrôlé en Standard ni xHigh. FPS et mémoire non mesurés. La jante des autres véhicules reste commune dans Godot.
+- **Fusion.** Demandée par le propriétaire si le contrôle est bon.
+- **Prochaine action.** Regarder `mk` dans Godot en Standard et xHigh.

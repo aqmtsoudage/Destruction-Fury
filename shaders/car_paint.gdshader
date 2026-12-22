@@ -28,6 +28,10 @@ render_mode cull_disabled;
 #include "res://shaders/car_dent.gdshaderinc"
 #include "res://shaders/car_env.gdshaderinc"
 #include "res://shaders/cockpit_window.gdshaderinc"
+// Tôle peinte des montants et des cadres de porte aperçue du siège (vue cockpit) : à la teinte de la garniture.
+uniform vec3 ck_tint : source_color = vec3(0.1);
+uniform vec3 ck_front = vec3(-1e4, 0.0, 0.0);   // limite avant de l'habitacle : z en bas du pare-brise, recul par mètre, y du bas
+uniform float ck_belt = 1e4;
 
 uniform vec3 paint_color : source_color = vec3(0.5, 0.03, 0.02);
 uniform float paint_metallic = 0.35;
@@ -430,4 +434,12 @@ void fragment() {
 		em += car_env(NORMAL, VIEW, INV_VIEW_MATRIX, clamp(rgh, 0.0, 1.0) * 3.0) * f * ra * env_k;
 	}
 	EMISSION = em;
+	if (ck_cut && dent_k > 0.5 && lpos.y > ck_belt && lpos.z < ck_front.x - max(lpos.y - ck_front.z, 0.0) * ck_front.y
+			&& abs(lpos.x) < ck_sd.x + ck_sd.y + (lpos.y < ck_belt + 0.16 ? 0.1 : 0.03)) {
+		ALBEDO = ck_tint;
+		ROUGHNESS = 0.8;
+		METALLIC = 0.0;
+		CLEARCOAT = 0.0;
+		EMISSION = vec3(0.0);
+	}
 }
