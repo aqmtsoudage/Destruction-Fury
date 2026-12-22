@@ -2723,7 +2723,42 @@ Claude Code · `claude/lucid-euler-u0ki21` · base [d941d7a](https://github.com/
   - Chocs en xHigh, web et Godot, non regardés.
   - FPS, mémoire, appareil réel, rendu Godot Mobile et qualité Low non vérifiés.
 - **Fusion de `main` (43f17ae : La Bavaroise) dans la branche.** Conflits dans `log.md` et les listes `FLUSH` web et Godot, les deux côtés gardés. Paquets 35 + 35 validés, 4 cas de chargement web OK, export `x3` de géométrie identique dans les deux qualités ; `x3` revu en Standard, web (flanc, arrière) et Godot (flanc, arrière), sans défaut ni erreur.
+
+## 22 décembre 2026 — Paquebot (sd) · Caisse en surface continue, faces avant et arrière refaites sur plan coté, faux logos, contrôle en jeu des tôles et vitres
+
+Claude Code · `claude/upbeat-mayer-cjt1vo` · base [fa50c27](https://github.com/aqmtsoudage/Destruction-Fury/commit/fa50c27) · suite du commit `e459b02` (`sd`), même mécanisme que les entrées « Titan (mk) », « Murmure (mu) et Sillage (my) » et « Éclaireur (tg) » · Web et Godot
+
+- **Demande du propriétaire.** Reprendre la face arrière (les deux feux difformes) et la face avant (formes, emplacements, bosses), contrôler les profils et l'IoU, ajouter de faux logos, puis vérifier en jeu que tôles et vitres n'ont pas le défaut du Cayenne.
+- **Avant.** Caisse en bandes et pièces posées dessus : feux arrière plissés, bosses au capot, aux ailes et au bouclier, aucun emblème. En jeu, capot, portes et ailes redécoupés 12 mm au-dessus de la caisse (`sd` absent de `FLUSH`) : même cause que les dents au bas des vitres et les phares mangés du Cayenne.
+- **Sources.** Plan coté quatre vues Dimensions.com (Dodge Challenger SRT Hellcat), cotes et photos citées dans `e459b02`. Aucune photo arrière exploitable de plus : l'arrière suit le plan. Ni plan ni photo dans le dépôt.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** :
+  - `EV_SD`, `SD_SM`, `SdSkin` : la caisse est une seule surface lisse tirée de courbes réglées sur les lignes du plan (écart moyen 1,5 mm sur les familles de lignes de caisse). `sd_capot`, `sd_flanc`, `sd_dos` : bossages du capot, ligne de caractère, bords d'aile et cadre des feux en relief continu. Remplacent `hood_sd` et les bandes de l'ancien modèle.
+  - `SD_C`, `SD_AR`, `SD_BAV`, `hullfix_sd` : calandre, prise d'air basse, écopes, bandeau de feux, logement de plaque, diffuseur, poignées, vitres et bas noirs découpés dans la tôle le long de leur contour du plan.
+  - `sd_x`, `sd_fond`, `sd_puits`, `sd_barres`, `sd_tour`, `sd_phare` réécrits : quatre phares ronds à anneau, tous identiques (choix du propriétaire : la vraie voiture a un phare intérieur creux en prise d'air), trame de calandre en retrait, montants de prise d'air, lame, feux arrière en anneau dans un verre fumé, plaque logée, bavolet, diffuseur, sorties rectangulaires, joints, rétroviseurs, essuie-glaces, toit ouvrant, trappe à carburant.
+  - `SD_CHAT`, `sd_chat`, `sd_pose` : faux logos inventés, tête de chat à cornes (calandre et deux ailes), lettrages « HELLCHAT » et « DODGY ». Aucun logo réel.
+  - `ht_body` : option `etanche` (seul `SdSkin` l'active), qui referme après chaque zone les fentes laissées aux croisements de contours ; sans elle, la découpe Standard échouait. Chemin des autres véhicules inchangé.
+  - Fiche `sd` de `SPEC` : clés de construction seulement (`hullfix`, `skinned`, `ycn`, `wva`, `tcr`).
+- **[docs/index.html](docs/index.html)** (`FLUSH`, `OWNTAIL`), **[car_damage.gd](scripts/vehicle/car_damage.gd)** (`FLUSH`), **[car_extras.gd](scripts/vehicle/car_extras.gd)** (`OWN_TAIL`) : `sd` ajouté (panneaux au ras de la caisse, longerons communs arrêtés à l'essieu arrière). Cotes, masse, moteur, transmission, points de vie et facteur 1,38 inchangés.
+- **Paquets `sd`** std et xHigh, deux .glb et bloc `sd` de `vehicles_meta.gd` régénérés. Triangles Standard 26 611 → 49 947 (voisins `mu`, `my`, `tg` : 40 à 52 000), xHigh 249 083 → 107 920 ; groupes 38 → 57. Paquet std 198 → 463 Ko, xq 1 529 → 942 Ko ; .glb std 1,1 → 2,0 Mo, xq 8,1 → 3,7 Mo. `WHEELCLASH` 0 dans les deux qualités.
+- **IoU des silhouettes** (ORTHO 400 px/m, même masque avant et après) :
+
+  | | profil | face | arrière | dessus |
+  |---|---|---|---|---|
+  | avant | .9806 | .9628 | .9571 | .9835 |
+  | après | .9899 | .9922 | .9892 | .9969 |
+
+- **Lignes intérieures** (IDMAP 800 px/m, xHigh), écart moyen au plan : ouverture de calandre 0,3 mm, phares 0,2, prise d'air 0,1, feux arrière 0,3 (bord intérieur 1,1), plaque arrière 0,0, bavolet 0,0, diffuseur 0,1, sorties d'échappement 0,1, portes 0,2 à 1,0, vitres latérales 0,7 à 1,0, lunette de profil 0,6. Au-dessus de 3 mm : contour des écopes vu de face 3,8, vu de dessus 4,2, pare-brise de face 3,6 à 4,5, lunette vue de dos 4,7 à 4,9.
+- **Contrôle en jeu, web** (Chromium, OpenGL logiciel, Stade, Standard et xHigh) : face, dos, trois-quarts, deux flancs, vitres des deux côtés, phare, feu, capot, dessus : bas des vitres nets, phares et feux entiers, joints continus, logos visibles, 0 erreur de page. Chocs avant, latéral et arrière en Standard : panneaux pliés et détachés, vitres brisées normalement ; intérieur de coffre et éclats noirs après trois gros chocs arrière, déjà présents avec l'ancien modèle. Low : trois quarts, arrière et vitre, 0 erreur. Chocs vus avant les dernières retouches des feux et des phares ; face, phare, feu et dos revus sur les paquets définitifs.
+- **Contrôle en jeu, Godot** (4.7 stable, site officiel, empreinte SHA-512 non vérifiée faute d'accès à la liste ; Compatibility, OpenGL logiciel, copie de travail hors dépôt aux textures de décor réduites à 256 px) : face, dos, trois-quarts, vitres des deux côtés, phare et feu en Standard et xHigh, capot en Standard, sans défaut ni `SCRIPT ERROR`. Chocs avant et latéral en Standard : panneaux pliés, vitres brisées normalement. Face, dos, phare et feu revus en Standard sur les .glb définitifs.
+- **Autres tests.** `tools/test_dfv_packages.py` 33 + 33 validés, `tools/test_web_vehicle_packages.js` 4 cas OK, `node --check` du script de la page OK. Export Standard de `mu` avec le nouveau `ht_body` : mêmes triangles que le paquet publié, ordre des sommets différent. Aucun autre véhicule modifié (seuls les fichiers `sd` changent).
+- **Fiches du menu** refaites : `docs/fiches/sd{,_v}.webp` par `tools/blender/fiches.py`, `assets/ui/fiches/sd{,_v}.res` par `tools/gen_fiches.gd` ; planche regardée, menu non ouvert.
+- **Limites.**
+  - Le plan ne place pas le capot à la même hauteur de face et de profil (2,5 cm) : le profil est suivi, les lignes de capot vues de face s'écartent d'autant.
+  - Bord intérieur des rétroviseurs environ 1,5 cm trop court. Dessin des branches de jante non repris (écart de 12 à 18 mm au plan) ; Godot garde sa jante commune.
+  - Le Standard compte plus de triangles qu'avant. FPS, mémoire, appareil réel et rendu Godot Mobile non vérifiés.
 - **Prochaine action.** Aucune prévue.
+
+- **Fusion de `main`** (2420fa2, 35 véhicules) dans la branche : conflits sur `FLUSH`, `OWN_TAIL`/`OWNTAIL`, `ht_body` (découpe zone par zone puis `ht_bas`) et ce journal, les deux côtés gardés. Contrôles après fusion : `sd` (std et xq) et `rm` (std) réexportés avec l'outil fusionné, mêmes triangles qu'avant ; WHEELCLASH 0 ; `test_dfv_packages.py` 35 + 35 validés ; `test_web_vehicle_packages.js` 4 cas OK ; page web rejouée en Standard et xHigh, choc avant compris, 0 erreur ; Godot 4.7 (Compatibility) en Standard, face, vitre, feu et choc avant, sans `SCRIPT ERROR`.
 
 ## 22 décembre 2026 — Chamois (ji) · Caisse, faces avant et arrière refaites sur plan coté, faux logos, contrôle en jeu des tôles et vitres
 
@@ -2761,4 +2796,5 @@ Claude Code · `claude/bold-heisenberg-zujdr0` · base [08b910e](https://github.
   - `LEDGE`, décrit plus haut, est retiré : la nouvelle découpe par zones (`cutPan`, `PanelCut`) emporte déjà le replat de ceinture et la poignée. Elle supprime aussi les franges des ailes citées dans les limites.
   - Reconstruction Standard de `x3` et `rm` avec le générateur de `main` puis avec le fusionné : mêmes triangles. `ji` std et xHigh reconstruit : mêmes triangles que les fichiers déjà contrôlés, qui sont gardés ; `WHEELCLASH` 0.
   - Revu sur le code fusionné : web, neuf, chocs latéral et avant en Standard, chocs latéral et coin en xHigh ; Godot, `--import`, ouvrants arrachés (`VIDE` 0 morceau) et choc latéral en Standard et xHigh, neuf de face en Standard. Ni filet de tôle, ni poignée en l'air, ni frange, aucun `SCRIPT ERROR`. `test_dfv_packages.py` et `test_web_vehicle_packages.js` : OK.
+- **Seconde fusion de `main` (`fe20dd5` : Paquebot).** Conflits sur `FLUSH`, `OWNTAIL` / `OWN_TAIL` (union) et ce journal. `sd` et `ji` Standard reconstruits : mêmes triangles que `main` et que le paquet. Standard, `ji` et `sd` : web, neuf et choc latéral ; Godot, `--import`, neuf, choc latéral et ouvrants arrachés (`VIDE` 0 morceau), sans `SCRIPT ERROR`. Paquets 35 + 35 validés, 4 cas de chargement web OK.
 - **Prochaine action.** Relecture en jeu par le propriétaire. Pull request et fusion dans `main` demandées par lui.
