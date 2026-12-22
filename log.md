@@ -2322,8 +2322,25 @@ Claude Code · `claude/charming-rubin-53hq4w` · base `27443c6` (travail commenc
   - `crush_box.gd` OK, valeurs de référence retrouvées (`ht` 33,0 et 11,0, `cy` 39,8 et 18,2) ; `wheel_damage.gd` OK ; matchs de 60 s au Stade en Fury et en Classique, 0 anomalie, 0 erreur de script.
   - Coût. Godot, préparation des 33 modèles : 60,8 s contre 63,6 s. Web, première préparation d'un modèle, 12 modèles sur ce poste : 2,62 s contre 2,28 s au total, soit 28 ms de plus par modèle, une fois par session ; triangles + 3 %. Mesuré avant l'affinage des doublures.
 - **Limites.**
-  - Déjà présents dans `main` sans cette modification, non traités : Godot, `mu`, choc avant, une pièce du compartiment moteur à 10,5 cm (nouveau modèle) ; web, `tw`, choc arrière, un levier de benne à 10 cm (1 tirage sur 24 avant, 1 sur 32 après).
+  - Déjà présents dans `main` sans cette modification, non traités : Godot, `mu`, choc avant, une pièce du compartiment moteur à 10,5 cm (nouveau modèle) ; web, `tw`, choc arrière, un levier de benne à 10 cm (1 tirage sur 24 avant, 1 sur 32 après). Le levier de `tw` est corrigé dans l'entrée suivante.
   - Le rétroviseur de `pk` est à 6 cm de la porte dans le modèle, avant comme après : l'écart se voit de près une fois la vitre cassée.
   - `rm` porte « RAM » sur la calandre et un emblème au hayon, contraires à la règle « aucune marque » : déjà en production, non touché.
   - Non testé : GPU réel, iPhone et Safari, High et xHigh en jeu, fluidité en images par seconde.
 - **Prochaine action.** Aucune en attente sur ce sujet.
+
+## 22 décembre 2026 — Dépanneuse (tw) · Leviers tenus par leur pupitre, bouts de longerons sans pointes (web et Godot)
+
+Claude Code · `claude/charming-rubin-53hq4w` · base `d4ca113` + `main` (`1adcb19`) · web et Godot · suite de l'entrée précédente
+
+- **Demande du propriétaire.** « Règle Tw. »
+- **Avant.** Les leviers de la dépanneuse reposent sur un pupitre ajouté par le code, un pavé de 12 triangles déformé à ses seuls coins : après un choc arrière la tôle et les leviers se creusaient, le pupitre non, et un levier restait en l'air (jusqu'à 7,0 cm sur le web, 8,4 cm dans Godot). Les longerons (7,7 m d'un seul tenant) et la rambarde perdaient leur bout avec le panneau arrière, en pointes.
+- **[docs/index.html](docs/index.html)** : `underbody`, supports ajoutés (pupitre de `tw`, console de `ct`, barres de `bs`) en mailles de 12 cm ; `supSlice`, une pièce de plus de 1,5 m dans le sens de la caisse ne cède plus son bout à une pièce rigide (elle suit toujours les ouvrants).
+- **[scripts/vehicle/kit_mesh.gd](scripts/vehicle/kit_mesh.gd)** : `box` accepte un côté de maille `cell` (0 par défaut : comme avant). **[scripts/vehicle/car_extras.gd](scripts/vehicle/car_extras.gd)** : `_build_underbody`, mêmes supports en mailles de 12 cm. **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** : `_sup_slice`, même règle des longerons.
+- **Portée.** Partage des pièces comparé sur les 33 modèles avant et après : il ne change que pour `rc`, `x4`, `tw`, `ct` et, sur le web, `rd`. Équilibre et modèles inchangés.
+- **Tests réellement effectués (Low sauf mention).**
+  - Écart levier-support, choc arrière. Web : 30 tirages avec les seules mailles fines, 240 leviers restés en place, maximum 7,0 cm avant, 1,4 après ; 15 tirages avec la règle des longerons, maximum 1,6 cm. Godot, 18 tirages, 144 leviers, mailles fines seules : 8,4 cm avant, 1,0 après.
+  - « Rien dans le vide », code final, `rc x4 rd tw ct bs` × 11 chocs : web 66 cas, 0 ; Godot 66 cas, 0. Avant la règle des longerons, `tw ct bs tg x4 rm` × 9 chocs : 54 cas dans chaque version, 0.
+  - `crush_box.gd`, `wheel_damage.gd` OK ; match de 60 s en Fury, 0 anomalie, 0 erreur de script ; `test_dfv_packages.py` et `test_web_vehicle_packages.js` OK (33 modèles).
+  - Captures de l'arrière de `tw` après choc regardées : web Low avant et après, Godot Standard après.
+- **Limites.** GPU réel, iPhone, High et xHigh non testés.
+- **Prochaine action.** `mu` dans Godot : pièce du compartiment moteur à 10,5 cm après un choc avant.

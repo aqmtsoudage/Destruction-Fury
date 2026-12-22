@@ -2054,6 +2054,7 @@ function* supMesh(G,g,nt,allow,boxes,whole,minf,J,al,side,hw){const P=g.attribut
    Une pièce rigide n'emporte que les tranches qu'elle touche de près. Triangle par triangle, la part de la caisse et celle de l'ouvrant
    se séparaient en dents de peigne (car_damage.gd : _sup_slice) */
 function* supSlice(G,o,out,P,V,wd,vm,boxes,nt,allow){const pn=boxes.pnl==null?-1:boxes.pnl,d=[0,1,2].map(k=>o.hi[k]-o.lo[k]),ax=d[2]>=d[0]&&d[2]>=d[1]?2:d[0]>=d[1]?0:1,E=[o.lo[ax],o.hi[ax]],K=[];
+ if(ax===2&&d[2]>1.5){allow&=pn;if(!allow)return false}/* longeron : tenu par la caisse, son bout ne part pas avec un pare-chocs */
  for(let i=1;i<=nt;i++)if(((allow>>>i)&1)&&o.c[i])for(const x of[boxes[i][ax],boxes[i][ax+3]])if(x>o.lo[ax]+.03&&x<o.hi[ax]-.03&&!E.some(y=>Math.abs(x-y)<.03))E.push(x);E.sort((a,b)=>a-b);
  for(let i=0;i+1<E.length;i++){const n=Math.max(1,Math.ceil((E[i+1]-E[i])/.25));for(let k=1;k<=n;k++)K.push(E[i]+(E[i+1]-E[i])*k/n)}
  const nb=K.length,par=new Map(),f=k=>{let r=k;while(par.get(r)!==r)r=par.get(r);while(par.get(k)!==r){const n=par.get(k);par.set(k,r);k=n}return r},bn=[];let nq=0;
@@ -3108,7 +3109,7 @@ class Car{
    for(const[z,front]of ax){const y=wr;const q=cornAx(T,wx,front);if(q.live)add(new THREE.SphereGeometry(.15,10,8),0,y,z,0,0,0,GR);else if(q.drv){cylX(.07,2*q.xi+.06,0,q.yi,z,GR,10);box(.18,Math.abs(yb-.04-q.yi)+.12,.22,0,(yb-.04+q.yi)/2,z,GR)}}
    box(W*.36,.2,.55,W*.16,yb-.1,-b+(big?1.2:.75),BK);
    /* supports ajoutés là où le modèle laisse un vide : pupitre des leviers (tw), console du marchepied (ct), barres des bavettes (bs) */
-   for(const[w,h,l,x,y,z,m]of{tw:[[.56,.3,.24,1.205,1.75,-3.705,1]],ct:[[.25,.36,.3,.83,.82,1.72]],bs:[[.42,.04,.12,1.25,.665,-2.8,1],[.3,.04,.1,1.33,.665,3.55,1]]}[T.id]||[])for(const s of m?[1,-1]:[1])box(w,h,l,s*x,y,z,DK);
+   for(const[w,h,l,x,y,z,m]of{tw:[[.56,.3,.24,1.205,1.75,-3.705,1]],ct:[[.25,.36,.3,.83,.82,1.72]],bs:[[.42,.04,.12,1.25,.665,-2.8,1],[.3,.04,.1,1.33,.665,3.55,1]]}[T.id]||[])for(const s of m?[1,-1]:[1])add(new THREE.BoxGeometry(w,h,l,...[w,h,l].map(v=>Math.ceil(v/.12))),s*x,y,z,0,0,0,DK);/* mailles de 12 cm : elles se creusent avec ce qu'elles portent */
    g=UBG[T.id]=mergeCol(P);if(!g.index)g.setIndex([...Array(g.attributes.position.count).keys()]);tess(g,.6,0,0,1)/* longerons, tunnel et arbre en tronçons : ils plient */}
   const u=new THREE.Mesh(g,UBM||(UBM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:.35,envMap:ENV,envMapIntensity:.4})));this.tilt.add(u);this.defOwn(u);this.corners(wx,ax)}
  /* trains roulants (car_corners.gd) : un seul maillage par voiture, un coin par roue (arbre de roue à soufflets, ou essieu, bras, disque, moyeu).

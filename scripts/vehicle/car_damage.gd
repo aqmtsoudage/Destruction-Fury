@@ -3095,6 +3095,11 @@ static func _sup_mesh(D: Dictionary, R: Dictionary, o: Vector3, P: PackedVector3
 ## (web : supSlice). Remplit out ; vrai si une tranche part.
 static func _sup_slice(R: Dictionary, o: Vector3, ts: PackedInt32Array, out: PackedByteArray, P: PackedVector3Array, I: PackedInt32Array, wd: PackedInt32Array, vm: PackedInt32Array, box: AABB, boxes: Array, a: PackedInt32Array, nt: int, allow: int, pnl: int) -> bool:
 	var ax := box.get_longest_axis_index()
+	# Longeron : tenu par la caisse, son bout ne part pas avec un pare-chocs.
+	if ax == Vector3.AXIS_Z and box.size.z > 1.5:
+		allow &= pnl
+		if allow == 0:
+			return false
 	var lo := box.position[ax]
 	var hi := box.end[ax]
 	var ed: Array[float] = [lo, hi]
