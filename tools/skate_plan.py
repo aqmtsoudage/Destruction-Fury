@@ -55,7 +55,8 @@ FUNB = (6.0, 2.0, .8, 11.0)             # funbox : demi-plateau en x, en z, haut
 FUN = [[0.0, -25.0]]
 SPAWN = (0.0, 12.5, 44.0, 15.0)         # départs : ellipse sur l'esplanade (centre, demi-axes), tournés vers son centre
 SHOW = (0.0, 14.0)                      # véhicule du garage
-SUN = (-80.0, 9.0, -30.0)               # vers la dernière lueur : à l'ouest-nord-ouest, derrière l'arche et les toits
+SUN = (34.0, 70.0, 52.0)                # vers la lumière qui éclaire l'aire : les mâts de projecteurs, haut au sud-est
+GLOW = (-88.0, -12.0)                   # vers la dernière lueur du couchant (x, z) : l'ouest, derrière l'arche et les toits
 
 
 def smooth(e0, e1, x):
@@ -236,8 +237,9 @@ def write_gd():
          "const SPAWN := %s" % fmt(list(SPAWN)),
          "## Véhicule du garage.",
          "const SHOW := Vector2(%s, %s)" % (fmt(SHOW[0]), fmt(SHOW[1])),
-         "## Direction de la dernière lueur du soir (vers le soleil couché).",
+         "## Vers la lumière qui éclaire l'aire (mâts de projecteurs), et vers la dernière lueur du couchant (x, z).",
          "const SUN := Vector3(%s, %s, %s)" % tuple(fmt(v) for v in SUN),
+         "const GLOW := Vector2(%s, %s)" % tuple(fmt(v) for v in GLOW),
          "",
          "",
          "## Place et cap de départ du véhicule i parmi n : Vector3(x, z, cap).",
@@ -259,7 +261,7 @@ def write_gd():
 def js_block():
     B = BIG
     d = dict(LP=LOOP, ES=list(ESPL), ED=list(EDGE), QH=QH, QW=QW, QE=list(QE), QS=list(QS), FB=list(FUNB), FN=FUN, SP=list(SPAWN), SH=list(SHOW),
-             SN=list(SUN), WL=WALL, RL=rail(), RH=RAIL_H, PR=props(), BG=[B["x0"], B["w"], B["ke"], B["st"], B["s"], B["cap"], B["tab"], B["kn"], B["ls"], B["ln"], B["out"], BIG_H])
+             SN=list(SUN), GL=list(GLOW), WL=WALL, RL=rail(), RH=RAIL_H, PR=props(), BG=[B["x0"], B["w"], B["ke"], B["st"], B["s"], B["cap"], B["tab"], B["kn"], B["ls"], B["ln"], B["out"], BIG_H])
     data = "{" + ",".join("%s:%s" % (k, fmt(v).replace(" ", "")) for k, v in d.items()) + "}"
     return ("/*SKATE<*/const SKP=" + data + ",\n"
             " skBig=(x,z)=>{const[x0,W,ke,st,s,cp,tb,kn,ls,ln,ot,H]=SKP.BG,u=x0-x,u2=ke+st,u3=u2+cp,u4=u3+tb,u5=u4+kn,u6=u5+ln,u7=u6+ot;if(u<=0||u>=u7)return 0;let h;\n"

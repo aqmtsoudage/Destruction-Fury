@@ -35,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gen_arenas import ArenaDef, dome_lines, DOME_DQ, smooth, lerp, vnoise, fbm, HR, _hash, forest_layout, ruts, DAWN_SUN  # noqa: E402
 import city_plan  # noqa: E402
 import mais_plan  # noqa: E402
+import skate_plan  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "arenas" / "ground"
@@ -549,6 +550,8 @@ class Ground:
             return self.paint_dome()
         if A.A8:
             return self.paint_mais()
+        if A.A3:
+            return self.paint_skate()
         s1, s2, s3 = self.base()
         gx = upscale(s1, GW, GH)
         bx = upscale(s2, GW, GH)
@@ -1150,6 +1153,237 @@ class Ground:
         tar = A.tar_fn((xx + .5) / 4 - OX, (yy + .5) / 4 - OZ)
         return gx, bx, r4, tar
 
+    def paint_skate(self):
+        """Skatepark, « Urban Fury Festival » : une place de béton coulé reconvertie en aire de derby. Dalles de 6 m
+        sciées, reprises de coulage, esplanade plus claire et polie cernée d'une ligne usée, couloirs lustrés par
+        les passages, gomme dans les virages, relevé et quarters à joints parallèles avec un bord d'acier clair,
+        rampe et funbox en résine sombre fléchée, pavés de trottoir hors de la barrière."""
+        A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
+        rng = self.rng
+        SP = skate_plan
+        y, x = np.mgrid[0:GH, 0:GW].astype(np.float64)
+        wx, wz = (x + .5) / GS - OX, (y + .5) / GS - OZ
+        sd = SP.sdf(wx, wz)
+        n1 = vnoise(wx * .9, wz * .9)
+        n2 = vnoise(wx * 3.1 + 5, wz * 3.1 + 2)
+        n3 = vnoise(wx * .22 + 40, wz * .22)
+        n4 = vnoise(wx * 9.0, wz * 9.0 + 7)
+        n5 = vnoise(wx * .07 + 11, wz * .07 + 3)
+        P = lambda px, pz: ((px + OX) * GS, (pz + OZ) * GS)
+
+        # -- béton coulé : dalles de 6 m, teinte par dalle, joints sciés, salissure le long des joints
+        sl = 6.0
+        ci, cj = np.floor((wx + 303) / sl), np.floor((wz + 300) / sl)
+        fx, fz = (wx + 303) / sl - ci, (wz + 300) / sl - cj
+        jd = np.minimum(np.minimum(fx, 1 - fx), np.minimum(fz, 1 - fz)) * sl
+        joint = np.clip(1 - jd / .03, 0, 1)
+        jst = np.clip(1 - jd / .55, 0, 1) ** 2
+        base = 104 + (_hash(ci, cj) - .5) * 9 + n1 * 9 + n2 * 9 + n3 * 14 + n4 * 5 + (n5 - .5) * 16
+        r, g, b = base - 1, base, base + 4
+        rough = np.full((GH, GW), 206.0) + (n2 - .5) * 20
+        bump = 128 + (n4 - .5) * 26 + (n2 - .5) * 12
+        # reprises : rectangles plus neufs ou plus vieux, cernés d'un joint sombre
+        for k in range(38):
+            cx, cz = self.rnd(-86, 86), self.rnd(-60, 60)
+            w, h = (self.rnd(1.5, 5.0), self.rnd(1.0, 3.0)) if rng.random() < .6 else (self.rnd(5, 16), self.rnd(.5, 1.0))
+            if rng.random() < .5:
+                w, h = h, w
+            dd = np.maximum(np.abs(wx - cx) - w, np.abs(wz - cz) - h)
+            m = np.clip(.5 - dd / .05, 0, 1)
+            e = np.clip(1 - np.abs(dd) / .06, 0, 1)
+            t = self.rnd(-16, 14)
+            r, g, b = r + m * t, g + m * t, b + m * (t + 1)
+            r, g, b = r * (1 - e * .4), g * (1 - e * .4), b * (1 - e * .4)
+            rough = rough + m * self.rnd(-24, 14)
+            bump = bump - e * 22
+        # -- esplanade : béton quartzé plus clair et plus lisse, légèrement chaud
+        ex, ez, ehx, ehz = SP.ESPL
+        er = 9.0
+        qx, qz = np.abs(wx - ex) - (ehx - er), np.abs(wz - ez) - (ehz - er)
+        esd = np.hypot(np.maximum(qx, 0), np.maximum(qz, 0)) + np.minimum(np.maximum(qx, qz), 0) - er
+        esp = np.clip(.5 - esd / .12, 0, 1)
+        r, g, b = r + esp * 15, g + esp * 13, b + esp * 8
+        rough = rough - esp * 34
+        # -- couloirs lustrés : la boucle, à mi-chemin entre l'esplanade et le relevé, et les diagonales de l'esplanade
+        lane = np.exp(-((sd + 17.0) / 4.2) ** 2) * (1 - esp) + .7 * np.exp(-(esd / 5.0) ** 2) * (esd > -6)
+        lane = lane * (.55 + .45 * smooth(.25, .7, n3))
+        r, g, b = r + lane * 9, g + lane * 9, b + lane * 10
+        rough = rough - lane * 46
+        rub = np.exp(-((sd + 15.0) / 2.4) ** 2) * (1 - esp) * smooth(.35, .7, vnoise(wx * .1 + 3, wz * .1 + 8))
+        r, g, b = r * (1 - rub * .12), g * (1 - rub * .12), b * (1 - rub * .11)
+        r, g, b = r * (1 - joint * .5) * (1 - jst * .1), g * (1 - joint * .5) * (1 - jst * .1), b * (1 - joint * .48) * (1 - jst * .09)
+        bump = bump - joint * 70
+        rough = rough + jst * 18
+
+        # -- relevé et quarters : joints parallèles à la barrière tous les 2 m, béton plus clair en haut, bord d'acier
+        eh = SP.edge(wx, wz)
+        ed = np.clip(eh / .08, 0, 1) * (sd < .2)
+        par = np.clip(1 - np.abs(np.mod(-sd + 1.0, 2.0) - 1.0) / .03, 0, 1) * ed
+        top = smooth(.3, 2.4, eh)
+        r, g, b = r + ed * (6 + top * 16), g + ed * (6 + top * 16), b + ed * (7 + top * 17)
+        r, g, b = r * (1 - par * .42), g * (1 - par * .42), b * (1 - par * .4)
+        bump = bump - par * 60
+        rough = rough - ed * top * 30
+        cop = np.clip(1 - np.abs(sd + .32) / .2, 0, 1) * smooth(1.2, 1.7, eh)        # arête d'acier en tête des quarters
+        r, g, b = lerp(r, 198 + n4 * 14, cop), lerp(g, 200 + n4 * 14, cop), lerp(b, 206 + n4 * 14, cop)
+        rough = lerp(rough, 78.0, cop)
+        bump = bump + cop * 40
+
+        # -- grande rampe : résine sombre entre la barrière et le garde-corps ; funbox de même
+        x1, x2, zr, rt = SP.rail()
+        B = SP.BIG
+        u = B["x0"] - wx
+        bh = SP.big_profile(u)
+        deck = np.clip((bh - .01) / .05, 0, 1) * (wz < zr - rt + .1) * (sd < .2) * (u > -1) * (u < B["len"] + 1)
+        fbh = SP.funbox(wx, wz)
+        fb = np.clip((fbh - SP.FUNB[2] + .06) / .05, 0, 1)
+        res = np.maximum(deck, fb)
+        rs = 62 + n2 * 9 + n3 * 8 + n4 * 5
+        r, g, b = lerp(r, rs, res), lerp(g, rs + 5, res), lerp(b, rs + 16, res)
+        rough = lerp(rough, 132.0 + (n2 - .5) * 30, res)
+        bump = lerp(bump, 128 + (n4 - .5) * 14, res)
+        seam = np.clip(1 - np.abs(np.mod(wx, 2.44) - 1.22 + 1.22 - .03) / .03, 0, 1) * res      # plaques de 2,44 m
+        r, g, b = r * (1 - seam * .4), g * (1 - seam * .4), b * (1 - seam * .4)
+        gx = np.stack([r, g, b], -1)
+        bx = bump
+        cream, amber, dark = (214, 206, 186), (226, 150, 52), (26, 25, 26)
+        wear = (.35 + .6 * smooth(.3, .7, vnoise(wx * 1.6 + 3, wz * 1.6))).astype(np.float32)
+        inside = (sd < -.3).astype(np.float32)
+        flat = inside * (1 - np.clip(res + ed, 0, 1)).astype(np.float32)
+
+        # -- peinture usée : cerne de l'esplanade (ouvert aux quatre accès), axe de la boucle, flèches de sens
+        X0, X1, Z0, Z1 = ex - ehx, ex + ehx, ez - ehz, ez + ehz
+        ring = []
+        for (ax, az, bx_, bz_) in ((X0 + er, Z0, -9, Z0), (9, Z0, X1 - er, Z0), (X0 + er, Z1, -9, Z1), (9, Z1, X1 - er, Z1),
+                                    (X0, Z0 + er, X0, ez - 5), (X0, ez + 5, X0, Z1 - er), (X1, Z0 + er, X1, ez - 5), (X1, ez + 5, X1, Z1 - er)):
+            ring.append(([P(ax, az), P(bx_, bz_)], False))
+        for sx_, sz_ in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            ccx, ccz = ex + sx_ * (ehx - er), ez + sz_ * (ehz - er)
+            a0 = np.arctan2(sz_, 0) if False else 0.0
+            pts = [P(ccx + sx_ * er * np.cos(t), ccz + sz_ * er * np.sin(t)) for t in np.linspace(0, np.pi / 2, 14)]
+            ring.append((pts, False))
+        stroke(gx, ring, .3 * GS, cream, .8, clip=flat * wear)
+        # Pointillés au milieu de la boucle, et chevrons ambre avant les virages.
+        mid = []
+        for (ax, az, bx_, bz_) in ((-50, 45, 50, 45), (-50, -45, 50, -45), (-75, -22, -75, 22), (75, -22, 75, 22)):
+            mid.append(([P(ax, az), P(bx_, bz_)], False))
+        stroke(gx, mid, .16 * GS, cream, .62, dash=(3 * GS, 6 * GS), clip=flat * wear)
+        chev = []
+        for cx, cz, ang in ((40, 45, 0.0), (-40, 45, 0.0), (40, -45, np.pi), (-40, -45, np.pi), (75, 14, -np.pi / 2), (75, -14, -np.pi / 2), (-75, 14, np.pi / 2), (-75, -14, np.pi / 2)):
+            ca, sa = np.cos(ang), np.sin(ang)
+            for k in range(3):
+                o = k * 1.6
+                tip = (cx + ca * (o + 1.4), cz + sa * (o + 1.4))
+                a_ = (cx + ca * o - sa * 2.2, cz + sa * o + ca * 2.2)
+                b_ = (cx + ca * o + sa * 2.2, cz + sa * o - ca * 2.2)
+                chev.append(([P(*a_), P(*tip), P(*b_)], False))
+        stroke(gx, chev, .42 * GS, amber, .7, clip=flat * wear)
+        # Grand cercle de l'événement au centre de l'esplanade : deux anneaux et le nom, à demi effacés.
+        for R, lw, col, al in ((13.0, .5, amber, .66), (11.2, .16, cream, .6)):
+            pts = [P(ex + R * np.cos(t), ez + R * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 96)]
+            stroke(gx, [(pts, True)], lw * GS, col, al, clip=flat * wear)
+        tc, tx0, ty0 = text_cov("DESTRUCTION FURY !", int(3.2 * GS), (ex + OX) * GS, (ez + OZ) * GS, GW, GH, max_w=21.5 * GS)
+        blend(gx, tc * wear[ty0:ty0 + tc.shape[0], tx0:tx0 + tc.shape[1]], tx0, ty0, cream, .72)
+        # Marques de départ : un trait devant chaque place.
+        st_ = []
+        for sx_, sz_, sa_ in SP.spawns(12):
+            ca, sa = np.sin(sa_), np.cos(sa_)
+            px_, pz_ = sx_ + ca * 3.2, sz_ + sa * 3.2
+            st_.append(([P(px_ - sa * 1.5, pz_ + ca * 1.5), P(px_ + sa * 1.5, pz_ - ca * 1.5)], False))
+        stroke(gx, st_, .22 * GS, cream, .7, clip=flat * wear)
+        # -- rampe : flèches crème sur l'élan, hachures ambre avant la lèvre, traits de rive, réception hachurée
+        dk = deck.astype(np.float32)
+        zc = (-SP.AZ + zr - rt) / 2
+        arrows = []
+        for xa in (B["x0"] - 5.0, B["x0"] - 12.0, B["x0"] - 19.0):
+            arrows.append(([P(xa + 2.6, zc - 3.0), P(xa, zc), P(xa + 2.6, zc + 3.0)], False))
+        stroke(gx, arrows, .55 * GS, cream, .78, clip=dk * (.5 + .5 * wear))
+        lip = B["x0"] - B["ke"] - B["st"] - B["cap"]
+        hat = [([P(lip + B["cap"] + .2 + k * .0, -SP.AZ + .6), P(lip + B["cap"] + .2, zr - rt - .2)], False),
+               ([P(lip + .15, -SP.AZ + .6), P(lip + .15, zr - rt - .2)], False),
+               ([P(lip - B["tab"], -SP.AZ + .6), P(lip - B["tab"], zr - rt - .2)], False)]
+        stroke(gx, hat[:1], .5 * GS, amber, .85, clip=dk)
+        stroke(gx, hat[1:], .32 * GS, cream, .8, clip=dk)
+        rive = [([P(B["x0"], -SP.AZ + 1.0), P(B["x0"] - B["len"], -SP.AZ + 1.0)], False), ([P(B["x0"], zr - rt - .55), P(B["x0"] - B["len"], zr - rt - .55)], False)]
+        stroke(gx, rive, .2 * GS, amber, .7, clip=dk * (.5 + .5 * wear))
+        land = []
+        xl = lip - B["tab"] - B["kn"]
+        for k in range(7):
+            xa = xl - 2.0 - k * 3.2
+            land.append(([P(xa, zc - 4.2), P(xa - 1.6, zc + 4.2)], False))
+        stroke(gx, land, .3 * GS, cream, .42, clip=dk * wear)
+        # Funbox : arêtes du plateau.
+        hx_, hz_, fH, frp = SP.FUNB
+        for fx_, fz_ in SP.FUN:
+            box = [P(fx_ - hx_, fz_ - hz_), P(fx_ + hx_, fz_ - hz_), P(fx_ + hx_, fz_ + hz_), P(fx_ - hx_, fz_ + hz_)]
+            stroke(gx, [(box, True)], .24 * GS, amber, .78)
+            pts = [P(fx_ + (hx_ + frp) * np.cos(t), fz_ + (hz_ + frp) * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 80)]
+            stroke(gx, [(pts, True)], .14 * GS, cream, .4, dash=(1.2 * GS, 1.2 * GS), clip=wear)
+
+        # -- gomme : arcs dans les quatre virages, freinages vers la barrière, cercles sur l'esplanade, sortie de rampe
+        marks = []
+        def trail(x0, z0, ang, ln, cur, tw=.8):
+            for off in (-tw, tw):
+                pts = []
+                px_, pz_, aa = x0 - np.sin(ang) * off, z0 + np.cos(ang) * off, ang
+                for i in range(int(ln / .5)):
+                    pts.append(P(px_, pz_))
+                    px_ += np.cos(aa) * .5
+                    pz_ += np.sin(aa) * .5
+                    aa += cur * .5
+                marks.append((pts, False))
+        for k in range(64):
+            t = rng.random()
+            if k < 22:        # virages : arcs de rayon 20 à 34 m autour du centre de chaque angle
+                sx_, sz_ = (1 if rng.random() < .5 else -1), (1 if rng.random() < .5 else -1)
+                R = self.rnd(19, 33)
+                a0 = self.rnd(0, 1.2)
+                ccx, ccz = sx_ * (SP.AX - SP.AR), sz_ * (SP.AZ - SP.AR)
+                trail(ccx + sx_ * R * np.cos(a0), ccz + sz_ * R * np.sin(a0), np.arctan2(sz_ * np.cos(a0), -sx_ * np.sin(a0)), self.rnd(8, 22), sx_ * sz_ / R)
+            elif k < 40:      # esplanade : dérapages et cercles
+                trail(self.rnd(X0 + 6, X1 - 6), self.rnd(Z0 + 4, Z1 - 4), self.rnd(0, 6.28), self.rnd(8, 26), self.rnd(.07, .24) * (1 if rng.random() < .5 else -1))
+            elif k < 54:      # lignes droites de la boucle
+                zz = (45 if rng.random() < .5 else -45) + self.rnd(-5, 5)
+                trail(self.rnd(-60, 60), zz, self.rnd(-.12, .12) + (0 if rng.random() < .5 else np.pi), self.rnd(6, 18), self.rnd(-.03, .03))
+            else:             # réception de la rampe et sortie
+                trail(self.rnd(-30, -6), zc + self.rnd(-3.5, 3.5), np.pi + self.rnd(-.06, .06), self.rnd(8, 20), self.rnd(-.01, .01))
+        stroke(gx, marks, .26 * GS, dark, .36, clip=inside * (.35 + .65 * wear))
+        gx = np.asarray(gx, np.float64)
+        rubm = np.zeros((GH, GW), np.float32)
+        stroke(rubm, marks, .26 * GS, 1.0, .5, clip=inside)
+        rough = rough + rubm * 40
+        # Taches d'huile et de liquide, plus nombreuses sur l'esplanade.
+        for _ in range(70):
+            cx, cz, rad = self.rnd(-84, 84), self.rnd(-58, 58), self.rnd(.3, 1.2)
+            m = np.clip(1 - np.hypot(wx - cx, (wz - cz) * self.rnd(.6, 1.5)) / rad, 0, 1) ** 1.5 * inside
+            gx *= (1 - m * .4)[..., None]
+            rough = rough - m * 70
+        # -- hors de la barrière : pavés de trottoir de 1,2 m, plus clairs, joints marqués
+        out = np.clip((sd - .25) / .1, 0, 1)
+        ts = 1.2
+        tci, tcj = np.floor((wx + 300) / ts), np.floor((wz + 300) / ts)
+        tfx, tfz = (wx + 300) / ts - tci, (wz + 300) / ts - tcj
+        tj = np.clip(1 - np.minimum(np.minimum(tfx, 1 - tfx), np.minimum(tfz, 1 - tfz)) * ts / .03, 0, 1)
+        tt = 104 + (_hash(tci, tcj) - .5) * 14 + n2 * 10 + n3 * 12
+        pv = np.stack([tt, tt, tt + 3], -1) * (1 - tj * .4)[..., None]
+        gx = gx * (1 - out[..., None]) + pv * out[..., None]
+        rough = lerp(rough, 220.0, out)
+        bx = lerp(np.asarray(bx, np.float64), 140 - tj * 60 + (n4 - .5) * 16, out)
+        # Pied de la barrière et du garde-corps sali.
+        rsd = SP.rail_sd(wx, wz)
+        ao = 1 - .26 * smooth(1.4, 0.0, -sd) * inside - .22 * smooth(1.2, 0.0, rsd)
+        gx *= ao[..., None]
+        # Jeu web : la même peinture assombrie (son sol rend l'image plus claire que Godot sous les projecteurs).
+        self.skate_web = 255.0 * (np.clip(gx, 0, 255) / 255.0) ** 1.35
+        # Godot : image un peu éclaircie (son sol rend la même image plus sombre que le Web), moins que celle de
+        # City : le béton reste un gris moyen sous les projecteurs.
+        gx = 255.0 * (np.clip(gx, 0, 255) / 255.0) ** .94
+        r4 = np.asarray(Image.fromarray(u8(rough)).resize((self.CW * 4, self.CH * 4), Image.BOX), np.float64)
+        sh_, sw_ = r4.shape
+        yy, xx = np.mgrid[0:sh_, 0:sw_].astype(np.float64)
+        tar = A.tar_fn((xx + .5) / 4 - OX, (yy + .5) / 4 - OZ)
+        return gx, bx, r4, tar
+
     def parking(self, gx, bx, rough):
         A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
         rng = np.random.default_rng(6006)
@@ -1455,6 +1689,14 @@ def main():
             Image.fromarray(u(bump), "L").save(web / "city_sol_b.webp", quality=78, method=6)
             Image.fromarray(u(rough), "L").save(web / "city_sol_r.webp", quality=80, method=6)
             print("   docs/maps/city_sol_{c,b,r}.webp")
+        if g.A.A3:
+            # Skatepark : le jeu web charge la même peinture (docs/maps, avec perte).
+            web = ROOT / "docs" / "maps"
+            u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
+            Image.fromarray(u(g.skate_web), "RGB").save(web / "skatepark_sol_c.webp", quality=84, method=6)
+            Image.fromarray(u(bump), "L").save(web / "skatepark_sol_b.webp", quality=78, method=6)
+            Image.fromarray(u(rough), "L").save(web / "skatepark_sol_r.webp", quality=80, method=6)
+            print("   docs/maps/skatepark_sol_{c,b,r}.webp")
         if g.A.A4:
             # Dôme : même peinture dans le jeu web (rugosité en R et G, meuble en B), et carte de profondeur
             # des lignes de course du départ pour le contrôle (tools/regression/dome_lines.py).

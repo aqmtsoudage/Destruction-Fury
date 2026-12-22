@@ -42,6 +42,7 @@ uniform sampler2D det_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D asp_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float wet = 0.0;
 uniform float shade_k = 0.0;                  // ombre portée précalculée (forêt de la Clairière, rangs du Champ de maïs)
+uniform float grain = 1.0;                    // force du grain de l'enrobé (Skatepark : béton lissé, grain atténué)
 uniform float relief = 1.0;                   // force du petit relief et du reflet (Champ de maïs : terre poudreuse, soleil rasant)
 uniform vec3 shade_tint = vec3(0.36, 0.42, 0.55);
 uniform float rain = 0.0;
@@ -246,10 +247,10 @@ void fragment() {
 		}
 		al_s /= max(ws, 0.001);
 		nr_s /= max(ws, 0.001);
-		g_pn = (nr_s.rg * 2.0 - 1.0) * fdd;
+		g_pn = (nr_s.rg * 2.0 - 1.0) * fdd * mix(1.0, grain, v_tar);
 		g_pr = nr_s.b;
 		g_pf = fdd;
-		c *= mix(vec3(1.0), clamp(al_s, 0.0, 3.0), fdd * 0.92);
+		c *= mix(vec3(1.0), clamp(al_s, 0.0, 3.0), fdd * 0.92 * mix(1.0, grain, v_tar));
 		if (hq) {
 			c *= mix(vec3(1.0), vec3(1.12, 1.05, 0.7), smoothstep(0.55, 0.8, vn2(p * 0.045 + 11.0)) * 0.4 * gr);
 			c *= mix(1.0, 0.82, smoothstep(0.5, 0.75, vn2(p * 0.31 + 4.0)) * 0.45 * gr);
@@ -267,7 +268,7 @@ void fragment() {
 		float as = texture(asp_tex, fy(p / 1.7), db).r * 0.6 + texture(asp_tex, fy(q / 4.3), db).r * 0.4;
 		g_h = dt.r * gr + dt.b * md * 0.7 + as * v_tar * 0.5;
 		float d = vn2(p * 1.7) * 0.5 + vn2(p * 4.3) * 0.3 + vn2(p * 11.0) * 0.2;
-		c *= mix(0.86 + 0.28 * d, 0.62 + 0.76 * as, v_tar);
+		c *= mix(0.86 + 0.28 * d, mix(1.0, 0.62 + 0.76 * as, grain), v_tar);
 		c *= mix(1.0, 0.42 + 1.3 * dt.r, gr);
 		c = mix(c, c * vec3(1.4, 1.18, 0.5), dt.g * gr * 0.55);
 		c *= mix(1.0, 0.68 + 0.64 * dt.b, md);
@@ -277,7 +278,7 @@ void fragment() {
 		float am = texture(asp_tex, fy(r2 / 0.55 + 0.71), db).r;
 		vec3 gc = c * mix(1.0, 0.6 + 0.8 * mi.r, fd * 0.7);
 		vec3 mc = c * mix(1.0, 0.65 + 0.7 * mi.b, fd * 0.7);
-		vec3 ac = c * mix(1.0, 0.75 + 0.5 * am, fd * 0.8);
+		vec3 ac = c * mix(1.0, 0.75 + 0.5 * am, fd * 0.8 * grain);
 		if (hq) {
 			float pt = vn2(p * 0.045 + 11.0), pt2 = vn2(p * 0.31 + 4.0);
 			gc *= mix(vec3(1.0), vec3(1.16, 1.07, 0.66), smoothstep(0.55, 0.8, pt) * 0.5);

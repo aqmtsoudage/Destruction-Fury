@@ -34,6 +34,11 @@ const CAMS := {
 	"porte": [Vector3(-52.0, 6.0, 4.0), Vector3(-104.0, 9.0, 0.0)],
 	"matiere": [Vector3(12.0, 2.4, -30.0), Vector3(-2.0, 1.4, -52.0)],
 	"haut": [Vector3(10.0, 6.0, -59.0), Vector3(-70.0, 4.0, -24.0)],
+	"hall": [Vector3(46.0, 5.0, 14.0), Vector3(110.0, 9.0, -4.0)],
+	"tribune": [Vector3(6.0, 6.5, 52.0), Vector3(34.0, 5.0, 80.0)],
+	"regie": [Vector3(60.0, 9.0, 40.0), Vector3(96.0, 6.0, 72.0)],
+	"secours": [Vector3(-70.0, 5.0, 12.0), Vector3(-112.0, 2.5, -8.0)],
+	"nord": [Vector3(-10.0, 5.0, -30.0), Vector3(-40.0, 8.0, -76.0)],
 }
 ## Rivaux posés sur l'esplanade pour les poses (x, z, cap).
 const RIVALS := [[7.0, 10.0, 2.6], [-13.0, 16.0, 1.2], [21.0, 20.0, -2.2], [-30.0, 4.0, 1.8], [34.0, 0.0, -1.2], [-6.0, 28.0, 3.0], [48.0, 12.0, -1.6]]
@@ -92,7 +97,8 @@ func run() -> void:
 	main.skip_menu = true
 	main.player_car = car_id
 	main.game_mode = "classic"
-	main.arena_kind = 2       # Arena.SKATEPARK
+	# ARENE=<n> : une autre arène, pour vérifier que le code partagé ne l'a pas changée (vues ensemble et depart).
+	main.arena_kind = int(OS.get_environment("ARENE")) if OS.get_environment("ARENE") != "" else 2       # Arena.SKATEPARK
 	main.opponents = 7
 	var t_load := Time.get_ticks_msec()
 	change_scene_to_file("res://scenes/main.tscn")

@@ -429,6 +429,8 @@ func _build_ground() -> void:
 	mat.set_shader_parameter("ripples", load("res://assets/textures/ripples.png"))
 	if kind == MAIS:
 		mat.set_shader_parameter("relief", 0.5)
+	if kind == SKATEPARK:
+		mat.set_shader_parameter("grain", 0.35)      # béton coulé et lissé, pas un enrobé
 	ground_mat = mat
 	mesh.surface_set_material(0, mat)
 
@@ -539,7 +541,9 @@ func _build_wall() -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Mur"
 	mi.mesh = mesh
-	mi.visible = kind != CITY       # City : les façades bordent la chaussée (CityDecor), le mur n'est qu'une collision
+	# City : les façades bordent la chaussée (CityDecor), le mur n'est qu'une collision ; Skatepark : la barrière
+	# bâchée qui suit le sol est dans SkateDecor.
+	mi.visible = kind != CITY and kind != SKATEPARK
 	add_child(mi)
 	var body := StaticBody3D.new()
 	body.name = "MurCollision"

@@ -12,7 +12,7 @@ const QP = [{mat:0,res:60,sh:1,rf:0,gr:0,cr:40,dc:40,pt:50,li:0,tx:0,lod:3},{mat
   {mat:2,res:100,sh:5,rf:1,gr:70,cr:100,dc:100,pt:100,li:2,tx:2,lod:2},{mat:3,res:100,sh:5,rf:2,gr:100,cr:100,dc:100,pt:100,li:2,tx:3,lod:1}];
 const PI = Math.PI;
 const POSES = {depart:[0,24,PI,0],esplanade:[-34,14,PI/2,14],boucle:[-34,45,PI/2,18],virage:[66,40,2.2,14],canal:[44,-45,-PI/2,16],arche:[-30,10,-PI/2,14],fresque:[14,-8,PI,10],facade:[36,8,PI/2,14],rampe:[20,-59,-PI/2,12]};
-const CAMS = {ensemble:[80,46,104,-4,0,-6],dessus:[0,150,-.1,0,0,0],village:[4,5,30,30,4,76],porte:[-52,6,4,-104,9,0],matiere:[12,2.4,-30,-2,1.4,-52],haut:[10,6,-59,-70,4,-24]};
+const CAMS = {ensemble:[80,46,104,-4,0,-6],dessus:[0,150,-.1,0,0,0],village:[4,5,30,30,4,76],porte:[-52,6,4,-104,9,0],matiere:[12,2.4,-30,-2,1.4,-52],haut:[10,6,-59,-70,4,-24],hall:[46,5,14,110,9,-4],tribune:[6,6.5,52,34,5,80],regie:[60,9,40,96,6,72],secours:[-70,5,12,-112,2.5,-8],nord:[-10,5,-30,-40,8,-76]};
 const RIVALS = [[7,10,2.6],[-13,16,1.2],[21,20,-2.2],[-30,4,1.8],[34,0,-1.2],[-6,28,3],[48,12,-1.6]];
 const RELEVE = [[0,61],[30,61],[54,61],[70.5,56.6],[82.6,44.5],[87,28],[87,0],[87,-28],[82.6,-44.5],[70.5,-56.6],[52,-58],[38,-47],[0,-45],[-38,-47],[-54,-61],[-70.5,-56.6],[-82.6,-44.5],[-87,-28],[-87,0],[-87,28],[-82.6,44.5],[-70.5,56.6],[-54,61],[0,61]];
 const PARCOURS = [[0,45],[40,45],[66,40],[76,20],[76,-20],[66,-40],[40,-45],[0,-45],[-40,-45],[-66,-40],[-76,-20],[-76,20],[-66,40],[-40,45],[0,45],[0,30],[-40,12],[-60,-25],[-40,0],[0,12],[44,2],[60,-25],[50,22],[0,26]];
@@ -44,7 +44,7 @@ const srv = http.createServer((rq, rs) => {
     let s = 4242; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     let vt = 0, last = performance.now(); window.__frames = 0; window.__ft = [];
     window.requestAnimationFrame = cb => setTimeout(() => { const n = performance.now(); window.__ft.push(n - last); last = n; window.__frames++; vt += 1000 / 60; if (window.__park) window.__park(); if (window.__hook) window.__hook(); cb(vt); }, 0);
-  }, [QP[q], carId, process.env.NUIT === '1', process.env.TEMPS || 'clear', 2]);
+  }, [QP[q], carId, process.env.NUIT === '1', process.env.TEMPS || 'clear', +(process.env.ARENE || 2)]);   // ARENE=<n> : une autre arène, pour vérifier le code partagé
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push('PAGEERROR ' + e.message));
   p.on('console', m => { if (m.type() === 'error' && !/fonts|ERR_FAILED/.test(m.text())) errs.push(m.text().slice(0, 300)); });

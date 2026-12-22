@@ -27,8 +27,9 @@ const PROPS := [["barrel", 26.8, -52, 0], ["barrel", 27.9, -52.65, 0], ["barrel"
 const SPAWN := [0, 12.5, 44, 15]
 ## Véhicule du garage.
 const SHOW := Vector2(0, 14)
-## Direction de la dernière lueur du soir (vers le soleil couché).
-const SUN := Vector3(-80, 9, -30)
+## Vers la lumière qui éclaire l'aire (mâts de projecteurs), et vers la dernière lueur du couchant (x, z).
+const SUN := Vector3(34, 70, 52)
+const GLOW := Vector2(-88, -12)
 
 
 ## Place et cap de départ du véhicule i parmi n : Vector3(x, z, cap).
