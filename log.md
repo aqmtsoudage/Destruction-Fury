@@ -1938,3 +1938,27 @@ Claude Code · `claude/vibrant-carson-9gq03c` · base `b2a0bd0` (branche, avec `
   - iPhone, Safari et GPU réels non testés ; fluidité réelle non mesurée ; coût d'une image non mesuré sous Godot.
   - Godot : la découpe des vitres prend 64 à 278 ms, une fois par modèle, à la première vue cockpit (48 à 83 ms avant).
   - `cy` : bord du toit un peu dentelé au-dessus de la vitre du conducteur, déjà présent.
+
+## 22 décembre 2026 — Bouseux (pk) · Courbes du plan reprises, panneaux arrachés à bords francs, dégâts vérifiés dans Godot en Low
+
+Claude Code · `claude/sharp-shannon-1f2uzd` · base `bd91496` (fusion de main `cf32d9b`) · web et Godot, `pk` seul · suite de « Bouseux (pk) · Caisse en surface continue… » (écarts restants et « Regarder `pk` sur une machine avec Godot »)
+
+- **Demande du propriétaire.** Reprendre ce qui n'était pas atteint, contrôler au moins les dégâts en Low dans Godot, puis PR et fusion.
+- **Avant.** Sur 80 courbes du plan (39 mesurées à la passe précédente) : médiane 7,6 mm, moyenne 13,1 mm, 48 sous 10 mm (60 %). Dans Godot en Low, capot, portes et ailes arrachés avaient un bord en dents de scie, et la porte découpée s'arrêtait 10 cm avant son joint arrière.
+- **`tools/blender/blend_cars.py`.**
+  - `PkCab`, `PkBed`, `PkBar`, `PK_C` : galbe du pare-brise, pavillon, contours des vitres, élargisseurs, flancs rentrés vers le hayon, fente et bas du pare-chocs, nervures et caissons du plancher de benne.
+  - `hullfix_pk`, `pk_x` : optiques avant et arrière, clignotants, plaques, baguettes, poignées, joints de capot, de portes et de hayon posés sur le plan ; rétroviseurs reculés de 52 mm et élargis (vues de côté et de face) ; fond noir de cabine/benne jusqu'aux flancs.
+  - `pk_cut` (nouvelle fonction) : arêtes tracées dans la tôle là où le jeu découpe capot, portes et ailes (`_cut_panels` et son équivalent web) ; la pièce arrachée a un bord droit au lieu d'un triangle sur deux.
+  - Fiche `pk` : `seamsm` reçoit le joint arrière de porte, `hoodhw` suit le joint du capot. Aucun équilibrage touché.
+- **Paquets et fiche.** `docs/veh/{std,xq}/pk.dfv.gz` (718 104 et 1 785 507 octets), `assets/vehicles/pk.glb`, `assets/vehicles/xq/pk.glb`, entrée `pk` seule de `vehicles_meta.gd`. Triangles : 77 709 → 81 316 en Standard, 217 570 → 221 854 en xHigh, 51 groupes. Fiche du menu refaite (`docs/fiches/pk*.webp`, `assets/ui/fiches/pk*.res`).
+- **Mesures (800 px/m).** Silhouettes : profil 0,9853, face 0,9896, dos 0,9862, dessus 0,9858 (avant : 0,9872, 0,9894, 0,9864, 0,9877 ; les rétroviseurs reculés coûtent sur le dessus). Courbes : médiane 2,5 mm, moyenne 5,6 mm, 35 sous 2 mm, 49 sous 4, 71 sous 10 (89 %). L'axe du plan, de travers de face (8 mm au plus) et de dessus (16 mm au nez), est redressé d'après ses propres lignes symétriques, avant comme après.
+- **Tests réellement effectués.**
+  - Godot 4.7 stable officiel, Linux, rendu Compatibility logiciel (llvmpipe), Low, `damage_test` sur `pk` : avant, arriere, cote, coin, tonneau, gros, arrach, vide. Captures regardées, aucun `SCRIPT ERROR` ; second import complet sans `SCRIPT ERROR`. `rm` et `ht` passés sur `arrach` pour comparaison (même bord crénelé, non touché).
+  - Web : captures `pk` en Low, Standard, High et xHigh, carrosserie et vitres nettes ; `web_test.js` en Standard : avant, arriere, cote, arrach, sans erreur de page.
+  - `test_dfv_packages.py` et `test_web_vehicle_packages.js` : 33 modèles valides dans les deux qualités. `CHECKW` : WHEELCLASH 0 en std et xq. `node --check` du script de `docs/index.html` après la fusion.
+- **Écarts restants (plus de 10 mm), vues du plan contradictoires entre elles.**
+  - Dessus : pare-brise 43 et 34 mm, rétroviseurs 29 et 22 mm, lignes de toit 23 et 18 mm. Cette vue place l'habitacle 40 à 48 mm plus en avant que le profil ; profil, face et dos sont gardés.
+  - Profil : pli bas du pare-chocs 21 mm et contour 12 mm (la face le place plus haut). Dos : rétroviseur 15 mm (26 mm plus bas que de face).
+  - Exclues : calandre et retrait du pare-chocs du plan (version 1992), plis de tôle sans bord, crochets.
+- **Limites.** GPU réel, rendu Mobile de Godot, qualités Standard à xHigh de Godot, iPhone et Safari non testés ; fluidité non mesurée.
+- **Prochaine action.** Aucune en attente sur `pk`.
