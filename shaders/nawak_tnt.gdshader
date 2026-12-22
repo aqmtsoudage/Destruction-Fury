@@ -3,6 +3,7 @@
 // UV de 0 à 1 sur chaque face, haut de la face à v = 0.
 shader_type spatial;
 render_mode cull_back;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 instance uniform float flash = 0.0;
 
@@ -44,7 +45,7 @@ void fragment() {
 		float l = letters(p);
 		col = mix(col, vec3(1.0, 0.953, 0.816), 1.0 - smoothstep(-0.6, 0.6, l));   // #fff3d0
 	}
-	ALBEDO = lin(col);
+	ALBEDO = df_out(lin(col));
 	ROUGHNESS = 0.8;
-	EMISSION = vec3(1.0, 0.0232, 0.0) * flash;                  // émissif #ff2a00
+	EMISSION = df_out(vec3(1.0, 0.0232, 0.0) * flash);                  // émissif #ff2a00
 }

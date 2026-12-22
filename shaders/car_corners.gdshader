@@ -2,6 +2,7 @@
 // UV2.x = matrice du sommet (deux par roue : jambe, moyeu), UV2.y = présence : 1 roue partie, -1 roue en place, 0 toujours.
 // cm = trois lignes par matrice ; 100 m ajoutés au décalage en z du moyeu : roue partie.
 shader_type spatial;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 uniform vec4 cm[36];
 
@@ -20,7 +21,7 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = COLOR.rgb;
+	ALBEDO = df_out(COLOR.rgb);
 	METALLIC = 0.3;
 	ROUGHNESS = 0.5;
 }

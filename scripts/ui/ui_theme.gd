@@ -302,7 +302,7 @@ static func back(text: String, cb: Callable) -> Button:
 
 
 ## Pastille de couleur (choix de peinture, de casque) : rond de 36 px, contour orange si choisie.
-static func swatch(col: Color, on: bool, locked: bool, cb: Callable) -> Button:
+static func swatch(col: Color, on: bool, locked: bool, cb: Callable, fin := -1, t2 := Color.BLACK) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(36, 36)
 	b.focus_mode = Control.FOCUS_NONE
@@ -320,6 +320,8 @@ static func swatch(col: Color, on: bool, locked: bool, cb: Callable) -> Button:
 	deco.draw.connect(func() -> void:
 		var c := deco.size * 0.5
 		var r := deco.size.x * 0.5
+		if fin >= 0:
+			finish_dot(deco, c, r - 2.0, col, fin, t2)
 		var arc := PackedVector2Array()
 		for i in 17:
 			var a := PI * (0.15 + 0.7 * i / 16.0)
@@ -334,6 +336,48 @@ static func swatch(col: Color, on: bool, locked: bool, cb: Callable) -> Button:
 	b.add_child(deco)
 	b.pressed.connect(cb)
 	return b
+
+
+## Reflet d'une finition de peinture (Shop.FINISHES) sur une pastille ronde de centre c et de rayon r :
+## dégradé, second ton (nacre, caméléon), fond profond (candy), reflet net, doux ou absent (mate),
+## paillettes (métallisée). Comme finBg du jeu web.
+static func finish_dot(ci: CanvasItem, c: Vector2, r: float, col: Color, fin: int, t2: Color) -> void:
+	var n := 28
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var d := Vector2(-0.6, -0.8)
+	var k: Array = [[0.14, 0.2], [0.32, 0.4], [0.12, 0.25], [0.22, 0.2], [0.08, 0.14], [0.0, 0.06], [0.1, 0.2], [0.05, 0.12]][clampi(fin, 0, 7)]
+	for i in n:
+		var a := TAU * i / n
+		var v := Vector2(cos(a), sin(a))
+		var t := v.dot(d) * 0.5 + 0.5          # 1 : en haut à gauche, 0 : en bas à droite
+		var cc := col.lightened(float(k[0]) * t).darkened(float(k[1]) * (1.0 - t))
+		if fin == 2:
+			cc = cc.lerp(t2, 0.55 * (1.0 - t))
+		elif fin == 6:
+			cc = col.lerp(t2, clampf(1.15 - t * 1.3, 0.0, 1.0)).lightened(0.15 * t)
+		pts.append(c + v * r)
+		cols.append(cc)
+	ci.draw_polygon(pts, cols)
+	if fin == 3:
+		# Candy : fond profond sur le pourtour, couleur vive au centre.
+		for i in 6:
+			var f := i / 6.0
+			ci.draw_circle(c + Vector2(-0.08, -0.08) * r * f, r * (1.0 - f * 0.75), col.lerp(t2, 0.75 * (1.0 - f)).lightened(0.25 * f * f))
+	match fin:
+		0, 2, 3, 6:
+			ci.draw_circle(c + Vector2(-0.34, -0.42) * r, r * 0.34, Color(1, 1, 1, 0.12))
+			ci.draw_circle(c + Vector2(-0.34, -0.42) * r, r * 0.16, Color(1, 1, 1, 0.72))
+		1:
+			ci.draw_circle(c + Vector2(-0.3, -0.38) * r, r * 0.4, Color(1, 1, 1, 0.16))
+			ci.draw_circle(c + Vector2(-0.3, -0.38) * r, r * 0.17, Color(1, 1, 1, 0.6))
+			for i in 11:
+				var a := float(i) * 2.399
+				var q := c + Vector2(cos(a), sin(a)) * r * (0.2 + 0.68 * fmod(float(i) * 0.618, 1.0))
+				ci.draw_circle(q, maxf(0.8, r * 0.045), Color(1, 1, 1, 0.55 + 0.4 * fmod(float(i) * 0.37, 1.0)))
+		4:
+			ci.draw_circle(c + Vector2(-0.25, -0.3) * r, r * 0.55, Color(1, 1, 1, 0.1))
+			ci.draw_circle(c + Vector2(-0.25, -0.3) * r, r * 0.32, Color(1, 1, 1, 0.1))
 
 
 ## Police des petits textes dessinés à la main (cadenas compris, grâce aux pictogrammes de secours).
@@ -365,11 +409,31 @@ static func flow(gap := 6) -> HFlowContainer:
 	return f
 
 
-## Plaque de course Destruction Fury, commune à l’accueil et au chargement.
-static func brand_plate(width: float) -> TextureRect:
+static var _logo_tex: Texture2D
+
+
+## Logo Destruction Fury (tools/blender/logo.py), avec ses mipmaps : net à toutes les tailles du menu.
+static func logo_texture() -> Texture2D:
+	if _logo_tex == null:
+		var img := (preload("res://assets/branding/logo.webp") as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.generate_mipmaps()
+		_logo_tex = ImageTexture.create_from_image(img)
+	return _logo_tex
+
+
+## Hauteur du logo pour une largeur donnée.
+static func logo_height(width: float) -> float:
+	return width * 498.0 / 1000.0
+
+
+## Logo, commun à l’accueil, au chargement et aux fiches.
+static func brand_logo(width: float) -> TextureRect:
 	var logo := TextureRect.new()
-	logo.texture = preload("res://assets/branding/plate.webp")
-	logo.custom_minimum_size = Vector2(width, width * 258.0 / 800.0)
+	logo.texture = logo_texture()
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	logo.custom_minimum_size = Vector2(width, logo_height(width))
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

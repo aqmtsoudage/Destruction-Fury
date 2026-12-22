@@ -2,6 +2,7 @@
 // (INSTANCE_CUSTOM.y = 1) le bord libre que le vent soulève un peu. COLOR = teinte de l'instance.
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 uniform float t = 0.0;
 
@@ -19,10 +20,10 @@ void fragment() {
 	float s = step(0.5, fract(UV.x * 5.0));
 	vec3 c = mix(COLOR.rgb, mix(COLOR.rgb, vec3(0.62, 0.58, 0.5), 0.75), s);
 	c *= mix(0.78, 1.0, v_free);
-	ALBEDO = c;
+	ALBEDO = df_out(c);
 	ROUGHNESS = 0.95;
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
-		ALBEDO = c * 0.8;
+		ALBEDO = df_out(c * 0.8);
 	}
 }

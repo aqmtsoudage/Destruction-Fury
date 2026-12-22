@@ -39,7 +39,7 @@ const MAP_INFO := {
 	8: ["Cuvette de terre rouge sous l'orage, percées dans le maïs, une mare et une grange.", "Terre et boue", "Immense"],
 }
 const TIP := "Bottes de paille et plots de chantier se percutent. Gauche : glisse le pouce pour braquer. " \
-	+ "Droite : gaz, frein (maintenu à l'arrêt = marche arrière), frein à main. Un contact obligatoire toutes les 60 s. " \
+	+ "Droite : gaz, frein (maintenu à l'arrêt = marche arrière), frein à main ; à côté des pédales, glisse un doigt pour tourner la caméra. Un contact obligatoire toutes les 60 s. " \
 	+ "Les zones goudronnées accrochent mieux, les bosses font décoller. Propulsion : l'arrière décroche et les chocs " \
 	+ "arrière coupent la puissance. Traction : sous-vire et craint les chocs avant. 4x4 : meilleure motricité, pertes " \
 	+ "réparties. Clavier : flèches ou ZQSD, Espace frein à main, C vue (dont l'intérieur), Échap pause, Entrée pour " \
@@ -627,22 +627,27 @@ func _set_pref(k: String, v: Variant, rebuild := false) -> void:
 
 func _home() -> void:
 	var col := _vbox(14 if not _short else 10)
-	var cw := minf(560.0, _cw * 0.56) if _land else _cw - 12.0
+	var cw := (minf(_cw, 480.0) if _short and _cw * 0.56 < 480.0 else minf(560.0, _cw * 0.56)) if _land else _cw - 12.0
 	col.custom_minimum_size.x = cw
 	col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var pilot := _pilot_card()
 	var pilot_inline := not _land or _short or _w < 900.0
-	if not KeyArt.shows_plate(Vector2(_w, _h)):      # en portrait, la plaque est celle du visuel
+	var side: VBoxContainer = null                    # téléphone en paysage : pilote et accroche à côté du logo
+	if not KeyArt.shows_logo(Vector2(_w, _h)):       # en portrait, le logo est dessiné par le visuel
 		var top := _hbox(14)
-		top.add_child(UiTheme.brand_plate(minf(cw, 230.0 if _short else 560.0)))
-		if _short:                                    # téléphone en paysage : le pilote à côté de la plaque
-			pilot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			top.add_child(pilot)
+		top.add_child(UiTheme.brand_logo(214.0 if _short else minf(minf(cw, 460.0), _h * 0.58)))
+		if _short:
+			side = _vbox(6)
+			side.alignment = BoxContainer.ALIGNMENT_CENTER
+			side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			pilot.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			side.add_child(pilot)
+			top.add_child(side)
 		col.add_child(top)
 	var sub := _wrap(UiTheme.label("Destruction derby · le dernier véhicule encore capable de rouler gagne", 18 if _short else 20, UiTheme.INK))
 	sub.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
 	sub.add_theme_constant_override("shadow_offset_y", 2)
-	col.add_child(sub)
+	(side if side else col).add_child(sub)
 	if pilot_inline and pilot.get_parent() == null:
 		pilot.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		col.add_child(pilot)
@@ -692,8 +697,8 @@ func _home() -> void:
 		q.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		col.add_child(q)
 	var outer := _vbox(0)
-	if KeyArt.shows_plate(Vector2(_w, _h)):
-		_vgap(outer, _w * KeyArt.PLATE_BOTTOM - _pad + 14.0)
+	if KeyArt.shows_logo(Vector2(_w, _h)):
+		_vgap(outer, _w * KeyArt.LOGO_BOTTOM - _pad + 14.0)
 	outer.add_child(_spacer(true))
 	outer.add_child(col)
 	if _land:
@@ -1119,7 +1124,7 @@ func _open_sheet(id: String) -> void:
 		tv.add_child(_fill(UiTheme.label(t["desc"], 18, UiTheme.SOFT)))
 	hh.add_child(tv)
 	if _w >= 900.0 and not _short:
-		var logo := UiTheme.brand_plate(200.0)
+		var logo := UiTheme.brand_logo(124.0)
 		logo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hh.add_child(logo)
 	var all: Array = []
@@ -1602,10 +1607,10 @@ func _g_paint(body: VBoxContainer, pw: float) -> void:
 	var free := _swatches()
 	for col in Shop.BODY[md]:
 		var cv: int = col
-		free.add_child(_dot(Shop.color(cv), cv == c["base"] and not sk_on, func() -> void: _paint(cv)))
+		free.add_child(_dot(Shop.color(cv), cv == c["base"] and not sk_on, func() -> void: _paint(cv), Shop.free_finish(md)))
 	_sect(body, "Couleurs gratuites").add_child(free)
 	var prem := _grid(_cols(pw, 120.0, 8.0, 2, 3), 8)
-	for p in Shop.PREMIUM[md]:
+	for p in Shop.premium(md):
 		var cv: int = p[0]
 		var pn: String = p[1]
 		var owned := SaveGame.owns("col:%d" % cv)
@@ -1618,6 +1623,8 @@ func _g_paint(body: VBoxContainer, pw: float) -> void:
 		var h := _hbox(8)
 		var d := ColorDot.new()
 		d.color = Shop.color(cv)
+		d.fin = int(p[2])
+		d.tone2 = Shop.color(int(p[3]))
 		d.custom_minimum_size = Vector2(28, 28)
 		d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(d)
@@ -1653,8 +1660,8 @@ func _item_card(on: bool) -> Tap:
 	return b
 
 
-func _dot(col: Color, on: bool, cb: Callable) -> Button:
-	var s := UiTheme.swatch(col, on, false, cb)
+func _dot(col: Color, on: bool, cb: Callable, fin := -1) -> Button:
+	var s := UiTheme.swatch(col, on, false, cb, fin)
 	s.custom_minimum_size = Vector2(40, 40)
 	return s
 
@@ -2476,6 +2483,8 @@ class StatBar extends Control:
 class ColorDot extends Control:
 	var color := UiTheme.ORG
 	var square := false
+	var fin := -1                 # finition de peinture (Shop.FINISHES) : reflet dessiné sur la pastille ronde
+	var tone2 := Color.BLACK
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2490,6 +2499,8 @@ class ColorDot extends Control:
 		for poly in Geometry2D.intersect_polygons(UiBox.outline(r, rad), PackedVector2Array([low.position,
 				Vector2(low.end.x, low.position.y), low.end, Vector2(low.position.x, low.end.y)])):
 			draw_colored_polygon(poly, Color(0, 0, 0, 0.3))
+		if fin >= 0 and not square:
+			UiTheme.finish_dot(self, size * 0.5, size.x * 0.5 - 1.0, color, fin, tone2)
 
 
 ## Aperçu d'un motif de décoration (bandes, deux tons, damier ; en Fury : rouille, bande, griffures).

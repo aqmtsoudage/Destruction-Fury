@@ -5,6 +5,8 @@ extends RefCounted
 ##   base : couleur de carrosserie ; t : décoration (0 unie, 1 double bande, 2 bande centrale,
 ##   3 bande latérale, 4 deux tons, 5 damier, 9 Fury) ; c2, c3 : couleurs de la déco et du liseré ;
 ##   w : peinture de guerre Fury (0 rouille seule, 1 bande, 2 griffures) ; sk : skin ("" = aucun).
+##   f : finition de la peinture (Shop.FINISHES ; absente : celle des couleurs gratuites du mode) ;
+##   t2 : second ton de la finition (nacre, candy, caméléon).
 
 ## Largeurs des bandes de chaque décoration (uL du jeu web), en fonction de la largeur W.
 static func _lu(t: int, W: float, w: int) -> Vector4:
@@ -46,9 +48,10 @@ static func player(mode: String, type_id: String) -> Dictionary:
 		var s := Shop.skin(sk)
 		if not s.is_empty() and (not s.has("cat") or s["cat"] == VehicleTypes.TYPES[type_id]["cat"]):
 			return {"base": s["base"], "t": 0, "c2": 0, "c3": 0, "sk": sk}
+	var fin := Shop.finish(mode, base)
 	if mode == "fury":
-		return {"base": base, "t": 9, "w": c["w"], "c2": c["c2"], "c3": 0}
-	return {"base": base, "t": c["t"], "c2": c["c2"], "c3": c["c3"]}
+		return {"base": base, "t": 9, "w": c["w"], "c2": c["c2"], "c3": 0, "f": fin[0], "t2": fin[1]}
+	return {"base": base, "t": c["t"], "c2": c["c2"], "c3": c["c3"], "f": fin[0], "t2": fin[1]}
 
 
 ## Équipements achetés et choisis par le joueur pour ce mode.
@@ -68,6 +71,7 @@ static func apply(car: Car, liv: Dictionary, num: int) -> void:
 	var lt: int = liv.get("t", 0)
 	p.set_shader_parameter("paint_color", Shop.color(liv["base"]))
 	car.paint_color = Shop.color(liv["base"])
+	finish(p, int(liv.get("f", Shop.free_finish("fury" if car.fury else "classic"))), int(liv.get("t2", 0)), car.fury)
 	if lt == 9:
 		p.set_shader_parameter("war_style", int(liv.get("w", 0)))
 		p.set_shader_parameter("war_color", Shop.color(liv.get("c2", 0)))
@@ -84,8 +88,8 @@ static func apply(car: Car, liv: Dictionary, num: int) -> void:
 		p.set_shader_parameter("skin_tex", LiveryArt.skin(sk, car.type_id))
 		p.set_shader_parameter("skin_rect", Vector4(-L * 0.5, L * 0.5, rd, rd + H + float(t["cabH"])))
 		p.set_shader_parameter("skin_dir", Shop.skin(sk).get("dir", false))
-	# Numéro sur le toit et gyrophares des skins (pour toutes les voitures, comme le jeu web).
-	CarExtras.roof_number(car, num)
+	# Gyrophares des skins (pour toutes les voitures, comme le jeu web). Plus de numéro sur le toit :
+	# le numéro de course n'est peint que sur les portières.
 	CarExtras.skin_bar(car, sk)
 	if sk == "mixer":
 		CarExtras.mixer(car)
@@ -94,5 +98,44 @@ static func apply(car: Car, liv: Dictionary, num: int) -> void:
 	p.set_shader_parameter("num", num if show_num else 0)
 	if show_num:
 		var d: Array = m["door"]
-		p.set_shader_parameter("door", Vector3(d[0], d[1], d[2]))
+		p.set_shader_parameter("door", door_fit(car, Vector3(d[0], d[1], d[2])))
 		p.set_shader_parameter("digits", LiveryArt.digits())
+
+
+## Rond du numéro (z, y, rayon ; repère du modèle) ramené dans la découpe de la portière qui le porte (panneau « door »
+## de CarDamage), à 3 cm des bords : la cote du modèle (milieu du flanc, 84 % de sa hauteur) débordait de quelques
+## centimètres sur le bas de caisse ou l'aile de plusieurs véhicules. Sans portière découpée sous le rond, ou si elle
+## est trop petite (rayon < 15 cm), la cote du modèle reste. Même calcul dans le jeu web (Car, uDoor).
+static func door_fit(car: Car, d: Vector3) -> Vector3:
+	const M := 0.03
+	for pp in car.damage._parts:
+		if not pp.get("panel", false) or not pp.has("lo") or pp["lo"]["k"] != "door" or not pp.has("box"):
+			continue
+		var b: AABB = pp["box"]
+		if d.x <= b.position.z or d.x >= b.end.z:
+			continue
+		var r := minf(d.z, minf(b.size.y, b.size.z) * 0.5 - M)
+		if r < 0.15:
+			return d
+		return Vector3(clampf(d.x, b.position.z + r + M, b.end.z - r - M), clampf(d.y, b.position.y + r + M, b.end.y - r - M), r)
+	return d
+
+
+## Pose une finition (Shop.FINISHES) sur le matériau de carrosserie : métal, rugosité, vernis,
+## paillettes et second ton. Low : ni vernis, ni paillettes, ni second ton (pas de lecture de plus) ;
+## Standard : vernis ; High et plus : paillettes et second ton. Le caisson (cargo, teinte tint) garde
+## les réglages de la Vernie (Patinée en Fury). Les faux reflets du rendu Compatibilité suivent le vernis
+## de la finition : nets sur le vernis, flous sur la satinée, nuls sur la mate (env_fin).
+static func finish(p: ShaderMaterial, fid: int, t2: int, fury: bool) -> void:
+	var f: Dictionary = Shop.FINISHES[clampi(fid, 0, Shop.FINISHES.size() - 1)]
+	var low := Quality.level() == 0
+	var cf: Dictionary = Shop.FINISHES[Shop.PATINEE if fury else Shop.VERNIE]
+	p.set_shader_parameter("paint_metallic", f["m"])
+	p.set_shader_parameter("paint_roughness", f["r"])
+	p.set_shader_parameter("clearcoat_amount", 0.0 if low else float(f["c"]))
+	p.set_shader_parameter("coat_rough", f["cr"])
+	p.set_shader_parameter("env_fin", Vector2(f["es"], f["eb"]))
+	p.set_shader_parameter("flake", f["fl"])
+	p.set_shader_parameter("fin_shift", Vector2(f["s"], f["e"]) if t2 != 0 else Vector2.ZERO)
+	p.set_shader_parameter("tone2", Shop.color(t2))
+	p.set_shader_parameter("cargo_fin", Vector4(cf["m"], cf["r"], 0.0 if low else minf(float(cf["c"]), float(f["c"])), cf["fl"]))
