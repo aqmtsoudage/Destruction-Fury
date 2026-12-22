@@ -19,7 +19,7 @@ static func _mi(car: Car, mesh: Mesh, pos := Vector3.ZERO) -> MeshInstance3D:
 
 
 ## Modèles dont le grand aileron occupe la place de celui de la boutique : ce dernier le remplace (web : KITSP).
-const OWN_WING := ["ec"]
+const OWN_WING := ["ec", "w2"]
 
 
 static func build(car: Car, kit: Array, _liv: Dictionary) -> void:

@@ -660,6 +660,38 @@ Source 396dfee. Planche JPEG de 1 440 × 1 610 relue et ZIP contrôlé avec unzi
 - Seuls docs/veh/{std,xq}/d1.dfv.gz et assets/vehicles/{,xq/}d1.glb sont réexportés. Blender 4.3.2 donne 33 540 / 251 450 triangles, WHEELCLASH 0 / 0. Joints et pneus sans intersection BVH, deux appuis du becquet au contact de la caisse et de la lame. Dix optiques visibles par qualité. Chargeur Web sous Node et import Godot 4.7.2 réussis, 60 groupes, pivots et positions vérifiés à ×1,38. Cinq recouvrements visuels, IoU non certifié. Aucun essai dynamique, Classics absent de main f044bd3.
 - Passation depuis 7031a41. REPRISE.md indique le SHA du modèle vérifié et la suite du raccordement. Planche studio relue à 390 px, comparatif des portes, cinq projections et deux archives contrôlées hors dépôt.
 
+## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · 6aceb2e
+
+guides/w2.md ouvre le dossier absent de main. Fiche 5505 Mercedes contrôlée contre 5515 et galerie Supercar Nostalgia. Aucun export ni essai moteur à ce stade.
+
+## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · 21e4849
+
+tools/blender/blend_cars.py ajoute GAME, RK, EXH, SPEC0, rim_w2, wheel et w2_x. hid_parts et export ouvrent la malle de cette berline. Première passe Blender 4.3.2 de profil et en perspective sur les cotes 5505. guides/w2.md complète les sources. Coque visible dans les boucliers et clignotants occultés à reprendre. Web et Godot non exportés.
+
+## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · 9f6e0c4
+
+tools/blender/blend_cars.py, w2_x, w2_flare et SPEC0. Les vues de Lohne 002/005 ont révélé les débordements de coque. Loft raccourci, joues, semelles et optiques reprises, partmap vers spoiler. Exports temporaires, WHEELCLASH nul sur 5 objets dans les deux qualités. Web r128 carryOff et Godot 4.7.2 _carry_off isolés positifs. Premier IoU manuel sur le dessin utilisateur, profil 0,906, face 0,914, dos 0,891, dessus 0,966. Certification ouverte.
+
+## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · ca411b5
+
+tools/blender/blend_cars.py (SPEC0, w2_x, EXH) reprend le pavillon, les raccords du capot, les joues et les feux. guides/w2.md consigne le tracé manuel du plan fourni et les caméras de Lohne et Genève. Quatre orthos et malle sans aileron vérifiées. IoU 0,912 à 0,968, certification ouverte. Refaire les exports Web et Godot après peinture.
+
+## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · 7a9365e
+
+tools/blender/blend_cars.py, SPEC0 et w2_x, après 0c26400. DB 199 interprété, supports de rétroviseurs, optiques et éclairage studio. guides/w2.md documente le raccordement. Exports isolés DFV et GLB Standard/xHigh à 22 004 et 132 540 triangles. WHEELCLASH 0 et aileron solidaire du coffre sur les deux bancs. Échelle ×1,38 vérifiée. Aucune catégorie ni performance en partie validée.
+
+## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · 251eddd
+
+guides/w2.md complète 964071e avec les empreintes des fichiers livrés hors Git. JPG vérifié à 390 px, ZIP relu, quatre paquets, essais Web Low et xHigh isolés positifs. Pas de chronométrage en partie, ni certification du plan.
+
+## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · 1df4dd0
+
+tools/blender/blend_cars.py, Hull.half/build, interior, w2_hood, w2_flare, rim_w2, w2_grille, w2_fascia, w2_x, SPEC0 et wheel_clash. Reprise des volumes et des appuis sur les photos 41445838. guides/w2.md détaille les références, les écarts et les essais. DFV et GLB vérifiés, WHEELCLASH nul sur 18 objets. Malle solidaire sur les deux bancs Low et xHigh. Certification ouverte.
+
+## 2026-12-20 · Codex · feat/classics-mercedes-190e-evo2 · c3f30dc
+
+Planche Cycles et ZIP de contrôles vérifiés pour 5f08536. Empreintes dans guides/w2.md. Certification ouverte, essais en partie en attente de Classics.
+
 ## 21 décembre 2026 — Audit 4 · Ombres des véhicules (Web)
 
 Claude · `claude/beautiful-darwin-3kydvx` · base `f044bd3` · Web uniquement (Godot a déjà la même règle dans `car.gd _trim_shadows`). Travail en cours, non fusionné.
@@ -3065,6 +3097,81 @@ Claude Code · `feat/classics-escort-rs-cosworth` · base `85fd4b9` · web et Go
 - **Cinquième fusion de `main`** ([c024105](https://github.com/aqmtsoudage/Destruction-Fury/commit/c024105), voitures en lots sur le Web) : conflit dans ce journal seulement, les deux côtés gardés. `ec` sous les nouvelles limites : 40 173 et 104 990 triangles, 18 matières, 52 objets. `lots_web.js` : `ec` en Standard, xHigh et High Fury, `rc ht tw rv` en Standard, 63 états sans écart. Rejoués sur le code fusionné : couleur des pièces partagées (cinq modèles, 0 fautif), parcours complet Low Nawak (95 km/h) et xHigh Fury (88 km/h), 0 erreur. Le coût du rendu ci-dessus a été mesuré avant les lots.
 - **Prochaine action.** Aucune prévue. Fusion de la PR 127 dans `main` demandée par le propriétaire si tout est bon.
 
+## 22 décembre 2026 — La Baronne (w2) : modèle refait sous Blender 5.3 et raccordement Web et Godot
+
+Claude Code · `feat/classics-mercedes-190e-evo2` · départ `1a3a5de`, `main` fusionnée jusqu'à `fe20dd5` · PR 126 · web et Godot · demandes du propriétaire : finir l'intégration, puis « Utilise BLENDER 5.3 et corrige les défauts de forme extérieur et intérieur » et « N'oublies pas le faux logo à la fin »
+
+- **Avant.** Quatre paquets isolés hors dépôt, aucun raccordement. Carrosserie à sections (23 646 et 133 974 triangles) : vitrage plat, ailes et boucliers rapportés, habitacle commun à toutes les voitures.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), w2 (entre `W2-BEGIN` et `W2-END`).** Caisse refaite en maillage propre (`w2_stations`, `w2_cote`, `w2_vitre`, `w2_dessus`, `w2_avant`, `w2_arriere`, `w2_body`), élargisseurs soudés à la caisse (`w2_flares`), optiques posées sur le contour (`w2_coque`), boucliers (`w2_fascia`), calandre, aileron et lèvre de toit (`w2_calandre`, `w2_aileron`, `w2_levre_toit`), habitacle propre (`w2_habitacle`). Emblème inventé, une couronne dans une bague, et lettrages « BARONNE » et « 16S » (`w2_ecusson`, `w2_logos`).
+- **Même fichier, fonction commune `finish`.** Clé de fiche facultative `interieur` : habitacle propre à un véhicule. Les autres gardent `interior`, comportement inchangé.
+- **Paquets w2** : `docs/veh/{std,xq}/w2.dfv.gz`, `assets/vehicles/w2.glb`, `assets/vehicles/xq/w2.glb`, bloc w2 de `vehicles_meta.gd`, les deux `index.json`, `DEFAULT_IDS` de [tools/dfv_package.py](tools/dfv_package.py). Standard 49 518 triangles, xHigh 95 056, 68 groupes, WHEELCLASH 0.
+- **Web, [docs/index.html](docs/index.html).** `TYPES.w2`, `VNAME`, `CATS`, `SIL`, `ENGP`, `FLUSH`.
+- **Godot.** [vehicle_types.gd](scripts/data/vehicle_types.gd), [shop.gd](scripts/data/shop.gd), [silhouettes.gd](scripts/ui/silhouettes.gd), [sound.gd](scripts/core/sound.gd), `FLUSH` de [car_damage.gd](scripts/vehicle/car_damage.gd).
+- **Jante et fiche.** `rim_w2.jpg` (Web et Godot) par [tools/blender/jante.py](tools/blender/jante.py), fiche et vignette `docs/fiches/w2{,_v}.webp`.
+- **Recouvrement du plan à 400 px/m.** Profil 0,958, face 0,931, dos 0,908, dessus 0,981. L'objectif de 0,985 n'est pas atteint.
+- **Aileron et malle : défaut trouvé et corrigé.** Au deuxième choc arrière, l'aileron se détachait avant la malle (seuil 22 contre 62 sur le Web et 90 dans Godot, et règle des accroches déformées) ; en xHigh, il n'était rattaché à rien dans les deux moteurs.
+  - `blend_cars.py`, `export` : clé de fiche facultative `partprop`, qui règle une pièce pour un seul véhicule. w2 donne `th` 999 à `spoiler`. Les autres paquets ne changent pas.
+  - `docs/index.html` : `supCalc` (pièce `th` > 900 rattachée à la malle), `chApply` (jamais lâchée seule, suit encore la malle après son départ), `anTilt` (nouvelle : pivote avec ses deux pieds et la pente de la tôle), `panelRoll` (malle raidie : elle saute au lieu de se plier).
+  - `car_damage.gd` : mêmes règles dans `_sup_build`, `_an_rip`, `_push`, `_an_tilt` (nouvelle) et `_panel_roll`.
+  - Aucune autre voiture n'a de pièce au-dessus de 900 : leur comportement ne change pas.
+- **Calandre.** Tôle derrière les lames peinte en noir (`w2_body`) : la couleur de caisse se voyait au travers. Paquets, fiche et vignette refaits.
+- **Documentation.** [guides/w2.md](guides/w2.md) réécrit ; 36 véhicules dans [AGENTS.md](AGENTS.md) et [README.md](README.md).
+- **Tests, tous en rendu logiciel.**
+  - Paquets : `test_dfv_packages.py` 36 + 36, `test_web_vehicle_packages.js` 4 cas. Import Godot sans erreur.
+  - Aileron, sur l'état fusionné final : 52 malles arrachées, 0 aileron séparé. Web Low 10 tirages de chocs et 6 de collisions entre voitures, Web xHigh 6 et 5, Godot Low 8 et 6, Godot xHigh 6 et 5.
+  - Six chocs dans les deux moteurs en Low et en xHigh, 24 captures regardées (avant la fusion de `fe20dd5`, qui ne touche que sd et x3).
+  - Parcours réel (menu, Classics, sélection, fiche, partie à 8, conduite) : Web Low Fury, Low Nawak, Standard Nawak, xHigh Fury ; Godot Low Nawak et Low Fury, avec achat et montage. Garage et achat Web vérifiés à part, y compris après rechargement.
+  - Conduite : Fury 0 à 60 en 2,0 s, Nawak 1,8 s, écart de moins de 0,1 s entre les moteurs.
+  - Godot : `cockpit_fit` (w2 et cinq autres Classics), `cockpit_match`, `fury_kits`, `crush_box`, `wheel_damage`.
+  - Générateur : `w2` (Standard et xHigh), `e3`, `s5`, `sd` et `x3` identiques à leurs paquets au triangle près. `g1` et `pk` diffèrent de leurs paquets avec le générateur de `main` aussi : effet de la version de Blender. Paquets non touchés.
+  - Autres Classics (g1, s5, p9, e3, wg) : chocs avant et arrière en Low dans les deux moteurs, sans erreur.
+- **Avertissement ObjectDB à la fermeture de Godot.** Quatre instances : deux `AudioStreamWAV` et leurs deux lectures, créées par l'autoload `Sound`. Il apparaît sans aucun véhicule chargé, donc sans rapport avec w2. Non corrigé ici.
+- **Limites.** Non testés : iPhone, Safari, carte graphique réelle, images par seconde, rendu Mobile de Godot, multijoueur, autres arènes que le Stade. Aileron rigide sur une tôle froissée : à l'accroche la plus éloignée, jusqu'à 33 cm mesurés sur le Web et 42 cm dans Godot après de gros chocs, contre 8 et 26 cm à l'état neuf (échelle du jeu ; dans Godot, une accroche tombe hors du panneau de malle). `tq`, boîte, `cd` et `grip` sont des valeurs de jeu, sans source.
+- **Suite.** Validation de la PR 126 par le propriétaire.
+
+## 22 décembre 2026 — La Baronne (w2) : contours, pieds de l'aileron et rapport de pont
+
+Claude Code · `feat/classics-mercedes-190e-evo2` · départ `cdf3304` (suite de l'entrée précédente) · PR 126 · web et Godot · demande du propriétaire : « Reprend les élément non atteints stp et prête attention à la fidélité / Puis si ok pr et fusion »
+
+- **Avant.** Trois points non atteints : recouvrement du plan sous 0,985, pieds de l'aileron jusqu'à 33 cm (Web) et 42 cm (Godot) de la tôle froissée, valeurs de jeu sans source.
+- **Cause des largeurs fausses.** Le dessin est 2,6 % trop large pour les 1720 mm officiels et avait été lu à l'échelle du profil. Chaque vue est maintenant redressée et ramenée aux cotes du constructeur.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), bloc w2 seulement.**
+  - Caisse : vitrage, malle et nez resserrés (`W2_E`, `W2_ZC`, `W2_YM`, `w2_cote`, `w2_vitre`, `w2_body`), élargisseurs (`W2_AILES`, `w2_flares`), bas de caisse, joints de porte plus fins et poignées inclinées avec la tôle.
+  - Boucliers (`w2_plan`, `w2_fascia`), calandre plus étroite (`w2_calandre`), aileron abaissé de 4 à 5 cm et lame plus étroite (`w2_aileron`), lèvre de toit plus courte, rétroviseurs différents à gauche et à droite comme sur les photos.
+  - Trou triangulaire à côté de la grille basse et maille qui traversait le bouclier : corrigés.
+  - `SPEC` : `wva` et `tcr` règlent les roues des rendus seulement ; le jeu garde `track`.
+- **Recouvrement, mesure redressée, avant → après.** Profil 0,964 → 0,985, dessus 0,973 → 0,990, face 0,960 → 0,968, dos 0,915 → 0,925. Le seuil de 0,985 est tenu de profil et de dessus, pas de face ni de dos : le dessin comparé à son propre miroir ne donne que 0,984 et 0,973. Détail des contradictions dans [guides/w2.md](guides/w2.md).
+- **Pieds de l'aileron.**
+  - [docs/index.html](docs/index.html) : `flexInit` (nouvelle, appelée par `supCalc`) et `anFlex` (nouvelle, appelée par `chApply`). [car_damage.gd](scripts/vehicle/car_damage.gd) : `_flex_init` (nouvelle, appelée par `_support`) et `_an_flex` (nouvelle, appelée par `_push`). La lame reste rigide, chaque point du bas suit le triangle de malle qui le porte.
+  - `anTilt` et `_an_tilt` : angles comptés depuis la pose neuve. Défaut trouvé : avec des accroches dissymétriques, l'aileron pivotait d'environ 12° au premier choc.
+  - Accroches prises aux deux bouts de chaque pied : l'une d'elles tombait hors de la malle dans Godot.
+  - Essai abandonné : recul lu sur une grille de 15 cm, jusqu'à 16 cm d'écart sur le Web, les creux sont trop raides.
+  - Seules les pièces de seuil supérieur à 900 passent par ce code, et w2 est la seule à en avoir.
+- **Pont 3,27 → 3,46**, `TYPES.w2` et [vehicle_types.gd](scripts/data/vehicle_types.gd) : deux sources concordantes, 3,27 étant celui de la 2.5-16 et de l'Evolution I. Boîte et régime maximal confirmés. `tq` et `grip` restent à l'échelle du jeu, `cd` reste sans source.
+- **Fichiers régénérés.** Paquets, .glb, métadonnées, silhouette, fiche et vignette de w2. Standard 50 032 triangles, xHigh 95 582, 68 groupes, `WHEELCLASH` 0.
+- **Tests, tous en rendu logiciel.**
+  - Aileron : 24 malles arrachées (12 par moteur, Low et xHigh, chocs et collisions), 0 aileron séparé, écart maximal 2,5 cm sur le Web et 1,2 cm dans Godot.
+  - Coût de la flexion par choc : 0,5 à 0,8 ms sur le Web, 1,5 à 1,9 ms dans Godot. Préparation au chargement : 16 à 30 ms et 91 ms, une fois par modèle.
+  - Six chocs dans les deux moteurs en Low et en xHigh, 24 captures regardées, sans erreur (avant la retouche de la grille basse).
+  - Parcours réel : Web Fury Low et Nawak xHigh, Godot Fury Low, Nawak Low et Nawak xHigh. Ce dernier sans affichage : avec affichage, il a dépassé deux fois sa limite de temps après l'achat au garage. 0 à 60 km/h en 1,97 s en Fury dans les deux moteurs, 1,77 à 1,88 s en Nawak.
+  - Godot : `cockpit_fit` (w2, e3, wg), `cockpit_match`, `fury_kits` (w2), `crush_box`, `wheel_damage` (Low). Import : 0 erreur au second passage ; le premier signale deux textures extraites du .glb encore absentes.
+  - Paquets : 36 + 36 validés, 4 cas de chargement Web.
+- **Fusion de `main` (`99e8d3f` : La Turinoise d1, La Fulgurante a6) dans la branche.**
+  - Conflits d'ajouts parallèles : version de `main` gardée, entrées de w2 ajoutées (`FLUSH`, `ENGP`, `VNAME`, `CATS`, `TYPES`, étoiles, `DEFAULT_IDS`, les deux `index.json`, `vehicles_meta.gd`, compte de 38 véhicules dans [AGENTS.md](AGENTS.md) et [README.md](README.md)), ce journal. Paquets et .glb des autres véhicules identiques à ceux de `main`.
+  - w2 réexportée avec le générateur fusionné : mêmes triangles en Standard et en xHigh, métadonnées identiques ; les fichiers déjà contrôlés sont gardés.
+  - Refait sur l'état fusionné : syntaxe du script Web, paquets 38 + 38, 4 cas de chargement Web, import Godot sans erreur ; chocs avant et arrière en Low de w2, d1, a6 et wg dans les deux moteurs, 16 captures regardées, sans erreur ; aileron, 6 malles arrachées, 0 aileron séparé, 1,4 cm d'écart au plus ; parcours réel en Fury Low dans les deux moteurs, 0 à 60 km/h en 1,96 s (Web) et 1,97 s (Godot).
+- **Fusion de `main` (`c024105` : voitures en lots, limite de poids) dans la branche.** Conflit dans ce journal seulement, les deux côtés gardés.
+  - w2 dépassait la nouvelle limite : 50 032 triangles et 68 objets. Elle passe à 49 968 en Standard et 95 454 en xHigh, 55 objets, 21 matières. Forme inchangée.
+  - [blend_cars.py](tools/blender/blend_cars.py), `export` : clé de fiche facultative `fusmat`, qui joint des matières voisines d'une même pièce. w2 seule l'utilise : les deux noirs (`dark`, `trim`) du bouclier, de l'échappement, des rétroviseurs, des pièces fixes et de l'habitacle, et le noir des pièces cachées (portes, passages de roue, coffre), qui prend la teinte voisine, un peu plus claire. Fond des sorties d'échappement : 16 côtés au lieu de 24.
+  - `lots_web.js` sur w2 en Standard, xHigh et High Fury : 27 états, 26 sans écart, un avec 5 points isolés d'arrondi (Standard, « léger refait »), images identiques à l'œil.
+  - Refait sur la version allégée : aileron, 8 malles arrachées, 0 aileron séparé, 1,3 cm d'écart au plus ; six chocs dans les deux moteurs en Low et en xHigh, captures regardées ; d1 et a6 en xHigh dans Godot, chocs avant et arrière ; `cockpit_fit`, `cockpit_match`, `fury_kits`, `wheel_damage`, `crush_box` ; paquets 38 + 38, 4 cas de chargement Web, import Godot sans erreur au second passage.
+- **Fusion de `main` (`4b31d8c` : La Tornade ec) dans la branche.** Conflits d'ajouts parallèles, mêmes règles ; 39 véhicules. `wheel_clash` : la clé `checkw_extra` de `main` remplace le cas particulier de w2. w2 réexportée : mêmes triangles, paquets des autres identiques à ceux de `main`.
+  - **Aileron de la boutique sur w2, défaut corrigé** : il se mêlait à celui du modèle. Il le remplace maintenant, comme sur ec : `KITSP` dans [docs/index.html](docs/index.html), `OWN_WING` dans [shop_kit.gd](scripts/vehicle/shop_kit.gd).
+  - Sur le Web, la pièce de w2 est retirée après `supLate` (valeur 2 de `KITSP`) et non sautée à la construction (valeur 1, ec) : `V.sup` est commun au modèle, et une première w2 sans la pièce privait les suivantes de l'attache de leur aileron. Vérifié dans les deux ordres et dans les deux moteurs. ec garde son code.
+  - Refait sur l'état fusionné : syntaxe du script Web, paquets 39 + 39, 4 cas de chargement Web, import Godot sans erreur ; `lots_web.js` sur w2 en Standard, 9 états sans écart ; aileron, 4 malles arrachées, 0 séparé, 1,2 cm au plus ; chocs avant et arrière de w2 et ec en Low dans les deux moteurs ; `cockpit_fit`, `cockpit_match`, `fury_kits` ; parcours réel en Fury Low dans les deux moteurs, 0 à 60 km/h en 1,96 s (Web) et 1,97 s (Godot).
+- **Limites.** Non testés : iPhone, Safari, carte graphique réelle, images par seconde, rendu Mobile de Godot, multijoueur, arènes autres que le Stade. Face et dos sous 0,985. `cd` sans source.
+- **Suite.** Fusion de la PR 126 dans `main`, demandée par le propriétaire.
+
 ## 22 décembre 2026 — Le Facteur (u1) · Première fourgonnette et catégorie « Utilitaires »
 
 Claude Code · `feat/utilitaires-kangoo-i` · base [99e8d3f](https://github.com/aqmtsoudage/Destruction-Fury/commit/99e8d3f) · Web et Godot
@@ -3075,6 +3182,17 @@ Claude Code · `feat/utilitaires-kangoo-i` · base [99e8d3f](https://github.com/
 - **[tools/blender/fiches.py](tools/blender/fiches.py)** : couleur d'origine de `u1` dans `PROPRE`. **[tools/dfv_package.py](tools/dfv_package.py)** : `u1` dans la liste.
 - **[docs/index.html](docs/index.html)** : `TYPES`, `VNAME`, `CATS` (groupe `util`), `SIL`, `ENGP`, `FLUSH` ; onglets de l'écran Véhicule resserrés sous 410 et 320 px, le sixième débordait de quelques pixels en portrait.
 - **Godot** : `vehicle_types.gd` (`REAL`, `NAMES`), `shop.gd` (`STATS`, `CATS`), `sound.gd` (`ENGP`), `silhouettes.gd`, `car_damage.gd` (`FLUSH`).
-- **Faux logos (demande du propriétaire, « comme pour la Renault 5 »).** `u1_logos` : emblème au lance-pierre de la Frondeuse au bord du capot, « FACTEUR » en relief en bas du vantail droit. Aucune marque réelle, `t2_logos` (`s5`) inchangé.
+- **Faux logos (demande du propriétaire, « comme pour la Renault 5 »).** `u1_logos` : emblème au lance-pierre de la Frondeuse au bord du capot, « FACTEUR » en relief à liseré noir en bas du vantail droit. Aucune marque réelle, `t2_logos` (`s5`) inchangé.
 - **Famille physique.** `cat` reste `car` et `shape` `wagon` : `util` n'existe que dans le catalogue. Les branches `truck` (châssis, roues jumelées, kits larges) et `car`/`suv` relues dans les deux jeux n'ont demandé aucun changement.
-- **Fusions de `main`** (4b31d8c, La Tornade et voitures en lots) : les deux côtés gardés, 39 véhicules et 6 catégories. `checkw_extra` ajouté à la fiche de `u1` : `WHEELCLASH` teste 82 objets au lieu de 5.
+- **Fusions de `main`** (4b31d8c, La Tornade et voitures en lots ; 5f80591, La Baronne) : les deux côtés gardés, 40 véhicules et 6 catégories. Poids ramené sous la limite commune : 50 841 triangles à 49 755 en Standard (144 983 en xHigh), 53 objets, 20 matières. `checkw_extra` ajouté à la fiche de `u1` : `WHEELCLASH` teste 82 objets au lieu de 5, 0 intersection dans les deux qualités.
+- **Mesures du modèle.** IoU au-dessus de 0,36 m : profil 0,9947, face 0,9766 (0,9849 à la largeur officielle), dos 0,9843. Contours : 10 pièces sur 24 à 3 mm de moyenne ou moins, 94 % des points sous 10 mm. Cible par pièce non atteinte sur 14 pièces, détail dans [guides/u1.md](guides/u1.md).
+- **Banc de conduite**, Web et Godot, même scénario que `g1`, `p9`, `pk`, `dt` et `ct` : tableau dans [guides/agents/utilitaires.md](guides/agents/utilitaires.md). `u1` tourne le plus court (2,19 m à 15 km/h contre 2,32 pour `g1`), accélère le moins (0-60 en 3,07 s contre 2,59) et perd plus de vie qu'une `g1` face au Hilouxe et au camion-citerne.
+- **Pneus**, cylindre contre les pièces du .glb Standard, volant et débattement : rien au repos ; à fond de course, contacts cachés dans l'arche du même ordre que `g1`, moins que `p9`.
+- **Essais sur les paquets définitifs.**
+  - Paquets : 40 + 40 validés, quatre cas de chargement web. `lots_web ids=u1` : neuf états, 0 écart.
+  - Godot sans affichage : import propre, `cockpit_fit`, `cockpit_match` (Standard Nawak, xHigh Fury), `fury_kits` 2 et 3, `crush_box` 0. Parties à huit voitures avec `u1` : Fury et Nawak au Parking (Standard) et au Skatepark (xHigh), modèle attendu à chaque fois ; `g1` en témoin léger sur les deux arènes.
+  - Godot avec affichage logiciel : onglet Utilitaires, vitrine et garage Classique, Fury et Nawak montrent bien `u1`.
+  - Web, chocs avant et arrière en Low avec les faux logos : aucun morceau d'emblème ni de lettrage ne reste en l'air (emblème non visible sur la tôle tombée).
+- **Essais faits avant la pose des logos, non rejoués** : six chocs web Low et xHigh, six chocs Godot Low et xHigh, écrans web en quatre tailles, parties web Fury (Parking, Stade) et Nawak (Skatepark), vues poursuite et cockpit. 0 erreur.
+- **Limites.** Rendu logiciel seulement : aucun FPS, aucune mémoire, aucun iPhone ni Mac Intel mesuré. Vue de dessus non mesurée. Portes arrière et porte coulissante solidaires de la caisse. Rapports de boîte, garde au sol et voies du fourgon non sourcés.
+- **Prochaine action.** Relecture du propriétaire sur la PR brouillon, puis `u2`.
