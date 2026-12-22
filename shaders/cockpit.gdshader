@@ -2,8 +2,8 @@
 // (tools/blender/blend_cockpit.py). Couleur × détail en niveaux de gris (ck_detail.jpg : R plastique
 // rayé, G trame du tissu, B éclats de peinture), normale et rugosité de nr_tex (RG normale OpenGL,
 // B rugosité), occlusion ambiante cuite dans Blender (COLOR.r) et ombre de l'habitacle (cab_ao).
-// tri : projection triplanaire dans le repère de la voiture (tubes de l'arceau, étirés) ; chips :
-// éclats de peinture qui montrent le métal nu. hq = false (Low) : ni texture ni normale.
+// tri : projection triplanaire dans le repère de la voiture (tubes de l'arceau, étirés).
+// hq = false (Low) : ni texture ni normale.
 // tile : couleur lue dans une tuile de 32 cm (tissu ou placage de la famille) ; sew : couture double le
 // long du ruban (UV.x en mètres, UV.y centré sur 1) ; dust : poussière sur le dessus ; cloth : reflet rasant.
 shader_type spatial;
@@ -20,8 +20,6 @@ uniform float nr_amt = 1.0;
 uniform float rough_tex : hint_range(0.0, 1.0) = 0.5;
 uniform vec3 det_ch = vec3(0.0);
 uniform float det_amt = 0.0;
-uniform float chips = 0.0;
-uniform vec3 chip_color : source_color = vec3(0.42, 0.41, 0.39);
 uniform float cab_ao = 0.6;
 uniform vec3 emission : source_color = vec3(0.0);
 uniform float emission_k = 0.0;
@@ -34,6 +32,7 @@ uniform vec3 sew_color : source_color = vec3(0.8, 0.1, 0.07);
 uniform float dust = 0.0;
 uniform float cloth = 0.0;
 uniform vec3 bounce = vec3(0.0);   // lumière du ciel renvoyée par l'habitacle (car_cockpit.gd)
+uniform float near_k = 0.0;        // garniture posée sur une tôle bosselée : profondeur avancée vers l'œil (m), même place à l'écran
 
 varying vec3 opos;
 varying vec3 onrm;
@@ -54,12 +53,13 @@ vec2 stitch(vec2 p) {
 void vertex() {
 	opos = VERTEX;
 	onrm = NORMAL;
+	vec3 vp = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	POSITION = PROJECTION_MATRIX * vec4(vp * (1.0 - near_k / max(length(vp), 0.1)), 1.0);
 }
 
 void fragment() {
 	vec3 nr = vec3(0.5, 0.5, roughness);
 	float det = 0.5;
-	float chip = 0.0;
 	if (hq) {
 		if (tri) {
 			vec3 w = pow(abs(onrm), vec3(4.0));
@@ -67,13 +67,11 @@ void fragment() {
 			vec3 p = opos * uv_scale;
 			vec3 d = texture(det_tex, p.zy).rgb * w.x + texture(det_tex, p.xz).rgb * w.y + texture(det_tex, p.xy).rgb * w.z;
 			det = dot(d, det_ch);
-			chip = d.b;
 			nr.b = roughness;
 		} else {
 			nr = texture(nr_tex, UV * uv_scale).rgb;
 			vec3 d = texture(det_tex, UV * uv_scale * 0.61).rgb;
 			det = dot(d, det_ch);
-			chip = d.b;
 			NORMAL_MAP = vec3(nr.rg, 1.0);
 			NORMAL_MAP_DEPTH = nr_amt;
 		}
@@ -97,12 +95,6 @@ void fragment() {
 		c *= 1.0 + cloth * pow(1.0 - clamp(abs(dot(VIEW, NORMAL)), 0.0, 1.0), 3.0);
 	}
 	float m = metallic;
-	if (chips > 0.0) {
-		float k = smoothstep(0.35, 0.65, chip) * chips;
-		c = mix(c, chip_color, k);
-		m = mix(m, 0.9, k);
-		r = mix(r, 0.42, k);
-	}
 	ALBEDO = c;
 	ROUGHNESS = r;
 	METALLIC = m;
