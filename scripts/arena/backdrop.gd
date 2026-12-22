@@ -23,6 +23,9 @@ const SKIES := {
 	# Champ de maïs (tools/gen_front_sky.py) : le front arrive, puis il couvre tout.
 	"front_a": Color(0.7451, 0.6745, 0.5804),
 	"front_b": Color(0.5333, 0.5412, 0.5490),
+	# Skatepark (tools/gen_blue_sky.py) : heure bleue dégagée, puis couverte.
+	"blue": Color(0.3294, 0.3843, 0.5412),
+	"blue_b": Color(0.2431, 0.2745, 0.3843),
 }
 
 

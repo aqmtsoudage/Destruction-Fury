@@ -83,6 +83,7 @@ var _ads_mat: StandardMaterial3D
 var _town_mats: Array[StandardMaterial3D] = []
 var _blimp: Node3D
 var city_decor: CityDecor       # quartier de l'arène City (null ailleurs)
+var skate: SkateDecor           # festival du Skatepark (null ailleurs)
 var mais: MaisDecor             # Champ de maïs : campagne, ferme, mare, feuilles
 var _blimp_mat: StandardMaterial3D
 ## Pièces du toit qui s'effacent en vue aérienne : [matériau, opacité propre, nuanceur opaque].
@@ -119,8 +120,9 @@ func _init(p_arena: Arena) -> void:
 	NT = 21 if AS > 1.0 else 15 if kind == Arena.DOME else 13      # Dôme : deux rangées de plus
 	TR = 0.95 if kind == Arena.DOME else 0.8
 	H0 = BANK + 1.7
-	if kind == Arena.CITY:
-		# Pas de tribunes ni de public : les immeubles bordent la chaussée (CityDecor), sur 13 m de profondeur.
+	if kind == Arena.CITY or kind == Arena.SKATEPARK:
+		# Pas de tribunes : les immeubles bordent la chaussée (CityDecor), sur 13 m de profondeur ; au Skatepark,
+		# le quartier et le public sur ses plateformes sont dans SkateDecor.
 		D0 = 13.0
 		TD = 1.1
 		NT = 0
@@ -142,8 +144,8 @@ func _init(p_arena: Arena) -> void:
 	HB = row_h(NT - 1)
 	RB = HB + 4.6
 	RF = RB + 1.1
-	RD = -36.0 if kind == Arena.SKATEPARK else -10.2
-	OY = -5.0 if kind == Arena.SKATEPARK else 0.0
+	RD = -10.2
+	OY = 0.0
 
 
 func _ready() -> void:
@@ -155,6 +157,13 @@ func _ready() -> void:
 		city_decor = CityDecor.new(self)
 		add_child(city_decor)
 		_build_outskirts()
+		pyro = Pyro.new(self)
+		add_child(pyro)
+		return
+	if kind == Arena.SKATEPARK:
+		# Festival en pleine ville : ni enceinte de stade, ni toit ; tout est dans SkateDecor.
+		skate = SkateDecor.new(self)
+		add_child(skate)
 		pyro = Pyro.new(self)
 		add_child(pyro)
 		return
@@ -265,6 +274,9 @@ func _process(dt: float) -> void:
 ## Nuit (étape 7) : lampes, panneaux, bandeau du toit, dirigeable et fenêtres des alentours
 ## allumés, halos des projecteurs plus grands (setTod du jeu web).
 func set_night(on: bool) -> void:
+	if skate:
+		skate.set_night(on)
+		return
 	if zone:
 		zone.set_night(on)
 		# Mâts d'éclairage du parking : éteints le jour (sans halo), sodium ambré la nuit, halo modeste.

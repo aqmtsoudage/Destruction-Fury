@@ -107,15 +107,14 @@ func knockout(fire_works: bool, by_player: bool) -> void:
 
 
 func fireworks(n: int) -> void:
-	var skate := arena.kind == Arena.SKATEPARK
 	var dome := arena.kind == Arena.DOME
 	for i in n:
 		var a := randf() * TAU
 		var dx := cos(a)
 		var dz := sin(a)
 		var r := _edge(dx, dz, 0.0, 20) + randf_range(8.0, 22.0)
-		var x := randf_range(-50.0, 50.0) if skate else (randf_range(-38.0, 38.0) if dome else dx * r)
-		var z := randf_range(-18.0, 18.0) if (skate or dome) else dz * r
+		var x := randf_range(-38.0, 38.0) if dome else dx * r
+		var z := randf_range(-18.0, 18.0) if dome else dz * r
 		_fw.append({"p": Vector3(x, 3.0, z),
 			"v": Vector3(-dx * randf_range(0.5, 2.5), randf_range(12.0, 14.5) if dome else randf_range(24.0, 30.0), -dz * randf_range(0.5, 2.5)),
 			"t": -i * randf_range(0.22, 0.4), "b": randf_range(1.1, 1.5), "c": FWC.pick_random()})

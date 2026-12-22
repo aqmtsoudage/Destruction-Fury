@@ -12,7 +12,8 @@ Sortie : assets/arenas/<nom>.tres (ressource ArenaData, voir scripts/arena/arena
 Arènes (numéro ARN du jeu web) :
     0 stade      rectangle 150 x 100 m, virage relevé goudronné, bosses, tremplins
     1 clairiere  cercle de 70,5 m de rayon, sol plat (pas de virage), goudron et terre
-    2 skatepark  tout en béton : ponts sur remblais, cuvettes, spines, funbox, tremplins
+    2 skatepark  place de festival en béton (tools/skate_plan.py) : esplanade plane, boucle, virages relevés,
+                 grande rampe adossée à la barrière nord (garde-corps plein côté piste), deux quarters, un funbox bas
     3 dome       arène couverte, terre battue, virage relevé raide
     4 (stade_xl, supprimé : le numéro reste réservé)
     5 casse      casse auto : terre battue, talus bas, buttes (les piles d'épaves sont posées par le jeu)
@@ -31,6 +32,7 @@ import numpy as np
 
 import city_plan
 import mais_plan
+import skate_plan
 
 HR = 2  # 2 échantillons de hauteur par mètre
 
@@ -209,11 +211,11 @@ class ArenaDef:
         A0 = arn == 0
         PS = .85 if A5 else 1.1 if (A0 or A2) else AS   # échelle des positions (Casse -15 %, Stade et Clairière +10 %)
         self.PS = PS
-        self.AX = [82.5, 70.5, 92, 66, 120, 66, 71, city_plan.AX, mais_plan.AX][arn]
-        self.AZ = [55, 70.5, 61, 44, 80, 46, 46, city_plan.AZ, mais_plan.AZ][arn]
-        self.AR = [23.1, 70.5, 26, 24, 34, 15, 10, city_plan.AR, mais_plan.AR][arn]
+        self.AX = [82.5, 70.5, skate_plan.AX, 66, 120, 66, 71, city_plan.AX, mais_plan.AX][arn]
+        self.AZ = [55, 70.5, skate_plan.AZ, 44, 80, 46, 46, city_plan.AZ, mais_plan.AZ][arn]
+        self.AR = [23.1, 70.5, skate_plan.AR, 24, 34, 15, 10, city_plan.AR, mais_plan.AR][arn]
         self.MAXC = 20 if XL else 12
-        self.BANK = 0 if (A2 or A6 or A7 or A8) else 4.6 if A3 else 3.3 if A4 else 1.4 if A5 else 2.6
+        self.BANK = 0 if (A2 or A6 or A7 or A8) else skate_plan.WALL if A3 else 3.3 if A4 else 1.4 if A5 else 2.6
         self.TZ = [] if (A2 or SK or DIRT or A8) else [[v * PS for v in t] for t in [[0, 0, 15, 9.5, 4], [10, 33, 30, 3.5, 2], [-10, -33, 30, 3.5, 2]]]
         if A4:
             self.MOUNDS = [[-28, -13, 7, 7, .9], [28, 13, 7, 7, .9], [-18, 21, 5.6, 8, .7], [18, -21, 5.6, 8, .7], [-46, 8, 6, 6, .75], [46, -8, 6, 6, .75]]
@@ -230,14 +232,7 @@ class ArenaDef:
             self.WASH = [[w[0] * PS, w[1] * PS] for w in [[-6, -47], [0, -47], [6, -47], [-6, 47], [0, 47], [6, 47]]]
         else:
             self.WASH = [[w[0] * PS, w[1] * PS] for w in [[-6, -19], [0, -19], [6, -19], [-6, 19], [0, 19], [6, 19]]]
-        self.RAMPS = [[12, -44, 1], [-12, 44, -1]] if A3 else [] if A6 or A7 else [[-46 * PS, -4 * PS, 1], [46 * PS, 4 * PS, -1]]
-        # Skatepark : ponts (avec un tablier sous lequel on passe), cuvettes, funbox, spines.
-        self.BRIDGES = [dict(ax='x', o=0, c=0, H=5, w2=4.5, sw=4, dl=26, tl=8, rl=22, pil=[-13, 0, 13]),
-                        dict(ax='z', o=0, c=76, H=4.2, w2=4, sw=3, dl=18, tl=6, rl=18, pil=[-9, 0, 9]),
-                        dict(ax='z', o=0, c=-76, H=4.2, w2=4, sw=3, dl=18, tl=6, rl=18, pil=[-9, 0, 9])] if A3 else []
-        self.BOWLS = [[-40, -30, 13, 3.2], [40, 30, 13, 3.2]] if A3 else []
-        self.BOXES = [[-40, 30, 5, 3, 2.1, 5], [40, -30, 5, 3, 2.1, 5]] if A3 else []
-        self.SPINES = [[0, 26, 24, 2.2], [0, -26, 24, 2.2]] if A3 else []
+        self.RAMPS = [] if A3 or A6 or A7 else [[-46 * PS, -4 * PS, 1], [46 * PS, 4 * PS, -1]]
         self.TQ = 0.0
         if A2:
             # Clairière : terre là où ce bruit est dans son quart supérieur, goudron ailleurs.
@@ -320,39 +315,15 @@ class ArenaDef:
             d = np.minimum(d, np.hypot(np.maximum(qx, 0), np.maximum(qz, 0)) + np.minimum(np.maximum(qx, qz), 0) - 1.0)
         return .18 * np.clip((.1 - d) / .3, 0, 1)
 
-    def skate_fn(self, x, z):
-        h = self.isl_h(x, z) if self.A6 else np.zeros_like(x)
-        for B in self.BRIDGES:
-            a, b = (x - B['o'], z - B['c']) if B['ax'] == 'x' else (z - B['o'], x - B['c'])
-            aa = np.abs(a)
-            lat = np.clip(1 - (np.abs(b) - B['w2']) / B['sw'], 0, 1)
-            t = np.clip((aa - B['dl'] - B['tl']) / B['rl'], 0, 1)
-            e = np.where((aa >= B['dl']) & (aa <= B['dl'] + B['tl']), B['H'],
-                         np.where((aa > B['dl'] + B['tl']) & (aa < B['dl'] + B['tl'] + B['rl']), B['H'] * (1 - t * t * (3 - 2 * t)), 0))
-            h = np.maximum(h, e * lat)
-        for bx, bz, hx, hz, H2, sl in self.BOXES:
-            d = np.maximum(np.maximum(np.abs(x - bx) - hx, np.abs(z - bz) - hz), 0)
-            h = np.maximum(h, H2 * np.clip(1 - d / sl, 0, 1))
-        for bx, bz, ln, H2 in self.SPINES:
-            dz, dx = np.abs(z - bz), np.abs(x - bx)
-            m = (dz < 4.5) & (dx < ln / 2 + 3)
-            v = H2 * np.power(np.clip(1 - dz / 4.5, 0, 1), 1.6) * np.clip((ln / 2 + 3 - dx) / 3, 0, 1)
-            h = np.where(m, np.maximum(h, v), h)
-        for bx, bz, dr in self.RAMPS:
-            h = np.maximum(h, 1.6 * self._ramp(x, z, bx, bz, dr))
-        for bx, bz, R, D in self.BOWLS:
-            r = np.hypot(x - bx, z - bz)
-            t = np.clip((r - R * .38) / (R * .62), 0, 1)
-            h = h - np.where(r < R, D * (1 - t * t), 0)
-        return h
-
     def bump_fn(self, x, z):
         if self.A7:
             return city_plan.height(x, z)      # trottoirs : 14 cm, rampe de 0,5 m
         if self.A8:
             return mais_plan.height(x, z)
+        if self.A3:
+            return skate_plan.height(x, z)     # tout le relief vient du plan : ni talus d'enceinte, ni pont
         if self.SK:
-            return self.skate_fn(x, z) + self.bank_fn(x, z)
+            return self.isl_h(x, z)            # Parking : îlots plantés (BANK = 0)
         h = np.zeros_like(x)
         for bx, bz, rx, rz, hh in self.MOUNDS:
             u, v = (x - bx) / rx, (z - bz) / rz
