@@ -29,7 +29,7 @@ Pourquoi : quand on superpose le dessin, un contour extérieur propre ne suffit 
 4. Lignes intérieures
 - Table de correspondance : pour chaque courbe utile du plan (vue, indice), la ou les clés « objet|matériau » dont le bord doit tomber sur elle (plusieurs jeux = union ; au besoin, une portion de la courbe seulement). Écarte les courbes qui ne désignent aucune pièce (cotations, lignes de sol, reflets). Une courbe n'est mesurée que dans sa propre vue.
 - Mesure sur la vue d'identifiants à 800 px/m (1 px = 1,25 mm) : bord de l'union des pièces, carte des distances (distance L2), courbe rééchantillonnée tous les 1,5 px, puis moyenne, p90 et maximum en mm par courbe. Table triée par écart.
-- Objectifs : écart moyen d'au plus 3 mm sur chaque pièce principale ; médiane de toutes les courbes d'au plus 2 mm ; au moins 90 % des courbes sous 10 mm ; chaque exception expliquée (plan contradictoire entre deux vues, pièce absente du modèle, trait d'arche qui continue sous le bas de caisse). Fusée : médiane 2,0 mm, 54 courbes sur 108 sous 2 mm, 107 sous 10 mm (moyenne 2,8 mm).
+- Objectifs : écart moyen d'au plus 3 mm sur chaque pièce principale ; médiane de toutes les courbes d'au plus 2 mm ; au moins 90 % des courbes sous 10 mm ; chaque exception expliquée (plan contradictoire entre deux vues, pièce absente du modèle, trait d'arche qui continue sous le bas de caisse). Fusée : médiane 1,9 mm, 55 courbes sur 108 sous 2 mm, 107 sous 10 mm (moyenne 2,8 mm).
 - Planches de contrôle, à montrer à chaque itération, une par vue (face, arrière, profil, dessus) : rendu ombré à 800 px/m avec les courbes du plan en cyan (liseré noir dessous), gros plans par zone, numéro de la courbe et écart mesuré en légende.
 
 5. Corriger
