@@ -2343,6 +2343,157 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `e0b31e2` (main) · d
 - **Limites.** Tactile simulé dans Chromium et Godot ; vrai téléphone non essayé (Safari iPhone en particulier). FPS non mesurés (aucun objet ni dessin ajouté en jeu). Doigt seulement : souris et manette inchangées. Mode spectateur : commandes tactiles cachées, comme avant.
 - **Reprise.** PR 178, fusion demandée par le propriétaire. Prochaine action : essai sur iPhone.
 
+## 22 décembre 2026 — Skatepark « Urban Fury Festival » · Jalon 1 : tracé reconstruit pour des voitures (web et Godot)
+
+- **Agent, branche, départ.** Claude Code, `claude/skatepark-urban-fury`, depuis `1c313e8`. Portée : web et Godot. Ce jalon ne traite que la jouabilité ; l'enceinte de stade, le sol peint et l'éclairage de l'ancienne carte sont encore affichés et partent au jalon suivant.
+- **Avant (`1c313e8`), mesuré.** Aire de 184 × 122 m, coins de 26 m, relevé de 4,6 m, deux ponts sur piliers, cuvettes, spines, funbox raides.
+  - Godot, 4x4 (`jp`), 13 essais plein gaz sur les modules : 4 sans tonneau ni arrêt. Partie d'IA de 45 s : 23 blocages de 4 s, 6,1 s de voiture retournée, une voiture à 13,6 m de haut.
+  - Web, partie d'IA de 30 s : 8 blocages de 4 s, 10,4 s de voiture retournée, une voiture à 24,3 m de haut.
+- **Constat qui a dicté le dessin.** Dans Godot, une voiture qui garde les gaz en l'air cabre (1,4 rad/s², `car.gd`) : au-delà d'environ 1,2 s de vol elle retombe sur le toit. L'IA ne lâche jamais les gaz et ne connaît pas le relief. Tout module abordable de n'importe où doit donc rester bas et à grand rayon ; le seul module haut est fermé sur son flanc. Trois dessins essayés avant celui-ci, écartés par les essais : rampe libre de 3 m au milieu de l'aire (tonneau par les flancs, jusqu'à 14 m de haut), funbox de 1,2 m à rampes de 6 m (rayon de 5 m, voiture catapultée à 9 m), relevé de 1,2 à 1,8 m interrompu devant l'arche (le 4x4 verse en frottant la barrière).
+- **[tools/skate_plan.py](tools/skate_plan.py)** (nouveau) : source unique du tracé. Aire de 184 × 132 m, coins de 38 m. `edge` : relevé continu de 0,8 m sur 12 m au pied de la barrière, qui s'élargit en quarter de 2,6 m sur 16 m à l'est et au sud. `big`, `big_profile` : grande rampe adossée à la barrière nord, saut vers l'ouest (entrée de 6 m, pente de 10 %, nez arrondi, plateau à 2,7 m, réception de 32 m à 10 %). `rail`, `rail_sd` : garde-corps plein côté piste. `funbox` : un plateau de 0,8 m à rampes de 11 m. `props` : 29 accessoires. `spawns` : ellipse sur l'esplanade. `check` : pente hors relevé sous 7,5°, 12 m de sol plat sur les quatre côtés de la boucle, départs et accessoires à plat. Écrit `scripts/arena/skate_data.gd` et le bloc `/*SKATE<*/` de `docs/index.html`.
+- **[tools/gen_arenas.py](tools/gen_arenas.py)** : dimensions, `BANK` et relief du Skatepark pris dans `skate_plan` ; `skate_fn`, `BRIDGES`, `BOWLS`, `BOXES`, `SPINES` retirés. `assets/arenas/skatepark.tres` régénéré (377 × 273, 0 à 2,70 m). Les sept autres `.tres` sont inchangés après régénération.
+- **[scripts/arena/arena.gd](scripts/arena/arena.gd)** : ponts retirés (`BRIDGES`, `bridges`, `_build_bridges`, `_box`), `ground_y` rend `height_at` ; `spawn_at` et `show_pos` lisent `SkateData` ; `_build_rail` (nouvelle) : 18 boîtes de collision le long du garde-corps, 4 m au-dessus de la rampe ; `psdf` et `psdf_normal` comptent le garde-corps au Skatepark.
+- **[scripts/arena/arena_props.gd](scripts/arena/arena_props.gd)** : `_placements` pose `SkateData.PROPS`, anciens accessoires retirés.
+- **[scripts/ai/ai_driver.gd](scripts/ai/ai_driver.gd)** : `_near_rail` (nouvelle) ; à moins de 6 m du garde-corps, l'IA s'écarte selon sa normale au lieu de viser le centre de l'aire. Sans effet hors du Skatepark.
+- **[docs/index.html](docs/index.html)** : tables `AZ`, `AR` ; bloc `/*SKATE<*/` (`SKP`, `skBig`, `skH`, `skRl`, `skSp`) ; `bumpFn`, `BANK`, départs, `PLACE`, `showGarage` ; `psdf` compte le garde-corps ; `wsdf`, `wsdfN`, `skIn` (nouvelles) pour l'IA (`think`), les tirs Nawak, les accessoires (`propStep`) et la caméra de fin ; `WPTS` : quatre points de contact de plus sur les flancs au Skatepark ; meshes d'accessoires créés pour `SKP.PR`. Retirés : `BRIDGES`, `BOWLS`, `BOXES`, `SPINES`, `brAB`, `skateFn`, `deckAt`, rendu des ponts ; `gAt` rend `hgt`.
+- **[tools/regression/skatepark.gd](tools/regression/skatepark.gd)**, **[tools/regression/skatepark_web.js](tools/regression/skatepark_web.js)** (nouveaux) : mêmes poses, caméras et épreuves des deux côtés. `essais` (21 abords plein gaz, bouclier levé ; échec sur tonneau, arrêt loin d'une barrière, sortie de l'aire ou garde-corps traversé), `saut` (16, 20, 24 m/s et à fond, gaz maintenus en l'air), `parcours` (tour au sol), `releve` (tour à 5 m de la barrière), `partie` (IA seule).
+- **Tests, Low, rendu logiciel.**
+
+  | Épreuve | Godot | Web |
+  |---|---|---|
+  | `essais`, 21 abords | 21/21 pour `g1`, `jp`, `mx`, `bs` | 21/21 pour `jp`, `mx` (`g1` : 21/21 avant le durcissement du critère) |
+  | `saut` à fond | `jp` 31 m/s : 0,9 s en l'air, assiette 14° ; `g1` 31 m/s : 27° ; `mx` 28 m/s : 16° ; aucun dégât | `jp` 31 m/s : 0,9 s, 35°, 100 → 97 PV ; `mx` 28 m/s : 10° |
+  | `parcours` et `releve` | 24/24 points, aucun arrêt ni marche arrière, 99 à 100 PV (`g1`, `mx` ; `jp` : `releve`) | idem (`jp`, `mx` : `releve` ; les trois : `parcours`) |
+  | `partie` d'IA | 45 s : 2 blocages de 4 s, 0 s retournée, 0,36 m de haut au plus | 30 s : 0 blocage, 0 s retournée, 0,11 m, 0 erreur de page |
+
+- **Contrôle indépendant** (sous-agent, lecture de code et calcul) : relief Python contre `skH` sur une grille de 1 m et 5 000 points, écart de 1e-15 m ; garde-corps 3e-14 m ; départs identiques ; accessoires identiques ; `HGT` web contre `.tres` 5e-4 m ; aucune différence de relief, de boue, de `psdf` ni de `gAt` sur les sept autres arènes entre `origin/main` et cette branche. Ses remarques ont été corrigées dans ce commit : IA, tirs et accessoires web qui ignoraient le garde-corps, cinq défauts de mesure des bancs. Le critère durci a ensuite montré qu'un camion franchissait une collision de 1,1 m : portée à 4 m.
+- **Limites.** Sur le web, sous 28 m/s la voiture ne décolle pas du nez de la rampe (physique propre au web), elle suit la réception. L'IA ne monte presque jamais sur les modules (2 % du temps). Dans `psdf` le garde-corps est de hauteur infinie, dans Godot la boîte fait 4 m. Les épreuves de l'ancien tracé (`ESSAIS=avant`) ont été mesurées avec une version antérieure du banc, sans le critère de traversée. Aucun essai sur iPhone, Mac ni carte graphique réelle. Les autres arènes n'ont pas été relancées en jeu à ce jalon.
+- **Prochaine action.** Jalon 2 : retirer l'enceinte de stade du Skatepark, construire le quartier, le festival, le sol peint et l'heure bleue.
+
+## 22 décembre 2026 — Skatepark « Urban Fury Festival » · Jalon 2 : le quartier, le festival et l'heure bleue (web et Godot)
+
+Claude Code · `claude/skatepark-urban-fury` · base `911a944` (jalon 1) · web et Godot · suite de l'entrée « Jalon 1 »
+
+- **Avant (`911a944`).** Le tracé du jalon 1 roulait encore dans l'ancien décor : enceinte de stade (tribunes, toit translucide, 12 500 spectateurs), mur rouge et blanc, sol d'enrobé avec quadrillage et tags peints (canvas côté web, image de `gen_ground.py` côté Godot), ciel de jour commun, pluie limitée à la piste centrale à cause du toit.
+- **Parti pris.** Un festival de sports mécaniques sur une ancienne place industrielle fermée à la circulation, à l'heure bleue. L'aire est en contrebas : la rue est au niveau du haut du relevé (0,8 m), les plateformes derrière les quarters à 2,6 m. Nord : entrepôt de brique dont le pignon porte la fresque (60 × 15 m), derrière la grande rampe. Est : halle aux verrières éclairées, quai. Sud : village sur une terrasse (tentes, régie, deux tribunes démontables, panneaux de partenaires inventés, cafés). Ouest : arche de treillis « DESTRUCTION FURY ! » sur une avenue fermée, dans l'axe de la dernière lueur ; police, ambulance et véhicule de sécurité derrière les barrières. Angles : blocs en biais, trois écrans géants, quatre mâts de projecteurs, deux remorques de retransmission, une grue caméra. Au loin, 83 tours. Aucune marque réelle.
+- **[tools/gen_skate.py](tools/gen_skate.py)** (nouveau) : écrit [assets/arenas/skate_scene.gd](assets/arenas/skate_scene.gd) (`SkateScene.DECOR`) et [docs/maps/skatepark.json](docs/maps/skatepark.json), les mêmes nombres pour les deux clients. Familles de City (`body`, `bm`, `bs`, `bg`, `quad`, `roof`, `cyl`, `tree`, `leaf`, `car`) et familles nouvelles : `bw` (faces de projecteurs), `scr` (écrans), `flag`, `crowd` (1 138 spectateurs sur plateformes, balcons et tribunes), `crane`, `halo`, `light`, `flash`.
+- **[tools/gen_skate_atlas.py](tools/gen_skate_atlas.py)** (nouveau) : atlas 8 × 8 du quartier ([assets/textures/skate_fac_a.jpg](assets/textures/skate_fac_a.jpg), `skate_fac_e.jpg` pour la lumière, copies `docs/tex/skate_fac_{a,a1k,e}.jpg`) : brique, façades contemporaines, verrières de halle, tours du lointain, toile, tôle, fresque originale, enseigne de l'arche, quatre panneaux de partenaires inventés, bâches de barrière, deux visuels d'écran. Réutilise les fonctions de `gen_city_facade.py`.
+- **[tools/gen_blue_sky.py](tools/gen_blue_sky.py)** (nouveau) : ciels `blue` (dégagé, lueur à l'ouest selon `skate_plan.GLOW`) et `blue_b` (couvert) en `assets/textures/sky/`, et `docs/tex/sky_blue.jpg` en équirectangulaire complet (2048 × 1024, comme `sky_city.jpg`). Première version en demi-hauteur : le shader du ciel web n'en montrait que le haut, sans la lueur ; corrigé avant ce commit.
+- **[tools/skate_plan.py](tools/skate_plan.py)** : `SUN` (lumière des mâts, haute, du sud-est) et `GLOW` (direction de la lueur) ; `skate_data.gd` et le bloc `/*SKATE<*/` de `docs/index.html` régénérés.
+- **[tools/gen_ground.py](tools/gen_ground.py)**, `paint_skate()` : béton coulé en dalles de 6 m sciées, reprises, esplanade quartzée cernée d'une ligne usée, couloirs lustrés, gomme dans les virages, relevé à joints parallèles avec arête d'acier en tête des quarters, rampe en résine sombre fléchée, cercle de l'événement, pavés hors de la barrière. Écrit aussi `docs/maps/skatepark_sol_{c,b,r}.webp`. L'image web est assombrie (gamma 1,35, puis × 0,68 à l'entrée suivante) et celle de Godot à peine éclaircie (0,94) : à peinture égale, mesuré sur captures, le sol web sortait presque blanc sous les projecteurs.
+- **[scripts/arena/skate_decor.gd](scripts/arena/skate_decor.gd)** (nouveau, `SkateDecor extends CityDecor`) : boîtes, travées, toits, fûts, arbres et véhicules par les méthodes de `CityDecor` ; écrans ([shaders/skate_screen.gdshader](shaders/skate_screen.gdshader)), drapeaux (`flag.gdshader` existant), public (`crowd.gdshader` existant), halos ([shaders/skate_halo.gdshader](shaders/skate_halo.gdshader)), grue dont la flèche balaie la terrasse, vraies lumières sans ombre à partir de High (8 en High, 16 en xHigh). `_process` : allumage avant le départ d'après `Main.count` (écrans, puis panneaux et lignes, puis projecteurs).
+- **[scripts/arena/city_decor.gd](scripts/arena/city_decor.gd)**, `_facades(a, tex_a, tex_e)` : l'atlas devient un paramètre, celui de City par défaut (City inchangée).
+- **[scripts/arena/arena_decor.gd](scripts/arena/arena_decor.gd)** : le Skatepark ne construit plus tribunes, toit ni abords ; `_ready` crée `SkateDecor` et la pyrotechnie ; `set_night` relaie. `RD` et `OY` n'ont plus de cas Skatepark.
+- **[scripts/arena/arena.gd](scripts/arena/arena.gd)** : mur rouge et blanc caché au Skatepark (la collision reste) ; paramètre `grain` du sol à 0,35.
+- **[shaders/ground.gdshader](shaders/ground.gdshader)** : `uniform float grain = 1.0` pondère le détail d'enrobé (albedo et normale) là où `v_tar` vaut 1 ; à 1, le calcul est le même qu'avant pour les autres arènes.
+- **[shaders/crowd.gdshader](shaders/crowd.gdshader)** : `uniform float lift = 0.0` (part de lumière propre). Le public du festival, à contre-jour des projecteurs, sortait noir ; `SkateDecor` le règle à 0,38. Sans effet ailleurs (0 par défaut).
+- **[scripts/arena/weather.gd](scripts/arena/weather.gd)** : `_bh` (heure bleue) ; au Skatepark la lumière directionnelle est celle des mâts, de jour comme de nuit ; brume, hémisphère, appoint ambre venant de l'ouest ; ciels `blue`, `blue_b` ; plus de collines ; la pluie tombe partout (plus de toit). **[scripts/arena/backdrop.gd](scripts/arena/backdrop.gd)** : couleurs d'horizon `blue` et `blue_b`. **[shaders/rain.gdshader](shaders/rain.gdshader)** et **[scripts/fx/pyro.gd](scripts/fx/pyro.gd)** : cas Skatepark supprimés.
+- **[docs/index.html](docs/index.html)** : `cityBuild(d, pre, ext)` (préfixe d'atlas et suite propre à l'arène ; City appelle comme avant) ; `skateDecor()` et `skateBuild()` (projecteurs, fûts, écrans, drapeaux, public, halos, grue, `NFX.skT` pour l'allumage et le mouvement, appelé par `hqUpd`) ; l'enceinte quitte la scène comme pour City, seuls `crowd` et `heads` restent et sont replacés sur les plateformes (mélangés, pour qu'un réglage Public plus bas éclaircisse toutes les tribunes de la même façon ; au moins 75 %) ; plus de quadrillage ni de tags au canvas, sol chargé depuis `maps/skatepark_sol_*` ; `setTod` : branche de l'heure bleue ; ciel `tex/sky_blue.jpg` ; sapins, collines et abords non créés ; feux d'artifice et pluie sans cas Skatepark ; grain d'enrobé atténué dans le shader du sol pour cette arène seulement.
+- **[tools/regression/skatepark.gd](tools/regression/skatepark.gd)** et **[skatepark_web.js](tools/regression/skatepark_web.js)** : vues `hall`, `tribune`, `regie`, `secours`, `nord` ; `ARENE=<n>` pour charger une autre arène.
+- **Tests** (rendu logiciel : Godot `opengl3` sous xvfb, web Chromium SwiftShader) :
+  - Godot Low et xHigh, vues `ensemble`, `depart`, `haut`, `rampe`, `arche`, `village`, `tribune`, `hall`, `regie`, `secours`, `nord`, `porte` regardées une à une ; aucun `SCRIPT ERROR` ; chargement 23 à 35 s en Low, 45 à 61 s en xHigh (machine partagée, valeurs indicatives).
+  - Web Low et xHigh, vues `ensemble`, `depart`, `haut`, `porte`, `hall`, `nord`, `village`, `tribune` ; 0 erreur de page.
+  - Godot, partie d'IA de 20 s en Low : 7 voitures sur 8 vivantes, 0 blocage de 4 s, 0 s retournée, 0,05 m de haut au plus.
+  - Godot, `essais` : 21/21 pour `jp` et 21/21 pour `g1` lancés seuls ; 20/21 pour `jp` lancés à la suite d'une partie dans le même processus (« quarter est rasant » : 0,5 s retournée). Écart non expliqué à ce jalon.
+  - Godot Standard sous la pluie : sol mouillé, ciel `blue_b`, pas d'erreur.
+  - City et Stade chargés dans les deux clients (`ARENE=7`, `ARENE=0`) : rendu normal, 0 erreur.
+- **Limites.** Pas encore vérifié : la nuit, l'allumage pendant le décompte en jeu, une partie web sur le nouveau décor, le rendu Mobile de Godot, les performances Low et xHigh avant/après, les cinq autres arènes. Pas de vraies lumières côté web (trop coûteuses dans three.js r128) : la lumière des façades, des lignes et des halos y est émissive à toutes les qualités. La caméra de poursuite web peut encore sortir de 2,5 m derrière la barrière. Aucun essai sur iPhone, Mac ni carte graphique réelle.
+- **Prochaine action.** Finition artistique (arche, village, matières de près), nuit, moment signature, puis parties réelles, mesures et contrôle indépendant.
+
+## 22 décembre 2026 — Skatepark « Urban Fury Festival » · Jalon 3 : moment signature, parité des qualités, corrections du contrôle (web et Godot)
+
+Claude Code · `claude/skatepark-urban-fury` · base `43fc8fb` (jalon 2) · web et Godot · suite de l'entrée « Jalon 2 »
+
+- **Avant (`43fc8fb`).** Pendant le décompte seules les matières lumineuses s'allumaient, la lumière des mâts restait fixe. Mesuré sur captures (même caméra, zone de sol devant l'arche) : le béton sortait à 155 sur 255 en Low Godot et 148 à 160 sur le web, contre 116 à 125 en Standard, High et xHigh Godot : en Low le sol était la zone la plus claire de l'image, à contresens de l'heure bleue. L'arche faisait 17 m.
+- **Moment signature.** [scripts/arena/weather.gd](scripts/arena/weather.gd) : `static var key_gain` (1 partout, remis à 1 par `_apply_time_of_day` et par `SkateDecor._exit_tree`) multiplie la lumière directionnelle dans `_apply_weather` ; `set_key()` l'applique tout de suite, car sous High `_process` ne repasse pas par `_apply_weather`. [scripts/arena/skate_decor.gd](scripts/arena/skate_decor.gd), `_apply` : la lumière des mâts monte de 45 % à 100 % avec les projecteurs. Web : `NFX.key`, lu par `wxUpd` (`??1` ailleurs) et appliqué directement sous High. Séquence identique des deux côtés (s = 3,6 − décompte ; écrans 0 à 1 s, panneaux et lignes 0,7 à 1,9 s, projecteurs et lumière 1,6 à 3,2 s).
+- **Faisceaux des mâts** (High et xHigh, les deux clients) : famille `beam` de [tools/gen_skate.py](tools/gen_skate.py) (4 cônes), `SkateDecor._beams` (maillage `Backdrop.beam_mesh()`, shader `flood_beam.gdshader`, matériau propre), `bmM` côté web (clone de `BEAMM2`). Leur force suit l'allumage.
+- **Arche** : 21 m, enseigne de 33 × 5,5 m, deux lignes ambre par pied, projecteurs au sol. Les quatre halos de taille 0,1 des mâts, inutiles, ne sont plus écrits (38 halos).
+- **Parité du sol.** [shaders/ground.gdshader](shaders/ground.gdshader) : `uniform float lo_gain = 1.0`, gain de l'enrobé du chemin sans atlas ; [scripts/arena/arena.gd](scripts/arena/arena.gd) le met à 0,62 au Skatepark seulement. [tools/gen_ground.py](tools/gen_ground.py) : image web × 0,68 ; en-tête complété (sorties `docs/maps/<arène>_sol_*`). Après : 127 (Low Godot), 125 (Standard), 116 (High), 118 (xHigh), 115 (web Low).
+- **Corrections issues du contrôle indépendant** (sous-agent, lecture et calcul) :
+  - Godot High et xHigh : la sonde de reflets est capturée une seule fois pendant le préchauffage, où l'état est déjà `COUNT` : elle aurait gardé un festival éteint. `SkateDecor._process` n'applique l'allumage que hors `_warming`. Non observé en rendu (les bancs `opengl3` n'utilisent pas la sonde).
+  - Web, sans atlas (Low) : un des quatre remplacements du grain cherchait `vec3 ac=…` alors que le shader écrit `…,ac=…` : il ne s'appliquait pas, avec un avertissement `grain` en console. Motif corrigé ; `skatepark_web.js` compte désormais cet avertissement comme une erreur.
+  - Vraies lumières : 3 en High, 4 en xHigh (au lieu de 8 et 16). Le rendu Mobile accepte 8 lumières ponctuelles par maillage et `fx.gd` en ajoute jusqu'à 4 pour les feux.
+  - Entrée « Jalon 2 » corrigée sur deux faits (83 tours ; gamma de l'image web).
+- **Bancs** : vue `allumage` (quatre images du décompte, caméra fixe) dans [tools/regression/skatepark.gd](tools/regression/skatepark.gd) et [skatepark_web.js](tools/regression/skatepark_web.js) ; `set count` ajouté à `window.__derby` (outil de test, sans effet en jeu). [guides/agents/arenes.md](guides/agents/arenes.md) : outils et bancs du Skatepark.
+- **Tests** (rendu logiciel : Godot `opengl3` sous xvfb, web Chromium SwiftShader, 960 × 540) :
+  - Allumage : sol devant l'arche de 84 à 116 (Godot Low), de 83 à 115 (web Low), de 74 à 107 (Godot xHigh) entre la première et la dernière image du décompte ; captures regardées dans les deux clients.
+  - Nuit, Low, deux clients : `ensemble`, `depart`, `porte`, `rampe`/`haut` regardées, 0 erreur.
+  - Épreuves de conduite Godot (21 par voiture : chaque module de face, de biais, rasant, à contresens) : `g1` 21/21, `jp` 21/21 (deux fois), `mx` 21/21, `bs` 21/21. Lancées à la suite d'une partie dans le même processus, donc avec une voiture abîmée : `jp` 20/21 puis 19/21 (« quarter est rasant », « quarter sud de biais », « grande rampe à contresens » : 0,5 à 0,7 s sur le toit, la voiture se remet seule) ; `g1` et `mx` 21/21 dans ces mêmes conditions.
+  - Épreuves web : `g1` 21/21, `jp` 21/21.
+  - Sauts de la grande rampe, Godot : `g1` à 24 m/s 0,37 s en l'air, `bs` à 24 et 29 m/s 0,85 s, assiette de 11° au plus, 0 s retournée, 0 à 3 PV perdus. Web : `g1` lancée à 31 m/s 0,78 s en l'air, assiette 20°, 1 PV ; `jp` n'atteint pas la vitesse d'envol (limite connue du jalon 1).
+  - Parties d'IA de 20 s, Low. Godot (joueur `jp`, `g1`, `mx`) : 7 ou 8 voitures vivantes sur 8, 0 s retournée, 0 sortie, 0 ou 1 arrêt de 4 s. Web (`jp`, `g1`) : 0 arrêt, 0 s retournée, 0 sortie, 0 erreur.
+  - Temps d'image, voitures figées, même caméra, avant (`1c313e8`) → après ; mesures relatives, rendu logiciel :
+
+  | | Avant | Après |
+  |---|---|---|
+  | Godot Low | 357 ms, 711 appels, 1,08 M primitives | 310 ms, 632 appels, 1,00 M |
+  | Godot High | 8 909 ms, 529 appels, 2,22 M | 9 006 ms, 608 appels, 2,38 M |
+  | Web Low | 415 ms, 524 appels, 457 k triangles | 336 ms, 495 appels, 444 k |
+  | Web High | 2 589 ms, 477 appels, 594 k | 2 927 ms (médiane 2 704 contre 2 564), 525 appels, 499 k |
+
+  - Chargement jusqu'au départ : Godot Low 28 s → 26 s, High 36 → 40 s, xHigh 66 → 66 s ; web Low 56 → 53 s, High 183 → 160 s (machine partagée, à ± 10 %).
+  - Autres arènes, Low : les sept chargent dans les deux clients, 0 `SCRIPT ERROR`, 0 erreur de page ; City avant/après à la même caméra : images identiques (écart 0,0) ; Champ de maïs : écart moyen 1,7 sur 255 (animation).
+- **Limites.** xHigh Godot : 120 images de mesure ne tiennent pas dans le temps imparti en rendu logiciel, la qualité supérieure mesurée est High. En High le décor coûte 79 appels de plus côté Godot et 48 côté web (faisceaux, halos, écrans, grue de 8 maillages côté web). Le réglage « Décors » ne réduit pas le quartier (comme City). L'IA n'emprunte presque pas les modules (0 à 10 % du temps). Écarts de réglage connus entre clients, compensant l'absence de tonemap dans les shaders web : émission des façades 1,7 / 1,5, halos 0,5 / 0,3, gain des écrans. Reste du code Skatepark devenu inatteignable dans `arena_decor.gd` (cas de l'ancienne enceinte) et uniform `uA3` de la pluie web figé à 0. Aucun essai sur iPhone, Mac ni carte graphique réelle.
+- **Prochaine action.** Aperçu du menu, planche de livraison, note de reprise, PR.
+
+## 22 décembre 2026 — Skatepark « Urban Fury Festival » · Jalon 4 : sol recalé sur le rendu Mobile, aperçu du menu (web et Godot)
+
+Claude Code · `claude/skatepark-urban-fury` · base `e06b3eb` (jalon 3) · web et Godot · corrige le « Parité du sol » de l'entrée « Jalon 3 »
+
+- **Avant (`e06b3eb`).** Le niveau du béton avait été réglé sur les captures Godot en `opengl3` (rendu Compatibilité) : image Godot éclaircie (gamma 0,94), image web assombrie (gamma 1,35 × 0,68), gain `lo_gain` de 0,62 en Low. Premier passage dans le vrai rendu du projet (Mobile, Vulkan logiciel lavapipe) : le sol y sortait à 154 (Low) et 171 (High) contre 97 et 87 sur le web. Mesure de contrôle sur l'ancienne arène (`1c313e8`), même caméra, Low : web 210, Godot Mobile 210, Godot `opengl3` 179. À image égale, le rendu Mobile et le web donnent donc le même sol ; c'est `opengl3` qui l'assombrit, et le réglage du jalon 3 partait du mauvais repère.
+- **[tools/gen_ground.py](tools/gen_ground.py)**, `paint_skate()` : une seule image pour les deux clients (gamma 1,35 × 0,82) ; `assets/arenas/ground/skatepark_c.webp` et `docs/maps/skatepark_sol_c.webp` régénérés.
+- **[shaders/ground.gdshader](shaders/ground.gdshader)** et **[scripts/arena/arena.gd](scripts/arena/arena.gd)** : `lo_gain` retiré (annule l'ajout du jalon 3 ; le shader ne garde que `grain`).
+- **[tools/gen_map_previews.gd](tools/gen_map_previews.gd)** : caméra propre au Skatepark (au-dessus de la halle, vers l'esplanade, la fresque, l'arche et la dernière lueur). `assets/ui/maps/skatepark.webp` et sa copie `docs/maps/skatepark.webp` (menu et écran de chargement des deux clients) refaits, cette fois en rendu Mobile (`--rendering-method mobile --rendering-driver vulkan`).
+- **Tests.**
+  - Sol devant l'arche, Low, même caméra : Godot Mobile 129, web 130 ; caméra de conduite : Godot Mobile 120, web 119. Allumage en rendu Mobile : 101 → 135.
+  - Godot en rendu Mobile (lavapipe) : Low 9 vues et High 2 vues regardées, 0 `SCRIPT ERROR` ; chargement 215 s en Low et 764 s en High dans ce rendu logiciel (sans valeur pour une vraie carte graphique).
+  - Web High, 12 vues et 2 images du décompte à 1 280 px : 0 erreur de page.
+  - Les épreuves de conduite, parties d'IA, temps d'image et contrôles des autres arènes de l'entrée « Jalon 3 » n'ont pas été relancés : ce commit ne change qu'une image de sol, un uniform de shader et l'aperçu.
+- **Limites.** En rendu Compatibilité (`opengl3`, export Web de Godot), le sol du Skatepark sort plus sombre que dans le rendu Mobile et le jeu web (écart du moteur, déjà présent avant : 179 contre 210). Les valeurs propres à Godot réglées sur `opengl3` aux jalons 2 et 3 (émission des façades 1,7, halos 0,5, `lift` du public 0,38) n'ont été revues en rendu Mobile qu'à l'œil, sur ces captures. Reflets de la sonde et plafond de lumières en High : vus sans défaut sur deux captures seulement. Aucun essai sur iPhone, Mac ni carte graphique réelle.
+
+## 22 décembre 2026 — Skatepark « Urban Fury Festival » · Fusion de `main` et note de reprise (web et Godot)
+
+Claude Code · `claude/skatepark-urban-fury` · base `82752fa` (jalon 4) + `origin/main` `44e3ece` · web et Godot
+
+- **Fusion de `main`** (cockpit, Dôme, menu et fiches, véhicules, peintures et éclairage, fluidité Web, nouveau logo). Cinq conflits, les deux côtés gardés :
+  - [docs/index.html](docs/index.html) : cinq blocs, fusionnés mot à mot (les ajouts `A3` de cette branche dans les lignes que `main` a aussi modifiées : paramètres de l'enceinte et `rowH`/`KS` du Dôme, chargement du sol peint et `dLo`, retrait de l'enceinte, `wxUpd`, `__derby`).
+  - [scripts/arena/arena_decor.gd](scripts/arena/arena_decor.gd) : `VT0`, `KS`, `TR2` de `main` ; `RD` et `OY` sans cas Skatepark.
+  - [scripts/arena/weather.gd](scripts/arena/weather.gd), `_apply_weather` : `key_gain` de cette branche et correction d'ombre du rendu Compatibilité de `main`.
+  - [shaders/crowd.gdshader](shaders/crowd.gdshader) : `df_out` de `main` et `lift` de cette branche.
+  - `log.md` : entrées de `main` puis celles du Skatepark.
+- **Mise au format de `main`.** `main` convertit désormais les couleurs pour le rendu Compatibilité (`shaders/inc/rendu.gdshaderinc`, `df_in` / `df_out`) : son constat rejoint celui du jalon 4 (sol trop sombre en `opengl3`). [shaders/skate_screen.gdshader](shaders/skate_screen.gdshader) et [shaders/skate_halo.gdshader](shaders/skate_halo.gdshader) suivent la même convention (neutre en rendu Mobile).
+- **Tests après fusion** (Low, rendu logiciel) :
+  - Import Godot : 0 `SCRIPT ERROR` au second passage (le premier signale les nouvelles images de `main` pas encore importées).
+  - Godot rendu Mobile : `porte` et `depart`, 0 `SCRIPT ERROR`, sol à 129 et 120, comme avant la fusion ; web : 130 et 119, 0 erreur de page. Godot `opengl3` : sol à 163 et 143 avec la conversion de `main` (plus clair que le rendu Mobile, là où il était plus sombre avant).
+  - Allumage du décompte : regardé dans les deux clients.
+  - Épreuves de conduite : Godot `jp` 21/21 lancées seules, 20/21 à la suite d'une partie (voiture abîmée : « quarter sud rasant », 0,8 s sur le toit) ; web `g1` 21/21. Parties d'IA de 20 s : 0 s retournée, 0 sortie, 0 arrêt de 4 s dans les deux clients.
+  - Non relancés après fusion : temps d'image, High et xHigh, nuit, pluie, les sept autres arènes.
+
+### Note de reprise
+
+- **Mission / agent / date.** Refonte du Skatepark en « Urban Fury Festival » (prompt du propriétaire, sept parties) · Claude Code · 22 décembre 2026.
+- **État Git.** Branche `claude/skatepark-urban-fury`, à jour de `main` (`44e3ece`), poussée ; PR en brouillon vers `main`, sans fusion (demande du propriétaire).
+- **Travail accompli.** Tracé reconstruit pour des voitures (jalon 1) ; enceinte de stade remplacée par un quartier à l'heure bleue, festival, fresque, arche, écrans, public, grue (jalon 2) ; allumage pendant le décompte, faisceaux, corrections du contrôle indépendant (jalon 3) ; sol recalé sur le rendu Mobile, aperçu du menu et de l'écran de chargement (jalon 4).
+- **Validation.** Voir les entrées des jalons 1 à 4 et les tests ci-dessus. Tout a été mesuré en rendu logiciel (Godot `opengl3` et Mobile par lavapipe, web par Chromium SwiftShader).
+- **Points ouverts.**
+  - Aucun essai sur iPhone, Mac ni carte graphique réelle ; les temps d'image ne valent que comparés entre eux.
+  - La Jeep abîmée par une partie peut passer 0,5 à 0,8 s sur le toit en longeant un quarter à pleine vitesse ; intacte, elle passe les 21 épreuves.
+  - L'IA n'emprunte presque pas les modules ; sur le web la Jeep n'atteint pas la vitesse d'envol de la grande rampe (limite connue du jalon 1).
+  - En High, le décor coûte 79 appels de dessin de plus côté Godot et 48 côté web ; le réglage « Décors » ne réduit pas le quartier.
+  - Réglages propres à Godot revus en rendu Mobile à l'œil seulement (émission des façades, halos, `lift` du public) ; reflets de la sonde en High vus sur deux captures.
+  - Code devenu inatteignable à nettoyer : cas Skatepark de l'ancienne enceinte dans `arena_decor.gd`, uniform `uA3` de la pluie web.
+  - La PR 144 (Stade « Sous les projecteurs ») touche les mêmes fichiers (`arena_decor.gd`, `weather.gd`, `index.html`, `gen_ground.py`) : conflits à prévoir pour celle qui passera en second.
+- **Prochaine action.** Essai par le propriétaire sur ses appareils, puis décision de fusion.
+
+## 22 décembre 2026 — Skatepark « Urban Fury Festival » · Seconde fusion de `main` avant la fusion de la PR (web et Godot)
+
+Claude Code · `claude/skatepark-urban-fury` · base `433ea8d` + `origin/main` `1adcb19` · web et Godot
+
+- **Pourquoi.** Le propriétaire a demandé la fusion de la PR 179 ; entre-temps `main` avait reçu trois PR (vue intérieure sans freeze, Éclaireur, doigt caméra) et la PR était en conflit.
+- **Conflits, les deux côtés gardés.** [docs/index.html](docs/index.html), `updCam` : la caméra au doigt de `main` (`camArm`, `CO`, `vm`) et, de cette branche, `wsdf` / `wsdfN` (barrière et garde-corps de la grande rampe) pour la caméra d'orbite de fin de partie ; fusion mot à mot. `log.md` : entrées de `main` puis celles du Skatepark. Aucun autre fichier du Skatepark n'est touché par `main`.
+- **Tests après fusion** (Low, rendu logiciel) : import Godot, 0 `SCRIPT ERROR` au second passage ; Godot `opengl3` : `depart` et `porte` regardées, épreuves `jp` 21/21 ; web : `porte` regardée, épreuves `g1` 21/21, partie d'IA de 20 s (0 s retournée, 0 sortie, 2 arrêts de 4 s, 5 voitures vivantes sur 8), 0 erreur de page ; syntaxe des deux scripts de `docs/index.html` vérifiée.
+- **Non relancés** : rendu Mobile, temps d'image, High et xHigh, nuit, pluie, autres arènes, caméra au doigt de `main` sur le Skatepark. Aucun essai sur iPhone, Mac ni carte graphique réelle.
+
 ## 22 décembre 2026 — La Bavaroise (e3) : modèle refait sous Blender 5.3 et raccordement Web et Godot
 
 Claude Code · `feat/classics-bmw-m3-e30` · départ `5e439b0`, `main` fusionnée jusqu'à `1adcb19` · PR 122 · demande du propriétaire : rendre e3 jouable sur les deux clients, avec Blender 5.3 et la méthode de contrôle de `rv` et `rc`
@@ -2361,5 +2512,6 @@ Claude Code · `feat/classics-bmw-m3-e30` · départ `5e439b0`, `main` fusionné
 - **Conduite, même exercice.** 0 à 60 km/h en 1,97 s (Web) et 2,00 s (Godot), virage à fond 145 et 147 °/s. L'arrière glisse, comme `rc` et `sp`.
 - **Non-régression.** Export de `ht` et `pk` avec cet outil et avec celui de `main` : mêmes triangles un à un (l'ordre des sommets varie d'un export à l'autre, avec le même code aussi). Paquets, GLB, textures et fiches des autres véhicules identiques à `main`. `g1`, `p9`, `wg` vus et conduits sur le Web ou Godot. `tools/test_dfv_packages.py` 34 + 34, `tools/test_web_vehicle_packages.js` 4 cas OK.
 - **Fusion de `main`.** Conflits sur `FLUSH` (Web et Godot) et la jante Godot : version de `main` gardée, `e3` ajouté.
-- **Limites.** Plan public peu précis et sans vue de dessus, recouvrement au millimètre non certifié ; écart maximal aux photos 26 mm, à l'aile arrière. Achat non rejoué dans Godot. FPS, mémoire, iPhone réel, rendu Godot Mobile, multijoueur et arènes autres que le Stade non vérifiés.
+- **Seconde fusion de `main` (`d2f3082`, Skatepark).** Conflit sur ce journal seulement, entrées des deux côtés gardées. Repassés sur le résultat : départ et conduite Web en Low Nawak et xHigh Classique, 0 erreur de page ; import Godot, conduite en Standard Classique et xHigh Fury, `cockpit_match` au Skatepark ; paquets 34 + 34 et 4 cas Web OK. Chocs non rejoués, le code des dégâts n'y change pas.
+- **Limites.** Plan public peu précis et sans vue de dessus, recouvrement au millimètre non certifié ; écart maximal aux photos 26 mm, à l'aile arrière. Achat non rejoué dans Godot. FPS, mémoire, iPhone réel, rendu Godot Mobile, multijoueur et rendu dans les arènes autres que le Stade non vérifiés.
 - **Prochaine action.** Validation du propriétaire sur la PR 122, sans fusion.
