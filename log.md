@@ -2587,4 +2587,21 @@ Claude Code · `feat/classics-supercinq-gt-turbo` · base `d1a1e19` (main), haut
 - **Tests avant la fusion, non refaits** : web, partie Nawak en Low et Fury en xHigh (seul `xq/s5.dfv.gz` demandé) ; Godot, six chocs en Low.
 - **Conduite, témoins `g1` et `p9`.** Vitesse après 2,7 s pied au plancher : web Fury Low, `s5` 75 km/h, `g1` 62, `p9` 58 (témoins mesurés avant la fusion) ; Godot Nawak Low, `s5` 77, `g1` 61, `p9` 58. `g1` et `p9` rejoués sans erreur (Godot après la fusion ; web, `g1` après, `p9` avant pour la conduite et après pour le choc de côté).
 - **Limites.** iPhone, Mac, Godot Mobile et fluidité non mesurés ; qualité High non jouée en partie ; son non écouté ; multijoueur non testé. Godot affiche la jante commune, la jante d'origine n'est visible que sur le web.
-- **Prochaine action.** Validation du propriétaire, pas de fusion sans son accord.
+- **Suite.** Voir l'entrée suivante.
+
+## 22 décembre 2026 — La Frondeuse (s5) · Faux logos, puis fusion (Web et Godot)
+
+Claude Code · `feat/classics-supercinq-gt-turbo` · base `40a8e1e` (fusion de main `cb38d05`) · Web et Godot · suite de l'entrée précédente, [PR 120](https://github.com/aqmtsoudage/Destruction-Fury/pull/120)
+
+- **Demande du propriétaire.** Mettre de faux logos, puis PR et fusion.
+- **Avant.** Turbo 2 sans aucun logo ; sur le web, l'autocollant entre porte et roue arrière couvrait les ouïes.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `t2_logos` (nouvelle, appelée par `t2_x`) : emblème inventé au lance-pierre dans une bague sur la calandre, rattaché à la pièce `grille` ; lettrages « FRONDEUSE » et « TURBO » sur le hayon, « TURBO » sur les ailes arrière, posés sur la courbure de la tôle avec `fake_text`. Aucune marque réelle.
+- **[docs/index.html](docs/index.html)** : `NOSPF.s5=2`, plus d'autocollant entre la porte et la roue arrière. Sans objet sous Godot.
+- **Régénérés** : paquets `s5` std et xHigh, deux .glb, bloc `s5` de `vehicles_meta.gd`, fiches du menu. Triangles 23 320 → 24 810 en Standard, 99 946 → 102 276 en xHigh ; groupes 47 → 51 ; `WHEELCLASH` 0 dans les deux.
+- **Fusion de `main` (`cb38d05` : Skatepark, Balèze, Dépanneuse).** Conflits dans `FLUSH` (`rm` et `s5` gardés, web et Godot) et ce journal.
+- **Tests sur l'état final** (rendu logiciel, Stade).
+  - Web : menu, fiche, garage, achat et partie Nawak en Low, 0 erreur de page ; chocs `avant`, `arriere`, `cote`, `petit` en Low et xHigh : ouïes dégagées, aucune lettre en l'air.
+  - Godot 4.7.2 : import sans erreur ; chocs `avant`, `arriere`, `petit` en Low et xHigh, l'emblème part avec la calandre ; partie Nawak en Low ; `cockpit_fit.gd` sur `s5`, `g1`, `p9` et `fury_kits.gd` sur `s5` en High et xHigh OK.
+  - `test_dfv_packages.py` 34 + 34. `test_web_vehicle_packages.js` 4 cas OK.
+- **Limites.** Celles de l'entrée précédente. En Low, le lettrage du hayon n'est plus lisible à distance de jeu.
+- **Prochaine action.** Fusion de la PR 120 dans `main`, demandée par le propriétaire.

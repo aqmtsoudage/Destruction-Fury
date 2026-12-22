@@ -15202,6 +15202,31 @@ def t2_bar(M,P,N,U,h,d,m,ends=True):
     o=[]
     for f in F:q=V[list(f)];nn=np.cross(q[1]-q[0],q[2]-q[0]);i=int(np.argmin(np.linalg.norm(P-q.mean(0),axis=1)));o.append(f if nn@(q.mean(0)-(P[i]-N[i]*d*.5))>0 else f[::-1])
     M.add(V,o,m)
+def t2_logos(O,rv,sv):
+    """faux logos inventés, sans rapport avec une marque réelle : lance-pierre cerclé sur la calandre, « FRONDEUSE » et « TURBO » sur le hayon, « TURBO » sur les ailes arrière"""
+    CH=M('t2chr',(.70,.71,.72),.9,.16);SM=M('t2noir',(.010,.010,.012),0,.12,coat=1.);LG=M('t2logo',(.66,.67,.69),.35,.32);RG=M('t2elast',(.55,.02,.015),0,.35)
+    def pose(f,w,h):
+        """grille de points et normales sous le lettrage, puis interpolation"""
+        nu,nv=13,4;P,N=f(np.array([(u,v) for u in np.linspace(-w/2,w/2,nu) for v in np.linspace(-h/2,h/2,nv)]));g=[A.reshape(nu,nv,3) for A in(P,N)]
+        def at(u,v,t):
+            i=min(max((u+w/2)/w*(nu-1),0),nu-1.001);j=min(max((v+h/2)/h*(nv-1),0),nv-1.001);a,b=int(i),int(j);i-=a;j-=b;p,n=[(k[a,b]*(1-j)+k[a,b+1]*j)*(1-i)+(k[a+1,b]*(1-j)+k[a+1,b+1]*j)*i for k in g];return tuple(p+n*(t+.0003))
+        return at
+    def dos(y0,z0):          # lecture de l'arrière : vers la droite = -y
+        def f(Q):y=y0-Q[:,0];P,N=t2_over(rv(np.column_stack([np.abs(y),z0+Q[:,1]]),False));k=np.column_stack([np.ones(len(y)),np.where(y<0,-1,1),np.ones(len(y))]);return P*k,N*k
+        return f
+    def flanc(sd,x0,z0):     # lecture vers l'arrière à gauche, vers l'avant à droite
+        def f(Q):P,N=t2_side(sv(np.column_stack([x0-sd*Q[:,0],z0+Q[:,1]])));k=np.array([1,sd,1]);return P*k,N*k
+        return f
+    rs=4 if XQX else 2;fake_text('badge','FRONDEUSE',pose(dos(.315,.566),.25,.026),(-1,0,0),.25,.026,LG,.0022,res=rs);fake_text('badge','TURBO',pose(dos(-.360,.566),.16,.026),(-1,0,0),.16,.026,LG,.0022,res=rs)
+    for sd in(1,-1):fake_text('badge','TURBO',pose(flanc(sd,-.965,.772),.19,.032),(0,sd,0),.19,.032,LG,.0016,res=rs)
+    # emblème : disque noir, bague, fourche, élastique et pierre
+    r=.0365;c=t2_over(rv([(0,.6145)]))[0][0]+[.018,0,0];at=lambda u,v,h:(c[0]+h,u*r,c[2]+v*r);n=32 if XQX else 20;D=[(math.cos(a),math.sin(a)) for a in np.linspace(0,math.tau,n,endpoint=False)];F_=(1,0,0)
+    def lame(q,h,m,b=0.):k=len(q);_relief('grille',m,[(u,v,b) for u,v in q]+[(u,v,h) for u,v in q],[tuple(range(k,2*k))]+[(i,(i+1)%k,k+(i+1)%k,k+i) for i in range(k)],at,F_)
+    lame(D,.0010,SM,-.012);I=[(u*.86,v*.86) for u,v in D];j=[(i+1)%n for i in range(n)]
+    _relief('grille',CH,[(u,v,-.012) for u,v in D]+[(u,v,.0032) for u,v in D]+[(u,v,.0032) for u,v in I]+[(u,v,.0008) for u,v in I],[(n+i,n+j[i],2*n+j[i],2*n+i) for i in range(n)]+[(i,j[i],n+j[i],n+i) for i in range(n)]+[(2*n+i,2*n+j[i],3*n+j[i],3*n+i) for i in range(n)],at,F_)
+    lame([(-.10,-.70),(.10,-.70),(.10,-.14),(.48,.26),(.48,.50),(.30,.50),(.30,.32),(0,.02),(-.30,.32),(-.30,.50),(-.48,.50),(-.48,.26),(-.10,-.14)],.0034,CH,.0008)
+    for s_ in(1,-1):lame([(s_*a,b) for a,b in((.30,.36),(.30,.46),(.12,.36),(.12,.26))][::s_],.0022,RG,.0008)
+    lame([(.15*math.cos(a),.31+.15*math.sin(a)) for a in np.linspace(0,math.tau,8,endpoint=False)],.0044,CH,.0008)
 def t2_x(S,m):
     """équipement : boucliers, optiques, calandre, ouïes, becquet, rétroviseurs, essuie-glaces, échappement, habitacle à deux places"""
     X=XQX and XQS>0;O,F,rv,tp,sv,G=[S['t2'][k] for k in('O','F','rv','tp','sv','G')];e,h0,h1=(.0004,.010,.09) if X else (.0024,.030,.24);SD=(1,-1);TR=m['TR'];DK=m['DK']
@@ -15262,6 +15287,7 @@ def t2_x(S,m):
         for z in(.6365,.6140,.5915,.5690):p=t2_over(rv([(y,z) for y in np.linspace(0,.371,6 if X else 4)]))[0];t2_bar(A,p+[.010,0,0],(1,0,0),(0,0,1),.0075,.045,0,False)
         for y in(.106,.358):p=t2_over(rv([(y,z) for z in(.553,.605,.655)]))[0];t2_bar(A,p+[.006,0,0],(1,0,0),(0,1,0),.006 if y<.3 else .012,.026,0,False)
     part('grille',lames,[TR],(0,))
+    t2_logos(O,rv,sv)
     # --- prise d'air du capot, ouïes latérales quadrillées, grilles arrière
     def grilles(A):
         for x in np.linspace(1.252,1.350,5):p,q=t2_over(tp([(x,y) for y in(0,.11,.217)]));t2_bar(A,p-q*.003,q,(1,0,.12),.009,.010,0,False)
