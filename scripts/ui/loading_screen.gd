@@ -21,7 +21,7 @@ var _bar: Plaque
 var _fade := -1.0
 var _name: Label
 var _tip: Label
-var _plate: TextureRect
+var _logo: TextureRect
 var _box: MarginContainer
 var _arena := false
 
@@ -37,9 +37,9 @@ func _init(title: String, sub: String, startup := false, arena_kind := -1) -> vo
 		art.drop = 0.4
 		add_child(art)
 	add_child(_shade())
-	_plate = UiTheme.brand_plate(300.0)
-	_plate.custom_minimum_size = Vector2.ZERO      # taille donnée par _layout
-	add_child(_plate)
+	_logo = UiTheme.brand_logo(300.0)
+	_logo.custom_minimum_size = Vector2.ZERO      # taille donnée par _layout
+	add_child(_logo)
 	_box = MarginContainer.new()
 	_box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -83,7 +83,7 @@ static func _text(t: String, fs: int, col: Color, font: Font) -> Label:
 	return l
 
 
-## Marges, plaque et corps du nom selon la taille de l'écran.
+## Marges, logo et corps du nom selon la taille de l'écran.
 func _layout() -> void:
 	var s := size if size.x > 0.0 else Vector2(1280, 720)
 	var m := clampf(s.x * 0.04, 20.0, 56.0)
@@ -92,10 +92,10 @@ func _layout() -> void:
 	_box.add_theme_constant_override("margin_right", int(maxf(m, s.x - m - 1100.0)))
 	_box.add_theme_constant_override("margin_top", int(mv))
 	_box.add_theme_constant_override("margin_bottom", int(mv))
-	var pw := minf(s.x * 0.62, 420.0) if s.x <= s.y else clampf(s.x * 0.3, 190.0, 420.0)
-	_plate.visible = _arena or not KeyArt.shows_plate(s)
-	_plate.size = Vector2(pw, pw * 258.0 / 800.0)
-	_plate.position = Vector2(m, mv)
+	var pw := minf(s.x * 0.62, 420.0) if s.x <= s.y else clampf(minf(s.x * 0.3, s.y * 0.46), 190.0, 420.0)
+	_logo.visible = _arena or not KeyArt.shows_logo(s)
+	_logo.size = Vector2(pw, UiTheme.logo_height(pw))
+	_logo.position = Vector2(m, mv)
 	var fs := int(clampf(s.x * 0.08, 38.0, 40.0 if s.y < 440.0 else 76.0))
 	_name.add_theme_font_size_override("font_size", fs)
 	_name.add_theme_font_override("font", UiTheme.anton_lh(fs, 1.15))
@@ -121,7 +121,7 @@ func _add_arena(arena_kind: int) -> bool:
 	return true
 
 
-## Voile sombre en bas, sous le texte (et un peu en haut, sous la plaque).
+## Voile sombre en bas, sous le texte (et un peu en haut, sous le logo).
 func _shade() -> TextureRect:
 	var gr := Gradient.new()
 	gr.offsets = PackedFloat32Array([0.0, 0.3, 0.62, 1.0])
