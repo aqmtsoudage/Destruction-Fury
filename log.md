@@ -2928,3 +2928,15 @@ Claude Code · `feat/classics-toyota-ae86` (PR 128) · base de la reprise [4349d
 - **Équilibrage.** Aucun autre véhicule touché. Pour `a6`, couple, rupteur, rapports, pont, adhérence et Cx sont estimés.
 - **Limites.** Profil sous 0,985 : le bas du bouclier avant suit les photos, pas le dessin. Couleur choisie au garage, blanc non imposé. Achat web non rejoué : tout y est acquis (`ADMIN`). FPS, mémoire, appareils réels, rendu Godot Mobile, multijoueur et arènes autres que le Stade non vérifiés.
 - **Prochaine action.** Aucune prévue. Fusion de la PR 128 dans `main` demandée par le propriétaire.
+
+## 22 décembre 2026 — Le Facteur (u1) · Première fourgonnette et catégorie « Utilitaires »
+
+Claude Code · `feat/utilitaires-kangoo-i` · base [99e8d3f](https://github.com/aqmtsoudage/Destruction-Fury/commit/99e8d3f) · Web et Godot
+
+- **Demande du propriétaire.** Nouvelle catégorie Utilitaires, liste de travail `u1` à `u8` dans un guide, et premier véhicule : Renault Kangoo I phase 1, fourgonnette tôlée courte, France 2000, portes arrière battantes, 1.9 D. Jaune uni, sans marquage.
+- **Avant.** Cinq catégories, aucun utilitaire. ID `u1` libre dans `main` et sur les branches distantes.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `U1-BLOCK` : `U1Skin` (caisse), `U1Clad` (habillage bas), `U1Bump` (boucliers), `U1Ray` (rayons lancés depuis la boîte de la caisse, sans dépassement), `U1_C` (contours relevés sur plan et photos), `hullfix_u1`, `u1_x` (pièces), `rim_u1` (jante tôle). Entrées `SPEC0`, `GAME`, `RK`, `EXH`. Une ligne commune : `wheel` reconnaît le style `u1`.
+- **[tools/blender/fiches.py](tools/blender/fiches.py)** : couleur d'origine de `u1` dans `PROPRE`. **[tools/dfv_package.py](tools/dfv_package.py)** : `u1` dans la liste.
+- **[docs/index.html](docs/index.html)** : `TYPES`, `VNAME`, `CATS` (groupe `util`), `SIL`, `ENGP`, `FLUSH` ; onglets de l'écran Véhicule resserrés sous 410 et 320 px, le sixième débordait de quelques pixels en portrait.
+- **Godot** : `vehicle_types.gd` (`REAL`, `NAMES`), `shop.gd` (`STATS`, `CATS`), `sound.gd` (`ENGP`), `silhouettes.gd`, `car_damage.gd` (`FLUSH`).
+- **Famille physique.** `cat` reste `car` et `shape` `wagon` : `util` n'existe que dans le catalogue. Les branches `truck` (châssis, roues jumelées, kits larges) et `car`/`suv` relues dans les deux jeux n'ont demandé aucun changement.
