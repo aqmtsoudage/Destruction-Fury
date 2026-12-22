@@ -2572,3 +2572,17 @@ Claude Code · `claude/charming-rubin-53hq4w` · base `d4ca113` + `main` (`1adcb
   - Le conflit de fusion était dans `log.md` seul, entrées des deux côtés gardées. Le nouveau modèle porte toujours « RAM » (calandre, portières), marque réelle : non touché ici.
 - **Limites.** GPU réel, iPhone, High et xHigh non testés.
 - **Prochaine action.** `mu` dans Godot : pièce du compartiment moteur à 10,5 cm après un choc avant.
+
+## 22 décembre 2026 — La Baronne (w2) : modèle refait sous Blender 5.3 et raccordement Web et Godot
+
+Claude Code · `feat/classics-mercedes-190e-evo2` · départ `1a3a5de`, `main` fusionnée jusqu'à `cb38d05` · PR 126 · web et Godot · demandes du propriétaire : finir l'intégration, puis « Utilise BLENDER 5.3 et corrige les défauts de forme extérieur et intérieur » et « N'oublies pas le faux logo à la fin »
+
+- **Avant.** Quatre paquets isolés hors dépôt, aucun raccordement. Carrosserie à sections (23 646 et 133 974 triangles) : vitrage plat, ailes et boucliers rapportés, habitacle commun à toutes les voitures.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), w2 (entre `W2-BEGIN` et `W2-END`).** Caisse refaite en maillage propre (`w2_stations`, `w2_cote`, `w2_vitre`, `w2_dessus`, `w2_avant`, `w2_arriere`, `w2_body`), élargisseurs soudés à la caisse (`w2_flares`), optiques posées sur le contour (`w2_coque`), boucliers (`w2_fascia`), calandre, aileron et lèvre de toit (`w2_calandre`, `w2_aileron`, `w2_levre_toit`), habitacle propre (`w2_habitacle`). Emblème inventé, une couronne dans une bague, et lettrages « BARONNE » et « 16S » (`w2_ecusson`, `w2_logos`).
+- **Même fichier, fonction commune `finish`.** Clé de fiche facultative `interieur` : habitacle propre à un véhicule. Les autres gardent `interior`, comportement inchangé.
+- **Paquets w2** : `docs/veh/{std,xq}/w2.dfv.gz`, `assets/vehicles/w2.glb`, `assets/vehicles/xq/w2.glb`, bloc w2 de `vehicles_meta.gd`, les deux `index.json`, `DEFAULT_IDS` de [tools/dfv_package.py](tools/dfv_package.py). Standard 49 518 triangles, xHigh 95 056, 68 groupes, WHEELCLASH 0.
+- **Web, [docs/index.html](docs/index.html).** `TYPES.w2`, `VNAME`, `CATS`, `SIL`, `ENGP`, `FLUSH`.
+- **Godot.** [vehicle_types.gd](scripts/data/vehicle_types.gd), [shop.gd](scripts/data/shop.gd), [silhouettes.gd](scripts/ui/silhouettes.gd), [sound.gd](scripts/core/sound.gd), `FLUSH` de [car_damage.gd](scripts/vehicle/car_damage.gd).
+- **Jante et fiche.** `rim_w2.jpg` (Web et Godot) par [tools/blender/jante.py](tools/blender/jante.py), fiche et vignette `docs/fiches/w2{,_v}.webp`.
+- **Recouvrement du plan à 400 px/m.** Profil 0,958, face 0,931, dos 0,908, dessus 0,981. L'objectif de 0,985 n'est pas atteint.
+- **Tests de cette étape.** Paquets 34 + 34, 4 cas Web, import Godot sans erreur ; six chocs Web en Low et xHigh, six chocs Godot en Low, captures regardées, 0 erreur.
