@@ -1739,3 +1739,18 @@ Claude Code · `claude/nice-ritchie-vu9hdf` · base `1c313e8` (main) · web et G
 - **Limites.** En 320 × 568 sous Godot, la liste remonte d'une ligne de texte quand une description passe de trois à deux lignes. Non vérifiés : iPhone et Android réels, export Godot, fluidité.
 - **Fusion de `main` (`7e5eeb3`, puis `a378ac4`).** `mk`, `mv` et `jp` refaits entre-temps : leurs fiches sont rendues à nouveau sur les modèles fusionnés.
 - **Prochaine action.** Refaire la fiche d'un véhicule quand son modèle change (`guides/agents/vehicules.md`).
+
+## 22 décembre 2026 — Tribu (mv) · Vérification dans Godot
+
+Claude Code · `claude/optimistic-newton-yzyqfl` · base `d1a1e19` · aucun code modifié
+
+- **Demande du propriétaire.** Vérifier la Tribu dans Godot, au moins en Low : point resté ouvert à la [PR 163](https://github.com/aqmtsoudage/Destruction-Fury/pull/163).
+- **Conditions.** Godot 4.7, rendu Mobile (Vulkan logiciel lavapipe), copie temporaire de `28537fe` avec huit vues de voiture intacte ajoutées à `damage_test.gd`. Depuis, `main` n'a changé ni les fichiers de `mv`, ni ses réglages.
+- **Tests.**
+  - `--import` : 0 `SCRIPT ERROR` au second passage. Le premier en affiche 19, les images préchargées n'étant pas encore importées.
+  - Low, livrée à bandes : 8 vues. Standard : 4 vues. Tôle, vitres, optiques, joints, bandes, numéro et faux logos entiers ; aucun tube générique.
+  - Low, chocs `avant`, `arriere`, `cote`, `coin`, `tonneau`, `gros`, `arrach`, `roue`, `vide` : 0 erreur de script ; `VIDE mv` : 0 morceau.
+  - Habitacle : ouverture du pare-brise de `mv` trouvée en High et xHigh.
+- **Constaté hors périmètre.** `cockpit_fit.gd` complet s'arrête sur `sp`. `sp`, `rr` et `p9` n'ont pas de pare-brise trouvé : non corrigé.
+- **Limites.** Ni xHigh, ni appareil réel, ni fluidité. Le banc ne se fermait pas toujours seul après la dernière capture : processus arrêté à la main.
+- **Prochaine action.** Aucune pour `mv`.
