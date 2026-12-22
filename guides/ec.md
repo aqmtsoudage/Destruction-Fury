@@ -1,30 +1,48 @@
 # La Tornade · ec · 1993
 
-Raccordée le 22 décembre 2026 dans Classics, jouable sur Web et Godot (branche feat/classics-escort-rs-cosworth, PR 127). Compacte sportive trois portes, quatre cylindres turbo, transmission intégrale routière, volant à gauche, cinq rapports. Échelle ×1,38 appliquée une seule fois, au chargement sur le Web et dans dfv_to_glb pour Godot : 4,211 m → 5,811 m.
+Raccordée le 22 décembre 2026 dans Classics, jouable sur Web et Godot (PR 127). Compacte sportive trois portes, quatre cylindres turbo, transmission intégrale routière, volant à gauche, cinq rapports. Échelle ×1,38 appliquée une seule fois, au chargement sur le Web et dans dfv_to_glb pour Godot : 4,211 m → 5,811 m.
 
 ## État livré
 
 | Qualité | Triangles | DFV gzip (octets) | GLB (octets) | Groupes | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|
-| Standard | 24 046 | 198 938 | 1 118 264 | 56 | 0 |
-| xHigh | 128 998 | 887 183 | 4 147 576 | 56 | 0 |
+| Standard | 40 173 | 382 990 | 1 656 356 | 52 | 0 |
+| xHigh | 104 990 | 943 184 | 3 610 440 | 52 | 0 |
 
-Blender 5.3.1. Par rapport à la dernière révision de la PR (24 076 et 129 028 triangles, 57 groupes, reproduits à l'identique avant toute modification), trois corrections vues en jeu : bras de rétroviseur solidaires du rétroviseur, joint du haut d'aile arrêté au pied du pare-brise, embase de rétroviseur posée sur la tôle. Carrosserie, prises d'air, vitrages, profil et aileron inchangés.
+Blender 5.3.1. Caisse refaite en surface continue (moteur HtSkin de La Puce), pièces posées aux coordonnées du plan. Avant cette passe : 24 046 et 128 998 triangles, 56 groupes.
+
+## Recouvrement sur plan coté
+
+Plan : aperçu public du dessin 7506 de the-blueprints.com, « Ford Escort RS Cosworth 1992-1996 », quatre vues, recalé sur 807 + 2 552 + 852 = 4 211 mm, 1 738 mm et 1 405 mm. Aperçu tramé d'environ 5,7 mm par pixel, soit ±2 à 3 mm de lecture. Fichier payant non acheté ; ni plan ni photo dans le dépôt. Formes contrôlées sur six photos Wikimedia Commons.
+
+| Vue | IoU avant | IoU livré | Seuil |
+|---|---:|---:|---:|
+| Profil | 0,9191 | 0,9894 | 0,985 |
+| Face | 0,9512 | 0,9925 | 0,985 |
+| Dos | 0,9507 | 0,9886 | 0,985 |
+| Dessus | 0,9788 | 0,9921 | 0,985 |
+
+Pièces intérieures : 85 courbes (vitres, joints, optiques, calandre, prises d'air, ouïes, boucliers, feux, plaque, aileron). Écart moyen 2,05 mm, 97,2 % des points sous 10 mm, 66 courbes à 3 mm ou moins et 84 à 6 mm ou moins.
+
+Écarts restants : arête du hayon sous l'aileron bas 8,9 mm, fin de la découpe d'échappement 6,0 mm, bas de l'aileron 5,6 mm, contour du pare-brise de face 5,4 mm, antibrouillard de profil 5,1 mm. La vue de dessus du plan ne dessine pas l'aileron haut, qui cache la lunette sur le modèle : lunette non mesurable de dessus. Sa largeur suit la vue arrière et les photos, environ 6 cm de plus en bas que la vue de dessus. Cinq lignes cachées ou ambiguës non mesurées ; antenne hors des silhouettes.
+
+## Réglages
 
 | Réglage | Valeur | Origine |
 |---|---|---|
 | Longueur, largeur, empattement | 4,211 / 1,742 / 2,551 m | fiche FIA 5466 |
-| Masse | 1 275 kg | valeur de série donnée de mémoire, non vérifiée ici |
-| Couple | 304 N·m, ×1,96 dans le jeu | idem, même règle que les autres modèles |
-| Boîte | 3,61 / 2,08 / 1,36 / 1 / 0,83, pont 3,62 | idem |
-| Transmission | intégrale, 45 % avant et 55 % arrière | règle commune du jeu |
+| Masse | 1 275 kg | [Zeperfs](https://zeperfs.com/fiche509-ford-escort-v-rs-cosworth.htm), poids DIN |
+| Couple | 304 N·m, ×1,96 dans le jeu | [Motor.es](https://www.motor.es/noticias/ford-escort-rs-cosworth-historia-202064507.html) ; Zeperfs donne 290 à 300 selon la version |
+| Pont | 3,62 | [Rallycars](https://rallycars.com/cars/ford-escort-rs-cosworth/escort-rs-cosworth-street-version/myspecs) |
+| Boîte | 3,61 / 2,08 / 1,36 / 1,00 / 0,83 | [Sunspeed](https://sunspeed.com/cospec1.html) ; Rallycars concorde au millième |
+| Transmission | intégrale, 45 % avant et 55 % arrière, affichée « Intégrale » | règle commune du jeu |
 | Jante | cinq branches, rim_ec.jpg | jante modelée, cuite par jante.py ; jante commune en Fury |
 
-Aileron : une seule pièce avec ses supports (1 038 triangles), ancrée à la caisse en quatre points. Il suit la tôle au petit choc arrière et s'arrache d'un bloc aux chocs plus forts. L'aileron de la boutique le remplace au lieu de le traverser (KITSP sur le Web, OWN_WING dans Godot).
+Aileron : une seule pièce, deux plans et support central (1 916 triangles). Il suit la tôle aux petits chocs arrière (4 et 8) et s'arrache d'un bloc aux chocs forts. L'aileron de la boutique le remplace au lieu de le traverser (KITSP sur le Web, OWN_WING dans Godot).
 
-Contrôles en jeu, résultats et limites : entrée « La Tornade (ec) · Raccordement complet » de log.md. Restent ouverts : recouvrements orthographiques non certifiés faute de plan quatre vues coté, aucune mesure sur appareil réel, pas de son de turbo propre. La fiche du menu est composée avec le modèle affiché par le jeu, sans rendu studio.
+Contrôles en jeu, résultats et limites : entrées « La Tornade (ec) » de log.md. Restent ouverts : aucune mesure sur appareil réel, pas de son de turbo propre. La fiche du menu est composée avec le modèle affiché par le jeu, sans rendu studio.
 
-Les sections suivantes sont l'historique de la modélisation.
+Les sections suivantes sont l'historique de la modélisation ; elles décrivent l'ancienne caisse, sans plan coté.
 
 ## Sources
 
@@ -62,7 +80,7 @@ La planche emploie EC_STUDIO=1 (AgX, reflets des deux lampes de studio masqués 
 
 Pour poursuivre, rechercher en priorité une brochure Ford 1992–94 et deux photos axiales nivelées de la même routière. NetCarShow 1992/93 sans résultat exploitable et page 1994 générique. Aucun emprunt de pièce tardive. Les vues FIA p.14 et 32 ne permettent pas de mesurer les contours en projection orthogonale. Manquent notamment la hauteur des appuis, le profil du bord de fuite, la largeur du jour sous la traverse, les courbes des baies, du capot et des deux boucliers. IoU ≥ 0,985 par vue, moyenne ≤ 3 mm par pièce, médiane ≤ 2 mm et 90 % sous 10 mm non évaluables. Inspecter encore les transitions d’ailes et de montants sur un rendu zébré à plus d’échantillons avant validation définitive.
 
-[Planche JPG](https://github.com/aqmtsoudage/Destruction-Fury/blob/feat/classics-escort-rs-cosworth/guides/vehicules/ec.jpg) · [Contrôles Blender](https://github.com/aqmtsoudage/Destruction-Fury/blob/feat/classics-escort-rs-cosworth/guides/vehicules/ec-controles.jpg). Quatre projections IDPASS à 270 px/m puis ONLY=body ZEBRA=1, f,q,rq. Le bruit des reflets limite la lecture fine. Aucun plan ni cliché source dans le dépôt.
+[Planche JPG](vehicules/ec.jpg) · [Contrôles Blender](vehicules/ec-controles.jpg). Quatre projections IDPASS à 270 px/m puis ONLY=body ZEBRA=1, f,q,rq. Le bruit des reflets limite la lecture fine. Aucun plan ni cliché source dans le dépôt.
 
 ## Nouvelle passe sur les faces · comparatif avec 24a9d5d
 
@@ -75,7 +93,7 @@ Reproduction hors dépôt, p.14 rendue par pdftoppm -scale-to 3000 -jpeg, recadr
 
 En décalant la projection de −4 à +4 px sur les deux axes (81 translations communes aux deux rendus), le gain reste compris entre 0,0115 et 0,0174. Ce test ne couvre ni l'incertitude sur le modèle de caméra ni celle du tracé.
 
-[Planche des détails](https://github.com/aqmtsoudage/Destruction-Fury/blob/feat/classics-escort-rs-cosworth/guides/vehicules/ec-details.jpg). Au jalon da9a44a, les paquets avaient 54 groupes au lieu de 45. Surcoût du Standard de 3 522 triangles et 31 876 octets DFV, xHigh de 6 326 triangles et 56 158 octets DFV. Aucun relevé de performances sur appareil. Les groupes ecblue sont présents dans grille et static. Le contrôle par GLTFDocument et loadVehicle retrouve les valeurs du tableau et un seul aileron.
+[Planche des détails](vehicules/ec-details.jpg). Au jalon da9a44a, les paquets avaient 54 groupes au lieu de 45. Surcoût du Standard de 3 522 triangles et 31 876 octets DFV, xHigh de 6 326 triangles et 56 158 octets DFV. Aucun relevé de performances sur appareil. Les groupes ecblue sont présents dans grille et static. Le contrôle par GLTFDocument et loadVehicle retrouve les valeurs du tableau et un seul aileron.
 
 ## Profils et calandres · passe après da9a44a
 
@@ -96,7 +114,7 @@ Sensibilité à 81 translations communes des rendus de −4 à +4 px sur les deu
 
 ## Paquets finaux et contrôle des pneus
 
-[Comparatif du profil et de la calandre](https://github.com/aqmtsoudage/Destruction-Fury/blob/feat/classics-escort-rs-cosworth/guides/vehicules/ec-profil.jpg). La passe b15cf68 laissait la ligne basse de caisse remonter trop tôt. À hauteur du bouclier, les rayons de skin_loft atteignaient des surfaces trop reculées. Avant correction le test élargi détectait 154 intersections en Standard et 118 en xHigh. La station ajoutée à 235 mm du nez maintient le bas à 154 mm sur l’avant. Le contrôle élargi est maintenant activé par ec_spec, avec les mêmes critères pour tous les autres véhicules. Vérification du profil par VIEWS=s, RX=880 et SPP=14, éclairage EC_STUDIO=1.
+[Comparatif du profil et de la calandre](vehicules/ec-profil.jpg). La passe b15cf68 laissait la ligne basse de caisse remonter trop tôt. À hauteur du bouclier, les rayons de skin_loft atteignaient des surfaces trop reculées. Avant correction le test élargi détectait 154 intersections en Standard et 118 en xHigh. La station ajoutée à 235 mm du nez maintient le bas à 154 mm sur l’avant. Le contrôle élargi est maintenant activé par ec_spec, avec les mêmes critères pour tous les autres véhicules. Vérification du profil par VIEWS=s, RX=880 et SPP=14, éclairage EC_STUDIO=1.
 
 Les paquets contiennent 57 groupes. Par rapport à da9a44a, +1 976 triangles et +16 302 octets de DFV Standard, +124 triangles et +5 681 octets de DFV xHigh. Le tableau de la section « Paquets isolés et essais » donne les résultats de cette passe. L’IoU avec la caméra initiale passe de 90,77 % à 90,75 % après correction du bouclier. Pas de changement des catalogues.
 

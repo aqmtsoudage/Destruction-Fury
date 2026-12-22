@@ -16232,7 +16232,7 @@ def ec_x(S,m):
     P('bumper',GR,kit.pts([(.414,.262),(.414,.363),(.533,.359),(.545,.349),(.550,.337),(.540,.293),(.522,.277),(.498,.267)],'f'),F_,-.012,.05,skirt=.012)
     P('bezel',GB,G['anti'],(.92,.39,0),0,.08,grow=.006,along=.024)
     lampe(P('hl',m['LH'],rect(.470,.6185,.401,.489,r=.008),(.92,.39,0),-.003,.035,skirt=.010,uv=True),(.11,.12,.89,.88));P('ind',m['LO'],rect(.6245,.761,.401,.489,r=.008),(.92,.39,0),-.003,.035,skirt=.010)
-    for y,z,r in((.186,.417,.016),(-.186,.417,.016),(-.339,.4325,.024)):kit.ring('bumper',GB,circ(y,z,r),F_,-.0025,0.,.0012,.0012,.02,pair=False)
+    for y,z,r in((.186,.417,.016),(-.186,.417,.016),(-.339,.4325,.024)):kit.ring('seam',GB,circ(y,z,r),F_,-.0025,0.,.0012,.0012,.02,pair=False)
     # --- lame avant : suit le plan du bouclier jusqu'au passage de roue
     pl=[(2.1005-float(K.of(y)),y) for y in np.linspace(0,.79,15)]+[(1.80,.8135),(1.752,.822),(1.712,.826)];pl=[(x,-y) for x,y in pl[:0:-1]]+pl;q=np.array(pl);t=np.gradient(q,axis=0);t/=np.linalg.norm(t,axis=1,keepdims=True);nn=np.c_[t[:,1],-t[:,0]];rings=[]
     for (x,y),(a,b) in zip(q,nn):
@@ -16255,7 +16255,7 @@ def ec_x(S,m):
     for a in((.260,.4815,.866,.899),(.312,.4815,.836,.860),(-.457,-.329,.841,.886)):P('badge',GR,rect(*a,'r'),R_,.0018,.08,skirt=.003,pair=False)
     P('bumpr',TR,kit.pts([(-.054,.623),(-.045,.646),(-.030,.655),(.030,.655),(.045,.646),(.054,.623),(.036,.610),(-.036,.610)],'r'),R_,.003,.05,skirt=.006,pair=False)
     # --- bouclier arrière : fente, bouchon, sortie d'échappement ovale
-    P('bumpr',GB,G['poche'],R_,0,.09,pair=False,grow=.002,along=.043);kit.ring('bumpr',GB,circ(-.603,.4795,.024,'r'),R_,-.0025,0.,.0012,.0012,.02,pair=False)
+    P('bumpr',GB,G['poche'],R_,0,.09,pair=False,grow=.002,along=.043);kit.ring('seam',GB,circ(-.603,.4795,.024,'r'),R_,-.0025,0.,.0012,.0012,.02,pair=False)
     yy,zz=.594,.392;th=np.linspace(0,2*math.pi,32 if XQX else 22,endpoint=False);el=lambda k,x:[(x,yy+.052*k*math.cos(t),zz+.028*k*math.sin(t)) for t in th]
     for o in nappe('exh',CH,[el(1.,-1.93),el(1.,-2.066),el(.985,-2.0695),el(.94,-2.070),el(.90,-2.066),el(.90,-2.02)],-np.array([1.,0,0]))[1:]+nappe('exh',m['DK'],[el(.90,-2.02),el(.88,-1.95)],-np.array([1.,0,0]),centre=(-1.95,yy,zz))[1:]:bpy.data.objects.remove(o)
     # --- flancs : bandeau couleur caisse, ouïe derrière l'aile, répétiteur, poignée
