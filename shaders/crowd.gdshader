@@ -11,6 +11,7 @@ uniform sampler2D atlas : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float jump = 0.04;
 uniform float wave = 0.0;
 uniform float t = 0.0;
+uniform float lift = 0.0;     // part de lumière propre (Skatepark : public éclairé par les écrans et les projecteurs)
 
 varying float ph;
 
@@ -40,5 +41,6 @@ void fragment() {
 	b = mix(b, sn, sk);
 	b = mix(b, ha, hr);
 	ALBEDO = df_out(b * (0.3 + 1.05 * tc.r));
+	EMISSION = ALBEDO * lift;
 	ROUGHNESS = 0.85;
 }

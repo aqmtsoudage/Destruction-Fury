@@ -512,6 +512,82 @@ Dot · `ui/fonds-chargement` · base `050f853` · Web et Godot.
 - **Contrôles :** `node --check` sur les scripts Web, `git diff --check`. Chromium 131 SwiftShader en Low : ouverture, choix du Parking, entrée en partie jusqu’au compte à rebours, aucune erreur JavaScript. Captures Chromium 960×540 et 390×844, visuels de démarrage, Parking et City décodés et lisibles. Godot 4.8 headless : test ciblé du logo, des huit aperçus, du fond neutre et de la fin du fondu, réussi sans erreur de script.
 - **Reprise :** PR dédiée, sans fusion. Safari/iPhone physique, multijoueur et rendu sur les binaires Mac/Windows non testés ; la modification native apparaîtra dans le prochain export.
 
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · a73fcf6
+guides/s5.md introduit la fiche absente et sépare données constructeur, homologation et estimations. Lecture des branches et références, aucun changement runtime.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · 94a5131
+tools/blender/blend_cars.py ajoute GAME, RK, EXH, SPEC0 et s5_x pour la coque indépendante. guides/s5.md précise la monte et les corrections. Blender 4.3.2, vues grises q/rq et quatre orthos, zébrures, débruitage désactivé sur copie temporaire (OIDN absent). Recouvrement ouvert, aucune inscription Web/Godot.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · a056fed
+Suite coque. tools/blender/blend_cars.py, s5_x, rim_s5, wheel et SPEC0 ajoutent la peinture, les optiques, les groupes déformables et la jante atelier. Supports rattachés aux rétroviseurs. guides/s5.md décrit la conversion. Exports isolés Web/Godot, WHEELCLASH 0 deux fois, 12 pivots et indices contrôlés, 17 792 / 103 576 triangles. Essais de chocs en cours hors dépôt, Classics absent.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · 66ea55d
+Révision des faces demandée après le premier rendu. tools/blender/blend_cars.py, s5_bumper et s5_faces remplacent les blocs par des sections balayées et des optiques inclinées. SPEC0 et s5_x ajustent calandre, capot, moulures et lunette. Contrôle Blender gris des six vues, comparaison aux twinner 001 et 003, pas encore réexporté. Web initial expiré à 30 s, Godot en import.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · 15f8133
+Après 15f8133, demande de logos et portraits texturés. tools/blender/blend_cars.py, s5_badges, s5_faces, s5_materials, s5_studio_glass, s5_x, SPEC0 et EXH. Ajout des inscriptions, vernis, réflecteurs et mode studio, alignement des feux et sortie. guides/s5.md consigne les écarts. Validation DFV/GLB s5 à AO 28, 12 pivots, indices, WHEELCLASH nul sur 23 objets par qualité. Bancs hors dépôt en cours avec fiche provisoire.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · b7c29d7
+Suite b7c29d7. Le quatre-vues 19583 suggère un porte-à-faux avant de 618 mm. tools/blender/blend_cars.py GAME, s5_bumper, s5_x, SPEC0 avancent les deux essieux de 84 mm, raccordent les jupes et déplacent le montant B. guides/s5.md consigne relevés et limites. Nouveaux contrôles indépendants s5 Web/Godot, WHEELCLASH 0 et 12 pivots, 20 784 et 109 880 triangles, IoU ouverte. Essais sur version antérieure à renouveler.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · b6f213e
+
+- Reprise des validations de `s5` sans changement de la géométrie ni des paquets. Portrait avant HD conservé et portrait arrière HD terminé. Planche gris/blanc à cadrage identique, planche des quatre orthos et zébrures, puis ZIP des quatre paquets et des preuves assemblés hors dépôt. `guides/s5.md` consigne les 36 captures à 480 × 300 sur copie temporaire, neuf dans chaque combinaison Web/Godot Low/xHigh. Les six chocs Godot xHigh manquants ont été repris séparément. La catégorie, le raccordement des roues en jeu et le réglage dynamique restent à intégrer quand Classics sera disponible.
+
+### 2026-12-19 · Codex · feat/classics-supercinq-gt-turbo · ded1ced
+
+- Fin des mesures Godot et Web sur logiciel, témoin `ht` et véhicule `s5`. Huit voitures endommagées en Low, une en xHigh après interruption des premiers essais xHigh trop lents. Les quatre séries de comparaison terminent avec le code zéro. Protocole, cadences et limites consignés dans `guides/s5.md`. Planche et ZIP finalisés hors dépôt. Aucun changement de code ni de paquet à ce jalon. PR brouillon, aucun raccordement à la catégorie sur main.
+
+## 19 décembre 2026 · La Bavaroise e3 · Codex
+Branche feat/classics-bmw-m3-e30, départ a73fcf6. Véhicule absent. guides/e3.md et REPRISE.md consignent les sources et la mesure du profil. Identifiant vérifié sur les branches distantes. Aucun changement Web ou Godot.
+
+## 19 décembre 2026 · La Bavaroise e3 · Codex
+Branche feat/classics-bmw-m3-e30, départ 4c729f4. Suite au calage. tools/blender/blend_cars.py ajoute GAME/RK/EXH, SPEC0 et e3_x au générateur Web/Godot, sans inscription au catalogue. Preuves et réserves dans REPRISE.md. Dénoyautage OpenImageDenoise indisponible, contrôles Cycles sans débruitage.
+
+## 19 décembre 2026 · La Bavaroise e3 · Codex
+Branche feat/classics-bmw-m3-e30, départ 5dc2766. Suite à la coque grise, tools/blender/blend_cars.py affine e3_x et SPEC0, ajoute rim_e3 via wheel pour les roues studio et rattache les pieds aux rétros. Paquets Web/Godot indépendants produits en répertoire temporaire, sans modification des index partagés. Voir guides/e3.md et REPRISE.md pour les mesures. Le premier essai GLTFDocument direct en _init a planté (signal 11). Import éditeur isolé puis instanciation PackedScene réussis pour les deux GLB. Pas de test en jeu.
+
+## 19 décembre 2026 · La Bavaroise e3 · Codex
+Branche feat/classics-bmw-m3-e30, départ 744de82. Suite à 744de82. REPRISE.md consigne les SHA, contrôles et limites de livraison. Quatre orthos à 800 px/m, comparaison à deux photos BMW M, courbes partielles non certifiées. Chargement isolé Web Chromium 156 et Godot 4.7.2 différé réussi pour les deux qualités. JPG relu et unzip -tq réussi, iPhone physique non testé. Aucun autre modèle ni catalogue modifié.
+
+## 20 décembre 2026 · La Bavaroise e3 · Reprise des faces
+
+Branche feat/classics-bmw-m3-e30 depuis 13aa36d, PR brouillon #122. Les deux photos de série dans l’axe fournies par le propriétaire ont servi à revoir le nez, les retours des boucliers, la lecture de la calandre et des quatre phares, les optiques arrière et la traverse du coffre. tools/blender/blend_cars.py remplace les anciennes formes assemblées de e3 par des sections cintrées et une lame profilée. Cotes principales et matériel roulant repris du jalon précédent. guides/e3.md recense les volumes et la distinction studio/export.
+
+Exports isolés Standard 28 052 triangles, xHigh 136 240. WHEELCLASH e3 0 pour les deux, y compris au contrôle complémentaire des 159 objets. Les deux DFV gzip passent le chargeur Chromium 156 (50 groupes et ×1,38 une seule fois). Indices, pivots, quatre feux par face et sept ensembles détachables vérifiés par comparaison DFV/GLB. Le raccordement au catalogue et les tests en jeu restent en attente du socle Classics.
+
+## 20 décembre 2026 · La Bavaroise e3 · Joncs de pare-chocs
+
+Depuis 0cb9e46 sur feat/classics-bmw-m3-e30. e3_bumper utilise le même retour pour la peinture et le jonc noir. La bande est décalée de quelques millimètres pour éviter qu’elle affleure sous la peau peinte en vue axiale. Exports std/xq régénérés, 28 052 et 136 240 triangles, WHEELCLASH 0 et contrôle étendu à 159 objets réussi. Les pivots et la conversion ×1,38 passent le contrôle, Chromium charge les 50 groupes et Godot 4.7.2 instancie les 50 maillages de chaque qualité en isolation. Pas de test en jeu.
+
+## 20 décembre 2026 · La Bavaroise e3 · Finition de la calandre
+
+Depuis e0ce0e8 sur feat/classics-bmw-m3-e30. e3_faces raccourcit les ailettes de la calandre pour les garder sous le cadre lorsque ses bords se resserrent. Standard 27 932 triangles, xHigh 136 000. WHEELCLASH 0 sur la coque et les 159 pièces visibles dans les deux qualités. Indices et pivots vérifiés, DFV chargé sous Chromium 156 et GLB sous Godot 4.7.2 pour les deux qualités. Exports isolés hors catalogue.
+
+## 20 décembre 2026 · La Bavaroise e3 · Portraits avant et arrière
+
+Source 3708af9. Planche v2 JPG et deux portraits, géométries avant/après à cadrage constant, paires gris/matières et ZIP des contrôles remis dans le chat. Cycles CPU, 36 échantillons face et 44 dos, ciel Poly Haven CC0. Planche relue à 390 px, ZIP contrôlé par unzip -tq. Les preuves et poids des paquets isolés sont dans REPRISE.md et guides/e3.md. Matériaux de studio réservés aux portraits. Aucune mesure millimétrique ni essai en jeu réalisé à ce jalon.
+
+## 20 décembre 2026 · La Bavaroise e3 · Recouvrement et placement des baies
+
+Depuis 54d44ce, PR brouillon #122. Les quatre masques GetOutlines 6773 ont été relevés et verrouillés avant correction. tools/blender/blend_cars.py recale les profils du capot et du pavillon, les baies, les montants, les optiques, la calandre, les boucliers et la traverse. Le profil de section s’élargit vers le pied des deux baies avec une fonction propre à e3. La peau du nez est dégagée sous les pièces rapportées et les ouvertures de pare-chocs suivent la surface. Les valeurs par défaut de Hull sont conservées.
+
+IoU face 90,42 → 92,75 %, dos 91,92 → 93,72 %, profil 93,88 → 97,30 %, dessus 97,15 → 98,13 %. Mesures à 800 px/m. Médiane des écarts moyens par courbe 26,9 → 16,8 mm sur douze relevés indicatifs. Le plan est trop peu défini pour certifier les millimètres et les deux masques axiaux ne permettent pas d’atteindre simultanément 97 %. Standard 27 920 triangles, xHigh 141 480, WHEELCLASH 0 et contrôle étendu à 159 objets. Les deux DFV et GLB passent les vérifications d’indices et de pivots à l’échelle ×1,38 ainsi que les chargements isolés Chromium 156 et Godot 4.7.2. Aucun test de conduite, de chocs ni de FPS à ce jalon.
+
+## 20 décembre 2026 · La Bavaroise e3 · Preuves du recouvrement
+
+Depuis 73a2235. REPRISE.md consigne le SHA source et les empreintes des trois fichiers remis. Planche relue à 390 px, deux portraits vérifiés, archive contrôlée avec unzip -tq. Les rapports contiennent les douze courbes, les quatre centres d’optique, les masques avant/après et les paquets indépendants.
+
+## 20 décembre 2026 · La Bavaroise e3 · Quatre montants de pare-brise et de lunette
+
+Depuis 081dc17, PR #122. Les bords des deux baies présentaient des pincements dans les raccords de montant. Dans tools/blender/blend_cars.py, Hull.half utilise désormais pour e3 les demi-largeurs définies par e3_bay_edge pour placer le bord du verre et le cadre sur la même section. e3_bay_seals remplace les bandes transversales par un joint conforme sur chaque baie. Les deux côtés descendent du même profil. Les joints de porte et de custode sont conservés.
+
+IoU face 92,75 %, dos 93,72 %, profil 97,31 %, dessus 98,13 % sur les mêmes masques. Absence d’inversion vérifiée sur 301 sections par baie et par qualité. Comparaison numérique des 27 groupes d’optiques et de pièces détachables avec le jalon précédent, triangles et pivots identiques. Standard 28 148 triangles et xHigh 142 332, WHEELCLASH 0 à chaque qualité, contrôle complémentaire de 155 objets. Exports isolés et chargement vérifié sous Chromium 156 et Godot 4.7.2. Les essais en jeu attendent le socle Classics.
+
+## 20 décembre 2026 · La Bavaroise e3 · Gros plans des montants
+
+Source 396dfee. Planche JPEG de 1 440 × 1 610 relue et ZIP contrôlé avec unzip -tq. Les gros plans comparent la géométrie à caméra et lumière constantes. Le pare-brise de face passe de 8,9 à 6,6 mm d’écart moyen indicatif au tracé. Le bord du verre du montant C en profil reste à environ 21 mm selon ce plan peu défini. Les fichiers, les SHA et les limites sont consignés dans REPRISE.md.
+
 ## 21 décembre 2026 — Audit 4 · Ombres des véhicules (Web)
 
 Claude · `claude/beautiful-darwin-3kydvx` · base `f044bd3` · Web uniquement (Godot a déjà la même règle dans `car.gd _trim_shadows`). Travail en cours, non fusionné.
@@ -2273,6 +2349,381 @@ Claude Code · `claude/adoring-ritchie-y28sp4` · base [ddec43a](https://github.
 - **Fusion de `main` (08b910e : fluidité web, nouveau logo, cockpit web) dans la branche.** Conflit dans `log.md` seulement (entrées des deux côtés gardées). Paquets 33 + 33 validés, 4 cas de chargement web OK, `tg` revu en jeu web en Standard et xHigh sans défaut ni erreur de page. Godot non relancé : `main` n'y change que le menu et le chargement.
 - **Prochaine action.** Aucune prévue.
 
+## 22 décembre 2026 — Doigt caméra : tour à 360° autour de la voiture et tête tournée dans le cockpit (Web et Godot)
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `e0b31e2` (main) · demande du propriétaire : un doigt pour tourner à 360° autour de la voiture, ou regarder à gauche et à droite en vue cockpit
+
+- **Avant.** Web : aucun réglage de la caméra au doigt. Godot : le tour existait, mais en vue cockpit il faisait sortir de l'habitacle, et rien ne l'annonçait à l'écran.
+- **Geste, identique dans les deux versions.** Doigt posé dans la moitié droite hors des pédales, ou second doigt à gauche ; braquage et gaz restent tenus. Largeur de l'écran = un tour, hauteur = 2 rad. La vue reste où on la laisse à l'arrêt et revient derrière la voiture (devant, dans le cockpit) dès que la voiture roule ou accélère, doigt levé.
+- **Cockpit.** Le doigt tourne la tête à gauche ou à droite, 80° au plus de chaque côté. À 90° et au-delà, la roue arrière et le dossier du siège entrent dans l'image (rendus `ht`, `mk`, `tr`, `rd`). Pas de mouvement vertical. Entrer dans le cockpit ou en sortir remet le regard à zéro.
+- **Web, [docs/index.html](docs/index.html).** État `CO` et `LOOK`, zone `#lkz`, `lookOn` / `lookMv` / `lookEnd`, bras `camArm` et `camArmIn` (portage de `_arm` et `_arm_in`), `updCam`, `ckCam`. Au repos, la caméra est la même qu'avant.
+- **Godot, [scripts/camera/car_camera.gd](scripts/camera/car_camera.gd).** `LOOK_MAX`, `orbit_drag`, `next_mode`, `_process` (le cockpit n'est plus quitté), `_cockpit`.
+- **Murs (deux versions).** Pendant un tour, voiture contre une façade de City, la caméra pouvait entrer dans la voiture : elle passe au-dessus. Coins de rue : repoussée deux fois, 1,5 m des façades partout (1,08 m avant avec `tr`).
+- **Indice « Glisse pour regarder ».** Même principe que « Glisse pour braquer », effacé au premier toucher : `#lkhint` et `LookHint` de [scripts/ui/touch_controls.gd](scripts/ui/touch_controls.gd). Conseil du menu complété ([scripts/ui/main_menu.gd](scripts/ui/main_menu.gd), page web).
+- **Tests.** [tools/regression/look_touch.gd](tools/regression/look_touch.gd) et [tools/regression/look_touch_web.js](tools/regression/look_touch_web.js), vrais événements tactiles à plusieurs doigts : tour complet, braquage et gaz tenus, second doigt à gauche, retour, butées du cockpit, changement de vue ; balayage de 3 456 positions (places de départ et bords, trois vues) : caméra dans l'arène, au-dessus du sol, hors de la voiture.
+  - Web, Low : `ht` en 844 × 390, 390 × 844 et 667 × 375 ; arènes 0, 3, 5, 6, 7, 8 (`ht`), 5 (`mk`), 7 (`tr`) : 0 échec.
+  - Godot, Low : arènes 0, 3, 5, 6, 7 (`ht`), 7 (`tr`), 8 (`mk`) sans affichage ; captures en Compatibilité 844 × 390 et 390 × 844 : 0 échec. `cockpit_match.gd` OK ; `--import` 0 erreur ; `node --check` OK.
+- **Fusion de `main` (`27443c6` : fluidité Web, Murmure et Sillage).** Conflit sur ce journal seulement, les deux côtés gardés. Tests repassés sur le résultat : Web arène 0 `ht` (Low en 844 × 390 et 390 × 844, xHigh en 844 × 390) et arène 7 `tr` ; Godot arène 0 `ht` : 0 échec. Import : 16 lignes d'erreur au premier passage (images locales de `mu` et `my` remplacées), 0 au second.
+- **Seconde fusion de `main` (`fa50c27` : logo, vue intérieure sans freeze, Éclaireur).** Conflits : `updCam` (même repli extérieur écrit des deux côtés, un seul gardé) et ce journal. Le cockpit web se charge maintenant en plusieurs images, vue extérieure en attendant : un tour fait à ce moment aurait suivi dans l'habitacle, au-delà de 80°. `updCam` remet donc le regard à zéro quand le cockpit s'affiche ou se quitte (`CO.in`), à la place de `cycleCam`. Cas ajouté au test web.
+  - Repassés sur ce résultat : Web `ht` Low 844 × 390, `mk` Standard 390 × 844, `tr` xHigh à City ; Godot `ht` arène 0 : 0 échec. Import : 0 erreur au second passage.
+- **Limites.** Tactile simulé dans Chromium et Godot ; vrai téléphone non essayé (Safari iPhone en particulier). FPS non mesurés (aucun objet ni dessin ajouté en jeu). Doigt seulement : souris et manette inchangées. Mode spectateur : commandes tactiles cachées, comme avant.
+- **Reprise.** PR 178, fusion demandée par le propriétaire. Prochaine action : essai sur iPhone.
+
+## 22 décembre 2026 — Skatepark « Urban Fury Festival » · Jalon 1 : tracé reconstruit pour des voitures (web et Godot)
+
+- **Agent, branche, départ.** Claude Code, `claude/skatepark-urban-fury`, depuis `1c313e8`. Portée : web et Godot. Ce jalon ne traite que la jouabilité ; l'enceinte de stade, le sol peint et l'éclairage de l'ancienne carte sont encore affichés et partent au jalon suivant.
+- **Avant (`1c313e8`), mesuré.** Aire de 184 × 122 m, coins de 26 m, relevé de 4,6 m, deux ponts sur piliers, cuvettes, spines, funbox raides.
+  - Godot, 4x4 (`jp`), 13 essais plein gaz sur les modules : 4 sans tonneau ni arrêt. Partie d'IA de 45 s : 23 blocages de 4 s, 6,1 s de voiture retournée, une voiture à 13,6 m de haut.
+  - Web, partie d'IA de 30 s : 8 blocages de 4 s, 10,4 s de voiture retournée, une voiture à 24,3 m de haut.
+- **Constat qui a dicté le dessin.** Dans Godot, une voiture qui garde les gaz en l'air cabre (1,4 rad/s², `car.gd`) : au-delà d'environ 1,2 s de vol elle retombe sur le toit. L'IA ne lâche jamais les gaz et ne connaît pas le relief. Tout module abordable de n'importe où doit donc rester bas et à grand rayon ; le seul module haut est fermé sur son flanc. Trois dessins essayés avant celui-ci, écartés par les essais : rampe libre de 3 m au milieu de l'aire (tonneau par les flancs, jusqu'à 14 m de haut), funbox de 1,2 m à rampes de 6 m (rayon de 5 m, voiture catapultée à 9 m), relevé de 1,2 à 1,8 m interrompu devant l'arche (le 4x4 verse en frottant la barrière).
+- **[tools/skate_plan.py](tools/skate_plan.py)** (nouveau) : source unique du tracé. Aire de 184 × 132 m, coins de 38 m. `edge` : relevé continu de 0,8 m sur 12 m au pied de la barrière, qui s'élargit en quarter de 2,6 m sur 16 m à l'est et au sud. `big`, `big_profile` : grande rampe adossée à la barrière nord, saut vers l'ouest (entrée de 6 m, pente de 10 %, nez arrondi, plateau à 2,7 m, réception de 32 m à 10 %). `rail`, `rail_sd` : garde-corps plein côté piste. `funbox` : un plateau de 0,8 m à rampes de 11 m. `props` : 29 accessoires. `spawns` : ellipse sur l'esplanade. `check` : pente hors relevé sous 7,5°, 12 m de sol plat sur les quatre côtés de la boucle, départs et accessoires à plat. Écrit `scripts/arena/skate_data.gd` et le bloc `/*SKATE<*/` de `docs/index.html`.
+- **[tools/gen_arenas.py](tools/gen_arenas.py)** : dimensions, `BANK` et relief du Skatepark pris dans `skate_plan` ; `skate_fn`, `BRIDGES`, `BOWLS`, `BOXES`, `SPINES` retirés. `assets/arenas/skatepark.tres` régénéré (377 × 273, 0 à 2,70 m). Les sept autres `.tres` sont inchangés après régénération.
+- **[scripts/arena/arena.gd](scripts/arena/arena.gd)** : ponts retirés (`BRIDGES`, `bridges`, `_build_bridges`, `_box`), `ground_y` rend `height_at` ; `spawn_at` et `show_pos` lisent `SkateData` ; `_build_rail` (nouvelle) : 18 boîtes de collision le long du garde-corps, 4 m au-dessus de la rampe ; `psdf` et `psdf_normal` comptent le garde-corps au Skatepark.
+- **[scripts/arena/arena_props.gd](scripts/arena/arena_props.gd)** : `_placements` pose `SkateData.PROPS`, anciens accessoires retirés.
+- **[scripts/ai/ai_driver.gd](scripts/ai/ai_driver.gd)** : `_near_rail` (nouvelle) ; à moins de 6 m du garde-corps, l'IA s'écarte selon sa normale au lieu de viser le centre de l'aire. Sans effet hors du Skatepark.
+- **[docs/index.html](docs/index.html)** : tables `AZ`, `AR` ; bloc `/*SKATE<*/` (`SKP`, `skBig`, `skH`, `skRl`, `skSp`) ; `bumpFn`, `BANK`, départs, `PLACE`, `showGarage` ; `psdf` compte le garde-corps ; `wsdf`, `wsdfN`, `skIn` (nouvelles) pour l'IA (`think`), les tirs Nawak, les accessoires (`propStep`) et la caméra de fin ; `WPTS` : quatre points de contact de plus sur les flancs au Skatepark ; meshes d'accessoires créés pour `SKP.PR`. Retirés : `BRIDGES`, `BOWLS`, `BOXES`, `SPINES`, `brAB`, `skateFn`, `deckAt`, rendu des ponts ; `gAt` rend `hgt`.
+- **[tools/regression/skatepark.gd](tools/regression/skatepark.gd)**, **[tools/regression/skatepark_web.js](tools/regression/skatepark_web.js)** (nouveaux) : mêmes poses, caméras et épreuves des deux côtés. `essais` (21 abords plein gaz, bouclier levé ; échec sur tonneau, arrêt loin d'une barrière, sortie de l'aire ou garde-corps traversé), `saut` (16, 20, 24 m/s et à fond, gaz maintenus en l'air), `parcours` (tour au sol), `releve` (tour à 5 m de la barrière), `partie` (IA seule).
+- **Tests, Low, rendu logiciel.**
+
+  | Épreuve | Godot | Web |
+  |---|---|---|
+  | `essais`, 21 abords | 21/21 pour `g1`, `jp`, `mx`, `bs` | 21/21 pour `jp`, `mx` (`g1` : 21/21 avant le durcissement du critère) |
+  | `saut` à fond | `jp` 31 m/s : 0,9 s en l'air, assiette 14° ; `g1` 31 m/s : 27° ; `mx` 28 m/s : 16° ; aucun dégât | `jp` 31 m/s : 0,9 s, 35°, 100 → 97 PV ; `mx` 28 m/s : 10° |
+  | `parcours` et `releve` | 24/24 points, aucun arrêt ni marche arrière, 99 à 100 PV (`g1`, `mx` ; `jp` : `releve`) | idem (`jp`, `mx` : `releve` ; les trois : `parcours`) |
+  | `partie` d'IA | 45 s : 2 blocages de 4 s, 0 s retournée, 0,36 m de haut au plus | 30 s : 0 blocage, 0 s retournée, 0,11 m, 0 erreur de page |
+
+- **Contrôle indépendant** (sous-agent, lecture de code et calcul) : relief Python contre `skH` sur une grille de 1 m et 5 000 points, écart de 1e-15 m ; garde-corps 3e-14 m ; départs identiques ; accessoires identiques ; `HGT` web contre `.tres` 5e-4 m ; aucune différence de relief, de boue, de `psdf` ni de `gAt` sur les sept autres arènes entre `origin/main` et cette branche. Ses remarques ont été corrigées dans ce commit : IA, tirs et accessoires web qui ignoraient le garde-corps, cinq défauts de mesure des bancs. Le critère durci a ensuite montré qu'un camion franchissait une collision de 1,1 m : portée à 4 m.
+- **Limites.** Sur le web, sous 28 m/s la voiture ne décolle pas du nez de la rampe (physique propre au web), elle suit la réception. L'IA ne monte presque jamais sur les modules (2 % du temps). Dans `psdf` le garde-corps est de hauteur infinie, dans Godot la boîte fait 4 m. Les épreuves de l'ancien tracé (`ESSAIS=avant`) ont été mesurées avec une version antérieure du banc, sans le critère de traversée. Aucun essai sur iPhone, Mac ni carte graphique réelle. Les autres arènes n'ont pas été relancées en jeu à ce jalon.
+- **Prochaine action.** Jalon 2 : retirer l'enceinte de stade du Skatepark, construire le quartier, le festival, le sol peint et l'heure bleue.
+
+## 22 décembre 2026 — Skatepark « Urban Fury Festival » · Jalon 2 : le quartier, le festival et l'heure bleue (web et Godot)
+
+Claude Code · `claude/skatepark-urban-fury` · base `911a944` (jalon 1) · web et Godot · suite de l'entrée « Jalon 1 »
+
+- **Avant (`911a944`).** Le tracé du jalon 1 roulait encore dans l'ancien décor : enceinte de stade (tribunes, toit translucide, 12 500 spectateurs), mur rouge et blanc, sol d'enrobé avec quadrillage et tags peints (canvas côté web, image de `gen_ground.py` côté Godot), ciel de jour commun, pluie limitée à la piste centrale à cause du toit.
+- **Parti pris.** Un festival de sports mécaniques sur une ancienne place industrielle fermée à la circulation, à l'heure bleue. L'aire est en contrebas : la rue est au niveau du haut du relevé (0,8 m), les plateformes derrière les quarters à 2,6 m. Nord : entrepôt de brique dont le pignon porte la fresque (60 × 15 m), derrière la grande rampe. Est : halle aux verrières éclairées, quai. Sud : village sur une terrasse (tentes, régie, deux tribunes démontables, panneaux de partenaires inventés, cafés). Ouest : arche de treillis « DESTRUCTION FURY ! » sur une avenue fermée, dans l'axe de la dernière lueur ; police, ambulance et véhicule de sécurité derrière les barrières. Angles : blocs en biais, trois écrans géants, quatre mâts de projecteurs, deux remorques de retransmission, une grue caméra. Au loin, 83 tours. Aucune marque réelle.
+- **[tools/gen_skate.py](tools/gen_skate.py)** (nouveau) : écrit [assets/arenas/skate_scene.gd](assets/arenas/skate_scene.gd) (`SkateScene.DECOR`) et [docs/maps/skatepark.json](docs/maps/skatepark.json), les mêmes nombres pour les deux clients. Familles de City (`body`, `bm`, `bs`, `bg`, `quad`, `roof`, `cyl`, `tree`, `leaf`, `car`) et familles nouvelles : `bw` (faces de projecteurs), `scr` (écrans), `flag`, `crowd` (1 138 spectateurs sur plateformes, balcons et tribunes), `crane`, `halo`, `light`, `flash`.
+- **[tools/gen_skate_atlas.py](tools/gen_skate_atlas.py)** (nouveau) : atlas 8 × 8 du quartier ([assets/textures/skate_fac_a.jpg](assets/textures/skate_fac_a.jpg), `skate_fac_e.jpg` pour la lumière, copies `docs/tex/skate_fac_{a,a1k,e}.jpg`) : brique, façades contemporaines, verrières de halle, tours du lointain, toile, tôle, fresque originale, enseigne de l'arche, quatre panneaux de partenaires inventés, bâches de barrière, deux visuels d'écran. Réutilise les fonctions de `gen_city_facade.py`.
+- **[tools/gen_blue_sky.py](tools/gen_blue_sky.py)** (nouveau) : ciels `blue` (dégagé, lueur à l'ouest selon `skate_plan.GLOW`) et `blue_b` (couvert) en `assets/textures/sky/`, et `docs/tex/sky_blue.jpg` en équirectangulaire complet (2048 × 1024, comme `sky_city.jpg`). Première version en demi-hauteur : le shader du ciel web n'en montrait que le haut, sans la lueur ; corrigé avant ce commit.
+- **[tools/skate_plan.py](tools/skate_plan.py)** : `SUN` (lumière des mâts, haute, du sud-est) et `GLOW` (direction de la lueur) ; `skate_data.gd` et le bloc `/*SKATE<*/` de `docs/index.html` régénérés.
+- **[tools/gen_ground.py](tools/gen_ground.py)**, `paint_skate()` : béton coulé en dalles de 6 m sciées, reprises, esplanade quartzée cernée d'une ligne usée, couloirs lustrés, gomme dans les virages, relevé à joints parallèles avec arête d'acier en tête des quarters, rampe en résine sombre fléchée, cercle de l'événement, pavés hors de la barrière. Écrit aussi `docs/maps/skatepark_sol_{c,b,r}.webp`. L'image web est assombrie (gamma 1,35, puis × 0,68 à l'entrée suivante) et celle de Godot à peine éclaircie (0,94) : à peinture égale, mesuré sur captures, le sol web sortait presque blanc sous les projecteurs.
+- **[scripts/arena/skate_decor.gd](scripts/arena/skate_decor.gd)** (nouveau, `SkateDecor extends CityDecor`) : boîtes, travées, toits, fûts, arbres et véhicules par les méthodes de `CityDecor` ; écrans ([shaders/skate_screen.gdshader](shaders/skate_screen.gdshader)), drapeaux (`flag.gdshader` existant), public (`crowd.gdshader` existant), halos ([shaders/skate_halo.gdshader](shaders/skate_halo.gdshader)), grue dont la flèche balaie la terrasse, vraies lumières sans ombre à partir de High (8 en High, 16 en xHigh). `_process` : allumage avant le départ d'après `Main.count` (écrans, puis panneaux et lignes, puis projecteurs).
+- **[scripts/arena/city_decor.gd](scripts/arena/city_decor.gd)**, `_facades(a, tex_a, tex_e)` : l'atlas devient un paramètre, celui de City par défaut (City inchangée).
+- **[scripts/arena/arena_decor.gd](scripts/arena/arena_decor.gd)** : le Skatepark ne construit plus tribunes, toit ni abords ; `_ready` crée `SkateDecor` et la pyrotechnie ; `set_night` relaie. `RD` et `OY` n'ont plus de cas Skatepark.
+- **[scripts/arena/arena.gd](scripts/arena/arena.gd)** : mur rouge et blanc caché au Skatepark (la collision reste) ; paramètre `grain` du sol à 0,35.
+- **[shaders/ground.gdshader](shaders/ground.gdshader)** : `uniform float grain = 1.0` pondère le détail d'enrobé (albedo et normale) là où `v_tar` vaut 1 ; à 1, le calcul est le même qu'avant pour les autres arènes.
+- **[shaders/crowd.gdshader](shaders/crowd.gdshader)** : `uniform float lift = 0.0` (part de lumière propre). Le public du festival, à contre-jour des projecteurs, sortait noir ; `SkateDecor` le règle à 0,38. Sans effet ailleurs (0 par défaut).
+- **[scripts/arena/weather.gd](scripts/arena/weather.gd)** : `_bh` (heure bleue) ; au Skatepark la lumière directionnelle est celle des mâts, de jour comme de nuit ; brume, hémisphère, appoint ambre venant de l'ouest ; ciels `blue`, `blue_b` ; plus de collines ; la pluie tombe partout (plus de toit). **[scripts/arena/backdrop.gd](scripts/arena/backdrop.gd)** : couleurs d'horizon `blue` et `blue_b`. **[shaders/rain.gdshader](shaders/rain.gdshader)** et **[scripts/fx/pyro.gd](scripts/fx/pyro.gd)** : cas Skatepark supprimés.
+- **[docs/index.html](docs/index.html)** : `cityBuild(d, pre, ext)` (préfixe d'atlas et suite propre à l'arène ; City appelle comme avant) ; `skateDecor()` et `skateBuild()` (projecteurs, fûts, écrans, drapeaux, public, halos, grue, `NFX.skT` pour l'allumage et le mouvement, appelé par `hqUpd`) ; l'enceinte quitte la scène comme pour City, seuls `crowd` et `heads` restent et sont replacés sur les plateformes (mélangés, pour qu'un réglage Public plus bas éclaircisse toutes les tribunes de la même façon ; au moins 75 %) ; plus de quadrillage ni de tags au canvas, sol chargé depuis `maps/skatepark_sol_*` ; `setTod` : branche de l'heure bleue ; ciel `tex/sky_blue.jpg` ; sapins, collines et abords non créés ; feux d'artifice et pluie sans cas Skatepark ; grain d'enrobé atténué dans le shader du sol pour cette arène seulement.
+- **[tools/regression/skatepark.gd](tools/regression/skatepark.gd)** et **[skatepark_web.js](tools/regression/skatepark_web.js)** : vues `hall`, `tribune`, `regie`, `secours`, `nord` ; `ARENE=<n>` pour charger une autre arène.
+- **Tests** (rendu logiciel : Godot `opengl3` sous xvfb, web Chromium SwiftShader) :
+  - Godot Low et xHigh, vues `ensemble`, `depart`, `haut`, `rampe`, `arche`, `village`, `tribune`, `hall`, `regie`, `secours`, `nord`, `porte` regardées une à une ; aucun `SCRIPT ERROR` ; chargement 23 à 35 s en Low, 45 à 61 s en xHigh (machine partagée, valeurs indicatives).
+  - Web Low et xHigh, vues `ensemble`, `depart`, `haut`, `porte`, `hall`, `nord`, `village`, `tribune` ; 0 erreur de page.
+  - Godot, partie d'IA de 20 s en Low : 7 voitures sur 8 vivantes, 0 blocage de 4 s, 0 s retournée, 0,05 m de haut au plus.
+  - Godot, `essais` : 21/21 pour `jp` et 21/21 pour `g1` lancés seuls ; 20/21 pour `jp` lancés à la suite d'une partie dans le même processus (« quarter est rasant » : 0,5 s retournée). Écart non expliqué à ce jalon.
+  - Godot Standard sous la pluie : sol mouillé, ciel `blue_b`, pas d'erreur.
+  - City et Stade chargés dans les deux clients (`ARENE=7`, `ARENE=0`) : rendu normal, 0 erreur.
+- **Limites.** Pas encore vérifié : la nuit, l'allumage pendant le décompte en jeu, une partie web sur le nouveau décor, le rendu Mobile de Godot, les performances Low et xHigh avant/après, les cinq autres arènes. Pas de vraies lumières côté web (trop coûteuses dans three.js r128) : la lumière des façades, des lignes et des halos y est émissive à toutes les qualités. La caméra de poursuite web peut encore sortir de 2,5 m derrière la barrière. Aucun essai sur iPhone, Mac ni carte graphique réelle.
+- **Prochaine action.** Finition artistique (arche, village, matières de près), nuit, moment signature, puis parties réelles, mesures et contrôle indépendant.
+
+## 22 décembre 2026 — Skatepark « Urban Fury Festival » · Jalon 3 : moment signature, parité des qualités, corrections du contrôle (web et Godot)
+
+Claude Code · `claude/skatepark-urban-fury` · base `43fc8fb` (jalon 2) · web et Godot · suite de l'entrée « Jalon 2 »
+
+- **Avant (`43fc8fb`).** Pendant le décompte seules les matières lumineuses s'allumaient, la lumière des mâts restait fixe. Mesuré sur captures (même caméra, zone de sol devant l'arche) : le béton sortait à 155 sur 255 en Low Godot et 148 à 160 sur le web, contre 116 à 125 en Standard, High et xHigh Godot : en Low le sol était la zone la plus claire de l'image, à contresens de l'heure bleue. L'arche faisait 17 m.
+- **Moment signature.** [scripts/arena/weather.gd](scripts/arena/weather.gd) : `static var key_gain` (1 partout, remis à 1 par `_apply_time_of_day` et par `SkateDecor._exit_tree`) multiplie la lumière directionnelle dans `_apply_weather` ; `set_key()` l'applique tout de suite, car sous High `_process` ne repasse pas par `_apply_weather`. [scripts/arena/skate_decor.gd](scripts/arena/skate_decor.gd), `_apply` : la lumière des mâts monte de 45 % à 100 % avec les projecteurs. Web : `NFX.key`, lu par `wxUpd` (`??1` ailleurs) et appliqué directement sous High. Séquence identique des deux côtés (s = 3,6 − décompte ; écrans 0 à 1 s, panneaux et lignes 0,7 à 1,9 s, projecteurs et lumière 1,6 à 3,2 s).
+- **Faisceaux des mâts** (High et xHigh, les deux clients) : famille `beam` de [tools/gen_skate.py](tools/gen_skate.py) (4 cônes), `SkateDecor._beams` (maillage `Backdrop.beam_mesh()`, shader `flood_beam.gdshader`, matériau propre), `bmM` côté web (clone de `BEAMM2`). Leur force suit l'allumage.
+- **Arche** : 21 m, enseigne de 33 × 5,5 m, deux lignes ambre par pied, projecteurs au sol. Les quatre halos de taille 0,1 des mâts, inutiles, ne sont plus écrits (38 halos).
+- **Parité du sol.** [shaders/ground.gdshader](shaders/ground.gdshader) : `uniform float lo_gain = 1.0`, gain de l'enrobé du chemin sans atlas ; [scripts/arena/arena.gd](scripts/arena/arena.gd) le met à 0,62 au Skatepark seulement. [tools/gen_ground.py](tools/gen_ground.py) : image web × 0,68 ; en-tête complété (sorties `docs/maps/<arène>_sol_*`). Après : 127 (Low Godot), 125 (Standard), 116 (High), 118 (xHigh), 115 (web Low).
+- **Corrections issues du contrôle indépendant** (sous-agent, lecture et calcul) :
+  - Godot High et xHigh : la sonde de reflets est capturée une seule fois pendant le préchauffage, où l'état est déjà `COUNT` : elle aurait gardé un festival éteint. `SkateDecor._process` n'applique l'allumage que hors `_warming`. Non observé en rendu (les bancs `opengl3` n'utilisent pas la sonde).
+  - Web, sans atlas (Low) : un des quatre remplacements du grain cherchait `vec3 ac=…` alors que le shader écrit `…,ac=…` : il ne s'appliquait pas, avec un avertissement `grain` en console. Motif corrigé ; `skatepark_web.js` compte désormais cet avertissement comme une erreur.
+  - Vraies lumières : 3 en High, 4 en xHigh (au lieu de 8 et 16). Le rendu Mobile accepte 8 lumières ponctuelles par maillage et `fx.gd` en ajoute jusqu'à 4 pour les feux.
+  - Entrée « Jalon 2 » corrigée sur deux faits (83 tours ; gamma de l'image web).
+- **Bancs** : vue `allumage` (quatre images du décompte, caméra fixe) dans [tools/regression/skatepark.gd](tools/regression/skatepark.gd) et [skatepark_web.js](tools/regression/skatepark_web.js) ; `set count` ajouté à `window.__derby` (outil de test, sans effet en jeu). [guides/agents/arenes.md](guides/agents/arenes.md) : outils et bancs du Skatepark.
+- **Tests** (rendu logiciel : Godot `opengl3` sous xvfb, web Chromium SwiftShader, 960 × 540) :
+  - Allumage : sol devant l'arche de 84 à 116 (Godot Low), de 83 à 115 (web Low), de 74 à 107 (Godot xHigh) entre la première et la dernière image du décompte ; captures regardées dans les deux clients.
+  - Nuit, Low, deux clients : `ensemble`, `depart`, `porte`, `rampe`/`haut` regardées, 0 erreur.
+  - Épreuves de conduite Godot (21 par voiture : chaque module de face, de biais, rasant, à contresens) : `g1` 21/21, `jp` 21/21 (deux fois), `mx` 21/21, `bs` 21/21. Lancées à la suite d'une partie dans le même processus, donc avec une voiture abîmée : `jp` 20/21 puis 19/21 (« quarter est rasant », « quarter sud de biais », « grande rampe à contresens » : 0,5 à 0,7 s sur le toit, la voiture se remet seule) ; `g1` et `mx` 21/21 dans ces mêmes conditions.
+  - Épreuves web : `g1` 21/21, `jp` 21/21.
+  - Sauts de la grande rampe, Godot : `g1` à 24 m/s 0,37 s en l'air, `bs` à 24 et 29 m/s 0,85 s, assiette de 11° au plus, 0 s retournée, 0 à 3 PV perdus. Web : `g1` lancée à 31 m/s 0,78 s en l'air, assiette 20°, 1 PV ; `jp` n'atteint pas la vitesse d'envol (limite connue du jalon 1).
+  - Parties d'IA de 20 s, Low. Godot (joueur `jp`, `g1`, `mx`) : 7 ou 8 voitures vivantes sur 8, 0 s retournée, 0 sortie, 0 ou 1 arrêt de 4 s. Web (`jp`, `g1`) : 0 arrêt, 0 s retournée, 0 sortie, 0 erreur.
+  - Temps d'image, voitures figées, même caméra, avant (`1c313e8`) → après ; mesures relatives, rendu logiciel :
+
+  | | Avant | Après |
+  |---|---|---|
+  | Godot Low | 357 ms, 711 appels, 1,08 M primitives | 310 ms, 632 appels, 1,00 M |
+  | Godot High | 8 909 ms, 529 appels, 2,22 M | 9 006 ms, 608 appels, 2,38 M |
+  | Web Low | 415 ms, 524 appels, 457 k triangles | 336 ms, 495 appels, 444 k |
+  | Web High | 2 589 ms, 477 appels, 594 k | 2 927 ms (médiane 2 704 contre 2 564), 525 appels, 499 k |
+
+  - Chargement jusqu'au départ : Godot Low 28 s → 26 s, High 36 → 40 s, xHigh 66 → 66 s ; web Low 56 → 53 s, High 183 → 160 s (machine partagée, à ± 10 %).
+  - Autres arènes, Low : les sept chargent dans les deux clients, 0 `SCRIPT ERROR`, 0 erreur de page ; City avant/après à la même caméra : images identiques (écart 0,0) ; Champ de maïs : écart moyen 1,7 sur 255 (animation).
+- **Limites.** xHigh Godot : 120 images de mesure ne tiennent pas dans le temps imparti en rendu logiciel, la qualité supérieure mesurée est High. En High le décor coûte 79 appels de plus côté Godot et 48 côté web (faisceaux, halos, écrans, grue de 8 maillages côté web). Le réglage « Décors » ne réduit pas le quartier (comme City). L'IA n'emprunte presque pas les modules (0 à 10 % du temps). Écarts de réglage connus entre clients, compensant l'absence de tonemap dans les shaders web : émission des façades 1,7 / 1,5, halos 0,5 / 0,3, gain des écrans. Reste du code Skatepark devenu inatteignable dans `arena_decor.gd` (cas de l'ancienne enceinte) et uniform `uA3` de la pluie web figé à 0. Aucun essai sur iPhone, Mac ni carte graphique réelle.
+- **Prochaine action.** Aperçu du menu, planche de livraison, note de reprise, PR.
+
+## 22 décembre 2026 — Skatepark « Urban Fury Festival » · Jalon 4 : sol recalé sur le rendu Mobile, aperçu du menu (web et Godot)
+
+Claude Code · `claude/skatepark-urban-fury` · base `e06b3eb` (jalon 3) · web et Godot · corrige le « Parité du sol » de l'entrée « Jalon 3 »
+
+- **Avant (`e06b3eb`).** Le niveau du béton avait été réglé sur les captures Godot en `opengl3` (rendu Compatibilité) : image Godot éclaircie (gamma 0,94), image web assombrie (gamma 1,35 × 0,68), gain `lo_gain` de 0,62 en Low. Premier passage dans le vrai rendu du projet (Mobile, Vulkan logiciel lavapipe) : le sol y sortait à 154 (Low) et 171 (High) contre 97 et 87 sur le web. Mesure de contrôle sur l'ancienne arène (`1c313e8`), même caméra, Low : web 210, Godot Mobile 210, Godot `opengl3` 179. À image égale, le rendu Mobile et le web donnent donc le même sol ; c'est `opengl3` qui l'assombrit, et le réglage du jalon 3 partait du mauvais repère.
+- **[tools/gen_ground.py](tools/gen_ground.py)**, `paint_skate()` : une seule image pour les deux clients (gamma 1,35 × 0,82) ; `assets/arenas/ground/skatepark_c.webp` et `docs/maps/skatepark_sol_c.webp` régénérés.
+- **[shaders/ground.gdshader](shaders/ground.gdshader)** et **[scripts/arena/arena.gd](scripts/arena/arena.gd)** : `lo_gain` retiré (annule l'ajout du jalon 3 ; le shader ne garde que `grain`).
+- **[tools/gen_map_previews.gd](tools/gen_map_previews.gd)** : caméra propre au Skatepark (au-dessus de la halle, vers l'esplanade, la fresque, l'arche et la dernière lueur). `assets/ui/maps/skatepark.webp` et sa copie `docs/maps/skatepark.webp` (menu et écran de chargement des deux clients) refaits, cette fois en rendu Mobile (`--rendering-method mobile --rendering-driver vulkan`).
+- **Tests.**
+  - Sol devant l'arche, Low, même caméra : Godot Mobile 129, web 130 ; caméra de conduite : Godot Mobile 120, web 119. Allumage en rendu Mobile : 101 → 135.
+  - Godot en rendu Mobile (lavapipe) : Low 9 vues et High 2 vues regardées, 0 `SCRIPT ERROR` ; chargement 215 s en Low et 764 s en High dans ce rendu logiciel (sans valeur pour une vraie carte graphique).
+  - Web High, 12 vues et 2 images du décompte à 1 280 px : 0 erreur de page.
+  - Les épreuves de conduite, parties d'IA, temps d'image et contrôles des autres arènes de l'entrée « Jalon 3 » n'ont pas été relancés : ce commit ne change qu'une image de sol, un uniform de shader et l'aperçu.
+- **Limites.** En rendu Compatibilité (`opengl3`, export Web de Godot), le sol du Skatepark sort plus sombre que dans le rendu Mobile et le jeu web (écart du moteur, déjà présent avant : 179 contre 210). Les valeurs propres à Godot réglées sur `opengl3` aux jalons 2 et 3 (émission des façades 1,7, halos 0,5, `lift` du public 0,38) n'ont été revues en rendu Mobile qu'à l'œil, sur ces captures. Reflets de la sonde et plafond de lumières en High : vus sans défaut sur deux captures seulement. Aucun essai sur iPhone, Mac ni carte graphique réelle.
+
+## 22 décembre 2026 — Skatepark « Urban Fury Festival » · Fusion de `main` et note de reprise (web et Godot)
+
+Claude Code · `claude/skatepark-urban-fury` · base `82752fa` (jalon 4) + `origin/main` `44e3ece` · web et Godot
+
+- **Fusion de `main`** (cockpit, Dôme, menu et fiches, véhicules, peintures et éclairage, fluidité Web, nouveau logo). Cinq conflits, les deux côtés gardés :
+  - [docs/index.html](docs/index.html) : cinq blocs, fusionnés mot à mot (les ajouts `A3` de cette branche dans les lignes que `main` a aussi modifiées : paramètres de l'enceinte et `rowH`/`KS` du Dôme, chargement du sol peint et `dLo`, retrait de l'enceinte, `wxUpd`, `__derby`).
+  - [scripts/arena/arena_decor.gd](scripts/arena/arena_decor.gd) : `VT0`, `KS`, `TR2` de `main` ; `RD` et `OY` sans cas Skatepark.
+  - [scripts/arena/weather.gd](scripts/arena/weather.gd), `_apply_weather` : `key_gain` de cette branche et correction d'ombre du rendu Compatibilité de `main`.
+  - [shaders/crowd.gdshader](shaders/crowd.gdshader) : `df_out` de `main` et `lift` de cette branche.
+  - `log.md` : entrées de `main` puis celles du Skatepark.
+- **Mise au format de `main`.** `main` convertit désormais les couleurs pour le rendu Compatibilité (`shaders/inc/rendu.gdshaderinc`, `df_in` / `df_out`) : son constat rejoint celui du jalon 4 (sol trop sombre en `opengl3`). [shaders/skate_screen.gdshader](shaders/skate_screen.gdshader) et [shaders/skate_halo.gdshader](shaders/skate_halo.gdshader) suivent la même convention (neutre en rendu Mobile).
+- **Tests après fusion** (Low, rendu logiciel) :
+  - Import Godot : 0 `SCRIPT ERROR` au second passage (le premier signale les nouvelles images de `main` pas encore importées).
+  - Godot rendu Mobile : `porte` et `depart`, 0 `SCRIPT ERROR`, sol à 129 et 120, comme avant la fusion ; web : 130 et 119, 0 erreur de page. Godot `opengl3` : sol à 163 et 143 avec la conversion de `main` (plus clair que le rendu Mobile, là où il était plus sombre avant).
+  - Allumage du décompte : regardé dans les deux clients.
+  - Épreuves de conduite : Godot `jp` 21/21 lancées seules, 20/21 à la suite d'une partie (voiture abîmée : « quarter sud rasant », 0,8 s sur le toit) ; web `g1` 21/21. Parties d'IA de 20 s : 0 s retournée, 0 sortie, 0 arrêt de 4 s dans les deux clients.
+  - Non relancés après fusion : temps d'image, High et xHigh, nuit, pluie, les sept autres arènes.
+
+### Note de reprise
+
+- **Mission / agent / date.** Refonte du Skatepark en « Urban Fury Festival » (prompt du propriétaire, sept parties) · Claude Code · 22 décembre 2026.
+- **État Git.** Branche `claude/skatepark-urban-fury`, à jour de `main` (`44e3ece`), poussée ; PR en brouillon vers `main`, sans fusion (demande du propriétaire).
+- **Travail accompli.** Tracé reconstruit pour des voitures (jalon 1) ; enceinte de stade remplacée par un quartier à l'heure bleue, festival, fresque, arche, écrans, public, grue (jalon 2) ; allumage pendant le décompte, faisceaux, corrections du contrôle indépendant (jalon 3) ; sol recalé sur le rendu Mobile, aperçu du menu et de l'écran de chargement (jalon 4).
+- **Validation.** Voir les entrées des jalons 1 à 4 et les tests ci-dessus. Tout a été mesuré en rendu logiciel (Godot `opengl3` et Mobile par lavapipe, web par Chromium SwiftShader).
+- **Points ouverts.**
+  - Aucun essai sur iPhone, Mac ni carte graphique réelle ; les temps d'image ne valent que comparés entre eux.
+  - La Jeep abîmée par une partie peut passer 0,5 à 0,8 s sur le toit en longeant un quarter à pleine vitesse ; intacte, elle passe les 21 épreuves.
+  - L'IA n'emprunte presque pas les modules ; sur le web la Jeep n'atteint pas la vitesse d'envol de la grande rampe (limite connue du jalon 1).
+  - En High, le décor coûte 79 appels de dessin de plus côté Godot et 48 côté web ; le réglage « Décors » ne réduit pas le quartier.
+  - Réglages propres à Godot revus en rendu Mobile à l'œil seulement (émission des façades, halos, `lift` du public) ; reflets de la sonde en High vus sur deux captures.
+  - Code devenu inatteignable à nettoyer : cas Skatepark de l'ancienne enceinte dans `arena_decor.gd`, uniform `uA3` de la pluie web.
+  - La PR 144 (Stade « Sous les projecteurs ») touche les mêmes fichiers (`arena_decor.gd`, `weather.gd`, `index.html`, `gen_ground.py`) : conflits à prévoir pour celle qui passera en second.
+- **Prochaine action.** Essai par le propriétaire sur ses appareils, puis décision de fusion.
+
+## 22 décembre 2026 — Skatepark « Urban Fury Festival » · Seconde fusion de `main` avant la fusion de la PR (web et Godot)
+
+Claude Code · `claude/skatepark-urban-fury` · base `433ea8d` + `origin/main` `1adcb19` · web et Godot
+
+- **Pourquoi.** Le propriétaire a demandé la fusion de la PR 179 ; entre-temps `main` avait reçu trois PR (vue intérieure sans freeze, Éclaireur, doigt caméra) et la PR était en conflit.
+- **Conflits, les deux côtés gardés.** [docs/index.html](docs/index.html), `updCam` : la caméra au doigt de `main` (`camArm`, `CO`, `vm`) et, de cette branche, `wsdf` / `wsdfN` (barrière et garde-corps de la grande rampe) pour la caméra d'orbite de fin de partie ; fusion mot à mot. `log.md` : entrées de `main` puis celles du Skatepark. Aucun autre fichier du Skatepark n'est touché par `main`.
+- **Tests après fusion** (Low, rendu logiciel) : import Godot, 0 `SCRIPT ERROR` au second passage ; Godot `opengl3` : `depart` et `porte` regardées, épreuves `jp` 21/21 ; web : `porte` regardée, épreuves `g1` 21/21, partie d'IA de 20 s (0 s retournée, 0 sortie, 2 arrêts de 4 s, 5 voitures vivantes sur 8), 0 erreur de page ; syntaxe des deux scripts de `docs/index.html` vérifiée.
+- **Non relancés** : rendu Mobile, temps d'image, High et xHigh, nuit, pluie, autres arènes, caméra au doigt de `main` sur le Skatepark. Aucun essai sur iPhone, Mac ni carte graphique réelle.
+
+## 22 décembre 2026 — Balèze (rm) · Carrosserie, faces avant et arrière refaites sur plan coté, faux logos, contrôle en jeu des tôles et vitres
+
+Claude Code · `claude/friendly-hopper-g11ej9` · base [27443c6](https://github.com/aqmtsoudage/Destruction-Fury/commit/27443c6) · suite de la PR #88 (ajout de `rm`), même mécanisme que l'entrée « Murmure (mu) et Sillage (my) » · Web et Godot
+
+- **Demande du propriétaire.** Reprendre la face arrière (deux feux difformes) et la face avant (formes, emplacements, bosses), contrôler les profils par IoU, garder les faux logos, puis vérifier en jeu que tôles et vitres n'ont pas le défaut du Cayenne.
+- **Avant.** Caisse en bandes et pièces posées : bosses au capot, aux ailes et à la calandre, feux arrière plissés. En jeu, panneaux redécoupés 12 mm au-dessus de la caisse et longerons communs sous l'arrière.
+- **Sources.** Plan coté https://www.dimensions.com/element/ram-1500-crew-cab-standard-bed-dt-5th-gen ; photos Wikimedia Commons citées dans `8707979`. Ni plan ni photo dans le dépôt.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** :
+  - `RmCab`, `RmBed`, `RmTail`, `RmGate`, `RmBar`, `RmBpr` (nouveaux) : cabine et capot, benne, hayon et pare-chocs sont des surfaces continues tirées de tables réglées sur le plan, avec nervures de capot et de toit, pli d'épaule, pli bas de porte et arches.
+  - `rm_sheet`, `rm_cut`, `RmKit` (nouveaux) : phares, feux, calandre, vitres et ouvertures de pare-chocs découpés dans la tôle le long de leur contour, retour vers l'intérieur compris, et maillage aligné sur les plis (reflets nets sur le chrome).
+  - `rm_x`, `rm_head_polys` réécrits : optiques à deux projecteurs et répétiteur, feux arrière à quatre zones, calandre à lames ondulées, antibrouillards, crochets, marchepied, attelage, deux sorties d'échappement, joints, poignées, rétroviseurs.
+  - Faux logos : « RAM » sur la calandre et les portières, tête de bélier stylisée au hayon (et aux moyeux, sur les fiches du menu seulement : le jeu garde ses roues), « 1500 » au capot, « BALEZE » et « 4x4 » au hayon.
+  - Chrome du Ram moins métallique (`chromeb`) : au Stade, le chrome commun reflétait le sol et virait au brun sur ces grandes surfaces. Les autres véhicules gardent le leur.
+  - Fonctions partagées : `ht_corner` (seuil d'arrondi facultatif `thr`), `ht_body` (modificateurs retirés si `libre`), `pk_cut` (hauteurs facultatives `zh`). Valeurs par défaut inchangées.
+- **[docs/index.html](docs/index.html)** : `rm` ajouté à `FLUSH`, `OWNTAIL` et `NOSPF` ; nouvelle valeur 3 de `NOSPF`, lue dans le shader de peinture : aucun autocollant de flanc. En xHigh, « FURY OIL » recouvrait le logo des portières. Valeurs 0, 1 et 2 inchangées.
+- **[car_damage.gd](scripts/vehicle/car_damage.gd)** (`FLUSH`) et **[car_extras.gd](scripts/vehicle/car_extras.gd)** (`OWN_TAIL`) : `rm` ajouté. Masse, moteur, adhérence et points de vie inchangés.
+- **Paquets `rm`** std et xHigh, deux .glb, bloc `rm` de `vehicles_meta.gd` et fiches du menu régénérés. Triangles Standard 62 861 → 86 360, xHigh 363 335 → 267 934 ; groupes 57 → 62. Poids std 482 → 767 Ko, xq 2 284 → 2 209 Ko.
+- **Recouvrement du plan**, scène Standard. « Plis doux » : la mesure compte aussi les plis sans arête franche.
+
+  | | profil | face | arrière | dessus |
+  |---|---|---|---|---|
+  | IoU | .9928 | .9913 | .9925 | .9945 |
+  | courbes, écart médian | 2 mm | 2 mm | 0 mm | 2 mm |
+  | courbes à moins de 10 mm | 86,5 % | 93,8 % | 90,7 % | 80,0 % |
+  | idem, plis doux compris | 93,7 % | 96,3 % | 95,5 % | 88,7 % |
+
+- **Tests.**
+  - Web (Chromium, rendu logiciel, Stade) en Low, Standard et xHigh : avant, arrière, deux profils, vitres, phare, feu, vue basse. Vitres entières, phares dégagés, une seule paire d'échappements. Six chocs en Standard : casse normale.
+  - Godot 4.7 stable officiel (SHA-512 vérifiée), copie hors dépôt aux textures réduites, Compatibility, OpenGL logiciel : mêmes vues en Low et xHigh, propres. Chocs avant, arrière, côté, tonneau, arrachement et contrôle du vide en Low : 0 morceau flottant, 0 `SCRIPT ERROR`. Plaques sombres au choc latéral : même aspect que `ht`, `mk`, `mu` et `pk`.
+  - `CHECKW=1` : `WHEELCLASH` 0 en std et xHigh. `test_dfv_packages.py` : 33 + 33 validés. `test_web_vehicle_packages.js` : 4 cas OK. `node --check` OK.
+  - Autres véhicules : paquets non touchés. Export Standard de `pk` et `ml` avec l'ancien et le nouveau code : mêmes sommets, triangles et groupes.
+  - Fluidité web, Standard, huit `rm` très abîmés, rendu logiciel, deux passes alternées : 0,59 et 0,65 image/s avant, 0,55 et 0,57 après, soit environ −10 % dans ce cas extrême. Comparaison relative seulement.
+- **Limites.**
+  - Objectif de 90 % des courbes à moins de 10 mm non atteint de dessus, plis doux compris : nervures de toit et de capot, ligne d'axe, contour du troisième feu stop.
+  - Standard est le plus lourd du parc (`pk` : 81 316 triangles).
+  - High, rendu Godot Mobile, Standard dans Godot, multijoueur et appareil réel non vérifiés.
+- **Fusion de `main` ([1adcb19](https://github.com/aqmtsoudage/Destruction-Fury/commit/1adcb19) : logo, cockpit web, Éclaireur, doigt caméra) dans la branche.** Conflits dans `log.md` (entrées des deux côtés gardées) et sur `FLUSH` de `docs/index.html` et `car_damage.gd` (union : `tg`, `rm`). Rejoué : export Standard de `rm` aux métadonnées identiques, `WHEELCLASH` 0, paquets 33 + 33, 4 cas de chargement web, `--import` Godot sans `SCRIPT ERROR`, vues web Standard et Godot Low sans défaut. Face à `main`, seul le bloc `rm` de `vehicles_meta.gd` change.
+- **Seconde fusion de `main` ([d2f3082](https://github.com/aqmtsoudage/Destruction-Fury/commit/d2f3082) : Skatepark).** Conflit dans `log.md` seulement (entrées des deux côtés gardées). Rejoué : paquets 33 + 33, 4 cas de chargement web, `node --check`, `--import` Godot sans `SCRIPT ERROR`, vues du Ram au Stade en web Standard et Godot Low sans défaut.
+- **Prochaine action.** Aucune prévue. Fusion dans `main` demandée par le propriétaire le 22 décembre.
+
+## 22 décembre 2026 — Dégâts · Bords nets des ouvrants, fin des pointes de tôle (web et Godot)
+
+Claude Code · `claude/charming-rubin-53hq4w` · base `27443c6` (travail commencé sur `a378ac4`, posé sur `main` avant le commit) · web et Godot · suite de « Bouseux (pk) · Courbes du plan reprises, panneaux arrachés à bords francs » (même défaut traité dans le modèle de `pk` ; ici au chargement, pour tous)
+
+- **Demande du propriétaire.** « Corrige les pointes, puis la vue cockpit sp et p9. »
+- **Avant.** Un ouvrant (capot, coffre, porte, aile) était pris triangle par triangle : son bord et celui de son trou suivaient les triangles, en pointes et en dents de scie. Les longues garnitures noires étaient partagées de même entre la caisse et l'ouvrant, en dents de peigne.
+- **[docs/index.html](docs/index.html) (web).**
+  - `panDefs` (nouvelle) : zones des ouvrants, calculées une fois par modèle ; mêmes limites qu'avant.
+  - `cutPan` (nouvelle, appelée par `vGeoJ`) : les triangles à cheval sur une limite sont coupés dessus, leurs voisins au même point (aucune fente), les sommets du bord doublés. Exécutée par tranches.
+  - `buildV` (`panel`), `expose`, `supCalc` : utilisent ces zones ; la tôle du bord reste en place quand le reste recule.
+  - `supSlice` (nouvelle) et `supMesh` : une longue garniture est coupée en tranches entières de 25 cm au plus, arrêtées au bord des ouvrants ; une pièce rigide n'emporte que les tranches qu'elle touche de près. `supTv` (nouvelle) : le contact serré départage un petit morceau posé entre caisse et ouvrant (lettres de l'insigne de `x4`).
+  - `vGeoJ` : doublures de passage de roue (`arch`) affinées à 20 cm. Les restes de tôle dentelés cachaient un écart entre la joue d'aile et la jambe de suspension après trois chocs latéraux très forts ; sans eux il se voyait plus souvent.
+- **Godot.**
+  - **[scripts/vehicle/panel_cut.gd](scripts/vehicle/panel_cut.gd)** (nouveau, `PanelCut`) : même coupe que `cutPan`.
+  - **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** : `_type_data`, `_cut_panels`, `_panel` passent par `PanelCut` ; `_pan_defs`, `_sup_slice`, `_sup_tv` ajoutées ; `_sup_build` et `_sup_mesh` adaptées ; `_sup_vl` retirée (plus utilisée).
+  - **[shaders/car_paint.gdshader](shaders/car_paint.gdshader)** : code de l'ouvrant dans l'alpha des sommets, -0,25 au bord de la zone (en place quand la tôle recule), +0,25 si l'ouvrant ne le couvre pas.
+- **Vue cockpit.** `sp`, `p9` et `rr` sont corrigés dans `main` par la PR 170, dans les deux versions. La correction Godot préparée ici a été abandonnée au profit de celle-là ; de même la remise à l'endroit de la cabine de `rm`, déjà faite par la refonte des peintures. Aucun modèle régénéré.
+- **Équilibre.** Inchangé (points de vie, seuils, masses, adhérence).
+- **Tests réellement effectués.**
+  - Contrôle « rien dans le vide », Low, 33 véhicules × 9 chocs (petit, cote, avant, arriere, coin, gros, tonneau, roue, latéral fort), sur `705df9f` : Godot 297 cas, 0 élément ; web 363 cas (deux tirages latéraux de plus), 1 (`tw`, voir limites), 0 erreur de page.
+  - Même contrôle sur `27443c6`, Low : web `mu my rm x4 pk rr rv rd ra ht g1 mv`, 132 cas, 0 ; Godot `mu my rm x4 pk rr tw ra ht`, 81 cas, 3 (`mu`, voir limites).
+  - Standard, sur `705df9f` : web `x4 ra rm tw`, 20 cas, 0 ; Godot `x4 ra rm tw pk sp`, 30 cas, 0.
+  - Latéral fort, 12 tirages sur `rr`, `rv`, `rd` (web) : 1 cas sur 36 avant, 0 après. Godot, 8 tirages sur `rr rv rd ra x3 tg` : 48 cas, 0.
+  - Aire de tôle identique avant et après sur les 33 modèles (Godot, à 0,01 m² près, sur `a378ac4`).
+  - Captures en choc latéral regardées : web Low et Standard (`ra`, `rm`, `pk`, `mu`, `x4`), Godot Low (`ra ji rm x3 rc`) et Standard (`ra`, `rm`, `mu`) : bords droits, plus de pointes.
+  - Vue cockpit de `sp`, `p9`, `rr`, sur `705df9f` : captures web Low (neuf et choc avant) et Godot Standard (neuf), vue dégagée. `cockpit_fit.gd` OK ; `cockpit_match.gd` OK sur les trois, puis sur `sp` après `27443c6` (Standard, Nawak).
+  - `crush_box.gd` OK, valeurs de référence retrouvées (`ht` 33,0 et 11,0, `cy` 39,8 et 18,2) ; `wheel_damage.gd` OK ; matchs de 60 s au Stade en Fury et en Classique, 0 anomalie, 0 erreur de script.
+  - Coût. Godot, préparation des 33 modèles : 60,8 s contre 63,6 s. Web, première préparation d'un modèle, 12 modèles sur ce poste : 2,62 s contre 2,28 s au total, soit 28 ms de plus par modèle, une fois par session ; triangles + 3 %. Mesuré avant l'affinage des doublures.
+- **Limites.**
+  - Déjà présents dans `main` sans cette modification, non traités : Godot, `mu`, choc avant, une pièce du compartiment moteur à 10,5 cm (nouveau modèle) ; web, `tw`, choc arrière, un levier de benne à 10 cm (1 tirage sur 24 avant, 1 sur 32 après). Le levier de `tw` est corrigé dans l'entrée suivante.
+  - Le rétroviseur de `pk` est à 6 cm de la porte dans le modèle, avant comme après : l'écart se voit de près une fois la vitre cassée.
+  - `rm` porte « RAM » sur la calandre et un emblème au hayon, contraires à la règle « aucune marque » : déjà en production, non touché.
+  - Non testé : GPU réel, iPhone et Safari, High et xHigh en jeu, fluidité en images par seconde.
+- **Prochaine action.** Aucune en attente sur ce sujet.
+
+## 22 décembre 2026 — Dépanneuse (tw) · Leviers tenus par leur pupitre, bouts de longerons sans pointes (web et Godot)
+
+Claude Code · `claude/charming-rubin-53hq4w` · base `d4ca113` + `main` (`1adcb19`) · web et Godot · suite de l'entrée précédente
+
+- **Demande du propriétaire.** « Règle Tw. »
+- **Avant.** Les leviers de la dépanneuse reposent sur un pupitre ajouté par le code, un pavé de 12 triangles déformé à ses seuls coins : après un choc arrière la tôle et les leviers se creusaient, le pupitre non, et un levier restait en l'air (jusqu'à 7,0 cm sur le web, 8,4 cm dans Godot). Les longerons (7,7 m d'un seul tenant) et la rambarde perdaient leur bout avec le panneau arrière, en pointes.
+- **[docs/index.html](docs/index.html)** : `underbody`, supports ajoutés (pupitre de `tw`, console de `ct`, barres de `bs`) en mailles de 12 cm ; `supSlice`, une pièce de plus de 1,5 m dans le sens de la caisse ne cède plus son bout à une pièce rigide (elle suit toujours les ouvrants).
+- **[scripts/vehicle/kit_mesh.gd](scripts/vehicle/kit_mesh.gd)** : `box` accepte un côté de maille `cell` (0 par défaut : comme avant). **[scripts/vehicle/car_extras.gd](scripts/vehicle/car_extras.gd)** : `_build_underbody`, mêmes supports en mailles de 12 cm. **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** : `_sup_slice`, même règle des longerons.
+- **Portée.** Partage des pièces comparé sur les 33 modèles avant et après : il ne change que pour `rc`, `x4`, `tw`, `ct` et, sur le web, `rd`. Équilibre et modèles inchangés.
+- **Tests réellement effectués (Low sauf mention).**
+  - Écart levier-support, choc arrière. Web : 30 tirages avec les seules mailles fines, 240 leviers restés en place, maximum 7,0 cm avant, 1,4 après ; 15 tirages avec la règle des longerons, maximum 1,6 cm. Godot, 18 tirages, 144 leviers, mailles fines seules : 8,4 cm avant, 1,0 après.
+  - « Rien dans le vide », code final, `rc x4 rd tw ct bs` × 11 chocs : web 66 cas, 0 ; Godot 66 cas, 0. Avant la règle des longerons, `tw ct bs tg x4 rm` × 9 chocs : 54 cas dans chaque version, 0.
+  - `crush_box.gd`, `wheel_damage.gd` OK ; match de 60 s en Fury, 0 anomalie, 0 erreur de script ; `test_dfv_packages.py` et `test_web_vehicle_packages.js` OK (33 modèles).
+  - Captures de l'arrière de `tw` après choc regardées : web Low avant et après, Godot Standard après.
+  - Après fusion de `main` (`d2f3082`, Skatepark ; conflit dans `log.md` seul, entrées des deux côtés gardées) : « rien dans le vide » web Low au Skatepark `tw rm` 6 cas, web Standard au Stade `tw ra` 4 cas, Godot Low `tw x4 tg` 9 cas, 0 partout ; match de 60 s au Skatepark en Fury, 0 anomalie, 0 erreur de script ; `crush_box.gd` OK (`ht`).
+- **Balèze (rm), après fusion de `main` (`3e48fd2`, modèle refait).** Le capot du nouveau modèle finit à 3,07 m, sa zone s'arrêtait à 2,91 m : après un choc avant, la bande de tôle restante était seule en l'air (web : 3 chocs sur 4 dans `main`, 4 sur 4 avec la coupe nette ; Godot aussi). Bord avant du capot donné pour `rm` : `HOODF` et `panDefs` dans [docs/index.html](docs/index.html), `HOOD_FRONT` et `_pan_defs` dans [car_damage.gd](scripts/vehicle/car_damage.gd). Seul `rm` change (géométrie et partage comparés sur les 33 modèles, web).
+  - « Rien dans le vide », `rm`, Low : web 15 cas, Godot 12 cas ; Standard, `rm tw` × arriere, avant, coin : 6 cas dans chaque version ; web Low, `tw x4 mu` × arriere, latf, avant : 9 cas. 0 partout.
+  - `crush_box.gd`, `wheel_damage.gd`, match de 60 s au Skatepark en Fury, `test_dfv_packages.py` et `test_web_vehicle_packages.js` repassés : OK, 0 anomalie. Captures regardées : `rm` neuf, web et Godot Standard (web : même aspect qu'avant) ; `rm` après choc avant, Godot Standard.
+  - Le conflit de fusion était dans `log.md` seul, entrées des deux côtés gardées. Le nouveau modèle porte toujours « RAM » (calandre, portières), marque réelle : non touché ici.
+- **Limites.** GPU réel, iPhone, High et xHigh non testés.
+- **Prochaine action.** `mu` dans Godot : pièce du compartiment moteur à 10,5 cm après un choc avant.
+
+## 22 décembre 2026 — La Frondeuse (s5) · Renault 5 Turbo 2 à la place de la Supercinq, intégrée aux deux jeux (Web et Godot)
+
+Claude Code · `feat/classics-supercinq-gt-turbo` · base `d1a1e19` (main), haut précédent de la branche `b05a796` · Web et Godot · [PR 120](https://github.com/aqmtsoudage/Destruction-Fury/pull/120)
+
+- **Demande du propriétaire.** Rendre `s5` jouable comme `g1` et `p9`, avec Blender 5.3 et la méthode de contrôle de `rv` et `rc` ; puis remplacer la Supercinq GT Turbo par la Renault 5 Turbo 2.
+- **Avant.** `s5` était une Supercinq présente seulement dans `blend_cars.py`, sans paquet ni fiche de jeu.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : bloc `T2-BLOCK-BEGIN` / `T2-BLOCK-END`, `SPEC0['s5']`, `GAME['s5']`, `RK`, `EXH`. Le code de la Supercinq est retiré (il reste dans `b05a796`).
+- **Données générées** : `docs/veh/{std,xq}/s5.dfv.gz` et leurs `index.json`, `assets/vehicles/s5.glb`, `assets/vehicles/xq/s5.glb`, bloc `s5` de `vehicles_meta.gd`, `docs/tex/rim_s5.jpg`, `docs/fiches/s5*.webp`, `assets/ui/fiches/s5*.res`.
+- **[docs/index.html](docs/index.html)** : `TYPES`, `VNAME`, `CATS`, `SIL`, `ENGP`, `FLUSH`.
+- **Godot** : `vehicle_types.gd` (`NAMES`, `REAL`), `shop.gd` (`STATS`, `CATS`), `sound.gd`, `silhouettes.gd`, `car_damage.gd` (`FLUSH`). **[tools/dfv_package.py](tools/dfv_package.py)** : `s5` dans la liste.
+- **Documents** : `guides/s5.md` réécrit (sources, cotes estimées, mesures), 34 véhicules dans `AGENTS.md` et `README.md`, `references-vehicules.md` signale que le cas Supercinq est l'ancienne `s5`.
+- **Fusion de `main` (`1adcb19`).** Conflits dans `docs/index.html` et `car_damage.gd` (`FLUSH` : listes de `main` et `s5` gardées), `car_cockpit.gd` (version de `main` reprise telle quelle, elle mesure aussi le verre déformable) et ce journal. `s5` réexporté avec le script fusionné : mêmes triangles, mêmes métadonnées, seul l'ordre des sommets du casque du pilote change ; paquets déjà testés conservés.
+- **Mesures.** Standard 23 320 triangles, xHigh 99 946, `WHEELCLASH` 0 dans les deux. Recouvrement du plan 0,977 / 0,964 / 0,955 / 0,980 (profil, face, arrière, dessus), **sous la cible de 0,985** ; causes dans `guides/s5.md`.
+- **Tests sur l'état fusionné** (rendu logiciel, Stade).
+  - Web, Chromium : menu, carte Classics, fiche, garage et achat d'un équipement par les boutons, partie Fury et vue cockpit en Low, partie Nawak et vue cockpit en Standard ; chocs `avant`, `arriere`, `cote`, `tonneau`, `roue` en Low et xHigh. Seul `std/s5.dfv.gz` demandé en Low et Standard, 0 erreur de page.
+  - Godot 4.7.2, Compatibility : import sans erreur ; menu, fiche, garage et fenêtre d'achat ; parties Nawak en Low, Fury en Standard et en xHigh avec vue cockpit, `scene_file_path` = `s5.glb` (Low, Standard) et `xq/s5.glb` ; chocs `avant`, `arriere`, `cote`, `gros` en xHigh. `cockpit_fit.gd` complet (34 modèles, High et xHigh) OK, `fury_kits.gd` `s5` en High et xHigh OK, `cockpit_match.gd` `s5` Nawak xHigh OK.
+  - `test_dfv_packages.py` 34 + 34. `test_web_vehicle_packages.js` 4 cas OK.
+- **Tests avant la fusion, non refaits** : web, partie Nawak en Low et Fury en xHigh (seul `xq/s5.dfv.gz` demandé) ; Godot, six chocs en Low.
+- **Conduite, témoins `g1` et `p9`.** Vitesse après 2,7 s pied au plancher : web Fury Low, `s5` 75 km/h, `g1` 62, `p9` 58 (témoins mesurés avant la fusion) ; Godot Nawak Low, `s5` 77, `g1` 61, `p9` 58. `g1` et `p9` rejoués sans erreur (Godot après la fusion ; web, `g1` après, `p9` avant pour la conduite et après pour le choc de côté).
+- **Limites.** iPhone, Mac, Godot Mobile et fluidité non mesurés ; qualité High non jouée en partie ; son non écouté ; multijoueur non testé. Godot affiche la jante commune, la jante d'origine n'est visible que sur le web.
+- **Suite.** Voir l'entrée suivante.
+
+## 22 décembre 2026 — La Frondeuse (s5) · Faux logos, puis fusion (Web et Godot)
+
+Claude Code · `feat/classics-supercinq-gt-turbo` · base `40a8e1e` (fusion de main `cb38d05`) · Web et Godot · suite de l'entrée précédente, [PR 120](https://github.com/aqmtsoudage/Destruction-Fury/pull/120)
+
+- **Demande du propriétaire.** Mettre de faux logos, puis PR et fusion.
+- **Avant.** Turbo 2 sans aucun logo ; sur le web, l'autocollant entre porte et roue arrière couvrait les ouïes.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `t2_logos` (nouvelle, appelée par `t2_x`) : emblème inventé au lance-pierre dans une bague sur la calandre, rattaché à la pièce `grille` ; lettrages « FRONDEUSE » et « TURBO » sur le hayon, « TURBO » sur les ailes arrière, posés sur la courbure de la tôle avec `fake_text`. Aucune marque réelle.
+- **[docs/index.html](docs/index.html)** : `NOSPF.s5=2`, plus d'autocollant entre la porte et la roue arrière. Sans objet sous Godot.
+- **Régénérés** : paquets `s5` std et xHigh, deux .glb, bloc `s5` de `vehicles_meta.gd`, fiches du menu. Triangles 23 320 → 24 810 en Standard, 99 946 → 102 276 en xHigh ; groupes 47 → 51 ; `WHEELCLASH` 0 dans les deux.
+- **Fusion de `main` (`cb38d05` : Skatepark, Balèze, Dépanneuse).** Conflits dans `FLUSH` (`rm` et `s5` gardés, web et Godot) et ce journal.
+- **Tests sur l'état final** (rendu logiciel, Stade).
+  - Web : menu, fiche, garage, achat et partie Nawak en Low, 0 erreur de page ; chocs `avant`, `arriere`, `cote`, `petit` en Low et xHigh : ouïes dégagées, aucune lettre en l'air.
+  - Godot 4.7.2 : import sans erreur ; chocs `avant`, `arriere`, `petit` en Low et xHigh, l'emblème part avec la calandre ; partie Nawak en Low ; `cockpit_fit.gd` sur `s5`, `g1`, `p9` et `fury_kits.gd` sur `s5` en High et xHigh OK.
+  - `test_dfv_packages.py` 34 + 34. `test_web_vehicle_packages.js` 4 cas OK.
+- **Limites.** Celles de l'entrée précédente. En Low, le lettrage du hayon n'est plus lisible à distance de jeu.
+- **Prochaine action.** Fusion de la PR 120 dans `main`, demandée par le propriétaire.
+
+## 22 décembre 2026 — La Bavaroise (e3) : modèle refait sous Blender 5.3 et raccordement Web et Godot
+
+Claude Code · `feat/classics-bmw-m3-e30` · départ `5e439b0`, `main` fusionnée jusqu'à `1adcb19` · PR 122 · demande du propriétaire : rendre e3 jouable sur les deux clients, avec Blender 5.3 et la méthode de contrôle de `rv` et `rc`
+
+- **Avant.** Quatre paquets isolés hors dépôt, aucun raccordement, aucun essai en partie. Géométrie à sections (28 148 et 142 332 triangles) à 15 mm de médiane des points photo.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), e3.** Modèle refait en surface continue : `E3Skin` (caisse, plis des ailes et du capot), `E3Bump` (boucliers), `E3_C` (contours relevés), `e3_x` (vitrages, calandre, optiques, joncs, aileron, rétroviseurs, échappement double), `hullfix_e3`, branche e3 de `SPEC0`. Remplace `e3_faces`, `e3_bumper`, `e3_bay_edge`, `e3_bay_seals`. Badges remplacés par un anneau vide.
+- **Même fichier, fonctions communes.** `ht_fold` : coupe des triangles le long des plis déclarés, puis nettoyage. `ht_body` l'appelle, et passe `use_self` au booléen, seulement si le véhicule a `folds`. `wheel` : style `e3`. Les anciennes retouches de `Hull` propres à e3 sont retirées, ces fonctions redeviennent celles de `main`.
+- **Paquets e3** régénérés sous Blender 5.3.1 : `docs/veh/{std,xq}/e3.dfv.gz`, `assets/vehicles/e3.glb`, `assets/vehicles/xq/e3.glb`, bloc e3 de `vehicles_meta.gd`, les deux `index.json`, `DEFAULT_IDS` de [tools/dfv_package.py](tools/dfv_package.py). Standard 52 441 triangles, xHigh 155 981, 54 groupes, WHEELCLASH 0. Les valeurs de la demande (28 148, 142 332, 50 groupes) sont celles de l'ancien modèle.
+- **Web, [docs/index.html](docs/index.html).** `TYPES.e3`, `VNAME`, `CATS`, `SIL`, `ENGP`, `ENGL`, `FLUSH`.
+- **Godot.** `REAL` et `NAMES` de [vehicle_types.gd](scripts/data/vehicle_types.gd), statistiques et `CATS` de [shop.gd](scripts/data/shop.gd), [silhouettes.gd](scripts/ui/silhouettes.gd), `ENGP` de [sound.gd](scripts/core/sound.gd), `FLUSH` de [car_damage.gd](scripts/vehicle/car_damage.gd). La jante passe par `rim_own`, déjà présent dans `main`.
+- **Données de conduite.** Masse, rapports, pont, rupteur et Cx réels. Couple 470, soit 240 N·m × 1,96, entre `p9` et `g1`. Adhérence 1,08 comme `ht`. Aucun autre véhicule modifié.
+- **Jante et fiche.** Nouveau [tools/blender/jante.py](tools/blender/jante.py), qui rend la jante modelée en `rim_e3.jpg` (Web et Godot). Fiche et vignette : `docs/fiches/e3{,_v}.webp`, `assets/ui/fiches/e3{,_v}.res`.
+- **Contrôle de forme.** 55 points triangulés sur quatre photos : médiane 15 → 3 mm, 90 % des points sous 35 → 10 mm, mêmes valeurs en xHigh. Silhouettes recalées sur le plan public : profils 95,0 → 95,4 %, face 95,9 → 96,6 %, dos 92,8 → 95,4 %. Superposition sur deux photos et zébré relus. Détails dans [guides/e3.md](guides/e3.md).
+- **Web, Chromium, OpenGL logiciel, Stade.** Parcours réel du menu jusqu'au départ en Low, Standard (Nawak) et xHigh (Fury) : DFV demandé conforme à la qualité, 54 groupes, longueur 5,9961 m, cockpit affiché, jante chargée hors Fury, 0 erreur de page. Fiche, garage et montage d'un aileron ; achat débité (300 points) avec `ADMIN` à faux dans une copie servie pour l'essai, le dépôt ayant `ADMIN=true`. Kits Classique et Fury vus de l'extérieur. 11 chocs (six de référence, pièces, rétroviseur, roue, arrachement, phare) en Low et xHigh.
+- **Godot 4.7.2, OpenGL logiciel.** Import et essais sans `SCRIPT ERROR`. Menu, fiche, garage, boutique affichée, départ réel à huit voitures. `e3.glb` chargé en Low, Standard et `xq/e3.glb` en xHigh. `cockpit_fit` (e3, g1, p9, wg), `cockpit_match` (Standard Nawak, xHigh Fury), `fury_kits` 2 et 3, `fury_match` OK. Mêmes 11 chocs en Low et xHigh.
+- **Conduite, même exercice.** 0 à 60 km/h en 1,97 s (Web) et 2,00 s (Godot), virage à fond 145 et 147 °/s. L'arrière glisse, comme `rc` et `sp`.
+- **Non-régression.** Export de `ht` et `pk` avec cet outil et avec celui de `main` : mêmes triangles un à un (l'ordre des sommets varie d'un export à l'autre, avec le même code aussi). Paquets, GLB, textures et fiches des autres véhicules identiques à `main`. `g1`, `p9`, `wg` vus et conduits sur le Web ou Godot. `tools/test_dfv_packages.py` 34 + 34, `tools/test_web_vehicle_packages.js` 4 cas OK.
+- **Fusion de `main`.** Conflits sur `FLUSH` (Web et Godot) et la jante Godot : version de `main` gardée, `e3` ajouté.
+- **Seconde fusion de `main` (`d2f3082`, Skatepark).** Conflit sur ce journal seulement, entrées des deux côtés gardées. Repassés sur le résultat : départ et conduite Web en Low Nawak et xHigh Classique, 0 erreur de page ; import Godot, conduite en Standard Classique et xHigh Fury, `cockpit_match` au Skatepark ; paquets 34 + 34 et 4 cas Web OK. Chocs non rejoués à cette étape, le code des dégâts n'y change pas.
+- **Troisième fusion de `main` (`3e48fd2`, Balèze).** Conflits : `FLUSH` (Web et Godot, `rm` et `e3` gardés), le booléen de `ht_body` (option `libre` de `main` gardée avec `use_self`), ce journal. Réexport : e3 identique dans les deux qualités, `rm` Standard identique triangle par triangle au paquet de `main`. Départ et conduite en Standard sur les deux clients, import Godot, paquets 34 + 34 et 4 cas Web OK.
+- **Quatrième fusion de `main` (`cb38d05`, bords nets des ouvrants).** Conflits : `FLUSH` (Web et Godot, `e3` ajouté à côté de `HOODF` et `HOOD_FRONT`) et ce journal. Le code des dégâts ayant changé, les chocs ont été rejoués.
+  - **Défaut trouvé et corrigé.** En Low, capot parti, la bande de tôle au bord avant du capot restait seule en l'air (800 cm², chocs avant, coin, gros et arrachement, Web). Même cause que sur `rm`. `HOODF` dans [docs/index.html](docs/index.html) et `HOOD_FRONT` dans [car_damage.gd](scripts/vehicle/car_damage.gd) : `e3` à 2,92 m. Seul `e3` change.
+  - **Lames de calandre.** Isolées les unes des autres, celles du haut suivaient le capot et pendaient dessous (une avant ce réglage, quatre de chaque côté après). `e3_patte`, nouvelle dans [blend_cars.py](tools/blender/blend_cars.py), relie chaque lame au fond de calandre par un triangle caché : la calandre reste d'un seul tenant. Quatre paquets régénérés : Standard 52 459 triangles, xHigh 155 999, 54 groupes, WHEELCLASH 0 (52 441 et 155 981 avant). Bloc e3 de `vehicles_meta.gd` inchangé. Points photo et silhouettes non remesurés, la surface extérieure est la même.
+  - **Contrôle « rien dans le vide », Web** (composantes visibles à plus de 3 cm du reste), modèle final : 10 chocs en Low, avant et coin en xHigh, 0 morceau. Tonneau en Low et les chocs avant, coin, gros et arrachement en Standard faits avant l'ajout des pattes : seule l'antenne de toit reste écartée après le tonneau, comme sur `ht`, comportement commun non touché. Non mesuré dans Godot.
+  - **Chocs avec captures.** Web : 11 en Low et 11 en xHigh avant ces deux corrections, 0 erreur de page. Godot, modèle final : 11 en Low, 0 `SCRIPT ERROR` ; xHigh, voir la cinquième fusion.
+  - Paquets 34 + 34, 4 cas Web, import Godot et conduite Web en Standard OK.
+- **Cinquième fusion de `main` (`d941d7a`, La Frondeuse `s5`).** Les deux voitures s'ajoutent aux mêmes listes et tables : les deux sont gardées, `s5` avant `e3`, 35 véhicules. Vérifié sur le résultat : réexport de `e3` et `s5` en Standard identique triangle par triangle à leurs paquets, paquets 35 + 35, 4 cas Web, import Godot sans erreur, conduite de `e3` et `s5` sur les deux clients.
+  - Chocs Godot de `e3` avec le modèle final, juste avant cette fusion qui ne change aucun code de dégâts : 11 en Low et 11 en xHigh, 0 `SCRIPT ERROR`, captures regardées.
+- **Limites.** Plan public peu précis et sans vue de dessus, recouvrement au millimètre non certifié ; écart maximal aux photos 26 mm, à l'aile arrière. Achat non rejoué dans Godot. FPS, mémoire, iPhone réel, rendu Godot Mobile, multijoueur et rendu dans les arènes autres que le Stade non vérifiés.
+- **Prochaine action.** Fusion de la PR 122 dans `main`, demandée par le propriétaire.
+
+## 22 décembre 2026 — Rapace (x3) · Caisse, faces avant et arrière refaites sur plan coté, faux logos, contrôle en jeu des tôles et vitres
+
+Claude Code · `claude/lucid-euler-u0ki21` · base [d941d7a](https://github.com/aqmtsoudage/Destruction-Fury/commit/d941d7a) · suite des commits `fd86c35`, `6daec55` et `d3f4269` (`x3`), même méthode que l'entrée « Éclaireur (tg) » · Web et Godot
+
+- **Demande du propriétaire.** Reprendre la face arrière (les deux feux difformes) et la face avant (formes, emplacements, bosses), contrôler les profils et l'IoU, ajouter de faux logos, puis vérifier en jeu que tôles et vitres n'ont pas le défaut du Cayenne.
+- **Avant.** Caisse lofée par stations et pièces posées dessus : bosses au capot, au bouclier et au hayon, feux arrière plissés au coin, aucun emblème. En jeu, panneaux redécoupés 12 mm au-dessus de la caisse : tôle qui dépasse sur les vitres et les phares.
+- **Sources.** Plan https://www.dimensions.com/element/bmw-x5-g05 (tracé du G05, ligne M) ; cotes du X5 M : L 4 938, l 2 015, H 1 748, empattement 2 972 mm (fiche technique BMW, 03/2021 ; auto-data.net) ; photos Wikimedia Commons du F95 pour les détails. Ni plan ni photo dans le dépôt.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** :
+  - `EV_X3`, `X3Skin` (dérivée d'`EvSkin`), `x3_nerf`, `x3_flanc`, `x3_face`, `x3_dos`, `x3_capot`, `x3_toit` : la caisse est une seule surface lisse tirée de courbes réglées sur les quatre vues du plan ; nervures du capot, plis de flanc, galbes d'aile et creux du hayon sont du relief continu.
+  - `X3_C`, `X3_ARC`, `X3_AR`, `X3_BEC`, `hullfix_x3` : phares, feux, calandre, entrée basse, fentes de coin, ouïes, sorties d'échappement, poignées, vitres et bas noirs découpés dans la tôle le long de leur contour. Ils remplacent `cowl_x3`, `hood_x3` et l'ancien `x3_x`.
+  - `x3_x`, `x3_barreaux`, `x3_becquet` réécrits : optiques à deux chevrons, double calandre, nid d'abeille, feux arrière d'un seul tenant sur l'aile et le hayon, becquet et 3e stop, diffuseur, quatre sorties, rétroviseurs, essuie-glaces, plaques.
+  - `x3_embleme` : faux logo inventé (un rapace dans un cercle) sur le nez et le hayon ; lettrages « RAPACE » et « V8 ». Aucune marque réelle.
+  - `ht_bas` (nouvelle, commune) et une ligne dans `ht_body` : bandes noires du bas de caisse coupées par plans (`kit.bas`). Une zone dont le contour passait sous la caisse déchirait le dessous et supprimait les parois de passage de roue. Sans effet sur un véhicule qui ne définit pas `kit.bas`.
+- **[docs/index.html](docs/index.html)** et **[car_damage.gd](scripts/vehicle/car_damage.gd)** : `x3` ajouté à `FLUSH` (panneaux au ras de la caisse). Cotes, masse, moteur, transmission, points de vie et facteur 1,38 inchangés.
+- **Paquets `x3`** std et xHigh, deux .glb et bloc `x3` de `vehicles_meta.gd` régénérés. Triangles de la scène Blender Standard 75 183 → 75 019, xHigh 283 616 → 153 418 ; 54 groupes. Paquet std 675 → 586 Ko, xq 1 983 → 1 216 Ko ; .glb std 3,3 → 2,4 Mo, xq 9,9 → 4,6 Mo. `WHEELCLASH` 0 dans les deux qualités.
+- **IoU des silhouettes** (ORTHO 400 px/m) :
+
+  | | profil | face | arrière | dessus |
+  |---|---|---|---|---|
+  | avant | .9902 | .9924 | .9909 | .9905 |
+  | après | .9952 | .9903 | .9917 | .9957 |
+
+- **Lignes intérieures** (part du tracé du plan à moins de 5 mm). Avant : calandre 92 %, phares de face 91, entrée basse 91, fentes de coin 94, emblème 99. Arrière : feux 84, lunette 96, diffuseur 88, sorties 98, emblème 100. Profil : bas de caisse, montants et entourage de vitres 100, vitres et arches 92, phares 74, ouïe 72, feux 62.
+- **Contrôle en jeu, web** (Chromium, OpenGL logiciel, Stade) : neuf vues en Standard (avant, arrière, deux flancs, vitres, phare, feu, face, dessus) et cinq en xHigh sur l'ancienne base `d2f3082`, puis avant, arrière et flanc gauche dans les deux qualités sur `d941d7a` : bas des vitres nets, phares et feux entiers, joints continus, logos lisibles de près, 0 erreur de page. Chocs avant, latéral et arrière en Standard : panneaux pliés et détachés, vitres brisées, pas de tôle devant les vitres. L'autocollant de publicité reste sur la portière, il ne touche pas l'ouïe.
+- **Contrôle en jeu, Godot** (4.7, Compatibility, OpenGL logiciel, copie de travail aux textures de décor réduites à 512 px) : avant, arrière, deux flancs, phare et feu en Standard, avant, arrière, flanc et feu en xHigh sur `d2f3082` ; avant, arrière et flancs revus dans les deux qualités sur `d941d7a` (découpe des ouvrants par `panel_cut.gd`), plus chocs avant, latéral et arrière en Standard. Sans défaut ni `SCRIPT ERROR`.
+- **Autres tests.** `tools/test_dfv_packages.py` 34 + 34 validés, `tools/test_web_vehicle_packages.js` 4 cas OK. Export refait avec le générateur de `main` : géométrie identique (écart 0,00 mm dans les deux qualités). Aucun autre véhicule modifié.
+- **Fiches du menu** refaites : `docs/fiches/x3{,_v}.webp` par `tools/blender/fiches.py`, `assets/ui/fiches/x3{,_v}.res` par `tools/gen_fiches.gd` ; planche regardée, menu non ouvert.
+- **Guides.** [references-vehicules.md](tools/blender/prompts/references-vehicules.md) et [recouvrement-plan.md](tools/blender/prompts/recouvrement-plan.md) : lignes du X5 M mises à jour (nouvelles fonctions, limite de l'IoU, usage de `kit.bas`).
+- **Limites.**
+  - Le plan se contredit entre ses vues : bas de feu arrière 2 cm plus bas de dos que de profil, joint de bouclier arrière 2 cm, bas de phare 8 mm, coins bas du pare-brise (73 % à moins de 5 mm de face, 84 % de dessus), antenne 17 mm. Tracés moyens retenus.
+  - Vitrage 1 cm plus étroit que sur la vue de face, la vue arrière donnant une autre largeur ; la face perd .002 par rapport à l'ancien modèle.
+  - Plis du hayon rendus en relief, sans trait ; joint du haut du hayon non tracé dans l'encadrement noir de la lunette.
+  - Dans Godot, `x3` garde la jante commune : déjà le cas avant.
+  - Chocs en xHigh, web et Godot, non regardés.
+  - FPS, mémoire, appareil réel, rendu Godot Mobile et qualité Low non vérifiés.
+- **Fusion de `main` (43f17ae : La Bavaroise) dans la branche.** Conflits dans `log.md` et les listes `FLUSH` web et Godot, les deux côtés gardés. Paquets 35 + 35 validés, 4 cas de chargement web OK, export `x3` de géométrie identique dans les deux qualités ; `x3` revu en Standard, web (flanc, arrière) et Godot (flanc, arrière), sans défaut ni erreur.
+
 ## 22 décembre 2026 — Paquebot (sd) · Caisse en surface continue, faces avant et arrière refaites sur plan coté, faux logos, contrôle en jeu des tôles et vitres
 
 Claude Code · `claude/upbeat-mayer-cjt1vo` · base [fa50c27](https://github.com/aqmtsoudage/Destruction-Fury/commit/fa50c27) · suite du commit `e459b02` (`sd`), même mécanisme que les entrées « Titan (mk) », « Murmure (mu) et Sillage (my) » et « Éclaireur (tg) » · Web et Godot
@@ -2306,3 +2757,5 @@ Claude Code · `claude/upbeat-mayer-cjt1vo` · base [fa50c27](https://github.com
   - Bord intérieur des rétroviseurs environ 1,5 cm trop court. Dessin des branches de jante non repris (écart de 12 à 18 mm au plan) ; Godot garde sa jante commune.
   - Le Standard compte plus de triangles qu'avant. FPS, mémoire, appareil réel et rendu Godot Mobile non vérifiés.
 - **Prochaine action.** Aucune prévue.
+
+- **Fusion de `main`** (2420fa2, 35 véhicules) dans la branche : conflits sur `FLUSH`, `OWN_TAIL`/`OWNTAIL`, `ht_body` (découpe zone par zone puis `ht_bas`) et ce journal, les deux côtés gardés. Contrôles après fusion : `sd` (std et xq) et `rm` (std) réexportés avec l'outil fusionné, mêmes triangles qu'avant ; WHEELCLASH 0 ; `test_dfv_packages.py` 35 + 35 validés ; `test_web_vehicle_packages.js` 4 cas OK ; page web rejouée en Standard et xHigh, choc avant compris, 0 erreur ; Godot 4.7 (Compatibility) en Standard, face, vitre, feu et choc avant, sans `SCRIPT ERROR`.

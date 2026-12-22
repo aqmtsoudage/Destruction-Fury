@@ -34,7 +34,10 @@ const MAX_DENTS := 24
 const MAX_PNL := 12
 ## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
 ## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
-const FLUSH := ["rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "sd"]
+const FLUSH := ["rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd"]
+## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
+## en l'air (web : HOODF).
+const HOOD_FRONT := {"rm": 3.1, "e3": 2.92}
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
 const L_LOOSE := 24.0
@@ -701,22 +704,15 @@ func _type_data(body_mi: MeshInstance3D, glass_mi: MeshInstance3D, glass_mis: Ar
 	td["burn"] = bp
 	# Maillage plus fin : les bosses et les plis ne sont plus limités par la taille des triangles.
 	arr = BodyMesh.refine(arr, BodyMesh.edge_for(level))
-	pos = arr[Mesh.ARRAY_VERTEX]
-	var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-	col = arr[Mesh.ARRAY_COLOR]
-	n = pos.size()
 	# Panneaux découpés ; la tôle qu'ils couvrent est marquée dans l'alpha des sommets.
 	var panels: Array[Dictionary] = []
-	var tri_n := PackedInt32Array()
-	tri_n.resize(n)
-	for t in idx:
-		tri_n[t] += 1
-	var bd := {"pos": pos, "nrm": nrm, "idx": idx, "col": col, "tri_n": tri_n}
-	_cut_panels(bd, panels)
-	col = bd["col"]
+	var cut := PanelCut.new(arr[Mesh.ARRAY_VERTEX], arr[Mesh.ARRAY_NORMAL], arr[Mesh.ARRAY_COLOR], arr[Mesh.ARRAY_INDEX])
+	_cut_panels(cut, panels, BodyMesh.edge_for(level))
 	td["panels"] = panels
-	arr[Mesh.ARRAY_COLOR] = col
+	arr[Mesh.ARRAY_VERTEX] = cut.pos
+	arr[Mesh.ARRAY_NORMAL] = cut.nrm
+	arr[Mesh.ARRAY_COLOR] = cut.col
+	arr[Mesh.ARRAY_INDEX] = cut.tri
 	arr[Mesh.ARRAY_TANGENT] = null
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
@@ -736,7 +732,10 @@ func _type_data(body_mi: MeshInstance3D, glass_mi: MeshInstance3D, glass_mis: Ar
 	return td
 
 
-func _cut_panels(body: Dictionary, out: Array[Dictionary]) -> void:
+## Ouvrants à découper dans la caisse : zone en z, y et x, sens de la tôle prise (ax, au moins nt), charnière (hf, hx, top :
+## voir _panel), pièce et recul de la tôle quand il tombe (web : panDefs).
+func _pan_defs() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	var W: float = _m["W"]
 	var L: float = _m["L"]
 	var belt: Array = _m.get("belt", [float(_t["ride"]) + float(_t["H"]), float(_t["ride"]) + float(_t["H"])])
@@ -744,31 +743,23 @@ func _cut_panels(body: Dictionary, out: Array[Dictionary]) -> void:
 	var hz = _m.get("hz")
 	var tz = _m.get("tz")
 	if _m.get("hood") != null and hz != null:
-		var z0: float = float(hz[0]) + 0.08
-		var z1 := L * 0.5 - 0.16
-		var yb: float = float(belt[1]) - 0.12
-		var hy: Array = _m.get("hy", [W * 0.39, W * 0.39])      # demi-largeurs du capot (pare-brise, nez) : données du modèle si son arête est en biais
-		_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.y > 0.45 and c.z > z0 and c.z < z1 and absf(c.x) < lerpf(float(hy[0]), float(hy[1]), (c.z - z0) / (z1 - z0)) and c.y > yb,
-			-1.0, 0.0, true,
-			{"z": 0, "th": 96.0, "r": 0.5, "cover": true, "lo": {"th": 30.0, "k": "hood", "b": 0.3, "a": 0.2, "f": 8.0}},
-			Vector3(0.0, -0.2, 0.0))
+		# hy : demi-largeurs du capot (pare-brise, nez), données du modèle si son arête est en biais.
+		out.append({"s": 0.0, "z0": float(hz[0]) + 0.08, "z1": float(HOOD_FRONT.get(car.type_id, L * 0.5 - 0.16)), "y0": float(belt[1]) - 0.12, "y1": 99.0,
+			"hx": _m.get("hy", [W * 0.39, W * 0.39]), "ax": Vector3.UP, "nt": 0.45, "hf": -1.0, "hs": 0.0, "top": true,
+			"part": {"z": 0, "th": 96.0, "r": 0.5, "cover": true, "lo": {"th": 30.0, "k": "hood", "b": 0.3, "a": 0.2, "f": 8.0}},
+			"push": Vector3(0.0, -0.2, 0.0)})
 	# Moteur arrière sans coffre (l'autocar) : trappe moteur sur la face arrière, articulée en haut.
 	var eng_a = _m.get("eng")
 	if tz == null and _m.get("hood") == null and eng_a != null and float(eng_a[2]) < -1.0:
-		var yb2: float = bot + 0.1
-		var yt2: float = float(belt[0]) - 0.05
-		_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.z < -0.55 and c.z < -L * 0.5 + 0.3 and absf(c.x) < W * 0.39 and c.y > yb2 and c.y < yt2,
-			-1.0, 0.0, true,
-			{"z": 1, "th": 90.0, "r": 0.5, "cover": true, "lo": {"th": 30.0, "k": "trunk", "b": 0.36, "a": 0.24, "f": 7.0}},
-			Vector3(0.0, 0.0, 0.2))
+		out.append({"s": 0.0, "z0": -L * 0.5 - 1.0, "z1": -L * 0.5 + 0.3, "y0": bot + 0.1, "y1": float(belt[0]) - 0.05,
+			"hx": [W * 0.39, W * 0.39], "ax": Vector3(0.0, 0.0, -1.0), "nt": 0.55, "hf": -1.0, "hs": 0.0, "top": true,
+			"part": {"z": 1, "th": 90.0, "r": 0.5, "cover": true, "lo": {"th": 30.0, "k": "trunk", "b": 0.36, "a": 0.24, "f": 7.0}},
+			"push": Vector3(0.0, 0.0, 0.2)})
 	if tz != null:
-		var z0 := -L * 0.5 + 0.16
-		var z1: float = float(tz[0]) - 0.06
-		var yb: float = float(belt[0]) - 0.12
-		_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.y > 0.45 and c.z > z0 and c.z < z1 and absf(c.x) < W * 0.39 and c.y > yb,
-			1.0, 0.0, true,
-			{"z": 1, "th": 90.0, "r": 0.4, "lo": {"th": 30.0, "k": "trunk", "b": 0.36, "a": 0.24, "f": 7.0}},
-			Vector3(0.0, -0.18, 0.0))
+		out.append({"s": 0.0, "z0": -L * 0.5 + 0.16, "z1": float(tz[0]) - 0.06, "y0": float(belt[0]) - 0.12, "y1": 99.0,
+			"hx": [W * 0.39, W * 0.39], "ax": Vector3.UP, "nt": 0.45, "hf": 1.0, "hs": 0.0, "top": true,
+			"part": {"z": 1, "th": 90.0, "r": 0.4, "lo": {"th": 30.0, "k": "trunk", "b": 0.36, "a": 0.24, "f": 7.0}},
+			"push": Vector3(0.0, -0.18, 0.0)})
 	# Portes : entre deux coutures de carrosserie (seams).
 	var sm: Array = (_m.get("seams", []) as Array).duplicate()
 	sm.sort()
@@ -787,17 +778,12 @@ func _cut_panels(body: Dictionary, out: Array[Dictionary]) -> void:
 			doors = [[s, minf(L * 0.5 - 0.3, float(found[1]) + 0.05)]]
 		elif sw.size() > 0:
 			doors = [[float(sw[sw.size() - 1][0]) - 0.05, s]]
-	var b0: float = belt[0]
-	var b1: float = belt[1]
-	var wx := float(_t["W"])                # la tôle tournée vers l'autre côté (renfoncement de calandre) n'en fait pas partie
 	for dr in doors:
-		var z0: float = dr[0]
-		var z1: float = dr[1]
 		for sd in [1.0, -1.0]:
-			_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.x * sd > 0.55 and c.x * sd > wx * 0.36 and c.z > z0 + 0.04 and c.z < z1 - 0.04 and c.y > bot + 0.12 and c.y < b0 - 0.02,
-				1.0, sd, false,
-				{"z": 2 if sd > 0.0 else 3, "th": 88.0, "r": 0.45, "lo": {"th": 38.0, "k": "door", "s": sd, "b": 0.45, "a": 0.35, "f": 6.0}},
-				Vector3(-sd * 0.08, 0.0, 0.0))
+			out.append({"s": sd, "z0": float(dr[0]) + 0.04, "z1": float(dr[1]) - 0.04, "y0": bot + 0.12, "y1": float(belt[0]) - 0.02,
+				"x0": W * 0.36, "ax": Vector3(sd, 0.0, 0.0), "nt": 0.55, "hf": 1.0, "hs": sd, "top": false,
+				"part": {"z": 2 if sd > 0.0 else 3, "th": 88.0, "r": 0.45, "lo": {"th": 38.0, "k": "door", "s": sd, "b": 0.45, "a": 0.35, "f": 6.0}},
+				"push": Vector3(-sd * 0.08, 0.0, 0.0)})
 	# Ailes avant : entre les portes et l'avant.
 	if _m.get("hood") != null and doors.size() > 0:
 		var zr := -INF
@@ -807,10 +793,24 @@ func _cut_panels(body: Dictionary, out: Array[Dictionary]) -> void:
 		var zf := L * 0.5 - 0.3
 		if zf - zr > 0.4:
 			for sd in [1.0, -1.0]:
-				_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.x * sd > 0.55 and c.x * sd > wx * 0.38 and c.z > zr and c.z < zf and c.y > bot + 0.12 and c.y < b1 - 0.02,
-					-1.0, sd, false,
-					{"z": 0, "z2": 2 if sd > 0.0 else 3, "th": 80.0, "r": 0.35, "lo": {"th": 34.0, "k": "fender", "s": sd, "b": 0.1, "a": 0.08, "f": 11.0}},
-					Vector3(-sd * 0.05, 0.0, 0.0))
+				out.append({"s": sd, "z0": zr, "z1": zf, "y0": bot + 0.12, "y1": float(belt[1]) - 0.02,
+					"x0": W * 0.38, "ax": Vector3(sd, 0.0, 0.0), "nt": 0.55, "hf": -1.0, "hs": sd, "top": false,
+					"part": {"z": 0, "z2": 2 if sd > 0.0 else 3, "th": 80.0, "r": 0.35, "lo": {"th": 34.0, "k": "fender", "s": sd, "b": 0.1, "a": 0.08, "f": 11.0}},
+					"push": Vector3(-sd * 0.05, 0.0, 0.0)})
+	return out
+
+
+func _cut_panels(cut: PanelCut, out: Array[Dictionary], edge: float) -> void:
+	var defs: Array[Dictionary] = []
+	for d in _pan_defs():
+		if float(d["z1"]) > float(d["z0"]) and float(d["y1"]) > float(d["y0"]):
+			defs.append(d)
+	cut.run(defs, float(_m["W"]), edge)
+	var ids := PackedInt32Array()
+	ids.resize(defs.size())
+	for i in defs.size():
+		ids[i] = _panel(cut, i, defs[i], out)
+	cut.mark(ids)
 
 
 ## Bords d'un panneau : z du bord (le plus en avant si f > 0), |x| maxi, y moyen, y maxi au bord.
@@ -830,56 +830,42 @@ func _ext(pa: PackedVector3Array, f: float) -> Dictionary:
 	return {"zb": zb, "x": x, "ym": ys / maxf(1.0, pa.size()), "yt": yt}
 
 
-## Découpe les triangles de la caisse qui passent test(centre, normale) en un panneau à part,
-## posé 12 mm au-dessus, qui tourne autour de sa charnière : sur le bord avant (hf > 0) ou arrière
-## (hf < 0) du panneau, côté hx (0 = au milieu), en haut (top) ou à mi-hauteur. Les sommets de la
-## caisse entièrement couverts par le panneau reçoivent son numéro (alpha) ; push = recul de
-## cette tôle quand le panneau tombe.
-func _panel(body: Dictionary, out: Array[Dictionary], test: Callable, hf: float, hx: float, top: bool, part: Dictionary, push: Vector3) -> void:
+## Ouvrant q de la coupe (PanelCut) en un panneau à part, posé 12 mm au-dessus de la caisse, qui tourne autour de sa
+## charnière : sur le bord avant (hf > 0) ou arrière (hf < 0) du panneau, côté hs (0 = au milieu), en haut (top) ou à
+## mi-hauteur. Rend son numéro (0 : trop petit) ; push = recul de la tôle qu'il couvrait quand il tombe.
+func _panel(cut: PanelCut, q: int, d: Dictionary, out: Array[Dictionary]) -> int:
 	if out.size() >= MAX_PNL:
-		return
-	var P: PackedVector3Array = body["pos"]
-	var N: PackedVector3Array = body["nrm"]
-	var I: PackedInt32Array = body["idx"]
-	var C: PackedColorArray = body["col"]
-	var tri_n: PackedInt32Array = body["tri_n"]
+		return 0
 	var gap := 0.0 if car.type_id in FLUSH else 0.012
 	var map := {}
-	var cnt := {}
 	var pos := PackedVector3Array()
 	var nrm := PackedVector3Array()
 	var col := PackedColorArray()
 	var idx := PackedInt32Array()
 	var tl := PackedInt32Array()       # triangles de la caisse sous le panneau (_support)
-	for t in range(0, I.size(), 3):
-		var a := I[t]
-		var b := I[t + 1]
-		var c := I[t + 2]
-		if not test.call((P[a] + P[b] + P[c]) / 3.0, (N[a] + N[b] + N[c]) / 3.0):
+	var zt := PackedInt32Array()       # et de toute sa zone : cette tôle part ou recule avec lui
+	for t in cut.zone.size():
+		if (cut.zone[t] >> q) & 1:
+			zt.append(t)
+		if (cut.pan[t] >> q) & 1 == 0:
 			continue
-		tl.append(t / 3)
-		for v in [a, b, c]:
-			cnt[v] = int(cnt.get(v, 0)) + 1
+		tl.append(t)
+		for e in 3:
+			var v := cut.tri[t * 3 + e]
 			var j: int = map.get(v, -1)
 			if j < 0:
 				j = pos.size()
 				map[v] = j
-				pos.append(P[v] + N[v] * gap)
-				nrm.append(N[v])
-				var cc := C[v]
+				pos.append(cut.pos[v] + cut.nrm[v] * gap)
+				nrm.append(cut.nrm[v])
+				var cc := cut.col[v]
 				col.append(Color(cc.r, cc.g, cc.b, 1.0))
 			idx.append(j)
 	if idx.size() < 90:
-		return
+		return 0
 	var pid := out.size() + 1
-	for v: int in cnt:
-		if int(cnt[v]) >= tri_n[v]:
-			var cv := C[v]
-			cv.a = 1.0 - float(pid) / 16.0
-			C[v] = cv
-	body["col"] = C
-	var e := _ext(pos, hf)
-	var hg := Vector3(hx * float(e["x"]), e["yt"] if top else e["ym"], e["zb"])
+	var e := _ext(pos, d["hf"])
+	var hg := Vector3(float(d["hs"]) * float(e["x"]), e["yt"] if d["top"] else e["ym"], e["zb"])
 	for i in pos.size():
 		pos[i] -= hg
 	var parr := []
@@ -890,7 +876,8 @@ func _panel(body: Dictionary, out: Array[Dictionary], test: Callable, hf: float,
 	parr[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, parr)
-	out.append({"mesh": mesh, "hg": hg, "id": pid, "part": part, "push": push, "pt": tl})
+	out.append({"mesh": mesh, "hg": hg, "id": pid, "part": d["part"], "push": d["push"], "pt": tl, "zt": zt})
+	return pid
 
 
 ## Moteur modélisé sous le capot (voitures et camions à capot : voir EngineBay), posé caché ; le capot qui s'ouvre,
@@ -1115,6 +1102,7 @@ func _add_panel(body_mi: MeshInstance3D, pd: Dictionary) -> void:
 	part["mi"] = mi                    # pour plier le panneau (instance uniform pfold)
 	part["len"] = pb.size.z            # longueur du panneau, de la charnière au bout libre
 	part["pt"] = pd["pt"]
+	part["zt"] = pd["zt"]
 	if part["lo"]["k"] == "hood":
 		part["lo"]["s"] = 1.0 if randf() < 0.5 else -1.0
 	_parts.append(part)
@@ -2092,6 +2080,12 @@ func _sup_build(root: Node, body_mi: MeshInstance3D, defs: Dictionary, items: Ar
 		if tg[i].has("pt"):
 			for t: int in tg[i]["pt"]:
 				lab[t] = 1 << (i + 1)
+	# Le reste de la zone d'un ouvrant part ou recule avec lui : cette tôle ne tient rien.
+	for i in nt:
+		if tg[i].has("zt"):
+			for t: int in tg[i]["zt"]:
+				if lab[t] == 1:
+					lab[t] = 1 << (i + 1)
 	var R := {}
 	# Caisse affinée (BodyMesh.refine) : à partir du niveau 2, ses arêtes font environ une case ; ses sommets suffisent.
 	_sg_mark(R, o, BP, BI, 0, lab, BodyMesh.edge_for(Quality.level()) <= 0.06)
@@ -2986,9 +2980,22 @@ static func _sup_pick(c: PackedInt32Array, allow: int, n: int, minf: float) -> i
 	return b if (b > 0 and bc >= 1.5 * c[0] and bc >= minf * n) else 0
 
 
+## Contacts serrés des sommets vs avec chaque cible (c[0] : la caisse).
+static func _sup_tv(R: Dictionary, o: Vector3, P: PackedVector3Array, vs: Array, nt: int) -> PackedInt32Array:
+	var c := PackedInt32Array()
+	c.resize(nt + 1)
+	for v: int in vs:
+		var m := _sup_atn(R, o, P[v])
+		if m != 0:
+			for b in nt + 1:
+				if (m >> b) & 1:
+					c[b] += 1
+	return c
+
+
 ## Cible de chaque triangle d'un maillage fixe (sommets P dans le repère du véhicule) : un morceau d'un seul tenant (sommets
 ## soudés au mm) part entier s'il tient dans la boîte de sa cible (ou si whole) ; une longue baguette qui court sur plusieurs
-## ouvrants est coupée triangle par triangle. Vide si rien ne part.
+## ouvrants est coupée en tranches (_sup_slice). Vide si rien ne part.
 ## Un morceau que la règle générale laisse sur la caisse sans qu'il la touche de près tient à ce qu'il touche (_sup_tight) ; s'il
 ## touche d'autres garnitures (al), il attend de savoir ce qu'elles suivent (df, étape _sup_chain).
 static func _sup_mesh(D: Dictionary, R: Dictionary, o: Vector3, P: PackedVector3Array, I: PackedInt32Array, pc: Dictionary, nt: int, allow: int, boxes: Array, whole: bool, minf: float, al: Array[AABB] = [], df := [], side := -1, hw := 0.0, pnl := -1) -> PackedByteArray:
@@ -3054,6 +3061,12 @@ static func _sup_mesh(D: Dictionary, R: Dictionary, o: Vector3, P: PackedVector3
 						nn += 1
 				if nn * 2 < (e[2] as PackedInt32Array).size():
 					df.append(ts[0])
+			# Contacts partagés entre la caisse et un ouvrant (insigne en haut d'une aile) : le contact serré décide.
+			var sv := PackedInt32Array()
+			var ns := (e[2] as PackedInt32Array).size()
+			if L == 0 and a[0] > 0 and ts.size() < 600:
+				sv = _sup_tv(R, o, P, e[2], nt)
+				L = _sup_pick(sv, allow, ns, 0.5)
 			if L == 0:
 				L = _sup_tight(R, o, P, I, ts, nt, allow)
 				if L == 0 and a[0] == 0 and nz == 1:
@@ -3061,28 +3074,107 @@ static func _sup_mesh(D: Dictionary, R: Dictionary, o: Vector3, P: PackedVector3
 				if L > 0 and _sup_next(al, box):
 					df.append(ts[0])
 					L = 0
-				elif L == 0 and not al.is_empty() and ts.size() < 600 and _sup_next(al, box):
-					# Même règle pour un petit morceau laissé à la caisse sans vraiment la toucher.
-					var nn := 0
-					for v: int in e[2]:
-						nn += _sup_atn(R, o, P[v]) & 1
-					if nn * 2 < (e[2] as PackedInt32Array).size():
+				elif L == 0 and ts.size() < 600 and _sup_next(al, box):
+					# Même règle pour un petit morceau laissé à la caisse sans vraiment la toucher, ou collé autant à un ouvrant
+					# qu'à elle (lettre d'un insigne).
+					if sv.is_empty():
+						sv = _sup_tv(R, o, P, e[2], nt)
+					if sv[0] * 2 < ns or sv[_sup_best(sv, allow)] * 2 >= ns:
 						df.append(ts[0])
 			if L > 0:
 				hit = true
 				for t in ts:
 					out[t] = L
 			continue
-		for t in ts:
-			var la := _sup_vl(vm[I[t * 3]], allow)
-			var lb := _sup_vl(vm[I[t * 3 + 1]], allow)
-			var lc := _sup_vl(vm[I[t * 3 + 2]], allow)
-			var L := la if (la > 0 and (la == lb or la == lc)) else (lb if (lb > 0 and lb == lc) else 0)
-			if L > 0:
-				hit = true
-				out[t] = L
+		if _sup_slice(R, o, ts, out, P, I, pc["wd"], vm, box, boxes, a, nt, allow, pnl):
+			hit = true
 		out = _sup_isle(ts, out, I, pc["wd"], vm)
 	return out if hit else PackedByteArray()
+
+
+## Baguette ts (boîte box, contacts a) qui court sur plusieurs ouvrants : coupée en tranches entières dans sa longueur (25 cm au
+## plus, arrêtées au bord des ouvrants), chacune suit ce qu'elle touche le plus ; une pièce rigide n'emporte que les tranches
+## qu'elle touche de près. Triangle par triangle, la part de la caisse et celle de l'ouvrant se séparaient en dents de peigne
+## (web : supSlice). Remplit out ; vrai si une tranche part.
+static func _sup_slice(R: Dictionary, o: Vector3, ts: PackedInt32Array, out: PackedByteArray, P: PackedVector3Array, I: PackedInt32Array, wd: PackedInt32Array, vm: PackedInt32Array, box: AABB, boxes: Array, a: PackedInt32Array, nt: int, allow: int, pnl: int) -> bool:
+	var ax := box.get_longest_axis_index()
+	# Longeron : tenu par la caisse, son bout ne part pas avec un pare-chocs.
+	if ax == Vector3.AXIS_Z and box.size.z > 1.5:
+		allow &= pnl
+		if allow == 0:
+			return false
+	var lo := box.position[ax]
+	var hi := box.end[ax]
+	var ed: Array[float] = [lo, hi]
+	for i in range(1, nt + 1):
+		if (allow >> i) & 1 == 0 or a[i] == 0:
+			continue
+		var b: AABB = boxes[i]
+		for x: float in [b.position[ax], b.end[ax]]:
+			if x > lo + 0.03 and x < hi - 0.03 and not ed.any(func(y: float) -> bool: return absf(x - y) < 0.03):
+				ed.append(x)
+	ed.sort()
+	var cuts := PackedFloat32Array()
+	for i in ed.size() - 1:
+		var n := maxi(1, ceili((ed[i + 1] - ed[i]) / 0.25))
+		for k in range(1, n + 1):
+			cuts.append(lerpf(ed[i], ed[i + 1], float(k) / n))
+	var nb := cuts.size()
+	# Morceaux d'un seul tenant de chaque tranche (sommet soudé, tranche).
+	var par := {}
+	var root := PackedInt32Array()
+	for t in ts:
+		var b := mini(cuts.bsearch((P[I[t * 3]][ax] + P[I[t * 3 + 1]][ax] + P[I[t * 3 + 2]][ax]) / 3.0), nb - 1)
+		var r := -1
+		for q in 3:
+			var k := wd[I[t * 3 + q]] * nb + b
+			var g: int = par.get_or_add(k, k)
+			while g != k:
+				k = g
+				g = par[k]
+			if r < 0:
+				r = k
+			elif k != r:
+				par[k] = r
+		root.append(r)
+	var grp := {}
+	for j in ts.size():
+		var r := root[j]
+		while int(par[r]) != r:
+			r = par[r]
+		root[j] = r
+		if not grp.has(r):
+			var z := PackedInt32Array()
+			z.resize(nt + 1)
+			grp[r] = [z, {}, 0]
+		var c: PackedInt32Array = grp[r][0]
+		var seen: Dictionary = grp[r][1]
+		for q in 3:
+			var v := I[ts[j] * 3 + q]
+			if seen.has(v):
+				continue
+			seen[v] = true
+			var m := vm[v]
+			if m != 0:
+				for e in nt + 1:
+					if (m >> e) & 1:
+						c[e] += 1
+	var hit := false
+	for r: int in grp:
+		var vs: Array = (grp[r][1] as Dictionary).keys()
+		var L := _sup_pick(grp[r][0], allow, vs.size(), 0.1)
+		if L > 0 and (pnl >> L) & 1 == 0:
+			L = _sup_pick(_sup_tv(R, o, P, vs, nt), allow & ~pnl, vs.size(), 0.5)
+			if L == 0:
+				L = _sup_pick(grp[r][0], allow & pnl, vs.size(), 0.1)
+		grp[r][2] = L
+		hit = hit or L > 0
+	if hit:
+		for j in ts.size():
+			var L: int = grp[root[j]][2]
+			if L > 0:
+				out[ts[j]] = L
+	return hit
 
 
 ## Cibles rigides plus petites que le morceau de boîte b : elles ne le portent que s'il les touche vraiment, sans toucher la caisse.
@@ -3152,19 +3244,6 @@ static func _sup_isle(ts: PackedInt32Array, out: PackedByteArray, I: PackedInt32
 			for t in isl:
 				out[t] = L
 	return out
-
-
-## Cible d'un sommet : 0 s'il touche la caisse fixe, sinon la cible permise de plus petit numéro qu'il touche (-1 : aucune).
-static func _sup_vl(m: int, allow: int) -> int:
-	if m & 1:
-		return 0
-	var r := m & allow
-	if r == 0:
-		return -1
-	var i := 1
-	while not ((r >> i) & 1):
-		i += 1
-	return i
 
 
 ## Triangles tris d'une surface : maillage à part, sommets dans le repère du véhicule (xf) moins h (origine du nœud de la cible).

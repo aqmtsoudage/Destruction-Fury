@@ -123,7 +123,8 @@ func _boxes(a: PackedFloat32Array, m: Material, cast: bool) -> void:
 
 
 ## Travées : x, y, z, lacet, largeur, hauteur, u0, v0, u1, v1, r, g, b. Un seul maillage, un seul matériau.
-func _facades(a: PackedFloat32Array) -> void:
+## tex_a, tex_e : atlas de couleur et de lumière (celui de City par défaut ; SkateDecor passe le sien).
+func _facades(a: PackedFloat32Array, tex_a := FAC_A, tex_e := FAC_E) -> void:
 	var n := a.size() / 13
 	if n == 0:
 		return
@@ -156,10 +157,10 @@ func _facades(a: PackedFloat32Array) -> void:
 	_fac.vertex_color_use_as_albedo = true
 	_fac.roughness = 0.9
 	_fac.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	if ResourceLoader.exists(FAC_A):
-		_fac.albedo_texture = load(FAC_A)
+	if ResourceLoader.exists(tex_a):
+		_fac.albedo_texture = load(tex_a)
 		_fac.emission_enabled = true
-		_fac.emission_texture = load(FAC_E)
+		_fac.emission_texture = load(tex_e)
 	var mi := MeshInstance3D.new()
 	mi.name = "Facades"
 	mi.mesh = mesh

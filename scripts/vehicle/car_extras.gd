@@ -20,7 +20,7 @@ static var _glow_mats := {}
 const DOME := ["ambu", "fire"]
 const GRILLE := ["police", "gend", "ambu", "fire"]
 ## Modèles dont l'arrière du châssis est modelé : longerons communs arrêtés à l'essieu (web : OWNTAIL).
-const OWN_TAIL := ["rd", "jp", "pk", "sd"]
+const OWN_TAIL := ["rd", "jp", "pk", "rm", "sd"]
 
 
 # ================================================================ dessous de caisse
@@ -109,7 +109,8 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 	bx.call(W * 0.36, 0.2, 0.55, W * 0.16, yb - 0.1, -b + (1.2 if big else 0.75), BK)
 	for q: Array in BRACES.get(car.type_id, []):
 		for sx: float in ([-1.0, 1.0] if q[6] else [1.0]):
-			bx.call(q[0], q[1], q[2], sx * float(q[3]), q[4], q[5], DK)
+			# Mailles de 12 cm : le support se creuse avec ce qu'il porte (leviers de la dépanneuse).
+			k.box(Vector3(q[0], q[1], q[2]), Transform3D(Basis(), Vector3(sx * float(q[3]), q[4], q[5])), DK, 0.12)
 	return CarDamage._fine(k.commit(), 0.6, true)     # longerons, tunnel et arbre en tronçons : ils plient
 
 
