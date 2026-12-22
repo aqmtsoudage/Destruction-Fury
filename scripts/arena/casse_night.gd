@@ -297,6 +297,8 @@ func _build_lights() -> void:
 	sp.spot_angle = 27.0
 	sp.spot_angle_attenuation = 2.2
 	sp.shadow_enabled = Quality.hq()
+	if sp.shadow_enabled and Quality.compat():
+		sp.light_energy *= Weather.COMPAT_SHADOW_SUN
 	sp.shadow_bias = 0.06
 	sp.light_specular = 1.0
 	add_child(sp)

@@ -2,8 +2,8 @@ class_name CarExtras
 extends RefCounted
 ## Éléments du jeu web ajoutés aux modèles 3D des voitures (Car.build, underbody, mkBeams et vis
 ## dans reference/web/index.html) :
-## - dessous de caisse : longerons, boîte, arbre de transmission, essieux, amortisseurs rouillés,
-##   échappement et réservoir (l. 1586-1599) ;
+## - dessous de caisse : longerons, boîte, arbre de transmission, essieux, amortisseurs rouillés et
+##   réservoir (l. 1586-1599) ; l'échappement est celui de chaque modèle 3D, pas de ligne commune ;
 ## - faisceaux des phares la nuit, avec un halo devant chaque phare (l. 1830, 479-482) ;
 ## - rampe de gyrophares des skins, gyrophares de toit et flashs de calandre qui clignotent
 ##   (l. 1564-1570 et 1839) ;
@@ -19,7 +19,7 @@ static var _glow_mats := {}
 # Skins avec gyrophares de toit (dome) et flashs dans la calandre (grille), comme SKN du jeu web.
 const DOME := ["ambu", "fire"]
 const GRILLE := ["police", "gend", "ambu", "fire"]
-## Modèles dont la ligne d'échappement arrière est modelée : ni silencieux ni tube générique, longerons arrêtés à l'essieu (web : OWNTAIL).
+## Modèles dont l'arrière du châssis est modelé : longerons communs arrêtés à l'essieu (web : OWNTAIL).
 const OWN_TAIL := ["rd"]
 
 
@@ -30,6 +30,7 @@ static func underbody(car: Car) -> void:
 	var id := car.type_id
 	if not _ub.has(id):
 		_ub[id] = _build_underbody(car)
+		Quality.srgb_mesh(_ub[id])
 	if _ub_mat == null:
 		_ub_mat = StandardMaterial3D.new()
 		_ub_mat.vertex_color_use_as_albedo = true
@@ -65,9 +66,8 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 		k.box(Vector3(w, h, l), Transform3D(Basis(), Vector3(x, y, z)), c)
 	var cyl_z := func(r: float, l: float, x: float, y: float, z: float, c: Color, n: int) -> void:
 		k.cone(Vector3(x, y, z - l * 0.5), Vector3(0, 0, 1), r, r, l, c, n)
-	var own: bool = car.type_id in OWN_TAIL
 	if big:
-		var r0 := -b if own else -L * 0.42
+		var r0 := -b if car.type_id in OWN_TAIL else -L * 0.42
 		var r1 := L * 0.42
 		for sx in [-1.0, 1.0]:
 			bx.call(0.11, 0.16, r1 - r0, sx * W * 0.3, yb - 0.07, (r0 + r1) * 0.5, DK)
@@ -101,18 +101,6 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 		for sx in [-1.0, 1.0]:
 			var h := maxf(0.2, rd + 0.3 - y)
 			k.cone(Vector3(sx * (wx - 0.22), y, z + (-0.17 if front else 0.17)), Vector3.UP, 0.075, 0.075, h, RU, 8)
-	var ex := -W * 0.22
-	var m0 := -b + 0.65
-	var e0 := a - 0.45
-	var e1 := m0 + 0.28
-	var t0 := m0 - 0.28
-	# pot : retrait (m) du bout de tube, pour un modèle dont l'échappement est caché (rr)
-	var t1 := -L * 0.5 + float(t.get("pot", 0.04))
-	cyl_z.call(0.035, e0 - e1, ex, yb - 0.08, (e0 + e1) * 0.5, ST, 6)
-	if not own:
-		cyl_z.call(0.12, 0.56, ex, yb - 0.1, m0, RU, 12)
-	if t0 > t1 and not own and not t.get("xo", false):      # xo : sortie d'échappement déjà dans le modèle, silencieux générique gardé
-		cyl_z.call(0.04, t0 - t1, ex, yb - 0.08, (t0 + t1) * 0.5, ST, 6)
 	bx.call(W * 0.36, 0.2, 0.55, W * 0.16, yb - 0.1, -b + (1.2 if big else 0.75), BK)
 	return k.commit()
 

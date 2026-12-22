@@ -37,6 +37,13 @@ const CHOICES := [["auto", "Auto"], ["clear", "Soleil"], ["cloudy", "Couvert"], 
 const RAIN_DROPS := 2400
 ## Godot ACES avec ce blanc = ACES de three.js r128 (exposition web / 1,08).
 const TONEMAP_WHITE := 14.2611
+## Projecteurs du stade, la nuit : part de leur énergie de référence. À pleine énergie, ils éclairaient tout le sol comme
+## en plein jour (High et xHigh). Dôme (« Pleins feux »), Parking et Casse auto de nuit gardent leur propre réglage.
+const NIGHT_FLOOD := 0.25
+## Rendu Compatibilité : Godot y ajoute la lumière qui porte une ombre à l'image déjà convertie en sRGB, d'où une piste trop
+## claire. Part de l'énergie du soleil (ou de la lune) qui redonne au sol la luminance du rendu Mobile, jour et nuit.
+const COMPAT_SHADOW_SUN := 0.6
+const COMPAT_SHADOW_CITY := 0.2       # City de jour : pavés clairs en plein soleil, plus vite saturés
 ## Direction du soleil de l'aube de la Clairière (vers le soleil, 15° au-dessus de l'horizon, est-nord-est) :
 ## la photo « dawn » de tools/gen_sky.py a son soleil dans cette direction.
 const DAWN_SUN := Vector3(63.4, 18.8, 29.6)
@@ -69,6 +76,7 @@ var hemi_up: DirectionalLight3D
 var hemi_dn: DirectionalLight3D
 var sky_mat: ShaderMaterial
 var hq := false
+var _compat := false
 ## Casse auto de nuit, variante « après la pluie » (CasseNight) : lune froide, brume basse, pas de projecteurs de stade.
 var _cn := false
 ## City de jour : « Le dernier rayon », soleil bas à l'ouest qui enfile le boulevard.
@@ -123,6 +131,7 @@ func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky:
 	sun = p_sun
 	sky_mat = p_sky
 	hq = Quality.hq()
+	_compat = Quality.compat()
 	night = wants_night()
 	_cn = night and arena.after_rain
 	_ev = arena.kind == Arena.CITY and not night
@@ -215,16 +224,16 @@ func _apply_time_of_day() -> void:
 		# ombres et lointain bleu-vert (hémisphère et brouillard frais), appoint froid du sud-ouest.
 		_f0 = 95.0
 		_f1 = 380.0
-		_hemi_s = Color.hex(0x8fb0d8ff)
-		_hemi_g = Color.hex(0x3a3a2aff)
-		_hemi_i = 1.6
+		_hemi_s = Color.hex(0x7f9ec4ff)
+		_hemi_g = Color.hex(0x2a2a1cff)
+		_hemi_i = 0.9
 		sun.light_color = lin(0xffb46e)
 		_sun_i = 3.5
 		sd = DAWN_SUN
 		fill.light_color = lin(0x87a8e0)
-		fill.light_energy = 0.7
+		fill.light_energy = 0.5
 		fill_from = Vector3(-40.0, 25.0, -45.0)
-		expo = 1.6
+		expo = 1.1
 	if _fr:
 		# Champ de maïs : dernière bande de soleil sous le front, 15° au-dessus de l'ouest-nord-ouest. Ombres
 		# bleu ardoise, rebond roux de la terre, brume chaude au loin (couleur de l'horizon de front_a).
@@ -232,14 +241,14 @@ func _apply_time_of_day() -> void:
 		_f1 = 460.0
 		_hemi_s = Color.hex(0x8ea4c8ff)
 		_hemi_g = Color.hex(0x5c3e2aff)
-		_hemi_i = 1.5
+		_hemi_i = 1.05
 		sun.light_color = lin(0xffb87a)
 		_sun_i = 2.9
 		sd = MaisData.SUN
 		fill.light_color = lin(0x8fa8dc)
 		fill.light_energy = 0.55
 		fill_from = Vector3(45.0, 28.0, -30.0)
-		expo = 1.4
+		expo = 1.1
 		sun.directional_shadow_max_distance = maxf(sun.directional_shadow_max_distance, 100.0)
 	if dome:
 		_fc = Color.hex(0x141210ff)
@@ -266,13 +275,13 @@ func _apply_time_of_day() -> void:
 		_fc = Color.hex(0x202c3aff)
 		_hemi_s = Color.hex(0x5a6ea4ff)
 		_hemi_g = Color.hex(0x2e2118ff)
-		_hemi_i = 0.7
+		_hemi_i = 0.34
 		sun.light_color = lin(0xa9bdf2)
-		_sun_i = 2.3
+		_sun_i = 0.42
 		sd = Vector3(-50.0, 60.0, -34.0)
 		fill.light_color = lin(0xff9a4a)
 		fill.light_energy = 0.0
-		expo = 1.12
+		expo = 1.0
 	if _ev:
 		# Fin d'après-midi : soleil chaud à 26° au-dessus de l'ouest (12° vers le sud), les rues sont à
 		# l'ombre et la lumière débouche sur la place. Le ciel bleu éclaire les ombres : les voitures
@@ -336,6 +345,11 @@ func _set_hemi(i: float) -> void:
 ## Applique nuages, brouillard et éclair (fl) aux lumières, au ciel et au brouillard (wxUpd).
 func _apply_weather(fl: float) -> void:
 	sun.light_energy = _sun_i * (1.0 - 0.58 * c) * (1.0 - 0.88 * _kc)
+	if _compat and sun.shadow_enabled:
+		if _dome():     # projecteurs partout : ajoutée en sRGB, la rampe brûlerait le sable ; l'ombre de contact (GroundMarks) reste
+			sun.shadow_enabled = false
+		else:
+			sun.light_energy *= COMPAT_SHADOW_CITY if _ev else COMPAT_SHADOW_SUN
 	_set_hemi(_hemi_i * (1.0 - 0.25 * c) * (1.0 - 0.38 * _kc) + fl * (0.16 if _front else 1.6))
 	env.fog_depth_begin = _f0 * (1.0 - 0.75 * f)
 	env.fog_depth_end = _f1 * (1.0 - 0.62 * f - 0.15 * r)
@@ -433,8 +447,10 @@ func _build_lights() -> void:
 			s.light_energy = 6.95 if as_ > 1.0 else 5.53
 			if arena.kind == Arena.PARKING:
 				s.light_energy *= 0.22      # mâts de parking à 18 m, sodium : un fond chaud, pas un stade allumé
-			if _cn:
+			elif _cn:
 				s.light_energy *= 0.28      # éclairage partiel : un fond froid côté ouest, pas un stade allumé
+			elif not _dome():
+				s.light_energy *= NIGHT_FLOOD
 			s.spot_range = 240.0 * as_
 			s.spot_attenuation = 0.41 if as_ > 1.0 else 0.40
 			s.spot_angle = rad_to_deg(0.62)

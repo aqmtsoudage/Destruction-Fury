@@ -122,6 +122,7 @@ func _ready() -> void:
 	add_child(props)
 	grass = ArenaGrass.new(self)
 	add_child(grass)
+	Quality.srgb_colors(self)
 
 
 ## Le public s'agite : à appeler à chaque gros choc (0 à 1).

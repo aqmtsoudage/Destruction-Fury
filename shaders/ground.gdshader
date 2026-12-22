@@ -18,6 +18,7 @@
 // à l'endroit pour lire les mêmes pixels que le jeu web.
 shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 uniform sampler2D ground_col : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D ground_bump : filter_linear_mipmap_anisotropic, repeat_disable;
@@ -315,7 +316,7 @@ void fragment() {
 	if (df_front.z > 0.0) {
 		c *= v_front;              // Champ de maïs : ombre du front qui traverse l'arène
 	}
-	ALBEDO = c;
+	ALBEDO = df_out(c);
 
 	// Rugosité : roughness 1 × rTex, puis les retouches du jeu web.
 	float rf = rt.r;
@@ -364,7 +365,7 @@ void fragment() {
 		float fr = pow(1.0 - clamp(dot(n, normalize(VIEW)), 0.0, 1.0), 1.6);
 		vec2 sd = (p - spill.xy) * vec2(0.9, 0.55);
 		float sp = smoothstep(spill.z, 0.0, length(sd)) * spill.w;
-		EMISSION = pd_sky * g_pd * (0.35 + fr * 2.4) * (0.6 + 0.9 * vn2(p * 0.8 + 2.0)) + vec3(1.0, 0.52, 0.18) * sp * (0.11 + g_pd * 0.6 * fr + g_dm * 0.1);
+		vec3 em = df_in(pd_sky) * g_pd * (0.35 + fr * 2.4) * (0.6 + 0.9 * vn2(p * 0.8 + 2.0)) + vec3(1.0, 0.52, 0.18) * sp * (0.11 + g_pd * 0.6 * fr + g_dm * 0.1);
 		if (hl_n > 0 && g_pd + g_dm > 0.04) {
 			// Le miroir de la flaque renvoie la lampe là où le rayon caméra-sol-lampe se referme : la traînée
 			// glisse sur l'eau quand la voiture (ou la caméra) bouge, et s'étire dans le sens du regard.
@@ -380,8 +381,9 @@ void fragment() {
 				float cone = smoothstep(0.15, 0.7, dot(-ld, hl_dir[i].xyz));
 				sh += lobe * cone * hl_pos[i].w / (1.0 + dl * dl * 0.004);
 			}
-			EMISSION += vec3(1.0, 0.9, 0.72) * sh * 5.0 * (g_pd + g_dm * 0.18);
+			em += vec3(1.0, 0.9, 0.72) * sh * 5.0 * (g_pd + g_dm * 0.18);
 		}
+		EMISSION = df_out(em);
 	}
 	NORMAL = n;
 }

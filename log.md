@@ -1528,3 +1528,40 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base `0504114` · Web et Godo
 - **Pose après la fusion de `a37f979`.** `paint_check` (Godot Compatibilité et web, Low et xHigh) relancé sur les huit carrosseries refaites par `main` (cy, gt, ht, rd, rr, rv, sp, x4), les 25 autres gardant leurs rendus ; `paint_check.py pose` sur les 33 : 132 jeux de mesures, 0 surface orpheline, 0 peinture sur une surface interdite, 0 panneau arraché mal peint, non peints 0,000 % au plus par vue, intérieur visible au plus 7,24 % (jp, vue avant, Godot Low). 10 échecs, tous antérieurs et hors des huit carrosseries refaites : Godot xHigh 3 (dp numéro gauche 627 / 1197 px ; skins tow 0 / 0 et vigil 1 / 1 sur dp), web xHigh 7 (inchangés). Le vigil de rd (Godot, profils 0,67) passe sur la nouvelle caisse. Écart accepté inchangé (d3 de mx) ; gt toujours « non vérifié par la géométrie ». Planches [pose](guides/audit-corrections/peinture-pose.jpg) et [décorations](guides/audit-corrections/peinture-decorations.jpg) refaites sur ce rendu.
 - **Fusion de `main` (`6c368c5`) dans la branche.** Fusée (rc) refaite (`docs/veh`, `assets/vehicles`, `vehicles_meta.gd`, `FLUSH`, `xo`, `ub`). Seul `log.md` était en conflit : entrées des deux côtés gardées.
 - **Reprise.** Mission : refonte cosmétique des peintures (finitions, numéro du toit retiré, pose sur toutes les carrosseries, nouvelles peintures), Godot et web. Branche `claude/beautiful-darwin-3kydvx` (départ `0504114`, `main` fusionnée en `eeacba6` puis `a37f979`), une PR vers `main`, non fusionnée. Prochaine action : relire la PR et les planches ; si elle est acceptée, la fusionner sur demande du propriétaire, puis vérifier GitHub Pages et l'export Godot sur un vrai GPU (finitions, nuit, paillettes à distance).
+
+## 22 décembre 2026 — Échappement commun retiré (Web et Godot) · Éclairage Godot recalé sur le web
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `6d65103` (PR 158, `main` fusionnée en `6c368c5`) · demande du propriétaire : retirer le pot d'échappement ajouté par défaut à tous les véhicules, régler l'éclairage Godot
+
+- **Échappement (Web et Godot).** Avant : le dessous de caisse ajoutait à chaque véhicule un tube, un silencieux et une sortie, en plus de l'échappement modélisé. [scripts/vehicle/car_extras.gd](scripts/vehicle/car_extras.gd) `_build_underbody` et `underbody` de [docs/index.html](docs/index.html) : ces trois pièces sont retirées ; longerons, boîte, arbre, essieux, amortisseurs et réservoir restent. Clés devenues inutiles retirées : `xo` (rc, x4, sp, cy, rv) et `pot` (rr) dans [scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd) et `TYPES` ; `OWN_TAIL` / `OWNTAIL` (rd) n'arrête plus que les longerons. Fumée d'échappement inchangée. Modèles sans pièce `exh` dans leur .glb : dt, ji, rr, et les électriques mu et my.
+- **Éclairage, constat (Godot).** Suite du point laissé ouvert à l'entrée Clairière (« comprendre l'ambiance quasi nulle sur le sol en Compatibility »).
+  - En Compatibilité, `ALBEDO`, `EMISSION` et les couleurs de sommets et d'instances sont attendus en sRGB et les `source_color` arrivent non convertis ; les shaders du sol, du décor et des effets calculent en linéaire (vérifié sur des aplats, Godot 4.7.1 et 4.7.2, OpenGL et WebGL 2). Sol et décor sortaient trop sombres et trop saturés.
+  - Une lumière directionnelle avec ombre y est ajoutée à l'image déjà convertie en sRGB : gris 0,42 affiché 167 au lieu de 138.
+  - Casse auto de nuit, Clairière à l'aube et Champ de maïs avaient été réglés dans ce rendu, plus fort que le web : sur PC (rendu Mobile) ils étaient surexposés. Même cause pour le sable du Dôme, presque blanc.
+  - La nuit, en High et xHigh, les projecteurs du stade éclairaient le sol autant que le jour.
+- **Éclairage, changements (Godot seulement).**
+  - [shaders/inc/rendu.gdshaderinc](shaders/inc/rendu.gdshaderinc) (nouveau) : `df_in` et `df_out`, sans effet hors Compatibilité ; appliqués aux 33 shaders du sol, du décor, des effets et du mode Nawak. Shaders des véhicules et du cockpit laissés tels quels (leurs couleurs sont déjà en `source_color`, leurs faux reflets réglés dans ce rendu).
+  - [scripts/core/quality.gd](scripts/core/quality.gd) : `compat`, `srgb_colors` (appelée en fin de `Arena._ready`), `srgb_mesh` (aussi pour le dessous de caisse) : couleurs de sommets et d'instances des `StandardMaterial3D` converties une fois ; 3 à 7 ms par arène.
+  - [scripts/arena/weather.gd](scripts/arena/weather.gd) : `NIGHT_FLOOD` 0,25 (Stade, Clairière, Skatepark, Champ de maïs ; Dôme, Parking et Casse gardent leur réglage). Valeurs du web (`setTod`) reprises : Casse de nuit, lune 2,3 → 0,42, ambiance 0,7 → 0,34, exposition 1,12 → 1 ; Clairière à l'aube, ambiance 1,6 → 0,9 et ses teintes, appoint 0,7 → 0,5, exposition 1,6 → 1,1 ; Champ de maïs, ambiance 1,5 → 1,05, exposition 1,4 → 1,1. En Compatibilité, soleil avec ombre à 0,6 de son énergie (`COMPAT_SHADOW_SUN`, 0,2 pour City de jour) ; au Dôme, sans ombre portée du soleil (l'ombre de contact reste).
+  - [scripts/arena/casse_night.gd](scripts/arena/casse_night.gd) : même facteur pour le projecteur ambré avec ombre en Compatibilité.
+  - [shaders/ground_dome.gdshader](shaders/ground_dome.gdshader) : teinte du sable (0,74 ; 0,65 ; 0,5), celle de `domeGround` du web.
+  - Règle ajoutée dans [guides/agents/arenes.md](guides/agents/arenes.md) : régler la lumière en Mobile, contrôler ensuite la Compatibilité.
+- **Mesures.** Luminance linéaire moyenne du bas de l'image (40 %), une ht au centre, temps dégagé, 480 × 270, xHigh sauf indication ; vues poursuite / bord de piste. Rendu logiciel (lavapipe, llvmpipe, SwiftShader). « — » : non mesuré avec ce banc.
+
+  | Arène | Mobile avant | Mobile après | Compatibilité après | Web |
+  |---|---|---|---|---|
+  | Stade, jour | 0,187 / 0,188 | inchangé | 0,177 / 0,179 | — |
+  | Stade, nuit | 0,272 / 0,268 | 0,137 / 0,131 | 0,146 / 0,133 | — |
+  | Stade Low, jour | — | 0,234 / 0,219 | 0,236 / 0,228 | — |
+  | Stade Low, nuit | — | 0,119 / 0,106 | 0,102 / 0,078 | — |
+  | Casse auto, nuit | 0,162 / 0,082 | 0,038 / 0,032 | 0,033 / 0,052 | 0,022 / 0,017 |
+  | Clairière, aube | 0,410 / 0,400 | 0,210 / 0,256 | 0,235 / 0,247 | 0,192 / 0,271 |
+  | Dôme, nuit | 0,809 / 0,572 | 0,748 / 0,451 | 0,768 / 0,448 | 0,743 / 0,414 |
+  | Champ de maïs, jour | — | 0,159 / 0,187 | 0,179 / 0,155 | 0,185 / 0,160 |
+  | City, jour (poursuite) | 0,510 | 0,508 | 0,485 | 0,358 |
+  | Parking, nuit | 0,068 / 0,105 | inchangé | 0,062 / 0,101 | — |
+
+  [Avant, après et web](guides/audit-corrections/eclairage-godot.jpg) (Mobile). Skatepark, Clairière et Champ de maïs de nuit en Mobile xHigh, Casse auto de jour : contrôlés à l'œil ou par la mesure, piste lisible, pas de zone brûlée au sol.
+- **Validation.** `--import` : code 0, 0 erreur. Les 52 shaders de surface compilés et affichés en Compatibilité et en Mobile : 0 erreur. `node --check` du script principal de `docs/index.html` : OK. Dessous de caisse des 33 véhicules rendu en Low dans Godot (Compatibilité) et sur le web : plus de ligne commune, 0 erreur.
+- **Limites.** GPU réels, export Web de Godot sur téléphone et FPS non mesurés (deux conversions par pixel en plus en Compatibilité, rien en Mobile). Les mesures de parité des peintures de l'entrée précédente viennent d'un témoin neutre, sans `Weather` : elles ne tiennent pas compte du nouveau soleil en Compatibilité. City reste plus claire que le web à lumières égales (Low : 0,639 contre 0,458) : teinte du sol, non corrigée. En Compatibilité, le toit des tribunes ne porte pas d'ombre sur le bord de piste, contrairement à Mobile (constaté, non étudié). Pluie, orage et mode Nawak non rendus en partie. Aperçus des arènes non régénérés. Projecteurs du web inchangés : la nuit du Stade en High et xHigh y reste aussi claire que le jour.
+- **Reprise.** Branche `claude/beautiful-darwin-3kydvx`, PR 158 vers `main`, non fusionnée. Prochaine action : sur demande du propriétaire, fusionner, puis regarder la Casse, le Dôme et le Stade de nuit sur un PC avec GPU.

@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_lambert, cull_disabled;
+#include "res://shaders/inc/rendu.gdshaderinc"
 // Matières de la Casse auto après la pluie (scripts/arena/casse_night.gd). Trois familles qui ne
 // brillent pas pareil, sans texture (bruit procédural en coordonnées monde) :
 //   mode 0 : tôle mouillée (peinture ou acier : traînées de ruissellement, zones lisses et zones ternes) ;
@@ -38,7 +39,7 @@ void fragment() {
 	// Plan de projection : dessus (xz), faces est-ouest (zy) ou nord-sud (xy).
 	vec2 uv = an.y > 0.6 ? wp.xz : (an.x > an.z ? wp.zy : wp.xy);
 	bool side = an.y <= 0.6;
-	vec3 base = albedo.rgb;
+	vec3 base = df_in(albedo.rgb);
 	if (vcol) {
 		base *= vc.rgb;
 	}
@@ -83,7 +84,7 @@ void fragment() {
 		m = 0.0;
 		bump = vec2(grit - 0.5, vn(uv * 24.0 + 3.0) - 0.5) * 0.12;
 	}
-	ALBEDO = clamp(c, 0.0, 1.0);
+	ALBEDO = df_out(clamp(c, 0.0, 1.0));
 	ROUGHNESS = clamp(r, 0.04, 1.0);
 	METALLIC = m;
 	SPECULAR = 0.5;

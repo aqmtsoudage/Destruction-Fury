@@ -3,6 +3,7 @@
 // matière (0 sol peint, 1 mat, 2 tôle, 3 masse de maïs). Mêmes formules que LOING dans docs/index.html.
 shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_schlick_ggx, world_vertex_coords;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 #include "res://shaders/inc/front.gdshaderinc"
 
@@ -37,9 +38,9 @@ void fragment() {
 	vec3 c = v_col;
 	if (v_kind < 0.5) {
 		vec4 t = texture(ground, v_w.xz / 700.0 + 0.5);
-		c = t.rgb * (0.44 + 0.22 * vn2(v_w.xz * 1.3)) * mix(vec3(1.0), FRONT_TINT, (1.0 - t.a) * 1.6 * shade_k);
+		c = df_in(t.rgb) * (0.44 + 0.22 * vn2(v_w.xz * 1.3)) * mix(vec3(1.0), FRONT_TINT, (1.0 - t.a) * 1.6 * shade_k);
 	}
-	ALBEDO = c * front_light(v_w.xz);
+	ALBEDO = df_out(c * front_light(v_w.xz));
 	bool tin = v_kind > 1.5 && v_kind < 2.5;
 	ROUGHNESS = tin ? 0.46 : 1.0;
 	METALLIC = tin ? 0.35 : 0.0;

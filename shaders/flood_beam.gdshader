@@ -3,6 +3,7 @@
 // df_untonemap redonne la même lumière à l'écran (exact sur un fond sombre).
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 #include "res://shaders/inc/untonemap.gdshaderinc"
 
@@ -12,5 +13,5 @@ global uniform vec4 df_sky;
 void fragment() {
 	float e = abs(dot(normalize(NORMAL), normalize(VIEW)));
 	float a = pow(UV.y, 1.6) * e * e * intensity;
-	ALBEDO = df_untonemap(vec3(1.0, 0.95, 0.85) * a, df_sky.w);
+	ALBEDO = df_out(df_untonemap(vec3(1.0, 0.95, 0.85) * a, df_sky.w));
 }

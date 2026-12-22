@@ -13,6 +13,7 @@
 // dome_ceil = (demi-largeur, hauteur, demi-profondeur) du plafond, (0, 0, 0) hors du Dôme.
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 #include "res://shaders/inc/untonemap.gdshaderinc"
 // Photos du ciel et df_sky (x : nuages · z : éclair · w : exposition), réglées par weather.gd.
@@ -81,5 +82,10 @@ void fragment() {
 	// bleu avant le rouge, d'où un anneau cyan autour du cœur du halo sur le ciel clair.
 	float tmx = df_aces(vec3(2.0 * e)).x;
 	tmx = 1.055 * pow(clamp(tmx, 0.0, 1.0), 1.0 / 2.4) - 0.055;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	// L'image est déjà convertie quand le halo s'y ajoute, comme dans le jeu web : pas de fond à retrancher.
+	ALBEDO = df_out(df_untonemap(min(add, vec3(tmx)), e));
+#else
 	ALBEDO = max(df_untonemap(min(b + add, vec3(tmx)), e) - df_untonemap(b, e), vec3(0.0));
+#endif
 }
