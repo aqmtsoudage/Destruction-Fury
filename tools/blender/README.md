@@ -21,7 +21,7 @@ Lire [PROMPTS.md](PROMPTS.md) : index des modules spécialisés, avec le bloc co
 9. `blend_blob.py` — Ombre de contact sous les véhicules (blob.png).
 10. `blend_lamps.py` — Textures des phares et feux arrière (lamp_head.jpg, lamp_tail.jpg).
 11. `blend_rim.py` — Jantes (rim_a, rimf_a, rim_n).
-12. `post_rim.py` — Finalisation des textures de jantes.
+12. `post_rim.py` — Finalisation des textures de jantes. `jante.py -- <id>` : texture `rim_<id>.jpg` tirée de la jante modelée du véhicule, pour le Web et Godot.
 13. `blend_decor.py` — Tuiles de toit et bottes de paille (roof_a/n, bale_a/n).
 14. `post_decor.py` — Finalisation toits et bottes.
 15. `blend_facade.py` — Façades de maisons et d'immeubles (fac_house, fac_block).
