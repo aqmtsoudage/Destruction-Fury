@@ -838,8 +838,6 @@ static func _fit(id: String, cockpit_fit := true) -> Dictionary:
 
 
 const WN := 256                 # points par côté des vitres projetées
-## Vitre latérale absente du modèle (portière avant du Pionnier en tôle pleine) : ouverte vue du siège seulement ; (z, y, |x|).
-const PANE := {"dt": [Vector3(-0.36, 1.62, 1.135), Vector3(0.72, 1.62, 1.065), Vector3(0.24, 2.08, 0.985), Vector3(-0.36, 2.08, 0.996)]}
 
 
 ## Vitres d'un modèle, mesurées une fois à l'ouverture du cockpit (aucune modification des GLB ; même méthode que ckWin
@@ -894,9 +892,6 @@ static func _window(id: String) -> Dictionary:
 		return out
 	_notch(r["d"])
 	out["rim"] = r
-	if PANE.has(id):
-		for k: int in [0, 1, 2, 0, 2, 3]:
-			sides.append(PANE[id][k])
 	var sr := _raster(sides)
 	if not sr.is_empty():
 		out["side"] = sr
