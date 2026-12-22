@@ -38,7 +38,7 @@ const MAP_INFO := {
 	5: ["Terre battue semée d'épaves.", "Terre", "Compacte"],
 	6: ["Bitume, places marquées et abris à percuter.", "Bitume", "Moyenne"],
 	7: ["Une place pavée en ville, cernée de rues et de façades.", "Pavés", "Compacte"],
-	8: ["Maïs haut, boue, une mare et une grange.", "Terre et boue", "Immense"],
+	8: ["Cuvette de terre rouge sous l'orage, percées dans le maïs, une mare et une grange.", "Terre et boue", "Immense"],
 }
 const TIP := "Bottes de paille et plots de chantier se percutent. Gauche : glisse le pouce pour braquer. " \
 	+ "Droite : gaz, frein (maintenu à l'arrêt = marche arrière), frein à main. Un contact obligatoire toutes les 60 s. " \

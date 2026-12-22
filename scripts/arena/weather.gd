@@ -41,6 +41,15 @@ const TONEMAP_WHITE := 14.2611
 ## la photo « dawn » de tools/gen_sky.py a son soleil dans cette direction.
 const DAWN_SUN := Vector3(63.4, 18.8, 29.6)
 
+## Champ de maïs de jour, « L'œil du champ » : passage du front, en boucle de FRONT_T secondes depuis le départ.
+## 0 à 34 s : calme ; 38 à 50 s : la rafale monte ; 34 à 78 s : l'ombre du nuage traverse la plaine puis la cuvette ;
+## 78 à 99 s : éclairs lointains derrière le silo ; 94 à 138 s : le soleil revient par le nord, sous la nappe.
+## Même déroulé que FRT dans docs/index.html.
+const FRONT_T := 150.0
+const FRONT_V := 12.3                                   # vitesse de l'ombre (m/s)
+const FRONT_WIND := Vector2(0.24, -0.97)
+const STRIKES := [[78.0, 0.10], [83.5, -0.17], [91.0, 0.22], [99.0, -0.06]]       # instant (s), écart au silo (rad)
+
 ## Lus par les voitures et les effets.
 static var night := false
 ## Multijoueur (étape 8) : météo et heure imposées par l'hôte : {"wx": type, "night": bool}.
@@ -66,6 +75,14 @@ var _cn := false
 var _ev := false
 ## Parking de nuit : « heure bleue » de fin de service (ciel bleu profond à l'horizon, sodium ambré).
 var _pz := false
+## Champ de maïs de jour : soleil rasant sous un front d'orage (ciels front_a et front_b).
+var _fr := false
+## Le front passe (temps « Auto » ou « Soleil ») ; un autre temps choisi par le joueur le remplace.
+var _front := false
+var front_force := -1.0      # essais : phase figée (0 à 1), sinon négatif
+var _kc := 0.0               # part de l'ombre du front appliquée au soleil (celle de la caméra)
+var _fb := 0.0               # fondu vers le ciel couvert (front_b)
+var _gust_t := 0.0
 var kind := "clear"
 var c := 0.0                 # nuages (0 à 1)
 var r := 0.0                 # pluie
@@ -110,7 +127,10 @@ func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky:
 	_cn = night and arena.after_rain
 	_ev = arena.kind == Arena.CITY and not night
 	_pz = night and arena.kind == Arena.PARKING
+	_fr = arena.kind == Arena.MAIS and not night
 	wet = 0.0
+	RenderingServer.global_shader_parameter_set("df_front", Vector4(-1000.0, -1000.0, 0.0, 0.0))
+	RenderingServer.global_shader_parameter_set("df_front2", Vector4(FRONT_WIND.x, FRONT_WIND.y, 0.0, 0.0))
 
 
 func _ready() -> void:
@@ -124,7 +144,8 @@ func _ready() -> void:
 	_apply_time_of_day()
 	if hq:
 		_build_rain()
-		_hills = Backdrop.build_hills(self, arena.kind == Arena.STADE_XL, night)
+		if arena.kind != Arena.MAIS:         # Champ de maïs : de vraies pentes (MaisDecor)
+			_hills = Backdrop.build_hills(self, arena.kind == Arena.STADE_XL, night)
 	start()
 	_apply_weather(0.0)
 
@@ -204,6 +225,22 @@ func _apply_time_of_day() -> void:
 		fill.light_energy = 0.7
 		fill_from = Vector3(-40.0, 25.0, -45.0)
 		expo = 1.6
+	if _fr:
+		# Champ de maïs : dernière bande de soleil sous le front, 15° au-dessus de l'ouest-nord-ouest. Ombres
+		# bleu ardoise, rebond roux de la terre, brume chaude au loin (couleur de l'horizon de front_a).
+		_f0 = 70.0
+		_f1 = 460.0
+		_hemi_s = Color.hex(0x8ea4c8ff)
+		_hemi_g = Color.hex(0x5c3e2aff)
+		_hemi_i = 1.5
+		sun.light_color = lin(0xffb87a)
+		_sun_i = 2.9
+		sd = MaisData.SUN
+		fill.light_color = lin(0x8fa8dc)
+		fill.light_energy = 0.55
+		fill_from = Vector3(45.0, 28.0, -30.0)
+		expo = 1.4
+		sun.directional_shadow_max_distance = maxf(sun.directional_shadow_max_distance, 100.0)
 	if dome:
 		_fc = Color.hex(0x141210ff)
 		_f0 = 120.0
@@ -212,8 +249,11 @@ func _apply_time_of_day() -> void:
 		_hemi_g = Color.hex(0x3a2e22ff)
 		_hemi_i = 0.28 if night else 0.5
 		sun.light_color = lin(0xe6edff if night else 0xfff2e2)
-		_sun_i = 1.6 if night else 2.1
-		sd = Vector3(-14.0, 95.0, -9.0)
+		# « Pleins feux » : la lumière principale est une rampe de projecteurs à 40° au-dessus du sable
+		# (Arena.DOME_KEY) au lieu d'un plafonnier vertical : les ornières et les rides portent une ombre.
+		# L'énergie compense l'incidence (cos 50° au lieu de cos 10°).
+		_sun_i = 2.0 if night else 2.6
+		sd = Arena.DOME_KEY
 		fill.light_color = lin(0xfff0dd)
 		fill.light_energy = 0.35
 		expo = 1.1
@@ -270,7 +310,7 @@ func _apply_time_of_day() -> void:
 	_exposure = expo / 1.08
 	env.tonemap_exposure = _exposure
 	if dome:
-		env_cube = Backdrop.env_cube(true, 256 if hq else 128)
+		env_cube = Backdrop.env_cube(true, 256 if hq else 128, true)
 	for l in _floods:
 		# Variante nocturne de la Casse auto : seuls les deux projecteurs ouest, à l'opposé du hangar.
 		l.visible = (night and not _cn) or dome or (_cn and l.position.x < 0.0)
@@ -279,7 +319,7 @@ func _apply_time_of_day() -> void:
 	if arena.decor:
 		arena.decor.set_night(night)
 	if arena.ground_mat:
-		arena.ground_mat.set_shader_parameter("shade_k", 1.0 if dawn() else 0.0)
+		arena.ground_mat.set_shader_parameter("shade_k", 1.0 if dawn() or _fr else 0.0)
 
 
 ## Hémisphère du jeu web (HemisphereLight) d'intensité i.
@@ -295,17 +335,17 @@ func _set_hemi(i: float) -> void:
 
 ## Applique nuages, brouillard et éclair (fl) aux lumières, au ciel et au brouillard (wxUpd).
 func _apply_weather(fl: float) -> void:
-	sun.light_energy = _sun_i * (1.0 - 0.58 * c)
-	_set_hemi(_hemi_i * (1.0 - 0.25 * c) + fl * 1.6)
+	sun.light_energy = _sun_i * (1.0 - 0.58 * c) * (1.0 - 0.88 * _kc)
+	_set_hemi(_hemi_i * (1.0 - 0.25 * c) * (1.0 - 0.38 * _kc) + fl * (0.16 if _front else 1.6))
 	env.fog_depth_begin = _f0 * (1.0 - 0.75 * f)
 	env.fog_depth_end = _f1 * (1.0 - 0.62 * f - 0.15 * r)
 	var w := _sky_weights()
 	# Brouillard couleur de l'horizon du ciel affiché (assombri par l'orage comme le ciel,
 	# éclairé par les éclairs).
 	var fl_lin := untonemap(_fc if (_dome() or _cn or _pz) else _horizon(w), _exposure)
-	fl_lin *= (1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * 1.5)
+	fl_lin *= (1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * (0.15 if _front else 1.5))
 	env.fog_light_color = fl_lin.linear_to_srgb()
-	RenderingServer.global_shader_parameter_set("df_sky", Vector4(c, _sky_t, fl * 0.8, _exposure))
+	RenderingServer.global_shader_parameter_set("df_sky", Vector4(c, _sky_t, -fl if _front else fl * 0.8, _exposure))
 	RenderingServer.global_shader_parameter_set("df_sky2", Vector4(w.x, w.y, w.z, _strike))
 
 
@@ -317,6 +357,8 @@ func _apply_weather(fl: float) -> void:
 func _sky_names() -> Array[String]:
 	if night:
 		return ["night", "night_cloudy", "", ""]
+	if _fr:
+		return ["front_a", "front_b", "rain", "fog"]
 	return ["evening" if _ev else "dawn" if dawn() else "clear", "cloudy", "rain", "fog"]
 
 
@@ -324,6 +366,8 @@ func _sky_names() -> Array[String]:
 ## dégagé), z brouillard (par-dessus). La pluie et l'orage ont un peu de brouillard (f) mais
 ## gardent leur photo : la pluie (r) est retirée de f.
 func _sky_weights() -> Vector3:
+	if _front:
+		return Vector3(_fb, 0.0, 0.0)
 	var wc := smoothstep(0.62, 0.82, c)
 	var wb := smoothstep(0.22, 0.62, c) * (1.0 - wc)
 	var we := smoothstep(0.15, 0.9, f - 0.5 * r)
@@ -348,6 +392,8 @@ func _bind_sky() -> void:
 	var n := _sky_names()
 	var w := _sky_weights()
 	var need := [true, w.x > 0.001, w.y > 0.001, w.z > 0.001]
+	if _front:
+		need[1] = true
 	if hq and not _fixed and not _dome():
 		need = [true, true, true, true]
 	var mats: Array[ShaderMaterial] = [sky_mat]
@@ -562,6 +608,11 @@ func start() -> void:
 		f = 0.22
 		_bind_sky()
 		return
+	if _fr and (not hq or pr == "auto" or pr == "clear" or not KINDS.has(pr)):
+		_front = true
+		_front_step(0.0)
+		_bind_sky()
+		return
 	if not hq or _dome():
 		_bind_sky()
 		return
@@ -579,6 +630,8 @@ func start() -> void:
 func icon_text() -> String:
 	if night and kind == "clear":
 		return "Nuit dégagée"
+	if _front:
+		return "Front d'orage"
 	return {"clear": "Soleil", "cloudy": "Couvert", "rain": "Pluie", "storm": "Orage", "fog": "Brouillard"}[kind]
 
 
@@ -588,8 +641,57 @@ func _in_garage() -> bool:
 	return m != null and is_instance_valid(m) and m.has_method("shows_car") and bool(m.call("shows_car"))
 
 
+## Ombre du front au point p (front_shade de shaders/inc/front.gdshaderinc), sans la force.
+static func _front_at(p: Vector2, lead: float, trail: float) -> float:
+	var s := p.dot(Vector2(-FRONT_WIND.y, FRONT_WIND.x))
+	var u := p.dot(FRONT_WIND) + 7.0 * sin(s * 0.055 + 1.0) + 3.0 * sin(s * 0.13)
+	return (1.0 - smoothstep(lead - 13.0, lead + 13.0, u)) * smoothstep(trail - 13.0, trail + 13.0, u)
+
+
+## Champ de maïs : fait avancer le front (ombre, rafale, ciel, éclairs) d'après le temps du match. Tous les niveaux
+## graphiques : rien d'autre que des variables globales de shader et la lumière du soleil.
+func _front_step(dt: float) -> void:
+	var t := front_force * FRONT_T if front_force >= 0.0 else fmod(Car.sim_t, FRONT_T)
+	var gust := 0.25 + 0.75 * smoothstep(38.0, 50.0, t) - 0.7 * smoothstep(88.0, 112.0, t)
+	var lead := -340.0 + FRONT_V * (t - 34.0) if t > 34.0 else -1000.0
+	var trail := -340.0 + FRONT_V * (t - 94.0) if t > 94.0 else -1000.0
+	var power := 0.92 if t > 34.0 and t < 142.0 else 0.0
+	_fb = smoothstep(44.0, 72.0, t) * (1.0 - smoothstep(104.0, 140.0, t))
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var cp := Vector2(cam.global_position.x, cam.global_position.z) if cam else Vector2.ZERO
+	_kc = power * _front_at(cp, lead, trail)
+	var fl := 0.0
+	for s: Array in STRIKES:
+		var a: float = t - float(s[0])
+		if a >= 0.0 and a < 0.6:
+			fl = maxf(exp(-a * 11.0), 0.85 * exp(-absf(a - 0.19) * 26.0))
+			_strike = PI - 0.128 + float(s[1])
+	_gust_t += dt
+	_sky_t += dt
+	RenderingServer.global_shader_parameter_set("df_front", Vector4(lead, trail, power, gust))
+	RenderingServer.global_shader_parameter_set("df_front2", Vector4(FRONT_WIND.x, FRONT_WIND.y, _kc, _gust_t))
+	_apply_weather(fl)
+	if arena.ground_mat:
+		arena.ground_mat.set_shader_parameter("shade_k", 1.0 - _kc)
+	if arena.decor and arena.decor.mais:
+		arena.decor.mais.set_light(1.0 - _kc, gust)
+
+
 func _process(dt: float) -> void:
-	if dt <= 0.0 or not hq:
+	if dt <= 0.0:
+		return
+	if _front:
+		_front_step(dt)
+		return
+	if arena.kind == Arena.MAIS:
+		# Nuit ou temps choisi par le joueur : le vent souffle dans le maïs, plus fort sous la pluie.
+		_gust_t += dt
+		var gu := 0.3 + 0.2 * c + 0.5 * r
+		RenderingServer.global_shader_parameter_set("df_front", Vector4(-1000.0, -1000.0, 0.0, gu))
+		RenderingServer.global_shader_parameter_set("df_front2", Vector4(FRONT_WIND.x, FRONT_WIND.y, 0.0, _gust_t))
+		if arena.decor and arena.decor.mais:
+			arena.decor.mais.set_light((1.0 - c) if _fr else 0.0, gu)
+	if not hq:
 		return
 	if running and not _in_garage():
 		_next -= dt
@@ -613,7 +715,7 @@ func _process(dt: float) -> void:
 	_sky_t += dt
 	_apply_weather(fl)
 	if arena.ground_mat:
-		arena.ground_mat.set_shader_parameter("shade_k", (1.0 - c) if dawn() else 0.0)
+		arena.ground_mat.set_shader_parameter("shade_k", (1.0 - c) if dawn() or _fr else 0.0)
 		arena.ground_mat.set_shader_parameter("wet", wet)
 		arena.ground_mat.set_shader_parameter("rain", r if not _dome() else 0.0)
 		_rain_t = fmod(_rain_t + dt, 64.0)

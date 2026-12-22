@@ -113,7 +113,9 @@ vec3 dent_disp(vec3 p, inout float dm, inout float cr) {
 		// Même un petit creux écaille le vernis (rayures dès 2 cm) : sinon un choc léger ne se lit pas.
 		// Sur une grande cloche de côté, la peinture n'est abîmée qu'autour du point d'impact.
 		float sp = s * (1.0 + 0.5 * max(sw, sz) * smoothstep(0.45, 1.0, R));
-		dm += (a + 0.04 * (1.0 - exp(-a * 40.0))) * (1.0 - smoothstep(0.5, 1.25, sp)) * 3.2;
+		// Petite bosse de flanc (une ou deux sections, _flank_r) : peinture moins usée, sans rouille.
+		float kd = 3.2 * (1.0 - 0.35 * sw * (1.0 - smoothstep(0.5, 1.0, R)));
+		dm += (a + 0.04 * (1.0 - exp(-a * 40.0))) * (1.0 - smoothstep(0.5, 1.25, sp)) * kd;
 		cr += a * (ring * 5.0 + f * 2.5);
 	}
 	// Zones de déformation : la tôle se tasse vers le centre, le dessus se plie en toit.

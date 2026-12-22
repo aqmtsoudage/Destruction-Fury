@@ -30,6 +30,9 @@ extends Node
 const BODY_HIT_GAP := 0.18     # délai minimal entre deux chocs de carrosserie au sol (s)
 const MAX_DENTS := 24
 const MAX_PNL := 12
+## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
+## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
+const FLUSH := ["rd", "rv", "sp"]
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
 const L_LOOSE := 24.0
@@ -488,7 +491,8 @@ func _cut_panels(body: Dictionary, out: Array[Dictionary]) -> void:
 		var z0: float = float(hz[0]) + 0.08
 		var z1 := L * 0.5 - 0.16
 		var yb: float = float(belt[1]) - 0.12
-		_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.y > 0.45 and c.z > z0 and c.z < z1 and absf(c.x) < W * 0.39 and c.y > yb,
+		var hy: Array = _m.get("hy", [W * 0.39, W * 0.39])      # demi-largeurs du capot (pare-brise, nez) : données du modèle si son arête est en biais
+		_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.y > 0.45 and c.z > z0 and c.z < z1 and absf(c.x) < lerpf(float(hy[0]), float(hy[1]), (c.z - z0) / (z1 - z0)) and c.y > yb,
 			-1.0, 0.0, true,
 			{"z": 0, "th": 96.0, "r": 0.5, "cover": true, "lo": {"th": 30.0, "k": "hood", "b": 0.3, "a": 0.2, "f": 8.0}},
 			Vector3(0.0, -0.2, 0.0))
@@ -582,6 +586,7 @@ func _panel(body: Dictionary, out: Array[Dictionary], test: Callable, hf: float,
 	var I: PackedInt32Array = body["idx"]
 	var C: PackedColorArray = body["col"]
 	var tri_n: PackedInt32Array = body["tri_n"]
+	var gap := 0.0 if car.type_id in FLUSH else 0.012
 	var map := {}
 	var cnt := {}
 	var pos := PackedVector3Array()
@@ -602,7 +607,7 @@ func _panel(body: Dictionary, out: Array[Dictionary], test: Callable, hf: float,
 			if j < 0:
 				j = pos.size()
 				map[v] = j
-				pos.append(P[v] + N[v] * 0.012)
+				pos.append(P[v] + N[v] * gap)
 				nrm.append(N[v])
 				var cc := C[v]
 				col.append(Color(cc.r, cc.g, cc.b, 1.0))
@@ -811,6 +816,10 @@ func _add_panel(body_mi: MeshInstance3D, pd: Dictionary) -> void:
 	part["m"] = grp
 	part["pid"] = pd["id"]
 	part["push"] = pd["push"]
+	if car.type_id in FLUSH:
+		var back: Vector3 = (pd["push"] as Vector3).normalized() * 0.012
+		_pnl[int(pd["id"]) - 1] = Vector4(back.x, back.y, back.z, 1.0)
+		_dirty = true
 	part["done"] = false
 	part["key"] = "panel"
 	part["panel"] = true
@@ -850,28 +859,55 @@ func _setup_crush() -> void:
 
 # ================================================================ déformations
 
+## Flancs découpés en 4 sections (jeu web : fN, fR) : nombre de sections marquées par un choc d'ampleur
+## d'affichage dg. Petit choc : une seule ; très gros : tout le flanc.
+static func _flank_n(dg: float) -> int:
+	return 1 if dg <= 8.0 else (2 if dg < 16.0 else (3 if dg < 26.0 else 4))
+
+
+## Rayon de bosse (m) qui couvre n sections du flanc (sans limite pour le flanc entier).
+func _flank_r(n: int) -> float:
+	return 9.0 if n > 3 else 0.575 * pow(n * float(_t["L"]) / 8.0, 0.6)
+
+
+## Section du flanc (0 à 3, de l'arrière vers l'avant) du point z.
+func _flank_sec(z: float) -> int:
+	return clampi(floori((z / float(_t["L"]) + 0.5) * 4.0), 0, 3)
+
+
 ## Ajoute ou creuse une bosse en l (repère du véhicule) : poussée n × depth (m), rayon R (m).
 ## ding : petit creux autour d'un choc, jamais fusionné (abandonné s'il n'y a plus de place).
-func dent(l: Vector3, n: Vector3, depth: float, R: float, ding := false) -> void:
+## Flanc : une seule bosse par section, les chocs suivants la creusent (elle ne s'étend que si elle devient profonde).
+## Renvoie true si une nouvelle bosse a été ajoutée.
+func dent(l: Vector3, n: Vector3, depth: float, R: float, ding := false) -> bool:
 	Diag.car(car, "bosse")
 	if depth < 0.004 or n.length_squared() < 1e-6:
-		return
+		return false
 	var v := n.normalized() * depth
 	var cnt := 0
 	var best := -1
 	var bd := 1e9
+	var side := not ding and absf(v.x) > 0.7 * depth
+	var sb := -1
+	var sr := 0.2
 	for i in MAX_DENTS:
 		if _dc[i].w <= 0.0:
 			continue
 		cnt += 1
 		var c := Vector3(_dc[i].x, _dc[i].y, _dc[i].z)
+		if side and _dc[i].w > sr and _dv[i].x * v.x > 0.0 and _flank_sec(c.z) == _flank_sec(l.z) \
+				and absf(_dv[i].x) > 0.7 * Vector3(_dv[i].x, _dv[i].y, _dv[i].z).length():
+			sb = i
+			sr = _dc[i].w
 		var dd := c.distance_to(l)
 		if dd < bd:
 			bd = dd
 			best = i
 	if ding and cnt >= MAX_DENTS:
-		return
-	var merge := not ding and best >= 0 and (bd < R * 0.45 or cnt >= MAX_DENTS)
+		return false
+	if sb >= 0:
+		best = sb
+	var merge := not ding and best >= 0 and (sb >= 0 or bd < R * (0.2 if side else 0.45) or cnt >= MAX_DENTS)
 	if merge:
 		var c := Vector3(_dc[best].x, _dc[best].y, _dc[best].z)
 		var ov := Vector3(_dv[best].x, _dv[best].y, _dv[best].z)
@@ -881,8 +917,12 @@ func dent(l: Vector3, n: Vector3, depth: float, R: float, ding := false) -> void
 		if nv.length() > 0.6:
 			nv = nv.normalized() * 0.6
 		var nr := maxf(_dc[best].w, R) + minf(0.08, bd * 0.15)
+		if side:
+			nr = maxf(maxf(_dc[best].w, R), _flank_r(2) if nv.length() > 0.5 else 0.0)
 		_dc[best] = Vector4(nc.x, nc.y, nc.z, minf(nr, 2.2))
 		_dv[best] = Vector4(nv.x, nv.y, nv.z, _dv[best].w)
+		_dirty = true
+		return false
 	else:
 		for i in MAX_DENTS:
 			if _dc[i].w <= 0.0:
@@ -890,6 +930,7 @@ func dent(l: Vector3, n: Vector3, depth: float, R: float, ding := false) -> void
 				_dv[i] = Vector4(v.x, v.y, v.z, randf() * 50.0)
 				break
 	_dirty = true
+	return true
 
 
 ## Même calcul que dent_disp (car_dent.gdshaderinc), sans les plis ni les irrégularités du bout :
@@ -1153,6 +1194,7 @@ func _crush_step() -> void:
 	var cr := pow(clampf((maxf(float(car.zd[1]), _zv[1]) * 1.35 - 3.0) / 90.0, 0.0, 1.0), 0.75) * _crush_max.y
 	_crush.x = maxf(_crush.x, cf)
 	_crush.y = maxf(_crush.y, cr)
+	car.fit_crush(_crush.x, _crush.y)     # la zone de contact recule avec la tôle
 
 
 ## Bosse d'un choc d'ampleur d'affichage dg : à la hauteur du pare-chocs de l'adversaire, nette,
@@ -1183,7 +1225,7 @@ func _dent_hit(lp: Vector3, n: Vector3, o: Car, dg: float) -> void:
 		var k := 1.0 - exp(-dg / 18.0)
 		var sgx := signf(nn.x)
 		var sgz := signf(nn.z)
-		var rl := lerpf(0.3, 1.1, k)
+		var rl := minf(lerpf(0.3, 1.1, k), _flank_r(_flank_n(dg)))
 		var rf := lerpf(0.32, 1.4, k)
 		dent(cen - Vector3(0.0, 0.0, signf(lp.z) * 0.7 * k), Vector3(sgx, 0.0, 0.0), depth * clampf(absf(nn.x) * 1.25, 0.0, 1.0), rl)
 		dent(cen - Vector3(signf(lp.x) * 0.5 * k, 0.0, 0.0), Vector3(0.0, 0.0, sgz), depth * 1.2 * clampf(absf(nn.z) * 1.25, 0.0, 1.0), rf)
@@ -1196,14 +1238,15 @@ func _dent_hit(lp: Vector3, n: Vector3, o: Car, dg: float) -> void:
 	if absf(lp.x) > hw * 0.6 and absf(nn.x) > 0.25:
 		nn = Vector3(nn.x, 0.0, nn.z * 0.4).normalized()
 	var sx := smoothstep(0.2, 0.7, absf(nn.x))
-	R = lerpf(R, lerpf(0.32, 2.0, 1.0 - exp(-dg / 18.0)), sx)
+	# Un petit choc ne marque qu'une section du flanc sur quatre, un moyen deux, un gros trois (_flank_n).
+	R = lerpf(R, minf(lerpf(0.32, 2.0, 1.0 - exp(-dg / 18.0)), _flank_r(_flank_n(dg))), sx)
 	# Choc de face ou d'arrière : toute la face avant (ou arrière) s'enfonce, plus profond et sur toute la largeur
 	# (le shader étire la bosse en travers) ; le capot ou le coffre se plisse derrière.
 	var sz := smoothstep(0.5, 0.85, absf(nn.z))
 	depth *= lerpf(1.0, 1.3, sz)
 	R = lerpf(R, lerpf(0.3, 1.5, 1.0 - exp(-dg / 22.0)), sz)
-	dent(cen, nn, depth, R)
-	_dings(cen, nn, depth, minf(R, 1.2), dg)
+	if dent(cen, nn, depth, R) or sx < 1.0 or dg > 8.0:
+		_dings(cen, nn, depth, minf(R, 1.2), dg)
 
 
 ## Petits creux autour du choc (centre cen, poussée nn, profondeur et rayon de la bosse principale) :
