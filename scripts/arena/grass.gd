@@ -174,6 +174,9 @@ static func _tuft_mesh() -> ArrayMesh:
 # ---------------------------------------------------------------- cailloux
 
 func _build_pebbles(rng: RandomNumberGenerator) -> void:
+	# Dôme : pas de cailloux sur le sable ; le détail vient du grain et des rides du sol.
+	if arena.kind == Arena.DOME:
+		return
 	var d := arena.data
 	var dome := arena.is_dirt()
 	var np := 1400 if dome else 2600

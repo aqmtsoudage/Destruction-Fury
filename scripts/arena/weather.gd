@@ -249,8 +249,11 @@ func _apply_time_of_day() -> void:
 		_hemi_g = Color.hex(0x3a2e22ff)
 		_hemi_i = 0.28 if night else 0.5
 		sun.light_color = lin(0xe6edff if night else 0xfff2e2)
-		_sun_i = 1.6 if night else 2.1
-		sd = Vector3(-14.0, 95.0, -9.0)
+		# « Pleins feux » : la lumière principale est une rampe de projecteurs à 40° au-dessus du sable
+		# (Arena.DOME_KEY) au lieu d'un plafonnier vertical : les ornières et les rides portent une ombre.
+		# L'énergie compense l'incidence (cos 50° au lieu de cos 10°).
+		_sun_i = 2.0 if night else 2.6
+		sd = Arena.DOME_KEY
 		fill.light_color = lin(0xfff0dd)
 		fill.light_energy = 0.35
 		expo = 1.1
@@ -307,7 +310,7 @@ func _apply_time_of_day() -> void:
 	_exposure = expo / 1.08
 	env.tonemap_exposure = _exposure
 	if dome:
-		env_cube = Backdrop.env_cube(true, 256 if hq else 128)
+		env_cube = Backdrop.env_cube(true, 256 if hq else 128, true)
 	for l in _floods:
 		# Variante nocturne de la Casse auto : seuls les deux projecteurs ouest, à l'opposé du hangar.
 		l.visible = (night and not _cn) or dome or (_cn and l.position.x < 0.0)

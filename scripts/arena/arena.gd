@@ -19,6 +19,9 @@ const TITLES := ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse
 enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING, CITY, MAIS }
 ## Arènes proposées dans les menus. Le Stade XL (4) a été supprimé : son numéro reste réservé
 ## pour ne pas décaler les autres (sauvegardes, multijoueur).
+## Dôme : direction de la rampe de projecteurs (lumière principale, vers la source), assez basse (40°)
+## pour que les ornières portent une ombre lisible. Lue par Weather et par le sol (ground_dome.gdshader).
+const DOME_KEY := Vector3(-40.0, 55.0, -52.0)
 const KINDS := [STADE, CLAIRIERE, SKATEPARK, DOME, CASSE, PARKING, CITY, MAIS]
 
 ## Place du véhicule exposé au garage.
@@ -404,7 +407,17 @@ func _build_ground() -> void:
 	marks.setup(self)
 	add_child(marks)
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/ground.gdshader")
+	var dome := kind == DOME
+	mat.shader = preload("res://shaders/ground_dome.gdshader") if dome else preload("res://shaders/ground.gdshader")
+	if dome:
+		# Dôme : carte de profondeur des ornières (la même que la physique), parallaxe et ombre propre
+		# selon le niveau des matériaux (Low : normales renforcées et couleur seulement).
+		var lv := Quality.level()
+		mat.set_shader_parameter("rut_tex", marks.dep_tex)
+		mat.set_shader_parameter("rut_steps", [0, 8, 12, 20][lv])
+		mat.set_shader_parameter("sh_steps", [0, 4, 6, 8][lv])
+		mat.set_shader_parameter("rut_gain", 1.8 if lv == 0 else 1.4)
+		mat.set_shader_parameter("key_dir", DOME_KEY.normalized())
 	mat.set_shader_parameter("ground_col", marks.col_tex)
 	mat.set_shader_parameter("ground_bump", marks.bump_tex)
 	mat.set_shader_parameter("ground_rt", load("res://assets/arenas/ground/%s_rt.webp" % FILES[kind]))
@@ -421,9 +434,10 @@ func _build_ground() -> void:
 	mat.set_shader_parameter("pbr", tx >= 1)
 	if tx >= 1:
 		var tz: String = ["", "1k", "2k", "4k"][tx]
-		mat.set_shader_parameter("atlas_albedo", load("res://assets/textures/ground_a%s.jpg" % tz))
-		mat.set_shader_parameter("atlas_normal", load("res://assets/textures/ground_n%s.jpg" % tz))
-	else:
+		var at := "ground_dome_" if dome else "ground_"     # atlas du Dôme : seule la case sable diffère
+		mat.set_shader_parameter("atlas_albedo", load("res://assets/textures/%sa%s.jpg" % [at, tz]))
+		mat.set_shader_parameter("atlas_normal", load("res://assets/textures/%sn%s.jpg" % [at, tz]))
+	elif not dome:
 		mat.set_shader_parameter("det_tex", load("res://assets/arenas/ground/detail_g.webp"))
 		mat.set_shader_parameter("asp_tex", load("res://assets/arenas/ground/detail_a.webp"))
 	mat.set_shader_parameter("ripples", load("res://assets/textures/ripples.png"))
