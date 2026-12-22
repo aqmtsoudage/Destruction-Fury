@@ -14,7 +14,7 @@ Une consigne donnée dans la conversation par le propriétaire du projet l'empor
 ## 1. Le projet en bref
 
 « Destruction Fury ! » est un destruction derby 3D arcade : le dernier véhicule encore capable de rouler gagne. Modes Classique, Fury et Nawak ; IA ; multijoueur ; réglages graphiques Low, Standard, High, xHigh.
-39 véhicules répartis en 5 catégories (4x4, Voitures, SUV, Camions, Classics), 8 arènes : Stade, Clairière, Skatepark, Dôme, Casse auto, Parking, City, Champ de maïs.
+40 véhicules répartis en 6 catégories (4x4, Voitures, SUV, Camions, Classics, Utilitaires), 8 arènes : Stade, Clairière, Skatepark, Dôme, Casse auto, Parking, City, Champ de maïs.
 
 Le jeu existe en **deux versions à garder cohérentes** :
 
@@ -100,7 +100,8 @@ En plus du parcours obligatoire, lire les guides correspondant aux domaines touc
 
 - Structure du dépôt : [Architecture](guides/agents/architecture.md).
 - Menus, HUD, charte : [Interface](guides/agents/interface.md).
-- Véhicule 3D : [Véhicules](guides/agents/vehicules.md), [Commun Blender](tools/blender/prompts/commun.md), [Modélisation](tools/blender/prompts/modelisation-vehicule.md), [Références](tools/blender/prompts/references-vehicules.md) et [Recouvrement](tools/blender/prompts/recouvrement-plan.md) pour voitures, 4x4 et SUV.
+- Véhicule 3D : [Véhicules](guides/agents/vehicules.md), [Commun Blender](tools/blender/prompts/commun.md), [Modélisation](tools/blender/prompts/modelisation-vehicule.md), [Références](tools/blender/prompts/references-vehicules.md) et [Recouvrement](tools/blender/prompts/recouvrement-plan.md) pour voitures, 4x4, SUV et fourgons.
+- Utilitaire : en plus, [Utilitaires](guides/agents/utilitaires.md).
 - Matériaux véhicule : [Rendu véhicule](tools/blender/prompts/rendu-vehicule.md), [Commun Blender](tools/blender/prompts/commun.md) si Blender, [Véhicules](guides/agents/vehicules.md) si intégration/export.
 - Dégâts : [Dégâts](guides/agents/degats.md) + [Performances](guides/agents/performances.md), guides de modélisation/export si géométrie ou pivots modifiés.
 - Décors, arènes, textures, sons, ciels, animations : [Arènes](guides/agents/arenes.md) et modules de [PROMPTS.md](tools/blender/PROMPTS.md), dont [Nouvelle arène](tools/blender/prompts/nouvelle-arene.md) pour les créations.

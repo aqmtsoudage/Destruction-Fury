@@ -16,7 +16,7 @@ VUES={'av':(0,5,85,640,480,0,(0,0)),'ar':(180,5,85,640,480,0,(640,0)),
       'gav':(38,14,70,640,400,1,(0,480)),'pav':(38,14,70,640,400,0,(640,480)),
       'gar':(142,14,70,640,400,1,(0,880)),'par':(142,14,70,640,400,0,(640,880))}
 ORANGE=(1.,.1441,.0065)   # #ff6a13, orange de la charte et peinture de départ du jeu
-PROPRE={'d1':(.815,.838,.863)}   # couleur d'origine propre au véhicule (clé « col » de TYPES)
+PROPRE={'d1':(.815,.838,.863),'u1':(.93,.56,.008)}   # couleur d'origine propre au véhicule (clé « col » de TYPES)
 GRIS=(.17,.175,.18)
 
 def fondu(im,n=60):

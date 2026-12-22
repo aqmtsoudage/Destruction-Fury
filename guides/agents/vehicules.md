@@ -48,6 +48,8 @@ for p in sys.argv[1:]:
 
 **Travail en parallèle** : plusieurs agents retouchent souvent des véhicules différents en même temps. À la fusion de `main`, conserve les paquets des autres véhicules, réexporte uniquement ton identifiant dans les deux qualités et régénère uniquement ses .glb. Vérifie qu'aucun autre véhicule n'a changé.
 
+**Utilitaires** : liste de travail `u1` à `u8`, profils de conduite, banc et checklist dans [Utilitaires](utilitaires.md).
+
 ### Checklist Classics après le pilote g1
 
 1. Dans `tools/blender/blend_cars.py`, contrôler `SPEC0`, `GAME`, `RK`, `EXH` et les groupes. Vérifier les vitrages rapportés (`glassx`), optiques (`lampx`) et supports (`partmap`). Un objet parenté dans Blender ne suit pas forcément son support dans le jeu.

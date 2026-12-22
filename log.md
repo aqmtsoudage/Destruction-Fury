@@ -3263,3 +3263,30 @@ Claude Code · `claude/determined-hopper-6macy4` · base [4b31d8c](https://githu
   - `EvSkin`, dont dérive `CpSkin`, change dans cette révision : `cp` régénéré, seules des facettes noires cachées diffèrent, `WHEELCLASH` 0.
   - Paquets 39 + 39 validés, chargement web 4 cas OK, syntaxe de la page OK. Avant, arrière et vitres regardés en Standard : `cp` sur le web, `cp` et `dt` dans Godot, 0 `SCRIPT ERROR`.
 - **Prochaine action.** Fusion dans `main` demandée par le propriétaire. Ensuite, contrôle sur appareil réel.
+
+## 22 décembre 2026 — Le Facteur (u1) · Première fourgonnette et catégorie « Utilitaires »
+
+Claude Code · `feat/utilitaires-kangoo-i` · base [99e8d3f](https://github.com/aqmtsoudage/Destruction-Fury/commit/99e8d3f) · Web et Godot
+
+- **Demande du propriétaire.** Nouvelle catégorie Utilitaires, liste de travail `u1` à `u8` dans un guide, et premier véhicule : Renault Kangoo I phase 1, fourgonnette tôlée courte, France 2000, portes arrière battantes, 1.9 D. Jaune uni, sans marquage.
+- **Avant.** Cinq catégories, aucun utilitaire. ID `u1` libre dans `main` et sur les branches distantes.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `U1-BLOCK` : `U1Skin` (caisse), `U1Clad` (habillage bas), `U1Bump` (boucliers), `U1Ray` (rayons lancés depuis la boîte de la caisse, sans dépassement), `U1_C` (contours relevés sur plan et photos), `hullfix_u1`, `u1_x` (pièces), `rim_u1` (jante tôle). Entrées `SPEC0`, `GAME`, `RK`, `EXH`. Une ligne commune : `wheel` reconnaît le style `u1`.
+- **[tools/blender/fiches.py](tools/blender/fiches.py)** : couleur d'origine de `u1` dans `PROPRE`. **[tools/dfv_package.py](tools/dfv_package.py)** : `u1` dans la liste.
+- **[docs/index.html](docs/index.html)** : `TYPES`, `VNAME`, `CATS` (groupe `util`), `SIL`, `ENGP`, `FLUSH` ; onglets de l'écran Véhicule resserrés sous 410 et 320 px, le sixième débordait de quelques pixels en portrait.
+- **Godot** : `vehicle_types.gd` (`REAL`, `NAMES`), `shop.gd` (`STATS`, `CATS`), `sound.gd` (`ENGP`), `silhouettes.gd`, `car_damage.gd` (`FLUSH`).
+- **Faux logos (demande du propriétaire, « comme pour la Renault 5 »).** `u1_logos` : emblème au lance-pierre de la Frondeuse au bord du capot, « FACTEUR » en relief à liseré noir en bas du vantail droit. Aucune marque réelle, `t2_logos` (`s5`) inchangé.
+- **Famille physique.** `cat` reste `car` et `shape` `wagon` : `util` n'existe que dans le catalogue. Les branches `truck` (châssis, roues jumelées, kits larges) et `car`/`suv` relues dans les deux jeux n'ont demandé aucun changement.
+- **Fusions de `main`** (4b31d8c, La Tornade et voitures en lots ; 5f80591, La Baronne ; b1a6d4a, Pionnier et Galet) : les deux côtés gardés, 40 véhicules et 6 catégories. Poids ramené sous la limite commune : 50 841 triangles à 49 755 en Standard (144 983 en xHigh), 53 objets, 20 matières. `checkw_extra` ajouté à la fiche de `u1` : `WHEELCLASH` teste 82 objets au lieu de 5, 0 intersection dans les deux qualités.
+- **Mesures du modèle.** IoU au-dessus de 0,36 m : profil 0,9947, face 0,9766 (0,9849 à la largeur officielle), dos 0,9843. Contours : 10 pièces sur 24 à 3 mm de moyenne ou moins, 94 % des points sous 10 mm. Cible par pièce non atteinte sur 14 pièces, détail dans [guides/u1.md](guides/u1.md).
+- **Banc de conduite**, Web et Godot, même scénario que `g1`, `p9`, `pk`, `dt` et `ct` : tableau dans [guides/agents/utilitaires.md](guides/agents/utilitaires.md). `u1` tourne le plus court (2,19 m à 15 km/h contre 2,32 pour `g1`), accélère le moins (0-60 en 3,07 s contre 2,59) et perd plus de vie qu'une `g1` face au Hilouxe et au camion-citerne.
+- **Pneus**, cylindre contre les pièces du .glb Standard, volant et débattement : rien au repos ; à fond de course, contacts cachés dans l'arche du même ordre que `g1`, moins que `p9`.
+- **Essais sur les paquets définitifs.**
+  - Paquets : 40 + 40 validés, quatre cas de chargement web. `lots_web ids=u1` : neuf états, 0 écart.
+  - Godot sans affichage : import propre, `cockpit_fit`, `cockpit_match` (Standard Nawak, xHigh Fury), `fury_kits` 2 et 3, `crush_box` 0. Parties à huit voitures avec `u1` : Fury et Nawak au Parking (Standard) et au Skatepark (xHigh), modèle attendu à chaque fois ; `g1` en témoin léger sur les deux arènes.
+  - Godot avec affichage logiciel : onglet Utilitaires, vitrine et garage Classique, Fury et Nawak montrent bien `u1`.
+  - Web, chocs avant et arrière en Low avec les faux logos : aucun morceau d'emblème ni de lettrage ne reste en l'air (emblème non visible sur la tôle tombée).
+  - Web, onglets de l'écran Véhicule entiers à 390 × 844 et 320 × 568.
+  - Troisième fusion de `main` (b1a6d4a, Pionnier et Galet, `ht_body` modifié) : export de `u1` refait hors dépôt, mêmes groupes et mêmes comptes ; paquets, chargement web, import Godot et parties Nawak Parking / Fury xHigh Skatepark rejoués. Sens des faces du .glb : aire retournée inférieure à 0,001 m² sur 101.
+- **Essais faits avant la pose des logos, non rejoués** : six chocs web Low et xHigh, six chocs Godot Low et xHigh, écrans web en quatre tailles, parties web Fury (Parking, Stade) et Nawak (Skatepark), vues poursuite et cockpit. 0 erreur.
+- **Limites.** Rendu logiciel seulement : aucun FPS, aucune mémoire, aucun iPhone ni Mac Intel mesuré. Vue de dessus non mesurée. Portes arrière et porte coulissante solidaires de la caisse. Rapports de boîte, garde au sol et voies du fourgon non sourcés.
+- **Prochaine action.** Relecture du propriétaire sur la PR brouillon, puis `u2`.

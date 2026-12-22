@@ -1,0 +1,57 @@
+# Utilitaires
+
+Compléments à [Véhicules](vehicules.md) pour la catégorie Utilitaires. Pilote : [Le Facteur (`u1`)](../u1.md).
+
+## Catalogue et famille physique
+
+- `util` n'est qu'un groupe du catalogue : `CATS` (web) et `Shop.CATS` (Godot). Ne jamais l'écrire dans `cat`.
+- `cat` choisit la physique et l'habillage. `truck` donne un châssis de poids lourd, des kits larges et des effets de camion ; `x4` et `suv` ont leurs livrées et leur mécanique visible. Un fourgon à quatre roues simples prend `cat:'car'`, `shape:'wagon'` et aucun `dual`. Une famille différente demande de relire les branches `cat` et `shape` des deux jeux.
+- Ordre affiché : masse à vide réelle, du plus léger au plus lourd, jamais la puissance.
+- Aucun bonus de catégorie : l'avantage d'un véhicule vient de sa masse, de sa transmission et de ses réglages propres.
+
+## Liste de travail
+
+Rien n'entre dans `CATS`, `TYPES`, `REAL` ou les index avant l'intégration complète du véhicule. Vérifier l'ID libre dans `main` et sur les branches ouvertes au moment de commencer.
+
+| ID | Modèle | Surnom | Profil | État |
+|---|---|---|---|---|
+| `u1` | Kangoo | Le Facteur | agilité | intégré |
+| `u2` | Berlingo | Le Bricoleur | polyvalence | à faire |
+| `u3` | Transporter T3 | Le Combi | propulsion arrière | à faire |
+| `u4` | Trafic | Le Chantier | couple et équilibre | à faire |
+| `u5` | Sprinter | Le Colosse | poussée et inertie | à faire |
+| `u6` | Ducato | Le Déménageur | stabilité et volume | à faire |
+| `u7` | Vandura | L'Américain | couple V8 | à faire |
+| `u8` | SuperVan 3 | Le Furieux | vitesse, faible protection | à faire |
+
+## Calibrage
+
+Quatre critères, mesurés avec le même scénario pour toute la famille. Chaque véhicule a au moins un avantage et un désavantage mesurables ; masse, vitesse et blindage ne se cumulent pas.
+
+| Critère | Mesure | `u1` | `g1` | `p9` | `pk` | `ct` |
+|---|---|---:|---:|---:|---:|---:|
+| Accélération | 0-30 km/h (s) | 1,26 | 1,15 | 1,27 | 0,77 | 1,05 |
+| | 20-50 km/h (s) | 1,57 | 1,22 | 1,35 | 0,96 | 1,61 |
+| | 0-60 km/h (s) | 3,07 | 2,59 | 2,78 | 1,90 | 2,87 |
+| Maniabilité | rayon à 15 km/h, volant à fond (m) | 2,19 | 2,32 | 2,29 | 4,31 | 8,01 |
+| | rayon à 45 km/h (m) | 6,98 | 7,49 | 7,42 | 7,27 | 8,03 |
+| Freinage | 50-0 km/h (m) | 5,2 | 5,2 | 5,2 | 5,4 | 5,4 |
+| Résistance | vie perdue, face contre `g1` (%) | 20,9 | 21,0 | 21,0 | 11,0 | 11,3 |
+| | vie perdue, face contre `pk` (%) | 43,1 | 40,0 | 41,0 | 31,9 | 37,3 |
+| | vie perdue, face contre `ct` (%) | 51,3 | 46,0 | 47,6 | 41,8 | 53,8 |
+| Motricité | 0-60 au Stade / Parking (s) | 3,35 / 3,07 | 2,73 / 2,59 | 2,94 / 2,78 | | |
+
+Web, physique appelée sans rendu à 120 pas par seconde, Parking (sec). Chocs de face à 40 km/h chacun. Distances à l'échelle du jeu. `pk` : Hilouxe, 2 350 kg ; `ct` : camion-citerne, 4 200 kg.
+
+Contrôle prévu une fois les huit intégrés : rejouer ce tableau sur toute la famille et vérifier le classement des quatre critères, sans retoucher les huit géométries.
+
+## Checklist d'un utilitaire
+
+1. Verrouiller la version : longueur, hauteur, portes, vitrage, moteur, année. Masse **à vide**, pas le PTAC ; un tableau constructeur donne souvent PTAC et charge utile, la différence suffit.
+2. Plan coté : comparer son empattement et sa largeur vue par vue aux cotes officielles avant tout recouvrement. Une vue peut être dessinée plus étroite que les autres.
+3. Tôle : `hit` part de loin et dépasse la surface sur un champ raide ; lancer les rayons depuis la boîte de la caisse (`U1Ray`). Panneaux emboutis, rail et baguettes suivent la tôle.
+4. Fiche `SPEC0` : `glassx` pour toutes les vitres, sinon elles ne se brisent pas ; `lampx`, `partmap` ; `checkw_extra` avec boucliers, bas de caisse et garnitures, sinon `WHEELCLASH` ne teste que la caisse.
+5. Portes arrière et hayon font partie de la caisse, comme sur les autres véhicules à hayon : ils se déforment, ils ne s'arrachent pas. Portes avant, capot, boucliers, optiques et rétroviseurs s'arrachent.
+6. Centre de gravité : garder le rapport hauteur du centre / hauteur totale des voitures du catalogue (0,45 environ), un fourgon vide un peu moins (0,40).
+7. Traction : à vide, l'essieu avant patine dès le premier rapport. Le couple joue peu ; mesurer 0-30 et 20-50 avant de le monter. `cgF` suit la position des roues dans le modèle, ne pas s'en servir pour charger l'avant.
+8. Suite commune : [Véhicules](vehicules.md) (export, paquets, fiches, poids), puis essais Standard et xHigh sur les deux jeux, Fury, Nawak, cockpit, six chocs, Parking, Skatepark, témoin léger.
