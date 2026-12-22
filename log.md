@@ -1123,3 +1123,51 @@ Claude Code · `claude/nice-goldberg-55kdao` · base `e5d7570` · web et Godot, 
 - **Correction de l'entrée précédente.** La jante 23 pouces de `rim_rr` ne sert qu'aux rendus Blender ; le jeu affiche ses propres jantes.
 - **Limites.** Aucune partie jouée, aucun appareil réel, FPS non mesurés. IoU des silhouettes non remesuré (silhouette non modifiée). `cy` non corrigé, hors demande.
 - **Fusion.** `main` (`fb97ccb`, Puce et Baroudeur) intégrée. Conflits résolus en gardant les deux côtés : `underbody` (`pot` pour `rr`, `OWNTAIL` pour `rd`), `build` (`nosubdiv` pour `rr`, `skinned` pour `ht`), journal.
+
+## 21 décembre 2026 — Brute (x4) · Avant, arrière et pavillon refaits d'après six photos
+
+Claude Code · `claude/focused-ramanujan-0gaug6` · base `0a13b35` (suite de `00c6ac4`, première version du Land Cruiser 76) · web et Godot (données du véhicule), générateur Blender
+
+- **Avant.** Signalé par le propriétaire : échappement et feux arrière difformes, bosses sur la face avant, profils à contrôler. Caisse trop large aux portes (1,79 m), optiques à 11 cm de leur place, snorkel et prise d'air de capot inventés.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `x4_x` réécrite : panneau avant, optiques à feux de jour, calandre en losanges, clignotants d'angle, pare-chocs à marche ; élargisseurs, vitrages au contour, pare-brise tendu sur son plan, gouttière, rétroviseurs, marchepieds ; portes arrière asymétriques, feux encastrés, roue de secours, échappement unique mat à gauche. Badges « BRUTE » et emblème inventés.
+  - Outils ajoutés avant `x4_x` : `crisp`, `bevd`, `prism`, `band`, `skin`, `lettering`, `cut_body`. `rim_ax` : six fourches en U à face usinée. `hood_x4`, `_x4e`, `hoodu_x4` : creux central entre deux plateaux.
+  - `Hull` : clés facultatives `crownp` (galbe du pavillon, 2 par défaut) et `rearpane` (hayon incliné) ; `hoodu` accepte une fonction. `finish` : clé `exown` (échappement modélisé dans les équipements). `SPEC('x4')` et `EXH['x4']` relus.
+- **Données.** `docs/veh/{std,xq}/x4.dfv.gz`, `assets/vehicles/x4.glb`, `assets/vehicles/xq/x4.glb`, entrée `x4` de `vehicles_meta.gd`, `docs/tex/rim_ax.jpg`, silhouette de carte ([docs/index.html](docs/index.html) `SIL.x4`, [scripts/ui/silhouettes.gd](scripts/ui/silhouettes.gd)). Masse, moteur, transmission, points de vie et cotes de jeu inchangés.
+- **Méthode.** Caméras de six photos ajustées ensemble (points communs, symétrie, empattement 2,73 m) : erreur moyenne de 1,4 à 6,5 pixels selon la photo. Gouttière triangulée sur cinq photos : ±0,65 m, de 1,76 m à 1,85 m de haut.
+- **Cotes du modèle.** L 4,89 m hors plaque, l 1,870 m, H 1,920 m, empattement 2,73 m : égales aux cotes Toyota.
+- **Triangles.** Standard 29 188 → 33 378 (+14 %), xHigh 208 008 → 219 522 (+6 %). Groupes 55 → 68 : l'ancien paquet datait d'avant les intérieurs de portes et passages de roue ; `snorkR` et `scoop` disparaissent.
+- **Tests.** `WHEELCLASH x4 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` OK. Chromium headless : 33 modèles chargés, `new Car('x4')` construit (93 maillages), aucune erreur de page. Export Standard des 32 autres véhicules avant et après : métadonnées et tailles identiques ; seuls quelques octets varient (casque du pilote, et quelques pièces de `tw`, `mx`, `pk`, `tr`), aux mêmes endroits que `main` exporté deux fois. Aucune capture en jeu, à la demande du propriétaire.
+- **Écarts restants.** Pavillon 1 à 2 cm trop bas vu de profil, juste sur les autres photos. Coins du pare-chocs avant plus vifs que sur la voiture. Rétroviseur sur tige de l'aile gauche non modélisé. Jonc de porte peu marqué.
+- **Limites.** Pas de recouvrement sur plan coté : relevé fait sur photos. Godot non lancé : `.glb` et `vehicles_meta.gd` contrôlés en structure seulement. Chocs et FPS non testés.
+- **État Git.** Poussé sur la branche, pas de PR.
+
+## 22 décembre 2026 — Brute (x4) · Défauts de carrosserie et de vitre dans le moteur du jeu
+
+Claude Code · `claude/focused-ramanujan-0gaug6` · base `6da26f2` (suite de « Brute (x4) · Avant, arrière et pavillon refaits d'après six photos ») · web, Godot et générateur Blender
+
+- **Avant.** Le propriétaire a signalé sur le Cayenne des dents de scie de tôle, des phares rognés et un échappement en trop, et demandé de vérifier le Brute. Mêmes causes trouvées sur `x4` : le jeu découpe capot, portes et ailes dans la caisse, triangle par triangle, et les avance de 12 mm. Une limite de découpe qui traverse les facettes fait des dents ; un détail en relief plus faible que ces 12 mm disparaît.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `SPEC('x4')` : `hoodhw` (demi-largeur du capot découpé, suivant son arête), `z5x` (rangée de facettes à hauteur fixe : bas de porte net une fois ouverte), `benchk` (banquette plus étroite, visible dans le passage de roue en xHigh), fin de `topx` corrigée (toit sous le plancher : tôle repliée aux coins arrière en xHigh).
+  - `x4_x` : vitre de custode reculée de 2,7 cm (la tôle du montant la perçait) ; joint de capot, poignées et badges d'aile au-dessus des 12 mm ; roue de secours et cerclages de réflecteurs refermés (faces à l'envers, invisibles en jeu) ; retour de pare-chocs arrière et gouttière lissés.
+  - `lettering` : quadrilatères à l'envers retournés (jambe du « R » absente en jeu).
+  - `Hull` (`z5x`), `interior` (`benchk`), export (`hy`) : clés facultatives, sans effet sur les autres véhicules.
+- **Jeu.** Demi-largeur de capot `hy` lue dans les données du modèle, `W × 0,39` par défaut comme avant : `vScale` et découpe du capot dans [docs/index.html](docs/index.html), `_cut_panels` dans [car_damage.gd](scripts/vehicle/car_damage.gd), `METRIC` de [dfv_to_glb.py](tools/dfv_to_glb.py). Clé `xo` de `x4` (`TYPES`, [vehicle_types.gd](scripts/data/vehicle_types.gd)) : le tube d'échappement générique n'est plus ajouté à celui du modèle (`underbody`, [car_extras.gd](scripts/vehicle/car_extras.gd)).
+- **Données.** `docs/veh/{std,xq}/x4.dfv.gz`, `assets/vehicles/x4.glb`, `assets/vehicles/xq/x4.glb`, entrée `x4` de `vehicles_meta.gd`. Masse, moteur, transmission et points de vie inchangés.
+- **Triangles.** Standard 33 378 → 34 114, xHigh 219 522 → 216 940. 68 groupes.
+- **Essai annulé.** Chanfrein d'arche `ch` porté à 20 mm : sans effet sur l'arche, dents en bas de porte en xHigh.
+- **Tests.** Rendus sur fond neutre avec le code de rendu du jeu web, en Standard et xHigh : véhicule intact, capot et portes ouverts, capot et ailes retirés. `WHEELCLASH x4 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` OK. `node --check` OK. Chromium headless : 33 modèles chargés, `new Car('x4')` construit, aucune erreur de page. Export Standard de `jp`, `cy` et `bs` avant et après : métadonnées et tailles identiques, environ 1 000 octets variables, du même ordre que d'un export à l'autre.
+- **Écarts restants.** Porte arrière ouverte : petits éclats d'élargisseur au-dessus de l'arche (règle commune de `supCalc`, qui rattache les garnitures à l'ouvrant) et, en xHigh, bord haut finement dentelé. xHigh : points noirs en vue rasante, présents aussi sur `jp`.
+- **Limites.** Godot non lancé. Chocs et FPS non testés. Le Cayenne n'est pas corrigé.
+- **État Git.** Poussé sur la branche, pas de PR.
+
+## 22 décembre 2026 — Brute (x4) · Fusion de main avant PR
+
+Claude Code · `claude/focused-ramanujan-0gaug6` · base `be2d184` + `main` `fb97ccb` · web, Godot et générateur Blender
+
+- **Conflits.** `Hull` et `EXH` de [blend_cars.py](tools/blender/blend_cars.py) : clés de `x4` (`hoodu` appelable, `crownp`) et de `ht` (`ugr`) gardées ensemble. `underbody` de [docs/index.html](docs/index.html) et de [car_extras.gd](scripts/vehicle/car_extras.gd) : `OWNTAIL` / `OWN_TAIL` (rd) et `xo` (x4) cumulés ; `xo` retire seulement le tube, pas le silencieux. Journal : entrées des deux branches gardées.
+- **Tests sur la version fusionnée.** Export de `x4` : Standard identique à l'octet au paquet livré, xHigh identique hors variation habituelle. Export Standard de `rd`, `ht`, `jp`, `cy`, `tw`, `rv` comparé à `main` : métadonnées et tailles identiques ; `ht` varie de 65 000 octets, autant qu'entre deux exports de `main`. `WHEELCLASH 0` partout. `test_dfv_packages.py` : 33 + 33 validés. `test_web_vehicle_packages.js` : 4 cas OK. `node --check` OK. Chromium headless : 33 modèles chargés, `new Car('x4')` construit, aucune erreur ; rendus de contrôle de `x4` (Standard, xHigh), `rd` et `ht` (Standard).
+- **Limites.** Godot non lancé. Chocs et FPS non testés.
+- **État Git.** Demande du propriétaire : PR vers `main` et fusion.
+
+Deuxième fusion avant PR : `main` `ff26f8e` (Duchesse, Champ de maïs). Conflits : `underbody` web (`pot` de `rr` et `xo` de `x4` cumulés) et journal. Mêmes contrôles refaits : paquets, page web, export de `x4`, `rr`, `ht`, `rd`.

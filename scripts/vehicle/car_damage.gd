@@ -491,7 +491,8 @@ func _cut_panels(body: Dictionary, out: Array[Dictionary]) -> void:
 		var z0: float = float(hz[0]) + 0.08
 		var z1 := L * 0.5 - 0.16
 		var yb: float = float(belt[1]) - 0.12
-		_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.y > 0.45 and c.z > z0 and c.z < z1 and absf(c.x) < W * 0.39 and c.y > yb,
+		var hy: Array = _m.get("hy", [W * 0.39, W * 0.39])      # demi-largeurs du capot (pare-brise, nez) : données du modèle si son arête est en biais
+		_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.y > 0.45 and c.z > z0 and c.z < z1 and absf(c.x) < lerpf(float(hy[0]), float(hy[1]), (c.z - z0) / (z1 - z0)) and c.y > yb,
 			-1.0, 0.0, true,
 			{"z": 0, "th": 96.0, "r": 0.5, "cover": true, "lo": {"th": 30.0, "k": "hood", "b": 0.3, "a": 0.2, "f": 8.0}},
 			Vector3(0.0, -0.2, 0.0))
