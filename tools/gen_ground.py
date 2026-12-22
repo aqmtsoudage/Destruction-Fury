@@ -6,12 +6,14 @@ ainsi que les petites textures procédurales du sol (GDET, ADET) et la texture d
 Usage :
     python3 tools/gen_ground.py          (depuis la racine du projet)
     python3 tools/gen_ground.py 0 3      (seulement certaines arènes)
+    python3 tools/gen_ground.py 8 essai  (compression rapide, pour régler la peinture ; ne pas versionner)
 
 Sorties dans assets/arenas/ground/ :
     <arène>_c.webp   couleur du sol (sRGB), GS pixels par mètre (12, ou 9 dans le Stade XL)
     <arène>_b.webp   relief (carte de bosses, gris), même taille
     <arène>_rt.webp  4 pixels par mètre : R = rugosité (canvas rTex), G = goudron (tarFn),
-                     B = ombre de la forêt sous le soleil de l'aube (Clairière, sinon 0)
+                     B = ombre portée sous le soleil rasant : forêt de la Clairière, rangs du Champ
+                     de maïs (sinon 0)
     detail_g.webp    détail procédural du sol (GDET : R brins, G herbe sèche, B cailloux), 1024²
     detail_a.webp    détail procédural du goudron (ADET), 512²
     tuft.webp        brins d'herbe des touffes (256 x 128, avec transparence)
@@ -30,8 +32,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gen_arenas import ArenaDef, smooth, lerp, vnoise, fbm, HR, _hash, corn_edge, corn_row, forest_layout, ruts, DAWN_SUN  # noqa: E402
+from gen_arenas import ArenaDef, dome_lines, DOME_DQ, smooth, lerp, vnoise, fbm, HR, _hash, forest_layout, ruts, DAWN_SUN  # noqa: E402
 import city_plan  # noqa: E402
+import mais_plan  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "arenas" / "ground"
@@ -542,6 +545,10 @@ class Ground:
         rng = self.rng
         if A.A7:
             return self.paint_city()
+        if A.A4:
+            return self.paint_dome()
+        if A.A8:
+            return self.paint_mais()
         s1, s2, s3 = self.base()
         gx = upscale(s1, GW, GH)
         bx = upscale(s2, GW, GH)
@@ -731,34 +738,227 @@ class Ground:
                     bars.append(([P(s * (hx + 1.5), o), P(s * (A.AX - 1.5), o)], False))
             stroke(gx, bars, .5 * GS, (236, 230, 214), .85)
 
-        # -- Champ de maïs : sillons (un rang tous les 0,75 m, le long de x, qui serpentent) dans les
-        #    zones plantées, coupés au bord ondulé de la zone
-        if A.A8:
-            for i, zone in enumerate(A.CORN):
-                cx, cz, hx, hz = zone
-                rows = []
-                xs = np.arange(cx - hx * 1.25, cx + hx * 1.25, .5)
-                dz = corn_row(i, xs)
-                z = cz - hz * 1.25 + .375
-                while z < cz + hz * 1.25:
-                    inside = corn_edge(i, zone, xs, z + dz) < 0
-                    run = []
-                    for k in range(len(xs) + 1):
-                        if k < len(xs) and inside[k]:
-                            run.append(((xs[k] + OX) * GS, (z + dz[k] + OZ) * GS))
-                        else:
-                            if len(run) > 1:
-                                rows.append((run, False))
-                            run = []
-                    z += .75
-                stroke(gx, rows, .28 * GS, (52, 38, 24), .55)
-                stroke(bx, rows, .28 * GS, 40, .6)
-
         # -- goudron (tarFn) à 4 px/m, aux centres des pixels
         sh, sw = rough.shape
         y, x = np.mgrid[0:sh, 0:sw].astype(np.float64)
         tar = A.tar_fn((x + .5) / 4 - OX, (y + .5) / 4 - OZ)
         return gx, bx, rough, tar
+
+    # -- Dôme, « Pleins feux » : sable blond sous les projecteurs. Sable meuble (clair, poudreux) là où la
+    #    carte de boue est haute, sable tassé (plus sombre, lisse) là où elle est basse ; aucune tache
+    #    marron. Le grain vient de l'atlas du Dôme, les rides et les ornières du shader ; ici : la teinte,
+    #    les grandes ondulations (relief), la rugosité et le meuble (canal B de dome_rt, 0 à 255).
+    #    Le jeu web charge cette même image (docs/maps/dome_sol_*.webp).
+    def paint_dome(self):
+        A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
+
+        def field(sc):
+            w, h = self.CW * sc, self.CH * sc
+            y, x = np.mgrid[0:h, 0:w].astype(np.float64)
+            return (x + .5) / sc - OX, (y + .5) / sc - OZ
+
+        def layers(wx, wz):
+            m = A.mud_base(wx, wz)
+            n1 = vnoise(wx * .9, wz * .9)
+            n3 = fbm(wx * .05 + 11.0, wz * .05 + 4.0)
+            loose = smooth(.2, .62, m + (n1 - .5) * .08)
+            return m, n1, n3, loose
+
+        wx, wz = field(GS)
+        m, n1, n3, loose = layers(wx, wz)
+        sd = A.sdf(wx, wz)
+        r = lerp(150.0, 186.0, loose)
+        g = lerp(131.0, 166.0, loose)
+        b = lerp(103.0, 132.0, loose)
+        # Variation lente de teinte (plus chaud, plus gris) et pied du virage relevé, tassé par les passages.
+        t = (n3 - .5) * 2
+        r, g, b = r + t * 7, g + t * 5, b + t * 1
+        bank = smooth(-8.5, -5.5, sd) * .5
+        r, g, b = lerp(r, 144, bank), lerp(g, 128, bank), lerp(b, 106, bank)
+        # Vieilles traces : sable tassé un peu plus sombre le long des lignes de course (couleur seulement).
+        dep = np.zeros((self.CH * DOME_DQ, self.CW * DOME_DQ), np.uint8)
+        dome_lines(dep, OX, OZ)
+        self.dome_dep = dep
+        old = np.asarray(Image.fromarray(dep).resize((GW, GH), Image.BILINEAR).filter(ImageFilter.GaussianBlur(GS * .45)), np.float64) / 60.0
+        old = np.clip(old, 0, 1) * .22
+        r, g, b = lerp(r, 132, old), lerp(g, 114, old), lerp(b, 90, old)
+        ao = 1 - .32 * smooth(-3.5, 0, sd)
+        col = np.minimum(np.stack([r * ao, g * ao, b * ao], -1), 204.0)      # albédo au plus 0,8
+        # Relief : grandes ondulations douces (±1,4 cm sur 4 à 8 m), petites bosses du sable meuble.
+        bump = 128 + (fbm(wx * .22 + 3.0, wz * .22 + 9.0) - .5) * 142 + (n1 - .5) * 34 * loose
+        wx4, wz4 = field(4)
+        l4 = layers(wx4, wz4)[3]
+        rough = lerp(214.0, 236.0, l4)
+        self.dome_loose = l4 * 255.0
+        return u8(col).astype(np.float32), u8(bump).astype(np.float32), rough, np.zeros_like(rough)
+
+    # -- Champ de maïs, « L'œil du champ » : trois sols qu'on distingue en roulant (terre rouge tassée, pente
+    #    poudreuse, feuilles sèches), les rangs, les ornières et le chaume. Tout vient de tools/mais_plan.py ;
+    #    le jeu web charge cette même image (docs/maps/mais_sol_*).
+    def paint_mais(self):
+        A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
+        rng, M = self.rng, mais_plan
+        y, x = np.mgrid[0:GH, 0:GW].astype(np.float64)
+        wx, wz = (x + .5) / GS - OX, (y + .5) / GS - OZ
+        n1, n2 = vnoise(wx * .9, wz * .9), vnoise(wx * 3.1 + 5, wz * 3.1 + 2)
+        n3, n4 = vnoise(wx * .12 + 40, wz * .12), vnoise(wx * 9.0, wz * 9.0 + 7)
+        n5 = vnoise(wx * .34 + 11, wz * .34 + 23)
+        k, s, cd, pe = M.bowl_k(wx, wz), A.sdf(wx, wz), M.corn_d(wx, wz), M.pond_edge(wx, wz)
+        q = np.hypot((wx - M.STUBBLE[0]) / M.STUBBLE[2], (wz - M.STUBBLE[1]) / M.STUBBLE[3])
+        stub = (1 - smooth(.93, 1.03, q + (n5 - .5) * .12)) * smooth(.96, 1.08, k)
+        C = lambda *v: np.array(v, np.float64)
+        col = np.zeros((GH, GW, 3))
+        mix = lambda a, c, t: a + (c - a) * t[..., None]
+        tone = (1 + (n2 - .5) * .2 + (n1 - .5) * .16 + (n4 - .5) * .12)[..., None]
+        # Terre de la boucle, brun ocre ; terre rouge tassée au fond ; pente poudreuse, plus claire.
+        col = col + C(146, 104, 70)
+        col = mix(col, C(120, 84, 58), smooth(.45, .75, n3) * .6)
+        floor = 1 - smooth(.44, .62, k + (n5 - .5) * .1)
+        rim = smooth(.5, .72, k + (n5 - .5) * .14) * (1 - smooth(.98, 1.1, k + (n1 - .5) * .06))
+        inb = 1 - smooth(.98, 1.1, k + (n5 - .5) * .06)
+        col = mix(col, C(148, 83, 53), inb)
+        col = mix(col, C(130, 69, 46), floor * .9)
+        col = mix(col, C(168, 109, 74), rim * smooth(.3, .7, n5) * .8)
+        powder = np.clip(rim * smooth(.3, .7, n5) + (1 - inb) * smooth(.55, .8, n5) * .5, 0, 1) * (cd > 0)
+        packed = np.clip(floor * smooth(.25, .6, n3 * .5 + n5 * .5), 0, 1)
+        # Boucle : deux voies tassées par les roues (elles suivent la clôture), poussière claire entre les deux.
+        wob = (n3 - .5) * 2.4
+        lane = np.zeros_like(k)
+        for d0 in (5.2, 9.0):
+            for o in (-.85, .85):
+                lane = np.maximum(lane, np.exp(-((-s - d0 - wob - o) / .42) ** 2))
+        lane = lane * (1 - inb) * smooth(.22, .5, n5 + .12) * (cd > .4)
+        # Percées et raccourci : ornières de moissonneuse, bande de paille entre les roues.
+        cut, crown = np.zeros_like(k), np.zeros_like(k)
+        for c in M.CUTS:
+            ex, ez = c[2] - c[0], c[3] - c[1]
+            L = np.hypot(ex, ez)
+            t = ((wx - c[0]) * ex + (wz - c[1]) * ez) / L
+            o = ((wx - c[0]) * ez - (wz - c[1]) * ex) / L + (vnoise(t * .16 + c[0], np.full_like(t, 3.3)) - .5) * .9
+            on = smooth(-2, 4, t) * (1 - smooth(L - 4, L + 2, t)) * (np.abs(o) < c[4] + 1)
+            cut = np.maximum(cut, np.exp(-((np.abs(o) - 1.15) / .36) ** 2) * on)
+            crown = np.maximum(crown, np.exp(-(o / .55) ** 2) * on)
+        # Chaume : lignes de paille coupée tous les 0,8 m, passages de la moissonneuse.
+        rx_ = np.abs(((wx - M.row_x(wz)) / M.ROW) % 1 - .5) * M.ROW         # distance (m) au rang
+        row = np.exp(-(rx_ / .1) ** 2)
+        col = mix(col, C(150, 116, 74), stub * (.75 + .25 * n1))
+        col = mix(col, C(180, 150, 98), stub * row * smooth(.2, .55, n4 * .6 + n2 * .4))
+        harv = np.zeros_like(k)
+        for x0 in (-85.5, -79.0, -66.5, -57.0):
+            o = wx - x0 - .8 * np.sin(wz * .06 + x0)
+            harv = np.maximum(harv, np.exp(-((np.abs(o) - 1.3) / .4) ** 2))
+        harv = harv * stub
+        # Labour sous le maïs : sillons sombres, feuilles tombées.
+        corn = np.clip(.5 - cd / .5, 0, 1)
+        col = mix(col, C(88, 62, 42), corn)
+        col = mix(col, C(52, 36, 25), corn * (1 - row) * .6)
+        col = col * tone
+        track = np.clip(np.maximum(np.maximum(lane * .8, cut), harv * .8), 0, 1) * (1 - corn)
+        col = mix(col, C(92, 58, 40), track * .72)
+        col = mix(col, C(198, 162, 104), crown * smooth(.3, .6, n2) * .45 * (1 - corn))
+        # Mare : terre mouillée autour, eau sombre au fond.
+        wet = 1 - smooth(.2, 3.2, pe + (n1 - .5) * 1.2)
+        col = mix(col, C(66, 46, 34), wet * .85)
+        # Poussière au pied de la clôture, coulures claires sur le bord de la cuvette.
+        col = mix(col, C(186, 150, 104), smooth(-2.2, -.6, s) * .4 * smooth(.3, .7, n2))
+        # Terre tassée : croûte fendillée (cellules de 1,1 m) dans le fond.
+        cp = np.stack([wx * .9 + (n2 - .5) * .5, wz * .9 + (n4 - .5) * .3], -1)
+        ci = np.floor(cp)
+        d1, d2 = np.full_like(k, 9.0), np.full_like(k, 9.0)
+        for a in (-1, 0, 1):
+            for b in (-1, 0, 1):
+                g = ci + C(a, b)
+                hx = _hash(g[..., 0].astype(np.int64), g[..., 1].astype(np.int64))
+                hz = _hash(g[..., 0].astype(np.int64) + 91, g[..., 1].astype(np.int64) - 37)
+                d = np.hypot(g[..., 0] + hx - cp[..., 0], g[..., 1] + hz - cp[..., 1])
+                d2 = np.where(d < d1, d1, np.minimum(d2, d))
+                d1 = np.minimum(d1, d)
+        crack = (1 - smooth(.0, .05, d2 - d1)) * packed * smooth(.5, .7, vnoise(wx * .2 + 9, wz * .2 + 4))
+        col = col * (1 - crack * .42)[..., None]
+        bump = 128 + (n4 - .5) * 44 + (n2 - .5) * 34 - track * 34 + crown * 14 - crack * 60
+        bump = bump + powder * (np.sin(wx * 5.2 + wz * 1.4 + n1 * 5) * 10) + corn * (row * 40 - 20) + stub * row * 34
+        # Traces de pneus de la partie d'avant : grands arcs dans la cuvette, sorties vers les percées.
+        gm = Image.new("L", (GW, GH), 0)
+        dr = ImageDraw.Draw(gm)
+
+        def tyre(P_, w=.24, v=90):
+            P_ = np.asarray(P_)
+            T = np.gradient(P_, axis=0)
+            T /= np.maximum(np.hypot(T[:, 0], T[:, 1])[:, None], 1e-6)
+            for o in (-.78, .78):
+                Q = P_ + np.stack([-T[:, 1], T[:, 0]], -1) * o
+                dr.line([((a + OX) * GS, (b + OZ) * GS) for a, b in Q], fill=v, width=max(1, round(w * GS)), joint="curve")
+        for i in range(34):
+            a = rng.random() * 6.283
+            r0 = rng.random() ** .5 * .8
+            px_, pz_ = np.cos(a) * r0 * M.BOWL[0], np.sin(a) * r0 * M.BOWL[1]
+            h, cur, P_ = rng.random() * 6.283, self.rnd(-.12, .12), []
+            for _i in range(int(self.rnd(14, 46))):
+                P_.append((px_, pz_))
+                h += cur * .8
+                cur += self.rnd(-.02, .02)
+                px_, pz_ = px_ + np.sin(h) * .8, pz_ + np.cos(h) * .8
+            tyre(P_, .22, int(self.rnd(50, 120)))
+        for c in M.CUTS[1:]:                       # du fond de la cuvette vers chaque percée
+            a = C((c[0] + c[2]) / 2, (c[1] + c[3]) / 2)
+            for _i in range(5):
+                o = C(*self.rnd(-2.0, 2.0, 2))
+                t = np.linspace(self.rnd(.3, .62), 1, 40)
+                b = self.rnd(-34, 34)
+                P_ = np.outer(t, a) + o + np.stack([-a[1] * t * (1 - t), a[0] * t * (1 - t)], -1) / np.hypot(*a) * b * .5
+                tyre(P_, .24, int(self.rnd(60, 120)))
+        tm = np.asarray(gm.filter(ImageFilter.GaussianBlur(.7)), np.float64) / 255 * (1 - corn) * (.55 + .7 * n4)
+        col = col * (1 - np.clip(tm, 0, 1) * .75)[..., None]
+        bump = bump - tm * 60
+        # Feuilles et brins de paille : pâles, serrés au bord des cultures et dans le chaume, rares ailleurs.
+        dens = np.maximum(np.exp(-np.maximum(cd, 0) / 1.5) * .6, stub * .34)
+        dens = np.maximum(dens, crown * .5)
+        dens = np.maximum(dens, .035) * (1 - np.clip(track, 0, 1) * .8) * (pe > 0)
+        N = int(GW * GH / GS ** 2 * 7)
+        PX, PY = rng.random(N) * GW, rng.random(N) * GH
+        keep = rng.random(N) < dens[PY.astype(int), PX.astype(int)]
+        PX, PY = PX[keep], PY[keep]
+        lay = Image.new("RGBA", (GW, GH), (0, 0, 0, 0))
+        dl = ImageDraw.Draw(lay)
+        an = np.where(rng.random(len(PX)) < .55, rng.normal(1.57, .5, len(PX)), rng.random(len(PX)) * 6.283)
+        ln = self.rnd(.9, 3.0, len(PX))
+        pal = [(206, 174, 114), (190, 154, 94), (176, 138, 82), (214, 188, 134), (146, 108, 62)]
+        ci_ = rng.integers(0, len(pal), len(PX))
+        wd = np.where(rng.random(len(PX)) < .06, 2, 1)
+        for X, Y, a, l, c, w in zip(PX, PY, an, ln, ci_, wd):
+            ex, ey = np.cos(a) * l, np.sin(a) * l
+            dl.line([(X - ex + 1, Y - ey + 1), (X + ex + 1, Y + ey + 1)], fill=(48, 32, 22, 60), width=int(w))
+            dl.line([(X - ex, Y - ey), (X + ex, Y + ey)], fill=pal[c] + (165,), width=int(w))
+        la = np.asarray(lay, np.float64)
+        al = la[..., 3] / 255
+        col = mix(col, la[..., :3] * (.8 + .4 * n4)[..., None], al)
+        bump = bump + al * 26
+        # Pied de la clôture : bande plus sombre, comme dans les autres arènes.
+        col = col * (1 - .22 * smooth(-2.5, 0, s))[..., None]
+        out = smooth(0, 1.2, s)
+        col = mix(col, C(112, 92, 58) * tone[..., 0:1], out)
+        rough = 236 - packed * 46 - track * 30 - wet * 150 + powder * 14
+        rough = np.where(al > .3, 205, rough)
+        # Ombre des rangs sous le soleil rasant (0..1, 4 px/m) : relais des vraies ombres au loin.
+        self.mais_shade = self.corn_shade()
+        rs = lambda a: a[1::3, 1::3]
+        return col, bump, rs(np.clip(rough, 0, 255)), rs(np.zeros_like(k))
+
+    def corn_shade(self):
+        """Champ de maïs : ombre portée des masses de maïs (2 m) sous le soleil rasant, 4 px/m, bord adouci."""
+        S = 4
+        y, x = np.mgrid[0:self.CH * S, 0:self.CW * S].astype(np.float64)
+        wx, wz = (x + .5) / S - self.OX, (y + .5) / S - self.OZ
+        ux, uy, uz = mais_plan.SUN
+        l = np.hypot(ux, uz)
+        reach = 1.95 * l / uy
+        sh = np.zeros_like(wx)
+        for t in np.linspace(0, reach, 16):
+            X, Z = wx + ux / l * t, wz + uz / l * t
+            h = 1.95 + .35 * (vnoise(X * 1.7, Z * 1.7) - .5)
+            sh = np.maximum(sh, ((mais_plan.corn_d(X, Z) < 0) & (t * uy / l < h)).astype(float))
+        im = Image.fromarray((sh * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.6))
+        return np.asarray(im, np.float64)
 
     # -- City, « Le dernier rayon » : chaussées rapiécées, bordures de pierre, trottoirs, place pavée.
     #    Tout vient du plan (tools/city_plan.py) ; le jeu web charge cette même image (docs/maps).
@@ -1229,7 +1429,8 @@ def gen_tuft(rng):
 def save(arr, path, mode):
     """WebP sans perte (environ 20 % plus petit que le PNG)."""
     a = np.clip(np.round(arr), 0, 255).astype(np.uint8)
-    Image.fromarray(a, mode).save(path, lossless=True, method=6, quality=100, exact=True)
+    f = "essai" in sys.argv
+    Image.fromarray(a, mode).save(path, lossless=True, method=0 if f else 6, quality=0 if f else 100, exact=True)
     print("  ", path.relative_to(ROOT), a.shape, "%.1f Mo" % (path.stat().st_size / 1e6))
 
 
@@ -1243,7 +1444,7 @@ def main():
         col, bump, rough, tar = g.paint()
         save(col, OUT / (g.A.name + "_c.webp"), "RGB")
         save(bump, OUT / (g.A.name + "_b.webp"), "L")
-        shade = g.forest_shade() if g.A.A2 else np.zeros_like(rough)
+        shade = g.forest_shade() if g.A.A2 else g.dome_loose if g.A.A4 else g.mais_shade if g.A.A8 else np.zeros_like(rough)
         rt = np.stack([rough, tar * 255.0, shade], -1)
         save(rt, OUT / (g.A.name + "_rt.webp"), "RGB")
         if g.A.A7:
@@ -1254,6 +1455,23 @@ def main():
             Image.fromarray(u(bump), "L").save(web / "city_sol_b.webp", quality=78, method=6)
             Image.fromarray(u(rough), "L").save(web / "city_sol_r.webp", quality=80, method=6)
             print("   docs/maps/city_sol_{c,b,r}.webp")
+        if g.A.A4:
+            # Dôme : même peinture dans le jeu web (rugosité en R et G, meuble en B), et carte de profondeur
+            # des lignes de course du départ pour le contrôle (tools/regression/dome_lines.py).
+            web = ROOT / "docs" / "maps"
+            u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
+            Image.fromarray(u(col), "RGB").save(web / "dome_sol_c.webp", quality=86, method=6)
+            Image.fromarray(u(bump), "L").save(web / "dome_sol_b.webp", quality=80, method=6)
+            Image.fromarray(u(np.stack([rough, rough, shade], -1)), "RGB").save(web / "dome_sol_r.webp", quality=80, method=6)
+            print("   docs/maps/dome_sol_{c,b,r}.webp")
+        if g.A.A8:
+            # Champ de maïs : idem, plus l'ombre des rangs (docs/maps/mais_sol_s.webp).
+            web = ROOT / "docs" / "maps"
+            u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
+            Image.fromarray(u(col), "RGB").save(web / "mais_sol_c.webp", quality=82, method=6)
+            for f, a in (("b", bump), ("r", rough), ("s", shade)):
+                Image.fromarray(u(a), "L").save(web / ("mais_sol_%s.webp" % f), quality=78, method=6)
+            print("   docs/maps/mais_sol_{c,b,r,s}.webp")
     if not args or "det" in args:
         rng = np.random.default_rng(77)
         save(gen_gdet(rng), OUT / "detail_g.webp", "RGB")

@@ -19,51 +19,15 @@ const TITLES := ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse
 enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING, CITY, MAIS }
 ## Arènes proposées dans les menus. Le Stade XL (4) a été supprimé : son numéro reste réservé
 ## pour ne pas décaler les autres (sauvegardes, multijoueur).
+## Dôme : direction de la rampe de projecteurs (lumière principale, vers la source), assez basse (40°)
+## pour que les ornières portent une ombre lisible. Lue par Weather et par le sol (ground_dome.gdshader).
+const DOME_KEY := Vector3(-40.0, 55.0, -52.0)
 const KINDS := [STADE, CLAIRIERE, SKATEPARK, DOME, CASSE, PARKING, CITY, MAIS]
-
-## Zones de maïs du Champ de maïs (mêmes valeurs que tools/gen_arenas.py) :
-## [centre x, centre z, demi-largeur x, demi-largeur z].
-const CORN := [[-30.0, 0.0, 9.0, 14.0], [30.0, 0.0, 9.0, 14.0], [0.0, 20.0, 12.0, 6.0], [0.0, -20.0, 12.0, 6.0],
-	[-72.0, 42.0, 12.0, 9.0], [72.0, 42.0, 12.0, 9.0], [-72.0, -42.0, 12.0, 9.0], [72.0, -42.0, 12.0, 9.0]]
-
-
-## Mare du Champ de maïs (même valeur que POND de tools/gen_arenas.py) : centre x, z et rayon moyen.
-const POND := [48.0, -16.0, 2.0]
-## Garage : place du véhicule exposé (au centre, sauf dans le Champ de maïs où se dresse la grange).
-const SHOW_MAIS := Vector2(0.0, -44.0)
-
-
-## Distance (m, négative dedans) au bord de la mare : environ 4 m de large, bord irrégulier.
-static func pond_edge(x: float, z: float) -> float:
-	var dx: float = x - POND[0]
-	var dz: float = z - POND[1]
-	var th := atan2(dz, dx)
-	var R: float = POND[2] * (1.0 + 0.16 * sin(3.0 * th + 0.8) + 0.09 * sin(5.0 * th + 2.1) + 0.05 * sin(7.0 * th + 0.3))
-	return sqrt(dx * dx + dz * dz) - R
-
 
 ## Place du véhicule exposé au garage.
 func show_pos() -> Vector2:
-	return SHOW_MAIS if kind == MAIS else Vector2.ZERO
+	return MaisData.SHOW if kind == MAIS else Vector2.ZERO
 
-
-## Distance (m, négative dedans) au bord de la zone de maïs i : un carré arrondi dont le bord ondule
-## (somme de sinus). Même formule que corn_edge de tools/gen_arenas.py.
-static func corn_edge(i: int, x: float, z: float) -> float:
-	var c: Array = CORN[i]
-	var u: float = (x - c[0]) / c[2]
-	var v: float = (z - c[1]) / c[3]
-	var th := atan2(v, u)
-	var r := pow(u * u * u * u + v * v * v * v, 0.25)
-	var ph := i * 2.39 + 0.7
-	var R := 0.95 + 0.11 * sin(3.0 * th + ph) + 0.06 * sin(5.0 * th + 2.0 * ph) + 0.03 * sin(8.0 * th + 3.0 * ph)
-	return (r / R - 1.0) * minf(c[2], c[3])
-
-
-## Décalage en z (m) des rangs de la zone i à l'abscisse x : les rangs serpentent.
-static func corn_row(i: int, x: float) -> float:
-	var ph := i * 2.39 + 0.7
-	return 0.9 * sin(x * 0.11 + ph) + 0.4 * sin(x * 0.27 + 2.0 * ph)
 
 ## Ponts du Skatepark (mêmes valeurs que tools/gen_arenas.py) : axe, décalage, centre, hauteur du
 ## tablier H, demi-largeur w2, talus sw, demi-longueur du tablier dl, piles.
@@ -152,56 +116,12 @@ func _ready() -> void:
 	if kind == MAIS:
 		corn = ArenaCorn.new(self)
 		add_child(corn)
-		_build_pond()
 	decor = ArenaDecor.new(self)
 	add_child(decor)
 	props = ArenaProps.new(self)
 	add_child(props)
 	grass = ArenaGrass.new(self)
 	add_child(grass)
-
-
-## Eau de la mare : un plan au bord irrégulier (bord de pond_edge, 15 cm plus large), posé 8 cm
-## sous le point le plus bas du bord. Eau trouble, brun-vert, qui reflète un peu le ciel.
-func _build_pond() -> void:
-	var lvl := 1e9
-	var n := 40
-	for i in n:
-		var a := TAU * i / n
-		var x: float = POND[0] + cos(a) * 3.0
-		var z: float = POND[1] + sin(a) * 3.0
-		# Point du bord sur ce rayon (la mare est étoilée autour de son centre).
-		var r := 0.5
-		while r < 4.0 and pond_edge(POND[0] + cos(a) * r, POND[1] + sin(a) * r) < 0.0:
-			r += 0.05
-		lvl = minf(lvl, height_at(POND[0] + cos(a) * r, POND[1] + sin(a) * r))
-	lvl -= 0.08
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ring: Array = []
-	for i in n:
-		var a := TAU * i / n
-		var r := 0.5
-		while r < 4.0 and pond_edge(POND[0] + cos(a) * r, POND[1] + sin(a) * r) < 0.0:
-			r += 0.05
-		ring.append(Vector3(cos(a) * (r + 0.15), 0.0, sin(a) * (r + 0.15)))
-	for i in n:
-		for v in [Vector3.ZERO, ring[(i + 1) % n], ring[i]]:
-			st.set_normal(Vector3.UP)
-			st.add_vertex(v)
-	var mi := MeshInstance3D.new()
-	mi.name = "Mare"
-	mi.mesh = st.commit()
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.11, 0.14, 0.1, 0.82)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.roughness = 0.06
-	m.metallic = 0.35
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.position = Vector3(POND[0], lvl, POND[1])
-	add_child(mi)
 
 
 ## Le public s'agite : à appeler à chaque gros choc (0 à 1).
@@ -430,6 +350,8 @@ func _nav_init() -> void:
 func spawn_at(i: int, n: int) -> Vector3:
 	if kind == CITY:
 		return CityData.SPAWNS[i % CityData.SPAWNS.size()]
+	if kind == MAIS:
+		return MaisData.SPAWNS[i % MaisData.SPAWNS.size()]
 	var ang := -PI * 0.5 + float(i) / n * TAU
 	var x := cos(ang) * data.half_x * 0.7
 	var z := sin(ang) * data.half_z * 0.64
@@ -485,7 +407,17 @@ func _build_ground() -> void:
 	marks.setup(self)
 	add_child(marks)
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/ground.gdshader")
+	var dome := kind == DOME
+	mat.shader = preload("res://shaders/ground_dome.gdshader") if dome else preload("res://shaders/ground.gdshader")
+	if dome:
+		# Dôme : carte de profondeur des ornières (la même que la physique), parallaxe et ombre propre
+		# selon le niveau des matériaux (Low : normales renforcées et couleur seulement).
+		var lv := Quality.level()
+		mat.set_shader_parameter("rut_tex", marks.dep_tex)
+		mat.set_shader_parameter("rut_steps", [0, 8, 12, 20][lv])
+		mat.set_shader_parameter("sh_steps", [0, 4, 6, 8][lv])
+		mat.set_shader_parameter("rut_gain", 1.8 if lv == 0 else 1.4)
+		mat.set_shader_parameter("key_dir", DOME_KEY.normalized())
 	mat.set_shader_parameter("ground_col", marks.col_tex)
 	mat.set_shader_parameter("ground_bump", marks.bump_tex)
 	mat.set_shader_parameter("ground_rt", load("res://assets/arenas/ground/%s_rt.webp" % FILES[kind]))
@@ -502,12 +434,15 @@ func _build_ground() -> void:
 	mat.set_shader_parameter("pbr", tx >= 1)
 	if tx >= 1:
 		var tz: String = ["", "1k", "2k", "4k"][tx]
-		mat.set_shader_parameter("atlas_albedo", load("res://assets/textures/ground_a%s.jpg" % tz))
-		mat.set_shader_parameter("atlas_normal", load("res://assets/textures/ground_n%s.jpg" % tz))
-	else:
+		var at := "ground_dome_" if dome else "ground_"     # atlas du Dôme : seule la case sable diffère
+		mat.set_shader_parameter("atlas_albedo", load("res://assets/textures/%sa%s.jpg" % [at, tz]))
+		mat.set_shader_parameter("atlas_normal", load("res://assets/textures/%sn%s.jpg" % [at, tz]))
+	elif not dome:
 		mat.set_shader_parameter("det_tex", load("res://assets/arenas/ground/detail_g.webp"))
 		mat.set_shader_parameter("asp_tex", load("res://assets/arenas/ground/detail_a.webp"))
 	mat.set_shader_parameter("ripples", load("res://assets/textures/ripples.png"))
+	if kind == MAIS:
+		mat.set_shader_parameter("relief", 0.5)
 	ground_mat = mat
 	mesh.surface_set_material(0, mat)
 
@@ -576,9 +511,9 @@ func _build_wall() -> void:
 	if after_rain:          # barrière délavée, mais encore lisible : le rouge s'assombrit, le blanc devient gris pierre
 		red = Color.hex(0x7a2a20ff).srgb_to_linear()
 		white = Color.hex(0xa09c92ff).srgb_to_linear()
-	if kind == MAIS:        # barrières vert foncé et beige mat (charte : le blanc vif est réservé à ce qui casse)
-		red = Color.hex(0x2f5a2aff).srgb_to_linear()
-		white = Color.hex(0xb8b09aff).srgb_to_linear()
+	if kind == MAIS:        # clôture basse en planches grises, lisse blanchie à la chaux (_fence)
+		red = Color.hex(0x8f7f68ff).srgb_to_linear()
+		white = Color.hex(0xa39378ff).srgb_to_linear()
 	if kind == STADE:       # charte : rouge brique sourd et gris clair (les couleurs vives vont à ce qui casse)
 		red = Color.hex(0x7a2e26ff).srgb_to_linear()
 		white = Color.hex(0xa9a49aff).srgb_to_linear()
@@ -601,6 +536,11 @@ func _build_wall() -> void:
 		st.set_color(red if i % 2 == 0 else white)
 		if kind == CLAIRIERE and _repaired((p0 + p1) * 0.5):
 			st.set_color(Color.hex(0xb08a5eff).srgb_to_linear())     # planches neuves d'une réparation
+		if kind == MAIS:
+			_fence(st, p0, p1, height_at(p0.x, p0.y), i, red if i % 3 == 0 else white)
+			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
+			u += seg
+			continue
 		# face intérieure, dessus, face extérieure
 		_quad(st, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, top, p1.y), Vector3(p0.x, top, p0.y), u, seg)
 		_quad(st, Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y), Vector3(o1.x, top, o1.y), Vector3(o0.x, top, o0.y), u, seg)
@@ -623,6 +563,35 @@ func _build_wall() -> void:
 	shape.shape = cshape
 	body.add_child(shape)
 	add_child(body)
+
+
+## Champ de maïs : un tronçon de clôture, deux planches et une lisse claire sur un poteau. On voit les champs au
+## travers, et la lisse (1 m) dit où s'arrête l'aire. Même découpage que FENCE dans docs/index.html.
+func _fence(st: SurfaceTool, p0: Vector2, p1: Vector2, y: float, i: int, wood: Color) -> void:
+	var n := sdf_normal((p0.x + p1.x) * 0.5, (p0.y + p1.y) * 0.5)
+	var t := (p1 - p0).normalized()
+	var l := p0.distance_to(p1) + 0.02
+	var h := fposmod(sin(i * 12.9898) * 43758.5453, 1.0)
+	var chaux := Color.hex(0xc4bba4ff).srgb_to_linear()
+	# [début le long du tronçon, longueur, profondeur, épaisseur, bas, haut, couleur]
+	for b: Array in [[0.0, l, 0.02, 0.07, 0.2 + 0.03 * h, 0.44, wood], [0.0, l, 0.02, 0.07, 0.52, 0.75 - 0.03 * h, wood * (0.86 + 0.2 * h)],
+			[0.0, l, 0.0, 0.2, 0.86, 1.0, chaux], [-0.09, 0.18, 0.09, 0.18, -0.3, 0.95 + 0.12 * h, wood * 0.8]]:
+		var a := p0 + t * float(b[0]) + n * float(b[2])
+		var c := a + t * float(b[1])
+		var e := n * float(b[3])
+		var y0: float = y + float(b[4])
+		var y1: float = y + float(b[5])
+		var col: Color = b[6]
+		st.set_color(Color(col.r, col.g, col.b))
+		var q := [Vector3(a.x, y0, a.y), Vector3(c.x, y0, c.y), Vector3(c.x + e.x, y0, c.y + e.y), Vector3(a.x + e.x, y0, a.y + e.y)]
+		var up := Vector3(0.0, y1 - y0, 0.0)
+		_quad(st, q[0], q[1], q[1] + up, q[0] + up, 0.0, 1.0)
+		_quad(st, q[0] + up, q[1] + up, q[2] + up, q[3] + up, 0.0, 1.0)
+		_quad(st, q[3] + up, q[2] + up, q[2], q[3], 0.0, 1.0)
+		_quad(st, q[3], q[2], q[1], q[0], 0.0, 1.0)
+		if float(b[1]) < 1.0:
+			_quad(st, q[3], q[0], q[0] + up, q[3] + up, 0.0, 1.0)
+			_quad(st, q[1], q[2], q[2] + up, q[1] + up, 0.0, 1.0)
 
 
 ## Clairière : trois endroits de la barrière réparés avec du bois neuf (même règle que le jeu web).

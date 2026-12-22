@@ -21,6 +21,8 @@ static var _num_shader: Shader
 # Skins avec gyrophares de toit (dome) et flashs dans la calandre (grille), comme SKN du jeu web.
 const DOME := ["ambu", "fire"]
 const GRILLE := ["police", "gend", "ambu", "fire"]
+## Modèles dont la ligne d'échappement arrière est modelée : ni silencieux ni tube générique, longerons arrêtés à l'essieu (web : OWNTAIL).
+const OWN_TAIL := ["rd"]
 
 
 # ================================================================ dessous de caisse
@@ -59,15 +61,18 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 	var RU := Color(0.19, 0.085, 0.035)
 	var ST := Color(0.28, 0.27, 0.26)
 	var BK := Color(0.018, 0.018, 0.02)
-	var yb := rd - 0.01
+	var yb := rd - 0.01 + float(t.get("ub", 0.0))      # ub : mécanique remontée dans une caisse basse à fond plat (sp)
 	var k := KitMesh.new()
 	var bx := func(w: float, h: float, l: float, x: float, y: float, z: float, c: Color) -> void:
 		k.box(Vector3(w, h, l), Transform3D(Basis(), Vector3(x, y, z)), c)
 	var cyl_z := func(r: float, l: float, x: float, y: float, z: float, c: Color, n: int) -> void:
 		k.cone(Vector3(x, y, z - l * 0.5), Vector3(0, 0, 1), r, r, l, c, n)
+	var own: bool = car.type_id in OWN_TAIL
 	if big:
+		var r0 := -b if own else -L * 0.42
+		var r1 := L * 0.42
 		for sx in [-1.0, 1.0]:
-			bx.call(0.11, 0.16, L * 0.84, sx * W * 0.3, yb - 0.07, 0.0, DK)
+			bx.call(0.11, 0.16, r1 - r0, sx * W * 0.3, yb - 0.07, (r0 + r1) * 0.5, DK)
 	else:
 		for sx in [-1.0, 1.0]:
 			bx.call(0.08, 0.06, L * 0.7, sx * W * 0.33, yb - 0.03, 0.0, DK)
@@ -103,10 +108,12 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 	var e0 := a - 0.45
 	var e1 := m0 + 0.28
 	var t0 := m0 - 0.28
-	var t1 := -L * 0.5 + 0.04
+	# pot : retrait (m) du bout de tube, pour un modèle dont l'échappement est caché (rr)
+	var t1 := -L * 0.5 + float(t.get("pot", 0.04))
 	cyl_z.call(0.035, e0 - e1, ex, yb - 0.08, (e0 + e1) * 0.5, ST, 6)
-	cyl_z.call(0.12, 0.56, ex, yb - 0.1, m0, RU, 12)
-	if t0 > t1:
+	if not own:
+		cyl_z.call(0.12, 0.56, ex, yb - 0.1, m0, RU, 12)
+	if t0 > t1 and not own and not t.get("xo", false):      # xo : sortie d'échappement déjà dans le modèle, silencieux générique gardé
 		cyl_z.call(0.04, t0 - t1, ex, yb - 0.08, (t0 + t1) * 0.5, ST, 6)
 	bx.call(W * 0.36, 0.2, 0.55, W * 0.16, yb - 0.1, -b + (1.2 if big else 0.75), BK)
 	return k.commit()

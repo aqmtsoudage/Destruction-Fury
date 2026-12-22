@@ -165,6 +165,11 @@ func think(cars: Array[Car], dt: float) -> void:
 			_wp_on = _wp.distance_squared_to(Vector2(tx, tz)) > 0.01
 		if _wp_on:
 			des = atan2(_wp.x - x, _wp.y - z)
+	# Champ de maïs : une cible de l'autre côté d'une bande de maïs se rejoint par la cuvette.
+	elif arena.kind == Arena.MAIS and d > 16.0:
+		var m := MaisData.via_bowl((x + tx) * 0.5, (z + tz) * 0.5, arena.sdf((x + tx) * 0.5, (z + tz) * 0.5))
+		if m != Vector2.INF:
+			des = atan2(m.x - x, m.y - z)
 	# De temps en temps, un coup de cul pour ménager un moteur fatigué, si la cible est juste derrière.
 	var go_rev := rev and car.hp < rev_at and d < 9.0 and absf(nose) > 2.5
 	var ax2 := x + vx * 0.9
