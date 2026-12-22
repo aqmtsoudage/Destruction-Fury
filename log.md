@@ -2649,8 +2649,28 @@ Claude Code · `feat/classics-lancia-delta-evo1` · base `f10adca` (main fusionn
   - `d1_front`, `d1_rear`, `d1_profile`, `d1_vents` : optiques, calandre à filet rouge, feux qui tournent sur l'aile, becquet relevé à bouts effilés, échappement ovale à gauche, trappe ronde à gauche, gouttières, volets de custode, rétroviseurs, poignées, ouïes.
   - `d1_cabin` (nouvelle) : baquets matelassés vert-gris à appuis-tête, banquette en deux parties, planche à combiné et aérateurs, console, levier, volant trois branches à gauche, tablette arrière, pilote.
   - `GAME['d1']` : `cgF` 0,552 → 0,524 (essieux au plan). `EXH`, `d1_spec` adaptés.
-- **Même fichier, fonctions communes.** `Hull.build` : l'appel `shape_pillars`, propre à l'ancienne d1, est retiré ; la classe redevient celle de `main`. `interior` : clé facultative `cabin` d'une fiche (habitacle propre). Aucun autre véhicule ne l'utilise.
+- **Même fichier, fonctions communes.** `Hull.build` : l'appel `shape_pillars`, propre à l'ancienne d1, est retiré ; la classe redevient celle de `main`. Le commit `8c6a166` avait emporté par erreur la ligne `for r in rings:V.append(r)`, commune à tous les véhicules ; elle est rétablie au commit suivant, et `g1`, `p9`, `s5`, `wg` exportent les mêmes triangles et métadonnées qu'avec le script de `main` (seul l'ordre de quelques sommets varie, comme entre deux exports de `main`). `interior` : clé facultative `cabin` d'une fiche (habitacle propre). Aucun autre véhicule ne l'utilise.
 - **Paquets** `docs/veh/{std,xq}/d1.dfv.gz` réexportés sous Blender 5.3.1 : Standard 33 540 → 40 690 triangles, xHigh 251 450 → 235 218, 60 → 66 groupes, `WHEELCLASH` 0 dans les deux. Rosso Monza, cinq portes, volant à gauche et cotes hors tout inchangés.
 - **Mesures.** Recouvrement des silhouettes sur le plan (profil, face, dos, dessus) : 0,940 / 0,935 / 0,930 / 0,952 avant, 0,979 / 0,966 / 0,961 / 0,985 après, mêmes valeurs en xHigh à 0,001 près. Cible de 0,985 atteinte sur le dessus seulement : le becquet est relevé comme sur les photos et couché sur le plan, le dos du plan est dessiné en miroir et décentré.
 - **Contrôles effectués.** Rendus Cycles trois-quarts, face, dos, profil et gros plans dans les deux qualités, relus à côté des photos ; habitacle rendu seul sous quatre angles.
 - **Limites.** Profondeurs de niches et sections entre les vues du plan estimées. Aucun essai en jeu à ce stade.
+
+## 22 décembre 2026 — La Turinoise (d1) · Face avant refaite, blanc par défaut, raccordement Web et Godot
+
+Claude Code · `feat/classics-lancia-delta-evo1` · base `a7af358` (main fusionnée jusqu'à `d941d7a`) · Web et Godot · [PR 125](https://github.com/aqmtsoudage/Destruction-Fury/pull/125) · suite de l'entrée précédente
+
+- **Demandes du propriétaire.** Raccorder d1 dans Classics sur les deux clients ; puis calandre « trop carrée », face avant complète à reprendre sur la Delta blanche des photos Benzin, et cette couleur par défaut pour d1.
+- **Avant.** d1 absente des catalogues. Face avant approchée à l'œil : arête de capot trop haute, calandre anguleuse, nervures et barres inexistantes sur la vraie, antibrouillards ronds. Peinture de départ commune à tous les véhicules, par mode.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), face avant de d1.** Appareil de la photo de face recalé (6,9 m), contours relevés puis superposés au rendu.
+  - `D1FA`, `d1_grow`, `d1_dens`, `d1_in`, `d1_net`, `d1_arc`, `d1_quads`, `d1_zlip`, `d1_shield` (nouvelles) : bouclier d'une seule peau à deux niveaux, ouvertures à bords arrondis.
+  - `d1_front` réécrite : cadre chromé bombé, filet rouge, maille en quinconce, écusson vierge, masque ajouré, quatre optiques, clignotants ambre, deux barres et cinq montants, antibrouillards jaunes rectangulaires, plaque vierge et ses pattes.
+  - `d1_body` : le capot et les ailes tombent de 3 cm sur le masque. `d1_spec` : blanc au lieu du Rosso Monza. `rim_face` : jante `d1`, vingt rayons.
+  - `Hull.build` : ligne commune `for r in rings:V.append(r)` rétablie, voir l'entrée précédente.
+- **Paquets et images.** `docs/veh/{std,xq}/d1.dfv.gz`, `assets/vehicles/{,xq/}d1.glb`, bloc `d1` de `vehicles_meta.gd`, fiches `d1` du menu (Web et Godot), `rim_d1.jpg`. Standard 40 690 → 42 714 triangles, xHigh 235 218 → 253 046, 66 → 67 groupes, `WHEELCLASH` 0 dans les deux. `fiches.py` : clé `PROPRE`, couleur d'origine par véhicule.
+- **Couleur d'origine par véhicule (code commun).** Clé facultative `col` d'un type : prise par défaut dans les trois modes, proposée en premier dans les couleurs gratuites, et le choix du joueur est retenu à part (`base_<id>`). Sans `col`, rien ne change. Seule `d1` l'utilise (`0xe9ecef`). La déco et le numéro restent ceux du mode.
+  - Web : `rawCust`, `getCust`, `playerLiv`, `setCust`, `paint`, `toggleKit`, `renderCust`.
+  - Godot : `SaveGame.cust`, `set_cust`, `_own_color`, `Livery.player`, `MainMenu._cust`, `_g_paint`, `_g_deco`, `_g_skins`.
+- **Raccordement.** Web : `TYPES`, `VNAME`, `CATS.classic`, `SIL`, `ENGP`, `FLUSH`. Godot : `NAMES`, `REAL`, `STATS`, `CATS`, `silhouettes.gd`, `sound.gd`, `car_damage.gd`. Index des paquets et `DEFAULT_IDS`. Clé facultative `drvn` (libellé « Intégrale » au lieu de « 4x4 ») lue par `drvName` et `VehicleTypes.drive_name`. Compacte de route, quatre roues motrices, quatre cylindres, volant à gauche, aucun réglage de franchissement.
+- **Mesures.** Recouvrement du plan 0,978 / 0,966 / 0,961 / 0,985 (profil, face, dos, dessus), inchangé. xHigh : 5,9 fois les triangles du Standard et 4,7 fois le poids (1 614 contre 343 ko), mêmes 67 groupes, au quatrième rang des paquets xHigh ; qualité conservée.
+- **Conduite, pied au plancher, web Low.** 0–50 km/h en 1,14 s, entre `ht` (1,23) et `gt` (1,11), 58 km/h établis comme `gt`. Patinage maximal 0,70, contre 1,23 à 1,54 pour `p9` et `g1`, et 2,1 à 2,2 pour `s5`, `wg` et `rc`.
+- **Contrôles.** Voir l'entrée suivante, faite sur l'état fusionné avec `main`.

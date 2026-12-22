@@ -333,6 +333,7 @@ class Hull:
             elif ko is None:ko=list(range(no-1))
             n=len(P);full=np.concatenate([P,P[-2:0:-1]*np.array([-1,1])]);rings.append(np.column_stack([np.full(len(full),x),full]));info.append(inf)
         n=len(P);rn=2*n-2;m=len(X);V=[];F=[];FM=[]
+        for r in rings:V.append(r)
         nex=s.nex;n0=no-nex
         kmap=lambda k:k if k<=6 else (6 if k<=6+nex else k-nex)     # anneau à points d'épaule ajoutés : indice de segment ramené à l'anneau de base (matières, vitrage, vinyle)
         def segmat(i):
@@ -14913,8 +14914,8 @@ D1T=dict(
     # axe : capot bombé, auvent, pare-brise, pavillon, hayon
     zm=[(.085,.780),(.092,.792),(.105,.801),(.16,.822),(.2,.836),(.3,.862),(.4,.885),(.5,.901),(.6,.918),(.7,.929),(.76,.933),(.97,.934),(1.0,.929),(1.035,.918),(1.07,.917),(1.10,.930)],
     zt=[(.085,.774),(.105,.789),(.2,.824),(.3,.849),(.5,.884),(.7,.901),(.8,.906),(1.0,.907),(1.10,.905)],
-    y1=[(.08,.375),(.12,.390),(.3,.460),(.5,.525),(.7,.578),(.9,.614),(1.04,.630),(1.2,.635)],
-    y0=[(.08,.395),(.12,.415),(.3,.497),(.5,.574),(.7,.630),(.88,.660),(1.0,.668),(1.2,.672)],
+    y1=[(.08,.300),(.12,.340),(.17,.390),(.3,.460),(.5,.525),(.7,.578),(.9,.614),(1.04,.630),(1.2,.635)],
+    y0=[(.08,.500),(.12,.480),(.17,.465),(.3,.497),(.5,.574),(.7,.630),(.88,.660),(1.0,.668),(1.2,.672)],
     ys=[(.08,.652),(.3,.660),(.5,.668),(.9,.683),(1.1,.690),(1.25,.692)],
     zp=[(1.72,1.309),(1.76,1.322),(1.85,1.332),(2.0,1.344),(2.2,1.358),(2.38,1.365),(2.55,1.365),(2.75,1.357),(2.95,1.346),(3.08,1.334),(3.13,1.323),(3.17,1.300)],
     zh=[(3.17,1.300),(3.20,1.276),(3.30,1.217),(3.40,1.158),(3.50,1.100),(3.60,1.043),(3.70,.986),(3.78,.940),(3.815,.917),(3.83,.901),(3.84,.888)],
@@ -14928,6 +14929,8 @@ D1T=dict(
     sh=[(0,0),(.6,0),(.8,.014),(.95,.040),(1.04,.065),(1.13,.095),(1.25,.150),(1.48,.080),(1.715,.015),(1.9,0),(4,0)])
 D1F={k:pchip(v) for k,v in D1T.items()}
 D1A=((.768,.360,.675),(3.235,.334,.655))      # passages de roue : (d du centre, demi-largeur, sommet)
+
+D1MS=pchip([(.585,.6945),(.640,.7005),(.675,.7005),(.715,.6960),(.7435,.6900)])     # bord latéral du masque des optiques (z, y)
 
 def d1_arch(d):
     """hauteur du passage de roue à l'abscisse d (0 hors des arches) ; base de l'ellipse à 0,20 m"""
@@ -15055,7 +15058,18 @@ def d1_body(S,H,mats):
         q=ring.copy();c=np.array([0.,.62]);v=q[:,1:]-c;l=np.maximum(np.linalg.norm(v,axis=1),1e-6)
         q[:,1:]=c+v*np.maximum(0.,1-inset/l)[:,None];q[:,0]+=dx;return q
     first,last=rings[0],rings[-1]
-    front=[shrink(first,-.004,.006),shrink(first,-.030,.010)]
+    def lip(k,dx,back=0.):
+        # bord d'attaque : la tôle du capot et des ailes tombe de 3 cm sur le contour du masque des optiques
+        q=shrink(first,-.004,.006)
+        for j in range(rn):
+            i=j if j<n else rn-j;p=first[j];y,z=abs(p[1]),p[2];sg=1. if p[1]>=0 else -1.
+            if z<.585 or i<9:q[j][0]-=back;continue
+            if i>=22:t=(y,d1_zlip(y));fx=.011-.018*(y/.65)**2
+            elif i>=16:a=math.pi/2*(i-15)/7.;t=(.6765+.0135*math.cos(a),.7435+.0135*math.sin(a));fx=-.004-.0045*(i-15)/7.
+            else:zz=.590+(z-.590)*(.7435-.590)/(first[15][2]-.590);t=(float(D1MS(zz)),zz);fx=-.004
+            q[j]=(p[0]+fx*(dx if fx>0 else k)-back,sg*(y+(t[0]-y)*k),z+(t[1]-z)*k)
+        return q
+    front=[lip(.22,.55),lip(.58,.92),lip(1.,1.),lip(1.,1.,.012),lip(1.,1.,.034)]
     rear=[shrink(last,-.0035,.0045),shrink(last,-.0045,.012)]
     for r_ in (front[-1],rear[-1]):r_[:,2]=np.where(np.arange(rn)<n,r_[:,2],r_[(rn-np.arange(rn))%rn,2])
     A=[np.array(r) for r in front[::-1]]+rings+rear;nf=len(front);m=len(A);V=np.concatenate(A);F=[];FM=[]
@@ -15065,7 +15079,7 @@ def d1_body(S,H,mats):
         for j in range(rn):
             s=j if j<n-1 else rn-1-j;j2=(j+1)%rn;a,b,c,e=i*rn+j,i*rn+j2,(i+1)*rn+j2,(i+1)*rn+j
             F.append((a,e,c,b));zc=(V[a][2]+V[b][2]+V[c][2]+V[e][2])/4
-            if capf:mm=0 if i==nf-1 and zc>.58 else 2
+            if capf:mm=0 if i>=nf-3 and zc>.58 else 2
             elif capr:mm=2 if zc<.55 else 0
             elif s<3:mm=2
             elif s==3:mm=0 if d1_arch(d0)>0 else 2
@@ -15147,10 +15161,10 @@ class D1Wrap:
         k=abs(t);sa=float(s.sa)
         if k>sa:k=sa+(k-sa)*(s.end(z)-sa)/(s.tot-sa)
         return math.copysign(k,t)
-    def pt(s,t,z,off=0.):
-        """point 3D ; off > 0 vers l'intérieur"""
+    def pt(s,t,z,off=0.,ins=None):
+        """point 3D ; off > 0 vers l'intérieur ; ins : retrait imposé à la place du profil commun"""
         k=abs(t);e=1e-3;ta=float(s.a(min(s.tot,k+e))-s.a(max(0.,k-e)));ty=float(s.y(min(s.tot,k+e))-s.y(max(0.,k-e)));l=math.hypot(ta,ty);ta/=l;ty/=l
-        i=float(s.ins(z))
+        i=float(s.ins(z)) if ins is None else ins*(1-.72*ta*float(sstep((z-.552)/.012)))
         if s.rear and z<.43:i*=1-.45*ta
         i+=ta*.018*max(0.,min(1.,(.577-z)/.14))+off
         a=float(s.a(k))+ty*i;y=float(s.y(k))-ta*i
@@ -15182,58 +15196,201 @@ def d1_rib(w,name,s0,s1,z0,z1,off,th,mat,n=8):
     for t in S_:R.append([w.pt(t,z0,off),w.pt(t,z1,off),w.pt(t,z1,off+th),w.pt(t,z0,off+th)])
     return loft_rings(name,R,mat,smooth=False)
 
+def d1_grow(P,e):
+    """contour fermé décalé de e vers l'extérieur (négatif : vers l'intérieur)"""
+    Q=np.asarray(P,float);A=Q-np.roll(Q,1,0);B=np.roll(Q,-1,0)-Q;ar=np.sum(Q[:,0]*np.roll(Q[:,1],-1)-np.roll(Q[:,0],-1)*Q[:,1])
+    n=lambda D:np.column_stack([D[:,1],-D[:,0]])/np.maximum(np.linalg.norm(D,axis=1),1e-9)[:,None]*(1 if ar>0 else -1)
+    a,b=n(A),n(B);m=a+b;return [tuple(q) for q in Q+e*m/np.maximum(np.sum(m*a,1),.5)[:,None]]
+
+def d1_dens(P,step,closed=True):
+    """points ajoutés sur les longs côtés d'un contour"""
+    O=[]
+    for i in range(len(P) if closed else len(P)-1):
+        a,b=P[i],P[(i+1)%len(P)];k=max(1,int(math.ceil(math.hypot(b[0]-a[0],b[1]-a[1])/step-1e-6)));O+=[(a[0]+(b[0]-a[0])*t/k,a[1]+(b[1]-a[1])*t/k) for t in range(k)]
+    return O if closed else O+[tuple(P[-1])]
+
+def d1_in(P,q):
+    c=False
+    for i in range(len(P)):
+        a,b=P[i-1],P[i]
+        if (a[1]>q[1])!=(b[1]>q[1]) and q[0]<(b[0]-a[0])*(q[1]-a[1])/(b[1]-a[1])+a[0]:c=not c
+    return c
+
+def d1_net(name,outline,holes,lines,seeds,f,mat,rh=(),ro=()):
+    """Peau galbée d'un seul tenant : triangulation contrainte du contour, des trous, des plis (lines) et des points (seeds) dans le plan
+    (u, w), posée par f(u, w, retrait). rh et ro : retours des trous et du bord, liste de (décalage du contour, retrait)."""
+    from mathutils.geometry import delaunay_2d_cdt
+    V=[];E=[]
+    def add(P,closed):
+        o=len(V);V.extend(Vector(p) for p in P);n=len(P);E.extend((o+i,o+(i+1)%n) for i in range(n if closed else n-1))
+    for P in [outline]+list(holes):add(P,True)
+    for P in lines:add(P,False)
+    edge=np.array([p for P in [outline]+list(holes)+list(lines) for p in P])
+    V.extend(Vector(p) for p in seeds if np.min(np.hypot(edge[:,0]-p[0],edge[:,1]-p[1]))>.007)
+    ov,_,of,_,_,_=delaunay_2d_cdt(V,E,[],0,1e-6);T=[]
+    for t in of:
+        q=(sum(ov[i][0] for i in t)/3,sum(ov[i][1] for i in t)/3)
+        if d1_in(outline,q) and not any(d1_in(h,q) for h in holes):T.append(tuple(t))
+    C=[f(v[0],v[1],0.) for v in ov];nt=len(T)
+    for P,R,sg in [(h,rh,-1) for h in holes]+[(outline,ro,1)]:
+        if not R:continue
+        n=len(P);o=len(C);C+=[f(u,w,0.) for u,w in P]
+        for g,off in R:C+=[f(u,w,off) for u,w in d1_grow(P,sg*g)]
+        for k in range(len(R)):T+=[(o+k*n+i,o+k*n+(i+1)%n,o+(k+1)*n+(i+1)%n,o+(k+1)*n+i) for i in range(n)]
+    o=mesh_from(name,C,T,[mat],None,True);bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=1e-5);bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS')
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
+    if sum(p.normal.x*p.calc_area() for p in bm.faces)<0:bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
+    bm.to_mesh(o.data);bm.free();o.data.update();return o
+
+def d1_arc(r,deep,n):
+    """retour arrondi : quart de cercle de rayon r puis paroi jusqu'au retrait deep"""
+    return [(r*math.sin(a),r*(1-math.cos(a))) for a in np.linspace(0,math.pi/2,n+1)[1:]]+[(r,deep)]
+
+def d1_quads(name,Q,mat):
+    return mesh_from(name,[p for q in Q for p in q],[tuple(range(4*i,4*i+4)) for i in range(len(Q))],[mat],None,False)
+
+def d1_zlip(y):
+    """arête basse du capot, relevée sur la photo de face"""
+    return .7645-.0075*min(1.,abs(y)/.65)**2
+
+# Face avant relevée sur la photo de face Benzin (appareil recalé à 6,9 m, 783 px par mètre) : demi-largeurs et hauteurs en mètres.
+D1FA=dict(cadre=((.3935,.7480),(.3705,.5900)),
+    jour=[(.0118,.5956),(.0126,.607),(.0140,.6225),(.0160,.6388),(.0190,.6642),(.0238,.6896),(.0280,.7023),(.0340,.7145),(.0410,.7218),(.0520,.7290),(.0650,.7343),(.0800,.7372),(.0980,.7378)],
+    jour_ext=((.3774,.7378),(.3634,.5956)),
+    masque=[(.6920,.5820),(.6985,.640),(.6985,.675),(.6940,.715),(.6860,.7540)],phares=((.470,.6790),(.6095,.6780)),
+    centre=((.342,.5430),(.329,.4170)),cote=((.376,.5430),(.368,.4625)),
+    socle=(.365,.396,.4425),grille=(.4625,.4100,.3010,.2945),brouillard=((.4700,.6040),(.4700,.5945),(.4080,.3120)),plaque=(.2603,.4260,.5350))
+
+def d1_shield(w,paint,dark):
+    """bouclier avant à deux niveaux : bandeau et socle de plaque en saillie, bas du bouclier en retrait, ouvertures à retours arrondis"""
+    A=D1FA;sy,sz0,sz1=A['socle'];tot=w.tot;sb=float(w.inv(.118));e1=.0045
+    lo=pchip([(.20,.105),(.262,.094),(.312,.070),(.360,.047),(.405,.026),(.420,.020),(.437,.0125),(.4425,.0105),(.60,.0105)])
+    hi=pchip([(.20,.004),(.39,.004),(.42,.001),(.4425,0),(.552,0),(.566,.0022),(.576,.0075),(.583,.0165),(.587,.030),(.5885,.046)])
+    def ledge(e):
+        """bord du niveau en saillie, décalé de e : horizontal sur les côtés, il descend autour du socle de plaque"""
+        B=tot+.02;b=e*.25;return rpoly([(-B,sz1-e),(-sy-e,sz1-e),(-sy-e,sz0-b),(sy+e,sz0-b),(sy+e,sz1-e),(B,sz1-e),(B,.70),(-B,.70)],[0,.014-e,.018+e,.018+e,.014-e,0,0,0],4*QM)
+    mid=ledge(e1/2)
+    def f(s,zp,off):
+        z=zp
+        if zp<.300:zb=w.zb(s);z=zb+(zp-.24)/.06*(.300-zb)
+        return w.pt(w.clip(s,z),z,off,float((hi if d1_in(mid,(s,zp)) else lo)(z)))
+    low=lambda s,z,off:w.pt(s,z,off,float(lo(z)))
+    # trous : le contour relevé est le bord sombre, l'arrondi du bord s'y ajoute
+    g=.0035;gy,gz1,gz0,gzc=A['grille'];(cx1,cz1),(cx0,cz0)=A['centre'];(sx1,sz_1),(sx0,sz_0)=A['cote'];(f0,f1),(f2,f3),(fz1,fz0)=A['brouillard']
+    h_c=rpoly([(-cx0,cz0),(cx0,cz0),(cx1,cz1),(-cx1,cz1)],[.012,.012,.008,.008],3*QM)
+    h_s=[rpoly([(s*sx0,sz_0),(s*(sb+.006),sz_0),(s*(sb+.006),sz_1),(s*sx1,sz_1)],[.012,.006,.006,.012],3*QM) for s in (-1,1)]
+    h_f=[rpoly([(s*f0,fz0),(s*f3,fz0),(s*f1,fz1),(s*f0,fz1)],.004,2) for s in (-1,1)]
+    C1=[p for p in ledge(e1+.0004) if p[1]<gz1 and p[1]<.6];C1.sort(key=lambda p:p[0])
+    h_g=[(-gy,gz0),(0.,gzc),(gy,gz0),(gy,gz1),(C1[-1][0]+.0004,gz1)]+C1[::-1]+[(C1[0][0]-.0004,gz1),(-gy,gz1)]
+    dens=lambda P:d1_dens(P,.075/QM);G=lambda P:dens(d1_grow(P,g))
+    holes=[G(h_c)]+[G(h) for h in h_s+h_f]+[dens(h_g)]
+    half=[0,.08,.16,.24,.32,.40,.48,.55,.60,.635,.665,.69,.715,.74,.765,.80,.85,.91,.98]
+    if QM>1:half=sorted(half+[(a+b)/2 for a,b in zip(half,half[1:])])
+    half=[c for c in half if c<tot-.02]+[tot];cols=[-c for c in half[:0:-1]]+half
+    top=.5885;rows=[.262,.280,.300,.330,.360,.390,.415,.430,.455,.490,.525]
+    out=[(c,.24) for c in cols]+[(tot,z) for z in (.262,.280,.300,.330,.360,.390,.415,.430,sz1-e1,sz1,.455,.490,.525,.552)]+[(tot,z) for z in (.566,.576,.583,.587)]
+    out+=[(c,top) for c in cols[::-1]]+[(-tot,z) for z in (.587,.583,.576,.566,.552,.525,.490,.455,sz1,sz1-e1,.430,.415,.390,.360,.330,.300,.280,.262)]
+    lines=[[(c,z) for c in cols] for z in (.552,.566,.576,.583,.587)]
+    for e in (0,e1):
+        P=[p for p in ledge(e) if p[1]<.6 and abs(p[0])<=tot+.0205];P=[(max(-tot,min(tot,x)),z) for x,z in P];lines.append(d1_dens(P,.07/QM,False))
+    seeds=[(c,z) for c in cols for z in rows]
+    d1_net('bumper',out,holes,lines,seeds,f,paint,d1_arc(g,.034,2*QM),[(0.,.020)])
+    # fonds sombres derrière les ouvertures
+    def back(s0,s1,zs,fn,off):
+        S_=np.linspace(s0,s1,13);d1_cells('bumper',[[fn(s,z,off) for s in S_] for z in zs],[[fn(s,z,off+.006) for s in S_] for z in zs],lambda i,j:True,dark)
+    up=lambda s,z,off:w.pt(s,z,off,float(hi(z)))
+    back(-sb-.012,sb+.012,(.552,.500,.4475),up,.036);back(-.357,.357,(.4475,.405),up,.036);back(-gy-.004,gy+.004,(.425,.360,.284),low,.040)
+    return dict(lo=low,hi=up,sb=sb,C1=C1,h_f=h_f)
+
 def d1_front(m):
-    paint,trim,dark,metal=m['PA'],m['TR'],m['DK'],m['CH']
-    w=D1Wrap(False);sb=float(w.inv(.118));L2=1.949
-    cols=[0,.085,.170,.255,.340,.372,.465,.530,.600,.640,.675,.700,.725,.750,sb,(sb+w.tot)*.45,sb+(w.tot-sb)*.45,sb+(w.tot-sb)*.72,w.tot]
-    cols=[c for c in cols if c<=sb+1e-9 or c>sb+.02]
-    holes=[(-.340,.340,.420,.541,1),(-.600,.600,.312,.405,1)]+[h for sd in (-1,1) for h in [tuple(sorted((sd*.372,sd*sb)))+(.455,.541,1)]]
-    d1_bumper(w,'bumper',cols,[.592,.588,.577,.541,.500,.455,.447,.437,.420,.405,.360,.312],holes,paint,dark)
-    # grille basse peinte, quatre lignes et neuf montants
-    for z in (.330,.356,.382):d1_rib(w,'bumper',-.465,.465,z-.0035,z+.0035,.004,.014,paint,10)
-    for y in np.linspace(-.465,.465,9):d1_rib(w,'bumper',y-.004,y+.004,.312,.405,.006,.016,paint,1)
-    # plaque vierge dans son logement
-    box('bumper',.012,.530,.112,(L2-.010,0,.481),metal,.005);box('bumper',.012,.508,.094,(L2-.006,0,.481),trim,.004)
-    for side in (-1,1):
-        s0=.640
-        d1_cells('bumper',[[w.pt(side*t,z,.004) for t in np.linspace(s0,sb-.004,7)] for z in (.538,.498,.458)],
-                 [[w.pt(side*t,z,.022) for t in np.linspace(s0,sb-.004,7)] for z in (.538,.498,.458)],lambda i,j:True,m['LO'])
-        for y in (.41,.455,.50,.545,.59):d1_rib(w,'bumper',side*y-.002,side*y+.002,.456,.540,.018,.006,trim,1)
-        x=w.pt(.533,.358)[0]
-        box('bumper',.020,.128,.088,(x-.012,side*.533,.358),trim,.005)
-        lens_rect('lamp',x-.002,side*.533,.358,.104,.066,.010,m['LH'],1,None,.004,.004)
-    # panneau noir des optiques, couché vers l'arrière et cintré en plan
-    fascia=lambda y,z:L2-(.069+(z-.597)*.175+.035*(abs(y)/.66)**2+.014*float(sstep((abs(y)-.655)/.03)))
-    lamps=((.472,.066),(.608,.066))
-    circle=lambda y,z,r:[(y+r*math.cos(t),z+r*math.sin(t)) for t in np.linspace(0,2*math.pi,24*QM,endpoint=False)]
-    mask=rpoly([(-.692,.594),(.692,.594),(.672,.770),(.40,.782),(0,.787),(-.40,.782),(-.672,.770)],[.010,.010,.012,.002,.002,.002,.012],3)
-    d1_panel('grille',mask,[circle(s*y,.680,r) for s in (-1,1) for y,r in lamps],.034,fascia,trim)
-    frame=rpoly([(-.388,.757),(.388,.757),(.360,.590),(-.360,.590)],[.012,.012,.016,.016],6)
-    fx=lambda y:.385/.456*y;fz=lambda z:.590+(z-.565)*.167/.197
-    opening=rpoly([(fx(y),fz(z)) for y,z in [(.018,.580),(.412,.580),(.438,.744),(.116,.744),(.092,.741),(.070,.732),(.051,.717),(.036,.695),(.025,.667),(.019,.628)]],.008,5)
-    grille_trim=M('d1grille_red',(.50,.010,.008),.10,.34)
-    mesh_metal=M('d1grille_mesh',(.043,.043,.046),.42,.51)
-    mirrored=lambda points,side:[(side*y,z) for y,z in points]
-    d1_panel('gframe',frame,[opening,mirrored(opening,-1)],.020,lambda y,z:fascia(y,z)+.015,metal)
-    for side in (-1,1):
-        cy,cz=.196,.672
-        cells=[(cy+(y-cy)*.955,cz+(z-cz)*.915) for y,z in opening]
-        d1_panel('bar',mirrored(opening,side),[mirrored(cells,side)],.012,lambda y,z:fascia(y,z)+.012,grille_trim)
-        d1_panel('bar',mirrored(cells,side),[],.004,lambda y,z:fascia(y,z)+.002,dark)
-        def intersections(a,axis):
-            hits=[]
-            for p,q in zip(cells,cells[1:]+cells[:1]):
-                if min(p[axis],q[axis])<=a<max(p[axis],q[axis]):
-                    t=(a-p[axis])/(q[axis]-p[axis]);hits.append(p[1-axis]+t*(q[1-axis]-p[1-axis]))
-            return min(hits),max(hits)
-        for y in np.arange(.032,.358,.0165):
-            zl,zh=intersections(y,0);box('bar',.008,.003,zh-zl,(fascia(y,.67)+.007,side*y,(zh+zl)/2),mesh_metal,0,(0,.18,0))
-        for z in np.arange(.612,.742,.0165):
-            yl,yh=intersections(z,1);box('bar',.008,yh-yl,.003,(fascia(.2,z)+.006,side*(yl+yh)/2,z),mesh_metal,0)
-        for y,r in lamps:
-            x=fascia(y,.680);ring_tube('bezel',x-.012,side*y,.680,r-.009,.011,trim,1,28,.018)
-            ring_tube('bezel',x-.004,side*y,.680,r-.010,.004,metal,1,28,.010)
-            lens_round('lamp',x+.004,side*y,.680,r-.009,.016,m['LH'],1,28)
+    paint,trim,dark,metal=m['PA'],m['TR'],m['DK'],m['CH'];A=D1FA
+    w=D1Wrap(False);B=d1_shield(w,paint,dark);low,up,sb=B['lo'],B['hi'],B['sb'];L2=1.949
+    satin=M('d1mesh',(.043,.043,.046),.42,.51);amber=M('d1amber',(.80,.155,.006),0,.20,coat=.6);fog=M('d1fog',(.62,.40,.012),.10,.16,coat=.7)
+    # grille basse : deux barres et cinq montants peints
+    gy,gz1,gz0,gzc=A['grille']
+    def bar(s0,s1,z0,z1,off,th,mat,n,fn,z0b=None):
+        S_=np.linspace(s0,s1,n+1);return loft_rings('bumper',[[fn(s,z0,off),fn(s,z1,off),fn(s,z1,off+th),fn(s,z0,off+th)] for s in S_],mat,smooth=False)
+    for z in (.3787,.3385):bar(-gy-.004,gy+.004,z-.0055,z+.0055,.002,.016,paint,12,low)
+    for s in (-.349,-.174,0,.174,.349):
+        zt=.4045 if abs(s)>.3 else .3960;c=[]
+        for z in (gzc-.003,.3385,zt):c.append([low(s-.0056,z,.005),low(s+.0056,z,.005),low(s+.0056,z,.020),low(s-.0056,z,.020)])
+        loft_rings('bumper',c,paint,smooth=False)
+    # plaque vierge cerclée et ses six pattes
+    py,pz0,pz1=A['plaque'];cz=(pz0+pz1)/2;R=rpoly([(-py,pz0),(py,pz0),(py,pz1),(-py,pz1)],.007,2*QM);x0=lambda y,z,o:(L2+.004-o-.004*(abs(y)/.26)**2,y,z)
+    d1_net('bumper',d1_dens(d1_grow(R,-.0015),.09),[d1_dens(d1_grow(R,-.0050),.09)],[],[],x0,metal,[(0.,.004)],[(.0015,.0015),(.0015,.012)])
+    d1_net('bumper',d1_dens(d1_grow(R,-.0045),.09),[],[],[],lambda y,z,o:x0(y,z,o+.0035),trim)
+    for s in (-.200,0,.200):
+        for a,b in ((pz1-.002,.5475),(.4165,pz0+.002)):box('bumper',.012,.026,b-a,(L2-.006,s,(a+b)/2),paint,.0015,seg=1)
+    for sd in (-1,1):
+        # clignotant ambre au coin, bord intérieur oblique
+        z=np.linspace(.4668,.5426,4);s0=lambda t:.617+.015*(t-.4668)/.0758;T=np.linspace(0,1,9)
+        P=[[up(sd*(s0(q)+(sb-s0(q))*t),q,.004-.0035*math.sin(math.pi*min(1.,max(0.,(q-.4668)/.0758)))**.5) for t in T] for q in z]
+        d1_cells('bumper',P,[[up(sd*(s0(q)+(sb-s0(q))*t),q,.024) for t in T] for q in z],lambda i,j:True,amber)
+        # avertisseur derrière l'ouverture latérale
+        hx=up(.508,.5148,.030)[0];ring_tube('bumper',hx,sd*.508,.5148,.0125,.0072,satin,1,12*QM,.007);lathe('bumper',[(0.,.005),(.006,.004),(.0125,.0)],metal if QM>1 else satin,(hx,sd*.508,.5148),'x',10*QM)
+        # antibrouillard jaune rectangulaire dans son boîtier noir vissé
+        H=B['h_f'][0 if sd<0 else 1];Lr=rpoly([(sd*.4865,.3255),(sd*.5715,.3255),(sd*.5730,.3945),(sd*.4865,.3945)],.008,2*QM)
+        d1_net('bumper',d1_dens(d1_grow(H,.001),.05),[d1_grow(Lr,.0035)],[],[],lambda s,q,o:low(s,q,o+.0035),trim,d1_arc(.003,.014,QM))
+        dome=lambda s,q,o:low(s,q,o+.0080-.0055*max(0.,1-((abs(s)-.5295)/.0425)**2)*max(0.,1-((q-.3600)/.0345)**2))
+        d1_net('bumper',d1_grow(Lr,.0012),[],[],[(sd*a,b) for a in (.504,.5295,.555) for b in (.341,.3600,.379)],dome,fog)
+        for a in (.506,.550):
+            for b in (.3345,.3510,.3680,.3850):
+                q=[dome(sd*(a+u),b+v,-.0003-k) for k in (0,.0016) for u,v in ((-.0115,-.0042),(.0115,-.0042),(.0115,.0042),(-.0115,.0042))]
+                solid('bumper',q,[(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],fog,False)
+        for a,b in ((.4775,.4000),(.5950,.4000),(.4775,.3200),(.5865,.3200)):p=low(sd*a,b,.003);box('bumper',.004,.0065,.0065,p,dark,0)
+    # masque noir des optiques, couché vers l'arrière et cintré en plan
+    fascia=lambda y,z:L2-(.074+(z-.597)*.175+.035*(abs(y)/.66)**2+.012*float(sstep((abs(y)-.655)/.03)))
+    F=lambda y,z,o:(fascia(y,z)-o,y,z);mir=lambda P,s:[(s*y,z) for y,z in P]
+    circle=lambda y,z,r,k=22:[(y+r*math.cos(t),z+r*math.sin(t)) for t in np.linspace(0,2*math.pi,k*QM,endpoint=False)]
+    side=A['masque'];mask=side+[(y,d1_zlip(y)-.0006) for y in (.65,.52,.40,.26,.13,0.)];mask=mask+[(-y,z) for y,z in mask[-2::-1]]
+    vents=[[(.5190,.7455),(.5620,.7455),(.5415,.7140)],[(.5240,.6120),(.5570,.6120),(.5405,.6440)],[(.3915,.6105),(.4230,.6070),(.3985,.6500)],[(.6640,.6080),(.6830,.6120),(.6850,.6480),(.6770,.6250)]]
+    vents=[rpoly(v,.004,2) for v in vents]
+    d1_net('grille',mask,[circle(s*y,z,.0665) for s in (-1,1) for y,z in A['phares']]+[mir(v,s) for s in (-1,1) for v in vents],[],[(s*y,z) for s in (-1,1) for y in (0,.13,.26,.39,.52,.65) for z in (.60,.68,.745)],F,trim,[(.0015,.0025),(.0015,.012)],[(0.,.012)])
+    R=[(y,z) for y,z in side[:1]+side[2:]]+[(.45,.758),(0.,.760)];R=d1_grow(R+[(-y,z) for y,z in R[-2::-1]],-.006);d1_net('grille',R,[],[],[(s*y,z) for s in (-1,1) for y in (0,.2,.4,.6) for z in (.62,.70)],lambda y,z,o:F(y,z,o+.0115),dark)
+    # cadre chromé bombé et ses deux jours, filet rouge, fond noir
+    (t1,z1),(t0,z0)=A['cadre'];frame=rpoly([(-t0,z0),(t0,z0),(t1,z1),(-t1,z1)],[.022,.022,.011,.011],5*QM)
+    J=np.array(A['jour']);q=np.r_[0,np.cumsum(np.hypot(*np.diff(J,axis=0).T))];fy,fz=pchip(list(zip(q,J[:,0]))),pchip(list(zip(q,J[:,1])))
+    J=[(float(fy(t)),float(fz(t))) for t in np.linspace(0,q[-1],10*QM+1)];(e1,ez1),(e0,ez0)=A['jour_ext']
+    jour=rpoly(J+[(e1,ez1),(e0,ez0)],[.007]+[0]*(len(J)-1)+[.008,.010],3*QM);r=.0052;na=3*QM
+    chrome=lambda y,z,o:F(y,z,o-.0125);jours=[jour,mir(jour,-1)]
+    d1_net('gframe',d1_dens(d1_grow(frame,-r),.10),[d1_dens(d1_grow(j,.0036),.10) for j in jours],[],[],chrome,metal,d1_arc(.0036,.018,na),d1_arc(r,.018,na))
+    red=M('d1grille_red',(.50,.010,.008),.10,.34)
+    for s,j in zip((1,-1),jours):
+        d1_net('bar',d1_grow(j,-.0042),[d1_grow(j,-.0080)],[],[],lambda y,z,o:F(y,z,o-.0065),red,d1_arc(.0014,.010,QM),d1_arc(.0014,.010,QM))
+        d1_net('bar',d1_grow(j,-.0010),[],[],[],lambda y,z,o:F(y,z,o+.0060),dark)
+    net=[(abs(y),z) for y,z in d1_grow(jour,-.0085)]
+    def cut(a,axis):
+        H=[p[1-axis]+(a-p[axis])/(q_[axis]-p[axis])*(q_[1-axis]-p[1-axis]) for p,q_ in zip(net,net[1:]+net[:1]) if min(p[axis],q_[axis])<=a<max(p[axis],q_[axis])];return (min(H),max(H)) if len(H)>1 else None
+    # maille en quinconce : lames verticales, entretoises décalées d'une demi-maille une colonne sur deux
+    pas=.01633;Y=[.0275+pas*k for k in range(22)];Q=[];J_=[]
+    for s in (-1,1):
+        for k,y in enumerate(Y):
+            c=cut(y,0)
+            if c:
+                a,b=c;hw=.0016;fr=[F(s*(y+u),zz,-.0035) for u,zz in ((-hw,a),(hw,a),(hw,b),(-hw,b))];bk=[F(s*(y+u),zz,.0060) for u,zz in ((-hw,a),(hw,a),(hw,b),(-hw,b))]
+                Q+=[fr[::s]];J_+=[[bk[0],fr[0],fr[3],bk[3]][::s],[fr[1],bk[1],bk[2],fr[2]][::s]]
+            for i in range(12):
+                z=.5935+.0198*(i+.5*(k%2));c0,c1=cut(z,1) or (0,0);ya,yb=max(y,c0),min(y+pas,c1)
+                if yb-ya<.002:continue
+                fr=[F(s*u,zz,-.0010) for u,zz in ((ya,z-.0011),(yb,z-.0011),(yb,z+.0011),(ya,z+.0011))];bk=[F(s*u,z+.0011,.0060) for u in (ya,yb)]
+                Q+=[fr[::s]];J_+=[[fr[3],fr[2],bk[1],bk[0]][::s]]
+    d1_quads('bar',Q,satin);d1_quads('bar',J_,dark)
+    # écusson vierge : ni nom ni emblème
+    navy=M('d1navy',(.012,.022,.060),.15,.22,coat=.6);half=[(0.,.6845),(.0095,.6880),(.0200,.6950),(.0275,.7070),(.0302,.7230),(.0296,.7385),(.0175,.7432),(0.,.7455)]
+    E_=half+[(-y,z) for y,z in half[-2:0:-1]];E_=rpoly(E_,.004,QM);sh=lambda y,z,o:F(y,z,o-.0180+.0040*min(1.,(math.hypot(y,z-.716)/.032)**2))
+    d1_net('bar',d1_grow(E_,-.0016),[],[],[(0,.716)]+circle(0,.716,.012,8),sh,navy,(),d1_arc(.0016,.010,QM))
+    ro=lambda k:lambda y,z,o:F(y,z,o-k)
+    d1_net('bar',circle(0,.716,.0205,14),[],[],[],ro(.0192),metal,(),[(0.,.006)]);d1_net('bar',circle(0,.716,.0160,14),[circle(0,.716,.0143,14)],[],[],ro(.0197),navy)
+    # quatre optiques rondes : bague noire, cercle métallique, verre bombé
+    for s in (-1,1):
+        for y,z in A['phares']:
+            x=fascia(y,z);y=s*y;ring_tube('bezel',x-.004,y,z,.0605,.0085,trim,1,24*QM,.013);ring_tube('bezel',x-.004,y,z,.0560,.0050,metal,1,24*QM,.0125)
+            n=22*QM;V=[];Fc=[];pr=[(.0575,-.012),(.0575,0.),(.0470,.0038),(.0320,.0068),(.0160,.0085)]
+            for rr,dx in pr:V+=[(x+.0045+dx,y+rr*math.cos(t),z+rr*math.sin(t)) for t in np.linspace(0,2*math.pi,n,endpoint=False)]
+            V+=[(x+.0045+.0090,y,z),(x-.0075,y,z)]
+            for k in range(4):Fc+=[(k*n+i,k*n+(i+1)%n,(k+1)*n+(i+1)%n,(k+1)*n+i) for i in range(n)]
+            Fc+=[(4*n+i,4*n+(i+1)%n,5*n) for i in range(n)]+[((i+1)%n,i,5*n+1) for i in range(n)]
+            planuv(solid('lamp',V,Fc,m['LH']),0)
 
 def d1_rear(S,m):
     paint,trim,dark,metal=m['PA'],m['TR'],m['DK'],m['CH'];L2=1.949
@@ -15460,7 +15617,7 @@ def d1_x(S,m):
 def d1_spec():
     # La Turinoise · compacte intégrale cinq portes, Evoluzione I 16V de 1992. Cotes et sources dans guides/d1.md.
     L=3.898
-    return V2(L,1.767,col=(.55,.012,.009),tz=.69,rim='d1',track=(1.506,1.504),exown=True,exh=(-1.955,.610,.322),inner0=.59,
+    return V2(L,1.767,col=(.815,.838,.863),tz=.69,rim='d1',track=(1.506,1.504),exown=True,exh=(-1.955,.610,.322),inner0=.59,
         archx=[(.067,.089),(.041,.069)],bodyf=d1_body,cabin=d1_cabin,
         topx=DS(L,[(d,z,0) for d,z in [(0,.59),(.085,.60)]+D1T['zm'][1:9]+D1T['zm'][9:]+[(1.70,1.298)]+D1T['zp'][1:]+D1T['zh'][1:]+[(L,.59)]]),
         beltx=DS(L,[(0,.75)]+D1T['zc'][1:]+[(L,.888)]),botx=DS(L,[(0,.264),(.40,.222),(1.12,.205),(2.90,.205),(3.56,.255),(L,.286)]),
