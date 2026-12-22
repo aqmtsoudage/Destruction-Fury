@@ -94,7 +94,8 @@ static func add_win(vehicle: String) -> void:
 # ---------------------------------------------------------------- réglages du garage
 
 ## Réglages du joueur pour un mode : couleur, décoration, numéro, équipements, skin.
-static func cust(mode: String) -> Dictionary:
+## type_id : véhicule choisi ; s'il a une couleur d'origine (« col »), sa peinture est retenue à part (base_<id>).
+static func cust(mode: String, type_id := "") -> Dictionary:
 	load_game()
 	var c: Dictionary = (Shop.DEFAULT[mode] as Dictionary).duplicate(true)
 	var s: Variant = data["cust"].get(mode)
@@ -103,12 +104,20 @@ static func cust(mode: String) -> Dictionary:
 	for k in ["base", "t", "c2", "c3", "w", "num"]:
 		if c.has(k):
 			c[k] = int(c[k])
+	var own := _own_color(type_id)
+	if own >= 0:
+		c["base"] = int(c.get("base_" + type_id, own))
 	return c
 
 
-static func set_cust(mode: String, key: String, value: Variant) -> void:
+## Couleur d'origine du véhicule, -1 s'il n'en a pas.
+static func _own_color(type_id: String) -> int:
+	return int((VehicleTypes.REAL.get(type_id, {}) as Dictionary).get("col", -1))
+
+
+static func set_cust(mode: String, key: String, value: Variant, type_id := "") -> void:
 	var c := cust(mode)
-	c[key] = value
+	c["base_" + type_id if key == "base" and _own_color(type_id) >= 0 else key] = value
 	data["cust"][mode] = c
 	save()
 

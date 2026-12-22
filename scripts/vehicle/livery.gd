@@ -39,10 +39,10 @@ static func random(mode: String, base: int) -> Dictionary:
 
 ## Décoration du joueur d'après le garage (playerLiv) : ce qui n'est pas acheté est ignoré.
 static func player(mode: String, type_id: String) -> Dictionary:
-	var c := SaveGame.cust(mode)
+	var c := SaveGame.cust(mode, type_id)
 	var base: int = c["base"]
 	if Shop.premium_name(mode, base) != "" and not SaveGame.owns("col:%d" % base):
-		base = Shop.DEFAULT[mode]["base"]
+		base = int(VehicleTypes.REAL[type_id].get("col", Shop.DEFAULT[mode]["base"]))
 	var sk: String = c.get("sk", "")
 	if mode != "fury" and sk != "" and SaveGame.owns("sk:" + sk):
 		var s := Shop.skin(sk)
