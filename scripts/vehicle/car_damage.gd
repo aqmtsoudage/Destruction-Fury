@@ -34,7 +34,10 @@ const MAX_DENTS := 24
 const MAX_PNL := 12
 ## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
 ## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
-const FLUSH := ["rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my"]
+const FLUSH := ["rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "ji"]
+## Modèles à replat de ceinture ou cuvette de poignée larges : ces faces, tournées vers le haut ou
+## l'avant, partent avec la porte et l'aile au lieu de rester seules sur la caisse (web : LEDGE).
+const LEDGE := ["ji"]
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
 const L_LOOSE := 24.0
@@ -789,12 +792,13 @@ func _cut_panels(body: Dictionary, out: Array[Dictionary]) -> void:
 			doors = [[float(sw[sw.size() - 1][0]) - 0.05, s]]
 	var b0: float = belt[0]
 	var b1: float = belt[1]
+	var lg: bool = car.type_id in LEDGE
 	var wx := float(_t["W"])                # la tôle tournée vers l'autre côté (renfoncement de calandre) n'en fait pas partie
 	for dr in doors:
 		var z0: float = dr[0]
 		var z1: float = dr[1]
 		for sd in [1.0, -1.0]:
-			_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.x * sd > 0.55 and c.x * sd > wx * 0.36 and c.z > z0 + 0.04 and c.z < z1 - 0.04 and c.y > bot + 0.12 and c.y < b0 - 0.02,
+			_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.x * sd > (-0.1 if lg else 0.55) and c.x * sd > wx * 0.36 and c.z > z0 + 0.04 and c.z < z1 - 0.04 and c.y > bot + 0.12 and c.y < b0 - 0.02,
 				1.0, sd, false,
 				{"z": 2 if sd > 0.0 else 3, "th": 88.0, "r": 0.45, "lo": {"th": 38.0, "k": "door", "s": sd, "b": 0.45, "a": 0.35, "f": 6.0}},
 				Vector3(-sd * 0.08, 0.0, 0.0))
@@ -805,9 +809,12 @@ func _cut_panels(body: Dictionary, out: Array[Dictionary]) -> void:
 			zr = maxf(zr, float(dr[1]))
 		zr += 0.05
 		var zf := L * 0.5 - 0.3
+		var h0: float = float(hz[0]) + 0.08 if hz != null else 0.0
+		var hw: Array = _m.get("hy", [W * 0.39, W * 0.39])      # le dessus du capot reste au capot
+		var hood_x := func(z: float) -> float: return lerpf(float(hw[0]), float(hw[1]), clampf((z - h0) / (L * 0.5 - 0.16 - h0), 0.0, 1.0))
 		if zf - zr > 0.4:
 			for sd in [1.0, -1.0]:
-				_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.x * sd > 0.55 and c.x * sd > wx * 0.38 and c.z > zr and c.z < zf and c.y > bot + 0.12 and c.y < b1 - 0.02,
+				_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return (nm.x * sd > 0.55 or (lg and nm.x * sd > -0.1 and (nm.y <= 0.45 or c.x * sd > float(hood_x.call(c.z))))) and c.x * sd > wx * 0.38 and c.z > zr and c.z < zf and c.y > bot + 0.12 and c.y < b1 - 0.02,
 					-1.0, sd, false,
 					{"z": 0, "z2": 2 if sd > 0.0 else 3, "th": 80.0, "r": 0.35, "lo": {"th": 34.0, "k": "fender", "s": sd, "b": 0.1, "a": 0.08, "f": 11.0}},
 					Vector3(-sd * 0.05, 0.0, 0.0))
