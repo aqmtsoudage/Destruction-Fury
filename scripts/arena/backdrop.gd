@@ -57,10 +57,11 @@ static func sky_env_cube(n: String, size: int) -> Cubemap:
 ## Cube des reflets « Simples » du Dôme : n = nuit (toujours au Dôme). Faces S, S, U, D, S, S
 ## comme le CubeTexture du jeu web ; 128 px (256 en High et xHigh). Couleurs sRGB (décodées dans
 ## env_box.gdshader).
-static func env_cube(night: bool, size: int) -> Cubemap:
-	var s := _env_face(size, night, "S")
-	var u := _env_face(size, night, "U")
-	var d := _env_face(size, night, "D")
+## dome : cube recalé sur l'arène « Pleins feux » (sable éclairé en bas, couronne turquoise de l'écran en haut).
+static func env_cube(night: bool, size: int, dome := false) -> Cubemap:
+	var s := _env_face(size, night, "S", dome)
+	var u := _env_face(size, night, "U", dome)
+	var d := _env_face(size, night, "D", dome)
 	for f: Image in [s, u, d]:
 		f.generate_mipmaps()      # lu par les shaders des voitures (car_env.gdshaderinc), reflet flou
 	var cm := Cubemap.new()
@@ -68,7 +69,7 @@ static func env_cube(night: bool, size: int) -> Cubemap:
 	return cm
 
 
-static func _env_face(size: int, n: bool, face: String) -> Image:
+static func _env_face(size: int, n: bool, face: String, dm := false) -> Image:
 	var img := Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
 	var k := size / 128.0
 	var top: Color
@@ -80,14 +81,14 @@ static func _env_face(size: int, n: bool, face: String) -> Image:
 			"S":
 				top = Color("04060d")
 				mid = Color("121420")
-				low = Color("0b0a08")
+				low = Color("6a573b") if dm else Color("0b0a08")
 				gl = [16, 48, 80, 112]
 			"U":
 				top = Color("03050b")
 				mid = top
 				low = top
 			_:
-				top = Color("0b0a08")
+				top = Color("6a573b") if dm else Color("0b0a08")
 				mid = top
 				low = top
 	else:
@@ -106,7 +107,7 @@ static func _env_face(size: int, n: bool, face: String) -> Image:
 				mid = top
 				low = top
 	# Dégradé vertical (arrêts 0 / 0,46 / 0,52 / 1, comme le canvas du jeu web).
-	var band := Color("16140f") if n else Color("5a4030")
+	var band := Color("8f7650") if dm else Color("16140f") if n else Color("5a4030")
 	for y in size:
 		var t := (y + 0.5) / size
 		var c: Color
@@ -117,6 +118,10 @@ static func _env_face(size: int, n: bool, face: String) -> Image:
 		else:
 			c = band.lerp(low, (t - 0.52) / 0.48)
 		img.fill_rect(Rect2i(0, y, size, 1), c)
+	if dm and face == "U":
+		# Couronne turquoise sous l'écran géant, vue d'en dessous.
+		_rect(img, k, 54.0, 54.0, 20.0, 20.0, Color("1a8f8a"))
+		_rect(img, k, 57.0, 57.0, 14.0, 14.0, Color("05070c"))
 	if gl.is_empty():
 		return img
 	# Bandeau du toit, tribunes et public moucheté, barrière rouge et blanche, puis les projecteurs.

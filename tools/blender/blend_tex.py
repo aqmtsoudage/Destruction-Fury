@@ -281,5 +281,31 @@ def make_sand():
     rocks('pebbles', T, 70, lambda r: r.uniform(.003, .009), H, lambda r: np.array([.5, .44, .36])*r.uniform(.6, 1.2), lambda r: .55, rng)
     render_all('sand', -.012, .012, .008)
 
+def make_sand_dome():
+    """Sable du Dôme (« Pleins feux ») : tuile de 3 m (au lieu de 1 m), isotrope. Les rides de vent sont dessinées par
+    le shader du sol (un seul vent pour toute l'arène) : ici, seulement de molles ondulations, des cuvettes de pas, le
+    grain grossier et de rares gravillons. Usage : blender -b -P blend_tex.py -- sand_dome (RES=1008 pour le 2K,
+    RES=2032 pour le 4K) ; sorties sand_dome_{alb,nrm,dat}.png dans OUT, assemblées par post_tex_dome.py."""
+    T = 3.0; rng = np.random.default_rng(53); reset(T)
+    h1 = fbm(256, 3.2, rng, lo=2.0); h2 = fbm(512, 1.2, rng); h3 = fbm(256, 2.4, rng); tone = fbm(128, 2.6, rng)
+    # Cuvettes : petits creux ronds de 4 à 9 cm, périodiques (traces de pas et de gouttes d'arrosage).
+    pk = [(rng.random(), rng.random(), rng.uniform(.012, .03), rng.uniform(.002, .005)) for _ in range(46)]
+    def H(u, v):
+        z = sample(h1, u, v)*.0045 + sample(h3, u*2, v*2)*.0012 + sample(h2, u*3, v*3)*.0004
+        for cx, cy, r, d in pk:
+            du = (u - cx + .5) % 1.0 - .5; dv = (v - cy + .5) % 1.0 - .5
+            z = z - d*np.exp(-(du*du + dv*dv)/(r*r))
+        return z
+    def colf(u, v, z):
+        g = sample(h2, u*3, v*3); t = sample(tone, u, v)
+        c = np.stack([.63+.035*g+.03*t, .52+.03*g+.022*t, .37+.024*g+.012*t], 1)
+        c *= (1+np.clip(z/.006, -1, 1)*.07)[:, None]
+        return np.clip(c, 0, .8)
+    ground(T, H, colf, lambda u, v, z: np.clip(.9 + sample(h2, u*3, v*3)*.03, 0, 1), n=512)
+    quartz = lambda r: (np.array([.74, .66, .5]) if r.random() < .55 else (np.array([.8, .76, .68]) if r.random() < .5 else np.array([.34, .28, .22])))*r.uniform(.8, 1.1)
+    rocks('grains', T, 11000, lambda r: r.uniform(.0022, .0052), H, quartz, lambda r: .62 if r.random() < .3 else .8, rng)
+    rocks('gravel', T, 90, lambda r: r.uniform(.006, .013), H, lambda r: np.array([.52, .46, .38])*r.uniform(.6, 1.15), lambda r: .6, rng)
+    render_all('sand_dome', -.02, .016, .012)
+
 for w in which:
     t = time.time(); globals()['make_'+w](); print('DONE', w, round(time.time()-t, 1), flush=True)

@@ -114,7 +114,7 @@ func _init(p_arena: Arena) -> void:
 	AR = d.corner_r
 	BANK = d.bank
 	AS = 1.6 if kind == Arena.STADE_XL else 1.0
-	NT = 21 if AS > 1.0 else 13
+	NT = 21 if AS > 1.0 else 14 if kind == Arena.DOME else 13      # Dôme : une rangée de plus
 	TR = 0.95 if kind == Arena.DOME else 0.8
 	H0 = BANK + 1.7
 	if kind == Arena.CITY:
@@ -192,6 +192,13 @@ func _ready() -> void:
 		_build_forest()
 	if hq and kind != Arena.DOME and not cn and not pk:
 		_build_blimp()
+	if kind == Arena.DOME:
+		# « Pleins feux » : la rampe de projecteurs est sous le toit ; la charpente, l'écran et les
+		# lampes (tout ce qui commence à plus de 8 m) ne projettent donc pas d'ombre sur le sable.
+		for n: Node in find_children("*", "GeometryInstance3D", true, false):
+			var gi := n as GeometryInstance3D
+			if (gi.global_transform * gi.get_aabb()).position.y > 8.0:
+				gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pyro = Pyro.new(self)
 	add_child(pyro)
 	if cn:
@@ -1190,6 +1197,23 @@ func _build_dome() -> void:
 	lw.material_override = frame
 	lw.position.y = -3.6
 	g.add_child(lw)
+	# « Pleins feux » : couronne turquoise sous l'écran, le repère du Dôme (accent réservé aux écrans).
+	var ring := TorusMesh.new()
+	ring.inner_radius = 5.02
+	ring.outer_radius = 5.26
+	ring.rings = 40
+	ring.ring_segments = 6
+	var rgm := std()
+	rgm.albedo_color = Color.hex(0x0b2a29ff)
+	rgm.emission_enabled = true
+	rgm.emission = Weather.lin(0x22c7c0)
+	rgm.emission_energy_multiplier = 2.2
+	var rg := MeshInstance3D.new()
+	rg.mesh = ring
+	rg.material_override = rgm
+	rg.position.y = -4.3
+	rg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.add_child(rg)
 	var cable := CylinderMesh.new()
 	cable.top_radius = 0.06
 	cable.bottom_radius = 0.06

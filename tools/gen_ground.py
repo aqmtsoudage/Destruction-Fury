@@ -32,7 +32,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gen_arenas import ArenaDef, smooth, lerp, vnoise, fbm, HR, _hash, forest_layout, ruts, DAWN_SUN  # noqa: E402
+from gen_arenas import ArenaDef, dome_lines, DOME_DQ, smooth, lerp, vnoise, fbm, HR, _hash, forest_layout, ruts, DAWN_SUN  # noqa: E402
 import city_plan  # noqa: E402
 import mais_plan  # noqa: E402
 
@@ -545,6 +545,8 @@ class Ground:
         rng = self.rng
         if A.A7:
             return self.paint_city()
+        if A.A4:
+            return self.paint_dome()
         if A.A8:
             return self.paint_mais()
         s1, s2, s3 = self.base()
@@ -741,6 +743,54 @@ class Ground:
         y, x = np.mgrid[0:sh, 0:sw].astype(np.float64)
         tar = A.tar_fn((x + .5) / 4 - OX, (y + .5) / 4 - OZ)
         return gx, bx, rough, tar
+
+    # -- Dôme, « Pleins feux » : sable blond sous les projecteurs. Sable meuble (clair, poudreux) là où la
+    #    carte de boue est haute, sable tassé (plus sombre, lisse) là où elle est basse ; aucune tache
+    #    marron. Le grain vient de l'atlas du Dôme, les rides et les ornières du shader ; ici : la teinte,
+    #    les grandes ondulations (relief), la rugosité et le meuble (canal B de dome_rt, 0 à 255).
+    #    Le jeu web charge cette même image (docs/maps/dome_sol_*.webp).
+    def paint_dome(self):
+        A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
+
+        def field(sc):
+            w, h = self.CW * sc, self.CH * sc
+            y, x = np.mgrid[0:h, 0:w].astype(np.float64)
+            return (x + .5) / sc - OX, (y + .5) / sc - OZ
+
+        def layers(wx, wz):
+            m = A.mud_base(wx, wz)
+            n1 = vnoise(wx * .9, wz * .9)
+            n3 = fbm(wx * .05 + 11.0, wz * .05 + 4.0)
+            loose = smooth(.2, .62, m + (n1 - .5) * .08)
+            return m, n1, n3, loose
+
+        wx, wz = field(GS)
+        m, n1, n3, loose = layers(wx, wz)
+        sd = A.sdf(wx, wz)
+        r = lerp(150.0, 186.0, loose)
+        g = lerp(131.0, 166.0, loose)
+        b = lerp(103.0, 132.0, loose)
+        # Variation lente de teinte (plus chaud, plus gris) et pied du virage relevé, tassé par les passages.
+        t = (n3 - .5) * 2
+        r, g, b = r + t * 7, g + t * 5, b + t * 1
+        bank = smooth(-8.5, -5.5, sd) * .5
+        r, g, b = lerp(r, 144, bank), lerp(g, 128, bank), lerp(b, 106, bank)
+        # Vieilles traces : sable tassé un peu plus sombre le long des lignes de course (couleur seulement).
+        dep = np.zeros((self.CH * DOME_DQ, self.CW * DOME_DQ), np.uint8)
+        dome_lines(dep, OX, OZ)
+        self.dome_dep = dep
+        old = np.asarray(Image.fromarray(dep).resize((GW, GH), Image.BILINEAR).filter(ImageFilter.GaussianBlur(GS * .45)), np.float64) / 60.0
+        old = np.clip(old, 0, 1) * .22
+        r, g, b = lerp(r, 132, old), lerp(g, 114, old), lerp(b, 90, old)
+        ao = 1 - .32 * smooth(-3.5, 0, sd)
+        col = np.minimum(np.stack([r * ao, g * ao, b * ao], -1), 204.0)      # albédo au plus 0,8
+        # Relief : grandes ondulations douces (±1,4 cm sur 4 à 8 m), petites bosses du sable meuble.
+        bump = 128 + (fbm(wx * .22 + 3.0, wz * .22 + 9.0) - .5) * 142 + (n1 - .5) * 34 * loose
+        wx4, wz4 = field(4)
+        l4 = layers(wx4, wz4)[3]
+        rough = lerp(214.0, 236.0, l4)
+        self.dome_loose = l4 * 255.0
+        return u8(col).astype(np.float32), u8(bump).astype(np.float32), rough, np.zeros_like(rough)
 
     # -- Champ de maïs, « L'œil du champ » : trois sols qu'on distingue en roulant (terre rouge tassée, pente
     #    poudreuse, feuilles sèches), les rangs, les ornières et le chaume. Tout vient de tools/mais_plan.py ;
@@ -1394,7 +1444,7 @@ def main():
         col, bump, rough, tar = g.paint()
         save(col, OUT / (g.A.name + "_c.webp"), "RGB")
         save(bump, OUT / (g.A.name + "_b.webp"), "L")
-        shade = g.forest_shade() if g.A.A2 else g.mais_shade if g.A.A8 else np.zeros_like(rough)
+        shade = g.forest_shade() if g.A.A2 else g.dome_loose if g.A.A4 else g.mais_shade if g.A.A8 else np.zeros_like(rough)
         rt = np.stack([rough, tar * 255.0, shade], -1)
         save(rt, OUT / (g.A.name + "_rt.webp"), "RGB")
         if g.A.A7:
@@ -1405,6 +1455,15 @@ def main():
             Image.fromarray(u(bump), "L").save(web / "city_sol_b.webp", quality=78, method=6)
             Image.fromarray(u(rough), "L").save(web / "city_sol_r.webp", quality=80, method=6)
             print("   docs/maps/city_sol_{c,b,r}.webp")
+        if g.A.A4:
+            # Dôme : même peinture dans le jeu web (rugosité en R et G, meuble en B), et carte de profondeur
+            # des lignes de course du départ pour le contrôle (tools/regression/dome_lines.py).
+            web = ROOT / "docs" / "maps"
+            u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
+            Image.fromarray(u(col), "RGB").save(web / "dome_sol_c.webp", quality=86, method=6)
+            Image.fromarray(u(bump), "L").save(web / "dome_sol_b.webp", quality=80, method=6)
+            Image.fromarray(u(np.stack([rough, rough, shade], -1)), "RGB").save(web / "dome_sol_r.webp", quality=80, method=6)
+            print("   docs/maps/dome_sol_{c,b,r}.webp")
         if g.A.A8:
             # Champ de maïs : idem, plus l'ombre des rangs (docs/maps/mais_sol_s.webp).
             web = ROOT / "docs" / "maps"
