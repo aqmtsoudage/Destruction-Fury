@@ -29,6 +29,9 @@ var rev_at := 40.0
 var rev := false
 var thr := 1.0
 var ih := 0.0             # temps depuis que l'objet Nawak est en réserve
+var _wp := Vector2.ZERO   # City : point visé par les rues (la cible si elle est en vue)
+var _wp_t := 0.0          # temps avant de recalculer l'itinéraire
+var _wp_on := false       # vrai si la cible est cachée par un îlot
 
 
 func _init(p_car: Car, p_arena: Arena, diff: String) -> void:
@@ -128,15 +131,15 @@ func think(cars: Array[Car], dt: float) -> void:
 		if bo_rev:
 			var bx := x - sin(h) * (L * 0.5 + 3.0) + vx * 0.5
 			var bz := z - cos(h) * (L * 0.5 + 3.0) + vz * 0.5
-			if arena.sdf(bx, bz) > -2.0:
+			if arena.psdf(bx, bz) > -2.0:
 				bo = 0.0
 			_cmd(clampf(nose * gain * 0.8, -1.0, 1.0), 0.0, 1.0, false)
 		else:
 			var ax := x + vx * 0.9
 			var az := z + vz * 0.9
 			var st := clampf(-nose * 0.25, -0.45, 0.45)
-			if arena.sdf(ax, az) > -4.0:
-				st = clampf(-_wrap(atan2(-x, -z) - h) * 1.5, -1.0, 1.0)
+			if arena.psdf(ax, az) > -4.0:
+				st = clampf(-_wrap((atan2(-x, -z) if arena.blocks.is_empty() else _inward(ax, az)) - h) * 1.5, -1.0, 1.0)
 			_cmd(st, 0.9, 0.0, false)
 		if d > bo_d and absf(nose) < (0.6 if bo_rev else 1.2):
 			bo = 0.0
@@ -153,19 +156,33 @@ func think(cars: Array[Car], dt: float) -> void:
 	# Charge : vise là où sera la cible, s'écarte des murs, plein gaz.
 	var ld := clampf(d / maxf(spd, 6.0), 0.0, 1.4) * lead
 	var des := atan2(tx + tgt.linear_velocity.x * ld - x, tz + tgt.linear_velocity.z * ld - z)
+	# City : la cible est derrière un îlot, on la rejoint par les rues, de carrefour en carrefour.
+	if not arena.blocks.is_empty():
+		_wp_t -= dt
+		if _wp_t <= 0.0:
+			_wp_t = randf_range(0.18, 0.3)
+			_wp = arena.route(Vector2(x, z), Vector2(tx, tz))
+			_wp_on = _wp.distance_squared_to(Vector2(tx, tz)) > 0.01
+		if _wp_on:
+			des = atan2(_wp.x - x, _wp.y - z)
+	# Champ de maïs : une cible de l'autre côté d'une bande de maïs se rejoint par la cuvette.
+	elif arena.kind == Arena.MAIS and d > 16.0:
+		var m := MaisData.via_bowl((x + tx) * 0.5, (z + tz) * 0.5, arena.sdf((x + tx) * 0.5, (z + tz) * 0.5))
+		if m != Vector2.INF:
+			des = atan2(m.x - x, m.y - z)
 	# De temps en temps, un coup de cul pour ménager un moteur fatigué, si la cible est juste derrière.
 	var go_rev := rev and car.hp < rev_at and d < 9.0 and absf(nose) > 2.5
 	var ax2 := x + vx * 0.9
 	var az2 := z + vz * 0.9
-	if not go_rev and arena.sdf(ax2, az2) > -3.5 and d > 10.0:
-		var to_c := atan2(-x * 0.6, -z)
-		des += _wrap(to_c - des) * 0.7
+	if not go_rev and arena.psdf(ax2, az2) > -3.5 and (d > 10.0 or _wp_on):
+		var to_c := atan2(-x * 0.6, -z) if arena.blocks.is_empty() else _inward(ax2, az2)
+		des += _wrap(to_c - des) * (0.7 if arena.blocks.is_empty() else 0.45)
 	# Casse auto, Parking : contourne l'obstacle fixe le plus proche sur la route (épaves, piliers).
 	if not go_rev and not arena.obstacles.is_empty():
 		var sh := sin(h)
 		var chh := cos(h)
 		var reach := 10.0 + spd * 0.6
-		var near := minf(reach, d)
+		var near := minf(reach, d if not _wp_on else reach)
 		var turn := 0.0
 		for o in arena.obstacles:
 			var ox := o.x - x
@@ -194,6 +211,12 @@ func think(cars: Array[Car], dt: float) -> void:
 		_cmd(clampf(-diff * gain, -1.0, 1.0), th, brk, hb and absf(diff) > 1.2 and spd > 9.0)
 	else:
 		_cmd(clampf(diff * gain, -1.0, 1.0), 0.0, 1.0, false)
+
+
+## City : cap qui éloigne de la façade la plus proche du point (ax, az).
+func _inward(ax: float, az: float) -> float:
+	var n := arena.psdf_normal(ax, az)
+	return atan2(-n.x, -n.y)
 
 
 func _unstick() -> void:

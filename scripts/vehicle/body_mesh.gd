@@ -21,8 +21,9 @@ static func edge_for(level: int) -> float:
 
 
 ## arr : tableaux d'une surface (sommets, normales, couleurs, indices). Renvoie les mêmes tableaux
-## raffinés (sans tangentes ni UV, qui ne servent pas à la carrosserie).
-static func refine(arr: Array, max_edge: float, passes := 4) -> Array:
+## raffinés (sans tangentes ni UV, qui ne servent pas à la carrosserie). lengthwise : seules comptent les arêtes
+## plus longues que max_edge dans le sens de la caisse (profilés du châssis).
+static func refine(arr: Array, max_edge: float, passes := 4, lengthwise := false) -> Array:
 	var pos: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 	var col: PackedColorArray = arr[Mesh.ARRAY_COLOR]
@@ -42,11 +43,11 @@ static func refine(arr: Array, max_edge: float, passes := 4) -> Array:
 			var pb := pos[b]
 			var pc := pos[c]
 			var m := 0
-			if pa.distance_squared_to(pb) > lim2:
+			if pa.distance_squared_to(pb) > lim2 and not (lengthwise and absf(pa.z - pb.z) <= max_edge):
 				m |= 1
-			if pb.distance_squared_to(pc) > lim2:
+			if pb.distance_squared_to(pc) > lim2 and not (lengthwise and absf(pb.z - pc.z) <= max_edge):
 				m |= 2
-			if pc.distance_squared_to(pa) > lim2:
+			if pc.distance_squared_to(pa) > lim2 and not (lengthwise and absf(pc.z - pa.z) <= max_edge):
 				m |= 4
 			if m == 0:
 				out.append(a)

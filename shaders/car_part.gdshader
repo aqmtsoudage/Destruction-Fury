@@ -9,6 +9,7 @@ shader_type spatial;
 #include "res://shaders/car_dent.gdshaderinc"
 #include "res://shaders/car_env.gdshaderinc"
 #include "res://shaders/cockpit_window.gdshaderinc"
+#include "res://shaders/car_fold.gdshaderinc"
 varying vec3 ck_pos;
 
 uniform vec3 albedo : source_color = vec3(0.5);
@@ -18,47 +19,22 @@ uniform bool occ = true;
 uniform vec3 emission : source_color = vec3(0.0);
 uniform float emission_energy = 0.0;
 uniform float burn = 0.0;
-// Paramètres du matériau partagé des pièces fixes, ou de la copie propre à un ouvrant.
-// Morceau porté par un ouvrant ou une pièce (car_damage.gd : _support) : son nœud est dans le groupe de l'ouvrant ;
-// lpos_off rend la position d'origine du sommet (bosses), pfold le pli du capot ou du coffre (comme car_paint),
-// dent_k = 0 sur une pièce rigide (déplacée en bloc par car_damage.gd).
-uniform vec3 lpos_off = vec3(0.0);
-uniform vec4 pfold = vec4(0.0);
-uniform float dent_k = 1.0;
-
-// Même pli que car_paint.gdshader (fold_rot).
-void fold_rot(inout vec3 v, inout vec3 n, float zc, float sg, float a, float z0) {
-	float w = smoothstep(-0.05, 0.1, (z0 - zc) * sg);
-	float an = a * w;
-	float c = cos(an);
-	float s = sin(an);
-	float dz = (v.z - zc) * sg;
-	float nz = n.z * sg;
-	float vy = v.y * c + dz * s;
-	float vz = dz * c - v.y * s;
-	float ny = n.y * c + nz * s;
-	float nz2 = nz * c - n.y * s;
-	v.y = vy;
-	v.z = zc + sg * vz;
-	n.y = ny;
-	n.z = sg * nz2;
-}
-
+uniform bool tex_on = false;                   // matériau à image (verre de phare) : couleur et émission
+uniform sampler2D tex : source_color, hint_default_white, filter_linear_mipmap;
 void vertex() {
 	vec3 lp = VERTEX + lpos_off;
 	ck_pos = lp;
-	if (pfold.y != 0.0 || pfold.w != 0.0) {
-		float sg = pfold.x < 0.0 ? -1.0 : 1.0;
-		float z0 = VERTEX.z;
-		fold_rot(VERTEX, NORMAL, pfold.x + sg * pfold.z, sg, pfold.w, z0);
-		fold_rot(VERTEX, NORMAL, pfold.x, sg, pfold.y, z0);
-	}
+	fold_vertex(VERTEX, NORMAL);
 	v_dmg = 0.0;
 	v_crs = 0.0;
 	if (dent_k > 0.5) {
 		vec2 dmc = dent_vertex(VERTEX, NORMAL, lp);
 		v_dmg = dmc.x;
 		v_crs = dmc.y;
+		// Petit morceau tout au bout de la voiture (UV2.x : 1 devant, 2 derrière) : tombé quand ce bout est écrasé de plus de 30 cm.
+		if (UV2.x > 0.5 && (UV2.x < 1.5 ? crush.x : crush.y) > 0.3) {
+			VERTEX = vec3(0.0);
+		}
 	}
 }
 
@@ -67,11 +43,12 @@ void fragment() {
 		discard;
 	}
 	float d = clamp(v_dmg, 0.0, 1.0);
-	vec3 c = albedo * (occ ? COLOR.rgb : vec3(1.0));
+	vec3 tx = tex_on ? texture(tex, UV).rgb : vec3(1.0);
+	vec3 c = albedo * tx * (occ ? COLOR.rgb : vec3(1.0));
 	ALBEDO = c * (1.0 - d * 0.35) * mix(vec3(1.0), vec3(0.06), burn);
 	METALLIC = metallic * (1.0 - d * 0.4);
 	ROUGHNESS = clamp(roughness + d * 0.3, 0.0, 1.0);
-	vec3 em = emission * emission_energy * (1.0 - burn);
+	vec3 em = emission * tx * emission_energy * (1.0 - burn);
 	if (env_k > 0.0 && FRONT_FACING) {
 		// Faux reflets (rendu sans sonde) : le chrome et les garnitures métalliques reflètent le ciel,
 		// la teinte du métal ; un peu de vernis sur le reste. Rien sur la pièce brûlée.

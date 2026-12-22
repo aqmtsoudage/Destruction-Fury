@@ -6,11 +6,14 @@ ainsi que les petites textures procédurales du sol (GDET, ADET) et la texture d
 Usage :
     python3 tools/gen_ground.py          (depuis la racine du projet)
     python3 tools/gen_ground.py 0 3      (seulement certaines arènes)
+    python3 tools/gen_ground.py 8 essai  (compression rapide, pour régler la peinture ; ne pas versionner)
 
 Sorties dans assets/arenas/ground/ :
     <arène>_c.webp   couleur du sol (sRGB), GS pixels par mètre (12, ou 9 dans le Stade XL)
     <arène>_b.webp   relief (carte de bosses, gris), même taille
-    <arène>_rt.webp  4 pixels par mètre : R = rugosité (canvas rTex), G = goudron (tarFn)
+    <arène>_rt.webp  4 pixels par mètre : R = rugosité (canvas rTex), G = goudron (tarFn),
+                     B = ombre portée sous le soleil rasant : forêt de la Clairière, rangs du Champ
+                     de maïs (sinon 0)
     detail_g.webp    détail procédural du sol (GDET : R brins, G herbe sèche, B cailloux), 1024²
     detail_a.webp    détail procédural du goudron (ADET), 512²
     tuft.webp        brins d'herbe des touffes (256 x 128, avec transparence)
@@ -26,10 +29,12 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gen_arenas import ArenaDef, smooth, lerp, vnoise, fbm, HR, _hash, corn_edge, corn_row  # noqa: E402
+from gen_arenas import ArenaDef, dome_lines, DOME_DQ, smooth, lerp, vnoise, fbm, HR, _hash, forest_layout, ruts, DAWN_SUN  # noqa: E402
+import city_plan  # noqa: E402
+import mais_plan  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "arenas" / "ground"
@@ -372,6 +377,19 @@ def text_cov(text, size, ax, ay, W, H, max_w=None, rot=0.0, band=0.0):
 
 # ---------------------------------------------------------------- peinture du sol d'une arène
 
+# Parking : plan peint au sol (mêmes valeurs que PKG dans docs/index.html et ISL dans scripts/arena/parking_zone.gd).
+PKG = dict(
+    isl=[(-51.7, -18.5), (-15.3, -18.5), (15.3, -18.5), (51.7, -18.5), (-51.7, 18.5), (-15.3, 18.5), (15.3, 18.5), (51.7, 18.5)],
+    ihx=1.3, ihz=5.6,
+    x0=17.0, sw=3.3, nst=10, zc=18.5, sd=5.6,
+    patch=[(-38, 4, 2.2, 1.4, .1), (22, -31, 3, 1.6, -.05), (47, 6, 1.8, 2.4, 0), (-5, -21, 2.6, 1.2, .2),
+           (-60, -30, 2, 2, 0), (8, 35, 3.4, 1.5, -.1), (-27, 38, 2, 1.3, .05), (30, -8, 1.6, 1, 0)],
+    skid=[(-2, 4, 9, .4, 1.9), (6, -8, 12, 3.6, 5.1), (-40, -30, 8, 0, 1.6), (36, 31, 10, 3.3, 4.6), (22, 2, 7, 1.2, 2.8), (-24, -6, 11, 4.4, 5.9)],
+    arrow=[(-36, 4.5, 1), (36, 4.5, 1), (-36, -4.5, -1), (36, -4.5, -1), (0, 34, -1), (0, -34, 1), (-58, 33, 1), (58, -33, -1)],
+    dlv=(60.0, 67.0, -6.0, 6.0),
+    wreck=[(28.55, 15.7), (-48.35, 21.3), (-45.05, 21.3), (-28.55, -15.7), (48.35, -21.3), (18.65, -21.3)],
+)
+
 class Ground:
     def __init__(self, arn, seed=0):
         A = ArenaDef(arn)
@@ -439,18 +457,41 @@ class Ground:
         g = lerp(g, 33, wet * .85)
         b = lerp(b, 27, wet * .85)
         tb = A.tar_fn(wx, wz) if (A.A2 or A.SK) else A.bank_band(wx, wz)
-        if A.SK:
+        if A.A6:
+            # Parking : enrobé gris sombre, un peu plus lisse et sombre dans les allées où l'on roule.
+            lane = np.maximum(np.exp(-(wz / 8.0) ** 2), np.exp(-((np.abs(wz) - 33.0) / 6.0) ** 2)) * (1 - smooth(55, 62, np.abs(wx)) * .5)
+            a = 64 + n2 * 14 + n * 7 + dry * 6 - lane * 6
+        elif A.SK:
             a = 128 + n2 * 22 + n * 8 - np.maximum(0, -hg) * 15 + np.minimum(hg, 5) * 2
         elif A.A2:
-            a = 56 + n2 * 18 + n * 6
+            a = 84 + n2 * 20 + n * 8    # vieux bitume poussiéreux (aube de la Clairière)
         else:
             W = A.bank_w(wx, wz)
             u = np.clip((A.sdf(wx, wz) + W) / W, 0, 1)
             gr = np.exp(-(((u - .42) / .16) ** 2))
             a = 54 + n2 * 16 - gr * 16 + u * 8
-        r = np.where(tb > 0, lerp(r, a + 2, tb), r)
-        g = np.where(tb > 0, lerp(g, a + 1, tb), g)
-        b = np.where(tb > 0, lerp(b, a, tb), b)
+        if A.A2:
+            # Clairière : bitume chaud couvert d'un voile de poussière par endroits ; herbe couchée
+            # (plus claire, paillée) le long du mur ; poussière sèche sur le haut des bosses.
+            dust = smooth(.45, .8, dry) * .3
+            ta = (lerp(a + 8, 140, dust), lerp(a + 3, 124, dust), lerp(a - 6, 100, dust))
+            band = smooth(-7, -3, A.sdf(wx, wz)) * (1 - smooth(-1.2, 0, A.sdf(wx, wz))) * (1 - mm) * .35
+            r, g, b = lerp(r, 118, band), lerp(g, 112, band), lerp(b, 58, band)
+            top = smooth(.35, .95, hg) * .32
+            r, g, b = lerp(r, 165, top), lerp(g, 145, top), lerp(b, 112, top)
+        else:
+            ta = (a + 2, a + 1, a)
+        r = np.where(tb > 0, lerp(r, ta[0], tb), r)
+        g = np.where(tb > 0, lerp(g, ta[1], tb), g)
+        b = np.where(tb > 0, lerp(b, ta[2], tb), b)
+        if A.A2:
+            # Ornières : terre tassée (ou gomme sur le bitume) dans les traces, bourrelets de poussière.
+            rg, rb = ruts(wx, wz, A.PS)
+            ec = (1 - tb) * rg * .85
+            r, g, b = lerp(r, 88, ec), lerp(g, 72, ec), lerp(b, 52, ec)
+            k = 1 - .35 * rg * tb
+            r, g, b = r * k, g * k, b * k
+            r, g, b = lerp(r, 150, rb * .35), lerp(g, 130, rb * .35), lerp(b, 100, rb * .35)
         if A.A7:
             # City : asphalte sombre autour, dalles de pierre claire sur la place (ton variable par dalle)
             qx, qz = np.abs(wx) - (A.AX - 14 - 6), np.abs(wz) - (A.AZ - 12 - 6)
@@ -465,11 +506,49 @@ class Ground:
         col = u8(np.stack([r, g, b], -1))
         bv = lerp(lerp(150 + n2 * 90, 90 + n * 80, mm) * (1 - wet * .55), 118 + n2 * 34, tb)
         rv = lerp(lerp(250, 205, mm) * (1 - wet * .8) + wet * 35, 214, tb)
+        if A.A2:
+            bv = bv - 60 * rg + 25 * rb
+            rv = rv - 25 * rg - 45 * (1 - mm) * (1 - tb)     # rosée : l'herbe brille au soleil rasant
         return col, u8(bv), u8(rv)
+
+    def forest_shade(self):
+        """Clairière : ombre de la forêt au sol sous le soleil de l'aube (0..1, 4 px/m), tirée des mêmes
+        arbres que le décor (forest_layout) : silhouette de chaque houppier projetée le long du soleil.
+        Le sol l'utilise au-delà de la portée des vraies ombres (shaders/ground.gdshader)."""
+        A, OX, OZ = self.A, self.OX, self.OZ
+        S = 8
+        img = Image.new("L", (self.CW * S, self.CH * S), 0)
+        dr = ImageDraw.Draw(img)
+        sl = np.hypot(DAWN_SUN[0], DAWN_SUN[2])
+        ux, uz = -DAWN_SUN[0] / sl, -DAWN_SUN[2] / sl
+        cot = sl / DAWN_SUN[1]
+        for x, z, con, k0, _rot, _c, _q in forest_layout(A.AR):
+            if con:
+                prof = [(0.85, 2.2), (3.66, 1.54), (8.34, 0.12)]
+            else:
+                prof = [(1.8 + 2.4 * (1 - np.cos(a)), 2.4 * np.sin(a)) for a in np.linspace(0.15, np.pi - 0.15, 7)]
+            left, right = [], []
+            for y, w in prof:
+                t = y * k0 * cot
+                cx, cz = x + ux * t, z + uz * t
+                w *= k0
+                left.append(((cx - uz * w + OX) * S, (cz + ux * w + OZ) * S))
+                right.append(((cx + uz * w + OX) * S, (cz - ux * w + OZ) * S))
+            dr.polygon(left + right[::-1], fill=255)
+            t = (0.85 if con else 1.8) * k0 * cot
+            dr.line([((x + OX) * S, (z + OZ) * S), ((x + ux * t + OX) * S, (z + uz * t + OZ) * S)], fill=255, width=max(1, int(.5 * k0 * S)))
+        img = img.resize((self.CW * 4, self.CH * 4), Image.BILINEAR).filter(ImageFilter.GaussianBlur(2.5))
+        return np.asarray(img, np.float32)
 
     def paint(self):
         A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
         rng = self.rng
+        if A.A7:
+            return self.paint_city()
+        if A.A4:
+            return self.paint_dome()
+        if A.A8:
+            return self.paint_mais()
         s1, s2, s3 = self.base()
         gx = upscale(s1, GW, GH)
         bx = upscale(s2, GW, GH)
@@ -583,8 +662,8 @@ class Ground:
             tc, tx0, ty0 = text_cov("DESTRUCTION FURY !", int(2.3 * GS), X, Y, GW, GH, max_w=15 * GS)
             blend(gx, tc, tx0, ty0, (255, 106, 19), .8)
 
-        # -- Skatepark et Parking : quadrillage de 6 m
-        if A.A3 or A.A6:
+        # -- Skatepark : quadrillage de 6 m
+        if A.A3:
             w = .06 * GS
             x = -A.AX
             while x <= A.AX:
@@ -613,22 +692,11 @@ class Ground:
                 rgb = tuple(int(c2[k:k + 2], 16) for k in (1, 3, 5))
                 blend(gx, fc, fx0, fy0, rgb, .78)
 
-        # -- Parking : places le long des deux grands murs et double rangée au centre, grands « P »
+        # -- Parking « Fermeture de zone » : rustines, poussière au pied des îlots, taches d'huile, traces de
+        #    manœuvre, places des doubles rangées, ligne d'axe et flèches, passages piétons, aire de livraison.
+        #    Mêmes données et même ordre que le bloc « if(A6) » de docs/index.html (PKG).
         if A.A6:
-            P = lambda x, z: ((x + OX) * GS, (z + OZ) * GS)
-            lines = []
-            for k in range(43):
-                x = -54.6 + k * 2.6
-                for s in (-1, 1):
-                    lines.append(([P(x, s * (A.AZ - 1.2)), P(x, s * (A.AZ - 6.2))], False))
-            for k in range(20):
-                x = -24.7 + k * 2.6
-                lines.append(([P(x, -5), P(x, 5)], False))
-            lines.append(([P(-24.7, 0), P(24.7, 0)], False))
-            stroke(gx, lines, .12 * GS, (236, 230, 214), .8)
-            for s in (-1, 1):
-                tc, tx0, ty0 = text_cov("P", int(9 * GS), (s * 54 + OX) * GS, OZ * GS, GW, GH)
-                blend(gx, tc, tx0, ty0, (236, 230, 214), .7)
+            self.parking(gx, bx, rough)
 
         # -- City : joints des dalles, bordure de la place, ligne pointillée et passages piétons
         if A.A7:
@@ -670,34 +738,500 @@ class Ground:
                     bars.append(([P(s * (hx + 1.5), o), P(s * (A.AX - 1.5), o)], False))
             stroke(gx, bars, .5 * GS, (236, 230, 214), .85)
 
-        # -- Champ de maïs : sillons (un rang tous les 0,75 m, le long de x, qui serpentent) dans les
-        #    zones plantées, coupés au bord ondulé de la zone
-        if A.A8:
-            for i, zone in enumerate(A.CORN):
-                cx, cz, hx, hz = zone
-                rows = []
-                xs = np.arange(cx - hx * 1.25, cx + hx * 1.25, .5)
-                dz = corn_row(i, xs)
-                z = cz - hz * 1.25 + .375
-                while z < cz + hz * 1.25:
-                    inside = corn_edge(i, zone, xs, z + dz) < 0
-                    run = []
-                    for k in range(len(xs) + 1):
-                        if k < len(xs) and inside[k]:
-                            run.append(((xs[k] + OX) * GS, (z + dz[k] + OZ) * GS))
-                        else:
-                            if len(run) > 1:
-                                rows.append((run, False))
-                            run = []
-                    z += .75
-                stroke(gx, rows, .28 * GS, (52, 38, 24), .55)
-                stroke(bx, rows, .28 * GS, 40, .6)
-
         # -- goudron (tarFn) à 4 px/m, aux centres des pixels
         sh, sw = rough.shape
         y, x = np.mgrid[0:sh, 0:sw].astype(np.float64)
         tar = A.tar_fn((x + .5) / 4 - OX, (y + .5) / 4 - OZ)
         return gx, bx, rough, tar
+
+    # -- Dôme, « Pleins feux » : sable blond sous les projecteurs. Sable meuble (clair, poudreux) là où la
+    #    carte de boue est haute, sable tassé (plus sombre, lisse) là où elle est basse ; aucune tache
+    #    marron. Le grain vient de l'atlas du Dôme, les rides et les ornières du shader ; ici : la teinte,
+    #    les grandes ondulations (relief), la rugosité et le meuble (canal B de dome_rt, 0 à 255).
+    #    Le jeu web charge cette même image (docs/maps/dome_sol_*.webp).
+    def paint_dome(self):
+        A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
+
+        def field(sc):
+            w, h = self.CW * sc, self.CH * sc
+            y, x = np.mgrid[0:h, 0:w].astype(np.float64)
+            return (x + .5) / sc - OX, (y + .5) / sc - OZ
+
+        def layers(wx, wz):
+            m = A.mud_base(wx, wz)
+            n1 = vnoise(wx * .9, wz * .9)
+            n3 = fbm(wx * .05 + 11.0, wz * .05 + 4.0)
+            loose = smooth(.2, .62, m + (n1 - .5) * .08)
+            return m, n1, n3, loose
+
+        wx, wz = field(GS)
+        m, n1, n3, loose = layers(wx, wz)
+        sd = A.sdf(wx, wz)
+        r = lerp(150.0, 186.0, loose)
+        g = lerp(131.0, 166.0, loose)
+        b = lerp(103.0, 132.0, loose)
+        # Variation lente de teinte (plus chaud, plus gris) et pied du virage relevé, tassé par les passages.
+        t = (n3 - .5) * 2
+        r, g, b = r + t * 7, g + t * 5, b + t * 1
+        bank = smooth(-8.5, -5.5, sd) * .5
+        r, g, b = lerp(r, 144, bank), lerp(g, 128, bank), lerp(b, 106, bank)
+        # Vieilles traces : sable tassé un peu plus sombre le long des lignes de course (couleur seulement).
+        dep = np.zeros((self.CH * DOME_DQ, self.CW * DOME_DQ), np.uint8)
+        dome_lines(dep, OX, OZ)
+        self.dome_dep = dep
+        old = np.asarray(Image.fromarray(dep).resize((GW, GH), Image.BILINEAR).filter(ImageFilter.GaussianBlur(GS * .45)), np.float64) / 60.0
+        old = np.clip(old, 0, 1) * .22
+        r, g, b = lerp(r, 132, old), lerp(g, 114, old), lerp(b, 90, old)
+        ao = 1 - .32 * smooth(-3.5, 0, sd)
+        col = np.minimum(np.stack([r * ao, g * ao, b * ao], -1), 204.0)      # albédo au plus 0,8
+        # Relief : grandes ondulations douces (±1,4 cm sur 4 à 8 m), petites bosses du sable meuble.
+        bump = 128 + (fbm(wx * .22 + 3.0, wz * .22 + 9.0) - .5) * 142 + (n1 - .5) * 34 * loose
+        wx4, wz4 = field(4)
+        l4 = layers(wx4, wz4)[3]
+        rough = lerp(214.0, 236.0, l4)
+        self.dome_loose = l4 * 255.0
+        return u8(col).astype(np.float32), u8(bump).astype(np.float32), rough, np.zeros_like(rough)
+
+    # -- Champ de maïs, « L'œil du champ » : trois sols qu'on distingue en roulant (terre rouge tassée, pente
+    #    poudreuse, feuilles sèches), les rangs, les ornières et le chaume. Tout vient de tools/mais_plan.py ;
+    #    le jeu web charge cette même image (docs/maps/mais_sol_*).
+    def paint_mais(self):
+        A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
+        rng, M = self.rng, mais_plan
+        y, x = np.mgrid[0:GH, 0:GW].astype(np.float64)
+        wx, wz = (x + .5) / GS - OX, (y + .5) / GS - OZ
+        n1, n2 = vnoise(wx * .9, wz * .9), vnoise(wx * 3.1 + 5, wz * 3.1 + 2)
+        n3, n4 = vnoise(wx * .12 + 40, wz * .12), vnoise(wx * 9.0, wz * 9.0 + 7)
+        n5 = vnoise(wx * .34 + 11, wz * .34 + 23)
+        k, s, cd, pe = M.bowl_k(wx, wz), A.sdf(wx, wz), M.corn_d(wx, wz), M.pond_edge(wx, wz)
+        q = np.hypot((wx - M.STUBBLE[0]) / M.STUBBLE[2], (wz - M.STUBBLE[1]) / M.STUBBLE[3])
+        stub = (1 - smooth(.93, 1.03, q + (n5 - .5) * .12)) * smooth(.96, 1.08, k)
+        C = lambda *v: np.array(v, np.float64)
+        col = np.zeros((GH, GW, 3))
+        mix = lambda a, c, t: a + (c - a) * t[..., None]
+        tone = (1 + (n2 - .5) * .2 + (n1 - .5) * .16 + (n4 - .5) * .12)[..., None]
+        # Terre de la boucle, brun ocre ; terre rouge tassée au fond ; pente poudreuse, plus claire.
+        col = col + C(146, 104, 70)
+        col = mix(col, C(120, 84, 58), smooth(.45, .75, n3) * .6)
+        floor = 1 - smooth(.44, .62, k + (n5 - .5) * .1)
+        rim = smooth(.5, .72, k + (n5 - .5) * .14) * (1 - smooth(.98, 1.1, k + (n1 - .5) * .06))
+        inb = 1 - smooth(.98, 1.1, k + (n5 - .5) * .06)
+        col = mix(col, C(148, 83, 53), inb)
+        col = mix(col, C(130, 69, 46), floor * .9)
+        col = mix(col, C(168, 109, 74), rim * smooth(.3, .7, n5) * .8)
+        powder = np.clip(rim * smooth(.3, .7, n5) + (1 - inb) * smooth(.55, .8, n5) * .5, 0, 1) * (cd > 0)
+        packed = np.clip(floor * smooth(.25, .6, n3 * .5 + n5 * .5), 0, 1)
+        # Boucle : deux voies tassées par les roues (elles suivent la clôture), poussière claire entre les deux.
+        wob = (n3 - .5) * 2.4
+        lane = np.zeros_like(k)
+        for d0 in (5.2, 9.0):
+            for o in (-.85, .85):
+                lane = np.maximum(lane, np.exp(-((-s - d0 - wob - o) / .42) ** 2))
+        lane = lane * (1 - inb) * smooth(.22, .5, n5 + .12) * (cd > .4)
+        # Percées et raccourci : ornières de moissonneuse, bande de paille entre les roues.
+        cut, crown = np.zeros_like(k), np.zeros_like(k)
+        for c in M.CUTS:
+            ex, ez = c[2] - c[0], c[3] - c[1]
+            L = np.hypot(ex, ez)
+            t = ((wx - c[0]) * ex + (wz - c[1]) * ez) / L
+            o = ((wx - c[0]) * ez - (wz - c[1]) * ex) / L + (vnoise(t * .16 + c[0], np.full_like(t, 3.3)) - .5) * .9
+            on = smooth(-2, 4, t) * (1 - smooth(L - 4, L + 2, t)) * (np.abs(o) < c[4] + 1)
+            cut = np.maximum(cut, np.exp(-((np.abs(o) - 1.15) / .36) ** 2) * on)
+            crown = np.maximum(crown, np.exp(-(o / .55) ** 2) * on)
+        # Chaume : lignes de paille coupée tous les 0,8 m, passages de la moissonneuse.
+        rx_ = np.abs(((wx - M.row_x(wz)) / M.ROW) % 1 - .5) * M.ROW         # distance (m) au rang
+        row = np.exp(-(rx_ / .1) ** 2)
+        col = mix(col, C(150, 116, 74), stub * (.75 + .25 * n1))
+        col = mix(col, C(180, 150, 98), stub * row * smooth(.2, .55, n4 * .6 + n2 * .4))
+        harv = np.zeros_like(k)
+        for x0 in (-85.5, -79.0, -66.5, -57.0):
+            o = wx - x0 - .8 * np.sin(wz * .06 + x0)
+            harv = np.maximum(harv, np.exp(-((np.abs(o) - 1.3) / .4) ** 2))
+        harv = harv * stub
+        # Labour sous le maïs : sillons sombres, feuilles tombées.
+        corn = np.clip(.5 - cd / .5, 0, 1)
+        col = mix(col, C(88, 62, 42), corn)
+        col = mix(col, C(52, 36, 25), corn * (1 - row) * .6)
+        col = col * tone
+        track = np.clip(np.maximum(np.maximum(lane * .8, cut), harv * .8), 0, 1) * (1 - corn)
+        col = mix(col, C(92, 58, 40), track * .72)
+        col = mix(col, C(198, 162, 104), crown * smooth(.3, .6, n2) * .45 * (1 - corn))
+        # Mare : terre mouillée autour, eau sombre au fond.
+        wet = 1 - smooth(.2, 3.2, pe + (n1 - .5) * 1.2)
+        col = mix(col, C(66, 46, 34), wet * .85)
+        # Poussière au pied de la clôture, coulures claires sur le bord de la cuvette.
+        col = mix(col, C(186, 150, 104), smooth(-2.2, -.6, s) * .4 * smooth(.3, .7, n2))
+        # Terre tassée : croûte fendillée (cellules de 1,1 m) dans le fond.
+        cp = np.stack([wx * .9 + (n2 - .5) * .5, wz * .9 + (n4 - .5) * .3], -1)
+        ci = np.floor(cp)
+        d1, d2 = np.full_like(k, 9.0), np.full_like(k, 9.0)
+        for a in (-1, 0, 1):
+            for b in (-1, 0, 1):
+                g = ci + C(a, b)
+                hx = _hash(g[..., 0].astype(np.int64), g[..., 1].astype(np.int64))
+                hz = _hash(g[..., 0].astype(np.int64) + 91, g[..., 1].astype(np.int64) - 37)
+                d = np.hypot(g[..., 0] + hx - cp[..., 0], g[..., 1] + hz - cp[..., 1])
+                d2 = np.where(d < d1, d1, np.minimum(d2, d))
+                d1 = np.minimum(d1, d)
+        crack = (1 - smooth(.0, .05, d2 - d1)) * packed * smooth(.5, .7, vnoise(wx * .2 + 9, wz * .2 + 4))
+        col = col * (1 - crack * .42)[..., None]
+        bump = 128 + (n4 - .5) * 44 + (n2 - .5) * 34 - track * 34 + crown * 14 - crack * 60
+        bump = bump + powder * (np.sin(wx * 5.2 + wz * 1.4 + n1 * 5) * 10) + corn * (row * 40 - 20) + stub * row * 34
+        # Traces de pneus de la partie d'avant : grands arcs dans la cuvette, sorties vers les percées.
+        gm = Image.new("L", (GW, GH), 0)
+        dr = ImageDraw.Draw(gm)
+
+        def tyre(P_, w=.24, v=90):
+            P_ = np.asarray(P_)
+            T = np.gradient(P_, axis=0)
+            T /= np.maximum(np.hypot(T[:, 0], T[:, 1])[:, None], 1e-6)
+            for o in (-.78, .78):
+                Q = P_ + np.stack([-T[:, 1], T[:, 0]], -1) * o
+                dr.line([((a + OX) * GS, (b + OZ) * GS) for a, b in Q], fill=v, width=max(1, round(w * GS)), joint="curve")
+        for i in range(34):
+            a = rng.random() * 6.283
+            r0 = rng.random() ** .5 * .8
+            px_, pz_ = np.cos(a) * r0 * M.BOWL[0], np.sin(a) * r0 * M.BOWL[1]
+            h, cur, P_ = rng.random() * 6.283, self.rnd(-.12, .12), []
+            for _i in range(int(self.rnd(14, 46))):
+                P_.append((px_, pz_))
+                h += cur * .8
+                cur += self.rnd(-.02, .02)
+                px_, pz_ = px_ + np.sin(h) * .8, pz_ + np.cos(h) * .8
+            tyre(P_, .22, int(self.rnd(50, 120)))
+        for c in M.CUTS[1:]:                       # du fond de la cuvette vers chaque percée
+            a = C((c[0] + c[2]) / 2, (c[1] + c[3]) / 2)
+            for _i in range(5):
+                o = C(*self.rnd(-2.0, 2.0, 2))
+                t = np.linspace(self.rnd(.3, .62), 1, 40)
+                b = self.rnd(-34, 34)
+                P_ = np.outer(t, a) + o + np.stack([-a[1] * t * (1 - t), a[0] * t * (1 - t)], -1) / np.hypot(*a) * b * .5
+                tyre(P_, .24, int(self.rnd(60, 120)))
+        tm = np.asarray(gm.filter(ImageFilter.GaussianBlur(.7)), np.float64) / 255 * (1 - corn) * (.55 + .7 * n4)
+        col = col * (1 - np.clip(tm, 0, 1) * .75)[..., None]
+        bump = bump - tm * 60
+        # Feuilles et brins de paille : pâles, serrés au bord des cultures et dans le chaume, rares ailleurs.
+        dens = np.maximum(np.exp(-np.maximum(cd, 0) / 1.5) * .6, stub * .34)
+        dens = np.maximum(dens, crown * .5)
+        dens = np.maximum(dens, .035) * (1 - np.clip(track, 0, 1) * .8) * (pe > 0)
+        N = int(GW * GH / GS ** 2 * 7)
+        PX, PY = rng.random(N) * GW, rng.random(N) * GH
+        keep = rng.random(N) < dens[PY.astype(int), PX.astype(int)]
+        PX, PY = PX[keep], PY[keep]
+        lay = Image.new("RGBA", (GW, GH), (0, 0, 0, 0))
+        dl = ImageDraw.Draw(lay)
+        an = np.where(rng.random(len(PX)) < .55, rng.normal(1.57, .5, len(PX)), rng.random(len(PX)) * 6.283)
+        ln = self.rnd(.9, 3.0, len(PX))
+        pal = [(206, 174, 114), (190, 154, 94), (176, 138, 82), (214, 188, 134), (146, 108, 62)]
+        ci_ = rng.integers(0, len(pal), len(PX))
+        wd = np.where(rng.random(len(PX)) < .06, 2, 1)
+        for X, Y, a, l, c, w in zip(PX, PY, an, ln, ci_, wd):
+            ex, ey = np.cos(a) * l, np.sin(a) * l
+            dl.line([(X - ex + 1, Y - ey + 1), (X + ex + 1, Y + ey + 1)], fill=(48, 32, 22, 60), width=int(w))
+            dl.line([(X - ex, Y - ey), (X + ex, Y + ey)], fill=pal[c] + (165,), width=int(w))
+        la = np.asarray(lay, np.float64)
+        al = la[..., 3] / 255
+        col = mix(col, la[..., :3] * (.8 + .4 * n4)[..., None], al)
+        bump = bump + al * 26
+        # Pied de la clôture : bande plus sombre, comme dans les autres arènes.
+        col = col * (1 - .22 * smooth(-2.5, 0, s))[..., None]
+        out = smooth(0, 1.2, s)
+        col = mix(col, C(112, 92, 58) * tone[..., 0:1], out)
+        rough = 236 - packed * 46 - track * 30 - wet * 150 + powder * 14
+        rough = np.where(al > .3, 205, rough)
+        # Ombre des rangs sous le soleil rasant (0..1, 4 px/m) : relais des vraies ombres au loin.
+        self.mais_shade = self.corn_shade()
+        rs = lambda a: a[1::3, 1::3]
+        return col, bump, rs(np.clip(rough, 0, 255)), rs(np.zeros_like(k))
+
+    def corn_shade(self):
+        """Champ de maïs : ombre portée des masses de maïs (2 m) sous le soleil rasant, 4 px/m, bord adouci."""
+        S = 4
+        y, x = np.mgrid[0:self.CH * S, 0:self.CW * S].astype(np.float64)
+        wx, wz = (x + .5) / S - self.OX, (y + .5) / S - self.OZ
+        ux, uy, uz = mais_plan.SUN
+        l = np.hypot(ux, uz)
+        reach = 1.95 * l / uy
+        sh = np.zeros_like(wx)
+        for t in np.linspace(0, reach, 16):
+            X, Z = wx + ux / l * t, wz + uz / l * t
+            h = 1.95 + .35 * (vnoise(X * 1.7, Z * 1.7) - .5)
+            sh = np.maximum(sh, ((mais_plan.corn_d(X, Z) < 0) & (t * uy / l < h)).astype(float))
+        im = Image.fromarray((sh * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.6))
+        return np.asarray(im, np.float64)
+
+    # -- City, « Le dernier rayon » : chaussées rapiécées, bordures de pierre, trottoirs, place pavée.
+    #    Tout vient du plan (tools/city_plan.py) ; le jeu web charge cette même image (docs/maps).
+    def paint_city(self):
+        A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
+        rng = self.rng
+        CP = city_plan
+        y, x = np.mgrid[0:GH, 0:GW].astype(np.float64)
+        wx, wz = (x + .5) / GS - OX, (y + .5) / GS - OZ
+        osd = -CP.outer_sdf(wx, wz)
+        d = np.minimum(CP.block_sd(wx, wz), np.where(CP.gap_road(wx, wz), 1e9, osd))   # distance aux façades
+        n1 = vnoise(wx * .9, wz * .9)
+        n2 = vnoise(wx * 3.1 + 5, wz * 3.1 + 2)
+        n3 = vnoise(wx * .22 + 40, wz * .22)
+        n4 = vnoise(wx * 9.0, wz * 9.0 + 7)
+        S = CP.SIDE
+        side = np.clip((S - .28 - d) / .06, 0, 1)                 # trottoir (dessus)
+        kerb = np.clip(1 - np.abs(d - (S - .14)) / .16, 0, 1) ** .5 * (d < S + .05)   # bordure de pierre
+        gut = np.clip(1 - np.abs(d - (S + .42)) / .3, 0, 1)        # fil d'eau
+        px0, pz0, px1, pz1 = CP.PLAZA
+        plaza = np.clip(np.minimum(np.minimum(wx - px0, px1 - wx), np.minimum(wz - pz0, pz1 - wz)) / .08 + .5, 0, 1)
+
+        # Asphalte : gris sombre, usé clair dans les traces de roulement, reprises plus sombres ou plus claires.
+        a = 56 + n2 * 14 + n1 * 6 + n3 * 16 + n4 * 5
+        ar, ag, ab = a + 2, a + 1, a
+        rough = np.full((GH, GW), 214.0)
+        bump = 128 + (n4 - .5) * 30 + (n2 - .5) * 14
+        npatch = 46
+        for k in range(npatch):
+            cx, cz = self.rnd(-66, 66), self.rnd(-43, 43)
+            w, h = (self.rnd(1.2, 4.5), self.rnd(.9, 2.2)) if rng.random() < .6 else (self.rnd(4, 14), self.rnd(.7, 1.2))
+            if rng.random() < .5:
+                w, h = h, w
+            dd = np.maximum(np.abs(wx - cx) - w, np.abs(wz - cz) - h)
+            m = np.clip(.5 - dd / .05, 0, 1)
+            edge = np.clip(1 - np.abs(dd) / .07, 0, 1)
+            t = self.rnd(-13, 9)
+            ar, ag, ab = ar + m * t, ag + m * t, ab + m * (t + 1)
+            ar, ag, ab = ar * (1 - edge * .45), ag * (1 - edge * .45), ab * (1 - edge * .45)     # joint bitumé
+            rough = rough - m * 22
+            bump = bump + m * 6 - edge * 26
+        # Place : dalles de pierre chaude en appareil décalé, cercle de pavés sombres au centre.
+        sw, sh = 1.2, .6
+        row = np.floor((wz + 200) / sh)
+        col = np.floor((wx + 200 + (row % 2) * sw / 2) / sw)
+        fx = (wx + 200 + (row % 2) * sw / 2) / sw - col
+        fz = (wz + 200) / sh - row
+        joint = np.clip(1 - np.minimum(np.minimum(fx, 1 - fx) * sw, np.minimum(fz, 1 - fz) * sh) / .035, 0, 1)
+        tone = (_hash(col, row) - .5) * 20 + n2 * 12 + n1 * 8 + n3 * 10
+        rc = np.hypot(wx + 1.0, wz)
+        ring = np.clip(1 - np.abs(rc - 10.0) / .45, 0, 1) + np.clip(1 - np.abs(rc - 3.2) / .3, 0, 1)
+        pr, pg, pb = 150 + tone, 138 + tone, 118 + tone * .8
+        dark = np.clip(ring, 0, 1) * .3 + joint * .42
+        pr, pg, pb = pr * (1 - dark), pg * (1 - dark), pb * (1 - dark)
+        on_plaza = plaza * (1 - side)
+        r, g, b = lerp(ar, pr, on_plaza), lerp(ag, pg, on_plaza), lerp(ab, pb, on_plaza)
+        rough = lerp(rough, 186 - joint * 0 + (_hash(col, row) - .5) * 26, on_plaza)
+        bump = lerp(bump, 150 - joint * 70 + (n4 - .5) * 12, on_plaza)
+        # Fil d'eau : sombre, humide par endroits.
+        wet = gut * (1 - on_plaza) * (.35 + .4 * smooth(.45, .75, n3))
+        r, g, b = r * (1 - wet * .5), g * (1 - wet * .5), b * (1 - wet * .45)
+        rough = rough - wet * 90
+        # Trottoirs : dalles de béton de 1,25 m, salies au pied des murs ; damier devant le cinéma.
+        ts = 1.25
+        tcx, tcz = np.floor((wx + 200) / ts), np.floor((wz + 200) / ts)
+        tfx, tfz = (wx + 200) / ts - tcx, (wz + 200) / ts - tcz
+        tj = np.clip(1 - np.minimum(np.minimum(tfx, 1 - tfx), np.minimum(tfz, 1 - tfz)) * ts / .03, 0, 1)
+        tt = 118 + (_hash(tcx, tcz) - .5) * 16 + n2 * 12 + n3 * 14
+        sr, sg, sb = tt + 3, tt + 1, tt - 4
+        cine = (np.abs(wz) < 8.0) & (wx > 19.5) & (wx < 24)
+        chk = ((np.floor(wx / .625) + np.floor(wz / .625)) % 2)
+        sr = np.where(cine, lerp(150, 104, chk) + n2 * 10, sr)
+        sg = np.where(cine, lerp(134, 52, chk) + n2 * 8, sg)
+        sb = np.where(cine, lerp(108, 44, chk) + n2 * 6, sb)
+        sr, sg, sb = sr * (1 - tj * .4), sg * (1 - tj * .4), sb * (1 - tj * .4)
+        r, g, b = lerp(r, sr, side), lerp(g, sg, side), lerp(b, sb, side)
+        rough = lerp(rough, np.where(cine, 150.0, 226.0), side)
+        bump = lerp(bump, 140 - tj * 60 + (n4 - .5) * 16, side)
+        # Bordure : pierre claire polie par les roues, joints tous les mètres.
+        along = np.where(np.abs(np.mod(wx, 1.0) - .5) > .47, 1.0, 0.0) + np.where(np.abs(np.mod(wz, 1.0) - .5) > .47, 1.0, 0.0)
+        kr = 156 + n2 * 20 + n3 * 10 - np.clip(along, 0, 1) * 30
+        r, g, b = lerp(r, kr, kerb), lerp(g, kr - 6, kerb), lerp(b, kr - 16, kerb)
+        rough = lerp(rough, 140.0, kerb)
+        bump = lerp(bump, 170.0, kerb)
+        gx = np.stack([r, g, b], -1)
+        bx = bump
+
+        P = lambda px, pz: ((px + OX) * GS, (pz + OZ) * GS)
+        road = ((1 - side) * (1 - on_plaza) * (d > S + .2)).astype(np.float32)
+        wear = (.3 + .6 * smooth(.3, .7, vnoise(wx * 1.7 + 3, wz * 1.7))).astype(np.float32)
+        white = (214, 208, 192)
+        # Axes pointillés, effacés par endroits.
+        lines = [([P(-50, 0), P(-31, 0)], False), ([P(-50, -39.5), P(50, -39.5)], False), ([P(-50, 39.5), P(50, 39.5)], False),
+                 ([P(-63, -30), P(-63, 30)], False), ([P(63, -30), P(63, 30)], False)]
+        stroke(gx, lines, .13 * GS, white, .7, dash=(3 * GS, 4.5 * GS), clip=road * wear)
+        # Passages piétons aux débouchés (bandes dans le sens de la marche des voitures).
+        bars = []
+        def cross(x0, x1, z0, z1, alongx):
+            if alongx:
+                z = z0 + .5
+                while z < z1:
+                    bars.append(([P(x0, z), P(x1, z)], False))
+                    z += 1.0
+            else:
+                xx = x0 + .5
+                while xx < x1:
+                    bars.append(([P(xx, z0), P(xx, z1)], False))
+                    xx += 1.0
+        cross(-30.5, -27.5, -6, 6, True)
+        cross(-55, -52, -6, 6, True)
+        cross(8, 14, -22.5, -19.5, False)
+        cross(-14, -8, 19.5, 22.5, False)
+        cross(8, 14, -36.5, -33.8, False)
+        cross(-14, -8, 33.8, 36.5, False)
+        cross(-55.5, -52.5, -43, -36, True)
+        cross(52.5, 55.5, 36, 43, True)
+        cross(52.5, 55.5, -43, -36, True)
+        cross(-55.5, -52.5, 36, 43, True)
+        stroke(gx, bars, .5 * GS, white, .78, clip=road * wear)
+        # Traces de pneus : freinages à l'entrée de la place, cercles sur les dalles, virages des angles.
+        marks = []
+        for k in range(26):
+            if k < 8:
+                x0, z0 = self.rnd(-36, -24), self.rnd(-6, 6)
+                ang, ln, cur = self.rnd(-.25, .25), self.rnd(6, 16), self.rnd(-.03, .03)
+            elif k < 18:
+                x0, z0 = self.rnd(-20, 16), self.rnd(-13, 13)
+                ang, ln, cur = self.rnd(0, 6.28), self.rnd(8, 22), self.rnd(.08, .22) * (1 if rng.random() < .5 else -1)
+            else:
+                x0, z0 = self.rnd(-64, 64), (-39.5 if rng.random() < .5 else 39.5) + self.rnd(-2, 2)
+                ang, ln, cur = self.rnd(-.2, .2) + (0 if rng.random() < .5 else 3.14), self.rnd(5, 14), self.rnd(-.05, .05)
+            for off in (-.75, .75):
+                pts = []
+                px_, pz_, aa = x0 - np.sin(ang) * off, z0 + np.cos(ang) * off, ang
+                for i in range(int(ln / .5)):
+                    pts.append(P(px_, pz_))
+                    px_ += np.cos(aa) * .5
+                    pz_ += np.sin(aa) * .5
+                    aa += cur * .5
+                marks.append((pts, False))
+        free = ((1 - side) * (d > S)).astype(np.float32)
+        stroke(gx, marks, .24 * GS, (22, 21, 20), .34, clip=free * (.4 + .6 * wear))
+        # Fissures de l'asphalte.
+        cracks = []
+        for _ in range(40):
+            p = [P(self.rnd(-68, 68), self.rnd(-44, 44))]
+            for _k in range(7):
+                p.append((p[-1][0] + self.rnd(-16, 16), p[-1][1] + self.rnd(-16, 16)))
+            cracks.append((p, False))
+        stroke(gx, cracks, 1.3, (18, 18, 18), .55, clip=road)
+        stroke(bx, cracks, 1.6, 40, .6, clip=road)
+        gx = np.asarray(gx, np.float64)
+        # Plaques d'égout, fosses d'arbre, taches d'huile.
+        for mx, mz in CP.MANHOLES:
+            rr = np.hypot(wx - mx, wz - mz)
+            m = np.clip((.38 - rr) / .04, 0, 1)
+            rim = np.clip(1 - np.abs(rr - .36) / .05, 0, 1)
+            pat = ((np.floor((wx - mx) / .09) + np.floor((wz - mz) / .09)) % 2) * 10
+            for c in range(3):
+                gx[..., c] = lerp(gx[..., c], 46 + pat, m) * (1 - rim * .5)
+            rough = lerp(rough, 120.0, m)
+            bx = lerp(bx, 120 + pat * 4, m)
+        for tx, tz in CP.TREES:
+            dd = np.maximum(np.abs(wx - tx), np.abs(wz - tz))
+            m = np.clip((.7 - dd) / .04, 0, 1)
+            rim = np.clip(1 - np.abs(dd - .72) / .06, 0, 1)
+            for c, v in enumerate((58, 46, 34)):
+                gx[..., c] = lerp(gx[..., c], v + n4 * 18, m) * (1 - rim * .35)
+            rough = lerp(rough, 240.0, m)
+        for _ in range(60):
+            cx, cz, rad = self.rnd(-66, 66), self.rnd(-43, 43), self.rnd(.25, .9)
+            m = np.clip(1 - np.hypot(wx - cx, (wz - cz) * self.rnd(.6, 1.4)) / rad, 0, 1) ** 1.5 * free
+            for c in range(3):
+                gx[..., c] *= 1 - m * .42
+            rough = rough - m * 60
+        # Pied des murs sali ; hors de la zone jouable, noir.
+        ao = 1 - .3 * smooth(1.6, 0.0, d) - .12 * smooth(4.0, 0.0, d)
+        gx *= ao[..., None]
+        self.city_web = gx.copy()      # le jeu web garde la peinture telle quelle (voir main)
+        self.city_web[d < -.3] = (26, 26, 27)
+        # Godot : image éclaircie comme celles des autres arènes (bitume vers 125) ; mesuré, la même image
+        # que le Web y donne un sol quatre fois plus sombre (rues à l'ombre noires).
+        gx = 255.0 * (np.clip(gx, 0, 255) / 255.0) ** .62
+        gx[d < -.3] = (26, 26, 27)
+        # Rugosité et goudron à 4 px/m.
+        r4 = np.asarray(Image.fromarray(u8(rough)).resize((self.CW * 4, self.CH * 4), Image.BOX), np.float64)
+        sh_, sw_ = r4.shape
+        yy, xx = np.mgrid[0:sh_, 0:sw_].astype(np.float64)
+        tar = A.tar_fn((xx + .5) / 4 - OX, (yy + .5) / 4 - OZ)
+        return gx, bx, r4, tar
+
+    def parking(self, gx, bx, rough):
+        A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
+        rng = np.random.default_rng(6006)
+        P = lambda x, z: ((x + OX) * GS, (z + OZ) * GS)
+        CREAM, YEL = (232, 226, 208), (226, 184, 40)
+        # rustines de goudron (rectangles tournés, plus sombres et lisses)
+        for x, z, hx, hz, a in PKG["patch"]:
+            c, sn = np.cos(a), np.sin(a)
+            stroke(gx, [([P(x - c * hx, z - sn * hx), P(x + c * hx, z + sn * hx)], False)], 2 * hz * GS, (44, 44, 45), .42)
+            stroke(bx, [([P(x - c * hx, z - sn * hx), P(x + c * hx, z + sn * hx)], False)], 2 * hz * GS, 150, .6)
+        # poussière au pied des îlots et taches d'huile au milieu des places
+        for cx, cz in PKG["isl"]:
+            X, Y = (cx - PKG["ihx"] - .7 + OX) * GS, (cz - PKG["ihz"] - .7 + OZ) * GS
+            cov, x0, y0 = rrect_stroke_cov(X, Y, (2 * PKG["ihx"] + 1.4) * GS, (2 * PKG["ihz"] + 1.4) * GS, 1.6 * GS, 1.1 * GS, GW, GH)
+            blend(gx, cov, x0, y0, (122, 108, 86), .28)
+        for sz in (-1, 1):
+            for sx in (-1, 1):
+                for k in range(PKG["nst"]):
+                    if _hash(np.array([k * 7 + sx * 3 + sz]), np.array([11]))[0] < .55:
+                        continue
+                    x = sx * (PKG["x0"] + (k + .5) * PKG["sw"])
+                    for side in (-1, 1):
+                        z = sz * (PKG["zc"] + side * 3.0)
+                        X, Y = P(x, z)
+                        disc(gx, X, Y, .55 * GS, (22, 21, 20), .22)
+        # brûlures sous les carcasses de voitures
+        for x, z in PKG["wreck"]:
+            X, Y = P(x, z)
+            disc(gx, X, Y, 3.4 * GS, (14, 12, 10), .16)
+            disc(gx, X, Y, 2.3 * GS, (14, 12, 10), .32)
+        # traces de manœuvre (arcs sombres)
+        for cx, cz, r, a0, a1 in PKG["skid"]:
+            pts = [P(cx + np.cos(t) * r, cz + np.sin(t) * r) for t in np.linspace(a0, a1, 40)]
+            stroke(gx, [(pts, False)], .28 * GS, (18, 18, 18), .32)
+            pts = [P(cx + np.cos(t) * (r + 1.6), cz + np.sin(t) * (r + 1.6)) for t in np.linspace(a0, a1, 40)]
+            stroke(gx, [(pts, False)], .28 * GS, (18, 18, 18), .26)
+        # places des doubles rangées : séparations, ligne de fond ; usées au bord des allées
+        lines = []
+        for sz in (-1, 1):
+            for sx in (-1, 1):
+                for k in range(PKG["nst"] + 1):
+                    x = sx * (PKG["x0"] + k * PKG["sw"])
+                    lines.append(([P(x, sz * (PKG["zc"] - PKG["sd"] + .5)), P(x, sz * (PKG["zc"] + PKG["sd"] - .5))], False))
+                lines.append(([P(sx * PKG["x0"], sz * PKG["zc"]), P(sx * (PKG["x0"] + PKG["nst"] * PKG["sw"]), sz * PKG["zc"])], False))
+        stroke(gx, lines, .12 * GS, CREAM, .72)
+        # ligne d'axe de l'allée centrale (pointillés), flèches de sens
+        for sx in (-1, 1):
+            stroke(gx, [([P(sx * 17.5, 0), P(sx * 61, 0)], False)], .14 * GS, CREAM, .7, dash=(3 * GS, 3 * GS))
+        for x, z, d in PKG["arrow"]:
+            sh = [P(x - d * 1.6, z), P(x + d * 1.6, z)]
+            hd = [P(x + d * .6, z - .9), P(x + d * 1.7, z), P(x + d * .6, z + .9)]
+            stroke(gx, [(sh, False), (hd, False)], .32 * GS, CREAM, .75)
+        # passages piétons entre les îlots intérieurs, à travers l'allée centrale
+        bars = []
+        for sx in (-1, 1):
+            z = -PKG["zc"] + PKG["ihz"] + .9
+            while z < PKG["zc"] - PKG["ihz"] - .7:
+                bars.append(([P(sx * 15.3 - 1.5, z), P(sx * 15.3 + 1.5, z)], False))
+                z += 1.0
+        stroke(gx, bars, .5 * GS, CREAM, .55)
+        # aire de livraison hachurée au bout est
+        x0, x1, z0, z1 = PKG["dlv"]
+        stroke(gx, [([P(x0, z0), P(x1, z0), P(x1, z1), P(x0, z1), P(x0, z0)], False)], .16 * GS, YEL, .8)
+        hat = []
+        t = z0 - (x1 - x0)
+        while t < z1:
+            a, b = (x0, t), (x1, t + (x1 - x0))
+            if a[1] < z0:
+                a = (x0 + (z0 - a[1]), z0)
+            if b[1] > z1:
+                b = (x1 - (b[1] - z1), z1)
+            if a[0] < b[0]:
+                hat.append(([P(*a), P(*b)], False))
+            t += 1.4
+        stroke(gx, hat, .14 * GS, YEL, .7)
+        # grain de l'enrobé par-dessus la peinture : la peinture est usée, l'enrobé ressort au travers
+        N = int(GW * GH / 40)
+        px, py = rng.random(N) * GW, rng.random(N) * GH
+        l = 40 + rng.random(N) * 40
+        sz_ = 1 + rng.random(N) * 1.5
+        fill_rects(gx, px, py, sz_, sz_, np.stack([l, l, l * .97], -1), np.full(N, .45))
+        fill_rects(bx, px, py, sz_, sz_, np.minimum(255, l * 2.4), np.full(N, .4))
 
     @staticmethod
     def _clipwin(clip, x0, y0, shape):
@@ -895,7 +1429,8 @@ def gen_tuft(rng):
 def save(arr, path, mode):
     """WebP sans perte (environ 20 % plus petit que le PNG)."""
     a = np.clip(np.round(arr), 0, 255).astype(np.uint8)
-    Image.fromarray(a, mode).save(path, lossless=True, method=6, quality=100, exact=True)
+    f = "essai" in sys.argv
+    Image.fromarray(a, mode).save(path, lossless=True, method=0 if f else 6, quality=0 if f else 100, exact=True)
     print("  ", path.relative_to(ROOT), a.shape, "%.1f Mo" % (path.stat().st_size / 1e6))
 
 
@@ -909,8 +1444,34 @@ def main():
         col, bump, rough, tar = g.paint()
         save(col, OUT / (g.A.name + "_c.webp"), "RGB")
         save(bump, OUT / (g.A.name + "_b.webp"), "L")
-        rt = np.stack([rough, tar * 255.0, np.zeros_like(rough)], -1)
+        shade = g.forest_shade() if g.A.A2 else g.dome_loose if g.A.A4 else g.mais_shade if g.A.A8 else np.zeros_like(rough)
+        rt = np.stack([rough, tar * 255.0, shade], -1)
         save(rt, OUT / (g.A.name + "_rt.webp"), "RGB")
+        if g.A.A7:
+            # City : le jeu web charge la même peinture au lieu de la redessiner (docs/maps, avec perte).
+            web = ROOT / "docs" / "maps"
+            u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
+            Image.fromarray(u(g.city_web), "RGB").save(web / "city_sol_c.webp", quality=84, method=6)
+            Image.fromarray(u(bump), "L").save(web / "city_sol_b.webp", quality=78, method=6)
+            Image.fromarray(u(rough), "L").save(web / "city_sol_r.webp", quality=80, method=6)
+            print("   docs/maps/city_sol_{c,b,r}.webp")
+        if g.A.A4:
+            # Dôme : même peinture dans le jeu web (rugosité en R et G, meuble en B), et carte de profondeur
+            # des lignes de course du départ pour le contrôle (tools/regression/dome_lines.py).
+            web = ROOT / "docs" / "maps"
+            u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
+            Image.fromarray(u(col), "RGB").save(web / "dome_sol_c.webp", quality=86, method=6)
+            Image.fromarray(u(bump), "L").save(web / "dome_sol_b.webp", quality=80, method=6)
+            Image.fromarray(u(np.stack([rough, rough, shade], -1)), "RGB").save(web / "dome_sol_r.webp", quality=80, method=6)
+            print("   docs/maps/dome_sol_{c,b,r}.webp")
+        if g.A.A8:
+            # Champ de maïs : idem, plus l'ombre des rangs (docs/maps/mais_sol_s.webp).
+            web = ROOT / "docs" / "maps"
+            u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
+            Image.fromarray(u(col), "RGB").save(web / "mais_sol_c.webp", quality=82, method=6)
+            for f, a in (("b", bump), ("r", rough), ("s", shade)):
+                Image.fromarray(u(a), "L").save(web / ("mais_sol_%s.webp" % f), quality=78, method=6)
+            print("   docs/maps/mais_sol_{c,b,r,s}.webp")
     if not args or "det" in args:
         rng = np.random.default_rng(77)
         save(gen_gdet(rng), OUT / "detail_g.webp", "RGB")

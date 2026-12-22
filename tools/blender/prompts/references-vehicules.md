@@ -11,13 +11,61 @@ Exemples de référence :
 - Volvo 240 break (commit 53c60ae : SPEC0 `wg`, fonctions wg_x et hood_vv de blend_cars.py), bien réalisée : caisse carrée, long capot plat à plateau, calandre droite, gros pare-chocs noirs, hayon presque vertical.
 - Toyota Land Cruiser 76 break 5 portes (commit 00c6ac4 : SPEC0 `x4`, fonction x4_x de blend_cars.py), refait d'après photos : référence pour les 4x4 carrés en tôle.
 - Jeep Wrangler Rubicon 2 portes JL (commit a79516b : SPEC0 `jp`, fonction jp_x de blend_cars.py), refait d'après photos : référence pour les tout-terrain à ailes détachées, charnières apparentes et roue sur le hayon.
-- Lamborghini Urus (commits 622861e et f6041a6 : SPEC0 `rv`, fonction rv_x de blend_cars.py), référence pour l'application des scans, zone par zone. Ce qui a été fait, à reproduire :
-  - trois caméras reconstituées : profil (cam1, focale tirée des données EXIF de la photo), face (cam2) et arrière (cam3) au téléobjectif, toutes calées sur les roues à 1 à 3 pixels près ;
-  - formes relevées par rétroprojection des photos sur la caisse, puis contrôlées sur des planches photo / rendu / contours verts, avec gros plans de la face avant et de la face arrière ;
-  - largeur contrôlée sur les vues de face et d'arrière, pas seulement sur le profil : sur l'Urus, la vue arrière a révélé une caisse trop large de 8 à 14 cm par côté aux épaules et au pavillon (corrigé avec roofw, shl, shp, dsill, hedge) ;
-  - chaque zone relevée sur la photo : profil et ligne de ceinture, bas de vitre, montants, custode, lignes d'ouvrants, bas de caisse et jupes, ouïes et fentes, trappe à carburant, poignées (position, longueur, creux), rétroviseurs (largeur extérieure recalée sur les vues face et arrière), pare-chocs avant et arrière en volume (ouvertures, lames, grilles, diffuseur, sorties d'échappement), phares et feux (contour, position, signature lumineuse, clignotant), jantes au dessin du modèle ;
-  - outils pour la face arrière et les pièces de bouclier : cframe et cstrip avec fwd, ypatch ;
-  - CHECKW=1 : WHEELCLASH doit rester à 0 (aucune pièce dans les roues) ;
-  - écarts restants listés honnêtement à la fin (ce qui ne colle pas encore et pourquoi).
+- **Lamborghini Urus « Savane »** (`rv`, commit 14d5711) : référence pour reprendre un véhicule dont des pièces sont difformes ou mal placées, avec le plan coté et les photos ensemble. Méthode, pièges et résultats dans [le cas détaillé](#lamborghini-urus--savane---reprise-complète-sur-plan-et-photos).
 - Porsche 911 Carrera coupé (992) « Fusée » (commits 161130d, cf128e5, 7519cde, f77b3ee : SPEC0 `rc`, fonctions rc_x, hood_rc, deck_rc et nose_rc de blend_cars.py), référence pour le recouvrement du plan coté : silhouettes à 0,986 (profil), 0,988 (face), 0,988 (arrière) et 0,994 (dessus), et 109 lignes intérieures du plan (phares, calandre, pare-chocs, feux, vitrages, joints, échappements, becquet) mesurées pièce par pièce, écart moyen médian 2,0 mm. Méthode dans le module « Recouvrement du plan coté ».
 - BMW X5 M (F95) (commits fd86c35, 6daec55 et d3f4269 : SPEC0 `x3`, fonction x3_x de blend_cars.py), seconde référence pour le recouvrement du plan coté (module « Recouvrement du plan coté »), mesuré autrement : silhouettes de 0,990 à 0,992 sur les quatre vues, part du tracé du plan retrouvée à 5 mm près sur la calandre, les phares et le pare-brise de face (100 %), la jupe latérale (99 %), les feux arrière et le diffuseur (100 %). Joints en rubans conformes à la caisse (cseam, cseam_side, cseam_top), coque creusée au pied du pare-brise (crochet hullfix, cowl_x3) ; écarts restants listés dans le message de commit.
+
+## Lamborghini Urus « Savane » : reprise complète sur plan et photos
+
+SPEC0 `rv`, bloc `RV-BEGIN` / `RV-END` de blend_cars.py : `rv_body` (caisse), `rv_creases` (plis), `RvKit` (pose et découpe des pièces), `rv_x` (assemblage). Première version : commits 622861e et f6041a6 ; reprise : commit 14d5711. Reproduire la méthode, pas la géométrie.
+
+**Départ.** Échappements et feux arrière difformes, face avant approximative, IoU de 0,90 à 0,94. Corriger les pièces une par une ne suffisait pas : posées sur une caisse fausse, elles en suivaient les défauts. La caisse a été refaite d'abord.
+
+**Méthode, dans l'ordre**
+
+1. **Trois caméras calées sur les roues** (profil, face, arrière), à 1 à 3 pixels près, les deux dernières sur des photos au téléobjectif.
+2. **Échelle de chaque photo vérifiée sur une cote officielle avant tout relevé.** La vue arrière donnait 2,048 m de large au lieu de 2,016 : tous les contours relevés dessus étaient dilatés de 1,8 % et ont été convertis.
+3. **Sources départagées pièce par pièce.** Le dessin arrière du plan est 3 cm trop bas ; son propre profil et la photo arrière concordent, ce sont eux qui font foi. Noter chaque contradiction, ne pas déformer la caisse pour satisfaire une seule vue.
+4. **Caisse nappée sur les courbes du plan** (clé `bodyf` du SPEC) quand les sections de `Hull` ne suivent plus le dessin, puis plis de tôle avec `body_creases` (vues `side`, `top`, `rear`, `front`).
+5. **Pièces construites sur leur contour relevé**, dans de vraies cavités : échappements en cylindres dans leur logement, feux et optiques en couches (fond, barre lumineuse, verre), lames et cadres en rubans. Vitres et optiques reposent sur une surface lissée (`K.sm`), avec la tôle creusée dessous.
+6. **Zone par zone, au même cadrage** : photo à gauche, rendu à droite, agrandis deux fois, pour les feux, les échappements, les optiques et les boucliers. Avant et arrière avec la même attention.
+7. **Mesures sur la version finale** : IoU des quatre vues, traits intérieurs en mm sur la carte d'identifiants, plis sur les arêtes vives du maillage, contours sur photo.
+
+**Pièges rencontrés**
+
+| Symptôme | Cause | Correction |
+|---|---|---|
+| Feu arrière plié, éclats noirs à la pointe | Les deux derniers anneaux de la caisse n'avaient pas le même arrondi et se croisaient | Même loi d'arrondi pour les deux anneaux |
+| Trous au creux de plaque, visibles seulement en xHigh | Fond de cavité décalé selon la normale, qui bascule sur une arête | Creuser et enfoncer dans l'axe de la vue (`ax=True`, `dx`) |
+| Point de carrosserie à travers la lunette en xHigh | Tôle non creusée sous la vitre | Découpe sous chaque vitre |
+| Vitre avant devenue noire opaque | Test inversé entre custode et vitre avant, peu visible sur le rendu | Lire le nom des pièces sur la carte d'identifiants |
+| Traits du plan « perdus » à la mesure | Deux pièces voisines avec le même nom et le même matériau | Un nom distinct par pièce |
+
+Contrôler donc toujours Standard **et** xHigh, y compris en gros plan : plusieurs défauts n'existent que dans l'un des deux.
+
+**Résultats**
+
+| Mesure | Avant | Après |
+|---|---|---|
+| IoU profil | 0,923 | 0,987 |
+| IoU face | 0,927 | 0,986 |
+| IoU dessus | 0,939 | 0,994 |
+| IoU arrière | 0,897 | 0,955 |
+| Triangles Standard | 46 545 | 53 611 |
+| Triangles xHigh | 295 930 | 213 628 |
+
+- L'IoU arrière reste sous l'objectif de 0,985 : la lame avant dépasse sous la caisse et le dessin arrière ne la montre pas. Il atteint 0,988 sans cette bande. Donner les deux chiffres et la cause, jamais le meilleur seul.
+- Traits principaux du profil : 2,2 mm en moyenne, 96 % sous 10 mm. Plis : 0,8 mm. Sur photo : arrière 4,8 mm de médiane, avant 5,6 mm.
+- `WHEELCLASH` à 0 dans les deux qualités.
+
+**Non validé à cet état.** Godot non lancé, aucune capture en jeu, FPS non mesurés. Feux sans groupe `light`, donc ni cassables ni animés : ne pas reproduire ce point, nommer les feux comme indiqué dans la vérification du module Modélisation. Reflets un peu hachés sous les phares avant en Standard.
+
+## Classics : références pour les deux faces et la planche
+
+Ces trois cas sont des exemples de méthode et de présentation, pas des modèles à copier ni des véhicules déclarés jouables. Reprendre leurs preuves de l'état indiqué ; ne pas étendre leurs éventuelles dérogations de marque.
+
+- **BMW M3 E30 « La Bavaroise »** (`e3`, [PR #122](https://github.com/aqmtsoudage/Destruction-Fury/pull/122), [source de la planche révisée](https://github.com/aqmtsoudage/Destruction-Fury/commit/3708af941d3053f4d849aea6d45f62b5f0322502)) : deux photos dans l'axe fournies par le propriétaire pour reprendre le nez, les coins et profils des boucliers, les feux enveloppants et l'aileron sans reprendre tout le calage. Comparatif de géométrie à caméra et lumière fixes, portraits avant/arrière et planche JPG relue à 390 px de large. Jantes et effets de studio distincts de l'export.
+- **Renault Supercinq GT Turbo phase 2 « La Frondeuse »** (`s5`, [PR #120](https://github.com/aqmtsoudage/Destruction-Fury/pull/120), [fiche et contrôles](https://github.com/aqmtsoudage/Destruction-Fury/blob/b05a7966f0294a6a08108b3a47db8a765bbeaf5b/guides/s5.md)) : les vues avant/arrière servent à vérifier les raccords des phares, clignotants, grille et feux autour du bandeau de serrure. La planche à grandes vues axiales et grille gris/blanc à deux trois-quarts sert de gabarit visuel ; blanc estimé et détails de studio signalés.
+- **Volkswagen Golf I GTI « La Gouaille »** (`g1`, [PR #117](https://github.com/aqmtsoudage/Destruction-Fury/pull/117), [reprise des faces](https://github.com/aqmtsoudage/Destruction-Fury/commit/60a5aed04345e28fcca2b8715521b11138484022)) : photos de la même GTI de 1979 presque dans l'axe, recoupées avec la FIA pour la phase ; elles guident les rapports visuels des phares ronds, de la calandre et des petits feux, pas les cotes millimétriques. Deux grandes vues Blender strictement axiales, puis trois-quarts gris et rouge Mars sous le même éclairage.
+
+[Retour à la méthode et à la planche à livrer](modelisation-vehicule.md#photographies-axiales-et-planche-véhicule).
