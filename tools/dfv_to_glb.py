@@ -33,7 +33,7 @@ LAMP_TEX = {"head": "lamp_head.jpg", "tail": "lamp_tail.jpg"}
 SCALE = 1.38
 # Champs de l'en-tête exprimés en mètres (le reste : identifiants, seuils, matériaux, décalages binaires).
 METRIC = ("L", "W", "wx", "axles", "roof", "hood", "fz", "door", "L2", "zWF", "zWR", "eng", "exh",
-          "seams", "belt", "hz", "tz", "side", "bot")
+          "seams", "belt", "hz", "tz", "side", "bot", "hy")
 
 
 def scaled(x, k):
@@ -238,7 +238,7 @@ def convert(raw, v, tex_dir, out_dir, sc=SCALE):
         name = "%s__%s__%s__%d" % (grp["k"], grp["key"], grp["mat"], count[k])
         node = {"name": name, "mesh": len(meshes) - 1}
         off = (0, 0, 0)
-        if grp["k"] in ("part", "light"):
+        if grp["k"] in ("part", "light", "lsub"):
             off = tuple(grp["p"])
             node["translation"] = list(off)
         nodes.append(node)

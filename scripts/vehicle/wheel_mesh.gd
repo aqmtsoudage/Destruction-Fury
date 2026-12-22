@@ -8,7 +8,7 @@ class_name WheelMesh
 ## - clous (garage Fury) : 14 x 2 petits cônes en quinconce ;
 ## - rendu Compatibilité (navigateur, téléphone) : les trous de la jante sont de vrais vides
 ##   (car_metal.gdshader) et on voit derrière un disque de frein strié et un étrier (disc, caliper).
-## Les maillages sont mis en cache par taille de roue.
+## Les maillages sont mis en cache par taille de roue et par jante propre au véhicule (clé « rim »).
 
 const SEG := 32
 
@@ -17,8 +17,9 @@ static var _cache := {}
 
 ## {tire, rim, hub} pour une roue de rayon r et de largeur w.
 ## rk : rayon de la jante / rayon du pneu (taille de jante du vrai véhicule).
-static func parts(r: float, w: float, rk := 0.6) -> Dictionary:
-	var key := "%.3f_%.3f_%.3f" % [r, w, rk]
+## own : jante propre au véhicule (CarMats.rim_own), vide pour la jante commune.
+static func parts(r: float, w: float, rk := 0.6, own := "") -> Dictionary:
+	var key := "%.3f_%.3f_%.3f%s" % [r, w, rk, own]
 	if _cache.has(key):
 		return _cache[key]
 	var hw := w * 0.5
@@ -86,11 +87,11 @@ static func parts(r: float, w: float, rk := 0.6) -> Dictionary:
 	tire.surface_set_material(0, CarMats.tire())
 
 	var rim := _cyl(r0, r0, w * 0.8, 20, true)
-	rim.surface_set_material(0, CarMats.rim_shiny(false))
+	rim.surface_set_material(0, CarMats.rim_shiny(false) if own.is_empty() else CarMats.shiny(CarMats.rim_own(own)))
 	var hub := _cyl(r * 0.2, r * 0.16, w * 0.84 + 0.03, 10, false)
 	hub.surface_set_material(0, CarMats.shiny(CarMats.chrome(false)))
 	var out := {"tire": tire, "rim": rim, "hub": hub}
-	if Reflections.env_k() > 0.0:
+	if Reflections.env_k() > 0.0 and own.is_empty():
 		# Disque de frein au milieu de la roue (on le voit par les trous des deux côtés) et étrier.
 		var disc := _cyl(r0 * 0.78, r0 * 0.78, maxf(0.02, w * 0.09), 28, true)
 		disc.surface_set_material(0, CarMats.brake_disc())

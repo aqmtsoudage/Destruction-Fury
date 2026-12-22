@@ -2,6 +2,7 @@
 // .15 / .45 qui le salit par plaques).
 shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
+#include "res://shaders/inc/rendu.gdshaderinc"
 
 uniform vec3 color : source_color = vec3(0.1647, 0.2039, 0.098);
 
@@ -20,7 +21,7 @@ float vn2(vec2 p) {
 
 void fragment() {
 	vec2 p = gw.xz + gw.y * 1.7;
-	ALBEDO = color * (1.0 - 0.45 * (vn2(p * 0.15) * 0.7 + vn2(p * 0.6) * 0.3));
+	ALBEDO = df_out(df_in(color) * (1.0 - 0.45 * (vn2(p * 0.15) * 0.7 + vn2(p * 0.6) * 0.3)));
 	ROUGHNESS = 1.0;
 	METALLIC = 0.0;
 }

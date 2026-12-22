@@ -8,7 +8,8 @@ Lire obligatoirement pour toute intervention sur la géométrie, les données, l
 - Cotes réelles (mètres) dans `REAL` de `scripts/data/vehicle_types.gd` et dans `TYPES` de `docs/index.html`.
 - **Échelle de jeu : × 1,38.** À l'échelle exacte, les véhicules faisaient voitures télécommandées à côté des tribunes. Le facteur est appliqué au chargement : `VSC` dans `docs/index.html`, `VehicleTypes.SCALE` dans Godot, `SCALE` dans `tools/dfv_to_glb.py` (les .glb sortent déjà agrandis). Garde les données sources à l'échelle réelle ; ne les agrandis jamais à la main. Le rapport de pont suit le même facteur : vitesses et accélérations inchangées.
 - **Noms affichés** : table `VNAME` (web) et `NAMES` (Godot), séparées des lignes de `TYPES` / `REAL` pour que la retouche d'un véhicule n'entre jamais en conflit avec les noms.
-- Catégories et ordre des cartes : `CATS` (web) ; silhouettes des cartes : `SIL` (web) et `scripts/ui/silhouettes.gd`.
+- Catégories et ordre des cartes : `CATS` (web) et `Shop.CATS` (Godot, seule liste, reprise par le menu), identiques, du plus léger au plus lourd (`mass`) ; la famille physique reste dans `cat`.
+- Cartes et fiche du véhicule : `docs/fiches/<id>.webp` (planche avant, arrière, coque grise, peinture) et `<id>_v.webp` (vignette), fabriquées par `tools/blender/fiches.py`, converties pour Godot par `tools/gen_fiches.gd` (`assets/ui/fiches/*.res`). Sans vignette, la silhouette `SIL` (web) ou `scripts/ui/silhouettes.gd` la remplace.
 - Son moteur : `ENGP` (`scripts/core/sound.gd` et web).
 
 **Chaîne de fabrication** (détails : `tools/blender/README.md`)
@@ -17,8 +18,32 @@ Lire obligatoirement pour toute intervention sur la géométrie, les données, l
 3. Paquets : `IDS=<id> DF_VEH=docs/veh/std python3 tools/blender/pack_veh.py` (export Standard), puis `DF_VEH=docs/veh/xq` avec le dossier d’export XQ correspondant. Chaque qualité contient `<id>.dfv.gz` et un petit `index.json` ; conserver les autres paquets à l’identique. Préciser `DF_VEXP` si nécessaire.
 4. Godot : `IDS=<id> python3 tools/dfv_to_glb.py docs/veh/std assets/vehicles docs/tex` (modèle et `vehicles_meta.gd` mis à jour en conservant les autres entrées) ; pour xHigh, convertis avec `IDS=<id>`, `docs/veh/xq` et un dossier temporaire, puis copie seulement le .glb correspondant dans `assets/vehicles/xq/`. Ne retouche jamais un .glb ou `vehicles_meta.gd` à la main.
 5. Mets à jour les cotes partout : `GAME` de blend_cars.py, `REAL` (Godot), `TYPES` (web), silhouettes.
+6. Refais la fiche : `XQ=1 DF_TEX=docs/tex DF_OUT=<dossier hors dépôt> python3 tools/blender/fiches.py -- <id>`, puis `-- pack` avec le même `DF_OUT`, puis `godot --headless --path . -s tools/gen_fiches.gd -- <id>`.
 
 **Refaire ou ajouter un véhicule** : bloc commun puis module « Modélisation d'un véhicule (copie d'un modèle réel) » de `tools/blender/PROMPTS.md`, puis module « Recouvrement du plan coté » pour les voitures, 4x4 et SUV. Références réussies citées dans le module (Golf IV R32, Volvo 240, Land Cruiser 76, Wrangler, Urus, 911 « Fusée », X5 M).
 Pour un nouvel identifiant, ajoute-le aussi à `CATS`, `VNAME` / `NAMES`, `SIL`, `silhouettes.gd` et `ENGP`.
 
 **Travail en parallèle** : plusieurs agents retouchent souvent des véhicules différents en même temps. À la fusion de `main`, conserve les paquets des autres véhicules, réexporte uniquement ton identifiant dans les deux qualités et régénère uniquement ses .glb. Vérifie qu'aucun autre véhicule n'a changé.
+
+### Checklist Classics après le pilote g1
+
+1. Dans `tools/blender/blend_cars.py`, contrôler `SPEC0`, `GAME`, `RK`, `EXH` et les groupes. Vérifier les vitrages rapportés (`glassx`), optiques (`lampx`) et supports (`partmap`). Un objet parenté dans Blender ne suit pas forcément son support dans le jeu.
+2. Depuis la racine, définir `id` et `work` (dossier absolu hors Git), puis exporter uniquement cet ID. Contrôler deux fois `WHEELCLASH 0`, triangles, groupes et poids.
+
+```bash
+for tier in std xq; do
+  xq=0
+  if [ "$tier" = xq ]; then xq=1; fi
+  mkdir -p "$work/$tier"
+  DF_TEX="$PWD/docs/tex" DF_VEXP="$work/$tier" EXPORT=1 CHECKW=1 XQ="$xq" blender -b --factory-startup --python-exit-code 1 -P tools/blender/blend_cars.py -- "$id" || exit 1
+  IDS="$id" DF_VEXP="$work/$tier" DF_VEH="docs/veh/$tier" python3 tools/blender/pack_veh.py || exit 1
+done
+IDS="$id" python3 tools/dfv_to_glb.py docs/veh/std assets/vehicles docs/tex
+IDS="$id" python3 tools/dfv_to_glb.py docs/veh/xq "$work/glb" docs/tex
+cp "$work/glb/$id.glb" assets/vehicles/xq/
+```
+
+3. Ajouter l’ID dans `tools/dfv_package.py` et aux listes **Classics** existantes de `scripts/data/shop.gd` et `docs/index.html`, avec sa fiche (`tools/blender/fiches.py`). Garder la famille physique dans `cat`. Préserver le mode `classic` et les prix. Compléter `REAL/NAMES` de `scripts/data/vehicle_types.gd`, les stats boutique, `scripts/ui/silhouettes.gd`, `scripts/core/sound.gd` et les équivalents Web `TYPES/VNAME/SIL/ENGP`.
+4. Comparer les deux index, les quatre fichiers et les métadonnées Standard avec la base. Aucun autre modèle modifié. Tester `python3 tools/test_dfv_packages.py`, `node tools/test_web_vehicle_packages.js` et `godot --headless --path . --import`.
+5. Sélectionner la carte, ouvrir le garage et conduire sur chaque client en Low, Standard et xHigh. Vérifier le chemin réel `car.model.scene_file_path` et, à froid sur Web, le DFV demandé, son ID et le passage dans `buildV`. Un HTTP 200 seul ne prouve pas l’absence de repli. Contrôler dimensions ×1,38 une seule fois, roues, son, cockpit, kits et témoin. Rejouer les six chocs du [guide dégâts](degats.md) en Low et xHigh, dont vitrages et insignes. Consigner résultats et limites dans le journal et la PR.
+6. Tester aussi Fury. Dans le constructeur Web, la variante procédurale peut court-circuiter `buildV` même quand le DFV est en mémoire. Si le pare-brise est posé sur une coque fermée, contrôler l’ouverture réelle sur les deux moteurs, puis son retrait en vue externe. Voir `scripts/vehicle/car_cockpit.gd`, `ckWin` et `ckCut` (web, contours mesurés sur le modèle) et `godot --headless --path . --fixed-fps 60 --script tools/regression/cockpit_match.gd -- 1 "$id" 0 nawak`. Relever les contours propres au modèle.

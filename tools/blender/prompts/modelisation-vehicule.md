@@ -18,7 +18,7 @@ Appliquer cette méthode à toute création ou refonte 3D de véhicule ; voir [l
 
 Utilisation : coller le bloc commun, puis ce module en remplaçant `<MODÈLE>` par le véhicule voulu (marque, modèle, génération, carrosserie, version), par exemple « Volkswagen Golf IV R32 3 portes (2002-2004) », et `<ID>` par l'identifiant du véhicule dans le jeu.
 
-Consulter les [exemples de référence](references-vehicules.md) avant de modéliser.
+Consulter les [exemples de référence](references-vehicules.md) avant de modéliser. **Exemple à suivre pour une création ou une reprise complète : [Lamborghini Urus « Savane »](references-vehicules.md#lamborghini-urus--savane---reprise-complète-sur-plan-et-photos)** (ordre des étapes, pièges, mesures attendues).
 
 ```
 Cible : refaire le véhicule <ID> de tools/blender/blend_cars.py pour qu'il reproduise fidèlement <MODÈLE> : formes, proportions et accessoires.
@@ -52,7 +52,8 @@ Pourquoi : les joueurs reconnaissent une voiture à sa silhouette et à ses prop
 - Relève le contour en points (distance depuis le nez, hauteur) : bas de caisse, bouclier, capot, pied et haut du pare-brise, pavillon, lunette, hayon ou malle, ligne de ceinture, montants, passages de roue, lignes de caractère.
 - Sur la face et l'arrière : largeur aux épaules, rétrécissement du pavillon, bombé des flancs, position et forme des optiques, de la calandre, des entrées d'air et des feux.
 - Relève aussi le contour exact des vitrages (pare-brise, vitres de portes, custodes, lunette) et l'épaisseur des montants, et les lignes d'ouvrants (capot, portes, boucliers, hayon).
-- Applique le scan zone par zone, comme sur l'Urus : profil et flancs, jupes latérales et bas de caisse, pare-chocs avant et arrière, phares et feux, coffre ou hayon, vitrages et montants, ouïes, poignées, rétroviseurs, jantes. Face avant et face arrière méritent exactement la même attention.
+- Vérifie l'échelle de chaque photo sur une cote officielle (largeur ou empattement) avant d'y relever un contour, et refais la caisse avant les pièces si elle ne suit pas le plan.
+- Applique le scan zone par zone, comme sur l'Urus (cas détaillé dans tools/blender/prompts/references-vehicules.md) : profil et flancs, jupes latérales et bas de caisse, pare-chocs avant et arrière, phares et feux, coffre ou hayon, vitrages et montants, ouïes, poignées, rétroviseurs, jantes. Face avant et face arrière méritent exactement la même attention.
 - Reporte ces points dans le SPEC du véhicule (SPEC0 : V2, DS, DR, DX, stx pour les sections supplémentaires aux extrémités, profils du capot hood_*, extras <ID>_x) : profil (topx, beltx, botx), plan (widx), vitrages au contour exact (noglass + side_glass, cpatch avec xtop pour pare-brise et lunette), lignes d'ouvrants (seam_side, seam_top, seam_face), pare-chocs en volume, jantes du modèle (style rim et texture dédiée). Pour la face arrière et les pièces de bouclier, utilise cframe et cstrip (avec fwd) et ypatch. Garde le style du code existant.
 
 5. Accessoires (liste à vérifier un par un sur les photos)
@@ -69,6 +70,7 @@ Vérification
 - Pour les voitures, 4x4 et SUV, ajoute les planches sur le plan coté (en plus de celles des photos quand il y en a) : une par vue (profil, face, arrière, dessus), dessin en haut, rendu orthographique à la même échelle au milieu, contours du rendu en vert sur le dessin en bas. Écarts par zone en pixels (avec l'échelle, par exemple 1 px = 2,5 mm à 400 px/m) et recouvrement des silhouettes (intersection sur union) pour chaque vue. Les plans de dimensions.com sont la référence prioritaire pour ces quatre vues. Objectif : au moins 0,985 sur chacune des quatre vues, puis lignes intérieures du dessin mesurées une à une (module « Recouvrement du plan coté »).
 - Recommence relevé, rendu et planche jusqu'à ce que les contours verts suivent la photo partout ; donne l'écart sur la longueur, la hauteur et l'empattement (objectif : moins de 2 %).
 - Rendus q, s, rq comparés côte à côte avec les photos de face, de profil et de trois-quarts.
+- Gros plans des deux faces en Standard et en xHigh : trous, tôle qui traverse une vitre et plis n'apparaissent parfois que dans l'une des deux qualités.
 - CHECKW=1 pour contrôler les roues : WHEELCLASH doit être à 0.
 - Chaîne complète : EXPORT=1 (puis XQ=1) blender -b -P blend_cars.py -- <ID>, pack_veh.py, tools/dfv_to_glb.py, puis capture dans le jeu.
 - Après l'export, compare les groupes du jeu (feux, pièces détachables, statique) avec ceux de la version précédente du véhicule : un objet renommé part dans `static`, ses feux ne s'allument plus et sa grille ou son diffuseur restent en place quand le pare-chocs s'arrache. export() reconnaît lamp, hl, tl et rlamp pour les feux, et la liste PARTS pour les pièces détachables ; pour un nouvel objet, ajoute lampx ou partmap dans le SPEC du véhicule. Relève aussi le nombre de triangles en std et en XQ, avant et après.

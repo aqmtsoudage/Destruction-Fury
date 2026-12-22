@@ -11,12 +11,27 @@ extends Node
 ## et RUT restent sur le processeur (petites grilles). Tout repart de zéro à chaque match
 ## (l'arène est reconstruite, ou clear() entre deux matchs d'IA des menus).
 ## Ombre de contact (blob.png) sous chaque voiture à l'endroit.
+## Dôme, « Pleins feux » : les ornières sont une carte de profondeur (dep, 1 octet = 1 mm, DQ pixels par
+## mètre) creusée en U sous chaque roue (_dig : fond plat, talus au plus à 33°). La physique (rut_at) et
+## le rendu (dep_tex, shaders/ground_dome.gdshader) lisent cette même carte ; le relief et la couleur
+## peints ne reçoivent plus de sillons. Des lignes de course y sont déjà creusées au départ (DOME_LINES,
+## même formule que tools/gen_arenas.py et docs/index.html).
 
 const RQ := 4                 # cases d'ornière par mètre
 const MAXS := 20              # traits par appel de dessin (voir ground_blit.gdshader)
 const STAMP_DT := 1.0 / 30.0  # cadence des traces (stampAcc du jeu web)
 const MIP_DT := 0.2           # envoi des traces aux niveaux de détail (gUp du jeu web)
 const FLAT_DT := 0.4          # touffes couchées (tuftUpd du jeu web)
+const DQ := 12                # Dôme : pixels par mètre de la carte de profondeur
+const LQ := 16                # Dôme : pixels de dep par case de la carte grossière dlo
+const DOME_TRACK := 0.78      # demi-voie des lignes de course du départ (m)
+## Lignes de course du départ : ellipse (cx, cz, a, b), profondeur de base (mm), ondes et phase.
+const DOME_LINES := [
+	[0.0, 0.0, 34.3, 19.4, 46.0, 3.0, 0.7],
+	[0.0, 0.0, 56.8, 35.2, 38.0, 5.0, 2.1],
+	[-14.0, 5.0, 5.5, 5.5, 60.0, 2.0, 0.0],
+	[16.0, -6.0, 4.5, 4.5, 55.0, 2.0, 1.3],
+]
 
 var arena: Arena
 var col_tex: DrawableTexture2D
@@ -36,6 +51,24 @@ var rut := PackedFloat32Array()
 ## Touffes couchées : 1 là où la terre est retournée ou creusée (RQ pixels par mètre).
 var flat_img: Image
 var flat_tex: ImageTexture
+## Dôme : carte de profondeur des ornières (mm), sa texture et son état au départ.
+var dome := false
+var dw := 0
+var dh := 0
+var dep := PackedByteArray()
+var dep_tex: ImageTexture
+var _dep0 := PackedByteArray()
+var _dep_img: Image
+var _dep_dirty := false
+## Dôme : carte grossière (une case = LQ pixels de dep, 255 là où une ornière existe ou passe dans une case
+## voisine). Le shader du sol la lit d'abord et saute toutes ses lectures de profondeur sur le sable intact.
+var lw := 0
+var lh := 0
+var dlo := PackedByteArray()
+var dlo_tex: ImageTexture
+var _dlo0 := PackedByteArray()
+var _dlo_img: Image
+var _dt := 0.0
 
 var _mat: ShaderMaterial
 var _up: ShaderMaterial       # agrandissement bicubique des images précalculées (xHigh)
@@ -85,6 +118,23 @@ func setup(p_arena: Arena) -> void:
 	rutk = 1.5 if arena.is_dirt() else 1.0
 	churn.resize(cw * ch)
 	rut.resize(rw * rh)
+	dome = arena.kind == Arena.DOME
+	if dome:
+		dw = cw * DQ
+		dh = ch * DQ
+		dep.resize(dw * dh)
+		@warning_ignore("integer_division")
+		lw = dw / LQ
+		@warning_ignore("integer_division")
+		lh = dh / LQ
+		dlo.resize(lw * lh)
+		_dome_lines()
+		_dep0 = dep.duplicate()
+		_dlo0 = dlo.duplicate()
+		_dlo_img = Image.create_from_data(lw, lh, false, Image.FORMAT_R8, dlo)
+		dlo_tex = ImageTexture.create_from_image(_dlo_img)
+		_dep_img = Image.create_from_data(dw, dh, false, Image.FORMAT_R8, dep)
+		dep_tex = ImageTexture.create_from_image(_dep_img)
 	var f: String = Arena.FILES[arena.kind]
 	col_tex = _drawable(load("res://assets/arenas/ground/%s_c.webp" % f))
 	bump_tex = _drawable(load("res://assets/arenas/ground/%s_b.webp" % f))
@@ -97,7 +147,7 @@ func setup(p_arena: Arena) -> void:
 	_cols.resize(MAXS)
 	_prm.resize(MAXS)
 	# Touffes : seulement dans les arènes en herbe, si le réglage Herbe les montre.
-	_flat_on = arena.kind in [Arena.STADE, Arena.CLAIRIERE, Arena.STADE_XL, Arena.MAIS] and Quality.value("gr") > 0
+	_flat_on = arena.kind in [Arena.STADE, Arena.CLAIRIERE, Arena.STADE_XL] and Quality.value("gr") > 0
 	flat_img = Image.create(rw, rh, false, Image.FORMAT_L8)
 	flat_tex = ImageTexture.create_from_image(flat_img)
 	_blob_mesh = PlaneMesh.new()
@@ -127,6 +177,11 @@ func clear() -> void:
 		t.generate_mipmaps()
 	churn.fill(0.0)
 	rut.fill(0.0)
+	if dome:
+		dep = _dep0.duplicate()
+		dlo = _dlo0.duplicate()
+		_dep_dirty = true
+		_dt = MIP_DT
 	flat_img.fill(Color.BLACK)
 	flat_tex.update(flat_img)
 	_prev.clear()
@@ -143,6 +198,13 @@ func clear() -> void:
 
 ## Profondeur d'ornière (m), interpolée entre les cases (rutAt du jeu web).
 func rut_at(x: float, z: float) -> float:
+	if dome:
+		var gx := clampf((x + ox) * DQ - 0.5, 0.0, dw - 1.001)
+		var gz := clampf((z + oz) * DQ - 0.5, 0.0, dh - 1.001)
+		var a := int(gx)
+		var b := int(gz)
+		var q := b * dw + a
+		return lerpf(lerpf(float(dep[q]), float(dep[q + 1]), gx - a), lerpf(float(dep[q + dw]), float(dep[q + dw + 1]), gx - a), gz - b) * 0.001
 	var fx := clampf((x + ox) * RQ - 0.5, 0.0, rw - 1.001)
 	var fz := clampf((z + oz) * RQ - 0.5, 0.0, rh - 1.001)
 	var i := int(fx)
@@ -193,6 +255,15 @@ func _process(dt: float) -> void:
 			bump_tex.generate_mipmaps()
 		_col_dirty = false
 		_bump_dirty = false
+	if _dep_dirty:
+		_dt += dt
+		if _dt >= MIP_DT:
+			_dt = 0.0
+			_dep_dirty = false
+			_dep_img.set_data(dw, dh, false, Image.FORMAT_R8, dep)
+			dep_tex.update(_dep_img)
+			_dlo_img.set_data(lw, lh, false, Image.FORMAT_R8, dlo)
+			dlo_tex.update(_dlo_img)
 	_ft += dt
 	if _ft >= FLAT_DT:
 		_ft = 0.0
@@ -256,6 +327,21 @@ func _stamp_car(c: Car) -> void:
 		if _flat_on and churn[ci] <= 0.1 and nc > 0.1:
 			_flat_cell(ci)
 		churn[ci] = nc
+		if dome:
+			# Sable : creux en U, plus profond et plus raide dans le sable meuble, sous une voiture lourde
+			# ou une roue qui patine ; plus doux sous un roulage en ligne droite. Mêmes vitesse de
+			# creusement et plafond que les ornières de la Casse auto.
+			var dq := (0.0016 + m * 0.0065) * rutk * mf * (1.0 + slip * 1.6) * (1.6 if lost else 1.0)
+			var ln := pr.distance_to(p)
+			if ln < 3.0:
+				# Profondeur déjà là : lue un pixel et demi devant la roue (le tronçon précédent s'arrête
+				# net à la roue), ou sous elle quand elle creuse sur place.
+				var mv := ln > 0.05
+				var q := p + (p - pr) / ln * (1.5 / DQ) if mv else p
+				var d0 := float(dep[clampi(floori((q.y + oz) * DQ), 0, dh - 1) * dw + clampi(floori((q.x + ox) * DQ), 0, dw - 1)])
+				var dc := minf((0.03 + m * 0.075) * rutk * 1000.0, d0 + maxf(1.0, dq * 1000.0 * clampf(ln / 0.25, 0.17, 1.0)))
+				_dig(pr.x, pr.y, p.x, p.y, dc, c.ww * 0.42, 0.3 + 0.35 * clampf(slip * 0.8 + m * 0.5, 0.0, 1.0), mv)
+			continue
 		var a := clampf((0.06 + m * 0.1 + slip * 0.22) * mf, 0.0, 0.45) * (1.8 if lost else 1.0)
 		_rut_line(pr.x, pr.y, p.x, p.y, (0.0016 + m * 0.0065) * rutk * mf * (1.0 + slip * 1.6) * (1.6 if lost else 1.0), (0.03 + m * 0.075) * rutk)
 		_add(seg, Vector4(1.0, 1.0, 1.0, a * 0.4), Vector4(ww * 1.9, 1.0, 1.0, 0.0), ww * 1.9)
@@ -322,6 +408,69 @@ func _rut_line(x0: float, z0: float, x1: float, z1: float, d: float, mx: float) 
 		lj = cj
 		mult = 1
 	_rut_add(li, lj, d * 0.5 * mult, mx)
+
+
+## Dôme : creuse un tronçon de trace dans la carte de profondeur. Fond plat de demi-largeur hw (m) à la
+## profondeur dc (mm), talus de pente sl (0,65 = 33°, angle de repos du sable) ; on garde le plus profond.
+## Même calcul que dome_stamp (tools/gen_arenas.py) et dig (docs/index.html).
+func _dig(x0: float, z0: float, x1: float, z1: float, dc: float, hw: float, sl: float, butt := false) -> void:
+	var R := hw + dc / (1000.0 * sl)
+	var i0 := maxi(0, floori((minf(x0, x1) - R + ox) * DQ))
+	var i1 := mini(dw - 1, floori((maxf(x0, x1) + R + ox) * DQ))
+	var j0 := maxi(0, floori((minf(z0, z1) - R + oz) * DQ))
+	var j1 := mini(dh - 1, floori((maxf(z0, z1) + R + oz) * DQ))
+	var dx := x1 - x0
+	var dz := z1 - z0
+	var l2 := dx * dx + dz * dz
+	var il := 1.0 / l2 if l2 > 1e-9 else 0.0
+	var k := sl * 1000.0
+	for j in range(j0, j1 + 1):
+		var pz := (j + 0.5) / DQ - oz - z0
+		var row := j * dw
+		for i in range(i0, i1 + 1):
+			var px := (i + 0.5) / DQ - ox - x0
+			var t := (px * dx + pz * dz) * il
+			if butt and t > 1.0:
+				continue             # bout franc à l'avant : la roue n'a pas encore creusé devant elle
+			t = clampf(t, 0.0, 1.0)
+			var ex := px - dx * t
+			var ez := pz - dz * t
+			var v := floori(minf(dc, dc - (sqrt(ex * ex + ez * ez) - hw) * k) + 0.5)
+			if v > dep[row + i]:
+				dep[row + i] = v
+	# Carte grossière : les cases du tampon et leurs voisines.
+	@warning_ignore("integer_division")
+	for j in range(maxi(0, j0 / LQ - 1), mini(lh - 1, j1 / LQ + 1) + 1):
+		@warning_ignore("integer_division")
+		for i in range(maxi(0, i0 / LQ - 1), mini(lw - 1, i1 / LQ + 1) + 1):
+			dlo[j * lw + i] = 255
+	_dep_dirty = true
+
+
+## Dôme : lignes de course déjà creusées au départ (voir DOME_LINES et dome_lines de gen_arenas.py).
+func _dome_lines() -> void:
+	for ln: Array in DOME_LINES:
+		var cx: float = ln[0]
+		var cz: float = ln[1]
+		var a: float = ln[2]
+		var b: float = ln[3]
+		var n := ceili(PI * (a + b) / 0.3)
+		for s: float in [-1.0, 1.0]:
+			var px := 0.0
+			var pz := 0.0
+			for q in n + 1:
+				var th := TAU * q / n
+				var co := cos(th)
+				var sn := sin(th)
+				var nx := b * co
+				var nz := a * sn
+				var nl := sqrt(nx * nx + nz * nz)
+				var x := cx + a * co + nx / nl * s * DOME_TRACK
+				var z := cz + b * sn + nz / nl * s * DOME_TRACK
+				if q > 0:
+					_dig(px, pz, x, z, float(ln[4]) * (0.55 + 0.45 * sin(float(ln[5]) * th + float(ln[6]))), 0.11, 0.45)
+				px = x
+				pz = z
 
 
 const _RUT_W := [0.2, 0.4, 0.2, 0.4, 1.0, 0.4, 0.2, 0.4, 0.2]

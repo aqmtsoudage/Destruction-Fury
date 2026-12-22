@@ -36,7 +36,7 @@ func _ready() -> void:
 	_rt = (load("res://assets/arenas/ground/%s_rt.webp" % Arena.FILES[k]) as Texture2D).get_image()
 	if _rt.is_compressed():
 		_rt.decompress()
-	if k == Arena.STADE or k == Arena.CLAIRIERE or k == Arena.STADE_XL or k == Arena.MAIS:
+	if k == Arena.STADE or k == Arena.CLAIRIERE or k == Arena.STADE_XL:
 		_build_tufts(rng)
 	_build_pebbles(rng)
 	_rt = null
@@ -147,7 +147,7 @@ func _tar(x: float, z: float) -> float:
 
 
 ## 3 quads de 0,72 x 0,34 m tournés de 60°, normales vers le haut.
-func _tuft_mesh() -> ArrayMesh:
+static func _tuft_mesh() -> ArrayMesh:
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var nm := PackedVector3Array()
@@ -174,6 +174,9 @@ func _tuft_mesh() -> ArrayMesh:
 # ---------------------------------------------------------------- cailloux
 
 func _build_pebbles(rng: RandomNumberGenerator) -> void:
+	# Dôme : pas de cailloux sur le sable ; le détail vient du grain et des rides du sol.
+	if arena.kind == Arena.DOME:
+		return
 	var d := arena.data
 	var dome := arena.is_dirt()
 	var np := 1400 if dome else 2600
