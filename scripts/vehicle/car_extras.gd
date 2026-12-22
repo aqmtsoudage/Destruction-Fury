@@ -2,8 +2,8 @@ class_name CarExtras
 extends RefCounted
 ## Éléments du jeu web ajoutés aux modèles 3D des voitures (Car.build, underbody, mkBeams et vis
 ## dans reference/web/index.html) :
-## - dessous de caisse : longerons, boîte, arbre de transmission, essieux, amortisseurs rouillés,
-##   échappement et réservoir (l. 1586-1599) ;
+## - dessous de caisse : longerons, boîte, arbre de transmission, différentiels, échappement et
+##   réservoir (l. 1586-1599) ; les trains roulants sont dans car_corners.gd ;
 ## - numéro de course sur le toit (l. 1572) ;
 ## - faisceaux des phares la nuit, avec un halo devant chaque phare (l. 1830, 479-482) ;
 ## - rampe de gyrophares des skins, gyrophares de toit et flashs de calandre qui clignotent
@@ -22,7 +22,7 @@ static var _num_shader: Shader
 const DOME := ["ambu", "fire"]
 const GRILLE := ["police", "gend", "ambu", "fire"]
 ## Modèles dont la ligne d'échappement arrière est modelée : ni silencieux ni tube générique, longerons arrêtés à l'essieu (web : OWNTAIL).
-const OWN_TAIL := ["rd"]
+const OWN_TAIL := ["rd", "jp"]
 
 
 # ================================================================ dessous de caisse
@@ -40,10 +40,20 @@ static func underbody(car: Car) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "DessousDeCaisse"
 	mi.mesh = _ub[id]
-	mi.material_override = _ub_mat
+	mi.material_override = car.damage._part_mat(_ub_mat)      # suit les bosses et l'écrasement des bouts
+	mi.extra_cull_margin = 0.6
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = 30.0      # sous la caisse : visible de près seulement (tonneau, saut)
 	car.model.add_child(mi)
+
+
+## Supports ajoutés sous la caisse, là où le modèle laisse un vide au repos : [largeur, hauteur, longueur, x, y, z, des deux côtés].
+## Pupitre des leviers de la dépanneuse, console du marchepied de la citerne, barres des bavettes du bus.
+const BRACES := {
+	"tw": [[0.56, 0.3, 0.24, 1.205, 1.75, -3.705, true]],
+	"ct": [[0.25, 0.36, 0.3, 0.83, 0.82, 1.72, false]],
+	"bs": [[0.42, 0.04, 0.12, 1.25, 0.665, -2.8, true], [0.3, 0.04, 0.1, 1.33, 0.665, 3.55, true]],
+}
 
 
 static func _build_underbody(car: Car) -> ArrayMesh:
@@ -54,7 +64,6 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 	var wr: float = car.wr
 	var a: float = car.a
 	var b: float = car.b
-	var wx: float = car.wx
 	var big: bool = t["cat"] != "car" and t["cat"] != "suv"
 	var DK := Color(0.03, 0.03, 0.033)
 	var GR := Color(0.1, 0.1, 0.1)
@@ -77,32 +86,28 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 		for sx in [-1.0, 1.0]:
 			bx.call(0.08, 0.06, L * 0.7, sx * W * 0.33, yb - 0.03, 0.0, DK)
 		bx.call(W * 0.18, 0.07, L * 0.5, 0.0, yb - 0.035, -0.1, DK)
+	# Traverses : des longerons jusqu'au plancher.
+	var bot: Variant = VehicleTypes.meta(car.type_id).get("bot")
+	var yt := maxf(yb - 0.01, float(bot) + 0.05 if bot != null else 0.0)
 	for z in [a * 0.85, -b * 0.6, (a - b) * 0.2]:
-		bx.call(W * 0.66, 0.08, 0.1, 0.0, yb - 0.05, z, DK)
+		bx.call(W * 0.66, yt - yb + 0.09, 0.1, 0.0, (yt + yb - 0.09) * 0.5, z, DK)
 	bx.call(W * 0.32, 0.18, 0.62, 0.0, yb - 0.1, a - 0.05, GR)
 	bx.call(0.28, 0.16, 0.55, 0.0, yb - 0.08, a - 0.72, GR)
 	if t["drive"] != "fwd":
 		var z0 := a - 1.02
 		var z1 := -b + 0.14
 		cyl_z.call(0.045, z0 - z1, 0.0, minf(yb - 0.09, wr * 1.05), (z0 + z1) * 0.5, ST, 8)
-	var ax := [[a, true], [-b, false]]
-	if t.get("tandem", false):
-		var th := float(t.get("tsp", 1.4)) * 0.5
-		ax = [[a, true], [-b + th, false], [-b - th, false]]
-	for e in ax:
+	# Différentiels : ceux d'un pont rigide au milieu de l'essieu, ceux d'une voiture sous le plancher (le reste : car_corners.gd).
+	for e in CarCorners.axles(car, t):
 		var z: float = e[0]
-		var front: bool = e[1]
-		var y := wr
-		if big or not front:
-			k.cone(Vector3(-(2.0 * wx - 0.25) * 0.5, y, z), Vector3.RIGHT, 0.055, 0.055, 2.0 * wx - 0.25, DK, 8)
-			k.sphere(Vector3(0.0, y, z), Vector3.ONE * 0.15, GR, 10, 8)
-		else:
-			for sx in [-1.0, 1.0]:
-				bx.call(wx * 0.8, 0.05, 0.12, sx * wx * 0.5, y - 0.03, z + 0.13, DK)
-				bx.call(wx * 0.75, 0.05, 0.1, sx * wx * 0.5, y + 0.1, z - 0.1, DK)
-		for sx in [-1.0, 1.0]:
-			var h := maxf(0.2, rd + 0.3 - y)
-			k.cone(Vector3(sx * (wx - 0.22), y, z + (-0.17 if front else 0.17)), Vector3.UP, 0.075, 0.075, h, RU, 8)
+		var q := CarCorners.axle(t, e[1])
+		if q["live"]:
+			k.sphere(Vector3(0.0, wr, z), Vector3.ONE * 0.15, GR, 10, 8)
+		elif q["drv"]:
+			var xi: float = q["xi"]
+			var yi: float = q["yi"]
+			k.cone(Vector3(-xi - 0.03, yi, z), Vector3.RIGHT, 0.07, 0.07, 2.0 * xi + 0.06, GR, 10)
+			bx.call(0.18, absf(yb - 0.04 - yi) + 0.12, 0.22, 0.0, (yb - 0.04 + yi) * 0.5, z, GR)
 	var ex := -W * 0.22
 	var m0 := -b + 0.65
 	var e0 := a - 0.45
@@ -116,7 +121,10 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 	if t0 > t1 and not own and not t.get("xo", false):      # xo : sortie d'échappement déjà dans le modèle, silencieux générique gardé
 		cyl_z.call(0.04, t0 - t1, ex, yb - 0.08, (t0 + t1) * 0.5, ST, 6)
 	bx.call(W * 0.36, 0.2, 0.55, W * 0.16, yb - 0.1, -b + (1.2 if big else 0.75), BK)
-	return k.commit()
+	for q: Array in BRACES.get(car.type_id, []):
+		for sx: float in ([-1.0, 1.0] if q[6] else [1.0]):
+			bx.call(q[0], q[1], q[2], sx * float(q[3]), q[4], q[5], DK)
+	return CarDamage._fine(k.commit(), 0.6, true)     # longerons, tunnel et arbre en tronçons : ils plient
 
 
 # ================================================================ numéro sur le toit
@@ -147,6 +155,7 @@ static func roof_number(car: Car, num: int) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Couché sur le toit, le haut du numéro vers l'avant (rotation (-π/2, 0, π) du jeu web).
 	mi.transform = Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)), Vector3(0.0, float(roof[0]) + 0.012, float(roof[1])))
+	mi.set_meta("p0", mi.position)
 	car.model.add_child(mi)
 
 
