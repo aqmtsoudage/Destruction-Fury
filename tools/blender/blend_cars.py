@@ -2109,6 +2109,18 @@ def mirror_sweep(S,m,side,mat,st,ex=2.2,n=16,gl=None):
         xc=st[i0][1]+(st[i0+1][1]-st[i0][1])*f;a=st[i0][2]+(st[i0+1][2]-st[i0][2])*f;zc=st[i0][3]+(st[i0+1][3]-st[i0][3])*f
         box('mir',.008,2*wg,2*hg,(xc-a+.004,side*yg,zc),m['DK'],0,rot=(0,0,side*math.atan(-sl)),seg=1)
     return sh
+def mirror_glace(side,mat,st,ex,y0,y1,v=.80,off=.0022,nu=12,nv=8):
+    """glace de rétroviseur qui épouse l'arrière de la coque mirror_sweep (mêmes sections st, même exposant ex), contour en rectangle arrondi entre y0 et y1, hauteur v x demi-axe ; aucune boîte plate qui perce la coque"""
+    ys=[q[0] for q in st];V=[];F=[]
+    for i in range(nu+1):
+        u=-math.cos(math.pi*i/nu);y=(y0+y1)/2+(y1-y0)/2*u;xc,a,zc,c=[float(np.interp(y,ys,[q[k] for q in st])) for k in(1,2,3,4)];h=v*max(1-abs(u)**5,0.)**.2
+        for j in range(nv+1):w=h*(2*j/nv-1);V.append((xc-a*(1-abs(w)**ex)**(1/ex)-off,side*y,zc+w*c))
+    for i in range(nu):
+        for j in range(nv):
+            q=[i*(nv+1)+j,i*(nv+1)+j+1,(i+1)*(nv+1)+j+1,(i+1)*(nv+1)+j];F.append(q[::side])
+    bm=bmesh.new();vs=[bm.verts.new(p) for p in V];[bm.faces.new([vs[k] for k in f]) for f in F];bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=1e-5);bmesh.ops.dissolve_degenerate(bm,dist=1e-6,edges=bm.edges[:]);bm.normal_update()
+    if sum(f.normal.x*f.calc_area() for f in bm.faces)>0:bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
+    o=mesh_from('mir',[tuple(q.co) for q in bm.verts],[[q.index for q in f.verts] for f in (bm.verts.index_update(),bm.faces)[1]],[mat],None,True);bm.free();return o
 def handle(S,x,z,side,mat,ln=.13):
     y=rside(S,x,z,side)
     if y is None:return None
@@ -4200,8 +4212,8 @@ class HtSkin:
         o=s.of(yp);g=_smax(g,(x-s.pf(z)+1.06*o)/np.sqrt(1.2+sl(s.of,yp)**2),.045)
         yu=yp+np.where(z>.80,s.W(np.float64(.80))-w,0.)*(1-.4*_ss((z-.88)/.15));g=_smax(g,(s.pr(z)+s.ou(yu)-x)/np.sqrt(1+sl(s.ou,yu)**2+sl(s.pr,z)**2),.03)
         sb=yp-w
-        BF=np.maximum(_smax(_smax(sb,(x-s.bf(z)+o)/np.sqrt(1+sl(s.of,yp)**2),.03),z-.584,.062),1.35-x);BR=np.maximum(_smax(_smax(sb,(s.br(z)-cr+s.or_(yp)-x)/np.sqrt(1+sl(s.or_,yp)**2),.02),z-.600,.045),x+1.45)
-        g=np.where(x>0,_smin(g,BF,.004+.018*_ss((x-1.60)/.18)),_smin(g,BR,.004+.016*_ss((-1.68-x)/.18)))
+        BF=np.maximum(_smax(_smax(sb,(x-s.bf(z)+o)/np.sqrt(1+sl(s.of,yp)**2),.03),z-.584,.062),1.35-x);BR=np.maximum(_smax(_smax(sb,(s.br(z)-cr+s.or_(yp)-x)/np.sqrt(1+sl(s.or_,yp)**2),.02),z-.610,.045),x+1.45)
+        g=np.where(x>0,_smin(g,BF,.004+.018*_ss((x-1.60)/.18)),_smin(g,BR,.012+.008*_ss((-1.68-x)/.18)))
         return _smax(g,s.bt(x)+.013*_ss((y-.48)/.07)*(1-_ss((y-.68)/.07))-z,.022)
     def grad(s,P,e=.0015):
         P=np.asarray(P,float);G=np.stack([s(P+d)-s(P-d) for d in np.eye(3)*e],-1)/(2*e);return G
@@ -4503,7 +4515,7 @@ def ht_x(S,m):
         P('trim',GB,G[o],d,-.003,h,grow=.002,pair=pr,hole=G[i]);P('glassw' if o=='wso' else 'glass'+o[0],GL,G[i],d,-.0015,h,pair=pr,skirt=.004)
     # --- optiques avant : cuvelage argenté, deux projecteurs cerclés, clignotant entre les deux
     LG=M('lgl',(.62,.63,.65),1,.22);D=(.92,.39,0)
-    P('bezel',LG,G['lamp'],D,-.007,.035,skirt=.02)
+    P('bezel',LG,G['lamp'],D,-.007,.035,skirt=.02);P('bezel',GB,G['lamp'],D,0,.10,grow=.008,along=.044)      # fond de l'ouverture : sans lui on voit à travers la voiture par le jeu autour de l'optique
     circ=lambda y,z,r,v='f',n=28:kit.pts([(y+r*math.cos(t),z+r*math.sin(t)) for t in np.linspace(0,2*math.pi,n,endpoint=False)],v)
     for y,z,r in((.604,.667,.050),(.470,.659,.040)):
         c=circ(y,z,r);kit.ring('bezel',CH,c,D,-.006,.004,-.0005,-.006,.016,skirt=.002);P('lamp',m['LH'],c,D,-.006,.02,grow=-.006,dome=.007,uv=True)
@@ -4520,6 +4532,7 @@ def ht_x(S,m):
     q=[(-.262,.424),(-.262,.536),(.262,.536),(.262,.424)];P('plate',TR,kit.pts(q,'f'),F_,.004,.07,skirt=.008,pair=False,grow=.006);P('plate',m['PL'],kit.pts(q,'f'),F_,.009,.07,skirt=.006,pair=False)
     # --- feux arrière : verre rouge à bande fumée, au ras de la caisse
     RD=M('tlred',(.24,.003,.006),0,.10,coat=1.,emit=(1.,.02,.02),es=.18);RT=M('tlredt',(.16,.003,.005),0,.10,coat=1.,emit=(.9,.02,.02),es=.08);SM=M('smoke',(.045,.010,.010),0,.12,coat=1.)
+    P('tlb',GB,G['tl'],HT_TLD,0,.10,grow=.008,along=.018)      # fond de l'ouverture
     for o in P('tlb',RD,G['tl'],HT_TLD,-.0015,.035,skirt=.016):
         bm=bmesh.new();bm.from_mesh(o.data)
         for zc in(.846,.848,.778,.776):bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],dist=1e-6,plane_co=(0,0,zc),plane_no=(0,0,1))
@@ -4546,7 +4559,7 @@ def ht_x(S,m):
     # --- bas du pare-chocs : fentes du diffuseur, évents, sorties d'échappement dans leur découpe
     P('bumpr',GB,G['sl0'],R_,0,.08,pair=False,grow=.002,along=.028);P('bumpr',GB,G['sl1'],R_,0,.08,grow=.002,along=.028);P('bumpr',GB,G['vent'],R_,0,.06,grow=.002,along=.023)
     for sd in(1,-1):
-        box('bumpr',.01,.124,.115,(-1.985,sd*.4475,.268),GB,0,seg=1);nseg=40 if XQX else 28;yy=sd*.4475;xt=-2.080;r=.045
+        box('bumpr',.01,.150,.150,(-1.985,sd*.4475,.262),GB,0,seg=1);nseg=40 if XQX else 28;yy=sd*.4475;xt=-2.080;r=.045
         lathe('exh',[(r-.006,.15),(r-.003,.03),(r,.010),(r,.004),(r-.002,.0005),(r-.0045,0.),(r-.007,.002),(r-.008,.006),(r-.008,.05)],CH,(xt,yy,.256),'x',nseg)
         lathe('exh',[(r-.008,.05),(r-.009,.13),(0.,.13)],m['DK'],(xt,yy,.256),'x',nseg)
     # --- dessous : pattes d'appui visibles sous les boucliers (dessin, vues de face et de dos)
@@ -4565,7 +4578,7 @@ def ht_x(S,m):
     # --- lignes d'ouvrants
     sd_=lambda p,**k:seam_side(S,[(L/2-x,z) for x,z in p],w=.005,off=.0015,step=.012,**k);tp=lambda p,**k:seam_top(S,[(L/2-x,y) for x,y in p],w=.005,off=.0015,step=.03,**k);fc=lambda p,fw:seam_face(S,p,fw,w=.005,off=.0015,step=.02)
     sd_([(-.525,1.372),(-.525,.90),(-.506,.80),(-.501,.52),(-.487,.40),(-.455,.315),(-.41,.280),(-.36,.273),(.745,.273),(.762,.285),(.773,.55),(.770,.86),(.755,.915)])
-    sd_([(1.845,.609),(1.70,.618),(1.505,.622)]);sd_([(-1.60,.616),(-1.75,.616),(-1.93,.616)])
+    sd_([(1.845,.609),(1.70,.618),(1.505,.622)]);sd_([(-1.572,.613),(-1.75,.613),(-1.93,.613)])
     sd_([(-1.776,.905),(-1.762,.975),(-1.575,1.30),(-1.545,1.335)])
     tp([(.86,.722),(1.20,.712),(1.60,.692),(1.78,.674),(1.825,.667)]);tp([(-1.49,.525),(-.55,.520),(.0,.528),(.215,.552)])
     fc([(-.392,.711),(-.2,.717),(0,.719),(.2,.717),(.392,.711)],1);fc([(-.506,.690),(-.492,.640),(-.478,.622),(-.455,.615),(0,.612),(.455,.615),(.478,.622),(.492,.640),(.506,.690)],-1)
@@ -4578,8 +4591,8 @@ def ht_x(S,m):
         for x in(-.415,-.25):cyl('hdl',.012,.03,(x,sd*(y-.002),.799),(math.pi/2,0,0),PA,10)
     seam_side(S,[(L/2+1.5475-.080*math.cos(t),.8325+.080*math.sin(t)) for t in np.linspace(0,2*math.pi,28,endpoint=False)],w=.005,off=.0015,step=.03,closed=True,sides=(-1,))
     for sd in(1,-1):
-        mirror_sweep(S,m,sd,PA,[(0.798,0.513,0.024,0.959,0.0315),(0.806,0.516,0.042,0.963,0.0495),(0.828,0.517,0.052,0.965,0.0585),(0.85,0.518,0.06,0.966,0.0645),(0.89,0.515,0.062,0.967,0.0665),(0.93,0.508,0.058,0.966,0.0645),(0.962,0.499,0.048,0.963,0.0575),(0.984,0.489,0.032,0.959,0.0435),(0.994,0.483,0.014,0.955,0.0235)],ex=3.0,n=24 if XQX else 18,gl=(.905,.066,.048,.14))
-        mirror_foot(S,sd,TR,.485,.60,[(.775,.900,.955,1.),(.80,.905,.955,.9),(.835,.925,.955,.6)])
+        MS=[(0.798,0.513,0.024,0.959,0.0315),(0.806,0.516,0.042,0.963,0.0495),(0.828,0.517,0.052,0.965,0.0585),(0.85,0.518,0.06,0.966,0.0645),(0.89,0.515,0.062,0.967,0.0665),(0.93,0.508,0.058,0.966,0.0645),(0.962,0.499,0.048,0.963,0.0575),(0.984,0.489,0.032,0.959,0.0435),(0.994,0.483,0.014,0.955,0.0235)];mirror_sweep(S,m,sd,PA,MS,ex=3.0,n=24 if XQX else 18);mirror_glace(sd,m['DK'],MS,3.0,.818,.976)
+        mirror_foot(S,sd,TR,.485,.60,[(.775,.900,.955,1.),(.80,.905,.955,.9),(.835,.925,.955,.6)],name='mir')      # 'arm' serait rangé dans l'habitacle, masqué hors xHigh
 VBUMP=[(-.012,-.085),(.07,-.09),(.10,-.07),(.108,-.02),(.108,.03),(.10,.07),(.06,.085),(-.012,.08)]
 def wg_x(S,m):
     """Volvo 240 break : gros pare-chocs noirs enveloppants, calandre droite noire à barre diagonale, grands phares rectangulaires et
@@ -7055,7 +7068,7 @@ def ml_x(S,m):
     # --- vitrages : joint noir au ras de la caisse, verre bordé
     for o,i,d,pr,h in(('wso','wsi',ML_WD,False,.14),('rgo','rgi',R_,False,.12),('dgo','dgi',Y_,True,.12),('pgo','pgi',Y_,True,.12)):
         P('trim',GB,G[o],d,-.003,h,grow=.002,pair=pr,hole=G[i]);P('glassw' if o=='wso' else 'glass'+o[0],GL,G[i],d,-.0015,h,pair=pr,skirt=.004)
-    P('glassq',GL,G['qgo'],Y_,-.0015,.12,grow=-.003,skirt=.006)
+    P('glassq',GL,G['qgo'],Y_,-.0015,.12,grow=-.003,skirt=.006);P('trim',GB,G['qgo'],Y_,0,.14,grow=.004,along=.010)      # fond de l'ouverture : pas de jour autour de la glace collée
     P('trim',GB,G['dv'],Y_,0,.05,grow=.002,along=.010)
     for k in range(4):
         q=np.array([(-1.884-.0084*k,1.742),(-1.8875-.0084*k,1.742),(-1.971-.0084*k,1.312),(-1.9675-.0084*k,1.312)]);P('trim',TR,kit.pts(q,'s'),Y_,-.002,.12,skirt=.007)
@@ -7099,7 +7112,7 @@ def ml_x(S,m):
     for a,b in(((-.500,.436),(.500,.436)),((.500,.436),(.553,.392))):Pf('skid',AL,kf.pts([(a[0],a[1]-.007),(b[0],b[1]-.007),(b[0],b[1]+.007),(a[0],a[1]+.007)],'f'),F_,.004,.06,skirt=.004,pair=a[0]>0)
     # --- arrière : feux, troisième feu, poignée, charnières, bouclier
     RD=M('tlred',(.24,.003,.006),0,.10,coat=1.,emit=(1.,.02,.02),es=.18);SM=M('smoke',(.045,.010,.010),0,.12,coat=1.)
-    P('tlb',GB,G['tl'],ML_TD,-.004,.05,grow=.002);tq=lambda a,b,c,d,r:kit.pts(f([(a,d,.004),(b,d,r),(b,c,r),(a,c,.004)]),'r')
+    P('tlb',GB,G['tl'],ML_TD,-.004,.05,grow=.002);P('tlb',GB,G['tl'],ML_TD,0,.14,grow=.008,along=.017);tq=lambda a,b,c,d,r:kit.pts(f([(a,d,.004),(b,d,r),(b,c,r),(a,c,.004)]),'r')
     P('tlb',RD,tq(.590,.846,.717,.819,.040),ML_TD,.004,.035,skirt=.010,hole=tq(.6005,.812,.746,.790,.018))
     for o in P('tl',m['LT'],tq(.6005,.812,.746,.790,.018),ML_TD,.0045,.03,skirt=.004,uv=True):
         for l in o.data.uv_layers[0].data:l.uv=(.359,.859)
@@ -7137,7 +7150,7 @@ def ml_x(S,m):
         for xc in(-.497,-.640):
             el=lambda a,b,y,dx=0:[(xc+dx+a*math.cos(t),sd*(y-.10*(math.cos(t))*a/.062*.35),.334+b*math.sin(t)) for t in np.linspace(0,2*math.pi,32 if XQX else 16,endpoint=False)][::-sd]
             loft_rings('exh',[el(.050,.026,.72,.05),el(.060,.031,.86),el(.063,.0335,.915),el(.063,.0335,.922),el(.057,.028,.922),el(.054,.0255,.90)],CH,caps=False);loft_rings('exh',[el(.0545,.026,.901),el(.050,.022,.84,.02)],DK)
-        mirror_sweep(S,m,sd,PA,*(lambda s_,g_:(s_,2.4,16,g_))(*mirsec(ML_MT,ML_MF)));mirror_foot(S,sd,TR,.72,.86,[(.84,1.20,1.30,.80),(.89,1.20,1.31,.90),(.90,1.274,1.33,1.),(.95,1.275,1.34,1.)])
+        MS=mirsec(ML_MT,ML_MF)[0];mirror_sweep(S,m,sd,PA,MS,2.4,24 if XQX else 18);q=[t[0] for t in MS];mirror_glace(sd,m['DK'],MS,2.4,q[0]+.13*(q[-1]-q[0]),q[0]+.86*(q[-1]-q[0]));mirror_foot(S,sd,TR,.72,.86,[(.84,1.20,1.30,.80),(.89,1.20,1.31,.90),(.90,1.274,1.33,1.),(.95,1.275,1.34,1.)],name='mir')
     # --- lignes d'ouvrants
     sd_=lambda p,**k:seam_side(S,[(L/2-x,z) for x,z in p],w=.006,off=.0015,step=.03,**k);tp=lambda p,**k:seam_top(S,[(L/2-x,y) for x,y in p],w=.006,off=.0015,step=.03,**k);fc=lambda p,fw:seam_face(S,p,fw,w=.005,off=.0015,step=.03)
     op=lambda P:[tuple(q) for q in f(P)]

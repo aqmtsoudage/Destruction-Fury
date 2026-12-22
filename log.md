@@ -1486,3 +1486,31 @@ Claude Code · `claude/amazing-galileo-30lqro` · base `d9a938f` · modèle 3D w
 - **Mesures.** Triangles : 46 008 → 52 006 en Standard, 173 756 → 146 664 en xHigh. WHEELCLASH 0/0. Paquet web : 394 → 455 Ko en Standard, 1 202 → 1 186 Ko en xHigh. Recouvrement avec le plan : profil 0,9851, dessus 0,9946, face 0,9833, dos 0,9821 ; caisse seule au-dessus de z 0,45 : profil 0,992, face 0,989, dos 0,988. Plan recalé de 2,5 mm au plus ; creux non fermés des pneus comblés sur ses vues de face et de dos.
 - **Tests.** `test_dfv_packages.py` : 33 + 33 validés. `test_web_vehicle_packages.js` : quatre profils corrects. Web Low et xHigh, Godot 4.7 Compatibility Low : voiture neuve, chocs avant, arrière et latéral sans erreur de script. Export de `ht` avec l'ancien et le nouveau script : même taille et mêmes métadonnées ; les octets varient aussi entre deux passes de l'ancien script. Paquet `ht` non régénéré.
 - **Limites.** Face et dos restent sous 0,985 avec les pneus : rayon et largeur du jeu gardés, pneus écrasés au sol et tracé légèrement asymétrique sur le plan. Pendant la mise au point, un choc latéral web Low a montré des débris en longues lanières, non revus ensuite. Ni FPS, ni appareil réel, ni rendu Godot Mobile mesurés.
+
+## 22 décembre 2026 — Puce (`ht`) et Bunker (`ml`) · Contrôle en jeu : tôles, vitres et trous
+
+Claude Code · `claude/amazing-galileo-30lqro` · base `13ee917` + main `6c368c5` · web et Godot · suite de « Bunker (`ml`) : caisse du G 63 en surface continue » et de l'entrée Puce (`ht`), même contrôle que « Fusée (rc) · Contrôle en jeu »
+
+- **Demande du propriétaire.** Vérifier que la Golf et le G 63 n'ont pas en jeu les défauts de tôle et de vitre du Cayenne, puis PR et fusion si tout est bon.
+- **Avant, vu dans le moteur web.**
+  - `ht` : haut des phares mangé, joints de capot et de porte en pointillé, baguette à moitié noyée, tube d'échappement générique, mécanique générique sous les bas de caisse, jours au-dessus des phares, des feux et des sorties.
+  - `ml` : bord arrière du capot en dents, joints, charnières et insigne de capot cachés, même tube générique, jours aux vitres de custode et aux feux.
+  - Les deux : glace de rétroviseur plate qui perçait la coque, pied de rétroviseur absent en Standard.
+  - Choc latéral : dents au bas des vitres. La vitre était coupée triangle par triangle et les triangles posés sur la porte partaient avec elle. Défaut commun, vu aussi sur `cy` et `rc`.
+- **`docs/index.html`** — `FLUSH` : `ht`, `ml`. `TYPES` : `xo` pour les deux, `ub` .15 pour `ht`. `supCalc` : une vitre fixe (`static`, matériau `glass`) reste entière ; elle ne suit un ouvrant que si au moins la moitié de ses sommets y tiennent. **Vaut pour tous les véhicules.**
+- **`scripts/vehicle/car_damage.gd`** — `FLUSH` et `_sup_build` : mêmes changements. **`scripts/data/vehicle_types.gd`** — `xo`, `ub` comme sur le web.
+- **`tools/blender/blend_cars.py`**
+  - `mirror_glace` (nouvelle) : glace qui suit l'arrière de la coque ; pied exporté dans le groupe du rétroviseur (`mir`).
+  - `ht_x` : fonds noirs derrière phares, feux et sorties ; joint latéral du bouclier arrière posé sur le pli. `HtSkin.__call__` : raccord du bouclier arrière adouci.
+  - `ml_x` : fonds noirs derrière custodes et feux.
+- **Paquets, `.glb` et blocs `ht`, `ml` de `vehicles_meta.gd`** régénérés. Triangles : `ht` 37 920 → 38 354 en Standard, 96 138 → 96 758 en xHigh ; `ml` 52 006 → 52 570 et 146 664 → 147 836. Masse, moteur, roues et équilibrage inchangés.
+- **Tests.**
+  - Moteur web (Chromium, rendu logiciel, Stade), version finale : voiture neuve, 12 vues en Standard et xHigh, 0 erreur ; vitres, phares, joints, feux, rétroviseurs et échappements nets. Low et High vus avant les dernières retouches de rétroviseur et de bouclier.
+  - Chocs web avec les vitres entières : `cote` en Low, Standard et xHigh ; `avant`, `arriere`, `coin`, `pc`, `arrach` en Standard. Plus de dents. Les mêmes chocs, sans `pc` et avec `retro`, étaient passés sans erreur en Low, Standard et xHigh juste avant ce dernier changement.
+  - Autres véhicules, choc `cote` web : 31 sans erreur ; `cy` et `rc` n'ont plus de dents.
+  - Godot 4.7, Compatibility, rendu logiciel : `ht` et `ml` neufs, `avant`, `arriere`, `cote` en Standard, `cote` en xHigh, `ht` `cote` en Low ; `cy`, `rc`, `bs` `cote` en Standard. Aucune erreur de script pendant ces essais.
+  - Rayons traversants (Standard/xHigh) : `ht` 928/887 → 114/98, `ml` 550/516 → 74/60, restes épars en bord de silhouette, sous l'échappement et par les passages de roue.
+  - Recouvrement avec le plan : `ht` profil .9872, face .9861, dos .9850, dessus .9853 ; `ml` dos .9820, dessus .9946, face caisse seule .9894.
+  - `WHEELCLASH` 0 partout. `test_dfv_packages.py` : 33 + 33. `test_web_vehicle_packages.js` : 4 cas OK. Paquets et `.glb` des autres véhicules identiques à `main`.
+- **Limites.** FPS, mémoire, appareil réel et rendu Godot Mobile non mesurés. Vu sans y toucher : sur `dt`, `ji`, `ra`, `tg`, `x3`, `mu` et `sd`, la tôle froissée passe devant les vitres après un fort choc latéral, à l'identique sur `main`.
+- **Fusion.** Autorisée par le propriétaire le 22 décembre 2026, une fois ce contrôle bon.
