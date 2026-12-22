@@ -1703,5 +1703,8 @@ Claude Code · `claude/jolly-pasteur-pb8ms0` · base [ddf6aa1](https://github.co
 - **Tests.**
   - `tools/damage_test/web_test.js`, `mk`, Low et xHigh : `avant`, `arriere`, `cote`, `coin`, `tonneau`, `gros`, `phare`, `pc`, `retro`, `roue`, `arrach`, `petit` ; 24 images, 0 erreur de page. Phare qui pend à ses fils, « TITAN » parti avec la calandre, élargisseurs entiers, vitres brisées sans tôle qui les traverse. Comparaison du choc latéral avec `x4`.
   - `CHECKW=1` : `WHEELCLASH mk 0` dans les deux qualités. `test_dfv_packages.py` : 33 + 33. `test_web_vehicle_packages.js` : 4 cas OK.
-- **Limites.** Godot **non lancé** : moteur absent du conteneur. Diodes des feux arrière fixes : elles restent sur le boîtier quand le feu est arraché. FPS et mémoire non mesurés.
-- **Prochaine action.** `godot --path . res://tools/damage_test/damage_test.tscn -- out=/tmp/dt q=0 ids=mk`, regarder les images, puis PR et fusion si tout est bon.
+  - Godot 4.7 stable officiel (somme SHA-512 vérifiée), copie du projet hors dépôt, rendu Mobile, Vulkan logiciel (llvmpipe), Low : `damage_test.tscn`, `ids=mk oneframe=1`, mêmes 12 chocs, 12 images, 0 erreur dans la sortie. `FLUSH` (écusson et ouïes d'aile visibles), phare qui pend, « TITAN » parti avec la calandre, élargisseurs entiers et vitres contrôlés à l'image. Second `--import` : 0 erreur (le premier, à froid, signale des images pas encore importées).
+- **Fusion de `main`** (Tribu, PR 163) : `mk` réexporté avec le script fusionné, mêmes triangles ; tests web de chocs faits avant cette fusion, tests de paquets et Godot après.
+- **Limites.** Godot contrôlé en Low seulement, pas en Standard ni xHigh. Avec `oneframe=1`, la scène de test écrit toutes ses images mais ne s'est pas fermée seule (arrêtée par délai) : cause non cherchée. Jante commune à tous les véhicules dans Godot (`wheel_mesh.gd`), étoile du Titan sur le web seulement. Diodes des feux arrière fixes : elles restent sur le boîtier quand le feu est arraché. FPS et mémoire non mesurés.
+- **Fusion.** Demandée par le propriétaire si le contrôle est bon.
+- **Prochaine action.** Regarder `mk` dans Godot en Standard et xHigh.
