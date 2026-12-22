@@ -2963,3 +2963,14 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base [2420fa2](https://github
 - **Fusion de `main`** ([fe20dd5](https://github.com/aqmtsoudage/Destruction-Fury/commit/fe20dd5), Paquebot refait) : conflit dans ce journal seulement, les deux côtés gardés. `sd` revu avec `lots_web.js` en Standard, xHigh et High Fury : 27 états sans écart. `ht` relancé en Standard : deux états sur neuf avec 4 et 5 points isolés, comme avant. `test_dfv_packages.py` 35 + 35 validés, `test_web_vehicle_packages.js` OK. `sd` retiré de la liste des dépassements (108 k triangles en xHigh).
 - **Seconde fusion de `main`** ([99e8d3f](https://github.com/aqmtsoudage/Destruction-Fury/commit/99e8d3f), 37 véhicules) : conflit dans ce journal seulement, les deux côtés gardés. `ji`, `d1` et `a6` contrôlés avec `lots_web.js` en Standard, xHigh et High Fury : 81 états sans écart. Un match IA au Stade en Standard et `look_touch_web.js` rejoués sur le code fusionné : 0 erreur, 0 échec. Paquets 37 + 37 validés, `test_web_vehicle_packages.js` OK. Liste des dépassements mise à jour (`d1` 253 k en xHigh, `ji` 68 k et 179 k).
 - **Prochaine action.** Relever le compteur sur iPhone, au même endroit et à la même qualité, en début de match puis avec plusieurs épaves.
+
+## 22 décembre 2026 — Le Furieux (u8) · Fourgon de course de 1994, première géométrie
+
+Claude Code · `feat/utilitaires-ford-supervan-3` · base [c024105](https://github.com/aqmtsoudage/Destruction-Fury/commit/c024105) · modèle Blender seul, rien d'intégré aux deux jeux
+
+- **Demande du propriétaire.** Ford Transit SuperVan 3 dans sa présentation de 1994 (V8 atmosphérique central), surnom « Le Furieux », ID `u8`, bleu et blanc à identité fictive Destruction Fury, catégorie Utilitaires.
+- **Avant.** ID `u8` libre dans `main` et sur les branches ouvertes. Aucun fourgon de course.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `U8-BLOCK` : `U8_C` (contours relevés sur photos), `U8Skin` (caisse en surface continue), `U8Bump` (boucliers), `hullfix_u8`, `u8_liv` (livrée découpée dans la tôle), `u8_txt`, `u8_eclair`, `u8_pose` (lettrages posés par rayons sur la maille réelle), `u8_cabin`, `u8_x` (pièces), `rim_u8` (roue de course). Entrées `SPEC0`, `GAME`, `RK`, `EXH`.
+- **Lignes communes touchées, sans effet sur les autres véhicules.** `wheel` reconnaît le style `u8`. `ht_body` lit trois options absentes ailleurs : `yar` (largeur propre à chaque découpe de roue), `croise` (volumes de découpe qui se recouvrent), `coupes` (`ht_coupe`, livrée découpée de profil).
+- **Premier contrôle.** Export Standard : 49 317 triangles, 53 groupes, `WHEELCLASH` 0 (caisse seule).
+- **Limites.** Travail en cours : exports définitifs, essais en jeu, guide et planche dans les entrées suivantes.
