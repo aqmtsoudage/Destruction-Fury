@@ -6,13 +6,13 @@ extends RefCounted
 ## et petites fonctions pour construire les écrans.
 
 const INK := Color("f3ead8")       # --ink : texte
-const SOFT := Color("d8c9ad")      # texte secondaire
-const DIM := Color("bfae90")       # petits textes (small, tip)
+const SOFT := Color("efe0c2")      # texte secondaire
+const DIM := Color("d6c5a3")       # petits textes (small, tip)
 const ORG := Color("ff6a13")       # --org : orange du jeu
 const DARK := Color("1a0f05")      # texte sur orange
-const BG := Color("2c2117")
-const BG2 := Color("1c150f")
-const LINE := Color("4a3a28")      # --line
+const BG := Color("2a2017")
+const BG2 := Color("17110c")
+const LINE := Color("5c4934")      # --line
 const DIMBG := Color(20 / 255.0, 15 / 255.0, 10 / 255.0, 0.72)   # --dim
 const FURY := Color("d8301c")      # rouge du mode Fury
 const NAWAK := Color("ff2fa8")     # rose du mode Nawak
@@ -288,7 +288,7 @@ static func seg_button(text: String, cb: Callable, on: bool) -> Button:
 static func sec(text: String, cb: Callable) -> Button:
 	var b := button(text, cb, 21, 54)
 	b.add_theme_font_override("font", anton())
-	var n := box(Color(0, 0, 0, 0.4), ORG, 2, 12, Vector4(16, 0, 16, 0))
+	var n := box(Color(0.043, 0.035, 0.027, 0.85), ORG, 2, 12, Vector4(16, 0, 16, 0))
 	style_toggle(b, n, n, INK, INK)
 	return b
 
@@ -296,7 +296,7 @@ static func sec(text: String, cb: Callable) -> Button:
 ## Bouton retour (.back du jeu web).
 static func back(text: String, cb: Callable) -> Button:
 	var b := button(text, cb, 17, 44)
-	var n := box(Color(0, 0, 0, 0.4), LINE, 1, 10, Vector4(14, 0, 14, 0))
+	var n := box(Color(0.043, 0.035, 0.027, 0.85), LINE, 2, 10, Vector4(14, 0, 14, 0))
 	style_toggle(b, n, n, SOFT, SOFT)
 	return b
 

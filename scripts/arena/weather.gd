@@ -489,10 +489,12 @@ func _head_light(e: float, rng: float, att: float) -> SpotLight3D:
 	return h
 
 
-## Réglage Éclairages : second phare seulement en « Tous » (qLights du jeu web).
+## Réglage Éclairages : second phare seulement en « Tous » (qLights du jeu web). Quality.apply_viewport vient de
+## remettre l'ombre du soleil selon le réglage Ombres : le soleil est recalculé (en Low et Standard, _process ne le fait pas).
 func apply_quality() -> void:
 	if _head2:
 		_head2.set_meta("on", Quality.value("li") >= 2)
+	_apply_weather(0.0)
 
 
 ## Phares de la voiture suivie, et de la voiture la plus proche de la caméra (moins de 60 m)
