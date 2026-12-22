@@ -34,7 +34,7 @@ const MAX_DENTS := 24
 const MAX_PNL := 12
 ## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
 ## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
-const FLUSH := ["rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "ec", "cp"]
+const FLUSH := ["rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "w2", "ec", "cp"]
 ## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
 ## en l'air (web : HOODF).
 const HOOD_FRONT := {"rm": 3.1, "e3": 2.92, "d1": 2.72}
@@ -1318,11 +1318,276 @@ func _an_at(e: Dictionary) -> Vector3:
 	return s / an.size()
 
 
+## Pièce tenue par ses deux pieds (th 999, aileron de w2) : elle pivote avec eux et suit la pente de la tôle. Oriente nd et
+## renvoie le recul de son pivot ; les autres pièces gardent leur orientation (_an_at).
+func _an_tilt(p: Dictionary, nd: Node3D) -> Vector3:
+	if float(p["th"]) <= 900.0 or not p.has("an"):
+		return _an_at(p)
+	var an: PackedVector3Array = p["an"]
+	var d := PackedVector3Array()
+	var at: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var dp: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var n := [0, 0]
+	for a in an:
+		var k := 0 if a.x < 0.0 else 1
+		d.append(disp_at(a))
+		at[k] += a
+		dp[k] += d[-1]
+		n[k] += 1
+	if n[0] == 0 or n[1] == 0:
+		return _an_at(p)
+	for k in 2:
+		at[k] /= float(n[k])
+		dp[k] /= float(n[k])
+	var sy := 0.0
+	var sz := 0.0
+	var ny := 0.0
+	var nz := 0.0
+	for i in an.size():
+		var k := 0 if an[i].x < 0.0 else 1
+		var z := an[i].z - at[k].z
+		var y := an[i].y - at[k].y
+		sy += z * (y + d[i].y - dp[k].y)
+		sz += z * (z + d[i].z - dp[k].z)
+		ny += z * y
+		nz += z * z
+	# Angles comptés depuis la pose neuve : les accroches ne sont ni de niveau ni en face l'une de l'autre.
+	var pitch := clampf(atan2(ny, nz) - atan2(sy, sz), -0.5, 0.5) if sz > 0.002 else 0.0
+	var v0 := at[1] - at[0]
+	var v := v0 + dp[1] - dp[0]
+	var yaw := atan2(-v.z, v.x) - atan2(-v0.z, v0.x)
+	var roll := atan2(v.y, Vector2(v.x, v.z).length()) - atan2(v0.y, Vector2(v0.x, v0.z).length())
+	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, pitch)
+	nd.basis = b
+	var e := (at[0] + at[1]) * 0.5
+	var p0: Vector3 = p["p0"]
+	return e + (dp[0] + dp[1]) * 0.5 + b * (p0 - e) - p0
+
+
+## Ses pieds fléchissent : leur bas reste posé sur la tôle froissée (chaque point suit son triangle de malle), le haut
+## garde sa forme. da : recul de son pivot (_an_tilt). Mêmes calculs que anFlex du jeu web.
+func _an_flex(p: Dictionary, nd: Node3D, da: Vector3) -> void:
+	if float(p["th"]) <= 900.0 or not p.has("an"):
+		return
+	var fx: Dictionary = _sup.get("fx", {})
+	if fx.is_empty():
+		return
+	var pts: PackedVector3Array = fx["k"]
+	var sv: PackedVector3Array = fx["v"]
+	var ti: PackedInt32Array = fx["t"]
+	var tw: PackedVector3Array = fx["tw"]
+	var d := PackedVector3Array()
+	for q in sv:
+		d.append(disp_at(q))
+	var ib := nd.basis.inverse()
+	var e := PackedVector3Array()
+	var mx := 0.0
+	for i in pts.size():
+		var w := tw[i]
+		var r := ib * (pts[i] + d[ti[i * 3]] * w.x + d[ti[i * 3 + 1]] * w.y + d[ti[i * 3 + 2]] * w.z - da) - pts[i]
+		e.append(r)
+		mx = maxf(mx, r.length())
+	if mx < 0.002 and not p.has("am"):
+		return
+	var ms: Array = fx["ms"]
+	if not p.has("am"):
+		var l: Array[ArrayMesh] = []
+		for i in ms.size():
+			l.append(ArrayMesh.new())
+		p["am"] = l
+	for q in ms.size():
+		var m: Dictionary = ms[q]
+		var arr: Array = m["arr"]
+		var v0: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var n0: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var vs := v0.duplicate()
+		var ns := n0.duplicate()
+		var ix: PackedInt32Array = m["i"]
+		var w: PackedVector2Array = m["w"]
+		var bi: PackedInt32Array = m["bi"]
+		var bw: PackedFloat32Array = m["bw"]
+		for j in ix.size():
+			var i := ix[j]
+			var r := e[bi[j * 4]] * bw[j * 4]
+			for o in range(j * 4 + 1, j * 4 + 4):
+				if bw[o] == 0.0:
+					break
+				r += e[bi[o]] * bw[o]
+			vs[i] = v0[i] + r * w[j].x
+			var n := n0[i]
+			n.y -= w[j].y * r.dot(n) / maxf(0.2, 1.0 + w[j].y * r.y)
+			ns[i] = n.normalized()
+		var a := arr.duplicate()
+		a[Mesh.ARRAY_VERTEX] = vs
+		a[Mesh.ARRAY_NORMAL] = ns
+		var am: ArrayMesh = p["am"][q]
+		am.clear_surfaces()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		am.surface_set_material(0, m["mat"])
+		var mi := nd.get_node_or_null(NodePath(m["n"])) as MeshInstance3D
+		if mi:
+			mi.mesh = am
+
+
+## Prépare _an_flex au chargement (_support) : points du bas (k) et leur triangle de malle (v sommets, t indices, tw poids) ; sommets fléchis (i),
+## poids 1 en bas à 0 sous la lame et sa pente (w), points suivis (bi, bw : quatre au plus).
+func _flex_init(p: Dictionary, nd: Node3D) -> Dictionary:
+	var fx := {}
+	var tr: MeshInstance3D = null
+	for q in _parts:
+		if q.has("pid") and is_same(q["m"], p.get("sup")):
+			tr = q["mi"]
+	if tr == null:
+		return fx
+	var p0: Vector3 = p["p0"]
+	var y0 := -INF
+	for a: Vector3 in p["an"]:
+		y0 = maxf(y0, a.y - p0.y + 0.02)
+	var top := -INF
+	var src: Array[MeshInstance3D] = []
+	for c in nd.get_children():
+		var mi := c as MeshInstance3D
+		if mi and mi.mesh and mi.mesh.get_surface_count() == 1:
+			src.append(mi)
+			top = maxf(top, mi.mesh.get_aabb().end.y)
+	var y1 := y0 + 0.8 * (top - y0)
+	var pts := PackedVector3Array()
+	var ids := {}
+	var ms := []
+	for mi in src:
+		var arr := mi.mesh.surface_get_arrays(0)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var ix := PackedInt32Array()
+		var w := PackedVector2Array()
+		var bi := PackedInt32Array()
+		var bw := PackedFloat32Array()
+		for i in v.size():
+			var u := clampf((v[i].y - y0) / (y1 - y0), 0.0, 1.0)
+			if u >= 1.0:
+				continue
+			ix.append(i)
+			w.append(Vector2(1.0 - u * u * (3.0 - 2.0 * u), -6.0 * u * (1.0 - u) / (y1 - y0)))
+			var k := -1
+			if u == 0.0:
+				var ky := Vector3i((v[i] * 500.0).round())
+				if not ids.has(ky):
+					ids[ky] = pts.size()
+					pts.append(v[i])
+				k = ids[ky]
+			bi.append_array([k, 0, 0, 0])
+			bw.append_array([1.0, 0.0, 0.0, 0.0])
+		ms.append({"n": String(mi.name), "arr": arr, "i": ix, "w": w, "bi": bi, "bw": bw, "mat": mi.mesh.surface_get_material(0)})
+	# Triangle de tôle sous chaque point ; sans tôle dessous (débord), la plus proche en allant vers le milieu de la malle.
+	var mt := _mesh_tris(tr.mesh, Transform3D(Basis.IDENTITY, tr.get_instance_shader_parameter("lpos_off")))
+	var tv: PackedVector3Array = mt[0]
+	var tx: PackedInt32Array = mt[1]
+	var bb := tr.mesh.get_aabb()
+	var mid := bb.get_center() + (tr.get_instance_shader_parameter("lpos_off") as Vector3)
+	var hit: Array[Dictionary] = []
+	hit.resize(pts.size())
+	const H := 0.05
+	for s in 14:
+		var cells := {}
+		for i in pts.size():
+			if not hit[i].is_empty():
+				continue
+			var g := Vector2(pts[i].x + p0.x, pts[i].z + p0.z)
+			g = g.move_toward(Vector2(mid.x, mid.z), s * 0.025)
+			var c := Vector2i((g / H).floor())
+			if not cells.has(c):
+				cells[c] = []
+			(cells[c] as Array).append([i, g])
+		if cells.is_empty():
+			break
+		for f in range(0, tx.size(), 3):
+			var a := tv[tx[f]]
+			var b := tv[tx[f + 1]]
+			var c := tv[tx[f + 2]]
+			var c0 := Vector2i(floori(minf(a.x, minf(b.x, c.x)) / H), floori(minf(a.z, minf(b.z, c.z)) / H))
+			var c1 := Vector2i(floori(maxf(a.x, maxf(b.x, c.x)) / H), floori(maxf(a.z, maxf(b.z, c.z)) / H))
+			var q := (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z)
+			if absf(q) < 1e-7:
+				continue
+			for gx in range(c0.x, c1.x + 1):
+				for gz in range(c0.y, c1.y + 1):
+					for h: Array in cells.get(Vector2i(gx, gz), []):
+						var g: Vector2 = h[1]
+						var u := ((b.z - c.z) * (g.x - c.x) + (c.x - b.x) * (g.y - c.z)) / q
+						var w := ((c.z - a.z) * (g.x - c.x) + (a.x - c.x) * (g.y - c.z)) / q
+						if u < -0.001 or w < -0.001 or u + w > 1.001:
+							continue
+						var y := u * a.y + w * b.y + (1.0 - u - w) * c.y
+						if hit[h[0]].is_empty() or y > float(hit[h[0]]["y"]):
+							hit[h[0]] = {"y": y, "f": f, "w": Vector3(u, w, 1.0 - u - w), "s": s}
+	var sv := PackedVector3Array()
+	var ti := PackedInt32Array()
+	var tw := PackedVector3Array()
+	var vi := {}
+	for h in hit:
+		if h.is_empty():
+			return fx
+		for k in 3:
+			var q := tv[tx[int(h["f"]) + k]]
+			if not vi.has(q):
+				vi[q] = sv.size()
+				sv.append(q)
+			ti.append(vi[q])
+		tw.append(h["w"])
+	# Accroches (_an_tilt) : bout avant et bout arrière de chaque pied, tôle dessous.
+	var xm := 0.0
+	for q in pts:
+		xm = maxf(xm, absf(q.x))
+	var an := PackedVector3Array()
+	for side: float in [-1.0, 1.0]:
+		var fr := -1
+		var re := -1
+		for i in pts.size():
+			if int(hit[i]["s"]) == 0 and pts[i].x * side > xm * 0.85:
+				if fr < 0 or pts[i].z > pts[fr].z:
+					fr = i
+				if re < 0 or pts[i].z < pts[re].z:
+					re = i
+		if fr >= 0 and re != fr:
+			an.append_array([pts[fr] + p0, pts[re] + p0])
+	if an.size() == 4:
+		fx["an"] = an
+	# Joues au-dessus du bas : moyenne des quatre points les plus proches.
+	for m: Dictionary in ms:
+		var v: PackedVector3Array = (m["arr"] as Array)[Mesh.ARRAY_VERTEX]
+		var ix: PackedInt32Array = m["i"]
+		var bi: PackedInt32Array = m["bi"]
+		var bw: PackedFloat32Array = m["bw"]
+		for j in ix.size():
+			if bi[j * 4] >= 0:
+				continue
+			var q := v[ix[j]]
+			var l := []
+			for k in pts.size():
+				l.append(Vector2(1.0 / (Vector2(pts[k].x - q.x, pts[k].z - q.z).length_squared() + 0.0009), k))
+			l.sort()
+			l.reverse()
+			var sum := 0.0
+			for k in mini(4, l.size()):
+				sum += (l[k] as Vector2).x
+			for k in mini(4, l.size()):
+				bi[j * 4 + k] = int((l[k] as Vector2).y)
+				bw[j * 4 + k] = (l[k] as Vector2).x / sum
+		m["bi"] = bi
+		m["bw"] = bw
+	fx["ms"] = ms
+	fx["k"] = pts
+	fx["v"] = sv
+	fx["t"] = ti
+	fx["tw"] = tw
+	return fx
+
+
 ## Petite pièce dont la tôle se déforme de plus de 10 cm entre ses points d'accroche, ou pièce rigide (pare-chocs compris)
 ## dont une accroche part de plus de 8 cm en travers des autres (gros choc de côté ; 3 cm pour une calandre large, dont
 ## le bout bouge davantage) : elle lâche.
 func _an_rip(p: Dictionary) -> bool:
-	if not p.has("an") or p["key"] == "kit":
+	# th 999 (partprop de blend_cars.py) : pièce tenue par son support, elle ne le quitte jamais (aileron de w2 sur sa malle).
+	if not p.has("an") or p["key"] == "kit" or float(p["th"]) > 900.0:
 		return false
 	var an: PackedVector3Array = p["an"]
 	var mx := 0.06 if String(p["key"]).begins_with("mir") else 0.1      # un rétroviseur casse plus tôt
@@ -1386,23 +1651,26 @@ func _push() -> void:
 		car.corners.dirty()
 	# Pièces, phares et accessoires suivent la tôle.
 	for p in _parts:
-		if p["done"] or not p.has("p0"):
-			continue
+		if not p.has("p0") or (p["done"] and not (float(p["th"]) > 900.0 and p.get("hosted", false) and is_instance_valid(p["m"]))):
+			continue                                    # aileron de w2 : il suit encore les creux de sa malle quand elle est partie
 		if p.get("hosted", false):
 			if not p.has("lo") and _an_rip(p):
 				_drop_part(p)
 				continue
 			var hn: Node3D = p.get("hinge", p["m"])
 			if p.has("hb") and is_instance_valid(hn) and not hn.has_meta("fp"):
-				hn.position = (p["hb"] as Vector3) + _an_at(p) - (p["hd"] as Vector3)
+				var hd := _an_tilt(p, hn)
+				hn.position = (p["hb"] as Vector3) + hd - (p["hd"] as Vector3)
+				_an_flex(p, hn, hd)
 			continue
 		if (not p.has("lo") or p["lo"]["k"] == "bump") and _an_rip(p):
 			_drop_part(p)
 			continue
 		var nd: Node3D = p.get("hinge", p["m"])
 		if is_instance_valid(nd):
-			p["da"] = _an_at(p)
+			p["da"] = _an_tilt(p, nd)
 			nd.position = (p["h0"] if p.has("hinge") else p["p0"]) + (p["da"] as Vector3) + (p["dp"] if p.has("dp") else Vector3.ZERO)
+			_an_flex(p, nd, p["da"])
 	for l in _lights:
 		if l["bar"]:
 			continue
@@ -2038,6 +2306,11 @@ func _support(body_mi: MeshInstance3D, defs: Dictionary, stats: Array[MeshInstan
 			var L: int = (S["p"] as Dictionary).get(key, 0)
 			if L > 0:
 				q["sup"] = tg[L - 1]["m"]
+		if float(q["th"]) > 900.0 and q.has("an") and q.has("sup") and not S.has("fx"):
+			S["fx"] = _flex_init(q, q["m"])          # commun aux voitures du même modèle, comme le reste de S
+			if (S["fx"] as Dictionary).has("an"):
+				AN[q["key"]] = S["fx"]["an"]
+				q["an"] = S["fx"]["an"]
 	_sup_on = true
 
 
@@ -2179,6 +2452,11 @@ func _sup_build(root: Node, body_mi: MeshInstance3D, defs: Dictionary, items: Ar
 		rmt[q["key"]] = [mts, own, s, ws]
 		(S["a"] as Dictionary)[q["key"]] = _sup_anc(D, R, o, ws, own, false)
 		var L := _sup_pick(c, pnl, n, 0.25) if _sup_rigid(q) else 0
+		if float(q["th"]) > 900.0:
+			# Vissée sur la malle (th 999, aileron de w2), quel que soit le nombre de sommets qui la touchent.
+			for i in np:
+				if tg[i]["lo"]["k"] == "trunk":
+					L = i + 1
 		if L == 0 and _sup_rigid(q) and not _sup_any(s):
 			# Posée près d'une aile sans rien toucher (antenne) : elle part avec l'aile.
 			for i in np:
@@ -3628,7 +3906,10 @@ func _panel_roll(p: Dictionary, sev: float) -> void:
 		return
 	if randf() > clampf((sev - 8.0) / 32.0, 0.3, 0.95):
 		return
-	_panel_event(p, "pop" if (randf() < 0.5 or float(p["len"]) < 0.4) else "fold")   # une trappe verticale ne se plie pas
+	var stiff := false                                  # malle raidie par son aileron (w2)
+	for q in _parts:
+		stiff = stiff or (q.get("sup") == p["m"] and float(q["th"]) > 900.0)
+	_panel_event(p, "pop" if (randf() < 0.5 or float(p["len"]) < 0.4 or stiff) else "fold")   # une trappe verticale ne se plie pas
 
 
 ## mode "pop" : le panneau saute en grand sur sa charnière, rebondit, vibre, puis est arraché par le vent ;
