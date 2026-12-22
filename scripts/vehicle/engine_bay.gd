@@ -288,7 +288,7 @@ static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false, sh: She
 		_tb(km, e0, "iron", Vector3(0.0, yb + 0.22 * ky, zk), Vector3(0.0, yb + 0.22 * ky, zk - 0.1), 0.17 * ky, 10)
 		_tb(km, e0, "iron", Vector3(0.0, yb + 0.22 * ky, zk - 0.1), Vector3(0.0, yb + 0.22 * ky, zb + 0.04), 0.12 * ky, 10)
 	else:
-		_bx(km, e0, "iron", Vector3(0.3, 0.3 * ky, 0.3), Vector3(-0.36 * S, yb + 0.22 * ky, ec))         # boîte transversale
+		_bx(km, e0, "iron", Vector3(0.3, 0.3 * ky, 0.3), Vector3(-(L * 0.5 + 0.14), yb + 0.22 * ky, ec))         # boîte transversale
 
 	# ---- Radiateur, ventilateur, durites
 	var rh := maxf(0.2, rt - rb)
@@ -324,13 +324,15 @@ static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false, sh: She
 	var bxp := hw - 0.2 * S
 	if not rear:
 		bxp = -minf(bxp, float(xs.call(by, by + 0.25, zr - 0.31, zr - 0.09)) - 0.16)
-	_bx(km, e0, "iron", Vector3(0.3, 0.025, 0.22), Vector3(bxp, by, zr - 0.2))
+	var wsp := maxf(0.3, (hw if rear else float(xs.call(by, by + 0.03, zr - 0.31, zr - 0.09))) - absf(bxp) + 0.15)   # le support de batterie va jusqu'à la paroi
+	_bx(km, e0, "iron", Vector3(wsp, 0.025, 0.22), Vector3(signf(bxp) * (absf(bxp) - 0.15 + wsp * 0.5), by, zr - 0.2))
 	_bx(km, e0, "dark", Vector3(0.26, 0.2, 0.16), Vector3(bxp, by + 0.1125, zr - 0.2))
 	_tb(km, e0, "chrome", Vector3(bxp - 0.08, by + 0.2125, zr - 0.2), Vector3(bxp - 0.08, by + 0.2425, zr - 0.2), 0.018, 6)
 	_tb(km, e0, "red", Vector3(bxp + 0.08, by + 0.2125, zr - 0.2), Vector3(bxp + 0.08, by + 0.2425, zr - 0.2), 0.018, 6)
 	if rear:
 		for s in [-1.0, 1.0]:
-			_bx(km, e0, wl, Vector3(0.025, ytop - yfl, zf - zb - 0.02), Vector3(s * (hw - 0.012), (ytop + yfl) * 0.5, (zb + zf) * 0.5))   # paroi
+			for i in 4:      # paroi en quatre tronçons : elle suit les bosses comme ce qui s'y appuie
+				_bx(km, e0, wl, Vector3(0.025, ytop - yfl, (zf - zb - 0.02) * 0.25), Vector3(s * (hw - 0.012), (ytop + yfl) * 0.5, (zb + zf) * 0.5 + (zf - zb - 0.02) * (float(i) - 1.5) * 0.25))
 		_bx(km, e0, wl, Vector3(hw * 2.0, 0.02, zf - zb - 0.04), Vector3(0.0, yfl, (zb + zf) * 0.5))      # plancher
 	else:
 		var xt: float = float(xs.call(yfl + 0.12, ytop - 0.1, ec - 0.1, ec + 0.1)) - 0.088
