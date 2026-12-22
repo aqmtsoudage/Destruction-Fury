@@ -1689,8 +1689,8 @@ function cornGeo(T,wx,ax,W,top){const P=[],n=[],yb=T.ride-.01,big=T.cat!=='car'&
    const hr=T.wr*(q.live||q.beam?.27:.21);rod([-.04,0,0],[iw+.02,0,0],hr*.62,GR,12,1,1);rod([-.052,0,0],[-.03,0,0],hr,ST,16,1,1);for(let i=0;i<5;i++){const a=i/5*6.283,y=Math.sin(a)*hr*.68,zz=Math.cos(a)*hr*.68;rod([-.1,y,zz],[-.05,y,zz],.011,ST,5,1,1)}
    ci++}}
  const g=mergeCol(P),a=new Float32Array(g.attributes.position.count*2);let k=0;for(const[c,i,l]of n)for(let j=0;j<c;j++){a[k++]=i;a[k++]=l}g.setAttribute('aC',new THREE.BufferAttribute(a,2));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,T.wr,0),T.L*.75);return g}
-/* FLUSH : modèles dont les détails affleurent la tôle, panneaux découpés posés au ras (12 mm au-dessus sinon) ; OWNTAIL : échappement arrière modelé, pas de ligne générique, longerons arrêtés à l'essieu (car_damage.gd FLUSH, car_extras.gd OWN_TAIL) ; NOSPF : pas d'autocollant entre roue avant et porte (ouïe d'aile) */
-const FLUSH={rd:1,rv:1,sp:1,rc:1,ht:1,ml:1,mk:1,mv:1,jp:1},OWNTAIL={rd:1,jp:1},NOSPF={rd:1,rv:1,jp:1};
+/* FLUSH : modèles dont les détails affleurent la tôle, panneaux découpés posés au ras (12 mm au-dessus sinon) ; OWNTAIL : échappement arrière modelé, pas de ligne générique, longerons arrêtés à l'essieu (car_damage.gd FLUSH, car_extras.gd OWN_TAIL) ; NOSPF : pas d'autocollant entre roue avant et porte (1, ouïe d'aile) ou entre porte et roue arrière (2, jonction cabine/benne) */
+const FLUSH={rd:1,rv:1,sp:1,rc:1,ht:1,ml:1,mk:1,mv:1,jp:1,pk:1},OWNTAIL={rd:1,jp:1,pk:1},NOSPF={rd:1,rv:1,jp:1,pk:2};
 function mergeCol(parts){const Pp=[],Nn=[],Cc=[];for(const[g0,mx,c]of parts){const q=g0.index?g0.toNonIndexed():g0;q.applyMatrix4(mx);const p=q.attributes.position.array,nr=q.attributes.normal.array;for(let i=0;i<p.length;i++){Pp.push(p[i]);Nn.push(nr[i])}for(let i=0;i<p.length/3;i++)Cc.push(c[0],c[1],c[2]);g0.dispose();if(q!==g0)q.dispose()}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Pp,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.userData.keep=true;return g}
 class PS{
@@ -2392,7 +2392,7 @@ vec3 livery(vec3 c){
   float lb=dot(diffuse,vec3(.3,.59,.11));vec3 pc=lb>.45?vec3(.03):vec3(.93,.9,.82);if(t>1.5&&t<2.5)pc=uC3;
   c=mix(c,pc,clamp(pin,0.,1.)*.95);gVin=clamp(m1+m2+pin,0.,1.);
   if(uSp.x>.5&&ax>hw*.82&&uAO.y>0.){
-   for(int i=0;i<2;i++){if(i==0&&uSp.w>.5)continue;float z0=i==0?uDoor.x+uDoor.z+.06:-uAO.w+uAO.y*1.25,z1=i==0?uAO.z-uAO.y*1.25:uDoor.x-uDoor.z-.06,wd=min(z1-z0,.72),ht=min(wd*.5,(yh-yl)*.62),zc=(z0+z1)*.5,id=i==0?uSp.y:uSp.z;
+   for(int i=0;i<2;i++){if(i==0?uSp.w>.5&&uSp.w<1.5:uSp.w>1.5)continue;float z0=i==0?uDoor.x+uDoor.z+.06:-uAO.w+uAO.y*1.25,z1=i==0?uAO.z-uAO.y*1.25:uDoor.x-uDoor.z-.06,wd=min(z1-z0,.72),ht=min(wd*.5,(yh-yl)*.62),zc=(z0+z1)*.5,id=i==0?uSp.y:uSp.z;
     if(wd>.28){vec2 q=vec2((vOP.x>0.?-1.:1.)*(z-zc)/wd+.5,(y-uDoor.y)/ht+.5);
      if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 sp=texture2D(uSpT,(q+vec2(mod(id,2.),1.-floor(id/2.)))*.5);c=mix(c,pow(sp.rgb,vec3(2.2)),sp.a);gVin=max(gVin,sp.a);}}}}
  }

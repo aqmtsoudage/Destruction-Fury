@@ -22,7 +22,7 @@ static var _num_shader: Shader
 const DOME := ["ambu", "fire"]
 const GRILLE := ["police", "gend", "ambu", "fire"]
 ## Modèles dont la ligne d'échappement arrière est modelée : ni silencieux ni tube générique, longerons arrêtés à l'essieu (web : OWNTAIL).
-const OWN_TAIL := ["rd", "jp"]
+const OWN_TAIL := ["rd", "jp", "pk"]
 
 
 # ================================================================ dessous de caisse
