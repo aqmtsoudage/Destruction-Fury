@@ -2125,3 +2125,43 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · départ `cb97809` (PR 158) ·
 - **Fusions suivantes de `main` (`77aabaa` : cockpit, Titan ; `705df9f` : Titan, Bouseux `pk`).** Conflits : fiche `mk` (jante propre de `main`, sans la clé `xo` retirée), `OWNTAIL`, `NOSPF` et `OWN_TAIL` (`pk` de `main` ajouté), journal. Contrôles : `--import` 0 erreur ; `node --check` OK ; `test_dfv_packages.py` 33 + 33 ; `test_web_vehicle_packages.js` 4 cas OK ; `cockpit_match.gd` (`mk`, Dôme, Fury) et `cockpit_fit.gd` (`mk`, `jp`, `ht`, `sp`) OK ; vue cockpit rendue sur `mk` en Low (Compatibilité et web) et `ht` en Standard (Mobile), 0 erreur ; pose des peintures sur `pk` et `mk` en Low, `mk` en xHigh, deux moteurs, 0 échec ; six chocs sur `pk` et `mk`, Low, deux moteurs, 0 erreur.
 - **Limites.** Rendu logiciel seulement ; GPU réel, téléphone et FPS non mesurés (aucun calcul ajouté). Pluie et orage non rendus.
 - **Reprise.** Branche `claude/beautiful-darwin-3kydvx`, PR 158 : fusion dans `main` demandée par le propriétaire.
+
+## 22 décembre 2026 — Murmure (mu) et Sillage (my) · Caisses, faces avant et arrière refaites sur plan coté, faux logos, contrôle en jeu des tôles et vitres
+
+Claude Code · `claude/gifted-carson-vzze24` · base [53a25c8](https://github.com/aqmtsoudage/Destruction-Fury/commit/53a25c8) · suite des commits `5f8aa91`, `2fd7e9f` (`mu`) et `4ace5b0` (`my`), même mécanisme que l'entrée « Titan (mk) » · Web et Godot
+
+- **Demande du propriétaire.** Reprendre la face arrière (feux difformes) et la face avant (formes, emplacements, bosses) des deux voitures, contrôler les profils par IoU, ajouter de faux logos, puis vérifier en jeu que tôles et vitres n'ont pas le défaut du Cayenne.
+- **Avant.** Caisse en bandes posées pièce par pièce : bosses au capot, aux ailes et aux boucliers, feux arrière plissés, optiques sans détail interne, aucun emblème. En jeu, panneaux redécoupés 12 mm au-dessus de la caisse et tube d'échappement générique sur deux voitures électriques.
+- **Sources.** Plans cotés https://www.dimensions.com/element/tesla-model-s et https://www.dimensions.com/element/tesla-model-y ; photos Wikimedia Commons (`mu` : « 21 Tesla Model S Plaid », « Tesla Model S Plaid Autofrühling Ulm IMG 9278 » et « 9321 », « Tesla Model S (2023) Motorworld Munich 1X7A0025 » ; `my` : les cinq vues citées dans `4ace5b0`). Ni plan ni photo dans le dépôt.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** :
+  - `EvTab`, `EvSkin` (nouveaux) : la caisse est une seule surface lisse tirée de courbes réglées sur le plan (`EV_MU`, `EV_MY`), avec congés, galbe d'aile (`aile`) et arête de coffre limitée au milieu (`lisse`) ; `hit` avance à pas courts puis par dichotomie.
+  - `ev_zones` et `HtKit.zone` (nouveaux) : feux, phares, vitres et bandeaux découpés dans la tôle le long de leur contour, au lieu de pièces posées dessus. `ht_body` appelle `ev_zones`, `ht_fr` accepte une direction verticale ; `flip` seulement si le véhicule le demande.
+  - `mu_x`, `my_x`, `hullfix_mu`, `hullfix_my` réécrits, contours `MU_C`, `MY_C`, `MU_AR`, `MY_AR` : optiques avant et feux arrière avec guides de lumière, calandre basse, entrées latérales, becquet, diffuseur, joints, poignées, rétroviseurs, plaques.
+  - `ev_badge` : faux logo inventé, une ampoule stylisée, sur le nez des deux voitures et sur le hayon de `my` ; lettrage « EDISON » à l'arrière. Aucune marque réelle.
+  - Fiches `mu` et `my` : `skinned`, `hullfix`, et `wva` / `tcr` (voie, largeur et arrondi des pneus) pour les rendus de mesure seulement ; le jeu garde ses roues.
+- **[docs/index.html](docs/index.html)**, **[car_damage.gd](scripts/vehicle/car_damage.gd)**, **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : `mu` et `my` ajoutés à `FLUSH` (panneaux au ras de la caisse) et `xo` (tube d'échappement générique retiré). Masse, moteur, adhérence, points de vie et facteur 1,38 inchangés.
+- **Paquets `mu` et `my`** std et xHigh, quatre .glb et blocs `mu` / `my` de `vehicles_meta.gd` régénérés. Triangles Standard 64 143 → 42 078 (`mu`) et 64 567 → 40 429 (`my`), xHigh 159 948 → 93 768 et 159 112 → 92 445 ; groupes 24 → 40 et 23 → 36. Poids std 416 → 402 Ko et 422 → 378 Ko, xq 1 010 → 840 Ko et 1 009 → 829 Ko.
+- **IoU des silhouettes**, avant → après, même outil. « Recalé » : plan remis à la largeur officielle.
+
+  | | profil | face | arrière | dessus |
+  |---|---|---|---|---|
+  | `mu` brut | .9905 → .9923 | .9859 → .9779 | .9834 → .9836 | .9928 → .9927 |
+  | `mu` recalé | .9905 → .9923 | .9799 → .9811 | .9778 → .9852 | .9921 → .9951 |
+  | `my` brut | .9908 → .9927 | .9734 → .9600 | .9703 → .9654 | .9921 → .9830 |
+  | `my` recalé | .9908 → .9927 | .9550 → .9795 | .9662 → .9703 | .9821 → .9948 |
+
+- **Tests.**
+  - Moteur web (Chromium, rendu logiciel), paquets définitifs, Standard et xHigh : face, arrière, trois-quarts, gros plans phares, feux et vitres des deux côtés, 0 erreur de page ; ni pointe de tôle au bas des vitres, ni tôle devant le verre. Low : 0 erreur, images non regardées.
+  - Godot 4.7 stable officiel (SHA-512 vérifiée), copie du projet hors dépôt avec textures de décor réduites et quatre vues ajoutées à `damage_test.gd`, Compatibility, OpenGL logiciel, paquets définitifs : `--import` et captures sans `SCRIPT ERROR`. Vues avant, arrière et vitres en Standard, vitres des deux côtés en xHigh : propres.
+  - Choc latéral (`cote`, Godot Standard, paquets définitifs) : vitres brisées normalement, aucune tôle devant le verre, plis de même aspect que `ht` et `mk`. Chocs latéral et avant sur le web en Standard et xHigh, avant la dernière retouche des flancs (3,5 mm au plus) : même constat.
+  - Défaut trouvé pendant ce contrôle et corrigé : trait sombre irrégulier 5 cm sous les vitres. L'habitacle s'arrêtait net sous la ceinture ; il rentre maintenant peu à peu dans la caisse (`EvSkin.__call__`) et la pente du flanc est croissante (table `pm`).
+  - `CHECKW=1` : `WHEELCLASH` 0 pour `mu` et `my` en std et xHigh. `test_dfv_packages.py` : 33 + 33 validés. `test_web_vehicle_packages.js` : 4 cas OK.
+  - Autres véhicules : paquets non touchés. Export de `cp` identique avec l'ancien et le nouveau code ; `ht` et `ml` : mêmes métadonnées, octets variables, comme entre deux passes de l'ancien code.
+- **Limites.**
+  - Seuil .985 non atteint : face de `mu` (.9811), face et arrière de `my` (.9795 / .9703). Les silhouettes de face et d'arrière du plan ne se recouvrent entre elles qu'à .979 (`mu`) et .9646 (`my`), une caisse unique ne peut pas suivre les deux.
+  - Sur le plan non recalé, la face de `mu` et la face, l'arrière et le dessus de `my` baissent : la caisse suit la largeur officielle, pas celle du dessin.
+  - Phares, feux, pare-brise et lunette : .60 à .88 dans les vues de face et d'arrière, que le plan place à plusieurs centimètres du profil et du dessus ; profil et photos ont servi d'arbitre. Vitres latérales de profil : `mu` .907 / .979 / .931, `my` .933 / .989 / .915.
+  - FPS, mémoire et appareil réel non mesurés ; rendu Godot Mobile et Low, et chocs autres que `cote` dans Godot, non vérifiés.
+- **Fusion de `main` (e0b31e2 : cockpit, Titan, Bouseux, peintures et éclairage) dans la branche.** Conflits dans `log.md` (entrées des deux côtés gardées) et sur la ligne `FLUSH` de `docs/index.html` et `car_damage.gd` (union : `pk`, `mu`, `my`). Export Standard de `mu` et `my` refait avec le code fusionné : mêmes métadonnées, `WHEELCLASH` 0 ; .glb Standard identiques à l'octet après reconversion. Paquets 33 + 33 validés, 4 cas de chargement web OK, captures web Standard et xHigh des deux voitures sans défaut ni erreur, `--import` Godot sans erreur.
+- **Fiches du menu de `mu` et `my` refaites** (elles montraient les anciens modèles) : `docs/fiches/{mu,my}{,_v}.webp` par `tools/blender/fiches.py`, `assets/ui/fiches/{mu,my}{,_v}.res` par `tools/gen_fiches.gd` ; planches regardées, menu non ouvert.
+- **Godot sur le code fusionné** (4.7, Compatibility, OpenGL logiciel, Standard) : avant, arrière, vitres et choc latéral des deux voitures, sans défaut ni `SCRIPT ERROR`.
