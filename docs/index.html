@@ -41,10 +41,10 @@ button:focus-visible{outline:3px solid var(--org);outline-offset:2px}
 #ld::before,#ld::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat}
 #ld[data-art="arena"]::before{background-image:var(--ld-arena);background-size:cover;background-position:center}
 #ld::after{background:linear-gradient(#0c090799,#0c090700 30%,#0c0907b3 62%,#0c0907f2)}
-#ld:not([data-art="arena"])::before,.art17{background:url(icons/cover.webp) no-repeat right bottom/auto 136%;-webkit-mask:linear-gradient(90deg,#0000 calc(100% - 136vh),#000 calc(100% - 82vh));mask:linear-gradient(90deg,#0000 calc(100% - 136vh),#000 calc(100% - 82vh))}
+#ld:not([data-art="arena"])::before,.art17{background:url(icons/art17.webp) no-repeat right bottom/auto 136%;-webkit-mask:linear-gradient(90deg,#0000 calc(100% - 136vh),#000 calc(100% - 82vh));mask:linear-gradient(90deg,#0000 calc(100% - 136vh),#000 calc(100% - 82vh))}
 #ld:not([data-art="arena"])::after{background:linear-gradient(#0c090700 45%,#0c0907cc 78%,#0c0907f2)}
 #ld.out{opacity:0;pointer-events:none}
-#ld .ldk{position:absolute;z-index:1;left:var(--in);top:calc(env(safe-area-inset-top,0px) + clamp(14px,4vh,40px));width:clamp(190px,30vw,420px);height:auto;border-radius:3.4%/10.5%}
+#ld .ldk{position:absolute;z-index:1;left:var(--in);top:calc(env(safe-area-inset-top,0px) + clamp(14px,4vh,40px));width:clamp(190px,min(30vw,46vh),420px);height:auto}
 #ld .ldw{position:relative;z-index:1;width:100%;max-width:1100px}
 #ldT{margin:0;font:700 18px/1.2 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#ffb27a}
 #ldN{margin:2px 0 0;font:clamp(38px,8vw,76px)/1.1 Anton,Impact,sans-serif;text-wrap:balance;text-shadow:0 3px 0 #0009}
@@ -53,10 +53,10 @@ button:focus-visible{outline:3px solid var(--org);outline-offset:2px}
 #ldF{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#ff6a13 0 20px,#0b0907 20px 25px);transition:width .25s}
 #ldP{margin:0;font-weight:700;color:#f3ead8;font-variant-numeric:tabular-nums}
 #ldC{margin:10px 0 0;padding-left:12px;border-left:4px solid #ff6a13;max-width:62ch;color:#efe0c2}
-@media (max-aspect-ratio:1/1){#ld:not([data-art="arena"])::before,.art17{background-position:center top;background-size:100% auto;-webkit-mask:linear-gradient(#000 68vw,#0000 100vw);mask:linear-gradient(#000 68vw,#0000 100vw)}#ld:not([data-art="arena"]) .ldk{visibility:hidden}#ld .ldk{width:min(62vw,420px)}#ld:not([data-art="arena"])::before{top:calc(env(safe-area-inset-top,0px) + max(0px,(100vh - 100vw - 260px)*.4))}}
+@media (max-aspect-ratio:1/1){#ld:not([data-art="arena"])::before,.art17{background-image:url(icons/logo.webp),url(icons/art17.webp);background-position:center 2vw,center top;background-size:60vw auto,100% auto;-webkit-mask:linear-gradient(#000 68vw,#0000 100vw);mask:linear-gradient(#000 68vw,#0000 100vw)}#ld:not([data-art="arena"]) .ldk{visibility:hidden}#ld .ldk{width:min(62vw,420px)}#ld:not([data-art="arena"])::before{top:calc(env(safe-area-inset-top,0px) + max(0px,(100vh - 100vw - 260px)*.4))}}
 @media (max-height:440px){#ldN{font-size:40px}#ldC{display:none}}
 </style>
-<div id="ld" hidden><img class="ldk" src="icons/plate.webp" width="800" height="258" alt="Destruction Fury"><div class="ldw"><p id="ldT">Chargement</p><h2 id="ldN"></h2><p id="ldI"></p><div class="ldb"><i id="ldF"></i></div><p id="ldP">Préparation de la scène…</p><p id="ldC"></p></div></div>
+<div id="ld" hidden><img class="ldk" src="icons/logo.webp" width="1000" height="498" alt="Destruction Fury"><div class="ldw"><p id="ldT">Chargement</p><h2 id="ldN"></h2><p id="ldI"></p><div class="ldb"><i id="ldF"></i></div><p id="ldP">Préparation de la scène…</p><p id="ldC"></p></div></div>
 <script>
 window.LDT={n:0,d:0,p:0,on:false,add(){this.n++;let x=0;return()=>{if(x)return;x=1;this.d++;this.up()}},up(){if(!this.on)return;const q=this.n?this.d/this.n:1,v=Math.round(Math.min(.99,this.p*.55+q*.45)*100);document.getElementById('ldF').style.width=v+'%';document.getElementById('ldP').textContent='Préparation de la scène… '+v+' %'}};
 const ARD=[[0,'Stade','stade','Piste de bitume autour d\'une pelouse défoncée, tribunes pleines et écran géant.','Bitume et herbe','Grande'],
@@ -124,7 +124,7 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
 #scHome .scr{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 #menu .hcol{margin:auto 0;width:min(560px,56%);display:flex;flex-direction:column;gap:14px;padding:4px}
 #menu h1{margin:0;line-height:1}
-#menu .brand{display:block;width:100%;height:auto;border-radius:3.4%/10.5%;filter:drop-shadow(0 8px 14px #000c)}
+#menu .brand{display:block;width:min(100%,58vh,460px);height:auto}
 #menu .sub{margin:0;font-size:20px;line-height:1.25;color:var(--ink);text-wrap:balance;text-shadow:0 1px 4px #000}
 #menu .cta.big{height:78px;font-size:38px;border-radius:14px}
 #menu .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -140,7 +140,7 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
 #bProfW{position:absolute;right:0;bottom:0}
 @media (min-width:900px) and (min-height:520px) and (min-aspect-ratio:11/10){#bProfI{display:none!important}}
 @media (max-width:899px),(max-height:519px),(max-aspect-ratio:1099/1000){#bProfW{display:none!important}}
-@media (max-aspect-ratio:1/1){#menu .art17{top:var(--sat)}#menu .hcol{width:100%;margin:auto 0 0;padding-top:31vw}#menu .brand{display:none}}
+@media (max-aspect-ratio:1/1){#menu .art17{top:var(--sat)}#menu .hcol{width:100%;margin:auto 0 0;padding-top:33vw}#menu .brand{display:none}}
 /* jouer · 1 : mode et arène */
 #menu .modes{display:flex;gap:8px}
 #menu .mode{flex:1;min-width:0;min-height:58px;padding:6px 12px;border-radius:10px;border:2px solid var(--line);background:#0b0907;color:var(--soft);text-align:left;display:flex;flex-direction:column;justify-content:center}
@@ -353,9 +353,10 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
 @media (max-width:479px){#menu .sopt .opt{grid-template-columns:minmax(0,1fr);gap:6px}}
 .gain{font:24px Anton,Impact,sans-serif;color:var(--org);margin:6px 0 0}
 @media (max-width:480px){#menu .tile{min-height:0;gap:4px 9px;padding:9px 10px;align-content:start}#menu .tile .ic{width:30px;height:30px;border-radius:8px;font-size:17px}#menu .tile .tx{display:contents}#menu .tile b{font-size:21px}#menu .tile small{grid-column:1/-1}}
-@media (max-height:519px) and (min-aspect-ratio:1/1){#menu .hcol{width:max(444px,56%);max-width:100%;display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);align-items:center}#menu .hcol>*{grid-column:1/-1;min-width:0}#menu .hcol>h1{grid-column:1}#menu .hcol>.prof{grid-column:2;grid-row:1;justify-self:start;max-width:100%}}
-@media (max-width:349px){#menu .tile{padding:8px 6px;column-gap:6px}#menu .tile .ic{width:26px;height:26px;font-size:15px}#menu .tile b{font-size:18px}}
-@media (max-height:519px){#menu{padding-top:calc(var(--sat) + 8px);padding-bottom:calc(var(--sab) + 8px)}#menu .sc{gap:8px}#menu .cta.big{height:56px;font-size:28px}#menu .brand{width:min(270px,100%)}#menu .sub{font-size:18px}#menu .tile{min-height:54px;padding:6px 10px}#menu .tile .ic{width:36px;height:36px}#menu .tile small{display:none}#menu .hcol{gap:8px}#menu .prof{padding:5px 14px 5px 10px}#menu .mode{min-height:44px}#menu .mode small{display:none}}
+@media (max-height:519px) and (min-aspect-ratio:1/1){#menu .hcol{width:max(480px,56%);max-width:100%;display:grid;grid-template-columns:minmax(0,214px) minmax(0,1fr);column-gap:14px;align-items:center}#menu .hcol>*{grid-column:1/-1;min-width:0}#menu .hcol>h1{grid-area:1/1/3/2}#menu .hcol>.prof{grid-area:1/2;justify-self:start;max-width:100%}#menu .hcol>.sub{grid-area:2/2;font-size:17px;line-height:1.2}}
+@media (max-width:379px){#menu .tile{padding:8px 6px;column-gap:6px}}
+@media (max-width:349px){#menu .tile .ic{width:26px;height:26px;font-size:15px}#menu .tile b{font-size:18px}}
+@media (max-height:519px){#menu{padding-top:calc(var(--sat) + 8px);padding-bottom:calc(var(--sab) + 8px)}#menu .sc{gap:8px}#menu .cta.big{height:56px;font-size:28px}#menu .brand{width:100%}#menu .sub{font-size:18px}#menu .tile{min-height:54px;padding:6px 10px}#menu .tile .ic{width:36px;height:36px}#menu .tile small{display:none}#menu .hcol{gap:8px}#menu .prof{padding:5px 14px 5px 10px}#menu .mode{min-height:44px}#menu .mode small{display:none}}
 /* fiche : composition des planches Classics (avant, arrière, coque grise, peinture) et données du jeu */
 #menu .fiche{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;background:#0b0907;padding:var(--sat) var(--sar) var(--sab) var(--sal)}
 #menu .fh{flex:none;display:flex;align-items:center;gap:12px;padding:10px 18px 12px;border-bottom:4px solid var(--org)}
@@ -363,7 +364,7 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
 #menu .fh .k{font:700 17px/1.2 "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#ffb27a}
 #menu .fh h3{margin:0;font:clamp(28px,5vw,44px)/1.15 Anton,Impact,sans-serif;color:#f6e7c4;text-wrap:balance}
 #menu .fh p{margin:0;font-size:18px;line-height:1.2;color:var(--soft)}
-#menu .fh .fpl{flex:none;width:200px;height:auto;border-radius:3.4%/10.5%}
+#menu .fh .fpl{flex:none;width:124px;height:auto;margin:-6px 0}
 @media (max-width:899px),(max-height:519px){#menu .fh .fpl{display:none}}
 #menu .fh nav{flex:none;display:flex;gap:8px}
 @media (max-width:349px){#menu .fh{gap:8px;padding:8px 10px}#menu .fh h3{font-size:22px}#menu .fh nav{gap:5px}#menu .fh nav button{width:42px}}
@@ -392,7 +393,7 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
   <div class="art17" aria-hidden="true"></div>
   <div class="scr">
    <div class="hcol">
-    <h1><img class="brand" src="icons/plate.webp" width="800" height="258" alt="Destruction Fury"></h1>
+    <h1><img class="brand" src="icons/logo.webp" width="1000" height="498" alt="Destruction Fury"></h1>
     <p class="sub">Destruction derby · le dernier véhicule encore capable de rouler gagne</p>
     <button id="bProfI" class="prof" data-go="pilot" aria-label="Profil du pilote"></button>
     <button class="cta big" data-go="play">JOUER ▸</button>
@@ -868,8 +869,8 @@ const BEAMM=new THREE.ShaderMaterial({uniforms:{uI:{value:.32}},transparent:true
 
 /* ---------- ground textures ---------- */
 const GS=AS>1?(HQ?9:6):(HQ?12:8),GW=CW*GS,GH=CH*GS;
-// Même plaque côté menus et arène, sans attendre le réseau pour lancer la partie.
-const brandImage=document.querySelector('#ld .ldk');
+// Plaque peinte dans les arènes (les menus ont leur logo), sans attendre le réseau pour lancer la partie.
+const brandImage=new Image();brandImage.src='icons/plate.webp';
 const brandReady=brandImage.decode().then(()=>true,()=>false);
 function paintBrand(ctx,x,y,w,h,opacity=1){
  const scale=Math.min(w/brandImage.naturalWidth,h/brandImage.naturalHeight);
@@ -4276,7 +4277,7 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)re
 let fId='';const num=(v,d)=>v.toFixed(d).replace('.',',');
 function openFiche(id){fId=id;const t=TYPES[id],C=CATS.find(c=>c.id===catalogOf(id)),f=(c,k,n,y,x)=>`<figure class="${c}"><figcaption>${n?`<b>${n}</b>${k}`:''}</figcaption><i style="background-position:${x}% ${y}%"></i></figure>`,el=$('fiche');
  el.style.setProperty('--fi',`url(fiches/${id}.webp)`);
- el.innerHTML=`<div class="fh"><div><span class="k">${C.name} · ${id}</span><h3>${t.name}</h3><p>${t.desc}</p></div><img class="fpl" src="icons/plate.webp" width="800" height="258" alt=""><nav><button data-fs="-1" aria-label="Fiche précédente">‹</button><button data-fs="1" aria-label="Fiche suivante">›</button><button data-fx aria-label="Fermer la fiche">✕</button></nav></div>
+ el.innerHTML=`<div class="fh"><div><span class="k">${C.name} · ${id}</span><h3>${t.name}</h3><p>${t.desc}</p></div><img class="fpl" src="icons/logo.webp" width="1000" height="498" alt=""><nav><button data-fs="-1" aria-label="Fiche précédente">‹</button><button data-fs="1" aria-label="Fiche suivante">›</button><button data-fx aria-label="Fermer la fiche">✕</button></nav></div>
   <div class="fb scr"><div class="fp scr">${f('big av','Avant','01',0,0)}${f('gav','Coque grise','03',54.545,0)}${f('pav','Peinture','04',54.545,100)}${f('big ar','Arrière','02',0,100)}${f('gar','','',100,0)}${f('par','','',100,100)}</div>
   <div class="fd scr"><span class="lab">En jeu</span><div class="stats">${Object.entries(t.stats).map(([k,v])=>`<span>${k}</span><i><em style="width:${Math.round(v*100)}%"></em></i><b>${Math.round(v*100)}</b>`).join('')}</div>
    <div class="facts">${[['Masse',thou(Math.round(t.mass))+' kg'],['Transmission',drvName(t)],['Longueur',num(t.L/VSC,2)+' m'],['Largeur',num(t.W/VSC,2)+' m'],['Empattement',num(t.wb/VSC,2)+' m'],['Rapports',t.gears.length]].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
