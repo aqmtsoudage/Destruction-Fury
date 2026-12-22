@@ -3315,3 +3315,18 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base [86648bf](https://github
 - **Non vérifié.** Aucun appareil réel (iPhone, PC). Vitrine 3D de Godot vue avec `x4` seulement.
 - **État Git.** Pull request vers `main`, fusion demandée par le propriétaire.
 - **Prochaine action.** Portage des optimisations de la PR 185 dans Godot, sujet séparé.
+
+## 22 décembre 2026 — Le Colosse (u5) · Grand fourgon tôlé, deuxième utilitaire
+
+Claude Code · `feat/utilitaires-sprinter-ii` · base [7957751](https://github.com/aqmtsoudage/Destruction-Fury/commit/7957751) (mission commencée sur 5f80591, resynchronisée sur b1a6d4a puis 7957751) · Web et Godot · suite de « Le Facteur (u1) »
+
+- **Demande du propriétaire.** Sprinter II W906 première phase de 2008, fourgon tôlé moyen à toit surélevé, propulsion, roues arrière simples, gris acier, ID `u5`. En cours de mission : « faux logo identique au Classe G 63 ».
+- **Avant.** Catégorie Utilitaires réduite à `u1`. ID `u5` libre dans `main` et sur toutes les branches distantes, réservé dans la liste de travail.
+- **Désignation verrouillée.** 315 CDI (BM 906.633, OM646, 110 kW). Le 316 CDI demandé « si attesté » n'existe qu'à partir du printemps 2009 (OM651) : écarté. Sources, cotes et rejets dans [guides/u5.md](guides/u5.md).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `U5-BEGIN` … `U5-END` : `U5Skin` (caisse continue, panneaux, plis et nervures dans le champ), `U5_C` (contours relevés sur la brochure), `hullfix_u5`, `u5_x` (pièces), `u5_cabine`, `rim_u5`. Entrées `SPEC0`, `GAME`, `RK`, `EXH`.
+- **Code commun touché**, sans effet pour les autres véhicules : `wheel` reconnaît `u5` ; `ht_corner` appelle `ncoin` et `nfin` seulement si la caisse les définit ; `ml_star` prend un nombre de segments facultatif (40 par défaut, comme avant) ; l'export écrit la clé `vol` si la fiche la déclare.
+- **Volumes de choc `vol`.** Les boîtes de choc se mesuraient sur les vitres. Sur un fourgon sans vitres arrière, la boîte de l'habitacle s'arrêtait derrière la cabine. `vol` déclare la cabine et le chargement ; lu par `scale_header` et `convert` de [tools/dfv_to_glb.py](tools/dfv_to_glb.py), par `vScale` et `vBoxes` de [docs/index.html](docs/index.html).
+- **[docs/index.html](docs/index.html)** : `TYPES`, `VNAME`, `CATS` (groupe `util` de `u1`, ordre par masse), `SIL`, `ENGP`, `ENGL`, `FLUSH`. **Godot** : `vehicle_types.gd` (`REAL`, `NAMES`), `shop.gd` (`STATS`, `CATS`), `sound.gd` (`ENGP`), `silhouettes.gd`, `car_damage.gd` (`FLUSH`). **[tools/dfv_package.py](tools/dfv_package.py)** : `u5` dans la liste.
+- **Paquets.** `docs/veh/{std,xq}/u5.dfv.gz`, `assets/vehicles/u5.glb`, `assets/vehicles/xq/u5.glb`, `vehicles_meta.gd` et les deux index par les scripts ; `rim_u5.jpg` ; fiches `u5.webp`, `u5_v.webp` et leurs `.res`. Aucun autre paquet changé (empreintes Git comparées).
+- **Tablier.** Calandre arrachée, les jambes du pilote se voyaient par la baie : tôle ajoutée entre moteur et cabine.
+- **Essais.** `WHEELCLASH` 0 dans les deux qualités (76 et 80 objets), 41 + 41 paquets validés, import Godot sans erreur. Suite des essais et planches dans le commit suivant.
