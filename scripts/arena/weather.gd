@@ -62,6 +62,8 @@ static var night := false
 ## Multijoueur (étape 8) : météo et heure imposées par l'hôte : {"wx": type, "night": bool}.
 static var force := {}
 static var wet := 0.0
+## Force de la lumière directionnelle (1 partout ; SkateDecor la fait monter avant le départ : les projecteurs s'allument).
+static var key_gain := 1.0
 
 ## Heure du match (réglage du joueur ou imposée par l'hôte) : lue aussi par l'arène avant que Weather existe.
 static func wants_night() -> bool:
@@ -85,6 +87,8 @@ var _ev := false
 var _pz := false
 ## Champ de maïs de jour : soleil rasant sous un front d'orage (ciels front_a et front_b).
 var _fr := false
+## Skatepark de jour : « Urban Fury Festival », l'heure bleue (ciels blue et blue_b), projecteurs blancs.
+var _bh := false
 ## Le front passe (temps « Auto » ou « Soleil ») ; un autre temps choisi par le joueur le remplace.
 var _front := false
 var front_force := -1.0      # essais : phase figée (0 à 1), sinon négatif
@@ -137,6 +141,8 @@ func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky:
 	_ev = arena.kind == Arena.CITY and not night
 	_pz = night and arena.kind == Arena.PARKING
 	_fr = arena.kind == Arena.MAIS and not night
+	_bh = arena.kind == Arena.SKATEPARK and not night
+	key_gain = 1.0
 	wet = 0.0
 	RenderingServer.global_shader_parameter_set("df_front", Vector4(-1000.0, -1000.0, 0.0, 0.0))
 	RenderingServer.global_shader_parameter_set("df_front2", Vector4(FRONT_WIND.x, FRONT_WIND.y, 0.0, 0.0))
@@ -153,7 +159,8 @@ func _ready() -> void:
 	_apply_time_of_day()
 	if hq:
 		_build_rain()
-		if arena.kind != Arena.MAIS:         # Champ de maïs : de vraies pentes (MaisDecor)
+		# Champ de maïs : de vraies pentes (MaisDecor) ; Skatepark : la ville ferme l'horizon (SkateDecor).
+		if arena.kind != Arena.MAIS and arena.kind != Arena.SKATEPARK:
 			_hills = Backdrop.build_hills(self, arena.kind == Arena.STADE_XL, night)
 	start()
 	_apply_weather(0.0)
@@ -314,6 +321,23 @@ func _apply_time_of_day() -> void:
 		fill.light_color = lin(0xffa860)
 		fill.light_energy = 0.22
 		expo = 1.14
+	if arena.kind == Arena.SKATEPARK:
+		# Festival : la lumière qui fait les ombres vient des mâts de projecteurs (blanche, haute, du sud-est),
+		# de jour comme de nuit. À l'heure bleue, le ciel bleu éclaire les ombres et la dernière lueur du
+		# couchant ourle les voitures d'ambre par l'ouest.
+		sd = SkateData.SUN
+		sun.light_color = lin(0xf4f6ff)
+		_sun_i = 1.35 if night else 1.5
+		if _bh:
+			_f0 = 110.0
+			_f1 = 760.0
+			_hemi_s = Color.hex(0x6f88c8ff)
+			_hemi_g = Color.hex(0x2e2c34ff)
+			_hemi_i = 0.5
+			fill.light_color = lin(0xff9a58)
+			fill.light_energy = 0.55
+			fill_from = Vector3(SkateData.GLOW.x, 14.0, SkateData.GLOW.y)
+			expo = 1.12
 	sun.look_at_from_position(Vector3.ZERO, -sd.normalized(), Vector3.UP)
 	fill.look_at_from_position(fill_from, Vector3.ZERO, Vector3.UP)
 	_exposure = expo / 1.08
@@ -342,9 +366,15 @@ func _set_hemi(i: float) -> void:
 	hemi_dn.light_energy = i
 
 
+## Règle key_gain et l'applique tout de suite : sous High, _process ne repasse pas par _apply_weather.
+func set_key(g: float) -> void:
+	key_gain = g
+	_apply_weather(0.0)
+
+
 ## Applique nuages, brouillard et éclair (fl) aux lumières, au ciel et au brouillard (wxUpd).
 func _apply_weather(fl: float) -> void:
-	sun.light_energy = _sun_i * (1.0 - 0.58 * c) * (1.0 - 0.88 * _kc)
+	sun.light_energy = _sun_i * key_gain * (1.0 - 0.58 * c) * (1.0 - 0.88 * _kc)
 	if _compat and sun.shadow_enabled:
 		if _dome():     # projecteurs partout : ajoutée en sRGB, la rampe brûlerait le sable ; l'ombre de contact (GroundMarks) reste
 			sun.shadow_enabled = false
@@ -373,6 +403,8 @@ func _sky_names() -> Array[String]:
 		return ["night", "night_cloudy", "", ""]
 	if _fr:
 		return ["front_a", "front_b", "rain", "fog"]
+	if _bh:
+		return ["blue", "blue_b", "blue_b", ""]
 	return ["evening" if _ev else "dawn" if dawn() else "clear", "cloudy", "rain", "fog"]
 
 
@@ -755,7 +787,7 @@ func _process(dt: float) -> void:
 				var rr := sqrt(randf()) * 22.0
 				var x := cp.x + cos(a) * rr
 				var z := cp.z + sin(a) * rr
-				if arena.sdf(x, z) < 0.0 and not (arena.kind == Arena.SKATEPARK and (absf(x) > 56.0 or absf(z) > 25.0)):
+				if arena.sdf(x, z) < 0.0:
 					Fx.inst.spark.emit(Vector3(x, arena.height_at(x, z) + 0.05, z),
 						Vector3(randf_range(-0.4, 0.4), randf_range(0.8, 1.6), randf_range(-0.4, 0.4)),
 						randf_range(0.12, 0.22), randf_range(0.04, 0.07), 0.0, Color(0.8, 0.85, 0.95, 0.7), 9.8)
@@ -785,7 +817,6 @@ func _build_rain() -> void:
 	_rain_mat = ShaderMaterial.new()
 	_rain_mat.shader = preload("res://shaders/rain.gdshader")
 	_rain_mat.set_shader_parameter("t", 0.0)
-	_rain_mat.set_shader_parameter("skate", arena.kind == Arena.SKATEPARK)
 	_rain_mi = MeshInstance3D.new()
 	_rain_mi.mesh = mesh
 	_rain_mi.material_override = _rain_mat

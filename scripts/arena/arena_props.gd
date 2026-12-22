@@ -411,7 +411,7 @@ func _placements() -> Array:
 	var L: Array = []
 	var kind := arena.kind
 	var AS := 1.6 if kind == Arena.STADE_XL else 1.1 if (kind == Arena.STADE or kind == Arena.CLAIRIERE) else 1.0   # Stade et Clairière : +10 %
-	var ramps := [[12.0, -44.0, 1.0], [-12.0, 44.0, -1.0]] if kind == Arena.SKATEPARK else [] if kind == Arena.PARKING else [[-39.0, -3.4, 1.0], [39.0, 3.4, -1.0]] if kind == Arena.CASSE else [[-46.0 * AS, -4.0 * AS, 1.0], [46.0 * AS, 4.0 * AS, -1.0]]
+	var ramps := [] if (kind == Arena.SKATEPARK or kind == Arena.PARKING) else [[-39.0, -3.4, 1.0], [39.0, 3.4, -1.0]] if kind == Arena.CASSE else [[-46.0 * AS, -4.0 * AS, 1.0], [46.0 * AS, 4.0 * AS, -1.0]]
 	if kind == Arena.MAIS:
 		# Liste de tools/mais_plan.py (la même sur le Web) : toujours, part du réglage « Décors », puis xHigh.
 		L.append_array(MaisData.PROPS)
@@ -430,16 +430,8 @@ func _placements() -> Array:
 			for k in 3:
 				L.append(["bale", r[0] - r[2] * (5.2 - k * 1.7), r[1] + sd * 4.3, 0.0])
 	if kind == Arena.SKATEPARK:
-		for bw in [[-40.0, -30.0, 13.0], [40.0, 30.0, 13.0]]:
-			for k in 8:
-				var a := k / 8.0 * TAU + 0.2
-				L.append(["bale", bw[0] + cos(a) * (bw[2] + 1.6), bw[1] + sin(a) * (bw[2] + 1.6), a + PI * 0.5])
-		for z in [-14.0, 14.0]:
-			for k in 7:
-				L.append(["cone", -30.0 + k * 10.0, z, 0.0])
-		for bx in [[-40.0, 30.0], [40.0, -30.0]]:
-			for sd in [-1.0, 1.0]:
-				L.append(["cone", bx[0] + sd * 12.0, bx[1], 0.0])
+		# Liste de tools/skate_plan.py (la même sur le Web) : fûts au bout du garde-corps, plots, dépôts de régie.
+		L.append_array(SkateData.PROPS)
 		return L
 	if kind == Arena.PARKING:
 		# Plots au nez des îlots extérieurs (hors des trajectoires) et autour de l'aire de livraison hachurée
