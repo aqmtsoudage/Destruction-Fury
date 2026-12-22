@@ -1472,3 +1472,35 @@ Claude Code · `claude/fusee-911-passe5-1797885974` · base `7fd82fb` (main `a37
 - **Limites.** Godot absent : `FLUSH`, `xo`, `ub`, normales et cockpit **non vérifiés** dans Godot. FPS et mémoire sur appareil réel non mesurés. Le Cayenne n'est pas concerné par cette entrée.
 - **Fusion.** Autorisée par le propriétaire le 22 décembre 2026, une fois ce contrôle bon.
 - **Prochaine action.** Lancer `cockpit_fit.gd` et `cockpit_match.gd` et regarder `rc` sur une machine avec Godot.
+
+## 22 décembre 2026 — Cockpit web · Vue dégagée sur les 33 véhicules
+
+Claude Code · `claude/vibrant-carson-9gq03c` · base `6c368c5` (main) · **web seulement**, Godot inchangé · suite de l'intégration de la vue intérieure dans la version web ; corrige la « paroi orange de l'habitacle » notée comme défaut du banc (« Vue cockpit web » plus haut) : le défaut était dans le jeu
+
+- **Demande du propriétaire.** La vue cockpit web est bouchée par la carrosserie ; la régler pour que jouabilité et visibilité soient correctes sur tous les véhicules.
+- **Avant (`6c368c5`).**
+  - Sur presque tous les modèles, les vitres sont un verre opaque posé sur une coque pleine. Vus du siège, la peinture et sa doublure bouchaient pare-brise et vitres latérales. Seul `g1` avait une découpe, écrite à la main ; `wg`, `sp`, `rr`, `p9` et `gt` sont ouverts d'origine.
+  - Même vitre ouverte, le ciel de toit, la traverse d'arceau et les pare-soleil descendaient dans le champ de vision, et l'œil était mal placé selon le modèle.
+  - En Fury, les trois barres de protection du pare-brise passaient à hauteur d'horizon.
+  - Le plancher du kit était invisible du siège (faces tournées vers le bas) : pneus, moteur et vide visibles sous la planche de bord.
+- **[docs/index.html](docs/index.html)** :
+  - `ckWin` (nouvelle) : trie les vitres du modèle par morceau de maillage, mesure le pare-brise devant le conducteur et dessine un masque de 256 × 256 (pare-brise et côtés), une fois par modèle. Aides : `ckRas`, `ckPack`, `ckNotch` (comble l'échancrure du verre à l'embase du rétroviseur).
+  - `ckCut` et `CKCUT` (nouvelles) : retirent au dessin la tôle, la doublure et les garnitures devant les vitres, en vue cockpit seulement et sur les matériaux de la seule voiture suivie. Le verre intérieur transparent, avec ses fissures, prend leur place. Remplacent `ckGolfWindow`, retirée.
+  - `ckFit` : œil placé d'après le pare-brise mesuré ; `up`, pente du regard vers le haut du pare-brise.
+  - `ckHead`, `ckCage`, pare-soleil et rétroviseur : tenus au-dessus de cette pente. Pas de doublure sur les rétroviseurs extérieurs.
+  - `ckShared` : plancher visible du siège. `cockpit` : tablier ajouté entre le plancher et la planche de bord.
+  - Barres de pare-brise Fury (constructeur de `Car`) : marquées `ckBar`, cachées en vue cockpit, visibles de l'extérieur.
+  - `CKPANE.dt` : le modèle de `dt` n'a pas de vitre dans la portière avant (tôle pleine, visible aussi de l'extérieur). Ouverture vue du siège seulement ; modèle inchangé.
+- Modèles, équilibre et vue extérieure inchangés.
+- **Tests** (Chromium, rendu logiciel).
+  - Cockpit seul, tous les kits montés, part dégagée devant le pilote : 33 véhicules sans erreur de console. Standard Classique 640 × 360 : 97 % en moyenne, 82 % au minimum (`sd`, capot et prise d'air). xHigh Fury : 90 % en moyenne, 76 % au minimum (`sd`, moteur sur le capot). Vue libre jusqu'à 11,7° au moins au-dessus de l'horizon. Low Fury et portrait 360 × 640 : 33 sur 33 dégagés, mesurés juste avant `ckNotch`, non relancés depuis.
+  - Parties réelles au Stade : `rc`, `sp`, `tg`, `ra` (Standard), `mk`, `bs` (xHigh), `ht`, `dt` (Standard, Fury). Vue neuve, chocs avant et latéral avec capot et portières arrachés, passage en vue extérieure puis retour : aucune erreur, découpe coupée hors cockpit, aucun matériau partagé avec les adversaires.
+  - Vue extérieure de `rc`, `g1`, `mk`, `bs`, `dt`, `x4` (Standard, Fury) : 0 pixel différent avec `6c368c5`.
+  - `web_test.js` `avant`, `cote`, `arrach` : OK pour `rc` et `ht` en Standard. `test_web_vehicle_packages.js` et `test_dfv_packages.py` : OK.
+  - Coût d'une image du cockpit seul, 960 × 540, Standard : `rc` 183 → 209 ms, `x4` 175 → 229 ms, `bs` 64 → 106 ms. Il vient surtout du verre transparent et du capot redevenu visible, le reste de la découpe. Vue extérieure : 34 → 35, 28 → 28 et 78 → 81 ms. Appels de dessin : 110 → 100, 111 → 107, 69 → 69. Masque : 35 à 76 ms, une fois par modèle.
+- **Limites.**
+  - iPhone, Safari et GPU réels non testés ; fluidité réelle en vue cockpit non mesurée.
+  - Bords du montant avant un peu dentelés sur `tg` et `cy`.
+  - La vue latérale gauche reste étroite sur `cp`, `sp` et `g1` avec le kit Fury (pots d'échappement, plaques et arceau).
+  - Vue cockpit de Godot non contrôlée dans cette mission.
+- **Prochaine action.** Contrôle par le propriétaire sur iPhone et PC, puis décision de PR.
