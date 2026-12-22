@@ -2,7 +2,7 @@
 
 ## État livré · Jouable sur Web et Godot
 
-22 décembre 2026. Modèle refait sous Blender 5.3.1 et raccordé aux deux jeux. Standard 52 459 triangles, xHigh 155 999, 54 groupes, WHEELCLASH 0. Mesures et limites dans guides/e3.md, essais dans log.md. Prochaine action : validation du propriétaire. Les états ci-dessous décrivent l'ancienne géométrie et ne sont gardés que pour l'historique.
+22 décembre 2026. Modèle refait sous Blender 5.3.1 et raccordé aux deux jeux. Standard 52 459 triangles, xHigh 155 999, 54 groupes, WHEELCLASH 0. Mesures et limites dans guides/e3.md, essais dans log.md. Fusion de la PR 122 demandée par le propriétaire le 22 décembre 2026. Les états ci-dessous décrivent l'ancienne géométrie et ne sont gardés que pour l'historique.
 
 ## État livré · Quatre montants
 
