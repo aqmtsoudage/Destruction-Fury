@@ -988,6 +988,25 @@ Claude Code · `claude/loving-meitner-9hygpv` · base `14d5711` (suite de « Sav
 - **Tests.** Aucun code ni asset modifié par cette entrée. Noms de fonctions cités vérifiés dans `blend_cars.py`.
 - **État Git.** Demande du propriétaire : PR vers `main` et fusion, avec la reprise de la Savane.
 
+## 21 décembre 2026 — Duchesse (rr) · Caisse refaite en surface lisse, deux faces et profils recalés, emblèmes parodiques
+
+Claude Code · `claude/nice-goldberg-55kdao` · base `0a13b35` (suite de la reprise de l'avant et du profil, PR #51) · web et Godot (données du véhicule), générateur Blender
+
+- **Avant.** Signalé par le propriétaire : bas de caisse arrière et feux difformes, bosses sur la face avant, profils à contrôler. La caisse par sections (`Hull`) facettait les coins, et les pièces de `rr_x` repeignaient des faces de caisse mal alignées.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - Bloc `RR-GEO-BEGIN` / `RR-BLOCK` : caisse calculée (`rrA` coque, `rrG` serre, `rr_hood`, `rr_roof`), contours `RR_FT` relevés sur les photos, maillage `rr_body` avec vraies poches pour les phares, la calandre et la prise d'air. Branché par la clé `bodyf` déjà créée pour `rv`.
+  - `rr_x` réécrit, avec `rr_pat`, `rr_lin`, `rr_cover` (pièces posées au contour exact), `rr_bump` (bouclier arrière en volume) et `rr_logos`.
+  - `build` : clé `nosubdiv` (caisse déjà affinée à la construction, `subdiv_body` sautée en xHigh).
+  - `rim_rr` : jante 23 pouces, cinq paires de larges branches et cinq fines. `RK['rr']` 0,69 → 0,775. Anciennes courbes `rr_*` de `PLC` retirées (seul l'ancien `rr_x` s'en servait).
+- **Repris.** Arrière : feux verticaux, bandeau, jonc, plaque, pli du hayon, seuil laqué, catadioptres, lame, becquet et joues. Sorties d'échappement cachées, comme sur le modèle réel. Avant : optiques et feux de jour, calandre à cinq rangées, cadre, prise d'air à deux barres, lame, plis de capot. Flancs : vitrages, joints, poignées, trappe, ouïe, arches, bas de caisse. Toit vitré, antennes, essuie-glaces, rétroviseurs.
+- **Emblèmes (demande du propriétaire).** Lettrage « RANCE ROVER » (nom parodique déjà affiché en jeu) dessiné à la main, sans police, sur le capot et le bandeau ; écusson ovale vert à couronne, dessin original, sur la calandre et le hayon. Aucune marque réelle.
+- **Données.** `docs/veh/{std,xq}/rr.dfv.gz`, `assets/vehicles/rr.glb`, `assets/vehicles/xq/rr.glb`, entrée `rr` de `vehicles_meta.gd`, silhouette de carte ([docs/index.html](docs/index.html) `SIL.rr`, [scripts/ui/silhouettes.gd](scripts/ui/silhouettes.gd)), diamètre visuel de jante `rk` 0,68 → 0,765 (`docs/index.html` `TYPES`, [scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd)). Phares et feux exportés dans huit groupes `light` ; la version précédente n'en avait aucun. Masse, moteur, transmission, points de vie et cotes de jeu inchangés.
+- **Mesures.** Silhouette au-dessus des roues sur les trois vues officielles (1 pixel ≈ 5,7 mm, bords de photo flous compris) : profil IoU 0,984, écart moyen 12 mm ; face 0,977, 10 mm ; arrière 0,965, 18 mm. Bas de caisse et roues exclus (ombre portée).
+- **Triangles.** Standard 37 474 → 39 004 (+4 %), xHigh 237 954 → 83 806 (−65 %). 69 groupes.
+- **Tests.** `WHEELCLASH rr 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` : 4 cas OK. Deux exports successifs comparés : seul le casque du pilote varie, comme déjà noté. Entrées des autres véhicules de `vehicles_meta.gd` identiques. Aucune capture en jeu, à la demande du propriétaire.
+- **Écarts restants.** Rétroviseurs 1 à 2 cm trop larges de face et trop étroits de dos. Flancs 1 à 2 cm plus étroits que la photo arrière. Coins du bouclier arrière un peu anguleux. Montants et bandeau noirs plus clairs que sur la photo (ciel blanc du studio). Pli du hayon plus discret. Pneus au dessin du jeu.
+- **Limites.** Godot non lancé. Comportement en jeu des nouveaux groupes `light` (casse, allumage) et des dégâts sur la nouvelle caisse non vérifié. FPS non mesurés.
+
 ## 21 décembre 2026 — Baroudeur (rd) · Faces avant et arrière refaites, caisse lissée, profil recalé, faux logos
 
 Claude Code · `claude/cool-thompson-lqhhqv` · base `ca73f7e`, fusion de `main` (`0a13b35`) · web et Godot (données du véhicule), générateur Blender
@@ -1005,7 +1024,53 @@ Claude Code · `claude/cool-thompson-lqhhqv` · base `ca73f7e`, fusion de `main`
 - **Fusion.** Conflits limités à `rd` ; `cars.json` et `cars_xq.json` abandonnés au profit des paquets individuels. Aucun autre véhicule modifié.
 - **Écarts restants.** Rétroviseurs un peu larges et hauts de face, nez environ 1 cm en retrait, joint de porte arrière anguleux, lames au lieu d'une grille perforée sous la plaque, pas d'emblème au centre des quatre roues. Le jeu affiche « Défendeur 011 » (`VNAME` / `NAMES`) alors que le lettrage porte le surnom Baroudeur. Silhouette de carte non régénérée.
 - **Limites.** Godot non lancé : `.glb` contrôlés par rendu Blender et en structure. Aucune capture en jeu, à la demande du propriétaire. FPS non mesurés malgré la hausse des triangles Standard.
+- **Constaté hors périmètre.** `cockpit_fit.gd` complet s'arrête sur `p9` (aucun pare-brise trouvé), dont les fichiers sont identiques à ceux de `main` : non corrigé.
 - **Prochaine action.** Contrôle en jeu par le propriétaire.
+
+## 21 décembre 2026 — Champ de maïs · L'œil du champ
+
+Claude Code · `claude/laughing-bardeen-0cl6ry` · travail commencé sur [eeacba6](https://github.com/aqmtsoudage/Destruction-Fury/commit/eeacba6), livré sur `main` [0bbaa9b](https://github.com/aqmtsoudage/Destruction-Fury/commit/0bbaa9b) · Web et Godot · Champ de maïs uniquement (de nuit : même tracé, éclairage de nuit inchangé).
+
+- **Avant.** Huit carrés de maïs autour d'une grange au centre, terrain presque plat, barrière pleine, gradins et ferme derrière, ciel commun « clear », soleil haut. Aucun repère lointain ; les IA se battaient dans le maïs (492 présences sur 800, 308 au centre, 0 sur la boucle). Mêmes données écrites à la main dans trois fichiers (`arena.gd`, `gen_arenas.py`, `index.html`).
+- **Tracé, source unique.** [tools/mais_plan.py](tools/mais_plan.py) (nouveau) contient tout le plan et réécrit [scripts/arena/mais_data.gd](scripts/arena/mais_data.gd) et le bloc `/*MAIS<*/` de [docs/index.html](docs/index.html) ; `tools/gen_arenas.py` (`mais`, anciennes fonctions `corn_*` retirées) et `tools/gen_ground.py` l'importent.
+  - Cuvette de terre rouge de 100 × 66 m, creusée de 2 m, sans obstacle ; silo dans l'axe du départ.
+  - Boucle extérieure de 13 m le long d'une clôture basse, deux tremplins qu'on peut éviter.
+  - Raccourci droit de 7 m à l'est entre deux bandes de maïs, sortie visible dès l'entrée ; sept autres percées vers le centre.
+  - À l'ouest, chaume moissonné ouvert, avec la grange qui casse et la mare (toutes deux conservées à la demande du propriétaire, la mare agrandie à 10 m, 30 cm de creux, roseaux).
+  - Relief −1,96 à 1,00 m, pente maximale 17 % ; petites bosses retirées. Physique globale, adhérence, dégâts, dimensions de l'enceinte : inchangés.
+  - Départs : joueur dans les rangs, sept rivaux au bord de la cuvette, 28 m d'écart au moins.
+- **Godot.**
+  - [scripts/arena/arena.gd](scripts/arena/arena.gd) : `CORN`, `POND`, `SHOW_MAIS`, `corn_edge`, `corn_row`, `pond_edge`, `_build_pond` retirés (données dans `MaisData`, mare dans `MaisDecor`) ; `spawn_at`, `show_pos` ; `_build_wall` et `_fence` (clôture basse de planches, même mur de collision).
+  - [scripts/arena/corn.gd](scripts/arena/corn.gd) : plants en rangs, découpés par carrés de 20 m avec silhouette simple au loin ; couché au passage d'une voiture ; roseaux, chaume et tiges cassées ; ombre portée par un volume caché, pas par tige. `_crush` reprend la boîte de contact `hf` / `hr` arrivée de `main`.
+  - [scripts/arena/mais_decor.gd](scripts/arena/mais_decor.gd) (nouveau) : lointain en un seul maillage (parcelles en pente, arbres, silo, hangar, bâche), mare, feuilles poussées par la rafale autour de la caméra.
+  - [scripts/arena/weather.gd](scripts/arena/weather.gd) : `_fr`, `_front`, `FRONT_T`, `STRIKES`, `front_force` (phase figée pour les essais) ; lumière rasante du soir.
+  - [scripts/arena/arena_decor.gd](scripts/arena/arena_decor.gd) : ferme, éolienne et gradins retirés de cette arène, mâts de 18 m, public limité à deux côtés. [arena_props.gd](scripts/arena/arena_props.gd) : `mais_extras` remplacé par les listes de `MaisData`. [barn.gd](scripts/arena/barn.gd) : planches grises, tôle, déplacée dans le chaume. [car_fx.gd](scripts/vehicle/car_fx.gd) : terre rouge projetée. `grass.gd`, `ground_marks.gd` : plus de pelouse ici. `main_menu.gd` : texte de la carte.
+  - [scripts/ai/ai_driver.gd](scripts/ai/ai_driver.gd) `think` : dans cette arène seulement, une cible située de l'autre côté du maïs est rejointe par la cuvette (`MaisData.via_bowl`).
+  - Shaders : [inc/front.gdshaderinc](shaders/inc/front.gdshaderinc) (ombre du nuage et vagues de vent), `corn`, `leaf`, `mais_loin`, `pond`, éclair dans `inc/sky_pano.gdshaderinc`, relief et ombre dans `ground`. Globaux `df_front` et `df_front2` dans `project.godot` : à 0 dans les autres arènes.
+- **Web.** Mêmes données et mêmes réglages dans [docs/index.html](docs/index.html) : blocs `MZ`, `CORNF`, `MAISD`, `FENCE`, `FRT`, `FRONTG`, grange, `mzVia` dans `think`.
+- **Passage du front.** Boucle de 150 s depuis le départ, sans caméra imposée : calme (0 à 34 s), rafale (38 à 50 s), ombre du nuage qui traverse la cuvette (34 à 78 s), éclairs lointains derrière le silo (78, 83,5, 91 et 99 s), retour du soleil par le nord (94 à 138 s). Actif avec les temps « Auto » et « Soleil » ; un autre temps choisi par le joueur le remplace. Ni pluie, ni flash plein écran, ni son ajouté.
+- **Ressources.** [tools/gen_front_sky.py](tools/gen_front_sky.py) (deux ciels, à partir des photos déjà dans le dépôt), [tools/gen_mais_loin.py](tools/gen_mais_loin.py) (lointain : 16 195 sommets), `gen_ground.py 8`. Aucun pack externe. Web : +2,0 Mo de fichiers propres à l'arène, chargés seulement pour elle. Godot : +3,0 Mo environ (sol compris).
+- **Aperçu.** `assets/ui/maps/mais.webp` et `docs/maps/mais.webp` (même fichier), caméra ajoutée dans [tools/gen_map_previews.gd](tools/gen_map_previews.gd). Les autres aperçus ne changent pas. Il a révélé un écart de teinte : maïs lointain 2,7 fois plus clair que les vrais plants. Corrigé dans les deux versions (`_far_mesh`, `far` : 55 % en linéaire).
+- **Bancs ajoutés.** [tools/regression/mais.gd](tools/regression/mais.gd) et [tools/regression/mais_web.js](tools/regression/mais_web.js) : poses en caméra de jeu, parcours au pilote automatique, accrochage, partie d'IA, temps d'image, phase du front figée (`@0.42`).
+- **Tests exécutés** (rendu logiciel, graine 4242, huit voitures, Low sauf mention).
+  - Parcours complet (cuvette, boucle, raccourci, percées, tremplins), refait après la fusion de `main` (`bf1c67d`, contact raccourci `hf` / `hr`) : 26 points sur 26 à chaque fois, aucun arrêt ni marche arrière. Godot petite voiture (`ji`) 51,0 s, 1,13 m et 20° au plus, 9,4 g au plus, 98 points de vie à l'arrivée ; Godot camion large (`mx`) 56,8 s, 0,24 m, 2,8 g, 100 points ; web 4x4 (`jp`) 50,3 s, 0,42 s en l'air (0,65 s avant), 93 points.
+  - Accrochage dans la cuvette puis reprise, après fusion : Godot 100 → 93 points de vie, repart à 16,8 m/s ; web 100 → 39, repart à 3,6 m/s. Même essai sur l'ancienne carte web : 100 → 82, choc à un autre endroit et sous un autre angle, donc non comparable.
+  - Parties d'IA de 20 s, sur le code final (`main` `0bbaa9b`) : aucune sortie ; Godot 5 voitures sur 8 en vie, aucun arrêt de 4 s ; web 7 sur 8, seule la voiture du joueur, laissée sans pilote, s'arrête. Un passage précédent donnait 8 sur 8 dans les deux versions : le résultat varie d'une partie à l'autre. Présence dans la zone centrale (100 × 66 m) : ancienne carte 308 relevés sur 800 (Godot) et 166 sur 748 (web), nouvelle 646 sur 800 et 496 sur 775.
+  - Parcours web refait sur le code final : 26 sur 26 en 49,9 s, 0,33 s en l'air, 100 points de vie, 0 erreur.
+  - Nuit et pluie (Low, débouché et cuvette, deux versions, Godot en rendu Mobile) : 0 erreur.
+  - Autres arènes (code partagé : `arena.gd`, `arena_decor.gd`, `weather.gd`, `ground.gdshader`, `car_fx.gd`, `index.html`) : Stade, Clairière, Skatepark, Dôme, Casse auto, Parking et City, avant et après, départ et vue d'ensemble, deux versions : 0 erreur, images identiques hors voitures tirées au hasard. Deux captures web du Stade ont montré une bande sombre au loin, jamais revue en quatre essais de plus de chaque côté : non expliquée.
+  - Hauteur et bord du maïs : écart de 0,00000 m entre Python et JavaScript.
+  - Temps d'image, machine seule, avant → après, au débouché.
+    - Godot Low, scène figée (`FIGE=1`) : 310 → 281 ms au calme, 285 → 267 ms pendant la rafale ; appels de dessin 763 → 639.
+    - Web Low, rendu synchrone d'une même image (moyenne de deux passes) : débouché 308 → 291 ms, cuvette 256 → 281, raccourci 288 → 258, boucle 213 → 218. Écarts dans le bruit de mesure (10 % environ).
+    - Standard, IA en mouvement : Godot 3548 → 2925 ms au calme, 3596 → 2702 pendant la rafale ; web 1679 → 1598 au calme, 1532 → 1625 pendant la rafale.
+    - Première version du sol web : jusqu'à +50 % dans la boucle. Corrigé : l'ombre du front est calculée au sommet (`vFl`, `v_front` dans Godot) et le goudron, absent ici, n'est plus calculé.
+- **Rendu Mobile capturé.** `mesa-vulkan-drivers` (lavapipe) permet de lancer ici le vrai rendu Mobile de Godot : `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`, `--rendering-driver vulkan --rendering-method mobile`. Ses images sont proches du web. Le rendu Compatibility (`opengl3`) est plus sombre et plus saturé, ici comme avant.
+- **Limites.** iPhone, Mac Intel, Apple Silicon, cartes graphiques réelles, xHigh et multijoueur non testés. Les temps logiciels ne valent qu'en comparaison. Les traces de pneus et le sol de l'export Web de Godot n'ont pas été regardés.
+- **Reprise.**
+  - Mission : refonte du Champ de maïs, terminée côté code.
+  - État Git : [PR 150](https://github.com/aqmtsoudage/Destruction-Fury/pull/150) depuis `claude/laughing-bardeen-0cl6ry`, fusionnée à la demande du propriétaire. La [PR 144](https://github.com/aqmtsoudage/Destruction-Fury/pull/144) (Stade) touche aussi `arena.gd`, `arena_decor.gd`, `weather.gd` et `index.html` : conflits probables quand elle sera reprise.
+  - Prochaine action : essai du propriétaire sur PC et iPhone, fluidité pendant la rafale (38 à 50 s) et lisibilité des percées.
 
 ## 21 décembre 2026 — Puce (ht) · Caisse en surface continue d'après le plan coté de la Golf IV R32
 
@@ -1020,9 +1085,218 @@ Claude Code · `claude/amazing-galileo-30lqro` · base `0a13b35` · Web et Godot
 - **Tests.** Export 37 920 triangles std (25 470 avant), 96 138 xHigh, `WHEELCLASH 0` dans les deux. `test_dfv_packages.py` : 33 modèles validés par qualité. `test_web_vehicle_packages.js` : quatre profils OK. `web_test.js` (Chromium, rendu logiciel) : chocs avant, arrière et côté en Low et xHigh, sans erreur. Godot 4.7, Compatibility, rendu logiciel, Low : import sans erreur, voiture neuve et choc avant sans erreur de script.
 - **Limites.** Objectif de 3 mm sur les lignes intérieures non atteint. Pneus plus étroits d'environ 2,5 cm que sur le plan. Le bouclier avant peint fait partie de la caisse : seules les grilles se détachent. FPS non mesurés, pas d'essai sur appareil réel ni en rendu Mobile de Godot.
 
+## 22 décembre 2026 — Baroudeur (rd) · Défauts de tôle visibles en jeu
+
+Claude Code · `claude/cool-thompson-lqhhqv` · base `d9a938f` · web et Godot, `rd` seulement · suite de « Baroudeur (rd) · Faces avant et arrière refaites »
+
+- **Avant.** Contrôle demandé par le propriétaire à partir de défauts vus sur le Cayenne (bas de vitres en dents de scie, phares mangés par la tôle). Les vitres du Baroudeur étaient propres, mais en jeu le lettrage et les joints du capot, les prises de capot, les feux de jour, l'ouïe d'aile et le creux de poignée avant étaient recouverts ou hachés. Un tube et deux poutres dépassaient sous le pare-chocs arrière. Rien de cela n'apparaît dans les rendus Blender.
+- **Cause 1.** Capot, portes et ailes sont redécoupés dans la caisse par le jeu et posés 12 mm au-dessus : tout détail moins saillant passe dessous, et le bord du panneau suit les triangles.
+- **Cause 2.** Le dessous de caisse générique est calé sur la longueur totale, roue de secours comprise.
+- **[docs/index.html](docs/index.html)** : `FLUSH`, dans `buildV` (`panel`) : panneau au ras de la tôle, normales de la caisse reprises, pas de décalage de profondeur. `OWNTAIL`, dans `underbody` : ni silencieux ni tube générique, longerons arrêtés à l'essieu. `NOSPF` et `LIV_GLSL` : pas d'autocollant entre roue avant et porte, il tombait sous l'ouïe (xHigh).
+- **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** : `FLUSH`, dans `_panel` et `_add_panel`. Panneau au ras de la tôle et tôle cachée reculée de 12 mm par `pnl`, sinon la tôle sombre du dessous se mélange au panneau (essai à écart nul seul : taches noires, abandonné).
+- **[scripts/vehicle/car_extras.gd](scripts/vehicle/car_extras.gd)** : `OWN_TAIL`, dans `_build_underbody`, même effet que `OWNTAIL`.
+- **Inchangé.** Modèle, paquets, équilibre du jeu et tous les autres véhicules (listes limitées à `rd`).
+- **Tests web** (Chromium, rendu logiciel). Low : quatre vues neuves, chocs avant et côté. Standard et xHigh : tour complet et gros plans, chocs avant, arrière, côté, coin, tonneau, gros, phare, pare-chocs, rétroviseur, arrachage. Aucune erreur de page, aucun défaut de vitre. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` : 4 cas OK.
+- **Tests Godot 4.7** (Compatibility, llvmpipe, copie temporaire du projet avec vues ajoutées au banc). Import et exécution sans erreur de script. Standard : six vues neuves et huit chocs ; xHigh : trois vues neuves et quatre chocs. `VIDE rd` : 0 morceau flottant dans les deux qualités. Choc latéral comparé avec et sans `FLUSH` : même rendu, les plaques sombres du froissement existaient déjà.
+- **Limites.** Rendu logiciel seulement (SwiftShader, llvmpipe) : ni appareil réel, ni rendu Mobile de Godot, ni FPS. Low non rendu dans Godot.
+- **Autres véhicules.** Même mécanisme sur `cy` : avec `FLUSH`, les optiques avant ne sont plus coupées dans le web (essai hors dépôt, non livré).
+- **Prochaine action.** Au choix du propriétaire : étendre `FLUSH` aux autres véhicules.
+
+## 22 décembre 2026 — Duchesse (rr) · Contrôle en jeu de la carrosserie et des vitres, pièces invisibles corrigées
+
+Claude Code · `claude/nice-goldberg-55kdao` · base `e5d7570` · web et Godot, générateur Blender
+
+- **Demande.** Vérifier en jeu que la Duchesse n'a pas le défaut vu sur le Cayenne (`cy`) : tôle en dents de scie sur les vitres et les phares. Suite de l'entrée « Caisse refaite en surface lisse », livrée sans contrôle en jeu.
+- **Constat.** Défaut reproduit sur `cy` dans les deux versions, absent de `rr`. Autres défauts trouvés sur `rr` :
+  - faces tournées vers l'intérieur, invisibles en jeu (une seule face affichée) mais pas sous Blender : cadres de calandre, ouïes, lettrage, filets, parois de passages de roue ;
+  - lettres du capot, poignées et lave-phares recouverts : le jeu double le capot, les ailes et les portes d'une peau gonflée de 12 mm ;
+  - tube d'échappement générique du dessous de caisse qui dépassait sous le bouclier arrière ;
+  - reflet en dents de scie sur l'épaule en Standard, petite tache noire dans un feu arrière en xHigh.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `rr_pat`, `rr_lin` : sens des faces corrigé. `rr_body` : paroi des passages de roue et points bas de l'arche corrigés, trois rangs de points parallèles à la ligne de ceinture.
+  - `RR_PO` (9,8 mm) : saillie des pièces posées sur le capot, les ailes et les portes (`rr_logos`, `rr_x`). Feux arrière 3,2 → 5,5 mm. Trappe 0,4 → 1,4 mm.
+  - Copies en double de `rr_pat`, `rr_lin`, `rr_cover`, `rr_bump`, `rr_logos` et `RR_*` retirées (787 lignes, laissées par un script de travail dès `be30e68`). Définitions finales identiques, export identique hors casque du pilote.
+- **Dessous de caisse.** Nouvelle clé facultative `pot` : retrait de la sortie du tube depuis l'arrière, 0,04 m par défaut (autres véhicules inchangés), 0,95 m pour `rr`. `underbody` et `TYPES` dans [docs/index.html](docs/index.html), `_build_underbody` dans [scripts/vehicle/car_extras.gd](scripts/vehicle/car_extras.gd), [scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd). Aspect seulement.
+- **Données.** `docs/veh/{std,xq}/rr.dfv.gz`, `assets/vehicles/rr.glb`, `assets/vehicles/xq/rr.glb`. `vehicles_meta.gd` inchangé.
+- **Triangles.** Standard 39 004 → 39 636, xHigh 83 806 → 84 354. 69 groupes.
+- **Tests.** Web, Chromium headless : garage du Stade en Standard, banc isolé en xHigh, aucune erreur de page. Godot 4.7.1, rendu Mobile logiciel (llvmpipe) : Standard et xHigh, 0 `SCRIPT ERROR`. Surface visible tournée vers l'intérieur : 1,6 % au plus par groupe (plancher). `WHEELCLASH rr 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` : 4 cas OK.
+- **Dégâts.** Trois chocs simulés en Web Standard : lettrage, feux et vitres restent en place. Deux lames noires apparaissent de part et d'autre de la face avant, à l'identique sur `rd` : comportement commun, cause non cherchée. Sous Godot, chocs exagérés hors partie, avec 9 `SCRIPT ERROR` (`Fx.inst` absent du banc) : non concluant.
+- **Correction de l'entrée précédente.** La jante 23 pouces de `rim_rr` ne sert qu'aux rendus Blender ; le jeu affiche ses propres jantes.
+- **Limites.** Aucune partie jouée, aucun appareil réel, FPS non mesurés. IoU des silhouettes non remesuré (silhouette non modifiée). `cy` non corrigé, hors demande.
+- **Fusion.** `main` (`fb97ccb`, Puce et Baroudeur) intégrée. Conflits résolus en gardant les deux côtés : `underbody` (`pot` pour `rr`, `OWNTAIL` pour `rd`), `build` (`nosubdiv` pour `rr`, `skinned` pour `ht`), journal.
+
+## 21 décembre 2026 — Brute (x4) · Avant, arrière et pavillon refaits d'après six photos
+
+Claude Code · `claude/focused-ramanujan-0gaug6` · base `0a13b35` (suite de `00c6ac4`, première version du Land Cruiser 76) · web et Godot (données du véhicule), générateur Blender
+
+- **Avant.** Signalé par le propriétaire : échappement et feux arrière difformes, bosses sur la face avant, profils à contrôler. Caisse trop large aux portes (1,79 m), optiques à 11 cm de leur place, snorkel et prise d'air de capot inventés.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `x4_x` réécrite : panneau avant, optiques à feux de jour, calandre en losanges, clignotants d'angle, pare-chocs à marche ; élargisseurs, vitrages au contour, pare-brise tendu sur son plan, gouttière, rétroviseurs, marchepieds ; portes arrière asymétriques, feux encastrés, roue de secours, échappement unique mat à gauche. Badges « BRUTE » et emblème inventés.
+  - Outils ajoutés avant `x4_x` : `crisp`, `bevd`, `prism`, `band`, `skin`, `lettering`, `cut_body`. `rim_ax` : six fourches en U à face usinée. `hood_x4`, `_x4e`, `hoodu_x4` : creux central entre deux plateaux.
+  - `Hull` : clés facultatives `crownp` (galbe du pavillon, 2 par défaut) et `rearpane` (hayon incliné) ; `hoodu` accepte une fonction. `finish` : clé `exown` (échappement modélisé dans les équipements). `SPEC('x4')` et `EXH['x4']` relus.
+- **Données.** `docs/veh/{std,xq}/x4.dfv.gz`, `assets/vehicles/x4.glb`, `assets/vehicles/xq/x4.glb`, entrée `x4` de `vehicles_meta.gd`, `docs/tex/rim_ax.jpg`, silhouette de carte ([docs/index.html](docs/index.html) `SIL.x4`, [scripts/ui/silhouettes.gd](scripts/ui/silhouettes.gd)). Masse, moteur, transmission, points de vie et cotes de jeu inchangés.
+- **Méthode.** Caméras de six photos ajustées ensemble (points communs, symétrie, empattement 2,73 m) : erreur moyenne de 1,4 à 6,5 pixels selon la photo. Gouttière triangulée sur cinq photos : ±0,65 m, de 1,76 m à 1,85 m de haut.
+- **Cotes du modèle.** L 4,89 m hors plaque, l 1,870 m, H 1,920 m, empattement 2,73 m : égales aux cotes Toyota.
+- **Triangles.** Standard 29 188 → 33 378 (+14 %), xHigh 208 008 → 219 522 (+6 %). Groupes 55 → 68 : l'ancien paquet datait d'avant les intérieurs de portes et passages de roue ; `snorkR` et `scoop` disparaissent.
+- **Tests.** `WHEELCLASH x4 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` OK. Chromium headless : 33 modèles chargés, `new Car('x4')` construit (93 maillages), aucune erreur de page. Export Standard des 32 autres véhicules avant et après : métadonnées et tailles identiques ; seuls quelques octets varient (casque du pilote, et quelques pièces de `tw`, `mx`, `pk`, `tr`), aux mêmes endroits que `main` exporté deux fois. Aucune capture en jeu, à la demande du propriétaire.
+- **Écarts restants.** Pavillon 1 à 2 cm trop bas vu de profil, juste sur les autres photos. Coins du pare-chocs avant plus vifs que sur la voiture. Rétroviseur sur tige de l'aile gauche non modélisé. Jonc de porte peu marqué.
+- **Limites.** Pas de recouvrement sur plan coté : relevé fait sur photos. Godot non lancé : `.glb` et `vehicles_meta.gd` contrôlés en structure seulement. Chocs et FPS non testés.
+- **État Git.** Poussé sur la branche, pas de PR.
+
+## 22 décembre 2026 — Brute (x4) · Défauts de carrosserie et de vitre dans le moteur du jeu
+
+Claude Code · `claude/focused-ramanujan-0gaug6` · base `6da26f2` (suite de « Brute (x4) · Avant, arrière et pavillon refaits d'après six photos ») · web, Godot et générateur Blender
+
+- **Avant.** Le propriétaire a signalé sur le Cayenne des dents de scie de tôle, des phares rognés et un échappement en trop, et demandé de vérifier le Brute. Mêmes causes trouvées sur `x4` : le jeu découpe capot, portes et ailes dans la caisse, triangle par triangle, et les avance de 12 mm. Une limite de découpe qui traverse les facettes fait des dents ; un détail en relief plus faible que ces 12 mm disparaît.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `SPEC('x4')` : `hoodhw` (demi-largeur du capot découpé, suivant son arête), `z5x` (rangée de facettes à hauteur fixe : bas de porte net une fois ouverte), `benchk` (banquette plus étroite, visible dans le passage de roue en xHigh), fin de `topx` corrigée (toit sous le plancher : tôle repliée aux coins arrière en xHigh).
+  - `x4_x` : vitre de custode reculée de 2,7 cm (la tôle du montant la perçait) ; joint de capot, poignées et badges d'aile au-dessus des 12 mm ; roue de secours et cerclages de réflecteurs refermés (faces à l'envers, invisibles en jeu) ; retour de pare-chocs arrière et gouttière lissés.
+  - `lettering` : quadrilatères à l'envers retournés (jambe du « R » absente en jeu).
+  - `Hull` (`z5x`), `interior` (`benchk`), export (`hy`) : clés facultatives, sans effet sur les autres véhicules.
+- **Jeu.** Demi-largeur de capot `hy` lue dans les données du modèle, `W × 0,39` par défaut comme avant : `vScale` et découpe du capot dans [docs/index.html](docs/index.html), `_cut_panels` dans [car_damage.gd](scripts/vehicle/car_damage.gd), `METRIC` de [dfv_to_glb.py](tools/dfv_to_glb.py). Clé `xo` de `x4` (`TYPES`, [vehicle_types.gd](scripts/data/vehicle_types.gd)) : le tube d'échappement générique n'est plus ajouté à celui du modèle (`underbody`, [car_extras.gd](scripts/vehicle/car_extras.gd)).
+- **Données.** `docs/veh/{std,xq}/x4.dfv.gz`, `assets/vehicles/x4.glb`, `assets/vehicles/xq/x4.glb`, entrée `x4` de `vehicles_meta.gd`. Masse, moteur, transmission et points de vie inchangés.
+- **Triangles.** Standard 33 378 → 34 114, xHigh 219 522 → 216 940. 68 groupes.
+- **Essai annulé.** Chanfrein d'arche `ch` porté à 20 mm : sans effet sur l'arche, dents en bas de porte en xHigh.
+- **Tests.** Rendus sur fond neutre avec le code de rendu du jeu web, en Standard et xHigh : véhicule intact, capot et portes ouverts, capot et ailes retirés. `WHEELCLASH x4 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` OK. `node --check` OK. Chromium headless : 33 modèles chargés, `new Car('x4')` construit, aucune erreur de page. Export Standard de `jp`, `cy` et `bs` avant et après : métadonnées et tailles identiques, environ 1 000 octets variables, du même ordre que d'un export à l'autre.
+- **Écarts restants.** Porte arrière ouverte : petits éclats d'élargisseur au-dessus de l'arche (règle commune de `supCalc`, qui rattache les garnitures à l'ouvrant) et, en xHigh, bord haut finement dentelé. xHigh : points noirs en vue rasante, présents aussi sur `jp`.
+- **Limites.** Godot non lancé. Chocs et FPS non testés. Le Cayenne n'est pas corrigé.
+- **État Git.** Poussé sur la branche, pas de PR.
+
+## 22 décembre 2026 — Brute (x4) · Fusion de main avant PR
+
+Claude Code · `claude/focused-ramanujan-0gaug6` · base `be2d184` + `main` `fb97ccb` · web, Godot et générateur Blender
+
+- **Conflits.** `Hull` et `EXH` de [blend_cars.py](tools/blender/blend_cars.py) : clés de `x4` (`hoodu` appelable, `crownp`) et de `ht` (`ugr`) gardées ensemble. `underbody` de [docs/index.html](docs/index.html) et de [car_extras.gd](scripts/vehicle/car_extras.gd) : `OWNTAIL` / `OWN_TAIL` (rd) et `xo` (x4) cumulés ; `xo` retire seulement le tube, pas le silencieux. Journal : entrées des deux branches gardées.
+- **Tests sur la version fusionnée.** Export de `x4` : Standard identique à l'octet au paquet livré, xHigh identique hors variation habituelle. Export Standard de `rd`, `ht`, `jp`, `cy`, `tw`, `rv` comparé à `main` : métadonnées et tailles identiques ; `ht` varie de 65 000 octets, autant qu'entre deux exports de `main`. `WHEELCLASH 0` partout. `test_dfv_packages.py` : 33 + 33 validés. `test_web_vehicle_packages.js` : 4 cas OK. `node --check` OK. Chromium headless : 33 modèles chargés, `new Car('x4')` construit, aucune erreur ; rendus de contrôle de `x4` (Standard, xHigh), `rd` et `ht` (Standard).
+- **Limites.** Godot non lancé. Chocs et FPS non testés.
+- **État Git.** Demande du propriétaire : PR vers `main` et fusion.
+
+Deuxième fusion avant PR : `main` `ff26f8e` (Duchesse, Champ de maïs). Conflits : `underbody` web (`pot` de `rr` et `xo` de `x4` cumulés) et journal. Mêmes contrôles refaits : paquets, page web, export de `x4`, `rr`, `ht`, `rd`.
+
+## 22 décembre 2026 — Panthère (cy) · Avant, arrière et profils refaits d'après photos, faux logos
+
+Claude Code · `claude/youthful-thompson-u0s9e9` · base `5da70d5`, fusion de `main` (`d9a938f`, `ff26f8e`, puis `8ee649b`) · web et Godot (données du véhicule), générateur Blender
+
+- **Avant.** Signalé par le propriétaire : échappement et feux arrière difformes, face avant à reprendre, bosses un peu partout, profils à contrôler, faux logo demandé. La `cy` de `main` (Cayenne Coupé 2024, `ed7d057`, `3634b51`, `beb20de`, `5be64e7`) avait ces défauts : elle est remplacée. L'ancienne version reste dans l'historique de `main`.
+- **Décision.** Modèle copié : Cayenne Turbo GT Coupé (2021-2023), arrière d'après les photos du modèle restylé fournies par le propriétaire. Relevé par caméras reconstituées sur photos, et non sur le plan coté.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `Skin`, `skin_body` : caisse en peau continue passant par les points relevés en 3D ; `S['body']` est une caisse maîtresse très fine où sont posés les détails, `S['bodyx']` la caisse exportée. Choisie dans `build` par la clé `skin` de la fiche (`cy` seul).
+  - `skpanel`, `skcut`, `skgroove`, `skline`, `skframe`, `wpanel`, `flare_band`, `emblem`, `letters` : panneaux, découpes, joints, encadrements, feux et emblèmes posés sur cette peau. `odata` exporte leurs normales (attribut `skn`).
+  - `cy_x`, `SPEC0('cy')` réécrits ; `rim_tgt` remplace `rim_cay` ; `EXH`, `GAME`, `RK` de `cy` recalés. Retirés car propres à l'ancienne `cy` : `rim_cay`, bloc `PLCC['cy']`, entrée de `SHARP`.
+- **Panneaux détachables.** Le jeu décale la tôle de 12 mm : elle est découpée sous les phares, les vitres et les élargisseurs, les joints sont de vraies rainures, poignées et emblème sont relevés. `partmap` rattache la lame avant et le diffuseur aux pare-chocs.
+- **Faux logos (demande du propriétaire).** Tête de panthère dans un hexagone sur le capot, mot PANTHÈRE à l'arrière. Aucune marque réelle. Sur les moyeux, l'emblème n'existe que dans les rendus Blender.
+- **Données.** Paquets `docs/veh/{std,xq}/cy.dfv.gz`, les deux `.glb`, entrée `cy` de `vehicles_meta.gd`, silhouettes, `docs/tex/rim_tgt.jpg` (à la place de `rim_cay.jpg`). `TYPES` et `REAL` : L 4,931 → 4,942, W 1,983 → 1,995, H 0,99 → 0,94, cabH 0,486 → 0,466, ride 0,20 → 0,23, ww 0,33 → 0,30, rk 0,70 → 0,74. Masse, moteur, transmission, adhérence et blindage inchangés.
+- **Mesures.** Triangles : Standard 40 637 → 40 152, xHigh 175 709 → 87 387. Contours superposés à sept photos avant et de trois quarts et aux photos arrière : quelques centimètres d'écart. Pas d'IoU sur le plan coté.
+- **Tests.** `WHEELCLASH cy 0` en Standard et xHigh. `test_dfv_packages.py` : 33 + 33 paquets validés. `test_web_vehicle_packages.js` : 4 cas OK. `cy_glass.py` : 15,1 mm (Standard) et 14,9 mm (xHigh). `web_test.js` (Chromium, rendu logiciel) : six chocs en Low et xHigh sans erreur de page, plus pare-chocs et arrachement en Low. Garage web en Standard : aucune erreur. Godot 4.7 Linux (rendu Compatibility logiciel) : second `--import` sans erreur de script ; `damage_test` six chocs en Low et trois en xHigh, sans erreur de script ; `cockpit_match.gd`, `roof_crush.gd` et `crush_box.gd` OK ; `cockpit_fit.gd` limité à `cy` OK en High et xHigh.
+- **Après la fusion de `ff26f8e`.** Conflits de `blend_cars.py` (`RK`, deux lignes de `build`) : les deux côtés gardés, `nosubdiv` de `rr` et `skin` de `cy` cohabitent. Refaits sur cette base : tests de paquets, chargement web, `cy_glass.py`, trois chocs web en Low, import Godot et six chocs Godot en Low, sans erreur. `ht` et `rr` réexportés : mêmes tailles, écarts d'octets du même ordre qu'entre deux exports de `main` seul.
+- **Après la fusion de `8ee649b` (Brute).** Seul le journal était en conflit. Option `xo` de la Brute activée pour `cy` dans `TYPES` et `REAL` : le tube générique qui dépassait sous l'échappement disparaît, web et Godot. Refaits : export (mêmes tailles, `WHEELCLASH cy 0`), tests de paquets, chargement web, `cy_glass.py`, deux chocs web en Low, garage web en Standard, import Godot et trois chocs Godot en Low pour `cy` et `x4`, sans erreur. Garage web en xHigh non revu sur cette base (chargement trop long en rendu logiciel).
+- **Limites.** Le bouclier peint fait partie de la caisse : seuls la lame, les grilles et le diffuseur se détachent. Bas des prises d'air avant un peu beige en jeu. FPS non mesurés, aucun essai sur appareil réel ni en rendu Mobile de Godot.
+- **Constaté hors périmètre.** `cockpit_fit.gd` complet s'arrête sur `p9` (aucun pare-brise trouvé), dont les fichiers sont identiques à ceux de `main` : non corrigé.
+- **Prochaine action.** Contrôle en jeu par le propriétaire.
+
+## 21 décembre 2026 — Dragon (gt) · Face arrière refaite : feux ronds, sorties d'échappement, coin arrière
+
+Claude Code · `claude/dragon-gt-1797854774` · base [eeacba6](https://github.com/aqmtsoudage/Destruction-Fury/commit/eeacba6) · Web et Godot · suite de l'entrée « Dragon (gt) · Arêtes vives de caisse… » ci-dessus · pas de fusion sans accord
+
+- **Avant.** Feux arrière plaqués sur la caisse (`gt_cfillb`) : le feu extérieur suivait l'angle et s'étirait vers l'aile ; sorties d'échappement ovalisées et trop basses ; coin arrière trop rond (|y| ≈ 0,74) ; cuvette de plaque marquée par un simple pli ; sommets du diffuseur projetés à travers la voiture jusqu'au bouclier avant. Demande du propriétaire : reprendre la face arrière, échappements et feux.
+- **Source.** Photo de presse de dos (hors dépôt), caméra reconstituée. **La photo l'emporte ici sur le plan pour les sorties d'échappement** ; les feux restent aux centres et diamètres du plan.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** (parties propres à `gt`, aucun autre véhicule modifié) :
+  - Coque : `gt_angle` (nouvelle, clé `hullfix`) déplace le coin arrière à |y| ≈ 0,83 par sections et passe le bas du coin en noir sous le joint du plan ; `gt_poupe` (nouvelle) retire les éclats repliés, régularise la maille arrière en Standard et lisse la surface (8 mm au plus).
+  - `gt_trou`, `gt_cuvette` (nouvelles) : ouvertures à parois réelles ; la cuvette de plaque est un creux de 4 cm en haut. Le pli #18 correspondant quitte `gt_creases` ; le crochet du pli #3 est raccourci.
+  - `gt_tour`, `gt_feux` (nouvelles) : quatre feux en disques plans inclinés dans des puits ronds couleur caisse, anneau et cœur séparés (matières `tail`, `tlring`, `tlref`), à la place des glaces plaquées.
+  - `gt_echap` (nouvelle) : quatre sorties rondes Ø 121 mm (|y| 0,558 / 0,689 ; z 0,345 / 0,352) dans deux niches oblongues, panneau en retrait et filet ; `EXH` de `gt` recalé.
+  - Diffuseur (`GTBAS`, `YP(zdm)`) : plus aucun sommet projeté à l'avant ; filet argent de 2,3 cm au centre et 1 cm sur les montants ; quatre lames sombres. Réflecteurs rouges latéraux (`rfl`) à la place de la fausse trappe ; trappe à carburant ronde sur le flanc droit (position estimée sur photo) ; aileron sur un seul support central et troisième feu stop de 39 cm (`stopgt`). `partmap` : niches et panneau suivent `bumpR`, troisième feu suit `spoiler`.
+- **Corrigé en cours de route.** Feux et une partie des tubes invisibles dans le jeu (faces à l'envers, que Blender affiche et que le jeu masque) : sens des faces corrigé, contrôlé pièce par pièce puis dans le moteur du jeu.
+- **Paquets.** Les deux `gt.dfv.gz`, les deux `gt.glb` et l'entrée `gt` de `vehicles_meta.gd` régénérés, aucun retouché à la main ; `index.json` inchangés.
+- **IoU (plan recalé).** Standard : profil 0,9882 · face 0,9856 · arrière **0,9839** · dessus 0,9907 (avant 0,9875 / 0,9856 / 0,9839 / 0,9905). xHigh : 0,9870 · **0,9847** · **0,9829** · 0,9903 (avant 0,9861 / 0,9847 / 0,9829 / 0,9900). Plan brut : Standard 0,9854 / 0,9804 / 0,9791 / 0,9892, xHigh 0,9824 / 0,9787 / 0,9771 / 0,9887.
+- **Courbes (médiane / moyenne / part sous 10 mm).** Standard : vitrage 1,25 / 1,72 / 99,2 % ; joints 0,00 / 2,03 / 95,7 % ; poignée 1,25 / 1,04 / 100 % ; calandre et optiques 0,00 / 0,60 / 100 % ; arrière 1,25 / 2,73 / 92,8 % ; rétroviseurs 1,25 / 2,74 / 91,3 % ; aileron 0,00 / 1,48 / 95,3 % ; évent de capot 1,25 / 0,89 / 100 % ; aile avant 0,00 / 0,61 / 100 %. xHigh : vitrage 1,25 / 1,53 / 99,2 % ; **joints 0,00 / 3,20 / 93,6 %** ; arrière 1,25 / 2,86 / 92,3 % ; aile avant 0,00 / 0,49 / 100 %. Plis : moyenne 0,11 mm (100 % sous 10 mm) en Standard, 0,19 mm (99,9 %) en xHigh.
+- **Seuils manqués, non masqués.** IoU arrière 0,9839 / 0,9829 et face xHigh 0,9847 : causes inchangées (plan contradictoire sur le bas de caisse, plafond conjoint 0,9849). Joints xHigh 3,20 mm de moyenne : joint avant de porte (#46) 6,92 mm, caché sous le cadre de vitre, et joint capot / aile (#52). Arrière : moyenne passée de 0,98 à 2,73 mm, écart voulu, les sorties suivent la photo (moyennes 11,8 à 21,3 mm contre le plan).
+- **Triangles.** Standard 61 908 (avant 49 931 ; premier jet 73 428), **xHigh 207 197** (avant 196 391 ; premier jet 168 024, dépassé de 23,3 %) : maille arrière régulière, puits de feux et tubes ronds. 41 groupes (avant 37).
+- **Tests.** `WHEELCLASH gt 0` en Standard et xHigh. `python3 tools/test_dfv_packages.py` : 33 paquets Standard et 33 xHigh validés. `node tools/test_web_vehicle_packages.js` : 4 cas OK. Chromium sur `docs/` : `gt` chargé et dessiné avec le moteur et les matières du jeu (vues de dos et trois-quarts), feux et sorties visibles, aucune erreur de page ni requête en échec. Empreintes : seuls les fichiers `gt` et l'entrée `gt` de `vehicles_meta.gd` changent.
+- **Limites.** Godot non lancé (pas de binaire). Effet des triangles ajoutés sur la fluidité non mesuré. Position de la trappe à carburant estimée sur photo. Étriers non modélisés (hors demande).
+
+## 21 décembre 2026 — Dragon (gt) · Face avant, haut de caisse et profil refaits
+
+Claude Code · `claude/dragon-gt-1797854774` · base [a4620be](https://github.com/aqmtsoudage/Destruction-Fury/commit/a4620be) · Web et Godot · suite de l'entrée « Dragon (gt) · Face arrière refaite… » ci-dessus · pas de fusion sans accord
+
+- **Avant.** Face avant plaquée sur la coque lofée : optiques étirées par-dessus le capot, calandre sans profondeur, épaules rentrées de 5 à 6 cm sous la ceinture, capot levé de 4 cm près des ailes, passages de roue trop larges (R modèle au-dessus du trait #16). Demande du propriétaire : même travail que l'arrière sur la face avant, et contrôle du profil.
+- **Source.** Plan coté, plus deux photos de presse (face et profil, hors dépôt) avec caméras reconstituées. L'intérieur des optiques suit la photo ; leur contour, le plan.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** (parties propres à `gt`, aucun autre véhicule modifié) :
+  - `gt_nezd`, `gt_face` (nouvelles) : tôle neuve du nez posée sur les traits du plan, ouvertures réelles pour la bouche, les entrées d'air et les optiques ; parois de passage de roue conservées.
+  - `gt_bouche`, `gt_entrees`, `gt_optiques`, `gt_levre` (nouvelles) : barre en V argent, traverse, grilles en nid d'abeilles (`netgt`), quatre LED par entrée d'air, trois projecteurs, feu de jour et clignotant dans l'optique creusée, lèvre de bouclier.
+  - `gt_hautd`, `gt_haut` (nouvelles) : pavillon, montants, épaules, ailes et capot remplacés par une tôle régulière calée sur les traits de profil et de dessus ; tour de vitrage noir ; ouïes de capot (#46) découpées dans la tôle ; raccord lissé avec la coque.
+  - `gt_ailes` (nouvelle) : plis d'élargissement d'aile #11, #12 et #13. `gt_vitre`, `gt_jupe` (nouvelles) : glaces latérales sur nappe lisse, bas de caisse au trait #132. `gt_creases` : lignes désormais portées par les tôles neuves retirées.
+  - `gt_coque`, `gt_nez` (nouvelles, clé `hullfix`) : nez de la coque lofée préparé avant la pose de la tôle neuve.
+  - `body_creases` (fonction commune) : vue `face` ajoutée, employée par `gt` seulement ; les vues existantes sont inchangées.
+  - Fiche `gt` : `archx`, `archp` recalés sur #16 (rayons 0,427 et 0,424 m), largeur de portes, planche de bord et `partmap` de la barre en V (`grille`).
+- **Corrigé en cours de route.** (1) Barre en V et traverse invisibles dans le jeu : faces à l'envers, que Blender affiche et que le jeu masque. (2) Joints de capot et ouïes cachés dans le jeu par le panneau de capot détachable, copie de la peinture 12 mm plus haut : joints relevés à 10,5 mm, ouïes découpées. (3) Trou visible devant la roue avant. (4) Triangles couchés de l'ancienne coque restés dans le capot en Standard : creux de 7 à 14 mm supprimés.
+- **Paquets.** Les deux `gt.dfv.gz`, les deux `gt.glb` et l'entrée `gt` de `vehicles_meta.gd` régénérés, aucun retouché à la main ; `index.json` inchangés.
+- **IoU (plan recalé).** Standard : profil 0,9909 · face 0,9853 · arrière **0,9837** · dessus 0,9943 (avant 0,9882 / 0,9856 / 0,9839 / 0,9907). xHigh : 0,9912 · 0,9854 · **0,9839** · 0,9943 (avant 0,9870 / 0,9847 / 0,9829 / 0,9903). Plan brut : Standard 0,9887 / 0,9817 / 0,9802 / 0,9931, xHigh 0,9890 / 0,9817 / 0,9801 / 0,9929.
+- **Courbes (médiane / moyenne / part sous 10 mm).** Standard : vitrage 1,25 / 1,33 / 99,6 % ; joints 0,00 / 0,95 / 99,1 % ; poignée 1,25 / 0,94 / 100 % ; **calandre, optiques et pare-chocs avant 1,25 / 3,96 / 84,0 %** ; arrière 1,25 / 2,73 / 92,8 % ; rétroviseurs 1,25 / 2,74 / 91,3 % ; aileron 0,00 / 1,48 / 95,3 % ; évent de capot 1,25 / 0,89 / 100 % ; aile avant 0,00 / 0,71 / 100 %. xHigh : vitrage 1,25 / 1,22 / 99,4 % ; joints 0,00 / 0,96 / 99,0 % ; poignée 1,25 / 0,85 / 100 % ; **calandre 1,25 / 3,89 / 84,0 %** ; arrière 1,25 / 2,86 / 92,3 % ; rétroviseurs, aileron et évent identiques ; aile avant 0,00 / 0,65 / 100 %. 59 courbes sur 65 (91 %) sous 10 mm. Plis : moyenne 0,21 mm en Standard, 0,20 mm en xHigh, 100 % sous 10 mm (7 plis, 3 035 points).
+- **Seuils manqués, non masqués.** IoU arrière 0,9837 / 0,9839 : le plan se contredit sur le bas de caisse, plafond conjoint 0,9849. Moyenne de la calandre 3,96 / 3,89 mm (seuil 3 mm) : lignes intérieures de l'optique #1 à #4 placées d'après la photo (4,5 à 13,3 mm), LED en retrait de 9,3 mm dans leur cadre #35, barre saillante #18 du dessus 14,5 mm (2,335 m en vue de dessus contre 2,320 m de profil sur le même plan).
+- **Triangles.** Standard 58 419 (avant 61 908 ; premier jet 73 428), xHigh 170 326 (avant 207 197 ; premier jet 168 024, dépassé de 1,4 %). 48 groupes (avant 41) : matières séparées de la calandre et des optiques.
+- **Tests.** `WHEELCLASH gt 0` en Standard et xHigh. `python3 tools/test_dfv_packages.py` : 33 paquets Standard et 33 xHigh validés. `node tools/test_web_vehicle_packages.js` : 4 cas OK. Chromium sur `docs/` : `gt` chargé et dessiné avec le moteur et les matières du jeu, paquets Standard et xHigh (face, trois-quarts avant et arrière, capot, profil), aucune erreur de page ni requête en échec. Zébrures : bandes continues sur capot, toit, ailes et malle. Empreintes : seuls les fichiers `gt` et l'entrée `gt` de `vehicles_meta.gd` changent. Groupes : 2 feux avant, 4 arrière, pièces détachables `bumpF`, `bumpR`, `exh`, `grille`, `mirL`, `mirR`, `spoiler`.
+- **Limites.** Godot non lancé (pas de binaire). Paquet xHigh dessiné avec les réglages Standard du navigateur. Fluidité non mesurée. Capot arraché en jeu non testé : les joints relevés restent sur la caisse. Étriers non modélisés (hors demande).
+
+## 21 décembre 2026 — Dragon (gt) · Fusion de main (0bbaa9b) dans la branche
+
+Claude Code · `claude/dragon-gt-1797854774` · base [196b863](https://github.com/aqmtsoudage/Destruction-Fury/commit/196b863), fusion de `main` [0bbaa9b](https://github.com/aqmtsoudage/Destruction-Fury/commit/0bbaa9b) · générateur Blender et paquets `gt`
+
+- **Conflits.** [tools/blender/blend_cars.py](tools/blender/blend_cars.py), deux côtés gardés : vues `front` (Savane) et `face` (Dragon) de `body_creases` ; table des échappements, `rv` de `main` et `gt` de la branche. `log.md` : entrées des deux côtés conservées.
+- **Paquets.** Seul `gt` réexporté : Standard 58 413 triangles (58 419 avant fusion), xHigh 170 326. Tous les autres véhicules identiques à `main` (`git diff origin/main`), seule l'entrée `gt` de `vehicles_meta.gd` diffère.
+- **Tests après fusion.** `WHEELCLASH gt 0` en Standard et xHigh ; IoU identiques à l'entrée ci-dessus ; `test_dfv_packages.py` 33 + 33 validés ; `test_web_vehicle_packages.js` 4 cas OK ; rendu Chromium Standard sans erreur. Courbes et plis non remesurés après la fusion.
+- **Limites.** Godot non lancé (pas de binaire).
+
+## 22 décembre 2026 — Dragon (gt) · Contrôle en jeu de la carrosserie et des vitres
+
+Claude Code · `claude/dragon-gt-1797854774` · base [5670953](https://github.com/aqmtsoudage/Destruction-Fury/commit/5670953) · Web et Godot · suite de l'entrée « Dragon (gt) · Face avant, haut de caisse et profil refaits » ci-dessus · fusion demandée par le propriétaire si le contrôle est bon
+
+- **Demande.** Vérifier que le Dragon n'a pas les défauts vus sur la Panthère (cy) : tôle devant les phares, éclats de peinture autour des vitres. Le Dragon n'a que le panneau de capot détachable (`seams` et `side` vides) : ni panneau de porte ni panneau d'aile, donc pas le mécanisme de la Panthère.
+- **Méthode.** Vrai jeu (`docs/index.html`, arène Stade, Chromium, livrée orange à bandes), caméra libre, 8 vues d'ensemble et 12 vues rapprochées, états neuf et abîmés. Le banc reproduit les défauts de la Panthère en Standard ; il est donc probant.
+- **Trouvé et corrigé** dans [tools/blender/blend_cars.py](tools/blender/blend_cars.py) (parties propres à `gt`) :
+  - `gt_hautd` : gorge de 16 à 24 mm en travers du toit devant la lunette (x −0,92 à −0,97), xHigh seulement. Le trait #31 du plan replie son bout sous le bord du toit et ces points entraient dans le profil d'axe ; seul le dessus est gardé.
+  - `gt_x`, pied de rétroviseur : nommé `arm`, l'export le rangeait avec le bras du pilote, donc absent en Low, Standard et High, et coupé net sous la coque en xHigh. Il est nommé `mir`, évasé vers la porte et monté dans la coque (photo trois-quarts) ; il part avec le rétroviseur.
+  - `gt_x`, coque de rétroviseur : bout plat de 8 × 4 cm à arête cassée (vue de dos 0,995 m, vue de dessus 1,012 m). Sections resserrées aux bouts et contour de dessus ramené sur l'écartement de la vue de dos.
+  - `gt_haut`, montant de pare-brise : reflet en dents de scie le long de l'arête entre toit et montant (18°) ; une rangée de triangles à 1 cm de chaque côté.
+  - `gt_face`, xHigh : une rangée de triangles à z 0,7063, bas du panneau de capot du jeu (`belt[1]` − 0,12) ; les bandes ne sont plus dentelées au bord avant du capot.
+- **États abîmés** (Standard ; côté aussi en xHigh) : choc léger, avant, côté, arrière : vitres et optiques normales, aucune erreur de page.
+- **Vu, non corrigé, commun à toutes les voitures essayées** (Dragon avant refonte, `cp`, `rv`) : panneau de capot retiré seul, sans caisse froissée, les joues du compartiment moteur (`engBayGeo`) et le radiateur dépassent du bouclier avant. État forcé par le banc (`dropPanel` direct) ; code du jeu, hors périmètre.
+- **Paquets.** Les deux `gt.dfv.gz` et les deux `gt.glb` régénérés, aucun retouché à la main. Standard 58 897 triangles (avant 58 413), xHigh 170 784 (avant 170 326) ; 47 groupes (avant 48, le pied n'est plus une pièce d'habitacle).
+- **IoU (plan recalé).** Standard : profil 0,9909 · face 0,9856 · arrière **0,9839** · dessus 0,9942 (avant 0,9909 / 0,9853 / 0,9837 / 0,9943). xHigh : 0,9912 · 0,9857 · **0,9841** · 0,9942 (avant 0,9912 / 0,9854 / 0,9839 / 0,9943). Arrière sous le seuil pour la même cause (plan contradictoire, plafond 0,9849).
+- **Courbes.** Rétroviseurs 2,98 mm de moyenne en Standard et 2,98 mm en xHigh, coque seule (avant 2,74 ; seuil 3 mm) : 4,14 mm sur la vue de dessus, à cause des 17 mm d'écart entre les deux vues. Calandre inchangée, au-dessus du seuil : 3,96 / 3,89 mm (causes dans l'entrée précédente). Autres familles à 0,01 mm près. Plis : moyenne 0,21 / 0,20 mm, 100 % sous 10 mm.
+- **Tests.** `WHEELCLASH gt 0` en Standard et xHigh. `python3 tools/test_dfv_packages.py` : 33 + 33 validés. `node tools/test_web_vehicle_packages.js` : 4 cas OK.
+- **Limites.** Godot non lancé (pas de binaire). Fluidité non mesurée.
+
+## 22 décembre 2026 — Dragon (gt) · Fusion de main (df75f5a) dans la branche
+
+Claude Code · `claude/dragon-gt-1797854774` · base [28ed6b6](https://github.com/aqmtsoudage/Destruction-Fury/commit/28ed6b6), fusion de `main` [df75f5a](https://github.com/aqmtsoudage/Destruction-Fury/commit/df75f5a) (Puce, Baroudeur, Duchesse, Brute, Panthère, Champ de maïs) · générateur Blender et paquets `gt`
+
+- **Conflit.** [tools/blender/blend_cars.py](tools/blender/blend_cars.py), table des échappements : ligne de `main` (nouvelle sortie de `cy`) avec l'entrée `gt` de la branche. `log.md` : entrées des deux côtés conservées. Toutes les autres lignes ajoutées de part et d'autre sont présentes.
+- **Paquets.** Seul `gt` réexporté : Standard 58 897 triangles, xHigh 170 784. Tous les autres véhicules, `docs/index.html`, `scripts/` et `shaders/` identiques à `main` ; seule l'entrée `gt` de `vehicles_meta.gd` diffère.
+- **Tests après fusion.** `WHEELCLASH gt 0` en Standard et xHigh ; `test_dfv_packages.py` 33 + 33 validés ; `test_web_vehicle_packages.js` 4 cas OK. Contrôle dans le jeu (Chromium, Stade) : neuf en Low, Standard, High et xHigh, abîmé en Standard (léger, avant, côté, arrière) : optiques, vitres et carrosserie propres, aucune erreur de page. IoU et courbes non remesurées après la fusion.
+- **Limites.** Godot non lancé (pas de binaire). Fluidité non mesurée.
+
+## 22 décembre 2026 — Savane (rv) · Peinture qui traversait les vitres et les pièces noires
+
+Claude Code · `claude/loving-meitner-9hygpv` · base `d9a938f` · Web et Godot · suite de l'entrée du 21 décembre « Savane (rv) · Faces avant et arrière, profils » et du contrôle en jeu du Baroudeur (`rd`)
+
+- **Avant.** Vitrages, élargisseurs et bas de caisse étaient posés 2 à 5 mm au-dessus d'une caisse peinte pleine. En Standard surtout, la peinture passait devant : bas de caisse (63 cm² sur cinq taches), bordure de pare-brise, coin de lunette, raccord élargisseur/bouclier arrière dentelé. Aussi : trou orange au bas de l'élargisseur avant en xHigh, reflets brisés sur la porte arrière, lambeau de caisse flottant sous le diffuseur et pointe noire sous l'échappement en Standard, double plafond confondu dans le creux de plaque.
+- **Même défaut que le Cayenne, en jeu seulement.** Le jeu redécoupe capot, portes et ailes dans la caisse et les pose 12 mm au-dessus (cause décrite dans les entrées du Baroudeur, `rd`). Reproduit sur la Savane avec la géométrie construite par le jeu web : bas de vitres et capot en dents de scie, haut du phare mangé, ouïe d'aile recouverte, tube d'échappement générique sous le bouclier.
+- **[docs/index.html](docs/index.html), `FLUSH`, `NOSPF`, `TYPES.rv.xo`** — Panneaux au ras de la tôle, pas d'autocollant sur l'ouïe d'aile (xHigh), pas de tube générique : les quatre sorties sont dans le modèle.
+- **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd), `FLUSH`** et **[scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd), `xo`** — Même réglage dans Godot.
+- **`RvKit.vote`, `RvKit.band`** — Le jeu n'affiche qu'une face : le cadre de l'ouïe d'aile et la baguette de la grille arrière étaient à l'envers, donc invisibles, avec un liseré orange à la place. Le sens est maintenant jugé sur toutes les faces du ruban.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), `RvKit.cutter`, `RvKit.carve`** — Découpe en trois passes ; fond du creux dans l'axe de la vue, pour que le trou reste sous son contour sur une tôle inclinée ; lambeaux détachés de moins de 0,05 m² retirés.
+- **`RvKit.dense`, `RvKit.normals`, `SPEC` (`skinned=True`)** — Normales d'une peau de référence prise avant découpe, sans lissage à travers les plis, écrites dans `cn` et exportées : les reflets ne dépendent plus du découpage.
+- **`RvKit.hit`** — Appui des pièces au bord des passages de roue corrigé.
+- **`rv_x`, `rv_sides`, `rv_rear`, `rv_front`** — Tôle creusée sous le cadre des vitres, la bordure de pare-brise, la lunette, les élargisseurs et le bas de caisse, à 1,5 mm du contour ; bas de caisse et retours prolongés jusqu'aux arches ; élargisseur arrière au-dessus du bouclier ; bandeau noir prolongé sous les feux arrière et jusqu'à la grille ; retour du cadre des échappements remonté sur la tôle ; creux de plaque peint, un seul plafond.
+- **Données.** Paquets std et xHigh, deux .glb et entrée rv de `vehicles_meta.gd` régénérés. Masse, moteur, transmission, points de vie, cotes et silhouette de carte inchangés. Aucun décor ajouté : la voiture reste brute.
+- **Tests.** Export 55 882 triangles std, 208 509 xHigh, `WHEELCLASH 0` dans les deux. Lancer de rayons sous huit angles : plus de peinture devant une pièce noire ou une vitre en Standard ; 3 cm² signalés en xHigh au bord du bouclier arrière, sans défaut visible en gros plan. Recouvrement inchangé : profil .987, face .987, dessus .994, arrière .957. `test_dfv_packages.py` : 33 modèles validés par qualité. `test_web_vehicle_packages.js` : quatre profils OK. Chargement web en Chromium sans affichage : 0 erreur. Gros plans Blender des .glb livrés, Standard et xHigh, une seule face affichée comme en jeu.
+- **Géométrie du jeu, sans capture.** Web, Standard et xHigh : voiture construite par `buildV`, extraite puis examinée dans Blender ; contours de vitres, phares et ouïe intacts, aucune face à l'envers qui découvre la peinture. Godot 4.7 sans affichage (copie temporaire, seul `rv` copié) : les sept panneaux ont exactement les positions et normales de la caisse en Standard et xHigh ; quinze chocs sans erreur de script liée à `rv`.
+- **Limites.** Rendu à l'écran non vu en jeu, ni web ni Godot : aucune capture (demande du propriétaire). FPS non mesurés. Petits éclats de peinture de moins de 1,5 cm² sur les retours de l'entourage de calandre, vus de profil : ce sont des pièces peintes en partie masquées. Paquet Standard : 489 → 542 ko (normales exportées).
+
 ## 22 décembre 2026 — Dégâts : rien dans le vide après un choc, vitres qui éclatent, transmission visible aux roues
 
-Claude Code · `claude/charming-rubin-53hq4w` · base `d9a938f` (travail commencé sur `bf1c67d`) · web et Godot · aspect seulement · suite de « rien dans le vide » (P4), « Avant enfoncé » et « Petits chocs »
+Claude Code · `claude/charming-rubin-53hq4w` · base `d9a938f` (travail commencé sur `bf1c67d`), puis fusion de `main` (`9b2c129`) · web et Godot · aspect seulement · suite de « rien dans le vide » (P4), « Avant enfoncé » et « Petits chocs »
 
 - **Demande.** Aucun élément dans le vide après un choc ; voir les vitres exploser ; voir la transmission au niveau des roues (« draft » compris comme arbres de transmission).
 - **Avant.** Un contrôle par mesure (33 véhicules, 8 chocs) trouvait encore des pièces détachées de tout support : 73 cas au web ; dans Godot 15 cas sur 48 (6 véhicules). Les vitres se fissuraient par zone (avant, arrière, côtés), sans éclater vitre par vitre. Rien ne reliait les roues à la caisse.
@@ -1035,6 +1309,14 @@ Claude Code · `claude/charming-rubin-53hq4w` · base `d9a938f` (travail commenc
 - **Vitres** ([car_glass.gd](scripts/vehicle/car_glass.gd), [car_glass.gdshaderinc](shaders/car_glass.gdshaderinc), [car_fold.gdshaderinc](shaders/car_fold.gdshaderinc) ; web : `gPanes`, `GLS_V/M/F`, `glsPatch`, `glassHit`, `glassOut`, `glassDrop`) : un état par vitre. Pare-brise feuilleté en toile d'araignée, qui se troue aux gros chocs ; vitres trempées qui éclatent avec projection de verre et laissent un liseré ; habitacle simplifié visible par le trou. Un ouvrant arraché emporte ses vitres trempées.
 - **Vue cockpit.** Godot : verre intérieur relié à l'état de chaque vitre ([car_cockpit.gd](scripts/vehicle/car_cockpit.gd), [cockpit_glass.gdshaderinc](shaders/cockpit_glass.gdshaderinc)). Web : seuls `g1`, `p9` et `wg` avaient un verre vu de dedans ; `cls` le pose aussi sur les vitres fixes des 30 autres, et `ckPatchW` reprend les fissures, les trous et la déformation de l'extérieur. `ckVor` retiré (plus utilisé).
 - **Transmission** ([car_corners.gd](scripts/vehicle/car_corners.gd), [car_corners.gdshader](shaders/car_corners.gdshader) ; web : `cornAx`, `cornGeo`, `corners`, `cornUp`) : arbres, soufflets, moyeux à goujons, bras et porte-moyeux, un seul maillage par voiture ; ils suivent la roue et restent en place quand elle est arrachée. [car.gd](scripts/vehicle/car.gd) : appels.
+- **Fusion de `main` (`9b2c129`).** Conflits dans `docs/index.html` (`underbody`, constantes `FLUSH`, `OWNTAIL`, `NOSPF`) et `log.md` : deux côtés gardés, échappement modelé et longerons raccourcis repris. Les modèles refaits (`cy`, `gt`, `rr`) apportaient 7 cas de vide sur 48 dans Godot et 3 au web, corrigés par des règles générales :
+  - un morceau noir du milieu de la voiture (sortie d'air de `gt`) peut suivre le capot ; l'interdiction ne vise plus que les passages de roue (`_sup_mid`, `hw`) ;
+  - un morceau plus proche d'un ouvrant qu'il ne le touche regarde d'abord ses voisins ; l'ouvrant n'est qu'un repli (`_sup_next`, 4e valeur de `fl` ; web : `nx`, `pf`) ;
+  - un petit morceau laissé à la caisse sans vraiment la toucher (points chromés de phare de `x4`) suit ce qui le touche, comme ses voisins ;
+  - une pièce rigide ne porte plus un morceau plus grand qu'elle, sauf s'il ne tient qu'à elle (panneau d'un mètre de `ct` rattaché à une bavette ; `_sup_big`, `supBig`) ;
+  - un feu tenu par son boîtier suit le boîtier, pas l'ouvrant voisin ;
+  - un feu fait de plus de deux barrettes a une accroche par barrette ; il casse au-delà de 5 cm d'écart, sans pendre au bout de fils (`_light_rip`, `multi` ; web : `lightRip`, `mlt`) ;
+  - web seulement : une pièce rigide décalée de plus de 3 cm d'une de ses accroches emmène aussitôt ce qui y est posé (`anOff`, catadioptre de pare-chocs de `x4`) ; Godot le faisait déjà.
 - **Vitesse de montage.** `_sup_chain` et `supCalc` ne revoient que les morceaux voisins de ceux posés à la passe précédente : résultat identique (empreintes comparées : 6 modèles dans Godot, 8 au web).
 - **Équilibrage.** Points de vie, seuils, masses, couples et adhérence non modifiés. `crush_box.gd` : mêmes points de dégâts qu'avant au bruit près (ht 33,0 et 11,0 ; cy 39,8 et 18,1).
 - **Tests.**

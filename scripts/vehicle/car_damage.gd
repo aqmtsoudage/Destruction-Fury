@@ -30,6 +30,9 @@ extends Node
 const BODY_HIT_GAP := 0.18     # délai minimal entre deux chocs de carrosserie au sol (s)
 const MAX_DENTS := 24
 const MAX_PNL := 12
+## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
+## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
+const FLUSH := ["rd", "rv"]
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
 const L_LOOSE := 24.0
@@ -642,7 +645,8 @@ func _cut_panels(body: Dictionary, out: Array[Dictionary]) -> void:
 		var z0: float = float(hz[0]) + 0.08
 		var z1 := L * 0.5 - 0.16
 		var yb: float = float(belt[1]) - 0.12
-		_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.y > 0.45 and c.z > z0 and c.z < z1 and absf(c.x) < W * 0.39 and c.y > yb,
+		var hy: Array = _m.get("hy", [W * 0.39, W * 0.39])      # demi-largeurs du capot (pare-brise, nez) : données du modèle si son arête est en biais
+		_panel(body, out, func(c: Vector3, nm: Vector3) -> bool: return nm.y > 0.45 and c.z > z0 and c.z < z1 and absf(c.x) < lerpf(float(hy[0]), float(hy[1]), (c.z - z0) / (z1 - z0)) and c.y > yb,
 			-1.0, 0.0, true,
 			{"z": 0, "th": 96.0, "r": 0.5, "cover": true, "lo": {"th": 30.0, "k": "hood", "b": 0.3, "a": 0.2, "f": 8.0}},
 			Vector3(0.0, -0.2, 0.0))
@@ -737,6 +741,7 @@ func _panel(body: Dictionary, out: Array[Dictionary], test: Callable, hf: float,
 	var I: PackedInt32Array = body["idx"]
 	var C: PackedColorArray = body["col"]
 	var tri_n: PackedInt32Array = body["tri_n"]
+	var gap := 0.0 if car.type_id in FLUSH else 0.012
 	var map := {}
 	var cnt := {}
 	var pos := PackedVector3Array()
@@ -757,7 +762,7 @@ func _panel(body: Dictionary, out: Array[Dictionary], test: Callable, hf: float,
 			if j < 0:
 				j = pos.size()
 				map[v] = j
-				pos.append(P[v] + N[v] * 0.012)
+				pos.append(P[v] + N[v] * gap)
 				nrm.append(N[v])
 				var cc := C[v]
 				col.append(Color(cc.r, cc.g, cc.b, 1.0))
@@ -966,6 +971,10 @@ func _add_panel(body_mi: MeshInstance3D, pd: Dictionary) -> void:
 	part["m"] = grp
 	part["pid"] = pd["id"]
 	part["push"] = pd["push"]
+	if car.type_id in FLUSH:
+		var back: Vector3 = (pd["push"] as Vector3).normalized() * 0.012
+		_pnl[int(pd["id"]) - 1] = Vector4(back.x, back.y, back.z, 1.0)
+		_dirty = true
 	part["done"] = false
 	part["key"] = "panel"
 	part["panel"] = true
@@ -1188,6 +1197,15 @@ func _an_rip(p: Dictionary) -> bool:
 	return false
 
 
+## Feu en barrettes : l'une d'elles s'écarte de plus de 5 cm de son boîtier.
+func _light_rip(l: Dictionary) -> bool:
+	var m := _an_at(l)
+	for a: Vector3 in l["an"]:
+		if disp_at(a).distance_to(m) > 0.05:
+			return true
+	return false
+
+
 ## Envoie l'état des déformations aux matériaux (une fois par image au plus).
 func _push() -> void:
 	_dirty = false
@@ -1237,6 +1255,9 @@ func _push() -> void:
 			nd.position = (p["h0"] if p.has("hinge") else p["p0"]) + (p["da"] as Vector3) + (p["dp"] if p.has("dp") else Vector3.ZERO)
 	for l in _lights:
 		if l["bar"]:
+			continue
+		if l.get("rip", false) and int(l["st"]) < 3 and _light_rip(l):
+			_light_torn(l)
 			continue
 		# Feu parti avec sa pièce (_light_carry) : la pièce, devenue débris, peut déjà être libérée (plafond de Fx).
 		var ok := is_instance_valid(l["mi"])
@@ -1848,6 +1869,8 @@ func _support(body_mi: MeshInstance3D, defs: Dictionary, stats: Array[MeshInstan
 			an = tg[L - 1]["an"]
 		if not an.is_empty():
 			_lights[i]["an"] = an
+			_lights[i]["multi"] = S["lr"][i]
+			_lights[i]["rip"] = S["lr"][i] and (L == 0 or tg[L - 1].has("pid"))
 	for q in rig:
 		var key: String = q["key"]
 		if key.begins_with("mir") and int(PL.get(key, 0)) == 0:
@@ -1927,9 +1950,10 @@ func _sup_build(root: Node, body_mi: MeshInstance3D, defs: Dictionary, items: Ar
 	var D := _sg_dilate(R)
 	var all := 0x7ffffffe if nt >= 30 else (1 << (nt + 1)) - 2
 	var pnl := (1 << (np + 1)) - 2
-	var S := {"m": {}, "l": [], "la": [], "p": {}, "a": {}, "sm": {}, "g": {}, "np": np, "o": o}
+	var S := {"m": {}, "l": [], "la": [], "p": {}, "lr": [], "a": {}, "sm": {}, "g": {}, "np": np, "o": o}
 	var M: Dictionary = S["m"]
-	# Les passages de roue ne tiennent jamais au capot ni au coffre.
+	# Les passages de roue ne tiennent jamais au capot ni au coffre ; un morceau noir du milieu (sortie d'air de capot), si.
+	var hw := float(_t["W"]) * 0.36
 	var ab := all
 	for i in np:
 		if tg[i]["lo"]["k"] in ["hood", "trunk"]:
@@ -1959,7 +1983,7 @@ func _sup_build(root: Node, body_mi: MeshInstance3D, defs: Dictionary, items: Ar
 				big.append(b)
 	for k: String in smt:
 		var e: Array = smt[k]
-		M[k] = _sup_mesh(D, R, o, e[0], e[1], e[2], nt, ab if k == "def:btrim" else all, boxes, false, 0.25, al, e[3])
+		M[k] = _sup_mesh(D, R, o, e[0], e[1], e[2], nt, all, boxes, false, 0.25, al, e[3], ab if k == "def:btrim" else all, hw, pnl)
 	var lfl := []
 	var hold: Array[AABB] = []         # feux et pièces rigides : ce qui les porte ne tombe pas
 	for i in nt:
@@ -1973,8 +1997,8 @@ func _sup_build(root: Node, body_mi: MeshInstance3D, defs: Dictionary, items: Ar
 		c.resize(nt + 1)
 		c = _sup_cnt(D, o, mt[0], c)
 		var L := _sup_pick(c, all, (mt[0] as PackedVector3Array).size(), 0.25)
-		if L == 0:
-			lfl.append([(S["l"] as Array).size(), mt])
+		lfl.append([(S["l"] as Array).size(), mt, L, _sup_pieces(mt[0], mt[1])["c"]])
+		(S["lr"] as Array).append(false)
 		(S["l"] as Array).append(L)
 		(S["la"] as Array).append(_sup_anc(D, R, o, [mt[0]], 0, false))
 	_sup_drop(small, big, hold, S["sm"], smt)
@@ -2006,7 +2030,7 @@ func _sup_build(root: Node, body_mi: MeshInstance3D, defs: Dictionary, items: Ar
 				var mi: MeshInstance3D = e[0]
 				if mi.mesh.get_surface_count() == 1:
 					M["p:%s/%s" % [q["key"], mi.name]] = _sup_mesh(D, R, o, e[1][0], e[1][1], _sup_pieces(e[1][0], e[1][1]), nt, pnl, boxes, true, 0.25)
-	_sup_chain(S, D, R, o, smt, lfl, nt, all, ab, rig, rmt, tg)
+	_sup_chain(S, D, R, o, smt, lfl, nt, all, ab, hw, rig, rmt, tg, boxes, pnl)
 	# Grille des ouvrants seuls, gardée pour les pièces ajoutées après (kits, Fury) : _sup_late.
 	var gp := {}
 	for k: int in D:
@@ -2151,7 +2175,7 @@ static func _sup_drop(small: Array[Dictionary], big: Array[AABB], hold: Array[AA
 
 ## Chaîne : un morceau fixe, un feu ou une pièce qui ne touche ni la caisse ni un ouvrant (feu posé sur un élargisseur) suit
 ## ce qui le porte. De proche en proche : les contacts serrés d'abord, les contacts lâches (5 cm) seulement à défaut.
-static func _sup_chain(S: Dictionary, D: Dictionary, R: Dictionary, o: Vector3, smt: Dictionary, lfl: Array, nt: int, all: int, ab: int, rig: Array[Dictionary], rmt: Dictionary, tg: Array[Dictionary]) -> void:
+static func _sup_chain(S: Dictionary, D: Dictionary, R: Dictionary, o: Vector3, smt: Dictionary, lfl: Array, nt: int, all: int, ab: int, hw: float, rig: Array[Dictionary], rmt: Dictionary, tg: Array[Dictionary], boxes: Array, pnl: int) -> void:
 	var M: Dictionary = S["m"]
 	var R2 := {}
 	var fl := []
@@ -2166,8 +2190,11 @@ static func _sup_chain(S: Dictionary, D: Dictionary, R: Dictionary, o: Vector3, 
 		var df: Array = smt[k][3]
 		for e: Array in smt[k][2]["c"]:
 			var ts: PackedInt32Array = e[0]
-			if df.has(ts[0]) or _sup_loose(D, R, o, P, I, ts, nt):
-				fl.append([k, ts, (e[1] as AABB).grow(0.08)])
+			var lo := _sup_loose(D, R, o, P, I, ts, nt)
+			if lo or df.has(ts[0]):
+				# 4e valeur : cible de repli, si aucun voisin ne le tient (-1 : la caisse, 0 : aucune).
+				var pf := -1 if tl.is_empty() or tl[ts[0]] == 0 else int(tl[ts[0]])
+				fl.append([k, ts, (e[1] as AABB).grow(0.08), 0 if lo else pf])
 				for t in ts:
 					lab[t] = 0
 		_sg_mark(R2, o, P, I, 0, lab)
@@ -2175,7 +2202,7 @@ static func _sup_chain(S: Dictionary, D: Dictionary, R: Dictionary, o: Vector3, 
 	zero.resize(nt + 1)
 	var ls := false
 	var nw: Array[AABB] = []          # posés à la passe d'avant : seuls leurs voisins sont à revoir
-	for it in 12:
+	for it in 16:
 		var dn := []
 		var nx: Array[AABB] = []
 		for j in range(fl.size() - 1, -1, -1):
@@ -2183,6 +2210,8 @@ static func _sup_chain(S: Dictionary, D: Dictionary, R: Dictionary, o: Vector3, 
 			var ts: PackedInt32Array = fl[j][1]
 			var P: PackedVector3Array = smt[k][0]
 			var I: PackedInt32Array = smt[k][1]
+			if ls and int(fl[j][3]) != 0:
+				continue
 			if not ls:
 				var bx: AABB = fl[j][2]
 				if it > 0 and not nw.any(func(b: AABB) -> bool: return bx.intersects(b)):
@@ -2204,10 +2233,14 @@ static func _sup_chain(S: Dictionary, D: Dictionary, R: Dictionary, o: Vector3, 
 							c[b] += 1
 			if not tot:
 				continue
-			var aw := ab if k == "def:btrim" else all
+			var aw := ab if k == "def:btrim" and not _sup_mid((fl[j][2] as AABB).grow(-0.08), hw) else all
+			if c[0] > 0:
+				aw &= ~_sup_big(boxes, (fl[j][2] as AABB).grow(-0.08), pnl)
 			var L := _sup_pick(c, aw, vs.size(), 0.0)
 			if L == 0:
 				L = _sup_tight(R2, o, P, I, ts, nt, aw)
+			if L == 0 and int(fl[j][3]) != 0:
+				L = _sup_pick(_sup_near(R2, o, P, I, ts, zero.duplicate(), 0, false), aw, 1, 0.0)
 			var tl: PackedByteArray = M[k]
 			if L > 0 and tl.is_empty():
 				tl.resize(I.size() / 3)
@@ -2220,6 +2253,14 @@ static func _sup_chain(S: Dictionary, D: Dictionary, R: Dictionary, o: Vector3, 
 			fl.remove_at(j)
 		for e in dn:
 			_sg_mark(R2, o, e[0], e[1], e[3], PackedInt32Array(), false, e[2])
+		if dn.is_empty() and not ls:
+			# Plus aucun contact serré : ceux qui ont une cible de repli la gardent, et tiennent à leur tour leurs voisins.
+			for j in range(fl.size() - 1, -1, -1):
+				if int(fl[j][3]) != 0:
+					dn.append(fl[j])
+					nx.append(fl[j][2])
+					_sg_mark(R2, o, smt[fl[j][0]][0], smt[fl[j][0]][1], 1 << maxi(int(fl[j][3]), 0), PackedInt32Array(), false, fl[j][1])
+					fl.remove_at(j)
 		if dn.is_empty() and ls:
 			break
 		ls = dn.is_empty()
@@ -2228,10 +2269,39 @@ static func _sup_chain(S: Dictionary, D: Dictionary, R: Dictionary, o: Vector3, 
 	var SL: Array = S["l"]
 	for e in lfl:
 		var mt: Array = e[1]
-		var s := _sup_near(R, o, mt[0], mt[1], PackedInt32Array(), zero, 0, false)
-		if _sup_any(s):
-			if s[0] == 0:
-				SL[e[0]] = _sup_best(s, all)
+		var s := _sup_near(R, o, mt[0], mt[1], PackedInt32Array(), zero.duplicate(), 0, false)
+		var h := int(e[2])
+		if (e[3] as Array).size() > 2:
+			# Feu en plusieurs barrettes : une accroche par barrette, sur son boîtier ; il casse si elles s'écartent (_push).
+			var an := PackedVector3Array()
+			for c: Array in e[3]:
+				var w := PackedVector3Array()
+				for v: int in c[2]:
+					w.append(mt[0][v])
+				var a := _sup_anc({}, R2, o, [w], 0, false)
+				if not a.is_empty():
+					an.append(a[0])
+			if an.size() > 1:
+				S["la"][e[0]] = an
+				S["lr"][e[0]] = true
+		# Cible : la plus touchée ; à défaut de contact, ce que suivent les garnitures voisines.
+		var tn := _sup_any(s)
+		if h == 0 and tn and s[0] == 0:
+			h = _sup_best(s, all)
+		if h > 0:
+			# Feu à côté d'un ouvrant mais tenu par son boîtier : il suit le boîtier.
+			var g := _sup_near(R2, o, mt[0], mt[1], PackedInt32Array(), zero.duplicate(), 0, false)
+			var b := 0
+			for i in g.size():
+				if g[i] > g[b]:
+					b = i
+			var nn := 0
+			for q: Vector3 in mt[0]:
+				if (_sup_atn(R, o, q) >> h) & 1:
+					nn += 1
+			SL[e[0]] = b if g[b] > 2 * s[h] or (g[b] > 0 and nn * 2 < (mt[0] as PackedVector3Array).size()) else h
+			continue
+		if tn:
 			continue
 		var c := zero.duplicate()
 		for q: Vector3 in mt[0]:
@@ -2759,7 +2829,7 @@ static func _sup_pick(c: PackedInt32Array, allow: int, n: int, minf: float) -> i
 ## ouvrants est coupée triangle par triangle. Vide si rien ne part.
 ## Un morceau que la règle générale laisse sur la caisse sans qu'il la touche de près tient à ce qu'il touche (_sup_tight) ; s'il
 ## touche d'autres garnitures (al), il attend de savoir ce qu'elles suivent (df, étape _sup_chain).
-static func _sup_mesh(D: Dictionary, R: Dictionary, o: Vector3, P: PackedVector3Array, I: PackedInt32Array, pc: Dictionary, nt: int, allow: int, boxes: Array, whole: bool, minf: float, al: Array[AABB] = [], df := []) -> PackedByteArray:
+static func _sup_mesh(D: Dictionary, R: Dictionary, o: Vector3, P: PackedVector3Array, I: PackedInt32Array, pc: Dictionary, nt: int, allow: int, boxes: Array, whole: bool, minf: float, al: Array[AABB] = [], df := [], side := -1, hw := 0.0, pnl := -1) -> PackedByteArray:
 	var nv := P.size()
 	var vm := PackedInt32Array()
 	vm.resize(nv)
@@ -2775,9 +2845,11 @@ static func _sup_mesh(D: Dictionary, R: Dictionary, o: Vector3, P: PackedVector3
 	var out := PackedByteArray()
 	out.resize(I.size() / 3)
 	var hit := false
+	var allow0 := allow
 	for e: Array in pc["c"]:
 		var ts: PackedInt32Array = e[0]
 		var box: AABB = e[1]
+		allow = allow0 if side < 0 or _sup_mid(box, hw) else side
 		var a := PackedInt32Array()
 		a.resize(nt + 1)
 		for v: int in e[2]:
@@ -2786,6 +2858,19 @@ static func _sup_mesh(D: Dictionary, R: Dictionary, o: Vector3, P: PackedVector3
 				for b in nt + 1:
 					if (m >> b) & 1:
 						a[b] += 1
+		var sb := 0
+		for i in range(1, nt + 1):
+			if a[i] > 0:
+				sb |= 1 << i
+		sb &= _sup_big(boxes, box, pnl) & allow
+		if sb != 0:
+			var zs := PackedInt32Array()
+			zs.resize(nt + 1)
+			if a[0] == 0:
+				zs = _sup_near(R, o, P, I, ts, zs, 0, false)
+			for i in range(1, nt + 1):
+				if (sb >> i) & 1 and zs[i] == 0:
+					allow &= ~(1 << i)
 		var bi := 0
 		var bc := 0
 		var nz := 0
@@ -2799,17 +2884,28 @@ static func _sup_mesh(D: Dictionary, R: Dictionary, o: Vector3, P: PackedVector3
 			continue
 		if whole or (boxes[bi] as AABB).grow(0.15).encloses(box) or maxf(box.size.x, maxf(box.size.y, box.size.z)) < 1.3:
 			var L := _sup_pick(a, allow, (e[2] as PackedInt32Array).size(), minf)
+			# À côté de cette cible plus qu'il ne la touche : ses voisins passent d'abord (_sup_chain).
+			if L > 0 and not al.is_empty() and ts.size() < 600 and _sup_next(al, box):
+				var nn := 0
+				for v: int in e[2]:
+					if (_sup_atn(R, o, P[v]) >> L) & 1:
+						nn += 1
+				if nn * 2 < (e[2] as PackedInt32Array).size():
+					df.append(ts[0])
 			if L == 0:
 				L = _sup_tight(R, o, P, I, ts, nt, allow)
 				if L == 0 and a[0] == 0 and nz == 1:
 					L = bi
-				if L > 0:
-					var bg := box.grow(0.03)
-					for q in al:
-						if bg.intersects(q) and not q.is_equal_approx(box):
-							df.append(ts[0])
-							L = 0
-							break
+				if L > 0 and _sup_next(al, box):
+					df.append(ts[0])
+					L = 0
+				elif L == 0 and not al.is_empty() and ts.size() < 600 and _sup_next(al, box):
+					# Même règle pour un petit morceau laissé à la caisse sans vraiment la toucher.
+					var nn := 0
+					for v: int in e[2]:
+						nn += _sup_atn(R, o, P[v]) & 1
+					if nn * 2 < (e[2] as PackedInt32Array).size():
+						df.append(ts[0])
 			if L > 0:
 				hit = true
 				for t in ts:
@@ -2825,6 +2921,30 @@ static func _sup_mesh(D: Dictionary, R: Dictionary, o: Vector3, P: PackedVector3
 				out[t] = L
 		out = _sup_isle(ts, out, I, pc["wd"], vm)
 	return out if hit else PackedByteArray()
+
+
+## Cibles rigides plus petites que le morceau de boîte b : elles ne le portent que s'il les touche vraiment, sans toucher la caisse.
+static func _sup_big(boxes: Array, b: AABB, pnl: int) -> int:
+	var s := b.get_longest_axis_size() / 1.1
+	var m := 0
+	for i in range(1, boxes.size()):
+		if (pnl >> i) & 1 == 0 and (boxes[i] as AABB).get_longest_axis_size() < s:
+			m |= 1 << i
+	return m
+
+
+## Un autre morceau de garniture à moins de 3 cm de la boîte b.
+static func _sup_next(al: Array[AABB], b: AABB) -> bool:
+	var bg := b.grow(0.03)
+	for q in al:
+		if bg.intersects(q) and not q.is_equal_approx(b):
+			return true
+	return false
+
+
+## Morceau entièrement au milieu de la voiture (entre les passages de roue).
+static func _sup_mid(b: AABB, hw: float) -> bool:
+	return b.position.x > -hw and b.end.x < hw
 
 
 ## Îlot d'une baguette coupée resté sur la caisse au milieu de la part d'un seul ouvrant, qu'il touche partout : il part avec lui
@@ -3399,6 +3519,9 @@ func _light_crack(l: Dictionary, k: float, lp: Vector3) -> void:
 
 ## Bloc optique décroché : il pend devant son logement, clignote, puis s'éteint.
 func _light_loose(l: Dictionary) -> void:
+	if l.get("multi", false) and not l["bar"]:
+		_light_torn(l)      # barrettes séparées : rien pour les tenir au bout des fils
+		return
 	Diag.car(car, "phare décroché")
 	l["st"] = 2
 	if l["bar"]:
@@ -3531,11 +3654,13 @@ func _light_torn(l: Dictionary) -> void:
 	var pos := lens.global_position
 	l.erase("lens")
 	Fx.inst.add_debris(lens, 0.05, car.linear_velocity, false, _kick(_last_n, _last_dv, 0.8) if _last_dv > 0.0 else Vector3.ZERO)
-	if l["bar"]:
+	# Barre ou barrettes : ni douille ni fils, le boîtier du modèle reste seul.
+	var bare: bool = l["bar"] or l.get("multi", false)
+	if bare:
 		mi.visible = false
 	elif st < 2:
 		_socket(l)
-	if not l["bar"] and not l.has("wires"):
+	if not bare and not l.has("wires"):
 		_wires_make(l, _lens_half(mi.mesh))      # arraché d'un coup : deux bouts de fils pendent quand même
 	_wires_upd(l)
 	var cv := car.linear_velocity * 0.6

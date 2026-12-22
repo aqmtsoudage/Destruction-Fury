@@ -13,6 +13,8 @@ Lire pour l'intégration des arènes, des textures, des ciels, des sons et des g
 | Façades de City | `python3 tools/gen_city_facade.py` | `assets/textures/` et `docs/tex/` |
 | Plan et décor de City | `python3 tools/gen_city.py` (plan unique : `tools/city_plan.py`), puis `gen_arenas.py` et `gen_ground.py 7` | `assets/arenas/city_data.gd`, `docs/maps/city.json`, bloc `CITY` de `docs/index.html`, `docs/maps/city_sol_*.webp` |
 | Bancs de City | `tools/regression/city.gd` (Godot) et `tools/regression/city_web.py` (Web) | captures, temps de chargement et d'image, trace des voitures |
+| Plan et décor du Champ de maïs | `python3 tools/mais_plan.py` (plan unique), puis `gen_arenas.py 8`, `gen_ground.py 8` et `gen_mais_loin.py` ; ciels du front : `gen_front_sky.py` | `scripts/arena/mais_data.gd`, bloc `MAIS` de `docs/index.html`, `assets/arenas/mais_loin_data.gd`, `docs/maps/mais_*`, `assets/textures/sky/front_*`, `docs/tex/sky_front_*` |
+| Bancs du Champ de maïs | `tools/regression/mais.gd` (Godot) et `tools/regression/mais_web.js` (Web) | captures en caméra de jeu, parcours, accrochage, partie d'IA, temps d'image, phase du front figée |
 | Textures Blender (sol, béton, ciel, feu, pneus, jantes, phares, toits, façades, public) | `tools/blender/blend_*.py` puis `post_*.py` | voir `tools/blender/README.md` |
 | Aperçus des arènes | `godot --rendering-driver opengl3 --path . -s tools/gen_map_previews.gd` | `assets/ui/maps/*.webp` (copier aussi dans `docs/maps/`) |
 | Sons et musique | `node tools/sounds/render_sounds.js` | `assets/sounds/` |
