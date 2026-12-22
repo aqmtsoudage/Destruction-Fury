@@ -3,8 +3,9 @@ extends Node3D
 ## Habitacle de la vue cockpit (vue 3 de car_camera.gd), pour la voiture suivie seulement :
 ## créé à la première demande (Car.set_interior_visible), caché sinon (aucun coût hors de la vue).
 ##
-## Pièces du kit Blender assets/vehicles/cockpit/cockpit.glb (tools/blender/blend_cockpit.py),
-## placées et mises à l'échelle pour chacun des 12 véhicules d'après leurs vitres et leur tôle
+## Pièces du kit Blender assets/vehicles/cockpit/cockpit.glb et planche de bord de la famille (dash_*.glb),
+## faites par tools/blender/blend_cockpit.py,
+## placées et mises à l'échelle pour chaque véhicule d'après leurs vitres et leur tôle
 ## (mesure faite une fois par modèle, _fit) : tableau de bord, combiné d'instruments, volant et
 ## colonne, gants et bras du pilote, siège baquet et harnais, levier, rétroviseur, pare-soleil,
 ## plancher, filet de fenêtre et arceau-cage soudé (construit ici en tubes, à la couleur de la caisse).
@@ -19,7 +20,6 @@ extends Node3D
 ## (cockpit_glass, lit brk et dirt sans rien modifier), avec les gouttes de pluie en High et plus.
 ## Low : sans textures ; Low et Standard : sans ombres portées.
 
-const KIT := "res://assets/vehicles/cockpit/cockpit.glb"
 const TEX := "res://assets/vehicles/cockpit/"
 const LOCK_CAR := 1.75          # rotation du volant en butée (rad) : voitures, 4x4
 const LOCK_TRUCK := 2.6         # camions, car
@@ -48,19 +48,75 @@ const MATS := {
 	"ck_floor": [Color(0.26, 0.26, 0.25), 0.8, 0.2, "paint", 3.0, 0.8, 0.6, Vector3(0, 0, 1), 0.3],
 	"ck_rubber": [Color(0.09, 0.09, 0.09), 0.92, 0.0, "plastic", 6.0, 0.5, 0.4, Vector3(1, 0, 0), 0.3],
 	"ck_bakelite": [Color(0.07, 0.07, 0.07), 0.25, 0.0, "", 1.0, 0.0, 0.0, Vector3.ZERO, 0.0],
+	"ck_label_off": [Color(0.06, 0.12, 0.1), 0.16, 0.0, "", 1.0, 0.0, 0.0, Vector3.ZERO, 0.0],
 }
+
+## Quatre ambiances d'intérieur, une par famille (family) : voitures (sport, carbone), 4x4 et SUV (aventure,
+## toile), camions et car (utilitaire, moquette), Classics (rétro, noyer et écossais). mats : fiches qui
+## remplacent celles de MATS ; inlay : placage ck_in_* ; head : ciel de toit ; door : panneau de portière ;
+## sew : fil des coutures. Tissu : ck_fab_*. Seule l'ambiance du véhicule suivi est chargée.
+const FAMILIES := {
+	"car": {"inlay": true, "head": Color(0.4, 0.4, 0.42), "door": Color(0.17, 0.17, 0.18), "sew": Color(0.8, 0.1, 0.07), "mats": {
+		"ck_vinyl": [Color(0.215, 0.215, 0.235), 0.66, 0.0, "grain", 3.4, 1.15, 0.5, Vector3(1, 0, 0), 0.35],
+		"ck_panel": [Color(0.15, 0.15, 0.165), 0.58, 0.0, "grain", 4.2, 1.1, 0.5, Vector3(1, 0, 0), 0.3],
+		"ck_plastic": [Color(0.2, 0.2, 0.215), 0.52, 0.0, "plastic", 2.6, 0.7, 0.5, Vector3(1, 0, 0), 0.45],
+		"ck_inlay": [Color(0.15, 0.15, 0.16), 0.2, 0.0, "plastic", 2.0, 0.12, 0.1, Vector3.ZERO, 0.0],
+		"ck_fabric": [Color(0.27, 0.27, 0.3), 0.92, 0.0, "fabric", 9.0, 0.8, 0.4, Vector3(0, 1, 0), 0.25],
+		"ck_stripe": [Color(0.86, 0.87, 0.9), 0.85, 0.0, "fabric", 8.0, 1.0, 0.5, Vector3(0, 1, 0), 0.5],
+	}},
+	"x4": {"inlay": false, "head": Color(0.47, 0.45, 0.4), "door": Color(0.33, 0.31, 0.27), "sew": Color(0.8, 0.68, 0.46), "mats": {
+		"ck_vinyl": [Color(0.225, 0.225, 0.21), 0.78, 0.0, "grain", 2.6, 1.3, 0.5, Vector3(1, 0, 0), 0.4],
+		"ck_panel": [Color(0.5, 0.455, 0.375), 0.7, 0.0, "plastic", 2.2, 0.9, 0.5, Vector3(1, 0, 0), 0.35],
+		"ck_plastic": [Color(0.19, 0.19, 0.18), 0.7, 0.0, "plastic", 2.2, 0.8, 0.5, Vector3(1, 0, 0), 0.45],
+		"ck_fabric": [Color(0.42, 0.4, 0.28), 0.94, 0.0, "fabric", 9.0, 1.0, 0.4, Vector3(0, 1, 0), 0.25],
+		"ck_webbing": [Color(0.16, 0.16, 0.15), 0.88, 0.0, "fabric", 10.0, 1.0, 0.5, Vector3(0, 1, 0), 0.5],
+		"ck_marker": [Color(0.93, 0.42, 0.07), 0.5, 0.0, "grain", 9.0, 0.8, 0.5, Vector3.ZERO, 0.0],
+		"ck_suit": [Color(0.36, 0.38, 0.26), 0.9, 0.0, "fabric", 6.0, 1.2, 0.5, Vector3(0, 1, 0), 0.55],
+		"ck_stripe": [Color(0.9, 0.42, 0.08), 0.85, 0.0, "fabric", 8.0, 1.0, 0.5, Vector3(0, 1, 0), 0.5],
+		"ck_glove": [Color(0.45, 0.34, 0.2), 0.68, 0.0, "grain", 8.0, 1.1, 0.6, Vector3(1, 0, 0), 0.3],
+	}},
+	"truck": {"inlay": false, "head": Color(0.52, 0.53, 0.53), "door": Color(0.38, 0.41, 0.43), "sew": Color(0.62, 0.68, 0.72), "mats": {
+		"ck_vinyl": [Color(0.225, 0.255, 0.29), 0.74, 0.0, "grain", 2.6, 1.2, 0.5, Vector3(1, 0, 0), 0.4],
+		"ck_panel": [Color(0.47, 0.49, 0.5), 0.62, 0.0, "plastic", 2.2, 0.8, 0.5, Vector3(1, 0, 0), 0.4],
+		"ck_plastic": [Color(0.235, 0.25, 0.27), 0.62, 0.0, "plastic", 2.2, 0.8, 0.5, Vector3(1, 0, 0), 0.45],
+		"ck_fabric": [Color(0.19, 0.24, 0.35), 0.96, 0.0, "fabric", 7.0, 1.0, 0.4, Vector3(0, 1, 0), 0.25],
+		"ck_webbing": [Color(0.75, 0.42, 0.06), 0.85, 0.0, "fabric", 10.0, 1.0, 0.5, Vector3(0, 1, 0), 0.5],
+		"ck_suit": [Color(0.86, 0.36, 0.06), 0.88, 0.0, "fabric", 6.0, 1.2, 0.5, Vector3(0, 1, 0), 0.55],
+		"ck_stripe": [Color(0.78, 0.8, 0.76), 0.4, 0.2, "fabric", 8.0, 0.8, 0.4, Vector3(0, 1, 0), 0.4],
+		"ck_glove": [Color(0.3, 0.31, 0.32), 0.7, 0.0, "grain", 8.0, 1.1, 0.6, Vector3(1, 0, 0), 0.3],
+	}},
+	"classic": {"inlay": true, "head": Color(0.62, 0.58, 0.49), "door": Color(0.31, 0.18, 0.105), "sew": Color(0.84, 0.76, 0.6), "mats": {
+		"ck_vinyl": [Color(0.33, 0.19, 0.115), 0.6, 0.0, "grain", 3.0, 1.3, 0.5, Vector3(1, 0, 0), 0.4],
+		"ck_panel": [Color(0.33, 0.19, 0.115), 0.6, 0.0, "grain", 3.0, 1.3, 0.5, Vector3(1, 0, 0), 0.4],
+		"ck_plastic": [Color(0.15, 0.13, 0.12), 0.45, 0.0, "plastic", 2.4, 0.5, 0.5, Vector3(1, 0, 0), 0.35],
+		"ck_inlay": [Color(0.42, 0.23, 0.11), 0.24, 0.0, "plastic", 2.0, 0.15, 0.1, Vector3.ZERO, 0.0],
+		"ck_fabric": [Color(0.33, 0.2, 0.19), 0.94, 0.0, "fabric", 9.0, 0.9, 0.4, Vector3(0, 1, 0), 0.25],
+		"ck_pipe": [Color(0.82, 0.76, 0.62), 0.6, 0.0, "", 1.0, 0.0, 0.0, Vector3.ZERO, 0.0],
+		"ck_leather": [Color(0.34, 0.17, 0.08), 0.34, 0.0, "grain", 7.0, 0.5, 0.4, Vector3(1, 0, 0), 0.2],
+		"ck_marker": [Color(0.34, 0.17, 0.08), 0.34, 0.0, "grain", 7.0, 0.5, 0.4, Vector3.ZERO, 0.0],
+		"ck_webbing": [Color(0.13, 0.13, 0.15), 0.85, 0.0, "fabric", 10.0, 1.0, 0.5, Vector3(0, 1, 0), 0.5],
+		"ck_suit": [Color(0.74, 0.7, 0.6), 0.9, 0.0, "fabric", 6.0, 1.2, 0.5, Vector3(0, 1, 0), 0.5],
+		"ck_stripe": [Color(0.62, 0.1, 0.08), 0.85, 0.0, "fabric", 8.0, 1.0, 0.5, Vector3(0, 1, 0), 0.5],
+		"ck_glove": [Color(0.36, 0.2, 0.1), 0.55, 0.0, "grain", 8.0, 1.1, 0.6, Vector3(1, 0, 0), 0.3],
+	}},
+}
+const CLOTH := ["ck_fabric", "ck_suit", "ck_stripe", "ck_webbing", "ck_foam"]   # reflet rasant du tissu
+const DUSTY := ["ck_vinyl", "ck_stitch", "ck_rubber", "ck_plastic", "ck_panel"]  # poussière sur le dessus (High)
 
 static var _kit := {}           # nom de pièce -> Mesh
 static var _fits := {}          # type de véhicule -> mesures (voir _fit)
 static var _cages := {}         # type de véhicule -> ArrayMesh de l'arceau
 static var _heads := {}         # type de véhicule -> ArrayMesh du ciel de toit (ou null)
-static var _mats := {}          # matériaux communs (nom -> ShaderMaterial), pour _mats_lv
+static var _mats_by := {}       # famille -> matériaux communs (nom -> ShaderMaterial), pour _mats_lv
 static var _mats_lv := -1
 static var _tex := {}
 
 var car: Car
 var f: Dictionary               # mesures du véhicule
 var truck := false
+var fam := "car"                # ambiance (clé de FAMILIES)
+var _mats := {}                 # matériaux communs de la famille
+var _face: ShaderMaterial       # tôle laquée de la planche rétro, à la couleur de la caisse
 var _shown := false
 var _extra: Array[MeshInstance3D] = []   # doublures de la tôle et des vitres (enfants des maillages de la voiture)
 var _hide: Array[MeshInstance3D] = []    # décors du modèle qui traversent l'habitacle (bandes...), cachés en vue cockpit
@@ -86,6 +142,8 @@ var _spd_max := 220.0
 var _nv := [0.0, 0.0, 0.5, 0.8]          # positions affichées des aiguilles (0 à 1)
 var _flow := Vector2.ZERO
 var _lit := -1.0
+var _bounce := Color(-1, -1, -1)         # lumière du ciel renvoyée par l'habitacle, dernière valeur envoyée
+var _liner_mats: Array[ShaderMaterial] = []
 
 
 func _init(p_car: Car) -> void:
@@ -98,15 +156,26 @@ static func eye(id: String, cockpit_fit := true) -> Vector3:
 	return _fit(id, cockpit_fit)["eye"]
 
 
+## Ambiance d'intérieur d'un véhicule (clé de FAMILIES). Classics : liste du catalogue, comme au garage.
+static func family(id: String) -> String:
+	for c: Array in Shop.CATS:
+		if c[0] == "classic" and id in c[2]:
+			return "classic"
+	var cat: String = VehicleTypes.TYPES[id]["cat"]
+	return "x4" if cat == "suv" else cat
+
+
 func _ready() -> void:
 	f = _fit(car.type_id)
 	var t: Dictionary = VehicleTypes.TYPES[car.type_id]
 	truck = t["cat"] == "truck"
+	fam = family(car.type_id)
 	var x4: bool = t["cat"] == "x4" or t["cat"] == "suv"
 	_lock = LOCK_TRUCK if truck else LOCK_CAR
 	_tach_max = 8000.0 if car.red > 4000.0 else 4000.0
 	_spd_max = 140.0 if truck else 220.0
-	_load_kit()
+	_load_kit("cockpit")
+	_load_kit("dash_" + fam)
 	_make_mats()
 	var E: Vector3 = f["eye"]
 	var fl: float = f["floor"]
@@ -114,7 +183,7 @@ func _ready() -> void:
 	var cowl := Vector3(0.0, float(f["y0"]) - 0.005, float(f["zb"]) - 0.02)
 	var sz := clampf((float(f["zb"]) - (E.z + 0.85)) / 0.55, 0.42, 1.5)
 	var sy := clampf((cowl.y - fl - 0.05) / 0.62, 0.45, 1.6) if truck else 1.0
-	_add("dash", Transform3D(Basis.from_scale(Vector3(float(f["cowl_hw"]) / 0.75, sy, sz)), cowl))
+	_add("dash_" + fam, Transform3D(Basis.from_scale(Vector3(float(f["cowl_hw"]) / 0.75, sy, sz)), cowl))
 	# Combiné d'instruments, tourné vers l'œil.
 	var K := E + (Vector3(0.0, -0.36, 0.80) if truck else Vector3(0.0, -0.31 if x4 else -0.30, 0.78))
 	var bb := Basis(Vector3.RIGHT, atan2(E.y - K.y, K.z - E.z))
@@ -251,6 +320,7 @@ func _physics_process(dt: float) -> void:
 		_gauge.set_shader_parameter("back", lit)
 		_label.set_shader_parameter("back", lit)
 		_needle_mat.set_shader_parameter("emission_k", 2.2 * lit)
+	_bounce_upd()
 	# Vitres de dedans : fissures (brk), boue, pluie qui coule et file avec la vitesse.
 	if car.damage and not _glass_mats.is_empty():
 		var rain := 0.0
@@ -273,6 +343,26 @@ func _physics_process(dt: float) -> void:
 				m.set_shader_parameter("dirt", car.dirt)
 				m.set_shader_parameter("rain", rain)
 				m.set_shader_parameter("flow", _flow)
+
+
+## Lumière du ciel entrée par les vitres et renvoyée par l'habitacle : le sol n'éclaire presque pas, sans elle
+## le dessous du toit et le bas de la planche sont noirs. Suit la météo et la nuit ; envoyée si elle change.
+func _bounce_upd() -> void:
+	var cam := CarCamera.inst
+	if cam == null or not is_instance_valid(cam) or not cam.get_parent() is Main:
+		return
+	var w: Weather = (cam.get_parent() as Main).weather
+	if w == null or w.env == null:
+		return
+	var b := w._hemi_s.srgb_to_linear() * w.env.ambient_light_energy
+	if absf(b.b - _bounce.b) + absf(b.r - _bounce.r) < 0.01:
+		return
+	_bounce = b
+	var v := Vector3(b.r, b.g, b.b)
+	for m: ShaderMaterial in _mats.values():
+		m.set_shader_parameter("bounce", v)
+	for m in _liner_mats:
+		m.set_shader_parameter("bounce", v)
 
 
 ## Bras pliés au coude : de l'épaule (fixe) à la manchette (qui suit le volant).
@@ -338,13 +428,17 @@ func _mat_for(key: String) -> Material:
 			return _needle_mat
 		"ck_cage":
 			return _cage_mat()
+		"ck_face":
+			return _face if _face else _mats["ck_panel"]
 	return _mats.get(key, _mats["ck_plastic"])
 
 
-static func _load_kit() -> void:
-	if not _kit.is_empty():
+## Pièces d'un fichier du kit (commun, ou planche de bord d'une famille), lues une fois.
+static func _load_kit(file: String) -> void:
+	if _kit.has("@" + file):
 		return
-	var root := (load(KIT) as PackedScene).instantiate()
+	_kit["@" + file] = true
+	var root := (load(TEX + file + ".glb") as PackedScene).instantiate()
 	for n in root.find_children("*", "MeshInstance3D", true, false):
 		_kit[String(n.name)] = (n as MeshInstance3D).mesh
 	root.free()
@@ -352,7 +446,14 @@ static func _load_kit() -> void:
 
 static func _texture(n: String) -> Texture2D:
 	if not _tex.has(n):
-		_tex[n] = load(TEX + n)
+		var t: Texture2D = load(TEX + n)
+		if n.begins_with("ck_fab_") or n.begins_with("ck_in_"):
+			# Importées avec les réglages par défaut (sans mipmaps) : les ajouter, sinon la trame scintille au loin.
+			var im := t.get_image()
+			if im and not im.has_mipmaps() and not im.is_compressed():
+				im.generate_mipmaps()
+				t = ImageTexture.create_from_image(im)
+		_tex[n] = t
 	return _tex[n]
 
 
@@ -361,10 +462,12 @@ func _make_mats() -> void:
 	var sh: Shader = load("res://shaders/cockpit.gdshader")
 	if _mats_lv != lv:
 		_mats_lv = lv
-		_mats.clear()
-		for k: String in MATS:
-			var d: Array = MATS[k]
-			_mats[k] = _shader_mat(sh, d, lv)
+		_mats_by.clear()
+	if not _mats_by.has(fam):
+		_mats_by[fam] = _family_mats(sh, lv)
+	_mats = _mats_by[fam]
+	if fam == "classic":
+		_face = _shader_mat(sh, [car.paint_color, 0.22, 0.05, "plastic", 2.0, 0.1, 0.15, Vector3.ZERO, 0.0], lv)
 	# Propres à cette voiture : combiné (cadrans diesel des camions, zone rouge), aiguilles, vitres.
 	var gs: Shader = load("res://shaders/cockpit_gauge.gdshader")
 	_gauge = ShaderMaterial.new()
@@ -379,6 +482,30 @@ func _make_mats() -> void:
 	_label.set_shader_parameter("mode", 2)
 	_needle_mat = _shader_mat(sh, [Color(1.0, 0.42, 0.08), 0.4, 0.0, "", 1.0, 0.0, 0.0, Vector3.ZERO, 0.0], lv)
 	_needle_mat.set_shader_parameter("emission", Color(1.0, 0.35, 0.05))
+
+
+## Matériaux communs d'une famille : MATS remplacé par ses fiches ; ck_stitch, la gaine cousue, reprend ck_vinyl.
+func _family_mats(sh: Shader, lv: int) -> Dictionary:
+	var fd: Dictionary = FAMILIES[fam]
+	var defs := MATS.duplicate()
+	defs.merge(fd["mats"], true)
+	defs["ck_stitch"] = defs["ck_vinyl"]
+	var out := {}
+	for k: String in defs:
+		var m := _shader_mat(sh, defs[k], lv)
+		if k in CLOTH:
+			m.set_shader_parameter("cloth", 0.9)
+		if lv >= 1:
+			if k == "ck_fabric" or (k == "ck_inlay" and fd["inlay"]):
+				m.set_shader_parameter("tile", true)
+				m.set_shader_parameter("tile_tex", _texture(("ck_fab_%s.jpg" if k == "ck_fabric" else "ck_in_%s.jpg") % fam))
+			elif k == "ck_stitch":
+				m.set_shader_parameter("sew", true)
+				m.set_shader_parameter("sew_color", fd["sew"])
+			if lv >= 2 and k in DUSTY:
+				m.set_shader_parameter("dust", 1.0)
+		out[k] = m
+	return out
 
 
 static func _shader_mat(sh: Shader, d: Array, lv: int) -> ShaderMaterial:
@@ -426,6 +553,22 @@ func _line_body() -> void:
 	liner.set_shader_parameter("belt", float(f["belt"]))
 	liner.set_shader_parameter("hq", Quality.level() >= 1)
 	liner.set_shader_parameter("axis_y", (float(f["floor"]) + float(f["roof_in"])) * 0.5)
+	# Garnitures de la famille : ciel de toit et panneau de portière (jusqu'à 6 cm du passage de roue avant).
+	var fd: Dictionary = FAMILIES[fam]
+	var lo := float(f["floor"]) + 0.1
+	var ez: float = (f["eye"] as Vector3).z
+	var ax: Array = VehicleTypes.meta(car.type_id).get("axles", [9.0])
+	var zf := minf(ez + 1.0, float(ax[0]) - float(VehicleTypes.TYPES[car.type_id]["wr"]) - 0.06)
+	liner.set_shader_parameter("door", Vector4(lo, maxf(float(f["belt"]) - 0.012, lo + 0.05), ez - 0.62, zf))
+	liner.set_shader_parameter("trim", Vector3(minf(float(f["body_in"]) - 0.16, float(f["side_x"]) - 0.1), float(f["y1"]) - 0.012, 0.04))
+	liner.set_shader_parameter("head_color", fd["head"])
+	liner.set_shader_parameter("door_color", fd["door"])
+	liner.set_shader_parameter("sew_color", fd["sew"])
+	liner.set_shader_parameter("fabric_color", fd["mats"]["ck_fabric"][0])
+	if Quality.level() >= 1:
+		liner.set_shader_parameter("det_tex", _texture("ck_detail.jpg"))
+		liner.set_shader_parameter("tile", true)
+		liner.set_shader_parameter("tile_tex", _texture("ck_fab_%s.jpg" % fam))
 	var aperture := _window(car.type_id)
 	var fixed := not aperture.is_empty()
 	if fixed:
@@ -443,6 +586,8 @@ func _line_body() -> void:
 		hl.mesh = hm
 		hl.material_override = liner.duplicate()
 		(hl.material_override as ShaderMaterial).set_shader_parameter("ck_cut", false)
+		(hl.material_override as ShaderMaterial).set_shader_parameter("trim", Vector3(9.0, -9.0, 0.0))
+		_liner_mats.append(hl.material_override)
 		hl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(hl)
 	_glass = ShaderMaterial.new()
@@ -484,6 +629,8 @@ func _line_body() -> void:
 			if fixed_glass:
 				_set_window(mat, aperture, true)
 			_glass_mats.append(mat)
+		else:
+			_liner_mats.append(mat)
 		var d := MeshInstance3D.new()
 		d.mesh = mi.mesh
 		d.material_override = mat
@@ -859,7 +1006,7 @@ static func _cage(id: String) -> ArrayMesh:
 	var cache_key := id + ("_xq" if Quality.xq() else "")
 	if _cages.has(cache_key):
 		return _cages[cache_key]
-	_load_kit()
+	_load_kit("cockpit")
 	var f: Dictionary = _fit(id)
 	var E: Vector3 = f["eye"]
 	var pb: Vector3 = f["pb"]
