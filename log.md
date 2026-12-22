@@ -2734,3 +2734,28 @@ Claude Code · `claude/lucid-euler-u0ki21` · base [d941d7a](https://github.com/
   - FPS, mémoire, appareil réel, rendu Godot Mobile et qualité Low non vérifiés.
 - **Fusion de `main` (43f17ae : La Bavaroise) dans la branche.** Conflits dans `log.md` et les listes `FLUSH` web et Godot, les deux côtés gardés. Paquets 35 + 35 validés, 4 cas de chargement web OK, export `x3` de géométrie identique dans les deux qualités ; `x3` revu en Standard, web (flanc, arrière) et Godot (flanc, arrière), sans défaut ni erreur.
 - **Prochaine action.** Aucune prévue.
+
+## 22 décembre 2026 — La Fulgurante (a6) · Modèle refait et voiture jouable sur les deux jeux, conduite à droite
+
+Claude Code · `feat/classics-toyota-ae86` (PR 128) · base de la reprise [4349da2](https://github.com/aqmtsoudage/Destruction-Fury/commit/4349da2), `main` fusionné jusqu'à [2420fa2](https://github.com/aqmtsoudage/Destruction-Fury/commit/2420fa2) · suite des entrées « Classics a6 » · Web et Godot
+
+- **Demande du propriétaire.** Reprendre la voiture avec Blender 5.3, la modéliser à nouveau selon les consignes du dépôt, puis la reprendre vue par vue (profil, face, arrière, dessus), l'intégrer aux Classics avec volant, pilote et caméra à droite et phares fermés.
+- **Avant.** Coque à sections, boucliers en boîtes, feux arrière faux (deux rangées séparées), aucune donnée de jeu, aucun paquet dans les index : la voiture n'existait que dans Blender.
+- **Sources.** Catalogue Toyota 60009032 (dessin coté p. 29, tableau p. 30, photos), plan drawingdatabase.com de la Trueno trois portes, photos Wikimedia Commons. Détail et écarts dans [guides/a6.md](guides/a6.md). Ni plan ni photo dans le dépôt.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `A6-BLOCK` réécrit : `EV_A6`, `A6Skin` (caisse), `A6_C` et `A6_AR` (contours), `a6_teintes` (bas noir, moulure), `A6Bar` (boucliers en une nappe), `a6_x` (pièces), `rim_a6` (jante), `hullfix_a6`. Entrées `SPEC0`, `GAME`, `RK`, `EXH`. Une ligne commune, dans `export` : position du numéro de portière prise dans `doorn` si la fiche la donne ; seul `a6` le définit.
+- **[docs/index.html](docs/index.html)** : `TYPES`, `VNAME`, `CATS`, `SIL`, `ENGT`/`ENGP`, `FLUSH`, `NOSPF` (pas d'autocollants sur les portes deux tons) ; `ckSide` (nouvelle) place à droite l'œil, le volant, le filet et la diagonale d'arceau si `rhd`.
+- **Godot** : `vehicle_types.gd`, `shop.gd`, `sound.gd`, `silhouettes.gd`, `car_damage.gd` (`FLUSH`) ; `car_cockpit.gd`, `side(id)` (nouvelle), même rôle que `ckSide`. [tools/dfv_package.py](tools/dfv_package.py) : `a6` dans la liste.
+- **Paquets `a6`** std et xHigh, deux .glb, bloc `a6` de `vehicles_meta.gd`, `rim_a6.jpg`, fiches du menu. Standard 35 654 triangles, xHigh 96 712, 54 groupes, `WHEELCLASH` 0 et 0. Aucun autre véhicule modifié dans les index.
+- **Silhouettes contre plan** : profil 0,9558 → 0,9814, face 0,9375 → 0,9927, dos 0,9400 → 0,9918, dessus 0,9727 → 0,9906. Écart moyen au dessin : capot 5,8 mm, pare-brise 6,5, toit 1,9, hayon 4,0, nez 10,5, poupe 5,9.
+- **Défauts trouvés et corrigés en route.**
+  - Boucliers invisibles en jeu : faces de la nappe tournées vers l'intérieur. Blender affiche les deux côtés, pas le jeu. Vues de dos : 5 175 sur 45 170 avant, 6 sur 44 916 après.
+  - Panneau de soubassement trop large et visible sous la voiture : remplacé par deux longerons à la garde au sol cotée.
+- **Tests, sur le modèle final au soubassement près** (longerons et réservoir retouchés ensuite, voir la fusion ci-dessous pour les contrôles rejoués). Chromium et Godot 4.7 en OpenGL logiciel ; Godot sur une copie aux textures de décor réduites à 512 px.
+  - Web : partie réelle en Nawak et Fury (Standard) et en Nawak xHigh : paquet `a6` demandé, vrai modèle, propulsion, 5 rapports, 940 kg, 70 à 74 km/h après 9 s de rendu ralenti, cockpit à droite, vue dégagée, 0 erreur de page. Parcours au clic : mode, Classics, carte, fiche, garage, départ. Témoin `s5` : œil toujours à gauche.
+  - Godot : matchs à 8 voitures en Classique (Low), Fury et Nawak (Standard et xHigh), 105 à 112 km/h après 7 s, 3 rapports passés, bon `.glb`. Menu : Classics, fiche, vitrine, achat et montage des plaques de blindage.
+  - `cockpit_fit.gd` (a6, s5, High et xHigh), `cockpit_match.gd` (1 nawak, 3 fury), `fury_kits.gd` (2 et 3), `wheel_damage.gd` (tw en xHigh, a6 en Low) : OK. `test_dfv_packages.py` 36 + 36, `test_web_vehicle_packages.js` 4 cas.
+  - Six chocs en Low et xHigh sur les deux clients, 24 captures regardées : tôle, boucliers, volets de phares, rétroviseurs, échappement et vitres se déforment ou partent, 0 `SCRIPT ERROR`, 0 erreur de page.
+  - `crush_box.gd` : **ECHEC** sur `a6` (« mur », 2e choc). Le test pose la voiture à plat au bord du talus du Stade, le nez 2 cm dans le sol : contact frontal et arrêt net. Départ reculé de 0,5 puis 1 m dans une copie : OK. `s5`, `ht`, `e3`, `cy`, `g1`, `sp` OK sans changement. Test commun non modifié.
+- **Équilibrage.** Aucun autre véhicule touché. Pour `a6`, couple, rupteur, rapports, pont, adhérence et Cx sont estimés.
+- **Limites.** Profil sous 0,985 : le bas du bouclier avant suit les photos, pas le dessin. Couleur choisie au garage, blanc non imposé. Achat web non rejoué : tout y est acquis (`ADMIN`). FPS, mémoire, appareils réels, rendu Godot Mobile, multijoueur et arènes autres que le Stade non vérifiés.
+- **Prochaine action.** Validation de la PR 128 par le propriétaire.
