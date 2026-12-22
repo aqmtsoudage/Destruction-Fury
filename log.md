@@ -2789,6 +2789,45 @@ Claude Code · `claude/upbeat-mayer-cjt1vo` · base [fa50c27](https://github.com
 - **Prochaine action.** Aucune prévue.
 - **Fusion de `main`** (2420fa2, 35 véhicules) dans la branche : conflits sur `FLUSH`, `OWN_TAIL`/`OWNTAIL`, `ht_body` (découpe zone par zone puis `ht_bas`) et ce journal, les deux côtés gardés. Contrôles après fusion : `sd` (std et xq) et `rm` (std) réexportés avec l'outil fusionné, mêmes triangles qu'avant ; WHEELCLASH 0 ; `test_dfv_packages.py` 35 + 35 validés ; `test_web_vehicle_packages.js` 4 cas OK ; page web rejouée en Standard et xHigh, choc avant compris, 0 erreur ; Godot 4.7 (Compatibility) en Standard, face, vitre, feu et choc avant, sans `SCRIPT ERROR`.
 
+## 22 décembre 2026 — Chamois (ji) · Caisse, faces avant et arrière refaites sur plan coté, faux logos, contrôle en jeu des tôles et vitres
+
+Claude Code · `claude/bold-heisenberg-zujdr0` · base [08b910e](https://github.com/aqmtsoudage/Destruction-Fury/commit/08b910e) · suite de `cdbd4ff` (ajout du véhicule, PR 89) · Web et Godot
+
+- **Demande du propriétaire.** Reprendre la face arrière (deux feux difformes) et la face avant (formes, emplacements, bosses), contrôler les profils (IoU et formes), ajouter les faux logos, puis vérifier en jeu que tôles et vitres n'ont pas le défaut du Cayenne.
+- **Avant.** Caisse en bandes assemblées pièce par pièce : bosses au capot, aux ailes et aux boucliers, feux arrière déformés. Panneaux du jeu posés 12 mm au-dessus de la caisse, tube d'échappement générique en plus du tube modélisé.
+- **Sources.** Plan coté et photos cités dans `cdbd4ff`. Ni plan ni photo dans le dépôt.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - Bloc `ji` réécrit (`JiSkin`, `JiGrl`, `JiBump`, `JI_C`, `hullfix_ji`, `ji_x`) : la caisse, le panneau de calandre et les deux pare-chocs sont chacun une surface unique réglée sur le plan ; vitres, phares, feux, fentes et poignées sont découpés dans cette surface.
+  - Faux logos inventés : tête de chamois sur la calandre, lettrages « ZOUZOUKI » et « CHAMOIS » sur le hayon.
+  - Fond des cuvettes de poignée (portes, hayon) rattaché à la tôle : la poignée arrachée laissait un trou au travers de la portière.
+  - `ht_body` (partagé) : sommets d'arête protégés (`K.keep`) et ressoudés (`K.weld`) si la surface le demande ; découpe refaite avec un léger décalage si elle déborde ou si les parois d'arche gauche et droite diffèrent de plus de 3 % ; sens des faces d'une surface à `keep` lu sur sa normale exacte. Avec l'ancien calcul par volume, tout le pare-chocs arrière sortait à l'envers, donc invisible en jeu et normal dans Blender. La reprise de découpe peut aussi se déclencher sur un autre véhicule à sa prochaine reconstruction ; aucun autre n'a été reconstruit.
+- **[docs/index.html](docs/index.html)**, **[car_damage.gd](scripts/vehicle/car_damage.gd)**, **[car_extras.gd](scripts/vehicle/car_extras.gd)**
+  - `ji` ajouté à `FLUSH` (panneaux au ras de la caisse) et `OWNTAIL` / `OWN_TAIL` (pas d'échappement générique).
+  - `UBUP` / `UB_UP` (nouveau) : châssis commun affiché 0,2 m plus haut, il dépassait sous le pare-chocs avant.
+  - `LEDGE` (nouveau, `ji` seulement ; découpe des portes et des ailes) : le replat de ceinture et les parois de la cuvette partent avec le panneau. Avant, portière arrachée, un filet de tôle restait en l'air et la poignée flottait.
+  - Affichage seulement : masse, moteur, adhérence, points de vie, seuils et facteur 1,38 inchangés.
+- **Fichiers régénérés.** Paquets et .glb `ji` std et xHigh, bloc `ji` de `vehicles_meta.gd`, fiches du menu (`docs/fiches/ji{,_v}.webp`, `assets/ui/fiches/ji{,_v}.res`). Triangles Standard 63 849 → 67 560, xHigh 191 135 → 178 953 ; groupes 51 → 57 ; paquets 547 → 611 Ko et 1 376 → 1 559 Ko ; .glb 2,96 → 2,90 Mo et 7,21 → 6,42 Mo.
+- **IoU des silhouettes**, avant → après (Standard ; xHigh identique à .0002 près) : profil .9891 → .9901, face .9854 → .9884, arrière .9864 → .9889, dessus .9918 → .9927. Seuil .985 tenu sur les quatre vues.
+- **Lignes intérieures** (Standard, écart médian au plan) : phares, panneau, fentes, grille basse, clignotants, feux arrière et leur partie claire 0 à 1,2 mm, 100 % sous 10 mm.
+- **Tests.**
+  - Sens des faces, 300 000 rayons par qualité : moins de 0,5 % de faces vues de dos sur chaque pièce exportée. Le pneu du modèle est à l'envers mais n'est pas exporté, le jeu dessine le sien.
+  - Vitres, 1 500 rayons par vitre dans les paquets définitifs, std et xHigh : tôle devant le verre seulement à moins de 2,1 mm du bord.
+  - Moteur web (Chromium, rendu logiciel). Paquets définitifs : neuf et choc latéral en Standard et xHigh, choc arrière en Standard. Juste avant le rattachement des fonds de cuvette : neuf et choc latéral en Low, coin en Standard, avant en xHigh. Tôles, vitres, phares et feux propres, pas de tube en trop.
+  - Godot 4.7 stable officiel (SHA-512 vérifiée), copie hors dépôt avec trois vues ajoutées à `damage_test.gd`, Compatibility, OpenGL logiciel, paquets définitifs : `--import`, neuf, choc latéral et ouvrants arrachés en Standard et xHigh, sans `SCRIPT ERROR`, `VIDE` 0 morceau. Même constat.
+  - `CHECKW=1` : `WHEELCLASH` 0 en std et xHigh. `test_dfv_packages.py` : 33 + 33 validés. `test_web_vehicle_packages.js` : 4 cas OK. `node --check` du script principal : OK.
+  - Zébrures en Standard : bandes régulières sur le capot, les flancs et le hayon ; petite ondulation à l'angle arrière, juste au-dessus du pare-chocs.
+- **Limites.**
+  - Bas du pare-chocs avant à 12,5 mm du plan de face, une autre ligne avant à 8,8 mm : les vues de face et de profil du plan se contredisent, le profil a été suivi. Cadre de plaque arrière à 5 mm. Bord extérieur du bloc arrière : médiane 1,2 mm, mais 66 à 73 % seulement sous 10 mm.
+  - Après un fort choc, des franges fines restent au bord des ailes arrachées, surtout en xHigh : la découpe commune du jeu les produit aussi sur `pk`.
+  - FPS, mémoire, iPhone et rendu Godot Mobile non mesurés ; Low non vu dans Godot ; menu non ouvert (planches de la fiche regardées).
+- **Fusion de `main` (`2420fa2` : bords nets des ouvrants, Rapace, La Bavaroise, La Frondeuse, Skatepark, doigt caméra) dans la branche.**
+  - Conflits : `FLUSH`, `OWNTAIL` / `OWN_TAIL` (union), découpe des ouvrants (version de `main` gardée), `ht_body` et blocs de véhicules de `blend_cars.py` (les deux côtés gardés), ce journal.
+  - `LEDGE`, décrit plus haut, est retiré : la nouvelle découpe par zones (`cutPan`, `PanelCut`) emporte déjà le replat de ceinture et la poignée. Elle supprime aussi les franges des ailes citées dans les limites.
+  - Reconstruction Standard de `x3` et `rm` avec le générateur de `main` puis avec le fusionné : mêmes triangles. `ji` std et xHigh reconstruit : mêmes triangles que les fichiers déjà contrôlés, qui sont gardés ; `WHEELCLASH` 0.
+  - Revu sur le code fusionné : web, neuf, chocs latéral et avant en Standard, chocs latéral et coin en xHigh ; Godot, `--import`, ouvrants arrachés (`VIDE` 0 morceau) et choc latéral en Standard et xHigh, neuf de face en Standard. Ni filet de tôle, ni poignée en l'air, ni frange, aucun `SCRIPT ERROR`. `test_dfv_packages.py` et `test_web_vehicle_packages.js` : OK.
+- **Seconde fusion de `main` (`fe20dd5` : Paquebot).** Conflits sur `FLUSH`, `OWNTAIL` / `OWN_TAIL` (union) et ce journal. `sd` et `ji` Standard reconstruits : mêmes triangles que `main` et que le paquet. Standard, `ji` et `sd` : web, neuf et choc latéral ; Godot, `--import`, neuf, choc latéral et ouvrants arrachés (`VIDE` 0 morceau), sans `SCRIPT ERROR`. Paquets 35 + 35 validés, 4 cas de chargement web OK.
+- **Prochaine action.** Relecture en jeu par le propriétaire. Pull request et fusion dans `main` demandées par lui.
+
 ## 22 décembre 2026 — La Turinoise (d1) · Carrosserie et habitacle refaits sous Blender 5.3
 
 Claude Code · `feat/classics-lancia-delta-evo1` · base `f10adca` (main fusionnée jusqu'à `cb38d05`) · modèle seul, raccordement dans l'entrée suivante · [PR 125](https://github.com/aqmtsoudage/Destruction-Fury/pull/125) · suite des entrées « La Turinoise d1 »
@@ -2851,3 +2890,4 @@ Claude Code · `feat/classics-lancia-delta-evo1` · base `e70ed1f` · Web et God
   - Modèle final : six chocs en Low et xHigh sur le web et sous Godot, 0 erreur ; parties web Low Nawak et Fury ; import Godot sans `SCRIPT ERROR`, parties Fury Low, Nawak Standard, Fury xHigh ; `cockpit_fit.gd`, `fury_kits.gd` 2 et 3 ; paquets 36 + 36, 4 cas de chargement web ; comparaison simple face et double face sur sept vues, web Low.
   - Avant la correction du sens des faces : carte, départ et garage web en Standard, face en gros plan web en Low et xHigh.
 - **Limites.** Inchangées : FPS, mémoire, iPhone, Mac, Godot Mobile, son et multijoueur non vérifiés.
+- **Troisième fusion de `main` (`fc7dfab` : Chamois).** Conflits dans `FLUSH` (web et Godot) et ce journal, les deux côtés gardés. Refait après la fusion : `d1` réexportée, triangles et métadonnées identiques, `WHEELCLASH` 0 ; paquets 36 + 36, 4 cas de chargement web ; six chocs en Low sur le web et sous Godot ; parties web Low Nawak et Fury ; import Godot, parties `d1` en Fury Low et Nawak xHigh, `ji` en Nawak Standard ; `cockpit_fit.gd` sur `d1` et `ji`. Aucune erreur. Chocs xHigh non rejoués après cette fusion.
