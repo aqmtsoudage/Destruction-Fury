@@ -1145,11 +1145,11 @@ const CITY0=scene.children.length;
  const bnc=mkCv(2048,128),bnx=bnc.getContext('2d'),bnt=new THREE.CanvasTexture(bnc);NFX.ads=bnt;bnt.encoding=THREE.sRGBEncoding;bnt.wrapS=THREE.RepeatWrapping;bnt.anisotropy=4;
  const ADS=[['#1c1510','#ff6a13','DESTRUCTION FURY !'],['#ff6a13','#1a0f05','CASSE AUTO DU PONT'],['#f3ead8','#1c1510','PNEUS GÉGÉ'],['#2e5e8c','#f3ead8','FRITERIE CHEZ MOMO']];
  const sgc=mkCv(1024,128),sgx=sgc.getContext('2d'),sgt=new THREE.CanvasTexture(sgc);sgt.encoding=THREE.sRGBEncoding;
- const drawTx=()=>{ADS.forEach(([bg,fg,t],i)=>{bnx.fillStyle=bg;bnx.fillRect(i*512,0,512,128);bnx.fillStyle=fg;bnx.font='64px Anton, Impact, sans-serif';bnx.textAlign='center';bnx.textBaseline='middle';bnx.fillText(t,i*512+256,68,470)});bnt.needsUpdate=true;
+ const drawTx=()=>{ADS.forEach(([bg,fg,t],i)=>{bnx.fillStyle=bg;bnx.fillRect(i*512,0,512,128);bnx.fillStyle=fg;bnx.font='64px Anton, Impact, sans-serif';bnx.textAlign='center';bnx.textBaseline='middle';bnx.fillText(t,i*512+256,68,470)});bnt.needsUpdate=true;if(NFX.adsP)NFX.adsP.needsUpdate=true;
   sgx.fillStyle='#1c1510';sgx.fillRect(0,0,1024,128);sgx.font='84px Anton, Impact, sans-serif';sgx.textAlign='center';sgx.textBaseline='middle';sgx.fillStyle='#f3ead8';sgx.fillText('DESTRUCTION FURY !',512,70,940);sgt.needsUpdate=true};
  drawTx();if(document.fonts?.ready)document.fonts.ready.then(drawTx);
  Promise.all([brandReady,document.fonts?.ready]).then(([ok])=>{if(!ok)return;
-  bnx.fillStyle='#1c1510';bnx.fillRect(0,0,512,128);paintBrand(bnx,256,64,480,112);bnt.needsUpdate=true;
+  bnx.fillStyle='#1c1510';bnx.fillRect(0,0,512,128);paintBrand(bnx,256,64,480,112);bnt.needsUpdate=true;if(NFX.adsP)NFX.adsP.needsUpdate=true;
   sgx.fillStyle='#1c1510';sgx.fillRect(0,0,1024,128);paintBrand(sgx,512,64,990,118);sgt.needsUpdate=true;
  });
  const D0=A6||A7||A8?1.2:3.2,TD=A6||A7||A8?1.1:1.4,TR=A6||A8?0:A7?.12:A4?.95:.8,NT=A6||A7||A8?4:AS>1?21:A4?15:13,H0=A8?.02:A6?.15:A7?.18:BANK+1.7,/* dôme: the upper rows (from KS) climb 1.3 times steeper */KS=A4?8:NT,TR2=A4?TR*1.3:TR,rowH=t=>H0+Math.min(t,KS)*TR+Math.max(0,t-KS)*TR2,DB=D0+NT*TD,HB=rowH(NT-1);
@@ -1178,7 +1178,20 @@ const CITY0=scene.children.length;
   const jc=mkCv(512,256),jx=jc.getContext('2d');jx.fillStyle='#07080b';jx.fillRect(0,0,512,256);jx.fillStyle='#ff6a13';jx.fillRect(0,0,512,40);jx.fillRect(0,216,512,40);jx.font='bold 58px Anton, Impact, sans-serif';jx.textAlign='center';jx.textBaseline='middle';jx.fillStyle='#ffe9c8';jx.fillText('DESTRUCTION',256,100);jx.fillStyle='#ff6a13';jx.fillText('FURY !',256,160);jx.fillStyle='#111';jx.font='bold 26px sans-serif';jx.fillText('LE DÔME',256,20);jx.fillText('CRASH · BOUM · TÔLE',256,236);
   const jt=new THREE.CanvasTexture(jc);jt.encoding=THREE.sRGBEncoding;const sm=new THREE.MeshStandardMaterial({map:jt,emissive:0xffffff,emissiveMap:jt,emissiveIntensity:.9,roughness:.5}),fr=SM(0x1d1e21,.5,.6),jb=new THREE.Group();
   const bx2=new THREE.Mesh(new THREE.BoxGeometry(10,5.6,10),[sm,sm,fr,fr,sm,sm]);jb.add(bx2);const lw=new THREE.Mesh(new THREE.CylinderGeometry(4,5,1.6,24),fr);lw.position.y=-3.6;jb.add(lw);{/* « Pleins feux »: turquoise crown under the screen, the dôme's landmark */const rg=new THREE.Mesh(new THREE.TorusGeometry(5.14,.12,6,40),new THREE.MeshStandardMaterial({color:0x0b2a29,emissive:0x22c7c0,emissiveIntensity:2.2,roughness:.5}));rg.rotation.x=Math.PI/2;rg.position.y=-4.3;jb.add(rg)}for(const[a,b]of[[-4,-4],[4,-4],[-4,4],[4,4]]){const cb=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,4.5,5),fr);cb.position.set(a,5,b);jb.add(cb)}
-  jb.position.set(0,HB+.6,0);scene.add(jb);ROOF.push(bx2,lw)}
+  jb.position.set(0,HB+.6,0);scene.add(jb);ROOF.push(bx2,lw);
+  /* stand screens (13.4 x 6.7 m, one per long side, boxed over the top four rows of the bay nearest the middle) and lit ad boards (10 x 2.5 m, made-up names) on the back wall, one per straight bay between two roof columns */
+  {const r=ring(DB+.25),tot=r[r.length-1][4],n=Math.floor(tot/14),P=[],bays=[],scr={};let j=0;
+   for(let k=0;k<n;k++){const s=k*tot/n;while(j<r.length-2&&r[j+1][4]<s)j++;const a=r[j],b=r[j+1],f=clamp((s-a[4])/((b[4]-a[4])||1),0,1);P.push([0,1,2,3].map(i=>lerp(a[i],b[i],f)))}
+   for(let k=0;k<n;k++){const a=P[k],b=P[(k+1)%n];if(Math.abs(a[2]-b[2])+Math.abs(a[3]-b[3])<.001)bays.push([(a[0]+b[0])/2,(a[1]+b[1])/2,a[2],a[3]])}
+   bays.forEach((b,i)=>{if(Math.abs(b[3])>.999){const s=Math.sign(b[3]);if(!(s in scr)||Math.abs(b[0])<Math.abs(bays[scr[s]][0]))scr[s]=i}});
+   const dF=D0+(NT-4)*TD,y0=rowH(NT-4),y1=RB-.3,ym=(y0+y1)/2,gl=new THREE.MeshStandardMaterial({color:0x0b2a29,emissive:0x22c7c0,emissiveIntensity:2.2,roughness:.5}),sm2=sm.clone(),fr2=SM(0x1d1e21,.5,.6),
+    put=(g,m,b,d,y)=>{const o=new THREE.Mesh(g,m);o.position.set(b[0]+b[2]*(d-DB-.25),y,b[1]+b[3]*(d-DB-.25));o.rotation.y=Math.atan2(-b[2],-b[3]);scene.add(o)};
+   for(const s in scr){const b=bays[scr[s]];put(new THREE.BoxGeometry(13.7,y1-y0,DB+.55-dF),fr2,b,(dF-.05+DB+.5)/2,ym);put(new THREE.PlaneGeometry(13.4,6.7),sm2,b,dF-.09,ym);put(new THREE.PlaneGeometry(13.4,.14),gl,b,dF-.09,ym-3.65)}
+   const pt=new THREE.CanvasTexture(bnc),pos=[],uv=[],ix=[];pt.encoding=THREE.sRGBEncoding;pt.anisotropy=2;NFX.adsP=pt;let na=0;
+   bays.forEach((b,i)=>{if(i===scr[1]||i===scr[-1])return;const cx=b[0]+b[2]*.17,cz=b[1]+b[3]*.17,u=(na++%4)/4,v=pos.length/3;
+    for(const[e,h]of[[-5,1.25],[5,1.25],[5,-1.25],[-5,-1.25]]){pos.push(cx-b[3]*e,HB+2.95+h,cz+b[2]*e);uv.push(u+(e>0?.25:0),h>0?1:0)}ix.push(v,v+3,v+2,v,v+2,v+1)});
+   const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));pg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));pg.setIndex(ix);pg.computeVertexNormals();
+   if(na)scene.add(new THREE.Mesh(pg,new THREE.MeshStandardMaterial({map:pt,emissive:0xffffff,emissiveMap:pt,emissiveIntensity:.35,roughness:.6})))}}
  for(const m of ROOF)for(const mt of [].concat(m.material))mt.transparent=true;
  if(A3){const R0=ROOF[0];R0.castShadow=false;R0.material.color.setHex(0xe4ecf0);R0.material.metalness=.1;R0.material.userData.op=.42;R0.material.opacity=.42;R0.material.depthWrite=false;ROOF[1].visible=false;ROOF[1].castShadow=false}
  {const r=ring(DB+.25),tot=r[r.length-1][4],n=Math.floor(tot/14),ch=RB-HB-1.3,cm=new THREE.InstancedMesh(new THREE.BoxGeometry(.5,ch,.5),SM(0x3a3632,.6),n);let j=0;

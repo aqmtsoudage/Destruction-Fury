@@ -1239,6 +1239,98 @@ func _build_dome() -> void:
 		g.add_child(mi)
 	for ch in g.get_children():
 		(ch as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_build_dome_boards(jm, frame, rgm)
+
+
+## Dôme : un écran géant de tribune par grand côté (13,4 x 6,7 m, dans un caisson qui prend les quatre
+## rangées du haut de la travée la plus proche du milieu) et des panneaux publicitaires éclairés
+## (10 x 2,5 m, enseignes fictives de ads.png) sur le mur du fond, un par travée droite entre deux
+## poteaux du toit. Ni ombre portée ni collision : tout est au-dessus du public.
+func _build_dome_boards(screen: StandardMaterial3D, frame: Material, glow: StandardMaterial3D) -> void:
+	var r := ring(DB + 0.25)
+	var tot: float = r[r.size() - 1][4]
+	var n := int(tot / 14.0)
+	var j := [0]
+	var pts: Array = []
+	for k in n:
+		pts.append(ring_at(r, k * tot / n, j))
+	# Travées droites : milieu de deux poteaux voisins de même normale, [x, z, nx, nz].
+	var bays: Array = []
+	for k in n:
+		var a: Array = pts[k]
+		var b: Array = pts[(k + 1) % n]
+		if absf(float(a[2]) - float(b[2])) + absf(float(a[3]) - float(b[3])) < 0.001:
+			bays.append([(float(a[0]) + float(b[0])) * 0.5, (float(a[1]) + float(b[1])) * 0.5, float(a[2]), float(a[3])])
+	# Écran : sur chaque grand côté (normale selon z), la travée la plus proche du milieu.
+	var scr := {}
+	for i in bays.size():
+		var b: Array = bays[i]
+		if absf(b[3]) > 0.999:
+			var s := signf(b[3])
+			if not scr.has(s) or absf(b[0]) < absf(float(bays[scr[s]][0])):
+				scr[s] = i
+	var d_f := D0 + (NT - 4) * TD
+	var y0 := row_h(NT - 4)
+	var y1 := RB - 0.3
+	var ym := (y0 + y1) * 0.5
+	var box := BoxMesh.new()
+	box.size = Vector3(13.7, y1 - y0, DB + 0.55 - d_f)
+	var qs := QuadMesh.new()
+	qs.size = Vector2(13.4, 6.7)
+	var ql := QuadMesh.new()
+	ql.size = Vector2(13.4, 0.14)
+	for i: int in scr.values():
+		var b: Array = bays[i]
+		var nrm := Vector3(b[2], 0.0, b[3])
+		var edge := Vector3(b[0], 0.0, b[1]) - nrm * (DB + 0.25)
+		var bas := Basis(Vector3.UP, atan2(-nrm.x, -nrm.z))
+		_board(box, frame, Transform3D(bas, edge + nrm * ((d_f - 0.05 + DB + 0.5) * 0.5) + Vector3(0.0, ym, 0.0)))
+		_board(qs, screen, Transform3D(bas, edge + nrm * (d_f - 0.09) + Vector3(0.0, ym, 0.0)))
+		# Liseré turquoise sous l'écran (accent réservé aux écrans, comme la couronne du cube central).
+		_board(ql, glow, Transform3D(bas, edge + nrm * (d_f - 0.09) + Vector3(0.0, ym - 3.65, 0.0)))
+	# Panneaux : un seul maillage, une case de ads.png par panneau, à 8 cm devant le mur du fond.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var na := 0
+	for i in bays.size():
+		if scr.values().has(i):
+			continue
+		var b: Array = bays[i]
+		var nrm := Vector3(b[2], 0.0, b[3])
+		var tg := Vector3(-nrm.z, 0.0, nrm.x)     # vers la droite pour qui regarde depuis la piste
+		var c := Vector3(b[0], HB + 2.95, b[1]) + nrm * 0.17
+		var u := (na % 4) * 0.25
+		var q: Array = []
+		for e: Array in [[-5.0, 1.25], [5.0, 1.25], [5.0, -1.25], [-5.0, -1.25]]:
+			q.append([c + tg * float(e[0]) + Vector3(0.0, e[1], 0.0), Vector2(u + (0.25 if e[0] > 0.0 else 0.0), 0.0 if e[1] > 0.0 else 1.0)])
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			st.set_normal(-nrm)
+			st.set_uv(q[k][1])
+			st.add_vertex(q[k][0])
+		na += 1
+	if na == 0:
+		return
+	var pm := std()
+	pm.albedo_texture = preload("res://assets/textures/ads.png")
+	pm.emission_enabled = true
+	pm.emission_texture = pm.albedo_texture
+	pm.emission_energy_multiplier = 0.25
+	pm.roughness = 0.6
+	pm.disable_receive_shadows = true
+	var pan := MeshInstance3D.new()
+	pan.mesh = st.commit()
+	pan.material_override = pm
+	pan.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(pan)
+
+
+func _board(mesh: Mesh, m: Material, xf: Transform3D) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = m
+	mi.transform = xf
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
 # ---------------------------------------------------------------- public
