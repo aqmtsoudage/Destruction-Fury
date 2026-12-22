@@ -1772,7 +1772,7 @@ function cornGeo(T,wx,ax,W,top){const P=[],n=[],yb=T.ride-.01,big=T.cat!=='car'&
    ci++}}
  const g=mergeCol(P),a=new Float32Array(g.attributes.position.count*2);let k=0;for(const[c,i,l]of n)for(let j=0;j<c;j++){a[k++]=i;a[k++]=l}g.setAttribute('aC',new THREE.BufferAttribute(a,2));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,T.wr,0),T.L*.75);return g}
 /* FLUSH : modèles dont les détails affleurent la tôle, panneaux découpés posés au ras (12 mm au-dessus sinon) ; OWNTAIL : arrière du châssis modelé, longerons communs arrêtés à l'essieu (car_damage.gd FLUSH, car_extras.gd OWN_TAIL) ; NOSPF : pas d'autocollant entre roue avant et porte (1, ouïe d'aile) ou entre porte et roue arrière (2, jonction cabine/benne), ou les deux (3, logo de portière en plus) */
-const FLUSH={rd:1,rv:1,sp:1,rc:1,ht:1,ml:1,mk:1,mv:1,jp:1,pk:1,mu:1,my:1,tg:1,rm:1},OWNTAIL={rd:1,jp:1,pk:1,rm:1},NOSPF={rd:1,rv:1,jp:1,pk:2,rm:3};
+const FLUSH={rd:1,rv:1,sp:1,rc:1,ht:1,ml:1,mk:1,mv:1,jp:1,pk:1,mu:1,my:1,tg:1,rm:1},OWNTAIL={rd:1,jp:1,pk:1,rm:1},NOSPF={rd:1,rv:1,jp:1,pk:2,rm:3},HOODF={rm:3.1};/* HOODF : bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule en l'air */
 function mergeCol(parts){const Pp=[],Nn=[],Cc=[];for(const[g0,mx,c]of parts){const q=g0.index?g0.toNonIndexed():g0;q.applyMatrix4(mx);const p=q.attributes.position.array,nr=q.attributes.normal.array;for(let i=0;i<p.length;i++){Pp.push(p[i]);Nn.push(nr[i])}for(let i=0;i<p.length/3;i++)Cc.push(c[0],c[1],c[2]);g0.dispose();if(q!==g0)q.dispose()}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Pp,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.userData.keep=true;return g}
 class PS{
@@ -1854,8 +1854,52 @@ function* vGeoJ(V,gi){if(V.gc[gi])return V.gc[gi];const g=V.groups[gi],ab=V.buf,
  if(g.on!=null){const N=new Int8Array(ab,b+g.on,g.nv*3),n=new Float32Array(g.nv*3);for(let i=0;i<n.length;i++)n[i]=N[i]/127;geo.setAttribute('normal',new THREE.BufferAttribute(n,3))}
  if(g.ou!=null){const U=new Uint16Array(ab,b+g.ou,g.nv*2),t=new Float32Array(g.nv*2);for(let i=0;i<t.length;i++)t[i]=U[i]/65535;geo.setAttribute('uv',new THREE.BufferAttribute(t,2))}
  if(g.oa!=null)geo.setAttribute('aOcc',new THREE.BufferAttribute(new Uint8Array(ab,b+g.oa,g.nv).slice(),1,true));
- geo.setIndex(new THREE.BufferAttribute((g.i32?new Uint32Array(ab,b+g.oi,g.ni):new Uint16Array(ab,b+g.oi,g.ni)).slice(),1));yield;if(g.on==null)vNorm(geo);yield;geo.computeBoundingSphere();geo.userData.keep=true;if(V.gc[gi])return V.gc[gi];if((g.k==='static'||g.k==='def')&&(g.mat==='glass'||g.key==='glass'))gPanes(V,geo);if(g.k==='def'&&g.key==='btrim')archIn(V,geo);if(g.k==='def'&&g.key!=='glass'&&g.key!=='btrim'){geo.computeBoundingBox();const B=geo.boundingBox;g.key==='paint'?tess(geo,.35):tess(geo,1,.5,Math.max(-B.min.z,B.max.z)-1.6)}if(V.id==='ji'&&g.k==='static'&&g.mat==='seamk'){/* bout de joint de 3 cm enfermé dans le pare-chocs arrière : retiré, il resterait seul une fois celui-ci tombé */const I=geo.index.array,q=geo.attributes.position.array,O=[],h=i=>Math.abs(q[i*3])>.95&&q[i*3+1]<.6&&q[i*3+2]<-2.11&&q[i*3+2]>-2.19;for(let t=0;t<I.length;t+=3)if(!(h(I[t])&&h(I[t+1])&&h(I[t+2])))O.push(I[t],I[t+1],I[t+2]);geo.setIndex(O)}
- if(g.k==='static'&&g.mat==='paint')tess(geo,.35);else if(g.k==='static'&&g.mat!=='glass'&&LONGF[V.id])tess(geo,.9,0,0,1);if(g.k==='hid'&&/^din/.test(g.key)){if(V.id==='rr'&&g.mat==='dark'&&/0$/.test(g.key)){/* haut-parleur des portes arrière à 9 cm de la garniture dans le modèle : retiré */const I=geo.index.array,q=geo.attributes.position.array,O=[];for(let t=0;t<I.length;t+=3)if(q[I[t]*3+2]>=-1.4)O.push(I[t],I[t+1],I[t+2]);geo.setIndex(O)}tess(geo,.2)}return V.gc[gi]=geo}
+ geo.setIndex(new THREE.BufferAttribute((g.i32?new Uint32Array(ab,b+g.oi,g.ni):new Uint16Array(ab,b+g.oi,g.ni)).slice(),1));yield;if(g.on==null)vNorm(geo);yield;geo.computeBoundingSphere();geo.userData.keep=true;if(V.gc[gi])return V.gc[gi];if((g.k==='static'||g.k==='def')&&(g.mat==='glass'||g.key==='glass'))gPanes(V,geo);if(g.k==='def'&&g.key==='btrim')archIn(V,geo);if(g.k==='def'&&g.key!=='glass'&&g.key!=='btrim'){geo.computeBoundingBox();const B=geo.boundingBox;if(g.key==='paint'){tess(geo,.35);if(!V.nm)vNorm(geo);yield;yield* cutPan(V,geo);if(V.gc[gi])return V.gc[gi]}else tess(geo,1,.5,Math.max(-B.min.z,B.max.z)-1.6)}if(V.id==='ji'&&g.k==='static'&&g.mat==='seamk'){/* bout de joint de 3 cm enfermé dans le pare-chocs arrière : retiré, il resterait seul une fois celui-ci tombé */const I=geo.index.array,q=geo.attributes.position.array,O=[],h=i=>Math.abs(q[i*3])>.95&&q[i*3+1]<.6&&q[i*3+2]<-2.11&&q[i*3+2]>-2.19;for(let t=0;t<I.length;t+=3)if(!(h(I[t])&&h(I[t+1])&&h(I[t+2])))O.push(I[t],I[t+1],I[t+2]);geo.setIndex(O)}
+ if(g.k==='static'&&g.mat==='paint')tess(geo,.35);else if(g.k==='static'&&g.mat!=='glass'&&LONGF[V.id])tess(geo,.9,0,0,1);if(g.k==='hid'&&/^din/.test(g.key)){if(V.id==='rr'&&g.mat==='dark'&&/0$/.test(g.key)){/* haut-parleur des portes arrière à 9 cm de la garniture dans le modèle : retiré */const I=geo.index.array,q=geo.attributes.position.array,O=[];for(let t=0;t<I.length;t+=3)if(q[I[t]*3+2]>=-1.4)O.push(I[t],I[t+1],I[t+2]);geo.setIndex(O)}tess(geo,.2)}else if(g.k==='hid'&&/^arch/.test(g.key))tess(geo,.2);/* joue d'aile : elle suit la même courbe que la jambe de suspension qu'elle tient */return V.gc[gi]=geo}
+/* ouvrants découpés dans la tôle d'un modèle (car_damage.gd : _pan_defs) : zone en z, y et x, sens de la tôle prise */
+function panDefs(V){const W=V.W,L=V.L,belt=V.belt,bot=V.bot,R=[];
+ if(V.hood&&V.hz)R.push({k:'hood',s:0,z0:V.hz[0]+.08,z1:HOODF[V.id]||L/2-.16,y0:belt[1]-.12,y1:99,hx:V.hy||[W*.39,W*.39]});
+ if(V.tz)R.push({k:'trunk',s:0,z0:-L/2+.16,z1:V.tz[0]-.06,y0:belt[0]-.12,y1:99,hx:[W*.39,W*.39]});
+ const sm=V.seams.slice().sort((a,b)=>a-b),sw=V.side||[];let doors=[];
+ for(let i=0;i+1<sm.length;i++)doors.push([sm[i],sm[i+1]]);
+ if(sm.length===1){const s=sm[0],r=sw.find(r=>r[0]>=s-.08);doors=r?[[s,Math.min(L/2-.3,r[1]+.05)]]:sw.length?[[sw[sw.length-1][0]-.05,s]]:[]}
+ for(const[z0,z1]of doors)for(const s of[1,-1])R.push({k:'door',s,z0:z0+.04,z1:z1-.04,y0:bot+.12,y1:belt[0]-.02,x0:W*.36});
+ if(V.hood&&doors.length){const zr=Math.max(...doors.map(d=>d[1]))+.05,zf=L/2-.3;if(zf-zr>.4)for(const s of[1,-1])R.push({k:'fender',s,z0:zr,z1:zf,y0:bot+.12,y1:belt[1]-.02,x0:W*.38})}
+ return R.filter(d=>d.z1>d.z0&&d.y1>d.y0)}
+/* coupe nette de la tôle au bord des ouvrants (panel_cut.gd : PanelCut), une fois par modèle : les triangles à cheval sont coupés sur la limite, leurs voisins aussi (aucune fente). Sans cela le bord d'un ouvrant et celui de son trou suivent les triangles, en dents de scie.
+   userData : pd ouvrants, pt et zt triangles pris par l'ouvrant et par sa zone, zm zones de chaque sommet, ze zones dont il est au bord, dup sommets doublés au bord */
+function* cutPan(V,geo){const D=panDefs(V),A=geo.attributes,I0=geo.index.array,W0=V.W*.25,X=Array.from(A.position.array),Y=Array.from(A.normal.array),nv0=X.length/3,T=Array.from(I0),pr=[],Zm=new Array(T.length/3).fill(0),Pm=new Array(T.length/3).fill(0),cn=new Array(nv0).fill(-1),qs=new Array(nv0).fill(0),H=new Map(),near=new Set(),MG=.36;let qn=0;yield;
+ const cid=v=>{let c=cn[v];if(c<0){const k=Math.round(X[v*3]*8192)*68719476736+Math.round(X[v*3+1]*8192)*262144+Math.round(X[v*3+2]*8192);c=H.get(k);if(c===undefined)H.set(k,c=v);cn[v]=c}return c},
+  add=(a,b,t)=>{const v=nv0+pr.length/3;pr.push(a,b,t);cn.push(-1);qs.push(0);let l=0;for(let e=0;e<3;e++){X.push(X[a*3+e]+(X[b*3+e]-X[a*3+e])*t);const n=Y[a*3+e]+(Y[b*3+e]-Y[a*3+e])*t;Y.push(n);l+=n*n}l=Math.sqrt(l)||1;for(let e=0;e<3;e++)Y[v*3+e]/=l;return v},
+  d2=(a,b)=>(X[a*3]-X[b*3])**2+(X[a*3+1]-X[b*3+1])**2+(X[a*3+2]-X[b*3+2])**2;
+ for(let p=0;p<D.length;p++){const d=D[p],bit=1<<p,C=[],on=new Array(T.length/3).fill(0),hm=d.hx?Math.max(...d.hx):0;
+  for(let t=0;t<T.length;t+=3){const a=T[t]*3,b=T[t+1]*3,c=T[t+2]*3,z=Math.min(X[a+2],X[b+2],X[c+2]),Z=Math.max(X[a+2],X[b+2],X[c+2]);if(Z<d.z0-MG||z>d.z1+MG)continue;const y=Math.min(X[a+1],X[b+1],X[c+1]),Q=Math.max(X[a+1],X[b+1],X[c+1]);if(Q<d.y0-MG||y>d.y1+MG)continue;
+   const x=d.s?Math.max(X[a]*d.s,X[b]*d.s,X[c]*d.s)-d.x0:hm-Math.max(Math.min(X[a],X[b],X[c]),-Math.max(X[a],X[b],X[c]));if(x<(d.s?W0-d.x0:0)-MG)continue;const i=t/3;C.push(i);near.add(i);if(Z>d.z0&&z<d.z1&&Q>d.y0&&y<d.y1&&x>(d.s?W0-d.x0:0))on[i]=1}
+  yield;
+  const step=(f,e,off=0)=>{const M=new Map(),MV=new Map(),q=++qn,sg=v=>{const r=f(v);return Math.abs(r)<e?0:r},key=(a,b)=>{a=cid(a);b=cid(b);return a<b?a*2097152+b:b*2097152+a},
+    cut=(a,b,fa,fb)=>{if(cid(a)>cid(b)){let h=a;a=b;b=h;h=fa;fa=fb;fb=h}const k=key(a,b),kv=a*2097152+b;let v=MV.get(kv);if(v!==undefined)return v;let m=M.get(k);if(!m){M.set(k,m=[fa/(fa-fb),-1]);qs[cid(a)]=qs[cid(b)]=q}MV.set(kv,v=add(a,b,m[0]));if(m[1]<0)m[1]=v;cn[v]=m[1];return v},
+    put=(t,a,b,c,o)=>{if(t<0){t=T.length/3;T.push(0,0,0);Zm.push(0);Pm.push(0);C.push(t);near.add(t)}T[t*3]=a;T[t*3+1]=b;T[t*3+2]=c;on[t]=o;return t};
+   for(let i=0,n=C.length;i<n;i++){const t=C[i];if(!on[t])continue;let a=T[t*3],b=T[t*3+1],c=T[t*3+2],x=sg(a),y=sg(b),z=sg(c);if(x>=0&&y>=0&&z>=0){if(!x&&!y&&!z)on[t]=off;continue}if(x<=0&&y<=0&&z<=0){on[t]=off;continue}
+    const zm=Zm[t],pm=Pm[t],st=on[t],kid=(u,v,w,o)=>{const j=put(-1,u,v,w,o);Zm[j]=zm;Pm[j]=pm};
+    /* un sommet sur la limite : un seul côté coupé ; sinon le sommet seul de son côté passe en a */
+    if(!x||!y||!z){if(!y){[a,b,c,x,y,z]=[b,c,a,y,z,x]}else if(!z){[a,b,c,x,y,z]=[c,a,b,z,x,y]}const m=cut(b,c,y,z);put(t,a,b,m,y>0?st:off);kid(a,m,c,z>0?st:off);continue}
+    if(x>0===z>0){[a,b,c,x,y,z]=[b,c,a,y,z,x]}else if(x>0===y>0){[a,b,c,x,y,z]=[c,a,b,z,x,y]}
+    const m=cut(a,b,x,y),n=cut(a,c,x,z),o=x>0?st:off,r=x>0?off:st;put(t,a,m,n,o);if(d2(m,c)<d2(b,n)){kid(m,b,c,r);kid(m,c,n,r)}else{kid(m,b,n,r);kid(b,c,n,r)}}
+   if(!M.size)return;
+   /* voisins d'un côté coupé : coupés au même point */
+   for(let i=0;i<C.length;i++){const t=C[i];for(let e=0;e<3;e++){const a=T[t*3+e],b=T[t*3+(e+1)%3];if(qs[cid(a)]!==q||qs[cid(b)]!==q||!M.has(key(a,b)))continue;const c=T[t*3+(e+2)%3],m=cut(a,b),o=on[t],j=put(-1,m,b,c,o);Zm[j]=Zm[t];Pm[j]=Pm[t];put(t,a,m,c,o);i--;break}}};
+  const zw=d.z1-d.z0,hw=v=>d.hx[0]+(d.hx[1]-d.hx[0])*(X[v*3+2]-d.z0)/zw,E=.004;
+  step(v=>X[v*3+2]-d.z0,E);step(v=>d.z1-X[v*3+2],E);step(v=>X[v*3+1]-d.y0,E);if(d.y1<99)step(v=>d.y1-X[v*3+1],E);yield;
+  if(d.s)step(v=>X[v*3]*d.s-d.x0,E,2);else{step(v=>hw(v)-X[v*3],E);step(v=>hw(v)+X[v*3],E)}for(const t of C)if(on[t]===1)Zm[t]|=bit;/* 2 : plus vers le milieu (nez de l'aile, cabine étroite) : à l'ouvrant seulement si sa tôle regarde dehors */
+  step(d.s?v=>Y[v*3]*d.s-.55:v=>Y[v*3+1]-.45,.02);for(const t of C)if(on[t]&&(on[t]===1||(X[T[t*3]*3]+X[T[t*3+1]*3]+X[T[t*3+2]*3])*d.s>W0*3)){Pm[t]|=bit;Zm[t]|=bit}yield}
+ /* sommets du bord d'une zone doublés : la tôle de la zone disparaît ou recule sans tirer sur le reste */
+ const own=new Map(),an=new Map(),or=new Map(),vm=new Array(X.length/3).fill(undefined);for(const t of near)for(let e=0;e<3;e++){const v=T[t*3+e],c=cid(v),z=Zm[t];an.set(c,an.has(c)?an.get(c)&z:z);or.set(c,(or.get(c)||0)|z)}yield;
+ for(const t of near){const z=Zm[t];for(let e=0;e<3;e++){const v=T[t*3+e],c=cid(v);if(an.get(c)===or.get(c)){vm[v]=z;continue}if(vm[v]===undefined){vm[v]=z;continue}if(vm[v]===z)continue;const k=v*4096+z;let w=own.get(k);if(w===undefined){own.set(k,w=add(v,v,0));vm[w]=z;cn[w]=c}T[t*3+e]=w}}
+ const nn=nv0+pr.length/3,zm=new Uint16Array(nn),ze=new Uint16Array(nn),G=new Map();for(let v=0;v<nn;v++)if(vm[v]!==undefined){zm[v]=vm[v];const c=cid(v),b=or.get(c)&~an.get(c);if(b){ze[v]=b;let l=G.get(c);if(!l)G.set(c,l=[]);l.push(v)}}yield;
+ for(const n in A){const s=A[n].itemSize,o=A[n].array,q=new o.constructor(nn*s);q.set(o);if(n==='normal'){for(let i=nv0*3;i<nn*3;i++)q[i]=Y[i]}else for(let i=0;i<pr.length;i+=3){const w=nv0+i/3,a=pr[i]*s,b=pr[i+1]*s,t=pr[i+2];for(let k=0;k<s;k++)q[w*s+k]=q[a+k]+(q[b+k]-q[a+k])*t}geo.setAttribute(n,new THREE.BufferAttribute(q,s,A[n].normalized))}
+ geo.setIndex(new THREE.BufferAttribute(nn>65535?new Uint32Array(T):new Uint16Array(T),1));
+ const pt=D.map(()=>[]),zt=D.map(()=>[]);for(const t of[...near].sort((a,b)=>a-b))for(let p=0;p<D.length;p++){if(Pm[t]>>p&1)pt[p].push(t);if(Zm[t]>>p&1)zt[p].push(t)}
+ Object.assign(geo.userData,{pd:D,pt,zt,zm,ze,dup:[...G.values()].filter(l=>l.length>1)})}
 /* tôle des modèles à grands triangles (camions) : arêtes de plus de h (h1 au-delà de z1, aux deux bouts) coupées en deux, pour qu'elle se creuse comme ce qui est posé dessus (car_damage.gd : tess) */
 function tess(geo,h,h1,z1,lg){for(let it=0;it<5;it++){const A=geo.attributes,P=A.position.array,I=geo.index.array,nv=P.length/3,M=new Map(),pr=[],O=[];
   const mid=(a,b)=>{const x=P[a*3]-P[b*3],y=P[a*3+1]-P[b*3+1],z=P[a*3+2]-P[b*3+2];if(lg&&Math.abs(z)<=h)return -1;const e=h1&&Math.abs(P[a*3+2]+P[b*3+2])>z1*2?h1:h;if(x*x+y*y+z*z<=e*e)return -1;const k=a<b?a*1e6+b:b*1e6+a;let m=M.get(k);if(m===undefined){M.set(k,m=nv+pr.length/2);pr.push(a,b)}return m};
@@ -2004,6 +2048,8 @@ function supNear(G,P,I,ts,c,own){const N=G.n,o=G.o,M=G.m,n=ts?ts.length:(I?I.len
   const q=Math.min(40,Math.max(1,Math.ceil(l/.04)));for(let i=0;i<=q;i++)for(let j=0;j<=q-i;j++){const s=i/q,u=j/q;let m=0;for(let k=0;k<8;k++){const x=Math.floor((P[a]+(P[b]-P[a])*s+(P[d]-P[a])*u+(k&1?e:-e)-o[0])/SUPH),y=Math.floor((P[a+1]+(P[b+1]-P[a+1])*s+(P[d+1]-P[a+1])*u+(k&2?e:-e)-o[1])/SUPH),z=Math.floor((P[a+2]+(P[b+2]-P[a+2])*s+(P[d+2]-P[a+2])*u+(k&4?e:-e)-o[2])/SUPH);if(x>=0&&y>=0&&z>=0&&x<N[0]&&y<N[1]&&z<N[2])m|=M[(x*N[1]+y)*N[2]+z]}
    m&=~own;if(m)for(let k=0;k<c.length;k++)if((m>>>k)&1)c[k]++}}return c}
 function supCnt(G,P,c){for(let i=0;i<P.length;i+=3){const m=supAt(G,P[i],P[i+1],P[i+2]);if(m)for(let b=0;b<c.length;b++)if((m>>>b)&1)c[b]++}return c}
+/* contacts serrés des sommets vs avec chaque cible (c[0] : la caisse) */
+function supTv(G,P,vs,nt){const c=new Float64Array(nt+1);for(const v of vs){const m=supAtN(G,P[v*3],P[v*3+1],P[v*3+2]);if(m)for(let b=0;b<=nt;b++)if((m>>>b)&1)c[b]++}return c}
 /* cible d'un ensemble de n sommets (c : contacts, c[0] avec la caisse fixe) : la plus touchée, si elle a au moins 1,5 fois plus de contacts
    que la caisse fixe et touche au moins la part minf des sommets ; 0 (reste sur la caisse) sinon */
 function supPick(c,allow,n,minf){let b=0,bc=0;for(let i=1;i<c.length;i++)if(((allow>>>i)&1)&&c[i]>bc){bc=c[i];b=i}return b&&bc>=1.5*c[0]&&bc>=minf*n?b:0}
@@ -2022,17 +2068,28 @@ function* supMesh(G,g,nt,allow,boxes,whole,minf,J,al,side,hw){const P=g.attribut
  const{wd,rt}=J.w||(J.w=yield* supWeld(P,I)),f=i=>rt[i],V=(t,q)=>I?I[t*3+q]:t*3+q;
  const C=new Map();for(let t=0;t<ntri;t++){if((t&2047)===2047)yield;const r=f(V(t,0));let o=C.get(r);if(!o){o={t:[],c:new Float64Array(nt+1),n:0,lo:[1e9,1e9,1e9],hi:[-1e9,-1e9,-1e9],seen:new Set()};C.set(r,o)}o.t.push(t);
   for(let q=0;q<3;q++){const v=V(t,q);if(o.seen.has(v))continue;o.seen.add(v);o.n++;const m=vm[v];if(m)for(let b=0;b<=nt;b++)if((m>>>b)&1)o.c[b]++;for(let k=0;k<3;k++){o.lo[k]=Math.min(o.lo[k],P[v*3+k]);o.hi[k]=Math.max(o.hi[k],P[v*3+k])}}}
- const vl=m=>{if(m&1)return 0;const r=m&allow;return r?31-Math.clz32(r&-r):-1},al0=allow;let hit=false;
+ const al0=allow;let hit=false;
  for(const o of C.values()){yield;allow=side==null||o.lo[0]>-hw&&o.hi[0]<hw?al0:side;{const g=boxes.pnl==null?0:supBig(boxes,[...o.lo,...o.hi],boxes.pnl)&allow&o.c.reduce((a,x,i)=>x?a|1<<i:a,0);if(g){const s=o.c[0]?null:supNear(G,P,I,o.t,new Float64Array(nt+1),0);for(let i=1;i<=nt;i++)if(((g>>>i)&1)&&!(s&&s[i]))allow&=~(1<<i)}}let bi=0,bc=0;for(let i=1;i<=nt;i++)if(((allow>>>i)&1)&&o.c[i]>bc){bc=o.c[i];bi=i}if(!bi)continue;
-  const B=boxes[bi],e=.15;if(whole||o.lo[0]>B[0]-e&&o.lo[1]>B[1]-e&&o.lo[2]>B[2]-e&&o.hi[0]<B[3]+e&&o.hi[1]<B[4]+e&&o.hi[2]<B[5]+e||o.hi[0]-o.lo[0]<1.3&&o.hi[1]-o.lo[1]<1.3&&o.hi[2]-o.lo[2]<1.3){const tt=()=>supTight(G,P,I,o.t,nt,allow)||(!o.c[0]&&o.c.filter(x=>x).length===1?bi:0),nx=()=>al&&al.some(q=>supHit(q,[...o.lo,...o.hi])&&(Math.abs(q[0]-o.lo[0])+Math.abs(q[1]-o.lo[1])+Math.abs(q[2]-o.lo[2])+Math.abs(q[5]-o.hi[2])>.002)),df=()=>(J.df||(J.df=[])).push(o.t),pk=supPick(o.c,allow,o.n,minf),L=pk||(nx()?(tt()&&df(),0):tt());
+  const B=boxes[bi],e=.15;if(whole||o.lo[0]>B[0]-e&&o.lo[1]>B[1]-e&&o.lo[2]>B[2]-e&&o.hi[0]<B[3]+e&&o.hi[1]<B[4]+e&&o.hi[2]<B[5]+e||o.hi[0]-o.lo[0]<1.3&&o.hi[1]-o.lo[1]<1.3&&o.hi[2]-o.lo[2]<1.3){const tt=()=>supTight(G,P,I,o.t,nt,allow)||(!o.c[0]&&o.c.filter(x=>x).length===1?bi:0),nx=()=>al&&al.some(q=>supHit(q,[...o.lo,...o.hi])&&(Math.abs(q[0]-o.lo[0])+Math.abs(q[1]-o.lo[1])+Math.abs(q[2]-o.lo[2])+Math.abs(q[5]-o.hi[2])>.002)),df=()=>(J.df||(J.df=[])).push(o.t),pk=supPick(o.c,allow,o.n,minf),sm=o.t.length<600,tc=()=>o.sv||(o.sv=supTv(G,P,o.seen,nt)),tv=!pk&&sm&&o.c[0]?supPick(tc(),allow,o.n,.5):0,L=pk||tv||(nx()?(tt()&&df(),0):tt());
    /* à côté de cette cible plus qu'il ne la touche : ses voisins passent d'abord (chaîne) */
    if(pk&&o.t.length<600&&nx()){let n=0;for(const v of o.seen)if((supAtN(G,P[v*3],P[v*3+1],P[v*3+2])>>>pk)&1)n++;if(n*2<o.n)df()}
-   /* même règle pour un petit morceau laissé à la caisse sans vraiment la toucher */
-   if(!L&&!(J.df&&J.df[J.df.length-1]===o.t)&&o.t.length<600&&nx()){let n=0;for(const v of o.seen)if(supAtN(G,P[v*3],P[v*3+1],P[v*3+2])&1)n++;if(n*2<o.n)df()}
+   /* même règle pour un petit morceau laissé à la caisse sans vraiment la toucher, ou collé autant à un ouvrant qu'à elle (lettre d'un insigne) */
+   if(!L&&sm&&!(J.df&&J.df[J.df.length-1]===o.t)&&nx()&&(tc()[0]*2<o.n||tc().some((x,i)=>i&&((allow>>>i)&1)&&x*2>=o.n)))df();
    if(L){hit=true;for(const t of o.t)out[t]=L}continue}
-  let nq=0;for(const t of o.t){const a=vl(vm[V(t,0)]),b=vl(vm[V(t,1)]),c=vl(vm[V(t,2)]),L=a>0&&(a===b||a===c)?a:b>0&&b===c?b:0;if(L){hit=true;out[t]=L}if((++nq&2047)===0)yield}
+  if(yield* supSlice(G,o,out,P,V,wd,vm,boxes,nt,allow))hit=true;
   yield* supIsle(o.t,out,t=>[wd[V(t,0)],wd[V(t,1)],wd[V(t,2)]],v=>vm[v])}
  return hit?out:null}
+/* baguette qui court sur plusieurs ouvrants : coupée en tranches entières dans sa longueur (25 cm au plus, arrêtées au bord des ouvrants), chacune suit ce qu'elle touche le plus.
+   Une pièce rigide n'emporte que les tranches qu'elle touche de près. Triangle par triangle, la part de la caisse et celle de l'ouvrant
+   se séparaient en dents de peigne (car_damage.gd : _sup_slice) */
+function* supSlice(G,o,out,P,V,wd,vm,boxes,nt,allow){const pn=boxes.pnl==null?-1:boxes.pnl,d=[0,1,2].map(k=>o.hi[k]-o.lo[k]),ax=d[2]>=d[0]&&d[2]>=d[1]?2:d[0]>=d[1]?0:1,E=[o.lo[ax],o.hi[ax]],K=[];
+ if(ax===2&&d[2]>1.5){allow&=pn;if(!allow)return false}/* longeron : tenu par la caisse, son bout ne part pas avec un pare-chocs */
+ for(let i=1;i<=nt;i++)if(((allow>>>i)&1)&&o.c[i])for(const x of[boxes[i][ax],boxes[i][ax+3]])if(x>o.lo[ax]+.03&&x<o.hi[ax]-.03&&!E.some(y=>Math.abs(x-y)<.03))E.push(x);E.sort((a,b)=>a-b);
+ for(let i=0;i+1<E.length;i++){const n=Math.max(1,Math.ceil((E[i+1]-E[i])/.25));for(let k=1;k<=n;k++)K.push(E[i]+(E[i+1]-E[i])*k/n)}
+ const nb=K.length,par=new Map(),f=k=>{let r=k;while(par.get(r)!==r)r=par.get(r);while(par.get(k)!==r){const n=par.get(k);par.set(k,r);k=n}return r},bn=[];let nq=0;
+ for(const t of o.t){const x=(P[V(t,0)*3+ax]+P[V(t,1)*3+ax]+P[V(t,2)*3+ax])/3;let b=0;while(b<nb-1&&x>K[b])b++;bn.push(b);let r=-1;for(let q=0;q<3;q++){const k=wd[V(t,q)]*nb+b;if(!par.has(k))par.set(k,k);const g=f(k);if(r<0)r=g;else if(g!==r)par.set(g,r)}if((++nq&1023)===0)yield}
+ const S=new Map();for(let i=0;i<o.t.length;i++){const t=o.t[i],b=bn[i],r=f(wd[V(t,0)]*nb+b);let g=S.get(r);if(!g)S.set(r,g={t:[],c:new Float64Array(nt+1),s:new Set()});g.t.push(t);for(let q=0;q<3;q++){const v=V(t,q);if(g.s.has(v))continue;g.s.add(v);const m=vm[v];if(m)for(let e=0;e<=nt;e++)if((m>>>e)&1)g.c[e]++}if((++nq&1023)===0)yield}
+ let hit=false;for(const g of S.values()){let L=supPick(g.c,allow,g.s.size,.1);if(L&&!((pn>>>L)&1))L=supPick(supTv(G,P,g.s,nt),allow&~pn,g.s.size,.5)||supPick(g.c,allow&pn,g.s.size,.1);if(L){hit=true;for(const t of g.t)out[t]=L}}return hit}
 /* îlot d'une baguette coupée resté sur la caisse au milieu de la part d'un seul ouvrant, qu'il touche partout : il part avec lui
    (ts : triangles du morceau, tv(t) : ses sommets soudés, vb(v) : bits de contact d'un sommet) */
 function* supIsle(ts,out,tv,vb){const vt=new Map();let n=0;for(const t of ts){for(const r of tv(t)){let a=vt.get(r);if(!a)vt.set(r,a=[]);a.push(t)}if((++n&1023)===0)yield}
@@ -3081,7 +3138,7 @@ class Car{
    for(const[z,front]of ax){const y=wr;const q=cornAx(T,wx,front);if(q.live)add(new THREE.SphereGeometry(.15,10,8),0,y,z,0,0,0,GR);else if(q.drv){cylX(.07,2*q.xi+.06,0,q.yi,z,GR,10);box(.18,Math.abs(yb-.04-q.yi)+.12,.22,0,(yb-.04+q.yi)/2,z,GR)}}
    box(W*.36,.2,.55,W*.16,yb-.1,-b+(big?1.2:.75),BK);
    /* supports ajoutés là où le modèle laisse un vide : pupitre des leviers (tw), console du marchepied (ct), barres des bavettes (bs) */
-   for(const[w,h,l,x,y,z,m]of{tw:[[.56,.3,.24,1.205,1.75,-3.705,1]],ct:[[.25,.36,.3,.83,.82,1.72]],bs:[[.42,.04,.12,1.25,.665,-2.8,1],[.3,.04,.1,1.33,.665,3.55,1]]}[T.id]||[])for(const s of m?[1,-1]:[1])box(w,h,l,s*x,y,z,DK);
+   for(const[w,h,l,x,y,z,m]of{tw:[[.56,.3,.24,1.205,1.75,-3.705,1]],ct:[[.25,.36,.3,.83,.82,1.72]],bs:[[.42,.04,.12,1.25,.665,-2.8,1],[.3,.04,.1,1.33,.665,3.55,1]]}[T.id]||[])for(const s of m?[1,-1]:[1])add(new THREE.BoxGeometry(w,h,l,...[w,h,l].map(v=>Math.ceil(v/.12))),s*x,y,z,0,0,0,DK);/* mailles de 12 cm : elles se creusent avec ce qu'elles portent */
    g=UBG[T.id]=mergeCol(P);if(!g.index)g.setIndex([...Array(g.attributes.position.count).keys()]);tess(g,.6,0,0,1)/* longerons, tunnel et arbre en tronçons : ils plient */}
   const u=new THREE.Mesh(g,UBM||(UBM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:.35,envMap:ENV,envMapIntensity:.4})));this.tilt.add(u);this.defOwn(u);this.corners(wx,ax)}
  /* trains roulants (car_corners.gd) : un seul maillage par voiture, un coin par roue (arbre de roue à soufflets, ou essieu, bras, disque, moyeu).
@@ -3164,7 +3221,7 @@ class Car{
    geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('opos',new THREE.BufferAttribute(op,3));const ad=new THREE.BufferAttribute(new Float32Array(n),1);ad.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('aD',ad)};
   for(let gi=0;gi<V.groups.length;gi++){const g=V.groups[gi];yield;if(g.k==='int'&&!XQ)continue;const base=yield* vGeoJ(V,gi);
    if(g.k==='def'){const geo=new THREE.BufferGeometry(),a=Float32Array.from(base.attributes.position.array);geo.setAttribute('position',new THREE.BufferAttribute(a,3));geo.setIndex(new THREE.BufferAttribute(base.index.array.slice(),1));if(base.attributes.aOcc)geo.setAttribute('aOcc',base.attributes.aOcc.clone());if(base.attributes.aP)geo.setAttribute('aP',base.attributes.aP.clone());
-    livAttr(geo,g.key==='cargo'?cc:pc,[0,0,0]);geo.userData.dup=[];yield;if(V.nm)geo.setAttribute('normal',base.attributes.normal.clone());else vNorm(geo);/* nm : normales du modèle gardées (sp) */geo.userData.o=Float32Array.from(a);geo.computeBoundingBox();bb.union(geo.boundingBox);
+    livAttr(geo,g.key==='cargo'?cc:pc,[0,0,0]);const bu=base.userData;geo.userData.dup=bu.dup||[];if(bu.pd)Object.assign(geo.userData,{pd:bu.pd,pt:bu.pt,zt:bu.zt,zm:bu.zm,ze:bu.ze});yield;if(V.nm||bu.pd)geo.setAttribute('normal',base.attributes.normal.clone());else vNorm(geo);/* nm : normales du modèle gardées (sp) ; pd : déjà calculées avant la coupe des ouvrants */geo.userData.o=Float32Array.from(a);geo.computeBoundingBox();bb.union(geo.boundingBox);
     const m=new THREE.Mesh(geo,g.key==='glass'?gm:g.key==='btrim'?(XQ?MAT.vtrim2||(MAT.vtrim2=addOcc(Object.assign(MAT.vtrim.clone(),{side:THREE.DoubleSide,userData:{}}))):addOcc(MAT.vtrim)):this.paint);m.castShadow=m.receiveShadow=true;tilt.add(m);this.def.push(m);defs.push(geo);D[g.key]=m;continue}
    if(g.k==='hid'){let G=HG[g.key];if(!G){G=HG[g.key]=new THREE.Group();G.visible=false;tilt.add(G)}const m=new THREE.Mesh(base,vMat(g.mat,this,V));G.add(m);continue}
    let geo=base,mat;if(g.mat==='paint'||g.mat==='cargo'){geo=base.clone();livAttr(geo,g.mat==='cargo'?cc:pc,g.p);mat=this.paint}else mat=vMat(g.mat,this,V);
@@ -3185,27 +3242,19 @@ class Car{
   {const c=V.pcab;if(c){this.pU.uPc.value.set(c[0],c[1],c[2],c[3]);this.pU.uPz.value=c[4];this.pd=new Float32Array(V.pn.length)}}
   const B=D.paint;this.shB=[D.paint,D.cargo].filter(Boolean);
   {let t=-1;for(const m of[D.paint,D.cargo])if(m){const a=m.geometry.attributes.position.array;for(let i=0;i<a.length;i+=3)if(a[i+2]<-L/2+.75&&Math.abs(a[i])<.45&&a[i+1]>t)t=a[i+1]}this._rt=t>0?t:null}
-  if(B){const bg=B.geometry,P=bg.attributes.position.array,N=bg.attributes.normal.array,I=bg.index.array,bot=V.bot,belt=V.belt;
-   const OC=bg.attributes.aOcc?bg.attributes.aOcc.array:null,pgap=FLUSH[T.id]?0:.012,panel=function*(test,hinge,part,etest,push,dk,zl,zh){const map=new Map(),pos=[],nrm=[],idx=[],occ=[],tl=[];
-    for(let t=0;t<I.length;t+=3){if(t%30000===29997)yield;const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,cz=(P[a+2]+P[b+2]+P[c+2])/3;if(!(cz>zl&&cz<zh))continue;if(!test((P[a]+P[b]+P[c])/3,(P[a+1]+P[b+1]+P[c+1])/3,(P[a+2]+P[b+2]+P[c+2])/3,(N[a]+N[b]+N[c])/3,(N[a+1]+N[b+1]+N[c+1])/3))continue;tl.push(t/3);
+  if(B){const bg=B.geometry,P=bg.attributes.position.array,N=bg.attributes.normal.array,I=bg.index.array;
+   const OC=bg.attributes.aOcc?bg.attributes.aOcc.array:null,pgap=FLUSH[T.id]?0:.012,panel=function*(q,hinge,part,push,dk){const bu=bg.userData,map=new Map(),pos=[],nrm=[],idx=[],occ=[],tl=bu.pt[q],bit=1<<q;
+    for(let n=0;n<tl.length;n++){if(n%10000===9999)yield;const t=tl[n]*3;
      for(const v of[I[t],I[t+1],I[t+2]]){let j=map.get(v);if(j===undefined){j=pos.length/3;map.set(v,j);pos.push(P[v*3]+N[v*3]*pgap,P[v*3+1]+N[v*3+1]*pgap,P[v*3+2]+N[v*3+2]*pgap);nrm.push(N[v*3],N[v*3+1],N[v*3+2]);occ.push(OC?OC[v]:0)}idx.push(j)}}
     if(idx.length<90)return;const pa=new Float32Array(pos),n=pa.length/3,hg=hinge(pa);for(let i=0;i<n;i++){pa[i*3]-=hg[0];pa[i*3+1]-=hg[1];pa[i*3+2]-=hg[2]}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pa,3));geo.setIndex(idx);if(OC)geo.setAttribute('aOcc',new THREE.BufferAttribute(new Uint8Array(occ),1,true));livAttr(geo,pc,hg);geo.userData.dup=[];vNorm(geo);if(FLUSH[T.id])geo.attributes.normal.array.set(nrm);geo.userData.o=Float32Array.from(pa);geo.userData.lim=lim;
     const me=new THREE.Mesh(geo,this.pMat),grp=new THREE.Group();me.castShadow=me.receiveShadow=true;me.userData.off=new THREE.Vector3(hg[0],hg[1],hg[2]);grp.position.copy(me.userData.off);grp.add(me);tilt.add(grp);this.def.push(me);
     geo.computeBoundingBox();const gb=geo.boundingBox;
-    this.parts.push(Object.assign({m:grp,me,hg,box:[gb.min.x+hg[0],gb.min.y+hg[1],gb.min.z+hg[2],gb.max.x+hg[0],gb.max.y+hg[1],gb.max.z+hg[2]],g:{hood:1.25,trunk:1.25,door:1.3,fender:1.3}[part.lo.k],len:gb.max.z-gb.min.z,pt:tl,et:etest,off:()=>this.expose(B,etest,push,dk),hole:()=>this.expose(B,etest,[0,0,0],2)},part))}.bind(this);
+    this.parts.push(Object.assign({m:grp,me,hg,box:[gb.min.x+hg[0],gb.min.y+hg[1],gb.min.z+hg[2],gb.max.x+hg[0],gb.max.y+hg[1],gb.max.z+hg[2]],g:{hood:1.25,trunk:1.25,door:1.3,fender:1.3}[part.lo.k],len:gb.max.z-gb.min.z,pt:tl,zt:bu.zt[q],off:()=>this.expose(B,bit,push,dk),hole:()=>this.expose(B,bit,[0,0,0],2)},part))}.bind(this);
    const ext=(pa,f)=>{let zb=f>0?-1e9:1e9,x=0,ys=0,yn=0;for(let i=0;i<pa.length;i+=3){if(f>0?pa[i+2]>zb:pa[i+2]<zb)zb=pa[i+2];x=Math.max(x,Math.abs(pa[i]));ys+=pa[i+1];yn++}let yt=-9;for(let i=0;i<pa.length;i+=3)if(Math.abs(pa[i+2]-zb)<.06)yt=Math.max(yt,pa[i+1]);return{zb,x,ym:ys/Math.max(1,yn),yt}};
-   if(V.hood&&V.hz){const z0=V.hz[0]+.08,z1=L/2-.16,yb=belt[1]-.12,hy=V.hy||[W*.39,W*.39];
-    yield* panel((x,y,z,nx,ny)=>ny>.45&&z>z0&&z<z1&&Math.abs(x)<hy[0]+(hy[1]-hy[0])*(z-z0)/(z1-z0)&&y>yb,pa=>{const e=ext(pa,-1);return[0,e.yt,e.zb]},{z:0,th:62,r:.5,lo:{th:30,k:'hood',b:.3,a:.2,f:8}},(x,y,z)=>y>yb&&z>z0-.02&&z<z1+.02&&Math.abs(x)<W*.38,[0,-.2,0],.95,z0,z1)}
-   if(V.tz){const z0=-L/2+.16,z1=V.tz[0]-.06,yb=belt[0]-.12;
-    yield* panel((x,y,z,nx,ny)=>ny>.45&&z>z0&&z<z1&&Math.abs(x)<W*.39&&y>yb,pa=>{const e=ext(pa,1);return[0,e.yt,e.zb]},{z:1,th:62,r:.4,lo:{th:30,k:'trunk',b:.36,a:.24,f:7}},(x,y,z)=>y>yb&&z<z1+.02&&z>z0-.02&&Math.abs(x)<W*.38,[0,-.18,0],.95,z0,z1)}
-   const sm=V.seams.slice().sort((a,b)=>a-b),sw=V.side||[];let doors=[];
-   for(let i=0;i+1<sm.length;i++)doors.push([sm[i],sm[i+1]]);
-   if(sm.length===1){const s=sm[0],r=sw.find(r=>r[0]>=s-.08);doors=r?[[s,Math.min(L/2-.3,r[1]+.05)]]:sw.length?[[sw[sw.length-1][0]-.05,s]]:[]}
-   for(const[z0,z1]of doors)for(const sd of[1,-1])
-    yield* panel((x,y,z,nx)=>nx*sd>.55&&z>z0+.04&&z<z1-.04&&y>bot+.12&&y<belt[0]-.02,pa=>{const e=ext(pa,1);return[sd*e.x,e.ym,e.zb]},{z:sd>0?2:3,th:72,r:.45,lo:{th:38,k:'door',s:sd,b:.45,a:.35,f:6}},(x,y,z)=>x*sd>W*.36&&z>z0+.02&&z<z1-.02&&y>bot+.08&&y<belt[0],[-sd*.08,0,0],.85,z0+.04,z1-.04);
-   if(V.hood&&doors.length){const zr=Math.max(...doors.map(d=>d[1]))+.05,zf=L/2-.3;
-    if(zf-zr>.4)for(const sd of[1,-1])yield* panel((x,y,z,nx)=>nx*sd>.55&&z>zr&&z<zf&&y>bot+.12&&y<belt[1]-.02,pa=>{const e=ext(pa,-1);return[sd*e.x,e.ym,e.zb]},{z:0,z2:sd>0?2:3,th:55,r:.35,lo:{th:34,k:'fender',s:sd,b:.1,a:.08,f:11}},(x,y,z)=>x*sd>W*.38&&z>zr&&z<zf&&y<belt[1],[-sd*.05,0,0],.8,zr,zf)}}
+   const PK={hood:[{z:0,th:62,r:.5},{th:30,b:.3,a:.2,f:8},[0,-.2,0],.95],trunk:[{z:1,th:62,r:.4},{th:30,b:.36,a:.24,f:7},[0,-.18,0],.95],door:[{th:72,r:.45},{th:38,b:.45,a:.35,f:6},[-.08,0,0],.85],fender:[{z:0,th:55,r:.35},{th:34,b:.1,a:.08,f:11},[-.05,0,0],.8]};
+   for(let q=0;q<bg.userData.pd.length;q++){const{k,s}=bg.userData.pd[q],[pp,lo,ps,dk]=PK[k],part=Object.assign({},pp,{lo:Object.assign({k},s?{s}:{},lo)});if(k==='door')part.z=s>0?2:3;else if(k==='fender')part.z2=s>0?2:3;
+    yield* panel(q,pa=>{const e=ext(pa,k==='hood'||k==='fender'?-1:1);return s?[s*e.x,e.ym,e.zb]:[0,e.yt,e.zb]},part,[s?ps[0]*s:0,ps[1],0],dk)}}
   if(LQ){V.hidm=V.hidm||{};for(const key in HG){const G=HG[key];let g=V.hidm[key];if(!g){g=V.hidm[key]=mergeMix(G.children.map(m=>[m.geometry,m.material.color]));g.userData.keep=true}while(G.children.length)G.remove(G.children[0]);G.add(new THREE.Mesh(g,mixMat()))}}
   this.hidAttach(HG);yield;{const h=this.parts.find(p=>p.me&&p.lo&&p.lo.k==='hood');if(h)yield* this.engBay(h,V)}yield;
   if(B)this.supBuild(V,B,D);
@@ -3374,10 +3423,8 @@ class Car{
   const BP=B.geometry.userData.o||B.geometry.attributes.position.array,I=B.geometry.index.array;ext(BP);
   tg.forEach((p,i)=>{if(p.me){box.push(p.box);return}const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];p.m.traverse(o=>{if(o.isMesh){const W=supW(o,ti);pm.push([W,o.geometry.index?o.geometry.index.array:null,1<<(i+1)]);ext(W,b)}});box.push(b)});yield;
   const G=supGrid(lo,hi),lab=new Int32Array(I.length/3).fill(1);tg.forEach((p,i)=>{if(p.pt)for(const t of p.pt)lab[t]=1<<(i+1)});
-  /* tôle de la caisse dans la zone de l'ouvrant (expose : elle recule ou disparaît quand il part) : elle ne tient rien ;
-     s'il la perce en partant (dropPanel : passage de roue, moteur), un seul sommet dans la zone suffit */
-  for(let i=0;i<nt;i++){const p=tg[i];if(!p.et)continue;const et=p.et,pv=new Int8Array(BP.length/3).fill(-1),ok=v=>{let r=pv[v];if(r<0)r=pv[v]=et(BP[v*3],BP[v*3+1],BP[v*3+2])?1:0;return r===1},ho=!!(p.rev||(p.lo.k==='hood'&&this.eng)||(XQ&&p.lo.k==='door'));
-   for(let t=0;t<lab.length;t++){if(lab[t]===1&&(ho?ok(I[t*3])||ok(I[t*3+1])||ok(I[t*3+2]):ok(I[t*3])&&ok(I[t*3+1])&&ok(I[t*3+2])))lab[t]=1<<(i+1);if((t&4095)===4095)yield}yield}
+  /* tôle de la caisse dans la zone de l'ouvrant (expose : elle recule ou disparaît quand il part) : elle ne tient rien */
+  for(let i=0;i<nt;i++)if(tg[i].zt){for(const t of tg[i].zt)if(lab[t]===1)lab[t]=1<<(i+1);yield}
   for(let t=0;t<lab.length;t++){supTri(G,BP,I[t*3]*3,I[t*3+1]*3,I[t*3+2]*3,lab[t]);if((t&1023)===1023)yield}
   for(const k of['glass','cargo'])if(D[k])yield* supGeo(G,D[k].geometry.attributes.position.array,D[k].geometry.index?D[k].geometry.index.array:null,1);
   for(const[W,ix,b]of pm)yield* supGeo(G,W,ix,b);yield* supDil(G);
@@ -3538,8 +3585,9 @@ class Car{
  splitMirror(p){const m=p.m,face=m.children.filter(o=>o.isMesh&&(o.userData.pm==='dark'||o.material===MAT.dark));if(!face.length||face.length===m.children.length||!m.parent)return;
   const g=new THREE.Group();g.position.copy(m.position);g.rotation.copy(m.rotation);m.parent.add(g);for(const o of face)g.add(o);detach(g,this,.05,false);
   const q=this.tilt.localToWorld(m.position.clone());shardsFx(q.x,q.y,q.z,this.vx*.5,this.vz*.5,5,.03,[.55,.68,.75])}
- expose(M,test,push,dk){const g=M.geometry,a=g.attributes.position.array,o=g.userData.o,ad=g.attributes.aD.array,p=M.position;let hit=false;
-  for(let i=0;i<a.length;i+=3){if(!test(a[i]+p.x,a[i+1]+p.y,a[i+2]+p.z))continue;hit=true;for(let k=0;k<3;k++){a[i+k]+=push[k];o[i+k]+=push[k]}ad[i/3]=Math.max(ad[i/3],dk)}
+ /* tôle sous un ouvrant parti : elle recule de push (le bord de la zone reste en place) ou disparaît (dk 2) ; test : numéro (bit) de la zone, ou test de position des vieilles caisses */
+ expose(M,test,push,dk){const g=M.geometry,a=g.attributes.position.array,o=g.userData.o,ad=g.attributes.aD.array,p=M.position,{zm,ze}=g.userData,z=typeof test==='number';let hit=false;
+  for(let i=0;i<a.length;i+=3){if(z?!(zm[i/3]&test):!test(a[i]+p.x,a[i+1]+p.y,a[i+2]+p.z))continue;hit=true;if(!z||!(ze[i/3]&test))for(let k=0;k<3;k++){a[i+k]+=push[k];o[i+k]+=push[k]}ad[i/3]=Math.max(ad[i/3],dk)}
   if(hit){g.attributes.aD.needsUpdate=true;if(push[0]||push[1]||push[2]){g.attributes.position.needsUpdate=true;(this.nq||(this.nq=new Set())).add(g)}}}
  /* la zone de contact suit la tôle (car.gd : fit_crush, z_new, z_now) : hf et hr = demi-longueurs avant et arrière, réduites du tassement par paliers de 15 cm (rien à recalculer entre deux), sans passer en deçà des roues.
     uz : z touché sur la voiture abîmée → même endroit sur la voiture neuve (zones, roues et bosses inchangées) ; cz : l'inverse */
