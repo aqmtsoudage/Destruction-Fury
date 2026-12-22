@@ -17,7 +17,7 @@ Rien n'entre dans `CATS`, `TYPES`, `REAL` ou les index avant l'intégration comp
 |---|---|---|---|---|
 | `u1` | Kangoo | Le Facteur | agilité | intégré |
 | `u2` | Berlingo | Le Bricoleur | polyvalence | à faire |
-| `u3` | Transporter T3 | Le Combi | propulsion arrière | à faire |
+| `u3` | Transporter T3 | [Le Combi](../u3.md) | propulsion arrière | intégré |
 | `u4` | Trafic | Le Chantier | couple et équilibre | à faire |
 | `u5` | Sprinter | Le Colosse | poussée et inertie | à faire |
 | `u6` | Ducato | Le Déménageur | stabilité et volume | à faire |
@@ -28,20 +28,22 @@ Rien n'entre dans `CATS`, `TYPES`, `REAL` ou les index avant l'intégration comp
 
 Quatre critères, mesurés avec le même scénario pour toute la famille. Chaque véhicule a au moins un avantage et un désavantage mesurables ; masse, vitesse et blindage ne se cumulent pas.
 
-| Critère | Mesure | `u1` | `g1` | `p9` | `pk` | `ct` |
-|---|---|---:|---:|---:|---:|---:|
-| Accélération | 0-30 km/h (s) | 1,26 | 1,15 | 1,27 | 0,77 | 1,05 |
-| | 20-50 km/h (s) | 1,57 | 1,22 | 1,35 | 0,96 | 1,61 |
-| | 0-60 km/h (s) | 3,07 | 2,59 | 2,78 | 1,90 | 2,87 |
-| Maniabilité | rayon à 15 km/h, volant à fond (m) | 2,19 | 2,32 | 2,29 | 4,31 | 8,01 |
-| | rayon à 45 km/h (m) | 6,98 | 7,49 | 7,42 | 7,27 | 8,03 |
-| Freinage | 50-0 km/h (m) | 5,2 | 5,2 | 5,2 | 5,4 | 5,4 |
-| Résistance | vie perdue, face contre `g1` (%) | 20,9 | 21,0 | 21,0 | 11,0 | 11,3 |
-| | vie perdue, face contre `pk` (%) | 43,1 | 40,0 | 41,0 | 31,9 | 37,3 |
-| | vie perdue, face contre `ct` (%) | 51,3 | 46,0 | 47,6 | 41,8 | 53,8 |
-| Motricité | 0-60 au Stade / Parking (s) | 3,35 / 3,07 | 2,73 / 2,59 | 2,94 / 2,78 | | |
+| Critère | Mesure | `u1` | `u3` | `g1` | `p9` | `pk` | `ct` |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Accélération | 0-30 km/h (s) | 1,26 | 0,97 | 1,15 | 1,27 | 0,77 | 1,05 |
+| | 20-50 km/h (s) | 1,57 | 1,32 | 1,22 | 1,35 | 0,96 | 1,61 |
+| | 0-60 km/h (s) | 3,07 | 2,66 | 2,59 | 2,78 | 1,90 | 2,87 |
+| Maniabilité | rayon à 15 km/h, volant à fond (m) | 2,19 | 2,41 | 2,32 | 2,29 | 4,31 | 8,01 |
+| | rayon à 45 km/h (m) | 6,98 | 2,81 * | 7,49 | 7,42 | 7,27 | 8,03 |
+| Freinage | 50-0 km/h (m) | 5,2 | 5,4 | 5,2 | 5,2 | 5,4 | 5,4 |
+| Résistance | vie perdue, face contre `g1` (%) | 20,9 | 17,2 | 21,0 | 21,0 | 11,0 | 11,3 |
+| | vie perdue, face contre `pk` (%) | 43,1 | 40,1 | 40,0 | 41,0 | 31,9 | 37,3 |
+| | vie perdue, face contre `ct` (%) | 51,3 | 49,2 | 46,0 | 47,6 | 41,8 | 53,8 |
+| Motricité | 0-60 au Stade / Parking (s) | 3,35 / 3,07 | – / 2,66 | 2,73 / 2,59 | 2,94 / 2,78 | | |
 
 Web, physique appelée sans rendu à 120 pas par seconde, Parking (sec). Chocs de face à 40 km/h chacun. Distances à l'échelle du jeu. `pk` : Hilouxe, 2 350 kg ; `ct` : camion-citerne, 4 200 kg.
+
+\* `u3` décroche de l'arrière à 45 km/h volant à fond (14° de dérive) et finit en virage serré à 19 km/h ; `g1` tient 43 km/h. Colonne `u3` mesurée plus tard par un banc réécrit sur la même description, qui redonne pour les cinq autres les valeurs du tableau à 3 % près, sauf le rayon de `u1` à 45 km/h (7,39 m).
 
 Contrôle prévu une fois les huit intégrés : rejouer ce tableau sur toute la famille et vérifier le classement des quatre critères, sans retoucher les huit géométries.
 
