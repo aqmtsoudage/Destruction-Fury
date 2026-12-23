@@ -4435,4 +4435,4 @@ Claude Code · `claude/bold-maxwell-7af4yn` · base `12f1755`, puis fusion de `e
   - Godot 4.7, rendu Compatibility : captures Low et xHigh, chocs avant et arrière en Low, témoins `u8` et `rc` ; `crush_box` Low et xHigh, `fury_kits` High et xHigh, `lots` Low, `fury_match` xHigh Fury : OK, aucun `SCRIPT ERROR`.
 - **Limites.** Images par seconde non mesurées ; ni iPhone, ni Mac, ni rendu Mobile de Godot, ni multijoueur. Mode Fury : le compresseur chromé commun reste sur le capot avant. `rc` montre toujours son moteur à l'avant.
 - **Fusion de `main`.** La PR 218 pose le moteur de `s5` par `engar`, avec la roue de secours sous le capot. Les deux mécanismes cohabitent : `sp` a sa propre `malle` et n'appelle pas `EngineBay`. Rejoué après fusion : géométrie web des 47 véhicules (seul `sp` diffère de `main`), paquets 47 + 47, `lots_web` Low sur `sp` et `s5`, captures web xHigh de `sp` et Godot Low de `sp` et `s5`, sans erreur.
-- **Passation.** Travail terminé sur la branche, sans PR. Prochaine action : accord du propriétaire pour la PR.
+- **Passation.** PR 219, fusion demandée par le propriétaire. Prochaine action : aucune.
