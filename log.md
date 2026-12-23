@@ -4059,3 +4059,51 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base `9003412` (PR 202) · We
 - **Contrôles** (Chromium, rendu logiciel). Ancienne et nouvelle version comparées par empreinte (maillages, matières, pièces, feux, gabarit de tonneau), caches ci-dessus vidés côté ancienne : 141 voitures en Standard (47 modèles, Classique, Fury et Nawak) et 94 en xHigh (Classique et Fury), neuves : aucun écart. Après 14 chocs : 12 écarts, tous au premier passage d'un modèle en Classique ; 11 de ces modèles refaits au second passage dans les deux qualités : aucun écart. Démarrage sur la page Véhicule, choix de véhicule, partie, partie en ligne simulée avec un modèle absent, panne totale puis réseau revenu : aucune ancienne caisse, aucune erreur de page. Toupie sur `tr`, `dp`, `tw`, `ct`, `mx`, neuve et après 9 chocs. Message regardé en 852 × 393 et 393 × 852. `lots_web.js` (ht, ra, tr) : 27 états, 0 écart. `look_touch_web.js` : 0 échec. `web_test.js` : 6 captures sur 6.
 - **Limites.** Ni iPhone ni vraie partie à plusieurs téléphones. « Toupie béton » non rendue dans Godot : `CarExtras.mixer` n'y cache que les maillages `cargo`, `boom`, `bed`, `gravel` et `deckm`. L'arène « Pacific Fury » en préparation (`claude/kind-bell-jmdyqs`), d'où vient la capture, garde l'ancien défaut jusqu'à ce qu'elle reprenne ce changement.
 - **Passation.** Mission : ne plus jamais voir les anciennes modélisations. État : poussé sur la branche, PR non ouverte. Point à surveiller à la fusion : une branche qui modifie encore les formes retirées de `buildJ` doit abandonner ce bloc. Prochaine action : PR et fusion si le propriétaire le demande.
+
+## 23 décembre 2026 — Land Croiseur 67 (x4) · Modèle sous les limites de poids, vitrage de caisse, vrais sièges
+
+Claude Code · `claude/focused-ramanujan-0gaug6` · base [4f68ffc](https://github.com/aqmtsoudage/Destruction-Fury/commit/4f68ffc) (`main`) · Web et Godot · suite des entrées « Land Croiseur 67 (x4) » précédentes
+
+- **Demande du propriétaire.** Alléger `x4` sans changer son aspect, retirer le panneau sombre derrière les vitres et passer le verre en vitrage de caisse (`glassx`), lui donner deux sièges avant et une banquette d'après photos, même facture que `w2`. Silhouette, optiques, lignes, pièces détachables et données de jeu inchangées.
+- **Avant.** Verre posé à 1 cm devant un panneau sombre, intérieur en simples blocs, caisse lissée partout au niveau le plus fin en xHigh.
+
+  | | Avant | Après | Limite |
+  |---|---:|---:|---:|
+  | Triangles Standard | 34 114 | 32 063 | 50 000 |
+  | Triangles xHigh | 216 940 | 123 995 | 150 000 |
+  | Objets (Standard / xHigh) | 68 / 68 | 54 / 55 | 55 |
+  | Matières (Standard / xHigh) | 24 / 24 | 24 / 25 | 25 |
+  | Caisse peinte xHigh | 136 348 | 57 637 | |
+  | Garniture noire `btrim` xHigh | 26 046 | 13 608 | |
+  | Pièces sombres fixes xHigh | 11 306 | environ 7 690 | |
+  | Vitres xHigh | 8 696 | 3 480 | |
+  | Habitacle, pilote compris (Standard / xHigh) | | 920 / 9 920 | 10 000 en xHigh |
+  | Paquet web (octets) | 286 981 / 1 340 150 | 266 418 / 870 036 | |
+  | .glb (octets) | 1 764 104 / 7 528 252 | 1 692 408 / 4 343 392 | |
+
+  216 940 est l'export du générateur ; le .glb livré avant en comptait 204 214 après `open_windows.py`.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, fonctions et fiche de `x4` seulement
+  - Fiche : `xqmix=2.5` (un niveau de subdivision de moins sauf sur les arêtes), `glassx` pour les quatre vitrages, `clair`, `interieur`, `fusmat` (pièces fixes et matières presque identiques jointes à leur support) ; `benchk` retiré. Essai annulé : le noir du rétroviseur fondu dans une autre matière, sa glace s'éclaircissait en vue cockpit.
+  - `x4_ruban`, `x4_vitres` (nouvelles) : joint percé et verre sans retour, sans panneau derrière.
+  - `x4_ouvre` (nouvelle) : ouvre la tôle derrière chaque vitre. La caisse est triangulée comme à l'export avant la coupe ; sans cela, le montant avant bougeait de 25 mm en Standard.
+  - `x4_habitacle` (nouvelle) : deux sièges avant à appuie-tête séparé sur tiges, banquette 60/40 à trois appuie-tête, centres en tissu gris, flancs en similicuir noir, console, levier, plancher. Blocs simples en Standard. Planche, volant et pilote : ceux de `interior`.
+  - `x4_x` : les bras de rétroviseur sont rangés avec le rétroviseur. Classés avec l'intérieur, ils étaient cachés hors xHigh et le rétroviseur flottait en Standard. Seule différence extérieure visible.
+- **Sorties** : paquets web, .glb, bloc `x4` de `vehicles_meta.gd`. Guide : `x4` retiré des dépassements ([vehicules.md](guides/agents/vehicules.md)).
+- **Sources de l'intérieur.** Galerie [webCG 50466](https://www.webcg.net/articles/gallery/50466) (AX 2023 : sièges avant, banquette, coffre) ; photos du constructeur et cotes du coffre reproduites sur [cobby.jp](https://cobby.jp/landcruiser70-interior.html) (longueur 835 mm sièges en place, 1 355 mm repliés, largeur 1 440 mm, hauteur 1 120 mm). Aucune photo dans le dépôt.
+- **Forme.**
+  - Silhouettes avant et après superposées à 2 mm par point (profil, face, dessus) : recouvrement 0,99994, 0,99972 et 1,00000 en Standard ; 0,99974, 0,99939 et 0,99999 en xHigh.
+  - Écart de la nouvelle caisse à l'ancienne : 0,5 mm au plus en Standard ; en xHigh 99 % des points sous 1,62 mm, 3,9 mm au plus, en bas de caisse.
+  - Habitacle : aucun contact avec la caisse, aucun sommet dans les passages de roue, demi-largeur 0,605 m au plus.
+- **Effets du vitrage de caisse, à connaître.**
+  - Godot : la boîte de collision de la cabine suit maintenant les vitres, règle commune des véhicules à vrai vitrage ; aucune donnée de `vehicle_types.gd` ne change.
+  - Cockpit : essuie-glaces et bras de rétroviseur visibles ; œil identique à 4 mm près.
+  - Web : les vitres arrière en Standard montrent les sièges calculés par le shader et moins de reflets qu'avant.
+- **Tests**, « avant » = la base, « après » = la même avec le nouveau `x4`, Standard et xHigh.
+  - Web (Chromium, rendu logiciel) et Godot 4.7 (Compatibility, OpenGL logiciel, copie hors dépôt) : mêmes vues neuves, chocs avant, arrière, côté, coin, gros choc avant, gros choc latéral, tonneau, vitres cassées, cockpit intact et après choc. Débris à des places tirées au sort. Pour l'habitacle d'avant la dernière retouche des dossiers : vues neuves et chocs de Godot sauf gros choc avant, revues ensuite en xHigh pour neuf et gros choc latéral.
+  - Pièces perdues et vitres cassées, mêmes tirages avant et après. Web, 10 chocs sur 10 tirages : mêmes pièces, à quelques tirages près au choc de côté et au coin ; 38 vitres au gros choc latéral dans les deux cas. Godot, 8 chocs sur 6 tirages : identiques, sauf 13 vitres au lieu de 15 au choc arrière en Standard.
+  - Dessins groupés : `lots_web.js` (9 états) et `lots.tscn` (5 stades), 0 écart.
+  - Godot, après : `cockpit_fit`, `cockpit_match` (Low, Standard, xHigh), `fury_kits` (High, xHigh) OK ; `crush_box` Low et xHigh : mêmes dégâts qu'avant. `wheel_damage` et `roof_crush` passés, sans viser `x4`. Import sans `SCRIPT ERROR`.
+  - Godot, voiture neuve : 88 → 84 dessins en Standard, 99 → 92 en xHigh.
+  - `CHECKW=1` : `WHEELCLASH` 0. Paquets 47 + 47 et chargement web : OK.
+- **Limites.** Non testé sur iPhone, Mac, vraie carte graphique ni rendu Mobile de Godot ; FPS et mémoire non mesurés. Cotes des sièges estimées sur photos.
+- **Passation.** Mission terminée, pull request vers `main` sans fusion, demande du propriétaire. Prochaine action : contrôle sur appareil réel.
