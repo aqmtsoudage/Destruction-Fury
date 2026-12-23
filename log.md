@@ -3329,4 +3329,20 @@ Claude Code · `feat/utilitaires-sprinter-ii` · base [7957751](https://github.c
 - **[docs/index.html](docs/index.html)** : `TYPES`, `VNAME`, `CATS` (groupe `util` de `u1`, ordre par masse), `SIL`, `ENGP`, `ENGL`, `FLUSH`. **Godot** : `vehicle_types.gd` (`REAL`, `NAMES`), `shop.gd` (`STATS`, `CATS`), `sound.gd` (`ENGP`), `silhouettes.gd`, `car_damage.gd` (`FLUSH`). **[tools/dfv_package.py](tools/dfv_package.py)** : `u5` dans la liste.
 - **Paquets.** `docs/veh/{std,xq}/u5.dfv.gz`, `assets/vehicles/u5.glb`, `assets/vehicles/xq/u5.glb`, `vehicles_meta.gd` et les deux index par les scripts ; `rim_u5.jpg` ; fiches `u5.webp`, `u5_v.webp` et leurs `.res`. Aucun autre paquet changé (empreintes Git comparées).
 - **Tablier.** Calandre arrachée, les jambes du pilote se voyaient par la baie : tôle ajoutée entre moteur et cabine.
-- **Essais.** `WHEELCLASH` 0 dans les deux qualités (76 et 80 objets), 41 + 41 paquets validés, import Godot sans erreur. Suite des essais et planches dans le commit suivant.
+- **Mesures du modèle.** IoU : profil 0,9951, face 0,9916, dos 0,9871, dessus 0,9929. Contours à 800 px/m : médiane 1,2 mm, moyenne 3,0 mm, 90 % sous 6,7 mm ; 14 pièces sur 30 dépassent la cible de 3 mm de moyenne, liste dans le guide.
+- **Banc de conduite**, même scénario que `u1`, `g1`, `p9`, `pk` et `ct` : tableau dans [guides/agents/utilitaires.md](guides/agents/utilitaires.md). `u5` : 0-60 en 3,03 s, rayon 7,22 m à 15 km/h, 16 % de vie perdue de face contre `g1`, 54 % contre `ct`.
+- **Essais sur les paquets définitifs.**
+  - Paquets : `WHEELCLASH` 0 dans les deux qualités (76 et 80 objets), 41 + 41 validés, quatre cas de chargement web, `lots_web ids=u5` neuf états et 0 écart, import Godot sans erreur.
+  - Code commun de Blender : `ml` et `ec` exportés en Standard avec le script de `main` puis celui de la branche. Triangles, normales et occlusion identiques ; seul l'ordre des sommets change, comme entre deux exports du même script.
+  - Godot sans affichage : `cockpit_fit`, `cockpit_match` (Low Classique, Standard Nawak, xHigh Fury), `fury_kits` 2 et 3, crevaison et perte de roue en Low et xHigh.
+  - Arènes, `u5` et `g1` en témoin léger : parties à huit voitures au Parking et au Skatepark, aucune sortie, aucun tonneau au Skatepark ; au Parking, une voiture arrêtée 4 s dans la partie de `u5`. Skatepark : 21 essais d'obstacles, tour complet de 24 points, saut lancé à 40 m/s avec 15° d'assiette au plus. Partie Fury xHigh au Skatepark.
+  - Godot avec affichage logiciel : fiche et garage Classique, Fury et Nawak montrent `u5` ; vues poursuite et cockpit au Parking en Classique Standard et Fury xHigh.
+  - Web : onglet Utilitaires, fiche, garages des trois modes, écran téléphone, partie Fury au Parking, partie Nawak au Skatepark, quatre caméras dont le cockpit. 0 erreur de page.
+  - Chocs avec le tablier : Web xHigh avant, rétroviseur et petit choc latéral ; Godot xHigh avant. Plus de jambes visibles par la calandre arrachée, 0 erreur.
+- **Essais faits avant la pose du tablier, non rejoués** : treize chocs Godot et onze chocs web, en Low et en xHigh. 0 erreur, images relues.
+- **Échec connu.** `crush_box` standard échoue avec `u5` : à 9 m du mur, le véhicule de 8,2 m part déjà sur le talus du Stade. Avec 16 m d'élan, cinq passages sur cinq sont bons. Script du dépôt inchangé.
+- **Note dépassée relevée.** `parking.gd choc` attend un arrêt sur l'îlot (x < 14) ; `jp`, `g1`, `u1` et `u5` le franchissent tous (x de 23,5 à 25,3). Sans rapport avec `u5`, non modifié.
+- **Documentation.** [guides/u5.md](guides/u5.md), planches [u5.jpg](guides/vehicules/u5.jpg) et [u5-controles.jpg](guides/vehicules/u5-controles.jpg), ligne et colonne `u5` du guide Utilitaires, 41 véhicules dans AGENTS.md et README.md.
+- **Limites.** Rendu logiciel seulement : aucun FPS, aucune mémoire, aucun iPhone ni Mac Intel mesuré. Boîte et pont estimés. Portes arrière et porte coulissante solidaires de la caisse. Emblème très proche de l'étoile réelle, voulu par le propriétaire.
+- **État Git.** Branche `feat/utilitaires-sprinter-ii`, PR brouillon vers `main`, non fusionnée.
+- **Prochaine action.** Relecture du propriétaire sur la PR.
