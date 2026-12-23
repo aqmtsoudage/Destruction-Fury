@@ -8,7 +8,10 @@ extends SceneTree
 ## poursuite), une clé de CAMS (caméra libre), « accrochage » (choc de face sur la plage puis retour dans la course),
 ## « parcours » (le véhicule suit PARCOURS au pilote automatique : hauteur au-dessus du sol, temps en l'air,
 ## assiette), « saut » (la Grande Dune à cinq vitesses, dans les deux sens : temps en l'air, réception), « sable »
-## (accélération et vitesse sur le rivage compact, la plage et le sable sec), « partie » (40 s de jeu des IA :
+## (accélération et vitesse sur le rivage compact, la plage et le sable sec ; profondeur de la trace laissée, creux
+## sous les roues, hauteur de la caisse), « traces » (le véhicule roule 2,5 s puis s'arrête sur le rivage, dans le
+## sable sec et dans la dune : captures <préfixe>_traces_<sol>.png de l'arrière et <préfixe>_roue_<sol>.png d'une
+## roue, profondeurs), « partie » (40 s de jeu des IA :
 ## véhicules bloqués, sorties, retournements, zones fréquentées, trajectoires dans <préfixe>_partie.csv).
 ## « parcours », « saut » et « partie » abîment le véhicule : à lancer à part des poses.
 ## FIGE=1 : temps d'image avec les véhicules à l'arrêt (scène identique avant et après un changement).
@@ -116,12 +119,14 @@ func run() -> void:
 		await _parcours(m, car_id)
 	if "sable" in views:
 		await _sable(m, car_id)
+	if "traces" in views:
+		await _traces(m, prefix, car_id)
 	if "saut" in views:
 		await _saut(m, car_id)
 	for c in m.cars:
 		c.hold = c != m.player
 	for v0 in views:
-		if v0 in ["partie", "parcours", "saut", "sable"]:
+		if v0 in ["partie", "parcours", "saut", "sable", "traces"]:
 			continue
 		var v := v0.get_slice("@", 0)
 		if v0.contains("@"):
@@ -505,15 +510,89 @@ func _sable(m: Node, car_id: String) -> void:
 		Input.action_press("accelerate")
 		var v := [0.0, 0.0, 0.0]
 		var mud := 0.0
+		var mid := Vector3.ZERO          # une roue arrière à mi-course : la trace qu'elle laisse
+		var body := 0.0                  # hauteur de la caisse au-dessus du relief, dernière seconde
 		for f in 300:
 			await physics_frame
 			mud += m.arena.mud_at(p.global_position.x, p.global_position.z)
 			if f % 100 == 99:
 				v[f / 100] = p.linear_velocity.length()
+			if f == 150:
+				mid = p.global_transform * Vector3(float(p.wheels[2]["x"]), 0.0, float(p.wheels[2]["z"]))
+			if f >= 240:
+				body += p.global_position.y - m.arena.height_at(p.global_position.x, p.global_position.z)
 		var d5 := absf(p.global_position.x - float(s[1]))
 		Input.action_release("accelerate")
-		print("SABLE vehicule=%s sol=%s sable_meuble=%.2f v1,7s=%.1f v3,3s=%.1f v5s=%.1f m/s distance=%.0f m" % [car_id, s[0], mud / 300.0, v[0], v[1], v[2], d5])
+		print("SABLE vehicule=%s sol=%s sable_meuble=%.2f v1,7s=%.1f v3,3s=%.1f v5s=%.1f m/s distance=%.0f m trace=%.0f mm sous_les_roues=%.0f mm caisse=%.3f m" % [car_id, s[0], mud / 300.0,
+			v[0], v[1], v[2], d5, m.arena.rut_at(mid.x, mid.z) * 1000.0, _under(m, p), body / 60.0])
 		p.linear_velocity = Vector3.ZERO
 		p.angular_velocity = Vector3.ZERO
+	for c in m.cars:
+		c.freeze = false
+
+
+## Creux moyen sous les quatre roues (mm) : ce que lit la physique à cet instant.
+func _under(m: Node, c: Node) -> float:
+	var s := 0.0
+	for w: Dictionary in c.wheels:
+		var q: Vector3 = c.global_transform * Vector3(float(w["x"]), 0.0, float(w["z"]))
+		s += m.arena.rut_at(q.x, q.z)
+	return s * 250.0
+
+
+## Traces et enfoncement : le véhicule roule 2,5 s vers l'ouest (vers le soleil) puis freine jusqu'à l'arrêt, sur le
+## sable ferme du rivage, dans le sable sec et dans la dune. Une capture de l'arrière (les deux traces vers la
+## caméra), une d'une roue arrière de près, et les profondeurs lues par la physique.
+func _traces(m: Node, prefix: String, car_id: String) -> void:
+	var p = m.player
+	for c in m.cars:
+		if c != p:
+			c.hold = true
+			c.freeze = true
+			c.global_position.y = -40.0
+	for s: Array in [["rivage", 40.0, -53.0], ["sec", 12.0, 40.0], ["dune", -18.0, 30.0]]:
+		p.hold = false
+		_put(m, p, s[1], s[2], -PI * 0.5, 0.0)
+		for f in 20:
+			await physics_frame
+		Input.action_press("accelerate")
+		var mid := Vector3.ZERO
+		for f in 150:
+			await physics_frame
+			if f == 75:
+				mid = p.global_transform * Vector3(float(p.wheels[2]["x"]), 0.0, float(p.wheels[2]["z"]))
+		Input.action_release("accelerate")
+		Input.action_press("brake")
+		var rolling := _under(m, p)
+		for f in 240:
+			await physics_frame
+			if p.linear_velocity.length() < 0.4:
+				break
+		Input.action_release("brake")
+		p.hold = true
+		for f in 30:
+			await physics_frame
+		var xf: Transform3D = p.global_transform
+		var pos: Vector3 = xf.origin
+		var fw: Vector3 = xf.basis.z
+		var sd: Vector3 = xf.basis.x
+		print("TRACES vehicule=%s sol=%s sable_meuble=%.2f trace=%.0f mm sous_les_roues=%.0f mm (en roulant %.0f mm) caisse=%.3f m" % [car_id, s[0],
+			m.arena.mud_at(pos.x, pos.z), m.arena.rut_at(mid.x, mid.z) * 1000.0, _under(m, p), rolling, pos.y - m.arena.height_at(pos.x, pos.z)])
+		# Caméras posées par rapport au sol (mêmes cotes que cote_web.js) : 7,5 m derrière, à 1,8 m ; à 2,1 m d'une
+		# roue arrière, à 0,75 m.
+		var gy: float = m.arena.height_at(pos.x, pos.z)
+		var wl: Vector3 = xf * Vector3(float(p.wheels[2]["x"]), 0.0, float(p.wheels[2]["z"]))
+		wl.y = m.arena.height_at(wl.x, wl.z)
+		for shot: Array in [["traces", Vector3(pos.x, gy + 1.8, pos.z) - fw * 7.5 + sd * 0.9, Vector3(pos.x, gy + 0.1, pos.z) - fw * 1.0, 58.0],
+				["roue", wl + sd * signf(float(p.wheels[2]["x"])) * 2.1 - fw * 1.1 + Vector3(0.0, 0.75, 0.0), wl - fw * 0.5 + Vector3(0.0, 0.15, 0.0), 40.0]]:
+			var free := Camera3D.new()
+			m.add_child(free)
+			free.fov = shot[3]
+			free.far = 1600.0
+			free.global_position = shot[1]
+			free.look_at(shot[2], Vector3.UP)
+			await _shoot(m, free, "%s_%s_%s.png" % [prefix, shot[0], s[0]])
+			free.queue_free()
+		p.hold = false
 	for c in m.cars:
 		c.freeze = false

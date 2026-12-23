@@ -401,16 +401,17 @@ func _build_ground() -> void:
 	var dome := kind == DOME
 	var cote := kind == COTE
 	mat.shader = preload("res://shaders/ground_dome.gdshader") if dome else preload("res://shaders/ground_cote.gdshader") if cote else preload("res://shaders/ground.gdshader")
-	if dome:
-		# Dôme : carte de profondeur des ornières (la même que la physique), parallaxe et ombre propre
-		# selon le niveau des matériaux (Low : normales renforcées et couleur seulement).
+	if dome or cote:
+		# Dôme et Pacific Fury : carte de profondeur des ornières (la même que la physique), parallaxe et ombre
+		# propre selon le niveau des matériaux (Low : normales renforcées et couleur seulement). L'ombre du creux
+		# va vers les projecteurs du Dôme, vers le soleil bas de la côte.
 		var lv := Quality.level()
 		mat.set_shader_parameter("rut_tex", marks.dep_tex)
 		mat.set_shader_parameter("rut_lo", marks.dlo_tex)
 		mat.set_shader_parameter("rut_steps", [0, 8, 12, 20][lv])
 		mat.set_shader_parameter("sh_steps", [0, 4, 6, 8][lv])
 		mat.set_shader_parameter("rut_gain", 1.8 if lv == 0 else 1.4)
-		mat.set_shader_parameter("key_dir", DOME_KEY.normalized())
+		mat.set_shader_parameter("key_dir", (DOME_KEY if dome else CoteData.SUN).normalized())
 	mat.set_shader_parameter("ground_col", marks.col_tex)
 	mat.set_shader_parameter("ground_bump", marks.bump_tex)
 	mat.set_shader_parameter("ground_rt", load("res://assets/arenas/ground/%s_rt.webp" % FILES[kind]))

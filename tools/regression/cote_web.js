@@ -7,7 +7,7 @@
 // « parcours », « saut » et « partie » abîment le véhicule : à lancer à part des poses. « partie » : le véhicule du joueur
 // reste au départ (personne ne le conduit) ; les arrêts ne comptent que les IA.
 // FIGE=1 : temps d'image avec les véhicules à l'arrêt (scène identique avant et après un changement).
-// Vues : poses et caméras de cote.gd, « accrochage », « parcours », « saut », « sable », « partie ».
+// Vues : poses et caméras de cote.gd, « accrochage », « parcours », « saut », « sable », « traces », « partie ».
 const { chromium } = require('playwright');
 const fs = require('fs'), http = require('http'), path = require('path');
 const [q, prefix, views, nTime, carId, width] = [+process.argv[2], process.argv[3], process.argv[4].split(',').filter(Boolean), +(process.argv[5] || 0), process.argv[6] || 'ji', +(process.argv[7] || 960)];
@@ -69,6 +69,9 @@ const srv = http.createServer((rq, rs) => {
   await p.evaluate(([RIV]) => {
     const D = window.__derby;
     window.__put = (c, x, z, h, v) => { c.x = x; c.z = z; c.y = c.gP = D.hgt(x, z); c.h = h; c.vx = Math.sin(h) * v; c.vz = Math.cos(h) * v; c.vy = 0; c.w = 0; c.vy = 0; c.pit = c.rol = 0; c.flip = 0; };
+    // Roue k dans le monde, et creux moyen sous les quatre roues (mm) : ce que lit la physique à cet instant.
+    window.__wheel = (c, k) => { const w = c.wl[k], s = Math.sin(c.h), q = Math.cos(c.h); return [c.x + w.x * q + w.z * s, c.z - w.x * s + w.z * q]; };
+    window.__under = c => [0, 1, 2, 3].reduce((a, k) => a + D.rutAt(...window.__wheel(c, k)), 0) * 250;
     window.__riv = () => { let k = 0; for (const c of D.cars) if (c !== D.player) { window.__put(c, ...RIV[k++], 0); c.hold = true; } };
     // Pose : la voiture est menée à vitesse constante pendant 80 images (la caméra se cale derrière elle).
     window.__pose = (x, z, h, v) => { let n = 0; const sx = Math.sin(h) * v / 60, sz = Math.cos(h) * v / 60, x0 = x + sx * 30, z0 = z + sz * 30; return new Promise(r => { window.__hook = () => { n++; const k = Math.min(0, n - 80); window.__put(D.player, x0 + sx * k, z0 + sz * k, h, v); if (n >= 80) { window.__hook = null; r(); } }; }); };
@@ -94,9 +97,33 @@ const srv = http.createServer((rq, rs) => {
     for (const [nom, x, z] of [['rivage compact', 52, -53], ['plage', 30, -22], ['sable sec', 12, 40]]) {
       await p.evaluate(([x, z]) => { const c = window.__derby.player; c.hold = false; window.__put(c, x, z, -Math.PI / 2, 0); }, [x, z]);
       await frames(20); await p.keyboard.down('ArrowUp');
-      const r = await p.evaluate(() => new Promise(r => { const D = window.__derby, c = D.player, v = []; let n = 0, m = 0; window.__hook = () => { m += D.CT.mud(c.x, c.z); if (++n % 100 === 0) v.push(Math.hypot(c.vx, c.vz)); if (n >= 300) { window.__hook = null; r({ v, m: m / 300, x: c.x }); } }; }));
+      // mid : une roue arrière à mi-course (la trace qu'elle laisse) ; body : hauteur de la caisse sur le relief, dernière seconde
+      const r = await p.evaluate(() => new Promise(r => { const D = window.__derby, c = D.player, v = []; let n = 0, m = 0, mid = null, body = 0; window.__hook = () => { m += D.CT.mud(c.x, c.z); if (++n % 100 === 0) v.push(Math.hypot(c.vx, c.vz)); if (n === 151) mid = window.__wheel(c, 2); if (n > 240) body += c.y - D.hgt(c.x, c.z);
+        if (n >= 300) { window.__hook = null; r({ v, m: m / 300, x: c.x, tr: D.rutAt(...mid) * 1000, un: window.__under(c), body: body / 60 }); } }; }));
       await p.keyboard.up('ArrowUp');
-      console.log(`SABLE vehicule=${carId} sol=${nom} sable_meuble=${r.m.toFixed(2)} v1,7s=${r.v[0].toFixed(1)} v3,3s=${r.v[1].toFixed(1)} v5s=${r.v[2].toFixed(1)} m/s distance=${Math.abs(r.x - x).toFixed(0)} m`);
+      console.log(`SABLE vehicule=${carId} sol=${nom} sable_meuble=${r.m.toFixed(2)} v1,7s=${r.v[0].toFixed(1)} v3,3s=${r.v[1].toFixed(1)} v5s=${r.v[2].toFixed(1)} m/s distance=${Math.abs(r.x - x).toFixed(0)} m trace=${r.tr.toFixed(0)} mm sous_les_roues=${r.un.toFixed(0)} mm caisse=${r.body.toFixed(3)} m`);
+    }
+  }
+  // Traces et enfoncement : le véhicule roule 2,5 s vers l'ouest (vers le soleil) puis freine jusqu'à l'arrêt, sur le sable ferme
+  // du rivage, dans le sable sec et dans la dune ; capture de l'arrière, capture d'une roue arrière, profondeurs lues par la physique.
+  if (views.includes('traces')) {
+    await park();
+    for (const [nom, x, z] of [['rivage', 40, -53], ['sec', 12, 40], ['dune', -18, 30]]) {
+      await p.evaluate(([x, z]) => { const c = window.__derby.player; c.hold = false; window.__put(c, x, z, -Math.PI / 2, 0); }, [x, z]);
+      await frames(20); await p.keyboard.down('ArrowUp');
+      const mid = await p.evaluate(() => new Promise(r => { const c = window.__derby.player; let n = 0, mid = null; window.__hook = () => { if (++n === 76) mid = window.__wheel(c, 2); if (n >= 150) { window.__hook = null; r(mid); } }; }));
+      await p.keyboard.up('ArrowUp');
+      const rolling = await p.evaluate(() => window.__under(window.__derby.player));
+      await p.keyboard.down('ArrowDown');
+      await p.evaluate(() => new Promise(r => { const c = window.__derby.player; let n = 0; window.__hook = () => { if (++n >= 240 || Math.hypot(c.vx, c.vz) < .4) { window.__hook = null; r(); } }; }));
+      await p.keyboard.up('ArrowDown');
+      await p.evaluate(() => { window.__derby.player.hold = true; }); await frames(30);
+      const r = await p.evaluate(mid => { const D = window.__derby, c = D.player, w = window.__wheel(c, 2), s = Math.sin(c.h), k = Math.cos(c.h), sg = Math.sign(c.wl[2].x) || 1, gy = D.hgt(c.x, c.z), wy = D.hgt(w[0], w[1]);
+        return { m: D.CT.mud(c.x, c.z), tr: D.rutAt(mid[0], mid[1]) * 1000, un: window.__under(c), body: c.y - gy,
+          cams: { traces: [c.x - s * 7.5 + k * .9, gy + 1.8, c.z - k * 7.5 - s * .9, c.x - s, gy + .1, c.z - k], roue: [w[0] + k * sg * 2.1 - s * 1.1, wy + .75, w[1] - s * sg * 2.1 - k * 1.1, w[0] - s * .5, wy + .15, w[1] - k * .5] } }; }, mid);
+      console.log(`TRACES vehicule=${carId} sol=${nom} sable_meuble=${r.m.toFixed(2)} trace=${r.tr.toFixed(0)} mm sous_les_roues=${r.un.toFixed(0)} mm (en roulant ${rolling.toFixed(0)} mm) caisse=${r.body.toFixed(3)} m`);
+      for (const k of ['traces', 'roue']) { await p.evaluate(c => { window.__derby.DBG.cam = c; }, r.cams[k]); await shot(`${k}_${nom}`); }
+      await p.evaluate(() => { const D = window.__derby; D.DBG.cam = null; D.player.hold = false; });
     }
   }
   if (views.includes('saut')) {
@@ -131,7 +158,7 @@ const srv = http.createServer((rq, rs) => {
   }
   for (const v0 of views) {
     const [v, ph] = v0.split('@');
-    if (['partie', 'parcours', 'saut', 'sable'].includes(v)) continue;
+    if (['partie', 'parcours', 'saut', 'sable', 'traces'].includes(v)) continue;
     await p.evaluate(() => window.__riv());
     if (v === 'accrochage') {
       const hp0 = await p.evaluate(() => { const D = window.__derby, o = D.cars.find(c => c !== D.player); window.__acc = o; return D.player.hp; });
