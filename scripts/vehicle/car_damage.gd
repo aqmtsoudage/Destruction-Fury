@@ -34,13 +34,13 @@ const MAX_DENTS := 24
 const MAX_PNL := 12
 ## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
 ## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
-const FLUSH := ["u2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "w2", "ec", "dt", "cp", "u1", "u3", "ra", "u5", "u6", "u7", "u8"]
+const FLUSH := ["u2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "w2", "ec", "dt", "cp", "u1", "u3", "u4", "ra", "u5", "u6", "u7", "u8"]
 ## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
 ## en l'air (web : HOODF).
 const HOOD_FRONT := {"rm": 3.1, "e3": 2.92, "d1": 2.72}
 ## Verre vraiment transparent et habitacle du modèle visibles dès Standard au lieu de xHigh ; les autres modèles montrent
 ## l'habitacle calculé par car_glass.gdshaderinc (web : CLAIR).
-const CLEAR := ["ra", "u6", "u7"]
+const CLEAR := ["ra", "rm", "u6", "u7"]
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
 const L_LOOSE := 24.0
@@ -217,6 +217,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 	var lamp_mis: Array[MeshInstance3D] = []
 	var stat_mis: Array[MeshInstance3D] = []
 	var def_mis := {}
+	var ints: Array[MeshInstance3D] = []
 	for n in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		var bits := String(mi.name).split("__")
@@ -241,6 +242,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 		elif k != "light":
 			mi.material_override = CarMats.shiny(CarMats.v_mat(mat, car.type_id))
 		if k == "int":
+			ints.append(mi)
 			continue
 		if k == "hid":
 			if not _hid.has(key):
@@ -337,6 +339,8 @@ func setup(p_car: Car, model: Node3D) -> void:
 			mi.set_meta("lk", key)
 			_new_light(mi, front, false, mat == "tail")
 		elif k == "lsub":
+			if Quality.level() == 0 and float((_m.get("mats", {}).get(mat, {}) as Dictionary).get("a", 1.0)) < 1.0:
+				mi.visible = false      # Low : verre de phare transparent non dessiné
 			# Pièce portée par un feu (recul) : fille du bloc optique, elle pend et part avec lui (_lens_copy).
 			for l in _lights:
 				var lm: MeshInstance3D = l["mi"]
@@ -364,7 +368,11 @@ func setup(p_car: Car, model: Node3D) -> void:
 		for pd: Dictionary in td["panels"]:
 			_add_panel(body_mi, pd)
 		_setup_engine(body_mi, def_mis, stat_mis)
+	if _hid.has("bay") and def_mis.has("cargo"):
+		# Vrai compartiment de charge : la boîte noire ne sert plus qu'aux chocs (boxes.cargo).
+		(def_mis["cargo"] as MeshInstance3D).visible = false
 	_setup_hid()
+	_merge_int(ints)
 	pn.resize(CarGlass.MAX)
 	pn.fill(Vector4.ZERO)
 	_pane_d.resize(_panes.size())
@@ -622,7 +630,7 @@ func _fit_part(p: Dictionary) -> void:
 			p["box"] = AABB(p0 + bb.position, bb.size)
 	var g := 1.2
 	if p.has("lo"):
-		g = float({"bump": 1.0, "hood": 1.25, "trunk": 1.25, "door": 1.3, "fender": 1.3}.get(p["lo"]["k"], 1.2))
+		g = float({"bump": 1.0, "hood": 1.25, "trunk": 1.25, "door": 1.3, "fender": 1.3, "slide": 1.3, "leaf": 1.3}.get(p["lo"]["k"], 1.2))
 	else:
 		var key: String = p["key"]
 		if key.begins_with("mir"):
@@ -836,6 +844,32 @@ func _pan_defs() -> Array[Dictionary]:
 					"x0": W * 0.38, "ax": Vector3(sd, 0.0, 0.0), "nt": 0.55, "hf": -1.0, "hs": sd, "top": false,
 					"part": {"z": 0, "z2": 2 if sd > 0.0 else 3, "th": 80.0, "r": 0.35, "lo": {"th": 34.0, "k": "fender", "s": sd, "b": 0.1, "a": 0.08, "f": 11.0}},
 					"push": Vector3(-sd * 0.05, 0.0, 0.0)})
+	# Ouvrants tracés sur leurs joints (clé pan du modèle, u4) : coulissante (slide, contour en z, y) et portes arrière
+	# battantes (leaf, contour en x, y). Mêmes seuils que les portes et le coffre ; les deux battants ne partent pas ensemble.
+	for q: Array in _m.get("pan", []):
+		var name := String(q[0])
+		var sl := name.begins_with("slide")
+		var sd := 1.0 if name.ends_with("L") else -1.0
+		var pts := PackedVector2Array()
+		for i in range(1, q.size(), 2):
+			pts.append(Vector2(q[i], q[i + 1]))
+		var ar := 0.0
+		var bx := Rect2(pts[0], Vector2.ZERO)
+		for i in pts.size():
+			ar += pts[i].cross(pts[(i + 1) % pts.size()])
+			bx = bx.expand(pts[i])
+		var pl: Array[Vector4] = []
+		for i in pts.size():
+			var u := (pts[(i + 1) % pts.size()] - pts[i]).normalized() * signf(ar)
+			pl.append(Vector4(0.0 if sl else -u.y, u.x, -u.y if sl else 0.0, u.y * pts[i].x - u.x * pts[i].y))
+		var d := {"s": sd if sl else 0.0, "y0": bx.position.y, "y1": bx.end.y, "pl": pl, "nt": 0.35, "hf": 1.0, "hs": sd, "top": false, "push": Vector3.ZERO}
+		if sl:
+			d.merge({"z0": bx.position.x, "z1": bx.end.x, "x0": W * 0.36, "ax": Vector3(sd, 0.0, 0.0),
+				"part": {"z": 2 if sd > 0.0 else 3, "th": 88.0, "r": 0.45, "lo": {"th": 38.0, "k": "slide", "s": sd, "b": 0.16, "a": 0.08, "f": 7.0}}})
+		else:
+			d.merge({"z0": -L * 0.5 - 1.0, "z1": -L * 0.5 + 0.41, "hx": [W * 0.5, W * 0.5], "ax": Vector3(0.0, 0.0, -1.0),
+				"part": {"z": 1, "th": 90.0 + sd * 4.0, "r": 0.4, "lo": {"th": 30.0, "k": "leaf", "s": sd, "b": 0.55, "a": 0.35, "f": 5.0}}})
+		out.append(d)
 	return out
 
 
@@ -867,6 +901,23 @@ func _ext(pa: PackedVector3Array, f: float) -> Dictionary:
 		if absf(p.z - zb) < 0.06:
 			yt = maxf(yt, p.y)
 	return {"zb": zb, "x": x, "ym": ys / maxf(1.0, pa.size()), "yt": yt}
+
+
+## Axe d'un ouvrant tracé : la coulissante pend à son rail du haut, un battant tourne sur son bord extérieur.
+func _hang(pa: PackedVector3Array, d: Dictionary) -> Vector3:
+	var bb := AABB(pa[0], Vector3.ZERO)
+	for p in pa:
+		bb = bb.expand(p)
+	var slide: bool = float(d["s"]) != 0.0
+	var xo := bb.end.x if float(d["hs"]) > 0.0 else bb.position.x
+	var m := Vector3.ZERO
+	var n := 0
+	for p in pa:
+		if (p.y > bb.end.y - 0.08) if slide else (absf(p.x - xo) < 0.08):
+			m += p
+			n += 1
+	m /= maxf(1.0, n)
+	return Vector3(m.x, bb.end.y, bb.get_center().z) if slide else Vector3(xo, bb.get_center().y, m.z)
 
 
 ## Ouvrant q de la coupe (PanelCut) en un panneau à part, posé 12 mm au-dessus de la caisse, qui tourne autour de sa
@@ -905,6 +956,8 @@ func _panel(cut: PanelCut, q: int, d: Dictionary, out: Array[Dictionary]) -> int
 	var pid := out.size() + 1
 	var e := _ext(pos, d["hf"])
 	var hg := Vector3(float(d["hs"]) * float(e["x"]), e["yt"] if d["top"] else e["ym"], e["zb"])
+	if d.has("pl"):
+		hg = _hang(pos, d)
 	for i in pos.size():
 		pos[i] -= hg
 	var parr := []
@@ -915,7 +968,7 @@ func _panel(cut: PanelCut, q: int, d: Dictionary, out: Array[Dictionary]) -> int
 	parr[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, parr)
-	out.append({"mesh": mesh, "hg": hg, "id": pid, "part": d["part"], "push": d["push"], "pt": tl, "zt": zt})
+	out.append({"mesh": mesh, "hg": hg, "id": pid, "part": d["part"], "push": d["push"], "back": -(d["ax"] as Vector3), "pt": tl, "zt": zt})
 	return pid
 
 
@@ -971,13 +1024,14 @@ func _engine_shell(root: Node, hb: AABB, defs: Dictionary, stats: Array[MeshInst
 ## couleur dans les sommets : un appel de dessin par pièce, et seulement quand elle se voit.
 ## - intérieur de porte : suit sa porte, visible dès que le jeu s'ouvre ;
 ## - coffre vide : apparaît quand le couvercle s'ouvre ou part (la tôle dessous disparaît) ;
-## - passage de roue : apparaît quand l'aile est arrachée (la tôle dessous disparaît).
+## - passage de roue : apparaît quand l'aile est arrachée (la tôle dessous disparaît) ;
+## - compartiment de charge (bay, u4) : commun à la coulissante et aux battants, apparaît dès que l'un d'eux s'ouvre ou part.
 func _setup_hid() -> void:
 	if _hid.is_empty():
 		return
 	var id := car.type_id + ("_xq" if Quality.xq() else "")
 	if not _hid_cache.has(id):
-		_hid_cache[id] = _merge_hid()
+		_hid_cache[id] = _merge_hid(_hid)
 	var merged: Dictionary = _hid_cache[id]
 	var parent: Node = (_hid.values()[0] as Array)[0].get_parent()
 	for key: String in _hid:
@@ -999,7 +1053,7 @@ func _setup_hid() -> void:
 			# La porte du même côté dont la découpe contient le centre de l'intérieur.
 			var door := {}
 			for p in _parts:
-				if p.has("pid") and p["lo"]["k"] == "door" and float(p["lo"]["s"]) * c.x > 0.0:
+				if p.has("pid") and p["lo"]["k"] in ["door", "slide", "leaf"] and float(p["lo"]["s"]) * c.x > 0.0:
 					var box: AABB = p["box"]
 					if c.z > box.position.z - 0.1 and c.z < box.end.z + 0.1:
 						door = p
@@ -1020,8 +1074,29 @@ func _setup_hid() -> void:
 					continue
 				var k: String = p["lo"]["k"]
 				if (key == "trunkin" and k == "trunk" and not p.get("cover", false)) \
+						or (key == "bay" and k in ["slide", "leaf"]) \
 						or (key.begins_with("arch") and k == "fender" and float(p["lo"]["s"]) * c.x > 0.0):
 					p["rev"] = mi
+
+
+## Habitacle visible dès Standard, modèles à ouvrants tracés (pan, u4) : un seul maillage, couleur et occlusion dans les
+## sommets ; en xHigh il garde une matière par morceau.
+func _merge_int(ints: Array[MeshInstance3D]) -> void:
+	if ints.is_empty() or Quality.xq() or not _m.has("pan") or not sees_in(car.type_id):
+		return
+	var id := car.type_id + "#int"
+	if not _hid_cache.has(id):
+		_hid_cache[id] = _merge_hid({"int": ints})
+	var mi := MeshInstance3D.new()
+	mi.name = "int__int__mix"
+	mi.mesh = (_hid_cache[id] as Dictionary)["int"]
+	mi.material_override = _hid_src()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ints[0].get_parent().add_child(mi)
+	car.interior.assign([mi])      # la vue cockpit le cache à la place des morceaux
+	for o in ints:
+		o.get_parent().remove_child(o)
+		o.queue_free()
 
 
 ## Matériau source des structures cachées fixes (couleur des sommets = couleur et occlusion), commun à toutes les voitures.
@@ -1035,15 +1110,18 @@ static func _hid_src() -> StandardMaterial3D:
 	return _hid_src_m
 
 
-func _merge_hid() -> Dictionary:
+func _merge_hid(src: Dictionary) -> Dictionary:
 	var mats: Dictionary = _m.get("mats", {})
 	var out := {}
-	for key: String in _hid:
+	# Le rendu Compatibilité lit les couleurs de sommets en sRGB (Mobile : linéaires). Converties seulement pour les modèles à
+	# ouvrants tracés (pan, u4), dont la soute et l'habitacle se voient de près ; les autres gardent leur aspect.
+	var srgb: bool = _m.has("pan") and RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	for key: String in src:
 		var pos := PackedVector3Array()
 		var nrm := PackedVector3Array()
 		var col := PackedColorArray()
 		var idx := PackedInt32Array()
-		for mi: MeshInstance3D in _hid[key]:
+		for mi: MeshInstance3D in src[key]:
 			var mat := String(mi.name).split("__")[2]
 			var ca: Array = (mats.get(mat, {}) as Dictionary).get("c", [0.04, 0.04, 0.04])
 			if mat == "dark":
@@ -1059,7 +1137,10 @@ func _merge_hid() -> Dictionary:
 				pos.append(xf * P[i])
 				nrm.append(xf.basis * N[i])
 				var occ: float = (C as PackedColorArray)[i].r if C != null else 1.0
-				col.append(Color(float(ca[0]) * occ, float(ca[1]) * occ, float(ca[2]) * occ))
+				if srgb:
+					occ = pow(occ, 2.2)      # l'occlusion du modèle, elle, garde le rendu des autres pièces
+				var cv := Color(float(ca[0]) * occ, float(ca[1]) * occ, float(ca[2]) * occ)
+				col.append(cv.linear_to_srgb() if srgb else cv)
 			if I == null:
 				for i in P.size():
 					idx.append(o + i)
@@ -1085,16 +1166,17 @@ func _merge_hid() -> Dictionary:
 	return out
 
 
-## Coffre qui s'ouvre (rev : coffre vide dessous) : il apparaît et la tôle du couvercle disparaît.
+## Coffre qui s'ouvre (rev : coffre vide dessous) : il apparaît et la tôle du couvercle disparaît. Le compartiment de charge
+## est commun à plusieurs ouvrants : chacun perce sa propre tôle (hol).
 func _reveal_hid(p: Dictionary, hole: bool) -> void:
 	if p.has("din"):
 		(p["din"] as Node3D).visible = true
 	if not hole or not p.has("rev"):
 		return
-	var r: Node3D = p["rev"]
-	if r.visible:
+	if p.get("hol", false):
 		return
-	r.visible = true
+	p["hol"] = true
+	(p["rev"] as Node3D).visible = true
 	if p.has("pid"):
 		_pnl[int(p["pid"]) - 1] = Vector4(0.0, 0.0, 0.0, 2.0)
 		_dirty = true
@@ -1102,7 +1184,7 @@ func _reveal_hid(p: Dictionary, hole: bool) -> void:
 
 ## Le capot s'ouvre, se plie ou part : le moteur apparaît et la tôle qu'il couvrait disparaît.
 func _reveal_engine(p: Dictionary) -> void:
-	if p.has("rev") and p["lo"]["k"] == "trunk":
+	if p.has("rev") and p["lo"]["k"] in ["trunk", "slide", "leaf"]:
 		_reveal_hid(p, true)
 	if p.has("lo") and p["lo"].has("gate") and p.has("pid"):
 		_pnl[int(p["pid"]) - 1] = Vector4(0.0, 0.0, 0.0, 2.0)
@@ -1134,7 +1216,7 @@ func _add_panel(body_mi: MeshInstance3D, pd: Dictionary) -> void:
 	part["pid"] = pd["id"]
 	part["push"] = pd["push"]
 	if car.type_id in FLUSH:
-		var back: Vector3 = (pd["push"] as Vector3).normalized() * 0.012
+		var back: Vector3 = (pd["push"] as Vector3 if (pd["push"] as Vector3) != Vector3.ZERO else pd["back"] as Vector3).normalized() * 0.012
 		_pnl[int(pd["id"]) - 1] = Vector4(back.x, back.y, back.z, 1.0)
 		_dirty = true
 	part["done"] = false
@@ -2435,7 +2517,7 @@ func _sup_build(root: Node, body_mi: MeshInstance3D, defs: Dictionary, items: Ar
 	var hw := float(_t["W"]) * 0.36
 	var ab := all
 	for i in np:
-		if tg[i]["lo"]["k"] in ["hood", "trunk"]:
+		if tg[i]["lo"]["k"] in ["hood", "trunk", "slide", "leaf"]:
 			ab &= ~(1 << (i + 1))
 	# Garnitures : maillages, morceaux d'un seul tenant et leurs boîtes.
 	var smt := {}
@@ -4444,8 +4526,10 @@ func _animate_loose(dt: float) -> void:
 					m.rotation.x = -g
 				"trunk":
 					m.rotation.x = g * 0.8
-				"door":
+				"door", "leaf":
 					m.rotation.y = -s * g
+				"slide":
+					m.rotation.z = s * g * 0.6
 				"fender":
 					m.rotation.y = s * g * 0.6
 			continue
@@ -4465,7 +4549,7 @@ func _animate_loose(dt: float) -> void:
 					_drop_part(p)
 			"trunk":
 				m.rotation.x = a
-			"door":
+			"door", "leaf":
 				m.rotation.y = -s * a
 			"fender":
 				m.rotation.y = s * a

@@ -10,6 +10,13 @@ Le système existe et marche : on l'améliore, on ne le refait pas. Module déta
 - Web : même logique dans `docs/index.html` (`CH_GLSL` / `chDisp`, `chUni`, `chInit`, `chApply`, `dent`, panneaux découpés dans `buildV`).
 - Textures : `assets/textures/damage/` fabriquées par `tools/gen_car_damage.py` (rayures, écaillage, rouille, salissures) et `tools/gen_car_crumple.py` (tôle froissée).
 - Pièces séparées, charnières, intérieurs : à créer dans `blend_cars.py` puis à réexporter (section 5).
+- Ouvrants au-delà du capot, du coffre et des portes, par clés de la fiche `SPEC0` :
+  - `gate` (`u8`) : hayon vertical d'une pièce, articulé en haut.
+  - `pan` (`u4`) : liste de `[nom, a, y, a, y…]`, contour convexe en mètres. `slideL` / `slideR` : porte coulissante, a = z du jeu ; `leafL` / `leafR` : porte arrière battante, a = x. L gauche, R droite. Seuils des portes et du coffre.
+  - Groupe caché `bay` : compartiment commun à ces ouvrants, montré dès que l'un s'ouvre ; la boîte noire `cargo` n'est alors plus dessinée. `din` : doublure, rattachée à l'ouvrant dont le contour contient son centre.
+  - `hidmat` : ramène les pièces cachées à des matières déjà employées, pour tenir la limite de 25. `verres` : matières de glace transparentes, exportées avec leur opacité `a`, non dessinées en Low.
+- Piège connu (Godot) : le rendu Compatibility lit les couleurs de sommets en sRGB, le rendu Mobile en linéaire. `_merge_hid` les convertit pour les modèles à clé `pan` seulement ; les autres gardent leur aspect.
+- Piège connu (Godot) : une tôle percée sans recul (`push` nul) se confond avec le panneau et scintille ; elle recule de 12 mm dans l'axe du panneau (`back`).
 - Contraintes : pas de recalcul de sommets par le processeur ; chaque effet doit pouvoir être réduit ou coupé de Low à xHigh ; peu de débris à l'écran.
 - Piège connu (web) : `new THREE.Vector4()` vaut (0, 0, 0, **1**). Tout uniforme de déformation doit être créé à zéro explicitement (`new THREE.Vector4(0,0,0,0)`), sinon la caisse est pliée au repos jusqu'au premier choc.
 - Test reproductible, mêmes chocs aux mêmes endroits dans les deux versions :
