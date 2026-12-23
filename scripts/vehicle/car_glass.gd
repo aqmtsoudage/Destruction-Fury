@@ -9,7 +9,7 @@ const MAX := 24          # vitres suivies par voiture (uniforme pn)
 
 ## Prépare les vitres du maillage src (repère du véhicule par xf) et les ajoute à panes : {c centre, n normale, u, v axes,
 ## h demi-tailles, k genre, lo, hi}. Rend le maillage avec UV = position dans le plan de la vitre (m) et UV2 = [vitre × 4 +
-## genre (0 trempée, 1 feuilletée, 3 cache de phare, jamais brisé), distance au cadre (m)]. edge > 0 : affine le maillage.
+## genre (0 trempée à côté des places avant, 1 feuilletée, 2 trempée et teintée derrière, 3 cache de phare, jamais brisé), distance au cadre (m)]. edge > 0 : affine le maillage.
 static func prepare(src: Mesh, xf: Transform3D, m: Dictionary, panes: Array[Dictionary], edge := 0.0) -> Mesh:
 	if src == null or src.get_surface_count() != 1:
 		return src
@@ -70,6 +70,12 @@ static func prepare(src: Mesh, xf: Transform3D, m: Dictionary, panes: Array[Dict
 		var n: Vector3 = o["n"]
 		if n.z > 0.25 and absf(n.x) < 0.5 and (o["lo"] as Vector3).z < zwf + 0.4:
 			ws = maxf(ws, o["a"])
+	# Bas du pare-brise : une vitre latérale qui l'atteint à 41 cm près est à côté des places avant.
+	var zp := 1e9
+	for o in L:
+		var n: Vector3 = o["n"]
+		if n.z > 0.25 and absf(n.x) < 0.5 and (o["lo"] as Vector3).z < zwf + 0.4 and float(o["a"]) > ws * 0.45:
+			zp = minf(zp, (o["lo"] as Vector3).z)
 	L.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["a"] > b["a"])
 	var uv := PackedVector2Array()
 	uv.resize(nv)
@@ -89,7 +95,12 @@ static func prepare(src: Mesh, xf: Transform3D, m: Dictionary, panes: Array[Dict
 			v = -v
 		var cap: bool = panes.size() >= MAX or lo.z > zwf + 0.75 \
 			or (belt != null and c.y < minf(belt[0], belt[1]) - 0.12 and float(o["a"]) < 0.2)
-		var kind := 3 if cap else (1 if not side and n.z > 0.25 and float(o["a"]) > ws * 0.45 else 0)
+		var kind := 3
+		if not cap:
+			if not side and n.z > 0.25 and float(o["a"]) > ws * 0.45:
+				kind = 1
+			else:
+				kind = 0 if side and hi.z > zp - 0.41 else 2
 		var id := 0 if cap else panes.size()
 		var bs: Array[PackedVector2Array] = []
 		for k: Vector2i in o["ed"]:
@@ -150,13 +161,21 @@ static func _root(par: PackedInt32Array, i: int) -> int:
 	return i
 
 
-## Habitacle vu par les trous : [demi-largeur, bas et haut des vitres, arrière] et avant.
+## Habitacle calculé derrière les vitres : [demi-largeur, bas et haut des vitres, arrière] et [avant, bout arrière des vitres
+## latérales, lunette ou non].
 static func cabin(panes: Array[Dictionary]) -> Array:
 	var lo := Vector3.ONE * 9.0
 	var hi := -lo
 	var w := 0.0
+	var zs := 9.0
+	var rear := 0.0
 	for o in panes:
+		var n: Vector3 = o["n"]
 		lo = lo.min(o["lo"])
 		hi = hi.max(o["hi"])
 		w = maxf(w, maxf(absf((o["lo"] as Vector3).x), absf((o["hi"] as Vector3).x)))
-	return [Vector4(w, lo.y, hi.y, lo.z), hi.z]
+		if absf(n.x) > 0.6:
+			zs = minf(zs, (o["lo"] as Vector3).z)
+		elif n.z < -0.2:
+			rear = 1.0
+	return [Vector4(w, lo.y, hi.y, lo.z), Vector3(hi.z, zs, rear)]

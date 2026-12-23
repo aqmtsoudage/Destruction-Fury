@@ -79,7 +79,7 @@ func run() -> void:
 		save.data["prefs"][kv[0]] = kv[1]
 	var ids: Array = shop.allowed_ids(9)
 	_check("catalogue : seuls les 4x4 sont admis aujourd'hui (aucun buggy intégré)", ids == shop.CATS[3][2] and shop.CATS[3][0] == "x4"
-		and not shop.allowed(9, "ht") and not shop.allowed(9, "dt") and not shop.allowed(9, "tw") and not shop.allowed(9, "g1") and shop.allowed(9, "rm"))
+		and not shop.allowed(9, "ht") and not shop.allowed(9, "dt") and not shop.allowed(9, "tw") and not shop.allowed(9, "g1") and not shop.allowed(9, "u4") and shop.allowed(9, "rm"))
 	_check("autres arènes : tout le catalogue admis", shop.allowed(0, "ht") and shop.allowed(8, "tw") and not shop.arena_restricted(8))
 
 	# 1. Étape Véhicule avec une Voiture : refus expliqué, proposition, rien de remplacé.
@@ -104,10 +104,27 @@ func run() -> void:
 	for c in _texts(menu, []):
 		if c is Button and (c as Button).toggle_mode and (c as Button).modulate.a < 0.9:
 			closed.append((c as Button).text)
-	_check("onglets fermés : Voitures, Classics, SUV, Camions", closed == ["Voitures", "Classics", "SUV", "Camions"], str(closed))
+	var refused: Array = []                # toutes les catégories du catalogue, sauf les 4x4 (et les buggys à venir)
+	for c: Array in shop.CATS:
+		if not shop.cat_allowed(9, c[0]):
+			refused.append(c[1])
+	_check("onglets fermés : toutes les catégories sauf 4x4", closed == refused and not refused.has("4x4") and refused.has("Utilitaires"), str(closed))
 	if args.size() > 0:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(args[0])
+	# Garage (« pick ») : même liste, mais la réserve de l'arène n'y vaut pas.
+	menu.go("pick")
+	for i in 4:
+		await process_frame
+	var dim := 0
+	for c in _texts(menu, []):
+		if c is Button and (c as Button).toggle_mode and (c as Button).modulate.a < 0.9:
+			dim += 1
+	_check("garage : aucun onglet fermé, aucun message de réserve", menu.screen == "pick" and dim == 0 and _button(menu, "Changer d'arène") == null)
+	menu.go("veh")
+	for i in 4:
+		await process_frame
+	_check("retour à l'étape Véhicule : la réserve s'applique de nouveau", _button(menu, "Changer d'arène") != null)
 	menu.go("ready")
 	_check("étape Départ refusée : retour à l'étape Véhicule", menu.screen == "veh")
 	menu.start.emit()

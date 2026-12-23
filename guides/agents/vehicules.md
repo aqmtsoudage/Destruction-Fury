@@ -9,6 +9,7 @@ Lire obligatoirement pour toute intervention sur la géométrie, les données, l
 - **Échelle de jeu : × 1,38.** À l'échelle exacte, les véhicules faisaient voitures télécommandées à côté des tribunes. Le facteur est appliqué au chargement : `VSC` dans `docs/index.html`, `VehicleTypes.SCALE` dans Godot, `SCALE` dans `tools/dfv_to_glb.py` (les .glb sortent déjà agrandis). Garde les données sources à l'échelle réelle ; ne les agrandis jamais à la main. Le rapport de pont suit le même facteur : vitesses et accélérations inchangées.
 - **Noms affichés** : table `VNAME` (web) et `NAMES` (Godot), séparées des lignes de `TYPES` / `REAL` pour que la retouche d'un véhicule n'entre jamais en conflit avec les noms.
 - Catégories et ordre des cartes : `CATS` (web) et `Shop.CATS` (Godot, seule liste, reprise par le menu), identiques, du plus léger au plus lourd (`mass`) ; la famille physique reste dans `cat`.
+- **Couleur d'origine** : clé `col` de `TYPES` (web) et de `REAL` (Godot), même valeur des deux côtés, obligatoire pour chaque véhicule. C'est la teinte de série ou de lancement du modèle réel. Elle est prise par défaut dans les trois modes, proposée en premier au garage, et sert à la fiche du menu. Le choix du joueur est retenu par véhicule et par mode (`base_<id>`). Ne pas prendre une couleur déjà gratuite ou premium : `tools/regression/paint_check.py palette` le contrôle.
 - Cartes et fiche du véhicule : `docs/fiches/<id>.webp` (planche avant, arrière, coque grise, peinture) et `<id>_v.webp` (vignette), fabriquées par `tools/blender/fiches.py`, converties pour Godot par `tools/gen_fiches.gd` (`assets/ui/fiches/*.res`). Sans vignette, la silhouette `SIL` (web) ou `scripts/ui/silhouettes.gd` la remplace.
 - Son moteur : `ENGP` (`scripts/core/sound.gd` et web).
 
@@ -18,7 +19,7 @@ Lire obligatoirement pour toute intervention sur la géométrie, les données, l
 3. Paquets : `IDS=<id> DF_VEH=docs/veh/std python3 tools/blender/pack_veh.py` (export Standard), puis `DF_VEH=docs/veh/xq` avec le dossier d’export XQ correspondant. Chaque qualité contient `<id>.dfv.gz` et un petit `index.json` ; conserver les autres paquets à l’identique. Préciser `DF_VEXP` si nécessaire.
 4. Godot : `IDS=<id> python3 tools/dfv_to_glb.py docs/veh/std assets/vehicles docs/tex` (modèle et `vehicles_meta.gd` mis à jour en conservant les autres entrées) ; pour xHigh, convertis avec `IDS=<id>`, `docs/veh/xq` et un dossier temporaire, puis copie seulement le .glb correspondant dans `assets/vehicles/xq/`. Ne retouche jamais un .glb ou `vehicles_meta.gd` à la main.
 5. Mets à jour les cotes partout : `GAME` de blend_cars.py, `REAL` (Godot), `TYPES` (web), silhouettes.
-6. Refais la fiche : `XQ=1 DF_TEX=docs/tex DF_OUT=<dossier hors dépôt> python3 tools/blender/fiches.py -- <id>`, puis `-- pack` avec le même `DF_OUT`, puis `godot --headless --path . -s tools/gen_fiches.gd -- <id>`.
+6. Refais la fiche : `XQ=1 DF_TEX=docs/tex DF_OUT=<dossier hors dépôt> python3 tools/blender/fiches.py -- <id>`, puis `-- pack` avec le même `DF_OUT`, puis `godot --headless --path . -s tools/gen_fiches.gd -- <id>`. La peinture suit `col`. Pour un simple changement de couleur, `VUES=av,ar,pav,par` garde les vues grises en place.
 
 **Refaire ou ajouter un véhicule** : bloc commun puis module « Modélisation d'un véhicule (copie d'un modèle réel) » de `tools/blender/PROMPTS.md`, puis module « Recouvrement du plan coté » pour les voitures, 4x4 et SUV. Références réussies citées dans le module (Golf IV R32, Volvo 240, Land Cruiser 76, Wrangler, Urus, 911 « Fusée », X5 M).
 Pour un nouvel identifiant, ajoute-le aussi à `CATS`, `VNAME` / `NAMES`, `SIL`, `silhouettes.gd` et `ENGP`.
@@ -31,10 +32,14 @@ Pour un nouvel identifiant, ajoute-le aussi à `CATS`, `VNAME` / `NAMES`, `SIL`,
 | Matières | 25 au plus | les mêmes |
 | Objets (maillages séparés) | 55 au plus | les mêmes |
 
-- Les matières et les objets comptent plus que les triangles : chacun coûte un dessin par voiture, doublé par l'ombre, et il y en a huit en piste. Le web les regroupe (« lots », [Performances](performances.md)), Godot non.
+- Les matières et les objets comptent plus que les triangles : chacun coûte un dessin par voiture, doublé par l'ombre, et il y en a huit en piste. Les deux jeux les regroupent (« lots », [Performances](performances.md)), dans la limite de leurs tableaux : un modèle léger y reste plus facilement.
 - Un objet séparé se justifie s'il bouge, s'arrache, s'allume ou se casse ; sinon, joins-le à son support. Une matière se justifie si son aspect diffère vraiment ; une simple nuance passe par la couleur des sommets.
 - Où prendre les triangles : faces cachées, dessous, intérieur des roues, boulons et lettrages d'abord. Ni la silhouette, ni les optiques, ni les lignes du plan : l'IoU et les contrôles de fidélité restent les mêmes.
-- Au 22 décembre 2026 dépassent en triangles, en Standard : `rm` 86 k, `pk` 81, `ra` 78, `ji` 68, `x3` et `gt` 59, `rv` 56, `ml` et `e3` 53, `tg` 52, `mv` 50,2 ; en xHigh : `ra` 342 k, `rm` 268, `d1` et `rd` 253, `bs` 229, `dt` 224, `pk` 222, `x4` 217, `rv` 209, `wg` 205, `ji` 179, `gt` 171, `e3` 156. À ramener sous la limite quand le véhicule est repris, pas avant. Un dépassement se justifie dans `log.md`.
+- Au 23 décembre 2026 dépassent en triangles, en Standard : `ji` 68 k, `x3` 59, `gt` 57, `rv` 55, `ml` et `e3` 53, `tg` 52, `mv` 50,5 ; en xHigh : `d1` 253 k, `rd` 247, `bs` 212, `wg` et `rv` 205, `x4` 204, `ji` 179, `gt` 163, `e3` 156. À ramener sous la limite quand le véhicule est repris, pas avant. Un dépassement se justifie dans `log.md`.
+- **Vitres, règle commune à tous les véhicules et à toutes les qualités** : pare-brise et vitres des places avant transparents (opacité 14 %), tout ce qui est derrière (vitres arrière, custodes, lunette, verrière) teinté à 70 %. Le jeu classe chaque vitre tout seul d'après sa place (`gPanes` et `GTC` / `GTR` dans `docs/index.html`, `CarGlass.prepare` et `car_glass.gdshaderinc` dans Godot, mêmes valeurs) : rien à régler dans la fiche, sauf poser chaque vitre comme une pièce séparée (`glassx`).
+  - Low, Standard, High : la vitre reste un dessin opaque, l'habitacle vu au travers (sièges, banquette, pilote, planche) est calculé dans son shader.
+  - xHigh : la vitre est vraiment transparente et montre l'habitacle modélisé (groupes `int`). Il faut donc de vrais sièges (`cabin` ou `interieur` dans la fiche `SPEC0`, exemples `ra_cabine`, `w2_habitacle`) et aucune tôle derrière le verre. `CLAIR` (`docs/index.html`) et `CarDamage.CLEAR` (Godot), même liste, ou la clé `intv` de la fiche (`u8`), donnent ce rendu dès Standard ; il coûte un dessin transparent et l'habitacle : réservé aux modèles sous les limites ci-dessus.
+  - `tools/open_windows.py` ouvre la tôle collée derrière une vitre (0 à 4 cm) en laissant 10 mm de joint. `pack_veh.py` l'applique à chaque export ; un second passage ne change rien.
 - Compter (triangles, objets, matières) :
 
 ```bash
@@ -47,6 +52,8 @@ for p in sys.argv[1:]:
 ```
 
 **Travail en parallèle** : plusieurs agents retouchent souvent des véhicules différents en même temps. À la fusion de `main`, conserve les paquets des autres véhicules, réexporte uniquement ton identifiant dans les deux qualités et régénère uniquement ses .glb. Vérifie qu'aucun autre véhicule n'a changé.
+
+**Utilitaires** : liste de travail `u1` à `u8`, profils de conduite, banc et checklist dans [Utilitaires](utilitaires.md).
 
 ### Checklist Classics après le pilote g1
 

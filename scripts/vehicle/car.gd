@@ -162,6 +162,7 @@ var _mr_av := Vector3.ZERO
 var _hubs: Array[CollisionShape3D] = []   # moyeux qui touchent le sol quand la roue est perdue
 ## Dégâts visuels : tôle, pièces, vitres, feu et fumée (étape 3).
 var damage: CarDamage
+var lot: CarLot                    # pièces réunies en quelques dessins (car_lot.gd), en match seulement
 var particles: CarFx      # gerbes des roues, échappement, réceptions (car_fx.gd)
 ## Requête du rayon de suspension, réutilisée à chaque pas (aucune allocation par roue et par pas de physique).
 var _rq := PhysicsRayQueryParameters3D.new()
@@ -412,8 +413,8 @@ func _build_model() -> void:
 		if parts.size() < 3:
 			continue
 		if parts[0] == "int":
-			# Habitacle : visible de l'extérieur en xHigh seulement (jeu web : XQ).
-			mi.visible = Quality.xq()
+			# Habitacle : visible de l'extérieur en xHigh (jeu web : XQ), dès Standard pour certains (CarDamage.sees_in).
+			mi.visible = CarDamage.sees_in(type_id)
 			interior.append(mi)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -553,10 +554,10 @@ func _hub_spike() -> ArrayMesh:
 
 
 ## Vue cockpit : habitacle détaillé (car_cockpit.gd, créé à la première demande) à la place de
-## l'habitacle simple du modèle (visible de l'extérieur en xHigh seulement).
+## l'habitacle simple du modèle (visible de l'extérieur si CarDamage.sees_in).
 func set_interior_visible(v: bool) -> void:
 	for n in interior:
-		n.visible = Quality.xq() and not v
+		n.visible = CarDamage.sees_in(type_id) and not v
 	if v and cockpit == null and model:
 		cockpit = CarCockpit.new(self)
 		model.add_child(cockpit)

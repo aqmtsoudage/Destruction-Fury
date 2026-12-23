@@ -68,6 +68,10 @@ uniform sampler2D skin_tex : source_color, filter_linear_mipmap, repeat_disable;
 instance uniform vec3 lpos_off = vec3(0.0);
 instance uniform float dent_k = 1.0;
 instance uniform vec4 pfold = vec4(0.0);     // panneau plié (capot, coffre) : z du pli (repère du panneau, < 0 pour le coffre), angle, distance du second pli, son angle
+// Panneaux et pièces peintes réunis en un seul dessin (CarLot) : UV2.y = rang + 1 (0 : maillage seul) ; 5 vecteurs par
+// pièce : 3 lignes de sa matrice dans le repère de la caisse, lpos_off et dent_k (+ 2 si la pièce projette son ombre), pfold.
+uniform vec4 lp[160];
+instance uniform float ombre = 0.0;          // 1 : passe d'ombre d'un lot, seulement les pièces qui projettent la leur
 uniform sampler2D dmg_m : filter_linear_mipmap, repeat_enable;
 uniform sampler2D dmg_n : filter_linear_mipmap, repeat_enable;   // RG pente, B relief (tools/gen_car_crumple.py)
 uniform bool wear_on = true;
@@ -83,6 +87,7 @@ instance uniform vec4 tint = vec4(0.0);
 
 varying vec3 lpos;
 varying vec3 lnrm;
+varying flat int v_li;           // pièce d'un lot : rang de son premier vecteur dans lp (< 0 : maillage seul)
 varying float v_cov;
 varying float v_hole;                        // 1 : tôle sous un capot ouvert ou parti (trou sur le compartiment moteur)
 
@@ -118,17 +123,21 @@ void fold_rot(inout vec3 v, inout vec3 n, float zc, float sg, float a, float z0)
 }
 
 void vertex() {
-	lpos = VERTEX + lpos_off;
+	int li = int(UV2.y + 0.5) * 5 - 5;
+	v_li = li;
+	vec4 l3 = li < 0 ? vec4(lpos_off, dent_k) : lp[li + 3];
+	vec4 pf = li < 0 ? pfold : lp[li + 4];
+	lpos = VERTEX + l3.xyz;
 	v_dmg = 0.0;
 	v_crs = 0.0;
-	if (pfold.y != 0.0 || pfold.w != 0.0) {
+	if (pf.y != 0.0 || pf.w != 0.0) {
 		// Panneau plié : la tôle d'abord (position d'origine), les bosses et le recul par-dessus.
-		float sg = pfold.x < 0.0 ? -1.0 : 1.0;
+		float sg = pf.x < 0.0 ? -1.0 : 1.0;
 		float z0 = VERTEX.z;
-		fold_rot(VERTEX, NORMAL, pfold.x + sg * pfold.z, sg, pfold.w, z0);
-		fold_rot(VERTEX, NORMAL, pfold.x, sg, pfold.y, z0);
+		fold_rot(VERTEX, NORMAL, pf.x + sg * pf.z, sg, pf.w, z0);
+		fold_rot(VERTEX, NORMAL, pf.x, sg, pf.y, z0);
 	}
-	if (dent_k > 0.5) {
+	if (mod(l3.w, 2.0) > 0.5) {
 		vec2 dmc = dent_vertex(VERTEX, NORMAL, lpos);
 		v_dmg = dmc.x;
 		v_crs = dmc.y;
@@ -151,6 +160,14 @@ void vertex() {
 		v_hole = step(1.5, pp.w);
 	}
 	lnrm = NORMAL;
+	if (li >= 0) {
+		vec4 v1 = vec4(VERTEX, 1.0);
+		vec4 r0 = lp[li];
+		vec4 r1 = lp[li + 1];
+		vec4 r2 = lp[li + 2];
+		VERTEX = ombre > 0.5 && l3.w < 1.5 ? vec3(0.0) : vec3(dot(r0, v1), dot(r1, v1), dot(r2, v1));
+		NORMAL = vec3(dot(r0.xyz, NORMAL), dot(r1.xyz, NORMAL), dot(r2.xyz, NORMAL));
+	}
 }
 
 // Masques des dégâts : 3 projections mélangées (w = poids), ou l'axe principal seulement (Low).
@@ -247,8 +264,10 @@ vec3 livery(vec3 c, inout float rr) {
 		float ck = mod(floor(z / q) + floor((y - y0) / q), 2.0);
 		m1 = inb * ck;
 		m2 = inb * (1.0 - ck);
+	} else if (liv_t == 6) {
+		m1 = bnd(y, u.y, u.z);      // bande de ceinture tout autour de la caisse (livrée d'origine)
 	}
-	if (liv_t >= 3 && liv_t <= 5) {
+	if (liv_t >= 3 && liv_t <= 6) {
 		// Bandes définies par la hauteur (bande latérale, liseré du deux tons, damier) : effacées sur les faces presque
 		// horizontales (dessus d'un caisson, d'un pare-chocs), où la projection les étirerait sur toute la face.
 		float fy = 1.0 - smoothstep(0.9, 0.97, abs(normalize(lnrm).y));
@@ -430,7 +449,8 @@ void fragment() {
 	} else {
 		if (v_crs > 0.03) {
 			// Plis fins de la tôle froissée, à tous les niveaux de qualité (voir crumple()).
-			NORMAL = normalize((VIEW_MATRIX * (MODEL_MATRIX * vec4(cn, 0.0))).xyz);
+			vec3 cm = v_li < 0 ? cn : vec3(dot(lp[v_li].xyz, cn), dot(lp[v_li + 1].xyz, cn), dot(lp[v_li + 2].xyz, cn));
+			NORMAL = normalize((VIEW_MATRIX * (MODEL_MATRIX * vec4(cm, 0.0))).xyz);
 		}
 		if (dmg_q >= 2 && ca > 0.0) {
 			// Relief des éclats : épaisseur de la peinture au bord (gradient en espace écran).

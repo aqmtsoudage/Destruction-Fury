@@ -59,8 +59,18 @@ const check = (name, cond, detail = '') => { n++; if (cond) ok++; console.log(`$
   check('message de refus affiché', !!msg && msg.t.includes('Pacific Fury : 4x4 et buggys seulement') && msg.t.includes(msg.name + ' n\'y est pas admis'), msg ? msg.t.slice(0, 160) : 'absent');
   check('proposition d\'un véhicule admis', !!msg && msg.ids.includes(msg.pick) && msg.lab === 'Prendre ' + msg.names[msg.ids.indexOf(msg.pick)], msg ? msg.lab : '');
   check('« Suivant » inactif tant que le véhicule est refusé', await p.evaluate(() => document.getElementById('bNext2').disabled));
-  check('onglets fermés : Voitures, Classics, SUV, Camions', await p.evaluate(() => [...document.querySelectorAll('#tabs .tab.off')].map(t => t.dataset.c).join() === 'car,classic,suv,truck'));
+  // toutes les catégories du catalogue, sauf les 4x4 (et les buggys à venir)
+  check('onglets fermés : toutes les catégories sauf 4x4', await p.evaluate(() => { const o = [...document.querySelectorAll('#tabs .tab.off')].map(t => t.dataset.c), a = [...document.querySelectorAll('#tabs .tab')].map(t => t.dataset.c); return o.join() === a.filter(c => c !== 'x4').join() && o.includes('util') && a.includes('x4'); }));
   if (shotPath) await p.screenshot({ path: shotPath });
+  // Garage (page « pick ») : même liste, mais la réserve de l'arène n'y vaut pas
+  await p.click('#vBack');
+  await p.click('#scPlay [data-back]');
+  await p.click('#scHome [data-go="pick"]');
+  check('garage : aucun onglet fermé, aucun message de réserve', await vis('scVeh') && await p.evaluate(() => !document.querySelector('#tabs .tab.off') && !document.querySelector('#cards .rsv') && document.querySelectorAll('#cards .vc').length > 0));
+  await p.click('#vBack');
+  await p.click('#scHome [data-go="play"]');
+  await p.click('#bNext1');
+  check('retour à l\'étape Véhicule : la réserve s\'applique de nouveau', await p.evaluate(() => !!document.querySelector('#cards .rsv') && document.getElementById('bNext2').disabled));
   await p.keyboard.press('Enter');
   check('Entrée : reste sur l\'étape Véhicule', await vis('scVeh') && !(await vis('scReady')));
   const st0 = await p.evaluate(() => window.__derby.state);
