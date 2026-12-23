@@ -3492,3 +3492,27 @@ Claude Code · `claude/gallant-lovelace-9xafkx` · base [49eebb0](https://github
   - `cp`, `my`, `x3` (Standard) : mêmes positions et mêmes nombres de triangles qu'avec le générateur de `main`. Aucun autre paquet touché.
 - **Limites.** Non vérifié sur iPhone, sur une vraie carte graphique ni en rendu Mobile de Godot ; FPS non mesurés. En Standard et High, le verre clair ajoute à `ra` les pièces de l'habitacle et un dessin transparent.
 - **Prochaine action.** Aucune sur `ra`.
+
+## 23 décembre 2026 — Balèze (rm) · Modèle sous les limites de poids, vitres avant claires, sièges visibles dès Standard
+
+Claude Code · `claude/friendly-hopper-g11ej9` · base [efd211a](https://github.com/aqmtsoudage/Destruction-Fury/commit/efd211a) (`main`) · web et Godot · suite de l'entrée « Balèze (rm) » du 22 décembre
+
+- **Avant.** 86 360 triangles en Standard et 267 934 en xHigh, 62 objets, 24 matières. Toutes les vitres étaient du verre fixe opaque ; habitacle sans vrais sièges, caché sauf en xHigh.
+- **Poids.** 49 737 triangles en Standard, 147 295 en xHigh, 51 objets, 24 matières, habitacle compris (limites : 50 000 / 150 000, 55, 25). Paquets web : 767 → 469 ko et 2 209 → 1 276 ko.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `RmCab`, `RmBed`, `RmGate`, `RmBar`, `RmBpr`, `rm_sheet` : tôles et pare-chocs simplifiés ; `rm_x` : petites pièces (arrondis, joints, calandre, feux, échappement) moins découpées, projecteurs et filet de jour réunis en un feu par côté.
+  - `rm_cach` (nouvelle) : les facettes jamais visibles du dehors, repérées par rayons, sont fondues en grands triangles. Rien n'est retiré : pas de jour quand une pièce s'arrache. `rm_join` (nouvelle) réunit des pièces de même matière.
+  - `RmBed.BX` : la boîte de maillage s'arrêtait sur la tôle avant de la benne ; en Standard, le bas du panneau manquait par endroits. Boîte élargie, panneau complet dans les deux qualités.
+  - `rm_siege`, `rm_cabine` (nouvelles) : garnissage sombre sous la tôle, planche de bord, console, deux sièges baquets, banquette arrière, volant et pilote ; sections réduites en Standard, plus fines en xHigh.
+  - Fiche `rm` : `cabin`, `glassx` (pare-brise et vitres de portes avant brisables), `fusmat`, `clair`. Nouvelle clé facultative `clair` : les vitres n'assombrissent plus l'habitacle dans l'occultation. `ml_fil` et `rm_half` : paramètre `da`, valeur par défaut inchangée.
+- **Vitres et habitacle, `rm` seulement.** `CLAIR` dans [docs/index.html](docs/index.html) et `CLEAR` dans [car_damage.gd](scripts/vehicle/car_damage.gd) (mécanisme de `ra`) : pare-brise et vitres avant clairs, sièges et pilote visibles en Standard, High et xHigh. Vitres arrière et lunette toujours teintées opaques. Low inchangé.
+- **Fiches** du menu refaites. **Guide** : [vehicules.md](guides/agents/vehicules.md) (`rm` retiré des dépassements).
+- **Fidélité au plan** (500 px/m), xHigh / Standard. IoU face 0,9915 / 0,9911, arrière 0,9927 / 0,9923, profil 0,9923 / 0,9922, dessus 0,9946 / 0,9945 ; avant l'allègement 0,9913, 0,9925, 0,9928, 0,9945. Lignes à 10 mm ou moins : 94, 91, 86, 82 % en xHigh, 94, 91, 86, 79 % en Standard (avant : 94, 91, 87, 80 %).
+- **Tests.**
+  - Comparaison par rayons des deux qualités, huit directions : plus de trou de carrosserie en Standard ; xHigh contrôlé de même face au modèle précédent.
+  - Web (Chromium, rendu logiciel) : Low, Standard et xHigh neuf, chocs avant, latéral et tonneau en Standard, latéral en xHigh, partie réelle en Standard avec vue cockpit : 0 erreur de page. `lots_web.js ids=rm`, q=1 et q=3 : 9 états, 0 écart chacun.
+  - Godot 4.7 (Compatibility, OpenGL logiciel, copie hors dépôt, textures réduites) : Standard et xHigh neuf, trois chocs en Standard, 0 `SCRIPT ERROR`. `cockpit_fit.gd` : OK. `lots.tscn ids=rm q=1` : 5 stades, 0 écart.
+  - `CHECKW=1` : `WHEELCLASH` 0 dans les deux qualités. `test_dfv_packages.py` et `test_web_vehicle_packages.js` : validés.
+  - `my` (Standard) : mêmes triangles qu'avec le générateur de `main`. Aucun autre paquet touché.
+- **Limites.** Non vérifié sur iPhone, sur une vraie carte graphique ni en rendu Mobile de Godot. Dans Godot, le choc latéral le plus fort laisse voir des bandes noires sur les portières ; le modèle précédent donnait déjà la même image.
+- **Prochaine action.** Aucune sur `rm`.
