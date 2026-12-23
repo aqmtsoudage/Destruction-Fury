@@ -4488,3 +4488,17 @@ Claude Code · `feat/oldschool-jaguar-type-e` · base [3c12681](https://github.c
 - **Banc commun** — `drive_web.js` : 48 véhicules OK. `o1` : 0-30 en 1,02 s, 0-50 en 1,63 s (`e3` 1,57, `a6` 1,48), 3,42 s dans la boue, arrêt en 4,9 m, dérive de 19°. `drive.tscn` (`o1`, `e3`, `g1`, `pk`) : 0 écart avec le web. Banc non versé : 237 km/h en pointe (`e3` 233, `w2` 248) ; face contre `ct` à 40 km/h, 40,8 % de vie perdue (`e3` 38,2, `w2` 38,3, `a6` 35,8).
 - **Après fusion** — Import Godot sans erreur de script ; tests des paquets refaits, OK. Parties, dégâts et `lots_web` ci-dessus faits avant la fusion.
 - **Reste à faire.** Captures Godot, mesures finales du recouvrement, planche, guides, PR brouillon.
+
+## 23 décembre 2026 — La Précieuse (o3), premier jalon · Coupé de 1967, paquets et raccordement aux deux jeux
+
+Claude Code · `feat/oldschool-porsche-911s` · base [07908c7](https://github.com/aqmtsoudage/Destruction-Fury/commit/07908c7f) (branche de La Féline, pas encore dans `main`) · Web et Godot
+
+- **Avant.** Aucune voiture à moteur arrière des années 1960 ; la catégorie Old School ne contenait que `o1`. L'identifiant `o3` était libre.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — Bloc `O3-BEGIN…END` : `O3Skin` (caisse continue), `O3Vit` (plan des vitres latérales), `O3Bump` (pare-chocs), `hullfix_o3` (ouvertures), `rim_o3` (jantes à cinq branches), `o3_x`, `o3_roue`, `o3_habitacle` (cinq cadrans, conduite à gauche), `o3_moteur` (six à plat sous le couvercle arrière, roue de secours et réservoir à l'avant). Fiche `SPEC0`, `GAME`, `RK`, `EXH` et une ligne dans `wheel`. Rien n'est repris de `rc`, aucun autre véhicule touché.
+- **Sources.** Fiche d'homologation FIA 547, plan coté d'usine, photos d'époque et de musée. Aucune image source dans le dépôt.
+- **Paquets** (`pack_veh.py`, `dfv_to_glb.py`, `IDS=o3`) — `docs/veh/{std,xq}/o3.dfv.gz`, `assets/vehicles/o3.glb`, `assets/vehicles/xq/o3.glb`, index et `vehicles_meta.gd`. Standard 41 783 triangles, xHigh 132 688, 47 maillages ; `WHEELCLASH` 0 dans les deux qualités.
+- **Raccordement** — `TYPES`, `VNAME`, `CATS`, `SIL`, `ENGP`, `FLUSH`, `UBR` ([docs/index.html](docs/index.html)) ; [vehicle_types.gd](scripts/data/vehicle_types.gd), [shop.gd](scripts/data/shop.gd), [silhouettes.gd](scripts/ui/silhouettes.gd), [sound.gd](scripts/core/sound.gd), `FLUSH` de [car_damage.gd](scripts/vehicle/car_damage.gd), `UB_REAR` de [car_extras.gd](scripts/vehicle/car_extras.gd) ; `DEFAULT_IDS` de [dfv_package.py](tools/dfv_package.py).
+- **Données de conduite** — 1 030 kg, 160 ch à 6 600 tr/min, 178 N·m à 5 200, 225 km/h, `eng` r, 42 % du poids sur l'avant (estimé). `armor` 1,08, `grip` 1,06, `steer` 0,9 : réglages de jeu.
+- **Moteur masqué après un choc** — La cloison et le panneau arrière du bac passaient devant le moteur au choc arrière du banc web. Cloison avancée sous la tablette, panneau abaissé : le moteur reste visible.
+- **Tests** — `test_dfv_packages.py` 49 + 49 et `test_web_vehicle_packages.js` : OK. `drive_web.js` : 49 véhicules OK (`o3` 0-50 en 1,69 s, 2,91 s dans la boue ; `a6` 1,48 et 3,30 ; `o1` 1,63 et 3,42). `drive.tscn` : 0 écart. Import Godot sans erreur. Chocs web avant, arrière et côté en Low, arrière en Standard.
+- **Reste à faire.** Fiche et vignette, dégâts xHigh et Godot, parties dans les trois modes, mesures finales, planche, guide, PR.
