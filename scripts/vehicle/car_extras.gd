@@ -4,7 +4,8 @@ extends RefCounted
 ## dans reference/web/index.html) :
 ## - dessous de caisse : longerons, boîte, arbre de transmission, différentiels et réservoir (l. 1586-1599) ;
 ##   l'échappement est celui de chaque modèle 3D, les trains roulants sont dans car_corners.gd ;
-## - faisceaux des phares la nuit, avec un halo devant chaque phare (l. 1830, 479-482) ;
+## - faisceaux des phares la nuit, avec un halo devant chaque phare (l. 1830, 479-482), ceux de toutes les voitures
+##   dessinés en deux fois (BeamPool) ;
 ## - rampe de gyrophares des skins, gyrophares de toit et flashs de calandre qui clignotent
 ##   (l. 1564-1570 et 1839) ;
 ## - petits phares ronds (rampe de phares du garage).
@@ -145,27 +146,21 @@ static func beams(car: Car) -> void:
 			lft = l
 		if (l["mi"] as Node3D).position.x < (rgt["mi"] as Node3D).position.x:
 			rgt = l
-	if _beam_mesh == null:
-		_beam_mesh = _cone_mesh()
-		_beam_mat = ShaderMaterial.new()
-		_beam_mat.shader = load("res://shaders/car_beam.gdshader")
 	var bn := Beams.new()
 	bn.name = "Faisceaux"
 	bn.car = car
+	bn.add_to_group(BEAMS)
 	car.model.add_child(bn)
 	for l in ([lft] if lft == rgt else [lft, rgt]):
-		var b := MeshInstance3D.new()
-		b.mesh = _beam_mesh
-		b.material_override = _beam_mat
-		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var b := Node3D.new()
 		b.position = (l["mi"] as Node3D).position + Vector3(0.0, 0.0, 0.05)
-		b.sorting_offset = 4.0
-		var gl := glow(Color(1.0, 0.94, 0.78), 1.3)
-		gl.position = Vector3(0.0, 0.0, 0.08)
-		b.add_child(gl)
 		bn.add_child(b)
 		bn.items.append([b, l])
 	bn.refresh()
+	var host := car.get_parent()
+	if host and not host.has_meta(BEAMS):
+		host.set_meta(BEAMS, true)
+		host.add_child.call_deferred(BeamPool.new())
 
 
 ## Cône ouvert du jeu web (ConeGeometry(2,7, 15, 18) : pointe au phare, ouvert vers l'avant,
@@ -340,10 +335,10 @@ class Flash extends Node3D:
 				sp.transparency = 1.0 - k * (0.9 if Weather.night else 0.55)
 
 
-## Faisceaux de nuit : visibles tant que la voiture roule et que son phare est intact.
+## Faisceaux de nuit d'une voiture : visibles tant qu'elle roule et que son phare est intact.
 class Beams extends Node3D:
 	var car: Car
-	var items: Array = []         # [faisceau, phare]
+	var items: Array = []         # [place du faisceau, phare]
 
 	func refresh() -> void:
 		for it in items:
@@ -352,6 +347,65 @@ class Beams extends Node3D:
 	func _process(_dt: float) -> void:
 		if car:
 			refresh()
+
+
+## Groupe des faisceaux allumables (Beams), et marque du nœud qui porte leur dessin commun.
+const BEAMS := &"faisceaux"
+
+
+## Cônes et halos des phares de toutes les voitures, en deux dessins au lieu de quatre par voiture (bmUpd du jeu web).
+class BeamPool extends Node3D:
+	const MAX := 64
+	var cones: MultiMesh
+	var halos: MultiMesh
+
+	func _init() -> void:
+		name = "FaisceauxCommuns"
+		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF     # places déjà interpolées
+		process_priority = 10
+		if CarExtras._beam_mesh == null:
+			CarExtras._beam_mesh = CarExtras._cone_mesh()
+			CarExtras._beam_mat = ShaderMaterial.new()
+			CarExtras._beam_mat.shader = load("res://shaders/car_beam.gdshader")
+			CarExtras._beam_mat.render_priority = 1
+		cones = _pool(CarExtras._beam_mesh, CarExtras._beam_mat)
+		var gl := CarExtras.glow(Color(1.0, 0.94, 0.78), 1.3)
+		var gm := gl.material_override.duplicate() as StandardMaterial3D
+		gm.render_priority = 1
+		halos = _pool(gl.mesh, gm)
+		gl.free()
+
+	func _pool(mesh: Mesh, m: Material) -> MultiMesh:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = MAX
+		mm.visible_instance_count = 0
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.layers = Reflections.L_CARS                # pas dans la capture des reflets
+		mi.custom_aabb = AABB(Vector3(-200.0, -20.0, -200.0), Vector3(400.0, 60.0, 400.0))
+		add_child(mi)
+		return mm
+
+	func _process(_dt: float) -> void:
+		var n := 0
+		for bn: Beams in get_tree().get_nodes_in_group(BEAMS):
+			if not is_instance_valid(bn.car) or not bn.is_visible_in_tree():
+				continue
+			var xf := bn.car.get_global_transform_interpolated() * bn.car.global_transform.affine_inverse() * bn.global_transform
+			for it: Array in bn.items:
+				var b := it[0] as Node3D
+				if b.visible and n < MAX:
+					var t := xf * b.transform
+					cones.set_instance_transform(n, t)
+					halos.set_instance_transform(n, t.translated_local(Vector3(0.0, 0.0, 0.08)))
+					n += 1
+		cones.visible_instance_count = n
+		halos.visible_instance_count = n
+		visible = n > 0
 
 
 # ================================================================ toupie béton

@@ -294,7 +294,7 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 		damage.paint.set_shader_parameter("rust_amount", 1.0)
 	elif nawak:
 		ModeKit.build_eyes(self)
-	if Weather.night:
+	if Weather.beams:
 		CarExtras.beams(self)
 	particles = CarFx.new(self)
 	add_child(particles)

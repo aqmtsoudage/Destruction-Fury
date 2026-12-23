@@ -3,6 +3,7 @@
 // Low en profil téléphone (?mob=1). Temps d'image : SwiftShader, valable en relatif seulement.
 // Usage (racine du projet ; Chromium et Playwright installés, three r128 local) :
 //   THREE_JS=/chemin/three.min.js [DOCS=/autre/docs] [NUIT=1] [TEMPS=rain] [FIGE=1] node tools/regression/mais_web.js <qualité 0-3> <préfixe> <vues> [images_mesurées] [voiture] [largeur]
+// NUIT et TEMPS n'agissent qu'avec ARENE=0, 1 ou 6 (lumière unique ailleurs).
 // « parcours » et « partie » abîment la voiture : à lancer à part des poses.
 // FIGE=1 : temps d'image avec les voitures à l'arrêt (scène identique avant et après un changement).
 // Vues : poses et caméras de mais.gd, « accrochage », « parcours », « partie » ; « @0.35 » fige la phase du front.

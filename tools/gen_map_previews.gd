@@ -64,9 +64,13 @@ func _run() -> void:
 		cam.global_position = Vector3(sin(ORBIT) * 74.0 * s, 42.0 * s, cos(ORBIT) * 58.0 * s)
 		cam.look_at(Vector3(0, -5.0, 0), Vector3.UP)
 		if kind == 7:
-			# City : depuis le boulevard, vers la place au soleil et le cinéma (la vue d'orbite ne montre que des toits).
+			# City : depuis le boulevard, vers la place et le cinéma (la vue d'orbite ne montre que des toits).
 			cam.global_position = Vector3(-47.0, 31.0, 2.5)
 			cam.look_at(Vector3(12.0, 2.0, 0.0), Vector3.UP)
+		if kind == 5:
+			# Casse auto : devant l'atelier, vers les épaves en contre-jour et la braise du couchant.
+			cam.global_position = Vector3(44.0, 9.0, 22.0)
+			cam.look_at(Vector3(-40.0, 5.0, -10.0), Vector3.UP)
 		if kind == 2:
 			# Skatepark : au-dessus de la halle, vers l'esplanade, la fresque, l'arche et la dernière lueur.
 			cam.global_position = Vector3(80.0, 19.0, 30.0)
