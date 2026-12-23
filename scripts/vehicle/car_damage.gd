@@ -40,7 +40,7 @@ const FLUSH := ["u2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk"
 const HOOD_FRONT := {"rm": 3.1, "e3": 2.92, "d1": 2.72}
 ## Verre vraiment transparent et habitacle du modèle visibles dès Standard au lieu de xHigh ; les autres modèles montrent
 ## l'habitacle calculé par car_glass.gdshaderinc (web : CLAIR).
-const CLEAR := ["ra", "u6", "u7"]
+const CLEAR := ["ra", "rm", "u6", "u7"]
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
 const L_LOOSE := 24.0
