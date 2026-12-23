@@ -81,6 +81,14 @@ varying vec3 v_front;                         // calculé au sommet : l'ombre du
 varying vec3 v_pj;
 varying vec3 v_at;
 varying vec3 v_hl;
+varying float v_bg;                           // Casse auto : grandes plaques de terre détrempée
+
+float hs2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn2(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hs2(i), hs2(i + vec2(1.0, 0.0)), f.x), mix(hs2(i + vec2(0.0, 1.0)), hs2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 
 // Lampe de portée rng, énergie e et décroissance att, dans la direction l : même loi que les lumières de Godot.
 vec3 lampe(vec3 l, float rng, float e, float att) {
@@ -100,7 +108,9 @@ void vertex() {
 	v_pj = vec3(0.0);
 	v_at = vec3(0.0);
 	v_hl = vec3(0.0);
+	v_bg = 0.0;
 	if (after_rain > 0.5) {
+		v_bg = vn2(wp.xz * 0.05 + 31.0) * 0.55 + vn2(wp.xz * 0.13 + 3.1) * 0.3 + vn2(wp.xz * 0.42 + 8.0) * 0.15;
 		vec3 l = pj_pos - wp;
 		v_pj = (VIEW_MATRIX * vec4(lampe(l, 70.0, 24.0, 0.8) * cone(l, pj_dir, 0.891, 2.2), 0.0)).xyz;
 		v_at = (VIEW_MATRIX * vec4(lampe(at_pos - wp, 28.0, 17.0, 1.3), 0.0)).xyz;
@@ -113,12 +123,6 @@ void vertex() {
 	}
 }
 
-float hs2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vn2(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hs2(i), hs2(i + vec2(1.0, 0.0)), f.x), mix(hs2(i + vec2(0.0, 1.0)), hs2(i + vec2(1.0, 1.0)), f.x), f.y);
-}
 // vn2 et sa pente (y, z) en un seul calcul.
 vec3 vn2_d(vec2 p) {
 	vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f), du = 6.0 * f * (1.0 - f);
@@ -304,9 +308,11 @@ void fragment() {
 		g_pf = fdd;
 		c *= mix(vec3(1.0), clamp(al_s, 0.0, 3.0), fdd * 0.92 * mix(1.0, grain, v_tar));
 		if (hq) {
-			if (lamp_k <= 0.0) {      // City : ni herbe ni terre, rien à calculer pour elles
+			if (gr > 0.01) {
 				c *= mix(vec3(1.0), vec3(1.12, 1.05, 0.7), smoothstep(0.55, 0.8, vn2(p * 0.045 + 11.0)) * 0.4 * gr);
 				c *= mix(1.0, 0.82, smoothstep(0.5, 0.75, vn2(p * 0.31 + 4.0)) * 0.45 * gr);
+			}
+			if (md > 0.01) {
 				c *= mix(1.0, 0.84, smoothstep(0.45, 0.7, vn2(p * 1.3 + 6.0)) * 0.4 * md);
 			}
 			if (v_tar > 0.01) {
@@ -362,9 +368,8 @@ void fragment() {
 	if (after_rain > 0.5) {
 		// Terre battue détrempée par plaques, flaques peu profondes dans les creux, croûte plus claire
 		// et plus sèche entre les deux : trois brillances différentes, aucune uniforme.
-		float bg = vn2(p * 0.05 + 31.0) * 0.55 + vn2(p * 0.13 + 3.1) * 0.3 + vn2(p * 0.42 + 8.0) * 0.15;
-		g_pd = smoothstep(0.585, 0.64, bg) * (1.0 - v_tar);
-		g_dm = smoothstep(0.42, 0.55, bg) * (1.0 - v_tar);
+		g_pd = smoothstep(0.585, 0.64, v_bg) * (1.0 - v_tar);
+		g_dm = smoothstep(0.42, 0.55, v_bg) * (1.0 - v_tar);
 		// Terre détrempée : désaturée et refroidie par la lune (la chaleur ne vient que de l'atelier).
 		float lum = dot(c, vec3(0.3, 0.5, 0.2));
 		c = mix(vec3(lum) * vec3(0.8, 0.88, 1.08), c, 0.5);
