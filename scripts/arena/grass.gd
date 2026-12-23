@@ -31,7 +31,7 @@ func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5150 + arena.kind
 	var k := arena.kind
-	if arena.is_concrete():
+	if arena.is_concrete() or k == Arena.ALASKA:      # ni herbe ni cailloux sur le béton, la neige et la glace
 		return
 	_rt = (load("res://assets/arenas/ground/%s_rt.webp" % Arena.FILES[k]) as Texture2D).get_image()
 	if _rt.is_compressed():
