@@ -20,7 +20,9 @@ static var _glow_mats := {}
 const DOME := ["ambu", "fire"]
 const GRILLE := ["police", "gend", "ambu", "fire"]
 ## Modèles dont l'arrière du châssis est modelé : longerons communs arrêtés à l'essieu (web : OWNTAIL).
-const OWN_TAIL := ["rd", "jp", "pk", "rm"]
+const OWN_TAIL := ["rd", "jp", "pk", "rm", "sd", "ji"]
+## Châssis commun affiché plus haut (m) sous une caisse à garde au sol élevée, sans effet sur les dégâts (web : UBUP).
+const UB_UP := {"ji": 0.2, "cp": 0.2}
 
 
 # ================================================================ dessous de caisse
@@ -69,7 +71,7 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 	var RU := Color(0.19, 0.085, 0.035)
 	var ST := Color(0.28, 0.27, 0.26)
 	var BK := Color(0.018, 0.018, 0.02)
-	var yb := rd - 0.01 + float(t.get("ub", 0.0))      # ub : mécanique remontée dans une caisse basse à fond plat (sp)
+	var yb := rd - 0.01 + float(t.get("ub", 0.0)) + float(UB_UP.get(car.type_id, 0.0))      # ub : mécanique remontée dans une caisse basse à fond plat (sp)
 	var k := KitMesh.new()
 	var bx := func(w: float, h: float, l: float, x: float, y: float, z: float, c: Color) -> void:
 		k.box(Vector3(w, h, l), Transform3D(Basis(), Vector3(x, y, z)), c)

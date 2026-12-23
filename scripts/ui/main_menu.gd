@@ -968,7 +968,7 @@ func _veh_info(with_stats: bool, w: float) -> UiBox:
 	drv.add_theme_stylebox_override("panel", UiTheme.box(Plaque.BLACK, Color("6b5636"), 1, 10, Vector4(10, 2, 10, 3)))
 	drv.size_flags_horizontal = Control.SIZE_FILL
 	var dh := _hbox(8)
-	var dn: String = "6x6" if t["drive"] == "awd" and t.get("tandem", false) else VehicleTypes.DRV[t["drive"]]["n"]
+	var dn := VehicleTypes.drive_name(id)
 	var dl := UiTheme.label(dn.to_upper(), 20, UiTheme.ORG, UiTheme.anton_lh(20, 1.2))
 	dh.add_child(dl)
 	var hint := UiTheme.label(Shop.DRIVE_HINT[t["drive"]], 16, Color("e8d6b2"), UiTheme.barlow_bold())
@@ -1193,7 +1193,7 @@ func _open_sheet(id: String) -> void:
 	dv.add_child(_cap("En jeu"))
 	dv.add_child(_stats(id, true))
 	var real: Dictionary = VehicleTypes.REAL[id]
-	var dn: String = "6x6" if t["drive"] == "awd" and t.get("tandem", false) else VehicleTypes.DRV[t["drive"]]["n"]
+	var dn := VehicleTypes.drive_name(id)
 	var facts := _grid(2, 8)
 	for f in [["Masse", _thousands(roundi(float(t["mass"]))) + " kg"], ["Transmission", dn], ["Longueur", _meters(real["L"])],
 			["Largeur", _meters(real["W"])], ["Empattement", _meters(real["wb"])], ["Rapports", str((t["gears"] as Array).size())]]:
@@ -1405,7 +1405,7 @@ func _ready_scr() -> void:
 # ---------------------------------------------------------------- garage
 
 func _cust(k: String, v: Variant) -> void:
-	SaveGame.set_cust(mode(), k, v)
+	SaveGame.set_cust(mode(), k, v, vehicle())
 	_pending = {}
 	render()
 	showroom_changed.emit()
@@ -1602,10 +1602,13 @@ static func _swatches(gap := 10) -> HFlowContainer:
 
 func _g_paint(body: VBoxContainer, pw: float) -> void:
 	var md := mode()
-	var c := SaveGame.cust(md)
+	var c := SaveGame.cust(md, vehicle())
 	var sk_on: bool = md != "fury" and String(c.get("sk", "")) != ""
 	var free := _swatches()
-	for col in Shop.BODY[md]:
+	var cols: Array = (Shop.BODY[md] as Array).duplicate()
+	if VehicleTypes.REAL[vehicle()].has("col"):
+		cols.push_front(VehicleTypes.REAL[vehicle()]["col"])      # couleur d'origine du véhicule
+	for col in cols:
 		var cv: int = col
 		free.add_child(_dot(Shop.color(cv), cv == c["base"] and not sk_on, func() -> void: _paint(cv), Shop.free_finish(md)))
 	_sect(body, "Couleurs gratuites").add_child(free)
@@ -1669,7 +1672,7 @@ func _dot(col: Color, on: bool, cb: Callable, fin := -1) -> Button:
 func _g_deco(body: VBoxContainer, pw: float) -> void:
 	var md := mode()
 	var fury := md == "fury"
-	var c := SaveGame.cust(md)
+	var c := SaveGame.cust(md, vehicle())
 	var key := "w" if fury else "t"
 	var tiles := _grid(_cols(pw, 110.0, 8.0, 2, 3), 8)
 	for l in Shop.LIVERIES[md]:
@@ -1757,7 +1760,7 @@ func _g_kit(body: VBoxContainer) -> void:
 
 
 func _g_skins(body: VBoxContainer, pw: float) -> void:
-	var c := SaveGame.cust(mode())
+	var c := SaveGame.cust(mode(), vehicle())
 	var cur: String = c.get("sk", "")
 	body.add_child(_wrap(UiTheme.label("Un skin remplace la peinture et la déco.", 16, UiTheme.DIM)))
 	var grid := _grid(_cols(pw, 150.0, 8.0, 1, 3), 8)
@@ -2101,6 +2104,12 @@ func _mp() -> void:
 
 func _settings() -> void:
 	_header("Paramètres")
+	# Cinq appuis sur le titre : compteur d'images caché (FpsCounter).
+	var tt := _head.get_child(-1) as Control
+	tt.mouse_filter = Control.MOUSE_FILTER_STOP
+	tt.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			FpsCounter.tap(get_tree().current_scene))
 	var tabs_def := [["gfx", "Graphismes"], ["game", "Jeu"], ["snd", "Sons"]]
 	var pan := _panel(Vector4(18, 16, 18, 16))
 	pan.size_flags_horizontal = Control.SIZE_EXPAND_FILL

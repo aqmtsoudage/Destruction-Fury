@@ -128,7 +128,7 @@ static func res_scale() -> float:
 
 # ---------------------------------------------------------------- résolution adaptative (jeu web)
 ## Le jeu web dessine en pixels « CSS » × dpr : dpr part de dprCap (au plus 2,5 millions de
-## pixels, au plus 2, au moins 1) puis adapt() le baisse de 0,25 quand les images dépassent
+## pixels, au plus 2, au moins 1) puis RenderAdapt le baisse de 0,25 quand les images dépassent
 ## 22 ms et le remonte quand elles restent sous 17,5 ms. Ici, pixels CSS = pixels / screen_scale
 ## (2 sur un écran Retina de Mac). Sur un écran ordinaire (échelle 1), dpr reste à 1.
 
@@ -136,7 +136,8 @@ static func res_scale() -> float:
 static var screen_scale := 1.0
 static var dpr := 0.0
 static var dpr_ceil := 1.0
-static var _ok := 0
+## Résolution la plus haute de cet écran.
+static var dpr_max := 1.0
 ## Écran tactile dans le navigateur (téléphone, tablette).
 static var touch := false
 ## Menu : fond 3D immobile, dessiné à la définition maximale (pas de résolution adaptative).
@@ -144,7 +145,7 @@ static var in_menu := false
 ## Plancher de la résolution 3D sur un écran tactile, en pixels CSS par pixel de l'écran : en dessous,
 ## l'image devenait floue (0,6 en Low + adaptation) sans gagner d'images par seconde, car le
 ## téléphone est limité par le processeur (appels de dessin), pas par les pixels. Au tactile la
-## résolution adaptative est coupée (voir adapt) : la 3D reste à 2 pixels CSS, comme le jeu web.
+## résolution adaptative est coupée (voir RenderAdapt) : la 3D reste à 2 pixels CSS, comme le jeu web.
 const TOUCH_MIN_PX := 1.5
 
 
@@ -160,27 +161,8 @@ static func init_dpr() -> void:
 	var css := maxf(1.0, ws.x * ws.y) / (screen_scale * screen_scale)
 	dpr = maxf(1.0, minf(dmax, sqrt(2.5e6 / css)))
 	dpr_ceil = dmax
+	dpr_max = dmax
 	touch = OS.has_feature("web") and bool(JavaScriptBridge.eval("matchMedia('(pointer:coarse)').matches", true))
-
-
-## Une fenêtre de 0,75 s de jeu : temps moyen d'une image (s). true si la résolution a changé.
-static func adapt(avg: float) -> bool:
-	if touch:
-		return false
-	if avg > 0.022 and dpr > 1.0:
-		dpr_ceil = dpr - 0.01
-		dpr = maxf(1.0, dpr - 0.25)
-		_ok = 0
-		return true
-	if avg < 0.0175 and dpr + 0.25 <= dpr_ceil:
-		_ok += 1
-		if _ok >= 4:
-			_ok = 0
-			dpr = minf(dpr_ceil, dpr + 0.25)
-			return true
-		return false
-	_ok = 0
-	return false
 
 
 ## Part du public ou des décors construits (cr, dc).
