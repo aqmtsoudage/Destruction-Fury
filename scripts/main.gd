@@ -105,6 +105,7 @@ func _ready() -> void:
 	if Net.game != null and not net:
 		Net.leave_match()
 	_load_prefs()
+	FpsCounter.attach(self)
 	Weather.force = {}
 	if net:
 		var g: Dictionary = Net.game
@@ -537,6 +538,7 @@ func _spawn_cars(demo := false) -> void:
 		cars.append(car)
 		if is_p:
 			player = car
+		CarLot.attach(car)
 
 
 ## Multijoueur : les joueurs du salon (dans l'ordre des id réseau), puis les bots de l'hôte.
@@ -589,6 +591,7 @@ func _spawn_net() -> void:
 		cars.append(car)
 		if car.is_player:
 			player = car
+		CarLot.attach(car)
 	Net.message.connect(_on_net_message)
 
 

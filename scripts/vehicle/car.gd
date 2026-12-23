@@ -162,6 +162,7 @@ var _mr_av := Vector3.ZERO
 var _hubs: Array[CollisionShape3D] = []   # moyeux qui touchent le sol quand la roue est perdue
 ## Dégâts visuels : tôle, pièces, vitres, feu et fumée (étape 3).
 var damage: CarDamage
+var lot: CarLot                    # pièces réunies en quelques dessins (car_lot.gd), en match seulement
 var particles: CarFx      # gerbes des roues, échappement, réceptions (car_fx.gd)
 ## Requête du rayon de suspension, réutilisée à chaque pas (aucune allocation par roue et par pas de physique).
 var _rq := PhysicsRayQueryParameters3D.new()
