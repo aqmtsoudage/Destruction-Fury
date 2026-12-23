@@ -3574,7 +3574,7 @@ Claude Code · `feat/utilitaires-ford-supervan-3` · base [028f789](https://gith
 - **Exports.** Standard 49 953 triangles (budget 50 000), xHigh 132 849, 53 groupes, 19 matières, `WHEELCLASH` 0 sur 43 objets dans les deux qualités.
 - **Banc Web, Parking** : 0-60 en 1,60 s (`rc` 1,42, `sp` 1,50, `pk` 1,90, `g1` 2,59, `u1` 3,07), rayon à 45 km/h 6,40 m, 24 % de vie perdue de face contre `g1` (`u1` 20). Casse auto : 0-60 en 2,38 s, derrière `pk`, et freinage le plus long. Tableau complet dans le guide.
 - **Essais en jeu.**
-  - Paquets : 43 + 43 validés, quatre cas de chargement web. `paint_check.py palette` : aucune erreur sur les couleurs des véhicules.
+  - Avant les fusions : paquets 43 + 43 validés, quatre cas de chargement web. `paint_check.py palette` : aucune erreur sur les couleurs des véhicules.
   - Web : parties Classique et Fury au Parking, Nawak au Skatepark et Classique au Stade en Low, Fury au Parking et Nawak au Skatepark en xHigh, `g1` en témoin au Parking et au Skatepark ; 0 erreur, bon paquet chargé. Menu et garage regardés.
   - Web, six chocs en Low et en xHigh regardés : aileron, boucliers et échappements s'arrachent, la livrée suit la tôle.
   - Godot : import propre, `cockpit_fit`, `fury_kits` 2 et 3, `cockpit_match` (Low Fury, Standard et xHigh Nawak), `crush_box` 0 et 3 ; six chocs en Low et xHigh, partie, cockpit, menu et garage regardés en rendu logiciel.
@@ -3583,9 +3583,14 @@ Claude Code · `feat/utilitaires-ford-supervan-3` · base [028f789](https://gith
   - Autres véhicules : supports, ouvrants, verre et peinture calculés par le web comparés avant et après sur `g1`, `u1`, `p9`, `w2`, `sp`, `ct`, en Standard et xHigh : identiques.
   - Coût de l'habitacle en Standard, web, `u8` seul au Stade : 55 appels de dessin au lieu de 54, environ 2 300 triangles de plus.
   - Après ces changements : `lots.tscn` Standard Classique, xHigh Fury et Low Nawak, 15 stades, 0 écart ; `lots_web` Low, Standard et xHigh ; paquets, import, `cockpit_fit`, `fury_kits`, `cockpit_match`, `crush_box` rejoués ; parties web Standard Classique au Parking et Fury au Skatepark, 0 erreur.
+- **Fusions de `main`** ([efd211a](https://github.com/aqmtsoudage/Destruction-Fury/commit/efd211a), Marmotte et menus, puis [335b191](https://github.com/aqmtsoudage/Destruction-Fury/commit/335b191), Le Déménageur) : conflits dans les listes, `vehicles_meta.gd`, le générateur et ce journal, entrées des deux côtés gardées ; un seul mécanisme de sièges visibles (`sees_in`, `TR`).
+  - Générateur fusionné : `u8` et `u6` réexportés en Standard, mêmes triangles et `WHEELCLASH` 0 ; pour `u8`, métadonnées identiques, seul l'ordre des sommets change.
+  - Rejoué sur la version fusionnée : paquets 44 + 44, quatre cas de chargement web, import Godot sans erreur, hayon et habitacle (web xHigh, Godot Standard), `VIDE` 0, `lots.tscn` Standard 0 écart, `cockpit_fit`, `fury_kits`, `cockpit_match`, `crush_box`. `ra`, `u6` et `u1` : mêmes données calculées par le web qu'avec la page de `main`, en Standard et xHigh.
+  - Après la première des deux fusions seulement : hayon web en Standard, partie Godot en Standard au Parking avec cockpit, liste, garage et départ du menu web en 393 × 852, menu Godot en Low.
 - **Limites.**
   - `lots_web` en Low et en Standard : un état sur neuf (véhicule neuf) dépasse d'un pixel la tolérance (quatre au lieu de trois), au raccord du bouclier et de la caisse. Aucun écart en xHigh.
   - Aileron de boutique non regardé à l'image. `wheel_damage` non joué : le script ne porte que sur `tw`.
   - FPS, mémoire, iPhone, Mac Intel et rendu Godot Mobile non mesurés.
+  - Fiches du menu rendues avant l'ajout du hayon : vue avant, le hayon n'y paraît pas.
   - Modèle à 47 triangles du budget Standard : tout ajout demande un retrait.
 - **Prochaine action.** Aucune en attente ; PR fusionnée à la demande du propriétaire.
