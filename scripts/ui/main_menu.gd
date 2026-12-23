@@ -190,7 +190,7 @@ func vehicle() -> String:
 	return v if VehicleTypes.TYPES.has(v) else "x4"
 
 
-## Vrai si le véhicule choisi est admis dans l'arène choisie (Pacific Fury : 4x4 et buggys).
+## Vrai si le véhicule choisi est admis dans l'arène choisie (Pacific Fury : 4x4 et transmissions intégrales).
 func _veh_ok() -> bool:
 	return Shop.allowed(Arena.valid(int(SaveGame.pref("arena"))), vehicle())
 
@@ -1341,7 +1341,8 @@ func _veh() -> void:
 	for c in CATS:
 		var cid: String = c[0]
 		var list: Array = c[2]
-		# Catégorie non admise dans l'arène (Pacific Fury) : l'onglet reste lisible mais ne choisit aucun véhicule.
+		# Catégorie sans véhicule admis dans l'arène (Pacific Fury) : l'onglet reste lisible mais ne choisit aucun
+		# véhicule. Ailleurs dans une arène réservée, l'onglet prend son premier véhicule admis.
 		var open := Shop.cat_allowed(ar, cid)
 		var aw := (sw if _land else _cw) - 20.0
 		var tfs := 19 if aw >= 410.0 else (16 if aw >= 355.0 else (15 if aw >= 320.0 else 14))
@@ -1349,7 +1350,12 @@ func _veh() -> void:
 		var b := UiTheme.button(c[1], func() -> void:
 			_cat = cid
 			if open and not list.has(vehicle()):
-				_set_pref("vehicle", list[0], true)
+				var first: String = list[0]
+				for v: String in list:
+					if Shop.allowed(ar, v):
+						first = v
+						break
+				_set_pref("vehicle", first, true)
 			else:
 				render(), tfs, 42 if _thin else 46)
 		if not open:
@@ -1365,22 +1371,14 @@ func _veh() -> void:
 	var avail := (sw if _land else _cw) - 18.0 - 12.0
 	var cols := 3 if avail < 400.0 else _cols(avail, 128.0, 8.0, 3, 4)
 	var cell := (avail - 8.0 * (cols - 1)) / cols
-	if Shop.cat_allowed(ar, _cat):
-		var grid := _grid(cols, 8)
-		for c in CATS:
-			if c[0] != _cat:
-				continue
-			for id in c[2]:
-				var card := _veh_card(id, id == cur, cell)
-				grid.add_child(card)
-				if id == cur:
-					_show = card
-		sv.add_child(_vscroll(grid))
-	else:
+	var open_cat := Shop.cat_allowed(ar, _cat)
+	var body := _vbox(10)
+	if not ok or not open_cat:
 		# Arène réservée : la raison, un véhicule admis à prendre d'un geste, ou le retour au choix de l'arène.
+		# Rien n'est remplacé d'office. Le message passe avant la liste, où les véhicules refusés sont estompés.
 		var nb := _vbox(10)
 		nb.add_child(_wrap(UiTheme.label("%s : %s seulement" % [Arena.TITLES[ar], Shop.arena_cats_text(ar)], 22, WARN, UiTheme.anton_lh(22, 1.15))))
-		var why := "Cette catégorie n'y roule pas." if ok else "%s n'y est pas admis : aucun véhicule n'est remplacé à ta place." % VehicleTypes.TYPES[cur]["name"]
+		var why := "Cette catégorie n'y roule pas." if ok else "%s (%s) n'y est pas admis : aucun véhicule n'est remplacé à ta place." % [VehicleTypes.TYPES[cur]["name"], VehicleTypes.drive_name(cur).to_lower()]
 		nb.add_child(_wrap(UiTheme.label(why + " Prends un véhicule admis, ou change d'arène.", 17, UiTheme.SOFT)))
 		var pick := cur if ok else Shop.eligible(ar, cur)
 		nb.add_child(UiTheme.cta(("Revenir à %s" if ok else "Prendre %s") % VehicleTypes.TYPES[pick]["name"], func() -> void:
@@ -1390,7 +1388,21 @@ func _veh() -> void:
 			else:
 				render(), 20, 50))
 		nb.add_child(UiTheme.sec("Changer d'arène", func() -> void: go("play")))
-		sv.add_child(_vscroll(nb))
+		body.add_child(nb)
+	if open_cat:
+		var grid := _grid(cols, 8)
+		for c in CATS:
+			if c[0] != _cat:
+				continue
+			for id in c[2]:
+				var card := _veh_card(id, id == cur, cell)
+				if not Shop.allowed(ar, id):
+					card.modulate.a = 0.45      # refusé dans l'arène : lisible et sélectionnable, le message l'explique
+				grid.add_child(card)
+				if id == cur and ok:
+					_show = card
+		body.add_child(grid)
+	sv.add_child(_vscroll(body))
 	side.add_child(sv)
 	var acts := _hbox(10)
 	if not gp:

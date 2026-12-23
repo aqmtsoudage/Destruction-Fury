@@ -289,7 +289,7 @@ static func _clean_info(i: Dictionary) -> Dictionary:
 
 # ================================================================ lancement du match
 
-## Noms des pilotes du salon dont le véhicule n'est pas admis dans l'arène de l'hôte (Pacific Fury : 4x4 et buggys).
+## Noms des pilotes du salon dont le véhicule n'est pas admis dans l'arène de l'hôte (Pacific Fury : 4x4 et transmissions intégrales).
 func not_allowed() -> Array:
 	var ar := Arena.valid(int(cfg.get("ar", SaveGame.pref("arena"))))
 	var out: Array = []

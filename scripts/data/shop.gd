@@ -134,14 +134,14 @@ const CATS := [["car", "Voitures", ["ht", "rc", "cp", "sp", "gt", "mv", "sd", "m
 	["suv", "SUV", ["dt", "ra", "tg", "rv", "x3", "my", "rr", "cy"]], ["x4", "4x4", ["ji", "jp", "rd", "x4", "pk", "ml", "rm", "mk"]],
 	["util", "Utilitaires", ["u8", "u1", "u2", "u3", "u4", "u6", "u5", "u7"]],
 	["truck", "Camions", ["tw", "tr", "bs", "dp", "ct", "mx"]]]
-## Catégorie « Buggy » du catalogue : identifiant réservé. Aucun buggy n'est encore jouable : la catégorie n'est donc
-## pas dans CATS (pas d'onglet vide). Le jour où un buggy est intégré, ajouter ["buggy", "Buggy", [ses identifiants]]
-## à CATS (et à CATS de docs/index.html) : les menus l'affichent et Pacific Fury l'accepte sans autre changement.
-const CAT_BUGGY := "buggy"
-## Arènes réservées à certaines catégories du catalogue (identifiants de CATS) ; les autres arènes admettent tout.
-## La catégorie est celle du catalogue, pas la transmission ni le mode de jeu.
-const ARENA_CATS := {9: ["x4", CAT_BUGGY]}
-const CAT_PLURAL := {"car": "voitures", "classic": "Classics", "suv": "SUV", "x4": "4x4", "util": "utilitaires", "truck": "camions", "buggy": "buggys"}
+## Arènes réservées ; les autres admettent tout. Un véhicule y est admis s'il est dans une des catégories du catalogue
+## listées par ARENA_CATS (identifiants de CATS) ou s'il a une des transmissions listées par ARENA_DRIVES (champ drive de
+## VehicleTypes). Pacific Fury : la catégorie 4x4 et toutes les transmissions intégrales (awd : 4x4, Intégrale, 6x6),
+## quelle que soit la catégorie. Le mode de jeu ne compte pas.
+const ARENA_CATS := {9: ["x4"]}
+const ARENA_DRIVES := {9: ["awd"]}
+const CAT_PLURAL := {"car": "voitures", "classic": "Classics", "suv": "SUV", "x4": "4x4", "util": "utilitaires", "truck": "camions"}
+const DRIVE_PLURAL := {"awd": "transmissions intégrales", "rwd": "propulsions", "fwd": "tractions"}
 const DRIVE_HINT := {"rwd": "arrière glissant, craint les chocs arrière", "fwd": "sous-vireuse, craint les chocs avant",
 	"awd": "motricité, pertes réparties"}
 
@@ -153,45 +153,70 @@ static func cat_of(id: String) -> String:
 	return ""
 
 
-## Vrai si l'arène est réservée à certaines catégories.
+## Vrai si l'arène est réservée (catégories ou transmissions).
 static func arena_restricted(arena_kind: int) -> bool:
-	return ARENA_CATS.has(arena_kind)
+	return ARENA_CATS.has(arena_kind) or ARENA_DRIVES.has(arena_kind)
 
 
-## Vrai si la catégorie du catalogue est admise dans l'arène.
-static func cat_allowed(arena_kind: int, cat: String) -> bool:
-	return not ARENA_CATS.has(arena_kind) or (ARENA_CATS[arena_kind] as Array).has(cat)
-
-
-## Vrai si le véhicule est admis dans l'arène.
+## Vrai si le véhicule est admis dans l'arène : par sa catégorie du catalogue ou par sa transmission.
 static func allowed(arena_kind: int, id: String) -> bool:
-	return not ARENA_CATS.has(arena_kind) or (ARENA_CATS[arena_kind] as Array).has(cat_of(id))
+	if not arena_restricted(arena_kind):
+		return true
+	if (ARENA_CATS.get(arena_kind, []) as Array).has(cat_of(id)):
+		return true
+	return VehicleTypes.TYPES.has(id) and (ARENA_DRIVES.get(arena_kind, []) as Array).has(VehicleTypes.TYPES[id]["drive"])
+
+
+## Vrai si la catégorie du catalogue compte au moins un véhicule admis dans l'arène (son onglet reste ouvert).
+static func cat_allowed(arena_kind: int, cat: String) -> bool:
+	if not arena_restricted(arena_kind):
+		return true
+	for c: Array in CATS:
+		if c[0] == cat:
+			for id: String in c[2]:
+				if allowed(arena_kind, id):
+					return true
+	return false
 
 
 ## Véhicules admis dans l'arène, dans l'ordre du catalogue.
 static func allowed_ids(arena_kind: int) -> Array:
 	var out: Array = []
 	for c: Array in CATS:
-		if not ARENA_CATS.has(arena_kind) or (ARENA_CATS[arena_kind] as Array).has(c[0]):
-			out.append_array(c[2])
+		for id: String in c[2]:
+			if allowed(arena_kind, id):
+				out.append(id)
 	return out
 
 
-## Véhicule admis à proposer à la place de id : le premier de la liste, de préférence déjà dans sa catégorie.
+## Véhicule admis à proposer à la place de id : le premier admis de sa catégorie ; sinon le premier d'une catégorie
+## propre à l'arène (un 4x4 dans Pacific Fury) ; sinon le premier admis du catalogue.
 static func eligible(arena_kind: int, id: String) -> String:
 	if allowed(arena_kind, id):
 		return id
-	var ids := allowed_ids(arena_kind)
-	return ids[0] if not ids.is_empty() else id
+	var own := cat_of(id)
+	var home: Array = ARENA_CATS.get(arena_kind, [])
+	var best := ""
+	for c: Array in CATS:
+		for v: String in c[2]:
+			if not allowed(arena_kind, v):
+				continue
+			if c[0] == own:
+				return v
+			if best == "" or (home.has(c[0]) and not home.has(cat_of(best))):
+				best = v
+	return best if best != "" else id
 
 
-## « 4x4 et buggys » : les catégories admises dans l'arène, pour les messages ("" si tout est admis).
+## « 4x4 et transmissions intégrales » : ce que l'arène admet, pour les messages ("" si tout est admis).
 static func arena_cats_text(arena_kind: int) -> String:
-	if not ARENA_CATS.has(arena_kind):
+	if not arena_restricted(arena_kind):
 		return ""
 	var names: Array = []
-	for c: String in ARENA_CATS[arena_kind]:
+	for c: String in ARENA_CATS.get(arena_kind, []):
 		names.append(CAT_PLURAL.get(c, c))
+	for dr: String in ARENA_DRIVES.get(arena_kind, []):
+		names.append(DRIVE_PLURAL.get(dr, dr))
 	return " et ".join(names) if names.size() < 3 else ", ".join(names.slice(0, -1)) + " et " + str(names[-1])
 
 

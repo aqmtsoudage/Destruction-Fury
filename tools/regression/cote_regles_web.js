@@ -1,7 +1,7 @@
-// Pacific Fury, jeu web : l'arène est réservée aux catégories 4x4 et Buggy du catalogue et se joue à heure et météo
-// fixes (pendant Godot : cote_regles.gd).
-// Parcours réel du menu, en Low : un pilote en Voiture choisit Pacific Fury depuis le Stade (rechargement de la page),
-// l'étape Véhicule explique le refus et propose un 4x4, rien n'est remplacé d'office, le menu n'est jamais bloqué ;
+// Pacific Fury, jeu web : l'arène est réservée à la catégorie 4x4 du catalogue et aux transmissions intégrales de toutes
+// les catégories, et se joue à heure et météo fixes (pendant Godot : cote_regles.gd).
+// Parcours réel du menu, en Low : un pilote en traction choisit Pacific Fury depuis le Stade (rechargement de la page),
+// l'étape Véhicule explique le refus et propose un véhicule admis, rien n'est remplacé d'office, le menu n'est jamais bloqué ;
 // puis démonstration, adversaires, lancement, et salon multijoueur (salle simulée : pas de serveur ici).
 // Usage (racine du projet ; Chromium et Playwright installés, three r128 local) :
 //   THREE_JS=/chemin/three.min.js node tools/regression/cote_regles_web.js [capture_du_refus.png]
@@ -47,29 +47,39 @@ const check = (name, cond, detail = '') => { n++; if (cond) ok++; console.log(`$
 
   // 1. Depuis une autre arène : la carte annonce la restriction, le choix recharge la page sur Pacific Fury.
   await p.click('#scHome [data-go="play"]');
-  check('carte de l\'arène : mention des catégories', await p.evaluate(() => (document.querySelector('.map[data-a="9"] .rs') || {}).textContent === '4x4 et buggys seulement'));
+  check('carte de l\'arène : mention de la réserve', await p.evaluate(() => (document.querySelector('.map[data-a="9"] .rs') || {}).textContent === '4x4 et transmissions intégrales seulement'));
   check('aucune mention sur les autres arènes', await p.evaluate(() => document.querySelectorAll('.map .rs').length === 1));
   await p.click('.map[data-a="9"]');
-  check('panneau de l\'arène : « Réservée aux 4x4 et buggys. »', await p.evaluate(() => (document.querySelector('#mFacts .rs') || {}).textContent === 'Réservée aux 4x4 et buggys.'));
+  check('panneau de l\'arène : « Réservée aux 4x4 et transmissions intégrales. »', await p.evaluate(() => (document.querySelector('#mFacts .rs') || {}).textContent === 'Réservée aux 4x4 et transmissions intégrales.'));
   await Promise.all([p.waitForNavigation({ timeout: 600000 }), p.click('#bNext1')]);
   await ready();
   check('arène chargée : Pacific Fury', await p.evaluate(() => JSON.parse(localStorage.getItem('bf_arena')) === 9));
 
-  // 2. Étape Véhicule avec une Voiture : refus expliqué, proposition, rien de remplacé.
+  // La règle, recalculée ici : catégorie 4x4 du catalogue, ou transmission intégrale (awd) quelle que soit la catégorie
+  const cat = await p.evaluate(() => { const D = window.__derby, want = D.CATS.flatMap(c => c.list.filter(id => c.id === 'x4' || D.TYPES[id].drive === 'awd')), ids = D.arenaIds(9), ok = id => D.arenaOk(9, id);
+    return { same: ids.join() === want.join(), n: ids.length, x4: D.CATS.find(c => c.id === 'x4').list.every(ok), yes: ['rm', 'dt', 'gt', 'ec', 'dp'].every(ok), no: ['ht', 'tg', 'x3', 'tw', 'g1', 'u4', 'u5'].every(id => !ok(id)),
+      pick: [D.arenaPick(9, 'ht'), D.arenaPick(9, 'u4'), D.arenaPick(9, 'tw'), D.arenaPick(9, 'rm')].join(), closed: D.CATS.filter(c => !D.arenaCatOk(9, c.id)).map(c => c.id).join() }; });
+  check('catalogue : les 4x4 et toutes les transmissions intégrales, rien d\'autre', cat.same && cat.x4 && cat.n === 19, cat.n + ' admis');
+  check('admis : 4x4 (rm), SUV 4x4 (dt), Voiture 4x4 (gt), Classic Intégrale (ec), Camion 6x6 (dp)', cat.yes);
+  check('refusés : traction (ht, tg), propulsion (x3, tw, g1), utilitaires (u4, u5)', cat.no);
+  check('proposition : même catégorie d\'abord (ht → gt), sinon un 4x4 (u4 → ji)', cat.pick === 'gt,ji,dp,rm', cat.pick);
+
+  // 2. Étape Véhicule avec une Voiture en traction : refus expliqué, proposition, rien de remplacé.
   check('retour sur l\'étape Véhicule', await vis('scVeh'));
   check('véhicule du joueur inchangé (ht)', await type() === 'ht');
   const msg = await p.evaluate(() => { const r = document.querySelector('#cards .rsv'), D = window.__derby; return r ? { t: r.textContent, pick: r.querySelector('[data-pick]').dataset.pick, lab: r.querySelector('[data-pick]').textContent, name: D.TYPES.ht.name, ids: D.arenaIds(9), names: D.arenaIds(9).map(k => D.TYPES[k].name) } : null; });
-  check('message de refus affiché', !!msg && msg.t.includes('Pacific Fury : 4x4 et buggys seulement') && msg.t.includes(msg.name + ' n\'y est pas admis'), msg ? msg.t.slice(0, 160) : 'absent');
-  check('proposition d\'un véhicule admis', !!msg && msg.ids.includes(msg.pick) && msg.lab === 'Prendre ' + msg.names[msg.ids.indexOf(msg.pick)], msg ? msg.lab : '');
+  check('message de refus affiché', !!msg && msg.t.includes('Pacific Fury : 4x4 et transmissions intégrales seulement') && msg.t.includes(msg.name + ' (traction) n\'y est pas admis'), msg ? msg.t.slice(0, 160) : 'absent');
+  check('proposition d\'un véhicule admis de la même catégorie', !!msg && msg.pick === 'gt' && msg.lab === 'Prendre ' + msg.names[msg.ids.indexOf(msg.pick)], msg ? msg.lab : '');
   check('« Suivant » inactif tant que le véhicule est refusé', await p.evaluate(() => document.getElementById('bNext2').disabled));
-  // toutes les catégories du catalogue, sauf les 4x4 (et les buggys à venir)
-  check('onglets fermés : toutes les catégories sauf 4x4', await p.evaluate(() => { const o = [...document.querySelectorAll('#tabs .tab.off')].map(t => t.dataset.c), a = [...document.querySelectorAll('#tabs .tab')].map(t => t.dataset.c); return o.join() === a.filter(c => c !== 'x4').join() && o.includes('util') && a.includes('x4'); }));
+  // onglets fermés : seulement les catégories sans aucun véhicule admis
+  check('onglets fermés : seulement les catégories sans véhicule admis (Utilitaires)', cat.closed === 'util' && await p.evaluate(() => [...document.querySelectorAll('#tabs .tab.off')].map(t => t.dataset.c).join() === 'util'));
+  check('onglet Voitures ouvert : liste affichée, six véhicules refusés estompés', await p.evaluate(() => !!document.querySelector('#cards .vc.on[data-t="ht"]') && document.querySelectorAll('#cards .vc.no').length === 6 && document.querySelectorAll('#cards .vc').length === 8));
   if (shotPath) await p.screenshot({ path: shotPath });
   // Garage (page « pick ») : même liste, mais la réserve de l'arène n'y vaut pas
   await p.click('#vBack');
   await p.click('#scPlay [data-back]');
   await p.click('#scHome [data-go="pick"]');
-  check('garage : aucun onglet fermé, aucun message de réserve', await vis('scVeh') && await p.evaluate(() => !document.querySelector('#tabs .tab.off') && !document.querySelector('#cards .rsv') && document.querySelectorAll('#cards .vc').length > 0));
+  check('garage : aucun onglet fermé, aucune carte estompée, aucun message de réserve', await vis('scVeh') && await p.evaluate(() => !document.querySelector('#tabs .tab.off') && !document.querySelector('#cards .vc.no') && !document.querySelector('#cards .rsv') && document.querySelectorAll('#cards .vc').length > 0));
   await p.click('#vBack');
   await p.click('#scHome [data-go="play"]');
   await p.click('#bNext1');
@@ -80,8 +90,8 @@ const check = (name, cond, detail = '') => { n++; if (cond) ok++; console.log(`$
   await p.evaluate(() => { window.__derby.startGame(); });
   await wait(600);
   check('lancement direct refusé : pas de match, menu ouvert', await p.evaluate(s => window.__derby.state === s && !document.getElementById('menu').hidden, st0) && await vis('scVeh') && await type() === 'ht');
-  await p.click('#tabs .tab[data-c="suv"]');
-  check('onglet fermé : explication, aucun SUV choisi', await p.evaluate(() => !!document.querySelector('#cards .rsv')) && await type() === 'ht');
+  await p.click('#tabs .tab[data-c="util"]');
+  check('onglet fermé : explication, aucun utilitaire choisi', await p.evaluate(() => !!document.querySelector('#cards .rsv') && !document.querySelector('#cards .vc')) && await type() === 'ht');
 
   // 3. Le joueur prend le véhicule proposé : la suite du parcours s'ouvre.
   await p.click('#cards [data-pick]');
@@ -95,22 +105,30 @@ const check = (name, cond, detail = '') => { n++; if (cond) ok++; console.log(`$
   check('paramètres, onglet Jeu : même mention, aucun réglage d\'heure ni de météo', await p.evaluate(() => { const r = document.querySelector('#scSet [data-sp="game"]'), f = r.querySelector('[data-fxs]'); return !f.hidden && f.textContent.includes('Pacific Fury : fin d\'après-midi, grand soleil') && r.querySelector('[data-todr]').hidden && r.querySelector('[data-wxr]').hidden && r.querySelector('[data-wxn]').hidden; }));
   check('réglages du joueur gardés pour les autres arènes', await p.evaluate(() => JSON.parse(localStorage.getItem('bf_night')) === true && JSON.parse(localStorage.getItem('bf_wx')) === 'rain'));
   await p.click('#scReady [data-back]');
-  await p.click('#tabs .tab[data-c="car"]');
-  check('onglet fermé avec un 4x4 : véhicule gardé, retour proposé', await type() === msg.pick && await p.evaluate(() => (document.querySelector('#cards .rsv [data-pick]') || {}).textContent.startsWith('Revenir à')));
+  // Onglet ouvert d'une autre catégorie : il prend son premier véhicule admis (Camions : la Benne 6x6, pas la Dépanneuse)
+  await p.click('#tabs .tab[data-c="truck"]');
+  check('onglet Camions : premier véhicule admis pris (dp), « Suivant » actif', await type() === 'dp' && await p.evaluate(() => !document.getElementById('bNext2').disabled && !document.querySelector('#cards .rsv')));
+  // Le joueur touche un véhicule refusé de la liste : il est choisi, jamais remplacé, et le message revient
+  await p.click('#cards .vc[data-t="tw"]');
+  check('véhicule refusé touché dans la liste : gardé, expliqué, « Suivant » inactif', await type() === 'tw' && await p.evaluate(() => { const D = window.__derby, r = document.querySelector('#cards .rsv'); return !!r && r.textContent.includes(D.TYPES.tw.name + ' (propulsion) n\'y est pas admis') && r.querySelector('[data-pick]').dataset.pick === 'dp' && document.getElementById('bNext2').disabled; }));
+  await p.click('#cards .rsv [data-pick]');
+  check('proposition prise : retour à un véhicule admis', await type() === 'dp' && await p.evaluate(() => !document.querySelector('#cards .rsv') && !document.getElementById('bNext2').disabled));
+  await p.click('#tabs .tab[data-c="util"]');
+  check('onglet fermé avec un véhicule admis : véhicule gardé, retour proposé', await type() === 'dp' && await p.evaluate(() => (document.querySelector('#cards .rsv [data-pick]') || {}).textContent.startsWith('Revenir à')));
   await p.click('#cards .rsv [data-go="play"]');
   check('« Changer d\'arène » ramène au choix de l\'arène', await vis('scPlay'));
   // Hors des écrans du véhicule, le fond du menu est un match d'IA : lui aussi ne prend que des véhicules admis.
   await p.waitForFunction("window.__derby.cars.length>1", null, { timeout: 120000, polling: 200 }).catch(() => {});
   check('démonstration : seulement des véhicules admis', await p.evaluate(() => { const D = window.__derby, ids = D.arenaIds(9); return D.cars.length > 1 && D.cars.every(c => ids.some(k => D.TYPES[k] === c.T)); }));
-  check('autres arènes : tout le catalogue admis', await p.evaluate(() => { const D = window.__derby; return D.arenaOk(0, 'ht') && D.arenaIds(0).length === Object.keys(D.TYPES).length && !D.arenaOk(9, 'dt') && !D.arenaOk(9, 'tw') && !D.arenaOk(9, 'g1') && D.arenaOk(9, 'rm'); }));
+  check('autres arènes : tout le catalogue admis', await p.evaluate(() => { const D = window.__derby; return D.arenaOk(0, 'ht') && D.arenaIds(0).length === Object.keys(D.TYPES).length && D.arenaIds(0).includes('u5'); }));
 
-  // 4. Salon multijoueur (salle simulée) : un invité en Voiture bloque le départ, sans être remplacé.
+  // 4. Salon multijoueur (salle simulée) : un invité en traction bloque le départ, sans être remplacé.
   await p.evaluate(() => { const N = window.__derby.NET; N.room = { presence: () => Promise.resolve() }; N.me = 'moi'; N.on = true; N.bots = 5;
     N.peers = [{ kind: 'viewer', peer: 'moi', sameTab: true, presence: { mp: 1, n: 'Essai', ty: 'ji', ar: 9 } }, { kind: 'viewer', peer: 'inv', sameTab: false, presence: { mp: 1, n: 'Invité', ty: 'ht', ar: 9, rd: 1 } }]; window.__derby.mpRender(); });
-  check('salon : invité en Voiture signalé', await p.evaluate(() => !document.getElementById('mpRs').hidden && document.getElementById('mpRs').textContent.includes('Invité') && [...document.querySelectorAll('#mpList .mpr em')].some(e => e.textContent === 'Véhicule non admis')));
+  check('salon : invité en traction signalé', await p.evaluate(() => !document.getElementById('mpRs').hidden && document.getElementById('mpRs').textContent.includes('Invité') && [...document.querySelectorAll('#mpList .mpr em')].some(e => e.textContent === 'Véhicule non admis')));
   check('salon : départ bloqué', await p.evaluate(() => document.getElementById('mpGo').disabled));
-  await p.evaluate(() => { const D = window.__derby; D.NET.peers[1].presence.ty = 'rm'; D.mpRender(); });
-  check('salon : départ rouvert quand tout le monde est en 4x4', await p.evaluate(() => document.getElementById('mpRs').hidden && !document.getElementById('mpGo').disabled));
+  await p.evaluate(() => { const D = window.__derby; D.NET.peers[1].presence.ty = 'dt'; D.mpRender(); });
+  check('salon : départ rouvert avec un SUV à transmission intégrale', await p.evaluate(() => document.getElementById('mpRs').hidden && !document.getElementById('mpGo').disabled));
   await p.evaluate(() => document.getElementById('mpGo').click());
   await p.waitForFunction("window.__derby.state==='count'||window.__derby.state==='play'", null, { timeout: 600000, polling: 200 });
   const g = await p.evaluate(() => { const D = window.__derby, ids = D.arenaIds(9); return { bots: D.NET.game.bt.length, botsOk: D.NET.game.bt.every(b => ids.includes(b.t)), carsOk: D.cars.every(c => ids.some(k => D.TYPES[k] === c.T)), n: D.cars.length, me: Object.keys(D.TYPES).find(k => D.TYPES[k] === D.player.T) }; });

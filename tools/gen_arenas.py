@@ -23,7 +23,7 @@ Arènes (numéro ARN du jeu web) :
     8 mais       champ de maïs (tools/mais_plan.py) : cuvette de terre rouge, couronne de maïs percée,
                  boucle extérieure (le maïs lui-même est planté par le jeu)
     9 cote       Pacific Fury, la côte sauvage (tools/cote_plan.py) : plage, rivage compact, dunes de sable mou,
-                 Grande Dune et son saut, plateau rocheux ; réservée aux 4x4 et aux buggys
+                 Grande Dune et son saut, plateau rocheux ; réservée aux 4x4 et aux transmissions intégrales
 """
 import sys
 from pathlib import Path

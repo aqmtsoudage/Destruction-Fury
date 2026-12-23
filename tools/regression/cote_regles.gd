@@ -1,8 +1,8 @@
 extends SceneTree
-## Pacific Fury : l'arène est réservée aux catégories 4x4 et Buggy du catalogue, et se joue à heure et météo fixes
-## (pendant web : cote_regles_web.js).
-## Menu réel, en Low : un pilote en Voiture arrive sur l'étape Véhicule ; elle explique le refus et propose un 4x4,
-## rien n'est remplacé d'office, le menu n'est jamais bloqué. Puis lancement direct refusé, démonstration, bots et
+## Pacific Fury : l'arène est réservée à la catégorie 4x4 du catalogue et aux transmissions intégrales de toutes les
+## catégories, et se joue à heure et météo fixes (pendant web : cote_regles_web.js).
+## Menu réel, en Low : un pilote en traction arrive sur l'étape Véhicule ; elle explique le refus et propose un
+## véhicule admis, rien n'est remplacé d'office, le menu n'est jamais bloqué. Puis lancement direct refusé, démonstration, bots et
 ## salon multijoueur (hôte local sur cette machine, un invité simulé).
 ## Usage (affichage virtuel, rendu logiciel) :
 ##   xvfb-run -a godot --rendering-driver opengl3 --path . --script tools/regression/cote_regles.gd [-- capture_du_refus.png]
@@ -42,6 +42,29 @@ func _label(menu: Node, part: String) -> bool:
 	return false
 
 
+## Cartes de véhicule estompées (refusées dans l'arène) : contrôles visibles à l'opacité 0,45, hors onglets.
+func _dim_cards(n: Node) -> int:
+	if n is Control and not (n as Control).is_visible_in_tree():
+		return 0
+	var k := 1 if n is Control and not n is Button and absf((n as Control).modulate.a - 0.45) < 0.01 else 0
+	for c in n.get_children():
+		k += _dim_cards(c)
+	return k
+
+
+## Carte du véhicule nommé name (un contrôle cliquable qui n'est pas un bouton).
+func _card(n: Node, name: String) -> Control:
+	if n is Control and not n is Button and n.has_signal("pressed") and (n as Control).is_visible_in_tree():
+		for c in _texts(n, []):
+			if c is Label and (c as Label).text == name:
+				return n
+	for c in n.get_children():
+		var r := _card(c, name)
+		if r:
+			return r
+	return null
+
+
 func _button(menu: Node, start: String) -> Button:
 	for c in _texts(menu, []):
 		if c is Button and (c as Button).text.begins_with(start):
@@ -79,11 +102,27 @@ func run() -> void:
 	for kv in [["arena", 9], ["vehicle", "ht"], ["mode", "classic"], ["night", true], ["weather", "rain"], ["mpbots", 5]]:
 		save.data["prefs"][kv[0]] = kv[1]
 	var ids: Array = shop.allowed_ids(9)
-	_check("catalogue : seuls les 4x4 sont admis aujourd'hui (aucun buggy intégré)", ids == shop.CATS[3][2] and shop.CATS[3][0] == "x4"
-		and not shop.allowed(9, "ht") and not shop.allowed(9, "dt") and not shop.allowed(9, "tw") and not shop.allowed(9, "g1") and not shop.allowed(9, "u4") and shop.allowed(9, "rm"))
+	# La règle, recalculée ici : catégorie 4x4 du catalogue, ou transmission intégrale (awd) quelle que soit la catégorie.
+	var want: Array = []
+	var x4_ok := true
+	for c: Array in shop.CATS:
+		for id: String in c[2]:
+			if c[0] == "x4" or types[id]["drive"] == "awd":
+				want.append(id)
+			if c[0] == "x4":
+				x4_ok = x4_ok and shop.allowed(9, id)
+	_check("catalogue : les 4x4 et toutes les transmissions intégrales, rien d'autre", ids == want and x4_ok and ids.size() == 19, "%d admis" % ids.size())
+	_check("admis : 4x4 (rm), SUV 4x4 (dt), Voiture 4x4 (gt), Classic Intégrale (ec), Camion 6x6 (dp)", shop.allowed(9, "rm") and shop.allowed(9, "dt")
+		and shop.allowed(9, "gt") and shop.allowed(9, "ec") and shop.allowed(9, "dp"))
+	_check("refusés : traction (ht, tg), propulsion (x3, tw, g1), utilitaires (u4, u5)", not shop.allowed(9, "ht") and not shop.allowed(9, "tg")
+		and not shop.allowed(9, "x3") and not shop.allowed(9, "tw") and not shop.allowed(9, "g1") and not shop.allowed(9, "u4") and not shop.allowed(9, "u5"))
+	_check("plus de catégorie Buggy", not shop.get_script_constant_map().has("CAT_BUGGY") and not shop.CAT_PLURAL.has("buggy")
+		and shop.arena_cats_text(9) == "4x4 et transmissions intégrales")
+	_check("proposition : même catégorie d'abord (ht → gt), sinon un 4x4 (u4 → ji)", shop.eligible(9, "ht") == "gt" and shop.eligible(9, "u4") == "ji"
+		and shop.eligible(9, "tw") == "dp" and shop.eligible(9, "rm") == "rm")
 	_check("autres arènes : tout le catalogue admis", shop.allowed(0, "ht") and shop.allowed(8, "tw") and not shop.arena_restricted(8))
 
-	# 1. Étape Véhicule avec une Voiture : refus expliqué, proposition, rien de remplacé.
+	# 1. Étape Véhicule avec une Voiture en traction : refus expliqué, proposition, rien de remplacé.
 	menu_s.start_screen = "veh"
 	change_scene_to_file("res://scenes/main.tscn")
 	await scene_changed
@@ -91,13 +130,13 @@ func run() -> void:
 	var menu: Node = m.menu
 	_check("étape Véhicule affichée", menu.screen == "veh")
 	_check("véhicule du joueur inchangé (ht)", save.pref("vehicle") == "ht")
-	_check("message de refus affiché", _label(menu, "Pacific Fury : 4x4 et buggys seulement") and _label(menu, "%s n'y est pas admis" % types["ht"]["name"]))
+	_check("message de refus affiché", _label(menu, "Pacific Fury : 4x4 et transmissions intégrales seulement") and _label(menu, "%s (traction) n'y est pas admis" % types["ht"]["name"]))
 	var pick_b := _button(menu, "Prendre ")
 	var pick := ""
 	for id: String in ids:
 		if pick_b and pick_b.text == "Prendre " + str(types[id]["name"]):
 			pick = id
-	_check("proposition d'un véhicule admis", pick != "", pick_b.text if pick_b else "bouton absent")
+	_check("proposition d'un véhicule admis de la même catégorie", pick == "gt", pick_b.text if pick_b else "bouton absent")
 	var nx := _button(menu, "Suivant")
 	_check("« Suivant » inactif tant que le véhicule est refusé", nx != null and nx.disabled)
 	_check("« Changer d'arène » proposé", _button(menu, "Changer d'arène") != null)
@@ -105,11 +144,12 @@ func run() -> void:
 	for c in _texts(menu, []):
 		if c is Button and (c as Button).toggle_mode and (c as Button).modulate.a < 0.9:
 			closed.append((c as Button).text)
-	var refused: Array = []                # toutes les catégories du catalogue, sauf les 4x4 (et les buggys à venir)
+	var refused: Array = []                # catégories du catalogue sans aucun véhicule admis
 	for c: Array in shop.CATS:
 		if not shop.cat_allowed(9, c[0]):
 			refused.append(c[1])
-	_check("onglets fermés : toutes les catégories sauf 4x4", closed == refused and not refused.has("4x4") and refused.has("Utilitaires"), str(closed))
+	_check("onglets fermés : seulement les catégories sans véhicule admis (Utilitaires)", closed == refused and refused == ["Utilitaires"], str(closed))
+	_check("onglet Voitures ouvert : liste affichée, six véhicules refusés estompés", _card(menu, types["ht"]["name"]) != null and _dim_cards(menu) == 6, "%d estompés" % _dim_cards(menu))
 	if args.size() > 0:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(args[0])
@@ -121,7 +161,7 @@ func run() -> void:
 	for c in _texts(menu, []):
 		if c is Button and (c as Button).toggle_mode and (c as Button).modulate.a < 0.9:
 			dim += 1
-	_check("garage : aucun onglet fermé, aucun message de réserve", menu.screen == "pick" and dim == 0 and _button(menu, "Changer d'arène") == null)
+	_check("garage : aucun onglet fermé, aucune carte estompée, aucun message de réserve", menu.screen == "pick" and dim == 0 and _dim_cards(menu) == 0 and _button(menu, "Changer d'arène") == null)
 	menu.go("veh")
 	for i in 4:
 		await process_frame
@@ -140,7 +180,7 @@ func run() -> void:
 	m = await _menu_ready()
 	menu = m.menu
 	_check("lancement direct refusé : étape Véhicule, véhicule gardé", m.state == 0 and menu.screen == "veh" and not main_s.skip_menu and save.pref("vehicle") == "ht"
-		and _label(menu, "Pacific Fury : 4x4 et buggys seulement"))
+		and _label(menu, "Pacific Fury : 4x4 et transmissions intégrales seulement"))
 
 	# 3. Le joueur prend le véhicule proposé : la suite du parcours s'ouvre.
 	_button(menu, "Prendre ").pressed.emit()
@@ -173,15 +213,38 @@ func run() -> void:
 	menu._stab = "gfx"
 	_check("réglages du joueur gardés pour les autres arènes", bool(save.pref("night")) and save.pref("weather") == "rain")
 	menu.go("veh")
-	_button(menu, "Voitures").pressed.emit()
+	# Onglet ouvert d'une autre catégorie : il prend son premier véhicule admis (Camions : la Benne 6x6, pas la Dépanneuse).
+	_button(menu, "Camions").pressed.emit()
 	for i in 3:
 		await process_frame
-	_check("onglet fermé avec un 4x4 : véhicule gardé, retour proposé", save.pref("vehicle") == pick and _label(menu, "Cette catégorie n'y roule pas") and _button(menu, "Revenir à ") != null)
+	nx = _button(menu, "Suivant")
+	_check("onglet Camions : premier véhicule admis pris (dp), « Suivant » actif", save.pref("vehicle") == "dp" and nx != null and not nx.disabled and _button(menu, "Changer d'arène") == null)
+	# Le joueur touche un véhicule refusé de la liste : il est choisi, jamais remplacé, et le message revient.
+	var tw_card := _card(menu, types["tw"]["name"])
+	var had_card := tw_card != null          # la carte est libérée par le rendu qui suit l'appui
+	if had_card:
+		tw_card.emit_signal("pressed")
+	for i in 3:
+		await process_frame
+	nx = _button(menu, "Suivant")
+	var back_b := _button(menu, "Prendre ")
+	_check("véhicule refusé touché dans la liste : gardé, expliqué, « Suivant » inactif", had_card and save.pref("vehicle") == "tw" and nx != null and nx.disabled
+		and _label(menu, "%s (propulsion) n'y est pas admis" % types["tw"]["name"]) and back_b != null and back_b.text == "Prendre " + str(types["dp"]["name"]),
+		"carte %s, véhicule %s, bouton %s" % [had_card, save.pref("vehicle"), back_b.text if back_b else "absent"])
+	if back_b:
+		back_b.pressed.emit()
+	for i in 3:
+		await process_frame
+	_check("proposition prise : retour à un véhicule admis", save.pref("vehicle") == "dp")
+	_button(menu, "Utilitaires").pressed.emit()
+	for i in 3:
+		await process_frame
+	_check("onglet fermé avec un véhicule admis : véhicule gardé, retour proposé", save.pref("vehicle") == "dp" and _label(menu, "Cette catégorie n'y roule pas") and _button(menu, "Revenir à ") != null)
 	_button(menu, "Changer d'arène").pressed.emit()
 	for i in 3:
 		await process_frame
 	_check("« Changer d'arène » ramène au choix de l'arène", menu.screen == "play")
-	_check("carte de l'arène : mention des catégories", _label(menu, "4x4 et buggys seulement") or _label(menu, "4X4 ET BUGGYS SEULEMENT"))
+	_check("carte de l'arène : mention de la réserve", _label(menu, "4x4 et transmissions intégrales seulement") or _label(menu, "4X4 ET TRANSMISSIONS INTÉGRALES SEULEMENT"))
 	# Hors des écrans du véhicule, le fond du menu est un match d'IA : lui aussi ne prend que des véhicules admis.
 	for i in 30:
 		await process_frame
@@ -190,7 +253,7 @@ func run() -> void:
 		demo_ok = demo_ok and ids.has(c.type_id)
 	_check("démonstration : seulement des véhicules admis", demo_ok, "%d véhicules" % m.cars.size())
 
-	# 4. Salon multijoueur : un invité en Voiture bloque le départ ; les bots sont tirés parmi les véhicules admis.
+	# 4. Salon multijoueur : un invité en traction bloque le départ ; les bots sont tirés parmi les véhicules admis.
 	var net: Node = root.get_node("Net")
 	net.host()
 	if not net.online():
@@ -198,7 +261,7 @@ func run() -> void:
 	else:
 		net.players[2] = net._clean_info({"n": "Invité", "ty": "ht"})
 		net.send_info()
-		_check("salon : invité en Voiture signalé", net.not_allowed() == ["Invité"], str(net.not_allowed()))
+		_check("salon : invité en traction signalé", net.not_allowed() == ["Invité"], str(net.not_allowed()))
 		menu.go("mp")
 		for i in 3:
 			await process_frame
@@ -206,8 +269,8 @@ func run() -> void:
 		_check("salon : message et départ bloqué", go_b != null and go_b.disabled and _label(menu, "À changer de véhicule avant le départ : Invité"))
 		net.start_game()
 		_check("salon : lancement refusé par l'hôte", net.game == null)
-		net.players[2] = net._clean_info({"n": "Invité", "ty": "rm"})
-		_check("salon : plus personne de refusé en 4x4", net.not_allowed().is_empty())
+		net.players[2] = net._clean_info({"n": "Invité", "ty": "dt"})
+		_check("salon : plus personne de refusé avec un SUV à transmission intégrale", net.not_allowed().is_empty())
 		var g: Dictionary = net._make_game()
 		var bots_ok: bool = (g["bt"] as Array).size() == 5
 		for b: Dictionary in g["bt"]:

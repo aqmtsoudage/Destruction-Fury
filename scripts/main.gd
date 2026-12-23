@@ -113,7 +113,7 @@ func _ready() -> void:
 		game_mode = g["md"] if ["classic", "fury", "nawak"].has(g["md"]) else "classic"
 		difficulty = g["df"] if VehicleTypes.DIFFS.has(g["df"]) else "medium"
 		Weather.force = {"wx": g["wx"], "night": g["night"]}
-	# Arène réservée (Pacific Fury : 4x4 et buggys) et véhicule non admis : pas de match ni de remplacement d'office,
+	# Arène réservée (Pacific Fury : 4x4 et transmissions intégrales) et véhicule non admis : pas de match ni de remplacement d'office,
 	# retour à l'étape Véhicule du menu, qui explique et propose un véhicule admis.
 	if skip_menu and not net and not no_save and not Shop.allowed(arena_kind, player_car):
 		skip_menu = false
@@ -497,7 +497,7 @@ func _spawn_cars(demo := false) -> void:
 		_spawn_net()
 		return
 	var n := (12 if arena.kind == Arena.STADE_XL else 7) if demo else clampi(opponents, 1, arena.data.max_cars - 1) + 1
-	# Adversaires et démonstration : tirés parmi les véhicules admis dans l'arène (Pacific Fury : 4x4 et buggys).
+	# Adversaires et démonstration : tirés parmi les véhicules admis dans l'arène (Pacific Fury : 4x4 et transmissions intégrales).
 	var ids: Array = Shop.allowed_ids(arena.kind) if Shop.arena_restricted(arena.kind) else VehicleTypes.TYPES.keys()
 	var pool: Array = []
 	while pool.size() < n:
