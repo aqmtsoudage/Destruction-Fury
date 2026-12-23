@@ -64,11 +64,13 @@ def rendre(vid,B):
         pts+=[o.matrix_world@Vector(c) for c in o.bound_box]
     lo=Vector([min(p[i] for p in pts) for i in range(3)]);hi=Vector([max(p[i] for p in pts) for i in range(3)]);ctr=(lo+hi)/2
     peint=[m.node_tree.nodes['Principled BSDF'] for m in bpy.data.materials if m.name.split('.')[0]=='paint' and m.use_nodes]
+    bande=[(b,tuple(b.inputs['Base Color'].default_value)) for b in (m.node_tree.nodes['Principled BSDF'] for m in bpy.data.materials if m.name.split('.')[0]=='paint_band' and m.use_nodes)]   # second ton d'origine (u7) : gris avec la coque
     mt=.2;PEINT=origine(vid)
     for b in peint:b.inputs['Metallic'].default_value=mt
     for v,(az,el,ln,w,h,gris,_) in VUES.items():
         if v not in FAIRE:continue
         for b in peint:b.inputs['Base Color'].default_value=(*(GRIS if gris else PEINT),1);b.inputs['Metallic'].default_value=0. if gris else mt
+        for b,c in bande:b.inputs['Base Color'].default_value=(*GRIS,1) if gris else c;b.inputs['Metallic'].default_value=0. if gris else mt
         a,e=math.radians(az),math.radians(el);cam.data.type='PERSP';cam.data.lens=ln;cam.data.clip_end=400;cam.data.shift_x=cam.data.shift_y=0.
         sc.render.resolution_x=w;sc.render.resolution_y=h;f=ln/36
         dirv=Vector((math.cos(a)*math.cos(e),-math.sin(a)*math.cos(e),math.sin(e)));q=(-dirv).to_track_quat('-Z','Y');qi=q.inverted()

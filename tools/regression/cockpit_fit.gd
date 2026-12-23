@@ -39,7 +39,10 @@ func run() -> void:
 			# Coque pleine sous le vitrage : découpée. Sinon elle doit être réellement percée.
 			var open: bool = w.has("texture")
 			var tri := paint_faces(id, q)
-			var shut := [blocked(w, tri, false), blocked(w, tri, true)]
+			# Chaque flanc à part : un fourgon peut n'avoir une vitre que d'un côté.
+			var shut := [blocked(w, tri, w["rim"], 0.0), 0.0]
+			for s in [-1.0, 1.0]:
+				shut[1] = maxf(shut[1], blocked(w, tri, side_glass(id, q, s), s))
 			ok(shut[0] < 0.03, "pare-brise fermé par la tôle")
 			ok(shut[1] < 0.03, "vitres latérales fermées par la tôle")
 			if open:
@@ -81,6 +84,32 @@ func paint_faces(id: String, q: int) -> PackedVector3Array:
 	return tri
 
 
+## Vitres d'un seul flanc (s = signe de x) : même tri et même grille que CarCockpit._window.
+func side_glass(id: String, q: int, s: float) -> Dictionary:
+	var ck := load("res://scripts/vehicle/car_cockpit.gd")
+	var cab: Dictionary = load("res://scripts/data/vehicle_types.gd").meta(id).get("cab", {})
+	var path := "res://assets/vehicles/xq/%s.glb" % id
+	if q < 3 or not ResourceLoader.exists(path):
+		path = "res://assets/vehicles/%s.glb" % id
+	var root := (load(path) as PackedScene).instantiate() as Node3D
+	var panes: Array[Dictionary] = []
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var bits := String(n.name).split("__")
+		if bits.size() > 2 and bits[2] == "glass" and (bits[0] == "static" or bits[0] == "def"):
+			ck._panes((n as MeshInstance3D).mesh, ck._rel(n, root), false, panes)
+	root.free()
+	var tri := PackedVector3Array()
+	for p in panes:
+		if p["a"] < 0.08 or p["y"] < float(cab.get("yb", 0.9)) - 0.1 or p["y"] > float(cab.get("yt", 1.35)) + 0.1 or p["nx"] <= p["nz"] or p["nx"] <= 0.4:
+			continue
+		var t: PackedVector3Array = p["t"]
+		for i in range(0, t.size(), 3):
+			if (t[i].x + t[i + 1].x + t[i + 2].x) * s > 0.0:
+				for k in 3:
+					tri.append(Vector3(t[i + k].z, t[i + k].y, absf(t[i + k].x)))
+	return ck._raster(tri)
+
+
 ## Même règle que ck_window (shaders/cockpit_window.gdshaderinc), avec la texture envoyée au shader.
 func cut_at(w: Dictionary, im: Image, p: Vector3) -> bool:
 	var a := (Vector2(p.x, p.y) - Vector2(w["rect"].x, w["rect"].y)) / Vector2(w["rect"].z, w["rect"].w)
@@ -99,8 +128,10 @@ func cut_at(w: Dictionary, im: Image, p: Vector3) -> bool:
 
 ## Part du vitrage (pare-brise, ou vitres latérales) derrière laquelle une tôle non découpée ferme la vue, à moins de
 ## 25 cm du verre. Points espacés de 8, entourés de verre.
-func blocked(w: Dictionary, tri: PackedVector3Array, side: bool) -> float:
-	var grid: Dictionary = w["side"] if side else w["rim"]
+func blocked(w: Dictionary, tri: PackedVector3Array, grid: Dictionary, s: float) -> float:
+	var side := s != 0.0
+	if not ok(not grid.is_empty(), "vitres du flanc trouvées"):
+		return 1.0
 	var im: Image = w["texture"].get_image() if w.has("texture") else null
 	var d: PackedFloat32Array = grid["d"]
 	var lo: Vector2 = grid["lo"]
@@ -114,6 +145,8 @@ func blocked(w: Dictionary, tri: PackedVector3Array, side: bool) -> float:
 				hit[Vector2i(x, y)] = false
 	ok(hit.size() > 40, "assez de points de mesure")
 	for t in range(0, tri.size(), 3):
+		if (tri[t].x + tri[t + 1].x + tri[t + 2].x) * s < 0.0:
+			continue
 		var v0 := Vector3(tri[t].z, tri[t].y, absf(tri[t].x)) if side else tri[t]
 		var v1 := Vector3(tri[t + 1].z, tri[t + 1].y, absf(tri[t + 1].x)) if side else tri[t + 1]
 		var v2 := Vector3(tri[t + 2].z, tri[t + 2].y, absf(tri[t + 2].x)) if side else tri[t + 2]
