@@ -9,6 +9,8 @@ extends RefCounted
 ## (car_part.gdshader), donc un nez écrasé écrase aussi le radiateur et le moteur.
 ## Moteur transversal pour les tractions, en long pour les autres ; en V pour les 8 cylindres ; turbo pour les diesels.
 ## Moteur arrière (l'autocar) : même compartiment tourné d'un demi-tour, sous une trappe sur la face arrière.
+## Moteur derrière les sièges et capot avant (clé eng du modèle en arrière, s5) : la roue de secours prend la place du
+## moteur sous le capot, avec le radiateur, la batterie et le servofrein ; le moteur, lui, est dans le modèle.
 ## À l'avant, tout reste dans la carrosserie : parois, plancher, radiateur, batterie et tourelles suivent
 ## l'enveloppe relevée par Shell (même calcul que bayShell du jeu web).
 
@@ -163,10 +165,30 @@ static func _bx(km: Dictionary, e: Transform3D, mat: String, size: Vector3, pos:
 	_k(km, mat).box(size, e * Transform3D(rot, pos), Color.WHITE)
 
 
-## Cylindre de a à b (repère e), de rayon r.
-static func _tb(km: Dictionary, e: Transform3D, mat: String, a: Vector3, b: Vector3, r: float, seg := 8) -> void:
+## Cylindre de a à b (repère e), de rayon r ; r2 : rayon en b (cône).
+static func _tb(km: Dictionary, e: Transform3D, mat: String, a: Vector3, b: Vector3, r: float, seg := 8, r2 := -1.0) -> void:
 	var d := e.basis * (b - a)
-	_k(km, mat).cone(e * a, d, r, r, d.length(), Color.WHITE, seg)
+	_k(km, mat).cone(e * a, d, r, r if r2 < 0.0 else r2, d.length(), Color.WHITE, seg)
+
+
+## Roue de secours couchée (web : engBayGeo) : pneu de rayon r, dessus à y, avant à zf, posée sur un support en tôle (plancher yf).
+static func _spare(km: Dictionary, r: float, y: float, zf: float, yf: float) -> void:
+	var w := r * 0.42
+	var e := Transform3D(Basis(Vector3.RIGHT, 0.1), Vector3(0.0, y - w, zf - r))
+	var up := func(h: float, x := 0.0, z := 0.0) -> Vector3: return Vector3(x, h, z)
+	_tb(km, Transform3D.IDENTITY, "iron", Vector3(0.0, yf, zf - r), Vector3(0.0, y - w + 0.02, zf - r), r * 0.56, 12, r * 0.46)
+	_tb(km, e, "dark", up.call(0.0), up.call(w * 0.2), r * 0.9, 20, r)
+	_tb(km, e, "dark", up.call(w * 0.2), up.call(w * 0.8), r, 20)
+	_tb(km, e, "dark", up.call(w * 0.8), up.call(w), r, 20, r * 0.88)
+	_tb(km, e, "alu", up.call(w - 0.01), up.call(w + 0.008), r * 0.66, 20)                       # jante en tôle
+	_tb(km, e, "alu", up.call(w), up.call(w + 0.035), r * 0.36, 16, r * 0.27)
+	_tb(km, e, "dark", up.call(w + 0.03), up.call(w + 0.038), r * 0.12, 10)
+	for i in 8:
+		var a := TAU * i / 8.0
+		_tb(km, e, "dark", up.call(w, cos(a) * r * 0.51, sin(a) * r * 0.51), up.call(w + 0.011, cos(a) * r * 0.51, sin(a) * r * 0.51), r * 0.075, 8)
+	for i in 4:
+		var a := TAU * (i + 0.5) / 4.0
+		_tb(km, e, "chrome", up.call(w + 0.03, cos(a) * r * 0.2, sin(a) * r * 0.2), up.call(w + 0.046, cos(a) * r * 0.2, sin(a) * r * 0.2), 0.013, 6)
 
 
 ## Facette a, b, c, d (repère du véhicule) vue des deux côtés.
@@ -290,6 +312,14 @@ static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false, sh: She
 	else:
 		_bx(km, e0, "iron", Vector3(0.3, 0.3 * ky, 0.3), Vector3(-(L * 0.5 + 0.14), yb + 0.22 * ky, ec))         # boîte transversale
 
+	# Moteur derrière les sièges : rien de ce bloc à l'avant, la roue de secours prend sa place.
+	var eng_a = m.get("eng")
+	var trunk: bool = not rear and eng_a != null and float(eng_a[2]) < 0.0
+	if trunk:
+		km.clear()
+		var rs: float = float(t["wr"]) * 0.92
+		_spare(km, rs, maxf(ytop - 0.27, yfl + 0.03 + rs * 0.42), zr - 0.12, yfl)
+
 	# ---- Radiateur, ventilateur, durites
 	var rh := maxf(0.2, rt - rb)
 	var fy := (rt + rb) * 0.5
@@ -311,9 +341,14 @@ static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false, sh: She
 	_tb(km, e0, "iron", Vector3(0.0, fy if not rear else yb + 0.3, fz - 0.012), Vector3(0.0, fy if not rear else yb + 0.3, fz + 0.012), 0.045, 8)
 	var hose_a := el * Vector3(0.1 * S, 0.4, zq - 0.03)
 	var hose_b := el * Vector3(-0.08 * S, 0.22, zq)
+	var ha_y := rt - 0.1
+	if trunk:      # les durites filent vers l'arrière au ras du plancher, sous la roue de secours
+		ha_y = yfl + 0.035
+		hose_a = Vector3(0.2 * S, ha_y, zb + 0.04)
+		hose_b = Vector3(-0.2 * S, ha_y, zb + 0.04)
 	if not rear:
-		_tb(km, e0, "dark", Vector3(0.2 * S, rt - 0.1, zr - 0.07), hose_a, 0.03, 6)                     # durite supérieure
-		_tb(km, e0, "dark", Vector3(-0.2 * S, rb + 0.1, zr - 0.07), hose_b, 0.03, 6)                    # durite inférieure
+		_tb(km, e0, "dark", Vector3(0.2 * S, ha_y, zr - 0.07), hose_a, 0.03, 6)                     # durite supérieure
+		_tb(km, e0, "dark", Vector3(-0.2 * S, ha_y if trunk else rb + 0.1, zr - 0.07), hose_b, 0.03, 6)                    # durite inférieure
 	else:
 		_tb(km, e0, "dark", Vector3(-(hw - 0.1), fy + rh * 0.3, ec + 0.2), hose_a, 0.03, 6)
 		_tb(km, e0, "dark", Vector3(-(hw - 0.1), fy - rh * 0.3, ec - 0.2), hose_b, 0.03, 6)
