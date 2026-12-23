@@ -4436,3 +4436,16 @@ Claude Code · `claude/bold-maxwell-7af4yn` · base `12f1755`, puis fusion de `e
 - **Limites.** Images par seconde non mesurées ; ni iPhone, ni Mac, ni rendu Mobile de Godot, ni multijoueur. Mode Fury : le compresseur chromé commun reste sur le capot avant. `rc` montre toujours son moteur à l'avant.
 - **Fusion de `main`.** La PR 218 pose le moteur de `s5` par `engar`, avec la roue de secours sous le capot. Les deux mécanismes cohabitent : `sp` a sa propre `malle` et n'appelle pas `EngineBay`. Rejoué après fusion : géométrie web des 47 véhicules (seul `sp` diffère de `main`), paquets 47 + 47, `lots_web` Low sur `sp` et `s5`, captures web xHigh de `sp` et Godot Low de `sp` et `s5`, sans erreur.
 - **Passation.** PR 219, fusion demandée par le propriétaire. Prochaine action : aucune.
+
+## 23 décembre 2026 — La Diva (o4), premier jalon · Famille sonore V12 (Web et Godot)
+
+Claude Code · `feat/oldschool-ferrari-250-gt-lusso` · base `80a152e` · Web et Godot · préparation du V12 de La Diva ; aucun véhicule du catalogue n'a encore `cyl` à 12
+
+- **Avant.** Quatre familles de moteur (`v8`, `i4`, `i6`, `dsl`). Tout nombre de cylindres autre que 6 ou 8 retombait sur le quatre cylindres, V12 compris.
+- **[tools/sounds/gen_v12.py](tools/sounds/gen_v12.py)** (nouveau) : fabrique `docs/snd/eng_v12.wav` et `assets/sounds/eng_v12.wav` (identiques, 346 Ko) à partir d'`eng_i6.wav`, déjà dans le dépôt. Un V12 à 60° est fait de deux six-en-ligne décalés de 60° de vilebrequin : chaque morceau est additionné à lui-même avec un sixième de tour de retard, puis légèrement saturé. Dix morceaux de 850 à 7 000 tr/min.
+- **[docs/index.html](docs/index.html)** : `ENGT.v12`, `ENGF`, `engGet` et `engDec` (nouveaux, reprennent le chargement et le décodage existants), `Eng` (constructeur, `setType`). La famille V12 n'est téléchargée que si une voiture s'en sert ; l'oscillateur existant, réglé sur douze cylindres, joue en attendant.
+- **[scripts/core/sound.gd](scripts/core/sound.gd)** : `ENGT`, `_family`, `_ready` (les familles viennent d'`ENGT`).
+- **Limite de fidélité.** Approximation, pas un enregistrement de V12 : ordre d'allumage juste, timbre hérité du six cylindres.
+- **Tests.** Analyse des ordres moteur : l'ordre 6 (six allumages par tour) dépasse l'ordre 3 de 5 à 21 dB sur les dix morceaux. Web, Chromium : V12 absent au lancement, chargé à la première voiture à douze cylindres, bons morceaux lus de 850 à 7 400 tr/min, retour au six cylindres correct, familles 3, 4, 6, 8 cylindres et diesel inchangées, 0 erreur de page.
+- **Non vérifié.** Godot (import en cours à ce jalon) et écoute par une personne.
+- **Prochaine action.** Références de la 250 GT Lusso, puis modèle `o4` dans `blend_cars.py`.
