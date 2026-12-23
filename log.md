@@ -4297,6 +4297,48 @@ Claude Code · `perf/web-pixel-en-jeu` · base `4f68ffc` · suite de l'entrée �
 - **Limites.** Ni iPhone ni carte graphique réelle : le gain en FPS n'est pas connu. Le rendu logiciel ignore l'anisotropie de `textureGrad`, le détail au loin est à regarder sur un vrai appareil. Godot non touché : `shaders/ground.gdshader` et le shader de peinture ont les mêmes calculs et pourraient recevoir les mêmes conditions.
 - **Reprise.** Relever le compteur sur iPhone, puis décider de relever ou non la résolution maximale (`DPRMAX`, 2 aujourd'hui).
 
+## 23 décembre 2026 — Conduite · Transmissions, puissance et couple réels pour les 47 véhicules
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · base `46d5f01` · Web et Godot, mêmes valeurs et mêmes formules
+
+- **Demande du propriétaire.** « Reprendre tous les paramètres des véhicules, contrôler leur motricité (traction, propulsion, 4x4, intégrale), contrôler les couples et puissances […] rendre tout cohérent et également intéressant dans le gameplay, sentir les différences. » L'équilibre des véhicules entre donc dans le périmètre, pour cette mission.
+- **Avant.**
+  - Transmissions fausses : `mv` et `ht` en traction, `x3` en propulsion, `dp` affiché « 6x6 ». Toutes les intégrales de route affichées « 4x4 », sauf `d1`.
+  - Moteurs faux : `sp` et `pk` en V8 (4 cylindres), `rc` et `ht` en 4 cylindres (6), `rv` en 4 et `mv`, `x3` en 6 (V8), `mk` et `x4` en V8 (6 et 4 cylindres), `jp` en 6 (4), `ml` diesel (essence), `dt` diesel (essence, 3 cylindres), `tr` et `tw` en 6 (4 et 8).
+  - Masses loin du réel : `mk` 3 400 kg (2 214), `rm` 3 000 (2 405), `pk` 2 350 (1 515), `sp` 1 380 (1 103), `rv` 1 750 (2 200), `x3` 1 900 (2 310), `ht` 1 120 (1 477)…
+  - Couple réglé à la main, de 0,49 fois le réel (`mu`) à 4,48 fois (`pk`). Notes de la fiche écrites à la main. Même courbe moteur, même répartition 45/55 et même vivacité pour tous ; à quatre roues motrices, l'adhérence des deux essieux s'additionnait sans tenir compte de leur charge.
+- **Changement : une seule loi, des données réelles.** `TYPES` et `REAL` portent `ch`, `rp`, `nm`, `rt`, `wf`, `tf`, `lag`, `vm`, `ev`, `eng`, `tv`, `tt`, `mr`, avec `mass`, `red`, `cyl`, `diesel`, `gears`, `fin` corrigés. `tq`, `stats` et `drvn` sont retirés des données et calculés après la mise à l'échelle. Règle durable, clés et caractère voulu : [vehicules.md](guides/agents/vehicules.md).
+  - Couple en jeu : couple réel × 1,6 × (150 / puissance par tonne)^0,4. L'ordre réel est gardé, l'écart est resserré : au réel strict, une `u1` ne pourrait rien contre une `mu`. Écarté : le couple réel seul (petites clouées au départ, grosses incontrôlables) et les coefficients par véhicule (l'état d'avant).
+  - Camions : masse de jeu inchangée (4 600 kg au plus), couple ramené par leur masse réelle `mr`.
+- **[docs/index.html](docs/index.html)** : `TYPES`, bloc `PWK` / `engT` après `VSC`, `DRV`, `drvName`, `CATS` (ordre par masse réelle), `Car.step` (direction, régime électrique, turbo, vitesse maximale, motricité par essieu avec transfert de charge et report à quatre roues motrices, freins, frein à main, marche arrière, lever de pied, glissade de l'arrière), pétarade réservée aux 4 cylindres à essence, `engBayGeo` (moteur transversal `tv`), `vehInfo`, `openFiche`, conseils de chargement et d'aide.
+- **Godot** : [vehicle_types.gd](scripts/data/vehicle_types.gd) (`REAL`, `_drive`, `_note`, `DRV`, `drive_name`, `drive_hint`), [car.gd](scripts/vehicle/car.gd) (`setup`, `_eng_tq`, `_surf`, `_integrate_forces`), [shop.gd](scripts/data/shop.gd) (`STATS` et `DRIVE_HINT` retirés, `CATS`), [main_menu.gd](scripts/ui/main_menu.gd), [loading_screen.gd](scripts/ui/loading_screen.gd), [sound.gd](scripts/core/sound.gd), [engine_bay.gd](scripts/vehicle/engine_bay.gd).
+- **Ce que l'on doit sentir**, médianes du banc hors camions :
+
+| | Traction | Propulsion | Quatre roues motrices |
+|---|---:|---:|---:|
+| 0-50 km/h dans la boue (s) | 3,88 | 3,30 | 1,88 |
+| 0-25 km/h en marche arrière (s) | 0,63 | 1,26 | 0,56 |
+| Dérive sur terre, volant tourné, plein gaz (°) | 1,9 | 17,6 | 3,9 |
+
+  Dans la boue, un 4x4 met 1,33 fois le temps du goudron, une intégrale 1,68, une propulsion 2,18. En moyenne, 0-30 et 0-50 ne bougent pas (0,93 et 1,70 s) : le rythme des matchs est gardé.
+- **Équilibre, matchs entre IA** (web, sans rendu, huit véhicules tirés au sort ; place moyenne de 0, premier, à 100, dernier, puis victoires, 12,5 % au hasard) :
+
+| | Traction | Propulsion | Intégrale | 4x4 | Camions | Véhicule le mieux / le moins bien placé |
+|---|---:|---:|---:|---:|---:|---:|
+| Avant, 566 matchs | 49 · 8 % | 50 · 8 % | 42 · 12 % | 33 · 26 % | 35 · 25 % | 20 / 73 |
+| Après, 186 matchs | 43 · 9 % | 44 · 13 % | 45 · 13 % | 40 · 16 % | 42 · 22 % | 37 / 67 |
+
+  Durée moyenne d'un match : 52 à 65 s selon l'arène, contre 51 à 67. Erreur d'environ 6 points de place par véhicule après, 3 avant. Une série de 261 matchs sur un réglage presque identique (blindage des légères un peu plus bas) donne les mêmes moyennes à 3 points près.
+- **Sources.** Zeperfs, fiches 6621, 1025, 6203, 9231, 8742, 1499, 8635, 279, 1820, 1324 ; auto-data.net, pages 46703, 51122, 37719, 32263, 42381, 33121, 25701, 41219, 49888 ; Ultimate Specs 149445 ; L'Argus (RAV4, A110, Mustang) ; brochures Toyota Japon (Land Cruiser 70), Fuso Nouvelle-Zélande (FN2428), Isuzu Australie (FVZ) ; carsales (Hilux 1993) ; Encycarpedia (Bronco, X5 M, Kodiaq, 240) ; Wikipédia (Renault Trucks D, Ikarus 55) ; guides du dépôt pour les Classics et les utilitaires. Valeurs lues dans des résultats de recherche, pages non ouvertes une à une.
+- **Estimé, non sourcé** : couple total du `ra` hybride (320 N·m), masses réelles `mr` des camions, puissance et couple du `mx`, couple du `tw`, vitesses au rupteur d'où sont tirés les rapports de boîte des 29 véhicules corrigés, répartition de poids `wf` de `rc`, `mv`, `sd` et de la plupart des anciennes, `tf` de `ec` et `d1`, temps de réponse des turbos. Le `bs` reprend le moteur de l'Ikarus 55.
+- **Tests.**
+  - Nouveaux : [drive_web.js](tools/regression/drive_web.js) (données complètes et cohérentes, banc, caractère par transmission) : `DRIVE WEB OK (47 véhicules)`. [drive.gd](tools/regression/drive.gd) (la vraie physique de Godot comparée au web) : `DRIVE OK : 47 véhicules comparés au web, 0 avec écart`.
+  - Web, Chromium en rendu logiciel : parties Classique (`mu`, Parking), Fury (`mv`, Stade) et Nawak (`ht`, Casse auto), 0 erreur ; carte et fiche en 393 × 740, 760 × 360 et 1280 × 720, aucun texte coupé ; moteur capot retiré sur 14 véhicules ; `look_touch_web`, `lots_web` (`mv`), `test_web_vehicle_packages.js` : OK.
+  - Godot 4.7.2 sans affichage : `fury_match` High Fury, Nawak et Classique, `wheel_damage` Low et xHigh, `crush_box` Low et xHigh, `fury_kits` High, `cockpit_fit`, `look_touch` : OK, aucun `SCRIPT ERROR`. Carte et fiche des 47 véhicules : libellé, conseil et notes justes, captures de `gt` et `cp`. `test_dfv_packages.py` : 47 + 47.
+- **Limites.** Aucun essai sur iPhone, Mac ni manette : la sensation reste à juger en main. Multijoueur non essayé. Chocs de face et rayons de braquage du guide Utilitaires non rejoués. Foncer droit dans un mur plein gaz élimine un peu plus vite les plus puissantes (`mu` 3,3 s contre 4,1, médiane au Parking), car elles y arrivent plus vite.
+- **Vu en passant, non touché.** `rc`, `sp` et `s5` montrent un moteur sous le capot avant alors que le leur est derrière (les deux versions). Dans Godot, `MainMenu._close_sheet` écrit une `SCRIPT ERROR` de tableau non typé à la fermeture d'une fiche, sans effet visible, depuis `0135164`.
+- **Passation.** Travail terminé sur la branche, non fusionné. Prochaine action : essai en main par le propriétaire ; pour un véhicule trop fort ou trop faible, régler `armor`, jamais `ch`, `nm` ni `mass`.
+
 ## 23 décembre 2026 — Heure et météo par arène, nouveaux ciels de City et de la Casse auto
 
 Claude Code · `claude/laughing-bardeen-0cl6ry` · base `4f68ffc` · Godot et Web · suite des refontes de City, de la Casse auto, du Skatepark et du Champ de maïs
@@ -4346,5 +4388,5 @@ Claude Code · `claude/laughing-bardeen-0cl6ry` · base `4f68ffc` · Godot et We
   - Avant/après, même ciel et même lumière : Skatepark (Low, High), Champ de maïs et Dôme (Low), Stade, Clairière et Parking de nuit (Low), dans les deux versions.
   - Web : éclair du mode Nawak à la Casse, la lumière revient à sa valeur exacte ; boule miroir en City et à la Casse, le couchant se reflète à l'ouest. Aucune erreur de page ni de script.
 - **Limites.** Ni carte graphique réelle, ni iPhone, ni téléphone : les pourcentages viennent d'un rendu logiciel. La place des flaques de la Casse n'est pas la même dans Godot et sur le web. En rendu Compatibilité, le toit de la tribune ouest de la Casse ne projette pas son ombre sur la piste (il le fait en rendu Mobile).
-- **Fusion de `main`** (`46d5f01`, PR 208 à 213). Conflits dans `docs/index.html` (lampes, cadre d'ombre, shader du sol, atelier de la Casse) : les deux côtés sont gardés, sauf l'ombre de la lampe de l'atelier, qui n'existe plus. Chaque remplacement de texte du sol (`vNz`) retrouve sa cible.
-- **Reprise.** Mission terminée sur `claude/laughing-bardeen-0cl6ry` (départ `4f68ffc`, `main` fusionné à `46d5f01`), branche poussée, pas de PR ouverte. À prévoir : [PR 214](https://github.com/aqmtsoudage/Destruction-Fury/pull/214) ne se heurte qu'à ce journal (essai de fusion à blanc) ; [PR 144](https://github.com/aqmtsoudage/Destruction-Fury/pull/144) (Stade) touche aussi `weather.gd`, `backdrop.gd`, `gen_sky.py` et `index.html`. Prochaine action : ouvrir la PR quand le propriétaire le demande, puis relever le compteur sur iPhone en City et à la Casse.
+- **Fusion de `main`** (`46d5f01`, PR 208 à 213). Conflits dans `docs/index.html` (lampes, cadre d'ombre, shader du sol, atelier de la Casse) : les deux côtés sont gardés, sauf l'ombre de la lampe de l'atelier, qui n'existe plus. Chaque remplacement de texte du sol (`vNz`) retrouve sa cible. Puis `667b381` (PR 215, conduite) : seul ce journal se heurtait, les deux entrées sont gardées.
+- **Reprise.** Mission terminée sur `claude/laughing-bardeen-0cl6ry` (départ `4f68ffc`, `main` fusionné à `667b381`), branche poussée, pas de PR ouverte. À prévoir : [PR 214](https://github.com/aqmtsoudage/Destruction-Fury/pull/214) ne se heurte qu'à ce journal (essai de fusion à blanc) ; [PR 144](https://github.com/aqmtsoudage/Destruction-Fury/pull/144) (Stade) touche aussi `weather.gd`, `backdrop.gd`, `gen_sky.py` et `index.html`. Prochaine action : ouvrir la PR quand le propriétaire le demande, puis relever le compteur sur iPhone en City et à la Casse.

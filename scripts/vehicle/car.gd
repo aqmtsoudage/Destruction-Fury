@@ -202,6 +202,24 @@ var steer_k := 0.72
 var cd := 0.4
 var drive_type := "rwd"
 var drv := {}
+## Loi de conduite calculée par VehicleTypes._drive (mêmes clés que le jeu web).
+var w_front := 0.5        # wf : part du poids sur l'essieu avant, pour la motricité
+var tq_front := 0.0       # tf : part du couple à l'avant (0 propulsion, 1 traction)
+var rpm_tq := 3000.0      # rt : régime du couple maxi
+var rpm_pw := 6000.0      # rp : régime de la puissance maxi
+var tq_pw := 1.0          # qp : part du couple restant à rp
+var turbo_lag := 0.0      # lag : temps de réponse du turbo (s), 0 = pas de turbo
+var turbo_dip := 0.0      # ld : creux tant que le turbo n'a pas chargé
+var boost := 0.0          # bo : charge du turbo (0 à 1)
+var ev := false           # moteur électrique : plein couple dès l'arrêt, une seule vitesse
+var v_max := 200.0        # vm : vitesse maxi réelle (km/h)
+var yaw_rate := 6.0       # yr : vivacité de la direction et du lacet (1/s)
+var brake_k := 1.0        # bk : freinage (un lourd s'arrête plus loin)
+var hb_grip := 0.3        # hbk : adhérence arrière au frein à main
+var lift_off := 0.04      # lo : effet du lever de pied
+var tar_grip := 1.3       # tg : adhérence sur goudron
+var rear_engine := false  # eng « r » : moteur derrière l'essieu arrière
+var rev_gear := 3.5       # rg : rapport de marche arrière
 
 var wheels: Array[Dictionary] = []
 var model: Node3D
@@ -246,7 +264,23 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 	steer_k = t["steer"]
 	cd = t["cd"]
 	drive_type = t["drive"]
-	drv = VehicleTypes.DRV[drive_type]
+	drv = VehicleTypes.DRV[t["dk"]]
+	w_front = t["wf"]
+	tq_front = t["tf"]
+	rpm_tq = t["rt"]
+	rpm_pw = t["rp"]
+	tq_pw = t["qp"]
+	turbo_lag = t.get("lag", 0.0)
+	turbo_dip = t["ld"]
+	ev = t.get("ev", false)
+	v_max = t["vm"]
+	yaw_rate = t["yr"]
+	brake_k = t["bk"]
+	hb_grip = t["hbk"]
+	lift_off = t["lo"]
+	tar_grip = t["tg"]
+	rear_engine = t.get("eng", "") == "r"
+	rev_gear = t["rg"]
 	armor = t["armor"]
 	rad = Vector2(float(t["L"]), float(t["W"])).length() * 0.5 + 0.05
 	rpm = idle
@@ -609,9 +643,21 @@ static func _sgn(v: float) -> float:
 	return -1.0 if v < 0.0 else 1.0
 
 
+## Part du couple maxi au régime r (engT du jeu web) : montée jusqu'à rpm_tq, plateau jusqu'à rpm_pw, chute au rupteur ;
+## électrique : plein couple dès l'arrêt, puis puissance constante.
+func _eng_tq(r: float) -> float:
+	if ev:
+		return minf(1.0, rpm_tq / maxf(r, 1.0))
+	if r < rpm_tq:
+		return lerpf(0.62, 1.0, smoothstep(idle, rpm_tq, r))
+	if r < rpm_pw:
+		return lerpf(1.0, tq_pw, (r - rpm_tq) / (rpm_pw - rpm_tq))
+	return tq_pw * lerpf(1.0, 0.75, clampf((r - rpm_pw) / maxf(red - rpm_pw, 1.0), 0.0, 1.0))
+
+
 func _surf(mm: float, tt: float) -> float:
 	# Sol mouillé par la pluie (étape 7) : moins d'adhérence, surtout sur le goudron.
-	return lerpf((1.0 - 0.3 * mm) * lerpf(1.0, mud_grip, mm), 1.3, tt) * grip * (1.0 - Weather.wet * (0.1 + 0.12 * tt))
+	return lerpf((1.0 - 0.3 * mm) * lerpf(1.0, mud_grip, mm), tar_grip, tt) * grip * (1.0 - Weather.wet * (0.1 + 0.12 * tt))
 
 
 func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
@@ -721,7 +767,8 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	var act := alive and not flipped and not hold
 
 	# ---------------------------------------------------------- direction
-	steer += clampf((in_steer if act else 0.0) - steer, -7.0 * dt, 7.0 * dt)
+	var st_q := yaw_rate * 1.17 * dt
+	steer += clampf((in_steer if act else 0.0) - steer, -st_q, st_q)
 	var wd_f := maxf(wd[0], wd[1]) / 100.0
 	var max_st := steer_k * 1.2 * (0.62 + 0.38 / (1.0 + spd * 0.035)) * (1.0 - wd_f * 0.45)
 	var tfp: Array = VehicleTypes.TFP
@@ -762,7 +809,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		gear = 1
 	var drive := thr if gear > 0 else brk
 	var brake := brk if gear > 0 else thr
-	var ratio: float = (float(gears[gear - 1]) if gear > 0 else float(gears[0]) * 1.15) * fin
+	var ratio: float = (float(gears[gear - 1]) if gear > 0 else rev_gear) * fin
 	var rpm_w := spd / wr * ratio * 9.549
 	shift_t -= dt
 	if act and gear > 0 and shift_t <= 0.0:
@@ -780,6 +827,8 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	var tgt := 0.0
 	if not alive:
 		tgt = 0.0
+	elif ev:
+		tgt = maxf(idle, rpm_w * (1.0 + spin * 0.45))
 	elif hold or air:
 		# Compte à rebours : on fait ronfler le moteur sur place (jeu web).
 		tgt = idle + (in_thr if hold else drive) * (red * 0.86 - idle)
@@ -789,34 +838,47 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		tgt = red * (0.96 + randf() * 0.04)
 	var rate := (14.0 if alive else 2.0) if tgt > rpm else (8.0 if alive else 1.4)
 	rpm += (tgt - rpm) * (1.0 - exp(-dt * rate))
-	var xr := minf(rpm / red, 1.0)
-	var torque: float = tq_max * (0.72 + 0.28 * sin(PI * xr * 0.88)) * (0.45 + 0.55 * clampf(hp / 100.0, 0.0, 1.0)) \
+	if turbo_lag > 0.0:
+		boost += ((1.0 if drive > 0.4 else 0.0) - boost) * (1.0 - exp(-dt / (turbo_lag if drive > 0.4 else 0.35)))
+	var torque: float = tq_max * _eng_tq(rpm) * (1.0 - turbo_dip * (1.0 - boost)) * (0.45 + 0.55 * clampf(hp / 100.0, 0.0, 1.0)) \
 		* (1.0 - zd[1] / 100.0 * drv["r"] - zd[0] / 100.0 * drv["f"]) * (0.12 if mis else 1.0) * pw
 	var f_d := 0.0
 	if act and not air:
 		f_d = torque * ratio * 0.85 / wr * drive * (0.35 if shift_t > 0.0 else 1.0) * (1.0 if gear > 0 else -1.0)
-	if rpm_w > red * 1.01:
+	if rpm_w > red * 1.01 or (ev and gear < 0 and spd > 14.0):
 		f_d = 0.0
+	f_d *= clampf((v_max * 1.02 - spd * 3.6) / (v_max * 0.05), 0.0, 1.0)
 	engine_load = drive * (0.3 if shift_t > 0.0 else 1.0) * (0.0 if mis else 1.0) if act else (in_thr if hold and alive else 0.0)
 
 	# ---------------------------------------------------------- traction, freinage
-	var awd := drive_type == "awd"
-	var fwd := drive_type == "fwd"
+	# Motricité : chaque essieu moteur passe ce que permet sa charge (w_front, transfert de l'accélération) ;
+	# à quatre roues motrices, l'excédent d'un essieu va à l'autre.
 	var cap_fl := mu_f * nf
 	var cap_rl := mu_r * nr
 	var wd_sum: float = wd[0] + wd[1] + wd[2] + wd[3]
-	var dwd: float = (wd_sum if awd else ((wd[0] + wd[1]) * 2.0 if fwd else (wd[2] + wd[3]) * 2.0)) / 400.0
-	var cap := (cap_fl + cap_rl if awd else (cap_fl if fwd else cap_rl)) * (1.0 - 0.3 * dwd)
-	var dem := absf(f_d) / maxf(cap, 1.0)
+	var k_fr := maxf(1.0, 1.15 * mu_f * (n_all * w_front - dn) * (1.0 - 0.0015 * (wd[0] + wd[1])))
+	var k_rr := maxf(1.0, 1.15 * mu_r * (n_all * (1.0 - w_front) + dn) * (1.0 - 0.0015 * (wd[2] + wd[3])))
+	var dem := absf(f_d) / ((k_fr if tq_front > 0.0 else 0.0) + (k_rr if tq_front < 1.0 else 0.0))
+	var sg := _sgn(f_d)
+	var d_f := absf(f_d) * tq_front
+	var d_r := absf(f_d) - d_f
 	spin += (clampf((dem - 1.0) * 1.4, 0.0, 2.0) * gnd - spin) * (1.0 - exp(-dt * 5.0))
-	if absf(f_d) > cap:
-		f_d = _sgn(f_d) * (cap * 0.92 + (absf(f_d) - cap) * 0.35)
-	var fx_f := f_d * 0.45 if awd else (f_d if fwd else 0.0)
-	var fx_r := f_d * 0.55 if awd else (0.0 if fwd else f_d)
+	if tq_front > 0.0 and tq_front < 1.0:
+		var q := clampf(d_f - k_fr * 0.92, 0.0, maxf(0.0, k_rr * 0.92 - d_r)) - clampf(d_r - k_rr * 0.92, 0.0, maxf(0.0, k_fr * 0.92 - d_f))
+		d_f -= q
+		d_r += q
+	if d_f > k_fr:
+		d_f = k_fr * 0.92 + (d_f - k_fr) * 0.12
+	if d_r > k_rr:
+		d_r = k_rr * 0.92 + (d_r - k_rr) * 0.12
+	var s_f := sqrt(maxf(0.12, 1.0 - pow(d_f / k_fr, 2.0)))    # adhérence latérale restante de l'essieu avant
+	var s_r := sqrt(maxf(0.12, 1.0 - pow(d_r / k_rr, 2.0)))    # et de l'essieu arrière
+	var fx_f := d_f * sg
+	var fx_r := d_r * sg
 	var f_a := 0.0
 	if brake > 0.0 and not air:
-		var ft := (cap_fl + cap_rl) * 0.6 * brake
-		var fm := m * 7.5 * brake
+		var ft := (cap_fl + cap_rl) * 0.6 * brake_k * brake
+		var fm := m * 7.5 * brake_k * brake
 		var k := minf(1.0, spd * m / dt * 0.8 / (ft + fm))
 		var fb := -_sgn(vf) * ft * k
 		fx_f += fb * 0.6
@@ -824,7 +886,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		f_a = -_sgn(vf) * fm * k
 	var hbk := 1.0
 	if act and in_hb:
-		hbk = 0.3
+		hbk = hb_grip
 		fx_r += -_sgn(vf) * minf(cap_rl * 0.75, spd * m / dt * 0.4)
 	if not alive:
 		fx_r += -_sgn(vf) * minf(cap_rl * 0.45, spd * m / dt * 0.5)
@@ -850,8 +912,8 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	var vlat_f := v_f.dot(rg_w)
 	var vlon_f := v_f.dot(fw_w)
 	var vr_r := v_r.dot(rg)
-	var cap_f := sqrt(maxf(0.0, cap_fl * cap_fl - fx_f * fx_f)) * 1.2 + gnd
-	var cap_r := sqrt(maxf(0.0, cap_rl * cap_rl - fx_r * fx_r)) * hbk * 1.2 + gnd
+	var cap_f := cap_fl * sqrt(maxf(0.12, 1.0 - pow(fx_f / k_fr, 2.0))) * 1.2 + gnd
+	var cap_r := cap_rl * sqrt(maxf(0.12, 1.0 - pow(fx_r / k_rr, 2.0))) * hbk * 1.2 + gnd
 	var fy_f := clampf(-nf * 13.0 * atan(vlat_f / maxf(absf(vlon_f), 3.0)), -cap_f, cap_f)
 	var fy_r := clampf(-nr * 14.0 * atan(vr_r / maxf(spd, 3.0)), -cap_r, cap_r)
 	slip_r = vr_r * gnd
@@ -882,12 +944,18 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 
 	# ---------------------------------------------------------- aides arcade (comme le jeu web)
 	# Le lacet suit la trajectoire imposée par le braquage, plus ou moins vite selon l'adhérence.
+	# Caractère : l'avant qui tire élargit, l'arrière qui pousse resserre et glisse, le lever de pied fait rentrer
+	# le nez (surtout traction et moteur arrière), un 4x4 bloqué tourne moins court sur goudron.
+	var lifted := act and gear > 0 and drive < 0.05 and brake < 0.1 and vf > 3.0
 	if act and not air and not in_hb and spd > 1.0:
 		var mu := (mu_f + mu_r) * 0.5
-		var w_max := mu * G * 1.7 / maxf(spd, 2.5)
-		var w_k := clampf(-vf * tan(delta) / wb, -w_max, w_max)
+		var ba := 1.0
+		if gear > 0 and vf > 0.0:
+			ba += -0.34 * (1.0 - s_f) + 0.05 * (1.0 - s_r) + (lift_off if lifted else 0.0) - (0.08 * tar if tar_grip < 1.3 else 0.0)
+		var w_max := mu * G * 1.7 * ba / maxf(spd, 2.5)
+		var w_k := clampf(-vf * tan(delta) / wb * ba, -w_max, w_max)
 		var er := absf(w_k - yaw)
-		var ny := yaw + (w_k - yaw) * minf(1.0, dt * 6.0 * (1.0 - 0.8 * wet) * clampf(1.4 - er * 0.3, 0.25, 1.0) * (1.0 - spin * 0.3) * (1.0 - stun * 0.85))
+		var ny := yaw + (w_k - yaw) * minf(1.0, dt * yaw_rate * (1.0 - 0.8 * wet) * clampf(1.4 - er * 0.3, 0.25, 1.0) * (1.0 - stun * 0.85))
 		av += gup * (ny - yaw)
 		yaw = ny
 	# La glissade latérale s'amortit (moins dans la boue, plus sur le goudron, moins si sonnée).
@@ -895,7 +963,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	var f_k := Vector3.ZERO
 	if not air and not (act and in_hb):
 		var v2 := lv.dot(rg)
-		var k2 := (1.0 - exp(-dt * (4.5 if act else 2.5) * (1.0 - 0.85 * wet) * (1.0 - mud * 0.45) * (1.0 + tar * 0.4) * clampf(1.0 - spin * 0.3, 0.4, 1.0) * (1.0 - stun * 0.7))) * minf(1.0, gnd)
+		var k2 := (1.0 - exp(-dt * (4.5 if act else 2.5) * (1.0 - 0.85 * wet) * (1.0 - mud * 0.45) * (1.0 + tar * 0.4) * (1.0 - 0.55 * (1.0 - s_r)) * (0.75 if lifted and rear_engine else 1.0) * (1.0 - stun * 0.7))) * minf(1.0, gnd)
 		lv -= rg * v2 * k2
 		f_k = -rg * v2 * k2 * m / dt
 	av -= gup * yaw * (0.1 if air else 0.35) * dt

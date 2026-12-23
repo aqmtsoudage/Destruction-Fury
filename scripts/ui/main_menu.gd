@@ -41,9 +41,9 @@ const MAP_INFO := {
 const TIP := "Bottes de paille et plots de chantier se percutent. Gauche : glisse le pouce pour braquer. " \
 	+ "Droite : gaz, frein (maintenu à l'arrêt = marche arrière), frein à main ; à côté des pédales, glisse un doigt pour tourner la caméra. Un contact obligatoire toutes les 60 s. " \
 	+ "Les zones goudronnées accrochent mieux, les bosses font décoller. Propulsion : l'arrière décroche et les chocs " \
-	+ "arrière coupent la puissance. Traction : sous-vire et craint les chocs avant. 4x4 : meilleure motricité, pertes " \
-	+ "réparties. Clavier : flèches ou ZQSD, Espace frein à main, C vue (dont l'intérieur), Échap pause, Entrée pour " \
-	+ "lancer."
+	+ "arrière coupent la puissance. Traction : élargit à pleins gaz et craint les chocs avant. " \
+	+ "Intégrale : accroche partout, pertes réparties. 4x4 : fort dans la boue, moins vif sur goudron. " \
+	+ "Clavier : flèches ou ZQSD, Espace frein à main, C vue (dont l'intérieur), Échap pause, Entrée pour lancer."
 const GOLD := Color("ffd27a")       # prix, points
 const OWNED := Color("8fd17a")      # objet déjà acheté
 const ICONS := {"spoiler": "▲", "scoop": "◆", "skirts": "▬", "splitter": "◣", "lightbar": "✦", "goldrims": "◎",
@@ -1009,7 +1009,7 @@ func _veh_info(with_stats: bool, w: float) -> UiBox:
 	var dn := VehicleTypes.drive_name(id)
 	var dl := UiTheme.label(dn.to_upper(), 20, UiTheme.ORG, UiTheme.anton_lh(20, 1.2))
 	dh.add_child(dl)
-	var hint := UiTheme.label(Shop.DRIVE_HINT[t["drive"]], 16, Color("e8d6b2"), UiTheme.barlow_bold())
+	var hint := UiTheme.label(VehicleTypes.drive_hint(id), 16, Color("e8d6b2"), UiTheme.barlow_bold())
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	# Tablette debout : deux lignes réservées aux textes, la liste dessous garde sa hauteur d'un véhicule à l'autre.
 	if not _land:
@@ -1082,14 +1082,15 @@ func _stats(id: String, with_value: bool) -> GridContainer:
 	st.add_theme_constant_override("v_separation", 5)
 	st.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	st.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	for k in Shop.STATS[id]:
+	var notes: Dictionary = VehicleTypes.TYPES[id]["stats"]
+	for k in notes:
 		st.add_child(UiTheme.label(k, 17, UiTheme.SOFT))
 		var bar := StatBar.new()
-		bar.value = Shop.STATS[id][k]
+		bar.value = notes[k]
 		bar.custom_minimum_size.x = 50
 		st.add_child(bar)
 		if with_value:
-			var n := UiTheme.label(str(roundi(float(Shop.STATS[id][k]) * 100.0)), 17, UiTheme.INK, UiTheme.barlow_bold())
+			var n := UiTheme.label(str(roundi(float(notes[k]) * 100.0)), 17, UiTheme.INK, UiTheme.barlow_bold())
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			st.add_child(n)
 	return st
@@ -1281,7 +1282,7 @@ func _open_sheet(id: String) -> void:
 		fp.add_child(fv)
 		facts.add_child(fp)
 	dv.add_child(facts)
-	dv.add_child(_wrap(UiTheme.label("Conduite : %s." % Shop.DRIVE_HINT[t["drive"]], 18, UiTheme.SOFT)))
+	dv.add_child(_wrap(UiTheme.label("Conduite : %s." % VehicleTypes.drive_hint(id), 18, UiTheme.SOFT)))
 	var pick := UiTheme.cta("Véhicule choisi ✓" if id == vehicle() else "Choisir ce véhicule", func() -> void:
 		_fid = ""
 		if id == vehicle():
