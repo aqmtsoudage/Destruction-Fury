@@ -34,13 +34,13 @@ const MAX_DENTS := 24
 const MAX_PNL := 12
 ## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
 ## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
-const FLUSH := ["u2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "w2", "ec", "dt", "cp", "u1", "u3", "ra"]
+const FLUSH := ["u2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "w2", "ec", "dt", "cp", "u1", "u3", "ra", "u6", "u8"]
 ## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
 ## en l'air (web : HOODF).
 const HOOD_FRONT := {"rm": 3.1, "e3": 2.92, "d1": 2.72}
 ## Verre clair devant ce z (m, cote réelle), teinté derrière, et habitacle du modèle visible dès Standard au lieu de
 ## xHigh (web : CLAIR).
-const CLEAR := {"ra": -0.26, "rm": 0.3}
+const CLEAR := {"ra": -0.26, "u6": 0.0, "rm": 0.3}
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
 const L_LOOSE := 24.0
@@ -140,9 +140,10 @@ static var _hid_src_m: StandardMaterial3D
 static var _sup_cache := {}         # support par modèle et niveau (_support)
 
 
-## Vitres transparentes et habitacle du modèle montré : en xHigh, et dès Standard pour CLEAR.
+## Vitres transparentes et habitacle du modèle montré : en xHigh, et dès Standard pour CLEAR ou si le modèle le demande
+## (« intv », jeu web : seeIn), avec la définition plus grossière de son paquet Standard.
 static func sees_in(id: String) -> bool:
-	return Quality.xq() or (CLEAR.has(id) and Quality.level() >= 1)
+	return Quality.xq() or (Quality.level() >= 1 and (CLEAR.has(id) or VehicleTypes.meta(id).has("intv")))
 
 
 ## Prépare le modèle 3D (model) de la voiture : matériaux, maillages déformables, pièces.
@@ -181,7 +182,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 	# claires au crème sur le capot et le toit ; un peu moins de lumière rend la couleur de la voiture.
 	paint.set_shader_parameter("expo", 0.95 if Weather.night else 0.86)
 	_mats.append(paint)
-	# Vitres : opaques, sauf en xHigh (jeu web : XQ) et pour les modèles de CLEAR. Teinte propre et rugosité (gClean).
+	# Vitres : opaques, sauf quand l'habitacle se voit (sees_in ; jeu web : TR). Teinte propre et rugosité (gClean).
 	glass_mat = ShaderMaterial.new()
 	glass_mat.shader = load("res://shaders/car_glass_xq.gdshader" if sees_in(car.type_id) else "res://shaders/car_glass.gdshader")
 	if CLEAR.has(car.type_id):
@@ -786,6 +787,18 @@ func _pan_defs() -> Array[Dictionary]:
 			"hx": [W * 0.39, W * 0.39], "ax": Vector3.UP, "nt": 0.45, "hf": 1.0, "hs": 0.0, "top": true,
 			"part": {"z": 1, "th": 90.0, "r": 0.4, "lo": {"th": 30.0, "k": "trunk", "b": 0.36, "a": 0.24, "f": 7.0}},
 			"push": Vector3(0.0, -0.18, 0.0)})
+	# Hayon vertical (u8) : z limite, puis [hauteur, demi-largeur] de bas en haut (web : V.gate). Articulé en haut, il découvre
+	# le compartiment moteur modélisé.
+	var gate = _m.get("gate")
+	if gate != null:
+		var hp: Array = (gate as Array).slice(1)
+		var hw := 0.0
+		for q: Array in hp:
+			hw = maxf(hw, q[1])
+		out.append({"s": 0.0, "z0": -L, "z1": float(gate[0]), "y0": float(hp[0][0]), "y1": float(hp[-1][0]),
+			"hx": [hw, hw], "hp": hp, "ax": Vector3(0.0, 0.0, -1.0), "nt": 0.45, "hf": 1.0, "hs": 0.0, "top": true,
+			"part": {"z": 1, "th": 90.0, "r": 0.4, "lo": {"th": 30.0, "k": "trunk", "gate": true, "b": 0.36, "a": 0.24, "f": 7.0}},
+			"push": Vector3(0.0, 0.0, 0.2)})
 	# Portes : entre deux coutures de carrosserie (seams).
 	var sm: Array = (_m.get("seams", []) as Array).duplicate()
 	sm.sort()
@@ -1091,6 +1104,10 @@ func _reveal_hid(p: Dictionary, hole: bool) -> void:
 func _reveal_engine(p: Dictionary) -> void:
 	if p.has("rev") and p["lo"]["k"] == "trunk":
 		_reveal_hid(p, true)
+	if p.has("lo") and p["lo"].has("gate") and p.has("pid"):
+		_pnl[int(p["pid"]) - 1] = Vector4(0.0, 0.0, 0.0, 2.0)
+		_glass_drop(p)
+		_dirty = true
 	if _engine == null or _engine.visible or not p.get("cover", false):
 		return
 	_engine.visible = true
@@ -1126,7 +1143,7 @@ func _add_panel(body_mi: MeshInstance3D, pd: Dictionary) -> void:
 	var pb: AABB = (pd["mesh"] as Mesh).get_aabb()
 	part["box"] = AABB(hg + pb.position, pb.size)
 	part["mi"] = mi                    # pour plier le panneau (instance uniform pfold)
-	part["len"] = pb.size.z            # longueur du panneau, de la charnière au bout libre
+	part["len"] = 0.0 if part["lo"].has("gate") else pb.size.z    # longueur du panneau, de la charnière au bout libre (0 : hayon vertical, jamais plié)
 	part["pt"] = pd["pt"]
 	part["zt"] = pd["zt"]
 	if part["lo"]["k"] == "hood":
@@ -2040,21 +2057,23 @@ func _glass_out(o: Dictionary, nb: int) -> void:
 			Fx.inst.spark.emit(p, vel, randf_range(0.35, 0.8), randf_range(0.035, 0.07), 0.0, Color(0.8, 0.93, 1.0, 1.0), 9.8)
 
 
-## Ouvrant arraché : sa vitre éclate avec lui.
+## Ouvrant arraché : sa vitre éclate avec lui (hayon : dès qu'il s'ouvre, et sans reste, car le cadre part avec lui).
 func _glass_drop(p: Dictionary) -> void:
 	var b := (p["box"] as AABB).grow(0.12)
 	var nb := 0
+	var z := 2.0 if p["lo"].has("gate") else 1.0
 	for i in _panes.size():
 		var o := _panes[i]
-		if pn[i].z < 1.0 and o["k"] != 1 and b.has_point(o["c"]):
+		if pn[i].z < z and o["k"] != 1 and b.has_point(o["c"]):
 			var was := pn[i].z
-			pn[i].z = 1.0
+			pn[i].z = z
 			if was < 0.85:
 				nb += 1
 				_glass_out(o, nb)
-	if nb > 0:
+	if nb > 0 or z > 1.0:
 		pn_v += 1
 		glass_set("pn", pn)
+	if nb > 0:
 		Sound.glass(car.global_position)
 
 
@@ -2169,8 +2188,8 @@ func _drop_part(p: Dictionary, forced := Vector3.ZERO) -> void:
 		_glass_drop(p)
 		var push: Vector3 = p["push"]
 		var hole: bool = _engine != null and p.get("cover", false)   # capot ou trappe partis : trou sur le moteur
-		# Coffre ou aile partis : coffre vide, passage de roue ; porte partie en xHigh (habitacle modélisé) : on voit dedans.
-		var rev: bool = p.has("rev") or (p["lo"]["k"] == "door" and Quality.xq())
+		# Coffre ou aile partis : coffre vide, passage de roue ; porte partie en xHigh, ou dès Standard pour « intv » : on voit dedans.
+		var rev: bool = p.has("rev") or p["lo"].has("gate") or (p["lo"]["k"] == "door" and (Quality.xq() or (Quality.level() >= 1 and _m.has("intv"))))
 		_pnl[int(p["pid"]) - 1] = Vector4(push.x, push.y, push.z, 2.0 if (hole or rev) else 1.0)
 		_dirty = true
 		if hole:
@@ -2395,7 +2414,16 @@ func _sup_build(root: Node, body_mi: MeshInstance3D, defs: Dictionary, items: Ar
 	for k in ["glass", "cargo"]:
 		if defs.has(k) and is_instance_valid(defs[k]):
 			var gt := _mesh_tris((defs[k] as MeshInstance3D).mesh, _rel_xf(defs[k], root))
-			_sg_mark(R, o, gt[0], gt[1], 1)
+			# La lunette d'un hayon part avec lui : ce qu'elle touche (cadre, pieds d'aileron) le suit.
+			var gl := PackedInt32Array()
+			for i in (nt if k == "glass" else 0):
+				if tg[i].has("lo") and tg[i]["lo"].has("gate"):
+					var gb: AABB = boxes[i + 1]
+					gl.resize(gt[1].size() / 3)
+					for t in gl.size():
+						var v: Vector3 = gt[0][gt[1][t * 3]]
+						gl[t] = (1 << (i + 1)) if v.z < gb.end.z and v.y > gb.position.y and v.y < gb.end.y else 1
+			_sg_mark(R, o, gt[0], gt[1], 1, gl)
 	for e in pm:
 		_sg_mark(R, o, e[0], e[1], e[2])
 	var D := _sg_dilate(R)
