@@ -44,6 +44,12 @@ float vn2(vec2 p) {
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hs2(i), hs2(i + vec2(1.0, 0.0)), f.x), mix(hs2(i + vec2(0.0, 1.0)), hs2(i + vec2(1.0, 1.0)), f.x), f.y);
 }
+// Pente du même bruit.
+vec2 vn2_g(vec2 p) {
+	vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+	float a = hs2(i), b = hs2(i + vec2(1.0, 0.0)), c = hs2(i + vec2(0.0, 1.0)), d = hs2(i + vec2(1.0, 1.0));
+	return 6.0 * f * (1.0 - f) * vec2(mix(b - a, d - c, u.y), mix(c - a, d - b, u.x));
+}
 
 void vertex() {
 	vec3 lp = MODEL_MATRIX[3].xyz, cam = CAMERA_POSITION_WORLD, q = lp;
@@ -54,8 +60,8 @@ void vertex() {
 	v_lamp = lp;
 	if (UV2.x > 0.5) {
 		v_col = COLOR.rgb * INSTANCE_CUSTOM.x;
-		// Bande utile : là où le demi-vecteur reste à moins de 3 alpha de la verticale.
-		float hc = max(cam.y - Y, 0.3), h = lp.y - Y, s = 6.0 * A0;
+		// Bande utile : là où le demi-vecteur reste proche de la verticale (plus loin, rien ne se voit).
+		float hc = max(cam.y - Y, 0.3), h = lp.y - Y, s = 0.95;
 		float ts = D * h / (h + hc);
 		float t0 = h / (h / ts + s), t1 = D - hc / (hc / (D - ts) + s), fr = t1;
 		for (int i = 1; i <= 10; i++) {
@@ -86,7 +92,7 @@ void fragment() {
 		v = normalize(v);
 		vec3 h = l / sqrt(l2) + v;
 		// Petites vagues du film d'eau ; plaques plus lisses aux mêmes endroits que ground.gdshader (pm).
-		h.xz += (vec2(vn2(v_wp.xz * 5.0), vn2(v_wp.xz * 5.0 + 9.0)) - 0.5) * 0.09 * h.y;
+		h.xz += vn2_g(v_wp.xz * 5.0) * 0.036 * h.y;
 		h = normalize(h);
 		float a = mix(A0, 0.09, smoothstep(0.52, 0.7, vn2(v_wp.xz * 0.09 + 7.0)) * wet);
 		float a2 = a * a, q = h.y * h.y * (a2 - 1.0) + 1.0, f = 1.0 - clamp(dot(v, h), 0.0, 1.0);

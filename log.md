@@ -4080,13 +4080,23 @@ Claude Code · `claude/laughing-bardeen-0cl6ry` · base `4f68ffc` · Godot et We
 - **Retirés** (plus lus par le jeu, reconstructibles avec les outils) : `blue_b_*`, `evening_2k`, `evening_env`, `docs/tex/sky_city.jpg`, et le banc `casse_nuit_bascule.py` (bouton Jour/Nuit de la Casse). `evening_4k` reste dans le dépôt, matière des nuages de deux outils, et sort des exports (`export_presets.cfg`).
 - **Coût : demande du propriétaire.** « Il ne faut pas que ce soit plus coûteux que l'ancienne version stp optimise autrement. » Repère retenu : l'ancien **jour** de chaque arène, le moins cher des deux.
   - **Godot, Casse** ([scripts/arena/casse_night.gd](scripts/arena/casse_night.gd) `Bati`, [shaders/casse_atelier.gdshader](shaders/casse_atelier.gdshader), [shaders/casse_lampe.gdshader](shaders/casse_lampe.gdshader), [shaders/inc/casse_wet.gdshaderinc](shaders/inc/casse_wet.gdshaderinc)) — Atelier en un seul maillage, lumière intérieure précalculée. Rouille en 2 lectures de texture. Projecteur, atelier et phares calculés aux sommets du sol, pas à chaque pixel. Les vraies lampes n'éclairent que ce qui est proche (`LAMP_MASK`, `Arena.NEAR_LAYER`). Portée des ombres en match : 42 m. Un seul bruit pour le relief et les flaques (`vn2_d`) ; grandes plaques humides calculées aux sommets (`v_bg`).
-  - **Godot, City** — Lampes ponctuelles des lanternes retirées (leur lumière est peinte dans le sol) ; 7 lampes de vitrines et du cinéma en High. Ni herbe ni terre calculées dans le sol.
-  - **Godot, commun** — Les faisceaux de phares de toutes les voitures partagent un dessin (`CarExtras.BeamPool`). Sol en High : les bruits de l'herbe et de la terre ne sont calculés que là où il y en a, même image dans toutes les arènes.
+  - **Godot, City** — Lampes ponctuelles des lanternes retirées (leur lumière est peinte dans le sol) ; 7 lampes de vitrines et du cinéma en High. Reflets sur la chaussée : une seule ondulation calculée au lieu de deux, bandes plus étroites là où rien ne se voyait.
+  - **Godot, commun** — Les faisceaux de phares de toutes les voitures partagent un dessin (`CarExtras.BeamPool`). Sol ([shaders/ground.gdshader](shaders/ground.gdshader)), toutes arènes : relief lu sans filtrage anisotrope, comme la PR 212 sur le web ; fissures, bruits de l'herbe et de la terre calculés seulement là où ils se voient ; plus rien de lu au-delà du fondu (80 m).
   - **Web, Casse** — `vNz`, `vLm` : bruits larges et lumière des lampes calculés aux sommets du sol. `RSTG`, `rustM` : même rouille que Godot en 2 lectures. `NSP` : une matière loin des lampes ne les calcule pas. `SHF.ky`, `SHF.kh` : cadre d'ombre réduit à ce que la caméra voit.
   - **Web, City** — Ni herbe ni terre, reflets au sol calculés aux sommets, phares sans lumière au sol.
   - **Web, City et Casse** (`FLOOR`, `floorUpd`) — Seules la caisse et les roues projettent une ombre sur le web. Le soleil bas passait donc sous les planchers et éclairait le sol juste derrière les voitures. Une boîte par voiture ferme maintenant le plancher, dans la carte d'ombre seulement, en un dessin.
 - **Mesures, ancien jour → nouvelle version** (rendu logiciel, 960 px, huit voitures, mêmes adversaires, même scène, minimum du temps d'image ; bruit de ±3 à 10 %).
   - Web, images alternées. City Low : −16, −14 et −14 % (trois vues). City High : +1 et +4 %, +3 % (deux vues, médianes −4, +7 et −7 % : à égalité). Casse Low : +1 à +2, 0 et +3 %. Casse High : −3 et −5 %.
-  - Godot, l'un après l'autre. City Low : 190 → 172, 202 → 182, 223 → 229 ms. City High : 1 859 → 1 492 ms (une vue). Casse High, images alternées à 640 px : 1 060 → 1 024 et 1 147 → 1 117 ms (médianes +1 %), mémoire vidéo 343 → 330 Mo. Casse Low : 167 → 167 et 190 (deux passages), 182 → 179, 196 → 190 ms ; dessins 165 → 166, 193 → 190, 178 → 171 ; triangles 826 → 762 k, 876 → 816 k, 962 → 852 k.
+  - Godot, les deux versions chargées ensemble et alternées (High à 640 px).
+
+    | Vue | Low | High |
+    |---|---|---|
+    | City, couchant | 179 → 149 ms (−17 %) | 1 075 → 1 071 ms (0 %) |
+    | City, place | 215 → 199 ms (−7 %) | 1 450 → 1 087 ms (−25 %) |
+    | Casse, est | 210 → 208 ms (−1 %) | 1 060 → 1 024 ms (−3 %) |
+    | Casse, nord (Low), ouest (High) | 242 → 218 ms (−10 %) | 1 147 → 1 117 ms (−3 %) |
+
+    Mémoire vidéo : City 271 → 273 Mo en Low, 370 → 358 Mo en High ; Casse 228 → 230 et 343 → 330 Mo. Les +2 Mo du Low : les nouveaux ciels n'ont pas de réglage d'import (`*.import` non commités) et restent non compressés. La Casse en High a été mesurée avant l'allègement du filtrage et des fissures.
+  - Écarté : comparer les deux versions l'une après l'autre. En High, le bruit dépassait 15 % et donnait des conclusions fausses (City −20 %, en fait +9 % avant l'allègement des reflets).
 - **Contrôles faits.** Matrice de 32 cas (8 arènes, Low et High, deux versions, préférences « Nuit » et « Orage » enregistrées) : heure et temps attendus partout. Réglages d'un hôte ignorés en City, suivis au Stade. Menus regardés dans les deux versions. Vues de City et de la Casse regardées sur le web en Low et High, sans erreur de page.
 - **Limites.** Ni carte graphique réelle, ni iPhone, ni téléphone : les pourcentages viennent d'un rendu logiciel. La place des flaques de la Casse n'est pas la même dans Godot et sur le web.

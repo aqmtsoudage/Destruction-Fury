@@ -23,7 +23,7 @@ render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 #include "res://shaders/inc/rendu.gdshaderinc"
 
 uniform sampler2D ground_col : filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D ground_bump : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D ground_bump : filter_linear_mipmap, repeat_disable;        // carte douce : le filtrage anisotrope n'y change rien
 uniform sampler2D ground_rt : filter_linear_mipmap, repeat_disable;   // R rugosité, G goudron, B ombre de la forêt (City : G îlots, B lanternes)
 uniform vec2 g_origin = vec2(77.0, 52.0);    // le sol va de -g_origin à g_size - g_origin
 uniform vec2 g_size = vec2(154.0, 104.0);
@@ -245,6 +245,10 @@ void psx(float w, vec2 o, float t, vec3 pm, vec2 p, vec2 dpx, vec2 dpy,
 
 // Fissures du goudron (cellules de Voronoï, HQ).
 float cracks(vec2 p) {
+	float cm = smoothstep(0.55, 0.75, vn2(p * 0.21 + 2.0));      // là où elles se voient seulement
+	if (cm <= 0.0) {
+		return 0.0;
+	}
 	vec2 cp = p * 0.55, ci = floor(cp), cf = fract(cp);
 	float d1 = 8.0, d2 = 8.0;
 	for (int y = -1; y <= 1; y++) {
@@ -255,7 +259,7 @@ float cracks(vec2 p) {
 			if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
 		}
 	}
-	return (1.0 - smoothstep(0.0, 0.03, d2 - d1)) * smoothstep(0.55, 0.75, vn2(p * 0.21 + 2.0));
+	return (1.0 - smoothstep(0.0, 0.03, d2 - d1)) * cm;
 }
 
 // Ciel de la Casse auto (photo ember) tel qu'une flaque le renvoie, au-dessus des gradins : braise à l'ouest, bleu nuit
@@ -288,18 +292,22 @@ void fragment() {
 		float ws = 0.0;
 		if (xq) {
 			vec2 dpx = dFdx(p), dpy = dFdy(p);
-			psx(gr, vec2(0.0, 0.5), 1.0, PM0, p, dpx, dpy, al_s, nr_s, ws);
-			psx(v_tar, vec2(0.5, 0.5), 1.0, PM1, p, dpx, dpy, al_s, nr_s, ws);
-			psx(md * (1.0 - sand), vec2(0.0, 0.0), 1.5, PM2, p, dpx, dpy, al_s, nr_s, ws);
-			psx(md * sand, vec2(0.5, 0.0), 1.0, PM3, p, dpx, dpy, al_s, nr_s, ws);
+			if (fdd > 0.0) {
+				psx(gr, vec2(0.0, 0.5), 1.0, PM0, p, dpx, dpy, al_s, nr_s, ws);
+				psx(v_tar, vec2(0.5, 0.5), 1.0, PM1, p, dpx, dpy, al_s, nr_s, ws);
+				psx(md * (1.0 - sand), vec2(0.0, 0.0), 1.5, PM2, p, dpx, dpy, al_s, nr_s, ws);
+				psx(md * sand, vec2(0.5, 0.0), 1.0, PM3, p, dpx, dpy, al_s, nr_s, ws);
+			}
 		} else {
 			vec2 q1 = p, q2 = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * p * 0.43 + 0.37;
 			vec2 dx1 = dFdx(q1), dy1 = dFdy(q1), dx2 = dFdx(q2), dy2 = dFdy(q2);
 			float bl = smoothstep(0.25, 0.75, vn2(p * 0.09 + 3.0));
-			ps(gr, vec2(0.0, 0.5), 1.0, PM0, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
-			ps(v_tar, vec2(0.5, 0.5), 1.0, PM1, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
-			ps(md * (1.0 - sand), vec2(0.0, 0.0), 1.5, PM2, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
-			ps(md * sand, vec2(0.5, 0.0), 1.0, PM3, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+			if (fdd > 0.0) {      // au-delà du fondu, plus rien à lire
+				ps(gr, vec2(0.0, 0.5), 1.0, PM0, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+				ps(v_tar, vec2(0.5, 0.5), 1.0, PM1, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+				ps(md * (1.0 - sand), vec2(0.0, 0.0), 1.5, PM2, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+				ps(md * sand, vec2(0.5, 0.0), 1.0, PM3, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+			}
 		}
 		al_s /= max(ws, 0.001);
 		nr_s /= max(ws, 0.001);
