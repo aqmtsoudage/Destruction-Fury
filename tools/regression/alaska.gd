@@ -49,7 +49,7 @@ const CAMS := {
 	"station": [Vector3(-60.0, 4.0, 10.0), Vector3(-236.0, 44.0, 262.0)],
 	"foret": [Vector3(30.0, 8.0, -40.0), Vector3(60.0, 9.0, -62.0)],
 	"glace_detail": [Vector3(-12.0, 1.3, 50.0), Vector3(2.0, 0.0, 62.0)],
-	"neige_detail": [Vector3(-33.0, 1.5, -33.0), Vector3(-33.0, 1.6, -41.0)],
+	"neige_detail": [Vector3(-33.0, 4.6, -33.0), Vector3(-33.0, 4.7, -41.0)],
 	"pont_vue": [Vector3(80.0, 3.0, -8.0), Vector3(92.0, 0.6, 7.0)],
 }
 ## Rivaux posés sur la plaine et le lac pour les poses (x, z, cap).

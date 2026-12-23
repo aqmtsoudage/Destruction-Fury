@@ -1079,16 +1079,17 @@ class Ground:
         rk = np.maximum(rk * .85, ap)
         col = mix(col, rkc * strat[..., None], rk)
         bump = bump + rk * ((n4 - .5) * 60 + (n2 - .5) * 40)
-        # cailloux tombés au pied des rochers, aiguilles et brindilles au pied des sapins
+        # gravillons tombés au pied des rochers (petits et poudrés de neige : à plat sur la neige, de gros cailloux
+        # sombres se lisent comme des taches), aiguilles et brindilles au pied des sapins
         lay = Image.new("RGBA", (GW, GH), (0, 0, 0, 0))
         dl = ImageDraw.Draw(lay)
         for rx, rz, rr, rh, _k in K.ROCKS:
             for q in range(70):
                 a, d = rng.uniform(0, 6.283), rr + abs(rng.normal(0, 1.3)) + .2
                 X, Y = P1(rx + np.cos(a) * d, rz + np.sin(a) * d)
-                r1, r2 = rng.uniform(.8, 3.2), rng.uniform(.8, 2.6)
-                g = int(rng.uniform(62, 112))
-                dl.ellipse([X - r1, Y - r2, X + r1, Y + r2], fill=(g, g, g + 6, int(rng.uniform(150, 240))))
+                r1, r2 = rng.uniform(.8, 3.2) * .4, rng.uniform(.8, 2.6) * .4
+                g = int(rng.uniform(62, 112)) + 40
+                dl.ellipse([X - r1, Y - r2, X + r1, Y + r2], fill=(g, g, g + 6, int(rng.uniform(150, 240) * .6)))
         for tx, tz, tk, _v in K.TREES:
             for q in range(260):
                 a, d = rng.uniform(0, 6.283), abs(rng.normal(0, 1.1)) * tk + .15
