@@ -16,8 +16,8 @@ Rien n'entre dans `CATS`, `TYPES`, `REAL` ou les index avant l'intégration comp
 | ID | Modèle | Surnom | Profil | État |
 |---|---|---|---|---|
 | `u1` | Kangoo | Le Facteur | agilité | intégré |
-| `u2` | Berlingo | Le Bricoleur | polyvalence | à faire |
-| `u3` | Transporter T3 | Le Combi | propulsion arrière | à faire |
+| `u2` | Berlingo | [Le Bricoleur](../u2.md) | polyvalence | intégré |
+| `u3` | Transporter T3 | [Le Combi](../u3.md) | propulsion arrière | intégré |
 | `u4` | Trafic | Le Chantier | couple et équilibre | à faire |
 | `u5` | Sprinter | Le Colosse | poussée et inertie | à faire |
 | `u6` | Ducato | [Le Déménageur](../u6.md) | stabilité et volume | intégré |
@@ -28,20 +28,24 @@ Rien n'entre dans `CATS`, `TYPES`, `REAL` ou les index avant l'intégration comp
 
 Quatre critères, mesurés avec le même scénario pour toute la famille. Chaque véhicule a au moins un avantage et un désavantage mesurables ; masse, vitesse et blindage ne se cumulent pas.
 
-| Critère | Mesure | `u1` | `u6` | `g1` | `p9` | `pk` | `ct` |
-|---|---|---:|---:|---:|---:|---:|---:|
-| Accélération | 0-30 km/h (s) | 1,26 | 1,34 | 1,15 | 1,27 | 0,77 | 1,05 |
-| | 20-50 km/h (s) | 1,57 | 1,80 | 1,22 | 1,35 | 0,96 | 1,61 |
-| | 0-60 km/h (s) | 3,07 | 3,26 | 2,59 | 2,78 | 1,90 | 2,87 |
-| Maniabilité | rayon à 15 km/h, volant à fond (m) | 2,19 | 5,38 | 2,32 | 2,29 | 4,31 | 8,01 |
-| | rayon à 45 km/h (m) | 6,98 | 7,80 | 7,49 | 7,42 | 7,27 | 8,03 |
-| Freinage | 50-0 km/h (m) | 5,2 | 5,4 | 5,2 | 5,2 | 5,4 | 5,4 |
-| Résistance | vie perdue, face contre `g1` (%) | 20,9 | 15,5 | 21,0 | 21,0 | 11,0 | 11,3 |
-| | vie perdue, face contre `pk` (%) | 43,1 | 40,5 | 40,0 | 41,0 | 31,9 | 37,3 |
-| | vie perdue, face contre `ct` (%) | 51,3 | 52,1 | 46,0 | 47,6 | 41,8 | 53,8 |
-| Motricité | 0-60 au Stade / Parking (s) | 3,35 / 3,07 | – | 2,73 / 2,59 | 2,94 / 2,78 | | |
+| Critère | Mesure | `u1` | `u2` | `u3` | `u6` | `g1` | `p9` | `pk` | `ct` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Accélération | 0-30 km/h (s) | 1,26 | 1,23 | 0,97 | 1,34 | 1,15 | 1,27 | 0,77 | 1,05 |
+| | 20-50 km/h (s) | 1,57 | 1,55 | 1,32 | 1,80 | 1,22 | 1,35 | 0,96 | 1,61 |
+| | 0-60 km/h (s) | 3,07 | 2,92 | 2,66 | 3,26 | 2,59 | 2,78 | 1,90 | 2,87 |
+| Maniabilité | rayon à 15 km/h, volant à fond (m) | 2,19 | 2,52 | 2,41 | 5,38 | 2,32 | 2,29 | 4,31 | 8,01 |
+| | rayon à 45 km/h (m) | 6,98 | — | 2,81 * | 7,80 | 7,49 | 7,42 | 7,27 | 8,03 |
+| Freinage | 50-0 km/h (m) | 5,2 | 5,3 | 5,4 | 5,4 | 5,2 | 5,2 | 5,4 | 5,4 |
+| Résistance | vie perdue, face contre `g1` (%) | 20,9 | — | 17,2 | 15,5 | 21,0 | 21,0 | 11,0 | 11,3 |
+| | vie perdue, face contre `pk` (%) | 43,1 | — | 40,1 | 40,5 | 40,0 | 41,0 | 31,9 | 37,3 |
+| | vie perdue, face contre `ct` (%) | 51,3 | — | 49,2 | 52,1 | 46,0 | 47,6 | 41,8 | 53,8 |
+| Motricité | 0-60 au Stade / Parking (s) | 3,35 / 3,07 | 3,28 / 2,92 | – / 2,66 | – | 2,73 / 2,59 | 2,94 / 2,78 | | |
 
-Web, physique appelée sans rendu à 120 pas par seconde, Parking (sec). Chocs de face à 40 km/h chacun. Distances à l'échelle du jeu. `pk` : Hilouxe, 2 350 kg ; `ct` : camion-citerne, 4 200 kg. `u6` : mesuré par un autre script sur la même description, sol plat et sec ; il redonne les autres colonnes à 7 % près, sauf les rayons à 45 km/h (jusqu'à 11 % au-dessus). Tableau complet dans [sa fiche](../u6.md).
+Web, physique appelée sans rendu à 120 pas par seconde, Parking (sec). Chocs de face à 40 km/h chacun. Distances à l'échelle du jeu. `u2` : banc rejoué avec un script qui redonne les chiffres de `u1` à 0,04 près sur les lignes remplies ; ses chocs et son rayon à 45 km/h suivent un autre protocole, comparés à `u1`, `g1`, `p9`, `pk` et `ct` dans [sa fiche](../u2.md). `pk` : Hilouxe, 2 350 kg ; `ct` : camion-citerne, 4 200 kg.
+
+\* `u3` décroche de l'arrière à 45 km/h volant à fond (14° de dérive) et finit en virage serré à 19 km/h ; `g1` tient 43 km/h. Colonne `u3` mesurée plus tard par un banc réécrit sur la même description, qui redonne pour les cinq autres les valeurs du tableau à 3 % près, sauf le rayon de `u1` à 45 km/h (7,39 m).
+
+`u6` : mesuré par un autre script sur la même description, sol plat et sec ; il redonne les autres colonnes à 7 % près, sauf les rayons à 45 km/h (jusqu'à 11 % au-dessus). Tableau complet dans [sa fiche](../u6.md).
 
 Contrôle prévu une fois les huit intégrés : rejouer ce tableau sur toute la famille et vérifier le classement des quatre critères, sans retoucher les huit géométries.
 
