@@ -3577,7 +3577,7 @@ Claude Code · `claude/sharp-shannon-1f2uzd` · base [028f789](https://github.co
   - `crush_box` en xHigh avec l'ancien et le nouveau `pk` : mêmes dégâts, malgré la nouvelle boîte de collision de cabine.
 - **Passation.** Mission terminée, pull request vers `main` sans fusion, demande du propriétaire. Prochaine action : contrôle sur appareil réel.
 
-## 23 décembre 2026 — L'Américain (u7) · Quatrième utilitaire, fourgon V8 de 1985, jouable sur Web et Godot
+## 23 décembre 2026 — L'Américain (u7) · Fourgon V8 de 1985, jouable sur Web et Godot
 
 Claude Code · `feat/utilitaires-gmc-vandura` · base [028f789](https://github.com/aqmtsoudage/Destruction-Fury/commit/028f789) · Web et Godot · suite de l'entrée « Le Facteur (u1) »
 
@@ -3603,3 +3603,22 @@ Claude Code · `feat/utilitaires-gmc-vandura` · base [028f789](https://github.c
 - **Tests avant cette fusion, même modèle.** Chocs avant, arrière, côté et pièces arrachées en Low et xHigh, Web et Godot : la tête de taureau part avec la calandre, aucune lettre ne flotte. Parties Web Fury en Standard et xHigh, Low Classique au Parking : 0 erreur. `cockpit_fit` sur les 41 véhicules d'alors. Menus des deux jeux en 1280×720 et 390×844. Bancs de conduite.
 - **Passation.** Mission terminée côté modèle et intégration. État Git : PR brouillon vers `main`, fusion à la demande du propriétaire. Les PR `u4` (194) et `u5` (193) touchent les mêmes listes (`CATS`, `DEFAULT_IDS`, `FLUSH`, `vehicles_meta.gd`) : garder les deux côtés, puis relancer `pack_veh.py` et `dfv_to_glb.py` avec `IDS=u7`. Prochaine action : essai sur un vrai téléphone.
 - **Limites.** Rendu logiciel seulement : aucun FPS, aucune mémoire, aucun iPhone ni Mac Intel mesuré ; multijoueur, son à l'oreille et rendu Godot Mobile non essayés. Aucune brochure constructeur consultée (sites refusés par le réseau de l'environnement). Couple réel, pont, deuxième, pneus et voies non sourcés.
+
+## 23 décembre 2026 — L'Américain (u7) · Vitres avant claires et habitacle visible dès Standard
+
+Claude Code · `feat/utilitaires-gmc-vandura` · base `18602f7` (fusion de `main` après les PR 198 et 199) · Web et Godot · suite de l'entrée « L'Américain (u7) »
+
+- **Demande du propriétaire.** Vitres transparentes à l'avant, sièges visibles de Standard (définition plus grossière) à xHigh, puis fusion de la PR 195.
+- **Avant.** Vitres de `u7` pleines en Low, Standard et High, habitacle commun affiché en xHigh seulement. Bras des rétroviseurs de `u7` rangés dans l'habitacle, donc invisibles sous xHigh.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `U7-BLOCK` : `u7_cabine` (sièges, capot moteur, planche, volant, cloison, pilote ; plis, bourrelets, accoudoir, ceinture et compteurs en xHigh), clé `cabin` de `SPEC0` ; `u7_vitres` (vitres avant claires des rendus d'étude) ; bras de rétroviseur nommés `mir` dans `u7_x` ; `seat`, `dash`, `leg` ajoutés au contrôle `WHEELCLASH` de `u7`.
+- **Web et Godot.** Le mécanisme commun de la Marmotte (`ra`) et du Déménageur (`u6`) est repris tel quel : `u7: 0,8` dans `CLAIR` ([docs/index.html](docs/index.html)) et `CLEAR` ([car_damage.gd](scripts/vehicle/car_damage.gd)), inscrit lors de la fusion `111e7db`. Un premier mécanisme propre à `u7`, écrit avant l'arrivée de celui de `main`, est abandonné. Aucune autre ligne de code du jeu.
+- **Portée.** Standard, High et xHigh, `u7` seulement. Low garde ses vitres pleines. Vitre latérale et vitres arrière inchangées. Aucun réglage de conduite ni de dégâts changé.
+- **Poids.** Standard 40 312 → 40 888 triangles, xHigh 113 861 → 123 945 ; 54 et 55 objets, 25 matières, dans les limites. DFV 359 → 365 Ko et 952 → 1 027 Ko. `WHEELCLASH` 0 dans les deux qualités (213 et 277 pièces testées).
+- **Dessins par voiture, Godot, après réunion en lots.** Neuve : 19 en Standard et 39 en xHigh, comme avant.
+- **Défaut trouvé et corrigé.** L'habitacle ne se déforme pas : cloison et siège passaient à travers un flanc très enfoncé. Tôle écrasée mesurée dans le jeu, sièges et cloison recalés en deçà. Au choc maximal, un coin de siège paraît encore dans la tôle déchirée derrière la porte.
+- **Tests Godot** (4.7, OpenGL logiciel), après fusion de `main`. `lots.gd` : 20 stades sur 20 sans écart (Low Nawak, Standard et High Classique, xHigh Fury). `cockpit_fit` (`u7 u1 u2 u3 u6 ra g1 dt`), `cockpit_match` (Standard Nawak, xHigh Fury, Low Classique), `fury_kits` en High et xHigh, `crush_box`, `wheel_damage` : OK. Parties Standard Classique au Stade, xHigh Nawak au Skatepark et Low Fury au Parking : bon modèle, aucune erreur de script. Gros plans abîmé et toit écrasé au maximum en Standard ; les mêmes en xHigh avant la fusion, avec le même modèle.
+- **Tests Web** (Chromium, rendu logiciel), après fusion. Parties Low Classique et Standard Nawak au Skatepark, Standard Classique et High Fury au Stade : 0 erreur ; vue cockpit sans second habitacle. `lots_web` : `u7` en Standard et xHigh, `g1` en Standard, 27 états, 0 écart ; `u7` neuf en Standard reste à 13 dessins. Gros plans Standard et xHigh.
+- **Paquets et générateur** : `test_dfv_packages.py` et `test_web_vehicle_packages.js` OK, 44 véhicules par qualité. Générateur fusionné : `u7` (Standard, xHigh) et `u6` (Standard) redonnent les mêmes triangles que leurs paquets ; `ra` (Standard) à 12 triangles de garniture près, 20 avec le générateur de `main` seul.
+- **Images** : fiche et vignette du menu, planche et contrôles refaits avec les vitres claires.
+- **Limites.** Rendu logiciel : aucun FPS, aucun iPhone ni Mac mesuré, rendu Godot Mobile non essayé. Forme et couleur de l'habitacle non sourcées. Mesures de recouvrement de l'entrée précédente non refaites : caisse inchangée.
+- **Passation.** État Git : PR 195 vers `main`, fusion demandée par le propriétaire. Pour un autre véhicule à vitres claires : voir [vehicules.md](guides/agents/vehicules.md). Prochaine action : essai sur un vrai téléphone.

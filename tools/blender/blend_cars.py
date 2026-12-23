@@ -17421,6 +17421,7 @@ def hullfix_u7(body,S):
     kit.hole(u7_f(U7_G['trou']),F_,GB,.06,pair=False,st=.05);kit.hole(u7_f(U7_G['fente'][0]),F_,GB,.03,pair=False);kit.hole(u7_f(U7_G['fente'][1]),F_,GB,.03);kit.hole(u7_f(u7_rr(.676,.844,.880,1.104,.014)),R_,GB,.035,st=.04)
     ref=ht_body(S,body,list(body.data.materials)[:3])
     if not EXPORT and not os.getenv('U7_GRAY'):u7_teintes(body)
+    if not EXPORT:u7_vitres(body)
     return ref
 U7_BANDE=(.930,1.163)
 def u7_teintes(body):
@@ -17506,10 +17507,10 @@ def u7_x(S,m):
     p=K.hit(a6_xz([(.497,1.250)]),Y_)[0];poi(p,'x',.215,-1);p=K.hit([(0,.142,1.247)],R_)[0];poi(p,'y',.195,-1)
     for s in(1,-1):q=K.hit(a6_xz([(.887,1.034)]),Y_)[0];cyl('hdl',.013,.010,(q[0],s*(q[1]+.002),q[2]),(math.pi/2,0,0),CH,12)
     q=K.hit([(0,.107,1.132)],R_)[0];cyl('hdl',.012,.010,(q[0]-.002,-.107,1.132),(0,math.pi/2,0),CH,12)
-    # --- rétroviseurs : coque chromée sur bras coudé, platine triangulaire sur la porte
+    # --- rétroviseurs : coque chromée sur bras coudé, platine triangulaire sur la porte (nom 'mir' : 'arm' serait rangé dans l'habitacle)
     for s in(1,-1):
         y0=K.hit(a6_xz([(1.39,z) for z in(1.336,1.192)]),Y_)[:,1];T=[(1.480,1.337),(1.298,1.337),(1.326,1.192),(1.446,1.192)];V=[(x,s*(y0[0] if z>1.3 else y0[1])-s*.002,z) for x,z in T]+[(1.389+(x-1.389)*.86,s*(y0[0]+.050 if z>1.3 else y0[1]+.010),z) for x,z in T]
-        bevd(solid('arm',V,[(0,1,2,3),(4,5,6,7)]+[(i,(i+1)%4,4+(i+1)%4,4+i) for i in range(4)],NB),.004);pk_tube('arm',CH,[(1.389,s*.950,1.325),(1.391,s*.952,1.372),(1.393,s*.925,1.420),(1.394,s*.935,1.458),(1.395,s*.972,1.468),(1.395,s*1.02,1.468)],.0075,8)
+        bevd(solid('mir',V,[(0,1,2,3),(4,5,6,7)]+[(i,(i+1)%4,4+(i+1)%4,4+i) for i in range(4)],NB),.004);pk_tube('mir',CH,[(1.389,s*.950,1.325),(1.391,s*.952,1.372),(1.393,s*.925,1.420),(1.394,s*.935,1.458),(1.395,s*.972,1.468),(1.395,s*1.02,1.468)],.0075,8)
         rg=[[(1.366+dx,s*(1.087+(a-1.087)*k),1.465+(b-1.465)*k) for a,b in u7_rr(.985,1.189,1.388,1.542,.022)] for dx,k in((0,.985),(.004,1.),(.022,.99),(.044,.90),(.054,.72))];crisp(loft_rings('mir',rg,CH),40);q=[(1.3655,s*(1.087+(a-1.087)*.93),1.465+(b-1.465)*.91) for a,b in u7_rr(.985,1.189,1.388,1.542,.018)];orient_faces(mesh_from('mir',q,[tuple(range(len(q)))],[M('glacer',(.30,.33,.36),.9,.06)],None,False),lambda c,n:-n.x)
     # --- auvent : deux rangées d'ouïes obliques ; essuie-glaces au repos, antenne sur l'aile droite
     n=26 if X else 18
@@ -17578,6 +17579,55 @@ def u7_garniture(S,nm,z0,z1,h0,h1,sd,side,slab,BR,DC,DK):
     box(nm,min(.45,(z1-z0)*.5),.07,.06,(xm-.04,sd*(ym-.03),hm),DC,.015);box(nm,.12,.03,.04,(z1-.2,sd*(ym-.005),hm+.12),DK,.008)
     box(nm,w*.92,.05,.12,(z0+.1+w/2,sd*(ym-.02),h0+.12),DC,.01)
     cyl(nm,.07,.03,(z0+.22,sd*(ym-.005),h0+.3),(math.pi/2,0,0),DK,16)
+
+def u7_cabine(S,m):
+    """habitacle vu par le pare-brise et les vitres avant : deux sièges à dossier haut, capot moteur entre eux, planche, volant à gauche,
+    cloison grise derrière les sièges, pilote. Formes simples en Standard, bourrelets, plis, accoudoirs, ceintures et compteurs en xHigh.
+    Tout reste en deçà de la tôle écrasée au maximum en jeu (flanc à .59 m de l'axe à hauteur d'assise, .64 à la ceinture, toit abaissé de .15) : l'habitacle ne se déforme pas et la percerait."""
+    X=XQX and XQS>0;K=S['skin'];r=math.radians;DK=m['DK'];SE=M('u7siege',(.200,.030,.036),0,.72);SC=M('u7siegec',(.290,.050,.056),0,.85);CL=M('u7cloison',(.210,.205,.195),0,.70);DA=U7_M('NB');SUIT=M('suit',(.55,.1,.04),0,.75);HELM=M('helmet',(.8,.79,.75),.1,.22,coat=.8);ys=.415
+    # plancher (rétréci entre les passages de roue), capot moteur, cloison
+    box('seat',.68,1.56,.020,(.960,0,.610),DK,0,seg=1);box('seat',.62,1.24,.020,(1.610,0,.610),DK,0,seg=1)
+    def coffre(n,q,mat):loft_rings(n,q,mat,smooth=False)
+    coffre('dash',[[(x,-a,.62),(x,-b,z),(x,b,z),(x,a,.62)] for x,a,b,z in((1.265,.205,.165,.900),(1.330,.225,.185,.965),(1.640,.270,.225,1.010),(1.900,.290,.250,1.030))],DA)
+    h=[(.52,.625),(.54,.90),(.57,1.05),(.61,1.30),(.65,1.38)]+[(float(K.Y(np.float64(.60),np.float64(z)))-.18,z) for z in(1.50,1.64,1.80)];q=[(y,z) for y,z in h]+[(-y,z) for y,z in h[::-1]];coffre('seat',[[(x,y,z) for y,z in q] for x in(.585,.605)],CL)
+    if X:
+        for y in(-.44,0.,.44):box('seat',.012,.030,1.10,(.611,y,1.22),CL,.004,seg=1)
+    # sièges
+    for s in(1,-1):
+        y=s*ys;R=(0,r(-13),0);D=np.array((-math.sin(r(13)),0,math.cos(r(13))));P0=np.array((.800,y,.930));dos=lambda t,dx=0.,dy=0.:tuple(P0+D*t+np.array((dx,dy,0)))
+        box('seat',.36,.36,.215,(1.010,y,.725),DK,.012,seg=1);box('seat',.500,.385,.120,(1.015,y,.895),SE,.035,(0,r(-6),0),seg=2 if X else 1);box('seat',.105,.370,.520,dos(.290),SE,.035,R,seg=2 if X else 1);box('seat',.090,.270,.150,dos(.605),SE,.035,R,seg=2 if X else 1)
+        box('seat',.030,.250,.420,dos(.290,.052),SC,.012,R,seg=1);box('seat',.360,.250,.030,(1.045,y,.955),SC,.012,(0,r(-6),0),seg=1)
+        if X:
+            for k in(-1,1):box('seat',.150,.065,.470,dos(.275,.030,k*.158),SE,.030,R,seg=2);box('seat',.450,.070,.085,(1.030,y+k*.158,.958),SE,.030,(0,r(-6),0),seg=2);rod('seat',(.880,y+k*.150,.622),(1.190,y+k*.150,.622),.010,m['CH'],6)
+            yb=y-s*.215;box('seat',.300,.048,.052,(.985,yb,1.130),SE,.020,(0,r(-4),0),seg=2);rod('seat',(.850,yb,1.120),(.842,y-s*.185,1.060),.012,DK,8)      # accoudoir côté allée
+            for i in range(4):box('seat',.012,.235,.080,dos(.150+i*.098,.068),SC,.005,R,seg=1)
+            for i in range(3):box('seat',.095,.235,.012,(.955+i*.105,y,.968+.0110*(i-1)),SC,.005,(0,r(-6),0),seg=1)
+            b=[(dos(.520,.075,s*.125),dos(.300,.090,s*.025)),(dos(.300,.090,s*.025),dos(.060,.105,-s*.140))]
+            for a_,b_ in(b if s<0 else ()):rod('seat',a_,b_,.012,DK,6)      # ceinture du siège passager, bouclée
+            box('seat',.030,.030,.050,dos(.050,.105,-s*.150),m['CH'],.004,seg=1)
+    # planche de bord : dessus incliné sous le pare-brise, casquette du combiné, volant
+    F=[(1.930,1.320),(1.770,1.342),(1.660,1.325),(1.630,1.270),(1.665,1.080),(1.760,1.010),(1.900,1.010)];w_=lambda x:.80 if x<1.70 else .775-(x-1.70)*.30
+    loft_rings('dash',[[(x,k*w_(x),z) for x,z in F] for k in(-1.,1.)],DA,smooth=False);box('dash',.150,.420,.055,(1.665,ys,1.352),DA,.016,(0,r(-4),0),seg=1);box('dash',.012,.370,.105,(1.622,ys,1.285),DK,.003,(0,r(12),0),seg=1)
+    if X:
+        for y,q_ in((-.105,.044),(.0,.030),(.105,.044)):cyl('dash',q_,.004,(1.615,ys+y,1.287),(0,math.pi/2+r(12),0),CL,20);box('dash',.003,.004,q_*1.3,(1.6125,ys+y,1.292),m['CH'],0,(r(35),0,0),seg=1)
+        box('dash',.010,.330,.130,(1.632,-.42,1.190),DK,.004,(0,r(-10),0),seg=1);box('dash',.012,.180,.120,(1.632,.060,1.200),DK,.004,(0,r(-10),0),seg=1)
+        for i in range(3):box('dash',.010,.150,.012,(1.624,.060,1.235-.035*i),CL,.002,(0,r(-10),0),seg=1)
+        rod('stcol',(1.560,ys+.060,1.200),(1.500,ys+.200,1.250),.007,m['CH'],8)
+    xw,zw,a=1.455,1.225,r(-42);bpy.ops.mesh.primitive_torus_add(major_radius=.195,minor_radius=.0145,location=(xw,ys,zw),rotation=(0,a,0),major_segments=40 if X else 18,minor_segments=8 if X else 4);o=bpy.context.object;o.name='stw';o.data.materials.append(DK);bpy.ops.object.shade_smooth()
+    d=np.array((math.sin(a),0,math.cos(a)));e=np.array((math.cos(a),0,-math.sin(a)));c=np.array((xw,ys,zw));cyl('stw',.055,.026,tuple(c-d*.012),(0,a,0),DA,20 if X else 10)
+    for t in(0.,math.pi,-math.pi/2):rod('stw',tuple(c-d*.012),tuple(c+(e*math.sin(t)+np.array((0,1.,0))*math.cos(t))*.187),.011,DK,6)
+    rod('stcol',tuple(c-d*.02),tuple(c-d*.24),.027,DK,8)
+    # pilote : combinaison, casque, bras sur le volant, jambes sous la planche
+    box('drv',.230,.380,.470,(.930,ys,1.250),SUIT,.080,(0,r(-11),0),seg=2 if X else 1);bpy.ops.mesh.primitive_uv_sphere_add(radius=.140,location=(.925,ys,1.660),segments=20 if X else 12,ring_count=12 if X else 7);o=bpy.context.object;o.name='helm';o.data.materials.append(HELM);bpy.ops.object.shade_smooth();box('visor',.060,.200,.075,(1.045,ys,1.665),DK,.020,seg=1)
+    for k in(-1,1):
+        rod('arm',(.925,ys+k*.185,1.420),(1.130,ys+k*.210,1.215),.046,SUIT,8);rod('arm',(1.130,ys+k*.210,1.215),tuple(c+(np.array((0,1.,0))*k*.93+e*.10)*.19),.038,SUIT,8);box('leg',.440,.130,.130,(1.140,ys+k*.105,1.020),SUIT,.030,seg=1);box('leg',.120,.115,.360,(1.385,ys+k*.105,.830),SUIT,.030,(0,r(12),0),seg=1)
+def u7_vitres(body):
+    """rendus d'étude : pare-brise et vitres des portes avant en verre clair, comme en jeu (clé clair) ; la lunette et la vitre latérale restent teintées"""
+    V=bpy.data.materials.new('vitreclaire');V.use_nodes=True;t=V.node_tree;t.nodes.clear();o=t.nodes.new('ShaderNodeOutputMaterial');x=t.nodes.new('ShaderNodeMixShader');f=t.nodes.new('ShaderNodeFresnel');f.inputs['IOR'].default_value=1.45;a=t.nodes.new('ShaderNodeBsdfTransparent');a.inputs['Color'].default_value=(.92,.95,.94,1);g=t.nodes.new('ShaderNodeBsdfGlossy');g.inputs['Roughness'].default_value=.02
+    t.links.new(f.outputs[0],x.inputs[0]);t.links.new(a.outputs[0],x.inputs[1]);t.links.new(g.outputs[0],x.inputs[2]);t.links.new(x.outputs[0],o.inputs['Surface']);me=body.data;gi={i for i,q in enumerate(me.materials) if q and q.name.split('.')[0]=='glass'};me.materials.append(V);n=len(me.materials)-1
+    for p in me.polygons:
+        if p.material_index in gi and p.center.x>.80:p.material_index=n
+    bpy.ops.object.light_add(type='POINT',location=(1.42,0,1.80));l=bpy.context.object;l.data.energy=14;l.data.shadow_soft_size=.12;l.visible_glossy=False      # sièges lisibles à l'ombre du pavillon
 
 # U7-BLOCK-END
 # U6-BLOCK-BEGIN
@@ -19820,7 +19870,7 @@ def SPEC0(id):
          topx=[(-2.568,.64,0),(-2.49,1.10,.05),(-2.43,1.372,.05),(-2.26,1.95,.05),(-2.10,2.010,.1),(0,2.015,.3),(1.20,2.010,.1),(1.487,1.947,.04),(2.046,1.357,.03),(2.3206,1.255,.1),(2.455,1.20,.04),(2.50,.64,.02),(2.568,.60,0)],
          beltx=[(-2.568,1.372),(1.70,1.372),(2.05,1.345),(2.32,1.25),(2.568,1.10)],botx=[(-2.568,.475),(-1.8,.47),(-1.0,.40),(1.2,.396),(2.1,.478),(2.568,.484)],widx=[(-2.568,.80),(-2.40,.90),(-2.1,.945),(-1.6,.975),(-1.0,.986),(1.4,.986),(2.0,.965),(2.3,.92),(2.45,.85),(2.568,.80)],
          seamsx=[.8186,1.7857],sidex=[(.885,1.62)],screenx=[(1.52,2.03),(-2.42,-2.27)],ghx=(1.0,1.55),roofx=-.40,hoodhw=(.776,.776),
-         doorn=(.95,.99,.11),exown=True,exh=(-2.45,.62,.36),skinned=True,checkw_extra=('bumper','bumpr','trim','frame','exh','rail2','gutter','hinge','grille','gframe','ind','hl','tlb','hdl','bolt','mir','arm'),hullfix=hullfix_u7,extras=[u7_x])
+         doorn=(.95,.99,.11),exown=True,exh=(-2.45,.62,.36),skinned=True,checkw_extra=('bumper','bumpr','trim','frame','exh','rail2','gutter','hinge','grille','gframe','ind','hl','tlb','hdl','bolt','mir','arm','seat','dash','leg'),hullfix=hullfix_u7,extras=[u7_x],cabin=u7_cabine)
     if id=='a6':   # La Fulgurante · coupé japonais trois portes à phares escamotables de 1983 : relevé, cotes et écarts dans guides/a6.md
         L=4.205
         return V2(L,1.625,col=(.32,)*3 if os.getenv('A6_GRAY') and not EXPORT else (.82,.82,.795),rim='a6',cam=37,tz=.62,camh=1.45,track=(1.355,1.345),noglass=True,flare=0.,lipw=0.,archx=[(.04,.035),(.035,.03)],
