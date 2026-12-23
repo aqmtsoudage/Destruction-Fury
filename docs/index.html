@@ -288,6 +288,53 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
 @media (max-aspect-ratio:1099/1000){#menu .ginf .ds{display:none}}
 @media (max-height:519px){#menu .ginf .ds{display:none}}
 @media (max-width:399px){#menu .mode{padding:4px 6px}#menu .mode b{font-size:18px}}
+#menu .modal{position:fixed;inset:0;z-index:3;display:grid;place-items:center;padding:12px;background:#0a0704b8}
+#menu .modal .pan{width:min(440px,100%);padding:18px 22px 20px;display:flex;flex-direction:column;gap:10px}
+#menu .modal h3{margin:0;font:30px/1.1 Anton,Impact,sans-serif}
+#menu .modal .r{display:flex;justify-content:space-between;gap:8px;font-size:18px;color:var(--soft)}
+#menu .modal .r b{font-size:18px;color:var(--ink)}
+#menu .modal .r b.g{color:var(--gold)}#menu .modal .r b.bad{color:#ff8a6a}
+#menu .modal .bt{display:flex;gap:10px;margin-top:4px}
+#menu .modal .bt>*{flex:1;height:54px}
+/* pilote, multijoueur, paramètres */
+#menu .pcol{width:min(580px,100%);padding:16px 18px 18px;display:flex;flex-direction:column;gap:16px}
+#menu .pcol>div:not(.pstats){display:flex;flex-direction:column;gap:8px}
+#pIn,#menu input.txt{width:100%;height:48px;border-radius:10px;border:2px solid var(--line);background:#0008;color:var(--ink);padding:0 14px;font:700 20px "Barlow Condensed",sans-serif;-webkit-user-select:text;user-select:text;outline:0}
+#pIn:focus{border-color:var(--org)}
+#menu .pstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#menu .pstats div{background:#0006;border-radius:10px;padding:8px 12px}
+#menu .pstats span{display:block;font-size:15px;color:var(--dim)}
+#menu .pstats b{font:26px/1.1 Anton,Impact,sans-serif}
+#menu .pmsg{margin:0;min-height:1.2em;color:#ffb27a;font-size:17px}
+#menu .mpw{display:flex;flex-direction:column;gap:14px;max-width:640px}
+#menu .mrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#menu .mrow .cta{flex:1;min-width:200px}
+#menu .tip{margin:0;font-size:17px;color:var(--dim);max-width:72ch}
+#menu .mplist{display:flex;flex-direction:column;gap:6px}
+#menu .mpr{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:#0007;border:1.5px solid var(--line)}
+#menu .mpr i{width:20px;height:20px;border-radius:50%;flex:none;border:2px solid #0009}
+#menu .mpr b{font:20px/1 Anton,Impact,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#menu .mpr span{color:var(--dim);font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#menu .mpr em{margin-left:auto;font-style:normal;font-weight:700;color:#8fd16a;white-space:nowrap}
+#menu .mpr em.wait{color:var(--dim)}#menu .mpr em.bad{color:#ff8a5a}
+#menu .mpr.me{border-color:var(--org)}
+#menu .setw{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+#menu .setw .pan{flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 18px}
+#menu .setw .pan>.scr{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;padding-right:4px}
+#menu .stabs button{font-size:18px}
+@media (min-width:700px) and (min-aspect-ratio:11/10){
+ #menu .setw{flex-direction:row;gap:18px}
+ #menu .stabs{flex:0 0 200px;flex-direction:column;align-self:flex-start;flex-wrap:nowrap}
+ #menu .stabs button{flex:none;min-height:50px;text-align:left;padding:0 16px;font-size:19px}
+ #menu .setw .pan{max-width:760px}}
+#menu .qsb{display:grid;gap:4px}
+#menu .qsr{display:grid;grid-template-columns:8.6em minmax(0,1fr) 5.4em;align-items:center;gap:12px;min-height:40px;font-size:17px;color:var(--soft)}
+#menu .qsr input{width:100%;height:32px;accent-color:var(--org);touch-action:pan-y;margin:0}
+#menu .qsr b{text-align:right;font:700 18px "Barlow Condensed",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+@media (max-width:420px){#menu .qsr{grid-template-columns:6.6em minmax(0,1fr) 4.6em;gap:8px}}
+#menu .qsf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px;font-size:16px;color:var(--dim)}
+#menu .qsf .pri{min-height:44px;padding:0 16px;border-radius:12px;background:var(--org);color:var(--dark);font:19px Anton,Impact,sans-serif}
+#menu .sopt{display:flex;flex-direction:column;gap:14px}
 #menu .sopt .opt{grid-template-columns:130px minmax(0,1fr)}
 @media (max-width:479px){#menu .sopt .opt{grid-template-columns:minmax(0,1fr);gap:6px}}
 .gain{font:24px Anton,Impact,sans-serif;color:var(--org);margin:6px 0 0}
