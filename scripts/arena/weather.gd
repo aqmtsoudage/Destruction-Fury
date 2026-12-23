@@ -15,14 +15,15 @@ extends Node3D
 ##   d'un cube tiré de la photo du temps de départ (Backdrop.sky_env_cube).
 ## - Météo (High et xHigh seulement, comme le jeu web) : soleil, couvert, pluie, orage,
 ##   brouillard. En « Auto », elle change toute seule, aussi derrière le menu. La pluie mouille
-##   le sol et fait glisser (Car._surf). Le Dôme est couvert : jamais de pluie dedans.
+##   le sol et fait glisser (Car._surf). Stade, Clairière et Parking seulement : les autres
+##   arènes ont une lumière unique (SOLE), sans pluie, à toutes les qualités.
 ## - Projecteurs du stade (High et xHigh) : allumés la nuit, et toujours au Dôme, avec leurs
 ##   faisceaux additifs. Phares : la voiture suivie et (Éclairages « Tous ») la voiture la plus
 ##   proche de la caméra.
 
 signal message(text: String)
 
-## Nuages, pluie et brouillard de chaque temps (WXS). « clear » : 0,22 de nuages (0 au Dôme).
+## Nuages, pluie et brouillard de chaque temps (WXS).
 const KINDS := {
 	"clear": {"c": 0.22, "r": 0.0, "f": 0.0},
 	"cloudy": {"c": 0.62, "r": 0.0, "f": 0.12},
@@ -38,12 +39,11 @@ const RAIN_DROPS := 2400
 ## Godot ACES avec ce blanc = ACES de three.js r128 (exposition web / 1,08).
 const TONEMAP_WHITE := 14.2611
 ## Projecteurs du stade, la nuit : part de leur énergie de référence. À pleine énergie, ils éclairaient tout le sol comme
-## en plein jour (High et xHigh). Dôme (« Pleins feux »), Parking et Casse auto de nuit gardent leur propre réglage.
+## en plein jour (High et xHigh). Dôme (« Pleins feux ») et Parking gardent leur propre réglage.
 const NIGHT_FLOOD := 0.25
 ## Rendu Compatibilité : Godot y ajoute la lumière qui porte une ombre à l'image déjà convertie en sRGB, d'où une piste trop
 ## claire. Part de l'énergie du soleil (ou de la lune) qui redonne au sol la luminance du rendu Mobile, jour et nuit.
 const COMPAT_SHADOW_SUN := 0.6
-const COMPAT_SHADOW_CITY := [0.2, 0.3]       # City de jour (Low, qualités au-dessus) : pavés clairs en plein soleil, plus vite saturés
 ## Direction du soleil de l'aube de la Clairière (vers le soleil, 15° au-dessus de l'horizon, est-nord-est) :
 ## la photo « dawn » de tools/gen_sky.py a son soleil dans cette direction.
 const DAWN_SUN := Vector3(63.4, 18.8, 29.6)
@@ -57,8 +57,23 @@ const FRONT_V := 12.3                                   # vitesse de l'ombre (m/
 const FRONT_WIND := Vector2(0.24, -0.97)
 const STRIKES := [[78.0, 0.10], [83.5, -0.17], [91.0, 0.22], [99.0, -0.06]]       # instant (s), écart au silo (rad)
 
+## Arènes à lumière unique : la leur, quels que soient les réglages du joueur ou ceux de l'hôte d'une partie en réseau.
+## L'heure et la météo ne se choisissent et n'évoluent que dans les autres (Stade, Clairière, Parking).
+## [nuit (phares, lampes), nom affiché dans les menus]. Même table dans docs/index.html (SOLE).
+const SOLE := {
+	Arena.SKATEPARK: [false, "Coucher de soleil"],
+	Arena.DOME: [false, "Aucune, arène couverte"],
+	Arena.CASSE: [true, "Nuit au crépuscule"],
+	Arena.CITY: [true, "Crépuscule après l'averse"],
+	Arena.MAIS: [false, "Jour, soleil rasant"],
+}
+
 ## Lus par les voitures et les effets.
 static var night := false
+## Phares de nuit : faisceaux et lumière sur la route. À City il ne fait pas encore noir : les feux brillent, sans faisceau.
+static var beams := false
+## Soleil bas (15 à 20° : City, Casse auto) : les voitures reçoivent un plancher d'ombre (Car._shadow_floor).
+static var low_sun := false
 ## Multijoueur (étape 8) : météo et heure imposées par l'hôte : {"wx": type, "night": bool}.
 static var force := {}
 static var wet := 0.0
@@ -73,8 +88,15 @@ var _snow_said := false
 ## Force de la lumière directionnelle (1 partout ; SkateDecor la fait monter avant le départ : les projecteurs s'allument).
 static var key_gain := 1.0
 
-## Heure du match (réglage du joueur ou imposée par l'hôte) : lue aussi par l'arène avant que Weather existe.
-static func wants_night() -> bool:
+## City au crépuscule : aspect mouillé du sol (0 à 1) et force des lanternes au sol (ground.gdshader).
+const CITY_WET := 0.9
+const CITY_LAMP := 1.6
+
+
+## Heure du match dans l'arène k : la sienne si sa lumière est unique, sinon le réglage du joueur ou celui de l'hôte.
+static func wants_night(k: int) -> bool:
+	if SOLE.has(k):
+		return bool(SOLE[k][0])
 	return bool(force["night"]) if force.has("night") else bool(SaveGame.pref("night"))
 
 
@@ -87,18 +109,18 @@ var hemi_dn: DirectionalLight3D
 var sky_mat: ShaderMaterial
 var hq := false
 var _compat := false
-## Casse auto de nuit, variante « après la pluie » (CasseNight) : lune froide, brume basse, pas de projecteurs de stade.
+## Lumière unique de l'arène (SOLE) : ni heure ni météo à choisir, rien n'évolue que le ciel.
+var _sole := false
+## Casse auto : nuit au crépuscule (ciel ember) après la pluie (CasseNight), pas de projecteurs de stade.
 var _cn := false
-## City de jour : « Le dernier rayon », soleil bas à l'ouest qui enfile le boulevard.
-var _ev := false
+## City : crépuscule après l'averse (ciel afterglow), la dernière lueur enfile le boulevard, lanternes allumées.
+var _dk := false
 ## Parking de nuit : « heure bleue » de fin de service (ciel bleu profond à l'horizon, sodium ambré).
 var _pz := false
-## Champ de maïs de jour : soleil rasant sous un front d'orage (ciels front_a et front_b).
+## Champ de maïs : soleil rasant sous un front d'orage qui passe en boucle (ciels front_a et front_b).
 var _fr := false
-## Skatepark de jour : « Urban Fury Festival », l'heure bleue (ciels blue et blue_b), projecteurs blancs.
+## Skatepark : « Urban Fury Festival », l'heure bleue (ciel blue), projecteurs blancs.
 var _bh := false
-## Le front passe (temps « Auto » ou « Soleil ») ; un autre temps choisi par le joueur le remplace.
-var _front := false
 var front_force := -1.0      # essais : phase figée (0 à 1), sinon négatif
 var _kc := 0.0               # part de l'ombre du front appliquée au soleil (celle de la caméra)
 var _fb := 0.0               # fondu vers le ciel couvert (front_b)
@@ -149,13 +171,16 @@ func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky:
 	# Alaska : toujours la nuit pour les phares, les feux et les projecteurs ; le réglage Jour / Nuit choisit entre
 	# le crépuscule polaire (_tw) et la nuit polaire.
 	_ak = arena.kind == Arena.ALASKA
-	_tw = _ak and not wants_night()
-	night = wants_night() or _ak
-	_cn = night and arena.after_rain
-	_ev = arena.kind == Arena.CITY and not night
+	_tw = _ak and not wants_night(arena.kind)
+	night = wants_night(arena.kind) or _ak
+	beams = night and arena.kind != Arena.CITY
+	low_sun = arena.kind == Arena.CITY or arena.kind == Arena.CASSE
+	_sole = SOLE.has(arena.kind)
+	_cn = arena.after_rain
+	_dk = arena.kind == Arena.CITY
 	_pz = night and arena.kind == Arena.PARKING
-	_fr = arena.kind == Arena.MAIS and not night
-	_bh = arena.kind == Arena.SKATEPARK and not night
+	_fr = arena.kind == Arena.MAIS
+	_bh = arena.kind == Arena.SKATEPARK
 	key_gain = 1.0
 	wet = 0.0
 	snow = 0.0
@@ -173,7 +198,8 @@ func _ready() -> void:
 	_build_lights()
 	_apply_time_of_day()
 	if hq:
-		_build_rain()
+		if not _sole and not _ak:      # Alaska : il n'y pleut jamais
+			_build_rain()
 		# Champ de maïs : de vraies pentes (MaisDecor) ; Skatepark : la ville ferme l'horizon (SkateDecor).
 		if arena.kind != Arena.MAIS and arena.kind != Arena.SKATEPARK and not _ak:
 			_hills = Backdrop.build_hills(self, arena.kind == Arena.STADE_XL, night)
@@ -278,49 +304,54 @@ func _apply_time_of_day() -> void:
 		_f1 = 420.0
 		_hemi_s = Color.hex(0xbab6aeff)
 		_hemi_g = Color.hex(0x3a2e22ff)
-		_hemi_i = 0.28 if night else 0.5
-		sun.light_color = lin(0xe6edff if night else 0xfff2e2)
+		_hemi_i = 0.5
+		sun.light_color = lin(0xfff2e2)
 		# « Pleins feux » : la lumière principale est une rampe de projecteurs à 40° au-dessus du sable
 		# (Arena.DOME_KEY) au lieu d'un plafonnier vertical : les ornières et les rides portent une ombre.
 		# L'énergie compense l'incidence (cos 50° au lieu de cos 10°).
-		_sun_i = 2.0 if night else 2.6
+		_sun_i = 2.6
 		sd = Arena.DOME_KEY
 		fill.light_color = lin(0xfff0dd)
 		fill.light_energy = 0.35
 		expo = 1.1
 	if _cn:
-		# Lune froide, basse et derrière les gradins ouest : elle détache les silhouettes des voitures et des
-		# empilements. Peu de lumière ambiante, rebond chaud et sombre du sol, brume bleu-gris qui ne monte
-		# qu'à partir de 45 m : les coins restent noirs, la piste reste lisible.
-		_f0 = 38.0
-		_f1 = 240.0
-		_fc = Color.hex(0x202c3aff)
-		_hemi_s = Color.hex(0x5a6ea4ff)
-		_hemi_g = Color.hex(0x2e2118ff)
-		_hemi_i = 0.34
-		sun.light_color = lin(0xa9bdf2)
-		_sun_i = 0.42
-		sd = Vector3(-50.0, 60.0, -34.0)
-		fill.light_color = lin(0xff9a4a)
-		fill.light_energy = 0.0
+		# Nuit au crépuscule : la dernière braise du couchant, basse à l'ouest, ourle d'orange les épaves, les gradins
+		# et les voitures ; le ciel bleu nuit éclaire les ombres. Le stade est éteint (ArenaDecor), seul l'atelier est
+		# resté allumé. Brume bleu nuit à partir de 42 m : les coins restent sombres, la piste reste lisible.
+		_f0 = 42.0
+		_f1 = 250.0
+		_fc = Color.hex(0x1e233aff)
+		_hemi_s = Color.hex(0x5066baff)
+		_hemi_g = Color.hex(0x342218ff)
+		_hemi_i = 0.4
+		sun.light_color = lin(0xff7436)
+		_sun_i = 1.2
+		sd = Vector3(-90.0, 33.0, 12.0)
+		# En match, soleil à 20° : au-delà du début de la brume, son ombre ne se voit plus et coûterait toute la tribune.
+		if sun.directional_shadow_max_distance < 70.0:
+			sun.directional_shadow_max_distance = _f0
+		fill.light_color = lin(0x8098e0)
+		fill.light_energy = 0.18
+		fill_from = Vector3(30.0, 80.0, -20.0)
 		expo = 1.0
-	if _ev:
-		# Fin d'après-midi : soleil chaud à 26° au-dessus de l'ouest (12° vers le sud), les rues sont à
-		# l'ombre et la lumière débouche sur la place. Le ciel bleu éclaire les ombres : les voitures
-		# s'y détachent des façades. Brume chaude au loin.
+	if _dk:
+		# Crépuscule après l'averse : le soleil vient de passer sous les toits, à l'ouest. Il reste sa lueur rose
+		# orangé, qui enfile le boulevard, et un ciel violet qui éclaire les ombres. Lanternes, vitrines et cinéma
+		# prennent le relais ; brume mauve au loin.
 		_f0 = 70.0
 		_f1 = 400.0
-		_hemi_s = Color.hex(0x7f93c6ff)
-		_hemi_g = Color.hex(0x5a4836ff)
-		_hemi_i = 0.55
-		sun.light_color = lin(0xffb47c)
-		_sun_i = 3.0
-		sd = Vector3(-88.0, 44.0, 19.0)
-		fill.light_color = lin(0x9cb4ff)
-		fill.light_energy = 0.45
+		_fc = Color.hex(0x5e5270ff)
+		_hemi_s = Color.hex(0x7478d8ff)
+		_hemi_g = Color.hex(0x422c38ff)
+		_hemi_i = 0.6
+		sun.light_color = lin(0xff7444)
+		_sun_i = 2.8
+		sun.light_specular = 0.3      # sa traînée sur le sol mouillé ne doit pas éblouir
+		sd = Vector3(-90.0, 24.0, 5.0)
+		fill.light_color = lin(0x9a90e0)
+		fill.light_energy = 0.32
+		fill_from = Vector3(40.0, 80.0, 20.0)      # presque à la verticale : pas de reflet parasite au sol
 		expo = 1.1
-		# Ombres longues : la carte d'ombre couvre toute la longueur d'une rue.
-		sun.directional_shadow_max_distance = maxf(sun.directional_shadow_max_distance, 100.0)
 	if _pz:
 		# Heure bleue : lumière du ciel encore bleue et assez forte pour lire les silhouettes, pas de lune
 		# dure ; brume bleu marine qui commence loin (hangars en silhouette) ; rebond chaud des lampadaires.
@@ -336,23 +367,22 @@ func _apply_time_of_day() -> void:
 		fill.light_color = lin(0xffa860)
 		fill.light_energy = 0.22
 		expo = 1.14
-	if arena.kind == Arena.SKATEPARK:
-		# Festival : la lumière qui fait les ombres vient des mâts de projecteurs (blanche, haute, du sud-est),
-		# de jour comme de nuit. À l'heure bleue, le ciel bleu éclaire les ombres et la dernière lueur du
-		# couchant ourle les voitures d'ambre par l'ouest.
+	if _bh:
+		# Festival : la lumière qui fait les ombres vient des mâts de projecteurs (blanche, haute, du sud-est).
+		# Le ciel de l'heure bleue éclaire les ombres et la dernière lueur du couchant ourle les voitures
+		# d'ambre par l'ouest.
 		sd = SkateData.SUN
 		sun.light_color = lin(0xf4f6ff)
-		_sun_i = 1.35 if night else 1.5
-		if _bh:
-			_f0 = 110.0
-			_f1 = 760.0
-			_hemi_s = Color.hex(0x6f88c8ff)
-			_hemi_g = Color.hex(0x2e2c34ff)
-			_hemi_i = 0.5
-			fill.light_color = lin(0xff9a58)
-			fill.light_energy = 0.55
-			fill_from = Vector3(SkateData.GLOW.x, 14.0, SkateData.GLOW.y)
-			expo = 1.12
+		_sun_i = 1.5
+		_f0 = 110.0
+		_f1 = 760.0
+		_hemi_s = Color.hex(0x6f88c8ff)
+		_hemi_g = Color.hex(0x2e2c34ff)
+		_hemi_i = 0.5
+		fill.light_color = lin(0xff9a58)
+		fill.light_energy = 0.55
+		fill_from = Vector3(SkateData.GLOW.x, 14.0, SkateData.GLOW.y)
+		expo = 1.12
 	if _ak:
 		# Alaska : la Lune (AlaskaData.MOON) fait les ombres, froide et argentée ; la neige renvoie le ciel. Au
 		# crépuscule, la dernière lueur rose du sud-ouest (AlaskaData.TWI) ourle les voitures et les reliefs ; en
@@ -381,14 +411,16 @@ func _apply_time_of_day() -> void:
 	if dome:
 		env_cube = Backdrop.env_cube(true, 256 if hq else 128, true)
 	for l in _floods:
-		# Variante nocturne de la Casse auto : seuls les deux projecteurs ouest, à l'opposé du hangar.
-		l.visible = (night and not _cn) or dome or (_cn and l.position.x < 0.0)
+		l.visible = night or dome
 	for b in _beams:
-		b.visible = (night and not _cn and not _pz) or dome
+		b.visible = (night and not _pz) or dome
 	if arena.decor:
 		arena.decor.set_night(night)
 	if arena.ground_mat:
 		arena.ground_mat.set_shader_parameter("shade_k", 1.0 if dawn() or _fr else 0.0)
+		if _dk:     # sol mouillé et lanternes : aspect seulement, l'adhérence (wet) ne change pas
+			arena.ground_mat.set_shader_parameter("wet", CITY_WET)
+			arena.ground_mat.set_shader_parameter("lamp_k", CITY_LAMP)
 
 
 ## Hémisphère du jeu web (HemisphereLight) d'intensité i.
@@ -415,17 +447,17 @@ func _apply_weather(fl: float) -> void:
 		if _dome():     # projecteurs partout : ajoutée en sRGB, la rampe brûlerait le sable ; l'ombre de contact (GroundMarks) reste
 			sun.shadow_enabled = false
 		else:
-			sun.light_energy *= float(COMPAT_SHADOW_CITY[mini(Quality.level(), 1)]) if _ev else COMPAT_SHADOW_SUN
-	_set_hemi(_hemi_i * (1.0 - 0.25 * c) * (1.0 - 0.38 * _kc) + fl * (0.16 if _front else 1.6))
+			sun.light_energy *= COMPAT_SHADOW_SUN
+	_set_hemi(_hemi_i * (1.0 - 0.25 * c) * (1.0 - 0.38 * _kc) + fl * (0.16 if _fr else 1.6))
 	env.fog_depth_begin = _f0 * (1.0 - 0.75 * f)
 	env.fog_depth_end = _f1 * (1.0 - 0.62 * f - 0.15 * r)
 	var w := _sky_weights()
 	# Brouillard couleur de l'horizon du ciel affiché (assombri par l'orage comme le ciel,
 	# éclairé par les éclairs).
-	var fl_lin := untonemap(_fc if (_dome() or _cn or _pz or _ak) else _horizon(w), _exposure)
-	fl_lin *= (1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * (0.15 if _front else 1.5))
+	var fl_lin := untonemap(_fc if (_dome() or _cn or _dk or _pz or _ak) else _horizon(w), _exposure)
+	fl_lin *= (1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * (0.15 if _fr else 1.5))
 	env.fog_light_color = fl_lin.linear_to_srgb()
-	RenderingServer.global_shader_parameter_set("df_sky", Vector4(c, _sky_t, -fl if _front else fl * 0.8, _exposure))
+	RenderingServer.global_shader_parameter_set("df_sky", Vector4(c, _sky_t, -fl if _fr else fl * 0.8, _exposure))
 	RenderingServer.global_shader_parameter_set("df_sky2", Vector4(w.x, w.y, w.z, _strike))
 
 
@@ -433,24 +465,25 @@ func _apply_weather(fl: float) -> void:
 
 ## Photos du ciel de chaque emplacement du shader (sky_pano.gdshaderinc) : a dégagé, b couvert,
 ## c pluie et orage, e brouillard. La nuit : nuit claire et nuit couverte (qui sert aussi à la
-## pluie), et le brouillard est une brume de la couleur de l'horizon.
+## pluie), et le brouillard est une brume de la couleur de l'horizon. Lumière unique : une photo,
+## deux au Champ de maïs (le front arrive, puis il couvre tout).
 func _sky_names() -> Array[String]:
 	if _ak:
 		return ["polar" if _tw else "polar_n", "", "", ""]
+	if _fr:
+		return ["front_a", "front_b", "", ""]
+	if _sole:
+		return ["blue" if _bh else "afterglow" if _dk else "ember" if _cn else "clear", "", "", ""]
 	if night:
 		return ["night", "night_cloudy", "", ""]
-	if _fr:
-		return ["front_a", "front_b", "rain", "fog"]
-	if _bh:
-		return ["blue", "blue_b", "blue_b", ""]
-	return ["evening" if _ev else "dawn" if dawn() else "clear", "cloudy", "rain", "fog"]
+	return ["dawn" if dawn() else "clear", "cloudy", "rain", "fog"]
 
 
 ## Poids des photos selon les nuages c et le brouillard f : x couvert, y pluie (le reste :
 ## dégagé), z brouillard (par-dessus). La pluie et l'orage ont un peu de brouillard (f) mais
 ## gardent leur photo : la pluie (r) est retirée de f.
 func _sky_weights() -> Vector3:
-	if _front:
+	if _sole:
 		return Vector3(_fb, 0.0, 0.0)
 	var wc := smoothstep(0.62, 0.82, c)
 	var wb := smoothstep(0.22, 0.62, c) * (1.0 - wc)
@@ -464,7 +497,9 @@ func _sky_weights() -> Vector3:
 ## Couleur affichée de l'horizon du ciel pour les poids w (moyenne de chaque photo, SKIES).
 func _horizon(w: Vector3) -> Color:
 	var n := _sky_names()
-	var h: Color = Backdrop.SKIES[n[0]] * (1.0 - w.x - w.y) + Backdrop.SKIES[n[1]] * w.x
+	var h: Color = Backdrop.SKIES[n[0]] * (1.0 - w.x - w.y)
+	if w.x > 0.0:
+		h += Backdrop.SKIES[n[1]] * w.x
 	if w.y > 0.0:
 		h += Backdrop.SKIES[n[2]] * w.y
 	return h.lerp(Backdrop.SKIES[n[3] if n[3] != "" else n[0]], w.z)
@@ -475,10 +510,8 @@ func _horizon(w: Vector3) -> Color:
 func _bind_sky() -> void:
 	var n := _sky_names()
 	var w := _sky_weights()
-	var need := [true, w.x > 0.001, w.y > 0.001, w.z > 0.001]
-	if _front:
-		need[1] = true
-	if hq and not _fixed and not _dome():
+	var need := [true, w.x > 0.001 or _fr, w.y > 0.001, w.z > 0.001]
+	if hq and not _fixed:
 		need = [true, true, true, true]
 	var mats: Array[ShaderMaterial] = [sky_mat]
 	if arena.decor:
@@ -491,8 +524,8 @@ func _bind_sky() -> void:
 		m.set_shader_parameter("sky_fog_photo", 0.0 if n[3] == "" else 1.0)
 		m.set_shader_parameter("sky_haze", Backdrop.SKIES[n[0]])
 	sky_mat.set_shader_parameter("aurora_k", (0.8 if _tw else 1.0) if _ak else 0.0)
-	# Étoiles scintillantes : la photo de nuit 4K a des mipmaps (High et xHigh).
-	sky_mat.set_shader_parameter("sky_stars", 1.0 if night and hq else 0.0)
+	# Étoiles scintillantes (High et xHigh) : la photo de nuit seulement ; au crépuscule elles sont dans la photo.
+	sky_mat.set_shader_parameter("sky_stars", 1.0 if night and hq and not _sole else 0.0)
 	# Reflets « Simples » : la photo qui domine au départ (le cube peint du jeu web au Dôme).
 	if not _dome():
 		var k := 0
@@ -506,9 +539,9 @@ func _bind_sky() -> void:
 
 
 ## Projecteurs du stade (High et xHigh, allumés la nuit et toujours au Dôme, quel que soit le
-## réglage Éclairages), leurs faisceaux, et les phares.
+## réglage Éclairages), leurs faisceaux, et les phares. Casse auto : le stade est éteint.
 func _build_lights() -> void:
-	if hq and arena.decor:
+	if hq and arena.decor and not _cn:
 		var as_: float = arena.decor.AS
 		for p: Vector3 in arena.decor.flood_points:
 			var s := SpotLight3D.new()
@@ -518,8 +551,6 @@ func _build_lights() -> void:
 			s.light_energy = 6.95 if as_ > 1.0 else 5.53
 			if arena.kind == Arena.PARKING:
 				s.light_energy *= 0.22      # mâts de parking à 18 m, sodium : un fond chaud, pas un stade allumé
-			elif _cn:
-				s.light_energy *= 0.28      # éclairage partiel : un fond froid côté ouest, pas un stade allumé
 			elif not _dome():
 				s.light_energy *= NIGHT_FLOOD
 			s.spot_range = 240.0 * as_
@@ -539,7 +570,7 @@ func _build_lights() -> void:
 			add_child(b)
 			b.look_at_from_position(p + Vector3(0.0, 0.4, 0.0), tg, Vector3.UP)
 			_beams.append(b)
-	if night:
+	if beams:
 		# HEAD (2,9) et HEAD2 (2,4) : SpotLight(0xfff0d4, i, 48 / 40, 0.5, 0.6, 1.1).
 		_head = _head_light(4.34, 48.0, 0.32)
 		_head2 = _head_light(3.58, 40.0, 0.34)
@@ -556,6 +587,8 @@ func _head_light(e: float, rng: float, att: float) -> SpotLight3D:
 	h.spot_angle_attenuation = 1.503
 	h.shadow_enabled = false
 	h.visible = false
+	if _cn:      # le sol calcule lui-même ses phares (_ground_heads)
+		h.light_cull_mask = CasseNight.LAMP_MASK
 	add_child(h)
 	return h
 
@@ -574,7 +607,7 @@ func update_headlights(car: Car) -> void:
 	if _head == null:
 		return
 	if _cn:
-		_ground_sheen()
+		_ground_heads()
 	_place_head(_head, car if _lights_ok(car) else null, 17.0)
 	if not _head2.get_meta("on", false):
 		_head2.visible = false
@@ -594,9 +627,9 @@ func update_headlights(car: Car) -> void:
 	_place_head(_head2, best, 15.0)
 
 
-## Variante nocturne de la Casse auto : donne au sol les lampes des voitures les plus proches de la caméra
-## (reflet des phares dans les flaques, ground.gdshader). Low : 2 voitures, Standard : 4, High et plus : 6.
-func _ground_sheen() -> void:
+## Casse auto : donne au sol les phares des voitures les plus proches de la caméra (lumière calculée à ses sommets
+## et reflets dans les flaques, ground.gdshader). Low : 2 voitures, Standard : 4, High et plus : 6.
+func _ground_heads() -> void:
 	var gm := arena.ground_mat
 	var cam := get_viewport().get_camera_3d()
 	if gm == null or cam == null:
@@ -685,7 +718,7 @@ func _lamp_spot(c: Car) -> Vector2:
 
 func start() -> void:
 	kind = "clear"
-	c = 0.0
+	c = float(KINDS["clear"]["c"]) if _bh and hq else 0.0      # Skatepark : le voile léger du temps « Soleil », lu aussi par le vent et la fumée
 	r = 0.0
 	f = 0.0
 	wet = 0.0
@@ -694,7 +727,7 @@ func start() -> void:
 	_snow_said = false
 	_next = 1e9
 	_fixed = true
-	var pr: String = str(force["wx"]) if force.has("wx") else SaveGame.pref("weather")
+	Sound.rain = 0.0
 	if _ak:
 		# Alaska : une seule météo. Dégagé au départ (les montagnes, la Lune et l'aurore sont l'identité de
 		# l'arène), puis les chutes de neige (process) ; force["snow"] les avance (captures, essais).
@@ -704,23 +737,12 @@ func start() -> void:
 		_bind_sky()
 		_apply_snow()
 		return
-	if _cn and not (hq and KINDS.has(pr)):
-		# Casse auto après la pluie : nuit à demi couverte, brume légère, sol sec pour la physique
-		# (wet reste à 0 : l'humidité du décor est seulement visuelle). Un temps choisi à la main (High
-		# et xHigh) reste respecté.
-		kind = "cloudy"
-		c = 0.5
-		f = 0.22
+	if _sole or not hq:
+		if _fr:
+			_front_step(0.0)
 		_bind_sky()
 		return
-	if _fr and (not hq or pr == "auto" or pr == "clear" or not KINDS.has(pr)):
-		_front = true
-		_front_step(0.0)
-		_bind_sky()
-		return
-	if not hq or _dome():
-		_bind_sky()
-		return
+	var pr: String = str(force["wx"]) if force.has("wx") else SaveGame.pref("weather")
 	_fixed = KINDS.has(pr)
 	kind = pr if _fixed else (["clear", "clear", "cloudy", "rain", "storm", "fog"] as Array).pick_random()
 	var t: Dictionary = KINDS[kind]
@@ -749,18 +771,6 @@ func _apply_snow() -> void:
 		arena.ground_mat.set_shader_parameter("sky_hi", Vector3(0.06, 0.10, 0.26) if _tw else Vector3(0.02, 0.04, 0.12))
 	if arena.decor and arena.decor.alaska:
 		arena.decor.alaska.set_snow(s, hz)
-
-
-func icon_text() -> String:
-	if _ak:
-		if snow > 0.05:
-			return "Chutes de neige"
-		return "Crépuscule polaire" if _tw else "Nuit polaire"
-	if night and kind == "clear":
-		return "Nuit dégagée"
-	if _front:
-		return "Front d'orage"
-	return {"clear": "Soleil", "cloudy": "Couvert", "rain": "Pluie", "storm": "Orage", "fog": "Brouillard"}[kind]
 
 
 ## Le jeu web ne fait pas évoluer la météo dans le garage (ici : tant que le véhicule du joueur est montré).
@@ -808,17 +818,9 @@ func _front_step(dt: float) -> void:
 func _process(dt: float) -> void:
 	if dt <= 0.0:
 		return
-	if _front:
+	if _fr:
 		_front_step(dt)
 		return
-	if arena.kind == Arena.MAIS:
-		# Nuit ou temps choisi par le joueur : le vent souffle dans le maïs, plus fort sous la pluie.
-		_gust_t += dt
-		var gu := 0.3 + 0.2 * c + 0.5 * r
-		RenderingServer.global_shader_parameter_set("df_front", Vector4(-1000.0, -1000.0, 0.0, gu))
-		RenderingServer.global_shader_parameter_set("df_front2", Vector4(FRONT_WIND.x, FRONT_WIND.y, 0.0, _gust_t))
-		if arena.decor and arena.decor.mais:
-			arena.decor.mais.set_light((1.0 - c) if _fr else 0.0, gu)
 	if _ak:
 		# Alaska : le temps du ciel avance (drapé de l'aurore) et la neige se met à tomber, à tous les niveaux graphiques.
 		_sky_t += dt
@@ -834,6 +836,15 @@ func _process(dt: float) -> void:
 		return
 	if not hq:
 		return
+	if _sole:
+		# Rien ne change que le ciel : il tourne lentement. Seul l'orage du mode Nawak l'éclaire un instant.
+		_sky_t += dt
+		if flash > 0.0:
+			flash = maxf(0.0, flash - dt * (5.0 if flash > 0.5 else 2.2))
+			_apply_weather(flash if (flash > 0.15 and randf() < 0.7) else flash * 0.3)
+		else:
+			RenderingServer.global_shader_parameter_set("df_sky", Vector4(c, _sky_t, 0.0, _exposure))
+		return
 	if running and not _in_garage():
 		_next -= dt
 		if _next <= 0.0:
@@ -841,9 +852,8 @@ func _process(dt: float) -> void:
 			_next = randf_range(40.0, 80.0)
 			message.emit(MSG[kind])
 	var t: Dictionary = KINDS[kind]
-	var tc: float = 0.0 if _dome() else float(t["c"])
 	var k := 1.0 - exp(-dt * 0.12)
-	c += (tc - c) * k
+	c += (float(t["c"]) - c) * k
 	r += (float(t["r"]) - r) * k
 	f += (float(t["f"]) - f) * k
 	wet = clampf(wet + (r * dt * 0.05 if r > 0.1 else -dt * 0.008), 0.0, 1.0)
@@ -856,9 +866,9 @@ func _process(dt: float) -> void:
 	_sky_t += dt
 	_apply_weather(fl)
 	if arena.ground_mat:
-		arena.ground_mat.set_shader_parameter("shade_k", (1.0 - c) if dawn() or _fr else 0.0)
+		arena.ground_mat.set_shader_parameter("shade_k", (1.0 - c) if dawn() else 0.0)
 		arena.ground_mat.set_shader_parameter("wet", wet)
-		arena.ground_mat.set_shader_parameter("rain", r if not _dome() else 0.0)
+		arena.ground_mat.set_shader_parameter("rain", r)
 		_rain_t = fmod(_rain_t + dt, 64.0)
 		arena.ground_mat.set_shader_parameter("rain_t", _rain_t)
 	Sound.rain = r
@@ -887,8 +897,6 @@ func _process(dt: float) -> void:
 
 ## Traits de pluie : 2400 segments qui tombent dans une boîte qui suit la caméra (RAIN du jeu web).
 func _build_rain() -> void:
-	if _dome():
-		return
 	var n := RAIN_DROPS
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()

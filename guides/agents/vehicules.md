@@ -11,7 +11,27 @@ Lire obligatoirement pour toute intervention sur la géométrie, les données, l
 - Catégories et ordre des cartes : `CATS` (web) et `Shop.CATS` (Godot, seule liste, reprise par le menu), identiques, du plus léger au plus lourd (`mass`) ; la famille physique reste dans `cat`.
 - **Couleur d'origine** : clé `col` de `TYPES` (web) et de `REAL` (Godot), même valeur des deux côtés, obligatoire pour chaque véhicule. C'est la teinte de série ou de lancement du modèle réel. Elle est prise par défaut dans les trois modes, proposée en premier au garage, et sert à la fiche du menu. Le choix du joueur est retenu par véhicule et par mode (`base_<id>`). Ne pas prendre une couleur déjà gratuite ou premium : `tools/regression/paint_check.py palette` le contrôle.
 - Cartes et fiche du véhicule : `docs/fiches/<id>.webp` (planche avant, arrière, coque grise, peinture) et `<id>_v.webp` (vignette), fabriquées par `tools/blender/fiches.py`, converties pour Godot par `tools/gen_fiches.gd` (`assets/ui/fiches/*.res`). Sans vignette, la silhouette `SIL` (web) ou `scripts/ui/silhouettes.gd` la remplace.
-- Son moteur : `ENGP` (`scripts/core/sound.gd` et web).
+- Son moteur : `ENGP` (`scripts/core/sound.gd` et web) ; la famille de son suit `cyl` et `diesel`.
+
+**Conduite : une seule loi, des données réelles**
+- `TYPES` et `REAL` ne portent que les chiffres du modèle réel ; tout le reste se calcule, à l'identique, juste après `VSC` (web) et dans `VehicleTypes._drive` (Godot). Une voiture se conduit mal ou se note mal : corriger la donnée réelle, ou la loi pour les 47, jamais un chiffre calculé.
+
+| Clé | Sens |
+|---|---|
+| `mass`, `mr` | masse à vide ; `mr`, masse réelle d'un poids lourd, allégé dans le jeu (`mass` 4 600 au plus) |
+| `drive`, `tf` | `fwd`, `rwd` ou `awd` ; à quatre roues motrices, part du couple à l'avant |
+| `wf` | part du poids sur l'essieu avant, pour la motricité (`cgF` reste la position des roues) |
+| `ch` à `rp`, `nm` à `rt`, `red` | puissance, couple et leurs régimes ; rupteur |
+| `cyl`, `diesel`, `lag` | cylindres ; diesel ; temps de réponse du turbo (s), absent sans turbo |
+| `ev` | électrique : plein couple dès l'arrêt, un seul rapport |
+| `vm`, `gears`, `fin` | vitesse maximale réelle, boîte, pont |
+| `eng`, `tv` | moteur arrière (`r`) ou central (`c`) ; moteur transversal d'une quatre roues motrices |
+| `tt`, `tandem` | vrai 4x4 hors catégorie `x4` ; deux ponts arrière |
+
+- Restent des réglages de jeu : `armor`, `grip`, `mudGrip`, `steer`, `cd`. `armor` (1,08 à 1,32) équilibre les matchs, sans effet sur la conduite.
+- Transmission affichée (`dk`) : Traction, Propulsion, Intégrale (voiture ou SUV de route), 4x4 (catégorie `x4` ou `tt`), 6x4 (`tandem`). Son nom, son conseil et ses pertes de puissance sont dans `DRV`.
+- Caractère voulu, contrôlé par le banc : la traction démarre moins fort et élargit à pleins gaz, mais ne décroche pas et recule bien ; la propulsion glisse de l'arrière et recule mal ; l'intégrale accroche partout ; le 4x4 domine dans la boue et perd un peu sur goudron ; l'électrique part d'un coup ; un turbo répond avec retard ; long et lourd, un véhicule tourne et freine moins vite.
+- Banc, après toute modification : `node tools/regression/drive_web.js out=<json>`, puis `godot --headless --path . --fixed-fps 60 res://tools/regression/drive.tscn -- web=<json>` (les deux versions doivent donner les mêmes chiffres).
 
 **Chaîne de fabrication** (détails : `tools/blender/README.md`)
 1. Modèle : `tools/blender/blend_cars.py`, une fiche `SPEC0` et une fonction `<id>_x` par véhicule ; cotes de jeu dans `GAME`, `RK`, `EXH`.
@@ -76,7 +96,7 @@ IDS="$id" python3 tools/dfv_to_glb.py docs/veh/xq "$work/glb" docs/tex
 cp "$work/glb/$id.glb" assets/vehicles/xq/
 ```
 
-3. Ajouter l’ID dans `tools/dfv_package.py` et aux listes **Classics** existantes de `scripts/data/shop.gd` et `docs/index.html`, avec sa fiche (`tools/blender/fiches.py`). Garder la famille physique dans `cat`. Préserver le mode `classic` et les prix. Compléter `REAL/NAMES` de `scripts/data/vehicle_types.gd`, les stats boutique, `scripts/ui/silhouettes.gd`, `scripts/core/sound.gd` et les équivalents Web `TYPES/VNAME/SIL/ENGP`.
+3. Ajouter l’ID dans `tools/dfv_package.py` et aux listes **Classics** existantes de `scripts/data/shop.gd` et `docs/index.html`, avec sa fiche (`tools/blender/fiches.py`). Garder la famille physique dans `cat`. Préserver le mode `classic` et les prix. Compléter `REAL/NAMES` de `scripts/data/vehicle_types.gd` (données de conduite réelles comprises, les notes se calculent), `scripts/ui/silhouettes.gd`, `scripts/core/sound.gd` et les équivalents Web `TYPES/VNAME/SIL/ENGP`.
 4. Comparer les deux index, les quatre fichiers et les métadonnées Standard avec la base. Aucun autre modèle modifié. Tester `python3 tools/test_dfv_packages.py`, `node tools/test_web_vehicle_packages.js` et `godot --headless --path . --import`.
 5. Sélectionner la carte, ouvrir le garage et conduire sur chaque client en Low, Standard et xHigh. Vérifier le chemin réel `car.model.scene_file_path` et, à froid sur Web, le DFV demandé, son ID et le passage dans `buildV`. Un HTTP 200 seul ne prouve pas que le modèle s’affiche. Contrôler dimensions ×1,38 une seule fois, roues, son, cockpit, kits et témoin. Rejouer les six chocs du [guide dégâts](degats.md) en Low et xHigh, dont vitrages et insignes. Consigner résultats et limites dans le journal et la PR.
 6. Tester aussi Fury. Aucun des deux jeux n’a de carrosserie de remplacement : une voiture Web n’est créée que si son modèle est en mémoire (`vehOk`), sinon `vehNeed` le redemande et l’écran affiche « Chargement du véhicule… » ou « Réessayer ». Ne pas réintroduire de forme procédurale ; tout nouvel endroit qui crée une voiture passe par ces deux fonctions. Si le pare-brise est posé sur une coque fermée, contrôler l’ouverture réelle sur les deux moteurs, puis son retrait en vue externe. Voir `scripts/vehicle/car_cockpit.gd`, `ckWin` et `ckCut` (web, contours mesurés sur le modèle) et `godot --headless --path . --fixed-fps 60 --script tools/regression/cockpit_match.gd -- 1 "$id" 0 nawak`. Relever les contours propres au modèle.

@@ -87,7 +87,7 @@ func _build_far() -> void:
 	_far = ShaderMaterial.new()
 	_far.shader = preload("res://shaders/mais_loin.gdshader")
 	_far.set_shader_parameter("ground", preload("res://assets/arenas/ground/mais_loin.webp"))
-	_far.set_shader_parameter("shade_k", 0.0 if Weather.night else 1.0)
+	_far.set_shader_parameter("shade_k", 1.0)
 	var mi := MeshInstance3D.new()
 	mi.name = "Lointain"
 	mi.mesh = mesh

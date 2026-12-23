@@ -13,7 +13,9 @@
 // - réglage Textures « Simples » : détail procédural (textures GDET et ADET du jeu web) ;
 // - pluie : sol assombri et lisse, flaques, ronds de gouttes (×2,6) ;
 // - Clairière à l'aube : ombre de la forêt précalculée (canal B de ground_rt, gen_ground.py)
-//   au-delà de la portée des vraies ombres (52 à 66 m, comme leur fondu), teinte froide.
+//   au-delà de la portée des vraies ombres (52 à 66 m, comme leur fondu), teinte froide ;
+// - City au crépuscule : lumière des lanternes, des vitrines et du cinéma au sol, précalculée (même canal B) ; leur
+//   reflet sur le sol mouillé est dans city_lamp.gdshader.
 // Les textures chargées par three.js sont retournées (flipY) : fy() remet leurs coordonnées
 // à l'endroit pour lire les mêmes pixels que le jeu web.
 shader_type spatial;
@@ -21,8 +23,8 @@ render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 #include "res://shaders/inc/rendu.gdshaderinc"
 
 uniform sampler2D ground_col : filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D ground_bump : filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D ground_rt : filter_linear_mipmap, repeat_disable;   // R rugosité, G goudron, B ombre de la forêt
+uniform sampler2D ground_bump : filter_linear_mipmap, repeat_disable;        // carte douce : le filtrage anisotrope n'y change rien
+uniform sampler2D ground_rt : filter_linear_mipmap, repeat_disable;   // R rugosité, G goudron, B ombre de la forêt (City : G îlots, B lanternes)
 uniform vec2 g_origin = vec2(77.0, 52.0);    // le sol va de -g_origin à g_size - g_origin
 uniform vec2 g_size = vec2(154.0, 104.0);
 uniform bool hq = true;                       // matériaux High et xHigh (GHQ du jeu web)
@@ -46,16 +48,21 @@ uniform float shade_k = 0.0;                  // ombre portée précalculée (fo
 uniform float grain = 1.0;                    // force du grain de l'enrobé (Skatepark : béton lissé, grain atténué)
 uniform float relief = 1.0;                   // force du petit relief et du reflet (Champ de maïs : terre poudreuse, soleil rasant)
 uniform vec3 shade_tint = vec3(0.36, 0.42, 0.55);
+uniform float lamp_k = 0.0;                   // City : force des lanternes au sol (0 : ailleurs)
 uniform float rain = 0.0;
 uniform float rain_t = 0.0;
 uniform sampler2D ripples : filter_linear, repeat_disable;
 // Casse auto après la pluie : aspect seulement, indépendant de `wet` (que la voiture lit pour
-// l'adhérence). spill : x, z, rayon et force de la lumière rendue par le sol devant le hangar.
+// l'adhérence). spill : x, z, rayon et force du reflet chaud du hangar dans les flaques.
 uniform float after_rain = 0.0;
 uniform vec4 spill = vec4(0.0);
-uniform vec3 pd_sky : source_color = vec3(0.07, 0.082, 0.105);
-// Reflet des phares dans les flaques (variante nocturne de la Casse auto, posé par Weather) : hl_pos = lampe
-// (xyz) et force, hl_dir = axe du faisceau ; hl_n = nombre de voitures éclairées (2 en Low, jusqu'à 6 en High).
+// Lampes de la Casse auto, calculées aux sommets (un tous les 0,5 m) au lieu de vraies lumières à chaque pixel :
+// projecteur (place, axe) et lampe d'atelier, posés par CasseNight avec les mêmes valeurs que ses lumières ; phares
+// posés par Weather : hl_pos = lampe (xyz) et force, hl_dir = axe du faisceau, hl_n = nombre de voitures éclairées (2 en
+// Low, jusqu'à 6 en High).
+uniform vec3 pj_pos = vec3(0.0);
+uniform vec3 pj_dir = vec3(0.0, -1.0, 0.0);
+uniform vec3 at_pos = vec3(0.0);
 uniform int hl_n = 0;
 uniform vec4 hl_pos[6];
 uniform vec4 hl_dir[6];
@@ -69,17 +76,58 @@ const vec3 PM3 = vec3(0.60889732837677, 0.4934120178222656, 0.3372800648212433);
 
 varying vec3 wp;
 varying vec3 v_front;                         // calculé au sommet : l'ombre du front a un bord de 26 m
-
-void vertex() {
-	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	v_front = df_front.z > 0.0 ? front_light(wp.xz) : vec3(1.0);
-}
+// Lumière reçue du projecteur, de l'atelier et des phares : un vecteur tourné vers la lampe, long comme l'éclairement
+// de face (repère de vue). Le pixel n'a plus qu'à le multiplier par sa normale : le relief reste visible.
+varying vec3 v_pj;
+varying vec3 v_at;
+varying vec3 v_hl;
+varying float v_bg;                           // Casse auto : grandes plaques de terre détrempée
 
 float hs2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn2(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hs2(i), hs2(i + vec2(1.0, 0.0)), f.x), mix(hs2(i + vec2(0.0, 1.0)), hs2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// Lampe de portée rng, énergie e et décroissance att, dans la direction l : même loi que les lumières de Godot.
+vec3 lampe(vec3 l, float rng, float e, float att) {
+	float d = max(length(l), 0.05), q = d / rng;
+	q *= q;
+	q = max(1.0 - q * q, 0.0);
+	return l * (e * q * q * pow(d, -att - 1.0));
+}
+// Cône de demi-angle dont le cosinus est cut : 1 dans l'axe, 0 au bord.
+float cone(vec3 l, vec3 dir, float cut, float k) {
+	return 1.0 - pow(clamp((1.0 + dot(normalize(l), dir)) / (1.0 - cut), 0.0001, 1.0), k);
+}
+
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_front = df_front.z > 0.0 ? front_light(wp.xz) : vec3(1.0);
+	v_pj = vec3(0.0);
+	v_at = vec3(0.0);
+	v_hl = vec3(0.0);
+	v_bg = 0.0;
+	if (after_rain > 0.5) {
+		v_bg = vn2(wp.xz * 0.05 + 31.0) * 0.55 + vn2(wp.xz * 0.13 + 3.1) * 0.3 + vn2(wp.xz * 0.42 + 8.0) * 0.15;
+		vec3 l = pj_pos - wp;
+		v_pj = (VIEW_MATRIX * vec4(lampe(l, 70.0, 24.0, 0.8) * cone(l, pj_dir, 0.891, 2.2), 0.0)).xyz;
+		v_at = (VIEW_MATRIX * vec4(lampe(at_pos - wp, 28.0, 17.0, 1.3), 0.0)).xyz;
+		vec3 s = vec3(0.0);
+		for (int i = 0; i < hl_n; i++) {
+			l = hl_pos[i].xyz - wp;
+			s += lampe(l, 48.0, 4.34 * hl_pos[i].w, 0.32) * cone(l, normalize(hl_dir[i].xyz - vec3(0.0, 0.1, 0.0)), 0.8776, 1.5);
+		}
+		v_hl = (VIEW_MATRIX * vec4(s, 0.0)).xyz;
+	}
+}
+
+// vn2 et sa pente (y, z) en un seul calcul.
+vec3 vn2_d(vec2 p) {
+	vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f), du = 6.0 * f * (1.0 - f);
+	float a = hs2(i), b = hs2(i + vec2(1.0, 0.0)), c = hs2(i + vec2(0.0, 1.0)), d = hs2(i + vec2(1.0, 1.0));
+	return vec3(mix(mix(a, b, u.x), mix(c, d, u.x), u.y), du * vec2(mix(b - a, d - c, u.y), mix(c - a, d - b, u.x)));
 }
 vec2 fy(vec2 uv) { return vec2(uv.x, 1.0 - uv.y); }
 vec3 srgb_lin(vec3 c) {
@@ -197,6 +245,10 @@ void psx(float w, vec2 o, float t, vec3 pm, vec2 p, vec2 dpx, vec2 dpy,
 
 // Fissures du goudron (cellules de Voronoï, HQ).
 float cracks(vec2 p) {
+	float cm = smoothstep(0.55, 0.75, vn2(p * 0.21 + 2.0));      // là où elles se voient seulement
+	if (cm <= 0.0) {
+		return 0.0;
+	}
 	vec2 cp = p * 0.55, ci = floor(cp), cf = fract(cp);
 	float d1 = 8.0, d2 = 8.0;
 	for (int y = -1; y <= 1; y++) {
@@ -207,7 +259,14 @@ float cracks(vec2 p) {
 			if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
 		}
 	}
-	return (1.0 - smoothstep(0.0, 0.03, d2 - d1)) * smoothstep(0.55, 0.75, vn2(p * 0.21 + 2.0));
+	return (1.0 - smoothstep(0.0, 0.03, d2 - d1)) * cm;
+}
+
+// Ciel de la Casse auto (photo ember) tel qu'une flaque le renvoie, au-dessus des gradins : braise à l'ouest, bleu nuit
+// ailleurs. Même formule dans docs/index.html (emS).
+vec3 ember_sky(vec3 r) {
+	float w = max(-r.x, 0.0) / max(length(r.xz), 0.001);
+	return vec3(0.77, 0.31, 0.1) * pow(w, 2.5) * exp((0.12 - max(r.y, 0.12)) * 5.0) + vec3(0.01, 0.02, 0.07);
 }
 
 void fragment() {
@@ -220,7 +279,7 @@ void fragment() {
 	vec2 uvg = (wp.xz + g_origin) / g_size;
 	vec3 c = srgb_lin(texture(ground_col, uvg, gb).rgb);
 	vec4 rt = texture(ground_rt, uvg);
-	float v_tar = rt.g;
+	float v_tar = lamp_k > 0.0 ? 1.0 : rt.g;      // City : tout est enrobé ou pierre, le canal G sert aux îlots
 	vec2 p = wp.xz;
 	float gr = smoothstep(1.05, 1.32, c.g / max(c.r, 0.002)) * (1.0 - v_tar);
 	float md = (1.0 - gr) * (1.0 - v_tar);
@@ -233,18 +292,22 @@ void fragment() {
 		float ws = 0.0;
 		if (xq) {
 			vec2 dpx = dFdx(p), dpy = dFdy(p);
-			psx(gr, vec2(0.0, 0.5), 1.0, PM0, p, dpx, dpy, al_s, nr_s, ws);
-			psx(v_tar, vec2(0.5, 0.5), 1.0, PM1, p, dpx, dpy, al_s, nr_s, ws);
-			psx(md * (1.0 - sand), vec2(0.0, 0.0), 1.5, PM2, p, dpx, dpy, al_s, nr_s, ws);
-			psx(md * sand, vec2(0.5, 0.0), 1.0, PM3, p, dpx, dpy, al_s, nr_s, ws);
+			if (fdd > 0.0) {
+				psx(gr, vec2(0.0, 0.5), 1.0, PM0, p, dpx, dpy, al_s, nr_s, ws);
+				psx(v_tar, vec2(0.5, 0.5), 1.0, PM1, p, dpx, dpy, al_s, nr_s, ws);
+				psx(md * (1.0 - sand), vec2(0.0, 0.0), 1.5, PM2, p, dpx, dpy, al_s, nr_s, ws);
+				psx(md * sand, vec2(0.5, 0.0), 1.0, PM3, p, dpx, dpy, al_s, nr_s, ws);
+			}
 		} else {
 			vec2 q1 = p, q2 = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * p * 0.43 + 0.37;
 			vec2 dx1 = dFdx(q1), dy1 = dFdy(q1), dx2 = dFdx(q2), dy2 = dFdy(q2);
 			float bl = smoothstep(0.25, 0.75, vn2(p * 0.09 + 3.0));
-			ps(gr, vec2(0.0, 0.5), 1.0, PM0, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
-			ps(v_tar, vec2(0.5, 0.5), 1.0, PM1, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
-			ps(md * (1.0 - sand), vec2(0.0, 0.0), 1.5, PM2, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
-			ps(md * sand, vec2(0.5, 0.0), 1.0, PM3, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+			if (fdd > 0.0) {      // au-delà du fondu, plus rien à lire
+				ps(gr, vec2(0.0, 0.5), 1.0, PM0, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+				ps(v_tar, vec2(0.5, 0.5), 1.0, PM1, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+				ps(md * (1.0 - sand), vec2(0.0, 0.0), 1.5, PM2, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+				ps(md * sand, vec2(0.5, 0.0), 1.0, PM3, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+			}
 		}
 		al_s /= max(ws, 0.001);
 		nr_s /= max(ws, 0.001);
@@ -253,9 +316,13 @@ void fragment() {
 		g_pf = fdd;
 		c *= mix(vec3(1.0), clamp(al_s, 0.0, 3.0), fdd * 0.92 * mix(1.0, grain, v_tar));
 		if (hq) {
-			c *= mix(vec3(1.0), vec3(1.12, 1.05, 0.7), smoothstep(0.55, 0.8, vn2(p * 0.045 + 11.0)) * 0.4 * gr);
-			c *= mix(1.0, 0.82, smoothstep(0.5, 0.75, vn2(p * 0.31 + 4.0)) * 0.45 * gr);
-			c *= mix(1.0, 0.84, smoothstep(0.45, 0.7, vn2(p * 1.3 + 6.0)) * 0.4 * md);
+			if (gr > 0.01) {
+				c *= mix(vec3(1.0), vec3(1.12, 1.05, 0.7), smoothstep(0.55, 0.8, vn2(p * 0.045 + 11.0)) * 0.4 * gr);
+				c *= mix(1.0, 0.82, smoothstep(0.5, 0.75, vn2(p * 0.31 + 4.0)) * 0.45 * gr);
+			}
+			if (md > 0.01) {
+				c *= mix(1.0, 0.84, smoothstep(0.45, 0.7, vn2(p * 1.3 + 6.0)) * 0.4 * md);
+			}
 			if (v_tar > 0.01) {
 				g_ck = cracks(p);
 				c *= 1.0 - g_ck * 0.45 * v_tar;
@@ -263,19 +330,23 @@ void fragment() {
 			}
 		}
 	} else {
-		float lf = vn2(p * 0.13 + 3.0);
 		vec2 q = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * p;
-		vec3 dt = mix(texture(det_tex, fy(p / 2.3), db).rgb, texture(det_tex, fy(q / 3.6 + 0.37), db).rgb, smoothstep(0.3, 0.7, lf));
+		vec2 r2 = mat2(vec2(0.6, 0.8), vec2(-0.8, 0.6)) * p;
+		// Herbe et terre (dt, mi, d) : pas lues en City, où tout est enrobé.
+		vec3 dt = vec3(0.0), mi = vec3(0.0);
+		float d = 0.0;
+		if (lamp_k <= 0.0) {
+			dt = mix(texture(det_tex, fy(p / 2.3), db).rgb, texture(det_tex, fy(q / 3.6 + 0.37), db).rgb, smoothstep(0.3, 0.7, vn2(p * 0.13 + 3.0)));
+			mi = texture(det_tex, fy(r2 / 0.85 + 0.13), db).rgb;
+			d = vn2(p * 1.7) * 0.5 + vn2(p * 4.3) * 0.3 + vn2(p * 11.0) * 0.2;
+		}
 		float as = texture(asp_tex, fy(p / 1.7), db).r * 0.6 + texture(asp_tex, fy(q / 4.3), db).r * 0.4;
 		g_h = dt.r * gr + dt.b * md * 0.7 + as * v_tar * 0.5;
-		float d = vn2(p * 1.7) * 0.5 + vn2(p * 4.3) * 0.3 + vn2(p * 11.0) * 0.2;
 		c *= mix(0.86 + 0.28 * d, mix(1.0, 0.62 + 0.76 * as, grain), v_tar);
 		c *= mix(1.0, 0.42 + 1.3 * dt.r, gr);
 		c = mix(c, c * vec3(1.4, 1.18, 0.5), dt.g * gr * 0.55);
 		c *= mix(1.0, 0.68 + 0.64 * dt.b, md);
 		float fd = 1.0 - smoothstep(5.0, 24.0, dist);
-		vec2 r2 = mat2(vec2(0.6, 0.8), vec2(-0.8, 0.6)) * p;
-		vec3 mi = texture(det_tex, fy(r2 / 0.85 + 0.13), db).rgb;
 		float am = texture(asp_tex, fy(r2 / 0.55 + 0.71), db).r;
 		vec3 gc = c * mix(1.0, 0.6 + 0.8 * mi.r, fd * 0.7);
 		vec3 mc = c * mix(1.0, 0.65 + 0.7 * mi.b, fd * 0.7);
@@ -296,17 +367,17 @@ void fragment() {
 		c = (gc * gr + mc * md + ac * v_tar) / max(gr + md + v_tar, 0.001);
 		g_h += ((mi.r * gr + mi.b * md) * 0.55 + am * v_tar * 0.4) * fd - g_ck * v_tar * 0.5;
 	}
-	float pm = smoothstep(0.52, 0.7, vn2(p * 0.09 + 7.0)) * wet;
+	float pm = wet > 0.0 ? smoothstep(0.52, 0.7, vn2(p * 0.09 + 7.0)) * wet : 0.0;
 	c *= 1.0 - 0.28 * wet - 0.22 * pm;
 	g_wt = max(wet * 0.7, pm);
 	c *= mix(vec3(1.0), shade_tint, rt.b * shade_k * smoothstep(52.0, 66.0, dist));
 	float g_pd = 0.0, g_dm = 0.0;
+	vec3 g_nz = vec3(0.5, 0.0, 0.0);      // grain de la terre et sa pente (Casse auto)
 	if (after_rain > 0.5) {
 		// Terre battue détrempée par plaques, flaques peu profondes dans les creux, croûte plus claire
 		// et plus sèche entre les deux : trois brillances différentes, aucune uniforme.
-		float bg = vn2(p * 0.05 + 31.0) * 0.55 + vn2(p * 0.13 + 3.1) * 0.3 + vn2(p * 0.42 + 8.0) * 0.15;
-		g_pd = smoothstep(0.585, 0.64, bg) * (1.0 - v_tar);
-		g_dm = smoothstep(0.42, 0.55, bg) * (1.0 - v_tar);
+		g_pd = smoothstep(0.585, 0.64, v_bg) * (1.0 - v_tar);
+		g_dm = smoothstep(0.42, 0.55, v_bg) * (1.0 - v_tar);
 		// Terre détrempée : désaturée et refroidie par la lune (la chaleur ne vient que de l'atelier).
 		float lum = dot(c, vec3(0.3, 0.5, 0.2));
 		c = mix(vec3(lum) * vec3(0.8, 0.88, 1.08), c, 0.5);
@@ -326,10 +397,9 @@ void fragment() {
 	rf = mix(rf, max(g_pr, 0.5), g_pf * 0.6);
 	rf = mix(rf, 1.0, g_ck * v_tar);
 	rf = mix(rf, 0.13, g_wt);
-	rf = mix(rf, 0.05, g_pd);
 	ROUGHNESS = rf;
 	METALLIC = 0.0;
-	SPECULAR = 0.5 * relief;
+	SPECULAR = 0.5 * relief * (1.0 - g_pd);      // flaque : son miroir est calculé plus bas
 
 	// Relief : carte de bosses (bumpScale 0,05) comme three.js (dHdxy_fwd, perturbNormalArb).
 	vec2 dstx = dFdx(uvg), dsty = dFdy(uvg);
@@ -342,10 +412,15 @@ void fragment() {
 	float fdet = dot(sx, r1);
 	vec3 grad = sign(fdet) * (dbx * r1 + dby * r2);
 	n = normalize(abs(fdet) * n - grad);
+	if (after_rain > 0.5 && (g_pf <= 0.0 || g_pd + g_dm > 0.03)) {
+		g_nz = vn2_d(p * 2.6);
+	}
 	if (g_pf > 0.0) {
 		vec2 tn = g_pn * 1.1 * relief;
 		n = normalize(n + (VIEW_MATRIX * vec4(tn.x, 0.0, tn.y, 0.0)).xyz);
-	} else {
+	} else if (after_rain > 0.5) {
+		n = normalize(n - (VIEW_MATRIX * vec4(g_nz.y, 0.0, g_nz.z, 0.0)).xyz * 0.24 * relief * (1.0 - v_tar));
+	} else if (lamp_k <= 0.0) {      // City : tout est enrobé, ce grain de terre n'y pèse rien
 		vec2 q = p * 2.6;
 		float h0 = vn2(q), hx = vn2(q + vec2(0.06, 0.0)), hz = vn2(q + vec2(0.0, 0.06));
 		vec3 gw = vec3(h0 - hx, 0.0, h0 - hz) * 4.0 * relief * (1.0 - v_tar);
@@ -361,30 +436,37 @@ void fragment() {
 		}
 	}
 	if (after_rain > 0.5) {
-		// Flaque : surface plate, reflet du ciel froid (faux, sans sonde) et reflet chaud du hangar.
+		// Flaque : surface plate, miroir du ciel (ember_sky, le même à toutes les qualités) et reflet chaud du hangar.
 		n = normalize(mix(n, normalize(NORMAL), g_pd * 0.85));
-		float fr = pow(1.0 - clamp(dot(n, normalize(VIEW)), 0.0, 1.0), 1.6);
-		vec2 sd = (p - spill.xy) * vec2(0.9, 0.55);
-		float sp = smoothstep(spill.z, 0.0, length(sd)) * spill.w;
-		vec3 em = df_in(pd_sky) * g_pd * (0.35 + fr * 2.4) * (0.6 + 0.9 * vn2(p * 0.8 + 2.0)) + vec3(1.0, 0.52, 0.18) * sp * (0.11 + g_pd * 0.6 * fr + g_dm * 0.1);
-		if (hl_n > 0 && g_pd + g_dm > 0.04) {
-			// Le miroir de la flaque renvoie la lampe là où le rayon caméra-sol-lampe se referme : la traînée
-			// glisse sur l'eau quand la voiture (ou la caméra) bouge, et s'étire dans le sens du regard.
+		vec3 em = c * (vec3(1.0, 0.381, 0.065) * max(dot(n, v_pj), 0.0) + vec3(1.0, 0.552, 0.195) * max(dot(n, v_at), 0.0)
+			+ vec3(1.0, 0.94, 0.83) * max(dot(normalize(n + NORMAL), v_hl), 0.0));
+		if (g_pd + g_dm > 0.03) {
 			vec3 vw = normalize(CAMERA_POSITION_WORLD - wp);
-			vec3 nw = normalize(vec3((vn2(p * 3.1) - 0.5) * 0.12, 1.0, (vn2(p * 3.1 + 5.0) - 0.5) * 0.12));
-			vec3 rw = reflect(-vw, mix(vec3(0.0, 1.0, 0.0), nw, g_pd));
-			vec3 sh = vec3(0.0);
-			for (int i = 0; i < hl_n; i++) {
-				vec3 lv = hl_pos[i].xyz - wp;
-				float dl = length(lv);
-				vec3 ld = lv / dl;
-				float lobe = pow(max(dot(ld, rw), 0.0), 150.0);
-				float cone = smoothstep(0.15, 0.7, dot(-ld, hl_dir[i].xyz));
-				sh += lobe * cone * hl_pos[i].w / (1.0 + dl * dl * 0.004);
+			vec2 rg = vec2(g_nz.x - 0.5, g_nz.y * 0.3);
+			vec3 rs = reflect(-vw, normalize(vec3(rg.x * 0.05, 1.0, rg.y * 0.05)));
+			em += ember_sky(rs) * (0.04 + 0.96 * pow(1.0 - clamp(rs.y, 0.0, 1.0), 5.0)) * g_pd * (1.0 + rg.x);
+			float sp = smoothstep(spill.z, 0.0, length((p - spill.xy) * vec2(0.9, 0.55))) * spill.w;
+			em += vec3(1.0, 0.52, 0.18) * sp * (g_pd * 0.6 * pow(1.0 - clamp(vw.y, 0.0, 1.0), 1.6) + g_dm * 0.1);
+			if (hl_n > 0) {
+				// Le miroir de la flaque renvoie la lampe là où le rayon caméra-sol-lampe se referme : la traînée
+				// glisse sur l'eau quand la voiture (ou la caméra) bouge, et s'étire dans le sens du regard.
+				vec3 rw = reflect(-vw, normalize(vec3(rg.x * 0.12 * g_pd, 1.0, rg.y * 0.12 * g_pd)));
+				vec3 sh = vec3(0.0);
+				for (int i = 0; i < hl_n; i++) {
+					vec3 lv = hl_pos[i].xyz - wp;
+					float dl = length(lv);
+					vec3 ld = lv / dl;
+					float lobe = pow(max(dot(ld, rw), 0.0), 150.0);
+					float dv = smoothstep(0.15, 0.7, dot(-ld, hl_dir[i].xyz));
+					sh += lobe * dv * hl_pos[i].w / (1.0 + dl * dl * 0.004);
+				}
+				em += vec3(1.0, 0.9, 0.72) * sh * 5.0 * (g_pd + g_dm * 0.18);
 			}
-			em += vec3(1.0, 0.9, 0.72) * sh * 5.0 * (g_pd + g_dm * 0.18);
 		}
 		EMISSION = df_out(em);
+	}
+	if (lamp_k > 0.0) {
+		EMISSION = df_out(c * vec3(1.0, 0.5, 0.2) * lamp_k * rt.b);
 	}
 	NORMAL = n;
 }

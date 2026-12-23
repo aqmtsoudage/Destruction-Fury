@@ -13,7 +13,8 @@ extends SceneTree
 ## « partie_lac » (la même, les douze voitures posées en cercle sur la glace du lac),
 ## « regle » (transmissions : véhicules admis et refusés, grilles tirées),
 ## « traces » (creux sous les roues et garde de la caisse sur neige tassée, sur glace et dans la neige fraîche des chutes
-## de neige ; capture <préfixe>_traces.png), « cout_traces » (coût processeur du creusement et de l'envoi de la carte).
+## de neige ; capture <préfixe>_traces.png), « cout_traces » (coût processeur du creusement et de l'envoi de la carte),
+## « neige » (la météo unique suit son cours, 105 s : rien avant 60 s de jeu, pleines chutes 40 s plus tard, une annonce).
 ## « parcours », « glace », « crete » et « partie » abîment la voiture : à lancer à part des poses.
 ## NUIT=1 : nuit polaire (sinon crépuscule polaire). NEIGE=1 : chutes de neige déjà pleines. FIGE=1 : temps d'image avec les voitures à l'arrêt.
 ## PHOTOS=n : pendant « partie », une capture en caméra de jeu toutes les n secondes. ARENE=k : temps d'image d'une autre arène.
@@ -127,10 +128,12 @@ func run() -> void:
 		await _traces(m, car_id, prefix)
 	if "cout_traces" in views:
 		_cout_traces(m)
+	if "neige" in views:
+		await _neige(m)
 	for c in m.cars:
 		c.hold = c != m.player
 	for v0 in views:
-		if v0 in ["partie", "partie_lac", "parcours", "glace", "crete", "regle", "gouffre", "traces", "cout_traces"]:
+		if v0 in ["partie", "partie_lac", "parcours", "glace", "crete", "regle", "gouffre", "traces", "cout_traces", "neige"]:
 			continue
 		var v := v0
 		if v == "accrochage":
@@ -172,17 +175,21 @@ func run() -> void:
 				await RenderingServer.frame_post_draw
 			var dts: Array[float] = []
 			var tp := Time.get_ticks_usec()
+			var t_phy := 0.0      # part du processeur : un pas de physique et de scripts, le traitement d'une image
+			var t_pro := 0.0
 			for i in n_time:
 				await RenderingServer.frame_post_draw
 				var tn := Time.get_ticks_usec()
 				dts.append((tn - tp) / 1000.0)
 				tp = tn
+				t_phy += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+				t_pro += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 			var s := 0.0
 			for x in dts:
 				s += x
 			dts.sort()
-			print("TEMPS_IMAGE_MS q=%d %s moyenne %.1f mediane %.1f p95 %.1f max %.1f (%d images, %d x %d) appels %d primitives %d" % [quality, ph, s / n_time, dts[n_time / 2], dts[int(n_time * 0.95)], dts[-1], n_time, root.size.x, root.size.y,
-				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+			print("TEMPS_IMAGE_MS q=%d %s moyenne %.1f mediane %.1f p95 %.1f max %.1f (%d images, %d x %d) appels %d primitives %d pas_physique %.1f ms traitement %.1f ms" % [quality, ph, s / n_time, dts[n_time / 2], dts[int(n_time * 0.95)], dts[-1], n_time, root.size.x, root.size.y,
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), t_phy / n_time, t_pro / n_time])
 			RenderingServer.render_loop_enabled = false
 	unload_current_scene()
 	await process_frame
@@ -636,6 +643,42 @@ func _crete(m: Node, car_id: String) -> void:
 			p.global_position.x, p.global_position.z])
 	for c in m.cars:
 		c.freeze = false
+
+
+## Chutes de neige : la météo unique suit son cours pendant la partie (adversaires retenus, voiture du joueur à l'arrêt).
+## Rien avant SNOW_AT (60 s de jeu après le décompte), la moitié 20 s plus tard, pleines chutes après 40 s ; le sol
+## glissant (wet) et la neige fraîche du sol suivent ; une seule annonce. L'horloge de la météo est celle de l'affichage.
+func _neige(m: Node) -> void:
+	var w = m.weather
+	for c in m.cars:
+		if c != m.player:
+			c.hold = true
+	var said: Array[float] = []
+	w.message.connect(func(_t: String) -> void: said.append(w._snow_t))
+	var t0: float = w._snow_t
+	var el := 0.0
+	var bad: PackedStringArray = []
+	var out: PackedStringArray = []
+	# [instant de l'horloge météo, neige mini, neige maxi]
+	for mk: Array in [[w.SNOW_AT - 8.0, 0.0, 0.0], [w.SNOW_AT + w.SNOW_RAMP * 0.5, 0.45, 0.6], [w.SNOW_AT + w.SNOW_RAMP + 1.0, 1.0, 1.0]]:
+		while w._snow_t < float(mk[0]) and m.state == 2:
+			await process_frame
+			el += root.get_process_delta_time()
+			for c in m.cars:
+				c.last_hit_t = m.player.get_script().sim_t
+		var fresh: float = m.arena.ground_mat.get_shader_parameter("fresh")
+		out.append("%.1f s : neige %.2f, sol glissant %.2f, neige fraîche du sol %.2f" % [w._snow_t, w.snow, w.wet, fresh])
+		if w.snow < float(mk[1]) - 0.001 or w.snow > float(mk[2]) + 0.001 or absf(w.wet - w.snow) > 0.001 or absf(fresh - w.snow) > 0.02:
+			bad.append("valeurs à %.1f s" % w._snow_t)
+	if m.state != 2:
+		bad.append("partie arrêtée (état %d)" % m.state)
+	if absf(el - (w._snow_t - t0)) > 0.5:
+		bad.append("horloge météo %.1f s pour %.1f s d'affichage" % [w._snow_t - t0, el])
+	if said.size() != 1 or said[0] < w.SNOW_AT or said[0] > w.SNOW_AT + 1.0:
+		bad.append("annonces %s" % str(said))
+	print("NEIGE %s | annonce à %s s | horloge météo %.1f s pour %.1f s d'affichage | texte « %s »" % [" ; ".join(out), ",".join(said.map(func(v: float) -> String: return "%.1f" % v)),
+		w._snow_t - t0, el, m.hud.weather_text(w, m.arena) if m.get("hud") else ""])
+	print("NEIGE conforme" if bad.is_empty() else "NEIGE ECHEC : " + ", ".join(bad))
 
 
 ## Gouffre : une voiture lancée dedans est détruite ; une voiture poussée dedans aussi, au crédit de celle qui pousse ;

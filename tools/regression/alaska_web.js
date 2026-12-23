@@ -5,7 +5,7 @@
 //   THREE_JS=/chemin/three.min.js [DOCS=/autre/docs] [REF=/docs/de/référence] node tools/regression/alaska_web.js <qualité 0-3> <préfixe> <essais> [voitures]
 // Essais (liste à virgules) :
 //   grille    hauteur, neige meuble et glace de la page contre tools/alaska_plan.py aux mêmes points (écart < 1e-3)
-//   conduite  par voiture (ji,mk,d1,dp par défaut) : accélération, freinage et virage sur neige puis sur glace, montée de la
+//   conduite  par voiture (ji,mk,d1,rm par défaut) : accélération, freinage et virage sur neige puis sur glace, montée de la
 //             trouée centrale, traversée et sortie du ravin, pont, garde-corps ; ni NaN, ni toit, ni sortie d'enceinte
 //   gouffre   par voiture : au bord en roulant (vivante), rival poussé dans le vide (éliminé, crédité), chute (éliminée)
 //   partie    90 s simulées à 12 voitures (onze menées par l'IA, celle du joueur sans commande) : aucune voiture d'IA
@@ -14,6 +14,8 @@
 //   traces    par voiture : creux sous les roues et garde de la caisse sur neige tassée, sur glace (aucun creux) et dans
 //             la neige fraîche des chutes de neige (plus profond, 150 mm au plus), vitesse et points de vie conservés ;
 //             capture <préfixe>_traces_<voiture>.png des roues dans leur trace
+//   neige     la météo unique suit son cours (adversaires retenus, 105 s) : rien avant 60 s de jeu, la moitié à 80 s,
+//             pleines chutes à 100 s, WX.wet suit, une annonce
 //   temps     arènes 9, 0 et 8 (ARENES=) : temps d'image, appels et triangles, voitures à l'arrêt (joueur seul, puis les
 //             douze groupées devant la caméra) ; rendu logiciel sur un poste sans carte graphique
 //   autres    arènes 0, 2, 3 et 8 (ARENES=a,b pour n'en faire que certaines) : chargement sans erreur, même fin de
@@ -22,10 +24,10 @@
 //             millimètres par image au Stade et au Dôme ; sans REF, les sommes sont seulement affichées
 //   vues      captures <préfixe>_<vue>.png (mêmes points de vue que le banc Godot ; VUES=a,b pour n'en faire que certaines,
 //             NUIT=1 nuit polaire, NEIGE=0 à 1 chutes de neige avancées)
-// Sorties : une ligne par mesure (GRILLE, CONDUITE, PARTIE, ACCES, AUTRES, CAPTURE), ECHECS n puis le détail ; code de sortie 1 s'il y en a.
+// Sorties : une ligne par mesure (GRILLE, CONDUITE, PARTIE, NEIGE, ACCES, AUTRES, CAPTURE), ECHECS n puis le détail ; code de sortie 1 s'il y en a.
 const { chromium } = require('playwright');
 const fs = require('fs'), http = require('http'), path = require('path'), cp = require('child_process');
-const [q, prefix, essais, cars] = [+process.argv[2], process.argv[3], (process.argv[4] || '').split(',').filter(Boolean), (process.argv[5] || 'ji,mk,d1,dp').split(',')];
+const [q, prefix, essais, cars] = [+process.argv[2], process.argv[3], (process.argv[4] || '').split(',').filter(Boolean), (process.argv[5] || 'ji,mk,d1,rm').split(',')];
 const QP = [{mat:0,res:60,sh:1,rf:0,gr:0,cr:40,dc:40,pt:50,li:0,tx:0,lod:3},{mat:1,res:100,sh:3,rf:0,gr:0,cr:80,dc:70,pt:75,li:0,tx:1,lod:2},
   {mat:2,res:100,sh:5,rf:1,gr:70,cr:100,dc:100,pt:100,li:2,tx:2,lod:2},{mat:3,res:100,sh:5,rf:2,gr:100,cr:100,dc:100,pt:100,li:2,tx:3,lod:1}];
 const PI = Math.PI, AX = 100, AZ = 78, AR = 34;
@@ -280,6 +282,24 @@ print(json.dumps(dict(h=A.height(a('hx'), a('hz')).tolist(), m=A.mud(a('cx'), a(
   }
 
   // ---------- accès : tirages, menus, salon ----------
+  // ---------- neige : la météo unique suit son cours (adversaires retenus, voiture du joueur à l'arrêt) ----------
+  if (essais.includes('neige')) {
+    const p = await open({ car: cars[0], opp: 3 }); await p.start();
+    const r = await p.evaluate(() => new Promise(res => { const D = window.__derby, W = D.AKW, pts = []; let f = 0, said = -1;
+      for (const o of D.cars) if (o !== D.player) o.hold = true;
+      window.__hook = () => { for (const o of D.cars) o.lastHitT = D.simT; if (said < 0 && W.said) said = f / 60;
+        if (++f % 600 === 0) pts.push([f / 60, W.s, D.WX.wet, D.state]); if (f >= 6300) { window.__hook = null; res({ pts, said, wi: document.getElementById('wxi').textContent }); } }; }));
+    const at = t => r.pts.find(a => a[0] === t);
+    console.log(`NEIGE ${r.pts.map(a => `${a[0]} s : ${f2(a[1])}`).join(', ')} | annonce a ${f1(r.said)} s de jeu | sol glissant WX.wet=${f2(at(100)[2])} | affichage « ${r.wi} »`);
+    if (r.pts.some(a => a[3] !== 'play')) fail(`neige : la partie s'est arrêtée (${r.pts.map(a => a[3]).join(' ')})`);
+    if (at(50)[1] !== 0 || at(60)[1] > .01) fail(`neige : elle tombe avant 60 s de jeu (${f2(at(50)[1])} à 50 s, ${f2(at(60)[1])} à 60 s)`);
+    if (!(at(80)[1] > .45 && at(80)[1] < .6)) fail(`neige : ${f2(at(80)[1])} à 80 s (0,5 attendu)`);
+    if (!(at(100)[1] > .99)) fail(`neige : ${f2(at(100)[1])} à 100 s (1 attendu)`);
+    if (r.pts.some(a => Math.abs(a[1] - a[2]) > 1e-6)) fail('neige : WX.wet ne suit pas les chutes');
+    if (!(Math.abs(r.said - 60) < 1.5)) fail(`neige : annonce à ${f1(r.said)} s de jeu (60 attendu)`);
+    await p.done('neige');
+  }
+
   if (essais.includes('acces')) {
     const p = await open({ car: 'd1', room: true });
     const r = await p.evaluate(() => { const D = window.__derby, T = D.TYPES, all = Object.keys(T), bad = new Set(); let n = 0;

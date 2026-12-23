@@ -11,9 +11,10 @@ Usage :
 Sorties dans assets/arenas/ground/ :
     <arène>_c.webp   couleur du sol (sRGB), GS pixels par mètre (12, ou 9 dans le Stade XL)
     <arène>_b.webp   relief (carte de bosses, gris), même taille
-    <arène>_rt.webp  4 pixels par mètre : R = rugosité (canvas rTex), G = goudron (tarFn),
+    <arène>_rt.webp  4 pixels par mètre : R = rugosité (canvas rTex), G = goudron (tarFn ; City : 0 dans
+                     les îlots, à plus de 0,6 m des façades, 1 ailleurs),
                      B = ombre portée sous le soleil rasant : forêt de la Clairière, rangs du Champ
-                     de maïs (sinon 0)
+                     de maïs ; City : lumière des lanternes, des vitrines et du cinéma (sinon 0)
     detail_g.webp    détail procédural du sol (GDET : R brins, G herbe sèche, B cailloux), 1024²
     detail_a.webp    détail procédural du goudron (ADET), 512²
     tuft.webp        brins d'herbe des touffes (256 x 128, avec transparence)
@@ -28,6 +29,7 @@ Le hasard du jeu web (Math.random) est remplacé par des graines fixes.
 Les primitives du canvas 2D (rectangles, traits, arcs, dégradés, texte) sont rastérisées ici avec
 un anticrénelage par couverture, puis composées dans le même ordre que le jeu web.
 """
+import json
 import sys
 from pathlib import Path
 
@@ -1148,6 +1150,31 @@ class Ground:
         im = Image.fromarray((sh * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.6))
         return np.asarray(im, np.float64)
 
+    def city_lamps(self):
+        """City : lumière des lanternes, des vitrines et du cinéma au sol (0..255, 4 px/m, 255 sous une lanterne).
+        Sources : « lamp » de docs/maps/city.json (tools/gen_city.py). Les îlots arrêtent la lumière."""
+        S = 4
+        y, x = np.mgrid[0:self.CH * S, 0:self.CW * S].astype(np.float64)
+        wx, wz = (x + .5) / S - self.OX, (y + .5) / S - self.OZ
+        L = np.array(json.loads((ROOT / "docs" / "maps" / "city.json").read_text())["lamp"]).reshape(-1, 4)
+        src = [(x0, 4.6, z0, 1.0) for x0, _, z0, a in L if a < 50]
+        for x0, h, z0, a in L:
+            if a > 50 and h > 3:                                   # marquise du cinéma : une rampe de 12 m
+                src += [(x0 - .6, h, z0 + k * 2.4, .42) for k in range(-2, 3)]
+            elif a > 50:                                           # vitrine éclairée
+                src.append((x0, h, z0, .2))
+        e = np.zeros_like(wx)
+        for x0, h, z0, k in src:
+            r2 = (wx - x0) ** 2 + (wz - z0) ** 2
+            m = r2 < 24.0 ** 2
+            px, pz = wx[m], wz[m]
+            see = np.ones(len(px))
+            for t in np.linspace(.12, .96, 22):                    # du sol vers la source, à hauteur d'immeuble
+                see = np.minimum(see, np.clip(city_plan.block_sd(x0 + (px - x0) * t, z0 + (pz - z0) * t) / .5 + .5, 0, 1))
+            e[m] += k * 4.6 ** 2 * h / (h * h + r2[m]) ** 1.5 * see * np.clip((24 - np.sqrt(r2[m])) / 8, 0, 1)
+        im = Image.fromarray((np.clip(e, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.0))
+        return np.asarray(im, np.float64)
+
     # -- City, « Le dernier rayon » : chaussées rapiécées, bordures de pierre, trottoirs, place pavée.
     #    Tout vient du plan (tools/city_plan.py) ; le jeu web charge cette même image (docs/maps).
     def paint_city(self):
@@ -1330,8 +1357,8 @@ class Ground:
         r4 = np.asarray(Image.fromarray(u8(rough)).resize((self.CW * 4, self.CH * 4), Image.BOX), np.float64)
         sh_, sw_ = r4.shape
         yy, xx = np.mgrid[0:sh_, 0:sw_].astype(np.float64)
-        tar = A.tar_fn((xx + .5) / 4 - OX, (yy + .5) / 4 - OZ)
-        return gx, bx, r4, tar
+        free = (CP.block_sd((xx + .5) / 4 - OX, (yy + .5) / 4 - OZ) > -.6).astype(np.float64)
+        return gx, bx, r4, free
 
     def paint_skate(self):
         """Skatepark, « Urban Fury Festival » : une place de béton coulé reconvertie en aire de derby. Dalles de 6 m
@@ -1858,7 +1885,7 @@ def main():
         col, bump, rough, tar = g.paint()
         save(col, OUT / (g.A.name + "_c.webp"), "RGB")
         save(bump, OUT / (g.A.name + "_b.webp"), "L")
-        shade = g.forest_shade() if g.A.A2 else g.dome_loose if g.A.A4 else g.mais_shade if g.A.A8 else g.alaska_shade if g.A.A9 else np.zeros_like(rough)
+        shade = g.forest_shade() if g.A.A2 else g.dome_loose if g.A.A4 else g.mais_shade if g.A.A8 else g.city_lamps() if g.A.A7 else g.alaska_shade if g.A.A9 else np.zeros_like(rough)
         rt = np.stack([rough, tar * 255.0, shade], -1)
         save(rt, OUT / (g.A.name + "_rt.webp"), "RGB")
         if g.A.A7:
@@ -1867,7 +1894,8 @@ def main():
             u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
             Image.fromarray(u(col), "RGB").save(web / "city_sol_c.webp", quality=84, method=6)
             Image.fromarray(u(bump), "L").save(web / "city_sol_b.webp", quality=78, method=6)
-            Image.fromarray(u(rough), "L").save(web / "city_sol_r.webp", quality=80, method=6)
+            # R îlots, G rugosité (le canal que lit three.js), B lanternes.
+            Image.fromarray(u(np.stack([tar * 255.0, rough, shade], -1)), "RGB").save(web / "city_sol_r.webp", quality=88, method=6)
             print("   docs/maps/city_sol_{c,b,r}.webp")
         if g.A.A3:
             # Skatepark : le jeu web charge la même peinture (docs/maps, avec perte).
