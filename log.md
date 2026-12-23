@@ -4296,3 +4296,13 @@ Claude Code · `perf/web-pixel-en-jeu` · base `4f68ffc` · suite de l'entrée �
 - **Essayé, non retenu.** Bruit du sol gravé dans une texture : +7 % (le sol est déjà limité par ses lectures). Zones d'herbe de 25 m au lieu de 60 : aucun gain, 16 dessins de plus. Seuil de la mosaïque à 2 % : 1 à 2 % de gain, écart visible sur les chiffres.
 - **Limites.** Ni iPhone ni carte graphique réelle : le gain en FPS n'est pas connu. Le rendu logiciel ignore l'anisotropie de `textureGrad`, le détail au loin est à regarder sur un vrai appareil. Godot non touché : `shaders/ground.gdshader` et le shader de peinture ont les mêmes calculs et pourraient recevoir les mêmes conditions.
 - **Reprise.** Relever le compteur sur iPhone, puis décider de relever ou non la résolution maximale (`DPRMAX`, 2 aujourd'hui).
+
+## 23 décembre 2026 — La Féline (o1), premier jalon · Modèle Blender
+
+Claude Code · `feat/oldschool-jaguar-type-e` · base [46d5f01](https://github.com/aqmtsoudage/Destruction-Fury/commit/46d5f01) · Blender seulement, rien n'est encore raccordé aux deux jeux
+
+- **Avant.** Aucune voiture des années 1960 ni catégorie Old School. L'identifiant `o1` était libre.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — Bloc `O1-BLOCK-BEGIN…END` : `O1Nappe`, `O1Drap` et `O1Skin` (caisse continue tirée de nappes lissées sur les relevés), `hullfix_o1` (vitres, phares, bouche, logement de plaque), `o1_cloisons` (parois restées dans les passages de roue là où deux volumes de découpe se recouvrent), `o1_x` (phares carénés, chromes, feux, ouïes, joints, échappement), `o1_habitacle` (poste à droite, cuir cognac, planche noire, volant bois), `rim_o1` (roue à rayons). Fiche `SPEC0`, `GAME`, `RK`, `EXH` et une ligne dans `wheel`. Aucun autre véhicule touché.
+- **Sources.** Profil et dessus cotés du catalogue Jaguar de 1961, coupé 3.8 de 1963 du Jaguar Daimler Heritage Trust, fiche FIA, vingt-six photos de Wikimedia Commons calées sur les roues. Aucune image source dans le dépôt.
+- **Contrôle.** Export Standard 49 575 triangles, xHigh 138 530, 46 groupes, 23 matières, `WHEELCLASH` 0 dans les deux qualités. Zébrures relues : nez et capot sans ondulation.
+- **Reste à faire.** Mesure du recouvrement, paquets, catégorie Old School, raccordement et essais dans les deux jeux.
