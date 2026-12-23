@@ -264,8 +264,10 @@ vec3 livery(vec3 c, inout float rr) {
 		float ck = mod(floor(z / q) + floor((y - y0) / q), 2.0);
 		m1 = inb * ck;
 		m2 = inb * (1.0 - ck);
+	} else if (liv_t == 6) {
+		m1 = bnd(y, u.y, u.z);      // bande de ceinture tout autour de la caisse (livrée d'origine)
 	}
-	if (liv_t >= 3 && liv_t <= 5) {
+	if (liv_t >= 3 && liv_t <= 6) {
 		// Bandes définies par la hauteur (bande latérale, liseré du deux tons, damier) : effacées sur les faces presque
 		// horizontales (dessus d'un caisson, d'un pare-chocs), où la projection les étirerait sur toute la face.
 		float fy = 1.0 - smoothstep(0.9, 0.97, abs(normalize(lnrm).y));
