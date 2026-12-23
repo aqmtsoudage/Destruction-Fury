@@ -41,7 +41,8 @@ func _init(p: PackedVector3Array, n: PackedVector3Array, c: PackedColorArray, i:
 	_cid.fill(-1)
 
 
-## defs : ouvrants [{s, z0, z1, y0, y1, x0 ou hx, ax, nt}] ; W : largeur ; edge : plus longue arête du maillage.
+## defs : ouvrants [{s, z0, z1, y0, y1, x0 ou hx (et hp : contour par hauteur), ax, nt, pl}] (pl : demi-plans d'un contour convexe,
+## facultatif) ; W : largeur ; edge : plus longue arête du maillage.
 func run(defs: Array[Dictionary], W: float, edge: float) -> void:
 	if defs.is_empty():
 		return
@@ -109,6 +110,21 @@ func _one(d: Dictionary, p: int, W: float) -> void:
 		var hi := pa.max(pb).max(pc)
 		var x := maxf(lo.x * s, hi.x * s) - W * INNER if s != 0.0 else hm - maxf(lo.x, -hi.x)
 		_on[t] = 1 if (hi.z > z0 and lo.z < z1 and hi.y > y0 and lo.y < y1 and x > 0.0) else 0
+	if d.has("pl"):
+		# Ouvrant tracé sur ses joints (u4 : coulissante, battants) : chaque côté du contour, puis le sens de la tôle.
+		for h: Vector4 in d["pl"]:
+			_step(Vector3(h.x, h.y, h.z), h.w, false, 0.002, 0)
+		if s != 0.0:
+			_step(Vector3(s, 0.0, 0.0), -float(d["x0"]), false, EPS, 0)
+		else:
+			_step(Vector3(0.0, 0.0, -1.0), z1, false, EPS, 0)
+		_step(d["ax"], -float(d["nt"]), true, EPS_N, 0)
+		for t in _cand:
+			if _on[t] == 1:
+				pan[t] |= bit
+				zone[t] |= bit
+		_pass_on(n0, p)
+		return
 	_step(Vector3(0.0, 0.0, 1.0), -z0, false, EPS, 0)
 	_step(Vector3(0.0, 0.0, -1.0), z1, false, EPS, 0)
 	_step(Vector3(0.0, 1.0, 0.0), -y0, false, EPS, 0)
@@ -116,6 +132,15 @@ func _one(d: Dictionary, p: int, W: float) -> void:
 		_step(Vector3(0.0, -1.0, 0.0), y1, false, EPS, 0)
 	if s != 0.0:
 		_step(Vector3(s, 0.0, 0.0), -float(d["x0"]), false, EPS, 2)
+	elif d.has("hp"):
+		# Contour convexe [hauteur, demi-largeur] de bas en haut : une coupe droite par segment et par côté.
+		var hp: Array = d["hp"]
+		for i in range(1, hp.size()):
+			var a: float = hp[i - 1][0]
+			var w: float = hp[i - 1][1]
+			var k: float = (float(hp[i][1]) - w) / (float(hp[i][0]) - a)
+			_step(Vector3(-1.0, k, 0.0), w - k * a, false, EPS, 0)
+			_step(Vector3(1.0, k, 0.0), w - k * a, false, EPS, 0)
 	else:
 		var h0: float = d["hx"][0]
 		var k: float = (float(d["hx"][1]) - h0) / (z1 - z0)
@@ -130,7 +155,11 @@ func _one(d: Dictionary, p: int, W: float) -> void:
 		if _on[t] == 1 or (_on[t] == 2 and (pos[tri[t * 3]].x + pos[tri[t * 3 + 1]].x + pos[tri[t * 3 + 2]].x) * s > W * INNER * 3.0):
 			pan[t] |= bit
 			zone[t] |= bit
-	# Triangles nés de cette coupe : à regarder aussi par les ouvrants suivants.
+	_pass_on(n0, p)
+
+
+## Triangles nés de la coupe de l'ouvrant p (à partir de n0) : à regarder aussi par les ouvrants suivants.
+func _pass_on(n0: int, p: int) -> void:
 	for t in range(n0, tri.size() / 3):
 		var m := _near[tri[t * 3]] | _near[tri[t * 3 + 1]] | _near[tri[t * 3 + 2]]
 		for q in range(p + 1, _list.size()):

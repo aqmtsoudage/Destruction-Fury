@@ -8,7 +8,8 @@
 //   conduite  par voiture (ji,mk,d1,dp par défaut) : accélération, freinage et virage sur neige puis sur glace, montée de la
 //             trouée centrale, traversée et sortie du ravin, pont, garde-corps ; ni NaN, ni toit, ni sortie d'enceinte
 //   gouffre   par voiture : au bord en roulant (vivante), rival poussé dans le vide (éliminé, crédité), chute (éliminée)
-//   partie    90 s simulées à 12 voitures menées par l'IA : aucune bloquée plus de 10 s, dégâts qui progressent
+//   partie    90 s simulées à 12 voitures (onze menées par l'IA, celle du joueur sans commande) : aucune voiture d'IA
+//             bloquée plus de 10 s tant qu'il en reste deux en vie, dégâts qui progressent
 //   acces     200 grilles tirées, menus et salon multijoueur simulé : g1 (traction) et e3 (propulsion) refusés, d1 admise
 //   traces    par voiture : creux sous les roues et garde de la caisse sur neige tassée, sur glace (aucun creux) et dans
 //             la neige fraîche des chutes de neige (plus profond, 150 mm au plus), vitesse et points de vie conservés ;
@@ -31,7 +32,7 @@ const PI = Math.PI, AX = 100, AZ = 78, AR = 34;
 // Mêmes points de vue que CAMS de tools/regression/alaska.gd (position, puis point visé).
 const CAMS = {ensemble:[-78,46,-104,10,0,22],dessus:[0,190,-.1,0,0,0],panorama:[0,9.5,-72,4,16,200],glacier:[-24,3.2,22,6,26,300],chalet:[-98.5,3.4,-24,-128,4.5,-4],paddock:[-92,5,26,-116,2,4],
   gouffre_vue:[58,15,-36,90,-3,-50],balcon:[66,9,-66,92,2,-30],talus:[-66,3.2,26,-99,2,2],paroi:[10,9,-50,-20,8,-78],base:[88,3,56,122,3,84],arche:[-78,2.4,4,-101,4.5,12],station:[-60,4,10,-236,44,262],
-  foret:[30,8,-40,60,9,-62],glace_detail:[-12,1.3,50,2,0,62],neige_detail:[-33,1.5,-33,-33,1.6,-41],pont_vue:[80,3,-8,92,.6,7]};
+  foret:[30,8,-40,60,9,-62],glace_detail:[-12,1.3,50,2,0,62],neige_detail:[-33,4.6,-33,-33,4.7,-41],pont_vue:[80,3,-8,92,.6,7]};
 const repo = path.join(__dirname, '..', '..'), root = process.env.DOCS || path.join(repo, 'docs');
 const MIME = {'.html':'text/html','.js':'text/javascript','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.gz':'application/octet-stream','.svg':'image/svg+xml'};
 const serve = dir => new Promise(r => { const s = http.createServer((rq, rs) => {
@@ -250,7 +251,7 @@ print(json.dumps(dict(h=A.height(a('hx'), a('hz')).tolist(), m=A.mud(a('cx'), a(
     await p.done('gouffre ' + car);
   }
 
-  // ---------- partie : 12 voitures, toutes menées par l'IA, 90 s ----------
+  // ---------- partie : 12 voitures, 90 s ; onze menées par l'IA, celle du joueur reste sans commande (cible immobile) ----------
   if (essais.includes('partie')) {
     const p = await open({ car: cars[0], opp: 11 }); await p.start();
     const r = await p.evaluate(async ([AX, AZ, AR]) => {
@@ -258,13 +259,13 @@ print(json.dumps(dict(h=A.height(a('hx'), a('hz')).tolist(), m=A.mud(a('cx'), a(
       const sdf = D.sdf;      // contour irrégulier de l'aire (AK.OL)
       const anc = cs.map(c => [c.x, c.z, 0]), stuck = [], bad = [], roof = cs.map(() => 0), hp0 = cs.reduce((a, c) => a + c.hp, 0), steps = [], zone = { lac: 0, plaine: 0, foret: 0, boucle: 0 }; let f = 0, hm = 0, vm = 0;
       const tid = c => c.T && c.T.id || '?';
-      await new Promise(res => { window.__hook = () => { cs.forEach((c, i) => {
+      await new Promise(res => { window.__hook = () => { const seule = cs.filter(c => c.alive).length < 2; cs.forEach((c, i) => {
         if (![c.x, c.y, c.z, c.h, c.vx, c.vz].every(Number.isFinite)) { if (!bad.some(b => b.startsWith('NaN ' + i))) bad.push(`NaN ${i} (${tid(c)}) à ${(f / 60).toFixed(1)} s`); return; }
         if (!c.alive) return; const h = c.y - D.hgt(c.x, c.z), v = Math.hypot(c.vx, c.vz); hm = Math.max(hm, h); vm = Math.max(vm, v);
         if (sdf(c.x, c.z) > .5 && !bad.some(b => b.startsWith('hors ' + i))) bad.push(`hors ${i} (${tid(c)}) en (${c.x.toFixed(1)} ; ${c.z.toFixed(1)}) à ${(f / 60).toFixed(1)} s`);
         roof[i] = Math.cos(c.rl) * Math.cos(c.pit) < .35 ? roof[i] + 1 : 0; if (roof[i] === 300) bad.push(`toit ${i} (${tid(c)}) 5 s en (${c.x.toFixed(0)} ; ${c.z.toFixed(0)})`);
-        // bloquée : vivante, et restée plus de 10 s à moins de 1,5 m du même point
-        if (Math.hypot(c.x - anc[i][0], c.z - anc[i][1]) > 1.5) anc[i] = [c.x, c.z, f]; else if (f - anc[i][2] === 600) stuck.push(`${tid(c)} en (${c.x.toFixed(1)} ; ${c.z.toFixed(1)}) de ${(anc[i][2] / 60).toFixed(0)} à ${(f / 60).toFixed(0)} s, glace ${D.iceAt(c.x, c.z).toFixed(2)}, pv ${c.hp.toFixed(0)}`);
+        // bloquée : vivante, et restée plus de 10 s à moins de 1,5 m du même point (ni la voiture du joueur, sans commande, ni la dernière en vie, qui s'arrête)
+        if (c === P || seule || Math.hypot(c.x - anc[i][0], c.z - anc[i][1]) > 1.5) anc[i] = [c.x, c.z, f]; else if (f - anc[i][2] === 600) stuck.push(`${tid(c)} en (${c.x.toFixed(1)} ; ${c.z.toFixed(1)}) de ${(anc[i][2] / 60).toFixed(0)} à ${(f / 60).toFixed(0)} s, glace ${D.iceAt(c.x, c.z).toFixed(2)}, pv ${c.hp.toFixed(0)}`);
         if (f % 30 === 0) zone[D.iceAt(c.x, c.z) > .5 ? 'lac' : c.z < -14 ? 'foret' : sdf(c.x, c.z) > -15 ? 'boucle' : 'plaine']++; });
         if (++f % 1800 === 0) steps.push([cs.filter(c => c.alive).length, hp0 - cs.reduce((a, c) => a + Math.max(0, c.hp), 0)]);
         if (f >= 5400) { window.__hook = null; res(); } }; });
@@ -295,9 +296,9 @@ print(json.dumps(dict(h=A.height(a('hx'), a('hz')).tolist(), m=A.mud(a('cx'), a(
     console.log(`ACCES menu d1 : « ${m.veh.rule} » suivant=« ${m.veh.next} »${m.veh.dis ? ' bloque' : ''} ecran_depart=${m.sc} grises_onglet=${m.veh.off.join(' ')} garage_sans_regle=${!m.pick.rule && !m.pick.off}`);
     if (m.veh.rule !== `Alaska : transmission intégrale obligatoire · ${r.awd.length} véhicules admis` || m.veh.bad || m.veh.dis || m.sc !== 'ready' || m.pick.rule || m.pick.off) fail(`accès : menu avec d1 : ${JSON.stringify(m)}`);
     // une carte grisée ne se choisit pas ; un onglet sans véhicule admis garde le véhicule choisi
-    const clic = await p.evaluate(() => { const D = window.__derby, q = s => document.querySelector(s); q('#tabs [data-c="classic"]').click(); const g = q('#cards [data-t="g1"]'); const off = g.classList.contains('off'); g.click(); const a = D.pType; q('#tabs [data-c="util"]').click(); const b = D.pType, n = document.querySelectorAll('#cards .vc.off').length; q('#tabs [data-c="x4"]').click(); const c = D.pType; q('#tabs [data-c="classic"]').click(); q('#cards [data-t="d1"]').click(); return { off, a, b, n, c, d: D.pType }; });
+    const clic = await p.evaluate(() => { const D = window.__derby, q = s => document.querySelector(s); q('#tabs [data-c="classic"]').click(); const g = q('#cards [data-t="g1"]'); const off = g.classList.contains('off'); g.click(); const a = D.pType; q('#tabs [data-c="util"]').click(); const b = D.pType, n = document.querySelectorAll('#cards .vc.off').length, nu = document.querySelectorAll('#cards .vc').length; q('#tabs [data-c="x4"]').click(); const c = D.pType; q('#tabs [data-c="classic"]').click(); q('#cards [data-t="d1"]').click(); return { off, a, b, n, nu, c, d: D.pType }; });
     console.log(`ACCES cartes : g1 grisee=${clic.off}, clic sans effet=${clic.a === 'd1'}, onglet Utilitaires (${clic.n} grisees) garde ${clic.b}, onglet 4x4 choisit ${clic.c}, retour ${clic.d}`);
-    if (!clic.off || clic.a !== 'd1' || clic.b !== 'd1' || clic.n !== 3 || clic.c === 'd1' || clic.d !== 'd1') fail(`accès : cartes ${JSON.stringify(clic)}`);
+    if (!clic.off || clic.a !== 'd1' || clic.b !== 'd1' || !clic.n || clic.n !== clic.nu || clic.c === 'd1' || clic.d !== 'd1') fail(`accès : cartes ${JSON.stringify(clic)}`);
     // salon simulé : un joueur en traction bloque le lancement ; une fois en 4x4, la partie part avec des bots admis
     const peers = ty => p.evaluate(ty => { const D = window.__derby, $ = id => document.getElementById(id); D.goSc('mp');
       window.__peers({ peers: [{ peer: 'A', sameTab: true, kind: 'viewer', presence: { mp: 1, n: 'Moi', ty: D.pType, ar: 9 } }, { peer: 'B', kind: 'viewer', presence: { mp: 1, n: 'Bob', ty, ar: 9, rd: 1 } }], left: [] });
