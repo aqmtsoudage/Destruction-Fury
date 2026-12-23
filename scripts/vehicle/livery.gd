@@ -51,6 +51,12 @@ static func player(mode: String, type_id: String) -> Dictionary:
 	var fin := Shop.finish(mode, base)
 	if mode == "fury":
 		return {"base": base, "t": 9, "w": c["w"], "c2": c["c2"], "c3": 0, "f": fin[0], "t2": fin[1]}
+	# Livrée d'origine (clé « band » : bas, haut en mètres réels, couleur) : gardée tant que le joueur garde la couleur
+	# d'origine et n'a pas choisi de motif.
+	var own: Dictionary = VehicleTypes.REAL[type_id]
+	var raw: Variant = SaveGame.data["cust"].get(mode)
+	if own.has("band") and base == int(own["col"]) and int((raw as Dictionary).get("t", 0) if raw is Dictionary else 0) == 0:
+		return {"base": base, "t": 6, "c2": own["band"][2], "c3": 0, "f": fin[0], "t2": fin[1]}
 	return {"base": base, "t": c["t"], "c2": c["c2"], "c3": c["c3"], "f": fin[0], "t2": fin[1]}
 
 
@@ -77,7 +83,10 @@ static func apply(car: Car, liv: Dictionary, num: int) -> void:
 		p.set_shader_parameter("war_color", Shop.color(liv.get("c2", 0)))
 	else:
 		p.set_shader_parameter("liv_t", lt)
-		p.set_shader_parameter("liv_u", _lu(lt, W, 0))
+		var u := _lu(lt, W, 0)
+		if lt == 6 and t.has("band"):
+			u = Vector4(6, float(t["band"][0]) * VehicleTypes.SCALE, float(t["band"][1]) * VehicleTypes.SCALE, 0)
+		p.set_shader_parameter("liv_u", u)
 		p.set_shader_parameter("liv_c2", Shop.color(liv.get("c2", 0)))
 		p.set_shader_parameter("liv_c3", Shop.color(liv.get("c3", 0)))
 	var l2: Array = m.get("L2", [W * 0.5, rd, rd + H])

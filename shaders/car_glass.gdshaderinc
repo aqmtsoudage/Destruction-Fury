@@ -6,12 +6,14 @@
 // - genre 1, pare-brise (verre feuilleté) : toile d'araignée autour de l'impact (fissures rayonnantes et
 //   cercles brisés, cœur écrasé blanchi) ; les éclats reflètent chacun de travers ; au-delà de 0,85,
 //   trou aux bords déchiquetés qui suivent les fissures ;
-// - genre 0, vitres trempées (côtés, lunette) : petite étoile, puis la vitre éclate d'un coup : il ne
-//   reste que des éclats le long du cadre ;
+// - genre 0, vitres trempées à côté des places avant, et genre 2, celles de derrière (côtés, lunette, toit) : petite
+//   étoile, puis la vitre éclate d'un coup : il ne reste que des éclats le long du cadre ;
 // - genre 3, cache de phare : jamais brisé.
-// Par les trous on voit un faux habitacle (sièges, vitres d'en face) calculé sur le rayon du regard, sans
-// géométrie en plus ; en xHigh, la vitre transparente laisse voir le vrai.
-// Inclus par car_glass.gdshader (opaque) et car_glass_xq.gdshader (xHigh, ou CarDamage.CLEAR dès Standard : transparente).
+// Opacité (gVit du jeu web) : 14 % devant (genres 0 et 1), 70 % derrière (genre 2) ; le verre grisaille avec les dégâts.
+// En dessous de xHigh la vitre reste un dessin opaque : l'habitacle (sièges, banquette, pilote, planche de bord, vitres
+// d'en face) est calculé sur le rayon du regard et paraît au travers et par les trous, sans géométrie ni transparence.
+// En xHigh, et dès Standard pour CarDamage.CLEAR, la vitre est vraiment transparente et laisse voir l'habitacle modélisé.
+// Inclus par car_glass.gdshader (opaque) et car_glass_xq.gdshader (transparente).
 
 #define DENT_WRINKLES   // mêmes plis que la peinture : la vitre suit la tôle sans se décoller
 #include "res://shaders/car_dent.gdshaderinc"
@@ -19,16 +21,15 @@
 #include "res://shaders/car_fold.gdshaderinc"
 
 uniform vec4 pn[24];
-uniform vec4 cab = vec4(0.7, 0.9, 1.4, -1.5);   // habitacle : demi-largeur, bas et haut des vitres, arrière
-uniform float cab_z = 0.6;                       // et avant
+uniform vec4 cab = vec4(0.7, 0.9, 1.4, -1.5);   // habitacle : demi-largeur (< 0 : conduite à droite), bas et haut des vitres, arrière
+uniform vec3 cab_z = vec3(0.6, -1.2, 1.0);       // avant, bout arrière des vitres latérales, lunette (1) ou non
+uniform int cab_n = 18;                          // pas du regard dans l'habitacle (12 en Low)
 uniform vec4 g = vec4(0.015, 0.02, 0.028, 0.24);
 uniform float metal = 0.25;
 uniform vec2 l2 = vec2(0.2, 0.84);            // bas et haut de la caisse
 uniform float dirt = 0.0;
 uniform float burn = 0.0;
 uniform bool hq = false;
-uniform float clear_z = 10000.0;                 // verre clair devant ce z (CarDamage.CLEAR)
-uniform vec2 tint_a = vec2(0.46, 0.95);          // opacité du verre teinté, de face et en rasant
 
 varying vec3 lpos;
 varying vec4 v_pn;
@@ -121,40 +122,96 @@ float web(vec2 q, float R, float nr, float sd, out vec2 cell) {
 	return max(cr, core * (0.55 + 0.45 * vor_e(q * 180.0)));
 }
 
-float ell(vec3 o, vec3 d, vec3 c, vec3 s) {
-	o = (o - c) / s;
-	d /= s;
-	float b = dot(o, d);
-	vec3 q = o - d * b / dot(d, d);
-	return b < 0.0 ? 1.0 - smoothstep(0.9, 1.0, dot(q, q)) : 0.0;
+// Habitacle vu au travers (gIn et gCab du jeu web, cotes réelles : les modèles sont agrandis de 1,38). Distance à la pièce la
+// plus proche : sièges et appuis-tête, banquette, planche de bord, pilote. x est plié : deux sièges pour le prix d'un.
+// cq : rang du pilote, hauteur de tête, ceinture de caisse, arrière ; cw : demi-largeur, avant, place du pilote (1 à gauche).
+// mt : matière touchée (0 garniture, 1 combinaison, 2 casque). Teintes plus claires que sur le web : le rendu de Godot, plus
+// contrasté, écrase les tons sombres.
+const float SC = 1.38;
+
+float bx(vec3 p, vec3 b, float r) {
+	p = abs(p) - b + r;
+	return length(max(p, vec3(0.0))) + min(max(p.x, max(p.y, p.z)), 0.0) - r;
 }
 
-// Faux habitacle : rayon du regard jusqu'à la paroi d'en face, vitres opposées et dossiers de sièges.
+float seat(vec3 q, float w) {
+	return min(bx(q + vec3(0.0, 0.44, 0.0), vec3(w, 0.31, 0.06), 0.055), bx(q + vec3(0.0, 0.02, 0.0), vec3(0.13, 0.085, 0.045), 0.04));
+}
+
+float inside(vec3 p, vec4 cq, vec3 cw, out float mt) {
+	float x0 = cw.x * 0.47;
+	float h = p.y - cq.y;
+	float ln = (h + 0.8) * 0.24;          // dossiers inclinés
+	float b2 = p.z - cq.x + 0.86;
+	float d = min(seat(vec3(abs(p.x) - x0, h, p.z - cq.x + ln), 0.23), bx(vec3(abs(p.x) - x0, h + 0.8, p.z - cq.x - 0.24), vec3(0.23, 0.08, 0.25), 0.06));
+	if (cq.x - cq.w > 1.05) {
+		if (cw.x > 1.0) {
+			b2 += 0.9 * clamp(floor(0.5 - b2 / 0.9), 0.0, floor((cq.x - cq.w - 1.1) / 0.9));   // car : une rangée tous les 90 cm
+		}
+		d = min(d, min(bx(vec3(p.x, h + 0.46, b2 + ln), vec3(cw.x * 0.8, 0.29, 0.07), 0.06), bx(vec3(abs(p.x) - x0, h + 0.03, b2 + ln), vec3(0.12, 0.08, 0.045), 0.04)));
+	}
+	d = min(d, bx(p - vec3(0.0, cq.z - 0.1, cw.y - 0.36), vec3(cw.x * 0.88, 0.1, 0.22), 0.07));
+	vec3 q = vec3(p.x - cw.z * x0, h, p.z - cq.x - 0.12);
+	float c = length(q - vec3(0.0, 0.02, 0.0)) - 0.13;
+	float b = min(bx(q + vec3(0.0, 0.43, 0.06 + ln), vec3(0.2, 0.27, 0.13), 0.12), bx(vec3(abs(q.x) - 0.19, q.y + 0.36 + q.z * 0.15, q.z - 0.24), vec3(0.05, 0.055, 0.25), 0.05));
+	mt = c < min(b, d) ? 2.0 : (b < d ? 1.0 : 0.0);
+	return min(d, min(b, c));
+}
+
 vec3 cabin() {
 	vec3 d = normalize(v_ray);
-	vec3 o = lpos;
-	vec3 lo = vec3(-cab.x, cab.y - 0.5, cab.w);
-	vec3 hi = vec3(cab.x, cab.z + 0.06, cab_z);
+	vec3 o = lpos / SC;
+	vec3 P = cab.yzw / SC;
+	float zf = cab_z.x / SC;
+	vec3 cw = vec3(abs(cab.x) / SC, zf, cab.x < 0.0 ? -1.0 : 1.0);
+	vec4 cq = vec4(max(zf - 1.05, P.z + 0.3), min(P.y - 0.15, P.x + 0.4), P.x, P.z);
+	vec3 lo = vec3(-cw.x, P.x - 0.62, P.z);
+	vec3 hi = vec3(cw.x, P.y + 0.05, zf);
 	vec3 t3 = (mix(lo, hi, step(0.0, d)) - o) / (d + vec3(1e-5));
-	float t = min(t3.x, min(t3.y, t3.z));
-	vec3 h = o + d * max(t, 0.0);
-	vec3 c = vec3(0.028, 0.027, 0.026);
-	if (t3.y > t) {
-		float w = smoothstep(cab.y + 0.02, cab.y + 0.05, h.y) * (1.0 - smoothstep(cab.z - 0.07, cab.z - 0.04, h.y));
-		if (t3.x <= t) {
-			w *= smoothstep(0.05, 0.08, abs(fract((h.z - cab.w) / max(0.9, (cab_z - cab.w) * 0.5)) - 0.5) * 2.0);
+	float tm = max(min(t3.x, min(t3.y, t3.z)), 0.0);
+	float t = 0.02;
+	float k = 1.0;
+	float m = 0.0;
+	for (int i = 0; i < 18; i++) {
+		if (i >= cab_n) {
+			break;
 		}
-		c = mix(c, mix(vec3(0.1, 0.11, 0.09), vec3(0.2, 0.23, 0.25), smoothstep(cab.y, cab.z, h.y)), w);
-	} else {
-		c *= 1.4;
+		k = inside(o + d * t, cq, cw, m);
+		if (k < 0.008 || t > tm) {
+			break;
+		}
+		t += k;
 	}
-	float zs = max(cab_z - 1.45, cab.w + 0.35);
-	float s = 0.0;
-	for (int i = 0; i < 2; i++) {
-		float x = (i == 0 ? 0.5 : -0.5) * cab.x;
-		s = max(s, max(ell(o, d, vec3(x, cab.y - 0.12, zs), vec3(0.24, 0.38, 0.1)), ell(o, d, vec3(x, cab.y + 0.27, zs - 0.03), vec3(0.12, 0.085, 0.06))));
+	if (t < tm && k < 0.03) {
+		vec3 p = o + d * t;
+		float mu;
+		float l = 0.5 + 0.9 * clamp((inside(p + vec3(0.0, 0.06, 0.045), cq, cw, mu) - k) / 0.075, 0.0, 1.0);   // éclairé d'en haut
+		l *= mix(0.45, 1.0, smoothstep(P.x - 0.3, P.x + 0.2, p.y));
+		vec3 cm = vec3(0.17, 0.165, 0.16);
+		if (m > 1.5) {
+			cm = p.z > cq.x + 0.17 && abs(p.y - cq.y - 0.02) < 0.05 ? vec3(0.05) : vec3(0.72, 0.7, 0.67);       // visière, casque
+		} else if (m > 0.5) {
+			cm = vec3(0.46, 0.13, 0.08);
+		}
+		return cm * l;
 	}
-	return mix(c, vec3(0.05, 0.047, 0.045), s);
+	// Rien touché : la paroi d'en face et ses vitres (dehors : sol et ciel, assombris derrière), le pavillon ou le plancher.
+	vec3 h = o + d * tm;
+	vec3 c = vec3(0.065, 0.063, 0.061);
+	if (t3.y > tm) {
+		float v = smoothstep(P.x + 0.01, P.x + 0.03, h.y) * (1.0 - smoothstep(P.y - 0.05, P.y - 0.03, h.y));
+		float av = step(cq.x - 0.12, h.z);
+		if (t3.x <= tm) {
+			v *= step(cab_z.y / SC, h.z) * smoothstep(0.04, 0.07, abs(h.z - cq.x + 0.12));
+			if (h.z < cq.x - 0.12) {
+				v *= smoothstep(0.04, 0.07, abs(fract((h.z - cq.x + 0.12) / 0.95) - 0.5) * 1.9);
+			}
+		} else if (d.z < 0.0) {
+			v *= cab_z.z;
+		}
+		return mix(c, mix(vec3(0.4, 0.4, 0.35), vec3(0.8, 0.86, 0.92), smoothstep(-0.12, 0.06, d.y)) * mix(0.3, 0.86, av), v);
+	}
+	return c * (d.y > 0.0 ? 1.6 : 0.8);
 }
 
 void vertex() {
@@ -191,7 +248,16 @@ void fragment() {
 	vec3 c = g.rgb;
 	float b = v_pn.z;
 	vec2 p = v_pa.zw;
-	bool lam = v_pa.x > 0.5;
+	bool lam = v_pa.x > 0.5 && v_pa.x < 1.5;
+	float al = 0.46;                          // opacité du verre (cache de phare)
+	vec3 cb = vec3(0.03);                     // habitacle
+	if (v_pa.x < 2.5) {
+		al = max(v_pa.x > 1.5 ? 0.7 : 0.14, 0.6 * clamp((g.r - 0.03) * 2.6, 0.0, 1.0));
+#ifndef GLASS_XQ
+		cb = cabin();
+		c = mix(cb, c, al);
+#endif
+	}
 	float brkk = 0.0;
 	float hol = 0.0;
 	vec2 tilt = vec2(0.0);
@@ -220,7 +286,8 @@ void fragment() {
 		}
 		vec3 gc = mix(c, vec3(0.78, 0.8, 0.82), cr * 0.85);
 		gc = mix(gc, vec3(0.6, 0.62, 0.64), lam ? b * 0.16 : 0.0);
-		c = hol > 0.5 ? cabin() : gc;
+		al = max(al, lam ? b * 0.3 : 0.0);
+		c = hol > 0.5 ? cb : gc;
 		brkk = max(cr * 0.8, hol);
 	}
 	float yl = l2.x;
@@ -245,6 +312,9 @@ void fragment() {
 	AO = clamp((1.0 - occ * 0.85) / dl, 0.0, 1.0);
 	AO_LIGHT_AFFECT = 0.0;
 	METALLIC = mix(metal, 0.0, max(max(gd, hol), brkk));
+#ifndef GLASS_XQ
+	METALLIC *= al;                           // l'habitacle vu au travers n'est pas du verre
+#endif
 	ROUGHNESS = mix(mix(g.w, 0.85, brkk), 0.95, gd);
 	SPECULAR = 0.5 * (1.0 - hol);
 	if (env_k > 0.0) {
@@ -255,8 +325,9 @@ void fragment() {
 		EMISSION = rc * car_fresnel(NORMAL, VIEW, 0.07) * ENV_GAIN * 1.5 * clamp(gl, 0.0, 1.0) * env_k;
 	}
 #ifdef GLASS_XQ
+	// Mélange prémultiplié : le verre voile le fond selon son opacité, les reflets s'y ajoutent sans pâlir avec elle.
 	float fr = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
-	vec2 ta = lpos.z > clear_z ? vec2(0.14, 0.8) : tint_a;
-	ALPHA = clamp(mix(ta.x, ta.y, fr) + brkk * 0.5 + gd * 0.4, 0.0, 1.0) * (1.0 - hol);
+	ALPHA = clamp(mix(al, max(0.7, al + 0.2), fr) + brkk * 0.45 + gd * 0.4, 0.0, 1.0) * (1.0 - hol);
+	ALBEDO *= ALPHA;
 #endif
 }
