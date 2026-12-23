@@ -1,4 +1,4 @@
-// Vitres des voitures en qualité xHigh : transparentes, plus opaques en incidence rasante et
+// Vitres des voitures en qualité xHigh, et dès Standard pour Car.CLEAR_GLASS : transparentes, plus opaques en incidence rasante et
 // quand elles sont fissurées ou sales ; les trous laissent voir l'habitacle (jeu web, XQ).
 // Voir car_glass.gdshaderinc.
 shader_type spatial;

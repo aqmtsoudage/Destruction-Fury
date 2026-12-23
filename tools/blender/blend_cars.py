@@ -1728,7 +1728,7 @@ def wheel(x,y,r,wd,side,TM,RM,dark,rk=.6,style=None,cf=1.,cr=None):
             co=me.vertices[me.loops[li].vertex_index].co;uvl.data[li].uv=(co.x/(2*r0)+.5,co.y/(2*r0)+.5)
     me.materials.append(RM);cyl('barrel',r0*.97,wd*.45,(x,y,r),(math.pi/2,0,0),dark,32)
 
-GAME={'u6':dict(wb=3.45,cgF=round(1-1.7585/3.45,5),wr=.372,ww=.225),'a6':dict(wb=2.4,cgF=round(1-1.2595/2.4,4),wr=.2946,ww=.185),'s5':dict(wb=2.43,cgF=1-1.276/2.43,wr=.289,ww=.205),'p9':dict(wb=2.420,cgF=1-1.1725/2.420,wr=.29225,ww=.185),'g1':dict(wb=2.4,cgF=1.2525/2.4,wr=.2876,ww=.175),'x4':dict(wb=2.73,cgF=0.423,wr=0.389,ww=0.265),'jp':dict(wb=2.46,cgF=0.4403,wr=0.415,ww=0.285),'rd':dict(wb=3.022,cgF=0.4494,wr=0.407,ww=0.255),'pk':dict(wb=2.84,cgF=0.448,wr=0.375,ww=0.215),
+GAME={'u6':dict(wb=3.45,cgF=round(1-1.7585/3.45,5),wr=.341,ww=.215),'a6':dict(wb=2.4,cgF=round(1-1.2595/2.4,4),wr=.2946,ww=.185),'s5':dict(wb=2.43,cgF=1-1.276/2.43,wr=.289,ww=.205),'p9':dict(wb=2.420,cgF=1-1.1725/2.420,wr=.29225,ww=.185),'g1':dict(wb=2.4,cgF=1.2525/2.4,wr=.2876,ww=.175),'x4':dict(wb=2.73,cgF=0.423,wr=0.389,ww=0.265),'jp':dict(wb=2.46,cgF=0.4403,wr=0.415,ww=0.285),'rd':dict(wb=3.022,cgF=0.4494,wr=0.407,ww=0.255),'pk':dict(wb=2.84,cgF=0.448,wr=0.375,ww=0.215),
  'rc':dict(wb=2.45,cgF=0.48,wr=0.355,ww=0.27),'sd':dict(wb=2.946,cgF=0.479,wr=0.364,ww=0.28),'ht':dict(wb=2.517,cgF=0.5199,wr=0.318,ww=0.225),'wg':dict(wb=2.65,cgF=0.4443,wr=0.31,ww=0.185),
  'tr':dict(wb=3.8,cgF=.4145,wr=.394,ww=.245,dual=.285),'dp':dict(wb=4.3,cgF=0.4157,wr=0.527,ww=0.28,tandem=1,dual=.31),'tw':dict(wb=4.013,cgF=.397,wr=.527,ww=.28,dual=.33),'bs':dict(wb=4.6,cgF=.3152,wr=.453,ww=.21,dual=.27),
  'mv':dict(wb=2.719,cgF=0.4741,wr=0.343,ww=0.255),'ml':dict(wb=2.89,cgF=0.4709,wr=0.392,ww=0.275),'ct':dict(wb=4.41,cgF=.4643,wr=.527,ww=.28,tandem=1,dual=.31),
@@ -1750,7 +1750,7 @@ MXSCAN=os.environ.get('MXSCAN')=='1'   # mx : configuration des photos (C 8x4 : 
 MX_L=8.18;MX_FO=1.40
 if MXSCAN:GAME['mx']=dict(GAME['mx'],wb=4.975,ax2=2.0,cgF=round(1-((MX_L+.9)/2-MX_FO)/4.975,4))
 if TWSCAN:GAME['tw']=dict(GAME['tw'],wb=6.604,cgF=round(1-((TW_L+6.604-4.013)/2-TW_FO)/6.604,4))
-RK={'u6':.546,'a6':.5805,'s5':.66,'gt': 0.774, 'p9':.1905/.29225,'g1':.575,'rc': 0.78, 'sp': 0.77, 'sd': 0.73, 'ht': 0.72, 'wg': 0.58, 'mv': 0.7, 'x4': 0.55, 'jp': 0.57, 'rd': 0.65, 'pk': 0.52, 'ml': 0.727, 'mk': 0.592, 'cy': 0.74, 'rv': 0.775, 'tg': 0.71, 'x3': 0.73, 'rr': 0.775, 'dt': 0.64, 'mu': 0.8333, 'my': 0.777, 'cp': 0.804, 'tr': 0.56, 'ct': 0.56, 'dp': 0.56, 'mx': 0.52, 'tw': 0.54, 'bs': 0.56, 'rm': 0.68, 'ji': 0.623, 'ra': 0.7356}
+RK={'u6':.5587,'a6':.5805,'s5':.66,'gt': 0.774, 'p9':.1905/.29225,'g1':.575,'rc': 0.78, 'sp': 0.77, 'sd': 0.73, 'ht': 0.72, 'wg': 0.58, 'mv': 0.7, 'x4': 0.55, 'jp': 0.57, 'rd': 0.65, 'pk': 0.52, 'ml': 0.727, 'mk': 0.592, 'cy': 0.74, 'rv': 0.775, 'tg': 0.71, 'x3': 0.73, 'rr': 0.775, 'dt': 0.64, 'mu': 0.8333, 'my': 0.777, 'cp': 0.804, 'tr': 0.56, 'ct': 0.56, 'dp': 0.56, 'mx': 0.52, 'tw': 0.54, 'bs': 0.56, 'rm': 0.68, 'ji': 0.623, 'ra': 0.7356}
 def X(S,u):LL=S.get('loftL',S['L']);return S.get('loftX',0)-LL/2+u*LL
 ux=X
 def U(S,x):LL=S.get('loftL',S['L']);return (x-(S.get('loftX',0)-LL/2))/LL
@@ -17012,7 +17012,7 @@ def rim_a6(x,y,r,wd,side,r0,dark):
 # ---------------------------------------------------------------- fourgon tôlé L2H2 de 2009 (u6, « Le Déménageur ») : surface continue U6Skin
 # Relevé : plan coté the-blueprints 857 (fourgon 2007, empattement 3,450 m, toit moyen en pointillé) remis aux cotes officielles 5,413 x 2,050 x 2,524 m ; inclinaison de l'arrière recoupée
 # sur le plan L2H2 30992 et une photo de profil ; détails d'après des photos du même modèle. Repère : x vers le nez, origine au milieu de la longueur, y à gauche, z en haut. Voir guides/u6.md
-U6_L=5.413;U6_XF,U6_XR,U6_ZW=1.7585,-1.6915,.372
+U6_L=5.413;U6_XF,U6_XR,U6_ZW=1.7585,-1.6915,.341
 U6_AF=[(1.302,.18),(1.302,.271),(1.319,.458),(1.344,.580),(1.395,.706),(1.433,.757),(1.461,.782),(1.492,.802),(1.528,.816),(1.60,.8265),(1.72,.8285),(1.878,.827),(1.980,.813),(2.050,.770),(2.110,.680),(2.155,.550),(2.180,.380),(2.185,.18)]      # ouvertures de roue (profil)
 U6_AR=[(-1.282,.18),(-1.282,.306),(-1.296,.441),(-1.308,.503),(-1.332,.582),(-1.364,.642),(-1.397,.680),(-1.451,.722),(-1.497,.746),(-1.593,.768),(-1.738,.768),(-1.828,.758),(-1.915,.728),(-1.985,.680),(-2.045,.590),(-2.085,.470),(-2.100,.18)]
 class U6Base(MlBase):
@@ -17132,9 +17132,14 @@ def hullfix_u6(body,S):
     # panneau central argent : matière 1 dans le contour du joint, au-dessus de 0,645 m
     kf.zone(kf.pts(ml_half([(0.,.9775),(.5955,.9845),(.5855,.948),(.5460,.648),(0.,.646)]),'f'),F_,1,pair=False,st=.04)
     b=ml_shell(S,'bumper',KF,kf,[m_['GP'],m_['AG'],TR]);ml_shell(S,'bumpr',KR,kr,[m_['GP'],m_['AG'],TR]);return ref
+def u6_verre(g):
+    """rendu studio seulement : vitres transparentes légèrement teintées, l'habitacle se voit (en jeu : CLRG et Car.CLEAR_GLASS)"""
+    if EXPORT or g.get('u6_verre'):return
+    g['u6_verre']=1;nt=g.node_tree;o=next(n for n in nt.nodes if n.type=='OUTPUT_MATERIAL');T=nt.nodes.new('ShaderNodeBsdfTransparent');T.inputs[0].default_value=(.74,.80,.79,1);R=nt.nodes.new('ShaderNodeBsdfGlossy');R.inputs['Roughness'].default_value=.02
+    F=nt.nodes.new('ShaderNodeFresnel');F.inputs[0].default_value=1.45;X=nt.nodes.new('ShaderNodeMixShader');nt.links.new(F.outputs[0],X.inputs[0]);nt.links.new(T.outputs[0],X.inputs[1]);nt.links.new(R.outputs[0],X.inputs[2]);nt.links.new(X.outputs[0],o.inputs[0])
 def u6_x(S,m):
     """pièces du fourgon : vitrages dans leur baie, optiques hautes, calandre et boucliers en plusieurs parties, coulissante à droite et son rail, battantes, feux verticaux, protections, rétroviseurs ; ni nom ni emblème réel"""
-    mm_(m);X=XQX and XQS>0;PA=m['PA'];GL=m['GL'];CH=m['CH'];TR=m['TR'];DK=m['DK'];U=u6_mat();GP,AG,GB,LG,NO=(U[k] for k in('GP','AG','GB','LG','NO'));K=S['skin'];kit=S['kit'];kf=S['kf'];kr=S['kr'];KF=S['skf'];KR=S['skr'];G=S['geo'];D=S['dir'];C=U6_C;P=kit.patch;Pf=kf.patch;Pr=kr.patch
+    mm_(m);X=XQX and XQS>0;PA=m['PA'];GL=m['GL'];CH=m['CH'];TR=m['TR'];DK=m['DK'];U=u6_mat();GP,AG,GB,LG,NO=(U[k] for k in('GP','AG','GB','LG','NO'));u6_verre(GL);K=S['skin'];kit=S['kit'];kf=S['kf'];kr=S['kr'];KF=S['skf'];KR=S['skr'];G=S['geo'];D=S['dir'];C=U6_C;P=kit.patch;Pf=kf.patch;Pr=kr.patch
     F_,R_,Y_,T_=(1,0,0),(-1,0,0),(0,1,0),(0,0,1);BA=M('bare',(.06,.058,.055),.45,.55);ps=lambda Q,v='s':kit.pts(ml_fil(Q),v);re=lambda u0,u1,z0,z1,r=.004:ml_fil([(u0,z0,r),(u0,z1,r),(u1,z1,r),(u1,z0,r)])
     bs=PA.node_tree.nodes['Principled BSDF'].inputs;bs['Metallic'].default_value=0.;bs['Roughness'].default_value=.24      # teinte unie d'utilitaire : pas de paillettes
     for l in list(bs['Normal'].links):PA.node_tree.links.remove(l)
@@ -17334,7 +17339,7 @@ def u6_soute(PA):
         q('soute',[(a,sd*c,z0),(b,sd*c,z0),(b,sd*c,t),(a,sd*c,t)],W,(0,-sd,0));q('soute',[(a,sd*c,t),(b,sd*c,t),(b,sd*h,t),(a,sd*h,t)],W,(0,0,1));q('soute',[(a,sd*c,z0),(a,sd*h,z0),(a,sd*h,t),(a,sd*c,t)],W,(-1,0,0));q('soute',[(b,sd*c,z0),(b,sd*h,z0),(b,sd*h,t),(b,sd*c,t)],W,(1,0,0))
 def u6_cabin(S,m):
     """cabine de fourgon : assise haute, trois places (siège du conducteur et banquette deux places), planche haute, volant très incliné, cloison pleine derrière"""
-    SE=M('seatm',(.05,.052,.060),0,.88);DA=M('dashm',(.030,.031,.034),0,.6);SU=M('suit',(.55,.1,.04),0,.75);HE=M('helmet',(.8,.79,.75),.1,.22,coat=.8);DK=m['DK'];r=math.radians;yd=.47;xs,zs=.98,1.00
+    SE=M('seatm',(.17,.18,.20),0,.88);DA=M('dashm',(.030,.031,.034),0,.6);SU=M('suit',(.55,.1,.04),0,.75);HE=M('helmet',(.8,.79,.75),.1,.22,coat=.8);DK=m['DK'];r=math.radians;yd=.47;xs,zs=.98,1.00
     box('dash',.46,1.72,.20,(1.72,0,1.235),DA,.05,(0,r(8),0),seg=2);box('dash',.30,1.66,.30,(1.60,0,1.06),DA,.05,seg=1);box('dash',.20,.44,.085,(1.500,yd,1.345),DA,.03,(0,r(12),0),seg=2);box('dash',.24,.34,.40,(1.52,-.02,.98),DA,.04,seg=1);box('dash',.05,.26,.11,(1.424,-.02,1.215),DK,.01,(0,r(-10),0),seg=1);box('dash',.96,1.70,.04,(1.18,0,.60),DK,.01,seg=1)
     def siege(y,w):
         box('seat',.50,w,.14,(xs-.01,y,zs-.13),SE,.045,(0,r(-6),0),seg=2);box('seat',.13,w,.66,(xs-.305,y,zs+.20),SE,.045,(0,r(-12),0),seg=2);box('seat',.42,w*.86,.24,(xs-.03,y,.74),DK,.02,seg=1)
@@ -17348,7 +17353,7 @@ def u6_cabin(S,m):
         e=(xs+.08,yd+s*.25,zsh-.20);rod('arm',(xs-.12,yd+s*.19,zsh-.03),e,.047,SU,8);rod('arm',e,(xw-.03,yd+s*.17,zw+.02),.040,SU,8);rod('leg',(xs-.02,yd+s*.10,zs-.02),(xs+.42,yd+s*.12,zs-.02),.068,SU,8);rod('leg',(xs+.42,yd+s*.12,zs-.02),(xs+.50,yd+s*.12,.66),.055,SU,8)
     box('seat',.035,1.70,1.66,(.455,0,1.42),M('dark',(.02,.02,.02),0,.7),.01,seg=1)
 def rim_u6(x,y,r,wd,side,r0,dark):
-    """jante tôle argentée de 16 pouces : onze ajours ovales, cabochon gris à cinq écrous (photo de profil du fourgon de 2006 et trois-quarts de 2013)"""
+    """jante tôle argentée de 15 pouces : onze ajours ovales, cabochon gris à cinq écrous (photo de profil du fourgon de 2006 et trois-quarts de 2013)"""
     AL=M('u6jante',(.56,.57,.58),.65,.34);GR=M('u6cabo',(.24,.245,.25),.3,.45);NU=M('nutw',(.62,.62,.6),1,.3);R=(math.pi/2,0,0);f=y+side*(wd/2-.010);X=XQX and XQS>0;cyl('rim',r0*.985,wd*.60,(x,y-side*.030,r),R,dark,48)
     lathe('rim',[(p*r0,side*t) for p,t in((1.0,-.10),(1.0,-.006),(.992,.003),(.968,.005),(.948,-.002),(.935,-.016),(.905,-.030),(.872,-.036))],AL,(x,f,r),'y',56)
     n=66 if X else 44;o=[(x+.874*r0*math.cos(a),r+.874*r0*math.sin(a)) for a in np.linspace(0,math.tau,n,endpoint=False)];H=[]
@@ -19251,13 +19256,13 @@ def SPEC0(id):
          dinh0=.870,doorn=(0.,.68,.32),checkw_extra=('bumper','bumperb','bumpr','bumprb','trim','seam','rail','main','exh','grille','rib','ind','tl','recess','mir'),moteur=(0.,.62,-1.80),exown=True,exh=(-2.24,-.42,.30),cabin=u3_cabin,skinned=True,hullfix=hullfix_u3,extras=[] if os.environ.get('HULLONLY') else [u3_x])
     if id=='u6':   # Le Déménageur · fourgon tôlé L2H2 de 2009, traction avant : relevé, cotes et écarts dans guides/u6.md
         L=U6_L
-        return V2(L,2.050,col=(.32,)*3 if os.getenv('U6_GRAY') and not EXPORT else (.863,.799,.644),rim='u6',cam=37,tz=1.05,camh=1.75,track=(1.810,1.790),noglass=True,flare=0.,lipw=0.,archx=[(.055,.085),(.045,.030)],tcr=.050,inner0=.58,
+        return V2(L,2.050,col=(.32,)*3 if os.getenv('U6_GRAY') and not EXPORT else (.863,.799,.644),rim='u6',cam=37,tz=1.05,camh=1.75,track=(1.810,1.790),noglass=True,flare=0.,lipw=0.,archx=[(.086,.147),(.076,.092)],tcr=.050,inner0=.58,
          topx=[(-2.7065,.45,0),(-2.667,1.43,.2),(-2.582,2.19,.2),(-2.538,2.50,.04),(-2.45,2.524,.05),(.80,2.524,.2),(1.186,2.250,.3),(1.338,2.030,.1),(1.905,1.474,.1),(2.055,1.352,.1),(2.365,1.222,.2),(2.499,1.018,.05),(2.62,.95,.03),(2.7065,.60,0)],
          beltx=[(-2.7065,1.0),(-2.5,1.30),(.6,1.28),(1.3,1.215),(1.83,1.20),(2.2,1.10),(2.7065,.80)],botx=[(-2.7065,.36),(-2.3,.30),(1.9,.29),(2.7065,.36)],widx=[(-2.7065,.85),(-2.6,.98),(-2.3,1.010),(1.7,1.010),(2.1,.985),(2.4,.86),(2.7065,.40)],
          seamsx=[1.6385,.592],sidex=[(.668,1.478)],screenx=[(1.338,2.02)],ghx=(-2.45,1.70),roofx=-.9,hoodhw=(.635,.605),
          doorn=(-.216,.955,.29),exown=True,hidfix=u6_portes_cachees,checkw_extra=('soute','bumper','coin','bumpr','trim','exh','dessous'),exh=(.52,.785,.20),glassx=('glassw','glassq','glassd'),skinned=True,hullfix=hullfix_u6,cabin=u6_cabin,lampx=('stop3',),
          fusmat={('port','bare'):'u6gris',('port','u6noir'):'u6gris',('port','trim'):'u6gris',('port','dark'):'u6gris',('bumpR','dark'):'u6gris',('bumpF','trim'):'dark',('coin','chrome'):'u6argent',('coin','u6refl'):'u6argent',('mir','chrome'):'lensc',('couliss','u6noir'):'u6gris',('couliss','trim'):'u6gris',('couliss','bare'):'u6gris',('couliss','dark'):'u6gris',('bumpF','chrome'):'u6argent',('bumpF','u6refl'):'u6argent',('bumpR','u6noir'):'u6gris',
-          ('static','trim'):'u6noir',('static','bare'):'dark',('static','u6dessous'):'dark',('optF','u6refl'):'chrome',('optR','u6refl'):'lensc',('exh','dark'):'bare',('mir','u6noir'):'u6gris',('int','dashm'):'seatm',('din','bare'):'dcard',('din','dark'):'dcard',('arch','dark'):'bare'},
+          ('static','trim'):'u6noir',('static','bare'):'dark',('static','u6dessous'):'dark',('optF','u6refl'):'chrome',('optR','u6refl'):'lensc',('exh','dark'):'bare',('mir','u6noir'):'u6gris',('int','dashm'):'dark',('din','bare'):'dcard',('din','dark'):'dcard',('arch','dark'):'bare'},
          local_parts=[(('portG',),'portG',dict(z=1,th=48,r=.45)),(('portD',),'portD',dict(z=1,th=48,r=.45)),(('couliss',),'couliss',dict(z=3,th=56,r=.6)),(('bezel','ind'),'optF*',dict(z=0,th=34,r=.12)),(('tlb',),'optR*',dict(z=1,th=34,r=.12)),(('coin',),'coin*',dict(z=0,th=34,r=.12)),(('wiper',),'wiper',dict(z=0,th=44,r=.2))],extras=[u6_x])
     if id=='ec':return ec_spec()
     if id=='a6':   # La Fulgurante · coupé japonais trois portes à phares escamotables de 1983 : relevé, cotes et écarts dans guides/a6.md

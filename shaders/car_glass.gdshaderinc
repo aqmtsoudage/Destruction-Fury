@@ -27,6 +27,9 @@ uniform vec2 l2 = vec2(0.2, 0.84);            // bas et haut de la caisse
 uniform float dirt = 0.0;
 uniform float burn = 0.0;
 uniform bool hq = false;
+#ifdef GLASS_XQ
+uniform float clear_a = 0.46;                  // opacité de face ; plus faible : vitre claire (Car.CLEAR_GLASS)
+#endif
 
 varying vec3 lpos;
 varying vec4 v_pn;
@@ -253,6 +256,6 @@ void fragment() {
 	}
 #ifdef GLASS_XQ
 	float fr = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
-	ALPHA = clamp(mix(0.46, 0.95, fr) + brkk * 0.5 + gd * 0.4, 0.0, 1.0) * (1.0 - hol);
+	ALPHA = clamp(mix(clear_a, 0.95, fr) + brkk * 0.5 + gd * 0.4, 0.0, 1.0) * (1.0 - hol);
 #endif
 }
