@@ -3901,6 +3901,60 @@ Claude Code · `feat/utilitaires-sprinter-ii` · base [52e9af6](https://github.c
 - **État Git.** Branche `feat/utilitaires-sprinter-ii`, PR 193 vers `main`, fusion demandée par le propriétaire.
 - **Prochaine action.** Essai sur appareil réel.
 
+## 23 décembre 2026 — Zouzouki Jimmi (ji) · Modèle sous les limites de poids, vitrage de caisse, vrais sièges
+
+Claude Code · `claude/bold-heisenberg-zujdr0` · base [fae91c6](https://github.com/aqmtsoudage/Destruction-Fury/commit/fae91c6) (`main`), travail commencé sur [028f789](https://github.com/aqmtsoudage/Destruction-Fury/commit/028f789) · Web et Godot · suite de l'entrée « Chamois (ji) · Caisse, faces avant et arrière refaites sur plan coté »
+
+- **Demande du propriétaire.** Alléger `ji` sans changer son aspect, passer le verre en vitrage de caisse (`glassx`), lui donner deux sièges avant et une banquette d'après photos, même facture que `w2`. Silhouette, optiques, lignes, pièces détachables et données de jeu inchangées.
+- **Avant.** Verre exporté en `static`, donc opaque ; intérieur en simples blocs. Le poids venait surtout de faux « plis francs » : `keep` gardait la grille la plus fine partout où deux volumes de la surface se frôlent à plat (bas de porte, bas de caisse, bas du pare-chocs avant).
+
+  | | Avant | Après | Limite |
+  |---|---:|---:|---:|
+  | Triangles Standard | 67 560 | 49 805 | 50 000 |
+  | Triangles xHigh | 178 953 | 138 642 | 150 000 |
+  | Objets (Standard / xHigh) | 57 / 57 | 54 / 55 | 55 |
+  | Matières (Standard / xHigh) | 27 / 27 | 24 / 25 | 25 |
+  | Caisse peinte (Standard / xHigh) | 18 614 / 55 001 | 11 729 / 42 516 | |
+  | Pare-chocs avant, coque | 7 054 / 26 312 | 4 250 / 16 308 | |
+  | Calandre, panneau | 7 974 / 23 784 | 3 592 / 12 582 | |
+  | Pare-chocs arrière, coque | 4 056 / 14 688 | 2 742 / 9 124 | |
+  | Pneu de secours | 2 320 / 7 424 | 2 160 / 4 480 | |
+  | Habitacle entier, pilote compris | 964 / 1 764 | 908 / 9 076 | 10 000 en xHigh |
+  | Paquet web (octets) | 610 870 / 1 559 447 | 481 324 / 1 231 624 | |
+  | .glb (octets) | 2 902 600 / 6 422 040 | 2 318 408 / 5 151 624 | |
+
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `ji_pli` (nouvelle) : un sommet n'est gardé comme pli que si les deux surfaces s'y croisent à plus de 14 degrés. Utilisée par `JiSkin.keep` et `JiBump.keep` ; en Standard, un point de pli sur deux ou trois, sauf au pare-chocs arrière, où l'arête du creux de plaque devenait dentelée.
+  - `ji_fin` (nouvelle) : allège les contours des arches, le profil du pneu de secours et la gouttière à une tolérance donnée (0,12 à 0,7 mm).
+  - `cache` sur `JiSkin`, `JiGrl`, `JiBump` : dessous de caisse, dos du panneau de calandre et des pare-chocs, simplifiés d'abord. Gardés, car visibles quand la pièce tombe. `NT` abaissés en conséquence.
+  - `ht_body` (partagé) : lit `cache` si la surface le déclare ; sinon, rien ne change.
+  - `coussin` (partagé) : options `centre` (matière du panneau central) et `mi` (sa largeur) ; sans elles, même bloc qu'avant.
+  - `ji_habitacle` (nouvelle, clé `interieur`) : deux sièges avant à haut appuie-tête en écusson, banquette à deux dossiers dont l'appuie-tête coiffe le haut, milieu en tissu clair, flancs sombres, socles, console, plancher. Blocs simples en Standard, où l'intérieur n'est pas affiché. Planche, volant et pilote : ceux de `interior`.
+  - Fiche `ji` : `glassx` pour les quatre vitrages, `interieur`, `seatdx`, `fusmat` (matières presque identiques réunies : noirs entre eux, garniture intérieure de porte avec les sièges). Essai annulé : les stries métalliques des feux arrière fondues dans la matière de l'emblème, elles disparaissaient.
+- **Sorties** : paquets web, .glb, bloc `ji` de `vehicles_meta.gd`. Guide : `ji` retiré des dépassements ([vehicules.md](guides/agents/vehicules.md)). Fiche du menu non refaite, extérieur inchangé.
+- **Sources de l'intérieur.** Page du constructeur [suzuki.co.jp, intérieur](https://www.suzuki.co.jp/car/jimny/interior/) (vues 01, 16, 24) ; Wikimedia Commons, CC BY-SA 4.0 : « 2019 Suzuki Jimny AllGrip Interior » (Vauxford), « Suzuki Jimny SIERRA JC (3BA-JB74W-GJCR-J) interior » (Tokumeigakarinoaoshima). Aucune photo dans le dépôt.
+- **Forme.**
+  - Silhouettes avant et après superposées à 1 000 px/m (profil, face, dessus) : recouvrement 0,9996 à 0,9998 en Standard, 0,9999 en xHigh ; écart maximal 2 mm et 1 mm.
+  - Contre le plan, xHigh, avant → après : profil 0,9900 → 0,9901, face 0,9886 → 0,9884, dos 0,9889 → 0,9891, dessus 0,9928 → 0,9926. Courbes intérieures en Standard : médianes égales à 1,3 mm près.
+  - Écart à l'ancien modèle xHigh, faces visibles, 95 % des points, ancien Standard → nouveau : caisse 0,92 → 0,63 mm, pare-chocs avant 0,84 → 0,60, pare-chocs arrière 0,18 → 0,25, calandre 0,23 → 0,63. Nouveau xHigh : 0,06, 0,13, 0,02 et 0,43 mm. Au-delà de 3 mm, seulement la cloison derrière le pare-chocs arrière.
+- **Effets du vitrage de caisse, à connaître.**
+  - Godot : la boîte de collision de la cabine suit maintenant les vitres (z de −2,13 à 0,96 m) au lieu de la valeur par défaut (centrée, 45 % de la longueur). Règle commune des véhicules à vrai vitrage ; aucune donnée de `vehicle_types.gd` ne change. Web : pas d'effet physique.
+  - Cockpit : la garniture suit le vrai contour des vitres. La bande de pavillon qui coupait le haut de la vitre latérale a disparu, les pare-soleil aussi ; les essuie-glaces sont visibles. Le ciel de toit cache une partie du rétroviseur intérieur en xHigh, effet déjà connu sur `pk`, `s5`, `rr`. Œil identique.
+  - Teinte des vitres : règle commune (avant claires, arrière à 70 %), rien de propre à `ji`. Elles grisaillent maintenant avec les dégâts, ce que l'ancien verre `static` ne faisait pas. En Standard, l'habitacle vu au travers reste celui que calcule le shader ; les sièges modelés se voient en xHigh.
+- **Tests**, sur la version fusionnée avec `main` [fae91c6](https://github.com/aqmtsoudage/Destruction-Fury/commit/fae91c6) ; « avant » = ce `main`, « après » = le même avec le nouveau `ji`.
+  - Web (Chromium, rendu logiciel) et Godot 4.7 (Compatibility, OpenGL logiciel, copie hors dépôt), Standard et xHigh : mêmes vues neuves, choc latéral, gros choc latéral, vitres cassées, cockpit intact et cassé. Carrosserie, optiques et pièces semblables ; débris à des places différentes, tirées au sort.
+  - Choc avant (`gros`) : comparé sur la base 028f789 seulement, avant la nouvelle règle des vitres. Web, Standard et xHigh.
+  - Dessins groupés : `lots_web.js` (9 états) et `lots.tscn` (5 stades), Standard et xHigh, 0 écart.
+  - Godot, après : `cockpit_fit` OK (vitrage reconnu, aucune tôle devant), `fury_kits` xHigh OK ; `wheel_damage` OK, mais ce test roule avec `tw`, pas `ji`. `crush_box` en xHigh, avant et après : mêmes dégâts, malgré la nouvelle boîte de collision. `cockpit_match` OK en Standard et xHigh sur la base 028f789. Import sans `SCRIPT ERROR`.
+  - `CHECKW=1` : `WHEELCLASH` 0. Paquets 45 + 45 et chargement web (4 cas) : OK.
+  - Code partagé : `w2` et `u6` (xHigh), `pk` (Standard) exportés avec l'ancien et le nouveau script, base 066b132 : triangles identiques. `ra` (Standard) : 8 triangles sur 49 832 diffèrent ; deux exports de l'ancien script diffèrent autant. Aucun paquet d'un autre véhicule n'est touché.
+- **Reprise après la fusion de `main` [53c4a4b](https://github.com/aqmtsoudage/Destruction-Fury/commit/53c4a4b)** (`rm`, `u4`, `d1`, `u5`). Conflits dans ce journal et dans `vehicules.md`, les deux côtés gardés. `ji` n'est pas concerné par les nouveaux ouvrants (clé `pan`).
+  - Refait sur cette version : paquets 47 + 47, chargement web (4 cas), import Godot sans erreur, `lots_web.js` et `lots.tscn` en Standard et xHigh (0 écart), `cockpit_fit`, `cockpit_match` (Standard Fury, xHigh Classique), `crush_box` et `fury_kits` xHigh, `wheel_damage` Standard : OK.
+  - Export Standard de `ji` avec le script fusionné : mêmes triangles que le paquet livré. `u5` Standard, script de `main` et script fusionné : mêmes triangles.
+  - Captures non refaites sur cette version : celles des tests ci-dessus valent pour fae91c6.
+- **Limites.** Non testé sur iPhone, Mac, vraie carte graphique ni rendu Mobile de Godot ; FPS et mémoire non mesurés. Cotes de l'habitacle estimées sur photos. Planche, volant et tableau de bord restent ceux de la fonction commune.
+- **Passation.** Mission terminée, pull request vers `main` sans fusion, demande du propriétaire. Prochaine action : contrôle sur appareil réel.
+
 ## 23 décembre 2026 — Classe Gros 36 (ml) · Modèle allégé, vitres claires, vrais sièges
 
 Claude Code · `claude/amazing-galileo-30lqro` · base `53c4a4b` (fusion de `main` après la PR 193) · Web et Godot
@@ -3936,4 +3990,5 @@ Claude Code · `claude/amazing-galileo-30lqro` · base `53c4a4b` (fusion de `mai
 - **Dessins, voiture neuve, après lots.** Godot 21 en Standard (21 avant) et 40 en xHigh (45 avant) ; Web 14 en Standard, 17 en xHigh.
 - **Paquets.** `test_dfv_packages.py` 47 + 47, `test_web_vehicle_packages.js` quatre cas : OK. `WHEELCLASH` 0 et vitres ouvertes 0 dans les deux qualités.
 - **Limites.** L'habitacle ne se déforme pas : au choc latéral maximal, le flanc d'un siège et le bout de la planche paraissent dans la tôle déchirée, comme avant. Rendu logiciel seulement : aucun FPS, aucun iPhone, Mac ni carte graphique réelle ; rendu Godot Mobile et multijoueur non essayés. Fiche du menu non refaite.
+- **Fusion suivante de `main`** ([9e13bf5](https://github.com/aqmtsoudage/Destruction-Fury/commit/9e13bf5), PR 205, `ji` seul) : conflits dans ce journal et la liste des dépassements, les deux côtés gardés. Aucun code du jeu changé. Générateur fusionné : `ml` (Standard, xHigh) redonne les mêmes sommets et triangles, `ji` (Standard) ses 49 805 triangles. Paquets, import Godot et `cockpit_fit` (`ml ji`) refaits : OK. Captures, chocs et lots non rejoués.
 - **Passation.** PR vers `main`, sans fusion : elle revient au propriétaire. Prochaine action : essai sur un vrai appareil.
