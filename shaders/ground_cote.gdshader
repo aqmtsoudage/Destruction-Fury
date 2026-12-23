@@ -11,7 +11,8 @@
 // (ground_dome.gdshader), seuils adaptés à des traces de 1 à 10 cm :
 // - Low (rut_steps = 0) : pente du creux dans les normales, fond tassé plus sombre, bourrelets clairs ;
 // - Standard et au-delà : parallaxe courte (coupée entre 18 et 26 m) et ombre propre du creux vers le soleil bas ;
-// - le creux se fond quand il devient plus fin qu'un pixel : au loin, seule la trace peinte reste.
+// - le creux se fond quand il devient plus fin qu'un pixel : au loin, seule la trace peinte reste ;
+// - rides de vent, grain et ondulations de la peinture s'effacent dès le bord d'une trace (sable remué).
 shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 #include "res://shaders/inc/rendu.gdshaderinc"
@@ -110,6 +111,9 @@ void fragment() {
 	float out_k = 1.0 - smoothstep(0.0, 0.008, d);                    // hors du creux
 	float berm = smoothstep(0.0, 0.008, da - d) * out_k;
 	float pack = 1.0 - exp(-dm / 0.018);                              // fond : sable tassé, plus humide
+	// Sable intact : la roue efface rides, grain et ondulations dès le bord de sa trace (sur la paroi à contre-jour,
+	// sous le soleil rasant, ce petit relief dessinait un chapelet de points sombres).
+	float intact = 1.0 - smoothstep(0.0, 0.0015, da);
 
 	vec2 uvg = (p + g_origin) / g_size;
 	vec2 gdx = ddx / g_size, gdy = ddy / g_size;
@@ -134,7 +138,7 @@ void fragment() {
 	// ---- rides de vent sur le sable meuble
 	float fw = max(abs(dot(ddx, WIND)), abs(dot(ddy, WIND)));
 	// Par plaques : le vent ne ride pas tout le sable de la même façon.
-	float rm = smoothstep(0.3, 0.7, loose) * (1.0 - smoothstep(0.0, 0.006, da)) * (1.0 - smoothstep(0.2, 0.45, fw * RIP * 0.159)) * (0.35 + 0.65 * smoothstep(0.3, 0.7, vn2(p * 0.07 + 11.0)));
+	float rm = smoothstep(0.3, 0.7, loose) * intact * (1.0 - smoothstep(0.2, 0.45, fw * RIP * 0.159)) * (0.35 + 0.65 * smoothstep(0.3, 0.7, vn2(p * 0.07 + 11.0)));
 	float rsl = 0.0;
 	if (rm > 0.0) {
 		float rs = dot(p, WIND) + (vn2(p * 0.23 + 5.0) - 0.5) * 1.6 + (vn2(p * 0.9 + 2.0) - 0.5) * 0.25;
@@ -175,7 +179,7 @@ void fragment() {
 	vec2 px = 1.0 / vec2(textureSize(ground_bump, 0));
 	vec2 sl = vec2(textureGrad(ground_bump, uvg + vec2(px.x, 0.0), gdx, gdy).r - textureGrad(ground_bump, uvg - vec2(px.x, 0.0), gdx, gdy).r,
 		textureGrad(ground_bump, uvg + vec2(0.0, px.y), gdx, gdy).r - textureGrad(ground_bump, uvg - vec2(0.0, px.y), gdx, gdy).r) * 0.025 / (g_size * px);
-	vec2 tn = -sl * mix(1.0, 2.2, rock) * (1.0 - film) + (-WIND * rsl + gn) * (1.0 - max(damp * 0.7, film));
+	vec2 tn = (-sl * mix(1.0, 2.2, rock) * (1.0 - film) + (-WIND * rsl + gn) * (1.0 - max(damp * 0.7, film))) * intact;
 	// Creux (pente vers le fond), bourrelet (pente inverse hors du creux).
 	tn += gd * rut_gain * mix(1.0, -0.6, out_k);
 	NORMAL = normalize(normalize(NORMAL) + (VIEW_MATRIX * vec4(tn.x, 0.0, tn.y, 0.0)).xyz);

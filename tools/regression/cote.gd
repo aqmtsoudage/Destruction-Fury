@@ -15,6 +15,9 @@ extends SceneTree
 ## véhicules bloqués, sorties, retournements, zones fréquentées, trajectoires dans <préfixe>_partie.csv).
 ## « parcours », « saut » et « partie » abîment le véhicule : à lancer à part des poses.
 ## FIGE=1 : temps d'image avec les véhicules à l'arrêt (scène identique avant et après un changement).
+## TRACES=1 : avec le temps d'image, seize traces de 6 cm creusées devant la caméra (de 6 m derrière le véhicule à
+##   70 m devant) et la carte de profondeur renvoyée à la carte graphique comme pendant une mêlée (cas le plus lourd).
+## SOL=rivage, sec ou dune : l'épreuve « traces » sur ce seul sol.
 ## BRUME=0 : sans brume (son poids dans l'image). MER=0 : sans l'océan (le relief sous l'eau, les raccords du rivage).
 ## MELEE=1, avec « partie » : captures en caméra de poursuite aux premiers chocs reçus par le joueur.
 ## Huit 4x4 (les adversaires sont tirés dans la catégorie 4x4), graine 4242. Pacific Fury n'a qu'une heure et qu'un
@@ -63,6 +66,9 @@ const PARCOURS := [[-20, -10], [-22, -48], [-60, -52], [-90, -36], [-72.8, -21],
 	[50, -39], [20, -28]]
 ## Saut : élan depuis u = -34 m (est) ou +34 m (ouest) dans l'axe de la Grande Dune, aux vitesses d'entrée données (m/s).
 const SAUT_V := [14.0, 18.0, 22.0, 26.0, 30.0]
+
+## Direction horizontale du soleil (CoteData.SUN) : les captures de « traces » se placent de son côté.
+const SUN_XZ := Vector2(-0.906, -0.423)
 
 var _csv: FileAccess
 
@@ -157,6 +163,12 @@ func run() -> void:
 			await _pose(m, POSES[ph])
 			for c in m.cars:
 				c.hold = OS.get_environment("FIGE") != ""       # FIGE=1 : voitures à l'arrêt, même image avant et après
+			var dug := OS.get_environment("TRACES") != ""
+			var px: Transform3D = m.player.global_transform
+			if dug:
+				for i in 16:
+					var o: Vector3 = px.origin + px.basis.x * ((i - 7.5) * 1.2)
+					m.arena.marks._dig(o.x - px.basis.z.x * 6.0, o.z - px.basis.z.z * 6.0, o.x + px.basis.z.x * 70.0, o.z + px.basis.z.z * 70.0, 60.0, 0.13, 0.5)
 			RenderingServer.render_loop_enabled = true
 			m.cam.make_current()
 			for i in 6:
@@ -164,6 +176,8 @@ func run() -> void:
 			var dts: Array[float] = []
 			var tp := Time.get_ticks_usec()
 			for i in n_time:
+				if dug:
+					m.arena.marks._dig(px.origin.x, px.origin.z, px.origin.x, px.origin.z, 60.0, 0.13, 0.5)     # carte à renvoyer
 				await RenderingServer.frame_post_draw
 				var tn := Time.get_ticks_usec()
 				dts.append((tn - tp) / 1000.0)
@@ -551,6 +565,8 @@ func _traces(m: Node, prefix: String, car_id: String) -> void:
 			c.freeze = true
 			c.global_position.y = -40.0
 	for s: Array in [["rivage", 40.0, -53.0], ["sec", 12.0, 40.0], ["dune", -18.0, 30.0]]:
+		if OS.get_environment("SOL") not in ["", s[0]]:
+			continue
 		p.hold = false
 		_put(m, p, s[1], s[2], -PI * 0.5, 0.0)
 		for f in 20:
@@ -570,7 +586,7 @@ func _traces(m: Node, prefix: String, car_id: String) -> void:
 				break
 		Input.action_release("brake")
 		p.hold = true
-		for f in 30:
+		for f in 150:            # le voile de sable levé par les roues est retombé
 			await physics_frame
 		var xf: Transform3D = p.global_transform
 		var pos: Vector3 = xf.origin
@@ -578,13 +594,15 @@ func _traces(m: Node, prefix: String, car_id: String) -> void:
 		var sd: Vector3 = xf.basis.x
 		print("TRACES vehicule=%s sol=%s sable_meuble=%.2f trace=%.0f mm sous_les_roues=%.0f mm (en roulant %.0f mm) caisse=%.3f m" % [car_id, s[0],
 			m.arena.mud_at(pos.x, pos.z), m.arena.rut_at(mid.x, mid.z) * 1000.0, _under(m, p), rolling, pos.y - m.arena.height_at(pos.x, pos.z)])
-		# Caméras posées par rapport au sol (mêmes cotes que cote_web.js) : 7,5 m derrière, à 1,8 m ; à 2,1 m d'une
-		# roue arrière, à 0,75 m.
+		# Caméras posées par rapport au sol, du côté du soleil (hors de l'ombre du véhicule), mêmes cotes que
+		# cote_web.js : 9 m derrière et 2,5 m de côté, à 2 m ; à 2,1 m de la roue arrière de ce côté, à 0,75 m.
 		var gy: float = m.arena.height_at(pos.x, pos.z)
-		var wl: Vector3 = xf * Vector3(float(p.wheels[2]["x"]), 0.0, float(p.wheels[2]["z"]))
+		var sun := sd * signf(sd.x * SUN_XZ.x + sd.z * SUN_XZ.y)
+		var wk := 2 if signf(float(p.wheels[2]["x"])) == signf(sd.dot(sun)) else 3
+		var wl: Vector3 = xf * Vector3(float(p.wheels[wk]["x"]), 0.0, float(p.wheels[wk]["z"]))
 		wl.y = m.arena.height_at(wl.x, wl.z)
-		for shot: Array in [["traces", Vector3(pos.x, gy + 1.8, pos.z) - fw * 7.5 + sd * 0.9, Vector3(pos.x, gy + 0.1, pos.z) - fw * 1.0, 58.0],
-				["roue", wl + sd * signf(float(p.wheels[2]["x"])) * 2.1 - fw * 1.1 + Vector3(0.0, 0.75, 0.0), wl - fw * 0.5 + Vector3(0.0, 0.15, 0.0), 40.0]]:
+		for shot: Array in [["traces", Vector3(pos.x, gy + 2.0, pos.z) - fw * 9.0 + sun * 2.5, Vector3(pos.x, gy, pos.z) - fw * 2.5, 58.0],
+				["roue", wl + sun * 2.1 - fw * 1.1 + Vector3(0.0, 0.75, 0.0), wl - fw * 0.5 + Vector3(0.0, 0.15, 0.0), 40.0]]:
 			var free := Camera3D.new()
 			m.add_child(free)
 			free.fov = shot[3]

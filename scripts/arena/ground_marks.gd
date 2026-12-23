@@ -19,8 +19,9 @@ extends Node
 ## Pacific Fury : même carte de profondeur (COTE_DQ pixels par mètre, shaders/ground_cote.gdshader), avec une loi
 ## propre au sable de la côte (voir _stamp_car) : la roue s'enfonce tout de suite à sa profondeur d'équilibre,
 ## 1 cm sur le sable ferme du rivage, 5 cm dans le sable sec, davantage dans les dunes et sous un véhicule lourd ;
-## passages et patinages creusent ensuite jusqu'au plafond. La trace peinte reste, en plus clair : elle se lit de
-## loin, là où le creux devient plus fin qu'un pixel.
+## passages et patinages creusent ensuite jusqu'au plafond. Le creux précède la roue (elle roule toujours au fond)
+## et son talus ne dépend que du sable. La trace peinte reste, en plus clair : elle se lit de loin, là où le creux
+## devient plus fin qu'un pixel. L'ombre de contact reste posée sur le sable quand la voiture s'y enfonce.
 
 const RQ := 4                 # cases d'ornière par mètre
 const MAXS := 20              # traits par appel de dessin (voir ground_blit.gdshader)
@@ -35,7 +36,8 @@ const COTE_EQ0 := 6.0         # profondeur d'équilibre d'un véhicule de 2 t : 
 const COTE_EQ1 := 80.0
 const COTE_TOP0 := 25.0       # plafond après passages et patinages : COTE_TOP0 + COTE_TOP1 * m
 const COTE_TOP1 := 85.0
-const COTE_LEAD := 0.8        # le creux précède la roue d'un tampon de trajet, au plus de cette longueur (m)
+const COTE_PAD := 0.2         # le creux précède la roue d'un tampon de trajet (1/30 s) plus cette marge (m) :
+const COTE_LEAD := 2.0        # elle n'en atteint jamais le bout ; au plus cette longueur (m)
 const DOME_TRACK := 0.78      # demi-voie des lignes de course du départ (m)
 ## Lignes de course du départ : ellipse (cx, cz, a, b), profondeur de base (mm), ondes et phase.
 const DOME_LINES := [
@@ -365,19 +367,21 @@ func _stamp_car(c: Car) -> void:
 		if cote:
 			# Pacific Fury, sable : la roue s'enfonce tout de suite à sa profondeur d'équilibre (selon le sable
 			# et la masse), puis chaque passage et chaque patinage creusent un peu plus (même vitesse que les
-			# ornières des autres arènes), jusqu'au plafond. Le creux est prolongé jusqu'où la roue sera au
-			# prochain tampon : elle roule toujours au fond de sa trace, à toutes les vitesses.
+			# ornières des autres arènes), jusqu'au plafond. Le creux est prolongé un peu au-delà de l'endroit où
+			# la roue sera au prochain tampon : elle roule toujours au fond de sa trace, à toutes les vitesses.
 			var ln := pr.distance_to(p)
 			if ln < 3.0:
 				var mv := ln > 0.05
 				var u := (p - pr) / ln if mv else Vector2.ZERO
-				var q := p + u * minf(ln, COTE_LEAD)
+				var q := p + u * minf(ln + COTE_PAD, COTE_LEAD)
 				var q0 := q + u * (1.5 / dpm)
 				var d0 := float(dep[clampi(floori((q0.y + oz) * dpm), 0, dh - 1) * dw + clampi(floori((q0.x + ox) * dpm), 0, dw - 1)])
 				var inc := (0.0016 + m * 0.0065) * mf * (1.0 + slip * 1.6) * (1.6 if lost else 1.0) * 1000.0
 				var top := COTE_TOP0 + COTE_TOP1 * m
 				var dc := minf(top, maxf((COTE_EQ0 + COTE_EQ1 * m) * mf, d0 + maxf(1.0, inc * clampf(ln / 0.25, 0.17, 1.0))))
-				_dig(pr.x, pr.y, q.x, q.y, dc, c.ww * 0.42, 0.3 + 0.35 * clampf(slip * 0.8 + m * 0.5, 0.0, 1.0), mv)
+				# Talus selon le sable seul (17° sur le rivage ferme, 27° dans la dune) : avec le patinage, qui
+				# change à chaque tampon, la paroi dessinait un chapelet de taches sous le soleil rasant.
+				_dig(pr.x, pr.y, q.x, q.y, dc, c.ww * 0.42, 0.3 + 0.2 * m, mv)
 			# Trace peinte : sable tassé un peu plus sombre (plage ferme), sable frais retourné dans le sable
 			# meuble. Pas de sillon dans le relief peint : le creux vient de la carte de profondeur.
 			var lc := ww * (0.6 if lost else 1.0)
@@ -567,7 +571,9 @@ func _update_blobs(cars: Array) -> void:
 		if b.visible != vis:
 			b.visible = vis
 		if vis:
-			b.position.y = 0.05 - maxf(0.0, up)
+			# Pacific Fury : la voiture enfoncée dans le sable est sous la surface du terrain ; l'ombre reste posée
+			# dessus (sinon son plan ressort du sable en arc net sur la moindre pente).
+			b.position.y = 0.05 - (up if cote else maxf(0.0, up))
 			var op := (0.72 if c.alive else 0.5236) * clampf(1.0 - up / 3.5, 0.0, 1.0)
 			if absf(op - float(_blob_op.get(c.get_instance_id(), -1.0))) > 0.004:
 				_blob_op[c.get_instance_id()] = op
