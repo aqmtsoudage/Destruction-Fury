@@ -413,7 +413,7 @@ func _build_model() -> void:
 		if parts.size() < 3:
 			continue
 		if parts[0] == "int":
-			# Habitacle : visible de l'extérieur en xHigh (jeu web : XQ), dès Standard pour CarDamage.CLEAR.
+			# Habitacle : visible de l'extérieur en xHigh (jeu web : XQ), dès Standard pour certains (CarDamage.sees_in).
 			mi.visible = CarDamage.sees_in(type_id)
 			interior.append(mi)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -3576,3 +3576,66 @@ Claude Code · `claude/sharp-shannon-1f2uzd` · base [028f789](https://github.co
   - Rejoué sur la version fusionnée : export de `pk` (deux qualités) et de `w2` (Standard), mêmes triangles à l'ordre près, `WHEELCLASH` 0 ; paquets 43 + 43 ; chargement web ; `lots_web.js` et `lots.tscn`, mêmes résultats que plus haut ; `cockpit_fit`, `fury_kits` et `crush_box` en xHigh OK ; import Godot sans erreur. Captures avant et après non refaites, sauf la vue de trois quarts et le cockpit web en Standard.
   - `crush_box` en xHigh avec l'ancien et le nouveau `pk` : mêmes dégâts, malgré la nouvelle boîte de collision de cabine.
 - **Passation.** Mission terminée, pull request vers `main` sans fusion, demande du propriétaire. Prochaine action : contrôle sur appareil réel.
+
+## 22 décembre 2026 — Le Furieux (u8) · Fourgon de course de 1994, première géométrie
+
+Claude Code · `feat/utilitaires-ford-supervan-3` · base [c024105](https://github.com/aqmtsoudage/Destruction-Fury/commit/c024105) · modèle Blender seul, rien d'intégré aux deux jeux
+
+- **Demande du propriétaire.** Ford Transit SuperVan 3 dans sa présentation de 1994 (V8 atmosphérique central), surnom « Le Furieux », ID `u8`, bleu et blanc à identité fictive Destruction Fury, catégorie Utilitaires.
+- **Avant.** ID `u8` libre dans `main` et sur les branches ouvertes. Aucun fourgon de course.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `U8-BLOCK` : `U8_C` (contours relevés sur photos), `U8Skin` (caisse en surface continue), `U8Bump` (boucliers), `hullfix_u8`, `u8_liv` (livrée découpée dans la tôle), `u8_txt`, `u8_eclair`, `u8_pose` (lettrages posés par rayons sur la maille réelle), `u8_cabin`, `u8_x` (pièces), `rim_u8` (roue de course). Entrées `SPEC0`, `GAME`, `RK`, `EXH`.
+- **Lignes communes touchées, sans effet sur les autres véhicules.** `wheel` reconnaît le style `u8`. `ht_body` lit trois options absentes ailleurs : `yar` (largeur propre à chaque découpe de roue), `croise` (volumes de découpe qui se recouvrent), `coupes` (`ht_coupe`, livrée découpée de profil).
+- **Premier contrôle.** Export Standard : 49 317 triangles, 53 groupes, `WHEELCLASH` 0 (caisse seule).
+- **Limites.** Travail en cours : exports définitifs, essais en jeu, guide et planche dans les entrées suivantes.
+
+## 23 décembre 2026 — Le Furieux (u8) · Jouable sur les deux jeux, hayon arrachable, sièges visibles dès Standard
+
+Claude Code · `feat/utilitaires-ford-supervan-3` · base [028f789](https://github.com/aqmtsoudage/Destruction-Fury/commit/028f789) (fusionnée dans la branche) · Web et Godot · suite de l'entrée « Le Furieux (u8), première géométrie »
+
+- **Demande du propriétaire.** Terminer le véhicule : exports, intégration dans la catégorie Utilitaires, conduite d'exception sportive (reprise et précision sur asphalte, protection faible, mal à l'aise hors piste), planche, guide. Puis, le 23 décembre : hayon arrière arrachable (et porte coulissante s'il y en a une), sièges visibles par les vitres de Standard, en définition plus grossière, à xHigh, PR et **fusion**.
+- **Avant.** `u8` n'existait que dans le générateur Blender. Catalogue : 43 véhicules, `u1`, `u2`, `u3` et `u6` en Utilitaires.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `U8-BLOCK` et fiche `SPEC0` de `u8` seulement :
+  - `checkw_extra` et `glassx` ajoutés à la fiche. Le premier a révélé 22 contacts entre la cloison arrière et les pneus, invisibles quand `WHEELCLASH` ne testait que la caisse : `cloisonr` ramenée à 0,50 m de demi-largeur.
+  - `u8_lisse` (nouvelle) : normales des vitres prises sur une surface polynomiale robuste. La peau ondule près des montants et dentelait les reflets du pare-brise. Positions inchangées.
+  - `moteur` (clé apportée par `u3`) : moteur 0,67 m devant l'essieu arrière, comme sur le vrai. Plus en arrière (−1,0 après mise à l'échelle), Godot découperait au dos la trappe moteur de l'autocar. La fumée et le feu partent de l'arrière ; plus de moteur dessiné à l'avant. Contrepartie : le capot avant se plie sans s'arracher.
+  - `u8_cabin` : tablier rigide devant les pieds et jambes un peu plus courtes. Une fois le faux moteur avant supprimé, le nez écrasé laissait passer les jambes du pilote.
+  - `u8_x` : haut du V8 et tubes du châssis (`moteur`, `chassis`), visibles par la lunette et une fois le hayon parti.
+  - `u8_hayon` (nouvelle), appelée par `u8_liv` : livrée coupée au contour du hayon, ce morceau posé 1,3 mm plus haut pour ne jamais être soudé au reste. D'une seule pièce, elle restait sur la caisse quand le hayon partait. Joints du hayon et de la gouttière relevés au-dessus de la livrée, qui les cachait.
+  - Clés `gate` (contour du hayon) et `intv` (habitacle visible dès Standard), écrites dans les métadonnées par l'export.
+  - `rim_u8` : voile sombre. Boîte de vitesses en matière sombre. Bleu des lettrages assombri. Numéro de portière déplacé pour ne plus couvrir le lettrage.
+- **[docs/index.html](docs/index.html)** : `TYPES`, `VNAME`, `CATS` (groupe `util` existant), `SIL`, `ENGP`, `ENGL`, `FLUSH`, `KITSP`.
+- **Hayon arrachable (`gate`), web** : `vScale` met la clé à l'échelle ; `panDefs` crée un ouvrant `trunk` vertical ; `cutPan` le découpe selon un contour convexe par hauteur ; `buildV` lui donne une longueur nulle (il s'ouvre, il ne se plie pas) ; `reveal` et `dropPanel` percent la tôle ; `glassDrop` fait éclater la lunette sans reste (état 2, traité dans `GLS_M`) ; `supCalc` donne la lunette au hayon, donc le cadre et l'aileron le suivent.
+- **Hayon arrachable (`gate`), Godot** : mêmes règles dans [car_damage.gd](scripts/vehicle/car_damage.gd) (`_pan_defs`, `_add_panel`, `_reveal_engine`, `_drop_part`, `_glass_drop`, `_sup_build`), [panel_cut.gd](scripts/vehicle/panel_cut.gd) (`_one`), [car_glass.gdshaderinc](shaders/car_glass.gdshaderinc) (état 2) ; [tools/dfv_to_glb.py](tools/dfv_to_glb.py) : `gate` dans les cotes mises à l'échelle.
+- **Habitacle visible dès Standard (`intv`)** : même mécanisme que `CLAIR` / `CLEAR` de la Marmotte (entrée du 23 décembre), étendu à cette clé : web, `buildV` (`seeIn`, `TR`) et `dropPanel` ; Godot, `CarDamage.sees_in` et `_drop_part` (porte partie). Le verre reste teinté comme en xHigh, sur toutes les vitres. Les sièges, la planche, le volant et le pilote étaient déjà dans le paquet Standard, plus grossiers qu'en xHigh, mais chargés seulement en xHigh. Low inchangé. Seul `u8` porte ces deux clés.
+- **Godot** : `vehicle_types.gd` (`REAL`, `NAMES`), `shop.gd` (`STATS`, `CATS`), `sound.gd` (`ENGP`), `silhouettes.gd`, `car_damage.gd` (`FLUSH`), `shop_kit.gd` (`OWN_WING`), `vehicles_meta.gd` (généré).
+- **[tools/dfv_package.py](tools/dfv_package.py)** : `u8` dans la liste. Paquets `docs/veh/{std,xq}/u8.dfv.gz`, `assets/vehicles/{,xq/}u8.glb`, `rim_u8.jpg`, fiches du menu web et Godot, [guides/u8.md](guides/u8.md) et ses planches. AGENTS.md et README.md : 44 véhicules. [guides/agents/utilitaires.md](guides/agents/utilitaires.md) : `u8` intégré, colonne au tableau de calibrage.
+- **Décisions.**
+  - Hayon d'une pièce : les photos du dos (PistonHeads, Flickr 9358727557) montrent des joints verticaux nets et un bord haut continu, jusqu'au bouclier. Aucune porte coulissante sur ce prototype.
+  - Aucune règle de catégorie ajoutée : `cat` reste `car`, `shape` `wagon`, comme `u1`. Tout le calibrage tient dans la fiche de `u8`.
+  - Masse, dimensions, régime maximal et transmission réels ; couple 300 et vitesse maximale 262 km/h réglés au banc (353 N·m et environ 320 km/h réels) pour rester derrière `rc` et `sp` en reprise.
+  - Direction 0,74. Un premier banc à sept angles de volant laissait croire à un décrochage dès 0,80 : un balayage fin du volant est nécessaire pour comparer les rayons.
+- **Mesures du modèle.** Aucun plan coté exploitable : IoU non mesurable. 230 repères sur huit photos recalées : médiane 7,8 mm, moyenne 12,2, 90 % sous 27, maximum 136. **Cible de 2, 3 et 10 mm non atteinte.** Largeur 1,914 m contre 1,880 annoncés, suivie sur les photos.
+- **Exports.** Standard 49 953 triangles (budget 50 000), xHigh 132 849, 53 groupes, 19 matières, `WHEELCLASH` 0 sur 43 objets dans les deux qualités.
+- **Banc Web, Parking** : 0-60 en 1,60 s (`rc` 1,42, `sp` 1,50, `pk` 1,90, `g1` 2,59, `u1` 3,07), rayon à 45 km/h 6,40 m, 24 % de vie perdue de face contre `g1` (`u1` 20). Casse auto : 0-60 en 2,38 s, derrière `pk`, et freinage le plus long. Tableau complet dans le guide.
+- **Essais en jeu.**
+  - Avant les fusions : paquets 43 + 43 validés, quatre cas de chargement web. `paint_check.py palette` : aucune erreur sur les couleurs des véhicules.
+  - Web : parties Classique et Fury au Parking, Nawak au Skatepark et Classique au Stade en Low, Fury au Parking et Nawak au Skatepark en xHigh, `g1` en témoin au Parking et au Skatepark ; 0 erreur, bon paquet chargé. Menu et garage regardés.
+  - Web, six chocs en Low et en xHigh regardés : aileron, boucliers et échappements s'arrachent, la livrée suit la tôle.
+  - Godot : import propre, `cockpit_fit`, `fury_kits` 2 et 3, `cockpit_match` (Low Fury, Standard et xHigh Nawak), `crush_box` 0 et 3 ; six chocs en Low et xHigh, partie, cockpit, menu et garage regardés en rendu logiciel.
+  - Pneus, cylindre contre le .glb Standard : rien au repos ; à fond de course, contacts cachés dans l'arche du même ordre que `g1`, `p9` et `rc`.
+  - Hayon, web (Standard et xHigh) et Godot (Low, Standard, xHigh) : neuf, entrouvert, ouvert, arraché, puis chocs arrière répétés jusqu'à l'arrachement (deux chocs de 20 sur le web, trois sur Godot). Livrée, cadre et aileron partent avec lui. Tous les ouvrants arrachés, Godot, trois qualités : `VIDE` 0 morceau flottant.
+  - Autres véhicules : supports, ouvrants, verre et peinture calculés par le web comparés avant et après sur `g1`, `u1`, `p9`, `w2`, `sp`, `ct`, en Standard et xHigh : identiques.
+  - Coût de l'habitacle en Standard, web, `u8` seul au Stade : 55 appels de dessin au lieu de 54, environ 2 300 triangles de plus.
+  - Après ces changements : `lots.tscn` Standard Classique, xHigh Fury et Low Nawak, 15 stades, 0 écart ; `lots_web` Low, Standard et xHigh ; paquets, import, `cockpit_fit`, `fury_kits`, `cockpit_match`, `crush_box` rejoués ; parties web Standard Classique au Parking et Fury au Skatepark, 0 erreur.
+- **Fusions de `main`** ([efd211a](https://github.com/aqmtsoudage/Destruction-Fury/commit/efd211a), Marmotte et menus, [335b191](https://github.com/aqmtsoudage/Destruction-Fury/commit/335b191), Le Déménageur, et [066b132](https://github.com/aqmtsoudage/Destruction-Fury/commit/066b132), Hilouxe) : conflits dans les listes, `vehicles_meta.gd`, le générateur et ce journal, entrées des deux côtés gardées ; un seul mécanisme de sièges visibles (`sees_in`, `TR`).
+  - Générateur fusionné : `u8` et `u6` réexportés en Standard, mêmes triangles et `WHEELCLASH` 0 ; pour `u8`, métadonnées identiques, seul l'ordre des sommets change.
+  - Rejoué après la deuxième fusion : paquets 44 + 44, quatre cas de chargement web, import Godot sans erreur, hayon et habitacle (web xHigh, Godot Standard), `VIDE` 0, `lots.tscn` Standard 0 écart, `cockpit_fit`, `fury_kits`, `cockpit_match`, `crush_box`. `ra`, `u6` et `u1` : mêmes données calculées par le web qu'avec la page de `main`, en Standard et xHigh.
+  - Après la première fusion seulement : hayon web en Standard, partie Godot en Standard au Parking avec cockpit, liste, garage et départ du menu web en 393 × 852, menu Godot en Low.
+  - Après la troisième, qui ne change que les paquets, les fiches et le générateur de `pk`, deux guides et ce journal : export `u8` Standard refait (mêmes triangles, métadonnées identiques, `WHEELCLASH` 0), paquets 44 + 44, quatre cas de chargement web.
+- **Limites.**
+  - `lots_web` en Low et en Standard : un état sur neuf (véhicule neuf) dépasse d'un pixel la tolérance (quatre au lieu de trois), au raccord du bouclier et de la caisse. Aucun écart en xHigh.
+  - Aileron de boutique non regardé à l'image. `wheel_damage` non joué : le script ne porte que sur `tw`.
+  - FPS, mémoire, iPhone, Mac Intel et rendu Godot Mobile non mesurés.
+  - Fiches du menu rendues avant l'ajout du hayon : vue avant, le hayon n'y paraît pas.
+  - Modèle à 47 triangles du budget Standard : tout ajout demande un retrait.
+- **Prochaine action.** Aucune en attente ; PR fusionnée à la demande du propriétaire.
