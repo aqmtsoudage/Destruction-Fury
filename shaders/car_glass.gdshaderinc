@@ -161,7 +161,7 @@ void vertex() {
 	v_pn = k % 4 == 3 ? vec4(0.0) : pn[k / 4];
 	vec3 v0 = VERTEX;
 	lpos = VERTEX + lpos_off;
-	fold_vertex(VERTEX, NORMAL);
+	fold_vertex(VERTEX, NORMAL, pfold);
 	v_dmg = 0.0;
 	v_crs = 0.0;
 	if (dent_k > 0.5) {

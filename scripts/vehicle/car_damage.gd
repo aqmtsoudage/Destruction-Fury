@@ -414,7 +414,7 @@ static func _fine(src: Mesh, e: float, lengthwise := false) -> Mesh:
 	arr = BodyMesh.refine(arr, e, 4, lengthwise)
 	arr[Mesh.ARRAY_TANGENT] = null
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], CarLod.levels(arr))
 	m.surface_set_material(0, src.surface_get_material(0))
 	return m
 
@@ -673,6 +673,13 @@ func _part_mat(src: Material) -> Material:
 	return m
 
 
+## Matière commune des pièces réunies (CarLot) : elle reçoit bosses, écrasement et brûlure comme les autres.
+func lot_mat(m: ShaderMaterial) -> void:
+	_mats.append(m)
+	_moving_trim.append(m)
+	_push()
+
+
 ## Caisse et vitres du modèle, préparées une fois pour toutes les voitures du même modèle.
 func _type_data(body_mi: MeshInstance3D, glass_mi: MeshInstance3D, glass_mis: Array[MeshInstance3D]) -> Dictionary:
 	var id: String = car.type_id
@@ -723,7 +730,7 @@ func _type_data(body_mi: MeshInstance3D, glass_mi: MeshInstance3D, glass_mis: Ar
 	arr[Mesh.ARRAY_INDEX] = cut.tri
 	arr[Mesh.ARRAY_TANGENT] = null
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], CarLod.levels(arr))
 	if src.surface_get_material(0):
 		mesh.surface_set_material(0, src.surface_get_material(0))
 	td["body"] = mesh
@@ -1629,6 +1636,8 @@ func _light_rip(l: Dictionary) -> bool:
 ## Envoie l'état des déformations aux matériaux (une fois par image au plus).
 func _push() -> void:
 	_dirty = false
+	if car.lot:
+		car.lot.poke()
 	var n := 0
 	for i in MAX_DENTS:
 		if _dc[i].w > 0.0:
@@ -2133,6 +2142,8 @@ func _shadow_on(n: Node3D) -> void:
 		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if car.lot:
+		car.lot.wake(n)
 
 
 ## Pièce arrachée : elle part en débris ; un panneau laisse la tôle d'en dessous nue et enfoncée.
@@ -4008,6 +4019,8 @@ func on_lose_wheel(k: int, n := Vector3.ZERO, dv := 0.0) -> void:
 ## il reste des bouts de pneu accrochés à la jante, qui tournent avec elle.
 func on_tire(k: int, lv: int) -> void:
 	Diag.car(car, "pneu")
+	if car.lot:
+		car.lot.poke()
 	if Fx.inst == null:
 		return
 	var w: Dictionary = car.wheels[k]
