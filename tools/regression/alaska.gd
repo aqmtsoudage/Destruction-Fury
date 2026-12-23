@@ -11,9 +11,13 @@ extends SceneTree
 ## « crete » (la crête de la trouée centrale prise à fond dans les deux sens : temps en l'air, assiette à la réception),
 ## « partie » (60 s de jeu des IA : voitures bloquées, sorties, tonneaux, trajectoires dans <préfixe>_partie.csv),
 ## « partie_lac » (la même, les douze voitures posées en cercle sur la glace du lac),
-## « regle » (transmissions : véhicules admis et refusés, grilles tirées).
+## « regle » (transmissions : véhicules admis et refusés, grilles tirées),
+## « traces » (creux sous les roues et garde de la caisse sur neige tassée, sur glace et dans la neige fraîche des chutes
+## de neige ; capture <préfixe>_traces.png), « cout_traces » (coût processeur du creusement et de l'envoi de la carte).
 ## « parcours », « glace », « crete » et « partie » abîment la voiture : à lancer à part des poses.
 ## NUIT=1 : nuit polaire (sinon crépuscule polaire). NEIGE=1 : chutes de neige déjà pleines. FIGE=1 : temps d'image avec les voitures à l'arrêt.
+## PHOTOS=n : pendant « partie », une capture en caméra de jeu toutes les n secondes. ARENE=k : temps d'image d'une autre arène.
+## REGLAGES=res:100,li:2 : force des curseurs du niveau de qualité (clés de Quality.PRESETS).
 ## Douze voitures, graine 4242. Temps d'image : llvmpipe, valable en relatif seulement.
 
 ## Voiture du joueur : [x, z, cap, vitesse m/s] ; cap 0 = vers +z (le lac et le glacier).
@@ -73,6 +77,9 @@ func run() -> void:
 	var save := load("res://scripts/core/save_game.gd")
 	save.load_game()
 	save.data["quality"] = load("res://scripts/core/quality.gd").preset(quality)
+	# REGLAGES=res:100,li:2 : force des curseurs du niveau (séparer l'effet de la résolution 3D de celui des lumières).
+	for kv in OS.get_environment("REGLAGES").split(",", false):
+		save.data["quality"][kv.get_slice(":", 0)] = int(kv.get_slice(":", 1))
 	save.data["prefs"]["night"] = OS.get_environment("NUIT") == "1"
 	save.data["prefs"]["weather"] = OS.get_environment("TEMPS") if OS.get_environment("TEMPS") != "" else "clear"
 	var main := load("res://scripts/main.gd")
@@ -116,10 +123,14 @@ func run() -> void:
 		await _gouffre(m, car_id)
 	if "crete" in views:
 		await _crete(m, car_id)
+	if "traces" in views:
+		await _traces(m, car_id, prefix)
+	if "cout_traces" in views:
+		_cout_traces(m)
 	for c in m.cars:
 		c.hold = c != m.player
 	for v0 in views:
-		if v0 in ["partie", "partie_lac", "parcours", "glace", "crete", "regle", "gouffre"]:
+		if v0 in ["partie", "partie_lac", "parcours", "glace", "crete", "regle", "gouffre", "traces", "cout_traces"]:
 			continue
 		var v := v0
 		if v == "accrochage":
@@ -380,9 +391,14 @@ func _partie(m: Node, prefix: String, lac: bool) -> void:
 		last[c] = c.global_position
 		stuck[c] = 0
 		hp0 += c.hp
+	# PHOTOS=n : une capture en caméra de jeu toutes les n secondes pendant la première demi-minute (planche de rendus).
+	var photo := int(OS.get_environment("PHOTOS")) * 60
 	for f in 3600:
 		m.player.ai.think(m.cars, 1.0 / 60.0)
 		await physics_frame
+		if photo > 0 and f < 1800 and f % photo == photo - 1:
+			m.cam.mode = 0
+			await _shoot(m, m.cam, "%s_partie%s_%02d.png" % [prefix, "_lac" if lac else "", (f + 1) / 60])
 		for i in m.cars.size():
 			var c = m.cars[i]
 			if not is_instance_valid(c) or not c.alive:
@@ -416,7 +432,11 @@ func _partie(m: Node, prefix: String, lac: bool) -> void:
 	var types: Array[String] = []
 	for c in m.cars:
 		types.append(c.type_id)
-	print("PARTIE%s voitures=%d vivantes=%d arrets_4s=%d sorties=%d hauteur_max=%.2f pv_perdus=%.0f vitesse_moy=%.1f m/s releves_couche=%d presence=%s types=%s" % ["_LAC" if lac else "", m.cars.size(), alive, st, outs, hmax, hp0 - hp1, vsum / maxf(1.0, vn), rolls, str(zone), ",".join(types)])
+	var fallen := 0
+	for c in m.cars:
+		if c.fell:
+			fallen += 1
+	print("PARTIE%s voitures=%d vivantes=%d arrets_4s=%d sorties=%d tombees_gouffre=%d neige=%.2f hauteur_max=%.2f pv_perdus=%.0f vitesse_moy=%.1f m/s releves_couche=%d presence=%s types=%s" % ["_LAC" if lac else "", m.cars.size(), alive, st, outs, fallen, m.weather.snow, hmax, hp0 - hp1, vsum / maxf(1.0, vn), rolls, str(zone), ",".join(types)])
 
 
 ## Même manœuvre sur la neige tassée de la plaine puis sur la glace vive du lac : lancé à 15 m/s, volant braqué à fond
@@ -462,6 +482,118 @@ func _glace(m: Node, car_id: String) -> void:
 		c.freeze = false
 
 
+## Traces : les roues creusent la neige et s'y enfoncent, davantage dans la neige fraîche (même essai que « traces »
+## de tools/regression/alaska_web.js). Passages vers l'est à 8 m/s tenus 3 s : creux sous les roues et garde de la
+## caisse sur la seconde moitié, creux laissé derrière, creux entre les roues, vitesse la plus basse, points de vie.
+func _traces(m: Node, car_id: String, prefix: String) -> void:
+	var p = m.player
+	for c in m.cars:
+		if c != p:
+			c.hold = true
+			c.freeze = true
+			c.global_position.y = -40.0
+	var res := {}
+	var fails: Array[String] = []
+	var last := Vector3.ZERO
+	for t: Array in [["tassee", -44.0, -3.0, 0.0, 1], ["tassee2", -44.0, -3.0, 0.0, 1], ["glace", -34.0, 64.0, 0.0, 1], ["fraiche", -44.0, -9.0, 1.0, 1], ["fraiche2", -44.0, -9.0, 1.0, 1], ["fraicheN", -44.0, -9.0, 1.0, 6]]:
+		m.weather._snow_t = m.weather.SNOW_AT + m.weather.SNOW_RAMP * float(t[3]) if float(t[3]) > 0.0 else 0.0
+		m.weather._snow_said = true
+		m.weather._process(0.016)
+		var r := {}
+		for n in int(t[4]):
+			var x0: float = t[1]
+			var z0: float = t[2]
+			_put(m, p, x0, z0, PI * 0.5, 8.0)
+			p.hp = 100.0
+			var dw := 0.0
+			var hy := 0.0
+			var vm := 99.0
+			for i in 180:
+				await physics_frame
+				var v: float = p.linear_velocity.length()
+				if v < 8.0:
+					Input.action_press("accelerate")
+				else:
+					Input.action_release("accelerate")
+				if i >= 90:
+					var d := 0.0
+					for w: Dictionary in p.wheels:
+						var wp: Vector3 = p.global_transform * Vector3(float(w["x"]), 0.0, float(w["z"]))
+						d = maxf(d, m.arena.rut_at(wp.x, wp.z))
+					dw += d / 90.0
+					hy += (p.global_position.y - m.arena.height_at(p.global_position.x, p.global_position.z)) / 90.0
+					vm = minf(vm, v)
+			Input.action_release("accelerate")
+			var wy := absf(float(p.wheels[2]["x"]))
+			var tr := 0.0
+			var mid := 0.0
+			var q := x0 + 4.0
+			while q < p.global_position.x - 3.0:
+				tr = maxf(tr, maxf(m.arena.rut_at(q, z0 + wy), m.arena.rut_at(q, z0 - wy)))
+				mid = maxf(mid, m.arena.rut_at(q, z0))
+				q += 0.25
+			r = {"roue": dw * 1000.0, "trace": tr * 1000.0, "milieu": mid * 1000.0, "caisse": hy * 1000.0, "vmin": vm, "pv": p.hp}
+			last = p.global_position
+		res[t[0]] = r
+		print("TRACES voiture=%s essai=%s neige=%.2f roue=%.1f mm trace=%.1f mm entre_les_roues=%.1f mm caisse=%.0f mm vitesse_mini=%.1f m/s pv=%.0f" % [car_id, t[0], m.weather.snow, r["roue"], r["trace"], r["milieu"], r["caisse"], r["vmin"], r["pv"]])
+	if res["tassee"]["trace"] < 10.0:
+		fails.append("pas de creux sur la neige tassée")
+	if res["tassee2"]["trace"] < res["tassee"]["trace"]:
+		fails.append("le 2e passage ne creuse pas")
+	if res["glace"]["trace"] > 0.0:
+		fails.append("creux sur la glace")
+	if res["fraiche"]["trace"] < res["tassee"]["trace"] + 40.0:
+		fails.append("la neige fraîche ne s'enfonce pas plus")
+	if res["fraicheN"]["trace"] > 150.5:
+		fails.append("creux au-delà de 150 mm")
+	if res["glace"]["caisse"] - res["fraiche"]["caisse"] < 30.0:
+		fails.append("la voiture ne s'enfonce pas dans la neige fraîche")
+	if res["fraiche"]["milieu"] > 5.0:
+		fails.append("creux entre les roues")
+	for k: String in ["tassee", "tassee2", "fraiche", "fraiche2", "fraicheN"]:
+		if res[k]["vmin"] < 6.5:
+			fails.append("ralentie dans la neige (%s)" % k)
+		if res[k]["pv"] < 99.5:
+			fails.append("abîmée par la neige (%s)" % k)
+	print("TRACES voiture=%s %s" % [car_id, "conforme" if fails.is_empty() else "ECHEC : " + " ; ".join(fails)])
+	# Vue rapprochée des roues dans leur trace, en fin de 8e passage.
+	p.hold = true
+	var free := Camera3D.new()
+	m.add_child(free)
+	free.fov = 50.0
+	free.far = 900.0
+	free.global_position = last + Vector3(-5.2, 1.15, -2.9)
+	free.look_at(last + Vector3(-0.6, 0.25, -0.4), Vector3.UP)
+	for i in 20:
+		await physics_frame
+	await _shoot(m, free, "%s_traces.png" % prefix)
+	free.queue_free()
+	p.hold = false
+	for c in m.cars:
+		c.freeze = false
+
+
+## Coût des traces creusées (processeur, hors rendu) : un tronçon type (0,27 m parcourus à 8 m/s + 0,47 m d'avance,
+## creux de 80 mm) creusé 2 000 fois, puis l'envoi de la carte de profondeur (toutes les 0,2 s quand elle change).
+## À rapporter aux 1 440 tronçons par seconde d'une partie à 12 voitures (4 roues, 30 tampons par seconde).
+func _cout_traces(m: Node) -> void:
+	var gm = m.arena.marks
+	var t0 := Time.get_ticks_usec()
+	for i in 2000:
+		var x := -60.0 + 0.05 * (i % 1000)
+		gm._dig(x, -3.0 - 0.002 * i, x + 0.74, -3.0 - 0.002 * i, 80.0, 0.11, 1.0, true)
+	var t1 := Time.get_ticks_usec()
+	for i in 20:
+		gm._dep_img.set_data(gm.dw, gm.dh, false, Image.FORMAT_R8, gm.dep)
+		gm.dep_tex.update(gm._dep_img)
+		gm._dlo_img.set_data(gm.lw, gm.lh, false, Image.FORMAT_R8, gm.dlo)
+		gm.dlo_tex.update(gm._dlo_img)
+	var t2 := Time.get_ticks_usec()
+	var dig_us := (t1 - t0) / 2000.0
+	var up_ms := (t2 - t1) / 20000.0
+	print("COUT_TRACES carte %d x %d (%d px/m) tronçon %.1f us, soit %.2f ms par seconde de jeu à 12 voitures (%.2f %% d'un coeur) ; envoi %.2f ms, 5 fois par seconde au plus (%.2f %% d'un coeur)" % [gm.dw, gm.dh, gm.dpx, dig_us, dig_us * 1.44, dig_us * 1.44 / 10.0, up_ms, up_ms * 5.0 / 10.0])
+
+
 ## Crête de la trouée centrale à fond : montée depuis la plaine (vers le sud), puis descente depuis la forêt (vers le
 ## nord, le moment signature). Temps en l'air, hauteur, assiette la plus forte, points de vie perdus.
 func _crete(m: Node, car_id: String) -> void:
@@ -471,8 +603,8 @@ func _crete(m: Node, car_id: String) -> void:
 			c.hold = true
 			c.freeze = true
 			c.global_position.y = -40.0
-	# Départ de la descente à 9 m de la barrière : le plus long véhicule (8 m) ne doit pas être posé dedans.
-	for t: Array in [["montee", 4.0, PI, 16.0], ["descente", -69.0, 0.0, 18.0]]:
+	# Départ de la descente à 9 m de la paroi : le plus long véhicule (8 m) ne doit pas être posé dedans.
+	for t: Array in [["montee", 4.0, PI, 16.0], ["descente", -64.0, 0.0, 18.0]]:
 		_put(m, p, 0.0, t[1], t[2], t[3])
 		var hp0: float = p.hp
 		for a in ["accelerate", "brake", "steer_left", "steer_right"]:
@@ -534,24 +666,28 @@ func _gouffre(m: Node, car_id: String) -> void:
 		if p.global_position.z < -46.0:
 			break
 	print("GOUFFRE voiture=%s essai=bord vivant=%s distance_min_au_vide=%.1f m pv=%.0f arrivee (%.0f ; %.0f)" % [car_id, p.alive, dmin, p.hp, p.global_position.x, p.global_position.z])
-	# 2. Poussée : le joueur pousse une rivale à l'arrêt, posée à 4 m du bord, puis freine.
+	# 2. Poussée : le joueur pousse une rivale à l'arrêt, posée à 2,5 m du bord, et freine quand elle bascule (ou à 3 m du vide).
+	# La rivale est en roue libre, sans pilote : « hold » la clouerait sur place (amortissement du compte à rebours).
 	other.freeze = false
-	_put(m, other, 81.0, -42.0, PI * 0.5, 0.0)
-	_put(m, p, 70.0, -42.0, PI * 0.5, 14.0)
+	other.ai = null
+	other.hold = false
+	_put(m, other, 82.2, -42.0, PI * 0.5, 0.0)
+	_put(m, p, 66.0, -42.0, PI * 0.5, 16.0)
+	Input.action_press("accelerate")
 	var k0: int = p.kills
 	var t_dead := -1
 	for i in 360:
 		await physics_frame
 		p.last_hit_t = p.get_script().sim_t
-		if AlaskaData.gorge_d(p.global_position.x, p.global_position.z) < 5.0:
+		if AlaskaData.gorge_d(p.global_position.x, p.global_position.z) < 3.0 or AlaskaData.gorge_d(other.global_position.x, other.global_position.z) < -0.5:
 			Input.action_release("accelerate")
 			Input.action_press("brake")
 		if not other.alive and t_dead < 0:
 			t_dead = i
 			break
 	Input.action_release("brake")
-	print("GOUFFRE voiture=%s essai=poussee rivale_detruite=%s tombee=%s a %.2f s y=%.1f | joueur vivant=%s pv=%.0f eliminations +%d distance_au_vide=%.1f m" % [car_id, not other.alive, other.fell, t_dead / 60.0,
-		other.global_position.y, p.alive, p.hp, p.kills - k0, AlaskaData.gorge_d(p.global_position.x, p.global_position.z)])
+	print("GOUFFRE voiture=%s essai=poussee rivale=%s detruite=%s tombee=%s a %.2f s y=%.1f distance_au_vide=%.1f m | joueur vivant=%s pv=%.0f eliminations +%d distance_au_vide=%.1f m" % [car_id, other.type_id, not other.alive, other.fell, t_dead / 60.0,
+		other.global_position.y, AlaskaData.gorge_d(other.global_position.x, other.global_position.z), p.alive, p.hp, p.kills - k0, AlaskaData.gorge_d(p.global_position.x, p.global_position.z)])
 	# 3. Chute : le joueur fonce dans le vide.
 	_put(m, p, 68.0, -50.0, PI * 0.5, 16.0)
 	Input.action_press("accelerate")

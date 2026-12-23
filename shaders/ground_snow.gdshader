@@ -6,7 +6,10 @@
 //   s'allument et s'éteignent avec le déplacement de la caméra (Standard et plus) ;
 // - glace : sombre et lisse, reflet du ciel selon l'angle (Fresnel), chemin de Lune étiré par le petit relief,
 //   reflet de l'aurore (Standard et plus) ;
-// - nappes des projecteurs peintes (pools) quand les vraies lampes n'existent pas (Low et Standard).
+// - nappes des projecteurs peintes (pools) quand les vraies lampes n'existent pas (Low et Standard) ;
+// - traces : rut_tex est la carte de profondeur que lit aussi la physique (GroundMarks.rut_at, 1 octet = 1 mm,
+//   8 px/m) : le creux dessiné est celui où les roues s'enfoncent. Low : fond tassé bleuté, parois ombrées par la
+//   pente ; Standard et au-delà : parallaxe courte en plus (rut_steps couches, coupée entre 18 et 26 m).
 // Mêmes formules que le bloc « neige » du sol dans docs/index.html.
 shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
@@ -17,6 +20,9 @@ render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 uniform sampler2D ground_col : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D ground_bump : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D ground_rt : filter_linear_mipmap, repeat_disable;
+uniform sampler2D rut_tex : filter_linear, repeat_disable;            // profondeur des traces (1 = 255 mm)
+uniform sampler2D rut_lo : filter_nearest, repeat_disable;            // cases de 16 pixels : > 0 là où une trace existe ou passe à côté
+uniform int rut_steps = 0;                    // couches de parallaxe (0 : Low)
 uniform vec2 g_origin = vec2(102.0, 80.0);
 uniform vec2 g_size = vec2(204.0, 160.0);
 uniform bool hq = true;
@@ -36,6 +42,9 @@ uniform float pool_k = 0.0;                   // nappes peintes des projecteurs 
 uniform vec4 pools[6];                        // x, z, rayon, force
 global uniform vec4 df_sky;                   // y : temps · w : exposition
 
+const float RPX = 8.0;                        // pixels par mètre de rut_tex
+const float DMAX = 0.16;                      // creux le plus profond (m)
+
 varying vec3 wp;
 varying vec3 wn;
 
@@ -50,6 +59,7 @@ float vn2(vec2 p) {
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hs2(i), hs2(i + vec2(1.0, 0.0)), f.x), mix(hs2(i + vec2(0.0, 1.0)), hs2(i + vec2(1.0, 1.0)), f.x), f.y);
 }
+float rut(vec2 q) { return texture(rut_tex, (q + g_origin) / g_size).r * 0.255; }
 vec3 lin_srgb(vec3 c) {
 	c = max(c, vec3(0.0));
 	return mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308))));
@@ -60,9 +70,41 @@ vec3 srgb_lin(vec3 c) {
 
 void fragment() {
 	float gb = hq ? 0.0 : 0.585;
-	vec2 uvg = (wp.xz + g_origin) / g_size;
-	vec3 c = srgb_lin(texture(ground_col, uvg, gb).rgb);
-	vec4 rt = texture(ground_rt, uvg);
+	// Traces creusées : neige intacte (carte grossière à 0) sans aucune lecture de profondeur ; sinon parallaxe
+	// courte (le rayon descend dans le creux jusqu'à toucher son fond ou sa paroi), puis pente du creux.
+	vec2 p0 = wp.xz;
+	vec2 p = p0;
+	vec2 ddx = dFdx(p0), ddy = dFdy(p0);
+	vec3 cv = wp - CAMERA_POSITION_WORLD;
+	float dcam = length(cv);
+	float rd = 0.0;
+	vec2 rg = vec2(0.0);
+	if (texture(rut_lo, (p0 + g_origin) / g_size).r > 0.0) {
+		rd = rut(p);
+		if (rut_steps > 0 && rd > 0.002 && dcam < 26.0) {
+			vec3 v = cv / dcam;
+			vec2 off = v.xz / max(-v.y, 0.07) * (1.0 - smoothstep(18.0, 26.0, dcam)) * smoothstep(0.8, 0.96, wn.y);
+			float dl = DMAX / float(rut_steps);
+			float l = 0.0, pl = 0.0, pd = rd, dd = rd;
+			for (int i = 0; i < 20; i++) {
+				if (i >= rut_steps) break;
+				l += dl;
+				dd = rut(p0 + off * l);
+				if (l >= dd) break;
+				pl = l;
+				pd = dd;
+			}
+			float a = pd - pl, b = l - dd;
+			p = p0 + off * mix(pl, l, clamp(a / max(a + b, 0.00001), 0.0, 1.0));
+			rd = rut(p);
+		}
+		float e = 1.5 / RPX;
+		rg = vec2(rut(p + vec2(e, 0.0)) - rut(p - vec2(e, 0.0)), rut(p + vec2(0.0, e)) - rut(p - vec2(0.0, e))) / (2.0 * e);
+	}
+	vec2 uvg = (p + g_origin) / g_size;
+	vec2 gdx = ddx / g_size, gdy = ddy / g_size;
+	vec3 c = srgb_lin(textureGrad(ground_col, uvg, gdx * exp2(gb), gdy * exp2(gb)).rgb);
+	vec4 rt = textureGrad(ground_rt, uvg, gdx, gdy);
 	// Neige fraîche : en plaques d'abord, puis partout ; la glace vive ne garde que des fenêtres.
 	float fr_k = smoothstep(0.0, 1.0, fresh * 1.6 - 0.6 * vn2(wp.xz * 0.07 + 5.0));
 	float ice = rt.g * (1.0 - 0.72 * fr_k);
@@ -70,7 +112,6 @@ void fragment() {
 	float steep = 1.0 - normalize(wn).y;
 	float rock = smoothstep(0.42, 0.62, steep + (vn2(wp.xz * 0.9 + wp.y * 0.7) - 0.5) * 0.22);
 	ice *= 1.0 - rock;
-	vec2 p = wp.xz;
 	float dist = length(VERTEX);
 	float near = 1.0 - smoothstep(14.0, 56.0, dist);
 	// Grain de la neige : fin (cristaux) et moyen (croûte soufflée), seulement près de la caméra.
@@ -81,6 +122,11 @@ void fragment() {
 	// Ombres de contact : bleutées, jamais grises.
 	c *= mix(vec3(1.0), shade_tint, rt.b * 0.85 * (1.0 - 0.55 * fr_k));
 	c = mix(c, vec3(0.77, 0.81, 0.89), fr_k * 0.62);
+	// Trace : neige tassée au fond (plus dense, bleutée), parois à l'ombre du ciel.
+	float tk = smoothstep(0.0, 0.02, rd);
+	float wall_k = smoothstep(0.04, 0.4, length(rg));
+	c *= mix(vec3(1.0), vec3(0.72, 0.81, 0.96), tk * (0.5 + 0.5 * smoothstep(0.02, 0.1, rd)));
+	c *= 1.0 - 0.32 * wall_k;
 	if (rock > 0.001) {
 		float st = vn2(vec2(wp.y * 1.3 + vn2(wp.xz * 0.11) * 3.0, dot(wp.xz, vec2(0.06, 0.035))));
 		// mêmes tons que les rochers du décor (ROCK_C de tools/gen_alaska.py), divisés par snow_k comme toute la matière
@@ -97,12 +143,14 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = mix(0.35, 0.6, ice);
 
-	// Relief : carte de bosses (5 cm pour toute l'échelle), comme shaders/ground.gdshader, plus le grain.
-	vec2 dstx = dFdx(uvg), dsty = dFdy(uvg);
+	// Relief : carte de bosses (5 cm pour toute l'échelle), comme shaders/ground.gdshader, plus le grain et la
+	// pente des traces (renforcée en Low, où la parallaxe manque).
+	vec2 dstx = gdx, dsty = gdy;
 	float gh = grain * near * (1.0 - ice);
-	float hll = 0.05 * texture(ground_bump, uvg, gb).r;
-	float dbx = 0.05 * texture(ground_bump, uvg + dstx, gb).r - hll + dFdx(gh) * (hq ? 0.02 : 0.012);
-	float dby = 0.05 * texture(ground_bump, uvg + dsty, gb).r - hll + dFdy(gh) * (hq ? 0.02 : 0.012);
+	float rgk = rut_steps > 0 ? 1.5 : 2.2;
+	float hll = 0.05 * textureGrad(ground_bump, uvg, gdx, gdy).r;
+	float dbx = 0.05 * textureGrad(ground_bump, uvg + dstx, gdx, gdy).r - hll + dFdx(gh) * (hq ? 0.02 : 0.012) - dot(rg, ddx) * rgk;
+	float dby = 0.05 * textureGrad(ground_bump, uvg + dsty, gdx, gdy).r - hll + dFdy(gh) * (hq ? 0.02 : 0.012) - dot(rg, ddy) * rgk;
 	vec3 n = normalize(NORMAL);
 	vec3 sx = dFdx(VERTEX), sy = dFdy(VERTEX);
 	vec3 r1 = cross(sy, n), r2 = cross(n, sx);
@@ -125,7 +173,7 @@ void fragment() {
 		if (q_lv >= 1 && aurora_k > 0.0) {
 			sk += ak_aurora(normalize(vec3(rw.x, abs(rw.y) + 0.02, rw.z)), df_sky.y) * aurora_k * 0.8;
 		}
-		float lobe = pow(max(dot(rw, md), 0.0), 380.0) * 1.6 + pow(max(dot(rw, md), 0.0), 40.0) * 0.16;
+		float lobe = pow(max(dot(rw, md), 0.0), 380.0) * 1.1 + pow(max(dot(rw, md), 0.0), 40.0) * 0.1;
 		em += (sk * (0.05 + 0.75 * fr) + moon_col * lobe) * ice;
 	}
 	// Neige : lueur rasante de la Lune sur la croûte, éclats cristallins près de la caméra.

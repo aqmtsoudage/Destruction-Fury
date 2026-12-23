@@ -119,16 +119,19 @@ func _physics_process(dt: float) -> void:
 				continue
 			var c := randf_range(0.75, 1.15)
 			if _snow:
+				# Teintes sous 0,9 et presque neutres : ramenée à la lumière de la scène (fx_web), une couleur proche du
+				# blanc donne un bleu énorme, et le voile, mélangé avant la conversion d'affichage (rendu Mobile,
+				# résolution 3D réduite), virait au turquoise.
 				# Jet de neige : grains lancés en cloche par la roue, et un voile qui retombe dans les projecteurs
 				# (un sur trois, un sur huit en Low ; aucun sur la glace vive). Il reste bas et bref : il ne cache
 				# ni le virage suivant ni l'adversaire.
 				var cs := randf_range(0.86, 1.0)
 				fx.mud.emit(Vector3(p.x + randf_range(-0.15, 0.15), gy + 0.15, p.z + randf_range(-0.15, 0.15)),
 					Vector3(vel.x * 1.1, randf_range(1.6, 3.2) + spin * 3.0, vel.z * 1.1),
-					randf_range(0.6, 1.1), randf_range(0.04, 0.1), 0.0, Color(0.9 * cs, 0.94 * cs, cs, 1.0), 9.8)
+					randf_range(0.6, 1.1), randf_range(0.04, 0.1), 0.0, Color(0.82 * cs, 0.85 * cs, 0.9 * cs, 1.0), 9.8)
 				if car.ice < 0.5 and randf() < (0.34 if _lv > 0 else 0.12):
 					fx.smoke.emit(Vector3(p.x, gy + 0.25, p.z), Vector3(vel.x * 0.3, randf_range(0.5, 1.2) + spin, vel.z * 0.3),
-						randf_range(1.1, 1.8), randf_range(0.4, 0.7), 1.6, Color(0.9, 0.95, 1.0, 0.16), 0.5)
+						randf_range(1.1, 1.8), randf_range(0.4, 0.7), 1.6, Color(0.74, 0.77, 0.82, 0.19), 0.5)
 				continue
 			if _sand:
 				# Jet de sable : grains fins lancés en cloche par la roue (plus haut quand elle patine), et
@@ -154,7 +157,7 @@ func _physics_process(dt: float) -> void:
 			var dp := xf * Vector3(randf_range(-0.5, 0.5) * _W, 0.0, -_L * 0.5)
 			fx.smoke.emit(Vector3(dp.x, gy + 0.3, dp.z),
 				Vector3(v.x * 0.3 + randf_range(-0.6, 0.6), randf_range(0.4, 1.0), v.z * 0.3 + randf_range(-0.6, 0.6)),
-				randf_range(1.1, 1.9), randf_range(0.55, 0.85), 2.0, Color(0.9, 0.95, 1.0, 0.17), 0.3)
+				randf_range(1.1, 1.9), randf_range(0.55, 0.85), 2.0, Color(0.74, 0.77, 0.82, 0.2), 0.3)
 	# Poussière du Dôme derrière la voiture.
 	elif _sand:
 		# Dôme : voile de sable clair qui prend la lumière des projecteurs puis retombe (rare en Low).

@@ -82,21 +82,23 @@ void fragment() {
 			rk = mix(rk, snow * 0.92, smoothstep(0.55, 0.78, n3 * 0.6 + st * 0.4) * smoothstep(0.62, 0.36, steep) * 0.75);
 			alb = mix(snow, rk, rock * (1.0 - fresh * 0.55 * smoothstep(0.85, 0.45, steep)));
 		} else if (v_mat > 2.5 && v_mat < 3.5) {
-			// Glacier : crevasses en arcs, en travers de l'écoulement, serrées dans la chute de séracs ; moraine
-			// médiane ; front en falaise bleue striée.
+			// Glacier : crevasses en lentilles courtes, en travers de l'écoulement, effilées aux deux bouts et
+			// serrées dans la chute de séracs (aucune ligne continue : ce ne sont pas des courbes de niveau) ;
+			// moraine médiane discrète ; front en falaise bleue striée.
 			float xg = v_w.x - 4.0;
-			float sgl = v_w.z - 0.0035 * xg * xg + 16.0 * n1;
-			float fall = smoothstep(338.0, 362.0, v_w.z) * (1.0 - smoothstep(414.0, 442.0, v_w.z));
-			float per = mix(31.0, 10.5, fall);
+			float sgl = v_w.z - 0.0035 * xg * xg + 26.0 * n1 + 7.0 * n2;
+			float fall = smoothstep(338.0, 362.0, v_w.z) * (1.0 - smoothstep(420.0, 446.0, v_w.z));
+			float per = mix(27.0, 9.5, fall);
+			float row = floor(sgl / per);
 			float bnd = abs(fract(sgl / per) - 0.5);
-			float wd = mix(0.05, 0.14, fall) * (0.45 + n2);
-			float open = smoothstep(0.32, 0.5, vn2(vec2(floor(sgl / per) * 7.31, v_w.x * 0.03)));
-			float cr = (1.0 - smoothstep(wd * 0.55, wd, bnd)) * open;
-			alb = mix(alb, vec3(0.10, 0.27, 0.46), cr * 0.9);
-			alb = mix(alb, vec3(0.95, 0.97, 1.0), (1.0 - smoothstep(wd, wd * 1.9, bnd)) * (1.0 - cr) * open * 0.35);
+			float open = smoothstep(mix(0.5, 0.38, fall), mix(0.72, 0.6, fall), vn2(vec2(row * 7.31, v_w.x * mix(0.05, 0.09, fall) + row * 3.7)));
+			float wd = max(mix(0.045, 0.15, fall) * (0.5 + n2) * open, 0.0001);
+			float cr = (1.0 - smoothstep(wd * 0.5, wd, bnd)) * step(0.01, open);
+			alb = mix(alb, vec3(0.10, 0.27, 0.46), cr * 0.82);
+			alb = mix(alb, vec3(0.95, 0.97, 1.0), (1.0 - smoothstep(wd, wd * 2.2, bnd)) * (1.0 - cr) * open * 0.3);
 			alb = mix(alb, vec3(0.52, 0.72, 0.90), smoothstep(0.52, 0.8, n2) * 0.3);
-			float mor = exp(-pow((xg - 20.0 - 9.0 * sin(v_w.z * 0.011)) / (4.0 + 3.0 * n2), 2.0)) * smoothstep(470.0, 380.0, v_w.z);
-			alb = mix(alb, vec3(0.33, 0.31, 0.33) * (0.8 + 0.4 * n3), mor * 0.62);
+			float mor = exp(-pow((xg - 20.0 - 9.0 * sin(v_w.z * 0.011)) / (2.5 + 2.0 * n2), 2.0)) * smoothstep(470.0, 380.0, v_w.z);
+			alb = mix(alb, vec3(0.40, 0.39, 0.42) * (0.8 + 0.4 * n3), mor * 0.28 * (0.4 + 0.6 * n1));
 			float wall = smoothstep(0.42, 0.66, 1.0 - n.y);
 			float stri = vn2(vec2(dot(v_w.xz, vec2(0.9, 0.35)), v_w.y * 0.06));
 			alb = mix(alb, mix(vec3(0.20, 0.47, 0.72), vec3(0.62, 0.84, 0.97), stri) * (0.8 + 0.3 * n2), wall * 0.85);
@@ -128,7 +130,7 @@ void fragment() {
 			if (q_lv >= 1) {
 				sk += ak_aurora(normalize(vec3(rw.x, abs(rw.y) + 0.02, rw.z)), df_sky.y) * aurora_k * 0.8;
 			}
-			float lobe = pow(max(dot(rw, md), 0.0), 380.0) * 1.6 + pow(max(dot(rw, md), 0.0), 40.0) * 0.16;
+			float lobe = pow(max(dot(rw, md), 0.0), 380.0) * 1.1 + pow(max(dot(rw, md), 0.0), 40.0) * 0.1;
 			c += (sk * (0.05 + 0.75 * fr) + (moon_c * 2.6) * lobe) * (1.0 - lit_k);
 		}
 	}

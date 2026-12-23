@@ -534,7 +534,7 @@ func _build_lights() -> void:
 			_floods.append(s)
 			var b := MeshInstance3D.new()
 			b.mesh = Backdrop.beam_mesh()
-			b.material_override = Backdrop.beam_material()
+			b.material_override = arena.decor.alaska.beam_mat() if arena.decor.alaska else Backdrop.beam_material()
 			b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(b)
 			b.look_at_from_position(p + Vector3(0.0, 0.4, 0.0), tg, Vector3.UP)
@@ -666,8 +666,12 @@ func _lamp_spot(c: Car) -> Vector2:
 	if ls is Array:
 		var inv := c.global_transform.affine_inverse()
 		for l: Dictionary in ls:
-			var mi := l.get("mi") as Node3D
-			if l.get("front", false) and mi and is_instance_valid(mi):
+			# Un phare arraché a pu être libéré (car_damage.gd) : le tester avant de le convertir, sinon erreur de script.
+			var lo: Variant = l.get("mi")
+			if not is_instance_valid(lo):
+				continue
+			var mi := lo as Node3D
+			if l.get("front", false) and mi:
 				var p := inv * mi.global_position
 				y += p.y
 				z = maxf(z, p.z)
@@ -740,6 +744,9 @@ func _apply_snow() -> void:
 		sky_mat.set_shader_parameter("aurora_k", (0.8 if _tw else 1.0) * (1.0 - 0.5 * s))
 	if arena.ground_mat:
 		arena.ground_mat.set_shader_parameter("fresh", s)
+		arena.ground_mat.set_shader_parameter("aurora_k", (0.8 if _tw else 1.0) * (1.0 - 0.5 * s))
+		arena.ground_mat.set_shader_parameter("sky_lo", Vector3(0.30, 0.34, 0.52) if _tw else Vector3(0.10, 0.15, 0.27))
+		arena.ground_mat.set_shader_parameter("sky_hi", Vector3(0.06, 0.10, 0.26) if _tw else Vector3(0.02, 0.04, 0.12))
 	if arena.decor and arena.decor.alaska:
 		arena.decor.alaska.set_snow(s, hz)
 

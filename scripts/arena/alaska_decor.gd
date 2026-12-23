@@ -37,6 +37,10 @@ const LIGHT := [{
 var decor: ArenaDecor
 var _far_mats: Array[ShaderMaterial] = []
 var _flakes: ShaderMaterial
+var _add_mats: Array[ShaderMaterial] = []     # lumières ajoutées à l'image (lampes, halos, flocons)
+var _post := -1.0
+var _compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+var _beam: ShaderMaterial
 var _tree_mats: Array[ShaderMaterial] = []
 var _tw := true
 
@@ -63,6 +67,7 @@ func _ready() -> void:
 	var add_mat := ShaderMaterial.new()
 	add_mat.shader = preload("res://shaders/alaska_glow.gdshader")
 	add_mat.set_shader_parameter("mode", 0)
+	_add_mats.append(add_mat)
 	var panel_mat := ArenaDecor.std()
 	panel_mat.albedo_texture = load("res://assets/arenas/alaska_atlas.webp")
 	panel_mat.roughness = 0.8
@@ -132,7 +137,7 @@ func _ready() -> void:
 					var e: int = raw.decode_u8(oe + i)
 					uv[i] = Vector2(float(e >> 4) / 15.0, float(e & 15))
 				arr[Mesh.ARRAY_TEX_UV] = uv
-			elif kind == K_TREE_FAR:
+			elif kind == K_TREE_FAR or kind == K_TREE:      # matière 4 (sapin) quand le shader du lointain les dessine
 				var uv := PackedVector2Array()
 				uv.resize(nv)
 				uv.fill(Vector2(0.0, 4.0))
@@ -258,6 +263,16 @@ func _trees(d: Array, trees: Array[ArrayMesh], trees_far: Array[ArrayMesh], tree
 		add_child(mi)
 
 
+## Matériau des faisceaux des projecteurs (weather.gd) : celui du stade, noir affiché retranché comme les autres
+## lumières ajoutées de l'arène (paramètre post).
+func beam_mat() -> ShaderMaterial:
+	if _beam == null:
+		_beam = Backdrop.beam_material().duplicate() as ShaderMaterial
+		_add_mats.append(_beam)
+		_post = -1.0
+	return _beam
+
+
 ## Halos : un carré face à la caméra par lampe (taille et nature dans les données de l'instance).
 func _sprites(d: Array) -> void:
 	var raw: PackedByteArray = d[0]
@@ -283,6 +298,7 @@ func _sprites(d: Array) -> void:
 	mat.shader = preload("res://shaders/alaska_glow.gdshader")
 	mat.set_shader_parameter("mode", 1)
 	mat.set_shader_parameter("gain", 0.55)
+	_add_mats.append(mat)
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = mat
@@ -325,6 +341,7 @@ func _build_flakes(n: int) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = _flakes
+	_add_mats.append(_flakes)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.custom_aabb = AABB(Vector3(-1000.0, -100.0, -1000.0), Vector3(2000.0, 600.0, 2000.0))
 	add_child(mi)
@@ -332,6 +349,14 @@ func _build_flakes(n: int) -> void:
 
 ## Les flocons s'allument dans les phares de la voiture suivie par la caméra.
 func _process(_dt: float) -> void:
+	# Lumières ajoutées (shaders/inc/alaska_ajout.gdshaderinc) : l'image est convertie après le mélange en Mobile et
+	# en Forward+ ; en Compatibilité, seulement si la 3D passe par un tampon intermédiaire (résolution 3D réduite :
+	# Low, vue aérienne).
+	var post := 0.0 if _compat and is_equal_approx(get_viewport().scaling_3d_scale, 1.0) else 1.0
+	if post != _post:
+		_post = post
+		for am in _add_mats:
+			am.set_shader_parameter("post", post)
 	if _flakes == null:
 		return
 	var cam := get_viewport().get_camera_3d() as CarCamera

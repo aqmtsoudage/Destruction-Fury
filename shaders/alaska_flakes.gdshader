@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled, blend_add, depth_draw_never;
 #include "res://shaders/inc/rendu.gdshaderinc"
 #include "res://shaders/inc/untonemap.gdshaderinc"
+#include "res://shaders/inc/alaska_ajout.gdshaderinc"
 
 uniform vec3 box = vec3(46.0, 24.0, 46.0);
 uniform vec3 wind = vec3(1.5, -1.15, 0.45);
@@ -56,5 +57,5 @@ void vertex() {
 
 void fragment() {
 	float a = v_a * (1.0 - smoothstep(0.25, 1.0, dot(v_uv, v_uv)));
-	ALBEDO = df_out(df_untonemap(vec3(0.92, 0.96, 1.0) * a, df_sky.w));
+	ALBEDO = df_out(ak_ajout(vec3(0.92, 0.96, 1.0) * a, df_sky.w));
 }

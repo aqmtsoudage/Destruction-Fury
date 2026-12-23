@@ -51,10 +51,11 @@ MOON = np.array(P.MOON) / np.linalg.norm(P.MOON)
 TWI = np.array(P.TWI) / np.linalg.norm(P.TWI)
 LAKE_Y = -P.LAKE[4]
 # Glacier : ligne médiane (x, z), demi-largeur, puis profil en long (z, hauteur de la glace). Il descend d'un cirque
-# (névé, 230 m), passe une chute de séracs (350 à 420 m) et finit en falaise de glace dans le grand lac.
+# (névé, 185 m), passe une chute de séracs (350 à 430 m) et finit en falaise de glace de 30 m dans le grand lac.
+# Profil tendu et section presque plate : un fleuve de glace tenu entre deux murs de roche, pas un dôme.
 G_LINE = [(10.0, 196.0), (6.0, 300.0), (-10.0, 400.0), (-4.0, 500.0), (0.0, 640.0)]
 G_W = [(196.0, 104.0), (300.0, 112.0), (400.0, 104.0), (500.0, 128.0), (640.0, 165.0)]
-G_PROF = [(196.0, 0.0), (206.0, 24.0), (240.0, 34.0), (310.0, 58.0), (360.0, 84.0), (425.0, 150.0), (490.0, 180.0), (640.0, 240.0)]
+G_PROF = [(196.0, 0.0), (206.0, 30.0), (250.0, 38.0), (330.0, 54.0), (362.0, 68.0), (428.0, 124.0), (500.0, 144.0), (640.0, 185.0)]
 R_FAR = 565.0                                   # le maillage va jusqu'à cette distance au-delà de la barrière
 # Relief de la chaîne selon l'azimut (degrés, 0 = +z vers le glacier, positif vers +x) : hauteur, rayon du pied, rayon du sommet.
 ENV = [(-180, 205, 80, 470), (-155, 200, 90, 480), (-140, 150, 104, 500), (-127, 62, 150, 520), (-96, 150, 235, 520), (-62, 230, 250, 500), (-40, 345, 225, 480), (-25, 255, 218, 500), (0, 330, 215, 610),
@@ -120,7 +121,7 @@ def glacier(x, z):
     w = np.interp(z, [g[0] for g in G_W], [g[1] for g in G_W]) * (1 + .12 * (fbm(x * .012 + 3, z * .012 + 8) - .5))
     front = 200.0 + 24.0 * ((x - 8.0) / 100.0) ** 2 + 16.0 * (ridged(x, z * .3, 1 / 38.0, 2.0) - .5)
     gz = np.interp(z, [g[0] for g in G_PROF], [g[1] for g in G_PROF])
-    hg = gz * (1 - .2 * np.clip(d / w, 0, 1) ** 2)
+    hg = gz * (1 - .12 * np.clip(d / w, 0, 1) ** 2)
     k = (1 - smooth(.84, 1.0, d / w)) * smooth(front - 1.0, front + 7.0, z) * (1 - smooth(540.0, 640.0, z))
     # Chute de séracs : la surface se hérisse ; langue : bourrelets en travers de la pente.
     fall = smooth(342.0, 366.0, z) * (1 - smooth(418.0, 450.0, z))
@@ -147,7 +148,7 @@ def outside(x, z):
     # Vallée du glacier : auge entre deux murs de roche, puis la glace.
     gd, _ = seg_d(x, z, G_LINE)
     gw = np.interp(z, [g[0] for g in G_W], [g[1] for g in G_W])
-    trough = (1 - smooth(gw * .9, gw + 46.0, gd)) * smooth(150.0, 210.0, z) * (1 - .8 * smooth(480.0, 600.0, z))   # le fond du cirque remonte : paroi de tête
+    trough = (1 - smooth(gw * .55, gw + 30.0, gd)) * smooth(150.0, 210.0, z) * (1 - .8 * smooth(480.0, 600.0, z))   # les murs montent dès les marges de la glace ; le fond du cirque remonte : paroi de tête
     m = m * (1 - .93 * trough)
     # Fond de vallée : ondulations douces, congères.
     floor = 1.6 * (fbm(x / 70.0 + 5.0, z / 70.0 + 9.0) - .5) + .5 * (fbm(x / 17.0, z / 17.0) - .5)
@@ -346,21 +347,33 @@ SNOW_LIT = C(128, 139, 162)
 
 
 def rock(m, cx, cy, cz, r, h, seed, sub=2):
-    """Bloc de roche : sphère déformée à facettes, base enfouie, neige sur les replats."""
+    """Bloc de roche éclaté : sphère taillée par des plans tirés au sort (grandes faces nettes, arêtes vives), relief
+    fin par-dessus, base enfouie ; strates sombres, neige posée sur les faces du dessus."""
     v, f = icosphere(sub)
+    rng = np.random.default_rng(900 + int(seed * 13) % 100000)
     sx, sz = seed * 7.13, seed * 3.71
-    d = 1 + .34 * (fbm(v[:, 0] * 1.3 + sx, v[:, 2] * 1.3 + v[:, 1] * .9 + sz) - .5) + .2 * (vnoise(v[:, 0] * 3.1 + sz, v[:, 1] * 3.1 + sx) - .5)
+    # Plans de coupe : un grand dessus incliné, des flancs raides, quelques éclats ; rayon = distance au plan le plus proche.
+    nk = 9 + int(rng.integers(0, 4))
+    az = rng.uniform(0, 2 * np.pi, nk)
+    el = np.concatenate([[rng.uniform(1.15, 1.4)], rng.uniform(-.15, .75, nk - 1)])
+    pn = np.stack([np.cos(el) * np.cos(az), np.sin(el), np.cos(el) * np.sin(az)], 1)
+    pc = np.concatenate([[rng.uniform(.62, .78)], rng.uniform(.66, .96, nk - 1)])
+    dn = np.clip(v @ pn.T, 1e-3, None)
+    d = np.minimum((pc[None, :] / dn).min(1), 1.0)
+    d = d * (1 + .07 * (fbm(v[:, 0] * 2.3 + sx, v[:, 2] * 2.3 + v[:, 1] * 1.7 + sz) - .5))
     q = v * d[:, None]
-    q[:, 1] = np.where(q[:, 1] > 0, np.abs(q[:, 1]) ** .8, q[:, 1] * .45)   # dessus plus plat, base courte
-    p = q * np.array([r * 1.03, h, r * 1.03]) + np.array([cx, cy + h * .08, cz])
+    q[:, 1] = np.where(q[:, 1] > 0, q[:, 1], q[:, 1] * .45)          # base courte, enfouie
+    p = q * np.array([r * 1.12, h * 1.22, r * 1.12]) + np.array([cx, cy + h * .08, cz])
     tris = p[f]
     nn = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
-    nn = nn / np.linalg.norm(nn, axis=1, keepdims=True)
+    nn = nn / np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
     ctr = tris.mean(1)
-    g = vnoise(ctr[:, 0] * .9 + sx, ctr[:, 1] * 2.2 + ctr[:, 2] * .9)
+    # Strates : bandes selon la hauteur, décalées par un bruit lent ; plus sombre vers le pied.
+    g = vnoise(ctr[:, 0] * .5 + sx, ctr[:, 1] * 3.4 + vnoise(ctr[:, 0] * .7 + sz, ctr[:, 2] * .7) * 2.0)
     col = ROCK_C[0] * (1 - g[:, None]) + ROCK_C[1] * g[:, None]
-    col = col * (.72 + .28 * np.clip((ctr[:, 1] - cy) / h, 0, 1))[:, None]
-    sn = smooth(.5, .72, nn[:, 1] + (vnoise(ctr[:, 0] * 1.7, ctr[:, 2] * 1.7) - .5) * .3)
+    col = col * (.66 + .34 * np.clip((ctr[:, 1] - cy) / h, 0, 1))[:, None]
+    col = col * (.86 + .28 * np.clip(nn[:, 0] * .5 + nn[:, 2] * .62, -.5, .5))[:, None]     # faces tournées vers la Lune un peu plus claires
+    sn = smooth(.56, .7, nn[:, 1] + (vnoise(ctr[:, 0] * 1.7, ctr[:, 2] * 1.7) - .5) * .16)
     col = col * (1 - sn[:, None]) + SNOW_LIT * sn[:, None]
     m.flat(tris, col)
 
@@ -543,16 +556,28 @@ def cliff_wall(m):
     gz = P.sdf(ox, oz + .5) - P.sdf(ox, oz - .5)
     gl = np.maximum(np.hypot(gx, gz), 1e-6)
     nx, nz = gx / gl, gz / gl
-    y0 = np.minimum(P.height(ox - nx * .6, oz - nz * .6), P.height(ox, oz)) - .7
+    # Là où le contour traverse le gouffre, le pied avance de 1,4 m et descend : il couvre le haut du versant d'en
+    # face, que le maillage du sol dessine en dents de scie.
+    inn = 1.4 * (1 - smooth(-.5, 1.5, P.gorge_d(ox, oz)))
+    y0 = np.minimum(P.height(ox - nx * (.6 + inn), oz - nz * (.6 + inn)), P.height(ox, oz)) - .7 - inn
     y1 = out_h(ox + nx * S[-1], oz + nz * S[-1]) + .35
     u = np.arange(len(az))
-    rows = []
-    for j in range(len(S)):
-        jit = (vnoise(u * .43 + j * 3.7, j * 1.9 + 5.0) - .5)
-        sj = S[j] + (1.1 * jit if 0 < j < len(S) - 1 else 0)
-        fj = np.clip(F[j] + (.07 * (vnoise(u * .31 + 9.0, j * 2.7) - .5) if 0 < j < len(S) - 1 else 0), 0, 1)
-        rows.append(np.stack([ox + nx * sj, y0 + (y1 - y0) * fj, oz + nz * sj], 1))
-    rows = np.array(rows)                                        # (rangée, colonne, 3)
+    # Gradins irréguliers : chaque replat ondule le long de la paroi (strates penchées), s'élargit, se pince et
+    # disparaît par endroits ; aucune ligne horizontale ne court d'un bout à l'autre.
+    n = len(S)
+    sj = np.zeros((n, len(az)))
+    fj = np.zeros((n, len(az)))
+    sj[0] = S[0] - inn
+    for j in range(1, n):
+        step = S[j] - S[j - 1]
+        if j in (2, 4, 6):                                       # replat : largeur de 15 % à 135 % selon l'endroit
+            step = step * (.15 + 1.2 * smooth(.3, .62, vnoise(u * .17 + j * 5.1, 7.3 + j)))
+        sj[j] = sj[j - 1] + step * (1 + (.5 * (vnoise(u * .43 + j * 3.7, j * 1.9 + 5.0) - .5) if j < n - 1 else 0))
+        fj[j] = F[j] + ((.16 * (vnoise(u * .09 + 2.0, j * .9) - .5) + .07 * (vnoise(u * .31 + 9.0, j * 2.7) - .5)) if j < n - 1 else 0)
+    sj[-1] = np.maximum(sj[-1], S[-1])
+    fj = np.sort(np.clip(fj, 0, 1), axis=0)
+    fj[0], fj[-1] = 0.0, 1.0
+    rows = np.array([np.stack([ox + nx * sj[j], y0 + (y1 - y0) * fj[j], oz + nz * sj[j]], 1) for j in range(n)])   # (rangée, colonne, 3)
     tris = []
     for j in range(len(S) - 1):
         for i in range(len(az) - 1):

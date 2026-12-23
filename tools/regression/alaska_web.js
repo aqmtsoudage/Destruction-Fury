@@ -7,11 +7,20 @@
 //   grille    hauteur, neige meuble et glace de la page contre tools/alaska_plan.py aux mêmes points (écart < 1e-3)
 //   conduite  par voiture (ji,mk,d1,dp par défaut) : accélération, freinage et virage sur neige puis sur glace, montée de la
 //             trouée centrale, traversée et sortie du ravin, pont, garde-corps ; ni NaN, ni toit, ni sortie d'enceinte
+//   gouffre   par voiture : au bord en roulant (vivante), rival poussé dans le vide (éliminé, crédité), chute (éliminée)
 //   partie    90 s simulées à 12 voitures menées par l'IA : aucune bloquée plus de 10 s, dégâts qui progressent
 //   acces     200 grilles tirées, menus et salon multijoueur simulé : g1 (traction) et e3 (propulsion) refusés, d1 admise
-//   autres    arènes 0, 2 et 8 : chargement sans erreur, même trajectoire qu'avec REF (git show HEAD:docs/index.html dans un
-//             dossier dont les autres entrées pointent vers docs/) ; sans REF, les sommes sont seulement affichées
-//   vues      captures <préfixe>_<vue>.png (ensemble, dessus, lac, pont, crete, depart)
+//   traces    par voiture : creux sous les roues et garde de la caisse sur neige tassée, sur glace (aucun creux) et dans
+//             la neige fraîche des chutes de neige (plus profond, 150 mm au plus), vitesse et points de vie conservés ;
+//             capture <préfixe>_traces_<voiture>.png des roues dans leur trace
+//   temps     arènes 9, 0 et 8 (ARENES=) : temps d'image, appels et triangles, voitures à l'arrêt (joueur seul, puis les
+//             douze groupées devant la caméra) ; rendu logiciel sur un poste sans carte graphique
+//   autres    arènes 0, 2, 3 et 8 (ARENES=a,b pour n'en faire que certaines) : chargement sans erreur, même fin de
+//             trajectoire qu'avec REF (git show origin/main:docs/index.html dans un dossier dont les autres entrées
+//             pointent vers docs/), à 0,5 m et 3 images près : la même page lancée deux fois s'écarte déjà de quelques
+//             millimètres par image au Stade et au Dôme ; sans REF, les sommes sont seulement affichées
+//   vues      captures <préfixe>_<vue>.png (mêmes points de vue que le banc Godot ; VUES=a,b pour n'en faire que certaines,
+//             NUIT=1 nuit polaire, NEIGE=0 à 1 chutes de neige avancées)
 // Sorties : une ligne par mesure (GRILLE, CONDUITE, PARTIE, ACCES, AUTRES, CAPTURE), ECHECS n puis le détail ; code de sortie 1 s'il y en a.
 const { chromium } = require('playwright');
 const fs = require('fs'), http = require('http'), path = require('path'), cp = require('child_process');
@@ -19,7 +28,10 @@ const [q, prefix, essais, cars] = [+process.argv[2], process.argv[3], (process.a
 const QP = [{mat:0,res:60,sh:1,rf:0,gr:0,cr:40,dc:40,pt:50,li:0,tx:0,lod:3},{mat:1,res:100,sh:3,rf:0,gr:0,cr:80,dc:70,pt:75,li:0,tx:1,lod:2},
   {mat:2,res:100,sh:5,rf:1,gr:70,cr:100,dc:100,pt:100,li:2,tx:2,lod:2},{mat:3,res:100,sh:5,rf:2,gr:100,cr:100,dc:100,pt:100,li:2,tx:3,lod:1}];
 const PI = Math.PI, AX = 100, AZ = 78, AR = 34;
-const CAMS = {ensemble:[0,70,112,0,0,-6],dessus:[0,190,.1,0,0,0],lac:[-30,5,26,-10,0,60],pont:[78,6,-22,91,1,6],crete:[0,11,-70,0,0,10],depart:[0,9,-34,0,0,8]};
+// Mêmes points de vue que CAMS de tools/regression/alaska.gd (position, puis point visé).
+const CAMS = {ensemble:[-78,46,-104,10,0,22],dessus:[0,190,-.1,0,0,0],panorama:[0,9.5,-72,4,16,200],glacier:[-24,3.2,22,6,26,300],chalet:[-98.5,3.4,-24,-128,4.5,-4],paddock:[-92,5,26,-116,2,4],
+  gouffre_vue:[58,15,-36,90,-3,-50],balcon:[66,9,-66,92,2,-30],talus:[-66,3.2,26,-99,2,2],paroi:[10,9,-50,-20,8,-78],base:[88,3,56,122,3,84],arche:[-78,2.4,4,-101,4.5,12],station:[-60,4,10,-236,44,262],
+  foret:[30,8,-40,60,9,-62],glace_detail:[-12,1.3,50,2,0,62],neige_detail:[-33,1.5,-33,-33,1.6,-41],pont_vue:[80,3,-8,92,.6,7]};
 const repo = path.join(__dirname, '..', '..'), root = process.env.DOCS || path.join(repo, 'docs');
 const MIME = {'.html':'text/html','.js':'text/javascript','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.gz':'application/octet-stream','.svg':'image/svg+xml'};
 const serve = dir => new Promise(r => { const s = http.createServer((rq, rs) => {
@@ -34,15 +46,15 @@ const fails = [], fail = m => { fails.push(m); console.log('  ECHEC', m); }, f2 
   // Ouvre le jeu : arène, voiture enregistrée, adversaires ; room : salon multijoueur simulé (window.claude.use('room')).
   const open = async ({ arn = 9, car = 'ji', opp = 3, s = srv, room = false, width = 960, height = 540 } = {}) => {
     const ctx = await b.newContext({ viewport: { width, height } });
-    await ctx.addInitScript(([qs, car, arn, opp, room]) => {
+    await ctx.addInitScript(([qs, car, arn, opp, room, night]) => {
       const set = (k, v) => localStorage.setItem('bf_' + k, JSON.stringify(v));
-      set('qset', qs); set('arena', arn); set('mode', 'classic'); set('night', false); set('wx', 'clear'); set('cam', 0); set('opp', opp); set('type', car);
+      set('qset', qs); set('arena', arn); set('mode', 'classic'); set('night', night); set('wx', 'clear'); set('cam', 0); set('opp', opp); set('type', car);
       let sd = 4242; window.__seed = v => { sd = v; };
       Math.random = () => { sd |= 0; sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
       let vt = 0; window.__frames = 0;
       window.requestAnimationFrame = cb => setTimeout(() => { window.__frames++; vt += 1000 / 60; if (window.__hook) window.__hook(); cb(vt); }, 0);
       if (room) { window.__room = { pres: {}, onPeers(cb) { window.__peers = cb; }, presence(o) { Object.assign(this.pres, o); return Promise.resolve(); } }; window.claude = { use: async k => k === 'room' ? window.__room : null }; }
-    }, [QP[q], car, arn, opp, room]);
+    }, [QP[q], car, arn, opp, room, process.env.NUIT === '1']);
     const p = await ctx.newPage(); p.errs = [];
     p.on('pageerror', e => p.errs.push('PAGEERROR ' + e.message));
     p.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning' && /neige|grain/.test(m.text())) && !/fonts|ERR_FAILED|404/.test(m.text())) p.errs.push(m.text().slice(0, 300)); });
@@ -93,7 +105,7 @@ print(json.dumps(dict(h=A.height(a('hx'), a('hz')).tolist(), m=A.mud(a('cx'), a(
     const r = await p.evaluate(async ([AX, AZ, AR]) => {
       const D = window.__derby, c = D.player, K = window.__key, out = {}, bad = [], down = {}, PI = Math.PI;
       const set = (k, on) => { if (!!down[k] !== on) { down[k] = on; K(k, on); } }, keys = (u, d, l, r) => { set('ArrowUp', !!u); set('ArrowDown', !!d); set('ArrowLeft', !!l); set('ArrowRight', !!r); };
-      const sdf = (x, z) => { const qx = Math.abs(x) - (AX - AR), qz = Math.abs(z) - (AZ - AR); return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - AR; };
+      const sdf = D.sdf;      // contour irrégulier de l'aire (AK.OL)
       { let k = 0; const away = [[-70, 40], [-60, 40], [-50, 40], [-40, 40], [-30, 40], [-20, 40]]; for (const o of D.cars) if (o !== c) { window.__put(o, ...away[k++], 0, 0); o.hold = true; } }
       let roof = 0, what = '';
       // Suit n images : fn(i) pilote et mesure ; contrôles communs : NaN, toit durable (3 s), sortie d'enceinte.
@@ -132,14 +144,15 @@ print(json.dumps(dict(h=A.height(a('hx'), a('hz')).tolist(), m=A.mud(a('cx'), a(
         what = 'ravin arrêté'; window.__put(c, m[0], m[1], hd, 0); await rest(); t = 0; ok = false;
         await run(900, i => { const s = -((c.x - m[0]) * n[0] + (c.z - m[1]) * n[1]); let e = hd - c.h; e -= Math.round(e / (2 * PI)) * 2 * PI; keys(1, 0, e > .05, e < -.05); t = i; return ok = s > 14; });
         out.ravin0 = { ok, t: t / 60, ice: D.iceAt(m[0], m[1]) }; }
-      // pont : du sud au nord à 15 m/s tenus, dans l'axe
-      what = 'pont'; window.__put(c, 91, -16, 0, 15); c.gear = 2; { let dev = 0, t = 0, ok = false, hp0 = c.hp, air = 0;
-        await run(900, i => { let e = Math.atan2(91 - c.x, 30 - c.z) - c.h; e -= Math.round(e / (2 * PI)) * 2 * PI; keys(sp() < 15, 0, e > .03, e < -.03); if (c.z > -3 && c.z < 15) dev = Math.max(dev, Math.abs(c.x - 91)); if (c.y - D.hgt(c.x, c.z) > .3) air++; t = i; return ok = c.z > 26; });
+      // pont : du sud au nord à 15 m/s tenus, dans l'axe (AK.BR[0])
+      const BX = D.AK.BR[0];
+      what = 'pont'; window.__put(c, BX, -9, 0, 15); c.gear = 2; { let dev = 0, t = 0, ok = false, hp0 = c.hp, air = 0;
+        await run(900, i => { let e = Math.atan2(BX - c.x, 30 - c.z) - c.h; e -= Math.round(e / (2 * PI)) * 2 * PI; keys(sp() < 15, 0, e > .03, e < -.03); if (c.z > -3 && c.z < 15) dev = Math.max(dev, Math.abs(c.x - BX)); if (c.y - D.hgt(c.x, c.z) > .3) air++; t = i; return ok = c.z > 20; });
         out.pont = { ok, t: t / 60, dev, dhp: hp0 - c.hp, air: air / 60 }; }
       // garde-corps : choc de flanc depuis l'ouest à 30 m/s, puis de face sur le bout sud à 20 m/s ; la voiture ne doit jamais se trouver à cheval sur une lisse
-      const astride = () => [87.55, 94.45].some(x => Math.abs(c.x - x) < .45 && c.z > -1.5 && c.z < 13.5);
+      const astride = () => D.AK.RL.some(([x, z0, z1]) => Math.abs(c.x - x) < .45 && c.z > z0 + 1 && c.z < z1 - 1);
       what = 'garde-corps flanc'; window.__put(c, 74, 6, PI2(), 30); c.gear = 3; { let thr = false, xm = -1e9; await run(240, () => { keys(1, 0, 0, 0); thr = thr || astride(); if (c.z > -2.5 && c.z < 14.5) xm = Math.max(xm, c.x); }); out.rail_flanc = { thr, xm, x: c.x, z: c.z }; if (thr || xm > 87.55) bad.push(`${what} : lisse ouest traversée (x max ${xm.toFixed(2)})`); }
-      await rest(); what = 'garde-corps bout'; window.__put(c, 87.55, -22, 0, 20); c.gear = 2; { let thr = false; await run(240, () => { keys(1, 0, 0, 0); thr = thr || astride(); }); out.rail_bout = { thr, x: c.x, z: c.z }; if (thr) bad.push(`${what} : voiture à cheval sur la lisse en (${c.x.toFixed(1)} ; ${c.z.toFixed(1)})`); }
+      await rest(); what = 'garde-corps bout'; window.__put(c, 87.55, -11, 0, 20); c.gear = 2; { let thr = false; await run(240, () => { keys(1, 0, 0, 0); thr = thr || astride(); }); out.rail_bout = { thr, x: c.x, z: c.z }; if (thr) bad.push(`${what} : voiture à cheval sur la lisse en (${c.x.toFixed(1)} ; ${c.z.toFixed(1)})`); }
       out.bad = bad; out.ice0 = D.iceAt(0, 0); return out;
       function PI2() { return Math.PI / 2; }
     }, [AX, AZ, AR]).catch(e => ({ bad: ['exception : ' + e.message.slice(0, 300)] }));
@@ -162,12 +175,87 @@ print(json.dumps(dict(h=A.height(a('hx'), a('hz')).tolist(), m=A.mud(a('cx'), a(
     await p.done('conduite ' + car);
   }
 
+  // ---------- traces : les roues creusent la neige et s'y enfoncent, davantage dans la neige fraîche ----------
+  if (essais.includes('traces')) for (const car of cars) {
+    const p = await open({ car }); await p.start();
+    const r = await p.evaluate(async () => {
+      const D = window.__derby, c = D.player, K = window.__key, PI = Math.PI, out = {};
+      { let k = 0; const away = [[-70, 40], [-60, 40], [-50, 40], [-40, 40], [-30, 40], [-20, 40]]; for (const o of D.cars) if (o !== c) { window.__put(o, ...away[k++], 0, 0); o.hold = true; } }
+      const run = (n, fn) => new Promise(res => { let i = 0; window.__hook = () => { fn(i); if (++i >= n) { window.__hook = null; res(); } }; });
+      const wheels = () => { const sh = Math.sin(c.h), ch = Math.cos(c.h); return c.wl.map(w => [c.x + w.x * ch + w.z * sh, c.z - w.x * sh + w.z * ch]); };
+      // Un passage vers l'est à 8 m/s tenus pendant 3 s : creux sous les roues, creux laissé derrière, garde de la caisse.
+      const pass = async (x, z) => { window.__put(c, x, z, PI / 2, 8); c.gear = 2; c.hp = 100; const dw = [], hy = []; let x1 = x, vm = 99;
+        await run(180, i => { const v = Math.hypot(c.vx, c.vz); if (v < 8) K('ArrowUp', true); else K('ArrowUp', false);
+          if (i >= 90) { dw.push(Math.max(...wheels().map(w => D.rutAt(w[0], w[1])))); hy.push(c.y - D.hgt(c.x, c.z)); vm = Math.min(vm, v); } x1 = c.x; });
+        K('ArrowUp', false); const mean = a => a.reduce((s, v) => s + v, 0) / a.length, wy = c.wl[2] ? Math.abs(c.wl[2].x) : .8;
+        let tr = 0; for (let q = x + 4; q < x1 - 3; q += .25) tr = Math.max(tr, D.rutAt(q, z + wy), D.rutAt(q, z - wy));
+        let mid = 0; for (let q = x + 4; q < x1 - 3; q += .25) mid = Math.max(mid, D.rutAt(q, z));
+        return { roue: mean(dw) * 1000, trace: tr * 1000, milieu: mid * 1000, caisse: mean(hy), vmin: vm, pv: c.hp, mud: D.mudAt(x + 8, z), ice: D.iceAt(x + 8, z) }; };
+      D.AKW.t = 0; D.AKW.said = 1;
+      out.tassee = await pass(-44, -3); out.tassee2 = await pass(-44, -3);
+      out.glace = await pass(-34, 64);
+      D.AKW.t = 103.6; await run(3, () => {}); out.neige = D.AKW.s;
+      out.fraiche = await pass(-44, -9); out.fraiche2 = await pass(-44, -9); for (let k = 0; k < 6; k++) out.fraicheN = await pass(-44, -9);
+      return out; });
+    const f = o => `roue ${f1(o.roue)} mm, trace ${f1(o.trace)} mm, entre les roues ${f1(o.milieu)} mm, caisse ${(o.caisse * 1000).toFixed(0)} mm, vitesse mini ${f1(o.vmin)} m/s, pv ${o.pv.toFixed(0)}`;
+    console.log(`TRACES ${car} : neige tassée (mud ${f2(r.tassee.mud)}) ${f(r.tassee)} ; 2e passage ${f(r.tassee2)}`);
+    console.log(`  glace ${f(r.glace)} ; chutes de neige ${f2(r.neige)} : ${f(r.fraiche)} ; 2e passage ${f(r.fraiche2)} ; 8e ${f(r.fraicheN)}`);
+    if (r.tassee.trace < 10) fail(`traces ${car} : pas de creux sur la neige tassée (${f1(r.tassee.trace)} mm)`);
+    if (r.tassee2.trace < r.tassee.trace) fail(`traces ${car} : le 2e passage ne creuse pas`);
+    if (r.glace.trace > 0) fail(`traces ${car} : creux sur la glace (${f1(r.glace.trace)} mm)`);
+    if (r.fraiche.trace < r.tassee.trace + 40) fail(`traces ${car} : la neige fraîche ne s'enfonce pas plus (${f1(r.fraiche.trace)} contre ${f1(r.tassee.trace)} mm)`);
+    if (r.fraicheN.trace > 150.5) fail(`traces ${car} : creux au-delà de 150 mm (${f1(r.fraicheN.trace)})`);
+    if (r.tassee.caisse - r.fraiche.caisse < .03) fail(`traces ${car} : la voiture ne s'enfonce pas dans la neige fraîche (caisse ${f2(r.tassee.caisse)} puis ${f2(r.fraiche.caisse)} m)`);
+    for (const k of ['tassee', 'tassee2', 'fraiche', 'fraiche2', 'fraicheN']) { if (r[k].vmin < 6.5) fail(`traces ${car} : ralentie dans la neige (${k} : ${f1(r[k].vmin)} m/s pour 8 tenus)`); if (r[k].pv < 99.5) fail(`traces ${car} : abîmée par la neige (${k} : pv ${f1(r[k].pv)})`); }
+    if (r.fraiche.milieu > 5) fail(`traces ${car} : creux entre les roues (${f1(r.fraiche.milieu)} mm)`);
+    // Vue rapprochée des roues dans leur trace, en fin de 8e passage (même cadrage que le banc Godot).
+    await p.evaluate(() => { const D = window.__derby, c = D.player; c.hold = true; c.vx = c.vz = 0; D.DBG.cam = [c.x - 5.2, c.y + 1.15, c.z - 2.9, c.x - .6, c.y + .25, c.z - .4]; window.__draw = true;
+      const cv = document.getElementById('gl'); for (const e of document.querySelectorAll('body *')) if (e !== cv && !e.contains(cv)) e.style.visibility = 'hidden'; });
+    await p.frames(20); await p.screenshot({ path: `${prefix}_traces_${car}.png`, timeout: 180000 });
+    await p.done('traces ' + car);
+  }
+
+  // ---------- gouffre : au bord en roulant, chute, rival poussé ----------
+  if (essais.includes('gouffre')) for (const car of cars) {
+    const p = await open({ car, opp: 3 }); await p.start();
+    const r = await p.evaluate(async () => {
+      const D = window.__derby, c = D.player, K = window.__key, down = {}, out = {}, PI = Math.PI;
+      const set = (k, on) => { if (!!down[k] !== on) { down[k] = on; K(k, on); } }, keys = (u, d, l, r) => { set('ArrowUp', !!u); set('ArrowDown', !!d); set('ArrowLeft', !!l); set('ArrowRight', !!r); };
+      const riv = D.cars.filter(o => o !== c); riv.forEach((o, k) => { window.__put(o, -60 + 10 * k, 40, 0, 0); o.hold = true; });
+      out.ymax = -99; const run = (n, fn) => new Promise(res => { let i = 0; window.__hook = () => { for (const o of D.cars) { o.lastHitT = D.simT; if (D.akG(o.x, o.z) < 8) out.ymax = Math.max(out.ymax, o.y); } const stop = fn(i) === true; if (++i >= n || stop) { window.__hook = null; keys(0, 0, 0, 0); res(); } }; });
+      // bord : 3 s le long du vide, à 3 m environ, 12 m/s tenus plein sud
+      window.__put(c, 81.1, -30, PI, 12); c.gear = 2; let gmin = 1e9;
+      await run(100, () => { keys(Math.hypot(c.vx, c.vz) < 12, 0, 0, 0); gmin = Math.min(gmin, D.akG(c.x, c.z)); });
+      out.bord = { alive: c.alive, gmin, hp: c.hp };
+      // poussée : le rival à l'arrêt à 2 m du vide, le joueur le pousse à 16 m/s plein est puis freine à 4 m du vide
+      const o = riv[0]; window.__put(o, 83.2, -40, PI / 2, 0); o.hold = true; window.__put(c, 62, -40, PI / 2, 16); c.gear = 2; const k0 = c.kills; let hit = false, t = 0;
+      const tr = []; await run(420, i => { hit = hit || D.akG(c.x, c.z) < 4; keys(!hit, hit, 0, 0); t = i; if (i % 6 === 0) tr.push([i, c.x, c.y, c.z, c.hp, o.x, o.y, o.z, o.hp].map(v => +v.toFixed(1)).join(' ')); return !o.alive; }); out.tr = tr.join(' | ') + ' rival=' + o.type;
+      out.pousse = { dead: !o.alive, fell: !!o.fell, t: t / 60, kills: c.kills - k0, me: c.alive, hp: c.hp, y: o.y, x: o.x, z: o.z, g: D.akG(o.x, o.z), s: D.sdf(o.x, o.z) };
+      // chute : le joueur lancé à 15 m/s dans le vide
+      c.hp = 100; if (!c.alive) { out.chute = { skip: true }; return out; }
+      window.__put(c, 68, -40, PI / 2, 15); c.gear = 2; t = 0;
+      await run(420, i => { keys(1, 0, 0, 0); t = i; return !c.alive; });
+      out.chute = { dead: !c.alive, fell: !!c.fell, t: t / 60, y: c.y };
+      // l'épave : quatre secondes de plus, elle doit finir au fond, dans le contour, sans être renvoyée en l'air
+      await run(240, () => { keys(0, 0, 0, 0); }); Object.assign(out.chute, { x: c.x, z: c.z, y1: c.y, ins: D.sdf(c.x, c.z), g: D.akG(c.x, c.z), gy: D.hgt(c.x, c.z), o: [o.x, o.y, o.z, D.akG(o.x, o.z), D.hgt(o.x, o.z)] }); return out;
+    }).catch(e => ({ err: e.message.slice(0, 300) }));
+    if (r.err) fail(`gouffre ${car} : exception ${r.err}`); else {
+      console.log(`GOUFFRE ${car} bord : vivant=${r.bord.alive} au plus pres ${f2(r.bord.gmin)} m du vide, pv ${f1(r.bord.hp)} | poussee : rival detruit=${r.pousse.dead} tombe=${r.pousse.fell} en ${f2(r.pousse.t)} s en (${f1(r.pousse.x)} ; ${f1(r.pousse.y)} ; ${f1(r.pousse.z)}) gouffre ${f2(r.pousse.g)} m bord ${f2(r.pousse.s)} m, eliminations +${r.pousse.kills}, joueur vivant=${r.pousse.me} | chute : ${r.chute.skip ? 'non faite (joueur tombe avec le rival)' : `detruit=${r.chute.dead} tombe=${r.chute.fell} en ${f2(r.chute.t)} s a y=${f1(r.chute.y)}, epave dans le contour=${r.chute.ins < 0} a y=${f1(r.chute.y1)} (sol ${f1(r.chute.gy)}, gouffre ${f1(r.chute.g)} m), epave rivale y=${f1(r.chute.o[1])} (sol ${f1(r.chute.o[4])}, gouffre ${f1(r.chute.o[3])} m)`} | hauteur max pres du gouffre ${f1(r.ymax)} m`);
+      if (r.ymax > 9) fail(`gouffre ${car} : véhicule renvoyé en l'air (${f1(r.ymax)} m)`);
+      if (!r.chute.skip && (r.chute.y1 < r.chute.gy - 1.2 || r.chute.o[1] < r.chute.o[4] - 1.2)) fail(`gouffre ${car} : épave sous le sol`);
+      if (process.env.TRACE) console.log('  trace (image, joueur x y z pv, rival x y z pv) : ' + r.tr);
+      if (!r.bord.alive) fail(`gouffre ${car} : détruit en longeant le bord`); if (!(r.pousse.dead && r.pousse.fell)) fail(`gouffre ${car} : rival poussé non éliminé`); if (r.pousse.dead && r.pousse.kills !== 1) fail(`gouffre ${car} : élimination non créditée (${r.pousse.kills})`);
+      if (!r.chute.skip && !(r.chute.dead && r.chute.fell)) fail(`gouffre ${car} : chute sans élimination`);
+    }
+    await p.done('gouffre ' + car);
+  }
+
   // ---------- partie : 12 voitures, toutes menées par l'IA, 90 s ----------
   if (essais.includes('partie')) {
     const p = await open({ car: cars[0], opp: 11 }); await p.start();
     const r = await p.evaluate(async ([AX, AZ, AR]) => {
-      const D = window.__derby, cs = D.cars, P = D.player, src = cs.find(c => c.ai); P.ai = Object.assign({}, src.ai);
-      const sdf = (x, z) => { const qx = Math.abs(x) - (AX - AR), qz = Math.abs(z) - (AZ - AR); return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - AR; };
+      const D = window.__derby, cs = D.cars, P = D.player, src = cs.find(c => c.ai); P.ai = Object.assign({}, src.ai, { tgt: null, t: 0 });   // sans la cible de la voiture copiée : ce peut être le joueur lui-même
+      const sdf = D.sdf;      // contour irrégulier de l'aire (AK.OL)
       const anc = cs.map(c => [c.x, c.z, 0]), stuck = [], bad = [], roof = cs.map(() => 0), hp0 = cs.reduce((a, c) => a + c.hp, 0), steps = [], zone = { lac: 0, plaine: 0, foret: 0, boucle: 0 }; let f = 0, hm = 0, vm = 0;
       const tid = c => c.T && c.T.id || '?';
       await new Promise(res => { window.__hook = () => { cs.forEach((c, i) => {
@@ -180,8 +268,9 @@ print(json.dumps(dict(h=A.height(a('hx'), a('hz')).tolist(), m=A.mud(a('cx'), a(
         if (f % 30 === 0) zone[D.iceAt(c.x, c.z) > .5 ? 'lac' : c.z < -14 ? 'foret' : sdf(c.x, c.z) > -15 ? 'boucle' : 'plaine']++; });
         if (++f % 1800 === 0) steps.push([cs.filter(c => c.alive).length, hp0 - cs.reduce((a, c) => a + Math.max(0, c.hp), 0)]);
         if (f >= 5400) { window.__hook = null; res(); } }; });
-      P.ai = null; return { n: cs.length, types: cs.map(tid), drives: cs.map(c => c.T.drive), stuck, bad, steps, hm, vm, zone };
+      P.ai = null; return { n: cs.length, types: cs.map(tid), drives: cs.map(c => c.T.drive), stuck, bad, steps, hm, vm, zone, fell: cs.filter(c => c.fell).map(tid), wet: D.WX.wet, snow: D.AKW.s };
     }, [AX, AZ, AR]);
+    console.log(`PARTIE gouffre : tombees=${r.fell.length} (${r.fell.join(' ')}) | neige a 90 s=${f2(r.snow)} adherence WX.wet=${f2(r.wet)}`);
     console.log(`PARTIE voitures=${r.n} (${r.types.join(' ')}) vivantes a 30/60/90 s=${r.steps.map(s => s[0]).join('/')} pv_perdus=${r.steps.map(s => s[1].toFixed(0)).join('/')} bloquees_10s=${r.stuck.length} hauteur_max=${f2(r.hm)} vmax=${f1(r.vm)} m/s presence=${JSON.stringify(r.zone)}`);
     for (const s of r.stuck) fail(`partie : bloquée ${s}`); for (const m of r.bad) fail(`partie : ${m}`);
     if (r.n !== 12) fail(`partie : ${r.n} voitures au lieu de 12`); if (r.drives.some(d => d !== 'awd')) fail(`partie : grille avec ${r.drives.join(',')}`);
@@ -235,29 +324,55 @@ print(json.dumps(dict(h=A.height(a('hx'), a('hz')).tolist(), m=A.mud(a('cx'), a(
   }
 
   // ---------- autres arènes : chargement, même trajectoire qu'avant ----------
-  if (essais.includes('autres')) for (const arn of [0, 2, 8]) {
+  if (essais.includes('autres')) for (const arn of (process.env.ARENES || '0,2,3,8').split(',').map(Number)) {   // 3 : le Dôme partage la carte de profondeur des traces
     const sums = [];
     for (const [nm, s] of [['page', srv], ['reference', ref]]) { if (!s) continue;
       const p = await open({ arn, car: 'jp', s });
+      const iv = process.env.DIAG ? setInterval(async () => { try { console.log('  diag', nm, await p.evaluate(() => [window.__derby.state, window.__frames, window.__derby.count, window.__derby.cars.length])); } catch (e) {} }, 10000) : null;
       // Voiture seule, commandes écrites d'avance, 12 s : somme des positions, caps et vitesses de chaque image. Le départ est
       // lancé ici et suivi image par image (graine remise à chaque image) : la même page donne toujours les mêmes sommes.
       sums.push(await p.evaluate(async () => { const D = window.__derby, K = window.__key; window.__seed(99); D.startGame();
-        const S = [0, 0, 0, 0, 0, 0, 0], dn = {}, set = (key, on) => { if (!!dn[key] !== on) { dn[key] = on; K(key, on); } }; let c = null, i = 0, w = 0, dead = -1;
-        await new Promise(res => { window.__hook = () => { window.__seed(7000 + w++); if (D.state !== 'play') return; if (!c) { c = D.player; for (const o of D.cars) if (o !== c) o.hold = true; }
+        const S = [0, 0, 0, 0, 0, 0, 0], TR = [], dn = {}, set = (key, on) => { if (!!dn[key] !== on) { dn[key] = on; K(key, on); } }; let c = null, i = 0, w = 0, dead = -1, settle = 0;
+        await new Promise(res => { window.__hook = () => { window.__seed(7000 + w++); if (D.state !== 'play') { if (c && i > 0) { dead = i; window.__hook = null; res(); } return; } if (!c) { c = D.player; for (const o of D.cars) if (o !== c) o.hold = true;
+            // Le décompte ne dure pas le même nombre d'images d'un lancement à l'autre : la voiture est reposée à un point fixe, à l'arrêt.
+            window.__put(c, Math.round(c.x), Math.round(c.z), Math.round(c.h * 8) / 8, 0); c.rpm = 0; c.gear = 1; c.spin = 0; c.slipR = 0; settle = 90; }
+          if (settle > 0) { settle--; window.__seed(99); return; } window.__seed(7000 + i);
           set('ArrowUp', i < 420 || i > 520); set('ArrowDown', i >= 440 && i < 500); set('ArrowLeft', i % 240 > 150); set('ArrowRight', i % 240 > 60 && i % 240 < 110); set('Space', i > 600 && i < 630);
-          [c.x, c.y, c.z, c.h, c.vx, c.vz, c.hp].forEach((v, j) => { S[j] += v; }); if (dead < 0 && !(c.hp > 0)) dead = i; if (++i >= 720) { window.__hook = null; ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].forEach(a => set(a, false)); res(); } }; });
-        return { S, end: [c.x, c.y, c.z, c.h, c.vx, c.vz, c.hp], n: D.cars.length, ice: D.iceAt ? D.iceAt(c.x, c.z) : 0, dead, w, st: D.state, hp0: S[6] }; }));
+          [c.x, c.y, c.z, c.h, c.vx, c.vz, c.hp].forEach((v, j) => { S[j] += v; }); if (i % 30 === 0) TR.push([c.x, c.y, c.z, c.hp].map(v => +v.toFixed(3)).join(' ')); if (dead < 0 && !(c.hp > 0)) dead = i; if (++i >= 720) { window.__hook = null; ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].forEach(a => set(a, false)); res(); } }; });
+        return { S, TR, end: [c.x, c.y, c.z, c.h, c.vx, c.vz, c.hp], n: D.cars.length, ice: D.iceAt ? D.iceAt(c.x, c.z) : 0, dead, w, st: D.state, hp0: S[6] }; }));
+      if (iv) clearInterval(iv);
       await p.done(`arène ${arn} (${nm})`);
     }
     const a = sums[0], bq = sums[1], d = bq ? Math.max(...a.S.map((v, j) => Math.abs(v - bq.S[j])), ...a.end.map((v, j) => Math.abs(v - bq.end[j]))) : NaN;
-    console.log(`AUTRES arene=${arn} voitures=${a.n} fin=(${f2(a.end[0])} ; ${f2(a.end[2])}) cap=${f2(a.end[3])} pv=${f1(a.end[6])} (a zero a l'image ${a.dead}, depart ${a.w - 720} images) glace=${a.ice} sommes=${a.S.map(v => v.toFixed(6)).join(' ')}${bq ? ` | reference fin=(${f2(bq.end[0])} ; ${f2(bq.end[2])}) pv=${f1(bq.end[6])} | ecart_max_avec_reference=${d.toExponential(2)}` : ' | pas de REF'}`);
-    if (a.ice !== 0) fail(`arène ${arn} : glace ${a.ice} hors Alaska`); if (bq && !(d === 0)) fail(`arène ${arn} : trajectoire différente de la référence (écart ${d})`);
+    console.log(`AUTRES arene=${arn} voitures=${a.n} fin=(${f2(a.end[0])} ; ${f2(a.end[2])}) cap=${f2(a.end[3])} pv=${f1(a.end[6])} (fin a l'image ${a.dead}) glace=${a.ice} sommes=${a.S.map(v => v.toFixed(6)).join(' ')}${bq ? ` | reference fin=(${f2(bq.end[0])} ; ${f2(bq.end[2])}) pv=${f1(bq.end[6])} image ${bq.dead} | ecart_max_avec_reference=${d.toExponential(2)}` : ' | pas de REF'}`);
+    if (bq && !(d === 0) && process.env.DIAG) { const k = a.TR.findIndex((v, j) => v !== bq.TR[j]); console.log(`  premier écart vers l'image ${k * 30} : page ${a.TR[k]} | référence ${bq.TR[k]} ; avant : ${a.TR[k - 1]}`); }
+    if (a.ice !== 0) fail(`arène ${arn} : glace ${a.ice} hors Alaska`); // Même page lancée deux fois : le Stade et le Dôme s'écartent déjà de quelques millimètres par image (état de départ non
+    // rejouable au bit près). Le contrôle porte donc sur la fin : même image de fin à 3 près, même position à 0,5 m près.
+    if (bq) { const de = Math.hypot(a.end[0] - bq.end[0], a.end[2] - bq.end[2]); if (de > .5 || Math.abs(a.dead - bq.dead) > 3 || Math.abs(a.end[6] - bq.end[6]) > 1) fail(`arène ${arn} : trajectoire différente de la référence (fin à ${f2(de)} m, image ${a.dead} contre ${bq.dead}, pv ${f1(a.end[6])} contre ${f1(bq.end[6])})`); }
   }
 
   // ---------- vues ----------
+  // ---------- temps : coût d'image de l'Alaska contre deux arènes existantes, scène figée (rendu logiciel ici) ----------
+  if (essais.includes('temps')) for (const arn of (process.env.ARENES || '9,0,8').split(',').map(Number)) {
+    const p = await open({ arn, car: 'jp', opp: 11 }); await p.start(); await p.frames(30);
+    const r = await p.evaluate(async () => { const D = window.__derby, c = D.player, out = {};
+      const time = n => new Promise(res => { let i = -3, t0 = 0; const dts = []; window.__draw = true; window.__hook = () => { const t = performance.now(); if (i > 0) dts.push(t - t0); t0 = t; if (++i > n) { window.__hook = null; window.__draw = false; dts.sort((a, b) => a - b); const I = D.renderer.info.render; res({ med: dts[dts.length >> 1], max: dts[dts.length - 1], calls: I.calls, tris: I.triangles }); } }; });
+      for (const o of D.cars) o.hold = true;
+      // mêlée : les douze voitures groupées devant la caméra de poursuite ; conduite : le joueur seul sur la plaine
+      let k = 0; window.__put(c, 0, -14, 0, 0); for (const o of D.cars) if (o !== c) { window.__put(o, -9 + 6 * (k % 4), -2 + 7 * (k / 4 | 0), Math.PI + .3 * (k % 3 - 1), 0); k++; }
+      await new Promise(res => { let i = 0; window.__hook = () => { if (++i > 40) { window.__hook = null; res(); } }; }); out.melee = await time(24);
+      k = 0; for (const o of D.cars) if (o !== c) { window.__put(o, -60 + 8 * k, 60, 0, 0); k++; }
+      await new Promise(res => { let i = 0; window.__hook = () => { if (++i > 40) { window.__hook = null; res(); } }; }); out.conduite = await time(24);
+      return out; });
+    for (const ph of ['conduite', 'melee']) console.log(`TEMPS_IMAGE_MS web q=${q} arene=${arn} ${ph} mediane ${f1(r[ph].med)} max ${f1(r[ph].max)} (24 images, 960 x 540) appels ${r[ph].calls} triangles ${r[ph].tris}`);
+    await p.done('temps arène ' + arn);
+  }
+
   if (essais.includes('vues')) {
     const p = await open({ car: cars[0], opp: 11 }); await p.start(); await p.frames(240);
-    for (const v in CAMS) {
+    if (process.env.NEIGE) await p.evaluate(v => { const W = window.__derby.AKW; W.t = 63.6 + 40 * v; W.said = 1; }, +process.env.NEIGE);
+    if (process.env.APRES) await p.frames(+process.env.APRES);   // la partie continue : traces creusées dans la neige fraîche
+    for (const v in CAMS) { if (process.env.VUES && !process.env.VUES.split(',').includes(v)) continue;
       await p.evaluate(c => { const D = window.__derby; D.DBG.cam = c; window.__draw = true; const cv = document.getElementById('gl'); window.__hid = []; for (const e of document.querySelectorAll('body *')) if (e !== cv && !e.contains(cv) && getComputedStyle(e).visibility !== 'hidden') { window.__hid.push(e); e.style.visibility = 'hidden'; } }, CAMS[v]);
       await p.frames(3); await p.screenshot({ path: `${prefix}_${v}.png`, timeout: 180000 });
       await p.evaluate(() => { window.__draw = false; window.__derby.DBG.cam = null; for (const e of window.__hid) e.style.visibility = ''; }); console.log('CAPTURE', v);

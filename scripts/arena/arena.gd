@@ -449,6 +449,10 @@ func _build_ground() -> void:
 		mat.set_shader_parameter("moon_dir", AlaskaData.MOON)
 		mat.set_shader_parameter("pools", pl)
 		mat.set_shader_parameter("pool_k", 0.0 if Quality.hq() else 1.0)
+		# Traces creusées dans la neige : la carte de profondeur que lit la physique (GroundMarks), parallaxe dès Standard.
+		mat.set_shader_parameter("rut_tex", marks.dep_tex)
+		mat.set_shader_parameter("rut_lo", marks.dlo_tex)
+		mat.set_shader_parameter("rut_steps", [0, 6, 10, 16][Quality.level()])
 	if dome:
 		# Dôme : carte de profondeur des ornières (la même que la physique), parallaxe et ombre propre
 		# selon le niveau des matériaux (Low : normales renforcées et couleur seulement).

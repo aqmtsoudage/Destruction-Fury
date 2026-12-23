@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled, blend_add, depth_draw_never;
 #include "res://shaders/inc/rendu.gdshaderinc"
 #include "res://shaders/inc/untonemap.gdshaderinc"
+#include "res://shaders/inc/alaska_ajout.gdshaderinc"
 
 uniform int mode = 0;
 uniform float gain = 1.0;
@@ -36,5 +37,5 @@ void fragment() {
 		float d = dot(v_uv, v_uv);
 		a *= exp(-d * 5.5) * (1.0 - smoothstep(0.7, 1.0, d));
 	}
-	ALBEDO = df_out(df_untonemap(min(COLOR.rgb * a, vec3(0.95)), df_sky.w));
+	ALBEDO = df_out(ak_ajout(min(COLOR.rgb * a, vec3(0.95)), df_sky.w));
 }

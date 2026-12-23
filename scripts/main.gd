@@ -780,6 +780,9 @@ func _feed(text: String, hot := false) -> void:
 
 
 func _on_eliminated(c: Car, by: Car, dq: bool) -> void:
+	# Alaska : détruite au-dessus du gouffre (choc contre la paroi d'en face, atterrissage), c'est une chute.
+	if arena.kind == Arena.ALASKA and AlaskaData.gorge_d(c.global_position.x, c.global_position.z) < -0.8:
+		c.fell = true
 	if state == State.MENU:
 		return                  # match d'IA des menus : ni message ni public
 	var msg: String
