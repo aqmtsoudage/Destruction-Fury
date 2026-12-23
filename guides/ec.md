@@ -32,10 +32,10 @@ Pièces intérieures : 85 courbes (vitres, joints, optiques, calandre, prises d'
 |---|---|---|
 | Longueur, largeur, empattement | 4,211 / 1,742 / 2,551 m | fiche FIA 5466 |
 | Masse | 1 275 kg | [Zeperfs](https://zeperfs.com/fiche509-ford-escort-v-rs-cosworth.htm), poids DIN |
-| Couple | 304 N·m, ×1,96 dans le jeu | [Motor.es](https://www.motor.es/noticias/ford-escort-rs-cosworth-historia-202064507.html) ; Zeperfs donne 290 à 300 selon la version |
+| Couple | 304 N·m à 3 500 tr/min ; le couple en jeu en découle ([Véhicules](agents/vehicules.md)) | [Motor.es](https://www.motor.es/noticias/ford-escort-rs-cosworth-historia-202064507.html) ; Zeperfs donne 290 à 300 selon la version |
 | Pont | 3,62 | [Rallycars](https://rallycars.com/cars/ford-escort-rs-cosworth/escort-rs-cosworth-street-version/myspecs) |
 | Boîte | 3,61 / 2,08 / 1,36 / 1,00 / 0,83 | [Sunspeed](https://sunspeed.com/cospec1.html) ; Rallycars concorde au millième |
-| Transmission | intégrale, 45 % avant et 55 % arrière, affichée « Intégrale » | règle commune du jeu |
+| Transmission | intégrale, 34 % avant et 66 % arrière, affichée « Intégrale » | répartition du modèle réel, non sourcée |
 | Jante | cinq branches, rim_ec.jpg | jante modelée, cuite par jante.py ; jante commune en Fury |
 
 Aileron : une seule pièce, deux plans et support central (1 916 triangles). Il suit la tôle aux petits chocs arrière (4 et 8) et s'arrache d'un bloc aux chocs forts. L'aileron de la boutique le remplace au lieu de le traverser (KITSP sur le Web, OWN_WING dans Godot).
