@@ -11,7 +11,7 @@
 // - genre 3, cache de phare : jamais brisé.
 // Par les trous on voit un faux habitacle (sièges, vitres d'en face) calculé sur le rayon du regard, sans
 // géométrie en plus ; en xHigh, la vitre transparente laisse voir le vrai.
-// Inclus par car_glass.gdshader (opaque) et car_glass_xq.gdshader (xHigh : transparente).
+// Inclus par car_glass.gdshader (opaque) et car_glass_xq.gdshader (xHigh, ou CarDamage.CLEAR dès Standard : transparente).
 
 #define DENT_WRINKLES   // mêmes plis que la peinture : la vitre suit la tôle sans se décoller
 #include "res://shaders/car_dent.gdshaderinc"
@@ -27,6 +27,8 @@ uniform vec2 l2 = vec2(0.2, 0.84);            // bas et haut de la caisse
 uniform float dirt = 0.0;
 uniform float burn = 0.0;
 uniform bool hq = false;
+uniform float clear_z = 10000.0;                 // verre clair devant ce z (CarDamage.CLEAR)
+uniform vec2 tint_a = vec2(0.46, 0.95);          // opacité du verre teinté, de face et en rasant
 
 varying vec3 lpos;
 varying vec4 v_pn;
@@ -253,6 +255,7 @@ void fragment() {
 	}
 #ifdef GLASS_XQ
 	float fr = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
-	ALPHA = clamp(mix(0.46, 0.95, fr) + brkk * 0.5 + gd * 0.4, 0.0, 1.0) * (1.0 - hol);
+	vec2 ta = lpos.z > clear_z ? vec2(0.14, 0.8) : tint_a;
+	ALPHA = clamp(mix(ta.x, ta.y, fr) + brkk * 0.5 + gd * 0.4, 0.0, 1.0) * (1.0 - hol);
 #endif
 }
