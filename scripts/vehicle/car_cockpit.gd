@@ -168,10 +168,10 @@ static func eye(id: String, cockpit_fit := true) -> Vector3:
 	return _fit(id, cockpit_fit)["eye"]
 
 
-## Ambiance d'intérieur d'un véhicule (clé de FAMILIES). Classics : liste du catalogue, comme au garage.
+## Ambiance d'intérieur d'un véhicule (clé de FAMILIES). Classics et Old School : listes du catalogue, comme au garage.
 static func family(id: String) -> String:
 	for c: Array in Shop.CATS:
-		if c[0] == "classic" and id in c[2]:
+		if c[0] in ["classic", "oldschool"] and id in c[2]:
 			return "classic"
 	var cat: String = VehicleTypes.TYPES[id]["cat"]
 	return "x4" if cat == "suv" else cat

@@ -1309,27 +1309,33 @@ func _veh() -> void:
 	var sw := _side_w(300.0, 0.4, 540.0)
 	var side := _panel(Vector4(8, 8, 6, 4) if _thin else Vector4(10, 10, 8, 10))
 	var sv := _vbox(4 if _thin else 8)
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 4)
-	for c in CATS:
+	var aw := (sw if _land else _cw) - 20.0
+	var two := aw < 560.0  # sept onglets : deux rangées (4 + 3) quand une seule ne tient pas
+	var tabs := _vbox(4)
+	var row: HBoxContainer = null
+	for i in CATS.size():
+		var c: Array = CATS[i]
+		if row == null or (two and i == 4):
+			row = HBoxContainer.new()
+			row.add_theme_constant_override("separation", 4)
+			tabs.add_child(row)
 		var cid: String = c[0]
 		var list: Array = c[2]
-		var aw := (sw if _land else _cw) - 20.0
-		var tfs := 19 if aw >= 410.0 else (16 if aw >= 355.0 else (15 if aw >= 320.0 else 14))
-		var tp := 5 if aw >= 310.0 else 1
+		var tfs := 19 if not two else (17 if aw >= 310.0 else 15)
+		var tp := 5 if not two else 1
 		var b := UiTheme.button(c[1], func() -> void:
 			_cat = cid
 			if not list.has(vehicle()):
 				_set_pref("vehicle", list[0], true)
 			else:
-				render(), tfs, 42 if _thin else 46)
+				render(), tfs, 38 if two else 46)
 		b.toggle_mode = true
 		b.button_pressed = cid == _cat
 		b.add_theme_font_override("font", UiTheme.anton_lh(tfs))
 		UiTheme.style_toggle(b, UiTheme.box(Plaque.BLACK, UiTheme.LINE, 2, 10, Vector4(tp, 0, tp, 0)),
 			UiTheme.box(Color("3a2410"), UiTheme.ORG, 2, 10, Vector4(tp, 0, tp, 0)), UiTheme.SOFT, UiTheme.INK)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tabs.add_child(b)
+		row.add_child(b)
 	sv.add_child(tabs)
 	var avail := (sw if _land else _cw) - 18.0 - 12.0
 	var cols := 3 if avail < 400.0 else _cols(avail, 128.0, 8.0, 3, 4)
