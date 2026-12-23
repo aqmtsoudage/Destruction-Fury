@@ -34,7 +34,7 @@ const MAX_DENTS := 24
 const MAX_PNL := 12
 ## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
 ## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
-const FLUSH := ["u2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "w2", "ec", "dt", "cp", "u1", "u3", "u4", "ra", "u5", "u6", "u7", "u8"]
+const FLUSH := ["u2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "w2", "ec", "dt", "cp", "u1", "u3", "u4", "ra", "u5", "u6", "u7", "u8", "o1"]
 ## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
 ## en l'air (web : HOODF).
 const HOOD_FRONT := {"rm": 3.1, "e3": 2.92, "d1": 2.72}
@@ -1041,9 +1041,9 @@ func _engine_shell(root: Node, hb: AABB, defs: Dictionary, stats: Array[MeshInst
 ## passages de roue avant (archL, archR). Les morceaux d'une clé (un par matériau) sont fusionnés en un seul maillage,
 ## couleur dans les sommets : un appel de dessin par pièce, et seulement quand elle se voit.
 ## - intérieur de porte : suit sa porte, visible dès que le jeu s'ouvre ;
-## - coffre vide : apparaît quand le couvercle s'ouvre ou part (la tôle dessous disparaît) ;
+## - coffre vide (moteur pour rc) : apparaît quand le couvercle s'ouvre ou part (la tôle dessous disparaît) ;
 ## - passage de roue : apparaît quand l'aile est arrachée (la tôle dessous disparaît) ;
-## - malle avant (malle, sp) : sous le capot d'une voiture à moteur arrière, à la place du moteur ;
+## - malle avant (malle, sp et rc) : sous le capot d'une voiture à moteur arrière, à la place du moteur ;
 ## - compartiment de charge (bay, u4) : commun à la coulissante et aux battants, apparaît dès que l'un d'eux s'ouvre ou part.
 func _setup_hid() -> void:
 	if _hid.is_empty():
