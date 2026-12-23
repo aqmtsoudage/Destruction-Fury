@@ -157,10 +157,6 @@ static func beams(car: Car) -> void:
 		bn.add_child(b)
 		bn.items.append([b, l])
 	bn.refresh()
-	var host := car.get_parent()
-	if host and not host.has_meta(BEAMS):
-		host.set_meta(BEAMS, true)
-		host.add_child.call_deferred(BeamPool.new())
 
 
 ## Cône ouvert du jeu web (ConeGeometry(2,7, 15, 18) : pointe au phare, ouvert vers l'avant,
@@ -339,6 +335,13 @@ class Flash extends Node3D:
 class Beams extends Node3D:
 	var car: Car
 	var items: Array = []         # [place du faisceau, phare]
+
+	## Le dessin commun naît avec la première voiture entrée en scène (à sa construction, elle n'a pas encore de parent).
+	func _ready() -> void:
+		var host := car.get_parent()
+		if host and not host.has_meta(BEAMS):
+			host.set_meta(BEAMS, true)
+			host.add_child.call_deferred(BeamPool.new())
 
 	func refresh() -> void:
 		for it in items:
