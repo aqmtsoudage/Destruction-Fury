@@ -4459,3 +4459,18 @@ Claude Code · `claude/zealous-johnson-8xwgvh` · départ `667b381`, `main` repr
   - Après la fusion de `80a152e`, `rc` réexportée : mêmes triangles, groupes visibles toujours identiques à `main`, seule la fiche `rc` diffère. Rejoués sur le web : chocs avant et arrière de `rc` et `sp` en Standard et xHigh, avant, arrière et arrachement de `rc`, `sp` et `s5` en Standard, capots retirés et kit Fury de `rc` en Standard ; paquets, `drive_web.js` et `gdparse` : OK.
 - **Non vérifié.** Godot n'a pas été lancé (absent de la machine) : seule la syntaxe est contrôlée. iPhone, Mac, multijoueur, partie complète et fluidité non essayés.
 - **Passation.** PR et fusion demandées par le propriétaire. Prochaine action : lancer `damage_test.tscn` avec `ids=rc` en Low et xHigh dans Godot.
+
+## 23 décembre 2026 — La Flèche (o2) · Alpine A110 1600 S de 1970, modèle d'atelier
+
+Claude Code · `feat/oldschool-alpine-a110` · départ `0b6009c` · générateur Blender seulement, sans effet en jeu à ce jalon
+
+- **Demande du propriétaire.** Old School n° 2 : Alpine A110 1600 S de série, 1970, surnom La Flèche, identifiant `o2`.
+- **Avant.** Aucun véhicule `o2`. Le pilote de la catégorie Old School (Jaguar, `o1`) n'est ni sur `main`, ni dans une branche, ni dans une PR.
+- **[blend_cars.py](tools/blender/blend_cars.py)** : bloc `O2-BLOCK` et fiche `o2` de `SPEC0`, entrées `GAME`, `RK`, `EXH`, jante `o2` dans `wheel`. Aucun autre véhicule touché.
+  - `O2Skin` : caisse en surface continue (flanc, capot et nez, habitacle et capot moteur, poupe, ailes élargies de série), écrite pour cette voiture ; seules les techniques (`MlBase`, `HtKit`, `ht_body`) sont communes. `hit` surchargé : marche réduite puis dichotomie, sinon les pièces posées au nez et sur les ailes flottaient.
+  - `hullfix_o2` (ouvertures), `o2_x` (vitrages, quatre projecteurs, pare-chocs, feux, ouïes, joints), `rim_o2`, `o2_habitacle`, `o2_coffres` (moteur en porte-à-faux sous le capot arrière dans `trunkin` ; roue de secours, réservoir et batterie sous le capot avant dans `malle`).
+- **Tests.** Export Standard et xHigh sans erreur : `WHEELCLASH` 0 dans les deux qualités ; 46 952 et 128 735 triangles, 17 matières, 43 maillages.
+  - Superposition au plan (400 px/m) : IoU profil 0,983, face 0,982, dos 0,965, dessus 0,985. **L'objectif de 0,985 n'est atteint que de dessus.**
+  - 73 courbes à 800 px/m : médiane 3,5 mm, moyenne 4,2 mm, 68 sous 10 mm. **Objectif de 90 % sous 10 mm atteint ; médiane de 2 mm et moyenne de 3 mm non atteintes.**
+  - Zébrures de la caisse seule en Standard : bandes continues.
+- **Limites.** Plan quatre vues dessiné à la main, dont les vues se contredisent (joint du capot moteur : 20 mm d'écart entre profil et dos). Teinte et organes mécaniques estimés, faute de source cotée.
