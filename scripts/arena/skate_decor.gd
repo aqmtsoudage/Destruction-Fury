@@ -28,7 +28,6 @@ var _real: Array[OmniLight3D] = []
 var _real_e: PackedFloat32Array = []
 var _boom: Node3D
 var _crane := PackedFloat32Array()
-var _dark := false
 var _last := Vector3(-1.0, -1.0, -1.0)
 
 
@@ -65,7 +64,6 @@ func _ready() -> void:
 	if Quality.hq():
 		_lights_real(_f(d, "light"))
 		_beams(_f(d, "beam"))
-	set_night(Weather.night)
 
 
 static func _unlit() -> StandardMaterial3D:
@@ -96,22 +94,21 @@ func _process(dt: float) -> void:
 
 ## Force des lumières : x écrans, y panneaux et lignes, z projecteurs (0 à 1 chacun).
 func _apply(on: Vector3) -> void:
-	var k := 1.25 if _dark else 1.0
 	if _scr:
 		_scr.set_shader_parameter("on", on.x)
-		_scr.set_shader_parameter("gain", 1.5 * k)
+		_scr.set_shader_parameter("gain", 1.5)
 	var p := 0.12 + 0.88 * on.y
 	if _fac:
-		_fac.emission_energy_multiplier = 1.7 * k * p
-	_lines.albedo_color = Color(1.0, 1.0, 1.0) * (1.5 * k * p)
+		_fac.emission_energy_multiplier = 1.7 * p
+	_lines.albedo_color = Color(1.0, 1.0, 1.0) * (1.5 * p)
 	var f := 0.06 + 0.94 * on.z
-	_floods.albedo_color = Color(1.0, 1.0, 1.0) * (1.9 * k * f)
+	_floods.albedo_color = Color(1.0, 1.0, 1.0) * (1.9 * f)
 	if _halo:
-		_halo.set_shader_parameter("on", f * k)
+		_halo.set_shader_parameter("on", f)
 	if _beam:
-		_beam.set_shader_parameter("intensity", 0.075 * f * k)
+		_beam.set_shader_parameter("intensity", 0.075 * f)
 	for i in _real.size():
-		_real[i].light_energy = _real_e[i] * f * k
+		_real[i].light_energy = _real_e[i] * f
 	# Les mâts s'allument : la lumière qui fait les ombres monte de 45 % à 100 %.
 	var m := decor.arena.get_parent() as Main
 	if m != null and m.weather != null:
@@ -120,12 +117,6 @@ func _apply(on: Vector3) -> void:
 
 func _exit_tree() -> void:
 	Weather.key_gain = 1.0
-
-
-## Heure bleue ou nuit : les mêmes lumières, un peu plus fortes la nuit.
-func set_night(on: bool) -> void:
-	_dark = on
-	_last = Vector3(-1.0, -1.0, -1.0)
 
 
 ## Écrans : x, y, z, lacet, largeur, hauteur, phase. Un seul maillage ; la phase est dans la couleur de sommet.

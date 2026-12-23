@@ -588,6 +588,26 @@ func _opt(parent: Control, text: String, content: Control, lw := 120.0) -> void:
 	parent.add_child(h)
 
 
+## Heure et météo de l'arène choisie : réglables au Stade, à la Clairière et au Parking (météo en qualité High et xHigh,
+## comme le jeu web). Ailleurs, le nom de la lumière unique de l'arène (Weather.SOLE) ; renvoie alors true.
+func _hour_weather(parent: Control, lw := 120.0) -> bool:
+	var k := Arena.valid(int(SaveGame.pref("arena")))
+	if Weather.SOLE.has(k):
+		_opt(parent, "Météo", _fill(UiTheme.label(str(Weather.SOLE[k][1]), 17)), lw)
+		return true
+	_opt(parent, "Heure", _seg([[false, "☀ Jour"], [true, "☾ Nuit"]], bool(SaveGame.pref("night")), func(v: Variant) -> void:
+		if bool(v) != bool(SaveGame.pref("night")):
+			SaveGame.set_pref("night", v)
+			night_changed.emit()), lw)
+	if _ql >= 2:
+		var wx: String = SaveGame.pref("weather")
+		_opt(parent, "Météo", _seg(WX, wx if wx != "cloudy" else "auto", func(v: Variant) -> void:
+			SaveGame.set_pref("weather", v)
+			weather_changed.emit()
+			render(), 15), lw)
+	return false
+
+
 ## Aperçu d'une arène (assets/ui/maps, fabriqués par tools/gen_map_previews.gd).
 func _thumb(k: int) -> Texture2D:
 	if not _thumbs.has(k):
@@ -1410,17 +1430,7 @@ func _ready_scr() -> void:
 	var opp := clampi(int(SaveGame.pref("opponents")), 3, max_opponents())
 	_opt(sv, "Adversaires", _stepper(opp, 3, max_opponents(), func(v: int) -> void: _set_pref("opponents", v)), lw)
 	_opt(sv, "Difficulté", _seg(DIFFS, SaveGame.pref("difficulty"), func(v: Variant) -> void: _set_pref("difficulty", v)), lw)
-	var night: bool = SaveGame.pref("night")
-	_opt(sv, "Heure", _seg([[false, "☀ Jour"], [true, "☾ Nuit"]], night, func(v: Variant) -> void:
-		if bool(v) != bool(SaveGame.pref("night")):
-			SaveGame.set_pref("night", v)
-			night_changed.emit()), lw)
-	if _ql >= 2:      # #wxRow : seulement en qualité High et xHigh, comme le jeu web
-		var wx: String = SaveGame.pref("weather")
-		_opt(sv, "Météo", _seg(WX, wx if wx != "cloudy" else "auto", func(v: Variant) -> void:
-			SaveGame.set_pref("weather", v)
-			weather_changed.emit()
-			render(), 15), lw)
+	_hour_weather(sv, lw)
 	var gain := UiTheme.label("Victoire : +%d ★ · +%d ★ par véhicule détruit" % [Shop.WIN_POINTS.get(SaveGame.pref("difficulty"), 300), Shop.KILL_POINTS], 16, UiTheme.DIM)
 	var snug := _thin and _h >= 540.0 and _w >= 340.0
 	if snug and _h < 600.0:      # très peu de hauteur : seulement les réglages
@@ -2231,18 +2241,7 @@ func _s_gfx(v: VBoxContainer) -> void:
 
 func _s_game(v: VBoxContainer) -> void:
 	_opt(v, "Difficulté", _seg(DIFFS, SaveGame.pref("difficulty"), func(val: Variant) -> void: _set_pref("difficulty", val)))
-	var night: bool = SaveGame.pref("night")
-	_opt(v, "Heure", _seg([[false, "☀ Jour"], [true, "☾ Nuit"]], night, func(val: Variant) -> void:
-		if bool(val) != bool(SaveGame.pref("night")):
-			SaveGame.set_pref("night", val)
-			night_changed.emit()))
-	if _ql >= 2:      # #wxRow : seulement en qualité High et xHigh, comme le jeu web
-		var wx: String = SaveGame.pref("weather")
-		_opt(v, "Météo", _seg(WX, wx if wx != "cloudy" else "auto", func(val: Variant) -> void:
-			SaveGame.set_pref("weather", val)
-			weather_changed.emit()
-			render(), 15))
-	else:
+	if not _hour_weather(v) and _ql < 2:
 		v.add_child(_wrap(UiTheme.label("Météo : en qualité High ou xHigh.", 16, UiTheme.DIM)))
 	_vgap(v, 4)
 	v.add_child(_cap("Commandes"))

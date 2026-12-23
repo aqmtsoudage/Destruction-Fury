@@ -223,6 +223,7 @@ var rev_gear := 3.5       # rg : rapport de marche arrière
 
 var wheels: Array[Dictionary] = []
 var model: Node3D
+static var _floor_mesh: BoxMesh    # plancher d'ombre, le même pour toutes les voitures (_shadow_floor)
 var interior: Array[Node3D] = []
 var cockpit: CarCockpit   # habitacle de la vue cockpit (null tant qu'elle n'a pas servi)
 
@@ -311,6 +312,8 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 	_build_model()
 	_build_wheels(t)
 	_trim_shadows()
+	if Weather.low_sun:
+		_shadow_floor(t)
 	# Inerties du jeu web (mkBP) : roulis Ir et tangage Ip d'après le haut mesuré de la caisse.
 	var L: float = t["L"]
 	var W: float = t["W"]
@@ -328,7 +331,7 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 		damage.paint.set_shader_parameter("rust_amount", 1.0)
 	elif nawak:
 		ModeKit.build_eyes(self)
-	if Weather.night:
+	if Weather.beams:
 		CarExtras.beams(self)
 	particles = CarFx.new(self)
 	add_child(particles)
@@ -467,6 +470,21 @@ func _trim_shadows() -> void:
 			# Les feux restent visibles de loin (la nuit, ils brillent) ; les autres petites pièces non.
 			if bits.size() < 3 or bits[0] != "light":
 				lod_range(mi)
+
+
+## Soleil bas : la lumière entre par la calandre, traverse la caisse (_trim_shadows : le dessous ne projette pas) et
+## ressort en tache blanche derrière la voiture. Une boîte à hauteur de plancher, absente de l'image, la retient ;
+## mêmes cotes que FLOOR dans docs/index.html.
+func _shadow_floor(t: Dictionary) -> void:
+	if _floor_mesh == null:
+		_floor_mesh = BoxMesh.new()
+	var mi := MeshInstance3D.new()
+	mi.name = "PlancherOmbre"
+	mi.mesh = _floor_mesh
+	mi.scale = Vector3(float(t["W"]) * 0.8, 0.5, float(t["L"]) * 0.84)
+	mi.position.y = maxf(0.4, float(t["ride"]) + 0.05)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	add_child(mi)
 
 
 ## Détail trop petit pour compter : au-delà de la distance où sa plus grande dimension tombe sous trois
