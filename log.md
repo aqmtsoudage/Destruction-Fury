@@ -4296,3 +4296,15 @@ Claude Code · `perf/web-pixel-en-jeu` · base `4f68ffc` · suite de l'entrée �
 - **Essayé, non retenu.** Bruit du sol gravé dans une texture : +7 % (le sol est déjà limité par ses lectures). Zones d'herbe de 25 m au lieu de 60 : aucun gain, 16 dessins de plus. Seuil de la mosaïque à 2 % : 1 à 2 % de gain, écart visible sur les chiffres.
 - **Limites.** Ni iPhone ni carte graphique réelle : le gain en FPS n'est pas connu. Le rendu logiciel ignore l'anisotropie de `textureGrad`, le détail au loin est à regarder sur un vrai appareil. Godot non touché : `shaders/ground.gdshader` et le shader de peinture ont les mêmes calculs et pourraient recevoir les mêmes conditions.
 - **Reprise.** Relever le compteur sur iPhone, puis décider de relever ou non la résolution maximale (`DPRMAX`, 2 aujourd'hui).
+
+## 23 décembre 2026 — Voitures chargées à la demande, résolution jusqu'à l'écran
+
+Claude Code · `perf/web-chargement` · base `46d5f01` · suite de la PR 207 (`vehNeed`) et de la PR 212 · Web uniquement
+
+- **Demande du propriétaire.** « Vas-y ajoute les optimisation », après la liste : image plus nette sur iPhone, Godot, chargement.
+- **Avant.** Le menu attendait les 47 modèles (18 Mo), à chaque ouverture et à chaque changement d'arène. La résolution était plafonnée à 2 pixels par point.
+- **[docs/index.html](docs/index.html)** — `VEH0` : au départ, la voiture choisie, les deux du préchauffage et les sept de la démo. `warmSup` tire les adversaires de la partie suivante et les demande ; `startGame` attend ceux qui manquent (avant : tout le parc si moins de 12 modèles étaient là). `vehRest` charge ensuite le reste, une voiture à la fois, seulement dans les menus, et s'arrête après trois échecs de suite.
+- **Résolution** (`setPR`, ligne `res`) — Le curseur monte jusqu'à la finesse réelle de l'écran : 150 % sur un écran à 3 pixels par point (852 × 393 : 1 704 × 786 à 100 %, 2 556 × 1 179 à 150 %). 100 % reste la valeur par défaut et le même rendu qu'avant ; la résolution automatique continue de baisser si le jeu ralentit.
+- **[tools/test_web_vehicle_packages.js](tools/test_web_vehicle_packages.js)** — Nouveau cas : 9 modèles au départ, rien pendant une partie, le reste un par un, arrêt si le réseau est coupé. Les neuf cas passent.
+- **Résultats** (Chromium, débit limité à 20 Mbit/s, dessins neutralisés). Menu prêt en 15,0 s contre 21,2 ; 13,3 Mo reçus contre 27,1 ; partie lancée aussitôt : 4,7 s contre 3,8, 8 modèles différents sur 8. Aucune voiture chargée pendant la partie, parc complet après 15 s de menu. Garage : voiture non chargée affichée en 0,55 à 0,65 s.
+- **Limites.** Un seul passage par mesure. iPhone et multijoueur non testés (les modèles d'une partie en ligne passent déjà par `vehNeed`). Coût du 150 % non mesuré sur un vrai appareil : 2,25 fois plus de pixels.

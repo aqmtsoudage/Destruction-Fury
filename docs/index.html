@@ -2446,6 +2446,8 @@ let VEH=null;async function loadVehicle(id,tier){const r=await fetch(`veh/${tier
    une voiture n'est construite qu'avec son modèle (vehOk), et vehNeed redemande celui dont le garage ou une partie a besoin */
 async function vehTry(id){let er;for(const tier of XQ&&!MOB?['xq','std']:['std']){for(let k=0;k<3;k++)try{return await loadVehicle(id,tier)}catch(e){er=e;if(e.st===404)break;if(k<2)await new Promise(r=>setTimeout(r,400*3**k))}if(tier==='xq')console.warn('veh xHigh, repli Standard',id,er)}console.warn('veh, modèle indisponible',id,er);return null}
 const VEHW={},vehOk=id=>!!(VEH&&VEH[id]),vehNeed=async ids=>{await VEHP;await Promise.all([...new Set(ids)].filter(id=>TYPES[id]&&!VEH[id]).map(id=>VEHW[id]||(VEHW[id]=vehTry(id).then(v=>{delete VEHW[id];if(v)VEH[id]=v}))));return ids.every(vehOk)},
+ /* le reste du parc, une voiture à la fois et seulement dans les menus (libre) : choisir un véhicule ou tirer les adversaires n'attend plus. Trois échecs de suite : réseau coupé, on arrête (vehNeed redemandera) */
+ vehRest=async libre=>{if(vehRest.on)return;vehRest.on=1;let ko=0;for(const id of Object.keys(TYPES)){while(!libre())await new Promise(r=>setTimeout(r,700));if(vehOk(id))continue;ko=await vehNeed([id])?0:ko+1;if(ko>2)break}vehRest.on=0},
  /* partie en ligne : un modèle resté absent est montré par un autre de sa catégorie */vehAlt=id=>vehOk(id)?id:catalogOf(id)&&CATS.find(c=>c.id===catalogOf(id)).list.find(vehOk)||Object.keys(VEH)[0];
 
 const ENGB={};for(const f of['v8','i4','i6','dsl']){const dn=LDT.add();ENGB[f]=fetch('snd/eng_'+f+'.wav').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(b=>{dn();return b})}
@@ -2561,7 +2563,9 @@ const TYPES={
    stands); the final drive grows by the same factor so wheel force and speed per rpm, hence acceleration and top speed, stay the same */
 const VSC=1.38;for(const id in TYPES){const t=TYPES[id];for(const k of['L','W','H','cabH','ride','wr','ww','wb','hcg','dual','tsp'])if(t[k]!==undefined)t[k]*=VSC;t.fin*=VSC}
 // TYPES/VSC sont définis : démarrer les requêtes immédiatement, pendant le reste de l'initialisation.
-const VEHP=(()=>{const dn=LDT.add();return (async()=>{const ids=Object.keys(TYPES),o={};let next=0;async function worker(){for(;;){const i=next++;if(i>=ids.length)return;const v=await vehTry(ids[i]);if(v)o[ids[i]]=v}}await Promise.all(Array.from({length:6},worker));return o})().catch(e=>{console.warn('veh',e);return{}}).then(v=>{VEH=v;dn();return v})})();
+// Au départ, seulement ce qui sert : la voiture choisie, les deux du préchauffage et celles de la démo du menu. Les adversaires (warmSup, startGame) puis le reste (vehRest) suivent.
+const VEHS=shuffle(Object.keys(TYPES)),VEH0=[...new Set([store.get('type','x4'),'ht','tr',...VEHS.slice(0,XL?12:7)])].filter(id=>TYPES[id]);
+const VEHP=(()=>{const dn=LDT.add();return (async()=>{const ids=VEH0,o={};let next=0;async function worker(){for(;;){const i=next++;if(i>=ids.length)return;const v=await vehTry(ids[i]);if(v)o[ids[i]]=v}}await Promise.all(Array.from({length:6},worker));return o})().catch(e=>{console.warn('veh',e);return{}}).then(v=>{VEH=v;dn();return v})})();
 /* names shown in game: playful nods to the real models; kept apart from TYPES so edits to a vehicle's line never clash with them */
 const VNAME={u6:'Le Déménageur',u5:'Le Colosse',u2:'Le Bricoleur',g1:'La Gouaille',p9:'Échappée belle',s5:'La Frondeuse',e3:'La Bavaroise',w2:'La Baronne',ec:'La Tornade',u7:'L\'Américain',d1:'La Turinoise',a6:'La Fulgurante',rc:'Comette 611',sp:'Alpage A101',ht:'Golfe R33',wg:'Volvic 242',sd:'Dodgy Hellchat',mv:'Mustangue GT',cy:'Cayenne Piment',rv:'Lambourgini Ourus',tg:'Kodiaque',x3:'BMV X5 Meuh',rr:'Rance Rover',dt:'Datcha Dusteur',x4:'Land Croiseur 67',jp:'Wrangleur',rd:'Défendeur 011',pk:'Hilouxe',ml:'Classe Gros 36',mk:'Fjord Bronchite',rm:'Ramier 1500',mu:'Edison Speed',my:'Edison Yeti',cp:'Oudi Tété',gt:'Nissane Godziller',tr:'Renaud D 21',dp:'Fusée Fighteur',tw:'Effe-560',bs:'Icarus 113',ct:'Izouzou Citerne',mx:'Renaud Touille',ji:'Zouzouki Jimmi',ra:'Toyotte Ravage 4',u1:'Le Facteur',u3:'Le Combi',u4:'Le Chantier',u8:'Le Furieux'};for(const id in VNAME)if(TYPES[id])TYPES[id].name=VNAME[id];
 /* drivetrain: name, card hint, torque lost per % of rear (r) and front (f) damage */
@@ -2902,7 +2906,7 @@ function livCompile(sh){Object.assign(sh.uniforms,this.userData.u);
 function qLights(){LT.L=null;const nt=NIGHT||A4,li=QS.li;for(const f of NFX.flood||[])f.visible=nt&&(!(CN&&NIGHT)||f.position.x<0);if(NFX.cn)NFX.cn.q(li);HEAD.visible=nt;if(HEAD2)HEAD2.visible=nt&&li>=2;for(const l of FPL)l.visible=li>=1;for(const l of FLP)l.visible=li>=1}
 const FLP=(()=>{const L=[];for(let i=0;i<2;i++){const l=new THREE.PointLight(0xff7a2a,0,16,2);l.position.set(0,-50,0);scene.add(l);L.push(l)}return L})();
 let lodFar=false;const lodK=()=>QS.lod/4;
-function setPR(){renderer.setPixelRatio(Math.max(.5,dpr*qk('res')*(lodFar?1-.3*lodK():1)));resize();camera.fov=0}
+function setPR(){renderer.setPixelRatio(Math.max(.5,Math.min(Math.max(1,window.devicePixelRatio||1),dpr*qk('res'))*(lodFar?1-.3*lodK():1)));resize();camera.fov=0}
 function qCounts(){const k=lodK();for(const o of QO){let f=typeof o.k==='function'?o.k():qk(o.k);if(lodFar&&o.far)f*=o.far(k);o.m.count=Math.max(0,Math.min(o.n,Math.round(o.n*f)));if(!o.m.count){o.hid=1;o.m.visible=false}else if(o.hid){o.hid=0;o.m.visible=true}}}
 function lodUpd(){const far=cam.mode===2&&!!focusCar&&['play','count','spect','dead','end','pause'].includes(state);if(far===lodFar)return;lodFar=far;qCounts();setPR()}
 function applyQS(){const n=[0,512,1024,2048,3072,4096][QS.sh];if(!n!==!sun.castShadow){sun.castShadow=!!n;for(const o of scene.children)o.traverse(c=>{const m=c.material;if(m)for(const x of Array.isArray(m)?m:[m])x.needsUpdate=true})}
@@ -4406,10 +4410,10 @@ function clearMatch(){nwReset();for(const v of AU.eng||[]){v.car=null;v.mute()}f
 /* Supports (supBuild) des modèles de la prochaine partie, préparés pendant la démo du menu : le tirage des voitures est fait d'avance
    (même tirage que newMatch, qui le reprend), puis une voiture hors scène par modèle (buildJ) et son calcul, le tout en tranches de 4 ms.
    Seul V.sup est gardé : rien de plus que ce que la partie suivante aurait calculé d'un bloc. */
-let nextPool=null,warmJ=null;const WTRY=new Set();
+let nextPool=VEHS,warmJ=null;const WTRY=new Set();
 function* warmGo(c,V){yield* c.bJ;const J=c.supJ;if(!J)return;let r;while(!V.sup&&!(r=J.next()).done)yield;if(r&&r.done&&!V.sup)V.sup=r.value}
 function warmSup(){if(warmJ){const t0=performance.now();let r;do r=warmJ.J.next();while(!r.done&&performance.now()-t0<4);if(r.done){carDrop(warmJ.c);warmJ=null}return}
- if(!VEH||LDT.on||matchLoading)return;if(!nextPool)nextPool=shuffle(Object.keys(TYPES));
+ if(!VEH||LDT.on||matchLoading)return;if(!nextPool){nextPool=shuffle(Object.keys(TYPES));vehNeed(nextPool.slice(0,nOpp+1)).then(()=>vehRest(()=>['attract','garage'].includes(state)&&!matchLoading&&!LDT.on))}
  const id=nextPool.slice(0,Math.max(XL?12:7,nOpp+1)).find(i=>VEH[i]&&!VEH[i].sup&&!WTRY.has(i));if(!id)return;WTRY.add(id);
  const c=new Car(id,{name:'',isP:false,liv:{base:0x8a8f96,t:0,c2:0,c3:0},num:7,cargo:0xd2cab6,supA:1});warmJ={c,J:warmGo(c,VEH[id])}}
 function newMatch(attract){clearMatch();resetProps();simT=0;matchT=0;winner=null;endT=0;attractT=0;specIdx=0;
@@ -4639,10 +4643,10 @@ document.body.classList.toggle('fury',mode==='fury');document.body.classList.tog
 function reloadTo(h,n,art){try{localStorage.setItem('df_sw',JSON.stringify({h,n,art,t:Date.now()}))}catch(e){}LDT.on=true;LDT.p=0;ldShow(h,n,art);$('go').disabled=true;requestAnimationFrame(()=>requestAnimationFrame(()=>location.reload()))}
 /* réglages graphiques : clé, nom, min, max, pas, texte de la valeur, effet. Un texte seul ouvre un groupe. ↻ : pris en compte au rechargement */
 let qsSync=()=>{};Object.defineProperty(QS,'fc',{get:()=>$('fpsB').hidden?0:1,set:v=>fpsSet(!!+v)});
-{const pc=v=>v+' %',nm=(...t)=>v=>t[v],on=nm('Non','Oui'),L=[
+{const RMX=Math.max(100,Math.min(200,Math.floor(20*(window.devicePixelRatio||1)/dprCap())*5)),pc=v=>v+' %',nm=(...t)=>v=>t[v],on=nm('Non','Oui'),L=[
   'Image',
   ['mat','Matériaux ↻',0,3,1,nm('Low','Standard','High','xHigh'),'Réalisme de la peinture, du sol et des lumières.'],
-  ['res','Résolution',40,100,5,pc,'Netteté générale de l\'image.'],
+  ['res','Résolution',40,RMX,5,pc,RMX>100?'Netteté de l\'image, jusqu\'à la finesse de l\'écran.':'Netteté générale de l\'image.'],
   ['ar','Résolution auto',0,1,1,on,'Baisse la résolution quand le jeu ralentit, puis la remonte.'],
   ['fp','Images par s',0,2,1,nm('30','60','Max'),'Nombre maximal d\'images affichées chaque seconde.'],
   ['aa','Lissage ↻',0,1,1,on,'Supprime l\'effet d\'escalier sur les bords.'],
@@ -4732,7 +4736,7 @@ let lastGain=0;
 function award(){lastGain=({easy:150,medium:300,hard:500}[DIFF]||300)+player.kills*50;if(!ADMIN){PROF.pts+=lastGain;saveProf();profUI()}}
 // Affiche le fond avant la construction synchrone des véhicules.
 let matchLoading=false;
-async function startGame(g){if(matchLoading)return;matchLoading=true;if(!g&&NET.game)netEnd();lastGain=0;$('itm').hidden=$('bItem').hidden=mode!=='nawak';itmLast='-';audioInit();if(custOpen)openCust(false);try{if(document.activeElement)document.activeElement.blur();window.focus()}catch(e){}$('menu').hidden=true;$('res').hidden=true;$('pause').hidden=true;$('spec').hidden=true;LDT.on=false;const epoch=ldShow('Chargement de la partie',ard(ARN)[1],ARN);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await vehNeed(g?[pType,...g.bt.map(b=>b.t),...NET.peers.filter(p=>g.pl.includes(p.peer)&&p.presence).map(p=>p.presence.ty)].filter(id=>TYPES[id]):Object.keys(VEH||{}).length<12?Object.keys(TYPES):[pType]);/* presque rien au départ : tout est redemandé, pour des adversaires variés */
+async function startGame(g){if(matchLoading)return;matchLoading=true;if(!g&&NET.game)netEnd();lastGain=0;$('itm').hidden=$('bItem').hidden=mode!=='nawak';itmLast='-';audioInit();if(custOpen)openCust(false);try{if(document.activeElement)document.activeElement.blur();window.focus()}catch(e){}$('menu').hidden=true;$('res').hidden=true;$('pause').hidden=true;$('spec').hidden=true;LDT.on=false;const epoch=ldShow('Chargement de la partie',ard(ARN)[1],ARN);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await vehNeed(g?[pType,...g.bt.map(b=>b.t),...NET.peers.filter(p=>g.pl.includes(p.peer)&&p.presence).map(p=>p.presence.ty)].filter(id=>TYPES[id]):[pType,...(nextPool=nextPool||shuffle(Object.keys(TYPES))).slice(0,nOpp+1)]);/* les adversaires tirés au sort ; un modèle qui n'arrive pas est remplacé par un autre (newMatch) */
  if(!vehOk(pType)){matchLoading=false;if(g)netEnd();toGarage();goSc('veh');ldFade(epoch);return}/* modèle du joueur toujours absent : retour à la page Véhicule, qui propose de réessayer */
  await ckPre(pType);try{if(g)netMatch(g);else newMatch(false);ckWarm(player);$('hud').hidden=false;$('ctrl').hidden=false;musStart();$('ldF').style.width='100%';$('ldP').textContent='Prêt'}finally{matchLoading=false;ldFade(epoch)}}
 $('go').onclick=()=>startGame();$('bAgain').onclick=()=>{if(NET.game){netEnd();toGarage();goSc('mp')}else startGame()};
