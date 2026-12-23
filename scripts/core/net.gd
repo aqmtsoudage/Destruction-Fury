@@ -295,7 +295,24 @@ func start_game() -> void:
 		return
 	players[1] = my_info()
 	_read_cfg()
+	# Arène réservée (Alaska : transmission intégrale) : le match ne part pas tant qu'un joueur a un véhicule refusé.
+	var out := refused_players()
+	if not out.is_empty():
+		status = "%s : véhicule non admis en %s (transmission intégrale obligatoire)." % [", ".join(out), Arena.TITLES[int(cfg["ar"])]]
+		lobby_changed.emit()
+		return
 	_start.rpc(_make_game())
+
+
+## Noms des joueurs du salon dont le véhicule n'est pas admis dans l'arène de l'hôte (Arena.allows).
+func refused_players() -> PackedStringArray:
+	var out := PackedStringArray()
+	var ar := int(cfg.get("ar", 0))
+	for id in players:
+		var p: Dictionary = players[id]
+		if not Arena.allows(ar, str(p.get("ty", "x4"))):
+			out.append(str(p.get("n", "Pilote")))
+	return out
 
 
 func _make_game() -> Dictionary:
@@ -310,7 +327,7 @@ func _make_game() -> Dictionary:
 	names.shuffle()
 	var cols: Array = (Main.FURY_COLORS if fury else (Main.NAWAK_COLORS if md == "nawak" else Main.COLORS)).duplicate()
 	cols.shuffle()
-	var types: Array = VehicleTypes.TYPES.keys()
+	var types: Array = Arena.allowed_types(ar)      # bots : seulement des modèles admis dans l'arène
 	var bots: Array = []
 	for j in nb:
 		bots.append({"t": types.pick_random(), "n": names[j % names.size()], "liv": Livery.random(md, int(cols[j % cols.size()])),
