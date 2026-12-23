@@ -4107,3 +4107,41 @@ Claude Code · `claude/focused-ramanujan-0gaug6` · base [4f68ffc](https://githu
   - `CHECKW=1` : `WHEELCLASH` 0. Paquets 47 + 47 et chargement web : OK.
 - **Limites.** Non testé sur iPhone, Mac, vraie carte graphique ni rendu Mobile de Godot ; FPS et mémoire non mesurés. Cotes des sièges estimées sur photos.
 - **Passation.** Mission terminée, pull request vers `main` sans fusion, demande du propriétaire. Prochaine action : contrôle sur appareil réel.
+
+## 23 décembre 2026 — Baroudeur (rd) · Modèle allégé, vitres ouvertes, vrais sièges
+
+Claude Code · `claude/cool-thompson-lqhhqv` · base `4f68ffc` · Web et Godot
+
+- **Demande du propriétaire.** Alléger `rd` sans changer son aspect, retirer le panneau sombre derrière les vitres, passer le verre en `glassx`, poser deux sièges avant et une banquette. Ni silhouette, ni optiques, ni lignes, ni pièces détachables, ni données de jeu.
+- **Avant.** 252 613 triangles exportés en xHigh, 64 objets, 26 matières. Chaque vitre était posée sur un panneau noir plein, le verre partait en `static`, et l'habitacle était fait de blocs.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, seul code modifié :
+  - `rd_pose` et `rd_flanc`, nouvelles : vitre ou panneau au contour exact, joint en simple bande. En Standard, l'arête est coupée tant que la tôle bombée s'écarte de sa corde. Remplacent `cpatch`, `side_glass` et la nappe de lunette dans `rd_x` (vitres, custodes, grilles d'aile, trappe).
+  - `rd_ouvre`, nouvelle : perce la caisse derrière chaque verre, 10 mm en retrait.
+  - `rd_habitacle`, nouvelle : sièges avant et banquette 60/40 par `coussin`, trois appuie-tête, planche, écran, console, volant à emblème inventé, pilote. Blocs simples en Standard.
+  - `rd_x` : le triangle noir de la vitre avant, caché par le verre, devient une bande devant elle.
+  - `subdiv_mix` : hauteur `zn` facultative sous laquelle le noir reste au niveau réduit, `xqmix=(degrés, zn)`. Défaut inchangé (0,60 m).
+  - `SPEC0` de `rd` : `interieur`, `glassx`, `xqmix=(1.6,.25)`, `fusmat` (matières proches jointes à leur support).
+- **Poids** (dans les `.glb`).
+
+| | Standard avant | Standard après | xHigh avant | xHigh après |
+|---|---|---|---|---|
+| Triangles | 47 675 | 41 290 | 246 820 (252 613 avant découpe des vitres) | 146 990 |
+| dont habitacle (bras de rétroviseurs compris) | 1 268 | 404 | 2 580 | 8 621 |
+| Objets | 64 | 52 | 64 | 53 |
+| Matières | 26 | 24 | 26 | 24 |
+| `.glb` | 2 121 Ko | 1 903 Ko | 7 895 Ko | 5 017 Ko |
+| `.dfv.gz` | 397 Ko | 345 Ko | 1 640 Ko | 1 025 Ko |
+
+- **Fidélité.** Silhouettes superposées, trois vues, deux qualités : IoU 0,99959 ou plus, 4 mm d'écart au plus. Surfaces en xHigh, 99 % des points : caisse 0,64 mm, garniture noire 1,03 mm ; pare-chocs, rétroviseurs, roue de secours et échappement identiques. Matière visible comparée point par point sur cinq vues (400 px/m) : en xHigh, aucun écart de plus de 5 mm de large ; en Standard, un seul, le jour qui séparait la lunette de la caisse, maintenant fermé par le joint.
+- **Défauts trouvés et corrigés en route.** Joint de grille d'aile dentelé en Standard (trop peu de points sur une tôle bombée) ; triangle de vitre avant réapparu en xHigh et visible en tige depuis le poste de conduite ; filet de peinture entre ce triangle et le joint. Les silhouettes ne les montraient pas : la comparaison des matières visibles et les captures, si.
+- **Pertes de pièces, Godot, avant / après**, douze chocs, quatre tirages : identiques en Standard ; en xHigh identiques sur dix chocs, un tirage d'écart sur quatre au choc de flanc droit (pare-chocs avant, rétroviseur, roue de secours) et au coin avant gauche (rétroviseur). Tonneau et gros choc avant identiques (seize tirages en Standard, six en xHigh) ; gros choc latéral : roue de secours partie 11 fois sur 16 au lieu de 12, et 5 sur 6 au lieu de 4. `vide` : 0 morceau dans les deux qualités.
+- **Effets de bord.** Le verre a sa boîte dans `vehicles_meta.gd` (`static` → `glass`, seuls ces champs et les matières de `rd` changent) : boîte de contact de la cabine et plaques latérales du mode Fury posées d'après la vraie cabine, comme sur les autres véhicules à vitrage de caisse. Masse, inertie, centre de gravité et hauteur mesurés identiques. En vue cockpit, les essuie-glaces se voient : le jeu ne découpe plus la caisse à cet endroit. Les vitres reflètent le ciel comme celles des autres véhicules.
+- **[guides/agents/vehicules.md](guides/agents/vehicules.md)** : `rd` retiré de la liste des dépassements.
+- **Sources de l'habitacle** (non versées au dépôt) : [carbuyer.co.uk](https://www.carbuyer.co.uk/land-rover-defender-suv-review-pictures) pour les sièges avant et la banquette (version 90, même cabine) ; [km77.com](https://www.km77.com/coches/land-rover/defender/2020/5-puertas/informacion/land-rover-defender-2020-impresiones-del-interior) pour la planche.
+- **Emblèmes inventés.** Vérifiés dans les deux jeux : calandre, custodes, roue de secours, lettrage du capot et de la porte arrière, et désormais volant. Aucune marque réelle.
+- **Tests Web** (Chromium, rendu logiciel), avant et après, Standard et xHigh : 25 vues chacune, dont avant, arrière, côté, coin, tonneau, gros choc avant, gros choc latéral (deux vues), vitres cassées (deux vues) et cockpit (vitres intactes et cassées). `lots_web` Standard et xHigh : 0 écart. Le banc `web_test.js` attend des voitures de démonstration qui ne partent plus sans modèles chargés (`main`, « L'ancienne carrosserie n'existe plus ») et ne démarre pas ; une copie adaptée, non versée, a servi ici.
+- **Tests Godot** (4.7, OpenGL logiciel), avant et après : 15 vues en xHigh et 12 en Standard avec les mêmes chocs, plus le cockpit vitres intactes et cassées dans les deux qualités ; 0 `SCRIPT ERROR`. `cockpit_fit` (`rd`), `cockpit_match` xHigh Classique et Standard Fury, `fury_kits` High et xHigh, `crush_box` Low et xHigh, `wheel_damage`, `lots` Standard et xHigh : OK.
+- **Paquets et générateur.** `test_dfv_packages.py` 47 + 47, `test_web_vehicle_packages.js` : OK. `WHEELCLASH` 0 et vitres ouvertes 0 dans les deux qualités. `d1`, seul autre véhicule à `xqmix`, réexporté en xHigh : tout identique sauf l'ordre des sommets de l'habitacle, qui varie déjà d'un export à l'autre avec l'ancien code.
+- **Limites.** Rendu logiciel seulement : aucun FPS, aucun iPhone, Mac ni carte graphique réelle ; rendu Godot Mobile et multijoueur non essayés. Fiche du menu non refaite, l'extérieur n'ayant pas changé.
+- **Fusion de `main`** ([12a81fe](https://github.com/aqmtsoudage/Destruction-Fury/commit/12a81fe), PR 208, `x4` seul) : conflits dans ce journal et la liste des dépassements, les deux côtés gardés. Générateur fusionné : `rd` (Standard, xHigh) et `x4` (Standard) redonnent les mêmes maillages, sommets et triangles que leurs paquets. Paquets, import Godot et `cockpit_fit` (`rd x4`) refaits : OK. Captures, chocs et lots non rejoués.
+- **Passation.** Fusion dans `main` demandée par le propriétaire. Prochaine action : essai sur un vrai appareil.
