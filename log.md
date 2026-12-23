@@ -4297,6 +4297,100 @@ Claude Code · `perf/web-pixel-en-jeu` · base `4f68ffc` · suite de l'entrée �
 - **Limites.** Ni iPhone ni carte graphique réelle : le gain en FPS n'est pas connu. Le rendu logiciel ignore l'anisotropie de `textureGrad`, le détail au loin est à regarder sur un vrai appareil. Godot non touché : `shaders/ground.gdshader` et le shader de peinture ont les mêmes calculs et pourraient recevoir les mêmes conditions.
 - **Reprise.** Relever le compteur sur iPhone, puis décider de relever ou non la résolution maximale (`DPRMAX`, 2 aujourd'hui).
 
+## 23 décembre 2026 — Conduite · Transmissions, puissance et couple réels pour les 47 véhicules
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · base `46d5f01` · Web et Godot, mêmes valeurs et mêmes formules
+
+- **Demande du propriétaire.** « Reprendre tous les paramètres des véhicules, contrôler leur motricité (traction, propulsion, 4x4, intégrale), contrôler les couples et puissances […] rendre tout cohérent et également intéressant dans le gameplay, sentir les différences. » L'équilibre des véhicules entre donc dans le périmètre, pour cette mission.
+- **Avant.**
+  - Transmissions fausses : `mv` et `ht` en traction, `x3` en propulsion, `dp` affiché « 6x6 ». Toutes les intégrales de route affichées « 4x4 », sauf `d1`.
+  - Moteurs faux : `sp` et `pk` en V8 (4 cylindres), `rc` et `ht` en 4 cylindres (6), `rv` en 4 et `mv`, `x3` en 6 (V8), `mk` et `x4` en V8 (6 et 4 cylindres), `jp` en 6 (4), `ml` diesel (essence), `dt` diesel (essence, 3 cylindres), `tr` et `tw` en 6 (4 et 8).
+  - Masses loin du réel : `mk` 3 400 kg (2 214), `rm` 3 000 (2 405), `pk` 2 350 (1 515), `sp` 1 380 (1 103), `rv` 1 750 (2 200), `x3` 1 900 (2 310), `ht` 1 120 (1 477)…
+  - Couple réglé à la main, de 0,49 fois le réel (`mu`) à 4,48 fois (`pk`). Notes de la fiche écrites à la main. Même courbe moteur, même répartition 45/55 et même vivacité pour tous ; à quatre roues motrices, l'adhérence des deux essieux s'additionnait sans tenir compte de leur charge.
+- **Changement : une seule loi, des données réelles.** `TYPES` et `REAL` portent `ch`, `rp`, `nm`, `rt`, `wf`, `tf`, `lag`, `vm`, `ev`, `eng`, `tv`, `tt`, `mr`, avec `mass`, `red`, `cyl`, `diesel`, `gears`, `fin` corrigés. `tq`, `stats` et `drvn` sont retirés des données et calculés après la mise à l'échelle. Règle durable, clés et caractère voulu : [vehicules.md](guides/agents/vehicules.md).
+  - Couple en jeu : couple réel × 1,6 × (150 / puissance par tonne)^0,4. L'ordre réel est gardé, l'écart est resserré : au réel strict, une `u1` ne pourrait rien contre une `mu`. Écarté : le couple réel seul (petites clouées au départ, grosses incontrôlables) et les coefficients par véhicule (l'état d'avant).
+  - Camions : masse de jeu inchangée (4 600 kg au plus), couple ramené par leur masse réelle `mr`.
+- **[docs/index.html](docs/index.html)** : `TYPES`, bloc `PWK` / `engT` après `VSC`, `DRV`, `drvName`, `CATS` (ordre par masse réelle), `Car.step` (direction, régime électrique, turbo, vitesse maximale, motricité par essieu avec transfert de charge et report à quatre roues motrices, freins, frein à main, marche arrière, lever de pied, glissade de l'arrière), pétarade réservée aux 4 cylindres à essence, `engBayGeo` (moteur transversal `tv`), `vehInfo`, `openFiche`, conseils de chargement et d'aide.
+- **Godot** : [vehicle_types.gd](scripts/data/vehicle_types.gd) (`REAL`, `_drive`, `_note`, `DRV`, `drive_name`, `drive_hint`), [car.gd](scripts/vehicle/car.gd) (`setup`, `_eng_tq`, `_surf`, `_integrate_forces`), [shop.gd](scripts/data/shop.gd) (`STATS` et `DRIVE_HINT` retirés, `CATS`), [main_menu.gd](scripts/ui/main_menu.gd), [loading_screen.gd](scripts/ui/loading_screen.gd), [sound.gd](scripts/core/sound.gd), [engine_bay.gd](scripts/vehicle/engine_bay.gd).
+- **Ce que l'on doit sentir**, médianes du banc hors camions :
+
+| | Traction | Propulsion | Quatre roues motrices |
+|---|---:|---:|---:|
+| 0-50 km/h dans la boue (s) | 3,88 | 3,30 | 1,88 |
+| 0-25 km/h en marche arrière (s) | 0,63 | 1,26 | 0,56 |
+| Dérive sur terre, volant tourné, plein gaz (°) | 1,9 | 17,6 | 3,9 |
+
+  Dans la boue, un 4x4 met 1,33 fois le temps du goudron, une intégrale 1,68, une propulsion 2,18. En moyenne, 0-30 et 0-50 ne bougent pas (0,93 et 1,70 s) : le rythme des matchs est gardé.
+- **Équilibre, matchs entre IA** (web, sans rendu, huit véhicules tirés au sort ; place moyenne de 0, premier, à 100, dernier, puis victoires, 12,5 % au hasard) :
+
+| | Traction | Propulsion | Intégrale | 4x4 | Camions | Véhicule le mieux / le moins bien placé |
+|---|---:|---:|---:|---:|---:|---:|
+| Avant, 566 matchs | 49 · 8 % | 50 · 8 % | 42 · 12 % | 33 · 26 % | 35 · 25 % | 20 / 73 |
+| Après, 186 matchs | 43 · 9 % | 44 · 13 % | 45 · 13 % | 40 · 16 % | 42 · 22 % | 37 / 67 |
+
+  Durée moyenne d'un match : 52 à 65 s selon l'arène, contre 51 à 67. Erreur d'environ 6 points de place par véhicule après, 3 avant. Une série de 261 matchs sur un réglage presque identique (blindage des légères un peu plus bas) donne les mêmes moyennes à 3 points près.
+- **Sources.** Zeperfs, fiches 6621, 1025, 6203, 9231, 8742, 1499, 8635, 279, 1820, 1324 ; auto-data.net, pages 46703, 51122, 37719, 32263, 42381, 33121, 25701, 41219, 49888 ; Ultimate Specs 149445 ; L'Argus (RAV4, A110, Mustang) ; brochures Toyota Japon (Land Cruiser 70), Fuso Nouvelle-Zélande (FN2428), Isuzu Australie (FVZ) ; carsales (Hilux 1993) ; Encycarpedia (Bronco, X5 M, Kodiaq, 240) ; Wikipédia (Renault Trucks D, Ikarus 55) ; guides du dépôt pour les Classics et les utilitaires. Valeurs lues dans des résultats de recherche, pages non ouvertes une à une.
+- **Estimé, non sourcé** : couple total du `ra` hybride (320 N·m), masses réelles `mr` des camions, puissance et couple du `mx`, couple du `tw`, vitesses au rupteur d'où sont tirés les rapports de boîte des 29 véhicules corrigés, répartition de poids `wf` de `rc`, `mv`, `sd` et de la plupart des anciennes, `tf` de `ec` et `d1`, temps de réponse des turbos. Le `bs` reprend le moteur de l'Ikarus 55.
+- **Tests.**
+  - Nouveaux : [drive_web.js](tools/regression/drive_web.js) (données complètes et cohérentes, banc, caractère par transmission) : `DRIVE WEB OK (47 véhicules)`. [drive.gd](tools/regression/drive.gd) (la vraie physique de Godot comparée au web) : `DRIVE OK : 47 véhicules comparés au web, 0 avec écart`.
+  - Web, Chromium en rendu logiciel : parties Classique (`mu`, Parking), Fury (`mv`, Stade) et Nawak (`ht`, Casse auto), 0 erreur ; carte et fiche en 393 × 740, 760 × 360 et 1280 × 720, aucun texte coupé ; moteur capot retiré sur 14 véhicules ; `look_touch_web`, `lots_web` (`mv`), `test_web_vehicle_packages.js` : OK.
+  - Godot 4.7.2 sans affichage : `fury_match` High Fury, Nawak et Classique, `wheel_damage` Low et xHigh, `crush_box` Low et xHigh, `fury_kits` High, `cockpit_fit`, `look_touch` : OK, aucun `SCRIPT ERROR`. Carte et fiche des 47 véhicules : libellé, conseil et notes justes, captures de `gt` et `cp`. `test_dfv_packages.py` : 47 + 47.
+- **Limites.** Aucun essai sur iPhone, Mac ni manette : la sensation reste à juger en main. Multijoueur non essayé. Chocs de face et rayons de braquage du guide Utilitaires non rejoués. Foncer droit dans un mur plein gaz élimine un peu plus vite les plus puissantes (`mu` 3,3 s contre 4,1, médiane au Parking), car elles y arrivent plus vite.
+- **Vu en passant, non touché.** `rc`, `sp` et `s5` montrent un moteur sous le capot avant alors que le leur est derrière (les deux versions). Dans Godot, `MainMenu._close_sheet` écrit une `SCRIPT ERROR` de tableau non typé à la fermeture d'une fiche, sans effet visible, depuis `0135164`.
+- **Passation.** Travail terminé sur la branche, non fusionné. Prochaine action : essai en main par le propriétaire ; pour un véhicule trop fort ou trop faible, régler `armor`, jamais `ch`, `nm` ni `mass`.
+
+## 23 décembre 2026 — Heure et météo par arène, nouveaux ciels de City et de la Casse auto
+
+Claude Code · `claude/laughing-bardeen-0cl6ry` · base `4f68ffc` · Godot et Web · suite des refontes de City, de la Casse auto, du Skatepark et du Champ de maïs
+
+- **Demande du propriétaire.** « Météo dynamique uniquement disponible pour les map stade, clairière et parking. Pas de météo pour la map dôme car en intérieur. Uniquement météo de couché de soleil pour la map skate Park sans pluie. Refaire une météo unique pour la map city, libre court à toi choisi la meilleure météo et ciel possible. Une seule météo pour la map champ de maïs, jour soleil que tu as fais est parfaite. Trouve une météo et ciel parfaite je dirait de nuit au crépuscule. » La dernière phrase ne nomme pas d'arène : appliquée à la Casse auto, la seule non citée.
+- **Avant.** Jour ou nuit au choix dans les huit arènes ; en High et xHigh, temps au choix ou évolutif partout sauf au Dôme. City, Skatepark, Champ de maïs et Dôme avaient une nuit sur la photo commune ; la Casse auto, un jour et une nuit de pleine lune.
+- **Règle** ([scripts/arena/weather.gd](scripts/arena/weather.gd) `SOLE`, `wants_night`, `start` ; [docs/index.html](docs/index.html) `SOLE`, `setTod`, `wxStart`, `wxUpd`) — Deux tables identiques donnent l'heure (jour ou nuit) et le nom affiché des arènes à lumière unique. Elles passent avant le réglage du joueur et, dans Godot, avant celui de l'hôte. Ces arènes ne construisent plus la pluie, ne changent jamais de temps et ne modifient pas les préférences enregistrées. Stade, Clairière et Parking : rien ne change.
+- **Menus et affichage** (`MainMenu._hour_weather`, `Hud.weather_text`, `renderOpts`) — « Heure » et « Météo » au Stade, à la Clairière et au Parking ; ailleurs une seule ligne « Météo » avec le nom de la lumière. La ligne météo en jeu y est masquée.
+- **Skatepark, Champ de maïs, Dôme** — Lumière de jour existante gardée telle quelle, nuits retirées. Au Skatepark en High, le voile léger du temps « Soleil » (couverture 0,22, lue aussi par le vent et la fumée) est posé une fois pour toutes.
+- **City, « Crépuscule après l'averse »** — Ciel `afterglow` : photo belfast_sunset_puresky (Poly Haven, CC0), lueur dans l'axe du boulevard, nuages cramoisis. Lueur rose orangé basse (15°), ombres violettes. Phares allumés, sans faisceau ni lumière au sol : à cette heure ils n'éclairaient rien de visible. Éclat du soleil bas ramené à 0,3 sur toutes les matières, dans les deux versions. Le sol est mouillé à l'œil seulement (`CITY_WET`, `uWet`) : `Weather.wet` et `WX.wet`, lus par l'adhérence, restent à 0.
+  - Lumière des lanternes, des vitrines et du cinéma au sol, arrêtée par les immeubles : calculée par `Ground.city_lamps` ([tools/gen_ground.py](tools/gen_ground.py)), canal B de `city_rt.webp` et de `city_sol_r.webp`. Les vraies lampes de High n'éclairent plus le sol (`Arena.GROUND_LAYER`).
+  - Halos et reflets étirés sur la chaussée : [shaders/city_lamp.gdshader](shaders/city_lamp.gdshader) et `cityGlow`, un seul dessin, toutes qualités. Vitrines éclairées avec marchandises en silhouette : [shaders/city_shop.gdshader](shaders/city_shop.gdshader) et son équivalent web.
+- **Casse auto, « Nuit au crépuscule »** — Ciel `ember` : photo syferfontein_0d_clear_puresky (Poly Haven, CC0), braise à l'horizon ouest, bleu nuit au-dessus, premières étoiles (scintillantes en High et xHigh, `sky_stars` = 2). Stade éteint (projecteurs, faisceaux et halos ne sont plus construits), l'atelier reste seul allumé. La scène « après la pluie » est permanente.
+  - Flaques : miroir du ciel calculé par la même formule dans les deux versions (`ember_sky`, `emS`), au lieu d'une teinte fixe. L'ancien reflet laissait un liseré blanc au bord des flaques face au couchant dans Godot.
+- **Reflets web** (`ENV.c6`) — En City et à la Casse, le cube des reflets vient de la photo du ciel (`docs/tex/env_*.jpg`, copie de ceux de Godot) et non plus du cube peint.
+- **Compatibilité (Godot).** Mesuré : Godot 4.7 y mélange les couleurs avant la conversion d'écran quand la 3D est réduite (Low), après quand elle est à 100 %. Une addition simple brûlait les reflets de City au blanc. `city_lamp.gdshader` y utilise un fondu « écran », contrôlé dans les deux cas.
+- **Outils.** [tools/gen_sky.py](tools/gen_sky.py) : `afterglow`, `ember`, horizon remonté (`lift_haze`), étoiles (`add_stars`), sorties web. [tools/gen_blue_sky.py](tools/gen_blue_sky.py) : un seul ciel, images identiques à l'octet. [tools/gen_map_previews.gd](tools/gen_map_previews.gd) : cadrage de la Casse vers le couchant ; vignettes de City et de la Casse refaites. Bancs [tools/regression/meteo.gd](tools/regression/meteo.gd) (voiture posée au sol, elle flottait à 55 cm) et [meteo_web.js](tools/regression/meteo_web.js).
+- **Retirés** (plus lus par le jeu, reconstructibles avec les outils) : `blue_b_*`, `evening_2k`, `evening_env`, `docs/tex/sky_city.jpg`, et le banc `casse_nuit_bascule.py` (bouton Jour/Nuit de la Casse). `evening_4k` reste dans le dépôt, matière des nuages de deux outils, et sort des exports (`export_presets.cfg`).
+- **Coût : demande du propriétaire.** « Il ne faut pas que ce soit plus coûteux que l'ancienne version stp optimise autrement. » Repère retenu : l'ancien **jour** de chaque arène, le moins cher des deux.
+  - **Godot, Casse** ([scripts/arena/casse_night.gd](scripts/arena/casse_night.gd) `Bati`, [shaders/casse_atelier.gdshader](shaders/casse_atelier.gdshader), [shaders/casse_lampe.gdshader](shaders/casse_lampe.gdshader), [shaders/inc/casse_wet.gdshaderinc](shaders/inc/casse_wet.gdshaderinc)) — Atelier en un seul maillage, lumière intérieure précalculée. Rouille en 2 lectures de texture. Projecteur, atelier et phares calculés aux sommets du sol, pas à chaque pixel. Les vraies lampes n'éclairent que ce qui est proche (`LAMP_MASK`, `Arena.NEAR_LAYER`). Portée des ombres en match : 42 m. Un seul bruit pour le relief et les flaques (`vn2_d`) ; grandes plaques humides calculées aux sommets (`v_bg`).
+  - **Godot, City** — Lampes ponctuelles des lanternes retirées (leur lumière est peinte dans le sol) ; 7 lampes de vitrines et du cinéma en High. Reflets sur la chaussée : une seule ondulation calculée au lieu de deux, bandes plus étroites là où rien ne se voyait.
+  - **Godot, commun** — Les faisceaux de phares de toutes les voitures partagent un dessin (`CarExtras.BeamPool`), créé quand la première voiture entre en scène (`Beams._ready`). La première écriture (`e615f84`) le demandait à la construction de la voiture, encore sans parent : il n'était jamais créé, et les faisceaux manquaient dans toutes les arènes de nuit. Trouvé sur les captures avant/après du Stade, corrigé. Sol ([shaders/ground.gdshader](shaders/ground.gdshader)), toutes arènes : relief lu sans filtrage anisotrope, comme la PR 212 sur le web ; fissures, bruits de l'herbe et de la terre calculés seulement là où ils se voient ; plus rien de lu au-delà du fondu (80 m).
+  - **Web, Casse** — `vNz`, `vLm` : bruits larges et lumière des lampes calculés aux sommets du sol. `RSTG`, `rustM` : même rouille que Godot en 2 lectures. `NSP` : une matière loin des lampes ne les calcule pas. `SHF.ky`, `SHF.kh` : cadre d'ombre réduit à ce que la caméra voit.
+  - **Web, City** — Ni herbe ni terre, reflets au sol calculés aux sommets, phares sans lumière au sol.
+  - **Web, City et Casse** — Le sol est dessiné après les bâtiments et les voitures (`renderOrder`) : ce qu'ils cachent n'est plus calculé, même image.
+  - **Web, sol détaillé** (`PS`, High et xHigh, toutes arènes) — Des deux lectures décalées qui cachent la répétition de la matière, celle dont le poids est nul n'est plus faite : même image à 0,4 % près du mélange. Les reflets de City ne dessinent plus les pixels invisibles (`discard`).
+  - **City et Casse, plancher d'ombre** (`FLOOR`, `floorUpd` ; `Car._shadow_floor`, `Weather.low_sun`) — Seules la caisse et les roues projettent une ombre. Le soleil bas entrait par la calandre et ressortait en tache blanche derrière les voitures. Une boîte par voiture, mêmes cotes dans les deux versions, ferme maintenant le plancher dans la carte d'ombre seulement. Coût Godot non mesurable (305 ms de calcul avec et sans).
+- **Mesures, ancien jour → nouvelle version** (rendu logiciel, 960 px, huit voitures, mêmes adversaires, même scène, minimum du temps d'image ; bruit de ±3 à 10 %).
+  - Web, images alternées, après la fusion de `main` (`46d5f01`), donc PR 212 des deux côtés : City Low −3, −12 et −6 % ; Casse Low −2, −11 et −7 % ; City High −7 et −9 % ; Casse High −17 %.
+  - Godot, les deux versions chargées ensemble et alternées (High à 640 px).
+
+    | Vue | Low | High |
+    |---|---|---|
+    | City, couchant | 179 → 149 ms (−17 %) | 1 075 → 1 071 ms (0 %) |
+    | City, place | 215 → 199 ms (−7 %) | 1 450 → 1 087 ms (−25 %) |
+    | Casse, est | 197 → 197 ms (0 %) | 831 → 795 ms (−4 %) |
+    | Casse, ouest | 203 → 211 ms (+4 %, médiane −2 %) | 953 → 828 ms (−13 %) |
+    | Casse, nord | 220 → 198 ms (−10 %) | non mesuré |
+
+    City : face à `4f68ffc`. Casse : refaite face à `46d5f01`, faisceaux des phares compris ; calcul total des processeurs −2, −6 et −9 % en Low (est, ouest, nord), −11 et −16 % en High.
+
+    Mémoire vidéo : City 271 → 273 Mo en Low, 370 → 358 Mo en High ; Casse 228 → 230 et 343 → 330 Mo. Les +2 Mo du Low : les nouveaux ciels n'ont pas de réglage d'import (`*.import` non commités) et restent non compressés.
+  - Écarté : comparer les deux versions l'une après l'autre. En High, le bruit dépassait 15 % et donnait des conclusions fausses (City −20 %, en fait +9 % avant l'allègement des reflets).
+- **Contrôles faits.**
+  - Matrice de 32 cas (8 arènes, Low et High, deux versions, préférences « Nuit » et « Orage » enregistrées) : heure et temps attendus partout. Réglages d'un hôte ignorés en City, suivis au Stade. Menus regardés dans les deux versions. Fait avant la fusion de `main`.
+  - Après la fusion, captures regardées : City et Casse en Low et High, dans les deux versions et en rendu Compatibilité.
+  - Avant/après, même ciel et même lumière : Skatepark (Low, High), Champ de maïs et Dôme (Low), Stade, Clairière et Parking de nuit (Low), dans les deux versions.
+  - Web : éclair du mode Nawak à la Casse, la lumière revient à sa valeur exacte ; boule miroir en City et à la Casse, le couchant se reflète à l'ouest. Aucune erreur de page ni de script.
+- **Limites.** Ni carte graphique réelle, ni iPhone, ni téléphone : les pourcentages viennent d'un rendu logiciel. La place des flaques de la Casse n'est pas la même dans Godot et sur le web. En rendu Compatibilité, le toit de la tribune ouest de la Casse ne projette pas son ombre sur la piste (il le fait en rendu Mobile).
+- **Fusion de `main`** (`46d5f01`, PR 208 à 213). Conflits dans `docs/index.html` (lampes, cadre d'ombre, shader du sol, atelier de la Casse) : les deux côtés sont gardés, sauf l'ombre de la lampe de l'atelier, qui n'existe plus. Chaque remplacement de texte du sol (`vNz`) retrouve sa cible. Puis `667b381` (PR 215, conduite) : seul ce journal se heurtait, les deux entrées sont gardées.
+- **Reprise.** Mission terminée sur `claude/laughing-bardeen-0cl6ry` (départ `4f68ffc`, `main` fusionné à `667b381`), [PR 216](https://github.com/aqmtsoudage/Destruction-Fury/pull/216), fusion demandée par le propriétaire. À prévoir : [PR 214](https://github.com/aqmtsoudage/Destruction-Fury/pull/214) ne se heurte qu'à ce journal (essai de fusion à blanc) ; [PR 144](https://github.com/aqmtsoudage/Destruction-Fury/pull/144) (Stade) touche aussi `weather.gd`, `backdrop.gd`, `gen_sky.py` et `index.html`. Prochaine action : relever le compteur sur iPhone en City et à la Casse.
+
 ## 23 décembre 2026 — Voitures chargées à la demande, résolution jusqu'à l'écran
 
 Claude Code · `perf/web-chargement` · base `46d5f01` · suite de la PR 207 (`vehNeed`) et de la PR 212 · Web uniquement
@@ -4308,3 +4402,4 @@ Claude Code · `perf/web-chargement` · base `46d5f01` · suite de la PR 207 (`v
 - **[tools/test_web_vehicle_packages.js](tools/test_web_vehicle_packages.js)** — Nouveau cas : 9 modèles au départ, rien pendant une partie, le reste un par un, arrêt si le réseau est coupé. Les neuf cas passent.
 - **Résultats** (Chromium, débit limité à 20 Mbit/s, dessins neutralisés). Menu prêt en 15,0 s contre 21,2 ; 13,3 Mo reçus contre 27,1 ; partie lancée aussitôt : 4,7 s contre 3,8, 8 modèles différents sur 8. Aucune voiture chargée pendant la partie, parc complet après 15 s de menu. Garage : voiture non chargée affichée en 0,55 à 0,65 s.
 - **Limites.** Un seul passage par mesure. iPhone et multijoueur non testés (les modèles d'une partie en ligne passent déjà par `vehNeed`). Coût du 150 % non mesuré sur un vrai appareil : 2,25 fois plus de pixels.
+- **Fusion de `main`** (`12f1755`, PR 215 et 216). Seul ce journal se heurtait, les entrées des deux côtés sont gardées. Refait après la fusion : test du chargeur, deux parties à la suite, puis réseau coupé, sans erreur de page (dessins neutralisés).

@@ -31,7 +31,7 @@ func _init(arena: Arena, cube: Cubemap) -> void:
 	probe = ReflectionProbe.new()
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
 	probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
-	probe.reflection_mask = 0xFFFFF & ~(L_DECOR | L_ENV)
+	probe.reflection_mask = 0xFFFFF & ~(L_DECOR | L_ENV | Arena.NEAR_LAYER)
 	probe.blend_distance = 4.0
 	probe.position = Vector3(0.0, y, 0.0)
 	if Quality.value("rf") >= 1:
@@ -76,7 +76,8 @@ static func give_env(m: ShaderMaterial) -> void:
 
 
 ## Range voitures et particules (enfants de main) sur le calque 2 et le décor de l'arène sur le
-## calque 4 ; le sol et ce qui arrive plus tard (flaques, débris…) restent sur le calque 1.
+## calque 4 ; le sol et ce qui arrive plus tard (flaques, débris…) restent sur le calque 1. Le décor marqué « pres »
+## (Casse auto, bord de piste) garde en plus Arena.NEAR_LAYER : les phares l'éclairent.
 static func tag(main: Node, arena: Arena) -> void:
 	for n in main.get_children():
 		if n is Car or n is Fx:
@@ -89,6 +90,6 @@ static func tag(main: Node, arena: Arena) -> void:
 
 static func _set_layers(n: Node, l: int) -> void:
 	if n is VisualInstance3D:
-		(n as VisualInstance3D).layers = l
+		(n as VisualInstance3D).layers = l | (Arena.NEAR_LAYER if l == L_DECOR and n.get_meta("pres", false) else 0)
 	for ch in n.get_children():
 		_set_layers(ch, l)
