@@ -21,6 +21,7 @@ var _has_exh := false
 var _hq := false
 var _dome := false
 var _sand := false             # Dôme : jets de sable (grains balistiques, nuage qui retombe)
+var _snow := false             # Alaska : gerbes et traînées de neige
 var _lv := 2
 var _dawn := false             # Clairière à l'aube : poussière sèche derrière les voitures
 var _L := 4.5
@@ -41,6 +42,7 @@ func _init(p_car: Car) -> void:
 		_has_exh = true
 	_dome = car.arena != null and car.arena.is_dirt()
 	_sand = car.arena != null and car.arena.kind == Arena.DOME
+	_snow = car.arena != null and car.arena.kind == Arena.ALASKA
 	_lv = Quality.level()
 	_dawn = car.arena != null and car.arena.kind == Arena.CLAIRIERE and not Weather.night
 
@@ -62,8 +64,9 @@ func _physics_process(dt: float) -> void:
 	var wheels := car.wheels
 
 	# Projections de boue sur les côtés (HQ).
-	if _hq and car.alive and not air and mud > 0.25 and tar < 0.5 and spd > 4.0:
-		_m_acc += dt * spd * mud * 3.2
+	# Alaska : la neige vole dès qu'elle est un peu meuble (0,1), en gerbes blanches.
+	if _hq and car.alive and not air and (mud > 0.25 or (_snow and mud > 0.1)) and tar < 0.5 and spd > 4.0:
+		_m_acc += dt * spd * (maxf(mud, 0.3) if _snow else mud) * 3.2
 		var n := 0
 		while _m_acc >= 1.0 and n < 6:
 			n += 1
@@ -73,7 +76,7 @@ func _physics_process(dt: float) -> void:
 			var p := xf * Vector3(float(w["x"]) + sd * 0.15, 0.0, w["z"])
 			var f := randf_range(1.5, 4.5)
 			var c := randf_range(0.7, 1.1)
-			var col := Color(0.72, 0.62, 0.45) if _sand else Color(0.5, 0.4, 0.26) if _dome else Color(0.34, 0.18, 0.11) if car.arena.kind == Arena.MAIS else (Color(0.22, 0.16, 0.1) if mud > 0.5 else Color(0.26, 0.21, 0.1))
+			var col := Color(0.72, 0.62, 0.45) if _sand else Color(0.9, 0.94, 1.0) if _snow else Color(0.5, 0.4, 0.26) if _dome else Color(0.34, 0.18, 0.11) if car.arena.kind == Arena.MAIS else (Color(0.22, 0.16, 0.1) if mud > 0.5 else Color(0.26, 0.21, 0.1))
 			fx.mud.emit(Vector3(p.x, gy + 0.12, p.z),
 				Vector3(v.x * 0.55, randf_range(1.5, 4.5) + spd * 0.06, v.z * 0.55) + lx * sd * f,
 				randf_range(0.5, 1.1), randf_range(0.05, 0.17), 0.0, Color(col.r * c, col.g * c, col.b * c, 1.0), 9.8)
@@ -87,7 +90,12 @@ func _physics_process(dt: float) -> void:
 			lost_n += 1
 	var slip := car.slip_r
 	var rate := 0.0
-	if not air:
+	if not air and _snow:
+		# Neige : gerbe continue derrière les roues dès qu'on roule (moins sur la glace, où seul le patinage arrache
+		# des éclats), comme le sable du Dôme.
+		var sk := maxf(mud, 0.28 * (1.0 - car.ice))
+		rate = spin * 55.0 * (1.0 - 0.5 * car.ice) + spd * sk * 1.6 + absf(slip) * sk * 4.0 + (spd * 3.0 if lost_n > 0 and spd > 1.0 else 0.0)
+	elif not air:
 		rate = spin * 55.0 + spd * mud * 1.6 + absf(slip) * mud * 4.0 \
 			+ (maxf(0.0, absf(slip) - 2.5) * 2.5 if tar > 0.5 else 0.0) + (spd * 3.0 if lost_n > 0 and spd > 1.0 else 0.0)
 	_e_acc += rate * dt
@@ -110,6 +118,18 @@ func _physics_process(dt: float) -> void:
 					randf_range(0.9, 1.5), 0.45, 1.8, Color(0.72, 0.71, 0.7, 0.32), -0.2)
 				continue
 			var c := randf_range(0.75, 1.15)
+			if _snow:
+				# Jet de neige : grains lancés en cloche par la roue, et un voile qui retombe dans les projecteurs
+				# (un sur trois, un sur huit en Low ; aucun sur la glace vive). Il reste bas et bref : il ne cache
+				# ni le virage suivant ni l'adversaire.
+				var cs := randf_range(0.86, 1.0)
+				fx.mud.emit(Vector3(p.x + randf_range(-0.15, 0.15), gy + 0.15, p.z + randf_range(-0.15, 0.15)),
+					Vector3(vel.x * 1.1, randf_range(1.6, 3.2) + spin * 3.0, vel.z * 1.1),
+					randf_range(0.6, 1.1), randf_range(0.04, 0.1), 0.0, Color(0.9 * cs, 0.94 * cs, cs, 1.0), 9.8)
+				if car.ice < 0.5 and randf() < (0.34 if _lv > 0 else 0.12):
+					fx.smoke.emit(Vector3(p.x, gy + 0.25, p.z), Vector3(vel.x * 0.3, randf_range(0.5, 1.2) + spin, vel.z * 0.3),
+						randf_range(1.1, 1.8), randf_range(0.4, 0.7), 1.6, Color(0.9, 0.95, 1.0, 0.16), 0.5)
+				continue
 			if _sand:
 				# Jet de sable : grains fins lancés en cloche par la roue (plus haut quand elle patine), et
 				# un nuage clair qui retombe (un sur trois, un sur huit en Low).
@@ -127,8 +147,16 @@ func _physics_process(dt: float) -> void:
 	if _e_acc > 3.0:
 		_e_acc = 0.0
 
+	# Alaska : traînée de neige soulevée derrière la voiture, claire dans les projecteurs, puis qui retombe
+	# (rare en Low, presque rien sur la glace vive).
+	if _snow:
+		if not air and spd > 7.0 and randf() < dt * spd * (0.5 if _hq else 0.25 if _lv > 0 else 0.1) * (1.0 - 0.85 * car.ice):
+			var dp := xf * Vector3(randf_range(-0.5, 0.5) * _W, 0.0, -_L * 0.5)
+			fx.smoke.emit(Vector3(dp.x, gy + 0.3, dp.z),
+				Vector3(v.x * 0.3 + randf_range(-0.6, 0.6), randf_range(0.4, 1.0), v.z * 0.3 + randf_range(-0.6, 0.6)),
+				randf_range(1.1, 1.9), randf_range(0.55, 0.85), 2.0, Color(0.9, 0.95, 1.0, 0.17), 0.3)
 	# Poussière du Dôme derrière la voiture.
-	if _sand:
+	elif _sand:
 		# Dôme : voile de sable clair qui prend la lumière des projecteurs puis retombe (rare en Low).
 		if not air and spd > 7.0 and randf() < dt * spd * (0.5 if _hq else 0.25 if _lv > 0 else 0.1):
 			var dp := xf * Vector3(randf_range(-0.5, 0.5) * _W, 0.0, -_L * 0.5)

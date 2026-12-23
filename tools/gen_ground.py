@@ -18,8 +18,9 @@ Sorties dans assets/arenas/ground/ :
     detail_a.webp    détail procédural du goudron (ADET), 512²
     tuft.webp        brins d'herbe des touffes (256 x 128, avec transparence)
 Images en WebP sans perte.
-Pour le Dôme, City, le Champ de maïs et le Skatepark, la même peinture est aussi écrite pour le jeu web
-dans docs/maps/<arène>_sol_{c,b,r}.webp (WebP avec perte).
+Pour le Dôme, City, le Champ de maïs, le Skatepark et l'Alaska, la même peinture est aussi écrite pour le jeu web
+dans docs/maps/<arène>_sol_{c,b,r}.webp (WebP avec perte). Alaska : dans <arène>_rt.webp, G est le masque de la
+glace vive (pas de goudron dans cette arène) et B l'ombre de contact cuite (pieds des sapins et des rochers).
 
 La qualité « HQ » du jeu web est utilisée partout (12 px/m, 135 000 mouchetures, sol assombri
 le long des murs) : elle sert aussi aux réglages plus bas, ce qui est au moins aussi beau.
@@ -35,6 +36,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gen_arenas import ArenaDef, dome_lines, DOME_DQ, smooth, lerp, vnoise, fbm, HR, _hash, forest_layout, ruts, DAWN_SUN  # noqa: E402
+import alaska_plan  # noqa: E402
 import city_plan  # noqa: E402
 import mais_plan  # noqa: E402
 import skate_plan  # noqa: E402
@@ -552,6 +554,8 @@ class Ground:
             return self.paint_dome()
         if A.A8:
             return self.paint_mais()
+        if A.A9:
+            return self.paint_alaska()
         if A.A3:
             return self.paint_skate()
         s1, s2, s3 = self.base()
@@ -948,6 +952,184 @@ class Ground:
         self.mais_shade = self.corn_shade()
         rs = lambda a: a[1::3, 1::3]
         return col, bump, rs(np.clip(rough, 0, 255)), rs(np.zeros_like(k))
+
+    # -- Alaska, « Sous les aurores » : neige damée de la boucle (stries de dameuse), neige tassée de la plaine
+    #    (traces de roues), poudreuse sculptée par le vent hors piste, glace du lac (vive, laiteuse, fissurée, plaques
+    #    de neige soufflée), ravin, tablier de rondins du pont, pieds des sapins et des rochers. Tout vient de
+    #    tools/alaska_plan.py ; le jeu web charge cette même image (docs/maps/alaska_sol_*).
+    #    Albédo de la neige plafonné à 0,8 (231 en sRGB) : le blanc vient de la lumière, pas de la peinture.
+    def paint_alaska(self):
+        A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
+        rng, K = self.rng, alaska_plan
+        y, x = np.mgrid[0:GH, 0:GW].astype(np.float64)
+        wx, wz = (x + .5) / GS - OX, (y + .5) / GS - OZ
+        n1, n2 = vnoise(wx * .9, wz * .9), vnoise(wx * 3.1 + 5, wz * 3.1 + 2)
+        n3, n4 = vnoise(wx * .12 + 40, wz * .12), vnoise(wx * 9.0, wz * 9.0 + 7)
+        n5 = vnoise(wx * .34 + 11, wz * .34 + 23)
+        s, ld, ck, br = A.sdf(wx, wz), K.lake_d(wx, wz), K.creek_d(wx, wz), K.bridge_k(wx, wz)
+        sn, mud = K.lake_snow(wx, wz), K.mud(wx, wz)
+        h = self.hgt(wx, wz)
+        gz, gx = np.gradient(h, 1 / GS)
+        slope = np.hypot(gx, gz)
+        C = lambda *v: np.array(v, np.float64)
+        mix = lambda a, c, t: a + (c - a) * t[..., None]
+        # ---- neige : tassée (bleutée) à poudreuse (claire), croûte de vent sur les pentes
+        pw = smooth(.1, .46, mud + (n5 - .5) * .08)                     # 0 tassée, 1 poudreuse
+        col = np.zeros((GH, GW, 3)) + C(203, 213, 229)
+        col = mix(col, C(224, 230, 240), pw)
+        col = col * (1 + (n3 - .5) * .05 + (n1 - .5) * .035 + (n4 - .5) * .03)[..., None]
+        # sastrugi : rides de vent d'ouest en est, sur la poudreuse seulement
+        wind = np.sin(wz * 2.3 + wx * .35 + n5 * 9 + n1 * 3)
+        sast = pw * smooth(.1, .8, vnoise(wx * .07 + 3, wz * .21 + 8))
+        bump = 128 + (n4 - .5) * 16 + (n2 - .5) * 22 + (n1 - .5) * 20 + sast * wind * 26
+        col = col * (1 + sast * wind * .018)[..., None]
+        # boucle damée : stries de dameuse le long de la barrière (période 0,33 m), deux voies plus serrées par les roues
+        loop = smooth(-K.LOOP - 2.5, -K.LOOP + .5, s) * (1 - smooth(-1.6, -.4, s))
+        cord = np.sin(s * (2 * np.pi / .33))
+        lane = np.maximum(np.exp(-((s + 4.6 + (n3 - .5) * 1.6) / 1.0) ** 2), np.exp(-((s + 9.0 + (n3 - .5) * 2.0) / 1.1) ** 2))
+        col = mix(col, C(212, 221, 235), loop * .8)
+        col = mix(col, C(196, 207, 226), loop * lane * .55)
+        bump = bump + loop * (cord * 20 * (1 - lane * .7) - lane * 16)
+        # traces de roues déjà là sur la plaine : arcs doubles, tassés et un peu bleutés
+        lay = Image.new("L", (GW // 2, GH // 2), 0)
+        dl = ImageDraw.Draw(lay)
+        P2 = lambda a, b: ((a + OX) * GS / 2, (b + OZ) * GS / 2)
+        for _ in range(64):
+            cx, cz = rng.uniform(-78, 78), rng.uniform(-34, 30)
+            R = rng.uniform(14, 70)
+            a0, da = rng.uniform(0, 6.283), rng.uniform(.5, 2.2)
+            ox_, oz_ = cx - np.cos(a0) * R, cz - np.sin(a0) * R
+            for tr in (-.78, .78):
+                t = np.linspace(a0, a0 + da * (1 if rng.random() < .5 else -1), 48)
+                pts = [P2(ox_ + np.cos(a) * (R + tr), oz_ + np.sin(a) * (R + tr)) for a in t]
+                dl.line(pts, fill=int(rng.uniform(110, 230)), width=2)
+        trk = np.asarray(lay.filter(ImageFilter.GaussianBlur(.7)).resize((GW, GH), Image.BILINEAR), np.float64) / 255
+        trk = trk * (1 - smooth(-3.0, 1.0, -ld)) * (1 - pw * .6) * (s < -3) * (ck > 7.5)
+        col = mix(col, C(186, 198, 220), trk * .5)
+        bump = bump - trk * 34
+        # ---- glace : turquoise laiteux près de la rive, bleu profond au large, fenêtres de glace noire
+        lk = 1 - smooth(-2.0, .5, ld)
+        dd = np.clip(-ld / 24, 0, 1) ** .7
+        icol = mix(np.zeros((GH, GW, 3)) + C(104, 150, 168), np.zeros((GH, GW, 3)) + C(30, 62, 90), dd)
+        milk = smooth(.42, .7, fbm(wx * .05 + 31, wz * .05 + 17)) * (.35 + .65 * dd)
+        icol = mix(icol, C(132, 172, 190), milk * .75)
+        icol = icol * (1 + (n1 - .5) * .1 + (n3 - .5) * .12)[..., None]
+        # fissures : longues lignes brisées et leurs branches, plus claires ; un halo laiteux d'un côté (plan de fracture)
+        lay = Image.new("L", (GW, GH), 0)
+        dl = ImageDraw.Draw(lay)
+        P1 = lambda a, b: ((a + OX) * GS, (b + OZ) * GS)
+
+        def crack(px, pz, ang, ln, w, depth):
+            pts = [P1(px, pz)]
+            n = int(ln / 1.6)
+            for q in range(n):
+                ang += rng.normal(0, .22)
+                px, pz = px + np.cos(ang) * 1.6, pz + np.sin(ang) * 1.6
+                pts.append(P1(px, pz))
+                if depth < 2 and rng.random() < .09:
+                    crack(px, pz, ang + rng.choice((-1, 1)) * rng.uniform(.5, 1.3), ln * rng.uniform(.2, .5), 1, depth + 1)
+            dl.line(pts, fill=int(rng.uniform(150, 255)), width=w)
+
+        for _ in range(46):
+            crack(rng.uniform(-92, 86), rng.uniform(24, 80), rng.uniform(0, 6.283), rng.uniform(18, 70), 2 if rng.random() < .3 else 1, 0)
+        for _ in range(26):      # étoiles de fracture
+            px, pz = rng.uniform(-88, 82), rng.uniform(28, 78)
+            for q in range(int(rng.integers(4, 8))):
+                crack(px, pz, rng.uniform(0, 6.283), rng.uniform(1.5, 6), 1, 2)
+        ca = np.asarray(lay, np.float64) / 255
+        halo = np.asarray(lay.filter(ImageFilter.GaussianBlur(5)), np.float64) / 255
+        icol = mix(icol, C(150, 190, 204), np.clip(halo * 2.2, 0, 1) * .55)
+        icol = mix(icol, C(208, 228, 236), ca * .85)
+        # bulles prises dans la glace
+        lay = Image.new("L", (GW, GH), 0)
+        dl = ImageDraw.Draw(lay)
+        for _ in range(900):
+            px, pz = rng.uniform(-92, 86), rng.uniform(24, 80)
+            for q in range(int(rng.integers(3, 12))):
+                X, Y = P1(px + rng.normal(0, .5), pz + rng.normal(0, .5))
+                r = rng.uniform(.6, 2.0)
+                dl.ellipse([X - r, Y - r, X + r, Y + r], fill=int(rng.uniform(90, 200)))
+        bub = np.asarray(lay.filter(ImageFilter.GaussianBlur(.6)), np.float64) / 255
+        icol = mix(icol, C(196, 220, 230), bub * .6)
+        # plaques de neige soufflée, effilées dans le vent ; givre de la rive
+        sp = smooth(.36, .66, sn + (vnoise(wx * .5, wz * 2.4 + 4) - .5) * .32 + (n2 - .5) * .12)
+        frost = smooth(-6.0, -.5, ld) * .6
+        cov = np.clip(sp + frost * (.5 + .5 * n5), 0, 1)
+        icol = mix(icol, C(214, 223, 236) * (1 + (n4[..., None] - .5) * .04), cov)
+        ibump = 104 + (n2 - .5) * 8 + ca * 26 - bub * 8 + cov * (30 + (n4 - .5) * 18 + wind * 8)
+        # fond gelé du ravin
+        cki = (1 - smooth(1.0, 3.0, ck)) * (1 - br) * (1 - lk)
+        icol = mix(icol, C(118, 164, 182) * (1 + (n1[..., None] - .5) * .14), cki * (1 - cov))
+        icev = np.clip(np.maximum(lk, cki), 0, 1)
+        isl = smooth(K.ISLET[2] * .55, K.ISLET[2] * 1.1, np.hypot(wx - K.ISLET[0], wz - K.ISLET[1]))
+        icev = icev * isl
+        col = mix(col, icol, icev)
+        bump = lerp(bump, ibump, icev)
+        bare = icev * (1 - cov)                                           # glace vive (masque du matériau)
+        # ---- roche qui affleure sur les flancs raides du ravin et autour des rochers
+        rkc = C(84, 82, 88)
+        strat = .8 + .35 * vnoise(wx * .6 + h * 6.0, wz * .6 + 9) + (n4 - .5) * .3
+        rk = smooth(.2, .3, slope + (n2 - .5) * .1) * (ck < 9.5) * (1 - br) * (1 - icev)
+        ap = np.zeros_like(wx)
+        ao = np.zeros_like(wx)
+        for rx, rz, rr, rh, _k in K.ROCKS:
+            d = np.hypot(wx - rx, wz - rz) - rr
+            ap = np.maximum(ap, 1 - smooth(-.6, .5 + (n2 - .5) * .8, d))
+            ao = np.maximum(ao, (1 - smooth(-.2, 2.2, d)) * .55)
+        rk = np.maximum(rk * .85, ap)
+        col = mix(col, rkc * strat[..., None], rk)
+        bump = bump + rk * ((n4 - .5) * 60 + (n2 - .5) * 40)
+        # cailloux tombés au pied des rochers, aiguilles et brindilles au pied des sapins
+        lay = Image.new("RGBA", (GW, GH), (0, 0, 0, 0))
+        dl = ImageDraw.Draw(lay)
+        for rx, rz, rr, rh, _k in K.ROCKS:
+            for q in range(70):
+                a, d = rng.uniform(0, 6.283), rr + abs(rng.normal(0, 1.3)) + .2
+                X, Y = P1(rx + np.cos(a) * d, rz + np.sin(a) * d)
+                r1, r2 = rng.uniform(.8, 3.2), rng.uniform(.8, 2.6)
+                g = int(rng.uniform(62, 112))
+                dl.ellipse([X - r1, Y - r2, X + r1, Y + r2], fill=(g, g, g + 6, int(rng.uniform(150, 240))))
+        for tx, tz, tk, _v in K.TREES:
+            for q in range(260):
+                a, d = rng.uniform(0, 6.283), abs(rng.normal(0, 1.1)) * tk + .15
+                X, Y = P1(tx + np.cos(a) * d, tz + np.sin(a) * d)
+                l, an = rng.uniform(.6, 2.2), rng.uniform(0, 3.1416)
+                c0 = (int(rng.uniform(52, 92)), int(rng.uniform(44, 70)), int(rng.uniform(26, 44)), int(rng.uniform(70, 170)))
+                dl.line([X - np.cos(an) * l, Y - np.sin(an) * l, X + np.cos(an) * l, Y + np.sin(an) * l], fill=c0, width=1)
+            d = np.hypot(wx - tx, wz - tz) / tk
+            # cuvette au pied du tronc, bourrelet de neige autour
+            bump = bump - 26 * np.exp(-(d / .9) ** 2) + 12 * np.exp(-((d - 2.2) / .7) ** 2)
+            ao = np.maximum(ao, .6 * np.exp(-(d / 1.3) ** 2))
+        la = np.asarray(lay, np.float64)
+        al = la[..., 3] / 255 * (1 - icev * .8)
+        col = mix(col, la[..., :3], al)
+        bump = bump + al * 18
+        # ---- tablier du pont : rondins équarris en travers, neige soufflée entre les voies des roues
+        plank = np.floor(wz / .3)
+        ph = _hash(plank.astype(np.int64), np.full(plank.shape, 7, np.int64))
+        wood = (np.zeros((GH, GW, 3)) + C(106, 84, 62)) * (.78 + .44 * ph)[..., None] * (1 + (vnoise(wx * 14.0, plank * 3.7) - .5) * .22)[..., None]
+        gap = 1 - smooth(.0, .035, np.abs((wz / .3) % 1.0 - .5) * -1 + .5)
+        wood = wood * (1 - gap * .55)[..., None]
+        dust = smooth(.38, .62, n1 * .6 + n2 * .4 + .16 * np.abs(wx - K.BRIDGE[0]) - .16) * .8
+        wood = mix(wood, C(214, 222, 234), dust)
+        col = mix(col, wood, br)
+        bump = lerp(bump, 132 + ph * 14 - gap * 60 + dust * 16, br)
+        for rx, z0, z1 in K.RAILS:
+            dr = np.maximum(np.abs(wx - rx) - .2, np.maximum(z0 - wz, wz - z1))
+            ao = np.maximum(ao, (1 - smooth(0, .9, dr)) * .5)
+        # ---- pied de la barrière : bourrelet de neige rejetée, grumeleux
+        berm = smooth(-3.5, -.4, s)
+        col = mix(col, C(222, 228, 238), berm * .7)
+        bump = bump + berm * ((n2 - .5) * 46 + (n4 - .5) * 30)
+        ao = np.maximum(ao, smooth(-1.0, .2, s) * .35)
+        rough = lerp(226, 242, pw) - loop * 12 - trk * 26
+        rough = lerp(rough, lerp(34, 60, milk) + ca * 70 + bub * 40, icev)
+        rough = lerp(rough, 222, icev * cov)
+        rough = lerp(rough, 205, rk)
+        rough = lerp(rough, lerp(186, 226, dust), br)
+        self.alaska_shade = (np.clip(ao, 0, 1) * 255)[1::3, 1::3]
+        rs = lambda a: a[1::3, 1::3]
+        return np.clip(col, 0, 231), bump, rs(np.clip(rough, 0, 255)), rs(np.clip(bare, 0, 1))
 
     def corn_shade(self):
         """Champ de maïs : ombre portée des masses de maïs (2 m) sous le soleil rasant, 4 px/m, bord adouci."""
@@ -1668,14 +1850,14 @@ def save(arr, path, mode):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     args = [a for a in sys.argv[1:]]
-    arenas = [int(a) for a in args if a.isdigit()] or [0, 1, 2, 3, 5, 6, 7, 8]
+    arenas = [int(a) for a in args if a.isdigit()] or [0, 1, 2, 3, 5, 6, 7, 8, 9]
     for arn in arenas:
         g = Ground(arn)
         print(g.A.name, g.GW, "x", g.GH, "px")
         col, bump, rough, tar = g.paint()
         save(col, OUT / (g.A.name + "_c.webp"), "RGB")
         save(bump, OUT / (g.A.name + "_b.webp"), "L")
-        shade = g.forest_shade() if g.A.A2 else g.dome_loose if g.A.A4 else g.mais_shade if g.A.A8 else np.zeros_like(rough)
+        shade = g.forest_shade() if g.A.A2 else g.dome_loose if g.A.A4 else g.mais_shade if g.A.A8 else g.alaska_shade if g.A.A9 else np.zeros_like(rough)
         rt = np.stack([rough, tar * 255.0, shade], -1)
         save(rt, OUT / (g.A.name + "_rt.webp"), "RGB")
         if g.A.A7:
@@ -1711,6 +1893,14 @@ def main():
             for f, a in (("b", bump), ("r", rough), ("s", shade)):
                 Image.fromarray(u(a), "L").save(web / ("mais_sol_%s.webp" % f), quality=78, method=6)
             print("   docs/maps/mais_sol_{c,b,r,s}.webp")
+        if g.A.A9:
+            # Alaska : même peinture dans le jeu web (R rugosité, V glace vive, B ombre de contact).
+            web = ROOT / "docs" / "maps"
+            u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
+            Image.fromarray(u(col), "RGB").save(web / "alaska_sol_c.webp", quality=86, method=6)
+            Image.fromarray(u(bump), "L").save(web / "alaska_sol_b.webp", quality=80, method=6)
+            Image.fromarray(u(np.stack([rough, tar * 255.0, shade], -1)), "RGB").save(web / "alaska_sol_r.webp", quality=84, method=6)
+            print("   docs/maps/alaska_sol_{c,b,r}.webp")
     if not args or "det" in args:
         rng = np.random.default_rng(77)
         save(gen_gdet(rng), OUT / "detail_g.webp", "RGB")

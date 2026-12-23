@@ -26,6 +26,10 @@ const TETHER_K := 2.5     # force de la sangle de détente (multiple du ressort)
 const TETHER_R := 0.4     # course de détente supplémentaire (m)
 const ROLL_K := 0.55      # bras de levier des forces des pneus : 0,55 × hc sous le centre de rotation
 const TRIP_K := 0.3       # croche-pied du sol meuble en glissade latérale (TRIPK du jeu web)
+# Glace (Alaska seulement : Arena.ice_at vaut 0 ailleurs, les trois facteurs valent alors exactement 1) : adhérence
+# réduite, glissade latérale qui dure, pas de croche-pied (la glace ne retient pas le pneu). ICEK et ICED du jeu web.
+const ICE_SLIP := 0.45
+const ICE_DRIFT := 0.5
 const LAYER_WORLD := 1
 const LAYER_CARS := 2
 const ZONE_K := [0.82, 0.42, 0.62, 0.62]   # part des dégâts d'une zone qui touche le moteur (hp)
@@ -70,6 +74,7 @@ var engine_load := 0.0
 var gnd := 1.0            # appui au sol (1 = poids normal)
 var mud := 0.0
 var tar := 0.0
+var ice := 0.0
 var speed := 0.0          # vitesse longitudinale (m/s, négative en marche arrière)
 var flip_t := 0.0
 var pw := 1.0             # puissance (difficulté de l'IA, turbo...)
@@ -90,6 +95,7 @@ var dmg_tot := 0.0
 var last_hit_t := 0.0     # dernier contact avec un adversaire (règle des 60 s)
 var last_by: Car = null
 var last_by_t := -99.0
+var fell := false          # Alaska : tombé dans le gouffre (main.gd, _rules)
 var place := 0
 # --- modes (étape 5)
 var fury := false         # équipement Fury : bélier, blindage, pots à flammes
@@ -717,8 +723,11 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	var m_r := arena.mud_at(p_r.x, p_r.z) if arena else 0.0
 	var t_f := arena.tar_at(p_f.x, p_f.z) if arena else 1.0
 	var t_r := arena.tar_at(p_r.x, p_r.z) if arena else 1.0
+	var i_f := arena.ice_at(p_f.x, p_f.z) if arena else 0.0
+	var i_r := arena.ice_at(p_r.x, p_r.z) if arena else 0.0
 	mud = (m_f + m_r) * 0.5
 	tar = (t_f + t_r) * 0.5
+	ice = (i_f + i_r) * 0.5
 	var tfk: Array = VehicleTypes.TFK
 	# Flaque d'huile (Nawak) : la voiture part en glissade en y entrant.
 	wet = Nawak.inst.wet_at(origin.x, origin.z) if (nawak and Nawak.inst) else 0.0
@@ -730,8 +739,8 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	elif wet < 0.1:
 		_in_pud = false
 	var oil := 1.0 - 0.72 * wet
-	var mu_f: float = oil * _surf(m_f, t_f) * (0.5 if (lost[0] or lost[1]) else 1.0) * (tfk[tf[0]] + tfk[tf[1]]) * 0.5
-	var mu_r: float = oil * _surf(m_r, t_r) * (0.5 if (lost[2] or lost[3]) else 1.0) * (tfk[tf[2]] + tfk[tf[3]]) * 0.5
+	var mu_f: float = oil * _surf(m_f, t_f) * (1.0 - ICE_SLIP * i_f) * (0.5 if (lost[0] or lost[1]) else 1.0) * (tfk[tf[0]] + tfk[tf[1]]) * 0.5
+	var mu_r: float = oil * _surf(m_r, t_r) * (1.0 - ICE_SLIP * i_r) * (0.5 if (lost[2] or lost[3]) else 1.0) * (tfk[tf[2]] + tfk[tf[3]]) * 0.5
 	var n_tot := nf + nr
 
 	# ---------------------------------------------------------- moteur et boîte automatique
@@ -877,7 +886,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	var f_k := Vector3.ZERO
 	if not air and not (act and in_hb):
 		var v2 := lv.dot(rg)
-		var k2 := (1.0 - exp(-dt * (4.5 if act else 2.5) * (1.0 - 0.85 * wet) * (1.0 - mud * 0.45) * (1.0 + tar * 0.4) * clampf(1.0 - spin * 0.3, 0.4, 1.0) * (1.0 - stun * 0.7))) * minf(1.0, gnd)
+		var k2 := (1.0 - exp(-dt * (4.5 if act else 2.5) * (1.0 - 0.85 * wet) * (1.0 - mud * 0.45) * (1.0 + tar * 0.4) * (1.0 - ice * ICE_DRIFT) * clampf(1.0 - spin * 0.3, 0.4, 1.0) * (1.0 - stun * 0.7))) * minf(1.0, gnd)
 		lv -= rg * v2 * k2
 		f_k = -rg * v2 * k2 * m / dt
 	av -= gup * yaw * (0.1 if air else 0.35) * dt
@@ -891,7 +900,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		st.apply_torque(Vector3(0.0, -hc * ROLL_K * up.y, 0.0).cross(f_t))
 	# Croche-pied : en glissade latérale rapide sur sol meuble, les pneus accrochent et la
 	# voiture part en tonneau.
-	var soft := clampf(mud + (1.0 - tar) * 0.25, 0.0, 1.0)
+	var soft := clampf(mud + (1.0 - tar) * 0.25, 0.0, 1.0) * (1.0 - ice)
 	var trip := _sgn(vr) * m * G * TRIP_K * soft * clampf((absf(vr) - 4.0) / 8.0, 0.0, 1.0) * hc * minf(1.0, gnd)
 	if trip != 0.0:
 		st.apply_torque(xf.basis.z * trip)
@@ -1045,9 +1054,13 @@ func _physics_process(dt: float) -> void:
 	if alive and mud > 0.0:
 		dirt = minf(1.0, dirt + dt * 1.8 * (Vector2(linear_velocity.x, linear_velocity.z).length() * mud * 0.004 + spin * mud * 0.03))
 	if damage and absf(dirt - _dirt_sent) > 0.01:
+		if _dirt_sent <= 0.0 and arena and arena.kind == Arena.ALASKA:
+			# Alaska : la « boue » est de la neige ; elle colle en blanc bleuté au bas de caisse, les vitres restent nettes.
+			damage.paint.set_shader_parameter("dirt_col", Vector3(0.80, 0.85, 0.93))
 		_dirt_sent = dirt
 		damage.paint.set_shader_parameter("dirt", dirt)
-		damage.glass_set("dirt", dirt)
+		if not (arena and arena.kind == Arena.ALASKA):
+			damage.glass_set("dirt", dirt)
 	if Fx.inst and (fury or nawak):
 		_mode_fx(dt)
 	# Gerbes d'eau derrière les roues sur le goudron mouillé (étape 7 ; HQ comme le jeu web).

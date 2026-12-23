@@ -26,6 +26,9 @@ const SKIES := {
 	# Skatepark (tools/gen_blue_sky.py) : heure bleue dégagée, puis couverte.
 	"blue": Color(0.3294, 0.3843, 0.5412),
 	"blue_b": Color(0.2431, 0.2745, 0.3843),
+	# Alaska (tools/gen_alaska_sky.py) : crépuscule polaire, nuit polaire.
+	"polar": Color(0.4392, 0.4549, 0.6275),
+	"polar_n": Color(0.1020, 0.1569, 0.2824),
 }
 
 

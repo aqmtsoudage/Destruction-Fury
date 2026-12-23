@@ -1,0 +1,727 @@
+#!/usr/bin/env python3
+"""Décor de l'arène Alaska (« Sous les aurores ») : tout ce qui entoure l'aire de jeu, calculé une fois pour les deux
+versions du jeu. Aucune ressource externe : formes et couleurs viennent de ce script.
+
+Usage :
+    python3 tools/gen_alaska.py              (depuis la racine du projet)
+    python3 tools/gen_alaska.py vue.png      écrit en plus une vue de dessus du relief (contrôle, à ne pas versionner)
+
+Contenu (mêmes données pour Godot et le Web, voir scripts/arena/alaska_decor.gd et AKD dans docs/index.html) :
+    - lointain : la vallée hors de l'enceinte, le grand lac gelé, le glacier et son front de glace, la chaîne de
+      montagnes (crêtes, falaises, col sous la Lune), la terrasse de la station d'altitude ; un seul maillage en
+      anneaux autour de la barrière, de plus en plus lâche avec la distance. Chaque sommet porte sa couleur, l'ombre
+      portée de la Lune et la lumière du crépuscule déjà calculées (lancer de rayons sur le relief) ;
+    - sapins : quatre modèles proches, deux lointains, et la table de leurs emplacements (instances) : les 33 sapins
+      fixes de l'aire (alaska_plan.TREES), la forêt du replat sud et des versants ;
+    - rochers fixes de l'aire (alaska_plan.ROCKS) et blocs épars ;
+    - constructions (lumière du moteur) : barrière de rondins et bourrelet de neige, arche de l'épreuve, pont de
+      rondins, grand chalet de l'expédition, paddock (chasse-neige, dameuse de secours, 4x4 des commissaires,
+      motoneiges, tentes), ancienne station d'expédition, mâts d'éclairage, chalets de la station d'altitude ;
+    - fenêtres et lampes allumées (couleur affichée), halos, panneaux à texte (atlas alaska_atlas.webp).
+
+Format du fichier (AKD1, petit-boutiste) : « AKD1 », nombre de blocs, puis par bloc un en-tête de 16 octets (nature,
+niveau de qualité minimal, décalage de l'échelle, variante, nombre de sommets, nombre d'indices, réservé) suivi des
+tables de sommets (x, y, z en int16 / 2^décalage ; normales int8 ; r, g, b, a ; e ; chaque table alignée sur
+deux octets) et des indices uint16.
+Natures : 0 lointain (a : ombre de la Lune ; e : crépuscule × 16 + matière), 1 construction (couleur = albédo),
+2 lumière pleine (couleur affichée), 3 sapin proche, 4 sapin lointain, 5 table d'instances (normale : variante,
+cap, rang ; r : taille × 64 ; g : distance à la barrière, par 0,5 m ; b : classe), 6 halos (a : taille × 8 ; e : nature), 7 panneaux à texte (r, g : u sur
+16 bits ; b, a : v), 8 nappes de lumière ajoutées à l'image.
+Sorties : assets/arenas/alaska_decor_data.gd (gzip puis base64), docs/maps/alaska_decor.bin, assets/arenas/
+alaska_atlas.webp, docs/maps/alaska_atlas.webp (atlas des textes, par tools/alaska_build.py).
+"""
+import base64
+import gzip
+import struct
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import alaska_plan as P                         # noqa: E402
+from gen_arenas import fbm, smooth, vnoise      # noqa: E402
+
+lerp = P.lerp
+
+ROOT = Path(__file__).resolve().parent.parent
+FAR, NEAR, GLOW, TREE, TREE_FAR, INST, SPRITE, PANEL, ADD = range(9)
+MOON = np.array(P.MOON) / np.linalg.norm(P.MOON)
+TWI = np.array(P.TWI) / np.linalg.norm(P.TWI)
+LAKE_Y = -P.LAKE[4]
+# Glacier : ligne médiane (x, z), demi-largeur, puis profil en long (z, hauteur de la glace). Il descend d'un cirque
+# (névé, 230 m), passe une chute de séracs (350 à 420 m) et finit en falaise de glace dans le grand lac.
+G_LINE = [(10.0, 196.0), (6.0, 300.0), (-10.0, 400.0), (-4.0, 500.0), (0.0, 640.0)]
+G_W = [(196.0, 104.0), (300.0, 112.0), (400.0, 104.0), (500.0, 128.0), (640.0, 165.0)]
+G_PROF = [(196.0, 0.0), (206.0, 24.0), (240.0, 34.0), (310.0, 58.0), (360.0, 84.0), (425.0, 150.0), (490.0, 180.0), (640.0, 240.0)]
+R_FAR = 565.0                                   # le maillage va jusqu'à cette distance au-delà de la barrière
+# Relief de la chaîne selon l'azimut (degrés, 0 = +z vers le glacier, positif vers +x) : hauteur, rayon du pied, rayon du sommet.
+ENV = [(-180, 205, 80, 470), (-155, 200, 90, 480), (-140, 150, 104, 500), (-127, 62, 150, 520), (-96, 150, 235, 520), (-62, 230, 250, 500), (-40, 345, 225, 480), (-25, 255, 218, 500), (0, 330, 215, 610),
+       (22, 240, 214, 500), (37, 105, 200, 480), (64, 315, 172, 430), (93, 240, 150, 390), (106, 235, 110, 400), (135, 215, 117, 430), (160, 210, 88, 450), (180, 205, 80, 470)]
+GULLY = [(104.0, 2.0), (132.0, -4.0), (168.0, -14.0), (220.0, -30.0), (300.0, -52.0)]      # torrent gelé qui descend de l'est
+PADS = [(P.CHALET[0], P.CHALET[1], 21.0, 16.0), (P.BASE[0], P.BASE[1], 15.0, 14.0), (P.STATION[0], P.STATION[2], 34.0, 30.0)]   # terrasses : x, z, rayon plat, fondu
+
+
+def C(r, g, b):
+    return np.array([r, g, b], np.float64)
+
+
+def seg_d(x, z, line):
+    """Distance à une ligne brisée et abscisse (0 à 1) du point le plus proche."""
+    d = np.full(np.shape(x), 1e9)
+    u = np.zeros(np.shape(x))
+    n = len(line) - 1
+    for i, ((ax, az), (bx, bz)) in enumerate(zip(line[:-1], line[1:])):
+        ex, ez = bx - ax, bz - az
+        t = np.clip(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez), 0.0, 1.0)
+        dd = np.hypot(x - ax - ex * t, z - az - ez * t)
+        u = np.where(dd < d, (i + t) / n, u)
+        d = np.minimum(d, dd)
+    return d, u
+
+
+def ridged(x, z, f, sd):
+    """Bruit à crêtes vives, 0 à 1."""
+    s, a, tot = 0.0, 1.0, 0.0
+    for o in range(4):
+        n = vnoise(x * f * 2 ** o + sd * 1.7 + o * 9.1, z * f * 2 ** o + sd * 3.1 + o * 4.7)
+        r = 1 - np.abs(2 * n - 1)
+        s = s + a * r * r
+        tot += a
+        a *= .5
+    return s / tot
+
+
+def env(th):
+    """Enveloppe de la chaîne à l'azimut th (degrés) : hauteur, pied, sommet (fondu en cosinus entre les repères)."""
+    k = np.array([e[0] for e in ENV], np.float64)
+    i = np.clip(np.searchsorted(k, th, side="right") - 1, 0, len(ENV) - 2)
+    t = (th - k[i]) / (k[i + 1] - k[i])
+    t = (1 - np.cos(np.pi * np.clip(t, 0, 1))) / 2
+    out = []
+    for c in (1, 2, 3):
+        v = np.array([e[c] for e in ENV], np.float64)
+        out.append(v[i] * (1 - t) + v[i + 1] * t)
+    return out
+
+
+def lake2_d(x, z):
+    """Distance approchée (m, négative sur la glace) à la rive du grand lac, qui prolonge celui de l'aire jusqu'au glacier."""
+    dx, dz = x / 128.0, (z - 134.0) / 74.0
+    th = np.arctan2(dz, dx)
+    k = np.hypot(dx, dz) / (1 + .07 * np.sin(3 * th + 1.9) + .05 * np.sin(5 * th + .7) + .03 * np.sin(9 * th + 2.2))
+    return np.minimum(P.lake_d(x, z), (k - 1) * 74.0)
+
+
+def glacier(x, z):
+    """Glace du glacier : (hauteur de sa surface, présence 0 à 1, distance au bord relative)."""
+    d, u = seg_d(x, z, G_LINE)
+    w = np.interp(z, [g[0] for g in G_W], [g[1] for g in G_W]) * (1 + .12 * (fbm(x * .012 + 3, z * .012 + 8) - .5))
+    front = 200.0 + 24.0 * ((x - 8.0) / 100.0) ** 2 + 16.0 * (ridged(x, z * .3, 1 / 38.0, 2.0) - .5)
+    gz = np.interp(z, [g[0] for g in G_PROF], [g[1] for g in G_PROF])
+    hg = gz * (1 - .2 * np.clip(d / w, 0, 1) ** 2)
+    k = (1 - smooth(.84, 1.0, d / w)) * smooth(front - 1.0, front + 7.0, z) * (1 - smooth(540.0, 640.0, z))
+    # Chute de séracs : la surface se hérisse ; langue : bourrelets en travers de la pente.
+    fall = smooth(342.0, 366.0, z) * (1 - smooth(418.0, 450.0, z))
+    hg = hg + fall * 9.0 * (ridged(x, z, 1 / 24.0, 5.0) - .45) + 1.8 * (fbm(x * .03, z * .03) - .5) + (1 - fall) * 1.1 * np.sin((z - .0035 * (x - 4.0) ** 2) * .21)
+    return hg, k, d / w
+
+
+def outside(x, z):
+    """Relief hors de l'enceinte (m), raccordé au sol de l'aire le long de la barrière. Renvoie aussi les matières."""
+    x, z = np.asarray(x, np.float64), np.asarray(z, np.float64)
+    s = P.sdf(x, z)
+    r = np.hypot(x, z)
+    th = np.degrees(np.arctan2(x, z))
+    base = P.height(x, z)
+    lk = lake2_d(x, z)
+    # Chaîne : enveloppe par azimut, déformée pour que les lignes de crête ne soient pas des rayons.
+    wx = x + 46.0 * (fbm(x / 240.0 + 1.3, z / 240.0 + 6.1) - .5)
+    wz = z + 46.0 * (fbm(x / 240.0 + 8.2, z / 240.0 + 2.4) - .5)
+    H, r0, r1 = env(np.degrees(np.arctan2(wx, wz)))
+    k = smooth(0.0, 1.0, (np.hypot(wx, wz) - r0) / (r1 - r0))
+    rd = ridged(wx, wz, 1 / 170.0, 1.0)
+    m = H * k ** 1.25 * (.56 + .6 * rd) + 16.0 * k * (ridged(wx, wz, 1 / 48.0, 3.0) - .4) + 5.0 * k * (fbm(x / 14.0, z / 14.0) - .5)
+    m = m + 30.0 * smooth(r1 - 40.0, r1 + 140.0, np.hypot(wx, wz)) * (.4 + rd)          # l'arrière-plan continue de monter
+    # Vallée du glacier : auge entre deux murs de roche, puis la glace.
+    gd, _ = seg_d(x, z, G_LINE)
+    gw = np.interp(z, [g[0] for g in G_W], [g[1] for g in G_W])
+    trough = (1 - smooth(gw * .9, gw + 46.0, gd)) * smooth(150.0, 210.0, z) * (1 - .8 * smooth(480.0, 600.0, z))   # le fond du cirque remonte : paroi de tête
+    m = m * (1 - .93 * trough)
+    # Fond de vallée : ondulations douces, congères.
+    floor = 1.6 * (fbm(x / 70.0 + 5.0, z / 70.0 + 9.0) - .5) + .5 * (fbm(x / 17.0, z / 17.0) - .5)
+    land = smooth(5.0, 60.0, s)
+    h = base + .25 + (floor + m) * land
+    # Bord de l'aire. Du gouffre à l'épaule du sud-ouest : la paroi de la montagne, 11 à 18 m de roche. Ailleurs : un
+    # talus de neige taillé par le chasse-neige (face raide côté piste, dos en pente douce), plus bas sur la glace du
+    # lac pour laisser voir le glacier, plus étroit devant le paddock, ouvert sous l'arche.
+    tha = np.where(th < 0, th + 360.0, th)
+    cliff = smooth(97.0, 104.0, tha) * (1 - smooth(214.0, 224.0, tha))
+    gate = (1 - smooth(5.5, 8.0, np.abs(z - P.ARCH[1]))) * (x < 0)
+    nb = vnoise(x * .09 + 3.0, z * .09 + 1.0)
+    dryk = smooth(-3.0, 3.0, lk)
+    padk = (1 - smooth(40.0, 46.0, np.abs(z - 2.0))) * (x < -90)
+    hb = lerp(1.15 + .5 * nb, 2.2 + 1.5 * nb, dryk) * (1 - .3 * padk)
+    wb = lerp(4.5, 7.5, dryk) * (1 - .38 * padk)
+    bank = hb * smooth(0.0, 1.25, s) * (1 - smooth(.42 * wb, wb, s)) * (1 - gate) * (1 - cliff) * (s > -.5)
+    h = h + bank + cliff * (11.0 + 7.0 * fbm(x / 23.0 + 4.0, z / 23.0 + 8.0)) * smooth(3.0, 8.0, s)   # le pied : cliff_wall
+    # Torrent gelé de l'est : ravine qui prolonge celle de l'aire.
+    cd, cu = seg_d(x, z, GULLY)
+    dig = (1.2 + 5.0 * cu) * (1 - smooth(2.0, 7.0 + 8.0 * cu, cd)) * (x > 100)
+    h = h - dig
+    # Terrasses : chalet, ancienne station, station d'altitude.
+    pad = np.zeros_like(h)
+    for px, pz, pr, pf in PADS:
+        py = float(_pad_y(px, pz))
+        kk = 1 - smooth(pr, pr + pf, np.hypot(x - px, z - pz))
+        h = h * (1 - kk) + py * kk
+        pad = np.maximum(pad, kk)
+    # Lac : glace plane ; glacier par-dessus le fond de l'auge.
+    lake = 1 - smooth(-2.5, 2.0, lk)
+    h = h * (1 - lake) + LAKE_Y * lake
+    hg, gk, ge = glacier(x, z)
+    h = np.where(gk > 0, np.maximum(h, h * (1 - gk) + (hg + LAKE_Y) * gk), h)
+    # Au ras de la barrière : exactement le sol de l'aire, à peine relevé.
+    h = np.where(s < 0, base + .03, h)
+    return h, dict(s=s, r=r, th=th, lk=lk, lake=lake, gk=gk, ge=ge, cd=cd, cu=cu, pad=pad, k=k, land=land, bank=bank, cliff=cliff)
+
+
+_PAD_CACHE = {}
+
+
+def _pad_y(px, pz):
+    """Hauteur d'une terrasse : le relief naturel à son centre (calculé une fois, sans les terrasses)."""
+    key = (px, pz)
+    if key not in _PAD_CACHE:
+        _PAD_CACHE[key] = 0.0
+        saved = list(PADS)
+        PADS.clear()
+        _PAD_CACHE[key] = float(outside(np.array([px]), np.array([pz]))[0][0]) * (.62 if np.hypot(px, pz) > 200 else 1.0) + .1
+        PADS.extend(saved)
+    return _PAD_CACHE[key]
+
+
+def out_h(x, z):
+    return outside(x, z)[0]
+
+
+def normals(x, z, e=1.5):
+    hx = out_h(x + e, z) - out_h(x - e, z)
+    hz = out_h(x, z + e) - out_h(x, z - e)
+    n = np.stack([-hx, np.full_like(hx, 2 * e), -hz], -1)
+    return n / np.linalg.norm(n, axis=-1, keepdims=True)
+
+
+def visible(x, y, z, d, far, steps=44):
+    """Part de lumière qui arrive de la direction d (lancer de rayons sur le relief, pénombre douce)."""
+    v = np.ones_like(x)
+    for i in range(1, steps + 1):
+        t = far * (i / steps) ** 1.6
+        hh = out_h(x + d[0] * t, z + d[2] * t)
+        v = np.minimum(v, np.clip(1 - (hh - (y + 1.2 + d[1] * t)) / (2.0 + .06 * t), 0, 1))
+    return v
+
+
+# ---------------------------------------------------------------- maillages
+
+class Mesh:
+    """Sommets (position, normale, couleur RGBA 0-255, e) et triangles ; sens trigonométrique vu de l'extérieur."""
+
+    def __init__(self):
+        self.p, self.n, self.c, self.e, self.i = [], [], [], [], []
+        self.nv = 0
+
+    def add(self, p, n, c, idx, e=0):
+        p = np.asarray(p, np.float64).reshape(-1, 3)
+        n = np.asarray(n, np.float64).reshape(-1, 3)
+        c = np.asarray(c, np.float64)
+        if c.ndim == 1:
+            c = np.broadcast_to(c, (len(p), len(c)))
+        if c.shape[1] == 3:
+            c = np.concatenate([c, np.full((len(p), 1), 255.0)], 1)
+        e = np.broadcast_to(np.asarray(e, np.float64), (len(p),))
+        self.p.append(p)
+        self.n.append(n)
+        self.c.append(c)
+        self.e.append(e)
+        self.i.append(np.asarray(idx, np.int64).reshape(-1) + self.nv)
+        self.nv += len(p)
+
+    def flat(self, tris, c, e=0):
+        """Triangles à facettes : tris (n, 3, 3), couleur par triangle ou unique."""
+        tris = np.asarray(tris, np.float64).reshape(-1, 3, 3)
+        if not len(tris):
+            return
+        nn = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+        nn = nn / np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
+        c = np.asarray(c, np.float64)
+        if c.ndim == 2 and len(c) == len(tris):
+            c = np.repeat(c, 3, 0)
+        self.add(tris.reshape(-1, 3), np.repeat(nn, 3, 0), c, np.arange(len(tris) * 3), e)
+
+    def arrays(self):
+        if not self.p:
+            return np.zeros((0, 3)), np.zeros((0, 3)), np.zeros((0, 4)), np.zeros(0), np.zeros(0, np.int64)
+        return np.concatenate(self.p), np.concatenate(self.n), np.concatenate(self.c), np.concatenate(self.e), np.concatenate(self.i)
+
+
+def rot_y(a):
+    c, s = np.cos(a), np.sin(a)
+    return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+
+
+def box(m, c0, size, col, yaw=0.0, top=None, e=0, pitch=0.0, roll=0.0):
+    """Pavé centré en c0 (le bas si size[1] est donné depuis le sol : c0 est le centre). top : couleur du dessus."""
+    hx, hy, hz = size[0] / 2, size[1] / 2, size[2] / 2
+    v = np.array([[-hx, -hy, -hz], [hx, -hy, -hz], [hx, hy, -hz], [-hx, hy, -hz], [-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]])
+    R = rot_y(yaw)
+    if pitch:
+        cp, sp = np.cos(pitch), np.sin(pitch)
+        R = R @ np.array([[1, 0, 0], [0, cp, -sp], [0, sp, cp]])
+    if roll:
+        cr, sr = np.cos(roll), np.sin(roll)
+        R = R @ np.array([[cr, -sr, 0], [sr, cr, 0], [0, 0, 1]])
+    v = v @ R.T + np.asarray(c0, np.float64)
+    faces = [(1, 0, 3, 2), (4, 5, 6, 7), (0, 4, 7, 3), (5, 1, 2, 6), (3, 7, 6, 2), (0, 1, 5, 4)]
+    for k, f in enumerate(faces):
+        q = v[list(f)]
+        cc = top if (k == 4 and top is not None) else col
+        m.flat([[q[0], q[1], q[2]], [q[0], q[2], q[3]]], cc, e)
+
+
+def cyl(m, a, b, ra, rb, col, n=8, cap=True, e=0, col_b=None):
+    """Tronc de cône de a à b (rayons ra, rb), lissé."""
+    a, b = np.asarray(a, np.float64), np.asarray(b, np.float64)
+    ax = b - a
+    L = np.linalg.norm(ax)
+    ax = ax / L
+    u = np.cross(ax, [0, 1, 0] if abs(ax[1]) < .9 else [1, 0, 0])
+    u = u / np.linalg.norm(u)
+    w = np.cross(ax, u)
+    t = np.arange(n) / n * 2 * np.pi
+    ring = np.cos(t)[:, None] * u + np.sin(t)[:, None] * w
+    p = np.concatenate([a + ring * ra, b + ring * rb])
+    nn = np.concatenate([ring, ring])
+    cb = col if col_b is None else col_b
+    cc = np.concatenate([np.broadcast_to(col, (n, 3)), np.broadcast_to(cb, (n, 3))])
+    idx = []
+    for i in range(n):
+        j = (i + 1) % n
+        idx += [i, j, n + i, j, n + j, n + i]
+    m.add(p, nn, cc, idx, e)
+    if cap and rb > 0:
+        m.flat([[b + ring[i] * rb, b + ring[(i + 1) % n] * rb, b] for i in range(n)][::1], cb, e)
+
+
+def icosphere(sub):
+    t = (1 + 5 ** .5) / 2
+    v = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]]
+    f = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
+         [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]
+    v = [np.array(p, np.float64) / np.linalg.norm(p) for p in v]
+    for _ in range(sub):
+        cache, nf = {}, []
+
+        def mid(a, b):
+            k = (min(a, b), max(a, b))
+            if k not in cache:
+                p = v[a] + v[b]
+                v.append(p / np.linalg.norm(p))
+                cache[k] = len(v) - 1
+            return cache[k]
+
+        for a, b, c in f:
+            ab, bc, ca = mid(a, b), mid(b, c), mid(c, a)
+            nf += [[a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]]
+        f = nf
+    return np.array(v), np.array(f)
+
+
+ROCK_C = (C(74, 70, 80), C(104, 96, 100))
+SNOW = C(226, 233, 246)                         # neige des maillages dessinés en couleur affichée (lointain, sapins)
+# Neige des objets éclairés par le moteur (constructions, rochers) : les lumières du jeu sont réglées pour que les
+# voitures restent lisibles la nuit ; à leur échelle une neige blanche sortirait brûlée. Même facteur que snow_k du sol.
+SNOW_LIT = C(128, 139, 162)
+
+
+def rock(m, cx, cy, cz, r, h, seed, sub=2):
+    """Bloc de roche : sphère déformée à facettes, base enfouie, neige sur les replats."""
+    v, f = icosphere(sub)
+    sx, sz = seed * 7.13, seed * 3.71
+    d = 1 + .34 * (fbm(v[:, 0] * 1.3 + sx, v[:, 2] * 1.3 + v[:, 1] * .9 + sz) - .5) + .2 * (vnoise(v[:, 0] * 3.1 + sz, v[:, 1] * 3.1 + sx) - .5)
+    q = v * d[:, None]
+    q[:, 1] = np.where(q[:, 1] > 0, np.abs(q[:, 1]) ** .8, q[:, 1] * .45)   # dessus plus plat, base courte
+    p = q * np.array([r * 1.03, h, r * 1.03]) + np.array([cx, cy + h * .08, cz])
+    tris = p[f]
+    nn = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    nn = nn / np.linalg.norm(nn, axis=1, keepdims=True)
+    ctr = tris.mean(1)
+    g = vnoise(ctr[:, 0] * .9 + sx, ctr[:, 1] * 2.2 + ctr[:, 2] * .9)
+    col = ROCK_C[0] * (1 - g[:, None]) + ROCK_C[1] * g[:, None]
+    col = col * (.72 + .28 * np.clip((ctr[:, 1] - cy) / h, 0, 1))[:, None]
+    sn = smooth(.5, .72, nn[:, 1] + (vnoise(ctr[:, 0] * 1.7, ctr[:, 2] * 1.7) - .5) * .3)
+    col = col * (1 - sn[:, None]) + SNOW_LIT * sn[:, None]
+    m.flat(tris, col)
+
+
+# ---------------------------------------------------------------- sapins
+
+def conifer(variant, far=False):
+    """Sapin chargé de neige, pied à l'origine, 1 m de haut par unité (hauteur réelle : échelle de l'instance × H)."""
+    m = Mesh()
+    H, R0, NT = [(11.0, 2.5, 6), (13.5, 2.2, 7), (8.0, 2.4, 5), (10.0, 2.9, 5)][variant % 4]
+    rng = np.random.default_rng(40 + variant)
+    if far:
+        NT, n = 3, 5
+    else:
+        n = 10
+        cyl(m, [0, -.3, 0], [0, H * .34, 0], .36, .17, C(58, 46, 40), 6, cap=False)
+    green0, green1 = C(16, 38, 34), C(40, 72, 58)
+    y = H * (.2 if not far else .07)       # proche : tronc dégagé, les voitures passent sous les premières branches
+    for k in range(NT):
+        f = k / (NT - 1)
+        rb = R0 * (1 - f * .82) * (1.0 if not far else 1.08)
+        th = (H - y) * (.44 if k < NT - 1 else 1.0)
+        yb, ya = y, y + max(th, H * .16)
+        t = (np.arange(n) + rng.uniform(0, 1)) / n * 2 * np.pi
+        star = np.where(np.arange(n) % 2 == 0, 1.0, .68 if not far else .8) * (1 + rng.uniform(-.08, .08, n))
+        droop = np.where(np.arange(n) % 2 == 0, -.11 * rb, .1 * rb)
+        ring = np.stack([np.cos(t) * rb * star, yb + droop, np.sin(t) * rb * star], 1)
+        apex = np.array([[rng.uniform(-.05, .05) * rb, ya, rng.uniform(-.05, .05) * rb]])
+        nr = np.stack([np.cos(t), np.full(n, .55), np.sin(t)], 1)
+        nr /= np.linalg.norm(nr, axis=1, keepdims=True)
+        # Neige sur le dessus de chaque étage, frange vert sombre au bout des branches : de loin, des bandes claires
+        # et sombres qui se lisent comme un sapin chargé de neige.
+        snow_tip = SNOW * (.97 if k > 0 else .92)
+        gcol = green0 * (1 - f * .5) + green1 * (f * .5)
+        rc = gcol * (.8 + .35 * rng.uniform(0, 1, (n, 1)))
+        rc = np.where((np.arange(n) % 2 == 0)[:, None], rc * .72 + SNOW * .28, rc)
+        mid = (ring + apex) / 2 + np.array([0, .04 * rb, 0])
+        mc = np.tile(snow_tip * .94, (n, 1)) if not far else rc * .4 + snow_tip * .6
+        p = np.concatenate([ring, mid, apex])
+        nn = np.concatenate([nr, nr, [[0, 1, 0]]])
+        cc = np.concatenate([rc, mc, [snow_tip]])
+        idx = []
+        for i in range(n):
+            j = (i + 1) % n
+            idx += [i, n + i, j, j, n + i, n + j, n + i, 2 * n, n + j]
+        m.add(p, nn, cc, idx)
+        if not far and k < 3:
+            # Dessous de l'étage : sombre, vu d'en bas et entre les branches.
+            idx2 = []
+            cpt = np.array([[0, yb + .12 * rb, 0]])
+            for i in range(n):
+                idx2 += [n, i, (i + 1) % n]
+            m.add(np.concatenate([ring, cpt]), np.tile([[0, -1, 0]], (n + 1, 1)), green0 * .55, idx2)
+        y = yb + (ya - yb) * (.5 if not far else .56)
+    return m, H
+
+
+# ---------------------------------------------------------------- lointain
+
+def wall_radius(th):
+    """Distance du centre à la barrière (sdf = -0,3) dans la direction th (radians, 0 = nord)."""
+    lo, hi = np.zeros_like(th), np.full_like(th, 140.0)
+    for _ in range(44):
+        mid = (lo + hi) / 2
+        inside = P.sdf(np.sin(th) * mid, np.cos(th) * mid) < -.3
+        lo, hi = np.where(inside, mid, lo), np.where(inside, hi, mid)
+    return (lo + hi) / 2
+
+
+def forest_k(x, z, h, ny, info):
+    """Densité de forêt, 0 à 1 : replat sud et versants bas ; ni glace, ni roche raide, ni terrasse, ni chemin."""
+    th = info["th"]
+    south = np.exp(-((np.abs(th) - 180.0) / 80.0) ** 2)
+    east = np.exp(-((th - 100.0) / 38.0) ** 2) * .8
+    west = np.exp(-((th + 100.0) / 30.0) ** 2) * .55
+    nw = np.exp(-((th + 52.0) / 22.0) ** 2) * .6
+    ne = np.exp(-((th - 62.0) / 16.0) ** 2) * .5
+    k = np.clip(south + east + west + nw + ne, 0, 1)
+    k = k * (.45 + .9 * fbm(x / 60.0 + 4.0, z / 60.0 + 1.0))
+    line = 92.0 + 40.0 * fbm(x / 90.0 + 2.0, z / 90.0 + 5.0)
+    k = k * (1 - smooth(line - 22.0, line + 8.0, h)) * smooth(.74, .86, ny)
+    k = k * smooth(3.0, 9.0, info["lk"]) * (1 - np.clip(info["gk"] * 3, 0, 1)) * (1 - info["pad"]) * smooth(3.0, 9.0, info["cd"])
+    road = (np.abs(z - P.ARCH[1]) < 9.0) & (x < -98.0) & (x > P.CHALET[0] - 8.0)
+    paddock = (x < -102.0) & (x > -150.0) & (np.abs(z - 2.0) < 44.0)
+    for mx, mz, _ in P.MASTS:
+        k = k * smooth(3.0, 7.0, np.hypot(x - mx, z - mz))
+    return np.clip(k, 0, 1) * ~road * ~paddock * (info["s"] > 8.5) * (P.gorge_d(x, z) > 5.0)
+
+
+def far_terrain(m):
+    """Maillage en anneaux autour de la barrière."""
+    NA, NK = 360, 70
+    th = (np.arange(NA) + .5) / NA * 2 * np.pi
+    rw = wall_radius(th)
+    kk = np.arange(NK)
+    tk = 1.0 * kk + (R_FAR - 1.0 * (NK - 1)) / (NK - 1) ** 2.15 * kk ** 2.15
+    x = np.sin(th)[None, :] * (rw[None, :] + tk[:, None])
+    z = np.cos(th)[None, :] * (rw[None, :] + tk[:, None])
+    h, info = outside(x, z)
+    n = normals(x, z, 1.5)
+    # Matières. Terrain (0) : le shader décide neige ou roche au pixel (pente, bruit) ; les sommets ne portent que
+    # des réglages : r = penchant pour la roche (128 = neutre), g = teinte de la neige, b = ombre du sous-bois.
+    slope = 1 - n[..., 1]
+    fk = forest_k(x, z, h, n[..., 1], info)
+    bias = .16 * smooth(110.0, 260.0, h) - .7 * (1 - smooth(0.0, .35, info["k"])) + .1 * (fbm(x / 60.0 + 2.0, z / 60.0 + 7.0) - .5)
+    # le talus reste de la neige, même sur sa face raide ; la paroi de la montagne et celles du gouffre sont de la roche
+    bias = bias - 1.2 * smooth(.1, .5, info["bank"]) + .5 * info["cliff"] * (1 - smooth(6.0, 14.0, info["s"])) + .5 * (1 - smooth(0.0, 4.0, P.gorge_d(x, z)))
+    col = np.stack([128 + 127 * np.clip(bias, -1, 1), 255 * fbm(x / 46.0 + 9.0, z / 46.0 + 3.0), 255 * smooth(.2, .7, fk)], -1)
+    mat = np.zeros(x.shape, np.int64)
+    # Torrent gelé et lac (2) : teinte de la glace selon la profondeur ; les plaques de neige soufflée sont dessinées
+    # par le shader. Glacier (3) : névé clair en haut, glace vive sur la langue et où la pente est forte.
+    cre = (1 - smooth(1.5, 3.5 + 3.0 * info["cu"], info["cd"])) * (x > 100) * (1 - info["lake"])
+    dd = smooth(0.0, -34.0, info["lk"])
+    ice_c = C(104, 150, 168)[None, None] * (1 - dd[..., None]) + C(30, 62, 90)[None, None] * dd[..., None]
+    ice_c = ice_c * (.9 + .2 * fbm(x / 26.0, z / 26.0))[..., None]
+    ice_c = np.where((cre > .5)[..., None], np.zeros(x.shape + (3,)) + C(120, 168, 190), ice_c)
+    lake = info["lake"] * (1 - np.clip(info["gk"] * 4, 0, 1))
+    mat = np.where((lake > .5) | (cre > .5), 2, mat)
+    gk = np.clip(info["gk"] * 1.6, 0, 1)
+    blue = np.clip(smooth(.1, .3, slope) * .8 + .45 * (1 - smooth(300.0, 380.0, z)), 0, 1)
+    g_c = C(214, 228, 244)[None, None] * (1 - blue[..., None]) + C(128, 182, 226)[None, None] * blue[..., None]
+    g_c = g_c * (.92 + .16 * fbm(x / 30.0 + 1.0, z / 30.0 + 4.0))[..., None]
+    mat = np.where(gk > .5, 3, mat)
+    # Lumière calculée : ombre portée de la Lune, dernier soleil du crépuscule sur les hauteurs.
+    vm = visible(x, h, z, MOON, 520.0)
+    tw = np.array([TWI[0], .12, TWI[2]])
+    tw = tw / np.linalg.norm(tw)
+    vt = visible(x, h, z, tw, 620.0, 36) * smooth(55.0, 190.0, h) * np.clip((n @ tw) * 1.6 + .25, 0, 1)
+    idx = []
+    for k in range(NK - 1):
+        a = k * NA + np.arange(NA)
+        b = k * NA + (np.arange(NA) + 1) % NA
+        idx.append(np.stack([a, a + NA, b, b, a + NA, b + NA], 1).reshape(-1))
+    tri = np.concatenate(idx).reshape(-1, 3)
+    # Une matière par triangle (glacier dès qu'un sommet en est, lac si les trois en sont, terrain sinon) ; un sommet
+    # partagé par deux matières est dédoublé : chaque copie porte la couleur de la sienne, rien ne se mélange.
+    vmat = mat.reshape(-1)[tri]
+    tmat = np.where((vmat == 3).any(1), 3, np.where((vmat == 2).all(1), 2, 0))
+    uniq, inv = np.unique(tri * 4 + tmat[:, None], return_inverse=True)
+    vid, um = uniq // 4, uniq % 4
+    csel = np.where((um == 3)[:, None], g_c.reshape(-1, 3)[vid], np.where((um == 2)[:, None], ice_c.reshape(-1, 3)[vid], col.reshape(-1, 3)[vid]))
+    rgba = np.concatenate([np.clip(csel, 0, 255), (vm.reshape(-1)[vid] * 255)[:, None]], 1)
+    e = np.clip(np.round(vt.reshape(-1)[vid] * 15), 0, 15) * 16 + um
+    m.add(np.stack([x, h, z], -1).reshape(-1, 3)[vid], n.reshape(-1, 3)[vid], rgba, inv.reshape(-1), e)
+    return dict(x=x, z=z, h=h, n=n, info=info, fk=fk)
+
+
+def scatter(rng):
+    """Emplacements des sapins : [x, y, z, échelle, cap, variante, classe (0 aire, 1 proche, 2 lointain), rang, distance à la barrière]."""
+    out = []
+    for x, z, sc, v in P.TREES:
+        out.append([x, float(P.height(np.array(x), np.array(z))) - .15, z, sc, rng.uniform(0, 6.28), v, 0, 0, 0])
+    for cls, step, s0, s1, sc0 in ((1, 5.2, 8.5, 92.0, 1.0), (2, 9.5, 92.0, 400.0, 1.45)):
+        g = np.arange(-560.0, 560.0, step)
+        gx, gz = np.meshgrid(g, g)
+        gx = (gx + rng.uniform(-.45, .45, gx.shape) * step).reshape(-1)
+        gz = (gz + rng.uniform(-.45, .45, gz.shape) * step).reshape(-1)
+        s = P.sdf(gx, gz)
+        ok = (s > s0) & (s <= s1)
+        gx, gz = gx[ok], gz[ok]
+        h, info = outside(gx, gz)
+        n = normals(gx, gz, 2.0)
+        fk = forest_k(gx, gz, h, n[:, 1], info)
+        keep = rng.uniform(0, 1, len(gx)) < np.clip(fk * 1.25, 0, 1)
+        for i in np.nonzero(keep)[0]:
+            out.append([gx[i], h[i] - .2, gz[i], sc0 * rng.uniform(.75, 1.35), rng.uniform(0, 6.28), int(rng.integers(0, 4 if cls == 1 else 2)), cls, rng.uniform(0, 1), s[ok][i]])
+    return out
+
+
+def cliff_wall(m):
+    """Paroi de la montagne au bord de l'aire (du gouffre à l'épaule du sud-ouest) : gradins de roche à facettes, de la
+    même facture que les rochers, neige sur les replats. Elle part du sol de l'aire (du fond du gouffre là où le
+    contour le traverse) et rejoint le relief du lointain 7 m derrière le contour."""
+    S = [-.3, .25, .95, 1.35, 2.5, 2.95, 4.3, 4.9, 7.2]
+    F = [0, .15, .21, .41, .47, .67, .73, .93, 1.0]
+    az = np.radians(np.arange(98.0, 225.01, 1.45))
+    rw = wall_radius(az)
+    ox, oz = np.sin(az) * rw, np.cos(az) * rw
+    gx = P.sdf(ox + .5, oz) - P.sdf(ox - .5, oz)
+    gz = P.sdf(ox, oz + .5) - P.sdf(ox, oz - .5)
+    gl = np.maximum(np.hypot(gx, gz), 1e-6)
+    nx, nz = gx / gl, gz / gl
+    y0 = np.minimum(P.height(ox - nx * .6, oz - nz * .6), P.height(ox, oz)) - .7
+    y1 = out_h(ox + nx * S[-1], oz + nz * S[-1]) + .35
+    u = np.arange(len(az))
+    rows = []
+    for j in range(len(S)):
+        jit = (vnoise(u * .43 + j * 3.7, j * 1.9 + 5.0) - .5)
+        sj = S[j] + (1.1 * jit if 0 < j < len(S) - 1 else 0)
+        fj = np.clip(F[j] + (.07 * (vnoise(u * .31 + 9.0, j * 2.7) - .5) if 0 < j < len(S) - 1 else 0), 0, 1)
+        rows.append(np.stack([ox + nx * sj, y0 + (y1 - y0) * fj, oz + nz * sj], 1))
+    rows = np.array(rows)                                        # (rangée, colonne, 3)
+    tris = []
+    for j in range(len(S) - 1):
+        for i in range(len(az) - 1):
+            a, b, c, d = rows[j, i], rows[j, i + 1], rows[j + 1, i + 1], rows[j + 1, i]
+            tris += [[a, b, c], [a, c, d]] if (i + j) % 2 else [[a, b, d], [b, c, d]]
+    tris = np.array(tris)
+    nn = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    ctr = tris.mean(1)
+    flip = nn[:, 1] < 0                                          # faces tournées vers le ciel et vers l'aire
+    tris[flip] = tris[flip][:, [0, 2, 1]]
+    nn[flip] *= -1
+    nn = nn / np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
+    g = vnoise(ctr[:, 0] * .5 + 3.0, ctr[:, 1] * 1.4 + ctr[:, 2] * .5)
+    col = ROCK_C[0] * (1 - g[:, None]) + ROCK_C[1] * g[:, None]
+    col = col * (.78 + .3 * vnoise(ctr[:, 1] * .9 + 1.0, (ctr[:, 0] + ctr[:, 2]) * .05))[:, None]      # strates
+    blue = smooth(-5.0, -15.0, ctr[:, 1])[:, None] * .5                                                    # glace au fond du gouffre
+    col = col * (1 - blue) + C(84, 124, 160) * blue
+    sn = smooth(.55, .78, nn[:, 1] + (vnoise(ctr[:, 0] * .8, ctr[:, 2] * .8) - .5) * .25)
+    col = col * (1 - sn[:, None]) + SNOW_LIT * sn[:, None]
+    m.flat(tris, col)
+
+
+def icefall(m):
+    """Cascade gelée : elle descend de la montagne dans la tête du gouffre, derrière la paroi sud (glace, matière 3)."""
+    g = np.array(P.GORGE)
+    d = g[-1] - g[-2]
+    d = d / np.hypot(*d)
+    nr = np.array([d[1], -d[0]])
+    t = np.linspace(1.0, 34.0, 18)
+    w = np.interp(t, [1.0, 12.0, 34.0], [3.6, 2.6, 1.3])
+    p, c = [], []
+    for i, tt in enumerate(t):
+        for j, sd in enumerate((-1.0, 0.0, 1.0)):
+            x, z = g[-1] + d * tt + nr * w[i] * sd
+            p.append([x, float(out_h(np.array([x]), np.array([z]))[0]) + (.75 if sd == 0 else .2), z])
+            c.append(list(C(150, 198, 232) * (.9 + .16 * ((i * 7 + j * 3) % 5) / 4)) + [255])
+    idx = []
+    for i in range(len(t) - 1):
+        for j in range(2):
+            a = i * 3 + j
+            idx += [a, a + 3, a + 1, a + 3, a + 4, a + 1]
+    p = np.array(p)
+    tri = np.array(idx).reshape(-1, 3)
+    fn = np.cross(p[tri[:, 1]] - p[tri[:, 0]], p[tri[:, 2]] - p[tri[:, 0]])
+    vn = np.zeros_like(p)
+    for k in range(3):
+        np.add.at(vn, tri[:, k], fn)
+    vn = vn / np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-9)
+    m.add(p, vn, np.array(c), np.array(idx), np.full(len(p), 3))
+
+
+# ---------------------------------------------------------------- écriture
+
+def pack_chunk(kind, lod, shift, var, p, n, c, e, idx):
+    """Un bloc : en-tête, puis positions, normales, couleurs, e (chaque table alignée sur deux octets), indices."""
+    q = np.round(np.asarray(p, np.float64).reshape(-1, 3) * (1 << shift))
+    assert np.abs(q).max(initial=0) < 32767, "bloc %d : sommet hors de portée (%.1f m)" % (kind, np.abs(np.asarray(p)).max())
+    assert len(q) <= 65535 or len(idx) == 0, "bloc %d : %d sommets" % (kind, len(q))
+
+    def even(b):
+        return b + (b"\0" if len(b) % 2 else b"")
+
+    out = struct.pack("<BBBBIII", kind, lod, shift, var, len(q), len(idx), 0) + q.astype("<i2").tobytes()
+    out += even(np.clip(np.round(np.asarray(n) * 127), -127, 127).astype("i1").tobytes())
+    out += np.clip(np.round(c), 0, 255).astype("u1").tobytes()
+    out += even(np.clip(np.round(e), 0, 255).astype("u1").tobytes())
+    return out + np.asarray(idx, "<u2").tobytes()
+
+
+def split(mesh, kind, lod, shift, var=0, limit=65000):
+    """Découpe un maillage en blocs de moins de 65 535 sommets (triangles entiers)."""
+    p, n, c, e, idx = mesh.arrays()
+    out = []
+    if len(p):
+        # Sommets identiques une fois arrondis (coins des facettes d'un même pan) : un seul exemplaire.
+        key = np.concatenate([np.round(p * (1 << shift)), np.round(n * 127), np.round(c), np.round(e)[:, None]], 1).astype(np.int64)
+        _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+        p, n, c, e, idx = p[first], n[first], c[first], e[first], inv.reshape(-1)[idx]
+    tri = idx.reshape(-1, 3)
+    start = 0
+    while start < len(tri):
+        used, remap, end = {}, [], start
+        while end < len(tri) and len(used) + 3 <= limit:
+            for vi in tri[end]:
+                if vi not in used:
+                    used[vi] = len(used)
+            end += 1
+        sel = np.fromiter(used.keys(), np.int64, len(used))
+        lut = np.zeros(len(p), np.int64)
+        lut[sel] = np.arange(len(sel))
+        out.append(pack_chunk(kind, lod, shift, var, p[sel], n[sel], c[sel], e[sel], lut[tri[start:end]].reshape(-1)))
+        start = end
+    return out
+
+
+def main():
+    rng = np.random.default_rng(1907)
+    chunks, stats = [], {}
+    far = Mesh()
+    T = far_terrain(far)
+    stats["lointain"] = (far.nv, sum(len(i) for i in far.i) // 3)
+    import alaska_build as B                    # constructions (tools/alaska_build.py)
+    M = dict(near=Mesh(), hi=Mesh(), lit=Mesh(), add=Mesh(), panel=Mesh(), far_b=Mesh(), sprites=[])
+    B.build(sys.modules[__name__], M)
+    # Rochers fixes de l'aire, blocs épars hors de l'enceinte.
+    for x, z, r, h, sd in P.ROCKS:
+        rock(M["near"], x, float(P.height(np.array(x), np.array(z))), z, r, h, sd)
+    for i in range(46):
+        a, d = rng.uniform(0, 6.28), rng.uniform(8.0, 70.0)
+        rw = float(wall_radius(np.array([a]))[0])
+        x, z = np.sin(a) * (rw + d), np.cos(a) * (rw + d)
+        hh, info = outside(np.array([x]), np.array([z]))
+        if info["lk"][0] < 4 or info["pad"][0] > .01 or (x < -100 and abs(z) < 46):
+            continue
+        rr = rng.uniform(.9, 2.6)
+        rock(M["near" if i % 2 else "hi"], x, float(hh[0]), z, rr, rr * rng.uniform(.6, 1.1), 20 + i, 1)
+    cliff_wall(M["near"])
+    icefall(M["far_b"])
+    p, n, c, e, idx = M["far_b"].arrays()
+    if len(p):
+        far.add(p, n, c, idx, e)
+    chunks += split(far, FAR, 0, 5)
+    chunks += split(M["near"], NEAR, 0, 6)
+    chunks += split(M["hi"], NEAR, 1, 6)
+    chunks += split(M["lit"], GLOW, 0, 6)
+    chunks += split(M["add"], ADD, 0, 5)
+    chunks += split(M["panel"], PANEL, 0, 6)
+    sprites = M["sprites"]
+    for k in ("near", "hi", "lit", "add", "panel", "far_b"):
+        stats[k] = (M[k].nv, sum(len(i) for i in M[k].i) // 3)
+    for v in range(4):
+        tm, H = conifer(v)
+        chunks += split(tm, TREE, 0, 8, v)
+        stats["sapin %d" % v] = (tm.nv, sum(len(i) for i in tm.i) // 3)
+    for v in range(2):
+        tm, H = conifer(v, True)
+        chunks += split(tm, TREE_FAR, 0, 8, v)
+        stats["sapin lointain %d" % v] = (tm.nv, sum(len(i) for i in tm.i) // 3)
+    inst = np.array(scatter(rng))
+    ip = inst[:, :3]
+    ic = np.stack([np.clip(inst[:, 3] * 64, 0, 255), np.clip(inst[:, 8] * 2, 0, 255), inst[:, 6], np.zeros(len(inst))], 1)
+    inn = np.stack([inst[:, 5] / 127.0, inst[:, 4] / 6.2832 * 126 / 127.0, inst[:, 7] * 126 / 127.0], 1)
+    chunks.append(pack_chunk(INST, 0, 5, 0, ip, inn, ic, np.zeros(len(inst)), []))
+    stats["instances"] = tuple(int((inst[:, 6] == k).sum()) for k in range(3))
+    stats["proches à 14/35/60 m"] = tuple(int(((inst[:, 6] == 1) & (inst[:, 8] < d)).sum()) for d in (14, 35, 60))
+    if sprites:
+        sp = np.array(sprites, np.float64)
+        chunks.append(pack_chunk(SPRITE, 0, 5, 0, sp[:, :3], np.zeros((len(sp), 3)), np.concatenate([sp[:, 3:6], (sp[:, 6:7] * 8)], 1), sp[:, 7], []))
+        stats["halos"] = len(sp)
+    blob = b"AKD1" + struct.pack("<I", len(chunks)) + b"".join(chunks)
+    (ROOT / "docs" / "maps" / "alaska_decor.bin").write_bytes(blob)
+    b64 = base64.b64encode(gzip.compress(blob, 9, mtime=0)).decode()
+    (ROOT / "assets" / "arenas" / "alaska_decor_data.gd").write_text(
+        "## Décor de l'arène Alaska : fichier AKD1 (tools/gen_alaska.py), compressé (gzip) puis en base64. Ne pas modifier à la main.\n"
+        "const B64 := \"%s\"\n" % b64, encoding="utf-8")
+    B.atlas(ROOT)
+    for k, v in stats.items():
+        print("  %-20s %s" % (k, v))
+    print("alaska_decor.bin %.0f Ko ; alaska_decor_data.gd %.0f Ko" % (len(blob) / 1024, len(b64) / 1024))
+    if len(sys.argv) > 1:
+        g = np.arange(-540.0, 540.0, 3.0)
+        gx, gz = np.meshgrid(g, g[::-1])
+        hh = out_h(gx, gz)
+        hh = np.where(P.sdf(gx, gz) < 0, P.height(gx, gz), hh)
+        nn = normals(gx, gz, 3.0)
+        sh = np.clip(nn @ MOON, 0, 1)
+        im = np.clip(40 + hh * .5, 0, 255)[..., None] * np.array([.6, .7, 1.0]) * (.35 + .9 * sh[..., None])
+        Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(sys.argv[1])
+
+
+if __name__ == "__main__":
+    main()

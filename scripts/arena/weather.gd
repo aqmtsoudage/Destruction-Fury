@@ -62,6 +62,14 @@ static var night := false
 ## Multijoueur (étape 8) : météo et heure imposées par l'hôte : {"wx": type, "night": bool}.
 static var force := {}
 static var wet := 0.0
+## Alaska : neige fraîche, 0 à 1. Seule météo de l'arène : ciel dégagé au départ, puis de grosses chutes de neige après
+## SNOW_AT secondes (60 s de jeu, après les 3,6 s du décompte), pleines SNOW_RAMP secondes plus tard. L'adhérence passe
+## par wet, la même voie que la pluie (car.gd) : 10 % de moins à pleine neige, à tous les niveaux graphiques.
+static var snow := 0.0
+const SNOW_AT := 63.6
+const SNOW_RAMP := 40.0
+var _snow_t := 0.0
+var _snow_said := false
 ## Force de la lumière directionnelle (1 partout ; SkateDecor la fait monter avant le départ : les projecteurs s'allument).
 static var key_gain := 1.0
 
@@ -120,6 +128,8 @@ var _rain_mat: ShaderMaterial
 var _rain_t := 0.0
 var _floods: Array[SpotLight3D] = []
 var _beams: Array[MeshInstance3D] = []
+var _ak := false              # Alaska
+var _tw := false              # Alaska au crépuscule polaire (réglage Jour)
 var _hills: MeshInstance3D
 var _head: SpotLight3D
 var _head2: SpotLight3D
@@ -136,7 +146,11 @@ func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky:
 	sky_mat = p_sky
 	hq = Quality.hq()
 	_compat = Quality.compat()
-	night = wants_night()
+	# Alaska : toujours la nuit pour les phares, les feux et les projecteurs ; le réglage Jour / Nuit choisit entre
+	# le crépuscule polaire (_tw) et la nuit polaire.
+	_ak = arena.kind == Arena.ALASKA
+	_tw = _ak and not wants_night()
+	night = wants_night() or _ak
 	_cn = night and arena.after_rain
 	_ev = arena.kind == Arena.CITY and not night
 	_pz = night and arena.kind == Arena.PARKING
@@ -144,6 +158,7 @@ func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky:
 	_bh = arena.kind == Arena.SKATEPARK and not night
 	key_gain = 1.0
 	wet = 0.0
+	snow = 0.0
 	RenderingServer.global_shader_parameter_set("df_front", Vector4(-1000.0, -1000.0, 0.0, 0.0))
 	RenderingServer.global_shader_parameter_set("df_front2", Vector4(FRONT_WIND.x, FRONT_WIND.y, 0.0, 0.0))
 
@@ -160,7 +175,7 @@ func _ready() -> void:
 	if hq:
 		_build_rain()
 		# Champ de maïs : de vraies pentes (MaisDecor) ; Skatepark : la ville ferme l'horizon (SkateDecor).
-		if arena.kind != Arena.MAIS and arena.kind != Arena.SKATEPARK:
+		if arena.kind != Arena.MAIS and arena.kind != Arena.SKATEPARK and not _ak:
 			_hills = Backdrop.build_hills(self, arena.kind == Arena.STADE_XL, night)
 	start()
 	_apply_weather(0.0)
@@ -338,6 +353,27 @@ func _apply_time_of_day() -> void:
 			fill.light_energy = 0.55
 			fill_from = Vector3(SkateData.GLOW.x, 14.0, SkateData.GLOW.y)
 			expo = 1.12
+	if _ak:
+		# Alaska : la Lune (AlaskaData.MOON) fait les ombres, froide et argentée ; la neige renvoie le ciel. Au
+		# crépuscule, la dernière lueur rose du sud-ouest (AlaskaData.TWI) ourle les voitures et les reliefs ; en
+		# pleine nuit, c'est l'aurore qui pose un appoint vert d'eau venu du nord. Brume bleue très lointaine :
+		# les montagnes (260 à 480 m) restent nettes, les plans se détachent.
+		_f0 = 150.0
+		_f1 = 1500.0 if _tw else 1300.0
+		_fc = Backdrop.SKIES["polar" if _tw else "polar_n"]
+		_hemi_s = Color.hex(0x6f80c4ff if _tw else 0x3a5596ff)
+		_hemi_g = Color.hex(0x464f7cff if _tw else 0x1e2b50ff)
+		_hemi_i = 0.62 if _tw else 0.46
+		sun.light_color = lin(0xc2d2ff if _tw else 0xc8d8ff)
+		_sun_i = 1.05 if _tw else 1.2
+		sd = AlaskaData.MOON
+		fill.light_color = lin(0xff9a8c if _tw else 0x5fe0b4)
+		fill.light_energy = 0.42 if _tw else 0.2
+		fill_from = Vector3(AlaskaData.TWI.x, 0.22, AlaskaData.TWI.z) * 60.0 if _tw else Vector3(-10.0, 34.0, 60.0)
+		expo = 1.1
+		sun.directional_shadow_max_distance = maxf(sun.directional_shadow_max_distance, 100.0)
+		if arena.decor and arena.decor.alaska:
+			arena.decor.alaska.set_time(_tw)
 	sun.look_at_from_position(Vector3.ZERO, -sd.normalized(), Vector3.UP)
 	fill.look_at_from_position(fill_from, Vector3.ZERO, Vector3.UP)
 	_exposure = expo / 1.08
@@ -386,7 +422,7 @@ func _apply_weather(fl: float) -> void:
 	var w := _sky_weights()
 	# Brouillard couleur de l'horizon du ciel affiché (assombri par l'orage comme le ciel,
 	# éclairé par les éclairs).
-	var fl_lin := untonemap(_fc if (_dome() or _cn or _pz) else _horizon(w), _exposure)
+	var fl_lin := untonemap(_fc if (_dome() or _cn or _pz or _ak) else _horizon(w), _exposure)
 	fl_lin *= (1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * (0.15 if _front else 1.5))
 	env.fog_light_color = fl_lin.linear_to_srgb()
 	RenderingServer.global_shader_parameter_set("df_sky", Vector4(c, _sky_t, -fl if _front else fl * 0.8, _exposure))
@@ -399,6 +435,8 @@ func _apply_weather(fl: float) -> void:
 ## c pluie et orage, e brouillard. La nuit : nuit claire et nuit couverte (qui sert aussi à la
 ## pluie), et le brouillard est une brume de la couleur de l'horizon.
 func _sky_names() -> Array[String]:
+	if _ak:
+		return ["polar" if _tw else "polar_n", "", "", ""]
 	if night:
 		return ["night", "night_cloudy", "", ""]
 	if _fr:
@@ -452,6 +490,7 @@ func _bind_sky() -> void:
 	for m in mats:
 		m.set_shader_parameter("sky_fog_photo", 0.0 if n[3] == "" else 1.0)
 		m.set_shader_parameter("sky_haze", Backdrop.SKIES[n[0]])
+	sky_mat.set_shader_parameter("aurora_k", (0.8 if _tw else 1.0) if _ak else 0.0)
 	# Étoiles scintillantes : la photo de nuit 4K a des mipmaps (High et xHigh).
 	sky_mat.set_shader_parameter("sky_stars", 1.0 if night and hq else 0.0)
 	# Reflets « Simples » : la photo qui domine au départ (le cube peint du jeu web au Dôme).
@@ -646,9 +685,21 @@ func start() -> void:
 	r = 0.0
 	f = 0.0
 	wet = 0.0
+	snow = 0.0
+	_snow_t = 0.0
+	_snow_said = false
 	_next = 1e9
 	_fixed = true
 	var pr: String = str(force["wx"]) if force.has("wx") else SaveGame.pref("weather")
+	if _ak:
+		# Alaska : une seule météo. Dégagé au départ (les montagnes, la Lune et l'aurore sont l'identité de
+		# l'arène), puis les chutes de neige (process) ; force["snow"] les avance (captures, essais).
+		if force.has("snow"):
+			_snow_t = SNOW_AT + SNOW_RAMP * float(force["snow"])
+			_snow_said = true
+		_bind_sky()
+		_apply_snow()
+		return
 	if _cn and not (hq and KINDS.has(pr)):
 		# Casse auto après la pluie : nuit à demi couverte, brume légère, sol sec pour la physique
 		# (wet reste à 0 : l'humidité du décor est seulement visuelle). Un temps choisi à la main (High
@@ -677,7 +728,27 @@ func start() -> void:
 	_bind_sky()
 
 
+## Alaska : effets des chutes de neige (snow) sur l'image. La brume se rapproche sans cacher l'aire (460 m : une voiture
+## à l'autre bout reste nette), l'aurore pâlit derrière le rideau, le sol et le décor blanchissent, les flocons se serrent.
+func _apply_snow() -> void:
+	var s := snow
+	var hz: Color = _fc.lerp(Color(0.60, 0.64, 0.74) if _tw else Color(0.19, 0.24, 0.36), 0.6 * s)
+	env.fog_depth_begin = lerpf(_f0, 45.0, s)
+	env.fog_depth_end = lerpf(_f1, 460.0, s)
+	env.fog_light_color = untonemap(hz, _exposure).linear_to_srgb()
+	if sky_mat:
+		sky_mat.set_shader_parameter("aurora_k", (0.8 if _tw else 1.0) * (1.0 - 0.5 * s))
+	if arena.ground_mat:
+		arena.ground_mat.set_shader_parameter("fresh", s)
+	if arena.decor and arena.decor.alaska:
+		arena.decor.alaska.set_snow(s, hz)
+
+
 func icon_text() -> String:
+	if _ak:
+		if snow > 0.05:
+			return "Chutes de neige"
+		return "Crépuscule polaire" if _tw else "Nuit polaire"
 	if night and kind == "clear":
 		return "Nuit dégagée"
 	if _front:
@@ -741,6 +812,19 @@ func _process(dt: float) -> void:
 		RenderingServer.global_shader_parameter_set("df_front2", Vector4(FRONT_WIND.x, FRONT_WIND.y, 0.0, _gust_t))
 		if arena.decor and arena.decor.mais:
 			arena.decor.mais.set_light((1.0 - c) if _fr else 0.0, gu)
+	if _ak:
+		# Alaska : le temps du ciel avance (drapé de l'aurore) et la neige se met à tomber, à tous les niveaux graphiques.
+		_sky_t += dt
+		if running and not _in_garage():
+			_snow_t += dt
+		snow = smoothstep(SNOW_AT, SNOW_AT + SNOW_RAMP, _snow_t)
+		wet = snow
+		if _snow_t >= SNOW_AT and not _snow_said:
+			_snow_said = true
+			message.emit("Grosses chutes de neige : ça glisse !")
+		_apply_snow()
+		RenderingServer.global_shader_parameter_set("df_sky", Vector4(c, _sky_t, 0.0, _exposure))
+		return
 	if not hq:
 		return
 	if running and not _in_garage():

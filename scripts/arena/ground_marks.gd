@@ -53,6 +53,7 @@ var flat_img: Image
 var flat_tex: ImageTexture
 ## Dôme : carte de profondeur des ornières (mm), sa texture et son état au départ.
 var dome := false
+var snow := false           # Alaska : traces dans la neige, rayures sur la glace
 var dw := 0
 var dh := 0
 var dep := PackedByteArray()
@@ -119,6 +120,7 @@ func setup(p_arena: Arena) -> void:
 	churn.resize(cw * ch)
 	rut.resize(rw * rh)
 	dome = arena.kind == Arena.DOME
+	snow = arena.kind == Arena.ALASKA
 	if dome:
 		dw = cw * DQ
 		dh = ch * DQ
@@ -322,6 +324,13 @@ func _stamp_car(c: Car) -> void:
 			if slip > 0.4:
 				_add(seg, Vector4(14.0 / 255.0, 14.0 / 255.0, 14.0 / 255.0, clampf((slip - 0.3) * 0.3, 0.0, 0.35)), Vector4(ww * 0.9, 0.0, 0.0, 0.0), ww * 0.9)
 			continue
+		if snow and arena.data.ice[ci] > 0.5:
+			# Glace (Alaska) : ni ornière ni neige retournée ; une rayure claire, plus large et plus blanche quand
+			# la roue patine ou glisse. Mêmes couleurs que stamp() de docs/index.html.
+			if sp > 1.0:
+				var iw := ww * (0.35 + minf(0.6, slip))
+				_add(seg, Vector4(225.0 / 255.0, 235.0 / 255.0, 245.0 / 255.0, 0.1 + minf(0.35, slip * 0.5)), Vector4(iw, 0.0, 0.0, 0.0), iw)
+			continue
 		# Terre : boue retournée, ornière, sillon (relief puis couleur).
 		var nc := minf(0.55, churn[ci] + 0.0016 * mf + slip * 0.012)
 		if _flat_on and churn[ci] <= 0.1 and nc > 0.1:
@@ -347,6 +356,10 @@ func _stamp_car(c: Car) -> void:
 		_add(seg, Vector4(1.0, 1.0, 1.0, a * 0.4), Vector4(ww * 1.9, 1.0, 1.0, 0.0), ww * 1.9)
 		_add(seg, Vector4(0.0, 0.0, 0.0, minf(0.75, a * 1.6)), Vector4(ww * 0.75, 1.0, 1.0, 0.0), ww * 0.75)
 		var cc := Vector4(86.0 / 255.0, 66.0 / 255.0, 40.0 / 255.0, a) if m < 0.35 else Vector4(30.0 / 255.0, 23.0 / 255.0, 16.0 / 255.0, a)
+		if snow:
+			# Neige (Alaska) : trace tassée bleu-gris, plus sombre dans la poudreuse, liseré clair de neige rejetée.
+			_add(seg, Vector4(236.0 / 255.0, 241.0 / 255.0, 248.0 / 255.0, a * 0.5), Vector4(ww * 1.7, 0.0, 0.0, 0.0), ww * 1.7)
+			cc = Vector4(150.0 / 255.0, 168.0 / 255.0, 196.0 / 255.0, a) if m < 0.35 else Vector4(132.0 / 255.0, 152.0 / 255.0, 186.0 / 255.0, a)
 		var lw := ww * (0.6 if lost else 1.0)
 		_add(seg, cc, Vector4(lw, 0.0, 0.0, 0.0), lw)
 	_prev[id] = prev

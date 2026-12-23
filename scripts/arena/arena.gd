@@ -14,19 +14,19 @@ extends Node3D
 const WALL_H := 1.0         # hauteur du mur au-dessus du virage relevé (m)
 const WALL_COL_H := 6.0     # hauteur du mur invisible qui retient les voitures qui sautent (m)
 
-const FILES := ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking", "city", "mais"]
-const TITLES := ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking", "City", "Champ de maïs"]
-enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING, CITY, MAIS }
+const FILES := ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking", "city", "mais", "alaska"]
+const TITLES := ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking", "City", "Champ de maïs", "Alaska"]
+enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING, CITY, MAIS, ALASKA }
 ## Arènes proposées dans les menus. Le Stade XL (4) a été supprimé : son numéro reste réservé
 ## pour ne pas décaler les autres (sauvegardes, multijoueur).
 ## Dôme : direction de la rampe de projecteurs (lumière principale, vers la source), assez basse (40°)
 ## pour que les ornières portent une ombre lisible. Lue par Weather et par le sol (ground_dome.gdshader).
 const DOME_KEY := Vector3(-40.0, 55.0, -52.0)
-const KINDS := [STADE, CLAIRIERE, SKATEPARK, DOME, CASSE, PARKING, CITY, MAIS]
+const KINDS := [STADE, CLAIRIERE, SKATEPARK, DOME, CASSE, PARKING, CITY, MAIS, ALASKA]
 
 ## Place du véhicule exposé au garage.
 func show_pos() -> Vector2:
-	return MaisData.SHOW if kind == MAIS else SkateData.SHOW if kind == SKATEPARK else Vector2.ZERO
+	return MaisData.SHOW if kind == MAIS else SkateData.SHOW if kind == SKATEPARK else AlaskaData.SHOW if kind == ALASKA else Vector2.ZERO
 
 
 ## Piles d'épaves de la Casse auto : [x, z, angle, nombre d'épaves empilées].
@@ -105,6 +105,8 @@ func _ready() -> void:
 	if kind == MAIS:
 		corn = ArenaCorn.new(self)
 		add_child(corn)
+	if kind == ALASKA:
+		_build_alaska()
 	decor = ArenaDecor.new(self)
 	add_child(decor)
 	props = ArenaProps.new(self)
@@ -195,8 +197,42 @@ func tar_at(x: float, z: float) -> float:
 	return data.tar[_cell(x, z)]
 
 
-## Distance signée au bord de l'arène (négative à l'intérieur).
+## Proportion de glace (0 à 1). Seule l'Alaska en porte : 0 partout ailleurs (grille vide). La neige soufflée et
+## les traces ne la modifient pas.
+func ice_at(x: float, z: float) -> float:
+	return data.ice[_cell(x, z)] if not data.ice.is_empty() else 0.0
+
+
+## Règle d'accès d'une arène, la même que arOK de docs/index.html : l'Alaska n'admet que les véhicules à
+## transmission intégrale, d'après leur donnée physique « drive » (jamais d'après leur catégorie).
+static func allows(p_kind: int, type_id: String) -> bool:
+	if p_kind != ALASKA:
+		return true
+	var t: Dictionary = VehicleTypes.TYPES.get(type_id, {})
+	return t.get("drive", "") == "awd"
+
+
+## Modèles admis dans l'arène, dans l'ordre du catalogue.
+static func allowed_types(p_kind: int) -> Array:
+	var out := []
+	for id: String in VehicleTypes.TYPES.keys():
+		if allows(p_kind, id):
+			out.append(id)
+	return out
+
+
+## Distance signée au bord de l'arène (négative à l'intérieur). En Alaska le bord est un contour irrégulier :
+## interpolation de la grille data.edge (la même que AKS dans docs/index.html).
 func sdf(x: float, z: float) -> float:
+	if not data.edge.is_empty():
+		var fx := clampf(x + data.origin_x, 0.0, data.cells_x - 0.001)
+		var fz := clampf(z + data.origin_z, 0.0, data.cells_z - 0.001)
+		var i := int(fx)
+		var j := int(fz)
+		var w := data.cells_x + 1
+		var k := j * w + i
+		var e := data.edge
+		return lerpf(lerpf(e[k], e[k + 1], fx - i), lerpf(e[k + w], e[k + w + 1], fx - i), fz - j)
 	var r := data.corner_r
 	var qx := absf(x) - (data.half_x - r)
 	var qz := absf(z) - (data.half_z - r)
@@ -215,6 +251,8 @@ func psdf(x: float, z: float) -> float:
 	var s := sdf(x, z)
 	if kind == SKATEPARK:
 		return maxf(s, -SkateData.rail_sd(x, z))      # garde-corps de la grande rampe
+	if kind == ALASKA:
+		return maxf(s, -AlaskaData.gorge_d(x, z))     # le gouffre : rien n'y retient les voitures, mais on n'y roule pas
 	for i in blocks.size():
 		var bb := _block_box[i]
 		# L'îlot ne compte que s'il est plus près que le bord déjà trouvé.
@@ -227,7 +265,7 @@ func psdf(x: float, z: float) -> float:
 
 
 func psdf_normal(x: float, z: float) -> Vector2:
-	if blocks.is_empty() and kind != SKATEPARK:
+	if blocks.is_empty() and kind != SKATEPARK and kind != ALASKA:
 		return sdf_normal(x, z)
 	var e := 0.05
 	var n := Vector2(psdf(x + e, z) - psdf(x - e, z), psdf(x, z + e) - psdf(x, z - e))
@@ -331,7 +369,7 @@ func _nav_init() -> void:
 
 ## Place et cap de départ du véhicule i parmi n : Vector3(x, z, cap). Cercle tourné vers le
 ## centre comme le jeu web ; à City, des places dans les rues et sur la place (CityData.SPAWNS) ;
-## au Skatepark, une ellipse sur l'esplanade (SkateData.spawn).
+## au Skatepark, une ellipse sur l'esplanade (SkateData.spawn) ; en Alaska, sur la plaine (AlaskaData.SPAWNS).
 func spawn_at(i: int, n: int) -> Vector3:
 	if kind == CITY:
 		return CityData.SPAWNS[i % CityData.SPAWNS.size()]
@@ -339,6 +377,8 @@ func spawn_at(i: int, n: int) -> Vector3:
 		return MaisData.SPAWNS[i % MaisData.SPAWNS.size()]
 	if kind == SKATEPARK:
 		return SkateData.spawn(i, n)
+	if kind == ALASKA:
+		return AlaskaData.SPAWNS[i % AlaskaData.SPAWNS.size()]
 	var ang := -PI * 0.5 + float(i) / n * TAU
 	var x := cos(ang) * data.half_x * 0.7
 	var z := sin(ang) * data.half_z * 0.64
@@ -363,6 +403,10 @@ func _build_ground() -> void:
 			var k := j * hw + i
 			var x := i * step - data.origin_x
 			verts[k] = Vector3(x, hgt[k], z)
+			if kind == ALASKA:      # hors du contour, le sol passe sous les talus et la paroi du décor (AlaskaDecor)
+				var so := sdf(x, z)
+				if so > 1.0:
+					verts[k].y -= minf((so - 1.0) * 1.5, 8.0)
 			var hl := hgt[k - 1] if i > 0 else hgt[k]
 			var hr := hgt[k + 1] if i < hw - 1 else hgt[k]
 			var hd := hgt[k - hw] if j > 0 else hgt[k]
@@ -395,7 +439,16 @@ func _build_ground() -> void:
 	add_child(marks)
 	var mat := ShaderMaterial.new()
 	var dome := kind == DOME
-	mat.shader = preload("res://shaders/ground_dome.gdshader") if dome else preload("res://shaders/ground.gdshader")
+	mat.shader = preload("res://shaders/ground_dome.gdshader") if dome else preload("res://shaders/ground_snow.gdshader") if kind == ALASKA else preload("res://shaders/ground.gdshader")
+	if kind == ALASKA:
+		# Neige et glace : niveau graphique, Lune, nappes des projecteurs quand les vraies lampes n'existent pas.
+		var pl: Array[Vector4] = []
+		for q: Array in AlaskaData.POOLS:
+			pl.append(Vector4(q[0], q[1], q[2], q[3]))
+		mat.set_shader_parameter("q_lv", Quality.level())
+		mat.set_shader_parameter("moon_dir", AlaskaData.MOON)
+		mat.set_shader_parameter("pools", pl)
+		mat.set_shader_parameter("pool_k", 0.0 if Quality.hq() else 1.0)
 	if dome:
 		# Dôme : carte de profondeur des ornières (la même que la physique), parallaxe et ombre propre
 		# selon le niveau des matériaux (Low : normales renforcées et couleur seulement).
@@ -474,7 +527,11 @@ func _build_wall() -> void:
 	var pts := PackedVector2Array()
 	var corners := [Vector2(cx, cz), Vector2(-cx, cz), Vector2(-cx, -cz), Vector2(cx, -cz)]
 	var ns := maxi(12, ceili(r * PI * 0.5 / 2.0))   # environ 2 m par tronçon dans les virages
-	for q in 4:
+	if kind == ALASKA:      # bord irrégulier : les sommets du contour (tools/alaska_plan.py), un tous les 2 m
+		corners = []
+		for i in range(0, AlaskaData.OUT.size(), 2):
+			pts.append(Vector2(AlaskaData.OUT[i], AlaskaData.OUT[i + 1]))
+	for q in corners.size():
 		var c: Vector2 = corners[q]
 		for s in ns:
 			var ang := (q + float(s) / ns) * PI * 0.5
@@ -535,7 +592,10 @@ func _build_wall() -> void:
 		_quad(st, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, top, p1.y), Vector3(p0.x, top, p0.y), u, seg)
 		_quad(st, Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y), Vector3(o1.x, top, o1.y), Vector3(o0.x, top, o0.y), u, seg)
 		_quad(st, Vector3(o0.x, top, o0.y), Vector3(o1.x, top, o1.y), Vector3(o1.x, 0.0, o1.y), Vector3(o0.x, 0.0, o0.y), u, seg)
-		_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
+		if kind == ALASKA:      # le plateau monte à 6 m, le gouffre descend à -18 m : le mur invisible suit le sol
+			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, y1 + 0.3 + WALL_COL_H, p1.y), Vector3(p0.x, y0 + 0.3 + WALL_COL_H, p0.y), u, seg)
+		else:
+			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
 		u += seg
 	st.generate_normals()
 	var mesh := st.commit()
@@ -544,8 +604,8 @@ func _build_wall() -> void:
 	mi.name = "Mur"
 	mi.mesh = mesh
 	# City : les façades bordent la chaussée (CityDecor), le mur n'est qu'une collision ; Skatepark : la barrière
-	# bâchée qui suit le sol est dans SkateDecor.
-	mi.visible = kind != CITY and kind != SKATEPARK
+	# bâchée qui suit le sol est dans SkateDecor ; Alaska : les talus de neige et la paroi sont dans AlaskaDecor.
+	mi.visible = kind != CITY and kind != SKATEPARK and kind != ALASKA
 	add_child(mi)
 	var body := StaticBody3D.new()
 	body.name = "MurCollision"
@@ -671,6 +731,35 @@ func _build_rail() -> void:
 		cs.shape = shp
 		cs.position = Vector3(x0 + dx * 0.5, (top - 1.0) * 0.5, float(r[2]))
 		body.add_child(cs)
+
+
+## Alaska : obstacles fixes de l'aire (AlaskaData.obstacles : rochers et troncs de sapins, un cylindre chacun, que
+## l'IA contourne) et garde-corps du pont de rondins (une boîte par garde-corps, montée de 3 m au-dessus du tablier
+## pour qu'un camion lancé ne passe pas par-dessus). L'habillage est posé par AlaskaDecor.
+func _build_alaska() -> void:
+	var body := StaticBody3D.new()
+	body.name = "AlaskaFixes"
+	add_child(body)
+	for o: Vector4 in AlaskaData.obstacles():
+		var cyl := CylinderShape3D.new()
+		cyl.radius = o.z
+		cyl.height = o.w + 2.0
+		var cs := CollisionShape3D.new()
+		cs.shape = cyl
+		cs.position = Vector3(o.x, height_at(o.x, o.y) + o.w * 0.5 - 1.0, o.y)
+		body.add_child(cs)
+		obstacles.append(Vector3(o.x, o.y, o.z))
+	var top: float = height_at(AlaskaData.BRIDGE[0], AlaskaData.BRIDGE[1]) + 3.0
+	for r: Array in AlaskaData.RAILS:
+		var shp := BoxShape3D.new()
+		shp.size = Vector3(AlaskaData.RAIL_T * 2.0, top + 3.0, float(r[2]) - float(r[1]))
+		var cs := CollisionShape3D.new()
+		cs.shape = shp
+		cs.position = Vector3(r[0], (top - 3.0) * 0.5, (float(r[1]) + float(r[2])) * 0.5)
+		body.add_child(cs)
+		# l'IA évite les deux bouts et le milieu de chaque garde-corps
+		for k in 5:
+			obstacles.append(Vector3(r[0], lerpf(r[1], r[2], k / 4.0), 0.4))
 
 
 ## Casse auto : piles de vraies carrosseries du jeu écrasées (CasseEpaves), une seule collision
