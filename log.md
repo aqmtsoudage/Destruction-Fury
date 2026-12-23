@@ -3493,6 +3493,46 @@ Claude Code · `claude/gallant-lovelace-9xafkx` · base [49eebb0](https://github
 - **Limites.** Non vérifié sur iPhone, sur une vraie carte graphique ni en rendu Mobile de Godot ; FPS non mesurés. En Standard et High, le verre clair ajoute à `ra` les pièces de l'habitacle et un dessin transparent.
 - **Prochaine action.** Aucune sur `ra`.
 
+## 23 décembre 2026 — Le Déménageur (u6) · Fourgon tôlé L2H2 de la catégorie Utilitaires
+
+Claude Code · `feat/utilitaires-ducato-x250` · base [7957751](https://github.com/aqmtsoudage/Destruction-Fury/commit/7957751) · Web et Godot · suite de l'entrée « Le Facteur (u1) »
+
+- **Demande du propriétaire.** Fiat Ducato X250, France 2009, fourgon tôlé L2H2, 2.3 Multijet 130, traction, volant à gauche, blanc ivoire, surnom Le Déménageur. Puis : faux logos. Puis : vitres avant transparentes, sièges visibles de Standard (version simplifiée) à xHigh, pull request et fusion.
+- **Avant.** `u6` prévu dans la liste de [utilitaires.md](guides/agents/utilitaires.md), aucun fichier. ID libre dans `main` et sur les branches distantes. Modèle commencé avant l'arrivée de `u1` dans `main`, puis réinjecté sur la révision à jour : groupe `util` et règles de `u1` réutilisés tels quels.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `U6-BLOCK` :
+  - `U6Base`, `U6Skin`, `U6Bump`, `U6_C`, `hullfix_u6` : caisse et boucliers en surfaces continues, contours relevés sur plan et photos, ouvertures réelles.
+  - `u6_x`, `u6_ouvre`, `u6_nervures`, `u6_retro`, `u6_coins`, `u6_soute`, `u6_dessous`, `u6_cabin`, `rim_u6` : pièces, ouvrants, toit nervuré, rétroviseurs, bouclier avant en trois morceaux, soute, dessous, cabine, jante tôle.
+  - `u6_nlis` : normales lues sur la surface exacte. `u6_portes_cachees` : garnitures de porte sorties du passage de roue.
+  - `u6_logos` : carton de déménagement cerclé (calandre, battante gauche) et « DUCARTON » (battante droite), inventés, sans matière ni objet de plus.
+  - Lignes communes : entrées `SPEC0`, `GAME`, `RK`, `EXH`, style `u6` dans `wheel`, et clé facultative `hidfix` après `hid_parts`, sans effet quand elle manque.
+- **[docs/index.html](docs/index.html)** : `TYPES`, `VNAME`, `CATS`, `SIL`, `ENGP`, `ENGL`, `FLUSH`, plaque Fury de flanc reculée pour `u6` seul (elle couvrait la roue avant).
+- **Godot** : `vehicle_types.gd` (`REAL`, `NAMES`), `shop.gd` (`STATS`, `CATS`), `sound.gd` (`ENGP`), `silhouettes.gd`, `car_damage.gd` (`FLUSH`), `mode_kit.gd` (`SIDE` cherche d'abord l'identifiant, puis la forme).
+- **[tools/dfv_package.py](tools/dfv_package.py)** : `u6` dans la liste. Paquets, .glb, `vehicles_meta.gd` (504 lignes ajoutées, aucune modifiée), jante et fiches propres à `u6`.
+- **Poids.** Standard 49 537 triangles, xHigh 141 414 ; 55 objets, 19 matières. Une première version pesait 67 000 et 212 000 triangles pour 92 objets : densités réduites et matières jointes par pièce (`fusmat`).
+- **Recouvrement.** Profil 0,9845, face 0,9852, dos 0,9865, dessus 0,9937 ; le profil valait 0,9860 avec les roues du plan. Contours : médiane 1,2 mm, moyenne 3,1 mm, 93,5 % sous 10 mm ; 13 pièces sur 45 au-dessus de 3 mm, détail dans [guides/u6.md](guides/u6.md).
+- **Défauts trouvés et corrigés pendant les essais.** Coins du bouclier avant solidaires du centre ; disque de numéro coupé par le pli de ceinture ; châssis commun visible sous le bouclier ; plancher de soute et garnitures de porte qui traversaient les pneus ; éclats de peinture dans le bandeau bas des battantes.
+- **Pneus corrigés.** Le plan porte des roues de 0,744 m, les fiches L'Argus de cette caisse (2009 à 2015) donnent 215/70 R15, soit 0,682 m, comme la mesure sur photo. `wr` 0,372 → 0,341, `ww` 0,215, `rk` 0,5587, `archx` compensé pour garder les mêmes arches, rapports de boîte × 0,917 : le banc de conduite redonne les mêmes chiffres.
+- **Vitres claires et habitacle dès Standard.** `u6` entre dans le mécanisme de la Marmotte (entrée précédente) : `CLAIR` (web) et `CarDamage.CLEAR` (Godot), valeur 0, toutes ses vitres étant devant. Un mécanisme propre à `u6` (`CLRG`, `Car.CLEAR_GLASS`), écrit avant l'arrivée de `ra` dans `main`, a été retiré.
+  - Low garde des vitres opaques. Sièges de `u6_cabin` passés en gris tissu : ils étaient noirs sur noir. `u6_verre` : vitres transparentes dans les rendus Blender.
+- **Banc de conduite**, même scénario que `u1`, `g1`, `p9`, `pk`, `tr` et `ct` : 0-60 en 3,26 s (`u1` 3,08), rayon à 15 km/h 5,38 m (`u1` 2,17), 146 km/h, 0-60 en 3,57 s avec le nez à 60 % de dégâts. Tableau dans [guides/u6.md](guides/u6.md).
+- **Essais sur les fichiers livrés** (pneus corrigés, logos, vitres claires).
+  - `WHEELCLASH` 0 sur 145 objets, deux qualités.
+  - Web `lots_web ids=u6` : neuf états, 0 écart en Standard, xHigh et Standard Fury. Chocs regardés en Standard : avant, côté, toit, arrière.
+  - Godot `lots.gd q=1` : `u1` inchangé ; `u6` sans écart sauf l'épave, cinq points voisins à 29 sur 255, invisibles. Chocs regardés en Standard : avant, côté, toit. `cockpit_fit` sans erreur, 0 `SCRIPT ERROR` à l'import.
+- **Fusion de `main`** ([49eebb0](https://github.com/aqmtsoudage/Destruction-Fury/commit/49eebb0), garage en deux pages) : conflit dans ce journal seulement, les deux entrées gardées. Sur la version fusionnée : paquets 43 + 43 validés, chargement web 4 cas sans substitution, `cockpit_fit`, import Godot sans erreur.
+- **Seconde fusion de `main`** ([efd211a](https://github.com/aqmtsoudage/Destruction-Fury/commit/efd211a), Marmotte `ra`) : conflits dans ce journal, `docs/index.html` et `car_damage.gd` (`FLUSH`, `CLAIR`, `CLEAR`), les deux côtés gardés. `u6` réexporté avec le générateur fusionné : mêmes triangles, à l'ordre des sommets près ; paquets livrés inchangés.
+  - Essais refaits sur cette version : paquets 43 + 43 validés, import Godot sans erreur, `cockpit_fit`, `lots_web` (`u6` en Standard, xHigh et Fury, `ra` en Standard) 0 écart, `lots.gd ids=u6` même résultat que plus haut, vitres et sièges regardés en Standard sur le web (neuf) et Godot (neuf, avant, toit).
+- **Arènes.**
+  - Skatepark : 24 points sur 24, sans arrêt ni dégât, en 53,4 s sur Godot Low (`g1` 49,7) et 52,7 s sur le web Standard. Grande rampe jusqu'à 30 m/s : retombe sur ses roues, 1 % de dégâts au plus.
+  - Parking Godot Low : `u6` et `g1` lancés contre l'abri à chariots puis partie d'IA de 20 s, sept voitures sur huit en vie, 0 sortie. Web Standard : départ, poursuite et choc sans erreur ; la page tournait trop lentement pour juger une partie complète.
+  - City en Nawak, web Standard : vue cockpit et départ sans erreur.
+- **Menu web** sur la première version fusionnée : onglet Utilitaires, carte, fiche, départ, 0 erreur.
+- **Fiche du menu et planches** refaites avec logos, pneus corrigés et habitacle visible : `docs/fiches/u6*.webp`, `assets/ui/fiches/u6*.res`, `guides/vehicules/u6.jpg`, `guides/vehicules/u6-controles.jpg`.
+- **Essais faits juste avant la correction des pneus et les vitres claires, logos posés.** Pneus en cylindre contre les pièces : rien au repos ; à fond de course, contacts cachés dans l'arche. Paquets 43 + 43 validés, chargement web 4 cas sans substitution, `cockpit_match`, `fury_kits` 2, `crush_box`, `roof_crush`, chocs web Low et Godot Low et xHigh (six chacun).
+- **Essais faits avant la pose des logos.** `fury_kits` 3, `fury_match` (huit voitures, Fury et Nawak), `wheel_damage` en Low et xHigh, chocs web Low (dix) et xHigh (quatre).
+- **Limites.** Rendu logiciel seulement : aucun essai sur iPhone, Mac ou vraie carte graphique, FPS non mesurés. Menu Godot : véhicule choisi et fiche regardée sans erreur, liste des cartes non regardée. Chocs web xHigh limités à avant, arrière, côté et gros choc. Le verre clair ajoute à `u6`, en Standard et High, les pièces de l'habitacle et un dessin transparent. Le 130 ch n'est listé en France qu'à partir de 2011 (120 ch en 2009) ; valeur demandée gardée. Pont 4,867 : une seule source.
+- **Passation.** Mission terminée, pull request vers `main` et fusion demandées par le propriétaire. Prochaine action : contrôle sur iPhone.
+
 ## 22 décembre 2026 — Le Furieux (u8) · Fourgon de course de 1994, première géométrie
 
 Claude Code · `feat/utilitaires-ford-supervan-3` · base [c024105](https://github.com/aqmtsoudage/Destruction-Fury/commit/c024105) · modèle Blender seul, rien d'intégré aux deux jeux
@@ -3504,12 +3544,12 @@ Claude Code · `feat/utilitaires-ford-supervan-3` · base [c024105](https://gith
 - **Premier contrôle.** Export Standard : 49 317 triangles, 53 groupes, `WHEELCLASH` 0 (caisse seule).
 - **Limites.** Travail en cours : exports définitifs, essais en jeu, guide et planche dans les entrées suivantes.
 
-## 23 décembre 2026 — Le Furieux (u8) · Jouable sur les deux jeux, quatrième utilitaire
+## 23 décembre 2026 — Le Furieux (u8) · Jouable sur les deux jeux, hayon arrachable, sièges visibles dès Standard
 
 Claude Code · `feat/utilitaires-ford-supervan-3` · base [028f789](https://github.com/aqmtsoudage/Destruction-Fury/commit/028f789) (fusionnée dans la branche) · Web et Godot · suite de l'entrée « Le Furieux (u8), première géométrie »
 
 - **Demande du propriétaire.** Terminer le véhicule : exports, intégration dans la catégorie Utilitaires, conduite d'exception sportive (reprise et précision sur asphalte, protection faible, mal à l'aise hors piste), planche, guide. Puis, le 23 décembre : hayon arrière arrachable (et porte coulissante s'il y en a une), sièges visibles par les vitres de Standard, en définition plus grossière, à xHigh, PR et **fusion**.
-- **Avant.** `u8` n'existait que dans le générateur Blender. Catalogue : 42 véhicules, `u1`, `u2` et `u3` en Utilitaires.
+- **Avant.** `u8` n'existait que dans le générateur Blender. Catalogue : 43 véhicules, `u1`, `u2`, `u3` et `u6` en Utilitaires.
 - **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `U8-BLOCK` et fiche `SPEC0` de `u8` seulement :
   - `checkw_extra` et `glassx` ajoutés à la fiche. Le premier a révélé 22 contacts entre la cloison arrière et les pneus, invisibles quand `WHEELCLASH` ne testait que la caisse : `cloisonr` ramenée à 0,50 m de demi-largeur.
   - `u8_lisse` (nouvelle) : normales des vitres prises sur une surface polynomiale robuste. La peau ondule près des montants et dentelait les reflets du pare-brise. Positions inchangées.
@@ -3524,7 +3564,7 @@ Claude Code · `feat/utilitaires-ford-supervan-3` · base [028f789](https://gith
 - **Hayon arrachable (`gate`), Godot** : mêmes règles dans [car_damage.gd](scripts/vehicle/car_damage.gd) (`_pan_defs`, `_add_panel`, `_reveal_engine`, `_drop_part`, `_glass_drop`, `_sup_build`), [panel_cut.gd](scripts/vehicle/panel_cut.gd) (`_one`), [car_glass.gdshaderinc](shaders/car_glass.gdshaderinc) (état 2) ; [tools/dfv_to_glb.py](tools/dfv_to_glb.py) : `gate` dans les cotes mises à l'échelle.
 - **Habitacle visible dès Standard (`intv`)** : même mécanisme que `CLAIR` / `CLEAR` de la Marmotte (entrée du 23 décembre), étendu à cette clé : web, `buildV` (`seeIn`, `TR`) et `dropPanel` ; Godot, `CarDamage.sees_in` et `_drop_part` (porte partie). Le verre reste teinté comme en xHigh, sur toutes les vitres. Les sièges, la planche, le volant et le pilote étaient déjà dans le paquet Standard, plus grossiers qu'en xHigh, mais chargés seulement en xHigh. Low inchangé. Seul `u8` porte ces deux clés.
 - **Godot** : `vehicle_types.gd` (`REAL`, `NAMES`), `shop.gd` (`STATS`, `CATS`), `sound.gd` (`ENGP`), `silhouettes.gd`, `car_damage.gd` (`FLUSH`), `shop_kit.gd` (`OWN_WING`), `vehicles_meta.gd` (généré).
-- **[tools/dfv_package.py](tools/dfv_package.py)** : `u8` dans la liste. Paquets `docs/veh/{std,xq}/u8.dfv.gz`, `assets/vehicles/{,xq/}u8.glb`, `rim_u8.jpg`, fiches du menu web et Godot, [guides/u8.md](guides/u8.md) et ses planches. AGENTS.md et README.md : 43 véhicules. [guides/agents/utilitaires.md](guides/agents/utilitaires.md) : `u8` intégré, colonne au tableau de calibrage.
+- **[tools/dfv_package.py](tools/dfv_package.py)** : `u8` dans la liste. Paquets `docs/veh/{std,xq}/u8.dfv.gz`, `assets/vehicles/{,xq/}u8.glb`, `rim_u8.jpg`, fiches du menu web et Godot, [guides/u8.md](guides/u8.md) et ses planches. AGENTS.md et README.md : 44 véhicules. [guides/agents/utilitaires.md](guides/agents/utilitaires.md) : `u8` intégré, colonne au tableau de calibrage.
 - **Décisions.**
   - Hayon d'une pièce : les photos du dos (PistonHeads, Flickr 9358727557) montrent des joints verticaux nets et un bord haut continu, jusqu'au bouclier. Aucune porte coulissante sur ce prototype.
   - Aucune règle de catégorie ajoutée : `cat` reste `car`, `shape` `wagon`, comme `u1`. Tout le calibrage tient dans la fiche de `u8`.
