@@ -1,5 +1,6 @@
 extends SceneTree
-## Pacific Fury : l'arène est réservée aux catégories 4x4 et Buggy du catalogue (pendant web : cote_regles_web.js).
+## Pacific Fury : l'arène est réservée aux catégories 4x4 et Buggy du catalogue, et se joue à heure et météo fixes
+## (pendant web : cote_regles_web.js).
 ## Menu réel, en Low : un pilote en Voiture arrive sur l'étape Véhicule ; elle explique le refus et propose un 4x4,
 ## rien n'est remplacé d'office, le menu n'est jamais bloqué. Puis lancement direct refusé, démonstration, bots et
 ## salon multijoueur (hôte local sur cette machine, un invité simulé).
@@ -75,7 +76,7 @@ func run() -> void:
 	save.load_game()
 	save.data["quality"] = load("res://scripts/core/quality.gd").preset(0)
 	save.data["profile"]["name"] = "Essai"
-	for kv in [["arena", 9], ["vehicle", "ht"], ["mode", "classic"], ["night", false], ["weather", "clear"], ["mpbots", 5]]:
+	for kv in [["arena", 9], ["vehicle", "ht"], ["mode", "classic"], ["night", true], ["weather", "rain"], ["mpbots", 5]]:
 		save.data["prefs"][kv[0]] = kv[1]
 	var ids: Array = shop.allowed_ids(9)
 	_check("catalogue : seuls les 4x4 sont admis aujourd'hui (aucun buggy intégré)", ids == shop.CATS[3][2] and shop.CATS[3][0] == "x4"
@@ -150,6 +151,27 @@ func run() -> void:
 	_check("« Suivant » actif", nx != null and not nx.disabled)
 	menu.go("ready")
 	_check("étape Départ ouverte", menu.screen == "ready")
+	# Heure et météo fixes : le joueur a réglé « Nuit » et « Pluie », l'arène reste en fin d'après-midi, au soleil.
+	for i in 3:
+		await process_frame
+	var wx: Script = load("res://scripts/arena/weather.gd")
+	# En Low la météo ne joue nulle part : on relance le choix du temps comme en High.
+	m.weather.hq = true
+	m.weather.start()
+	_check("heure et météo fixes : ni nuit ni pluie malgré les réglages", wx.fixed_sky(9) and not wx.fixed_sky(0) and not wx.night
+		and m.weather.kind == "clear" and m.weather.r == 0.0, "nuit %s temps %s" % [wx.night, m.weather.kind])
+	m.weather.hq = false
+	m.weather.start()
+	_check("étape Départ : mention fixe, pas de choix Jour / Nuit ni Météo", _label(menu, "Fin d'après-midi, grand soleil")
+		and _button(menu, "☾ Nuit") == null and _button(menu, "Pluie") == null)
+	menu._stab = "game"
+	menu.go("set")
+	for i in 3:
+		await process_frame
+	_check("paramètres, onglet Jeu : même mention, aucun réglage d'heure ni de météo", _label(menu, "Pacific Fury : fin d'après-midi, grand soleil")
+		and _button(menu, "☾ Nuit") == null and _button(menu, "Pluie") == null)
+	menu._stab = "gfx"
+	_check("réglages du joueur gardés pour les autres arènes", bool(save.pref("night")) and save.pref("weather") == "rain")
 	menu.go("veh")
 	_button(menu, "Voitures").pressed.emit()
 	for i in 3:

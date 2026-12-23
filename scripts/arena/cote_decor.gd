@@ -13,7 +13,6 @@ var arena: Arena
 var _mat: ShaderMaterial               # pièces à une face
 var _mat_ds: ShaderMaterial            # toiles et oyats : deux faces
 var _sea: ShaderMaterial
-var _night := false
 var _sun_c := Color(1.5, 1.14, 0.72)    # dernier réglage de Weather (appliqué dès que les matériaux existent)
 var _light_c := Color(1.0, 0.95, 0.86)
 var _gust := 0.7
@@ -29,7 +28,6 @@ func _init(p_decor: ArenaDecor) -> void:
 
 
 func _ready() -> void:
-	_night = Weather.night
 	var pub: Texture2D = load("res://assets/arenas/cote_pub.webp")
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://shaders/cote_decor.gdshader")
@@ -37,7 +35,6 @@ func _ready() -> void:
 	_mat_ds.shader = preload("res://shaders/cote_decor_ds.gdshader")
 	for m: ShaderMaterial in [_mat, _mat_ds]:
 		m.set_shader_parameter("pub", pub)
-		m.set_shader_parameter("night", 1.0 if _night else 0.0)
 		m.set_shader_parameter("hq", Quality.level() >= 1)
 	_build_meshes()
 	_build_sea()
@@ -49,14 +46,7 @@ func sky_materials() -> Array[ShaderMaterial]:
 	return [_sea] if _sea else []
 
 
-func set_night(on: bool) -> void:
-	_night = on
-	for m: ShaderMaterial in [_mat, _mat_ds]:
-		if m:
-			m.set_shader_parameter("night", 1.0 if on else 0.0)
-
-
-## Lumière reçue par l'eau (Weather) : sun = couleur du soleil sur l'eau (noire la nuit et sous la pluie),
+## Lumière reçue par l'eau (Weather) : sun = couleur du soleil sur l'eau,
 ## light = éclairement de l'eau, gust = force du vent (toiles et oyats).
 func set_light(sun: Color, light: Color, gust: float) -> void:
 	_sun_c = sun

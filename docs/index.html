@@ -413,8 +413,9 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
     <span class="lab">Réglages du match</span>
     <div class="opt"><span>Adversaires</span><div class="step"><button id="opM" aria-label="Moins d'adversaires">−</button><b id="opN">7</b><button id="opP" aria-label="Plus d'adversaires">+</button></div></div>
     <div class="opt"><span>Difficulté</span><div class="seg" data-segd></div></div>
-    <div class="opt"><span>Heure</span><div class="seg" data-segt></div></div>
+    <div class="opt" data-todr><span>Heure</span><div class="seg" data-segt></div></div>
     <div class="opt" data-wxr><span>Météo</span><div class="seg" data-segw></div></div>
+    <div class="opt" data-fxs hidden><span>Heure et météo</span><b></b></div>
     <p id="rGain" class="rgain"></p>
    </div></div>
    <div class="act"><button class="sec" data-cust="ready" aria-label="Personnaliser"><span aria-hidden="true">🔧</span><span class="tx">Personnaliser</span></button><button id="go" class="cta" disabled>Chargement…</button></div>
@@ -468,8 +469,9 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
     </div>
     <div data-sp="game" class="sopt" hidden>
      <div class="opt"><span>Difficulté</span><div class="seg" data-segd></div></div>
-     <div class="opt"><span>Heure</span><div class="seg" data-segt></div></div>
+     <div class="opt" data-todr><span>Heure</span><div class="seg" data-segt></div></div>
      <div class="opt" data-wxr><span>Météo</span><div class="seg" data-segw></div></div>
+     <div class="opt" data-fxs hidden><span>Heure et météo</span><b></b></div>
      <p class="note" data-wxn>Météo : en qualité High ou xHigh.</p>
      <span class="lab">Commandes</span>
      <p class="tip">Bottes de paille et plots de chantier se percutent. Gauche : glisse le pouce pour braquer. Droite : gaz, frein (maintenu à l'arrêt = marche arrière), frein à main ; à côté des pédales, glisse un doigt pour tourner la caméra. Un contact obligatoire toutes les 60 s. Les zones goudronnées accrochent mieux, les bosses font décoller. Propulsion : l'arrière décroche et les chocs arrière coupent la puissance. Traction : sous-vire et craint les chocs avant. 4x4 : meilleure motricité, pertes réparties. Clavier : flèches ou ZQSD, Espace frein à main, C vue (dont l'intérieur), Échap pause, Entrée pour lancer. Paysage conseillé.</p>
@@ -833,7 +835,7 @@ const SKYF=A8?`uniform sampler2D tSD,tSE;uniform float uFb,uFz,uStk;vec3 frSky(v
  if(uFz>0.){az-=uStk;az=abs(az)>3.14159265?az-sign(az)*6.2831853:az;float q=el*46.+uStk*31.,i=floor(q),f=q-i,z0=fract(sin(i*12.9898)*43758.5453),z1=fract(sin((i+1.)*12.9898)*43758.5453),b=abs(az-.045*(mix(z0,z1,f)-.5)-.25*(el-.07)*(fract(uStk*7.)-.5));c+=c*uFz*1.5*exp(-az*az*16.-el*el*70.);c+=vec3(.6,.64,.72)*uFz*smoothstep(.0032,.0008,b)*smoothstep(.16,.13,el);}return c;}
 `:'';
 if(A8){const M=sky.material;Object.assign(M.uniforms,{tSE:{value:null},uFb:{value:0},uFz:{value:0},uStk:{value:Math.PI}});M.fragmentShader=M.fragmentShader.replace('uniform sampler2D tSD,tSN;','uniform sampler2D tSN;'+SKYF).replace('mix(texture2D(tSD,uv).rgb,texture2D(tSN,uv).rgb,uN)','mix(frSky(d),texture2D(tSN,uv).rgb,uN)')}
-{const L=new THREE.TextureLoader();let n=0;const SK_=[['tSD',A7?'city':A8?'front_a':A3?'blue':A9?'coast':'day'],['tSN','night']];if(A8)SK_.push(['tSE','front_b']);for(const[k,f]of SK_){const dn=LDT.add(),t=L.load('tex/sky_'+f+'.jpg',()=>{dn();if(++n===SK_.length){sky.material.uniforms.uST.value=1;setTimeout(()=>{try{setTod(NIGHT)}catch(e){}},30)}},undefined,dn);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;if(A8)t.wrapS=THREE.RepeatWrapping;sky.material.uniforms[k].value=t}}
+{const L=new THREE.TextureLoader();let n=0;const SK_=[['tSD',A7?'city':A8?'front_a':A3?'blue':A9?'coast':'day']];if(!A9)SK_.push(['tSN','night']);/* Pacific Fury: never at night */if(A8)SK_.push(['tSE','front_b']);for(const[k,f]of SK_){const dn=LDT.add(),t=L.load('tex/sky_'+f+'.jpg',()=>{dn();if(++n===SK_.length){sky.material.uniforms.uST.value=1;setTimeout(()=>{try{setTod(NIGHT)}catch(e){}},30)}},undefined,dn);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;if(A8)t.wrapS=THREE.RepeatWrapping;sky.material.uniforms[k].value=t}}
 const ENV=(()=>{const mk=()=>{const c=document.createElement('canvas');c.width=c.height=HQ?256:128;return c},S=mk(),U=mk(),D=mk(),t=new THREE.CubeTexture([S,S,U,D,S,S]);t.encoding=THREE.sRGBEncoding;t.cv=[S,U,D];return t})();
 const envCap=(()=>{let Z=0,rt=null,cc=null,buf=null,cvs=null;const LUT=new Uint8ClampedArray(256);
  for(let i=0;i<256;i++){const l=i/255;LUT[i]=Math.round(255*(l<=.0031308?l*12.92:1.055*Math.pow(l,1/2.4)-.055))}
@@ -1198,13 +1200,13 @@ const MAISD=A8?(()=>{
 /* ---------- city, « Le dernier rayon »: the quarter described by maps/city.json (tools/gen_city.py), the same as CityDecor in Godot ---------- */
 /* Pacific Fury (scripts/arena/cote_decor.gd): the bay around the play area, from one file (maps/cote_decor.bin, tools/gen_cote_decor.py, format CTD1): relief out to 2 km, cliff, cape, rocks, arch, camp, posts, barriers, buoys, marram grass; then the ocean, one sheet with no simulation and no collision.
    Vertex: colour (sRGB), aS.x wind, aS.y material (0 matte, 1 rock, 2 sand, 3 leaves, 4 cloth, 5 banner with uv in the colour, 6 lamp, 7 metal) */
-const COTED={U:{uN:{value:0},uNt:{value:0},uGu:{value:.7},uEx:{value:1},uSc:{value:new THREE.Color(1.5,1.14,.72)},uLi:{value:new THREE.Color(1,.95,.86)},tFl:{value:null},uFm:{value:new THREE.Vector4(-320,-140,1/640,1/128)},uFs:{value:1}},
+const COTED={U:{uGu:{value:.7},uEx:{value:1},uSc:{value:new THREE.Color(1.5,1.14,.72)},uLi:{value:new THREE.Color(1,.95,.86)},tFl:{value:null},uFm:{value:new THREE.Vector4(-320,-140,1/640,1/128)},uFs:{value:1}},
  /* light on the water (the ocean is not lit by the engine) and wind in the cloth; fl: lightning */
- light(fl=0){const U=this.U,c=WX.c,k=(1-.8*c)*(1-.7*WX.f),q=NIGHT?.22*k:k;U.uSc.value.setRGB((NIGHT?.5:1.5)*q,(NIGHT?.6:1.14)*q,(NIGHT?.85:.72)*q);if(NIGHT)U.uLi.value.setRGB(.07,.1,.17);else U.uLi.value.setRGB(1-.48*c,.95-.39*c,.86-.26*c);U.uLi.value.multiplyScalar(1+fl*1.5);U.uGu.value=.7+.3*c+.6*WX.r;U.uN.value=U.uNt.value=NIGHT?1:0;U.uEx.value=renderer.toneMappingExposure/1.08}};
+ light(){this.U.uEx.value=renderer.toneMappingExposure/1.08}};   // one hour, one weather (late afternoon, clear): only the exposure follows the renderer
 function coteDecor(){const U=COTED.U,dn=LDT.add(),d2=LDT.add(),pub=new THREE.TextureLoader().load('maps/cote_pub.webp',d2,undefined,d2);pub.flipY=false;
  const RK='float ctRk(vec3 p){float s=p.y*1.1+vn2(p.xz*.11)*3.+vn2(p.xz*.5+p.y*.3)*.5,f=fract(s),th=.3+.5*hs2(vec2(floor(s),3.));return smoothstep(0.,.1,f)*(1.-smoothstep(th,th+.14,f))*.5+vn2(vec2(p.x+p.z*.7,p.y*1.9+p.z*.4)*2.3)*.5;}\n';
  const mk=ds=>{const m=LQ?new THREE.MeshLambertMaterial({side:ds?THREE.DoubleSide:THREE.FrontSide}):new THREE.MeshStandardMaterial({roughness:1,metalness:0,envMap:ENV,envMapIntensity:.4,side:ds?THREE.DoubleSide:THREE.FrontSide});
-  m.onBeforeCompile=sh=>{sh.uniforms.uT=CROWDU.uT;sh.uniforms.uGu=U.uGu;sh.uniforms.uNt=U.uNt;sh.uniforms.tPub={value:pub};
+  m.onBeforeCompile=sh=>{sh.uniforms.uT=CROWDU.uT;sh.uniforms.uGu=U.uGu;sh.uniforms.tPub={value:pub};
    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aCo;attribute vec2 aS;uniform float uT,uGu;varying vec3 vCo,vWq;varying float vKd;').replace('#include <project_vertex>',`vec4 wq=vec4(transformed,1.);
 #ifdef USE_INSTANCING
 wq=instanceMatrix*wq;
@@ -1215,13 +1217,13 @@ vCo*=instanceColor;
 #endif
 {float k=aS.x;if(k>0.){vec2 wd=vec2(.45,.893);vec3 p=wq.xyz;float g=.55+.45*sin(dot(p.xz,wd)*.09-uT*1.3+sin(p.x*.031)*2.),ph=p.x*.9+p.z*.6;if(aS.y>3.5){float a=sin(uT*7.-k*6.5+ph)*.16+sin(uT*11.3-k*11.+ph*1.7)*.05;wq.xz+=vec2(-wd.y,wd.x)*a*k*uGu;wq.y+=sin(uT*5.1-k*5.+ph)*.05*k*uGu;}else{wq.xz+=wd*k*uGu*(.1+.16*g)+vec2(sin(uT*2.3+ph),cos(uT*1.9+ph*1.3))*k*.035*uGu;wq.y-=k*k*.05*g*uGu;}}}
 vWq=wq.xyz;vec4 mvPosition=viewMatrix*wq;gl_Position=projectionMatrix*mvPosition;`);
-   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tPub;uniform float uT,uNt;varying vec3 vCo,vWq;varying float vKd;float cRo=.9,cMe=0.,cSp=.3;vec3 cEm=vec3(0.);\n'+NZ2+COTEW+RK)
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tPub;uniform float uT;varying vec3 vCo,vWq;varying float vKd;float cRo=.9,cMe=0.,cSp=.3;\n'+NZ2+COTEW+RK)
     .replace('#include <color_fragment>',`{vec3 c=pow(vCo,vec3(2.2));float k=vKd,d=length(vWq-cameraPosition);
 if(k<.5)cRo=.82;else if(k<1.5){c*=mix(1.,.82+.34*ctRk(vWq),1.-smoothstep(70.,260.,d));cRo=.95;cSp=.2;}
 else if(k<2.5){c*=.93+.14*vn2(vWq.xz*.23)+(vn2(vWq.xz*7.)-.5)*.12*(1.-smoothstep(20.,70.,d));float dm=1.-smoothstep(.03,.34,vWq.y),fm=1.-smoothstep(0.,.085,vWq.y-ctLvl(vWq.x,uT));c*=mix(vec3(1.),vec3(.8,.78,.75),dm)*mix(vec3(1.),vec3(.86,.89,.91),fm);cRo=mix(mix(1.,.7,dm*.75),.45,fm);cSp=mix(.08,.2,max(dm*.6,fm));}
 else if(k<3.5){cRo=.85;cSp=.2;}else if(k<4.5)cRo=.75;else if(k<5.5){c=pow(texture2D(tPub,vCo.rg).rgb,vec3(2.2))*(.5+vCo.b);cRo=.7;}
-else if(k<6.5){cEm=c*uNt*5.;c*=.25+.75*(1.-uNt);cRo=.4;}else{cRo=.42;cMe=.6;cSp=.5;}
-diffuseColor.rgb*=c*(k>4.5&&k<6.5?vec3(1.):vec3(.7,.67,.62));}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=cEm;');
+else if(k<6.5)cRo=.4;else{cRo=.42;cMe=.6;cSp=.5;}
+diffuseColor.rgb*=c*(k>4.5&&k<6.5?vec3(1.):vec3(.7,.67,.62));}`);
    if(!LQ)sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=cRo;').replace('#include <metalnessmap_fragment>','float metalnessFactor=cMe;')
     .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 if(vKd>.5&&vKd<1.5){float fd=1.-smoothstep(70.,260.,length(vWq-cameraPosition));if(fd>0.){float h0=ctRk(vWq),hx=ctRk(vWq+dFdx(vWq))-h0,hy=ctRk(vWq+dFdy(vWq))-h0;vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float de=dot(sx,r1);normal=normalize(abs(de)*normal-sign(de)*(hx*r1+hy*r2)*.12*fd);}}`);if(!LQ)sh.fragmentShader=ctSpec(sh.fragmentShader)};
@@ -1243,9 +1245,9 @@ if(vKd>.5&&vKd<1.5){float fd=1.-smoothstep(70.,260.,length(vWq-cameraPosition));
   for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i;ix.push(a,a+1,a+nx,a+1,a+nx+1,a+nx)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(ix);
   const ROL=`vec2 ctRol(float s,float a,float t){float wob=(vn2(vec2(a*.021,t*.03))-.5)*9.+(vn2(vec2(a*.09+7.,t*.05))-.5)*2.4,lam=11.+5.*smoothstep(10.,70.,s),ph=(s+wob)/lam+t*.135,f=fract(ph),id=floor(ph),life=step(.28,hs2(vec2(id,floor(a*.012+id*.37)))),tr=smoothstep(.25,.9,f)*(1.-smoothstep(.9,1.,f));return vec2(smoothstep(.8,.97,f)*(1.-smoothstep(.97,1.,f)),tr*(1.-smoothstep(16.,34.,s))*mix(.35,1.,life));}\n`;
-  const sea=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:true,uniforms:Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog),{uT:CROWDU.uT,uN:U.uN,uEx:U.uEx,uSc:U.uSc,uLi:U.uLi,tFl:U.tFl,uFm:U.uFm,uFs:U.uFs,tSD:su.tSD,tSN:su.tSN,uSd:{value:new THREE.Vector3(...CT.SN).normalize()}}),
+  const sea=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:true,uniforms:Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog),{uT:CROWDU.uT,uEx:U.uEx,uSc:U.uSc,uLi:U.uLi,tFl:U.tFl,uFm:U.uFm,uFs:U.uFs,tSD:su.tSD,uSd:{value:new THREE.Vector3(...CT.SN).normalize()}}),
    vertexShader:'uniform float uT;varying vec3 vW;varying float vCr;\n#include <fog_pars_vertex>\n'+NZ2+COTEW+ROL+'void main(){vec3 q=position;vec2 p=q.xz;float s=ctShz(p.x)-p.y;vec2 r=ctRol(s,p.x,uT);float sw=smoothstep(1.5,9.,s)*(1.-smoothstep(40.,120.,s));q.y=ctLvl(p.x,uT)+r.x*.26*sw+.05*sin(p.x*.11+p.y*.23+uT*.9)*smoothstep(6.,40.,s);vCr=r.x*sw;vW=q;vec4 mvPosition=viewMatrix*vec4(q,1.);gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
-   fragmentShader:(LQ?'#define SLQ\n':'')+'uniform float uT,uN,uEx;uniform vec3 uSd,uSc,uLi;uniform sampler2D tSD,tSN,tFl;uniform vec4 uFm;uniform float uFs;varying vec3 vW;varying float vCr;\n#include <fog_pars_fragment>\n'+NZ2+COTEW+ROL+`/* inverse of the display chain (ACES, sRGB): the sky photo is a displayed colour (shaders/inc/untonemap.gdshaderinc) */
+   fragmentShader:(LQ?'#define SLQ\n':'')+'uniform float uT,uEx;uniform vec3 uSd,uSc,uLi;uniform sampler2D tSD,tFl;uniform vec4 uFm;uniform float uFs;varying vec3 vW;varying float vCr;\n#include <fog_pars_fragment>\n'+NZ2+COTEW+ROL+`/* inverse of the display chain (ACES, sRGB): the sky photo is a displayed colour (shaders/inc/untonemap.gdshaderinc) */
 vec3 ctUn(vec3 d,float e){d=clamp(d,vec3(0.),vec3(1.));vec3 l=pow((d+.055)/1.055,vec3(2.4)),y=clamp(vec3(dot(vec3(.64303825,.31118675,.04577546),l),dot(vec3(.05926869,.93143649,.00929492),l),dot(vec3(.0059619,.06392902,.93011838),l)),vec3(0.),vec3(.999)),qa=1.-y*.983729,qb=.0245786-y*.432951,qc=-(.000090537+y*.238081),x=(-qb+sqrt(qb*qb-4.*qa*qc))/(2.*qa);return max(vec3(dot(vec3(1.76474097,-.67577768,-.08896329),x),dot(vec3(-.14702785,1.16025151,-.01322366),x),dot(vec3(-.03633683,-.16243644,1.19877327),x)),vec3(0.))/(1.8*e);}
 /* foam lace: distance to the cell border (0 on the thread) of a tiling of points that turn on the spot */
 float ctCel(vec2 p,float t){vec2 i=floor(p),f=fract(p);float d1=8.,d2=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));float h=hs2(i+g),d=length(g+.5+.4*sin(t+6.2831*vec2(h,fract(h*57.31)))-f);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}return d2-d1;}
@@ -2324,7 +2326,7 @@ function fwSnd(x,z,k){if(!AU.C)return;const C=AU.C,t=C.currentTime,out=sfxOut(x,
  if(!k){const o=C.createOscillator(),g=C.createGain();o.type='sine';o.frequency.setValueAtTime(700,t);o.frequency.exponentialRampToValueAtTime(2300,t+1.1);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.06,t+.1);g.gain.exponentialRampToValueAtTime(.0001,t+1.2);o.connect(g);g.connect(out);o.start(t);o.stop(t+1.25);return}
  nb(t,1,'lowpass',320,.7,.9,out);nb(t,.3,'bandpass',1300,1,.35,out);for(let i=0;i<12;i++)nb(t+.3+Math.random()*1,.035,'highpass',5200,1,.14,out)}
 /* pyro: flame jets on the barrier all around the arena, fired in a wave at each knock-out */
-const JETS=(()=>{const J=[],N=18;for(let i=0;i<N;i++){const a=i/N*Math.PI*2+.09,dx=Math.cos(a),dz=Math.sin(a);let lo=0,hi=150;for(let k=0;k<22;k++){const m=(lo+hi)/2;if(sdfO(dx*m,dz*m)<.2)lo=m;else hi=m}const x=dx*lo,z=dz*lo;J.push({x,z,y:hgt(x-dx*.6,z-dz*.6)+(BANK>3?1.2:BANK+1.1),t:0,d:0,a:0})}return J})();
+const JETS=(()=>{const J=[],N=18;for(let i=0;i<N;i++){const a=i/N*Math.PI*2+.09,dx=Math.cos(a),dz=Math.sin(a);let lo=0,hi=150;for(let k=0;k<22;k++){const m=(lo+hi)/2;if(sdfO(dx*m,dz*m)<.2)lo=m;else hi=m}const x=dx*lo,z=dz*lo;if(A9&&z<ctSh(x))continue;/* Pacific Fury: no nozzle out at sea (no barrier there); on the ground at the foot of the cliff */J.push({x,z,y:hgt(x-dx*.6,z-dz*.6)+(A9&&x>100&&z<64?.45:BANK>3?1.2:BANK+1.1),t:0,d:0,a:0})}return J})();
 {const nz=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.3,.5,10),new THREE.MeshStandardMaterial({color:C3(0x2b2a28),metalness:.7,roughness:.4}),JETS.length),m=new THREE.Matrix4();JETS.forEach((j,i)=>{m.makeTranslation(j.x,j.y-.2,j.z);nz.setMatrixAt(i,m)});nz.castShadow=true;scene.add(nz)}
 function flameJets(){if(state==='attract')return;JETS.forEach((j,i)=>{j.d=i*.055;j.t=1.15});if(AU.C){const t=AU.C.currentTime;for(let k=0;k<4;k++){const j=JETS[Math.floor(k*JETS.length/4)];nb(t+k*.25,1.1,'bandpass',260,.7,.55,sfxOut(j.x,j.z,2,.5))}}}
 function jetUpd(d){if(!d)return;for(const j of JETS){if(j.t<=0)continue;if(j.d>0){j.d-=d;continue}j.t-=d;j.a+=d*95;
@@ -2345,7 +2347,7 @@ function frUpd(dt){const su=sky.material.uniforms,U=FRONT.uFr.value,V=FRONT.uFr2
  sun.intensity=LB.sun*(1-.88*kc);HEMI.intensity=LB.hemi*(1-.38*kc)+fl*.16;scene.fog.near=LB.f0;scene.fog.far=LB.f1;scene.fog.color.setHex(LB.fc).lerp(_frC,fb);CROWDU.uWd.value=.3+.7*gu;MAISD.leaves(dt,gu);
  if(HQ){const wi=$('wxi'),s2='⛈ Front d\'orage';if(wi&&wi.textContent!==s2)wi.textContent=s2}return true}
 const _frC=new THREE.Color(0x888a8c);
-function wxStart(){if(A8)FRW.pr=store.get('wx','auto');if(!HQ)return;if(A8&&!NIGHT&&(!WXS[FRW.pr]||FRW.pr==='clear')){WX.kind='clear';WX.c=WX.r=WX.f=WX.wet=0;WX.next=1e9;if(AU.rain)AU.rain.gain.setTargetAtTime(0,AU.C.currentTime,.4);return}if(CN&&!WXS[store.get('wx','auto')]){WX.kind='cloudy';WX.c=.5;WX.r=0;WX.f=.22;WX.wet=0;WX.next=1e9;return}if(A4){WX.kind='clear';WX.c=WX.r=WX.f=WX.wet=0;WX.next=1e9;const w=$('wxi');if(w)w.hidden=true;return}const pr=store.get('wx','auto');WX.kind=WXS[pr]?pr:pick(['clear','clear','cloudy','rain','storm','fog']);const t=WXS[WX.kind];WX.c=t.c;WX.r=t.r;WX.f=t.f;WX.wet=t.r>0?.55:0;WX.next=WXS[pr]?1e9:rnd(35,70)}
+function wxStart(){if(A8)FRW.pr=store.get('wx','auto');if(!HQ)return;if(A8&&!NIGHT&&(!WXS[FRW.pr]||FRW.pr==='clear')){WX.kind='clear';WX.c=WX.r=WX.f=WX.wet=0;WX.next=1e9;if(AU.rain)AU.rain.gain.setTargetAtTime(0,AU.C.currentTime,.4);return}if(CN&&!WXS[store.get('wx','auto')]){WX.kind='cloudy';WX.c=.5;WX.r=0;WX.f=.22;WX.wet=0;WX.next=1e9;return}if(A4){WX.kind='clear';WX.c=WX.r=WX.f=WX.wet=0;WX.next=1e9;const w=$('wxi');if(w)w.hidden=true;return}if(A9){/* Pacific Fury: one weather only, clear */WX.kind='clear';WX.c=WX.r=WX.f=WX.wet=0;WX.next=1e9;return}const pr=store.get('wx','auto');WX.kind=WXS[pr]?pr:pick(['clear','clear','cloudy','rain','storm','fog']);const t=WXS[WX.kind];WX.c=t.c;WX.r=t.r;WX.f=t.f;WX.wet=t.r>0?.55:0;WX.next=WXS[pr]?1e9:rnd(35,70)}
 const RAIN=(()=>{if(!HQ)return null;const N=2400,pos=new Float32Array(N*6),sd=new Float32Array(N*8);for(let i=0;i<N;i++){const a=Math.random(),b=Math.random(),c=Math.random();for(let k=0;k<2;k++){const o=(i*2+k)*4;sd[o]=a;sd[o+1]=b;sd[o+2]=c;sd[o+3]=k}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('sd',new THREE.BufferAttribute(sd,4));
  const m=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uC:{value:new THREE.Vector3()},uR:{value:0},uW:{value:new THREE.Vector2(1.5,.6)},uA3:{value:0}},transparent:true,depthWrite:false,
@@ -2383,7 +2385,7 @@ function wxUpd(dt){if(A8&&LB&&dt&&frUpd(dt))return;if(!HQ||!LB||!dt)return;CROWD
  WX.flash=Math.max(0,WX.flash-dt*(WX.flash>.5?5:2.2));const fl=WX.flash>.15&&Math.random()<.7?WX.flash:WX.flash*.3;
  if(NFX.gyro){const g=performance.now()*.0022%1<.5;NFX.gyro[0].emissiveIntensity=g?6:.1;NFX.gyro[1].emissiveIntensity=g?.1:6}
  GU.uWet.value=WX.wet;GU.uRain.value=RIPT.ok&&!A4?WX.r:0;GU.uRT.value=(GU.uRT.value+dt)%64;const su=sky.material.uniforms;su.uC.value=WX.c;su.uT.value+=dt;su.uFl.value=fl*.8;
- sun.intensity=LB.sun*(NFX.key??1)*(1-.58*WX.c);HEMI.intensity=LB.hemi*(1-.25*WX.c)+fl*1.6;if(A2&&!NIGHT)GU.uShK.value=1-WX.c;scene.fog.near=LB.f0*(1-.75*WX.f);scene.fog.far=LB.f1*(1-.62*WX.f-.15*WX.r);if(A9){scene.fog.far=LB.f1+(420-LB.f1)*Math.max(WX.f,.6*WX.r);COTED.light(fl)}
+ sun.intensity=LB.sun*(NFX.key??1)*(1-.58*WX.c);HEMI.intensity=LB.hemi*(1-.25*WX.c)+fl*1.6;if(A2&&!NIGHT)GU.uShK.value=1-WX.c;scene.fog.near=LB.f0*(1-.75*WX.f);scene.fog.far=LB.f1*(1-.62*WX.f-.15*WX.r);
  scene.fog.color.setHex(LB.fc);if(!NIGHT)scene.fog.color.lerp(_wxC,Math.max(WX.c*.55,WX.f*.8));
  if(RAIN){RAIN.visible=WX.r>.02;const u=RAIN.material.uniforms;u.uT.value+=dt;u.uR.value=WX.r;u.uC.value.copy(camera.position);
   let n=WX.r*90*dt;while(n>0){if(Math.random()<n){const a=Math.random()*6.283,rr=Math.sqrt(Math.random())*22,x=camera.position.x+Math.cos(a)*rr,z=camera.position.z+Math.sin(a)*rr;if(sdf(x,z)<0)PSY.spark.emit(x,gAt(x,z,99)+.05,z,rnd(-.4,.4),rnd(.8,1.6),rnd(-.4,.4),rnd(.12,.22),rnd(.04,.07),0,.8,.85,.95,.7,9.8)}n--}}
@@ -4779,7 +4781,9 @@ function renderReady(){const md=MODES.find(m=>m[0]===mode),r=ard(ARN);
 function renderOpts(){for(const el of document.querySelectorAll('#menu [data-segd]'))el.innerHTML=segH([['easy','Easy'],['medium','Medium'],['hard','Hard']],DIFF,'d');
  for(const el of document.querySelectorAll('#menu [data-segt]'))el.innerHTML=segH([[0,'☀ Jour'],[1,'☾ Nuit']],NIGHT?1:0,'tod');
  const w=store.get('wx','auto');for(const el of document.querySelectorAll('#menu [data-segw]'))el.innerHTML=segH([['auto','Évolutive'],['clear','Soleil'],['rain','Pluie'],['storm','Orage'],['fog','Brouillard']],w,'w');
- for(const el of document.querySelectorAll('#menu [data-wxr]'))el.hidden=!HQ;for(const el of document.querySelectorAll('#menu [data-wxn]'))el.hidden=HQ}
+ for(const el of document.querySelectorAll('#menu [data-wxr]'))el.hidden=!HQ||A9;for(const el of document.querySelectorAll('#menu [data-wxn]'))el.hidden=HQ||A9;
+ /* Pacific Fury: one hour and one weather, nothing to choose (the settings stay valid elsewhere) */
+ for(const el of document.querySelectorAll('#menu [data-todr]'))el.hidden=A9;for(const el of document.querySelectorAll('#menu [data-fxs]')){el.hidden=!A9;el.lastChild.textContent=el.closest('#scReady')?'Fin d\'après-midi, grand soleil':ard(ARN)[1]+' : fin d\'après-midi, grand soleil'}}
 $('menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.d){setDiff(b.dataset.d);renderOpts();if(screen==='ready')renderReady();return}
  if(b.dataset.tod!=null){if(+b.dataset.tod!==(NIGHT?1:0)){if(A5){store.set('night',!NIGHT);store.set('back',{sc:'set',y:$('menu').scrollTop});reloadTo(NIGHT?'Retour au jour':'La nuit tombe sur la casse',ard(ARN)[1],ARN);return}setTod(!NIGHT)}renderOpts();return}
@@ -5490,7 +5494,7 @@ function adapt(dt){fpsTick(dt);if(!['play','count','spect'].includes(state)||!(d
  if(slow&&adS){if(m>adS.m*.9){adC=m;dpr=adS.d;dprCeil=DPRMAX;adH=adT+30;setPR()}else if(m>adP*.93)adC=m}
  adS=null;adBad=0;if(!ok){adOk=0;return}
  if(dpr+.25<=dprCeil+1e-6&&++adOk>=4){adOk=0;adUp=adT;dpr=Math.min(dprCeil,dpr+.25);setPR()}}
-function setTod(n){NIGHT=!!n;store.set('night',NIGHT);sky.material.uniforms.uN.value=NIGHT?1:0;scene.fog.color.setHex(NIGHT?0x0a0c15:sky.material.uniforms.uST.value?0x86705e:0x4a3426);scene.fog.near=(NIGHT?130:150)*(AS>1?1.4:1);scene.fog.far=(NIGHT?470:430)*(AS>1?1.35:1);
+function setTod(n){/* Pacific Fury: one hour only (late afternoon); the player's setting is kept for the other arenas */NIGHT=!!n&&!A9;if(!A9)store.set('night',NIGHT);sky.material.uniforms.uN.value=NIGHT?1:0;scene.fog.color.setHex(NIGHT?0x0a0c15:sky.material.uniforms.uST.value?0x86705e:0x4a3426);scene.fog.near=(NIGHT?130:150)*(AS>1?1.4:1);scene.fog.far=(NIGHT?470:430)*(AS>1?1.35:1);
  HEMI.color.setHex(NIGHT?0x5d6c98:0x9fb2e0);HEMI.groundColor.setHex(NIGHT?0x17130f:0x3b2a1a);HEMI.intensity=NIGHT?.2:.75;
  sun.color.setHex(NIGHT?0xdfe8ff:0xffcf9a);sun.intensity=NIGHT?1.15:2.3;SUNOFF.set(NIGHT?-20:-53,NIGHT?92:73,NIGHT?-13:-36);
  fill.color.setHex(NIGHT?0xffcf98:0x8fb0ff);fill.intensity=NIGHT?.3:.55;renderer.toneMappingExposure=NIGHT?1.1:1.08;drawEnv(A4?2:NIGHT?1:0);
@@ -5503,8 +5507,8 @@ function setTod(n){NIGHT=!!n;store.set('night',NIGHT);sky.material.uniforms.uN.v
  /* skatepark, « Urban Fury Festival »: the light that casts the shadows comes from the floodlight masts (white, high, south-east), by day and by night; at the blue hour the sky lights the shadows and the last glow of the sunset rims the cars with amber from the west (weather.gd, _bh) */
  if(A3){sun.color.setHex(0xf4f6ff);sun.intensity=NIGHT?1.35:1.5;SUNOFF.set(SKP.SN[0]*1.2,SKP.SN[1]*1.2,SKP.SN[2]*1.2);su.uS.value.set(...SKP.SN).normalize();if(!NIGHT){scene.fog.color.setHex(0x54628a);scene.fog.near=110;scene.fog.far=760;HEMI.color.setHex(0x6f88c8);HEMI.groundColor.setHex(0x2e2c34);HEMI.intensity=.5;fill.color.setHex(0xff9a58);fill.intensity=.55;fill.position.set(SKP.GL[0],14,SKP.GL[1]);renderer.toneMappingExposure=1.12}}
  /* corn field: last band of sun under the front, 15° above the west-north-west; slate shadows, russet bounce from the earth, warm haze far away (weather.gd, _fr) */
- /* Pacific Fury: no enclosure, the haze only starts beyond the play area and leaves the cape (850 m) readable; by day, late afternoon, warm sun 14° above the cape, long shadows, blue sky light in the shade (weather.gd, _co) */
- if(A9){scene.fog.near=150;scene.fog.far=2100;if(!NIGHT){scene.fog.color.setHex(0xdaccb8);HEMI.color.setHex(0x8fb2e8);HEMI.groundColor.setHex(0x6e553a);HEMI.intensity=.5;sun.color.setHex(0xffc590);sun.intensity=2.8;SUNOFF.set(CT.SN[0]*1.6,CT.SN[1]*1.6,CT.SN[2]*1.6);su.uS.value.set(...CT.SN).normalize();fill.color.setHex(0x9cc0ff);fill.intensity=.18;renderer.toneMappingExposure=1.04}}
+ /* Pacific Fury: no enclosure, the haze only starts beyond the play area and leaves the cape (850 m) readable; always late afternoon: warm sun 14° above the cape, long shadows, blue sky light in the shade (weather.gd, _co) */
+ if(A9){scene.fog.near=150;scene.fog.far=2100;scene.fog.color.setHex(0xdaccb8);HEMI.color.setHex(0x8fb2e8);HEMI.groundColor.setHex(0x6e553a);HEMI.intensity=.5;sun.color.setHex(0xffc590);sun.intensity=2.8;SUNOFF.set(CT.SN[0]*1.6,CT.SN[1]*1.6,CT.SN[2]*1.6);su.uS.value.set(...CT.SN).normalize();fill.color.setHex(0x9cc0ff);fill.intensity=.18;renderer.toneMappingExposure=1.04}
  const FD=A8&&!NIGHT;if(FD){scene.fog.color.setHex(0xbeac94);scene.fog.near=70;scene.fog.far=460;HEMI.color.setHex(0x8ea4c8);HEMI.groundColor.setHex(0x5c3e2a);HEMI.intensity=1.05;sun.color.setHex(0xffb87a);sun.intensity=2.9;SUNOFF.set(MZ.SN[0]*1.6,MZ.SN[1]*1.6,MZ.SN[2]*1.6);su.uS.value.set(...MZ.SN).normalize();fill.color.setHex(0x8fa8dc);fill.intensity=.55;fill.position.set(45,28,-30);GU.uShK.value=1;renderer.toneMappingExposure=1.1}
  if(CN&&NIGHT){scene.fog.color.setHex(0x202c3a);scene.fog.near=38;scene.fog.far=240;HEMI.color.setHex(0x5a6ea4);HEMI.groundColor.setHex(0x2e2118);HEMI.intensity=.34;sun.color.setHex(0xa9bdf2);sun.intensity=.42;SUNOFF.set(-50,60,-34);fill.color.setHex(0xffb060);fill.intensity=0;renderer.toneMappingExposure=1}
  if(A6&&NIGHT){scene.fog.color.setHex(0x22324f);scene.fog.near=90;scene.fog.far=380;HEMI.color.setHex(0x6a82c0);HEMI.groundColor.setHex(0x2a221c);HEMI.intensity=.62;sun.color.setHex(0x9fb4ea);sun.intensity=1;SUNOFF.set(60,40,-30);fill.color.setHex(0xffa860);fill.intensity=.22;renderer.toneMappingExposure=1.14}
@@ -5541,7 +5545,7 @@ profUI();{const bk=store.get('back',null);store.set('back',null);goSc(!ADMIN&&!P
 function ldDone(){if(!LDT.on)return;const epoch=ldEpoch,t0=performance.now(),f=()=>{if(epoch!==ldEpoch)return;if(LDT.d<LDT.n&&performance.now()-t0<25000){setTimeout(f,100);return}
  try{const U=sky.material.uniforms;for(const t of[CONT,RIPT,FXT,PBR.A,PBR.N,U.tSD.value,U.tSN.value,...(window.CARTX||[])])if(t&&t.image)renderer.initTexture(t);renderer.render(scene,camera)}catch(e){console.warn(e)}LDT.p=1;LDT.d=LDT.n;$('ldF').style.width='100%';$('ldP').textContent='Prêt';ldFade(epoch,250)};f()}
 preload().catch(e=>{console.error(e);go.disabled=false;go.textContent="Entrer dans l'arène"}).then(ldDone);
-window.__derby={CT:{sh:ctSh,mud:ctMud,tar:ctTar,h:ctH},TYPES,CATS,arenaOk,arenaIds,SKN,rutAt,nwUse,CROWDU,cheer,WX,wxStart,setTod,setDiff,get renderer(){return renderer},get scene(){return scene},get dpr(){return dpr},get PROPS(){return PROPS},resetProps,hgt,sdf,psdf,STATS,newMatch,get state(){return state},set state(v){state=v},get cars(){return cars},get player(){return player},startGame,phys,tch,Car,get NW(){return NW},get PZ(){return NFX.pz},PSY,get AU(){return AU},sky,get count(){return count},set count(v){count=v},get simT(){return simT},setK(a,b){TIPK=a;TRIPK=b},mkLiv,DBG,clearMatch,NET,mpRender,get camera(){return camera}};
+window.__derby={CT:{sh:ctSh,mud:ctMud,tar:ctTar,h:ctH},TYPES,CATS,arenaOk,arenaIds,SKN,rutAt,nwUse,CROWDU,cheer,WX,wxStart,setTod,setDiff,get renderer(){return renderer},get scene(){return scene},get dpr(){return dpr},get PROPS(){return PROPS},resetProps,hgt,sdf,psdf,STATS,newMatch,get state(){return state},set state(v){state=v},get cars(){return cars},get player(){return player},startGame,phys,tch,Car,get NW(){return NW},get PZ(){return NFX.pz},PSY,get AU(){return AU},sky,get count(){return count},set count(v){count=v},get simT(){return simT},setK(a,b){TIPK=a;TRIPK=b},mkLiv,DBG,clearMatch,NET,mpRender,get camera(){return camera},get NIGHT(){return NIGHT}};
 }
 
 if(window.THREE){try{main()}catch(e){console.error(e);$('go').textContent='Erreur : '+e.message}}else $('go').textContent='Moteur 3D indisponible, recharge la page';

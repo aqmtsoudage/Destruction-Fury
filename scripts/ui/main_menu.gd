@@ -41,6 +41,8 @@ const MAP_INFO := {
 }
 ## Couleur des messages d'avertissement (arène réservée, salon).
 const WARN := Color("ffb27a")
+## Arènes à heure et météo fixes (Weather.fixed_sky) : ce qui s'affiche à la place des réglages Heure et Météo.
+const FIXED_SKY := "Fin d'après-midi, grand soleil"
 const TIP := "Bottes de paille et plots de chantier se percutent. Gauche : glisse le pouce pour braquer. " \
 	+ "Droite : gaz, frein (maintenu à l'arrêt = marche arrière), frein à main ; à côté des pédales, glisse un doigt pour tourner la caméra. Un contact obligatoire toutes les 60 s. " \
 	+ "Les zones goudronnées accrochent mieux, les bosses font décoller. Propulsion : l'arrière décroche et les chocs " \
@@ -1454,17 +1456,21 @@ func _ready_scr() -> void:
 	var opp := clampi(int(SaveGame.pref("opponents")), 3, max_opponents())
 	_opt(sv, "Adversaires", _stepper(opp, 3, max_opponents(), func(v: int) -> void: _set_pref("opponents", v)), lw)
 	_opt(sv, "Difficulté", _seg(DIFFS, SaveGame.pref("difficulty"), func(v: Variant) -> void: _set_pref("difficulty", v)), lw)
-	var night: bool = SaveGame.pref("night")
-	_opt(sv, "Heure", _seg([[false, "☀ Jour"], [true, "☾ Nuit"]], night, func(v: Variant) -> void:
-		if bool(v) != bool(SaveGame.pref("night")):
-			SaveGame.set_pref("night", v)
-			night_changed.emit()), lw)
-	if _ql >= 2:      # #wxRow : seulement en qualité High et xHigh, comme le jeu web
-		var wx: String = SaveGame.pref("weather")
-		_opt(sv, "Météo", _seg(WX, wx if wx != "cloudy" else "auto", func(v: Variant) -> void:
-			SaveGame.set_pref("weather", v)
-			weather_changed.emit()
-			render(), 15), lw)
+	if Weather.fixed_sky(Arena.valid(int(SaveGame.pref("arena")))):
+		# Pacific Fury : une seule heure et un seul temps, rien à choisir (les réglages restent valables ailleurs).
+		_opt(sv, "Heure et météo", _fill(UiTheme.label(FIXED_SKY, 17, UiTheme.INK)), lw)
+	else:
+		var night: bool = SaveGame.pref("night")
+		_opt(sv, "Heure", _seg([[false, "☀ Jour"], [true, "☾ Nuit"]], night, func(v: Variant) -> void:
+			if bool(v) != bool(SaveGame.pref("night")):
+				SaveGame.set_pref("night", v)
+				night_changed.emit()), lw)
+		if _ql >= 2:      # #wxRow : seulement en qualité High et xHigh, comme le jeu web
+			var wx: String = SaveGame.pref("weather")
+			_opt(sv, "Météo", _seg(WX, wx if wx != "cloudy" else "auto", func(v: Variant) -> void:
+				SaveGame.set_pref("weather", v)
+				weather_changed.emit()
+				render(), 15), lw)
 	var gain := UiTheme.label("Victoire : +%d ★ · +%d ★ par véhicule détruit" % [Shop.WIN_POINTS.get(SaveGame.pref("difficulty"), 300), Shop.KILL_POINTS], 16, UiTheme.DIM)
 	var snug := _thin and _h >= 540.0 and _w >= 340.0
 	if snug and _h < 600.0:      # très peu de hauteur : seulement les réglages
@@ -2295,19 +2301,24 @@ func _s_gfx(v: VBoxContainer) -> void:
 
 func _s_game(v: VBoxContainer) -> void:
 	_opt(v, "Difficulté", _seg(DIFFS, SaveGame.pref("difficulty"), func(val: Variant) -> void: _set_pref("difficulty", val)))
-	var night: bool = SaveGame.pref("night")
-	_opt(v, "Heure", _seg([[false, "☀ Jour"], [true, "☾ Nuit"]], night, func(val: Variant) -> void:
-		if bool(val) != bool(SaveGame.pref("night")):
-			SaveGame.set_pref("night", val)
-			night_changed.emit()))
-	if _ql >= 2:      # #wxRow : seulement en qualité High et xHigh, comme le jeu web
-		var wx: String = SaveGame.pref("weather")
-		_opt(v, "Météo", _seg(WX, wx if wx != "cloudy" else "auto", func(val: Variant) -> void:
-			SaveGame.set_pref("weather", val)
-			weather_changed.emit()
-			render(), 15))
+	var ar := Arena.valid(int(SaveGame.pref("arena")))
+	if Weather.fixed_sky(ar):
+		# Arène à heure et météo fixes : rien à régler tant qu'elle est choisie.
+		_opt(v, "Heure et météo", _fill(UiTheme.label("%s : %s" % [Arena.TITLES[ar], FIXED_SKY.to_lower()], 17, UiTheme.INK)))
 	else:
-		v.add_child(_wrap(UiTheme.label("Météo : en qualité High ou xHigh.", 16, UiTheme.DIM)))
+		var night: bool = SaveGame.pref("night")
+		_opt(v, "Heure", _seg([[false, "☀ Jour"], [true, "☾ Nuit"]], night, func(val: Variant) -> void:
+			if bool(val) != bool(SaveGame.pref("night")):
+				SaveGame.set_pref("night", val)
+				night_changed.emit()))
+		if _ql >= 2:      # #wxRow : seulement en qualité High et xHigh, comme le jeu web
+			var wx: String = SaveGame.pref("weather")
+			_opt(v, "Météo", _seg(WX, wx if wx != "cloudy" else "auto", func(val: Variant) -> void:
+				SaveGame.set_pref("weather", val)
+				weather_changed.emit()
+				render(), 15))
+		else:
+			v.add_child(_wrap(UiTheme.label("Météo : en qualité High ou xHigh.", 16, UiTheme.DIM)))
 	_vgap(v, 4)
 	v.add_child(_cap("Commandes"))
 	v.add_child(_wrap(UiTheme.label(TIP, 17, UiTheme.DIM)))

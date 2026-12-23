@@ -7,7 +7,6 @@
 #include "res://shaders/inc/cote_mer.gdshaderinc"
 
 uniform sampler2D pub : source_color, filter_linear_mipmap, repeat_disable;     // banderoles (cote_pub.webp)
-uniform float night = 0.0;                   // 1 : les lampes s'allument
 uniform vec2 wind = vec2(0.45, 0.893);       // vent du large
 uniform float gust = 1.0;                    // force du vent (météo)
 uniform vec3 gain = vec3(0.70, 0.67, 0.62);  // albédo (comme tint de ground_cote.gdshader) : les couleurs sont celles du plein jour
@@ -96,8 +95,6 @@ void fragment() {
 		c = df_in(texture(pub, v_col.rg).rgb) * (0.5 + v_col.b);
 		rough = 0.7;
 	} else if (v_kind < 6.5) {
-		EMISSION = df_out(c * night * 5.0);
-		c *= 0.25 + 0.75 * (1.0 - night);
 		rough = 0.4;
 	} else {
 		rough = 0.42;

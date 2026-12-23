@@ -1,5 +1,6 @@
 // Pacific Fury (la côte sauvage), jeu web : mêmes poses, mêmes essais et mêmes mesures que cote.gd (pendant Godot).
-// Huit 4x4, Classique, jour, temps dégagé, Math.random à graine 4242, pas fixe de 1/60 s (horloge virtuelle) ;
+// Huit 4x4, Classique, Math.random à graine 4242, pas fixe de 1/60 s (horloge virtuelle). Pacific Fury n'a qu'une heure et
+// qu'un temps (fin d'après-midi, soleil) : NUIT=1 et TEMPS=<temps> ne servent qu'avec ARENE=<n> (autre arène, même banc) ;
 // Low en profil téléphone (?mob=1). Temps d'image : SwiftShader, valable en relatif seulement.
 // Usage (racine du projet ; Chromium et Playwright installés, three r128 local) :
 //   THREE_JS=/chemin/three.min.js [DOCS=/autre/docs] [NUIT=1] [TEMPS=rain] [FIGE=1] [BRUME=0] node tools/regression/cote_web.js <qualité 0-3> <préfixe> <vues> [images_mesurées] [véhicule] [largeur]

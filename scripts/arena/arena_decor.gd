@@ -286,8 +286,7 @@ func set_night(on: bool) -> void:
 		skate.set_night(on)
 		return
 	if cote:
-		cote.set_night(on)
-		return
+		return                 # Pacific Fury : toujours de jour (Weather.fixed_sky)
 	if zone:
 		zone.set_night(on)
 		# Mâts d'éclairage du parking : éteints le jour (sans halo), sodium ambré la nuit, halo modeste.

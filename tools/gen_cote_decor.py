@@ -26,7 +26,7 @@ uint8 prise au vent ; uint8 r, v, b sRGB ; uint8 matière) ; indices uint16 (sen
 instances de 12 octets (int16 x, y, z au 1/32 m ; uint8 cap ; uint8 échelle xz / 32 ; uint8 échelle y / 32 ; uint8
 teinte ; uint8 qualité mini ; un octet nul).
 Matières : 0 mat, 1 roche, 2 sable et sols, 3 feuillage (vent), 4 toile (vent), 5 banderole (r, v = coordonnées dans
-cote_pub.webp, b = clarté), 6 lampe (s'allume la nuit), 7 métal.
+cote_pub.webp, b = clarté), 6 lampe (verre éteint : l'arène ne se joue que de jour), 7 métal.
 """
 import base64
 import math

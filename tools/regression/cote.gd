@@ -13,7 +13,9 @@ extends SceneTree
 ## « parcours », « saut » et « partie » abîment le véhicule : à lancer à part des poses.
 ## FIGE=1 : temps d'image avec les véhicules à l'arrêt (scène identique avant et après un changement).
 ## BRUME=0 : sans brume (son poids dans l'image). MER=0 : sans l'océan (le relief sous l'eau, les raccords du rivage).
-## Huit 4x4 (les adversaires sont tirés dans la catégorie 4x4), graine 4242, temps « clear », jour.
+## MELEE=1, avec « partie » : captures en caméra de poursuite aux premiers chocs reçus par le joueur.
+## Huit 4x4 (les adversaires sont tirés dans la catégorie 4x4), graine 4242. Pacific Fury n'a qu'une heure et qu'un
+## temps (fin d'après-midi, soleil) : NUIT=1 et TEMPS=<temps> ne servent qu'avec ARENE=<n> (autre arène, même banc).
 ## Temps d'image : llvmpipe ou lavapipe, valable en relatif seulement.
 
 ## Véhicule du joueur : [x, z, cap, vitesse m/s] ; cap 0 = vers +z (les dunes), PI = vers l'océan.
@@ -363,9 +365,21 @@ func _partie(m: Node, prefix: String) -> void:
 		stuck[c] = 0
 		air[c] = 0
 		hp0 += c.hp
+	# MELEE=1 : captures en caméra de poursuite aux quatre premiers chocs que reçoit le joueur (<préfixe>_melee<n>.png).
+	var melee := OS.get_environment("MELEE") == "1"
+	var shots := 0
+	var shot_f := -1000
+	var php: float = m.player.hp
 	for f in 2400:
 		m.player.ai.think(m.cars, 1.0 / 60.0)
 		await physics_frame
+		if melee and shots < 4 and f - shot_f > 150 and m.player.alive and m.player.hp < php - 2.0:
+			shots += 1
+			shot_f = f
+			for i in 5:
+				await physics_frame
+			await _shoot(m, m.cam, "%s_melee%d.png" % [prefix, shots])
+		php = m.player.hp
 		for i in m.cars.size():
 			var c = m.cars[i]
 			if not is_instance_valid(c) or not c.alive:
