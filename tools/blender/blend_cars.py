@@ -15157,7 +15157,7 @@ def x3_habitacle(S,m):
     """Habitacle du Rapace d'après trois photos du constructeur (P90367329 siège avant, P90367330 banquette, P90367318 coffre ouvert) : deux sièges sport à épaules marquées et appuie-tête intégré,
     banquette 40/20/40 à trois appuie-tête, cuir fauve, bande centrale noire à alvéoles, dos en coque noire. Planche, volant et pilote : ceux de interior. Banquette tenue entre les passages
     de roue (paroi à .640 m de l'axe, arche à .85 m du sol). En Standard, où le jeu n'affiche pas l'intérieur, simples blocs"""
-    SE=M('seatm',(.235,.095,.038),0,.55);MO=M('dashm',(.022,.022,.024),0,.55);interior(S,m)      # matières avant interior, qui les reprend
+    SE=M('cuirx3',(.235,.095,.038),0,.55);MO=M('dashm',(.022,.022,.024),0,.55);interior(S,m)      # nom propre au véhicule : le jeu web garde une matière par nom, tous véhicules confondus
     for o in [o for o in bpy.data.objects if o.name.split('.')[0]=='seat']:bpy.data.objects.remove(o)
     ax=lambda d:((-math.sin(math.radians(d)),0,math.cos(math.radians(d))),(math.cos(math.radians(d)),0,math.sin(math.radians(d))));ass=lambda d:((math.cos(math.radians(d)),0,math.sin(math.radians(d))),(-math.sin(math.radians(d)),0,math.cos(math.radians(d))))
     up,av=ax(15);h,f=ax(10);l1,n1=ass(7);u2,a2=ax(21);h2,f2=ax(14);l2,n2=ass(6);yv=.443

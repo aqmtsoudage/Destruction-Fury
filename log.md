@@ -4131,10 +4131,11 @@ Claude Code · `claude/lucid-euler-u0ki21` · base [12a81fe](https://github.com/
   - `ht_body` (partagé) : appelle `fin` si la surface le déclare ; sinon rien ne change.
   - `coussin` (partagé) : option `us`, rangs en long donnés par l'appelant, sans couture en travers ; sans elle, même bloc qu'avant.
   - `x3_habitacle` et `x3_alveoles` (nouvelles, clé `interieur`) : sièges à épaules et appuie-tête intégré, banquette 40/20/40, cuir fauve, bande noire à alvéoles, coques, console, plancher. Blocs simples en Standard. Planche, volant et pilote : ceux de `interior`. Aucun logo.
-- **Sorties** : paquets web, .glb, bloc `x3` de `vehicles_meta.gd` (couleur du cuir seulement). Guide : `x3` retiré des dépassements ([vehicules.md](guides/agents/vehicules.md)). Fiche du menu non refaite.
+  - Cuir nommé `cuirx3`, corrigé après le premier commit : le jeu web garde une matière par nom pour tous les véhicules (`VMAT`), donc `seatm` prenait la couleur du premier véhicule chargé.
+- **Sorties** : paquets web, .glb, bloc `x3` de `vehicles_meta.gd` (matière du cuir seulement). Guide : `x3` retiré des dépassements ([vehicules.md](guides/agents/vehicules.md)). Fiche du menu non refaite.
 - **Sources de l'intérieur.** [Dossier de presse du constructeur](https://www.press.bmwgroup.com/usa/article/detail/T0301383EN_US/the-new-2020-bmw-x5-m-and-x6-m), photos P90367329 (siège avant), P90367330 (banquette), P90367318 (coffre ouvert). Aucune photo dans le dépôt.
 - **Forme.**
-  - Silhouettes Standard avant et après superposées (profil, face, dos, dessus) : recouvrement 0,99998 ou plus.
+  - Silhouettes avant et après superposées, tirées des .glb livrés (profil, face, dessus, 300 px par mètre du jeu) : identiques en xHigh, recouvrement 0,99995 ou plus en Standard.
   - Écart de l'ancienne caisse Standard à la nouvelle : 0,12 mm pour 95 % des points de tôle peinte, 0,92 mm au plus ; vitres 0,96 mm au plus ; garniture 1,95 mm au plus.
   - xHigh : tous les groupes extérieurs identiques, sauf 8 triangles de plus dans la maille du bouclier avant. Le générateur de `main` sans ce changement les produit aussi.
   - Habitacle : aucun contact entre les sièges ou la console et la caisse.
@@ -4142,6 +4143,8 @@ Claude Code · `claude/lucid-euler-u0ki21` · base [12a81fe](https://github.com/
   - `CHECKW=1` : `WHEELCLASH` 0 dans les deux qualités. Paquets 47 + 47 et chargement web : OK. Import Godot sans `SCRIPT ERROR`.
   - Web (Chromium, rendu logiciel) et Godot 4.7 (Compatibility, OpenGL logiciel, copie hors dépôt), Standard, avant et après : vues neuves, chocs avant, arrière, côté, gros choc latéral, coin, tonneau, gros choc avant, vitres cassées. Mêmes pièces perdues à chaque choc, un tirage. Cockpit Godot intact, vitres cassées et après choc : même œil.
   - `w2` xHigh exporté avec l'ancien et le nouveau script : même nombre de sommets et de triangles, même description.
-- **En cours à ce commit** : captures xHigh et cockpit web après, pertes de pièces et vitres cassées sur plusieurs tirages, `lots_web.js`, `lots.tscn`, `cockpit_fit`, `cockpit_match`, `fury_kits`, `crush_box`. À éclaircir : au gros choc latéral dans Godot Standard, la vitre de custode éclate avec le nouveau modèle et se fendille avec l'ancien, sur un tirage.
+  - Fichiers définitifs : `cockpit_fit` OK ; `cockpit_match` OK (Low, Standard, xHigh) ; `fury_kits` OK (High, xHigh) ; `crush_box` OK, mêmes résultats avant et après (Standard, xHigh) ; `lots.tscn` Standard OK, 5 stades sans écart.
+  - Godot, 11 chocs, 8 tirages chacun, avant et après : mêmes pièces perdues, à un aileron près au gros choc latéral Standard (7 fois sur 8 avant, 8 sur 8 après). Au même choc, la vitre de custode éclate 7 fois avant et 5 après en Standard, 5 et 5 en xHigh : l'écart vu sur un tirage tient au hasard.
+- **En cours à ce commit** : `lots.tscn` xHigh, `lots_web.js` dans les deux qualités, tirages multiples web, captures refaites avec le cuir corrigé.
 - **Limites.** Non testé sur iPhone, Mac, vraie carte graphique ni rendu Mobile de Godot ; FPS et mémoire non mesurés. Cotes des sièges estimées sur photos.
 - **Passation.** Prochaine action : finir les tests ci-dessus, compléter cette entrée, puis ouvrir la pull request vers `main`, sans fusion.
