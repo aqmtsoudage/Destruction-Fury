@@ -590,8 +590,48 @@ class HullRD(Hull):
         return a+s.lean(a,z)
 
 
-def subdiv_body(o):
-    """XQ : caisse lissée par subdivision (Catmull-Clark) ; arêtes vives conservées par plis (bords de vitres, arêtes > 55°, lèvres d'ailes)"""
+def subdiv_mix(o,deg):
+    """XQ : caisse au niveau XQS-1, gardée au niveau XQS là où l'ombrage s'en écarterait de plus de deg degrés (arêtes, lèvres d'ailes) ; vitres et bas de caisse noir (z < 0,60 m) au niveau
+    réduit. Les sommets du niveau réduit sont ceux du niveau complet (surface limite) ; une face réduite voisine d'une face fine prend le sommet du milieu de l'arête : aucun jour"""
+    from mathutils.kdtree import KDTree
+    def level(n):
+        m=o.modifiers.new('sub','SUBSURF');m.levels=m.render_levels=n;m.quality=3;m.uv_smooth='NONE';dg=bpy.context.evaluated_depsgraph_get();e=o.evaluated_get(dg);me=e.to_mesh()
+        V=np.array([v.co for v in me.vertices]);F=np.array([p.vertices for p in me.polygons]);M=np.array([p.material_index for p in me.polygons]);e.to_mesh_clear();o.modifiers.remove(m);return V,F,M
+    V1,F1,M1=level(XQS-1);V,F,M=level(XQS);kd=KDTree(len(V));[kd.insert(v,i) for i,v in enumerate(V)];kd.balance()
+    near=[kd.find(v) for v in V1];assert max(q[2] for q in near)<1e-4;F1=np.array([q[1] for q in near])[F1];nb={}
+    for f in F.tolist():
+        for i in range(4):nb.setdefault(f[i],set()).update((f[i-1],f[(i+1)%4]))
+    mid={}
+    for f in F1.tolist():
+        for i in range(4):
+            k=(min(f[i],f[i-1]),max(f[i],f[i-1]))
+            if k not in mid:c=nb[k[0]]&nb[k[1]];assert len(c)==1,len(c);mid[k]=c.pop()
+    def corner(F):
+        # normale à chaque coin de face, comme dans le jeu : somme des faces voisines à moins de 50 degrés
+        n=np.cross(V[F[:,2]]-V[F[:,0]],V[F[:,3]]-V[F[:,1]]);u=n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-15);at={}
+        for i,f in enumerate(F.tolist()):
+            for v in f:at.setdefault(v,[]).append(i)
+        def g(v,i):q=[j for j in at[v] if u[i]@u[j]>.643];r=n[q].sum(0);return r/max(np.linalg.norm(r),1e-15)
+        return g,at
+    g1,_=corner(F1);g2,at=corner(F);cd=math.cos(math.radians(deg));out=[];mat=[];fine=set();plan=[]
+    for i,f in enumerate(F1.tolist()):
+        e=[mid[(min(f[k],f[(k+1)%4]),max(f[k],f[(k+1)%4]))] for k in range(4)];c=set.intersection(*(nb[v] for v in e))-set(f);assert len(c)==1,len(c);c=c.pop();N=[g1(v,i) for v in f]
+        own={v:next(j for j in at[c] if v in F[j]) for v in f};bad=False
+        if M1[i]==0 or (M1[i]==2 and V[c][2]>.60):
+            T=[(sum(N),g2(c,own[f[0]]))]+[(N[k],g2(f[k],own[f[k]])) for k in range(4)]+[(N[k]+N[(k+1)%4],g2(e[k],own[f[k]])) for k in range(4)]
+            bad=any(p@q<cd*np.linalg.norm(p) for p,q in T)
+        plan.append((f,e,c,bad))
+        if bad:fine.update((min(f[k],f[(k+1)%4]),max(f[k],f[(k+1)%4])) for k in range(4))
+    for i,(f,e,c,bad) in enumerate(plan):
+        if bad:Q=[(f[k],e[k],c,e[k-1]) for k in range(4)]
+        else:Q=[tuple(x for k in range(4) for x in ((f[k],e[k]) if (min(f[k],f[(k+1)%4]),max(f[k],f[(k+1)%4])) in fine else (f[k],)))]
+        out+=Q;mat+=[int(M1[i])]*len(Q)
+    us=sorted({v for f in out for v in f});ix={v:k for k,v in enumerate(us)};me=bpy.data.meshes.new('body')
+    me.from_pydata(V[us].tolist(),[],[tuple(ix[v] for v in f) for f in out]);[me.materials.append(m) for m in o.data.materials]
+    me.polygons.foreach_set('material_index',mat);me.polygons.foreach_set('use_smooth',[True]*len(out));me.update();o.data=me;print('SUBDIV','faces fines',sum(q[3] for q in plan),'sur',len(plan),flush=True)
+
+def subdiv_body(o,mix=None):
+    """XQ : caisse lissée par subdivision (Catmull-Clark) ; arêtes vives conservées par plis (bords de vitres, arêtes > 55°, lèvres d'ailes) ; mix : voir subdiv_mix"""
     bm=bmesh.new();bm.from_mesh(o.data);cr=bm.edges.layers.float.get('crease_edge') or bm.edges.layers.float.new('crease_edge')
     for e in bm.edges:
         lf=e.link_faces
@@ -599,6 +639,7 @@ def subdiv_body(o):
         if lf[0].material_index!=lf[1].material_index:e[cr]=1.
         elif e.calc_face_angle(0)>math.radians(55):e[cr]=.85
     bm.to_mesh(o.data);bm.free()
+    if mix and XQS>1:return subdiv_mix(o,mix)
     m=o.modifiers.new('sub','SUBSURF');m.levels=m.render_levels=XQS;m.quality=3;m.uv_smooth='NONE'
     bpy.context.view_layer.objects.active=o
     with bpy.context.temp_override(object=o,active_object=o):bpy.ops.object.modifier_apply(modifier='sub')
@@ -1789,7 +1830,7 @@ def build(S):
     if os.environ.get('DUMPB'):np.savez(os.environ['DUMPB'],V=np.array([tuple(v.co) for v in body.data.vertices]),F=np.array([tuple(p.vertices) for p in body.data.polygons],dtype=object),L=S['L'])   # débogage : sommets de la caisse (après hullfix, avant subdivision)
     if S.get('creases'):body_creases(S,body,S['creases'](S))      # arêtes vives relevées sur le plan (avant la subdivision : plis conservés)
     if S['id'] in CAGE:cage_body(S,body)      # caisse par cage de contrôle : remplace la peau des sections (les fonctions de section restent pour les métadonnées)
-    elif XQX and XQS>0 and ref is None and not S.get('nosubdiv') and not S.get('skin') and not S.get('shell'):subdiv_body(body)      # nosubdiv, shell : maillage déjà affiné à la construction (rr, sp)
+    elif XQX and XQS>0 and ref is None and not S.get('nosubdiv') and not S.get('skin') and not S.get('shell'):subdiv_body(body,S.get('xqmix'))      # xqmix : degrés d'écart d'ombrage au-delà desquels la caisse garde sa subdivision complète (d1), ailleurs un niveau de moins ; nosubdiv, shell : maillage déjà affiné à la construction (rr, sp)
     if not EXPORT:
         for k,x in enumerate(axles):
             wy=S['wyA'][0 if k<nf else 1] if S.get('wyA') else S['wy'];wd_=ww
@@ -16529,7 +16570,10 @@ def d1_cabin(S,m):
     ys=.335;lean=r(19);up=(-math.sin(lean),math.cos(lean));fw=(math.cos(lean),math.sin(lean))
     back=lambda y,t,f:(L2-2.215+up[0]*t+fw[0]*f,y,.555+up[1]*t+fw[1]*f)      # repère du dossier : hauteur t, avancée f
     wide=pchip([(0,.200),(.14,.226),(.30,.236),(.42,.218),(.50,.165),(.53,.140)]);deep=pchip([(0,.055),(.12,.085),(.30,.080),(.42,.045),(.53,.010)])
-    for sd in (-1,1):
+    if not XQX:                                                    # Standard : habitacle jamais affiché, sièges en blocs
+        for y in (-ys,ys):B('seat',.50,.46,.165,1.985,y,.510,cloth,0,-6);B('seat',.13,.46,.53,2.300,y,.800,cloth,0,-19);B('seat',.10,.268,.165,2.400,y,1.150,cloth,0,-12)
+        B('seat',.46,1.14,.15,2.850,0,.510,cloth,0,-6);B('seat',.12,1.12,.54,3.140,0,.780,cloth,0,-22)
+    for sd in (-1,1) if XQX else ():
         y=sd*ys
         for i in range(4):B('seat',.108,.285,.125,1.812+i*.112,y,.522-.013*i,quilt,.022,-7)       # assise matelassée
         for k in (-1,1):B('seat',.50,.085,.165,1.985,y+k*.186,.510,cloth,.035,-6)
@@ -16546,8 +16590,8 @@ def d1_cabin(S,m):
         for k in (-1,1):rod('seat',back(y+k*.06,.51,-.03),back(y+k*.06,.58,-.03),.007,trim,6)
         B('seat',.46,.34,.06,2.010,y,.415,dark,.01)
     # banquette et dossier en deux parties, tablette
-    B('seat',.46,1.14,.15,2.850,0,.510,cloth,.04,-6)
-    for sd in (-1,1):
+    if XQX:B('seat',.46,1.14,.15,2.850,0,.510,cloth,.04,-6)
+    for sd in (-1,1) if XQX else ():
         B('seat',.12,.555,.54,3.140,sd*.283,.780,cloth,.04,-22)
         for i in range(3):B('seat',.118,.46,.05,2.735+i*.124,sd*.268,.580-.012*i,quilt,.018,-6)
         for i in range(4):B('seat',.040,.44,.108,3.030+i*.043,sd*.275,.640+i*.107,quilt,.016,-22)
@@ -16607,7 +16651,8 @@ def d1_x(S,m):
 def d1_spec():
     # La Turinoise · compacte intégrale cinq portes, Evoluzione I 16V de 1992. Cotes et sources dans guides/d1.md.
     L=3.898
-    return V2(L,1.767,col=(.815,.838,.863),tz=.69,rim='d1',track=(1.506,1.504),exown=True,exh=(-1.955,.610,.322),inner0=.59,
+    return V2(L,1.767,col=(.815,.838,.863),tz=.69,rim='d1',track=(1.506,1.504),exown=True,exh=(-1.955,.610,.322),inner0=.59,xqmix=2.5,
+        fusmat={('din','dark'):'dcard',('din','bare'):'dcard',('int','trim'):'dark',('int','d1panel'):'d1quilt' if XQX else 'd1cloth',('int','d1needle'):'suit',('grille','dark'):'trim',('grille','d1void'):'trim',('bumpF','dark'):'trim'},
         archx=[(.067,.089),(.041,.069)],bodyf=d1_body,cabin=d1_cabin,
         topx=DS(L,[(d,z,0) for d,z in [(0,.59),(.085,.60)]+D1T['zm'][1:9]+D1T['zm'][9:]+[(1.70,1.298)]+D1T['zp'][1:]+D1T['zh'][1:]+[(L,.59)]]),
         beltx=DS(L,[(0,.75)]+D1T['zc'][1:]+[(L,.888)]),botx=DS(L,[(0,.264),(.40,.222),(1.12,.205),(2.90,.205),(3.56,.255),(L,.286)]),
