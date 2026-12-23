@@ -3955,6 +3955,95 @@ Claude Code · `claude/bold-heisenberg-zujdr0` · base [fae91c6](https://github.
 - **Limites.** Non testé sur iPhone, Mac, vraie carte graphique ni rendu Mobile de Godot ; FPS et mémoire non mesurés. Cotes de l'habitacle estimées sur photos. Planche, volant et tableau de bord restent ceux de la fonction commune.
 - **Passation.** Mission terminée, pull request vers `main` sans fusion, demande du propriétaire. Prochaine action : contrôle sur appareil réel.
 
+## 23 décembre 2026 — Classe Gros 36 (ml) · Modèle allégé, vitres claires, vrais sièges
+
+Claude Code · `claude/amazing-galileo-30lqro` · base `53c4a4b` (fusion de `main` après la PR 193) · Web et Godot
+
+- **Demande du propriétaire.** Alléger `ml` sans changer son aspect, retirer le panneau sombre derrière les vitres, passer le verre en `glassx`, poser deux sièges avant et une banquette. Ni silhouette, ni optiques, ni lignes, ni pièces détachables, ni données de jeu.
+- **Avant.** 52 570 triangles en Standard et 147 836 en xHigh, 67 objets, 22 matières. Un panneau noir plein bouchait la vitre de custode ; le verre partait en `static`, donc opaque dans Godot ; l'habitacle était fait de blocs.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, seul code modifié :
+  - `MlSkin.NT` (caisse) 34 000 / 7 800 → 28 500 / 7 000 ; `MlBump` : pare-chocs arrière 8 000 / 2 000 → 4 600 / 1 500, avant inchangé (voir « Défaut trouvé »).
+  - `ml_x` : verre sans jupe, joint de custode percé au lieu du panneau plein.
+  - `ml_habitacle` et `ml_piqure`, nouvelles : sièges avant et banquette par `coussin`, piqûre en losanges, planche, console, volant, pilote. Blocs simples en Standard.
+  - `SPEC0` de `ml` : clés `interieur`, `glassx`, `fusmat` (objets fixes joints à leur support).
+  - `ht_body` : clé facultative `prem`, qui range le maillage à partir d'un point. Sans effet sur les véhicules qui ne l'ont pas.
+- **Poids.**
+
+| | Standard avant | Standard après | xHigh avant | xHigh après |
+|---|---|---|---|---|
+| Triangles | 52 570 | 48 611 | 147 836 | 137 930 |
+| dont habitacle | 1 052 | 188 | 1 980 | 9 812 |
+| Objets | 67 | 54 | 67 | 55 |
+| Matières | 22 | 20 | 22 | 20 |
+| `.glb` | 2 257 Ko | 2 091 Ko | 5 044 Ko | 4 846 Ko |
+| `.dfv.gz` | 461 Ko | 426 Ko | 1 195 Ko | 1 128 Ko |
+
+- **Fidélité.** Silhouettes superposées avant / après, quatre vues : IoU 0,99998 ou plus, écart d'un pixel au plus (2,5 mm). Surfaces, 99,9 % des points : caisse 0,61 mm en Standard et 0,38 en xHigh, pare-chocs arrière 0,48 et 0,39, pare-chocs avant 0,02 et 0,03.
+- **Défaut trouvé et corrigé.** Dans Godot, les accroches d'un pare-chocs partent du premier sommet au contact de la caisse (`_sup_anc`). Alléger le maillage déplaçait ce sommet : le pare-chocs arrière partait au choc de l'autre côté, l'avant résistait au choc du coin gauche. Le pare-chocs avant garde donc ses triangles d'origine et `prem` rend les accroches d'avant à trois maillages sur quatre.
+- **Pertes de pièces, Godot, avant / après.** Huit tirages sur seize chocs, deux qualités : pare-chocs, marchepieds et échappements identiques. Coins avant à cinq intensités, dix tirages : identiques en Standard, un tirage d'écart sur dix à deux intensités en xHigh. Roue de secours, calandre et rétroviseur droit varient d'un ou deux tirages sur huit.
+- **Effets de bord dans Godot.** Le verre a maintenant sa boîte dans `vehicles_meta.gd` (`static` → `glass`). `_build_collision` pose donc la boîte de contact de la cabine sur la vraie cabine vitrée, au lieu d'une boîte par défaut centrée, et `mode_kit.gd` recule les plaques latérales du mode Fury de 0,88 m. Même traitement que les autres véhicules à vitrage de caisse. Masse, inertie et centre de gravité inchangés. Rien de tel sur le web.
+- **[guides/agents/vehicules.md](guides/agents/vehicules.md)** : `ml` retiré de la liste des dépassements ; une ligne sur les accroches des pare-chocs.
+- **Sources de l'habitacle** (Wikimedia Commons, non versées au dépôt) : `Mercedes-AMG G 63 (W463A) interior.jpg` et `Mercedes-AMG G63 (W464) interior.jpg` (Tokumeigakarinoaoshima, CC BY-SA 4.0) pour l'avant ; `Mercedes-Benz interior G 500, interior, red leather.jpg` (David Adam Kess, CC0) pour la banquette, même cabine.
+- **Tests Web** (Chromium, rendu logiciel), avant et après, Standard et xHigh : 19 vues chacune, dont avant, arrière, côté, gros choc latéral (deux vues), tonneau et vitres cassées. 0 erreur ; mêmes zones de dégâts et mêmes pièces perdues à chaque choc. Vue cockpit identique. Le dossier de l'ancienne banquette traversait la tôle arrière écrasée, ce n'est plus le cas.
+- **Tests Godot** (4.7, OpenGL logiciel), mêmes 19 vues, avant et après, Standard et xHigh : 0 `SCRIPT ERROR` ; vue cockpit au même œil (au millimètre) ; vue Fury. `cockpit_fit`, `cockpit_match` ×3, `crush_box` Low et xHigh, `wheel_damage`, `fury_kits` High et xHigh (47 véhicules) : OK.
+- **Lots.** Godot, avant et après : aucun écart en Low et en xHigh ; en Standard, l'épave dépasse le seuil de 3 points avec le nouveau modèle (5) comme avec l'ancien (4). `lots_web` : Standard sans écart ; en xHigh, dégâts tirés au hasard, 3 passages sur 7 dépassent le seuil à l'état « léger refait » (9 points au plus, isolés sur les arêtes du capot et du pare-chocs), 1 sur 3 avec l'ancien modèle.
+- **Dessins, voiture neuve, après lots.** Godot 21 en Standard (21 avant) et 40 en xHigh (45 avant) ; Web 14 en Standard, 17 en xHigh.
+- **Paquets.** `test_dfv_packages.py` 47 + 47, `test_web_vehicle_packages.js` quatre cas : OK. `WHEELCLASH` 0 et vitres ouvertes 0 dans les deux qualités.
+- **Limites.** L'habitacle ne se déforme pas : au choc latéral maximal, le flanc d'un siège et le bout de la planche paraissent dans la tôle déchirée, comme avant. Rendu logiciel seulement : aucun FPS, aucun iPhone, Mac ni carte graphique réelle ; rendu Godot Mobile et multijoueur non essayés. Fiche du menu non refaite.
+- **Fusion suivante de `main`** ([9e13bf5](https://github.com/aqmtsoudage/Destruction-Fury/commit/9e13bf5), PR 205, `ji` seul) : conflits dans ce journal et la liste des dépassements, les deux côtés gardés. Aucun code du jeu changé. Générateur fusionné : `ml` (Standard, xHigh) redonne les mêmes sommets et triangles, `ji` (Standard) ses 49 805 triangles. Paquets, import Godot et `cockpit_fit` (`ml ji`) refaits : OK. Captures, chocs et lots non rejoués.
+- **Passation.** PR vers `main`, sans fusion : elle revient au propriétaire. Prochaine action : essai sur un vrai appareil.
+
+## 23 décembre 2026 — Menu web · Mise en page de Paramètres, Pilote, Multijoueur et fenêtre d'achat rétablie
+
+Claude Code · `perf/web-debris-reglages` · base [fae91c6](https://github.com/aqmtsoudage/Destruction-Fury/commit/fae91c6) · Web uniquement
+
+- **Avant.** Depuis la refonte « téléphone debout, garage en deux pages » ([7a8373a](https://github.com/aqmtsoudage/Destruction-Fury/commit/7a8373a), PR 196), 47 lignes de style voisines du choix de véhicule retiré avaient été supprimées avec lui : curseurs des Paramètres à la suite les uns des autres, Pilote et Multijoueur sans marges ni champs, fenêtre d'achat sans cadre.
+- **[docs/index.html](docs/index.html)** : bloc `#menu .modal` à `#menu .sopt` remis tel qu'il était en `028f789`. Les styles du choix de véhicule (`.pick`, `.strip`, `.mini`, `#gMode`) restent retirés.
+- **Tests.** Paramètres en 852 × 393, 393 × 852 et 1280 × 800, Pilote et Multijoueur en 393 × 852, avant et après : mise en page revenue, aucune erreur de page. Fenêtre d'achat : style remis, non regardée.
+
+## 23 décembre 2026 — Web · Débris regroupés, lampes éteintes ignorées, 35 réglages graphiques
+
+Claude Code · `perf/web-debris-reglages` · base [fae91c6](https://github.com/aqmtsoudage/Destruction-Fury/commit/fae91c6) · suite des PR 164 et 185 · Web uniquement
+
+- **Demande du propriétaire.** Regrouper les débris (point 1), ne plus rien calculer pour les lampes éteintes (point 3), revoir ensuite si l'herbe et le public (2) et la comparaison d'ombre (4) valent la peine ; puis davantage de réglages graphiques, chacun avec une courte explication de son effet, en blanc.
+- **Avant.** Une pièce arrachée restait un ou plusieurs dessins, ombre en plus, jusqu'à 130 débris : 57 à 66 % des dessins en fin de partie. Un débris évincé (au-delà de 130) quittait la scène sans libérer sa géométrie. Les lampes ponctuelles éteintes calculaient encore distance et atténuation. 11 réglages sans explication ; sur téléphone, le préréglage xHigh s'affichait « Réglages perso » (textures plafonnées à 2K).
+- **[docs/index.html](docs/index.html)**
+  - **Débris** (`dbRest`, `dbBake`, `dbKey`, `dbPage`, `dbFree`, `dbZero`, `dbUp`, `dbWarm`, `dbComp`, `DBP`, juste après `addDebris`). Au repos, les sommets d'une pièce sont recopiés à leur place dans une page commune à toutes les pièces de même rendu ; couleur, rugosité, métal, reflets et ombre de joint portés par les sommets. Deux pièces par image au plus. L'original est libéré. Restent seules : tôles peintes, pièces bosselées (`chPatch`), transparentes ou lumineuses ; sous 20 cm, elles ne projettent plus d'ombre une fois posées. Pages vidées par `clearMatch`, réutilisées au match suivant, préparées par `preload`.
+  - **Lampes.** `lights_fragment_begin` : `getPointDirectLightIrradiance` seulement si la couleur n'est pas noire.
+  - **Réglages** (`QN` communes aux préréglages, `QD` préférences qu'un préréglage ne change pas, `QR` pris en compte au rechargement, `qsSync`). 24 nouveaux sur téléphone, 25 sur ordinateur : résolution auto, images par seconde (30, 60, max), lissage ↻, sol au loin, champ de vision, secousses, compteur, luminosité, contraste, saturation, brume, portée et bords des ombres, faisceaux, vernis ↻, portée de l'herbe, public animé, pluie, traces au sol, feu et fumée, durée des incendies, poussière, débris au sol, voitures au loin, et modèles ↻ (ordinateur). Valeurs par défaut : rendu inchangé. « Particules » devient « Étincelles et terre », « Vue éloignée » devient « Vue de dessus ».
+  - `afSet` : plafond du filtrage anisotrope changé sans renvoyer les textures. `sunFast`, `sunShadow` : bords d'ombre nets (4 lectures) et cadre court de 28 m au bord fondu, dits au shader par `shadow.radius`. `brSet`, `FOG` : brume. Couleurs : filtre du navigateur sur l'image finie, aucun à 100 %. `adapt` : tranches lentes jugées d'après la limite de 30 images par seconde.
+- **Points 2 et 4 : non faits, après mesure.** Herbe et public rognés au dessin, essayés en page : 0 à 1 % du temps d'image. L'herbe elle-même en prend 27 % au Stade : les réglages Herbe et Portée de l'herbe permettent de l'alléger. Ombres reçues : 8 % au Stade ; le réglage « Bords des ombres » réduit déjà les lectures sans refaire la carte d'ombre.
+- **Mesures** (Chromium, rendu logiciel, `?mob=1`, 852 × 393, xHigh, huit voitures lancées les unes sur les autres).
+  - Dessins par image en fin de partie, ombres comprises, médiane : Stade 609 → 256, City 458 → 238.
+  - Même scène avec 125 à 130 débris, une par une puis regroupés : Stade 700 → 376, Casse 695 → 357, Dôme 787 → 427, City 619 → 298.
+  - Lampes : coût restant au Stade 39 → 6 ms sur environ 490.
+  - Mémoire après quatre parties avec huit destructions : géométries 164 → 194 (avant : 169 → 207), tas et tableaux stables à 1 ou 2 Mo près.
+  - Réglages, du plus haut au plus bas, temps d'image au Stade : résolution 50 % −43 %, herbe 0 % −24 %, sol au loin 1× −18 %, herbe à 25 m −18 %, sans ombres −12 %, ombres à 28 m −7 %, public −3 %, décors −2 %. Bords des ombres, éclairages, textures : dans le bruit de mesure (±5 %).
+- **Images.** Débris un par un puis regroupés, lots des voitures figés, cinq vues au ras des zones chargées au Stade, au Dôme, à la Casse et en City : 0 à 38 pixels sur 335 000 au-delà de 2 niveaux, écarts isolés sur des arêtes. Deux fois sur neuf, la toute première image prise après la pause différait en entier ; la version d'origine fait de même sans rien changer. Préréglage xHigh avant et après au Stade : équivalent. De nuit en City, la caméra de comparaison était derrière un mur : non jugé.
+- **Autres tests.** Chaque réglage changé par son curseur : effet constaté sur l'image ou sur la valeur du moteur pour bords et portée des ombres, voitures au loin (198 000 → 62 000 triangles), faisceaux, éclairages, brume, champ de vision, sol au loin, feu et fumée, durée des incendies, images par seconde (30 et 60 mesurées), public animé, couleurs, compteur, vernis (demande de rechargement). Parties jouées sans erreur de page : Stade en xHigh, Stade de nuit avec tous les nouveaux réglages au plus bas, City en High, Clairière en Low. Panneau regardé en 852 × 393, 393 × 852 et 1280 × 800. `node --check` OK.
+- **Limites.** iPhone et vraie carte graphique non essayés. Pluie, traces au sol, poussière et secousses : branchées et jouées, effet non regardé à l'image. Modèles ↻ non essayé. Polices de remplacement pendant les captures (polices en ligne inaccessibles ici). Godot n'a ni ces réglages ni ces explications. Multijoueur non rejoué.
+- **Prochaine action.** Relever le compteur sur iPhone en fin de partie, avec 4 ou 5 épaves ; porter le panneau dans Godot si le propriétaire le demande.
+
+## 23 décembre 2026 — Nuit plus légère et menu Graphismes à 20 réglages
+
+Claude Code · `perf/web-debris-reglages` (PR 202) · base `8aa8310` · suite de l'entrée précédente (35 réglages) · Web uniquement ([docs/index.html](docs/index.html))
+
+- **Demandes du propriétaire.** « Diminue le nombre de réglage, 35 c'est beaucoup trop, passe à 20 max les plus pertinents. Regarde côté nuit aussi où les chutes de FPS sont plus violentes. »
+- **Causes relevées la nuit** (xHigh mobile simulé, 8 voitures). Calculs de lampe par pixel, comptés dans le shader : Stade 2,1 le jour et 6,1 la nuit, Casse 5,5, Parking 7,5, Dôme 5,6. Ordres envoyés à la carte graphique, caméra en mouvement : Stade 3 500 le jour et 4 082 la nuit, Casse 4 693, Parking 4 420 ; trois renvoie chaque valeur de chaque lampe à chaque programme. Un dessin par faisceau et par halo de phare. Trois à quatre shaders compilés en plein match, au premier choc, de jour comme de nuit.
+- **Lampes, par pixel** (`ShaderChunk`, bloc « lampes ») — Une lampe éteinte, hors de portée, hors du cône ou derrière la surface s'arrête avant l'ombre et les reflets. `RE_Direct_Physical` réécrit avec les mêmes formules, sans demi-vecteur ; ce qui ne dépend que de la vue est calculé une fois (`ltSet`). Sonde de lumière de three retirée (jamais utilisée). Ombre douce : 5 lectures au lieu de 16 quand les quatre coins et le centre concordent.
+- **Lampes, envoi** (`LT`, `ltFill`, uniforme `uLt`) — Toutes les lampes partent en un tableau par matériau. Les tableaux `pointLights`, `spotLights`, `directionalLights` et `hemisphereLights` n'existent plus dans les shaders : lire `ltP(i)`, `ltS(i)`, `ltD(i)`, `ltH(i)`. `ckAO` (cockpit) adapté. `qLights` refait la liste des lampes (`LT.L=null`) ; une lampe créée en cours de match devra faire de même.
+- **Faisceaux** (`BMK`, `bmUpd`, `beamCut`) — Faisceaux et halos de phare de toutes les voitures en deux dessins ; ceux des mâts en un, sauf au Dôme où le toit transparent impose l'ordre. Bout des cônes coupé là où il ajoutait moins d'un demi-niveau.
+- **Casse, ombre de la lampe** (`SHF.sp`, `touche`) — Le décor en instances hors du cône n'est plus dessiné dans sa carte d'ombre.
+- **Préchauffage** (`preload`, `dbWarm`) — Ajout du fond de phare, du dessous de caisse, de la garniture coupée de la voiture du joueur et des débris de jante. La clé d'un programme dépend aussi de la présence de couleurs dans la géométrie : une pièce de préchauffage doit en avoir si le matériau les utilise.
+- **Menu** — 20 réglages, sur téléphone comme sur ordinateur : Matériaux, Résolution, Résolution auto, Images par s, Lissage, Textures, Sol au loin, Luminosité, Compteur, Ombres, Portée ombres, Éclairages, Reflets, Herbe, Portée herbe, Public, Décors, Voitures au loin, Feu et fumée, Incendies. Retirés avec leur code : modèles, champ de vision, secousses, contraste, saturation, brume, bords d'ombre, faisceaux, vernis, public animé, pluie, traces, poussière, débris. Étincelles et vue de dessus suivent le préréglage. Une ancienne valeur enregistrée pour un réglage retiré est ignorée.
+- **Résultats** (Chromium, rendu logiciel, version précédente et nouvelle alternées, 8 voitures dont 4 épaves en feu, nuit). Image : Stade −4,9 %, Casse −5,0 %, Parking −4,1 %, City −5,8 % ; Stade de jour −5,9 %. Préparation des ordres : −4,5 à −16,7 %. Ordres : Stade 3 825 → 3 361, Casse 4 422 → 4 040, Parking 4 130 → 3 470, City 3 415 → 2 981. Calculs de lampe par pixel : Stade 6,1 → 5,3 (mesuré avant le regroupement), Parking 7,5 → 6,1, chacun plus court.
+- **Même image.** Ancien et nouvel éclairage comparés dans la même page, scène figée : Stade, Dôme (jour et nuit), Casse, Parking, Skatepark, Maïs xHigh, Maïs Low (jour et nuit), Clairière Standard : 0 à 115 pixels sur 335 000 au-delà d'un niveau. City : caméra dans un mur, non jugée. Faisceaux : 5 niveaux d'écart au plus en High et xHigh. Ombre de la lampe : trois vues, aucun écart.
+- **Contrôles.** Aucun shader compilé en plein match au Stade (jour, nuit), à la Casse et au Parking de nuit, avec une seule voiture de joueur. Parties sans erreur de page : Casse nuit xHigh (téléphone et ordinateur), Stade nuit xHigh, Skatepark nuit High, Maïs Low. Les 20 curseurs essayés à leurs extrêmes, panneau regardé en 852 × 393 et 393 × 852.
+- **Essayé, non retenu.** Retirer le reflet des projecteurs d'arène sur les surfaces mates : image nettement différente (8 niveaux d'écart moyen).
+- **Limites.** Ni iPhone ni carte graphique réelle : le gain en FPS n'est pas connu. La nuit reste plus chère que le jour, les projecteurs d'arène font partie du rendu. Autres voitures de joueur, multijoueur et cockpit de nuit en City non vérifiés. Godot non touché.
+- **Fusion de `main`** (`9e13bf5`). Conflit dans `updDebris` : la bascule des grandes portes de fourgon et le regroupement des débris posés sont gardés tous les deux. Relancé ensuite avec u4, u5, d1, ji, tr, ht, u6 et u8 au Stade de nuit : aucun shader compilé en match ; partie en City de nuit xHigh sans erreur.
+- **Reprise.** Relever le compteur (Paramètres → Compteur) sur iPhone, Stade et Casse de nuit, avant et après fusion.
+
 ## 23 décembre 2026 — Pacific Fury « La côte sauvage » · Nouvelle arène tout-terrain réservée aux 4x4 et aux buggys (web et Godot)
 
 Claude Code · `claude/kind-bell-jmdyqs` · base `5f80591` · web et Godot
@@ -4111,3 +4200,15 @@ Claude Code · `claude/kind-bell-jmdyqs` · base `53578a9` · web et Godot
 - **Validation.** Voir « Tests effectués » et « Non testé à ce commit » ci-dessus.
 - **Points ouverts.** Confirmation du propriétaire sur la Benne 6x6 ; essai sur iPhone, Mac et carte graphique réelle ; limites des entrées précédentes.
 - **Prochaine action.** Mesures restantes (web aux trois qualités, xHigh Godot, arène témoin), captures finales et planche, puis pull request sans fusion.
+
+## 23 décembre 2026 — Pacific Fury · Troisième fusion de `main` (performances web, Classe Gros 36)
+
+Claude Code · `claude/kind-bell-jmdyqs` · base `4c68107` + `origin/main` `9003412` · web et Godot
+
+- **Fusion de `main`** (PR 206 et 202 : débris regroupés, nuit plus légère, menu Graphismes du jeu web, modèle allégé de `ml`). Deux fichiers en conflit, les deux côtés gardés :
+  - [docs/index.html](docs/index.html), déclaration de `ARN`, `QP`, `QS`, `AX`, `AZ`, `AR` : texte de `main` (nouveaux réglages `QN`, `QD`, `aa`, `af`, `fm`), auquel sont remis l'arène 9 dans la liste des arènes valides, le drapeau `A9` et la dixième valeur de `AX`, `AZ`, `AR` (110, 72, 32).
+  - `log.md` : entrées de `main` puis celles de Pacific Fury.
+- **Aucun code propre à Pacific Fury à retoucher.** `ml` (4x4) reste admis par sa catégorie ; l'exposition par arène n'a pas changé (le nouveau réglage de luminosité est un filtre de page).
+- **Tests après fusion** (rendu logiciel, Low) : `node --check` du script web sans erreur ; import Godot, 0 `SCRIPT ERROR` ; `cote_regles.gd` 38 contrôles sur 38 ; `cote_regles_web.js` 39 sur 39 ; web, captures `rivage` et `ecume` puis `partie` (`rm dp ec mk mu rm ra ji`, arrêtée à 10 s par l'élimination du joueur) : 0 erreur de page ou de console, capture `rivage` regardée (jour, océan, bouées) ; Godot, `partie` de 40 s (`ml ra x4 dp ec rd jp dt`) : 4 vivants, aucun arrêt de plus de 4 s, aucune sortie, aucun véhicule retourné, aucun `SCRIPT ERROR`.
+- **Non relancés à ce commit** : autres arènes après cette fusion ; temps d'image et chargement, arène témoin, captures finales (commit suivant).
+- **Passation.** Branche à jour de `main` (`9003412`), poussée, pull request pas encore ouverte. Prochaine action : mesures restantes, planche, pull request sans fusion.
