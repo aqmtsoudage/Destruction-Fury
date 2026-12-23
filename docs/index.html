@@ -170,7 +170,7 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
 #menu .facts b{display:block;font:19px/1.1 Anton,Impact,sans-serif}
 #menu .mside .nx{padding:8px 16px 16px}
 #menu .mside .nx .cta{width:100%}
-#menu .mside .fcap{display:none}
+#menu .mside .fcap,#menu .mside .msh{display:none}
 /* Sans panneau latéral : barre du bas avec l'arène choisie et le bouton Suivant. */
 @media (max-width:899px),(max-height:519px),(max-aspect-ratio:11/10){
  #menu .playw{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:10px}
@@ -203,6 +203,7 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
 #menu .vinf .nm{font:30px/1.15 Anton,Impact,sans-serif;text-wrap:balance}
 #menu .vinf .ds{font-size:18px;line-height:1.2;color:var(--soft)}
 #menu .vinf .fbt{grid-area:f;height:50px;padding:0 14px;font-size:19px}
+#menu .drs{display:none}
 #menu .drv{grid-area:d;justify-self:start;max-width:100%;display:inline-flex;align-items:center;gap:8px;padding:2px 10px;border-radius:10px;border:1px solid #6b5636;background:#0b0907;line-height:1.15;font:700 16px "Barlow Condensed",sans-serif;color:#f0dfba}
 #menu .drv b{flex:none;font:19px/1.2 Anton,Impact,sans-serif;color:var(--org);text-transform:uppercase}
 #menu .stats{flex:1;display:grid;grid-template-columns:auto minmax(60px,1fr);gap:4px 8px;align-items:center;font-size:17px;line-height:1.1;color:var(--soft)}
@@ -210,8 +211,6 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
 #menu .stats em{display:block;height:100%;background:linear-gradient(90deg,#c8400a,var(--org))}
 @media (max-aspect-ratio:1099/1000) and (max-height:899px){#menu .vinf .stats{display:none}}
 @media (max-width:699px){#menu .vinf .stats{display:none}#menu .vinf{padding:8px 12px 10px}#menu .vinf .nm{font-size:26px}}
-@media (max-width:599px) and (max-aspect-ratio:1099/1000){#menu .vinf .ds{min-height:2.4em}#menu .vinf .drv>span{min-height:2.3em;display:flex;align-items:center}}
-@media (max-aspect-ratio:1099/1000) and (max-height:700px){#menu .vinf .drv{display:none}#scVeh .carw{--sk:18vh;grid-template-rows:clamp(96px,var(--sk),380px) auto minmax(0,1fr) auto}}
 @media (max-height:519px){#menu .vinf .stats{display:none}#menu .vinf{padding:6px 12px 8px}#menu .vinf .nm{font-size:23px}#menu .hd h2{font-size:22px;min-height:42px;padding:3px 16px}#menu .back,#menu .steps{height:42px;min-height:0}#menu .hd{min-height:42px}}
 #menu .tabs{display:flex;gap:5px;flex:none}
 #menu .tab{flex:1 1 auto;height:46px;border-radius:10px;border:2px solid var(--line);background:#0b0907;color:var(--soft);font:19px/1 Anton,Impact,sans-serif;white-space:nowrap;padding:0 6px}
@@ -222,7 +221,7 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
 #menu .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;align-content:start;grid-auto-rows:max-content;flex:1;min-height:0;padding:3px 4px 6px 3px}
 @container (max-width:409px){#menu .vgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}}
 #menu .vc{display:flex;flex-direction:column;border-radius:11px;border:2px solid var(--line);background:#0b0907;text-align:center;overflow:hidden}
-#menu .vc img,#menu .mini img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:contain;background:linear-gradient(#efe5cd,#d5c8aa)}
+#menu .vc img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:contain;background:linear-gradient(#efe5cd,#d5c8aa)}
 #menu .vc b{flex:1;display:grid;place-items:center;padding:4px 4px 5px;font:18px/1.18 Anton,Impact,sans-serif;color:var(--ink);text-wrap:balance}
 #menu .vc.on{border-color:var(--org);box-shadow:0 0 0 2px var(--org)}#menu .vc.on b{background:var(--org);color:var(--dark)}
 @container (max-width:409px){#menu .vc b{font-size:16px}}
@@ -251,7 +250,6 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
 #menu .gtab.on{color:var(--ink);border-bottom-color:var(--org);background:#ff6a131a}
 #menu .gtab.on i{color:var(--org)}
 @media (max-width:349px){#menu .gtab{font-size:15px;padding:6px 0 4px;flex:1 1 auto}}
-@media (max-aspect-ratio:1099/1000) and (max-height:639px){#scGarage .carw{grid-template-rows:clamp(60px,12vh,90px) auto minmax(0,1fr) auto}}
 #menu .gbody{flex:1;min-height:0;padding:14px 14px 10px;display:flex;flex-direction:column;gap:16px}
 #menu .sect{display:flex;flex-direction:column;gap:9px}
 #menu .sect>.lab{display:flex;justify-content:space-between;gap:8px}
@@ -287,68 +285,9 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
 #menu .ginf .nm{font:24px/1.2 Anton,Impact,sans-serif}
 #menu .ginf .ds{font-size:17px;line-height:1.2;color:var(--dim)}
 #menu .ginf .cta{height:44px;font-size:20px;padding:0 16px;flex:none}
-#menu .ginf .seg button{min-height:36px;font-size:17px;padding:0 8px}
 @media (max-aspect-ratio:1099/1000){#menu .ginf .ds{display:none}}
-@media (max-height:519px){#menu .ginf .ds,#menu .ginf>.seg{display:none}}
-@media (max-aspect-ratio:1099/1000) and (max-height:700px){#menu .ginf>.seg{display:none}}
+@media (max-height:519px){#menu .ginf .ds{display:none}}
 @media (max-width:399px){#menu .mode{padding:4px 6px}#menu .mode b{font-size:18px}}
-#menu .pick{display:flex;gap:6px;align-items:stretch}
-#menu .pick>button{flex:none;width:36px;border-radius:10px;background:#3a2d20;font:26px/1 sans-serif}
-#menu .strip{flex:1;min-width:0;display:flex;gap:6px}
-#menu .mini{flex:1 1 0;min-width:0;display:flex;flex-direction:column;border-radius:10px;border:2px solid var(--line);background:#0b0907;overflow:hidden}
-#menu .mini span{flex:1;display:grid;place-items:center;padding:2px 3px 3px;font:700 15px/1.05 "Barlow Condensed",sans-serif;color:var(--soft);text-align:center;text-wrap:balance}
-#menu .mini.on{border-color:var(--org)}#menu .mini.on span{background:var(--org);color:var(--dark)}
-#menu .gpts .lg{display:inline}
-@media (max-width:619px){#menu #gMode{order:9;flex:1 0 100%}#menu .gpts .lg{display:none}}
-#menu #gMode{min-width:0}
-@media (min-width:620px){#menu #gMode{width:min(300px,100%)}}
-#menu .modal{position:fixed;inset:0;z-index:3;display:grid;place-items:center;padding:12px;background:#0a0704b8}
-#menu .modal .pan{width:min(440px,100%);padding:18px 22px 20px;display:flex;flex-direction:column;gap:10px}
-#menu .modal h3{margin:0;font:30px/1.1 Anton,Impact,sans-serif}
-#menu .modal .r{display:flex;justify-content:space-between;gap:8px;font-size:18px;color:var(--soft)}
-#menu .modal .r b{font-size:18px;color:var(--ink)}
-#menu .modal .r b.g{color:var(--gold)}#menu .modal .r b.bad{color:#ff8a6a}
-#menu .modal .bt{display:flex;gap:10px;margin-top:4px}
-#menu .modal .bt>*{flex:1;height:54px}
-/* pilote, multijoueur, paramètres */
-#menu .pcol{width:min(580px,100%);padding:16px 18px 18px;display:flex;flex-direction:column;gap:16px}
-#menu .pcol>div:not(.pstats){display:flex;flex-direction:column;gap:8px}
-#pIn,#menu input.txt{width:100%;height:48px;border-radius:10px;border:2px solid var(--line);background:#0008;color:var(--ink);padding:0 14px;font:700 20px "Barlow Condensed",sans-serif;-webkit-user-select:text;user-select:text;outline:0}
-#pIn:focus{border-color:var(--org)}
-#menu .pstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#menu .pstats div{background:#0006;border-radius:10px;padding:8px 12px}
-#menu .pstats span{display:block;font-size:15px;color:var(--dim)}
-#menu .pstats b{font:26px/1.1 Anton,Impact,sans-serif}
-#menu .pmsg{margin:0;min-height:1.2em;color:#ffb27a;font-size:17px}
-#menu .mpw{display:flex;flex-direction:column;gap:14px;max-width:640px}
-#menu .mrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-#menu .mrow .cta{flex:1;min-width:200px}
-#menu .tip{margin:0;font-size:17px;color:var(--dim);max-width:72ch}
-#menu .mplist{display:flex;flex-direction:column;gap:6px}
-#menu .mpr{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:#0007;border:1.5px solid var(--line)}
-#menu .mpr i{width:20px;height:20px;border-radius:50%;flex:none;border:2px solid #0009}
-#menu .mpr b{font:20px/1 Anton,Impact,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#menu .mpr span{color:var(--dim);font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#menu .mpr em{margin-left:auto;font-style:normal;font-weight:700;color:#8fd16a;white-space:nowrap}
-#menu .mpr em.wait{color:var(--dim)}#menu .mpr em.bad{color:#ff8a5a}
-#menu .mpr.me{border-color:var(--org)}
-#menu .setw{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
-#menu .setw .pan{flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 18px}
-#menu .setw .pan>.scr{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;padding-right:4px}
-#menu .stabs button{font-size:18px}
-@media (min-width:700px) and (min-aspect-ratio:11/10){
- #menu .setw{flex-direction:row;gap:18px}
- #menu .stabs{flex:0 0 200px;flex-direction:column;align-self:flex-start;flex-wrap:nowrap}
- #menu .stabs button{flex:none;min-height:50px;text-align:left;padding:0 16px;font-size:19px}
- #menu .setw .pan{max-width:760px}}
-#menu .qsb{display:grid;gap:4px}
-#menu .qsr{display:grid;grid-template-columns:8.6em minmax(0,1fr) 5.4em;align-items:center;gap:12px;min-height:40px;font-size:17px;color:var(--soft)}
-#menu .qsr input{width:100%;height:32px;accent-color:var(--org);touch-action:pan-y;margin:0}
-#menu .qsr b{text-align:right;font:700 18px "Barlow Condensed",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
-@media (max-width:420px){#menu .qsr{grid-template-columns:6.6em minmax(0,1fr) 4.6em;gap:8px}}
-#menu .qsf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px;font-size:16px;color:var(--dim)}
-#menu .qsf .pri{min-height:44px;padding:0 16px;border-radius:12px;background:var(--org);color:var(--dark);font:19px Anton,Impact,sans-serif}
-#menu .sopt{display:flex;flex-direction:column;gap:14px}
 #menu .sopt .opt{grid-template-columns:130px minmax(0,1fr)}
 @media (max-width:479px){#menu .sopt .opt{grid-template-columns:minmax(0,1fr);gap:6px}}
 .gain{font:24px Anton,Impact,sans-serif;color:var(--org);margin:6px 0 0}
@@ -357,6 +296,33 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
 @media (max-width:379px){#menu .tile{padding:8px 6px;column-gap:6px}}
 @media (max-width:349px){#menu .tile .ic{width:26px;height:26px;font-size:15px}#menu .tile b{font-size:18px}}
 @media (max-height:519px){#menu{padding-top:calc(var(--sat) + 8px);padding-bottom:calc(var(--sab) + 8px)}#menu .sc{gap:8px}#menu .cta.big{height:56px;font-size:28px}#menu .brand{width:100%}#menu .sub{font-size:18px}#menu .tile{min-height:54px;padding:6px 10px}#menu .tile .ic{width:36px;height:36px}#menu .tile small{display:none}#menu .hcol{gap:8px}#menu .prof{padding:5px 14px 5px 10px}#menu .mode{min-height:44px}#menu .mode small{display:none}}
+@media (max-height:519px),(max-width:599px) and (max-aspect-ratio:1099/1000){#menu .rside{padding:10px 12px;gap:8px}#menu .rside .opt{grid-template-columns:84px minmax(0,1fr)}#menu .rside .opt>span{font-size:17px}#menu .rside .seg button{padding:0 9px}}
+/* téléphone debout : en-tête sur une ligne, hauteur rendue aux listes et aux réglages */
+@media (max-width:599px){
+ #menu .hd{gap:8px}#menu .hd h2{font-size:22px;padding:4px 13px;gap:8px}#menu .hd h2::before,#menu .hd h2::after{width:12px}
+ #menu .back{padding:0 10px;font-size:17px}#menu .steps{font-size:0;gap:3px;padding:0 6px;margin-left:auto}#menu .steps .st{padding:0;gap:0}#menu .steps .ln{width:8px}#menu .steps .st i{width:28px;height:28px;border-radius:14px}}
+@media (max-width:389px){#menu .hd h2::before,#menu .hd h2::after{display:none}}
+@media (max-width:599px) and (max-aspect-ratio:1099/1000){
+ #menu{padding-top:calc(var(--sat) + 8px);padding-bottom:max(12px,var(--sab))}
+ #menu .sc,#menu .carw,#menu .playw{gap:8px}
+ #scVeh .carw{grid-template-rows:clamp(84px,17.5vh,190px) auto minmax(0,1fr) auto}
+ #scGarage .carw{grid-template-rows:clamp(84px,19vh,200px) auto minmax(0,1fr)}
+ #scReady .carw{grid-template-rows:minmax(64px,1fr) auto minmax(0,auto) auto}
+ #scGarage #gMode{order:1;flex:1 0 100%}#scGarage .seg button{min-height:38px}
+ #menu .vinf{padding:7px 12px 8px;grid-template:"n x f" auto "e e e" auto/minmax(0,1fr) auto auto;gap:3px 10px}
+ #menu .vinf .t{display:contents}#menu .vinf .nm{grid-area:n;font-size:23px;line-height:1.15}#menu .vinf .ds{grid-area:e;font-size:17px;line-height:1.12;min-height:2.24em}#menu .vinf .fbt{height:40px;padding:0 12px;font-size:18px}
+ #menu .vinf .drv{display:none}#menu .vinf .drs{grid-area:x;display:block;padding:2px 8px;border-radius:8px;border:1px solid #6b5636;background:#0b0907;color:var(--org);font:17px/1.2 Anton,Impact,sans-serif;text-transform:uppercase}
+ #menu .vside{padding:8px 7px 6px;gap:6px}#menu .tab{height:42px}
+ #menu .vgrid{grid-template-columns:repeat(3,minmax(0,1fr))}#menu .vc b{padding:3px 2px 4px;font:700 17px/1.1 "Barlow Condensed",sans-serif}
+ #menu .rinf{flex-wrap:nowrap;justify-content:space-between;gap:4px;padding:6px 8px}#menu .rinf .th{display:none}#menu .rinf button{padding:2px 4px}#menu .rinf b{font-size:19px;white-space:nowrap}
+ #menu .rside{flex:0 1 auto!important}
+ #menu .pl{padding-right:0;gap:8px}#menu .maps{flex:1;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(78px,1fr);gap:8px}
+ #menu .map{padding:0 0 4px}#menu .map .th{flex:1;min-height:0;aspect-ratio:auto}#menu .map b{padding:3px 8px 0;font-size:19px}#menu .map.on .ds{display:none}#menu .mside .msh{display:block;font-size:16px;line-height:1.2;color:var(--dim)}
+ #menu .gbody{padding:12px 12px 10px}#menu .gbody .sw{gap:9px 7px;justify-content:space-between}#menu .gbody .sw::after{content:"";flex:1 1 0}#menu .ginf{padding:8px 10px 10px 14px}}
+@media (max-width:379px) and (max-aspect-ratio:1099/1000){#menu .vinf .drs{display:none}#menu .rinf b{font-size:17px}#menu .rinf .lab{font-size:14px;letter-spacing:.06em}}
+@media (max-height:599px) and (max-width:599px) and (max-aspect-ratio:1099/1000){#menu .rgain{display:none}#menu .rside{padding:7px 10px;gap:5px}#menu .maps{grid-auto-rows:minmax(66px,1fr);gap:6px}#menu .map b{font-size:17px}#menu .tg{font-size:14px}#menu .mside .lab{display:none}}
+@media (max-height:599px) and (max-width:599px),(max-height:519px){#menu .rside>.lab{display:none}}
+@media (max-width:349px){#menu .vgrid .vc b{font-size:15px}}
 /* fiche : composition des planches Classics (avant, arrière, coque grise, peinture) et données du jeu */
 #menu .fiche{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;background:#0b0907;padding:var(--sat) var(--sar) var(--sab) var(--sal)}
 #menu .fh{flex:none;display:flex;align-items:center;gap:12px;padding:10px 18px 12px;border-bottom:4px solid var(--org)}
@@ -398,7 +364,7 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
     <button id="bProfI" class="prof" data-go="pilot" aria-label="Profil du pilote"></button>
     <button class="cta big" data-go="play">JOUER ▸</button>
     <nav class="tiles" aria-label="Menu principal">
-     <button class="tile" data-go="garage"><span class="ic">🔧</span><span class="tx"><b>Garage</b><small>Peinture, déco, skins</small></span></button>
+     <button class="tile" data-go="pick"><span class="ic">🔧</span><span class="tx"><b>Garage</b><small>Peinture, déco, skins</small></span></button>
      <button class="tile" data-go="pilot"><span class="ic">★</span><span class="tx"><b>Pilote</b><small>Casque et points</small></span></button>
      <button class="tile" data-go="mp"><span class="ic">⇄</span><span class="tx"><b>Multijoueur</b><small>Téléphones et PC</small></span></button>
      <button class="tile" data-go="set"><span class="ic">⚙</span><span class="tx"><b>Paramètres</b><small>Graphismes et sons</small></span></button>
@@ -417,18 +383,18 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
    </div>
    <div class="mside pan">
     <span id="mBig" class="th"></span>
-    <div class="inf scr"><span class="lab fcap">Arène</span><div id="mNm" class="nm"></div><p id="mDs" class="ds"></p><div id="mFacts" class="facts"></div></div>
+    <div class="inf scr"><span class="lab fcap">Arène</span><div id="mNm" class="nm"></div><span id="mSh" class="msh"></span><p id="mDs" class="ds"></p><div id="mFacts" class="facts"></div></div>
     <div class="nx"><button id="bNext1" class="cta">Suivant : véhicule ▸</button></div>
    </div>
   </div>
  </section>
  <section id="scVeh" class="sc" hidden>
-  <div class="hd"><button class="back" data-back>‹ Arène</button><h2>Jouer</h2><div class="steps" data-n="2"></div></div>
+  <div class="hd"><button class="back" data-back id="vBack">‹ Arène</button><h2 id="vTitle">Jouer</h2><div class="steps" data-n="2"></div></div>
   <div class="carw">
    <div class="stage"></div>
    <div id="vInfo" class="info pan vinf"></div>
    <div class="side pan vside"><div id="tabs" class="tabs"></div><div id="cards" class="vgrid scr"></div></div>
-   <div class="act"><button class="sec" data-cust="veh"><span aria-hidden="true">🔧</span><span class="tx">Personnaliser</span></button><button class="cta" data-go="ready">Suivant ▸</button></div>
+   <div class="act"><button class="sec" data-cust="veh" aria-label="Personnaliser"><span aria-hidden="true">🔧</span><span class="tx">Personnaliser</span></button><button class="cta" data-go="ready">Suivant ▸</button><button class="cta" data-cust="pick" hidden>Personnaliser ▸</button></div>
   </div>
  </section>
  <section id="scReady" class="sc" hidden>
@@ -444,11 +410,11 @@ body.fury #menu{--mc:#d8301c}body.nawak #menu{--mc:#ff2fa8}
     <div class="opt" data-wxr><span>Météo</span><div class="seg" data-segw></div></div>
     <p id="rGain" class="rgain"></p>
    </div></div>
-   <div class="act"><button class="sec" data-cust="ready"><span aria-hidden="true">🔧</span><span class="tx">Personnaliser</span></button><button id="go" class="cta" disabled>Chargement…</button></div>
+   <div class="act"><button class="sec" data-cust="ready" aria-label="Personnaliser"><span aria-hidden="true">🔧</span><span class="tx">Personnaliser</span></button><button id="go" class="cta" disabled>Chargement…</button></div>
   </div>
  </section>
  <section id="scGarage" class="sc" hidden>
-  <div class="hd"><button class="back" data-back>‹ Menu</button><h2>Garage</h2><div class="sp"></div><div class="seg" id="gMode" role="group" aria-label="Mode"></div><span id="gPts" class="pill gpts"></span></div>
+  <div class="hd"><button class="back" data-back id="gBack">‹ Véhicules</button><h2>Garage</h2><div class="sp"></div><div class="seg" id="gMode" role="group" aria-label="Mode"></div><span id="gPts" class="pill gpts"></span></div>
   <div class="carw rt">
    <div class="stage"></div>
    <div id="gInfo" class="info pan ginf"></div>
@@ -1775,7 +1741,9 @@ function cornGeo(T,wx,ax,W,top){const P=[],n=[],yb=T.ride-.01,big=T.cat!=='car'&
    ci++}}
  const g=mergeCol(P),a=new Float32Array(g.attributes.position.count*2);let k=0;for(const[c,i,l]of n)for(let j=0;j<c;j++){a[k++]=i;a[k++]=l}g.setAttribute('aC',new THREE.BufferAttribute(a,2));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,T.wr,0),T.L*.75);return g}
 /* FLUSH : modèles dont les détails affleurent la tôle, panneaux découpés posés au ras (12 mm au-dessus sinon) ; OWNTAIL : arrière du châssis modelé, longerons communs arrêtés à l'essieu (car_damage.gd FLUSH, car_extras.gd OWN_TAIL) ; UBUP : châssis commun affiché plus haut (m), sans toucher aux dégâts (car_extras.gd UB_UP) ; NOSPF : pas d'autocollant entre roue avant et porte (1, ouïe d'aile) ou entre porte et roue arrière (2, jonction cabine/benne), ou les deux (3, logo de portière en plus) */
-const FLUSH={u2:1,rd:1,rv:1,sp:1,rc:1,ht:1,ml:1,mk:1,mv:1,jp:1,pk:1,mu:1,my:1,tg:1,rm:1,s5:1,e3:1,d1:1,x3:1,sd:1,ji:1,a6:1,w2:1,ec:1,dt:1,cp:1,u1:1,u3:1,u8:1},OWNTAIL={rd:1,jp:1,pk:1,rm:1,sd:1,ji:1},UBUP={ji:.2,cp:.2},NOSPF={rd:1,rv:1,jp:1,pk:2,rm:3,s5:2,a6:3,dt:1},HOODF={rm:3.1,e3:2.92,d1:2.72},KITSP={ec:1,w2:2,u8:1};/* KITSP : l'aileron de la boutique remplace celui du modèle (2 : retiré après supLate, V.sup est commun au modèle et doit connaître la pièce) ; HOODF : bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule en l'air */
+/* CLAIR : verre clair devant ce z (m, cote réelle), teinté derrière, et habitacle du modèle visible dès Standard au lieu de xHigh (car_damage.gd CLEAR) */
+const CLAIR={ra:-.26};
+const FLUSH={u2:1,rd:1,rv:1,sp:1,rc:1,ht:1,ml:1,mk:1,mv:1,jp:1,pk:1,mu:1,my:1,tg:1,rm:1,s5:1,e3:1,d1:1,x3:1,sd:1,ji:1,a6:1,w2:1,ec:1,dt:1,cp:1,u1:1,u3:1,ra:1,u8:1},OWNTAIL={rd:1,jp:1,pk:1,rm:1,sd:1,ji:1},UBUP={ji:.2,cp:.2},NOSPF={rd:1,rv:1,jp:1,pk:2,rm:3,s5:2,a6:3,dt:1},HOODF={rm:3.1,e3:2.92,d1:2.72},KITSP={ec:1,w2:2,u8:1};/* KITSP : l'aileron de la boutique remplace celui du modèle (2 : retiré après supLate, V.sup est commun au modèle et doit connaître la pièce) ; HOODF : bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule en l'air */
 function mergeCol(parts){const Pp=[],Nn=[],Cc=[];for(const[g0,mx,c]of parts){const q=g0.index?g0.toNonIndexed():g0;q.applyMatrix4(mx);const p=q.attributes.position.array,nr=q.attributes.normal.array;for(let i=0;i<p.length;i++){Pp.push(p[i]);Nn.push(nr[i])}for(let i=0;i<p.length/3;i++)Cc.push(c[0],c[1],c[2]);g0.dispose();if(q!==g0)q.dispose()}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Pp,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.userData.keep=true;return g}
 class PS{
@@ -2721,7 +2689,7 @@ function chPatch(m,U,useO,lite){const ob=m.onBeforeCompile,ck=m.customProgramCac
 function livCompile(sh){Object.assign(sh.uniforms,this.userData.u);
  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 opos;attribute float aD,aOcc,aRig;varying vec3 vOP,vON;varying float vD,vOcc,vCrs;\n'+CH_GLSL).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nfloat chDm=0.,chCr=0.;vec3 chD=chDisp(opos,chDm,chCr)*(1.-aRig);objectNormal=chNrm(objectNormal,opos,chD);').replace('#include <begin_vertex>','#include <begin_vertex>\nvOP=opos;vCrs=clamp(chCr,0.,1.);vD=aD>1.5?aD:max(aD,min(chDm,1.49));vON=objectNormal;vOcc=aOcc;transformed+=chD;');
  const pn=this.defines&&this.defines.PANE;if(pn)sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+GLS_V).replace('#include <project_vertex>','#include <project_vertex>\n'+GLS_M('opos'));
- sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vOcc,vCrs;\n'+(pn?GLS_F:'')+LIV_GLSL).replace('#include <color_fragment>','#include <color_fragment>\nif(vD>1.5)discard;\ndiffuseColor.rgb=livery(diffuseColor.rgb);\n#ifdef DOUBLE_SIDED\nif(!gl_FrontFacing){diffuseColor.rgb=vec3(.032,.03,.028)*(1.+vD);gWin=0.;gTrim=0.;gDirt=0.;gScr=0.;gHol=0.;}\n#endif').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nif(gCg>.5){roughnessFactor=uCf.y;metalnessFactor=uCf.x;}roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.7),gRs);metalnessFactor=mix(metalnessFactor,min(metalnessFactor,.3),gRs);roughnessFactor=mix(roughnessFactor,uG.w,gWin);roughnessFactor=mix(roughnessFactor,.85,gWin*gBrk);metalnessFactor=mix(metalnessFactor,.25,gWin);roughnessFactor=mix(roughnessFactor,.16,gTrim);metalnessFactor=mix(metalnessFactor,1.,gTrim);roughnessFactor=mix(roughnessFactor,.35,gScr);roughnessFactor+=gWr.r*.12*(1.-gScr)*(1.-gWin);metalnessFactor=mix(metalnessFactor,.85,gScr);roughnessFactor=mix(roughnessFactor,.95,gDirt);metalnessFactor=mix(metalnessFactor,0.,gDirt);roughnessFactor+=gVin*.07;\n#ifdef DOUBLE_SIDED\nif(!gl_FrontFacing){roughnessFactor=.92;metalnessFactor=0.;}\n#endif').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef CLEARCOAT\nif(gCg>.5)material.clearcoat=min(material.clearcoat,uCf.z);material.clearcoat*=(1.-gDirt)*(1.-gScr)*(1.-gWin)*(1.-gRs)*float(gl_FrontFacing);\n#endif').replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );','if(uW3.w>.5){float fr=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);diffuseColor.a=clamp(mix(.46,.95,fr)+gBrk*.5+gDirt*.4,0.,1.)*(1.-gHol);}\ngl_FragColor = vec4( outgoingLight, diffuseColor.a );').replace('#include <aomap_fragment>','#include <aomap_fragment>\n{float gA=carAO()*(1.-vOcc*.85);reflectedLight.indirectDiffuse*=gA;reflectedLight.indirectSpecular*=mix(1.,gA,.85);reflectedLight.directDiffuse*=1.-vOcc*.3;reflectedLight.directSpecular*=1.-vOcc*.3;\n#ifdef LIVXQ\n{vec3 fq=floor(vOP*380.);float fl=step(.965,hs3(fq))*hs3(fq+3.1)*clamp(1.6-length(fwidth(vOP*380.)),0.,1.);reflectedLight.directSpecular*=1.+fl*5.*min((gCg>.5?uCf.w:uFn.x)/.14,2.)*(1.-gWin)*(1.-gTrim)*(1.-gDirt)*(1.-gScr);}\n#endif\n}').replace('#include <clearcoat_normal_fragment_maps>','#include <clearcoat_normal_fragment_maps>\n#if defined(LIVXQ)&&defined(CLEARCOAT)\n{vec3 q=vOP*48.;vec3 pn=vec3(vn3(q),vn3(q+5.2),vn3(q+9.7))+.5*vec3(vn3(q*2.3+1.),vn3(q*2.3+4.),vn3(q*2.3+8.))-.75;clearcoatNormal=normalize(clearcoatNormal+pn*.03*(1.-gWin)*(1.-gDirt));}\n#endif').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n#ifdef LIVHQ\n{vec3 fc=floor(vOP*240.);vec3 fl=(vec3(hs3(fc),hs3(fc+7.1),hs3(fc+3.7))-.5)*clamp(1.6-length(fwidth(vOP*240.)),0.,1.);normal=normalize(normal+fl*(gCg>.5?uCf.w:uFn.x)*(1.-gWin)*(1.-gDirt)*(1.-gScr));}\n#endif')}
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vOcc,vCrs;\n'+(pn?GLS_F:'')+LIV_GLSL).replace('#include <color_fragment>','#include <color_fragment>\nif(vD>1.5)discard;\ndiffuseColor.rgb=livery(diffuseColor.rgb);\n#ifdef DOUBLE_SIDED\nif(!gl_FrontFacing){diffuseColor.rgb=vec3(.032,.03,.028)*(1.+vD);gWin=0.;gTrim=0.;gDirt=0.;gScr=0.;gHol=0.;}\n#endif').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nif(gCg>.5){roughnessFactor=uCf.y;metalnessFactor=uCf.x;}roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.7),gRs);metalnessFactor=mix(metalnessFactor,min(metalnessFactor,.3),gRs);roughnessFactor=mix(roughnessFactor,uG.w,gWin);roughnessFactor=mix(roughnessFactor,.85,gWin*gBrk);metalnessFactor=mix(metalnessFactor,.25,gWin);roughnessFactor=mix(roughnessFactor,.16,gTrim);metalnessFactor=mix(metalnessFactor,1.,gTrim);roughnessFactor=mix(roughnessFactor,.35,gScr);roughnessFactor+=gWr.r*.12*(1.-gScr)*(1.-gWin);metalnessFactor=mix(metalnessFactor,.85,gScr);roughnessFactor=mix(roughnessFactor,.95,gDirt);metalnessFactor=mix(metalnessFactor,0.,gDirt);roughnessFactor+=gVin*.07;\n#ifdef DOUBLE_SIDED\nif(!gl_FrontFacing){roughnessFactor=.92;metalnessFactor=0.;}\n#endif').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef CLEARCOAT\nif(gCg>.5)material.clearcoat=min(material.clearcoat,uCf.z);material.clearcoat*=(1.-gDirt)*(1.-gScr)*(1.-gWin)*(1.-gRs)*float(gl_FrontFacing);\n#endif').replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );','if(uW3.w>.5){float fr=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),3.),a0=.46,a1=.95;\n#ifdef CLR\nif(vOP.z>CLR){a0=.14;a1=.8;}\n#ifndef LIVXQ\nelse a0=a1=1.;\n#endif\n#endif\ndiffuseColor.a=clamp(mix(a0,a1,fr)+gBrk*.5+gDirt*.4,0.,1.)*(1.-gHol);}\ngl_FragColor = vec4( outgoingLight, diffuseColor.a );').replace('#include <aomap_fragment>','#include <aomap_fragment>\n{float gA=carAO()*(1.-vOcc*.85);reflectedLight.indirectDiffuse*=gA;reflectedLight.indirectSpecular*=mix(1.,gA,.85);reflectedLight.directDiffuse*=1.-vOcc*.3;reflectedLight.directSpecular*=1.-vOcc*.3;\n#ifdef LIVXQ\n{vec3 fq=floor(vOP*380.);float fl=step(.965,hs3(fq))*hs3(fq+3.1)*clamp(1.6-length(fwidth(vOP*380.)),0.,1.);reflectedLight.directSpecular*=1.+fl*5.*min((gCg>.5?uCf.w:uFn.x)/.14,2.)*(1.-gWin)*(1.-gTrim)*(1.-gDirt)*(1.-gScr);}\n#endif\n}').replace('#include <clearcoat_normal_fragment_maps>','#include <clearcoat_normal_fragment_maps>\n#if defined(LIVXQ)&&defined(CLEARCOAT)\n{vec3 q=vOP*48.;vec3 pn=vec3(vn3(q),vn3(q+5.2),vn3(q+9.7))+.5*vec3(vn3(q*2.3+1.),vn3(q*2.3+4.),vn3(q*2.3+8.))-.75;clearcoatNormal=normalize(clearcoatNormal+pn*.03*(1.-gWin)*(1.-gDirt));}\n#endif').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n#ifdef LIVHQ\n{vec3 fc=floor(vOP*240.);vec3 fl=(vec3(hs3(fc),hs3(fc+7.1),hs3(fc+3.7))-.5)*clamp(1.6-length(fwidth(vOP*240.)),0.,1.);normal=normalize(normal+fl*(gCg>.5?uCf.w:uFn.x)*(1.-gWin)*(1.-gDirt)*(1.-gScr));}\n#endif')}
 function qLights(){const nt=NIGHT||A4,li=QS.li;for(const f of NFX.flood||[])f.visible=nt&&(!(CN&&NIGHT)||f.position.x<0);if(NFX.cn)NFX.cn.q(li);HEAD.visible=nt;if(HEAD2)HEAD2.visible=nt&&li>=2;for(const l of FPL)l.visible=li>=1;for(const l of FLP)l.visible=li>=1}
 const FLP=(()=>{const L=[];for(let i=0;i<2;i++){const l=new THREE.PointLight(0xff7a2a,0,16,2);l.position.set(0,-50,0);scene.add(l);L.push(l)}return L})();
 let lodFar=false;const lodK=()=>QS.lod/4;
@@ -3239,12 +3207,12 @@ class Car{
   if(this.isFocus&&this.thrP>.8&&ip.thr<.1&&this.rpm>T.red*.68&&T.cyl===4&&this.alive)popSnd(this.x,this.z);this.thrP=ip.thr;
  }
  *buildV(V,pc,cc,mkL){const T=this.T,tilt=this.tilt,W=V.W,L=V.L,u=this.paint.userData.u,D={},PG={},HG={},bb=new THREE.Box3(),defs=[];
-  const IN=this.seeIn=XQ||!!V.intv&&!LQ;/* habitacle visible par les vitres : xHigh, ou dès Standard si le modèle le demande (u8) */if(IN)this.paint.side=THREE.DoubleSide;const gm=this.glassMat=mkL();gm.userData.u=Object.assign({},u,{uW3:{value:new THREE.Vector4(1,V.zWR!=null?1:0,1,IN?1:0)}});if(IN){gm.transparent=true;gm.depthWrite=true}
-  this.pU={uPn:{value:Array.from({length:24},(_,i)=>new THREE.Vector4(0,0,0,i*3.7+Math.random()*9))},uPc:{value:new THREE.Vector4(1,1,1.5,-1)},uPz:{value:1}};this.pV=V;gm.defines=Object.assign(gm.defines||{},{PANE:1});Object.assign(gm.userData.u,this.pU);
+  const cl=LQ?null:CLAIR[T.id],IN=this.seeIn=XQ||!!V.intv&&!LQ/* habitacle visible par les vitres : xHigh, ou dès Standard si le modèle le demande (u8) */,TR=IN||cl!=null;if(TR)this.paint.side=THREE.DoubleSide;const gm=this.glassMat=mkL();gm.userData.u=Object.assign({},u,{uW3:{value:new THREE.Vector4(1,V.zWR!=null?1:0,1,TR?1:0)}});if(TR){gm.transparent=true;gm.depthWrite=true}
+  this.pU={uPn:{value:Array.from({length:24},(_,i)=>new THREE.Vector4(0,0,0,i*3.7+Math.random()*9))},uPc:{value:new THREE.Vector4(1,1,1.5,-1)},uPz:{value:1}};this.pV=V;gm.defines=Object.assign(gm.defines||{},{PANE:1},cl!=null?{CLR:(cl*VSC).toFixed(3)}:{});Object.assign(gm.userData.u,this.pU);
   u.uW.value.set(0,0,V.zWF+.36,V.zWR!=null?V.zWR-.28:-99);u.uW2.value.set(0,0,0,0);u.uW3.value.set(1,V.zWR!=null?1:0,0,0);
   const livAttr=(geo,c,off)=>{const a=geo.attributes.position.array,n=a.length/3,col=new Float32Array(n*3),op=new Float32Array(n*3);for(let i=0;i<n;i++){col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;op[i*3]=a[i*3]+off[0];op[i*3+1]=a[i*3+1]+off[1];op[i*3+2]=a[i*3+2]+off[2]}
    geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('opos',new THREE.BufferAttribute(op,3));const ad=new THREE.BufferAttribute(new Float32Array(n),1);ad.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('aD',ad)};
-  for(let gi=0;gi<V.groups.length;gi++){const g=V.groups[gi];yield;if(g.k==='int'&&!IN||g.key==='spoiler'&&KITSP[T.id]===1&&this.kit.has('spoiler'))continue;const base=yield* vGeoJ(V,gi);
+  for(let gi=0;gi<V.groups.length;gi++){const g=V.groups[gi];yield;if(g.k==='int'&&!TR||g.key==='spoiler'&&KITSP[T.id]===1&&this.kit.has('spoiler'))continue;const base=yield* vGeoJ(V,gi);
    if(g.k==='def'){const geo=new THREE.BufferGeometry(),a=Float32Array.from(base.attributes.position.array);geo.setAttribute('position',new THREE.BufferAttribute(a,3));geo.setIndex(new THREE.BufferAttribute(base.index.array.slice(),1));if(base.attributes.aOcc)geo.setAttribute('aOcc',base.attributes.aOcc.clone());if(base.attributes.aP)geo.setAttribute('aP',base.attributes.aP.clone());
     livAttr(geo,g.key==='cargo'?cc:pc,[0,0,0]);const bu=base.userData;geo.userData.dup=bu.dup||[];if(bu.pd)Object.assign(geo.userData,{pd:bu.pd,pt:bu.pt,zt:bu.zt,zm:bu.zm,ze:bu.ze});yield;if(V.nm||bu.pd)geo.setAttribute('normal',base.attributes.normal.clone());else vNorm(geo);/* nm : normales du modèle gardées (sp) ; pd : déjà calculées avant la coupe des ouvrants */geo.userData.o=Float32Array.from(a);geo.computeBoundingBox();bb.union(geo.boundingBox);
     const m=new THREE.Mesh(geo,g.key==='glass'?gm:g.key==='btrim'?(IN?MAT.vtrim2||(MAT.vtrim2=addOcc(Object.assign(MAT.vtrim.clone(),{side:THREE.DoubleSide,userData:{}}))):addOcc(MAT.vtrim)):this.paint);m.castShadow=m.receiveShadow=true;tilt.add(m);this.def.push(m);defs.push(geo);D[g.key]=m;continue}
@@ -4578,7 +4546,7 @@ const segH=(list,cur,attr)=>list.map(([v,n])=>`<button data-${attr}="${v}" class
 const vth=id=>`<img src="fiches/${id}_v.webp" width="320" height="200" alt="" decoding="async" data-s="${id}">`;
 function renderPlay(){$('modes').innerHTML=MODES.map(([id,n,d])=>`<button class="mode${id===mode?' on':''}" data-m="${id}"><b>${n}</b><small>${d}</small></button>`).join('');
  $('maps').innerHTML=ARD.map(r=>`<button class="map${r[0]===selA?' on':''}" data-a="${r[0]}"><span class="th" style="${thumb(r[0])}"><span class="tg">${r[5]}</span><span class="ck">✓</span></span><b>${r[1]}</b><span class="ds">${r[3]}</span></button>`).join('');playSide()}
-function playSide(){const r=ard(selA);$('mBig').style.cssText=thumb(selA);$('mNm').textContent=r[1];$('mDs').textContent=r[3];$('mFacts').innerHTML=`<div><span class="lab">Sol</span><b>${r[4]}</b></div><div><span class="lab">Taille</span><b>${r[5]}</b></div>`;
+function playSide(){const r=ard(selA);$('mBig').style.cssText=thumb(selA);$('mNm').textContent=r[1];$('mDs').textContent=r[3];$('mSh').textContent=r[4]+' · '+r[5];$('mFacts').innerHTML=`<div><span class="lab">Sol</span><b>${r[4]}</b></div><div><span class="lab">Taille</span><b>${r[5]}</b></div>`;
  $('bNext1').textContent=innerWidth<420?'Suivant ▸':'Suivant : véhicule ▸'}
 $('menu').addEventListener('error',e=>{const i=e.target;if(i.dataset&&i.dataset.s)i.outerHTML=sil(i.dataset.s)},true);   // véhicule sans vignette : silhouette
 $('maps').addEventListener('click',e=>{const b=e.target.closest('.map');if(!b)return;selA=+b.dataset.a;for(const x of $('maps').children)x.classList.toggle('on',x===b);playSide()});
@@ -4587,13 +4555,14 @@ $('bNext1').onclick=()=>{if(selA!==ARN){store.set('arena',selA);store.set('back'
 function renderSteps(){for(const el of document.querySelectorAll('#menu .steps')){const n=+el.dataset.n;el.innerHTML=['Arène','Véhicule','Départ'].map((t,i)=>`${i?'<span class="ln"></span>':''}<span class="st${i+1===n?' on':i+1<n?' ok':''}" data-stp="${i+1}"><i>${i+1<n?'✓':i+1}</i>${innerWidth<480&&i+1!==n?'':t}</span>`).join('')}}
 document.addEventListener('click',e=>{const s=e.target.closest('#menu .steps .st.ok');if(s)goSc(['play','veh','ready'][+s.dataset.stp-1])});
 /* ---------- jouer · 2 : véhicule ---------- */
-function vehInfo(){const t=TYPES[pType];$('vInfo').innerHTML=`<div class="t"><div class="nm">${t.name}</div><div class="ds">${t.desc}</div></div><button class="sec fbt" data-fiche>Fiche</button><span class="drv"><b>${drvName(t)}</b><span>${DRV[t.drive].t}</span></span><div class="stats">${Object.entries(t.stats).map(([k,v])=>`<span>${k}</span><i><em style="width:${Math.round(v*100)}%"></em></i>`).join('')}</div>`}
-function renderCards(){const C=CATS.find(c=>c.id===cat);
+function vehInfo(){const t=TYPES[pType];$('vInfo').innerHTML=`<div class="t"><div class="nm">${t.name}</div><div class="ds">${t.desc}</div></div><b class="drs">${drvName(t)}</b><button class="sec fbt" data-fiche>Fiche</button><span class="drv"><b>${drvName(t)}</b><span>${DRV[t.drive].t}</span></span><div class="stats">${Object.entries(t.stats).map(([k,v])=>`<span>${k}</span><i><em style="width:${Math.round(v*100)}%"></em></i>`).join('')}</div>`}
+function renderCards(){const C=CATS.find(c=>c.id===cat),gp=screen==='pick',v=$('scVeh');$('vBack').textContent=gp?'‹ Menu':'‹ Arène';$('vTitle').textContent=gp?'Garage':'Jouer';
+ v.querySelector('.steps').hidden=gp;for(const b of v.querySelectorAll('.act>button'))b.hidden=gp!==(b.dataset.cust==='pick');   // page 1 du garage : la même liste, puis Personnaliser
  $('tabs').innerHTML=CATS.map(c=>`<button class="tab${c.id===cat?' on':''}" data-c="${c.id}">${c.name}</button>`).join('');
  $('cards').innerHTML=C.list.map(id=>`<button class="vc${id===pType?' on':''}" data-t="${id}">${vth(id)}<b>${TYPES[id].name}</b></button>`).join('');vehInfo();showOn()}
 /* Amène la carte choisie à l'écran sans autre défilement. */
 function showOn(){const l=$('cards'),b=l.querySelector('.on');if(!b)return;const t=b.offsetTop-l.offsetTop,h=b.offsetHeight;if(t<l.scrollTop||t+h>l.scrollTop+l.clientHeight)l.scrollTop=Math.max(0,t-(l.clientHeight-h)/2)}
-function pickVeh(id){if(id===pType)return;pType=id;store.set('type',pType);cat=catalogOf(pType);buyClear();const L=$('cards'),b=screen==='veh'&&L.querySelector(`[data-t="${id}"]`);
+function pickVeh(id){if(id===pType)return;pType=id;store.set('type',pType);cat=catalogOf(pType);buyClear();const L=$('cards'),b=(screen==='veh'||screen==='pick')&&L.querySelector(`[data-t="${id}"]`);
  if(b){for(const x of L.children)x.classList.toggle('on',x===b);vehInfo()}else render();if(custOpen)showGarage()}   // la liste garde sa position : seule la carte change
 $('cards').addEventListener('click',e=>{const b=e.target.closest('.vc');if(b)pickVeh(b.dataset.t)});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;cat=b.dataset.c;const C=CATS.find(c=>c.id===cat);if(!C.list.includes(pType))pickVeh(C.list[0]);else renderCards()});
@@ -4648,10 +4617,8 @@ function renderCust(){const c=getCust(),fury=mode==='fury',skOn=!fury&&!!c.sk;if
  const y=$('cust').scrollTop;$('cust').innerHTML=h;$('cust').scrollTop=y;
  if($('nM')){$('nM').onclick=()=>{const n=getCust().num;setCust('num',n<=1?99:n-1)};$('nP').onclick=()=>{const n=getCust().num;setCust('num',n>=99?1:n+1)}}
  renderBuy()}
-function renderGsel(){$('gMode').innerHTML=segH(MODES.map(m=>[m[0],m[1]]),mode,'gm');profUI();const t=TYPES[pType];
- $('gInfo').innerHTML=`<div class="row"><div><div class="nm">${t.name}</div><div class="ds">${t.desc}</div></div><button class="sec" data-fiche>Fiche</button>${gFrom?'<button class="cta" data-back>Valider ▸</button>':''}</div><div class="seg">${segH(CATS.map(c=>[c.id,c.name]),catalogOf(pType),'gc')}</div><div class="pick"><button data-gs="-1" aria-label="Véhicule précédent">‹</button><div class="strip" id="gStrip"></div><button data-gs="1" aria-label="Véhicule suivant">›</button></div>`;
- const C=CATS.find(c=>c.list.includes(pType)),list=C.list,w=$('gStrip').clientWidth||300,n=Math.max(1,Math.min(list.length,Math.floor((w+6)/82))),at=list.indexOf(pType),f=Math.max(0,Math.min(at-(n>>1),list.length-n));
- $('gStrip').innerHTML=list.slice(f,f+n).map(id=>`<button class="mini${id===pType?' on':''}" data-gv="${id}">${vth(id)}<span>${TYPES[id].name}</span></button>`).join('')}
+function renderGsel(){$('gMode').innerHTML=segH(MODES.map(m=>[m[0],m[1]]),mode,'gm');profUI();const t=TYPES[pType];$('gBack').textContent=gFrom==='ready'?'‹ Départ':'‹ Véhicules';
+ $('gInfo').innerHTML=`<div class="row"><div><div class="nm">${t.name}</div><div class="ds">${t.desc}</div></div><button class="cta" data-back>Valider ▸</button></div>`}
 function setCust(k,v){const c=rawCust();c[k==='base'&&TYPES[pType].col?'base_'+pType:k]=v;store.set('cust_'+mode,c);pend=null;renderCust();showGarage()}
 function paint(v){if(mode!=='fury'){const c=rawCust();c.sk='';store.set('cust_'+mode,c)}setCust('base',v)}
 function askBuy(id,n,p,apply){pend={id,n,p,apply};renderBuy()}
@@ -4667,8 +4634,6 @@ $('cust').addEventListener('click',e=>{const kb=e.target.closest('button[data-sk
  const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,v=+b.dataset.v;
  if(k==='base'){if(isPrem(v)&&!owns('col:'+v)){const P=PREM[mode].find(p=>p[0]===v);askBuy('col:'+v,'Peinture '+P[1],PREM_P,()=>paint(v));return}paint(v);return}setCust(k,v)});
 $('gMode').addEventListener('click',e=>{const b=e.target.closest('button[data-gm]');if(b)setMode(b.dataset.gm)});
-$('gInfo').addEventListener('click',e=>{const v=e.target.closest('[data-gv]'),c=e.target.closest('[data-gc]'),s=e.target.closest('[data-gs]');
- if(v)pickVeh(v.dataset.gv);else if(c){const C=CATS.find(x=>x.id===c.dataset.gc);if(!C.list.includes(pType))pickVeh(C.list[0])}else if(s){const all=CATS.flatMap(x=>x.list),i=(all.indexOf(pType)+ +s.dataset.gs+all.length)%all.length;pickVeh(all[i])}});
 /* ---------- pilote ---------- */
 const HELM=[0xff6a13,0xc2412d,0xe0b12b,0x2f6fa8,0x3f7a3a,0x7b3fa0,0xece6d8,0x1d1d1f];let pCol=PROF.col;
 function profUI(){const w=Object.values(store.get('wins',{})).reduce((a,b)=>a+b,0),pts=ADMIN?'Admin':'★ '+thou(PROF.pts)+' points';
@@ -4687,16 +4652,16 @@ function renderSet(){for(const b of $('sTabs').children)b.classList.toggle('on',
 $('sTabs').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;sTab=b.dataset.st;renderSet()});
 /* ---------- navigation ---------- */
 let screen='home';
-const CAR_SC=['veh','ready','garage'],SCS=[['home','scHome'],['play','scPlay'],['veh','scVeh'],['ready','scReady'],['garage','scGarage'],['pilot','scPilot'],['set','scSet'],['mp','scMp']];
-function render(){renderSteps();if(screen==='home')profUI();else if(screen==='play')renderPlay();else if(screen==='veh')renderCards();else if(screen==='ready'){renderReady();renderOpts()}
+const CAR_SC=['veh','pick','ready','garage'],SCS=[['home','scHome'],['play','scPlay'],['veh','scVeh'],['pick','scVeh'],['ready','scReady'],['garage','scGarage'],['pilot','scPilot'],['set','scSet'],['mp','scMp']];
+function render(){renderSteps();if(screen==='home')profUI();else if(screen==='play')renderPlay();else if(screen==='veh'||screen==='pick')renderCards();else if(screen==='ready'){renderReady();renderOpts()}
  else if(screen==='garage'){renderGsel();renderCust()}else if(screen==='set')renderSet();else if(screen==='pilot')profUI()}
 function openCust(o){custOpen=o;if(o)showGarage();else if(state==='garage')newMatch(true)}
-function goSc(sc){if(!ADMIN&&!PROF.name)sc='pilot';if(sc==='garage'&&!CAR_SC.includes(screen)&&screen!=='garage')gFrom='';if(sc!=='garage'&&!CAR_SC.includes(sc))gFrom='';
- if(sc==='play')selA=ARN;screen=sc;pend=null;for(const[k,id]of SCS)$(id).hidden=k!==sc;if(sc==='mp')mpEnter();else if(NET.on&&!NET.game)mpLeave();
+function goSc(sc){if(!ADMIN&&!PROF.name)sc='pilot';if(sc==='pick'||!CAR_SC.includes(sc))gFrom='';
+ if(sc==='play')selA=ARN;screen=sc;pend=null;const on=SCS.find(x=>x[0]===sc)[1];for(const[,id]of SCS)$(id).hidden=id!==on;if(sc==='mp')mpEnter();else if(NET.on&&!NET.game)mpLeave();
  const car=CAR_SC.includes(sc);$('menu').classList.toggle('car',car);$('menu').classList.toggle('home',sc==='home');$('fiche').hidden=true;$('menu').classList.toggle('full',['play','pilot','set','mp'].includes(sc));
  if(car){if(!custOpen)openCust(true)}else if(custOpen)openCust(false);if(sc==='pilot')renderPilot();render();
- for(const s of document.querySelectorAll('#menu .scr'))s.scrollTop=0;if(sc==='veh')showOn()}
-function menuBack(){if(!$('fiche').hidden){$('fiche').hidden=true;return}if(!$('buy').hidden){buyClear();return}if(screen==='pilot'&&!PROF.name&&!ADMIN)return;goSc({play:'home',veh:'play',ready:'veh',garage:gFrom||'home'}[screen]||'home')}
+ for(const s of document.querySelectorAll('#menu .scr'))s.scrollTop=0;if(sc==='veh'||sc==='pick')showOn()}
+function menuBack(){if(!$('fiche').hidden){$('fiche').hidden=true;return}if(!$('buy').hidden){buyClear();return}if(screen==='pilot'&&!PROF.name&&!ADMIN)return;goSc({play:'home',veh:'play',ready:'veh',garage:gFrom||'pick'}[screen]||'home')}
 $('menu').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)goSc(b.dataset.go)});
 {let rt=0;addEventListener('resize',()=>{cancelAnimationFrame(rt);rt=requestAnimationFrame(()=>{if(!$('menu').hidden)render()})})}
 /* Zone où montrer le véhicule 3D (écran du menu affiché), en pixels CSS ; null sans véhicule. */
@@ -4778,7 +4743,7 @@ let matchLoading=false;
 async function startGame(g){if(matchLoading)return;matchLoading=true;if(!g&&NET.game)netEnd();lastGain=0;$('itm').hidden=$('bItem').hidden=mode!=='nawak';itmLast='-';audioInit();if(custOpen)openCust(false);try{if(document.activeElement)document.activeElement.blur();window.focus()}catch(e){}$('menu').hidden=true;$('res').hidden=true;$('pause').hidden=true;$('spec').hidden=true;LDT.on=false;const epoch=ldShow('Chargement de la partie',ard(ARN)[1],ARN);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await ckPre(pType);try{if(g)netMatch(g);else newMatch(false);ckWarm(player);$('hud').hidden=false;$('ctrl').hidden=false;musStart();$('ldF').style.width='100%';$('ldP').textContent='Prêt'}finally{matchLoading=false;ldFade(epoch)}}
 $('go').onclick=()=>startGame();$('bAgain').onclick=()=>{if(NET.game){netEnd();toGarage();goSc('mp')}else startGame()};
 function toGarage(){$('res').hidden=$('pause').hidden=$('hud').hidden=$('ctrl').hidden=$('spec').hidden=true;musStop();if(AU.C&&AU.C.state!=='running')AU.C.resume();newMatch(true);if(AU.C)for(const k of['skid','squel','roll','scrape','wind'])AU[k].g.gain.value=0;$('menu').hidden=false}
-$('bGarage').onclick=()=>{netEnd();toGarage();goSc('garage')};$('bQuit').onclick=()=>{const n=!!NET.game;netEnd();toGarage();goSc(n?'mp':'home')};
+$('bGarage').onclick=()=>{netEnd();toGarage();goSc('pick')};$('bQuit').onclick=()=>{const n=!!NET.game;netEnd();toGarage();goSc(n?'mp':'home')};
 $('bWatch').onclick=()=>{$('res').hidden=true;state='spect';$('spec').hidden=false;$('ctrl').hidden=true};
 $('bNext').onclick=()=>{specIdx++};$('bSpecQ').onclick=()=>{$('spec').hidden=true;state='over';showRes(winner?'final':'out')};
 function cycleCam(){cam.mode=(cam.mode+1)%4;store.set('cam',cam.mode)}

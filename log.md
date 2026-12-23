@@ -3418,6 +3418,81 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base [7957751](https://github
 - **Seconde fusion de `main`** ([628d563](https://github.com/aqmtsoudage/Destruction-Fury/commit/628d563), Le Combi `u3`) : conflit dans ce journal seulement, les deux entrées gardées. `u3` passé au même banc : 15 stades sans écart.
 - **Passation.** Mission : portage Godot terminé, Web non modifié. État Git : pull request vers `main`, fusion demandée par le propriétaire. Point à ne pas refaire : revoir toutes les pièces à chaque image après un choc (trop cher), voir plus haut. Prochaine action : lire le compteur sur un PC, même match et même qualité, avant puis après cette branche.
 
+
+## 22 décembre 2026 — Marmotte (ra) · Caisse, faces avant et arrière refaites sur plan coté, faux logos, contrôle en jeu des tôles et vitres
+
+Claude Code · `claude/gallant-lovelace-9xafkx` · base `08b910e` (`main`) · web et Godot · suite de l'ajout de `ra` (PR 90)
+
+- **Demande du propriétaire.** Face arrière (deux feux difformes), face avant (formes, emplacements, bosses), profils conformes au plan, faux logos ; puis vérifier que tôles et vitres ne buguent pas en jeu comme sur la Cayenne.
+- **Avant.** Caisse en sections lissées : bosses autour des phares, feux et boucliers, optiques ondulées, pas d'emblème.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - Bloc `RA-SKIN-BEGIN` … `RA-SKIN-END` (nouveau, remplace l'ancien `ra_x`) : `RaSkin` (hérite de `EvSkin`), caisse en surface continue réglée par moindres carrés sur le plan ; `RaGrid`, `ra_rel` : reliefs (moulures d'arche, bas de porte, tour de calandre, marche et pli sous le phare, creux de plaque, bord des feux) ; `RA_C` : contours du plan ; `hullfix_ra`, `ra_x` : vitres, noirs, ouvertures et pièces ; `ra_embleme` : emblème maison (ovale et deux fuseaux, sans lettre), un sur la calandre (groupe `grille`), un sur le hayon.
+  - `RaSkin.ferme`, `RaSkin.bouche` : maillage refermé et sans croisement avant les découpes ; sinon une arche ou un feu pouvait rester bouché.
+  - `ht_body` (partagé avec `mu`, `my`) : appelle `ferme` si la surface l'a ; ouvertures marquées `z` tracées dans la tôle, sans opération booléenne. `ev_zones` : ignore un sommet déjà supprimé.
+  - Fiche `ra` : joints de portes utilisés par le jeu calés sur les joints dessinés ; `EXH` : fumée au bout de l'échappement droit.
+- **[docs/index.html](docs/index.html) (`FLUSH`), [scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd) (`FLUSH`)** : `ra` ajouté. Sans cela, le jeu pose capot, portes et ailes 12 mm au-dessus de la caisse et la tôle passe devant le verre et les optiques : c'est le défaut vu sur la Cayenne.
+- **Sorties** : `docs/veh/{std,xq}/ra.dfv.gz`, `assets/vehicles/ra.glb`, `assets/vehicles/xq/ra.glb`, bloc `ra` de `vehicles_meta.gd`, fiches web et Godot. Standard 77 953 → 58 807 triangles, xHigh 341 688 → 124 655 ; paquet xHigh 2,2 → 1,1 Mo. Équilibrage inchangé.
+- **Sources.** Géométrie : plan coté dimensions.com (RAV4 XA50). Cotes : fiches techniques Toyota Europe. Détail des optiques et des plis : photos Wikimedia Commons (Ethan Llamas, MercurySable99, vues avant et arrière des versions Excel et G ; CC BY-SA 4.0). Ni plan ni photo dans le dépôt.
+- **Mesures** (800 px/m, Standard).
+
+  | IoU | profil | face | arrière | dessus |
+  |---|---|---|---|---|
+  | avant → après | .9836 → .9907 | .9870 → .9935 | .9865 → .9927 | .9909 → .9924 |
+
+  - 41 courbes intérieures : médiane des médianes 1,25 mm, médiane des moyennes 3,2 mm ; 34 sur 41 sous 10 mm de moyenne. Vitres latérales, custode, contour vitré, lunette, barres de calandre, prise basse, hayon : 1 mm au plus en moyenne. Phare 3,2 mm, capot 3,0 mm, antibrouillard 4,9 mm.
+  - Au-dessus de 10 mm de moyenne : bas noir avant 45, garniture arrière 38, moulures d'arche 27 et 19, joints de porte 22 et 13, feu vu de dos 11. Médiane de 0 à 4 mm sauf le bas noir avant (40) : l'écart vient surtout de la mesure (contours du plan fermés par une corde, noirs fusionnés, joints cachés sous le noir).
+- **Écarts réels restants.** Haut du boîtier de feu 39 mm (local), custode 27 mm (local), coin bas de lunette 21 mm, coin de bouclier arrière 20 mm. Le plan se contredit entre ses vues : voie 1,537 m contre 1,610/1,640 officiels, demi-largeur arrière 0,905 contre 0,927 m, dessous de caisse 0,28 à 0,31 contre 0,244 m. Emblèmes, plaques, essuie-glaces et embouts n'y figurent pas.
+- **Tests.**
+  - Moteur web (Chromium, rendu logiciel), paquets définitifs, Standard et xHigh, neuf puis quatre chocs : trois-quarts, flancs, face, dos, gros plans phare, feu et vitres. 0 erreur de page ; ni tôle devant le verre, ni optique recouverte, ni panneau décalé.
+  - Défauts trouvés en jeu et corrigés : pli bosselé entre calandre et antibrouillard (relief inversé par rapport aux photos, maillage qui ne suivait pas l'arête) ; plaque blanche qui passait sous son cadre après un choc.
+  - Godot 4.7 stable officiel (SHA-512 vérifiée), copie du projet hors dépôt, six vues ajoutées à `damage_test.gd`, Compatibility, OpenGL logiciel : `--import` puis captures Standard et xHigh sans `SCRIPT ERROR`, vues avant, arrière, vitres des deux côtés, optiques : propres. Choc latéral : même aspect que `my` et `ht`. Choc avant : la calandre part avec son emblème.
+  - Maillage : fermé, 0 croisement, toutes les ouvertures percées des deux côtés. `CHECKW=1` : `WHEELCLASH` 0 en Standard et xHigh. Zébrures regardées, avant et arrière.
+  - `test_dfv_packages.py` : 35 + 35 validés (base à jour). `test_web_vehicle_packages.js` : 4 cas OK.
+  - `mu` et `my` (fonctions partagées modifiées), Standard : mêmes métadonnées, mêmes triangles et mêmes positions qu'avec l'ancien code. Paquets des autres véhicules non touchés.
+- **Report sur `main` (`2420fa2`).** Conflits : `FLUSH` (web et Godot), `blend_cars.py`, ce journal ; côté `main` gardé, blocs de `ra` ajoutés. Générateur fusionné : même nombre de triangles et `WHEELCLASH` 0 pour `ra` ; `x3`, `tg`, `my`, `e3` (Standard) identiques à `main`. Tests de paquets et contrôle en jeu web refaits sur cette base ; contrôle Godot fait avant le report, non refait.
+- **Limites.** Rendu Mobile de Godot, vraie carte graphique et iPhone non testés ; FPS non mesurés. Silhouette du menu inchangée (tirée du plan).
+- **Prochaine action.** Aucune sur `ra`.
+
+## 23 décembre 2026 — Menu · Téléphone debout, garage en deux pages
+
+Claude Code · `claude/nice-ritchie-vu9hdf` · base [028f789](https://github.com/aqmtsoudage/Destruction-Fury/commit/028f789) · suite de la refonte des menus (PR 166 et 175) · Web et Godot
+
+- **Avant.** Sur l'iPhone du propriétaire (393 × 852, encoche en haut et barre en bas), l'écran Véhicule ne montrait qu'une rangée coupée de la liste, l'onglet Peinture du garage que son titre, l'écran Départ s'arrêtait après Difficulté et l'écran Arène montrait deux rangées et demie. Les contrôles précédents ne simulaient pas les marges de l'encoche.
+- **Garage en deux pages, dans tous les formats.** Page 1 (`pick`) : la liste des véhicules de Jouer, bouton « Personnaliser ». Page 2 (`garage`) : peinture, déco, équipements et skins du véhicule choisi, sans le choix du véhicule. « Personnaliser » depuis Véhicule ou Départ ouvre directement la page 2 ; « Valider » et le retour ramènent d'où l'on vient.
+- **Téléphone debout (moins de 600 px de large).** En-tête sur une ligne, véhicule 3D réduit, nom, transmission et fiche sur une ligne, noms des cartes en Barlow Condensed. Les huit arènes se partagent la hauteur, sol et taille dans la barre du bas. Réglages du match : libellés à gauche, le panneau prend sa hauteur et le véhicule garde le reste.
+- **[docs/index.html](docs/index.html)** — Styles « téléphone debout ». `renderCards` (titre, retour et boutons selon la page), `renderGsel` (nom et Valider), `vehInfo` (transmission courte), `playSide` (sol et taille), `CAR_SC`, `SCS`, `render`, `goSc`, `menuBack`, `pickVeh`, bouton Garage de fin de partie. Retirés : choix du véhicule dans le garage (flèches, vignettes) et ses styles.
+- **[scripts/ui/main_menu.gd](scripts/ui/main_menu.gd)** — `_thin`, écran `pick` ; `_header`, `_steps`, `_opt`, `_vscroll`, `_play`, `_footer`, `_map_card`, `_car_layout` (`snug`), `_veh_info`, `_veh_info_thin` (nouvelle), `_veh`, `_veh_card`, `_ready_scr`, `_garage` ; `_picker` retiré. **[scripts/ui/plaque.gd](scripts/ui/plaque.gd)**, `title` : petite plaque, avec ou sans tirets. **[scripts/main.gd](scripts/main.gd)** : le bouton Garage de fin de partie ouvre la page 1.
+- **Guide** : [interface.md](guides/agents/interface.md).
+- **Tests web** (Chromium, rendu logiciel). 393 × 852 avec les marges de l'iPhone, 3D affichée : neuf véhicules, huit arènes, les 24 peintures gratuites et tous les réglages, météo comprise, visibles sans glisser. 42 véhicules parcourus (liste, tenue du défilement, fiche, garage, départ), rendu 3D coupé, en 393 × 852, 390 × 664, 375 × 553, 360 × 640, 430 × 932, 844 × 390 et 1280 × 720 : aucun débordement ni texte coupé, réglages du match sans glisser. Parcours réel à 390 × 844 : garage depuis l'accueil, Véhicule et Départ, retours, puis partie lancée, sans erreur.
+- **Tests Godot** (4.7.2, OpenGL logiciel, menu seul, météo affichée). 42 véhicules en 393 × 759, 360 × 640, 375 × 553, 320 × 568, 844 × 390, 1280 × 720, 768 × 1024, 820 × 1180 et 600 × 960 : aucun débordement, liste stable. Arènes et réglages sans glisser en portrait dès 360 px de large. Partie lancée dans le jeu complet à 960 × 540.
+- **Limites.** Non vérifié sur un vrai iPhone ni dans l'export Web de Godot. À 320 × 568, les réglages du match glissent encore (et les arènes de quelques pixels). À 667 × 331 en paysage, les réglages du match glissent sur le web.
+- **Passation.** Mission terminée. État Git : branche poussée, pas de pull request ouverte. Prochaine action : contrôle du propriétaire sur son iPhone.
+
+## 23 décembre 2026 — Marmotte (ra) · Modèle sous les limites de poids, vitres avant claires, sièges visibles dès Standard
+
+Claude Code · `claude/gallant-lovelace-9xafkx` · base [49eebb0](https://github.com/aqmtsoudage/Destruction-Fury/commit/49eebb0) (`main`) · web et Godot · suite de l'entrée « Marmotte (ra) » du 22 décembre
+
+- **Avant.** Le modèle de `main` pesait 77 953 triangles en Standard et 341 688 en xHigh, 64 objets, 27 matières ; celui de la branche 58 807 / 124 655, 71 objets, 28 matières. Vitres opaques et habitacle caché sauf en xHigh ; sièges en simples blocs.
+- **Poids.** 49 838 triangles en Standard, 125 821 en xHigh, 54 objets, 25 matières (limites : 50 000 / 150 000, 55, 25). Ce modèle remplace l'ancien aux mêmes chemins : il n'en reste rien.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `hullfix_ra` : caisse à 13 300 faces en Standard ; `cp_dessous` allège le dessous et les parois cachées (nouveaux paramètres, valeurs par défaut identiques pour `cp`).
+  - `hid_parts` : clé facultative `dinn` (finesse des doublures de porte). Fiche `ra` : `dinn`, `fusmat` (matières d'une même pièce réunies), `cabin`.
+  - Filets de jour réunis en un feu par phare ; emblème, nid d'abeille, plaques, antibrouillards, échappements et barres de toit moins découpés en Standard.
+  - Arête sous la fente de capot : petites dents en Standard, dues à deux lignes de coupe distantes de 6 mm. Corrigé (`perce`, paramètre `gd` ; bande du cadre resserrée).
+  - `ra_siege`, `ra_cabine` (nouvelles) : deux sièges avant et banquette à trois appuie-tête, dossiers galbés ; définition réduite en Standard, plus fine en xHigh. Poste de conduite commun gardé.
+- **Vitres et habitacle, `ra` seulement.** Pare-brise et vitres de portes avant clairs, sièges et pilote visibles, en Standard, High et xHigh. Derrière le montant central, verre inchangé : opaque en Standard et High, teinté en xHigh. Low inchangé.
+  - Web, [docs/index.html](docs/index.html) : `CLAIR` ; `buildV` (matière de vitre, tôle à deux faces, groupes `int`) ; shader de `liveryMat` (`CLR`).
+  - Godot : `CLEAR`, `sees_in` et `setup` dans [car_damage.gd](scripts/vehicle/car_damage.gd) ; chargement du modèle et `set_interior_visible` dans [car.gd](scripts/vehicle/car.gd) ; `clear_z` et `tint_a` dans [car_glass.gdshaderinc](shaders/car_glass.gdshaderinc), sans effet par défaut.
+- **Fiches** du menu refaites, dans la couleur d'origine. **Guide** : [vehicules.md](guides/agents/vehicules.md) (`ra` retiré des dépassements, clés des vitres claires).
+- **Fidélité au plan** (800 px/m). IoU profil 0,9906, face 0,9935, arrière 0,9927, dessus 0,9924. Lignes intérieures : médiane des moyennes 2,6 mm, 34 sur 41 sous 10 mm. Écarts restants inchangés : haut du boîtier de feu 39 mm, custode 27 mm, coin bas de lunette 21 mm, coin de bouclier arrière 20 mm, car les vues du plan se contredisent.
+- **Tests.**
+  - Web (Chromium, rendu logiciel) : Standard et xHigh neuf puis quatre chocs, Low et High neuf, vue cockpit en Standard (habitacle du modèle masqué au volant, remontré au retour) : 0 erreur de page. `lots_web.js ids=ra q=1` : 9 états, 0 écart.
+  - Godot 4.7 (Compatibility, OpenGL logiciel, copie hors dépôt) : captures Standard et xHigh, neuf et après choc, 0 `SCRIPT ERROR`. `cockpit_fit.gd` : OK. `lots.tscn ids=ra` : 0 écart en Standard ; en xHigh, un état dépasse en 480 × 300 (4 points à 27/255 pour 3 admis à 24, sur une pièce vue dans une déchirure), aucun en 640 × 400 ni 800 × 500. `ht`, `cy`, `my`, `x3` en xHigh : 0 écart.
+  - `CHECKW=1` : `WHEELCLASH` 0 en Standard et xHigh. Maillage de caisse Standard fermé, sans croisement. `test_dfv_packages.py` : 42 + 42 validés. `test_web_vehicle_packages.js` : 4 cas OK.
+  - `cp`, `my`, `x3` (Standard) : mêmes positions et mêmes nombres de triangles qu'avec le générateur de `main`. Aucun autre paquet touché.
+- **Limites.** Non vérifié sur iPhone, sur une vraie carte graphique ni en rendu Mobile de Godot ; FPS non mesurés. En Standard et High, le verre clair ajoute à `ra` les pièces de l'habitacle et un dessin transparent.
+- **Prochaine action.** Aucune sur `ra`.
+
 ## 22 décembre 2026 — Le Furieux (u8) · Fourgon de course de 1994, première géométrie
 
 Claude Code · `feat/utilitaires-ford-supervan-3` · base [c024105](https://github.com/aqmtsoudage/Destruction-Fury/commit/c024105) · modèle Blender seul, rien d'intégré aux deux jeux
@@ -3447,7 +3522,7 @@ Claude Code · `feat/utilitaires-ford-supervan-3` · base [028f789](https://gith
 - **[docs/index.html](docs/index.html)** : `TYPES`, `VNAME`, `CATS` (groupe `util` existant), `SIL`, `ENGP`, `ENGL`, `FLUSH`, `KITSP`.
 - **Hayon arrachable (`gate`), web** : `vScale` met la clé à l'échelle ; `panDefs` crée un ouvrant `trunk` vertical ; `cutPan` le découpe selon un contour convexe par hauteur ; `buildV` lui donne une longueur nulle (il s'ouvre, il ne se plie pas) ; `reveal` et `dropPanel` percent la tôle ; `glassDrop` fait éclater la lunette sans reste (état 2, traité dans `GLS_M`) ; `supCalc` donne la lunette au hayon, donc le cadre et l'aileron le suivent.
 - **Hayon arrachable (`gate`), Godot** : mêmes règles dans [car_damage.gd](scripts/vehicle/car_damage.gd) (`_pan_defs`, `_add_panel`, `_reveal_engine`, `_drop_part`, `_glass_drop`, `_sup_build`), [panel_cut.gd](scripts/vehicle/panel_cut.gd) (`_one`), [car_glass.gdshaderinc](shaders/car_glass.gdshaderinc) (état 2) ; [tools/dfv_to_glb.py](tools/dfv_to_glb.py) : `gate` dans les cotes mises à l'échelle.
-- **Habitacle visible dès Standard (`intv`)** : web, `buildV` et `dropPanel` (`seeIn` à la place de `XQ`) ; Godot, `Car.see_in()` dans [car.gd](scripts/vehicle/car.gd), utilisée aussi par `car_damage.gd` (verre transparent, porte partie). Les sièges, la planche, le volant et le pilote étaient déjà dans le paquet Standard, plus grossiers qu'en xHigh, mais chargés seulement en xHigh. Low inchangé. Seul `u8` porte ces deux clés.
+- **Habitacle visible dès Standard (`intv`)** : même mécanisme que `CLAIR` / `CLEAR` de la Marmotte (entrée du 23 décembre), étendu à cette clé : web, `buildV` (`seeIn`, `TR`) et `dropPanel` ; Godot, `CarDamage.sees_in` et `_drop_part` (porte partie). Le verre reste teinté comme en xHigh, sur toutes les vitres. Les sièges, la planche, le volant et le pilote étaient déjà dans le paquet Standard, plus grossiers qu'en xHigh, mais chargés seulement en xHigh. Low inchangé. Seul `u8` porte ces deux clés.
 - **Godot** : `vehicle_types.gd` (`REAL`, `NAMES`), `shop.gd` (`STATS`, `CATS`), `sound.gd` (`ENGP`), `silhouettes.gd`, `car_damage.gd` (`FLUSH`), `shop_kit.gd` (`OWN_WING`), `vehicles_meta.gd` (généré).
 - **[tools/dfv_package.py](tools/dfv_package.py)** : `u8` dans la liste. Paquets `docs/veh/{std,xq}/u8.dfv.gz`, `assets/vehicles/{,xq/}u8.glb`, `rim_u8.jpg`, fiches du menu web et Godot, [guides/u8.md](guides/u8.md) et ses planches. AGENTS.md et README.md : 43 véhicules. [guides/agents/utilitaires.md](guides/agents/utilitaires.md) : `u8` intégré, colonne au tableau de calibrage.
 - **Décisions.**

@@ -34,10 +34,13 @@ const MAX_DENTS := 24
 const MAX_PNL := 12
 ## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
 ## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
-const FLUSH := ["u2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "w2", "ec", "dt", "cp", "u1", "u3", "u8"]
+const FLUSH := ["u2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "w2", "ec", "dt", "cp", "u1", "u3", "ra", "u8"]
 ## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
 ## en l'air (web : HOODF).
 const HOOD_FRONT := {"rm": 3.1, "e3": 2.92, "d1": 2.72}
+## Verre clair devant ce z (m, cote réelle), teinté derrière, et habitacle du modèle visible dès Standard au lieu de
+## xHigh (web : CLAIR).
+const CLEAR := {"ra": -0.26}
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
 const L_LOOSE := 24.0
@@ -137,6 +140,12 @@ static var _hid_src_m: StandardMaterial3D
 static var _sup_cache := {}         # support par modèle et niveau (_support)
 
 
+## Vitres transparentes et habitacle du modèle montré : en xHigh, et dès Standard pour CLEAR ou si le modèle le demande
+## (« intv », jeu web : seeIn), avec la définition plus grossière de son paquet Standard.
+static func sees_in(id: String) -> bool:
+	return Quality.xq() or (Quality.level() >= 1 and (CLEAR.has(id) or VehicleTypes.meta(id).has("intv")))
+
+
 ## Prépare le modèle 3D (model) de la voiture : matériaux, maillages déformables, pièces.
 func setup(p_car: Car, model: Node3D) -> void:
 	car = p_car
@@ -173,9 +182,12 @@ func setup(p_car: Car, model: Node3D) -> void:
 	# claires au crème sur le capot et le toit ; un peu moins de lumière rend la couleur de la voiture.
 	paint.set_shader_parameter("expo", 0.95 if Weather.night else 0.86)
 	_mats.append(paint)
-	# Vitres : opaques, sauf quand l'habitacle se voit (Car.see_in ; jeu web : seeIn). Teinte propre et rugosité (gClean).
+	# Vitres : opaques, sauf quand l'habitacle se voit (sees_in ; jeu web : TR). Teinte propre et rugosité (gClean).
 	glass_mat = ShaderMaterial.new()
-	glass_mat.shader = load("res://shaders/car_glass_xq.gdshader" if car.see_in() else "res://shaders/car_glass.gdshader")
+	glass_mat.shader = load("res://shaders/car_glass_xq.gdshader" if sees_in(car.type_id) else "res://shaders/car_glass.gdshader")
+	if CLEAR.has(car.type_id):
+		glass_mat.set_shader_parameter("clear_z", float(CLEAR[car.type_id]) * VehicleTypes.SCALE)
+		glass_mat.set_shader_parameter("tint_a", Vector2(0.46, 0.95) if Quality.xq() else Vector2.ONE)
 	_g_clean = Vector4(0.03, 0.032, 0.03, 0.36) if car.fury else Vector4(0.015, 0.02, 0.028, 0.24)
 	glass_mat.set_shader_parameter("g", _g_clean)
 	var zwr = _m.get("zWR")
@@ -2176,8 +2188,8 @@ func _drop_part(p: Dictionary, forced := Vector3.ZERO) -> void:
 		_glass_drop(p)
 		var push: Vector3 = p["push"]
 		var hole: bool = _engine != null and p.get("cover", false)   # capot ou trappe partis : trou sur le moteur
-		# Coffre ou aile partis : coffre vide, passage de roue ; porte partie quand l'habitacle est visible (Car.see_in) : on voit dedans.
-		var rev: bool = p.has("rev") or p["lo"].has("gate") or (p["lo"]["k"] == "door" and car.see_in())
+		# Coffre ou aile partis : coffre vide, passage de roue ; porte partie en xHigh, ou dès Standard pour « intv » : on voit dedans.
+		var rev: bool = p.has("rev") or p["lo"].has("gate") or (p["lo"]["k"] == "door" and (Quality.xq() or (Quality.level() >= 1 and _m.has("intv"))))
 		_pnl[int(p["pid"]) - 1] = Vector4(push.x, push.y, push.z, 2.0 if (hole or rev) else 1.0)
 		_dirty = true
 		if hole:

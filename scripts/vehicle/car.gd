@@ -413,8 +413,8 @@ func _build_model() -> void:
 		if parts.size() < 3:
 			continue
 		if parts[0] == "int":
-			# Habitacle : visible de l'extérieur en xHigh, ou dès Standard pour certains modèles (jeu web : seeIn).
-			mi.visible = see_in()
+			# Habitacle : visible de l'extérieur en xHigh (jeu web : XQ), dès Standard pour certains (CarDamage.sees_in).
+			mi.visible = CarDamage.sees_in(type_id)
 			interior.append(mi)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -553,17 +553,11 @@ func _hub_spike() -> ArrayMesh:
 	return _spikes[key]
 
 
-## L'habitacle du modèle se voit par les vitres : toujours en xHigh ; dès Standard si le modèle le demande (« intv »), avec
-## la définition plus grossière de son paquet Standard.
-func see_in() -> bool:
-	return Quality.xq() or (Quality.level() >= 1 and VehicleTypes.meta(type_id).has("intv"))
-
-
 ## Vue cockpit : habitacle détaillé (car_cockpit.gd, créé à la première demande) à la place de
-## l'habitacle simple du modèle (visible de l'extérieur selon see_in).
+## l'habitacle simple du modèle (visible de l'extérieur si CarDamage.sees_in).
 func set_interior_visible(v: bool) -> void:
 	for n in interior:
-		n.visible = see_in() and not v
+		n.visible = CarDamage.sees_in(type_id) and not v
 	if v and cockpit == null and model:
 		cockpit = CarCockpit.new(self)
 		model.add_child(cockpit)

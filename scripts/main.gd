@@ -980,7 +980,7 @@ func _show_results(kind: String) -> void:
 	var row: Array = [again]
 	if kind == "out" and _alive_count() >= 2:
 		row.append(_pbtn("Regarder la fin", _watch))
-	row.append(_pbtn("Garage", func() -> void: _to_menu("garage")))
+	row.append(_pbtn("Garage", func() -> void: _to_menu("pick")))
 	v.add_child(_btn_row(row))
 	if kind == "win" and gain > 0:
 		v.add_child(_gap(6))
