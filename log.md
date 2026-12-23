@@ -3417,3 +3417,44 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base [7957751](https://github
 - **Fusion de `main`** ([8640e80](https://github.com/aqmtsoudage/Destruction-Fury/commit/8640e80), Le Bricoleur `u2`) : conflit dans ce journal seulement, les deux entrées gardées. `u2` passé au banc en Standard Classique, xHigh Fury et Low Nawak : 15 stades sans écart.
 - **Seconde fusion de `main`** ([628d563](https://github.com/aqmtsoudage/Destruction-Fury/commit/628d563), Le Combi `u3`) : conflit dans ce journal seulement, les deux entrées gardées. `u3` passé au même banc : 15 stades sans écart.
 - **Passation.** Mission : portage Godot terminé, Web non modifié. État Git : pull request vers `main`, fusion demandée par le propriétaire. Point à ne pas refaire : revoir toutes les pièces à chaque image après un choc (trop cher), voir plus haut. Prochaine action : lire le compteur sur un PC, même match et même qualité, avant puis après cette branche.
+
+## 23 décembre 2026 — Hilouxe (pk) · Modèle sous les limites de poids, vitrage de caisse, vrais sièges
+
+Claude Code · `claude/sharp-shannon-1f2uzd` · base [028f789](https://github.com/aqmtsoudage/Destruction-Fury/commit/028f789) (`main`) · Web et Godot · suite de l'entrée « Bouseux (pk) : courbes du plan reprises, panneaux arrachés à bords francs »
+
+- **Demande du propriétaire.** Alléger `pk` sans changer son aspect, passer le verre en vitrage de caisse (`glassx`), lui donner de vrais sièges d'après photos, avec la fonction coussin de `w2` rendue commune. Silhouette, optiques, lignes, pièces détachables et données de jeu inchangées.
+- **Avant.** Verre exporté en `static`, donc opaque ; intérieur en simples blocs.
+
+  | | Avant | Après | Limite |
+  |---|---:|---:|---:|
+  | Triangles Standard | 81 316 | 49 356 | 50 000 |
+  | Triangles xHigh | 221 854 | 136 401 | 150 000 |
+  | Objets | 51 | 48 | 55 |
+  | Matières | 27 | 25 | 25 |
+  | Pare-chocs avant (Standard / xHigh) | 9 220 / 34 548 | 3 114 / 10 322 | |
+  | Calandre | 8 818 / 30 740 | 2 422 / 9 740 | |
+  | Habitacle | | 120 / 8 092 | 10 000 en xHigh |
+  | Paquet web (octets) | 718 104 / 1 785 507 | 448 718 / 1 141 223 | |
+  | .glb (octets) | 3 261 232 / 7 357 372 | 2 246 072 / 4 915 472 | |
+
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `coussin` (nouvelle, commune) : sortie de `w2_habitacle`. Options ajoutées : `cotes` (coutures dans la longueur), `bord` (arrondi), `creux` (échancrure du levier). `w2_habitacle` l'appelle avec les mêmes valeurs.
+  - `pk_habitacle` (nouvelle, clé `interieur`) : banquette d'une pièce à coutures, deux appuie-tête, planche, compteurs, volant à deux branches sans marque, levier au plancher, pare-soleil, pilote. Blocs simples en Standard, où l'intérieur n'est pas affiché.
+  - Fiche `pk` : `interieur`, `glassx`, `fusmat` (matières réunies). Nombre de faces visé de `PkCab`, `PkBed`, `PkBar`, `PkSur` abaissé. `hullfix_pk` n'appelle plus `pk_cut` : les deux jeux découpent eux-mêmes les panneaux.
+  - `pk_x` : verre transparent dans les rendus Blender (fiche du menu), sans effet sur l'export.
+- **Sorties** : paquets web, .glb, bloc `pk` de `vehicles_meta.gd`, fiches du menu. Guides : `pk` retiré des dépassements ([vehicules.md](guides/agents/vehicules.md)), `coussin` cité dans [w2.md](guides/w2.md).
+- **Sources de l'intérieur.** Pick-up 1991 simple cabine, [annonce classiccars.com 2057679](https://classiccars.com/listings/view/2057679/1991-toyota-pickup-for-sale-in-kentwood-michigan-49512), photos 018, 023, 055, 061, 072 et 094 ; LN106 de 1990 sur japaneseclassics.com. Aucune photo dans le dépôt.
+- **Forme.**
+  - Silhouettes avant et après superposées, 800 px/m, quatre vues : recouvrement 0,9999 en Standard et 1,0000 en xHigh, écart maximal 1,3 mm.
+  - Contre le plan, avant et après : profil 0,9853, face 0,9896, dos 0,9862, dessus 0,9859 (0,9858 avant). Courbes : médiane 2,45 mm (2,48 avant).
+  - Écart à l'ancien modèle xHigh, faces visibles, 99 % des points : 0,9 mm au plus en Standard, 0,4 mm en xHigh. Maximum 3,3 mm, sur la calandre Standard, comme avant.
+- **Effets du vitrage de caisse, à connaître.**
+  - Godot : la boîte de collision de la cabine suit maintenant les vitres (z de −0,24 à 1,54 m) au lieu de la valeur par défaut (−1,46 à 1,46 m, au-dessus du plateau). Même largeur, 1 cm de moins en hauteur. Les blindages Fury se posent sur la porte et dans le plateau. C'est la règle commune des véhicules à vrai vitrage ; aucune donnée de `vehicle_types.gd` ne change. Web : pas d'effet physique.
+  - Vue cockpit en xHigh : le ciel de toit descend de 35 mm au plus et cache une partie du rétroviseur intérieur. `ckFit` et `_fit` prennent le haut d'un pare-brise très incliné pour une vitre de toit. `s5`, `rr`, `u1`, `u2`, `x3` ont déjà cet effet. Non corrigé : cela changerait leur vue. Œil identique ; les essuie-glaces sont maintenant visibles.
+- **Tests.**
+  - Web (Chromium, rendu logiciel), Standard et xHigh, avant et après aux mêmes places : vues, chocs avant, côté, gros choc latéral, très gros choc, tonneau, arrière, vitres cassées, cockpit. Mêmes dégâts. `lots_web.js` : 0 écart en Standard ; en xHigh, un état en écart (voiture neuve, 10 points), déjà en écart avant (6 points).
+  - Godot 4.7 (Compatibility, OpenGL logiciel, copie hors dépôt) : mêmes vues et chocs, sauf profil, côté et arrière non pris en xHigh. `lots.tscn` : 0 écart en Standard et xHigh. Tous les ouvrants arrachés : 0 morceau restant. `cockpit_fit`, `cockpit_match`, `fury_kits`, `crush_box`, `wheel_damage` : OK. Import sans `SCRIPT ERROR`.
+  - `CHECKW=1` : `WHEELCLASH` 0. `test_dfv_packages.py` et `test_web_vehicle_packages.js` : OK.
+  - `w2` réexporté : mêmes triangles et mêmes groupes. Seul l'ordre des sommets du casque et d'une pièce sombre varie, comme entre deux exports de l'ancien script. Son paquet n'est pas touché.
+- **Limites.** Non testé sur iPhone, Mac, vraie carte graphique ni rendu Mobile de Godot ; FPS non mesurés. Pas de garniture de porte modelée : elle resterait en l'air une fois la porte arrachée. Repères de pièces (toit, capot) décalés de moins de 0,2 mm dans les métadonnées.
+- **Passation.** Mission terminée, pull request vers `main` sans fusion, demande du propriétaire. Prochaine action : contrôle sur appareil réel.
