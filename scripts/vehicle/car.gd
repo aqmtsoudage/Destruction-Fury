@@ -206,8 +206,6 @@ var drv := {}
 var wheels: Array[Dictionary] = []
 var model: Node3D
 var interior: Array[Node3D] = []
-## Vitres claires : habitacle visible dès Standard (web : CLRG).
-const CLEAR_GLASS := ["u6"]
 var cockpit: CarCockpit   # habitacle de la vue cockpit (null tant qu'elle n'a pas servi)
 
 
@@ -415,8 +413,8 @@ func _build_model() -> void:
 		if parts.size() < 3:
 			continue
 		if parts[0] == "int":
-			# Habitacle : visible de l'extérieur en xHigh, dès Standard derrière des vitres claires (jeu web : XQ, CLRG).
-			mi.visible = see_in()
+			# Habitacle : visible de l'extérieur en xHigh seulement (jeu web : XQ).
+			mi.visible = Quality.xq()
 			interior.append(mi)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -555,16 +553,11 @@ func _hub_spike() -> ArrayMesh:
 	return _spikes[key]
 
 
-## Vitres transparentes et habitacle du modèle visibles de l'extérieur : en xHigh, et dès Standard pour CLEAR_GLASS.
-func see_in() -> bool:
-	return Quality.xq() or (Quality.level() > 0 and type_id in CLEAR_GLASS)
-
-
 ## Vue cockpit : habitacle détaillé (car_cockpit.gd, créé à la première demande) à la place de
-## l'habitacle simple du modèle (visible de l'extérieur selon see_in).
+## l'habitacle simple du modèle (visible de l'extérieur en xHigh seulement).
 func set_interior_visible(v: bool) -> void:
 	for n in interior:
-		n.visible = see_in() and not v
+		n.visible = Quality.xq() and not v
 	if v and cockpit == null and model:
 		cockpit = CarCockpit.new(self)
 		model.add_child(cockpit)

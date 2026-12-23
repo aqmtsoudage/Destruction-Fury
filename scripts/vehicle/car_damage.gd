@@ -173,13 +173,11 @@ func setup(p_car: Car, model: Node3D) -> void:
 	# claires au crème sur le capot et le toit ; un peu moins de lumière rend la couleur de la voiture.
 	paint.set_shader_parameter("expo", 0.95 if Weather.night else 0.86)
 	_mats.append(paint)
-	# Vitres : opaques, sauf en xHigh et sur les véhicules à vitres claires (Car.see_in ; jeu web : XQ, CLRG). Teinte propre et rugosité (gClean).
+	# Vitres : opaques, sauf en xHigh (jeu web : XQ). Teinte propre et rugosité (gClean).
 	glass_mat = ShaderMaterial.new()
-	glass_mat.shader = load("res://shaders/car_glass_xq.gdshader" if car.see_in() else "res://shaders/car_glass.gdshader")
+	glass_mat.shader = load("res://shaders/car_glass_xq.gdshader" if Quality.xq() else "res://shaders/car_glass.gdshader")
 	_g_clean = Vector4(0.03, 0.032, 0.03, 0.36) if car.fury else Vector4(0.015, 0.02, 0.028, 0.24)
 	glass_mat.set_shader_parameter("g", _g_clean)
-	if car.type_id in Car.CLEAR_GLASS:
-		glass_mat.set_shader_parameter("clear_a", 0.26)
 	var zwr = _m.get("zWR")
 	win = Vector3(float(_m.get("zWF", float(_t["L"]) * 0.2)), float(zwr) if zwr != null else -99.0, 1.0 if zwr != null else 0.0)
 	var l2: Array = _m.get("L2", [0.0, float(_t["ride"]), float(_t["ride"]) + float(_t["H"])])
