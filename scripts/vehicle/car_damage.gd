@@ -38,6 +38,9 @@ const FLUSH := ["u2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk"
 ## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
 ## en l'air (web : HOODF).
 const HOOD_FRONT := {"rm": 3.1, "e3": 2.92, "d1": 2.72}
+## Verre clair devant ce z (m, cote réelle), teinté derrière, et habitacle du modèle visible dès Standard au lieu de
+## xHigh (web : CLAIR).
+const CLEAR := {"ra": -0.26}
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
 const L_LOOSE := 24.0
@@ -137,6 +140,11 @@ static var _hid_src_m: StandardMaterial3D
 static var _sup_cache := {}         # support par modèle et niveau (_support)
 
 
+## Vitres transparentes et habitacle du modèle montré : en xHigh, et dès Standard pour CLEAR.
+static func sees_in(id: String) -> bool:
+	return Quality.xq() or (CLEAR.has(id) and Quality.level() >= 1)
+
+
 ## Prépare le modèle 3D (model) de la voiture : matériaux, maillages déformables, pièces.
 func setup(p_car: Car, model: Node3D) -> void:
 	car = p_car
@@ -173,9 +181,12 @@ func setup(p_car: Car, model: Node3D) -> void:
 	# claires au crème sur le capot et le toit ; un peu moins de lumière rend la couleur de la voiture.
 	paint.set_shader_parameter("expo", 0.95 if Weather.night else 0.86)
 	_mats.append(paint)
-	# Vitres : opaques, sauf en xHigh (jeu web : XQ). Teinte propre et rugosité (gClean).
+	# Vitres : opaques, sauf en xHigh (jeu web : XQ) et pour les modèles de CLEAR. Teinte propre et rugosité (gClean).
 	glass_mat = ShaderMaterial.new()
-	glass_mat.shader = load("res://shaders/car_glass_xq.gdshader" if Quality.xq() else "res://shaders/car_glass.gdshader")
+	glass_mat.shader = load("res://shaders/car_glass_xq.gdshader" if sees_in(car.type_id) else "res://shaders/car_glass.gdshader")
+	if CLEAR.has(car.type_id):
+		glass_mat.set_shader_parameter("clear_z", float(CLEAR[car.type_id]) * VehicleTypes.SCALE)
+		glass_mat.set_shader_parameter("tint_a", Vector2(0.46, 0.95) if Quality.xq() else Vector2.ONE)
 	_g_clean = Vector4(0.03, 0.032, 0.03, 0.36) if car.fury else Vector4(0.015, 0.02, 0.028, 0.24)
 	glass_mat.set_shader_parameter("g", _g_clean)
 	var zwr = _m.get("zWR")

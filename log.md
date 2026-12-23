@@ -3467,3 +3467,28 @@ Claude Code · `claude/nice-ritchie-vu9hdf` · base [028f789](https://github.com
 - **Tests Godot** (4.7.2, OpenGL logiciel, menu seul, météo affichée). 42 véhicules en 393 × 759, 360 × 640, 375 × 553, 320 × 568, 844 × 390, 1280 × 720, 768 × 1024, 820 × 1180 et 600 × 960 : aucun débordement, liste stable. Arènes et réglages sans glisser en portrait dès 360 px de large. Partie lancée dans le jeu complet à 960 × 540.
 - **Limites.** Non vérifié sur un vrai iPhone ni dans l'export Web de Godot. À 320 × 568, les réglages du match glissent encore (et les arènes de quelques pixels). À 667 × 331 en paysage, les réglages du match glissent sur le web.
 - **Passation.** Mission terminée. État Git : branche poussée, pas de pull request ouverte. Prochaine action : contrôle du propriétaire sur son iPhone.
+
+## 23 décembre 2026 — Marmotte (ra) · Modèle sous les limites de poids, vitres avant claires, sièges visibles dès Standard
+
+Claude Code · `claude/gallant-lovelace-9xafkx` · base [49eebb0](https://github.com/aqmtsoudage/Destruction-Fury/commit/49eebb0) (`main`) · web et Godot · suite de l'entrée « Marmotte (ra) » du 22 décembre
+
+- **Avant.** Le modèle de `main` pesait 77 953 triangles en Standard et 341 688 en xHigh, 64 objets, 27 matières ; celui de la branche 58 807 / 124 655, 71 objets, 28 matières. Vitres opaques et habitacle caché sauf en xHigh ; sièges en simples blocs.
+- **Poids.** 49 838 triangles en Standard, 125 821 en xHigh, 54 objets, 25 matières (limites : 50 000 / 150 000, 55, 25). Ce modèle remplace l'ancien aux mêmes chemins : il n'en reste rien.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `hullfix_ra` : caisse à 13 300 faces en Standard ; `cp_dessous` allège le dessous et les parois cachées (nouveaux paramètres, valeurs par défaut identiques pour `cp`).
+  - `hid_parts` : clé facultative `dinn` (finesse des doublures de porte). Fiche `ra` : `dinn`, `fusmat` (matières d'une même pièce réunies), `cabin`.
+  - Filets de jour réunis en un feu par phare ; emblème, nid d'abeille, plaques, antibrouillards, échappements et barres de toit moins découpés en Standard.
+  - Arête sous la fente de capot : petites dents en Standard, dues à deux lignes de coupe distantes de 6 mm. Corrigé (`perce`, paramètre `gd` ; bande du cadre resserrée).
+  - `ra_siege`, `ra_cabine` (nouvelles) : deux sièges avant et banquette à trois appuie-tête, dossiers galbés ; définition réduite en Standard, plus fine en xHigh. Poste de conduite commun gardé.
+- **Vitres et habitacle, `ra` seulement.** Pare-brise et vitres de portes avant clairs, sièges et pilote visibles, en Standard, High et xHigh. Derrière le montant central, verre inchangé : opaque en Standard et High, teinté en xHigh. Low inchangé.
+  - Web, [docs/index.html](docs/index.html) : `CLAIR` ; `buildV` (matière de vitre, tôle à deux faces, groupes `int`) ; shader de `liveryMat` (`CLR`).
+  - Godot : `CLEAR`, `sees_in` et `setup` dans [car_damage.gd](scripts/vehicle/car_damage.gd) ; chargement du modèle et `set_interior_visible` dans [car.gd](scripts/vehicle/car.gd) ; `clear_z` et `tint_a` dans [car_glass.gdshaderinc](shaders/car_glass.gdshaderinc), sans effet par défaut.
+- **Fiches** du menu refaites, dans la couleur d'origine. **Guide** : [vehicules.md](guides/agents/vehicules.md) (`ra` retiré des dépassements, clés des vitres claires).
+- **Fidélité au plan** (800 px/m). IoU profil 0,9906, face 0,9935, arrière 0,9927, dessus 0,9924. Lignes intérieures : médiane des moyennes 2,6 mm, 34 sur 41 sous 10 mm. Écarts restants inchangés : haut du boîtier de feu 39 mm, custode 27 mm, coin bas de lunette 21 mm, coin de bouclier arrière 20 mm, car les vues du plan se contredisent.
+- **Tests.**
+  - Web (Chromium, rendu logiciel) : Standard et xHigh neuf puis quatre chocs, Low et High neuf, vue cockpit en Standard (habitacle du modèle masqué au volant, remontré au retour) : 0 erreur de page. `lots_web.js ids=ra q=1` : 9 états, 0 écart.
+  - Godot 4.7 (Compatibility, OpenGL logiciel, copie hors dépôt) : captures Standard et xHigh, neuf et après choc, 0 `SCRIPT ERROR`. `cockpit_fit.gd` : OK. `lots.tscn ids=ra` : 0 écart en Standard ; en xHigh, un état dépasse en 480 × 300 (4 points à 27/255 pour 3 admis à 24, sur une pièce vue dans une déchirure), aucun en 640 × 400 ni 800 × 500. `ht`, `cy`, `my`, `x3` en xHigh : 0 écart.
+  - `CHECKW=1` : `WHEELCLASH` 0 en Standard et xHigh. Maillage de caisse Standard fermé, sans croisement. `test_dfv_packages.py` : 42 + 42 validés. `test_web_vehicle_packages.js` : 4 cas OK.
+  - `cp`, `my`, `x3` (Standard) : mêmes positions et mêmes nombres de triangles qu'avec le générateur de `main`. Aucun autre paquet touché.
+- **Limites.** Non vérifié sur iPhone, sur une vraie carte graphique ni en rendu Mobile de Godot ; FPS non mesurés. En Standard et High, le verre clair ajoute à `ra` les pièces de l'habitacle et un dessin transparent.
+- **Prochaine action.** Aucune sur `ra`.
