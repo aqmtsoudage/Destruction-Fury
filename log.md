@@ -4195,3 +4195,46 @@ Claude Code · `claude/loving-noether-43bc1m` · base [6ad43cd](https://github.c
   - Feux arrière et clignotants se confondent sur environ 9 cm² de chaque côté.
 - **Limites.** Non testé sur iPhone, Mac, vraie carte graphique ni rendu Mobile de Godot ; FPS et mémoire non mesurés. Bras de rétroviseur, feux et baguette laissés tels quels (défauts ci-dessus).
 - **Passation.** Mission terminée. Pull request vers `main` et fusion demandées par le propriétaire. Prochaine action : contrôle sur appareil réel ; décider pour `FLUSH`.
+
+## 23 décembre 2026 — Rapace (x3) · Modèle Standard sous la limite de poids, vrais sièges
+
+Claude Code · `claude/lucid-euler-u0ki21` · base [12a81fe](https://github.com/aqmtsoudage/Destruction-Fury/commit/12a81fe) (`main`) · Web et Godot · suite de l'entrée « Rapace (x3) : faces avant et arrière refaites sur plan coté, faux logos »
+
+- **Demande du propriétaire.** Alléger `x3` sans changer son aspect, lui donner deux sièges avant sport et une banquette d'après photos, même facture que `w2`. Vitres, silhouette, optiques, lignes, pièces détachables et données de jeu inchangées ; extérieur xHigh gardé.
+- **Avant.** 59 435 triangles en Standard, intérieur en simples blocs.
+
+  | | Avant | Après | Limite |
+  |---|---:|---:|---:|
+  | Triangles Standard | 59 435 | 49 043 | 50 000 |
+  | Triangles xHigh | 132 042 | 139 604 | 150 000 |
+  | Objets (deux qualités) | 54 | 54 | 55 |
+  | Matières (deux qualités) | 22 | 22 | 25 |
+  | Caisse peinte Standard | 23 961 | 19 790 | |
+  | Garniture noire `btrim` Standard | 13 477 | 7 983 | |
+  | Vitres Standard | 2 594 | 2 027 | |
+  | Habitacle xHigh, pilote compris | 1 980 | 9 534 | 10 000 |
+
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `x3_allege` (nouvelle), appelée par `X3Skin.fin` en Standard seulement : retire les sommets les moins visibles de la caisse finie, sans déplacer les autres. Bornes : 0,4 mm d'écart de forme sur la tôle visible, 2,2 degrés d'écart de reflet, 85 mm d'arête pour que la tôle se froisse encore ; plus larges au dessous, dans les passages de roue et au bord caché des ouvertures.
+  - `ht_body` (partagé) : appelle `fin` si la surface le déclare ; sinon rien ne change.
+  - `coussin` (partagé) : option `us`, rangs en long donnés par l'appelant, sans couture en travers ; sans elle, même bloc qu'avant.
+  - `x3_habitacle` et `x3_alveoles` (nouvelles, clé `interieur`) : sièges à épaules et appuie-tête intégré, banquette 40/20/40, cuir fauve, bande noire à alvéoles, coques, console, plancher. Blocs simples en Standard. Planche, volant et pilote : ceux de `interior`. Aucun logo.
+  - Cuir nommé `cuirx3`, corrigé après le premier commit : le jeu web garde une matière par nom pour tous les véhicules (`VMAT`), donc `seatm` prenait la couleur du premier véhicule chargé.
+- **Sorties** : paquets web, .glb, bloc `x3` de `vehicles_meta.gd` (matière du cuir seulement). Guide : `x3` retiré des dépassements ([vehicules.md](guides/agents/vehicules.md)). Fiche du menu non refaite.
+- **Sources de l'intérieur.** [Dossier de presse du constructeur](https://www.press.bmwgroup.com/usa/article/detail/T0301383EN_US/the-new-2020-bmw-x5-m-and-x6-m), photos P90367329 (siège avant), P90367330 (banquette), P90367318 (coffre ouvert). Aucune photo dans le dépôt.
+- **Forme.**
+  - Silhouettes avant et après superposées, tirées des .glb livrés (profil, face, dessus, 300 px par mètre du jeu) : identiques en xHigh, recouvrement 0,99995 ou plus en Standard.
+  - Écart de l'ancienne caisse Standard à la nouvelle : 0,12 mm pour 95 % des points de tôle peinte, 0,92 mm au plus ; vitres 0,96 mm au plus ; garniture 1,95 mm au plus.
+  - xHigh : tous les groupes extérieurs identiques, sauf 8 triangles de plus dans la maille du bouclier avant. Le générateur de `main` sans ce changement les produit aussi.
+  - Habitacle : aucun contact entre les sièges ou la console et la caisse.
+- **Tests faits.**
+  - `CHECKW=1` : `WHEELCLASH` 0 dans les deux qualités. Paquets 47 + 47 et chargement web : OK. Import Godot sans `SCRIPT ERROR`.
+  - Web (Chromium, rendu logiciel) et Godot 4.7 (Compatibility, OpenGL logiciel, copie hors dépôt), Standard, avant et après : vues neuves, chocs avant, arrière, côté, gros choc latéral, coin, tonneau, gros choc avant, vitres cassées. Mêmes pièces perdues à chaque choc, un tirage. Cockpit Godot intact, vitres cassées et après choc : même œil.
+  - `w2` xHigh exporté avec l'ancien et le nouveau script : même nombre de sommets et de triangles, même description.
+  - Fichiers définitifs : `cockpit_fit` OK ; `cockpit_match` OK (Low, Standard, xHigh) ; `fury_kits` OK (High, xHigh) ; `crush_box` OK, mêmes résultats avant et après (Standard, xHigh) ; `lots.tscn` OK, 5 stades sans écart, et `lots_web.js` OK, 9 états sans écart (Standard, xHigh).
+  - Godot, 11 chocs, 8 tirages chacun, avant et après : mêmes pièces perdues, à un aileron près au gros choc latéral Standard (7 fois sur 8 avant, 8 sur 8 après). Au même choc, la vitre de custode éclate 7 fois avant et 5 après en Standard, 5 et 5 en xHigh : l'écart vu sur un tirage tient au hasard.
+  - Web, 11 chocs, 12 tirages chacun : mêmes pièces perdues et mêmes vitres cassées avant et après, dans les deux qualités. Aucune erreur de page.
+  - Captures web et Godot refaites sur les fichiers définitifs, mêmes vues avant et après, Standard et xHigh, cockpit compris : même aspect extérieur, cuir de la bonne couleur.
+  - Après fusion de `main` (`f05ccbe`, Baroudeur et Volvic) : `x3` réexporté avec le script fusionné, 49 043 et 139 604 triangles, `WHEELCLASH` 0 ; paquets 47 + 47 et chargement web OK. Tests en jeu non refaits : aucun fichier `x3` ni code de jeu modifié par la fusion.
+- **Limites.** Godot xHigh : aux chocs latéraux, la tôle enfoncée passe derrière le pilote et les sièges, qui se voient au travers ; déjà le cas avant avec le pilote et les blocs, et sur la banquette de `w2`. Non testé sur iPhone, Mac, vraie carte graphique ni rendu Mobile de Godot ; FPS et mémoire non mesurés. Cotes des sièges estimées sur photos.
+- **Passation.** Prochaine action : relecture de la pull request par le propriétaire ; ne pas fusionner sans sa demande.
