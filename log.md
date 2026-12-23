@@ -4196,6 +4196,90 @@ Claude Code · `claude/loving-noether-43bc1m` · base [6ad43cd](https://github.c
 - **Limites.** Non testé sur iPhone, Mac, vraie carte graphique ni rendu Mobile de Godot ; FPS et mémoire non mesurés. Bras de rétroviseur, feux et baguette laissés tels quels (défauts ci-dessus).
 - **Passation.** Mission terminée. Pull request vers `main` et fusion demandées par le propriétaire. Prochaine action : contrôle sur appareil réel ; décider pour `FLUSH`.
 
+## 23 décembre 2026 — Rapace (x3) · Modèle Standard sous la limite de poids, vrais sièges
+
+Claude Code · `claude/lucid-euler-u0ki21` · base [12a81fe](https://github.com/aqmtsoudage/Destruction-Fury/commit/12a81fe) (`main`) · Web et Godot · suite de l'entrée « Rapace (x3) : faces avant et arrière refaites sur plan coté, faux logos »
+
+- **Demande du propriétaire.** Alléger `x3` sans changer son aspect, lui donner deux sièges avant sport et une banquette d'après photos, même facture que `w2`. Vitres, silhouette, optiques, lignes, pièces détachables et données de jeu inchangées ; extérieur xHigh gardé.
+- **Avant.** 59 435 triangles en Standard, intérieur en simples blocs.
+
+  | | Avant | Après | Limite |
+  |---|---:|---:|---:|
+  | Triangles Standard | 59 435 | 49 043 | 50 000 |
+  | Triangles xHigh | 132 042 | 139 604 | 150 000 |
+  | Objets (deux qualités) | 54 | 54 | 55 |
+  | Matières (deux qualités) | 22 | 22 | 25 |
+  | Caisse peinte Standard | 23 961 | 19 790 | |
+  | Garniture noire `btrim` Standard | 13 477 | 7 983 | |
+  | Vitres Standard | 2 594 | 2 027 | |
+  | Habitacle xHigh, pilote compris | 1 980 | 9 534 | 10 000 |
+
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `x3_allege` (nouvelle), appelée par `X3Skin.fin` en Standard seulement : retire les sommets les moins visibles de la caisse finie, sans déplacer les autres. Bornes : 0,4 mm d'écart de forme sur la tôle visible, 2,2 degrés d'écart de reflet, 85 mm d'arête pour que la tôle se froisse encore ; plus larges au dessous, dans les passages de roue et au bord caché des ouvertures.
+  - `ht_body` (partagé) : appelle `fin` si la surface le déclare ; sinon rien ne change.
+  - `coussin` (partagé) : option `us`, rangs en long donnés par l'appelant, sans couture en travers ; sans elle, même bloc qu'avant.
+  - `x3_habitacle` et `x3_alveoles` (nouvelles, clé `interieur`) : sièges à épaules et appuie-tête intégré, banquette 40/20/40, cuir fauve, bande noire à alvéoles, coques, console, plancher. Blocs simples en Standard. Planche, volant et pilote : ceux de `interior`. Aucun logo.
+  - Cuir nommé `cuirx3`, corrigé après le premier commit : le jeu web garde une matière par nom pour tous les véhicules (`VMAT`), donc `seatm` prenait la couleur du premier véhicule chargé.
+- **Sorties** : paquets web, .glb, bloc `x3` de `vehicles_meta.gd` (matière du cuir seulement). Guide : `x3` retiré des dépassements ([vehicules.md](guides/agents/vehicules.md)). Fiche du menu non refaite.
+- **Sources de l'intérieur.** [Dossier de presse du constructeur](https://www.press.bmwgroup.com/usa/article/detail/T0301383EN_US/the-new-2020-bmw-x5-m-and-x6-m), photos P90367329 (siège avant), P90367330 (banquette), P90367318 (coffre ouvert). Aucune photo dans le dépôt.
+- **Forme.**
+  - Silhouettes avant et après superposées, tirées des .glb livrés (profil, face, dessus, 300 px par mètre du jeu) : identiques en xHigh, recouvrement 0,99995 ou plus en Standard.
+  - Écart de l'ancienne caisse Standard à la nouvelle : 0,12 mm pour 95 % des points de tôle peinte, 0,92 mm au plus ; vitres 0,96 mm au plus ; garniture 1,95 mm au plus.
+  - xHigh : tous les groupes extérieurs identiques, sauf 8 triangles de plus dans la maille du bouclier avant. Le générateur de `main` sans ce changement les produit aussi.
+  - Habitacle : aucun contact entre les sièges ou la console et la caisse.
+- **Tests faits.**
+  - `CHECKW=1` : `WHEELCLASH` 0 dans les deux qualités. Paquets 47 + 47 et chargement web : OK. Import Godot sans `SCRIPT ERROR`.
+  - Web (Chromium, rendu logiciel) et Godot 4.7 (Compatibility, OpenGL logiciel, copie hors dépôt), Standard, avant et après : vues neuves, chocs avant, arrière, côté, gros choc latéral, coin, tonneau, gros choc avant, vitres cassées. Mêmes pièces perdues à chaque choc, un tirage. Cockpit Godot intact, vitres cassées et après choc : même œil.
+  - `w2` xHigh exporté avec l'ancien et le nouveau script : même nombre de sommets et de triangles, même description.
+  - Fichiers définitifs : `cockpit_fit` OK ; `cockpit_match` OK (Low, Standard, xHigh) ; `fury_kits` OK (High, xHigh) ; `crush_box` OK, mêmes résultats avant et après (Standard, xHigh) ; `lots.tscn` OK, 5 stades sans écart, et `lots_web.js` OK, 9 états sans écart (Standard, xHigh).
+  - Godot, 11 chocs, 8 tirages chacun, avant et après : mêmes pièces perdues, à un aileron près au gros choc latéral Standard (7 fois sur 8 avant, 8 sur 8 après). Au même choc, la vitre de custode éclate 7 fois avant et 5 après en Standard, 5 et 5 en xHigh : l'écart vu sur un tirage tient au hasard.
+  - Web, 11 chocs, 12 tirages chacun : mêmes pièces perdues et mêmes vitres cassées avant et après, dans les deux qualités. Aucune erreur de page.
+  - Captures web et Godot refaites sur les fichiers définitifs, mêmes vues avant et après, Standard et xHigh, cockpit compris : même aspect extérieur, cuir de la bonne couleur.
+  - Après fusion de `main` (`f05ccbe`, Baroudeur et Volvic) : `x3` réexporté avec le script fusionné, 49 043 et 139 604 triangles, `WHEELCLASH` 0 ; paquets 47 + 47 et chargement web OK. Tests en jeu non refaits : aucun fichier `x3` ni code de jeu modifié par la fusion.
+- **Limites.** Godot xHigh : aux chocs latéraux, la tôle enfoncée passe derrière le pilote et les sièges, qui se voient au travers ; déjà le cas avant avec le pilote et les blocs, et sur la banquette de `w2`. Non testé sur iPhone, Mac, vraie carte graphique ni rendu Mobile de Godot ; FPS et mémoire non mesurés. Cotes des sièges estimées sur photos.
+- **Passation.** Prochaine action : relecture de la pull request par le propriétaire ; ne pas fusionner sans sa demande.
+
+## 23 décembre 2026 — Savane (rv) · Modèle allégé, vitres ouvertes, vrais sièges
+
+Claude Code · `claude/loving-meitner-9hygpv` · base `6ad43cd` · Web et Godot
+
+- **Demande du propriétaire.** Alléger `rv` sans changer son aspect, retirer le panneau noir laqué derrière les vitres, ouvrir la tôle, passer le verre en `glassx`, poser deux sièges sport et une banquette. Ni silhouette, ni optiques, ni lignes, ni pièces détachables, ni données de jeu.
+- **Avant.** Au-dessus des limites dans les deux qualités (dernière reprise : commit 14d5711). Chaque verre était posé à 1 cm devant un panneau noir plein, l'habitacle était fait de blocs.
+- **Poids** (dans les `.glb`, avant : `main`).
+
+| | Standard avant | Standard après | xHigh avant | xHigh après | Limite |
+|---|---|---|---|---|---|
+| Triangles | 55 882 | 48 611 | 205 083 (208 509 exportés) | 110 612 | 50 000 / 150 000 |
+| dont sièges, plancher et console | | 120 | 648 | 9 616 | 10 000 en xHigh |
+| Habitacle entier (planche, pilote, bras de rétroviseurs) | | 1 300 | 2 372 | 11 340 | |
+| Objets | 60 | 51 | 60 | 52 | 55 |
+| Matières | 25 | 24 | 25 | 25 | 25 |
+| `.glb` (octets) | 2 577 552 | 2 253 336 | 7 210 188 | 4 377 140 | |
+| `.dfv.gz` (octets) | 553 394 | 483 880 | 1 722 583 | 1 006 947 | |
+
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, seul code modifié
+  - `subdiv_body` : niveau `n` facultatif ; `build` lui passe la clé de fiche `xqs` et garde la cage dans `S['cage0']`. `rv` : `xqs=1`.
+  - `RvKit` (sert à `rv` seul) : `dense` repart de la cage au niveau 2, donc la pose des pièces et les reflets restent ceux d'avant ; `cutter(ouv=True)` et `carve` percent la tôle derrière chaque vitre ; `fill(trous=)` évide les encadrements, sans retour au bord du verre ; `band(bouts=False)` retire les bouts cachés.
+  - `carve` : dessous et parois intérieures détachés des bas de caisse (2 mm). Soudés, une porte arrachée emportait la tranche entière du plancher ; ce défaut existait déjà.
+  - `rv_rear`, `rv_front`, `rv_sides` : encadrements évidés sous le bord des verres, verres sans tranche, ailes et contours moins denses en Standard, embouts d'échappement à 24 côtés au lieu de 32. Essuie-glaces posés sur la peau d'avant découpe : `wipers()` ne trouvait plus de tôle.
+  - `rv_piqure` et `rv_habitacle`, nouvelles : sièges sport à épaules resserrées et appuie-tête en trapèze, banquette à trois places, piqûre en nid d'abeille, console, plancher soudé au pied de pare-brise et garniture des passages de roue arrière. Blocs simples en Standard. Planche, volant et pilote : ceux de `interior`.
+  - `coussin` : `rangs` facultatif (sections de plus). Défaut inchangé.
+  - `SPEC0` de `rv` : `xqs`, `glassx`, `interieur`, `fusmat` (matières proches jointes à leur support).
+- **Fidélité.** Silhouettes superposées sur les `.glb` livrés, 3,3 mm par point : Standard 0,99867 (profil), 0,99994 (face), 0,99998 (dessus), 0,99994 (arrière), 3,3 mm d'écart au plus ; xHigh 0,99840, 0,99946, 0,99971, 0,99947, 6,7 mm au plus. L'écart de profil vient du dessous, remonté de 2 mm. Contre le plan coté : 0,9870 / 0,9867 / 0,9944 / 0,9575, contre 0,9871 / 0,9867 / 0,9944 / 0,9574. Tôle peinte en xHigh : 0,10 mm d'écart médian, 1,2 mm pour 99 % des points, 4,1 mm au plus.
+- **Peinture devant les vitres** (tir de rayons sur toutes les vues) : aucune tache dans les deux qualités.
+- **Défauts trouvés et corrigés en route.** Au gros choc latéral, plancher et sièges partaient avec la porte arrière en xHigh : ils ne touchaient que le bas de la porte. Le pied de rétroviseur bougeait avec les bras du pilote, les deux objets s'appelant `arm`. Dans la vue cockpit, la tranche des verres et le retour des encadrements flottaient en filets brillants : supprimés.
+- **Effets de bord.** Le verre a sa boîte dans `vehicles_meta.gd` (`static` → `glass`) : boîte de contact de la cabine et plaques Fury suivent la vraie cabine, comme sur les autres véhicules à vitrage de caisse. Deux cotes de ce fichier bougent de moins de 3 mm. Pare-brise plus clair, il reflète le ciel ; essuie-glaces visibles dans la vue cockpit.
+- **Sources de l'habitacle** (non versées au dépôt) : [Auto Express, essai 2018](https://www.autoexpress.co.uk/104598/new-lamborghini-urus-2018-uk-review-pictures) pour le siège avant et la banquette ; [Auto Express, présentation 2017](https://www.autoexpress.co.uk/101947/new-lamborghini-urus-suv-revealed-pictures) pour la vue d'ensemble. Cotes des sièges estimées sur photos. Aucun emblème ni nom de marque.
+- **Pertes de pièces, avant / après.** Godot : Standard, 7 chocs sur 10 tirages, identiques ; xHigh, 8 tirages, identiques sauf 16 pare-chocs au lieu de 15 au gros choc latéral. Web, 8 chocs sur 8 tirages : mêmes pièces, à un tirage près en Standard. En xHigh, choc de côté et tonneau repris sur 150 tirages : choc de côté équivalent (grille 64 / 66, échappement 17 / 14, becquet 16 / 12, pare-chocs 3 / 7) ; au tonneau, le becquet part un peu plus souvent (72 / 94).
+- **Tests Web** (Chromium, rendu logiciel), avant et après, Standard et xHigh : sept vues neuves, chocs avant, arrière, côté, coin, tonneau, gros choc avant, gros choc latéral, vitres cassées, trois vues cockpit ; 0 erreur. `lots_web` : 0 écart. `web_test.js` non lancé (ne démarre plus sur `main`, voir l'entrée `rd`) ; captures faites par un script non versé.
+- **Tests Godot** (4.7, OpenGL logiciel, copie hors dépôt), avant et après, Standard et xHigh : mêmes vues et mêmes chocs, cockpit vitres intactes et cassées, temps clair imposé ; 0 `SCRIPT ERROR` à l'import et en jeu. `cockpit_fit` (`rv`), `cockpit_match` Standard Nawak et xHigh Classique, `fury_kits` High et xHigh, `lots` Standard et xHigh : OK. `crush_box` Low et xHigh : dégâts identiques, à 0,1 point près sur un choc. `wheel_damage` non lancé.
+- **Paquets et générateur.** `test_dfv_packages.py` 47 + 47, `test_web_vehicle_packages.js` : OK. `WHEELCLASH` 0 dans les deux qualités. Réexport xHigh de `w2` avant et après ces changements : seul l'ordre des sommets du casque diffère, ce qui arrive déjà d'un export à l'autre. `rd` en xHigh : mêmes groupes et mêmes triangles que son paquet.
+- **Limites.** Rendu logiciel seulement : aucun FPS, aucun iPhone, Mac ni carte graphique réelle ; rendu Godot Mobile et multijoueur non essayés. Fiche du menu non refaite, l'extérieur n'ayant pas changé.
+- **Guide.** [vehicules.md](guides/agents/vehicules.md) : `rv` retiré de la liste des dépassements, clé `xqs`, deux règles sur l'habitacle et les bords de vitre.
+- **Fusion de `main`** (f05ccbe, PR 210, `wg` seul) : conflits dans `subdiv_body` et son appel, ce journal et la liste des dépassements, les deux côtés gardés. Générateur fusionné : `rv` (Standard, xHigh) et `wg` (xHigh) redonnent les sommets et triangles de leurs paquets, `WHEELCLASH` 0. Tests des paquets refaits : OK. Captures, chocs et tests Godot non rejoués, `rv` n'ayant pas changé.
+- **Seconde fusion de `main`** (8670611, PR 213, `x3`) : conflits dans `coussin` (`rangs` et `us` gardés tous les deux), ce journal et la liste des dépassements. Générateur fusionné : `rv` et `x3`, Standard et xHigh, redonnent les sommets et triangles de leurs paquets, `WHEELCLASH` 0. Tests des paquets, import Godot et `cockpit_fit` (`rv x3`) refaits : OK. Captures et chocs non rejoués.
+- **Passation.** Mission terminée. Fusion de la PR 211 dans `main` demandée ensuite par le propriétaire. Prochaine action : contrôle sur appareil réel.
+
 ## 23 décembre 2026 — Coût par pixel en jeu : sol, peinture, herbe
 
 Claude Code · `perf/web-pixel-en-jeu` · base `4f68ffc` · suite de l'entrée « Nuit plus légère » · Web uniquement ([docs/index.html](docs/index.html))
