@@ -325,4 +325,8 @@ static func v_mat(k: String, type_id: String) -> Material:
 		# Émission linéaire du jeu web (peut dépasser 1) : couleur normalisée et énergie.
 		m.emission = (ec / mx).linear_to_srgb() if mx > 1.0 else ec.linear_to_srgb()
 		m.emission_energy_multiplier = maxf(mx, 1.0)
+	if i.has("a"):
+		# Verre transparent propre à un modèle (glace de phare de u4).
+		m.albedo_color.a = float(i["a"])
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	return m
