@@ -3892,3 +3892,17 @@ Claude Code · `claude/kind-bell-jmdyqs` · base `af2a7e1` · web et Godot
 - **Validation.** Voir « Tests » et « Non testé à ce commit » ci-dessus ; tout est en rendu logiciel.
 - **Points ouverts.** Essai sur iPhone, Mac et carte graphique réelle ; buggys (la catégorie `buggy` est réservée, aucun véhicule) ; limites ci-dessus.
 - **Prochaine action.** Rejouer les contrôles listés « Non testé à ce commit », mesurer xHigh et le web, livrer la planche, ouvrir la pull request (sans fusion).
+
+## 23 décembre 2026 — Pacific Fury · Correction : océan du jeu web après le retrait de la nuit
+
+Claude Code · `claude/kind-bell-jmdyqs` · base `84b1abd` · web (shader) et bancs
+
+- **Avant (`84b1abd`, entrée précédente).** Dans le jeu web, le shader de l'océan ne compilait plus : les déclarations `uN` et `tSN` avaient été retirées de `coteDecor`, mais le reflet du ciel les lisait encore. L'océan n'était pas dessiné et la console signalait l'erreur. Le défaut n'avait pas été vu : `cote_regles_web.js` ne relevait que les exceptions de page, pas les erreurs de console.
+- **Correction.** [docs/index.html](docs/index.html), `coteDecor`, shader de l'océan : le reflet ne lit plus que le ciel de jour (`tSD`). Godot n'était pas touché (`cote_mer.gdshader` passe par le ciel commun).
+- **Banc.** [tools/regression/cote_regles_web.js](tools/regression/cote_regles_web.js) : les erreurs de console font désormais échouer le contrôle « aucune erreur de page ni de console » (comme `cote_web.js`).
+- **Tests après correction** (rendu logiciel, Low, réglages « Nuit » et « Pluie » posés).
+  - Import Godot : 0 `SCRIPT ERROR`. `cote_regles.gd` : 30 contrôles sur 30 (onglet Jeu des paramètres compris). `cote_regles_web.js` : 31 sur 31.
+  - Godot, `partie` de 40 s à huit 4x4 : 6 vivants, deux éliminations (vagues de flammes sur les douze buses restantes), aucune sortie, aucun véhicule retourné, aucun `SCRIPT ERROR` ; captures `rivage` et `ecume` regardées : jour, temps clair, plus de buse sur la ligne de bouées.
+  - Web, `partie` (`rm`, arrêtée à 8 s par l'élimination du joueur) puis captures `ecume` et `rivage` : 0 erreur de page ou de console, océan affiché, jour, temps clair, plus de buse en mer.
+- **Mesures écartées.** Les temps d'image du web relevés à `84b1abd` l'ont été sans océan : ils ne valent rien et sont à refaire. Ceux de Godot restent valables (Low et Standard dans l'entrée précédente ; xHigh : chargement 35,2 s, médiane 1 622 ms au rivage et 1 137 ms sur la crête, 1280 × 720, llvmpipe, véhicules figés).
+- **Passation.** Branche poussée, pull request pas encore ouverte. Prochaine action : temps d'image et chargement du web aux trois qualités, arène témoin, captures finales et planche, puis pull request sans fusion.

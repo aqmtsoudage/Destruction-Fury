@@ -1262,7 +1262,7 @@ sl+=vec2(-.5,-.87)*cos(dot(p,vec2(-.5,-.87))*.83+t*1.9+1.7)*.036+vec2(.85,-.52)*
 sl*=smoothstep(0.,.25,depth)*(.4+.6*smoothstep(2.,30.,s));vec2 r0=ctRol(s,p.x,t);sl.y+=(vCr-.5)*vCr*.5;vec3 n=normalize(vec3(-sl.x,1.,-sl.y));
 float big=vn2(p*.011+3.)*.6+vn2(p*.037-1.)*.4;vec3 body=mix(vec3(.085,.47,.44),vec3(.02,.265,.38),smoothstep(5.,55.,s+big*26.));body=mix(body,vec3(.006,.075,.2),smoothstep(60.,520.,s+big*170.))*uLi;
 vec3 rd=reflect(v,n);rd.y=max(rd.y,.02);rd=normalize(rd);float fres=min(.03+.97*pow(1.-clamp(dot(-v,n),0.,1.),5.),.62);vec2 uv=vec2(fract(.5+atan(rd.x,-rd.z)*.159155),.5+asin(rd.y)*.31831);
-vec3 col=mix(body,ctUn(mix(texture2D(tSD,uv).rgb,texture2D(tSN,uv).rgb,uN),uEx),fres);float sd=max(dot(rd,uSd),0.);
+vec3 col=mix(body,ctUn(texture2D(tSD,uv).rgb,uEx),fres);float sd=max(dot(rd,uSd),0.);
 #ifndef SLQ
 {vec2 gq=p*5.+vec2(floor(t*9.)*.37,0.);col+=uSc*(pow(sd,260.)*1.6+pow(sd,36.)*step(.86,hs2(floor(gq)))*(1.-smoothstep(.15,.5,length(fract(gq)-.5)))*1.8*(1.-smoothstep(60.,420.,dc)));}
 #else

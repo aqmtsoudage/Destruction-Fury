@@ -30,6 +30,8 @@ const check = (name, cond, detail = '') => { n++; if (cond) ok++; console.log(`$
   });
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push('PAGEERROR ' + e.message));
+  // Erreurs de console comprises (shader qui ne compile pas) ; les polices et les requêtes extérieures coupées n'en sont pas
+  p.on('console', m => { if (m.type() === 'error' && !/fonts|ERR_FAILED/.test(m.text())) errs.push(m.text().slice(0, 300)); });
   await p.route('**/*', r => {
     const u = r.request().url();
     if (u.includes('three.min.js')) return r.fulfill({ body: fs.readFileSync(process.env.THREE_JS || '/tmp/furycheck/three.min.js'), contentType: 'application/javascript' });
@@ -113,7 +115,7 @@ const check = (name, cond, detail = '') => { n++; if (cond) ok++; console.log(`$
   await p.waitForFunction("window.__derby.state==='count'||window.__derby.state==='play'", null, { timeout: 600000, polling: 200 });
   const g = await p.evaluate(() => { const D = window.__derby, ids = D.arenaIds(9); return { bots: D.NET.game.bt.length, botsOk: D.NET.game.bt.every(b => ids.includes(b.t)), carsOk: D.cars.every(c => ids.some(k => D.TYPES[k] === c.T)), n: D.cars.length, me: Object.keys(D.TYPES).find(k => D.TYPES[k] === D.player.T) }; });
   check('partie en ligne : bots et joueurs tous admis', g.botsOk && g.carsOk && g.bots === 5 && g.n === 7, JSON.stringify(g));
-  check('aucune erreur de page', errs.length === 0, errs.join(' | ').slice(0, 300));
+  check('aucune erreur de page ni de console', errs.length === 0, errs.join(' | ').slice(0, 300));
   console.log(`REGLES ${ok}/${n}`);
   await b.close(); srv.close(); process.exit(ok === n ? 0 : 1);
 })().catch(e => { console.log('ECHEC script : ' + e.message); process.exit(1); });
