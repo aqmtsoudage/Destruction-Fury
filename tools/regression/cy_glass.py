@@ -8,8 +8,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dfv_package import read_dfv
 
 
-def depths(raw, model, kind, material, points):
-    """Intersection avant des rayons parallèles à Z avec les triangles du groupe."""
+def depths(raw, model, kind, material, points, hole=False):
+    """Intersection avant des rayons parallèles à Z avec les triangles du groupe ; hole : -inf où il est ouvert."""
     group = next(g for g in model["groups"] if (g["k"], g["mat"]) == (kind, material))
     positions = np.frombuffer(raw, "<i2", 3 * group["nv"], model["b"] + group["op"])
     indices = np.frombuffer(raw, "<u4" if group["i32"] else "<u2",
@@ -25,6 +25,9 @@ def depths(raw, model, kind, material, points):
         t = (dy * u[:, 0] - dx * u[:, 1]) / det
         inside = (s >= 0) & (t >= 0) & (s + t <= 1)
         if not inside.any():
+            if hole:
+                yield -np.inf
+                continue
             raise ValueError(f"{material} absent en {(x, y)}")
         yield (a[:, 2] + s * u[:, 2] + t * v[:, 2])[inside].max()
 
@@ -37,9 +40,10 @@ def check(root):
     for quality in ("std", "xq"):
         raw, (model,) = read_dfv(root / quality / "cy.dfv.gz")
         glass = depths(raw, model, "static", "glass", points)
-        body = depths(raw, model, "def", "paint", points)
-        gap, point = min((g - b, p) for g, b, p in zip(glass, body, points))
-        print(f"cy {quality}, {len(points)} sondes, écart Z minimal {1000*gap:.2f} mm en {point}")
+        # La tôle est découpée sous le pare-brise (tools/open_windows.py) : une sonde qui n'en rencontre pas est bonne.
+        gaps = [(g - b, p) for g, b, p in zip(glass, depths(raw, model, "def", "paint", points, True), points)]
+        gap, point = min(gaps)
+        print(f"cy {quality}, {len(points)} sondes, {sum(np.isinf(g) for g, _ in gaps)} sans tôle, écart Z minimal des autres {1000*gap:.2f} mm en {point}")
         ok &= gap > 0
     return ok
 
