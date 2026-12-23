@@ -72,6 +72,8 @@ const SOLE := {
 static var night := false
 ## Phares de nuit : faisceaux et lumière sur la route. À City il ne fait pas encore noir : les feux brillent, sans faisceau.
 static var beams := false
+## Soleil bas (15 à 20° : City, Casse auto) : les voitures reçoivent un plancher d'ombre (Car._shadow_floor).
+static var low_sun := false
 ## Multijoueur (étape 8) : météo et heure imposées par l'hôte : {"wx": type, "night": bool}.
 static var force := {}
 static var wet := 0.0
@@ -158,6 +160,7 @@ func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky:
 	_compat = Quality.compat()
 	night = wants_night(arena.kind)
 	beams = night and arena.kind != Arena.CITY
+	low_sun = arena.kind == Arena.CITY or arena.kind == Arena.CASSE
 	_sole = SOLE.has(arena.kind)
 	_cn = arena.after_rain
 	_dk = arena.kind == Arena.CITY

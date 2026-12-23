@@ -115,7 +115,7 @@ func _pose(m: Node, p: Array) -> void:
 	var dir := Vector3(sin(p[2]), 0.0, cos(p[2]))
 	for i in 90:
 		var q := Vector3(p[0], 0.0, p[1]) + dir * float(p[3]) * (i - 89) / 60.0
-		q.y = m.arena.height_at(q.x, q.z) + 0.55
+		q.y = m.arena.height_at(q.x, q.z) + 0.02
 		car.global_transform = Transform3D(Basis(Vector3.UP, p[2]), q)
 		car.linear_velocity = dir * float(p[3])
 		car.angular_velocity = Vector3.ZERO
