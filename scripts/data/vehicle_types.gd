@@ -41,6 +41,7 @@ const NAMES := {
 	"u1": "Le Facteur",
 	"u8": "Le Furieux",
 	"u3": "Le Combi",
+	"u4": "Le Chantier",
 	"u6": "Le Déménageur",
 	"rc": "Comette 611",
 	"sp": "Alpage A101",
@@ -124,6 +125,7 @@ const REAL := {
 	"u7": {"name": "L'Américain", "cat": "car", "desc": "Fourgon américain de 1985 · V8 à couple, propulsion", "shape": "wagon", "mass": 1730.0, "L": 5.136, "W": 2.019, "H": 1.022, "cabH": 0.63, "ride": 0.35, "wr": 0.3593, "ww": 0.215, "rk": 0.6, "rim": "u7", "wb": 3.175, "cgF": 0.429, "drive": "rwd", "tq": 640.0, "idle": 600.0, "red": 4400.0, "gears": [2.52, 1.52, 1.0], "fin": 3.73, "cyl": 8, "irr": 0.5, "grip": 0.95, "mudGrip": 0.84, "armor": 1.1, "steer": 0.62, "cd": 0.72, "hcg": 0.81, "col": 0xe6dfc9, "band": [0.93, 1.163, 0x5e1322]},
 	"u8": {"name": "Le Furieux", "cat": "car", "desc": "Fourgon de course de 1994 · V8 central, conduite à droite", "shape": "wagon", "mass": 890.0, "L": 4.6, "W": 1.88, "H": 0.87, "cabH": 0.7, "ride": 0.1, "wr": 0.31, "ww": 0.29, "rk": 0.575, "rim": "u8", "col": 0xeceef0, "xo": true, "rhd": true, "wb": 2.79, "ub": 0.2, "cgF": 0.4928, "drive": "rwd", "tq": 300.0, "idle": 1800.0, "red": 13000.0, "gears": [2.67, 1.9, 1.45, 1.18, 1.0], "fin": 5.86, "cyl": 8, "irr": 0.12, "grip": 1.1, "mudGrip": 0.45, "armor": 0.88, "steer": 0.74, "cd": 0.55, "hcg": 0.6},
 	"u3": {"name": "Le Combi", "cat": "car", "desc": "Fourgon tôlé de 1988 · moteur arrière à plat", "shape": "wagon", "mass": 1395.0, "L": 4.57, "W": 1.845, "H": 0.964, "cabH": 0.659, "ride": 0.335, "wr": 0.325, "ww": 0.185, "rk": 0.585, "rim": "u3", "xo": true, "wb": 2.46, "cgF": 0.5397, "drive": "rwd", "tq": 320.0, "idle": 850.0, "red": 5400.0, "gears": [4.11, 2.33, 1.48, 1.02, 0.82], "fin": 4.57, "cyl": 4, "irr": 0.26, "grip": 0.98, "mudGrip": 0.94, "armor": 1.1, "steer": 0.74, "cd": 0.85, "hcg": 0.82, "col": 0xd5c09a},
+	"u4": {"name": "Le Chantier", "cat": "car", "desc": "Fourgon tôlé de 2005 · portes battantes, coulissante à droite", "shape": "wagon", "mass": 1677.0, "L": 4.782, "W": 1.904, "H": 0.94, "cabH": 0.79, "ride": 0.21, "wr": 0.33, "ww": 0.195, "rk": 0.655, "rim": "u4", "col": 0xe8ebeb, "xo": true, "wb": 3.098, "cgF": 0.4971, "drive": "fwd", "tq": 740.0, "idle": 800.0, "red": 4500.0, "gears": [3.9, 2.4, 1.6, 1.2, 1.0, 0.86], "fin": 4.2, "cyl": 4, "irr": 0.38, "diesel": true, "grip": 1.0, "mudGrip": 0.92, "armor": 1.12, "steer": 0.72, "cd": 0.72, "hcg": 0.79},
 }
 
 ## Transmission : couple perdu par % de dégâts arrière (r) et avant (f).
