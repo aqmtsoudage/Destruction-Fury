@@ -3316,15 +3316,117 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base [86648bf](https://github
 - **État Git.** Pull request vers `main`, fusion demandée par le propriétaire.
 - **Prochaine action.** Portage des optimisations de la PR 185 dans Godot, sujet séparé.
 
-## 23 décembre 2026 — Le Chantier (u4) · Fourgon tôlé court, deuxième utilitaire du catalogue
+## 22 décembre 2026 — Le Bricoleur (u2) · Deuxième fourgonnette de la catégorie « Utilitaires »
 
-Claude Code · `feat/utilitaires-trafic-ii` · base [7957751](https://github.com/aqmtsoudage/Destruction-Fury/commit/7957751) · Web et Godot · suite de l'entrée « Le Facteur (u1) » (catégorie et règles Utilitaires)
+Claude Code · `feat/utilitaires-berlingo-i` · base [7957751](https://github.com/aqmtsoudage/Destruction-Fury/commit/7957751) · Web et Godot · suite de l'entrée « Le Facteur (u1) »
+
+- **Demande du propriétaire.** Citroën Berlingo I phase 1, fourgonnette tôlée courte, France 2001, 2.0 HDi, traction, blanc cassé à pare-chocs noirs ; profil polyvalent, alternative au Kangoo et non amélioration systématique ; faux logo.
+- **Avant.** `u2` réservé dans le guide Utilitaires, libre dans `main` et sur les branches distantes. Travail commencé sur `b1a6d4a`, avant l'arrivée de `u1` ; resynchronisé sur `main` après la fusion de la PR 188, sans recréer le groupe `util`.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `U2-BLOCK` : `U2Base`, `U2Skin` (caisse), `U2Bump` (boucliers), `U2_C` (contours), `hullfix_u2`, `u2_x` (pièces), `u2_logos`, `u2_cabine`, `rim_u2` (jante). Entrées `SPEC0`, `GAME`, `RK`, `EXH`. Une ligne commune : `wheel` reconnaît le style `u2`. Aucune ligne existante modifiée.
+- **[docs/index.html](docs/index.html)** : `TYPES`, `VNAME`, `CATS`, `SIL`, `ENGP`, `FLUSH`. **Godot** : `vehicle_types.gd` (`REAL`, `NAMES`), `shop.gd` (`STATS`, `CATS`), `sound.gd` (`ENGP`), `silhouettes.gd`, `car_damage.gd` (`FLUSH`). **[tools/dfv_package.py](tools/dfv_package.py)** : `u2` dans la liste.
+- **Paquets `u2`** : DFV et .glb en Standard et xHigh, bloc `u2` de `vehicles_meta.gd`, jante, fiche et vignette. Aucun autre paquet modifié. Standard 48 081 triangles, xHigh 144 401 ; 54 objets, 23 matières ; `WHEELCLASH` 0 sur 97 objets dans les deux qualités.
+- **Sources et choix de version** : [guides/u2.md](guides/u2.md). Motorisation et caisse confirmées par une fiche de 2000 à 2002 ; 1 186 kg à vide. Pas de porte coulissante : elle n'existait qu'en option sur ce fourgon.
+- **Faux logo.** Rondelle de citron sur la calandre, « CITRON PRESSÉ » et « BRICOLEUR ». Aucune marque réelle.
+- **Mesures du modèle.** IoU : dessus 0,9856, profil 0,9837, dos 0,9603, face 0,9500. **Cible de 0,985 atteinte seulement de dessus** : le plan est 3,4 % trop haut et ses vues de face et de dos ne concordent entre elles qu'à 0,9640. Contours : phare, feu, bandeau et trappe dans la cible ; vitre de porte (3,7 mm de moyenne), lunette (3,5) et pare-brise (6,3) hors cible.
+- **Banc de conduite**, web : 0-60 en 2,92 s (`u1` 3,08, `g1` 2,60), rayon à 15 km/h 2,52 m (`u1` 2,17, `g1` 2,28), chocs de face un peu mieux encaissés que `u1`. Même classement dans Godot. Tableau complet dans la fiche.
+- **Essais sur l'intégration définitive.**
+  - Paquets : 41 + 41 validés, quatre cas de chargement web. `paint_check.py palette` : couleur d'origine de `u2` identique des deux côtés.
+  - Godot sans affichage : import sans `SCRIPT ERROR`, `cockpit_fit`, `cockpit_match` (Standard Nawak, xHigh Fury), `fury_kits` 2 et 3, `crush_box` 0. Parties à huit voitures de 20 s : Fury et Nawak au Parking et à la Casse auto (Standard), au Skatepark (xHigh), modèle attendu à chaque fois ; `g1` en témoin léger.
+  - Godot avec affichage logiciel : onglet Utilitaires, vitrine, fiche et garage Classique, Fury et Nawak.
+  - Web : écran Véhicule, fiche et garage en 1280 × 720 et 390 × 844 ; vues de poursuite et de cockpit ; parties Fury et Nawak au Parking, Fury à la Casse auto (Standard), Nawak au Skatepark (xHigh). Paquet `u2` de la bonne qualité chargé, 0 erreur de page.
+  - Sens des faces des deux .glb : aire retournée inférieure à 0,001 m² sur 101.
+  - Pneus contre la caisse : aucun contact jusqu'à 40° de braquage.
+  - Export refait dans les deux qualités avec le générateur commité : mêmes points, à 0,00 mm ; seul l'ordre des sommets varie d'un export à l'autre.
+- **Essais faits juste avant la resynchronisation, avec les mêmes paquets, non rejoués** : six chocs en Low et xHigh sur les deux jeux, `lots_web ids=u2` (neuf états, 0 écart), Skatepark web (parcours 24 points sur 24, 21 épreuves sur 21, comme `g1`), `crush_box` 3.
+- **À savoir pour les bancs.** L'arène 5 est la Casse auto, le Parking est la 6. Dans Godot, `no_save` empêche la vitrine du menu de suivre la sélection. Une seule partie ne prouve rien : `u2` a été éliminé en 9 s dans un essai plein gaz, puis a gardé 58 points de vie en moyenne sur 24 parties (46 pour `g1`, 44 pour `u1`, erreur d'environ 6).
+- **Limites.** Rendu logiciel seulement : aucun FPS, aucune mémoire, aucun iPhone ni Mac Intel mesuré. Portes arrière solidaires de la caisse. Teinte, garde au sol et hauteur du centre de gravité estimées.
+- **État Git.** Pull request en brouillon vers `main`, non fusionnée.
+- **Prochaine action.** Relecture du propriétaire.
+
+## 22 décembre 2026 — Le Combi (u3) · Fourgon tôlé à moteur arrière, fourgon de la catégorie Utilitaires
+
+Claude Code · `feat/utilitaires-transporter-t3` · base [7957751](https://github.com/aqmtsoudage/Destruction-Fury/commit/7957751) (`main`, resynchronisé quatre fois en cours de route) · Web et Godot · suite de l'entrée « Le Facteur (u1) »
+
+- **Demande du propriétaire.** Volkswagen Transporter T3 fourgon tôlé européen de 1988, 2,1 litres à plat, propulsion, surnom Le Combi, catégorie Utilitaires. Complément : le même faux logo que la Golf.
+- **Avant.** Aucun véhicule `u3`, identifiant libre dans `main` et toutes les branches. Modélisé et essayé hors catalogue tant que `u1` n'était pas sur `main`, puis intégré au groupe `util` existant.
+- **Sources.** Cotes, moteur, boîte, plans et incertitudes dans [guides/u3.md](guides/u3.md). Photos et plans hors du dépôt.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** :
+  - Bloc `U3-BLOCK` : `U3Skin` (caisse en une surface continue, plis et raccords d'angle), `U3Bump` (pare-chocs), `hullfix_u3` (vitres, grilles, optiques, ouïes, rail et poignées découpés dans la tôle), `u3_x` (pièces sur contours mesurés), `u3_cabin` (sièges, planche, doublure), `u3_seam` et `u3_dn` (joints), `u3_badge` (emblème de `g1`), `rim_u3` (jante tôle à vingt trous). Fiche `SPEC0` propre, `rim_u3` dans `wheel`.
+  - Deux clés facultatives lues par le code commun, présentes dans la seule fiche `u3` : `moteur` (position du moteur arrière, pas de capot avant dans les métadonnées) et `dinh0` (bas de l'intérieur de porte, qui traversait sinon le passage de roue).
+- **Catalogue.** [docs/index.html](docs/index.html) : `TYPES`, `VNAME`, `CATS`, `SIL`, `ENGP`, `ENGL`, `FLUSH`. Godot : `vehicle_types.gd` (`REAL`, `NAMES`), `shop.gd` (`STATS`, `CATS`), `sound.gd` (`ENGP`), `silhouettes.gd`, `car_damage.gd` (`FLUSH`), bloc `u3` de `vehicles_meta.gd` généré. `tools/dfv_package.py` et les deux index : `u3`. Aucune règle commune ni aucun autre véhicule modifié.
+- **Famille physique.** `cat` passe de `suv` (essais d'avant l'intégration) à `car`, comme le demande [Utilitaires](guides/agents/utilitaires.md). La recherche des tests `cat` des deux jeux montre une seule différence entre les deux : l'habitacle, rejoué (les livrées filtrées par famille ne concernent que `truck`).
+- **Fichiers ajoutés.** `docs/veh/{std,xq}/u3.dfv.gz` (461 245 et 1 234 913 octets), `assets/vehicles/{,xq/}u3.glb` (2 236 472 et 5 259 012 octets), `rim_u3.jpg` (deux dossiers), fiches `u3` et `u3_v` (Web et Godot), [guides/u3.md](guides/u3.md), [planche](guides/vehicules/u3.jpg). Tableau de [Utilitaires](guides/agents/utilitaires.md) complété.
+- **Poids.** Standard 49 147 triangles, 53 objets, 23 matières ; xHigh 145 183, 54 et 24. `WHEELCLASH` 0 dans les deux qualités, 130 objets testés (`checkw_extra`).
+- **Fidélité.** IoU profil 0,993 et dessus 0,992 sur le dessin coté ; dos 0,984 et face 0,978 sur photos recalées, sans plan orthographique exploitable. Contour du profil : médiane 4,0 mm, moyenne 4,4, P90 10,2. Pièces sur photos : médiane 4,4 à 8,7 mm. **Cibles de 2, 3 et 10 mm non atteintes.** Largeur du modèle 1 843 mm pour 1 845 officiels ; les photos donnaient 1,5 % de plus, la cote a été gardée.
+- **Autres véhicules.** `rc` et `ec` exportés en Standard avec le générateur de 7957751 et avec celui-ci : mêmes comptes, mêmes métadonnées, mêmes tailles. Les octets diffèrent autant entre deux exports successifs du générateur de `main` (ordre des sommets non fixe). Fonctions communes modifiées : `wheel`, `hid_parts`, `SPEC0`, `export`, par les seules lignes décrites ci-dessus.
+- **Pneus** (boîtier du pneu contre toutes les pièces du GLB) : aucun contact à 0 et 18° ni à 5 cm de débattement. À 36°, 29 mm dans le fond de passage de roue, 61 mm au braquage maximal du jeu (51°) ; `g1`, `s5`, `w2` et `wg` donnent 48 à 61 mm dès 36 à 42°.
+- **Essais avant l'intégration**, dans une copie où `u3` était raccordé, dernières retouches (doublure, intérieur de porte) non comprises pour une partie d'entre eux ; rendu logiciel (SwiftShader, llvmpipe) :
+  - Web : onglet, fiche, sélection, Fury Low au Stade et Nawak xHigh au Parking, cockpit ; paquet `u3` de la bonne qualité demandé, 0 erreur, 0 fichier manquant. Six chocs en Low et en xHigh. `lots_web.js` : 9 états par qualité, 0 écart.
+  - Godot : `fury_match` (Fury et Nawak, Low et xHigh), `cockpit_fit`, `cockpit_match`, `fury_kits` (High et xHigh), `wheel_damage` et `crush_box` (Low), six chocs en Low et en xHigh.
+  - Conduite, banc identique pour `u3`, `g1`, `p9`, `wg`, `pk`, `tr`, `bs`, `s5` : 0–60 en 2,68 s (Godot) et 2,66 s (Web), pointe 173 km/h, dérive 17 à 19° contre 2° pour `g1`, choc avant 8,6 à 9,2 PV. Tableau dans le guide.
+  - Skatepark : 21 essais sur 21 sans tonneau dans les deux moteurs, comme `g1` ; parcours Godot 24 points sur 24, sauts à 24 et 40 m/s sans dégât notable. Le banc de saut Web n'a pas fait décoller `u3`, ni `g1` sous 40 m/s : sauts Web non validés.
+  - Parking : traversée d'îlot, abri et épave dans le jeu Web, traversée et partie dans Godot, `g1` pour témoin.
+- **Défauts trouvés en jeu et corrigés.** Reflets accrochés sous le pli du hayon. Doublure du compartiment qui perçait en cadre noir un flanc ou un toit enfoncé (Godot xHigh). Intérieur de porte dans le passage de roue.
+- **Numéro de course.** Posé par défaut sur la portière, il était coupé par le passage de roue. `doorn` (clé existante) le place derrière la porte ; regardé en Low sur le Web et dans Godot. Géométrie non touchée : mêmes comptes et mêmes tailles de GLB.
+- **Essais avec `u3` au catalogue**, paquets définitifs au déplacement du numéro près ; rejoués après lui : paquets, chargement Web, import, Fury Low Web, Fury Low et Nawak xHigh Godot, `cockpit_match` Low.
+  - Paquets 41 + 41 validés, 4 cas de chargement Web, syntaxe de la page, import Godot sans erreur. `paint_check.py palette` : aucune erreur sur la couleur d'origine de `u3` ; le script sort en échec parce qu'il attend de nouvelles peintures, hors sujet ici.
+  - Web : onglet Utilitaires, fiche, sélection, Fury Low au Stade (rejoué après le déplacement du numéro) et Nawak xHigh au Parking (avant) ; paquet `u3` de la bonne qualité demandé, 0 erreur, 0 fichier manquant. Cockpit regardé en Low.
+  - Godot : `fury_match` (Fury et Nawak, Low et xHigh), `cockpit_fit`, `cockpit_match` (Low Fury Stade, High Nawak Parking, xHigh Fury City), `fury_kits` (High et xHigh), `wheel_damage` Low, `crush_box` Low et xHigh : tous OK. Six chocs Low regardés. Écran Véhicule (Low) et fiche regardés : onglet, vignette et modèle 3D sont bien ceux de `u3`.
+  - Banc de la famille Utilitaires : `u3` ajouté au tableau. 0-60 en 2,66 s contre 3,07 pour `u1`, 0-30 en 0,97 s contre 1,26 ; choc de face contre `g1` 17,2 % contre 20,9 ; tourne moins court (2,41 m contre 2,19) et décroche de l'arrière à 45 km/h volant à fond.
+- **Fusion de `main`** ([8640e80](https://github.com/aqmtsoudage/Destruction-Fury/commit/8640e80), Le Bricoleur `u2`) : conflits sur les listes du catalogue, les index, le tableau Utilitaires, `vehicles_meta.gd` et ce journal ; les deux côtés gardés, métadonnées de `u3` régénérées à l'identique, 42 véhicules. Rejoué : paquets 42 + 42, quatre cas de chargement Web, syntaxe de la page, import Godot, partie Godot Low avec `u3` (Fury) et `u2` (Nawak), sélection et partie Web Low avec `u3`.
+- **Limites.** Non testés : iPhone, Safari, Mac Intel, carte graphique réelle, images par seconde, rendu Mobile de Godot, multijoueur, autres arènes. Dans Godot, la partie Nawak a été conduite sur le banc sans le bonus de puissance du mode. Pas de source fiable pour le 0 à 100 km/h ni le Cx : `cd` calé au banc. Charge avant statique 54 % dans le jeu, environ 50 % en réalité.
+- **Entrée de reprise.** Mission : `u3` jouable dans « Utilitaires », faite. État Git : branche `feat/utilitaires-transporter-t3`, [PR 190](https://github.com/aqmtsoudage/Destruction-Fury/pull/190), fusion dans `main` demandée par le propriétaire. Prochaine action : contrôle sur appareil réel.
+
+## 22 décembre 2026 — Godot · Voitures en lots, version de loin, résolution automatique, compteur caché
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · base [7957751](https://github.com/aqmtsoudage/Destruction-Fury/commit/7957751) · portage de l'entrée « Web · Voitures en lots » ([PR 185](https://github.com/aqmtsoudage/Destruction-Fury/pull/185)) · Godot uniquement
+
+- **Demande du propriétaire.** « porte les optimisations sur Godot », après la fusion des couleurs d'origine.
+- **Avant.** Chaque pièce de voiture était un dessin, roues et épaves comprises. Les maillages refaits au chargement (caisse, caisson, trains roulants) n'avaient aucune version de loin. La résolution automatique suivait une moyenne : un à-coup isolé la faisait baisser, et elle restait basse même sans gain. Pas de compteur.
+- **[scripts/vehicle/car_lot.gd](scripts/vehicle/car_lot.gd)** (nouveau, `CarLot`) : pièces réunies en cinq sortes de dessins (pièces, pièces peintes, logements de phares vides, pièces nées des chocs, roues). Le nœud de chaque pièce reste en place et seul son dessin est masqué ; matrice, pli, matière et ombre sont lus dans un tableau par le shader. Différence voulue avec le web : aucun maillage n'est refait quand une pièce change, sauf les deux petits lots nés des chocs, réunis après 1,2 s de calme.
+  - Surveillance : à chaque image les pièces en mouvement et quatre autres à tour de rôle ; toutes à l'image d'un choc. Un premier essai revoyait toutes les pièces pendant une demi-seconde : une pièce qui se balance gardait la voiture entière sous surveillance (62 % du temps), 2,0 ms par image pour huit voitures contre 0,5 à 0,6 ms maintenant.
+  - Vue cockpit et vitrine du garage : chaque pièce se dessine elle-même, comme avant.
+- **[scripts/vehicle/car_lod.gd](scripts/vehicle/car_lod.gd)** (nouveau, `CarLod.levels`) : cases de 3 puis 7 cm comme sur le web, données au moteur comme niveaux de détail. Utilisé par les lots, `_type_data` et `_fine` (`car_damage.gd`), `_build` (`car_corners.gd`).
+- **Shaders.** Corps communs [car_part.gdshaderinc](shaders/car_part.gdshaderinc) et [car_socket.gdshaderinc](shaders/car_socket.gdshaderinc), lus par la version d'une pièce et par celle d'un lot ([car_lot.gdshader](shaders/car_lot.gdshader), [car_socket_lot.gdshader](shaders/car_socket_lot.gdshader)). `car_paint.gdshader` : tableau `lp`, passe d'ombre `ombre`. `car_fold.gdshaderinc` : `fold_vertex` reçoit le pli en paramètre. Tous préchauffés (`warmup.gd`).
+- **`car_damage.gd`** : `lot_mat` (matière commune, mêmes bosses et brûlures), `_push`, `_shadow_on` et `on_tire` préviennent le lot. **`main.gd`** : `CarLot.attach` dans `_spawn_cars` et `_spawn_net`. Dégâts, physique et équilibre inchangés.
+- **[scripts/core/render_adapt.gd](scripts/core/render_adapt.gd)** : règle du web (`RenderAdapt.step`) ; `Quality.adapt` supprimée, `Quality.dpr_max` ajoutée. Toujours coupée au tactile.
+- **[scripts/ui/fps_counter.gd](scripts/ui/fps_counter.gd)** (nouveau) : cinq appuis en 3 s sur le titre « Paramètres » (`main_menu.gd`, `_settings`), choix gardé (préférence `fps`).
+- **[tools/regression/lots.gd](tools/regression/lots.gd)** et `lots.tscn` (nouveaux) : même image avec et sans lots, voiture neuve, feux vifs, sous le choc, abîmée, épave.
+- **Guides** : [performances.md](guides/agents/performances.md), [architecture.md](guides/agents/architecture.md), [vehicules.md](guides/agents/vehicules.md).
+- **Mesures avant/après.** Stade, Standard, OpenGL logiciel, mêmes huit voitures (`ht w2 wg d1 ht bs tr sp`) à la même place, détail réglé comme en 1080p, ombres comprises, voitures seules :
+
+  | | 14 m | 30 m | 60 m |
+  |---|---|---|---|
+  | Neuves, dessins | 607 → 94 | 516 → 87 | 423 → 71 |
+  | Épaves, dessins | 538 → 271 | 489 → 255 | 408 → 234 |
+  | Neuves, triangles | 1 187 → 1 256 k | 1 148 → 1 237 k | 971 → 726 k |
+  | Épaves, triangles | 1 109 → 1 304 k | 1 077 → 1 299 k | 903 → 787 k |
+
+  De près, les triangles montent de 6 à 21 % : une pièce partie ou cachée reste dans le maillage commun, réduite à un point, et les petites pièces perdent leurs propres versions simplifiées. Images avant et après regardées côte à côte à 14 et 30 m : pas de différence visible.
+- **Images avec et sans lots** (`lots.gd`, OpenGL logiciel, deux vues, écart au-delà de 24 sur 255 et de 3 points) :
+  - 40 véhicules en Standard Classique, quatre stades : 156 stades sur 160 sans écart. Les quatre autres sont `tr` (13 à 26 points, surfaces superposées du marchepied, même profondeur, ordre de dessin différent).
+  - Sept véhicules en xHigh Fury (`tr` : même écart), sept en Low Nawak, quatre en High de nuit : le reste sans écart. Rendu Mobile (Vulkan logiciel, une vue) : `ht`, `sd`, `u1`, `w2` en Standard et `rc` en High Fury sans écart, `tr` 16 à 19 points.
+  - **Défaut trouvé en match et corrigé** : un gyrophare (`car_extras.gd`, `Flash`) restait éteint dans son lot, qui ne relisait que les feux stop. Le banc, en pause, ne pouvait pas le voir. `_send` relit maintenant l'éclat de toute matière lumineuse réunie (`_lamps`), et le banc a un stade « feux » : `g1` 62 et 90 points avant, 0 après ; 40 véhicules repassés, seul `tr` garde son écart habituel.
+  - Vrais matchs (Casse auto Classique, Dôme Fury, City Nawak) : 13 à 300 points sur 130 000, le long des contours lointains. Niveau de détail coupé (Casse auto et Dôme) : 0 à 1 point. L'écart vient donc de la version de loin.
+- **Coût.** 0,5 ms par image en médiane pour huit voitures, 1,0 ms pour 95 % des images, 5,3 ms au pire (2 400 images d'un vrai match, processeur de la machine de test). Réunion après un choc : 0,3 ms, 1 ms au plus. Pièces vues en retard : 21 contrôles sur 67 000, de quelques centimètres et quelques images. Préparation d'un match : 16,9 → 17,6 s.
+- **Autres tests.** `roof_crush`, `fury_match` (Fury et Nawak), `cockpit_fit`, `cockpit_match`, `wheel_damage`, `crush_box`, `fury_kits` (40 véhicules), `light_wires`, `look_touch`, `vehicle_lod` : OK, aucune erreur de script. Match à deux processus en local, hôte et client, 20 s : lots des deux côtés, présence d'une pièce lue en retard 0 fois chez l'hôte et 2 chez le client, sur 83 000 contrôles chacun. Résolution automatique : durées simulées sur six machines. Compteur : quatre appuis ne font rien, le cinquième l'affiche, cinq de plus le cachent. Douze voitures en Low : 178 objets à paramètres par instance contre 144, sans saturation.
+- **Limites.**
+  - Aucune mesure sur une vraie carte graphique : le gain en images par seconde reste à lire avec le compteur.
+  - `tr` : ses surfaces superposées sont à séparer dans le modèle.
+  - Export Web de Godot, Windows et macOS non refaits. Multijoueur non joué entre deux machines.
+- **Fusion de `main`** ([8640e80](https://github.com/aqmtsoudage/Destruction-Fury/commit/8640e80), Le Bricoleur `u2`) : conflit dans ce journal seulement, les deux entrées gardées. `u2` passé au banc en Standard Classique, xHigh Fury et Low Nawak : 15 stades sans écart.
+- **Seconde fusion de `main`** ([628d563](https://github.com/aqmtsoudage/Destruction-Fury/commit/628d563), Le Combi `u3`) : conflit dans ce journal seulement, les deux entrées gardées. `u3` passé au même banc : 15 stades sans écart.
+- **Passation.** Mission : portage Godot terminé, Web non modifié. État Git : pull request vers `main`, fusion demandée par le propriétaire. Point à ne pas refaire : revoir toutes les pièces à chaque image après un choc (trop cher), voir plus haut. Prochaine action : lire le compteur sur un PC, même match et même qualité, avant puis après cette branche.
+
+## 23 décembre 2026 — Le Chantier (u4) · Fourgon tôlé court, quatrième utilitaire du catalogue
+
+Claude Code · `feat/utilitaires-trafic-ii` · base [7957751](https://github.com/aqmtsoudage/Destruction-Fury/commit/7957751), puis `main` [028f789](https://github.com/aqmtsoudage/Destruction-Fury/commit/028f789) · Web et Godot · suite de l'entrée « Le Facteur (u1) » (catégorie et règles Utilitaires)
 
 - **Demande du propriétaire.** Renault Trafic II phase 1 (2005), fourgon L1H1 tôlé, 1.9 dCi, traction, volant à gauche, blanc et plastiques anthracite. Puis : « N'oublie pas le faux logo à la fin ». Aucun autre véhicule touché.
-- **Avant.** Un seul utilitaire (`u1`), 40 véhicules. ID `u4` libre dans `main` et sur les branches ouvertes, réservé dans le guide Utilitaires.
+- **Avant.** Un seul utilitaire (`u1`) et 40 véhicules au départ ; trois utilitaires et 42 véhicules après la reprise de `main`. ID `u4` libre dans `main` et sur les branches ouvertes, réservé dans le guide Utilitaires.
 - **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `U4-BLOCK` : `U4Skin` (caisse), `U4Bump` (bouclier avant), `U4_C` (contours relevés), `hullfix_u4` (ouvertures et creux), `u4_x` (pièces), `u4_rail`, `u4_bande`, `u4_decolle`, `u4_tranche`, `u4_nid`, `u4_doux`, `rim_u4`. Entrées `u4` dans `SPEC0`, `GAME`, `RK`, `EXH`. Aucune fonction d'un autre véhicule modifiée. **[tools/dfv_package.py](tools/dfv_package.py)** : `u4` dans la liste.
 - **[docs/index.html](docs/index.html)** : `TYPES`, `VNAME`, `CATS`, `SIL`, `ENGP`, `ENGL`, `FLUSH`. **Godot** : `vehicle_types.gd` (`REAL`, `NAMES`), `shop.gd` (`STATS`, `CATS`), `sound.gd`, `silhouettes.gd`, `car_damage.gd` (`FLUSH`).
-- **Paquets** : `u4` seul, Standard et xHigh, DFV et .glb, jante, fiche et vignette. Les 40 autres paquets sont identiques à ceux de `main` ; seuls les index et `vehicles_meta.gd` gagnent leur entrée `u4`.
+- **Paquets** : `u4` seul, Standard et xHigh, DFV et .glb, jante, fiche et vignette. Les 42 autres paquets sont identiques à ceux de `main` ; seuls les index et `vehicles_meta.gd` gagnent leur entrée `u4`.
 - **Faux logo.** Cône de chantier inventé sur la calandre et la porte arrière droite, « LE CHANTIER » en lettres. Aucune marque réelle.
 - **Mesures du modèle.** Silhouette contre le plan : profil 0,990, dessus 0,989, face 0,964, dos 0,953 ; au-dessus de 0,36 m : 0,994, face et dos 0,988. Contours, 66 courbes : médiane 4,2 mm, moyenne 7,7 mm, 79 % des points sous 10 mm. **Cible du projet non atteinte** en face, au dos et sur les contours ; causes pièce par pièce dans [guides/u4.md](guides/u4.md).
 - **Réglages.** Masse 1 677 kg à vide, cotes et transmission réelles ; `cat` `car` et `shape` `wagon` selon le guide Utilitaires. Rapports et traînée calés au banc : 187 km/h au premier réglage, 160 maintenant, 155 pour le vrai. Boîte, pont et centre de gravité non sourcés.
@@ -3332,11 +3434,16 @@ Claude Code · `feat/utilitaires-trafic-ii` · base [7957751](https://github.com
 - **Défaut corrigé avant livraison.** L'occlusion par sommet du rail de la coulissante bavait sur le panneau, une tache sombre dans les deux moteurs. Couronne de tôle à 15 mm autour du rail, comme autour des poignées de `tg` ; +118 triangles en Standard, +208 en xHigh.
 - **Essais sur les paquets définitifs.**
   - Export `CHECKW=1` : WHEELCLASH 0 en Standard et en xHigh, 51 objets testés.
-  - `test_dfv_packages.py` 41 + 41 et `test_web_vehicle_packages.js`, quatre cas : OK. Import Godot : 0 `SCRIPT ERROR`.
+  - `test_dfv_packages.py` 43 + 43 et `test_web_vehicle_packages.js`, quatre cas : OK. Import Godot : 0 `SCRIPT ERROR`.
   - `cockpit_fit.gd` (High et xHigh), `fury_kits.gd` (xHigh), `crush_box.gd` (Low), `roof_crush.gd`, `wheel_damage.gd`, `paint_check` mode `fit` (0 surface orpheline, 0 mal peinte) : OK. `paint_check.py palette` : aucune erreur sur la `col` de `u4`.
   - Parties Godot à huit voitures avec `u4` : Fury en High, Nawak en xHigh, OK.
   - Six chocs en Low et en xHigh, Web et Godot, images regardées.
-- **Essais faits juste avant la couronne du rail, non rejoués** (même surface, seul le découpage en triangles change autour du rail) : `lots_web.js`, Skatepark (21/21 sur Web et Godot Low, sauts comparables à ceux de `g1`), Parking Low sur Web et Godot, écrans web de la sélection à la partie en Classique Low et Nawak xHigh : seul le paquet `u4` attendu est demandé, 0 erreur. Même parcours en Fury xHigh fait avant la reprise de `main`.
+- **Essais faits juste avant la couronne du rail, non rejoués** (même surface, seul le découpage en triangles change autour du rail) : `lots_web.js`, Skatepark (21/21 sur Web et Godot Low, sauts comparables à ceux de `g1`), Parking Low sur Web et Godot. Écrans web de la sélection à la partie en Fury xHigh : faits avant la première reprise de `main`, non rejoués.
 - **Limites.** Rendu logiciel seulement : aucun FPS, aucune mémoire, aucun iPhone ni Mac Intel mesuré, rendu Godot Mobile et multijoueur non testés. Portes arrière et porte coulissante solidaires de la caisse. Masse lue dans l'extrait d'un moteur de recherche, page bloquée aux lectures automatiques.
-- **État Git.** PR brouillon, sans fusion. Les PR ouvertes 190 (`u3`) et 191 (`u2`) modifient les mêmes lignes communes : garder tous les côtés, ordonner les cartes par masse et recompter les véhicules.
+- **Fusion de `main`** ([028f789](https://github.com/aqmtsoudage/Destruction-Fury/commit/028f789) : `u2`, `u3`, voitures en lots Godot). Conflits sur les listes communes seulement : fichiers de `main` repris tels quels, `u4` réappliqué par script, cartes rangées par masse (`u1`, `u2`, `u3`, `u4`). Après fusion :
+  - Réexport par le `blend_cars.py` fusionné : mêmes triangles, objets et métadonnées, WHEELCLASH 0. Quelques octets du binaire diffèrent d'un export à l'autre ; les paquets déjà contrôlés sont gardés.
+  - Rejoués : tests des paquets, import Godot, `cockpit_fit`, `fury_kits`, `crush_box`, `roof_crush`, `wheel_damage`, parties Fury High et Nawak xHigh : OK.
+  - `lots.gd` (nouveau banc Godot, OpenGL logiciel) sur `u4` : Standard Classique, xHigh Fury, Low Nawak, 15 stades sans écart. Neuve, 96 → 23 dessins en Standard.
+  - Écrans web de la sélection à la partie, Classique Low au format téléphone et Nawak xHigh : quatre cartes dans l'onglet, seul le paquet `u4` attendu demandé pour lui, 0 erreur.
+- **État Git.** PR brouillon vers `main`, sans fusion.
 - **Prochaine action.** Relecture du propriétaire.

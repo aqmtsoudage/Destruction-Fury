@@ -32,7 +32,7 @@ Pour un nouvel identifiant, ajoute-le aussi à `CATS`, `VNAME` / `NAMES`, `SIL`,
 | Matières | 25 au plus | les mêmes |
 | Objets (maillages séparés) | 55 au plus | les mêmes |
 
-- Les matières et les objets comptent plus que les triangles : chacun coûte un dessin par voiture, doublé par l'ombre, et il y en a huit en piste. Le web les regroupe (« lots », [Performances](performances.md)), Godot non.
+- Les matières et les objets comptent plus que les triangles : chacun coûte un dessin par voiture, doublé par l'ombre, et il y en a huit en piste. Les deux jeux les regroupent (« lots », [Performances](performances.md)), dans la limite de leurs tableaux : un modèle léger y reste plus facilement.
 - Un objet séparé se justifie s'il bouge, s'arrache, s'allume ou se casse ; sinon, joins-le à son support. Une matière se justifie si son aspect diffère vraiment ; une simple nuance passe par la couleur des sommets.
 - Où prendre les triangles : faces cachées, dessous, intérieur des roues, boulons et lettrages d'abord. Ni la silhouette, ni les optiques, ni les lignes du plan : l'IoU et les contrôles de fidélité restent les mêmes.
 - Au 22 décembre 2026 dépassent en triangles, en Standard : `rm` 86 k, `pk` 81, `ra` 78, `ji` 68, `x3` et `gt` 59, `rv` 56, `ml` et `e3` 53, `tg` 52, `mv` 50,2 ; en xHigh : `ra` 342 k, `rm` 268, `d1` et `rd` 253, `bs` 229, `pk` 222, `x4` 217, `rv` 209, `wg` 205, `ji` 179, `gt` 171, `e3` 156. À ramener sous la limite quand le véhicule est repris, pas avant. Un dépassement se justifie dans `log.md`.
