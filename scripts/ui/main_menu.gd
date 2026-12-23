@@ -55,7 +55,7 @@ static var start_screen := "home"
 var screen := "home"
 var _ql := 0                # niveau de matériaux chargé (QL du jeu web) : « Appliquer ↻ » s'il change
 var _arena_loaded := 0      # arène chargée derrière le menu
-var _from := ""             # garage ouvert depuis Véhicule ou Départ : « Valider » y ramène
+var _from := ""             # garage ouvert depuis Véhicule ou Départ : « Valider » y ramène (sinon au choix du véhicule, « pick »)
 var _gtab := "paint"        # onglet du garage
 var _stab := "gfx"          # onglet des paramètres
 var _cat := ""
@@ -80,6 +80,7 @@ var _w := 1280.0
 var _h := 720.0
 var _land := true           # paysage
 var _short := false         # peu de hauteur (téléphone en paysage)
+var _thin := false          # téléphone debout : la hauteur va aux listes et aux réglages
 var _pad := 20.0
 var _cw := 780.0            # largeur utile du contenu
 var _pilot_col := 0
@@ -155,13 +156,15 @@ func _layout() -> void:
 	_laid = s
 	_land = _w > _h * 1.1
 	_short = _h < 520.0
+	_thin = not _land and _w < 600.0
 	UiTheme.narrow = _w < 400.0
 	_pad = 12.0 if (_w < 600.0 or _short) else 22.0
 	_page.offset_left = _pad
 	_page.offset_right = -_pad
 	_page.offset_top = 10.0 if _short else _pad
 	_page.offset_bottom = -(10.0 if _short else _pad)
-	_page.add_theme_constant_override("separation", 8 if _short else 14)
+	_page.add_theme_constant_override("separation", 8 if _short or _thin else 14)
+	_head.add_theme_constant_override("h_separation", 8 if _thin else 12)
 	_cw = _w - _pad * 2.0
 
 
@@ -192,7 +195,7 @@ static func max_opponents() -> int:
 
 ## Écrans où le véhicule du joueur est montré en 3D (au lieu du match d'IA).
 func shows_car() -> bool:
-	return screen in ["veh", "ready", "garage"]
+	return screen in ["veh", "pick", "ready", "garage"]
 
 
 ## Zone de l'écran (unités d'interface) où la caméra du menu cadre le véhicule ; vide sinon.
@@ -208,7 +211,7 @@ func go(sc: String) -> void:
 	if SaveGame.profile()["name"] == "":
 		sc = "pilot"           # premier lancement : créer son pilote d'abord
 	var had_car := shows_car()
-	if sc == "garage" and screen not in ["veh", "ready", "garage"]:
+	if sc not in ["veh", "ready", "garage"]:
 		_from = ""
 	screen = sc
 	_scroll_key = ""
@@ -228,7 +231,7 @@ func back() -> void:
 	match screen:
 		"veh": go("play")
 		"ready": go("veh")
-		"garage": go(_from if _from != "" else "home")
+		"garage": go(_from if _from != "" else "pick")
 		_: go("home")
 
 
@@ -237,7 +240,7 @@ func render() -> void:
 	_layout()
 	_optw = _cw - 60.0
 	# Même écran et même liste (choix d'un véhicule, d'une couleur…) : chaque cadre garde sa position.
-	var key := "/".join([screen, _cat if screen == "veh" else "", _gtab, _stab, mode() if screen == "garage" else ""])
+	var key := "/".join([screen, _cat if screen in ["veh", "pick"] else "", _gtab, _stab, mode() if screen == "garage" else ""])
 	var keep: Array[int] = []
 	if key == _scroll_key:
 		for sc in _scrolls:
@@ -266,7 +269,7 @@ func render() -> void:
 	match screen:
 		"home": _home()
 		"play": _play()
-		"veh": _veh()
+		"veh", "pick": _veh()
 		"ready": _ready_scr()
 		"garage": _garage()
 		"pilot": _pilot()
@@ -434,6 +437,7 @@ func _vscroll(inner: Control) -> ScrollContainer:
 	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var m := MarginContainer.new()
 	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m.size_flags_vertical = inner.size_flags_vertical      # un contenu extensible remplit le cadre (arènes)
 	m.add_theme_constant_override("margin_right", 8)
 	m.add_theme_constant_override("margin_left", 4)    # anneau des cartes choisies
 	m.add_theme_constant_override("margin_top", 4)
@@ -450,7 +454,7 @@ func _header(title: String, right: Array = [], with_back := true) -> void:
 		var b := UiTheme.back("‹ Retour", back)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_head.add_child(b)
-	var t := Plaque.title(title, 22 if _short else (26 if _w < 600.0 else 30))
+	var t := Plaque.title(title, 22 if _short or _w < 600.0 else 30, _w < 600.0, _w >= 390.0)      # téléphone étroit : sans tirets, l'en-tête tient sur une ligne
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_head.add_child(t)
 	if right.is_empty():
@@ -484,14 +488,14 @@ static func _thousands(n: int) -> String:
 
 ## Étapes de Jouer (1 Arène · 2 Véhicule · 3 Départ) ; les étapes faites ramènent en arrière.
 func _steps(n: int) -> Control:
-	var h := _hbox(6)
+	var h := _hbox(6 if _w >= 600.0 else 4)
 	var names := ["Arène", "Véhicule", "Départ"]
 	var targets := ["play", "veh", "ready"]
 	for i in 3:
 		if i > 0:
 			var ln := ColorRect.new()
 			ln.color = UiTheme.LINE
-			ln.custom_minimum_size = Vector2(10 if _w < 600.0 else 22, 2)
+			ln.custom_minimum_size = Vector2(8 if _w < 600.0 else 22, 2)
 			ln.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			ln.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			h.add_child(ln)
@@ -507,7 +511,7 @@ func _steps(n: int) -> Control:
 		t.add_child(_ignore(num))
 		var row := _hbox(6)
 		row.add_child(t)
-		if _w >= 520.0 or cur:
+		if _w >= 600.0:
 			var l := UiTheme.label(names[i], 17, UiTheme.INK if cur else (UiTheme.SOFT if done else UiTheme.DIM), UiTheme.barlow_bold())
 			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			row.add_child(l)
@@ -519,7 +523,7 @@ func _steps(n: int) -> Control:
 			t.focus_mode = Control.FOCUS_NONE
 		h.add_child(row)
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiTheme.box(Color(Plaque.BLACK, 0.85), Color(0, 0, 0, 0), 0, 21, Vector4(8, 6, 14, 6)))
+	p.add_theme_stylebox_override("panel", UiTheme.box(Color(Plaque.BLACK, 0.85), Color(0, 0, 0, 0), 0, 21, Vector4(8, 6, 14 if _w >= 600.0 else 8, 6)))
 	p.add_child(h)
 	return p
 
@@ -569,7 +573,7 @@ func _stepper(val: int, lo: int, hi: int, cb: Callable, wrap := false) -> PanelC
 func _opt(parent: Control, text: String, content: Control, lw := 120.0) -> void:
 	var l := UiTheme.label(text, 17, UiTheme.SOFT)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	if _optw < 480.0:
+	if _optw < 480.0 and lw >= 100.0:
 		var v := _vbox(6)
 		v.add_child(l)
 		v.add_child(content)
@@ -654,7 +658,7 @@ func _home() -> void:
 	col.add_child(UiTheme.cta("JOUER ▸", func() -> void: go("play"), 30 if _short else 38, 56 if _short else 78))
 	var tiny := cw < 440.0 and not _short
 	var grid := _grid(1 if cw < 280.0 else 2, 8 if tiny else 10)
-	for e in [["Garage", "Peinture, déco, skins", "garage", "🔧"], ["Pilote", "Casque et points", "pilot", "★"],
+	for e in [["Garage", "Peinture, déco, skins", "pick", "🔧"], ["Pilote", "Casque et points", "pilot", "★"],
 			["Multijoueur", "PC et téléphones", "mp", "⇄"], ["Paramètres", "Graphismes et sons", "set", "⚙"]]:
 		var target: String = e[2]
 		var b := _card_tap(false, Vector4(10, 8, 8, 8) if tiny or _short else Vector4(12, 10, 12, 10))
@@ -778,9 +782,14 @@ func _play() -> void:
 	var cols := _cols(grid_w, 150.0 if _w < 600.0 else 175.0, 10.0, 2, 4)
 	var cell := (grid_w - 10.0 * (cols - 1)) / cols
 	var left := _vbox(12)
+	if _thin:      # les huit arènes tiennent dans la hauteur, sans glisser
+		left.add_theme_constant_override("separation", 6)
+		left.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.add_child(_mode_row())
 	left.add_child(_cap("Choisis ton arène · %d maps" % Arena.KINDS.size()))
-	var grid := _grid(cols)
+	var grid := _grid(cols, 8 if _thin else 10)
+	if _thin:
+		grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for k in Arena.KINDS:
 		grid.add_child(_map_card(k, k == cur, cell))
 	left.add_child(grid)
@@ -825,16 +834,17 @@ func _play() -> void:
 		row.add_child(pan)
 		_body.add_child(row)
 		return
-	# Sans panneau latéral : description sous l'arène choisie, et barre du bas toujours visible.
-	var v := _vbox(10)
+	# Sans panneau latéral : barre du bas toujours visible ; description sous l'arène choisie, sauf sur un téléphone debout.
+	var v := _vbox(8 if _thin else 10)
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
 	v.add_child(_vscroll(left))
-	v.add_child(_footer(_cap("Arène"), Arena.TITLES[cur], go_next))
+	var mi: Array = MAP_INFO.get(cur, ["", "", ""])
+	v.add_child(_footer(_cap("Arène"), Arena.TITLES[cur], go_next, "%s · %s" % [mi[1], mi[2]] if _thin else ""))
 	_body.add_child(v)
 
 
 ## Barre du bas : ce qui est choisi, et le bouton de l'étape suivante.
-func _footer(cap: Control, name: String, btn: Button) -> UiBox:
+func _footer(cap: Control, name: String, btn: Button, sub := "") -> UiBox:
 	var f := _panel(Vector4(14, 8, 10, 8))
 	var h := _hbox(12)
 	var v := _vbox(0)
@@ -842,6 +852,8 @@ func _footer(cap: Control, name: String, btn: Button) -> UiBox:
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	v.add_child(cap)
 	v.add_child(_fill(UiTheme.label(name, 22, UiTheme.INK, UiTheme.anton_lh(22, 1.1))))
+	if sub != "":
+		v.add_child(_fill(UiTheme.label(sub, 16, UiTheme.DIM)))
 	h.add_child(v)
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if _cw < 420.0:
@@ -853,15 +865,18 @@ func _footer(cap: Control, name: String, btn: Button) -> UiBox:
 
 
 func _map_card(k: int, on: bool, cell: float) -> Tap:
-	var b := _card_tap(on, Vector4(4, 4, 4, 8))
+	var b := _card_tap(on, Vector4(4, 4, 4, 3 if _thin else 8))
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(func() -> void:
 		if k != Arena.valid(int(SaveGame.pref("arena"))):
 			SaveGame.set_pref("arena", k)
 			SaveGame.set_pref("opponents", clampi(int(SaveGame.pref("opponents")), 3, max_opponents()))
 			render())
-	var v := _vbox(6)
-	var th := _thumb_rect(k, roundf(cell * 0.58))
+	var v := _vbox(2 if _thin else 6)
+	var th := _thumb_rect(k, (44.0 if _h >= 600.0 else 28.0) if _thin else roundf(cell * 0.58))
+	if _thin:
+		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		th.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var mi: Array = MAP_INFO.get(k, ["", "", ""])
 	var tag := PanelContainer.new()
 	tag.add_theme_stylebox_override("panel", UiTheme.box(Color(Plaque.BLACK, 0.88), Color(0, 0, 0, 0), 0, 8, Vector4(7, 1, 7, 1)))
@@ -885,7 +900,7 @@ func _map_card(k: int, on: bool, cell: float) -> Tap:
 	var nv := _vbox(2)
 	nv.add_child(_fill(UiTheme.label(Arena.TITLES[k], 20, UiTheme.INK, UiTheme.anton_lh(20, 1.1))))
 	# Sans panneau latéral, la description de l'arène choisie est sur sa carte.
-	if on and not (_land and _w >= 900.0 and not _short):
+	if on and not _thin and not (_land and _w >= 900.0 and not _short):
 		nv.add_child(_wrap(UiTheme.label(mi[0], 16, UiTheme.DIM)))
 	nm.add_child(nv)
 	v.add_child(nm)
@@ -907,7 +922,8 @@ func _play_next() -> void:
 
 ## Mise en page des écrans qui montrent le véhicule : side (liste, réglages) sur le côté en
 ## paysage, sous le véhicule en portrait ; info (nom, notes) et actions (boutons) sous le véhicule.
-func _car_layout(side: Control, info: Control, actions: Control, side_right := false, side_w := 0.0, stage_k := 0.27) -> void:
+## snug (portrait) : side prend juste la hauteur de son contenu, le véhicule a le reste.
+func _car_layout(side: Control, info: Control, actions: Control, side_right := false, side_w := 0.0, stage_k := 0.27, snug := false) -> void:
 	_stage = Control.new()
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -932,13 +948,16 @@ func _car_layout(side: Control, info: Control, actions: Control, side_right := f
 			row.add_child(col)
 		_body.add_child(row)
 		return
-	var v := _vbox(10)
+	var v := _vbox(8 if _thin else 10)
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_stage.custom_minimum_size.y = clampf(_h * stage_k, 96.0 if _h < 700.0 else 130.0, 380.0)
+	_stage.custom_minimum_size.y = clampf(_h * stage_k, 84.0 if _thin else 130.0, 380.0)
+	if snug:
+		_stage.custom_minimum_size.y = 64.0 if _h >= 600.0 else 0.0
+		_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(_stage)
 	if info:
 		v.add_child(info)
-	side.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.size_flags_vertical = Control.SIZE_FILL if snug else Control.SIZE_EXPAND_FILL
 	v.add_child(side)
 	if actions:
 		v.add_child(actions)
@@ -954,15 +973,14 @@ func _side_w(lo: float, k: float, hi: float) -> float:
 func _veh_info(with_stats: bool, w: float) -> UiBox:
 	var id := vehicle()
 	var t: Dictionary = VehicleTypes.TYPES[id]
+	if _thin:
+		return _veh_info_thin(id, t)
 	var pan := _panel(Vector4(16, 10, 16, 12))
 	var h := _hbox(18)
 	var v := _vbox(4)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(_fill(UiTheme.label(t["name"], 28 if not _short else 24, UiTheme.INK, UiTheme.anton_lh(28 if not _short else 24, 1.1))))
 	var ds := _fill(UiTheme.label(t["desc"], 17, UiTheme.SOFT))
-	# En portrait, deux lignes toujours réservées : la liste dessous garde sa hauteur d'un véhicule à l'autre.
-	if not _land and _cw < 560.0:
-		ds.custom_minimum_size.y = 2.0 * UiTheme.barlow().get_height(17) + 4.0
 	v.add_child(ds)
 	var drv := PanelContainer.new()
 	drv.add_theme_stylebox_override("panel", UiTheme.box(Plaque.BLACK, Color("6b5636"), 1, 10, Vector4(10, 2, 10, 3)))
@@ -973,10 +991,12 @@ func _veh_info(with_stats: bool, w: float) -> UiBox:
 	dh.add_child(dl)
 	var hint := UiTheme.label(Shop.DRIVE_HINT[t["drive"]], 16, Color("e8d6b2"), UiTheme.barlow_bold())
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# Tablette debout : deux lignes réservées aux textes, la liste dessous garde sa hauteur d'un véhicule à l'autre.
+	if not _land:
+		ds.custom_minimum_size.y = 2.0 * UiTheme.barlow().get_height(17) + 4.0
+		hint.custom_minimum_size.y = 2.0 * UiTheme.barlow_bold().get_height(16) + 4.0
 	dh.add_child(_fill(hint))
 	drv.add_child(dh)
-	if not _land and _cw < 560.0:
-		hint.custom_minimum_size.y = 2.0 * UiTheme.barlow_bold().get_height(16) + 4.0
 	var fb := UiTheme.sec("Fiche", func() -> void: _open_sheet(id))
 	fb.add_theme_font_size_override("font_size", 19)
 	fb.custom_minimum_size.y = 50
@@ -987,10 +1007,7 @@ func _veh_info(with_stats: bool, w: float) -> UiBox:
 	var low := _vbox(6)
 	low.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	low.add_child(h)
-	if _land or _h >= 700.0:      # petit téléphone en portrait : la transmission est dans la fiche
-		low.add_child(drv)
-	else:
-		drv.free()
+	low.add_child(drv)
 	if not with_stats:
 		pan.add_child(low)
 		return pan
@@ -999,6 +1016,43 @@ func _veh_info(with_stats: bool, w: float) -> UiBox:
 	box.add_child(low)
 	box.add_child(_stats(id, false))
 	pan.add_child(box)
+	return pan
+
+
+## Téléphone debout : nom, transmission et fiche sur une ligne, description dessous (deux lignes toujours réservées :
+## la liste garde sa hauteur d'un véhicule à l'autre).
+func _veh_info_thin(id: String, t: Dictionary) -> UiBox:
+	var pan := _panel(Vector4(12, 6, 10, 6))
+	var v := _vbox(2)
+	var h := _hbox(8)
+	var fb := UiTheme.sec("Fiche", func() -> void: _open_sheet(id))
+	fb.add_theme_font_size_override("font_size", 18)
+	fb.custom_minimum_size.y = 40
+	fb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var avail := _cw - 26.0 - fb.get_combined_minimum_size().x - 8.0
+	var drv: PanelContainer = null
+	if _w >= 380.0:      # plus étroit : la transmission est dans la fiche
+		drv = PanelContainer.new()
+		drv.add_theme_stylebox_override("panel", UiTheme.box(Plaque.BLACK, Color("6b5636"), 1, 8, Vector4(8, 1, 8, 2)))
+		drv.add_child(UiTheme.label(VehicleTypes.drive_name(id).to_upper(), 16, UiTheme.ORG, UiTheme.anton_lh(16, 1.2)))
+		drv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		drv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		avail -= drv.get_combined_minimum_size().x + 8.0
+	var fs := 24
+	while fs > 17 and UiTheme.anton().get_string_size(t["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > avail - 2.0:
+		fs -= 1
+	var n := _fill(UiTheme.label(t["name"], fs, UiTheme.INK, UiTheme.anton_lh(fs, 1.1)))
+	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(n)
+	if drv:
+		h.add_child(drv)
+	h.add_child(fb)
+	v.add_child(h)
+	var ds := _fill(UiTheme.label(t["desc"], 16, UiTheme.SOFT))
+	ds.add_theme_constant_override("line_spacing", -2)
+	ds.custom_minimum_size.y = 2.0 * UiTheme.barlow().get_height(16) - 2.0
+	v.add_child(ds)
+	pan.add_child(v)
 	return pan
 
 
@@ -1244,30 +1298,36 @@ static func _meters(v: float) -> String:
 
 # ---------------------------------------------------------------- jouer · 2 : véhicule
 
+## Choix du véhicule ; « pick » : même liste, page 1 du garage (la personnalisation est la page 2, _garage).
 func _veh() -> void:
 	var cur := vehicle()
-	_header("Jouer", [_steps(2)])
+	var gp := screen == "pick"
+	if gp:
+		_header("Garage")
+	else:
+		_header("Jouer", [_steps(2)])
 	var sw := _side_w(300.0, 0.4, 540.0)
-	var side := _panel(Vector4(10, 10, 8, 10))
-	var sv := _vbox(8)
+	var side := _panel(Vector4(8, 8, 6, 4) if _thin else Vector4(10, 10, 8, 10))
+	var sv := _vbox(4 if _thin else 8)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 4)
 	for c in CATS:
 		var cid: String = c[0]
 		var list: Array = c[2]
 		var aw := (sw if _land else _cw) - 20.0
-		var tfs := 19 if aw >= 410.0 else (16 if aw >= 320.0 else 14)
+		var tfs := 19 if aw >= 410.0 else (16 if aw >= 355.0 else (15 if aw >= 320.0 else 14))
+		var tp := 5 if aw >= 310.0 else 1
 		var b := UiTheme.button(c[1], func() -> void:
 			_cat = cid
 			if not list.has(vehicle()):
 				_set_pref("vehicle", list[0], true)
 			else:
-				render(), tfs, 46)
+				render(), tfs, 42 if _thin else 46)
 		b.toggle_mode = true
 		b.button_pressed = cid == _cat
 		b.add_theme_font_override("font", UiTheme.anton_lh(tfs))
-		UiTheme.style_toggle(b, UiTheme.box(Plaque.BLACK, UiTheme.LINE, 2, 10, Vector4(5, 0, 5, 0)),
-			UiTheme.box(Color("3a2410"), UiTheme.ORG, 2, 10, Vector4(5, 0, 5, 0)), UiTheme.SOFT, UiTheme.INK)
+		UiTheme.style_toggle(b, UiTheme.box(Plaque.BLACK, UiTheme.LINE, 2, 10, Vector4(tp, 0, tp, 0)),
+			UiTheme.box(Color("3a2410"), UiTheme.ORG, 2, 10, Vector4(tp, 0, tp, 0)), UiTheme.SOFT, UiTheme.INK)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tabs.add_child(b)
 	sv.add_child(tabs)
@@ -1287,15 +1347,20 @@ func _veh() -> void:
 	sv.add_child(sc)
 	side.add_child(sv)
 	var acts := _hbox(10)
-	var cust := UiTheme.sec("Personnaliser", func() -> void:
-		_from = "veh"
-		go("garage"))
-	cust.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	acts.add_child(cust)
-	var nx := UiTheme.cta("Suivant ▸", func() -> void: go("ready"), 22, 54)
+	if not gp:
+		var cust := UiTheme.sec("Personnaliser", func() -> void:
+			_from = "veh"
+			go("garage"))
+		if _thin:
+			cust.text = "🔧"
+			cust.custom_minimum_size.x = 56
+		else:
+			cust.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		acts.add_child(cust)
+	var nx := UiTheme.cta("Personnaliser ▸" if gp else "Suivant ▸", func() -> void: go("garage" if gp else "ready"), 22, 54)
 	nx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	acts.add_child(nx)
-	_car_layout(side, _veh_info(not _short and (_land or _h >= 900.0), (_cw - sw - 18.0) if _land else _cw), acts, false, sw, 0.25 if _land or _h >= 700.0 else 0.18)
+	_car_layout(side, _veh_info(not _short and (_land or _h >= 900.0), (_cw - sw - 18.0) if _land else _cw), acts, false, sw, 0.175 if _thin else 0.25)
 
 
 func _veh_card(id: String, on: bool, cell: float) -> Tap:
@@ -1310,12 +1375,18 @@ func _veh_card(id: String, on: bool, cell: float) -> Tap:
 			_set_pref("vehicle", id, true))
 	var v := _vbox(0)
 	v.add_child(_vignette(id, cell - 4.0))
-	var fs := _fit_fs(t["name"], UiTheme.anton(), 18 if cell >= 120.0 else 16, cell - 12.0)
-	var l := _fill(UiTheme.label(t["name"], fs, UiTheme.DARK if on else UiTheme.INK, UiTheme.anton_lh(fs, 1.2)))
+	# Téléphone debout : nom sur une ligne en Barlow, pour montrer plus de rangées.
+	var f: Font = UiTheme.barlow_bold() if _thin else UiTheme.anton()
+	var fs := _fit_fs(t["name"], f, 17 if _thin else (18 if cell >= 120.0 else 16), cell - 12.0)
+	while _thin and fs > 15 and f.get_string_size(t["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > cell - 12.0:
+		fs -= 1
+	var l := _fill(UiTheme.label(t["name"], fs, UiTheme.DARK if on else UiTheme.INK, f if _thin else UiTheme.anton_lh(fs, 1.2)))
+	if _thin:
+		l.add_theme_constant_override("line_spacing", -3)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	l.add_theme_stylebox_override("normal", UiTheme.box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 0, Vector4(2, 5, 2, 4)))
+	l.add_theme_stylebox_override("normal", UiTheme.box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 0, Vector4(2, 1, 2, 2) if _thin else Vector4(2, 5, 2, 4)))
 	v.add_child(l)
 	b.add_child(_ignore(v))
 	return b
@@ -1328,42 +1399,51 @@ func _ready_scr() -> void:
 	var cur := Arena.valid(int(SaveGame.pref("arena")))
 	var sw := _side_w(320.0, 0.42, 520.0)
 	_optw = (sw if _land else _cw) - 44.0
-	var side := _panel(Vector4(16, 14, 16, 14))
-	var sv := _vbox(14)
-	sv.add_child(_cap("Réglages du match"))
+	var tight := _thin or _short      # téléphone : libellés à gauche, tout tient sans glisser
+	var lw := 84.0 if tight else 120.0
+	var low := _thin and _h < 600.0
+	var side := _panel(Vector4(12, 6, 12, 6) if low else Vector4(12, 10, 12, 10) if tight else Vector4(16, 14, 16, 14))
+	var sv := _vbox(4 if low else (8 if tight else 14))
+	if not _short and (not _thin or _h >= 600.0):
+		sv.add_child(_cap("Réglages du match"))
 	var opp := clampi(int(SaveGame.pref("opponents")), 3, max_opponents())
-	_opt(sv, "Adversaires", _stepper(opp, 3, max_opponents(), func(v: int) -> void: _set_pref("opponents", v)))
-	_opt(sv, "Difficulté", _seg(DIFFS, SaveGame.pref("difficulty"), func(v: Variant) -> void: _set_pref("difficulty", v)))
+	_opt(sv, "Adversaires", _stepper(opp, 3, max_opponents(), func(v: int) -> void: _set_pref("opponents", v)), lw)
+	_opt(sv, "Difficulté", _seg(DIFFS, SaveGame.pref("difficulty"), func(v: Variant) -> void: _set_pref("difficulty", v)), lw)
 	var night: bool = SaveGame.pref("night")
 	_opt(sv, "Heure", _seg([[false, "☀ Jour"], [true, "☾ Nuit"]], night, func(v: Variant) -> void:
 		if bool(v) != bool(SaveGame.pref("night")):
 			SaveGame.set_pref("night", v)
-			night_changed.emit()))
+			night_changed.emit()), lw)
 	if _ql >= 2:      # #wxRow : seulement en qualité High et xHigh, comme le jeu web
 		var wx: String = SaveGame.pref("weather")
 		_opt(sv, "Météo", _seg(WX, wx if wx != "cloudy" else "auto", func(v: Variant) -> void:
 			SaveGame.set_pref("weather", v)
 			weather_changed.emit()
-			render(), 15))
+			render(), 15), lw)
 	var gain := UiTheme.label("Victoire : +%d ★ · +%d ★ par véhicule détruit" % [Shop.WIN_POINTS.get(SaveGame.pref("difficulty"), 300), Shop.KILL_POINTS], 16, UiTheme.DIM)
-	sv.add_child(_wrap(gain))
-	var sc := _vscroll(sv)
-	side.add_child(sc)
+	var snug := _thin and _h >= 540.0 and _w >= 340.0
+	if snug and _h < 600.0:      # très peu de hauteur : seulement les réglages
+		gain.free()
+	else:
+		sv.add_child(_wrap(gain))
+	side.add_child(sv if snug else _vscroll(sv))
 	# Sous le véhicule : arène, véhicule et mode choisis (chacun ramène à son étape).
-	var info := _panel(Vector4(10, 8, 10, 8))
+	var info := _panel(Vector4(10, 6, 6, 6) if _thin else Vector4(10, 8, 10, 8))
+	var nfs := 20 if not _thin else (19 if _w >= 380.0 else 17)
 	var ih := HFlowContainer.new()
-	ih.add_theme_constant_override("h_separation", 12)
+	ih.add_theme_constant_override("h_separation", 4 if _thin else 12)
 	ih.add_theme_constant_override("v_separation", 8)
 	var ar := _tap(Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 10, Vector4(2, 2, 8, 2))
 	ar.pressed.connect(func() -> void: go("play"))
 	var ah := _hbox(10)
-	var th := _thumb_rect(cur, 46)
-	th.custom_minimum_size.x = 74
-	th.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	ah.add_child(th)
+	if not _thin:
+		var th := _thumb_rect(cur, 46)
+		th.custom_minimum_size.x = 74
+		th.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		ah.add_child(th)
 	var av := _vbox(0)
 	av.add_child(_cap("Arène"))
-	av.add_child(UiTheme.label(Arena.TITLES[cur], 20, UiTheme.INK, UiTheme.anton_lh(20, 1.1)))
+	av.add_child(UiTheme.label(Arena.TITLES[cur], nfs, UiTheme.INK, UiTheme.anton_lh(nfs, 1.1)))
 	ah.add_child(av)
 	ar.add_child(_ignore(ah))
 	ih.add_child(ar)
@@ -1371,7 +1451,7 @@ func _ready_scr() -> void:
 	ve.pressed.connect(func() -> void: go("veh"))
 	var vv := _vbox(0)
 	vv.add_child(_cap("Véhicule"))
-	vv.add_child(UiTheme.label(VehicleTypes.TYPES[vehicle()]["name"], 20, UiTheme.INK, UiTheme.anton_lh(20, 1.1)))
+	vv.add_child(UiTheme.label(VehicleTypes.TYPES[vehicle()]["name"], nfs, UiTheme.INK, UiTheme.anton_lh(nfs, 1.1)))
 	ve.add_child(_ignore(vv))
 	ih.add_child(ve)
 	var mo := _tap(Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 10, Vector4(6, 2, 8, 2))
@@ -1382,7 +1462,7 @@ func _ready_scr() -> void:
 	for m in MODES:
 		if m[0] == mode():
 			mn = m[1]
-	mv.add_child(UiTheme.label(mn, 20, mode_color(mode()), UiTheme.anton_lh(20, 1.1)))
+	mv.add_child(UiTheme.label(mn, nfs, mode_color(mode()), UiTheme.anton_lh(nfs, 1.1)))
 	mo.add_child(_ignore(mv))
 	ih.add_child(mo)
 	info.add_child(ih)
@@ -1399,7 +1479,7 @@ func _ready_scr() -> void:
 	if colw < 470.0:
 		cust.text = "🔧"
 		cust.custom_minimum_size.x = 56
-	_car_layout(side, info, acts, true, sw, 0.22)
+	_car_layout(side, info, acts, true, sw, 0.22, snug)
 
 
 # ---------------------------------------------------------------- garage
@@ -1487,9 +1567,8 @@ func _garage() -> void:
 	var sc := _vscroll(bm)
 	sv.add_child(sc)
 	side.add_child(sv)
-	# Sous le véhicule : son nom et le choix du véhicule (par catégorie, flèches).
-	var info := _panel(Vector4(10, 8, 10, 10))
-	var iv := _vbox(8)
+	# Sous le véhicule : son nom et « Valider » (le véhicule se choisit sur la page d'avant).
+	var info := _panel(Vector4(14, 8, 10, 10))
 	var nh := _hbox(10)
 	var t: Dictionary = VehicleTypes.TYPES[vehicle()]
 	var nv := _vbox(0)
@@ -1499,84 +1578,13 @@ func _garage() -> void:
 	if _land and not _short:
 		nv.add_child(_fill(UiTheme.label(t["desc"], 16, UiTheme.DIM)))
 	nh.add_child(nv)
-	var fb := UiTheme.sec("Fiche", func() -> void: _open_sheet(vehicle()))
-	fb.add_theme_font_size_override("font_size", 19)
-	fb.custom_minimum_size.y = 44
-	fb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	nh.add_child(fb)
-	if _from != "":
-		var ok := UiTheme.cta("Valider ▸", back, 20, 44)
-		ok.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		nh.add_child(ok)
-	iv.add_child(nh)
-	var cats: Array = []
-	for c in CATS:
-		cats.append([c[0], c[1]])
-	if not _short and (_land or _h >= 700.0):      # petit téléphone : les flèches parcourent toutes les catégories
-		iv.add_child(_seg(cats, _catalogue(vehicle()), func(v: Variant) -> void:
-			for c in CATS:
-				if c[0] == v and not (c[2] as Array).has(vehicle()):
-					_cat = v
-					_pending = {}
-					_set_pref("vehicle", c[2][0], true), 15))
-	iv.add_child(_picker(((_cw - sw - 18.0) if _land else _cw) - 24.0))
-	info.add_child(iv)
-	_car_layout(side, info, null, true, sw, 0.22 if _land or _h >= 700.0 else 0.16)
+	var ok := UiTheme.cta("Valider ▸", back, 20, 44)
+	ok.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	nh.add_child(ok)
+	info.add_child(nh)
+	_car_layout(side, info, null, true, sw, 0.22 if not _thin else 0.19)
 	if not _pending.is_empty():
 		_buy_modal()
-
-
-## Bande des véhicules de la catégorie : flèches (véhicule précédent / suivant) et miniatures.
-func _picker(avail: float) -> HBoxContainer:
-	var cur := vehicle()
-	var list: Array = []
-	for c in CATS:
-		if (c[2] as Array).has(cur):
-			list = c[2]
-	var all: Array = []
-	for c in CATS:
-		all.append_array(c[2])
-	var h := _hbox(6)
-	var step := func(d: int) -> void:
-		var i := (all.find(vehicle()) + d + all.size()) % all.size()
-		_cat = _catalogue(all[i])
-		_pending = {}
-		_set_pref("vehicle", all[i], true)
-	var prev := UiTheme.button("‹", func() -> void: step.call(-1), 26, 58)
-	prev.custom_minimum_size.x = 36
-	h.add_child(prev)
-	var n := clampi(int((avail - 2.0 * 42.0 + 6.0) / 82.0), 1, list.size())
-	var at := list.find(cur)
-	var first := clampi(at - n / 2, 0, list.size() - n)
-	var strip := _hbox(6)
-	strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for i in range(first, first + n):
-		var id: String = list[i]
-		var on := id == cur
-		var bg := UiTheme.ORG if on else Plaque.BLACK
-		var b := _tap(bg, bg, UiTheme.ORG if on else UiTheme.LINE, 2, 10, Vector4(2, 2, 2, 2))
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(func() -> void:
-			if id != vehicle():
-				_pending = {}
-				_set_pref("vehicle", id, true))
-		var v := _vbox(0)
-		v.add_child(_vignette(id, minf((avail - 84.0) / n - 10.0, 130.0)))
-		var nm: String = VehicleTypes.TYPES[id]["name"]
-		var l := _fill(UiTheme.label(nm, _fit_fs(nm, UiTheme.barlow_bold(), 15, (avail - 84.0) / n - 14.0), UiTheme.DARK if on else UiTheme.SOFT, UiTheme.barlow_bold()))
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		l.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		l.add_theme_constant_override("line_spacing", -3)
-		l.add_theme_stylebox_override("normal", UiTheme.box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 0, Vector4(2, 2, 2, 2)))
-		v.add_child(l)
-		b.add_child(_ignore(v))
-		strip.add_child(b)
-	h.add_child(strip)
-	var nxt := UiTheme.button("›", func() -> void: step.call(1), 26, 58)
-	nxt.custom_minimum_size.x = 36
-	h.add_child(nxt)
-	return h
 
 
 ## Titre d'une partie d'un onglet, avec un texte à droite.

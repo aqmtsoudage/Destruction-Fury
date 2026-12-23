@@ -19,6 +19,7 @@ const SIDE := {
 	"pickup": [0.5, 0.55, 0.95, 0.0], "coupe": [0.5, 0.5, 1.2, 0.2], "sedan": [0.5, 0.55, 1.4, 0.3],
 	"hatch": [0.5, 0.55, 1.05, 0.25], "wagon": [0.5, 0.55, 1.4, 0.4], "box": [0.55, 0.6, 1.2, 0.0],
 	"tow": [0.55, 0.6, 1.2, 0.0], "dump": [0.55, 0.6, 1.2, 0.0], "bus": [0.55, 0.6, 1.3, -0.1],
+	"u6": [0.5, 0.55, 1.25, -0.55],   # par identifiant : cabine avancée, la plaque de « wagon » couvrirait la roue avant
 }
 
 
@@ -73,7 +74,7 @@ static func _meshes(id: String, car: Car) -> Dictionary:
 	var g: Array = (m.get("boxes", {}) as Dictionary).get("glass", [0.0, 0.0, -L * 0.25, 0.0, 0.0, L * 0.25])
 	var zcr: float = g[2]                               # arrière de la cabine
 	var cz := (float(g[2]) + float(g[5])) * 0.5        # milieu de la cabine
-	var sd: Array = SIDE.get(shape, [0.5, 0.55, 1.2, 0.0])
+	var sd: Array = SIDE.get(id, SIDE.get(shape, [0.5, 0.55, 1.2, 0.0]))
 	for s in [1.0, -1.0]:
 		k = KitMesh.new()
 		k.box(Vector3(0.05, H * float(sd[1]), sd[2]), Transform3D(Basis(), Vector3(s * (W * 0.5 + 0.03), rd + H * float(sd[0]), cz + float(sd[3]))), KitMesh.RUST)

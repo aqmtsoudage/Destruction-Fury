@@ -19,16 +19,18 @@ static func style(pad := Vector4(18, 3, 18, 5), r := 10) -> StyleBoxFlat:
 
 
 ## Titre d'écran sur sa plaque, entre deux tirets orange.
-static func title(text: String, fs := 28) -> Plaque:
+static func title(text: String, fs := 28, small := false, dashes := true) -> Plaque:
 	var p := Plaque.new()
-	p.add_theme_stylebox_override("panel", style())
+	p.add_theme_stylebox_override("panel", style(Vector4(13, 3, 13, 4)) if small else style())
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_theme_constant_override("separation", 12)
-	h.add_child(_dash())
+	h.add_theme_constant_override("separation", 8 if small else 12)
+	if dashes:
+		h.add_child(_dash())
 	h.add_child(UiTheme.label(text.to_upper(), fs, Color("f6e7c4"), UiTheme.anton_lh(fs, 1.2)))
-	h.add_child(_dash())
+	if dashes:
+		h.add_child(_dash())
 	p.add_child(h)
 	return p
 
