@@ -3831,3 +3831,72 @@ Claude Code · `claude/intelligent-hypatia-x4uf2y` · départ [066b132](https://
 - **Vu en passant, non corrigé** : sur le web, le châssis commun est gardé en cache (`UBG`) à la première voiture construite ; si elle l'est avant l'arrivée de son paquet, `V.bot` manque et les traverses restent plus fines jusqu'au rechargement. Reproduit avec l'ancien modèle : l'allègement n'y est pour rien.
 - **Limites** : images par seconde, iPhone, Mac, carte graphique réelle et rendu Mobile de Godot non mesurés.
 - **Passation** : modèle fini, rien en cours. Compte d'objets à la limite en xHigh (55) : toute pièce ajoutée doit en joindre une autre.
+
+## 22 décembre 2026 — Le Colosse (u5) · Grand fourgon tôlé de la catégorie Utilitaires
+
+Claude Code · `feat/utilitaires-sprinter-ii` · base [7957751](https://github.com/aqmtsoudage/Destruction-Fury/commit/7957751) (mission commencée sur 5f80591, resynchronisée sur b1a6d4a puis 7957751) · Web et Godot · suite de « Le Facteur (u1) »
+
+- **Demande du propriétaire.** Sprinter II W906 première phase de 2008, fourgon tôlé moyen à toit surélevé, propulsion, roues arrière simples, gris acier, ID `u5`. En cours de mission : « faux logo identique au Classe G 63 ».
+- **Avant.** Catégorie Utilitaires réduite à `u1`. ID `u5` libre dans `main` et sur toutes les branches distantes, réservé dans la liste de travail.
+- **Désignation verrouillée.** 315 CDI (BM 906.633, OM646, 110 kW). Le 316 CDI demandé « si attesté » n'existe qu'à partir du printemps 2009 (OM651) : écarté. Sources, cotes et rejets dans [guides/u5.md](guides/u5.md).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `U5-BEGIN` … `U5-END` : `U5Skin` (caisse continue, panneaux, plis et nervures dans le champ), `U5_C` (contours relevés sur la brochure), `hullfix_u5`, `u5_x` (pièces), `u5_cabine`, `rim_u5`. Entrées `SPEC0`, `GAME`, `RK`, `EXH`.
+- **Code commun touché**, sans effet pour les autres véhicules : `wheel` reconnaît `u5` ; `ht_corner` appelle `ncoin` et `nfin` seulement si la caisse les définit ; `ml_star` prend un nombre de segments facultatif (40 par défaut, comme avant) ; l'export écrit la clé `vol` si la fiche la déclare.
+- **Volumes de choc `vol`.** Les boîtes de choc se mesuraient sur les vitres. Sur un fourgon sans vitres arrière, la boîte de l'habitacle s'arrêtait derrière la cabine. `vol` déclare la cabine et le chargement ; lu par `scale_header` et `convert` de [tools/dfv_to_glb.py](tools/dfv_to_glb.py), par `vScale` et `vBoxes` de [docs/index.html](docs/index.html).
+- **[docs/index.html](docs/index.html)** : `TYPES`, `VNAME`, `CATS` (groupe `util` de `u1`, ordre par masse), `SIL`, `ENGP`, `ENGL`, `FLUSH`. **Godot** : `vehicle_types.gd` (`REAL`, `NAMES`), `shop.gd` (`STATS`, `CATS`), `sound.gd` (`ENGP`), `silhouettes.gd`, `car_damage.gd` (`FLUSH`). **[tools/dfv_package.py](tools/dfv_package.py)** : `u5` dans la liste.
+- **Paquets.** `docs/veh/{std,xq}/u5.dfv.gz`, `assets/vehicles/u5.glb`, `assets/vehicles/xq/u5.glb`, `vehicles_meta.gd` et les deux index par les scripts ; `rim_u5.jpg` ; fiches `u5.webp`, `u5_v.webp` et leurs `.res`. Aucun autre paquet changé (empreintes Git comparées).
+- **Tablier.** Calandre arrachée, les jambes du pilote se voyaient par la baie : tôle ajoutée entre moteur et cabine.
+- **Mesures du modèle.** IoU : profil 0,9951, face 0,9916, dos 0,9871, dessus 0,9929. Contours à 800 px/m : médiane 1,2 mm, moyenne 3,0 mm, 90 % sous 6,7 mm ; 14 pièces sur 30 dépassent la cible de 3 mm de moyenne, liste dans le guide.
+- **Banc de conduite**, même scénario que `u1`, `g1`, `p9`, `pk` et `ct` : tableau dans [guides/agents/utilitaires.md](guides/agents/utilitaires.md). `u5` : 0-60 en 3,03 s, rayon 7,22 m à 15 km/h, 16 % de vie perdue de face contre `g1`, 54 % contre `ct`.
+- **Essais sur les paquets définitifs.**
+  - Paquets : `WHEELCLASH` 0 dans les deux qualités (76 et 80 objets), 41 + 41 validés, quatre cas de chargement web, `lots_web ids=u5` neuf états et 0 écart, import Godot sans erreur.
+  - Code commun de Blender : `ml` et `ec` exportés en Standard avec le script de `main` puis celui de la branche. Triangles, normales et occlusion identiques ; seul l'ordre des sommets change, comme entre deux exports du même script.
+  - Godot sans affichage : `cockpit_fit`, `cockpit_match` (Low Classique, Standard Nawak, xHigh Fury), `fury_kits` 2 et 3, crevaison et perte de roue en Low et xHigh.
+  - Arènes, `u5` et `g1` en témoin léger : parties à huit voitures au Parking et au Skatepark, aucune sortie, aucun tonneau au Skatepark ; au Parking, une voiture arrêtée 4 s dans la partie de `u5`. Skatepark : 21 essais d'obstacles, tour complet de 24 points, saut lancé à 40 m/s avec 15° d'assiette au plus. Partie Fury xHigh au Skatepark.
+  - Godot avec affichage logiciel : fiche et garage Classique, Fury et Nawak montrent `u5` ; vues poursuite et cockpit au Parking en Classique Standard et Fury xHigh.
+  - Web : onglet Utilitaires, fiche, garages des trois modes, écran téléphone, partie Fury au Parking, partie Nawak au Skatepark, quatre caméras dont le cockpit. 0 erreur de page.
+  - Chocs avec le tablier : Web xHigh avant, rétroviseur et petit choc latéral ; Godot xHigh avant. Plus de jambes visibles par la calandre arrachée, 0 erreur.
+- **Essais faits avant la pose du tablier, non rejoués** : treize chocs Godot et onze chocs web, en Low et en xHigh. 0 erreur, images relues.
+- **Échec connu.** `crush_box` standard échoue avec `u5` : à 9 m du mur, le véhicule de 8,2 m part déjà sur le talus du Stade. Avec 16 m d'élan, cinq passages sur cinq sont bons. Script du dépôt inchangé.
+- **Note dépassée relevée.** `parking.gd choc` attend un arrêt sur l'îlot (x < 14) ; `jp`, `g1`, `u1` et `u5` le franchissent tous (x de 23,5 à 25,3). Sans rapport avec `u5`, non modifié.
+- **Documentation.** [guides/u5.md](guides/u5.md), planches [u5.jpg](guides/vehicules/u5.jpg) et [u5-controles.jpg](guides/vehicules/u5-controles.jpg), ligne et colonne `u5` du guide Utilitaires, nombre de véhicules dans AGENTS.md et README.md.
+- **Limites.** Rendu logiciel seulement : aucun FPS, aucune mémoire, aucun iPhone ni Mac Intel mesuré. Boîte et pont estimés. Portes arrière et porte coulissante solidaires de la caisse. Emblème très proche de l'étoile réelle, voulu par le propriétaire.
+- **Fusion de `main`** ([028f789](https://github.com/aqmtsoudage/Destruction-Fury/commit/028f789) : `u2`, `u3`, voitures en lots dans Godot). Conflits sur les listes du catalogue, les index, `vehicles_meta.gd`, `blend_cars.py`, le tableau Utilitaires et ce journal : les deux côtés gardés, 43 véhicules. Rejoué ensuite :
+  - paquets 43 + 43, quatre cas de chargement web, import Godot sans erreur ; bloc `u5` de `vehicles_meta.gd` et `u5.glb` régénérés à l'identique ;
+  - export Standard de `u5` avec le `blend_cars.py` fusionné : mêmes triangles, `WHEELCLASH` 0 ;
+  - `lots.gd` avec `u5` (Standard Classique, xHigh Fury, Low Nawak) : 15 stades sans écart ;
+  - web : onglet Utilitaires `u1`, `u2`, `u3`, `u5`, fiche et garages des trois modes ;
+  - Godot : `cockpit_match` xHigh Fury, crevaison et perte de roue en Low, chocs avant et latéral en Low, partie Nawak au Parking sans sortie. `u5` y reste le nez au mur, comme `g1` : le banc tient l'accélérateur à fond.
+- **Seconde fusion de `main`** ([335b191](https://github.com/aqmtsoudage/Destruction-Fury/commit/335b191) : `u6`, `ra` refaite, vitres claires communes, garage en deux pages). Mêmes listes en conflit, les deux côtés gardés, 44 véhicules. Essais dans l'entrée suivante.
+- **Troisième fusion de `main`** ([0d3b568](https://github.com/aqmtsoudage/Destruction-Fury/commit/0d3b568) : `u8`, `pk` allégé, clés `gate` et `intv`). Mêmes listes en conflit, réunies ; 45 véhicules.
+- **Quatrième fusion de `main`** ([fae91c6](https://github.com/aqmtsoudage/Destruction-Fury/commit/fae91c6) : `u7`, vitres de tous les véhicules). Mêmes listes en conflit, réunies ; 46 véhicules.
+- **Cinquième fusion de `main`** ([7a0da83](https://github.com/aqmtsoudage/Destruction-Fury/commit/7a0da83) : `u4`, `rm` allégé, clés `pan` et `bay`). Mêmes listes en conflit, réunies ; 47 véhicules.
+- **État Git.** Branche `feat/utilitaires-sprinter-ii`, PR brouillon vers `main`, non fusionnée.
+- **Prochaine action.** Relecture du propriétaire sur la PR brouillon ; essai sur appareil réel.
+
+## 23 décembre 2026 — Le Colosse (u5) · Portes du chargement qui s'ouvrent et s'arrachent, vitres claires, sièges visibles dès Standard
+
+Claude Code · `feat/utilitaires-sprinter-ii` · base [52e9af6](https://github.com/aqmtsoudage/Destruction-Fury/commit/52e9af6) (`main` 7a0da83 fusionnée) · Web et Godot · suite de « Le Colosse (u5) »
+
+- **Demandes du propriétaire.** « Fais pour les porte arrière et coulissant », « Fais les vitre transparente à l'avant », « Intégre les sièges intérieur visible de standard (définition plus grossière) à XHigh puis pr et fusion ».
+- **Avant.** Battants arrière et coulissante solidaires de la caisse : ils se déformaient sans s'ouvrir. Vitres opaques en Standard, cabine visible en xHigh seulement ; une plaque noire derrière les vitres de porte la cachait encore.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `U5` : `U5_PORTES` (contours des trois portes, donnés à la clé commune `pan`), `u5_soute` (parois, plancher, passages de roue, cloison et marche dans le groupe caché `bay` ; doublures `dinR1`, `dinL2`, `dinR2`), appelée par `hidfix`, `u5_cabine` (cloison en trois pans qui suivent la caisse ; en xHigh, bourrelets, tiges d'appuie-tête et accoudoir), `u5_x` (plaque des vitres de porte réduite à un cadre). Code commun : `HtKit.patch` accepte plusieurs trous.
+- **Portes.** Mécanisme commun arrivé avec `u4` (`pan`, `bay`), utilisé tel quel : découpe, seuils, jeu, ouverture. Un premier mécanisme propre à `u5` (clé `ouv`), écrit avant la fusion de `u4`, a été retiré avant livraison.
+- **Chute des grandes portes.** `dropBig` et `big` dans [docs/index.html](docs/index.html), `BIG_DOOR` et `_drop_big` dans [car_damage.gd](scripts/vehicle/car_damage.gd) : une porte de plus de 2,5 m de haut tourne autour de son milieu et finit à plat (`fl` dans `updDebris`, paramètre `flat` de `Fx.add_debris` dans [fx.gd](scripts/fx/fx.gd)). Avant, elle restait plantée debout, à moitié dans le sol. Seul `u5` dépasse ce seuil.
+- **Vitres et cabine.** Clé commune `intv` : verre vraiment transparent et cabine modélisée visibles dès Standard. Opacités de la règle commune des vitres (14 % devant). En Low, cabine calculée par le shader commun.
+- **Ombre des flancs (web).** Peinture à deux faces : l'ombre propre dessinait un quadrillage sur les grands flancs. Pour `u5`, l'ombre de la caisse et des panneaux se prend sur les faces arrière, comme en Low. Il en reste une trace légère sur une porte entrouverte.
+- **Paquets.** `docs/veh/{std,xq}/u5.dfv.gz`, `assets/vehicles/u5.glb`, `assets/vehicles/xq/u5.glb`, bloc `u5` de `vehicles_meta.gd`. Standard 49 972 triangles, 54 objets, 25 matières ; xHigh 149 664, 54, 25. Aucun autre paquet changé.
+- **Guides.** [u5.md](guides/u5.md), [degats.md](guides/agents/degats.md) et [utilitaires.md](guides/agents/utilitaires.md) : `pan` vaut aussi pour `u5`, règle des grandes portes.
+- **Essais sur cette version** (rendu logiciel) :
+  - export officiel : `WHEELCLASH` 0 dans les deux qualités (76 et 80 objets) ; paquets 47 + 47 ; chargement web (4 cas) ; import Godot 0 erreur ;
+  - portes ouvertes puis tombées, cabine de face et de côté : web et Godot, Low, Standard et xHigh ; porte avant arrachée en Standard ; portes posées à plat au sol en Standard ;
+  - trois chocs espacés dans Godot : la porte pend dès le premier, part au troisième. Le premier passage a bloqué sur une erreur du script d'essai (champ `hg` de l'ancien mécanisme), corrigée puis rejouée ;
+  - chocs web : 7 en Standard, 3 en xHigh, 3 en Low ; chocs Godot : 7 en Standard, 4 en xHigh, 4 en Low. 0 erreur, images regardées ;
+  - lots : web Standard 9 états ; Godot Classique Standard, Nawak Low, Fury xHigh, 5 stades chacun ; 0 écart ;
+  - `cockpit_fit` ; partie Nawak au Parking (`cockpit_match`) ; menu et fiche sur téléphone émulé ;
+  - autres véhicules, géométrie neuve, choquée et portes ôtées, `main` contre cette version : Godot Standard, 46 identiques ; Godot Low et xHigh, 43 identiques dans chaque qualité, `ji` et `s5`, avec `ht` en Low et `rv` en xHigh, différents au premier passage puis identiques 2 fois sur 2 une fois isolés (tirage du banc sous charge) ; web Standard, 45 identiques, `a6` identique 3 fois sur 3 isolé.
+- **Essais d'une version précédente, non refaits** : comparaison web des autres véhicules en Low et xHigh ; `fury_kits` High et xHigh ; roues Low et xHigh ; parties Fury et Classique ; Skatepark web.
+- **Mesures non refaites.** IoU et contours : la caisse et les pièces extérieures n'ont pas changé. Banc de conduite : masse, volumes de choc et réglages inchangés.
+- **Limites.** Rendu logiciel seulement : aucun FPS, iPhone, Mac Intel ni carte graphique réelle. Rendu Mobile de Godot et multijoueur non essayés. 28 triangles de marge en Standard. La fiche du menu garde des vitres teintées.
+- **Fusion suivante de `main`** ([48721f6](https://github.com/aqmtsoudage/Destruction-Fury/commit/48721f6), `d1` seul) : conflit dans ce journal uniquement, les deux entrées gardées. Aucun fichier du jeu commun aux deux branches n'a changé ; bancs non rejoués, paquets et import revérifiés.
+- **État Git.** Branche `feat/utilitaires-sprinter-ii`, PR 193 vers `main`, fusion demandée par le propriétaire.
+- **Prochaine action.** Essai sur appareil réel.

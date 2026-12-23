@@ -34,13 +34,14 @@ const MAX_DENTS := 24
 const MAX_PNL := 12
 ## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
 ## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
-const FLUSH := ["u2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "w2", "ec", "dt", "cp", "u1", "u3", "u4", "ra", "u6", "u7", "u8"]
+const FLUSH := ["u2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "w2", "ec", "dt", "cp", "u1", "u3", "u4", "ra", "u5", "u6", "u7", "u8"]
 ## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
 ## en l'air (web : HOODF).
 const HOOD_FRONT := {"rm": 3.1, "e3": 2.92, "d1": 2.72}
 ## Verre vraiment transparent et habitacle du modèle visibles dès Standard au lieu de xHigh ; les autres modèles montrent
 ## l'habitacle calculé par car_glass.gdshaderinc (web : CLAIR).
 const CLEAR := ["ra", "rm", "u6", "u7"]
+const BIG_DOOR := 2.5                # hauteur (m) au-delà de laquelle une porte de fourgon tombe autour de son milieu
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
 const L_LOOSE := 24.0
@@ -2298,9 +2299,23 @@ func _drop_part(p: Dictionary, forced := Vector3.ZERO) -> void:
 	_carry_off(p, m)
 	if String(p["key"]).begins_with("mir"):
 		_split_mirror(m, kick)
-	Fx.inst.add_debris(m, p["r"], car.linear_velocity, false, kick)
+	if p.has("lo") and p["lo"]["k"] in ["slide", "leaf"] and (p["box"] as AABB).size.y > BIG_DOOR:
+		_drop_big(p, kick)
+	else:
+		Fx.inst.add_debris(m, p["r"], car.linear_velocity, false, kick)
 	if p.has("hinge") and is_instance_valid(p["hinge"]):
 		(p["hinge"] as Node3D).queue_free()
+
+
+## Porte de fourgon de plus de BIG_DOOR de haut (u5) : elle tourne autour de son milieu, pas de sa charnière, et finit à plat au sol.
+func _drop_big(p: Dictionary, kick: Vector3) -> void:
+	var m: Node3D = p["m"]
+	var c := Node3D.new()
+	c.name = "porte"
+	m.get_parent().add_child(c)
+	c.transform = m.transform * Transform3D(Basis.IDENTITY, (p["mi"] as MeshInstance3D).mesh.get_aabb().get_center())
+	m.reparent(c, true)
+	Fx.inst.add_debris(c, p["r"], car.linear_velocity, false, kick, Vector3.BACK if p["lo"]["k"] == "leaf" else Vector3.RIGHT)
 
 
 ## Verres et clignotants du modèle (maillages fixes, d'un seul tenant) : coupés par côté et par bout pour qu'ils puissent partir

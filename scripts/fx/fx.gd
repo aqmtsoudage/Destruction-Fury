@@ -102,7 +102,7 @@ func _process(dt: float) -> void:
 
 ## Détache un nœud de la voiture et le laisse tomber (r = rayon pour rebondir au sol).
 ## kick : vitesse de départ (monde) d'une pièce arrachée par un choc ; sans elle, vitesse du jeu web.
-func add_debris(node: Node3D, r: float, car_vel: Vector3, wheel := false, kick := Vector3.ZERO) -> void:
+func add_debris(node: Node3D, r: float, car_vel: Vector3, wheel := false, kick := Vector3.ZERO, flat := Vector3.ZERO) -> void:
 	var xf := node.global_transform
 	node.get_parent().remove_child(node)
 	add_child(node)
@@ -116,6 +116,8 @@ func add_debris(node: Node3D, r: float, car_vel: Vector3, wheel := false, kick :
 	if kick == Vector3.ZERO:
 		kick = Vector3(car_vel.x * 0.7 + randf_range(-2.5, 2.5), randf_range(2.0, 4.5), car_vel.z * 0.7 + randf_range(-2.5, 2.5))
 	throw(node, r, kick, wheel)
+	if flat != Vector3.ZERO:
+		_debris[-1]["flat"] = flat
 
 
 ## Lance un nœud déjà placé dans Fx avec la vitesse vel (addDebris du jeu web) : plus il part vite,
@@ -265,15 +267,26 @@ func _update_debris(dt: float) -> void:
 			o.rotate_object_local(Vector3.RIGHT, av.x * dt)
 			o.rotate_object_local(Vector3.UP, av.y * dt)
 			o.rotate_object_local(Vector3.BACK, av.z * dt)
+		var fl: Vector3 = d.get("flat", Vector3.ZERO)
+		var lean := 0.0                  # grande plaque (porte de fourgon) : 0 à plat, 1 sur la tranche
+		if fl != Vector3.ZERO:
+			var n := o.global_basis.orthonormalized() * fl
+			lean = sqrt(maxf(0.0, 1.0 - n.y * n.y))
+			r = 0.12 + 0.75 * lean
 		var gy := arena.height_at(p.x, p.z) + r
 		if p.y < gy:
 			p.y = gy
+			if lean > 0.02:
+				# Elle bascule du côté où elle penche.
+				var n := o.global_basis.orthonormalized() * fl
+				var ax := n.cross(Vector3.UP * (1.0 if n.y >= 0.0 else -1.0))
+				o.global_rotate(ax.normalized() if ax.length_squared() > 1e-6 else Vector3.RIGHT, minf(asin(lean), dt * (1.0 + 5.0 * (1.0 - lean))))
 			v.y = -v.y * 0.3 if v.y < -1.5 else 0.0
 			var fr := 0.99 if wheel else 0.8
 			v.x *= fr
 			v.z *= fr
 			d["av"] = (d["av"] as Vector3) * 0.7
-			if Vector2(v.x, v.z).length() < 0.3 and v.y == 0.0:
+			if Vector2(v.x, v.z).length() < 0.3 and v.y == 0.0 and lean < 0.03:
 				d["rest"] = true
 				if wheel:
 					# Roue couchée à plat.
