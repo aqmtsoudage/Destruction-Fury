@@ -401,6 +401,7 @@ func _build_ground() -> void:
 	var mat := ShaderMaterial.new()
 	var dome := kind == DOME
 	mat.shader = preload("res://shaders/ground_dome.gdshader") if dome else preload("res://shaders/ground.gdshader")
+	mat.render_priority = 2      # en dernier : le sol caché par les voitures, les murs et le décor échoue au test de profondeur
 	if dome:
 		# Dôme : carte de profondeur des ornières (la même que la physique), parallaxe et ombre propre
 		# selon le niveau des matériaux (Low : normales renforcées et couleur seulement).

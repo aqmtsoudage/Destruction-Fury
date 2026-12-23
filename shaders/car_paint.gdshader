@@ -364,10 +364,16 @@ void fragment() {
 	w /= w.x + w.y + w.z + 1e-4;
 	// Masques : R rayures, G écaillage, B rouille et grain, A coulures (environ 0,6 m par motif).
 	// (Toujours lus, même en Textures « Simples » : une seule lecture en Low, voir tri().)
-	vec4 M = tri(dmg_m, lpos * 1.6, w);
-	// Rayures dans le sens du frottement : la même carte étirée de 4 fois à l'horizontale (en long sur les flancs,
-	// en travers sur le nez et la queue), comme les traces d'un mur ou d'un rail.
-	float sr = tri(dmg_m, lpos * vec3(0.4, 1.6, 0.4), w).r;
+	// Tôle intacte et propre : les six lectures n'auraient aucun effet, elles sont sautées.
+	bool usee = dmg > 0.0 || v_crs > 0.0 || dirt > 0.047 || soot > 0.0 || !FRONT_FACING;
+	vec4 M = vec4(0.0);
+	float sr = 0.0;
+	if (usee) {
+		M = tri(dmg_m, lpos * 1.6, w);
+		// Rayures dans le sens du frottement : la même carte étirée de 4 fois à l'horizontale (en long sur les flancs,
+		// en travers sur le nez et la queue), comme les traces d'un mur ou d'un rail.
+		sr = tri(dmg_m, lpos * vec3(0.4, 1.6, 0.4), w).r;
+	}
 	// Tôle froissée : normale et relief des plis (arêtes qui perdent la peinture, creux sombres).
 	vec3 cn = normalize(lnrm);
 	float ch = 0.5;

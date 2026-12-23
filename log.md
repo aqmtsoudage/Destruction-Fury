@@ -4390,3 +4390,28 @@ Claude Code · `claude/laughing-bardeen-0cl6ry` · base `4f68ffc` · Godot et We
 - **Limites.** Ni carte graphique réelle, ni iPhone, ni téléphone : les pourcentages viennent d'un rendu logiciel. La place des flaques de la Casse n'est pas la même dans Godot et sur le web. En rendu Compatibilité, le toit de la tribune ouest de la Casse ne projette pas son ombre sur la piste (il le fait en rendu Mobile).
 - **Fusion de `main`** (`46d5f01`, PR 208 à 213). Conflits dans `docs/index.html` (lampes, cadre d'ombre, shader du sol, atelier de la Casse) : les deux côtés sont gardés, sauf l'ombre de la lampe de l'atelier, qui n'existe plus. Chaque remplacement de texte du sol (`vNz`) retrouve sa cible. Puis `667b381` (PR 215, conduite) : seul ce journal se heurtait, les deux entrées sont gardées.
 - **Reprise.** Mission terminée sur `claude/laughing-bardeen-0cl6ry` (départ `4f68ffc`, `main` fusionné à `667b381`), [PR 216](https://github.com/aqmtsoudage/Destruction-Fury/pull/216), fusion demandée par le propriétaire. À prévoir : [PR 214](https://github.com/aqmtsoudage/Destruction-Fury/pull/214) ne se heurte qu'à ce journal (essai de fusion à blanc) ; [PR 144](https://github.com/aqmtsoudage/Destruction-Fury/pull/144) (Stade) touche aussi `weather.gd`, `backdrop.gd`, `gen_sky.py` et `index.html`. Prochaine action : relever le compteur sur iPhone en City et à la Casse.
+
+## 24 décembre 2026 — Voitures et sol moins chers à dessiner (Godot)
+
+Claude Code · `perf/godot-pixel` · base [12f1755](https://github.com/aqmtsoudage/Destruction-Fury/commit/12f1755) (`main`, PR 215 et 216 comprises) · Godot uniquement · suite Godot de la PR 212 (web)
+
+- **Avant.** Le moteur dessinait la peinture et le sol, les deux matières les plus chères, dans un ordre quelconque : souvent avant les pièces, les voitures et les murs qui les cachent, donc pour rien. La peinture lisait aussi ses six masques de rayures, d'écaillage et de rouille sur une tôle neuve et propre, où ils n'ont aucun effet.
+- **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd), `setup`** — `paint.render_priority = 1` : la peinture passe après les autres pièces opaques.
+- **[scripts/arena/arena.gd](scripts/arena/arena.gd), `_build_ground`** — `mat.render_priority = 2` : le sol (Dôme compris) passe en dernier.
+- **[shaders/car_paint.gdshader](shaders/car_paint.gdshader), `fragment`** — `usee` : les masques `M` et `sr` ne sont lus que si la tôle a un choc, un pli, de la boue, de la suie, ou si c'est sa face arrière.
+- **[guides/agents/performances.md](guides/agents/performances.md)** — Règle de l'ordre de dessin et piège de mesure ci-dessous.
+- **Mesures** (Mesa llvmpipe, temps processeur par image, versions alternées, médiane des écarts appariés).
+
+  | Changement | Voiture propre | Boue forte | Cabossée |
+  |---|---|---|---|
+  | Ordre de dessin, voiture et sol en vue de poursuite, xHigh | −8,5 % | −9,8 % | −7,0 % |
+  | Même vue, Standard | −12,2 % | −8,4 % | −10,3 % |
+  | Masques sautés, voiture seule de près, xHigh | −11 à −15 % | −1 à +1 % | +1 à +2 % (bruit) |
+
+  Partie complète au Stade (6 voitures, Low et Standard) : gain non mesurable, le bruit va jusqu'à ±17 %.
+- **Piège du banc.** Le même code, chargé comme fichier du projet ou recopié dans un `Shader.new()`, donnait +12 à +16 % : l'ordre de dessin changeait. C'est ce qui a révélé le gain. Les mesures ci-dessus comparent des versions chargées de la même façon.
+- **Images.** Masques : identiques, neuve, boueuse, couverte de suie et cabossée (Mobile en Standard et xHigh, Compatibilité en Low et xHigh). Ordre de dessin : partie réelle en Low au Stade, au Dôme, à la Casse, en City et au Skatepark, trois vues chacune, 0,02 % de valeurs différentes au plus (égalités de profondeur). Aucune erreur de script ni de shader.
+- **Écarté.** Sol : relief sans filtrage anisotrope, fissures et détail coupés là où ils ne se voient pas. La PR 216 a déjà fait les trois, sa version est gardée. Bruit de boue sauté sous son seuil : gain sous le bruit de mesure.
+- **Limites.** Ni carte graphique réelle, ni téléphone. Sur les puces à rendu par tuiles, qui éliminent seules les surfaces cachées, l'ordre de dessin peut ne rien apporter. Clairière, Parking et Champ de maïs non regardés avec le nouvel ordre. Préchauffage désactivé dans le banc de partie réelle, faute de mémoire.
+- **Constaté, non corrigé.** [tools/regression/paint_check.gd](tools/regression/paint_check.gd) ne compile plus sur `main` : son `FxStub.add_debris` n'a pas le paramètre `flat` ajouté à `Fx.add_debris`.
+- **Reprise.** Mission terminée sur la branche ; fusion à la demande du propriétaire. À faire : mesurer sur un vrai PC avec le compteur caché.
