@@ -9,6 +9,7 @@
 // rutAt en travers de l'ornière de départ et, pendant le match d'IA, les demi-secondes passées à l'arrêt.
 // Usage (racine du projet ; Chromium et Playwright installés, three r128 local) :
 //   THREE_JS=/chemin/three.min.js node tools/regression/dome_shots_web.js <qualité 0-3> <dossier> <étiquette> [sim_s] [nuit 0|1] [arène]
+// [nuit] n'agit qu'au Stade, à la Clairière et au Parking (lumière unique ailleurs).
 const { chromium } = require('playwright');
 const fs = require('fs');
 const http = require('http');

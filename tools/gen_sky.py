@@ -28,12 +28,14 @@ Sorties dans assets/textures/sky/ :
                     « Simples » (Backdrop.env_cube) : le ciel au-dessus de l'horizon, le sol dessous ;
                     valeurs = luminance linéaire du ciel (couleur affichée « dé-tonemappée »)
                     encodée en sRGB, comme le lit shaders/env_box.gdshader.
-Le ciel « evening » (City) est aussi écrit pour le jeu web : docs/tex/sky_city.jpg (2048 x 1024).
+Les ciels « afterglow » (City) et « ember » (Casse auto) sont aussi écrits pour le jeu web : docs/tex/sky_<ciel>.jpg
+(2048 x 1024) et docs/tex/env_<ciel>.jpg (le même cube des reflets).
 Le script imprime la couleur moyenne de l'horizon de chaque ciel : à recopier dans
 scripts/arena/backdrop.gd (SKIES).
 """
 import argparse
 import os
+import shutil
 import sys
 import urllib.request
 from pathlib import Path
@@ -50,7 +52,9 @@ S_MIN = 1.0 - 2.0 * np.pi * 3.0 / 16.0
 CAP = 0.95                     # blanc affiché le plus fort
 SUN_U = 0.5 + np.arctan2(-53.0, 36.0) / (2.0 * np.pi)       # soleil du jour, sd = (−53, 73, −36)
 MOON_U = 0.5 + np.arctan2(-20.0, 13.0) / (2.0 * np.pi)      # lumière de la nuit, sd = (−20, 92, −13)
-EVE_U = 0.5 + np.arctan2(-88.0, -19.0) / (2.0 * np.pi)      # soleil bas de City, sd = (−88, 44, 19)
+EVE_U = 0.5 + np.arctan2(-88.0, -19.0) / (2.0 * np.pi)      # ancien soleil bas de City (ciel evening)
+AFTER_U = 0.5 + np.arctan2(-90.0, 5.0) / (2.0 * np.pi)      # lueur du couchant de City : ouest, dans l'axe du boulevard
+EMBER_U = 0.5 + np.arctan2(-90.0, 12.0) / (2.0 * np.pi)     # lueur du couchant de la Casse auto : ouest, face au hangar
 DAWN_U = 0.5 + np.arctan2(63.4, -29.6) / (2.0 * np.pi)      # aube de la Clairière, sd = (63.4, 18.8, 29.6)
 
 # Ciels : photo, direction (u de la source où est le soleil/la lune : None = pixel le plus
@@ -65,9 +69,20 @@ SKIES = {
                  tint=(0.97, 1.0, 1.04), sat=0.9, ground=(0.17, 0.165, 0.155)),
     "fog": dict(hdr="kloofendal_misty_morning_puresky", src_u=None, u=SUN_U, k=0.42,
                 tint=(1.0, 1.0, 1.0), sat=0.9, ground=(0.30, 0.30, 0.29)),
-    # City, « Le dernier rayon » : soleil bas à l'ouest, ciel chaud à l'horizon.
+    # City, « Crépuscule après l'averse » : le soleil vient de passer sous les toits, à l'ouest ; la nappe de l'averse s'en
+    # va, déchirée de cramoisi, sous un ciel violet. Horizon remonté de lift degrés : l'or passe au-dessus des toits du
+    # bout du boulevard.
+    "afterglow": dict(hdr="belfast_sunset_puresky", src_u=None, u=AFTER_U, k=0.05, lift=6.0,
+                 tint=(1.06, 0.98, 1.0), sat=1.15, ground=(0.10, 0.085, 0.09), web=True),
+    # Casse auto, « Nuit au crépuscule » : une braise à l'horizon ouest, le bleu profond au-dessus, les premières étoiles.
+    # L'arène est une cuvette entourée de gradins : la lueur est remontée de lift degrés pour passer au-dessus des toits.
+    "ember": dict(hdr="syferfontein_0d_clear_puresky", src_u=None, u=EMBER_U, k=0.065, soft=0.75, lift=7.0,
+                  tint=(1.0, 0.95, 1.0), sat=1.0, ground=(0.05, 0.045, 0.045), stars=2600, web=True,
+                  ramp=[(7, (1.3, 0.42, 0.10)), (9.5, (1.25, 0.52, 0.22)), (13, (1.12, 0.70, 0.66)), (19, (0.90, 0.80, 1.05)),
+                        (30, (0.74, 0.90, 1.15)), (90, (0.68, 0.92, 1.18))]),
+    # Plus dans le jeu : matière des nuages de tools/gen_front_sky.py et tools/gen_blue_sky.py (image 4K seulement).
     "evening": dict(hdr="kloppenheim_06_puresky", src_u=None, u=EVE_U, k=0.36,
-                    tint=(1.14, 1.0, 0.84), sat=1.25, ground=(0.20, 0.17, 0.14)),
+                    tint=(1.14, 1.0, 0.84), sat=1.25, ground=(0.20, 0.17, 0.14), only4k=True),
     "night": dict(hdr="kloppenheim_02_puresky", src_u=None, u=MOON_U, k=0.09,
                   tint=(0.88, 0.96, 1.15), sat=1.1, ground=(0.035, 0.035, 0.04)),
     "night_cloudy": dict(hdr="kloppenheim_07_puresky", src_u=None, u=MOON_U, k=0.08,
@@ -138,8 +153,9 @@ def smoothstep(a, b, x):
     return t * t * (3.0 - 2.0 * t)
 
 
-def to_pano(hdr, W, shift_u, ns=6):
-    """Reprojection équivalente (W x 3W/16), sur-échantillonnée en hauteur (ns sous-lignes)."""
+def to_pano(hdr, W, shift_u, ns=6, lift=0.0):
+    """Reprojection équivalente (W x 3W/16), sur-échantillonnée en hauteur (ns sous-lignes) ; horizon remonté de
+    lift degrés (dessous : voir lift_haze)."""
     Hs, Ws, _ = hdr.shape
     H = W * 3 // 16
     xs = ((np.arange(W, dtype=np.float32) + 0.5) / W + shift_u) * Ws - 0.5
@@ -147,6 +163,8 @@ def to_pano(hdr, W, shift_u, ns=6):
     for k in range(ns):
         s = 1.0 - (np.arange(H, dtype=np.float32) + (k + 0.5) / ns) / H * (1.0 - S_MIN)
         el = np.degrees(np.arcsin(np.clip(s, -1.0, 1.0)))
+        if lift:
+            el = np.maximum((el - lift) * 90.0 / (90.0 - lift), 0.3)
         ys = np.clip((90.0 - el) / 180.0 * Hs - 0.5, 0.0, Hs - 1.0)
         mx = np.broadcast_to(xs[None, :], (H, W)).astype(np.float32)
         my = np.broadcast_to(ys[:, None], (H, W)).astype(np.float32)
@@ -160,8 +178,15 @@ def row_elev(H):
 
 
 def grade(p, cfg):
-    """HDR → couleurs affichées (0..CAP), sous l'horizon fondu vers la couleur de l'horizon."""
+    """HDR → couleurs affichées (0..CAP), sous l'horizon fondu vers la couleur de l'horizon.
+    ramp : teintes en plus selon l'élévation [(degrés, (r, v, b)), ...] ; soft : écarts de lumière adoucis (exposant)."""
+    if "soft" in cfg:
+        lum = np.maximum(p @ np.array([0.2126, 0.7152, 0.0722], np.float32), 1e-6)[..., None]
+        p = p * lum ** (cfg["soft"] - 1.0)
     lin = p * cfg["k"] * np.asarray(cfg["tint"], np.float32)
+    if "ramp" in cfg:
+        el, e = row_elev(p.shape[0]), [q[0] for q in cfg["ramp"]]
+        lin = lin * np.stack([np.interp(el, e, [q[1][c] for q in cfg["ramp"]]) for c in range(3)], -1)[:, None, :].astype(np.float32)
     d = srgb(aces(lin))
     if cfg["sat"] != 1.0:
         l = d @ np.array([0.2126, 0.7152, 0.0722], np.float32)
@@ -221,6 +246,52 @@ def grade_ldr(d, cfg):
     t = smoothstep(0.0, -2.5, el)[:, None, None]
     d = d * (1.0 - t) + hz[None, None, :] * t
     return d, hz
+
+
+def lift_haze(d, lift):
+    """Sous un horizon remonté : les couleurs de la bande qui le surmonte, adoucies en azimut."""
+    H, W, _ = d.shape
+    el = row_elev(H)
+    row = d[(el > lift + 0.4) & (el < lift + 2.6)].mean(0)[None]
+    row = cv2.GaussianBlur(np.concatenate([row[:, -400:], row, row[:, :400]], 1), (0, 0), 90, None, 0.1)[:, 400:-400]
+    t = smoothstep(lift + 1.6, lift - 0.4, el)[:, None, None]
+    return d * (1.0 - t) + row * t
+
+
+def add_stars(d, n, seed=11):
+    """Premières étoiles (couleurs affichées) : n points, peu de brillantes ; aucune dans la lueur ni près de l'horizon."""
+    H, W, _ = d.shape
+    rng = np.random.default_rng(seed)
+    lay = np.zeros_like(d)
+    u, s = rng.random(n), rng.random(n) * 0.97 + 0.03                 # s = sin(élévation) : densité égale partout
+    mag = rng.random(n) ** 7.0                                        # beaucoup de faibles, quelques brillantes
+    warm = rng.random(n)[:, None]
+    col = np.array([0.80, 0.88, 1.0]) * (1 - warm) + np.array([1.0, 0.93, 0.82]) * warm
+    x, y = u * W, (1.0 - s) / (1.0 - S_MIN) * H
+    for i in range(n):
+        r = 0.62 + 0.55 * mag[i]
+        a = (0.16 + 0.84 * mag[i]) * smoothstep(0.10, 0.42, s[i])
+        x0, y0 = int(np.floor(x[i])), int(np.floor(y[i]))
+        sx = r / max(np.sqrt(1.0 - s[i] ** 2), 0.2)                   # rond à l'écran : l'image s'étire vers le zénith
+        for yy in range(max(y0 - 3, 0), min(y0 + 4, H)):
+            for xx in range(x0 - 9, x0 + 10):
+                g = np.exp(-(((xx + 0.5 - x[i]) / sx) ** 2 + ((yy + 0.5 - y[i]) / r) ** 2))
+                if g > 0.02:
+                    lay[yy, xx % W] = np.maximum(lay[yy, xx % W], col[i] * (a * g))
+    lum = d @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+    return d + lay * smoothstep(0.42, 0.16, lum)[..., None]
+
+
+def save_web(name, d, q=88):
+    """Jeu web : le même ciel en projection équirectangulaire (docs/tex, 2048 x 1024)."""
+    he, we = 1024, 2048
+    sin_e = np.sin((0.5 - (np.arange(he) + 0.5) / he) * np.pi)
+    rows = np.clip((1.0 - sin_e) / (1.0 - S_MIN) * d.shape[0] - 0.5, 0, d.shape[0] - 1)
+    src = cv2.resize(d, (we, d.shape[0]), interpolation=cv2.INTER_AREA)
+    r0 = np.floor(rows).astype(int)
+    r1 = np.minimum(r0 + 1, d.shape[0] - 1)
+    f = (rows - r0)[:, None, None].astype(np.float32)
+    save_jpg(ROOT / "docs" / "tex" / name, src[r0] * (1 - f) + src[r1] * f, q)
 
 
 def save_jpg(path, d, q):
@@ -297,23 +368,22 @@ def main():
         else:
             su = cfg["src_u"]
         print("%s : %s, soleil u = %.4f → %.4f" % (name, cfg["hdr"], su, cfg["u"]))
-        p = to_pano(hdr, 4096, su - cfg["u"])
+        p = to_pano(hdr, 4096, su - cfg["u"], lift=cfg.get("lift", 0.0))
         d, hz = grade(p, cfg)
+        if "lift" in cfg:
+            d = lift_haze(d, cfg["lift"])
+        if "stars" in cfg:
+            d = add_stars(d, cfg["stars"])
         save_jpg(OUT / ("%s_4k.jpg" % name), d, 90)
+        if cfg.get("only4k"):
+            continue
         d2 = cv2.resize(d, (2048, 384), interpolation=cv2.INTER_AREA)
         save_jpg(OUT / ("%s_2k.jpg" % name), d2, 90)
         save_jpg(OUT / ("%s_env.jpg" % name), env_strip(d, hz, cfg["ground"]), 90)
         print("  horizon : Color(%.4f, %.4f, %.4f)" % tuple(hz))
-        if name == "evening":
-            # Jeu web : le même ciel en projection équirectangulaire (docs/tex/sky_city.jpg, 2048 x 1024).
-            he, we = 1024, 2048
-            sin_e = np.sin((0.5 - (np.arange(he) + 0.5) / he) * np.pi)
-            rows = np.clip((1.0 - sin_e) / (1.0 - S_MIN) * d.shape[0] - 0.5, 0, d.shape[0] - 1)
-            src = cv2.resize(d, (we, d.shape[0]), interpolation=cv2.INTER_AREA)
-            r0 = np.floor(rows).astype(int)
-            r1 = np.minimum(r0 + 1, d.shape[0] - 1)
-            f = (rows - r0)[:, None, None].astype(np.float32)
-            save_jpg(ROOT / "docs" / "tex" / "sky_city.jpg", src[r0] * (1 - f) + src[r1] * f, 88)
+        if "web" in cfg:
+            save_web("sky_%s.jpg" % name, d)
+            shutil.copyfile(OUT / ("%s_env.jpg" % name), ROOT / "docs" / "tex" / ("env_%s.jpg" % name))
 
 
 if __name__ == "__main__":

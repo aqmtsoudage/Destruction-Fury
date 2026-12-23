@@ -22,6 +22,11 @@ enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING, CITY, MAIS }
 ## Dôme : direction de la rampe de projecteurs (lumière principale, vers la source), assez basse (40°)
 ## pour que les ornières portent une ombre lisible. Lue par Weather et par le sol (ground_dome.gdshader).
 const DOME_KEY := Vector3(-40.0, 55.0, -52.0)
+## City et Casse auto : couche d'affichage du sol. Ses lampes y sont peintes (City) ou calculées à ses sommets (Casse) :
+## les lampes du décor et les phares ne l'éclairent pas une seconde fois.
+const GROUND_LAYER := 1 << 10
+## Casse auto : décor au bord de la piste, le seul que les phares et les lampes de l'atelier éclairent (CasseNight.LAMP_MASK).
+const NEAR_LAYER := 1 << 11
 const KINDS := [STADE, CLAIRIERE, SKATEPARK, DOME, CASSE, PARKING, CITY, MAIS]
 
 ## Place du véhicule exposé au garage.
@@ -39,7 +44,7 @@ const STACK_H := 0.78       # hauteur d'une épave aplatie (m)
 
 var data: ArenaData
 var kind := STADE
-## Casse auto de nuit, variante « après la pluie » : sol détrempé, hangar éclairé, terrasses de carcasses
+## Casse auto, une nuit après la pluie : sol détrempé, hangar éclairé, terrasses de carcasses
 ## (voir CasseNight). Aspect seulement : tracé, collisions, adhérence, dégâts et sons ne changent pas.
 var after_rain := false
 ## Obstacles fixes que l'IA contourne (Casse auto, Parking, City) : Vector3(x, z, rayon).
@@ -70,7 +75,7 @@ static func valid(k: int) -> int:
 ## Choisit l'arène. À appeler avant add_child().
 func setup(p_kind: int) -> void:
 	kind = valid(p_kind)
-	after_rain = kind == CASSE and Weather.wants_night()
+	after_rain = kind == CASSE
 	blocks = []
 	_nav = []
 	if kind == CITY:
@@ -439,6 +444,8 @@ func _build_ground() -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Sol"
 	mi.mesh = mesh
+	if kind == CITY or kind == CASSE:
+		mi.layers = GROUND_LAYER
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # le sol ne projette pas d'ombre
 	add_child(mi)
 
@@ -546,6 +553,7 @@ func _build_wall() -> void:
 	# City : les façades bordent la chaussée (CityDecor), le mur n'est qu'une collision ; Skatepark : la barrière
 	# bâchée qui suit le sol est dans SkateDecor.
 	mi.visible = kind != CITY and kind != SKATEPARK
+	mi.set_meta("pres", kind == CASSE)
 	add_child(mi)
 	var body := StaticBody3D.new()
 	body.name = "MurCollision"
@@ -699,8 +707,7 @@ func _build_stacks() -> void:
 			var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, rng.randf_range(-0.025, 0.025)) * Basis(Vector3.FORWARD, rng.randf_range(-0.025, 0.025))
 			var o := Vector3(x + rng.randf_range(-0.15, 0.15), y0 + l * STACK_H - 0.02, z + rng.randf_range(-0.15, 0.15))
 			var c := Color.hex((int(cols[rng.randi() % cols.size()]) << 8) | 0xff).srgb_to_linear()
-			if after_rain:      # peintures passées : sombres et ternes, la rouille fait le reste (CasseNight.stack_mat)
-				c = c.lerp(Color(0.2, 0.18, 0.16), 0.55) * 0.8
+			c = c.lerp(Color(0.2, 0.18, 0.16), 0.55) * 0.8      # peintures passées : sombres et ternes, la rouille fait le reste (CasseNight.stack_mat)
 			per[rng.randi() % shapes.size()].append([Transform3D(b, o), c])
 		var cs := CollisionShape3D.new()
 		var shp := BoxShape3D.new()
@@ -710,7 +717,7 @@ func _build_stacks() -> void:
 		body.add_child(cs)
 		for k in [-1.35, 0.0, 1.35]:
 			obstacles.append(Vector3(x + cos(a) * k, z - sin(a) * k, 1.05))
-	var mat := CasseNight.stack_mat() if after_rain else ArenaDecor.grime(0xffffff, 0.7, 1.6, 0.4, 0.0, false, true)
+	var mat := CasseNight.stack_mat()
 	for t in shapes.size():
 		var list: Array = per[t]
 		if list.is_empty():
@@ -727,6 +734,7 @@ func _build_stacks() -> void:
 		mi.name = "EpavesMaillage%d" % t
 		mi.multimesh = mm
 		mi.material_override = mat
+		mi.set_meta("pres", true)
 		add_child(mi)
 	_build_heaps(body)
 
@@ -776,6 +784,7 @@ func _build_heaps(body: StaticBody3D) -> void:
 	mi.name = "TasPneus"
 	mi.multimesh = mm
 	mi.material_override = ArenaDecor.sm(0x18171a, 0.92, 0.7, false)
+	mi.set_meta("pres", true)
 	add_child(mi)
 
 

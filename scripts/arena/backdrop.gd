@@ -16,16 +16,16 @@ const SKIES := {
 	"cloudy": Color(0.6679, 0.6862, 0.7040),
 	"rain": Color(0.5838, 0.5730, 0.5605),
 	"fog": Color(0.6873, 0.6853, 0.6954),
-	"evening": Color(0.6764, 0.6164, 0.5489),
+	"afterglow": Color(0.2832, 0.2004, 0.1487),     # City, crépuscule après l'averse
+	"ember": Color(0.2736, 0.0745, 0.0149),         # Casse auto, nuit au crépuscule
 	"night": Color(0.1185, 0.1517, 0.2028),
 	"night_cloudy": Color(0.1033, 0.1065, 0.1183),
 	"dawn": Color(0.6178, 0.6819, 0.7524),
 	# Champ de maïs (tools/gen_front_sky.py) : le front arrive, puis il couvre tout.
 	"front_a": Color(0.7451, 0.6745, 0.5804),
 	"front_b": Color(0.5333, 0.5412, 0.5490),
-	# Skatepark (tools/gen_blue_sky.py) : heure bleue dégagée, puis couverte.
+	# Skatepark (tools/gen_blue_sky.py) : heure bleue.
 	"blue": Color(0.3294, 0.3843, 0.5412),
-	"blue_b": Color(0.2431, 0.2745, 0.3843),
 }
 
 

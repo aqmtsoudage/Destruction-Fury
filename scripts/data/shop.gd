@@ -79,65 +79,12 @@ const HELMETS := [0xff6a13, 0xc2412d, 0xe0b12b, 0x2f6fa8, 0x3f7a3a, 0x7b3fa0, 0x
 const WIN_POINTS := {"easy": 150, "medium": 300, "hard": 500}
 const KILL_POINTS := 50
 
-## Notes des véhicules sur l'écran Jouer et leur fiche (0 à 1).
-const STATS := {
-	"x4": {"Vitesse": 0.6, "Couple": 0.75, "Poids": 0.55, "Blindage": 0.65, "Boue": 0.9},
-	"jp": {"Vitesse": 0.55, "Couple": 0.7, "Poids": 0.4, "Blindage": 0.5, "Boue": 1.0},
-	"rd": {"Vitesse": 0.45, "Couple": 0.75, "Poids": 0.55, "Blindage": 0.7, "Boue": 0.95},
-	"pk": {"Vitesse": 0.55, "Couple": 0.8, "Poids": 0.6, "Blindage": 0.7, "Boue": 0.85},
-	"rc": {"Vitesse": 1.0, "Couple": 0.6, "Poids": 0.2, "Blindage": 0.3, "Boue": 0.35},
-	"sd": {"Vitesse": 0.75, "Couple": 0.65, "Poids": 0.5, "Blindage": 0.7, "Boue": 0.45},
-	"u2": {"Vitesse": 0.52, "Couple": 0.52, "Poids": 0.21, "Blindage": 0.2, "Boue": 0.62},
-	"g1": {"Vitesse": 0.69, "Couple": 0.48, "Poids": 0.12, "Blindage": 0.16, "Boue": 0.62},
-	"p9": {"Vitesse": 0.72, "Couple": 0.5, "Poids": 0.14, "Blindage": 0.16, "Boue": 0.62},
-	"s5": {"Vitesse": 0.74, "Couple": 0.53, "Poids": 0.16, "Blindage": 0.16, "Boue": 0.5},
-	"a6": {"Vitesse": 0.72, "Couple": 0.5, "Poids": 0.15, "Blindage": 0.16, "Boue": 0.52},
-	"o1": {"Vitesse": 0.84, "Couple": 0.65, "Poids": 0.23, "Blindage": 0.17, "Boue": 0.4},
-	"e3": {"Vitesse": 0.8, "Couple": 0.64, "Poids": 0.22, "Blindage": 0.24, "Boue": 0.48},
-	"w2": {"Vitesse": 0.82, "Couple": 0.65, "Poids": 0.28, "Blindage": 0.3, "Boue": 0.46},
-	"ec": {"Vitesse": 0.86, "Couple": 0.72, "Poids": 0.25, "Blindage": 0.26, "Boue": 0.6},
-	"d1": {"Vitesse": 0.79, "Couple": 0.68, "Poids": 0.25, "Blindage": 0.23, "Boue": 0.68},
-	"ht": {"Vitesse": 0.8, "Couple": 0.7, "Poids": 0.2, "Blindage": 0.25, "Boue": 0.7},
-	"wg": {"Vitesse": 0.65, "Couple": 0.55, "Poids": 0.4, "Blindage": 0.6, "Boue": 0.5},
-	"tr": {"Vitesse": 0.4, "Couple": 0.65, "Poids": 0.75, "Blindage": 0.8, "Boue": 0.6},
-	"dp": {"Vitesse": 0.3, "Couple": 0.7, "Poids": 0.85, "Blindage": 0.9, "Boue": 0.8},
-	"tw": {"Vitesse": 0.42, "Couple": 0.65, "Poids": 0.72, "Blindage": 0.78, "Boue": 0.55},
-	"bs": {"Vitesse": 0.4, "Couple": 0.65, "Poids": 0.8, "Blindage": 0.7, "Boue": 0.45},
-	"mv": {"Vitesse": 0.6, "Couple": 0.5, "Poids": 0.5, "Blindage": 0.55, "Boue": 0.45},
-	"ml": {"Vitesse": 0.45, "Couple": 0.85, "Poids": 0.7, "Blindage": 0.9, "Boue": 1.0},
-	"ct": {"Vitesse": 0.32, "Couple": 0.72, "Poids": 0.9, "Blindage": 0.82, "Boue": 0.6},
-	"sp": {"Vitesse": 1.0, "Couple": 0.7, "Poids": 0.3, "Blindage": 0.3, "Boue": 0.25},
-	"mk": {"Vitesse": 0.55, "Couple": 1.0, "Poids": 0.8, "Blindage": 0.75, "Boue": 1.0},
-	"rm": {"Vitesse": 0.5, "Couple": 0.9, "Poids": 0.75, "Blindage": 0.8, "Boue": 0.85},
-	"mx": {"Vitesse": 0.28, "Couple": 0.78, "Poids": 1.0, "Blindage": 0.88, "Boue": 0.62},
-	"cy": {"Vitesse": 0.85, "Couple": 0.8, "Poids": 0.65, "Blindage": 0.6, "Boue": 0.5},
-	"rv": {"Vitesse": 0.6, "Couple": 0.55, "Poids": 0.5, "Blindage": 0.65, "Boue": 0.7},
-	"tg": {"Vitesse": 0.62, "Couple": 0.5, "Poids": 0.45, "Blindage": 0.55, "Boue": 0.5},
-	"x3": {"Vitesse": 0.8, "Couple": 0.65, "Poids": 0.55, "Blindage": 0.55, "Boue": 0.4},
-	"u5": {"Vitesse": 0.45, "Couple": 0.52, "Poids": 0.62, "Blindage": 0.5, "Boue": 0.42},
-	"rr": {"Vitesse": 0.6, "Couple": 0.72, "Poids": 0.62, "Blindage": 0.68, "Boue": 0.75},
-	"dt": {"Vitesse": 0.5, "Couple": 0.4, "Poids": 0.38, "Blindage": 0.45, "Boue": 0.75},
-	"mu": {"Vitesse": 0.85, "Couple": 0.75, "Poids": 0.6, "Blindage": 0.6, "Boue": 0.3},
-	"gt": {"Vitesse": 0.92, "Couple": 0.75, "Poids": 0.55, "Blindage": 0.55, "Boue": 0.4},
-	"my": {"Vitesse": 0.75, "Couple": 0.72, "Poids": 0.6, "Blindage": 0.62, "Boue": 0.4},
-	"cp": {"Vitesse": 0.8, "Couple": 0.65, "Poids": 0.25, "Blindage": 0.3, "Boue": 0.45},
-	"ji": {"Vitesse": 0.5, "Couple": 0.5, "Poids": 0.15, "Blindage": 0.3, "Boue": 0.95},
-	"ra": {"Vitesse": 0.6, "Couple": 0.46, "Poids": 0.43, "Blindage": 0.5, "Boue": 0.62},
-	"u6": {"Vitesse": 0.42, "Couple": 0.6, "Poids": 0.52, "Blindage": 0.5, "Boue": 0.4},
-	"u1": {"Vitesse": 0.45, "Couple": 0.42, "Poids": 0.18, "Blindage": 0.16, "Boue": 0.62},
-	"u7": {"Vitesse": 0.48, "Couple": 0.66, "Poids": 0.42, "Blindage": 0.42, "Boue": 0.35},
-	"u8": {"Vitesse": 0.84, "Couple": 0.4, "Poids": 0.12, "Blindage": 0.1, "Boue": 0.14},
-	"u3": {"Vitesse": 0.45, "Couple": 0.52, "Poids": 0.3, "Blindage": 0.26, "Boue": 0.62},
-	"u4": {"Vitesse": 0.5, "Couple": 0.55, "Poids": 0.45, "Blindage": 0.5, "Boue": 0.5},
-}
 ## Catalogue du menu (CATS du jeu web) : catégories, puis véhicules du plus léger au plus lourd (mass).
-const CATS := [["car", "Voitures", ["ht", "rc", "cp", "sp", "gt", "mv", "sd", "mu"]], ["classic", "Classics", ["g1", "s5", "p9", "a6", "e3", "w2", "ec", "d1", "wg"]],
+const CATS := [["car", "Voitures", ["sp", "cp", "ht", "rc", "gt", "mv", "sd", "mu"]], ["classic", "Classics", ["g1", "p9", "a6", "s5", "e3", "ec", "d1", "w2", "wg"]],
 	["oldschool", "Old School", ["o1"]],
-	["suv", "SUV", ["dt", "ra", "tg", "rv", "x3", "my", "rr", "cy"]], ["x4", "4x4", ["ji", "jp", "rd", "x4", "pk", "ml", "rm", "mk"]],
-	["util", "Utilitaires", ["u8", "u1", "u2", "u3", "u4", "u6", "u5", "u7"]],
+	["suv", "SUV", ["dt", "tg", "ra", "my", "rv", "cy", "x3", "rr"]], ["x4", "4x4", ["ji", "pk", "jp", "mk", "x4", "rd", "rm", "ml"]],
+	["util", "Utilitaires", ["u8", "u1", "u2", "u3", "u4", "u7", "u6", "u5"]],
 	["truck", "Camions", ["tw", "tr", "bs", "dp", "ct", "mx"]]]
-const DRIVE_HINT := {"rwd": "arrière glissant, craint les chocs arrière", "fwd": "sous-vireuse, craint les chocs avant",
-	"awd": "motricité, pertes réparties"}
 
 ## Skins (modes Classique et Nawak) : dessin sur les flancs, couleur de base, rampe de gyrophares.
 ## Le dessin est décrit par une liste d'opérations, lues par LiveryArt :
