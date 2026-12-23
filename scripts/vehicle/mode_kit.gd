@@ -3,7 +3,7 @@ extends RefCounted
 ## Accessoires ajoutés aux véhicules selon le mode (étape 5), repris de Car.build du jeu web :
 ## - Fury (façon Mad Max) : bélier à pointes devant, plaques de blindage rouillées sur les flancs,
 ##   pots verticaux qui crachent des flammes, grille sur le pare-brise,
-##   compresseur chromé sur le capot ;
+##   compresseur chromé sur le capot (celui du moteur, à l'arrière pour rc) ;
 ## - Nawak : de gros yeux rigolos sur le toit.
 ## Chaque groupe est un seul maillage, partagé par toutes les voitures du même modèle,
 ## et se détache comme les autres pièces (car_damage.gd).
@@ -249,7 +249,8 @@ static func _meshes(id: String, car: Car) -> Dictionary:
 		if big:
 			k.box(Vector3(0.06, 0.36 * sc, 0.12 * sc), Transform3D(Basis(), Vector3(0.16 * sc, 0.05 * sc, 0.3 * sc)), KitMesh.DARK)
 		out["blower"] = k.commit()
-		out["blower_pos"] = Vector3(0.0, float(hood[0]) - 0.04, float(hood[1]))
+		var cm: Array = m.get("capm", hood)      # capm : capot du moteur arrière
+		out["blower_pos"] = Vector3(0.0, float(cm[0]) - 0.04, float(cm[1]))
 	_cache[key] = out
 	return out
 
@@ -292,7 +293,7 @@ static func build_fury(car: Car) -> void:
 	if d.has("blower"):
 		var b := _mi(car, d["blower"], false)
 		b.position = d["blower_pos"]
-		car.damage.add_part(b, 0, 48.0, 0.2)
+		car.damage.add_part(b, 1 if b.position.z < 0.0 else 0, 48.0, 0.2)
 	car.flame_pipes = d["flames"]
 
 

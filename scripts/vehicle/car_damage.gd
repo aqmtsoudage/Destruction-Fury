@@ -976,6 +976,8 @@ func _panel(cut: PanelCut, q: int, d: Dictionary, out: Array[Dictionary]) -> int
 ## Moteur modélisé sous le capot (voitures et camions à capot : voir EngineBay), posé caché ; le capot qui s'ouvre,
 ## se plie ou part le dévoile (_reveal_engine). Les camions à cabine avancée n'ont pas de capot.
 func _setup_engine(body_mi: MeshInstance3D, defs: Dictionary, stats: Array[MeshInstance3D]) -> void:
+	if _hid.has("frunk"):
+		return      # coffre modélisé sous le capot avant : le moteur est derrière, dans trunkin
 	var hood := {}
 	for p in _parts:
 		if p.get("cover", false):
@@ -1024,7 +1026,8 @@ func _engine_shell(root: Node, hb: AABB, defs: Dictionary, stats: Array[MeshInst
 ## passages de roue avant (archL, archR). Les morceaux d'une clé (un par matériau) sont fusionnés en un seul maillage,
 ## couleur dans les sommets : un appel de dessin par pièce, et seulement quand elle se voit.
 ## - intérieur de porte : suit sa porte, visible dès que le jeu s'ouvre ;
-## - coffre vide : apparaît quand le couvercle s'ouvre ou part (la tôle dessous disparaît) ;
+## - coffre vide (moteur pour rc) : apparaît quand le couvercle s'ouvre ou part (la tôle dessous disparaît) ;
+## - coffre avant (frunk, rc) : de même sous le capot, à la place du moteur commun (EngineBay) ;
 ## - passage de roue : apparaît quand l'aile est arrachée (la tôle dessous disparaît) ;
 ## - compartiment de charge (bay, u4) : commun à la coulissante et aux battants, apparaît dès que l'un d'eux s'ouvre ou part.
 func _setup_hid() -> void:
@@ -1075,6 +1078,7 @@ func _setup_hid() -> void:
 					continue
 				var k: String = p["lo"]["k"]
 				if (key == "trunkin" and k == "trunk" and not p.get("cover", false)) \
+						or (key == "frunk" and k == "hood") \
 						or (key == "bay" and k in ["slide", "leaf"]) \
 						or (key.begins_with("arch") and k == "fender" and float(p["lo"]["s"]) * c.x > 0.0):
 					p["rev"] = mi
@@ -1185,7 +1189,7 @@ func _reveal_hid(p: Dictionary, hole: bool) -> void:
 
 ## Le capot s'ouvre, se plie ou part : le moteur apparaît et la tôle qu'il couvrait disparaît.
 func _reveal_engine(p: Dictionary) -> void:
-	if p.has("rev") and p["lo"]["k"] in ["trunk", "slide", "leaf"]:
+	if p.has("rev") and p["lo"]["k"] in ["hood", "trunk", "slide", "leaf"]:
 		_reveal_hid(p, true)
 	if p.has("lo") and p["lo"].has("gate") and p.has("pid"):
 		_pnl[int(p["pid"]) - 1] = Vector4(0.0, 0.0, 0.0, 2.0)

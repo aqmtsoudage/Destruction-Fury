@@ -24,6 +24,8 @@ const GRILLE := ["police", "gend", "ambu", "fire"]
 const OWN_TAIL := ["rd", "jp", "pk", "rm", "sd", "ji"]
 ## Châssis commun affiché plus haut (m) sous une caisse à garde au sol élevée, sans effet sur les dégâts (web : UBUP).
 const UB_UP := {"ji": 0.2, "cp": 0.2}
+## Moteur et boîte à l'arrière du dessous de caisse, réservoir devant, pas d'arbre de transmission (web : UBR).
+const UB_REAR := ["rc"]
 
 
 # ================================================================ dessous de caisse
@@ -92,9 +94,14 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 	var yt := maxf(yb - 0.01, float(bot) + 0.05 if bot != null else 0.0)
 	for z in [a * 0.85, -b * 0.6, (a - b) * 0.2]:
 		bx.call(W * 0.66, yt - yb + 0.09, 0.1, 0.0, (yt + yb - 0.09) * 0.5, z, DK)
-	bx.call(W * 0.32, 0.18, 0.62, 0.0, yb - 0.1, a - 0.05, GR)
-	bx.call(0.28, 0.16, 0.55, 0.0, yb - 0.08, a - 0.72, GR)
-	if t["drive"] != "fwd":
+	var ar := car.type_id in UB_REAR
+	if ar:
+		bx.call(W * 0.32, 0.18, 0.62, 0.0, yb - 0.01, -b - 0.83, GR)
+		bx.call(0.28, 0.16, 0.55, 0.0, yb - 0.05, -b + 0.12, GR)
+	else:
+		bx.call(W * 0.32, 0.18, 0.62, 0.0, yb - 0.1, a - 0.05, GR)
+		bx.call(0.28, 0.16, 0.55, 0.0, yb - 0.08, a - 0.72, GR)
+	if t["drive"] != "fwd" and not ar:
 		var z0 := a - 1.02
 		var z1 := -b + 0.14
 		cyl_z.call(0.045, z0 - z1, 0.0, minf(yb - 0.09, wr * 1.05), (z0 + z1) * 0.5, ST, 8)
@@ -109,7 +116,10 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 			var yi: float = q["yi"]
 			k.cone(Vector3(-xi - 0.03, yi, z), Vector3.RIGHT, 0.07, 0.07, 2.0 * xi + 0.06, GR, 10)
 			bx.call(0.18, absf(yb - 0.04 - yi) + 0.12, 0.22, 0.0, (yb - 0.04 + yi) * 0.5, z, GR)
-	bx.call(W * 0.36, 0.2, 0.55, W * 0.16, yb - 0.1, -b + (1.2 if big else 0.75), BK)
+	if ar:
+		bx.call(W * 0.36, 0.2, 0.55, 0.0, yb - 0.1, a - 0.66, BK)
+	else:
+		bx.call(W * 0.36, 0.2, 0.55, W * 0.16, yb - 0.1, -b + (1.2 if big else 0.75), BK)
 	for q: Array in BRACES.get(car.type_id, []):
 		for sx: float in ([-1.0, 1.0] if q[6] else [1.0]):
 			# Mailles de 12 cm : le support se creuse avec ce qu'il porte (leviers de la dépanneuse).
