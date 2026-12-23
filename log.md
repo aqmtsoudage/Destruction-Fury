@@ -4390,3 +4390,27 @@ Claude Code · `claude/laughing-bardeen-0cl6ry` · base `4f68ffc` · Godot et We
 - **Limites.** Ni carte graphique réelle, ni iPhone, ni téléphone : les pourcentages viennent d'un rendu logiciel. La place des flaques de la Casse n'est pas la même dans Godot et sur le web. En rendu Compatibilité, le toit de la tribune ouest de la Casse ne projette pas son ombre sur la piste (il le fait en rendu Mobile).
 - **Fusion de `main`** (`46d5f01`, PR 208 à 213). Conflits dans `docs/index.html` (lampes, cadre d'ombre, shader du sol, atelier de la Casse) : les deux côtés sont gardés, sauf l'ombre de la lampe de l'atelier, qui n'existe plus. Chaque remplacement de texte du sol (`vNz`) retrouve sa cible. Puis `667b381` (PR 215, conduite) : seul ce journal se heurtait, les deux entrées sont gardées.
 - **Reprise.** Mission terminée sur `claude/laughing-bardeen-0cl6ry` (départ `4f68ffc`, `main` fusionné à `667b381`), [PR 216](https://github.com/aqmtsoudage/Destruction-Fury/pull/216), fusion demandée par le propriétaire. À prévoir : [PR 214](https://github.com/aqmtsoudage/Destruction-Fury/pull/214) ne se heurte qu'à ce journal (essai de fusion à blanc) ; [PR 144](https://github.com/aqmtsoudage/Destruction-Fury/pull/144) (Stade) touche aussi `weather.gd`, `backdrop.gd`, `gen_sky.py` et `index.html`. Prochaine action : relever le compteur sur iPhone en City et à la Casse.
+
+## 23 décembre 2026 — Comète (sp) · Moteur à l'arrière, malle à l'avant
+
+Claude Code · `claude/bold-maxwell-7af4yn` · base `12f1755` · Web et Godot · suite de « Conduite · Transmissions, puissance et couple réels », qui signalait le défaut
+
+- **Demande du propriétaire.** « Reprend juste l'alpine pour y placer le moteur à l'arrière comme une vrai ». Seule la Comète est concernée.
+- **Avant.** Les données de conduite étaient déjà celles d'un moteur central, mais le capot avant cachait le compartiment moteur commun, la fumée et le feu sortaient de l'avant, et le couvercle arrière n'était pas un ouvrant.
+- **[blend_cars.py](tools/blender/blend_cars.py)**
+  - `sp_moteur` (nouveau, `hidfix` de `sp`) : groupe caché `trunkin`, quatre cylindres turbo transversal derrière les sièges, boîte à gauche, turbo, catalyseur, silencieux transversal, bac et cloison fermée des deux côtés ; groupe caché `malle`, habillage, bac vide, joint, trousse de gonflage. En xHigh, sous la lunette : cache moteur noir, deux prises d'air, deux ventilateurs.
+  - Fiche `sp` : `moteur`, `lid`, `capot`, `fusmat` (matières ramenées à 25).
+  - `export` : clés `lid` et `hc` ; `moteur` avec `lid` garde le capot avant ; `malle` reconnue comme groupe caché ; occlusion calculée sur leurs propres parois pour `trunkin` et `malle` des modèles à `lid`, comme `bay`.
+- **[docs/index.html](docs/index.html)** : `panDefs` (couvercle `lid`, capot `hc` sur leur vrai joint), `cutPan` (contour vu de dessus), mise à l'échelle de `lid` et `hc`, `hidAttach` et ouverture du capot (`malle`), pas de compartiment moteur commun quand le capot couvre une malle.
+- **Godot** : [car_damage.gd](scripts/vehicle/car_damage.gd) (`_pan_defs`, `_top_contour` nouveau, `_setup_engine`, `_setup_hid`, `_reveal_engine`), [panel_cut.gd](scripts/vehicle/panel_cut.gd) (`_one`), [dfv_to_glb.py](tools/dfv_to_glb.py) (`METRIC`). Modèles et `vehicles_meta.gd` : entrée `sp` seule.
+- **Règle durable** : clés `lid`, `capot` et groupe `malle` dans [degats.md](guides/agents/degats.md).
+- **Effet en match.** Fumée, feu et traces partent de l'arrière ; « Moteur en feu » se déclenche sur un gros choc arrière et non plus avant. Points de vie, seuils, masse, moteur et transmission inchangés.
+- **Écartés.** `tz` (coffre ordinaire) raccourcissait la zone d'écrasement arrière ; `pan` changeait le regroupement de l'habitacle. Le petit bac de coffre du vrai modèle est omis : il cacherait le moteur.
+- **Poids.** Standard 44 603 → 48 981 triangles, 46 → 50 objets ; xHigh 86 990 → 98 336, 46 → 51 ; 25 matières avant et après.
+- **Sources.** Manuel d'utilisation Alpine A110, « compartiment moteur arrière » (user-manual.alpinecars.com, page 787) ; Ultimate Specs (moteur transversal central) ; notice de montage d'admission LIFE110 (barre d'aluminium, conduits). Sans cotes publiées : dimensions des organes estimées d'après la place mesurée dans la caisse.
+- **Tests.**
+  - Export Standard et xHigh : code 0, `WHEELCLASH` 0, aucun sommet du moteur ni de la malle hors de la caisse. `test_dfv_packages.py` : 47 + 47 ; `test_web_vehicle_packages.js` : OK.
+  - Web, Chromium en rendu logiciel : géométrie construite des 47 véhicules comparée avant et après en Standard, seul `sp` change ; `lots_web` Standard et xHigh, 0 écart ; captures Low et xHigh (neuve, couvercles ôtés), chocs avant et arrière en Standard, 0 erreur de page.
+  - Godot 4.7, rendu Compatibility : captures Low et xHigh, chocs avant et arrière en Low, témoins `u8` et `rc` ; `crush_box` Low et xHigh, `fury_kits` High et xHigh, `lots` Low, `fury_match` xHigh Fury : OK, aucun `SCRIPT ERROR`.
+- **Limites.** Images par seconde non mesurées ; ni iPhone, ni Mac, ni rendu Mobile de Godot, ni multijoueur. Mode Fury : le compresseur chromé commun reste sur le capot avant. `rc` et `s5` montrent toujours leur moteur à l'avant.
+- **Passation.** Travail terminé sur la branche, sans PR. Prochaine action : accord du propriétaire pour la PR.
