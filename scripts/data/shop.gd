@@ -122,11 +122,12 @@ const STATS := {
 	"ji": {"Vitesse": 0.5, "Couple": 0.5, "Poids": 0.15, "Blindage": 0.3, "Boue": 0.95},
 	"ra": {"Vitesse": 0.6, "Couple": 0.46, "Poids": 0.43, "Blindage": 0.5, "Boue": 0.62},
 	"u1": {"Vitesse": 0.45, "Couple": 0.42, "Poids": 0.18, "Blindage": 0.16, "Boue": 0.62},
+	"u3": {"Vitesse": 0.45, "Couple": 0.52, "Poids": 0.3, "Blindage": 0.26, "Boue": 0.62},
 }
 ## Catalogue du menu (CATS du jeu web) : catégories, puis véhicules du plus léger au plus lourd (mass).
 const CATS := [["car", "Voitures", ["ht", "rc", "cp", "sp", "gt", "mv", "sd", "mu"]], ["classic", "Classics", ["g1", "s5", "p9", "a6", "e3", "w2", "ec", "d1", "wg"]],
 	["suv", "SUV", ["dt", "ra", "tg", "rv", "x3", "my", "rr", "cy"]], ["x4", "4x4", ["ji", "jp", "rd", "x4", "pk", "ml", "rm", "mk"]],
-	["util", "Utilitaires", ["u1", "u2"]],
+	["util", "Utilitaires", ["u1", "u2", "u3"]],
 	["truck", "Camions", ["tw", "tr", "bs", "dp", "ct", "mx"]]]
 const DRIVE_HINT := {"rwd": "arrière glissant, craint les chocs arrière", "fwd": "sous-vireuse, craint les chocs avant",
 	"awd": "motricité, pertes réparties"}
