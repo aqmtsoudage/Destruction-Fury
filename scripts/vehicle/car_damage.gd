@@ -1041,9 +1041,9 @@ func _engine_shell(root: Node, hb: AABB, defs: Dictionary, stats: Array[MeshInst
 ## passages de roue avant (archL, archR). Les morceaux d'une clé (un par matériau) sont fusionnés en un seul maillage,
 ## couleur dans les sommets : un appel de dessin par pièce, et seulement quand elle se voit.
 ## - intérieur de porte : suit sa porte, visible dès que le jeu s'ouvre ;
-## - coffre vide : apparaît quand le couvercle s'ouvre ou part (la tôle dessous disparaît) ;
+## - coffre vide (moteur pour rc) : apparaît quand le couvercle s'ouvre ou part (la tôle dessous disparaît) ;
 ## - passage de roue : apparaît quand l'aile est arrachée (la tôle dessous disparaît) ;
-## - malle avant (malle, sp) : sous le capot d'une voiture à moteur arrière, à la place du moteur ;
+## - malle avant (malle, sp et rc) : sous le capot d'une voiture à moteur arrière, à la place du moteur ;
 ## - compartiment de charge (bay, u4) : commun à la coulissante et aux battants, apparaît dès que l'un d'eux s'ouvre ou part.
 func _setup_hid() -> void:
 	if _hid.is_empty():
