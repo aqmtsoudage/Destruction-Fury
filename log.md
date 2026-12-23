@@ -3900,3 +3900,40 @@ Claude Code · `feat/utilitaires-sprinter-ii` · base [52e9af6](https://github.c
 - **Fusion suivante de `main`** ([48721f6](https://github.com/aqmtsoudage/Destruction-Fury/commit/48721f6), `d1` seul) : conflit dans ce journal uniquement, les deux entrées gardées. Aucun fichier du jeu commun aux deux branches n'a changé ; bancs non rejoués, paquets et import revérifiés.
 - **État Git.** Branche `feat/utilitaires-sprinter-ii`, PR 193 vers `main`, fusion demandée par le propriétaire.
 - **Prochaine action.** Essai sur appareil réel.
+
+## 23 décembre 2026 — Classe Gros 36 (ml) · Modèle allégé, vitres claires, vrais sièges
+
+Claude Code · `claude/amazing-galileo-30lqro` · base `53c4a4b` (fusion de `main` après la PR 193) · Web et Godot
+
+- **Demande du propriétaire.** Alléger `ml` sans changer son aspect, retirer le panneau sombre derrière les vitres, passer le verre en `glassx`, poser deux sièges avant et une banquette. Ni silhouette, ni optiques, ni lignes, ni pièces détachables, ni données de jeu.
+- **Avant.** 52 570 triangles en Standard et 147 836 en xHigh, 67 objets, 22 matières. Un panneau noir plein bouchait la vitre de custode ; le verre partait en `static`, donc opaque dans Godot ; l'habitacle était fait de blocs.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, seul code modifié :
+  - `MlSkin.NT` (caisse) 34 000 / 7 800 → 28 500 / 7 000 ; `MlBump` : pare-chocs arrière 8 000 / 2 000 → 4 600 / 1 500, avant inchangé (voir « Défaut trouvé »).
+  - `ml_x` : verre sans jupe, joint de custode percé au lieu du panneau plein.
+  - `ml_habitacle` et `ml_piqure`, nouvelles : sièges avant et banquette par `coussin`, piqûre en losanges, planche, console, volant, pilote. Blocs simples en Standard.
+  - `SPEC0` de `ml` : clés `interieur`, `glassx`, `fusmat` (objets fixes joints à leur support).
+  - `ht_body` : clé facultative `prem`, qui range le maillage à partir d'un point. Sans effet sur les véhicules qui ne l'ont pas.
+- **Poids.**
+
+| | Standard avant | Standard après | xHigh avant | xHigh après |
+|---|---|---|---|---|
+| Triangles | 52 570 | 48 611 | 147 836 | 137 930 |
+| dont habitacle | 1 052 | 188 | 1 980 | 9 812 |
+| Objets | 67 | 54 | 67 | 55 |
+| Matières | 22 | 20 | 22 | 20 |
+| `.glb` | 2 257 Ko | 2 091 Ko | 5 044 Ko | 4 846 Ko |
+| `.dfv.gz` | 461 Ko | 426 Ko | 1 195 Ko | 1 128 Ko |
+
+- **Fidélité.** Silhouettes superposées avant / après, quatre vues : IoU 0,99998 ou plus, écart d'un pixel au plus (2,5 mm). Surfaces, 99,9 % des points : caisse 0,61 mm en Standard et 0,38 en xHigh, pare-chocs arrière 0,48 et 0,39, pare-chocs avant 0,02 et 0,03.
+- **Défaut trouvé et corrigé.** Dans Godot, les accroches d'un pare-chocs partent du premier sommet au contact de la caisse (`_sup_anc`). Alléger le maillage déplaçait ce sommet : le pare-chocs arrière partait au choc de l'autre côté, l'avant résistait au choc du coin gauche. Le pare-chocs avant garde donc ses triangles d'origine et `prem` rend les accroches d'avant à trois maillages sur quatre.
+- **Pertes de pièces, Godot, avant / après.** Huit tirages sur seize chocs, deux qualités : pare-chocs, marchepieds et échappements identiques. Coins avant à cinq intensités, dix tirages : identiques en Standard, un tirage d'écart sur dix à deux intensités en xHigh. Roue de secours, calandre et rétroviseur droit varient d'un ou deux tirages sur huit.
+- **Effets de bord dans Godot.** Le verre a maintenant sa boîte dans `vehicles_meta.gd` (`static` → `glass`). `_build_collision` pose donc la boîte de contact de la cabine sur la vraie cabine vitrée, au lieu d'une boîte par défaut centrée, et `mode_kit.gd` recule les plaques latérales du mode Fury de 0,88 m. Même traitement que les autres véhicules à vitrage de caisse. Masse, inertie et centre de gravité inchangés. Rien de tel sur le web.
+- **[guides/agents/vehicules.md](guides/agents/vehicules.md)** : `ml` retiré de la liste des dépassements ; une ligne sur les accroches des pare-chocs.
+- **Sources de l'habitacle** (Wikimedia Commons, non versées au dépôt) : `Mercedes-AMG G 63 (W463A) interior.jpg` et `Mercedes-AMG G63 (W464) interior.jpg` (Tokumeigakarinoaoshima, CC BY-SA 4.0) pour l'avant ; `Mercedes-Benz interior G 500, interior, red leather.jpg` (David Adam Kess, CC0) pour la banquette, même cabine.
+- **Tests Web** (Chromium, rendu logiciel), avant et après, Standard et xHigh : 19 vues chacune, dont avant, arrière, côté, gros choc latéral (deux vues), tonneau et vitres cassées. 0 erreur ; mêmes zones de dégâts et mêmes pièces perdues à chaque choc. Vue cockpit identique. Le dossier de l'ancienne banquette traversait la tôle arrière écrasée, ce n'est plus le cas.
+- **Tests Godot** (4.7, OpenGL logiciel), mêmes 19 vues, avant et après, Standard et xHigh : 0 `SCRIPT ERROR` ; vue cockpit au même œil (au millimètre) ; vue Fury. `cockpit_fit`, `cockpit_match` ×3, `crush_box` Low et xHigh, `wheel_damage`, `fury_kits` High et xHigh (47 véhicules) : OK.
+- **Lots.** Godot, avant et après : aucun écart en Low et en xHigh ; en Standard, l'épave dépasse le seuil de 3 points avec le nouveau modèle (5) comme avec l'ancien (4). `lots_web` : Standard sans écart ; en xHigh, dégâts tirés au hasard, 3 passages sur 7 dépassent le seuil à l'état « léger refait » (9 points au plus, isolés sur les arêtes du capot et du pare-chocs), 1 sur 3 avec l'ancien modèle.
+- **Dessins, voiture neuve, après lots.** Godot 21 en Standard (21 avant) et 40 en xHigh (45 avant) ; Web 14 en Standard, 17 en xHigh.
+- **Paquets.** `test_dfv_packages.py` 47 + 47, `test_web_vehicle_packages.js` quatre cas : OK. `WHEELCLASH` 0 et vitres ouvertes 0 dans les deux qualités.
+- **Limites.** L'habitacle ne se déforme pas : au choc latéral maximal, le flanc d'un siège et le bout de la planche paraissent dans la tôle déchirée, comme avant. Rendu logiciel seulement : aucun FPS, aucun iPhone, Mac ni carte graphique réelle ; rendu Godot Mobile et multijoueur non essayés. Fiche du menu non refaite.
+- **Passation.** PR vers `main`, sans fusion : elle revient au propriétaire. Prochaine action : essai sur un vrai appareil.
