@@ -10,6 +10,7 @@ extends SceneTree
 ## pendant le match d'IA les demi-secondes passées à l'arrêt (voitures vivantes sous 0,6 m/s, comme city.gd).
 ## Usage (racine du projet, après un import) :
 ##   xvfb-run -a godot --rendering-driver opengl3 --fixed-fps 60 --path . -s tools/regression/dome_shots.gd -- <qualité 0-3> <dossier> <étiquette> [sim_s] [nuit 0|1] [arène] [pas]
+## [nuit] n'agit qu'au Stade, à la Clairière et au Parking (lumière unique ailleurs).
 ## [pas] « parallaxe,ombre » (par exemple 8,4) force la technique d'ornière du Dôme quel que soit le niveau, pour
 ## comparer à qualité égale les normales seules (0,0) et la parallaxe courte avec ombre propre.
 ## Sorties : <dossier>/godot_<étiquette>_q<qualité>_{depart,poursuite,cockpit,virage,rasante,mobilier,aerien,aerien_fin,rasante_fin}.png

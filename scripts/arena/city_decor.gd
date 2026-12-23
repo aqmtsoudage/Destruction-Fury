@@ -1,29 +1,28 @@
 class_name CityDecor
 extends Node3D
-## Arène City, « Le dernier rayon » : un quartier ancien en fin d'après-midi. Construit le décor décrit
+## Arène City, « Le dernier rayon » : un quartier ancien au crépuscule, après l'averse. Construit le décor décrit
 ## par CityData.DECOR (généré par tools/gen_city.py, le même que docs/maps/city.json du jeu web) :
 ## - "body" : corps des immeubles (boîtes mates qui projettent une ombre) ;
 ## - "bm" : boîtes mates (corniches, bandeaux, balcons, cheminées, toits plats, bordures) ;
 ## - "bs" : boîtes satinées (vitrines, ferronneries, tôle peinte) qui accrochent la lumière ;
-## - "bg" : boîtes lumineuses de jour comme de nuit (vitrine éclairée, marquise du cinéma) ;
-## - "bn" : boîtes lumineuses la nuit seulement (lanternes) ;
+## - "bg" : vitrines éclairées et marquise du cinéma ;
+## - "bn" : lanternes ;
 ## - "quad" : travées des façades, tuiles de l'atlas city_fac (tools/gen_city_facade.py), teintées ;
 ## - "roof" : toits à deux pans ; "awn" : stores en toile (l'un d'eux bouge un peu) ;
 ## - "cyl" : fûts ; "tree" : arbres d'alignement ; "car" : véhicules garés ; "lamp" : lanternes.
 ## Formats : voir tools/gen_city.py (classe Decor). Les collisions (îlots, obstacles fixes) sont
 ## dans Arena._build_blocks : ce script ne pose que de l'image.
-## Qualité : tout tient en une quinzaine de commandes de dessin, les mêmes en Low. À partir de High :
-## lumière chaude de la vitrine et du cinéma, lanternes qui éclairent la nuit.
+## Lumières du soir : la flaque de chaque lanterne est peinte dans le sol (canal B de city_rt.webp, gen_ground.py),
+## son halo et son reflet sur la chaussée mouillée sont dans city_lamp.gdshader, à tous les niveaux.
+## Qualité : tout tient en une quinzaine de commandes de dessin, les mêmes en Low. À partir de High : de vraies
+## lumières chaudes devant les vitrines et le cinéma, pour les façades et les voitures.
 
 const FAC_A := "res://assets/textures/city_fac_a.jpg"
 const FAC_E := "res://assets/textures/city_fac_e.jpg"
 
 var decor: ArenaDecor
-var _glow: Array[StandardMaterial3D] = []       # lumineux jour et nuit
-var _night: Array[StandardMaterial3D] = []      # lumineux la nuit seulement
 var _fac: StandardMaterial3D
 var _awn_mat: ShaderMaterial
-var _lights: Array[OmniLight3D] = []
 var _t := 0.0
 
 
@@ -43,19 +42,15 @@ func _ready() -> void:
 	satin.roughness = 0.22
 	satin.metallic = 0.35
 	_boxes(_f(d, "bs"), satin, false)
-	var glow := ArenaDecor.std()
-	glow.vertex_color_use_as_albedo = true
-	glow.emission_enabled = true
-	glow.emission = Color(1.0, 0.72, 0.4)
-	glow.roughness = 0.4
-	_glow.append(glow)
+	var glow := ShaderMaterial.new()
+	glow.shader = preload("res://shaders/city_shop.gdshader")
 	_boxes(_f(d, "bg"), glow, false)
 	var lamp := ArenaDecor.std()
 	lamp.vertex_color_use_as_albedo = true
 	lamp.emission_enabled = true
 	lamp.emission = Color(1.0, 0.8, 0.5)
+	lamp.emission_energy_multiplier = 3.2
 	lamp.roughness = 0.3
-	_night.append(lamp)
 	_boxes(_f(d, "bn"), lamp, false)
 	_facades(_f(d, "quad"))
 	_roofs(_f(d, "roof"))
@@ -64,7 +59,7 @@ func _ready() -> void:
 	_trees(_f(d, "tree"), _f(d, "leaf"))
 	_cars(_f(d, "car"))
 	_lamps(_f(d, "lamp"))
-	set_night(Weather.night)
+	_glows(_f(d, "lamp"))
 
 
 static func _f(d: Dictionary, k: String) -> PackedFloat32Array:
@@ -75,18 +70,6 @@ func _process(dt: float) -> void:
 	_t += dt
 	if _awn_mat:
 		_awn_mat.set_shader_parameter("t", _t)
-
-
-## Jour : la vitrine et le cinéma brillent déjà dans les rues à l'ombre ; nuit : lanternes et fenêtres.
-func set_night(on: bool) -> void:
-	for m in _glow:
-		m.emission_energy_multiplier = 2.6 if on else 1.5
-	for m in _night:
-		m.emission_energy_multiplier = 3.2 if on else 0.0
-	if _fac:
-		_fac.emission_energy_multiplier = 1.5 if on else 0.85
-	for l in _lights:
-		l.visible = on or l.has_meta("day")
 
 
 func _mmi(mesh: Mesh, m: Material, n: int, cast: bool, colors := true, custom := false) -> MultiMesh:
@@ -161,6 +144,7 @@ func _facades(a: PackedFloat32Array, tex_a := FAC_A, tex_e := FAC_E) -> void:
 		_fac.albedo_texture = load(tex_a)
 		_fac.emission_enabled = true
 		_fac.emission_texture = load(tex_e)
+		_fac.emission_energy_multiplier = 1.5
 	var mi := MeshInstance3D.new()
 	mi.name = "Facades"
 	mi.mesh = mesh
@@ -332,29 +316,56 @@ static func _car_mesh(van: bool) -> ArrayMesh:
 	return st.commit()
 
 
-## Lanternes en applique : x, y, z, lacet. Le bras et la lanterne sont dans "bs" et "bn" ; ici, la
-## flaque de lumière au sol (nuit) et, à partir de High, de vraies lumières pour les plus proches de
-## la place. Entrées à lacet > 50 : sources chaudes de jour (vitrine, cinéma), couleur dans y.
+## Vitrines et cinéma (entrées à lacet > 50 ; les autres sont les lanternes, sans vraie lumière) : à partir de High, une
+## lumière chacun pour les façades et les voitures ; celle du sol est peinte (Arena.GROUND_LAYER).
 func _lamps(a: PackedFloat32Array) -> void:
-	var n := a.size() / 4
-	if n == 0 or not Quality.hq():
+	if not Quality.hq():
 		return
-	var budget := 10 if Quality.xq() else 6
-	for k in n:
-		var i := k * 4
-		var day := a[i + 3] > 50.0
-		if not day and (budget <= 0 or Vector2(a[i], a[i + 2]).length() > 34.0):
+	for i in range(0, a.size(), 4):
+		if a[i + 3] < 50.0:
 			continue
 		var l := OmniLight3D.new()
 		l.position = Vector3(a[i], a[i + 1], a[i + 2])
-		l.light_color = Color(1.0, 0.62, 0.3) if day else Color(1.0, 0.78, 0.5)
-		l.light_energy = 2.4 if day else 1.6
-		l.omni_range = 13.0 if day else 11.0
+		l.light_color = Color(1.0, 0.62, 0.3)
+		l.light_energy = 2.4
+		l.omni_range = 13.0
 		l.omni_attenuation = 1.4
 		l.shadow_enabled = false
-		if day:
-			l.set_meta("day", true)
-		else:
-			budget -= 1
+		l.light_cull_mask = ~Arena.GROUND_LAYER
 		add_child(l)
-		_lights.append(l)
+
+
+## Halo et reflet mouillé de chaque source (city_lamp.gdshader) : lanternes, vitrines, marquise du cinéma (une rampe
+## de 12 m) et son enseigne rouge. Une seule commande de dessin.
+func _glows(a: PackedFloat32Array) -> void:
+	var warm := Color(1.0, 0.5, 0.2)
+	var src: Array = []                          # [position, couleur, force du reflet, rayon du halo, force du halo]
+	for i in range(0, a.size(), 4):
+		var p := Vector3(a[i], a[i + 1], a[i + 2])
+		if a[i + 3] < 50.0:
+			src.append([p, warm, 60.0, 1.5, 0.5])
+		elif p.y < 3.0:
+			src.append([p, warm, 24.0, 0.0, 0.0])
+		else:
+			for k in 5:
+				src.append([p + Vector3(-0.6, 0.6, (k - 2) * 2.4), warm, 30.0, 0.0, 0.0])
+			src.append([p + Vector3(-0.2, 7.2, 0.0), Color(1.0, 0.1, 0.05), 90.0, 6.0, 0.12])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for kind in 2:                               # 0 : halo, 1 : reflet
+		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			st.set_uv(c)
+			st.set_uv2(Vector2(kind, 0.0))
+			st.add_vertex(Vector3(c.x - 0.5, c.y - 0.5, 0.0))
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/city_lamp.gdshader")
+	for k in ["ground_rt", "g_origin", "g_size"]:
+		m.set_shader_parameter(k, decor.arena.ground_mat.get_shader_parameter(k))
+	m.set_shader_parameter("wet", Weather.CITY_WET)
+	var mm := _mmi(st.commit(), m, src.size(), false, true, true)
+	for k in src.size():
+		var s: Array = src[k]
+		mm.set_instance_transform(k, Transform3D(Basis.IDENTITY, s[0]))
+		mm.set_instance_color(k, s[1])
+		mm.set_instance_custom_data(k, Color(s[2], s[3], s[4]))
+	(get_child(-1) as MultiMeshInstance3D).custom_aabb = AABB(Vector3(-80.0, -1.0, -60.0), Vector3(160.0, 30.0, 120.0))

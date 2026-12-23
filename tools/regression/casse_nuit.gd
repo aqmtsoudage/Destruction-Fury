@@ -1,5 +1,6 @@
 extends SceneTree
-## Captures et temps d'image de la Casse auto (jour / nuit), même caméra, même graine, mêmes voitures.
+## Captures et temps d'image de la Casse auto, même caméra, même graine, mêmes voitures. L'arène a une seule lumière :
+## le réglage nuit n'agit plus que sur une version antérieure.
 ## Usage (affichage virtuel, rendu logiciel) :
 ##   xvfb-run -a godot --rendering-driver opengl3 --path . --script tools/regression/casse_nuit.gd -- <qualité 0-3> <nuit 0|1> <préfixe> <vues> [images_mesurées]
 ## Vues (séparées par des virgules) : poursuite (près du sol), entree (entrée du hangar), large (autre
