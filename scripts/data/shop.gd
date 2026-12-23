@@ -113,6 +113,7 @@ const STATS := {
 	"rv": {"Vitesse": 0.6, "Couple": 0.55, "Poids": 0.5, "Blindage": 0.65, "Boue": 0.7},
 	"tg": {"Vitesse": 0.62, "Couple": 0.5, "Poids": 0.45, "Blindage": 0.55, "Boue": 0.5},
 	"x3": {"Vitesse": 0.8, "Couple": 0.65, "Poids": 0.55, "Blindage": 0.55, "Boue": 0.4},
+	"u5": {"Vitesse": 0.45, "Couple": 0.52, "Poids": 0.62, "Blindage": 0.5, "Boue": 0.42},
 	"rr": {"Vitesse": 0.6, "Couple": 0.72, "Poids": 0.62, "Blindage": 0.68, "Boue": 0.75},
 	"dt": {"Vitesse": 0.5, "Couple": 0.4, "Poids": 0.38, "Blindage": 0.45, "Boue": 0.75},
 	"mu": {"Vitesse": 0.85, "Couple": 0.75, "Poids": 0.6, "Blindage": 0.6, "Boue": 0.3},
@@ -131,7 +132,7 @@ const STATS := {
 ## Catalogue du menu (CATS du jeu web) : catégories, puis véhicules du plus léger au plus lourd (mass).
 const CATS := [["car", "Voitures", ["ht", "rc", "cp", "sp", "gt", "mv", "sd", "mu"]], ["classic", "Classics", ["g1", "s5", "p9", "a6", "e3", "w2", "ec", "d1", "wg"]],
 	["suv", "SUV", ["dt", "ra", "tg", "rv", "x3", "my", "rr", "cy"]], ["x4", "4x4", ["ji", "jp", "rd", "x4", "pk", "ml", "rm", "mk"]],
-	["util", "Utilitaires", ["u8", "u1", "u2", "u3", "u4", "u6", "u7"]],
+	["util", "Utilitaires", ["u8", "u1", "u2", "u3", "u4", "u6", "u5", "u7"]],
 	["truck", "Camions", ["tw", "tr", "bs", "dp", "ct", "mx"]]]
 ## Catégorie « Buggy » du catalogue : identifiant réservé. Aucun buggy n'est encore jouable : la catégorie n'est donc
 ## pas dans CATS (pas d'onglet vide). Le jour où un buggy est intégré, ajouter ["buggy", "Buggy", [ses identifiants]]

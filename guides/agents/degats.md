@@ -12,7 +12,7 @@ Le système existe et marche : on l'améliore, on ne le refait pas. Module déta
 - Pièces séparées, charnières, intérieurs : à créer dans `blend_cars.py` puis à réexporter (section 5).
 - Ouvrants au-delà du capot, du coffre et des portes, par clés de la fiche `SPEC0` :
   - `gate` (`u8`) : hayon vertical d'une pièce, articulé en haut.
-  - `pan` (`u4`) : liste de `[nom, a, y, a, y…]`, contour convexe en mètres. `slideL` / `slideR` : porte coulissante, a = z du jeu ; `leafL` / `leafR` : porte arrière battante, a = x. L gauche, R droite. Seuils des portes et du coffre.
+  - `pan` (`u4`, `u5`) : liste de `[nom, a, y, a, y…]`, contour convexe en mètres. `slideL` / `slideR` : porte coulissante, a = z du jeu ; `leafL` / `leafR` : porte arrière battante, a = x. L gauche, R droite. Seuils des portes et du coffre. Une porte de plus de 2,5 m de haut (`u5`) tombe autour de son milieu et finit à plat au sol (`BIG_DOOR`, `big` sur le web).
   - Groupe caché `bay` : compartiment commun à ces ouvrants, montré dès que l'un s'ouvre ; la boîte noire `cargo` n'est alors plus dessinée. `din` : doublure, rattachée à l'ouvrant dont le contour contient son centre.
   - `hidmat` : ramène les pièces cachées à des matières déjà employées, pour tenir la limite de 25. `verres` : matières de glace transparentes, exportées avec leur opacité `a`, non dessinées en Low.
 - Piège connu (Godot) : le rendu Compatibility lit les couleurs de sommets en sRGB, le rendu Mobile en linéaire. `_merge_hid` les convertit pour les modèles à clé `pan` seulement ; les autres gardent leur aspect.
