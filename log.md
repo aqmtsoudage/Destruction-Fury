@@ -3798,3 +3798,36 @@ Claude Code · `feat/utilitaires-trafic-ii` · base [a11e50b](https://github.com
 - **Écart entre les jeux.** La soute paraît plus sombre sous Godot que sur le web.
 - **Limites.** Rendu logiciel seulement : aucun FPS, aucune mémoire, aucun iPhone ni Mac Intel mesuré ; rendu Godot Mobile (Vulkan) et multijoueur non testés. Forme et couleur de l'intérieur d'après photos, sans cotes.
 - **Passation.** PR 194 vers `main`, fusion demandée par le propriétaire. Prochaine action : essai sur un vrai téléphone.
+
+## 23 décembre 2026 — La Turinoise (d1) · Modèle sous les limites de poids, aspect inchangé
+
+Claude Code · `claude/intelligent-hypatia-x4uf2y` · départ [066b132](https://github.com/aqmtsoudage/Destruction-Fury/commit/066b132), repris sur [3c39ffa](https://github.com/aqmtsoudage/Destruction-Fury/commit/3c39ffa) (`main`) · Web et Godot, modèle seul · suite des entrées « La Turinoise (d1) » du 22 décembre
+
+- **Demande du propriétaire.** Alléger d1 sans changer son aspect, déjà validé : un niveau de subdivision de moins sur sa seule fiche en gardant les plis nets, matières voisines jointes, sièges gardés en xHigh et remplacés par des blocs en Standard. Silhouette, optiques, lignes, pièces détachables et données de jeu intouchées.
+- **Poids** (comptés dans les .glb, hors roues ; limites 50 000 / 150 000 triangles, 55 objets, 25 matières).
+
+  | | Triangles | Objets | Matières | DFV (octets) | GLB (octets) |
+  |---|---:|---:|---:|---:|---:|
+  | Standard avant | 42 866 | 69 | 28 | 351 979 | 2 084 852 |
+  | Standard après | 40 662 | 54 | 24 | 334 875 | 1 883 472 |
+  | xHigh avant | 253 290 | 69 | 28 | 1 654 449 | 8 593 976 |
+  | xHigh après | 141 426 | 55 | 25 | 997 136 | 4 795 732 |
+
+  En xHigh : peinture de caisse 136 056 → 55 386, garniture noire 39 752 → 17 992, vitres 13 184 → 3 750.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - `subdiv_mix` (nouvelle), appelée par `subdiv_body` si la fiche porte `xqmix` : caisse au niveau de subdivision inférieur, gardée au niveau complet là où l'ombrage s'écarterait de plus de `xqmix` degrés (arêtes, lèvres d'ailes ; 4 201 faces sur 23 624 pour d1). Vitres et bas de caisse noir toujours réduits. Les sommets gardés sont ceux de l'ancienne caisse. Sans la clé, rien ne change.
+  - `d1_spec` : `xqmix=2.5` et `fusmat` (doublures de porte réunies en `dcard`, `trim` de l'habitacle en `dark`, panneau de console en `d1quilt` ou `d1cloth`, aiguilles en `suit`, `dark` et fond de calandre, `dark` du bouclier en `trim`).
+  - `d1_cabin` : sièges et banquette en blocs en Standard ; sièges xHigh inchangés.
+- **Essais écartés.** Un niveau de moins partout : ombrage de la peinture à 8,2° de l'ancien au 99e centile, contre 4,5° retenu. Jonctions `d1fuel` → `chrome` (trappe noircie), `dark` → `trim` sur les pièces fixes (joints et poignées noircis), `dashm` → `dark` (dessus de planche de bord assombri, vu à travers le pare-brise en xHigh), `dark` → `bare` ou l'inverse dans les passages de roue (doublure éclaircie ou noircie sur le web, aile arrachée).
+- **Paquets** : `docs/veh/{std,xq}/d1.dfv.gz`, `assets/vehicles/d1.glb`, `assets/vehicles/xq/d1.glb`. `vehicles_meta.gd` inchangé. `open_windows.py` (règle commune des vitres) ne trouve rien à ouvrir. Fiche du menu non refaite : mêmes rendus Blender.
+- **Guides** : [guides/d1.md](guides/d1.md) (poids, clés), [guides/agents/vehicules.md](guides/agents/vehicules.md) (`xqmix`, d1 retirée des dépassements).
+- **Mesures avant/après, mêmes vues** (conteneur, rendu logiciel, Standard = q1, xHigh = q3)
+  - Silhouettes superposées, 4 vues à 400 px/m : Standard 0 pixel d'écart ; xHigh IoU 0,99983 à 0,99996 (24 à 61 pixels). IoU au plan : Standard inchangé, xHigh à 0,0001 près.
+  - Surface xHigh : 0,39 mm d'écart au 95e centile.
+  - Dessins : Godot 98 → 95 en Standard, 106 → 100 en xHigh ; primitives xHigh 365 190 → 260 682. Web xHigh : triangles 312 902 → 171 558.
+  - Vues neuves (flancs et reflets rasants, avant, arrière, calandre, habitacle), vitres fendues et brisées, cockpit : Standard identique, sauf le fond des niches du bouclier et de la calandre, un peu plus clair (26/255 au plus sur le web). xHigh : arêtes et légères ondulations du reflet ; reflet un peu plus doux au bord des vitres latérales (rendu Blender).
+  - Chocs avant, arrière, côté, coin, tonneau, gros, arrachement, dans les deux jeux et les deux qualités : mêmes pièces perdues, 0 erreur. Avant, côté et arrachement (et coin sur le web Standard) refaits après la reprise de `main`.
+- **Tests** : paquets, chargement web (4 cas), import Godot 0 `SCRIPT ERROR`, `cockpit_fit` d1, `fury_kits` q2 et q3, `cockpit_match` nawak et fury, `lots_web.js` q1 (9 états) et `lots.tscn` q1 (5 stades) sans écart, WHEELCLASH 0. `g1` et `ec` réexportés en xHigh avec l'ancien et le nouveau script : identiques.
+- **Vu en passant, non corrigé** : sur le web, le châssis commun est gardé en cache (`UBG`) à la première voiture construite ; si elle l'est avant l'arrivée de son paquet, `V.bot` manque et les traverses restent plus fines jusqu'au rechargement. Reproduit avec l'ancien modèle : l'allègement n'y est pour rien.
+- **Limites** : images par seconde, iPhone, Mac, carte graphique réelle et rendu Mobile de Godot non mesurés.
+- **Passation** : modèle fini, rien en cours. Compte d'objets à la limite en xHigh (55) : toute pièce ajoutée doit en joindre une autre.
