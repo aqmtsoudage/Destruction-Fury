@@ -4391,6 +4391,75 @@ Claude Code · `claude/laughing-bardeen-0cl6ry` · base `4f68ffc` · Godot et We
 - **Fusion de `main`** (`46d5f01`, PR 208 à 213). Conflits dans `docs/index.html` (lampes, cadre d'ombre, shader du sol, atelier de la Casse) : les deux côtés sont gardés, sauf l'ombre de la lampe de l'atelier, qui n'existe plus. Chaque remplacement de texte du sol (`vNz`) retrouve sa cible. Puis `667b381` (PR 215, conduite) : seul ce journal se heurtait, les deux entrées sont gardées.
 - **Reprise.** Mission terminée sur `claude/laughing-bardeen-0cl6ry` (départ `4f68ffc`, `main` fusionné à `667b381`), [PR 216](https://github.com/aqmtsoudage/Destruction-Fury/pull/216), fusion demandée par le propriétaire. À prévoir : [PR 214](https://github.com/aqmtsoudage/Destruction-Fury/pull/214) ne se heurte qu'à ce journal (essai de fusion à blanc) ; [PR 144](https://github.com/aqmtsoudage/Destruction-Fury/pull/144) (Stade) touche aussi `weather.gd`, `backdrop.gd`, `gen_sky.py` et `index.html`. Prochaine action : relever le compteur sur iPhone en City et à la Casse.
 
+## 23 décembre 2026 — La Frondeuse (s5) · Moteur à sa vraie place, derrière les sièges
+
+Claude Code · `claude/gracious-noether-yn8bnu` · base `667b381` · Web et Godot · suite de l'entrée « Conduite » (point « Vu en passant ») et de la PR #120
+
+- **Demande du propriétaire.** « Reprend juste la renault 5 pour y placer le moteur à l'arrière comme une vraie. » Seule la `s5` change ; `rc` et `sp` gardent leur moteur sous le capot avant.
+- **Avant.** Capot ouvert ou arraché, les deux jeux montraient un moteur à l'avant. Derrière les sièges, une plage plate. Fumée, feu et suie partaient de l'avant, vitres arrière à habitacle calculé en Standard et High.
+- **[blend_cars.py](tools/blender/blend_cars.py)** : `t2_moteur`, appelée par `t2_x` à la place de la plage : bloc en long devant l'axe arrière, boîte derrière, admission et échangeur à gauche, collecteur et turbo à droite, sorties d'arbre, tours d'amortisseur, tablettes, cloison et plages de feutre. Fiche `SPEC0['s5']` : `engar` (place du moteur donnée au jeu, lue à l'export), `intv` et `clair` (moteur visible par la lunette dès Standard).
+- **[engine_bay.gd](scripts/vehicle/engine_bay.gd)** (`_spare`, `_tb`, `build`) et **[docs/index.html](docs/index.html)** (`engBayGeo`) : capot avant et moteur en arrière (`eng` en z négatif) = roue de secours sur son support à la place du moteur, durites sous la roue ; radiateur, batterie et servofrein restent.
+- **Régénérés** : `docs/veh/{std,xq}/s5.dfv.gz`, `assets/vehicles/s5.glb`, `assets/vehicles/xq/s5.glb`, bloc `s5` de `vehicles_meta.gd` (`eng`, `intv`). Mesures et sources : [guides/s5.md](guides/s5.md). Fiche du menu non refaite : ses vitres sont opaques.
+- **Effet en jeu à connaître.** Le feu moteur après un gros choc se déclenche maintenant par l'arrière sur la `s5`, plus par l'avant : c'est la règle existante, appliquée à la vraie place du moteur. Points de vie, seuils et usure du moteur par la zone avant non touchés.
+- **Tests.**
+  - Export : `WHEELCLASH` 0 en Standard et xHigh, 28 816 et 115 060 triangles. Silhouette comparée à `main` : face et dessus identiques au pixel, profil + 0,1 % sous la caisse (descente d'échappement).
+  - Web, Chromium en rendu logiciel, banc dérivé de `web_test.js` (hors dépôt), images regardées : Low, Standard et xHigh, vues par la lunette et la custode, lunette brisée, capot retiré, chocs avant et arrière. Feu moteur déclenché par l'arrière, à la place du moteur. Partie Classique en Standard : 0 erreur.
+  - Godot 4.7.2, `gl_compatibility`, rendu logiciel, banc dérivé de `damage_test.gd` (hors dépôt) : mêmes vues en Low, Standard et xHigh, feu moteur à l'arrière, `VIDE` 0 morceau en Low et xHigh. Partie Classique en Standard sans `SCRIPT ERROR`.
+  - Autres véhicules : seule la `s5` a un capot avant et `eng` en arrière. `engBayGeo` avant et après, 36 combinaisons (cylindres, diesel, transversal, transmission) : géométries identiques. `g1` regardée capot retiré sur le Web.
+  - `test_dfv_packages.py` 47 + 47, `test_web_vehicle_packages.js`, `drive_web.js`, `cockpit_fit.gd` (`s5`, `g1`, `p9`), `fury_kits.gd` High et xHigh (`s5`), second import Godot : OK.
+  - Après fusion de `main` (`12f1755`) : vues Standard Web et Godot, partie Classique Godot en Standard, import et paquets rejoués, 0 erreur.
+- **Limites.** En Low, verre opaque : moteur visible seulement lunette cassée ou caisse ouverte. Le hayon ne s'ouvre pas. Place de la roue de secours estimée. Recouvrement du plan non remesuré. Non essayés : iPhone, Mac, rendu Mobile de Godot, fluidité, multijoueur, partie complète en Low et xHigh.
+- **Vu en passant, non touché.** Reflet haché sur le radiateur commun vu du dessus, en xHigh sur le Web (`g1` aussi). Dans Godot xHigh, pneus avant visibles depuis la baie, déjà le cas sur `main`.
+- **Passation.** Travail terminé sur la branche, sans PR ni fusion.
+
+## 23 décembre 2026 — Comète (sp) · Moteur à l'arrière, malle à l'avant
+
+Claude Code · `claude/bold-maxwell-7af4yn` · base `12f1755`, puis fusion de `ed80518` (PR 218, La Frondeuse) · Web et Godot · suite de « Conduite · Transmissions, puissance et couple réels », qui signalait le défaut
+
+- **Demande du propriétaire.** « Reprend juste l'alpine pour y placer le moteur à l'arrière comme une vrai ». Seule la Comète est concernée.
+- **Avant.** Les données de conduite étaient déjà celles d'un moteur central, mais le capot avant cachait le compartiment moteur commun, la fumée et le feu sortaient de l'avant, et le couvercle arrière n'était pas un ouvrant.
+- **[blend_cars.py](tools/blender/blend_cars.py)**
+  - `sp_moteur` (nouveau, `hidfix` de `sp`) : groupe caché `trunkin`, quatre cylindres turbo transversal derrière les sièges, boîte à gauche, turbo, catalyseur, silencieux transversal, bac et cloison fermée des deux côtés ; groupe caché `malle`, habillage, bac vide, joint, trousse de gonflage. En xHigh, sous la lunette : cache moteur noir, deux prises d'air, deux ventilateurs.
+  - Fiche `sp` : `moteur`, `lid`, `capot`, `fusmat` (matières ramenées à 25).
+  - `export` : clés `lid` et `hc` ; `moteur` avec `lid` garde le capot avant ; `malle` reconnue comme groupe caché ; occlusion calculée sur leurs propres parois pour `trunkin` et `malle` des modèles à `lid`, comme `bay`.
+- **[docs/index.html](docs/index.html)** : `panDefs` (couvercle `lid`, capot `hc` sur leur vrai joint), `cutPan` (contour vu de dessus), mise à l'échelle de `lid` et `hc`, `hidAttach` et ouverture du capot (`malle`), pas de compartiment moteur commun quand le capot couvre une malle.
+- **Godot** : [car_damage.gd](scripts/vehicle/car_damage.gd) (`_pan_defs`, `_top_contour` nouveau, `_setup_engine`, `_setup_hid`, `_reveal_engine`), [panel_cut.gd](scripts/vehicle/panel_cut.gd) (`_one`), [dfv_to_glb.py](tools/dfv_to_glb.py) (`METRIC`). Modèles et `vehicles_meta.gd` : entrée `sp` seule.
+- **Règle durable** : clés `lid`, `capot` et groupe `malle` dans [degats.md](guides/agents/degats.md).
+- **Effet en match.** Fumée, feu et traces partent de l'arrière ; « Moteur en feu » se déclenche sur un gros choc arrière et non plus avant. Points de vie, seuils, masse, moteur et transmission inchangés.
+- **Écartés.** `tz` (coffre ordinaire) raccourcissait la zone d'écrasement arrière ; `pan` changeait le regroupement de l'habitacle. Le petit bac de coffre du vrai modèle est omis : il cacherait le moteur.
+- **Poids.** Standard 44 603 → 48 981 triangles, 46 → 50 objets ; xHigh 86 990 → 98 336, 46 → 51 ; 25 matières avant et après.
+- **Sources.** Manuel d'utilisation Alpine A110, « compartiment moteur arrière » (user-manual.alpinecars.com, page 787) ; Ultimate Specs (moteur transversal central) ; notice de montage d'admission LIFE110 (barre d'aluminium, conduits). Sans cotes publiées : dimensions des organes estimées d'après la place mesurée dans la caisse.
+- **Tests.**
+  - Export Standard et xHigh : code 0, `WHEELCLASH` 0, aucun sommet du moteur ni de la malle hors de la caisse. `test_dfv_packages.py` : 47 + 47 ; `test_web_vehicle_packages.js` : OK.
+  - Web, Chromium en rendu logiciel : géométrie construite des 47 véhicules comparée avant et après en Standard, seul `sp` change ; `lots_web` Standard et xHigh, 0 écart ; captures Low et xHigh (neuve, couvercles ôtés), chocs avant et arrière en Standard, 0 erreur de page.
+  - Godot 4.7, rendu Compatibility : captures Low et xHigh, chocs avant et arrière en Low, témoins `u8` et `rc` ; `crush_box` Low et xHigh, `fury_kits` High et xHigh, `lots` Low, `fury_match` xHigh Fury : OK, aucun `SCRIPT ERROR`.
+- **Limites.** Images par seconde non mesurées ; ni iPhone, ni Mac, ni rendu Mobile de Godot, ni multijoueur. Mode Fury : le compresseur chromé commun reste sur le capot avant. `rc` montre toujours son moteur à l'avant.
+- **Fusion de `main`.** La PR 218 pose le moteur de `s5` par `engar`, avec la roue de secours sous le capot. Les deux mécanismes cohabitent : `sp` a sa propre `malle` et n'appelle pas `EngineBay`. Rejoué après fusion : géométrie web des 47 véhicules (seul `sp` diffère de `main`), paquets 47 + 47, `lots_web` Low sur `sp` et `s5`, captures web xHigh de `sp` et Godot Low de `sp` et `s5`, sans erreur.
+- **Passation.** PR 219, fusion demandée par le propriétaire. Prochaine action : aucune.
+
+## 23 décembre 2026 — Fusée (rc) · Moteur à l'arrière, coffre sous le capot avant
+
+Claude Code · `claude/zealous-johnson-8xwgvh` · départ `667b381`, `main` repris à `ed80518` (PR 216 et 218) puis `80a152e` (PR 219) · Web et Godot · suite de la PR #157 et de l'entrée « La Frondeuse (s5) »
+
+- **Demande du propriétaire.** « Reprend juste la 911 pour y placer le moteur à l'arrière comme une vraie. » Seule la `rc` change.
+- **Avant.** Moteur en ligne commun sous le capot avant, bac de coffre vide à l'arrière qui dépassait de l'ouverture, carter et arbre de transmission à l'avant du dessous de caisse, fumée et feu à l'avant.
+- **[blend_cars.py](tools/blender/blend_cars.py)** : `rc_coffres` (appelée par `hidfix`). Groupe `trunkin` : six cylindres à plat derrière l'essieu arrière, boîte de vitesses devant, deux collecteurs d'admission, deux échangeurs au-dessus du moteur, un turbo et une boîte à air par côté, silencieux en travers, parois. Groupe `malle` : coffre avant en moquette, habillage, joint, bouchons, gâche. `hid_parts` ne fait plus le bac commun pour `rc`. Fiche : `engar` (clé créée pour la `s5`), `capm`, `hidfix`, `hidao` (occlusion propre à une pièce creuse), `hidmat`. `export` écrit `capm` dans l'en-tête.
+- **[add_hid.py](tools/blender/add_hid.py)** : reprend aussi `eng`, `capm` et une matière absente du paquet, pour changer le compartiment sans réexporter la caisse. **[dfv_to_glb.py](tools/dfv_to_glb.py)** (`METRIC`) : `capm` mis à l'échelle.
+- **[docs/index.html](docs/index.html)** : `dropPanel` perce la tôle avant de l'abaisser quand le capot couvre une malle, comme pour le moteur commun ; `UBR` place moteur et boîte à l'arrière du dessous de caisse, réservoir devant, sans arbre ; compresseur Fury posé sur le capot arrière (`capm`).
+- **Godot, mêmes changements** : [car_extras.gd](scripts/vehicle/car_extras.gd) (`UB_REAR`, `_build_underbody`), [mode_kit.gd](scripts/vehicle/mode_kit.gd) (`blower_pos`, zone 1), [damage_test.gd](tools/damage_test/damage_test.gd) (`malle` comptée comme fixe).
+- **Régénérés** : `docs/veh/{std,xq}/rc.dfv.gz`, `assets/vehicles/rc.glb`, `assets/vehicles/xq/rc.glb`, bloc `rc` de `vehicles_meta.gd` (`eng`, `capm`). Règles ajoutées au [guide Dégâts](guides/agents/degats.md).
+- **Effet en jeu à connaître.** Le feu moteur se déclenche maintenant sur un gros choc arrière, plus sur un choc avant : règle existante, appliquée à la vraie place du moteur. Points de vie, seuils et usure du moteur par la zone avant non touchés.
+- **Essai écarté.** Cloison juste devant le moteur : au gros choc arrière, il passait au travers et on ne voyait plus qu'une paroi. Elle est reculée derrière la boîte, sous une tablette.
+- **Source.** [Porsche Newsroom, moteur de la 992](https://newsroom.porsche.com/en/2019/technology/porsche-911-carrera-type-992-powertrain-boxer-engine-16978.html) : échangeurs au-dessus du moteur, au centre sous le capot. Place des boîtes à air, du vase d'expansion et des bouchons, formes et cotes des organes : estimées.
+- **Fusion de `main`.** La PR 219 a créé le même coffre avant pour la Comète, sous le nom `malle` : la `rc` reprend ce nom et ce code (`hidAttach`, `reveal`, `_setup_engine`, `_setup_hid`, `_reveal_engine`), son propre groupe `frunk` est retiré.
+- **Tests.**
+  - Export : `WHEELCLASH` 0 en Standard et xHigh ; 46 753 et 105 262 triangles, 55 objets, aucune matière nouvelle (29, comme avant, au-dessus de la limite de 25). Les 41 groupes visibles sont identiques au bit près à `main` dans les deux qualités ; aucun autre véhicule régénéré. Rayons tirés vers le haut depuis environ 4 000 points par matière du compartiment et du coffre : tous trouvent la tôle, sauf 10 au plus qui passent par un joint au milieu d'un capot ; rien ne dépasse à l'image.
+  - Web, Chromium en rendu logiciel, images regardées : capots retirés en Low, Standard, High et xHigh ; capots fermés, dessous de caisse en Standard et xHigh ; kit Fury et feu moteur en Standard ; chocs avant, arrière, coin, gros en Standard et xHigh, côté et pare-chocs en Standard, tonneau et arrachement en xHigh. `s5`, chocs avant et arrière. 0 erreur de page.
+  - `test_dfv_packages.py` 47 + 47, `test_web_vehicle_packages.js`, `drive_web.js` : OK. `gdparse` sur les scripts Godot modifiés : OK.
+  - Après la fusion de `80a152e`, `rc` réexportée : mêmes triangles, groupes visibles toujours identiques à `main`, seule la fiche `rc` diffère. Rejoués sur le web : chocs avant et arrière de `rc` et `sp` en Standard et xHigh, avant, arrière et arrachement de `rc`, `sp` et `s5` en Standard, capots retirés et kit Fury de `rc` en Standard ; paquets, `drive_web.js` et `gdparse` : OK.
+- **Non vérifié.** Godot n'a pas été lancé (absent de la machine) : seule la syntaxe est contrôlée. iPhone, Mac, multijoueur, partie complète et fluidité non essayés.
+- **Passation.** PR et fusion demandées par le propriétaire. Prochaine action : lancer `damage_test.tscn` avec `ids=rc` en Low et xHigh dans Godot.
+
 ## 24 décembre 2026 — Voitures et sol moins chers à dessiner (Godot)
 
 Claude Code · `perf/godot-pixel` · base [12f1755](https://github.com/aqmtsoudage/Destruction-Fury/commit/12f1755) (`main`, PR 215 et 216 comprises) · Godot uniquement · suite Godot de la PR 212 (web)

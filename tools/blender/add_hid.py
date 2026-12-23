@@ -1,4 +1,5 @@
-"""Remplace les groupes cachés « hid » d'un véhicule sans retoucher les autres.
+"""Remplace les groupes cachés « hid » d'un véhicule sans retoucher les autres. La position du moteur (eng, capm) suit :
+un moteur arrière et son compartiment caché se changent sans réexporter la caisse.
 Usage : python3 tools/blender/add_hid.py docs/veh/std <DF_VEXP>
 Accepte aussi un paquet individuel .dfv.gz. Aucun export de l'ID = aucun changement.
 """
@@ -52,6 +53,12 @@ for path in paths:
     for k in ('bare', 'dcard', 'carpet'):
         if k in x['mats']:
             m['mats'][k] = x['mats'][k]
+    for g in groups:      # matière demandée par une pièce cachée et absente du paquet
+        if g['k'] == 'hid' and g['mat'] not in m['mats']:
+            m['mats'][g['mat']] = x['mats'][g['mat']]
+    for k in ('eng', 'capm'):
+        if k in x:
+            m[k] = x[k]
     m['groups'] = groups
     write_one(path.parent, m, bytes(b))
     print(m['id'], 'hid ajoutés', added)
