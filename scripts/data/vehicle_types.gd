@@ -38,6 +38,7 @@ const NAMES := {
 	"ec": "La Tornade",
 	"d1": "La Turinoise",
 	"u1": "Le Facteur",
+	"u4": "Le Chantier",
 	"rc": "Comette 611",
 	"sp": "Alpage A101",
 	"ht": "Golfe R33",
@@ -114,6 +115,7 @@ const REAL := {
 	"ec": {"name": "La Tornade", "cat": "car", "col": 0x1c3f73, "desc": "Compacte turbo de 1993 · 3 portes, transmission intégrale", "shape": "hatch", "mass": 1275.0, "L": 4.211, "W": 1.742, "H": 0.725, "cabH": 0.525, "ride": 0.15, "wr": 0.3045, "ww": 0.225, "rk": 0.668, "rim": "ec", "ub": 0.15, "wb": 2.551, "cgF": 0.490984, "drive": "awd", "drvn": "Intégrale", "tq": 596.0, "idle": 900.0, "red": 6700.0, "gears": [3.61, 2.08, 1.36, 1.0, 0.83], "fin": 3.62, "cyl": 4, "irr": 0.18, "grip": 1.1, "mudGrip": 0.9, "armor": 1.12, "steer": 0.82, "cd": 0.38, "hcg": 0.66},
 	"d1": {"name": "La Turinoise", "cat": "car", "desc": "Compacte intégrale turbo de 1992 · 5 portes", "shape": "hatch", "mass": 1300.0, "L": 3.898, "W": 1.767, "H": 0.74, "cabH": 0.465, "ride": 0.16, "wr": 0.293, "ww": 0.205, "rk": 0.675, "rim": "d1", "col": 0xe9ecef, "xo": true, "wb": 2.479, "cgF": 0.524, "drive": "awd", "drvn": "Intégrale", "tq": 572.0, "idle": 900.0, "red": 6500.0, "gears": [3.5, 2.18, 1.52, 1.16, 0.92], "fin": 3.11, "cyl": 4, "irr": 0.2, "grip": 1.08, "mudGrip": 0.95, "armor": 1.08, "steer": 0.84, "cd": 0.41, "hcg": 0.64},
 	"u1": {"name": "Le Facteur", "cat": "car", "desc": "Fourgonnette tôlée diesel de 2000 · portes arrière battantes", "shape": "wagon", "mass": 1060.0, "L": 4.035, "W": 1.672, "H": 0.8, "cabH": 0.815, "ride": 0.22, "wr": 0.2933, "ww": 0.165, "rk": 0.6495, "rim": "u1", "col": 0xf7c516, "xo": true, "wb": 2.605, "cgF": 0.5, "drive": "fwd", "tq": 340.0, "idle": 850.0, "red": 4800.0, "gears": [3.73, 2.05, 1.32, 0.97, 0.8], "fin": 4.6, "cyl": 4, "irr": 0.42, "diesel": true, "grip": 1.04, "mudGrip": 0.92, "armor": 1.0, "steer": 0.92, "cd": 0.55, "hcg": 0.74},
+	"u4": {"name": "Le Chantier", "cat": "car", "desc": "Fourgon tôlé de 2005 · portes battantes, coulissante à droite", "shape": "wagon", "mass": 1677.0, "L": 4.782, "W": 1.904, "H": 0.94, "cabH": 0.79, "ride": 0.21, "wr": 0.33, "ww": 0.195, "rk": 0.655, "rim": "u4", "col": 0xe8ebeb, "xo": true, "wb": 3.098, "cgF": 0.4971, "drive": "fwd", "tq": 740.0, "idle": 800.0, "red": 4500.0, "gears": [3.9, 2.4, 1.6, 1.2, 1.0, 0.86], "fin": 4.2, "cyl": 4, "irr": 0.38, "diesel": true, "grip": 1.0, "mudGrip": 0.92, "armor": 1.12, "steer": 0.72, "cd": 0.72, "hcg": 0.79},
 }
 
 ## Transmission : couple perdu par % de dégâts arrière (r) et avant (f).
