@@ -14,7 +14,7 @@ Une consigne donnée dans la conversation par le propriétaire du projet l'empor
 ## 1. Le projet en bref
 
 « Destruction Fury ! » est un destruction derby 3D arcade : le dernier véhicule encore capable de rouler gagne. Modes Classique, Fury et Nawak ; IA ; multijoueur ; réglages graphiques Low, Standard, High, xHigh.
-39 véhicules répartis en 5 catégories (4x4, Voitures, SUV, Camions, Classics), 8 arènes : Stade, Clairière, Skatepark, Dôme, Casse auto, Parking, City, Champ de maïs.
+39 véhicules répartis en 5 catégories (4x4, Voitures, SUV, Camions, Classics), 9 arènes : Stade, Clairière, Skatepark, Dôme, Casse auto, Parking, City, Champ de maïs, Pacific Fury (réservée aux catégories 4x4 et Buggy du catalogue ; la catégorie Buggy a son identifiant, `buggy`, mais aucun véhicule pour l'instant).
 
 Le jeu existe en **deux versions à garder cohérentes** :
 

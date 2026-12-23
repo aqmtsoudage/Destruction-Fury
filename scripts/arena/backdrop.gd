@@ -26,6 +26,9 @@ const SKIES := {
 	# Skatepark (tools/gen_blue_sky.py) : heure bleue dégagée, puis couverte.
 	"blue": Color(0.3294, 0.3843, 0.5412),
 	"blue_b": Color(0.2431, 0.2745, 0.3843),
+	# Pacific Fury (tools/gen_coast_sky.py) : fin d'après-midi sur l'océan, puis ciel de traîne.
+	"coast": Color(0.8549, 0.8000, 0.7216),
+	"coast_b": Color(0.6902, 0.7059, 0.7294),
 }
 
 

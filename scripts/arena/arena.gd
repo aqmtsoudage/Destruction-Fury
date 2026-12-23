@@ -3,7 +3,7 @@ extends Node3D
 ## Arène : sol (maillage + collision) construit à partir d'un terrain précalculé (ArenaData),
 ## mur d'enceinte, puis décor et public (ArenaDecor) et accessoires
 ## (bottes de paille et plots, ArenaProps).
-## Les 8 arènes : Stade, Clairière, Skatepark, Dôme, Casse auto, Parking, City, Champ de maïs
+## Les 9 arènes : Stade, Clairière, Skatepark, Dôme, Casse auto, Parking, City, Champ de maïs, Pacific Fury
 ## (assets/arenas/*.tres, générés par tools/gen_arenas.py).
 ##
 ## Le jeu interroge l'arène avec : height_at(x, z), mud_at(x, z), tar_at(x, z), sdf(x, z),
@@ -14,19 +14,19 @@ extends Node3D
 const WALL_H := 1.0         # hauteur du mur au-dessus du virage relevé (m)
 const WALL_COL_H := 6.0     # hauteur du mur invisible qui retient les voitures qui sautent (m)
 
-const FILES := ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking", "city", "mais"]
-const TITLES := ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking", "City", "Champ de maïs"]
-enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING, CITY, MAIS }
+const FILES := ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking", "city", "mais", "cote"]
+const TITLES := ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking", "City", "Champ de maïs", "Pacific Fury"]
+enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING, CITY, MAIS, COTE }
 ## Arènes proposées dans les menus. Le Stade XL (4) a été supprimé : son numéro reste réservé
 ## pour ne pas décaler les autres (sauvegardes, multijoueur).
 ## Dôme : direction de la rampe de projecteurs (lumière principale, vers la source), assez basse (40°)
 ## pour que les ornières portent une ombre lisible. Lue par Weather et par le sol (ground_dome.gdshader).
 const DOME_KEY := Vector3(-40.0, 55.0, -52.0)
-const KINDS := [STADE, CLAIRIERE, SKATEPARK, DOME, CASSE, PARKING, CITY, MAIS]
+const KINDS := [STADE, CLAIRIERE, SKATEPARK, DOME, CASSE, PARKING, CITY, MAIS, COTE]
 
 ## Place du véhicule exposé au garage.
 func show_pos() -> Vector2:
-	return MaisData.SHOW if kind == MAIS else SkateData.SHOW if kind == SKATEPARK else Vector2.ZERO
+	return MaisData.SHOW if kind == MAIS else SkateData.SHOW if kind == SKATEPARK else CoteData.SHOW if kind == COTE else Vector2.ZERO
 
 
 ## Piles d'épaves de la Casse auto : [x, z, angle, nombre d'épaves empilées].
@@ -105,6 +105,8 @@ func _ready() -> void:
 	if kind == MAIS:
 		corn = ArenaCorn.new(self)
 		add_child(corn)
+	if kind == COTE:
+		_build_rocks()
 	decor = ArenaDecor.new(self)
 	add_child(decor)
 	props = ArenaProps.new(self)
@@ -339,6 +341,8 @@ func spawn_at(i: int, n: int) -> Vector3:
 		return MaisData.SPAWNS[i % MaisData.SPAWNS.size()]
 	if kind == SKATEPARK:
 		return SkateData.spawn(i, n)
+	if kind == COTE:
+		return CoteData.spawn(i, n)
 	var ang := -PI * 0.5 + float(i) / n * TAU
 	var x := cos(ang) * data.half_x * 0.7
 	var z := sin(ang) * data.half_z * 0.64
@@ -395,7 +399,8 @@ func _build_ground() -> void:
 	add_child(marks)
 	var mat := ShaderMaterial.new()
 	var dome := kind == DOME
-	mat.shader = preload("res://shaders/ground_dome.gdshader") if dome else preload("res://shaders/ground.gdshader")
+	var cote := kind == COTE
+	mat.shader = preload("res://shaders/ground_dome.gdshader") if dome else preload("res://shaders/ground_cote.gdshader") if cote else preload("res://shaders/ground.gdshader")
 	if dome:
 		# Dôme : carte de profondeur des ornières (la même que la physique), parallaxe et ombre propre
 		# selon le niveau des matériaux (Low : normales renforcées et couleur seulement).
@@ -420,7 +425,9 @@ func _build_ground() -> void:
 	# Réglage Textures : détail de l'atlas 1K, 2K ou 4K, ou détail procédural (« Simples »).
 	var tx := clampi(Quality.value("tx"), 0, 3)
 	mat.set_shader_parameter("pbr", tx >= 1)
-	if tx >= 1:
+	if cote:
+		pass                                   # sable procédural : ni atlas ni textures de détail
+	elif tx >= 1:
 		var tz: String = ["", "1k", "2k", "4k"][tx]
 		var at := "ground_dome_" if dome else "ground_"     # atlas du Dôme : seule la case sable diffère
 		mat.set_shader_parameter("atlas_albedo", load("res://assets/textures/%sa%s.jpg" % [at, tz]))
@@ -494,6 +501,8 @@ func _build_wall() -> void:
 	var th := 0.7
 	var top := data.bank + WALL_H
 	var ctop := data.bank + WALL_COL_H
+	if kind == COTE:        # l'avant-dune monte à 3,5 m au pied de l'enceinte, la Grande Dune à 6 m
+		ctop = 12.0
 	var u := 0.0
 	# Couleurs linéaires du jeu web (C3(0xb12a1d) et C3(0xd9d4c8)).
 	var red := Color.hex(0xb12a1dff).srgb_to_linear()
@@ -545,7 +554,8 @@ func _build_wall() -> void:
 	mi.mesh = mesh
 	# City : les façades bordent la chaussée (CityDecor), le mur n'est qu'une collision ; Skatepark : la barrière
 	# bâchée qui suit le sol est dans SkateDecor.
-	mi.visible = kind != CITY and kind != SKATEPARK
+	# Pacific Fury : ganivelles, barrières de l'épreuve, pied de falaise et ligne de bouées (CoteDecor).
+	mi.visible = kind != CITY and kind != SKATEPARK and kind != COTE
 	add_child(mi)
 	var body := StaticBody3D.new()
 	body.name = "MurCollision"
@@ -648,6 +658,32 @@ func _build_blocks() -> void:
 		cs.shape = shp
 		cs.position = Vector3(o[0], height_at(o[0], o[1]) + o[3] * 0.5, o[1])
 		body.add_child(cs)
+		obstacles.append(Vector3(o[0], o[1], o[2]))
+
+
+## Pacific Fury : rochers pleins et piles de l'arche (CoteData.ROCKS, PIERS), un cylindre chacun ; l'IA les contourne.
+## Les rochers eux-mêmes sont modelés par CoteDecor.
+func _build_rocks() -> void:
+	var body := StaticBody3D.new()
+	body.name = "Rochers"
+	add_child(body)
+	for r: Array in CoteData.ROCKS:
+		var shp := CylinderShape3D.new()
+		shp.radius = r[2]
+		shp.height = float(r[3]) + 1.0
+		var cs := CollisionShape3D.new()
+		cs.shape = shp
+		cs.position = Vector3(r[0], height_at(r[0], r[1]) + shp.height * 0.5 - 1.0, r[1])
+		body.add_child(cs)
+	for p: Array in CoteData.PIERS:
+		var shp := CylinderShape3D.new()
+		shp.radius = CoteData.ARCH[4]
+		shp.height = float(CoteData.ARCH[3]) + 1.0
+		var cs := CollisionShape3D.new()
+		cs.shape = shp
+		cs.position = Vector3(p[0], height_at(p[0], p[1]) + shp.height * 0.5 - 1.0, p[1])
+		body.add_child(cs)
+	for o: Array in CoteData.OBST:
 		obstacles.append(Vector3(o[0], o[1], o[2]))
 
 

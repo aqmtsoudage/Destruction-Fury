@@ -112,6 +112,11 @@ func _ready() -> void:
 		game_mode = g["md"] if ["classic", "fury", "nawak"].has(g["md"]) else "classic"
 		difficulty = g["df"] if VehicleTypes.DIFFS.has(g["df"]) else "medium"
 		Weather.force = {"wx": g["wx"], "night": g["night"]}
+	# Arène réservée (Pacific Fury : 4x4 et buggys) et véhicule non admis : pas de match ni de remplacement d'office,
+	# retour à l'étape Véhicule du menu, qui explique et propose un véhicule admis.
+	if skip_menu and not net and not no_save and not Shop.allowed(arena_kind, player_car):
+		skip_menu = false
+		MainMenu.start_screen = "veh"
 	if not skip_menu:
 		_show_menu()
 		return
@@ -196,7 +201,7 @@ func _show_menu() -> void:
 	_mcam = Camera3D.new()
 	_mcam.name = "CameraMenu"
 	_mcam.fov = 60.0
-	_mcam.far = 600.0
+	_mcam.far = 1600.0 if arena.kind == Arena.COTE else 600.0     # Pacific Fury : le cap est à 850 m (comme la caméra de jeu)
 	_mcam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_mcam)
 	_mcam.make_current()
@@ -223,6 +228,9 @@ func _show_menu() -> void:
 		get_tree().reload_current_scene())
 	menu.quit_game.connect(func() -> void: get_tree().quit())
 	menu.start.connect(func() -> void:
+		if not Shop.allowed(Arena.valid(int(SaveGame.pref("arena"))), menu.vehicle()):
+			menu.go("veh")         # arène réservée : l'étape Véhicule explique et propose un véhicule admis
+			return
 		skip_menu = true
 		get_tree().reload_current_scene())
 	_menu_scene()
@@ -488,7 +496,8 @@ func _spawn_cars(demo := false) -> void:
 		_spawn_net()
 		return
 	var n := (12 if arena.kind == Arena.STADE_XL else 7) if demo else clampi(opponents, 1, arena.data.max_cars - 1) + 1
-	var ids: Array = VehicleTypes.TYPES.keys()
+	# Adversaires et démonstration : tirés parmi les véhicules admis dans l'arène (Pacific Fury : 4x4 et buggys).
+	var ids: Array = Shop.allowed_ids(arena.kind) if Shop.arena_restricted(arena.kind) else VehicleTypes.TYPES.keys()
 	var pool: Array = []
 	while pool.size() < n:
 		var s := ids.duplicate()

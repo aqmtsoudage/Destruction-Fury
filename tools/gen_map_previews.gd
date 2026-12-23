@@ -75,6 +75,12 @@ func _run() -> void:
 			# Champ de maïs : au-dessus des rangs du départ, vers la cuvette, le silo et le front.
 			cam.global_position = Vector3(-13.0, 13.5, -69.0)
 			cam.look_at(Vector3(4.0, 5.0, 10.0), Vector3.UP)
+		if kind == 9:
+			# Pacific Fury : au-dessus du récif, vers la baie, l'écume, le camp, l'arche et le cap dans le soleil du soir.
+			cam.far = 2600.0
+			cam.fov = 60.0
+			cam.global_position = Vector3(104.0, 24.0, -96.0)
+			cam.look_at(Vector3(-70.0, 6.0, -28.0), Vector3.UP)
 		for i in 20:
 			await process_frame
 		await RenderingServer.frame_post_draw

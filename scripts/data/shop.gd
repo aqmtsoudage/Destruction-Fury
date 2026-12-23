@@ -125,8 +125,66 @@ const STATS := {
 const CATS := [["car", "Voitures", ["ht", "rc", "cp", "sp", "gt", "mv", "sd", "mu"]], ["classic", "Classics", ["g1", "s5", "p9", "a6", "e3", "w2", "ec", "d1", "wg"]],
 	["suv", "SUV", ["dt", "ra", "tg", "rv", "x3", "my", "rr", "cy"]], ["x4", "4x4", ["ji", "jp", "rd", "x4", "pk", "ml", "rm", "mk"]],
 	["truck", "Camions", ["tw", "tr", "bs", "dp", "ct", "mx"]]]
+## Catégorie « Buggy » du catalogue : identifiant réservé. Aucun buggy n'est encore jouable : la catégorie n'est donc
+## pas dans CATS (pas d'onglet vide). Le jour où un buggy est intégré, ajouter ["buggy", "Buggy", [ses identifiants]]
+## à CATS (et à CATS de docs/index.html) : les menus l'affichent et Pacific Fury l'accepte sans autre changement.
+const CAT_BUGGY := "buggy"
+## Arènes réservées à certaines catégories du catalogue (identifiants de CATS) ; les autres arènes admettent tout.
+## La catégorie est celle du catalogue, pas la transmission ni le mode de jeu.
+const ARENA_CATS := {9: ["x4", CAT_BUGGY]}
+const CAT_PLURAL := {"car": "voitures", "classic": "Classics", "suv": "SUV", "x4": "4x4", "truck": "camions", "buggy": "buggys"}
 const DRIVE_HINT := {"rwd": "arrière glissant, craint les chocs arrière", "fwd": "sous-vireuse, craint les chocs avant",
 	"awd": "motricité, pertes réparties"}
+
+## Catégorie du catalogue (identifiant de CATS) d'un véhicule ; "" s'il n'y figure pas.
+static func cat_of(id: String) -> String:
+	for c: Array in CATS:
+		if (c[2] as Array).has(id):
+			return c[0]
+	return ""
+
+
+## Vrai si l'arène est réservée à certaines catégories.
+static func arena_restricted(arena_kind: int) -> bool:
+	return ARENA_CATS.has(arena_kind)
+
+
+## Vrai si la catégorie du catalogue est admise dans l'arène.
+static func cat_allowed(arena_kind: int, cat: String) -> bool:
+	return not ARENA_CATS.has(arena_kind) or (ARENA_CATS[arena_kind] as Array).has(cat)
+
+
+## Vrai si le véhicule est admis dans l'arène.
+static func allowed(arena_kind: int, id: String) -> bool:
+	return not ARENA_CATS.has(arena_kind) or (ARENA_CATS[arena_kind] as Array).has(cat_of(id))
+
+
+## Véhicules admis dans l'arène, dans l'ordre du catalogue.
+static func allowed_ids(arena_kind: int) -> Array:
+	var out: Array = []
+	for c: Array in CATS:
+		if not ARENA_CATS.has(arena_kind) or (ARENA_CATS[arena_kind] as Array).has(c[0]):
+			out.append_array(c[2])
+	return out
+
+
+## Véhicule admis à proposer à la place de id : le premier de la liste, de préférence déjà dans sa catégorie.
+static func eligible(arena_kind: int, id: String) -> String:
+	if allowed(arena_kind, id):
+		return id
+	var ids := allowed_ids(arena_kind)
+	return ids[0] if not ids.is_empty() else id
+
+
+## « 4x4 et buggys » : les catégories admises dans l'arène, pour les messages ("" si tout est admis).
+static func arena_cats_text(arena_kind: int) -> String:
+	if not ARENA_CATS.has(arena_kind):
+		return ""
+	var names: Array = []
+	for c: String in ARENA_CATS[arena_kind]:
+		names.append(CAT_PLURAL.get(c, c))
+	return " et ".join(names) if names.size() < 3 else ", ".join(names.slice(0, -1)) + " et " + str(names[-1])
+
 
 ## Skins (modes Classique et Nawak) : dessin sur les flancs, couleur de base, rampe de gyrophares.
 ## Le dessin est décrit par une liste d'opérations, lues par LiveryArt :

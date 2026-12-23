@@ -45,7 +45,8 @@ func _ready() -> void:
 	# La caméra bouge à chaque image (et non à chaque pas de physique) : pas d'interpolation pour elle.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	near = 0.1
-	far = 780.0 if arena and arena.kind == Arena.STADE_XL else 600.0
+	# Pacific Fury : le cap ferme la baie à 900 m
+	far = 780.0 if arena and arena.kind == Arena.STADE_XL else 1600.0 if arena and arena.kind == Arena.COTE else 600.0
 	fov = 60.0
 	if not Main.no_save:
 		SaveGame.load_game()

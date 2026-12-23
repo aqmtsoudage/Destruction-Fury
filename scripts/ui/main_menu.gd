@@ -37,7 +37,10 @@ const MAP_INFO := {
 	6: ["Bitume, places marquées et abris à percuter.", "Bitume", "Moyenne"],
 	7: ["Une place pavée en ville, cernée de rues et de façades.", "Pavés", "Compacte"],
 	8: ["Cuvette de terre rouge sous l'orage, percées dans le maïs, une mare et une grange.", "Terre et boue", "Immense"],
+	9: ["Une baie sauvage au bout du monde : sable ferme au bord de l'océan, dunes, dalle rocheuse et grande crête à sauter.", "Sable et roche", "Immense"],
 }
+## Couleur des messages d'avertissement (arène réservée, salon).
+const WARN := Color("ffb27a")
 const TIP := "Bottes de paille et plots de chantier se percutent. Gauche : glisse le pouce pour braquer. " \
 	+ "Droite : gaz, frein (maintenu à l'arrêt = marche arrière), frein à main ; à côté des pédales, glisse un doigt pour tourner la caméra. Un contact obligatoire toutes les 60 s. " \
 	+ "Les zones goudronnées accrochent mieux, les bosses font décoller. Propulsion : l'arrière décroche et les chocs " \
@@ -182,6 +185,19 @@ func vehicle() -> String:
 	return v if VehicleTypes.TYPES.has(v) else "x4"
 
 
+## Vrai si le véhicule choisi est admis dans l'arène choisie (Pacific Fury : 4x4 et buggys).
+func _veh_ok() -> bool:
+	return Shop.allowed(Arena.valid(int(SaveGame.pref("arena"))), vehicle())
+
+
+## Lance le match, sauf si le véhicule n'est pas admis dans l'arène : retour à l'étape Véhicule, qui l'explique.
+func _try_start() -> void:
+	if _veh_ok():
+		start.emit()
+	else:
+		go("veh")
+
+
 static func mode_color(m: String) -> Color:
 	return UiTheme.FURY if m == "fury" else (UiTheme.NAWAK if m == "nawak" else UiTheme.ORG)
 
@@ -207,6 +223,8 @@ func stage_rect() -> Rect2:
 func go(sc: String) -> void:
 	if SaveGame.profile()["name"] == "":
 		sc = "pilot"           # premier lancement : créer son pilote d'abord
+	if sc == "ready" and not _veh_ok():
+		sc = "veh"             # véhicule non admis dans l'arène : l'étape Véhicule l'explique et propose un choix
 	var had_car := shows_car()
 	if sc == "garage" and screen not in ["veh", "ready", "garage"]:
 		_from = ""
@@ -803,6 +821,8 @@ func _play() -> void:
 		info.add_child(UiTheme.label(Arena.TITLES[cur], 32, UiTheme.INK, UiTheme.anton_lh(32)))
 		var mi: Array = MAP_INFO.get(cur, ["", "", ""])
 		info.add_child(_wrap(UiTheme.label(mi[0], 17, UiTheme.SOFT)))
+		if Shop.arena_restricted(cur):
+			info.add_child(_wrap(UiTheme.label("Réservée aux %s." % Shop.arena_cats_text(cur), 17, WARN, UiTheme.barlow_bold())))
 		var facts := _grid(2, 8)
 		for f in [["Sol", mi[1]], ["Taille", mi[2]]]:
 			var fp := PanelContainer.new()
@@ -884,6 +904,8 @@ func _map_card(k: int, on: bool, cell: float) -> Tap:
 	nm.add_theme_constant_override("margin_right", 6)
 	var nv := _vbox(2)
 	nv.add_child(_fill(UiTheme.label(Arena.TITLES[k], 20, UiTheme.INK, UiTheme.anton_lh(20, 1.1))))
+	if Shop.arena_restricted(k):
+		nv.add_child(_wrap(_cap(Shop.arena_cats_text(k) + " seulement", WARN)))
 	# Sans panneau latéral, la description de l'arène choisie est sur sa carte.
 	if on and not (_land and _w >= 900.0 and not _short):
 		nv.add_child(_wrap(UiTheme.label(mi[0], 16, UiTheme.DIM)))
@@ -1246,6 +1268,8 @@ static func _meters(v: float) -> String:
 
 func _veh() -> void:
 	var cur := vehicle()
+	var ar := Arena.valid(int(SaveGame.pref("arena")))
+	var ok := Shop.allowed(ar, cur)
 	_header("Jouer", [_steps(2)])
 	var sw := _side_w(300.0, 0.4, 540.0)
 	var side := _panel(Vector4(10, 10, 8, 10))
@@ -1255,14 +1279,18 @@ func _veh() -> void:
 	for c in CATS:
 		var cid: String = c[0]
 		var list: Array = c[2]
+		# Catégorie non admise dans l'arène (Pacific Fury) : l'onglet reste lisible mais ne choisit aucun véhicule.
+		var open := Shop.cat_allowed(ar, cid)
 		var aw := (sw if _land else _cw) - 20.0
 		var tfs := 19 if aw >= 410.0 else (16 if aw >= 320.0 else 14)
 		var b := UiTheme.button(c[1], func() -> void:
 			_cat = cid
-			if not list.has(vehicle()):
+			if open and not list.has(vehicle()):
 				_set_pref("vehicle", list[0], true)
 			else:
 				render(), tfs, 46)
+		if not open:
+			b.modulate.a = 0.5
 		b.toggle_mode = true
 		b.button_pressed = cid == _cat
 		b.add_theme_font_override("font", UiTheme.anton_lh(tfs))
@@ -1274,17 +1302,32 @@ func _veh() -> void:
 	var avail := (sw if _land else _cw) - 18.0 - 12.0
 	var cols := 3 if avail < 400.0 else _cols(avail, 128.0, 8.0, 3, 4)
 	var cell := (avail - 8.0 * (cols - 1)) / cols
-	var grid := _grid(cols, 8)
-	for c in CATS:
-		if c[0] != _cat:
-			continue
-		for id in c[2]:
-			var card := _veh_card(id, id == cur, cell)
-			grid.add_child(card)
-			if id == cur:
-				_show = card
-	var sc := _vscroll(grid)
-	sv.add_child(sc)
+	if Shop.cat_allowed(ar, _cat):
+		var grid := _grid(cols, 8)
+		for c in CATS:
+			if c[0] != _cat:
+				continue
+			for id in c[2]:
+				var card := _veh_card(id, id == cur, cell)
+				grid.add_child(card)
+				if id == cur:
+					_show = card
+		sv.add_child(_vscroll(grid))
+	else:
+		# Arène réservée : la raison, un véhicule admis à prendre d'un geste, ou le retour au choix de l'arène.
+		var nb := _vbox(10)
+		nb.add_child(_wrap(UiTheme.label("%s : %s seulement" % [Arena.TITLES[ar], Shop.arena_cats_text(ar)], 22, WARN, UiTheme.anton_lh(22, 1.15))))
+		var why := "Cette catégorie n'y roule pas." if ok else "%s n'y est pas admis : aucun véhicule n'est remplacé à ta place." % VehicleTypes.TYPES[cur]["name"]
+		nb.add_child(_wrap(UiTheme.label(why + " Prends un véhicule admis, ou change d'arène.", 17, UiTheme.SOFT)))
+		var pick := cur if ok else Shop.eligible(ar, cur)
+		nb.add_child(UiTheme.cta(("Revenir à %s" if ok else "Prendre %s") % VehicleTypes.TYPES[pick]["name"], func() -> void:
+			_cat = _catalogue(pick)
+			if pick != vehicle():
+				_set_pref("vehicle", pick, true)
+			else:
+				render(), 20, 50))
+		nb.add_child(UiTheme.sec("Changer d'arène", func() -> void: go("play")))
+		sv.add_child(_vscroll(nb))
 	side.add_child(sv)
 	var acts := _hbox(10)
 	var cust := UiTheme.sec("Personnaliser", func() -> void:
@@ -1293,6 +1336,7 @@ func _veh() -> void:
 	cust.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	acts.add_child(cust)
 	var nx := UiTheme.cta("Suivant ▸", func() -> void: go("ready"), 22, 54)
+	nx.disabled = not ok
 	nx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	acts.add_child(nx)
 	_car_layout(side, _veh_info(not _short and (_land or _h >= 900.0), (_cw - sw - 18.0) if _land else _cw), acts, false, sw, 0.25 if _land or _h >= 700.0 else 0.18)
@@ -1393,7 +1437,7 @@ func _ready_scr() -> void:
 	acts.add_child(cust)
 	# Largeur sous le véhicule : à côté du panneau en paysage, tout l'écran en portrait.
 	var colw := (_cw - sw - 18.0) if _land else _cw
-	var go_b := UiTheme.cta("ENTRER DANS L'ARÈNE ▸", func() -> void: start.emit(), 26 if colw >= 520.0 else 20, 58)
+	var go_b := UiTheme.cta("ENTRER DANS L'ARÈNE ▸", _try_start, 26 if colw >= 520.0 else 20, 58)
 	go_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	acts.add_child(go_b)
 	if colw < 470.0:
@@ -2026,6 +2070,8 @@ func _mp() -> void:
 	# Joueurs du salon (.mplist du jeu web).
 	var ids: Array = Net.players.keys()
 	ids.sort()
+	var lar := Arena.valid(int(c.get("ar", SaveGame.pref("arena"))))
+	var out: Array = Net.not_allowed()        # pilotes dont le véhicule n'est pas admis dans l'arène de l'hôte
 	var list := _vbox(6)
 	list.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	list.custom_minimum_size.x = minf(640.0, cw)
@@ -2043,7 +2089,8 @@ func _mp() -> void:
 		nv.add_child(_fill(UiTheme.label(str(p.get("n", "Pilote")).left(14) + (" (toi)" if me else ""), 20, UiTheme.INK, UiTheme.anton_lh(20))))
 		var ty: String = p.get("ty", "x4")
 		var tn: String = VehicleTypes.TYPES[ty]["name"] if VehicleTypes.TYPES.has(ty) else "?"
-		nv.add_child(_fill(UiTheme.label("%s · %s" % [tn, Arena.TITLES[Arena.valid(int(c.get("ar", SaveGame.pref("arena"))))]], 17, UiTheme.DIM)))
+		var bad := not Shop.allowed(lar, ty)
+		nv.add_child(_fill(UiTheme.label("%s · %s" % [tn, "non admis dans " + Arena.TITLES[lar] if bad else Arena.TITLES[lar]], 17, WARN if bad else UiTheme.DIM)))
 		r.add_child(nv)
 		# État (.mpr em du jeu web) : « Prêt » en vert, sinon « En attente ».
 		var rd := bool(p.get("rd", false))
@@ -2054,6 +2101,22 @@ func _mp() -> void:
 		pan.add_child(r)
 		list.add_child(pan)
 	v.add_child(list)
+	if not out.is_empty():
+		# Arène réservée : dit qui doit changer, et propose à ce joueur un véhicule admis (rien n'est remplacé d'office).
+		var wv := _vbox(8)
+		wv.custom_minimum_size.x = minf(640.0, cw)
+		wv.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		wv.add_child(_wrap(UiTheme.label("%s est réservée aux %s. À changer de véhicule avant le départ : %s." % [Arena.TITLES[lar], Shop.arena_cats_text(lar), ", ".join(out)], 17, WARN)))
+		if not Shop.allowed(lar, vehicle()):
+			var pick := Shop.eligible(lar, vehicle())
+			var pb := UiTheme.sec("Prendre %s" % VehicleTypes.TYPES[pick]["name"], func() -> void:
+				SaveGame.set_pref("vehicle", pick)
+				_cat = _catalogue(pick)
+				Net.send_info()
+				render())
+			pb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			wv.add_child(pb)
+		v.add_child(wv)
 	if host:
 		var md := []
 		for m in MODES:
@@ -2086,6 +2149,7 @@ func _mp() -> void:
 	bottom.add_child(UiTheme.sec("Prêt ✓" if Net.lobby_ready else "Prêt", func() -> void: Net.toggle_ready()))
 	if host:
 		var go_b := UiTheme.cta("Lancer la partie", func() -> void: Net.start_game(), 24, 54)
+		go_b.disabled = not out.is_empty()
 		go_b.custom_minimum_size.x = 200
 		go_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bottom.add_child(go_b)
@@ -2401,7 +2465,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				"home": go("play")
 				"play": _play_next()
 				"veh": go("ready")
-				"ready": start.emit()
+				"ready": _try_start()
 				_: return
 			get_viewport().set_input_as_handled()
 		elif k == KEY_ESCAPE and screen != "home" and SaveGame.profile()["name"] != "":

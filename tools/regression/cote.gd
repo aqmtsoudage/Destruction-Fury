@@ -1,0 +1,505 @@
+extends SceneTree
+## Pacific Fury (la côte sauvage) : captures en caméra de jeu, essais de conduite, saut de la Grande Dune, partie
+## d'IA et temps d'image, avec la même caméra, la même graine et les mêmes véhicules avant et après un changement.
+## Pendant web : cote_web.js.
+## Usage (affichage virtuel, rendu logiciel) :
+##   xvfb-run -a godot --rendering-driver opengl3 --path . --script tools/regression/cote.gd -- <qualité 0-3> <préfixe> <vues> [images_mesurées] [véhicule] [largeur]
+## Vues, séparées par des virgules : une clé de POSES (véhicule posé, une demi-seconde de roulage, caméra de
+## poursuite), une clé de CAMS (caméra libre), « accrochage » (choc de face sur la plage puis retour dans la course),
+## « parcours » (le véhicule suit PARCOURS au pilote automatique : hauteur au-dessus du sol, temps en l'air,
+## assiette), « saut » (la Grande Dune à cinq vitesses, dans les deux sens : temps en l'air, réception), « sable »
+## (accélération et vitesse sur le rivage compact, la plage et le sable sec), « partie » (40 s de jeu des IA :
+## véhicules bloqués, sorties, retournements, zones fréquentées, trajectoires dans <préfixe>_partie.csv).
+## « parcours », « saut » et « partie » abîment le véhicule : à lancer à part des poses.
+## FIGE=1 : temps d'image avec les véhicules à l'arrêt (scène identique avant et après un changement).
+## BRUME=0 : sans brume (son poids dans l'image). MER=0 : sans l'océan (le relief sous l'eau, les raccords du rivage).
+## Huit 4x4 (les adversaires sont tirés dans la catégorie 4x4), graine 4242, temps « clear », jour.
+## Temps d'image : llvmpipe ou lavapipe, valable en relatif seulement.
+
+## Véhicule du joueur : [x, z, cap, vitesse m/s] ; cap 0 = vers +z (les dunes), PI = vers l'océan.
+const POSES := {
+	"depart": [-20.0, -7.0, PI, 0.0],
+	"plage": [10.0, -22.0, -1.75, 14.0],
+	"rivage": [-52.0, -53.0, PI * 0.5, 18.0],
+	"rivage_o": [30.0, -53.5, -PI * 0.5, 18.0],
+	"eau": [-10.0, -63.0, -1.4, 12.0],
+	"elan": [75.2, 32.8, -1.9199, 17.0],
+	"crete": [45.6, 22.1, -1.9199, 15.0],
+	"reception": [20.0, 12.7, -1.9199, 14.0],
+	"arche": [-48.0, -12.0, -1.9199, 14.0],
+	"dunes": [-30.0, 22.0, -0.9, 12.0],
+	"saignee": [-45.0, 16.0, 0.0, 10.0],
+	"rochers": [92.0, -8.0, -2.6, 11.0],
+	"goulet": [70.0, -39.0, -PI * 0.5, 11.0],
+}
+const CAMS := {
+	"ensemble": [Vector3(96.0, 44.0, -126.0), Vector3(-8.0, 0.0, 6.0)],
+	"baie": [Vector3(118.0, 30.0, 70.0), Vector3(-40.0, 2.0, -30.0)],
+	"dessus": [Vector3(0.0, 190.0, -0.1), Vector3(0.0, 0.0, 0.0)],
+	"sommet": [Vector3(49.5, 8.6, 23.4), Vector3(-72.8, 2.0, -21.0)],
+	"mer": [Vector3(-24.0, 1.3, -50.0), Vector3(-60.0, 0.2, -66.0)],
+	"ecume": [Vector3(6.0, 2.2, -54.0), Vector3(2.0, 0.0, -62.0)],
+	"grain": [Vector3(-42.0, 1.9, 30.0), Vector3(-50.0, 2.4, 40.0)],
+	"roche": [Vector3(72.0, 2.4, -22.0), Vector3(82.0, 1.6, -17.0)],
+	"camp": [Vector3(-10.0, 5.0, 30.0), Vector3(-30.0, 6.0, 92.0)],
+	"falaise": [Vector3(40.0, 3.0, -40.0), Vector3(130.0, 22.0, -20.0)],
+	"coin": [Vector3(70.0, 5.0, -80.0), Vector3(60.0, 0.0, -62.0)],
+	"bord": [Vector3(6.0, 1.2, -57.0), Vector3(3.0, 0.0, -61.5)],
+	"oyats": [Vector3(-40.0, 3.4, 24.0), Vector3(-47.0, 2.6, 33.0)],
+	"recif": [Vector3(96.0, 16.0, -96.0), Vector3(88.0, 0.0, -70.0)],
+	"apercu": [Vector3(104.0, 24.0, -96.0), Vector3(-70.0, 6.0, -28.0)],
+}
+## Rivaux posés sur la plage pour les poses (x, z, cap).
+const RIVALS := [[-28.0, -30.0, 2.6], [-46.0, -18.0, 1.2], [-6.0, -36.0, -2.2], [-62.0, -40.0, 1.8], [4.0, -14.0, -1.2], [-36.0, -46.0, 3.0], [-74.0, -28.0, -1.6]]
+## Tour d'essai : plage, rivage compact, arche, Saignée, couloir du nord, col, élan et saut de la Grande Dune,
+## passage du rivage au sud des rochers, plateau rocheux, Goulet pris dans l'axe.
+const PARCOURS := [[-20, -10], [-22, -48], [-60, -52], [-90, -36], [-72.8, -21], [-52, -6], [-45, 12], [-44.5, 40], [-44, 62], [-8, 52], [26, 60],
+	[60, 62], [93, 48], [87, 37.1], [63.5, 28.6], [40, 20], [-7, 3], [8, -30], [38, -54], [62, -56], [84, -57], [91, -47], [83, -39], [72, -39],
+	[50, -39], [20, -28]]
+## Saut : élan depuis u = -34 m (est) ou +34 m (ouest) dans l'axe de la Grande Dune, aux vitesses d'entrée données (m/s).
+const SAUT_V := [14.0, 18.0, 22.0, 26.0, 30.0]
+
+var _csv: FileAccess
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func run() -> void:
+	var args := OS.get_cmdline_user_args()
+	var quality := int(args[0])
+	var prefix := String(args[1])
+	var views := String(args[2]).split(",", false)
+	var n_time := int(args[3]) if args.size() > 3 else 0
+	var car_id := String(args[4]) if args.size() > 4 else "ji"
+	var w := int(args[5]) if args.size() > 5 else 960
+	root.size = Vector2i(w, w * 9 / 16)
+	var save := load("res://scripts/core/save_game.gd")
+	save.load_game()
+	save.data["quality"] = load("res://scripts/core/quality.gd").preset(quality)
+	save.data["prefs"]["night"] = OS.get_environment("NUIT") == "1"
+	save.data["prefs"]["weather"] = OS.get_environment("TEMPS") if OS.get_environment("TEMPS") != "" else "clear"
+	var main := load("res://scripts/main.gd")
+	main.no_save = true
+	main.skip_menu = true
+	main.player_car = car_id
+	main.game_mode = "classic"
+	main.arena_kind = int(OS.get_environment("ARENE")) if OS.get_environment("ARENE") != "" else 9
+	main.opponents = 7
+	var t_load := Time.get_ticks_msec()
+	change_scene_to_file("res://scenes/main.tscn")
+	await scene_changed
+	seed(4242)
+	var m = current_scene
+	var waited := 0
+	RenderingServer.render_loop_enabled = false
+	while m.state != 2 and waited < 3600:
+		await physics_frame
+		waited += 1
+	if m.state != 2:
+		print("ECHEC : la partie ne démarre pas")
+		quit(1)
+		return
+	print("CHARGEMENT_S %.1f q=%d" % [(Time.get_ticks_msec() - t_load) / 1000.0, quality])
+	if OS.get_environment("BRUME") == "0":
+		# Sans brume : pour mesurer son poids dans l'image.
+		(m.find_child("WorldEnvironment", false, false) as WorldEnvironment).environment.fog_enabled = false
+	if OS.get_environment("MER") == "0":
+		# Sans l'océan : pour voir le relief sous l'eau (raccords du rivage).
+		(m.find_child("Ocean", true, false) as Node3D).visible = false
+	if "partie" in views:
+		await _partie(m, prefix)
+	if "parcours" in views:
+		await _parcours(m, car_id)
+	if "sable" in views:
+		await _sable(m, car_id)
+	if "saut" in views:
+		await _saut(m, car_id)
+	for c in m.cars:
+		c.hold = c != m.player
+	for v0 in views:
+		if v0 in ["partie", "parcours", "saut", "sable"]:
+			continue
+		var v := v0.get_slice("@", 0)
+		if v0.contains("@"):
+			m.weather.set("front_force", float(v0.get_slice("@", 1)))
+		if v == "accrochage":
+			await _accrochage(m, prefix)
+			continue
+		_rivals(m)
+		var nm := "%s_%s.png" % [prefix, v0.replace("@", "_f").replace(".", "")]
+		if POSES.has(v):
+			await _pose(m, POSES[v])
+			await _shoot(m, m.cam, nm)
+		else:
+			var free := Camera3D.new()
+			m.add_child(free)
+			free.fov = 62.0
+			free.far = 1600.0
+			free.global_position = CAMS[v][0]
+			free.look_at(CAMS[v][1], Vector3.UP if v != "dessus" else Vector3(0, 0, 1))
+			await _shoot(m, free, nm)
+			free.queue_free()
+	if n_time > 0:
+		# Le long du rivage : les sept IA roulent, caméra de poursuite ; puis du haut de la Grande Dune, toute la baie.
+		for ph in ["rivage", "crete"]:
+			_rivals(m)
+			for c in m.cars:
+				c.hold = c != m.player
+			await _pose(m, POSES[ph])
+			for c in m.cars:
+				c.hold = OS.get_environment("FIGE") != ""       # FIGE=1 : voitures à l'arrêt, même image avant et après
+			RenderingServer.render_loop_enabled = true
+			m.cam.make_current()
+			for i in 6:
+				await RenderingServer.frame_post_draw
+			var dts: Array[float] = []
+			var tp := Time.get_ticks_usec()
+			for i in n_time:
+				await RenderingServer.frame_post_draw
+				var tn := Time.get_ticks_usec()
+				dts.append((tn - tp) / 1000.0)
+				tp = tn
+			var s := 0.0
+			for x in dts:
+				s += x
+			dts.sort()
+			print("TEMPS_IMAGE_MS q=%d vue=%s moyenne %.1f mediane %.1f p95 %.1f max %.1f (%d images, %d x %d) appels %d primitives %d" % [quality, ph, s / n_time, dts[n_time / 2], dts[int(n_time * 0.95)], dts[-1], n_time, root.size.x, root.size.y,
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+			RenderingServer.render_loop_enabled = false
+	unload_current_scene()
+	await process_frame
+	await process_frame
+	quit()
+
+
+func _put(m: Node, c: Node, x: float, z: float, h: float, v: float) -> void:
+	c.global_transform = Transform3D(Basis(Vector3.UP, h), Vector3(x, m.arena.height_at(x, z) + 0.15, z))
+	c.linear_velocity = Vector3(sin(h), 0.0, cos(h)) * v
+	c.angular_velocity = Vector3.ZERO
+	c.reset_physics_interpolation()
+
+
+func _rivals(m: Node) -> void:
+	var k := 0
+	for c in m.cars:
+		if c != m.player:
+			_put(m, c, RIVALS[k][0], RIVALS[k][1], RIVALS[k][2], 0.0)
+			k += 1
+
+
+func _pose(m: Node, p: Array) -> void:
+	m.cam.mode = 0
+	m.player.hold = false
+	_put(m, m.player, p[0], p[1], p[2], p[3])
+	m.cam._ready_once = false
+	if p[3] > 0.0:
+		Input.action_press("accelerate")
+	for i in 30:
+		await physics_frame
+	Input.action_release("accelerate")
+
+
+func _shoot(m: Node, cam: Camera3D, path: String) -> void:
+	paused = true
+	for node in m.get_children():
+		if node is CanvasLayer:
+			node.visible = false
+	cam.make_current()
+	RenderingServer.render_loop_enabled = true
+	for i in 4:
+		await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(path)
+	print("CAPTURE ", path)
+	RenderingServer.render_loop_enabled = false
+	paused = false
+
+
+## Choc de face sur la plage, puis cinq secondes pour repartir : le joueur recule, braque et reprend la course.
+func _accrochage(m: Node, prefix: String) -> void:
+	_rivals(m)
+	var o = m.cars[1] if m.cars[1] != m.player else m.cars[2]
+	m.cam.mode = 0
+	m.cam._ready_once = false
+	_put(m, m.player, -20.0, -36.0, 0.0, 12.0)
+	_put(m, o, -19.4, -10.0, PI, 11.0)
+	var hp0: float = m.player.hp
+	Input.action_press("accelerate")
+	var hit := -1
+	for i in 90:
+		var v0: Vector3 = m.player.linear_velocity
+		await physics_frame
+		if hit < 0 and (m.player.linear_velocity - v0).length() > 2.0:
+			hit = i
+			for k in 4:
+				await physics_frame
+			break
+	await _shoot(m, m.cam, "%s_choc.png" % prefix)
+	Input.action_release("accelerate")
+	Input.action_press("brake")
+	for i in 80:
+		await physics_frame
+	Input.action_release("brake")
+	Input.action_press("accelerate")
+	Input.action_press("steer_left")
+	for i in 45:
+		await physics_frame
+	Input.action_release("steer_left")
+	for i in 130:
+		await physics_frame
+	Input.action_release("accelerate")
+	await _shoot(m, m.cam, "%s_reprise.png" % prefix)
+	print("ACCROCHAGE choc_image=%d pv %.0f -> %.0f vitesse_reprise %.1f m/s position (%.0f ; %.0f)" % [hit, hp0, m.player.hp, m.player.linear_velocity.length(), m.player.global_position.x, m.player.global_position.z])
+
+
+## Pilote automatique : vise les points de PARCOURS l'un après l'autre à pleine vitesse. Mesure ce qui secoue la voiture.
+func _parcours(m: Node, car_id: String) -> void:
+	var p = m.player
+	for c in m.cars:
+		if c != p:
+			_put(m, c, -84.0 + 3.5 * m.cars.find(c), 20.0, 0.0, 0.0)
+			c.hold = true
+			c.freeze = true
+			c.global_position.y = -40.0
+	_put(m, p, PARCOURS[0][0], PARCOURS[0][1], 0.0, 6.0)
+	var k := 1
+	var air := 0
+	var airmax := 0
+	var run_ := 0
+	var hmax := 0.0
+	var tilt := 0.0
+	var vmax := 0.0
+	var gmax := 0.0
+	var n := 0
+	var stuck := 0
+	var worst := ""
+	var pv := Vector3.ZERO
+	var back := 0
+	var still := 0
+	var backs := 0
+	var hp_seen: float = p.hp
+	while k < PARCOURS.size() and n < 6000:
+		var pos: Vector3 = p.global_position
+		var t := Vector2(PARCOURS[k][0], PARCOURS[k][1])
+		var d := t - Vector2(pos.x, pos.z)
+		if d.length() < 7.0:
+			print("PARCOURS_POINT %d (%d ; %d) t=%.1f s pv=%.0f" % [k, PARCOURS[k][0], PARCOURS[k][1], n / 60.0, p.hp])
+			k += 1
+			continue
+		if p.hp < hp_seen - 2.0:
+			print("PARCOURS_CHOC en (%.0f ; %.0f) vers le point %d : pv %.0f -> %.0f, vitesse %.0f m/s" % [pos.x, pos.z, k, hp_seen, p.hp, p.linear_velocity.length()])
+			hp_seen = p.hp
+		var f: Vector3 = p.global_basis.z
+		var e := wrapf(atan2(d.x, d.y) - atan2(f.x, f.z), -PI, PI)
+		var sp: float = p.linear_velocity.length()
+		for a in ["accelerate", "brake", "steer_left", "steer_right"]:
+			Input.action_release(a)
+		if absf(e) > 0.06:
+			Input.action_press("steer_left" if e > 0.0 else "steer_right", clampf(absf(e) * 2.2, 0.0, 1.0))
+		# Freine comme un joueur : la vitesse au point suivant dépend de l'angle du virage qui y commence.
+		var vc := 26.0
+		if k + 1 < PARCOURS.size():
+			var d2 := Vector2(PARCOURS[k + 1][0], PARCOURS[k + 1][1]) - t
+			vc = maxf(9.0, 26.0 - 17.0 * minf(1.0, absf(d.angle_to(d2)) / 1.5))
+		if back > 0:
+			back -= 1
+			Input.action_release("steer_left")
+			Input.action_release("steer_right")
+			Input.action_press("steer_right" if e > 0.0 else "steer_left")
+			Input.action_press("brake")
+		elif sp > sqrt(vc * vc + 12.0 * maxf(0.0, d.length() - 7.0)) or (absf(e) > 0.7 and sp > 11.0):
+			Input.action_press("brake")
+		else:
+			Input.action_press("accelerate")
+		still = still + 1 if sp < 0.8 and back == 0 else 0
+		if still > 60:
+			still = 0
+			back = 75
+			backs += 1
+		await physics_frame
+		n += 1
+		var h: float = p.global_position.y - m.arena.height_at(p.global_position.x, p.global_position.z)
+		if p.in_air:
+			air += 1
+			run_ += 1
+			if run_ > airmax:
+				airmax = run_
+				worst = "(%.0f ; %.0f)" % [p.global_position.x, p.global_position.z]
+		else:
+			run_ = 0
+		hmax = maxf(hmax, h)
+		tilt = maxf(tilt, rad_to_deg(acos(clampf(p.global_basis.y.y, -1.0, 1.0))))
+		vmax = maxf(vmax, p.linear_velocity.length())
+		gmax = maxf(gmax, absf(p.linear_velocity.y - pv.y) * 60.0 / 9.81)
+		pv = p.linear_velocity
+		if sp < 0.8 and n > 60:
+			stuck += 1
+	for a in ["accelerate", "brake", "steer_left", "steer_right"]:
+		Input.action_release(a)
+	print("PARCOURS voiture=%s points=%d/%d duree=%.1f s vmax=%.1f m/s en_l_air=%.2f s plus_long=%.2f s en %s hauteur_max=%.2f assiette_max=%.0f deg choc_vertical=%.1f g arret=%d marches_arriere=%d pv=%.0f" % [car_id, k, PARCOURS.size(), n / 60.0, vmax, air / 60.0, airmax / 60.0, worst, hmax, tilt, gmax, stuck, backs, p.hp])
+	for c in m.cars:
+		c.freeze = false
+
+
+## 20 s de jeu : les IA poursuivent, le joueur est confié à une IA lui aussi.
+func _partie(m: Node, prefix: String) -> void:
+	var ar = m.arena
+	m.player.ai = load("res://scripts/ai/ai_driver.gd").new(m.player, ar, "medium")
+	_csv = FileAccess.open("%s_partie.csv" % prefix, FileAccess.WRITE)
+	_csv.store_line("t,voiture,type,x,z,v,hauteur")
+	var last := {}
+	var stuck := {}
+	var hmax := 0.0
+	var outs := 0
+	var hits := 0
+	var zone := {"plage": 0, "rivage": 0, "eau": 0, "dunes": 0, "grande_dune": 0, "roche": 0}
+	var flips := 0
+	var airmax := 0
+	var air := {}
+	var hp0 := 0.0
+	for c in m.cars:
+		last[c] = c.global_position
+		stuck[c] = 0
+		air[c] = 0
+		hp0 += c.hp
+	for f in 2400:
+		m.player.ai.think(m.cars, 1.0 / 60.0)
+		await physics_frame
+		for i in m.cars.size():
+			var c = m.cars[i]
+			if not is_instance_valid(c) or not c.alive:
+				continue
+			var p: Vector3 = c.global_position
+			var h: float = p.y - ar.height_at(p.x, p.z)
+			hmax = maxf(hmax, h)
+			if ar.sdf(p.x, p.z) > 0.5:
+				outs += 1
+			if f % 12 == 0:
+				_csv.store_line("%.2f,%d,%s,%.2f,%.2f,%.1f,%.2f" % [f / 60.0, i, c.type_id, p.x, p.z, c.linear_velocity.length(), h])
+				zone[_zone(ar, p)] += 1
+				if c.global_basis.y.y < 0.35:
+					flips += 1
+			air[c] = air[c] + 1 if c.in_air else 0
+			airmax = maxi(airmax, air[c])
+			if f % 240 == 239:
+				if p.distance_to(last[c]) < 1.0:
+					stuck[c] += 1
+				last[c] = p
+	_csv.close()
+	m.player.ai = null
+	var alive := 0
+	var hp1 := 0.0
+	var st := 0
+	for c in m.cars:
+		if is_instance_valid(c):
+			alive += 1 if c.alive else 0
+			hp1 += maxf(0.0, c.hp)
+			st += stuck.get(c, 0)
+	var types := ""
+	for c in m.cars:
+		if is_instance_valid(c):
+			types += c.type_id + " "
+	print("PARTIE vehicules=%d (%s) vivants=%d arrets_4s=%d sorties=%d hauteur_max=%.2f plus_long_vol=%.2f s retournes_x0.2s=%d pv_perdus=%.0f presence=%s" % [m.cars.size(), types.strip_edges(), alive, st, outs, hmax, airmax / 60.0, flips, hp0 - hp1, str(zone)])
+
+
+func _zone(ar: Node, p: Vector3) -> String:
+	var t: float = p.z - CoteData.shore_z(p.x)
+	if ar.tar_at(p.x, p.z) > 0.4:
+		return "roche"
+	if t < 0.0:
+		return "eau"
+	if t < 13.0:
+		return "rivage"
+	var b: Array = CoteData.BIG
+	var u: float = (p.x - b[0]) * b[2] + (p.z - b[1]) * b[3]
+	var v: float = (p.x - b[0]) * b[3] - (p.z - b[1]) * b[2]
+	if absf(u) < 42.0 and absf(v) < 34.0:
+		return "grande_dune"
+	return "dunes" if ar.mud_at(p.x, p.z) > 0.48 else "plage"
+
+
+## Saut de la Grande Dune : le véhicule part à 34 m de la crête, plein gaz, à chaque vitesse de SAUT_V, d'est en ouest
+## puis d'ouest en est. Temps en l'air, hauteur, assiette à la réception, véhicule retourné ou non, points de vie.
+func _saut(m: Node, car_id: String) -> void:
+	var p = m.player
+	for c in m.cars:
+		if c != p:
+			c.hold = true
+			c.freeze = true
+			c.global_position.y = -40.0
+	var b: Array = CoteData.BIG
+	for dir in [1.0, -1.0]:
+		for v0: float in SAUT_V:
+			var hd := atan2(b[2] * dir, b[3] * dir)
+			var hp0: float = p.hp
+			_put(m, p, b[0] - 34.0 * dir * b[2], b[1] - 34.0 * dir * b[3], hd, v0)
+			Input.action_press("accelerate")
+			var air := 0
+			var airmax := 0
+			var hmax := 0.0
+			var vtop := 0.0
+			var pitch := 0.0
+			var land := 0.0
+			var was := false
+			var pmax := 0.0
+			for f in 420:
+				await physics_frame
+				var pos: Vector3 = p.global_position
+				var h: float = pos.y - m.arena.height_at(pos.x, pos.z)
+				var u: float = ((pos.x - b[0]) * b[2] + (pos.z - b[1]) * b[3]) * dir
+				if absf(u) < 2.0:
+					vtop = maxf(vtop, p.linear_velocity.length())
+				if u > 56.0:
+					break
+				if p.in_air and u > -6.0:
+					air += 1
+					hmax = maxf(hmax, h)
+					pmax = maxf(pmax, rad_to_deg(asin(clampf(p.global_basis.z.y, -1.0, 1.0))))
+					was = true
+				else:
+					if was and air > airmax:
+						airmax = air
+						land = u
+						pitch = pmax
+					air = 0
+					was = false
+			Input.action_release("accelerate")
+			var up: float = p.global_basis.y.y
+			print("SAUT vehicule=%s sens=%s entree=%.0f m/s crete=%.1f m/s vol=%.2f s hauteur=%.2f m reception=%.0f m apres la crete cabrage_max=%.0f deg debout=%s pv %.0f -> %.0f" % [car_id, "est-ouest" if dir > 0.0 else "ouest-est", v0, vtop, airmax / 60.0, hmax, land, pitch, "oui" if up > 0.6 else "NON", hp0, p.hp])
+			p.global_basis = Basis.IDENTITY
+			p.angular_velocity = Vector3.ZERO
+			p.linear_velocity = Vector3.ZERO
+			for f in 30:
+				await physics_frame
+	for c in m.cars:
+		c.freeze = false
+
+
+## Sable : départ arrêté plein gaz sur 5 s, cap à l'ouest, sur trois sols. Vitesse à 1,7 s, 3,3 s et 5 s, sable moyen.
+func _sable(m: Node, car_id: String) -> void:
+	var p = m.player
+	for c in m.cars:
+		if c != p:
+			c.hold = true
+			c.freeze = true
+			c.global_position.y = -40.0
+	for s: Array in [["rivage compact", 52.0, -53.0], ["plage", 30.0, -22.0], ["sable sec", 12.0, 40.0]]:
+		_put(m, p, s[1], s[2], -PI * 0.5, 0.0)
+		for f in 20:
+			await physics_frame
+		Input.action_press("accelerate")
+		var v := [0.0, 0.0, 0.0]
+		var mud := 0.0
+		for f in 300:
+			await physics_frame
+			mud += m.arena.mud_at(p.global_position.x, p.global_position.z)
+			if f % 100 == 99:
+				v[f / 100] = p.linear_velocity.length()
+		var d5 := absf(p.global_position.x - float(s[1]))
+		Input.action_release("accelerate")
+		print("SABLE vehicule=%s sol=%s sable_meuble=%.2f v1,7s=%.1f v3,3s=%.1f v5s=%.1f m/s distance=%.0f m" % [car_id, s[0], mud / 300.0, v[0], v[1], v[2], d5])
+		p.linear_velocity = Vector3.ZERO
+		p.angular_velocity = Vector3.ZERO
+	for c in m.cars:
+		c.freeze = false

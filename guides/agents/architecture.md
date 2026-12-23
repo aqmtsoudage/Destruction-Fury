@@ -10,7 +10,7 @@ scenes/main.tscn                     scène principale
 scripts/main.gd                      boucle de match, apparition des véhicules
 scripts/core/                        Controls, Sound, Net (autoloads), Quality, SaveGame, warmup, render_adapt, diag, reflections
 scripts/vehicle/                     car.gd (physique), car_damage.gd (dégâts), body_mesh.gd, wheel_mesh.gd, car_cockpit.gd, livery*.gd, kits
-scripts/arena/                       arènes : terrain, décor, objets renversables, fond de paysage, météo, herbe, maïs, grange, lointain du Champ de maïs
+scripts/arena/                       arènes : terrain, décor, objets renversables, fond de paysage, météo, herbe, maïs, grange, lointain du Champ de maïs, décor et océan de Pacific Fury
 scripts/ai/ai_driver.gd              IA des adversaires
 scripts/modes/nawak.gd               mode Nawak (objets bonus)
 scripts/ui/                          menus, HUD, thème (ui_theme.gd), silhouettes des cartes
