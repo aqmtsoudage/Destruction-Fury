@@ -4338,3 +4338,23 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base `46d5f01` · Web et Godo
 - **Limites.** Aucun essai sur iPhone, Mac ni manette : la sensation reste à juger en main. Multijoueur non essayé. Chocs de face et rayons de braquage du guide Utilitaires non rejoués. Foncer droit dans un mur plein gaz élimine un peu plus vite les plus puissantes (`mu` 3,3 s contre 4,1, médiane au Parking), car elles y arrivent plus vite.
 - **Vu en passant, non touché.** `rc`, `sp` et `s5` montrent un moteur sous le capot avant alors que le leur est derrière (les deux versions). Dans Godot, `MainMenu._close_sheet` écrit une `SCRIPT ERROR` de tableau non typé à la fermeture d'une fiche, sans effet visible, depuis `0135164`.
 - **Passation.** Travail terminé sur la branche, non fusionné. Prochaine action : essai en main par le propriétaire ; pour un véhicule trop fort ou trop faible, régler `armor`, jamais `ch`, `nm` ni `mass`.
+
+## 23 décembre 2026 — La Frondeuse (s5) · Moteur à sa vraie place, derrière les sièges
+
+Claude Code · `claude/gracious-noether-yn8bnu` · base `667b381` · Web et Godot · suite de l'entrée « Conduite » (point « Vu en passant ») et de la PR #120
+
+- **Demande du propriétaire.** « Reprend juste la renault 5 pour y placer le moteur à l'arrière comme une vraie. » Seule la `s5` change ; `rc` et `sp` gardent leur moteur sous le capot avant.
+- **Avant.** Capot ouvert ou arraché, les deux jeux montraient un moteur à l'avant. Derrière les sièges, une plage plate. Fumée, feu et suie partaient de l'avant, vitres arrière à habitacle calculé en Standard et High.
+- **[blend_cars.py](tools/blender/blend_cars.py)** : `t2_moteur`, appelée par `t2_x` à la place de la plage : bloc en long devant l'axe arrière, boîte derrière, admission et échangeur à gauche, collecteur et turbo à droite, sorties d'arbre, tours d'amortisseur, tablettes, cloison et plages de feutre. Fiche `SPEC0['s5']` : `engar` (place du moteur donnée au jeu, lue à l'export), `intv` et `clair` (moteur visible par la lunette dès Standard).
+- **[engine_bay.gd](scripts/vehicle/engine_bay.gd)** (`_spare`, `_tb`, `build`) et **[docs/index.html](docs/index.html)** (`engBayGeo`) : capot avant et moteur en arrière (`eng` en z négatif) = roue de secours sur son support à la place du moteur, durites sous la roue ; radiateur, batterie et servofrein restent.
+- **Régénérés** : `docs/veh/{std,xq}/s5.dfv.gz`, `assets/vehicles/s5.glb`, `assets/vehicles/xq/s5.glb`, bloc `s5` de `vehicles_meta.gd` (`eng`, `intv`). Mesures et sources : [guides/s5.md](guides/s5.md). Fiche du menu non refaite : ses vitres sont opaques.
+- **Effet en jeu à connaître.** Le feu moteur après un gros choc se déclenche maintenant par l'arrière sur la `s5`, plus par l'avant : c'est la règle existante, appliquée à la vraie place du moteur. Points de vie, seuils et usure du moteur par la zone avant non touchés.
+- **Tests.**
+  - Export : `WHEELCLASH` 0 en Standard et xHigh, 28 816 et 115 060 triangles. Silhouette comparée à `main` : face et dessus identiques au pixel, profil + 0,1 % sous la caisse (descente d'échappement).
+  - Web, Chromium en rendu logiciel, banc dérivé de `web_test.js` (hors dépôt), images regardées : Low, Standard et xHigh, vues par la lunette et la custode, lunette brisée, capot retiré, chocs avant et arrière. Feu moteur déclenché par l'arrière, à la place du moteur. Partie Classique en Standard : 0 erreur.
+  - Godot 4.7.2, `gl_compatibility`, rendu logiciel, banc dérivé de `damage_test.gd` (hors dépôt) : mêmes vues en Low, Standard et xHigh, feu moteur à l'arrière, `VIDE` 0 morceau en Low et xHigh. Partie Classique en Standard sans `SCRIPT ERROR`.
+  - Autres véhicules : seule la `s5` a un capot avant et `eng` en arrière. `engBayGeo` avant et après, 36 combinaisons (cylindres, diesel, transversal, transmission) : géométries identiques. `g1` regardée capot retiré sur le Web.
+  - `test_dfv_packages.py` 47 + 47, `test_web_vehicle_packages.js`, `drive_web.js`, `cockpit_fit.gd` (`s5`, `g1`, `p9`), `fury_kits.gd` High et xHigh (`s5`), second import Godot : OK.
+- **Limites.** En Low, verre opaque : moteur visible seulement lunette cassée ou caisse ouverte. Le hayon ne s'ouvre pas. Place de la roue de secours estimée. Recouvrement du plan non remesuré. Non essayés : iPhone, Mac, rendu Mobile de Godot, fluidité, multijoueur, partie complète en Low et xHigh.
+- **Vu en passant, non touché.** Reflet haché sur le radiateur commun vu du dessus, en xHigh sur le Web (`g1` aussi). Dans Godot xHigh, pneus avant visibles depuis la baie, déjà le cas sur `main`.
+- **Passation.** Travail terminé sur la branche, sans PR ni fusion.
