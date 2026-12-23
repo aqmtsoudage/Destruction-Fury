@@ -2104,6 +2104,12 @@ func _mp() -> void:
 
 func _settings() -> void:
 	_header("Paramètres")
+	# Cinq appuis sur le titre : compteur d'images caché (FpsCounter).
+	var tt := _head.get_child(-1) as Control
+	tt.mouse_filter = Control.MOUSE_FILTER_STOP
+	tt.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			FpsCounter.tap(get_tree().current_scene))
 	var tabs_def := [["gfx", "Graphismes"], ["game", "Jeu"], ["snd", "Sons"]]
 	var pan := _panel(Vector4(18, 16, 18, 16))
 	pan.size_flags_horizontal = Control.SIZE_EXPAND_FILL

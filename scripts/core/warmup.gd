@@ -18,7 +18,7 @@ static var extra: Array[Material] = []
 # Dernière configuration entièrement préchauffée dans cette session.
 static var _last_setup: Array = []
 const DAMAGE_SHADERS := ["res://shaders/car_part.gdshader", "res://shaders/car_lamp_crack.gdshader",
-	"res://shaders/car_socket.gdshader"]
+	"res://shaders/car_socket.gdshader", "res://shaders/car_lot.gdshader", "res://shaders/car_socket_lot.gdshader"]
 ## Morceaux de texte des grands messages du HUD (compte à rebours, fin de match).
 const TEXTS := "0123456789 GO ! VAINQUEUR ÉLIMINÉ HS DISQUALIFIÉ TERMINÉ PERDU GAGNÉ"
 

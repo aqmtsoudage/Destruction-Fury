@@ -16,8 +16,8 @@ Rien n'entre dans `CATS`, `TYPES`, `REAL` ou les index avant l'intégration comp
 | ID | Modèle | Surnom | Profil | État |
 |---|---|---|---|---|
 | `u1` | Kangoo | Le Facteur | agilité | intégré |
-| `u2` | Berlingo | Le Bricoleur | polyvalence | à faire |
-| `u3` | Transporter T3 | Le Combi | propulsion arrière | à faire |
+| `u2` | Berlingo | [Le Bricoleur](../u2.md) | polyvalence | intégré |
+| `u3` | Transporter T3 | [Le Combi](../u3.md) | propulsion arrière | intégré |
 | `u4` | Trafic | Le Chantier | couple et équilibre | à faire |
 | `u5` | Sprinter | [Le Colosse](../u5.md) | poussée et inertie | intégré |
 | `u6` | Ducato | Le Déménageur | stabilité et volume | à faire |
@@ -28,20 +28,22 @@ Rien n'entre dans `CATS`, `TYPES`, `REAL` ou les index avant l'intégration comp
 
 Quatre critères, mesurés avec le même scénario pour toute la famille. Chaque véhicule a au moins un avantage et un désavantage mesurables ; masse, vitesse et blindage ne se cumulent pas.
 
-| Critère | Mesure | `u1` | `u5` | `g1` | `p9` | `pk` | `ct` |
-|---|---|---:|---:|---:|---:|---:|---:|
-| Accélération | 0-30 km/h (s) | 1,26 | 1,12 | 1,15 | 1,27 | 0,77 | 1,05 |
-| | 20-50 km/h (s) | 1,57 | 1,47 | 1,22 | 1,35 | 0,96 | 1,61 |
-| | 0-60 km/h (s) | 3,07 | 3,03 | 2,59 | 2,78 | 1,90 | 2,87 |
-| Maniabilité | rayon à 15 km/h, volant à fond (m) | 2,19 | 7,22 | 2,32 | 2,29 | 4,31 | 8,01 |
-| | rayon à 45 km/h (m) | 6,98 | 7,37 | 7,49 | 7,42 | 7,27 | 8,03 |
-| Freinage | 50-0 km/h (m) | 5,2 | 4,9 | 5,2 | 5,2 | 5,4 | 5,4 |
-| Résistance | vie perdue, face contre `g1` (%) | 20,9 | 16,0 | 21,0 | 21,0 | 11,0 | 11,3 |
-| | vie perdue, face contre `pk` (%) | 43,1 | 41,1 | 40,0 | 41,0 | 31,9 | 37,3 |
-| | vie perdue, face contre `ct` (%) | 51,3 | 54,0 | 46,0 | 47,6 | 41,8 | 53,8 |
-| Motricité | 0-60 au Stade / Parking (s) | 3,35 / 3,07 | | 2,73 / 2,59 | 2,94 / 2,78 | | |
+| Critère | Mesure | `u1` | `u2` | `u3` | `u5` | `g1` | `p9` | `pk` | `ct` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Accélération | 0-30 km/h (s) | 1,26 | 1,23 | 0,97 | 1,12 | 1,15 | 1,27 | 0,77 | 1,05 |
+| | 20-50 km/h (s) | 1,57 | 1,55 | 1,32 | 1,47 | 1,22 | 1,35 | 0,96 | 1,61 |
+| | 0-60 km/h (s) | 3,07 | 2,92 | 2,66 | 3,03 | 2,59 | 2,78 | 1,90 | 2,87 |
+| Maniabilité | rayon à 15 km/h, volant à fond (m) | 2,19 | 2,52 | 2,41 | 7,22 | 2,32 | 2,29 | 4,31 | 8,01 |
+| | rayon à 45 km/h (m) | 6,98 | — | 2,81 * | 7,37 | 7,49 | 7,42 | 7,27 | 8,03 |
+| Freinage | 50-0 km/h (m) | 5,2 | 5,3 | 5,4 | 4,9 | 5,2 | 5,2 | 5,4 | 5,4 |
+| Résistance | vie perdue, face contre `g1` (%) | 20,9 | — | 17,2 | 16,0 | 21,0 | 21,0 | 11,0 | 11,3 |
+| | vie perdue, face contre `pk` (%) | 43,1 | — | 40,1 | 41,1 | 40,0 | 41,0 | 31,9 | 37,3 |
+| | vie perdue, face contre `ct` (%) | 51,3 | — | 49,2 | 54,0 | 46,0 | 47,6 | 41,8 | 53,8 |
+| Motricité | 0-60 au Stade / Parking (s) | 3,35 / 3,07 | 3,28 / 2,92 | – / 2,66 | | 2,73 / 2,59 | 2,94 / 2,78 | | |
 
-Web, physique appelée sans rendu à 120 pas par seconde, Parking (sec). Chocs de face à 40 km/h chacun. Distances à l'échelle du jeu. `pk` : Hilouxe, 2 350 kg ; `ct` : camion-citerne, 4 200 kg.
+Web, physique appelée sans rendu à 120 pas par seconde, Parking (sec). Chocs de face à 40 km/h chacun. Distances à l'échelle du jeu. `u2` : banc rejoué avec un script qui redonne les chiffres de `u1` à 0,04 près sur les lignes remplies ; ses chocs et son rayon à 45 km/h suivent un autre protocole, comparés à `u1`, `g1`, `p9`, `pk` et `ct` dans [sa fiche](../u2.md). `pk` : Hilouxe, 2 350 kg ; `ct` : camion-citerne, 4 200 kg.
+
+\* `u3` décroche de l'arrière à 45 km/h volant à fond (14° de dérive) et finit en virage serré à 19 km/h ; `g1` tient 43 km/h. Colonne `u3` mesurée plus tard par un banc réécrit sur la même description, qui redonne pour les cinq autres les valeurs du tableau à 3 % près, sauf le rayon de `u1` à 45 km/h (7,39 m).
 
 Colonne `u5` : banc rejoué avec le même scénario. Il retrouve les valeurs de `u1`, `g1`, `p9`, `pk` et `ct` à 5 % près, sauf le freinage (4,7 m au lieu de 5,2 pour `u1`) : comparer les freinages à ce décalage près.
 
