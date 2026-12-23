@@ -2115,10 +2115,13 @@ function tearFx(x,y,z,ox,oy,oz,k,c){
 /* speed given to a part ripped off by a hit of inward direction (inx,inz) that changes the car's speed by dv: it keeps part of the car's speed from before the hit, goes sideways and up, harder when k is big */
 function kickV(c,inx,inz,dv,k){let ox=-inx,oz=-inz;const l=Math.hypot(ox,oz);if(l*l>.01){ox/=l;oz/=l}else{const a=Math.random()*6.283;ox=Math.cos(a);oz=Math.sin(a)}
  const sp=clamp(dv*.55,1.2,8)*k,p=sp*rnd(.35,.8),q=sp*rnd(-.7,.7),h=c.hlv;return[h[0]*.45+ox*p-oz*q,h[1]*.45+1.5+sp*.4+Math.random()*1.5,h[2]*.45+oz*p+ox*q]}
+const FLN=new THREE.Vector3(),FLA=new THREE.Vector3(),FLQ=new THREE.Quaternion();
 function updDebris(dt){for(const d of debris){if(d.rest)continue;d.vy-=G*dt;const p=d.o.position;p.x+=d.vx*dt;p.y+=d.vy*dt;p.z+=d.vz*dt;
  if(d.wheel)d.o.rotateX(Math.hypot(d.vx,d.vz)/d.r*dt);else{d.o.rotateX(d.ax*dt);d.o.rotateY(d.ay*dt);d.o.rotateZ(d.az*dt)}
- const gy=hgt(p.x,p.z)+d.r;if(p.y<gy){p.y=gy;d.vy=d.vy<-1.5?-d.vy*.3:0;const fr=d.wheel?.99:.8;d.vx*=fr;d.vz*=fr;d.ax*=.7;d.ay*=.7;d.az*=.7;
-  if(Math.hypot(d.vx,d.vz)<.3&&d.vy===0){d.rest=true;if(d.wheel){d.o.rotation.set(0,d.o.rotation.y,Math.PI/2);p.y=hgt(p.x,p.z)+.2}}}
+ /* grande plaque (porte de fourgon ; fl : axe de son épaisseur) : elle bascule du côté où elle penche et finit à plat (fx.gd) */
+ let ln=0;if(d.fl!=null){FLN.set(d.fl===0?1:0,0,d.fl===2?1:0).applyQuaternion(d.o.quaternion);ln=Math.sqrt(Math.max(0,1-FLN.y*FLN.y));d.r=.12+.75*ln}
+ const gy=hgt(p.x,p.z)+d.r;if(p.y<gy){p.y=gy;if(ln>.02){const l=Math.hypot(FLN.x,FLN.z),q=FLN.y>=0?1:-1;d.o.quaternion.premultiply(FLQ.setFromAxisAngle(FLA.set(-FLN.z/l*q,0,FLN.x/l*q),Math.min(Math.asin(ln),dt*(1+5*(1-ln)))))}d.vy=d.vy<-1.5?-d.vy*.3:0;const fr=d.wheel?.99:.8;d.vx*=fr;d.vz*=fr;d.ax*=.7;d.ay*=.7;d.az*=.7;
+  if(Math.hypot(d.vx,d.vz)<.3&&d.vy===0&&ln<.03){d.rest=true;if(d.wheel){d.o.rotation.set(0,d.o.rotation.y,Math.PI/2);p.y=hgt(p.x,p.z)+.2}}}
  const s=sdf(p.x,p.z);if(s>-.5){const[nx,nz]=sdfN(p.x,p.z);p.x-=nx*(s+.5);p.z-=nz*(s+.5);const vn=d.vx*nx+d.vz*nz;if(vn>0){d.vx-=1.5*vn*nx;d.vz-=1.5*vn*nz}}}}
 
 /* ---------- audio ---------- */
@@ -3245,7 +3248,7 @@ class Car{
   if(this.isFocus&&this.thrP>.8&&ip.thr<.1&&this.rpm>T.red*.68&&T.cyl===4&&this.alive)popSnd(this.x,this.z);this.thrP=ip.thr;
  }
  *buildV(V,pc,cc,mkL){const T=this.T,tilt=this.tilt,W=V.W,L=V.L,u=this.paint.userData.u,D={},PG={},HG={},bb=new THREE.Box3(),defs=[],ints=[];
-  const IN=this.seeIn=XQ||!!V.intv&&!LQ/* habitacle visible par les vitres : xHigh, ou dès Standard si le modèle le demande (u8, u4) */,TR=IN||!LQ&&CLAIR[T.id]===1;if(TR)this.paint.side=THREE.DoubleSide;const gm=this.glassMat=mkL();gm.userData.u=Object.assign({},u,{uW3:{value:new THREE.Vector4(1,V.zWR!=null?1:0,1,0)}});if(TR){gm.transparent=true;gm.depthWrite=true}
+  const IN=this.seeIn=XQ||!!V.intv&&!LQ/* habitacle visible par les vitres : xHigh, ou dès Standard si le modèle le demande (u8, u4) */,TR=IN||!LQ&&CLAIR[T.id]===1;if(TR)this.paint.side=THREE.DoubleSide;if(TR&&T.id==='u5')this.paint.shadowSide=this.pMat.shadowSide=THREE.BackSide;/* grands flancs plats : sans cela l'ombre propre y dessine un quadrillage */const gm=this.glassMat=mkL();gm.userData.u=Object.assign({},u,{uW3:{value:new THREE.Vector4(1,V.zWR!=null?1:0,1,0)}});if(TR){gm.transparent=true;gm.depthWrite=true}
   this.pU={uPn:{value:Array.from({length:24},(_,i)=>new THREE.Vector4(0,0,0,i*3.7+Math.random()*9))},uPc:{value:new THREE.Vector4(1,1,1.5,-1)},uPz:{value:new THREE.Vector3(1,-1,1)}};this.pV=V;gm.defines=Object.assign(gm.defines||{},{PANE:1},TR?{GXQ:1}:{});Object.assign(gm.userData.u,this.pU);
   u.uW.value.set(0,0,V.zWF+.36,V.zWR!=null?V.zWR-.28:-99);u.uW2.value.set(0,0,0,0);u.uW3.value.set(1,V.zWR!=null?1:0,0,0);
   const livAttr=(geo,c,off)=>{const a=geo.attributes.position.array,n=a.length/3,col=new Float32Array(n*3),op=new Float32Array(n*3);for(let i=0;i<n;i++){col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;op[i*3]=a[i*3]+off[0];op[i*3+1]=a[i*3+1]+off[1];op[i*3+2]=a[i*3+2]+off[2]}
@@ -3285,7 +3288,7 @@ class Car{
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pa,3));geo.setIndex(idx);if(OC)geo.setAttribute('aOcc',new THREE.BufferAttribute(new Uint8Array(occ),1,true));livAttr(geo,pc,hg);geo.userData.dup=[];vNorm(geo);if(FLUSH[T.id])geo.attributes.normal.array.set(nrm);geo.userData.o=Float32Array.from(pa);geo.userData.lim=lim;
     const me=new THREE.Mesh(geo,this.pMat),grp=new THREE.Group();me.castShadow=me.receiveShadow=true;me.userData.off=new THREE.Vector3(hg[0],hg[1],hg[2]);grp.position.copy(me.userData.off);grp.add(me);tilt.add(grp);this.def.push(me);
     geo.computeBoundingBox();const gb=geo.boundingBox;
-    this.parts.push(Object.assign({m:grp,me,hg,box:[gb.min.x+hg[0],gb.min.y+hg[1],gb.min.z+hg[2],gb.max.x+hg[0],gb.max.y+hg[1],gb.max.z+hg[2]],g:{hood:1.25,trunk:1.25}[part.lo.k]||1.3,len:part.lo.gate?0:gb.max.z-gb.min.z/* une trappe verticale ne se plie pas */,pt:tl,zt:bu.zt[q],off:()=>this.expose(B,bit,push,dk),hole:()=>this.expose(B,bit,[0,0,0],2)},part))}.bind(this);
+    this.parts.push(Object.assign({m:grp,me,hg,box:[gb.min.x+hg[0],gb.min.y+hg[1],gb.min.z+hg[2],gb.max.x+hg[0],gb.max.y+hg[1],gb.max.z+hg[2]],g:{hood:1.25,trunk:1.25}[part.lo.k]||1.3,len:part.lo.gate?0:gb.max.z-gb.min.z/* une trappe verticale ne se plie pas */,big:/^(slide|leaf)$/.test(part.lo.k)&&gb.max.y-gb.min.y>2.5,pt:tl,zt:bu.zt[q],off:()=>this.expose(B,bit,push,dk),hole:()=>this.expose(B,bit,[0,0,0],2)},part))}.bind(this);
    const ext=(pa,f)=>{let zb=f>0?-1e9:1e9,x=0,ys=0,yn=0;for(let i=0;i<pa.length;i+=3){if(f>0?pa[i+2]>zb:pa[i+2]<zb)zb=pa[i+2];x=Math.max(x,Math.abs(pa[i]));ys+=pa[i+1];yn++}let yt=-9;for(let i=0;i<pa.length;i+=3)if(Math.abs(pa[i+2]-zb)<.06)yt=Math.max(yt,pa[i+1]);return{zb,x,ym:ys/Math.max(1,yn),yt}};
    /* axe des ouvrants tracés : la coulissante pend à son rail du haut, un battant tourne sur son bord extérieur */
    const hang=(pa,k,s)=>{const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=0;i<pa.length;i++){const q=i%3;b[q]=Math.min(b[q],pa[i]);b[q+3]=Math.max(b[q+3],pa[i])}const xo=s>0?b[3]:b[0];let n=0,x=0,z=0;for(let i=0;i<pa.length;i+=3)if(k==='slide'?pa[i+1]>b[4]-.08:Math.abs(pa[i]-xo)<.08){n++;x+=pa[i];z+=pa[i+2]}return k==='slide'?[x/n,b[4],(b[2]+b[5])/2]:[xo,(b[1]+b[4])/2,z/n]};
@@ -3398,7 +3401,9 @@ class Car{
   const sh=Math.sin(this.h),ch=Math.cos(this.h),fresh=simT-(p.kt||-9)<.5;let kv=kick;
   if(!kv&&fresh){const k=clamp(p.ks/Math.max(p.th,1),.5,1.5),[nx,nz]=p.kn,wx=-(nx*ch+nz*sh),wz=-(-nx*sh+nz*ch),dv=p.kv||0,sp=clamp(dv*.55,1.2,8)*k;kv=[this.vx*.45+wx*sp*rnd(.35,.8)-wz*sp*rnd(-.7,.7),1.5+sp*.4+Math.random()*1.5,this.vz*.45+wz*sp*rnd(.35,.8)+wx*sp*rnd(-.7,.7)]}
   if(kv||fresh){const[x,y,z]=this.w2(p.hg[0],p.hg[1],p.hg[2]),l=Math.hypot(kv[0],kv[2])||1,k=kick?1:clamp(p.ks/Math.max(p.th,1),.5,1.5);tearPanelFx(x,y,z,kv[0]/l,kv[2]/l,k,this.color);if(simT-(this.tearT||-9)>.15){this.tearT=simT;tearSnd(this,x,z,k)}}
-  this.carryOff(p);detach(p.m,this,p.r,false,kv)}
+  this.carryOff(p);if(p.big)return this.dropBig(p,kv);detach(p.m,this,p.r,false,kv)}
+ /* porte de fourgon de plus de 2,5 m (u5) : elle tourne autour de son milieu, pas de sa charnière, et finit à plat au sol */
+ dropBig(p,kv){const g=new THREE.Group(),b=p.me.geometry;b.computeBoundingBox();b.boundingBox.getCenter(g.position);p.m.updateMatrix();g.position.applyMatrix4(p.m.matrix);g.quaternion.copy(p.m.quaternion);p.m.parent.add(g);g.attach(p.m);detach(g,this,p.r,false,kv);debris[debris.length-1].fl=p.lo.k==='leaf'?2:0}
  /* moteur et compartiment sous le capot (engine_bay.gd), un maillage par matériau, préparé une fois par modèle, caché jusqu'à ce que le capot s'ouvre ou parte */
  *engBay(h,V){const T=this.T;let G=BAYG[T.id];
   if(!G){const b=h.box,O=[],pm=new Set(this.parts.map(p=>p.me)),ti=new THREE.Matrix4();this.tilt.updateWorldMatrix(true,false);ti.copy(this.tilt.matrixWorld).invert();
