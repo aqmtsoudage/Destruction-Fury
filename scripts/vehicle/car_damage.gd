@@ -784,6 +784,8 @@ func _pan_defs() -> Array[Dictionary]:
 			"hx": _m.get("hy", [W * 0.39, W * 0.39]), "ax": Vector3.UP, "nt": 0.45, "hf": -1.0, "hs": 0.0, "top": true,
 			"part": {"z": 0, "th": 96.0, "r": 0.5, "cover": true, "lo": {"th": 30.0, "k": "hood", "b": 0.3, "a": 0.2, "f": 8.0}},
 			"push": Vector3(0.0, -0.2, 0.0)})
+		if _m.has("hc"):
+			_top_contour(out[-1], _m["hc"], float(belt[1]) - 0.5)
 	# Moteur arrière sans coffre (l'autocar) : trappe moteur sur la face arrière, articulée en haut.
 	var eng_a = _m.get("eng")
 	if tz == null and _m.get("hood") == null and eng_a != null and float(eng_a[2]) < -1.0:
@@ -808,6 +810,12 @@ func _pan_defs() -> Array[Dictionary]:
 			"hx": [hw, hw], "hp": hp, "ax": Vector3(0.0, 0.0, -1.0), "nt": 0.45, "hf": 1.0, "hs": 0.0, "top": true,
 			"part": {"z": 1, "th": 90.0, "r": 0.4, "lo": {"th": 30.0, "k": "trunk", "gate": true, "b": 0.36, "a": 0.24, "f": 7.0}},
 			"push": Vector3(0.0, 0.0, 0.2)})
+	# Couvercle horizontal au-dessus d'un moteur arrière (sp, web : V.lid).
+	if _m.has("lid"):
+		out.append({"s": 0.0, "y1": 99.0, "ax": Vector3.UP, "nt": 0.45, "hf": 1.0, "hs": 0.0, "top": true,
+			"part": {"z": 1, "th": 90.0, "r": 0.4, "lo": {"th": 30.0, "k": "trunk", "b": 0.36, "a": 0.24, "f": 7.0}},
+			"push": Vector3(0.0, -0.18, 0.0)})
+		_top_contour(out[-1], _m["lid"], float(belt[0]) - 0.5)
 	# Portes : entre deux coutures de carrosserie (seams).
 	var sm: Array = (_m.get("seams", []) as Array).duplicate()
 	sm.sort()
@@ -872,6 +880,15 @@ func _pan_defs() -> Array[Dictionary]:
 				"part": {"z": 1, "th": 90.0 + sd * 4.0, "r": 0.4, "lo": {"th": 30.0, "k": "leaf", "s": sd, "b": 0.55, "a": 0.35, "f": 5.0}}})
 		out.append(d)
 	return out
+
+
+## Ouvrant d découpé sur son vrai joint (sp : capot « hc », couvercle « lid ») : contour hp = [z, demi-largeur] vu de dessus,
+## convexe, z croissant.
+static func _top_contour(d: Dictionary, hp: Array, y0: float) -> void:
+	var hw := 0.0
+	for q: Array in hp:
+		hw = maxf(hw, q[1])
+	d.merge({"z0": float(hp[0][0]), "z1": float(hp[-1][0]), "y0": y0, "hx": [hw, hw], "hp": hp, "hz": true}, true)
 
 
 func _cut_panels(cut: PanelCut, out: Array[Dictionary], edge: float) -> void:
@@ -976,13 +993,11 @@ func _panel(cut: PanelCut, q: int, d: Dictionary, out: Array[Dictionary]) -> int
 ## Moteur modélisé sous le capot (voitures et camions à capot : voir EngineBay), posé caché ; le capot qui s'ouvre,
 ## se plie ou part le dévoile (_reveal_engine). Les camions à cabine avancée n'ont pas de capot.
 func _setup_engine(body_mi: MeshInstance3D, defs: Dictionary, stats: Array[MeshInstance3D]) -> void:
-	if _hid.has("frunk"):
-		return      # coffre modélisé sous le capot avant : le moteur est derrière, dans trunkin
 	var hood := {}
 	for p in _parts:
 		if p.get("cover", false):
 			hood = p
-	if hood.is_empty():
+	if hood.is_empty() or _hid.has("malle"):      # malle avant sous le capot : le moteur est derrière
 		return
 	var id: String = car.type_id
 	if not _engine_cache.has(id):
@@ -1027,8 +1042,8 @@ func _engine_shell(root: Node, hb: AABB, defs: Dictionary, stats: Array[MeshInst
 ## couleur dans les sommets : un appel de dessin par pièce, et seulement quand elle se voit.
 ## - intérieur de porte : suit sa porte, visible dès que le jeu s'ouvre ;
 ## - coffre vide (moteur pour rc) : apparaît quand le couvercle s'ouvre ou part (la tôle dessous disparaît) ;
-## - coffre avant (frunk, rc) : de même sous le capot, à la place du moteur commun (EngineBay) ;
 ## - passage de roue : apparaît quand l'aile est arrachée (la tôle dessous disparaît) ;
+## - malle avant (malle, sp et rc) : sous le capot d'une voiture à moteur arrière, à la place du moteur ;
 ## - compartiment de charge (bay, u4) : commun à la coulissante et aux battants, apparaît dès que l'un d'eux s'ouvre ou part.
 func _setup_hid() -> void:
 	if _hid.is_empty():
@@ -1078,7 +1093,7 @@ func _setup_hid() -> void:
 					continue
 				var k: String = p["lo"]["k"]
 				if (key == "trunkin" and k == "trunk" and not p.get("cover", false)) \
-						or (key == "frunk" and k == "hood") \
+						or (key == "malle" and k == "hood") \
 						or (key == "bay" and k in ["slide", "leaf"]) \
 						or (key.begins_with("arch") and k == "fender" and float(p["lo"]["s"]) * c.x > 0.0):
 					p["rev"] = mi

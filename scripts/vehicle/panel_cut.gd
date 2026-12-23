@@ -133,14 +133,15 @@ func _one(d: Dictionary, p: int, W: float) -> void:
 	if s != 0.0:
 		_step(Vector3(s, 0.0, 0.0), -float(d["x0"]), false, EPS, 2)
 	elif d.has("hp"):
-		# Contour convexe [hauteur, demi-largeur] de bas en haut : une coupe droite par segment et par côté.
+		# Contour convexe [hauteur, demi-largeur] de bas en haut (hz : [z, demi-largeur] de l'arrière vers l'avant) : une coupe droite par segment et par côté.
 		var hp: Array = d["hp"]
 		for i in range(1, hp.size()):
 			var a: float = hp[i - 1][0]
 			var w: float = hp[i - 1][1]
 			var k: float = (float(hp[i][1]) - w) / (float(hp[i][0]) - a)
-			_step(Vector3(-1.0, k, 0.0), w - k * a, false, EPS, 0)
-			_step(Vector3(1.0, k, 0.0), w - k * a, false, EPS, 0)
+			var v := Vector3(0.0, 0.0, k) if d.has("hz") else Vector3(0.0, k, 0.0)
+			_step(v + Vector3.LEFT, w - k * a, false, EPS, 0)
+			_step(v + Vector3.RIGHT, w - k * a, false, EPS, 0)
 	else:
 		var h0: float = d["hx"][0]
 		var k: float = (float(d["hx"][1]) - h0) / (z1 - z0)

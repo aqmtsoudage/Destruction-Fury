@@ -33,7 +33,7 @@ LAMP_TEX = {"head": "lamp_head.jpg", "tail": "lamp_tail.jpg"}
 SCALE = 1.38
 # Champs de l'en-tête exprimés en mètres (le reste : identifiants, seuils, matériaux, décalages binaires).
 METRIC = ("L", "W", "wx", "axles", "roof", "hood", "fz", "door", "L2", "zWF", "zWR", "eng", "exh",
-          "seams", "belt", "hz", "tz", "side", "bot", "hy", "gate", "pan", "capm")
+          "seams", "belt", "hz", "tz", "side", "bot", "hy", "gate", "pan", "lid", "hc", "capm")
 
 
 def scaled(x, k):
