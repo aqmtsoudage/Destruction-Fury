@@ -4146,6 +4146,56 @@ Claude Code · `claude/cool-thompson-lqhhqv` · base `4f68ffc` · Web et Godot
 - **Fusion de `main`** ([12a81fe](https://github.com/aqmtsoudage/Destruction-Fury/commit/12a81fe), PR 208, `x4` seul) : conflits dans ce journal et la liste des dépassements, les deux côtés gardés. Générateur fusionné : `rd` (Standard, xHigh) et `x4` (Standard) redonnent les mêmes maillages, sommets et triangles que leurs paquets. Paquets, import Godot et `cockpit_fit` (`rd x4`) refaits : OK. Captures, chocs et lots non rejoués.
 - **Passation.** Fusion dans `main` demandée par le propriétaire. Prochaine action : essai sur un vrai appareil.
 
+
+## 23 décembre 2026 — Volvic 242 (wg) · Modèle xHigh allégé, vrais sièges, recouvrements contrôlés
+
+Claude Code · `claude/loving-noether-43bc1m` · base [6ad43cd](https://github.com/aqmtsoudage/Destruction-Fury/commit/6ad43cd) (`main`, PR 209 ; travail commencé sur 4f68ffc) · Web et Godot · xHigh seulement, le Standard n'est pas republié
+
+- **Demande du propriétaire.** Alléger `wg` sans changer son aspect, déjà validé, en essayant un niveau de subdivision de moins sur sa fiche ; deux sièges avant et une banquette d'après photos, appuie-tête compris, même facture que `w2`, 10 000 triangles au plus en xHigh, blocs gardés en Standard. Ni silhouette, ni optiques, ni lignes, ni pièces détachables, ni données de jeu. Recontrôler trous et recouvrements, intérieurs et extérieurs.
+- **Avant.** Caisse lissée partout au niveau le plus fin en xHigh. Intérieur en blocs : planche à travers la base du pare-brise, banquette à travers les passages de roue arrière, pilote assis derrière le montant de la porte avant, dos des feux arrière visible dans le coffre.
+
+  | | Avant | Après | Limite |
+  |---|---:|---:|---:|
+  | Triangles Standard | 22 344 | 22 344 | 50 000 |
+  | Triangles xHigh | 205 260 | 115 282 | 150 000 |
+  | Objets (Standard / xHigh) | 49 / 49 | 49 / 52 | 55 |
+  | Matières (Standard / xHigh) | 16 / 16 | 16 / 17 | 25 |
+  | Caisse peinte xHigh | 125 888 | 56 418 | |
+  | Garniture noire `btrim` xHigh | 35 136 | 17 084 | |
+  | Vitres xHigh | 14 464 | 4 248 | |
+  | Habitacle xHigh, pilote et coffre compris | 2 196 | 9 956 | 10 000 |
+  | Paquet web xHigh (octets) | 1 271 616 | 746 648 | |
+  | .glb xHigh (octets) | 5 900 372 | 3 681 500 | |
+
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**
+  - Fiche `wg` : `xqmix=2.5`, `xqfin`, `interieur=wg_habitacle`.
+  - `subdiv_mix`, `subdiv_body` : paramètre `fin`, ajouté au `zn` de la PR 209, lu dans la clé de fiche `xqfin(x,y,z)`, une zone de tôle gardée au niveau fin. Sans la clé, rien ne change. Raison : la baguette de flanc est à 8 mm de la tôle, la porte découpée à 12 mm à l'échelle du jeu, soit 8,7 mm au modèle. Une tôle plus grossière s'y creuse d'environ 1 mm et la baguette ressortait en sablier noir sur la porte arrière dans Godot, et en petit trait sur l'aile avant.
+  - `wg_habitacle` (nouvelle) : sièges avant larges en tissu chiné, coque arrière et jupe en vinyle, appuie-tête à échelle ; banquette d'une pièce devant l'essieu, accoudoir dessiné, deux petits appuie-tête ; planche, console, levier, volant à deux branches, plancher, bavette de planche qui ferme le jour sous la base du pare-brise. En Standard, elle rend la main à `interior`.
+  - Garnitures de coffre, qui cachent le dos des feux, dans un objet à part, `coffre`, rangé avec les pièces fixes et non avec l'intérieur : elles s'écrasent avec la caisse. Laissées rigides, elles dépassaient en bac noir après un choc arrière dans Godot.
+  - Pilote et volant avancés d'environ 30 cm avec le siège. Visière sans revers : l'œil de la vue cockpit est dans le casque, et le web montre cet habitacle tant que le sien n'est pas chargé.
+- **Niveaux essayés** (hors sièges, triangles et écart d'ombrage au 99e centile sur la peinture) : partout un niveau de moins 73 684, 5,7° ; `xqmix` 4 : 93 966, 2,7° ; 2,5 : 100 890, 2,6° ; 1,5 : 108 220, 2,2° ; 1 : 117 230, 1,7°. Retenu : 2,5, comme `d1` et `x4`, plus la zone de la baguette.
+- **Sorties** : `docs/veh/xq/wg.dfv.gz`, `assets/vehicles/xq/wg.glb`. Guide : `wg` retiré des dépassements ([vehicules.md](guides/agents/vehicules.md)).
+- **Sources de l'intérieur.** [Bilweb Auctions, 245 GL](https://bilwebauctions.se/en/juniauktion-2-2025/volvo-245-gl-54002) (sièges, banquette, planche, coffre) ; [Classic Trader, 240 GL break 1990](https://www.classic-trader.com/uk/cars/listing/volvo/240/240-gl/1990/453989) (dos des dossiers, appuie-tête avant et arrière) ; [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Volvo_240_innen.JPG). Aucune photo dans le dépôt. Cotes des sièges estimées sur photos.
+- **Forme.**
+  - Silhouettes avant et après superposées à 2,5 mm par point (profil, face, dos, dessus) : recouvrement 0,99957, 0,99926, 0,99959, 0,99979 en xHigh ; 1,00000 en Standard.
+  - Écart de surface de la peinture : 0,13 mm en moyenne, 1,24 mm au plus. Garniture noire : 6,8 mm au plus, dans les passages de roue.
+  - Standard réexporté : mêmes triangles un à un que l'export d'avant.
+- **Trous et recouvrements.** 1,6 million de rayons autour de la voiture : 5 615 touchaient l'intérieur ou un envers, 426 maintenant, tous sur les bras de rétroviseur, l'échappement, la baguette et le bas de caisse. Habitacle : aucune arête ne traverse la caisse ou les vitres (bras de rétroviseur d'origine à part) ; seul contact, 2 mm entre la jupe de la banquette et le plancher du coffre, même matière. `WHEELCLASH` 0.
+- **Tests, avant et après, dans les deux jeux et les deux qualités.** Rendu logiciel.
+  - Mêmes 29 vues : neuve sous 15 angles, chocs avant, arrière, côté, coin et tonneau, gros choc latéral (trois vues), vitres cassées (quatre vues), cockpit intact et cassé. Standard : images d'avant et d'après identiques à l'œil, éclats au hasard près. xHigh : seul l'habitacle change. 0 erreur de page, 0 `SCRIPT ERROR`.
+  - Pièces perdues et vitres cassées en xHigh, mêmes tirages : web 80 sur 80 identiques (8 chocs, 10 tirages), Godot 40 sur 40 (8 chocs, 5 tirages).
+  - Web avant chargement du poste de conduite : le modèle montre sa planche et son volant, sans jour sous le pare-brise.
+  - Dessins groupés : `lots_web.js` xHigh et Standard (9 états), `lots.tscn` xHigh et Standard (5 stades), 0 écart.
+  - Godot : `cockpit_fit`, `cockpit_match` (xHigh Fury, Standard Nawak), `crush_box`, `wheel_damage`, `fury_kits` en xHigh : OK. Import sans erreur.
+  - `test_dfv_packages.py` 47 + 47, `test_web_vehicle_packages.js` 94 paquets : OK.
+  - `d1`, `rd`, `x4`, seuls autres véhicules à `xqmix`, réexportés en xHigh avec le générateur modifié : mêmes triangles un à un.
+- **Défauts d'origine relevés, non corrigés** (ils touchent le Standard ou les optiques, exclus de la demande).
+  - `wg` n'est pas dans `FLUSH` (`docs/index.html`, `car_damage.gd`) : portes et aile avant découpées couvrent la baguette de flanc, visible seulement derrière la porte arrière ; il reste une ombre à sa place. L'y ajouter la rendrait visible sur toute la longueur, en Standard comme en xHigh, dans les deux jeux.
+  - Les bras de rétroviseur, nommés `arm`, sont rangés avec l'intérieur : absents hors xHigh.
+  - Feux arrière et clignotants se confondent sur environ 9 cm² de chaque côté.
+- **Limites.** Non testé sur iPhone, Mac, vraie carte graphique ni rendu Mobile de Godot ; FPS et mémoire non mesurés. Bras de rétroviseur, feux et baguette laissés tels quels (défauts ci-dessus).
+- **Passation.** Mission terminée. Pull request vers `main` et fusion demandées par le propriétaire. Prochaine action : contrôle sur appareil réel ; décider pour `FLUSH`.
+
 ## 23 décembre 2026 — Savane (rv) · Modèle allégé, vitres ouvertes, vrais sièges
 
 Claude Code · `claude/loving-meitner-9hygpv` · base `6ad43cd` · Web et Godot
@@ -4183,4 +4233,5 @@ Claude Code · `claude/loving-meitner-9hygpv` · base `6ad43cd` · Web et Godot
 - **Paquets et générateur.** `test_dfv_packages.py` 47 + 47, `test_web_vehicle_packages.js` : OK. `WHEELCLASH` 0 dans les deux qualités. Réexport xHigh de `w2` avant et après ces changements : seul l'ordre des sommets du casque diffère, ce qui arrive déjà d'un export à l'autre. `rd` en xHigh : mêmes groupes et mêmes triangles que son paquet.
 - **Limites.** Rendu logiciel seulement : aucun FPS, aucun iPhone, Mac ni carte graphique réelle ; rendu Godot Mobile et multijoueur non essayés. Fiche du menu non refaite, l'extérieur n'ayant pas changé.
 - **Guide.** [vehicules.md](guides/agents/vehicules.md) : `rv` retiré de la liste des dépassements, clé `xqs`, deux règles sur l'habitacle et les bords de vitre.
+- **Fusion de `main`** (f05ccbe, PR 210, `wg` seul) : conflits dans `subdiv_body` et son appel, ce journal et la liste des dépassements, les deux côtés gardés. Générateur fusionné : `rv` (Standard, xHigh) et `wg` (xHigh) redonnent les sommets et triangles de leurs paquets, `WHEELCLASH` 0. Tests des paquets refaits : OK. Captures, chocs et tests Godot non rejoués, `rv` n'ayant pas changé.
 - **Passation.** Mission terminée, pull request vers `main` sans fusion, demande du propriétaire. Prochaine action : contrôle sur appareil réel.
