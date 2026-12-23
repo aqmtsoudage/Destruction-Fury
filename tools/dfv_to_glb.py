@@ -33,7 +33,7 @@ LAMP_TEX = {"head": "lamp_head.jpg", "tail": "lamp_tail.jpg"}
 SCALE = 1.38
 # Champs de l'en-tête exprimés en mètres (le reste : identifiants, seuils, matériaux, décalages binaires).
 METRIC = ("L", "W", "wx", "axles", "roof", "hood", "fz", "door", "L2", "zWF", "zWR", "eng", "exh",
-          "seams", "belt", "hz", "tz", "side", "bot", "hy", "gate")
+          "seams", "belt", "hz", "tz", "side", "bot", "hy", "gate", "pan")
 
 
 def scaled(x, k):
@@ -50,6 +50,8 @@ def scale_header(v, k):
     for f in METRIC:
         if v.get(f) is not None:
             v[f] = scaled(v[f], k)
+    if v.get("vol"):
+        v["vol"] = {f: scaled(b, k) for f, b in v["vol"].items()}
     if v.get("cab"):
         v["cab"] = {f: (x * k if f in ("w", "yb", "yt", "zf", "rf") and x is not None else x) for f, x in v["cab"].items()}
     groups = []
@@ -251,6 +253,10 @@ def convert(raw, v, tex_dir, out_dir, sc=SCALE):
             b = aabb(pos, off)
             boxes[key] = b if key not in boxes else [min(boxes[key][i], b[i]) for i in range(3)] + \
                 [max(boxes[key][i], b[i]) for i in range(3, 6)]
+    # Volumes déclarés par le modèle (vol) : ils agrandissent les boîtes mesurées (fourgon tôlé : arrière sans vitres).
+    for key, b in (v.get("vol") or {}).items():
+        o = boxes.get(key, b)
+        boxes[key] = [min(o[i], b[i]) for i in range(3)] + [max(o[i], b[i]) for i in range(3, 6)]
     nodes.append({"name": v["id"], "children": children})
     gltf = {"asset": {"version": "2.0", "generator": "Destruction Fury dfv_to_glb"},
             "scene": 0, "scenes": [{"nodes": [len(nodes) - 1]}],
