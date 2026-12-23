@@ -1976,9 +1976,12 @@ function* vGeoJ(V,gi){if(V.gc[gi])return V.gc[gi];const g=V.groups[gi],ab=V.buf,
  if(g.k==='static'&&g.mat==='paint')tess(geo,.35);else if(g.k==='static'&&g.mat!=='glass'&&LONGF[V.id])tess(geo,.9,0,0,1);if(g.k==='hid'&&/^din/.test(g.key)){if(V.id==='rr'&&g.mat==='dark'&&/0$/.test(g.key)){/* haut-parleur des portes arrière à 9 cm de la garniture dans le modèle : retiré */const I=geo.index.array,q=geo.attributes.position.array,O=[];for(let t=0;t<I.length;t+=3)if(q[I[t]*3+2]>=-1.4)O.push(I[t],I[t+1],I[t+2]);geo.setIndex(O)}tess(geo,.2)}else if(g.k==='hid'&&/^arch/.test(g.key))tess(geo,.2);/* joue d'aile : elle suit la même courbe que la jambe de suspension qu'elle tient */return V.gc[gi]=geo}
 /* ouvrants découpés dans la tôle d'un modèle (car_damage.gd : _pan_defs) : zone en z, y et x, sens de la tôle prise */
 function panDefs(V){const W=V.W,L=V.L,belt=V.belt,bot=V.bot,R=[];
- if(V.hood&&V.hz)R.push({k:'hood',s:0,z0:V.hz[0]+.08,z1:HOODF[V.id]||L/2-.16,y0:belt[1]-.12,y1:99,hx:V.hy||[W*.39,W*.39]});
+ /* contour [z, demi-largeur] vu de dessus, convexe, z croissant : couvercle au-dessus d'un moteur arrière (lid) et capot sur son vrai joint (hc), sp */
+ const top=(k,hp,y0)=>{const w=Math.max(...hp.map(p=>p[1]));R.push({k,top:1,s:0,z0:hp[0][0],z1:hp[hp.length-1][0],y0,y1:99,hx:[w,w],hp})};
+ if(V.hood&&V.hc)top('hood',V.hc,belt[1]-.5);else if(V.hood&&V.hz)R.push({k:'hood',s:0,z0:V.hz[0]+.08,z1:HOODF[V.id]||L/2-.16,y0:belt[1]-.12,y1:99,hx:V.hy||[W*.39,W*.39]});
  if(V.tz)R.push({k:'trunk',s:0,z0:-L/2+.16,z1:V.tz[0]-.06,y0:belt[0]-.12,y1:99,hx:[W*.39,W*.39]});
  if(V.gate){/* hayon vertical (u8) : z limite, puis [hauteur, demi-largeur] de bas en haut, contour convexe ; tôle tournée vers l'arrière */const hp=V.gate.slice(1),w=Math.max(...hp.map(p=>p[1]));R.push({k:'trunk',gate:1,s:0,z0:-L,z1:V.gate[0],y0:hp[0][0],y1:hp[hp.length-1][0],hx:[w,w],hp})}
+ if(V.lid)top('trunk',V.lid,belt[0]-.5);
  const sm=V.seams.slice().sort((a,b)=>a-b),sw=V.side||[];let doors=[];
  for(let i=0;i+1<sm.length;i++)doors.push([sm[i],sm[i+1]]);
  if(sm.length===1){const s=sm[0],r=sw.find(r=>r[0]>=s-.08);doors=r?[[s,Math.min(L/2-.3,r[1]+.05)]]:sw.length?[[sw[sw.length-1][0]-.05,s]]:[]}
@@ -2014,7 +2017,7 @@ function* cutPan(V,geo){const D=panDefs(V),A=geo.attributes,I0=geo.index.array,W
   if(d.pl){for(const[a,b,c,e]of d.pl){step(v=>X[v*3]*a+X[v*3+1]*b+X[v*3+2]*c+e,.002);yield}if(d.s)step(v=>X[v*3]*d.s-d.x0,.004);else step(v=>d.z1-X[v*3+2],.004);step(d.s?v=>Y[v*3]*d.s-.35:v=>-Y[v*3+2]-.35,.02);for(const t of C)if(on[t]){Pm[t]|=bit;Zm[t]|=bit}yield;continue}
   const zw=d.z1-d.z0,hw=v=>d.hx[0]+(d.hx[1]-d.hx[0])*(X[v*3+2]-d.z0)/zw,E=.004;
   step(v=>X[v*3+2]-d.z0,E);step(v=>d.z1-X[v*3+2],E);step(v=>X[v*3+1]-d.y0,E);if(d.y1<99)step(v=>d.y1-X[v*3+1],E);yield;
-  if(d.s)step(v=>X[v*3]*d.s-d.x0,E,2);else if(d.hp)for(let i=1;i<d.hp.length;i++){const[a,w]=d.hp[i-1],k=(d.hp[i][1]-w)/(d.hp[i][0]-a),f=v=>w+k*(X[v*3+1]-a);step(v=>f(v)-X[v*3],E);step(v=>f(v)+X[v*3],E)}else{step(v=>hw(v)-X[v*3],E);step(v=>hw(v)+X[v*3],E)}for(const t of C)if(on[t]===1)Zm[t]|=bit;/* 2 : plus vers le milieu (nez de l'aile, cabine étroite) : à l'ouvrant seulement si sa tôle regarde dehors */
+  if(d.s)step(v=>X[v*3]*d.s-d.x0,E,2);else if(d.hp)for(let i=1;i<d.hp.length;i++){const[a,w]=d.hp[i-1],k=(d.hp[i][1]-w)/(d.hp[i][0]-a),h=d.top?2:1,f=v=>w+k*(X[v*3+h]-a);step(v=>f(v)-X[v*3],E);step(v=>f(v)+X[v*3],E)}else{step(v=>hw(v)-X[v*3],E);step(v=>hw(v)+X[v*3],E)}for(const t of C)if(on[t]===1)Zm[t]|=bit;/* 2 : plus vers le milieu (nez de l'aile, cabine étroite) : à l'ouvrant seulement si sa tôle regarde dehors */
   step(d.s?v=>Y[v*3]*d.s-.55:d.gate?v=>-Y[v*3+2]-.45:v=>Y[v*3+1]-.45,.02);for(const t of C)if(on[t]&&(on[t]===1||(X[T[t*3]*3]+X[T[t*3+1]*3]+X[T[t*3+2]*3])*d.s>W0*3)){Pm[t]|=bit;Zm[t]|=bit}yield}
  /* sommets du bord d'une zone doublés : la tôle de la zone disparaît ou recule sans tirer sur le reste */
  const own=new Map(),an=new Map(),or=new Map(),vm=new Array(X.length/3).fill(undefined);for(const t of near)for(let e=0;e<3;e++){const v=T[t*3+e],c=cid(v),z=Zm[t];an.set(c,an.has(c)?an.get(c)&z:z);or.set(c,(or.get(c)||0)|z)}yield;
@@ -2462,7 +2465,7 @@ const ENGT={"v8":[[700.0,1,0,18900],[1500.0,1,18900,19404],[2599.98,1,38304,2035
 /* boîtes englobantes par clé (caisse, benne, vitrage), comme boxes de tools/dfv_to_glb.py : accessoires Fury posés sur le modèle */
 function vBoxes(V){if(V.bx)return V.bx;const B=V.bx={};V.groups.forEach((g,gi)=>{if(g.k!=='def'&&!(g.k==='static'&&g.mat==='glass'))return;const geo=vGeo(V,gi);if(!geo.boundingBox)geo.computeBoundingBox();const b=geo.boundingBox,o=B[g.key],n=[b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z];B[g.key]=o?n.map((v,i)=>i<3?Math.min(o[i],v):Math.max(o[i],v)):n});for(const k in V.vol||{}){const n=V.vol[k],o=B[k]||n;B[k]=n.map((v,i)=>i<3?Math.min(o[i],v):Math.max(o[i],v))}return B}
 function vScale(m,k){const S=v=>Array.isArray(v)?v.map(S):typeof v==='number'?v*k:v;m.sc=k;
- for(const f of['L','W','wx','axles','roof','hood','fz','door','L2','zWF','zWR','eng','exh','seams','belt','hz','tz','side','bot','hy','gate','pan'])if(m[f]!=null)m[f]=S(m[f]);
+ for(const f of['L','W','wx','axles','roof','hood','fz','door','L2','zWF','zWR','eng','exh','seams','belt','hz','tz','side','bot','hy','gate','pan','lid','hc'])if(m[f]!=null)m[f]=S(m[f]);
  if(m.vol)for(const k in m.vol)m.vol[k]=S(m.vol[k]);
  if(m.cab)for(const f of['w','yb','yt','zf','rf'])if(m.cab[f]!=null)m.cab[f]*=k;
  for(const g of m.groups){if(g.p)g.p=S(g.p);if(g.r!=null)g.r*=k}}
@@ -3263,7 +3266,7 @@ class Car{
    for(let q=0;q<bg.userData.pd.length;q++){const{k,s:s0,sd,gate}=bg.userData.pd[q],s=sd||s0,[pp,lo,ps,dk]=PK[k],part=Object.assign({},pp,{lo:Object.assign({k},s?{s}:gate?{gate}:{},lo)});if(k==='door'||k==='slide')part.z=s>0?2:3;else if(k==='fender')part.z2=s>0?2:3;else if(k==='leaf')part.th+=s*3;/* les deux battants ne partent pas ensemble */
     yield* panel(q,pa=>{if(k==='slide'||k==='leaf')return hang(pa,k,s);const e=ext(pa,k==='hood'||k==='fender'?-1:1);return s?[s*e.x,e.ym,e.zb]:[0,e.yt,e.zb]},part,gate?[0,0,.2]:[s?ps[0]*s:0,ps[1],0],dk)}}
   if(LQ||HG.bay){V.hidm=V.hidm||{};/* un seul maillage par pièce cachée : en Low, et à tous les niveaux avec un compartiment de charge (u4), pour son occlusion */for(const key in HG){const G=HG[key];let g=V.hidm[key];if(!g){g=V.hidm[key]=mergeMix(G.children.map(m=>[m.geometry,m.material.color]));g.userData.keep=true}while(G.children.length)G.remove(G.children[0]);G.add(new THREE.Mesh(g,mixMat()))}}
-  this.hidAttach(HG);yield;{const h=this.parts.find(p=>p.me&&p.lo&&p.lo.k==='hood');if(h)yield* this.engBay(h,V)}yield;
+  this.hidAttach(HG);yield;{const h=this.parts.find(p=>p.me&&p.lo&&p.lo.k==='hood');if(h&&!h.rev/* malle avant : moteur arrière */)yield* this.engBay(h,V)}yield;
   if(B)this.supBuild(V,B,D);
   /* rond du numéro ramené dans la découpe de la portière qui le porte, à 3 cm des bords (Livery.door_fit de Godot) */
   {const u=this.paint.userData.u.uDoor.value,M=.03;for(const p of this.parts)if(p.me&&p.lo&&p.lo.k==='door'&&p.box&&u.x>p.box[2]&&u.x<p.box[5]){const b=p.box,r=Math.min(u.z,Math.min(b[4]-b[1],b[5]-b[2])/2-M);
@@ -3359,7 +3362,7 @@ class Car{
   const v=[0,0,0];for(let i=0;i<a.length;i+=3){v[0]=o0[i];v[1]=o0[i+1];v[2]=o0[i+2];rot(v,f1,an1,o0[i+2]);rot(v,L.fz,an2,o0[i+2]);for(let j=0;j<3;j++){o[i+j]=v[j];a[i+j]=a0[i+j]+v[j]-o0[i+j]}}
   g.attributes.position.needsUpdate=true;(this.nq||(this.nq=new Set())).add(g);this.foldKids(p,L)}
  reveal(p){this.carry(p);if(p.din)p.din.visible=true;if(p.lo&&p.lo.k==='hood'&&this.eng&&!this.eng.visible){this.eng.visible=true;p.hole()}
-  if(p.rev&&(p.lo.k==='trunk'?!p.rev.visible:/^(slide|leaf)$/.test(p.lo.k)&&!p.hol)){p.hol=1;p.rev.visible=true;p.hole()}if(p.lo&&p.lo.gate&&!p.opn){p.opn=1;p.hole();this.glassDrop(p)}}
+  if(p.rev&&(/^(trunk|hood)$/.test(p.lo.k)?!p.rev.visible:/^(slide|leaf)$/.test(p.lo.k)&&!p.hol)){p.hol=1;p.rev.visible=true;p.hole()}if(p.lo&&p.lo.gate&&!p.opn){p.opn=1;p.hole();this.glassDrop(p)}}
  shW(){if(this.shWd)return;this.shWd=1;this.root.traverse(q=>{if(q.isMesh&&q.userData.csW)q.castShadow=true})}
  /* vitres trempées d'un ouvrant arraché : elles éclatent avec lui (hayon : dès qu'il s'ouvre, sans reste, le cadre part avec lui) */
  glassDrop(p){const G=this.pd,b=p.box,Z=p.lo&&p.lo.gate?2:1;if(!G||!b)return;let nb=0;this.pV.pn.forEach((o,i)=>{const q=this.pU.uPn.value[i];if(i>=G.length||q.z>=Z||o.k===1||![0,1,2].every(k=>o.c[k]>b[k]-.12&&o.c[k]<b[k+3]+.12))return;const w=q.z;q.z=Z;if(w<.85)this.glassOut(o,++nb)});if(nb&&state!=='attract')glassSnd(this.x,this.z)}
@@ -3384,7 +3387,7 @@ class Car{
    if(key.startsWith('din')){const d=this.parts.find(p=>{if(!p.me||!p.lo||!/^(door|slide|leaf)$/.test(p.lo.k)||p.lo.s*c.x<=0)return false;p.me.geometry.computeBoundingBox();pb.copy(p.me.geometry.boundingBox);return c.z>pb.min.z+p.hg[2]-.1&&c.z<pb.max.z+p.hg[2]+.1});
     if(!d){G.parent.remove(G);continue}G.parent.remove(G);d.m.add(G);G.position.set(-d.hg[0],-d.hg[1],-d.hg[2]);d.din=G}
    else if(key==='bay'){for(const p of this.parts)if(p.me&&p.lo&&/^(slide|leaf)$/.test(p.lo.k))p.rev=G}/* compartiment de charge : commun à la coulissante et aux battants */
-   else{const p=this.parts.find(p=>p.me&&p.lo&&((key==='trunkin'&&p.lo.k==='trunk')||(key.startsWith('arch')&&p.lo.k==='fender'&&p.lo.s*c.x>0)));if(p)p.rev=G;else{G.parent.remove(G);continue}}
+   else{const p=this.parts.find(p=>p.me&&p.lo&&((key==='trunkin'&&p.lo.k==='trunk')||(key==='malle'&&p.lo.k==='hood')||(key.startsWith('arch')&&p.lo.k==='fender'&&p.lo.s*c.x>0)));if(p)p.rev=G;else{G.parent.remove(G);continue}}
    for(const m of G.children)this.defOwn(m)}}
  /* pièce cachée ou moteur déformés avec la caisse : sommets déjà dans le repère du véhicule, opos = position ; chInit leur donne le shader de bosses
     (chPatch, version légère : normales d'origine, la pièce est dans l'ombre de la caisse) */

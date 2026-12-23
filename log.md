@@ -4411,3 +4411,28 @@ Claude Code · `claude/gracious-noether-yn8bnu` · base `667b381` · Web et Godo
 - **Limites.** En Low, verre opaque : moteur visible seulement lunette cassée ou caisse ouverte. Le hayon ne s'ouvre pas. Place de la roue de secours estimée. Recouvrement du plan non remesuré. Non essayés : iPhone, Mac, rendu Mobile de Godot, fluidité, multijoueur, partie complète en Low et xHigh.
 - **Vu en passant, non touché.** Reflet haché sur le radiateur commun vu du dessus, en xHigh sur le Web (`g1` aussi). Dans Godot xHigh, pneus avant visibles depuis la baie, déjà le cas sur `main`.
 - **Passation.** Travail terminé sur la branche, sans PR ni fusion.
+
+## 23 décembre 2026 — Comète (sp) · Moteur à l'arrière, malle à l'avant
+
+Claude Code · `claude/bold-maxwell-7af4yn` · base `12f1755`, puis fusion de `ed80518` (PR 218, La Frondeuse) · Web et Godot · suite de « Conduite · Transmissions, puissance et couple réels », qui signalait le défaut
+
+- **Demande du propriétaire.** « Reprend juste l'alpine pour y placer le moteur à l'arrière comme une vrai ». Seule la Comète est concernée.
+- **Avant.** Les données de conduite étaient déjà celles d'un moteur central, mais le capot avant cachait le compartiment moteur commun, la fumée et le feu sortaient de l'avant, et le couvercle arrière n'était pas un ouvrant.
+- **[blend_cars.py](tools/blender/blend_cars.py)**
+  - `sp_moteur` (nouveau, `hidfix` de `sp`) : groupe caché `trunkin`, quatre cylindres turbo transversal derrière les sièges, boîte à gauche, turbo, catalyseur, silencieux transversal, bac et cloison fermée des deux côtés ; groupe caché `malle`, habillage, bac vide, joint, trousse de gonflage. En xHigh, sous la lunette : cache moteur noir, deux prises d'air, deux ventilateurs.
+  - Fiche `sp` : `moteur`, `lid`, `capot`, `fusmat` (matières ramenées à 25).
+  - `export` : clés `lid` et `hc` ; `moteur` avec `lid` garde le capot avant ; `malle` reconnue comme groupe caché ; occlusion calculée sur leurs propres parois pour `trunkin` et `malle` des modèles à `lid`, comme `bay`.
+- **[docs/index.html](docs/index.html)** : `panDefs` (couvercle `lid`, capot `hc` sur leur vrai joint), `cutPan` (contour vu de dessus), mise à l'échelle de `lid` et `hc`, `hidAttach` et ouverture du capot (`malle`), pas de compartiment moteur commun quand le capot couvre une malle.
+- **Godot** : [car_damage.gd](scripts/vehicle/car_damage.gd) (`_pan_defs`, `_top_contour` nouveau, `_setup_engine`, `_setup_hid`, `_reveal_engine`), [panel_cut.gd](scripts/vehicle/panel_cut.gd) (`_one`), [dfv_to_glb.py](tools/dfv_to_glb.py) (`METRIC`). Modèles et `vehicles_meta.gd` : entrée `sp` seule.
+- **Règle durable** : clés `lid`, `capot` et groupe `malle` dans [degats.md](guides/agents/degats.md).
+- **Effet en match.** Fumée, feu et traces partent de l'arrière ; « Moteur en feu » se déclenche sur un gros choc arrière et non plus avant. Points de vie, seuils, masse, moteur et transmission inchangés.
+- **Écartés.** `tz` (coffre ordinaire) raccourcissait la zone d'écrasement arrière ; `pan` changeait le regroupement de l'habitacle. Le petit bac de coffre du vrai modèle est omis : il cacherait le moteur.
+- **Poids.** Standard 44 603 → 48 981 triangles, 46 → 50 objets ; xHigh 86 990 → 98 336, 46 → 51 ; 25 matières avant et après.
+- **Sources.** Manuel d'utilisation Alpine A110, « compartiment moteur arrière » (user-manual.alpinecars.com, page 787) ; Ultimate Specs (moteur transversal central) ; notice de montage d'admission LIFE110 (barre d'aluminium, conduits). Sans cotes publiées : dimensions des organes estimées d'après la place mesurée dans la caisse.
+- **Tests.**
+  - Export Standard et xHigh : code 0, `WHEELCLASH` 0, aucun sommet du moteur ni de la malle hors de la caisse. `test_dfv_packages.py` : 47 + 47 ; `test_web_vehicle_packages.js` : OK.
+  - Web, Chromium en rendu logiciel : géométrie construite des 47 véhicules comparée avant et après en Standard, seul `sp` change ; `lots_web` Standard et xHigh, 0 écart ; captures Low et xHigh (neuve, couvercles ôtés), chocs avant et arrière en Standard, 0 erreur de page.
+  - Godot 4.7, rendu Compatibility : captures Low et xHigh, chocs avant et arrière en Low, témoins `u8` et `rc` ; `crush_box` Low et xHigh, `fury_kits` High et xHigh, `lots` Low, `fury_match` xHigh Fury : OK, aucun `SCRIPT ERROR`.
+- **Limites.** Images par seconde non mesurées ; ni iPhone, ni Mac, ni rendu Mobile de Godot, ni multijoueur. Mode Fury : le compresseur chromé commun reste sur le capot avant. `rc` montre toujours son moteur à l'avant.
+- **Fusion de `main`.** La PR 218 pose le moteur de `s5` par `engar`, avec la roue de secours sous le capot. Les deux mécanismes cohabitent : `sp` a sa propre `malle` et n'appelle pas `EngineBay`. Rejoué après fusion : géométrie web des 47 véhicules (seul `sp` diffère de `main`), paquets 47 + 47, `lots_web` Low sur `sp` et `s5`, captures web xHigh de `sp` et Godot Low de `sp` et `s5`, sans erreur.
+- **Passation.** PR 219, fusion demandée par le propriétaire. Prochaine action : aucune.
