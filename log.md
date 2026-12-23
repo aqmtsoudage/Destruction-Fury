@@ -4488,3 +4488,13 @@ Claude Code · `feat/oldschool-jaguar-type-e` · base [3c12681](https://github.c
 - **Banc commun** — `drive_web.js` : 48 véhicules OK. `o1` : 0-30 en 1,02 s, 0-50 en 1,63 s (`e3` 1,57, `a6` 1,48), 3,42 s dans la boue, arrêt en 4,9 m, dérive de 19°. `drive.tscn` (`o1`, `e3`, `g1`, `pk`) : 0 écart avec le web. Banc non versé : 237 km/h en pointe (`e3` 233, `w2` 248) ; face contre `ct` à 40 km/h, 40,8 % de vie perdue (`e3` 38,2, `w2` 38,3, `a6` 35,8).
 - **Après fusion** — Import Godot sans erreur de script ; tests des paquets refaits, OK. Parties, dégâts et `lots_web` ci-dessus faits avant la fusion.
 - **Reste à faire.** Captures Godot, mesures finales du recouvrement, planche, guides, PR brouillon.
+
+## 23 décembre 2026 — La Féline (o1), troisième jalon · Montant de la vue cockpit, guides
+
+Claude Code · `feat/oldschool-jaguar-type-e` · base [07908c7](https://github.com/aqmtsoudage/Destruction-Fury/commit/07908c7) · suite de l'entrée « deuxième jalon » · Web et Godot
+
+- **Avant.** En vue cockpit d'`o1`, la garniture du montant tombait au milieu du pare-brise, à 15 cm du vrai montant, dans les deux jeux. Le tri des vitres sépare un pare-brise soudé aux vitres latérales (Titan en xHigh) d'après l'orientation des facettes ; il coupait aussi les bords du pare-brise très enveloppant d'`o1`, soit 5 à 7 % de sa surface.
+- **Changement.** `CarCockpit._panes` ([scripts/vehicle/car_cockpit.gd](scripts/vehicle/car_cockpit.gd)) et `ckWin` ([docs/index.html](docs/index.html)) : la séparation n'a lieu que si la part latérale atteint 12 %. Ailleurs elle vaut 19 % au moins : sur les 96 modèles Standard et xHigh, seul `o1` change.
+- **Documentation.** [guides/o1.md](guides/o1.md) (sources, mesures, limites), [guides/oldschool.md](guides/oldschool.md) (catégorie, sept voitures à venir, raccordement), renvois dans `AGENTS.md` et [vehicules.md](guides/agents/vehicules.md), 48 véhicules et 7 catégories, [REPRISE.md](REPRISE.md).
+- **Tests Godot** (4.7.2) — `cockpit_fit` : 48 véhicules en High et xHigh, OK. `cockpit_match` `o1` Standard Fury et xHigh Classique, `crush_box` `o1` et `e3` : OK. Départs Low Fury et xHigh Nawak avec `o1`, Standard Classique avec `g1`, Standard Fury avec `u1` : bon paquet, 0 erreur de script. Six chocs d'`o1` en Standard (OpenGL logiciel) relus : rien ne flotte.
+- **Tests Web** (Chromium, rendu logiciel, après fusion de `main`) — `o1` en Low Nawak, Standard Classique, xHigh Fury et Classique, `g1` Standard Fury, `u1` et `tg` Standard Classique : bon paquet, 0 erreur. Vue cockpit d'`o1` à droite, montant à sa place en Standard et xHigh.

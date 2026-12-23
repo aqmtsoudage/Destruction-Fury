@@ -5111,7 +5111,7 @@ function ckWin(id){if(CK.wins[id])return CK.wins[id];const V=VEH&&VEH[id],cab=V&
  /* pare-brise et vitres latérales d'un seul tenant (Titan en xHigh) : séparés d'après l'orientation des facettes */
  for(const q of panes.slice())if(q.a>1&&q.nx>.25&&q.nz>.25){const A=[0,1].map(()=>({T:[],a:0,nx:0,nz:0,y:0,z:0,cut:q.cut}));
   for(let i=0;i<q.T.length;i+=9){const t=q.T.slice(i,i+9),ux=t[3]-t[0],uy=t[4]-t[1],uz=t[5]-t[2],vx=t[6]-t[0],vy=t[7]-t[1],vz=t[8]-t[2],nx=Math.abs(uy*vz-uz*vy),nz=Math.abs(ux*vy-uy*vx),l=Math.hypot(nx,uz*vx-ux*vz,nz),o=A[nx>nz?1:0];
-   o.a+=l;o.nx+=nx;o.nz+=nz;o.y+=l*(t[1]+t[4]+t[7])/3;o.z+=l*(t[2]+t[5]+t[8])/3;o.T.push(...t)}panes.splice(panes.indexOf(q),1,...A.map(fin))}
+   o.a+=l;o.nx+=nx;o.nz+=nz;o.y+=l*(t[1]+t[4]+t[7])/3;o.z+=l*(t[2]+t[5]+t[8])/3;o.T.push(...t)}if(A[1].a>=.12*(A[0].a+A[1].a))panes.splice(panes.indexOf(q),1,...A.map(fin))/* sinon : bords d'un pare-brise enveloppant (o1) */}
  /* pare-brise : la vitre la plus en avant de la cabine (et sa voisine : deux parties sur le car) ; phares, lunette et toit vitré exclus */
  const cb=panes.filter(q=>q.a>.08&&q.y>cab.yb-.1&&q.y<cab.yt+.1),fr=cb.filter(q=>q.a>.5&&q.nz>.25&&q.nz>q.nx&&q.z>zf-.2).sort((a,b)=>b.z-a.z),ws=fr.filter(q=>fr[0].z-q.z<.3),all=A=>[].concat(...A.map(q=>q.T));
  const r=ckRas(all(ws),N);if(!r)return W;ckNotch(r.D,N,-999);ckNotch(r.C,N*4,.5);W.rim=r;
