@@ -38,9 +38,9 @@ const FLUSH := ["u2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk"
 ## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
 ## en l'air (web : HOODF).
 const HOOD_FRONT := {"rm": 3.1, "e3": 2.92, "d1": 2.72}
-## Verre clair devant ce z (m, cote réelle), teinté derrière, et habitacle du modèle visible dès Standard au lieu de
-## xHigh (web : CLAIR).
-const CLEAR := {"ra": -0.26, "u6": 0.0, "u7": 0.8}
+## Verre vraiment transparent et habitacle du modèle visibles dès Standard au lieu de xHigh ; les autres modèles montrent
+## l'habitacle calculé par car_glass.gdshaderinc (web : CLAIR).
+const CLEAR := ["ra", "u6", "u7"]
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
 const L_LOOSE := 24.0
@@ -185,9 +185,6 @@ func setup(p_car: Car, model: Node3D) -> void:
 	# Vitres : opaques, sauf quand l'habitacle se voit (sees_in ; jeu web : TR). Teinte propre et rugosité (gClean).
 	glass_mat = ShaderMaterial.new()
 	glass_mat.shader = load("res://shaders/car_glass_xq.gdshader" if sees_in(car.type_id) else "res://shaders/car_glass.gdshader")
-	if CLEAR.has(car.type_id):
-		glass_mat.set_shader_parameter("clear_z", float(CLEAR[car.type_id]) * VehicleTypes.SCALE)
-		glass_mat.set_shader_parameter("tint_a", Vector2(0.46, 0.95) if Quality.xq() else Vector2.ONE)
 	_g_clean = Vector4(0.03, 0.032, 0.03, 0.36) if car.fury else Vector4(0.015, 0.02, 0.028, 0.24)
 	glass_mat.set_shader_parameter("g", _g_clean)
 	var zwr = _m.get("zWR")
@@ -201,9 +198,8 @@ func setup(p_car: Car, model: Node3D) -> void:
 	var wr := Vector3(3.6 + 1.1 * ql, 1.0, 1.0 if ql >= 2 else 0.0)
 	paint.set_shader_parameter("dent_wr", wr)
 	glass_mat.set_shader_parameter("dent_wr", wr)
-	# Vitres fixes du modèle : le verre commun (CarMats.vglass), toujours opaque, avec les mêmes états.
+	# Vitres fixes du modèle : le verre commun (CarMats.vglass), avec les mêmes états et la même transparence.
 	var glass_st := glass_mat.duplicate() as ShaderMaterial
-	glass_st.shader = preload("res://shaders/car_glass.gdshader")
 	glass_st.set_shader_parameter("g", Vector4(0.012, 0.016, 0.02, 0.05))
 	glass_st.set_shader_parameter("metal", 0.4)
 	glass_st.set_meta("cockpit_fixed_glass", true)
@@ -377,8 +373,12 @@ func setup(p_car: Car, model: Node3D) -> void:
 	glass_set("pn", pn)
 	if not _panes.is_empty():
 		var cb := CarGlass.cabin(_panes)
-		glass_set("cab", cb[0])
+		var cv: Vector4 = cb[0]
+		if _t.get("rhd", false):
+			cv.x = -cv.x
+		glass_set("cab", cv)
 		glass_set("cab_z", cb[1])
+		glass_set("cab_n", 12 if Quality.level() == 0 else 18)
 	if body_mi:
 		_support(body_mi, def_mis, stat_mis)
 	if _burn_pts.is_empty():
