@@ -1,3 +1,13 @@
+# o1 · feat/oldschool-jaguar-type-e
+
+## État livré · La Féline, jouable sur Web et Godot
+
+23 décembre 2026. Première voiture de la catégorie Old School, PR brouillon, non fusionnée. Standard 49 974 triangles, xHigh 138 092, 46 maillages, 23 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o1.md ; méthode et liste des sept suivantes dans guides/oldschool.md ; essais dans log.md.
+
+- Planche : guides/vehicules/o1.jpg. Contrôles : guides/vehicules/o1-controles.jpg.
+- Ouvert : face et dos non certifiables tant qu'aucun plan d'usine n'est trouvé ; phares, feux, lunette et hayon calés sur photos ; aucun essai sur appareil réel.
+- Prochaine action : essai par le propriétaire sur iPhone et PC, puis décision de fusion.
+
 # e3 · feat/classics-bmw-m3-e30
 
 ## État livré · Jouable sur Web et Godot
