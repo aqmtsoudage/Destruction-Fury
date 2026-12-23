@@ -488,4 +488,7 @@ static func _build(car_: Car, t: Dictionary, ax: Array) -> Dictionary:
 	var st := SurfaceTool.new()
 	st.create_from_arrays(arr)
 	st.index()
-	return {"mesh": st.commit(), "top": top}
+	arr = st.commit_to_arrays()
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], CarLod.levels(arr, arr[Mesh.ARRAY_TEX_UV2]))
+	return {"mesh": m, "top": top}

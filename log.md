@@ -3316,7 +3316,6 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base [86648bf](https://github
 - **État Git.** Pull request vers `main`, fusion demandée par le propriétaire.
 - **Prochaine action.** Portage des optimisations de la PR 185 dans Godot, sujet séparé.
 
-
 ## 22 décembre 2026 — Le Bricoleur (u2) · Deuxième fourgonnette de la catégorie « Utilitaires »
 
 Claude Code · `feat/utilitaires-berlingo-i` · base [7957751](https://github.com/aqmtsoudage/Destruction-Fury/commit/7957751) · Web et Godot · suite de l'entrée « Le Facteur (u1) »
@@ -3377,3 +3376,44 @@ Claude Code · `feat/utilitaires-transporter-t3` · base [7957751](https://githu
 - **Fusion de `main`** ([8640e80](https://github.com/aqmtsoudage/Destruction-Fury/commit/8640e80), Le Bricoleur `u2`) : conflits sur les listes du catalogue, les index, le tableau Utilitaires, `vehicles_meta.gd` et ce journal ; les deux côtés gardés, métadonnées de `u3` régénérées à l'identique, 42 véhicules. Rejoué : paquets 42 + 42, quatre cas de chargement Web, syntaxe de la page, import Godot, partie Godot Low avec `u3` (Fury) et `u2` (Nawak), sélection et partie Web Low avec `u3`.
 - **Limites.** Non testés : iPhone, Safari, Mac Intel, carte graphique réelle, images par seconde, rendu Mobile de Godot, multijoueur, autres arènes. Dans Godot, la partie Nawak a été conduite sur le banc sans le bonus de puissance du mode. Pas de source fiable pour le 0 à 100 km/h ni le Cx : `cd` calé au banc. Charge avant statique 54 % dans le jeu, environ 50 % en réalité.
 - **Entrée de reprise.** Mission : `u3` jouable dans « Utilitaires », faite. État Git : branche `feat/utilitaires-transporter-t3`, [PR 190](https://github.com/aqmtsoudage/Destruction-Fury/pull/190), fusion dans `main` demandée par le propriétaire. Prochaine action : contrôle sur appareil réel.
+
+## 22 décembre 2026 — Godot · Voitures en lots, version de loin, résolution automatique, compteur caché
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · base [7957751](https://github.com/aqmtsoudage/Destruction-Fury/commit/7957751) · portage de l'entrée « Web · Voitures en lots » ([PR 185](https://github.com/aqmtsoudage/Destruction-Fury/pull/185)) · Godot uniquement
+
+- **Demande du propriétaire.** « porte les optimisations sur Godot », après la fusion des couleurs d'origine.
+- **Avant.** Chaque pièce de voiture était un dessin, roues et épaves comprises. Les maillages refaits au chargement (caisse, caisson, trains roulants) n'avaient aucune version de loin. La résolution automatique suivait une moyenne : un à-coup isolé la faisait baisser, et elle restait basse même sans gain. Pas de compteur.
+- **[scripts/vehicle/car_lot.gd](scripts/vehicle/car_lot.gd)** (nouveau, `CarLot`) : pièces réunies en cinq sortes de dessins (pièces, pièces peintes, logements de phares vides, pièces nées des chocs, roues). Le nœud de chaque pièce reste en place et seul son dessin est masqué ; matrice, pli, matière et ombre sont lus dans un tableau par le shader. Différence voulue avec le web : aucun maillage n'est refait quand une pièce change, sauf les deux petits lots nés des chocs, réunis après 1,2 s de calme.
+  - Surveillance : à chaque image les pièces en mouvement et quatre autres à tour de rôle ; toutes à l'image d'un choc. Un premier essai revoyait toutes les pièces pendant une demi-seconde : une pièce qui se balance gardait la voiture entière sous surveillance (62 % du temps), 2,0 ms par image pour huit voitures contre 0,5 à 0,6 ms maintenant.
+  - Vue cockpit et vitrine du garage : chaque pièce se dessine elle-même, comme avant.
+- **[scripts/vehicle/car_lod.gd](scripts/vehicle/car_lod.gd)** (nouveau, `CarLod.levels`) : cases de 3 puis 7 cm comme sur le web, données au moteur comme niveaux de détail. Utilisé par les lots, `_type_data` et `_fine` (`car_damage.gd`), `_build` (`car_corners.gd`).
+- **Shaders.** Corps communs [car_part.gdshaderinc](shaders/car_part.gdshaderinc) et [car_socket.gdshaderinc](shaders/car_socket.gdshaderinc), lus par la version d'une pièce et par celle d'un lot ([car_lot.gdshader](shaders/car_lot.gdshader), [car_socket_lot.gdshader](shaders/car_socket_lot.gdshader)). `car_paint.gdshader` : tableau `lp`, passe d'ombre `ombre`. `car_fold.gdshaderinc` : `fold_vertex` reçoit le pli en paramètre. Tous préchauffés (`warmup.gd`).
+- **`car_damage.gd`** : `lot_mat` (matière commune, mêmes bosses et brûlures), `_push`, `_shadow_on` et `on_tire` préviennent le lot. **`main.gd`** : `CarLot.attach` dans `_spawn_cars` et `_spawn_net`. Dégâts, physique et équilibre inchangés.
+- **[scripts/core/render_adapt.gd](scripts/core/render_adapt.gd)** : règle du web (`RenderAdapt.step`) ; `Quality.adapt` supprimée, `Quality.dpr_max` ajoutée. Toujours coupée au tactile.
+- **[scripts/ui/fps_counter.gd](scripts/ui/fps_counter.gd)** (nouveau) : cinq appuis en 3 s sur le titre « Paramètres » (`main_menu.gd`, `_settings`), choix gardé (préférence `fps`).
+- **[tools/regression/lots.gd](tools/regression/lots.gd)** et `lots.tscn` (nouveaux) : même image avec et sans lots, voiture neuve, feux vifs, sous le choc, abîmée, épave.
+- **Guides** : [performances.md](guides/agents/performances.md), [architecture.md](guides/agents/architecture.md), [vehicules.md](guides/agents/vehicules.md).
+- **Mesures avant/après.** Stade, Standard, OpenGL logiciel, mêmes huit voitures (`ht w2 wg d1 ht bs tr sp`) à la même place, détail réglé comme en 1080p, ombres comprises, voitures seules :
+
+  | | 14 m | 30 m | 60 m |
+  |---|---|---|---|
+  | Neuves, dessins | 607 → 94 | 516 → 87 | 423 → 71 |
+  | Épaves, dessins | 538 → 271 | 489 → 255 | 408 → 234 |
+  | Neuves, triangles | 1 187 → 1 256 k | 1 148 → 1 237 k | 971 → 726 k |
+  | Épaves, triangles | 1 109 → 1 304 k | 1 077 → 1 299 k | 903 → 787 k |
+
+  De près, les triangles montent de 6 à 21 % : une pièce partie ou cachée reste dans le maillage commun, réduite à un point, et les petites pièces perdent leurs propres versions simplifiées. Images avant et après regardées côte à côte à 14 et 30 m : pas de différence visible.
+- **Images avec et sans lots** (`lots.gd`, OpenGL logiciel, deux vues, écart au-delà de 24 sur 255 et de 3 points) :
+  - 40 véhicules en Standard Classique, quatre stades : 156 stades sur 160 sans écart. Les quatre autres sont `tr` (13 à 26 points, surfaces superposées du marchepied, même profondeur, ordre de dessin différent).
+  - Sept véhicules en xHigh Fury (`tr` : même écart), sept en Low Nawak, quatre en High de nuit : le reste sans écart. Rendu Mobile (Vulkan logiciel, une vue) : `ht`, `sd`, `u1`, `w2` en Standard et `rc` en High Fury sans écart, `tr` 16 à 19 points.
+  - **Défaut trouvé en match et corrigé** : un gyrophare (`car_extras.gd`, `Flash`) restait éteint dans son lot, qui ne relisait que les feux stop. Le banc, en pause, ne pouvait pas le voir. `_send` relit maintenant l'éclat de toute matière lumineuse réunie (`_lamps`), et le banc a un stade « feux » : `g1` 62 et 90 points avant, 0 après ; 40 véhicules repassés, seul `tr` garde son écart habituel.
+  - Vrais matchs (Casse auto Classique, Dôme Fury, City Nawak) : 13 à 300 points sur 130 000, le long des contours lointains. Niveau de détail coupé (Casse auto et Dôme) : 0 à 1 point. L'écart vient donc de la version de loin.
+- **Coût.** 0,5 ms par image en médiane pour huit voitures, 1,0 ms pour 95 % des images, 5,3 ms au pire (2 400 images d'un vrai match, processeur de la machine de test). Réunion après un choc : 0,3 ms, 1 ms au plus. Pièces vues en retard : 21 contrôles sur 67 000, de quelques centimètres et quelques images. Préparation d'un match : 16,9 → 17,6 s.
+- **Autres tests.** `roof_crush`, `fury_match` (Fury et Nawak), `cockpit_fit`, `cockpit_match`, `wheel_damage`, `crush_box`, `fury_kits` (40 véhicules), `light_wires`, `look_touch`, `vehicle_lod` : OK, aucune erreur de script. Match à deux processus en local, hôte et client, 20 s : lots des deux côtés, présence d'une pièce lue en retard 0 fois chez l'hôte et 2 chez le client, sur 83 000 contrôles chacun. Résolution automatique : durées simulées sur six machines. Compteur : quatre appuis ne font rien, le cinquième l'affiche, cinq de plus le cachent. Douze voitures en Low : 178 objets à paramètres par instance contre 144, sans saturation.
+- **Limites.**
+  - Aucune mesure sur une vraie carte graphique : le gain en images par seconde reste à lire avec le compteur.
+  - `tr` : ses surfaces superposées sont à séparer dans le modèle.
+  - Export Web de Godot, Windows et macOS non refaits. Multijoueur non joué entre deux machines.
+- **Fusion de `main`** ([8640e80](https://github.com/aqmtsoudage/Destruction-Fury/commit/8640e80), Le Bricoleur `u2`) : conflit dans ce journal seulement, les deux entrées gardées. `u2` passé au banc en Standard Classique, xHigh Fury et Low Nawak : 15 stades sans écart.
+- **Seconde fusion de `main`** ([628d563](https://github.com/aqmtsoudage/Destruction-Fury/commit/628d563), Le Combi `u3`) : conflit dans ce journal seulement, les deux entrées gardées. `u3` passé au même banc : 15 stades sans écart.
+- **Passation.** Mission : portage Godot terminé, Web non modifié. État Git : pull request vers `main`, fusion demandée par le propriétaire. Point à ne pas refaire : revoir toutes les pièces à chaque image après un choc (trop cher), voir plus haut. Prochaine action : lire le compteur sur un PC, même match et même qualité, avant puis après cette branche.
