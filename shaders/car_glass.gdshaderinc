@@ -237,7 +237,8 @@ void vertex() {
 		vec4 gp = PROJECTION_MATRIX * (mv + vec4(0.0, 0.0, gb, 0.0));
 		cp.z = gp.z / gp.w * cp.w;
 	}
-	POSITION = cp;
+	// État 2 : vitre partie entière avec son cadre (hayon).
+	POSITION = v_pn.z > 1.5 ? vec4(2.0, 2.0, 2.0, 1.0) : cp;
 }
 
 void fragment() {

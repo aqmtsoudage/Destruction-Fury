@@ -39,6 +39,7 @@ const NAMES := {
 	"ec": "La Tornade",
 	"d1": "La Turinoise",
 	"u1": "Le Facteur",
+	"u8": "Le Furieux",
 	"u3": "Le Combi",
 	"u6": "Le Déménageur",
 	"rc": "Comette 611",
@@ -119,6 +120,7 @@ const REAL := {
 	"d1": {"name": "La Turinoise", "cat": "car", "desc": "Compacte intégrale turbo de 1992 · 5 portes", "shape": "hatch", "mass": 1300.0, "L": 3.898, "W": 1.767, "H": 0.74, "cabH": 0.465, "ride": 0.16, "wr": 0.293, "ww": 0.205, "rk": 0.675, "rim": "d1", "col": 0xe9ecef, "xo": true, "wb": 2.479, "cgF": 0.524, "drive": "awd", "drvn": "Intégrale", "tq": 572.0, "idle": 900.0, "red": 6500.0, "gears": [3.5, 2.18, 1.52, 1.16, 0.92], "fin": 3.11, "cyl": 4, "irr": 0.2, "grip": 1.08, "mudGrip": 0.95, "armor": 1.08, "steer": 0.84, "cd": 0.41, "hcg": 0.64},
 	"u6": {"name": "Le Déménageur", "cat": "car", "desc": "Fourgon tôlé de 2009 · porte coulissante, traction avant", "shape": "wagon", "mass": 2000.0, "L": 5.413, "W": 2.05, "H": 0.96, "cabH": 1.244, "ride": 0.32, "wr": 0.341, "ww": 0.215, "rk": 0.5587, "rim": "u6", "wb": 3.45, "cgF": 0.49029, "drive": "fwd", "tq": 690.0, "idle": 750.0, "red": 4000.0, "gears": [3.67, 2.2, 1.47, 1.1, 0.87, 0.733], "fin": 4.867, "cyl": 4, "irr": 0.4, "diesel": true, "grip": 0.98, "mudGrip": 0.88, "armor": 1.16, "steer": 0.68, "cd": 0.72, "hcg": 1.02, "col": 0xefe7d2},
 	"u1": {"name": "Le Facteur", "cat": "car", "desc": "Fourgonnette tôlée diesel de 2000 · portes arrière battantes", "shape": "wagon", "mass": 1060.0, "L": 4.035, "W": 1.672, "H": 0.8, "cabH": 0.815, "ride": 0.22, "wr": 0.2933, "ww": 0.165, "rk": 0.6495, "rim": "u1", "col": 0xf7c516, "xo": true, "wb": 2.605, "cgF": 0.5, "drive": "fwd", "tq": 340.0, "idle": 850.0, "red": 4800.0, "gears": [3.73, 2.05, 1.32, 0.97, 0.8], "fin": 4.6, "cyl": 4, "irr": 0.42, "diesel": true, "grip": 1.04, "mudGrip": 0.92, "armor": 1.0, "steer": 0.92, "cd": 0.55, "hcg": 0.74},
+	"u8": {"name": "Le Furieux", "cat": "car", "desc": "Fourgon de course de 1994 · V8 central, conduite à droite", "shape": "wagon", "mass": 890.0, "L": 4.6, "W": 1.88, "H": 0.87, "cabH": 0.7, "ride": 0.1, "wr": 0.31, "ww": 0.29, "rk": 0.575, "rim": "u8", "col": 0xeceef0, "xo": true, "rhd": true, "wb": 2.79, "ub": 0.2, "cgF": 0.4928, "drive": "rwd", "tq": 300.0, "idle": 1800.0, "red": 13000.0, "gears": [2.67, 1.9, 1.45, 1.18, 1.0], "fin": 5.86, "cyl": 8, "irr": 0.12, "grip": 1.1, "mudGrip": 0.45, "armor": 0.88, "steer": 0.74, "cd": 0.55, "hcg": 0.6},
 	"u3": {"name": "Le Combi", "cat": "car", "desc": "Fourgon tôlé de 1988 · moteur arrière à plat", "shape": "wagon", "mass": 1395.0, "L": 4.57, "W": 1.845, "H": 0.964, "cabH": 0.659, "ride": 0.335, "wr": 0.325, "ww": 0.185, "rk": 0.585, "rim": "u3", "xo": true, "wb": 2.46, "cgF": 0.5397, "drive": "rwd", "tq": 320.0, "idle": 850.0, "red": 5400.0, "gears": [4.11, 2.33, 1.48, 1.02, 0.82], "fin": 4.57, "cyl": 4, "irr": 0.26, "grip": 0.98, "mudGrip": 0.94, "armor": 1.1, "steer": 0.74, "cd": 0.85, "hcg": 0.82, "col": 0xd5c09a},
 }
 
