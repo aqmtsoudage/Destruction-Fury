@@ -349,11 +349,12 @@ func _update_loops(dt: float) -> void:
 		sq = clampf(sl, 0.0, 1.0) * f.mud * 0.6
 		rl = clampf(sp / 14.0, 0.0, 1.0) * (0.15 + f.mud * 0.45)
 		wd = pow(clampf(sp / 28.0, 0.0, 1.0), 2.0) * 0.25
-		# Changement de rapport et pétarade au lever de pied (petits 4 cylindres).
+		# Changement de rapport et pétarade au lever de pied (petits 4 cylindres à essence).
 		if f.gear > _last_gear and _last_gear > 0 and f.alive:
 			play_flat("shift")
 		var t: Dictionary = VehicleTypes.TYPES[f.type_id]
-		if _last_thr > 0.8 and f.in_thr < 0.1 and f.rpm > f.red * 0.68 and int(t["cyl"]) == 4 and f.alive:
+		if _last_thr > 0.8 and f.in_thr < 0.1 and f.rpm > f.red * 0.68 and int(t["cyl"]) == 4 \
+				and not t.get("diesel", false) and not t.get("ev", false) and f.alive:
 			pop(f.global_position)
 		_last_gear = f.gear
 		_last_thr = f.in_thr

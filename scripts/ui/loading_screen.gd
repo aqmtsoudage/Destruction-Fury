@@ -5,8 +5,9 @@ extends Control
 
 const TIPS := ["Un contact obligatoire toutes les 60 s : reste dans la mêlée.",
 	"Propulsion : l'arrière décroche et craint les chocs arrière.",
-	"Traction : elle sous-vire et craint les chocs avant.",
-	"4x4 : meilleure motricité, pertes réparties.",
+	"Traction : elle élargit à pleins gaz et craint les chocs avant.",
+	"Intégrale : elle accroche partout, pertes réparties.",
+	"4x4 : fort dans la boue, moins vif sur goudron.",
 	"Les zones goudronnées accrochent mieux, les bosses font décoller.",
 	"Frein maintenu à l'arrêt : marche arrière.",
 	"Bottes de paille et plots de chantier se percutent.",

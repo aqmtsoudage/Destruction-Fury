@@ -200,7 +200,7 @@ static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false, sh: She
 	var cyl := int(t.get("cyl", 6))
 	var v8 := cyl >= 8
 	var diesel := bool(t.get("diesel", false))
-	var trans := String(t.get("drive", "rwd")) == "fwd"
+	var trans := String(t.get("drive", "rwd")) == "fwd" or bool(t.get("tv", false))
 	var S := clampf(hw / 0.72, 0.9, 1.3)         # échelle latérale (camions larges)
 	# Longueur du bloc (axe du vilebrequin) ; transversal, l'encombrement en profondeur est sa largeur.
 	var L := (0.62 if v8 else (0.5 if cyl <= 4 else 0.76)) * (0.9 + 0.1 * S)
