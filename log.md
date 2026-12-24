@@ -5025,3 +5025,12 @@ Claude Code · `feat/oldschool-ferrari-250-gt-lusso` · base : fusion de `main` 
 - **Tests Web** (Chromium, rendu logiciel). `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `drive_web.js` (49 véhicules) : OK. Six chocs et optique en Standard : 0 erreur de page. Gros plans Standard et xHigh regardés. `web_test.js` ne démarre plus depuis le chargement à la demande (PR 214) : copie hors dépôt qui demande le modèle par `vehNeed`.
 - **Tests Godot** (4.7). Import sans erreur. `cockpit_fit` High et xHigh, `cockpit_match`, `fury_kits` 2 et 3, `crush_box`, `drive.tscn` (0 écart avec le Web) : OK. Parties de 25 s, Low Classique, High Fury, xHigh Nawak et Classique : bon modèle, famille V12, 0 erreur de script.
 - **Reste à faire.** Captures de chocs Godot, `lots`, parties Web, planche, guide, pull request.
+
+## 24 décembre 2026 — La Diva (o4), quatrième jalon · Moquette des bas de caisse
+
+Claude Code · `feat/oldschool-ferrari-250-gt-lusso` · base `88de5b4` · générateur et paquets, Web et Godot
+
+- **Avant.** Bas de caisse et joues de l'espace pieds couleur carrosserie, visibles depuis le siège.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `o4_habitacle` : deux gaines de moquette par côté, 56 triangles en tout.
+- **Paquets.** `docs/veh/{std,xq}/o4.dfv.gz`, `assets/vehicles/{,xq/}o4.glb`. Standard 49 438 triangles, xHigh 146 559, 44 maillages, 23 matières.
+- **Tests.** `EXPORT=1 CHECKW=1` : WHEELCLASH 0 dans les deux qualités. `test_dfv_packages.py` et `test_web_vehicle_packages.js` : OK, 49 modèles par qualité.

@@ -18722,6 +18722,8 @@ def o4_habitacle(S,m):
     CU=M('cuircog',(.300,.112,.034),0,.46,coat=.10);MQ=M('moqcog',(.150,.060,.022),0,.92);NO=M('dasho4',(.016,.016,.017),0,.58);BO=M('boiso1',(.200,.072,.022),0,.20,coat=.8);AL=M('aluo1',(.62,.62,.61),.9,.28);CA=M('cadran',(.010,.010,.011),0,.35);AI=M('aiguille',(.80,.80,.76),0,.4);SUIT=M('suit',(.55,.1,.04),0,.75);HELM=M('helmet',(.8,.79,.75),.1,.22,coat=.8);CI=M('ciel',(.46,.40,.30),0,.9)
     CH=m['CH'];DK=m['DK'];X=XQX;q=QM;yd=.355;K=S['skin'];T_=(0,0,1)
     box('seat',1.28,1.26,.016,(-.14,0,.286),MQ,.004,seg=1);box('seat',.020,1.10,.40,(.500,0,.480),MQ,.004,seg=1)
+    for s in(1,-1):      # bas de caisse et joues de l'espace pieds gainés de moquette, écartés du bas de porte
+        loft_rings('seat',[[(x,s*y,z) for y,z in((.622,.284),(.634,.370),(.648,.383),(.692,.383),(.692,.300))] for x in(-.780,.500)],MQ,True);loft_rings('seat',[[(x,s*y,z) for y,z in((.686,.380),(.686,.770),(.697,.770),(.697,.380))] for x in(.336,.505)],MQ,True)
     for s in(1,-1):
         y=s*.355;o4_baquet(CU,y)
         rod('seat',(-.60,y-.20,.39),(-.61,y+.20,.39),.012,CH,8)
