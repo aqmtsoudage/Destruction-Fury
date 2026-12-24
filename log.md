@@ -5029,5 +5029,6 @@ Claude Code · `feat/oldschool-mustang-1967` · base 7be7461, fusion de [e55fc3b
 - **Tests Godot** (4.7, sans affichage) — Import sans erreur de script, parties Low Nawak, Standard Classique, xHigh Fury à huit voitures, `drive.tscn` (`o7`, `o1`, `e3`) 0 écart avec le web, `cote_regles.gd` 38/38.
 - **Rejoué après la fusion du feu et de la fumée** — Web Standard Fury : chocs avant, arrière et côté, vue cockpit, 0 erreur, captures relues. Godot : `cockpit_fit` tout le catalogue, `cockpit_match` `o7` Standard Nawak, `crush_box` `o7` et `o1`, `fury_kits` `o7` en High et xHigh : OK.
 - **Vu, non corrigé** — `fury_kits` sur tout le catalogue échoue sur `rc` (« ancrage modifié »), pareil sur la branche de La Féline sans `o7` : le moteur arrière de la Fusée (`capm`, a80406c) n'est pas connu du test. Le « `fury_kits` OK » du premier jalon ne portait que sur `o7`.
+- **Seconde fusion de `main`** ([ae45113](https://github.com/aqmtsoudage/Destruction-Fury/commit/ae45113), PR 222) — Seul `REPRISE.md` y diffère : essais non rejoués.
 - **Non testé** — Appareils réels, FPS, multijoueur, écoute du son.
 
