@@ -1,3 +1,14 @@
+# dp · refonte/fuso-fighter-dp
+
+## État livré · Fusée Fighteur refait, jouable sur Web et Godot
+
+24 décembre 2026. Refonte complète du camion-benne 6x4, d'après un Fuso Fighter FN2428K Euro 6. Pull request ouverte vers `main`, **non fusionnée** : fusion à la demande du propriétaire. Standard 48 818 triangles, xHigh 147 160, 53 objets, 25 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/dp.md ; essais dans log.md.
+
+- Planche : guides/vehicules/dp.jpg.
+- Tandem à 1,32 m, sa cote réelle (`tsp`), dans les deux jeux ; conduite à droite (`rhd`).
+- Ouvert : arrière et dessus non certifiés, faute de plan ; face à 98,2 % et avant complet à 97,9 % pour 98,5 ; aucun essai sur appareil réel ni en multijoueur.
+- Prochaine action : relecture de la planche par le propriétaire, puis essai sur iPhone et PC.
+
 # tw · refonte/ford-f650-tw
 
 ## État livré · Effe-560 refaite, jouable sur Web et Godot

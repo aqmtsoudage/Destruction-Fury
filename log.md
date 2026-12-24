@@ -5838,3 +5838,23 @@ Claude Code · `claude/relaxed-einstein-2glodg` · fusion de `ab052603` · Web e
 - **Tests après la fusion** (Low, rendu logiciel). Import Godot : 0 `SCRIPT ERROR` ; scripts de la page : syntaxe OK. `trou` web et Godot : 4 voitures sur 4 et l'épave endormie englouties, celle à 3 m du bord en vie. `partie` web à partir de 118 s avec la nouvelle dépanneuse (`tw`) : 0 erreur de page, 0 sortie. `drive_web` : 55 véhicules OK. `cote_web tsunami` : conforme, un passage. `cote.gd tsunami` pas rejoué après cette fusion.
 - **Points ouverts** — Aucun essai sur appareil réel ni en ligne entre deux appareils.
 - **Prochaine action** — Essai par le propriétaire sur iPhone et PC.
+
+## 24 décembre 2026 — Fusée Fighteur (dp) · Refonte complète du camion-benne
+
+Claude Code · `refonte/fuso-fighter-dp` · base `main` à [cab290d6](https://github.com/aqmtsoudage/Destruction-Fury/commit/cab290d6) (PR 242) · Web et Godot
+
+- **Demande.** Refaire entièrement le camion sur la base du Fuso Fighter FN2428K Euro 6, sans toucher aux autres véhicules ni à l'équilibrage. Fusion non demandée.
+- **Avant.** Modèle de la [PR 58](https://github.com/aqmtsoudage/Destruction-Fury/pull/58) (commit a79786fe) : 25 301 et 81 926 triangles, 52 objets, 28 matières, benne en caisse simple, pas d'habitacle propre, volant du jeu à gauche, tandem à 1,40 m au lieu de 1,32.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — Bloc `DP-BLOCK` (nouveau) : `DpSkin`, `DpBump`, `DP_C`, `dp_in`, `hullfix_dp`, `dp_face`, `dp_flancs`, `dp_x`, `dp_chassis`, `rim_dp`, `dp_benne`, `dp_usure`, `dp_habitacle` ; anciennes fonctions de `dp` retirées. `SPEC0` : fiche `dp`, dont `checkw_extra` (châssis, benne et garde-boue ajoutés au contrôle des roues). `GAME` : `tsp=1.32`. `ht_body` (commun) : une découpe revenue vide relance le calcul au lieu d'arrêter l'export ; sans effet sur les modèles qui passaient déjà.
+- **[docs/index.html](docs/index.html)** — `TYPES.dp` : `tsp:1.32`, `rhd:1`. `SIL.dp` tirée du nouveau modèle. Pose des roues : une paire jumelée de tandem suit la voie de son essieu (`wxa`), comme dans Godot ; `dp` est le seul dans ce cas.
+- **Godot** — [vehicle_types.gd](scripts/data/vehicle_types.gd) : `rim`, `tsp`, `rhd` de `dp`. [silhouettes.gd](scripts/ui/silhouettes.gd) : `dp`. [vehicles_meta.gd](assets/vehicles/vehicles_meta.gd) : bloc `dp` seul.
+- **Données régénérées** — Paquets DFV et GLB Standard et xHigh, `rim_dp.jpg` (web, et nouveau côté Godot), fiche et vignette (`docs/fiches`, `assets/ui/fiches`). Empreintes comparées : aucun fichier d'un autre véhicule ne change ; dans les métadonnées, 54 blocs sur 55 identiques.
+- **Export** — Standard 48 818 triangles, xHigh 147 160 ; 53 objets, 25 matières ; `CHECKW=1` : WHEELCLASH 0 sur 242 et 378 objets.
+- **Fidélité** — Cabine 99,2 % contre le plan constructeur de profil, avant complet 97,9 % ; face 98,2 % contre une photo recalée ; arrière et dessus non certifiés. Détail dans [guides/dp.md](guides/dp.md).
+- **Équilibrage** — Mêmes temps au banc de conduite web avant et après ; mêmes points de vie perdus sur les six chocs (49,2 / 25,2 / 37,2 / 54,12 / 0 / 77,9).
+- **Tests Web** (Chromium, rendu logiciel) — Six chocs en Low, Standard et xHigh ; du menu à la course contre sept adversaires de plusieurs catégories en Low et Standard, et cockpit en xHigh : 0 erreur de page. `pilote_web.js`, `echappement_web.js`, `drive_web.js` : OK. `lots_web.js` : 0 écart en xHigh ; en Standard un passage à 4 points pour un seuil de 3, puis 0 écart au suivant.
+- **Tests Godot** (4.7, OpenGL logiciel) — Import 0 erreur ; six chocs en Low, Standard et xHigh ; parties Low Classique, Low Fury, Standard Nawak et xHigh Fury contre six catégories ; `pilote.gd`, `cockpit_fit.gd`, `cockpit_match.gd`, `wheel_damage.gd`, `crush_box.gd`, `fury_kits.gd`, `echappement.gd`, `drive.tscn` : OK ; `lots.tscn` : 0 écart.
+- **Coût** — Huit camions très abîmés, rendu logiciel, relatif seulement : web Low 1,9 → 1,2 image/s, Standard 1,3 → 0,8. Dans la fourchette des autres véhicules (fourgon `u5` 0,9, toupie `mx` 1,5 en Low).
+- **Défauts déjà présents sur `main`, non corrigés** — `tools/damage_test/web_test.js` attend un démarrage qui n'arrive plus depuis le chargement des modèles à la demande : essais faits avec une copie adaptée, hors dépôt. `test_web_vehicle_packages.js` échoue à l'identique. Sur le web, les roues arrière jumelées de `tw` ignorent leur voie, 69 mm trop à l'extérieur par côté.
+- **Limites** — Planche de bord visible à travers la face après un choc frontal très violent. Aucun essai sur iPhone, PC ou carte graphique réels, ni en multijoueur.
+- **Reprise** — Pull request ouverte, fusion à la demande du propriétaire.
