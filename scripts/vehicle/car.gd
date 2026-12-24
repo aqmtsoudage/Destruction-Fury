@@ -84,6 +84,8 @@ var demo := false         # match d'IA des menus (pas d'acclamation du public au
 
 # --- combat (étape 2)
 var driver_name := "Toi"
+## Tenue du pilote (CarPilot), à donner avant setup ; vide : celle du joueur, ou tirée du nom du pilote.
+var pilot := {}
 var is_player := false
 var difficulty := "medium"
 var ai: AIDriver          # null pour le joueur
@@ -103,8 +105,6 @@ var nawak := false        # mode Nawak : bonus et armes
 var res := 1.0            # résistance générale : tous les dégâts sont divisés par res (3 en Nawak)
 var ram := false          # bélier encore en place
 var fury_frame: Array = []    # cadre Fury : [nœud, maillage complet, maillage sans la grille du pare-brise (vue cockpit)]
-var flame_pipes: Array = []   # pots Fury : [sortie, direction] dans le repère du véhicule
-var flame_blue := false   # équipement « Flammes bleues » (garage, étape 6)
 var item := ""            # objet Nawak en réserve ("" = aucun)
 var fl_t := 0.0           # lance-flammes en cours (s)
 var burn_t := 0.0         # brûlé par un lance-flammes (s)
@@ -169,7 +169,7 @@ var _hubs: Array[CollisionShape3D] = []   # moyeux qui touchent le sol quand la 
 ## Dégâts visuels : tôle, pièces, vitres, feu et fumée (étape 3).
 var damage: CarDamage
 var lot: CarLot                    # pièces réunies en quelques dessins (car_lot.gd), en match seulement
-var particles: CarFx      # gerbes des roues, échappement, réceptions (car_fx.gd)
+var particles: CarFx      # gerbes des roues, réceptions (car_fx.gd)
 ## Requête du rayon de suspension, réutilisée à chaque pas (aucune allocation par roue et par pas de physique).
 var _rq := PhysicsRayQueryParameters3D.new()
 var in_air := false       # aucune roue ne porte
@@ -178,6 +178,12 @@ var net_idx := -1         # indice de la voiture dans le match (le même sur tou
 var remote := false       # calculée par un autre ordinateur : elle suit l'état reçu
 var _net_vis := false     # dégâts reçus du réseau : visuels seulement
 var _nt_ok := false
+## Épave éteinte (cool), endormie (_sleep), secondes au repos.
+var cold := false
+var asleep := false
+var _rest := 0.0
+const REST_V := 0.12        # m/s et rad/s : au-dessous, l'épave est au repos
+const REST_T := 1.0         # s de repos avant le sommeil
 var _nt_t := 0.0
 var _nt_pos := Vector3.ZERO
 var _nt_rot := Quaternion.IDENTITY
@@ -193,6 +199,7 @@ var wb := 2.7             # empattement
 var a := 1.3              # centre de gravité -> essieu avant
 var b := 1.3              # centre de gravité -> essieu arrière
 var wx := 0.8             # demi-voie
+var wxa := Vector2(0.8, 0.8)   # demi-voies avant et arrière (métadonnée « wxa » ; sinon wx aux deux essieux)
 var hcg := 0.6            # hauteur du centre de gravité (transfert de charge)
 var hc := 0.6             # hauteur du centre de rotation de la caisse (hc du jeu web)
 var i_roll := 1000.0      # inerties de roulis et de tangage du jeu web (Ir, Ip)
@@ -254,6 +261,7 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 	b = float(t["cgF"]) * wb
 	a = wb - b
 	wx = m.get("wx", float(t["W"]) * 0.5 - ww * 0.3)
+	wxa = Vector2(float(m["wxa"][0]), float(m["wxa"][1])) if m.has("wxa") else Vector2(wx, wx)
 	hcg = t["hcg"]
 	hc = float(t["ride"]) * 0.7 + float(t["H"]) * 0.5 + float(t["cabH"]) * 0.1
 	_hl = float(t["L"]) * 0.5
@@ -295,7 +303,8 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 	mass = mass_kg
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0.0, hc, 0.0)
-	can_sleep = false
+	can_sleep = false           # sauf une épave éteinte (_sleep)
+	sleeping_state_changed.connect(_on_sleeping)
 	# Pas d'amortissement du moteur physique (0,1 par seconde par défaut) : le jeu web n'a que la traînée en v²
 	# et la résistance au roulement, déjà calculées ici ; sans cela la voiture accélère moins et moins loin.
 	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
@@ -519,7 +528,8 @@ func _build_wheels(t: Dictionary) -> void:
 		var front := i < 2
 		var side := 1.0 if i % 2 == 0 else -1.0
 		var z := a if front else -b
-		var w := {"x": wx * side, "z": z, "front": front, "side": side, "contact": false, "y": wr, "dist": 0.0,
+		var tx := wxa.x if front else wxa.y
+		var w := {"x": tx * side, "z": z, "front": front, "side": side, "contact": false, "y": wr, "dist": 0.0,
 			"force": 0.0, "pen": -1.0, "sy": -S0, "nodes": [], "tires": []}
 		var zs := [z]
 		if tandem and not front:
@@ -535,7 +545,7 @@ func _build_wheels(t: Dictionary) -> void:
 				spots.append(Vector2(dx, zz))
 		for sp_ in spots:
 			var pivot := Node3D.new()
-			pivot.position = Vector3(wx * side + side * sp_.x, wr, sp_.y)
+			pivot.position = Vector3(tx * side + side * sp_.x, wr, sp_.y)
 			pivot.set_meta("x0", side * sp_.x)
 			pivot.set_meta("z0", sp_.y)
 			var spn := Node3D.new()
@@ -587,7 +597,7 @@ func _build_wheels(t: Dictionary) -> void:
 		var sph := SphereShape3D.new()
 		sph.radius = wr * 0.4
 		hs.shape = sph
-		hs.position = Vector3(wx * side, wr, z)
+		hs.position = Vector3(tx * side, wr, z)
 		hs.disabled = true
 		add_child(hs)
 		_hubs.append(hs)
@@ -614,6 +624,8 @@ func _hub_spike() -> ArrayMesh:
 ## Vue cockpit : habitacle détaillé (car_cockpit.gd, créé à la première demande) à la place de
 ## l'habitacle simple du modèle (visible de l'extérieur si CarDamage.sees_in).
 func set_interior_visible(v: bool) -> void:
+	if v:
+		_sleep(false)              # son épave vue de l'intérieur : elle calcule de nouveau (_doze)
 	for n in interior:
 		n.visible = CarDamage.sees_in(type_id) and not v
 	if v and cockpit == null and model:
@@ -667,6 +679,12 @@ func _surf(mm: float, tt: float) -> float:
 
 
 func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
+	if asleep:
+		if st.linear_velocity.length() + st.angular_velocity.length() > REST_V:
+			_sleep.call_deferred(false)
+		else:
+			st.linear_velocity = Vector3.ZERO     # pas de glissade imperceptible dans une pente : le corps se rendort
+			st.angular_velocity = Vector3.ZERO
 	if remote:
 		_net_follow(st)
 		return
@@ -1116,6 +1134,8 @@ func _collect_contacts(st: PhysicsDirectBodyState3D) -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if cold and _doze(dt):
+		return
 	_wheels_vis(dt)
 	_body_vis(dt)
 	# Tonneau (roulis au-delà de 1,75 rad) : le public applaudit, sauf au match des menus.
@@ -1158,6 +1178,72 @@ func _physics_process(dt: float) -> void:
 			Fx.inst.smoke.emit(global_transform * Vector3(randf_range(-1.0, 1.0) * float(t["W"]) * 0.4, 0.15, -b),
 				Vector3(v.x * 0.35 + randf_range(-1.0, 1.0), randf_range(0.6, 1.6), v.z * 0.35 + randf_range(-1.0, 1.0)),
 				randf_range(0.4, 0.7), randf_range(0.3, 0.5), 1.6, Color(0.85, 0.88, 0.92, 0.22 * Weather.wet), 3.0)
+
+
+# ================================================================ épave éteinte
+
+## Le feu fini (CarDamage._emit) : plus de fumée ni de lueur, seules la caisse et les roues gardent leur ombre, et l'épave
+## peut s'endormir. Car.cool du jeu web.
+func cool() -> void:
+	if cold:
+		return
+	cold = true
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		var bits := String(n.name).split("__")
+		if not (bits.size() >= 3 and bits[0] == "def" and (bits[2] == "paint" or bits[2] == "cargo")) and not n.get_parent() is CarLot:
+			(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Gyrophares, faisceaux et toupie : arrêtés depuis l'élimination, plus rien à calculer.
+	for n in model.find_children("*", "Node3D", true, false):
+		if n is CarExtras.Flash or n is CarExtras.Beams or n is CarExtras.Drum:
+			n.set_process(false)
+	if lot:
+		lot.poke()
+
+
+## Épave éteinte au repos depuis REST_T secondes : elle s'endort. Vrai si elle dort.
+func _doze(dt: float) -> bool:
+	if asleep:
+		return true
+	var v := linear_velocity.length() + angular_velocity.length()
+	var busy := (cockpit != null and cockpit.visible) or (lot != null and not lot.settled())
+	_rest = _rest + dt if v < REST_V and not busy else 0.0
+	if _rest < REST_T:
+		return false
+	_sleep(true)
+	return true
+
+
+## Sommeil : ni physique, ni animation, ni suivi des pièces ; l'épave reste dessinée et solide. Le moteur physique la
+## réactive au premier contact ; elle ne se réveille que si elle bouge (_integrate_forces), hurt, tire et lose_wheel aussi.
+func _sleep(on: bool) -> void:
+	if asleep == on:
+		return
+	_rest = 0.0
+	if on:
+		contacts.clear()
+		if corners:
+			corners.update(true)
+		if lot:
+			lot.rest()
+		linear_velocity = Vector3.ZERO
+		angular_velocity = Vector3.ZERO
+		hit_lv = Vector3.ZERO
+		hit_av = Vector3.ZERO
+	asleep = on
+	if corners:
+		corners.visibility_range_end = (24.0 if Quality.level() == 0 else CarCorners.FAR) if on else 0.0
+	for n: Node in [self, damage, particles, lot]:
+		if n:
+			n.set_physics_process(not on and n != lot)
+			n.set_process(not on and n != self)
+	can_sleep = on
+	sleeping = on
+
+
+## Le moteur physique rendort une épave qu'une voiture touchait sans la déplacer : plus de contact à traiter.
+func _on_sleeping() -> void:
+	if asleep and sleeping:
+		contacts.clear()
 
 
 ## Roues (Car.vis du jeu web) : débattement lissé, braquage, carrossage d'une jante tordue,
@@ -1241,22 +1327,12 @@ func _body_vis(dt: float) -> void:
 	model.position.y = _vs_y
 
 
-## Flammes des modes : pots Fury, lance-flammes, voiture qui brûle, turbo.
+## Flammes du mode Nawak : lance-flammes, voiture qui brûle, turbo.
 func _mode_fx(dt: float) -> void:
 	var fx := Fx.inst
 	var xf := global_transform
 	var v := linear_velocity
 	var t: Dictionary = VehicleTypes.TYPES[type_id]
-	if alive and not flame_pipes.is_empty():
-		# Les pots crachent du feu à pleine charge, et beaucoup au passage des rapports.
-		var pr := ((40.0 if shift_t > 0.0 else 16.0) if engine_load > 0.55 else 1.2) * dt
-		for f in flame_pipes:
-			if randf() < pr:
-				var d: Vector3 = xf.basis * (f[1] as Vector3)
-				var s := randf_range(4.0, 7.0)
-				var fc := Color(0.3, 0.55 + randf() * 0.3, 1.0, 1.0) if flame_blue else Color(1.0, 0.5 + randf() * 0.35, 0.12, 1.0)
-				fx.fire.emit(xf * (f[0] as Vector3), v + d * s + Vector3(randf_range(-0.4, 0.4), randf_range(0.0, 1.0), randf_range(-0.4, 0.4)),
-					randf_range(0.14, 0.28), randf_range(0.3, 0.55), -0.25, fc, -1.0)
 	if not nawak:
 		return
 	var k60 := dt * 60.0
@@ -1325,6 +1401,7 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZE
 	if shield_t > 0.0:
 		shield_f = 1.0             # bouclier : le choc ne laisse ni dégât ni creux
 		return
+	_sleep(false)
 	var zone := zone_at(p)
 	var zf: float = ZONE_K[zone]
 	var d := e / (armor * pow(mass_kg, 0.32) * 205.0 * res) * (0.75 if wall else 1.0) / (1.15 if fury else 1.0)
@@ -1445,6 +1522,7 @@ func land(v: float) -> void:
 func tire(k: int, lv: int) -> void:
 	if lost[k] or lv <= tf[k]:
 		return
+	_sleep(false)
 	var was: int = tf[k]
 	tf[k] = lv
 	Sound.pop(global_position)
@@ -1475,6 +1553,7 @@ func tire(k: int, lv: int) -> void:
 ## Roue arrachée. n = direction du choc (repère du véhicule, vers l'intérieur) et dv = variation de
 ## vitesse de la voiture (m/s) : la roue part dans cette direction, plus ou moins vite.
 func lose_wheel(k: int, n := Vector3.ZERO, dv := 0.0) -> void:
+	_sleep(false)
 	lost[k] = true
 	if k < _hubs.size():
 		_hubs[k].set_deferred("disabled", false)
@@ -1539,6 +1618,8 @@ func net_receive(s: PackedFloat32Array) -> void:
 	_nt_av = Vector3(s[10], s[11], s[12]).limit_length(30.0)
 	_nt_t = Time.get_ticks_msec() / 1000.0
 	_nt_ok = true
+	if asleep and (pos.distance_to(global_position) > 0.05 or _nt_lv.length() + _nt_av.length() > REST_V):
+		_sleep(false)
 	rpm = s[21]
 	engine_load = s[22]
 	delta = clampf(s[23], -1.0, 1.0)

@@ -62,6 +62,7 @@ function essai([id, fury, vues, seuil, maxp]) {
   await pg.waitForFunction(() => window.__ev('state==="count"||state==="play"'), null, { timeout: 60000 }); await ev(() => { state = 'pause'; return 0 });
   const ids = !A.ids || A.ids === 'all' ? await ev(() => Object.keys(TYPES)) : A.ids.split(',');
   for (const id of ids) {
+    await ev(id => vehNeed([id]).then(() => 0), id);     // modèles chargés à la demande
     const r = await ev(essai, [id, A.fury ? 1 : 0, +(A.vues || 2), +(A.seuil || 24), MAXP]);
     console.log('LOTS ' + id + ' | ' + r.map(e => `${e.tag} ${e.sans}→${e.avec} ${e.v.join(' ')}`).join(' | '));
     for (const e of r) { tot++; if (e.bad) { bad++; if (A.out) e.im.forEach((d, k) => fs.writeFileSync(path.join(A.out, `${id}_${e.tag.replace(/\W+/g, '')}_${k ? 'sans' : 'avec'}.png`), Buffer.from(d, 'base64'))) } }

@@ -34,7 +34,7 @@ const MAX_DENTS := 24
 const MAX_PNL := 12
 ## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
 ## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
-const FLUSH := ["u2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "w2", "ec", "dt", "cp", "u1", "u3", "u4", "ra", "u5", "u6", "u7", "u8", "o1", "o3", "o4", "o7"]
+const FLUSH := ["u2", "o2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "w2", "ec", "dt", "cp", "u1", "u3", "u4", "ra", "u5", "u6", "u7", "u8", "o1", "o3", "o4", "o5", "o7", "o6", "o8"]
 ## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
 ## en l'air (web : HOODF).
 const HOOD_FRONT := {"rm": 3.1, "e3": 2.92, "d1": 2.72}
@@ -374,7 +374,13 @@ func setup(p_car: Car, model: Node3D) -> void:
 		# Vrai compartiment de charge : la boîte noire ne sert plus qu'aux chocs (boxes.cargo).
 		(def_mis["cargo"] as MeshInstance3D).visible = false
 	_setup_hid()
+	if car.pilot.is_empty():
+		car.pilot = CarPilot.mine() if car.is_player else CarPilot.look_for(car.driver_name)
+	var cab_node: Node3D = ints[0].get_parent() if not ints.is_empty() and sees_in(car.type_id) else null
+	var place := CarPilot.strip(car, ints) if cab_node else null
 	_merge_int(ints)
+	if place:
+		CarPilot.add(car, place, cab_node)
 	pn.resize(CarGlass.MAX)
 	pn.fill(Vector4.ZERO)
 	_pane_d.resize(_panes.size())
@@ -389,6 +395,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 		glass_set("cab", cv)
 		glass_set("cab_z", cb[1])
 		glass_set("cab_n", 12 if Quality.level() == 0 else 18)
+		glass_set("crew", CarPilot.tints(car.pilot))
 	if body_mi:
 		_support(body_mi, def_mis, stat_mis)
 	if _burn_pts.is_empty():
@@ -4679,6 +4686,8 @@ func _rim_sparks(dt: float, lv: Vector3, sp: float) -> void:
 
 
 func _emit(dt: float, t: float) -> void:
+	if car.cold:
+		return                     # épave éteinte : plus rien n'en sort
 	var fx := Fx.inst
 	var xf := car.global_transform
 	var vel := car.linear_velocity
@@ -4703,7 +4712,7 @@ func _emit(dt: float, t: float) -> void:
 
 	# Fumée moteur : vapeur claire, puis noire quand le moteur est en train de lâcher.
 	var qf := Quality.particles      # réglage Particules, compris dans le débit d'une épave
-	var sm := 6.0 * qf if not alive else ((55.0 - hp) / 55.0 * 14.0 if hp < 55.0 else (4.0 if float(car.zd[0]) > 60.0 else 0.0))
+	var sm := 6.0 * qf * clampf((55.0 - td) / 3.0, 0.0, 1.0) if not alive else ((55.0 - hp) / 55.0 * 14.0 if hp < 55.0 else (4.0 if float(car.zd[0]) > 60.0 else 0.0))
 	_s_acc += sm * dt
 	var n := 0
 	while _s_acc >= 1.0 and n < 6:
@@ -4774,3 +4783,6 @@ func _emit(dt: float, t: float) -> void:
 			_burn_g = sp * fd
 		elif td < 53.0:
 			paint.set_shader_parameter("glow", 0.0)
+		elif td > 55.0:
+			paint.set_shader_parameter("glow", 0.0)
+			car.cool()

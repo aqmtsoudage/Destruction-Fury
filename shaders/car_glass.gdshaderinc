@@ -24,6 +24,7 @@ uniform vec4 pn[24];
 uniform vec4 cab = vec4(0.7, 0.9, 1.4, -1.5);   // habitacle : demi-largeur (< 0 : conduite à droite), bas et haut des vitres, arrière
 uniform vec3 cab_z = vec3(0.6, -1.2, 1.0);       // avant, bout arrière des vitres latérales, lunette (1) ou non
 uniform int cab_n = 18;                          // pas du regard dans l'habitacle (12 en Low)
+uniform vec4 crew[3];                            // tenue du pilote (CarPilot.tints) : combinaison, casque (w : motif), détails
 uniform vec4 g = vec4(0.015, 0.02, 0.028, 0.24);
 uniform float metal = 0.25;
 uniform vec2 l2 = vec2(0.2, 0.84);            // bas et haut de la caisse
@@ -151,11 +152,53 @@ float inside(vec3 p, vec4 cq, vec3 cw, out float mt) {
 		d = min(d, min(bx(vec3(p.x, h + 0.46, b2 + ln), vec3(cw.x * 0.8, 0.29, 0.07), 0.06), bx(vec3(abs(p.x) - x0, h + 0.03, b2 + ln), vec3(0.12, 0.08, 0.045), 0.04)));
 	}
 	d = min(d, bx(p - vec3(0.0, cq.z - 0.1, cw.y - 0.36), vec3(cw.x * 0.88, 0.1, 0.22), 0.07));
-	vec3 q = vec3(p.x - cw.z * x0, h, p.z - cq.x - 0.12);
-	float c = length(q - vec3(0.0, 0.02, 0.0)) - 0.13;
-	float b = min(bx(q + vec3(0.0, 0.43, 0.06 + ln), vec3(0.2, 0.27, 0.13), 0.12), bx(vec3(abs(q.x) - 0.19, q.y + 0.36 + q.z * 0.15, q.z - 0.24), vec3(0.05, 0.055, 0.25), 0.05));
+	// Pilote : casque à mentonnière avancée, buste aux épaules tombantes, bras pliés au coude, col.
+	vec3 q = vec3(p.x - cw.z * x0, h - 0.02, p.z - cq.x - 0.12);
+	float c = length(q - vec3(0.0, 0.0, 0.026 * clamp(-q.y * 11.0, 0.0, 1.0))) - 0.133;
+	vec3 a = vec3(abs(q.x) - 0.2, q.y + 0.47 - 0.55 * abs(q.z - 0.1), q.z - 0.12);
+	a.z -= clamp(a.z, -0.25, 0.25);
+	float b = min(bx(q + vec3(0.0, 0.46 - 0.3 * abs(q.x), 0.06 + ln), vec3(0.2, 0.28, 0.13), 0.11), (length(a) - 0.054) * 0.87);
+	b = min(b, max(length(q.xz + vec2(0.0, 0.045)) - 0.088, abs(q.y + 0.15) - 0.07));
 	mt = c < min(b, d) ? 2.0 : (b < d ? 1.0 : 0.0);
 	return min(d, min(b, c));
+}
+
+// Couleur du pilote, au point touché seulement (gPl du jeu web) : q depuis le centre du casque, w : un pixel, m : 1 combinaison,
+// 2 casque. Visière, motif (CarPilot.MOTIFS) et reflet du casque ; col, épaulettes, liseré des manches, harnais, gants.
+float edg(float x, float to, float w) {
+	return smoothstep(-w, w, to - x);
+}
+
+vec3 pilot(vec3 q, float m, float w) {
+	vec3 s = crew[0].rgb;
+	vec3 a = crew[2].rgb;
+	float x = abs(q.x);
+	if (m > 1.5) {
+		vec3 n = normalize(q);
+		float t = crew[1].w;
+		float v = edg(-0.04, q.y, w) * edg(0.045, q.z, w);
+		float k = mod(floor(atan(n.y, n.z) * 2.228 + 7.0), 2.0);
+		float j = 0.0;
+		if (t > 4.5) {
+			j = k;
+		} else if (t > 3.5) {
+			j = edg(q.y, -0.02 - 0.02 * step(0.0, q.z), w);
+		} else if (t > 2.5) {
+			j = abs(k - mod(floor((x + 0.013) * 31.0), 2.0)) * edg(x, 0.083, w);
+		} else if (t > 1.5) {
+			j = edg(abs(x - 0.035), 0.016, w);
+		} else if (t > 0.5) {
+			j = edg(x, 0.051, w);
+		}
+		s = mix(crew[1].rgb, a, j);
+		s = mix(s, a, v * edg(q.y, 0.05, w));
+		s = mix(s, vec3(0.02) + 0.16 * smoothstep(-0.01, 0.04, q.y), v * edg(q.y, 0.03, w));
+		return s + 0.4 * pow(max(dot(n, vec3(0.0, 0.78, 0.62)), 0.0), 20.0);
+	}
+	s = mix(s, a, max(edg(-0.14, q.y, w) * edg(x, 0.095, w), edg(-0.305, q.y, w) * edg(q.y, -0.24, w)));
+	s = mix(s, a, edg(0.235, x, w) * step(q.z, 0.3) * step(q.x * v_ray.x, -0.05 * length(v_ray)));
+	s = mix(s, vec3(0.045), edg(abs(x - 0.12 - 0.12 * min(q.y + 0.2, 0.0)), 0.022, w) * edg(q.y, -0.15, w) * step(x, 0.16) * step(q.z, 0.16));
+	return mix(s, vec3(0.045), edg(0.32, q.z, w));
 }
 
 vec3 cabin() {
@@ -188,10 +231,8 @@ vec3 cabin() {
 		float l = 0.5 + 0.9 * clamp((inside(p + vec3(0.0, 0.06, 0.045), cq, cw, mu) - k) / 0.075, 0.0, 1.0);   // éclairé d'en haut
 		l *= mix(0.45, 1.0, smoothstep(P.x - 0.3, P.x + 0.2, p.y));
 		vec3 cm = vec3(0.17, 0.165, 0.16);
-		if (m > 1.5) {
-			cm = p.z > cq.x + 0.17 && abs(p.y - cq.y - 0.02) < 0.05 ? vec3(0.05) : vec3(0.72, 0.7, 0.67);       // visière, casque
-		} else if (m > 0.5) {
-			cm = vec3(0.46, 0.13, 0.08);
+		if (m > 0.5) {
+			cm = pilot(vec3(p.x - cw.z * cw.x * 0.47, p.y - cq.y - 0.02, p.z - cq.x - 0.12), m, 0.002 + 0.0008 * length(v_ray));
 		}
 		return cm * l;
 	}

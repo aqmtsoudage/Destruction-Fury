@@ -118,6 +118,12 @@ static func no_marks(x: float, z: float, h: float) -> bool:
 	return absf(p.x) < BRIDGE[4] + 1.0 and absf(p.y) < BRIDGE[5] + 0.4 or water(x, z, h) > 0.04
 
 
+## Vrai là où aucun véhicule ne part : la rivière, le bord de l'eau et le pont (h : relief).
+static func no_start(x: float, z: float, h: float) -> bool:
+	var p := bridge_uv(x, z)
+	return water(x, z, h) > -0.35 or absf(p.x) < BRIDGE[4] + 4.0 and absf(p.y) < BRIDGE[5] + 4.0
+
+
 ## Départ i sur n : ellipse dans la grande clairière, face au centre.
 static func spawn(i: int, n: int) -> Vector3:
 	var a := float(i) / n * TAU + 0.26

@@ -16,7 +16,7 @@ signal lobby_changed          # liste des joueurs, réglages de l'hôte ou état
 signal message(text: String)  # à afficher (joueur parti, hôte parti...)
 
 const PORT := 7777
-const VERSION := 1            # deux versions différentes du jeu ne peuvent pas jouer ensemble
+const VERSION := 2            # deux versions différentes du jeu ne peuvent pas jouer ensemble
 const SEND_HZ := 20.0
 const STATE_LEN := 30         # nombres envoyés pour chaque voiture (voir Car.net_state)
 
@@ -194,7 +194,7 @@ func my_info() -> Dictionary:
 	var lv := {}
 	for md in ["classic", "fury", "nawak"]:
 		lv[md] = {"liv": Livery.player(md, ty), "kit": Livery.player_kit(md), "num": int(SaveGame.cust(md)["num"])}
-	return {"n": String(p["name"]) if String(p["name"]) != "" else "Pilote", "hc": int(p["helmet"]), "ty": ty, "lv": lv,
+	return {"n": String(p["name"]) if String(p["name"]) != "" else "Pilote", "hc": int(p["helmet"]), "pk": CarPilot.mine(), "ty": ty, "lv": lv,
 		"rd": lobby_ready}
 
 
@@ -283,7 +283,8 @@ static func _clean_info(i: Dictionary) -> Dictionary:
 			for k in k0:
 				kit.append(str(k))
 		lv[md] = {"liv": l, "kit": kit, "num": clampi(int(e.get("num", 1)), 1, 99)}
-	return {"n": str(i.get("n", "Pilote")).left(16), "hc": int(i.get("hc", 0xff6a13)), "ty": ty, "lv": lv,
+	return {"n": str(i.get("n", "Pilote")).left(16), "hc": int(i.get("hc", 0xff6a13)),
+		"pk": CarPilot.sane(i.get("pk", {"h": i.get("hc")}), str(i.get("n", ""))), "ty": ty, "lv": lv,
 		"rd": bool(i.get("rd", false))}
 
 

@@ -62,13 +62,14 @@ func _exit_tree() -> void:
 		inst = null
 
 
-func _ready() -> void:
-	_build_meshes()
-	# Caisses bonus : 5 sur un cercle intérieur, 7 sur un cercle extérieur (NWBP du jeu web).
-	# City : places fixes sur la place et dans les rues (un cercle tomberait dans les îlots).
-	for q: Vector2 in (CityData.ITEMS if arena.kind == Arena.CITY else []):
-		_boxes.append({"p": Vector3(q.x, arena.height_at(q.x, q.y) + 1.1, q.y), "t": 0.0})
-	for ring in ([] if arena.kind == Arena.CITY else [[0.42, 5, 0.3], [0.8, 7, 0.0]]):
+## Caisses bonus : 5 sur un cercle intérieur, 7 sur un cercle extérieur (NWBP du jeu web).
+## City : places fixes sur la place et dans les rues (un cercle tomberait dans les îlots).
+static func box_places(ar: Arena) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	if ar.kind == Arena.CITY:
+		out.assign(CityData.ITEMS)
+		return out
+	for ring in [[0.42, 5, 0.3], [0.8, 7, 0.0]]:
 		for i in int(ring[1]):
 			var a: float = float(ring[2]) + float(i) / float(ring[1]) * TAU
 			var dx := cos(a)
@@ -77,13 +78,18 @@ func _ready() -> void:
 			var hi := 150.0
 			for k in 18:
 				var m := (lo + hi) * 0.5
-				if arena.sdf(dx * m, dz * m) < -10.0:
+				if ar.sdf(dx * m, dz * m) < -10.0:
 					lo = m
 				else:
 					hi = m
-			var x: float = dx * lo * float(ring[0])
-			var z: float = dz * lo * float(ring[0])
-			_boxes.append({"p": Vector3(x, arena.height_at(x, z) + 1.1, z), "t": 0.0})
+			out.append(Vector2(dx * lo * float(ring[0]), dz * lo * float(ring[0])))
+	return out
+
+
+func _ready() -> void:
+	_build_meshes()
+	for q in box_places(arena):
+		_boxes.append({"p": Vector3(q.x, arena.height_at(q.x, q.y) + 1.1, q.y), "t": 0.0})
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = _mesh["box"]

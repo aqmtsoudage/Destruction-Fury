@@ -38,7 +38,7 @@ func run() -> void:
 	var player = m.player
 	if args[1] == "fury":
 		for car in m.cars:
-			assert(car.fury and car.ram and car.flame_pipes.size() == 2)
+			assert(car.fury and car.ram)
 	elif args[1] == "nawak":
 		player.item = "fl"
 		m.nawak.use_item(player)

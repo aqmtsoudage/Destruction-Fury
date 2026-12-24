@@ -109,6 +109,13 @@ static func attach(c: Car) -> void:
 		l.queue_free()
 
 
+## Lot et pièces se tiennent l'un l'autre : sans cette coupure, leurs maillages resteraient en mémoire après la voiture.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for p in _p:
+			p.lot = null
+
+
 ## Un choc : la tôle a bougé, et les pièces avec elle.
 func poke() -> void:
 	_full = true
@@ -116,6 +123,22 @@ func poke() -> void:
 	_wdirty = true
 	if not _p.is_empty():
 		_lt = LATE
+
+
+## Rien à revoir ni à réunir : l'épave éteinte peut s'endormir (Car._doze).
+func settled() -> bool:
+	return _lt <= 0.0 and not _full
+
+
+## Dernière mise à jour avant le sommeil de l'épave : chaque pièce à sa place exacte, panneau pendant compris.
+func rest() -> void:
+	_full = true
+	_process(0.0)
+	for p in _p:
+		if p.on and not p.gone:
+			_write_xf(p, p.xf)
+	_wdirty = true
+	_send()
 
 
 ## Une pièce (ou un groupe) se décroche : elle est suivie à chaque image.

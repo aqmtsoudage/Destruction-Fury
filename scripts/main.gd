@@ -515,6 +515,7 @@ func _spawn_cars(demo := false) -> void:
 	names.shuffle()
 	var cols := (FURY_COLORS if fury else (NAWAK_COLORS if game_mode == "nawak" else COLORS)).duplicate()
 	cols.shuffle()
+	var places := arena.starts(n, game_mode == "nawak")
 	for i in n:
 		var is_p := i == 0 and not demo
 		var j := i if demo else i - 1          # rang parmi les adversaires
@@ -523,6 +524,8 @@ func _spawn_cars(demo := false) -> void:
 		car.difficulty = difficulty
 		var pname: String = SaveGame.profile()["name"] if not no_save else ""
 		car.driver_name = (pname if pname != "" else "Toi") if is_p else names[j % names.size()] + (" Jr" if j >= names.size() else "")
+		if no_save:
+			car.pilot = CarPilot.look_for(car.driver_name)
 		var id: String = player_car if is_p else pool[i]
 		# Décoration : celle du garage pour le joueur, au hasard pour les autres (étape 6).
 		var liv := Livery.player(game_mode, id) if is_p and not no_save else Livery.random(game_mode, int(cols[j % cols.size()]))
@@ -541,12 +544,8 @@ func _spawn_cars(demo := false) -> void:
 		car.hold = not demo
 		car.demo = demo
 		add_child(car)
-		# Placés en cercle, tournés vers le centre (comme le jeu web).
-		var sp := arena.spawn_at(i, n)
-		var x := sp.x
-		var z := sp.y
-		var h := sp.z + (0.0 if is_p else randf_range(-0.06, 0.06))
-		car.global_transform = Transform3D(Basis(Vector3.UP, h), Vector3(x, arena.height_at(x, z) + 0.15, z))
+		var sp := places[i]
+		car.global_transform = Transform3D(Basis(Vector3.UP, sp.z), Vector3(sp.x, arena.height_at(sp.x, sp.y) + 0.15, sp.y))
 		car.reset_physics_interpolation()
 		car.eliminated.connect(_on_eliminated)
 		car.notice.connect(func(t: String) -> void: _feed(t, true))
@@ -563,6 +562,7 @@ func _spawn_net() -> void:
 	var bt: Array = g["bt"]
 	var n := pl.size() + bt.size()
 	var me := Net.my_id()
+	var places := arena.starts(n, game_mode == "nawak", int(g["id"]))       # même tirage chez tous les joueurs
 	for i in n:
 		var car := Car.new()
 		car.net_idx = i
@@ -576,6 +576,7 @@ func _spawn_net() -> void:
 			# Chaque joueur garde la difficulté choisie sur son ordinateur (comme le jeu web).
 			car.difficulty = (str(SaveGame.pref("difficulty")) if not no_save else difficulty) if car.is_player else "medium"
 			car.driver_name = info["n"]
+			car.pilot = info["pk"]
 			car.setup(info["ty"], arena, Shop.color(liv["base"]), game_mode)
 			Livery.apply(car, liv, e["num"])
 			ShopKit.build(car, e["kit"], liv)
@@ -598,7 +599,7 @@ func _spawn_net() -> void:
 			car.ai = AIDriver.new(car, arena, difficulty)
 		car.hold = true
 		add_child(car)
-		var sp := arena.spawn_at(i, n)
+		var sp := places[i]
 		car.global_transform = Transform3D(Basis(Vector3.UP, sp.z), Vector3(sp.x, arena.height_at(sp.x, sp.y) + 0.15, sp.y))
 		car.reset_physics_interpolation()
 		car.eliminated.connect(_on_eliminated)

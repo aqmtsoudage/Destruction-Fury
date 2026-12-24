@@ -1,3 +1,34 @@
+# o8 · feat/oldschool-citroen-ds21
+
+## État livré · La Déesse, jouable sur Web et Godot
+
+24 décembre 2026. Huitième et dernière voiture prévue d'Old School, [PR 231](https://github.com/aqmtsoudage/Destruction-Fury/pull/231) fusionnée dans `main` à la demande du propriétaire. Standard 46 318 triangles, xHigh 134 793, 53 maillages, 24 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o8.md ; essais dans log.md.
+
+- Planche : guides/vehicules/o8.jpg.
+- Ajout commun : `wxa`, voies avant et arrière distinctes, sans effet sur les véhicules qui ne le portent pas.
+- Ouvert : IoU de face (97,23 %) et de dos (96,87 %), courbes (médiane 3,5 mm) sous les objectifs, faute de plan d'usine net ; `crush_box.gd` échoue au départ à 9 m du mur ; aucun essai sur appareil réel ni en multijoueur.
+- Prochaine action : essai par le propriétaire sur iPhone et PC.
+
+# o5 · feat/oldschool-mercedes-280sl
+
+## État livré · La Riviera, jouable sur Web et Godot
+
+24 décembre 2026. Voiture d'Old School, [PR 228](https://github.com/aqmtsoudage/Destruction-Fury/pull/228) fusionnée dans `main` à la demande du propriétaire, avec La Féline (`o1`), La Flèche (`o2`), La Précieuse (`o3`), La Diva (`o4`), Le Gentleman (`o6`) et La Sauvage (`o7`). Standard 49 741 triangles, xHigh 146 900, 48 maillages, 25 matières, WHEELCLASH 0. Sources, mesures et limites dans guides/o5.md ; essais dans log.md.
+
+- Planche : guides/vehicules/o5.jpg. Contrôles : guides/vehicules/o5-controles.jpg.
+- Ouvert : silhouettes de 0,94 à 0,98 contre deux dessins qui se contredisent, seuil de 0,985 non atteint ; aucun essai sur appareil réel.
+- Prochaine action : essai par le propriétaire sur iPhone et PC.
+
+# o6 · feat/oldschool-aston-martin-db5
+
+## État livré · Le Gentleman, jouable sur Web et Godot
+
+24 décembre 2026. Aston Martin DB5 4.0 de 1964, sixième voiture d'Old School, PR 225, fusion demandée par le propriétaire. Standard 49 703 triangles, xHigh 148 769, 48 maillages, 23 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o6.md ; essais dans log.md.
+
+- Planche : guides/vehicules/o6.jpg.
+- Ouvert : face à 98,29 % pour 98,5 ; ouïes, phares, feux et calandre calés sur photos ; aucun essai sur appareil réel.
+- Prochaine action : essai par le propriétaire sur iPhone et PC.
+
 # o3 · feat/oldschool-porsche-911s
 
 ## État livré · La Précieuse, jouable sur Web et Godot

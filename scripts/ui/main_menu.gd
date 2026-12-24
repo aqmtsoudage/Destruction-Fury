@@ -52,7 +52,7 @@ const TIP := "Bottes de paille et plots de chantier se percutent. Gauche : gliss
 const GOLD := Color("ffd27a")       # prix, points
 const OWNED := Color("8fd17a")      # objet déjà acheté
 const ICONS := {"spoiler": "▲", "scoop": "◆", "skirts": "▬", "splitter": "◣", "lightbar": "✦", "goldrims": "◎",
-	"pipes": "≡", "studs": "✹", "roofspikes": "▲", "plates": "▦", "skull": "☠", "blueflame": "🔥"}
+	"pipes": "≡", "studs": "✹", "roofspikes": "▲", "plates": "▦", "skull": "☠"}
 
 ## Écran affiché à l'ouverture (« garage » depuis l'écran de résultats, « set » après un rechargement…).
 static var start_screen := "home"
@@ -88,9 +88,11 @@ var _short := false         # peu de hauteur (téléphone en paysage)
 var _thin := false          # téléphone debout : la hauteur va aux listes et aux réglages
 var _pad := 20.0
 var _cw := 780.0            # largeur utile du contenu
-var _pilot_col := 0
+var _look := {}             # tenue en cours de choix (CarPilot), vide hors de l'écran « Pilote »
+var _look_tab := "h"        # onglet ouvert : casque, motif, combinaison ou détails
+var _pilot_art: PilotArt    # aperçu
+var _pilot_opt: VBoxContainer
 var _pilot_edit: LineEdit
-var _hel: HFlowContainer
 var _pilot_msg: Label
 var _ip_edit: LineEdit
 var _q_preset_btns: Array[Button] = []
@@ -235,6 +237,7 @@ func go(sc: String) -> void:
 	if sc not in ["veh", "ready", "garage"]:
 		_from = ""
 	screen = sc
+	_look = {}
 	_scroll_key = ""
 	_pending = {}
 	_fid = ""
@@ -701,7 +704,7 @@ func _home() -> void:
 	col.add_child(UiTheme.cta("JOUER ▸", func() -> void: go("play"), 30 if _short else 38, 56 if _short else 78))
 	var tiny := cw < 440.0 and not _short
 	var grid := _grid(1 if cw < 280.0 else 2, 8 if tiny else 10)
-	for e in [["Garage", "Peinture, déco, skins", "pick", "🔧"], ["Pilote", "Casque et points", "pilot", "★"],
+	for e in [["Garage", "Peinture, déco, skins", "pick", "🔧"], ["Pilote", "Casque et combinaison", "pilot", "★"],
 			["Multijoueur", "PC et téléphones", "mp", "⇄"], ["Paramètres", "Graphismes et sons", "set", "⚙"]]:
 		var target: String = e[2]
 		var b := _card_tap(false, Vector4(10, 8, 8, 8) if tiny or _short else Vector4(12, 10, 12, 10))
@@ -767,9 +770,8 @@ func _pilot_card() -> Tap:
 	var t := _tap(Color(Plaque.BLACK, 0.85), Color(Plaque.BLACK, 0.85), UiTheme.LINE, 2, 14, Vector4(14, 6, 18, 6) if _short else Vector4(14, 10, 18, 10))
 	t.pressed.connect(func() -> void: go("pilot"))
 	var h := _hbox(12)
-	var hm := Helmet.new()
-	hm.color = Shop.color(int(p["helmet"]))
-	hm.custom_minimum_size = Vector2(40, 40)
+	var hm := PilotArt.new(CarPilot.mine())
+	hm.custom_minimum_size = Vector2(44, 44)
 	hm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(hm)
 	var v := _vbox(0)
@@ -1845,10 +1847,12 @@ func _g_kit(body: VBoxContainer) -> void:
 	var items: Array = Shop.ITEMS["fury" if md == "fury" else "classic"]
 	var own := _vbox(8)
 	var shop := _vbox(8)
+	var nm := 0
 	for it in items:
 		var id: String = it["id"]
 		var owned := SaveGame.owns(id)
 		var on := owned and kit.has(id)
+		nm += int(on)
 		var row := _item_card(false)
 		var h := _hbox(12)
 		var ic := PanelContainer.new()
@@ -1882,7 +1886,7 @@ func _g_kit(body: VBoxContainer) -> void:
 		row.add_child(_ignore(h))
 		(own if owned else shop).add_child(row)
 	if own.get_child_count() > 0:
-		_sect(body, "Tes équipements", "%d monté%s" % [kit.size(), "s" if kit.size() > 1 else ""]).add_child(own)
+		_sect(body, "Tes équipements", "%d monté%s" % [nm, "s" if nm > 1 else ""]).add_child(own)
 	if shop.get_child_count() > 0:
 		_sect(body, "Boutique").add_child(shop)
 
@@ -2004,22 +2008,35 @@ func _pilot() -> void:
 	var p := SaveGame.profile()
 	var first: bool = p["name"] == ""
 	_header("Crée ton pilote" if first else "Pilote", [] if first else [_points_pill()], not first)
-	_pilot_col = int(p["helmet"])
-	var pan := _panel(Vector4(18, 16, 18, 18))
-	pan.custom_minimum_size.x = minf(580.0, _cw - 12.0)
+	if _look.is_empty():
+		_look = CarPilot.mine()
+	var wide := _cw >= 600.0
+	var pw := minf(680.0, _cw - 12.0)
+	var pan := _panel(Vector4(18, 10, 18, 10) if _short else (Vector4(18, 14, 18, 14) if wide else Vector4(18, 16, 18, 18)))
+	pan.custom_minimum_size.x = pw
 	pan.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var v := _vbox(16)
+	var v := _vbox(10 if _short else (12 if wide else 16))
+
+	# Aperçu à gauche ; pseudo et réglages à droite, ou réglages dessous sur un écran étroit.
+	var fr := UiBox.make(Color("6e4c2d"), Color("2a1c12"), Color(0, 0, 0, 0), 0, 12, Vector4.ZERO)
+	fr.custom_minimum_size = Vector2(clampf(pw * 0.3, 150.0, 200.0) if wide else 112.0, 124.0)
+	_pilot_art = PilotArt.new(_look, true)
+	fr.add_child(_pilot_art)
 	var nv := _vbox(8)
+	nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	nv.add_child(_cap("Pseudo"))
 	_pilot_edit = LineEdit.new()
 	_pilot_edit.max_length = 14
-	_pilot_edit.placeholder_text = "Ton nom de pilote"
+	_pilot_edit.placeholder_text = "Ton nom"
 	_pilot_edit.text = p["name"]
 	_pilot_edit.custom_minimum_size = Vector2(0, 48)
 	_pilot_edit.text_submitted.connect(func(_t: String) -> void: _save_pilot())
 	WebText.attach(_pilot_edit)
 	nv.add_child(_pilot_edit)
-	v.add_child(nv)
+	_pilot_msg = _wrap(UiTheme.label("", 17, Color("ffb27a")))
+	_pilot_msg.visible = false
+	nv.add_child(_pilot_msg)
 	if first and _pilot_edit.focus_mode != Control.FOCUS_NONE:
 		# Une reconstruction du menu peut retirer le champ avant le prochain tour.
 		var field := _pilot_edit
@@ -2027,17 +2044,29 @@ func _pilot() -> void:
 			if is_instance_valid(field) and field == _pilot_edit and field.is_visible_in_tree():
 				field.grab_focus()
 		).call_deferred()
-	var hv := _vbox(10)
-	hv.add_child(_cap("Casque"))
-	_hel = _swatches(10)
-	_fill_helmets()
-	hv.add_child(_hel)
-	v.add_child(hv)
+	_pilot_opt = _vbox(12 if wide else 14)
+	_pilot_opt.set_meta("w", pw - 36.0 - (fr.custom_minimum_size.x + 18.0 if wide else 0.0))
+	_fill_pilot()
+	var top := _hbox(18 if wide else 16)
+	top.add_child(fr)
+	if wide:
+		var side := _vbox(12)
+		side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		side.add_child(nv)
+		side.add_child(_pilot_opt)
+		top.add_child(side)
+		v.add_child(top)
+	else:
+		top.add_child(nv)
+		v.add_child(top)
+		v.add_child(_pilot_opt)
+
 	var objs := 0
 	for id in p["owned"]:
 		if not String(id).begins_with("col:"):
 			objs += 1
 	var grid := _grid(3, 8)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for e in [["Points", _thousands(int(p["pts"]))], ["Victoires", str(SaveGame.wins())], ["Objets", str(objs)]]:
 		var sp := PanelContainer.new()
 		sp.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0.4), Color(0, 0, 0, 0), 0, 10, Vector4(12, 8, 12, 8)))
@@ -2047,10 +2076,16 @@ func _pilot() -> void:
 		sv.add_child(UiTheme.label(e[1], 26, UiTheme.INK, UiTheme.anton()))
 		sp.add_child(sv)
 		grid.add_child(sp)
-	v.add_child(grid)
-	_pilot_msg = UiTheme.label("", 17, Color("ffb27a"))
-	v.add_child(_pilot_msg)
-	v.add_child(UiTheme.cta("Enregistrer", _save_pilot, 24, 54))
+	var save := UiTheme.cta("Enregistrer", _save_pilot, 24, 54)
+	if wide:
+		var foot := _hbox(18)
+		save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		foot.add_child(grid)
+		foot.add_child(save)
+		v.add_child(foot)
+	else:
+		v.add_child(grid)
+		v.add_child(save)
 	pan.add_child(v)
 	var holder := _vbox(0)
 	holder.add_child(pan)
@@ -2059,27 +2094,56 @@ func _pilot() -> void:
 	_body.add_child(sc)
 
 
-## Pastilles des casques (redessinées seules : garde le pseudo en cours de saisie).
-func _fill_helmets() -> void:
-	for c in _hel.get_children():
-		_hel.remove_child(c)
+## Tenue du pilote : onglets, puis couleurs ou motifs (redessinés seuls : garde le pseudo en cours de saisie).
+func _fill_pilot() -> void:
+	_pilot_art.look = _look.duplicate()
+	for c in _pilot_opt.get_children():
+		_pilot_opt.remove_child(c)
 		c.queue_free()
-	for col in Shop.HELMETS:
-		var cv: int = col
-		_hel.add_child(_dot(Shop.color(cv), cv == _pilot_col, func() -> void:
-			_pilot_col = cv
-			_fill_helmets.call_deferred()))
+	var w: float = _pilot_opt.get_meta("w")
+	var tabs := _seg([["h", "Casque"], ["m", "Motif"], ["s", "Combinaison"], ["a", "Détails"]], _look_tab, func(k: String) -> void:
+		_look_tab = k
+		_fill_pilot.call_deferred())
+	if w < 400.0:                                      # téléphone : les quatre onglets sur une ligne
+		for b: Button in tabs.find_children("*", "Button", true, false):
+			for st in ["normal", "hover", "pressed", "hover_pressed"]:
+				var sb := b.get_theme_stylebox(st).duplicate() as StyleBox
+				sb.content_margin_left = 6.0
+				sb.content_margin_right = 6.0
+				b.add_theme_stylebox_override(st, sb)
+	_pilot_opt.add_child(tabs)
+	var row := _swatches(10)
+	row.custom_minimum_size.y = 52.0 if w >= 390.0 else 90.0   # même hauteur dans tous les onglets
+	var pick := func(x: int) -> void:
+		_look[_look_tab] = x
+		_fill_pilot.call_deferred()
+	if _look_tab == "m":
+		var side := clampf((w - 51.0) / 6.0, 36.0, 52.0)
+		for i in CarPilot.MOTIFS.size():
+			var on := i == int(_look["m"])
+			var t := _tap(Color(0, 0, 0, 0.4), Color(0, 0, 0, 0.4), UiTheme.ORG if on else Color(0, 0, 0, 0), 3, 12, Vector4(5, 5, 5, 5))
+			t.custom_minimum_size = Vector2.ONE * side
+			t.pressed.connect(pick.bind(i))
+			var l := _look.duplicate()
+			l["m"] = i
+			t.add_child(PilotArt.new(l))
+			row.add_child(t)
+	else:
+		for col: int in Shop.HELMETS:
+			row.add_child(_dot(Shop.color(col), col == int(_look[_look_tab]), pick.bind(col)))
+	_pilot_opt.add_child(row)
 
 
 func _save_pilot() -> void:
 	var n := " ".join(_pilot_edit.text.strip_edges().split(" ", false)).left(14)
 	if n == "":
 		_pilot_msg.text = "Choisis un pseudo pour ton pilote."
+		_pilot_msg.visible = true
 		_pilot_edit.grab_focus()
 		return
 	var p := SaveGame.profile()
 	p["name"] = n
-	p["helmet"] = _pilot_col
+	p.merge({"helmet": _look["h"], "motif": _look["m"], "suit": _look["s"], "accent": _look["a"]}, true)
 	SaveGame.save()
 	go("home")
 
@@ -2722,40 +2786,6 @@ class Switch extends Control:
 		draw_colored_polygon(UiBox.outline(r, 14.0), UiTheme.ORG if on else Color("3a2d20"))
 		var c := Vector2(r.end.x - 14.0 if on else r.position.x + 14.0, r.get_center().y)
 		draw_circle(c, 11.0, Color.WHITE if on else UiTheme.SOFT, true, -1.0, true)
-
-
-## Casque du pilote (icône SVG du jeu web, 24 x 24 dessinée à la taille du contrôle).
-class Helmet extends Control:
-	var color := UiTheme.ORG
-
-	func _init() -> void:
-		custom_minimum_size = Vector2(30, 30)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	static func _arc(c: Vector2, r: float, a0: float, a1: float) -> PackedVector2Array:
-		var pts := PackedVector2Array()
-		for i in range(1, 11):
-			var a := lerpf(a0, a1, i / 10.0)
-			pts.append(c + Vector2(cos(a), sin(a)) * r)
-		return pts
-
-	func _draw() -> void:
-		var s := minf(size.x, size.y) / 24.0
-		# M12 2.5 a8.5 8.5 0 0 0 -8.5 8.5 v3.2 L5.6 17 H9 v-4.6 h9.6 V17 h-1.2 l2.1-2.8 V11 A8.5 8.5 0 0 0 12 2.5z
-		var p := PackedVector2Array([Vector2(12, 2.5)])
-		p.append_array(_arc(Vector2(12, 11), 8.5, -PI * 0.5, -PI))
-		p.append_array([Vector2(3.5, 14.2), Vector2(5.6, 17), Vector2(9, 17), Vector2(9, 12.4), Vector2(18.6, 12.4),
-			Vector2(18.6, 15.4), Vector2(19.5, 14.2), Vector2(19.5, 11)])  # (le petit retour h-1.2 croise le contour)
-		p.append_array(_arc(Vector2(11.4, 11), 8.1, 0.0, -PI * 0.43))
-		var xf := Transform2D(0.0, Vector2(s, s), 0.0, Vector2.ZERO)
-		var shape := xf * p
-		var visor := xf * PackedVector2Array([Vector2(5, 18.5), Vector2(19, 18.5), Vector2(19, 20.5), Vector2(5, 20.5)])
-		# drop-shadow(0 1px 1px #000)
-		var sh := Transform2D(0.0, Vector2(s, s), 0.0, Vector2(0, 1))
-		draw_colored_polygon(sh * p, Color(0, 0, 0, 0.6))
-		draw_colored_polygon(sh * PackedVector2Array([Vector2(5, 18.5), Vector2(19, 18.5), Vector2(19, 20.5), Vector2(5, 20.5)]), Color(0, 0, 0, 0.6))
-		draw_colored_polygon(shape, color)
-		draw_colored_polygon(visor, color)
 
 
 ## Pastille de couleur d'un joueur du salon (.mpr i).
