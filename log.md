@@ -5619,6 +5619,34 @@ Claude Code · `claude/eager-ptolemy-6bnftl` · base [f6a37fb](https://github.co
 - **Banc intermittent** — `epaves.gd` dans les bois échoue de temps en temps : 2 essais sur 8 avec les ornières, 1 sur 6 dans la même version sans elles. L'épave reposée par le banc sur un terrain en pente roule ou n'est pas rendormie quand part le choc suivant ; les 11 épaves sur 11 s'endorment à chaque essai. Banc non modifié.
 - **Limites** — Rendu logiciel seulement : ni iPhone, ni Mac, ni vraie carte graphique, ni multijoueur.
 
+## 24 décembre 2026 — Alaska · Neige sur le toit et le capot des voitures
+
+Claude Code · `claude/quirky-curie-ypv4f3` · base : `main` [81e3792](https://github.com/aqmtsoudage/Destruction-Fury/commit/81e3792) (PR 236) · Web et Godot
+
+- **Avant** — Pendant les chutes de neige, le sol blanchissait mais les voitures restaient nettes. Demande du propriétaire : la neige s'amasse sur le toit et le capot, tombe au sol aux chocs, puis revient, à faible coût.
+- **Couche** — Grains, plaques, puis couche pleine sur les faces tournées vers le haut (toit, capot, coffre, ailes, garnitures extérieures). Calculée dans le matériau, sans objet ni dessin en plus : `shaders/car_snow.gdshaderinc` (nouveau), `car_paint.gdshader`, `car_part.gdshaderinc` ; web `SNV`, `SNF`, `snPart`, `livCompile`, `chPatch`, `lotCompile`, `lotLiv`. Ni vitres inclinées, ni habitacle, ni moteur, ni voiture couchée. Low : un seul bruit, sans relief.
+- **Compteur** — Un seul, commun aux voitures (`Weather.car_snow`, uniforme globale `df_car_snow` dans `project.godot` ; web `SNU`, `akCarS`), intégrale des chutes. Couche pleine vers 70 s de jeu. Vaut 0 hors d'Alaska : calcul sauté.
+- **Chocs** — `CarDamage.snow_hit` / `Car.snHit`, appelés par `hurt`, `body_hit` / `bodyHit`, `land` : chaque coin perd selon la force et la distance du choc, en mottes et en poudre (`mud`, `smoke`), puis la couche revient en une vingtaine de secondes. `snow_melt` / `snMelt` : fondue 10 s sous un moteur en feu, 34 s sur une épave. Aspect seul : ni masse, ni adhérence, ni dégâts.
+- **Pièces** — `CarDamage._part_mat(src, snowy)`, `CarLot._look` (−1,25) et `userData.sn` désignent les garnitures extérieures.
+- **Bancs** — `alaska.gd` et `alaska_web.js` : essai `toits` et coût de la neige à l'image (`NEIGE_VOITURES_MS`, avec `FIGE=1` côté Godot). `lots.gd`, `lots_web.js` : option `neige=`.
+- **Tests Web** (Chromium, rendu logiciel) — `toits` `rm` Low et xHigh, `jp` Standard, `mk` High : 0 échec (la première version de l'essai laissait le rival repartir et percuter la voiture, corrigé) ; `lots_web.js` `jp`, `mk` sous la neige (Alaska, High) et `jp` au Stade : 0 écart ; `epaves_web.js` Alaska High et Stade Low : OK ; `alaska_web.js neige` conforme.
+- **Tests Godot** (4.7, OpenGL logiciel) — Import 0 erreur ; `toits` `mk` Low, `jp` High, `d1` xHigh de nuit, `rm` xHigh : conforme ; `lots.tscn` `jp`, `mk` avec et sans neige : 0 écart ; `epaves.gd` Alaska 2 passages sur 2 (échec du premier lancement, fait sans `--fixed-fps 60`) ; `partie` 12 voitures sans erreur. Captures relues dans les deux jeux, de Low à xHigh.
+- **Temps d'image** (12 voitures figées en mêlée, 960 × 540, rendu logiciel, valable en relatif ; médianes de trois passages, sans neige / mi-couche / pleine) — Godot High 2 413 / 2 530 / 2 518 ms, Low 494 / 485 / 531 ms ; web High 1 082 / 1 043 / 1 003 ms, Low 428 / 374 / 408 ms. Environ 7 % au plus sur Godot, dans le bruit sur le web.
+- **Échec restant** — `alaska_web.js partie` : `d1`, 5 points de vie, immobile plus de 10 s ; défaut déjà consigné, présent sur `main`.
+- **Non testé** — iPhone, PC, Mac et carte graphique réels, FPS réels, partie en ligne à plusieurs.
+- **Reprise** — Code poussé, sans pull request. Prochaine action : PR et fusion à la demande du propriétaire.
+
+## 24 décembre 2026 — Alaska · Fusion de `main` (PR 237 et 238) dans la neige sur les voitures
+
+Claude Code · `claude/quirky-curie-ypv4f3` · base : entrée précédente, fusion de [35a1b88](https://github.com/aqmtsoudage/Destruction-Fury/commit/35a1b88) · Web et Godot
+
+- **Conflits** — `docs/index.html` (exposition `__derby` des bancs : les deux côtés gardés) et `log.md`. Aucune règle de jeu modifiée.
+- **Tests Web** — `alaska_web.js` Low `toits`, `fragile`, `gouffre` ; `bois_web.js partie` ; `lots_web.js` `jp` arène 11 ; `drive_web.js` 55 véhicules : 0 échec.
+- **Tests Godot** (4.7) — Import 0 erreur ; `alaska.gd` `toits`, `fragile`, `gouffre` ; `lots.tscn` `jp` sous la neige 0 écart ; `bois.gd partie` 0 sortie.
+- **Test instable, `epaves.gd` Alaska** — Échoue par moments, « sommeil false avant le choc » le plus souvent, sur `main` aussi. Dernière série, en parallèle : 8 passages sur 26 en écart sur `main`, 8 sur 25 ici. Séries plus courtes d'avant : 4 sur 15 et 8 sur 15. Non corrigé.
+- **Test instable, `epaves_web.js` Alaska Standard** — 3 passages sur 20 en écart ici (épave pas encore endormie), 0 sur 19 sur `main`. Le code de la neige ne touche ni à la vitesse ni au sommeil, et un compteur posé le temps de la mesure donne 0 appel actif pendant la destruction et l'incendie. Écart attribué au hasard des départs, sans preuve complète.
+- **Reprise** — Fusion demandée par le propriétaire. Pistes : stabiliser ces deux bancs ; retirer le nom de marque écrit sur les portes du pick-up `rm`, dans les deux jeux.
+
 ## 24 décembre 2026 — Le Réveil du Volcan · Nouvelle arène ouverte à tous, effondrements mortels (web et Godot)
 
 Claude Code · `claude/relaxed-einstein-2glodg` · base `7b6bd3a` (PR 232), puis avance rapide sur [7097af3](https://github.com/aqmtsoudage/Destruction-Fury/commit/7097af3) (PR 233 et 234 : départs au hasard, nouvelle IA, pilote, échappements) · Web et Godot
@@ -5700,3 +5728,11 @@ Claude Code · `claude/relaxed-einstein-2glodg` · suite de `aea0a62a` · shader
 
   D'une série à l'autre, l'écart va jusqu'à 30 % : ces mesures situent le volcan parmi les autres arènes, elles ne chiffrent pas le coût exact des bombes. Aucun appareil réel mesuré.
 - **Reprise** — Fusionner `main` (neige sur les voitures en Alaska), planche, PR.
+
+## 24 décembre 2026 — Le Réveil du Volcan · Fusion de `main` (PR 239, neige sur les voitures en Alaska)
+
+Claude Code · `claude/relaxed-einstein-2glodg` · fusion de `8cbdced3` · Web et Godot
+
+- **Conflits** — `docs/index.html`, trois lignes : `wxStart`, `Car.die` (la neige qui fond d'abord, puis l'effondrement sous l'épave) et l'accès `__derby` ; les deux côtés gardés. `log.md` : les entrées des deux branches, l'Alaska puis le volcan.
+- **Tests après la fusion** (Low, rendu logiciel). Import Godot : 0 `SCRIPT ERROR`. `trou` dans les deux versions : 4 voitures sur 4 et l'épave endormie englouties, celle à 3 m du bord en vie. `bombes` web : 26, 17, 12, 16 et 0 PV perdus à 0, 1,5, 3, 4,5 et 8 m. `partie` web, Nawak à partir de 118 s : 0 erreur de page, 0 sortie. `alaska_web`, `toits` et `grille` avec `d1` : 0 échec. Le reste de la passe complète date d'avant cette fusion (entrées précédentes).
+- **Reprise** — Planche, PR.

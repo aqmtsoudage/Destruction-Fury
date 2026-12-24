@@ -21,6 +21,7 @@
 // Décorations du garage (liv_t 1 double bande, 2 bande centrale, 3 bande latérale,
 // 4 deux tons, 5 damier ; couleurs liv_c2 et liv_c3), numéro sur les portières (num, lu dans
 // l'image des chiffres digits) et skin dessiné sur les flancs (skin_tex, voir livery_art.gd).
+// Neige sur le toit, le capot et le coffre en Alaska : car_snow.gdshaderinc.
 // tint (par instance, linéaire, a = 1) remplace la couleur : caisson beige des camions.
 // Finitions (Shop.FINISHES, posées par Livery.finish) : métal, rugosité, vernis et sa rugosité,
 // paillettes (flake, HQ), second ton à l'angle rasant (fin_shift, tone2, HQ : nacre, candy, caméléon),
@@ -30,6 +31,7 @@ render_mode cull_disabled;
 
 #define DENT_WRINKLES
 #include "res://shaders/car_dent.gdshaderinc"
+#include "res://shaders/car_snow.gdshaderinc"
 #include "res://shaders/car_env.gdshaderinc"
 #include "res://shaders/cockpit_window.gdshaderinc"
 // Tôle peinte des montants et des cadres de porte aperçue du siège (vue cockpit) : à la teinte de la garniture.
@@ -161,6 +163,11 @@ void vertex() {
 		v_hole = step(1.5, pp.w);
 	}
 	lnrm = NORMAL;
+	v_snow = vec2(0.0);
+	if (df_car_snow > 0.0) {
+		vec3 up = li < 0 ? vec3(0.0, 1.0, 0.0) : vec3(lp[li].y, lp[li + 1].y, lp[li + 2].y);
+		v_snow = vec2(snow_amount(lpos, (MODEL_MATRIX * vec4(up, 0.0)).xyz), NORMAL.y);
+	}
 	if (li >= 0) {
 		vec4 v1 = vec4(VERTEX, 1.0);
 		vec4 r0 = lp[li];
@@ -428,6 +435,19 @@ void fragment() {
 	pc = mix(pc, vec3(0.012, 0.011, 0.01), so * 0.92);
 	// Tôle sous un panneau : nue et sombre (vue dans les jeux, puis quand le panneau est tombé).
 	pc = mix(pc, vec3(0.07, 0.066, 0.06), v_cov);
+	// Neige posée : mate, par-dessus tout le reste ; ni dans les recoins abrités, ni sous un panneau.
+	float sn = 0.0;
+	float brn = burn;
+	if (df_car_snow > 0.0 && FRONT_FACING) {
+		sn = snow_cover(lpos, normalize(lnrm).y, v_snow.x, dmg_q >= 1) * (1.0 - v_cov) * (1.0 - smoothstep(0.35, 0.75, occ));
+		pc = mix(pc, SNOW_COL, sn);
+		gd = max(gd, sn);
+		scr *= 1.0 - sn;
+		chp *= 1.0 - sn;
+		bare *= 1.0 - sn;
+		so *= 1.0 - sn;
+		brn *= 1.0 - sn;
+	}
 	float rgh = p_rgh + dirt * 0.1;
 	rgh = mix(rgh, 0.55, scr * 0.6) + M.b * 0.08 * dmg;
 	rgh = mix(rgh, 0.62, chp);
@@ -443,8 +463,8 @@ void fragment() {
 	rgh = mix(rgh, max(rgh, 0.7), g_rust);
 	met = mix(met, min(met, 0.3), g_rust);
 	// Épave brûlée : ni vernis, ni métal, ni reflet net (le web fait de même).
-	rgh = mix(rgh, 0.9, burn);
-	met *= 1.0 - burn;
+	rgh = mix(rgh, 0.9, brn);
+	met *= 1.0 - brn;
 	vec3 n_cc = NORMAL;      // normale du vernis (sans les paillettes, qui sont dessous) : faux reflets
 	float cc = p_cc * (1.0 - g_rust) * (1.0 - burn) * (1.0 - gd) * (1.0 - max(scr, chp)) * (1.0 - so) * (1.0 - v_cov) * (1.0 - clamp(v_crs * 0.4, 0.0, 0.5));
 	if (!FRONT_FACING) {
@@ -469,6 +489,15 @@ void fragment() {
 			float det = dot(dpx, r1);
 			vec3 gr = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
 			NORMAL = normalize(abs(det) * NORMAL - gr * 0.6);
+		}
+		if (dmg_q >= 2 && df_car_snow > 0.0) {
+			// Épaisseur de la couche de neige (2 cm) : ses bords accrochent la lumière.
+			vec3 sx = dFdx(VERTEX);
+			vec3 sy = dFdy(VERTEX);
+			vec3 q1 = cross(sy, NORMAL);
+			vec3 q2 = cross(NORMAL, sx);
+			float sd = dot(sx, q1);
+			NORMAL = normalize(abs(sd) * NORMAL - sign(sd) * 0.02 * (dFdx(sn) * q1 + dFdy(sn) * q2));
 		}
 		n_cc = NORMAL;
 		if (hq) {
@@ -495,7 +524,7 @@ void fragment() {
 	// Creux : la tôle enfoncée est plus sombre (elle reflète le sol et l'ombre de la caisse), ce qui
 	// fait ressortir les bosses même sans reflets (Compatibility).
 	float cav = smoothstep(0.05, 0.35, dmg) * (1.0 - v_cov);
-	ALBEDO = pc * expo * mix(vec3(1.0), vec3(0.0232, 0.0185, 0.016), burn) * dl * (1.0 - 0.16 * cav);
+	ALBEDO = pc * expo * mix(vec3(1.0), vec3(0.0232, 0.0185, 0.016), brn) * dl * (1.0 - 0.16 * cav);
 	ao *= max(0.25, 1.0 - v_crs * 0.2 - vall * 0.45 - v_cov * 0.5 - cav * 0.25);
 	AO = clamp(ao * (1.0 - occ * 0.85) / dl, 0.0, 1.0);
 	AO_LIGHT_AFFECT = 0.0;

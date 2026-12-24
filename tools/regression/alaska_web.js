@@ -17,6 +17,8 @@
 //   traces    par voiture : creux sous les roues et garde de la caisse sur neige tassée, sur glace (aucun creux) et dans
 //             la neige fraîche des chutes de neige (plus profond, 150 mm au plus), vitesse et points de vie conservés ;
 //             capture <préfixe>_traces_<voiture>.png des roues dans leur trace
+//   toits     par voiture : neige sur la carrosserie (couche qui monte pendant les chutes, choc de face qui vide l'avant, retour
+//             en une vingtaine de secondes ; captures <préfixe>_<voiture>_{debut,milieu,plein,choc,sol,apres,retour}.png, CAPTURES=0 : sans)
 //   neige     la météo unique suit son cours (adversaires retenus, 75 s) : rien avant 30 s de jeu, la moitié à 50 s,
 //             pleines chutes à 70 s, WX.wet suit, une annonce
 //   temps     arènes 9, 0 et 8 (ARENES=) : temps d'image, appels et triangles, voitures à l'arrêt (joueur seul, puis les
@@ -327,6 +329,39 @@ print(json.dumps(dict(h=A.height(a('hx'), a('hz')).tolist(), m=A.mud(a('cx'), a(
   }
 
   // ---------- accès : tirages, menus, salon ----------
+  // ---------- toits : la neige s'amasse sur le toit et le capot, tombe aux chocs, puis revient ----------
+  if (essais.includes('toits')) for (const car of cars) {
+    const p = await open({ car, opp: 1 }); await p.start();
+    const shot = async (n, w) => { await p.evaluate(w => { const D = window.__derby, c = D.player, s = Math.sin(c.h), k = Math.cos(c.h), P = (x, y, z) => [c.x + x * k + z * s, c.y + y, c.z - x * s + z * k];
+        D.DBG.cam = [...P(...(w || [3.1, 3.3, 4.6])), ...P(0, .9, .2)]; const cv = document.getElementById('gl'); window.__hid = []; for (const e of document.querySelectorAll('body *')) if (e !== cv && !e.contains(cv) && getComputedStyle(e).visibility !== 'hidden') { window.__hid.push(e); e.style.visibility = 'hidden'; } window.__draw = true; }, w);
+      await p.frames(3); await p.screenshot({ path: `${prefix}_${car}_${n}.png`, timeout: 180000 });
+      await p.evaluate(() => { window.__draw = false; window.__derby.DBG.cam = null; for (const e of window.__hid) e.style.visibility = ''; }); console.log('CAPTURE', car, n); };
+    // reste(t) : neige des quatre coins (avant +x, avant -x, arrière +x, arrière -x), de 0 à 1
+    const reste = () => p.evaluate(() => { const D = window.__derby, o = D.player.chU.uSnO.value; return ['x', 'y', 'z', 'w'].map(k => Math.max(0, Math.min(1, D.SNU.value - o[k]))); });
+    const pose = () => p.evaluate(() => { const D = window.__derby, c = D.player, o = D.cars.find(o => o !== c); c.hp = 100; window.__put(c, -44, -3, Math.PI / 2, 0); o.hold = true; window.__put(o, 0, 40, 0, 0); });
+    const a = t => p.evaluate(t => { window.__derby.AKW.t = t; }, t); const R = {};
+    await pose(); await p.frames(30); R.avant = await reste();
+    for (const [n, t] of [['debut', 55], ['milieu', 63], ['plein', 74]]) { await a(t); await p.frames(6); R[n] = await reste(); if (process.env.CAPTURES !== '0') await shot(n); }
+    // Choc de face à 9 m/s contre une voiture à l'arrêt (modèle tiré au hasard : la secousse varie). Points de vie en réserve : détruite, elle fondrait.
+    await p.evaluate(() => { const D = window.__derby, c = D.player, o = D.cars.find(o => o !== c); c.hp = 1e4; window.__put(c, -44, -3, Math.PI / 2, 9); window.__put(o, -36, -3, -Math.PI / 2, 0); });
+    await p.evaluate(() => new Promise(r => { const D = window.__derby, c = D.player, T0 = D.simT; window.__hook = () => { if (c.vx < 7 || D.simT - T0 > 3) { window.__hook = null; r(); } }; })); await p.frames(7); R.choc = await reste();
+    if (process.env.CAPTURES !== '0') await shot('choc', [4.6, 1.7, 3.4]);
+    await p.evaluate(() => { const D = window.__derby, o = D.cars.find(o => o !== D.player); window.__put(o, 0, 40, 0, 0); o.step = () => { }; D.player.hold = true; });   // rival figé : il viendrait percuter await p.frames(20); if (process.env.CAPTURES !== '0') await shot('sol', [4.6, 1.7, 3.4]);
+    await p.frames(220); if (process.env.CAPTURES !== '0') await shot('apres'); const n0 = await reste();
+    await p.frames(1200); R.retour = await reste(); if (process.env.CAPTURES !== '0') await shot('retour');
+    // Moteur en feu après le choc : la neige fond dix secondes de plus sur ce bout.
+    const feu = await p.evaluate(() => window.__derby.player.efT > 0);
+    // Épave : la neige fond pendant l'incendie, puis revient sur la carcasse froide.
+    await p.evaluate(() => window.__derby.player.die()); await p.frames(4); R.feu = await reste(); await p.evaluate(() => { window.__derby.AKW.t += 28; }); await p.frames(4); R.feu2 = await reste(); await p.evaluate(() => { window.__derby.AKW.t += 28; }); await p.frames(4); R.epave = await reste();
+    const f = v => v.map(x => x.toFixed(2)).join(' ');
+    console.log(`TOITS ${car} : avant les chutes ${f(R.avant)} | debut ${f(R.debut)} | milieu ${f(R.milieu)} | plein ${f(R.plein)} | choc de face ${f(R.choc)} | 4 s apres ${f(n0)} | 24 s apres ${f(R.retour)}${feu ? ' (moteur en feu)' : ''} | detruite ${f(R.feu)}, 28 s apres ${f(R.feu2)}, 56 s apres ${f(R.epave)}`);
+    if (Math.max(...R.avant) > 0) fail(`toits ${car} : de la neige avant les chutes`); if (!(R.debut[0] > .1 && R.debut[0] < R.milieu[0] && R.milieu[0] < R.plein[0] && R.plein[0] > .97)) fail(`toits ${car} : la couche ne monte pas peu à peu`);
+    if (!(Math.max(R.choc[0], R.choc[1]) < .6)) fail(`toits ${car} : le choc de face ne vide pas l'avant (${f(R.choc)})`); if (!(Math.min(R.choc[2], R.choc[3]) > Math.max(R.choc[0], R.choc[1]) + .15)) fail(`toits ${car} : l'arrière perd autant que l'avant (${f(R.choc)})`);
+    if (!(Math.min(...R.retour) > (feu ? .5 : .95))) fail(`toits ${car} : la neige ne revient pas (${f(R.retour)})`);
+    if (Math.max(...R.feu, ...R.feu2) > 0 || Math.min(...R.epave) < .95) fail(`toits ${car} : neige sur une épave en feu, ou absente de l'épave froide`);
+    await p.done('toits ' + car);
+  }
+
   // ---------- neige : la météo unique suit son cours (adversaires retenus, voiture du joueur à l'arrêt) ----------
   if (essais.includes('neige')) {
     const p = await open({ car: cars[0], opp: 3 }); await p.start();
@@ -427,10 +462,15 @@ print(json.dumps(dict(h=A.height(a('hx'), a('hz')).tolist(), m=A.mud(a('cx'), a(
       // mêlée : les douze voitures groupées devant la caméra de poursuite ; conduite : le joueur seul sur la plaine
       let k = 0; window.__put(c, 0, -14, 0, 0); for (const o of D.cars) if (o !== c) { window.__put(o, -9 + 6 * (k % 4), -2 + 7 * (k / 4 | 0), Math.PI + .3 * (k % 3 - 1), 0); k++; }
       await new Promise(res => { let i = 0; window.__hook = () => { if (++i > 40) { window.__hook = null; res(); } }; }); out.melee = await time(24);
+      // Alaska : coût de la neige sur les carrosseries, même mêlée figée, sans, à mi-couche, puis pleine (alternées).
+      if (D.AK) { let v = 0; Object.defineProperty(D.SNU, 'value', { configurable: true, get: () => v, set() { } }); const A = { sans: [], mi: [], plein: [] };
+        for (let i = 0; i < 3; i++) for (const [n, x] of [['sans', 0], ['mi', .5], ['plein', 1.1]]) { v = x; A[n].push((await time(8)).med); }
+        out.neige = A; Object.defineProperty(D.SNU, 'value', { configurable: true, writable: true, value: 0 }); }
       k = 0; for (const o of D.cars) if (o !== c) { window.__put(o, -60 + 8 * k, 60, 0, 0); k++; }
       await new Promise(res => { let i = 0; window.__hook = () => { if (++i > 40) { window.__hook = null; res(); } }; }); out.conduite = await time(24);
       return out; });
     for (const ph of ['conduite', 'melee']) console.log(`TEMPS_IMAGE_MS web q=${q} arene=${arn} ${ph} mediane ${f1(r[ph].med)} max ${f1(r[ph].max)} (24 images, 960 x 540) appels ${r[ph].calls} triangles ${r[ph].tris}`);
+    if (r.neige) console.log(`NEIGE_VOITURES_MS web q=${q} melee : ${Object.entries(r.neige).map(([n, a]) => `${n} ${a.map(f1).join('/')}`).join(' | ')}`);
     await p.done('temps arène ' + arn);
   }
 
