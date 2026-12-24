@@ -81,6 +81,7 @@ uniform vec3 primer : source_color = vec3(0.4, 0.4, 0.38);
 uniform float soot = 0.0;                    // suie autour du moteur (0 à 1)
 uniform vec3 eng = vec3(0.0, 0.9, 1.8);
 uniform float dirt = 0.0;                    // boue sur la carrosserie (0 à 1)
+uniform vec3 dirt_col = vec3(0.3, 0.23, 0.15);   // couleur de cette salissure (Alaska : neige collée, voir car.gd)
 uniform vec4 arch = vec4(0.0);               // demi-voie, rayon de roue, essieu avant, essieu arrière
 uniform bool hq = false;                     // qualité HQ : paillettes et éclaboussures de boue
 instance uniform vec4 tint = vec4(0.0);
@@ -420,7 +421,7 @@ void fragment() {
 	if (wear_on) {
 		gd = max(gd, clamp(dirt * 1.7 - 0.08, 0.0, 1.0) * smoothstep(0.25, 0.6, M.a) * 0.85);
 	}
-	pc = mix(pc, vec3(0.3, 0.23, 0.15), gd * 0.9);
+	pc = mix(pc, dirt_col, gd * 0.9);
 	// Suie autour du moteur en feu (plus dense dans les coulures et les plis).
 	float so = soot * (1.0 - smoothstep(0.25, 1.6, distance(lpos, eng))) * (0.6 + 0.4 * M.a + 0.3 * v_crs);
 	so = clamp(so * 1.4, 0.0, 1.0);
