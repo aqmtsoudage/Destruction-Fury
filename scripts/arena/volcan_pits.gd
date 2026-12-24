@@ -10,6 +10,7 @@ extends Node
 signal message(text: String)
 
 const IN := 0.93                 # part du trou où le milieu d'une voiture est pris
+const EDGE := 1.02               # la même, pour une voiture arrêtée en équilibre sur le bord : elle bascule
 const EVERY := 0.03              # lave qui monte : la collision suit par pas de 3 cm
 
 var arena: Arena
@@ -166,8 +167,9 @@ func at(c: Car) -> int:
 	var t: Dictionary = VehicleTypes.TYPES[c.type_id]
 	var hh := float(t["ride"]) + float(t["H"]) * 0.5
 	var p := c.global_transform * Vector3(0.0, hh, 0.0)
+	var lim := EDGE if c.linear_velocity.length() < 0.5 else IN
 	for i in st.size():
-		if st[i].x > 0.35 and VolcanData.pit_r(i, p.x, p.z) < IN and p.y < _ground0(p.x, p.z) + hh + 0.35:
+		if st[i].x > 0.35 and VolcanData.pit_r(i, p.x, p.z) < lim and p.y < _ground0(p.x, p.z) + hh + 0.35:
 			return i
 	return -1
 
@@ -261,8 +263,15 @@ func _flare(p: Vector3, n: int) -> void:
 
 
 ## Distance (m) au trou le plus proche dont un pilote d'IA a vu les fissures ; react : secondes qu'il met à les voir.
-## 99 si aucun. Même calcul que voGap dans docs/index.html.
+## 99 si aucun. Les lueurs des bombes de lave comptent aussi (VolcanBombs). Même calcul que voGap dans docs/index.html.
 func gap(x: float, z: float, react: float) -> float:
+	var g := _hole(x, z, react)
+	for b in arena.bombs.seen(react):
+		g = minf(g, Vector2(b.x - x, b.y - z).length() - b.z)
+	return g
+
+
+func _hole(x: float, z: float, react: float) -> float:
 	var g := 99.0
 	if st.is_empty() or st[0].w <= -float(VolcanData.PIT[2]):
 		return g
@@ -273,7 +282,7 @@ func gap(x: float, z: float, react: float) -> float:
 	return g
 
 
-## Pilote d'IA surpris sur un sol qui se fissure (même calcul que voFlee dans docs/index.html). p : place ; sp : vitesse ;
+## Pilote d'IA surpris sur un sol qui se fissure ou sous une bombe de lave (même calcul que voFlee dans docs/index.html). p : place ; sp : vitesse ;
 ## h : cap. Rend x : cap à prendre ; y : 0 rien à fuir, 1 pleins gaz, 2 en marche arrière.
 func flee(p: Vector2, sp: float, h: float, react: float) -> Vector2:
 	for i in st.size():
@@ -281,15 +290,26 @@ func flee(p: Vector2, sp: float, h: float, react: float) -> Vector2:
 		if a < react - float(VolcanData.PIT[2]) or a >= 0.0:
 			continue
 		var q: Array = VolcanData.PITS[i]
-		var r := float(q[2]) * 1.12
-		var d := Vector2(float(q[0]) - p.x, float(q[1]) - p.y)
-		var l := d.length()
-		if l > r + 1.2:
-			continue
-		# Tout droit si la voiture sort avant la chute, sinon par le bord le plus proche.
-		var b := d.dot(Vector2(sin(h), cos(h)))
-		if b + sqrt(maxf(0.0, r * r - l * l + b * b)) < maxf(sp, 5.0) * -a:
-			return Vector2(h, 1.0)
-		var away := atan2(-d.x, -d.y)
-		return Vector2(away, 2.0 if absf(angle_difference(h, away)) > 1.9 and sp < 7.0 else 1.0)
+		var o := _out(p, sp, h, Vector2(q[0], q[1]), float(q[2]) * 1.12, -a)
+		if o != Vector2.ZERO:
+			return o
+	for b in arena.bombs.seen(react):
+		var o := _out(p, sp, h, Vector2(b.x, b.y), b.z, b.w)
+		# Fuir une bombe pour tomber dans un effondrement serait pire : le pilote garde alors sa route.
+		if o != Vector2.ZERO and _hole(p.x + sin(o.x) * 8.0, p.y + cos(o.x) * 8.0, react) > 2.0:
+			return o
 	return Vector2.ZERO
+
+
+## Sortie d'un cercle dangereux (centre c, rayon r) dans left secondes ; zéro si la voiture n'y est pas.
+func _out(p: Vector2, sp: float, h: float, c: Vector2, r: float, left: float) -> Vector2:
+	var d := c - p
+	var l := d.length()
+	if l > r + 1.2:
+		return Vector2.ZERO
+	# Tout droit si la voiture sort à temps, sinon par le bord le plus proche.
+	var b := d.dot(Vector2(sin(h), cos(h)))
+	if b + sqrt(maxf(0.0, r * r - l * l + b * b)) < maxf(sp, 5.0) * left:
+		return Vector2(h, 1.0)
+	var away := atan2(-d.x, -d.y)
+	return Vector2(away, 2.0 if absf(angle_difference(h, away)) > 1.9 and sp < 7.0 else 1.0)

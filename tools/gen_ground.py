@@ -563,7 +563,7 @@ class Ground:
             return self.paint_alaska()
         if A.A10:
             return self.paint_cote()
-        if A.A11:
+        if A.A12:
             return self.paint_volcan()
         if A.A3:
             return self.paint_skate()
@@ -2209,14 +2209,14 @@ def save(arr, path, mode):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     args = [a for a in sys.argv[1:]]
-    arenas = [int(a) for a in args if a.isdigit()] or [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11]
+    arenas = [int(a) for a in args if a.isdigit()] or [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12]
     for arn in arenas:
         g = Ground(arn)
         print(g.A.name, g.GW, "x", g.GH, "px")
         col, bump, rough, tar = g.paint()
         save(col, OUT / (g.A.name + "_c.webp"), "RGB")
         save(bump, OUT / (g.A.name + "_b.webp"), "L")
-        shade = g.forest_shade() if g.A.A2 else g.dome_loose if g.A.A4 else g.mais_shade if g.A.A8 else g.city_lamps() if g.A.A7 else g.alaska_shade if g.A.A9 else g.cote_loose if g.A.A10 else g.volcan_warm if g.A.A11 else np.zeros_like(rough)
+        shade = g.forest_shade() if g.A.A2 else g.dome_loose if g.A.A4 else g.mais_shade if g.A.A8 else g.city_lamps() if g.A.A7 else g.alaska_shade if g.A.A9 else g.cote_loose if g.A.A10 else g.volcan_warm if g.A.A12 else np.zeros_like(rough)
         rt = np.stack([rough, tar * 255.0, shade], -1)
         save(rt, OUT / (g.A.name + "_rt.webp"), "RGB")
         if g.A.A7:
@@ -2269,7 +2269,7 @@ def main():
             Image.fromarray(u(bump), "L").save(web / "cote_sol_b.webp", quality=78, method=6)
             Image.fromarray(u(np.stack([rough, tar * 255.0, shade], -1)), "RGB").save(web / "cote_sol_r.webp", quality=80, method=6)
             print("   docs/maps/cote_sol_{c,b,r}.webp")
-        if g.A.A11:
+        if g.A.A12:
             # Le réveil du volcan : même peinture dans le jeu web (R rugosité, V dalles, B lumière chaude des lampes).
             web = ROOT / "docs" / "maps"
             u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)

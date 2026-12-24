@@ -30,15 +30,16 @@ void vertex() {
 		float s = u * dur, v0 = 4.9 * dur * 0.92, an = hs * 6.2832;
 		float sp = (0.10 + 0.34 * fract(hs * 7.7)) * v0 * 0.62;
 		vec3 v = vec3(cos(an) * sp, v0, sin(an) * sp);
-		p += v * s - vec3(0.0, 4.9 * s * s, 0.0);
+		float big = max(0.0, fl.w - 1.0);                   // éruption en cours : gerbe plus haute, plus vive et plus grosse
+		p += (v * s - vec3(0.0, 4.9 * s * s, 0.0)) * (1.0 + 3.0 * big);
 		v.y -= 9.8 * s;
 		vec3 vv = (VIEW_MATRIX * vec4(v, 0.0)).xyz;
 		ax = normalize(vv.xy + vec2(0.0001));
 		st = vec2(1.0 + length(vv.xy) * 0.07, 1.0);
 		float burst = 0.45 + 0.55 * smoothstep(-0.2, 0.7, sin((t - s) * 0.83) + 0.6 * sin((t - s) * 2.1 + 1.0));
-		k *= ph.y * burst * smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(0.75, 1.0, u));
+		k *= ph.y * (burst + 2.2 * big) * smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(0.75, 1.0, u));
 		c = mix(c + vec3(0.0, 0.25, 0.12), c * vec3(0.9, 0.55, 0.4), u);
-		sz *= 1.5;
+		sz *= 1.5 + 1.6 * big;
 		soft = 3.0;
 	} else if (mode == 3) {
 		p += vec3(0.94, 0.0, -0.34) * u * 3.0 + vec3(sin(u * 7.0 + hs * 6.28) * 0.7, u * (5.0 + 5.0 * hs), cos(u * 6.0 + hs * 9.0) * 0.7);

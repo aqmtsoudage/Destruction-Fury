@@ -17,7 +17,7 @@ extends Node3D
 
 # ---------------------------------------------------------------- réglages du match
 ## Lus dans la sauvegarde au lancement de chaque match (voir _load_prefs).
-static var arena_kind := 0           # voir Arena (0 Stade … 11 Le réveil du volcan)
+static var arena_kind := 0           # voir Arena (0 Stade … 12 Le réveil du volcan)
 static var player_car := "x4"        # voir scripts/data/vehicle_types.gd
 static var opponents := 7            # 3 à 11 (19 dans le Stade XL)
 static var difficulty := "medium"    # "easy", "medium" ou "hard"
@@ -483,6 +483,7 @@ func _start_match() -> void:
 		if state == State.PLAY:
 			_feed(t, false))
 	if arena.pits:
+		arena.bombs.message.connect(func(t: String) -> void: arena.pits.message.emit(t))
 		arena.pits.message.connect(func(t: String) -> void:
 			if state == State.PLAY:
 				_feed(t, true))

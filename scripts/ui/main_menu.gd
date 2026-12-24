@@ -39,7 +39,7 @@ const MAP_INFO := {
 	8: ["Cuvette de terre rouge sous l'orage, percées dans le maïs, une mare et une grange.", "Terre et boue", "Immense"],
 	9: ["Vallée glaciaire sous les aurores : lac gelé, plaine de neige et crête de la forêt. Réservée aux 4 roues motrices.", "Neige et glace", "Immense"],
 	10: ["Une baie sauvage au bout du monde : sable ferme au bord de l'océan, dunes, dalle rocheuse et grande crête à sauter.", "Sable et roche", "Immense"],
-	11: ["Une ancienne carrière au pied d'un volcan qui s'éveille : caldeira de gravier, corniche au-dessus de la lave et tunnel éclairé.", "Gravier et basalte", "Immense"],
+	12: ["Une ancienne carrière au pied d'un volcan qui s'éveille : caldeira de gravier, corniche au-dessus de la lave et tunnel éclairé.", "Gravier et basalte", "Immense"],
 }
 ## Couleur des messages d'avertissement (arène réservée, salon).
 const WARN := Color("ffb27a")

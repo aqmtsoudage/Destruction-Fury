@@ -22,7 +22,10 @@ const CRATER := Vector4(-170.0, 262.0, 1030.0, 46.0)        # x, y du bord, z, r
 const LAVA_Y := -5.50
 const MASTS := [[-46.0, -78.5, 17.0], [31.0, -79.5, 17.0], [108.5, 12.0, 17.0], [80.0, 71.0, 17.0], [-40.0, 80.5, 17.0]]
 const POOLS := [[-26.0, -44.0, 34.0, 0.8], [28.0, -46.0, 34.0, 0.8], [74.0, 8.0, 34.0, 0.8], [48.0, 40.0, 32.0, 0.8], [-26.0, 44.0, 32.0, 0.8], [4.0, 6.0, 42.0, 0.55]]
-const PHASE := [20.0, 50.0, 85.0, 150.0]        # réveil : fin du sommeil, éruption, coulée, fin de sa descente (s)
+const PHASE := [20.0, 50.0, 85.0, 123.6]        # réveil : fin du sommeil, grondements, coulée, grand spectacle (s)
+const RAIN := [15.0, 8.0, 17.0, 2.6, 9.0, 9.0, 14.0]        # bombes : période des éruptions, vol, pesanteur, lueur avant l'impact, étalement (s), nombre au début, au plus
+const RAIN_AT := [0.0, 6.0, 50.0, 38.0, 0.65, 96.0, 70.0]        # où elles tombent : ellipse (4), part des tirs, demi-côtés de la carte
+const BLAST := [4.0, 2.2, 130000.0, 2.2]        # souffle : rayon, supplément par mètre, énergie, poussée
 const STATION := Vector3(-70.0, 17.0, -1.0)        # x, hauteur, z
 const PROPS := [["cone", 66.2, -40.7, 0.0], ["cone", 75.7, -24.3, 0.0], ["cone", 55.0, -34.2, 0.0], ["cone", 64.5, -17.8, 0.0], ["cbar", 36.8, -27.7, 0.55], ["cbar", 49.8, -5.2, 0.55], ["barrel", -76.4, -40.4, 0.0], ["barrel", -75.6, -41.1, 0.0], ["tire", -74.6, -40.6, 0.0], ["tire", -74.0, -41.4, 0.0], ["barrel", -76.6, 35.4, 0.0], ["crate", -75.6, 36.3, 0.5], ["tire", -72.9, 35.8, 0.0], ["cbar", -47.0, -52.0, 1.2], ["cbar", 88.0, 24.0, 0.3]]
 const PROPS_DC := [["crate", -56.2, 4.0, 0.2], ["barrel", -56.0, 5.4, 0.0], ["pallet", -55.4, -6.0, 0.4], ["tire", 5.0, -58.0, 0.0], ["tire", 5.8, -58.6, 0.0], ["cone", -10.0, -60.0, 0.0], ["cone", 20.0, 62.0, 0.0], ["barrel", 34.0, 62.5, 0.0], ["barrel", 34.9, 62.0, 0.0], ["crate", 36.0, 63.0, 0.7], ["pallet", 76.0, 48.0, 0.9], ["crate", 77.2, 47.0, 0.1], ["barrel", 90.0, -36.0, 0.0], ["tire", 90.8, -34.9, 0.0], ["cone", -52.0, 48.0, 0.0], ["tire", -20.0, 62.0, 0.0]]
@@ -56,9 +59,24 @@ static func roof(x: float, z: float) -> float:
 ## ligne, et instant choisi librement pendant un essai. Mêmes formules que voPh dans docs/index.html.
 static func phase(t: float) -> Vector4:
 	var a := smoothstep(PHASE[0] - 6.0, PHASE[1] - 8.0, t)
-	var e := smoothstep(PHASE[1], PHASE[1] + 14.0, t)
+	var e := 0.5 * smoothstep(PHASE[1], PHASE[1] + 14.0, t) + 0.5 * smoothstep(PHASE[3], PHASE[3] + 1.6, t)
 	var f := clampf((t - PHASE[2]) / (PHASE[3] - PHASE[2]), 0.0, 1.0)
-	return Vector4(0.28 + 0.3 * a + 0.42 * e, e * (0.82 + 0.18 * smoothstep(PHASE[2], PHASE[3], t)), f * (1.6 - 0.6 * f), 0.22 + 0.2 * a + 0.58 * e)
+	return Vector4(0.28 + 0.3 * a + 0.42 * e, e, f * (1.6 - 0.6 * f), 0.22 + 0.2 * a + 0.58 * e)
+
+
+## Force de l'éruption en cours à l'instant t (0 à 1) : montée en une demi-seconde, puis retombée (voBu).
+static func burst(t: float) -> float:
+	if t < PHASE[3]:
+		return 0.0
+	var u: float = fposmod(t - PHASE[3], RAIN[0])
+	return smoothstep(0.0, 0.5, u) * exp(-maxf(0.0, u - 0.8) / 3.0)
+
+
+## Place d'une bombe s secondes après son départ du cratère, pour un vol de d secondes jusqu'à to (voBp).
+static func bomb_at(to: Vector3, d: float, s: float) -> Vector3:
+	var p := Vector3(CRATER.x, CRATER.y, CRATER.z).lerp(to, s / d)
+	p.y += 0.5 * RAIN[2] * s * (d - s)
+	return p
 
 
 ## Effondrement i à l'instant t du match (s) : x chute (0 à 1), y fissures rougeoyantes, z niveau de la lave (hauteur),

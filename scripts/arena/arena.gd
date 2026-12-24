@@ -15,9 +15,9 @@ extends Node3D
 const WALL_H := 1.0         # hauteur du mur au-dessus du virage relevé (m)
 const WALL_COL_H := 6.0     # hauteur du mur invisible qui retient les voitures qui sautent (m)
 
-const FILES := ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking", "city", "mais", "alaska", "cote", "volcan"]
-const TITLES := ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking", "City", "Champ de maïs", "Alaska", "Pacific Fury", "Le réveil du volcan"]
-enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING, CITY, MAIS, ALASKA, COTE, VOLCAN }
+const FILES := ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking", "city", "mais", "alaska", "cote", "bois", "volcan"]
+const TITLES := ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking", "City", "Champ de maïs", "Alaska", "Pacific Fury", "Une promenade dans les bois", "Le réveil du volcan"]
+enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING, CITY, MAIS, ALASKA, COTE, VOLCAN = 12 }
 ## Arènes proposées dans les menus. Le Stade XL (4) a été supprimé : son numéro reste réservé
 ## pour ne pas décaler les autres (sauvegardes, multijoueur).
 ## Dôme : direction de la rampe de projecteurs (lumière principale, vers la source), assez basse (40°)
@@ -78,6 +78,7 @@ var props: ArenaProps
 var marks: GroundMarks          # traces, ornières, brûlures et ombres de contact du match
 var grass: ArenaGrass
 var pits: VolcanPits            # Réveil du volcan : effondrements du sol (null ailleurs)
+var bombs: VolcanBombs          # Réveil du volcan : bombes de lave du grand spectacle (null ailleurs)
 var ground_body: StaticBody3D   # collision du sol (les roues s'enfoncent dans les ornières)
 
 
@@ -686,7 +687,9 @@ func _build_ground() -> void:
 	# En dernier : le sol caché par les voitures, les murs et le décor échoue au test de profondeur. Pacific Fury garde l'ordre
 	# du moteur : sur sa plage ouverte presque rien ne cache le sol, et le dessiner en dernier coûtait 5 à 26 % d'image en Low
 	# (trois paires alternées, vues « rivage » et « crête », rendu logiciel) ; en xHigh l'écart reste dans le bruit.
-	mat.render_priority = 0 if kind == COTE else 2
+	# Réveil du volcan : même choix, 5 % de moins au milieu de la caldeira en Low (13 paires sur 14), 8 % de plus sur la corniche,
+	# dont l'image coûte moitié moins.
+	mat.render_priority = 0 if kind == COTE or kind == VOLCAN else 2
 	if kind == ALASKA:
 		# Neige et glace : niveau graphique, Lune, nappes des projecteurs quand les vraies lampes n'existent pas.
 		var pl: Array[Vector4] = []
@@ -705,7 +708,7 @@ func _build_ground() -> void:
 		for q: Array in VolcanData.POOLS:
 			pv.append(Vector4(q[0], q[1], q[2], q[3]))
 		mat.set_shader_parameter("pools", pv)
-		mat.set_shader_parameter("pool_k", 0.0 if Quality.hq() else 1.0)
+		mat.set_shader_parameter("pool_k", 0.0 if Quality.hq() else 0.5)      # au-delà, le sol blanchit et s'éloigne de xHigh
 		mat.set_shader_parameter("mat_tex", VolcanDecor.tex("mat"))
 	if dome or cote:
 		# Dôme et Pacific Fury : carte de profondeur des ornières (la même que la physique), parallaxe et ombre
@@ -770,6 +773,8 @@ func _build_ground() -> void:
 	if kind == VOLCAN:
 		pits = VolcanPits.new(self)
 		add_child(pits)
+		bombs = VolcanBombs.new(self)
+		add_child(bombs)
 		pits.pierce(h2)
 	hm.map_data = h2
 	var body := StaticBody3D.new()

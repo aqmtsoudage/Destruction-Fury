@@ -88,6 +88,7 @@ func _step(dt: float) -> void:
 	var tm := _t if menu or force >= 0.0 else c + Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second
 	ph = VolcanData.phase(c)
 	fl = flashes(tm, ph.y)
+	fl.w += 0.5 * VolcanData.burst(c)
 	# Effondrements (VolcanPits) : le même état que la collision du sol, prolongé entre deux pas de physique.
 	var pt := arena.pits.clock() if arena.pits else -1.0
 	var ps: Array[Vector4] = []

@@ -2,10 +2,10 @@
 // Huit véhicules, Math.random à graine 4242, pas fixe de 1/60 s (horloge virtuelle) ; Low en profil téléphone (?mob=1).
 // Temps d'image : SwiftShader, valable en relatif seulement.
 // Usage (racine du projet ; Chromium et Playwright installés, three r128 local) :
-//   THREE_JS=/chemin/three.min.js [DOCS=/autre/docs] [MODE=classic|fury|nawak] [ARENE=<n>] [FIGE=1] [TRACE=1] [JS="réglage à essayer"] node tools/regression/volcan_web.js <qualité 0-3> <préfixe> <vues> [images_mesurées] [véhicules] [largeur]
+//   THREE_JS=/chemin/three.min.js [DOCS=/autre/docs] [MODE=classic|fury|nawak] [ARENE=<n>] [FIGE=1] [TRACE=1] [DEBUT=118] [JS="réglage à essayer"] node tools/regression/volcan_web.js <qualité 0-3> <préfixe> <vues> [images_mesurées] [véhicules] [largeur]
 // Vues, séparées par des virgules : clé de POSES (suffixe « #a » : vue aérienne, « #k » : cockpit) ou de CAMS, suivie au besoin
 // de « @s » : instant du réveil figé (10 sommeil, 40 premiers signes, 75 réveil, 160 grand spectacle) ; « tour », « tour_inverse »,
-// « !x;y;z;tx;ty;tz » : caméra libre ; « saut », « gabarit », « trou », « partie » : voir volcan.gd. [véhicules] : identifiants séparés par des virgules pour les épreuves de
+// « !x;y;z;tx;ty;tz » : caméra libre ; « saut », « gabarit », « trou », « bombes », « partie » : voir volcan.gd. [véhicules] : identifiants séparés par des virgules pour les épreuves de
 // conduite ; le premier sert aux poses et aux mesures. ARENE=<n> : temps d'image d'une autre arène, même banc (pose « depart »).
 const { chromium } = require('playwright');
 const fs = require('fs'), http = require('http'), path = require('path');
@@ -15,8 +15,8 @@ const QP = [{mat:0,res:60,sh:1,rf:0,gr:0,cr:40,dc:40,pt:50,li:0,tx:0,lod:3},{mat
 // Poses, caméras, rivaux et tour : lus dans volcan.gd, une seule liste pour les deux versions.
 const gd = fs.readFileSync(path.join(__dirname, 'volcan.gd'), 'utf8'), blk = n => gd.match(new RegExp('^const ' + n + ' := ([\\[{][\\s\\S]*?[\\]}])\\n(?=const|##|\\n)', 'm'))[1];
 const js = s => Function('return ' + s.replace(/Vector3\(([^)]*)\)/g, '[$1]'))();
-const POSES = js(blk('POSES')), CAMS = js(blk('CAMS')), RIVALS = js(blk('RIVALS')), TOUR = js(blk('TOUR')), SAUT_V = js(blk('SAUT_V')), TROU = js(blk('TROU'));
-const root = process.env.DOCS || path.join(__dirname, '..', '..', 'docs'), ARENE = +(process.env.ARENE || 11), EPR = ['partie', 'tour', 'tour_inverse', 'saut', 'gabarit', 'trou'];
+const POSES = js(blk('POSES')), CAMS = js(blk('CAMS')), RIVALS = js(blk('RIVALS')), TOUR = js(blk('TOUR')), SAUT_V = js(blk('SAUT_V')), TROU = js(blk('TROU')), BOMBES = js(blk('BOMBES'));
+const root = process.env.DOCS || path.join(__dirname, '..', '..', 'docs'), ARENE = +(process.env.ARENE || 12), EPR = ['partie', 'tour', 'tour_inverse', 'saut', 'gabarit', 'trou', 'bombes'];
 const TYPES = {'.html':'text/html','.js':'text/javascript','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.gz':'application/octet-stream','.svg':'image/svg+xml'};
 const srv = http.createServer((rq, rs) => {
   const f = path.join(root, decodeURIComponent(rq.url.split('?')[0]).replace(/^\/$/, '/index.html'));
@@ -74,17 +74,33 @@ async function session(b, carId, first) {
       cs.forEach((c, k) => { const a = .6 + k * 6.2832 / T.length; if (t >= T[k][2] && !pos[k]) { pos[k] = 1; window.__put(c, q[0] + Math.sin(a) * T[k][0], q[1] + Math.cos(a) * T[k][0], a + Math.PI + T[k][3], T[k][1]); } if (!c.alive && !dead[k]) dead[k] = t.toFixed(2); if (!c.root.visible && !gone[k]) gone[k] = t.toFixed(2); if (L && f % 30 === 0) (tr[k] = tr[k] || []).push([+t.toFixed(1), +c.x.toFixed(1), +c.z.toFixed(1), +Math.hypot(c.vx, c.vz).toFixed(1)]); });
       if (++f > 780) { window.__hook = null; r(); } }; });
     D.VOW.force = 10; for (const c of D.cars) { c.hold = false; delete c.think; } return [`debris restants=${deb.filter(d => D.DB.debris.includes(d)).length} (pose fondu : ${deb[1].o ? 'non' : 'oui'})`].concat(cs.map((c, k) => `depart=${T[k][0]} m a ${T[k][1]} m/s mise_en_place=${T[k][2]} s : ${c.alive ? 'en vie' : c.fell ? 'englouti' : 'hors service'}, eliminee a ${dead[k] || '-'}, disparue a ${gone[k] || '-'}, y=${c.y.toFixed(1)}` + (L ? ' ' + JSON.stringify(tr[k]) : ''))); }, [TROU, !!process.env.TRACE])) console.log('TROU ' + l);
+  if (first && views.includes('bombes')) {
+    const o = await p.evaluate(async L => {
+      const D = window.__derby, B = D.VOB, cs = D.cars.filter(c => c !== D.player).slice(0, L.length), seen = new Map(), hits = [], hp0 = []; for (const c of D.cars) c.hold = true; window.__riv(); window.__put(D.player, 0, -66, 0, 0);
+      const op = (x, z) => D.clr(x, z) >= 2.5 && D.voRf(x, z) >= 100 && !D.VO.PT.some(q => Math.hypot(x - q[0], z - q[1]) < q[2] * 1.2);
+      D.VOW.force = 110; const run = n => new Promise(r => { let f = 0; window.__hook = () => { if (f >= n) { window.__hook = null; return r(); } const t = D.VOW.force = window.__t0 + ++f / 60; for (const c of D.cars) c.lastHitT = D.simT; for (const b of B.L) seen.set(b.t, b);
+        if (!hits.length && t > 123.7) cs.forEach((c, k) => { const b = B.L[k], dx = L[k] ? L[k] + c.T.W / 2 : 0; hits.push(b); window.__put(c, b.x + (op(b.x + dx, b.z) ? dx : -dx), b.z, 0, 0); hp0.push(c.hp); }); }; });
+      window.__run = async (t0, n) => { window.__t0 = t0; await run(n); }; window.__bo = () => ({ hits: hits.map((b, k) => [Object.keys(D.TYPES).find(i => D.TYPES[i] === cs[k].T), L[k], b.r, b.t, hp0[k], cs[k].hp, cs[k].alive]), all: [...seen.values()].map(b => [b.t, b.x, b.z, b.y, op(b.x, b.z)]) });
+      B.t = 1e9; await window.__run(122, 1); B.sd = 4242; await window.__run(122.02, 150); return [hits[1].x, hits[1].y, hits[1].z, hits[1].t];
+    }, BOMBES), t1 = o[3]; let t = 122.02 + 150 / 60;
+    await p.evaluate(c => { window.__derby.DBG.cam = c; }, [o[0] + 7, o[1] + 3.4, o[2] - 13, o[0], o[1] + 2.6, o[2]]);
+    for (const [q, n] of [[-.45, 'lueur'], [-.12, 'chute'], [.2, 'impact'], [.9, 'apres']]) { const k = Math.round((t1 + q - t) * 60); await p.evaluate(a => window.__run(...a), [t, k]); t += k / 60; if (prefix !== '-') await shot('bombe_' + n); }
+    await p.evaluate(a => window.__run(...a), [t, Math.round((167 - t) * 60)]);
+    const r = await p.evaluate(() => { const D = window.__derby, r = window.__bo(); D.DBG.cam = null; D.VOW.force = 10; for (const c of D.cars) c.hold = false; return r; });
+    for (const h of r.hits) console.log(`BOMBE voiture=${h[0]} distance=${h[1].toFixed(1)} m souffle=${h[2].toFixed(1)} m impact=${h[3].toFixed(1)} s pv ${h[4].toFixed(0)} -> ${h[5].toFixed(0)} vivante=${h[6]}`);
+    console.log(`BOMBES n=${r.all.length} de 122 a 167 s, hors de l'aire=${r.all.filter(a => !a[4]).length}, caldeira=${r.all.filter(a => a[3] < 1.2).length} : ` + r.all.slice(0, 26).map(a => `${a[0].toFixed(1)}(${a[1].toFixed(0)};${a[2].toFixed(0)})`).join(' '));
+  }
   if (first && views.includes('partie')) {
-    const r = await p.evaluate(async () => {
+    const r = await p.evaluate(async T0 => {
       const D = window.__derby, cs = D.cars, rows = [], last = cs.map(c => [c.x, c.z]), z = { caldeira: 0, corniche: 0, tunnel: 0, tremplin: 0 }, tun = new Set(); let lava = '', st = 0, wh = '', out = 0, hm = 0, f = 0, flips = 0; const hp0 = cs.reduce((a, c) => a + (c === D.player ? 0 : c.hp), 0);
-      if (D.VOW) D.VOW.force = -1; const P = D.player; P.ai = Object.assign({}, cs.find(c => c.ai).ai);
+      if (D.VOW) D.VOW.force = -1; if (T0) { D.simT = T0; for (const c of cs) c.lastHitT = T0; } const P = D.player; P.ai = Object.assign({}, cs.find(c => c.ai).ai);
       const zone = c => c.x < -78 && c.z > -34 && c.z < 26 ? 'tunnel' : Math.hypot(c.x - 58, c.z + 25) < 16 ? 'tremplin' : c.y > 1.6 ? 'corniche' : 'caldeira';
       await new Promise(r => { window.__hook = () => { if (P.alive) P.hp = 100; cs.forEach((c, i) => { if (c.sk && !c.vu) { c.vu = 1; lava += `${Object.keys(D.TYPES).find(k => D.TYPES[k] === c.T)}@${D.simT.toFixed(0)}(${c.sk.i}) `; } if (!c.alive) return; const h = c.y - D.hgt(c.x, c.z); hm = Math.max(hm, h); if (D.sdf(c.x, c.z) > .5) out++;
           if (f % 12 === 0) { rows.push([(f / 60).toFixed(2), i, c.x.toFixed(2), c.z.toFixed(2), Math.hypot(c.vx, c.vz).toFixed(1), h.toFixed(2)].join(',')); const k = zone(c); z[k]++; if (k === 'tunnel') tun.add(i); if (Math.abs(c.rl) > 1.2 || Math.abs(c.pit) > 1.2) flips++; }
           if (f % 240 === 239 && c !== P) { if (Math.hypot(c.x - last[i][0], c.z - last[i][1]) < 1) { st++; wh += `(${c.x.toFixed(0)};${c.z.toFixed(0)}) `; } last[i] = [c.x, c.z]; } });
         if (++f >= 4500 || cs.filter(c => c.alive).length < 2) { window.__hook = null; r(); } }; });
       P.ai = null; if (D.VOW) D.VOW.force = 10; return { lava, rows, st, wh, out, hm, z, flips, tun: tun.size, t: f / 60, types: cs.map(c => Object.keys(D.TYPES).find(k => D.TYPES[k] === c.T) || '?').join(' '), alive: cs.filter(c => c.alive).length, n: cs.length, dh: hp0 - cs.reduce((a, c) => a + (c === P ? 0 : Math.max(0, c.hp)), 0) };
-    });
+    }, +(process.env.DEBUT || 0));
     fs.writeFileSync(`${prefix}_partie.csv`, 't,vehicule,x,z,v,hauteur\n' + r.rows.join('\n') + '\n');
     console.log(`PARTIE mode=${process.env.MODE || 'classic'} duree=${r.t.toFixed(0)} s vehicules=${r.n} (${r.types}) vivants=${r.alive} arrets_4s=${r.st} ${r.wh} sorties=${r.out} hauteur_max=${r.hm.toFixed(2)} retournes_x0.2s=${r.flips} pv_perdus=${r.dh.toFixed(0)} presence=${JSON.stringify(r.z)} vehicules_passes_au_tunnel=${r.tun} engloutis=${r.lava || 'aucun'}`);
   }
@@ -130,7 +146,7 @@ async function session(b, carId, first) {
     await shot(v0.replace(/[@#;!]/g, '_'));
     await p.evaluate(() => { window.__derby.DBG.cam = null; });
   }
-  if (first && nTime) for (const ph of ARENE === 11 ? ['depart', 'corniche_e', 'tunnel'] : ['depart']) {
+  if (first && nTime) for (const ph of ARENE === 12 ? ['depart', 'corniche_e', 'tunnel'] : ['depart']) {
     await p.evaluate(() => { const D = window.__derby; if (D.VOW) D.VOW.force = 160; window.__riv(); });
     await p.evaluate(a => window.__pose(...a), [...POSES[ph], 0]);
     await p.evaluate(h => { window.__pin = h ? window.__riv : null; window.__draw = true; }, !!process.env.FIGE);

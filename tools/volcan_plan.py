@@ -6,9 +6,9 @@ Usage :
     python3 tools/volcan_plan.py plan.png   dessine en plus le plan vu de dessus (contrôle, à ne pas versionner)
 
 Sorties : scripts/arena/volcan_data.gd (constantes et formules pour Godot) et le bloc /*VOLCAN<*/ ... /*>VOLCAN*/ de
-docs/index.html. Le relief, la cendre meuble, la roche et le sol peint passent par tools/gen_arenas.py 11 et
-tools/gen_ground.py 11, qui importent ce fichier ; le décor par tools/gen_volcan_decor.py, le ciel par
-tools/gen_volcan_sky.py. Après un changement ici : volcan_plan.py, gen_arenas.py 11, gen_ground.py 11,
+docs/index.html. Le relief, la cendre meuble, la roche et le sol peint passent par tools/gen_arenas.py 12 et
+tools/gen_ground.py 12, qui importent ce fichier ; le décor par tools/gen_volcan_decor.py, le ciel par
+tools/gen_volcan_sky.py. Après un changement ici : volcan_plan.py, gen_arenas.py 12, gen_ground.py 12,
 gen_volcan_decor.py.
 
 Repère : x vers l'est, z vers le nord ; le volcan est au nord. L'aire n'est pas un rectangle : son bord (OUT) est un
@@ -61,8 +61,17 @@ LAVA_Y = -5.5                          # niveau de la lave dans la gorge et dans
 MASTS = [[-46.0, -78.5, 17.0], [31.0, -79.5, 17.0], [108.5, 12.0, 17.0], [80.0, 71.0, 17.0], [-40.0, 80.5, 17.0]]
 # Nappes des projecteurs au sol (x, z, rayon, force) : mêmes lampes que MASTS, dessinées par le sol.
 POOLS = [[-26.0, -44.0, 34.0, .8], [28.0, -46.0, 34.0, .8], [74.0, 8.0, 34.0, .8], [48.0, 40.0, 32.0, .8], [-26.0, 44.0, 32.0, .8], [4.0, 6.0, 42.0, .55]]
-# Réveil : fin du sommeil, début de l'éruption, début de la coulée, fin de sa descente (secondes de match).
-PHASE = (20.0, 50.0, 85.0, 150.0)
+# Réveil : fin du sommeil, premiers grondements, début de la coulée, grand spectacle (secondes de match, compte à rebours
+# de 3,6 s compris : le volcan se réveille pour de bon après 120 s de jeu).
+PHASE = (20.0, 50.0, 85.0, 123.6)
+# Grand spectacle : une éruption toutes les RAIN[0] secondes. Chacune lance des bombes de lave : durée du vol (s), pesanteur
+# du vol (m/s²), lueur au sol avant l'impact (s), étalement des tirs d'une éruption (s), nombre à la première éruption,
+# puis au plus.
+RAIN = (15.0, 8.0, 17.0, 2.6, 9.0, 9, 14)
+# Où elles tombent : ellipse de la caldeira (centre, demi-axes), part des tirs qu'elle reçoit, demi-côtés du reste de la carte.
+RAIN_AT = (0.0, 6.0, 50.0, 38.0, .65, 96.0, 70.0)
+# Souffle : rayon (m) autour de l'impact et supplément par mètre de bombe, énergie du choc à bout portant (J), poussée (m/s).
+BLAST = (4.0, 2.2, 130000.0, 2.2)
 STATION = (-70.0, -1.0, 17.0)          # poste de contrôle, sur l'îlot : x, z, hauteur du socle
 
 
@@ -462,7 +471,10 @@ def write_gd():
          "const CRATER := Vector4(%.1f, %.1f, %.1f, %.1f)        # x, y du bord, z, rayon" % CRATER,
          "const LAVA_Y := %.2f" % LAVA_Y,
          flat("MASTS", MASTS), flat("POOLS", POOLS),
-         flat("PHASE", PHASE) + "        # réveil : fin du sommeil, éruption, coulée, fin de sa descente (s)",
+         flat("PHASE", PHASE) + "        # réveil : fin du sommeil, grondements, coulée, grand spectacle (s)",
+         flat("RAIN", RAIN) + "        # bombes : période des éruptions, vol, pesanteur, lueur avant l'impact, étalement (s), nombre au début, au plus",
+         flat("RAIN_AT", RAIN_AT) + "        # où elles tombent : ellipse (4), part des tirs, demi-côtés de la carte",
+         flat("BLAST", BLAST) + "        # souffle : rayon, supplément par mètre, énergie, poussée",
          "const STATION := Vector3(%.1f, %.1f, %.1f)        # x, hauteur, z" % (STATION[0], STATION[2], STATION[1]),
          flat("PROPS", PROPS), flat("PROPS_DC", PROPS_DC), flat("PROPS_XQ", PROPS_XQ), "", "",
          "## Suite x, z, x, z… en points.",
@@ -486,9 +498,20 @@ def write_gd():
          "## ligne, et instant choisi librement pendant un essai. Mêmes formules que voPh dans docs/index.html.",
          "static func phase(t: float) -> Vector4:",
          "\tvar a := smoothstep(PHASE[0] - 6.0, PHASE[1] - 8.0, t)",
-         "\tvar e := smoothstep(PHASE[1], PHASE[1] + 14.0, t)",
+         "\tvar e := 0.5 * smoothstep(PHASE[1], PHASE[1] + 14.0, t) + 0.5 * smoothstep(PHASE[3], PHASE[3] + 1.6, t)",
          "\tvar f := clampf((t - PHASE[2]) / (PHASE[3] - PHASE[2]), 0.0, 1.0)",
-         "\treturn Vector4(0.28 + 0.3 * a + 0.42 * e, e * (0.82 + 0.18 * smoothstep(PHASE[2], PHASE[3], t)), f * (1.6 - 0.6 * f), 0.22 + 0.2 * a + 0.58 * e)", "", "",
+         "\treturn Vector4(0.28 + 0.3 * a + 0.42 * e, e, f * (1.6 - 0.6 * f), 0.22 + 0.2 * a + 0.58 * e)", "", "",
+         "## Force de l'éruption en cours à l'instant t (0 à 1) : montée en une demi-seconde, puis retombée (voBu).",
+         "static func burst(t: float) -> float:",
+         "\tif t < PHASE[3]:",
+         "\t\treturn 0.0",
+         "\tvar u: float = fposmod(t - PHASE[3], RAIN[0])",
+         "\treturn smoothstep(0.0, 0.5, u) * exp(-maxf(0.0, u - 0.8) / 3.0)", "", "",
+         "## Place d'une bombe s secondes après son départ du cratère, pour un vol de d secondes jusqu'à to (voBp).",
+         "static func bomb_at(to: Vector3, d: float, s: float) -> Vector3:",
+         "\tvar p := Vector3(CRATER.x, CRATER.y, CRATER.z).lerp(to, s / d)",
+         "\tp.y += 0.5 * RAIN[2] * s * (d - s)",
+         "\treturn p", "", "",
          "## Effondrement i à l'instant t du match (s) : x chute (0 à 1), y fissures rougeoyantes, z niveau de la lave (hauteur),",
          "## w secondes depuis la chute (négatif avant). Fonction du seul temps de match, comme phase().",
          "static func pit_state(i: int, t: float) -> Vector4:",
@@ -515,12 +538,12 @@ def write_gd():
 
 def js_block():
     d = dict(EO=list(EDGE_O), OL=[float(v) for v in OUT.reshape(-1)], IS=[list(a) for a in ISLE], NV=NAV, ND=[list(a) for a in NODES], LK=[list(a) for a in LINKS], CA=f1(CAL), WR=WR, SO=SOFT, LV=LEVEL,
-             TU=f1(TUN), SK=f1(SKY), LA=f1([lamp_pos(i) for i in range(len(LAMPS))]), KK=f1(KICK), RK=f1(ROCKS), PT=f1([q + [pit_h(i)] for i, q in enumerate(PITS)]), PI=f1(PIT), SP=f1(SPAWN), SW=f1(SHOW), KY=f1(KEY), CR=f1(CRATER), LY=LAVA_Y, MA=f1(MASTS), PL=f1(POOLS), PH=f1(PHASE), ST=f1(STATION),
+             TU=f1(TUN), SK=f1(SKY), LA=f1([lamp_pos(i) for i in range(len(LAMPS))]), KK=f1(KICK), RK=f1(ROCKS), PT=f1([q + [pit_h(i)] for i, q in enumerate(PITS)]), PI=f1(PIT), SP=f1(SPAWN), SW=f1(SHOW), KY=f1(KEY), CR=f1(CRATER), LY=LAVA_Y, MA=f1(MASTS), PL=f1(POOLS), PH=f1(PHASE), RN=f1(RAIN), RA=f1(RAIN_AT), BL=f1(BLAST), ST=f1(STATION),
              P0=f1(PROPS), P1=f1(PROPS_DC), P2=f1(PROPS_XQ))
     data = "{" + ",".join("%s:%s" % (k, fmt(v)) for k, v in d.items()) + "}"
     return ("/*VOLCAN<*/const VO=" + data + ",\n"
             " /* distance to the edge of the area at every node of a 1 m grid, then read bilinearly: same grid as ArenaData.edge in Godot */\n"
-            " VOS=A11?(()=>{const O=VO.OL,n=O.length/2,[ox,oz]=VO.EO,w=2*ox+1,h=2*oz+1,g=new Float32Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=i-ox,z=j-oz;let d=1e18,c=0;\n"
+            " VOS=A12?(()=>{const O=VO.OL,n=O.length/2,[ox,oz]=VO.EO,w=2*ox+1,h=2*oz+1,g=new Float32Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=i-ox,z=j-oz;let d=1e18,c=0;\n"
             "   for(let k=0;k<n;k++){const ax=O[2*k],az=O[2*k+1],k2=(k+1)%n,bx=O[2*k2],bz=O[2*k2+1],ex=bx-ax,ez=bz-az,t=clamp(((x-ax)*ex+(z-az)*ez)/(ex*ex+ez*ez),0,1),dx=x-ax-ex*t,dz=z-az-ez*t;d=Math.min(d,dx*dx+dz*dz);if((az>z)!==(bz>z)&&x<ax+(z-az)/(ez===0?1e-12:ez)*ex)c++}\n"
             "   g[j*w+i]=(c&1?-1:1)*Math.sqrt(d)}return g})():null,\n"
             " voSd=(x,z)=>{const[ox,oz]=VO.EO,w=2*ox+1,fx=clamp(x+ox,0,2*ox-.001),fz=clamp(z+oz,0,2*oz-.001),i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*w+i,g=VOS;return lerp(lerp(g[k],g[k+1],u),lerp(g[k+w],g[k+w+1],u),v)},\n"
@@ -539,7 +562,10 @@ def js_block():
             " voMud=(x,z)=>{const s=voSd(x,z);let m=.07+.42*smooth(.47,.64,fbm(x*.04+21.7,z*.04+5.2));m+=(.1-m)*.8*(1-smooth(3,5.5,Math.abs(-s-7)));m=Math.max(m,.5*smooth(-3.2,-1.2,s));return clamp(m*(1-voSl(x,z))*(1-.8*voIn(x,z)),0,1)},\n"
             " voTar=(x,z)=>.85*voSl(x,z),\n"
             " /* awakening at match time t: plume, eruption, progress of the new flow, crater glow (same as VolcanData.phase) */\n"
-            " voPh=t=>{const P=VO.PH,a=smooth(P[0]-6,P[1]-8,t),e=smooth(P[1],P[1]+14,t),f=clamp((t-P[2])/(P[3]-P[2]),0,1);return[.28+.3*a+.42*e,e*(.82+.18*smooth(P[2],P[3],t)),f*(1.6-.6*f),.22+.2*a+.58*e]},\n"
+            " voPh=t=>{const P=VO.PH,a=smooth(P[0]-6,P[1]-8,t),e=.5*smooth(P[1],P[1]+14,t)+.5*smooth(P[3],P[3]+1.6,t),f=clamp((t-P[2])/(P[3]-P[2]),0,1);return[.28+.3*a+.42*e,e,f*(1.6-.6*f),.22+.2*a+.58*e]},\n"
+            " /* strength of the eruption under way at time t (VolcanData.burst); place of a bomb s seconds after it left the crater, for a flight of d seconds to x,y,z (bomb_at) */\n"
+            " voBu=t=>{const P=VO.PH[3];if(t<P)return 0;const u=(t-P)%VO.RN[0];return smooth(0,.5,u)*Math.exp(-Math.max(0,u-.8)/3)},\n"
+            " voBp=(x,y,z,d,s)=>{const C=VO.CR,q=s/d;return[lerp(C[0],x,q),lerp(C[1],y,q)+.5*VO.RN[2]*s*(d-s),lerp(C[2],z,q)]},\n"
             " /* collapse i at match time t: fall, glowing cracks, level of the lava, seconds since the fall (VolcanData.pit_state); distance to its centre, 1 on its ragged rim (pit_r); height of the ground y once collapsed (pit_y) */\n"
             " voPs=(i,t)=>{const I=VO.PI,p=VO.PT[i],a=t-p[3];return[smooth(0,I[3],a),smooth(-I[2],-.3,a),p[5]-lerp(I[0],I[4],smooth(.5,5,a)),a]},\n"
             " voPr=(i,x,z)=>{const p=VO.PT[i],dx=x-p[0],dz=z-p[1],a=Math.atan2(dz,dx);return Math.hypot(dx,dz)/p[2]*(1+.11*Math.sin(3*a+p[4])+.06*Math.sin(7*a-2*p[4]))},\n"

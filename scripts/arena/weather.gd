@@ -903,7 +903,7 @@ func _volcan_step(dt: float) -> void:
 	vd.set_eye(inside)
 	if vd.ph.y > 0.02 and not _vo_said and running and not _in_garage():
 		_vo_said = true
-		message.emit("Le volcan se réveille !")
+		message.emit("Le volcan gronde…")      # le réveil est annoncé par VolcanBombs
 	# Lampes : les plus proches de la caméra, fondues avec la distance.
 	var near := cp.x < -50.0 and absf(cp.z + 4.0) < 62.0
 	var list := VolcanDecor.lamps() if near else ([] as Array[Vector3])

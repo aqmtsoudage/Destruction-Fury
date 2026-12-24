@@ -89,7 +89,7 @@ func _run() -> void:
 			cam.fov = 60.0
 			cam.global_position = Vector3(104.0, 24.0, -96.0)
 			cam.look_at(Vector3(-70.0, 6.0, -28.0), Vector3.UP)
-		if kind == 11:
+		if kind == 12:
 			# Le réveil du volcan : au-dessus de la corniche sud-est, vers la caldeira, la station, le tunnel et le volcan en éruption.
 			# Caméra à part : le décor suit l'horloge du menu, qui déplacerait la sienne.
 			cam = cam.duplicate()

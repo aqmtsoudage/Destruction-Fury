@@ -9,8 +9,9 @@ extends SceneTree
 ## VolcanData.PHASE : 10 sommeil, 40 premiers signes, 75 réveil, 160 grand spectacle) ; « tour » et « tour_inverse » (le véhicule suit
 ## TOUR au pilote automatique : corniche, tunnel, caldeira, belvédère), « saut » (le tremplin à cinq vitesses), « gabarit »
 ## (chaque véhicule traverse le tunnel dans les deux sens, à 0,8 m de chaque paroi), « trou » (cinq voitures garées, lancées ou
-## arrêtées au bord du premier effondrement : qui est englouti, quand elle disparaît), « partie » (75 s de jeu des IA, les cinq
-## effondrements compris). Tour, saut et gabarit se courent sur le sol entier (réveil figé à 10 s).
+## arrêtées au bord du premier effondrement : qui est englouti, quand elle disparaît), « bombes » (cinq voitures arrêtées à une
+## distance connue des premières bombes de lave : points de vie perdus, lieux et rythme des tirs), « partie » (75 s de jeu des
+## IA, les cinq effondrements compris ; DEBUT=<s> : la partie commence à cet instant du match, 118 pour le grand spectacle). Tour, saut et gabarit se courent sur le sol entier (réveil figé à 10 s).
 ## [véhicules] : un ou plusieurs identifiants séparés par des virgules ; chacun passe toutes les épreuves de conduite.
 ## MODE=classic, fury ou nawak ; FIGE=1 : temps d'image avec les véhicules à l'arrêt ; ARENE=<n> : autre arène, même banc ;
 ## DEFILE=<n> : <n> captures de « film » le long du tour, une toutes les 0,5 s (mouvement, éclairage, tunnel).
@@ -94,7 +95,7 @@ func _session(car_id: String, quality: int, prefix: String, views: PackedStringA
 	main.skip_menu = true
 	main.player_car = car_id
 	main.game_mode = OS.get_environment("MODE") if OS.get_environment("MODE") != "" else "classic"
-	main.arena_kind = int(OS.get_environment("ARENE")) if OS.get_environment("ARENE") != "" else 11
+	main.arena_kind = int(OS.get_environment("ARENE")) if OS.get_environment("ARENE") != "" else 12
 	main.opponents = 7
 	var t_load := Time.get_ticks_msec()
 	change_scene_to_file("res://scenes/main.tscn")
@@ -113,6 +114,8 @@ func _session(car_id: String, quality: int, prefix: String, views: PackedStringA
 	print("CHARGEMENT_S %.1f q=%d mode=%s" % [(Time.get_ticks_msec() - t_load) / 1000.0, quality, main.game_mode])
 	if "trou" in views:
 		await _trou(m)
+	if "bombes" in views:
+		await _bombes(m, prefix)
 	if "partie" in views:
 		await _partie(m, prefix)
 	if m.arena.decor.volcan:
@@ -130,7 +133,7 @@ func _session(car_id: String, quality: int, prefix: String, views: PackedStringA
 	for c in m.cars:
 		c.hold = c != m.player
 	for v0 in views:
-		if v0 in ["partie", "tour", "tour_inverse", "saut", "gabarit", "trou"]:
+		if v0 in ["partie", "tour", "tour_inverse", "saut", "gabarit", "trou", "bombes"]:
 			continue
 		var v := v0.get_slice("@", 0)
 		var mode := 2 if v.ends_with("#a") else 3 if v.ends_with("#k") else 0
@@ -151,7 +154,9 @@ func _session(car_id: String, quality: int, prefix: String, views: PackedStringA
 			free.global_position = CAMS[v][0]
 			free.look_at(CAMS[v][1], Vector3.UP if v != "dessus" else Vector3(0, 0, 1))
 			for i in 4:
-				await physics_frame          # les halos des phares suivent les rivaux qu'on vient de déplacer
+				await physics_frame
+			for i in 2:
+				await process_frame          # les halos des phares, posés à chaque image, suivent les rivaux qu'on vient de déplacer
 			await _shoot(m, free, nm)
 			free.queue_free()
 	if n_time > 0:
@@ -324,7 +329,7 @@ func _tour(m: Node, car_id: String, prefix: String, path: Array, title: String) 
 		pv = p.linear_velocity
 		# Caméra dans la roche ? (paroi, voûte)
 		var cp: Vector3 = m.cam.global_position
-		if m.arena.kind == 11 and (m.arena.psdf(cp.x, cp.z) > 2.6 or (absf(cp.z + 4.0) < 30.0 and cp.x < -80.0 and cp.y > m.arena.height_at(cp.x, cp.z) + VolcanData.roof(cp.x, cp.z) - 0.2)):
+		if m.arena.kind == 12 and (m.arena.psdf(cp.x, cp.z) > 2.6 or (absf(cp.z + 4.0) < 30.0 and cp.x < -80.0 and cp.y > m.arena.height_at(cp.x, cp.z) + VolcanData.roof(cp.x, cp.z) - 0.2)):
 			cam_in += 1
 		if shots < _film and n % 30 == 0:
 			shots += 1
@@ -469,6 +474,76 @@ func _trou(m: Node) -> void:
 	v.force = 10.0
 
 
+## Distance entre la carrosserie et le point d'impact (m), pour les cinq premières bombes.
+const BOMBES := [0.0, 1.5, 3.0, 4.5, 8.0]
+
+
+func _bombes(m: Node, prefix: String) -> void:
+	var v = m.arena.decor.volcan
+	var bo = m.arena.bombs
+	var cs := []
+	for c in m.cars:
+		c.hold = true
+		if c != m.player and cs.size() < BOMBES.size():
+			cs.append(c)
+	_rivals(m)
+	_put(m, m.player, 0.0, -66.0, 0.0, 0.0)
+	v.force = 122.0
+	await physics_frame
+	bo.draw_seed = 4242
+	bo._next = 0
+	bo.list.clear()
+	var hits := []
+	var hp0 := []
+	var seen := {}
+	var free := Camera3D.new()
+	m.add_child(free)
+	free.fov = 62.0
+	free.far = 2600.0
+	for f in 2700:
+		v.force = 122.0 + f / 60.0
+		for c in m.cars:
+			c.last_hit_t = c.sim_t
+		for b in bo.list:
+			if not seen.has(b["t"]):
+				seen[b["t"]] = b
+		if f == 100:
+			for k in cs.size():
+				var b: Dictionary = bo.list[k]
+				var p: Vector3 = b["p"]
+				var dx := 0.0 if BOMBES[k] == 0.0 else float(BOMBES[k]) + 0.5 * float(VehicleTypes.TYPES[cs[k].type_id]["W"])
+				_put(m, cs[k], p.x + (dx if bo.open(p.x + dx, p.z) else -dx), p.z, 0.0, 0.0)      # jamais dans un effondrement
+				hp0.append(cs[k].hp)
+				hits.append(b)
+		await physics_frame
+		if f > 100 and prefix != "-":
+			var t1: float = hits[1]["t"]
+			for q: Array in [[t1 - 0.45, "lueur"], [t1 - 0.12, "chute"], [t1 + 0.2, "impact"], [t1 + 0.9, "apres"]]:
+				if absf(v.force - float(q[0])) < 0.5 / 60.0:
+					var p: Vector3 = hits[1]["p"]
+					free.global_position = p + Vector3(7.0, 3.4, -13.0)
+					free.look_at(p + Vector3(0.0, 2.6, 0.0))
+					for i in 2:
+						await process_frame
+					await _shoot(m, free, "%s_bombe_%s.png" % [prefix, q[1]])
+	free.queue_free()
+	for k in cs.size():
+		print("BOMBE voiture=%s distance=%.1f m souffle=%.1f m impact=%.1f s pv %.0f -> %.0f vivante=%s" % [cs[k].type_id, BOMBES[k], hits[k]["r"], hits[k]["t"], hp0[k], cs[k].hp, cs[k].alive])
+	var where := ""
+	var bad := 0
+	var cald := 0
+	for t in seen:
+		var p: Vector3 = seen[t]["p"]
+		if where.length() < 420:
+			where += "%.1f(%.0f;%.0f) " % [t, p.x, p.z]
+		bad += 0 if bo.open(p.x, p.z) else 1
+		cald += 1 if p.y < 1.2 else 0
+	print("BOMBES n=%d de 122 a 167 s, hors de l'aire=%d, caldeira=%d : %s" % [seen.size(), bad, cald, where])
+	for c in m.cars:
+		c.hold = false
+	v.force = 10.0
+
+
 ## 75 s de jeu : les IA poursuivent, le joueur est confié à une IA lui aussi.
 func _partie(m: Node, prefix: String) -> void:
 	var ar = m.arena
@@ -491,6 +566,10 @@ func _partie(m: Node, prefix: String) -> void:
 	var n := 0
 	if ar.decor.volcan:
 		ar.decor.volcan.force = -1.0
+	if OS.get_environment("DEBUT") != "":
+		load("res://scripts/vehicle/car.gd").sim_t = float(OS.get_environment("DEBUT"))
+		for c in m.cars:
+			c.last_hit_t = c.sim_t
 	while n < 4500 and m._alive_count() > 1:
 		var f := n
 		n += 1
