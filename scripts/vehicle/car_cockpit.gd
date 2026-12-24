@@ -168,10 +168,10 @@ static func eye(id: String, cockpit_fit := true) -> Vector3:
 	return _fit(id, cockpit_fit)["eye"]
 
 
-## Ambiance d'intérieur d'un véhicule (clé de FAMILIES). Classics : liste du catalogue, comme au garage.
+## Ambiance d'intérieur d'un véhicule (clé de FAMILIES). Classics et Old School : listes du catalogue, comme au garage.
 static func family(id: String) -> String:
 	for c: Array in Shop.CATS:
-		if c[0] == "classic" and id in c[2]:
+		if c[0] in ["classic", "oldschool"] and id in c[2]:
 			return "classic"
 	var cat: String = VehicleTypes.TYPES[id]["cat"]
 	return "x4" if cat == "suv" else cat
@@ -979,8 +979,12 @@ static func _panes(mesh: Mesh, xf: Transform3D, cut: bool, out: Array[Dictionary
 						side.append_array(T.slice(i, i + 3))
 					else:
 						front.append_array(T.slice(i, i + 3))
+				var sq := _pane(side, cut)
+				if float(sq["a"]) < 0.12 * float(q["a"]):          # bords d'un pare-brise enveloppant (o1), pas une vitre latérale
+					out.append(q)
+					continue
 				out.append(_pane(front, cut))
-				out.append(_pane(side, cut))
+				out.append(sq)
 			else:
 				out.append(q)
 

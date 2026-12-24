@@ -20,7 +20,9 @@ var _exh := Vector3.ZERO                # sortie d'échappement (repère du véh
 var _has_exh := false
 var _hq := false
 var _dome := false
-var _sand := false             # Dôme : jets de sable (grains balistiques, nuage qui retombe)
+var _sand := false             # Dôme et Pacific Fury : jets de sable (grains balistiques, nuage qui retombe)
+var _coast := false            # Pacific Fury : le voile de sable suit le sable sec ; embruns au bord de l'eau
+var _wet := false              # Pacific Fury : la voiture roule dans la nappe d'eau
 var _snow := false             # Alaska : gerbes et traînées de neige
 var _lv := 2
 var _dawn := false             # Clairière à l'aube : poussière sèche derrière les voitures
@@ -41,7 +43,8 @@ func _init(p_car: Car) -> void:
 		_exh = Vector3(e[0], e[1], e[2])
 		_has_exh = true
 	_dome = car.arena != null and car.arena.is_dirt()
-	_sand = car.arena != null and car.arena.kind == Arena.DOME
+	_coast = car.arena != null and car.arena.kind == Arena.COTE
+	_sand = car.arena != null and (car.arena.kind == Arena.DOME or _coast)
 	_snow = car.arena != null and car.arena.kind == Arena.ALASKA
 	_lv = Quality.level()
 	_dawn = car.arena != null and car.arena.kind == Arena.CLAIRIERE and not Weather.night
@@ -98,6 +101,10 @@ func _physics_process(dt: float) -> void:
 	elif not air:
 		rate = spin * 55.0 + spd * mud * 1.6 + absf(slip) * mud * 4.0 \
 			+ (maxf(0.0, absf(slip) - 2.5) * 2.5 if tar > 0.5 else 0.0) + (spd * 3.0 if lost_n > 0 and spd > 1.0 else 0.0)
+		if _coast:
+			_wet = car.arena.height_at(xf.origin.x, xf.origin.z) < 0.03      # les roues dans la nappe : embruns
+			if _wet:
+				rate += spd * 1.6
 	_e_acc += rate * dt
 	if _e_acc >= 1.0:
 		var rg := -lx
@@ -113,6 +120,13 @@ func _physics_process(dt: float) -> void:
 			var p := xf * Vector3(w["x"], 0.0, w["z"])
 			var vel := Vector3(v.x * 0.4, 0.0, v.z * 0.4) + fw * dir * s + rg * slip * 0.3 \
 				+ Vector3(randf_range(-1.2, 1.2), 0.0, randf_range(-1.2, 1.2))
+			if _wet:
+				# Pacific Fury, au bord de l'eau : gerbe d'embruns clairs, vite retombée.
+				var e := randf_range(0.82, 1.0)
+				fx.mud.emit(Vector3(p.x + randf_range(-0.15, 0.15), maxf(gy, 0.0) + 0.12, p.z + randf_range(-0.15, 0.15)),
+					Vector3(vel.x * 1.1, randf_range(2.0, 4.2) + spin * 3.0, vel.z * 1.1),
+					randf_range(0.6, 1.0), randf_range(0.04, 0.1), 0.0, Color(0.88 * e, 0.94 * e, 0.97 * e, 1.0), 9.8)
+				continue
 			if tar > 0.5:
 				fx.smoke.emit(Vector3(p.x, gy + 0.3, p.z), Vector3(vel.x * 0.25, randf_range(0.4, 1.2), vel.z * 0.25),
 					randf_range(0.9, 1.5), 0.45, 1.8, Color(0.72, 0.71, 0.7, 0.32), -0.2)
@@ -161,7 +175,8 @@ func _physics_process(dt: float) -> void:
 	# Poussière du Dôme derrière la voiture.
 	elif _sand:
 		# Dôme : voile de sable clair qui prend la lumière des projecteurs puis retombe (rare en Low).
-		if not air and spd > 7.0 and randf() < dt * spd * (0.5 if _hq else 0.25 if _lv > 0 else 0.1):
+		# Pacific Fury : seulement sur le sable sec (le rivage tassé et la roche ne lèvent rien).
+		if not air and spd > 7.0 and randf() < dt * spd * (0.5 if _hq else 0.25 if _lv > 0 else 0.1) * (smoothstep(0.25, 0.7, mud) * (1.0 - tar) * (0.0 if _wet else 1.0) if _coast else 1.0):
 			var dp := xf * Vector3(randf_range(-0.5, 0.5) * _W, 0.0, -_L * 0.5)
 			fx.smoke.emit(Vector3(dp.x, gy + 0.3, dp.z),
 				Vector3(v.x * 0.3 + randf_range(-0.6, 0.6), randf_range(0.4, 1.1), v.z * 0.3 + randf_range(-0.6, 0.6)),

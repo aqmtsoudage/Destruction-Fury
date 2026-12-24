@@ -19,9 +19,10 @@ Sorties dans assets/arenas/ground/ :
     detail_a.webp    détail procédural du goudron (ADET), 512²
     tuft.webp        brins d'herbe des touffes (256 x 128, avec transparence)
 Images en WebP sans perte.
-Pour le Dôme, City, le Champ de maïs, le Skatepark et l'Alaska, la même peinture est aussi écrite pour le jeu web
-dans docs/maps/<arène>_sol_{c,b,r}.webp (WebP avec perte). Alaska : dans <arène>_rt.webp, G est le masque de la
-glace vive (pas de goudron dans cette arène) et B l'ombre de contact cuite (pieds des sapins et des rochers).
+Pour le Dôme, City, le Champ de maïs, le Skatepark, l'Alaska et Pacific Fury, la même peinture est aussi écrite
+pour le jeu web dans docs/maps/<arène>_sol_{c,b,r}.webp (WebP avec perte). Alaska : dans <arène>_rt.webp, G est le
+masque de la glace vive (pas de goudron dans cette arène) et B l'ombre de contact cuite (pieds des sapins et des
+rochers). Pacific Fury : B de <arène>_rt = sable sec et meuble (rides de vent), G = roche.
 
 La qualité « HQ » du jeu web est utilisée partout (12 px/m, 135 000 mouchetures, sol assombri
 le long des murs) : elle sert aussi aux réglages plus bas, ce qui est au moins aussi beau.
@@ -40,6 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gen_arenas import ArenaDef, dome_lines, DOME_DQ, smooth, lerp, vnoise, fbm, HR, _hash, forest_layout, ruts, DAWN_SUN  # noqa: E402
 import alaska_plan  # noqa: E402
 import city_plan  # noqa: E402
+import cote_plan  # noqa: E402
 import mais_plan  # noqa: E402
 import skate_plan  # noqa: E402
 
@@ -401,7 +403,7 @@ class Ground:
     def __init__(self, arn, seed=0):
         A = ArenaDef(arn)
         self.A = A
-        self.rng = np.random.default_rng(1000 + arn + seed)
+        self.rng = np.random.default_rng(1000 + (9 if arn == 10 else arn) + seed)   # Pacific Fury : graine du numéro 9, celui de sa création (mêmes images)
         self.AS = A.AS
         self.GS = 9 if A.AS > 1 else 12
         self.OX, self.OZ = A.AX + 2, A.AZ + 2
@@ -558,6 +560,8 @@ class Ground:
             return self.paint_mais()
         if A.A9:
             return self.paint_alaska()
+        if A.A10:
+            return self.paint_cote()
         if A.A3:
             return self.paint_skate()
         s1, s2, s3 = self.base()
@@ -1133,6 +1137,136 @@ class Ground:
         self.alaska_shade = (np.clip(ao, 0, 1) * 255)[1::3, 1::3]
         rs = lambda a: a[1::3, 1::3]
         return np.clip(col, 0, 231), bump, rs(np.clip(rough, 0, 255)), rs(np.clip(bare, 0, 1))
+
+    # -- Pacific Fury, « La côte sauvage » : sable qu'on lit en roulant (mouillé et sombre au rivage, mi-ferme sur la
+    #    plage, blond et meuble sur les dunes), laisse de mer, vieilles traces, piste damée, roche en strates.
+    #    Tout vient de tools/cote_plan.py. Le mouillé qui suit la vague, les rides de vent et le grain sont ajoutés
+    #    par le shader du sol (ground_cote.gdshader, coteGround du jeu web).
+    def paint_cote(self):
+        A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
+        rng, P = self.rng, cote_plan
+        y, x = np.mgrid[0:GH, 0:GW].astype(np.float64)
+        wx, wz = (x + .5) / GS - OX, (y + .5) / GS - OZ
+        n1, n2 = vnoise(wx * .9, wz * .9), vnoise(wx * 3.1 + 5, wz * 3.1 + 2)
+        n3, n4 = vnoise(wx * .12 + 40, wz * .12), vnoise(wx * 9.0, wz * 9.0 + 7)
+        n5 = fbm(wx * .05 + 11, wz * .05 + 4)
+        s, t, m, rk = A.sdf(wx, wz), wz - P.shore_z(wx), P.mud(wx, wz), P.rock(wx, wz)
+        hb, u, v = P.big(wx, wz)
+        C = lambda *c: np.array(c, np.float64)
+        mix = lambda a, c, k: a + (c - a) * k[..., None]
+        loose = smooth(.3, .62, m + (n1 - .5) * .08) * smooth(2, 9, t)
+        # Hors de l'aire (coins du rectangle, au-delà des barrières) : le sable sec des dunes voisines.
+        col = mix(np.zeros((GH, GW, 3)) + C(184, 158, 116), C(204, 181, 138), np.maximum(loose, smooth(-2, .5, s) * smooth(8, 16, t)))
+        col = mix(col, C(160, 136, 100), (1 - smooth(3, 17, t + (n3 - .5) * 5)) * .8)        # sable humide du bas de plage
+        col = mix(col, C(126, 106, 80), 1 - smooth(-2, 5, t + (n3 - .5) * 3))                 # mouillé, et fond sous l'eau
+        # Traînées de vent (du large vers les dunes) : langues plus claires sur le sable sec.
+        al, ac = wx * .5 + wz * .866, wz * .5 - wx * .866
+        st = vnoise(al * .06 + 3, ac * .7 + 9) + .5 * vnoise(al * .15 + 20, ac * 1.9 + 4) - .75
+        col = col * (1 + st * .06 * loose + (n5 - .5) * .14 + (n2 - .5) * .07 + (n4 - .5) * .05)[..., None]
+        col[..., 0] += (n3 - .5) * 9
+        col[..., 2] -= (n3 - .5) * 7
+        # Piste damée de la Grande Dune : sable tassé, peigné dans le sens de la piste.
+        trk = (1 - smooth(P.TRACK[0], P.TRACK[1], np.abs(v))) * smooth(.02, .12, hb / P.BIG[4]) * (1 - rk)
+        comb = np.sin(v * 6.283 / .42 + n1 * 1.5)
+        col = mix(col, C(176, 151, 112), trk * .75) * (1 + comb * .02 * trk)[..., None]
+        # La Saignée : sable retourné, clair et bosselé.
+        cut = P.cut_k(wx, wz)
+        col = mix(col, C(208, 187, 146), cut * .7) * (1 + (n2 - .5) * .12 * cut)[..., None]
+        # Vieilles traces de pneus : grands arcs sur la plage, allers-retours le long du rivage, montées de dune.
+        gm = Image.new("L", (GW, GH), 0)
+        dr = ImageDraw.Draw(gm)
+
+        def tyre(P_, w=.26, val=90):
+            P_ = np.asarray(P_)
+            T = np.gradient(P_, axis=0)
+            T /= np.maximum(np.hypot(T[:, 0], T[:, 1])[:, None], 1e-6)
+            for o in (-.82, .82):
+                Q = P_ + np.stack([-T[:, 1], T[:, 0]], -1) * o
+                dr.line([((a + OX) * GS, (b + OZ) * GS) for a, b in Q], fill=val, width=max(1, round(w * GS)), joint="curve")
+        for i in range(34):
+            px_, pz_ = self.rnd(-98, 60), self.rnd(-58, 30)
+            h, cur, P_ = rng.random() * 6.283, self.rnd(-.02, .02), []
+            if i < 14:                                # le long du rivage
+                pz_, h = float(P.shore_z(px_)) + self.rnd(3, 12), (1.571 if rng.random() < .5 else -1.571) + self.rnd(-.12, .12)
+                cur = self.rnd(-.012, .012)
+            for _i in range(int(self.rnd(30, 110))):
+                P_.append((px_, pz_))
+                h += cur * .8
+                cur = np.clip(cur + self.rnd(-.004, .004), -.03, .03)
+                px_, pz_ = px_ + np.sin(h) * .8, pz_ + np.cos(h) * .8
+            tyre(P_, .26, int(self.rnd(50, 125)))
+        for i in range(7):                            # élans et réceptions sur la piste damée
+            vv, P_ = self.rnd(-6, 6), []
+            for uu in np.linspace(-52, 54, 60):
+                P_.append(P.on_dune(uu, vv + 1.2 * np.sin(uu * .05 + i)))
+            tyre(P_, .26, int(self.rnd(70, 130)))
+        tm = np.asarray(gm.filter(ImageFilter.GaussianBlur(.8)), np.float64) / 255 * (1 - rk) * smooth(-1, 2, t) * (.5 + .8 * n4)
+        tm = np.clip(tm, 0, 1)
+        col = col * (1 - tm * (.3 + .25 * (1 - loose)))[..., None]
+        # Laisse de mer : deux cordons d'algues et de débris, coquilles et galets autour.
+        for t0, k0 in ((15.5, .5), (21.5, .25)):
+            tw = t0 + 2.2 * (vnoise(wx * .15 + 70, wx * 0 + 3 + t0) - .5) * 2 + .7 * (n1 - .5)
+            wr = np.exp(-((t - tw) / .34) ** 2) * smooth(.4, .62, vnoise(wx * 1.7 + t0, wz * 1.7 + 30)) * (1 - rk)
+            col = mix(col, C(98, 86, 62), wr * k0)
+        N = int(GW * GH / GS ** 2 * 5)
+        PX, PY = (rng.random(N) * GW).astype(int), (rng.random(N) * GH).astype(int)
+        tt = t[PY, PX]
+        keep = (rng.random(N) < .08 + .8 * np.exp(-((tt - 14) / 7) ** 2)) & (tt > .5) & (rk[PY, PX] < .5)
+        PX, PY = PX[keep], PY[keep]
+        lig = rng.random(len(PX)) < .55
+        dot = np.where(lig[:, None], C(226, 216, 198), C(92, 82, 70)) * self.rnd(.85, 1.1, len(PX))[:, None]
+        col[PY, PX] = col[PY, PX] * .35 + dot * .65
+        big_ = rng.random(len(PX)) < .25
+        col[np.minimum(PY[big_] + 1, GH - 1), PX[big_]] = col[np.minimum(PY[big_] + 1, GH - 1), PX[big_]] * .5 + dot[big_] * .5
+        # Roche : grès ocre en strates (celui de la falaise), arêtes des gradins sombres, fissures, algues et roche mouillée près de l'eau,
+        # sable soufflé dans les creux.
+        lg = P.ledge(wx, wz)
+        gy, gx_ = np.gradient(lg, 1 / GS)
+        edge = np.clip(np.hypot(gx_, gy) * 1.6, 0, 1)
+        rc = C(166, 128, 94) * (1 + np.sin(lg * 46 + n1 * 3.0) * .07 + (n2 - .5) * .16 + (n5 - .5) * .2)[..., None]
+        rc = mix(rc, C(196, 160, 118), smooth(.55, .8, n3) * .5)
+        rc = rc * (1 - edge * .38)[..., None]
+        # Joints : la dalle se débite en plaques de 3 m (pavage de points, déformé), quelques-unes refendues ; chaque
+        # plaque a sa teinte. (Les lignes de niveau d'un bruit dessinaient des boucles.)
+        def cells(px, pz, seed):
+            ix, iz = np.floor(px), np.floor(pz)
+            d1, d2, idv = np.full(px.shape, 9.0), np.full(px.shape, 9.0), np.zeros(px.shape)
+            for dz in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    cx, cz = ix + dx, iz + dz
+                    ha = np.abs(np.modf(np.sin(cx * 127.1 + cz * 311.7 + seed) * 43758.5453)[0])
+                    hb_ = np.abs(np.modf(np.sin(cx * 269.5 + cz * 183.3 + seed) * 43758.5453)[0])
+                    d = np.hypot(cx + .15 + .7 * ha - px, cz + .15 + .7 * hb_ - pz)
+                    near = d < d1
+                    d2 = np.where(near, d1, np.minimum(d2, d))
+                    idv = np.where(near, ha, idv)
+                    d1 = np.where(near, d, d1)
+            return d2 - d1, idv
+        qx, qz = wx + (n1 - .5) * .9 + (n3 - .5) * 3.0, wz + (n2 - .5) * .5 + (n5 - .5) * 6.0
+        j1, slab = cells(qx * .33, qz * .33, 3.0)
+        j2, _s = cells(qx * 1.05 + 7, qz * 1.05 + 2, 11.0)
+        crack = 1 - smooth(.0, .028 + .03 * n2, j1)
+        crack = np.maximum(crack, (1 - smooth(.0, .05, j2)) * .5 * smooth(.55, .7, slab))
+        rc = rc * (.9 + .2 * slab)[..., None] * (1 - crack * .5)[..., None]
+        sea = 1 - smooth(-1, 9, t + (n3 - .5) * 6)
+        rc = mix(rc, C(74, 80, 54), sea * smooth(.46, .66, fbm(wx * .3 + 7, wz * .3 + 3)) * .45)       # algues, en nappes douces
+        rc = mix(rc, rc * .62, sea * .7)
+        pocket = smooth(.56, .7, vnoise(wx * .4 + 9, wz * .4 + 31) + (n2 - .5) * .12) * smooth(.2, .5, 1 - lg) * .7
+        rkc = np.clip(smooth(.12, .5, rk) * (1 - pocket), 0, 1)
+        col = mix(col, rc, rkc)
+        # Contact : pied des rochers, pied de l'enceinte.
+        ap = np.zeros_like(t)
+        for rx, rz, rr, _h in P.ROCKS:
+            ap = np.maximum(ap, 1 - smooth(rr - .2, rr + 1.6, np.hypot(wx - rx, wz - rz)))
+        col = col * (1 - .34 * ap)[..., None]            # pas d'enceinte : le sable continue hors de l'aire
+        col = np.minimum(col, 204.0)                 # albédo au plus 0,8
+        bump = 128 + (fbm(wx * .22 + 3.0, wz * .22 + 9.0) - .5) * 116 * (1 - rkc) + (n1 - .5) * 30 * loose - tm * 55 + comb * 7 * trk + (n2 - .5) * 40 * cut
+        bump = bump * (1 - rkc) + (128 + (lg - .5) * 230 + (n2 - .5) * 64 - crack * 90 - edge * 30) * rkc
+        rough = 236 - 30 * (1 - loose) - 60 * (1 - smooth(-2, 12, t)) - tm * 16
+        rough = rough * (1 - rkc) + (188 - sea * 60 + (n2 - .5) * 30) * rkc
+        rs = lambda a: a[1::3, 1::3]
+        self.cote_loose = rs(np.clip(loose * (1 - rkc) * (1 - trk * .8) * 255, 0, 255))
+        return col.astype(np.float32), np.clip(bump, 0, 255).astype(np.float32), rs(np.clip(rough, 0, 255)), rs(rkc)
 
     def corn_shade(self):
         """Champ de maïs : ombre portée des masses de maïs (2 m) sous le soleil rasant, 4 px/m, bord adouci."""
@@ -1878,14 +2012,14 @@ def save(arr, path, mode):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     args = [a for a in sys.argv[1:]]
-    arenas = [int(a) for a in args if a.isdigit()] or [0, 1, 2, 3, 5, 6, 7, 8, 9]
+    arenas = [int(a) for a in args if a.isdigit()] or [0, 1, 2, 3, 5, 6, 7, 8, 9, 10]
     for arn in arenas:
         g = Ground(arn)
         print(g.A.name, g.GW, "x", g.GH, "px")
         col, bump, rough, tar = g.paint()
         save(col, OUT / (g.A.name + "_c.webp"), "RGB")
         save(bump, OUT / (g.A.name + "_b.webp"), "L")
-        shade = g.forest_shade() if g.A.A2 else g.dome_loose if g.A.A4 else g.mais_shade if g.A.A8 else g.city_lamps() if g.A.A7 else g.alaska_shade if g.A.A9 else np.zeros_like(rough)
+        shade = g.forest_shade() if g.A.A2 else g.dome_loose if g.A.A4 else g.mais_shade if g.A.A8 else g.city_lamps() if g.A.A7 else g.alaska_shade if g.A.A9 else g.cote_loose if g.A.A10 else np.zeros_like(rough)
         rt = np.stack([rough, tar * 255.0, shade], -1)
         save(rt, OUT / (g.A.name + "_rt.webp"), "RGB")
         if g.A.A7:
@@ -1930,6 +2064,14 @@ def main():
             Image.fromarray(u(bump), "L").save(web / "alaska_sol_b.webp", quality=80, method=6)
             Image.fromarray(u(np.stack([rough, tar * 255.0, shade], -1)), "RGB").save(web / "alaska_sol_r.webp", quality=84, method=6)
             print("   docs/maps/alaska_sol_{c,b,r}.webp")
+        if g.A.A10:
+            # Pacific Fury : même peinture dans le jeu web (R rugosité, V roche, B sable sec et meuble).
+            web = ROOT / "docs" / "maps"
+            u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
+            Image.fromarray(u(col), "RGB").save(web / "cote_sol_c.webp", quality=84, method=6)
+            Image.fromarray(u(bump), "L").save(web / "cote_sol_b.webp", quality=78, method=6)
+            Image.fromarray(u(np.stack([rough, tar * 255.0, shade], -1)), "RGB").save(web / "cote_sol_r.webp", quality=80, method=6)
+            print("   docs/maps/cote_sol_{c,b,r}.webp")
     if not args or "det" in args:
         rng = np.random.default_rng(77)
         save(gen_gdet(rng), OUT / "detail_g.webp", "RGB")

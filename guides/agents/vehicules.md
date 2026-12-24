@@ -14,7 +14,7 @@ Lire obligatoirement pour toute intervention sur la géométrie, les données, l
 - Son moteur : `ENGP` (`scripts/core/sound.gd` et web) ; la famille de son suit `cyl` et `diesel`.
 
 **Conduite : une seule loi, des données réelles**
-- `TYPES` et `REAL` ne portent que les chiffres du modèle réel ; tout le reste se calcule, à l'identique, juste après `VSC` (web) et dans `VehicleTypes._drive` (Godot). Une voiture se conduit mal ou se note mal : corriger la donnée réelle, ou la loi pour les 47, jamais un chiffre calculé.
+- `TYPES` et `REAL` ne portent que les chiffres du modèle réel ; tout le reste se calcule, à l'identique, juste après `VSC` (web) et dans `VehicleTypes._drive` (Godot). Une voiture se conduit mal ou se note mal : corriger la donnée réelle, ou la loi pour tous, jamais un chiffre calculé.
 
 | Clé | Sens |
 |---|---|
@@ -77,6 +77,8 @@ for p in sys.argv[1:]:
 **Travail en parallèle** : plusieurs agents retouchent souvent des véhicules différents en même temps. À la fusion de `main`, conserve les paquets des autres véhicules, réexporte uniquement ton identifiant dans les deux qualités et régénère uniquement ses .glb. Vérifie qu'aucun autre véhicule n'a changé.
 
 **Utilitaires** : liste de travail `u1` à `u8`, profils de conduite, banc et checklist dans [Utilitaires](utilitaires.md).
+
+**Old School** (1960 à 1970) : liste de travail `o1` à `o8`, profils et raccordement dans [Old School](../oldschool.md).
 
 ### Checklist Classics après le pilote g1
 
