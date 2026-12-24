@@ -277,7 +277,7 @@ func _look(cars: Array[Car], spd: float) -> void:
 	left = 1
 	wrecks.clear()
 	grip = minf(1.0 - 0.45 * car.ice, arena.grip_at(p.x + me.x, p.y + me.y))
-	var flee := Tsunami.inst != null and p.y < Tsunami.inst.limit(p.x)
+	var flee := Tsunami.inst != null and Tsunami.inst.threat(p, me)
 	var th: Car = null
 	var tt := 1.25
 	var qx := 0.0
@@ -442,11 +442,18 @@ func think(cars: Array[Car], dt: float) -> void:
 		_cmd(un_st, 0.0 if un_rev else 1.0, 1.0 if un_rev else 0.0, false)
 		return
 
-	# Pacific Fury, alerte au tsunami : on quitte le rivage, cap au nord, et on n'y revient pas avant le reflux.
-	var lim := Tsunami.inst.limit(x) if Tsunami.inst else -INF
-	if z < lim:
-		var a := _way(0.0, spd, 10.0 + spd * 1.4)
-		_cmd(clampf(-_wrap(a - h) * gain, -1.0, 1.0), 0.0 if way_brk else 1.0, 0.7 if way_brk else 0.0, false)
+	# Pacific Fury, alerte au tsunami : cap sur le sec le plus proche, et on n'en sort pas avant le reflux.
+	if Tsunami.inst and Tsunami.inst.threat(Vector2(x, z), _vel(car)):
+		var dr := Tsunami.away(x, z)
+		var a := _way(atan2(dr.x, dr.y), spd, 10.0 + spd * 1.4)
+		var st := clampf(-_wrap(a - h) * gain, -1.0, 1.0)
+		if Tsunami.edge(x, z) <= 0.0 and sin(h) * dr.x + cos(h) * dr.y < 0.1:
+			# Au sec, le nez vers l'eau : on freine, puis on recule en se retournant.
+			var va := _vel(car)
+			_cmd(st if va.x * sin(h) + va.y * cos(h) > 1.5 else -st, 0.0, 1.0, false)
+			stuck = 0.0
+			return
+		_cmd(st, 0.0 if way_brk else 1.0, 0.7 if way_brk else 0.0, false)
 		if spd < 1.1:
 			stuck += dt
 		else:
@@ -512,8 +519,8 @@ func think(cars: Array[Car], dt: float) -> void:
 	# Charge : vise là où sera la cible, plein gaz. Au large : un point du circuit, plus loin.
 	var ld := clampf(d / maxf(spd, 6.0), 0.0, 1.4) * lead * lead_ok
 	var goal := ring_p if wide else Vector2(tx + tgt.linear_velocity.x * ld, tz + tgt.linear_velocity.z * ld)
-	if lim > -INF:
-		goal.y = maxf(goal.y, Tsunami.inst.limit(goal.x) + 2.0)        # la cible est au bord de l'eau : on l'attend plus haut
+	if Tsunami.inst:
+		goal = Tsunami.inst.dry(goal)        # la cible est dans l'eau : on l'attend au bord
 	var des := atan2(goal.x - x, goal.y - z)
 	var m := goal.distance_to(Vector2(x, z)) if wide else d - 3.0
 	# City : but caché par un îlot, on le rejoint par les rues, de carrefour en carrefour.

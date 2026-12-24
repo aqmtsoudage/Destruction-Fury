@@ -101,10 +101,15 @@ const srv = http.createServer((rq, rs) => {
   }
   if (views.includes('tsunami')) {
     // [x, distance au rivage vers la plage (m ; z absolu si abs), cap, noyé attendu, nom] : le joueur, puis les sept autres.
-    const SET = [[-20, 5, PI / 2, 1, 'sable à 5 m'], [-32, -6, PI / 2, 1, "dans l'eau"], [-8, 18, PI / 2, 1, 'sable à 18 m'], [4, 29, PI / 2, 0, 'plage à 29 m'], [86, 4, PI / 2, 0, 'dalle rocheuse à 4 m'],
-      [-20, 30, 0, 0, 'fond de la plage', 1], [22, 3, PI, 0, "IA au bord de l'eau"], [40, 3, PI, 0, "IA au bord de l'eau"]];
-    const VUES = { plage: [-46, 4.2, -42, -8, .4, -57], large: [-22, 20, -16, -12, 0, -64], roche: [70, 5, -40, 88, .3, -58] };
+    const SET = [[-20, 5, PI / 2, 1, 'sable à 5 m'], [-28, 14, PI / 2, 1, 'creux au pied des dunes', 1], [-107, 20, 0, 1, 'couloir ouest', 1], [-50, 67, PI / 2, 1, 'fond, pied du talus', 1], [92, 4, PI / 2, 0, 'dalle rocheuse à 4 m'],
+      [-60, 34, 0, 0, 'dune', 1], [22, 3, PI, 0, "IA au bord de l'eau"], [-104, 50, PI, 0, 'IA au bout du couloir ouest', 1]];
+    // lecture des deux cartes : [x, z, inondé attendu], mêmes points que cote.gd
+    const PTS = [[-30, -20, 1], [40, -34, 1], [40, -24, 0], [-28, 17, 1], [-28, 24, 0], [-107, 0, 1], [-100, 20, 0], [-98, 50, 1], [-60, 58, 0], [-40, 66, 1], [-4, 70, 1], [10, 68, 0], [60, 60, 0], [78, -56, 1], [92, -50, 0]];
+    const VUES = { plage: [-46, 4.2, -42, -8, .4, -57], large: [-22, 20, -16, -12, 0, -64], roche: [70, 5, -24, 80, .3, -56], creux: [-2, 5, 8, -34, .5, -14], ouest: [-92, 7, 6, -109, 2.5, 30], fond: [-20, 8, 54, -62, 1, 69] };
     let fails = 0; const bad = m => { fails++; console.log('TSUNAMI ECHEC : ' + m); };
+    const lu = await p.evaluate(P => { const D = window.__derby; return P.map(([x, z]) => [x, z, D.tsuE(x, z), D.tsuA(x, z), D.tsuFl(x, z)]); }, PTS);
+    console.log('TSUNAMI cartes (x;z bord chemin) : ' + lu.map(l => `${l[0]};${l[1]} ${l[2].toFixed(2)} ${l[3].toFixed(1)}`).join(' | '));
+    lu.forEach((l, i) => { if (l[4] !== !!PTS[i][2]) bad(`carte de l'inondation en (${l[0]} ; ${l[1]})`); });
     const T = await p.evaluate(SET => { const D = window.__derby, cs = [D.player, ...D.cars.filter(c => c !== D.player)], T = D.CT.TS, t1 = T[0] + T[1]; window.__ts = { cs, caught: cs.map(() => null) };
       cs.forEach((c, i) => { const q = SET[i]; window.__put(c, q[0], q[5] ? q[1] : D.CT.sh(q[0]) + q[1], q[2], 0); c.hold = true; });
       // pas de disqualification pendant l'essai ; les IA lâchées chargent les véhicules posés, qui ne doivent périr que noyés
@@ -125,14 +130,14 @@ const srv = http.createServer((rq, rs) => {
     await p.evaluate(() => new Promise(r => { const w = () => window.__derby.TSU.ph === 1 ? r() : setTimeout(w, 2); w(); }));
     const al = await p.evaluate(() => { const D = window.__derby; return { ph: D.TSU.ph, t: D.TSU.t, l: D.tsuHud(D.player), s: D.tsuHud(window.__ts.cs[5]) }; });
     console.log(`TSUNAMI alerte : phase ${al.ph}, t ${al.t.toFixed(2)} s, HUD « ${al.l[0]} » (joueur en danger : ${!!al.l[1]})`);
-    if (al.ph !== 1 || !al.l[1] || !al.l[0].includes('QUITTE LE RIVAGE')) bad('alerte ou ligne du HUD');
-    if (al.s[1] || !al.s[0].includes('abri')) bad(`le fond de la plage est annoncé en danger (« ${al.s[0]} »)`);
+    if (al.ph !== 1 || !al.l[1] || !al.l[0].includes('PRENDS DE LA HAUTEUR')) bad('alerte ou ligne du HUD');
+    if (al.s[1] || !al.s[0].includes('abri')) bad(`la dune est annoncée en danger (« ${al.s[0]} »)`);
     for (const [tag, t] of [['eau', T[0] + .3], ['alerte', T[0] + 1.4]]) { await until(t); await p.evaluate(() => { window.__draw = true; }); await frames(2);
       await p.screenshot({ path: `${prefix}_tsu_1_${tag}.png`, timeout: 180000 }); const big = await p.evaluate(() => (document.getElementById('big') || {}).textContent || ''); await p.evaluate(() => { window.__draw = false; }); console.log(`CAPTURE tsu_1_${tag} (« ${big} »)`); }
     await p.evaluate(() => { window.__ts.cs[6].hold = false; window.__ts.cs[7].hold = false; });
     // ---- la mer se retire, la vague approche
     await until(T[0] + 10); await snap('large', '2_retrait'); await snap('plage', '2_retrait');
-    // le véhicule du fond de la plage devient une épave éteinte et endormie, laissée à 10 m du rivage
+    // le véhicule de la dune devient une épave éteinte et endormie, laissée à 10 m du rivage
     await until(t1 - 3.5); Object.assign(SET[5], [-60, 10, .4, 1, 'épave endormie à 10 m', 0]);
     await p.evaluate(() => { const D = window.__derby, c = window.__ts.cs[5]; c.hold = false; window.__put(c, -60, D.CT.sh(-60) + 10, .4, 0); c.hp = 0; c.die(); c.cool(); });
     await until(t1 - 2);   // une IA qui fuit a pu pousser un véhicule posé : remis à sa place avant la vague
@@ -141,14 +146,15 @@ const srv = http.createServer((rq, rs) => {
     await until(t1 - 1.5); await snap('large', '3_approche'); await snap('plage', '3_approche');
     await until(t1 - .4); await snap('plage', '4_deferle');
     console.log(`TSUNAMI épave endormie avant la vague : ${!!(await p.evaluate(() => window.__ts.cs[5].slp))}`);
-    const ia = await p.evaluate(() => { const D = window.__derby; return [6, 7].map(k => { const c = window.__ts.cs[k]; c.hold = true; return [c.z - D.CT.sh(c.x), D.tsuFl(c.x, c.z)]; }); });   // la suite se joue véhicules à l'arrêt
-    ia.forEach((r, k) => { console.log(`TSUNAMI IA ${k + 5} à ${r[0].toFixed(1)} m du rivage à l'arrivée de la vague (sol inondable : ${r[1]})`); if (r[1]) bad('une IA est restée dans la bande inondable'); });
+    const ia = await p.evaluate(() => { const D = window.__derby; return [6, 7].map(k => { const c = window.__ts.cs[k]; c.hold = true; return [c.x, c.z, -D.tsuE(c.x, c.z), D.tsuFl(c.x, c.z)]; }); });   // la suite se joue véhicules à l'arrêt
+    ia.forEach((r, k) => { console.log(`TSUNAMI IA ${k + 5} en (${r[0].toFixed(0)} ; ${r[1].toFixed(0)}) à l'arrivée de la vague, à ${r[2].toFixed(1)} m du bord de l'eau (sol inondable : ${r[3]})`); if (r[3]) bad('une IA est restée dans la bande inondable'); });
     await snap('roche', '4_deferle');
     // ---- la vague court sur le sable
     await until(t1 + .6); await snap('plage', '5_front');
     await until(t1 + 1.9); await snap('plage', '6_inonde'); await snap('large', '6_inonde'); await snap('roche', '6_inonde');
     if (nTime) console.log(`TSUNAMI TEMPS_IMAGE_MS mer calme ${calm.toFixed(1)}, vague sur le sable ${(await ftime(nTime)).toFixed(1)} (moyenne de ${nTime} images, vue « plage », ${width} px)`);
-    await until(t1 + T[5] + 1); await snap('plage', '7_reflux');
+    await until(t1 + 2.9); await snap('creux', '6_inonde'); await snap('ouest', '6_inonde'); await until(t1 + 8); await snap('fond', '6_inonde');
+    await until(t1 + T[5] + 6); await snap('creux', '7_reflux'); await snap('plage', '7_reflux');
     await p.waitForFunction('window.__derby.TSU.ph===4&&!window.__derby.TSU.sw.length', null, { timeout: 300000, polling: 50 }); await frames(150); await snap('plage', '8_apres'); await snap('large', '8_apres');
     // ---- bilan
     const end = await p.evaluate(SET => { const D = window.__derby, u = D.TSUN.uTs.value;
@@ -157,7 +163,7 @@ const srv = http.createServer((rq, rs) => {
     end.cars.forEach((c, i) => { const q = SET[i], off = c.slp && !c.vis, ok = q[3] ? c.wv && off && !c.alive : !c.wv && c.alive && c.vis; if (!ok) fails++;
       console.log(`TSUNAMI ${q[4]} : ${c.wv ? `noyé ${c.k.toFixed(2)} s après le rivage, caché et éteint : ${off}` : 'épargné'}, pv ${c.hp.toFixed(0)}, sol ${c.g.toFixed(2)} m, position (${c.x.toFixed(1)} ; ${c.y.toFixed(1)} ; ${c.z.toFixed(1)})${ok ? '' : '   <-- ECHEC'}`); });
     console.log(`TSUNAMI fin : phase ${end.ph}, mer (${end.u.map(v => v.toFixed(2)).join(' ; ')}), écume ${end.f.toFixed(2)}, ${end.alive} véhicules en course, état du match ${end.state}, emportés encore animés ${end.sw}`);
-    if (end.ph !== 4 || end.u[2] < 9000 || Math.abs(end.u[0]) + Math.abs(end.u[1]) + Math.abs(end.u[3]) + end.f > 0 || end.alive !== 4 || end.sw) bad('fin de vague');
+    if (end.ph !== 4 || end.u[2] < 9000 || Math.abs(end.u[0]) + Math.abs(end.u[1]) + Math.abs(end.u[3]) + end.f > 0 || end.alive !== 3 || end.sw) bad('fin de vague');
     console.log(fails ? `TSUNAMI ECHECS ${fails}` : 'TSUNAMI conforme');
     await p.evaluate(() => { window.__hook = null; });
     console.log('ERREURS', errs.length); for (const e of errs.slice(0, 6)) console.log('  ', e);

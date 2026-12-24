@@ -5674,6 +5674,55 @@ Claude Code · `claude/kind-bell-jmdyqs` · suite de l'entrée précédente, `ma
 - **Tests sur le code fusionné** — Import Godot sans erreur ; `cote_plan.py` conforme ; épreuve `tsunami` Low, web et Godot : conforme, aucune erreur ; `ia.gd` et `ia_web.js` arènes 9, 10 et 11 : 0 écart ; `epaves_web.js` arène 10 et glace, `epaves.gd` glace : 0 écart ; `partie` : 0 sortie, 0 erreur, une voiture immobile plus de 4 s côté Godot. `epaves.gd` arène 10 : 1 écart, « sommeil false avant le choc », l'instabilité déjà consignée sur `main` (PR 238) ; 0 écart avant la fusion.
 - **Non rejoué** — xHigh et temps d'image, mesurés avant la fusion.
 
+## 24 décembre 2026 — Pacific Fury · Le tsunami couvre la zone tracée par le propriétaire
+
+Claude Code · `claude/kind-bell-jmdyqs` · base `main` à [426c0a1](https://github.com/aqmtsoudage/Destruction-Fury/commit/426c0a1) (PR 240) · Web et Godot
+
+- **Demande.** Sur le plan vu de dessus, le propriétaire a tracé une ligne rouge : « L'eau doit monter sur toute la zone rajouté en rouge ». Zone : toute la grande plage avec les deux creux entre les dunes, le couloir entre les dunes et l'enceinte ouest, puis le pied du talus du fond jusqu'au milieu de la carte.
+- **Avant.** Un niveau d'eau unique (1,2 m) : la vague s'arrêtait à 23 m du rivage environ. Le sol le long de la ligne monte de 1 à 3,2 m, un niveau plat ne pouvait pas la suivre.
+- **Règle.** Deux cartes communes aux deux jeux, 18 Ko en tout : distance au bord de l'inondation (pas de 2 m) et chemin de l'eau depuis le rivage (pas de 4 m), qui donne l'ordre d'arrivée. Un véhicule est pris s'il est du côté de l'eau quand le front a parcouru son chemin. La grande plage est couverte en 3 s, le bout du chemin (217 m) en 12,8 s ; la vague tient 14 s (4 avant) et se retire en 9 s (5 avant), le fond d'abord. 44 % de l'aire est inondée ; au sec : la dalle rocheuse de l'est, les dunes, le fond est. Alerte à 30 s et vague à 45 s inchangées.
+- **Textes.** « monte sur la roche ou sur les dunes » à l'alerte, « PRENDS DE LA HAUTEUR » au HUD : le fond de la plage n'est plus un abri.
+- **Eau.** Pendant la vague, nappe posée sur le sol ; chaque sommet porte l'épaisseur d'eau, le chemin et le sens du courant, sans texture de plus. Teinte sableuse, sable mouillé derrière le reflux. Les noyés suivent le courant au lieu d'être tirés tout droit vers le large.
+- **IA.** Elle vise le sec le plus proche. Défaut trouvé et corrigé : arrivée au sec, elle rentrait seule dans la vague, 85 fois en 206 parties web. Elle anticipe maintenant son élan sur 1,1 s et, le nez vers l'eau, freine puis recule : 5 fois en 135 parties.
+- **Réglages** — [tools/cote_plan.py](tools/cote_plan.py) : `TSU`, `FLOOD`, `flood_line`, `flood_e`, `flood_path`, `lookup`, `flood_maps`, contrôles dans `check`, sorties de `write_gd` et `js_block` ; `tsu_level` retiré. `scripts/arena/cote_data.gd` et bloc `COTE` régénérés. [tools/gen_cote_decor.py](tools/gen_cote_decor.py) : commentaire seul.
+- **Godot** — [scripts/arena/tsunami.gd](scripts/arena/tsunami.gd) : `edge`, `path`, `flow`, `depth`, `threat`, `away`, `dry`, `_drift` (nouveaux), `state`, `floods`, `_surf` ; `level`, `limit`, `pose` retirés. [ai_driver.gd](scripts/ai/ai_driver.gd) : `_look`, `think`. [cote_decor.gd](scripts/arena/cote_decor.gd) : `_flood_sheet`, `_build_sea`, `set_tsunami`. `cote_mer.gdshader`, `inc/cote_mer.gdshaderinc` (`tsu_at` en mer, `tsu_land` sur la plage).
+- **Web** — [docs/index.html](docs/index.html) : `tsuMap`, `tsuE`, `tsuA`, `tsuW`, `tsuDp`, `tsuBad`, `tsuOut`, `tsuDry`, `tsuDrift`, `flood` (nouveaux), `tsuState`, `tsuFl`, `tsuHit`, `tsuHud`, `tsuStep`, `tsuReset`, `ctTs`, `TLA`, shader de l'océan, `look`, `think` ; `tsuLv`, `tsuLim`, `tsuPose` retirés.
+- **Bancs** — `cote.gd` et `cote_web.js`, épreuve `tsunami` : quinze points lus sur les cartes, véhicules posés dans le creux des dunes, le couloir ouest, au fond et sur une dune, une IA lâchée au bout du couloir, vues `creux`, `ouest`, `fond`.
+- **Tests** — `cote_plan.py` : bord rendu à 0,09 m de la ligne, dalle au sec à 100 %. Épreuve `tsunami`, Low et xHigh : conforme dans les deux versions, cartes lues identiques, noyades au même centième de seconde (0,17 ; 3,05 ; 3,27 ; 7,70 s) ; captures relues. Six vraies parties Godot : 29 IA à l'alerte, 17 en zone, aucune noyée. `ia.gd` et `ia_web.js` arènes 9 et 10 : 0 écart. `cote_regles.gd` et `cote_regles_web.js` : OK. `epaves_web.js` arène 10 : OK. `epaves.gd` arène 10 : 1 passage sur 4 en écart, « sommeil false avant le choc », instabilité déjà notée sur `main`. Import Godot : 0 erreur. `partie`, 40 s : 0 sortie, 0 erreur dans les deux versions.
+- **Constaté, hors de ce changement** — `partie` Godot, 1 passage sur 3 : à 12 s, avant l'alerte, une voiture montée sur une autre contre l'enceinte ouest s'est élevée à 4,75 m et est restée 4,3 s en l'air. Non vu en deux passages sur `main` ; cause non recherchée.
+- **Performances, mer calme** (huit voitures à l'arrêt, 960 px, rendu logiciel, passages alternés avec `main`) — Low, moyennes : Godot rivage 284 → 279 ms, crête 283 → 275 ms ; web rivage 207 → 215 ms, crête 224 → 204 ms : pas d'écart au-delà du bruit. xHigh, un seul passage de 12 images : Godot rivage 1580 → 1357 ms, crête 1126 → 1091 ms ; web rivage 1175 → 1047 ms, crête 956 → 1080 ms, trop dispersé pour conclure mieux que « pas de surcoût net ».
+- **Performances, pendant la vague** (vue « plage », mer calme → vague) — Godot Low 156 → 142 ms, xHigh 695 → 773 ms (+11 %) ; web Low 132 → 145 ms (+10 %), xHigh 660 → 738 ms (+12 %).
+- **Non vérifié** — Aucun appareil réel ni carte graphique ; partie en ligne entre deux appareils ; sons non écoutés.
+- **Reprise** — Pull request ouverte vers `main`, fusion à la demande du propriétaire.
+
+## 24 décembre 2026 — Effe-560 (tw) · Refonte complète de la dépanneuse
+
+Claude Code · `refonte/ford-f650-tw` · base `main` à [426c0a1](https://github.com/aqmtsoudage/Destruction-Fury/commit/426c0a1) (travail commencé sur [8cbdced](https://github.com/aqmtsoudage/Destruction-Fury/commit/8cbdced)) · Web et Godot
+
+- **Demande.** Refaire entièrement `tw` d'après un Ford F-650 Super Duty 2017-2021, cabine simple, empattement 158 pouces, dépanneuse intégrée. Garder identifiant, nom, catégorie, personnalisations, masse, moteur et propulsion. Pas de remorquage jouable.
+- **Avant.** Modèle de la [PR 59](https://github.com/aqmtsoudage/Destruction-Fury/pull/59) : plateau à ridelles, grue simplifiée, pavillon trop bas de 11 cm environ, 75 objets et 33 matières, 29 044 et 85 236 triangles.
+- **Modèle** — [tools/blender/blend_cars.py](tools/blender/blend_cars.py), bloc `TW-BLOCK` : `TwNap`, `TwKit`, `TwCab`, `tw_coque`, `tw_flanc`, `hullfix_tw`, `tw_avant`, `tw_retros`, `tw_chassis`, `tw_arriere`, `rim_tw`, `tw_habitacle`, `tw_x` ; fiche `tw` de `SPEC0` et entrée `tw` de `GAME` réécrites. L'ancien `tw_hood` et ses relevés sont retirés. Détail, sources et cotes : [guides/tw.md](guides/tw.md).
+- **Paquets** — `docs/veh/{std,xq}/tw.dfv.gz`, `assets/vehicles/{,xq/}tw.glb`, bloc `tw` de `vehicles_meta.gd`, `rim_tw.jpg` (nouveau, `docs/tex` et `assets/textures`), fiches `docs/fiches/tw*.webp` et `assets/ui/fiches/tw*.res`. Aucun autre véhicule modifié : seul le bloc `tw` des métadonnées change.
+- **Web** — [docs/index.html](docs/index.html) : `TYPES.tw` (`rim:'tw'`, `cabH` 0,58 → 0,70, `cgF` 0,397 → 0,472), `SIL.tw` ; `FLUSH` reçoit `tw` (l'ouïe latérale passait sous le capot découpé) ; pupitres ajoutés par le jeu retirés, le modèle a les siens ; les gyrophares tombent avec la pièce `arceau` au lieu de `boom~1` ; `mixHide` efface aussi `arceau` et `levr` sous la livrée « Toupie béton ».
+- **Godot** — [vehicle_types.gd](scripts/data/vehicle_types.gd), [silhouettes.gd](scripts/ui/silhouettes.gd), [car_damage.gd](scripts/vehicle/car_damage.gd) (`FLUSH`, `arceau`), [car_extras.gd](scripts/vehicle/car_extras.gd) (`BRACES`, `mixer`) : mêmes changements.
+- **Données corrigées.** `cgF` place l'essieu avant à son porte-à-faux réel (1,026 m), `cabH` le pavillon à sa hauteur réelle. Effet au banc : cap 75° → 77°, dérive 6° → 7° ; accélérations, boue, marche arrière et arrêt inchangés. Aucune règle générale de physique modifiée.
+- **Résultat.** Standard 44 040 triangles, xHigh 122 928 ; 55 objets, 23 matières ; WHEELCLASH 0 dans les deux qualités (258 et 332 objets testés).
+- **Défauts trouvés et corrigés en jeu.** (1) L'arceau partait avec la grue : trop proches pour être séparés par le jeu, ils sont devenus deux pièces. (2) Vue cockpit à moitié masquée : la normale du pare-brise était faussée sur l'axe du véhicule, le verre était pris pour une vitre latérale ; la surface va maintenant d'un bord à l'autre.
+- **Tests Web** (Chromium, rendu logiciel) — Six chocs en Low, Standard et xHigh : 18 captures relues, 0 erreur de page ; parties Classique (Low), Nawak (Standard) et Fury (xHigh) avec `tw` en joueur et en IA, vue cockpit relue, bon paquet chargé à chaque qualité ; `pilote_web.js` Low, Standard, xHigh : 0 écart ; `drive_web.js` 55 véhicules : OK ; `ia_web.js` arènes 0 et 5 : 0 écart ; `test_dfv_packages.py` : 55 modèles valides par qualité ; livrée « Toupie béton » relue. Bancs du dépôt, sauf les chocs et les parties, lancés par des copies hors dépôt : `web_test.js` ne démarre plus depuis le chargement à la demande (défaut connu).
+- **Tests Godot** (4.7.2, copie d'essai du projet) — Import 0 erreur ; six chocs Low et xHigh (OpenGL logiciel), captures relues ; `drive.tscn`, `cockpit_fit`, `crush_box`, `wheel_damage` Low et xHigh : OK ; `pilote.gd` Low, Standard, xHigh : 0 écart ; `cockpit_match` Low Classique, Standard Nawak, xHigh Fury : OK ; `fury_match` High Fury et Nawak, xHigh Classique, `fury_kits` High et xHigh : OK ; `ia.gd` arènes 0 et 5 : 0 écart ; « Toupie béton » : grue, lève-roues et arceau masqués
+- **Échec déjà présent sur `main`** — `test_web_vehicle_packages.js` échoue à l'identique avant et après.
+- **Non certifié.** Recouvrement de 98,5 % et contours à 2 mm : aucun plan coté du véhicule complet, calage sur photos à 5 à 7,5 mm par pixel, contours à 4 à 12 mm de médiane (21 mm pour la vitre de porte vue de face). La carrosserie est raccourcie de 1,106 m par rapport au camion photographié, à empattement plus long.
+- **Non testé** — iPhone, PC, Mac et carte graphique réels, FPS réels, rendu Godot Mobile, partie en ligne à plusieurs.
+- **Reprise** — [PR 241](https://github.com/aqmtsoudage/Destruction-Fury/pull/241), fusion dans `main` demandée par le propriétaire. [Planche](guides/vehicules/tw.jpg). Prochaine action : essai sur iPhone et PC.
+
+## 24 décembre 2026 — Pacific Fury · Fusion de `main` (PR 241) dans la nouvelle zone du tsunami
+
+Claude Code · `claude/kind-bell-jmdyqs` · suite de l'entrée « Le tsunami couvre la zone tracée par le propriétaire », `main` à [c600551](https://github.com/aqmtsoudage/Destruction-Fury/commit/c600551) · Web et Godot
+
+- **Conflit.** Journal seul : les deux entrées gardées. Aucune règle de jeu modifiée.
+- **Tests sur le code fusionné** — Syntaxe web et import Godot sans erreur ; épreuve `tsunami` Low, web et Godot : conforme, aucune erreur. Le reste, mesuré avant la fusion, n'est pas rejoué.
+- **Reprise** — Fusion de la PR 244 demandée par le propriétaire.
+
 ## 24 décembre 2026 — Le Réveil du Volcan · Nouvelle arène ouverte à tous, effondrements mortels (web et Godot)
 
 Claude Code · `claude/relaxed-einstein-2glodg` · base `7b6bd3a` (PR 232), puis avance rapide sur [7097af3](https://github.com/aqmtsoudage/Destruction-Fury/commit/7097af3) (PR 233 et 234 : départs au hasard, nouvelle IA, pilote, échappements) · Web et Godot
@@ -5780,3 +5829,12 @@ Claude Code · `claude/relaxed-einstein-2glodg` · fusion de `426c0a13` · Web e
 - **Tests après la fusion** (Low, rendu logiciel). Import Godot : 0 `SCRIPT ERROR`. `trou` web : 4 voitures sur 4 et l'épave endormie englouties, celle à 3 m du bord en vie ; Godot : même résultat pour l'épave. `partie` web, Fury à partir de 118 s : 0 erreur de page, 0 sortie. `cote.gd tsunami` : conforme.
 - **`cote_web tsunami`** — 4 passages conformes sur 5 avec cette page (graines 4242 et 1 à 4), 15 sur 17 avec la page de `main` seule (graines 1 à 12, 4242 à 4245) : échecs avec 4242 ici, 6 et 10 sur `main`. À chaque échec, une IA partie du bord de l'eau est rattrapée par la vague. Le résultat change d'un passage à l'autre avec la même graine. Le défaut existe donc sans le volcan ; il n'est pas corrigé ici.
 - **Reprise** — PR ouverte vers `main`, fusion à la demande du propriétaire.
+
+## 24 décembre 2026 — Le Réveil du Volcan · Fusion de `main` (PR 241 et 244) avant la mise en production
+
+Claude Code · `claude/relaxed-einstein-2glodg` · fusion de `ab052603` · Web et Godot · [PR 242](https://github.com/aqmtsoudage/Destruction-Fury/pull/242), fusion demandée par le propriétaire
+
+- **Conflits** — `docs/index.html`, deux lignes : voisins de l'IA (`tsuBad` et `c.sk`) et accès `__derby` ; `log.md` : les deux côtés gardés.
+- **Tests après la fusion** (Low, rendu logiciel). Import Godot : 0 `SCRIPT ERROR` ; scripts de la page : syntaxe OK. `trou` web et Godot : 4 voitures sur 4 et l'épave endormie englouties, celle à 3 m du bord en vie. `partie` web à partir de 118 s avec la nouvelle dépanneuse (`tw`) : 0 erreur de page, 0 sortie. `drive_web` : 55 véhicules OK. `cote_web tsunami` : conforme, un passage. `cote.gd tsunami` pas rejoué après cette fusion.
+- **Points ouverts** — Aucun essai sur appareil réel ni en ligne entre deux appareils.
+- **Prochaine action** — Essai par le propriétaire sur iPhone et PC.

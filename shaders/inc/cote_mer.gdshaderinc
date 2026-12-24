@@ -19,14 +19,16 @@ float sea_level(float x, float t) {
 }
 
 // Tsunami (scripts/arena/tsunami.gd) : niveau devant le front (la mer qui se retire), niveau derrière lui, position du
-// front (m au large, négative sur la plage), hauteur de la crête. Au repos : (0, 0, 9999, 0), sans écume.
+// front (m au large ; sur la plage, moins le chemin parcouru), hauteur de la crête. Au repos : (0, 0, 9999, 0), sans écume.
 uniform vec4 tsu = vec4(0.0, 0.0, 9999.0, 0.0);
+const float TSU_LV = 1.4;                                    // niveau de l'eau au rivage (CoteData.TSU[2])
 const float TSU_ROCK = 0.27;                                 // niveau sur la dalle rocheuse (CoteData.TSU[10])
 uniform float tsu_f = 0.0;                                   // écume du tsunami (0 à 1)
+uniform float tsu_r = 9999.0;                                // queue du reflux (m de chemin)
 
-// Tsunami à s m au large, à l'abscisse x : x = hauteur ajoutée au niveau de la mer, y = bourrelet du front (0 à 1).
-// Le front se raidit en arrivant ; la crête retombe derrière lui. Sur la dalle rocheuse de l'est, la vague se brise
-// au bord de l'eau : pas de crête sur la roche, qui reste au sec. Même calcul que ctTs (docs/index.html).
+// Tsunami en mer, à s m au large, à l'abscisse x : x = hauteur ajoutée au niveau de la mer, y = bourrelet du front (0 à 1).
+// Le front se raidit en arrivant ; la crête retombe derrière lui. Sur la dalle rocheuse de l'est, la vague se brise au
+// bord de l'eau. Dès le rivage, la nappe d'inondation prend le relais (tsu_land). Même calcul que ctTs (docs/index.html).
 vec2 tsu_at(float s, float x) {
 	if (tsu.z > 9000.0) {
 		return vec2(0.0);                       // mer calme : rien à calculer
@@ -35,11 +37,22 @@ vec2 tsu_at(float s, float x) {
 	float fo = max(tsu.z, 0.0);                 // front encore au large : il est plus étalé
 	float w = 2.0 + 0.012 * fo;
 	float b = smoothstep(-w, w * 0.5, q) * exp(-max(q, 0.0) / (5.0 + 0.05 * fo));
-	float rk = smoothstep(66.0, 80.0, x) * (1.0 - smoothstep(-1.0, 2.0, s));
-	b *= 1.0 - rk;
+	float rk = smoothstep(72.5, 88.5, x) * (1.0 - smoothstep(-1.0, 2.0, s));
+	float sea = smoothstep(-1.5, 0.0, s);
+	b *= (1.0 - rk) * sea;
 	// La mer qui se retire baisse surtout au bord : au large des bouées, il en reste un tiers, le fond ne perce pas.
 	float lo = tsu.x - 0.65 * min(tsu.x, 0.0) * smoothstep(13.0, 21.0, s);
-	return vec2(mix(lo, mix(tsu.y, min(tsu.y, TSU_ROCK), rk), smoothstep(-w, w, q)) + tsu.w * b, b);
+	float hi = mix(lo, mix(tsu.y, min(tsu.y, TSU_ROCK), rk), sea);
+	return vec2(mix(lo, hi, smoothstep(-w, w, q)) + tsu.w * b, b);
+}
+
+// Tsunami sur la plage : d = épaisseur d'eau au plus fort (négative au sec), a = chemin de l'eau depuis le rivage (m).
+// Renvoie l'épaisseur d'eau du moment (négative : pas d'eau) et le bourrelet du front. Au reflux, le fond de la plage se
+// vide d'abord (tsu_r). Même calcul que ctTl (docs/index.html).
+vec2 tsu_land(float d, float a) {
+	float q = -a - tsu.z;
+	float b = smoothstep(-2.0, 1.0, q) * exp(-max(q, 0.0) / 6.0) * smoothstep(0.0, 0.4, d);
+	return vec2(mix(-0.35, d, smoothstep(-2.0, 2.0, q)) + tsu.w * b - TSU_LV * 1.1 * clamp((a - tsu_r) / 50.0, 0.0, 1.0), b);
 }
 
 // Un point de la carte (-1 à 1), i en points.
