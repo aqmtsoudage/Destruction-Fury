@@ -18401,7 +18401,7 @@ def o1_x(S,m):
             for a in np.linspace(-.055,.055,9):h=math.sqrt(.076**2-a*a);box('lampr',.0012,.0016,h*2,(xl+.0128,y+a,zl),LG,0)
     # --- bouche ovale : conduit profond, radiateur, barre chromée à médaillon uni
     b=ht_sym(C['bouche']);Q=kit.pts(poly_grow(np.array(b),-.0015),'f');n=len(Q);c0=np.array([0,0,.44]);R=[Q-(np.array([.026,0,0])),(Q-c0)*(1,.99,.97)+c0-(.075,0,0),(Q-c0)*(0,.95,.95)+c0+(1.955,0,0),(Q-c0)*(0,.93,.93)+c0+(1.865,0,0)]
-    orient_faces(mesh_from('grille',np.concatenate(R),[(k*n+i,k*n+(i+1)%n,(k+1)*n+(i+1)%n,(k+1)*n+i) for k in range(3) for i in range(n)]+[tuple(range(3*n,4*n))],[GB]),lambda c,nn:nn.x if abs(nn.x)>.8 else -(nn.y*c.y+nn.z*(c.z-.44)))
+    orient_faces(mesh_from('grille',np.concatenate(R),[(k*n+i,k*n+(i+1)%n,(k+1)*n+(i+1)%n,(k+1)*n+i) for k in range(3) for i in range(n)]+[tuple(range(3*n,4*n))],[M('boucheo1',(.002,.002,.002),0,1.)]),lambda c,nn:nn.x if abs(nn.x)>.8 else -(nn.y*c.y+nn.z*(c.z-.44)))
     ys=np.linspace(-.2860,.2860,21 if X else 13);xb=K.hit(np.c_[0*ys,np.abs(ys),0*ys+.4400],F_)[:,0]-.0045;R=[]
     for y,x in zip(ys,xb):h=.0034+.0036*(1-abs(y)/.286);R.append([(x-.006+.0075*math.cos(a),y,.4400+h*math.sin(a)) for a in np.linspace(0,math.tau,10 if X else 6,endpoint=False)])
     loft_rings('grille',R,CH);x=float(K.hit([(0.,0.,.44)],F_)[0][0])-.004;lathe('grille',[(.0290,-.012),(.0290,-.001),(.0270,.0030),(.0235,.0036),(.0220,.0014)],CH,(x,0,.44),'x',28);lathe('grille',[(.0222,.0012),(.0120,.0034),(.0005,.0042)],M('emailr',(.18,.006,.010),0,.16,coat=1.),(x,0,.44),'x',24)

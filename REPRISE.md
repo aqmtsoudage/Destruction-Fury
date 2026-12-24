@@ -12,7 +12,7 @@
 
 ## État livré · La Féline, jouable sur Web et Godot
 
-23 décembre 2026. Première voiture de la catégorie Old School, PR brouillon, non fusionnée. Standard 49 974 triangles, xHigh 138 092, 46 maillages, 23 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o1.md ; méthode et liste des sept suivantes dans guides/oldschool.md ; essais dans log.md.
+23 décembre 2026. Première voiture de la catégorie Old School, PR brouillon, non fusionnée. Standard 49 974 triangles, xHigh 138 092, 46 maillages, 24 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o1.md ; méthode et liste des sept suivantes dans guides/oldschool.md ; essais dans log.md.
 
 - Planche : guides/vehicules/o1.jpg. Contrôles : guides/vehicules/o1-controles.jpg.
 - Ouvert : face et dos non certifiables tant qu'aucun plan d'usine n'est trouvé ; phares, feux, lunette et hayon calés sur photos ; aucun essai sur appareil réel.
