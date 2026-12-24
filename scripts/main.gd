@@ -113,9 +113,10 @@ func _ready() -> void:
 		game_mode = g["md"] if ["classic", "fury", "nawak"].has(g["md"]) else "classic"
 		difficulty = g["df"] if VehicleTypes.DIFFS.has(g["df"]) else "medium"
 		Weather.force = {"wx": g["wx"], "night": g["night"]}
-	# Arène réservée (Alaska : transmission intégrale) : un véhicule enregistré qui n'y est pas admis ne part pas,
-	# même sur une relance ; le menu rouvre sur le choix du véhicule, qui explique la règle.
-	if skip_menu and not net and not Arena.allows(arena_kind, player_car):
+	# Arène réservée (Alaska : transmission intégrale ; Pacific Fury : 4x4 et transmissions intégrales) : un véhicule
+	# enregistré qui n'y est pas admis ne part pas, même sur une relance, et n'est pas remplacé d'office ; le menu
+	# rouvre sur le choix du véhicule, qui explique la règle et propose un véhicule admis.
+	if skip_menu and not net and (not Arena.allows(arena_kind, player_car) or (not no_save and not Shop.allowed(arena_kind, player_car))):
 		skip_menu = false
 		MainMenu.start_screen = "veh"
 	if not skip_menu:
@@ -202,7 +203,8 @@ func _show_menu() -> void:
 	_mcam = Camera3D.new()
 	_mcam.name = "CameraMenu"
 	_mcam.fov = 60.0
-	_mcam.far = 780.0 if arena.kind == Arena.ALASKA else 600.0      # Alaska : les montagnes sont à 480 m
+	# Pacific Fury : le cap est à 850 m (comme la caméra de jeu) ; Alaska : les montagnes sont à 480 m
+	_mcam.far = 1600.0 if arena.kind == Arena.COTE else 780.0 if arena.kind == Arena.ALASKA else 600.0
 	_mcam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_mcam)
 	_mcam.make_current()
@@ -229,8 +231,9 @@ func _show_menu() -> void:
 		get_tree().reload_current_scene())
 	menu.quit_game.connect(func() -> void: get_tree().quit())
 	menu.start.connect(func() -> void:
-		if not Arena.allows(Arena.valid(int(SaveGame.pref("arena"))), menu.vehicle()):
-			menu.go("veh")          # véhicule non admis dans cette arène : retour au choix, qui l'explique
+		var ar_m := Arena.valid(int(SaveGame.pref("arena")))
+		if not Arena.allows(ar_m, menu.vehicle()) or not Shop.allowed(ar_m, menu.vehicle()):
+			menu.go("veh")          # véhicule non admis dans cette arène : l'étape Véhicule l'explique et propose un véhicule admis
 			return
 		skip_menu = true
 		get_tree().reload_current_scene())
@@ -500,6 +503,8 @@ func _spawn_cars(demo := false) -> void:
 	# capacité de l'arène, et la grille n'est jamais complétée par un modèle refusé.
 	var ids: Array = Arena.allowed_types(arena.kind)
 	var n := (12 if arena.kind == Arena.STADE_XL else 7) if demo else clampi(opponents, 1, arena.data.max_cars - 1) + 1
+	if Shop.arena_restricted(arena.kind):       # Pacific Fury : 4x4 et transmissions intégrales
+		ids = Shop.allowed_ids(arena.kind)
 	var pool: Array = []
 	while pool.size() < n:
 		var s := ids.duplicate()
