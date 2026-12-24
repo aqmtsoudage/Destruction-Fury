@@ -5415,3 +5415,20 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base [dc0b1c4](https://github
 - **Limites** — Matchs plus longs de 9 s en moyenne sur le web, 24 s au Champ de maïs. À City, des voitures abîmées restent parfois bloquées entre des épaves dans une rue ; un match sur 497 a atteint la limite de 240 s du banc.
 - **Non vérifié** — Aucun appareil réel (iPhone, PC), ni FPS réels, ni partie en ligne entre deux appareils. `parking_web.py` non rejoué (module Python absent ici).
 - **Reprise** — Guides à jour : [Validation](guides/agents/validation.md), [Arènes](guides/agents/arenes.md). Branche commune avec l'entrée Pilote, non fusionnée. Prochaine action : essai sur iPhone, puis fusion à la demande du propriétaire.
+
+## 24 décembre 2026 — Départs · Places tirées au hasard
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · base [e6e7b57](https://github.com/aqmtsoudage/Destruction-Fury/commit/e6e7b57) · Web et Godot
+
+- **Demande.** Le match commence toujours au même endroit ; placer les voitures au hasard.
+- **Avant.** Une grille fixe par arène (cercle, ellipse ou liste), le joueur toujours à la première place.
+- **Tirage, le même principe dans les deux jeux.** Chaque match tire toutes les places dans toute l'arène. À éviter : murs et obstacles (4,5 m), objets (5,5 m), caisses bonus en Nawak (7 m), tremplins, crêtes, pentes de plus de 15 %, maïs, mare et grange, mer, hauts du Skatepark. Voitures à 22 m les unes des autres, moins si l'arène est pleine. Cap vers le centre à 29° près, sinon le plus proche avec 16 m libres devant et 8 derrière. Si le tirage échoue : l'ancienne grille.
+- **Web** — [docs/index.html](docs/index.html) : `gridSp`, `startOk`, `startDir`, `starts` ; `newMatch` et `netMatch` les lisent. En ligne, l'hôte tire et envoie `sp` ; reçu absent ou abîmé, l'ancienne grille.
+- **Web, décompte** — `Car.step` : une voiture retenue sur un sol en pente glissait (jusqu'à 6 m en trois secondes en Alaska). Elle reste sur place, avec le même amortissement que `car.gd`.
+- **Godot** — [scripts/arena/arena.gd](scripts/arena/arena.gd) `starts`, `_start_ok`, `_start_dir`, `_grid_at` (ancien `spawn_at`) ; [scripts/main.gd](scripts/main.gd) `_spawn_cars`, `_spawn_net` ; [scripts/arena/arena_props.gd](scripts/arena/arena_props.gd) `placements` et [scripts/modes/nawak.gd](scripts/modes/nawak.gd) `box_places`, devenus statiques pour être lus avant la construction. En ligne, la graine est le numéro du match. [scripts/core/net.gd](scripts/core/net.gd) `VERSION` 1 → 2 : une ancienne version placerait les voitures ailleurs.
+- **Défauts trouvés par les tests et corrigés** — 4 m d'écart avec les objets : un long véhicule touchait une botte ou une barrière. Places tirées dans la grange du Champ de maïs.
+- **Tests Web** (Chromium, rendu logiciel) — `departs_web.js` (nouveau), dix arènes, 600 tirages chacune : 0 écart ; joueur dans les quatre quarts de chaque arène (16 à 38 % chacun) ; places de l'hôte suivies, places invalides refusées. `ia_web.js` : dix arènes, 0 écart. `node --check` : OK.
+- **Tests Godot** (4.7) — `departs.gd` (nouveau), dix arènes, 300 tirages chacune : 0 écart, aucun corps solide sous les places, même graine et mêmes places.
+- **En cours à l'enregistrement, résultat non connu** — `ia.gd` ; bancs « partie » web et Godot ; `fury_match.gd`, `cockpit_match.gd` ; matchs web dessinés ; places identiques entre qualités Low et xHigh dans Godot.
+- **Non vérifié** — Aucun appareil réel, ni partie en ligne entre deux appareils.
+- **Reprise** — Guides à jour : [Validation](guides/agents/validation.md), [Arènes](guides/agents/arenes.md). Finir les contrôles ci-dessus et compléter cette entrée avant toute fusion.

@@ -16,7 +16,7 @@ signal lobby_changed          # liste des joueurs, réglages de l'hôte ou état
 signal message(text: String)  # à afficher (joueur parti, hôte parti...)
 
 const PORT := 7777
-const VERSION := 1            # deux versions différentes du jeu ne peuvent pas jouer ensemble
+const VERSION := 2            # deux versions différentes du jeu ne peuvent pas jouer ensemble
 const SEND_HZ := 20.0
 const STATE_LEN := 30         # nombres envoyés pour chaque voiture (voir Car.net_state)
 

@@ -3627,6 +3627,7 @@ class Car{
   if(act&&!air&&!ip.hb&&spd>1){const mu=(muF+muR)*.5,ba=this.gear>0&&vf>0?1-.34*(1-sF)+.05*(1-sR)+(lift?T.lo:0)-(T.dk==='x4'?.08*this.tar:0):1,wM=mu*G*1.7*ba/Math.max(spd,2.5),wK=clamp(-vf*Math.tan(delta)/wb*ba,-wM,wM),er=Math.abs(wK-this.w);this.w+=(wK-this.w)*Math.min(1,dt*T.yr*(1-.8*this.wet)*clamp(1.4-er*.3,.25,1)*(1-this.stun*.85))}
   let kfx=0,kfz=0;if(!air&&!(act&&ip.hb)){const v2=this.vx*rgx+this.vz*rgz,k=(1-Math.exp(-dt*(act?4.5:2.5)*(1-.85*this.wet)*(1-this.mud*.45)*(1+this.tar*.4)*(1-this.ice*ICED)*(1-.55*(1-sR))*(lift&&T.eng==='r'?.75:1)*(1-this.stun*.7)))*Math.min(1,gnd);this.vx-=rgx*v2*k;this.vz-=rgz*v2*k;kfx=-rgx*v2*k*m/dt;kfz=-rgz*v2*k*m/dt}
   this.w*=1-(air?.1:.35)*dt;
+  if(this.hold&&!air){const k=Math.exp(-dt*8);this.vx*=k;this.vz*=k}/* countdown: stays put, even on a slope (as car.gd) */
   this.x+=this.vx*dt;this.z+=this.vz*dt;this.h+=this.w*dt;
   {const Fl=Fo+T.cd*vf*spd,soft=clamp(this.mud+(1-this.tar)*.25,0,1)*(1-this.ice),trip=Math.sign(vr)*m*G*TRIPK*soft*clamp((Math.abs(vr)-4)/8,0,1)*this.hc*Math.min(1,gnd);
    this.vert(dt,ffx+frx+fwx*Fl+kfx,ffz+frz+fwz*Fl+kfz,trip,act&&air?ip.brk-ip.thr:0)}
@@ -4955,13 +4956,22 @@ function warmSup(){if(warmJ){const t0=performance.now();let r;do r=warmJ.J.next(
  const c=new Car(id,{name:'',isP:false,liv:{base:0x8a8f96,t:0,c2:0,c3:0},num:7,cargo:0xd2cab6,supA:1});warmJ={c,J:warmGo(c,VEH[id])}}
 /* models of the next grid: only those the arena allows (arOK; Alaska: all-wheel drive), drawn without repeat while there are enough; a refused model never fills a grid */
 function gridIds(n){const ids=admIds().filter(vehOk);let pool=(nextPool||[]).filter(id=>arOK(id)&&arenaOk(ARN,id)&&vehOk(id));nextPool=null;WTRY.clear();while(ids.length&&pool.length<n)pool=pool.concat(shuffle(ids.slice()));return pool.slice(0,n)}
+/* starts: n places drawn at random all over the arena, [x, z, heading], first the player's (Arena.starts in Godot). Clear of walls, obstacles, props and bonus boxes; no ramp, crest, slope over 15 %, corn, barn, water or high deck; 22 m apart, less if the arena is full;
+   facing the centre, more or less, or the nearest way with 16 m free ahead and 8 behind. gridSp: the planned grid, should no place be found */
+const gridSp=(i,n)=>{if(A7||A8||A9){const S=(A7?CITY:A8?MZ:AK).SP;return S[i%S.length]}if(A10)return ctSp(i,n);if(A3)return skSp(i,n);const a=-Math.PI/2+i/n*Math.PI*2,x=Math.cos(a)*AX*.7,z=Math.sin(a)*AZ*.64;return[x,z,Math.atan2(-x,-z)]};
+function startOk(x,z){if(clr(x,z)<4.5||A8&&(mzCorn(x,z)<2.5||mzPond(x,z)<3||Math.hypot(x-MZ.BN[0],z-MZ.BN[1])<10)||A10&&z-ctSh(x)<3)return false;const h=hgt(x,z);if(A3&&h>.3)return false;
+ for(let k=0;k<4;k++)for(const r of[2,4]){const u=Math.sin(k*Math.PI/4)*r,v=Math.cos(k*Math.PI/4)*r,a=hgt(x+u,z+v),b=hgt(x-u,z-v);if(Math.abs(a-b)>r*.3||Math.abs((a+b)/2-h)>.15)return false}
+ return PLACE.every(p=>Math.hypot(p[1]-x,p[2]-z)>5.5)&&(mode!=='nawak'||NWBP.every(p=>Math.hypot(p[0]-x,p[1]-z)>7))}
+function startDir(x,z){const a=Math.atan2(-x,-z)+rnd(-.5,.5);for(let k=0;k<16;k++){const h=a+(k%2?1:-1)*Math.ceil(k/2)*Math.PI/8,sx=Math.sin(h),sz=Math.cos(h);let ok=true;for(let d=-8;ok&&d<=16;d+=2)ok=clr(x+sx*d,z+sz*d)>1.8&&!(A8&&d<9&&mzCorn(x+sx*d,z+sz*d)<.5);if(ok)return wrapA(h)}return null}
+function starts(n){const P=[];let D=22;for(let t=0;P.length<n&&t<6000;t++){if(t%150===149)D=Math.max(9,D*.93);const x=rnd(-AX,AX),z=rnd(-AZ,AZ);if(P.some(p=>Math.hypot(p[0]-x,p[1]-z)<D)||!startOk(x,z))continue;const h=startDir(x,z);if(h!==null)P.push([r2(x),r2(z),r2(h)])}
+ return P.length<n?Array.from({length:n},(_,i)=>gridSp(i,n)):P}
 function newMatch(attract){clearMatch();resetProps();simT=0;matchT=0;winner=null;endT=0;attractT=0;specIdx=0;
  const fury=mode==='fury',pool=gridIds(!VEH||!Object.keys(VEH).length?0:attract?(XL?12:7):nOpp+1),/* pas de modèle : arène vide */n=pool.length;
- const names=shuffle((fury?FNAMES:NAMES).slice()),cols=shuffle((fury?FCOLS:mode==='nawak'?NCOLS:CLS).slice());
- for(let i=0;i<n;i++){const ang=-Math.PI/2+i/n*Math.PI*2,SP=A7?CITY.SP[i%CITY.SP.length]:A8?MZ.SP[i%MZ.SP.length]:A9?AK.SP[i%AK.SP.length]:A10?ctSp(i,n):A3?skSp(i,n):null,x=SP?SP[0]:Math.cos(ang)*AX*.7,z=SP?SP[1]:Math.sin(ang)*AZ*.64,isP=!attract&&i===0;
+ const names=shuffle((fury?FNAMES:NAMES).slice()),cols=shuffle((fury?FCOLS:mode==='nawak'?NCOLS:CLS).slice()),SP=starts(n);
+ for(let i=0;i<n;i++){const[x,z,h]=SP[i],isP=!attract&&i===0;
   const liv=isP?playerLiv():mkLiv(fury,cols[i%cols.length]);
   const c=new Car(isP?pType:pool[i],{name:isP?(PROF.name||'Toi'):names[i%names.length]+(i>=names.length?' Jr':''),isP,liv,kit:isP?playerKit():null,fury,nawak:mode==='nawak',num:isP?getCust().num:2+Math.floor(Math.random()*97),cargo:fury?pick([0x5e5246,0x4a4a42,0x6b4a30]):pick([0xd2cab6,0x7d8a6a,0xe8e2d4,0x8c2f22])});
-  c.x=x;c.z=z;c.y=c.gP=hgt(x,z);c.h=SP?SP[2]:Math.atan2(-x,-z)+rnd(-.06,.06);c.hold=!attract;cars.push(c);if(isP)player=c}
+  c.x=x;c.z=z;c.y=c.gP=hgt(x,z);c.h=h;c.hold=!attract;cars.push(c);if(isP)player=c}
  state=attract?'attract':'count';count=3.6;lastCount=9;cam.mode=store.get('cam',0);wxStart()}
 const aliveN=()=>cars.reduce((s,c)=>s+(c.alive?1:0),0);
 function playerOut(){if(state!=='play')return;player.place=aliveN()+1;player.outT=matchT;state='dead';big('HS !');setTimeout(()=>{if(state==='dead')showRes('out')},1800)}
@@ -5267,12 +5277,13 @@ $('mpPick').onclick=()=>{pickVeh($('mpPick').dataset.pick);mpPresence();mpRender
 $('mpReady').onclick=()=>{NET.ready=!NET.ready;mpPresence();mpRender()};
 $('mbM').onclick=()=>{NET.bots=Math.max(0,NET.bots-1);store.set('mpbots',NET.bots);mpRender()};$('mbP').onclick=()=>{NET.bots=Math.min(MAXC>12?19:7,NET.bots+1);store.set('mpbots',NET.bots);mpRender()};
 $('mpGo').onclick=()=>{if(!NET.room||!NET.me||!arenaOk(ARN,pType))return;if(!arOK(pType)||mpBad().length){mpRender();return}const others=mpPlayers().filter(p=>!p.sameTab&&p.presence.ar===ARN&&!p.presence.gid&&arenaOk(ARN,p.presence.ty)).map(p=>p.peer).sort().slice(0,XL?19:7),pl=[NET.me].concat(others),nb=Math.max(0,Math.min(NET.bots,(XL?20:8)-pl.length)),fury=mode==='fury',cols=shuffle((fury?FCOLS:mode==='nawak'?NCOLS:CLS).slice()),names=shuffle((fury?FNAMES:NAMES).slice()),ids=admIds();   /* bots: only models the arena allows */
- const g={id:Math.random().toString(36).slice(2,9),md:mode,ar:ARN,pl,bt:Array.from({length:nb},(_,j)=>({t:pick(ids),c:cols[j%cols.length],n:names[j%names.length]})),ts:Date.now()};NET.room.presence({g}).catch(()=>{});netStartGame(g,NET.me)};
+ const g={id:Math.random().toString(36).slice(2,9),md:mode,ar:ARN,pl,bt:Array.from({length:nb},(_,j)=>({t:pick(ids),c:cols[j%cols.length],n:names[j%names.length]})),sp:starts(pl.length+nb),ts:Date.now()};NET.room.presence({g}).catch(()=>{});netStartGame(g,NET.me)};
 function netStartGame(g,hp){NET.game=g;NET.host=hp===NET.me;NET.hostPeer=hp;NET.lastTs=g.ts;NET.ev=[];NET.seen={};NET.rs={};NET.seq=0;if(g.md!==mode)setMode(g.md);if(NET.room)NET.room.presence({gid:g.id}).catch(()=>{});startGame(g)}
 function netEnd(){if(!NET.game)return;NET.game=null;NET.ready=false;if(NET.room)NET.room.presence({c:null,b:null,ev:null,gid:null,g:null,rd:0}).catch(()=>{});for(const c of cars)c.remote=false}
 function sanLiv(lv,fury){if(!lv||typeof lv!=='object')return mkLiv(fury,0x888888);const n=v=>Number.isFinite(+v)?(+v)&0xffffff:0;return{base:n(lv.base),t:clamp(+lv.t|0,0,9),w:clamp(+lv.w|0,0,3),c2:n(lv.c2),c3:n(lv.c3)}}
 function netMatch(g){clearMatch();resetProps();simT=0;matchT=0;winner=null;endT=0;attractT=0;specIdx=0;
- const N=g.pl.length+g.bt.length,fury=mode==='fury',nw=mode==='nawak',place=(c,i)=>{const ang=-Math.PI/2+i/N*Math.PI*2,SP=A7?CITY.SP[i%CITY.SP.length]:A8?MZ.SP[i%MZ.SP.length]:A9?AK.SP[i%AK.SP.length]:A10?ctSp(i,N):A3?skSp(i,N):null,x=SP?SP[0]:Math.cos(ang)*AX*.7,z=SP?SP[1]:Math.sin(ang)*AZ*.64;c.x=x;c.z=z;c.y=c.gP=hgt(x,z);c.h=SP?SP[2]:Math.atan2(-x,-z);c.hold=true;cars.push(c)};
+ const N=g.pl.length+g.bt.length,fury=mode==='fury',nw=mode==='nawak',/* drawn by the host; an older or a broken page sends none: planned grid */
+  spOk=Array.isArray(g.sp)&&g.sp.length===N&&g.sp.every(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)&&clr(p[0],p[1])>2),place=(c,i)=>{const[x,z,h]=spOk?g.sp[i]:gridSp(i,N);c.x=x;c.z=z;c.y=c.gP=hgt(x,z);c.h=h;c.hold=true;cars.push(c)};
  g.pl.forEach((pid,i)=>{if(pid===NET.me){const c=new Car(pType,{name:PROF.name||'Toi',isP:true,liv:playerLiv(),kit:playerKit(),fury,nawak:nw,num:getCust().num,cargo:0xd2cab6});c.net=pid;place(c,i);player=c;return}
   const pr=(NET.peers.find(p=>p.peer===pid)||{presence:{}}).presence;if(!arOK(pr.ty))return;   /* a refused vehicle never joins the grid */
   const ty=vehAlt(TYPES[pr.ty]?pr.ty:'x4'),kt=Array.isArray(pr.kt)?pr.kt.filter(k=>(ITEMS[mode]||[]).some(it=>it.id===k)):[];

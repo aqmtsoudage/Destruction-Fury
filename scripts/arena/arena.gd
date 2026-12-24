@@ -506,10 +506,86 @@ func _nav_init() -> void:
 					_nav_next[i][j] = _nav_next[i][k]
 
 
-## Place et cap de départ du véhicule i parmi n : Vector3(x, z, cap). Cercle tourné vers le
-## centre comme le jeu web ; à City, des places dans les rues et sur la place (CityData.SPAWNS) ;
-## au Skatepark, une ellipse sur l'esplanade (SkateData.spawn) ; en Alaska, sur la plaine (AlaskaData.SPAWNS).
-func spawn_at(i: int, n: int) -> Vector3:
+## Places de départ de n véhicules, tirées au hasard dans toute l'arène : Vector3(x, z, cap), la première pour le joueur
+## (starts dans docs/index.html). Loin des murs, des obstacles, des objets et des caisses bonus ; ni tremplin, ni crête, ni
+## maïs, ni grange, ni eau ; à 22 m les unes des autres, moins si l'arène est pleine. En ligne, sd est la graine commune à tous.
+func starts(n: int, nawak: bool, sd := randi()) -> Array[Vector3]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = sd
+	# Tous les objets, quel que soit le réglage « Décors » : en ligne, chacun a le sien.
+	var things: Array[Vector3] = []             # x, z, écart à garder
+	for e: Array in ArenaProps.placements(kind, true):
+		things.append(Vector3(e[1], e[2], 5.5))
+	if nawak:
+		for q in Nawak.box_places(self):
+			things.append(Vector3(q.x, q.y, 7.0))
+	var out: Array[Vector3] = []
+	var gap := 22.0
+	for t in 6000:
+		if out.size() >= n:
+			return out
+		if t % 150 == 149:
+			gap = maxf(9.0, gap * 0.93)
+		var x := rng.randf_range(-data.half_x, data.half_x)
+		var z := rng.randf_range(-data.half_z, data.half_z)
+		var ok := _start_ok(x, z)
+		for p in out:
+			ok = ok and Vector2(p.x - x, p.y - z).length() >= gap
+		for p in things:
+			ok = ok and Vector2(p.x - x, p.y - z).length() > p.z
+		if ok:
+			var h := _start_dir(x, z, rng.randf_range(-0.5, 0.5))
+			if h != INF:
+				out.append(Vector3(x, z, h))
+	if out.size() < n:
+		out.clear()
+		for i in n:
+			out.append(_grid_at(i, n))
+	return out
+
+
+func _start_ok(x: float, z: float) -> bool:
+	if clearance(x, z) < 4.5:
+		return false
+	if kind == MAIS and (MaisData.corn_d(x, z, sdf(x, z)) < 2.5 or MaisData.pond_edge(x, z) < 3.0
+			or Vector2(x, z).distance_to(MaisData.BARN) < 10.0):
+		return false
+	if kind == COTE and z - CoteData.shore_z(x) < 3.0:
+		return false
+	var h := height_at(x, z)
+	if kind == SKATEPARK and h > 0.3:
+		return false
+	# Pente de 15 % au plus, ni bosse ni creux de plus de 15 cm.
+	for k in 4:
+		for r: float in [2.0, 4.0]:
+			var u := sin(k * PI / 4.0) * r
+			var v := cos(k * PI / 4.0) * r
+			var a := height_at(x + u, z + v)
+			var b := height_at(x - u, z - v)
+			if absf(a - b) > r * 0.3 or absf((a + b) * 0.5 - h) > 0.15:
+				return false
+	return true
+
+
+## Cap de départ : vers le centre à off près, sinon le plus proche avec 16 m libres devant et 8 derrière ; INF si aucun.
+func _start_dir(x: float, z: float, off: float) -> float:
+	for k in 16:
+		var h := atan2(-x, -z) + off + (1.0 if k % 2 else -1.0) * ceilf(k / 2.0) * PI / 8.0
+		var ok := true
+		for i in range(-4, 9):
+			var px := x + sin(h) * i * 2.0
+			var pz := z + cos(h) * i * 2.0
+			if clearance(px, pz) <= 1.8 or (kind == MAIS and i < 5 and MaisData.corn_d(px, pz, sdf(px, pz)) < 0.5):
+				ok = false
+				break
+		if ok:
+			return wrapf(h, -PI, PI)
+	return INF
+
+
+## Grille prévue à la construction de l'arène, si le tirage ne trouve pas assez de places : cercle tourné vers le
+## centre ; à City, des places dans les rues ; au Skatepark, une ellipse sur l'esplanade ; en Alaska, sur la plaine.
+func _grid_at(i: int, n: int) -> Vector3:
 	if kind == CITY:
 		return CityData.SPAWNS[i % CityData.SPAWNS.size()]
 	if kind == MAIS:

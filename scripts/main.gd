@@ -515,6 +515,7 @@ func _spawn_cars(demo := false) -> void:
 	names.shuffle()
 	var cols := (FURY_COLORS if fury else (NAWAK_COLORS if game_mode == "nawak" else COLORS)).duplicate()
 	cols.shuffle()
+	var places := arena.starts(n, game_mode == "nawak")
 	for i in n:
 		var is_p := i == 0 and not demo
 		var j := i if demo else i - 1          # rang parmi les adversaires
@@ -543,12 +544,8 @@ func _spawn_cars(demo := false) -> void:
 		car.hold = not demo
 		car.demo = demo
 		add_child(car)
-		# Placés en cercle, tournés vers le centre (comme le jeu web).
-		var sp := arena.spawn_at(i, n)
-		var x := sp.x
-		var z := sp.y
-		var h := sp.z + (0.0 if is_p else randf_range(-0.06, 0.06))
-		car.global_transform = Transform3D(Basis(Vector3.UP, h), Vector3(x, arena.height_at(x, z) + 0.15, z))
+		var sp := places[i]
+		car.global_transform = Transform3D(Basis(Vector3.UP, sp.z), Vector3(sp.x, arena.height_at(sp.x, sp.y) + 0.15, sp.y))
 		car.reset_physics_interpolation()
 		car.eliminated.connect(_on_eliminated)
 		car.notice.connect(func(t: String) -> void: _feed(t, true))
@@ -565,6 +562,7 @@ func _spawn_net() -> void:
 	var bt: Array = g["bt"]
 	var n := pl.size() + bt.size()
 	var me := Net.my_id()
+	var places := arena.starts(n, game_mode == "nawak", int(g["id"]))       # même tirage chez tous les joueurs
 	for i in n:
 		var car := Car.new()
 		car.net_idx = i
@@ -601,7 +599,7 @@ func _spawn_net() -> void:
 			car.ai = AIDriver.new(car, arena, difficulty)
 		car.hold = true
 		add_child(car)
-		var sp := arena.spawn_at(i, n)
+		var sp := places[i]
 		car.global_transform = Transform3D(Basis(Vector3.UP, sp.z), Vector3(sp.x, arena.height_at(sp.x, sp.y) + 0.15, sp.y))
 		car.reset_physics_interpolation()
 		car.eliminated.connect(_on_eliminated)
