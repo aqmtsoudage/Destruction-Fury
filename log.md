@@ -5049,3 +5049,13 @@ Claude Code · `feat/oldschool-citroen-ds21` · base [5fe6ba5](https://github.co
 - **Vu, non corrigé** — En scène (Godot Low), environ 168 000 triangles visibles contre 150 000 pour `o7` : la caisse est redécoupée pour les dégâts et elle est grande. Effet sur la fluidité non mesuré.
 - **Non testé** — iPhone, PC, Mac et carte graphique réels, FPS, multijoueur, écoute du son.
 - **Reprise** — Prochaine action : essai par le propriétaire, puis décision de fusion. `CATS`, `TYPES`, `SIL` et `DEFAULT_IDS` se touchent avec les autres Old School : garder les deux côtés.
+
+## 24 décembre 2026 — La Déesse (o8), deuxième jalon · Tablier, planche et fiche
+
+Claude Code · `feat/oldschool-citroen-ds21` · base : premier jalon, même branche · Web et Godot · suite de l'entrée précédente
+
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** (`o8_x`) — Tablier noir entre moteur et habitacle. Avant : capot arraché, on voyait les sièges à travers la baie. Paquets refaits : Standard 46 318 triangles, xHigh 134 793, 53 maillages, 24 matières, `WHEELCLASH` 0 dans les deux.
+- **[guides/vehicules/o8.jpg](guides/vehicules/o8.jpg)** — Planche : dix rendus Blender du modèle xHigh, dont deux grandes vues axiales, gris de contrôle et Blanc Carrare au même cadrage, quatre gros plans, chiffres et limites.
+- **Fiche** — `docs/fiches/o8*.webp`, `assets/ui/fiches/o8*.res`.
+- **Tests rejoués sur les paquets définitifs** — `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; parties Godot Low Classique, Standard Fury et xHigh Nawak : OK.
+- **Chocs relus** — Six chocs en web Standard, en Godot Low et en Godot xHigh (OpenGL logiciel) avant l'ajout du tablier ; chocs avant et gros choc rejoués après, en Godot Standard : baie fermée, pièces détachées sans reste.

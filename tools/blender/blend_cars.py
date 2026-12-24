@@ -23023,6 +23023,7 @@ def o8_x(S,m):
         z=.5230+.0118*i
         for sd in(1,-1):R=[(fx(y,z),y) for y in np.linspace(.282,.392,4)];loft_rings('bar',[[(x+.0020,sd*y,z+.0045),(x+.0210,sd*y,z-.0005),(x+.0210,sd*y,z-.0030),(x+.0020,sd*y,z+.0010)] for x,y in R],TR,smooth=False)
     ys=np.linspace(-.440,.440,13);loft_rings('gframe',[[(fx(y,.592)+a,y,z) for a,z in((-.004,.5985),(.0180,.5975),(.0230,.5925),(.0180,.5875),(-.004,.5865))] for y in ys],CH)
+    prism_x('under',[(-.700,.300),(.700,.300),(.780,.420),(.780,.800),(.700,.862),(-.700,.862),(-.780,.800),(-.780,.420)],.952,.960,TR)      # tablier : capot arraché, l'habitacle ne se voit pas à travers la baie
     for sd in(1,-1):prism_y('under',[(1.04,.690),(1.04,.275),(1.880,.275),(2.060,.350),(2.060,.690)],*sorted((sd*.497,sd*.503)),TR)      # joue de moteur : pas de jour d'un passage de roue à l'autre
     x=float(kf.pts([(0,.470)],'f')[0,0]);box('gframe',.010,.560,.112,(x-.0050,0,.5180),TR,.002 if X else 0,(0,-.06,0),seg=1);box('gframe',.010,.546,.098,(x-.0030,0,.5180),PN,0,(0,-.06,0),seg=1);o8_plaque('gframe',x+.0055,.5170,1,PL)
     # --- butoirs avant noirs, bande de caoutchouc, tampons arrière

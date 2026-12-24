@@ -2,7 +2,7 @@
 
 ## État livré · La Déesse, jouable sur Web et Godot
 
-24 décembre 2026. Troisième voiture d'Old School, PR vers `main`, non fusionnée. Standard 46 098 triangles, xHigh 134 573, 53 maillages, 24 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o8.md ; essais dans log.md.
+24 décembre 2026. Troisième voiture d'Old School, PR vers `main`, non fusionnée. Standard 46 318 triangles, xHigh 134 793, 53 maillages, 24 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o8.md ; essais dans log.md.
 
 - Planche : guides/vehicules/o8.jpg.
 - Ajout commun : `wxa`, voies avant et arrière distinctes, sans effet sur les véhicules qui ne le portent pas.
