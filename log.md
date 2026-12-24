@@ -4499,6 +4499,17 @@ Claude Code · `feat/oldschool-jaguar-type-e` · base [07908c7](https://github.c
 - **Tests Godot** (4.7.2) — `cockpit_fit` : 48 véhicules en High et xHigh, OK. `cockpit_match` `o1` Standard Fury et xHigh Classique, `crush_box` `o1` et `e3` : OK. Départs Low Fury et xHigh Nawak avec `o1`, Standard Classique avec `g1`, Standard Fury avec `u1` : bon paquet, 0 erreur de script. Six chocs d'`o1` en Standard (OpenGL logiciel) relus : rien ne flotte.
 - **Tests Web** (Chromium, rendu logiciel, après fusion de `main`) — `o1` en Low Nawak, Standard Classique, xHigh Fury et Classique, `g1` Standard Fury, `u1` et `tg` Standard Classique : bon paquet, 0 erreur. Vue cockpit d'`o1` à droite, montant à sa place en Standard et xHigh.
 
+## 24 décembre 2026 — La Féline (o1), quatrième jalon · Prise d'air, planche et fin des essais
+
+Claude Code · `feat/oldschool-jaguar-type-e` · suite de l'entrée « troisième jalon » · Web et Godot
+
+- **Avant.** Au soleil bas du Stade, la paroi de la prise d'air d'`o1` prenait un gris clair : elle utilisait le noir commun, un peu métallique.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** (`o1_x`) — Matière `boucheo1`, noir mat propre au modèle. Géométrie inchangée.
+- **Paquets** (`IDS=o1`) — Les quatre paquets et la fiche d'`o1` dans `vehicles_meta.gd` ; aucun autre véhicule. Standard 49 974 triangles, xHigh 138 092, 46 maillages, 24 matières, `WHEELCLASH` 0 dans les deux qualités.
+- **[guides/vehicules/o1.jpg](guides/vehicules/o1.jpg)** — Planche de catalogue, rendue avant ce changement de noir, invisible en studio.
+- **Tests Web** (Chromium, rendu logiciel) — Départ Standard Fury, vues de près en Standard et xHigh : 0 erreur. Six chocs en xHigh relus : aucune garniture ne flotte. `lots_web` : 9 états, 0 écart en Standard et en xHigh Fury (ce dernier avant le changement de noir). `test_dfv_packages.py` 48 + 48, `test_web_vehicle_packages.js` : OK.
+- **Tests Godot** (4.7.2) — Import sans erreur de script.
+
 ## 24 décembre 2026 — La Riviera (o5), premier jalon · Modèle Blender, paquets et raccordement aux deux jeux
 
 Claude Code · `feat/oldschool-mercedes-280sl` · base [55bae28](https://github.com/aqmtsoudage/Destruction-Fury/commit/55bae28) (branche de La Féline, non fusionnée) · suite des entrées « La Féline (o1) » · Web et Godot
