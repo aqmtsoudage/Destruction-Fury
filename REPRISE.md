@@ -1,3 +1,13 @@
+# o7 · feat/oldschool-mustang-1967
+
+## État livré · La Sauvage, jouable sur Web et Godot
+
+24 décembre 2026. Deuxième voiture d'Old School, PR vers `main`, non fusionnée ; la catégorie est dans `main` depuis la [PR 222](https://github.com/aqmtsoudage/Destruction-Fury/pull/222). Standard 49 021 triangles, xHigh 125 113, 47 maillages, 22 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o7.md ; essais dans log.md.
+
+- Planche : guides/vehicules/o7.jpg.
+- Ouvert : face, dos et dessus non certifiables sans plan ; côté de la sortie d'échappement supposé ; aucun essai sur appareil réel ni en multijoueur.
+- Prochaine action : essai par le propriétaire, puis décision de fusion ; `CATS`, `TYPES`, `SIL` et `DEFAULT_IDS` se touchent avec les autres Old School, garder les deux côtés.
+
 # o1 · feat/oldschool-jaguar-type-e
 
 ## État livré · La Féline, jouable sur Web et Godot
