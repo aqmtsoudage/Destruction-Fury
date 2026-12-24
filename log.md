@@ -5537,3 +5537,21 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base [6e0f1ad](https://github
 - **Fusion de `main`** (`81e3792`, PR 236, glace fragile) — Conflits dans `docs/index.html` (`vis`, `emit`, `rules`), `scripts/vehicle/car.gd` (variables) et `log.md` : les deux comportements gardés. Une voiture sous la glace suit toujours sa propre règle. Rejoués après fusion : `epaves_web.js` gouffre Standard (5,1 à 6,8 s) et Alaska Low ; `epaves.gd` gouffre (5,1 à 7,6 s) et Alaska ; `alaska_web.js` `fragile` et `gouffre` (`ji`) ; `alaska.gd` `gouffre` et `fragile` (`jp`) ; import Godot : 0 écart, 0 erreur.
 - **À savoir pour `alaska.gd`** — Lancer `fragile` à part de `gouffre`, qui détruit la voiture du joueur, et avec un affichage : il prend des captures et reste bloqué avec `--headless`.
 - **Reprise** — Prochaine action : fusion à la demande du propriétaire.
+
+## 24 décembre 2026 — Performances · Alaska : une voiture passée sous la glace dort elle aussi, limite ferme dans le gouffre
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · suite de l'entrée précédente, `main` à [81e3792](https://github.com/aqmtsoudage/Destruction-Fury/commit/81e3792) (PR 236) · Web et Godot
+
+- **Demande.** Même mise en sommeil quand la glace casse, puis pull request et fusion.
+- **Avant.** Sous la glace, la voiture était cachée à 8 s mais le calcul de sa chute (web), ses dégâts, ses particules et ses lots (Godot) continuaient jusqu'à la fin de la partie.
+- **Après.** Cinq secondes après la rupture, à 8 m sous l'eau opaque, elle n'est plus ni dessinée ni calculée. Les bulles vont jusqu'à leur terme (6,5 s).
+- **Gouffre, limite ferme.** Une voiture qui glisse encore lentement retardait son sommeil (jusqu'à 8,8 s mesurées sur Godot). Seuil porté à 2 m/s, et sommeil à 7 s quoi qu'il arrive (vue cockpit exceptée).
+- **Trouvé, non corrigé** — Godot : posée par le test au bout nord du gouffre (66 ; -76), une voiture a traversé la paroi et tombait sans fin sous le décor. La limite de 7 s la fige ; la traversée elle-même reste possible.
+- **Web** — [docs/index.html](docs/index.html) : `Car.abyss` (nouveau), `vis`, `moved`, `doze`.
+- **Godot** — [scripts/vehicle/car.gd](scripts/vehicle/car.gd) : `_physics_process`, `_doze`, `_sleep`, `net_receive`.
+- **Tests** — `epaves_web.js glace=1` (nouveau), Standard et High, et `epaves.gd -- 9 classic 1 glace` (nouveau) : cinq voitures dont celle du joueur et une épave endormie, 5,0 s, aucun nœud actif, aucune bouffée ; le web vérifie aussi un changement de réglages et une nouvelle partie. Gouffre après la limite : web 5,1 à 7,0 s, Godot 5,1 à 6,5 s (trois passages). `epaves_web.js` Stade : 0 écart. `alaska_web.js` `fragile` (`ji`), `alaska.gd` `fragile` (`jp`, avec affichage), `drive_web.js` 55 véhicules, match web Classique en Alaska : aucun écart, aucune erreur.
+- **Test corrigé, `epaves.gd` en Alaska** — Avec les départs au hasard et la glace fragile, la voiture de choc glissait parfois derrière la rubalise et coulait avant l'essai (2 tirages sur 6). Elle attend maintenant en l'air.
+- **Test instable, déjà consigné** — `epaves.gd` : une épave replacée n'est pas toujours rendormie avant le choc (4 passages sur 9 au Stade et en Alaska). Même message que sur `main` (entrée de la PR 236) ; le code des épaves ordinaires n'a pas changé ici. Non corrigé.
+- **Écart du banc, `alaska_web.js gouffre`** — « Élimination non créditée » 3 fois sur 11 ici, 0 sur 10 sur `main`. Trace relue : ce rival, tiré au hasard et posé à 2 m du vide, y glisse seul avant d'être touché ; rien n'est à créditer. Le code changé ne sert qu'après la chute. Non corrigé.
+- **Non vérifié** — Aucun appareil réel, ni partie en ligne entre deux appareils.
+- **Reprise** — Pull request et fusion demandées par le propriétaire.

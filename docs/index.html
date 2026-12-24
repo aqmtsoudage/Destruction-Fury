@@ -2514,7 +2514,7 @@ const DIRTC=C3(0x8a7356),BURNC=C3(0x2a2522),WHITE=new THREE.Color(1,1,1);
 /* ---------- debris ---------- */
 const debris=[];
 function addDebris(o,r,vx,vy,vz,wheel){debris.push({o,r,vx,vy,vz,ax:wheel?0:rnd(-7,7),ay:rnd(-4,4),az:wheel?0:rnd(-7,7),wheel:!!wheel,rest:false});while(debris.length>DBMAX)dbFree(debris.shift())}
-const DBMAX=130,BURN=[18,34,52]/* secondes d'incendie d'une épave */,DLIFE=[10,20,30,60,120,0]/* secondes au sol d'une pièce arrachée (0 : jamais retirée ; DEBRIS_LIFE de quality.gd) */,DSINK=1.5,FELLS=5/* secondes entre la chute dans le gouffre et le sommeil (FELL_T de car.gd) */;
+const DBMAX=130,BURN=[18,34,52]/* secondes d'incendie d'une épave */,DLIFE=[10,20,30,60,120,0]/* secondes au sol d'une pièce arrachée (0 : jamais retirée ; DEBRIS_LIFE de quality.gd) */,DSINK=1.5,FELLS=5/* secondes entre la chute dans le gouffre, ou sous la glace, et le sommeil (FELL_T de car.gd) */;
 /* Débris posés : une pièce arrachée se dessine seule tant qu'elle vole ; au repos, ses sommets sont recopiés à leur place (coordonnées du monde) dans une page commune à toutes les
    pièces de même rendu. Un dessin par page au lieu d'un par pièce, ombre comprise, même image. Couleur, rugosité, métal, reflets et ombre de joint sont portés par les sommets.
    Restent seules : tôles peintes et pièces bosselées (chPatch), transparentes ou lumineuses. Au plus deux pièces recopiées par image. Seule et de moins de 20 cm, une pièce posée à plat ne projette plus d'ombre. */
@@ -4411,22 +4411,24 @@ class Car{
  /* Épave éteinte (cold) : le feu fini, plus de fumée ni de lueur, pièces réunies en moins de dessins, ombre de la caisse et des roues seules. Au repos une seconde, elle dort (slp) : ni physique,
     ni animation, ni suivi de ses pièces, son arbre réduit à ce qui se dessine. Elle reste un obstacle : le moindre choc ou déplacement la réveille (car_rest.gd de Godot) */
  cool(){if(this.cold)return;this.cold=1;if(this.burnG){this.burnG=0;this.paint.emissiveIntensity=this.pMat.emissiveIntensity=0}const K=[this.paint,this.pMat,this.glassMat,this.solid,MAT.tire];this.root.traverse(m=>{if(m.castShadow&&!m.userData.lot&&!K.includes(m.material))m.castShadow=false});const l=this.lot;if(l){l.cs=1;l.dirt=true;l.tD=l.tQ=this.fellT?-9:simT}}
- moved(){const p=this.sp,a=Math.abs,v=a(this.vx)+a(this.vz)+a(this.vy)+a(this.w)+a(this.rw||0)+a(this.pq||0),d=a(this.x-p[0])+a(this.y-p[1])+a(this.z-p[2])+a(this.h-p[3])+a(this.rl-p[4])+a(this.pit-p[5]);return this.remote?v>.12||d>.05:v>0||d>0}
+ moved(){if(this.sunk)return false;const p=this.sp,a=Math.abs,v=a(this.vx)+a(this.vz)+a(this.vy)+a(this.w)+a(this.rw||0)+a(this.pq||0),d=a(this.x-p[0])+a(this.y-p[1])+a(this.z-p[2])+a(this.h-p[3])+a(this.rl-p[4])+a(this.pit-p[5]);return this.remote?v>.12||d>.05:v>0||d>0}
  doze(dt){const fo=this.isFocus&&!this.fellT||this.ck&&this.ck.on;if(this.slp){if(fo||this.moved())this.wake();return}const l=this.lot;
-  if(Math.hypot(this.vx,this.vz)+Math.abs(this.vy)+Math.abs(this.w)+Math.abs(this.rw||0)+Math.abs(this.pq||0)>(this.fellT?1:.12)||fo||this.chDirty||this.nq&&this.nq.size||this.flk&&this.flk.length||l&&LOTK.on&&(l.cs||l.dirt||!l.on||LOTK.job&&LOTK.job.l===l)){this.rT=0;return}
+  if(Math.hypot(this.vx,this.vz)+Math.abs(this.vy)+Math.abs(this.w)+Math.abs(this.rw||0)+Math.abs(this.pq||0)>(this.fellT?simT-this.fellT>FELLS+2?1e9:2:.12)||fo||this.chDirty||this.nq&&this.nq.size||this.flk&&this.flk.length||l&&LOTK.on&&(l.cs||l.dirt||!l.on||LOTK.job&&LOTK.job.l===l)){this.rT=0;return}
   if((this.rT=(this.rT||0)+dt)<1&&!this.fellT)return;this.vx=this.vy=this.vz=this.w=this.rw=this.pq=0;this.sp=[this.x,this.y,this.z,this.h,this.rl,this.pit];this.slp=1}
  wake(){if(!this.slp)return;this.slp=this.rT=0;delete this.root.updateMatrixWorld;if(this.kid){for(const[o,c]of this.kid){for(const q of o.children)if(!c.includes(q))c.push(q);o.children=c}this.kid=null}}
  /* image de l'épave arrêtée : matrices figées, et seuls les objets qui se dessinent restent à parcourir */
  still(){const R=this.root,l=this.lot,S=new Set(),K=this.kid=[];if(this.corn)S.add(this.corn.me);if(l)for(const b of l.B)S.add(b.m).add(b.pm);
   const go=o=>{const c=o.children.filter(q=>{const v=S.has(q);if(!v&&!q.visible)return false;const d=q.children.length&&go(q);return d||v||(q.isMesh||q.isSprite||q.isLine||q.isPoints||q.isLight)&&q.layers.mask&1});if(c.length<o.children.length){K.push([o,o.children]);o.children=c}return c.length>0};
   go(R);R.updateMatrixWorld=()=>{};this.slp=3}
+ /* sous la glace : cinq secondes après, l'eau la cache ; ni dessin, ni calcul, ni lots, jusqu'à la fin de la partie */
+ abyss(){const l=this.lot;this.vx=this.vy=this.vz=this.w=this.rw=this.pq=0;if(l){LOTS.delete(l);if(LOTK.job&&LOTK.job.l===l)LOTK.job=null}this.root.visible=false;this.root.updateMatrixWorld=()=>{};this.slp=3}
  vis(dt){if(this.slp>1){const C=this.corn;if(C)C.me.visible=camera.position.distanceToSquared(this.root.position)<(LQ?600:1600);return}if(this.slp&&dt>0)this.slp=2;if(this.top===undefined){const r=this.root,p=r.position.clone(),q=r.quaternion.clone();r.position.set(0,0,0);r.quaternion.identity();r.updateMatrixWorld(true);this.top=new THREE.Box3().setFromObject(this.tilt).max.y;r.position.copy(p);r.quaternion.copy(q);r.updateMatrixWorld(true)}
   const hc=this.hc,cr=Math.cos(this.rl),sr=Math.sin(this.rl),cp=Math.cos(this.pit),sp=Math.sin(this.pit),c2=Math.cos(this.h),s2=Math.sin(this.h),uy=cr*cp;this.root.position.set(this.x-hc*(-sr*c2+cr*sp*s2),this.y+hc-hc*uy,this.z-hc*(sr*s2+cr*sp*c2));
   if(this.nq&&this.nq.size){for(const g of this.nq)smoothN(g);this.nq.clear()}
   {const b=this.blob,gy=gAt(this.x,this.z,this.y),up=this.y-gy;b.visible=uy>.6&&up<3.5&&!this.sunk;if(b.material.alphaMap!==BLOBM.alphaMap){b.material.alphaMap=BLOBM.alphaMap;b.material.needsUpdate=true}b.position.y=.05-(A10?up:Math.max(0,up));/* Pacific Fury: a car sunk in the sand sits below the terrain surface; the blob stays on it */b.material.opacity=(this.alive?.55:.4)*BLOBM.opacity/.55*clamp(1-up/3.5,0,1)}if(NIGHT&&!this.beams)this.mkBeams();if(this.beams)for(const b of this.beams)b.visible=NIGHT&&this.alive&&!b.userData.l.off;
   if(dt>0&&this.remote){if(!this.air){const sh=Math.sin(this.h),ch=Math.cos(this.h),hw=this.W*.42,hF=hgt(this.x+sh*this.a,this.z+ch*this.a),hR=hgt(this.x-sh*this.b,this.z-ch*this.b),hL=hgt(this.x+ch*hw,this.z-sh*hw),hRt=hgt(this.x-ch*hw,this.z+sh*hw),k=Math.min(1,dt*14);
     this.pit+=(-Math.atan((hF-hR)/this.T.wb)-this.pit)*k}else{this.pit=Math.min(.5,this.pit+dt*.25)}}
-  this.root.rotation.set(this.pit,this.h,this.rl);if(this.sunk)this.root.visible=simT-this.sunkT<8;if(dt<=0)return;
+  this.root.rotation.set(this.pit,this.h,this.rl);if(this.sunk&&simT-this.sunkT>FELLS){this.abyss();return}if(dt<=0)return;
   if(this.flash){const t=simT*7,al=this.alive,f=Math.floor(t)%2,g=Math.floor(t*2.5)%2;for(const it of this.flash.it){const k=!al?0:it.kind==='r'?Math.pow(Math.max(0,Math.sin(simT*9+it.ph)),6):it.kind==='g'?(g===it.ph&&f===it.ph?1:0):(f===it.ph?1:0);it.m.emissiveIntensity=.2+k*3.2;if(it.sp)it.sp.material.opacity=k*(NIGHT?.9:.55)}}
   if(this.drum&&this.alive)this.drum.rotation.z+=dt*1.5;
   const v=this.vs,tp=clamp(-this.axL*.006,-.05,.05)+this.sag.p,tr=clamp(this.ayX*.006,-.05,.05)+this.sag.r,d=Math.min(dt,.033);

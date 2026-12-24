@@ -3,7 +3,9 @@ extends SceneTree
 ## les pièces arrachées disparaissent au bout du temps réglé (Quality « dl »).
 ## godot --headless --path . --fixed-fps 60 --script tools/regression/epaves.gd [-- arène mode niveau]
 ## … -- 9 classic 1 gouffre : Alaska seulement, voitures jetées dans le gouffre (le joueur, une déjà détruite) : endormies en
-## 5 à 8 s, sans fumée ensuite, et de nouveau après qu'une voiture leur est retombée dessus.
+## 5 à 7 s, sans fumée ensuite, et de nouveau après qu'une voiture leur est retombée dessus.
+## … -- 9 classic 1 glace : voitures posées derrière la rubalise, dont celle du joueur et une épave endormie : 5 s après la
+## rupture de la glace, ni dessin ni calcul.
 ## Onze voitures abîmées puis détruites, l'horloge du match est avancée pour que le feu finisse aussitôt. Contrôles : plus
 ## aucune bouffée, toutes endormies et sans calcul, une voiture lancée pousse l'épave et l'abîme autant que si elle était
 ## éveillée, elle se rendort, pièces retirées après le temps réglé et gardées avec « Toujours ». Affiche le coût par image.
@@ -70,6 +72,50 @@ func elan(c, p) -> Vector3:
 	return Vector3.ZERO
 
 
+## Alaska : la glace cède sous cinq voitures.
+func glace(m, fx, p, w: Array) -> void:
+	var car := load("res://scripts/vehicle/car.gd")
+	while m.state != m.State.PLAY:
+		await physics_frame
+	var x: Array = [p] + w.slice(0, 4)
+	var e = x[4]
+	e.hp = 0.0
+	e.die()
+	e.cool()
+	for k in 600:
+		if e.asleep:
+			break
+		await physics_frame
+	non(e.asleep, "épave non endormie avant la rupture")
+	for i in 5:
+		var k := 14 + i * 4
+		x[i].global_transform = Transform3D(Basis(), Vector3(AlaskaData.TAPE_X + AlaskaData.TAPE_D * k, 0.3, AlaskaData.TAPE_Z[k] + 5.0))
+		x[i].linear_velocity = Vector3.ZERO
+		x[i].angular_velocity = Vector3.ZERO
+		x[i].hold = false
+	var dort := [0.0, 0.0, 0.0, 0.0, 0.0]
+	for k in 60 * 10:
+		await physics_frame
+		for i in 5:
+			if x[i].drowned and x[i].asleep and dort[i] == 0.0:
+				dort[i] = x[i].drown_time()
+	var t0: float = fx.smoke.now
+	var y := x.map(func(c) -> float: return c.global_position.y)
+	await wait(120)
+	for i in 5:
+		var c = x[i]
+		non(not c.alive and c.drowned, "%s encore en jeu" % c.type_id)
+		non(c.asleep and dort[i] >= 5.0 and dort[i] < 5.3, "%s : endormie %s à %.1f s" % [c.type_id, c.asleep, dort[i]])
+		non(not c.visible and c.freeze and c.global_position.y == y[i] and y[i] < -6.0, "%s : visible %s, figée %s, y %.1f" % [c.type_id, c.visible, c.freeze, y[i]])
+		for n: Node in [c] + c.find_children("*", "", true, false):
+			non(not n.is_processing() and not n.is_physics_processing(), "%s : %s calcule encore" % [c.type_id, n.name])
+	var nb := near(fx.smoke, t0, x) + near(fx.fire, t0, x)
+	non(nb == 0, "%d bouffées après le sommeil" % nb)
+	non(w[5].visible and not w[5].drowned, "une voiture restée sur la plaine ne doit rien perdre")
+	print("GLACE %s : endormies après (s) %s, %d écart(s)" % ["ECHEC" if bad else "OK", str(dort.map(func(v) -> String: return "%.1f" % v)), bad])
+	quit(1 if bad else 0)
+
+
 ## Alaska : chute dans le gouffre, puis une voiture qui retombe sur une épave endormie.
 func gouffre(m, fx, p, w: Array) -> void:
 	var car := load("res://scripts/vehicle/car.gd")
@@ -95,7 +141,7 @@ func gouffre(m, fx, p, w: Array) -> void:
 	for i in 5:
 		var c = x[i]
 		non(not c.alive and c.fell_t > 0.0, "%s encore en jeu" % c.type_id)
-		non(c.asleep and dort[i] >= 5.0 and dort[i] < 8.0, "%s : endormie %s à %.1f s, vitesse %.2f, lot au repos %s" % [c.type_id, c.asleep, dort[i], c.linear_velocity.length(), c.lot == null or c.lot.settled()])
+		non(c.asleep and dort[i] >= 5.0 and dort[i] < 7.5, "%s : endormie %s à %.1f s, vitesse %.2f, lot au repos %s" % [c.type_id, c.asleep, dort[i], c.linear_velocity.length(), c.lot == null or c.lot.settled()])
 		non(c.damage._burn_g == 0.0 and not c.damage.is_processing(), "%s brûle encore" % c.type_id)
 	non(not reste.asleep and not reste.cold, "une épave hors du gouffre ne doit pas être écourtée")
 	await wait(180)
@@ -139,7 +185,13 @@ func run() -> void:
 	if a.size() > 3 and a[3] == "gouffre":
 		await gouffre(m, fx, p, w)
 		return
+	if a.size() > 3 and a[3] == "glace":
+		await glace(m, fx, p, w)
+		return
 	p.hold = true                  # le joueur reste sur place, sauf pendant les chocs
+	if main.arena_kind == 9:       # Alaska : à l'abri en l'air, sinon il peut glisser derrière la rubalise et couler avant les chocs
+		p.freeze = true
+		p.global_position += Vector3.UP * 30.0
 	for c in w:
 		for i in 6:
 			var an := TAU * i / 6.0 + 0.4
