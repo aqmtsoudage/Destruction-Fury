@@ -5694,3 +5694,31 @@ Claude Code · `claude/kind-bell-jmdyqs` · base `main` à [426c0a1](https://git
 - **Performances, pendant la vague** (vue « plage », mer calme → vague) — Godot Low 156 → 142 ms, xHigh 695 → 773 ms (+11 %) ; web Low 132 → 145 ms (+10 %), xHigh 660 → 738 ms (+12 %).
 - **Non vérifié** — Aucun appareil réel ni carte graphique ; partie en ligne entre deux appareils ; sons non écoutés.
 - **Reprise** — Pull request ouverte vers `main`, fusion à la demande du propriétaire.
+
+## 24 décembre 2026 — Effe-560 (tw) · Refonte complète de la dépanneuse
+
+Claude Code · `refonte/ford-f650-tw` · base `main` à [426c0a1](https://github.com/aqmtsoudage/Destruction-Fury/commit/426c0a1) (travail commencé sur [8cbdced](https://github.com/aqmtsoudage/Destruction-Fury/commit/8cbdced)) · Web et Godot
+
+- **Demande.** Refaire entièrement `tw` d'après un Ford F-650 Super Duty 2017-2021, cabine simple, empattement 158 pouces, dépanneuse intégrée. Garder identifiant, nom, catégorie, personnalisations, masse, moteur et propulsion. Pas de remorquage jouable.
+- **Avant.** Modèle de la [PR 59](https://github.com/aqmtsoudage/Destruction-Fury/pull/59) : plateau à ridelles, grue simplifiée, pavillon trop bas de 11 cm environ, 75 objets et 33 matières, 29 044 et 85 236 triangles.
+- **Modèle** — [tools/blender/blend_cars.py](tools/blender/blend_cars.py), bloc `TW-BLOCK` : `TwNap`, `TwKit`, `TwCab`, `tw_coque`, `tw_flanc`, `hullfix_tw`, `tw_avant`, `tw_retros`, `tw_chassis`, `tw_arriere`, `rim_tw`, `tw_habitacle`, `tw_x` ; fiche `tw` de `SPEC0` et entrée `tw` de `GAME` réécrites. L'ancien `tw_hood` et ses relevés sont retirés. Détail, sources et cotes : [guides/tw.md](guides/tw.md).
+- **Paquets** — `docs/veh/{std,xq}/tw.dfv.gz`, `assets/vehicles/{,xq/}tw.glb`, bloc `tw` de `vehicles_meta.gd`, `rim_tw.jpg` (nouveau, `docs/tex` et `assets/textures`), fiches `docs/fiches/tw*.webp` et `assets/ui/fiches/tw*.res`. Aucun autre véhicule modifié : seul le bloc `tw` des métadonnées change.
+- **Web** — [docs/index.html](docs/index.html) : `TYPES.tw` (`rim:'tw'`, `cabH` 0,58 → 0,70, `cgF` 0,397 → 0,472), `SIL.tw` ; `FLUSH` reçoit `tw` (l'ouïe latérale passait sous le capot découpé) ; pupitres ajoutés par le jeu retirés, le modèle a les siens ; les gyrophares tombent avec la pièce `arceau` au lieu de `boom~1` ; `mixHide` efface aussi `arceau` et `levr` sous la livrée « Toupie béton ».
+- **Godot** — [vehicle_types.gd](scripts/data/vehicle_types.gd), [silhouettes.gd](scripts/ui/silhouettes.gd), [car_damage.gd](scripts/vehicle/car_damage.gd) (`FLUSH`, `arceau`), [car_extras.gd](scripts/vehicle/car_extras.gd) (`BRACES`, `mixer`) : mêmes changements.
+- **Données corrigées.** `cgF` place l'essieu avant à son porte-à-faux réel (1,026 m), `cabH` le pavillon à sa hauteur réelle. Effet au banc : cap 75° → 77°, dérive 6° → 7° ; accélérations, boue, marche arrière et arrêt inchangés. Aucune règle générale de physique modifiée.
+- **Résultat.** Standard 44 040 triangles, xHigh 122 928 ; 55 objets, 23 matières ; WHEELCLASH 0 dans les deux qualités (258 et 332 objets testés).
+- **Défauts trouvés et corrigés en jeu.** (1) L'arceau partait avec la grue : trop proches pour être séparés par le jeu, ils sont devenus deux pièces. (2) Vue cockpit à moitié masquée : la normale du pare-brise était faussée sur l'axe du véhicule, le verre était pris pour une vitre latérale ; la surface va maintenant d'un bord à l'autre.
+- **Tests Web** (Chromium, rendu logiciel) — Six chocs en Low, Standard et xHigh : 18 captures relues, 0 erreur de page ; parties Classique (Low), Nawak (Standard) et Fury (xHigh) avec `tw` en joueur et en IA, vue cockpit relue, bon paquet chargé à chaque qualité ; `pilote_web.js` Low, Standard, xHigh : 0 écart ; `drive_web.js` 55 véhicules : OK ; `ia_web.js` arènes 0 et 5 : 0 écart ; `test_dfv_packages.py` : 55 modèles valides par qualité ; livrée « Toupie béton » relue. Bancs du dépôt, sauf les chocs et les parties, lancés par des copies hors dépôt : `web_test.js` ne démarre plus depuis le chargement à la demande (défaut connu).
+- **Tests Godot** (4.7.2, copie d'essai du projet) — Import 0 erreur ; six chocs Low et xHigh (OpenGL logiciel), captures relues ; `drive.tscn`, `cockpit_fit`, `crush_box`, `wheel_damage` Low et xHigh : OK ; `pilote.gd` Low, Standard, xHigh : 0 écart ; `cockpit_match` Low Classique, Standard Nawak, xHigh Fury : OK ; `fury_match` High Fury et Nawak, xHigh Classique, `fury_kits` High et xHigh : OK ; `ia.gd` arènes 0 et 5 : 0 écart ; « Toupie béton » : grue, lève-roues et arceau masqués
+- **Échec déjà présent sur `main`** — `test_web_vehicle_packages.js` échoue à l'identique avant et après.
+- **Non certifié.** Recouvrement de 98,5 % et contours à 2 mm : aucun plan coté du véhicule complet, calage sur photos à 5 à 7,5 mm par pixel, contours à 4 à 12 mm de médiane (21 mm pour la vitre de porte vue de face). La carrosserie est raccourcie de 1,106 m par rapport au camion photographié, à empattement plus long.
+- **Non testé** — iPhone, PC, Mac et carte graphique réels, FPS réels, rendu Godot Mobile, partie en ligne à plusieurs.
+- **Reprise** — [PR 241](https://github.com/aqmtsoudage/Destruction-Fury/pull/241), fusion dans `main` demandée par le propriétaire. [Planche](guides/vehicules/tw.jpg). Prochaine action : essai sur iPhone et PC.
+
+## 24 décembre 2026 — Pacific Fury · Fusion de `main` (PR 241) dans la nouvelle zone du tsunami
+
+Claude Code · `claude/kind-bell-jmdyqs` · suite de l'entrée « Le tsunami couvre la zone tracée par le propriétaire », `main` à [c600551](https://github.com/aqmtsoudage/Destruction-Fury/commit/c600551) · Web et Godot
+
+- **Conflit.** Journal seul : les deux entrées gardées. Aucune règle de jeu modifiée.
+- **Tests sur le code fusionné** — Syntaxe web et import Godot sans erreur ; épreuve `tsunami` Low, web et Godot : conforme, aucune erreur. Le reste, mesuré avant la fusion, n'est pas rejoué.
+- **Reprise** — Fusion de la PR 244 demandée par le propriétaire.
