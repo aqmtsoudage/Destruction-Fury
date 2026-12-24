@@ -89,6 +89,8 @@ var demo := false         # match d'IA des menus (pas d'acclamation du public au
 
 # --- combat (étape 2)
 var driver_name := "Toi"
+## Tenue du pilote (CarPilot), à donner avant setup ; vide : celle du joueur, ou tirée du nom du pilote.
+var pilot := {}
 var is_player := false
 var difficulty := "medium"
 var ai: AIDriver          # null pour le joueur

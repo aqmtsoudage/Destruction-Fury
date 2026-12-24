@@ -50,7 +50,7 @@ const P = new Function('META', `
  const wx=META[id].wx;this.wl=[{x:wx,z:this.a},{x:-wx,z:this.a},{x:wx,z:-this.b},{x:-wx,z:-this.b}];
  const ht=T.ride*.5+T.H+T.cabH;this.Ir=this.m*(T.W*T.W+ht*ht)/12*1.25;this.Ip=this.m*(T.L*T.L+ht*ht)/12*1.1}
  bentPull(){return 0} land(){} bodyHit(){}
- ${method(' step(dt){if(this.alive&&simT<')}
+ ${method(' step(dt){if(this.sunk)')}
  ${method(' vert(dt,ftx,ftz')}}
  return{Car,TYPES,RAW,DRV,S,tick:()=>{simT+=H}};`)(META);
 

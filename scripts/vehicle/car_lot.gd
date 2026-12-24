@@ -109,6 +109,13 @@ static func attach(c: Car) -> void:
 		l.queue_free()
 
 
+## Lot et pièces se tiennent l'un l'autre : sans cette coupure, leurs maillages resteraient en mémoire après la voiture.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for p in _p:
+			p.lot = null
+
+
 ## Un choc : la tôle a bougé, et les pièces avec elle.
 func poke() -> void:
 	_full = true

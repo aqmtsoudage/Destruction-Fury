@@ -208,11 +208,11 @@ const DRV := {
 }
 
 ## Difficulté de l'IA : visée (g, l), acharnement sur le joueur (pl), gaz, puissance,
-## dégâts reçus / infligés par le joueur, usage du frein à main (hb).
+## dégâts reçus / infligés par le joueur, usage du frein à main (hb), réflexe d'esquive (ex).
 const DIFFS := {
-	"easy": {"g": 0.7, "l": 0.45, "pl": 1.45, "thr": 0.8, "pw": 0.9, "take": 0.7, "deal": 1.2, "hb": 0.3},
-	"medium": {"g": 1.0, "l": 1.0, "pl": 1.0, "thr": 1.0, "pw": 1.0, "take": 1.0, "deal": 1.0, "hb": 0.5},
-	"hard": {"g": 1.18, "l": 1.3, "pl": 0.72, "thr": 1.0, "pw": 1.08, "take": 1.25, "deal": 0.9, "hb": 0.85},
+	"easy": {"g": 0.7, "l": 0.45, "pl": 1.45, "thr": 0.8, "pw": 0.9, "take": 0.7, "deal": 1.2, "hb": 0.3, "ex": 0.25},
+	"medium": {"g": 1.0, "l": 1.0, "pl": 1.0, "thr": 1.0, "pw": 1.0, "take": 1.0, "deal": 1.0, "hb": 0.5, "ex": 0.5},
+	"hard": {"g": 1.18, "l": 1.3, "pl": 0.72, "thr": 1.0, "pw": 1.08, "take": 1.25, "deal": 0.9, "hb": 0.85, "ex": 0.8},
 }
 
 ## État des pneus par roue : facteur d'adhérence, tirage, résistance au roulement.

@@ -16,7 +16,7 @@ extends SceneTree
 ## « regle » (transmissions : véhicules admis et refusés, grilles tirées),
 ## « traces » (creux sous les roues et garde de la caisse sur neige tassée, sur glace et dans la neige fraîche des chutes
 ## de neige ; capture <préfixe>_traces.png), « cout_traces » (coût processeur du creusement et de l'envoi de la carte),
-## « neige » (la météo unique suit son cours, 105 s : rien avant 60 s de jeu, pleines chutes 40 s plus tard, une annonce).
+## « neige » (la météo unique suit son cours, 75 s : rien avant 30 s de jeu, pleines chutes 40 s plus tard, une annonce).
 ## « parcours », « glace », « crete » et « partie » abîment la voiture : à lancer à part des poses.
 ## NUIT=1 : nuit polaire (sinon crépuscule polaire). NEIGE=1 : chutes de neige déjà pleines. FIGE=1 : temps d'image avec les voitures à l'arrêt.
 ## PHOTOS=n : pendant « partie », une capture en caméra de jeu toutes les n secondes. ARENE=k : temps d'image d'une autre arène.
@@ -680,7 +680,7 @@ func _crete(m: Node, car_id: String) -> void:
 
 
 ## Chutes de neige : la météo unique suit son cours pendant la partie (adversaires retenus, voiture du joueur à l'arrêt).
-## Rien avant SNOW_AT (60 s de jeu après le décompte), la moitié 20 s plus tard, pleines chutes après 40 s ; le sol
+## Rien avant SNOW_AT (30 s de jeu après le décompte), la moitié 20 s plus tard, pleines chutes après 40 s ; le sol
 ## glissant (wet) et la neige fraîche du sol suivent ; une seule annonce. L'horloge de la météo est celle de l'affichage.
 func _neige(m: Node) -> void:
 	var w = m.weather

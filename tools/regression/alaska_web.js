@@ -17,8 +17,8 @@
 //   traces    par voiture : creux sous les roues et garde de la caisse sur neige tassée, sur glace (aucun creux) et dans
 //             la neige fraîche des chutes de neige (plus profond, 150 mm au plus), vitesse et points de vie conservés ;
 //             capture <préfixe>_traces_<voiture>.png des roues dans leur trace
-//   neige     la météo unique suit son cours (adversaires retenus, 105 s) : rien avant 60 s de jeu, la moitié à 80 s,
-//             pleines chutes à 100 s, WX.wet suit, une annonce
+//   neige     la météo unique suit son cours (adversaires retenus, 75 s) : rien avant 30 s de jeu, la moitié à 50 s,
+//             pleines chutes à 70 s, WX.wet suit, une annonce
 //   temps     arènes 9, 0 et 8 (ARENES=) : temps d'image, appels et triangles, voitures à l'arrêt (joueur seul, puis les
 //             douze groupées devant la caméra) ; rendu logiciel sur un poste sans carte graphique
 //   autres    arènes 0, 2, 3 et 8 (ARENES=a,b pour n'en faire que certaines) : chargement sans erreur, même fin de
@@ -202,7 +202,7 @@ print(json.dumps(dict(h=A.height(a('hx'), a('hz')).tolist(), m=A.mud(a('cx'), a(
       D.AKW.t = 0; D.AKW.said = 1;
       out.tassee = await pass(-44, -3); out.tassee2 = await pass(-44, -3);
       out.glace = await pass(-34, 64);
-      D.AKW.t = 103.6; await run(3, () => {}); out.neige = D.AKW.s;
+      D.AKW.t = 73.6; await run(3, () => {}); out.neige = D.AKW.s;
       out.fraiche = await pass(-44, -9); out.fraiche2 = await pass(-44, -9); for (let k = 0; k < 6; k++) out.fraicheN = await pass(-44, -9);
       return out; });
     const f = o => `roue ${f1(o.roue)} mm, trace ${f1(o.trace)} mm, entre les roues ${f1(o.milieu)} mm, caisse ${(o.caisse * 1000).toFixed(0)} mm, vitesse mini ${f1(o.vmin)} m/s, pv ${o.pv.toFixed(0)}`;
@@ -326,15 +326,15 @@ print(json.dumps(dict(h=A.height(a('hx'), a('hz')).tolist(), m=A.mud(a('cx'), a(
     const r = await p.evaluate(() => new Promise(res => { const D = window.__derby, W = D.AKW, pts = []; let f = 0, said = -1;
       for (const o of D.cars) if (o !== D.player) o.hold = true;
       window.__hook = () => { for (const o of D.cars) o.lastHitT = D.simT; if (said < 0 && W.said) said = f / 60;
-        if (++f % 600 === 0) pts.push([f / 60, W.s, D.WX.wet, D.state]); if (f >= 6300) { window.__hook = null; res({ pts, said, wi: document.getElementById('wxi').textContent }); } }; }));
+        if (++f % 600 === 0) pts.push([f / 60, W.s, D.WX.wet, D.state]); if (f >= 4500) { window.__hook = null; res({ pts, said, wi: document.getElementById('wxi').textContent }); } }; }));
     const at = t => r.pts.find(a => a[0] === t);
-    console.log(`NEIGE ${r.pts.map(a => `${a[0]} s : ${f2(a[1])}`).join(', ')} | annonce a ${f1(r.said)} s de jeu | sol glissant WX.wet=${f2(at(100)[2])} | affichage « ${r.wi} »`);
+    console.log(`NEIGE ${r.pts.map(a => `${a[0]} s : ${f2(a[1])}`).join(', ')} | annonce a ${f1(r.said)} s de jeu | sol glissant WX.wet=${f2(at(70)[2])} | affichage « ${r.wi} »`);
     if (r.pts.some(a => a[3] !== 'play')) fail(`neige : la partie s'est arrêtée (${r.pts.map(a => a[3]).join(' ')})`);
-    if (at(50)[1] !== 0 || at(60)[1] > .01) fail(`neige : elle tombe avant 60 s de jeu (${f2(at(50)[1])} à 50 s, ${f2(at(60)[1])} à 60 s)`);
-    if (!(at(80)[1] > .45 && at(80)[1] < .6)) fail(`neige : ${f2(at(80)[1])} à 80 s (0,5 attendu)`);
-    if (!(at(100)[1] > .99)) fail(`neige : ${f2(at(100)[1])} à 100 s (1 attendu)`);
+    if (at(20)[1] !== 0 || at(30)[1] > .01) fail(`neige : elle tombe avant 30 s de jeu (${f2(at(20)[1])} à 20 s, ${f2(at(30)[1])} à 30 s)`);
+    if (!(at(50)[1] > .45 && at(50)[1] < .6)) fail(`neige : ${f2(at(50)[1])} à 50 s (0,5 attendu)`);
+    if (!(at(70)[1] > .99)) fail(`neige : ${f2(at(70)[1])} à 70 s (1 attendu)`);
     if (r.pts.some(a => Math.abs(a[1] - a[2]) > 1e-6)) fail('neige : WX.wet ne suit pas les chutes');
-    if (!(Math.abs(r.said - 60) < 1.5)) fail(`neige : annonce à ${f1(r.said)} s de jeu (60 attendu)`);
+    if (!(Math.abs(r.said - 30) < 1.5)) fail(`neige : annonce à ${f1(r.said)} s de jeu (30 attendu)`);
     await p.done('neige');
   }
 
@@ -429,7 +429,7 @@ print(json.dumps(dict(h=A.height(a('hx'), a('hz')).tolist(), m=A.mud(a('cx'), a(
 
   if (essais.includes('vues')) {
     const p = await open({ car: cars[0], opp: 11 }); await p.start(); await p.frames(240);
-    if (process.env.NEIGE) await p.evaluate(v => { const W = window.__derby.AKW; W.t = 63.6 + 40 * v; W.said = 1; }, +process.env.NEIGE);
+    if (process.env.NEIGE) await p.evaluate(v => { const W = window.__derby.AKW; W.t = 33.6 + 40 * v; W.said = 1; }, +process.env.NEIGE);
     if (process.env.APRES) await p.frames(+process.env.APRES);   // la partie continue : traces creusées dans la neige fraîche
     for (const v in CAMS) { if (process.env.VUES && !process.env.VUES.split(',').includes(v)) continue;
       await p.evaluate(c => { const D = window.__derby; D.DBG.cam = c; window.__draw = true; const cv = document.getElementById('gl'); window.__hid = []; for (const e of document.querySelectorAll('body *')) if (e !== cv && !e.contains(cv) && getComputedStyle(e).visibility !== 'hidden') { window.__hid.push(e); e.style.visibility = 'hidden'; } }, CAMS[v]);
