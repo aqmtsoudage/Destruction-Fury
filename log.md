@@ -5692,4 +5692,4 @@ Claude Code · `refonte/ford-f650-tw` · base `main` à [426c0a1](https://github
 - **Échec déjà présent sur `main`** — `test_web_vehicle_packages.js` échoue à l'identique avant et après.
 - **Non certifié.** Recouvrement de 98,5 % et contours à 2 mm : aucun plan coté du véhicule complet, calage sur photos à 5 à 7,5 mm par pixel, contours à 4 à 12 mm de médiane (21 mm pour la vitre de porte vue de face). La carrosserie est raccourcie de 1,106 m par rapport au camion photographié, à empattement plus long.
 - **Non testé** — iPhone, PC, Mac et carte graphique réels, FPS réels, rendu Godot Mobile, partie en ligne à plusieurs.
-- **Reprise** — Pull request ouverte vers `main`, sans fusion. Prochaine action : relecture de la [planche](guides/vehicules/tw.jpg) et essai par le propriétaire.
+- **Reprise** — [PR 241](https://github.com/aqmtsoudage/Destruction-Fury/pull/241), fusion dans `main` demandée par le propriétaire. [Planche](guides/vehicules/tw.jpg). Prochaine action : essai sur iPhone et PC.
