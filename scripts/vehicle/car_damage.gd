@@ -4212,7 +4212,8 @@ func on_tire(k: int, lv: int) -> void:
 func on_die() -> void:
 	Diag.car(car, "détruite")
 	_dead_t = Car.sim_t
-	_glass_all_t = Car.sim_t + randf_range(1.2, 2.6)
+	if not car.drowned:                # sous la glace, rien ne brûle ni n'éclate
+		_glass_all_t = Car.sim_t + randf_range(1.2, 2.6)
 
 
 # ================================================================ phares et feux
@@ -4698,6 +4699,12 @@ func _emit(dt: float, t: float) -> void:
 	if car.fell_t >= 0.0:
 		fk = clampf((car.fell_t + Car.FELL_T - t) / 1.5, 0.0, 1.0)
 	var k60 := dt * 60.0     # le jeu web tire au sort une fois par image (60 i/s)
+	if car.drowned:          # Alaska, sous la glace : le feu s'éteint
+		if _fire_on or _burn_g > 0.0:
+			paint.set_shader_parameter("glow", 0.0)
+		_fire_on = false
+		_burn_g = 0.0
+		return
 
 	# Petites flammes sous le capot, et en HQ des braises qui s'envolent.
 	_fire_on = (hp < 12.0) if alive else (td < 9.0 and fk > 0.3)

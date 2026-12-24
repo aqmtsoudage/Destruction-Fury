@@ -5467,6 +5467,62 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base [7097af3](https://github
 - **Non vérifié** — Aucun appareil réel (iPhone, PC), ni FPS réels, ni partie en ligne entre deux appareils.
 - **Reprise** — Guides à jour : [Performances](guides/agents/performances.md), [Validation](guides/agents/validation.md). Prochaine action : fusion à la demande du propriétaire.
 
+## 24 décembre 2026 — Alaska · Glace plus glissante et rubalise « Attention glace fragile »
+
+Claude Code · `claude/quirky-curie-ypv4f3` · base [7b6bd3a](https://github.com/aqmtsoudage/Destruction-Fury/commit/7b6bd3a) · Web et Godot · suite de l'arène Alaska (PR 217)
+
+- **Demande du propriétaire.** Plus de glisse sur la glace ; bord du lac mal défini : le laisser libre derrière une rubalise rouge et blanche « Attention glace fragile », la glace cédant au bout de quelques mètres et de quelques secondes, sauf retour à temps.
+- **Avant.** Glace : adhérence −45 % ; en pratique 9° de dérive et un freinage 1,05 à 1,18 fois celui de la neige. Côté nord du lac, un talus fermait l'aire.
+- **Conduite, Alaska seule** — `scripts/vehicle/car.gd` (`ICE_SLIP` 0,70, `ICE_DRIFT` 0,9, `ICE_YAW` 1,3, `ICE_LAZY` 0,5, `ICE_BRAKE` 0,78) et `Car.step` de `docs/index.html` (`ICEK, ICED, ICEY, ICEL, ICEB`, mêmes valeurs). L'adhérence seule faisait sous-virer sans glisser : le nez tourne donc plus vite que la trajectoire, le volant répond mollement, freins et frein moteur mordent peu. La dérive tenue plafonne vers 45° ; sans cela, volant à fond, la voiture partait en tête-à-queue (83°). Hors glace, tous ces facteurs valent 1.
+- **Plan** — `tools/alaska_plan.py` : bord physique repoussé à 45 m au large, rubalise (`TAPE_C`, `TAPE_Z`, 40 piquets), `THIN`, `SIGNS`, `thin_d`, `thin_rate` ; `gen_arenas.py 9`, `gen_ground.py 9`, `gen_alaska.py` relancés (`alaska.tres`, `alaska_data.gd`, sols, `alaska_decor.*`, bloc `ALASKA` du web). Nouveau : `alaska_rubalise.webp`, `alaska_glace.webp` (`alaska_build.py`, `tape_atlas`, `ice_texture`).
+- **Règle** — `Car.thin_step`, `drown`, `_sink` ; `akWear`, `Car.drown`, `Car.sink`. À plus de 2,5 m de la rubalise, l'usure monte en 3 s, plus vite au-delà de 7 m ; elle redescend 1,5 fois plus vite au retour. À 1 : voiture détruite, elle flotte, pique et coule. Élimination créditée à l'auteur du dernier choc dans les 9 s. Une épave s'enfonce aussi. En ligne, seul le propriétaire de la voiture décide de sa perte (`net_receive`, `netTick`).
+- **Décor** — `scripts/arena/alaska_thin.gd`, `shaders/alaska_thin.gdshader`, `shaders/alaska_tape.gdshader` ; `akThin` dans le web : piquets, panneaux, rubalise qui se rompt, fissures qui s'étendent sous la voiture, trou, plaques, gerbe, bulles. Matière 7 du lointain : glace sombre fissurée. Remise en état à chaque partie. Identique à toutes les qualités.
+- **Écran et sons** — Alerte « Glace fragile / Reviens derrière la rubalise ! » avec jauge (`hud.gd`, `#thn`) ; `ice_crack`, `ice_break` (`tools/sounds/synth.js`, `render_sounds.js` accepte un filtre de noms ; `iceCrk`, `iceBrk`).
+- **IA, caisses, jets** — `Arena.asdf`, `adf` : la rubalise vaut limite ; regard plus lointain sur la glace ; pas de caisse bonus ni de jet de flammes au large.
+- **Tests Godot** (4.7, OpenGL logiciel) — `alaska.gd` : `glace` (`ji`, `mk` avec le plafond de dérive ; `d1`, `rm` avant) dérive 31 à 50° contre 2 à 10° sur neige, arrêt depuis 20 m/s en 43 à 48 m contre 15 à 17 m ; `fragile` (`ji`, High) retour vivant, rival laissé 5 m derrière perdu en 3,00 s et crédité, traversée à 19 m/s perdue à 24,8 m de la rubalise ; `partie` et `partie_lac` 12 voitures, 60 s : 2 sous la glace, 0 hors de l'aire.
+- **Tests Web** (Chromium, rendu logiciel) — `alaska_web.js` : `grille`, `conduite` (`ji`, `rm`), `fragile` (`ji`, `mk`, `d1`), `gouffre`, `acces`, `partie` : 0 échec.
+- **Reprise** — Fusion de `main` (PR 233, IA et départs refaits) dans l'entrée suivante, avec la batterie complète.
+
+## 24 décembre 2026 — Alaska · Fusion de `main` (PR 233), glace fragile dans la nouvelle IA, neige à 30 s
+
+Claude Code · `claude/quirky-curie-ypv4f3` · base : entrée précédente (`68260a7`), fusion de [17f925e](https://github.com/aqmtsoudage/Destruction-Fury/commit/17f925e) · Web et Godot
+
+- **Conflits** — `docs/index.html`, `scripts/ai/ai_driver.gd`, `scripts/modes/nawak.gd`, `log.md`. La nouvelle IA de `main` est gardée ; mon ancien regard lointain, écrit pour l'IA d'avant, est retiré.
+- **IA et glace** — Carte des distances libres et circuits bornés par la rubalise (`Arena._build_ai_map`, `_build_rings`, `aiMap`), donc places de départ aussi. Adhérence attendue réduite sur la glace (`Arena.grip_at`, `aiG`) : virages, freinage et regard s'y adaptent. Au large, l'IA revient au plus court, en marche arrière si le nez pointe dehors (`think`). Hors Alaska, tous ces facteurs valent 1.
+- **Noyades** — Sans ces réflexes : 2,3 voitures sur 8 par partie. Corrigées au plus juste : 0,8. Le propriétaire a préféré 1,5 : l'IA accepte d'arriver jusqu'à 14 m/s près de la rubalise. Mesure finale : 1,49 sur deux tirages (73 et 75 parties).
+- **Neige** (demande du propriétaire) — Grosses chutes après 30 s de jeu au lieu de 60, toujours pleines 40 s plus tard : `SNOW_AT` 33,6 dans `scripts/arena/weather.gd`, `akWx` dans le web.
+- **Corrigé** — Web : l'usure s'appelait `thin`, nom d'une méthode de `Car`, le compte à rebours ne partait pas ; renommée `wear`. Tirage de chaque fissure figé dans le shader (pointillés).
+- **Bancs** — `ia*.`, `departs*.` : limite `asdf` / `adf`. `ia_web.js` compte les voitures sous la glace. `drive_web.js` : nouveau début de `Car.step`. `alaska*.` : neige à 30 s.
+- **Tests Web** — `ia_web.js` et `departs_web.js` 10 arènes, `drive_web.js` 55 véhicules, `alaska_web.js` `grille`, `conduite`, `fragile`, `gouffre`, `traces`, `neige`, `partie` : 0 échec.
+- **Tests Godot** (4.7) — Import 0 erreur ; `drive.tscn` 0 écart avec le web ; `ia.gd` (circuits égaux au web) et `departs.gd` arène 9 ; `alaska.gd` `fragile`, `gouffre`, `traces`, `regle`, `crete`, `neige`, `partie`, `partie_lac`. Captures relues en Low sous la neige, en High, en xHigh de nuit.
+- **Autres arènes** — L'essai `autres` d'`alaska_web.js` ne prouve plus rien : depuis la PR 233, `main` comparé à lui-même diverge (départs tirés au hasard). Remplacé par des parties entre IA à tirage figé, comparées à `main` : 47 sur 50 identiques ; les écarts des arènes 3 et 5 portent sur les deux premières parties d'un lancement, les suivantes sont identiques ; l'arène 3 varie de même sur `main` seul.
+- **Temps d'image** (High, 12 voitures, 960 × 540, rendu logiciel, valable en relatif) — Godot, moyennes sur deux passages : `main` 1 462 et 1 547 ms, branche 1 500 et 1 222 ms en conduite ; 2 513 et 2 364 contre 2 555 et 2 165 ms en mêlée, dans le bruit. Web, médianes, un passage : `main` 721,6 et 881,6 ms, branche 695,0 et 969,3 ms (conduite, mêlée).
+- **Non testé** — iPhone, PC, Mac et carte graphique réels, FPS réels, partie en ligne à plusieurs, écoute des sons.
+
+## 24 décembre 2026 — Alaska · Fusion de `main` (PR 234), noyades mesurées sous la neige
+
+Claude Code · `claude/quirky-curie-ypv4f3` · base : entrée précédente, fusion de [7097af3](https://github.com/aqmtsoudage/Destruction-Fury/commit/7097af3) · Web et Godot (bancs web seulement)
+
+- **Conflit** — `log.md` seul, les deux côtés gardés. Aucun code de jeu modifié à la main.
+- **Corrigé, `ia_web.js`** — Le banc jouait l'Alaska sans la neige qui tombe, donc avec trop d'adhérence. Il fait maintenant avancer `akWx`. Noyades sous la neige : 1,72 et 1,59 sur 8 voitures (95 et 94 parties), 2,05 sur 12 (55 parties). Remplace le 1,49 de l'entrée précédente. Réglage de l'IA inchangé.
+- **Corrigé, `alaska_web.js` `partie`** — Le contrôle « les dégâts progressent » échouait quand le match était déjà fini au relevé d'avant ; il ne s'applique plus dans ce cas.
+- **Dispersion** — Six parties dans le vrai jeu web, 12 voitures dont celle du joueur immobile : 3, 6, 5, 1, 4 et 0 sous la glace.
+- **Tests** — Import Godot 0 erreur ; `alaska.gd` `fragile`, `partie` (4 fois), `partie_lac` : 0 sortie de l'aire ; web `fragile`, `drive_web.js`, `echappement_web.js`, `ia_web.js` arènes 0 et 9 : 0 écart.
+- **Échec restant** — `alaska_web.js partie` : deux des trois dernières parties signalent une voiture immobile plus de 10 s (`dt` sur la glace, `jp` au bord de la forêt). Même fréquence sur `main` au banc rapide : 7 en 51 parties, contre 9 voitures en 49 ici, le plus souvent très abîmées ou une roue en moins. Non corrigé.
+- **Reprise** — Prochaine action : pull request et fusion à la demande du propriétaire. Piste : voitures immobiles ci-dessus, à traiter dans l'IA commune aux arènes.
+
+## 24 décembre 2026 — Alaska · Fusion de `main` (PR 235), épaves endormies et glace fragile
+
+Claude Code · `claude/quirky-curie-ypv4f3` · base : entrée précédente, fusion de [6e0f1ad](https://github.com/aqmtsoudage/Destruction-Fury/commit/6e0f1ad) · Web et Godot
+
+- **Conflits** — `docs/index.html` (`step`, `emit`, `stamp`, boucle des chocs de `phys`), `scripts/vehicle/car.gd` (`_physics_process`), `log.md`. Les deux comportements sont gardés.
+- **Épave endormie sur la glace fragile** — Elle se réveille quand la glace cède, puis coule (`Car.drown` dans les deux jeux). Une voiture sous la glace ne s'endort pas (`doze`, `_doze`).
+- **Bancs** — `alaska_web.js` et `alaska.gd` `fragile` : nouvel essai « épave endormie ». Dans le web, sans dessin, les lots de l'épave sont donnés pour finis. `drive_web.js` : nouveau début de `Car.step` (il échouait aussi sur `main` depuis la PR 235).
+- **Tests Web** — `alaska_web.js` `fragile`, `gouffre`, `conduite`, `partie` ; `epaves_web.js` Stade Standard et Alaska Low ; `drive_web.js` ; `ia_web.js` arènes 0 et 9 : 0 écart.
+- **Tests Godot** (4.7) — Import 0 erreur ; `alaska.gd` `fragile`, `gouffre`, `partie`, `partie_lac` ; `drive.tscn` 0 écart avec le web ; `epaves.gd` Alaska OK.
+- **Test instable** — `epaves.gd` au Stade échoue par moments : une épave pas encore rendormie avant le choc. Même message sur `main`. À graine fixée, 8 passages de chaque côté : 2 échecs sur `main`, 2 ici. Tous passages confondus : 2 sur 12 et 6 sur 13. Non corrigé.
+- **Reprise** — PR 236, fusion demandée par le propriétaire.
+
 ## 24 décembre 2026 — Performances · Alaska : une voiture tombée dans le gouffre dort au bout de cinq secondes
 
 Claude Code · `claude/beautiful-darwin-3kydvx` · base [6e0f1ad](https://github.com/aqmtsoudage/Destruction-Fury/commit/6e0f1ad) (PR 235) · Web et Godot
@@ -5478,4 +5534,6 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base [6e0f1ad](https://github
 - **Godot** — [scripts/main.gd](scripts/main.gd) `_rules` ; [scripts/vehicle/car.gd](scripts/vehicle/car.gd) `FELL_T`, `fell_t`, `cool`, `_doze`, `_sleep` (corps figé au fond) ; [scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd) `_emit` ; [scripts/vehicle/car_lot.gd](scripts/vehicle/car_lot.gd) `poke`.
 - **Tests** — `epaves_web.js gouffre=1` (nouveau) en Standard et High : cinq voitures jetées, dont celle du joueur et une déjà détruite, endormies en 5,1 à 6,5 s, sans bouffée ensuite, rendormies après qu'une voiture est retombée dessus. `epaves.gd -- 9 classic 1 gouffre` (nouveau) : 5,1 s pour les cinq. `epaves_web.js` Stade et Alaska, `epaves.gd` Stade et Alaska : 0 écart. `alaska_web.js` gouffre (`ji`, `rm`) : 0 échec ; un premier passage, lancé avec deux autres tests, avait dépassé le délai de 170 s. `alaska.gd` gouffre (`jp`) : bord, poussée et chute conformes. Match web Classique en Alaska : aucune erreur.
 - **Non vérifié** — Aucun appareil réel, ni partie en ligne entre deux appareils.
-- **Reprise** — La [PR 236](https://github.com/aqmtsoudage/Destruction-Fury/pull/236) (glace qui casse, autre session, ouverte) touche les mêmes fonctions : garder les deux changements à la fusion. Prochaine action : fusion à la demande du propriétaire.
+- **Fusion de `main`** (`81e3792`, PR 236, glace fragile) — Conflits dans `docs/index.html` (`vis`, `emit`, `rules`), `scripts/vehicle/car.gd` (variables) et `log.md` : les deux comportements gardés. Une voiture sous la glace suit toujours sa propre règle. Rejoués après fusion : `epaves_web.js` gouffre Standard (5,1 à 6,8 s) et Alaska Low ; `epaves.gd` gouffre (5,1 à 7,6 s) et Alaska ; `alaska_web.js` `fragile` et `gouffre` (`ji`) ; `alaska.gd` `gouffre` et `fragile` (`jp`) ; import Godot : 0 écart, 0 erreur.
+- **À savoir pour `alaska.gd`** — Lancer `fragile` à part de `gouffre`, qui détruit la voiture du joueur, et avec un affichage : il prend des captures et reste bloqué avec `--headless`.
+- **Reprise** — Prochaine action : fusion à la demande du propriétaire.

@@ -185,6 +185,8 @@ func clear_marks() -> void:
 		marks.clear()
 	if corn:
 		corn.reset()
+	if decor and decor.alaska and decor.alaska.thin:
+		decor.alaska.thin.reset()
 
 
 ## Hauteur du sol sous un objet à l'altitude y (gAt du jeu web) : plus aucune arène n'a de tablier sous lequel passer.
@@ -243,13 +245,13 @@ static func allowed_types(p_kind: int) -> Array:
 ## interpolation de la grille data.edge (la même que AKS dans docs/index.html).
 func sdf(x: float, z: float) -> float:
 	if not data.edge.is_empty():
+		var e := data.edge
+		var w := data.cells_x + 1
 		var fx := clampf(x + data.origin_x, 0.0, data.cells_x - 0.001)
-		var fz := clampf(z + data.origin_z, 0.0, data.cells_z - 0.001)
+		var fz := clampf(z + data.origin_z, 0.0, e.size() / w - 1.001)      # plus de lignes que de cases : le lac continue au nord
 		var i := int(fx)
 		var j := int(fz)
-		var w := data.cells_x + 1
 		var k := j * w + i
-		var e := data.edge
 		return lerpf(lerpf(e[k], e[k + 1], fx - i), lerpf(e[k + w], e[k + w + 1], fx - i), fz - j)
 	var r := data.corner_r
 	var qx := absf(x) - (data.half_x - r)
@@ -290,6 +292,20 @@ func psdf_normal(x: float, z: float) -> Vector2:
 	return n.normalized() if n.length() > 0.0 else Vector2.ZERO
 
 
+## Zone où l'IA conduit et où tombent les caisses bonus : psdf, moins la glace fragile du lac d'Alaska (derrière la
+## rubalise, rien ne retient les voitures ni la caméra, mais on n'y reste pas).
+func asdf(x: float, z: float) -> float:
+	return maxf(psdf(x, z), AlaskaData.thin_d(x, z)) if kind == ALASKA else psdf(x, z)
+
+
+func asdf_normal(x: float, z: float) -> Vector2:
+	if kind != ALASKA:
+		return psdf_normal(x, z)
+	var e := 0.05
+	var n := Vector2(asdf(x + e, z) - asdf(x - e, z), asdf(x, z + e) - asdf(x, z - e))
+	return n.normalized() if n.length() > 0.0 else Vector2.ZERO
+
+
 ## Distance signée à un polygone (négative dedans).
 static func poly_sd(p: PackedVector2Array, x: float, z: float) -> float:
 	var d := 1e18
@@ -312,7 +328,12 @@ static func poly_sd(p: PackedVector2Array, x: float, z: float) -> float:
 	return -sqrt(d) if inside else sqrt(d)
 
 
-## IA : distance libre (m) autour de (x, z), murs, îlots, gouffre et obstacles fixes compris (négative dehors).
+## IA : part de l'adhérence habituelle que laisse la glace d'Alaska, en virage comme au freinage (aiG du jeu web).
+func grip_at(x: float, z: float) -> float:
+	return 1.0 - 0.45 * ice_at(x, z) if kind == ALASKA else 1.0
+
+
+## IA : distance libre (m) autour de (x, z), murs, îlots, gouffre, glace fragile et obstacles fixes compris (négative dehors).
 func clearance(x: float, z: float) -> float:
 	var a := clampf(x + _clr_x, 0.0, _clr_x * 2 - 0.01)
 	var b := clampf(z + _clr_z, 0.0, _clr_z * 2 - 0.01)
@@ -327,14 +348,14 @@ func clearance(x: float, z: float) -> float:
 ## les a sans rien ajouter. Même calcul que aiMap dans docs/index.html.
 func _build_ai_map() -> void:
 	_clr_x = ceili(data.half_x) + 2
-	_clr_z = ceili(data.half_z) + 2
+	_clr_z = 120 if kind == ALASKA else ceili(data.half_z) + 2      # Alaska : jusqu'au large, derrière la glace fragile
 	var w := _clr_x * 2 + 1
 	var h := _clr_z * 2 + 1
 	_clr.resize(w * h)
 	var k := 0
 	for j in h:
 		for i in w:
-			_clr[k] = -psdf(i - _clr_x, j - _clr_z)
+			_clr[k] = -asdf(i - _clr_x, j - _clr_z)
 			k += 1
 	# Au-delà de 10 m, l'IA ne distingue plus un obstacle : inutile de remplir plus loin.
 	for o in obstacles:
@@ -361,7 +382,7 @@ func _build_rings() -> void:
 		var u := Vector2(cos(a) * data.half_x, sin(a) * data.half_z)
 		var r := u.length() * 1.5
 		u = u.normalized()
-		while r > 9.0 and sdf(u.x * r, u.y * r) > -4.0:
+		while r > 9.0 and (sdf(u.x * r, u.y * r) > -4.0 or kind == ALASKA and AlaskaData.thin_d(u.x * r, u.y * r) > -4.0):
 			r -= 1.0
 		for j in M:
 			var p := u * (r - j)
@@ -429,7 +450,7 @@ func _ring(line: PackedVector2Array) -> PackedVector3Array:
 		var p := out[i]
 		var b := out[(i + 2) % m]
 		var turn := absf(wrapf(atan2(b.x - p.x, b.y - p.y) - atan2(p.x - a.x, p.y - a.y), -PI, PI))
-		out[i].z = minf(40.0, sqrt(14.0 * RING_STEP / maxf(turn, 0.01)))
+		out[i].z = minf(40.0, sqrt(14.0 * RING_STEP * grip_at(p.x, p.y) / maxf(turn, 0.01)))
 	return out
 
 
@@ -624,6 +645,7 @@ func _build_ground() -> void:
 				var so := sdf(x, z)
 				if so > 1.0:
 					verts[k].y -= minf((so - 1.0) * 1.5, 8.0)
+				verts[k].y -= 0.5 * smoothstep(0.4, 1.6, AlaskaData.thin_d(x, z))      # glace fragile : dessinée par le décor
 			var hl := hgt[k - 1] if i > 0 else hgt[k]
 			var hr := hgt[k + 1] if i < hw - 1 else hgt[k]
 			var hd := hgt[k - hw] if j > 0 else hgt[k]
@@ -1010,6 +1032,13 @@ func _build_alaska() -> void:
 		cs.position = Vector3(o.x, height_at(o.x, o.y) + o.w * 0.5 - 1.0, o.y)
 		body.add_child(cs)
 		obstacles.append(Vector3(o.x, o.y, o.z))
+	# Glace fragile : le terrain s'arrête à z = 80, la glace continue jusqu'au bord physique.
+	var ice_box := BoxShape3D.new()
+	ice_box.size = Vector3(data.cells_x + 20.0, 2.0, 60.0)
+	var ics := CollisionShape3D.new()
+	ics.shape = ice_box
+	ics.position = Vector3(0.0, height_at(0.0, 200.0) - 1.0, data.origin_z + 30.0)
+	body.add_child(ics)
 	var top: float = height_at(AlaskaData.BRIDGE[0], AlaskaData.BRIDGE[1]) + 3.0
 	for r: Array in AlaskaData.RAILS:
 		var shp := BoxShape3D.new()

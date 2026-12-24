@@ -165,7 +165,9 @@ def outside(x, z):
     padk = (1 - smooth(40.0, 46.0, np.abs(z - 2.0))) * (x < -90)
     hb = lerp(1.15 + .5 * nb, 2.2 + 1.5 * nb, dryk) * (1 - .3 * padk)
     wb = lerp(4.5, 7.5, dryk) * (1 - .38 * padk)
-    bank = hb * smooth(0.0, 1.25, s) * (1 - smooth(.42 * wb, wb, s)) * (1 - gate) * (1 - cliff) * (s > -.5)
+    # Derrière la rubalise, rien sur la glace : le lac reste ouvert jusqu'au glacier, les talus s'arrêtent à la rive.
+    open_ = lerp(1.0, dryk, smooth(-1.0, 5.0, P.thin_d(x, z)))
+    bank = hb * smooth(0.0, 1.25, s) * (1 - smooth(.42 * wb, wb, s)) * (1 - gate) * (1 - cliff) * (s > -.5) * open_
     h = h + bank + cliff * (11.0 + 7.0 * fbm(x / 23.0 + 4.0, z / 23.0 + 8.0)) * smooth(3.0, 8.0, s)   # le pied : cliff_wall
     # Torrent gelé de l'est : ravine qui prolonge celle de l'aire.
     cd, cu = seg_d(x, z, GULLY)
@@ -521,6 +523,30 @@ def far_terrain(m):
     return dict(x=x, z=z, h=h, n=n, info=info, fk=fk)
 
 
+def thin_ice(m):
+    """Glace fragile (matière 7 du lointain) : une nappe de la rubalise au bord physique, où commence l'anneau du
+    lointain. Couleurs : r distance à la rubalise (16 m), g 1 au large, 0 près du bord physique (la teinte rejoint
+    celle du lac), b 1 contre la rive. Le premier rang passe sous le sol de l'aire, le suivant dessus."""
+    xs = np.arange(-94.0, 85.0, 2.0)
+    ds = np.array([-.5, .15, 1.0, 2.4, 4.0, 6.0, 8.5, 12.0, 16.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0, 50.0])
+    y0 = np.interp(ds, [-.5, .15, 1.0, 2.4], [-.05, .03, .03, 0.0]) + LAKE_Y
+    tz = np.interp(xs, P.TAPE_X + P.TAPE_D * np.arange(len(P.TAPE_Z)), P.TAPE_Z)
+    k = np.array([1.0 / max(float(P.thin_d(np.array(a), np.array(b + 1.0))), .5) for a, b in zip(xs, tz)])      # m en z par m d'écart
+    x = np.broadcast_to(xs[None, :], (len(ds), len(xs)))
+    z = tz[None, :] + ds[:, None] * k[None, :]
+    s = P.sdf(x, z)
+    y = np.where(s > 0, LAKE_Y - .15, np.broadcast_to(y0[:, None], x.shape))
+    lk = lake2_d(x, z)
+    c = np.stack([255 * np.clip(P.thin_d(x, z) / 16.0, 0, 1), 255 * (1 - smooth(-16.0, -1.0, s)), 255 * smooth(-5.0, -.5, lk),
+                  255 * visible(x, y, z, MOON, 520.0)], -1)
+    n = len(xs)
+    j, i = np.mgrid[0:len(ds) - 1, 0:n - 1]
+    a = (j * n + i).reshape(-1)
+    tri = np.stack([a, a + n, a + 1, a + 1, a + n, a + n + 1], 1).reshape(-1, 3)      # vu du dessus, sens trigonométrique
+    tri = tri[(s.reshape(-1)[tri] < -.2).any(1)]
+    m.add(np.stack([x, y, z], -1).reshape(-1, 3), np.tile([[0.0, 1, 0]], (x.size, 1)), c.reshape(-1, 4), tri.reshape(-1), 7)
+
+
 def scatter(rng):
     """Emplacements des sapins : [x, y, z, échelle, cap, variante, classe (0 aire, 1 proche, 2 lointain), rang, distance à la barrière]."""
     out = []
@@ -678,6 +704,7 @@ def main():
     chunks, stats = [], {}
     far = Mesh()
     T = far_terrain(far)
+    thin_ice(far)
     stats["lointain"] = (far.nv, sum(len(i) for i in far.i) // 3)
     import alaska_build as B                    # constructions (tools/alaska_build.py)
     M = dict(near=Mesh(), hi=Mesh(), lit=Mesh(), add=Mesh(), panel=Mesh(), far_b=Mesh(), sprites=[])
@@ -734,6 +761,8 @@ def main():
         "## Décor de l'arène Alaska : fichier AKD1 (tools/gen_alaska.py), compressé (gzip) puis en base64. Ne pas modifier à la main.\n"
         "const B64 := \"%s\"\n" % b64, encoding="utf-8")
     B.atlas(ROOT)
+    B.tape_atlas(ROOT)
+    B.ice_texture(ROOT)
     for k, v in stats.items():
         print("  %-20s %s" % (k, v))
     print("alaska_decor.bin %.0f Ko ; alaska_decor_data.gd %.0f Ko" % (len(blob) / 1024, len(b64) / 1024))
