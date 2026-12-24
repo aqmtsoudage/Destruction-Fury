@@ -5377,3 +5377,41 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base [7b6bd3a](https://github
 - **Constaté, antérieur, non corrigé** — Godot : pointes noires au bas des portes de `tr`, `tw`, `dp` en xHigh ; éclats noirs sur le pare-brise de `mv` en Low et Standard. Web : une géométrie gardée en mémoire par voiture créée. Web Standard : `o8` garde la vitre calculée malgré `intv` (cause probable : vitres rangées dans un groupe fixe du paquet) ; correct en xHigh et dans Godot.
 - **Non vérifié** — Aucun appareil réel (iPhone, PC), ni FPS réels, ni partie en ligne entre deux appareils.
 - **Reprise** — Guides à jour : [Véhicules](guides/agents/vehicules.md) (place du pilote d'un nouveau modèle), [Validation](guides/agents/validation.md), [Architecture](guides/agents/architecture.md), [README Blender](tools/blender/README.md). Prochaine action : contrôler le rendu et la fluidité sur iPhone en Standard, puis fusionner à la demande du propriétaire.
+
+## 24 décembre 2026 — IA · Les extérieurs, l'élan et l'esquive
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · base [dc0b1c4](https://github.com/aqmtsoudage/Destruction-Fury/commit/dc0b1c4) · Web et Godot
+
+- **Demande.** Trop de combats au centre des arènes ; peu de véhicules prennent l'extérieur pour prendre de la vitesse et percuter, ou pour éviter.
+- **Avant.** Chaque adversaire visait en continu une voiture proche et coupait au plus court ; près d'un bord, il braquait vers le centre. Ils s'y rejoignaient tous : 61 % des chocs sur le tiers central de la surface, 13 % sur le tiers extérieur (web, moyenne des dix arènes, 538 matchs). Rien ne lisait les obstacles.
+- **Loi, la même dans les deux jeux.** Trois allures. *Charge* : cible choisie (proche, devant, qui arrive ou à l'arrêt, de flanc, hors de la mêlée). *Large* : suit un circuit par l'extérieur jusqu'à 10 à 15 m/s et une occasion, ou 2,5 à 6 s. *Esquive* : s'écarte d'une voiture qui arrive droit dessus, selon la difficulté (`ex` : Facile 0,25, Moyen 0,5, Difficile 0,8). Départ au large au début du match, après un choc, une cible manquée ou un corps à corps. Pas de large pour les deux derniers, ni après 10 à 18 s sans choc (disqualification à 60 s). Décisions dix fois par seconde ; le reste du temps, l'IA ne fait que conduire.
+- **Carte et circuits.** Calculés une fois au chargement, d'après l'enceinte et les obstacles : distance libre tous les mètres, puis la ligne fermée la moins coûteuse le long des murs, avec la vitesse de chaque courbe. Au Champ de maïs, un second circuit fait le tour de la cuvette. Une nouvelle arène les a sans rien ajouter. L'IA y lit aussi sa route : elle essaie des caps sur la courbe que les pneus permettent, murs, obstacles et épaves compris.
+- **Web** — [docs/index.html](docs/index.html) : `DIFFS.ex`, `cityRoute.see`, `clr`, `aiMap`, `RNG`, `RDS`, état `ai` de `Car`, `Car.out`, `pickT`, `free`, `way`, `look`, `think` réécrit ; `cityIn` et `skIn`, devenus inutiles, retirés.
+- **Godot** — [scripts/ai/ai_driver.gd](scripts/ai/ai_driver.gd) réécrit sauf les objets Nawak (`_go_wide`, `_pick`, `_free`, `_way`, `_look`, `_look_wide`, `think`, `_unstick`) ; [scripts/arena/arena.gd](scripts/arena/arena.gd) `clearance`, `rings`, `_build_ai_map`, `_build_rings`, `_ring` ; [scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd) `ex`.
+- **Résultat web** (Classique, Moyen, huit voitures, mêmes tirages, 538 matchs avant et 497 après ; chocs centre / milieu / extérieur en %) :
+
+| Arène | Avant : durée, chocs, vitesse | Après | Éliminés pour 60 s sans choc, par match |
+|---|---|---|---|
+| Stade | 67 s, 50/35/15, 19 km/h | 75 s, 17/43/40, 29 km/h | 0,05 → 0,02 |
+| Clairière | 64 s, 45/36/19, 20 km/h | 72 s, 13/52/36, 28 km/h | 0,03 → 0 |
+| Skatepark | 64 s, 72/19/9, 20 km/h | 67 s, 36/32/32, 33 km/h | 0,02 → 0 |
+| Dôme | 69 s, 45/35/21, 19 km/h | 73 s, 19/48/32, 27 km/h | 0,02 → 0 |
+| Casse auto | 71 s, 53/34/13, 17 km/h | 78 s, 19/46/35, 25 km/h | 0,02 → 0,09 |
+| Parking | 62 s, 57/32/11, 17 km/h | 76 s, 22/45/33, 27 km/h | 0,16 → 0,03 |
+| City | 84 s, 89/10/1, 14 km/h | 89 s, 46/32/22, 20 km/h | 0,19 → 0,27 |
+| Champ de maïs | 72 s, 79/14/7, 21 km/h | 96 s, 51/30/19, 32 km/h | 0,05 → 0,03 |
+| Alaska | 51 s, 51/33/16, 24 km/h | 58 s, 30/17/53, 39 km/h | 0,04 → 0 |
+| Pacific Fury | 51 s, 64/22/14, 24 km/h | 62 s, 32/27/41, 42 km/h | 0,04 → 0 |
+
+- **Résultat Godot** (deux séries, 1 à 3 matchs par arène et par série) : centre 55 → 23 %, extérieur 14 → 40 % des chocs. Durée au Stade, mêmes tirages, 10 et 8 matchs : 117 et 118 s. City, 8 et 8 matchs : 113 et 111 s, centre 68–95 → 31–48 %, 4 éliminés pour 60 s sans choc avant et après. Parking, 8 et 8 matchs : 89 et 87 s, centre 34 → 17 %, 16 → 26 km/h, 2 et 1 éliminés. Casse auto, 6 et 6 matchs : 127 et 140 s, 8 et 2 éliminés.
+- **Autres réglages** (web, un seul tirage, 7 à 44 matchs par cas) : chocs au centre, avant → après. Fury Stade 35 → 19 %, Fury Casse 51 → 17 ; Nawak Stade 21 → 17, Nawak City 89 → 30 (match 121 → 166 s) ; Facile 50 → 19, Difficile 52 → 13 ; quatre voitures (Parking) 81 → 23, douze (Skatepark) 71 → 41.
+- **Pour le joueur** (web, huit voitures, place moyenne ; 4,5 = ni aidé ni pénalisé) — Conduit comme un ancien adversaire : 4,7 → 4,2 au Stade, 4,6 → 4,3 au Parking ; au Stade, 2,7 → 2,8 en Facile et 5,7 → 5,6 en Difficile. Qui fonce sur le plus proche sans freiner ni esquiver : 4,0 → 4,3 au Stade, 4,5 → 5,5 au Parking. À l'arrêt : 3,4 → 5,7, autant de chocs que les autres (10,8 et 10,9 par minute) ; avant, il était oublié.
+- **Piège trouvé en route** — Préférer une cible à l'arrêt visait surtout le joueur coincé : 13,9 chocs par minute au lieu de 4,9. Cette préférence ne vaut plus que pour les adversaires (`isP`, `remote`). Des matchs entre IA ne le montrent pas : d'où `joueur=1` dans le test web.
+- **Coût** — Par voiture et par calcul : web 1,10 → 1,12 µs, Godot 7–19 → 8–14 µs. Carte et circuits, une fois au chargement : web 5 à 54 ms, Godot 13 à 135 ms (City 135, Alaska 99), machine de test sans carte graphique. Aucun dessin ajouté.
+- **Tests Web** (Chromium, rendu logiciel) — `ia_web.js` (nouveau) : dix arènes, 113 matchs, 0 écart ; `joueur=1` sur quatre arènes : OK. Bancs « partie » `mais_web.js`, `alaska_web.js`, `cote_web.js`, `skatepark_web.js` en Standard : 0 erreur, 0 sortie. Matchs dessinés Classique (Stade, Pacific Fury), Fury (Parking), Nawak (City) : 0 erreur de page. `node --check` : OK.
+- **Tests Godot** (4.7) — `ia.gd` (nouveau) : dix arènes, 0 écart ; circuits identiques à ceux du web. « partie » de `mais.gd`, `alaska.gd`, `cote.gd`, `skatepark.gd`, `parking.gd` en Low : aucune erreur de script, 0 sortie. `fury_match.gd` Standard Classique, High Nawak, xHigh Fury ; `cockpit_match.gd` High Nawak, xHigh Fury : OK.
+- **Essais écartés, à ne pas refaire** — City, éliminés pour 60 s sans choc (0,24 par match au départ, mêmes tirages) : ignorer les épaves après 20 s sans choc, 0,24 ; moins de large, 0,27 ; épaves en boîtes orientées sans demi-tour en route, 0,21 mais 97 s ; dégagement plus court des épaves, 0,26 ; rendez-vous sur la place, 0,58. Seuil par arène dans les tests : fausses alertes avec sept matchs, remplacé par une moyenne sur les arènes jouées.
+- **Constaté, antérieur, non corrigé** — Godot, Stade, Clairière, Dôme et Casse auto : une voiture lente se pose sur le ventre sur l'arête d'un tremplin (`RAMPS`, 1,25 m) et n'en repart pas toujours. Arrêts de plus de 4 s, mêmes tirages : Stade 10,5 % du temps avant et 13,6 après, Casse auto 21,5 et 10,1. Le web n'a pas ce contact. C'est de la physique, pas de l'IA : `CarDamage` et `Car` n'ont pas été touchés.
+- **Limites** — Matchs plus longs de 9 s en moyenne sur le web, 24 s au Champ de maïs. À City, des voitures abîmées restent parfois bloquées entre des épaves dans une rue ; un match sur 497 a atteint la limite de 240 s du banc.
+- **Non vérifié** — Aucun appareil réel (iPhone, PC), ni FPS réels, ni partie en ligne entre deux appareils. `parking_web.py` non rejoué (module Python absent ici).
+- **Reprise** — Guides à jour : [Validation](guides/agents/validation.md), [Arènes](guides/agents/arenes.md). Branche commune avec l'entrée Pilote, non fusionnée. Prochaine action : essai sur iPhone, puis fusion à la demande du propriétaire.

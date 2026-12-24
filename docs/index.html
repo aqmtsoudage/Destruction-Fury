@@ -683,7 +683,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const ADMIN=true,SP=ADMIN?'bf_':'dfp_';
 let NIGHT=false;
 /* difficulty: AI aim (g, l), focus on the player (pl), throttle, power, damage the player takes / deals */
-const DIFFS={easy:{g:.7,l:.45,pl:1.45,thr:.8,pw:.9,take:.7,deal:1.2,hb:.3},medium:{g:1,l:1,pl:1,thr:1,pw:1,take:1,deal:1,hb:.5},hard:{g:1.18,l:1.3,pl:.72,thr:1,pw:1.08,take:1.25,deal:.9,hb:.85}};let DIFF='medium';
+const DIFFS={easy:{g:.7,l:.45,pl:1.45,thr:.8,pw:.9,take:.7,deal:1.2,hb:.3,ex:.25},medium:{g:1,l:1,pl:1,thr:1,pw:1,take:1,deal:1,hb:.5,ex:.5},hard:{g:1.18,l:1.3,pl:.72,thr:1,pw:1.08,take:1.25,deal:.9,hb:.85,ex:.8}};let DIFF='medium';
 const wrapA=a=>a-Math.round(a/6.283185)*6.283185;
 const store={get(k,d){try{const v=localStorage.getItem(SP+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(SP+k,JSON.stringify(v))}catch(e){}}};
 /* téléphones et tablettes : mémoire limitée (Safari iOS ferme la page au-delà) */
@@ -723,15 +723,15 @@ function blockSd(x,z){let d=1e9;for(const b of cityB){if(Math.max(b.a-x,x-b.b,b.
 function sdf(x,z){const o=sdfO(x,z);return A7?Math.max(o,-blockSd(x,z)):o}
 /* City: distance to the nearest facade (no pavement across the mouth of a closed back street), pavement height, heading away from the nearest facade */
 function cityD(x,z){let g=false;for(const[s,c,hw]of CITY.GP){const we=s==='w'||s==='e';if(Math.abs((we?z:x)-c)<hw-CITY.SW&&(s==='w'?-x>AX-8:s==='e'?x>AX-8:s==='n'?-z>AZ-8:z>AZ-8))g=true}return Math.min(blockSd(x,z),g?1e9:-sdfO(x,z))}
-const cityH=(x,z)=>CITY.KB*clamp((CITY.SW-cityD(x,z))/.5+.5,0,1),cityIn=(x,z)=>{const[nx,nz]=sdfN(x,z);return Math.atan2(-nx,-nz)};
+const cityH=(x,z)=>CITY.KB*clamp((CITY.SW-cityD(x,z))/.5+.5,0,1);
 /* City: AI route through the streets. Target in sight: null; else the first junction of the shortest path (CITY.ND / LK), as Arena.route in Godot */
 const cityRoute=A7?(()=>{const N=CITY.ND,n=N.length,D=[],X=[];for(let i=0;i<n;i++){D.push(new Array(n).fill(1e9));X.push(new Array(n).fill(-1));D[i][i]=0;X[i][i]=i}
  for(const[a,b]of CITY.LK){const l=Math.hypot(N[a][0]-N[b][0],N[a][1]-N[b][1]);D[a][b]=D[b][a]=l;X[a][b]=b;X[b][a]=a}
  for(let k=0;k<n;k++)for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(D[i][k]+D[k][j]<D[i][j]){D[i][j]=D[i][k]+D[k][j];X[i][j]=X[i][k]}
  const cut=(ax,az,bx,bz,cx,cz,dx,dz)=>{const e=(bx-ax)*(dz-cz)-(bz-az)*(dx-cx);if(Math.abs(e)<1e-9)return false;const t=((cx-ax)*(dz-cz)-(cz-az)*(dx-cx))/e,u=((cx-ax)*(bz-az)-(cz-az)*(bx-ax))/e;return t>=0&&t<=1&&u>=0&&u<=1};
  const sight=(ax,az,bx,bz)=>{for(const p of CITY.NV)for(let i=0,j=p.length-1;i<p.length;j=i++)if(cut(ax,az,bx,bz,p[j][0],p[j][1],p[i][0],p[i][1]))return false;return true};
- return(ax,az,bx,bz)=>{if(sight(ax,az,bx,bz))return null;const F=[],T=[];for(let i=0;i<n;i++){if(sight(ax,az,N[i][0],N[i][1]))F.push(i);if(sight(bx,bz,N[i][0],N[i][1]))T.push(i)}let best=-1,bl=1e18;
-  for(const i of F){const di=Math.hypot(N[i][0]-ax,N[i][1]-az);for(const j of T){const l=di+D[i][j]+Math.hypot(N[j][0]-bx,N[j][1]-bz);if(l<bl){bl=l;best=i===j||di>4?i:X[i][j];if(best!==i&&!sight(ax,az,N[best][0],N[best][1]))best=i}}}return best>=0?N[best]:null}})():null;
+ const f=(ax,az,bx,bz)=>{if(sight(ax,az,bx,bz))return null;const F=[],T=[];for(let i=0;i<n;i++){if(sight(ax,az,N[i][0],N[i][1]))F.push(i);if(sight(bx,bz,N[i][0],N[i][1]))T.push(i)}let best=-1,bl=1e18;
+  for(const i of F){const di=Math.hypot(N[i][0]-ax,N[i][1]-az);for(const j of T){const l=di+D[i][j]+Math.hypot(N[j][0]-bx,N[j][1]-bz);if(l<bl){bl=l;best=i===j||di>4?i:X[i][j];if(best!==i&&!sight(ax,az,N[best][0],N[best][1]))best=i}}}return best>=0?N[best]:null};f.see=sight;return f})():null;
 function sdfN(x,z){const e=.05,nx=sdf(x+e,z)-sdf(x-e,z),nz=sdf(x,z+e)-sdf(x,z-e),l=Math.hypot(nx,nz)||1;return[nx/l,nz/l]}
 /* tarmac zones [cx,cz,halfX,halfZ,corner] : better grip, no mud, no bumps */
 const TZ=(A2||SK||DIRT||A8||A9||A10)?[]:[[0,0,15,9.5,4],[10,33,30,3.5,2],[-10,-33,30,3.5,2]].map(t=>t.map(v=>v*APS));
@@ -867,7 +867,25 @@ function psdf(x,z,c){let P=sdf(x,z);if(A6&&c.y<PKG.ih+.6)P=Math.max(P,-islSdf(x,
 /* wall and, in the skatepark, the big ramp's guard rail, in Alaska the chasm (nothing holds a car at its rim): for everything that is not a car (AI look-ahead, shots, props, camera) */
 function wsdf(x,z){const s=sdf(x,z);return A3?Math.max(s,-skRl(x,z)):A9?Math.max(s,-akG(x,z)):s}
 function wsdfN(x,z){if(!A3&&!A9)return sdfN(x,z);const e=A9?.4:.05,nx=wsdf(x+e,z)-wsdf(x-e,z),nz=wsdf(x,z+e)-wsdf(x,z-e),l=Math.hypot(nx,nz)||1;return[nx/l,nz/l]}
-const skIn=(x,z)=>{const[nx,nz]=wsdfN(x,z);return Math.atan2(-nx,-nz)};
+/* AI map (Arena.clearance / ring in Godot). clr: metres from (x, z) to the nearest wall, block, chasm or fixed obstacle, from a grid of 1 m made once */
+let CLG=null,CLX=0,CLZ=0;
+function clr(x,z){const w=CLX*2+1,a=clamp(x+CLX,0,CLX*2-.01),b=clamp(z+CLZ,0,CLZ*2-.01),i=a|0,j=b|0,k=j*w+i,u=a-i,g=CLG;return lerp(lerp(g[k],g[k+1],u),lerp(g[k+w],g[k+w+1],u),b-j)}
+/* RNG: circuits for the outside, closed lines of points every 4 m, [x, z, speed the bend allows]. The one along the walls: 72 rays from the centre, the cheapest closed path through the depths where a car fits, close to w0 m from the walls and from the obstacles, smoothed.
+   Corn field: a second one on the rim of the bowl */
+const RNG=[],RDS=4;
+function aiMap(){CLX=Math.ceil(AX)+2;CLZ=Math.ceil(AZ)+2;CLG=new Float32Array((CLX*2+1)*(CLZ*2+1));let k=0;for(let z=-CLZ;z<=CLZ;z++)for(let x=-CLX;x<=CLX;x++){let d=-wsdf(x,z);for(const[a,b,r]of OBST){const u=x-a,v=z-b,q=u*u+v*v;if(q<(d+r)*(d+r)||d+r<0)d=Math.min(d,Math.sqrt(q)-r)}CLG[k++]=d}
+ const n=72,m=36,w0=A7||A8||A9?6.5:A3?12:9,X=[],Z=[],C=[];
+ for(let i=0;i<n;i++){const a=i/n*Math.PI*2,ux=Math.cos(a)*AX,uz=Math.sin(a)*AZ,l=Math.hypot(ux,uz),dx=ux/l,dz=uz/l;let r=l*1.5;while(r>9&&sdfO(dx*r,dz*r)>-4)r-=1;
+  for(let j=0;j<m;j++){const x=dx*(r-j),z=dz*(r-j),c=r-j>8?clr(x,z):0;X.push(x);Z.push(z);C.push(c<3.6?1e6:Math.max(0,w0-c)*.5+j*.12)}}
+ /* two laps, so that the ends meet */
+ let D=C.slice(0,m);const B=[];for(let i=1;i<=2*n;i++){const E=[],b=[];for(let j=0;j<m;j++){let v=1e18,p=j;for(let q=Math.max(0,j-4);q<=Math.min(m-1,j+4);q++){const e=D[q]+(q-j)**2*.8;if(e<v){v=e;p=q}}E.push(v+C[i%n*m+j]);b.push(p)}D=E;B.push(b)}
+ let j=D.indexOf(Math.min(...D)),P=[];for(let i=2*n;i>n;i--){const k=i%n*m+j;P[i%n]=[X[k],Z[k]];j=B[i-1][j]}
+ for(let k=0;k<5;k++)P=P.map((p,i)=>{const a=P[(i+n-1)%n],b=P[(i+1)%n],q=[p[0]*.5+(a[0]+b[0])*.25,p[1]*.5+(a[1]+b[1])*.25];return clr(q[0],q[1])<3.6?p:q});
+ for(const Q of A8?[P,P.map((_,i)=>[Math.cos(i/n*Math.PI*2)*MZ.BW[0]*.85,Math.sin(i/n*Math.PI*2)*MZ.BW[1]*.85])]:[P]){const S=[0];for(let i=0;i<n;i++){const p=Q[i],q=Q[(i+1)%n];S.push(S[i]+Math.hypot(q[0]-p[0],q[1]-p[1]))}
+  /* equal distances, then the speed of each bend (7 m/s² sideways) */
+  const N=Math.round(S[n]/RDS),R=[];for(let i=0,k=0;i<N;i++){const s=i*S[n]/N;while(S[k+1]<s)k++;const p=Q[k],q=Q[(k+1)%n],t=(s-S[k])/Math.max(.01,S[k+1]-S[k]);R.push([lerp(p[0],q[0],t),lerp(p[1],q[1],t),40])}
+  for(let i=0;i<N;i++){const a=R[(i+N-2)%N],p=R[i],b=R[(i+2)%N],t=Math.abs(wrapA(Math.atan2(b[0]-p[0],b[1]-p[1])-Math.atan2(p[0]-a[0],p[1]-a[1])));p[2]=Math.min(40,Math.sqrt(14*RDS/Math.max(t,.01)))}RNG.push(R)}}
+aiMap();
 function psdfN(x,z,c){const e=.05,nx=psdf(x+e,z,c)-psdf(x-e,z,c),nz=psdf(x,z+e,c)-psdf(x,z-e,c),l=Math.hypot(nx,nz)||1;return[nx/l,nz/l]}
 function bumpFn(x,z){if(A7)return cityH(x,z);if(A8)return mzH(x,z);if(A9)return akH(x,z);if(A10)return ctH(x,z);if(A3)return skH(x,z);if(A6)return islH(x,z);let h=0;
  for(const[bx,bz,rx,rz,hh]of MOUNDS){const u=(x-bx)/rx,v=(z-bz)/rz;h+=hh*Math.exp(-2*(u*u+v*v))}
@@ -3419,7 +3437,7 @@ class Car{
  constructor(tid,o){const T=this.T=TYPES[tid];this.kit=new Set(o.kit||[]);this.name=o.name;this.isP=!!o.isP;this.pil=o.pil||(o.isP?pilMe():pilFor(o.name));this.liv=o.liv;this.color=o.liv.base;this.fury=!!o.fury;this.num=o.num;this.cargo=o.cargo;this.supA=!!o.supA;this.ram=false;this.flames=null;
   this.L=T.L;this.W=T.W;this.m=T.mass;this.I=this.m*(T.L*T.L+T.W*T.W)/12*1.15;this.b=T.cgF*T.wb;this.a=T.wb-this.b;this.hcg=T.hcg||T.ride+T.H*.55;this.hc=T.ride*.7+T.H*.5+T.cabH*.1;this.s0=.1;this.pq=0;this.gnd=1;this.wc=[.1,.1,.1,.1];this.wg=[0,0,0,0];this.airT=0;this.bpc=0;this.rad=Math.hypot(T.L,T.W)/2+.05;this.hf=this.hr=T.L/2;this.zw=[this.a,this.b+(T.tandem?(T.tsp||1.4)/2:0)];
   this.in={st:0,thr:0,brk:0,hb:false};
-  const DF=DIFFS[DIFF];this.pw=this.isP?1:DF.pw;this.nw=!!o.nawak;if(this.nw)this.pw*=1.25;this.item=null;this.flT=0;this.burnT=0;this.turbo=0;this.wet=0;this.shT=0;this.shF=0;this.shM=null;this.gunT=0;this.gunC=0;this.jmT=0;this.ai={t:0,tgt:null,stuck:0,unT:0,unRev:false,unSt:0,gain:rnd(1.8,2.8)*DF.g,lead:rnd(.5,1)*DF.l,pl:rnd(.75,1.1)*DF.pl,hb:Math.random()<DF.hb,revAt:rnd(25,55),rev:Math.random()<.3,thr:DF.thr};
+  const DF=DIFFS[DIFF];this.pw=this.isP?1:DF.pw;this.nw=!!o.nawak;if(this.nw)this.pw*=1.25;this.item=null;this.flT=0;this.burnT=0;this.turbo=0;this.wet=0;this.shT=0;this.shF=0;this.shM=null;this.gunT=0;this.gunC=0;this.jmT=0;this.ai={t:0,tgt:null,stuck:0,unT:0,unRev:false,unSt:0,ob:[],lk:1,av:0,br:0,ks:0,sc:Math.random()*.1,mt:0,ev:0,nd:9,al:9,ro:rnd(.35,.9),es:rnd(.7,1.2)*DF.ex,vg:rnd(10,15),op:rnd(45,65),pa:rnd(10,18),sd:Math.random()<.5?-1:1,ln:A7||A8||A9?rnd(-1,1.5):rnd(-1.5,4.5),gain:rnd(1.8,2.8)*DF.g,lead:rnd(.5,1)*DF.l,pl:rnd(.75,1.1)*DF.pl,hb:Math.random()<DF.hb,revAt:rnd(25,55),rev:Math.random()<.3,thr:DF.thr};
   Object.assign(this,{x:0,z:0,h:0,vx:0,vz:0,w:0,vf:0,steer:0,delta:0,gear:1,rpm:T.idle,shiftT:0,spin:0,bo:0,load:0,hp:100,zd:[0,0,0,0],wd:[0,0,0,0],lost:[false,false,false,false],lostN:0,alive:true,hold:false,axL:0,ayX:0,mud:0,slipR:0,dealt:0,kills:0,lastHitT:0,lastBy:null,lastByT:-99,maxHit:0,misT:0,wa:0,eA:0,sA:0,fA:0,y:0,vy:0,air:false,gP:0,pit:0,rol:0,tar:0,stun:0,dirt:0,dmgTot:0,glassBroke:false,deadT:0,place:0,thrP:0,outT:0,prevW:[]});
   this.vs={p:0,pv:0,r:0,rv:0,y:0,yv:0};this.sag={p:0,r:0};this.rl=0;this.rw=0;this.vgf=0;this.flip=0;this.flipT=0;this.flipR=0;if(this.supA){this.bJ=this.buildJ();return}this.build();this.supLate();if(this.drum)this.mixHide();if(KITSP[tid]===2&&this.kit.has('spoiler'))for(const q of this.parts.slice())if(q.key==='spoiler'){q.m.visible=false;this.parts.splice(this.parts.indexOf(q),1)}this.thin();this.mkBP();this.chInit();this.lot=new Lot(this).now()}
  /* ombres (comme _trim_shadows de car.gd) : seules la caisse, la benne et les pneus projettent ; une pièce qui bouge ou part reprend la sienne (supGo, detach).
@@ -4198,12 +4216,48 @@ class Car{
   if(state!=='attract'){let msg;if(dq)msg=this.isP?'Disqualifié : aucun contact en 60 s':`${this.name} disqualifié (aucun contact)`;else if(this.fell)msg=by?(this.isP?`Poussé dans le gouffre par ${by.name}`:by.isP?`Tu as poussé ${this.name} dans le gouffre !`:`${by.name} a poussé ${this.name} dans le gouffre`):this.isP?'Tombé dans le gouffre !':`${this.name} est tombé dans le gouffre`;else if(by)msg=this.isP?`Détruit par ${by.name}`:by.isP?`Tu as détruit ${this.name} !`:`${by.name} a détruit ${this.name}`;else msg=this.isP?'Moteur HS !':`${this.name} est HS`;
    feed(msg,this.isP||(by&&by.isP&&!dq)?1:0);cheer(.85);flameJets();confetti();if(this.isP)playerOut();else fireworks(by&&by.isP?6:4)}}
  w2(lx,ly,lz){const sh=Math.sin(this.h),ch=Math.cos(this.h);return[this.x+lx*ch+lz*sh,ly+this.y,this.z-lx*sh+lz*ch]}
+ /* AI driver (AIDriver in Godot). Three gaits: charge (m 0) at a chosen target; outside (m 1) along RNG to gather speed or get clear, until an opening shows; dodge (ev) of a car coming straight at it. look sees and decides, ten times a second; think steers.
+    out: take the outside, the way the car already points, for a while */
+ out(){const s=this.ai,R=s.R=RNG[RNG.length>1&&mzK(this.x,this.z)<1&&Math.random()<.75?1:0],N=R.length;let b=1e9;s.ri=0;for(let i=0;i<N;i++){const d=(R[i][0]-this.x)**2+(R[i][1]-this.z)**2;if(d<b){b=d;s.ri=i}}
+  /* city: join it by the easiest street in sight */
+  if(A7&&b>144){b=1e9;for(let i=0;i<N;i+=6){const[gx,gz]=R[i],x=gx-this.x,z=gz-this.z,e=Math.abs(wrap(Math.atan2(x,z)-this.h))*14+Math.hypot(x,z)*.3;if(e<b&&cityRoute.see(this.x,this.z,gx,gz)){b=e;s.ri=i}}}
+  const p=R[s.ri],q=R[(s.ri+1)%N],f=((q[0]-p[0])*Math.sin(this.h)+(q[1]-p[1])*Math.cos(this.h))/RDS;s.rs=Math.abs(f)>.2?sgn(f):s.sd;s.m=1;s.bo=0;s.sc=0;s.gx=p[0];s.gz=p[1];s.gv=40;s.mt=(rnd(2.5,6)+(this.hp<35?2:0))*(s.al<4?.6:1)}
+ /* target: near, ahead, coming closer or standing still (bots only: a player who is stuck is not singled out), side on, out of the crowd. any false: only an opening (in sight, room for a run-up, little turning), else null */
+ pickT(spd,any){const s=this.ai;let best=null,bs=any?1e9:s.op;for(const c of cars){if(c===this||!c.alive)continue;const rx=c.x-this.x,rz=c.z-this.z,d=Math.hypot(rx,rz),b=Math.atan2(rx,rz),a=Math.abs(wrap(b-this.h));if(!any&&(a>1.25||d<12||d>65))continue;
+   let k=0;for(const o of cars)if(o!==c&&o!==this&&o.alive&&(o.x-c.x)**2+(o.z-c.z)**2<144)k++;
+   const v=d*(c.isP?s.pl:1)+Math.random()*14+a*12+Math.max(0,k-1)*9-Math.abs(Math.sin(b-c.h))*9+(c.vx*rx+c.vz*rz)/d*2+(d<13&&spd<7?16:0)-(c.vx*c.vx+c.vz*c.vz<6&&!c.isP&&!c.remote?12:0);if(v<bs&&(any||!A7||cityRoute.see(this.x,this.z,c.x,c.z))){bs=v;best=c}}return best}
+ /* metres free when turning to heading a at this speed, as the tyres allow (8 m/s² sideways, 1.2 rad/s); at most m */
+ free(a,spd,m){const v=Math.max(spd,5),e=Math.max(2.5,v*.22),w=Math.min(1.2,8/v)*e/v,hw=this.W/2+.7;let h=spd>3?Math.atan2(this.vx,this.vz):this.h,x=this.x,z=this.z,p=clr(x,z);
+  for(let l=0;l<m;l+=e){h+=clamp(wrap(a-h),-w,w);const sh=Math.sin(h),ch=Math.cos(h);x+=sh*e;z+=ch*e;const q=clr(x,z);if(q<hw&&q<p)return l;p=q;for(const c of this.ai.ob){const ox=c.x-x,oz=c.z-z,r=c.rad*.7+hw,g=ox*sh+oz*ch,d=ox*ox+oz*oz;if(d<r*r&&g>0&&g*g>.25*d)return l}}return m}
+ /* heading to hold: a if the way is free, else the free heading closest to it, else the longest, braking (br); found ten times a second */
+ way(a,spd,m){const s=this.ai;if(s.ck){s.ck=0;s.av=s.br=0;if(m>3){let b=this.free(a,spd,m);if(b<m){const k=s.ks||sgn(wrap((spd>3?Math.atan2(this.vx,this.vz):this.h)-a));for(const q of[.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.3,-2.3]){const l=this.free(a+q*k,spd,m);if(l>b+2){b=l;s.av=q*k;if(l>=m)break}}s.br=b<m&&b<(spd*spd-25)/14}s.ks=s.av?sgn(s.av):0}}return a+s.av}
+ look(spd){const s=this.ai,sh=Math.sin(this.h),ch=Math.cos(this.h),idle=simT-this.lastHitT;let nd=1e9,al=1,th=null,tt=1.25,qx=0,qz=0;s.ob.length=0;
+  for(const c of cars){if(c===this)continue;const rx=c.x-this.x,rz=c.z-this.z,d=Math.hypot(rx,rz),g=d-c.rad-this.rad;if(g<nd){nd=g;s.nc=c}if(!c.alive){if(d<12+spd*1.5)s.ob.push(c);continue}al++;
+   /* coming at me: would touch within 1.25 s, unless I am charging it nose to nose */
+   const vx=c.vx-this.vx,vz=c.vz-this.vz,a=vx*vx+vz*vz;if(d>36||a<49||-(c.vx*rx+c.vz*rz)<4*d)continue;const t=-(rx*vx+rz*vz)/a;if(t<.08||t>tt)continue;const mx=rx+vx*t,mz=rz+vz*t;if(mx*mx+mz*mz>.5*(c.rad+this.rad)**2)continue;
+   if(!s.m&&c===s.tgt&&spd>6&&Math.abs(wrap(Math.atan2(rx,rz)-this.h))<.5)continue;th=c;tt=t;qx=mx*ch-mz*sh;qz=mx*sh+mz*ch}
+  /* rk: taste for the outside, none for the last two or after too long without a hit */
+  s.nd=nd;s.al=al;s.rk=idle>s.pa||al<3?0:s.ro*(al<4?.25:al<5?.5:1);if(al<3&&s.m)s.mt=0;
+  if(s.tgt){const t=s.tgt,l=clamp(Math.hypot(t.x-this.x,t.z-this.z)/Math.max(spd,6),0,1.4)*s.lead;s.lk=clr(t.x+t.vx*l,t.z+t.vz*l)<2.5?0:1}
+  /* dodge: seen in time or not, once per threat; to the free side, braking if it cuts across in front */
+  if(th&&s.ev<=0&&idle<s.pa&&(th!==s.tc||simT>s.tx)){s.tc=th;s.tx=simT+1.6;if(Math.random()<s.es){const b=wrap(Math.atan2(th.x-this.x,th.z-this.z)-this.h),ab=Math.abs(b),side=ab>.7&&ab<2.3,m=5+spd*.8;s.ev=rnd(.45,.75);s.eb=side&&qz>.5&&spd<14;s.ed=side?-sgn(b)*.5:qx>0?-1:1;if(this.free(this.h+s.ed*.9,spd,m)<m&&this.free(this.h-s.ed*.9,spd,m)>=m)s.ed=-s.ed}}
+  if(s.m===undefined){s.hl=0;if(Math.random()<s.ro*.8)this.out();else s.m=0}
+  if(s.m){/* where am I on the circuit, point to aim at, speed of the coming bends */
+   const R=s.R,N=R.length;let b=1e9,k=s.ri;const far=A7&&(R[k][0]-this.x)**2+(R[k][1]-this.z)**2>200;if(far)b=36;else for(let j=-2;j<6;j++){const i=(s.ri+j*s.rs+N*2)%N,d=(R[i][0]-this.x)**2+(R[i][1]-this.z)**2;if(d<b){b=d;k=i}}s.ri=k;
+   const i=far?k:(k+Math.round((9+spd*.6+Math.max(0,Math.sqrt(b)-6)*.8)/RDS)*s.rs+N*9)%N,p=R[i],q=R[(i+1)%N];s.gx=p[0]-(q[1]-p[1])/RDS*s.ln;s.gz=p[1]+(q[0]-p[0])/RDS*s.ln;if(clr(s.gx,s.gz)<4){s.gx=p[0];s.gz=p[1]}
+   s.gv=40;for(let j=0;j<8;j++)s.gv=Math.min(s.gv,Math.sqrt(R[(k+j*s.rs+N*2)%N][2]**2+10*j*RDS));
+   /* charge: fast enough and an opening, or time is up (not from the corridor of the big ramp) */
+   const hard=idle>s.pa||s.mt<=0;if((hard||spd>s.vg)&&!(A3&&this.z<-49&&Math.abs(this.x)<42&&spd>4)){const c=this.pickT(spd,hard);if(c){s.m=0;s.tgt=c;s.t=rnd(3.5,7);s.hl=this.lastHitT}}
+   if(!s.tgt||!s.tgt.alive)s.tgt=this.pickT(spd,true)}
+  /* after a hit with some speed left, or a target missed: outside again rather than turning on the spot */
+  else if(!(s.bo>0)){const t=s.tgt;if(this.lastHitT>s.hl){s.hl=this.lastHitT;if(spd>3.5&&Math.random()<s.rk)this.out()}
+   else if(t&&t.alive&&spd>5){const rx=t.x-this.x,rz=t.z-this.z;if(rx*rx+rz*rz<256&&Math.abs(wrap(Math.atan2(rx,rz)-this.h))>1.7){if(Math.random()<s.rk)this.out();else s.t=0}}}}
  think(dt){const s=this.ai,ip=this.in;if(!this.alive||this.hold||this.flip>0){ip.thr=ip.brk=ip.st=0;ip.hb=false;return}
-  s.t-=dt;s.cd=Math.max(0,(s.cd||0)-dt);
-  if(!s.tgt||!s.tgt.alive||s.t<=0){let best=null,bs=1e9;for(const c of cars){if(c===this||!c.alive)continue;const sc=Math.hypot(c.x-this.x,c.z-this.z)*(c.isP?s.pl:1)+Math.random()*25;if(sc<bs){bs=sc;best=c}}s.tgt=best;s.t=rnd(3,7)}
+  const spd=Math.hypot(this.vx,this.vz);s.t-=dt;s.cd=Math.max(0,(s.cd||0)-dt);s.mt-=dt;s.ev-=dt;if((s.sc-=dt)<=0){s.sc=.1;s.ck=1;this.look(spd)}
+  if(!s.tgt||!s.tgt.alive||(s.t<=0&&!s.m)){s.tgt=this.pickT(spd,true);s.t=rnd(3,7)}
   const t=s.tgt;if(!t){ip.thr=ip.brk=0;ip.st=0;return}
   if(s.unT>0){s.unT-=dt;ip.thr=s.unRev?0:1;ip.brk=s.unRev?1:0;ip.st=s.unSt;ip.hb=false;return}
-  const spd=Math.hypot(this.vx,this.vz),dx=t.x-this.x,dz=t.z-this.z,d=Math.hypot(dx,dz),nose=wrap(Math.atan2(dx,dz)-this.h);
+  const dx=t.x-this.x,dz=t.z-this.z,d=Math.hypot(dx,dz),nose=wrap(Math.atan2(dx,dz)-this.h);
   if(this.item){s.ih=(s.ih||0)+dt;const k=this.item;let use=false;if(k==='fl')use=d<10&&Math.abs(nose)<.4;else if(k==='gr')use=d>9&&d<30&&Math.abs(nose)<.3;else if(k==='tb')use=d>16&&Math.abs(nose)<.35;else if(k==='rp')use=this.hp<65;else if(k==='ms')use=d>6&&d<38&&Math.abs(nose)<.1;else if(k==='mt')use=d>8&&d<48&&Math.abs(nose)<1.2;
    else if(k==='sh')use=nwNear(this,13)[0]<13||s.ih>8;
    else if(k==='sw'){const q=nwNear(this,9);use=q[1]>=2||q[0]<5.5||s.ih>10}
@@ -4213,33 +4267,31 @@ class Car{
    else{for(const c of cars){if(c===this||!c.alive)continue;const ddx=c.x-this.x,ddz=c.z-this.z;if(ddx*ddx+ddz*ddz<225&&Math.abs(wrap(Math.atan2(ddx,ddz)-this.h))>2.4){use=true;break}}if(s.ih>6)use=true}
    if(use&&s.ih>.6){s.ih=0;nwUse(this)}}
   /* time spent pressed against another car at low speed */
-  let nd=1e9;for(const c of cars){if(c===this)continue;const q=Math.hypot(c.x-this.x,c.z-this.z)-c.rad-this.rad;if(q<nd)nd=q}
-  if(nd<1.3&&spd<4.5)s.glue=(s.glue||0)+dt;else s.glue=Math.max(0,(s.glue||0)-dt*2);
-  /* break away to take a run-up: after sticking to someone, or when the target is too close to be hit hard */
-  if(!(s.bo>0)&&(s.glue>.5||(s.cd<=0&&d<11&&spd<6))){s.bo=rnd(2.4,3.4);s.cd=s.bo+rnd(1.5,3);s.boRev=Math.abs(nose)<1.9;s.glue=0;s.boD=rnd(14,18)}
-  if(s.bo>0){s.bo-=dt;
-   if(s.boRev){const bx=this.x-Math.sin(this.h)*(this.L*.5+3)+this.vx*.5,bz=this.z-Math.cos(this.h)*(this.L*.5+3)+this.vz*.5;if(wsdf(bx,bz)>-2)s.bo=0;
-    ip.thr=0;ip.brk=1;ip.hb=false;ip.st=clamp(nose*s.gain*.8,-1,1)}
-   else{const ax=this.x+this.vx*.9,az=this.z+this.vz*.9;let st=clamp(-nose*.25,-.45,.45);if(wsdf(ax,az)>-4)st=clamp(-wrap((A7?cityIn(ax,az):A9||A3&&skRl(ax,az)<6?skIn(ax,az):Math.atan2(-this.x,-this.z))-this.h)*1.5,-1,1);ip.brk=0;ip.thr=.9;ip.hb=false;ip.st=st}
-   if(d>s.boD&&Math.abs(nose)<(s.boRev?.6:1.2))s.bo=0;
+  if(s.nd<1.3&&spd<4.5)s.glue=(s.glue||0)+dt;else s.glue=Math.max(0,(s.glue||0)-dt*2);
+  /* break away: after sticking to someone, or when the target is too close to be hit hard; then the outside (bx), or a short run-up */
+  if(!(s.bo>0)&&(s.glue>.5||(!s.m&&s.cd<=0&&d<11&&spd<6))){s.bt=s.glue>.5?s.nc:t;s.bo=rnd(2.4,3.4);s.cd=s.bo+rnd(1.5,3);s.bx=s.m||Math.random()<s.rk;s.boD=s.bx?rnd(7,11):rnd(14,18);s.glue=0;s.boRev=Math.abs(wrap(Math.atan2(s.bt.x-this.x,s.bt.z-this.z)-this.h))<1.9;if(!s.boRev&&s.bx)this.out()}
+  if(s.bo>0){s.bo-=dt;const bx=s.bt.x-this.x,bz=s.bt.z-this.z,n=wrap(Math.atan2(bx,bz)-this.h);ip.hb=false;
+   if(s.boRev){if(clr(this.x-Math.sin(this.h)*(this.L*.5+3)+this.vx*.5,this.z-Math.cos(this.h)*(this.L*.5+3)+this.vz*.5)<2)s.bo=0;ip.thr=0;ip.brk=1;ip.st=clamp(n*s.gain*.8,-1,1)}
+   else{ip.st=clamp(-wrap(this.way(this.h+clamp(n*.12,-.2,.2),spd,10+spd*1.4)-this.h)*s.gain,-1,1);ip.brk=s.br?.7:0;ip.thr=s.br?0:.9}
+   if(Math.hypot(bx,bz)>s.boD&&(s.bx||Math.abs(n)<(s.boRev?.6:1.2)))s.bo=0;if(s.bo<=0&&s.bx)this.out();
    if(spd<1.1)s.stuck+=dt;else s.stuck=Math.max(0,s.stuck-dt*2);
    if(s.stuck>1.2){s.stuck=0;s.bo=0;s.unT=rnd(.9,1.6);s.unRev=this.gear>0;s.unSt=Math.random()<.5?-1:1}
    return}
-  /* charge: lead the target, keep off the walls, flat out */
-  const lead=clamp(d/Math.max(spd,6),0,1.4)*s.lead;let des=Math.atan2(t.x+t.vx*lead-this.x,t.z+t.vz*lead-this.z);
-   /* city: target hidden by a block: reach it through the streets, junction after junction */
-   if(A7){s.wt=(s.wt||0)-dt;if(s.wt<=0){s.wt=rnd(.18,.3);s.wp=cityRoute(this.x,this.z,t.x+t.vx*lead,t.z+t.vz*lead)}if(s.wp)des=Math.atan2(s.wp[0]-this.x,s.wp[1]-this.z)}
+  /* charge: lead the target, flat out; outside: point of the circuit ahead */
+  const lead=clamp(d/Math.max(spd,6),0,1.4)*s.lead*s.lk,gx=s.m?s.gx:t.x+t.vx*lead,gz=s.m?s.gz:t.z+t.vz*lead;let des=Math.atan2(gx-this.x,gz-this.z),m=s.m?Math.hypot(gx-this.x,gz-this.z):d-3;
+   /* city: goal hidden by a block: reach it through the streets, junction after junction */
+   if(A7){s.wt=(s.wt||0)-dt;if(s.wt<=0){s.wt=rnd(.18,.3);s.wp=cityRoute(this.x,this.z,gx,gz)}if(s.wp){const x=s.wp[0]-this.x,z=s.wp[1]-this.z;des=Math.atan2(x,z);m=Math.hypot(x,z)}}
    /* corn field: a target behind a strip of corn is reached through the bowl */
-   else if(A8&&d>16){const m=mzVia((this.x+t.x)/2,(this.z+t.z)/2);if(m)des=Math.atan2(m[0]-this.x,m[1]-this.z)}
+   else if(A8&&d>16&&!s.m&&mzK(this.x,this.z)>1.02){const v=mzVia((this.x+t.x)/2,(this.z+t.z)/2);if(v)des=Math.atan2(v[0]-this.x,v[1]-this.z)}
   /* occasional rear hit to spare a weak engine, only when the target sits right behind */
-  const rev=s.rev&&this.hp<s.revAt&&d<9&&Math.abs(nose)>2.5;
-  const ax=this.x+this.vx*.9,az=this.z+this.vz*.9;if(!rev&&wsdf(ax,az)>-3.5&&(d>10||(A7&&s.wp))){const toC=A7?cityIn(ax,az):A9||A3&&skRl(ax,az)<6?skIn(ax,az):Math.atan2(-this.x*.6,-this.z);des+=wrap(toC-des)*(A7?.45:.7)}
-  /* scrapyard, car park: steer around the nearest fixed obstacle on the way (wrecks, pillars) */
-  if(!rev&&OBST.length){const sh=Math.sin(this.h),ch=Math.cos(this.h),reach=10+spd*.6;let near=Math.min(reach,A7&&s.wp?reach:d),turn=0;for(const[ox0,oz0,or]of OBST){const ox=ox0-this.x,oz=oz0-this.z,al=ox*sh+oz*ch;if(al<=0||al>=near)continue;const lat=ox*ch-oz*sh,clr=or+1.9;if(Math.abs(lat)<clr){near=al;turn=(lat>=0?-1.3:1.3)*(1-Math.abs(lat)/clr*.5)*(1-al/reach)}}des+=turn}
-  const diff=wrap(des-(rev?this.h+Math.PI:this.h));
+  const rev=!s.m&&s.rev&&this.hp<s.revAt&&d<9&&Math.abs(nose)>2.5;
+  if(!rev)des=s.ev>0?this.h+s.ed*.9:this.way(des,spd,Math.min(m,10+spd*1.4));
+  const diff=wrap(des-(rev?this.h+Math.PI:this.h)),a=Math.abs(diff);
   if((ip.thr>.5||ip.brk>.5)&&spd<1.1)s.stuck+=dt;else s.stuck=Math.max(0,s.stuck-dt*2);
-  if(s.stuck>1.4){s.stuck=0;s.unT=rnd(.9,1.6);s.unRev=this.gear>0;s.unSt=Math.random()<.5?-1:1;return}
-  if(!rev){ip.st=clamp(-diff*s.gain,-1,1);ip.brk=(Math.abs(diff)>1.9&&spd>11)?.7:0;ip.thr=(ip.brk?0:Math.abs(diff)<1.3?1:.55)*s.thr;ip.hb=s.hb&&Math.abs(diff)>1.2&&spd>9}
+  if(s.stuck>1.4){s.stuck=0;s.unT=rnd(.9,1.6);s.unRev=this.gear>0;s.unSt=(Math.random()<.8?sgn(diff):-sgn(diff))*(s.unRev?1:-1);return}
+  /* speed the turn allows: bends of the circuit, or a distant target off the nose */
+  const v=s.m?s.gv:a>.35&&d>14?Math.max(8,Math.sqrt(5*d/Math.sin(Math.min(a,1.57)))):99;
+  if(!rev){ip.st=clamp(-diff*s.gain,-1,1);ip.brk=s.ev>0?+s.eb:s.br||spd>v+(s.m?2:4)?.7:0;ip.thr=(ip.brk||spd>v+(s.m?0:1)?0:a<1.3?1:.55)*s.thr;ip.hb=s.hb&&a>1.2&&spd>9&&!(s.ev>0)}
   else{ip.st=clamp(diff*s.gain,-1,1);ip.brk=1;ip.thr=0;ip.hb=false}}
  mkBeams(){this.beams=[];const fr=this.lights.filter(l=>l.front&&Math.abs(l.m.position.x)>.15);if(!fr.length)return;let L=fr[0],R=fr[0];for(const l of fr){if(l.m.position.x<L.m.position.x)L=l;if(l.m.position.x>R.m.position.x)R=l}
   this.hlY=(L.m.position.y+R.m.position.y)/2;this.hlZ=Math.max(L.m.position.z,R.m.position.z);for(const l of L===R?[L]:[L,R]){const b=new THREE.Object3D();b.position.copy(l.m.position);b.position.z+=.05;b.userData.l=l;b.visible=false;this.tilt.add(b);this.beams.push(b)}}

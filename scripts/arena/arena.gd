@@ -57,6 +57,16 @@ var _nav: Array = []            # City : îlots élargis de la marge de l'IA (li
 var _nodes := PackedVector2Array()      # City : carrefours
 var _nav_next: Array = []       # City : carrefour suivant sur le plus court chemin, par paire de carrefours
 var _nav_len: Array = []        # City : longueur du plus court chemin entre deux carrefours
+## IA : distance libre au mur, à l'îlot, au gouffre ou à l'obstacle fixe le plus proche, tous les mètres
+## (clr dans docs/index.html). Calculée une fois ; lue par clearance().
+var _clr := PackedFloat32Array()
+var _clr_x := 0
+var _clr_z := 0
+## IA : circuits par l'extérieur, lignes fermées de points tous les RING_STEP mètres environ :
+## Vector3(x, z, vitesse permise par la courbe). Le premier longe les murs ; au Champ de maïs, un second fait le
+## tour de la cuvette. RNG dans docs/index.html.
+const RING_STEP := 4.0
+var rings: Array[PackedVector3Array] = []
 ## Maïs du Champ de maïs (null ailleurs).
 var corn: ArenaCorn
 var decor: ArenaDecor
@@ -114,6 +124,7 @@ func _ready() -> void:
 		_build_alaska()
 	if kind == COTE:
 		_build_rocks()
+	_build_ai_map()
 	decor = ArenaDecor.new(self)
 	add_child(decor)
 	props = ArenaProps.new(self)
@@ -299,6 +310,127 @@ static func poly_sd(p: PackedVector2Array, x: float, z: float) -> float:
 			inside = not inside
 		a = b
 	return -sqrt(d) if inside else sqrt(d)
+
+
+## IA : distance libre (m) autour de (x, z), murs, îlots, gouffre et obstacles fixes compris (négative dehors).
+func clearance(x: float, z: float) -> float:
+	var a := clampf(x + _clr_x, 0.0, _clr_x * 2 - 0.01)
+	var b := clampf(z + _clr_z, 0.0, _clr_z * 2 - 0.01)
+	var i := int(a)
+	var j := int(b)
+	var w := _clr_x * 2 + 1
+	var k := j * w + i
+	return lerpf(lerpf(_clr[k], _clr[k + 1], a - i), lerpf(_clr[k + w], _clr[k + w + 1], a - i), b - j)
+
+
+## Carte des distances libres et circuits de l'IA, à partir de l'enceinte et des obstacles : une nouvelle arène
+## les a sans rien ajouter. Même calcul que aiMap dans docs/index.html.
+func _build_ai_map() -> void:
+	_clr_x = ceili(data.half_x) + 2
+	_clr_z = ceili(data.half_z) + 2
+	var w := _clr_x * 2 + 1
+	var h := _clr_z * 2 + 1
+	_clr.resize(w * h)
+	var k := 0
+	for j in h:
+		for i in w:
+			_clr[k] = -psdf(i - _clr_x, j - _clr_z)
+			k += 1
+	# Au-delà de 10 m, l'IA ne distingue plus un obstacle : inutile de remplir plus loin.
+	for o in obstacles:
+		var r := o.z + 10.0
+		for j in range(maxi(0, floori(o.y - r) + _clr_z), mini(h, ceili(o.y + r) + _clr_z + 1)):
+			for i in range(maxi(0, floori(o.x - r) + _clr_x), mini(w, ceili(o.x + r) + _clr_x + 1)):
+				var q := Vector2(i - _clr_x - o.x, j - _clr_z - o.y).length() - o.z
+				if q < _clr[j * w + i]:
+					_clr[j * w + i] = q
+	_build_rings()
+
+
+## Circuit le long des murs : 72 rayons depuis le centre, 36 profondeurs par rayon, et la ligne fermée la moins
+## coûteuse là où une voiture passe (3,6 m libres), à w0 mètres environ des murs et des obstacles ; puis lissage,
+## points à égale distance et vitesse de chaque courbe (7 m/s² de côté).
+func _build_rings() -> void:
+	const N := 72
+	const M := 36
+	var w0 := 6.5 if kind == CITY or kind == MAIS or kind == ALASKA else (12.0 if kind == SKATEPARK else 9.0)
+	var at := PackedVector2Array()
+	var cost := PackedFloat64Array()
+	for i in N:
+		var a := float(i) / N * TAU
+		var u := Vector2(cos(a) * data.half_x, sin(a) * data.half_z)
+		var r := u.length() * 1.5
+		u = u.normalized()
+		while r > 9.0 and sdf(u.x * r, u.y * r) > -4.0:
+			r -= 1.0
+		for j in M:
+			var p := u * (r - j)
+			var c := clearance(p.x, p.y) if r - j > 8.0 else 0.0
+			at.append(p)
+			cost.append(1e6 if c < 3.6 else maxf(0.0, w0 - c) * 0.5 + j * 0.12)
+	# Deux tours, pour que les deux bouts se rejoignent.
+	var acc := cost.slice(0, M)
+	var from: Array[PackedInt32Array] = []
+	for i in range(1, 2 * N + 1):
+		var next := PackedFloat64Array()
+		var back := PackedInt32Array()
+		for j in M:
+			var v := 1e18
+			var b := j
+			for q in range(maxi(0, j - 4), mini(M - 1, j + 4) + 1):
+				var e := acc[q] + (q - j) * (q - j) * 0.8
+				if e < v:
+					v = e
+					b = q
+			next.append(v + cost[i % N * M + j])
+			back.append(b)
+		acc = next
+		from.append(back)
+	var j := 0
+	for q in M:
+		if acc[q] < acc[j]:
+			j = q
+	var line := PackedVector2Array()
+	line.resize(N)
+	for i in range(2 * N, N, -1):
+		line[i % N] = at[i % N * M + j]
+		j = from[i - 1][j]
+	for k in 5:
+		var out := line.duplicate()
+		for i in N:
+			var p := line[i] * 0.5 + (line[(i + N - 1) % N] + line[(i + 1) % N]) * 0.25
+			if clearance(p.x, p.y) >= 3.6:
+				out[i] = p
+		line = out
+	rings = [_ring(line)]
+	if kind == MAIS:
+		for i in N:
+			var a := float(i) / N * TAU
+			line[i] = Vector2(cos(a) * MaisData.BOWL[0], sin(a) * MaisData.BOWL[1]) * 0.85
+		rings.append(_ring(line))
+
+
+func _ring(line: PackedVector2Array) -> PackedVector3Array:
+	var n := line.size()
+	var sum := PackedFloat64Array([0.0])
+	for i in n:
+		sum.append(sum[i] + line[i].distance_to(line[(i + 1) % n]))
+	var m := roundi(sum[n] / RING_STEP)
+	var out := PackedVector3Array()
+	var k := 0
+	for i in m:
+		var s := i * sum[n] / m
+		while sum[k + 1] < s:
+			k += 1
+		var p := line[k].lerp(line[(k + 1) % n], (s - sum[k]) / maxf(0.01, sum[k + 1] - sum[k]))
+		out.append(Vector3(p.x, p.y, 40.0))
+	for i in m:
+		var a := out[(i + m - 2) % m]
+		var p := out[i]
+		var b := out[(i + 2) % m]
+		var turn := absf(wrapf(atan2(b.x - p.x, b.y - p.y) - atan2(p.x - a.x, p.y - a.y), -PI, PI))
+		out[i].z = minf(40.0, sqrt(14.0 * RING_STEP / maxf(turn, 0.01)))
+	return out
 
 
 ## City : vrai si rien ne coupe la ligne droite de a à b (îlots élargis de la marge de l'IA).
