@@ -204,7 +204,7 @@ func _show_menu() -> void:
 	_mcam.name = "CameraMenu"
 	_mcam.fov = 60.0
 	# Pacific Fury : le cap est à 850 m (comme la caméra de jeu) ; Alaska : les montagnes sont à 480 m
-	_mcam.far = 1600.0 if arena.kind == Arena.COTE else 780.0 if arena.kind == Arena.ALASKA else 600.0
+	_mcam.far = 1600.0 if arena.kind == Arena.COTE else 780.0 if arena.kind == Arena.ALASKA else 1500.0 if arena.kind == Arena.BOIS else 600.0
 	_mcam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_mcam)
 	_mcam.make_current()
@@ -1317,6 +1317,10 @@ func _rules() -> void:
 				c.die()
 			elif not demo and state != State.COUNT and state != State.END and Car.sim_t - c.last_hit_t > NO_HIT_LIMIT:
 				c.die(true)
+		# Dans le gouffre, même une épave qu'on y pousse : cinq secondes, puis le sommeil (Car.cool, _doze).
+		if not c.alive and c.fell_t < 0.0 and arena.kind == Arena.ALASKA and state != State.COUNT \
+				and (c.fell or AlaskaData.fell(c.global_position)):
+			c.fell_t = Car.sim_t
 		if c.alive:
 			last = c
 	var al := _alive_count()

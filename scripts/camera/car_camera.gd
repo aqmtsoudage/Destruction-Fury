@@ -46,7 +46,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	near = 0.1
 	# Pacific Fury : le cap ferme la baie à 900 m
-	far = 780.0 if arena and (arena.kind == Arena.STADE_XL or arena.kind == Arena.ALASKA) else 1600.0 if arena and arena.kind == Arena.COTE else 600.0
+	far = 780.0 if arena and (arena.kind == Arena.STADE_XL or arena.kind == Arena.ALASKA) else 1600.0 if arena and arena.kind == Arena.COTE else 1500.0 if arena and arena.kind == Arena.BOIS else 600.0
 	fov = 60.0
 	if not Main.no_save:
 		SaveGame.load_game()

@@ -20,6 +20,8 @@ var _dome := false
 var _sand := false             # Dôme et Pacific Fury : jets de sable (grains balistiques, nuage qui retombe)
 var _coast := false            # Pacific Fury : le voile de sable suit le sable sec ; embruns au bord de l'eau
 var _wet := false              # Pacific Fury : la voiture roule dans la nappe d'eau
+var _wood := false            # Une promenade dans les bois : rivière
+var _wd := 0.0                # hauteur d'eau sous la voiture (m)
 var _snow := false             # Alaska : gerbes et traînées de neige
 var _lv := 2
 var _dawn := false             # Clairière à l'aube : poussière sèche derrière les voitures
@@ -37,6 +39,7 @@ func _init(p_car: Car) -> void:
 	_dome = car.arena != null and car.arena.is_dirt()
 	_coast = car.arena != null and car.arena.kind == Arena.COTE
 	_sand = car.arena != null and (car.arena.kind == Arena.DOME or _coast)
+	_wood = car.arena != null and car.arena.kind == Arena.BOIS
 	_snow = car.arena != null and car.arena.kind == Arena.ALASKA
 	_lv = Quality.level()
 	_dawn = car.arena != null and car.arena.kind == Arena.CLAIRIERE and not Weather.night
@@ -97,6 +100,12 @@ func _physics_process(dt: float) -> void:
 			_wet = car.arena.height_at(xf.origin.x, xf.origin.z) < 0.03      # les roues dans la nappe : embruns
 			if _wet:
 				rate += spd * 1.6
+		elif _wood:
+			var gd := car.arena.height_at(xf.origin.x, xf.origin.z)
+			_wd = BoisData.water(xf.origin.x, xf.origin.z, gd)               # dans la rivière : gerbes, plus hautes en eau profonde
+			_wet = _wd > 0.04 and gy < gd + 1.2
+			if _wet:
+				rate += spd * (1.6 + 3.0 * minf(_wd, 0.6))
 	_e_acc += rate * dt
 	if _e_acc >= 1.0:
 		var rg := -lx
@@ -115,7 +124,7 @@ func _physics_process(dt: float) -> void:
 			if _wet:
 				# Pacific Fury, au bord de l'eau : gerbe d'embruns clairs, vite retombée.
 				var e := randf_range(0.82, 1.0)
-				fx.mud.emit(Vector3(p.x + randf_range(-0.15, 0.15), maxf(gy, 0.0) + 0.12, p.z + randf_range(-0.15, 0.15)),
+				fx.mud.emit(Vector3(p.x + randf_range(-0.15, 0.15), (gy + _wd if _wood else maxf(gy, 0.0)) + 0.12, p.z + randf_range(-0.15, 0.15)),
 					Vector3(vel.x * 1.1, randf_range(2.0, 4.2) + spin * 3.0, vel.z * 1.1),
 					randf_range(0.6, 1.0), randf_range(0.04, 0.1), 0.0, Color(0.88 * e, 0.94 * e, 0.97 * e, 1.0), 9.8)
 				continue

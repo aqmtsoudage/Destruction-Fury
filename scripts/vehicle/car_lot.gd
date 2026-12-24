@@ -117,12 +117,12 @@ func _notification(what: int) -> void:
 
 
 ## Un choc : la tôle a bougé, et les pièces avec elle.
-func poke() -> void:
+func poke(late := LATE) -> void:
 	_full = true
 	_todo = _p.size()
 	_wdirty = true
 	if not _p.is_empty():
-		_lt = LATE
+		_lt = late
 
 
 ## Rien à revoir ni à réunir : l'épave éteinte peut s'endormir (Car._doze).

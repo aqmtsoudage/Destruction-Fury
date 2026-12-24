@@ -435,6 +435,13 @@ static func placements(kind: int, all := false) -> Array:
 		if xq:
 			L.append_array(CoteData.PROPS_XQ)
 		return L
+	if kind == Arena.BOIS:
+		# Liste de tools/bois_plan.py (la même sur le Web) : plots et barrières de l'épreuve, caisses et fûts du chantier forestier.
+		L.append_array(BoisData.PROPS)
+		L.append_array(_thin(BoisData.PROPS_DC, Quality.amount("dc")))
+		if Quality.xq():
+			L.append_array(BoisData.PROPS_XQ)
+		return L
 	if kind == Arena.CITY:
 		# Mobilier du quartier : liste générée par tools/gen_city.py (la même sur le Web).
 		for e: Array in CityData.PROPS:

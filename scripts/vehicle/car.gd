@@ -103,6 +103,7 @@ var last_hit_t := 0.0     # dernier contact avec un adversaire (règle des 60 s)
 var last_by: Car = null
 var last_by_t := -99.0
 var fell := false          # Alaska : tombé dans le gouffre (main.gd, _rules)
+var fell_t := -1.0         # heure de cette chute (sim_t), épave poussée comprise ; -1 : pas tombé
 var thin := 0.0            # Alaska : usure de la glace fragile sous la voiture, 0 à 1 (elle cède ; main.gd, _rules)
 var drowned := false       # Alaska : passé sous la glace (drown)
 var _dr_t := 0.0           # date de la noyade (sim_t)
@@ -193,6 +194,7 @@ var asleep := false
 var _rest := 0.0
 const REST_V := 0.12        # m/s et rad/s : au-dessous, l'épave est au repos
 const REST_T := 1.0         # s de repos avant le sommeil
+const FELL_T := 5.0         # s entre la chute dans le gouffre, ou sous la glace, et le sommeil ; FELLS du jeu web
 var _nt_t := 0.0
 var _nt_pos := Vector3.ZERO
 var _nt_rot := Quaternion.IDENTITY
@@ -1150,10 +1152,10 @@ func _collect_contacts(st: PhysicsDirectBodyState3D) -> void:
 
 
 func _physics_process(dt: float) -> void:
-	if drowned and drown_time() > 8.0:
-		if visible:                # au fond du lac
-			visible = false
-			freeze = true
+	if drowned and drown_time() > FELL_T:
+		visible = false            # sous la glace, l'eau la cache : ni dessin ni calcul jusqu'à la fin de la partie
+		cool()                     # gyrophares, faisceaux et toupie arrêtés aussi
+		_sleep(true)
 		return
 	if cold and not drowned and _doze(dt):
 		return
@@ -1218,7 +1220,7 @@ func cool() -> void:
 		if n is CarExtras.Flash or n is CarExtras.Beams or n is CarExtras.Drum:
 			n.set_process(false)
 	if lot:
-		lot.poke()
+		lot.poke(0.05 if fell_t >= 0.0 else CarLot.LATE)
 
 
 ## Épave éteinte au repos depuis REST_T secondes : elle s'endort. Vrai si elle dort.
@@ -1226,9 +1228,11 @@ func _doze(dt: float) -> bool:
 	if asleep:
 		return true
 	var v := linear_velocity.length() + angular_velocity.length()
-	var busy := (cockpit != null and cockpit.visible) or (lot != null and not lot.settled())
-	_rest = _rest + dt if v < REST_V and not busy else 0.0
-	if _rest < REST_T:
+	var down := fell_t >= 0.0      # au fond du gouffre : endormie dès qu'elle ne roule plus vraiment, 2 s plus tard au pire
+	var late := down and sim_t - fell_t > FELL_T + 2.0
+	var busy := (cockpit != null and cockpit.visible) or (lot != null and not lot.settled() and not late)
+	_rest = _rest + dt if (late or v < (2.0 if down else REST_V)) and not busy else 0.0
+	if _rest < (0.01 if down else REST_T):
 		return false
 	_sleep(true)
 	return true
@@ -1259,6 +1263,7 @@ func _sleep(on: bool) -> void:
 			n.set_process(not on and n != self)
 	can_sleep = on
 	sleeping = on
+	freeze = on and (fell_t >= 0.0 or drowned)     # au fond du gouffre ou du lac : figée, pour ne pas glisser
 
 
 ## Le moteur physique rendort une épave qu'une voiture touchait sans la déplacer : plus de contact à traiter.
@@ -1709,7 +1714,7 @@ func net_receive(s: PackedFloat32Array) -> void:
 	_nt_av = Vector3(s[10], s[11], s[12]).limit_length(30.0)
 	_nt_t = Time.get_ticks_msec() / 1000.0
 	_nt_ok = true
-	if asleep and (pos.distance_to(global_position) > 0.05 or _nt_lv.length() + _nt_av.length() > REST_V):
+	if asleep and not drowned and (pos.distance_to(global_position) > 0.05 or _nt_lv.length() + _nt_av.length() > REST_V):
 		_sleep(false)
 	rpm = s[21]
 	engine_load = s[22]

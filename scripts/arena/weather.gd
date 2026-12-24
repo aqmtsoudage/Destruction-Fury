@@ -69,6 +69,17 @@ const SOLE := {
 	Arena.COTE: [false, "Fin d'après-midi, grand soleil"],
 }
 
+## Une promenade dans les bois : de jour, le soir vient pendant le match, en HOUR_T secondes, à tous les niveaux graphiques. Trois
+## lumières : après-midi doré, dernières lueurs, clair de lune. Le soleil ne bouge pas (l'ombre des arbres est peinte au sol) : il rougit
+## et baisse d'intensité dans la brume. Couleurs hexadécimales : soleil, ciel, sol, appoint, brume ; forces : sun, hemi, fill ; brume : f0, f1 ;
+## exposition. Même table que BOL dans docs/index.html.
+const HOUR_T := 240.0
+const WOOD := [
+	{"sun_c": 0xffcf92, "sun": 3.1, "sky": 0x9fc0cc, "gnd": 0x55602c, "hemi": 0.78, "fill_c": 0x9cc8d8, "fill": 0.34, "haze": 0xa9bfb4, "f0": 14.0, "f1": 430.0, "expo": 1.1},
+	{"sun_c": 0xff8c46, "sun": 2.75, "sky": 0x8a8cc4, "gnd": 0x4c4230, "hemi": 0.74, "fill_c": 0x8f9ae0, "fill": 0.4, "haze": 0xbf8c7e, "f0": 12.0, "f1": 410.0, "expo": 1.12},
+	{"sun_c": 0xa4bfff, "sun": 1.2, "sky": 0x3a5cae, "gnd": 0x14242c, "hemi": 0.52, "fill_c": 0x6f9ccf, "fill": 0.24, "haze": 0x1b2c44, "f0": 10.0, "f1": 420.0, "expo": 1.14},
+]
+
 ## Lus par les voitures et les effets.
 static var night := false
 ## Phares de nuit : faisceaux et lumière sur la route. À City il ne fait pas encore noir : les feux brillent, sans faisceau.
@@ -129,6 +140,12 @@ var _fr := false
 var _bh := false
 ## Pacific Fury : fin d'après-midi sur l'océan, soleil bas au-dessus du cap (ciel coast).
 var _co := false
+## Une promenade dans les bois : heure du match (0 : après-midi, 1 : soir) et part du soir dans la lumière.
+var _bo := false
+var day := 0.0
+var day_force := -1.0        # essais : heure figée (0 à 1), sinon négatif
+var _dusk := 0.0
+var gold := 0.0              # vague dorée du réveil de la forêt, là où est la caméra (BoisDecor)
 var front_force := -1.0      # essais : phase figée (0 à 1), sinon négatif
 var _kc := 0.0               # part de l'ombre du front appliquée au soleil (celle de la caméra)
 var _fb := 0.0               # fondu vers le ciel couvert (front_b)
@@ -190,6 +207,7 @@ func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky:
 	_fr = arena.kind == Arena.MAIS
 	_bh = arena.kind == Arena.SKATEPARK
 	_co = arena.kind == Arena.COTE
+	_bo = arena.kind == Arena.BOIS
 	key_gain = 1.0
 	wet = 0.0
 	snow = 0.0
@@ -212,7 +230,7 @@ func _ready() -> void:
 			_build_rain()
 		# Champ de maïs : de vraies pentes (MaisDecor) ; Skatepark : la ville ferme l'horizon (SkateDecor) ;
 		# Pacific Fury : la baie et le cap (CoteDecor).
-		if arena.kind != Arena.MAIS and arena.kind != Arena.SKATEPARK and arena.kind != Arena.COTE and not _ak:
+		if arena.kind != Arena.MAIS and arena.kind != Arena.SKATEPARK and arena.kind != Arena.COTE and not _ak and not _bo:
 			_hills = Backdrop.build_hills(self, arena.kind == Arena.STADE_XL, night)
 	start()
 	_apply_weather(0.0)
@@ -433,8 +451,17 @@ func _apply_time_of_day() -> void:
 		sun.directional_shadow_max_distance = maxf(sun.directional_shadow_max_distance, 100.0)
 		if arena.decor and arena.decor.alaska:
 			arena.decor.alaska.set_time(_tw)
+	if _bo:
+		sd = BoisData.SUN
+		fill_from = Vector3(60.0, 40.0, 50.0)
+		env.fog_depth_curve = 1.0
+		env.fog_density = 0.8
+		sun.directional_shadow_max_distance = maxf(sun.directional_shadow_max_distance, 70.0 if hq else 0.0)
 	sun.look_at_from_position(Vector3.ZERO, -sd.normalized(), Vector3.UP)
 	fill.look_at_from_position(fill_from, Vector3.ZERO, Vector3.UP)
+	if _bo:
+		_wood_light()
+		expo = _exposure * 1.08
 	_exposure = expo / 1.08
 	env.tonemap_exposure = _exposure
 	if dome:
@@ -446,10 +473,57 @@ func _apply_time_of_day() -> void:
 	if arena.decor:
 		arena.decor.set_night(night)
 	if arena.ground_mat:
+		if arena.marks.mire:       # ombre propre des ornières de la boue
+			arena.ground_mat.set_shader_parameter("key_dir", sd.normalized())
 		arena.ground_mat.set_shader_parameter("shade_k", 1.0 if dawn() or _fr else 0.0)
 		if _dk:     # sol mouillé et lanternes : aspect seulement, l'adhérence (wet) ne change pas
 			arena.ground_mat.set_shader_parameter("wet", CITY_WET)
 			arena.ground_mat.set_shader_parameter("lamp_k", CITY_LAMP)
+
+
+## Une promenade dans les bois : lumière de l'heure (WOOD), avant les nuages (_apply_weather).
+func _wood_light() -> void:
+	_dusk = 0.0 if night else smoothstep(0.12, 1.0, day)
+	var a: Dictionary = WOOD[2 if night else 0]
+	var b: Dictionary = WOOD[2 if night else 1]
+	var hx := func(k: String) -> Color: return Color.hex((int(a[k]) << 8) | 0xff).lerp(Color.hex((int(b[k]) << 8) | 0xff), _dusk)
+	var nb := func(k: String) -> float: return lerpf(a[k], b[k], _dusk)
+	_sun_i = nb.call("sun")
+	_hemi_i = nb.call("hemi")
+	_hemi_s = hx.call("sky")
+	_hemi_g = hx.call("gnd")
+	sun.light_color = (hx.call("sun_c") as Color).linear_to_srgb()
+	fill.light_color = (hx.call("fill_c") as Color).linear_to_srgb()
+	fill.light_energy = nb.call("fill")
+	_fc = hx.call("haze")
+	_f0 = nb.call("f0")
+	_f1 = nb.call("f1")
+	_exposure = float(nb.call("expo")) / 1.08
+	env.tonemap_exposure = _exposure
+
+
+## Une promenade dans les bois : l'heure avance pendant le match, à tous les niveaux graphiques ; le décor et le sol suivent.
+func _wood_step(dt: float) -> void:
+	if day_force >= 0.0:
+		day = day_force
+	elif _in_garage() or not running or get_parent().get("attract") == true:
+		day = 0.12
+	else:
+		day = minf(1.0, day + dt / HOUR_T)
+	_wood_light()
+	if gold > 0.0:             # la vague dorée passe sur la caméra : le soleil se réchauffe un instant
+		sun.light_color = sun.light_color.srgb_to_linear().lerp(Color(1.0, 0.56, 0.2), 0.42 * gold).linear_to_srgb()
+		_sun_i *= 1.0 + 0.3 * gold
+	if not hq:
+		_sky_t += dt
+		_apply_weather(0.0)
+	if arena.ground_mat:
+		var sh := sun.shadow_enabled
+		var r := sun.directional_shadow_max_distance
+		arena.ground_mat.set_shader_parameter("shade_k", (1.0 - c) * (0.75 if night else 1.0))
+		arena.ground_mat.set_shader_parameter("shade_r", Vector2(r * 0.8, r) if sh else Vector2(-60.0, -40.0))
+	if arena.decor and arena.decor.bois:
+		arena.decor.bois.step(dt, self)
 
 
 ## Hémisphère du jeu web (HemisphereLight) d'intensité i.
@@ -486,7 +560,10 @@ func _apply_weather(fl: float) -> void:
 	var w := _sky_weights()
 	# Brouillard couleur de l'horizon du ciel affiché (assombri par l'orage comme le ciel,
 	# éclairé par les éclairs).
-	var fl_lin := untonemap(_fc if (_dome() or _cn or _dk or _pz or _ak) else _horizon(w), _exposure)
+	var hz := _fc if (_dome() or _cn or _dk or _pz or _ak) else _horizon(w)
+	if _bo:            # brume de sous-bois, qui grise avec les nuages
+		hz = _fc.lerp(Color(0.10, 0.12, 0.15) if night else Color(0.56, 0.60, 0.61), 0.75 * smoothstep(0.3, 0.9, c))
+	var fl_lin := untonemap(hz, _exposure)
 	fl_lin *= (1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * (0.15 if _fr else 1.5))
 	env.fog_light_color = fl_lin.linear_to_srgb()
 	RenderingServer.global_shader_parameter_set("df_sky", Vector4(c, _sky_t, -fl if _fr else fl * 0.8, _exposure))
@@ -508,6 +585,8 @@ func _sky_names() -> Array[String]:
 		return ["blue" if _bh else "afterglow" if _dk else "ember" if _cn else "coast" if _co else "clear", "", "", ""]
 	if night:
 		return ["night", "night_cloudy", "", ""]
+	if _bo:            # l'après-midi, le soir qui vient, le couvert (assombri par l'orage), le brouillard
+		return ["bois", "bois_soir", "cloudy", "fog"]
 	return ["dawn" if dawn() else "clear", "cloudy", "rain", "fog"]
 
 
@@ -520,6 +599,9 @@ func _sky_weights() -> Vector3:
 	var wc := smoothstep(0.62, 0.82, c)
 	var wb := smoothstep(0.22, 0.62, c) * (1.0 - wc)
 	var we := smoothstep(0.15, 0.9, f - 0.5 * r)
+	if _bo and not night:
+		wc = smoothstep(0.3, 0.75, c)
+		return Vector3(smoothstep(0.05, 0.95, _dusk) * (1.0 - wc), wc, we)
 	if night:
 		wb += wc
 		wc = 0.0
@@ -542,7 +624,7 @@ func _horizon(w: Vector3) -> Color:
 func _bind_sky() -> void:
 	var n := _sky_names()
 	var w := _sky_weights()
-	var need := [true, w.x > 0.001 or _fr, w.y > 0.001, w.z > 0.001]
+	var need := [true, w.x > 0.001 or _fr or _bo, w.y > 0.001, w.z > 0.001]
 	if hq and not _fixed:
 		need = [true, true, true, true]
 	var mats: Array[ShaderMaterial] = [sky_mat]
@@ -874,6 +956,8 @@ func _process(dt: float) -> void:
 		_apply_snow()
 		RenderingServer.global_shader_parameter_set("df_sky", Vector4(c, _sky_t, 0.0, _exposure))
 		return
+	if _bo:
+		_wood_step(dt)
 	if not hq:
 		return
 	if _sole:
@@ -906,7 +990,8 @@ func _process(dt: float) -> void:
 	_sky_t += dt
 	_apply_weather(fl)
 	if arena.ground_mat:
-		arena.ground_mat.set_shader_parameter("shade_k", (1.0 - c) if dawn() else 0.0)
+		if not _bo:
+			arena.ground_mat.set_shader_parameter("shade_k", (1.0 - c) if dawn() else 0.0)
 		arena.ground_mat.set_shader_parameter("wet", wet)
 		arena.ground_mat.set_shader_parameter("rain", r)
 		_rain_t = fmod(_rain_t + dt, 64.0)
