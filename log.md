@@ -4437,6 +4437,19 @@ Claude Code · `claude/bold-maxwell-7af4yn` · base `12f1755`, puis fusion de `e
 - **Fusion de `main`.** La PR 218 pose le moteur de `s5` par `engar`, avec la roue de secours sous le capot. Les deux mécanismes cohabitent : `sp` a sa propre `malle` et n'appelle pas `EngineBay`. Rejoué après fusion : géométrie web des 47 véhicules (seul `sp` diffère de `main`), paquets 47 + 47, `lots_web` Low sur `sp` et `s5`, captures web xHigh de `sp` et Godot Low de `sp` et `s5`, sans erreur.
 - **Passation.** PR 219, fusion demandée par le propriétaire. Prochaine action : aucune.
 
+## 23 décembre 2026 — La Diva (o4), premier jalon · Famille sonore V12 (Web et Godot)
+
+Claude Code · `feat/oldschool-ferrari-250-gt-lusso` · base `80a152e` · Web et Godot · préparation du V12 de La Diva ; aucun véhicule du catalogue n'a encore `cyl` à 12
+
+- **Avant.** Quatre familles de moteur (`v8`, `i4`, `i6`, `dsl`). Tout nombre de cylindres autre que 6 ou 8 retombait sur le quatre cylindres, V12 compris.
+- **[tools/sounds/gen_v12.py](tools/sounds/gen_v12.py)** (nouveau) : fabrique `docs/snd/eng_v12.wav` et `assets/sounds/eng_v12.wav` (identiques, 346 Ko) à partir d'`eng_i6.wav`, déjà dans le dépôt. Un V12 à 60° est fait de deux six-en-ligne décalés de 60° de vilebrequin : chaque morceau est additionné à lui-même avec un sixième de tour de retard, puis légèrement saturé. Dix morceaux de 850 à 7 000 tr/min.
+- **[docs/index.html](docs/index.html)** : `ENGT.v12`, `ENGF`, `engGet` et `engDec` (nouveaux, reprennent le chargement et le décodage existants), `Eng` (constructeur, `setType`). La famille V12 n'est téléchargée que si une voiture s'en sert ; l'oscillateur existant, réglé sur douze cylindres, joue en attendant.
+- **[scripts/core/sound.gd](scripts/core/sound.gd)** : `ENGT`, `_family`, `_ready` (les familles viennent d'`ENGT`).
+- **Limite de fidélité.** Approximation, pas un enregistrement de V12 : ordre d'allumage juste, timbre hérité du six cylindres.
+- **Tests.** Analyse des ordres moteur : l'ordre 6 (six allumages par tour) dépasse l'ordre 3 de 5 à 21 dB sur les dix morceaux. Web, Chromium : V12 absent au lancement, chargé à la première voiture à douze cylindres, bons morceaux lus de 850 à 7 400 tr/min, retour au six cylindres correct, familles 3, 4, 6, 8 cylindres et diesel inchangées, 0 erreur de page.
+- **Non vérifié.** Godot (import en cours à ce jalon) et écoute par une personne.
+- **Prochaine action.** Références de la 250 GT Lusso, puis modèle `o4` dans `blend_cars.py`.
+
 ## 23 décembre 2026 — Fusée (rc) · Moteur à l'arrière, coffre sous le capot avant
 
 Claude Code · `claude/zealous-johnson-8xwgvh` · départ `667b381`, `main` repris à `ed80518` (PR 216 et 218) puis `80a152e` (PR 219) · Web et Godot · suite de la PR #157 et de l'entrée « La Frondeuse (s5) »
@@ -5032,3 +5045,52 @@ Claude Code · `feat/oldschool-mustang-1967` · base 7be7461, fusion de [e55fc3b
 - **Seconde fusion de `main`** ([ae45113](https://github.com/aqmtsoudage/Destruction-Fury/commit/ae45113), PR 222) — Seul `REPRISE.md` y diffère : essais non rejoués.
 - **Non testé** — Appareils réels, FPS, multijoueur, écoute du son.
 
+## 24 décembre 2026 — La Diva (o4), deuxième jalon · Modèle Blender
+
+Claude Code · `feat/oldschool-ferrari-250-gt-lusso` · base `4a68f78` · générateur seulement, pas encore de paquet
+
+- **Avant.** Aucun modèle o4.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : bloc `O4-BLOCK` (`O4_T`, `O4_W`, `O4_C`, `O4_B`, `O4Skin`, `hullfix_o4`, `o4_lame`, `o4_corne`, `o4_x`, `o4_baquet`, `o4_habitacle`, `rim_o4`), fiche `o4` de `SPEC0`, `GAME`, `RK`, `EXH`, style `o4` dans `wheel`. `o1_t`, `o1_puits` et `o1_cloisons` acceptent les cotes d'un autre véhicule ; valeurs d'`o1` inchangées.
+- **Méthode.** Surfaces ajustées sur cinq photos calées sur l'empattement de 2,400 m. Aucun plan quatre vues coté exploitable n'a été trouvé.
+- **Tests.** `EXPORT=1 CHECKW=1` : Standard 49 382 triangles, xHigh 146 503, 44 maillages, WHEELCLASH 0 dans les deux. Silhouettes contre les photos : 0,985 de profil, 0,979 de face, 0,980 de dos.
+- **Reste à faire.** Paquets, raccordement, essais, planche, guide.
+
+## 24 décembre 2026 — La Diva (o4), troisième jalon · Paquets et raccordement aux deux jeux
+
+Claude Code · `feat/oldschool-ferrari-250-gt-lusso` · base : fusion de `main` (`f236ace`, PR 214 à 227) et de La Féline (`b1ea57c`) · Web et Godot
+
+- **Avant.** Modèle Blender seul ; o4 absente des catalogues.
+- **Fusions.** Conflits dans `AGENTS.md`, `README.md`, [docs/index.html](docs/index.html) (`CATS`), [main_menu.gd](scripts/ui/main_menu.gd) (`_veh`) et ce journal : arènes réservées de `main` et sept onglets d'Old School gardés. `CAT_PL` et `CAT_PLURAL` reçoivent « Old School ».
+- **Paquets.** `docs/veh/{std,xq}/o4.dfv.gz` et index, `assets/vehicles/{,xq/}o4.glb`, `vehicles_meta.gd` (seule entrée ajoutée), jante `rim_o4.jpg`, fiche et vignette. Standard 49 382 triangles, xHigh 146 503, 44 maillages, 23 matières, WHEELCLASH 0.
+- **Raccordement.** Web : `TYPES`, `VNAME`, `SIL`, `ENGP`, `ENGL`, `FLUSH`, `CATS`. Godot : `REAL` et `NAMES` de [vehicle_types.gd](scripts/data/vehicle_types.gd), `Shop.CATS`, [silhouettes.gd](scripts/ui/silhouettes.gd), `ENGP` de [sound.gd](scripts/core/sound.gd), `FLUSH` de [car_damage.gd](scripts/vehicle/car_damage.gd). `DEFAULT_IDS` de [dfv_package.py](tools/dfv_package.py). o4 est placée avant o1 : masse à vide plus faible.
+- **Matières.** Le Web garde une matière par nom pour toutes les voitures (`VMAT`) : la première chargée l'emporte. Les antibrouillards d'o4 prenaient le `lgl` métallique de `ht`. Les matières d'o4 qui portaient un nom déjà utilisé avec d'autres valeurs ont un nom propre (`lglo4`, `rougeo4`, `echapo4`, `dasho4`) ; `buildV` et `car_damage.gd` traitent `lglo4` comme `lgl` (coupé par côté, part avec son support). Les autres véhicules concernés ne sont pas touchés.
+- **Conduite.** 1 125 kg (1 020 kg à vide du constructeur et pleins), 240 ch à 7 500 tr/min, 245 N·m à 5 000, rapports et pont tirés des vitesses de la brochure. Banc : 238 km/h, 0-50 en 2,14 s, 50-100 en 2,25 s, dérive de 17°. Départ retenu, meilleures reprises que `o1`, `e3`, `w2` et `a6`. `armor` 1,04, la plus basse du jeu.
+- **Tests Web** (Chromium, rendu logiciel). `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `drive_web.js` (49 véhicules) : OK. Six chocs et optique en Standard : 0 erreur de page. Gros plans Standard et xHigh regardés. `web_test.js` ne démarre plus depuis le chargement à la demande (PR 214) : copie hors dépôt qui demande le modèle par `vehNeed`.
+- **Tests Godot** (4.7). Import sans erreur. `cockpit_fit` High et xHigh, `cockpit_match`, `fury_kits` 2 et 3, `crush_box`, `drive.tscn` (0 écart avec le Web) : OK. Parties de 25 s, Low Classique, High Fury, xHigh Nawak et Classique : bon modèle, famille V12, 0 erreur de script.
+- **Reste à faire.** Captures de chocs Godot, `lots`, parties Web, planche, guide, pull request.
+
+## 24 décembre 2026 — La Diva (o4), quatrième jalon · Moquette des bas de caisse
+
+Claude Code · `feat/oldschool-ferrari-250-gt-lusso` · base `88de5b4` · générateur et paquets, Web et Godot
+
+- **Avant.** Bas de caisse et joues de l'espace pieds couleur carrosserie, visibles depuis le siège.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `o4_habitacle` : deux gaines de moquette par côté, 56 triangles en tout.
+- **Paquets.** `docs/veh/{std,xq}/o4.dfv.gz`, `assets/vehicles/{,xq/}o4.glb`. Standard 49 438 triangles, xHigh 146 559, 44 maillages, 23 matières.
+- **Tests.** `EXPORT=1 CHECKW=1` : WHEELCLASH 0 dans les deux qualités. `test_dfv_packages.py` et `test_web_vehicle_packages.js` : OK, 49 modèles par qualité.
+
+## 24 décembre 2026 — La Diva (o4), cinquième jalon · Planche, guide et fin des essais
+
+Claude Code · `feat/oldschool-ferrari-250-gt-lusso` · base `d2d4ceb` (branche de La Féline à jour, `e55fc3b`) · générateur, paquets, documentation et essais, Web et Godot
+
+- **Mission.** Old School n° 4, Ferrari 250 GT Berlinetta Lusso de 1963, `o4` seule, Web et Godot, pull request sans fusion.
+- **Fusion.** La branche de La Féline avait avancé (Pacific Fury, listes d'onglets fermés, planche de contrôles) : reprise telle quelle. #222 et #229 ont été fusionnées pendant ce travail : `main` (`5fe6ba5`) est ensuite reprise, catalogue `o4`, `o1`, `o7`, 50 véhicules. Fiches des 49 autres véhicules identiques à `main`, leurs paquets non touchés.
+- **Plage arrière.** Avant : bloc de 18 cm d'épaisseur, qui ressortait en brique brune de la poupe écrasée. [blend_cars.py](tools/blender/blend_cars.py), `o4_habitacle` (`zb`) : plage de 2 cm. Triangles inchangés, WHEELCLASH 0 dans les deux qualités, quatre paquets d'`o4` refaits et validés, choc arrière repassé sur les deux jeux.
+- **Documents.** [guides/o4.md](guides/o4.md), [planche](guides/vehicules/o4.jpg), [contrôles](guides/vehicules/o4-controles.jpg) : contours relevés sur le modèle (aucune photo reproduite), vues orthographiques, zébrures. [oldschool.md](guides/oldschool.md) : `o4` intégrée.
+- **Tôle nue.** Ondulation de 0,23 mm au plus contre une surface lissée sur 16 cm (pavillon ; 0,04 mm sur le capot).
+- **Tests Web** (Chromium, rendu logiciel). `cote_regles_web.js` 39/39, `drive_web.js` (`o4`, `o1`, `e3`, `g1`) OK. Lots de dessin : 9 états, 0 écart en Standard et en xHigh, par une copie de `lots_web.js` qui demande le modèle (`vehNeed`) : l'outil du dépôt échoue sur « modèle absent » depuis la PR 214. Parties : Low Classique et Fury, Standard Classique et Fury, xHigh Nawak, bon paquet, `eng_v12.wav` chargé, 0 erreur.
+- **Tests Godot** (4.7, OpenGL logiciel). `cote_regles.gd` 38/38, `lots.tscn` 5 stades, 0 écart. Chocs avant, arrière, côté, coin, tonneau et gros en Standard, avant et arrière en xHigh : images regardées, capot plié, pare-chocs, échappements et optiques partis avec leur support, 0 erreur de script. Parties de 25 s sans affichage : Low, Standard et xHigh Classique, High Fury, xHigh Nawak, bon modèle, famille V12, 0 erreur de script.
+- **Refait après la reprise de `main`.** Tests des paquets (50 par qualité), `drive_web.js` (50 véhicules), `drive.tscn` (`o4`, `o1`, `o7`, `e3`, 0 écart avec le web), `cockpit_fit` High et xHigh, `cote_regles_web.js`, parties : Standard Nawak sur le Web, Standard Fury et xHigh Nawak sur Godot. 0 erreur.
+- **À savoir.** `blend_cars.py` ne redonne pas le même fichier à l'octet près d'un lancement à l'autre, `main` comprise (`o1`, `o7` : 3 % des coordonnées, sans doute des sommets permutés) : ne pas y voir une régression.
+- **Non atteint.** Seuils de recouvrement : 0,985 / 0,979 / 0,980 (profil, face, arrière) contre des photos ; courbes à 6,4 mm de médiane. Sans plan coté, rien n'est certifiable.
+- **Non vérifié.** Carte graphique réelle, images par seconde, iPhone, Mac, multijoueur, autres arènes que le Stade et le Stade XL.
+- **Prochaine action.** Essai par le propriétaire sur iPhone et PC, puis décision de fusion.
