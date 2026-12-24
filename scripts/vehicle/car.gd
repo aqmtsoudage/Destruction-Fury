@@ -98,6 +98,7 @@ var last_hit_t := 0.0     # dernier contact avec un adversaire (règle des 60 s)
 var last_by: Car = null
 var last_by_t := -99.0
 var fell := false          # Alaska : tombé dans le gouffre (main.gd, _rules)
+var fell_t := -1.0         # heure de cette chute (sim_t), épave poussée comprise ; -1 : pas tombé
 var place := 0
 # --- modes (étape 5)
 var fury := false         # équipement Fury : bélier, blindage, pots à flammes
@@ -184,6 +185,7 @@ var asleep := false
 var _rest := 0.0
 const REST_V := 0.12        # m/s et rad/s : au-dessous, l'épave est au repos
 const REST_T := 1.0         # s de repos avant le sommeil
+const FELL_T := 5.0         # s entre la chute dans le gouffre et le sommeil ; FELLS du jeu web
 var _nt_t := 0.0
 var _nt_pos := Vector3.ZERO
 var _nt_rot := Quaternion.IDENTITY
@@ -1197,7 +1199,7 @@ func cool() -> void:
 		if n is CarExtras.Flash or n is CarExtras.Beams or n is CarExtras.Drum:
 			n.set_process(false)
 	if lot:
-		lot.poke()
+		lot.poke(0.05 if fell_t >= 0.0 else CarLot.LATE)
 
 
 ## Épave éteinte au repos depuis REST_T secondes : elle s'endort. Vrai si elle dort.
@@ -1206,8 +1208,9 @@ func _doze(dt: float) -> bool:
 		return true
 	var v := linear_velocity.length() + angular_velocity.length()
 	var busy := (cockpit != null and cockpit.visible) or (lot != null and not lot.settled())
-	_rest = _rest + dt if v < REST_V and not busy else 0.0
-	if _rest < REST_T:
+	var down := fell_t >= 0.0      # au fond du gouffre : endormie dès qu'elle ne roule plus vraiment
+	_rest = _rest + dt if v < (1.0 if down else REST_V) and not busy else 0.0
+	if _rest < (0.01 if down else REST_T):
 		return false
 	_sleep(true)
 	return true
@@ -1238,6 +1241,7 @@ func _sleep(on: bool) -> void:
 			n.set_process(not on and n != self)
 	can_sleep = on
 	sleeping = on
+	freeze = on and fell_t >= 0.0      # au fond du gouffre : figée, pour ne pas glisser sur la pente
 
 
 ## Le moteur physique rendort une épave qu'une voiture touchait sans la déplacer : plus de contact à traiter.

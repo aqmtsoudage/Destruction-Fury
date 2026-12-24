@@ -5466,3 +5466,16 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base [7097af3](https://github
 - **À savoir pour le test Godot** — Poser la voiture de choc dans un obstacle lui coûtait 50 à 85 PV, avec l'ancienne version aussi : `elan` choisit une place dégagée. La tôle encaisse moins au second choc : l'ordre endormie / éveillée alterne.
 - **Non vérifié** — Aucun appareil réel (iPhone, PC), ni FPS réels, ni partie en ligne entre deux appareils.
 - **Reprise** — Guides à jour : [Performances](guides/agents/performances.md), [Validation](guides/agents/validation.md). Prochaine action : fusion à la demande du propriétaire.
+
+## 24 décembre 2026 — Performances · Alaska : une voiture tombée dans le gouffre dort au bout de cinq secondes
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · base [6e0f1ad](https://github.com/aqmtsoudage/Destruction-Fury/commit/6e0f1ad) (PR 235) · Web et Godot
+
+- **Demande.** Dès qu'une voiture tombe dans le ravin d'Alaska, la mettre en sommeil au bout de cinq secondes.
+- **Avant.** Elle était éliminée dès la chute, mais brûlait jusqu'au bout au fond (18 à 52 s selon la qualité sur le web, 52 s sur Godot) avant de s'endormir comme les autres épaves.
+- **Après.** Le feu et la fumée baissent pendant la dernière seconde et demie, la tôle noircit en 4 s au lieu de 7, puis l'épave dort. Une épave poussée dans le gouffre suit la même règle. Si elle roule encore à cinq secondes, elle dort dès qu'elle passe sous 1 m/s environ. Sur le web, l'épave du joueur dort aussi alors que la caméra la suit ; la vue cockpit la garde éveillée. Hors du gouffre, rien ne change.
+- **Web** — [docs/index.html](docs/index.html) : `FELLS`, `rules` (`fellT`), `Car.cool`, `doze`, `vis`, `emit`.
+- **Godot** — [scripts/main.gd](scripts/main.gd) `_rules` ; [scripts/vehicle/car.gd](scripts/vehicle/car.gd) `FELL_T`, `fell_t`, `cool`, `_doze`, `_sleep` (corps figé au fond) ; [scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd) `_emit` ; [scripts/vehicle/car_lot.gd](scripts/vehicle/car_lot.gd) `poke`.
+- **Tests** — `epaves_web.js gouffre=1` (nouveau) en Standard et High : cinq voitures jetées, dont celle du joueur et une déjà détruite, endormies en 5,1 à 6,5 s, sans bouffée ensuite, rendormies après qu'une voiture est retombée dessus. `epaves.gd -- 9 classic 1 gouffre` (nouveau) : 5,1 s pour les cinq. `epaves_web.js` Stade et Alaska, `epaves.gd` Stade et Alaska : 0 écart. `alaska_web.js` gouffre (`ji`, `rm`) : 0 échec ; un premier passage, lancé avec deux autres tests, avait dépassé le délai de 170 s. `alaska.gd` gouffre (`jp`) : bord, poussée et chute conformes. Match web Classique en Alaska : aucune erreur.
+- **Non vérifié** — Aucun appareil réel, ni partie en ligne entre deux appareils.
+- **Reprise** — La [PR 236](https://github.com/aqmtsoudage/Destruction-Fury/pull/236) (glace qui casse, autre session, ouverte) touche les mêmes fonctions : garder les deux changements à la fusion. Prochaine action : fusion à la demande du propriétaire.

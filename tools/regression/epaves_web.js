@@ -1,8 +1,9 @@
 // Épaves éteintes et pièces au sol (web) : une épave qui a fini de brûler ne coûte presque plus rien, reste visible et solide ; les pièces arrachées disparaissent au bout du temps réglé.
-// node tools/regression/epaves_web.js [q=0..3] [arena=0] [mode=classic] [docs=/chemin/docs] [three=/chemin/three.min.js] [browser=/chemin/chrome] [out=/dossier]
+// node tools/regression/epaves_web.js [q=0..3] [arena=0] [mode=classic] [docs=/chemin/docs] [three=/chemin/three.min.js] [browser=/chemin/chrome] [out=/dossier] [gouffre=1]
 // Sept voitures abîmées puis détruites, le feu va à son terme. Contrôles : plus aucune bouffée ni flamme, toutes endormies, même image endormie et réveillée,
 // arbre de l'épave rendu entier au réveil, une voiture lancée la pousse puis elle se rendort, pièces retirées après le temps réglé et gardées avec « Toujours ».
 // Affiche aussi le coût par image (ms, dessins) avec et sans les épaves. Code de sortie 1 au premier écart. out : images endormie et réveillée.
+// gouffre=1 : Alaska seulement, voitures jetées dans le gouffre (la caméra sur l'une d'elles, une déjà détruite) : endormies en 5 à 8 s, sans fumée ensuite.
 const fs = require('fs'), path = require('path'), http = require('http');
 const { chromium } = require('playwright');
 const A = Object.fromEntries(process.argv.slice(2).map(a => a.split('='))), DOCS = A.docs || path.join(__dirname, '..', '..', 'docs');
@@ -47,16 +48,29 @@ async function essai() {
   /* le reste de la scène, sans les épaves, à débris égaux */
   plein(); const c2 = cout(); for (const o of W) { if (o.wake) o.wake(); scene.remove(o.root); if (o.lot) LOTS.delete(o.lot); cars.splice(cars.indexOf(o), 1) } const c3 = cout(); vide(); out.cout = { ms: (c2.ms - c3.ms) / W.length, dessins: (c2.dessins - c3.dessins) / W.length, scene: c3.ms }; return out }
 
+// Alaska : chute dans le gouffre, puis une voiture qui retombe sur une épave endormie.
+async function gouffre() {
+  window.__man = true; await new Promise(r => setTimeout(r, 60)); state = 'play'; readPlayer = () => { }; renderer.renderBufferDirect = () => { }; renderer.render = window.__draw;
+  const E = [], non = (ok, t) => { if (!ok) E.push(t) }, W = [player, ...cars.filter(c => !c.isP)].slice(0, 6), G = [[91.6, -40], [88.6, -54.5], [80.5, -65.5], [66, -76.5], [90.5, -47]]; for (const c of cars) { c.think = () => { }; c.hold = false }
+  let t = performance.now() + 50; const F = n => { for (let i = 0; i < n; i++) loop(t += 1000 / 60) }; const X = W.slice(0, 5), reste = W[5]; reste.hp = 0; reste.die(); X[4].hp = 0; X[4].die(); F(60);
+  X.forEach((c, i) => { c.x = G[i][0]; c.z = G[i][1]; c.y = 9; c.vx = 3; c.vy = c.vz = 0 }); const T = X.map(() => 0), out = { E };
+  for (let k = 0; k < 60 * 12; k++) { F(1); if (k === 240) for (const c of X) non(!c.slp, `${c.T.id} endormie trop tôt`); X.forEach((c, i) => { if (c.slp && !T[i]) T[i] = simT - c.fellT }) }
+  out.t = X.map((c, i) => c.T.id + ' ' + T[i].toFixed(1)); X.forEach((c, i) => { non(!c.alive && c.fellT > 0, `${c.T.id} encore en jeu`); non(c.slp && T[i] >= 5 && T[i] < 8, `${c.T.id} : endormie ${c.slp} à ${T[i].toFixed(1)} s, vitesse ${[c.vx, c.vz, c.vy, c.w, c.rw, c.pq].map(v => (+v || 0).toFixed(2))}, lot ${c.lot && [c.lot.cs, c.lot.dirt, c.lot.on]}`); non(!(c.burnG > 0) && c.paint.emissiveIntensity < .01, `${c.T.id} luit encore`) });
+  non(!reste.slp && !reste.cold && !reste.fellT, 'une épave hors du gouffre ne doit pas être écourtée');
+  let part = 0; for (const k of ['smoke', 'fire']) { const f = PSY[k].emit; PSY[k].emit = function (...a) { if (X.some(c => Math.hypot(a[0] - c.x, a[2] - c.z) < 4)) part++; return f.apply(this, a) } } F(120); non(!part, part + ' bouffées sur les épaves endormies'); non(X.every(c => c.root.visible), 'épave invisible');
+  const a = X[1], b = X[2]; if (b.wake) b.wake(); b.x = a.x; b.z = a.z; b.y = a.y + 3; b.h = a.h; b.vy = -8; F(60 * 8); non(a.slp && b.slp, 'pas rendormies après une nouvelle chute'); return out }
+
 (async () => {
   await new Promise(r => srv.listen(0, r));
   const br = await chromium.launch({ ...(A.browser ? { executablePath: A.browser } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const pg = await (await br.newContext({ viewport: { width: 640, height: 300 }, hasTouch: true, isMobile: true })).newPage(); let bad = 0;
   await pg.route(/^(?!http:\/\/127).*/, r => r.abort()); if (A.three) await pg.route('**/three.min.js', r => r.fulfill({ path: A.three, contentType: 'text/javascript' }));
   pg.on('pageerror', e => { bad++; console.log('EPAVES erreur de page', e.message) });
-  await pg.addInitScript(([q, a, m]) => { localStorage.setItem('bf_qset', JSON.stringify({ mat: q, sh: 2, rf: 0, gr: 0, cr: 10, dc: 0, tx: 0, du: 0 })); localStorage.setItem('bf_arena', a); localStorage.setItem('bf_mode', JSON.stringify(m)); localStorage.setItem('bf_night', 'false') }, [+(A.q || 1), A.arena || '0', A.mode || 'classic']);
+  await pg.addInitScript(([q, a, m]) => { localStorage.setItem('bf_qset', JSON.stringify({ mat: q, sh: 2, rf: 0, gr: 0, cr: 10, dc: 0, tx: 0, du: 0 })); localStorage.setItem('bf_arena', a); localStorage.setItem('bf_mode', JSON.stringify(m)); localStorage.setItem('bf_night', 'false') }, [+(A.q || 1), A.gouffre ? '9' : A.arena || '0', A.mode || 'classic']);
   await pg.goto('http://127.0.0.1:' + srv.address().port + '/?mob=1', { timeout: 90000 }); const ev = fn => pg.evaluate(f => window.__ev('(' + f + ')')(), fn.toString());
   await pg.waitForFunction(() => window.__ev && window.__ev('cars.length>0&&state!=="load"'), null, { timeout: 90000 });
   await ev(() => { pType = 'x4'; startGame(); return 0 }); await pg.waitForFunction(() => window.__ev('state==="count"||state==="play"'), null, { timeout: 90000 });
+  if (A.gouffre) { const g = await ev(gouffre); bad += g.E.length; for (const e of g.E) console.log('ECART', e); console.log(`GOUFFRE q${A.q || 1} : endormies après (s) ${g.t.join(', ')} ; ${bad ? bad + ' écart(s)' : 'OK'}`); await br.close(); srv.close(); process.exit(bad ? 1 : 0) }
   const r = await ev(essai); if (A.out) { fs.mkdirSync(A.out, { recursive: true }); for (const [id, a, b] of r.im) { fs.writeFileSync(path.join(A.out, id + '_dort.png'), Buffer.from(a, 'base64')); fs.writeFileSync(path.join(A.out, id + '_eveil.png'), Buffer.from(b, 'base64')) } }
   bad += r.E.length; for (const e of r.E) console.log('ECART', e);
   console.log(`EPAVES q${A.q || 1} arène ${A.arena || 0} : ${r.dort}/${r.n} endormies, ${r.bouffees} bouffée(s), images changées ${r.dif.join(' ')}, recul au choc ${r.recul.toFixed(2)} m, coût par épave ${(r.cout.ms * 1000).toFixed(0)} µs et ${r.cout.dessins.toFixed(1)} dessins par image (scène seule ${r.cout.scene.toFixed(2)} ms)`);
