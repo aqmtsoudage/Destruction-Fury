@@ -21165,7 +21165,7 @@ class O3Skin(MlBase):
         an=.008+.112*_ss((y-.24)/.36);un=np.clip(1-t/an,0,2);hn=h-dr-dep;bn=np.maximum(hn-.470,.03);vn=np.maximum(z-.470,0)/bn;un=np.maximum(un,1e-6);rn=(un**2.3+vn**2.3)**(1/2.3)
         gu=(un/rn)**1.3/an;gv=(vn/np.maximum(rn,1e-6))**1.3/bn;N=(rn-1)/np.sqrt(gu*gu+gv*gv*(1+sl*sl)+1e-9)
         N=_smax(N,(z-.878-.45*(x-.43))*.9,.010)
-        r_=.010+.028*_ss((x-.9)/.7);g=_smin(np.maximum(N,.36-x),U,(.004+(r_-.004)*_ss((t-.03)/.09)))
+        r_=.010+.028*_ss((x-.9)/.7);g=_smin(np.maximum(N+.012*(1-_ss((x-.36)/.24))*(1-_ss((z-.62)/.12)),.36-x),U,(.004+(r_-.004)*_ss((t-.03)/.09)))
         # habitacle : pavillon à gouttière, flanc vitré, pare-brise enveloppant ; il se prolonge en capot moteur
         ye,ze,zc=s.ye(x),s.ze(x),s.zc(x);f=_ss((x+1.35)/.45);st=.0405*np.interp(x,(-2.0,-1.75,-1.46,-1.15,-.95),(.05,.35,.78,.95,1.));q=(zc-ze-st)/(ye*ye);tt=y/ye;t1=np.minimum(tt,1.);cr=zc-q*y2-st*(t1**16+16*(tt-t1))
         rc=np.maximum(zc-s.zv(x),0)*_ss(-s.rw(y,x)/.008)*(x<-.70);sx=(s.zc(x+e)-s.zc(x-e))/(2*e);sy=2*q*y+16*st*t1**15/ye;top=(z-cr+rc)/np.sqrt(1+sx*sx+sy*sy)
@@ -21181,7 +21181,7 @@ class O3Skin(MlBase):
         zu=np.where(x>1.45,.30,np.where(x<-1.42,.318,.2665));g=_smax(g,zu-z,.006);rt=(s.pl(x,y)+.035+1.6*np.maximum(.42-z,0))/np.where(z<.42,1.89,1.)
         g=np.maximum(g,-np.maximum(np.maximum(1.50-x,z-.4835),-rt))
         g=np.maximum(g,-np.maximum(np.maximum(x+1.40,z-.4865),np.maximum(-rt,.440-y)))
-        zp=np.clip(.598-z,0,.4);px=-2.0170-.0280*_ss(zp/.120)+.0110*_ss((zp-.16)/.10)+.55*np.maximum(zp-.233,0);g=np.maximum(g,-np.maximum(np.maximum(x-px,z-.598),np.maximum(x+1.80,y-.440)))      # sous le capot moteur
+        zp=np.clip(.598-z,0,.4);px=-2.0170-.0280*_ss(zp/.120)+.0110*_ss((zp-.16)/.10)+.55*np.maximum(zp-.233,0);wp=_ss(zp/.050);g=g*(1-wp)+np.maximum(g,-np.maximum(x-px,np.maximum(x+1.80,y-.440)))*wp      # sous le capot moteur : le panneau de plaque se creuse à partir du joint, sans marche
         return g
 class O3Vit(O3Skin):
     """plan des vitres latérales"""
@@ -21278,7 +21278,7 @@ def o3_x(S,m):
         for y,a,n in zip(ys,q,N):n=np.array([n[0],0,n[2]]);n/=np.linalg.norm(n);t=np.array([n[2],0,-n[0]]);p=np.array([a[0],y*c,a[2]]);R.append([tuple(p+t*u*w+n*v) for u,v in((-1,-.006),(-.7,.0040),(.7,.0040),(1,-.006))])
         loft_rings('gbar',R,CH)
     for y in(-.443,-.30,-.15,0.,.15,.30,.443):
-        q=kit.pts([(x,abs(y)*(.985 if i in(0,4) else 1)) for i,x in enumerate(np.linspace(-1.532,-1.716,5))],'t');N=K.nrm(q);loft_rings('gbar',[[(a[0]+n[0]*v,math.copysign(a[1],y)+u,a[2]+n[2]*v) for u,v in((-.0028,-.006),(-.0028,.0015),(.0028,.0015),(.0028,-.006))] for a,n in zip(q,N)],CH)
+        q=kit.pts([(x,abs(y)*(.985 if i in(0,4) else 1)) for i,x in enumerate(np.linspace(-1.532,-1.700,5))],'t');N=K.nrm(q);loft_rings('gbar',[[(a[0]+n[0]*v,math.copysign(a[1],y)+u,a[2]+n[2]*v) for u,v in((-.0028,-.006),(-.0028,.0015),(.0028,.0015),(.0028,-.006))] for a,n in zip(q,N)],CH)
     # --- pare-chocs : bande de caoutchouc bordée de chrome, butoirs, trappes ovales
     def bande(kk,f,z0,z1,g,mt,off):
         if f>0:
@@ -21320,8 +21320,8 @@ def o3_x(S,m):
     # --- lignes d'ouvrants
     hv=[(.7815,0),(.7790,.15),(.7755,.25),(.7520,.3735),(.7410,.4330),(.7185,.5200),(.6985,.5720),(.7060,.5930),(.78,.5830),(.90,.5630),(1.2,.5120),(1.5,.4630),(1.7,.4280),(1.8,.4110),(1.88,.3990),(1.93,.3920)]
     sd_=lambda p,**k:seam_side(S,[(L/2-x,z) for x,z in p],w=.0050,off=.0010,step=.014,**k);tp=lambda p,**k:seam_top(S,[(L/2-x,y) for x,y in p],w=.0050,off=.0016,step=.025,**k);fz=lambda z,y1:seam_face(S,[(-y1,z),(y1,z)],-1,w=.0070,off=.0015,step=.05)
-    tp(hv,sm=0);seam_face(S,[(.3905,.560),(.3890,.530),(.3885,.490)],1,w=.0050,off=.0010,step=.012);seam_face(S,[(-.3905,.560),(-.3890,.530),(-.3885,.490)],1,w=.0050,off=.0010,step=.012)
-    tp([(-1.4800,0),(-1.4760,.259),(-1.4710,.369),(-1.4615,.480),(-1.4750,.4925),(-1.50,.4907),(-1.60,.4810),(-1.70,.4703),(-1.80,.4590),(-1.90,.4467),(-2.00,.4340),(-2.022,.4310)]);fz(.5930,.428)
+    tp(hv,sm=0)
+    tp([(-1.4800,0),(-1.4760,.259),(-1.4710,.369),(-1.4615,.480),(-1.4750,.4925),(-1.50,.4907),(-1.60,.4810),(-1.70,.4703),(-1.80,.4590),(-1.90,.4467),(-2.00,.4340),(-2.022,.4310)]);fz(.5965,.428)
     sd_([(.4000,.8780),(.4457,.8717),(.5598,.8635),(.5971,.8563),(.6145,.8482),(.6321,.8342),(.6418,.8214),(.6534,.7988),(.6600,.7700),(.6636,.6908),(.6675,.5581),(.6637,.4755),(.6584,.4054),(.6526,.3700),(.6420,.3520),(.6200,.3480),(.4283,.3480),(0.,.3488),(-.2599,.3500),(-.3022,.3560),(-.3348,.3660),(-.3646,.3878),(-.3827,.4116),(-.4314,.5176),(-.4641,.5979),(-.5112,.7332),(-.5227,.7815),(-.5310,.8260),(-.5300,.8660)])
     # --- échappement d'origine : silencieux transversal, une seule sortie à gauche ; carters visibles dessous
     EC=M('exhm',(.20,.195,.19),.7,.45);n=24 if X else 14;lathe('exh',[(0.,-.36),(.060,-.36),(.082,-.335),(.082,.335),(.060,.36),(0.,.36)],EC,(-1.845,.02,.330),'y',n);c_=(-2.050,.505,.262);lathe('exh',[(.0270,.215),(.0270,.004),(.0262,0.),(.0245,0.),(.0238,.004),(.0238,.10)],CH,c_,'x',n);lathe('exh',[(.0238,.10),(0.,.10)],DK,c_,'x',n)
@@ -21348,6 +21348,8 @@ def o3_habitacle(S,m):
         else:o.location.y+=yd-y0
     SE=M('seatm',(.018,.018,.018),0,.46);DA=M('dashm',(.022,.022,.024),0,.55);AL=M('alloy',(.60,.60,.60),.72,.34);xw,zw=.115,.775;o3_roue('stw',(xw,yd,zw),.198,m,TR,CH);rod('stcol',(xw+.02,yd,zw-.02),(.40,yd,.655),.021,DK,8)
     # planche : section constante, avancée sous le pare-brise selon son galbe
+    for mt,c,r in((SE,(.022,.021,.021),.68),(DA,(.014,.014,.015),.82)):p=mt.node_tree.nodes['Principled BSDF'].inputs;p['Base Color'].default_value=(*c,1);p['Roughness'].default_value=r   # cuir et vinyle grainé noirs
+    Y=[-.60,-.45,-.22,0.,.22,.45,.60];zt=lambda y:float(K.hit(np.array([[.768,y,0.]]),(0,0,1),1.6)[0,2])-.005;V=[(.765,y,z) for y in Y for z in(.34,zt(y))];orient_faces(mesh_from('seat',V,[(2*i,2*i+2,2*i+3,2*i+1) for i in range(len(Y)-1)],[M('carpet',(.03,.029,.028),0,.95)],None,False),lambda c,k:-k.x)      # tablier : ferme le jour entre la planche et la baie
     R=[]
     for y in [-.600,-.56,-.40,-.20,0.,.075,.16,.34,.50,.56,.600]:
         h=.022*float(_ss((y-.02)/.14))*(1-float(_ss((y-.52)/.08)));e=.020 if abs(y)>.58 else 0;xf=lambda z:min(.62,.6765-1.4235*(z-.9335)-float(K.sw(abs(y)))-.045)
