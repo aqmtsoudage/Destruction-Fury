@@ -48,8 +48,10 @@ func _init(count: int, shader: Shader, p_drag: float, tex: Texture2D = null) -> 
 
 
 ## Lance une particule. gravity > 0 : retombe et s'arrête au sol ; < 0 : monte et ralentit.
-func emit(pos: Vector3, vel: Vector3, life: float, size: float, grow: float, col: Color, gravity: float) -> void:
-	if Quality.particles < 1.0 and randf() > Quality.particles:
+## all : le réglage Particules n'en écarte aucune au hasard (épaves, dont le débit porte déjà le réglage : des bouffées
+## régulières, sans trou dans la colonne de fumée).
+func emit(pos: Vector3, vel: Vector3, life: float, size: float, grow: float, col: Color, gravity: float, all := false) -> void:
+	if not all and Quality.particles < 1.0 and randf() > Quality.particles:
 		return                     # réglage Particules (étape 7)
 	var i := _i
 	_i = (i + 1) % n
