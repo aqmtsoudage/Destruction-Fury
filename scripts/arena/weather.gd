@@ -467,6 +467,8 @@ func _apply_time_of_day() -> void:
 	if arena.decor:
 		arena.decor.set_night(night)
 	if arena.ground_mat:
+		if arena.marks.mire:       # ombre propre des ornières de la boue
+			arena.ground_mat.set_shader_parameter("key_dir", sd.normalized())
 		arena.ground_mat.set_shader_parameter("shade_k", 1.0 if dawn() or _fr else 0.0)
 		if _dk:     # sol mouillé et lanternes : aspect seulement, l'adhérence (wet) ne change pas
 			arena.ground_mat.set_shader_parameter("wet", CITY_WET)

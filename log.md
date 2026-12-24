@@ -5493,3 +5493,25 @@ Claude Code · `claude/eager-ptolemy-6bnftl` · base [f6a37fb](https://github.co
 - **Refait après la fusion** — `departs` web (300 tirages) et Godot (60), `ia` web et Godot, `departs_web` arènes 1 et 8, `drive_web.js` (55 véhicules) : 0 écart.
 - **État Git** — Branche `claude/eager-ptolemy-6bnftl`, base f6a37fb, `main` 6e0f1ad fusionné ; PR vers `main`, sans fusion automatique.
 - **Prochaine action** — Essai du propriétaire sur PC et iPhone, puis décision de fusion.
+
+## 24 décembre 2026 — Ornières · La boue se creuse comme le sable de Pacific Fury, dans les deux jeux
+
+- **Mission** — Demande du propriétaire : « quand on roule dans la boue, je veux les mêmes ornières que quand on roule dans le grand sable épais sur la map Pacific Fury ». Agent : Claude Code. Branche `claude/eager-ptolemy-6bnftl` (celle de l'arène des bois, PR #237), départ f9fa7c0.
+- **Avant** — Dans la boue, un sillon peint dans le relief du sol et une grille d'ornières à 4 cases par mètre, lue par la seule physique et creusée peu à peu (21 mm au premier passage) : aucun creux visible.
+- **Portée** — Web et Godot. Stade, Clairière, Casse auto, Champ de maïs, Une promenade dans les bois. Le Dôme (sable), l'Alaska (neige) et Pacific Fury gardent leurs traces ; Skatepark, Parking et City n'ont pas de boue.
+- **`scripts/arena/ground_marks.gd`** — `mire`, `terre` ; `setup` (carte de profondeur à 8 px/m), `_stamp_car` (loi de Pacific Fury : équilibre immédiat, incréments, plafond, creux qui précède la roue ; arrêt au goudron, au pont et à l'eau ; sillon peint réservé à l'herbe et à la terre ferme ; brun de la trace moins noir), `_dig` (touffes couchées au-delà de 8 mm), `_update_blobs` (ombre de contact posée sur la boue).
+- **`shaders/ground.gdshader`** — `rut`, `v_up`, uniformes `ruts`, `rut_tex`, `rut_lo`, `rut_steps`, `sh_steps`, `rut_gain`, `key_dir` ; parallaxe, pentes, ombre propre, fond sombre et lissé, bourrelet. Les pentes de texture sont celles du sol sans parallaxe. `scripts/arena/arena.gd` (matériau du sol) et `scripts/arena/weather.gd` (`key_dir` suit le soleil).
+- **`docs/index.html`** — Mêmes nombres : `MR`, `DEP`, `stamp`, `mudRut` (nouvelle), `tuftUpd`, ombre de contact.
+- **Terre nue** — À la Casse auto, au maïs et dans les bois, la boue médiane vaut 0,2 à 0,3 alors que tout le sol est brun : la profondeur suit 0,35 + 0,65 m. L'adhérence, la résistance, les masses et les couples n'ont pas changé.
+- **Bancs** — Nouveaux `tools/regression/ornieres_web.js` et `ornieres.gd`.
+- **Résultats, web (55 véhicules, boue 0,8), avant puis après** — Creux 21 puis 74 mm au premier passage (68 dans le sable de Pacific Fury), 99 puis 100 mm après cinq ; départ arrêté 98 puis 99 % de la distance sur sol plat ; sortie d'ornières de 110 mm 1,34 s dans les deux cas ; aucun véhicule bloqué ni retourné. Pacific Fury : mêmes valeurs avant et après.
+- **Résultats, Godot** — `ht`, `sp`, `tr` : 64 à 91 mm puis 94 à 96 (Clairière, Casse auto), 79 à 110 au Stade ; sortie en 0,8 à 1,3 s. Tampon d'une voiture : 73 → 105 µs à la Casse auto, 11 → 12 µs à la Clairière.
+- **IA, web, traces actives, 2 graines, 4 arènes** — Vitesse moyenne 31 → 30 km/h, temps d'arrêt 19 → 21 % : dans le bruit de ces quelques matchs.
+- **Temps d'image, web Standard, Clairière, bande creusée au premier plan (rendu logiciel)** — Médianes 963 → 940 ms, trois mesures alternées. 12 textures au plus pour le sol (16 permises sur téléphone).
+- **Non-régression** — Traces d'un même parcours comparées avec `main` en Godot, sans affichage : Skatepark, Dôme, Parking, City, Alaska, Pacific Fury identiques à l'octet près. Sol de City et du Skatepark identique à l'image (OpenGL, Standard). Dôme et Pacific Fury regardés sur le Web, Standard.
+- **Images regardées** — Web : Clairière (Low, Standard, avant et après), Casse auto, bois et maïs (Standard), Stade (xHigh, pluie). Godot : Clairière (Mobile, Standard), Stade (Mobile, matériaux xHigh, pluie), Casse auto (OpenGL, Low), bois (OpenGL, Standard).
+- **Bois, Godot** — Les 18 itinéraires (9, dans les deux sens) réussis avec `tr` et `sp`, saut réussi aux dix essais avec `ht`.
+- **IA, Godot, 3 graines, avec puis sans ornières** — Clairière : 104 et 109 s par partie, 24 et 26 km/h, arrêts 30 et 31 %. Maïs : 99 et 113 s, 31 et 26 km/h, arrêts 19 et 23 %. Aucune chute dans ces 12 parties ; une partie isolée de la Clairière avait donné une chute et trois minutes sans choc.
+- **Limites** — Rendu logiciel seulement : ni iPhone, ni Mac, ni vraie carte graphique, ni multijoueur. Temps d'image du sol non mesuré en Godot. Web : « Two textures of different types use the same sampler location » s'affiche 12 fois au chargement, autant avant ce changement.
+- **État Git** — Même branche et même PR #237 que l'arène des bois, non fusionnée.
+- **Prochaine action** — Regarder les ornières et la fluidité sur un vrai téléphone.

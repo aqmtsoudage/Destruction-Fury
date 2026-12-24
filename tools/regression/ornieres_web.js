@@ -1,0 +1,121 @@
+#!/usr/bin/env node
+// Ornières du jeu web : la vraie physique (Car.step, Car.vert) roule dans les vraies traces (stamp, dig, rutAt), lues dans
+// docs/index.html et jouées sans navigateur, sur un sol plat de boue uniforme. Pendant Godot : ornieres.gd.
+// node tools/regression/ornieres_web.js [ids=ht,mv|all] [boue=.8] [arene=5 (boue) ou 10 (sable de Pacific Fury)] [html=docs/index.html]
+// Par véhicule :
+//  - creux : profondeur sous les roues (mm) après un passage à 40 km/h, puis après cinq dans la même trace ;
+//  - départ : distance en 4 s, arrêt puis plein gaz, sur sol plat (témoin) puis en creusant ses ornières ;
+//  - sortie : à l'arrêt, roues dans deux ornières au plafond (110 mm), plein gaz et volant à fond : secondes pour s'en écarter d'un mètre ;
+//  - travers : deux tranchées de 110 mm abordées à 8 puis 18 m/s : plus forte vitesse verticale (m/s), plus forte inclinaison (°).
+// Code de sortie 1 : véhicule bloqué (moins de 60 % du témoin, ou pas sorti en 4 s), sur le toit, ou creux nul.
+'use strict';
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..', '..');
+const A = Object.fromEntries(process.argv.slice(2).map(a => { const i = a.indexOf('='); return [a.slice(0, i), a.slice(i + 1)]; }));
+const src = fs.readFileSync(A.html || path.join(ROOT, 'docs', 'index.html'), 'utf8');
+
+const at = a => { const i = src.indexOf(a); if (i < 0) throw Error('introuvable dans docs/index.html : ' + a); return i; };
+const line = a => { const i = at(a); return src.slice(i, src.indexOf('\n', i)); };
+const upTo = (a, b) => { const i = at(a); return src.slice(i, src.indexOf(b, i) + b.length); };
+/* corps d'une méthode : jusqu'à son accolade fermante, chaînes et commentaires sautés */
+function method(a) {
+  let i = at(a), k = src.indexOf('{', i), d = 0, q = '';
+  for (; k < src.length; k++) {
+    const c = src[k], n = src[k + 1];
+    if (q) { if (q === '/*') { if (c === '*' && n === '/') { q = ''; k++; } } else if (q === '//') { if (c === '\n') q = ''; } else if (c === '\\') k++; else if (c === q) q = ''; continue; }
+    if (c === '/' && (n === '*' || n === '/')) { q = c + n; k++; continue; }
+    if (c === "'" || c === '"' || c === '`') { q = c; continue; }
+    if (c === '{') d++; else if (c === '}' && !--d) return src.slice(i, k + 1);
+  }
+}
+/* demi-voies des modèles (VD.wx du jeu) */
+const META = (() => { const m = fs.readFileSync(path.join(ROOT, 'assets', 'vehicles', 'vehicles_meta.gd'), 'utf8'); return JSON.parse(m.slice(m.indexOf('{'), m.lastIndexOf('}') + 1)); })();
+const jeu = arn => new Function('META', 'ARN', `
+ ${line('const clamp=(v,a,b)=>')}
+ const G=9.81,H=1/120,HQ=1,state='play',TRIPK=.3,NW={pud:[]},WX={wet:0},ICE=null;let simT=0;
+ ${line('const smooth=')}
+ ${line('const wrapA=')}
+ ${upTo('const ICEK=', ';')}
+ const iceAt=()=>0,gWh=(x,z)=>-rutAt(x,z),shiftSnd=()=>{},popSnd=()=>{},splash=()=>{},sparks=()=>{};
+ ${upTo('const TYPES={', '\n};')}const RAW=JSON.parse(JSON.stringify(TYPES));
+ ${line('const VSC=')}
+ ${upTo('const PWK=', '\n/* part du couple')} */
+ ${line('const engT=')}
+ ${line('const DRV={')}
+ ${line('const TFK=[')}
+ /* terrain : le sol plat d'une arène à boue (Casse auto), 64 x 128 m, partout la même boue ; stamp, dig et rutAt sont ceux du jeu */
+ const A2=false,A3=false,A4=false,A5=ARN===5,A6=false,A7=false,A8=false,A9=false,A10=ARN===10,A11=false,DIRT=A5;
+ const OX=32,OZ=64,CW=64,CH=128,MUD=new Float32Array(CW*CH),CHURN=new Float32Array(CW*CH),TAR=new Float32Array(CW*CH),AKW={s:0};
+ ${line('const cell=(x,z)=>')}
+ ${line('const RUTK=')}
+ ${line('function rutAt(')}
+ ${upTo('function rutLine(', 'RUT[k]+d*w*.5)}}}')}
+ ${src.includes('const MR=') ? line('const MR=') : line('const DQ=')}
+ ${method('function dig(')}
+ ${line('const mudAt=')}
+ ${line('const tarAt=')}
+ const GS=12,gx={},bx={},seg=()=>{},segB=()=>{},scorch=()=>{},dirtyT=new Set(),cars=[];let gDirty=false;
+ ${method('function stamp(')}
+ for(const k in TYPES)TYPES[k].id=k;
+ class Car{constructor(id){const T=this.T=TYPES[id];
+ ${line('  this.L=T.L;this.W=T.W;this.m=T.mass;')}
+ this.in={st:0,thr:0,brk:0,hb:false};this.pw=1;this.ai={};this.turbo=this.wet=this.jmT=this.burnT=0;
+ ${line('  Object.assign(this,{x:0,z:0,h:0,')}
+ this.rl=this.rw=this.flip=this.flipT=0;this.tf=[0,0,0,0];this.bp=[];this.ch=null;
+ const wx=META[id].wx;this.wl=[{x:wx,z:this.a},{x:-wx,z:this.a},{x:wx,z:-this.b},{x:-wx,z:-this.b}];
+ const ht=T.ride*.5+T.H+T.cabH;this.Ir=this.m*(T.W*T.W+ht*ht)/12*1.25;this.Ip=this.m*(T.L*T.L+ht*ht)/12*1.1}
+ bentPull(){return 0} land(){} bodyHit(){} w2(){return[0,0,0]}
+ ${method(' step(dt){if(this.slp)')}
+ ${method(' vert(dt,ftx,ftz')}}
+ return{Car,TYPES,DRV,MUD,CHURN,RUT,DEP:typeof DEP==='undefined'?null:DEP,cars,stamp,dig,rutAt,rutLine,mudAt,tick:()=>{simT+=H}};`)(META, arn);
+
+const H = 1 / 120, P = jeu(+(A.arene || 5)), BOUE = +(A.boue || .8), PLAFOND = 110, bad = [];
+let traces = true;
+/* sol vierge ; véhicule posé sur ses roues, avec les points bas de sa caisse (mkBP sans le toit) */
+function pose(id, x, z, h, v) {
+  P.MUD.fill(BOUE); P.CHURN.fill(0); P.RUT.fill(0); if (P.DEP) P.DEP.fill(0);
+  return remet(new P.Car(id), x, z, h, v);
+}
+function remet(c, x, z, h, v) {
+  const T = c.T, W = T.W / 2, L = T.L / 2, yb = T.ride - c.hc + .06, yt = T.ride + T.H - c.hc, yn = T.ride + T.H * .45 - c.hc; c.bp = [];
+  for (const sx of [1, -1]) for (const sz of [1, -1]) c.bp.push([sx * W * .92, yb, sz * L * .9], [sx * W, yt, sz * L * .84], [sx * W * .45, yn, sz * L]);
+  Object.assign(c, { x, z, h, y: 0, vx: Math.sin(h) * v, vz: Math.cos(h) * v, vy: 0, w: 0, pit: 0, rl: 0, rw: 0, pq: 0, alive: true, hp: 100, prevW: [], slp: false, hy: 0 });
+  P.cars.length = 0; P.cars.push(c); return c;
+}
+let k = 0;
+function pas(c, o) { Object.assign(c.in, { st: 0, thr: 0, brk: 0, hb: false }, o); c.step(H); P.tick(); if (++k % 4 === 0 && traces) P.stamp(); }
+const roues = c => c.wl.map(w => [c.x + w.x * Math.cos(c.h) + w.z * Math.sin(c.h), c.z - w.x * Math.sin(c.h) + w.z * Math.cos(c.h)]);
+const sous = c => roues(c).reduce((a, p) => a + P.rutAt(...p), 0) * 250;
+/* tranchée au plafond, posée par le code du jeu (carte de profondeur, ou ancienne grille de 4 cases par mètre) */
+const creuse = (x0, z0, x1, z1, hw) => { if (P.DEP) P.dig(x0, z0, x1, z1, PLAFOND, hw, .45, false); else for (let i = 0; i < 9; i++) P.rutLine(x0, z0, x1, z1, .2, PLAFOND / 1000); };
+function passages(id) {
+  const c = pose(id, 0, -40, 0, 11); let un = 0;
+  for (let n = 0; n < 5; n++) { if (n) remet(c, 0, -40, 0, 11); let s = 0, m = 0; for (let i = 0; i < 360; i++) { c.vz = 11; c.vx = 0; c.h = 0; c.x = 0; pas(c, {}); if (i > 180) { s += sous(c); m++; } } if (!n) un = s / m; else if (n === 4) return [un, s / m]; }
+}
+function depart(id, t) {
+  traces = t; const c = pose(id, 0, -40, 0, 0); for (let i = 0; i < 60; i++) pas(c, { brk: 1, hb: true });
+  const z = c.z; for (let i = 0; i < 480; i++) pas(c, { thr: 1 }); traces = true; return c.z - z;
+}
+function sortie(id) {
+  const c = pose(id, 0, -20, 0, 0), t = c.wl[0].x; for (const s of [-1, 1]) creuse(s * t, -40, s * t, 0, c.T.ww * .42);
+  for (let i = 0; i < 90; i++) pas(c, { brk: 1, hb: true });
+  for (let i = 1; i <= 480; i++) { pas(c, { thr: 1, st: 1 }); if (Math.abs(c.x) > 1) return i * H; } return 99;
+}
+function travers(id) {
+  let vy = 0, inc = 0, toit = false;
+  for (const v of [8, 18]) { traces = false; const c = pose(id, 0, -20, 0, v); for (const z of [-8, -6.44]) creuse(-6, z, 6, z, c.T.ww * .42);
+    for (let i = 0; i < 300; i++) { pas(c, { thr: .5 }); vy = Math.max(vy, Math.abs(c.vy)); inc = Math.max(inc, Math.abs(c.pit), Math.abs(c.rl)); } toit = toit || Math.cos(c.rl) * Math.cos(c.pit) < .5; traces = true; }
+  return [vy, inc * 57.296, toit];
+}
+const ids = !A.ids || A.ids === 'all' ? Object.keys(P.TYPES) : A.ids.split(','), f = (v, d, w) => v.toFixed(d).padStart(w), T = [];
+console.log(`boue ${BOUE}, plafond ${PLAFOND} mm\nid     kg | creux 1  creux 5 | témoin départ   % | sortie | travers  vy  incl.`);
+for (const id of ids) {
+  const [a, b] = passages(id), t0 = depart(id, false), t1 = depart(id, true), so = sortie(id), [vy, inc, toit] = travers(id), r = t1 / t0 * 100; T.push([a, b, r, so, vy, inc]);
+  console.log(id, f(P.TYPES[id].mass, 0, 6), '|', f(a, 0, 7), f(b, 0, 8), '|', f(t0, 1, 6), f(t1, 1, 6), f(r, 0, 3), '|', so === 99 ? '     -' : f(so, 2, 6), '|', f(vy, 2, 11), f(inc, 1, 6));
+  if (!(a > 5)) bad.push(`${id} : pas de creux`); if (r < 60) bad.push(`${id} : ${r.toFixed(0)} % du témoin au départ`); if (so === 99) bad.push(`${id} : reste dans l'ornière`); if (toit) bad.push(`${id} : finit sur le toit`);
+}
+const med = i => T.map(t => t[i]).sort((x, y) => x - y)[T.length >> 1];
+console.log(`MEDIANES creux ${med(0).toFixed(0)} puis ${med(1).toFixed(0)} mm, départ ${med(2).toFixed(0)} % du témoin, sortie ${med(3).toFixed(2)} s, travers ${med(4).toFixed(2)} m/s et ${med(5).toFixed(1)}°`);
+bad.forEach(m => console.log('ECART', m));
+console.log('ORNIERES WEB', bad.length ? `${bad.length} ECART(S)` : 'OK', `(${ids.length} véhicules)`);
+process.exit(bad.length ? 1 : 0);

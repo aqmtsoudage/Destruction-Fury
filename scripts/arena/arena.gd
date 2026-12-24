@@ -703,6 +703,16 @@ func _build_ground() -> void:
 		mat.set_shader_parameter("sh_steps", [0, 4, 6, 8][lv])
 		mat.set_shader_parameter("rut_gain", 1.8 if lv == 0 else 1.4)
 		mat.set_shader_parameter("key_dir", (DOME_KEY if dome else CoteData.SUN).normalized())
+	if marks.mire:
+		# Boue : mêmes ornières que Pacific Fury (carte, parallaxe, ombre propre), dans le sol commun. L'ombre du creux suit
+		# le soleil (Weather, key_dir) ; la Casse auto n'a que des lampes : pentes et fond sombre seulement.
+		var lr := Quality.level()
+		mat.set_shader_parameter("ruts", true)
+		mat.set_shader_parameter("rut_tex", marks.dep_tex)
+		mat.set_shader_parameter("rut_lo", marks.dlo_tex)
+		mat.set_shader_parameter("rut_steps", [0, 8, 12, 20][lr])
+		mat.set_shader_parameter("sh_steps", 0 if kind == CASSE else [0, 4, 6, 8][lr])
+		mat.set_shader_parameter("rut_gain", 1.8 if lr == 0 else 1.4)
 	mat.set_shader_parameter("ground_col", marks.col_tex)
 	mat.set_shader_parameter("ground_bump", marks.bump_tex)
 	mat.set_shader_parameter("ground_rt", load("res://assets/arenas/ground/%s_rt.webp" % FILES[kind]))
