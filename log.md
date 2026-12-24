@@ -5871,3 +5871,15 @@ Claude Code · `claude/relaxed-einstein-2glodg` · fusion de `ab052603` · Web e
 - **Paquets** — Inchangés : ceux de `main` pour `tw`, ceux de la branche pour `bs`. Réexport d'essai Standard hors dépôt avec l'outil fusionné : WHEELCLASH 0 et même taille pour les deux ; pas identique à l'octet (ordre des triangles et quelques sommets), non remplacé.
 - **Rejoué, OK** — Web : `test_dfv_packages.py`, `drive_web.js`, `pilote_web.js` q 0, 1, 3, `echappement_web.js`, `epaves_web.js`, `ia_web.js` arènes 0 et 12, partie Classique Standard sans erreur de page. Godot : `pilote.gd` q 0, 1, 3, `fury_kits.gd` 2 et 3, `cockpit_fit.gd`, `cockpit_match.gd` dans les trois modes, `echappement.gd`, `roof_crush.gd`, `drive.tscn` (55 véhicules, 0 écart).
 - **Limites** — Rendu logiciel seulement ; les six chocs n'ont pas été rejoués après cette fusion.
+
+## 24 décembre 2026 — Le Réveil du Volcan · Grand spectacle à 70 s au lieu de 120
+
+Claude Code · `claude/relaxed-einstein-2glodg` · depuis `c032d466` · Web et Godot · demande du propriétaire
+
+- **Avant** — Éruptions et bombes de lave à 120 s de jeu. Un match entre IA dure 68 s en moyenne (13 matchs de `ia_web`) : beaucoup finissaient avant.
+- **Changement** — [volcan_plan.py](tools/volcan_plan.py) `PHASE` : (20, 50, 85, 123,6) devient (20, 36, 53, 73,6), en secondes de match, compte à rebours de 3,6 s compris. Les premiers grondements et la coulée avancent avec le grand spectacle pour garder les quatre phases. [volcan_data.gd](scripts/arena/volcan_data.gd) et le bloc `VOLCAN` de [docs/index.html](docs/index.html) régénérés. Effondrements (30, 32, 36, 48 et 63 s), nombre de bombes, période des éruptions et dégâts inchangés.
+- **Bancs** — `volcan.gd` et `volcan_web.js` : `bombes` joue de 72 à 117 s ; `DEBUT=82` pour les seules captures, `DEBUT=68` pour une partie au début du grand spectacle ; instants types 10, 32, 60 et 110 s.
+- **Planche** — [volcan.jpg](guides/arenes/volcan.jpg) : les quatre phases recapturées aux nouveaux instants, légendes corrigées. Les autres vues datent de l'ancien réglage ; le décor n'a pas changé.
+- **Tests** (Low, rendu logiciel). Import Godot : 0 `SCRIPT ERROR`. `bombes` : les mêmes 30 bombes aux mêmes endroits dans les deux versions, première à 81,9 s, 0 hors de l'aire ; PV perdus web 26, 20, 14, 15, 0 et Godot 15, 19, 11, 16, 0 à 0, 1,5, 3, 4,5 et 8 m. `partie` à partir de 62 s : web Classique, 0 sortie, 0 erreur de page ; Godot Nawak, une voiture projetée à 8,5 m de haut a dépassé l'enceinte pendant 18 images, puis est retombée dedans. Sa vitesse dépasse de loin la poussée d'une bombe de lave (2,2 m/s) ; cause exacte non recherchée. `ia_web` arène 12 : 0 écart.
+- **Non vérifié** — Appareils réels, partie en ligne.
+- **Prochaine action** — Fusion à la demande du propriétaire.
