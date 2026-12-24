@@ -315,7 +315,8 @@ print(json.dumps(dict(h=A.height(a('hx'), a('hz')).tolist(), m=A.mud(a('cx'), a(
     console.log(`PARTIE voitures=${r.n} (${r.types.join(' ')}) vivantes a 30/60/90 s=${r.steps.map(s => s[0]).join('/')} pv_perdus=${r.steps.map(s => s[1].toFixed(0)).join('/')} bloquees_10s=${r.stuck.length} hauteur_max=${f2(r.hm)} vmax=${f1(r.vm)} m/s presence=${JSON.stringify(r.zone)}`);
     for (const s of r.stuck) fail(`partie : bloquée ${s}`); for (const m of r.bad) fail(`partie : ${m}`);
     if (r.n !== 12) fail(`partie : ${r.n} voitures au lieu de 12`); if (r.drives.some(d => d !== 'awd')) fail(`partie : grille avec ${r.drives.join(',')}`);
-    if (!(r.steps[0][1] > 0 && r.steps[1][1] > r.steps[0][1] && r.steps[2][1] > r.steps[1][1])) fail(`partie : les dégâts ne progressent pas (${r.steps.map(s => s[1].toFixed(0))})`);
+    // une partie finie (une seule voiture en vie au relevé d'avant) ne fait plus de dégâts
+    if (!(r.steps[0][1] > 0) || [1, 2].some(i => r.steps[i - 1][0] > 1 && r.steps[i][1] <= r.steps[i - 1][1])) fail(`partie : les dégâts ne progressent pas (${r.steps.map(s => s[1].toFixed(0))})`);
     await p.done('partie');
   }
 

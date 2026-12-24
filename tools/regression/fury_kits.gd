@@ -56,9 +56,6 @@ func run() -> void:
 			check(d["frame_ck"].get_faces().size() > 0 and d["frame_ck"].get_faces().size() < d["frame"].get_faces().size(), id + " : grille du pare-brise")
 		check(car.ram and kit_parts(car, 88.0).size() == 1, id + " : bélier absent")
 		check(kit_parts(car, 34.0).size() == 2, id + " : blindage absent")
-		check(car.flame_pipes.size() == 2, id + " : échappements absents")
-		for pipe: Array in car.flame_pipes:
-			check(pipe[0].is_finite() and pipe[1].is_finite() and is_equal_approx(pipe[1].length(), 1.0), id + " : sortie invalide")
 		check(d.has("blower") == has_hood and kit_parts(car, 48.0).size() == int(has_hood), id + " : compresseur incorrect")
 		if has_hood and d.has("blower_pos"):
 			blowers += 1

@@ -5434,6 +5434,21 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base [e6e7b57](https://github
 - **Non vérifié** — Aucun appareil réel, ni partie en ligne entre deux appareils.
 - **Reprise** — Guides à jour : [Validation](guides/agents/validation.md), [Arènes](guides/agents/arenes.md). Fusion demandée par le propriétaire avec les entrées Pilote et IA. Prochaine action : essai sur iPhone.
 
+## 24 décembre 2026 — Effets · Plus rien ne sort des pots d'échappement
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · base [17f925e](https://github.com/aqmtsoudage/Destruction-Fury/commit/17f925e) (PR 233) · Web et Godot
+
+- **Demande.** Supprimer la fumée noire des pots d'échappement sur tous les véhicules ; plus rien ne doit en sortir à l'accélération.
+- **Avant.** À pleine charge, 14 bouffées noires par seconde à la sortie d'échappement (`exh` de chaque modèle). En Fury, flammes aux pots verticaux, à pleine charge et au passage des rapports, bleues avec l'équipement « Flammes bleues » (350 ★).
+- **Web** — [docs/index.html](docs/index.html) : fumée et flammes retirées de `Car.emit` ; `this.exh`, `this.flames`, `flameBlue` supprimés.
+- **Godot** — Fumée retirée de [scripts/vehicle/car_fx.gd](scripts/vehicle/car_fx.gd) `_physics_process` ; flammes retirées de [scripts/vehicle/car.gd](scripts/vehicle/car.gd) `_mode_fx` et de [scripts/vehicle/mode_kit.gd](scripts/vehicle/mode_kit.gd) ; [scripts/vehicle/shop_kit.gd](scripts/vehicle/shop_kit.gd).
+- **Garage** — « Flammes bleues » retiré de la boutique, sans effet désormais (`ITEMS`, `ICO`, [scripts/data/shop.gd](scripts/data/shop.gd), [scripts/ui/main_menu.gd](scripts/ui/main_menu.gd) `_g_kit`). Une sauvegarde qui l'a monté reste valable et le compteur « montés » l'ignore. Pas de remboursement.
+- **Conservé** — Pots et échappements chromés (la pièce), fumée et feu d'un moteur abîmé, flamme arrière du bonus Turbo en Nawak (émise au pare-chocs, pas au pot), fumée des pneus.
+- **Tests Web** (Chromium, rendu logiciel) — `echappement_web.js` (nouveau), 55 véhicules en Classique et en Fury : 0 bouffée ; 110 écarts sur la page d'avant. Matchs dessinés Fury Stade et Classique Clairière : 0 erreur de page. Garage Fury avec une sauvegarde contenant `blueflame` : 1 monté, 0 erreur. `node --check` : OK.
+- **Tests Godot** (4.7) — `echappement.gd` (nouveau), douze voitures en Classique et en Fury  : 0 bouffée ; 24 écarts sur la version d'avant. `fury_match.gd` Classique, Nawak, Fury : OK. `fury_kits.gd` Standard, 55 modèles : un écart, `rc : ancrage modifié` (compresseur), identique sur la version d'avant, non corrigé. Ses contrôles des sorties de flammes sont retirés avec elles.
+- **Non vérifié** — Aucun appareil réel.
+- **Reprise** — Guide à jour : [Validation](guides/agents/validation.md). Prochaine action : fusion à la demande du propriétaire.
+
 ## 24 décembre 2026 — Alaska · Glace plus glissante et rubalise « Attention glace fragile »
 
 Claude Code · `claude/quirky-curie-ypv4f3` · base [7b6bd3a](https://github.com/aqmtsoudage/Destruction-Fury/commit/7b6bd3a) · Web et Godot · suite de l'arène Alaska (PR 217)
@@ -5465,3 +5480,15 @@ Claude Code · `claude/quirky-curie-ypv4f3` · base : entrée précédente (`682
 - **Autres arènes** — L'essai `autres` d'`alaska_web.js` ne prouve plus rien : depuis la PR 233, `main` comparé à lui-même diverge (départs tirés au hasard). Remplacé par des parties entre IA à tirage figé, comparées à `main` : 47 sur 50 identiques ; les écarts des arènes 3 et 5 portent sur les deux premières parties d'un lancement, les suivantes sont identiques ; l'arène 3 varie de même sur `main` seul.
 - **Temps d'image** (High, 12 voitures, 960 × 540, rendu logiciel, valable en relatif) — Godot, moyennes sur deux passages : `main` 1 462 et 1 547 ms, branche 1 500 et 1 222 ms en conduite ; 2 513 et 2 364 contre 2 555 et 2 165 ms en mêlée, dans le bruit. Web, médianes, un passage : `main` 721,6 et 881,6 ms, branche 695,0 et 969,3 ms (conduite, mêlée).
 - **Non testé** — iPhone, PC, Mac et carte graphique réels, FPS réels, partie en ligne à plusieurs, écoute des sons.
+
+## 24 décembre 2026 — Alaska · Fusion de `main` (PR 234), noyades mesurées sous la neige
+
+Claude Code · `claude/quirky-curie-ypv4f3` · base : entrée précédente, fusion de [7097af3](https://github.com/aqmtsoudage/Destruction-Fury/commit/7097af3) · Web et Godot (bancs web seulement)
+
+- **Conflit** — `log.md` seul, les deux côtés gardés. Aucun code de jeu modifié à la main.
+- **Corrigé, `ia_web.js`** — Le banc jouait l'Alaska sans la neige qui tombe, donc avec trop d'adhérence. Il fait maintenant avancer `akWx`. Noyades sous la neige : 1,72 et 1,59 sur 8 voitures (95 et 94 parties), 2,05 sur 12 (55 parties). Remplace le 1,49 de l'entrée précédente. Réglage de l'IA inchangé.
+- **Corrigé, `alaska_web.js` `partie`** — Le contrôle « les dégâts progressent » échouait quand le match était déjà fini au relevé d'avant ; il ne s'applique plus dans ce cas.
+- **Dispersion** — Six parties dans le vrai jeu web, 12 voitures dont celle du joueur immobile : 3, 6, 5, 1, 4 et 0 sous la glace.
+- **Tests** — Import Godot 0 erreur ; `alaska.gd` `fragile`, `partie` (4 fois), `partie_lac` : 0 sortie de l'aire ; web `fragile`, `drive_web.js`, `echappement_web.js`, `ia_web.js` arènes 0 et 9 : 0 écart.
+- **Échec restant** — `alaska_web.js partie` : deux des trois dernières parties signalent une voiture immobile plus de 10 s (`dt` sur la glace, `jp` au bord de la forêt). Même fréquence sur `main` au banc rapide : 7 en 51 parties, contre 9 voitures en 49 ici, le plus souvent très abîmées ou une roue en moins. Non corrigé.
+- **Reprise** — Prochaine action : pull request et fusion à la demande du propriétaire. Piste : voitures immobiles ci-dessus, à traiter dans l'IA commune aux arènes.

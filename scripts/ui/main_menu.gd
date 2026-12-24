@@ -51,7 +51,7 @@ const TIP := "Bottes de paille et plots de chantier se percutent. Gauche : gliss
 const GOLD := Color("ffd27a")       # prix, points
 const OWNED := Color("8fd17a")      # objet déjà acheté
 const ICONS := {"spoiler": "▲", "scoop": "◆", "skirts": "▬", "splitter": "◣", "lightbar": "✦", "goldrims": "◎",
-	"pipes": "≡", "studs": "✹", "roofspikes": "▲", "plates": "▦", "skull": "☠", "blueflame": "🔥"}
+	"pipes": "≡", "studs": "✹", "roofspikes": "▲", "plates": "▦", "skull": "☠"}
 
 ## Écran affiché à l'ouverture (« garage » depuis l'écran de résultats, « set » après un rechargement…).
 static var start_screen := "home"
@@ -1846,10 +1846,12 @@ func _g_kit(body: VBoxContainer) -> void:
 	var items: Array = Shop.ITEMS["fury" if md == "fury" else "classic"]
 	var own := _vbox(8)
 	var shop := _vbox(8)
+	var nm := 0
 	for it in items:
 		var id: String = it["id"]
 		var owned := SaveGame.owns(id)
 		var on := owned and kit.has(id)
+		nm += int(on)
 		var row := _item_card(false)
 		var h := _hbox(12)
 		var ic := PanelContainer.new()
@@ -1883,7 +1885,7 @@ func _g_kit(body: VBoxContainer) -> void:
 		row.add_child(_ignore(h))
 		(own if owned else shop).add_child(row)
 	if own.get_child_count() > 0:
-		_sect(body, "Tes équipements", "%d monté%s" % [kit.size(), "s" if kit.size() > 1 else ""]).add_child(own)
+		_sect(body, "Tes équipements", "%d monté%s" % [nm, "s" if nm > 1 else ""]).add_child(own)
 	if shop.get_child_count() > 0:
 		_sect(body, "Boutique").add_child(shop)
 

@@ -48,6 +48,7 @@ async function matchs([lim, NC, diff, graine, joueur]) {
     state = 'menu'; newMatch(false); const p = joueur ? cars[0] : null, J = M.j[M.m % 2]; for (const c of cars) { c.isP = c === p; c.auto = M.m % 2 === 0; c.hold = false } state = 'attract';
     const last = new Map(cars.map(c => [c, [simT, simT]])); let left = cars.length, rank = 1;
     for (let i = 0; i < 120 * 240 && left > 1; i++) {
+      if (A9 && i % 12 === 0) akWx(i ? H * 12 : 3.6); // Alaska : la neige qui tombe fait perdre de l'adhérence (3,6 s de compte à rebours)
       phys(H); state = 'attract'; left = 0;
       for (const c of cars) {
         const l = last.get(c); if (!c.alive) { if (l) { M.fell += c.fell ? 1 : 0; M.sunk += c.sunk ? 1 : 0; last.delete(c) } continue }
