@@ -1,3 +1,13 @@
+# o5 · feat/oldschool-mercedes-280sl
+
+## État livré · La Riviera, jouable sur Web et Godot
+
+24 décembre 2026. Deuxième voiture de la catégorie Old School, posée sur la branche de La Féline (`o1`), non fusionnée. Standard 49 741 triangles, xHigh 146 900, 48 maillages, 25 matières, WHEELCLASH 0. Sources, mesures et limites dans guides/o5.md ; essais dans log.md.
+
+- Planche : guides/vehicules/o5.jpg. Contrôles : guides/vehicules/o5-controles.jpg.
+- Ouvert : silhouettes de 0,94 à 0,98 contre deux dessins qui se contredisent, seuil de 0,985 non atteint ; aucun essai sur appareil réel.
+- Prochaine action : fusion de La Féline dans `main`, puis reprise de `main` ici, nouveaux essais Web (chargement à la demande, PR 214) et décision de fusion par le propriétaire.
+
 # o1 · feat/oldschool-jaguar-type-e
 
 ## État livré · La Féline, jouable sur Web et Godot

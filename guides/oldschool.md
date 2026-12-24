@@ -19,7 +19,7 @@ Rien n'entre dans `CATS`, `TYPES`, `REAL` ou les index avant l'intégration comp
 | `o2` | Alpine A110 1600 S | agilité | très légère, peu protégée | à faire |
 | `o3` | Porsche 911 S | vivacité, moteur arrière | décroche au lever de pied | à faire |
 | `o4` | Ferrari 250 GT Lusso | performances, finesse | fragile, peu de couple à bas régime | à faire |
-| `o5` | Mercedes 280 SL | équilibre | aucun point dominant | à faire |
+| `o5` | Mercedes 280 SL | [La Riviera](o5.md) : équilibre, masse, blindage | aucun point dominant, freinage plus long, vire moins | intégré |
 | `o6` | Aston Martin DB5 | couple, stabilité | lourde, tourne large | à faire |
 | `o7` | Ford Mustang Fastback | puissance, inertie | freinage, train avant chargé | à faire |
 | `o8` | Citroën DS 21 Pallas | traction, confort | la moins puissante, élargit à pleins gaz | à faire |
