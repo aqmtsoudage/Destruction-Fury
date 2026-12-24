@@ -1317,6 +1317,10 @@ func _rules() -> void:
 				c.die()
 			elif not demo and state != State.COUNT and state != State.END and Car.sim_t - c.last_hit_t > NO_HIT_LIMIT:
 				c.die(true)
+		# Dans le gouffre, même une épave qu'on y pousse : cinq secondes, puis le sommeil (Car.cool, _doze).
+		if not c.alive and c.fell_t < 0.0 and arena.kind == Arena.ALASKA and state != State.COUNT \
+				and (c.fell or AlaskaData.fell(c.global_position)):
+			c.fell_t = Car.sim_t
 		if c.alive:
 			last = c
 	var al := _alive_count()
