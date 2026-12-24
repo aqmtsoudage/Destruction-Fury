@@ -4501,3 +4501,13 @@ Claude Code · `feat/oldschool-jaguar-type-e` · base [3c12681](https://github.c
 - **Banc commun** — `drive_web.js` : 48 véhicules OK. `o1` : 0-30 en 1,02 s, 0-50 en 1,63 s (`e3` 1,57, `a6` 1,48), 3,42 s dans la boue, arrêt en 4,9 m, dérive de 19°. `drive.tscn` (`o1`, `e3`, `g1`, `pk`) : 0 écart avec le web. Banc non versé : 237 km/h en pointe (`e3` 233, `w2` 248) ; face contre `ct` à 40 km/h, 40,8 % de vie perdue (`e3` 38,2, `w2` 38,3, `a6` 35,8).
 - **Après fusion** — Import Godot sans erreur de script ; tests des paquets refaits, OK. Parties, dégâts et `lots_web` ci-dessus faits avant la fusion.
 - **Reste à faire.** Captures Godot, mesures finales du recouvrement, planche, guides, PR brouillon.
+
+## 24 décembre 2026 — La Diva (o4), deuxième jalon · Modèle Blender
+
+Claude Code · `feat/oldschool-ferrari-250-gt-lusso` · base `4a68f78` · générateur seulement, pas encore de paquet
+
+- **Avant.** Aucun modèle o4.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** : bloc `O4-BLOCK` (`O4_T`, `O4_W`, `O4_C`, `O4_B`, `O4Skin`, `hullfix_o4`, `o4_lame`, `o4_corne`, `o4_x`, `o4_baquet`, `o4_habitacle`, `rim_o4`), fiche `o4` de `SPEC0`, `GAME`, `RK`, `EXH`, style `o4` dans `wheel`. `o1_t`, `o1_puits` et `o1_cloisons` acceptent les cotes d'un autre véhicule ; valeurs d'`o1` inchangées.
+- **Méthode.** Surfaces ajustées sur cinq photos calées sur l'empattement de 2,400 m. Aucun plan quatre vues coté exploitable n'a été trouvé.
+- **Tests.** `EXPORT=1 CHECKW=1` : Standard 49 382 triangles, xHigh 146 503, 44 maillages, WHEELCLASH 0 dans les deux. Silhouettes contre les photos : 0,985 de profil, 0,979 de face, 0,980 de dos.
+- **Reste à faire.** Paquets, raccordement, essais, planche, guide.
