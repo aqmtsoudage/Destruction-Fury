@@ -61,7 +61,7 @@ function peak(r) { let p = 0; for (const c of r.ch) for (const v of c) p = Math.
     await one('crash_' + k, 'renderSfx', 'crash', I, false);
     await one('crash_heavy_' + k, 'renderSfx', 'crash', I, true);
   }
-  for (const n of ['glass', 'pop', 'shift', 'horn', 'thunder', 'boom', 'flame', 'toss', 'launch', 'splash', 'ice_crack', 'ice_break']) await one(n, 'renderSfx', n);
+  for (const n of ['glass', 'pop', 'shift', 'horn', 'thunder', 'boom', 'flame', 'toss', 'launch', 'splash', 'ice_crack', 'ice_break', 'siren', 'wave']) await one(n, 'renderSfx', n);
   for (const f of [440, 660, 880, 1320, 1500]) await one('beep_' + f, 'renderSfx', 'beep', f);
   for (const n of ['skid', 'squeal', 'roll', 'scrape', 'wind', 'crowd', 'crowd2', 'rain']) await one('loop_' + n, 'renderLoop', n);
   fs.writeFileSync(path.join(OUT, 'gains.json'), JSON.stringify(gains, null, 1) + '\n');

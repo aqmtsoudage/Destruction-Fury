@@ -60,6 +60,17 @@ BANK = 8.0                             # largeur du talus au pied de l'enceinte 
 SPAWN = (-20.0, -23.0, 40.0, 16.0)     # ellipse des départs : centre et demi-axes
 SHOW = (-30.0, -30.0)                  # véhicule du garage : sur le sable mouillé, l'océan derrière
 SUN = (-87.9, 24.2, -41.0)             # vers le soleil : 14 degrés au-dessus de l'ouest-sud-ouest, sur le cap
+# Tsunami, une vague par match : alerte (s de jeu), délai avant la vague (s), niveau atteint par l'eau (m), portée
+# sur le sable nu (m, contrôlée par check), niveau de la mer qui se retire pendant l'alerte (m), durée de l'inondation
+# puis du reflux (s), durée de la noyade avant l'extinction du véhicule (s), crête au large (m), vitesse d'approche (m/s),
+# niveau atteint sur la dalle rocheuse de l'est (m) : la vague s'y brise au bord de l'eau (tsu_level).
+# Est noyé le véhicule dont le sol est sous le niveau atteint : la dalle rocheuse et le haut de la plage restent au sec.
+TSU = (30.0, 15.0, .8, 22.5, -.5, 4.0, 5.0, 5.0, 4.5, 26.0, .27)
+
+
+def tsu_level(x, t):
+    """Niveau atteint par le tsunami (m) en x, à t m du rivage (positif vers la plage) : abaissé sur la dalle rocheuse."""
+    return TSU[2] + (TSU[10] - TSU[2]) * smooth(66, 80, x) * smooth(-2, 1, t)
 
 
 def on_dune(u, v):
@@ -264,6 +275,18 @@ def check():
         assert min(np.hypot(px - o[0], pz - o[1]) - o[2] for o in O) > .8, ("dans un rocher", t, px, pz)
         assert min(np.hypot(px - a[0], pz - a[1]) for a in S) > 5, ("sur un départ", t, px, pz)
         assert float(shore_z(np.array(px))) < pz - 6, ("dans l'eau", t, px, pz)
+    # Tsunami : sur le sable nu, l'eau monte à TSU[3] m du rivage ; la dalle rocheuse reste au sec dès le rivage.
+    t = z - shore_z(x)
+    lv = tsu_level(x, t)
+    fl = ins & (h < lv) & (t < TSU[3] + 4)
+    bare = ins & (np.abs(x) < 58)                          # par abscisse : premier sol au sec en partant du rivage
+    dry = np.where(bare & (t > 0) & (h >= lv), t, 99).min(axis=0)
+    reach = float(np.median(dry[np.abs(x[0]) < 58]))
+    slab = ins & (rk > .5) & (x > 74) & (t > 1)
+    print("tsunami : portée %.1f m sur le sable nu, %.0f %% de l'aire inondée ; dalle rocheuse au sec à %.0f %% (au plus bas %.2f m)" % (
+        reach, 100 * fl.sum() / ins.sum(), 100 * (h[slab] >= lv[slab]).mean(), h[slab].min()))
+    assert abs(reach - TSU[3]) < 1.0, "la portée du tsunami ne correspond plus au niveau atteint"
+    assert (h[slab] >= lv[slab]).mean() > .97, "le tsunami recouvre la dalle rocheuse"
     mm = mud(x, z)
     w = (z - shore_z(x) < 0) & ins
     print("sable meuble : moyenne %.2f ; rivage compact %.2f ; plage %.2f ; dunes %.2f ; eau %.0f %% de l'aire, fond max %.2f m" % (
@@ -292,6 +315,7 @@ def write_gd():
          flat("PIERS", arch_piers()),
          flat("OBST", obstacles()) + "        # obstacles de l'IA : x, z, rayon",
          flat("SPAWN", SPAWN),
+         flat("TSU", TSU) + "        # tsunami : alerte, délai, niveau atteint, portée, retrait, inondation, reflux, noyade, crête, vitesse, niveau sur la roche",
          "const SHOW := Vector2(%.1f, %.1f)" % SHOW,
          "const SUN := Vector3(%.1f, %.1f, %.1f)        # vers le soleil" % SUN,
          flat("PROPS", PROPS), flat("PROPS_DC", PROPS_DC), flat("PROPS_XQ", PROPS_XQ), "", "",
@@ -309,7 +333,7 @@ def write_gd():
 
 def js_block():
     d = dict(SH=f1(SHORE), BG=f1(BIG), TK=f1(TRACK), DN=f1(DUNES), CU=f1(CUT), RK=f1(ROCKS), AR=f1(ARCH), PI=f1(arch_piers()), OB=f1(obstacles()),
-             BK=BANK, SP=f1(SPAWN), SW=f1(SHOW), SN=f1(SUN), P0=f1(PROPS), P1=f1(PROPS_DC), P2=f1(PROPS_XQ))
+             BK=BANK, SP=f1(SPAWN), TS=f1(TSU), SW=f1(SHOW), SN=f1(SUN), P0=f1(PROPS), P1=f1(PROPS_DC), P2=f1(PROPS_XQ))
     data = "{" + ",".join("%s:%s" % (k, fmt(v)) for k, v in d.items()) + "}"
     return ("/*COTE<*/const CT=" + data + ",\n"
             " ctSh=x=>{const S=CT.SH;return S[0]+S[1]*Math.sin(x*S[2]+S[3])+S[4]*Math.sin(x*S[5]+S[6])},\n"

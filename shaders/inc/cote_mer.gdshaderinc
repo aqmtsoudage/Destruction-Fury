@@ -18,13 +18,37 @@ float sea_level(float x, float t) {
 	return 0.034 * sin(t * 0.62 + x * 0.043) + 0.018 * sin(t * 0.97 - x * 0.117 + 1.3);
 }
 
+// Tsunami (scripts/arena/tsunami.gd) : niveau devant le front (la mer qui se retire), niveau derrière lui, position du
+// front (m au large, négative sur la plage), hauteur de la crête. Au repos : (0, 0, 9999, 0), sans écume.
+uniform vec4 tsu = vec4(0.0, 0.0, 9999.0, 0.0);
+const float TSU_ROCK = 0.27;                                 // niveau sur la dalle rocheuse (CoteData.TSU[10])
+uniform float tsu_f = 0.0;                                   // écume du tsunami (0 à 1)
+
+// Tsunami à s m au large, à l'abscisse x : x = hauteur ajoutée au niveau de la mer, y = bourrelet du front (0 à 1).
+// Le front se raidit en arrivant ; la crête retombe derrière lui. Sur la dalle rocheuse de l'est, la vague se brise
+// au bord de l'eau : pas de crête sur la roche, qui reste au sec. Même calcul que ctTs (docs/index.html).
+vec2 tsu_at(float s, float x) {
+	if (tsu.z > 9000.0) {
+		return vec2(0.0);                       // mer calme : rien à calculer
+	}
+	float q = s - tsu.z;
+	float fo = max(tsu.z, 0.0);                 // front encore au large : il est plus étalé
+	float w = 2.0 + 0.012 * fo;
+	float b = smoothstep(-w, w * 0.5, q) * exp(-max(q, 0.0) / (5.0 + 0.05 * fo));
+	float rk = smoothstep(66.0, 80.0, x) * (1.0 - smoothstep(-1.0, 2.0, s));
+	b *= 1.0 - rk;
+	// La mer qui se retire baisse surtout au bord : au large des bouées, il en reste un tiers, le fond ne perce pas.
+	float lo = tsu.x - 0.65 * min(tsu.x, 0.0) * smoothstep(13.0, 21.0, s);
+	return vec2(mix(lo, mix(tsu.y, min(tsu.y, TSU_ROCK), rk), smoothstep(-w, w, q)) + tsu.w * b, b);
+}
+
 // Un point de la carte (-1 à 1), i en points.
 float sea_pt(vec2 i) {
 	vec2 c = texture(sea_h, (i + 0.5) * sea_map.zw * sea_step).rg;
 	return (c.r * 65280.0 + c.g * 255.0) / 65535.0 * 2.0 - 1.0;
 }
 
-// Hauteur du fond (m), bornée à ±0,6 m : carte du relief autour de l'aire, puis le profil de la plage au-delà.
+// Hauteur du fond (m), bornée de -0,6 à 1,2 m : carte du relief autour de l'aire, puis le profil de la plage au-delà.
 float sea_floor(vec2 p) {
 	vec2 uv = (p - sea_map.xy) * sea_map.zw;
 	vec2 e = (abs(uv - 0.5) - 0.5) / sea_map.zw;             // m hors de la carte (négatif dedans)
@@ -33,11 +57,11 @@ float sea_floor(vec2 p) {
 	// parfois à 8 bits, et le bord de la nappe dessinait des paliers.
 	vec2 q = clamp(uv / sea_map.zw / sea_step - 0.5, vec2(0.0), 1.0 / (sea_map.zw * sea_step) - 1.001);
 	vec2 i = floor(q), f = q - i;
-	float h = mix(mix(sea_pt(i), sea_pt(i + vec2(1.0, 0.0)), f.x), mix(sea_pt(i + vec2(0.0, 1.0)), sea_pt(i + vec2(1.0, 1.0)), f.x), f.y) * 0.6;
+	float h = mix(mix(sea_pt(i), sea_pt(i + vec2(1.0, 0.0)), f.x), mix(sea_pt(i + vec2(0.0, 1.0)), sea_pt(i + vec2(1.0, 1.0)), f.x), f.y) * 1.2;
 	if (o > -24.0) {
 		float t = p.y - shore_z(p.x);
 		float a = -0.55 * (1.0 - smoothstep(-13.0, 0.0, t)) - 3.2 * (1.0 - smoothstep(-70.0, -13.0, t)) + 0.36 * smoothstep(0.0, 15.0, t) + 0.5 * smoothstep(12.0, 26.0, t);
-		h = mix(h, clamp(a, -0.6, 0.6), smoothstep(-24.0, 0.0, o));
+		h = mix(h, clamp(a, -0.6, 1.2), smoothstep(-24.0, 0.0, o));
 	}
 	return h;
 }
