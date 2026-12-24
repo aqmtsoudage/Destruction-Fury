@@ -2852,7 +2852,7 @@ const ENGT={"v8":[[700.0,1,0,18900],[1500.0,1,18900,19404],[2599.98,1,38304,2035
 /* boîtes englobantes par clé (caisse, benne, vitrage), comme boxes de tools/dfv_to_glb.py : accessoires Fury posés sur le modèle */
 function vBoxes(V){if(V.bx)return V.bx;const B=V.bx={};V.groups.forEach((g,gi)=>{if(g.k!=='def'&&!(g.k==='static'&&g.mat==='glass'))return;const geo=vGeo(V,gi);if(!geo.boundingBox)geo.computeBoundingBox();const b=geo.boundingBox,o=B[g.key],n=[b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z];B[g.key]=o?n.map((v,i)=>i<3?Math.min(o[i],v):Math.max(o[i],v)):n});for(const k in V.vol||{}){const n=V.vol[k],o=B[k]||n;B[k]=n.map((v,i)=>i<3?Math.min(o[i],v):Math.max(o[i],v))}return B}
 function vScale(m,k){const S=v=>Array.isArray(v)?v.map(S):typeof v==='number'?v*k:v;m.sc=k;
- for(const f of['L','W','wx','wxa','axles','roof','hood','fz','door','L2','zWF','zWR','eng','exh','seams','belt','hz','tz','side','bot','hy','gate','pan','lid','hc','capm'])if(m[f]!=null)m[f]=S(m[f]);
+ for(const f of['L','W','wx','wxa','axles','roof','hood','fz','door','L2','zWF','zWR','eng','seams','belt','hz','tz','side','bot','hy','gate','pan','lid','hc','capm'])if(m[f]!=null)m[f]=S(m[f]);
  if(m.vol)for(const k in m.vol)m.vol[k]=S(m.vol[k]);
  if(m.cab)for(const f of['w','yb','yt','zf','rf'])if(m.cab[f]!=null)m.cab[f]*=k;
  for(const g of m.groups){if(g.p)g.p=S(g.p);if(g.r!=null)g.r*=k}}
@@ -3025,7 +3025,7 @@ const DRV={rwd:{n:'Propulsion',t:'arrière glissant, craint les chocs arrière',
 const TFK=[1,.7,.45],TFP=[0,1,1.8],TFR=[0,.035,.08];
 /* shop: cosmetic items per mode and premium paints */
 const ITEMS={classic:[{id:'spoiler',n:'Aileron',p:300},{id:'scoop',n:'Prise d\'air capot',p:200},{id:'skirts',n:'Jupes latérales',p:250},{id:'splitter',n:'Lame avant',p:180},{id:'lightbar',n:'Rampe de phares',p:350},{id:'goldrims',n:'Jantes dorées',p:280},{id:'pipes',n:'Échappements chromés',p:150}],
- fury:[{id:'studs',n:'Clous sur les pneus',p:300},{id:'roofspikes',n:'Crête de pointes',p:250},{id:'plates',n:'Plaques de blindage',p:400},{id:'skull',n:'Crâne de capot',p:220},{id:'blueflame',n:'Flammes bleues',p:350}]};
+ fury:[{id:'studs',n:'Clous sur les pneus',p:300},{id:'roofspikes',n:'Crête de pointes',p:250},{id:'plates',n:'Plaques de blindage',p:400},{id:'skull',n:'Crâne de capot',p:220}]};
 ITEMS.nawak=ITEMS.classic;
 /* finitions (FINISHES de shop.gd) : métal, rugosité, vernis, rugosité du vernis, paillettes (HQ), second ton (quantité, exposant de l'angle rasant ; HQ), nom.
    Vernie = réglages d'avant la refonte ; Patinée = mode Fury */
@@ -3434,7 +3434,7 @@ const RBG={};function rbg(w,h,d,r){const k=w.toFixed(3)+'_'+h.toFixed(3)+'_'+d.t
 MAT.mix=new THREE.MeshStandardMaterial({map:(()=>{const c=mkCv(256,256),x=c.getContext('2d');x.fillStyle='#f2f2ee';x.fillRect(0,0,256,256);x.fillStyle='#ee7414';for(let i=-256;i<512;i+=64){x.beginPath();x.moveTo(i,0);x.lineTo(i+26,0);x.lineTo(i+282,256);x.lineTo(i+256,256);x.fill()}const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})(),roughness:.42,metalness:.25,envMap:HQ?ENV:null});const MIXG={};
 MAT.amber=new THREE.MeshStandardMaterial({color:C3(0xffa020),emissive:C3(0xff8a00),emissiveIntensity:1.3});
 class Car{
- constructor(tid,o){const T=this.T=TYPES[tid];this.kit=new Set(o.kit||[]);this.name=o.name;this.isP=!!o.isP;this.pil=o.pil||(o.isP?pilMe():pilFor(o.name));this.liv=o.liv;this.color=o.liv.base;this.fury=!!o.fury;this.num=o.num;this.cargo=o.cargo;this.supA=!!o.supA;this.ram=false;this.flames=null;
+ constructor(tid,o){const T=this.T=TYPES[tid];this.kit=new Set(o.kit||[]);this.name=o.name;this.isP=!!o.isP;this.pil=o.pil||(o.isP?pilMe():pilFor(o.name));this.liv=o.liv;this.color=o.liv.base;this.fury=!!o.fury;this.num=o.num;this.cargo=o.cargo;this.supA=!!o.supA;this.ram=false;
   this.L=T.L;this.W=T.W;this.m=T.mass;this.I=this.m*(T.L*T.L+T.W*T.W)/12*1.15;this.b=T.cgF*T.wb;this.a=T.wb-this.b;this.hcg=T.hcg||T.ride+T.H*.55;this.hc=T.ride*.7+T.H*.5+T.cabH*.1;this.s0=.1;this.pq=0;this.gnd=1;this.wc=[.1,.1,.1,.1];this.wg=[0,0,0,0];this.airT=0;this.bpc=0;this.rad=Math.hypot(T.L,T.W)/2+.05;this.hf=this.hr=T.L/2;this.zw=[this.a,this.b+(T.tandem?(T.tsp||1.4)/2:0)];
   this.in={st:0,thr:0,brk:0,hb:false};
   const DF=DIFFS[DIFF];this.pw=this.isP?1:DF.pw;this.nw=!!o.nawak;if(this.nw)this.pw*=1.25;this.item=null;this.flT=0;this.burnT=0;this.turbo=0;this.wet=0;this.shT=0;this.shF=0;this.shM=null;this.gunT=0;this.gunC=0;this.jmT=0;this.ai={t:0,tgt:null,stuck:0,unT:0,unRev:false,unSt:0,ob:[],lk:1,av:0,br:0,ks:0,sc:Math.random()*.1,mt:0,ev:0,nd:9,al:9,ro:rnd(.35,.9),es:rnd(.7,1.2)*DF.ex,vg:rnd(10,15),op:rnd(45,65),pa:rnd(10,18),sd:Math.random()<.5?-1:1,ln:A7||A8||A9?rnd(-1,1.5):rnd(-1.5,4.5),gain:rnd(1.8,2.8)*DF.g,lead:rnd(.5,1)*DF.l,pl:rnd(.75,1.1)*DF.pl,hb:Math.random()<DF.hb,revAt:rnd(25,55),rev:Math.random()<.3,thr:DF.thr};
@@ -3458,8 +3458,8 @@ class Car{
   const add=(geo,mat,x,y,z,part)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;tilt.add(m);if(part)this.parts.push(Object.assign({m},part));return m};
   const lamp=(x,y,z,front,round,w,h)=>{w=w||.3;const g=round?new THREE.CylinderGeometry(w/2,w/2,.06,18).rotateX(Math.PI/2):rbg(w,h||.13,.06,.02);const l=new THREE.Mesh(g,front?MAT.head:(this.tailM||(this.tailM=HQ?MAT.tail.clone():MAT.tail)));l.position.set(x,y,z);tilt.add(l);this.lights.push({m:l,front});return l};
   const can=(x,y,z,part)=>add(new THREE.BoxGeometry(.2,.36,.32),Math.random()<.5?MAT.olive:MAT.red,x,y,z,part);
-  let roof,exh=null,eng=[0,rd+Hh+.1,L/2-.85],K;
-  {const R=yield* this.buildV(VD,pc,cc,mkL);roof=R.roof;exh=R.exh;eng=R.eng;K=R.K;yield
+  let roof,eng=[0,rd+Hh+.1,L/2-.85],K;
+  {const R=yield* this.buildV(VD,pc,cc,mkL);roof=R.roof;eng=R.eng;K=R.K;yield
    /* « Toupie béton » (CarExtras.mixer de Godot) : la caisse, la benne ou la grue du modèle s'efface (mixHide, après les supports) et la toupie prend sa place */
    if(lv.sk==='mixer'&&['box','dump','tow'].includes(sh)){const BX=vBoxes(VD),g=BX.glass||BX.static||[0,0,0],z0=g[2]-(sh==='tow'?.3:.1),z1=-L/2+.25,y0=2*T.wr+(sh==='dump'?.06:.1),ld=z0-z1,zc=(z0+z1)/2,R0=Math.min(W*.46,1.12);this.mixD=R.cargo;this.mixC=[z0,y0];
     let q=MIXG[T.id];if(!q){q=MIXG[T.id]=new THREE.LatheGeometry([[0,.42],[.14,.64],[.38,.96],[.65,1],[.88,.62],[1,.3]].map(([t,r])=>new THREE.Vector2(r*R0,(t-.5)*ld)),28);q.rotateX(Math.PI/2);q.userData.keep=true}
@@ -3498,7 +3498,7 @@ class Car{
     const sc=new THREE.Mesh(new THREE.BoxGeometry(.34*s,.16*s,.3*s),MAT.dark);sc.position.set(0,.34*s,.06*s);b.add(sc);for(let i=0;i<3;i++){const sl=new THREE.Mesh(new THREE.BoxGeometry(.3*s,.02,.05),MAT.chrome);sl.position.set(0,.43*s,(-.04+i*.09)*s);b.add(sl)}
     const bt=new THREE.Mesh(new THREE.BoxGeometry(.06,.36*s,.12*s),MAT.dark);bt.position.set(.16*s,.05*s,.3*s);b.add(bt);
     const cm=VD.capm||K.hood;b.position.set(0,cm[0]-.04,cm[1]);tilt.add(b);this.parts.push({m:b,z:cm[1]<0?1:0,th:48,r:.2*s})}/* capm : capot du moteur arrière */
-   this.flames=[];for(const p of K.pipes){tube([p[0],p[1],p[2]],[p[3],p[4],p[5]],big?.08:.06,MAT.chrome,tilt);const d=new THREE.Vector3(p[3]-p[0],p[4]-p[1],p[5]-p[2]).normalize();this.flames.push([p[3],p[4],p[5],d.x,d.y,d.z])}
+   for(const p of K.pipes)tube([p[0],p[1],p[2]],[p[3],p[4],p[5]],big?.08:.06,MAT.chrome,tilt);
    if(K.cab){const c=K.cab;for(let i=1;i<=3;i++){const f=i/4,y=c.yb+f*(c.yt-c.yb),z=c.zf-c.rf*f+.04,hx=c.w/2*(1-.12*f)-.03;tube([-hx,y,z],[hx,y,z],.022,MAT.dark,tilt).userData.ckBar=1/* cachée en vue cockpit : à hauteur des yeux */}}
    if(K.side)for(const s of[-1,1])add(new THREE.BoxGeometry(.05,K.side[1],K.side[2]),MAT.rust,s*(W/2+.03),K.side[0],K.side[3],{z:s>0?2:3,th:34,r:.05});
   }
@@ -3516,10 +3516,9 @@ class Car{
    if(KIT.has('plates'))for(const sd of[-1,1])for(const zz of[.26,-.26])add(new THREE.BoxGeometry(.05,Hh*.46,L*.2),MAT.rust,sd*(W/2+.06),rd+Hh*.42,zz*L,{z:sd>0?2:3,th:32,r:.05});
    if(KIT.has('skull')){const g=new THREE.Group(),cr=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),MAT.bone);cr.scale.set(1,.92,1.1);cr.position.y=.2;cr.castShadow=true;g.add(cr);
     const j=new THREE.Mesh(new THREE.BoxGeometry(.2,.09,.16),MAT.bone);j.position.set(0,.06,.04);g.add(j);for(const x of[-.065,.065]){const ey=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),MAT.dark);ey.position.set(x,.22,.15);g.add(ey)}
-    g.position.set(0,K.hood?K.hood[0]:roof[0],K.hood?K.fz-.42:roof[1]+.6);tilt.add(g);this.parts.push({m:g,z:0,th:30,r:.15})}
-   if(KIT.has('blueflame'))this.flameBlue=true}
+    g.position.set(0,K.hood?K.hood[0]:roof[0],K.hood?K.fz-.42:roof[1]+.6);tilt.add(g);this.parts.push({m:g,z:0,th:30,r:.15})}}
    if(this.nw){const c=K.cab,ey=(c?c.yt:roof[0])+.1,ez=c?c.zf-c.rf+.06:roof[1]+.5;for(const sx of[-1,1]){const g=new THREE.Group(),wh=new THREE.Mesh(NWEG.w,MAT.eye);wh.scale.set(1,1.15,.75);wh.castShadow=true;g.add(wh);const pu=new THREE.Mesh(NWEG.p,MAT.dark);pu.position.set(sx*.035,-.03,.1);g.add(pu);g.position.set(sx*.19,ey,ez);tilt.add(g);this.parts.push({m:g,z:0,th:20,r:.12})}}}
-  this.exh=exh;this.engPos=eng;
+  this.engPos=eng;
   {const u=this.paint.userData.u;u.uNum.value=F||lv.sk?null:portNum(this.num);u.uDoor.value.set(VD.door[0],VD.door[1],VD.door[2],0);u.uL2.value.set(VD.L2[0],VD.L2[1],VD.L2[2],0);u.uDr.value.z=F||lv.sk?0:1;if(XQ&&!F&&!lv.sk){const a=Math.floor(Math.random()*4);u.uSp.value.set(1,a,(a+1+Math.floor(Math.random()*3))%4,NOSPF[T.id]||0)}if(lv.sk&&SKN[lv.sk]){const S=SKN[lv.sk];u.uSkT.value=skinTex(S,T);u.uSk.value.set(-L/2,L/2,rd,rd+Hh+cH);u.uSk2.value.set(1,S.dir?1:0,0,0)}}
   for(const p of this.parts)if(p.bump)p.lo={th:22,k:'bump',s:Math.random()<.5?1:-1,b:.22,a:.08,f:9}
   if(lv.sk&&SKN[lv.sk]&&SKN[lv.sk].bar){const S=SKN[lv.sk],bw=Math.min(1.25,W*.62),c=S.bar==='blue'?0x2a62ff:0xff8a00,FL=this.flash={it:[],sp:[]};
@@ -3701,7 +3700,7 @@ class Car{
   {const u=this.paint.userData.u.uDoor.value,M=.03;for(const p of this.parts)if(p.me&&p.lo&&p.lo.k==='door'&&p.box&&u.x>p.box[2]&&u.x<p.box[5]){const b=p.box,r=Math.min(u.z,Math.min(b[4]-b[1],b[5]-b[2])/2-M);
    if(r>=.15)u.set(Math.min(Math.max(u.x,b[2]+r+M),b[5]-r-M),Math.min(Math.max(u.y,b[1]+r+M),b[4]-r-M),r,u.w);break}}
   this.pMat.polygonOffset=!FLUSH[T.id];this.pMat.polygonOffsetFactor=-1;this.pMat.polygonOffsetUnits=-1;
-  return{cargo:D.cargo,roof:[V.roof[0]!=null?V.roof[0]:T.ride+T.H+T.cabH,V.roof[1]],exh:V.exh,eng:V.eng,K:{fz:V.fz,hood:V.hood,cab:V.cab,side:null,pipes:null}}}
+  return{cargo:D.cargo,roof:[V.roof[0]!=null?V.roof[0]:T.ride+T.H+T.cabH,V.roof[1]],eng:V.eng,K:{fz:V.fz,hood:V.hood,cab:V.cab,side:null,pipes:null}}}
  mkBP(){const T=this.T,L=T.L/2,W=T.W/2,NB=12,bm=new Float32Array(NB).fill(-9),v=new THREE.Vector3(),pts=[],XP=[W*1.03,0,0],XN=[W*1.03,0,0];this.root.updateMatrixWorld(true);
   this.tilt.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.userData.l||o.userData.mh||!o.geometry||!o.geometry.attributes.position)return;const a=o.geometry.attributes.position,n=a.count,st=Math.max(1,Math.ceil(n/6000)),loc=[];let x0=1e9,x1=-1e9;
    /* même calcul que fromBufferAttribute + applyMatrix4, sans passer par un Vector3 (identique au bit près) */
@@ -4358,10 +4357,7 @@ class Car{
     PSY.smoke.emit(wx,wy,wz,rnd(-.4,.4)+WX.c*.6,rnd(2.4,3.6),rnd(-.4,.4),rnd(2.6,3.8),rnd(1.1,1.6),3.4,.05,.045,.04,.78,-.5,true)}
    if(HQ&&Math.random()<dt*6*sp*fd){const[wx,wy,wz]=this.lp2w(rnd(-.5,.5),.4,rnd(-1,1));PSY.spark.emit(wx,wy,wz,rnd(-1,1),rnd(3,6),rnd(-1,1),rnd(1,2.2),rnd(.04,.07),0,1,.55,.15,1,-.4)}
    const e=sp*fd*(.55+.25*Math.sin(simT*17+(this.num||0))+.2*Math.sin(simT*29));this.paint.emissive.setRGB(.9,.28,.05);this.paint.emissiveIntensity=e*.2;this.pMat.emissive.setRGB(.9,.28,.05);this.pMat.emissiveIntensity=e*.2;this.burnG=sp*fd}
-   else if(this.burnG){this.burnG=0;this.paint.emissiveIntensity=this.pMat.emissiveIntensity=0}}
-  if(this.exh&&this.alive&&this.load>.5&&Math.random()<dt*14){const[ex,ey,ez]=this.w2(...this.exh);PSY.smoke.emit(ex,ey,ez,0,2.5,0,1.1,.25,1.3,.1,.1,.1,.5,-.5)}
-  if(this.flames&&this.alive){const pr=(this.load>.55?(this.shiftT>0?40:16):1.2)*dt;for(const f of this.flames)if(Math.random()<pr){const[ex,ey,ez]=this.w2(f[0],f[1],f[2]),dx=f[3]*ch+f[5]*sh,dz=-f[3]*sh+f[5]*ch,s=rnd(4,7);
-   PSY.fire.emit(ex,ey,ez,this.vx+dx*s+rnd(-.4,.4),f[4]*s+rnd(0,1),this.vz+dz*s+rnd(-.4,.4),rnd(.14,.28),rnd(.3,.55),-.25,this.flameBlue?.3:1,this.flameBlue?.55+rnd(0,.3):.5+rnd(0,.35),this.flameBlue?1:.12,1,-1)}}}
+   else if(this.burnG){this.burnG=0;this.paint.emissiveIntensity=this.pMat.emissiveIntensity=0}}}
 }
 
 /* ---------- lots : les pièces d'une voiture qui ont le même rendu partent en un seul dessin ----------
@@ -5059,7 +5055,7 @@ const hex=v=>'#'+v.toString(16).padStart(6,'0'),esc=s=>String(s).replace(/[&<>"'
 /* ---------- menu : données ---------- */
 const thumb=a=>`background-image:url(maps/${ard(a)[2]}.webp)`;
 const MODES=[['classic','Classique','Véhicules d\'origine, bandes de course'],['fury','Fury','Pointes, béliers et lance-flammes'],['nawak','Nawak','Bonus : foudre, bouclier, missiles, TNT…']];
-const ICO={spoiler:'▲',scoop:'◆',skirts:'▬',splitter:'◣',lightbar:'✦',goldrims:'◎',pipes:'≡',studs:'✹',roofspikes:'▲',plates:'▦',skull:'☠',blueflame:'🔥'};
+const ICO={spoiler:'▲',scoop:'◆',skirts:'▬',splitter:'◣',lightbar:'✦',goldrims:'◎',pipes:'≡',studs:'✹',roofspikes:'▲',plates:'▦',skull:'☠'};
 const pilMe=()=>pilSan({h:PROF.col,m:PROF.mot,s:PROF.suit,a:PROF.acc},PROF.name);
 /* dessin de face du pilote (accueil, écran Pilote ; PilotArt dans Godot) : mêmes motifs que veh/pilote.glb. full : avec le buste */
 let pilN=0;function pilSvg(p,full){const k='pk'+ ++pilN,[h,s,a]=[p.h,p.s,p.a].map(hex),E='M60 8C83 8 97 24 97 46C97 59 95 67 91 73Q87 80 76 81L44 81Q33 80 29 73C25 67 23 59 23 46C23 24 37 8 60 8Z',
@@ -5146,7 +5142,7 @@ function renderCust(){const c=getCust(),fury=mode==='fury',skOn=!fury&&!!c.sk;if
   +(skOn?'<p class="note">Un skin est posé : il cache la peinture et le motif.</p>':'')}
  else if(gTab==='kit'){const kit=c.kit||[];let own='',shop='';for(const it of ITEMS[mode]){const o=owns(it.id),on=o&&kit.includes(it.id);
    const row=`<button class="it${o?' own':''}" data-it="${it.id}"><span class="ic">${ICO[it.id]||'◆'}</span><span class="t"><b>${it.n}</b>${o?`<small>${on?'Monté sur le véhicule':'Au garage'}</small>`:''}</span>${o?`<span class="tog${on?' on':''}"></span>`:`<span class="price">${it.p} ★</span>`}</button>`;if(o)own+=row;else shop+=row}
-  const nm=kit.filter(owns).length;h=(own?sect('Tes équipements',`<span>${nm} monté${nm>1?'s':''}</span>`,`<div class="its">${own}</div>`):'')+(shop?sect('Boutique','',`<div class="its">${shop}</div>`):'')}
+  const nm=ITEMS[mode].filter(i=>kit.includes(i.id)&&owns(i.id)).length;h=(own?sect('Tes équipements',`<span>${nm} monté${nm>1?'s':''}</span>`,`<div class="its">${own}</div>`):'')+(shop?sect('Boutique','',`<div class="its">${shop}</div>`):'')}
  else{h='<p class="note">Un skin remplace la peinture et la déco.</p><div class="igrid">'+`<button class="ic2${c.sk?'':' on'}" data-sk=""><span class="d sq" style="background:${hex(c.base)}"></span><span class="t own"><b>Aucun</b><small class="ok" style="color:var(--dim)">Ta peinture</small></span></button>`
   +SKINS.filter(k=>!k.cat||k.cat===TYPES[pType].cat).map(k=>{const o=owns('sk:'+k.id);return`<button class="ic2${c.sk===k.id&&o?' on':''}" data-sk="${k.id}"><span class="d sq" style="background:${hex(k.base)}"></span>${nameState(k.n,o,k.p)}</button>`}).join('')+'</div>'}
  const y=$('cust').scrollTop;$('cust').innerHTML=h;$('cust').scrollTop=y;
