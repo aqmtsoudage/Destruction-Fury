@@ -5048,3 +5048,18 @@ Claude Code · `feat/oldschool-ferrari-250-gt-lusso` · base `88de5b4` · géné
 - **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, `o4_habitacle` : deux gaines de moquette par côté, 56 triangles en tout.
 - **Paquets.** `docs/veh/{std,xq}/o4.dfv.gz`, `assets/vehicles/{,xq/}o4.glb`. Standard 49 438 triangles, xHigh 146 559, 44 maillages, 23 matières.
 - **Tests.** `EXPORT=1 CHECKW=1` : WHEELCLASH 0 dans les deux qualités. `test_dfv_packages.py` et `test_web_vehicle_packages.js` : OK, 49 modèles par qualité.
+
+## 24 décembre 2026 — La Diva (o4), cinquième jalon · Planche, guide et fin des essais
+
+Claude Code · `feat/oldschool-ferrari-250-gt-lusso` · base `d2d4ceb` (branche de La Féline à jour, `e55fc3b`) · générateur, paquets, documentation et essais, Web et Godot
+
+- **Mission.** Old School n° 4, Ferrari 250 GT Berlinetta Lusso de 1963, `o4` seule, Web et Godot, pull request sans fusion.
+- **Fusion.** La branche de La Féline avait avancé (Pacific Fury, listes d'onglets fermés, planche de contrôles) : reprise telle quelle. La PR de La Diva s'appuie sur elle, comme #223 et #228, pour ne montrer qu'`o4`.
+- **Plage arrière.** Avant : bloc de 18 cm d'épaisseur, qui ressortait en brique brune de la poupe écrasée. [blend_cars.py](tools/blender/blend_cars.py), `o4_habitacle` (`zb`) : plage de 2 cm. Triangles inchangés, WHEELCLASH 0 dans les deux qualités, quatre paquets d'`o4` refaits et validés, choc arrière repassé sur les deux jeux.
+- **Documents.** [guides/o4.md](guides/o4.md), [planche](guides/vehicules/o4.jpg), [contrôles](guides/vehicules/o4-controles.jpg) : contours relevés sur le modèle (aucune photo reproduite), vues orthographiques, zébrures. [oldschool.md](guides/oldschool.md) : `o4` intégrée.
+- **Tôle nue.** Ondulation de 0,23 mm au plus contre une surface lissée sur 16 cm (pavillon ; 0,04 mm sur le capot).
+- **Tests Web** (Chromium, rendu logiciel). `cote_regles_web.js` 39/39, `drive_web.js` (`o4`, `o1`, `e3`, `g1`) OK. Lots de dessin : 9 états, 0 écart en Standard et en xHigh, par une copie de `lots_web.js` qui demande le modèle (`vehNeed`) : l'outil du dépôt échoue sur « modèle absent » depuis la PR 214. Parties : Low Classique et Fury, Standard Classique et Fury, xHigh Nawak, bon paquet, `eng_v12.wav` chargé, 0 erreur.
+- **Tests Godot** (4.7, OpenGL logiciel). `cote_regles.gd` 38/38, `lots.tscn` 5 stades, 0 écart. Chocs avant, arrière, côté, coin, tonneau et gros en Standard, avant et arrière en xHigh : images regardées, capot plié, pare-chocs, échappements et optiques partis avec leur support, 0 erreur de script. Parties de 25 s sans affichage : Low, Standard et xHigh Classique, High Fury, xHigh Nawak, bon modèle, famille V12, 0 erreur de script.
+- **Non atteint.** Seuils de recouvrement : 0,985 / 0,979 / 0,980 (profil, face, arrière) contre des photos ; courbes à 6,4 mm de médiane. Sans plan coté, rien n'est certifiable.
+- **Non vérifié.** Carte graphique réelle, images par seconde, iPhone, Mac, multijoueur, autres arènes que le Stade et le Stade XL.
+- **Prochaine action.** Essai par le propriétaire, puis fusion de #222 avant celle-ci.
