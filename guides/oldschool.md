@@ -17,11 +17,11 @@ Rien n'entre dans `CATS`, `TYPES`, `REAL` ou les index avant l'intégration comp
 | ID | Modèle | Profil voulu | Contrepartie attendue | État |
 |---|---|---|---|---|
 | `o1` | Jaguar Type E 3.8 | [La Féline](o1.md) : vitesse, élégance | nez vulnérable, arrière mobile, garde au sol | intégré |
-| `o2` | Alpine A110 1600 S | agilité | très légère, peu protégée | à faire |
-| `o3` | Porsche 911 S | vivacité, moteur arrière | décroche au lever de pied | à faire |
-| `o4` | Ferrari 250 GT Lusso | performances, finesse | fragile, peu de couple à bas régime | à faire |
-| `o5` | Mercedes 280 SL | équilibre | aucun point dominant | à faire |
-| `o6` | Aston Martin DB5 | couple, stabilité | lourde, tourne large | à faire |
+| `o2` | Alpine A110 1600 S | [La Flèche](o2.md) : agilité | très légère, peu protégée | intégré |
+| `o3` | Porsche 911 S 2.0 | [La Précieuse](o3.md) : vivacité, motricité arrière | décroche au lever de pied, peu protégée | intégré |
+| `o4` | Ferrari 250 GT Lusso | [La Diva](o4.md) : vitesse, reprises | fragile, peu de couple à bas régime | intégré |
+| `o5` | Mercedes 280 SL | [La Riviera](o5.md) : équilibre, masse, blindage | aucun point dominant, freinage plus long, vire moins | intégré |
+| `o6` | Aston Martin DB5 | [Le Gentleman](o6.md) : couple, stabilité | lourde, tourne large | intégré |
 | `o7` | Ford Mustang GT Fastback | [La Sauvage](o7.md) : couple, inertie | motricité, freinage, train avant chargé | intégré |
 | `o8` | Citroën DS 21 Pallas | [La Déesse](o8.md) : traction, confort | la moins puissante, élargit à pleins gaz | intégré |
 
