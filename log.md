@@ -5736,3 +5736,11 @@ Claude Code · `claude/relaxed-einstein-2glodg` · fusion de `8cbdced3` · Web e
 - **Conflits** — `docs/index.html`, trois lignes : `wxStart`, `Car.die` (la neige qui fond d'abord, puis l'effondrement sous l'épave) et l'accès `__derby` ; les deux côtés gardés. `log.md` : les entrées des deux branches, l'Alaska puis le volcan.
 - **Tests après la fusion** (Low, rendu logiciel). Import Godot : 0 `SCRIPT ERROR`. `trou` dans les deux versions : 4 voitures sur 4 et l'épave endormie englouties, celle à 3 m du bord en vie. `bombes` web : 26, 17, 12, 16 et 0 PV perdus à 0, 1,5, 3, 4,5 et 8 m. `partie` web, Nawak à partir de 118 s : 0 erreur de page, 0 sortie. `alaska_web`, `toits` et `grille` avec `d1` : 0 échec. Le reste de la passe complète date d'avant cette fusion (entrées précédentes).
 - **Reprise** — Planche, PR.
+
+## 24 décembre 2026 — Le Réveil du Volcan · Planche et menus
+
+Claude Code · `claude/relaxed-einstein-2glodg` · documentation, aucun code
+
+- **Planche** — [guides/arenes/volcan.jpg](guides/arenes/volcan.jpg) : captures du jeu, seulement recadrées ; quatre phases au même cadrage, bombes, corniche, tunnel, Tremplin, mêlées pendant l'éruption, effondrements, voiture engloutie, gros plans, Low et xHigh, mesures. Godot xHigh en rendu Mobile, web High pour les mêlées, la voiture engloutie et la poussière. La voiture engloutie, la poussière et la mêlée de 57 s datent d'avant l'ajout des bombes.
+- **Menus** — Choix de l'arène et écran de départ capturés dans les deux versions (web PC et téléphone, Godot 1280 × 720) : 12 arènes, fiche et image du volcan, météo « Crépuscule volcanique », 0 erreur de page.
+- **Reprise** — PR.
