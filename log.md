@@ -5317,3 +5317,4 @@ Claude Code · `feat/oldschool-mercedes-280sl` · base [37db36b](https://github.
 - **Tests Web** (Chromium, rendu logiciel) — Paquets 54 + 54 et 108, `drive_web.js` (`o1`, `o5`, `o6`), départs en Low Nawak, Standard Classique et xHigh Fury, garage au clic en 393 × 760 et 1280 × 720 : 0 erreur. `cote_regles_web.js` 39/39.
 - **Tests Godot** (4.7, rendu logiciel) — Import, `drive.tscn` (mêmes trois, 0 écart avec le web), mêmes trois départs, `cockpit_fit` : 0 erreur de script. `cote_regles.gd` 38/38.
 - **Limites** — Chocs et `cockpit_match` non refaits : le code des dégâts n'a reçu que l'identifiant `o6`. Aucun appareil réel, ni FPS ni multijoueur.
+- **Fusion** — PR 228 fusionnée dans `main` à la demande du propriétaire ; `main` inchangé depuis les essais ci-dessus, seule la note `REPRISE.md` a changé.
