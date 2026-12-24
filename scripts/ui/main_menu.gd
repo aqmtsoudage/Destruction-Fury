@@ -37,7 +37,8 @@ const MAP_INFO := {
 	6: ["Bitume, places marquées et abris à percuter.", "Bitume", "Moyenne"],
 	7: ["Une place pavée en ville, cernée de rues et de façades.", "Pavés", "Compacte"],
 	8: ["Cuvette de terre rouge sous l'orage, percées dans le maïs, une mare et une grange.", "Terre et boue", "Immense"],
-	9: ["Une baie sauvage au bout du monde : sable ferme au bord de l'océan, dunes, dalle rocheuse et grande crête à sauter.", "Sable et roche", "Immense"],
+	9: ["Vallée glaciaire sous les aurores : lac gelé, plaine de neige et crête de la forêt. Réservée aux 4 roues motrices.", "Neige et glace", "Immense"],
+	10: ["Une baie sauvage au bout du monde : sable ferme au bord de l'océan, dunes, dalle rocheuse et grande crête à sauter.", "Sable et roche", "Immense"],
 }
 ## Couleur des messages d'avertissement (arène réservée, salon).
 const WARN := Color("ffb27a")
@@ -190,7 +191,8 @@ func vehicle() -> String:
 
 ## Vrai si le véhicule choisi est admis dans l'arène choisie (Pacific Fury : 4x4 et transmissions intégrales).
 func _veh_ok() -> bool:
-	return Shop.allowed(Arena.valid(int(SaveGame.pref("arena"))), vehicle())
+	var a := Arena.valid(int(SaveGame.pref("arena")))
+	return Shop.allowed(a, vehicle()) and Arena.allows(a, vehicle())      # Pacific Fury (Shop), Alaska (Arena)
 
 
 ## Lance le match, sauf si le véhicule n'est pas admis dans l'arène : retour à l'étape Véhicule, qui l'explique.
@@ -227,7 +229,7 @@ func go(sc: String) -> void:
 	if SaveGame.profile()["name"] == "":
 		sc = "pilot"           # premier lancement : créer son pilote d'abord
 	if sc == "ready" and not _veh_ok():
-		sc = "veh"             # véhicule non admis dans l'arène : l'étape Véhicule l'explique et propose un choix
+		sc = "veh"             # véhicule non admis dans l'arène : l'étape Véhicule l'explique et attend un véhicule admis
 	var had_car := shows_car()
 	if sc not in ["veh", "ready", "garage"]:
 		_from = ""
@@ -617,7 +619,9 @@ func _hour_weather(parent: Control, lw := 120.0) -> bool:
 		if bool(v) != bool(SaveGame.pref("night")):
 			SaveGame.set_pref("night", v)
 			night_changed.emit()), lw)
-	if _ql >= 2:
+	if k == Arena.ALASKA:      # une seule météo, à tous les niveaux graphiques (Weather.snow) ; l'heure choisit crépuscule ou nuit polaire
+		_opt(parent, "Météo", _fill(UiTheme.label("Ciel clair, puis chutes de neige", 17)), lw)
+	elif _ql >= 2:
 		var wx: String = SaveGame.pref("weather")
 		_opt(parent, "Météo", _seg(WX, wx if wx != "cloudy" else "auto", func(v: Variant) -> void:
 			SaveGame.set_pref("weather", v)
@@ -1355,6 +1359,21 @@ func _veh() -> void:
 	var sw := _side_w(300.0, 0.4, 540.0)
 	var side := _panel(Vector4(8, 8, 6, 4) if _thin else Vector4(10, 10, 8, 10))
 	var sv := _vbox(4 if _thin else 8)
+	# Arène réservée (Alaska : transmission intégrale, d'après la donnée physique « drive ») : la règle est écrite
+	# au-dessus de la liste, les véhicules refusés sont grisés, et « Suivant » attend un véhicule admis.
+	var ak := Arena.valid(int(SaveGame.pref("arena")))
+	var lim := not gp and Arena.allowed_types(ak).size() < VehicleTypes.TYPES.size()
+	var ok_cur := not lim or Arena.allows(ak, cur)
+	if lim:
+		var msg := "%s : transmission intégrale obligatoire · %d véhicules admis" % [Arena.TITLES[ak], Arena.allowed_types(ak).size()]
+		if not ok_cur:
+			msg = "%s (%s) n'est pas admis en %s : choisis un véhicule à transmission intégrale." % [
+				VehicleTypes.TYPES[cur]["name"], VehicleTypes.drive_name(cur), Arena.TITLES[ak]]
+		var note := PanelContainer.new()
+		note.add_theme_stylebox_override("panel", UiTheme.box(Color("3a2410") if not ok_cur else Color(0, 0, 0, 0.35),
+			UiTheme.ORG if not ok_cur else UiTheme.LINE, 1, 10, Vector4(10, 5, 10, 5)))
+		note.add_child(_wrap(UiTheme.label(msg, 16, Color("ffb27a") if not ok_cur else UiTheme.SOFT, UiTheme.barlow_bold())))
+		sv.add_child(note)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 4)
 	for c in CATS:
@@ -1369,12 +1388,20 @@ func _veh() -> void:
 		var b := UiTheme.button(c[1], func() -> void:
 			_cat = cid
 			if open and not list.has(vehicle()):
-				var first: String = list[0]
-				for v: String in list:
+				var pick: String = list[0]
+				for v: String in list:          # Pacific Fury : le premier véhicule admis de l'onglet
 					if Shop.allowed(ar, v):
-						first = v
+						pick = v
 						break
-				_set_pref("vehicle", first, true)
+				if lim:             # Alaska : le premier véhicule admis de l'onglet, s'il y en a un
+					for vid: String in list:
+						if Arena.allows(ak, vid):
+							pick = vid
+							break
+					if not Arena.allows(ak, pick) and ok_cur:
+						render()        # aucun véhicule admis dans cet onglet : on garde le véhicule admis déjà choisi
+						return
+				_set_pref("vehicle", pick, true)
 			else:
 				render(), tfs, 42 if _thin else 46)
 		if not open:
@@ -1414,7 +1441,7 @@ func _veh() -> void:
 			if c[0] != _cat:
 				continue
 			for id in c[2]:
-				var card := _veh_card(id, id == cur, cell)
+				var card := _veh_card(id, id == cur, cell, lim and not Arena.allows(ak, id))
 				if not Shop.allowed(ar, id):
 					card.modulate.a = 0.45      # refusé dans l'arène : lisible et sélectionnable, le message l'explique
 				grid.add_child(card)
@@ -1436,12 +1463,16 @@ func _veh() -> void:
 		acts.add_child(cust)
 	var nx := UiTheme.cta("Personnaliser ▸" if gp else "Suivant ▸", func() -> void: go("garage" if gp else "ready"), 22, 54)
 	nx.disabled = not ok
+	if not ok_cur:
+		nx.text = "Choisis un 4x4"
+		nx.disabled = true
 	nx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	acts.add_child(nx)
 	_car_layout(side, _veh_info(not _short and (_land or _h >= 900.0), (_cw - sw - 18.0) if _land else _cw), acts, false, sw, 0.175 if _thin else 0.25)
 
 
-func _veh_card(id: String, on: bool, cell: float) -> Tap:
+## off : véhicule refusé dans l'arène choisie (grisé, étiqueté de sa transmission, non sélectionnable).
+func _veh_card(id: String, on: bool, cell: float, off := false) -> Tap:
 	var t: Dictionary = VehicleTypes.TYPES[id]
 	var bg := UiTheme.ORG if on else Plaque.BLACK
 	var b := _tap(bg, bg, UiTheme.ORG if on else UiTheme.LINE, 2, 11, Vector4(2, 2, 2, 3))
@@ -1449,10 +1480,22 @@ func _veh_card(id: String, on: bool, cell: float) -> Tap:
 		b.ring = Color("ff6a1366")
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(func() -> void:
-		if id != vehicle():
+		if id != vehicle() and not off:
 			_set_pref("vehicle", id, true))
 	var v := _vbox(0)
-	v.add_child(_vignette(id, cell - 4.0))
+	var vg := _vignette(id, cell - 4.0)
+	if off:
+		if not on:
+			b.modulate = Color(1, 1, 1, 0.42)
+		var tag := PanelContainer.new()
+		tag.add_theme_stylebox_override("panel", UiTheme.box(Color(Plaque.BLACK, 0.9), Color(0, 0, 0, 0), 0, 8, Vector4(6, 0, 6, 0)))
+		tag.add_child(UiTheme.label(VehicleTypes.drive_name(id), 13, Color("ffb27a"), UiTheme.barlow_bold()))
+		tag.position = Vector2(4, 4)
+		var hold := Control.new()       # hors mise en page : l'étiquette reste dans le coin de la vignette
+		hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hold.add_child(tag)
+		vg.add_child(hold)
+	v.add_child(vg)
 	# Téléphone debout : nom sur une ligne en Barlow, pour montrer plus de rangées.
 	var f: Font = UiTheme.barlow_bold() if _thin else UiTheme.anton()
 	var fs := _fit_fs(t["name"], f, 17 if _thin else (18 if cell >= 120.0 else 16), cell - 12.0)
@@ -1484,8 +1527,10 @@ func _ready_scr() -> void:
 	var sv := _vbox(4 if low else (8 if tight else 14))
 	if not _short and (not _thin or _h >= 600.0):
 		sv.add_child(_cap("Réglages du match"))
-	var opp := clampi(int(SaveGame.pref("opponents")), 3, max_opponents())
-	_opt(sv, "Adversaires", _stepper(opp, 3, max_opponents(), func(v: int) -> void: _set_pref("opponents", v)), lw)
+	# Jamais plus d'adversaires que de modèles admis dans l'arène (Alaska : 19 transmissions intégrales).
+	var omax := clampi(Arena.allowed_types(cur).size(), 3, max_opponents())
+	var opp := clampi(int(SaveGame.pref("opponents")), 3, omax)
+	_opt(sv, "Adversaires", _stepper(opp, 3, omax, func(v: int) -> void: _set_pref("opponents", v)), lw)
 	_opt(sv, "Difficulté", _seg(DIFFS, SaveGame.pref("difficulty"), func(v: Variant) -> void: _set_pref("difficulty", v)), lw)
 	_hour_weather(sv, lw)
 	var gain := UiTheme.label("Victoire : +%d ★ · +%d ★ par véhicule détruit" % [Shop.WIN_POINTS.get(SaveGame.pref("difficulty"), 300), Shop.KILL_POINTS], 16, UiTheme.DIM)
@@ -2099,6 +2144,11 @@ func _mp() -> void:
 		v.add_child(_wrap(UiTheme.label("Ton adresse IP à donner aux autres : %s" % (", ".join(ips) if not ips.is_empty() else "introuvable"), 18, UiTheme.ORG)))
 	elif Net.status != "":
 		v.add_child(_wrap(UiTheme.label(Net.status, 18, UiTheme.SOFT)))
+	# Arène réservée : tant qu'un joueur a un véhicule refusé, l'hôte ne peut pas lancer (Net.start_game).
+	var bad := Net.refused_players()
+	if not bad.is_empty():
+		v.add_child(_wrap(UiTheme.label("%s : véhicule non admis en %s. Transmission intégrale obligatoire : à choisir dans Jouer avant le lancement." % [
+			", ".join(bad), Arena.TITLES[Arena.valid(int(c.get("ar", 0)))]], 18, Color("ffb27a"))))
 	# Joueurs du salon (.mplist du jeu web).
 	var ids: Array = Net.players.keys()
 	ids.sort()
@@ -2121,8 +2171,12 @@ func _mp() -> void:
 		nv.add_child(_fill(UiTheme.label(str(p.get("n", "Pilote")).left(14) + (" (toi)" if me else ""), 20, UiTheme.INK, UiTheme.anton_lh(20))))
 		var ty: String = p.get("ty", "x4")
 		var tn: String = VehicleTypes.TYPES[ty]["name"] if VehicleTypes.TYPES.has(ty) else "?"
-		var bad := not Shop.allowed(lar, ty)
-		nv.add_child(_fill(UiTheme.label("%s · %s" % [tn, "non admis dans " + Arena.TITLES[lar] if bad else Arena.TITLES[lar]], 17, WARN if bad else UiTheme.DIM)))
+		var no_pf := not Shop.allowed(lar, ty)        # Pacific Fury
+		var p_ok := Arena.allows(lar, ty)          # Alaska : le véhicule refusé est signalé à tout le salon
+		var where: String = "%s · %s" % [tn, "non admis dans " + Arena.TITLES[lar] if no_pf else Arena.TITLES[lar]]
+		if not p_ok:
+			where = "%s · non admis en %s (transmission intégrale obligatoire)" % [tn, Arena.TITLES[lar]]
+		nv.add_child(_fill(UiTheme.label(where, 17, WARN if no_pf else UiTheme.DIM if p_ok else Color("ffb27a"))))
 		r.add_child(nv)
 		# État (.mpr em du jeu web) : « Prêt » en vert, sinon « En attente ».
 		var rd := bool(p.get("rd", false))

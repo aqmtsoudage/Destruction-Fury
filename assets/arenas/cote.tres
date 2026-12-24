@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_data")
-kind = 9
+kind = 10
 title = "Pacific Fury"
 max_cars = 12
 half_x = 110.0

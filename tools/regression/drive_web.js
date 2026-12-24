@@ -33,7 +33,8 @@ const P = new Function('META', `
  const G=9.81,H=1/120,HQ=1,state='play',TRIPK=.3,NW={pud:[]},WX={wet:0},S={mud:0,tar:1};let simT=0;
  ${line('const smooth=')}
  ${line('const wrapA=')}
- const mudAt=()=>S.mud,tarAt=()=>S.tar,gWh=()=>0,shiftSnd=()=>{},popSnd=()=>{},splash=()=>{},sparks=()=>{};
+ ${upTo('const ICEK=', ';')}
+ const mudAt=()=>S.mud,tarAt=()=>S.tar,iceAt=()=>0/* sol plat sans glace (Alaska : alaska_web.js) */,gWh=()=>0,shiftSnd=()=>{},popSnd=()=>{},splash=()=>{},sparks=()=>{};
  ${upTo('const TYPES={', '\n};')}const RAW=JSON.parse(JSON.stringify(TYPES));
  ${line('const VSC=')}
  ${upTo('const PWK=', '\n/* part du couple')} */

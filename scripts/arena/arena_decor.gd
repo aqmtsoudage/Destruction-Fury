@@ -84,6 +84,7 @@ var city_decor: CityDecor       # quartier de l'arène City (null ailleurs)
 var skate: SkateDecor           # festival du Skatepark (null ailleurs)
 var mais: MaisDecor             # Champ de maïs : campagne, ferme, mare, feuilles
 var cote: CoteDecor             # Pacific Fury : océan, falaises, cap, dunes, camp de course
+var alaska: AlaskaDecor         # Alaska : vallée, montagnes, glacier, forêt, refuge, aurores
 var _blimp_mat: StandardMaterial3D
 ## Pièces du toit qui s'effacent en vue aérienne : [matériau, opacité propre, nuanceur opaque].
 var _roof: Array = []
@@ -119,9 +120,9 @@ func _init(p_arena: Arena) -> void:
 	NT = 21 if AS > 1.0 else 15 if kind == Arena.DOME else 13      # Dôme : deux rangées de plus
 	TR = 0.95 if kind == Arena.DOME else 0.8
 	H0 = BANK + 1.7
-	if kind == Arena.CITY or kind == Arena.SKATEPARK or kind == Arena.COTE:
+	if kind == Arena.CITY or kind == Arena.SKATEPARK or kind == Arena.COTE or kind == Arena.ALASKA:
 		# Pas de tribunes : les immeubles bordent la chaussée (CityDecor), sur 13 m de profondeur ; au Skatepark,
-		# le quartier et le public sur ses plateformes sont dans SkateDecor.
+		# le quartier et le public sur ses plateformes sont dans SkateDecor ; en Alaska, la vallée est dans AlaskaDecor.
 		D0 = 13.0
 		TD = 1.1
 		NT = 0
@@ -170,6 +171,14 @@ func _ready() -> void:
 		# Baie sauvage : ni enceinte, ni tribunes ; l'océan, les falaises, le camp et l'arche sont dans CoteDecor.
 		cote = CoteDecor.new(self)
 		add_child(cote)
+		pyro = Pyro.new(self)
+		add_child(pyro)
+		return
+	if kind == Arena.ALASKA:
+		# Vallée glaciaire : ni gradins, ni toit, ni public ; montagnes, glacier, forêt, refuge et aurores sont
+		# dans AlaskaDecor.
+		alaska = AlaskaDecor.new(self)
+		add_child(alaska)
 		pyro = Pyro.new(self)
 		add_child(pyro)
 		return

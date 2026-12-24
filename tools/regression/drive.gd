@@ -24,6 +24,10 @@ class Flat extends Arena:
 	func tar_at(_x: float, _z: float) -> float:
 		return tar
 
+	## Sol plat sans glace (la glace de l'Alaska est mesurée par alaska.gd).
+	func ice_at(_x: float, _z: float) -> float:
+		return 0.0
+
 	func rut_at(_x: float, _z: float) -> float:
 		return 0.0
 

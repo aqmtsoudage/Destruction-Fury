@@ -99,9 +99,9 @@ func run() -> void:
 	save.load_game()
 	save.data["quality"] = load("res://scripts/core/quality.gd").preset(0)
 	save.data["profile"]["name"] = "Essai"
-	for kv in [["arena", 9], ["vehicle", "cp"], ["mode", "classic"], ["night", true], ["weather", "rain"], ["mpbots", 5]]:
+	for kv in [["arena", 10], ["vehicle", "cp"], ["mode", "classic"], ["night", true], ["weather", "rain"], ["mpbots", 5]]:
 		save.data["prefs"][kv[0]] = kv[1]
-	var ids: Array = shop.allowed_ids(9)
+	var ids: Array = shop.allowed_ids(10)
 	# La règle, recalculée ici : catégorie 4x4 du catalogue, ou transmission intégrale (awd) quelle que soit la catégorie.
 	var want: Array = []
 	var x4_ok := true
@@ -110,17 +110,17 @@ func run() -> void:
 			if c[0] == "x4" or types[id]["drive"] == "awd":
 				want.append(id)
 			if c[0] == "x4":
-				x4_ok = x4_ok and shop.allowed(9, id)
+				x4_ok = x4_ok and shop.allowed(10, id)
 	_check("catalogue : les 4x4 et toutes les transmissions intégrales, rien d'autre", ids == want and x4_ok and ids.size() == 20, "%d admis" % ids.size())
-	_check("admis : 4x4 (rm), SUV intégraux (dt, x3), Voitures intégrales (gt, ht), Classic intégrale (ec)", shop.allowed(9, "rm") and shop.allowed(9, "dt")
-		and shop.allowed(9, "x3") and shop.allowed(9, "gt") and shop.allowed(9, "ht") and shop.allowed(9, "ec"))
-	_check("refusés : traction (cp, tg, g1), propulsion (sp, tw), 6x4 (dp), utilitaires (u4, u5)", not shop.allowed(9, "cp") and not shop.allowed(9, "tg")
-		and not shop.allowed(9, "g1") and not shop.allowed(9, "sp") and not shop.allowed(9, "tw") and not shop.allowed(9, "dp") and not shop.allowed(9, "u4")
-		and not shop.allowed(9, "u5"))
+	_check("admis : 4x4 (rm), SUV intégraux (dt, x3), Voitures intégrales (gt, ht), Classic intégrale (ec)", shop.allowed(10, "rm") and shop.allowed(10, "dt")
+		and shop.allowed(10, "x3") and shop.allowed(10, "gt") and shop.allowed(10, "ht") and shop.allowed(10, "ec"))
+	_check("refusés : traction (cp, tg, g1), propulsion (sp, tw), 6x4 (dp), utilitaires (u4, u5)", not shop.allowed(10, "cp") and not shop.allowed(10, "tg")
+		and not shop.allowed(10, "g1") and not shop.allowed(10, "sp") and not shop.allowed(10, "tw") and not shop.allowed(10, "dp") and not shop.allowed(10, "u4")
+		and not shop.allowed(10, "u5"))
 	_check("plus de catégorie Buggy", not shop.get_script_constant_map().has("CAT_BUGGY") and not shop.CAT_PLURAL.has("buggy")
-		and shop.arena_cats_text(9) == "4x4 et transmissions intégrales")
-	_check("proposition : même catégorie d'abord (cp → ht), sinon un 4x4 (u4 → ji, tw → ji)", shop.eligible(9, "cp") == "ht" and shop.eligible(9, "u4") == "ji"
-		and shop.eligible(9, "tw") == "ji" and shop.eligible(9, "rm") == "rm")
+		and shop.arena_cats_text(10) == "4x4 et transmissions intégrales")
+	_check("proposition : même catégorie d'abord (cp → ht), sinon un 4x4 (u4 → ji, tw → ji)", shop.eligible(10, "cp") == "ht" and shop.eligible(10, "u4") == "ji"
+		and shop.eligible(10, "tw") == "ji" and shop.eligible(10, "rm") == "rm")
 	_check("autres arènes : tout le catalogue admis", shop.allowed(0, "cp") and shop.allowed(8, "tw") and not shop.arena_restricted(8))
 
 	# 1. Étape Véhicule avec une Voiture en traction : refus expliqué, proposition, rien de remplacé.
@@ -147,7 +147,7 @@ func run() -> void:
 			closed.append((c as Button).text)
 	var refused: Array = []                # catégories du catalogue sans aucun véhicule admis
 	for c: Array in shop.CATS:
-		if not shop.cat_allowed(9, c[0]):
+		if not shop.cat_allowed(10, c[0]):
 			refused.append(c[1])
 	_check("onglets fermés : seulement les catégories sans véhicule admis (Utilitaires, Camions)", closed == refused and refused == ["Utilitaires", "Camions"], str(closed))
 	_check("onglet Voitures ouvert : liste affichée, cinq véhicules refusés estompés", _card(menu, types["cp"]["name"]) != null and _dim_cards(menu) == 5, "%d estompés" % _dim_cards(menu))
@@ -199,7 +199,7 @@ func run() -> void:
 	# En Low la météo ne joue nulle part : on relance le choix du temps comme en High.
 	m.weather.hq = true
 	m.weather.start()
-	_check("heure et météo fixes : ni nuit ni pluie malgré les réglages", wx.SOLE.has(9) and not wx.SOLE.has(0) and not wx.night
+	_check("heure et météo fixes : ni nuit ni pluie malgré les réglages", wx.SOLE.has(10) and not wx.SOLE.has(0) and not wx.night
 		and m.weather.kind == "clear" and m.weather.r == 0.0, "nuit %s temps %s" % [wx.night, m.weather.kind])
 	m.weather.hq = false
 	m.weather.start()

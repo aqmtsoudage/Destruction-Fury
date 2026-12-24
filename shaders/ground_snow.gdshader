@@ -1,0 +1,201 @@
+// Sol de l'arène Alaska : neige et glace. Remplace shaders/ground.gdshader pour cette seule arène, avec les mêmes
+// textures (peinture de tools/gen_ground.py paint_alaska, traces du match de scripts/arena/ground_marks.gd).
+// - ground_rt : R rugosité, G glace vive (0 neige, 1 glace), B ombre de contact (pied des rochers, des sapins, de la
+//   barrière, creux du ravin) ;
+// - neige : grain fin et grain moyen calculés (aucun atlas), ombres bleutées dans les creux, éclats cristallins qui
+//   s'allument et s'éteignent avec le déplacement de la caméra (Standard et plus) ;
+// - glace : sombre et lisse, reflet du ciel selon l'angle (Fresnel), chemin de Lune étiré par le petit relief,
+//   reflet de l'aurore (Standard et plus) ;
+// - nappes des projecteurs peintes (pools) quand les vraies lampes n'existent pas (Low et Standard) ;
+// - traces : rut_tex est la carte de profondeur que lit aussi la physique (GroundMarks.rut_at, 1 octet = 1 mm,
+//   8 px/m) : le creux dessiné est celui où les roues s'enfoncent. Low : fond tassé bleuté, parois ombrées par la
+//   pente ; Standard et au-delà : parallaxe courte en plus (rut_steps couches, coupée entre 18 et 26 m).
+// Mêmes formules que le bloc « neige » du sol dans docs/index.html.
+shader_type spatial;
+render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
+#include "res://shaders/inc/rendu.gdshaderinc"
+#include "res://shaders/inc/untonemap.gdshaderinc"
+#include "res://shaders/inc/aurora.gdshaderinc"
+
+uniform sampler2D ground_col : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D ground_bump : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D ground_rt : filter_linear_mipmap, repeat_disable;
+uniform sampler2D rut_tex : filter_linear, repeat_disable;            // profondeur des traces (1 = 255 mm)
+uniform sampler2D rut_lo : filter_nearest, repeat_disable;            // cases de 16 pixels : > 0 là où une trace existe ou passe à côté
+uniform int rut_steps = 0;                    // couches de parallaxe (0 : Low)
+uniform vec2 g_origin = vec2(102.0, 80.0);
+uniform vec2 g_size = vec2(204.0, 160.0);
+uniform bool hq = true;
+uniform int q_lv = 3;                         // niveau graphique (0 Low à 3 xHigh)
+uniform vec3 moon_dir = vec3(0.5, 0.47, 0.73);
+uniform vec3 moon_col = vec3(0.80, 0.87, 1.0);        // couleurs affichées
+uniform vec3 sky_lo = vec3(0.30, 0.34, 0.52);         // ciel reflété par la glace : près de l'horizon
+uniform vec3 sky_hi = vec3(0.06, 0.10, 0.26);         // et vers le zénith
+uniform vec3 shade_tint = vec3(0.50, 0.62, 0.90);     // teinte des ombres de contact
+uniform float aurora_k = 1.0;
+// Les lumières du jeu sont réglées pour que les voitures restent lisibles la nuit ; à leur échelle, une neige d'albédo
+// réel sortirait brûlée. snow_k ramène la neige et la glace à leur valeur de nuit (même facteur sur les objets du
+// décor : SNOW_LIT de tools/gen_alaska.py, snow_k de shaders/alaska_tree.gdshader).
+uniform float snow_k = 0.32;
+uniform float fresh = 0.0;                    // neige fraîche des chutes de neige (Weather.snow) : elle recouvre la glace et les traces
+uniform float pool_k = 0.0;                   // nappes peintes des projecteurs (0 quand les vraies lampes éclairent)
+uniform vec4 pools[6];                        // x, z, rayon, force
+global uniform vec4 df_sky;                   // y : temps · w : exposition
+
+const float RPX = 8.0;                        // pixels par mètre de rut_tex
+const float DMAX = 0.16;                      // creux le plus profond (m)
+
+varying vec3 wp;
+varying vec3 wn;
+
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+float hs2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn2(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hs2(i), hs2(i + vec2(1.0, 0.0)), f.x), mix(hs2(i + vec2(0.0, 1.0)), hs2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float rut(vec2 q) { return texture(rut_tex, (q + g_origin) / g_size).r * 0.255; }
+vec3 lin_srgb(vec3 c) {
+	c = max(c, vec3(0.0));
+	return mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308))));
+}
+vec3 srgb_lin(vec3 c) {
+	return mix(pow(c * 0.9478672986 + 0.0521327014, vec3(2.4)), c * 0.0773993808, vec3(lessThanEqual(c, vec3(0.04045))));
+}
+
+void fragment() {
+	float gb = hq ? 0.0 : 0.585;
+	// Traces creusées : neige intacte (carte grossière à 0) sans aucune lecture de profondeur ; sinon parallaxe
+	// courte (le rayon descend dans le creux jusqu'à toucher son fond ou sa paroi), puis pente du creux.
+	vec2 p0 = wp.xz;
+	vec2 p = p0;
+	vec2 ddx = dFdx(p0), ddy = dFdy(p0);
+	vec3 cv = wp - CAMERA_POSITION_WORLD;
+	float dcam = length(cv);
+	float rd = 0.0;
+	vec2 rg = vec2(0.0);
+	if (texture(rut_lo, (p0 + g_origin) / g_size).r > 0.0) {
+		rd = rut(p);
+		if (rut_steps > 0 && rd > 0.002 && dcam < 26.0) {
+			vec3 v = cv / dcam;
+			vec2 off = v.xz / max(-v.y, 0.07) * (1.0 - smoothstep(18.0, 26.0, dcam)) * smoothstep(0.8, 0.96, wn.y);
+			float dl = DMAX / float(rut_steps);
+			float l = 0.0, pl = 0.0, pd = rd, dd = rd;
+			for (int i = 0; i < 20; i++) {
+				if (i >= rut_steps) break;
+				l += dl;
+				dd = rut(p0 + off * l);
+				if (l >= dd) break;
+				pl = l;
+				pd = dd;
+			}
+			float a = pd - pl, b = l - dd;
+			p = p0 + off * mix(pl, l, clamp(a / max(a + b, 0.00001), 0.0, 1.0));
+			rd = rut(p);
+		}
+		float e = 1.5 / RPX;
+		rg = vec2(rut(p + vec2(e, 0.0)) - rut(p - vec2(e, 0.0)), rut(p + vec2(0.0, e)) - rut(p - vec2(0.0, e))) / (2.0 * e);
+	}
+	vec2 uvg = (p + g_origin) / g_size;
+	vec2 gdx = ddx / g_size, gdy = ddy / g_size;
+	vec3 c = srgb_lin(textureGrad(ground_col, uvg, gdx * exp2(gb), gdy * exp2(gb)).rgb);
+	vec4 rt = textureGrad(ground_rt, uvg, gdx, gdy);
+	// Neige fraîche : en plaques d'abord, puis partout ; la glace vive ne garde que des fenêtres.
+	float fr_k = smoothstep(0.0, 1.0, fresh * 1.6 - 0.6 * vn2(wp.xz * 0.07 + 5.0));
+	float ice = rt.g * (1.0 - 0.72 * fr_k);
+	// Parois du gouffre : roche en strates, glace bleue vers le fond, neige retenue sur les replats.
+	float steep = 1.0 - normalize(wn).y;
+	float rock = smoothstep(0.42, 0.62, steep + (vn2(wp.xz * 0.9 + wp.y * 0.7) - 0.5) * 0.22);
+	ice *= 1.0 - rock;
+	float dist = length(VERTEX);
+	float near = 1.0 - smoothstep(14.0, 56.0, dist);
+	// Grain de la neige : fin (cristaux) et moyen (croûte soufflée), seulement près de la caméra.
+	float g1 = vn2(p * 6.3), g2 = vn2(p * 21.0 + 5.0), g3 = vn2(p * 1.1 + 9.0);
+	float grain = g1 * 0.55 + g2 * 0.45;
+	c *= mix(1.0, 0.88 + 0.24 * grain, near * (1.0 - ice) * 0.8);
+	c *= mix(1.0, 0.93 + 0.14 * g3, 1.0 - ice);
+	// Ombres de contact : bleutées, jamais grises.
+	c *= mix(vec3(1.0), shade_tint, rt.b * 0.85 * (1.0 - 0.55 * fr_k));
+	c = mix(c, vec3(0.77, 0.81, 0.89), fr_k * 0.62);
+	// Trace : neige tassée au fond (plus dense, bleutée), parois à l'ombre du ciel.
+	float tk = smoothstep(0.0, 0.02, rd);
+	float wall_k = smoothstep(0.04, 0.4, length(rg));
+	c *= mix(vec3(1.0), vec3(0.72, 0.81, 0.96), tk * (0.5 + 0.5 * smoothstep(0.02, 0.1, rd)));
+	c *= 1.0 - 0.32 * wall_k;
+	if (rock > 0.001) {
+		float st = vn2(vec2(wp.y * 1.3 + vn2(wp.xz * 0.11) * 3.0, dot(wp.xz, vec2(0.06, 0.035))));
+		// mêmes tons que les rochers du décor (ROCK_C de tools/gen_alaska.py), divisés par snow_k comme toute la matière
+		vec3 rk = mix(vec3(0.29, 0.275, 0.314), vec3(0.408, 0.376, 0.392), st) * (0.82 + 0.26 * vn2(wp.xz * 0.8 + wp.y * 0.6));
+		rk = mix(rk, vec3(0.30, 0.47, 0.62), smoothstep(-4.0, -15.0, wp.y) * (0.35 + 0.5 * vn2(vec2(dot(wp.xz, vec2(0.7, 0.4)), wp.y * 0.12))));
+		c = mix(c, srgb_lin(rk) / snow_k, rock);
+	}
+	vec3 cd = lin_srgb(c);                  // couleur affichée de la matière, pour les lumières ajoutées
+	c *= snow_k;
+	ALBEDO = df_out(c);
+	float rf = rt.r;
+	rf = mix(rf, clamp(rf - 0.16 + 0.3 * g2, 0.3, 1.0), near * (1.0 - ice));
+	ROUGHNESS = rf;
+	METALLIC = 0.0;
+	SPECULAR = mix(0.35, 0.6, ice);
+
+	// Relief : carte de bosses (5 cm pour toute l'échelle), comme shaders/ground.gdshader, plus le grain et la
+	// pente des traces (renforcée en Low, où la parallaxe manque).
+	vec2 dstx = gdx, dsty = gdy;
+	float gh = grain * near * (1.0 - ice);
+	float rgk = rut_steps > 0 ? 1.5 : 2.2;
+	float hll = 0.05 * textureGrad(ground_bump, uvg, gdx, gdy).r;
+	float dbx = 0.05 * textureGrad(ground_bump, uvg + dstx, gdx, gdy).r - hll + dFdx(gh) * (hq ? 0.02 : 0.012) - dot(rg, ddx) * rgk;
+	float dby = 0.05 * textureGrad(ground_bump, uvg + dsty, gdx, gdy).r - hll + dFdy(gh) * (hq ? 0.02 : 0.012) - dot(rg, ddy) * rgk;
+	vec3 n = normalize(NORMAL);
+	vec3 sx = dFdx(VERTEX), sy = dFdy(VERTEX);
+	vec3 r1 = cross(sy, n), r2 = cross(n, sx);
+	float fdet = dot(sx, r1);
+	vec3 grad = sign(fdet) * (dbx * r1 + dby * r2);
+	n = normalize(abs(fdet) * n - grad);
+	NORMAL = n;
+
+	// Lumières affichées (ajoutées telles quelles : df_untonemap).
+	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	vec3 vw = normalize(CAMERA_POSITION_WORLD - wp);
+	vec3 md = normalize(moon_dir);
+	vec3 rw = reflect(-vw, nw);
+	vec3 em = vec3(0.0);
+	float ndv = clamp(dot(nw, vw), 0.0, 1.0);
+	float fr = pow(1.0 - ndv, 4.0);
+	// Glace : reflet du ciel et de l'aurore, chemin de Lune.
+	if (ice > 0.02) {
+		vec3 sk = mix(sky_lo, sky_hi, smoothstep(0.0, 0.6, rw.y));
+		if (q_lv >= 1 && aurora_k > 0.0) {
+			sk += ak_aurora(normalize(vec3(rw.x, abs(rw.y) + 0.02, rw.z)), df_sky.y) * aurora_k * 0.8;
+		}
+		float lobe = pow(max(dot(rw, md), 0.0), 380.0) * 1.1 + pow(max(dot(rw, md), 0.0), 40.0) * 0.1;
+		em += (sk * (0.05 + 0.75 * fr) + moon_col * lobe) * ice;
+	}
+	// Neige : lueur rasante de la Lune sur la croûte, éclats cristallins près de la caméra.
+	float sn = (1.0 - ice) * (1.0 - rock);
+	em += moon_col * pow(max(dot(rw, md), 0.0), 14.0) * 0.07 * sn * (0.5 + grain);
+	if (q_lv >= 1 && sn > 0.05 && dist < 34.0) {
+		vec2 cell = floor(p * 58.0);
+		float h = hs2(cell);
+		if (h > 0.93) {
+			vec3 fn = normalize(vec3(hs2(cell + 3.1) - 0.5, 0.45, hs2(cell + 8.7) - 0.5));
+			float s = pow(max(dot(reflect(-vw, fn), md), 0.0), 90.0);
+			em += moon_col * s * 2.4 * sn * (1.0 - smoothstep(16.0, 34.0, dist)) * step(0.5, max(dot(nw, md), 0.0) + 0.5);
+		}
+	}
+	// Nappes des projecteurs (Low et Standard) : blanches, plus fortes au centre.
+	if (pool_k > 0.0) {
+		float pl = 0.0;
+		for (int i = 0; i < 6; i++) {
+			float t = 1.0 - smoothstep(0.0, pools[i].z, length(p - pools[i].xy));
+			pl += t * t * pools[i].w;
+		}
+		em += cd * vec3(0.97, 0.98, 1.0) * min(pl, 1.25) * 0.3 * pool_k;
+	}
+	EMISSION = df_out(df_untonemap(min(em, vec3(0.95)), df_sky.w));
+}

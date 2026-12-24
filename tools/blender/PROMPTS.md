@@ -6,7 +6,7 @@ Coller le **bloc commun**, puis le ou les modules voulus.
 Structure tirée des patterns de Prompting Master Brain (rôle et objectif, pourquoi, étapes, aller au-delà du minimum, vérification).
 Réglages Cycles tirés du manuel officiel de Blender, section Cycles : https://docs.blender.org/manual/en/latest/render/cycles/index.html (consulté le 14/12/2026).
 
-Arènes du jeu (tools/gen_arenas.py) : Stade, Clairière, Skatepark, Dôme, Casse auto, Parking, City, Champ de maïs, Pacific Fury.
+Arènes du jeu (tools/gen_arenas.py) : Stade, Clairière, Skatepark, Dôme, Casse auto, Parking, City, Champ de maïs, Alaska, Pacific Fury.
 
 **Index modulaire.** Ce fichier remplace le grand fichier de prompts : ouvre le bloc commun et les seuls modules utiles. Pour une nouvelle arène, lire aussi le module de charte et les modules thématiques nécessaires. Pour les véhicules, le recouvrement est obligatoire pour les catégories prévues par le protocole. Pour les dégâts in-game, lire le guide Dégâts ; ajouter le bloc commun uniquement si Blender est concerné. Les titres historiques sont conservés pour permettre la reprise des anciens liens.
 

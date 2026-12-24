@@ -98,7 +98,7 @@ func run() -> void:
 	main.skip_menu = true
 	main.player_car = car_id
 	main.game_mode = "classic"
-	main.arena_kind = int(OS.get_environment("ARENE")) if OS.get_environment("ARENE") != "" else 9
+	main.arena_kind = int(OS.get_environment("ARENE")) if OS.get_environment("ARENE") != "" else 10
 	main.opponents = 7
 	var t_load := Time.get_ticks_msec()
 	change_scene_to_file("res://scenes/main.tscn")

@@ -45,7 +45,7 @@ const srv = http.createServer((rq, rs) => {
     let s = 4242; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     let vt = 0, last = performance.now(); window.__frames = 0; window.__ft = [];
     window.requestAnimationFrame = cb => setTimeout(() => { const n = performance.now(); window.__ft.push(n - last); last = n; window.__frames++; vt += 1000 / 60; if (window.__hook) window.__hook(); cb(vt); }, 0);
-  }, [QP[q], carId, process.env.NUIT === '1', process.env.TEMPS || 'clear', +(process.env.ARENE || 9)]);
+  }, [QP[q], carId, process.env.NUIT === '1', process.env.TEMPS || 'clear', +(process.env.ARENE || 10)]);
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push('PAGEERROR ' + e.message));
   p.on('console', m => { if (m.type() === 'error' && !/fonts|ERR_FAILED/.test(m.text())) errs.push(m.text().slice(0, 300)); });

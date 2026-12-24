@@ -6,9 +6,9 @@ Usage :
     python3 tools/cote_plan.py plan.png   dessine en plus le plan vu de dessus (contrôle, à ne pas versionner)
 
 Sorties : scripts/arena/cote_data.gd (constantes et formules pour Godot) et le bloc /*COTE<*/ ... /*>COTE*/ de
-docs/index.html. Le relief, le sable meuble, la roche et le sol peint passent par tools/gen_arenas.py 9 et
-tools/gen_ground.py 9, qui importent ce fichier ; le décor par tools/gen_cote_decor.py. Après un changement ici :
-cote_plan.py, gen_arenas.py 9, gen_ground.py 9, gen_cote_decor.py.
+docs/index.html. Le relief, le sable meuble, la roche et le sol peint passent par tools/gen_arenas.py 10 et
+tools/gen_ground.py 10, qui importent ce fichier ; le décor par tools/gen_cote_decor.py. Après un changement ici :
+cote_plan.py, gen_arenas.py 10, gen_ground.py 10, gen_cote_decor.py.
 
 Repère : x vers l'est, z vers le nord ; l'océan est au sud, le niveau de la mer à y = 0. Tracé :
     - au sud, le rivage (shore_z) : sable mouillé compact sur une douzaine de mètres, la ligne rapide ; on roule dans
