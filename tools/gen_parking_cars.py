@@ -49,7 +49,7 @@ IDS = ["ht", "ji", "wg", "mu", "dt", "ra", "pk", "tr"]
 CIBLE = {"tr": 1000}                      # triangles visés (carrosserie seule) : vues de loin, derrière la barrière
 CIBLE_DEF = 700
 VERRE = {"glass", "lgl"}
-METAL = {"chrome", "alu", "galva", "mirg"}
+METAL = {"chrome", "alu", "galva", "mirg", "tralu", "trmir"}
 PEINT = {"paint", "cargo"}
 PRIO = {2: 0, 4: 1, 5: 2, 6: 3, 0: 4, 7: 5, 3: 6, 1: 7}   # triangles confondus : vitre et feux d'abord
 
@@ -72,7 +72,7 @@ def classe(g):
         return 6
     if m in ("plate",):
         return 7
-    if m in ("head", "drl", "drltg", "lampin", "lampdt", "tlwhite", "fogl"):
+    if m in ("head", "drl", "trdrl", "drltg", "lampin", "lampdt", "tlwhite", "fogl"):
         return 4
     if m in ("tlred", "tlredb", "refl_r", "rlens"):
         return 5

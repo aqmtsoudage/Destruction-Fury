@@ -5883,3 +5883,40 @@ Claude Code · `claude/relaxed-einstein-2glodg` · depuis `c032d466` · Web et G
 - **Tests** (Low, rendu logiciel). Import Godot : 0 `SCRIPT ERROR`. `bombes` : les mêmes 30 bombes aux mêmes endroits dans les deux versions, première à 81,9 s, 0 hors de l'aire ; PV perdus web 26, 20, 14, 15, 0 et Godot 15, 19, 11, 16, 0 à 0, 1,5, 3, 4,5 et 8 m. `partie` à partir de 62 s : web Classique, 0 sortie, 0 erreur de page ; Godot Nawak, une voiture projetée à 8,5 m de haut a dépassé l'enceinte pendant 18 images, puis est retombée dedans. Sa vitesse dépasse de loin la poussée d'une bombe de lave (2,2 m/s) ; cause exacte non recherchée. `ia_web` arène 12 : 0 écart.
 - **Non vérifié** — Appareils réels, partie en ligne.
 - **Prochaine action** — Fusion à la demande du propriétaire.
+
+## 24 décembre 2026 — Renaud D 21 (tr) · Refonte complète d'après le Renault Trucks D 12 LOW
+
+Claude Code · `refonte/renault-d12-tr` · base `main` à [426c0a1](https://github.com/aqmtsoudage/Destruction-Fury/commit/426c0a1) (PR 240) · Web et Godot · suite de la PR 54 et de `d55f216`
+
+- **Demande.** Refaire tout le modèle `tr` au niveau des dernières Classics, Old School et Utilitaires, sans toucher au gameplay, à l'identifiant, au nom, à la catégorie ni aux personnalisations.
+- **Avant.** Cabine en sections empilées, caisse en boîtes, vitres opaques, pas d'habitacle : 19 095 triangles en Standard, 70 094 en xHigh, 52 maillages, 27 matières.
+- **Après.** Cabine courte de 2,1 m phase 2 relevée sur le plan constructeur, caisse fourgon en panneaux, arrière à deux vantaux et hayon replié, châssis complet, habitacle et pilote commun : 47 397 triangles en Standard, 132 861 en xHigh, 55 maillages, 24 matières. Mesures, sources, choix et écarts : [guides/tr.md](guides/tr.md).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — Nouveau bloc `TR-BLOCK-BEGIN` … `TR-BLOCK-END` : `_trt`, `_trp`, `TrSkin`, `TrBou`, `TrPlan`, `tr_fan`, `hullfix_tr`, `tr_barre`, `tr_tube`, `tr_coque`, `tr_rivets`, `rim_tr`, `tr_calandre`, `tr_bouclier`, `tr_retros`, `tr_marchepied`, `tr_cabine`, `tr_mats`, `tr_caisse`, `tr_arriere`, `tl_feu`, `tr_deflecteur`, `tr_chassis`, `tr_planche`, `tr_habitacle`, `tr_x`. Fiche `tr` de `SPEC0` réécrite. `wheel` : jante `tr`. Export : le point arrière du toit de `tr` se lit dans la clé `roofnx` de sa fiche, sur la caisse, à la même place qu'avant. Retirés : `tr_box`, `tr_rear` et le réglage de contrôle `TRSCAN`, propres à l'ancien `tr`.
+- **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** (Godot) — `SOFT_CAB` (nouveau, `tr` seul) et `setup` : l'habitacle reçoit la matière des pièces fixes, qui suit bosses et écrasement. Avant, en xHigh, la planche rigide traversait la face enfoncée d'un gros choc avant. Aspect seulement. Rien d'équivalent côté web : la tôle y reste devant la planche.
+- **[tools/gen_parking_cars.py](tools/gen_parking_cars.py)** — `METAL` et `classe` reconnaissent les matières `tralu`, `trmir`, `trdrl`. Voitures du décor non régénérées.
+- **Données du jeu.** Masse, dimensions, pneus, voies, moteur, boîte, adhérence, points de vie : aucune modification. `vehicles_meta.gd` : seule l'entrée `tr` change (toit, matières, boîtes mesurées sur le modèle, clé `intv` qui montre l'habitacle dès Standard). Effet sur la conduite : aucun ; `crush_box.gd` donne les mêmes dégâts et les mêmes distances de contact qu'avec l'ancien modèle, au dixième près.
+- **Sorties** — `docs/veh/{std,xq}/tr.dfv.gz`, `assets/vehicles/tr.glb`, `assets/vehicles/xq/tr.glb`, `docs/fiches/tr.webp`, `tr_v.webp`, `assets/ui/fiches/tr.res`, `tr_v.res` ; `SIL.tr` de [docs/index.html](docs/index.html) et de [scripts/ui/silhouettes.gd](scripts/ui/silhouettes.gd), tracée sur le modèle, à l'échelle. Les 54 autres véhicules sont inchangés, paquets et métadonnées.
+- **Défauts trouvés dans le jeu et corrigés** — Un fond noir rigide derrière les vantaux cachait leur enfoncement : remplacé par un couvre-joint. Le tablier de l'habitacle traversait la face enfoncée en xHigh : reculé, puis `SOFT_CAB`. Le rétroviseur d'accostage n'avait plus que sa glace dans le cockpit Godot : rangé dans les pièces fixes (`accost`). Matières homonymes d'autres véhicules (calandre, alu, sièges), que le web confond : renommées. Joints de caisse en pointillé et calandre blanche au soleil sur le web : pentes adoucies, rugosité montée. L'envers des caissons de marche était invisible une fois le bouclier arraché : doublé.
+- **Tests, modèle** — Export Standard et xHigh avec `CHECKW=1` : WHEELCLASH 0 (174 et 213 objets). 55 maillages, 24 matières. `vehicles_meta.gd` : 1 entrée changée sur 55. `test_dfv_packages.py` : 55 et 55 paquets conformes. Recouvrement xHigh à 800 px/m : face 99,17 %, profil 98,74 %.
+- **Tests web** — Six chocs en Low, Standard et xHigh, images relues, avec une copie hors dépôt du banc de dégâts limitée à `tr` (l'original attend les 55 modèles et échoue aussi sur `main`). `lots_web.js` et `pilote_web.js` q 0, 1, 3 : 0 écart. Match réel Classique Standard, Fury Low, Nawak xHigh : paquet `tr` du bon niveau chargé, cockpit, poursuite, 12 s d'IA avec chocs.
+- **Tests Godot** (4.7) — Import 0 erreur. Six chocs en Low, Standard et xHigh, images relues, 0 erreur de script. `lots.tscn` q 0, 1, 3 : 0 écart ; `pilote.gd` q 0 à 3, `cockpit_match.gd` (Low Classique, Standard Fury, xHigh Nawak), `cockpit_fit.gd`, `fury_kits.gd`, `crush_box.gd` q 0 et 3 : OK. Matchs réels Fury Low, Classique Standard, Nawak xHigh : 0 erreur.
+- **Ordre des essais** — Rugosité de la calandre changée pendant le match web Fury, seul essai web non rejoué ensuite. `SOFT_CAB` ajouté après : essais Godot avec image et bancs sans affichage rejoués.
+- **Échec déjà présent** — `test_web_vehicle_packages.js` : « PILP is not defined », à l'identique sur `main`. Non corrigé.
+- **Limites** — Courbes hors objectif (moyenne 6,3 et 6,4 mm pour 3, 85,5 et 86,1 % sous 10 mm pour 90). Arrière et caisse sans plan, non certifiés. `com9863_1.pdf` non lu (erreur TLS du serveur), annonce 74509 retirée du site. Aucun appareil réel, aucune mesure de FPS, pas de partie en ligne.
+- **Reprise** — Pull request ouverte vers `main`, fusion à la demande du propriétaire.
+
+## 24 décembre 2026 — Renaud D 21 (`tr`) · Fusion de `main` (PR 241 à 244) dans la refonte
+
+Claude Code · `refonte/renault-d12-tr` · suite de l'entrée précédente, `main` à [c032d46](https://github.com/aqmtsoudage/Destruction-Fury/commit/c032d46) · Web et Godot
+
+- **Conflits.** [tools/blender/blend_cars.py](tools/blender/blend_cars.py) : blocs `tr`, `bs` et `tw` gardés tous les trois, réglage `TRSCAN` retiré ; `log.md` et `REPRISE.md` : les deux côtés. Hors documentation, seuls les fichiers de `tr`, `car_damage.gd` et `gen_parking_cars.py` diffèrent de `main`.
+- **Tests sur le code fusionné** — Export de `tr` rejoué : mêmes triangles que les paquets livrés (seul l'ordre des sommets change, paquets testés gardés), WHEELCLASH 0. `test_dfv_packages.py` 55 et 55. Import Godot 0 erreur. `pilote.gd`, `pilote_web.js`, `cockpit_match.gd`, `cockpit_fit.gd`, `fury_kits.gd`, `crush_box.gd` : OK. Match réel Classique Standard, web et Godot : 0 erreur.
+- **Non rejoué** — Six chocs, lots, Fury et Nawak avec image : faits avant la fusion.
+
+## 24 décembre 2026 — Renaud D 21 (`tr`) · Fusion de `main` (PR 246) avant la mise en production
+
+Claude Code · `refonte/renault-d12-tr` · suite de l'entrée précédente, `main` à [b5124f2](https://github.com/aqmtsoudage/Destruction-Fury/commit/b5124f2) · Web et Godot
+
+- **Conflit.** `log.md` seul, les deux côtés gardés. Aucun code modifié.
+- **Tests** — Import Godot 0 erreur ; `cockpit_match.gd` Standard Classique et Low Fury, `crush_box.gd` Low : OK ; match web Classique Standard avec 12 s d'IA : OK ; `test_dfv_packages.py` 55 et 55.
+- **Reprise** — [PR 245](https://github.com/aqmtsoudage/Destruction-Fury/pull/245) fusionnée à la demande du propriétaire. Prochaine action : essai sur iPhone et PC.

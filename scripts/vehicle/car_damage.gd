@@ -41,6 +41,9 @@ const HOOD_FRONT := {"rm": 3.1, "e3": 2.92, "d1": 2.72}
 ## Verre vraiment transparent et habitacle du modèle visibles dès Standard au lieu de xHigh ; les autres modèles montrent
 ## l'habitacle calculé par car_glass.gdshaderinc (web : CLAIR).
 const CLEAR := ["ra", "rm", "u6", "u7"]
+## Cabine avancée : la planche de bord touche presque la face, l'habitacle suit donc l'écrasement de la tôle au lieu de
+## passer au travers. Aspect seulement : ni les dégâts, ni les contacts n'en dépendent.
+const SOFT_CAB := ["tr"]
 const BIG_DOOR := 2.5                # hauteur (m) au-delà de laquelle une porte de fourgon tombe autour de son milieu
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
@@ -241,6 +244,8 @@ func setup(p_car: Car, model: Node3D) -> void:
 				glass_mis.append(mi)
 			else:
 				mi.material_override = _part_mat(CarMats.v_mat(mat, car.type_id), true)
+		elif k == "int" and SOFT_CAB.has(car.type_id):
+			mi.material_override = _part_mat(CarMats.v_mat(mat, car.type_id))
 		elif k != "light":
 			mi.material_override = CarMats.shiny(CarMats.v_mat(mat, car.type_id))
 		if k == "int":
