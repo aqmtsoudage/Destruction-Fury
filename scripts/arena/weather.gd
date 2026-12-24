@@ -95,6 +95,11 @@ static var wet := 0.0
 static var snow := 0.0
 const SNOW_AT := 33.6
 const SNOW_RAMP := 40.0
+## Neige tombée sur les voitures depuis le début du match (1 = couche pleine, vers 70 s) : df_car_snow des shaders de la
+## carrosserie. Chaque voiture n'en retient que ce qu'elle a perdu (CarDamage.snow_hit). Toujours 0 hors d'Alaska.
+static var car_snow := 0.0
+## Couche gagnée par seconde au plus fort des chutes (SNR du jeu web).
+const CAR_SNOW_RATE := 1.0 / 18.0
 var _snow_t := 0.0
 var _snow_said := false
 ## Force de la lumière directionnelle (1 partout ; SkateDecor la fait monter avant le départ : les projecteurs s'allument).
@@ -206,6 +211,7 @@ func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky:
 	key_gain = 1.0
 	wet = 0.0
 	snow = 0.0
+	_set_car_snow(0.0)
 	RenderingServer.global_shader_parameter_set("df_front", Vector4(-1000.0, -1000.0, 0.0, 0.0))
 	RenderingServer.global_shader_parameter_set("df_front2", Vector4(FRONT_WIND.x, FRONT_WIND.y, 0.0, 0.0))
 
@@ -866,6 +872,9 @@ func start() -> void:
 ## à l'autre bout reste nette), l'aurore pâlit derrière le rideau, le sol et le décor blanchissent, les flocons se serrent.
 func _apply_snow() -> void:
 	var s := snow
+	# Intégrale des chutes de neige (smoothstep sur SNOW_RAMP secondes), comme akCarS du jeu web.
+	var u := clampf((_snow_t - SNOW_AT) / SNOW_RAMP, 0.0, 1.0)
+	_set_car_snow((SNOW_RAMP * (u * u * u - u * u * u * u * 0.5) + maxf(_snow_t - SNOW_AT - SNOW_RAMP, 0.0)) * CAR_SNOW_RATE)
 	var hz: Color = _fc.lerp(Color(0.60, 0.64, 0.74) if _tw else Color(0.19, 0.24, 0.36), 0.6 * s)
 	env.fog_depth_begin = lerpf(_f0, 45.0, s)
 	env.fog_depth_end = lerpf(_f1, 460.0, s)
@@ -879,6 +888,11 @@ func _apply_snow() -> void:
 		arena.ground_mat.set_shader_parameter("sky_hi", Vector3(0.06, 0.10, 0.26) if _tw else Vector3(0.02, 0.04, 0.12))
 	if arena.decor and arena.decor.alaska:
 		arena.decor.alaska.set_snow(s, hz)
+
+
+func _set_car_snow(v: float) -> void:
+	car_snow = v
+	RenderingServer.global_shader_parameter_set("df_car_snow", v)
 
 
 ## Le jeu web ne fait pas évoluer la météo dans le garage (ici : tant que le véhicule du joueur est montré).

@@ -13,6 +13,9 @@ var arena: Arena
 var _mat: ShaderMaterial               # pièces à une face
 var _mat_ds: ShaderMaterial            # toiles et oyats : deux faces
 var _sea: ShaderMaterial
+var _ocean: MeshInstance3D
+var _calm: ArrayMesh          # nappe de la mer calme
+var _wave: ArrayMesh          # nappe du tsunami, plus large, plus fine au large
 var _sun_c := Color(1.5, 1.14, 0.72)    # dernier réglage de Weather (appliqué dès que les matériaux existent)
 var _light_c := Color(1.0, 0.95, 0.86)
 var _gust := 0.7
@@ -58,6 +61,17 @@ func set_light(sun: Color, light: Color, gust: float) -> void:
 	for m: ShaderMaterial in [_mat, _mat_ds]:
 		if m:
 			m.set_shader_parameter("gust", gust)
+
+
+## Tsunami (Tsunami.state) : niveaux devant et derrière le front, position du front, crête ; f = écume (0 à 1).
+## L'océan et le sol (film d'eau sur le sable) reçoivent les mêmes valeurs.
+func set_tsunami(v: Vector4, f: float) -> void:
+	if _ocean:
+		_ocean.mesh = _wave if v.z < 9000.0 else _calm
+	for m: ShaderMaterial in [_sea, arena.ground_mat]:
+		if m:
+			m.set_shader_parameter("tsu", v)
+			m.set_shader_parameter("tsu_f", f)
 
 
 ## Rivage et carte du fond (bloc 2 du fichier) : donnés à l'océan.
@@ -173,21 +187,8 @@ func _build_meshes() -> void:
 
 ## Nappe d'eau : mailles de 1 m en travers du rivage près de l'aire (les crêtes des rouleaux s'y gonflent), puis de
 ## plus en plus larges jusqu'à l'horizon.
-func _build_sea() -> void:
-	var xs := PackedFloat32Array([-4200.0, -2400.0, -1400.0, -900.0, -620.0, -440.0, -320.0, -240.0, -190.0, -150.0])
-	var x := -124.0
-	while x <= 124.01:
-		xs.append(x)
-		x += 4.0
-	for e: float in [150.0, 190.0, 240.0, 320.0, 440.0, 620.0, 900.0, 1400.0, 2400.0, 4200.0]:
-		xs.append(e)
-	var zs := PackedFloat32Array()
-	var z := -46.0
-	while z >= -112.01:
-		zs.append(z)
-		z -= 1.0 if Quality.level() > 0 else 2.0
-	for e: float in [-118.0, -126.0, -138.0, -156.0, -184.0, -230.0, -300.0, -420.0, -620.0, -950.0, -1500.0, -2500.0, -4200.0]:
-		zs.append(e)
+## Maillage de la nappe : une rangée de sommets par z, une colonne par x.
+static func _sheet(xs: PackedFloat32Array, zs: PackedFloat32Array) -> ArrayMesh:
 	var nx := xs.size()
 	var nz := zs.size()
 	var v := PackedVector3Array()
@@ -208,7 +209,44 @@ func _build_sea() -> void:
 	arr[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	mesh.custom_aabb = AABB(Vector3(-4200.0, -1.0, -4200.0), Vector3(8400.0, 2.0, 4200.0))
+	mesh.custom_aabb = AABB(Vector3(-4200.0, -1.0, -4200.0), Vector3(8400.0, 8.0, 4200.0))      # crête du tsunami comprise
+	return mesh
+
+
+func _build_sea() -> void:
+	var xs := PackedFloat32Array([-4200.0, -2400.0, -1400.0, -900.0, -620.0, -440.0, -320.0, -240.0, -190.0, -150.0])
+	var x := -124.0
+	while x <= 124.01:
+		xs.append(x)
+		x += 4.0
+	for e: float in [150.0, 190.0, 240.0, 320.0, 440.0, 620.0, 900.0, 1400.0, 2400.0, 4200.0]:
+		xs.append(e)
+	# Mer calme : jusqu'à z = -46. Nappe du tsunami, dessinée le temps de la vague seulement : jusqu'à z = -26, elle court sur
+	# une vingtaine de mètres de sable (CoteData.TSU) ; au large, mailles de 2 m puis de 4 m jusqu'à 180 m du rivage, où la
+	# crête se dessine pendant son approche.
+	var fine := 1.0 if Quality.level() > 0 else 2.0
+	var zs := PackedFloat32Array()
+	var z := -46.0
+	while z >= -112.01:
+		zs.append(z)
+		z -= fine
+	for e: float in [-118.0, -126.0, -138.0, -156.0, -184.0, -230.0, -300.0, -420.0, -620.0, -950.0, -1500.0, -2500.0, -4200.0]:
+		zs.append(e)
+	var zw := PackedFloat32Array()
+	z = -26.0
+	while z >= -112.01:
+		zw.append(z)
+		z -= fine
+	while z >= -160.01:
+		zw.append(z)
+		z -= 2.0
+	while z >= -240.01:
+		zw.append(z)
+		z -= 4.0
+	for e: float in [-256.0, -280.0, -320.0, -380.0, -460.0, -620.0, -950.0, -1500.0, -2500.0, -4200.0]:
+		zw.append(e)
+	_calm = _sheet(xs, zs)
+	_wave = _sheet(xs, zw)
 	_sea = ShaderMaterial.new()
 	_sea.shader = preload("res://shaders/cote_mer.gdshader")
 	_sea.set_shader_parameter("lq", Quality.level() == 0)
@@ -216,7 +254,8 @@ func _build_sea() -> void:
 	_sea_params(_sea)
 	var mi := MeshInstance3D.new()
 	mi.name = "Ocean"
-	mi.mesh = mesh
+	mi.mesh = _calm
+	_ocean = mi
 	mi.material_override = _sea
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)

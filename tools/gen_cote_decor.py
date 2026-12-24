@@ -508,9 +508,10 @@ FLOOR = (-320.0, -140.0, 640, 128)             # carte du fond : x et z du coin,
 
 
 def floor_map():
-    """Carte du fond pour l'océan (écume, transparence du bord) : hauteur du sol, aire puis baie, bornée à ±0,6 m.
+    """Carte du fond pour l'océan (écume, transparence du bord) : hauteur du sol, aire puis baie, bornée de -0,6 à
+    1,2 m (le tsunami monte à CoteData.TSU[2]).
     Bloc de type 2 du fichier : en-tête, puis x0, z0, pas, demi-amplitude (float32), puis 2 octets par point
-    (poids fort, poids faible), hauteur linéaire : (h / 0,6 + 1) x 32767,5. Un pas vaut 0,02 mm : la plage est
+    (poids fort, poids faible), hauteur linéaire : (h / 1,2 + 1) x 32767,5. Un pas vaut 0,04 mm : la plage est
     presque plate au ras de l'eau, et sur un octet (5 mm, puis 2 mm en racine) le bord de la nappe dessinait des
     paliers d'un mètre. Les deux octets se filtrent séparément (l'interpolation est linéaire)."""
     x0, z0, w, h = FLOOR
@@ -525,8 +526,8 @@ def floor_map():
     # creux francs, à plus de 6 cm au-dessus de la dalle. Au ras de la roche, elle se découpait selon les triangles
     # du sol (flaques blanches à bords droits) au lieu de suivre un contour.
     H = H + np.clip(R, 0, 1) * (.06 + .06 * vn(X * .12 + 5, Z * .12, 23)) * ss(-.5, -.2, H)
-    q = np.clip(np.round((np.clip(H, -.6, .6) / .6 + 1) * 32767.5), 0, 65535).astype(">u2")
-    return struct.pack("<5B3x3I", 2, 0, 0, 3, 0, w, h, 0) + struct.pack("<4f", x0, z0, 1.0, .6) + q.tobytes()
+    q = np.clip(np.round((np.clip(H, -.6, 1.2) / 1.2 + 1) * 32767.5), 0, 65535).astype(">u2")
+    return struct.pack("<5B3x3I", 2, 0, 0, 3, 0, w, h, 0) + struct.pack("<4f", x0, z0, 1.0, 1.2) + q.tobytes()
 
 
 def cliff_detail(X, Z, H, R):

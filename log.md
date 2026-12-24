@@ -5619,6 +5619,61 @@ Claude Code · `claude/eager-ptolemy-6bnftl` · base [f6a37fb](https://github.co
 - **Banc intermittent** — `epaves.gd` dans les bois échoue de temps en temps : 2 essais sur 8 avec les ornières, 1 sur 6 dans la même version sans elles. L'épave reposée par le banc sur un terrain en pente roule ou n'est pas rendormie quand part le choc suivant ; les 11 épaves sur 11 s'endorment à chaque essai. Banc non modifié.
 - **Limites** — Rendu logiciel seulement : ni iPhone, ni Mac, ni vraie carte graphique, ni multijoueur.
 
+## 24 décembre 2026 — Alaska · Neige sur le toit et le capot des voitures
+
+Claude Code · `claude/quirky-curie-ypv4f3` · base : `main` [81e3792](https://github.com/aqmtsoudage/Destruction-Fury/commit/81e3792) (PR 236) · Web et Godot
+
+- **Avant** — Pendant les chutes de neige, le sol blanchissait mais les voitures restaient nettes. Demande du propriétaire : la neige s'amasse sur le toit et le capot, tombe au sol aux chocs, puis revient, à faible coût.
+- **Couche** — Grains, plaques, puis couche pleine sur les faces tournées vers le haut (toit, capot, coffre, ailes, garnitures extérieures). Calculée dans le matériau, sans objet ni dessin en plus : `shaders/car_snow.gdshaderinc` (nouveau), `car_paint.gdshader`, `car_part.gdshaderinc` ; web `SNV`, `SNF`, `snPart`, `livCompile`, `chPatch`, `lotCompile`, `lotLiv`. Ni vitres inclinées, ni habitacle, ni moteur, ni voiture couchée. Low : un seul bruit, sans relief.
+- **Compteur** — Un seul, commun aux voitures (`Weather.car_snow`, uniforme globale `df_car_snow` dans `project.godot` ; web `SNU`, `akCarS`), intégrale des chutes. Couche pleine vers 70 s de jeu. Vaut 0 hors d'Alaska : calcul sauté.
+- **Chocs** — `CarDamage.snow_hit` / `Car.snHit`, appelés par `hurt`, `body_hit` / `bodyHit`, `land` : chaque coin perd selon la force et la distance du choc, en mottes et en poudre (`mud`, `smoke`), puis la couche revient en une vingtaine de secondes. `snow_melt` / `snMelt` : fondue 10 s sous un moteur en feu, 34 s sur une épave. Aspect seul : ni masse, ni adhérence, ni dégâts.
+- **Pièces** — `CarDamage._part_mat(src, snowy)`, `CarLot._look` (−1,25) et `userData.sn` désignent les garnitures extérieures.
+- **Bancs** — `alaska.gd` et `alaska_web.js` : essai `toits` et coût de la neige à l'image (`NEIGE_VOITURES_MS`, avec `FIGE=1` côté Godot). `lots.gd`, `lots_web.js` : option `neige=`.
+- **Tests Web** (Chromium, rendu logiciel) — `toits` `rm` Low et xHigh, `jp` Standard, `mk` High : 0 échec (la première version de l'essai laissait le rival repartir et percuter la voiture, corrigé) ; `lots_web.js` `jp`, `mk` sous la neige (Alaska, High) et `jp` au Stade : 0 écart ; `epaves_web.js` Alaska High et Stade Low : OK ; `alaska_web.js neige` conforme.
+- **Tests Godot** (4.7, OpenGL logiciel) — Import 0 erreur ; `toits` `mk` Low, `jp` High, `d1` xHigh de nuit, `rm` xHigh : conforme ; `lots.tscn` `jp`, `mk` avec et sans neige : 0 écart ; `epaves.gd` Alaska 2 passages sur 2 (échec du premier lancement, fait sans `--fixed-fps 60`) ; `partie` 12 voitures sans erreur. Captures relues dans les deux jeux, de Low à xHigh.
+- **Temps d'image** (12 voitures figées en mêlée, 960 × 540, rendu logiciel, valable en relatif ; médianes de trois passages, sans neige / mi-couche / pleine) — Godot High 2 413 / 2 530 / 2 518 ms, Low 494 / 485 / 531 ms ; web High 1 082 / 1 043 / 1 003 ms, Low 428 / 374 / 408 ms. Environ 7 % au plus sur Godot, dans le bruit sur le web.
+- **Échec restant** — `alaska_web.js partie` : `d1`, 5 points de vie, immobile plus de 10 s ; défaut déjà consigné, présent sur `main`.
+- **Non testé** — iPhone, PC, Mac et carte graphique réels, FPS réels, partie en ligne à plusieurs.
+- **Reprise** — Code poussé, sans pull request. Prochaine action : PR et fusion à la demande du propriétaire.
+
+## 24 décembre 2026 — Alaska · Fusion de `main` (PR 237 et 238) dans la neige sur les voitures
+
+Claude Code · `claude/quirky-curie-ypv4f3` · base : entrée précédente, fusion de [35a1b88](https://github.com/aqmtsoudage/Destruction-Fury/commit/35a1b88) · Web et Godot
+
+- **Conflits** — `docs/index.html` (exposition `__derby` des bancs : les deux côtés gardés) et `log.md`. Aucune règle de jeu modifiée.
+- **Tests Web** — `alaska_web.js` Low `toits`, `fragile`, `gouffre` ; `bois_web.js partie` ; `lots_web.js` `jp` arène 11 ; `drive_web.js` 55 véhicules : 0 échec.
+- **Tests Godot** (4.7) — Import 0 erreur ; `alaska.gd` `toits`, `fragile`, `gouffre` ; `lots.tscn` `jp` sous la neige 0 écart ; `bois.gd partie` 0 sortie.
+- **Test instable, `epaves.gd` Alaska** — Échoue par moments, « sommeil false avant le choc » le plus souvent, sur `main` aussi. Dernière série, en parallèle : 8 passages sur 26 en écart sur `main`, 8 sur 25 ici. Séries plus courtes d'avant : 4 sur 15 et 8 sur 15. Non corrigé.
+- **Test instable, `epaves_web.js` Alaska Standard** — 3 passages sur 20 en écart ici (épave pas encore endormie), 0 sur 19 sur `main`. Le code de la neige ne touche ni à la vitesse ni au sommeil, et un compteur posé le temps de la mesure donne 0 appel actif pendant la destruction et l'incendie. Écart attribué au hasard des départs, sans preuve complète.
+- **Reprise** — Fusion demandée par le propriétaire. Pistes : stabiliser ces deux bancs ; retirer le nom de marque écrit sur les portes du pick-up `rm`, dans les deux jeux.
+
+## 24 décembre 2026 — Pacific Fury · Tsunami, une fois par match
+
+Claude Code · `claude/kind-bell-jmdyqs` · base `main` à [f5b4ecd](https://github.com/aqmtsoudage/Destruction-Fury/commit/f5b4ecd) (PR 238) · Web et Godot
+
+- **Demande.** Au bout de 30 secondes, « l'eau se retire » puis alerte tsunami ; 15 secondes plus tard la vague emporte toutes les voitures qui ne sont pas à l'abri (partie rocheuse ou fond de la map) ; noyées, elles sont désactivées et endormies après 5 secondes. Ensuite : « La vague doit aller plus loin ».
+- **Avant.** Mer sans effet sur le match. Voir les entrées Pacific Fury des 23 et 24 décembre.
+- **Règle.** À 30 s de jeu : « L'EAU SE RETIRE ! », sirène, ligne « Tsunami dans 15 s : monte sur la roche ou file au fond de la plage », puis « ALERTE TSUNAMI ! » 1,1 s après ; la mer recule jusqu'aux bouées en 5 s ; compte à rebours au HUD, avec « QUITTE LE RIVAGE » ou « à l'abri ». À 45 s, une vague de 4,5 m court sur le sable jusqu'à 23 m du rivage environ (10 m au premier essai, portée allongée à la demande), soit 20 % de l'aire, puis se retire. Tout véhicule, épave comprise, dont le sol passe sous l'eau est emporté, éliminé, tiré au large et coule. La dalle rocheuse de l'est reste au sec. Une seule vague par match ; aucune si le match finit avant.
+- **Une seule noyade.** Elle reprend celle de la glace d'Alaska arrivée sur `main` (`drown`, `sunk` / `drowned`, sommeil après 5 s, 3,2 s avant les résultats) ; seul le déplacement diffère (`wv` / `swept`). Crédit d'élimination : 5 s après le dernier choc, comme ailleurs.
+- **Réglages** — [tools/cote_plan.py](tools/cote_plan.py) : `TSU`, `tsu_level`, contrôle de la portée (à 1 m près) et de la roche au sec dans `check`. [tools/gen_cote_decor.py](tools/gen_cote_decor.py) : carte du fond étendue de ±0,6 m à -0,6…1,2 m, pour que l'écume suive l'eau montée ; `cote_decor.bin` et `cote_decor_data.gd` régénérés, seul ce bloc change.
+- **Web** — [docs/index.html](docs/index.html) : `TSU`, `tsuState`, `tsuLv`, `tsuFl`, `tsuHit`, `tsuLim`, `tsuHud`, `tsuPose`, `tsuReset`, `tsuSplash`, `tsuSweep`, `tsuStep`, `tsuSiren`, `tsuRoar` (nouveaux) ; `ctTs`, `ctFlo`, shaders de l'océan et du sol ; `Car.die`, `sink`, `look`, `think`, `playerOut`, `floorUpd`, suivi des voitures en ligne ; `#tsu`.
+- **Godot** — [scripts/arena/tsunami.gd](scripts/arena/tsunami.gd) (nouveau) ; `car.gd` : `sweep`, `die`, `net_state` ; `main.gd` : `_start_match`, `announce`, `_on_eliminated` ; `ai_driver.gd` : `_look`, `think` ; `hud.gd` ; `sound.gd` : `siren`, `wave` ; `cote_decor.gd` : `_sheet`, `_build_sea`, `set_tsunami` ; `cote_mer.gdshader`, `ground_cote.gdshader`, `inc/cote_mer.gdshaderinc` (`tsu_at`). Sons `siren.wav` et `wave.wav`, rendus par `render_sounds.js siren wave`.
+- **IA.** Elle quitte le rivage dès l'alerte et n'y revient pas avant le reflux. Défaut trouvé et corrigé : en fuyant, elle poussait une voiture arrêtée à 1,2 m/s sans la contourner. Avant cette correction, sur 47 IA en course à l'alerte dans 9 matchs Godot, 16 étaient dans la bande inondable et une a été prise.
+- **Performances, mer calme.** Huit voitures à l'arrêt, 960 px, rendu logiciel, même scénario que `main`. Godot Low, rivage 259 → 264 ms, crête 273 → 274 ms ; Godot xHigh, deux passages, rivage 1321 et 1272 → 1284 et 1272 ms (médianes). Web xHigh, décor seul : 3 à 4 % de plus au premier essai, à cause des 10 000 triangles de la nappe élargie ; elle n'est donc dessinée que pendant la vague. Après : mêmes triangles que `main` (495 000), rivage 419 → 425 et 421 ms, crête 438 → 461 et 450 ms ; un second passage de `main`, à 501 et 513 ms, montre le bruit de la mesure.
+- **Performances, pendant la vague.** Vue « plage », mer calme → vague : Godot Low 225 → 211 ms, xHigh 1169 → 1347 ms (+15 %) ; web Low 220 → 234 ms (+6 %), xHigh 1248 → 1501 ms (+20 %), le temps de l'inondation.
+- **Tests** — Épreuve `tsunami` (nouvelle) de `cote.gd` et `cote_web.js`, Low et xHigh : conforme dans les deux versions. Noyées et endormies : à 5 m du rivage, dans l'eau, à 18 m, et une épave endormie à 10 m ; épargnées : à 29 m, sur la dalle à 4 m, et deux IA lâchées au bord de l'eau ; mer revenue au calme. Captures relues dans les deux versions, Low et xHigh. `cote_plan.py` : portée 22,3 m, roche au sec à 100 %. Import Godot sans erreur. `partie` : 0 blocage, 0 sortie. `cote_regles.gd` 38/38, `cote_regles_web.js` 39/39. `ia.gd` et `ia_web.js` arènes 0, 9 et 10 : 0 écart. `epaves.gd` et `epaves_web.js` arène 10 : 0 écart, vague coupée dans ces deux bancs, sinon elle emportait les épaves du rivage. Glace d'Alaska : `epaves.gd` et `epaves_web.js glace=1`, 5,0 s.
+- **Instables, déjà sur `main`** — `epaves_web.js gouffre=1` dépasse parfois son délai (7,8 à 9,7 s) : 1 passage sur 6 sur `main`, 2 sur 7 ici ; `glace=1`, une fois « épave non endormie avant la rupture » avec cinq bancs à la fois, puis OK. `test_web_vehicle_packages.js` échoue à l'identique sur `main`. Non corrigés.
+- **Non vérifié** — Aucun appareil réel ni carte graphique ; partie en ligne entre deux appareils (chaque ordinateur suit sa propre horloge de jeu et noie ses voitures, celles des autres le sont à l'annonce de leur élimination) ; sons non écoutés.
+- **Reprise** — Pull request ouverte vers `main`, fusion à la demande du propriétaire.
+
+## 24 décembre 2026 — Pacific Fury · Fusion de `main` (PR 237 et 239) dans le tsunami
+
+Claude Code · `claude/kind-bell-jmdyqs` · suite de l'entrée précédente, `main` à [8cbdced](https://github.com/aqmtsoudage/Destruction-Fury/commit/8cbdced) · Web et Godot
+
+- **Conflits.** [docs/index.html](docs/index.html) : `wxStart` (remise à zéro du tsunami et de la neige), `Car.die` (fonte de la neige puis prise par la vague, messages des deux), `window.__derby`. Guides Architecture et Arènes, journal : les deux côtés gardés.
+- **Tests sur le code fusionné** — Import Godot sans erreur ; `cote_plan.py` conforme ; épreuve `tsunami` Low, web et Godot : conforme, aucune erreur ; `ia.gd` et `ia_web.js` arènes 9, 10 et 11 : 0 écart ; `epaves_web.js` arène 10 et glace, `epaves.gd` glace : 0 écart ; `partie` : 0 sortie, 0 erreur, une voiture immobile plus de 4 s côté Godot. `epaves.gd` arène 10 : 1 écart, « sommeil false avant le choc », l'instabilité déjà consignée sur `main` (PR 238) ; 0 écart avant la fusion.
+- **Non rejoué** — xHigh et temps d'image, mesurés avant la fusion.
+
 ## 24 décembre 2026 — Icarus 113 (`bs`) · Refonte complète d'après l'Ikarus 311.24 de 1971
 
 - **Mission** — Demande du propriétaire : refaire la modélisation de `bs`, sans changer l'identifiant, le nom, la catégorie, les personnalisations ni l'équilibre. Agent : Claude Code. Branche `refonte/ikarus-311-bs`, départ 35a1b88. Portée : Web et Godot.
@@ -5635,3 +5690,11 @@ Claude Code · `claude/eager-ptolemy-6bnftl` · base [f6a37fb](https://github.co
 - **Bancs** — `test_web_vehicle_packages.js` échoue, à l'identique sur `main` : il attend tous les modèles chargés d'avance. `web_test.js` et `lots_web.js`, même cause, joués par des copies hors dépôt qui appellent `vehNeed(['bs'])` ; caméras reculées pour la taille du car.
 - **Non vérifié** — iPhone, Mac, carte graphique réelle, images par seconde, multijoueur.
 - **Prochaine action** — Essai par le propriétaire, puis décision de fusion.
+
+## 24 décembre 2026 — Icarus 113 (`bs`) · Fusion de `main` (PR 239 et 240) dans la refonte
+
+- **Mission** — Mettre la branche `refonte/ikarus-311-bs` à jour avant sa PR. Agent : Claude Code. Fusion de 426c0a1.
+- **Conflit** — `log.md` seulement : entrées des deux branches gardées. `docs/index.html` et `scripts/vehicle/car_damage.gd` fusionnés sans conflit. Par rapport à `main`, seuls les paquets et le bloc `bs` changent parmi les véhicules.
+- **Effet croisé** — Neige de l'Alaska et tsunami de Pacific Fury : arènes fermées à `bs`, propulsion ; aucune adaptation.
+- **Rejoué, OK** — Web : `test_dfv_packages.py`, `drive_web.js`, `pilote_web.js` q 0, 1, 3, `echappement_web.js`, `epaves_web.js`, `ia_web.js` arènes 0, 2, 10, partie Fury xHigh sans erreur de page. Godot : `pilote.gd` q 0, 1, 3, `fury_kits.gd` 2 et 3, `cockpit_fit.gd`, `cockpit_match.gd` dans les trois modes, `echappement.gd`, `roof_crush.gd`, `drive.tscn` (55 véhicules, 0 écart), `ia.gd` arènes 0, 2, 10, chocs latéral et gros en Standard.
+- **Limites** — Rendu logiciel seulement ; les six chocs dans les trois qualités ont été joués avant cette fusion.

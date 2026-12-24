@@ -105,7 +105,8 @@ var last_by_t := -99.0
 var fell := false          # Alaska : tombé dans le gouffre (main.gd, _rules)
 var fell_t := -1.0         # heure de cette chute (sim_t), épave poussée comprise ; -1 : pas tombé
 var thin := 0.0            # Alaska : usure de la glace fragile sous la voiture, 0 à 1 (elle cède ; main.gd, _rules)
-var drowned := false       # Alaska : passé sous la glace (drown)
+var drowned := false       # passé sous la glace en Alaska, ou emporté par le tsunami de Pacific Fury (drown)
+var swept := false         # emporté par le tsunami : Tsunami déplace la voiture à la place de _sink
 var _dr_t := 0.0           # date de la noyade (sim_t)
 var _dr_r := 0.0           # côté où elle donne de la bande en coulant
 var place := 0
@@ -1422,6 +1423,8 @@ func zone_at(p: Vector3) -> int:
 ## dégâts réels (celui qui fonce est ménagé par les dégâts mais sa tôle se froisse presque autant).
 ## vi = vitesse d'impact (m/s) : tout vrai contact laisse au moins le creux minimal de cette vitesse.
 func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZERO, vr := 1.0, vi := 0.0) -> void:
+	if damage and j > 0.0 and Weather.car_snow > 0.0:
+		damage.snow_hit(to_new(p), j / mass_kg)      # Alaska : la neige du toit et du capot tombe
 	if remote and not _net_vis:
 		return                     # ses dégâts sont calculés par son ordinateur
 	if shield_t > 0.0:
@@ -1509,6 +1512,9 @@ func body_hit(p: Vector3, v: float) -> void:
 		CarCamera.shake_hit(self, null, minf(0.7, 0.1 + v * 0.05))
 		if particles:
 			particles.body_hit(p)
+		if damage and Weather.car_snow > 0.0:
+			var lp := to_new(p)
+			damage.snow_hit(lp, v, lp.y > float(VehicleTypes.TYPES[type_id]["ride"]) + float(VehicleTypes.TYPES[type_id]["H"]) * 0.8)
 	if shield_t > 0.0:
 		shield_f = 1.0
 		return
@@ -1533,6 +1539,8 @@ func land(v: float) -> void:
 	_vs_yv -= v * 0.05
 	if particles:
 		particles.land()
+	if damage:
+		damage.snow_hit(Vector3.ZERO, v * 0.6, true)
 	if v <= 7.5 or not alive or shield_t > 0.0:
 		return
 	var d := (v - 7.5) * 1.5 / res
@@ -1598,7 +1606,7 @@ func die(dq := false) -> void:
 	alive = false
 	hp = 0.0
 	# Sous la glace, celui qui a poussé garde le crédit le temps que la glace cède.
-	var by: Car = last_by if (last_by and last_by != self and sim_t - last_by_t < (9.0 if drowned else 5.0)) else null
+	var by: Car = last_by if (last_by and last_by != self and sim_t - last_by_t < (9.0 if drowned and not swept else 5.0)) else null
 	if by and not dq:
 		by.kills += 1
 	# Épave : les vitres éclatent, puis elle brûle et noircit (car_damage.gd).
@@ -1640,6 +1648,25 @@ func drown() -> void:
 
 func drown_time() -> float:
 	return sim_t - _dr_t
+
+
+## Pacific Fury : la vague l'emporte (Tsunami.sweep). Même noyade que sous la glace, mais figée pour le moteur physique :
+## Tsunami la déplace jusqu'à ce qu'elle s'endorme. Éliminée si elle roulait encore.
+func sweep() -> void:
+	if drowned:
+		return
+	drown()
+	swept = true
+	contacts.clear()
+	_body_gnd = false
+	gnd = 0.0
+	mud = 0.0
+	speed = 0.0
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	freeze = true
+	if alive:
+		die()
 
 
 func _sink(st: PhysicsDirectBodyState3D) -> void:
@@ -1692,7 +1719,7 @@ func net_state() -> PackedFloat32Array:
 		| (8 if in_hb else 0) | (16 if (damage and sim_t < damage._ef_t) else 0)
 	return PackedFloat32Array([xf.origin.x, xf.origin.y, xf.origin.z, q.x, q.y, q.z, q.w, lv.x, lv.y, lv.z, av.x, av.y, av.z,
 		hp, 1.0 if alive else 0.0, zd[0], zd[1], zd[2], zd[3], lb, tc, rpm, engine_load, delta, gear, fl,
-		last_by.net_idx if (last_by and sim_t - last_by_t < (9.0 if drowned else 5.0)) else -1, kills, dealt, dirt])
+		last_by.net_idx if (last_by and sim_t - last_by_t < (9.0 if drowned and not swept else 5.0)) else -1, kills, dealt, dirt])
 
 
 ## Applique l'état reçu d'une voiture calculée par un autre ordinateur.

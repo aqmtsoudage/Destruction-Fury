@@ -13,7 +13,9 @@
 // SOL=rivage, sec ou dune : l'épreuve « traces » sur ce seul sol.
 // ABIME=1 : l'épreuve « sable » avec un véhicule abîmé (30 points de vie, quatre roues à 60 % de dégâts) : il doit
 //   encore partir de l'arrêt dans le sable le plus meuble.
-// Vues : poses et caméras de cote.gd, « accrochage », « parcours », « saut », « sable », « traces », « partie ».
+// « tsunami » : la vague de l'arène (tsuStep, CT.TS), à lancer seule ; mêmes véhicules posés, mêmes contrôles et mêmes
+//   captures <préfixe>_tsu_<moment>.png que cote.gd ; images_mesurées > 0 : temps d'image mer calme, puis vague sur le sable.
+// Vues : poses et caméras de cote.gd, « accrochage », « parcours », « saut », « sable », « traces », « partie », « tsunami ».
 const { chromium } = require('playwright');
 const fs = require('fs'), http = require('http'), path = require('path');
 const [q, prefix, views, nTime, carId, width] = [+process.argv[2], process.argv[3], process.argv[4].split(',').filter(Boolean), +(process.argv[5] || 0), process.argv[6] || 'ji', +(process.argv[7] || 960)];
@@ -96,6 +98,70 @@ const srv = http.createServer((rq, rs) => {
     }, BIG);
     fs.writeFileSync(`${prefix}_partie.csv`, 't,vehicule,type,x,z,v,hauteur\n' + r.rows.join('\n') + '\n');
     console.log(`PARTIE duree=${r.t.toFixed(0)} s vehicules=${r.n} (${r.types}) vivants=${r.alive} arrets_4s=${r.st} sorties=${r.out} hauteur_max=${r.hm.toFixed(2)} plus_long_vol=${(r.am / 60).toFixed(2)} s retournes_x0.2s=${r.flips} pv_perdus=${r.dh.toFixed(0)} presence=${JSON.stringify(r.z)}`);
+  }
+  if (views.includes('tsunami')) {
+    // [x, distance au rivage vers la plage (m ; z absolu si abs), cap, noyé attendu, nom] : le joueur, puis les sept autres.
+    const SET = [[-20, 5, PI / 2, 1, 'sable à 5 m'], [-32, -6, PI / 2, 1, "dans l'eau"], [-8, 18, PI / 2, 1, 'sable à 18 m'], [4, 29, PI / 2, 0, 'plage à 29 m'], [86, 4, PI / 2, 0, 'dalle rocheuse à 4 m'],
+      [-20, 30, 0, 0, 'fond de la plage', 1], [22, 3, PI, 0, "IA au bord de l'eau"], [40, 3, PI, 0, "IA au bord de l'eau"]];
+    const VUES = { plage: [-46, 4.2, -42, -8, .4, -57], large: [-22, 20, -16, -12, 0, -64], roche: [70, 5, -40, 88, .3, -58] };
+    let fails = 0; const bad = m => { fails++; console.log('TSUNAMI ECHEC : ' + m); };
+    const T = await p.evaluate(SET => { const D = window.__derby, cs = [D.player, ...D.cars.filter(c => c !== D.player)], T = D.CT.TS, t1 = T[0] + T[1]; window.__ts = { cs, caught: cs.map(() => null) };
+      cs.forEach((c, i) => { const q = SET[i]; window.__put(c, q[0], q[5] ? q[1] : D.CT.sh(q[0]) + q[1], q[2], 0); c.hold = true; });
+      // pas de disqualification pendant l'essai ; les IA lâchées chargent les véhicules posés, qui ne doivent périr que noyés
+      window.__hook = () => cs.forEach((c, i) => { c.lastHitT = D.simT; if (c.alive && c.hold) c.hp = 100; if (c.wv && window.__ts.caught[i] === null) window.__ts.caught[i] = D.TSU.t - t1; });
+      return T; }, SET);
+    const t1 = T[0] + T[1];
+    const until = t => p.evaluate(t => new Promise(r => { const w = () => window.__derby.TSU.t >= t ? r() : setTimeout(w, 2); w(); }), t);
+    const snap = async (v, tag) => { await p.evaluate(c => { window.__derby.DBG.cam = c; }, VUES[v]); await shot(`tsu_${tag}_${v}`); await p.evaluate(() => { window.__derby.DBG.cam = null; }); };
+    const ftime = async n => { await p.evaluate(c => { window.__derby.DBG.cam = c; window.__draw = true; }, VUES.plage); await frames(6); const f0 = await p.evaluate(() => window.__ft.length); await frames(n);
+      const d = (await p.evaluate(([a, n]) => window.__ft.slice(a, a + n), [f0, n])); await p.evaluate(() => { window.__derby.DBG.cam = null; window.__draw = false; }); return d.reduce((a, v) => a + v, 0) / d.length; };   // moyenne : le rendu logiciel livre plusieurs images d'un coup
+    const calm = nTime ? await ftime(nTime) : 0;
+    await frames(30);
+    const st0 = await p.evaluate(() => { const D = window.__derby; return [D.TSU.ph, D.tsuHud(D.player)[0]]; });
+    if (st0[0] !== 0 || st0[1] !== '') bad(`alerte avant l'heure (phase ${st0[0]})`);
+    await snap('plage', '0_calme');
+    // ---- alerte
+    await p.evaluate(t => { window.__derby.TSU.t = t; }, T[0] - .4);
+    await p.evaluate(() => new Promise(r => { const w = () => window.__derby.TSU.ph === 1 ? r() : setTimeout(w, 2); w(); }));
+    const al = await p.evaluate(() => { const D = window.__derby; return { ph: D.TSU.ph, t: D.TSU.t, l: D.tsuHud(D.player), s: D.tsuHud(window.__ts.cs[5]) }; });
+    console.log(`TSUNAMI alerte : phase ${al.ph}, t ${al.t.toFixed(2)} s, HUD « ${al.l[0]} » (joueur en danger : ${!!al.l[1]})`);
+    if (al.ph !== 1 || !al.l[1] || !al.l[0].includes('QUITTE LE RIVAGE')) bad('alerte ou ligne du HUD');
+    if (al.s[1] || !al.s[0].includes('abri')) bad(`le fond de la plage est annoncé en danger (« ${al.s[0]} »)`);
+    for (const [tag, t] of [['eau', T[0] + .3], ['alerte', T[0] + 1.4]]) { await until(t); await p.evaluate(() => { window.__draw = true; }); await frames(2);
+      await p.screenshot({ path: `${prefix}_tsu_1_${tag}.png`, timeout: 180000 }); const big = await p.evaluate(() => (document.getElementById('big') || {}).textContent || ''); await p.evaluate(() => { window.__draw = false; }); console.log(`CAPTURE tsu_1_${tag} (« ${big} »)`); }
+    await p.evaluate(() => { window.__ts.cs[6].hold = false; window.__ts.cs[7].hold = false; });
+    // ---- la mer se retire, la vague approche
+    await until(T[0] + 10); await snap('large', '2_retrait'); await snap('plage', '2_retrait');
+    // le véhicule du fond de la plage devient une épave éteinte et endormie, laissée à 10 m du rivage
+    await until(t1 - 3.5); Object.assign(SET[5], [-60, 10, .4, 1, 'épave endormie à 10 m', 0]);
+    await p.evaluate(() => { const D = window.__derby, c = window.__ts.cs[5]; c.hold = false; window.__put(c, -60, D.CT.sh(-60) + 10, .4, 0); c.hp = 0; c.die(); c.cool(); });
+    await until(t1 - 2);   // une IA qui fuit a pu pousser un véhicule posé : remis à sa place avant la vague
+    await p.evaluate(SET => { const D = window.__derby; window.__ts.cs.forEach((c, i) => { const q = SET[i]; if (c.hold) window.__put(c, q[0], q[5] ? q[1] : D.CT.sh(q[0]) + q[1], q[2], 0); }); }, SET);
+    await p.evaluate(() => { const c = window.__ts.cs[5]; c.vx = c.vy = c.vz = c.w = c.rw = c.pq = 0; c.sp = [c.x, c.y, c.z, c.h, c.rl, c.pit]; c.slp = 1; });   // sommeil forcé : sans dessin, ses lots de pièces ne finissent pas (doze)
+    await until(t1 - 1.5); await snap('large', '3_approche'); await snap('plage', '3_approche');
+    await until(t1 - .4); await snap('plage', '4_deferle');
+    console.log(`TSUNAMI épave endormie avant la vague : ${!!(await p.evaluate(() => window.__ts.cs[5].slp))}`);
+    const ia = await p.evaluate(() => { const D = window.__derby; return [6, 7].map(k => { const c = window.__ts.cs[k]; c.hold = true; return [c.z - D.CT.sh(c.x), D.tsuFl(c.x, c.z)]; }); });   // la suite se joue véhicules à l'arrêt
+    ia.forEach((r, k) => { console.log(`TSUNAMI IA ${k + 5} à ${r[0].toFixed(1)} m du rivage à l'arrivée de la vague (sol inondable : ${r[1]})`); if (r[1]) bad('une IA est restée dans la bande inondable'); });
+    await snap('roche', '4_deferle');
+    // ---- la vague court sur le sable
+    await until(t1 + .6); await snap('plage', '5_front');
+    await until(t1 + 1.9); await snap('plage', '6_inonde'); await snap('large', '6_inonde'); await snap('roche', '6_inonde');
+    if (nTime) console.log(`TSUNAMI TEMPS_IMAGE_MS mer calme ${calm.toFixed(1)}, vague sur le sable ${(await ftime(nTime)).toFixed(1)} (moyenne de ${nTime} images, vue « plage », ${width} px)`);
+    await until(t1 + T[5] + 1); await snap('plage', '7_reflux');
+    await p.waitForFunction('window.__derby.TSU.ph===4&&!window.__derby.TSU.sw.length', null, { timeout: 300000, polling: 50 }); await frames(150); await snap('plage', '8_apres'); await snap('large', '8_apres');
+    // ---- bilan
+    const end = await p.evaluate(SET => { const D = window.__derby, u = D.TSUN.uTs.value;
+      return { cars: window.__ts.cs.map((c, i) => ({ wv: !!c.wv, slp: !!c.slp, alive: !!c.alive, vis: c.root.visible, hp: c.hp, g: D.hgt(SET[i][0], SET[i][5] ? SET[i][1] : D.CT.sh(SET[i][0]) + SET[i][1]), x: c.x, y: c.y, z: c.z, k: window.__ts.caught[i] })),
+        ph: D.TSU.ph, u: [u.x, u.y, u.z, u.w], f: D.TSUN.uTf.value, alive: D.cars.filter(c => c.alive).length, state: D.state, sw: D.TSU.sw.length }; }, SET);
+    end.cars.forEach((c, i) => { const q = SET[i], off = c.slp && !c.vis, ok = q[3] ? c.wv && off && !c.alive : !c.wv && c.alive && c.vis; if (!ok) fails++;
+      console.log(`TSUNAMI ${q[4]} : ${c.wv ? `noyé ${c.k.toFixed(2)} s après le rivage, caché et éteint : ${off}` : 'épargné'}, pv ${c.hp.toFixed(0)}, sol ${c.g.toFixed(2)} m, position (${c.x.toFixed(1)} ; ${c.y.toFixed(1)} ; ${c.z.toFixed(1)})${ok ? '' : '   <-- ECHEC'}`); });
+    console.log(`TSUNAMI fin : phase ${end.ph}, mer (${end.u.map(v => v.toFixed(2)).join(' ; ')}), écume ${end.f.toFixed(2)}, ${end.alive} véhicules en course, état du match ${end.state}, emportés encore animés ${end.sw}`);
+    if (end.ph !== 4 || end.u[2] < 9000 || Math.abs(end.u[0]) + Math.abs(end.u[1]) + Math.abs(end.u[3]) + end.f > 0 || end.alive !== 4 || end.sw) bad('fin de vague');
+    console.log(fails ? `TSUNAMI ECHECS ${fails}` : 'TSUNAMI conforme');
+    await p.evaluate(() => { window.__hook = null; });
+    console.log('ERREURS', errs.length); for (const e of errs.slice(0, 6)) console.log('  ', e);
+    await b.close(); srv.close(); return;
   }
   const park = () => p.evaluate(() => { const D = window.__derby; let q = 0; D.cars.forEach(o => { if (o !== D.player) { window.__put(o, -84 + 3.5 * q++, 22, 0, 0); o.hold = true; } }); });
   if (views.includes('sable')) {

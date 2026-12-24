@@ -16,6 +16,8 @@ extends SceneTree
 ## « regle » (transmissions : véhicules admis et refusés, grilles tirées),
 ## « traces » (creux sous les roues et garde de la caisse sur neige tassée, sur glace et dans la neige fraîche des chutes
 ## de neige ; capture <préfixe>_traces.png), « cout_traces » (coût processeur du creusement et de l'envoi de la carte),
+## « toits » (neige sur la carrosserie : la couche monte pendant les chutes, un choc de face vide l'avant, elle revient en
+## une vingtaine de secondes ; captures <préfixe>_{debut,milieu,plein,choc,sol,retour}.png),
 ## « neige » (la météo unique suit son cours, 75 s : rien avant 30 s de jeu, pleines chutes 40 s plus tard, une annonce).
 ## « parcours », « glace », « crete » et « partie » abîment la voiture : à lancer à part des poses.
 ## NUIT=1 : nuit polaire (sinon crépuscule polaire). NEIGE=1 : chutes de neige déjà pleines. FIGE=1 : temps d'image avec les voitures à l'arrêt.
@@ -136,12 +138,14 @@ func run() -> void:
 		await _traces(m, car_id, prefix)
 	if "cout_traces" in views:
 		_cout_traces(m)
+	if "toits" in views:
+		await _toits(m, car_id, prefix)
 	if "neige" in views:
 		await _neige(m)
 	for c in m.cars:
 		c.hold = c != m.player
 	for v0 in views:
-		if v0 in ["partie", "partie_lac", "parcours", "glace", "crete", "regle", "gouffre", "fragile", "traces", "cout_traces", "neige"]:
+		if v0 in ["partie", "partie_lac", "parcours", "glace", "crete", "regle", "gouffre", "fragile", "traces", "cout_traces", "neige", "toits"]:
 			continue
 		var v := v0
 		if v == "accrochage":
@@ -198,6 +202,24 @@ func run() -> void:
 			dts.sort()
 			print("TEMPS_IMAGE_MS q=%d %s moyenne %.1f mediane %.1f p95 %.1f max %.1f (%d images, %d x %d) appels %d primitives %d pas_physique %.1f ms traitement %.1f ms" % [quality, ph, s / n_time, dts[n_time / 2], dts[int(n_time * 0.95)], dts[-1], n_time, root.size.x, root.size.y,
 				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), t_phy / n_time, t_pro / n_time])
+			if ph == "melee" and OS.get_environment("FIGE") != "":
+				# Coût de la neige sur les carrosseries : même mêlée figée, sans, à mi-couche, puis pleine (alternées).
+				paused = true
+				var med := {"sans": [], "mi": [], "plein": []}
+				for r in 3:
+					for e: Array in [["sans", 0.0], ["mi", 0.5], ["plein", 1.1]]:
+						RenderingServer.global_shader_parameter_set("df_car_snow", e[1])
+						var d2: Array[float] = []
+						for i in 7:
+							await RenderingServer.frame_post_draw
+							var tn := Time.get_ticks_usec()
+							if i > 1:
+								d2.append((tn - tp) / 1000.0)
+							tp = tn
+						d2.sort()
+						med[e[0]].append(snappedf(d2[2], 0.1))
+				paused = false
+				print("NEIGE_VOITURES_MS q=%d melee : " % quality, med)
 			RenderingServer.render_loop_enabled = false
 	unload_current_scene()
 	await process_frame
@@ -521,6 +543,89 @@ func _glace(m: Node, car_id: String) -> void:
 		print("GLACE voiture=%s sol=%s rattrapage=%.1f s freinage_20ms=%.1f m en %.1f s" % [car_id, t[0], t_ok, Vector2(d.x, d.z).length(), t_br])
 	for c in m.cars:
 		c.freeze = false
+
+
+## Neige sur la carrosserie : même essai que « toits » de alaska_web.js.
+func _toits(m: Node, car_id: String, prefix: String) -> void:
+	var p = m.player
+	var o = null
+	for c in m.cars:
+		if c == p:
+			continue
+		c.hold = true
+		if o == null:
+			o = c
+		else:
+			c.freeze = true
+			c.global_position.y = -40.0
+	var res := {}
+	var fails: Array[String] = []
+	_put(m, p, -44.0, -3.0, PI * 0.5, 0.0)
+	_put(m, o, 0.0, 40.0, 0.0, 0.0)
+	for i in 30:
+		await physics_frame
+	res["avant"] = p.damage.snow_left()
+	for t: Array in [["debut", 55.0], ["milieu", 63.0], ["plein", 74.0]]:
+		m.weather._snow_t = t[1]
+		m.weather._snow_said = true
+		m.weather._process(0.016)
+		res[t[0]] = p.damage.snow_left()
+		await _toit_vue(m, p, "%s_%s.png" % [prefix, t[0]], Vector3(3.1, 3.3, 4.6))
+	_put(m, p, -44.0, -3.0, PI * 0.5, 9.0)
+	_put(m, o, -36.0, -3.0, -PI * 0.5, 0.0)
+	for i in 180:
+		await physics_frame
+		if p.linear_velocity.x < 7.0:
+			break
+	for i in 4:
+		await physics_frame
+	res["choc"] = p.damage.snow_left()
+	await _toit_vue(m, p, prefix + "_choc.png", Vector3(4.6, 1.7, 3.4))
+	_put(m, o, 0.0, 40.0, 0.0, 0.0)
+	p.hold = true
+	for i in 24:
+		await physics_frame
+	await _toit_vue(m, p, prefix + "_sol.png", Vector3(4.6, 1.7, 3.4))
+	m.weather._snow_t += 22.0
+	for i in 60:
+		await physics_frame
+	res["retour"] = p.damage.snow_left()
+	await _toit_vue(m, p, prefix + "_retour.png", Vector3(3.1, 3.3, 4.6))
+	# Épave : la neige fond pendant l'incendie, puis revient sur la carcasse froide.
+	p.die()
+	for t: Array in [["feu", 0.1], ["feu2", 28.0], ["epave", 28.0]]:
+		m.weather._snow_t += t[1]
+		m.weather._process(0.016)
+		res[t[0]] = p.damage.snow_left()
+	if maxf(res["feu"].x, res["feu2"].z) > 0.0 or res["epave"].x < 0.95:
+		fails.append("neige sur une épave en feu, ou absente de l'épave froide")
+	for k: String in res:
+		print("TOITS voiture=%s %s : %.2f %.2f %.2f %.2f" % [car_id, k, res[k].x, res[k].y, res[k].z, res[k].w])
+	if res["avant"] != Vector4.ZERO:
+		fails.append("de la neige avant les chutes")
+	if not (res["debut"].x > 0.1 and res["debut"].x < res["milieu"].x and res["milieu"].x < res["plein"].x and res["plein"].x > 0.97):
+		fails.append("la couche ne monte pas peu à peu")
+	if maxf(res["choc"].x, res["choc"].y) > 0.6:
+		fails.append("le choc de face ne vide pas l'avant")
+	if minf(res["choc"].z, res["choc"].w) < maxf(res["choc"].x, res["choc"].y) + 0.15:
+		fails.append("l'arrière perd autant que l'avant")
+	# Moteur en feu après le choc : la neige fond dix secondes de plus sur ce bout.
+	var r: Vector4 = res["retour"]
+	if minf(minf(r.x, r.y), minf(r.z, r.w)) < (0.5 if p.damage._ef_t > 0.0 else 0.95):
+		fails.append("la neige ne revient pas")
+	p.hold = false
+	print("TOITS conforme" if fails.is_empty() else "TOITS ECHEC : " + ", ".join(fails))
+
+
+func _toit_vue(m: Node, p: Node3D, nm: String, off: Vector3) -> void:
+	var free := Camera3D.new()
+	m.add_child(free)
+	free.fov = 50.0
+	free.far = 900.0
+	free.global_position = p.global_transform * off
+	free.look_at(p.global_transform * Vector3(0.0, 0.9, 0.2))
+	await _shoot(m, free, nm)
+	free.queue_free()
 
 
 ## Traces : les roues creusent la neige et s'y enfoncent, davantage dans la neige fraîche (même essai que « traces »
