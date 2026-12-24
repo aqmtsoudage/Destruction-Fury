@@ -5003,6 +5003,35 @@ Claude Code · `feat/oldschool-jaguar-type-e` · base b1ea57c, fusion de [f236ac
 - **[guides/vehicules/o1-controles.jpg](guides/vehicules/o1-controles.jpg)** — Planche de contrôles : vues orthographiques, superpositions, relevés, zébrures, gros plans, vues de jeu.
 - **Vu, non corrigé : reflets orange en xHigh (Godot).** Au Stade, soleil comme orage, le vernis prend un liseré orange au départ. Une sphère verte neutre posée à côté d'`o1` le prend aussi, et tout redevient vert quand la sonde de `scripts/core/reflections.gd` (`UPDATE_ONCE`) est recalculée : la première capture est en cause, pas le modèle ni la peinture. Fichier identique à `main`. Constaté sous rendu logiciel seulement, à vérifier sur une vraie carte graphique. L'image xHigh de la planche est prise après recalcul de la sonde. Hypothèses écartées : dirigeable (à 120 m de la sonde), nombre d'images dessinées avant la capture, boucle de rendu du banc.
 
+## 24 décembre 2026 — La Sauvage (o7), premier jalon · Modèle, paquets et raccordement aux deux jeux
+
+Claude Code · `feat/oldschool-mustang-1967` · base [b1ea57c](https://github.com/aqmtsoudage/Destruction-Fury/commit/b1ea57c) (`feat/oldschool-jaguar-type-e`, qui crée la catégorie Old School) · Web et Godot · suite des entrées « La Féline (o1) »
+
+- **Avant.** Une seule voiture dans Old School. `o7` était réservé dans [guides/oldschool.md](guides/oldschool.md), sans modèle ni données.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — Bloc `O7-BLOCK-BEGIN…END` : `O7Skin` et `O7_C` (caisse continue et contours), `hullfix_o7` (ouvertures, arches), `o7_lame` (boucliers), `o7_lames` (persiennes et prises d'air), `o7_griffe` (emblème fictif), `o7_x` (calandre, projecteurs, feux, joncs, soubassement, échappement simple), `rim_o7`, `o7_habitacle`. Fiche `SPEC0`, `GAME`, `RK`, `EXH` et une ligne dans `wheel`. Aucun autre véhicule touché.
+- **Paquets** (`IDS=o7`) — `docs/veh/{std,xq}/o7.dfv.gz`, `assets/vehicles/o7.glb`, `assets/vehicles/xq/o7.glb`, index et `vehicles_meta.gd`. Standard 49 021 triangles, xHigh 125 113, 47 maillages, 22 matières, `WHEELCLASH` 0 dans les deux qualités. Jante `rim_o7.jpg`, fiche et vignette.
+- **Raccordement** — [docs/index.html](docs/index.html) : `TYPES`, `VNAME`, `SIL`, `ENGP`, `FLUSH`, `CATS`. Godot : `REAL`, `NAMES`, `Shop.CATS`, `silhouettes.gd`, `ENGP` de `sound.gd`, `FLUSH` de `car_damage.gd`. `DEFAULT_IDS` de `tools/dfv_package.py`. Aucune loi de conduite, de choc ou de son modifiée.
+- **Corrigé en cours de route** — Encadrements de feux exportés en pièces fixes, qui restaient en l'air après un choc arrière : passés en `tlsub`, ils partent avec le feu. Fond de calandre gris clair au soleil bas : noir mat propre au modèle. Mécanique commune visible sous la jupe : `ub` 0,3. Profil du bouclier arrière replié sur lui-même au départ du relevé d'angle. Quatre sorties d'échappement remplacées par une seule, d'après la brochure de 1967.
+- **Mesures** — Profil : IoU 0,9859, courbes intérieures médiane 1,8 mm, moyenne 2,3 mm, 97,8 % sous 10 mm, contre un dessin tiers recalé. Face, dos et dessus non certifiables. Détail et écarts : [guides/o7.md](guides/o7.md).
+- **Tests Web** (Chromium, rendu logiciel) — `test_dfv_packages.py` 49 + 49, `test_web_vehicle_packages.js`, `drive_web.js` (`o7`, `o1`, `mv`) : OK. Parties Low Classique, Low Nawak, Standard Fury, Standard Nawak, xHigh Fury : `o7` chargé depuis son propre paquet, conduit par le joueur, et par l'IA sauf en xHigh ; 0 erreur du jeu. Six chocs et une roue perdue en Standard, trois chocs en xHigh ; vue cockpit en Low, Standard et xHigh. Longueur en jeu 6,435 m, soit × 1,38 une seule fois. Pilote d'essai non versé : `tools/damage_test/web_test.js` n'a rien rendu ici au bout d'une minute, cause non établie ; il exige que tous les modèles soient chargés d'avance.
+- **Tests Godot** (4.7, sans affichage) — Import sans erreur de script ; parties Low Classique, Standard Fury, xHigh Nawak à huit voitures : bon GLB ; `drive.tscn` 0 écart avec le web ; `cockpit_fit` High et xHigh, `cockpit_match` Standard Nawak, `fury_kits` High et xHigh, `crush_box` : OK. Six chocs en Standard (OpenGL logiciel) relus.
+- **Non testé** — iPhone, PC, Mac et carte graphique réels, FPS, multijoueur, écoute du son.
+- **Suite** — Fusion de la branche `o1`, planche, essais après fusion.
+
+## 24 décembre 2026 — La Sauvage (o7), deuxième jalon · Fusion, planche et essais après fusion
+
+Claude Code · `feat/oldschool-mustang-1967` · base 7be7461, fusion de [e55fc3b](https://github.com/aqmtsoudage/Destruction-Fury/commit/e55fc3b) (`feat/oldschool-jaguar-type-e`, `main` jusqu'à la PR 227) · Web et Godot · suite de l'entrée « premier jalon »
+
+- **Conflits.** `AGENTS.md`, `README.md` (49 véhicules, 10 arènes), ce journal, `docs/index.html` (`CATS`) : les deux côtés gardés. `o7`, propulsion hors catégorie 4x4, n'est admis ni en Alaska ni dans Pacific Fury, par les règles communes.
+- **[guides/vehicules/o7.jpg](guides/vehicules/o7.jpg)** — Planche : dix rendus Blender du modèle xHigh, gris de contrôle et Nightmist Blue au même cadrage, quatre gros plans, chiffres et limites.
+- **Fiche** (`docs/fiches/o7*.webp`, `assets/ui/fiches/o7*.res`) — Rendue de nouveau après le changement de fond de calandre et d'encadrements de feux.
+- **Tests Web** (Chromium, rendu logiciel, après fusion) — `test_dfv_packages.py` 49 + 49, `test_web_vehicle_packages.js`, `drive_web.js` 49 véhicules : OK. `cote_regles_web.js` : 39/39. Menu réel à 393 × 760 : onglet Old School, carte, garage, fiche et personnalisation d'`o7`, 0 erreur. `lots_web.js` : 9 états, 0 écart, sur une copie qui lance la partie avec `o7` ; la version du dépôt s'arrête sur « modèle absent » pour tout véhicule non chargé d'avance, défaut antérieur non corrigé ici.
+- **Tests Godot** (4.7, sans affichage) — Import sans erreur de script, parties Low Nawak, Standard Classique, xHigh Fury à huit voitures, `drive.tscn` (`o7`, `o1`, `e3`) 0 écart avec le web, `cote_regles.gd` 38/38.
+- **Rejoué après la fusion du feu et de la fumée** — Web Standard Fury : chocs avant, arrière et côté, vue cockpit, 0 erreur, captures relues. Godot : `cockpit_fit` tout le catalogue, `cockpit_match` `o7` Standard Nawak, `crush_box` `o7` et `o1`, `fury_kits` `o7` en High et xHigh : OK.
+- **Vu, non corrigé** — `fury_kits` sur tout le catalogue échoue sur `rc` (« ancrage modifié »), pareil sur la branche de La Féline sans `o7` : le moteur arrière de la Fusée (`capm`, a80406c) n'est pas connu du test. Le « `fury_kits` OK » du premier jalon ne portait que sur `o7`.
+- **Seconde fusion de `main`** ([ae45113](https://github.com/aqmtsoudage/Destruction-Fury/commit/ae45113), PR 222) — Seul `REPRISE.md` y diffère : essais non rejoués.
+- **Non testé** — Appareils réels, FPS, multijoueur, écoute du son.
+
 ## 24 décembre 2026 — La Riviera (o5), premier jalon · Modèle Blender, paquets et raccordement aux deux jeux
 
 Claude Code · `feat/oldschool-mercedes-280sl` · base [55bae28](https://github.com/aqmtsoudage/Destruction-Fury/commit/55bae28) (branche de La Féline, non fusionnée) · suite des entrées « La Féline (o1) » · Web et Godot
@@ -5041,3 +5070,13 @@ Claude Code · `feat/oldschool-mercedes-280sl` · base [99bff35](https://github.
 - **Tests Godot** (4.7, rendu logiciel) — Import, mêmes trois départs, `drive.tscn` (`o1`, `o5`, 0 écart avec le web), `cockpit_fit`, `cockpit_match` Standard Classique : 0 erreur de script. `cote_regles.gd` 38/38.
 - **À savoir** — L'import Godot extrait des textures `assets/vehicles/xq/*_0.jpg` et `*_1.jpg`, non suivies. Les supprimer casse le cache local des modèles xHigh ; supprimer aussi `assets/vehicles/xq/*.glb.import` puis réimporter.
 - **Limites** — Inchangées : aucun appareil réel, ni FPS ni multijoueur.
+
+## 24 décembre 2026 — La Riviera (o5), quatrième jalon · Fusion de `main` (La Féline et La Sauvage), PR vers `main`
+
+Claude Code · `feat/oldschool-mercedes-280sl` · base [fa92cc4](https://github.com/aqmtsoudage/Destruction-Fury/commit/fa92cc4), fusion de [5fe6ba5](https://github.com/aqmtsoudage/Destruction-Fury/commit/5fe6ba5) (PR 222 `o1`, PR 229 `o7`) · PR 228 · Web et Godot
+
+- **Avant.** La PR visait la branche d'`o1`, fusionnée depuis dans `main`.
+- **Conflits.** `o5` et `o7` ajoutées aux mêmes endroits, les deux gardées dans l'ordre `o1`, `o5`, `o7` : `docs/index.html` (`FLUSH`, `ENGP`, `TYPES`, `VNAME`, `CATS`, `SIL`), `sound.gd`, `shop.gd`, `vehicle_types.gd`, `silhouettes.gd`, `car_damage.gd`, `vehicles_meta.gd`, les deux `index.json`, `dfv_package.py`, `blend_cars.py`, `REPRISE.md`, ce journal. Paquets et modèles inchangés. `AGENTS.md`, `README.md` : 50 véhicules.
+- **Tests Web** (Chromium, rendu logiciel) — Paquets 50 + 50 et 100, `drive_web.js` (`o1`, `o5`, `o7`), départs en Low Nawak, Standard Classique et xHigh Fury, garage au clic en 393 × 760 et 1280 × 720 : 0 erreur. `cote_regles_web.js` 39/39.
+- **Tests Godot** (4.7, rendu logiciel) — Import, `drive.tscn` (`o1`, `o5`, `o7`, 0 écart avec le web), mêmes trois départs, `cockpit_fit`, `cockpit_match` Standard Classique : 0 erreur de script. `cote_regles.gd` 38/38.
+- **Limites** — Chocs non refaits : le code des dégâts n'a reçu que l'identifiant `o7`. Aucun appareil réel, ni FPS ni multijoueur.
