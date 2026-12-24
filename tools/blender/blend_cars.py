@@ -20978,7 +20978,7 @@ def o2_x(S,m):
     for sd in(1,-1):
         lathe('bezel',[(rr-.004,.004),(rr-.002,.012),(rr+.002,.014),(rr+.007,.010),(rr+.009,.0)],CH,(xp,sd*yc,zc),'x',40 if X else 24);o=lathe('lamp',[(rr,.000),(rr-.003,.008),(rr*.80,.0145),(rr*.5,.0195),(rr*.22,.022),(.0004,.0225)],m['LH'],(xp,sd*yc,zc),'x',36 if X else 24);o2_uv(o,sd*yc,zc,rr)
     VE=M('o2verre',(.62,.66,.70),0,.04,coat=1.,alpha=.16) if EXPORT else thin_glass('lenshead',(.90,.93,.95),1.45,.02)
-    P('lens',VE,G['ph'],F_,-.0010,.030,grow=-.004);kit.ring('bezel',CH,G['ph'],F_,.0025,-.0035,.0005,.0028,.016);kit.ring('bezel',CH,G['ph'],F_,-.0035,-.0055,.0028,-.0020,.016)
+    P('tlsub' if EXPORT else 'lens',VE,G['ph'],F_,-.0010,.030,grow=-.004);kit.ring('bezel',CH,G['ph'],F_,.0025,-.0035,.0005,.0028,.016);kit.ring('bezel',CH,G['ph'],F_,-.0035,-.0055,.0028,-.0020,.016)
     # --- projecteurs intérieurs : obus chromé posé sur le nez, joint, glace ronde
     ya,za,xa=.3195,.5365,1.860;r=.0785
     for sd in(1,-1):
@@ -21097,14 +21097,15 @@ def o2_coffres(S):
     X=XQX;K=S['skin'];hp=S['hidp'];hp['trunkin']={};hp['malle']={};mt=lambda n:next(q for q in bpy.data.materials if q.name.split('.')[0]==n);DK,CH,FE,PL,AL,BL=[mt(n) for n in('dark','chrome','bare','dcard','satin','trim')];ry=math.pi/2;b_=lambda w:w if X else 0.;T='trunkin'
     ht=lambda P:K.hit([(x,abs(y),0.) for x,y in P],(0,0,1))[:,2]
     bx=lambda sx,sy,sz,c,m_,b=.008,r=(0,0,0):box(T,sx,sy,sz,c,m_,b_(b),r,seg=1);cy=lambda r,d,c,m_,ax='x',v=16:cyl(T,r,d,c,{'x':(0,ry,0),'y':(ry,0,0),'z':(0,0,0)}[ax],m_,v if X else max(8,v*2//3));tb=lambda P,r,m_,n=10:pk_tube(T,m_,P,r,n if X else 5)
-    def bac(C,zf,mf,mp,bord,dz=.020):
-        """cuve : contour vu de dessus, parois jusque sous la tôle, fond, rebord glissé sous la tôle qui reste en place"""
-        n=len(C);c=np.mean(C,0);h=ht(C)-dz;V=[(x,y,zf) for x,y in C]+[(x,y,z) for (x,y),z in zip(C,h)];O=[(x+(x-c[0])/math.hypot(x-c[0],y-c[1])*bord,y+(y-c[1])/math.hypot(x-c[0],y-c[1])*bord) for x,y in C];V+=[(x,y,z) for (x,y),z in zip(O,ht(O)-dz)];m=Vector((c[0],c[1],zf+.2))
-        orient_faces(mesh_from(T,V[:2*n],[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],[mp],None,False),lambda q,nn:nn.dot(m-q));orient_faces(mesh_from(T,V[:n],[tuple(range(n))],[mf],None,False),lambda q,nn:nn.z);orient_faces(mesh_from(T,V[n:],[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],[DK],None,False),lambda q,nn:nn.z)
+    def bac(C,zf,mf,mp,bord,dz=.020,xt=9.,zt=0.):
+        """cuve : contour vu de dessus, parois jusque sous la tôle, fond, rebord glissé sous la tôle qui reste en place ; xt, zt : devant xt, dessous de la tablette à zt"""
+        n=len(C);c=np.mean(C,0);h=ht(C)-dz;ab=np.array([x>xt for x,y in C]);h=np.where(ab,zt,h);V=[(x,y,zf) for x,y in C]+[(x,y,z) for (x,y),z in zip(C,h)];O=[(x+(x-c[0])/math.hypot(x-c[0],y-c[1])*bord,y+(y-c[1])/math.hypot(x-c[0],y-c[1])*bord) for x,y in C];V+=[(x,y,z) for (x,y),z in zip(O,ht(O)-dz)];m=Vector((c[0],c[1],zf+.2))
+        orient_faces(mesh_from(T,V[:2*n],[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],[mp],None,False),lambda q,nn:nn.dot(m-q));orient_faces(mesh_from(T,V[:n],[tuple(range(n))],[mf],None,False),lambda q,nn:nn.z);orient_faces(mesh_from(T,V[n:],[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n) if not(ab[i] or ab[(i+1)%n])],[DK],None,False),lambda q,nn:nn.z)
+        if ab.any():q=sorted({(x,abs(y)) for (x,y),k in zip(C,ab) if k});x0,x1=q[0][0],q[-1][0];w=max(y for x,y in q);orient_faces(mesh_from(T,[(x1,-w,zt),(x1,w,zt),(x0-.02,w,zt),(x0-.02,-w,zt)],[(0,1,2,3)],[DK],None,False),lambda q,nn:-nn.z)
     # ---- compartiment moteur
-    D=[(-1.262,.0),(-1.262,.25),(-1.262,.485),(-1.345,.520),(-1.50,.500),(-1.64,.470),(-1.780,.425),(-1.832,.395),(-1.832,.20)];bac(D+[(x,-y) for x,y in D[:0:-1]],.300,DK,FE,.030)
+    D=[(-.680,.0),(-.680,.25),(-.680,.490),(-1.240,.490),(-1.275,.510),(-1.345,.520),(-1.50,.500),(-1.64,.470),(-1.780,.425),(-1.832,.395),(-1.832,.20)];bac(D+[(x,-y) for x,y in D[:0:-1]],.300,DK,FE,.030,xt=-1.26,zt=.684)
     xm=-1.500;zc=.470;X4=[xm+.0955*k for k in(1.5,.5,-.5,-1.5)]      # entraxe des cylindres 95,5 mm (estimé), moteur légèrement incliné
-    bx(.44,.20,.21,(xm,0,zc-.03),FE,.012);bx(.45,.215,.075,(xm,0,.555),AL,.008);bx(.43,.170,.052,(xm,0,.615),BL,.018);cy(.150,.045,(-1.272,0,zc-.03),AL,v=24);cy(.024,.022,(xm+.13,0,.650),CH,'z',14)      # bloc, culasse, cache-culbuteurs, cloche, bouchon d'huile
+    bx(.44,.20,.21,(xm,0,zc-.03),FE,.012);bx(.45,.215,.075,(xm,0,.555),AL,.008);bx(.43,.170,.052,(xm,0,.615),BL,.018);cy(.150,.045,(-1.272,0,zc-.03),AL,v=24);cy(.115,.300,(-1.100,0,.440),AL,v=18);bx(.200,.190,.200,(-.955,0,.420),AL,.030);cy(.024,.022,(xm+.13,0,.650),CH,'z',14)      # bloc, culasse, cache-culbuteurs, cloche, bouchon d'huile
     for k in range(5):bx(.012,.206,.13,(xm-.19+.095*k,0,zc-.05),FE,0)
     for x in X4:cy(.011,.05,(x,-.065,.648),DK,'z',8);tb([(x,-.065,.668),(x-.02,-.115,.672),(x*.35-1.665*.65+.0,-.150,.610)],.0045,DK,6)      # bougies et faisceau
     cy(.036,.085,(-1.665,-.150,.565),DK,'z',14);cy(.030,.05,(-1.665,-.150,.500),AL,'z',12)      # allumeur

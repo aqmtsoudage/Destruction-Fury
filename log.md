@@ -4474,3 +4474,14 @@ Claude Code · `feat/oldschool-alpine-a110` · départ `0b6009c` · générateur
   - 73 courbes à 800 px/m : médiane 3,5 mm, moyenne 4,2 mm, 68 sous 10 mm. **Objectif de 90 % sous 10 mm atteint ; médiane de 2 mm et moyenne de 3 mm non atteintes.**
   - Zébrures de la caisse seule en Standard : bandes continues.
 - **Limites.** Plan quatre vues dessiné à la main, dont les vues se contredisent (joint du capot moteur : 20 mm d'écart entre profil et dos). Teinte et organes mécaniques estimés, faute de source cotée.
+
+## 24 décembre 2026 — La Flèche (o2) · paquets isolés et essais en jeu
+
+Claude Code · `feat/oldschool-alpine-a110` · suite de « La Flèche (o2) · Alpine A110 1600 S de 1970, modèle d'atelier » · générateur et données de véhicule, sans raccord au catalogue
+
+- **Avant.** Le modèle n'existait que dans le générateur Blender. En jeu (raccord d'essai hors dépôt), la cloison du compartiment moteur restait debout devant le moteur au choc arrière, et les globes de phares sortaient blancs opaques dans Godot.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), `o2_coffres`** — Le fond du compartiment moteur avance jusqu'aux sièges sous une tablette (`bac` : arguments `xt`, `zt`) ; boîte de vitesses et cloche visibles derrière le moteur.
+- **`o2_x`** — À l'export, les globes de phares passent dans la pièce portée par le feu (`tlsub`, comme `u4`) : transparents dans les deux jeux, ils tombent avec le phare.
+- **Paquets `o2`** — `docs/veh/{std,xq}/o2.dfv.gz`, `assets/vehicles/{,xq/}o2.glb`, métadonnées, index, `rim_o2.jpg` (jante du modèle rendue en texture, web et Godot), identifiant ajouté à `DEFAULT_IDS` de `tools/dfv_package.py`. Standard 47 007 triangles, xHigh 128 755, 44 groupes, WHEELCLASH 0. Les autres véhicules sont inchangés dans les index et les métadonnées.
+- **Contrôle, copie de travail raccordée (non commise).** Web Low et xHigh : six chocs sans erreur ; matchs Classique, Fury et Nawak en Low, Classique en Standard, sans erreur, vrai modèle partout ; dessin par lots 0 écart en Standard. Godot : six chocs en Low, six en xHigh, aucune `SCRIPT ERROR` ; banc de conduite web et Godot sans écart ; `crush_box`, `cockpit_match`, `cockpit_fit`, `fury_kits` (2 et 3) et `lots` (0 et 3) bons. `test_dfv_packages.py` et `test_web_vehicle_packages.js` bons.
+- **Limites.** Rendu logiciel seulement ; FPS, iPhone et Godot Mobile non mesurés. Le véhicule n'est pas dans le catalogue : il attend la catégorie Old School.
