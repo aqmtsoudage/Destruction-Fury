@@ -26,7 +26,7 @@ async function essai(N) {
       if (!seen[key(p[0], p[1])]) ko.push(`place coupée du reste : ${p}`); for (const q of P.slice(0, i)) near = Math.min(near, Math.hypot(p[0] - q[0], p[1] - q[1])) });
     quart[(P[0][0] > 0 ? 1 : 0) + (P[0][1] > 0 ? 2 : 0)]++; pts.push(P[0]) } }
   if (worst < 4) ko.push(`place à ${worst.toFixed(1)} m d'un mur ou d'un obstacle`); if (near < 9) ko.push(`deux voitures à ${near.toFixed(1)} m`);
-  const q = quart.map(v => Math.round(v / pts.length * 100)); if (Math.min(...q) < 15 || Math.max(...q) > 40) ko.push(`joueur mal réparti : ${q}`);
+  const q = quart.map(v => Math.round(v / pts.length * 100)); if (pts.length >= 200 && (Math.min(...q) < 15 || Math.max(...q) > 40)) ko.push(`joueur mal réparti : ${q}`);
   mode = 'classic'; await vehNeed(Object.keys(TYPES)); let mv = 0; if (typeof Lot !== 'undefined') { Lot.prototype.now = function () { return this }; Lot.prototype.make = function* () {} } Car.prototype.supBuild = () => {};
   for (let g = 0; g < 4; g++) { state = 'menu'; newMatch(false); const o = cars.map(c => [c.x, c.z]); for (let i = 0; i < 360; i++) phys(H); cars.forEach((c, i) => { mv = Math.max(mv, Math.hypot(c.x - o[i][0], c.z - o[i][1])); if (c.hp < 100) ko.push(`${c.T.id} abîmé avant le départ`) }) }
   if (mv > .5) ko.push(`une voiture a bougé de ${mv.toFixed(2)} m pendant le décompte`);

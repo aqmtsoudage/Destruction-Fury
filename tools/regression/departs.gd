@@ -104,7 +104,7 @@ func _arena(m, kind: int, count: int) -> void:
 	if near < 9.0:
 		_ko(kind, "deux voitures à %.1f m" % near)
 	var q := quart.map(func(v: int) -> int: return roundi(v * 100.0 / maxi(1, tot)))
-	if q.min() < 15 or q.max() > 40:
+	if tot >= 200 and (q.min() < 15 or q.max() > 40):       # en dessous, le hasard suffit à déséquilibrer
 		_ko(kind, "joueur mal réparti : %s" % str(q))
 	print("arène %2d : %d voitures, mur %.1f m, écart %.1f m, quarts %s %%, tirage %.0f ms au plus, mouvement %.2f m, empreinte %08x" % [kind, m.cars.size(), wall, near, "/".join(q.map(str)), ms, move, sign])
 
