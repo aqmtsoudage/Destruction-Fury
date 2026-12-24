@@ -24,6 +24,8 @@ Arènes (numéro ARN du jeu web) :
                  boucle extérieure (le maïs lui-même est planté par le jeu)
     9 alaska     vallée glaciaire (tools/alaska_plan.py) : lac gelé, plaine de neige tassée, ravin et pont, montée
                  vers le replat de la forêt ; seule arène à porter une carte de glace (« ice »)
+   10 cote       Pacific Fury, la côte sauvage (tools/cote_plan.py) : plage, rivage compact, dunes de sable mou,
+                 Grande Dune et son saut, plateau rocheux ; réservée aux 4x4 et aux transmissions intégrales
 """
 import sys
 from pathlib import Path
@@ -34,6 +36,7 @@ import numpy as np
 
 import alaska_plan
 import city_plan
+import cote_plan
 import mais_plan
 import skate_plan
 
@@ -69,8 +72,8 @@ def fbm(x, y):
     return vnoise(x, y) * .55 + vnoise(x * 2.1 + 7.3, y * 2.1 + 3.1) * .28 + vnoise(x * 4.3 + 11.7, y * 4.3 + 5.9) * .17
 
 
-NAMES = ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking", "city", "mais", "alaska"]
-TITLES = ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking", "City", "Champ de maïs", "Alaska"]
+NAMES = ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking", "city", "mais", "alaska", "cote"]
+TITLES = ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking", "City", "Champ de maïs", "Alaska", "Pacific Fury"]
 
 
 # Dôme, « Pleins feux » : lignes de course déjà creusées au départ (tours et cercles de dérapage).
@@ -208,6 +211,7 @@ class ArenaDef:
         A5, A6, A7, A8 = arn == 5, arn == 6, arn == 7, arn == 8
         self.A7, self.A8 = A7, A8
         self.A9 = A9 = arn == 9
+        self.A10 = A10 = arn == 10
         self.A2, self.A3, self.A4, self.A5, self.A6 = A2, A3, A4, A5, A6
         self.SK = SK = A3 or A6 or A7  # sol dur partout (béton, asphalte, pavés)
         self.DIRT = DIRT = A4 or A5    # terre battue
@@ -215,12 +219,12 @@ class ArenaDef:
         A0 = arn == 0
         PS = .85 if A5 else 1.1 if (A0 or A2) else AS   # échelle des positions (Casse -15 %, Stade et Clairière +10 %)
         self.PS = PS
-        self.AX = [82.5, 70.5, skate_plan.AX, 66, 120, 66, 71, city_plan.AX, mais_plan.AX, alaska_plan.AX][arn]
-        self.AZ = [55, 70.5, skate_plan.AZ, 44, 80, 46, 46, city_plan.AZ, mais_plan.AZ, alaska_plan.AZ][arn]
-        self.AR = [23.1, 70.5, skate_plan.AR, 24, 34, 15, 10, city_plan.AR, mais_plan.AR, alaska_plan.AR][arn]
+        self.AX = [82.5, 70.5, skate_plan.AX, 66, 120, 66, 71, city_plan.AX, mais_plan.AX, alaska_plan.AX, cote_plan.AX][arn]
+        self.AZ = [55, 70.5, skate_plan.AZ, 44, 80, 46, 46, city_plan.AZ, mais_plan.AZ, alaska_plan.AZ, cote_plan.AZ][arn]
+        self.AR = [23.1, 70.5, skate_plan.AR, 24, 34, 15, 10, city_plan.AR, mais_plan.AR, alaska_plan.AR, cote_plan.AR][arn]
         self.MAXC = 20 if XL else 12
-        self.BANK = 0 if (A2 or A6 or A7 or A8 or A9) else skate_plan.WALL if A3 else 3.3 if A4 else 1.4 if A5 else 2.6
-        self.TZ = [] if (A2 or SK or DIRT or A8 or A9) else [[v * PS for v in t] for t in [[0, 0, 15, 9.5, 4], [10, 33, 30, 3.5, 2], [-10, -33, 30, 3.5, 2]]]
+        self.BANK = 0 if (A2 or A6 or A7 or A8 or A9 or A10) else skate_plan.WALL if A3 else 3.3 if A4 else 1.4 if A5 else 2.6
+        self.TZ = [] if (A2 or SK or DIRT or A8 or A9 or A10) else [[v * PS for v in t] for t in [[0, 0, 15, 9.5, 4], [10, 33, 30, 3.5, 2], [-10, -33, 30, 3.5, 2]]]
         if A4:
             self.MOUNDS = [[-28, -13, 7, 7, .9], [28, 13, 7, 7, .9], [-18, 21, 5.6, 8, .7], [18, -21, 5.6, 8, .7], [-46, 8, 6, 6, .75], [46, -8, 6, 6, .75]]
         elif A5:
@@ -265,7 +269,7 @@ class ArenaDef:
         return lerp(11, 7.5, smooth(-6, 0, np.abs(x) - (self.AX - self.AR)) * smooth(-6, 0, np.abs(z) - (self.AZ - self.AR)))
 
     def bank_band(self, x, z):
-        if self.A2 or self.SK or self.DIRT or self.A8 or self.A9:
+        if self.A2 or self.SK or self.DIRT or self.A8 or self.A9 or self.A10:
             return np.zeros_like(x)
         w = self.bank_w(x, z)
         return smooth(-w - 1.6, -w - 1, self.sdf(x, z))
@@ -276,6 +280,8 @@ class ArenaDef:
         return self.BANK * t ** (2.3 if self.SK else 2.6 if self.DIRT else 1.7)
 
     def tar_fn(self, x, z):
+        if self.A10:
+            return cote_plan.tar(x, z)
         if self.SK:
             return np.ones_like(x)
         if self.DIRT or self.A9:
@@ -295,6 +301,8 @@ class ArenaDef:
             return mais_plan.mud(x, z)
         if self.A9:
             return alaska_plan.mud(x, z)
+        if self.A10:
+            return cote_plan.mud(x, z)
         if self.DIRT:
             f = fbm(x * .06 + 7.3, z * .06 + 2.1)
             return np.clip(.22 + (f - .45) * 1.6, .12, .85) * (1 - smooth(-9, -4, self.sdf(x, z)) * .5)
@@ -328,6 +336,8 @@ class ArenaDef:
             return mais_plan.height(x, z)
         if self.A9:
             return alaska_plan.height(x, z)
+        if self.A10:
+            return cote_plan.height(x, z)      # tout le relief vient du plan, talus compris ; la mer est à 0
         if self.A3:
             return skate_plan.height(x, z)     # tout le relief vient du plan : ni talus d'enceinte, ni pont
         if self.SK:
@@ -403,7 +413,7 @@ def main():
     root = Path(__file__).resolve().parent.parent
     out = root / "assets" / "arenas"
     out.mkdir(parents=True, exist_ok=True)
-    for arn in ([int(a) for a in sys.argv[1:]] or [0, 1, 2, 3, 5, 6, 7, 8, 9]):
+    for arn in ([int(a) for a in sys.argv[1:]] or [0, 1, 2, 3, 5, 6, 7, 8, 9, 10]):
         arena = ArenaDef(arn)
         g = arena.grids()
         write_tres(arena, g, out / (arena.name + ".tres"))

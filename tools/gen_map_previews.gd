@@ -83,6 +83,12 @@ func _run() -> void:
 			# Alaska : depuis la crête du plateau, vers la plaine, le lac gelé, le glacier et l'aurore.
 			cam.global_position = Vector3(-8.0, 12.0, -68.0)
 			cam.look_at(Vector3(4.0, 17.0, 200.0), Vector3.UP)
+		if kind == 10:
+			# Pacific Fury : au-dessus du récif, vers la baie, l'écume, le camp, l'arche et le cap dans le soleil du soir.
+			cam.far = 2600.0
+			cam.fov = 60.0
+			cam.global_position = Vector3(104.0, 24.0, -96.0)
+			cam.look_at(Vector3(-70.0, 6.0, -28.0), Vector3.UP)
 		for i in 20:
 			await process_frame
 		await RenderingServer.frame_post_draw

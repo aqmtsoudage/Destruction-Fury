@@ -7,7 +7,7 @@ Sportives et grandes automobiles de 1960 à 1970. Groupe du catalogue, distinct 
 - `oldschool` n'existe que dans `CATS` (web) et `Shop.CATS` (Godot), après Classics. Ne jamais l'écrire dans `cat` : une Old School garde `cat:'car'`.
 - Ambiance de l'habitacle : celle de Classics, par `ckFam` (web) et `CarCockpit.family` (Godot), qui lisent la liste du catalogue. Rien à ajouter par véhicule.
 - Ordre affiché : masse à vide réelle, du plus léger au plus lourd.
-- Alaska n'admet que les transmissions intégrales : aucune des huit voitures prévues n'y entre, la règle s'applique seule d'après `drive`.
+- Alaska n'admet que les transmissions intégrales, Pacific Fury y ajoute les 4x4 : aucune des huit voitures prévues n'y entre. La règle s'applique seule d'après `drive` ; l'onglet Old School y reste estompé.
 - Le menu a sept onglets, sur deux rangées sous 560 px de large. Un huitième demande de revoir `#menu .tabs` et `_veh`.
 
 ## Liste de travail
