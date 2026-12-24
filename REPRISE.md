@@ -1,3 +1,13 @@
+# o3 · feat/oldschool-porsche-911s
+
+## État livré · La Précieuse, jouable sur Web et Godot
+
+24 décembre 2026. Quatrième voiture d'Old School, [PR 223](https://github.com/aqmtsoudage/Destruction-Fury/pull/223) fusionnée dans `main` à la demande du propriétaire. Standard 41 805 triangles, xHigh 132 696, 47 maillages, 22 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o3.md ; essais dans log.md.
+
+- Planche : guides/vehicules/o3.jpg. Contrôles : guides/vehicules/o3-controles.jpg.
+- Ouvert : silhouettes de face et de dos au-dessus de l'objectif en millimètres (le plan d'usine se contredit de 4 à 9 mm en largeur) ; aucun essai sur appareil réel.
+- Prochaine action : essai par le propriétaire sur PC et iPhone.
+
 # o7 · feat/oldschool-mustang-1967
 
 ## État livré · La Sauvage, jouable sur Web et Godot
