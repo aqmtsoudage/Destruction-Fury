@@ -78,7 +78,7 @@ static func box_places(ar: Arena) -> Array[Vector2]:
 			var hi := 150.0
 			for k in 18:
 				var m := (lo + hi) * 0.5
-				if ar.sdf(dx * m, dz * m) < -10.0:
+				if (ar.sdf(dx * m, dz * m) if ar.kind != Arena.ALASKA else ar.asdf(dx * m, dz * m)) < -10.0:      # pas de caisse sur la glace fragile
 					lo = m
 				else:
 					hi = m

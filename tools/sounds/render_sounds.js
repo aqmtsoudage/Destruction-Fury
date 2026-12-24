@@ -1,6 +1,7 @@
 // Fabrique les sons du jeu (assets/sounds/sfx/*.wav et assets/sounds/music.ogg) à partir
 // du code audio du jeu web, rejoué dans Chromium (voir synth.js).
 // Usage : node tools/sounds/render_sounds.js   (Playwright et ffmpeg nécessaires)
+//         node tools/sounds/render_sounds.js ice_crack ice_break   (ces bruitages seulement, les autres fichiers restent)
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -38,7 +39,8 @@ function peak(r) { let p = 0; for (const c of r.ch) for (const v of c) p = Math.
   const page = await browser.newPage();
   await page.setContent('<html><body></body></html>');
   await page.addScriptTag({ path: path.join(__dirname, 'synth.js') });
-  const gains = {};
+  const only = process.argv.slice(2);
+  const gains = only.length ? JSON.parse(fs.readFileSync(path.join(OUT, 'gains.json'), 'utf8')) : {};
   const one = async (name, fn, ...args) => {
     let r = await page.evaluate(([f, a]) => window[f](...a), [fn, args]);
     if (fn === 'renderSfx') r = trim(r);
@@ -48,12 +50,18 @@ function peak(r) { let p = 0; for (const c of r.ch) for (const v of c) p = Math.
     wav(path.join(OUT, name + '.wav'), r);
     console.log(name, (r.ch[0].length / r.sr).toFixed(2) + ' s', 'crête ' + p.toFixed(2));
   };
+  if (only.length) {
+    for (const n of only) { delete gains[n]; await one(n, 'renderSfx', n); }
+    fs.writeFileSync(path.join(OUT, 'gains.json'), JSON.stringify(gains, null, 1) + '\n');
+    await browser.close();
+    return;
+  }
   // Chocs : 3 forces (I = 3, 7, 13 dans crash() du jeu web), léger ou lourd.
   for (const [k, I] of [[1, 3], [2, 7], [3, 13]]) {
     await one('crash_' + k, 'renderSfx', 'crash', I, false);
     await one('crash_heavy_' + k, 'renderSfx', 'crash', I, true);
   }
-  for (const n of ['glass', 'pop', 'shift', 'horn', 'thunder', 'boom', 'flame', 'toss', 'launch', 'splash']) await one(n, 'renderSfx', n);
+  for (const n of ['glass', 'pop', 'shift', 'horn', 'thunder', 'boom', 'flame', 'toss', 'launch', 'splash', 'ice_crack', 'ice_break']) await one(n, 'renderSfx', n);
   for (const f of [440, 660, 880, 1320, 1500]) await one('beep_' + f, 'renderSfx', 'beep', f);
   for (const n of ['skid', 'squeal', 'roll', 'scrape', 'wind', 'crowd', 'crowd2', 'rain']) await one('loop_' + n, 'renderLoop', n);
   fs.writeFileSync(path.join(OUT, 'gains.json'), JSON.stringify(gains, null, 1) + '\n');
