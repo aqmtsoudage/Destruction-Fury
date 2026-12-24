@@ -5017,3 +5017,17 @@ Claude Code · `feat/oldschool-mustang-1967` · base [b1ea57c](https://github.co
 - **Tests Godot** (4.7, sans affichage) — Import sans erreur de script ; parties Low Classique, Standard Fury, xHigh Nawak à huit voitures : bon GLB ; `drive.tscn` 0 écart avec le web ; `cockpit_fit` High et xHigh, `cockpit_match` Standard Nawak, `fury_kits` High et xHigh, `crush_box` : OK. Six chocs en Standard (OpenGL logiciel) relus.
 - **Non testé** — iPhone, PC, Mac et carte graphique réels, FPS, multijoueur, écoute du son.
 - **Suite** — Fusion de la branche `o1`, planche, essais après fusion.
+
+## 24 décembre 2026 — La Sauvage (o7), deuxième jalon · Fusion, planche et essais après fusion
+
+Claude Code · `feat/oldschool-mustang-1967` · base 7be7461, fusion de [e55fc3b](https://github.com/aqmtsoudage/Destruction-Fury/commit/e55fc3b) (`feat/oldschool-jaguar-type-e`, `main` jusqu'à la PR 227) · Web et Godot · suite de l'entrée « premier jalon »
+
+- **Conflits.** `AGENTS.md`, `README.md` (49 véhicules, 10 arènes), ce journal, `docs/index.html` (`CATS`) : les deux côtés gardés. `o7`, propulsion hors catégorie 4x4, n'est admis ni en Alaska ni dans Pacific Fury, par les règles communes.
+- **[guides/vehicules/o7.jpg](guides/vehicules/o7.jpg)** — Planche : dix rendus Blender du modèle xHigh, gris de contrôle et Nightmist Blue au même cadrage, quatre gros plans, chiffres et limites.
+- **Fiche** (`docs/fiches/o7*.webp`, `assets/ui/fiches/o7*.res`) — Rendue de nouveau après le changement de fond de calandre et d'encadrements de feux.
+- **Tests Web** (Chromium, rendu logiciel, après fusion) — `test_dfv_packages.py` 49 + 49, `test_web_vehicle_packages.js`, `drive_web.js` 49 véhicules : OK. `cote_regles_web.js` : 39/39. Menu réel à 393 × 760 : onglet Old School, carte, garage, fiche et personnalisation d'`o7`, 0 erreur. `lots_web.js` : 9 états, 0 écart, sur une copie qui lance la partie avec `o7` ; la version du dépôt s'arrête sur « modèle absent » pour tout véhicule non chargé d'avance, défaut antérieur non corrigé ici.
+- **Tests Godot** (4.7, sans affichage) — Import sans erreur de script, parties Low Nawak, Standard Classique, xHigh Fury à huit voitures, `drive.tscn` (`o7`, `o1`, `e3`) 0 écart avec le web, `cote_regles.gd` 38/38.
+- **Rejoué après la fusion du feu et de la fumée** — Web Standard Fury : chocs avant, arrière et côté, vue cockpit, 0 erreur, captures relues. Godot : `cockpit_fit` tout le catalogue, `cockpit_match` `o7` Standard Nawak, `crush_box` `o7` et `o1`, `fury_kits` `o7` en High et xHigh : OK.
+- **Vu, non corrigé** — `fury_kits` sur tout le catalogue échoue sur `rc` (« ancrage modifié »), pareil sur la branche de La Féline sans `o7` : le moteur arrière de la Fusée (`capm`, a80406c) n'est pas connu du test. Le « `fury_kits` OK » du premier jalon ne portait que sur `o7`.
+- **Non testé** — Appareils réels, FPS, multijoueur, écoute du son.
+
