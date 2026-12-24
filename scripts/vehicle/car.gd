@@ -193,6 +193,7 @@ var wb := 2.7             # empattement
 var a := 1.3              # centre de gravité -> essieu avant
 var b := 1.3              # centre de gravité -> essieu arrière
 var wx := 0.8             # demi-voie
+var wxa := Vector2(0.8, 0.8)   # demi-voies avant et arrière (métadonnée « wxa » ; sinon wx aux deux essieux)
 var hcg := 0.6            # hauteur du centre de gravité (transfert de charge)
 var hc := 0.6             # hauteur du centre de rotation de la caisse (hc du jeu web)
 var i_roll := 1000.0      # inerties de roulis et de tangage du jeu web (Ir, Ip)
@@ -254,6 +255,7 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 	b = float(t["cgF"]) * wb
 	a = wb - b
 	wx = m.get("wx", float(t["W"]) * 0.5 - ww * 0.3)
+	wxa = Vector2(float(m["wxa"][0]), float(m["wxa"][1])) if m.has("wxa") else Vector2(wx, wx)
 	hcg = t["hcg"]
 	hc = float(t["ride"]) * 0.7 + float(t["H"]) * 0.5 + float(t["cabH"]) * 0.1
 	_hl = float(t["L"]) * 0.5
@@ -519,7 +521,8 @@ func _build_wheels(t: Dictionary) -> void:
 		var front := i < 2
 		var side := 1.0 if i % 2 == 0 else -1.0
 		var z := a if front else -b
-		var w := {"x": wx * side, "z": z, "front": front, "side": side, "contact": false, "y": wr, "dist": 0.0,
+		var tx := wxa.x if front else wxa.y
+		var w := {"x": tx * side, "z": z, "front": front, "side": side, "contact": false, "y": wr, "dist": 0.0,
 			"force": 0.0, "pen": -1.0, "sy": -S0, "nodes": [], "tires": []}
 		var zs := [z]
 		if tandem and not front:
@@ -535,7 +538,7 @@ func _build_wheels(t: Dictionary) -> void:
 				spots.append(Vector2(dx, zz))
 		for sp_ in spots:
 			var pivot := Node3D.new()
-			pivot.position = Vector3(wx * side + side * sp_.x, wr, sp_.y)
+			pivot.position = Vector3(tx * side + side * sp_.x, wr, sp_.y)
 			pivot.set_meta("x0", side * sp_.x)
 			pivot.set_meta("z0", sp_.y)
 			var spn := Node3D.new()
@@ -587,7 +590,7 @@ func _build_wheels(t: Dictionary) -> void:
 		var sph := SphereShape3D.new()
 		sph.radius = wr * 0.4
 		hs.shape = sph
-		hs.position = Vector3(wx * side, wr, z)
+		hs.position = Vector3(tx * side, wr, z)
 		hs.disabled = true
 		add_child(hs)
 		_hubs.append(hs)

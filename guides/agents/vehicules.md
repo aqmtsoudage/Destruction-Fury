@@ -35,6 +35,7 @@ Lire obligatoirement pour toute intervention sur la géométrie, les données, l
 
 **Chaîne de fabrication** (détails : `tools/blender/README.md`)
 1. Modèle : `tools/blender/blend_cars.py`, une fiche `SPEC0` et une fonction `<id>_x` par véhicule ; cotes de jeu dans `GAME`, `RK`, `EXH`.
+   Voies avant et arrière différentes : clé `voies=1` dans `SPEC0`, qui exporte `wxa` (demi-voies avant, arrière) depuis `wyA`. Les deux jeux posent alors chaque essieu à sa voie ; sans elle, `wx` sert aux deux (exemple : `o8`).
 2. Export : `EXPORT=1 blender -b -P tools/blender/blend_cars.py -- <id>` puis `XQ=1` pour la version xHigh ; `CHECKW=1` doit donner `WHEELCLASH 0`.
 3. Paquets : `IDS=<id> DF_VEH=docs/veh/std python3 tools/blender/pack_veh.py` (export Standard), puis `DF_VEH=docs/veh/xq` avec le dossier d’export XQ correspondant. Chaque qualité contient `<id>.dfv.gz` et un petit `index.json` ; conserver les autres paquets à l’identique. Préciser `DF_VEXP` si nécessaire.
 4. Godot : `IDS=<id> python3 tools/dfv_to_glb.py docs/veh/std assets/vehicles docs/tex` (modèle et `vehicles_meta.gd` mis à jour en conservant les autres entrées) ; pour xHigh, convertis avec `IDS=<id>`, `docs/veh/xq` et un dossier temporaire, puis copie seulement le .glb correspondant dans `assets/vehicles/xq/`. Ne retouche jamais un .glb ou `vehicles_meta.gd` à la main.

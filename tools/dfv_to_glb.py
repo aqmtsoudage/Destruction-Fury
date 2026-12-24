@@ -32,7 +32,7 @@ LAMP_TEX = {"head": "lamp_head.jpg", "tail": "lamp_tail.jpg"}
 # VehicleTypes.SCALE (scripts/data/vehicle_types.gd). Les paquets DFV1 web restent aux cotes réelles.
 SCALE = 1.38
 # Champs de l'en-tête exprimés en mètres (le reste : identifiants, seuils, matériaux, décalages binaires).
-METRIC = ("L", "W", "wx", "axles", "roof", "hood", "fz", "door", "L2", "zWF", "zWR", "eng", "exh",
+METRIC = ("L", "W", "wx", "wxa", "axles", "roof", "hood", "fz", "door", "L2", "zWF", "zWR", "eng", "exh",
           "seams", "belt", "hz", "tz", "side", "bot", "hy", "gate", "pan", "lid", "hc", "capm")
 
 

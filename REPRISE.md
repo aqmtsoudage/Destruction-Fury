@@ -1,3 +1,14 @@
+# o8 · feat/oldschool-citroen-ds21
+
+## État livré · La Déesse, jouable sur Web et Godot
+
+24 décembre 2026. Huitième et dernière voiture prévue d'Old School, PR vers `main`, non fusionnée. Standard 46 318 triangles, xHigh 134 793, 53 maillages, 24 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o8.md ; essais dans log.md.
+
+- Planche : guides/vehicules/o8.jpg.
+- Ajout commun : `wxa`, voies avant et arrière distinctes, sans effet sur les véhicules qui ne le portent pas.
+- Ouvert : IoU de face (97,23 %) et de dos (96,87 %), courbes (médiane 3,5 mm) sous les objectifs, faute de plan d'usine net ; `crush_box.gd` échoue au départ à 9 m du mur ; aucun essai sur appareil réel ni en multijoueur.
+- Prochaine action : essai par le propriétaire, puis décision de fusion ; `CATS`, `TYPES`, `SIL` et `DEFAULT_IDS` se touchent avec les autres Old School, garder les deux côtés.
+
 # o5 · feat/oldschool-mercedes-280sl
 
 ## État livré · La Riviera, jouable sur Web et Godot

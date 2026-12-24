@@ -5318,3 +5318,42 @@ Claude Code · `feat/oldschool-mercedes-280sl` · base [37db36b](https://github.
 - **Tests Godot** (4.7, rendu logiciel) — Import, `drive.tscn` (mêmes trois, 0 écart avec le web), mêmes trois départs, `cockpit_fit` : 0 erreur de script. `cote_regles.gd` 38/38.
 - **Limites** — Chocs et `cockpit_match` non refaits : le code des dégâts n'a reçu que l'identifiant `o6`. Aucun appareil réel, ni FPS ni multijoueur.
 - **Fusion** — PR 228 fusionnée dans `main` à la demande du propriétaire ; `main` inchangé depuis les essais ci-dessus, seule la note `REPRISE.md` a changé.
+
+## 24 décembre 2026 — La Déesse (o8) · Modèle, voies distinctes et raccordement aux deux jeux
+
+Claude Code · `feat/oldschool-citroen-ds21` · base [5fe6ba5](https://github.com/aqmtsoudage/Destruction-Fury/commit/5fe6ba5) (`main` jusqu'à la PR 229) · Web et Godot · suite des entrées « La Féline (o1) » et « La Sauvage (o7) »
+
+- **Avant.** `o8` réservé dans [guides/oldschool.md](guides/oldschool.md), sans modèle. Les deux jeux posaient les quatre roues à la même distance de l'axe (`wx`).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — Bloc `O8-BLOCK-BEGIN…END` : `O8Skin`, `O8Bump`, `O8Vit`, `O8Bai` (caisse, boucliers, vitres), `O8_C` (contours), `hullfix_o8`, `o8_x`, `rim_o8`, `o8_roue`, `o8_habitacle`, `o8_coffre`. Fiche `SPEC0`, `GAME`, `RK`, `EXH`, une ligne dans `wheel`. Dans l'export, `wxa` est écrit si la fiche porte `voies`.
+- **Voies distinctes** — [docs/index.html](docs/index.html) (`vScale`, montage des roues, coins de train) et [scripts/vehicle/car.gd](scripts/vehicle/car.gd) (`wxa`, roues, pivots, moyeux) lisent `wxa` ; `tools/dfv_to_glb.py` le met à l'échelle. Raison : voies homologuées de 1 500 et 1 300 mm. Absent, `wx` sert aux deux essieux comme avant ; seul `o8` le porte.
+- **Paquets** (`IDS=o8`) — `docs/veh/{std,xq}/o8.dfv.gz`, `assets/vehicles/o8.glb`, `assets/vehicles/xq/o8.glb`, index, `vehicles_meta.gd`, jante `rim_o8.jpg`, fiche et vignette. Standard 46 098 triangles, xHigh 134 573, 53 maillages, 24 matières, `WHEELCLASH` 0 dans les deux.
+- **Raccordement** — Web : `TYPES`, `VNAME`, `SIL`, `ENGP`, `FLUSH`, `CATS`. Godot : `REAL`, `NAMES`, `Shop.CATS`, `silhouettes.gd`, `ENGP` de `sound.gd`, `FLUSH` de `car_damage.gd`. `DEFAULT_IDS` de `tools/dfv_package.py`. Aucune loi de conduite, de suspension, de choc ou de son modifiée : le caractère vient des seules données du véhicule.
+- **Corrigé en cours de route** — Joue de moteur qui perçait la jupe avant. Caisse bleue visible sous le pavillon gris enfoncé : toit affiné, tôle cachée abaissée de 32 mm ; quelques éclats restent. Jour entre les passages de roue avant. Reflets hachés du pare-brise.
+- **Mesures** — IoU : profil 98,84 %, dessus 99,28 %, face 97,23 %, dos 96,87 %. Courbes : médiane 3,5 mm, moyenne 5,2 mm, 85 % sous 10 mm. **Face, dos et courbes sous les objectifs demandés** (98,5 % ; 2 mm, 3 mm, 90 %). Référence : dessin tiers recalé. Détail : [guides/o8.md](guides/o8.md). Les courbes ont été relevées avant les deux dernières corrections, qui ne touchent aucune surface mesurée.
+- **Tests Web** (Chromium, rendu logiciel) — `test_dfv_packages.py` 50 + 50, `test_web_vehicle_packages.js`, `drive_web.js` (`o8`, `o1`, `o7`, `g1`, `wg`, `u2`) : OK. Parties Low Classique, Low Nawak, Standard Classique, Standard Fury, xHigh Nawak : `o8` chargé depuis son propre paquet, conduit par le joueur et par l'IA, 0 erreur ; roues à ± 1,035 et ± 0,897 m, longueur 6,676 m (× 1,38 une seule fois), débattement de −0,22 à + 0,14 m. Garage, fiche, statistiques et vue cockpit relus. Six chocs en Low et trois en xHigh avant les deux dernières corrections : pièces détachées sans reste. `lots_web.js` : 9 états, 0 écart, sur une copie qui lance la partie avec `o8` (même défaut antérieur que pour `o7`).
+- **Tests Godot** (4.7.2, sans affichage) — Import sans erreur de script, une fois terminé : interrompu, il laisse des erreurs de cache. `drive.tscn` 0 écart avec le web ; `cockpit_fit`, `cockpit_match` Standard Nawak, `fury_kits` High et xHigh : OK. Parties Low Classique, Standard Fury, xHigh Nawak avec `o8` joueur et `o8` IA : bon GLB. Six chocs en Low (OpenGL logiciel) relus.
+- **Échec consigné** — `tools/regression/crush_box.gd` renvoie ECHEC pour `o8` contre le mur : le banc pose la voiture à 9 m, nez tassé collé au talus du Stade. À 8, 10, 12 et 15 m, contact correct aux cinq chocs (copie non versée). `o1` et `ht` passent. Banc non modifié.
+- **Vu, non corrigé** — En scène (Godot Low), environ 168 000 triangles visibles contre 150 000 pour `o7` : la caisse est redécoupée pour les dégâts et elle est grande. Effet sur la fluidité non mesuré.
+- **Non testé** — iPhone, PC, Mac et carte graphique réels, FPS, multijoueur, écoute du son.
+- **Reprise** — Prochaine action : essai par le propriétaire, puis décision de fusion. `CATS`, `TYPES`, `SIL` et `DEFAULT_IDS` se touchent avec les autres Old School : garder les deux côtés.
+
+## 24 décembre 2026 — La Déesse (o8), deuxième jalon · Tablier, planche et fiche
+
+Claude Code · `feat/oldschool-citroen-ds21` · base : premier jalon, même branche · Web et Godot · suite de l'entrée précédente
+
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** (`o8_x`) — Tablier noir entre moteur et habitacle. Avant : capot arraché, on voyait les sièges à travers la baie. Paquets refaits : Standard 46 318 triangles, xHigh 134 793, 53 maillages, 24 matières, `WHEELCLASH` 0 dans les deux.
+- **[guides/vehicules/o8.jpg](guides/vehicules/o8.jpg)** — Planche : dix rendus Blender du modèle xHigh, dont deux grandes vues axiales, gris de contrôle et Blanc Carrare au même cadrage, quatre gros plans, chiffres et limites.
+- **Fiche** — `docs/fiches/o8*.webp`, `assets/ui/fiches/o8*.res`.
+- **Tests rejoués sur les paquets définitifs** — `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; parties Godot Low Classique, Standard Fury et xHigh Nawak : OK.
+- **Chocs relus** — Six chocs en web Standard, en Godot Low et en Godot xHigh (OpenGL logiciel) avant l'ajout du tablier ; chocs avant et gros choc rejoués après, en Godot Standard : baie fermée, pièces détachées sans reste.
+
+## 24 décembre 2026 — La Déesse (o8), troisième jalon · Fusion de `main` et essais sur l'ensemble
+
+Claude Code · `feat/oldschool-citroen-ds21` · base : deuxième jalon, fusion de `main` à 9a156731 (`o2`, `o3`, `o4`, `o5`, `o6`) · Web et Godot · suite de l'entrée précédente
+
+- **Conflits** — Quatorze fichiers partagés (catalogue, index, sons, boutique, silhouettes, dégâts, documentation) : version de `main` gardée, ajouts de `o8` remis à côté. 55 véhicules ; `CATS` dans le même ordre dans les deux jeux.
+- **Générateur** — `o8` réexporté depuis `blend_cars.py` fusionné : mêmes triangles, même nombre de sommets, `WHEELCLASH` 0. Les octets diffèrent d'un export à l'autre (ordre d'écriture) ; les paquets du deuxième jalon sont gardés.
+- **Tests Web** (Chromium, rendu logiciel) — `test_dfv_packages.py` 55 + 55 ; `test_web_vehicle_packages.js` 110 paquets ; `drive_web.js` 55 véhicules ; `cote_regles_web.js` 39/39 après un premier essai coupé par une limite de temps trop courte ; partie Classique Standard avec `o8` joueur et IA : bon paquet, voies ±1,035 et ±0,897 m, 0 erreur ; chocs avant et gros choc en Standard : OK.
+- **Tests Godot** (4.7, sans affichage, sauf chocs en OpenGL logiciel) — import sans erreur de script ; `drive.tscn` 55 véhicules, 0 écart avec le web ; `cote_regles.gd` 38/38 ; `cockpit_fit.gd` (`o8`, `o1`, `o5`, `o6`), `cockpit_match.gd`, `fury_kits.gd` xHigh : OK ; parties Low Nawak, Standard Classique, xHigh Fury : 0 erreur ; chocs avant et gros choc en xHigh : OK.
+- **Échec conservé** — `crush_box.gd -- 0 o8`, décrit au premier jalon : départ du banc trop près du mur, banc non modifié. Non rejoué après l'ajout du tablier.
+- **Non testé** — iPhone, PC, Mac et carte graphique réels, FPS, multijoueur, écoute du son.
