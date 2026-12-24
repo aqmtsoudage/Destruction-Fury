@@ -7,7 +7,7 @@ Sportives et grandes automobiles de 1960 à 1970. Groupe du catalogue, distinct 
 - `oldschool` n'existe que dans `CATS` (web) et `Shop.CATS` (Godot), après Classics. Ne jamais l'écrire dans `cat` : une Old School garde `cat:'car'`.
 - Ambiance de l'habitacle : celle de Classics, par `ckFam` (web) et `CarCockpit.family` (Godot), qui lisent la liste du catalogue. Rien à ajouter par véhicule.
 - Ordre affiché : masse à vide réelle, du plus léger au plus lourd.
-- Alaska n'admet que les transmissions intégrales : aucune des huit voitures prévues n'y entre, la règle s'applique seule d'après `drive`.
+- Alaska n'admet que les transmissions intégrales, Pacific Fury y ajoute les 4x4 : aucune des huit voitures prévues n'y entre. La règle s'applique seule d'après `drive` ; l'onglet Old School y reste estompé.
 - Le menu a sept onglets, sur deux rangées sous 560 px de large. Un huitième demande de revoir `#menu .tabs` et `_veh`.
 
 ## Liste de travail
@@ -19,10 +19,10 @@ Rien n'entre dans `CATS`, `TYPES`, `REAL` ou les index avant l'intégration comp
 | `o1` | Jaguar Type E 3.8 | [La Féline](o1.md) : vitesse, élégance | nez vulnérable, arrière mobile, garde au sol | intégré |
 | `o2` | Alpine A110 1600 S | agilité | très légère, peu protégée | à faire |
 | `o3` | Porsche 911 S 2.0 | [La Précieuse](o3.md) : vivacité, motricité arrière | décroche au lever de pied, peu protégée | intégré |
-| `o4` | Ferrari 250 GT Lusso | performances, finesse | fragile, peu de couple à bas régime | à faire |
+| `o4` | Ferrari 250 GT Lusso | [La Diva](o4.md) : vitesse, reprises | fragile, peu de couple à bas régime | intégré |
 | `o5` | Mercedes 280 SL | équilibre | aucun point dominant | à faire |
 | `o6` | Aston Martin DB5 | couple, stabilité | lourde, tourne large | à faire |
-| `o7` | Ford Mustang Fastback | puissance, inertie | freinage, train avant chargé | à faire |
+| `o7` | Ford Mustang GT Fastback | [La Sauvage](o7.md) : couple, inertie | motricité, freinage, train avant chargé | intégré |
 | `o8` | Citroën DS 21 Pallas | traction, confort | la moins puissante, élargit à pleins gaz | à faire |
 
 Aucun modèle ne cumule masse, vitesse et blindage. Le caractère vient des données réelles (`wf`, `eng:'r'`, `drive`, `ch`, `nm`), jamais d'un couple calculé retouché : voir [Conduite](agents/vehicules.md).

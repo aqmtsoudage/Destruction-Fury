@@ -2,21 +2,31 @@
 
 ## État livré · La Précieuse, jouable sur Web et Godot
 
-24 décembre 2026. Deuxième voiture intégrée à Old School, PR ouverte vers la branche de La Féline, non fusionnée. Standard 41 805 triangles, xHigh 132 696, 47 maillages, 22 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o3.md ; essais dans log.md.
+24 décembre 2026. Quatrième voiture d'Old School, [PR 223](https://github.com/aqmtsoudage/Destruction-Fury/pull/223) fusionnée dans `main` à la demande du propriétaire. Standard 41 805 triangles, xHigh 132 696, 47 maillages, 22 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o3.md ; essais dans log.md.
 
 - Planche : guides/vehicules/o3.jpg. Contrôles : guides/vehicules/o3-controles.jpg.
 - Ouvert : silhouettes de face et de dos au-dessus de l'objectif en millimètres (le plan d'usine se contredit de 4 à 9 mm en largeur) ; aucun essai sur appareil réel.
-- Prochaine action : essai par le propriétaire, puis fusion après La Féline.
+- Prochaine action : essai par le propriétaire sur PC et iPhone.
+
+# o7 · feat/oldschool-mustang-1967
+
+## État livré · La Sauvage, jouable sur Web et Godot
+
+24 décembre 2026. Deuxième voiture d'Old School, PR vers `main`, non fusionnée ; la catégorie est dans `main` depuis la [PR 222](https://github.com/aqmtsoudage/Destruction-Fury/pull/222). Standard 49 021 triangles, xHigh 125 113, 47 maillages, 22 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o7.md ; essais dans log.md.
+
+- Planche : guides/vehicules/o7.jpg.
+- Ouvert : face, dos et dessus non certifiables sans plan ; côté de la sortie d'échappement supposé ; aucun essai sur appareil réel ni en multijoueur.
+- Prochaine action : essai par le propriétaire, puis décision de fusion ; `CATS`, `TYPES`, `SIL` et `DEFAULT_IDS` se touchent avec les autres Old School, garder les deux côtés.
 
 # o1 · feat/oldschool-jaguar-type-e
 
 ## État livré · La Féline, jouable sur Web et Godot
 
-23 décembre 2026. Première voiture de la catégorie Old School, PR brouillon, non fusionnée. Standard 49 974 triangles, xHigh 138 092, 46 maillages, 24 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o1.md ; méthode et liste des sept suivantes dans guides/oldschool.md ; essais dans log.md.
+24 décembre 2026. Première voiture de la catégorie Old School, [PR 222](https://github.com/aqmtsoudage/Destruction-Fury/pull/222), fusion demandée par le propriétaire. Standard 49 974 triangles, xHigh 138 092, 46 maillages, 24 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o1.md ; méthode et liste des sept suivantes dans guides/oldschool.md ; essais dans log.md.
 
 - Planche : guides/vehicules/o1.jpg. Contrôles : guides/vehicules/o1-controles.jpg.
-- Ouvert : face et dos non certifiables tant qu'aucun plan d'usine n'est trouvé ; phares, feux, lunette et hayon calés sur photos ; aucun essai sur appareil réel.
-- Prochaine action : essai par le propriétaire sur iPhone et PC, puis décision de fusion.
+- Ouvert : face et dos non certifiables tant qu'aucun plan d'usine n'est trouvé ; phares, feux, lunette et hayon calés sur photos ; aucun essai sur appareil réel ; reflets orange de la sonde Godot en xHigh à vérifier sur une vraie carte graphique (log.md, cinquième jalon).
+- Prochaine action : essai par le propriétaire sur iPhone et PC.
 
 # e3 · feat/classics-bmw-m3-e30
 
