@@ -81,6 +81,7 @@ uniform vec3 primer : source_color = vec3(0.4, 0.4, 0.38);
 uniform float soot = 0.0;                    // suie autour du moteur (0 à 1)
 uniform vec3 eng = vec3(0.0, 0.9, 1.8);
 uniform float dirt = 0.0;                    // boue sur la carrosserie (0 à 1)
+uniform vec3 dirt_col = vec3(0.3, 0.23, 0.15);   // couleur de cette salissure (Alaska : neige collée, voir car.gd)
 uniform vec4 arch = vec4(0.0);               // demi-voie, rayon de roue, essieu avant, essieu arrière
 uniform bool hq = false;                     // qualité HQ : paillettes et éclaboussures de boue
 instance uniform vec4 tint = vec4(0.0);
@@ -364,10 +365,16 @@ void fragment() {
 	w /= w.x + w.y + w.z + 1e-4;
 	// Masques : R rayures, G écaillage, B rouille et grain, A coulures (environ 0,6 m par motif).
 	// (Toujours lus, même en Textures « Simples » : une seule lecture en Low, voir tri().)
-	vec4 M = tri(dmg_m, lpos * 1.6, w);
-	// Rayures dans le sens du frottement : la même carte étirée de 4 fois à l'horizontale (en long sur les flancs,
-	// en travers sur le nez et la queue), comme les traces d'un mur ou d'un rail.
-	float sr = tri(dmg_m, lpos * vec3(0.4, 1.6, 0.4), w).r;
+	// Tôle intacte et propre : les six lectures n'auraient aucun effet, elles sont sautées.
+	bool usee = dmg > 0.0 || v_crs > 0.0 || dirt > 0.047 || soot > 0.0 || !FRONT_FACING;
+	vec4 M = vec4(0.0);
+	float sr = 0.0;
+	if (usee) {
+		M = tri(dmg_m, lpos * 1.6, w);
+		// Rayures dans le sens du frottement : la même carte étirée de 4 fois à l'horizontale (en long sur les flancs,
+		// en travers sur le nez et la queue), comme les traces d'un mur ou d'un rail.
+		sr = tri(dmg_m, lpos * vec3(0.4, 1.6, 0.4), w).r;
+	}
 	// Tôle froissée : normale et relief des plis (arêtes qui perdent la peinture, creux sombres).
 	vec3 cn = normalize(lnrm);
 	float ch = 0.5;
@@ -414,7 +421,7 @@ void fragment() {
 	if (wear_on) {
 		gd = max(gd, clamp(dirt * 1.7 - 0.08, 0.0, 1.0) * smoothstep(0.25, 0.6, M.a) * 0.85);
 	}
-	pc = mix(pc, vec3(0.3, 0.23, 0.15), gd * 0.9);
+	pc = mix(pc, dirt_col, gd * 0.9);
 	// Suie autour du moteur en feu (plus dense dans les coulures et les plis).
 	float so = soot * (1.0 - smoothstep(0.25, 1.6, distance(lpos, eng))) * (0.6 + 0.4 * M.a + 0.3 * v_crs);
 	so = clamp(so * 1.4, 0.0, 1.0);

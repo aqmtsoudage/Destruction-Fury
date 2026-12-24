@@ -217,6 +217,8 @@ func think(cars: Array[Car], dt: float) -> void:
 ## Skatepark : vrai à moins de 6 m du garde-corps de la grande rampe. On s'en écarte alors selon sa normale, comme
 ## d'un îlot de City : viser le centre de l'aire ramènerait dessus une voiture qui roule sur la rampe.
 func _near_rail(ax: float, az: float) -> bool:
+	if arena.kind == Arena.ALASKA:      # bord irrégulier et gouffre : s'en écarter selon la pente de la distance, pas vers le centre
+		return true
 	return arena.kind == Arena.SKATEPARK and SkateData.rail_sd(ax, az) < 6.0
 
 
