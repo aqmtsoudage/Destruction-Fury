@@ -84,6 +84,7 @@ var _laid := Vector2.ZERO   # taille pour laquelle l'écran a été construit
 # Mise en page en cours (voir _layout).
 var _w := 1280.0
 var _h := 720.0
+var _safe := Vector4.ZERO   # marges de sécurité du téléphone (Phone.margins)
 var _land := true           # paysage
 var _short := false         # peu de hauteur (téléphone en paysage)
 var _thin := false          # téléphone debout : la hauteur va aux listes et aux réglages
@@ -150,27 +151,29 @@ func _ready() -> void:
 
 ## Taille de l'écran changée (rotation du téléphone, fenêtre) : l'écran est reconstruit.
 func _fit() -> void:
-	if size.distance_to(_laid) < 1.0 or _render_queued:
+	if size.distance_to(_laid) < 1.0 and Phone.margins() == _safe or _render_queued:
 		return
 	_render_queued = true
 	render.call_deferred()
 
 
-## Mise en page selon la taille (pixels « CSS » dans le navigateur).
+## Mise en page selon la taille (pixels « CSS » dans le navigateur), marges de sécurité du téléphone retirées.
 func _layout() -> void:
 	var s := size if size.x > 0.0 else get_viewport_rect().size
-	_w = s.x
-	_h = s.y
+	_safe = Phone.margins()
+	_w = s.x - _safe.x - _safe.z
+	_h = s.y - _safe.y - _safe.w
 	_laid = s
 	_land = _w > _h * 1.1
 	_short = _h < 520.0
 	_thin = not _land and _w < 600.0
 	UiTheme.narrow = _w < 400.0
 	_pad = 12.0 if (_w < 600.0 or _short) else 22.0
-	_page.offset_left = _pad
-	_page.offset_right = -_pad
-	_page.offset_top = 10.0 if _short else _pad
-	_page.offset_bottom = -(10.0 if _short else _pad)
+	var pv := 10.0 if _short else _pad
+	_page.offset_left = _safe.x + _pad
+	_page.offset_right = -_safe.z - _pad
+	_page.offset_top = _safe.y + pv
+	_page.offset_bottom = -_safe.w - pv
 	_page.add_theme_constant_override("separation", 8 if _short or _thin else 14)
 	_head.add_theme_constant_override("h_separation", 8 if _thin else 12)
 	_cw = _w - _pad * 2.0
@@ -756,7 +759,7 @@ func _home() -> void:
 		outer.add_child(_spacer(true))
 	var sc := _vscroll(outer)
 	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	outer.custom_minimum_size.y = maxf(0.0, _h + _page.offset_bottom - _page.offset_top - 14.0)
+	outer.custom_minimum_size.y = maxf(0.0, _laid.y + _page.offset_bottom - _page.offset_top - 14.0)
 	_body.add_child(sc)
 	if not pilot_inline:
 		pilot.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -1208,6 +1211,7 @@ func _open_sheet(id: String) -> void:
 	_sheet.add_child(bg)
 	var page := _vbox(0)
 	page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	Phone.inset(page)
 	_sheet.add_child(page)
 	# En-tête : catégorie, nom, description ; fiche précédente, suivante, fermer.
 	var hm := MarginContainer.new()
@@ -2038,7 +2042,7 @@ func _pilot() -> void:
 	_pilot_msg = _wrap(UiTheme.label("", 17, Color("ffb27a")))
 	_pilot_msg.visible = false
 	nv.add_child(_pilot_msg)
-	if first and _pilot_edit.focus_mode != Control.FOCUS_NONE:
+	if first and _pilot_edit.focus_mode != Control.FOCUS_NONE and not Phone.app():     # téléphone : le clavier s'ouvrirait tout seul
 		# Une reconstruction du menu peut retirer le champ avant le prochain tour.
 		var field := _pilot_edit
 		(func() -> void:
@@ -2593,7 +2597,21 @@ func _scroll_by(dy: float) -> bool:
 	return _td_pos > 0.0 and _td_pos < hi
 
 
+## Application de téléphone : les marges de sécurité peuvent n'arriver qu'après l'ouverture ; et le clavier couvre le bas de
+## l'écran, donc la page monte tant qu'il cacherait le champ en cours de saisie.
+func _phone() -> void:
+	_fit()
+	var up := 0.0
+	var kb := Phone.keyboard()
+	var f := get_viewport().gui_get_focus_owner() as LineEdit if kb > 0.0 else null
+	if f and is_ancestor_of(f):
+		up = clampf(f.get_global_rect().end.y - position.y + 12.0 - (size.y - kb), 0.0, kb)
+	position.y = -up
+
+
 func _process(delta: float) -> void:
+	if Phone.app():
+		_phone()
 	if _fling == 0.0:
 		return
 	if not _scroll_by(_fling * delta):

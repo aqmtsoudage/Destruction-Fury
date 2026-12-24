@@ -51,6 +51,8 @@ func _ready() -> void:
 	add_child(_l)
 	_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 6)
 	_l.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var m := Phone.margins()
+	_l.position += Vector2(m.x, -m.w)
 	_t0 = Time.get_ticks_usec()
 
 

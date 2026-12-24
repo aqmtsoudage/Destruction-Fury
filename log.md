@@ -5920,3 +5920,22 @@ Claude Code · `refonte/renault-d12-tr` · suite de l'entrée précédente, `mai
 - **Conflit.** `log.md` seul, les deux côtés gardés. Aucun code modifié.
 - **Tests** — Import Godot 0 erreur ; `cockpit_match.gd` Standard Classique et Low Fury, `crush_box.gd` Low : OK ; match web Classique Standard avec 12 s d'IA : OK ; `test_dfv_packages.py` 55 et 55.
 - **Reprise** — [PR 245](https://github.com/aqmtsoudage/Destruction-Fury/pull/245) fusionnée à la demande du propriétaire. Prochaine action : essai sur iPhone et PC.
+
+## 24 décembre 2026 — Export iPhone (application native)
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · base [37242c5](https://github.com/aqmtsoudage/Destruction-Fury/commit/37242c5) · Godot uniquement (le jeu web n'est pas touché)
+
+- **Demande.** « Prépare l'export Godot en application iPhone », puis un export Windows (livré hors dépôt).
+- **Avant.** Pas de préréglage iOS. L'interface ne se mettait à l'échelle de l'écran que dans le navigateur, et rien dans Godot ne tenait compte de l'encoche ni de la barre d'accueil : sur un iPhone 16, boutons Retour, Pause, GAZ et compteur sortaient de la zone sûre (16 échecs du nouveau test quand on retire les marges).
+- **[export_presets.cfg](export_presets.cfg)** — Préréglage « iOS » : iPhone et iPad, projet Xcode seul, identifiant d'équipe factice (Godot refuse le champ vide ; Xcode le remplace), autorisation « réseau local » pour le multijoueur. « iOS » et « Windows » excluent `guides/` et `archive/` : leurs images étaient exportées avec le jeu, 134 Mo. iOS : 689 Mo de données avant, 554 après. « macOS » et « Web » gardent ce défaut, hors demande.
+- **[assets/branding/icon_ios.png](assets/branding/icon_ios.png)** — Icône 1024 px tirée de `icon.icns`, sans transparence (exigence d'Apple).
+- **[scripts/core/phone.gd](scripts/core/phone.gd)** (nouveau) — `Phone` : `app`, `scale`, `margins`, `inset`, `keyboard`, et `sim` pour jouer un téléphone sur ordinateur. Hors application, marges nulles.
+- **[scripts/main.gd](scripts/main.gd)** — `_ready` et `_on_web_resize` : `web_scale` sert aussi à l'application (1 unité = 1 point). `_overlay` : dans l'application, un panneau plus haut que la zone sûre est réduit ; celui de la victoire fait 425 points pour 372 disponibles.
+- **[scripts/core/quality.gd](scripts/core/quality.gd)** — `init_dpr` : l'application compte comme écran tactile (3D à 2 pixels par point, sans résolution automatique, comme dans le navigateur). Standard au premier lancement, xHigh gardée.
+- **Marges** — [hud.gd](scripts/ui/hud.gd) `_ready`, [touch_controls.gd](scripts/ui/touch_controls.gd) `_fit`, [loading_screen.gd](scripts/ui/loading_screen.gd) `_layout` et `_process`, [fps_counter.gd](scripts/ui/fps_counter.gd) `_ready`, [main_menu.gd](scripts/ui/main_menu.gd) `_layout`, `_fit`, `_home`, `_open_sheet`.
+- **Clavier** — `main_menu.gd` `_phone` (nouveau) : la page monte tant que le clavier couvrirait le champ. `_pilot` : le clavier ne s'ouvre plus tout seul au premier lancement de l'application.
+- **[tools/regression/iphone.gd](tools/regression/iphone.gd)** (nouveau) — Écran simulé : huit écrans des menus, fiche, HUD, pause, résultats, victoire, clavier, pédales et volant au doigt, pause en arrière-plan.
+- **Tests** — Export iOS sous Linux : projet Xcode écrit, `Info.plist` valide, icônes et orientation paysage présentes. `iphone.gd` : iPhone 16, iPhone 16 Pro Max et iPad, tout OK ; iPhone SE, menus et match OK. Captures relues pour l'iPhone 16. Depuis le paquet iOS exporté : `iphone.gd` OK, 55 véhicules sur 55 en Standard et en xHigh, 20 s de match (Alaska, Nawak). Depuis les paquets Windows : même contrôle, Stade xHigh Classique et Champ de maïs High Fury. Ordinateur : 494 éléments d'interface relevés en 1280 × 720 et 1920 × 1080, positions identiques à `main`.
+- **Mémoire** (12 voitures, Clairière, Nawak, OpenGL logiciel) — Vidéo 232 Mo en Standard, 276 en High, 505 en xHigh ; objets et scripts 487 à 515 Mo. En rendu Mobile logiciel, le processus dépasse 6 Go : 379 programmes graphiques gardés par le pilote logiciel, pour 257 Mo de textures et de géométrie. Ne pas en lancer plusieurs à la fois dans un conteneur.
+- **Non vérifié** — Compilation dans Xcode, installation et jeu sur un vrai iPhone, fluidité, chauffe, durée du premier chargement, multijoueur depuis iOS.
+- **Reprise** — Construire depuis un Mac en suivant [Plateformes](guides/agents/plateformes.md), puis relever le compteur d'images (cinq appuis sur « Paramètres »).

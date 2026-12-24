@@ -77,7 +77,7 @@ var owners: Array[int] = []
 var net := false
 
 
-## Navigateur : interface en pixels « CSS » comme le jeu web (1 unité d'interface = 1 pixel CSS,
+## Navigateur et application iPhone : interface en pixels « CSS » comme le jeu web (1 unité d'interface = 1 pixel CSS,
 ## donc les mêmes tailles de texte et de boutons que la page d'origine, nette sur les écrans
 ## Retina). Les règles @media du jeu web (colonne unique sous 560 px, etc.) font le reste.
 ## Recalculé à chaque rotation.
@@ -91,13 +91,13 @@ static func web_scale(w: Window, dpr: float) -> void:
 
 
 func _on_web_resize() -> void:
-	web_scale(get_window(), DisplayServer.screen_get_scale())
+	web_scale(get_window(), Phone.scale())
 
 func _ready() -> void:
 	randomize()
-	if OS.has_feature("web"):
+	if OS.has_feature("web") or Phone.app():
 		var w := get_window()
-		web_scale(w, DisplayServer.screen_get_scale())
+		web_scale(w, Phone.scale())
 		if not w.size_changed.is_connected(_on_web_resize):
 			w.size_changed.connect(_on_web_resize)
 	Car.sim_t = 0.0
@@ -936,6 +936,14 @@ func _overlay(panel_w := 440.0) -> Array:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
 	p.add_child(v)
+	if Phone.app():
+		# Écran peu haut (téléphone en paysage) : un panneau plus haut que la zone sûre est réduit pour y tenir en entier.
+		Phone.inset(cc)
+		cc.grow_vertical = Control.GROW_DIRECTION_BOTH      # agrandi par le panneau, il reste centré
+		cc.sort_children.connect(func() -> void:            # après le conteneur, qui remet l'échelle à 1
+			var sm := Phone.margins()
+			p.pivot_offset = p.size * 0.5
+			p.scale = Vector2.ONE * minf(1.0, (p.get_viewport_rect().size.y - sm.y - sm.w - 12.0) / maxf(1.0, p.size.y)))
 	return [ov, v]
 
 

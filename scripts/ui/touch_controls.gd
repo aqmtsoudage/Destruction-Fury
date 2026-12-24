@@ -76,12 +76,13 @@ func _add_pedal(id: String, lines: Array, fs: int, r: Vector4, border: Color) ->
 	_pedals[id] = p
 
 
-## Occupe tout l'écran, à l'échelle 1 / ui_k (unités = pixels « CSS »).
+## Occupe tout le HUD (l'écran moins les marges de sécurité, Phone), à l'échelle 1 / ui_k (unités = pixels « CSS »).
 func _fit() -> void:
 	var k := ui_k
 	scale = Vector2.ONE / k
 	position = Vector2.ZERO
-	size = get_viewport().get_visible_rect().size * k
+	var m := Phone.margins()
+	size = (get_viewport().get_visible_rect().size - Vector2(m.x + m.z, m.y + m.w)) * k
 
 
 func _layout() -> void:

@@ -64,6 +64,7 @@ func _init(p_main: Main) -> void:
 
 
 func _ready() -> void:
+	Phone.inset(self)               # encoche et barre d'accueil du téléphone
 	var nawak := Main.game_mode == "nawak"
 	# --- en haut à gauche : #tl
 	var tl := HBoxContainer.new()
