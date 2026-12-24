@@ -5872,6 +5872,18 @@ Claude Code · `claude/relaxed-einstein-2glodg` · fusion de `ab052603` · Web e
 - **Rejoué, OK** — Web : `test_dfv_packages.py`, `drive_web.js`, `pilote_web.js` q 0, 1, 3, `echappement_web.js`, `epaves_web.js`, `ia_web.js` arènes 0 et 12, partie Classique Standard sans erreur de page. Godot : `pilote.gd` q 0, 1, 3, `fury_kits.gd` 2 et 3, `cockpit_fit.gd`, `cockpit_match.gd` dans les trois modes, `echappement.gd`, `roof_crush.gd`, `drive.tscn` (55 véhicules, 0 écart).
 - **Limites** — Rendu logiciel seulement ; les six chocs n'ont pas été rejoués après cette fusion.
 
+## 24 décembre 2026 — Le Réveil du Volcan · Grand spectacle à 70 s au lieu de 120
+
+Claude Code · `claude/relaxed-einstein-2glodg` · depuis `c032d466` · Web et Godot · demande du propriétaire
+
+- **Avant** — Éruptions et bombes de lave à 120 s de jeu. Un match entre IA dure 68 s en moyenne (13 matchs de `ia_web`) : beaucoup finissaient avant.
+- **Changement** — [volcan_plan.py](tools/volcan_plan.py) `PHASE` : (20, 50, 85, 123,6) devient (20, 36, 53, 73,6), en secondes de match, compte à rebours de 3,6 s compris. Les premiers grondements et la coulée avancent avec le grand spectacle pour garder les quatre phases. [volcan_data.gd](scripts/arena/volcan_data.gd) et le bloc `VOLCAN` de [docs/index.html](docs/index.html) régénérés. Effondrements (30, 32, 36, 48 et 63 s), nombre de bombes, période des éruptions et dégâts inchangés.
+- **Bancs** — `volcan.gd` et `volcan_web.js` : `bombes` joue de 72 à 117 s ; `DEBUT=82` pour les seules captures, `DEBUT=68` pour une partie au début du grand spectacle ; instants types 10, 32, 60 et 110 s.
+- **Planche** — [volcan.jpg](guides/arenes/volcan.jpg) : les quatre phases recapturées aux nouveaux instants, légendes corrigées. Les autres vues datent de l'ancien réglage ; le décor n'a pas changé.
+- **Tests** (Low, rendu logiciel). Import Godot : 0 `SCRIPT ERROR`. `bombes` : les mêmes 30 bombes aux mêmes endroits dans les deux versions, première à 81,9 s, 0 hors de l'aire ; PV perdus web 26, 20, 14, 15, 0 et Godot 15, 19, 11, 16, 0 à 0, 1,5, 3, 4,5 et 8 m. `partie` à partir de 62 s : web Classique, 0 sortie, 0 erreur de page ; Godot Nawak, une voiture projetée à 8,5 m de haut a dépassé l'enceinte pendant 18 images, puis est retombée dedans. Sa vitesse dépasse de loin la poussée d'une bombe de lave (2,2 m/s) ; cause exacte non recherchée. `ia_web` arène 12 : 0 écart.
+- **Non vérifié** — Appareils réels, partie en ligne.
+- **Prochaine action** — Fusion à la demande du propriétaire.
+
 ## 24 décembre 2026 — Renaud D 21 (tr) · Refonte complète d'après le Renault Trucks D 12 LOW
 
 Claude Code · `refonte/renault-d12-tr` · base `main` à [426c0a1](https://github.com/aqmtsoudage/Destruction-Fury/commit/426c0a1) (PR 240) · Web et Godot · suite de la PR 54 et de `d55f216`
@@ -5900,3 +5912,11 @@ Claude Code · `refonte/renault-d12-tr` · suite de l'entrée précédente, `mai
 - **Conflits.** [tools/blender/blend_cars.py](tools/blender/blend_cars.py) : blocs `tr`, `bs` et `tw` gardés tous les trois, réglage `TRSCAN` retiré ; `log.md` et `REPRISE.md` : les deux côtés. Hors documentation, seuls les fichiers de `tr`, `car_damage.gd` et `gen_parking_cars.py` diffèrent de `main`.
 - **Tests sur le code fusionné** — Export de `tr` rejoué : mêmes triangles que les paquets livrés (seul l'ordre des sommets change, paquets testés gardés), WHEELCLASH 0. `test_dfv_packages.py` 55 et 55. Import Godot 0 erreur. `pilote.gd`, `pilote_web.js`, `cockpit_match.gd`, `cockpit_fit.gd`, `fury_kits.gd`, `crush_box.gd` : OK. Match réel Classique Standard, web et Godot : 0 erreur.
 - **Non rejoué** — Six chocs, lots, Fury et Nawak avec image : faits avant la fusion.
+
+## 24 décembre 2026 — Renaud D 21 (`tr`) · Fusion de `main` (PR 246) avant la mise en production
+
+Claude Code · `refonte/renault-d12-tr` · suite de l'entrée précédente, `main` à [b5124f2](https://github.com/aqmtsoudage/Destruction-Fury/commit/b5124f2) · Web et Godot
+
+- **Conflit.** `log.md` seul, les deux côtés gardés. Aucun code modifié.
+- **Tests** — Import Godot 0 erreur ; `cockpit_match.gd` Standard Classique et Low Fury, `crush_box.gd` Low : OK ; match web Classique Standard avec 12 s d'IA : OK ; `test_dfv_packages.py` 55 et 55.
+- **Reprise** — [PR 245](https://github.com/aqmtsoudage/Destruction-Fury/pull/245) fusionnée à la demande du propriétaire. Prochaine action : essai sur iPhone et PC.

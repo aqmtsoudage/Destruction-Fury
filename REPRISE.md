@@ -2,12 +2,12 @@
 
 ## État livré · Renaud D 21 refait, jouable sur Web et Godot
 
-24 décembre 2026. Camion existant refait d'après le Renault Trucks D 12 LOW, cabine courte et caisse fourgon ; pull request vers `main`, non fusionnée. Standard 47 397 triangles, xHigh 132 861, 55 maillages, 24 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/tr.md ; essais dans log.md.
+24 décembre 2026. Camion existant refait d'après le Renault Trucks D 12 LOW, cabine courte et caisse fourgon, [PR 245](https://github.com/aqmtsoudage/Destruction-Fury/pull/245) fusionnée dans `main` à la demande du propriétaire. Standard 47 397 triangles, xHigh 132 861, 55 maillages, 24 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/tr.md ; essais dans log.md.
 
 - Planche : guides/vehicules/tr.jpg.
 - Ajout commun : `SOFT_CAB` dans `car_damage.gd` (Godot), `tr` seul : l'habitacle suit l'écrasement de la face.
 - Ouvert : courbes à 6,3 et 6,4 mm de moyenne pour 3 visés ; arrière et caisse sans plan ; aucun essai sur appareil réel ni en ligne.
-- Prochaine action : essai par le propriétaire sur iPhone et PC, puis fusion à sa demande.
+- Prochaine action : essai par le propriétaire sur iPhone et PC.
 
 # bs · refonte/ikarus-311-bs
 
