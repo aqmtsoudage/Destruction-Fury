@@ -34,7 +34,7 @@ const MAX_DENTS := 24
 const MAX_PNL := 12
 ## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
 ## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
-const FLUSH := ["u2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "w2", "ec", "dt", "cp", "u1", "u3", "u4", "ra", "u5", "u6", "u7", "u8"]
+const FLUSH := ["u2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "w2", "ec", "dt", "cp", "u1", "u3", "u4", "ra", "u5", "u6", "u7", "u8", "o1", "o3", "o4", "o7", "o6"]
 ## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
 ## en l'air (web : HOODF).
 const HOOD_FRONT := {"rm": 3.1, "e3": 2.92, "d1": 2.72}
@@ -303,7 +303,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 					am.surface_set_material(0, mi.mesh.surface_get_material(0))
 					_cache[sk] = am
 				mi.mesh = _cache[sk]
-			if mat == "amber" or mat == "lgl":
+			if mat == "amber" or mat == "lgl" or mat == "lglo4":
 				lamp_mis.append(mi)
 			else:
 				stat_mis.append(mi)
@@ -4690,7 +4690,7 @@ func _emit(dt: float, t: float) -> void:
 	# Petites flammes sous le capot, et en HQ des braises qui s'envolent.
 	_fire_on = (hp < 12.0) if alive else (td < 9.0)
 	if _fire_on:
-		var fr := (12.0 - hp) / 12.0 * 0.55 if alive else 0.8
+		var fr := (12.0 - hp) / 12.0 * 0.55 if alive else 0.45
 		if randf() < fr * k60:
 			var fp := xf * (_eng + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.3, 0.3)))
 			fx.fire.emit(fp,
@@ -4702,7 +4702,8 @@ func _emit(dt: float, t: float) -> void:
 					randf_range(0.8, 1.6), randf_range(0.04, 0.07), 0.0, Color(1.0, 0.55, 0.15, 1.0), -0.6)
 
 	# Fumée moteur : vapeur claire, puis noire quand le moteur est en train de lâcher.
-	var sm := 16.0 if not alive else ((55.0 - hp) / 55.0 * 14.0 if hp < 55.0 else (4.0 if float(car.zd[0]) > 60.0 else 0.0))
+	var qf := Quality.particles      # réglage Particules, compris dans le débit d'une épave
+	var sm := 6.0 * qf if not alive else ((55.0 - hp) / 55.0 * 14.0 if hp < 55.0 else (4.0 if float(car.zd[0]) > 60.0 else 0.0))
 	_s_acc += sm * dt
 	var n := 0
 	while _s_acc >= 1.0 and n < 6:
@@ -4712,19 +4713,19 @@ func _emit(dt: float, t: float) -> void:
 		var dk := 0.07 if not alive else (0.85 if steam else lerpf(0.7, 0.12, (55.0 - hp) / 55.0))
 		fx.smoke.emit(xf * (_eng + Vector3(randf_range(-0.3, 0.3), 0.0, randf_range(-0.3, 0.3))),
 			Vector3(vel.x * 0.3 + randf_range(-0.3, 0.3), randf_range(1.0, 2.2), vel.z * 0.3 + randf_range(-0.3, 0.3)),
-			randf_range(1.6, 2.8), 0.5, 2.4, Color(dk, dk, dk * 0.96, 0.35 if steam else 0.6), -0.35)
+			randf_range(1.6, 2.8), 0.5, 2.4, Color(dk, dk, dk * 0.96, 0.35 if steam else 0.6), -0.35, not alive)
 
 	# Feu moteur : moteur presque mort, gros choc de face, ou épave (45 s).
 	if (not alive and td < 45.0) or (alive and (hp < 10.0 or t < _ef_t)):
 		_soot = minf(1.0, _soot + dt * (0.06 if alive else 0.1))
-		_f_acc += (((10.0 - hp) * 1.05 + 2.5 if hp < 10.0 else 9.0) if alive else 26.0) * dt
+		_f_acc += (((10.0 - hp) * 1.05 + 2.5 if hp < 10.0 else 9.0) if alive else 14.0 * qf) * dt
 		n = 0
 		while _f_acc >= 1.0 and n < 6:
 			n += 1
 			_f_acc -= 1.0
 			fx.fire.emit(xf * (_eng + Vector3(randf_range(-0.5, 0.5), -0.1, randf_range(-0.4, 0.4))),
 				Vector3(randf_range(-0.3, 0.3), randf_range(1.5, 3.0), randf_range(-0.3, 0.3)),
-				randf_range(0.35, 0.7), 0.65, -0.45, Color(1.0, 0.42 + randf() * 0.25, 0.1, 0.9), -2.0)
+				randf_range(0.35, 0.7), 0.65, -0.45, Color(1.0, 0.42 + randf() * 0.25, 0.1, 0.9), -2.0, not alive)
 	else:
 		_f_acc = 0.0
 
@@ -4734,9 +4735,10 @@ func _emit(dt: float, t: float) -> void:
 		if td < 52.0:
 			var sp := clampf((td - 0.3) / 3.2, 0.0, 1.0)
 			var fd := 1.0 - (td - 40.0) / 12.0 if td > 40.0 else 1.0
+			var cl := smoothstep(6.0, 16.0, td)     # passé l'embrasement, le feu se calme
 			var hc := car.hc
 			var big := 1.25 if _t["cat"] == "truck" else 1.0
-			_fb_acc += (78.0 if _hq else 46.0) * sp * fd * dt
+			_fb_acc += (52.0 if _hq else 42.0) * qf * sp * fd * (1.0 - 0.4 * cl) * dt
 			n = 0
 			while _fb_acc >= 1.0 and n < 12:
 				n += 1
@@ -4746,8 +4748,8 @@ func _emit(dt: float, t: float) -> void:
 				var lp := Vector3(p.x * k, hc + (p.y - hc) * k + 0.12, p.z * k * minf(1.0, 0.25 + sp))
 				fx.fire.emit(xf * lp + Vector3(randf_range(-0.25, 0.25), 0.0, randf_range(-0.25, 0.25)),
 					Vector3(randf_range(-0.45, 0.45), randf_range(2.0, 4.2), randf_range(-0.45, 0.45)),
-					randf_range(0.55, 1.05), randf_range(0.9, 1.6) * big, -0.55, Color(1.0, 0.34 + randf() * 0.32, 0.07, 0.95), -2.4)
-			_sb_acc += (14.0 if _hq else 8.0) * maxf(sp, 0.3) * ((fd * 0.6 + 0.4) if td > 40.0 else 1.0) * dt
+					randf_range(0.55, 1.05), randf_range(0.9, 1.6) * big, -0.55, Color(1.0, 0.34 + randf() * 0.32, 0.07, 0.95), -2.4, true)
+			_sb_acc += (9.0 if _hq else 8.0) * qf * maxf(sp, 0.3) * ((fd * 0.6 + 0.4) if td > 40.0 else 1.0) * (1.0 - 0.25 * cl) * dt
 			n = 0
 			var wind := fx.wind() * 0.6
 			while _sb_acc >= 1.0 and n < 4:
@@ -4755,7 +4757,7 @@ func _emit(dt: float, t: float) -> void:
 				_sb_acc -= 1.0
 				fx.smoke.emit(xf * Vector3(randf_range(-0.4, 0.4), _top + 0.3, randf_range(-0.8, 0.8)),
 					Vector3(randf_range(-0.4, 0.4) + wind, randf_range(2.4, 3.6), randf_range(-0.4, 0.4)),
-					randf_range(2.6, 3.8), randf_range(1.1, 1.6), 3.4, Color(0.05, 0.045, 0.04, 0.72), -0.5)
+					randf_range(2.6, 3.8), randf_range(1.1, 1.6), 3.4, Color(0.05, 0.045, 0.04, 0.78), -0.5, true)
 			if _hq and randf() < dt * 6.0 * sp * fd:
 				fx.spark.emit(xf * Vector3(randf_range(-0.5, 0.5), car.hc + 0.4, randf_range(-1.0, 1.0)),
 					Vector3(randf_range(-1.0, 1.0), randf_range(3.0, 6.0), randf_range(-1.0, 1.0)),

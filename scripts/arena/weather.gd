@@ -66,6 +66,7 @@ const SOLE := {
 	Arena.CASSE: [true, "Nuit au crépuscule"],
 	Arena.CITY: [true, "Crépuscule après l'averse"],
 	Arena.MAIS: [false, "Jour, soleil rasant"],
+	Arena.COTE: [false, "Fin d'après-midi, grand soleil"],
 }
 
 ## Lus par les voitures et les effets.
@@ -121,6 +122,8 @@ var _pz := false
 var _fr := false
 ## Skatepark : « Urban Fury Festival », l'heure bleue (ciel blue), projecteurs blancs.
 var _bh := false
+## Pacific Fury : fin d'après-midi sur l'océan, soleil bas au-dessus du cap (ciel coast).
+var _co := false
 var front_force := -1.0      # essais : phase figée (0 à 1), sinon négatif
 var _kc := 0.0               # part de l'ombre du front appliquée au soleil (celle de la caméra)
 var _fb := 0.0               # fondu vers le ciel couvert (front_b)
@@ -181,6 +184,7 @@ func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky:
 	_pz = night and arena.kind == Arena.PARKING
 	_fr = arena.kind == Arena.MAIS
 	_bh = arena.kind == Arena.SKATEPARK
+	_co = arena.kind == Arena.COTE
 	key_gain = 1.0
 	wet = 0.0
 	snow = 0.0
@@ -200,8 +204,9 @@ func _ready() -> void:
 	if hq:
 		if not _sole and not _ak:      # Alaska : il n'y pleut jamais
 			_build_rain()
-		# Champ de maïs : de vraies pentes (MaisDecor) ; Skatepark : la ville ferme l'horizon (SkateDecor).
-		if arena.kind != Arena.MAIS and arena.kind != Arena.SKATEPARK and not _ak:
+		# Champ de maïs : de vraies pentes (MaisDecor) ; Skatepark : la ville ferme l'horizon (SkateDecor) ;
+		# Pacific Fury : la baie et le cap (CoteDecor).
+		if arena.kind != Arena.MAIS and arena.kind != Arena.SKATEPARK and arena.kind != Arena.COTE and not _ak:
 			_hills = Backdrop.build_hills(self, arena.kind == Arena.STADE_XL, night)
 	start()
 	_apply_weather(0.0)
@@ -383,6 +388,24 @@ func _apply_time_of_day() -> void:
 		fill.light_energy = 0.55
 		fill_from = Vector3(SkateData.GLOW.x, 14.0, SkateData.GLOW.y)
 		expo = 1.12
+	if arena.kind == Arena.COTE:
+		# Pacific Fury : pas d'enceinte, on voit jusqu'au cap (850 m) et au large. La brume marine ne commence
+		# qu'après l'aire de jeu et n'efface le relief qu'à l'horizon.
+		_f0 = 150.0
+		_f1 = 2100.0
+		# Fin d'après-midi : soleil chaud à 14° au-dessus du cap (CoteData.SUN), ombres longues vers la
+		# falaise ; le ciel bleu éclaire les ombres et le sable renvoie une lumière dorée.
+		_hemi_s = Color.hex(0x8fb2e8ff)
+		_hemi_g = Color.hex(0x6e553aff)
+		_hemi_i = 0.5
+		sun.light_color = lin(0xffc590)
+		_sun_i = 2.8
+		sd = CoteData.SUN
+		# Appoint faible : le cap et la falaise restent à contre-jour.
+		fill.light_color = lin(0x9cc0ff)
+		fill.light_energy = 0.18
+		expo = 1.04
+		sun.directional_shadow_max_distance = maxf(sun.directional_shadow_max_distance, 100.0)
 	if _ak:
 		# Alaska : la Lune (AlaskaData.MOON) fait les ombres, froide et argentée ; la neige renvoie le ciel. Au
 		# crépuscule, la dernière lueur rose du sud-ouest (AlaskaData.TWI) ourle les voitures et les reliefs ; en
@@ -451,6 +474,9 @@ func _apply_weather(fl: float) -> void:
 	_set_hemi(_hemi_i * (1.0 - 0.25 * c) * (1.0 - 0.38 * _kc) + fl * (0.16 if _fr else 1.6))
 	env.fog_depth_begin = _f0 * (1.0 - 0.75 * f)
 	env.fog_depth_end = _f1 * (1.0 - 0.62 * f - 0.15 * r)
+	if _co and arena.decor and arena.decor.cote:
+		# L'océan n'est pas éclairé par le moteur : on lui donne le soleil (reflet) et l'éclairement de l'eau.
+		arena.decor.cote.set_light(Color(1.0, 0.76, 0.48) * 1.5, Color(1.0, 0.95, 0.86), 0.7)
 	var w := _sky_weights()
 	# Brouillard couleur de l'horizon du ciel affiché (assombri par l'orage comme le ciel,
 	# éclairé par les éclairs).
@@ -473,7 +499,7 @@ func _sky_names() -> Array[String]:
 	if _fr:
 		return ["front_a", "front_b", "", ""]
 	if _sole:
-		return ["blue" if _bh else "afterglow" if _dk else "ember" if _cn else "clear", "", "", ""]
+		return ["blue" if _bh else "afterglow" if _dk else "ember" if _cn else "coast" if _co else "clear", "", "", ""]
 	if night:
 		return ["night", "night_cloudy", "", ""]
 	return ["dawn" if dawn() else "clear", "cloudy", "rain", "fog"]
