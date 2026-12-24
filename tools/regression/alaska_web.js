@@ -274,6 +274,10 @@ print(json.dumps(dict(h=A.height(a('hx'), a('hz')).tolist(), m=A.mud(a('cx'), a(
       const o = others[0]; o.ai = null; o.think = () => {}; o.hold = false; o.in.thr = o.in.brk = o.in.st = 0; window.__put(o, 34, Z[30] + 5, 0, 0); window.__put(c, 0, 0, 0, 0); o.lastBy = c; o.lastByT = D.simT; const k0 = c.kills; let td = -1;
       await run(720, i => { if (!o.alive && td < 0) td = i / 60; return td >= 0 && i / 60 > td + 4; });
       out.rival = { sunk: !!o.sunk, td, y: o.y, kills: c.kills - k0 };
+      // 2 bis. épave éteinte, endormie 5 m derrière la rubalise : elle se réveille et coule. Rien n'est dessiné ici : ses lots ne finiraient jamais, ils sont donnés pour finis
+      const e = others[1]; e.ai = null; e.think = () => {}; e.hold = false; e.hp = 0; e.die(); e.cool(); window.__put(e, 20, Z[27] + 5, 0, 0); e.wear = 0; const lot = e.lot; e.lot = null; let slp = false, te = -1, yb = 0;
+      await run(720, i => { if (e.slp && !e.sunk && !slp) { slp = true; e.still(); } if (e.sunk && te < 0) te = i / 60; yb = e.y; return te >= 0 && i / 60 > te + 4; });
+      out.epave = { slp, sunk: !!e.sunk, te, y: yb, reveil: !e.slp && !e.kid }; e.lot = lot;
       // 3. traversée à fond
       window.__put(c, -14, 52, 0, 13); c.gear = 2; K('ArrowUp', true); let t0 = -1, t = 0, at = null, s0 = 0, s1 = 0, f = 0; td = -1; const next = [.12, .5, 1.1, 2, 3];
       while (f < 900 && !(td >= 0 && t - td > 5)) { await run(1, () => {}); f++; t = f / 60; const d = th();
@@ -286,6 +290,8 @@ print(json.dumps(dict(h=A.height(a('hx'), a('hz')).tolist(), m=A.mud(a('cx'), a(
       console.log(`FRAGILE ${car} retour : vivante=${r.retour.alive} usure max ${f2(r.retour.top)} fin ${f2(r.retour.fin)}, brins rompus ${r.retour.cuts} | rival : sous la glace=${r.rival.sunk} en ${f2(r.rival.td)} s, y 4 s apres ${f1(r.rival.y)}, eliminations +${r.rival.kills} | traversee : sous la glace=${r.fond.sunk} ${f2(r.fond.dt)} s apres la rubalise, a ${f1(r.fond.at[3])} m d'elle et ${f1(-r.fond.at[4])} m du bord physique, ${f1(r.fond.at[2])} m/s ; 5 s apres y=${f1(r.fond.y)}, erre ${f1(r.fond.erre)} m, marques ${r.fond.marks}, alerte affichee=${r.hud}, « ${r.fond.msg[0]} » | remise : brins ${r.remise.cuts}, marques ${r.remise.marks}`);
       if (!r.retour.alive || r.retour.fin > .01) fail(`fragile ${car} : revenue à temps, mais détruite ou usure restante (${r.retour.fin})`); if (!(r.retour.top > .02)) fail(`fragile ${car} : la glace ne s'use pas`);
       if (!r.rival.sunk || Math.abs(r.rival.td - 3) > .3) fail(`fragile ${car} : rival sous la glace en ${r.rival.td} s (3 attendues)`); if (r.rival.kills !== 1) fail(`fragile ${car} : élimination non créditée`);
+      console.log(`FRAGILE ${car} epave : endormie=${r.epave.slp} sous la glace=${r.epave.sunk} en ${f2(r.epave.te)} s, y 4 s apres ${f1(r.epave.y)}`);
+      if (!r.epave.slp || !r.epave.sunk || r.epave.y > -3 || !r.epave.reveil) fail(`fragile ${car} : épave endormie qui ne coule pas (${JSON.stringify(r.epave)})`);
       if (!r.fond.sunk || !(r.fond.at[4] < -2)) fail(`fragile ${car} : la glace ne cède pas avant le bord physique`); if (r.fond.y > -3) fail(`fragile ${car} : la voiture ne coule pas (y ${r.fond.y})`); if (!r.hud) fail(`fragile ${car} : alerte non affichée`);
       if (r.remise.cuts || r.remise.marks) fail(`fragile ${car} : rubalise ou glace non remise en état`); }
     await p.done('fragile ' + car);

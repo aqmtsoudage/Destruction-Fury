@@ -832,6 +832,31 @@ func _fragile(m: Node, car_id: String, prefix: String) -> void:
 		if t_dead >= 0.0 and i / 60.0 > t_dead + 4.0:
 			break
 	print("FRAGILE voiture=%s essai=rivale sous_la_glace=%s a %.2f s y_4s_apres=%.1f eliminations +%d" % [car_id, other.drowned, t_dead, other.global_position.y, p.kills - k0])
+	# 2 bis. Épave éteinte, endormie 5 m derrière la rubalise : elle se réveille et coule.
+	var wreck = null
+	for c in m.cars:
+		if c != p and c != other:
+			wreck = c
+			break
+	wreck.freeze = false
+	wreck.ai = null
+	wreck.hold = false
+	_put(m, wreck, 20.0, AlaskaData.TAPE_Z[27] + 5.0, 0.0, 0.0)
+	wreck.hp = 0.0
+	wreck.die()
+	wreck.cool()
+	wreck.thin = 0.0
+	var slept := false
+	var t_w := -1.0
+	for i in 720:
+		await physics_frame
+		p.last_hit_t = p.get_script().sim_t
+		slept = slept or (wreck.asleep and not wreck.drowned)
+		if wreck.drowned and t_w < 0.0:
+			t_w = i / 60.0
+		if t_w >= 0.0 and i / 60.0 > t_w + 4.0:
+			break
+	print("FRAGILE voiture=%s essai=epave endormie=%s sous_la_glace=%s a %.2f s y_4s_apres=%.1f%s" % [car_id, slept, wreck.drowned, t_w, wreck.global_position.y, "" if slept and wreck.drowned and wreck.global_position.y < -3.0 else " ECHEC"])
 	# 3. Traversée : lancée vers le large, gaz maintenus.
 	m.cam.mode = 0
 	_put(m, p, -14.0, 52.0, 0.0, 13.0)
