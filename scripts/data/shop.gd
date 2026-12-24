@@ -64,8 +64,7 @@ const ITEMS := {
 		{"id": "lightbar", "n": "Rampe de phares", "p": 350}, {"id": "goldrims", "n": "Jantes dorées", "p": 280},
 		{"id": "pipes", "n": "Échappements chromés", "p": 150}],
 	"fury": [{"id": "studs", "n": "Clous sur les pneus", "p": 300}, {"id": "roofspikes", "n": "Crête de pointes", "p": 250},
-		{"id": "plates", "n": "Plaques de blindage", "p": 400}, {"id": "skull", "n": "Crâne de capot", "p": 220},
-		{"id": "blueflame", "n": "Flammes bleues", "p": 350}],
+		{"id": "plates", "n": "Plaques de blindage", "p": 400}, {"id": "skull", "n": "Crâne de capot", "p": 220}],
 }
 ## Réglages de départ de chaque mode.
 const DEFAULT := {

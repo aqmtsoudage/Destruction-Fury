@@ -199,7 +199,7 @@ static func _meshes(id: String, car: Car) -> Dictionary:
 		out["lamp"] = lamp
 		out["lamp_w"] = 0.26 if shape == "suv" else 0.3
 
-	# ---- pots d'échappement verticaux (avec la direction des flammes), grille, crête, compresseur.
+	# ---- pots d'échappement verticaux, grille, crête, compresseur.
 	k = KitMesh.new()
 	var pipes: Array = []
 	var a := car.a
@@ -216,11 +216,8 @@ static func _meshes(id: String, car: Car) -> Dictionary:
 	else:
 		for s in [-1.0, 1.0]:
 			pipes.append([Vector3(s * W * 0.46, rd + H * 0.5, a - 0.55), Vector3(s * W * 0.52, float(cab["yt"]) + 0.3, a - 0.85)])
-	var flames: Array = []
 	for p in pipes:
 		k.tube(p[0], p[1], 0.08 if big else 0.06, KitMesh.CHROME)
-		flames.append([p[1], ((p[1] as Vector3) - (p[0] as Vector3)).normalized()])
-	out["flames"] = flames
 	out["frame_ck"] = k.commit()   # même cadre sans la grille du pare-brise, pour la vue cockpit
 	k.st.deindex()                 # commit() a figé les indices : à défaire avant d'ajouter la grille
 	# Grille de protection sur le pare-brise.
@@ -294,7 +291,6 @@ static func build_fury(car: Car) -> void:
 		var b := _mi(car, d["blower"], false)
 		b.position = d["blower_pos"]
 		car.damage.add_part(b, 1 if b.position.z < 0.0 else 0, 48.0, 0.2)
-	car.flame_pipes = d["flames"]
 
 
 ## Gros yeux rigolos sur le toit (mode Nawak).

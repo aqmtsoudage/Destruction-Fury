@@ -5433,3 +5433,18 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base [e6e7b57](https://github
 - **À savoir** — Alaska Godot, premier passage : `hauteur_max=11.68` avec une voiture tombée dans le gouffre ; second passage sans chute, 0,87. Lien probable, non prouvé. Répartition du joueur : jugée à partir de 200 tirages, un essai à 60 donnait de fausses alertes.
 - **Non vérifié** — Aucun appareil réel, ni partie en ligne entre deux appareils.
 - **Reprise** — Guides à jour : [Validation](guides/agents/validation.md), [Arènes](guides/agents/arenes.md). Fusion demandée par le propriétaire avec les entrées Pilote et IA. Prochaine action : essai sur iPhone.
+
+## 24 décembre 2026 — Effets · Plus rien ne sort des pots d'échappement
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · base [17f925e](https://github.com/aqmtsoudage/Destruction-Fury/commit/17f925e) (PR 233) · Web et Godot
+
+- **Demande.** Supprimer la fumée noire des pots d'échappement sur tous les véhicules ; plus rien ne doit en sortir à l'accélération.
+- **Avant.** À pleine charge, 14 bouffées noires par seconde à la sortie d'échappement (`exh` de chaque modèle). En Fury, flammes aux pots verticaux, à pleine charge et au passage des rapports, bleues avec l'équipement « Flammes bleues » (350 ★).
+- **Web** — [docs/index.html](docs/index.html) : fumée et flammes retirées de `Car.emit` ; `this.exh`, `this.flames`, `flameBlue` supprimés.
+- **Godot** — Fumée retirée de [scripts/vehicle/car_fx.gd](scripts/vehicle/car_fx.gd) `_physics_process` ; flammes retirées de [scripts/vehicle/car.gd](scripts/vehicle/car.gd) `_mode_fx` et de [scripts/vehicle/mode_kit.gd](scripts/vehicle/mode_kit.gd) ; [scripts/vehicle/shop_kit.gd](scripts/vehicle/shop_kit.gd).
+- **Garage** — « Flammes bleues » retiré de la boutique, sans effet désormais (`ITEMS`, `ICO`, [scripts/data/shop.gd](scripts/data/shop.gd), [scripts/ui/main_menu.gd](scripts/ui/main_menu.gd) `_g_kit`). Une sauvegarde qui l'a monté reste valable et le compteur « montés » l'ignore. Pas de remboursement.
+- **Conservé** — Pots et échappements chromés (la pièce), fumée et feu d'un moteur abîmé, flamme arrière du bonus Turbo en Nawak (émise au pare-chocs, pas au pot), fumée des pneus.
+- **Tests Web** (Chromium, rendu logiciel) — `echappement_web.js` (nouveau), 55 véhicules en Classique et en Fury : 0 bouffée ; 110 écarts sur la page d'avant. Matchs dessinés Fury Stade et Classique Clairière : 0 erreur de page. Garage Fury avec une sauvegarde contenant `blueflame` : 1 monté, 0 erreur. `node --check` : OK.
+- **Tests Godot** (4.7) — `echappement.gd` (nouveau), douze voitures en Classique et en Fury  : 0 bouffée ; 24 écarts sur la version d'avant. `fury_match.gd` Classique, Nawak, Fury : OK. `fury_kits.gd` Standard, 55 modèles : un écart, `rc : ancrage modifié` (compresseur), identique sur la version d'avant, non corrigé. Ses contrôles des sorties de flammes sont retirés avec elles.
+- **Non vérifié** — Aucun appareil réel.
+- **Reprise** — Guide à jour : [Validation](guides/agents/validation.md). Prochaine action : fusion à la demande du propriétaire.

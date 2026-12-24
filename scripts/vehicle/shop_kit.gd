@@ -142,5 +142,3 @@ static func build(car: Car, kit: Array, _liv: Dictionary) -> void:
 			pos = Vector3(0.0, float(hood[0]), fz - 0.42)
 		car.damage.add_part(_mi(car, k.commit(), pos), 0, 30.0, 0.15)
 
-	if kit.has("blueflame"):
-		car.flame_blue = true

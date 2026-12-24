@@ -6,7 +6,6 @@ extends Node
 ## - projections de boue sur les côtés à bonne vitesse dans la boue (HQ) ;
 ## - traînée de poussière dans le Dôme ;
 ## - étincelles des jantes à nu (pneu arraché) ;
-## - fumée d'échappement à pleine charge ;
 ## - gerbes des réceptions de saut et des coups de carrosserie au sol (land, bodyHit) ;
 ## - lumière du lance-flammes (FPL, HQ) ;
 ## - vibration de la caméra quand une jante nue racle le sol.
@@ -16,8 +15,6 @@ var car: Car
 var _e_acc := 0.0                       # eA : gerbes des roues motrices
 var _m_acc := 0.0                       # sA2 : projections de boue (HQ)
 var _r_acc := [0.0, 0.0, 0.0, 0.0]      # rA : étincelles des jantes
-var _exh := Vector3.ZERO                # sortie d'échappement (repère du véhicule)
-var _has_exh := false
 var _hq := false
 var _dome := false
 var _sand := false             # Dôme et Pacific Fury : jets de sable (grains balistiques, nuage qui retombe)
@@ -37,11 +34,6 @@ func _init(p_car: Car) -> void:
 	var t: Dictionary = VehicleTypes.TYPES[car.type_id]
 	_L = t["L"]
 	_W = t["W"]
-	var m := VehicleTypes.meta(car.type_id)
-	if m.has("exh"):
-		var e: Array = m["exh"]
-		_exh = Vector3(e[0], e[1], e[2])
-		_has_exh = true
 	_dome = car.arena != null and car.arena.is_dirt()
 	_coast = car.arena != null and car.arena.kind == Arena.COTE
 	_sand = car.arena != null and (car.arena.kind == Arena.DOME or _coast)
@@ -211,10 +203,6 @@ func _physics_process(dt: float) -> void:
 			var cc := CarCamera.inst
 			if cc and is_instance_valid(cc) and cc.target == car:
 				cc.shake = maxf(cc.shake, minf(0.06, spd * 0.003))
-
-	# Fumée d'échappement à pleine charge.
-	if _has_exh and car.alive and car.engine_load > 0.5 and randf() < dt * 14.0:
-		fx.smoke.emit(xf * _exh, Vector3(0.0, 2.5, 0.0), 1.1, 0.25, 1.3, Color(0.1, 0.1, 0.1, 0.5), -0.5)
 
 
 func _process(_dt: float) -> void:

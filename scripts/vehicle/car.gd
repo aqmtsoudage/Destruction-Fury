@@ -105,8 +105,6 @@ var nawak := false        # mode Nawak : bonus et armes
 var res := 1.0            # résistance générale : tous les dégâts sont divisés par res (3 en Nawak)
 var ram := false          # bélier encore en place
 var fury_frame: Array = []    # cadre Fury : [nœud, maillage complet, maillage sans la grille du pare-brise (vue cockpit)]
-var flame_pipes: Array = []   # pots Fury : [sortie, direction] dans le repère du véhicule
-var flame_blue := false   # équipement « Flammes bleues » (garage, étape 6)
 var item := ""            # objet Nawak en réserve ("" = aucun)
 var fl_t := 0.0           # lance-flammes en cours (s)
 var burn_t := 0.0         # brûlé par un lance-flammes (s)
@@ -171,7 +169,7 @@ var _hubs: Array[CollisionShape3D] = []   # moyeux qui touchent le sol quand la 
 ## Dégâts visuels : tôle, pièces, vitres, feu et fumée (étape 3).
 var damage: CarDamage
 var lot: CarLot                    # pièces réunies en quelques dessins (car_lot.gd), en match seulement
-var particles: CarFx      # gerbes des roues, échappement, réceptions (car_fx.gd)
+var particles: CarFx      # gerbes des roues, réceptions (car_fx.gd)
 ## Requête du rayon de suspension, réutilisée à chaque pas (aucune allocation par roue et par pas de physique).
 var _rq := PhysicsRayQueryParameters3D.new()
 var in_air := false       # aucune roue ne porte
@@ -1246,22 +1244,12 @@ func _body_vis(dt: float) -> void:
 	model.position.y = _vs_y
 
 
-## Flammes des modes : pots Fury, lance-flammes, voiture qui brûle, turbo.
+## Flammes du mode Nawak : lance-flammes, voiture qui brûle, turbo.
 func _mode_fx(dt: float) -> void:
 	var fx := Fx.inst
 	var xf := global_transform
 	var v := linear_velocity
 	var t: Dictionary = VehicleTypes.TYPES[type_id]
-	if alive and not flame_pipes.is_empty():
-		# Les pots crachent du feu à pleine charge, et beaucoup au passage des rapports.
-		var pr := ((40.0 if shift_t > 0.0 else 16.0) if engine_load > 0.55 else 1.2) * dt
-		for f in flame_pipes:
-			if randf() < pr:
-				var d: Vector3 = xf.basis * (f[1] as Vector3)
-				var s := randf_range(4.0, 7.0)
-				var fc := Color(0.3, 0.55 + randf() * 0.3, 1.0, 1.0) if flame_blue else Color(1.0, 0.5 + randf() * 0.35, 0.12, 1.0)
-				fx.fire.emit(xf * (f[0] as Vector3), v + d * s + Vector3(randf_range(-0.4, 0.4), randf_range(0.0, 1.0), randf_range(-0.4, 0.4)),
-					randf_range(0.14, 0.28), randf_range(0.3, 0.55), -0.25, fc, -1.0)
 	if not nawak:
 		return
 	var k60 := dt * 60.0
