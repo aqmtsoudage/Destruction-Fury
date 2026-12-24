@@ -88,6 +88,9 @@ func _build_jets() -> void:
 		# où il n'y a pas de barrière non plus, elle est posée au sol.
 		if cote and z < CoteData.shore_z(x):
 			continue
+		# Le réveil du volcan : pas de buse dans le tunnel.
+		if arena.kind == Arena.VOLCAN and VolcanData.roof(x * 0.95, z) < 100.0:
+			continue
 		var up := 1.2 if bank > 3.0 else bank + 1.1
 		if cote and x > 100.0 and z < 64.0:
 			up = 0.45

@@ -431,6 +431,8 @@ func _stamp_car(c: Car) -> void:
 		_add(seg, Vector4(1.0, 1.0, 1.0, a * 0.4), Vector4(ww * 1.9, 1.0, 1.0, 0.0), ww * 1.9)
 		_add(seg, Vector4(0.0, 0.0, 0.0, minf(0.75, a * 1.6)), Vector4(ww * 0.75, 1.0, 1.0, 0.0), ww * 0.75)
 		var cc := Vector4(86.0 / 255.0, 66.0 / 255.0, 40.0 / 255.0, a) if m < 0.35 else Vector4(30.0 / 255.0, 23.0 / 255.0, 16.0 / 255.0, a)
+		if arena.kind == Arena.VOLCAN:      # gravier tassé, cendre retournée : gris chaud
+			cc = Vector4(74.0 / 255.0, 64.0 / 255.0, 63.0 / 255.0, a) if m < 0.35 else Vector4(46.0 / 255.0, 40.0 / 255.0, 42.0 / 255.0, a)
 		var lw := ww * (0.6 if lost else 1.0)
 		_add(seg, cc, Vector4(lw, 0.0, 0.0, 0.0), lw)
 	_prev[id] = prev

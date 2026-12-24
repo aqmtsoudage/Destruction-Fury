@@ -97,7 +97,8 @@ var dmg_tot := 0.0
 var last_hit_t := 0.0     # dernier contact avec un adversaire (règle des 60 s)
 var last_by: Car = null
 var last_by_t := -99.0
-var fell := false          # Alaska : tombé dans le gouffre (main.gd, _rules)
+var fell := false          # Alaska : tombé dans le gouffre ; volcan : englouti par la lave (main.gd, _rules)
+var sunk := -1             # volcan : effondrement qui l'a englouti (VolcanPits), -1 sinon
 var place := 0
 # --- modes (étape 5)
 var fury := false         # équipement Fury : bélier, blindage, pots à flammes
@@ -670,6 +671,8 @@ func _surf(mm: float, tt: float) -> float:
 
 
 func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
+	if sunk >= 0:
+		return                     # dans la lave : VolcanPits la fait couler
 	if remote:
 		_net_follow(st)
 		return

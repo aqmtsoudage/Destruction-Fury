@@ -20,7 +20,7 @@ func _ko(kind: int, t: String) -> void:
 
 
 func run() -> void:
-	var a := {"arene": "0,1,2,3,5,6,7,8,9,10", "n": "100", "q": "0"}
+	var a := {"arene": "0,1,2,3,5,6,7,8,9,10,11", "n": "100", "q": "0"}
 	for s in OS.get_cmdline_user_args():
 		a[s.get_slice("=", 0)] = s.get_slice("=", 1)
 	var save := load("res://scripts/core/save_game.gd")

@@ -17,7 +17,7 @@ extends Node3D
 
 # ---------------------------------------------------------------- réglages du match
 ## Lus dans la sauvegarde au lancement de chaque match (voir _load_prefs).
-static var arena_kind := 0           # voir Arena (0 Stade … 9 Alaska)
+static var arena_kind := 0           # voir Arena (0 Stade … 11 Le réveil du volcan)
 static var player_car := "x4"        # voir scripts/data/vehicle_types.gd
 static var opponents := 7            # 3 à 11 (19 dans le Stade XL)
 static var difficulty := "medium"    # "easy", "medium" ou "hard"
@@ -204,7 +204,7 @@ func _show_menu() -> void:
 	_mcam.name = "CameraMenu"
 	_mcam.fov = 60.0
 	# Pacific Fury : le cap est à 850 m (comme la caméra de jeu) ; Alaska : les montagnes sont à 480 m
-	_mcam.far = 1600.0 if arena.kind == Arena.COTE else 780.0 if arena.kind == Arena.ALASKA else 600.0
+	_mcam.far = 2600.0 if arena.kind == Arena.VOLCAN else 1600.0 if arena.kind == Arena.COTE else 780.0 if arena.kind == Arena.ALASKA else 600.0
 	_mcam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_mcam)
 	_mcam.make_current()
@@ -482,6 +482,10 @@ func _start_match() -> void:
 	weather.message.connect(func(t: String) -> void:
 		if state == State.PLAY:
 			_feed(t, false))
+	if arena.pits:
+		arena.pits.message.connect(func(t: String) -> void:
+			if state == State.PLAY:
+				_feed(t, true))
 
 
 func _add_nawak(demo: bool) -> void:
@@ -789,18 +793,24 @@ func _on_eliminated(c: Car, by: Car, dq: bool) -> void:
 	# Alaska : détruite au-dessus du gouffre (choc contre la paroi d'en face, atterrissage), c'est une chute.
 	if arena.kind == Arena.ALASKA and AlaskaData.gorge_d(c.global_position.x, c.global_position.z) < -0.8:
 		c.fell = true
+	# Volcan : épave au-dessus d'un effondrement (voiture d'un autre joueur, choc au bord du trou) : la lave la prend aussi.
+	if arena.pits and arena.pits.at(c) >= 0:
+		arena.pits.swallow(c, arena.pits.at(c))
 	if state == State.MENU:
 		return                  # match d'IA des menus : ni message ni public
 	var msg: String
 	if dq:
 		msg = "Disqualifié : aucun contact en 60 s" if c.is_player else "%s disqualifié (aucun contact)" % c.driver_name
 	elif c.fell:
+		var pit := "la lave" if arena.pits else "le gouffre"
 		if by and c.is_player:
-			msg = "Poussé dans le gouffre par %s" % by.driver_name
+			msg = "Poussé dans %s par %s" % [pit, by.driver_name]
 		elif by and by.is_player:
-			msg = "Tu as poussé %s dans le gouffre !" % c.driver_name
+			msg = "Tu as poussé %s dans %s !" % [c.driver_name, pit]
 		elif by:
-			msg = "%s a poussé %s dans le gouffre" % [by.driver_name, c.driver_name]
+			msg = "%s a poussé %s dans %s" % [by.driver_name, c.driver_name, pit]
+		elif arena.pits:
+			msg = "Englouti par la lave !" if c.is_player else "%s est englouti par la lave" % c.driver_name
 		else:
 			msg = "Tombé dans le gouffre !" if c.is_player else "%s est tombé dans le gouffre" % c.driver_name
 	elif by:
@@ -1295,6 +1305,12 @@ func _rules() -> void:
 			if arena.kind == Arena.ALASKA and state != State.COUNT and AlaskaData.fell(c.global_position):
 				c.fell = true
 				c.hp = 0.0
+			# Volcan : un véhicule pris dans un effondrement est englouti (même règle que voAt dans docs/index.html) ; le
+			# vainqueur déjà désigné coule sans être éliminé.
+			if arena.pits and c.sunk < 0 and arena.pits.at(c) >= 0:
+				arena.pits.swallow(c, arena.pits.at(c))
+				if state != State.END:
+					c.hp = 0.0
 			if c.hp <= 0.0:
 				# écrasé contre la paroi d'en face avant d'avoir touché le fond : c'est aussi une chute
 				if arena.kind == Arena.ALASKA and AlaskaData.gorge_d(c.global_position.x, c.global_position.z) < -0.8:

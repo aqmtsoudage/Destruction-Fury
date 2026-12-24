@@ -435,6 +435,13 @@ static func placements(kind: int, all := false) -> Array:
 		if xq:
 			L.append_array(CoteData.PROPS_XQ)
 		return L
+	if kind == Arena.VOLCAN:
+		# Liste de tools/volcan_plan.py (la même sur le Web) : plots du tremplin, barrières, fûts, pneus et caisses.
+		L.append_array(VolcanData.PROPS)
+		L.append_array(_thin(VolcanData.PROPS_DC, dc))
+		if xq:
+			L.append_array(VolcanData.PROPS_XQ)
+		return L
 	if kind == Arena.CITY:
 		# Mobilier du quartier : liste générée par tools/gen_city.py (la même sur le Web).
 		for e: Array in CityData.PROPS:

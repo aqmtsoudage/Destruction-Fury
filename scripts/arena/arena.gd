@@ -3,7 +3,8 @@ extends Node3D
 ## Arène : sol (maillage + collision) construit à partir d'un terrain précalculé (ArenaData),
 ## mur d'enceinte, puis décor et public (ArenaDecor) et accessoires
 ## (bottes de paille et plots, ArenaProps).
-## Les 10 arènes : Stade, Clairière, Skatepark, Dôme, Casse auto, Parking, City, Champ de maïs, Alaska, Pacific Fury
+## Les 11 arènes : Stade, Clairière, Skatepark, Dôme, Casse auto, Parking, City, Champ de maïs, Alaska, Pacific Fury,
+## Le réveil du volcan
 ## (assets/arenas/*.tres, générés par tools/gen_arenas.py).
 ##
 ## Le jeu interroge l'arène avec : height_at(x, z), mud_at(x, z), tar_at(x, z), sdf(x, z),
@@ -14,9 +15,9 @@ extends Node3D
 const WALL_H := 1.0         # hauteur du mur au-dessus du virage relevé (m)
 const WALL_COL_H := 6.0     # hauteur du mur invisible qui retient les voitures qui sautent (m)
 
-const FILES := ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking", "city", "mais", "alaska", "cote"]
-const TITLES := ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking", "City", "Champ de maïs", "Alaska", "Pacific Fury"]
-enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING, CITY, MAIS, ALASKA, COTE }
+const FILES := ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking", "city", "mais", "alaska", "cote", "volcan"]
+const TITLES := ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking", "City", "Champ de maïs", "Alaska", "Pacific Fury", "Le réveil du volcan"]
+enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING, CITY, MAIS, ALASKA, COTE, VOLCAN }
 ## Arènes proposées dans les menus. Le Stade XL (4) a été supprimé : son numéro reste réservé
 ## pour ne pas décaler les autres (sauvegardes, multijoueur).
 ## Dôme : direction de la rampe de projecteurs (lumière principale, vers la source), assez basse (40°)
@@ -27,11 +28,11 @@ const DOME_KEY := Vector3(-40.0, 55.0, -52.0)
 const GROUND_LAYER := 1 << 10
 ## Casse auto : décor au bord de la piste, le seul que les phares et les lampes de l'atelier éclairent (CasseNight.LAMP_MASK).
 const NEAR_LAYER := 1 << 11
-const KINDS := [STADE, CLAIRIERE, SKATEPARK, DOME, CASSE, PARKING, CITY, MAIS, ALASKA, COTE]
+const KINDS := [STADE, CLAIRIERE, SKATEPARK, DOME, CASSE, PARKING, CITY, MAIS, ALASKA, COTE, VOLCAN]
 
 ## Place du véhicule exposé au garage.
 func show_pos() -> Vector2:
-	return MaisData.SHOW if kind == MAIS else SkateData.SHOW if kind == SKATEPARK else AlaskaData.SHOW if kind == ALASKA else CoteData.SHOW if kind == COTE else Vector2.ZERO
+	return MaisData.SHOW if kind == MAIS else SkateData.SHOW if kind == SKATEPARK else AlaskaData.SHOW if kind == ALASKA else CoteData.SHOW if kind == COTE else VolcanData.SHOW if kind == VOLCAN else Vector2.ZERO
 
 
 ## Piles d'épaves de la Casse auto : [x, z, angle, nombre d'épaves empilées].
@@ -49,12 +50,14 @@ var kind := STADE
 var after_rain := false
 ## Obstacles fixes que l'IA contourne (Casse auto, Parking, City) : Vector3(x, z, rayon).
 var obstacles: Array[Vector3] = []
-## City : îlots bâtis (polygones) à l'intérieur de l'enceinte, et leurs boîtes englobantes.
+## City : îlots bâtis (polygones) à l'intérieur de l'enceinte, et leurs boîtes englobantes. Réveil du volcan : le
+## rocher qui sépare le tunnel de la caldeira.
 ## Vide ailleurs : psdf() vaut alors sdf().
 var blocks: Array = []
 var _block_box: Array[Rect2] = []
 var _nav: Array = []            # City : îlots élargis de la marge de l'IA (lignes de vue)
-var _nodes := PackedVector2Array()      # City : carrefours
+var _nodes := PackedVector2Array()      # City : carrefours ; volcan : repères autour de l'îlot du tunnel
+var _links: Array = []          # liaisons directes entre ces points
 var _nav_next: Array = []       # City : carrefour suivant sur le plus court chemin, par paire de carrefours
 var _nav_len: Array = []        # City : longueur du plus court chemin entre deux carrefours
 ## IA : distance libre au mur, à l'îlot, au gouffre ou à l'obstacle fixe le plus proche, tous les mètres
@@ -74,6 +77,7 @@ var ground_mat: ShaderMaterial
 var props: ArenaProps
 var marks: GroundMarks          # traces, ornières, brûlures et ombres de contact du match
 var grass: ArenaGrass
+var pits: VolcanPits            # Réveil du volcan : effondrements du sol (null ailleurs)
 var ground_body: StaticBody3D   # collision du sol (les roues s'enfoncent dans les ornières)
 
 
@@ -94,6 +98,12 @@ func setup(p_kind: int) -> void:
 		for p: Array in CityData.NAV:
 			_nav.append(CityData.pts(p))
 		_nodes = CityData.pts(CityData.NODES)
+		_links = CityData.LINKS
+	if kind == VOLCAN:
+		blocks.append(VolcanData.pts(VolcanData.ISLE))
+		_nav.append(VolcanData.pts(VolcanData.NAV))
+		_nodes = VolcanData.pts(VolcanData.NODES)
+		_links = VolcanData.LINKS
 	_block_box.clear()
 	for p: PackedVector2Array in blocks:
 		var bb := Rect2(p[0], Vector2.ZERO)
@@ -101,6 +111,8 @@ func setup(p_kind: int) -> void:
 			bb = bb.expand(q)
 		_block_box.append(bb)
 	data = load("res://assets/arenas/%s.tres" % FILES[kind])
+	if kind == VOLCAN:
+		data = data.duplicate()        # son sol s'effondre pendant le match : la ressource gardée en mémoire reste entière
 	name = TITLES[kind]
 
 
@@ -124,6 +136,8 @@ func _ready() -> void:
 		_build_alaska()
 	if kind == COTE:
 		_build_rocks()
+	if kind == VOLCAN:
+		_build_volcan()
 	_build_ai_map()
 	decor = ArenaDecor.new(self)
 	add_child(decor)
@@ -491,7 +505,7 @@ func _nav_init() -> void:
 		nx[i] = i
 		_nav_len.append(row)
 		_nav_next.append(nx)
-	for l in CityData.LINKS:
+	for l: Array in _links:
 		var w := nodes[l[0]].distance_to(nodes[l[1]])
 		_nav_len[l[0]][l[1]] = w
 		_nav_len[l[1]][l[0]] = w
@@ -596,6 +610,8 @@ func _grid_at(i: int, n: int) -> Vector3:
 		return AlaskaData.SPAWNS[i % AlaskaData.SPAWNS.size()]
 	if kind == COTE:
 		return CoteData.spawn(i, n)
+	if kind == VOLCAN:
+		return VolcanData.spawn(i, n)
 	var ang := -PI * 0.5 + float(i) / n * TAU
 	var x := cos(ang) * data.half_x * 0.7
 	var z := sin(ang) * data.half_z * 0.64
@@ -613,6 +629,9 @@ func _build_ground() -> void:
 	var norms := PackedVector3Array()
 	verts.resize(n)
 	norms.resize(n)
+	var off := PackedFloat32Array()      # volcan : distance au bord de chaque sommet
+	if kind == VOLCAN:
+		off.resize(n)
 	var step := 1.0 / data.height_res
 	for j in hh:
 		var z := j * step - data.origin_z
@@ -624,6 +643,9 @@ func _build_ground() -> void:
 				var so := sdf(x, z)
 				if so > 1.0:
 					verts[k].y -= minf((so - 1.0) * 1.5, 8.0)
+			if kind == VOLCAN:      # hors du contour, le relief du décor prend le relais (VolcanDecor), jusqu'au fond de la gorge
+				off[k] = sdf(x, z)
+				verts[k].y -= clampf((off[k] - 1.0) * 2.0, 0.0, 20.0)
 			var hl := hgt[k - 1] if i > 0 else hgt[k]
 			var hr := hgt[k + 1] if i < hw - 1 else hgt[k]
 			var hd := hgt[k - hw] if j > 0 else hgt[k]
@@ -635,6 +657,8 @@ func _build_ground() -> void:
 	for j in hh - 1:
 		for i in hw - 1:
 			var a := j * hw + i
+			if kind == VOLCAN and minf(minf(off[a], off[a + 1]), minf(off[a + hw], off[a + hw + 1])) > 2.5:
+				continue
 			# Godot affiche les faces dont les sommets tournent dans le sens horaire.
 			idx[t] = a
 			idx[t + 1] = a + 1
@@ -643,6 +667,7 @@ func _build_ground() -> void:
 			idx[t + 4] = a + hw + 1
 			idx[t + 5] = a + hw
 			t += 6
+	idx.resize(t)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -657,7 +682,7 @@ func _build_ground() -> void:
 	var mat := ShaderMaterial.new()
 	var dome := kind == DOME
 	var cote := kind == COTE
-	mat.shader = preload("res://shaders/ground_dome.gdshader") if dome else preload("res://shaders/ground_snow.gdshader") if kind == ALASKA else preload("res://shaders/ground_cote.gdshader") if cote else preload("res://shaders/ground.gdshader")
+	mat.shader = preload("res://shaders/ground_dome.gdshader") if dome else preload("res://shaders/ground_snow.gdshader") if kind == ALASKA else preload("res://shaders/ground_cote.gdshader") if cote else preload("res://shaders/ground_volcan.gdshader") if kind == VOLCAN else preload("res://shaders/ground.gdshader")
 	# En dernier : le sol caché par les voitures, les murs et le décor échoue au test de profondeur. Pacific Fury garde l'ordre
 	# du moteur : sur sa plage ouverte presque rien ne cache le sol, et le dessiner en dernier coûtait 5 à 26 % d'image en Low
 	# (trois paires alternées, vues « rivage » et « crête », rendu logiciel) ; en xHigh l'écart reste dans le bruit.
@@ -675,6 +700,13 @@ func _build_ground() -> void:
 		mat.set_shader_parameter("rut_tex", marks.dep_tex)
 		mat.set_shader_parameter("rut_lo", marks.dlo_tex)
 		mat.set_shader_parameter("rut_steps", [0, 6, 10, 16][Quality.level()])
+	if kind == VOLCAN:
+		var pv: Array[Vector4] = []
+		for q: Array in VolcanData.POOLS:
+			pv.append(Vector4(q[0], q[1], q[2], q[3]))
+		mat.set_shader_parameter("pools", pv)
+		mat.set_shader_parameter("pool_k", 0.0 if Quality.hq() else 1.0)
+		mat.set_shader_parameter("mat_tex", VolcanDecor.tex("mat"))
 	if dome or cote:
 		# Dôme et Pacific Fury : carte de profondeur des ornières (la même que la physique), parallaxe et ombre
 		# propre selon le niveau des matériaux (Low : normales renforcées et couleur seulement). L'ombre du creux
@@ -700,8 +732,8 @@ func _build_ground() -> void:
 	# Réglage Textures : détail de l'atlas 1K, 2K ou 4K, ou détail procédural (« Simples »).
 	var tx := clampi(Quality.value("tx"), 0, 3)
 	mat.set_shader_parameter("pbr", tx >= 1)
-	if cote:
-		pass                                   # sable procédural : ni atlas ni textures de détail
+	if cote or kind == VOLCAN:
+		pass                                   # sable procédural, matière propre au volcan : ni atlas ni textures de détail
 	elif tx >= 1:
 		var tz: String = ["", "1k", "2k", "4k"][tx]
 		var at := "ground_dome_" if dome else "ground_"     # atlas du Dôme : seule la case sable diffère
@@ -735,6 +767,10 @@ func _build_ground() -> void:
 	h2.resize(n)
 	for k in n:
 		h2[k] = hgt[k] * data.height_res
+	if kind == VOLCAN:
+		pits = VolcanPits.new(self)
+		add_child(pits)
+		pits.pierce(h2)
 	hm.map_data = h2
 	var body := StaticBody3D.new()
 	body.name = "SolCollision"
@@ -745,6 +781,8 @@ func _build_ground() -> void:
 	body.add_child(shape)
 	add_child(body)
 	ground_body = body
+	if pits:
+		pits.build(body)
 
 
 ## Barrière de béton tout autour, posée sur le bord (sdf = 0), peinte en rouge et blanc
@@ -762,6 +800,9 @@ func _build_wall() -> void:
 		corners = []
 		for i in range(0, AlaskaData.OUT.size(), 2):
 			pts.append(Vector2(AlaskaData.OUT[i], AlaskaData.OUT[i + 1]))
+	if kind == VOLCAN:      # idem (tools/volcan_plan.py)
+		corners = []
+		pts = VolcanData.pts(VolcanData.OUT)
 	for q in corners.size():
 		var c: Vector2 = corners[q]
 		for s in ns:
@@ -825,7 +866,7 @@ func _build_wall() -> void:
 		_quad(st, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, top, p1.y), Vector3(p0.x, top, p0.y), u, seg)
 		_quad(st, Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y), Vector3(o1.x, top, o1.y), Vector3(o0.x, top, o0.y), u, seg)
 		_quad(st, Vector3(o0.x, top, o0.y), Vector3(o1.x, top, o1.y), Vector3(o1.x, 0.0, o1.y), Vector3(o0.x, 0.0, o0.y), u, seg)
-		if kind == ALASKA:      # le plateau monte à 6 m, le gouffre descend à -18 m : le mur invisible suit le sol
+		if kind == ALASKA or kind == VOLCAN:      # le plateau monte à 6 m, le gouffre descend à -18 m : le mur invisible suit le sol
 			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, y1 + 0.3 + WALL_COL_H, p1.y), Vector3(p0.x, y0 + 0.3 + WALL_COL_H, p0.y), u, seg)
 		else:
 			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
@@ -838,8 +879,9 @@ func _build_wall() -> void:
 	mi.mesh = mesh
 	# City : les façades bordent la chaussée (CityDecor), le mur n'est qu'une collision ; Skatepark : la barrière
 	# bâchée qui suit le sol est dans SkateDecor ; Alaska : les talus de neige et la paroi sont dans AlaskaDecor.
-	# Pacific Fury : ganivelles, barrières de l'épreuve, pied de falaise et ligne de bouées (CoteDecor).
-	mi.visible = kind != CITY and kind != SKATEPARK and kind != ALASKA and kind != COTE
+	# Pacific Fury : ganivelles, barrières de l'épreuve, pied de falaise et ligne de bouées (CoteDecor) ; volcan : glissières
+	# ajourées et parois de roche (VolcanDecor).
+	mi.visible = kind != CITY and kind != SKATEPARK and kind != ALASKA and kind != COTE and kind != VOLCAN
 	mi.set_meta("pres", kind == CASSE)
 	add_child(mi)
 	var body := StaticBody3D.new()
@@ -970,6 +1012,44 @@ func _build_rocks() -> void:
 		body.add_child(cs)
 	for o: Array in CoteData.OBST:
 		obstacles.append(Vector3(o[0], o[1], o[2]))
+
+
+## Réveil du volcan : l'îlot de basalte entre le tunnel et la caldeira (prismes convexes, plus hauts que tout saut), la
+## voûte du tunnel (une boîte tous les 5 m le long de l'axe) et les trois orgues pleines de l'aire, que l'IA contourne.
+func _build_volcan() -> void:
+	var body := StaticBody3D.new()
+	body.name = "Basalte"
+	add_child(body)
+	for part: PackedVector2Array in Geometry2D.decompose_polygon_in_convex(blocks[0]):
+		var pts := PackedVector3Array()
+		for q in part:
+			pts.append(Vector3(q.x, -2.0, q.y))
+			pts.append(Vector3(q.x, 26.0, q.y))
+		var prism := ConvexPolygonShape3D.new()
+		prism.points = pts
+		var ps := CollisionShape3D.new()
+		ps.shape = prism
+		body.add_child(ps)
+	var tu: Array = VolcanData.TUN
+	var z := float(tu[4]) + 2.5
+	while z < float(tu[5]):
+		var x := VolcanData.tun_x(z)
+		var slab := BoxShape3D.new()
+		slab.size = Vector3(float(tu[6]) * 2.0 + 3.0, 3.0, 5.4)
+		var ss := CollisionShape3D.new()
+		ss.shape = slab
+		ss.transform = Transform3D(Basis(Vector3.UP, atan2(VolcanData.tun_x(z + 1.0) - x, 1.0)), Vector3(x, height_at(x, z) + float(tu[7]) + 1.7, z))
+		body.add_child(ss)
+		z += 5.0
+	for r: Array in VolcanData.ROCKS:
+		var cyl := CylinderShape3D.new()
+		cyl.radius = r[2]
+		cyl.height = float(r[3]) + 1.0
+		var cs := CollisionShape3D.new()
+		cs.shape = cyl
+		cs.position = Vector3(r[0], height_at(r[0], r[1]) + cyl.height * 0.5 - 1.0, r[1])
+		body.add_child(cs)
+		obstacles.append(Vector3(r[0], r[1], r[2]))
 
 
 ## Skatepark : mur plein et garde-corps de la grande rampe, côté piste (SkateData.RAIL). Une boîte tous les 3 m,

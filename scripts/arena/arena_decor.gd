@@ -85,6 +85,7 @@ var skate: SkateDecor           # festival du Skatepark (null ailleurs)
 var mais: MaisDecor             # Champ de maïs : campagne, ferme, mare, feuilles
 var cote: CoteDecor             # Pacific Fury : océan, falaises, cap, dunes, camp de course
 var alaska: AlaskaDecor         # Alaska : vallée, montagnes, glacier, forêt, refuge, aurores
+var volcan: VolcanDecor         # Le réveil du volcan : volcan, lave, falaises, tunnel, poste de contrôle
 var _blimp_mat: StandardMaterial3D
 ## Pièces du toit qui s'effacent en vue aérienne : [matériau, opacité propre, nuanceur opaque].
 var _roof: Array = []
@@ -120,7 +121,7 @@ func _init(p_arena: Arena) -> void:
 	NT = 21 if AS > 1.0 else 15 if kind == Arena.DOME else 13      # Dôme : deux rangées de plus
 	TR = 0.95 if kind == Arena.DOME else 0.8
 	H0 = BANK + 1.7
-	if kind == Arena.CITY or kind == Arena.SKATEPARK or kind == Arena.COTE or kind == Arena.ALASKA:
+	if kind == Arena.CITY or kind == Arena.SKATEPARK or kind == Arena.COTE or kind == Arena.ALASKA or kind == Arena.VOLCAN:
 		# Pas de tribunes : les immeubles bordent la chaussée (CityDecor), sur 13 m de profondeur ; au Skatepark,
 		# le quartier et le public sur ses plateformes sont dans SkateDecor ; en Alaska, la vallée est dans AlaskaDecor.
 		D0 = 13.0
@@ -179,6 +180,13 @@ func _ready() -> void:
 		# dans AlaskaDecor.
 		alaska = AlaskaDecor.new(self)
 		add_child(alaska)
+		pyro = Pyro.new(self)
+		add_child(pyro)
+		return
+	if kind == Arena.VOLCAN:
+		# Ancienne carrière au pied du volcan : ni gradins, ni toit ; tout est dans VolcanDecor.
+		volcan = VolcanDecor.new(self)
+		add_child(volcan)
 		pyro = Pyro.new(self)
 		add_child(pyro)
 		return
@@ -291,8 +299,8 @@ func _process(dt: float) -> void:
 func set_night(on: bool) -> void:
 	if skate:      # une seule lumière, réglée par SkateDecor
 		return
-	if cote:
-		return                 # Pacific Fury : toujours de jour (Weather.SOLE)
+	if cote or volcan:
+		return                 # Pacific Fury : toujours de jour ; volcan : toujours au crépuscule (Weather.SOLE)
 	if zone:
 		zone.set_night(on)
 		# Mâts d'éclairage du parking : éteints le jour (sans halo), sodium ambré la nuit, halo modeste.

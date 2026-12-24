@@ -75,6 +75,7 @@ var ih := 0.0             # temps depuis que l'objet Nawak est en réserve
 var _wp := Vector2.ZERO   # City : point visé par les rues (le but s'il est en vue)
 var _wp_t := 0.0          # temps avant de recalculer l'itinéraire
 var _wp_on := false       # vrai si le but est caché par un îlot
+var pit_t := randf_range(0.8, 3.4)      # volcan : retard du pilote (s) à comprendre que le sol se fissure
 
 
 func _init(p_car: Car, p_arena: Arena, diff: String) -> void:
@@ -197,6 +198,12 @@ func _pick(cars: Array[Car], spd: float, any: bool) -> Car:
 	return best
 
 
+## Distance libre en un point (m) : murs et obstacles et, au volcan, les trous dont le pilote a vu les fissures.
+func _clear(x: float, z: float) -> float:
+	var d := arena.clearance(x, z)
+	return minf(d, arena.pits.gap(x, z, pit_t)) if arena.pits else d
+
+
 ## Longueur libre (m, au plus m) en prenant le cap a à cette vitesse, sur la courbe que les pneus permettent
 ## (8 m/s² de côté, 1,2 rad/s) : murs, obstacles fixes et épaves.
 func _free(a: float, spd: float, m: float) -> float:
@@ -207,7 +214,7 @@ func _free(a: float, spd: float, m: float) -> float:
 	var x := car.global_position.x
 	var z := car.global_position.z
 	var h := atan2(car.linear_velocity.x, car.linear_velocity.z) if spd > 3.0 else _heading(car)
-	var p := arena.clearance(x, z)
+	var p := _clear(x, z)
 	var l := 0.0
 	while l < m:
 		h += clampf(_wrap(a - h), -w, w)
@@ -215,7 +222,7 @@ func _free(a: float, spd: float, m: float) -> float:
 		var ch := cos(h)
 		x += sh * e
 		z += ch * e
-		var q := arena.clearance(x, z)
+		var q := _clear(x, z)
 		if q < hw and q < p:
 			return l
 		p = q
@@ -314,7 +321,7 @@ func _look(cars: Array[Car], spd: float) -> void:
 		var q := _pos(tgt)
 		var l := clampf(q.distance_to(p) / maxf(spd, 6.0), 0.0, 1.4) * lead
 		q += _vel(tgt) * l
-		lead_ok = 0.0 if arena.clearance(q.x, q.y) < 2.5 else 1.0
+		lead_ok = 0.0 if _clear(q.x, q.y) < 2.5 else 1.0
 	# Esquive : vue à temps ou non, une fois par menace ; du côté libre, en freinant si elle passe devant.
 	if th != null and ev <= 0.0 and idle < pa and (th != ev_from or Car.sim_t > ev_next):
 		ev_from = th
@@ -411,6 +418,12 @@ func think(cars: Array[Car], dt: float) -> void:
 		look_t = 0.1
 		way_new = true
 		_look(cars, spd)
+	# Volcan : le sol se fissure sous la voiture, en sortir passe avant tout.
+	if arena.pits:
+		var e := arena.pits.flee(Vector2(x, z), spd, h, pit_t)
+		if e.y > 0.5:
+			_cmd(0.0 if e.y > 1.5 else clampf(-_wrap(e.x - h) * gain, -1.0, 1.0), 0.0 if e.y > 1.5 else 1.0, 1.0 if e.y > 1.5 else 0.0, false)
+			return
 
 	if tgt == null or not tgt.alive or (t <= 0.0 and not wide):
 		tgt = _pick(cars, spd, true)
@@ -457,7 +470,7 @@ func think(cars: Array[Car], dt: float) -> void:
 		var bn := _wrap(atan2(b.x, b.y) - h)
 		if bo_rev:
 			var r: float = float(VehicleTypes.TYPES[car.type_id]["L"]) * 0.5 + 3.0
-			if arena.clearance(x - sin(h) * r + vx * 0.5, z - cos(h) * r + vz * 0.5) < 2.0:
+			if _clear(x - sin(h) * r + vx * 0.5, z - cos(h) * r + vz * 0.5) < 2.0:
 				bo = 0.0
 			_cmd(clampf(bn * gain * 0.8, -1.0, 1.0), 0.0, 1.0, false)
 		else:

@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path'), http = require('http');
 const { chromium } = require('playwright');
 const A = Object.fromEntries(process.argv.slice(2).map(a => { const i = a.indexOf('='); return [a.slice(0, i), a.slice(i + 1)]; }));
-const DOCS = A.docs || path.join(__dirname, '..', '..', 'docs'), LIST = (A.arene || '0,1,2,3,5,6,7,8,9,10').split(',').map(Number);
+const DOCS = A.docs || path.join(__dirname, '..', '..', 'docs'), LIST = (A.arene || '0,1,2,3,5,6,7,8,9,10,11').split(',').map(Number);
 const MIME = { html: 'text/html', json: 'application/json', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', js: 'text/javascript' };
 const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html'); fs.readFile(path.join(DOCS, u), (e, b) => {
   if (e) { r.writeHead(404); r.end(); return }

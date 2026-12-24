@@ -42,6 +42,7 @@ from gen_arenas import ArenaDef, dome_lines, DOME_DQ, smooth, lerp, vnoise, fbm,
 import alaska_plan  # noqa: E402
 import city_plan  # noqa: E402
 import cote_plan  # noqa: E402
+import volcan_plan  # noqa: E402
 import mais_plan  # noqa: E402
 import skate_plan  # noqa: E402
 
@@ -562,6 +563,8 @@ class Ground:
             return self.paint_alaska()
         if A.A10:
             return self.paint_cote()
+        if A.A11:
+            return self.paint_volcan()
         if A.A3:
             return self.paint_skate()
         s1, s2, s3 = self.base()
@@ -1267,6 +1270,200 @@ class Ground:
         rs = lambda a: a[1::3, 1::3]
         self.cote_loose = rs(np.clip(loose * (1 - rkc) * (1 - trk * .8) * 255, 0, 255))
         return col.astype(np.float32), np.clip(bump, 0, 255).astype(np.float32), rs(np.clip(rough, 0, 255)), rs(rkc)
+
+    # -- Le réveil du volcan : gravier de basalte roulé, scories rouges, langues de cendre, dalles en pavés de géants,
+    #    langue de lave cordée du Tremplin, sol poussiéreux du tunnel sous ses lampes. Tout vient de
+    #    tools/volcan_plan.py ; le grain rapproché et les lueurs du réveil sont ajoutés par le shader du sol
+    #    (ground_volcan.gdshader, volcanGround du jeu web).
+    def paint_volcan(self):
+        A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
+        rng, P = self.rng, volcan_plan
+        y, x = np.mgrid[0:GH, 0:GW].astype(np.float64)
+        wx, wz = (x + .5) / GS - OX, (y + .5) / GS - OZ
+        n1, n2 = vnoise(wx * .9, wz * .9), vnoise(wx * 3.1 + 5, wz * 3.1 + 2)
+        n3, n4 = vnoise(wx * .12 + 40, wz * .12), vnoise(wx * 9.0, wz * 9.0 + 7)
+        n5 = fbm(wx * .05 + 11, wz * .05 + 4)
+        # Champs lisses lus au quart de la résolution puis agrandis : même dessin, quatre fois moins de calcul.
+        sy, sx = np.mgrid[0:GH // 4, 0:GW // 4].astype(np.float64)
+        qx, qz = (sx + .5) * 4 / GS - OX, (sy + .5) * 4 / GS - OZ
+        up = lambda a: np.asarray(Image.fromarray(a.astype(np.float32), "F").resize((GW, GH), Image.BICUBIC), np.float64)
+        s, ps = up(P.sdf(qx, qz)), up(P.psdf(qx, qz))
+        sl, m, tn = np.clip(up(P.slab(qx, qz)), 0, 1), np.clip(up(P.mud(qx, qz)), 0, 1), np.clip(up(P.in_tun(qx, qz)), 0, 1)
+        C = lambda *c: np.array(c, np.float64)
+        mix = lambda a, c, k: a + (c - a) * np.clip(k, 0, 1)[..., None]
+
+        def cells(px, pz, seed, jit=.62):
+            """Pavage de points en quinconce : écart au joint (0 sur le joint) et numéro au hasard de la cellule."""
+            row = np.floor(pz / .866)
+            d1, d2, idv = np.full(px.shape, 9.0), np.full(px.shape, 9.0), np.zeros(px.shape)
+            for dr_ in (-1, 0, 1):
+                r_ = row + dr_
+                off = np.mod(r_, 2) * .5
+                cx0 = np.floor(px - off)
+                for dc in (-1, 0, 1):
+                    cx = cx0 + dc
+                    ha = np.abs(np.modf(np.sin(cx * 127.1 + r_ * 311.7 + seed) * 43758.5453)[0])
+                    hb = np.abs(np.modf(np.sin(cx * 269.5 + r_ * 183.3 + seed) * 43758.5453)[0])
+                    d = np.hypot(cx + off + .5 + (ha - .5) * jit - px, (r_ + .5 + (hb - .5) * jit) * .866 - pz)
+                    near = d < d1
+                    d2 = np.where(near, d1, np.minimum(d2, d))
+                    idv = np.where(near, ha, idv)
+                    d1 = np.where(near, d, d1)
+            return d2 - d1, idv
+
+        # Gravier : noir chaud à gris brun, plus clair là où l'on roule.
+        col = np.zeros((GH, GW, 3)) + C(82, 75, 72)
+        col = mix(col, C(108, 98, 92), smooth(.35, .75, n5 + (n1 - .5) * .3))
+        col = col * (1 + (n2 - .5) * .22 + (n4 - .5) * .2 + (n3 - .5) * .16)[..., None]
+        # Scories oxydées : nappes rougeâtres, surtout sur les versants.
+        red = smooth(.5, .68, fbm(wx * .032 + 3.3, wz * .032 + 14.1) + (n1 - .5) * .08) * (1 - tn)
+        col = mix(col, C(112, 64, 53) * (1 + (n2 - .5)[..., None] * .3), red * .6)
+        # Pistes roulées : tour de la corniche, tunnel, deux diagonales de la caldeira, élan et réception du Tremplin.
+        lane = np.exp(-((-s - 7.0) / 3.1) ** 2)
+        trk = Image.new("L", (GW // 2, GH // 2), 0)
+        dt = ImageDraw.Draw(trk)
+        hs = GS / 2
+        px_ = lambda Q: [((a + OX) * hs, (b + OZ) * hs) for a, b in Q]
+        tz = np.linspace(-44, 38, 60)
+        dt.line(px_([(P.tun_x(z), z) for z in tz]), fill=230, width=int(8 * hs), joint="curve")
+        an = np.linspace(0, 2 * np.pi, 120)
+        dt.line(px_([(P.CAL[0] + np.cos(a) * (P.CAL[2] - 3 + 2 * np.sin(3 * a)), P.CAL[1] + np.sin(a) * (P.CAL[3] - 3 + 2 * np.sin(2 * a + 1))) for a in an]), fill=150, width=int(7 * hs), joint="curve")
+        k = P.KICK
+        dt.line(px_([(k[0] + u * k[2], k[1] + u * k[3]) for u in (-36, 62)]), fill=170, width=int(9 * hs))
+        for q in ([(-50, -48), (-24, -26), (10, 0), (44, 30), (66, 48)], [(-52, 40), (-26, 28), (0, 8), (20, -20), (26, -56)], [(-52, -4), (0, 9), (60, 10), (94, 6)]):
+            q = np.array(q, float)
+            t = np.linspace(0, len(q) - 1, 80)
+            dt.line(px_(list(zip(np.interp(t, range(len(q)), q[:, 0]), np.interp(t, range(len(q)), q[:, 1])))), fill=130, width=int(6 * hs), joint="curve")
+        trk = np.asarray(trk.filter(ImageFilter.GaussianBlur(1.6 * hs)).resize((GW, GH), Image.BILINEAR), np.float64) / 255
+        lane = np.maximum(lane * .9 * (1 - tn), trk)
+        lane = lane * (.75 + .5 * n1) * (1 - .6 * sl)
+        col = mix(col, C(134, 122, 113) * (1 + (n2 - .5) * .12)[..., None], lane * .72)
+        # Cendre meuble : langues gris pâle étirées par le vent d'ouest.
+        st = vnoise(wx * .05 + 3, wz * .55 + 9) + .5 * vnoise(wx * .13 + 20, wz * 1.7 + 4) - .75
+        ash = smooth(.08, .62, m + (n1 - .5) * .22 + st * .3) * (1 - .6 * lane)
+        col = mix(col, C(128, 122, 124) * (1 + st * .16 + (n5 - .5) * .16)[..., None], ash * .85)
+        # Cailloux : points clairs et sombres de 8 à 25 cm, avec leur ombre au sud-est.
+        N = int(GW * GH / GS ** 2 * 9)
+        PX, PY = (rng.random(N) * (GW - 6)).astype(int) + 2, (rng.random(N) * (GH - 6)).astype(int) + 2
+        keep = rng.random(N) < (.18 + .8 * smooth(.35, .7, n1[PY, PX])) * (1 - .75 * lane[PY, PX]) * (1 - .7 * ash[PY, PX]) * (1 - .8 * sl[PY, PX])
+        PX, PY = PX[keep], PY[keep]
+        big_ = rng.random(len(PX)) < .22
+        tone = self.rnd(.62, 1.38, len(PX))
+        rdk = rng.random(len(PX)) < .16
+        stone = np.zeros((GH, GW))
+        dot = np.where(rdk[:, None], C(116, 66, 54), C(100, 93, 90)) * tone[:, None]
+        for oy in range(3):
+            for ox in range(3):
+                kk = big_ | ((ox < 2) & (oy < 2) & (rng.random(len(PX)) < .85))
+                kk &= ~(big_ & ((ox in (0, 2)) and (oy in (0, 2))) & (rng.random(len(PX)) < .7))
+                col[PY[kk] + oy, PX[kk] + ox] = dot[kk] * (1.08 - .08 * (ox + (2 - oy)))
+                stone[PY[kk] + oy, PX[kk] + ox] = 1
+        sh = PY - 1, PX + 3
+        col[sh[0][big_], sh[1][big_]] *= .62
+        # Dalles : têtes de colonnes hexagonales (0,9 m), joints pleins de cendre, quelques pavés manquants ou vitrifiés.
+        ux, uz = wx + (n3 - .5) * 2.2 + (n1 - .5) * .22, wz + (n5 - .5) * 3.0 + (n2 - .5) * .12
+        j1, cid = cells(ux / .92, uz / .92, 3.0)
+        joint = 1 - smooth(.03, .13 + .05 * n2, j1)
+        dome = smooth(0, .5, j1)
+        skey = sl + (cid - .5) * .55 + (n1 - .5) * .18
+        slk = smooth(.42, .5, skey) * (1 - tn)                             # le bord de la dalle suit les pavés entiers
+        glass = smooth(.8, .86, np.abs(np.modf(cid * 17.3)[0])) * slk
+        rc = C(66, 64, 68) * (.8 + .42 * cid + (n2 - .5) * .22 + (n4 - .5) * .2 + (dome - .6) * .12)[..., None]
+        rc = mix(rc, C(92, 70, 64), smooth(.55, .75, n3 + (cid - .5) * .5) * .5)
+        rc = mix(rc, C(44, 44, 52), glass * .7)
+        rc = mix(rc, C(128, 119, 116), joint * (.45 + .4 * n1))
+        col = mix(col, rc, slk)
+        # Langue de lave cordée du Tremplin : cordons courbes en travers de la pente, croûte fendue.
+        hk, ku, kv = P.kick(wx, wz)
+        lob = 4.6 + 3.6 * vnoise(ku * .19 + 31 + 17 * (kv > 0), ku * 0 + 3.5)           # bords en lobes, front en doigts
+        fin = 5.5 * vnoise(kv * .34 + 8, kv * 0 + 1.5) + (n1 - .5) * 1.4
+        kk = (1 - smooth(-.25, .35, np.abs(kv) - lob + (n1 - .5) * .9)) * smooth(-.5, .4, ku + 20.5 - fin) * (1 - smooth(-.5, .4, ku - 1.5 - fin * .8))
+        rope = np.sin((ku + kv * kv * .045 + (n3 - .5) * 2.5 + (n1 - .5) * .5) * 9.5)
+        kc = C(62, 58, 60) * (1 + rope * .16 + (n2 - .5) * .24 + (n4 - .5) * .16)[..., None]
+        kc = mix(kc, C(118, 108, 102), np.exp(-(kv / 3.4) ** 2) * .5 * (.6 + .6 * n1))
+        j3, _c = cells(ux * .42 + 7, uz * .42 + 2, 11.0, .8)
+        kcr = 1 - smooth(.01, .05, j3)
+        kc = kc * (1 - kcr * .5)[..., None]
+        col = mix(col, kc, kk)
+        slk = slk * (1 - kk)
+        # Tunnel : sol de coulée nivelé, poussière tassée au milieu, gravats au pied des parois.
+        tc = C(104, 94, 88) * (1 + (n2 - .5) * .2 + (n4 - .5) * .14 + (n3 - .5) * .2)[..., None]
+        tc = mix(tc, C(132, 120, 110), trk * .6)
+        tc = mix(tc, C(70, 64, 64), smooth(-2.2, -.6, ps) * .7)
+        col = mix(col, tc, tn * .88)
+        # Traces de pneus anciennes : grands arcs, tour de la corniche, traversées du tunnel.
+        gm = Image.new("L", (GW, GH), 0)
+        dr = ImageDraw.Draw(gm)
+
+        def tyre(P_, w=.24, val=90):
+            P_ = np.asarray(P_)
+            T = np.gradient(P_, axis=0)
+            T /= np.maximum(np.hypot(T[:, 0], T[:, 1])[:, None], 1e-6)
+            for o in (-.8, .8):
+                Q = P_ + np.stack([-T[:, 1], T[:, 0]], -1) * o
+                dr.line([((a + OX) * GS, (b + OZ) * GS) for a, b in Q], fill=val, width=max(1, round(w * GS)), joint="curve")
+        O = np.array(P.OUT)
+        c0 = np.array([[P.CAL[0], P.CAL[1]]])
+        for i in range(9):                            # corniche et belvédère
+            f = .8 + .13 * rng.random()
+            a, l = int(rng.random() * len(O)), int(self.rnd(60, 170))
+            ph, am = rng.random() * 6.28, self.rnd(.004, .016)
+            idx = np.arange(a, a + l) % len(O)
+            Q = c0 + (O[idx] - c0) * (f + am * np.sin(np.arange(l) * .16 + ph))[:, None]
+            dv = P.psdf(Q[:, 0], Q[:, 1])
+            for run in np.split(np.arange(l), np.nonzero(dv > -3)[0]):
+                if len(run) > 8:
+                    tyre(Q[run[1:]], .24, int(self.rnd(50, 110)))
+        for i in range(6):
+            o, ph = self.rnd(-3, 3), rng.random() * 6
+            tyre([(P.tun_x(z) + o * np.cos(z * .05 + ph), z) for z in np.linspace(-42, 36, 80)], .24, int(self.rnd(70, 130)))
+        for i in range(24):                           # caldeira et versants
+            px0, pz0, h, cur, Q = self.rnd(-44, 60), self.rnd(-50, 55), rng.random() * 6.283, self.rnd(-.05, .05), []
+            for _i in range(int(self.rnd(24, 90))):
+                Q.append((px0, pz0))
+                h += cur * .8
+                cur = np.clip(cur + self.rnd(-.01, .01), -.09, .09)
+                px0, pz0 = px0 + np.sin(h) * .8, pz0 + np.cos(h) * .8
+                if float(P.psdf(np.float64(px0), np.float64(pz0))) > -4:
+                    break
+            if len(Q) > 8:
+                tyre(Q, .24, int(self.rnd(50, 130)))
+        for i in range(6):                            # Tremplin
+            vv = self.rnd(-4.5, 4.5)
+            tyre([P.on_kick(u, vv + 1.0 * np.sin(u * .05 + i)) for u in np.linspace(-34, 1, 40)], .24, int(self.rnd(70, 130)))
+            tyre([P.on_kick(u, vv * 1.3 + 1.0 * np.sin(u * .05 + i)) for u in np.linspace(17, 60, 40)], .24, int(self.rnd(60, 120)))
+        tm = np.asarray(gm.filter(ImageFilter.GaussianBlur(.8)), np.float64) / 255 * (.4 + .9 * n4) * (1 - .5 * slk)
+        tm = np.clip(tm, 0, 1)
+        col = col * (1 - tm * .42)[..., None]
+        # Contacts : pied des orgues, des parois du tunnel et de l'îlot, bourrelet des barrières.
+        ap = np.zeros_like(s)
+        for rx, rz, rr, _h in P.ROCKS:
+            ap = np.maximum(ap, 1 - smooth(rr - .2, rr + 1.8, np.hypot(wx - rx, wz - rz)))
+        ap = np.maximum(ap, .8 * smooth(-1.8, -.1, ps))
+        col = col * (1 - .42 * ap)[..., None]
+        col = col * (1 - .25 * tn)[..., None]
+        col = np.clip(col, 6, 204.0)                 # albédo au plus 0,8
+        bump = 128 + (fbm(wx * .3 + 3.0, wz * .3 + 9.0) - .5) * 90 * (1 - .5 * lane) + (n2 - .5) * 34 + (n4 - .5) * 20 + stone * 46 * (1 - ash) - tm * 34 + st * 18 * ash
+        bs = 128 + (cid - .5) * 96 + dome * 26 - joint * 84 + (n4 - .5) * 16
+        bump = bump * (1 - slk) + bs * slk
+        bump = bump * (1 - kk) + (128 + rope * 46 + (n2 - .5) * 30 - kcr * 60) * kk
+        bump = bump * (1 - .5 * tn) + (128 + (n2 - .5) * 40) * .5 * tn
+        rough = 232 + 14 * ash - 24 * lane
+        rough = rough * (1 - slk) + (208 - 104 * glass + joint * 34 + (n2 - .5) * 30) * slk
+        rough = rough * (1 - kk) + (204 + rope * 14 + (n2 - .5) * 40) * kk - tm * 18
+        # Lumière chaude cuite : lampes du tunnel, et rebord de la gorge qui voit la lave.
+        E = np.zeros_like(qx)
+        for i in range(len(P.LAMPS)):
+            lx, ly, lz = P.lamp_pos(i)
+            d2 = (qx - lx) ** 2 + (qz - lz) ** 2 + P.LAMPS[i][2] ** 2
+            E += P.LAMPS[i][2] / d2 ** 1.5 * 15.0
+        ins = np.clip(1.5 - np.abs(qx - P.tun_x(qz)) / P.TUN[6], 0, 1) * 2
+        E *= np.clip(ins, 0, 1)
+        gorge = smooth(-13, 1, P.sdf(qx, qz)) * smooth(-62, -30, qx - .9 * qz) * smooth(60, 30, qz)
+        E = E + .16 * gorge ** 1.5
+        self.volcan_warm = np.clip(up(E), 0, 1)[1::3, 1::3] * 255
+        rs = lambda a: a[1::3, 1::3]
+        return col.astype(np.float32), np.clip(bump, 0, 255).astype(np.float32), rs(np.clip(rough, 0, 255)), rs(np.clip(np.maximum(slk, kk), 0, 1))
 
     def corn_shade(self):
         """Champ de maïs : ombre portée des masses de maïs (2 m) sous le soleil rasant, 4 px/m, bord adouci."""
@@ -2012,14 +2209,14 @@ def save(arr, path, mode):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     args = [a for a in sys.argv[1:]]
-    arenas = [int(a) for a in args if a.isdigit()] or [0, 1, 2, 3, 5, 6, 7, 8, 9, 10]
+    arenas = [int(a) for a in args if a.isdigit()] or [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11]
     for arn in arenas:
         g = Ground(arn)
         print(g.A.name, g.GW, "x", g.GH, "px")
         col, bump, rough, tar = g.paint()
         save(col, OUT / (g.A.name + "_c.webp"), "RGB")
         save(bump, OUT / (g.A.name + "_b.webp"), "L")
-        shade = g.forest_shade() if g.A.A2 else g.dome_loose if g.A.A4 else g.mais_shade if g.A.A8 else g.city_lamps() if g.A.A7 else g.alaska_shade if g.A.A9 else g.cote_loose if g.A.A10 else np.zeros_like(rough)
+        shade = g.forest_shade() if g.A.A2 else g.dome_loose if g.A.A4 else g.mais_shade if g.A.A8 else g.city_lamps() if g.A.A7 else g.alaska_shade if g.A.A9 else g.cote_loose if g.A.A10 else g.volcan_warm if g.A.A11 else np.zeros_like(rough)
         rt = np.stack([rough, tar * 255.0, shade], -1)
         save(rt, OUT / (g.A.name + "_rt.webp"), "RGB")
         if g.A.A7:
@@ -2072,6 +2269,14 @@ def main():
             Image.fromarray(u(bump), "L").save(web / "cote_sol_b.webp", quality=78, method=6)
             Image.fromarray(u(np.stack([rough, tar * 255.0, shade], -1)), "RGB").save(web / "cote_sol_r.webp", quality=80, method=6)
             print("   docs/maps/cote_sol_{c,b,r}.webp")
+        if g.A.A11:
+            # Le réveil du volcan : même peinture dans le jeu web (R rugosité, V dalles, B lumière chaude des lampes).
+            web = ROOT / "docs" / "maps"
+            u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
+            Image.fromarray(u(col), "RGB").save(web / "volcan_sol_c.webp", quality=84, method=6)
+            Image.fromarray(u(bump), "L").save(web / "volcan_sol_b.webp", quality=78, method=6)
+            Image.fromarray(u(np.stack([rough, tar * 255.0, shade], -1)), "RGB").save(web / "volcan_sol_r.webp", quality=84, method=6)
+            print("   docs/maps/volcan_sol_{c,b,r}.webp")
     if not args or "det" in args:
         rng = np.random.default_rng(77)
         save(gen_gdet(rng), OUT / "detail_g.webp", "RGB")
