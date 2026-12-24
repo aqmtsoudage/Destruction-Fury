@@ -29,6 +29,8 @@ const SKIES := {
 	# Alaska (tools/gen_alaska_sky.py) : crépuscule polaire, nuit polaire.
 	"polar": Color(0.4392, 0.4549, 0.6275),
 	"polar_n": Color(0.1020, 0.1569, 0.2824),
+	# Pacific Fury (tools/gen_coast_sky.py) : fin d'après-midi sur l'océan, seul ciel de l'arène.
+	"coast": Color(0.8549, 0.8000, 0.7216),
 }
 
 
