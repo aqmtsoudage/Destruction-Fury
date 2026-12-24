@@ -76,7 +76,7 @@ func _build_jets() -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = cyl
-	mm.instance_count = NJ
+	var cote := arena.kind == Arena.COTE
 	for i in NJ:
 		var a := float(i) / NJ * TAU + 0.09
 		var dx := cos(a)
@@ -84,9 +84,18 @@ func _build_jets() -> void:
 		var r := _edge(dx, dz, 0.2, 22)
 		var x := dx * r
 		var z := dz * r
-		var y := arena.height_at(x - dx * 0.6, z - dz * 0.6) + (1.2 if bank > 3.0 else bank + 1.1)
+		# Pacific Fury : pas de buse en mer (aucune barrière, elle flotterait sur l'eau) ; au pied de la falaise,
+		# où il n'y a pas de barrière non plus, elle est posée au sol.
+		if cote and z < CoteData.shore_z(x):
+			continue
+		var up := 1.2 if bank > 3.0 else bank + 1.1
+		if cote and x > 100.0 and z < 64.0:
+			up = 0.45
+		var y := arena.height_at(x - dx * 0.6, z - dz * 0.6) + up
 		_jets.append({"p": Vector3(x, y, z), "t": 0.0, "d": 0.0, "a": 0.0, "lit": true})
-		mm.set_instance_transform(i, Transform3D(Basis(), Vector3(x, y - 0.2, z)))
+	mm.instance_count = _jets.size()
+	for i in _jets.size():
+		mm.set_instance_transform(i, Transform3D(Basis(), (_jets[i]["p"] as Vector3) - Vector3(0.0, 0.2, 0.0)))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Buses"
 	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # immobiles

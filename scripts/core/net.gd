@@ -289,12 +289,30 @@ static func _clean_info(i: Dictionary) -> Dictionary:
 
 # ================================================================ lancement du match
 
-## Hôte : lance le match avec tous les joueurs du salon et des bots.
+## Noms des pilotes du salon dont le véhicule n'est pas admis dans l'arène de l'hôte (Pacific Fury : 4x4 et transmissions intégrales).
+func not_allowed() -> Array:
+	var ar := Arena.valid(int(cfg.get("ar", SaveGame.pref("arena"))))
+	var out: Array = []
+	var ids: Array = players.keys()
+	ids.sort()
+	for id: int in ids:
+		var p: Dictionary = players[id]
+		if not Shop.allowed(ar, str(p.get("ty", "x4"))):
+			out.append(str(p.get("n", "Pilote")).left(14))
+	return out
+
+
+## Hôte : lance le match avec tous les joueurs du salon et des bots. Refusé tant qu'un véhicule n'est pas admis dans
+## l'arène : aucun n'est remplacé d'office, le salon dit qui doit changer.
 func start_game() -> void:
 	if not is_host():
 		return
 	players[1] = my_info()
 	_read_cfg()
+	if not not_allowed().is_empty():
+		_players.rpc(players, cfg)
+		lobby_changed.emit()
+		return
 	# Arène réservée (Alaska : transmission intégrale) : le match ne part pas tant qu'un joueur a un véhicule refusé.
 	var out := refused_players()
 	if not out.is_empty():
@@ -327,7 +345,8 @@ func _make_game() -> Dictionary:
 	names.shuffle()
 	var cols: Array = (Main.FURY_COLORS if fury else (Main.NAWAK_COLORS if md == "nawak" else Main.COLORS)).duplicate()
 	cols.shuffle()
-	var types: Array = Arena.allowed_types(ar)      # bots : seulement des modèles admis dans l'arène
+	# Les bots aussi : seulement les véhicules admis dans une arène réservée (Pacific Fury : Shop ; Alaska : Arena).
+	var types: Array = Shop.allowed_ids(ar) if Shop.arena_restricted(ar) else Arena.allowed_types(ar)
 	var bots: Array = []
 	for j in nb:
 		bots.append({"t": types.pick_random(), "n": names[j % names.size()], "liv": Livery.random(md, int(cols[j % cols.size()])),
