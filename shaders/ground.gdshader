@@ -15,7 +15,10 @@
 // - Clairière à l'aube : ombre de la forêt précalculée (canal B de ground_rt, gen_ground.py)
 //   au-delà de la portée des vraies ombres (52 à 66 m, comme leur fondu), teinte froide ;
 // - City au crépuscule : lumière des lanternes, des vitrines et du cinéma au sol, précalculée (même canal B) ; leur
-//   reflet sur le sol mouillé est dans city_lamp.gdshader.
+//   reflet sur le sol mouillé est dans city_lamp.gdshader ;
+// - boue (ruts : Stade, Clairière, Casse auto, Champ de maïs, bois) : ornières de Pacific Fury (ground_cote.gdshader),
+//   même carte de profondeur que la physique (GroundMarks), mêmes seuils : parallaxe courte et ombre propre dès
+//   Standard, pentes et fond sombre en Low ; le détail du sol suit le creux. Même calcul dans docs/index.html (mudRut).
 // Les textures chargées par three.js sont retournées (flipY) : fy() remet leurs coordonnées
 // à l'endroit pour lire les mêmes pixels que le jeu web.
 shader_type spatial;
@@ -48,8 +51,18 @@ uniform float shade_k = 0.0;                  // ombre portée précalculée (fo
 uniform float grain = 1.0;                    // force du grain de l'enrobé (Skatepark : béton lissé, grain atténué)
 uniform float relief = 1.0;                   // force du petit relief et du reflet (Champ de maïs : terre poudreuse, soleil rasant)
 uniform vec3 shade_tint = vec3(0.36, 0.42, 0.55);
+uniform vec2 shade_r = vec2(52.0, 66.0);     // elle prend le relais des vraies ombres entre ces deux distances (m)
+uniform float couvert = 0.0;                 // sous-bois : part du ciel cachée là où tombe cette ombre (le sol mouillé ne l'y reflète pas)
+uniform vec4 grain_r = vec4(28.0, 80.0, 0.25, 0.75);      // grain de l'atlas : fondu au loin (m), puis couture entre ses deux épaisseurs (étroite : une seule lecture presque partout)
 uniform float lamp_k = 0.0;                   // City : force des lanternes au sol (0 : ailleurs)
 uniform float rain = 0.0;
+uniform bool ruts = false;                    // arène à boue : ornières creusées
+uniform sampler2D rut_tex : filter_linear, repeat_disable;     // profondeur d'ornière (1 = 255 mm)
+uniform sampler2D rut_lo : filter_nearest, repeat_disable;     // cases de 16 pixels : > 0 là où une trace existe ou passe à côté
+uniform int rut_steps = 0;                    // couches de parallaxe (0 : Low)
+uniform int sh_steps = 0;                     // pas de l'ombre propre
+uniform float rut_gain = 1.0;                 // Low : pentes renforcées
+uniform vec3 key_dir = vec3(-0.55, 0.75, -0.37);     // vers le soleil (Weather)
 uniform float rain_t = 0.0;
 uniform sampler2D ripples : filter_linear, repeat_disable;
 // Casse auto après la pluie : aspect seulement, indépendant de `wet` (que la voiture lit pour
@@ -82,6 +95,7 @@ varying vec3 v_pj;
 varying vec3 v_at;
 varying vec3 v_hl;
 varying float v_bg;                           // Casse auto : grandes plaques de terre détrempée
+varying float v_up;                           // pente du terrain (la parallaxe s'efface sur les talus)
 
 float hs2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn2(vec2 p) {
@@ -104,6 +118,7 @@ float cone(vec3 l, vec3 dir, float cut, float k) {
 
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_up = NORMAL.y;
 	v_front = df_front.z > 0.0 ? front_light(wp.xz) : vec3(1.0);
 	v_pj = vec3(0.0);
 	v_at = vec3(0.0);
@@ -159,6 +174,17 @@ void ps(float w, vec2 o, float t, vec3 pm, vec2 q1, vec2 q2, vec2 dx1, vec2 dy1,
 		vec3 nr = mix(textureGrad(atlas_normal, a1, dx1 * k, dy1 * k).rgb, textureGrad(atlas_normal, a2, dx2 * k, dy2 * k).rgb, bl);
 		al_s += w * pow(al, vec3(2.2)) / pm;
 		nr_s += w * nr;
+		ws += w;
+	}
+}
+
+// La même, une seule des deux épaisseurs : hors de la couture, quand elle est étroite.
+void ps1(float w, vec2 o, float t, vec3 pm, vec2 q, vec2 dx, vec2 dy, inout vec3 al_s, inout vec3 nr_s, inout float ws) {
+	if (w > 0.01) {
+		vec2 k = vec2(1.0, -1.0) * (0.4921875 / t);
+		vec2 a = a_uv(q / t, o, min(max(length(dx * k), length(dy * k)), 0.24));
+		al_s += w * pow(textureGrad(atlas_albedo, a, dx * k, dy * k).rgb, vec3(2.2)) / pm;
+		nr_s += w * textureGrad(atlas_normal, a, dx * k, dy * k).rgb;
 		ws += w;
 	}
 }
@@ -269,6 +295,8 @@ vec3 ember_sky(vec3 r) {
 	return vec3(0.77, 0.31, 0.1) * pow(w, 2.5) * exp((0.12 - max(r.y, 0.12)) * 5.0) + vec3(0.01, 0.02, 0.07);
 }
 
+float rut(vec2 p) { return texture(rut_tex, (p + g_origin) / g_size).r * 0.255; }
+
 void fragment() {
 	// Matériaux Low et Standard : le jeu web peint le sol à 8 pixels par mètre (6 dans le XL)
 	// au lieu de 12 (9) et dessine ses textures de détail deux fois plus petites ; on lit les
@@ -277,21 +305,78 @@ void fragment() {
 	float gb = hq ? 0.0 : 0.585;
 	float db = hq ? 0.0 : 1.0;
 	vec2 uvg = (wp.xz + g_origin) / g_size;
-	vec3 c = srgb_lin(texture(ground_col, uvg, gb).rgb);
 	vec4 rt = texture(ground_rt, uvg);
 	float v_tar = lamp_k > 0.0 ? 1.0 : rt.g;      // City : tout est enrobé ou pierre, le canal G sert aux îlots
-	vec2 p = wp.xz;
+	vec2 p = wp.xz, p0 = wp.xz;
+	vec2 ddx = dFdx(p0), ddy = dFdy(p0);
+	// ---- ornières de la boue : rien à lire sur sol intact (carte grossière à 0), sur le goudron ou sous le pixel
+	float d_d = 0.0, d_m = 0.0, d_sh = 0.0, d_pk = 0.0, d_out = 1.0, d_in = 1.0, d_bm = 0.0;
+	vec2 g_d = vec2(0.0);
+	bool moved = false;
+	if (ruts) {
+		float rk = (1.0 - smoothstep(0.2, 0.55, max(length(ddx), length(ddy)))) * (1.0 - smoothstep(0.3, 0.7, v_tar));
+		if (rk > 0.0 && texture(rut_lo, uvg).r > 0.0) {
+			d_d = rut(p);
+			vec3 cv = wp - CAMERA_POSITION_WORLD;
+			float dc = length(cv);
+			// Parallaxe courte : le rayon descend dans le creux jusqu'à toucher son fond ou sa paroi.
+			if (rut_steps > 0 && d_d > 0.002 && dc < 26.0) {
+				vec3 v = cv / dc;
+				vec2 off = v.xz / max(-v.y, 0.07) * (1.0 - smoothstep(18.0, 26.0, dc)) * smoothstep(0.8, 0.96, v_up) * rk;
+				float dl = 0.11 / float(rut_steps);
+				float l = 0.0, pl = 0.0, pd = d_d, dd = d_d;
+				for (int i = 0; i < 24; i++) {
+					if (i >= rut_steps) break;
+					l += dl;
+					dd = rut(p0 + off * l);
+					if (l >= dd) break;
+					pl = l;
+					pd = dd;
+				}
+				float a = pd - pl, b = l - dd;
+				p = p0 + off * mix(pl, l, clamp(a / max(a + b, 0.00001), 0.0, 1.0));
+				d_d = rut(p);
+				moved = true;
+			}
+			// Pente (4 lectures à un pixel de la carte) et ombre propre du creux vers le soleil.
+			float dE = rut(p + vec2(0.125, 0.0)), dW = rut(p - vec2(0.125, 0.0)), dS = rut(p + vec2(0.0, 0.125)), dN = rut(p - vec2(0.0, 0.125));
+			if (sh_steps > 0 && d_d > 0.004) {
+				float te = max(key_dir.y, 0.001) / max(length(key_dir.xz), 0.001);
+				vec2 ld = normalize(key_dir.xz) * min(d_d / te, 0.5) / float(sh_steps);
+				for (int i = 1; i <= 8; i++) {
+					if (i > sh_steps) break;
+					float ry = d_d * (1.0 - float(i) / float(sh_steps));
+					d_sh = max(d_sh, smoothstep(0.0, 0.012, ry - rut(p + ld * float(i))));
+				}
+				d_sh *= rk;
+			}
+			d_d *= rk;
+			float da = (dE + dW + dS + dN) * 0.25 * rk;
+			d_m = (d_d + da) * 0.5;                                    // profondeur lissée (teintes)
+			d_out = 1.0 - smoothstep(0.0, 0.008, d_d);                 // hors du creux
+			d_bm = smoothstep(0.0, 0.008, da - d_d) * d_out;           // bourrelet
+			g_d = vec2(dE - dW, dS - dN) * 4.0 * rk;
+			// Le premier centimètre (herbe, terre ferme) garde le sillon peint ; plus bas, la roue a tout lissé.
+			d_pk = 1.0 - exp(-max(d_m - 0.004, 0.0) / 0.02);
+			d_in = 1.0 - smoothstep(0.01, 0.03, da);
+		}
+	}
+	vec3 c = srgb_lin(texture(ground_col, uvg, gb).rgb);
+	if (moved) {
+		float gm = hq ? 1.0 : 1.5;                                     // même flou que gb
+		c = srgb_lin(textureGrad(ground_col, (p + g_origin) / g_size, ddx * gm / g_size, ddy * gm / g_size).rgb);
+	}
 	float gr = smoothstep(1.05, 1.32, c.g / max(c.r, 0.002)) * (1.0 - v_tar);
 	float md = (1.0 - gr) * (1.0 - v_tar);
 	float g_h = 0.0, g_wt = 0.0, g_ck = 0.0, g_am = 0.0, g_pr = 0.8, g_pf = 0.0;
 	vec2 g_pn = vec2(0.0);
 	float dist = length(VERTEX);
 	if (pbr) {
-		float fdd = 1.0 - smoothstep(28.0, 80.0, dist);
+		float fdd = 1.0 - smoothstep(grain_r.x, grain_r.y, dist);
 		vec3 al_s = vec3(0.0), nr_s = vec3(0.0);
 		float ws = 0.0;
 		if (xq) {
-			vec2 dpx = dFdx(p), dpy = dFdy(p);
+			vec2 dpx = ddx, dpy = ddy;        // pentes du sol sans parallaxe : pas de couture sur les parois
 			if (fdd > 0.0) {
 				psx(gr, vec2(0.0, 0.5), 1.0, PM0, p, dpx, dpy, al_s, nr_s, ws);
 				psx(v_tar, vec2(0.5, 0.5), 1.0, PM1, p, dpx, dpy, al_s, nr_s, ws);
@@ -300,9 +385,16 @@ void fragment() {
 			}
 		} else {
 			vec2 q1 = p, q2 = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * p * 0.43 + 0.37;
-			vec2 dx1 = dFdx(q1), dy1 = dFdy(q1), dx2 = dFdx(q2), dy2 = dFdy(q2);
-			float bl = smoothstep(0.25, 0.75, vn2(p * 0.09 + 3.0));
-			if (fdd > 0.0) {      // au-delà du fondu, plus rien à lire
+			mat2 r43 = mat2(vec2(0.8, -0.6) * 0.43, vec2(0.6, 0.8) * 0.43);
+			vec2 dx1 = ddx, dy1 = ddy, dx2 = r43 * ddx, dy2 = r43 * ddy;
+			float bl = smoothstep(grain_r.z, grain_r.w, vn2(p * 0.09 + 3.0));
+			if (fdd > 0.0 && grain_r.w < 0.6 && (bl <= 0.0 || bl >= 1.0)) {
+				bool un = bl <= 0.0;
+				vec2 q = un ? q1 : q2, dx = un ? dx1 : dx2, dy = un ? dy1 : dy2;
+				ps1(gr, vec2(0.0, 0.5), 1.0, PM0, q, dx, dy, al_s, nr_s, ws);
+				ps1(v_tar, vec2(0.5, 0.5), 1.0, PM1, q, dx, dy, al_s, nr_s, ws);
+				ps1(md, vec2(0.0, 0.0), 1.5, PM2, q, dx, dy, al_s, nr_s, ws);
+			} else if (fdd > 0.0) {      // au-delà du fondu, plus rien à lire
 				ps(gr, vec2(0.0, 0.5), 1.0, PM0, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
 				ps(v_tar, vec2(0.5, 0.5), 1.0, PM1, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
 				ps(md * (1.0 - sand), vec2(0.0, 0.0), 1.5, PM2, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
@@ -330,6 +422,7 @@ void fragment() {
 			}
 		}
 	} else {
+		p = p0;
 		vec2 q = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * p;
 		vec2 r2 = mat2(vec2(0.6, 0.8), vec2(-0.8, 0.6)) * p;
 		// Herbe et terre (dt, mi, d) : pas lues en City, où tout est enrobé.
@@ -370,7 +463,7 @@ void fragment() {
 	float pm = wet > 0.0 ? smoothstep(0.52, 0.7, vn2(p * 0.09 + 7.0)) * wet : 0.0;
 	c *= 1.0 - 0.28 * wet - 0.22 * pm;
 	g_wt = max(wet * 0.7, pm);
-	c *= mix(vec3(1.0), shade_tint, rt.b * shade_k * smoothstep(52.0, 66.0, dist));
+	c *= mix(vec3(1.0), shade_tint, rt.b * shade_k * smoothstep(shade_r.x, shade_r.y, dist));
 	float g_pd = 0.0, g_dm = 0.0;
 	vec3 g_nz = vec3(0.5, 0.0, 0.0);      // grain de la terre et sa pente (Casse auto)
 	if (after_rain > 0.5) {
@@ -385,6 +478,11 @@ void fragment() {
 		c = mix(c, vec3(0.022, 0.03, 0.042), g_pd * 0.8);
 		g_wt = max(g_wt, g_dm * 0.3);
 	}
+	// Ornières : fond tassé plus sombre, bourrelet plus clair, creux dans l'ombre.
+	c = mix(c, c * vec3(0.72, 0.7, 0.68), d_pk * 0.7);
+	c *= 1.0 + 0.1 * clamp(length(g_d) * 2.0, 0.0, 1.0) * (1.0 - d_pk) + 0.14 * d_bm;
+	c *= 1.0 - (rut_steps > 0 ? 0.16 : 0.3) * smoothstep(0.0, 0.08, d_m);
+	c *= 1.0 - 0.5 * d_sh;
 	if (df_front.z > 0.0) {
 		c *= v_front;              // Champ de maïs : ombre du front qui traverse l'arène
 	}
@@ -396,10 +494,11 @@ void fragment() {
 	rf = mix(rf, 0.42, g_am * v_tar);
 	rf = mix(rf, max(g_pr, 0.5), g_pf * 0.6);
 	rf = mix(rf, 1.0, g_ck * v_tar);
+	rf = mix(rf, 0.6, d_pk * 0.6 * step(0.99, relief));       // boue lissée au fond (pas la terre poudreuse du Champ de maïs)
 	rf = mix(rf, 0.13, g_wt);
 	ROUGHNESS = rf;
 	METALLIC = 0.0;
-	SPECULAR = 0.5 * relief * (1.0 - g_pd);      // flaque : son miroir est calculé plus bas
+	SPECULAR = 0.5 * relief * (1.0 - g_pd) * (1.0 - couvert * rt.b);      // flaque : son miroir est calculé plus bas
 
 	// Relief : carte de bosses (bumpScale 0,05) comme three.js (dHdxy_fwd, perturbNormalArb).
 	vec2 dstx = dFdx(uvg), dsty = dFdy(uvg);
@@ -410,8 +509,11 @@ void fragment() {
 	vec3 sx = dFdx(VERTEX), sy = dFdy(VERTEX);
 	vec3 r1 = cross(sy, n), r2 = cross(n, sx);
 	float fdet = dot(sx, r1);
-	vec3 grad = sign(fdet) * (dbx * r1 + dby * r2);
+	vec3 grad = sign(fdet) * (dbx * r1 + dby * r2) * d_in;
 	n = normalize(abs(fdet) * n - grad);
+	// Creux (pente vers le fond), bourrelet (pente inverse hors du creux).
+	vec2 g_n = g_d * rut_gain * mix(1.0, -0.6, d_out);
+	n = normalize(n + (VIEW_MATRIX * vec4(g_n.x, 0.0, g_n.y, 0.0)).xyz);
 	if (after_rain > 0.5 && (g_pf <= 0.0 || g_pd + g_dm > 0.03)) {
 		g_nz = vn2_d(p * 2.6);
 	}

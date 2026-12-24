@@ -1,5 +1,5 @@
 # Destruction-Fury
-Destruction Fury ! — destruction derby 3D arcade sous Godot 4.7 (PC : Windows, Linux ; Mac : macOS Intel et Apple Silicon ; Android abandonné). 55 véhicules déformables, 10 arènes, modes Classique, Fury et Nawak, IA, multijoueur, réglages graphiques Low à xHigh.
+Destruction Fury ! — destruction derby 3D arcade sous Godot 4.7 (PC : Windows, Linux ; Mac : macOS Intel et Apple Silicon ; Android abandonné). 55 véhicules déformables, 11 arènes, modes Classique, Fury et Nawak, IA, multijoueur, réglages graphiques Low à xHigh.
 
 ## Reprendre le travail avec Claude, Codex ou un autre agent
 
@@ -26,5 +26,6 @@ Le jeu web d'origine et ses fichiers (textures, sons, véhicules) sont dans `Des
 - **Paramètres** : préréglages Low / Standard / High / xHigh et curseurs (résolution, ombres, reflets, public, décors, particules, éclairages, textures, vue éloignée, durée des pièces arrachées au sol). Les réglages marqués * s'appliquent au match suivant. Version web : 21 réglages, chacun avec une courte explication ; ceux marqués ↻ demandent un rechargement.
 - **Jour / Nuit** et **Météo** (Auto, Soleil, Couvert, Pluie, Orage, Brouillard) au choix au Stade, à la Clairière et au Parking. La pluie mouille la piste (flaques, moins d'adhérence).
 - Les autres arènes ont une seule lumière : coucher de soleil au Skatepark, crépuscule après l'averse en City, nuit au crépuscule à la Casse auto, jour au soleil rasant au Champ de maïs, fin d'après-midi au grand soleil à Pacific Fury. Le Dôme, couvert, n'a pas de météo.
+- Une promenade dans les bois : heure et météo au choix. De jour, la partie commence dans l'après-midi et glisse vers le soir en quatre minutes, à tous les niveaux graphiques.
 - **Sons** : moteurs, chocs, vitres, pneus, public, pluie, tonnerre, objets Nawak et musique. Sons et musique se coupent dans les Paramètres ou dans la pause.
 - Les fichiers de `assets/sounds/sfx/` et `assets/sounds/music.ogg` sont fabriqués à partir du code audio du jeu web : `node tools/sounds/render_sounds.js`.

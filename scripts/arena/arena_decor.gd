@@ -85,6 +85,7 @@ var skate: SkateDecor           # festival du Skatepark (null ailleurs)
 var mais: MaisDecor             # Champ de maïs : campagne, ferme, mare, feuilles
 var cote: CoteDecor             # Pacific Fury : océan, falaises, cap, dunes, camp de course
 var alaska: AlaskaDecor         # Alaska : vallée, montagnes, glacier, forêt, refuge, aurores
+var bois: BoisDecor             # Une promenade dans les bois : futaie, falaises, rivière, cascade, pont, refuge
 var _blimp_mat: StandardMaterial3D
 ## Pièces du toit qui s'effacent en vue aérienne : [matériau, opacité propre, nuanceur opaque].
 var _roof: Array = []
@@ -120,7 +121,7 @@ func _init(p_arena: Arena) -> void:
 	NT = 21 if AS > 1.0 else 15 if kind == Arena.DOME else 13      # Dôme : deux rangées de plus
 	TR = 0.95 if kind == Arena.DOME else 0.8
 	H0 = BANK + 1.7
-	if kind == Arena.CITY or kind == Arena.SKATEPARK or kind == Arena.COTE or kind == Arena.ALASKA:
+	if kind == Arena.CITY or kind == Arena.SKATEPARK or kind == Arena.COTE or kind == Arena.ALASKA or kind == Arena.BOIS:
 		# Pas de tribunes : les immeubles bordent la chaussée (CityDecor), sur 13 m de profondeur ; au Skatepark,
 		# le quartier et le public sur ses plateformes sont dans SkateDecor ; en Alaska, la vallée est dans AlaskaDecor.
 		D0 = 13.0
@@ -179,6 +180,13 @@ func _ready() -> void:
 		# dans AlaskaDecor.
 		alaska = AlaskaDecor.new(self)
 		add_child(alaska)
+		pyro = Pyro.new(self)
+		add_child(pyro)
+		return
+	if kind == Arena.BOIS:
+		# Forêt primitive : ni gradins, ni toit, ni public ; tout est dans BoisDecor.
+		bois = BoisDecor.new(self)
+		add_child(bois)
 		pyro = Pyro.new(self)
 		add_child(pyro)
 		return
@@ -293,6 +301,8 @@ func set_night(on: bool) -> void:
 		return
 	if cote:
 		return                 # Pacific Fury : toujours de jour (Weather.SOLE)
+	if bois:
+		return                 # l'heure glisse : réglée à chaque image par Weather (_wood_step)
 	if zone:
 		zone.set_night(on)
 		# Mâts d'éclairage du parking : éteints le jour (sans halo), sodium ambré la nuit, halo modeste.
@@ -351,6 +361,8 @@ func sky_materials() -> Array[ShaderMaterial]:
 		r.append_array(mais.sky_materials())
 	if cote:
 		r.append_array(cote.sky_materials())
+	if bois:
+		r.append_array(bois.sky_materials())
 	return r
 
 

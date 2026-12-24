@@ -1,6 +1,6 @@
 // Lots de dessin des voitures (web) : à chaque stade de dégâts, la même image avec et sans lots, comparée point par point.
 // node tools/regression/lots_web.js [ids=ht,ra|all] [q=0..3] [arena=0..7] [fury=1] [vues=2] [mob=0] [seuil=24] [max=3] [size=320x200]
-//   [out=/dossier] [docs=/chemin/docs] [three=/chemin/three.min.js] [browser=/chemin/chrome]
+//   [neige=0 à 1 : neige sur la carrosserie, avec arena=9] [out=/dossier] [docs=/chemin/docs] [three=/chemin/three.min.js] [browser=/chemin/chrome]
 // Une ligne par véhicule et par état : dessins de la voiture (sans les débris au sol) sans→avec lots, puis par vue « points au-dessus du seuil/écart maximal ».
 // La version de loin est coupée ici (elle change l'image, de moins d'un demi-pixel) : seul le regroupement est comparé.
 // Un état compte comme écart au-delà de « max » points ; ses deux images sont écrites si out est donné. Code de sortie 1 si écart.
@@ -19,7 +19,8 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   r.writeHead(200, { 'Content-Type': MIME[u.split('.').pop()] || 'application/octet-stream' }); r.end(b) }) });
 
 // Exécuté dans la page, avec accès aux variables du jeu.
-function essai([id, fury, vues, seuil, maxp]) {
+function essai([id, fury, vues, seuil, maxp, neige]) {
+  if (neige) SNU.value = neige;
   let sd = 1234; const rn = Math.random; Math.random = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647 };
   const out = [], g = renderer.getContext();
   const lots = v => { LOTK.on = v; for (const l of LOTS) if (l.c.root.parent) l.show(v && !(l.c.ck && l.c.ck.on)) };
@@ -63,7 +64,7 @@ function essai([id, fury, vues, seuil, maxp]) {
   const ids = !A.ids || A.ids === 'all' ? await ev(() => Object.keys(TYPES)) : A.ids.split(',');
   for (const id of ids) {
     await ev(id => vehNeed([id]).then(() => 0), id);     // modèles chargés à la demande
-    const r = await ev(essai, [id, A.fury ? 1 : 0, +(A.vues || 2), +(A.seuil || 24), MAXP]);
+    const r = await ev(essai, [id, A.fury ? 1 : 0, +(A.vues || 2), +(A.seuil || 24), MAXP, +(A.neige || 0)]);
     console.log('LOTS ' + id + ' | ' + r.map(e => `${e.tag} ${e.sans}→${e.avec} ${e.v.join(' ')}`).join(' | '));
     for (const e of r) { tot++; if (e.bad) { bad++; if (A.out) e.im.forEach((d, k) => fs.writeFileSync(path.join(A.out, `${id}_${e.tag.replace(/\W+/g, '')}_${k ? 'sans' : 'avec'}.png`), Buffer.from(d, 'base64'))) } }
   }
