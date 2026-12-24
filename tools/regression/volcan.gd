@@ -150,6 +150,8 @@ func _session(car_id: String, quality: int, prefix: String, views: PackedStringA
 			free.far = 2600.0
 			free.global_position = CAMS[v][0]
 			free.look_at(CAMS[v][1], Vector3.UP if v != "dessus" else Vector3(0, 0, 1))
+			for i in 4:
+				await physics_frame          # les halos des phares suivent les rivaux qu'on vient de déplacer
 			await _shoot(m, free, nm)
 			free.queue_free()
 	if n_time > 0:

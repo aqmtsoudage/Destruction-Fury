@@ -547,7 +547,7 @@ def column(m, x, z, y0, y1, r, seed, out=None, lean=(0, 0), col=None, seg=1, cap
     if cap:
         o = off(1)
         v = [(x + o[0] + px[q], y1 + tilt[0] * px[q] + tilt[1] * pz[q], z + o[1] + pz[q]) for q in range(ns)]
-        m.add(v, np.array([-tilt[0], 1, -tilt[1]]), base * 1.16 + C(9, 7, 6), [[0, q, q + 1] for q in range(1, ns - 1)], 0, BAS)
+        m.add(v, np.array([-tilt[0], 1, -tilt[1]]), base * .80 + C(5, 4, 4), [[0, q, q + 1] for q in range(1, ns - 1)], 0, BAS)
     m.num = 0
 
 
@@ -1267,7 +1267,11 @@ def build():
     i0 = int(cut.argmin())
     side = 1.0 if P.poly_sd(OUT, *(s1[20] + np.array([-(s1[21] - s1[20])[1], (s1[21] - s1[20])[0]]))) > P.poly_sd(OUT, *s1[20]) else -1.0
     lava_y = lambda x, z: -7.0
-    for part, sd in ((s1[:i0], 31), (s1[i0 + 3:], 32)):
+    # Les orgues encadrent la chute : elles reprennent à 3,6 m de son axe, de l'autre côté.
+    zb = FALL[1][1] - 3.6
+    south = s1[(np.arange(len(s1)) >= i0) & (s1[:, 1] < zb - .5)]
+    south = np.concatenate([[[np.interp(-zb, -s1[i0 - 4:i0 + 6, 1], s1[i0 - 4:i0 + 6, 0]), zb]], south])
+    for part, sd in ((s1[:i0], 31), (south, 32)):
         if len(part) > 4:
             q = P.sdf
             del q

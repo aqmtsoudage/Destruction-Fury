@@ -91,12 +91,16 @@ func _run() -> void:
 			cam.look_at(Vector3(-70.0, 6.0, -28.0), Vector3.UP)
 		if kind == 11:
 			# Le réveil du volcan : au-dessus de la corniche sud-est, vers la caldeira, la station, le tunnel et le volcan en éruption.
+			# Caméra à part : le décor suit l'horloge du menu, qui déplacerait la sienne.
+			cam = cam.duplicate()
+			root.add_child(cam)
+			cam.current = true
 			cam.far = 2600.0
 			cam.fov = 58.0
 			cam.global_position = Vector3(47.0, 17.0, -74.0)
 			cam.look_at(Vector3(-52.0, 20.0, 90.0), Vector3.UP)
 			main.get("arena").get("decor").get("volcan").set("force", 160.0)
-			main.set_process(true)      # le décor suit l'horloge du menu : quelques images avec l'éruption
+			main.set_process(true)
 		for i in 20:
 			await process_frame
 		await RenderingServer.frame_post_draw

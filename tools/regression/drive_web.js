@@ -30,7 +30,7 @@ function method(a) {
 const META = (() => { const m = fs.readFileSync(path.join(ROOT, 'assets', 'vehicles', 'vehicles_meta.gd'), 'utf8'); return JSON.parse(m.slice(m.indexOf('{'), m.lastIndexOf('}') + 1)); })();
 const P = new Function('META', `
  ${line('const clamp=(v,a,b)=>')}
- const G=9.81,H=1/120,HQ=1,state='play',TRIPK=.3,NW={pud:[]},WX={wet:0},S={mud:0,tar:1};let simT=0;
+ const G=9.81,H=1/120,HQ=1,state='play',TRIPK=.3,NW={pud:[]},WX={wet:0},S={mud:0,tar:1},A11=false;let simT=0;
  ${line('const smooth=')}
  ${line('const wrapA=')}
  ${upTo('const ICEK=', ';')}

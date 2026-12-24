@@ -181,11 +181,11 @@ func _physics_process(dt: float) -> void:
 			Vector3(v.x * 0.3 + randf_range(-0.6, 0.6), randf_range(0.3, 1.0), v.z * 0.3 + randf_range(-0.6, 0.6)),
 			randf_range(1.2, 2.0), randf_range(0.6, 0.9), 2.2, Color(0.62, 0.52, 0.38, 0.22), -0.05)
 	# Volcan : poussière de cendre et de scorie, plus rouge et plus dense là où le sol est meuble, presque rien sur les dalles.
-	elif _ash and not air and spd > 7.0 and randf() < dt * spd * (0.42 if _hq else 0.22 if _lv > 0 else 0.1) * (0.35 + 0.9 * mud) * (1.0 - 0.8 * tar):
+	elif _ash and not air and spd > 7.0 and randf() < dt * spd * (0.62 if _hq else 0.3 if _lv > 0 else 0.12) * (0.35 + 0.9 * mud) * (1.0 - 0.8 * tar):
 		var dp := xf * Vector3(randf_range(-0.5, 0.5) * _W, 0.0, -_L * 0.5)
 		fx.smoke.emit(Vector3(dp.x, gy + 0.3, dp.z),
 			Vector3(v.x * 0.3 + randf_range(-0.6, 0.6), randf_range(0.4, 1.1), v.z * 0.3 + randf_range(-0.6, 0.6)),
-			randf_range(1.2, 2.0), randf_range(0.55, 0.9), 2.1, Color(0.56, 0.47, 0.46, 0.2), 0.05)
+			randf_range(1.3, 2.3), randf_range(0.4, 0.8), 2.9, Color(0.5, 0.39, 0.38, 0.14), 0.05)
 	# Clairière à l'aube : poussière sèche soulevée brièvement, chaude dans la lumière rasante ;
 	# légère et vite retombée, elle ne cache ni le virage suivant ni l'adversaire.
 	elif _dawn and not air and spd > 9.0 and randf() < dt * spd * (0.22 if _hq else 0.12):
