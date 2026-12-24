@@ -1,6 +1,7 @@
 extends Node
 ## Autoload "Sound" (étape 7) : tous les sons du jeu, repris de la partie audio du jeu web.
-## - moteurs : les 4 enregistrements (V8, 4 et 6 cylindres, diesel) découpés par régime,
+## - moteurs : les 4 enregistrements (V8, 4 et 6 cylindres, diesel) et la famille V12 tirée du
+##   6 cylindres (tools/sounds/gen_v12.py), découpés par régime,
 ##   à pleine charge et au lever de pied, mélangés selon le régime (Eng.sset du jeu web) ;
 ##   5 moteurs entendus à la fois, les plus proches de la caméra ;
 ## - bruitages : chocs, vitres, pneus, explosions, objets Nawak, tonnerre... (fichiers WAV
@@ -21,9 +22,10 @@ const ENGT := {
 	"i4": [[900.0, 1, 0, 20580], [2100.0, 1, 20580, 20160], [3600.0, 1, 40740, 19845], [5299.95, 1, 60585, 19970], [7299.86, 1, 80555, 19936], [900.0, 0, 100491, 20580], [2100.0, 0, 121071, 20160], [3600.0, 0, 141231, 19845], [5299.95, 0, 161076, 19970], [7299.86, 0, 181046, 19936]],
 	"i6": [[800.0, 1, 0, 19845], [1800.0, 1, 19845, 20580], [3000.0, 1, 40425, 19404], [4300.04, 1, 59829, 19691], [5700.02, 1, 79520, 19961], [800.0, 0, 99481, 19845], [1800.0, 0, 119326, 20580], [3000.0, 0, 139906, 19404], [4300.04, 0, 159310, 19691], [5700.02, 0, 179001, 19961]],
 	"dsl": [[600.0, 1, 0, 17640], [1099.98, 1, 17640, 19244], [1800.0, 1, 36884, 20580], [2700.0, 1, 57464, 19600], [4000.0, 1, 77064, 19845], [600.0, 0, 96909, 17640], [1099.98, 0, 114549, 19244], [1800.0, 0, 133793, 20580], [2700.0, 0, 154373, 19600], [4000.0, 0, 173973, 19845]],
+	"v12": [[849.98, 1, 0, 18678], [2000.0, 1, 18678, 18522], [3500.0, 1, 37200, 16632], [5200.02, 1, 53832, 16283], [7000.0, 1, 70115, 16254], [849.98, 0, 86369, 18678], [2000.0, 0, 105047, 18522], [3500.0, 0, 123569, 16632], [5200.02, 0, 140201, 16283], [7000.0, 0, 156484, 16254]],
 }
 ## Hauteur du son par véhicule (ENGP du jeu web).
-const ENGP := {"u2": 0.96, "rc": 1.07, "ht": 1.02, "g1": 1.09, "p9": 1.04, "s5": 1.06, "e3": 1.06, "w2": 1.03, "d1": 1.05, "a6": 1.08, "o1": 1.03, "o5": 1.0, "o7": 0.95, "ec": 0.99, "wg": 0.93, "sd": 0.94, "pk": 0.96, "x4": 1.0, "jp": 1.0, "rd": 1.0, "tr": 1.0, "dp": 0.93, "bs": 0.97, "tw": 1.04, "mv": 0.97, "ml": 0.92, "ct": 0.95, "sp": 1.1, "mk": 0.9, "mx": 0.91, "cy": 0.98, "rv": 1.0, "tg": 1.03, "x3": 1.04, "rr": 0.95, "dt": 1.02, "mu": 1.25, "my": 1.2, "cp": 1.04, "gt": 0.98, "rm": 0.92, "ji": 1.1, "ra": 1.02, "u1": 1.1, "u3": 0.95, "u4": 0.98, "u5": 1.01, "u6": 0.98, "u7": 0.9, "u8": 0.83}
+const ENGP := {"u2": 0.96, "rc": 1.07, "ht": 1.02, "g1": 1.09, "p9": 1.04, "s5": 1.06, "e3": 1.06, "w2": 1.03, "d1": 1.05, "a6": 1.08, "o1": 1.03, "o4": 1.0, "o5": 1.0, "o7": 0.95, "ec": 0.99, "wg": 0.93, "sd": 0.94, "pk": 0.96, "x4": 1.0, "jp": 1.0, "rd": 1.0, "tr": 1.0, "dp": 0.93, "bs": 0.97, "tw": 1.04, "mv": 0.97, "ml": 0.92, "ct": 0.95, "sp": 1.1, "mk": 0.9, "mx": 0.91, "cy": 0.98, "rv": 1.0, "tg": 1.03, "x3": 1.04, "rr": 0.95, "dt": 1.02, "mu": 1.25, "my": 1.2, "cp": 1.04, "gt": 0.98, "rm": 0.92, "ji": 1.1, "ra": 1.02, "u1": 1.1, "u3": 0.95, "u4": 0.98, "u5": 1.01, "u6": 0.98, "u7": 0.9, "u8": 0.83}
 
 var sounds_on := true
 var music_on := true
@@ -64,7 +66,7 @@ var _now := 0.0
 
 func _ready() -> void:
 	_setup_buses()
-	for f in ["v8", "i4", "i6", "dsl"]:
+	for f: String in ENGT:
 		_eng_streams[f] = load("res://assets/sounds/eng_%s.wav" % f)
 		_eng_segs[f] = _cut_engine(f)
 	var gj := FileAccess.get_file_as_string(DIR + "gains.json")
@@ -400,7 +402,7 @@ func _set_loop(n: String, target: float, tau: float, dt: float) -> void:
 static func _family(t: Dictionary) -> String:
 	if t.get("diesel", false):
 		return "dsl"
-	return {8: "v8", 6: "i6"}.get(int(t["cyl"]), "i4")
+	return {12: "v12", 8: "v8", 6: "i6"}.get(int(t["cyl"]), "i4")
 
 
 func _update_engines(dt: float) -> void:
