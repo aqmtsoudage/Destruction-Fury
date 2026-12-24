@@ -25,7 +25,7 @@ const OWN_TAIL := ["rd", "jp", "pk", "rm", "sd", "ji"]
 ## Châssis commun affiché plus haut (m) sous une caisse à garde au sol élevée, sans effet sur les dégâts (web : UBUP).
 const UB_UP := {"ji": 0.2, "cp": 0.2}
 ## Moteur et boîte à l'arrière du dessous de caisse, réservoir devant, pas d'arbre de transmission (web : UBR).
-const UB_REAR := ["rc", "o3"]
+const UB_REAR := ["rc", "o2", "o3"]
 
 
 # ================================================================ dessous de caisse
