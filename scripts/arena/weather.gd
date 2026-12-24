@@ -67,6 +67,7 @@ const SOLE := {
 	Arena.CITY: [true, "Crépuscule après l'averse"],
 	Arena.MAIS: [false, "Jour, soleil rasant"],
 	Arena.COTE: [false, "Fin d'après-midi, grand soleil"],
+	Arena.VOLCAN: [true, "Crépuscule volcanique"],
 }
 
 ## Une promenade dans les bois : de jour, le soir vient pendant le match, en HOUR_T secondes, à tous les niveaux graphiques. Trois
@@ -146,6 +147,10 @@ var day := 0.0
 var day_force := -1.0        # essais : heure figée (0 à 1), sinon négatif
 var _dusk := 0.0
 var gold := 0.0              # vague dorée du réveil de la forêt, là où est la caméra (BoisDecor)
+## Le réveil du volcan : crépuscule (ciel volcan), lueur de l'éruption (VolcanDecor), vraies lampes dans le tunnel.
+var _vo := false
+var _vo_said := false
+var _vo_lamps: Array[OmniLight3D] = []
 var front_force := -1.0      # essais : phase figée (0 à 1), sinon négatif
 var _kc := 0.0               # part de l'ombre du front appliquée au soleil (celle de la caméra)
 var _fb := 0.0               # fondu vers le ciel couvert (front_b)
@@ -208,6 +213,7 @@ func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky:
 	_bh = arena.kind == Arena.SKATEPARK
 	_co = arena.kind == Arena.COTE
 	_bo = arena.kind == Arena.BOIS
+	_vo = arena.kind == Arena.VOLCAN
 	key_gain = 1.0
 	wet = 0.0
 	snow = 0.0
@@ -229,8 +235,8 @@ func _ready() -> void:
 		if not _sole and not _ak:      # Alaska : il n'y pleut jamais
 			_build_rain()
 		# Champ de maïs : de vraies pentes (MaisDecor) ; Skatepark : la ville ferme l'horizon (SkateDecor) ;
-		# Pacific Fury : la baie et le cap (CoteDecor).
-		if arena.kind != Arena.MAIS and arena.kind != Arena.SKATEPARK and arena.kind != Arena.COTE and not _ak and not _bo:
+		# Pacific Fury : la baie et le cap (CoteDecor) ; volcan : ses montagnes (VolcanDecor).
+		if arena.kind != Arena.MAIS and arena.kind != Arena.SKATEPARK and arena.kind != Arena.COTE and not _ak and not _bo and not _vo:
 			_hills = Backdrop.build_hills(self, arena.kind == Arena.STADE_XL, night)
 	start()
 	_apply_weather(0.0)
@@ -457,6 +463,23 @@ func _apply_time_of_day() -> void:
 		env.fog_depth_curve = 1.0
 		env.fog_density = 0.8
 		sun.directional_shadow_max_distance = maxf(sun.directional_shadow_max_distance, 70.0 if hq else 0.0)
+	if _vo:
+		# Crépuscule volcanique : le soleil vient de passer derrière la crête du nord-ouest. Sa dernière lueur, mauve et
+		# rose, fait les ombres ; le ciel bleu violacé éclaire le reste ; l'appoint vient du cratère, au nord, et monte avec
+		# l'éruption (_volcan_step). La brume mauve ne commence qu'après l'aire : le volcan et les montagnes s'étagent.
+		_f0 = 150.0
+		_f1 = 2700.0
+		_hemi_s = Color.hex(0x8088dcff)
+		_hemi_g = Color.hex(0x54393cff)
+		_hemi_i = 0.84
+		sun.light_color = lin(0xe8b4c8)
+		_sun_i = 0.98
+		sd = VolcanData.KEY
+		fill.light_color = lin(0xff6a2a)
+		fill.light_energy = 0.12
+		fill_from = Vector3(VolcanData.CRATER.x, VolcanData.CRATER.y + 120.0, VolcanData.CRATER.z)
+		expo = 1.12
+		sun.directional_shadow_max_distance = maxf(sun.directional_shadow_max_distance, 100.0)
 	sun.look_at_from_position(Vector3.ZERO, -sd.normalized(), Vector3.UP)
 	fill.look_at_from_position(fill_from, Vector3.ZERO, Vector3.UP)
 	if _bo:
@@ -582,7 +605,7 @@ func _sky_names() -> Array[String]:
 	if _fr:
 		return ["front_a", "front_b", "", ""]
 	if _sole:
-		return ["blue" if _bh else "afterglow" if _dk else "ember" if _cn else "coast" if _co else "clear", "", "", ""]
+		return ["volcan" if _vo else "blue" if _bh else "afterglow" if _dk else "ember" if _cn else "coast" if _co else "clear", "", "", ""]
 	if night:
 		return ["night", "night_cloudy", "", ""]
 	if _bo:            # l'après-midi, le soir qui vient, le couvert (assombri par l'orage), le brouillard
@@ -675,11 +698,15 @@ func _build_lights() -> void:
 			s.light_specular = 1.0
 			add_child(s)
 			var tg := Vector3(p.x * 0.3, 0.0, p.z * 0.3)
+			if _vo:      # mâts de 17 m au bord : chacun éclaire sa nappe, pas toute la caldeira
+				s.light_energy *= 1.25
+				s.spot_range = 105.0
+				tg = Vector3(p.x * 0.56, arena.height_at(p.x * 0.56, p.z * 0.56), p.z * 0.56)
 			s.look_at_from_position(p, tg, Vector3.UP)
 			_floods.append(s)
 			var b := MeshInstance3D.new()
 			b.mesh = Backdrop.beam_mesh()
-			b.material_override = arena.decor.alaska.beam_mat() if arena.decor.alaska else Backdrop.beam_material()
+			b.material_override = arena.decor.alaska.beam_mat() if arena.decor.alaska else arena.decor.volcan.beam_mat() if arena.decor.volcan else Backdrop.beam_material()
 			b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(b)
 			b.look_at_from_position(p + Vector3(0.0, 0.4, 0.0), tg, Vector3.UP)
@@ -688,6 +715,19 @@ func _build_lights() -> void:
 		# HEAD (2,9) et HEAD2 (2,4) : SpotLight(0xfff0d4, i, 48 / 40, 0.5, 0.6, 1.1).
 		_head = _head_light(4.34, 48.0, 0.32)
 		_head2 = _head_light(3.58, 40.0, 0.34)
+	if _vo:
+		# Lampes de chantier du tunnel les plus proches de la caméra : elles glissent sur les carrosseries. Le sol et la voûte
+		# portent déjà leur lumière cuite (Arena.GROUND_LAYER les en exclut). Éteintes dès que la caméra est loin du tunnel.
+		for i in (3 if hq else 1):
+			var o := OmniLight3D.new()
+			o.light_color = lin(0xffa04a)
+			o.omni_range = 11.0
+			o.omni_attenuation = 1.1
+			o.light_energy = 0.0
+			o.visible = false
+			o.light_cull_mask = 0xFFFFF & ~Arena.GROUND_LAYER
+			add_child(o)
+			_vo_lamps.append(o)
 	apply_quality()
 
 
@@ -937,11 +977,50 @@ func _front_step(dt: float) -> void:
 		arena.decor.mais.set_light(1.0 - _kc, gust)
 
 
+## Le réveil du volcan : la lueur du cratère suit les phases de VolcanDecor, à tous les niveaux graphiques. Dans le tunnel,
+## la lumière du ciel baisse et les lampes prennent le relais.
+func _volcan_step(dt: float) -> void:
+	_sky_t += dt
+	if arena.decor == null or arena.decor.volcan == null:
+		return
+	var vd: VolcanDecor = arena.decor.volcan
+	var cam := get_viewport().get_camera_3d()
+	var cp := cam.global_position if cam else Vector3.ZERO
+	var tu: Array = VolcanData.TUN
+	var inside := 0.0
+	if cp.y < arena.height_at(cp.x, cp.z) + float(tu[7]):
+		inside = (1.0 - smoothstep(float(tu[6]), float(tu[6]) + 2.0, absf(cp.x - VolcanData.tun_x(cp.z)))) \
+			* smoothstep(float(tu[4]) - 2.0, float(tu[4]) + 9.0, cp.z) * (1.0 - smoothstep(float(tu[5]) - 9.0, float(tu[5]) + 2.0, cp.z))
+	_kc = 0.72 * inside
+	var e: float = vd.ph.y * vd.fl.w
+	fill.light_energy = (0.10 + 0.10 * vd.ph.w + 0.95 * e) * (1.0 - 0.9 * inside)
+	_apply_weather(0.0)
+	RenderingServer.global_shader_parameter_set("df_sky", Vector4(c, _sky_t, 0.0, _exposure))
+	vd.set_eye(inside)
+	if vd.ph.y > 0.02 and not _vo_said and running and not _in_garage():
+		_vo_said = true
+		message.emit("Le volcan gronde…")      # le réveil est annoncé par VolcanBombs
+	# Lampes : les plus proches de la caméra, fondues avec la distance.
+	var near := cp.x < -50.0 and absf(cp.z + 4.0) < 62.0
+	var list := VolcanDecor.lamps() if near else ([] as Array[Vector3])
+	if near:
+		list.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(cp) < b.distance_squared_to(cp))
+	for i in _vo_lamps.size():
+		var o := _vo_lamps[i]
+		o.visible = i < list.size()
+		if o.visible:
+			o.position = list[i] - Vector3(0.0, 0.35, 0.0)
+			o.light_energy = 3.4 * (1.0 - smoothstep(20.0, 46.0, list[i].distance_to(cp)))
+
+
 func _process(dt: float) -> void:
 	if dt <= 0.0:
 		return
 	if _fr:
 		_front_step(dt)
+		return
+	if _vo:
+		_volcan_step(dt)
 		return
 	if _ak:
 		# Alaska : le temps du ciel avance (drapé de l'aurore) et la neige se met à tomber, à tous les niveaux graphiques.
