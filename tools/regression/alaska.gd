@@ -11,10 +11,12 @@ extends SceneTree
 ## « crete » (la crête de la trouée centrale prise à fond dans les deux sens : temps en l'air, assiette à la réception),
 ## « partie » (60 s de jeu des IA : voitures bloquées, sorties, tonneaux, trajectoires dans <préfixe>_partie.csv),
 ## « partie_lac » (la même, les douze voitures posées en cercle sur la glace du lac),
+## « fragile » (glace fragile derrière la rubalise : retour à temps, traversée jusqu'à la rupture, rivale laissée sur place,
+## remise en état ; captures <préfixe>_fragile_*.png de la traversée à la noyade),
 ## « regle » (transmissions : véhicules admis et refusés, grilles tirées),
 ## « traces » (creux sous les roues et garde de la caisse sur neige tassée, sur glace et dans la neige fraîche des chutes
 ## de neige ; capture <préfixe>_traces.png), « cout_traces » (coût processeur du creusement et de l'envoi de la carte),
-## « neige » (la météo unique suit son cours, 105 s : rien avant 60 s de jeu, pleines chutes 40 s plus tard, une annonce).
+## « neige » (la météo unique suit son cours, 75 s : rien avant 30 s de jeu, pleines chutes 40 s plus tard, une annonce).
 ## « parcours », « glace », « crete » et « partie » abîment la voiture : à lancer à part des poses.
 ## NUIT=1 : nuit polaire (sinon crépuscule polaire). NEIGE=1 : chutes de neige déjà pleines. FIGE=1 : temps d'image avec les voitures à l'arrêt.
 ## PHOTOS=n : pendant « partie », une capture en caméra de jeu toutes les n secondes. ARENE=k : temps d'image d'une autre arène.
@@ -33,6 +35,7 @@ const POSES := {
 	"boucle": [-60.0, -70.0, PI * 0.5, 18.0],
 	"ravin": [74.0, 26.0, -2.3, 12.0],
 	"refuge": [-84.0, 14.0, -1.9, 9.0],
+	"rive_nord": [-22.0, 50.0, 0.25, 12.0],
 }
 const CAMS := {
 	"ensemble": [Vector3(-78.0, 46.0, -104.0), Vector3(10.0, 0.0, 22.0)],
@@ -51,6 +54,9 @@ const CAMS := {
 	"foret": [Vector3(30.0, 8.0, -40.0), Vector3(60.0, 9.0, -62.0)],
 	"glace_detail": [Vector3(-12.0, 1.3, 50.0), Vector3(2.0, 0.0, 62.0)],
 	"neige_detail": [Vector3(-33.0, 4.6, -33.0), Vector3(-33.0, 4.7, -41.0)],
+	"rubalise": [Vector3(-26.0, 1.9, 60.5), Vector3(-8.0, 0.3, 76.0)],
+	"panneau": [Vector3(-30.5, 1.1, 64.2), Vector3(-32.6, 0.9, 71.0)],
+	"au_large": [Vector3(20.0, 2.2, 92.0), Vector3(-6.0, 0.0, 60.0)],
 	"pont_vue": [Vector3(80.0, 3.0, -8.0), Vector3(92.0, 0.6, 7.0)],
 }
 ## Rivaux posés sur la plaine et le lac pour les poses (x, z, cap).
@@ -122,6 +128,8 @@ func run() -> void:
 		await _glace(m, car_id)
 	if "gouffre" in views:
 		await _gouffre(m, car_id)
+	if "fragile" in views:
+		await _fragile(m, car_id, prefix)
 	if "crete" in views:
 		await _crete(m, car_id)
 	if "traces" in views:
@@ -133,7 +141,7 @@ func run() -> void:
 	for c in m.cars:
 		c.hold = c != m.player
 	for v0 in views:
-		if v0 in ["partie", "partie_lac", "parcours", "glace", "crete", "regle", "gouffre", "traces", "cout_traces", "neige"]:
+		if v0 in ["partie", "partie_lac", "parcours", "glace", "crete", "regle", "gouffre", "fragile", "traces", "cout_traces", "neige"]:
 			continue
 		var v := v0
 		if v == "accrochage":
@@ -440,10 +448,13 @@ func _partie(m: Node, prefix: String, lac: bool) -> void:
 	for c in m.cars:
 		types.append(c.type_id)
 	var fallen := 0
+	var drowned := 0
 	for c in m.cars:
 		if c.fell:
 			fallen += 1
-	print("PARTIE%s voitures=%d vivantes=%d arrets_4s=%d sorties=%d tombees_gouffre=%d neige=%.2f hauteur_max=%.2f pv_perdus=%.0f vitesse_moy=%.1f m/s releves_couche=%d presence=%s types=%s" % ["_LAC" if lac else "", m.cars.size(), alive, st, outs, fallen, m.weather.snow, hmax, hp0 - hp1, vsum / maxf(1.0, vn), rolls, str(zone), ",".join(types)])
+		if c.drowned:
+			drowned += 1
+	print("PARTIE%s voitures=%d vivantes=%d arrets_4s=%d sorties=%d tombees_gouffre=%d sous_la_glace=%d neige=%.2f hauteur_max=%.2f pv_perdus=%.0f vitesse_moy=%.1f m/s releves_couche=%d presence=%s types=%s" % ["_LAC" if lac else "", m.cars.size(), alive, st, outs, fallen, drowned, m.weather.snow, hmax, hp0 - hp1, vsum / maxf(1.0, vn), rolls, str(zone), ",".join(types)])
 
 
 ## Même manœuvre sur la neige tassée de la plaine puis sur la glace vive du lac : lancé à 15 m/s, volant braqué à fond
@@ -483,8 +494,31 @@ func _glace(m: Node, car_id: String) -> void:
 		var d: Vector3 = p.global_position - p0
 		print("GLACE voiture=%s sol=%s glace_moy=%.2f neige_moy=%.2f cap_tourne=%.0f deg derive_max=%.0f deg deplacement=%.1f m vitesse_fin=%.1f m/s assiette=%.0f deg" % [car_id, t[0], ice / 150.0, mud / 150.0,
 			absf(rad_to_deg(wrapf(h1 - h0, -PI, PI))), drift, Vector2(d.x, d.z).length(), p.linear_velocity.length(), rad_to_deg(acos(clampf(p.global_basis.y.y, -1.0, 1.0)))])
+		# Rattrapage : volant droit, gaz coupés ; temps pour revenir sous 12° de dérive.
 		Input.action_release("steer_left")
 		Input.action_release("accelerate")
+		var t_ok := -1.0
+		for i in 240:
+			await physics_frame
+			var v: Vector3 = p.linear_velocity
+			var f: Vector3 = p.global_basis.z
+			if v.length() < 2.0 or absf(rad_to_deg(wrapf(atan2(v.x, v.z) - atan2(f.x, f.z), -PI, PI))) < 12.0:
+				t_ok = i / 60.0
+				break
+		# Freinage de 20 m/s à l'arrêt, en ligne droite.
+		_put(m, p, x0 - 24.0, z0, PI * 0.5, 20.0)
+		Input.action_press("brake")
+		p0 = p.global_position
+		var t_br := -1.0
+		for i in 600:
+			await physics_frame
+			p.last_hit_t = p.get_script().sim_t
+			if p.linear_velocity.length() < 1.0:
+				t_br = i / 60.0
+				break
+		Input.action_release("brake")
+		d = p.global_position - p0
+		print("GLACE voiture=%s sol=%s rattrapage=%.1f s freinage_20ms=%.1f m en %.1f s" % [car_id, t[0], t_ok, Vector2(d.x, d.z).length(), t_br])
 	for c in m.cars:
 		c.freeze = false
 
@@ -646,7 +680,7 @@ func _crete(m: Node, car_id: String) -> void:
 
 
 ## Chutes de neige : la météo unique suit son cours pendant la partie (adversaires retenus, voiture du joueur à l'arrêt).
-## Rien avant SNOW_AT (60 s de jeu après le décompte), la moitié 20 s plus tard, pleines chutes après 40 s ; le sol
+## Rien avant SNOW_AT (30 s de jeu après le décompte), la moitié 20 s plus tard, pleines chutes après 40 s ; le sol
 ## glissant (wet) et la neige fraîche du sol suivent ; une seule annonce. L'horloge de la météo est celle de l'affichage.
 func _neige(m: Node) -> void:
 	var w = m.weather
@@ -748,6 +782,128 @@ func _gouffre(m: Node, car_id: String) -> void:
 		p.global_position.x, p.global_position.y, p.global_position.z, m.arena.sdf(p.global_position.x, p.global_position.z) < 0.6])
 	for c in m.cars:
 		c.freeze = false
+
+
+## Glace fragile, derrière la rubalise. Même essai que « fragile » de tools/regression/alaska_web.js.
+func _fragile(m: Node, car_id: String, prefix: String) -> void:
+	var p = m.player
+	var th = m.arena.decor.alaska.thin
+	var other = null
+	for c in m.cars:
+		if c != p:
+			c.hold = true
+			c.freeze = true
+			if other == null:
+				other = c
+				c.global_position = Vector3(-60.0, 0.6, 20.0)
+			else:
+				c.global_position.y = -60.0
+	for a in ["accelerate", "brake", "steer_left", "steer_right"]:
+		Input.action_release(a)
+	# 1. Retour à temps : posée 6 m derrière la rubalise, elle repart vers l'aire ; l'usure monte puis s'efface.
+	var tz: float = AlaskaData.TAPE_Z[24]
+	_put(m, p, 8.0, tz + 6.0, PI, 7.0)
+	Input.action_press("accelerate")
+	var top := 0.0
+	for i in 420:
+		await physics_frame
+		p.last_hit_t = p.get_script().sim_t
+		top = maxf(top, p.thin)
+		if p.global_position.z < 20.0:
+			break
+	Input.action_release("accelerate")
+	print("FRAGILE voiture=%s essai=retour vivant=%s usure_max=%.2f usure_fin=%.2f brins_rompus=%d" % [car_id, p.alive, top, p.thin, _cuts(th)])
+	# 2. Rivale poussée puis laissée à l'arrêt 5 m derrière la rubalise : elle coule, le joueur est crédité.
+	other.freeze = false
+	other.ai = null
+	other.hold = false
+	_put(m, other, 34.0, AlaskaData.TAPE_Z[30] + 5.0, 0.0, 0.0)
+	_put(m, p, 0.0, 0.0, 0.0, 0.0)
+	other.last_by = p
+	other.last_by_t = p.get_script().sim_t
+	var k0: int = p.kills
+	var t_dead := -1.0
+	for i in 600:
+		await physics_frame
+		p.last_hit_t = p.get_script().sim_t
+		other.last_hit_t = p.last_hit_t
+		if not other.alive and t_dead < 0.0:
+			t_dead = i / 60.0
+		if t_dead >= 0.0 and i / 60.0 > t_dead + 4.0:
+			break
+	print("FRAGILE voiture=%s essai=rivale sous_la_glace=%s a %.2f s y_4s_apres=%.1f eliminations +%d" % [car_id, other.drowned, t_dead, other.global_position.y, p.kills - k0])
+	# 2 bis. Épave éteinte, endormie 5 m derrière la rubalise : elle se réveille et coule.
+	var wreck = null
+	for c in m.cars:
+		if c != p and c != other:
+			wreck = c
+			break
+	wreck.freeze = false
+	wreck.ai = null
+	wreck.hold = false
+	_put(m, wreck, 20.0, AlaskaData.TAPE_Z[27] + 5.0, 0.0, 0.0)
+	wreck.hp = 0.0
+	wreck.die()
+	wreck.cool()
+	wreck.thin = 0.0
+	var slept := false
+	var t_w := -1.0
+	for i in 720:
+		await physics_frame
+		p.last_hit_t = p.get_script().sim_t
+		slept = slept or (wreck.asleep and not wreck.drowned)
+		if wreck.drowned and t_w < 0.0:
+			t_w = i / 60.0
+		if t_w >= 0.0 and i / 60.0 > t_w + 4.0:
+			break
+	print("FRAGILE voiture=%s essai=epave endormie=%s sous_la_glace=%s a %.2f s y_4s_apres=%.1f%s" % [car_id, slept, wreck.drowned, t_w, wreck.global_position.y, "" if slept and wreck.drowned and wreck.global_position.y < -3.0 else " ECHEC"])
+	# 3. Traversée : lancée vers le large, gaz maintenus.
+	m.cam.mode = 0
+	_put(m, p, -14.0, 52.0, 0.0, 13.0)
+	m.cam._ready_once = false
+	Input.action_press("accelerate")
+	var t0 := -1.0
+	var shots := {"rubalise": false, "fissures": false}
+	t_dead = -1.0
+	var at := Vector3.ZERO
+	var vb := 0.0
+	var next := [0.12, 0.5, 1.1, 2.0, 3.0]
+	for i in 900:
+		await physics_frame
+		p.last_hit_t = p.get_script().sim_t
+		var t := i / 60.0
+		var d: float = AlaskaData.thin_d(p.global_position.x, p.global_position.z)
+		if t0 < 0.0 and d > 0.0:
+			t0 = t
+		if not shots["rubalise"] and d > 0.6:
+			shots["rubalise"] = true
+			await _shoot(m, m.cam, "%s_fragile_0.png" % prefix)
+		if not shots["fissures"] and p.thin > 0.6 and p.alive:
+			shots["fissures"] = true
+			await _shoot(m, m.cam, "%s_fragile_1.png" % prefix)
+		if not p.alive and t_dead < 0.0:
+			t_dead = t
+			at = p.global_position
+			vb = p.linear_velocity.length()
+			Input.action_release("accelerate")
+		if t_dead >= 0.0 and not next.is_empty() and t - t_dead > next[0]:
+			next.pop_front()
+			await _shoot(m, m.cam, "%s_fragile_%d.png" % [prefix, 6 - next.size()])
+		if t_dead >= 0.0 and t - t_dead > 5.0:
+			break
+	print("FRAGILE voiture=%s essai=traversee sous_la_glace=%s %.2f s apres la rubalise, a %.1f m d'elle, a %.1f m du bord physique, %.1f m/s | 5 s apres : y=%.1f erre=%.1f m brins_rompus=%d marques=%d" % [car_id, p.drowned, t_dead - t0,
+		AlaskaData.thin_d(at.x, at.z), -m.arena.sdf(at.x, at.z), vb, p.global_position.y, Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length(), _cuts(th), th._mark_n])
+	m.arena.clear_marks()
+	print("FRAGILE voiture=%s essai=remise brins_rompus=%d marques=%d" % [car_id, _cuts(th), th._mark_n])
+	for c in m.cars:
+		c.freeze = false
+
+
+func _cuts(th) -> int:
+	var n := 0
+	for u in th._cut:
+		n += 1 if u >= 0.0 else 0
+	return n
 
 
 ## Règle « transmission intégrale » : ce que dit Arena.allows pour chaque véhicule, et la grille réellement posée.

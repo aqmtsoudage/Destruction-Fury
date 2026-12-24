@@ -3,7 +3,7 @@ extends SceneTree
 ## godot --headless --path . --fixed-fps 10 --script tools/regression/departs.gd -- [arene=0,5] [n=100 : tirages par arène et par mode]
 ##   [q=0..3 : qualité]
 ## Chaque tirage : à 4 m au moins de tout mur ou obstacle, voitures à 9 m au moins, jamais la grille de secours ; même graine, mêmes
-## places (en ligne) ; l'empreinte affichée doit être la même d'une qualité à l'autre. Aucun corps solide dans le volume d'une grosse voiture. Ensemble : le joueur part de partout (quatre quarts, 15 à 40 % chacun). Match réel : pendant le décompte,
+## places (en ligne) ; l'empreinte affichée doit être la même d'une qualité à l'autre. Aucun corps solide dans le volume d'une grosse voiture. Ensemble : le joueur part de partout (quatre quarts, 15 à 40 % chacun ; dans les bois, que la rivière coupe en deux, 10 à 42 %). Match réel : pendant le décompte,
 ## personne ne touche rien, ne bouge ni ne prend de dégât. Code de sortie 1 au premier écart.
 
 var _bad := 0
@@ -20,7 +20,7 @@ func _ko(kind: int, t: String) -> void:
 
 
 func run() -> void:
-	var a := {"arene": "0,1,2,3,5,6,7,8,9,10,12", "n": "100", "q": "0"}
+	var a := {"arene": "0,1,2,3,5,6,7,8,9,10,11,12", "n": "100", "q": "0"}
 	for s in OS.get_cmdline_user_args():
 		a[s.get_slice("=", 0)] = s.get_slice("=", 1)
 	var save := load("res://scripts/core/save_game.gd")
@@ -92,7 +92,7 @@ func _arena(m, kind: int, count: int) -> void:
 						for h in _hits(m, q):
 							_ko(kind, "place sur %s en %s" % [h, q])
 				for i in n:
-					wall = minf(wall, -ar.psdf(p[i].x, p[i].y))
+					wall = minf(wall, -ar.asdf(p[i].x, p[i].y))
 					for o in ar.obstacles:
 						wall = minf(wall, Vector2(o.x - p[i].x, o.y - p[i].y).length() - o.z)
 					for j in i:
@@ -104,7 +104,7 @@ func _arena(m, kind: int, count: int) -> void:
 	if near < 9.0:
 		_ko(kind, "deux voitures à %.1f m" % near)
 	var q := quart.map(func(v: int) -> int: return roundi(v * 100.0 / maxi(1, tot)))
-	if tot >= 200 and (q.min() < 15 or q.max() > 40):       # en dessous, le hasard suffit à déséquilibrer
+	if tot >= 200 and (q.min() < (10 if kind == 11 else 15) or q.max() > (42 if kind == 11 else 40)):       # en dessous, le hasard suffit à déséquilibrer
 		_ko(kind, "joueur mal réparti : %s" % str(q))
 	print("arène %2d : %d voitures, mur %.1f m, écart %.1f m, quarts %s %%, tirage %.0f ms au plus, mouvement %.2f m, empreinte %08x" % [kind, m.cars.size(), wall, near, "/".join(q.map(str)), ms, move, sign])
 

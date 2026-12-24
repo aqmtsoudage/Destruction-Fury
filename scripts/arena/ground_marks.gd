@@ -25,6 +25,9 @@ extends Node
 ## passages et patinages creusent ensuite jusqu'au plafond. Le creux précède la roue (elle roule toujours au fond)
 ## et son talus ne dépend que du sable. La trace peinte reste, en plus clair : elle se lit de loin, là où le creux
 ## devient plus fin qu'un pixel. L'ombre de contact reste posée sur le sable quand la voiture s'y enfonce.
+## Arènes à boue (mire : Stade, Clairière, Casse auto, Champ de maïs, Une promenade dans les bois) : mêmes ornières que
+## dans le sable de Pacific Fury, même carte et même loi ; rendu dans shaders/ground.gdshader. Le relief peint ne garde un
+## sillon que sur l'herbe et la terre ferme, là où le creux ne fait que quelques millimètres.
 
 const RQ := 4                 # cases d'ornière par mètre
 const MAXS := 20              # traits par appel de dessin (voir ground_blit.gdshader)
@@ -73,6 +76,9 @@ var flat_tex: ImageTexture
 var dome := false
 var snow := false           # Alaska : traces creusées dans la neige, rayures sur la glace
 var cote := false           # Pacific Fury : traces creusées dans le sable
+var mire := false           # arènes à boue : mêmes traces creusées
+var terre := false          # sol entièrement en terre nue et humide : ornières franches partout, plus profondes dans la boue
+var wood := false           # Une promenade dans les bois : ni trace ni ornière sur le pont et dans la rivière
 var deep := false           # carte de profondeur (Dôme, Alaska, Pacific Fury)
 var dpx := DQ               # ses pixels par mètre
 var dw := 0
@@ -143,8 +149,11 @@ func setup(p_arena: Arena) -> void:
 	dome = arena.kind == Arena.DOME
 	snow = arena.kind == Arena.ALASKA
 	cote = arena.kind == Arena.COTE
-	deep = dome or snow or cote
-	dpx = DQ_SNOW if snow else COTE_DQ if cote else DQ
+	wood = arena.kind == Arena.BOIS
+	mire = arena.kind in [Arena.STADE, Arena.CLAIRIERE, Arena.CASSE, Arena.MAIS, Arena.BOIS]
+	terre = arena.kind in [Arena.CASSE, Arena.MAIS, Arena.BOIS]
+	deep = dome or snow or cote or mire
+	dpx = DQ_SNOW if snow else COTE_DQ if cote or mire else DQ
 	if deep:
 		dw = cw * dpx
 		dh = ch * dpx
@@ -336,6 +345,8 @@ func _stamp_car(c: Car) -> void:
 		prev[k] = p
 		if not had or air or (sp < 0.3 and c.spin < 0.05):
 			continue
+		if wood and BoisData.no_marks(p.x, p.y, arena.height_at(p.x, p.y)):      # tablier du pont, lit de la rivière
+			continue
 		var ci := clampi(floori(p.y + oz), 0, ch - 1) * cw + clampi(floori(p.x + ox), 0, cw - 1)
 		var m := minf(1.0, arena.data.mud[ci] + churn[ci])
 		var driven := awd or (k < 2 if fwd else k >= 2)
@@ -404,8 +415,10 @@ func _stamp_car(c: Car) -> void:
 			_add(seg, Vector4(150.0 / 255.0, 168.0 / 255.0, 196.0 / 255.0, sa) if m < 0.35 else Vector4(132.0 / 255.0, 152.0 / 255.0, 186.0 / 255.0, sa), Vector4(sw, 0.0, 0.0, 0.0), sw)
 			continue
 		var a := clampf((0.06 + m * 0.1 + slip * 0.22) * mf, 0.0, 0.45) * (1.8 if lost else 1.0)
-		if cote:
-			# Pacific Fury, sable : la roue s'enfonce tout de suite à sa profondeur d'équilibre (selon le sable
+		# Profondeur des ornières ; l'adhérence et la résistance ne connaissent que m.
+		var e := 0.35 + 0.65 * m if terre else m
+		if cote or mire:
+			# Pacific Fury, sable, et boue des autres arènes (e) : la roue s'enfonce tout de suite à sa profondeur d'équilibre (selon le sable
 			# et la masse), puis chaque passage et chaque patinage creusent un peu plus (même vitesse que les
 			# ornières des autres arènes), jusqu'au plafond. Le creux est prolongé un peu au-delà de l'endroit où
 			# la roue sera au prochain tampon : elle roule toujours au fond de sa trace, à toutes les vitesses.
@@ -414,23 +427,34 @@ func _stamp_car(c: Car) -> void:
 				var mv := ln > 0.05
 				var u := (p - pr) / ln if mv else Vector2.ZERO
 				var q := p + u * minf(ln + COTE_PAD, COTE_LEAD)
+				# Le creux s'arrête au goudron, au pont et à l'eau.
+				if mire and (arena.data.tar[clampi(floori(q.y + oz), 0, ch - 1) * cw + clampi(floori(q.x + ox), 0, cw - 1)] > 0.5
+						or wood and BoisData.no_marks(q.x, q.y, arena.height_at(q.x, q.y))):
+					q = p
 				var q0 := q + u * (1.5 / dpx)
 				var d0 := float(dep[clampi(floori((q0.y + oz) * dpx), 0, dh - 1) * dw + clampi(floori((q0.x + ox) * dpx), 0, dw - 1)])
-				var inc := (0.0016 + m * 0.0065) * mf * (1.0 + slip * 1.6) * (1.6 if lost else 1.0) * 1000.0
-				var top := COTE_TOP0 + COTE_TOP1 * m
-				var dc := minf(top, maxf((COTE_EQ0 + COTE_EQ1 * m) * mf, d0 + maxf(1.0, inc * clampf(ln / 0.25, 0.17, 1.0))))
+				var inc := (0.0016 + e * 0.0065) * mf * (1.0 + slip * 1.6) * (1.6 if lost else 1.0) * 1000.0
+				var top := COTE_TOP0 + COTE_TOP1 * e
+				var dc := minf(top, maxf((COTE_EQ0 + COTE_EQ1 * e) * mf, d0 + maxf(1.0, inc * clampf(ln / 0.25, 0.17, 1.0))))
 				# Talus selon le sable seul (17° sur le rivage ferme, 27° dans la dune) : avec le patinage, qui
 				# change à chaque tampon, la paroi dessinait un chapelet de taches sous le soleil rasant.
-				_dig(pr.x, pr.y, q.x, q.y, dc, c.ww * 0.42, 0.3 + 0.2 * m, mv)
+				_dig(pr.x, pr.y, q.x, q.y, dc, c.ww * 0.42, 0.3 + 0.2 * e, mv)
+		if cote:
 			# Trace peinte : sable tassé un peu plus sombre (plage ferme), sable frais retourné dans le sable
 			# meuble. Pas de sillon dans le relief peint : le creux vient de la carte de profondeur.
 			var lc := ww * (0.6 if lost else 1.0)
 			_add(seg, Vector4(140.0 / 255.0, 118.0 / 255.0, 86.0 / 255.0, a) if m < 0.35 else Vector4(158.0 / 255.0, 136.0 / 255.0, 100.0 / 255.0, a), Vector4(lc, 0.0, 0.0, 0.0), lc)
 			continue
-		_rut_line(pr.x, pr.y, p.x, p.y, (0.0016 + m * 0.0065) * rutk * mf * (1.0 + slip * 1.6) * (1.6 if lost else 1.0), (0.03 + m * 0.075) * rutk)
-		_add(seg, Vector4(1.0, 1.0, 1.0, a * 0.4), Vector4(ww * 1.9, 1.0, 1.0, 0.0), ww * 1.9)
-		_add(seg, Vector4(0.0, 0.0, 0.0, minf(0.75, a * 1.6)), Vector4(ww * 0.75, 1.0, 1.0, 0.0), ww * 0.75)
-		var cc := Vector4(86.0 / 255.0, 66.0 / 255.0, 40.0 / 255.0, a) if m < 0.35 else Vector4(30.0 / 255.0, 23.0 / 255.0, 16.0 / 255.0, a)
+		if not mire:
+			_rut_line(pr.x, pr.y, p.x, p.y, (0.0016 + m * 0.0065) * rutk * mf * (1.0 + slip * 1.6) * (1.6 if lost else 1.0), (0.03 + m * 0.075) * rutk)
+		# Sillon peint dans le relief : seulement sur l'herbe et la terre ferme là où la carte de profondeur creuse la boue.
+		var gk := 1.0 - smoothstep(0.1, 0.35, e) if mire else 1.0
+		if gk > 0.0:
+			_add(seg, Vector4(1.0, 1.0, 1.0, a * 0.4 * gk), Vector4(ww * 1.9, 1.0, 1.0, 0.0), ww * 1.9)
+			_add(seg, Vector4(0.0, 0.0, 0.0, minf(0.75, a * 1.6) * gk), Vector4(ww * 0.75, 1.0, 1.0, 0.0), ww * 0.75)
+		var cc := Vector4(86.0 / 255.0, 66.0 / 255.0, 40.0 / 255.0, a) if e < 0.35 else Vector4(30.0 / 255.0, 23.0 / 255.0, 16.0 / 255.0, a)
+		if mire and e >= 0.35:      # le creux ajoute sa propre ombre
+			cc = Vector4(48.0 / 255.0, 36.0 / 255.0, 24.0 / 255.0, a)
 		if arena.kind == Arena.VOLCAN:      # gravier tassé, cendre retournée : gris chaud
 			cc = Vector4(74.0 / 255.0, 64.0 / 255.0, 63.0 / 255.0, a) if m < 0.35 else Vector4(46.0 / 255.0, 40.0 / 255.0, 42.0 / 255.0, a)
 		var lw := ww * (0.6 if lost else 1.0)
@@ -496,7 +520,7 @@ func _rut_line(x0: float, z0: float, x1: float, z1: float, d: float, mx: float) 
 	_rut_add(li, lj, d * 0.5 * mult, mx)
 
 
-## Dôme, Alaska et Pacific Fury : creuse un tronçon de trace dans la carte de profondeur. Fond plat de demi-largeur hw (m) à la
+## Dôme, Alaska, Pacific Fury et arènes à boue : creuse un tronçon de trace dans la carte de profondeur. Fond plat de demi-largeur hw (m) à la
 ## profondeur dc (mm), talus de pente sl (0,65 = 33°, angle de repos du sable) ; on garde le plus profond.
 ## Même calcul que dome_stamp (tools/gen_arenas.py) et dig (docs/index.html).
 func _dig(x0: float, z0: float, x1: float, z1: float, dc: float, hw: float, sl: float, butt := false) -> void:
@@ -522,8 +546,14 @@ func _dig(x0: float, z0: float, x1: float, z1: float, dc: float, hw: float, sl: 
 			var ex := px - dx * t
 			var ez := pz - dz * t
 			var v := floori(minf(dc, dc - (sqrt(ex * ex + ez * ez) - hw) * k) + 0.5)
-			if v > dep[row + i]:
+			var o := dep[row + i]
+			if v > o:
 				dep[row + i] = v
+				# Touffes : couchées là où la trace dépasse 8 mm (deux ou trois passages sur l'herbe, un seul dans la boue).
+				if _flat_on and v > 8 and o <= 8:
+					@warning_ignore("integer_division")
+					flat_img.set_pixel(i * RQ / dpx, j * RQ / dpx, Color.WHITE)
+					_flat_dirty = true
 	# Carte grossière : les cases du tampon et leurs voisines.
 	@warning_ignore("integer_division")
 	for j in range(maxi(0, j0 / LQ - 1), mini(lh - 1, j1 / LQ + 1) + 1):
@@ -613,9 +643,9 @@ func _update_blobs(cars: Array) -> void:
 		if b.visible != vis:
 			b.visible = vis
 		if vis:
-			# Pacific Fury : la voiture enfoncée dans le sable est sous la surface du terrain ; l'ombre reste posée
+			# Pacific Fury et boue : la voiture enfoncée est sous la surface du terrain ; l'ombre reste posée
 			# dessus (sinon son plan ressort du sable en arc net sur la moindre pente).
-			b.position.y = 0.05 - (up if cote else maxf(0.0, up))
+			b.position.y = 0.05 - (up if cote or mire else maxf(0.0, up))
 			var op := (0.72 if c.alive else 0.5236) * clampf(1.0 - up / 3.5, 0.0, 1.0)
 			if absf(op - float(_blob_op.get(c.get_instance_id(), -1.0))) > 0.004:
 				_blob_op[c.get_instance_id()] = op

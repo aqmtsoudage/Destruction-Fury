@@ -204,7 +204,7 @@ func _show_menu() -> void:
 	_mcam.name = "CameraMenu"
 	_mcam.fov = 60.0
 	# Pacific Fury : le cap est à 850 m (comme la caméra de jeu) ; Alaska : les montagnes sont à 480 m
-	_mcam.far = 2600.0 if arena.kind == Arena.VOLCAN else 1600.0 if arena.kind == Arena.COTE else 780.0 if arena.kind == Arena.ALASKA else 600.0
+	_mcam.far = 2600.0 if arena.kind == Arena.VOLCAN else 1600.0 if arena.kind == Arena.COTE else 780.0 if arena.kind == Arena.ALASKA else 1500.0 if arena.kind == Arena.BOIS else 600.0
 	_mcam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_mcam)
 	_mcam.make_current()
@@ -802,6 +802,15 @@ func _on_eliminated(c: Car, by: Car, dq: bool) -> void:
 	var msg: String
 	if dq:
 		msg = "Disqualifié : aucun contact en 60 s" if c.is_player else "%s disqualifié (aucun contact)" % c.driver_name
+	elif c.drowned:
+		if by and c.is_player:
+			msg = "Envoyé sous la glace par %s" % by.driver_name
+		elif by and by.is_player:
+			msg = "Tu as envoyé %s sous la glace !" % c.driver_name
+		elif by:
+			msg = "%s a envoyé %s sous la glace" % [by.driver_name, c.driver_name]
+		else:
+			msg = "La glace a cédé sous toi !" if c.is_player else "%s est passé sous la glace" % c.driver_name
 	elif c.fell:
 		var pit := "la lave" if arena.pits else "le gouffre"
 		if by and c.is_player:
@@ -835,7 +844,7 @@ func _on_eliminated(c: Car, by: Car, dq: bool) -> void:
 		_out_t = match_t
 		state = State.DEAD
 		_big("HS !")
-		get_tree().create_timer(1.8, false).timeout.connect(_dead_results)
+		get_tree().create_timer(3.2 if c.drowned else 1.8, false).timeout.connect(_dead_results)      # le temps de couler
 
 
 func _dead_results() -> void:
@@ -1300,18 +1309,25 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 func _rules() -> void:
 	var last: Car = null
 	var demo := state == State.MENU
+	var thin_dt := get_physics_process_delta_time() if (arena.kind == Arena.ALASKA and state != State.COUNT) else 0.0
 	for c in cars:
+		# Alaska : derrière la rubalise la glace s'use sous chaque voiture, épaves comprises, puis cède. Une voiture en
+		# ligne encore vivante attend l'avis de son propriétaire (Car.net_receive).
+		if thin_dt > 0.0 and c.thin_step(thin_dt) and not (c.remote and c.alive):
+			c.drown()
+			c.hp = 0.0
+		# Volcan : un véhicule pris dans un effondrement est englouti, même une épave endormie (même règle que voAt dans
+		# docs/index.html). Le vainqueur déjà désigné coule sans être éliminé ; une voiture en ligne encore vivante attend
+		# l'avis de son propriétaire.
+		if arena.pits and c.sunk < 0 and not (c.remote and c.alive) and arena.pits.at(c) >= 0:
+			arena.pits.swallow(c, arena.pits.at(c))
+			if c.alive and state != State.END:
+				c.hp = 0.0
 		if c.alive and not c.remote:
 			# Alaska : un véhicule tombé dans le gouffre est détruit (même règle que akFell dans docs/index.html).
 			if arena.kind == Arena.ALASKA and state != State.COUNT and AlaskaData.fell(c.global_position):
 				c.fell = true
 				c.hp = 0.0
-			# Volcan : un véhicule pris dans un effondrement est englouti (même règle que voAt dans docs/index.html) ; le
-			# vainqueur déjà désigné coule sans être éliminé.
-			if arena.pits and c.sunk < 0 and arena.pits.at(c) >= 0:
-				arena.pits.swallow(c, arena.pits.at(c))
-				if state != State.END:
-					c.hp = 0.0
 			if c.hp <= 0.0:
 				# écrasé contre la paroi d'en face avant d'avoir touché le fond : c'est aussi une chute
 				if arena.kind == Arena.ALASKA and AlaskaData.gorge_d(c.global_position.x, c.global_position.z) < -0.8:
@@ -1319,6 +1335,10 @@ func _rules() -> void:
 				c.die()
 			elif not demo and state != State.COUNT and state != State.END and Car.sim_t - c.last_hit_t > NO_HIT_LIMIT:
 				c.die(true)
+		# Dans le gouffre, même une épave qu'on y pousse : cinq secondes, puis le sommeil (Car.cool, _doze).
+		if not c.alive and c.fell_t < 0.0 and arena.kind == Arena.ALASKA and state != State.COUNT \
+				and (c.fell or AlaskaData.fell(c.global_position)):
+			c.fell_t = Car.sim_t
 		if c.alive:
 			last = c
 	var al := _alive_count()

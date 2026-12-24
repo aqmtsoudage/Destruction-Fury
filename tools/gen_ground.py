@@ -22,7 +22,8 @@ Images en WebP sans perte.
 Pour le Dôme, City, le Champ de maïs, le Skatepark, l'Alaska et Pacific Fury, la même peinture est aussi écrite
 pour le jeu web dans docs/maps/<arène>_sol_{c,b,r}.webp (WebP avec perte). Alaska : dans <arène>_rt.webp, G est le
 masque de la glace vive (pas de goudron dans cette arène) et B l'ombre de contact cuite (pieds des sapins et des
-rochers). Pacific Fury : B de <arène>_rt = sable sec et meuble (rides de vent), G = roche.
+rochers). Pacific Fury : B de <arène>_rt = sable sec et meuble (rides de vent), G = roche. Une promenade dans les bois :
+G = roche, B = ombre des séquoias et de leurs houppiers (carte « ombre » de tools/gen_bois_textures.py, à lancer avant).
 
 La qualité « HQ » du jeu web est utilisée partout (12 px/m, 135 000 mouchetures, sol assombri
 le long des murs) : elle sert aussi aux réglages plus bas, ce qui est au moins aussi beau.
@@ -40,6 +41,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gen_arenas import ArenaDef, dome_lines, DOME_DQ, smooth, lerp, vnoise, fbm, HR, _hash, forest_layout, ruts, DAWN_SUN  # noqa: E402
 import alaska_plan  # noqa: E402
+import bois_plan  # noqa: E402
 import city_plan  # noqa: E402
 import cote_plan  # noqa: E402
 import volcan_plan  # noqa: E402
@@ -563,6 +565,8 @@ class Ground:
             return self.paint_alaska()
         if A.A10:
             return self.paint_cote()
+        if A.A11:
+            return self.paint_bois()
         if A.A12:
             return self.paint_volcan()
         if A.A3:
@@ -1270,6 +1274,215 @@ class Ground:
         rs = lambda a: a[1::3, 1::3]
         self.cote_loose = rs(np.clip(loose * (1 - rkc) * (1 - trk * .8) * 255, 0, 255))
         return col.astype(np.float32), np.clip(bump, 0, 255).astype(np.float32), rs(np.clip(rough, 0, 255)), rs(rkc)
+
+    # -- Une promenade dans les bois : clairière herbue, humus et aiguilles sous les arbres, mousses, sentiers de terre à deux
+    #    ornières, berges humides, galets du lit, dalles de roche moussue ; racines à fleur de terre (peintes et dans le relief
+    #    fin seulement : la physique n'en sait rien). Tout vient de tools/bois_plan.py.
+    def paint_bois(self):
+        GS, OX, OZ, GW, GH = self.GS, self.OX, self.OZ, self.GW, self.GH
+        rng, P = self.rng, bois_plan
+        # Masques larges à 3 px/m, agrandis en douceur ; le détail est calculé à pleine taille.
+        q = 4
+        y, x = np.mgrid[0:GH // q, 0:GW // q].astype(np.float64)
+        lx, lz = (x + .5) * q / GS - OX, (y + .5) * q / GS - OZ
+        up = lambda a: np.asarray(Image.fromarray(np.asarray(a, np.float32)).resize((GW, GH), Image.BICUBIC), np.float64)
+        rd, wl, hw, _dp, bw, _s = P.river(lx, lz)
+        hl = P.ground(lx, lz)
+        dep = up(np.where(rd < hw + bw, wl - hl, -9.0))                                    # hauteur d'eau (négative au sec)
+        bed, shore = up(smooth(hw + 1.2, hw - .8, rd)), up(1 - smooth(hw + .5, hw + bw * .62, rd))
+        qc = up(np.hypot((lx - P.CLEAR[0]) / P.CLEAR[2], (lz - P.CLEAR[1]) / P.CLEAR[3]))
+        ld = up(P.seg_dist(lx, lz, P.LOOP, True))
+        # Sentier : distance à l'axe, demi-largeur, et fondu à ses deux bouts (sinon les ornières y dessinent un trombone).
+        tip = lambda p: up(np.minimum(np.hypot(lx - p[0][0], lz - p[0][1]), np.hypot(lx - p[-1][0], lz - p[-1][1])))
+        tds = [(up(P.seg_dist(lx, lz, p)), w, tip(p)) for p, w in P.TRAILS]
+        rk, sd = up(P.rock(lx, lz)), up(P.sdf(lx, lz))
+        dk = up(P.bridge_k(lx, lz))
+        y, x = np.mgrid[0:GH, 0:GW].astype(np.float64)
+        wx, wz = (x + .5) / GS - OX, (y + .5) / GS - OZ
+        n1, n2 = vnoise(wx * .9, wz * .9), vnoise(wx * 3.1 + 5, wz * 3.1 + 2)
+        # Grandes taches : coordonnées tournées et tordues, sinon le bruit de valeur dessine des carrés.
+        bx = (wx * .8 + wz * .6) + (fbm(wx * .21 + 3, wz * .21 + 50) - .5) * 15 + (n1 - .5) * 1.6
+        bz = (wz * .8 - wx * .6) + (fbm(wx * .21 + 60, wz * .21 + 9) - .5) * 15 + (n2 - .5) * .9
+        n3, n4 = vnoise(bx * .12 + 40, bz * .12), vnoise(wx * 8.0, wz * 8.0 + 7)
+        n5 = fbm(bx * .06 + 11, bz * .06 + 4)
+        C = lambda *c: np.array(c, np.float64)
+        mix = lambda a, c, k: a + (c - a) * k[..., None]
+        # Sous-bois : aiguilles rousses, humus sombre, nappes de mousse.
+        col = mix(np.zeros((GH, GW, 3)) + C(84, 63, 43), C(58, 46, 33), smooth(.42, .68, n5 + (n1 - .5) * .22))
+        col = mix(col, C(106, 74, 47), smooth(.6, .8, n3 + (n2 - .5) * .3) * .55)
+        moss = smooth(.52, .66, fbm(bx * .11 + 2, bz * .11 + 21) + (n2 - .5) * .13)
+        col = mix(col, C(76, 92, 36), moss * .85)
+        # Clairière : herbe rase, plages sèches, trèfle ; son bord se mêle au sous-bois.
+        gk = 1 - smooth(.86, 1.16, qc + (n3 - .5) * .26 + (n1 - .5) * .09)
+        gk = np.maximum(gk, up(P.glade(lx, lz)) * smooth(.25, .6, n3 * .5 + n5 * .6 + .15))          # prairies de lisière
+        east = (1 - smooth(.7, 1.15, np.hypot((wx - P.LAND[0]) / P.LAND[2], (wz - P.LAND[1]) / P.LAND[3]) + (n3 - .5) * .3)) * .9
+        gk = np.maximum(gk, east)
+        gr = mix(np.zeros((GH, GW, 3)) + C(92, 102, 48), C(68, 84, 40), smooth(.4, .66, n5))
+        gr = mix(gr, C(128, 122, 66), smooth(.56, .76, n3 + (n1 - .5) * .24) * .7)
+        col = mix(col, gr, gk)
+        col = col * (1 + (n4 - .5) * .16 + (n2 - .5) * .12 + (n5 - .5) * .12)[..., None]
+        # Sentiers : terre tassée claire, deux ornières humides, mousse et aiguilles au milieu.
+        earth, rutm = np.zeros((GH, GW)), np.zeros((GH, GW))
+        wob = (fbm(wx * .07 + 70, wz * .07 + 5) - .5) * 5.0
+        for d, w, tp in [(ld, P.LOOP_W, None)] + tds:
+            e = 1 - smooth(w - 1.5, w + .9, d + (n1 - .5) * 1.5 + (n2 - .5) * .7)
+            if tp is not None:
+                e = e * smooth(-.5, 7.0, tp + (n1 - .5) * 4 + (n3 - .5) * 5)
+            earth = np.maximum(earth, e * (1.0 if w > 5 else .86))
+            ends = 1.0 if tp is None else smooth(3.5, 9.0, tp)
+            for o in ((.95, 2.9) if w > 5 else (.95,)):
+                rutm = np.maximum(rutm, np.exp(-((d - o + wob * (.75 if w > 5 else .16)) / .3) ** 2) * smooth(.38, .62, vnoise(wx * .16 + o * 9, wz * .16 + 3)) * e * ends)
+        earth = earth * (1 - bed)
+        tcol = mix(np.zeros((GH, GW, 3)) + C(122, 97, 70), C(95, 73, 51), smooth(.4, .7, n5 + (n2 - .5) * .2))
+        tcol = mix(tcol, C(96, 88, 47), smooth(.62, .82, fbm(wx * .2 + 31, wz * .2)) * .5)
+        tcol = tcol * (1 + (n4 - .5) * .18 + (n1 - .5) * .1)[..., None]
+        col = mix(col, tcol, earth * .94)
+        col = mix(col, C(66, 50, 35), rutm * .62)
+        # Vieilles traces de pneus dans la clairière et sur la réception.
+        gm = Image.new("L", (GW, GH), 0)
+        dr = ImageDraw.Draw(gm)
+
+        def tyre(P_, w=.26, val=90):
+            P_ = np.asarray(P_)
+            T = np.gradient(P_, axis=0)
+            T /= np.maximum(np.hypot(T[:, 0], T[:, 1])[:, None], 1e-6)
+            for o in (-.82, .82):
+                Q = P_ + np.stack([-T[:, 1], T[:, 0]], -1) * o
+                dr.line([((a + OX) * GS, (b + OZ) * GS) for a, b in Q], fill=val, width=max(1, round(w * GS)), joint="curve")
+        for i in range(30):
+            a = rng.random() * 6.283
+            px_, pz_ = P.CLEAR[0] + np.cos(a) * self.rnd(0, 34), P.CLEAR[1] + np.sin(a) * self.rnd(0, 24)
+            h, cur, P_ = rng.random() * 6.283, self.rnd(-.05, .05), []
+            for _i in range(int(self.rnd(25, 80))):
+                P_.append((px_, pz_))
+                h += cur * .8
+                cur = np.clip(cur + self.rnd(-.008, .008), -.09, .09)
+                px_, pz_ = px_ + np.sin(h) * .8, pz_ + np.cos(h) * .8
+            tyre(P_, .26, int(self.rnd(60, 150)))
+        jx, jz, jd, je = P.JUMP[:4]
+        for v in (-4.6, -1.8, 1.2, 4.0):
+            tyre([(jx + jd * u - je * v, jz + je * u + jd * v) for u in np.linspace(-44, -.5, 30)], .27, int(self.rnd(110, 170)))
+            tyre([(jx + jd * u - je * v * 1.3, jz + je * u + jd * v * 1.3) for u in np.linspace(30, 58, 20)], .27, int(self.rnd(90, 150)))
+        tm = np.asarray(gm.filter(ImageFilter.GaussianBlur(.8)), np.float64) / 255 * (.55 + .8 * n4) * (1 - shore)
+        tm = np.clip(tm, 0, 1)
+        col = mix(col, C(96, 74, 50), tm * .8)
+        # Berges : limon sombre, puis graviers et galets du lit (pavage de points, trois tailles).
+        col = mix(col, C(78, 62, 44), shore * (.55 + .4 * n1) * (1 - earth * .35))
+
+        def cells(px, pz, seed):
+            ix, iz = np.floor(px), np.floor(pz)
+            d1, d2, idv = np.full(px.shape, 9.0), np.full(px.shape, 9.0), np.zeros(px.shape)
+            for dz in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    cx, cz = ix + dx, iz + dz
+                    ha = np.abs(np.modf(np.sin(cx * 127.1 + cz * 311.7 + seed) * 43758.5453)[0])
+                    hb_ = np.abs(np.modf(np.sin(cx * 269.5 + cz * 183.3 + seed) * 43758.5453)[0])
+                    d = np.hypot(cx + .12 + .76 * ha - px, cz + .12 + .76 * hb_ - pz)
+                    near = d < d1
+                    d2 = np.where(near, d1, np.minimum(d2, d))
+                    idv = np.where(near, ha, idv)
+                    d1 = np.where(near, d, d1)
+            return d1, d2 - d1, idv
+        a1, b1, i1 = cells(wx * 1.5 + n1 * .5, wz * 1.5, 3.0)
+        a2, b2, i2 = cells(wx * 3.9 + 5, wz * 3.9 + n1 * .5, 11.0)
+        big = smooth(.05, .22, b1) * (i1 > .56)
+        st = np.where(big > .1, big, smooth(.03, .2, b2) * .9)
+        idv = np.where(big > .1, i1 * 2.27 % 1, i2)
+        dome = np.where(big > .1, 1 - a1 * 1.1, 1 - a2 * 1.1)
+        pal = np.array([[128, 124, 114], [96, 98, 96], [146, 126, 98], [104, 108, 88], [162, 152, 134], [84, 78, 72]], np.float64)
+        pc = pal[np.clip((idv * 6).astype(int), 0, 5)] * (.62 + .5 * np.clip(dome, 0, 1))[..., None]
+        pc = mix(np.zeros((GH, GW, 3)) + C(58, 52, 42), pc, st)
+        grav = np.clip(np.maximum(bed, smooth(.45, .85, shore + (n1 - .5) * .5) * .8), 0, 1) * (1 - rk * .6)
+        pc = pc * (.78 + .44 * smooth(.3, .7, n5 + (n3 - .5) * .5))[..., None]                          # bancs clairs, creux sombres
+        col = mix(col, pc, grav)
+        col = mix(col, col * C(.74, .84, .78), smooth(-.02, .3, dep) * .8)                      # fond de l'eau
+        col = mix(col, col * .66, smooth(-.35, -.02, dep) * (1 - smooth(-.02, .1, dep)))                 # galets mouillés
+        # Roche : dalles moussues.
+        ja, jb, jc = cells(bx * .2 + (n1 - .5) * .35 + 7, bz * .13 + (n2 - .5) * .16, 23.0)
+        crack = (1 - smooth(0, .035 + .05 * n2, jb)) * smooth(.3, .6, n3 + (n1 - .5) * .5)
+        rc = mix(np.zeros((GH, GW, 3)) + C(128, 122, 110), C(98, 94, 86), smooth(.35, .7, n5 + (jc - .5) * .5)) * (1 + (n2 - .5) * .2 + (n4 - .5) * .12)[..., None]
+        rc = mix(rc, C(84, 98, 42), smooth(.44, .66, fbm(wx * .45 + 3, wz * .45 + 8) + crack * .12) * .8)
+        rc = rc * (1 - crack * .5)[..., None]
+        rkc = smooth(.3, .62, rk * (1 + (n3 - .5) * .5) + (n1 - .5) * .5 + (n2 - .5) * .22 + (fbm(wx * .3 + 8, wz * .3) - .5) * .7) * smooth(.02, .2, rk)
+        col = mix(col, rc, rkc)
+        # Racines à fleur de terre autour des séquoias, ombre de contact des troncs, rochers et appuis.
+        rm = Image.new("L", (GW, GH), 0)
+        dr = ImageDraw.Draw(rm)
+        rr_ = np.random.default_rng(1190)
+        for tx, tz, tr in P.TREES:
+            for k in range(11):
+                a = k / 11 * 6.283 + rr_.uniform(-.25, .25)
+                px_, pz_, L = tx + np.cos(a) * tr * .8, tz + np.sin(a) * tr * .8, rr_.uniform(2.2, 5.2)
+                w0, n = rr_.uniform(.3, .55), 14
+                for i in range(n):
+                    a += rr_.uniform(-.24, .24)
+                    qx, qz = px_ + np.cos(a) * L / n, pz_ + np.sin(a) * L / n
+                    dr.line([((px_ + OX) * GS, (pz_ + OZ) * GS), ((qx + OX) * GS, (qz + OZ) * GS)], fill=int(235 * (1 - i / n) ** .7), width=max(1, round(w0 * GS * (1 - i / n))))
+                    px_, pz_ = qx, qz
+        root = np.asarray(rm.filter(ImageFilter.GaussianBlur(1.1)), np.float64) / 255 * (1 - earth * .85) * (1 - bed)
+        col = mix(col, C(122, 82, 58) * 1.0, root * .72)
+        ap = np.zeros((GH, GW))
+        for sx, sz, sr, sh in P.solids():
+            i0, i1_, j0, j1 = [int(v) for v in ((sx - sr - 4 + OX) * GS, (sx + sr + 4 + OX) * GS, (sz - sr - 4 + OZ) * GS, (sz + sr + 4 + OZ) * GS)]
+            sl = np.s_[max(j0, 0):max(j1, 0), max(i0, 0):max(i1_, 0)]
+            ap[sl] = np.maximum(ap[sl], 1 - smooth(sr - .4, sr + min(2.4, .5 + sr * .8), np.hypot(wx[sl] - sx, wz[sl] - sz) + (n1[sl] - .5) * 1.6 + (n2[sl] - .5) * .7))
+        col = col * (1 - .42 * ap)[..., None]
+        col = mix(col, col * C(.76, .72, .68), earth * (1 - bed) * .9)                                    # terre des tracés : humide, tassée
+        # Feuilles mortes, aiguilles et brindilles : semis serré sous les arbres, clair dans la clairière.
+        N = int(GW * GH / GS ** 2 * 9)
+        PX, PY = (rng.random(N) * (GW - 2)).astype(int), (rng.random(N) * (GH - 2)).astype(int)
+        keep = rng.random(N) < (.75 - .62 * gk[PY, PX]) * (1 - .55 * earth[PY, PX]) * (1 - grav[PY, PX] * .92) * (.35 + .9 * n3[PY, PX])
+        PX, PY = PX[keep], PY[keep]
+        lp = np.array([[176, 122, 42], [150, 78, 36], [122, 116, 50], [90, 62, 38], [188, 146, 74]], np.float64)[(rng.random(len(PX)) ** 1.4 * 5).astype(int)] * self.rnd(.75, 1.05, len(PX))[:, None]
+        for ox_, oy_, k_, m_ in ((0, 0, .72, 1.0), (1, 0, .55, .62), (0, 1, .5, .5), (1, 1, .35, .3)):
+            s_ = rng.random(len(PX)) < m_
+            col[PY[s_] + oy_, PX[s_] + ox_] = col[PY[s_] + oy_, PX[s_] + ox_] * (1 - k_) + lp[s_] * k_
+        # Trèfles et petites fleurs de la clairière.
+        N = int(GW * GH / GS ** 2 * .9)
+        PX, PY = (rng.random(N) * GW).astype(int), (rng.random(N) * GH).astype(int)
+        keep = rng.random(N) < gk[PY, PX] * (1 - earth[PY, PX]) * smooth(.5, .75, n3[PY, PX])
+        col[PY[keep], PX[keep]] = col[PY[keep], PX[keep]] * .4 + np.where(rng.random(keep.sum())[:, None] < .6, C(214, 208, 176), C(206, 172, 60)) * .6
+        col = np.minimum(col, 204.0)
+        bump = 128 + (fbm(wx * .5 + 3.0, wz * .5 + 9.0) - .5) * 70 * (1 - rkc) + (n1 - .5) * 34 * (1 - earth * .5) - rutm * 46 - tm * 34 + root * 84
+        bump = bump * (1 - grav) + (96 + st * 70 * np.clip(.4 + dome, 0, 1.2)) * grav
+        bump = bump * (1 - rkc) + (136 + (n2 - .5) * 60 + (jc - .5) * 60 - crack * 90) * rkc
+        bump = bump * (1 - dk) + 128 * dk
+        rough = 240 - 18 * earth * (1 - rutm) - rutm * 34 - tm * 12 - 40 * shore
+        rough = rough * (1 - grav) + (150 + 40 * n2) * grav
+        rough = rough * (1 - rkc) + (190 + (n2 - .5) * 30) * rkc
+        rough = np.where(dep > -.3, rough - 96 * smooth(-.3, .02, dep), rough)
+        rs = lambda a: a[1::3, 1::3]
+        self.bois_shade = self.forest_light(rs(up(hl)))
+        return col.astype(np.float32), np.clip(bump, 0, 255).astype(np.float32), rs(np.clip(rough, 0, 255)), rs(rkc * .85)
+
+    def forest_light(self, h):
+        """Une promenade dans les bois : ombre des troncs et des houppiers au sol (0 à 255, 4 px/m) sous le soleil du plan.
+        Les houppiers viennent de la carte « ombre », la même que celle du plan découpé qui fait l'ombre en jeu."""
+        import gen_bois_textures as T
+        P, S = bois_plan, 4
+        X, Z, res = T.SHADE
+        m = np.asarray(Image.open(T.OUT[0] / "ombre.webp").convert("L"), np.float64)
+        m = np.clip((m - 116) / 24, 0, 1)
+        j, i = np.mgrid[0:self.CH * S, 0:self.CW * S].astype(np.float64)
+        wx, wz = (i + .5) / S - self.OX, (j + .5) / S - self.OZ
+        k = (T.SHADE_Y - h) / P.SUN[1]
+        a, b = (wx + P.SUN[0] * k + X) * res, (wz + P.SUN[2] * k + Z) * res
+        ok = (a >= 0) & (b >= 0) & (a < m.shape[1]) & (b < m.shape[0])
+        sh = np.where(ok, m[np.clip(b, 0, m.shape[0] - 1).astype(int), np.clip(a, 0, m.shape[1] - 1).astype(int)], 0)
+        im = Image.new("L", (self.CW * S * 2, self.CH * S * 2), 0)
+        dr = ImageDraw.Draw(im)
+        L = np.hypot(P.SUN[0], P.SUN[2])
+        ux, uz, cot = -P.SUN[0] / L, -P.SUN[2] / L, L / P.SUN[1]
+        for tx, tz, r in P.TREES:
+            le, ri = [], []
+            for y0, f in ((0, .95), (3, .82), (10, .68), (24, .56)):
+                cx, cz, w = tx + ux * y0 * cot, tz + uz * y0 * cot, r * f
+                le.append(((cx - uz * w + self.OX) * S * 2, (cz + ux * w + self.OZ) * S * 2))
+                ri.append(((cx + uz * w + self.OX) * S * 2, (cz - ux * w + self.OZ) * S * 2))
+            dr.polygon(le + ri[::-1], fill=255)
+        tk = np.asarray(im.resize((self.CW * S, self.CH * S), Image.BOX), np.float64) / 255
+        sh = Image.fromarray((np.maximum(sh, tk) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.0))
+        return np.asarray(sh, np.float64)
 
     # -- Le réveil du volcan : gravier de basalte roulé, scories rouges, langues de cendre, dalles en pavés de géants,
     #    langue de lave cordée du Tremplin, sol poussiéreux du tunnel sous ses lampes. Tout vient de
@@ -2209,14 +2422,14 @@ def save(arr, path, mode):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     args = [a for a in sys.argv[1:]]
-    arenas = [int(a) for a in args if a.isdigit()] or [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12]
+    arenas = [int(a) for a in args if a.isdigit()] or [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12]
     for arn in arenas:
         g = Ground(arn)
         print(g.A.name, g.GW, "x", g.GH, "px")
         col, bump, rough, tar = g.paint()
         save(col, OUT / (g.A.name + "_c.webp"), "RGB")
         save(bump, OUT / (g.A.name + "_b.webp"), "L")
-        shade = g.forest_shade() if g.A.A2 else g.dome_loose if g.A.A4 else g.mais_shade if g.A.A8 else g.city_lamps() if g.A.A7 else g.alaska_shade if g.A.A9 else g.cote_loose if g.A.A10 else g.volcan_warm if g.A.A12 else np.zeros_like(rough)
+        shade = g.forest_shade() if g.A.A2 else g.dome_loose if g.A.A4 else g.mais_shade if g.A.A8 else g.city_lamps() if g.A.A7 else g.alaska_shade if g.A.A9 else g.cote_loose if g.A.A10 else g.bois_shade if g.A.A11 else g.volcan_warm if g.A.A12 else np.zeros_like(rough)
         rt = np.stack([rough, tar * 255.0, shade], -1)
         save(rt, OUT / (g.A.name + "_rt.webp"), "RGB")
         if g.A.A7:
@@ -2269,6 +2482,14 @@ def main():
             Image.fromarray(u(bump), "L").save(web / "cote_sol_b.webp", quality=78, method=6)
             Image.fromarray(u(np.stack([rough, tar * 255.0, shade], -1)), "RGB").save(web / "cote_sol_r.webp", quality=80, method=6)
             print("   docs/maps/cote_sol_{c,b,r}.webp")
+        if g.A.A11:
+            # Une promenade dans les bois : même peinture dans le jeu web (V rugosité, lue par three.js ; B ombre des arbres).
+            web = ROOT / "docs" / "maps"
+            u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
+            Image.fromarray(u(col), "RGB").resize((g.GW * 3 // 4, g.GH * 3 // 4), Image.LANCZOS).save(web / "bois_sol_c.webp", quality=84, method=6)
+            Image.fromarray(u(bump), "L").resize((g.GW * 3 // 4, g.GH * 3 // 4), Image.LANCZOS).save(web / "bois_sol_b.webp", quality=78, method=6)
+            Image.fromarray(u(np.stack([tar * 255.0, rough, shade], -1)), "RGB").save(web / "bois_sol_r.webp", quality=84, method=6)
+            print("   docs/maps/bois_sol_{c,b,r}.webp")
         if g.A.A12:
             # Le réveil du volcan : même peinture dans le jeu web (R rugosité, V dalles, B lumière chaude des lampes).
             web = ROOT / "docs" / "maps"

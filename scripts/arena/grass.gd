@@ -36,7 +36,7 @@ func _ready() -> void:
 	_rt = (load("res://assets/arenas/ground/%s_rt.webp" % Arena.FILES[k]) as Texture2D).get_image()
 	if _rt.is_compressed():
 		_rt.decompress()
-	if k == Arena.STADE or k == Arena.CLAIRIERE or k == Arena.STADE_XL:
+	if k == Arena.STADE or k == Arena.CLAIRIERE or k == Arena.STADE_XL or k == Arena.BOIS:
 		_build_tufts(rng)
 	_build_pebbles(rng)
 	_rt = null
@@ -69,7 +69,13 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 	var AX := d.half_x
 	var AZ := d.half_z
 	var xl := arena.kind == Arena.STADE_XL
-	var ng := int((30000.0 if xl else 20000.0) * 1.5)
+	var wood := arena.kind == Arena.BOIS
+	var turf := PackedByteArray()
+	turf.resize(d.mud.size())
+	var ng := int((30000.0 if xl else 12000.0 if wood else 20000.0) * 1.5)
+	var nap := FastNoiseLite.new()          # bois : herbe haute par nappes, qui raccourcit vers leur bord
+	nap.seed = 11
+	nap.frequency = 0.075
 	var nx := ceili(2.0 * AX / CHUNK)
 	var nz := ceili(2.0 * AZ / CHUNK)
 	var all := PackedFloat32Array()
@@ -82,12 +88,22 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 		var z := rng.randf_range(-AZ, AZ)
 		if arena.sdf(x, z) > -1.5 or arena.bank_band(x, z) > 0.05:
 			continue
+		var tall := 1.0
+		if wood:                # la clairière seulement, hors tracés (calculé une fois par mètre carré)
+			var ci := arena._cell(x, z)
+			if turf[ci] == 0:
+				turf[ci] = 2 if BoisData.grassy(x, z) else 1
+			if turf[ci] == 1:
+				continue
+			tall = smoothstep(-0.12, 0.35, nap.get_noise_2d(x, z)) * (1.0 - smoothstep(0.85, 1.25, Vector2((x + 22.0) / 47.0, (z + 8.0) / 34.0).length()))
+			if rng.randf() > tall * 1.3:
+				continue
 		if _tar(x, z) > 0.03:
 			continue
-		if d.mud[arena._cell(x, z)] > 0.26:
+		if d.mud[arena._cell(x, z)] > (0.4 if wood else 0.26):
 			continue
 		var s := rng.randf_range(0.7, 1.35)
-		var sy := rng.randf_range(0.8, 1.3)
+		var sy := rng.randf_range(0.8, 1.3) * lerpf(0.4, 1.0, tall)
 		var r := rng.randf() * 6.28
 		var y := arena.height_at(x, z) - 0.02
 		var b := Basis(Vector3.UP, r).scaled(Vector3(s, s * sy, s))

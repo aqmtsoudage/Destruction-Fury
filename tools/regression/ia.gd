@@ -26,7 +26,7 @@ func _ko(kind: int, t: String) -> void:
 
 
 func run() -> void:
-	var a := {"arene": "0,1,2,3,5,6,7,8,9,10,12", "lim": "20", "mode": "classic", "diff": "medium", "n": "8", "graine": "1"}
+	var a := {"arene": "0,1,2,3,5,6,7,8,9,10,11,12", "lim": "20", "mode": "classic", "diff": "medium", "n": "8", "graine": "1"}
 	for s in OS.get_cmdline_user_args():
 		a[s.get_slice("=", 0)] = s.get_slice("=", 1)
 	_car = load("res://scripts/vehicle/car.gd")
@@ -89,7 +89,7 @@ static func _pc(v: Array) -> Array:
 
 func _map(ar: Node3D, kind: int, web: Array) -> void:
 	var real := func(x: float, z: float) -> float:
-		var d: float = -ar.psdf(x, z)
+		var d: float = -ar.asdf(x, z)
 		for q: Vector3 in ar.obstacles:
 			d = minf(d, Vector2(x - q.x, z - q.y).length() - q.z)
 		return d
@@ -139,7 +139,7 @@ func _match(m: Node, o: Dictionary) -> void:
 	var rr: Array[float] = []
 	for x in range(-int(half.x), int(half.x), 2):
 		for z in range(-int(half.y), int(half.y), 2):
-			if ar.psdf(x + 1.0, z + 1.0) < -1.5:
+			if ar.asdf(x + 1.0, z + 1.0) < -1.5:
 				rr.append((Vector2(x + 1.0, z + 1.0) / half).length())
 	rr.sort()
 	var zone := func(c: Node3D) -> int:

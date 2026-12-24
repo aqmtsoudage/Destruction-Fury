@@ -14,6 +14,7 @@ extends Node3D
 ## pour un feu qui scintille (jet de flammes : 2,2).
 
 const MAX_DEBRIS := 130
+const DEBRIS_SINK := 1.5    # s pour qu'une pièce arrachée s'enfonce, en fin de vie
 const G := 9.81
 
 static var inst: Fx
@@ -259,8 +260,15 @@ func drop_debris(gone: Callable) -> void:
 
 
 func _update_debris(dt: float) -> void:
-	for d in _debris:
+	var life := Quality.debris_life
+	for i in range(_debris.size() - 1, -1, -1):
+		var d := _debris[i]
 		if d["rest"]:
+			# Fin de vie (réglage « Pièces au sol ») : la pièce s'enfonce de toute sa hauteur, puis elle est retirée.
+			if life > 0.0 and dt > 0.0:
+				d["t"] = float(d.get("t", 0.0)) + dt
+				if float(d["t"]) > life and _sink(d, dt):
+					_debris.remove_at(i)
 			continue
 		var o: Node3D = d["o"]
 		var v: Vector3 = d["v"]
@@ -314,6 +322,26 @@ func _update_debris(dt: float) -> void:
 				v.z -= 1.5 * vn * nn.y
 		d["v"] = v
 		o.global_position = p
+
+
+## Enfonce la pièce d dans le sol en DEBRIS_SINK s ; vrai quand elle est retirée.
+func _sink(d: Dictionary, dt: float) -> bool:
+	var o: Node3D = d["o"]
+	if not d.has("sink"):
+		var top := o.global_position.y
+		for n: Node in [o] + o.find_children("*", "VisualInstance3D", true, false):
+			var v := n as VisualInstance3D
+			if v:
+				top = maxf(top, (v.global_transform * v.get_aabb()).end.y)
+		d["sink"] = 0.0
+		d["h"] = clampf(top - arena.height_at(o.global_position.x, o.global_position.z) + 0.05, 0.1, 2.5)
+	var k := minf(1.0, float(d["sink"]) + dt / DEBRIS_SINK)
+	if k >= 1.0:
+		o.queue_free()
+		return true
+	o.global_position.y -= (k - float(d["sink"])) * float(d["h"])
+	d["sink"] = k
+	return false
 
 
 # ---------------------------------------------------------------- lumières des feux

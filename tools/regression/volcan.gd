@@ -9,7 +9,7 @@ extends SceneTree
 ## VolcanData.PHASE : 10 sommeil, 40 premiers signes, 75 réveil, 160 grand spectacle) ; « tour » et « tour_inverse » (le véhicule suit
 ## TOUR au pilote automatique : corniche, tunnel, caldeira, belvédère), « saut » (le tremplin à cinq vitesses), « gabarit »
 ## (chaque véhicule traverse le tunnel dans les deux sens, à 0,8 m de chaque paroi), « trou » (cinq voitures garées, lancées ou
-## arrêtées au bord du premier effondrement : qui est englouti, quand elle disparaît), « bombes » (cinq voitures arrêtées à une
+## arrêtées au bord du premier effondrement, une épave endormie sur le deuxième : qui est englouti, quand elle disparaît), « bombes » (cinq voitures arrêtées à une
 ## distance connue des premières bombes de lave : points de vie perdus, lieux et rythme des tirs), « partie » (75 s de jeu des
 ## IA, les cinq effondrements compris ; DEBUT=<s> : la partie commence à cet instant du match, 118 pour le grand spectacle). Tour, saut et gabarit se courent sur le sol entier (réveil figé à 10 s).
 ## [véhicules] : un ou plusieurs identifiants séparés par des virgules ; chacun passe toutes les épreuves de conduite.
@@ -449,8 +449,17 @@ func _trou(m: Node) -> void:
 	var dead := {}
 	var gone := {}
 	var pos := {}
+	var w = m.cars[-1]                     # une épave endormie là où s'ouvre le deuxième trou
+	_put(m, w, VolcanData.PITS[1][0], VolcanData.PITS[1][1], 0.0, 0.0)
+	var slept := false
 	for f in 780:
 		v.force = 31.0 + f / 60.0
+		if f == 60:
+			w.die()
+			w.cool()
+			w._sleep(true)
+		elif f == 280:
+			slept = w.asleep and w.sunk < 0
 		m.player.last_hit_t = m.player.sim_t
 		for k in cs.size():
 			var T: Array = TROU[k]
@@ -467,6 +476,7 @@ func _trou(m: Node) -> void:
 		await physics_frame
 	for k in cs.size():
 		print("TROU voiture=%s depart=%.1f m a %.0f m/s mise_en_place=%.0f s : %s, eliminee a %s, disparue a %s, y=%.1f" % [cs[k].type_id, TROU[k][0], TROU[k][1], TROU[k][2], "en vie" if cs[k].alive else "englouti" if cs[k].fell else "hors service", dead.get(k, "-"), gone.get(k, "-"), cs[k].global_position.y])
+	print("TROU epave endormie=%s : %s" % [slept, "engloutie, disparue" if w.sunk == 1 and not w.visible else "RESTEE"])
 	for c in m.cars:
 		c.hold = false
 	for c in cs:

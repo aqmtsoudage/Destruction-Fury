@@ -5449,6 +5449,176 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base [17f925e](https://github
 - **Non vérifié** — Aucun appareil réel.
 - **Reprise** — Guide à jour : [Validation](guides/agents/validation.md). Prochaine action : fusion à la demande du propriétaire.
 
+## 24 décembre 2026 — Performances · Épaves éteintes au repos, pièces au sol qui disparaissent
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · base [7097af3](https://github.com/aqmtsoudage/Destruction-Fury/commit/7097af3) (PR 234) · Web et Godot
+
+- **Demande.** Une épave qui a fini de brûler ne doit presque plus rien coûter. Les pièces arrachées doivent disparaître du sol au bout d'un temps réglable dans les graphismes.
+- **Avant.** Une épave fumait sans fin et gardait physique, animation et suivi des pièces jusqu'à la fin du match. Les pièces restaient au sol, seul leur nombre était limité.
+- **Épave, le même principe dans les deux jeux.** Le feu fini, la fumée s'éteint en 3 s. Après une seconde sans bouger, l'épave s'endort : elle reste dessinée et solide, le reste s'arrête. Un choc, un déplacement ou sa vue cockpit la réveille ; elle se rendort ensuite. Les petites pièces ne projettent plus d'ombre.
+- **Pièces au sol.** Réglage « Pièces au sol » : 10 s, 20 s, 30 s, 1 min, 2 min, Toujours. Low 20 s, Standard 30 s, High 1 min, xHigh 2 min. La pièce posée s'enfonce en 1,5 s puis est libérée. Une sauvegarde d'avant prend la valeur de son préréglage. Le web passe à 21 réglages (20 au maximum jusqu'ici), à la demande du propriétaire.
+- **Web** — [docs/index.html](docs/index.html) : `Car.cool`, `moved`, `doze`, `wake`, `still` ; retours anticipés dans `step`, `vis`, `emit`, `Lot.upd`, `lotUpd` et les collisions entre épaves endormies ; lots d'une épave éteinte regroupés davantage (`Lot.key`) ; `DLIFE`, `DSINK`, `dbSink`, `updDebris` ; `QP`, liste `L`.
+- **Godot** — [scripts/vehicle/car.gd](scripts/vehicle/car.gd) `cool`, `_doze`, `_sleep`, `_on_sleeping`, `_integrate_forces`, `hurt`, `tire`, `lose_wheel`, `net_receive`, `set_interior_visible` ; [scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd) `_emit` ; [scripts/vehicle/car_lot.gd](scripts/vehicle/car_lot.gd) `settled`, `rest` ; [scripts/vehicle/car_corners.gd](scripts/vehicle/car_corners.gd) `update` ; [scripts/vehicle/car_extras.gd](scripts/vehicle/car_extras.gd) `Flash._process` ; [scripts/fx/fx.gd](scripts/fx/fx.gd) `_update_debris`, `_sink` ; [scripts/core/quality.gd](scripts/core/quality.gd) `DEBRIS_LIFE`, `dl` ; [scripts/core/save_game.gd](scripts/core/save_game.gd) `load_game`.
+- **Coût mesuré** (processeur, sans carte graphique, par épave et par image) — Web, sept épaves en Standard au Stade : environ 130 µs avant, 6 à 20 après (banc à part) ; 60 µs au plus dans `epaves_web.js`, 440 avant. Dessins 12 → 7 au Stade, 4 à 14 selon l'arène. Godot, onze épaves : 240 à 530 µs avant, moins de 70 après, souvent dans le bruit de mesure ; deux mesures plus hautes (155 et 623 µs) avec d'autres tests en parallèle, 40 pour la seconde rejouée seule.
+- **Défauts trouvés par les tests et corrigés** — Godot : le gyrophare d'une pièce retirée provoquait une erreur à chaque image. Un moyeu nu endormi loin de la caméra restait replié dans l'aile. Une épave touchée par une voiture à l'arrêt ne se rendormait pas.
+- **Tests Web** (Chromium, rendu logiciel) — `epaves_web.js` (nouveau), sept épaves : City Low et Standard, Stade Standard, Clairière High, Pacific Fury xHigh, 0 écart au dernier passage, images identiques endormie et éveillée ; 5 écarts sur la page d'avant. Un passage à City en Standard a compté 6 endormies sur 7 : non reproduit en six passages, cause non trouvée, le test affiche désormais l'épave en question. `lots_web.js`, sept véhicules : 0 écart sur les stades joués, quatre véhicules (`ht`, `ra`, `rc`, `bs`) complets ou presque. `fx_flow_web.js` Standard et High, `departs_web.js` dix arènes, `echappement_web.js`, `ia_web.js` trois arènes : OK. Matchs dessinés Classique Stade et Fury City : 0 erreur de page. Réglage vérifié à la taille d'un iPhone, ancienne sauvegarde comprise.
+- **Tests Godot** (4.7) — `epaves.gd` (nouveau), onze épaves : Stade, Clairière, Skatepark, Dôme, Casse auto, Parking, City, Champ de maïs, Alaska, Pacific Fury, de Low à xHigh, OK ; 4 à 6 écarts sur la version d'avant. À Pacific Fury, un passage sur cinq a gardé une épave éveillée plus de 8 s après un déplacement, cause non trouvée ; elle dormait à la fin. Choc à 14 m/s sur une épave endormie ou éveillée : recul, dégâts et PV perdus égaux au bruit près. Images endormie et éveillée comparées sur trois voitures au Stade : seul un panneau pendant bouge d'un point. `fury_match.gd` Classique, Nawak, Fury ; `cockpit_match.gd` Nawak ; `ia.gd` trois arènes ; `echappement.gd` ; `lots.tscn` `ht` et `rc` : OK.
+- **À savoir pour le test Godot** — Poser la voiture de choc dans un obstacle lui coûtait 50 à 85 PV, avec l'ancienne version aussi : `elan` choisit une place dégagée. La tôle encaisse moins au second choc : l'ordre endormie / éveillée alterne.
+- **Non vérifié** — Aucun appareil réel (iPhone, PC), ni FPS réels, ni partie en ligne entre deux appareils.
+- **Reprise** — Guides à jour : [Performances](guides/agents/performances.md), [Validation](guides/agents/validation.md). Prochaine action : fusion à la demande du propriétaire.
+
+## 24 décembre 2026 — Alaska · Glace plus glissante et rubalise « Attention glace fragile »
+
+Claude Code · `claude/quirky-curie-ypv4f3` · base [7b6bd3a](https://github.com/aqmtsoudage/Destruction-Fury/commit/7b6bd3a) · Web et Godot · suite de l'arène Alaska (PR 217)
+
+- **Demande du propriétaire.** Plus de glisse sur la glace ; bord du lac mal défini : le laisser libre derrière une rubalise rouge et blanche « Attention glace fragile », la glace cédant au bout de quelques mètres et de quelques secondes, sauf retour à temps.
+- **Avant.** Glace : adhérence −45 % ; en pratique 9° de dérive et un freinage 1,05 à 1,18 fois celui de la neige. Côté nord du lac, un talus fermait l'aire.
+- **Conduite, Alaska seule** — `scripts/vehicle/car.gd` (`ICE_SLIP` 0,70, `ICE_DRIFT` 0,9, `ICE_YAW` 1,3, `ICE_LAZY` 0,5, `ICE_BRAKE` 0,78) et `Car.step` de `docs/index.html` (`ICEK, ICED, ICEY, ICEL, ICEB`, mêmes valeurs). L'adhérence seule faisait sous-virer sans glisser : le nez tourne donc plus vite que la trajectoire, le volant répond mollement, freins et frein moteur mordent peu. La dérive tenue plafonne vers 45° ; sans cela, volant à fond, la voiture partait en tête-à-queue (83°). Hors glace, tous ces facteurs valent 1.
+- **Plan** — `tools/alaska_plan.py` : bord physique repoussé à 45 m au large, rubalise (`TAPE_C`, `TAPE_Z`, 40 piquets), `THIN`, `SIGNS`, `thin_d`, `thin_rate` ; `gen_arenas.py 9`, `gen_ground.py 9`, `gen_alaska.py` relancés (`alaska.tres`, `alaska_data.gd`, sols, `alaska_decor.*`, bloc `ALASKA` du web). Nouveau : `alaska_rubalise.webp`, `alaska_glace.webp` (`alaska_build.py`, `tape_atlas`, `ice_texture`).
+- **Règle** — `Car.thin_step`, `drown`, `_sink` ; `akWear`, `Car.drown`, `Car.sink`. À plus de 2,5 m de la rubalise, l'usure monte en 3 s, plus vite au-delà de 7 m ; elle redescend 1,5 fois plus vite au retour. À 1 : voiture détruite, elle flotte, pique et coule. Élimination créditée à l'auteur du dernier choc dans les 9 s. Une épave s'enfonce aussi. En ligne, seul le propriétaire de la voiture décide de sa perte (`net_receive`, `netTick`).
+- **Décor** — `scripts/arena/alaska_thin.gd`, `shaders/alaska_thin.gdshader`, `shaders/alaska_tape.gdshader` ; `akThin` dans le web : piquets, panneaux, rubalise qui se rompt, fissures qui s'étendent sous la voiture, trou, plaques, gerbe, bulles. Matière 7 du lointain : glace sombre fissurée. Remise en état à chaque partie. Identique à toutes les qualités.
+- **Écran et sons** — Alerte « Glace fragile / Reviens derrière la rubalise ! » avec jauge (`hud.gd`, `#thn`) ; `ice_crack`, `ice_break` (`tools/sounds/synth.js`, `render_sounds.js` accepte un filtre de noms ; `iceCrk`, `iceBrk`).
+- **IA, caisses, jets** — `Arena.asdf`, `adf` : la rubalise vaut limite ; regard plus lointain sur la glace ; pas de caisse bonus ni de jet de flammes au large.
+- **Tests Godot** (4.7, OpenGL logiciel) — `alaska.gd` : `glace` (`ji`, `mk` avec le plafond de dérive ; `d1`, `rm` avant) dérive 31 à 50° contre 2 à 10° sur neige, arrêt depuis 20 m/s en 43 à 48 m contre 15 à 17 m ; `fragile` (`ji`, High) retour vivant, rival laissé 5 m derrière perdu en 3,00 s et crédité, traversée à 19 m/s perdue à 24,8 m de la rubalise ; `partie` et `partie_lac` 12 voitures, 60 s : 2 sous la glace, 0 hors de l'aire.
+- **Tests Web** (Chromium, rendu logiciel) — `alaska_web.js` : `grille`, `conduite` (`ji`, `rm`), `fragile` (`ji`, `mk`, `d1`), `gouffre`, `acces`, `partie` : 0 échec.
+- **Reprise** — Fusion de `main` (PR 233, IA et départs refaits) dans l'entrée suivante, avec la batterie complète.
+
+## 24 décembre 2026 — Alaska · Fusion de `main` (PR 233), glace fragile dans la nouvelle IA, neige à 30 s
+
+Claude Code · `claude/quirky-curie-ypv4f3` · base : entrée précédente (`68260a7`), fusion de [17f925e](https://github.com/aqmtsoudage/Destruction-Fury/commit/17f925e) · Web et Godot
+
+- **Conflits** — `docs/index.html`, `scripts/ai/ai_driver.gd`, `scripts/modes/nawak.gd`, `log.md`. La nouvelle IA de `main` est gardée ; mon ancien regard lointain, écrit pour l'IA d'avant, est retiré.
+- **IA et glace** — Carte des distances libres et circuits bornés par la rubalise (`Arena._build_ai_map`, `_build_rings`, `aiMap`), donc places de départ aussi. Adhérence attendue réduite sur la glace (`Arena.grip_at`, `aiG`) : virages, freinage et regard s'y adaptent. Au large, l'IA revient au plus court, en marche arrière si le nez pointe dehors (`think`). Hors Alaska, tous ces facteurs valent 1.
+- **Noyades** — Sans ces réflexes : 2,3 voitures sur 8 par partie. Corrigées au plus juste : 0,8. Le propriétaire a préféré 1,5 : l'IA accepte d'arriver jusqu'à 14 m/s près de la rubalise. Mesure finale : 1,49 sur deux tirages (73 et 75 parties).
+- **Neige** (demande du propriétaire) — Grosses chutes après 30 s de jeu au lieu de 60, toujours pleines 40 s plus tard : `SNOW_AT` 33,6 dans `scripts/arena/weather.gd`, `akWx` dans le web.
+- **Corrigé** — Web : l'usure s'appelait `thin`, nom d'une méthode de `Car`, le compte à rebours ne partait pas ; renommée `wear`. Tirage de chaque fissure figé dans le shader (pointillés).
+- **Bancs** — `ia*.`, `departs*.` : limite `asdf` / `adf`. `ia_web.js` compte les voitures sous la glace. `drive_web.js` : nouveau début de `Car.step`. `alaska*.` : neige à 30 s.
+- **Tests Web** — `ia_web.js` et `departs_web.js` 10 arènes, `drive_web.js` 55 véhicules, `alaska_web.js` `grille`, `conduite`, `fragile`, `gouffre`, `traces`, `neige`, `partie` : 0 échec.
+- **Tests Godot** (4.7) — Import 0 erreur ; `drive.tscn` 0 écart avec le web ; `ia.gd` (circuits égaux au web) et `departs.gd` arène 9 ; `alaska.gd` `fragile`, `gouffre`, `traces`, `regle`, `crete`, `neige`, `partie`, `partie_lac`. Captures relues en Low sous la neige, en High, en xHigh de nuit.
+- **Autres arènes** — L'essai `autres` d'`alaska_web.js` ne prouve plus rien : depuis la PR 233, `main` comparé à lui-même diverge (départs tirés au hasard). Remplacé par des parties entre IA à tirage figé, comparées à `main` : 47 sur 50 identiques ; les écarts des arènes 3 et 5 portent sur les deux premières parties d'un lancement, les suivantes sont identiques ; l'arène 3 varie de même sur `main` seul.
+- **Temps d'image** (High, 12 voitures, 960 × 540, rendu logiciel, valable en relatif) — Godot, moyennes sur deux passages : `main` 1 462 et 1 547 ms, branche 1 500 et 1 222 ms en conduite ; 2 513 et 2 364 contre 2 555 et 2 165 ms en mêlée, dans le bruit. Web, médianes, un passage : `main` 721,6 et 881,6 ms, branche 695,0 et 969,3 ms (conduite, mêlée).
+- **Non testé** — iPhone, PC, Mac et carte graphique réels, FPS réels, partie en ligne à plusieurs, écoute des sons.
+
+## 24 décembre 2026 — Alaska · Fusion de `main` (PR 234), noyades mesurées sous la neige
+
+Claude Code · `claude/quirky-curie-ypv4f3` · base : entrée précédente, fusion de [7097af3](https://github.com/aqmtsoudage/Destruction-Fury/commit/7097af3) · Web et Godot (bancs web seulement)
+
+- **Conflit** — `log.md` seul, les deux côtés gardés. Aucun code de jeu modifié à la main.
+- **Corrigé, `ia_web.js`** — Le banc jouait l'Alaska sans la neige qui tombe, donc avec trop d'adhérence. Il fait maintenant avancer `akWx`. Noyades sous la neige : 1,72 et 1,59 sur 8 voitures (95 et 94 parties), 2,05 sur 12 (55 parties). Remplace le 1,49 de l'entrée précédente. Réglage de l'IA inchangé.
+- **Corrigé, `alaska_web.js` `partie`** — Le contrôle « les dégâts progressent » échouait quand le match était déjà fini au relevé d'avant ; il ne s'applique plus dans ce cas.
+- **Dispersion** — Six parties dans le vrai jeu web, 12 voitures dont celle du joueur immobile : 3, 6, 5, 1, 4 et 0 sous la glace.
+- **Tests** — Import Godot 0 erreur ; `alaska.gd` `fragile`, `partie` (4 fois), `partie_lac` : 0 sortie de l'aire ; web `fragile`, `drive_web.js`, `echappement_web.js`, `ia_web.js` arènes 0 et 9 : 0 écart.
+- **Échec restant** — `alaska_web.js partie` : deux des trois dernières parties signalent une voiture immobile plus de 10 s (`dt` sur la glace, `jp` au bord de la forêt). Même fréquence sur `main` au banc rapide : 7 en 51 parties, contre 9 voitures en 49 ici, le plus souvent très abîmées ou une roue en moins. Non corrigé.
+- **Reprise** — Prochaine action : pull request et fusion à la demande du propriétaire. Piste : voitures immobiles ci-dessus, à traiter dans l'IA commune aux arènes.
+
+## 24 décembre 2026 — Alaska · Fusion de `main` (PR 235), épaves endormies et glace fragile
+
+Claude Code · `claude/quirky-curie-ypv4f3` · base : entrée précédente, fusion de [6e0f1ad](https://github.com/aqmtsoudage/Destruction-Fury/commit/6e0f1ad) · Web et Godot
+
+- **Conflits** — `docs/index.html` (`step`, `emit`, `stamp`, boucle des chocs de `phys`), `scripts/vehicle/car.gd` (`_physics_process`), `log.md`. Les deux comportements sont gardés.
+- **Épave endormie sur la glace fragile** — Elle se réveille quand la glace cède, puis coule (`Car.drown` dans les deux jeux). Une voiture sous la glace ne s'endort pas (`doze`, `_doze`).
+- **Bancs** — `alaska_web.js` et `alaska.gd` `fragile` : nouvel essai « épave endormie ». Dans le web, sans dessin, les lots de l'épave sont donnés pour finis. `drive_web.js` : nouveau début de `Car.step` (il échouait aussi sur `main` depuis la PR 235).
+- **Tests Web** — `alaska_web.js` `fragile`, `gouffre`, `conduite`, `partie` ; `epaves_web.js` Stade Standard et Alaska Low ; `drive_web.js` ; `ia_web.js` arènes 0 et 9 : 0 écart.
+- **Tests Godot** (4.7) — Import 0 erreur ; `alaska.gd` `fragile`, `gouffre`, `partie`, `partie_lac` ; `drive.tscn` 0 écart avec le web ; `epaves.gd` Alaska OK.
+- **Test instable** — `epaves.gd` au Stade échoue par moments : une épave pas encore rendormie avant le choc. Même message sur `main`. À graine fixée, 8 passages de chaque côté : 2 échecs sur `main`, 2 ici. Tous passages confondus : 2 sur 12 et 6 sur 13. Non corrigé.
+- **Reprise** — PR 236, fusion demandée par le propriétaire.
+
+## 24 décembre 2026 — Performances · Alaska : une voiture tombée dans le gouffre dort au bout de cinq secondes
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · base [6e0f1ad](https://github.com/aqmtsoudage/Destruction-Fury/commit/6e0f1ad) (PR 235) · Web et Godot
+
+- **Demande.** Dès qu'une voiture tombe dans le ravin d'Alaska, la mettre en sommeil au bout de cinq secondes.
+- **Avant.** Elle était éliminée dès la chute, mais brûlait jusqu'au bout au fond (18 à 52 s selon la qualité sur le web, 52 s sur Godot) avant de s'endormir comme les autres épaves.
+- **Après.** Le feu et la fumée baissent pendant la dernière seconde et demie, la tôle noircit en 4 s au lieu de 7, puis l'épave dort. Une épave poussée dans le gouffre suit la même règle. Si elle roule encore à cinq secondes, elle dort dès qu'elle passe sous 1 m/s environ. Sur le web, l'épave du joueur dort aussi alors que la caméra la suit ; la vue cockpit la garde éveillée. Hors du gouffre, rien ne change.
+- **Web** — [docs/index.html](docs/index.html) : `FELLS`, `rules` (`fellT`), `Car.cool`, `doze`, `vis`, `emit`.
+- **Godot** — [scripts/main.gd](scripts/main.gd) `_rules` ; [scripts/vehicle/car.gd](scripts/vehicle/car.gd) `FELL_T`, `fell_t`, `cool`, `_doze`, `_sleep` (corps figé au fond) ; [scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd) `_emit` ; [scripts/vehicle/car_lot.gd](scripts/vehicle/car_lot.gd) `poke`.
+- **Tests** — `epaves_web.js gouffre=1` (nouveau) en Standard et High : cinq voitures jetées, dont celle du joueur et une déjà détruite, endormies en 5,1 à 6,5 s, sans bouffée ensuite, rendormies après qu'une voiture est retombée dessus. `epaves.gd -- 9 classic 1 gouffre` (nouveau) : 5,1 s pour les cinq. `epaves_web.js` Stade et Alaska, `epaves.gd` Stade et Alaska : 0 écart. `alaska_web.js` gouffre (`ji`, `rm`) : 0 échec ; un premier passage, lancé avec deux autres tests, avait dépassé le délai de 170 s. `alaska.gd` gouffre (`jp`) : bord, poussée et chute conformes. Match web Classique en Alaska : aucune erreur.
+- **Non vérifié** — Aucun appareil réel, ni partie en ligne entre deux appareils.
+- **Fusion de `main`** (`81e3792`, PR 236, glace fragile) — Conflits dans `docs/index.html` (`vis`, `emit`, `rules`), `scripts/vehicle/car.gd` (variables) et `log.md` : les deux comportements gardés. Une voiture sous la glace suit toujours sa propre règle. Rejoués après fusion : `epaves_web.js` gouffre Standard (5,1 à 6,8 s) et Alaska Low ; `epaves.gd` gouffre (5,1 à 7,6 s) et Alaska ; `alaska_web.js` `fragile` et `gouffre` (`ji`) ; `alaska.gd` `gouffre` et `fragile` (`jp`) ; import Godot : 0 écart, 0 erreur.
+- **À savoir pour `alaska.gd`** — Lancer `fragile` à part de `gouffre`, qui détruit la voiture du joueur, et avec un affichage : il prend des captures et reste bloqué avec `--headless`.
+- **Reprise** — Prochaine action : fusion à la demande du propriétaire.
+
+## 24 décembre 2026 — Performances · Alaska : une voiture passée sous la glace dort elle aussi, limite ferme dans le gouffre
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · suite de l'entrée précédente, `main` à [81e3792](https://github.com/aqmtsoudage/Destruction-Fury/commit/81e3792) (PR 236) · Web et Godot
+
+- **Demande.** Même mise en sommeil quand la glace casse, puis pull request et fusion.
+- **Avant.** Sous la glace, la voiture était cachée à 8 s mais le calcul de sa chute (web), ses dégâts, ses particules et ses lots (Godot) continuaient jusqu'à la fin de la partie.
+- **Après.** Cinq secondes après la rupture, à 8 m sous l'eau opaque, elle n'est plus ni dessinée ni calculée. Les bulles vont jusqu'à leur terme (6,5 s).
+- **Gouffre, limite ferme.** Une voiture qui glisse encore lentement retardait son sommeil (jusqu'à 8,8 s mesurées sur Godot). Seuil porté à 2 m/s, et sommeil à 7 s quoi qu'il arrive (vue cockpit exceptée).
+- **Trouvé, non corrigé** — Godot : posée par le test au bout nord du gouffre (66 ; -76), une voiture a traversé la paroi et tombait sans fin sous le décor. La limite de 7 s la fige ; la traversée elle-même reste possible.
+- **Web** — [docs/index.html](docs/index.html) : `Car.abyss` (nouveau), `vis`, `moved`, `doze`.
+- **Godot** — [scripts/vehicle/car.gd](scripts/vehicle/car.gd) : `_physics_process`, `_doze`, `_sleep`, `net_receive`.
+- **Tests** — `epaves_web.js glace=1` (nouveau), Standard et High, et `epaves.gd -- 9 classic 1 glace` (nouveau) : cinq voitures dont celle du joueur et une épave endormie, 5,0 s, aucun nœud actif, aucune bouffée ; le web vérifie aussi un changement de réglages et une nouvelle partie. Gouffre après la limite : web 5,1 à 7,0 s, Godot 5,1 à 6,5 s (trois passages). `epaves_web.js` Stade : 0 écart. `alaska_web.js` `fragile` (`ji`), `alaska.gd` `fragile` (`jp`, avec affichage), `drive_web.js` 55 véhicules, match web Classique en Alaska : aucun écart, aucune erreur.
+- **Test corrigé, `epaves.gd` en Alaska** — Avec les départs au hasard et la glace fragile, la voiture de choc glissait parfois derrière la rubalise et coulait avant l'essai (2 tirages sur 6). Elle attend maintenant en l'air.
+- **Test instable, déjà consigné** — `epaves.gd` : une épave replacée n'est pas toujours rendormie avant le choc (4 passages sur 9 au Stade et en Alaska). Même message que sur `main` (entrée de la PR 236) ; le code des épaves ordinaires n'a pas changé ici. Non corrigé.
+- **Écart du banc, `alaska_web.js gouffre`** — « Élimination non créditée » 3 fois sur 11 ici, 0 sur 10 sur `main`. Trace relue : ce rival, tiré au hasard et posé à 2 m du vide, y glisse seul avant d'être touché ; rien n'est à créditer. Le code changé ne sert qu'après la chute. Non corrigé.
+- **Non vérifié** — Aucun appareil réel, ni partie en ligne entre deux appareils.
+- **Reprise** — Pull request et fusion demandées par le propriétaire.
+
+
+## 24 décembre 2026 — Une promenade dans les bois · Nouvelle arène (11), dans les deux jeux
+
+Claude Code · `claude/eager-ptolemy-6bnftl` · base [f6a37fb](https://github.com/aqmtsoudage/Destruction-Fury/commit/f6a37fb) · Web et Godot
+
+- **Avant.** Dix arènes ; aucune forêt, aucune rivière franchissable, aucun pont hors Alaska, aucune lumière qui change pendant le match.
+- **Plan unique** — [tools/bois_plan.py](tools/bois_plan.py) : contour irrégulier de 31 321 m² (228 × 172 m au plus), relief, rivière, pont, grand saut, boucle, huit sentiers, 46 séquoias dans l'aire, rochers, objets, départs. `check()` contrôle pentes, largeurs, écarts aux obstacles et départs ; le script écrit [bois_data.gd](scripts/arena/bois_data.gd) et le bloc `BOIS` de [docs/index.html](docs/index.html), puis `compare_web()` compare les deux reliefs sous Node (écart 0,0000 m). [gen_arenas.py](tools/gen_arenas.py) en tire `assets/arenas/bois.tres`.
+- **Images** — [gen_bois_textures.py](tools/gen_bois_textures.py) (écorce, roche, bois vieilli, humus, atlas de feuillages, panneaux, ombre des houppiers), [gen_ground.py](tools/gen_ground.py) (`paint_bois`), [gen_bois_sky.py](tools/gen_bois_sky.py) (après-midi, soir). Tout est calculé, aucune photo ni marque.
+- **Décor 3D** — [gen_bois_decor.py](tools/gen_bois_decor.py) : séquoias à contreforts, sous-bois, falaises, cascade de 56 m, rivière, pont de rondins, passerelles, refuge des gardes, départ, panneaux, assistance et commissaires hors de l'aire, volcan et chaîne enneigée. Un seul contenu pour les deux jeux (`docs/maps/bois_decor.bin`, `assets/arenas/bois_decor_data.gd`) : 315 000 triangles en Low, 472 000 en Standard, 580 000 en High, 633 000 en xHigh, avant élimination hors champ.
+- **Godot** — [bois_decor.gd](scripts/arena/bois_decor.gd) et shaders `bois_*` ; [arena.gd](scripts/arena/arena.gd) (`_build_bois`, `psdf`, `spawn_at`, contour, sol sous le pont), [weather.gd](scripts/arena/weather.gd) (`WOOD`, `_wood_light`, `_wood_step`, ciels), [ground.gdshader](shaders/ground.gdshader) (`couvert`, `shade_r`, `grain_r`, sans effet ailleurs), [grass.gd](scripts/arena/grass.gd), [ground_marks.gd](scripts/arena/ground_marks.gd), [car_fx.gd](scripts/vehicle/car_fx.gd) (gerbes dans la rivière), [pyro.gd](scripts/fx/pyro.gd), [ai_driver.gd](scripts/ai/ai_driver.gd) (l'IA s'écarte du bord selon sa pente, comme en Alaska), objets, caméras, menu, aperçu.
+- **Web** — bloc `BOISD` (`boDur`, `boFeu`, `boDecor`, `boLight`, `BOD.tick`, sons de synthèse) et raccordements de l'arène 11, tous gardés par `A11`.
+- **Lumière** — De jour, l'après-midi glisse vers le soir en 240 s, à tous les niveaux ; nuit et météo au choix du joueur. Le soleil ne se déplace pas : l'ombre des arbres est une image commune au décor, au sol et aux voitures. Variante écartée : un soleil mobile, qui aurait demandé de recalculer cette ombre à chaque image.
+- **Événements** — Envol et vague dorée ; rafale qui couche fougères et branches ; cascade qui se dévoile (lumière, brume, grondement) ; cervidés dans quatre prairies de lisière ; lucioles et brume le soir et la nuit. En plus : un aigle au-dessus de la chute, un arc-en-ciel dans la brume, la fumée du refuge. Rien ne touche à la physique ni à la caméra.
+- **Corrigé en cours de route** — Saut : la première lèvre cabrait les voitures (retombées sur le toit), profil refait. Pont : la maille du sol perçait les madriers aux deux entrées, sol abaissé de 14 cm dessous. Cervidés d'abord cachés par la futaie : prairies et trouées ouvertes (`GLADES`). Godot Compatibilité : décor instancié noir et voiles bruns, voir [arenes.md](guides/agents/arenes.md).
+- **Aucun changement** de véhicule, de physique générale, de dégâts ni d'autre arène. Tous les véhicules sont admis.
+- **Retouches finales** — Rochers : image étalée depuis le sommet (elle se plissait sur le dessus). Écume plus rare et moins blanche autour des blocs. Sol en Standard : le grain s'arrête à 44 m au lieu de 80 et ses deux épaisseurs ne se mêlent que sur une couture étroite (`grain_r` et `ps1` de `ground.gdshader`, remplacements `A11` du sol web) ; les autres arènes gardent les valeurs d'avant.
+- **Tests Web** (Chromium, rendu logiciel) — Tous les itinéraires au pilote automatique, dans les deux sens, en Low : `sp`, `g1`, `tr`, `u6`, aucun arrêt ni sortie. Grand saut retombé sur les roues. Partie d'IA de 40 s : 8 véhicules, 0 sortie, 0 retournement. Captures de jour, soir, nuit et pluie en Low, Standard et xHigh ; les événements déclenchés un à un ; menu PC et téléphone, écran de chargement ; 0 erreur.
+- **Tests Godot** (4.7.2, Vulkan ou OpenGL logiciel, ou sans affichage) — Itinéraires en Standard : `sp` 18 sur 18 ; `tr`, `g1`, `e3`, `u6` 72 sur 72, 0 sortie. Saut, 5 vitesses et 2 sens : 40 sur 40 retombés sur leurs roues avec ces quatre véhicules. Partie d'IA de 40 s : 8 véhicules, 0 sortie, 0 retournement, 1 arrêt de plus de 4 s. Captures Low, Standard, xHigh, nuit, pluie ; page hébergée (OpenGL) ; événements.
+- **Temps d'image** (rendu logiciel, valable en relatif, Standard, 960 px, voitures au départ, minimum et médiane) — Web : bois 1 155 et 1 267 ms après l'allègement du sol, Clairière 1 152 et 1 257, Alaska 576 et 707, Pacific Fury 394 et 460. Low : 266 et 295, Clairière 250 et 258, Alaska 192 et 198. Godot, clairière du départ : 1 182 → 979 ms, boucle 600 → 505 (médianes).
+- **Autres arènes** — Godot OpenGL Standard, avant et après, deux vues : Stade, Clairière, Skatepark, Casse auto, City 0,3 % de pixels différents au plus ; Alaska, Pacific Fury et Champ de maïs identiques à l'œil (neige, vagues et vent bougent). Web Standard : Clairière, Skatepark, Alaska, Pacific Fury, City, Casse auto, même décor, 0 erreur nouvelle.
+- **Limites.** `sp` prend le grand saut à contresens à 90 km/h et retombe sur le toit dans Godot (29 essais sur 30 à l'endroit). La planche a été prise véhicules figés.
+- **Non vérifié** — iPhone, Mac, carte graphique réelle, images par seconde, mémoire, multijoueur, partie jouée jusqu'au bout.
+- **Fusion de `main` (6e0f1ad : IA, départs au hasard, pilote, épaves, quatre Old School)** — Conflits dans l'IA, les départs et les index : versions de `main` reprises, l'arène 11 réinscrite. Ajouts pour elle : carte des distances avec le garde-corps du pont, circuit de l'IA sur la boucle du plan (les rayons de `_build_rings` passaient à travers des troncs), aucun départ dans l'eau ni sur le pont (`BoisData.no_start`, `boNoSt`). `departs` et `ia` jouent l'arène 11 ; `drive_web.js` ne trouvait plus `step` depuis #235, repère corrigé.
+- **Refait après la fusion** — `departs` web (300 tirages) et Godot (60), `ia` web et Godot, `departs_web` arènes 1 et 8, `drive_web.js` (55 véhicules) : 0 écart.
+- **État Git** — Branche `claude/eager-ptolemy-6bnftl`, base f6a37fb, `main` 6e0f1ad fusionné ; PR vers `main`, sans fusion automatique.
+- **Prochaine action** — Essai du propriétaire sur PC et iPhone, puis décision de fusion.
+
+## 24 décembre 2026 — Ornières · La boue se creuse comme le sable de Pacific Fury, dans les deux jeux
+
+- **Mission** — Demande du propriétaire : « quand on roule dans la boue, je veux les mêmes ornières que quand on roule dans le grand sable épais sur la map Pacific Fury ». Agent : Claude Code. Branche `claude/eager-ptolemy-6bnftl` (celle de l'arène des bois, PR #237), départ f9fa7c0.
+- **Avant** — Dans la boue, un sillon peint dans le relief du sol et une grille d'ornières à 4 cases par mètre, lue par la seule physique et creusée peu à peu (21 mm au premier passage) : aucun creux visible.
+- **Portée** — Web et Godot. Stade, Clairière, Casse auto, Champ de maïs, Une promenade dans les bois. Le Dôme (sable), l'Alaska (neige) et Pacific Fury gardent leurs traces ; Skatepark, Parking et City n'ont pas de boue.
+- **`scripts/arena/ground_marks.gd`** — `mire`, `terre` ; `setup` (carte de profondeur à 8 px/m), `_stamp_car` (loi de Pacific Fury : équilibre immédiat, incréments, plafond, creux qui précède la roue ; arrêt au goudron, au pont et à l'eau ; sillon peint réservé à l'herbe et à la terre ferme ; brun de la trace moins noir), `_dig` (touffes couchées au-delà de 8 mm), `_update_blobs` (ombre de contact posée sur la boue).
+- **`shaders/ground.gdshader`** — `rut`, `v_up`, uniformes `ruts`, `rut_tex`, `rut_lo`, `rut_steps`, `sh_steps`, `rut_gain`, `key_dir` ; parallaxe, pentes, ombre propre, fond sombre et lissé, bourrelet. Les pentes de texture sont celles du sol sans parallaxe. `scripts/arena/arena.gd` (matériau du sol) et `scripts/arena/weather.gd` (`key_dir` suit le soleil).
+- **`docs/index.html`** — Mêmes nombres : `MR`, `DEP`, `stamp`, `mudRut` (nouvelle), `tuftUpd`, ombre de contact.
+- **Terre nue** — À la Casse auto, au maïs et dans les bois, la boue médiane vaut 0,2 à 0,3 alors que tout le sol est brun : la profondeur suit 0,35 + 0,65 m. L'adhérence, la résistance, les masses et les couples n'ont pas changé.
+- **Bancs** — Nouveaux `tools/regression/ornieres_web.js` et `ornieres.gd`.
+- **Résultats, web (55 véhicules, boue 0,8), avant puis après** — Creux 21 puis 74 mm au premier passage (68 dans le sable de Pacific Fury), 99 puis 100 mm après cinq ; départ arrêté 98 puis 99 % de la distance sur sol plat ; sortie d'ornières de 110 mm 1,34 s dans les deux cas ; aucun véhicule bloqué ni retourné. Pacific Fury : mêmes valeurs avant et après.
+- **Résultats, Godot** — `ht`, `sp`, `tr` : 64 à 91 mm puis 94 à 96 (Clairière, Casse auto), 79 à 110 au Stade ; sortie en 0,8 à 1,3 s. Tampon d'une voiture : 73 → 105 µs à la Casse auto, 11 → 12 µs à la Clairière.
+- **IA, web, traces actives, 2 graines, 4 arènes** — Vitesse moyenne 31 → 30 km/h, temps d'arrêt 19 → 21 % : dans le bruit de ces quelques matchs.
+- **Temps d'image, web Standard, Clairière, bande creusée au premier plan (rendu logiciel)** — Médianes 963 → 940 ms, trois mesures alternées. 12 textures au plus pour le sol (16 permises sur téléphone).
+- **Non-régression** — Traces d'un même parcours comparées avec `main` en Godot, sans affichage : Skatepark, Dôme, Parking, City, Alaska, Pacific Fury identiques à l'octet près. Sol de City et du Skatepark identique à l'image (OpenGL, Standard). Dôme et Pacific Fury regardés sur le Web, Standard.
+- **Images regardées** — Web : Clairière (Low, Standard, avant et après), Casse auto, bois et maïs (Standard), Stade (xHigh, pluie). Godot : Clairière (Mobile, Standard), Stade (Mobile, matériaux xHigh, pluie), Casse auto (OpenGL, Low), bois (OpenGL, Standard).
+- **Bois, Godot** — Les 18 itinéraires (9, dans les deux sens) réussis avec `tr` et `sp`, saut réussi aux dix essais avec `ht`.
+- **IA, Godot, 3 graines, avec puis sans ornières** — Clairière : 104 et 109 s par partie, 24 et 26 km/h, arrêts 30 et 31 %. Maïs : 99 et 113 s, 31 et 26 km/h, arrêts 19 et 23 %. Aucune chute dans ces 12 parties ; une partie isolée de la Clairière avait donné une chute et trois minutes sans choc.
+- **Limites** — Rendu logiciel seulement : ni iPhone, ni Mac, ni vraie carte graphique, ni multijoueur. Temps d'image du sol non mesuré en Godot. Web : « Two textures of different types use the same sampler location » s'affiche 12 fois au chargement, autant avant ce changement.
+- **État Git** — Même branche et même PR #237 que l'arène des bois, non fusionnée.
+- **Prochaine action** — Regarder les ornières et la fluidité sur un vrai téléphone.
+
+## 24 décembre 2026 — Fusion de `main` (PR 236, Alaska) dans la branche des bois et des ornières
+
+- **Mission** — Claude Code, branche `claude/eager-ptolemy-6bnftl` (PR #237), départ 9b90132, `main` à 81e3792.
+- **Conflits, les deux côtés gardés** — `docs/index.html` : `aiMap` (bord des bois et glace fragile, `CLZ` de l'Alaska), hauteur du sol dessiné, buses `JETS`, ombre de contact dans `Car.vis`, `__derby`. `scripts/fx/pyro.gd` : aucune buse dans la rivière ni au large du lac. `tools/gen_arenas.py` : grille du bord de chaque arène. `tools/regression/ia_web.js` : distance réelle. `log.md` : entrées des deux branches.
+- **Rejoué après la fusion** — Web : `ornieres_web.js` 55 véhicules, `ia_web.js` arènes 1, 8, 9, 11, `departs_web.js` 9 et 11, `drive_web.js` 55 véhicules, glace fragile (`alaska_web.js`), tous réussis ; bois et Alaska regardés à l'image. Godot : `ornieres.gd` 1 et 11, `ia.gd` 11, `departs.gd` 2, 3, 5, 6, 7, 9 et 11, glace fragile (`alaska.gd`), tous réussis, sans erreur de script. `gen_arenas.py 9 11` redonne les mêmes fichiers.
+- **Limites** — Rendu logiciel seulement. PR non fusionnée.
+
+## 24 décembre 2026 — Fusion de `main` (PR 238, épaves de l'Alaska) avant la mise en production des bois et des ornières
+
+- **Mission** — Fusion de la PR #237 demandée par le propriétaire. Claude Code, branche `claude/eager-ptolemy-6bnftl`, départ a9e1c40, `main` à f5b4ecd. Seul conflit : `log.md`, entrées des deux branches gardées.
+- **Rejoué** — Web : `ornieres_web.js` et `drive_web.js` (55 véhicules), `ia_web.js` arènes 1, 9, 11, `epaves_web.js` Clairière. Godot : `epaves.gd` Stade, Clairière, et glace fragile de l'Alaska. Tous réussis.
+- **Banc intermittent** — `epaves.gd` dans les bois échoue de temps en temps : 2 essais sur 8 avec les ornières, 1 sur 6 dans la même version sans elles. L'épave reposée par le banc sur un terrain en pente roule ou n'est pas rendormie quand part le choc suivant ; les 11 épaves sur 11 s'endorment à chaque essai. Banc non modifié.
+- **Limites** — Rendu logiciel seulement : ni iPhone, ni Mac, ni vraie carte graphique, ni multijoueur.
+
 ## 24 décembre 2026 — Le Réveil du Volcan · Nouvelle arène ouverte à tous, effondrements mortels (web et Godot)
 
 Claude Code · `claude/relaxed-einstein-2glodg` · base `7b6bd3a` (PR 232), puis avance rapide sur [7097af3](https://github.com/aqmtsoudage/Destruction-Fury/commit/7097af3) (PR 233 et 234 : départs au hasard, nouvelle IA, pilote, échappements) · Web et Godot
@@ -5502,3 +5672,14 @@ Claude Code · `claude/relaxed-einstein-2glodg` · base `6c167ca8` (entrée pré
 - **`tour_inverse`** : web `g1` et `mx`, Godot `g1`, 31 points sur 31 ; Godot `mx` non lu. **Menu web** (PC et téléphone) : carte, image et texte affichés, 0 erreur.
 - **Non vérifié** — Aucun appareil réel, aucune partie en ligne à deux appareils, rien encore de rejoué sous le numéro 12.
 - **Reprise** — Fusionner `main`, rejouer les bancs, refaire captures et planche, ouvrir la PR.
+
+## 24 décembre 2026 — Le Réveil du Volcan · Fusion de `main` (bois, ornières, épaves endormies, glace fragile)
+
+Claude Code · `claude/relaxed-einstein-2glodg` · fusion de `35a1b88a` · Web et Godot
+
+- **Conflits** — 25 fichiers, presque tous des listes d'arènes : les bois gardent le 11, le volcan suit au 12. [docs/index.html](docs/index.html) : `A11` et `A12` partout où une arène a son cas ; [arena.gd](scripts/arena/arena.gd), [weather.gd](scripts/arena/weather.gd), [arena_decor.gd](scripts/arena/arena_decor.gd), générateurs et bancs : les deux cas côte à côte. `assets/arenas/volcan.tres` régénéré : seul le numéro change. `gen_arenas.py 12` et `volcan_plan.py` redonnent les fichiers du dépôt.
+- **Épaves** — `Main._rules` et la boucle `rules` du web appliquent l'effondrement à toutes les voitures, épaves comprises : avant, seule une voiture encore en course était prise, contrairement à ce que disait l'entrée du 13c123f8. `VolcanPits.swallow` et `voSwal` réveillent d'abord l'épave (`Car._sleep(false)`, `wake`). `Car._physics_process` et la boucle web ne rendorment pas une voiture qui coule. Web : une fois sous la lave, elle n'est plus calculée (`abyss`) et ses vitres n'éclatent plus après coup. L'IA ignore une voiture engloutie (`AIDriver`, `free`).
+- **Bancs** — `trou` : une épave endormie sur le deuxième trou.
+- **Tests après la fusion** (rendu logiciel, Low). Import Godot : 0 `SCRIPT ERROR` ; scripts de la page : syntaxe OK. `trou` : 4 voitures sur 4 et l'épave endormie englouties et disparues dans les deux versions, celle à 3 m du bord en vie. `bombes` Godot : mêmes tirs et mêmes PV qu'avant la fusion. `departs.gd` (9, 10, 11, 12) et `departs_web` (0, 9, 11, 12) : 0 écart. `ia.gd` et `ia_web` (9, 11, 12) : 0 écart ; dans Godot, un seul match au volcan, long (206 s). `drive_web` : 55 véhicules OK. `partie` : Godot Classique du départ, Godot Nawak et web Classique à partir de 118 s, web Fury à partir de 60 s : 0 erreur de page, 0 sortie. `epaves` en Alaska, `glace`, web et Godot : OK. `epaves_web` au volcan : OK avec le réveil figé ; sinon le banc compte aussi les éclats des bombes comme pièces au sol. `epaves.gd` au volcan : 11 épaves sur 11 endormies, 2 écarts « pas encore rendormie avant le choc », le test instable déjà consigné.
+- **Artefact du banc** — Avec `DEBUT` après 30 s, les voitures partent sur leurs places habituelles alors que des trous sont déjà ouverts : celles qui s'y trouvent sont englouties à la première seconde.
+- **Reprise** — Captures finales, planche, temps d'image avec les bombes, PR.

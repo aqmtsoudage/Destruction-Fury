@@ -3,8 +3,8 @@ extends Node3D
 ## Arène : sol (maillage + collision) construit à partir d'un terrain précalculé (ArenaData),
 ## mur d'enceinte, puis décor et public (ArenaDecor) et accessoires
 ## (bottes de paille et plots, ArenaProps).
-## Les 11 arènes : Stade, Clairière, Skatepark, Dôme, Casse auto, Parking, City, Champ de maïs, Alaska, Pacific Fury,
-## Le réveil du volcan
+## Les 12 arènes : Stade, Clairière, Skatepark, Dôme, Casse auto, Parking, City, Champ de maïs, Alaska, Pacific Fury,
+## Une promenade dans les bois, Le réveil du volcan
 ## (assets/arenas/*.tres, générés par tools/gen_arenas.py).
 ##
 ## Le jeu interroge l'arène avec : height_at(x, z), mud_at(x, z), tar_at(x, z), sdf(x, z),
@@ -17,7 +17,7 @@ const WALL_COL_H := 6.0     # hauteur du mur invisible qui retient les voitures 
 
 const FILES := ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking", "city", "mais", "alaska", "cote", "bois", "volcan"]
 const TITLES := ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking", "City", "Champ de maïs", "Alaska", "Pacific Fury", "Une promenade dans les bois", "Le réveil du volcan"]
-enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING, CITY, MAIS, ALASKA, COTE, VOLCAN = 12 }
+enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING, CITY, MAIS, ALASKA, COTE, BOIS, VOLCAN }
 ## Arènes proposées dans les menus. Le Stade XL (4) a été supprimé : son numéro reste réservé
 ## pour ne pas décaler les autres (sauvegardes, multijoueur).
 ## Dôme : direction de la rampe de projecteurs (lumière principale, vers la source), assez basse (40°)
@@ -28,11 +28,11 @@ const DOME_KEY := Vector3(-40.0, 55.0, -52.0)
 const GROUND_LAYER := 1 << 10
 ## Casse auto : décor au bord de la piste, le seul que les phares et les lampes de l'atelier éclairent (CasseNight.LAMP_MASK).
 const NEAR_LAYER := 1 << 11
-const KINDS := [STADE, CLAIRIERE, SKATEPARK, DOME, CASSE, PARKING, CITY, MAIS, ALASKA, COTE, VOLCAN]
+const KINDS := [STADE, CLAIRIERE, SKATEPARK, DOME, CASSE, PARKING, CITY, MAIS, ALASKA, COTE, BOIS, VOLCAN]
 
 ## Place du véhicule exposé au garage.
 func show_pos() -> Vector2:
-	return MaisData.SHOW if kind == MAIS else SkateData.SHOW if kind == SKATEPARK else AlaskaData.SHOW if kind == ALASKA else CoteData.SHOW if kind == COTE else VolcanData.SHOW if kind == VOLCAN else Vector2.ZERO
+	return MaisData.SHOW if kind == MAIS else SkateData.SHOW if kind == SKATEPARK else AlaskaData.SHOW if kind == ALASKA else CoteData.SHOW if kind == COTE else BoisData.SHOW if kind == BOIS else VolcanData.SHOW if kind == VOLCAN else Vector2.ZERO
 
 
 ## Piles d'épaves de la Casse auto : [x, z, angle, nombre d'épaves empilées].
@@ -137,6 +137,8 @@ func _ready() -> void:
 		_build_alaska()
 	if kind == COTE:
 		_build_rocks()
+	if kind == BOIS:
+		_build_bois()
 	if kind == VOLCAN:
 		_build_volcan()
 	_build_ai_map()
@@ -200,6 +202,8 @@ func clear_marks() -> void:
 		marks.clear()
 	if corn:
 		corn.reset()
+	if decor and decor.alaska and decor.alaska.thin:
+		decor.alaska.thin.reset()
 
 
 ## Hauteur du sol sous un objet à l'altitude y (gAt du jeu web) : plus aucune arène n'a de tablier sous lequel passer.
@@ -254,17 +258,17 @@ static func allowed_types(p_kind: int) -> Array:
 	return out
 
 
-## Distance signée au bord de l'arène (négative à l'intérieur). En Alaska le bord est un contour irrégulier :
+## Distance signée au bord de l'arène (négative à l'intérieur). En Alaska et dans les bois, le bord est un contour irrégulier :
 ## interpolation de la grille data.edge (la même que AKS dans docs/index.html).
 func sdf(x: float, z: float) -> float:
 	if not data.edge.is_empty():
+		var e := data.edge
+		var w := data.cells_x + 1
 		var fx := clampf(x + data.origin_x, 0.0, data.cells_x - 0.001)
-		var fz := clampf(z + data.origin_z, 0.0, data.cells_z - 0.001)
+		var fz := clampf(z + data.origin_z, 0.0, e.size() / w - 1.001)      # plus de lignes que de cases : le lac continue au nord
 		var i := int(fx)
 		var j := int(fz)
-		var w := data.cells_x + 1
 		var k := j * w + i
-		var e := data.edge
 		return lerpf(lerpf(e[k], e[k + 1], fx - i), lerpf(e[k + w], e[k + w + 1], fx - i), fz - j)
 	var r := data.corner_r
 	var qx := absf(x) - (data.half_x - r)
@@ -286,6 +290,8 @@ func psdf(x: float, z: float) -> float:
 		return maxf(s, -SkateData.rail_sd(x, z))      # garde-corps de la grande rampe
 	if kind == ALASKA:
 		return maxf(s, -AlaskaData.gorge_d(x, z))     # le gouffre : rien n'y retient les voitures, mais on n'y roule pas
+	if kind == BOIS:
+		return maxf(s, -BoisData.rail_sd(x, z))      # garde-corps du pont
 	for i in blocks.size():
 		var bb := _block_box[i]
 		# L'îlot ne compte que s'il est plus près que le bord déjà trouvé.
@@ -298,10 +304,24 @@ func psdf(x: float, z: float) -> float:
 
 
 func psdf_normal(x: float, z: float) -> Vector2:
-	if blocks.is_empty() and kind != SKATEPARK and kind != ALASKA:
+	if blocks.is_empty() and kind != SKATEPARK and kind != ALASKA and kind != BOIS:
 		return sdf_normal(x, z)
 	var e := 0.05
 	var n := Vector2(psdf(x + e, z) - psdf(x - e, z), psdf(x, z + e) - psdf(x, z - e))
+	return n.normalized() if n.length() > 0.0 else Vector2.ZERO
+
+
+## Zone où l'IA conduit et où tombent les caisses bonus : psdf, moins la glace fragile du lac d'Alaska (derrière la
+## rubalise, rien ne retient les voitures ni la caméra, mais on n'y reste pas).
+func asdf(x: float, z: float) -> float:
+	return maxf(psdf(x, z), AlaskaData.thin_d(x, z)) if kind == ALASKA else psdf(x, z)
+
+
+func asdf_normal(x: float, z: float) -> Vector2:
+	if kind != ALASKA:
+		return psdf_normal(x, z)
+	var e := 0.05
+	var n := Vector2(asdf(x + e, z) - asdf(x - e, z), asdf(x, z + e) - asdf(x, z - e))
 	return n.normalized() if n.length() > 0.0 else Vector2.ZERO
 
 
@@ -327,7 +347,12 @@ static func poly_sd(p: PackedVector2Array, x: float, z: float) -> float:
 	return -sqrt(d) if inside else sqrt(d)
 
 
-## IA : distance libre (m) autour de (x, z), murs, îlots, gouffre et obstacles fixes compris (négative dehors).
+## IA : part de l'adhérence habituelle que laisse la glace d'Alaska, en virage comme au freinage (aiG du jeu web).
+func grip_at(x: float, z: float) -> float:
+	return 1.0 - 0.45 * ice_at(x, z) if kind == ALASKA else 1.0
+
+
+## IA : distance libre (m) autour de (x, z), murs, îlots, gouffre, glace fragile et obstacles fixes compris (négative dehors).
 func clearance(x: float, z: float) -> float:
 	var a := clampf(x + _clr_x, 0.0, _clr_x * 2 - 0.01)
 	var b := clampf(z + _clr_z, 0.0, _clr_z * 2 - 0.01)
@@ -342,14 +367,14 @@ func clearance(x: float, z: float) -> float:
 ## les a sans rien ajouter. Même calcul que aiMap dans docs/index.html.
 func _build_ai_map() -> void:
 	_clr_x = ceili(data.half_x) + 2
-	_clr_z = ceili(data.half_z) + 2
+	_clr_z = 120 if kind == ALASKA else ceili(data.half_z) + 2      # Alaska : jusqu'au large, derrière la glace fragile
 	var w := _clr_x * 2 + 1
 	var h := _clr_z * 2 + 1
 	_clr.resize(w * h)
 	var k := 0
 	for j in h:
 		for i in w:
-			_clr[k] = -psdf(i - _clr_x, j - _clr_z)
+			_clr[k] = -asdf(i - _clr_x, j - _clr_z)
 			k += 1
 	# Au-delà de 10 m, l'IA ne distingue plus un obstacle : inutile de remplir plus loin.
 	for o in obstacles:
@@ -366,6 +391,12 @@ func _build_ai_map() -> void:
 ## coûteuse là où une voiture passe (3,6 m libres), à w0 mètres environ des murs et des obstacles ; puis lissage,
 ## points à égale distance et vitesse de chaque courbe (7 m/s² de côté).
 func _build_rings() -> void:
+	if kind == BOIS:      # la boucle du plan serpente entre les troncs : les rayons les traverseraient
+		var loop := PackedVector2Array()
+		for p: Array in BoisData.LOOP:
+			loop.append(Vector2(p[0], p[1]))
+		rings = [_ring(loop)]
+		return
 	const N := 72
 	const M := 36
 	var w0 := 6.5 if kind == CITY or kind == MAIS or kind == ALASKA else (12.0 if kind == SKATEPARK else 9.0)
@@ -376,7 +407,7 @@ func _build_rings() -> void:
 		var u := Vector2(cos(a) * data.half_x, sin(a) * data.half_z)
 		var r := u.length() * 1.5
 		u = u.normalized()
-		while r > 9.0 and sdf(u.x * r, u.y * r) > -4.0:
+		while r > 9.0 and (sdf(u.x * r, u.y * r) > -4.0 or kind == ALASKA and AlaskaData.thin_d(u.x * r, u.y * r) > -4.0):
 			r -= 1.0
 		for j in M:
 			var p := u * (r - j)
@@ -444,7 +475,7 @@ func _ring(line: PackedVector2Array) -> PackedVector3Array:
 		var p := out[i]
 		var b := out[(i + 2) % m]
 		var turn := absf(wrapf(atan2(b.x - p.x, b.y - p.y) - atan2(p.x - a.x, p.y - a.y), -PI, PI))
-		out[i].z = minf(40.0, sqrt(14.0 * RING_STEP / maxf(turn, 0.01)))
+		out[i].z = minf(40.0, sqrt(14.0 * RING_STEP * grip_at(p.x, p.y) / maxf(turn, 0.01)))
 	return out
 
 
@@ -567,6 +598,8 @@ func _start_ok(x: float, z: float) -> bool:
 		return false
 	if kind == COTE and z - CoteData.shore_z(x) < 3.0:
 		return false
+	if kind == BOIS and BoisData.no_start(x, z, height_at(x, z)):
+		return false
 	var h := height_at(x, z)
 	if kind == SKATEPARK and h > 0.3:
 		return false
@@ -611,6 +644,8 @@ func _grid_at(i: int, n: int) -> Vector3:
 		return AlaskaData.SPAWNS[i % AlaskaData.SPAWNS.size()]
 	if kind == COTE:
 		return CoteData.spawn(i, n)
+	if kind == BOIS:
+		return BoisData.spawn(i, n)
 	if kind == VOLCAN:
 		return VolcanData.spawn(i, n)
 	var ang := -PI * 0.5 + float(i) / n * TAU
@@ -640,10 +675,13 @@ func _build_ground() -> void:
 			var k := j * hw + i
 			var x := i * step - data.origin_x
 			verts[k] = Vector3(x, hgt[k], z)
+			if kind == BOIS:        # sous le tablier du pont, on voit la rivière et ses berges
+				verts[k].y = BoisData.seen_y(x, z, hgt[k])
 			if kind == ALASKA:      # hors du contour, le sol passe sous les talus et la paroi du décor (AlaskaDecor)
 				var so := sdf(x, z)
 				if so > 1.0:
 					verts[k].y -= minf((so - 1.0) * 1.5, 8.0)
+				verts[k].y -= 0.5 * smoothstep(0.4, 1.6, AlaskaData.thin_d(x, z))      # glace fragile : dessinée par le décor
 			if kind == VOLCAN:      # hors du contour, le relief du décor prend le relais (VolcanDecor), jusqu'au fond de la gorge
 				off[k] = sdf(x, z)
 				verts[k].y -= clampf((off[k] - 1.0) * 2.0, 0.0, 20.0)
@@ -721,6 +759,16 @@ func _build_ground() -> void:
 		mat.set_shader_parameter("sh_steps", [0, 4, 6, 8][lv])
 		mat.set_shader_parameter("rut_gain", 1.8 if lv == 0 else 1.4)
 		mat.set_shader_parameter("key_dir", (DOME_KEY if dome else CoteData.SUN).normalized())
+	if marks.mire:
+		# Boue : mêmes ornières que Pacific Fury (carte, parallaxe, ombre propre), dans le sol commun. L'ombre du creux suit
+		# le soleil (Weather, key_dir) ; la Casse auto n'a que des lampes : pentes et fond sombre seulement.
+		var lr := Quality.level()
+		mat.set_shader_parameter("ruts", true)
+		mat.set_shader_parameter("rut_tex", marks.dep_tex)
+		mat.set_shader_parameter("rut_lo", marks.dlo_tex)
+		mat.set_shader_parameter("rut_steps", [0, 8, 12, 20][lr])
+		mat.set_shader_parameter("sh_steps", 0 if kind == CASSE else [0, 4, 6, 8][lr])
+		mat.set_shader_parameter("rut_gain", 1.8 if lr == 0 else 1.4)
 	mat.set_shader_parameter("ground_col", marks.col_tex)
 	mat.set_shader_parameter("ground_bump", marks.bump_tex)
 	mat.set_shader_parameter("ground_rt", load("res://assets/arenas/ground/%s_rt.webp" % FILES[kind]))
@@ -748,6 +796,13 @@ func _build_ground() -> void:
 	mat.set_shader_parameter("ripples", load("res://assets/textures/ripples.png"))
 	if kind == MAIS:
 		mat.set_shader_parameter("relief", 0.5)
+	if kind == BOIS:
+		# Ombre des séquoias : la peinture prend le relais des vraies ombres là où elles s'arrêtent (partout sans ombres).
+		mat.set_shader_parameter("shade_tint", Vector3(0.30, 0.38, 0.52))
+		mat.set_shader_parameter("couvert", 0.88)
+		mat.set_shader_parameter("relief", 0.55)     # sous les arbres, la terre humide renvoie moins le ciel
+		if not Quality.hq():                         # Standard : le grain s'arrête plus près, ses deux épaisseurs ne se mêlent que sur une couture étroite
+			mat.set_shader_parameter("grain_r", Vector4(16.0, 44.0, 0.4665, 0.5335))
 	if kind == SKATEPARK:
 		mat.set_shader_parameter("grain", 0.35)      # béton coulé et lissé, pas un enrobé
 	ground_mat = mat
@@ -801,10 +856,11 @@ func _build_wall() -> void:
 	var pts := PackedVector2Array()
 	var corners := [Vector2(cx, cz), Vector2(-cx, cz), Vector2(-cx, -cz), Vector2(cx, -cz)]
 	var ns := maxi(12, ceili(r * PI * 0.5 / 2.0))   # environ 2 m par tronçon dans les virages
-	if kind == ALASKA:      # bord irrégulier : les sommets du contour (tools/alaska_plan.py), un tous les 2 m
+	if kind == ALASKA or kind == BOIS:      # bord irrégulier : les sommets du contour (tools/alaska_plan.py, bois_plan.py), un tous les 2 m
 		corners = []
-		for i in range(0, AlaskaData.OUT.size(), 2):
-			pts.append(Vector2(AlaskaData.OUT[i], AlaskaData.OUT[i + 1]))
+		var out: Array = AlaskaData.OUT if kind == ALASKA else BoisData.OUT
+		for i in range(0, out.size(), 2):
+			pts.append(Vector2(out[i], out[i + 1]))
 	if kind == VOLCAN:      # idem (tools/volcan_plan.py)
 		corners = []
 		pts = VolcanData.pts(VolcanData.OUT)
@@ -871,7 +927,7 @@ func _build_wall() -> void:
 		_quad(st, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, top, p1.y), Vector3(p0.x, top, p0.y), u, seg)
 		_quad(st, Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y), Vector3(o1.x, top, o1.y), Vector3(o0.x, top, o0.y), u, seg)
 		_quad(st, Vector3(o0.x, top, o0.y), Vector3(o1.x, top, o1.y), Vector3(o1.x, 0.0, o1.y), Vector3(o0.x, 0.0, o0.y), u, seg)
-		if kind == ALASKA or kind == VOLCAN:      # le plateau monte à 6 m, le gouffre descend à -18 m : le mur invisible suit le sol
+		if kind == ALASKA or kind == BOIS or kind == VOLCAN:      # relief : le mur invisible suit le sol (Alaska : plateau à 6 m, gouffre à -18 m)
 			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, y1 + 0.3 + WALL_COL_H, p1.y), Vector3(p0.x, y0 + 0.3 + WALL_COL_H, p0.y), u, seg)
 		else:
 			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
@@ -884,9 +940,10 @@ func _build_wall() -> void:
 	mi.mesh = mesh
 	# City : les façades bordent la chaussée (CityDecor), le mur n'est qu'une collision ; Skatepark : la barrière
 	# bâchée qui suit le sol est dans SkateDecor ; Alaska : les talus de neige et la paroi sont dans AlaskaDecor.
-	# Pacific Fury : ganivelles, barrières de l'épreuve, pied de falaise et ligne de bouées (CoteDecor) ; volcan : glissières
+	# Pacific Fury : ganivelles, barrières de l'épreuve, pied de falaise et ligne de bouées (CoteDecor).
+	# Une promenade dans les bois : troncs couchés, rochers et clôture de rondins (BoisDecor) ; volcan : glissières
 	# ajourées et parois de roche (VolcanDecor).
-	mi.visible = kind != CITY and kind != SKATEPARK and kind != ALASKA and kind != COTE and kind != VOLCAN
+	mi.visible = kind != CITY and kind != SKATEPARK and kind != ALASKA and kind != COTE and kind != BOIS and kind != VOLCAN
 	mi.set_meta("pres", kind == CASSE)
 	add_child(mi)
 	var body := StaticBody3D.new()
@@ -1019,6 +1076,52 @@ func _build_rocks() -> void:
 		obstacles.append(Vector3(o[0], o[1], o[2]))
 
 
+## Une promenade dans les bois : troncs des séquoias, rochers, appuis du tronc couché et piliers du portique (BoisData.SOLIDS, un
+## cylindre chacun, que l'IA contourne) ; garde-corps du pont, une boîte par tronçon de 4 m qui suit la cambrure du tablier et monte
+## à 3 m au-dessus (un camion lancé passerait par-dessus un vrai garde-corps). L'habillage est posé par BoisDecor.
+func _build_bois() -> void:
+	var body := StaticBody3D.new()
+	body.name = "BoisFixes"
+	add_child(body)
+	for o: Array in BoisData.SOLIDS:
+		var cyl := CylinderShape3D.new()
+		cyl.radius = o[2]
+		cyl.height = float(o[3]) + 2.0
+		var cs := CollisionShape3D.new()
+		cs.shape = cyl
+		cs.position = Vector3(o[0], height_at(o[0], o[1]) + cyl.height * 0.5 - 2.0, o[1])
+		body.add_child(cs)
+	for o: Array in BoisData.OBST:
+		obstacles.append(Vector3(o[0], o[1], o[2]))
+	var b: Array = BoisData.BRIDGE
+	var ax := Vector2(b[2], b[3])
+	var n := 10
+	var l := float(b[4]) * 2.0 / n
+	for sd: float in [-1.0, 1.0]:
+		for i in n:
+			var u := -float(b[4]) + l * (i + 0.5)
+			var c := Vector2(b[0], b[1]) + ax * u + Vector2(-ax.y, ax.x) * sd * float(BoisData.RAIL[0])
+			var shp := BoxShape3D.new()
+			shp.size = Vector3(l + 0.05, 5.0, float(BoisData.RAIL[1]) * 2.0)
+			var cs := CollisionShape3D.new()
+			cs.shape = shp
+			cs.position = Vector3(c.x, height_at(c.x, c.y) + 0.5, c.y)
+			cs.rotation.y = -ax.angle()
+			body.add_child(cs)
+		for e: float in [-1.0, 1.0]:                  # ailes évasées aux deux bouts
+			var pv := Vector2(-ax.y, ax.x)
+			var o := Vector2(b[0], b[1]) + ax * e * float(b[4]) + pv * sd * float(BoisData.RAIL[0])
+			var d := ax * e * float(BoisData.WING[0]) + pv * sd * float(BoisData.WING[1])
+			var shp := BoxShape3D.new()
+			shp.size = Vector3(d.length() + 0.2, 5.0, float(BoisData.RAIL[1]) * 2.0)
+			var cs := CollisionShape3D.new()
+			cs.shape = shp
+			var m := o + d * 0.5
+			cs.position = Vector3(m.x, height_at(m.x, m.y) + 0.5, m.y)
+			cs.rotation.y = -d.angle()
+			body.add_child(cs)
+
+
 ## Réveil du volcan : l'îlot de basalte entre le tunnel et la caldeira (prismes convexes, plus hauts que tout saut), la
 ## voûte du tunnel (une boîte tous les 5 m le long de l'axe) et les trois orgues pleines de l'aire, que l'IA contourne.
 func _build_volcan() -> void:
@@ -1095,6 +1198,13 @@ func _build_alaska() -> void:
 		cs.position = Vector3(o.x, height_at(o.x, o.y) + o.w * 0.5 - 1.0, o.y)
 		body.add_child(cs)
 		obstacles.append(Vector3(o.x, o.y, o.z))
+	# Glace fragile : le terrain s'arrête à z = 80, la glace continue jusqu'au bord physique.
+	var ice_box := BoxShape3D.new()
+	ice_box.size = Vector3(data.cells_x + 20.0, 2.0, 60.0)
+	var ics := CollisionShape3D.new()
+	ics.shape = ice_box
+	ics.position = Vector3(0.0, height_at(0.0, 200.0) - 1.0, data.origin_z + 30.0)
+	body.add_child(ics)
 	var top: float = height_at(AlaskaData.BRIDGE[0], AlaskaData.BRIDGE[1]) + 3.0
 	for r: Array in AlaskaData.RAILS:
 		var shp := BoxShape3D.new()

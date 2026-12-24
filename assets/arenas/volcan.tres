@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_data")
-kind = 11
+kind = 12
 title = "Le réveil du volcan"
 max_cars = 12
 half_x = 106.0

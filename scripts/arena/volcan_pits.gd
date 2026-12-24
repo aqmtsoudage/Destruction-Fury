@@ -187,6 +187,7 @@ func _ground0(x: float, z: float) -> float:
 func swallow(c: Car, i: int) -> void:
 	if c.sunk >= 0:
 		return
+	c._sleep(false)                  # une épave endormie coule aussi
 	c.sunk = i
 	c.fell = true
 	var t: Dictionary = VehicleTypes.TYPES[c.type_id]

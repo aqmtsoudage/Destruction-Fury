@@ -4212,7 +4212,8 @@ func on_tire(k: int, lv: int) -> void:
 func on_die() -> void:
 	Diag.car(car, "détruite")
 	_dead_t = Car.sim_t
-	_glass_all_t = Car.sim_t + randf_range(1.2, 2.6)
+	if not car.drowned:                # sous la glace, rien ne brûle ni n'éclate
+		_glass_all_t = Car.sim_t + randf_range(1.2, 2.6)
 
 
 # ================================================================ phares et feux
@@ -4686,16 +4687,27 @@ func _rim_sparks(dt: float, lv: Vector3, sp: float) -> void:
 
 
 func _emit(dt: float, t: float) -> void:
+	if car.cold:
+		return                     # épave éteinte : plus rien n'en sort
 	var fx := Fx.inst
 	var xf := car.global_transform
 	var vel := car.linear_velocity
 	var alive := car.alive
 	var hp := car.hp
 	var td := t - _dead_t
+	var fk := 1.0            # au fond du gouffre, le feu et la fumée s'éteignent en FELL_T secondes
+	if car.fell_t >= 0.0:
+		fk = clampf((car.fell_t + Car.FELL_T - t) / 1.5, 0.0, 1.0)
 	var k60 := dt * 60.0     # le jeu web tire au sort une fois par image (60 i/s)
+	if car.drowned:          # Alaska, sous la glace : le feu s'éteint
+		if _fire_on or _burn_g > 0.0:
+			paint.set_shader_parameter("glow", 0.0)
+		_fire_on = false
+		_burn_g = 0.0
+		return
 
 	# Petites flammes sous le capot, et en HQ des braises qui s'envolent.
-	_fire_on = (hp < 12.0) if alive else (td < 9.0)
+	_fire_on = (hp < 12.0) if alive else (td < 9.0 and fk > 0.3)
 	if _fire_on:
 		var fr := (12.0 - hp) / 12.0 * 0.55 if alive else 0.45
 		if randf() < fr * k60:
@@ -4709,8 +4721,8 @@ func _emit(dt: float, t: float) -> void:
 					randf_range(0.8, 1.6), randf_range(0.04, 0.07), 0.0, Color(1.0, 0.55, 0.15, 1.0), -0.6)
 
 	# Fumée moteur : vapeur claire, puis noire quand le moteur est en train de lâcher.
-	var qf := Quality.particles      # réglage Particules, compris dans le débit d'une épave
-	var sm := 6.0 * qf if not alive else ((55.0 - hp) / 55.0 * 14.0 if hp < 55.0 else (4.0 if float(car.zd[0]) > 60.0 else 0.0))
+	var qf := Quality.particles * fk      # réglage Particules, compris dans le débit d'une épave
+	var sm := 6.0 * qf * clampf((55.0 - td) / 3.0, 0.0, 1.0) if not alive else ((55.0 - hp) / 55.0 * 14.0 if hp < 55.0 else (4.0 if float(car.zd[0]) > 60.0 else 0.0))
 	_s_acc += sm * dt
 	var n := 0
 	while _s_acc >= 1.0 and n < 6:
@@ -4741,7 +4753,7 @@ func _emit(dt: float, t: float) -> void:
 	if not alive and _dead_t >= 0.0:
 		if td < 52.0:
 			var sp := clampf((td - 0.3) / 3.2, 0.0, 1.0)
-			var fd := 1.0 - (td - 40.0) / 12.0 if td > 40.0 else 1.0
+			var fd := (1.0 - (td - 40.0) / 12.0 if td > 40.0 else 1.0) * fk
 			var cl := smoothstep(6.0, 16.0, td)     # passé l'embrasement, le feu se calme
 			var hc := car.hc
 			var big := 1.25 if _t["cat"] == "truck" else 1.0
@@ -4771,7 +4783,7 @@ func _emit(dt: float, t: float) -> void:
 					randf_range(1.0, 2.2), randf_range(0.04, 0.07), 0.0, Color(1.0, 0.55, 0.15, 1.0), -0.4)
 			var e := sp * fd * (0.55 + 0.25 * sin(t * 17.0 + _seed) + 0.2 * sin(t * 29.0))
 			paint.set_shader_parameter("glow", e * 0.2)
-			var bu := minf(1.0, td / 7.0)
+			var bu := minf(1.0, td / (4.0 if car.fell_t >= 0.0 else 7.0))
 			paint.set_shader_parameter("burn", bu)
 			glass_set("burn", bu)
 			for m: ShaderMaterial in _pmats.values():
@@ -4781,3 +4793,10 @@ func _emit(dt: float, t: float) -> void:
 			_burn_g = sp * fd
 		elif td < 53.0:
 			paint.set_shader_parameter("glow", 0.0)
+		elif td > 55.0:
+			paint.set_shader_parameter("glow", 0.0)
+			car.cool()
+		if car.fell_t >= 0.0 and t - car.fell_t > Car.FELL_T:
+			_burn_g = 0.0
+			paint.set_shader_parameter("glow", 0.0)
+			car.cool()
