@@ -77,6 +77,7 @@ func _build_jets() -> void:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = cyl
 	var cote := arena.kind == Arena.COTE
+	var bois := arena.kind == Arena.BOIS
 	for i in NJ:
 		var a := float(i) / NJ * TAU + 0.09
 		var dx := cos(a)
@@ -88,8 +89,11 @@ func _build_jets() -> void:
 		# où il n'y a pas de barrière non plus, elle est posée au sol.
 		if cote and z < CoteData.shore_z(x):
 			continue
+		# Une promenade dans les bois : au sol, contre les troncs et les rochers du bord ; aucune dans la rivière.
+		if bois and BoisData.water(x, z, arena.height_at(x, z)) > 0.02:
+			continue
 		var up := 1.2 if bank > 3.0 else bank + 1.1
-		if cote and x > 100.0 and z < 64.0:
+		if bois or (cote and x > 100.0 and z < 64.0):
 			up = 0.45
 		var y := arena.height_at(x - dx * 0.6, z - dz * 0.6) + up
 		_jets.append({"p": Vector3(x, y, z), "t": 0.0, "d": 0.0, "a": 0.0, "lit": true})

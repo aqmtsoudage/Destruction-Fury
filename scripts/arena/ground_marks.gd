@@ -73,6 +73,7 @@ var flat_tex: ImageTexture
 var dome := false
 var snow := false           # Alaska : traces creusées dans la neige, rayures sur la glace
 var cote := false           # Pacific Fury : traces creusées dans le sable
+var wood := false           # Une promenade dans les bois : ni trace ni ornière sur le pont et dans la rivière
 var deep := false           # carte de profondeur (Dôme, Alaska, Pacific Fury)
 var dpx := DQ               # ses pixels par mètre
 var dw := 0
@@ -143,6 +144,7 @@ func setup(p_arena: Arena) -> void:
 	dome = arena.kind == Arena.DOME
 	snow = arena.kind == Arena.ALASKA
 	cote = arena.kind == Arena.COTE
+	wood = arena.kind == Arena.BOIS
 	deep = dome or snow or cote
 	dpx = DQ_SNOW if snow else COTE_DQ if cote else DQ
 	if deep:
@@ -335,6 +337,8 @@ func _stamp_car(c: Car) -> void:
 		var pr := prev[k]
 		prev[k] = p
 		if not had or air or (sp < 0.3 and c.spin < 0.05):
+			continue
+		if wood and BoisData.no_marks(p.x, p.y, arena.height_at(p.x, p.y)):      # tablier du pont, lit de la rivière
 			continue
 		var ci := clampi(floori(p.y + oz), 0, ch - 1) * cw + clampi(floori(p.x + ox), 0, cw - 1)
 		var m := minf(1.0, arena.data.mud[ci] + churn[ci])

@@ -48,6 +48,9 @@ uniform float shade_k = 0.0;                  // ombre portée précalculée (fo
 uniform float grain = 1.0;                    // force du grain de l'enrobé (Skatepark : béton lissé, grain atténué)
 uniform float relief = 1.0;                   // force du petit relief et du reflet (Champ de maïs : terre poudreuse, soleil rasant)
 uniform vec3 shade_tint = vec3(0.36, 0.42, 0.55);
+uniform vec2 shade_r = vec2(52.0, 66.0);     // elle prend le relais des vraies ombres entre ces deux distances (m)
+uniform float couvert = 0.0;                 // sous-bois : part du ciel cachée là où tombe cette ombre (le sol mouillé ne l'y reflète pas)
+uniform vec4 grain_r = vec4(28.0, 80.0, 0.25, 0.75);      // grain de l'atlas : fondu au loin (m), puis couture entre ses deux épaisseurs (étroite : une seule lecture presque partout)
 uniform float lamp_k = 0.0;                   // City : force des lanternes au sol (0 : ailleurs)
 uniform float rain = 0.0;
 uniform float rain_t = 0.0;
@@ -159,6 +162,17 @@ void ps(float w, vec2 o, float t, vec3 pm, vec2 q1, vec2 q2, vec2 dx1, vec2 dy1,
 		vec3 nr = mix(textureGrad(atlas_normal, a1, dx1 * k, dy1 * k).rgb, textureGrad(atlas_normal, a2, dx2 * k, dy2 * k).rgb, bl);
 		al_s += w * pow(al, vec3(2.2)) / pm;
 		nr_s += w * nr;
+		ws += w;
+	}
+}
+
+// La même, une seule des deux épaisseurs : hors de la couture, quand elle est étroite.
+void ps1(float w, vec2 o, float t, vec3 pm, vec2 q, vec2 dx, vec2 dy, inout vec3 al_s, inout vec3 nr_s, inout float ws) {
+	if (w > 0.01) {
+		vec2 k = vec2(1.0, -1.0) * (0.4921875 / t);
+		vec2 a = a_uv(q / t, o, min(max(length(dx * k), length(dy * k)), 0.24));
+		al_s += w * pow(textureGrad(atlas_albedo, a, dx * k, dy * k).rgb, vec3(2.2)) / pm;
+		nr_s += w * textureGrad(atlas_normal, a, dx * k, dy * k).rgb;
 		ws += w;
 	}
 }
@@ -287,7 +301,7 @@ void fragment() {
 	vec2 g_pn = vec2(0.0);
 	float dist = length(VERTEX);
 	if (pbr) {
-		float fdd = 1.0 - smoothstep(28.0, 80.0, dist);
+		float fdd = 1.0 - smoothstep(grain_r.x, grain_r.y, dist);
 		vec3 al_s = vec3(0.0), nr_s = vec3(0.0);
 		float ws = 0.0;
 		if (xq) {
@@ -301,8 +315,14 @@ void fragment() {
 		} else {
 			vec2 q1 = p, q2 = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * p * 0.43 + 0.37;
 			vec2 dx1 = dFdx(q1), dy1 = dFdy(q1), dx2 = dFdx(q2), dy2 = dFdy(q2);
-			float bl = smoothstep(0.25, 0.75, vn2(p * 0.09 + 3.0));
-			if (fdd > 0.0) {      // au-delà du fondu, plus rien à lire
+			float bl = smoothstep(grain_r.z, grain_r.w, vn2(p * 0.09 + 3.0));
+			if (fdd > 0.0 && grain_r.w < 0.6 && (bl <= 0.0 || bl >= 1.0)) {
+				bool un = bl <= 0.0;
+				vec2 q = un ? q1 : q2, dx = un ? dx1 : dx2, dy = un ? dy1 : dy2;
+				ps1(gr, vec2(0.0, 0.5), 1.0, PM0, q, dx, dy, al_s, nr_s, ws);
+				ps1(v_tar, vec2(0.5, 0.5), 1.0, PM1, q, dx, dy, al_s, nr_s, ws);
+				ps1(md, vec2(0.0, 0.0), 1.5, PM2, q, dx, dy, al_s, nr_s, ws);
+			} else if (fdd > 0.0) {      // au-delà du fondu, plus rien à lire
 				ps(gr, vec2(0.0, 0.5), 1.0, PM0, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
 				ps(v_tar, vec2(0.5, 0.5), 1.0, PM1, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
 				ps(md * (1.0 - sand), vec2(0.0, 0.0), 1.5, PM2, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
@@ -370,7 +390,7 @@ void fragment() {
 	float pm = wet > 0.0 ? smoothstep(0.52, 0.7, vn2(p * 0.09 + 7.0)) * wet : 0.0;
 	c *= 1.0 - 0.28 * wet - 0.22 * pm;
 	g_wt = max(wet * 0.7, pm);
-	c *= mix(vec3(1.0), shade_tint, rt.b * shade_k * smoothstep(52.0, 66.0, dist));
+	c *= mix(vec3(1.0), shade_tint, rt.b * shade_k * smoothstep(shade_r.x, shade_r.y, dist));
 	float g_pd = 0.0, g_dm = 0.0;
 	vec3 g_nz = vec3(0.5, 0.0, 0.0);      // grain de la terre et sa pente (Casse auto)
 	if (after_rain > 0.5) {
@@ -399,7 +419,7 @@ void fragment() {
 	rf = mix(rf, 0.13, g_wt);
 	ROUGHNESS = rf;
 	METALLIC = 0.0;
-	SPECULAR = 0.5 * relief * (1.0 - g_pd);      // flaque : son miroir est calculé plus bas
+	SPECULAR = 0.5 * relief * (1.0 - g_pd) * (1.0 - couvert * rt.b);      // flaque : son miroir est calculé plus bas
 
 	// Relief : carte de bosses (bumpScale 0,05) comme three.js (dHdxy_fwd, perturbNormalArb).
 	vec2 dstx = dFdx(uvg), dsty = dFdy(uvg);
