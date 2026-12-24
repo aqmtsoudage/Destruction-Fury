@@ -14,7 +14,7 @@ static var _loaded := false
 
 static func _defaults() -> Dictionary:
 	return {
-		"profile": {"name": "", "helmet": 0xff6a13, "pts": 0, "owned": []},
+		"profile": {"name": "", "helmet": 0xff6a13, "motif": 1, "suit": 0x2f6fa8, "accent": 0xece6d8, "pts": 0, "owned": []},
 		"wins": {},
 		"cust": {},
 		"prefs": {"mode": "classic", "arena": 0, "vehicle": "x4", "opponents": 7, "difficulty": "medium",

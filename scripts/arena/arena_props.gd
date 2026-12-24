@@ -173,7 +173,7 @@ func _ready() -> void:
 	_cone_mat.vertex_color_use_as_albedo = true
 	_cone_mat.roughness = 0.55
 	_cone_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	for p in _placements():
+	for p in placements(arena.kind):
 		_spawn(p[0], p[1], p[2], p[3])
 	if arena.kind == Arena.MAIS:
 		add_child(ArenaBarn.new(arena))
@@ -406,32 +406,33 @@ static func _thin(E: Array, f: float) -> Array:
 	return out
 
 
-## Liste de [type, x, z, angle].
-func _placements() -> Array:
+## Liste de [type, x, z, angle] des objets de l'arène kind ; all : tous, quels que soient les réglages.
+static func placements(kind: int, all := false) -> Array:
 	var L: Array = []
-	var kind := arena.kind
+	var dc := 1.0 if all else Quality.amount("dc")
+	var xq := all or Quality.xq()
 	var AS := 1.6 if kind == Arena.STADE_XL else 1.1 if (kind == Arena.STADE or kind == Arena.CLAIRIERE) else 1.0   # Stade et Clairière : +10 %
 	var ramps := [] if (kind == Arena.SKATEPARK or kind == Arena.PARKING) else [[-39.0, -3.4, 1.0], [39.0, 3.4, -1.0]] if kind == Arena.CASSE else [[-46.0 * AS, -4.0 * AS, 1.0], [46.0 * AS, 4.0 * AS, -1.0]]
 	if kind == Arena.MAIS:
 		# Liste de tools/mais_plan.py (la même sur le Web) : toujours, part du réglage « Décors », puis xHigh.
 		L.append_array(MaisData.PROPS)
-		L.append_array(_thin(MaisData.PROPS_DC, Quality.amount("dc")))
-		if Quality.xq():
+		L.append_array(_thin(MaisData.PROPS_DC, dc))
+		if xq:
 			L.append_array(MaisData.PROPS_XQ)
 		return L
 	if kind == Arena.ALASKA:
 		# Liste de tools/alaska_plan.py (la même sur le Web) : toujours, part du réglage « Décors », puis xHigh.
 		L.append_array(AlaskaData.PROPS)
-		L.append_array(_thin(AlaskaData.PROPS_DC, Quality.amount("dc")))
-		if Quality.xq():
+		L.append_array(_thin(AlaskaData.PROPS_DC, dc))
+		if xq:
 			L.append_array(AlaskaData.PROPS_XQ)
 		return L
 	if kind == Arena.COTE:
 		# Liste de tools/cote_plan.py (la même sur le Web) : plots et barrières de la piste damée, pneus du Goulet,
 		# fûts et caisses de l'épreuve.
 		L.append_array(CoteData.PROPS)
-		L.append_array(_thin(CoteData.PROPS_DC, Quality.amount("dc")))
-		if Quality.xq():
+		L.append_array(_thin(CoteData.PROPS_DC, dc))
+		if xq:
 			L.append_array(CoteData.PROPS_XQ)
 		return L
 	if kind == Arena.CITY:
@@ -486,7 +487,7 @@ func _placements() -> Array:
 		for p in [[38, 30], [-38, 30], [38, -30], [-38, -30], [44, 26], [-44, -26]]:
 			L.append(["cone", p[0] * AS, p[1] * AS, 0.0])
 		# Selon le réglage « Décors » : rondins et palettes en plus (part dc), puis une série en xHigh.
-		for e in _thin(clairiere_extras(false), Quality.amount("dc")) + (clairiere_extras(true) if Quality.xq() else []):
+		for e in _thin(clairiere_extras(false), dc) + (clairiere_extras(true) if xq else []):
 			L.append([e[0], e[1] * AS, e[2] * AS, e[3]])
 		return L
 	# Stade, Dôme, Stade XL (le Dôme garde tous les placements du Stade, comme le jeu web)
@@ -506,6 +507,6 @@ func _placements() -> Array:
 	if kind == Arena.STADE:
 		# Selon le réglage « Décors » : pneus seuls et barrières de chantier en plus (part dc),
 		# puis une dernière série en xHigh.
-		for e in _thin(stade_extras(false), Quality.amount("dc")) + (stade_extras(true) if Quality.xq() else []):
+		for e in _thin(stade_extras(false), dc) + (stade_extras(true) if xq else []):
 			L.append([e[0], e[1] * AS, e[2] * AS, e[3]])
 	return L

@@ -122,6 +122,8 @@ var f: Dictionary               # mesures du véhicule
 var truck := false
 var fam := "car"                # ambiance (clé de FAMILIES)
 var _mats := {}                 # matériaux communs de la famille
+var _suit: ShaderMaterial       # combinaison et liserés du pilote (car.pilot)
+var _stripe: ShaderMaterial
 var _face: ShaderMaterial       # tôle laquée de la planche rétro, à la couleur de la caisse
 var _shown := false
 var _extra: Array[MeshInstance3D] = []   # doublures de la tôle et des vitres (enfants des maillages de la voiture)
@@ -378,7 +380,7 @@ func _bounce_upd() -> void:
 		return
 	_bounce = b
 	var v := Vector3(b.r, b.g, b.b)
-	for m: ShaderMaterial in _mats.values():
+	for m: ShaderMaterial in _mats.values() + [_suit, _stripe]:
 		m.set_shader_parameter("bounce", v)
 	for m in _liner_mats:
 		m.set_shader_parameter("bounce", v)
@@ -449,6 +451,10 @@ func _mat_for(key: String) -> Material:
 			return _cage_mat()
 		"ck_face":
 			return _face if _face else _mats["ck_panel"]
+		"ck_suit":
+			return _suit
+		"ck_stripe":
+			return _stripe
 	return _mats.get(key, _mats["ck_plastic"])
 
 
@@ -485,6 +491,8 @@ func _make_mats() -> void:
 	if not _mats_by.has(fam):
 		_mats_by[fam] = _family_mats(sh, lv)
 	_mats = _mats_by[fam]
+	_suit = _cloth("ck_suit", car.pilot["s"], 0.74)
+	_stripe = _cloth("ck_stripe", car.pilot["a"], 0.9)
 	if fam == "classic":
 		_face = _shader_mat(sh, [car.paint_color, 0.22, 0.05, "plastic", 2.0, 0.1, 0.15, Vector3.ZERO, 0.0], lv)
 	# Propres à cette voiture : combiné (cadrans diesel des camions, zone rouge), aiguilles, vitres.
@@ -501,6 +509,14 @@ func _make_mats() -> void:
 	_label.set_shader_parameter("mode", 2)
 	_needle_mat = _shader_mat(sh, [Color(1.0, 0.42, 0.08), 0.4, 0.0, "", 1.0, 0.0, 0.0, Vector3.ZERO, 0.0], lv)
 	_needle_mat.set_shader_parameter("emission", Color(1.0, 0.35, 0.05))
+
+
+## Tissu de la famille à la couleur du pilote ; l : assombri, l'éclairage de l'habitacle le rend plus clair que dehors.
+func _cloth(k: String, c: int, l: float) -> ShaderMaterial:
+	var m := (_mats[k] as ShaderMaterial).duplicate() as ShaderMaterial
+	var v := Shop.color(c)
+	m.set_shader_parameter("albedo", Color(v.r * l, v.g * l, v.b * l))
+	return m
 
 
 ## Matériaux communs d'une famille : MATS remplacé par ses fiches ; ck_stitch, la gaine cousue, reprend ck_vinyl.

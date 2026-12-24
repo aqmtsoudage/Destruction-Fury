@@ -57,6 +57,16 @@ var _nav: Array = []            # City : îlots élargis de la marge de l'IA (li
 var _nodes := PackedVector2Array()      # City : carrefours
 var _nav_next: Array = []       # City : carrefour suivant sur le plus court chemin, par paire de carrefours
 var _nav_len: Array = []        # City : longueur du plus court chemin entre deux carrefours
+## IA : distance libre au mur, à l'îlot, au gouffre ou à l'obstacle fixe le plus proche, tous les mètres
+## (clr dans docs/index.html). Calculée une fois ; lue par clearance().
+var _clr := PackedFloat32Array()
+var _clr_x := 0
+var _clr_z := 0
+## IA : circuits par l'extérieur, lignes fermées de points tous les RING_STEP mètres environ :
+## Vector3(x, z, vitesse permise par la courbe). Le premier longe les murs ; au Champ de maïs, un second fait le
+## tour de la cuvette. RNG dans docs/index.html.
+const RING_STEP := 4.0
+var rings: Array[PackedVector3Array] = []
 ## Maïs du Champ de maïs (null ailleurs).
 var corn: ArenaCorn
 var decor: ArenaDecor
@@ -114,6 +124,7 @@ func _ready() -> void:
 		_build_alaska()
 	if kind == COTE:
 		_build_rocks()
+	_build_ai_map()
 	decor = ArenaDecor.new(self)
 	add_child(decor)
 	props = ArenaProps.new(self)
@@ -301,6 +312,127 @@ static func poly_sd(p: PackedVector2Array, x: float, z: float) -> float:
 	return -sqrt(d) if inside else sqrt(d)
 
 
+## IA : distance libre (m) autour de (x, z), murs, îlots, gouffre et obstacles fixes compris (négative dehors).
+func clearance(x: float, z: float) -> float:
+	var a := clampf(x + _clr_x, 0.0, _clr_x * 2 - 0.01)
+	var b := clampf(z + _clr_z, 0.0, _clr_z * 2 - 0.01)
+	var i := int(a)
+	var j := int(b)
+	var w := _clr_x * 2 + 1
+	var k := j * w + i
+	return lerpf(lerpf(_clr[k], _clr[k + 1], a - i), lerpf(_clr[k + w], _clr[k + w + 1], a - i), b - j)
+
+
+## Carte des distances libres et circuits de l'IA, à partir de l'enceinte et des obstacles : une nouvelle arène
+## les a sans rien ajouter. Même calcul que aiMap dans docs/index.html.
+func _build_ai_map() -> void:
+	_clr_x = ceili(data.half_x) + 2
+	_clr_z = ceili(data.half_z) + 2
+	var w := _clr_x * 2 + 1
+	var h := _clr_z * 2 + 1
+	_clr.resize(w * h)
+	var k := 0
+	for j in h:
+		for i in w:
+			_clr[k] = -psdf(i - _clr_x, j - _clr_z)
+			k += 1
+	# Au-delà de 10 m, l'IA ne distingue plus un obstacle : inutile de remplir plus loin.
+	for o in obstacles:
+		var r := o.z + 10.0
+		for j in range(maxi(0, floori(o.y - r) + _clr_z), mini(h, ceili(o.y + r) + _clr_z + 1)):
+			for i in range(maxi(0, floori(o.x - r) + _clr_x), mini(w, ceili(o.x + r) + _clr_x + 1)):
+				var q := Vector2(i - _clr_x - o.x, j - _clr_z - o.y).length() - o.z
+				if q < _clr[j * w + i]:
+					_clr[j * w + i] = q
+	_build_rings()
+
+
+## Circuit le long des murs : 72 rayons depuis le centre, 36 profondeurs par rayon, et la ligne fermée la moins
+## coûteuse là où une voiture passe (3,6 m libres), à w0 mètres environ des murs et des obstacles ; puis lissage,
+## points à égale distance et vitesse de chaque courbe (7 m/s² de côté).
+func _build_rings() -> void:
+	const N := 72
+	const M := 36
+	var w0 := 6.5 if kind == CITY or kind == MAIS or kind == ALASKA else (12.0 if kind == SKATEPARK else 9.0)
+	var at := PackedVector2Array()
+	var cost := PackedFloat64Array()
+	for i in N:
+		var a := float(i) / N * TAU
+		var u := Vector2(cos(a) * data.half_x, sin(a) * data.half_z)
+		var r := u.length() * 1.5
+		u = u.normalized()
+		while r > 9.0 and sdf(u.x * r, u.y * r) > -4.0:
+			r -= 1.0
+		for j in M:
+			var p := u * (r - j)
+			var c := clearance(p.x, p.y) if r - j > 8.0 else 0.0
+			at.append(p)
+			cost.append(1e6 if c < 3.6 else maxf(0.0, w0 - c) * 0.5 + j * 0.12)
+	# Deux tours, pour que les deux bouts se rejoignent.
+	var acc := cost.slice(0, M)
+	var from: Array[PackedInt32Array] = []
+	for i in range(1, 2 * N + 1):
+		var next := PackedFloat64Array()
+		var back := PackedInt32Array()
+		for j in M:
+			var v := 1e18
+			var b := j
+			for q in range(maxi(0, j - 4), mini(M - 1, j + 4) + 1):
+				var e := acc[q] + (q - j) * (q - j) * 0.8
+				if e < v:
+					v = e
+					b = q
+			next.append(v + cost[i % N * M + j])
+			back.append(b)
+		acc = next
+		from.append(back)
+	var j := 0
+	for q in M:
+		if acc[q] < acc[j]:
+			j = q
+	var line := PackedVector2Array()
+	line.resize(N)
+	for i in range(2 * N, N, -1):
+		line[i % N] = at[i % N * M + j]
+		j = from[i - 1][j]
+	for k in 5:
+		var out := line.duplicate()
+		for i in N:
+			var p := line[i] * 0.5 + (line[(i + N - 1) % N] + line[(i + 1) % N]) * 0.25
+			if clearance(p.x, p.y) >= 3.6:
+				out[i] = p
+		line = out
+	rings = [_ring(line)]
+	if kind == MAIS:
+		for i in N:
+			var a := float(i) / N * TAU
+			line[i] = Vector2(cos(a) * MaisData.BOWL[0], sin(a) * MaisData.BOWL[1]) * 0.85
+		rings.append(_ring(line))
+
+
+func _ring(line: PackedVector2Array) -> PackedVector3Array:
+	var n := line.size()
+	var sum := PackedFloat64Array([0.0])
+	for i in n:
+		sum.append(sum[i] + line[i].distance_to(line[(i + 1) % n]))
+	var m := roundi(sum[n] / RING_STEP)
+	var out := PackedVector3Array()
+	var k := 0
+	for i in m:
+		var s := i * sum[n] / m
+		while sum[k + 1] < s:
+			k += 1
+		var p := line[k].lerp(line[(k + 1) % n], (s - sum[k]) / maxf(0.01, sum[k + 1] - sum[k]))
+		out.append(Vector3(p.x, p.y, 40.0))
+	for i in m:
+		var a := out[(i + m - 2) % m]
+		var p := out[i]
+		var b := out[(i + 2) % m]
+		var turn := absf(wrapf(atan2(b.x - p.x, b.y - p.y) - atan2(p.x - a.x, p.y - a.y), -PI, PI))
+		out[i].z = minf(40.0, sqrt(14.0 * RING_STEP / maxf(turn, 0.01)))
+	return out
+
+
 ## City : vrai si rien ne coupe la ligne droite de a à b (îlots élargis de la marge de l'IA).
 func sight(a: Vector2, b: Vector2) -> bool:
 	for p: PackedVector2Array in _nav:
@@ -374,10 +506,86 @@ func _nav_init() -> void:
 					_nav_next[i][j] = _nav_next[i][k]
 
 
-## Place et cap de départ du véhicule i parmi n : Vector3(x, z, cap). Cercle tourné vers le
-## centre comme le jeu web ; à City, des places dans les rues et sur la place (CityData.SPAWNS) ;
-## au Skatepark, une ellipse sur l'esplanade (SkateData.spawn) ; en Alaska, sur la plaine (AlaskaData.SPAWNS).
-func spawn_at(i: int, n: int) -> Vector3:
+## Places de départ de n véhicules, tirées au hasard dans toute l'arène : Vector3(x, z, cap), la première pour le joueur
+## (starts dans docs/index.html). Loin des murs, des obstacles, des objets et des caisses bonus ; ni tremplin, ni crête, ni
+## maïs, ni grange, ni eau ; à 22 m les unes des autres, moins si l'arène est pleine. En ligne, sd est la graine commune à tous.
+func starts(n: int, nawak: bool, sd := randi()) -> Array[Vector3]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = sd
+	# Tous les objets, quel que soit le réglage « Décors » : en ligne, chacun a le sien.
+	var things: Array[Vector3] = []             # x, z, écart à garder
+	for e: Array in ArenaProps.placements(kind, true):
+		things.append(Vector3(e[1], e[2], 5.5))
+	if nawak:
+		for q in Nawak.box_places(self):
+			things.append(Vector3(q.x, q.y, 7.0))
+	var out: Array[Vector3] = []
+	var gap := 22.0
+	for t in 6000:
+		if out.size() >= n:
+			return out
+		if t % 150 == 149:
+			gap = maxf(9.0, gap * 0.93)
+		var x := rng.randf_range(-data.half_x, data.half_x)
+		var z := rng.randf_range(-data.half_z, data.half_z)
+		var ok := _start_ok(x, z)
+		for p in out:
+			ok = ok and Vector2(p.x - x, p.y - z).length() >= gap
+		for p in things:
+			ok = ok and Vector2(p.x - x, p.y - z).length() > p.z
+		if ok:
+			var h := _start_dir(x, z, rng.randf_range(-0.5, 0.5))
+			if h != INF:
+				out.append(Vector3(x, z, h))
+	if out.size() < n:
+		out.clear()
+		for i in n:
+			out.append(_grid_at(i, n))
+	return out
+
+
+func _start_ok(x: float, z: float) -> bool:
+	if clearance(x, z) < 4.5:
+		return false
+	if kind == MAIS and (MaisData.corn_d(x, z, sdf(x, z)) < 2.5 or MaisData.pond_edge(x, z) < 3.0
+			or Vector2(x, z).distance_to(MaisData.BARN) < 10.0):
+		return false
+	if kind == COTE and z - CoteData.shore_z(x) < 3.0:
+		return false
+	var h := height_at(x, z)
+	if kind == SKATEPARK and h > 0.3:
+		return false
+	# Pente de 15 % au plus, ni bosse ni creux de plus de 15 cm.
+	for k in 4:
+		for r: float in [2.0, 4.0]:
+			var u := sin(k * PI / 4.0) * r
+			var v := cos(k * PI / 4.0) * r
+			var a := height_at(x + u, z + v)
+			var b := height_at(x - u, z - v)
+			if absf(a - b) > r * 0.3 or absf((a + b) * 0.5 - h) > 0.15:
+				return false
+	return true
+
+
+## Cap de départ : vers le centre à off près, sinon le plus proche avec 16 m libres devant et 8 derrière ; INF si aucun.
+func _start_dir(x: float, z: float, off: float) -> float:
+	for k in 16:
+		var h := atan2(-x, -z) + off + (1.0 if k % 2 else -1.0) * ceilf(k / 2.0) * PI / 8.0
+		var ok := true
+		for i in range(-4, 9):
+			var px := x + sin(h) * i * 2.0
+			var pz := z + cos(h) * i * 2.0
+			if clearance(px, pz) <= 1.8 or (kind == MAIS and i < 5 and MaisData.corn_d(px, pz, sdf(px, pz)) < 0.5):
+				ok = false
+				break
+		if ok:
+			return wrapf(h, -PI, PI)
+	return INF
+
+
+## Grille prévue à la construction de l'arène, si le tirage ne trouve pas assez de places : cercle tourné vers le
+## centre ; à City, des places dans les rues ; au Skatepark, une ellipse sur l'esplanade ; en Alaska, sur la plaine.
+func _grid_at(i: int, n: int) -> Vector3:
 	if kind == CITY:
 		return CityData.SPAWNS[i % CityData.SPAWNS.size()]
 	if kind == MAIS:
