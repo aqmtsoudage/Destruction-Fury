@@ -979,8 +979,12 @@ static func _panes(mesh: Mesh, xf: Transform3D, cut: bool, out: Array[Dictionary
 						side.append_array(T.slice(i, i + 3))
 					else:
 						front.append_array(T.slice(i, i + 3))
+				var sq := _pane(side, cut)
+				if float(sq["a"]) < 0.12 * float(q["a"]):          # bords d'un pare-brise enveloppant (o1), pas une vitre latérale
+					out.append(q)
+					continue
 				out.append(_pane(front, cut))
-				out.append(_pane(side, cut))
+				out.append(sq)
 			else:
 				out.append(q)
 

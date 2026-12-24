@@ -8,9 +8,18 @@ shader_type sky;
 
 #include "res://shaders/inc/untonemap.gdshaderinc"
 #include "res://shaders/inc/sky_pano.gdshaderinc"
+#include "res://shaders/inc/aurora.gdshaderinc"
+
+// Alaska : force de l'aurore (0 dans les autres arènes : rien n'est calculé).
+uniform float aurora_k = 0.0;
 
 void sky() {
-	COLOR = df_sky_linear(normalize(EYEDIR), df_sky.w);
+	if (aurora_k > 0.0) {
+		vec3 d = normalize(EYEDIR);
+		COLOR = df_untonemap(min(df_sky_display(d) + ak_aurora(d, df_sky.y) * aurora_k, vec3(0.95)), df_sky.w);
+	} else {
+		COLOR = df_sky_linear(normalize(EYEDIR), df_sky.w);
+	}
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	// En Compatibility (export Web), le fond reconvertit la sortie du ciel de sRGB en linéaire
 	// avant le tonemap (mesuré : 0,5 donne l'affichage de 0,214) : on l'encode d'abord en sRGB.

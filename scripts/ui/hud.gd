@@ -422,6 +422,8 @@ func _process(dt: float) -> void:
 
 ## Ligne météo (wxi du jeu web) : seulement en matériaux High et plus, dans les arènes où le temps change.
 static func weather_text(w: Weather, a: Arena) -> String:
+	if w and a and a.kind == Arena.ALASKA:      # météo unique, affichée à toutes les qualités comme dans le jeu web (akWx)
+		return "☁ Chutes de neige" if w.snow > 0.05 else ("☾ Nuit polaire" if Weather.wants_night(a.kind) else "☾ Crépuscule polaire")
 	if w == null or not Quality.hq() or (a and Weather.SOLE.has(a.kind)):
 		return ""
 	if Weather.night and w.kind == "clear":
