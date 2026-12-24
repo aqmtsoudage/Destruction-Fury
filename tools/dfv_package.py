@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 
-DEFAULT_IDS = 'rc,sd,ht,wg,x4,jp,rd,pk,tr,dp,tw,bs,mv,ml,ct,sp,mk,mx,cy,rv,tg,x3,rr,dt,mu,my,cp,rm,ji,ra,g1,p9,gt,s5,e3,d1,a6,w2,ec,u1,u2,u3,u4,u5,u6,u7,u8,o1,o3,o4,o7,o6'.split(',')
+DEFAULT_IDS = 'rc,sd,ht,wg,x4,jp,rd,pk,tr,dp,tw,bs,mv,ml,ct,sp,mk,mx,cy,rv,tg,x3,rr,dt,mu,my,cp,rm,ji,ra,g1,p9,gt,s5,e3,d1,a6,w2,ec,u1,u2,u3,u4,u5,u6,u7,u8,o1,o3,o4,o7,o2,o6'.split(',')
 
 
 def read_dfv(path):
