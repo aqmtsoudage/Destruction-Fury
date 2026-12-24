@@ -1417,6 +1417,8 @@ func zone_at(p: Vector3) -> int:
 ## dégâts réels (celui qui fonce est ménagé par les dégâts mais sa tôle se froisse presque autant).
 ## vi = vitesse d'impact (m/s) : tout vrai contact laisse au moins le creux minimal de cette vitesse.
 func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZERO, vr := 1.0, vi := 0.0) -> void:
+	if damage and j > 0.0 and Weather.car_snow > 0.0:
+		damage.snow_hit(to_new(p), j / mass_kg)      # Alaska : la neige du toit et du capot tombe
 	if remote and not _net_vis:
 		return                     # ses dégâts sont calculés par son ordinateur
 	if shield_t > 0.0:
@@ -1504,6 +1506,9 @@ func body_hit(p: Vector3, v: float) -> void:
 		CarCamera.shake_hit(self, null, minf(0.7, 0.1 + v * 0.05))
 		if particles:
 			particles.body_hit(p)
+		if damage and Weather.car_snow > 0.0:
+			var lp := to_new(p)
+			damage.snow_hit(lp, v, lp.y > float(VehicleTypes.TYPES[type_id]["ride"]) + float(VehicleTypes.TYPES[type_id]["H"]) * 0.8)
 	if shield_t > 0.0:
 		shield_f = 1.0
 		return
@@ -1528,6 +1533,8 @@ func land(v: float) -> void:
 	_vs_yv -= v * 0.05
 	if particles:
 		particles.land()
+	if damage:
+		damage.snow_hit(Vector3.ZERO, v * 0.6, true)
 	if v <= 7.5 or not alive or shield_t > 0.0:
 		return
 	var d := (v - 7.5) * 1.5 / res

@@ -5522,3 +5522,20 @@ Claude Code · `claude/quirky-curie-ypv4f3` · base : entrée précédente, fusi
 - **Tests Godot** (4.7) — Import 0 erreur ; `alaska.gd` `fragile`, `gouffre`, `partie`, `partie_lac` ; `drive.tscn` 0 écart avec le web ; `epaves.gd` Alaska OK.
 - **Test instable** — `epaves.gd` au Stade échoue par moments : une épave pas encore rendormie avant le choc. Même message sur `main`. À graine fixée, 8 passages de chaque côté : 2 échecs sur `main`, 2 ici. Tous passages confondus : 2 sur 12 et 6 sur 13. Non corrigé.
 - **Reprise** — PR 236, fusion demandée par le propriétaire.
+
+## 24 décembre 2026 — Alaska · Neige sur le toit et le capot des voitures
+
+Claude Code · `claude/quirky-curie-ypv4f3` · base : `main` [81e3792](https://github.com/aqmtsoudage/Destruction-Fury/commit/81e3792) (PR 236) · Web et Godot
+
+- **Avant** — Pendant les chutes de neige, le sol blanchissait mais les voitures restaient nettes. Demande du propriétaire : la neige s'amasse sur le toit et le capot, tombe au sol aux chocs, puis revient, à faible coût.
+- **Couche** — Grains, plaques, puis couche pleine sur les faces tournées vers le haut (toit, capot, coffre, ailes, garnitures extérieures). Calculée dans le matériau, sans objet ni dessin en plus : `shaders/car_snow.gdshaderinc` (nouveau), `car_paint.gdshader`, `car_part.gdshaderinc` ; web `SNV`, `SNF`, `snPart`, `livCompile`, `chPatch`, `lotCompile`, `lotLiv`. Ni vitres inclinées, ni habitacle, ni moteur, ni voiture couchée. Low : un seul bruit, sans relief.
+- **Compteur** — Un seul, commun aux voitures (`Weather.car_snow`, uniforme globale `df_car_snow` dans `project.godot` ; web `SNU`, `akCarS`), intégrale des chutes. Couche pleine vers 70 s de jeu. Vaut 0 hors d'Alaska : calcul sauté.
+- **Chocs** — `CarDamage.snow_hit` / `Car.snHit`, appelés par `hurt`, `body_hit` / `bodyHit`, `land` : chaque coin perd selon la force et la distance du choc, en mottes et en poudre (`mud`, `smoke`), puis la couche revient en une vingtaine de secondes. `snow_melt` / `snMelt` : fondue 10 s sous un moteur en feu, 34 s sur une épave. Aspect seul : ni masse, ni adhérence, ni dégâts.
+- **Pièces** — `CarDamage._part_mat(src, snowy)`, `CarLot._look` (−1,25) et `userData.sn` désignent les garnitures extérieures.
+- **Bancs** — `alaska.gd` et `alaska_web.js` : essai `toits` et coût de la neige à l'image (`NEIGE_VOITURES_MS`, avec `FIGE=1` côté Godot). `lots.gd`, `lots_web.js` : option `neige=`.
+- **Tests Web** (Chromium, rendu logiciel) — `toits` `rm` Low et xHigh, `jp` Standard, `mk` High : 0 échec (la première version de l'essai laissait le rival repartir et percuter la voiture, corrigé) ; `lots_web.js` `jp`, `mk` sous la neige (Alaska, High) et `jp` au Stade : 0 écart ; `epaves_web.js` Alaska High et Stade Low : OK ; `alaska_web.js neige` conforme.
+- **Tests Godot** (4.7, OpenGL logiciel) — Import 0 erreur ; `toits` `mk` Low, `jp` High, `d1` xHigh de nuit, `rm` xHigh : conforme ; `lots.tscn` `jp`, `mk` avec et sans neige : 0 écart ; `epaves.gd` Alaska 2 passages sur 2 (échec du premier lancement, fait sans `--fixed-fps 60`) ; `partie` 12 voitures sans erreur. Captures relues dans les deux jeux, de Low à xHigh.
+- **Temps d'image** (12 voitures figées en mêlée, 960 × 540, rendu logiciel, valable en relatif ; médianes de trois passages, sans neige / mi-couche / pleine) — Godot High 2 413 / 2 530 / 2 518 ms, Low 494 / 485 / 531 ms ; web High 1 082 / 1 043 / 1 003 ms, Low 428 / 374 / 408 ms. Environ 7 % au plus sur Godot, dans le bruit sur le web.
+- **Échec restant** — `alaska_web.js partie` : `d1`, 5 points de vie, immobile plus de 10 s ; défaut déjà consigné, présent sur `main`.
+- **Non testé** — iPhone, PC, Mac et carte graphique réels, FPS réels, partie en ligne à plusieurs.
+- **Reprise** — Code poussé, sans pull request. Prochaine action : PR et fusion à la demande du propriétaire.

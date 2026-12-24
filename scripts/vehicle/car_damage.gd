@@ -234,13 +234,13 @@ func setup(p_car: Car, model: Node3D) -> void:
 			if mat == "cargo":
 				mi.set_instance_shader_parameter("tint", Color(cargo_color.srgb_to_linear(), 1.0))
 		elif k == "def":
-			mi.material_override = glass_mat if key == "glass" else _part_mat(CarMats.vtrim())
+			mi.material_override = glass_mat if key == "glass" else _part_mat(CarMats.vtrim(), true)
 		elif k == "static":
 			if mat == "glass":
 				mi.material_override = glass_st
 				glass_mis.append(mi)
 			else:
-				mi.material_override = _part_mat(CarMats.v_mat(mat, car.type_id))
+				mi.material_override = _part_mat(CarMats.v_mat(mat, car.type_id), true)
 		elif k != "light":
 			mi.material_override = CarMats.shiny(CarMats.v_mat(mat, car.type_id))
 		if k == "int":
@@ -491,7 +491,7 @@ func _part_split(stats: Array[MeshInstance3D]) -> void:
 					var mat := String(mi.name).split("__")[2]
 					x.name = "static__%s_%d__%s__1" % [key, j, mat]
 					if x.material_override != paint:
-						x.material_override = _part_mat(CarMats.v_mat(mat, car.type_id))
+						x.material_override = _part_mat(CarMats.v_mat(mat, car.type_id), true)
 					x.extra_cull_margin = 0.6
 					stats.append(x)
 				else:
@@ -678,12 +678,15 @@ func head_x() -> float:
 # ================================================================ préparation du modèle
 
 ## Matériau d'une pièce fixe qui suit les déformations (un par voiture et par matériau d'origine).
-func _part_mat(src: Material) -> Material:
+## snowy : garniture extérieure, la neige s'y pose en Alaska (ni l'habitacle, ni le compartiment moteur).
+func _part_mat(src: Material, snowy := false) -> Material:
 	var sm := src as StandardMaterial3D
 	if sm == null:
 		return src
-	if _pmats.has(sm):
-		return _pmats[sm]
+	snowy = snowy and car.arena != null and car.arena.kind == Arena.ALASKA
+	var key: Variant = [sm] if snowy else sm
+	if _pmats.has(key):
+		return _pmats[key]
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/car_part.gdshader")
 	m.set_shader_parameter("albedo", Color(sm.albedo_color.r, sm.albedo_color.g, sm.albedo_color.b))
@@ -697,13 +700,17 @@ func _part_mat(src: Material) -> Material:
 		m.set_shader_parameter("emission", sm.emission)
 		m.set_shader_parameter("emission_energy", sm.emission_energy_multiplier)
 	Reflections.give_env(m)
-	_pmats[sm] = m
+	if snowy:
+		m.set_shader_parameter("snowy", true)
+		m.set_shader_parameter("snow_fin", Quality.level() > 0)
+	_pmats[key] = m
 	_mats.append(m)
 	return m
 
 
 ## Matière commune des pièces réunies (CarLot) : elle reçoit bosses, écrasement et brûlure comme les autres.
 func lot_mat(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("snow_fin", Quality.level() > 0)
 	_mats.append(m)
 	_moving_trim.append(m)
 	_push()
@@ -1793,6 +1800,7 @@ func _push() -> void:
 		m.set_shader_parameter("roof_x", _roof_x)
 		m.set_shader_parameter("dent_lim", lim)
 		m.set_shader_parameter("bend", _bend)
+		m.set_shader_parameter("snow_off", _snow_off)
 	paint.set_shader_parameter("pnl", _pnl)
 	if car.corners:
 		car.corners.dirty()
@@ -1893,6 +1901,7 @@ func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv
 	# Feu moteur après un gros choc de face (ou d'arrière pour un moteur arrière).
 	if car.alive and zone == (0 if _eng.z >= 0.0 else 1) and d * zf >= 13.0 and dv > 5.5 and Car.sim_t >= _ef_t:
 		_ef_t = Car.sim_t + randf_range(8.0, 12.0)
+		snow_melt(10.0, zone)
 		if car.is_player:
 			car.notice.emit("Moteur en feu !")
 	glass(zone, clampf((car.zd[zone] - 20.0) / 48.0, 0.0, 1.0))
@@ -2075,6 +2084,77 @@ func on_body_hit(lp: Vector3, v: float) -> void:
 	_hurt_parts(lp, n, v * 0.9, v)      # antenne, rétroviseurs, galerie... raclent le sol en tonneau
 	_check_parts()
 	_dirty = true
+
+
+# ================================================================ neige sur la carrosserie (Alaska, car_snow.gdshaderinc)
+
+## Neige que chaque coin a perdue (avant +x, avant -x, arrière +x, arrière -x) : il en reste Weather.car_snow - _snow_off,
+## de 0 à 1. La couche revient d'elle-même avec les chutes, sans rien recalculer (épaves endormies comprises).
+var _snow_off := Vector4.ZERO
+
+
+## Couche restante des quatre coins (0 à 1).
+func snow_left() -> Vector4:
+	return (Vector4.ONE * Weather.car_snow - _snow_off).clamp(Vector4.ZERO, Vector4.ONE)
+
+
+func _set_snow_off(v: Vector4) -> void:
+	_snow_off = v
+	for m in _mats:
+		m.set_shader_parameter("snow_off", v)
+
+
+## Neige secouée par un choc en lp (repère du véhicule), dv = variation de vitesse (m/s) ; all : toute la voiture pareil
+## (réception d'un saut, toit au sol). Elle tombe en mottes et en poudre (Car.snHit du jeu web).
+func snow_hit(lp: Vector3, dv: float, all := false) -> void:
+	var t := Weather.car_snow
+	var k := clampf((dv - 0.6) / 5.0, 0.0, 1.0)
+	if t <= 0.0 or k <= 0.0:
+		return
+	var hw := maxf(_crush_h.y, 0.5)
+	var hl := maxf(_crush_g.w, 1.0)
+	var hx := clampf(lp.x / hw, -1.0, 1.0)
+	var hz := clampf(lp.z / hl, -1.0, 1.0)
+	var off := _snow_off
+	var yr := float(_t["ride"]) + float(_t["H"]) + 0.08
+	var v := car.linear_velocity
+	var fx := Fx.inst
+	var n := 0.0
+	for i in 4:
+		var sx := -1.0 if i % 2 else 1.0
+		var sz := 1.0 if i < 2 else -1.0
+		var a := clampf(t - off[i], 0.0, 1.0)
+		if a < 0.02:
+			continue
+		var f := a * minf(1.0, k * (0.8 if all else 1.25 - 0.42 * Vector2(hx - sx, hz - sz).length() + 0.25))
+		off[i] = t - a + f
+		if fx == null:
+			continue
+		n += f * (18.0 if Quality.level() > 0 else 8.0)
+		while n >= 1.0:
+			n -= 1.0
+			var z := sz * randf() * hl
+			var p := car.global_transform * Vector3(sx * randf() * hw, yr + (float(_t["cabH"]) if absf(z) < hl * 0.4 else 0.0), z)
+			var b := randf_range(0.82, 0.95)
+			var d := randf() * TAU
+			var s := randf_range(0.4, 1.8) + dv * 0.12
+			fx.mud.emit(p, Vector3(v.x * 0.6 + cos(d) * s, randf_range(0.3, 1.6), v.z * 0.6 + sin(d) * s), randf_range(1.8, 3.6),
+				randf_range(0.1, 0.28), -0.04, Color(b * 0.93, b * 0.96, b, 1.0), 9.8)
+			if randf() < 0.4:
+				fx.smoke.emit(p, Vector3(v.x * 0.4 + cos(d) * s * 0.5, randf_range(0.1, 0.6), v.z * 0.4 + sin(d) * s * 0.5),
+					randf_range(0.5, 1.1), randf_range(0.25, 0.45), 0.8, Color(b * 0.95, b * 0.97, b, 0.3), 0.8)
+	_set_snow_off(off)
+
+
+## Feu : la neige fond sur ce bout (zone 0 avant, 1 arrière, -1 partout) et ne revient qu'au bout de sec secondes.
+func snow_melt(sec: float, zone := -1) -> void:
+	if Weather.car_snow <= 0.0 and not (car.arena and car.arena.kind == Arena.ALASKA):
+		return
+	var off := _snow_off
+	for i in 4:
+		if zone < 0 or (i < 2) == (zone == 0):
+			off[i] = maxf(off[i], Weather.car_snow + sec * Weather.CAR_SNOW_RATE)
+	_set_snow_off(off)
 
 
 ## Vitres d'un côté : nb = état minimal (0 à 1) voulu par les dégâts de la zone, appliqué vitre par vitre (_glass_hit).
@@ -4211,6 +4291,7 @@ func on_tire(k: int, lv: int) -> void:
 
 func on_die() -> void:
 	Diag.car(car, "détruite")
+	snow_melt(34.0)
 	_dead_t = Car.sim_t
 	if not car.drowned:                # sous la glace, rien ne brûle ni n'éclate
 		_glass_all_t = Car.sim_t + randf_range(1.2, 2.6)

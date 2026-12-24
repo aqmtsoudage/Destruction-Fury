@@ -2,7 +2,7 @@ extends Node3D
 ## Pièces de voiture réunies (scripts/vehicle/car_lot.gd) : à chaque stade de dégâts, la même image avec et sans lots,
 ## comparée point par point (pendant de lots_web.js).
 ## godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 [ou --rendering-method mobile] res://tools/regression/lots.tscn --
-##   [ids=ht,tr|all] [q=0..3] [mode=classic|fury|nawak] [vues=2] [seuil=24] [max=3] [size=480x300] [out=/dossier] [nuit=0]
+##   [ids=ht,tr|all] [q=0..3] [mode=classic|fury|nawak] [vues=2] [seuil=24] [max=3] [size=480x300] [out=/dossier] [nuit=0] [neige=0 à 1 : neige sur la tôle peinte]
 ##   [neuve=1 : voiture neuve seulement, feux au repos puis vifs] [liste=1 : ce que la voiture dessine encore elle-même] [diag=1 : pièces du lot]
 ## Une ligne par véhicule et par stade : dessins de la voiture sans → avec lots, puis par vue « points au-dessus du seuil /
 ## écart maximal ». Au-delà de « max » points : écart, images écrites si out est donné. Code de sortie 1 s'il y en a un.
@@ -27,6 +27,7 @@ func _ready() -> void:
 	get_window().size = Vector2i(int(w[0]), int(w[1]))
 	get_viewport().mesh_lod_threshold = 0.0
 	_world()
+	RenderingServer.global_shader_parameter_set("df_car_snow", float(A.get("neige", "0")))
 	print("LOTS q=", Quality.level(), " mode=", A.get("mode", "classic"), " rendu=", RenderingServer.get_current_rendering_method())
 	var ids: Array = VehicleTypes.TYPES.keys() if A.get("ids", "ht") == "all" else Array(String(A.get("ids", "ht")).split(","))
 	for id: String in ids:

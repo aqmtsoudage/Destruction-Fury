@@ -276,6 +276,8 @@ static func _look(m: Material) -> Array[Vector4]:
 		if f == "car_part.gdshader":
 			tex = s.get_shader_parameter("tex") if s.get_shader_parameter("tex_on") else null
 			burns = 1.0
+			if s.get_shader_parameter("snowy"):
+				env = -1.25                # garniture extérieure : la neige s'y pose (Alaska)
 			en = _num(s, "emission_energy", 0.0)
 			if en > 0.0:
 				e = s.get_shader_parameter("emission")
