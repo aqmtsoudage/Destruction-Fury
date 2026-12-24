@@ -1374,17 +1374,23 @@ func _veh() -> void:
 			UiTheme.ORG if not ok_cur else UiTheme.LINE, 1, 10, Vector4(10, 5, 10, 5)))
 		note.add_child(_wrap(UiTheme.label(msg, 16, Color("ffb27a") if not ok_cur else UiTheme.SOFT, UiTheme.barlow_bold())))
 		sv.add_child(note)
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 4)
-	for c in CATS:
+	var aw := (sw if _land else _cw) - 20.0
+	var two := aw < 560.0  # sept onglets : deux rangées (4 + 3) quand une seule ne tient pas
+	var tabs := _vbox(4)
+	var row: HBoxContainer = null
+	for i in CATS.size():
+		var c: Array = CATS[i]
+		if row == null or (two and i == 4):
+			row = HBoxContainer.new()
+			row.add_theme_constant_override("separation", 4)
+			tabs.add_child(row)
 		var cid: String = c[0]
 		var list: Array = c[2]
 		# Catégorie sans véhicule admis dans l'arène (Pacific Fury) : l'onglet reste lisible mais ne choisit aucun
 		# véhicule. Ailleurs dans une arène réservée, l'onglet prend son premier véhicule admis.
 		var open := Shop.cat_allowed(ar, cid)
-		var aw := (sw if _land else _cw) - 20.0
-		var tfs := 19 if aw >= 410.0 else (16 if aw >= 355.0 else (15 if aw >= 320.0 else 14))
-		var tp := 5 if aw >= 310.0 else 1
+		var tfs := 19 if not two else (17 if aw >= 310.0 else 15)
+		var tp := 5 if not two else 1
 		var b := UiTheme.button(c[1], func() -> void:
 			_cat = cid
 			if open and not list.has(vehicle()):
@@ -1403,7 +1409,7 @@ func _veh() -> void:
 						return
 				_set_pref("vehicle", pick, true)
 			else:
-				render(), tfs, 42 if _thin else 46)
+				render(), tfs, 38 if two else 46)
 		if not open:
 			b.modulate.a = 0.5
 		b.toggle_mode = true
@@ -1412,7 +1418,7 @@ func _veh() -> void:
 		UiTheme.style_toggle(b, UiTheme.box(Plaque.BLACK, UiTheme.LINE, 2, 10, Vector4(tp, 0, tp, 0)),
 			UiTheme.box(Color("3a2410"), UiTheme.ORG, 2, 10, Vector4(tp, 0, tp, 0)), UiTheme.SOFT, UiTheme.INK)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tabs.add_child(b)
+		row.add_child(b)
 	sv.add_child(tabs)
 	var avail := (sw if _land else _cw) - 18.0 - 12.0
 	var cols := 3 if avail < 400.0 else _cols(avail, 128.0, 8.0, 3, 4)

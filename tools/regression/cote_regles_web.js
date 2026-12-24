@@ -72,7 +72,7 @@ const check = (name, cond, detail = '') => { n++; if (cond) ok++; console.log(`$
   check('proposition d\'un véhicule admis de la même catégorie', !!msg && msg.pick === 'ht' && msg.lab === 'Prendre ' + msg.names[msg.ids.indexOf(msg.pick)], msg ? msg.lab : '');
   check('« Suivant » inactif tant que le véhicule est refusé', await p.evaluate(() => document.getElementById('vNext').disabled));
   // onglets fermés : seulement les catégories sans aucun véhicule admis
-  check('onglets fermés : seulement les catégories sans véhicule admis (Utilitaires, Camions)', cat.closed === 'util,truck' && await p.evaluate(() => [...document.querySelectorAll('#tabs .tab.off')].map(t => t.dataset.c).join() === 'util,truck'));
+  check('onglets fermés : seulement les catégories sans véhicule admis (Old School, Utilitaires, Camions)', cat.closed === 'oldschool,util,truck' && await p.evaluate(() => [...document.querySelectorAll('#tabs .tab.off')].map(t => t.dataset.c).join() === 'oldschool,util,truck'));
   check('onglet Voitures ouvert : liste affichée, cinq véhicules refusés estompés', await p.evaluate(() => !!document.querySelector('#cards .vc.on[data-t="cp"]') && document.querySelectorAll('#cards .vc.no').length === 5 && document.querySelectorAll('#cards .vc').length === 8));
   if (shotPath) await p.screenshot({ path: shotPath });
   // Garage (page « pick ») : même liste, mais la réserve de l'arène n'y vaut pas
