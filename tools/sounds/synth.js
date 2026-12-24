@@ -66,6 +66,18 @@ const SFX = {
     for (let i = 0; i < 14; i++) nb(A, .01 + Math.pow(i / 14, 1.5) * .7, rnd(.03, .09), 'bandpass', rnd(700, 4200), rnd(1.5, 5), rnd(.35, .9), out);
     nb(A, .1, 1.5, 'lowpass', 900, .5, .55, out); nb(A, .14, 1.1, 'highpass', 1700, .6, .4, out);
   },
+  // Pacific Fury : sirène d'alerte au tsunami (tsuSiren du jeu web), deux montées de 3,6 s.
+  siren(A) {
+    const C = A.C, t = .01, g = C.createGain(), f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1700;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.17, t + .4); g.gain.setValueAtTime(.17, t + 6.4); g.gain.exponentialRampToValueAtTime(.0001, t + 7.2);
+    g.connect(f); f.connect(A.out); f.connect(A.rev);
+    [1, 1.5].forEach((m, i) => { const o = C.createOscillator(); o.type = i ? 'triangle' : 'sawtooth'; o.frequency.setValueAtTime(330 * m, t); for (let k = 0; k < 2; k++) { o.frequency.exponentialRampToValueAtTime(620 * m, t + k * 3.6 + 1.5); o.frequency.exponentialRampToValueAtTime(330 * m, t + k * 3.6 + 3.6); } o.connect(g); o.start(t); o.stop(t + 7.3); });
+  },
+  // Pacific Fury : la vague déferle (tsuRoar du jeu web) : grondement, eau qui roule, écume.
+  wave(A) {
+    const C = A.C, t = .01;
+    [['lowpass', 150, 1, 4.6], ['bandpass', 620, .45, 3.2], ['highpass', 2300, .2, 2.4]].forEach(([ty, f, v, d]) => { const s = C.createBufferSource(), fl = C.createBiquadFilter(), g = C.createGain(); s.buffer = A.noise; s.loop = true; fl.type = ty; fl.frequency.value = f; fl.Q.value = .7; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .25); g.gain.exponentialRampToValueAtTime(.0001, t + d); chain(s, fl, g, A.out); s.start(t, Math.random()); s.stop(t + d + .05); });
+  },
 };
 
 // Bruits en boucle (dérapage, roulement, frottement, vent, public, pluie), à gain 1.
@@ -76,7 +88,7 @@ const LOOPS = {
 
 async function render(A) { const b = await A.C.startRendering(); const out = []; for (let c = 0; c < b.numberOfChannels; c++) out.push(Array.from(b.getChannelData(c))); return { sr: b.sampleRate, ch: out }; }
 
-window.renderSfx = async (name, ...args) => { const A = ctx(name === 'flame' ? 4 : name === 'thunder' ? 2.8 : 2.4); SFX[name](A, ...args); return render(A); };
+window.renderSfx = async (name, ...args) => { const A = ctx(name === 'siren' ? 7.6 : name === 'wave' ? 5 : name === 'flame' ? 4 : name === 'thunder' ? 2.8 : 2.4); SFX[name](A, ...args); return render(A); };
 
 window.renderLoop = async (name) => {
   const L = 3, X = .5, A = ctx(L + X), [type, f, Q] = LOOPS[name], C = A.C;

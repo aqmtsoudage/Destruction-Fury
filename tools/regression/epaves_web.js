@@ -20,6 +20,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
 async function essai() {
   window.__man = true; await new Promise(r => setTimeout(r, 60)); state = 'play'; rules = () => { }; readPlayer = () => { };
   const E = [], out = { E }, P = cars.find(c => c.isP), W = cars.filter(c => c !== P), non = (ok, t) => { if (!ok) E.push(t) }; for (const c of cars) { c.think = () => { }; c.hold = false }
+  if (typeof TSU !== 'undefined') TSU.ph = 4;   /* Pacific Fury : pas de vague, elle emporterait les épaves du rivage */
   let t = performance.now() + 50; const F = n => { for (let i = 0; i < n; i++) loop(t += 1000 / 60) }, vie = typeof DLIFE === 'undefined' ? 0 : DLIFE[QS.dl]; F(120);
   { const p = typeof starts === 'function' ? starts(W.length + 1) : []; p.slice(1).forEach(([x, z, h], i) => { const c = W[i]; c.x = x; c.z = z; c.h = h; c.y = hgt(x, z); c.vx = c.vz = c.vy = 0 }) }   /* places dégagées, à l'écart les unes des autres */
   for (const c of W) for (let k = 0; k < 6; k++) { const a = Math.random() * 6.283, [x, , z] = c.w2(Math.sin(a) * c.W / 2, 0, Math.cos(a) * c.L / 2), l = Math.hypot(c.x - x, c.z - z); c.hurt(x, z, (c.x - x) / l, (c.z - z) / l, 120000, null, false, c.m * 5) }

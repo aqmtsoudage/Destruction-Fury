@@ -189,6 +189,9 @@ func run() -> void:
 		await glace(m, fx, p, w)
 		return
 	p.hold = true                  # le joueur reste sur place, sauf pendant les chocs
+	for n in m.arena.get_children():
+		if n.has_method("sweep"):       # Pacific Fury : pas de vague, elle emporterait les épaves du rivage
+			n.free()
 	if main.arena_kind == 9:       # Alaska : à l'abri en l'air, sinon il peut glisser derrière la rubalise et couler avant les chocs
 		p.freeze = true
 		p.global_position += Vector3.UP * 30.0

@@ -18,6 +18,7 @@ uniform vec3 light = vec3(1.0);                        // éclairement de l'eau 
 
 varying vec3 v_w;
 varying float v_crest;
+varying float v_tsu;           // bourrelet du tsunami (0 à 1)
 
 float hs2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn2(vec2 p) {
@@ -46,8 +47,10 @@ void vertex() {
 	vec2 r = roller(s, p.x, TIME);
 	// La crête se gonfle au large de la plage, puis s'efface en arrivant : la nappe reste plate au bord.
 	float sw = smoothstep(1.5, 9.0, s) * (1.0 - smoothstep(40.0, 120.0, s));
-	VERTEX.y = lvl + r.x * 0.26 * sw + 0.05 * sin(p.x * 0.11 + p.y * 0.23 + TIME * 0.9) * smoothstep(6.0, 40.0, s);
+	vec2 ts = tsu_at(s, p.x);
+	VERTEX.y = lvl + ts.x + r.x * 0.26 * sw + 0.05 * sin(p.x * 0.11 + p.y * 0.23 + TIME * 0.9) * smoothstep(6.0, 40.0, s);
 	v_crest = r.x * sw;
+	v_tsu = ts.y;
 	v_w = VERTEX;
 }
 
@@ -76,6 +79,7 @@ void fragment() {
 	float t = TIME;
 	float s = shore_z(p.x) - p.y;                       // m au large
 	float depth = v_w.y - sea_floor(p);                 // épaisseur d'eau (bornée)
+	depth -= 0.35 * min(tsu.x, 0.0) * smoothstep(13.0, 21.0, s);        // mer retirée : au large, même teinte qu'au repos
 	vec3 v = normalize(v_w - CAMERA_POSITION_WORLD);
 	float dc = length(v_w - CAMERA_POSITION_WORLD);
 	// ---- vagues : pentes de trois trains croisés, puis clapot fin près de la caméra
@@ -91,11 +95,18 @@ void fragment() {
 	sl *= smoothstep(0.0, 0.25, depth) * (0.4 + 0.6 * smoothstep(2.0, 30.0, s));
 	vec2 r0 = roller(s, p.x, t);
 	sl.y += (v_crest - 0.5) * v_crest * 0.5;
+	// Tsunami : la face de la vague prend sa pente (elle regarde la plage : moins de reflet, plus de couleur d'eau).
+	if (tsu.w + abs(tsu.y - tsu.x) > 0.001) {
+		sl.y -= tsu_at(s + 0.5, p.x).x - tsu_at(s - 0.5, p.x).x;
+	}
 	vec3 n = normalize(vec3(-sl.x, 1.0, -sl.y));
 	// ---- couleur de l'eau : transparente au bord, turquoise, puis bleu profond ; taches plus claires des hauts-fonds
 	float big = vn2(p * 0.011 + 3.0) * 0.6 + vn2(p * 0.037 - 1.0) * 0.4;
 	vec3 body = mix(vec3(0.085, 0.47, 0.44), vec3(0.020, 0.265, 0.38), smoothstep(5.0, 55.0, s + big * 26.0));
 	body = mix(body, vec3(0.006, 0.075, 0.20), smoothstep(60.0, 520.0, s + big * 170.0));
+	// Tsunami : la face d'une haute vague est sombre et profonde (tall : crête de plus de 1,5 m).
+	float tall = tsu_f * smoothstep(0.3, 1.5, tsu.w);
+	body = mix(body, vec3(0.010, 0.15, 0.21), 0.75 * tall * smoothstep(0.08, 0.6, v_tsu));
 	body *= light;
 	// ---- reflet du ciel et soleil sur l'eau
 	vec3 rd = reflect(v, n);
@@ -137,11 +148,28 @@ void fragment() {
 		lace = max(lace, (1.0 - smoothstep(0.03 * wv, 0.13 * wv + aa * 2.7, c2)) * 0.7 * (1.0 - smoothstep(25.0, 60.0, dc)));
 	}
 	lace *= cov * brk;
+	if (tsu_f > 0.0) {
+		// Dans la vague du tsunami, l'eau brassée remplace la dentelle : filets couchés dans le sens de la course.
+		float q = s - tsu.z;
+		float ch = smoothstep(0.36, 0.7, vn2(vec2(p.x * 1.7, q * 0.7 - t * 1.3)) * 0.6 + vn2(p * 3.3 + vec2(t * 0.4, t * 0.9)) * 0.4);
+		lace = mix(lace, ch * 0.8, 0.9 * tsu_f * smoothstep(-3.0, 0.0, q) * (1.0 - smoothstep(12.0, 40.0, q)));
+	}
 	float patch = smoothstep(0.42, 0.68, vn2(p * 0.55 + vec2(-t * 0.05, t * 0.21)));
 	float edge = (1.0 - smoothstep(0.0, 0.03, depth)) + (1.0 - smoothstep(0.03, 0.22, depth)) * lace * (0.45 + 0.55 * patch);
 	float band = r0.x * (1.0 - smoothstep(18.0, 40.0, s)) * (0.55 + 0.45 * lace)
 		+ r0.y * (lace * (0.4 + 0.6 * patch) + patch * 0.18) * (1.0 - smoothstep(0.1, 0.6, depth) * 0.35);
-	float foam = clamp(edge + band, 0.0, 1.0) * smoothstep(-0.003, 0.006, depth);
+	// Tsunami : la haute vague porte une crête blanche et des filets d'écume sur sa face ; en courant sur le sable
+	// elle n'est plus qu'écume, et la nappe bouillonne derrière le front.
+	float surge = 0.0;
+	if (tsu_f > 0.0) {
+		float q = s - tsu.z;
+		float nr = 1.0 - smoothstep(0.0, 40.0, tsu.z);          // 1 quand le front touche au rivage
+		float cap = smoothstep(0.62, 0.95, v_tsu) + v_tsu * 0.35 * lace;
+		float bore = v_tsu * (0.55 + 0.45 * lace) * smoothstep(0.0, 0.25, tsu.w + 0.25 * nr);
+		surge = tsu_f * (mix(bore, cap, smoothstep(0.3, 1.5, tsu.w))
+			+ step(0.0, q) * (1.0 - smoothstep(0.0, 26.0, q)) * (0.25 + 0.5 * lace) * nr);
+	}
+	float foam = clamp(edge + band + surge, 0.0, 1.0) * smoothstep(-0.003, 0.006, depth);
 	foam *= 1.0 - smoothstep(260.0, 520.0, abs(p.x));          // au loin, l'écume est peinte sur le rivage
 	col = mix(col, vec3(0.93, 0.95, 0.93) * (0.35 + 0.65 * light), foam * 0.92);
 	ALBEDO = df_out(col);

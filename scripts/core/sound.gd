@@ -311,6 +311,15 @@ func horn() -> void:
 	play_flat("horn")
 
 
+## Pacific Fury : sirène d'alerte au tsunami, puis grondement de la vague qui déferle.
+func siren() -> void:
+	play_flat("siren")
+
+
+func wave() -> void:
+	play_flat("wave")
+
+
 func thunder() -> void:
 	get_tree().create_timer(randf_range(0.4, 2.2), false).timeout.connect(func() -> void: play_flat("thunder"))
 
