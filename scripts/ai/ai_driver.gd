@@ -270,6 +270,7 @@ func _look(cars: Array[Car], spd: float) -> void:
 	left = 1
 	wrecks.clear()
 	grip = minf(1.0 - 0.45 * car.ice, arena.grip_at(p.x + me.x, p.y + me.y))
+	var flee := Tsunami.inst != null and p.y < Tsunami.inst.limit(p.x)
 	var th: Car = null
 	var tt := 1.25
 	var qx := 0.0
@@ -283,6 +284,8 @@ func _look(cars: Array[Car], spd: float) -> void:
 		if gap < near_d:
 			near_d = gap
 			near_car = c
+		if flee and c.alive and d < 12.0 + spd * 1.5 and _vel(c).length_squared() < 9.0:
+			wrecks.append(c)           # en fuite devant la vague : une voiture arrêtée se contourne
 		if not c.alive:
 			if d < 12.0 + spd * 1.5:
 				wrecks.append(c)
@@ -426,6 +429,20 @@ func think(cars: Array[Car], dt: float) -> void:
 		_cmd(un_st, 0.0 if un_rev else 1.0, 1.0 if un_rev else 0.0, false)
 		return
 
+	# Pacific Fury, alerte au tsunami : on quitte le rivage, cap au nord, et on n'y revient pas avant le reflux.
+	var lim := Tsunami.inst.limit(x) if Tsunami.inst else -INF
+	if z < lim:
+		var a := _way(0.0, spd, 10.0 + spd * 1.4)
+		_cmd(clampf(-_wrap(a - h) * gain, -1.0, 1.0), 0.0 if way_brk else 1.0, 0.7 if way_brk else 0.0, false)
+		if spd < 1.1:
+			stuck += dt
+		else:
+			stuck = maxf(0.0, stuck - dt * 2.0)
+		if stuck > 1.2:
+			stuck = 0.0
+			_unstick(1.0 if randf() < 0.5 else -1.0)
+		return
+
 	var tx := tgt.global_position.x
 	var tz := tgt.global_position.z
 	var dx := tx - x
@@ -482,6 +499,8 @@ func think(cars: Array[Car], dt: float) -> void:
 	# Charge : vise là où sera la cible, plein gaz. Au large : un point du circuit, plus loin.
 	var ld := clampf(d / maxf(spd, 6.0), 0.0, 1.4) * lead * lead_ok
 	var goal := ring_p if wide else Vector2(tx + tgt.linear_velocity.x * ld, tz + tgt.linear_velocity.z * ld)
+	if lim > -INF:
+		goal.y = maxf(goal.y, Tsunami.inst.limit(goal.x) + 2.0)        # la cible est au bord de l'eau : on l'attend plus haut
 	var des := atan2(goal.x - x, goal.y - z)
 	var m := goal.distance_to(Vector2(x, z)) if wide else d - 3.0
 	# City : but caché par un îlot, on le rejoint par les rues, de carrefour en carrefour.
