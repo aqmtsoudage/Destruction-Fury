@@ -5838,3 +5838,36 @@ Claude Code · `claude/relaxed-einstein-2glodg` · fusion de `ab052603` · Web e
 - **Tests après la fusion** (Low, rendu logiciel). Import Godot : 0 `SCRIPT ERROR` ; scripts de la page : syntaxe OK. `trou` web et Godot : 4 voitures sur 4 et l'épave endormie englouties, celle à 3 m du bord en vie. `partie` web à partir de 118 s avec la nouvelle dépanneuse (`tw`) : 0 erreur de page, 0 sortie. `drive_web` : 55 véhicules OK. `cote_web tsunami` : conforme, un passage. `cote.gd tsunami` pas rejoué après cette fusion.
 - **Points ouverts** — Aucun essai sur appareil réel ni en ligne entre deux appareils.
 - **Prochaine action** — Essai par le propriétaire sur iPhone et PC.
+
+## 24 décembre 2026 — Icarus 113 (`bs`) · Refonte complète d'après l'Ikarus 311.24 de 1971
+
+- **Mission** — Demande du propriétaire : refaire la modélisation de `bs`, sans changer l'identifiant, le nom, la catégorie, les personnalisations ni l'équilibre. Agent : Claude Code. Branche `refonte/ikarus-311-bs`, départ 35a1b88. Portée : Web et Godot.
+- **Avant** — Modèle de la PR #57 (commit 82a5f2f) : caisse assemblée par sections, 44 744 triangles en Standard, 212 255 en xHigh, jante commune. L'habitacle, rigide, ne suivait pas la tôle.
+- **`tools/blender/blend_cars.py`** — Bloc `BS-BEGIN` … `BS-END` : `BsSkin` (caisse en une surface continue), `bs_geo`, `hullfix_bs` (baies, portes, trappes, calandre), `bs_cadre`, `bs_tour`, `bs_jonc` (joints et baguettes balayés sur la tôle), `bs_cabine` (habitacle), `bs_x` (pièces), `rim_bs` (enjoliveur, remplace `rim_ik`). Fiche `bs` de `SPEC` et `RK` à 0,655.
+- **Paquets** — Seulement `bs` : `docs/veh/{std,xq}/bs.dfv.gz`, `assets/vehicles/bs.glb`, `assets/vehicles/xq/bs.glb`, bloc `bs` de `vehicles_meta.gd`. Échelle × 1,38 une seule fois. Fiches et silhouettes de `bs` refaites, `rim_bs.jpg` dans les deux jeux.
+- **`docs/index.html`** — `TYPES` (`rk` 0,655, `rim:'bs'`), `SIL`, `FLUSH`, `LONGF`. **Godot** : `vehicle_types.gd`, `silhouettes.gd`, `car_damage.gd` (`FLUSH`, `LONG_FRAME`). Raison : détails affleurants, et pièces longues coupées en tronçons de 90 cm qui plient avec la caisse.
+- **Inchangé** — Masse 3 800 kg, moteur, boîte, adhérence, points de vie, gabarit de choc. Écart de motorisation (jeu 145 ch et six cylindres, réel Csepel D-414 de 95 ch et quatre cylindres) documenté dans guides/bs.md, non corrigé.
+- **Défauts trouvés en jeu, corrigés dans le modèle** — Garniture crème visible à travers la tôle enfoncée : faces tournées vers l'extérieur et pièce rigide ; elle est retournée, affinée et attachée à la caisse, comme le plancher, les banquettes et le capot moteur. Vue cockpit : la girouette laissait un trou au-dessus du pare-brise ; caisson ajouté dans la matière des joints, car cette vue masque la garniture.
+- **Résultat** — Standard 49 344 triangles, xHigh 135 530, 46 maillages, 24 matières, WHEELCLASH 0 dans les deux qualités (131 objets).
+- **Fidélité** — 110 points triangulés sur cinq photos : distance médiane à la surface 7,3 mm, moyenne 17,8 mm, 90 % sous 30,2 mm. Superposition sur quatre photos calées, zébrures continues : contrôle visuel. IoU de 98,5 % et courbes à 800 px/m non calculés : aucun plan coté du 311 trouvé.
+- **Tests Web** (Chromium, rendu logiciel) — Six chocs en Low, Standard et xHigh, choc latéral comparé à l'ancien modèle au même cadrage. Parties entre `bs` (joueur conduit par l'IA, deux `bs` adverses), `ht`, `tr` et `u5` : Classique Standard, Nawak Low et Standard, Fury xHigh, avec vue cockpit ; 0 erreur de page. `test_dfv_packages.py`, `drive_web.js` (55 véhicules), `pilote_web.js` q 0, 1, 3, `echappement_web.js`, `epaves_web.js` : OK. Lots de dessin en Standard et en xHigh Fury : 0 écart sur 9 états.
+- **Tests Godot** (4.7.2, OpenGL logiciel ou sans affichage) — Six chocs en Low, Standard et xHigh. `pilote.gd` q 0, 1, 3, `fury_kits.gd` 2 et 3, `cockpit_fit.gd`, `cockpit_match.gd` (Classique, Fury, Nawak), `echappement.gd`, `roof_crush.gd`, `drive.tscn` (55 véhicules, 0 écart avec le web) : OK, 0 erreur de script.
+- **Bancs** — `test_web_vehicle_packages.js` échoue, à l'identique sur `main` : il attend tous les modèles chargés d'avance. `web_test.js` et `lots_web.js`, même cause, joués par des copies hors dépôt qui appellent `vehNeed(['bs'])` ; caméras reculées pour la taille du car.
+- **Non vérifié** — iPhone, Mac, carte graphique réelle, images par seconde, multijoueur.
+- **Prochaine action** — Essai par le propriétaire, puis décision de fusion.
+
+## 24 décembre 2026 — Icarus 113 (`bs`) · Fusion de `main` (PR 239 et 240) dans la refonte
+
+- **Mission** — Mettre la branche `refonte/ikarus-311-bs` à jour avant sa PR. Agent : Claude Code. Fusion de 426c0a1.
+- **Conflit** — `log.md` seulement : entrées des deux branches gardées. `docs/index.html` et `scripts/vehicle/car_damage.gd` fusionnés sans conflit. Par rapport à `main`, seuls les paquets et le bloc `bs` changent parmi les véhicules.
+- **Effet croisé** — Neige de l'Alaska et tsunami de Pacific Fury : arènes fermées à `bs`, propulsion ; aucune adaptation.
+- **Rejoué, OK** — Web : `test_dfv_packages.py`, `drive_web.js`, `pilote_web.js` q 0, 1, 3, `echappement_web.js`, `epaves_web.js`, `ia_web.js` arènes 0, 2, 10, partie Fury xHigh sans erreur de page. Godot : `pilote.gd` q 0, 1, 3, `fury_kits.gd` 2 et 3, `cockpit_fit.gd`, `cockpit_match.gd` dans les trois modes, `echappement.gd`, `roof_crush.gd`, `drive.tscn` (55 véhicules, 0 écart), `ia.gd` arènes 0, 2, 10, chocs latéral et gros en Standard.
+- **Limites** — Rendu logiciel seulement ; les six chocs dans les trois qualités ont été joués avant cette fusion.
+
+## 24 décembre 2026 — Icarus 113 (`bs`) · Fusion de `main` (PR 241, 242 et 244) avant intégration
+
+- **Mission** — Fusion de la PR 243 demandée par le propriétaire. Agent : Claude Code. Branche `refonte/ikarus-311-bs`, fusion de cab290d.
+- **Conflits** — `REPRISE.md`, `log.md` : textes des deux branches gardés. `docs/index.html` (`FLUSH`, `TYPES`, `SIL`), `vehicle_types.gd`, `silhouettes.gd`, `car_damage.gd` (`FLUSH`), `blend_cars.py` : dépanneuse `tw` de `main`, car `bs` de la branche. Ancien code des deux véhicules retiré.
+- **Paquets** — Inchangés : ceux de `main` pour `tw`, ceux de la branche pour `bs`. Réexport d'essai Standard hors dépôt avec l'outil fusionné : WHEELCLASH 0 et même taille pour les deux ; pas identique à l'octet (ordre des triangles et quelques sommets), non remplacé.
+- **Rejoué, OK** — Web : `test_dfv_packages.py`, `drive_web.js`, `pilote_web.js` q 0, 1, 3, `echappement_web.js`, `epaves_web.js`, `ia_web.js` arènes 0 et 12, partie Classique Standard sans erreur de page. Godot : `pilote.gd` q 0, 1, 3, `fury_kits.gd` 2 et 3, `cockpit_fit.gd`, `cockpit_match.gd` dans les trois modes, `echappement.gd`, `roof_crush.gd`, `drive.tscn` (55 véhicules, 0 écart).
+- **Limites** — Rendu logiciel seulement ; les six chocs n'ont pas été rejoués après cette fusion.
