@@ -94,6 +94,9 @@ func _build_jets() -> void:
 			continue
 		if arena.kind == Arena.ALASKA and AlaskaData.thin_d(x, z) > -1.0:      # Alaska : aucune barrière au large du lac
 			continue
+		# Le réveil du volcan : pas de buse dans le tunnel.
+		if arena.kind == Arena.VOLCAN and VolcanData.roof(x * 0.95, z) < 100.0:
+			continue
 		var up := 1.2 if bank > 3.0 else bank + 1.1
 		if bois or (cote and x > 100.0 and z < 64.0):
 			up = 0.45

@@ -52,9 +52,8 @@ static func underbody(car: Car) -> void:
 
 
 ## Supports ajoutés sous la caisse, là où le modèle laisse un vide au repos : [largeur, hauteur, longueur, x, y, z, des deux côtés].
-## Pupitre des leviers de la dépanneuse, console du marchepied de la citerne, barres des bavettes du bus.
+## Console du marchepied de la citerne, barres des bavettes du bus.
 const BRACES := {
-	"tw": [[0.56, 0.3, 0.24, 1.205, 1.75, -3.705, true]],
 	"ct": [[0.25, 0.36, 0.3, 0.83, 0.82, 1.72, false]],
 	"bs": [[0.42, 0.04, 0.12, 1.25, 0.665, -2.8, true], [0.3, 0.04, 0.1, 1.33, 0.665, 3.55, true]],
 }
@@ -441,7 +440,7 @@ static func mixer(car: Car) -> void:
 	# La caisse, la benne ou la grue disparaissent.
 	for n in car.model.find_children("*", "MeshInstance3D", true, false):
 		var key := String(n.name).split("__")
-		if key.size() >= 3 and (key[1] in ["cargo", "boom"] or key[2] in ["cargo", "bed", "gravel", "deckm"]):
+		if key.size() >= 3 and (key[1] in ["cargo", "boom", "arceau", "levr"] or key[2] in ["cargo", "bed", "gravel", "deckm"]):
 			(n as MeshInstance3D).visible = false
 	var bx: Dictionary = m.get("boxes", {})
 	# Vitrages : groupe « glass » (caisse) ou « static » (vitres rapportées des modèles relevés sur photos).

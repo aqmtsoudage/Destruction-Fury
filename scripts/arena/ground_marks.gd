@@ -455,6 +455,8 @@ func _stamp_car(c: Car) -> void:
 		var cc := Vector4(86.0 / 255.0, 66.0 / 255.0, 40.0 / 255.0, a) if e < 0.35 else Vector4(30.0 / 255.0, 23.0 / 255.0, 16.0 / 255.0, a)
 		if mire and e >= 0.35:      # le creux ajoute sa propre ombre
 			cc = Vector4(48.0 / 255.0, 36.0 / 255.0, 24.0 / 255.0, a)
+		if arena.kind == Arena.VOLCAN:      # gravier tassé, cendre retournée : gris chaud
+			cc = Vector4(74.0 / 255.0, 64.0 / 255.0, 63.0 / 255.0, a) if m < 0.35 else Vector4(46.0 / 255.0, 40.0 / 255.0, 42.0 / 255.0, a)
 		var lw := ww * (0.6 if lost else 1.0)
 		_add(seg, cc, Vector4(lw, 0.0, 0.0, 0.0), lw)
 	_prev[id] = prev

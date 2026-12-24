@@ -10,7 +10,7 @@ scenes/main.tscn                     scène principale
 scripts/main.gd                      boucle de match, apparition des véhicules
 scripts/core/                        Controls, Sound, Net (autoloads), Quality, SaveGame, warmup, render_adapt, diag, reflections
 scripts/vehicle/                     car.gd (physique), car_damage.gd (dégâts), car_lot.gd et car_lod.gd (pièces réunies, version de loin), body_mesh.gd, wheel_mesh.gd, car_cockpit.gd, car_pilot.gd (pilote commun et sa tenue), livery*.gd, kits
-scripts/arena/                       arènes : terrain, décor, objets renversables, fond de paysage, météo, herbe, maïs, grange, lointain du Champ de maïs, plan et décor de l'Alaska (alaska_data.gd, alaska_decor.gd), décor, océan et tsunami de Pacific Fury (cote_decor.gd, tsunami.gd), plan et décor des bois (bois_data.gd, bois_decor.gd ; shaders/bois_*.gdshader)
+scripts/arena/                       arènes : terrain, décor, objets renversables, fond de paysage, météo, herbe, maïs, grange, lointain du Champ de maïs, plan et décor de l'Alaska (alaska_data.gd, alaska_decor.gd), décor, océan et tsunami de Pacific Fury (cote_decor.gd, tsunami.gd), plan et décor des bois (bois_data.gd, bois_decor.gd ; shaders/bois_*.gdshader), plan et décor du Réveil du Volcan (volcan_data.gd, volcan_decor.gd), ses effondrements (volcan_pits.gd) et ses bombes de lave (volcan_bombs.gd)
 scripts/ai/ai_driver.gd              IA des adversaires
 scripts/modes/nawak.gd               mode Nawak (objets bonus)
 scripts/ui/                          menus, HUD, thème (ui_theme.gd), silhouettes des cartes, dessin du pilote (pilot_art.gd)

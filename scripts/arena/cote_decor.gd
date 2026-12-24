@@ -15,7 +15,7 @@ var _mat_ds: ShaderMaterial            # toiles et oyats : deux faces
 var _sea: ShaderMaterial
 var _ocean: MeshInstance3D
 var _calm: ArrayMesh          # nappe de la mer calme
-var _wave: ArrayMesh          # nappe du tsunami, plus large, plus fine au large
+var _wave: ArrayMesh          # nappe du tsunami : zone inondée comprise, plus fine au large
 var _sun_c := Color(1.5, 1.14, 0.72)    # dernier réglage de Weather (appliqué dès que les matériaux existent)
 var _light_c := Color(1.0, 0.95, 0.86)
 var _gust := 0.7
@@ -63,15 +63,18 @@ func set_light(sun: Color, light: Color, gust: float) -> void:
 			m.set_shader_parameter("gust", gust)
 
 
-## Tsunami (Tsunami.state) : niveaux devant et derrière le front, position du front, crête ; f = écume (0 à 1).
+## Tsunami (Tsunami.state) : niveaux devant et derrière le front, position du front, crête ; f = écume (0 à 1), r = queue du
+## reflux (m de chemin).
 ## L'océan et le sol (film d'eau sur le sable) reçoivent les mêmes valeurs.
-func set_tsunami(v: Vector4, f: float) -> void:
+func set_tsunami(v: Vector4, f: float, r: float) -> void:
 	if _ocean:
 		_ocean.mesh = _wave if v.z < 9000.0 else _calm
 	for m: ShaderMaterial in [_sea, arena.ground_mat]:
 		if m:
 			m.set_shader_parameter("tsu", v)
 			m.set_shader_parameter("tsu_f", f)
+	if _sea:
+		_sea.set_shader_parameter("tsu_r", r)
 
 
 ## Rivage et carte du fond (bloc 2 du fichier) : donnés à l'océan.
@@ -209,7 +212,68 @@ static func _sheet(xs: PackedFloat32Array, zs: PackedFloat32Array) -> ArrayMesh:
 	arr[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	mesh.custom_aabb = AABB(Vector3(-4200.0, -1.0, -4200.0), Vector3(8400.0, 8.0, 4200.0))      # crête du tsunami comprise
+	mesh.custom_aabb = AABB(Vector3(-4200.0, -1.0, -4200.0), Vector3(8400.0, 8.0, 4200.0))
+	return mesh
+
+
+## Nappe du tsunami : la mer, puis toute la zone inondée (Tsunami.edge), posée sur le sol. Sommets de la zone inondée :
+## hauteur du sol en y, UV = (épaisseur d'eau au plus fort, chemin de l'eau), UV2 = sens du courant (tsu_land du shader).
+## Seules les mailles mouillées sont gardées.
+func _flood_sheet(xs: PackedFloat32Array, zs: PackedFloat32Array) -> ArrayMesh:
+	var nx := xs.size()
+	var nz := zs.size()
+	var id := PackedInt32Array()          # numéro du sommet gardé, -1 sinon
+	id.resize(nx * nz)
+	id.fill(-1)
+	var pos := PackedVector3Array()
+	pos.resize(nx * nz)
+	var fl := PackedVector2Array()
+	fl.resize(nx * nz)
+	for j in nz:
+		var z := zs[j]
+		for i in nx:
+			var x := xs[i]
+			var k := j * nx + i
+			fl[k].x = -0.5
+			pos[k] = Vector3(x, -2.0, z - 0.00042 * pow(clampf(x + 150.0, -1000.0, 0.0), 2.0) * (1.0 - smoothstep(300.0, 2500.0, -z)))
+			if absf(x) > 124.0 or z < -80.0:
+				continue
+			var e := Tsunami.edge(x, z)
+			var sd := arena.sdf(x, z)
+			if e < -4.0 or sd > 7.0:
+				continue
+			var h := arena.height_at(x, z)
+			var d := minf(Tsunami.depth(e), (4.0 - sd) * 0.35)           # au-delà de l'enceinte, l'eau s'arrête à 4 m
+			var t := z - CoteData.shore_z(x)
+			if t < 0.0:
+				d = minf(d, lerpf(float(CoteData.TSU[2]), float(CoteData.TSU[10]), smoothstep(72.5, 88.5, x)) - h + 0.3 * t)      # la mer prend le relais
+			pos[k].y = h
+			fl[k] = Vector2(maxf(d, -0.5), Tsunami.path(x, z))
+	var v := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for j in nz - 1:
+		for i in nx - 1:
+			var a := j * nx + i
+			if zs[j] > -45.9 and maxf(maxf(fl[a].x, fl[a + 1].x), maxf(fl[a + nx].x, fl[a + nx + 1].x)) < -0.3:
+				continue
+			for k: int in [a, a + nx, a + 1, a + nx + 1]:
+				if id[k] < 0:
+					id[k] = v.size()
+					v.append(pos[k])
+					uv.append(fl[k])
+					uv2.append(Tsunami.flow(pos[k].x, pos[k].z) if fl[k].x > -0.5 else Vector2(0.0, 1.0))
+			idx.append_array([id[a], id[a + nx], id[a + 1], id[a + 1], id[a + nx], id[a + nx + 1]])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_TEX_UV2] = uv2
+	arr[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	mesh.custom_aabb = AABB(Vector3(-4200.0, -3.0, -4200.0), Vector3(8400.0, 12.0, 4290.0))
 	return mesh
 
 
@@ -221,9 +285,9 @@ func _build_sea() -> void:
 		x += 4.0
 	for e: float in [150.0, 190.0, 240.0, 320.0, 440.0, 620.0, 900.0, 1400.0, 2400.0, 4200.0]:
 		xs.append(e)
-	# Mer calme : jusqu'à z = -46. Nappe du tsunami, dessinée le temps de la vague seulement : jusqu'à z = -26, elle court sur
-	# une vingtaine de mètres de sable (CoteData.TSU) ; au large, mailles de 2 m puis de 4 m jusqu'à 180 m du rivage, où la
-	# crête se dessine pendant son approche.
+	# Mer calme : jusqu'à z = -46. Nappe du tsunami, dessinée le temps de la vague seulement : elle couvre la zone inondée
+	# (_flood_sheet) ; au large, mailles de 2 m puis de 4 m jusqu'à 180 m du rivage, où la crête se dessine pendant son
+	# approche.
 	var fine := 1.0 if Quality.level() > 0 else 2.0
 	var zs := PackedFloat32Array()
 	var z := -46.0
@@ -233,7 +297,7 @@ func _build_sea() -> void:
 	for e: float in [-118.0, -126.0, -138.0, -156.0, -184.0, -230.0, -300.0, -420.0, -620.0, -950.0, -1500.0, -2500.0, -4200.0]:
 		zs.append(e)
 	var zw := PackedFloat32Array()
-	z = -26.0
+	z = 78.0
 	while z >= -112.01:
 		zw.append(z)
 		z -= fine
@@ -246,7 +310,13 @@ func _build_sea() -> void:
 	for e: float in [-256.0, -280.0, -320.0, -380.0, -460.0, -620.0, -950.0, -1500.0, -2500.0, -4200.0]:
 		zw.append(e)
 	_calm = _sheet(xs, zs)
-	_wave = _sheet(xs, zw)
+	var xw := xs.slice(0, 10)
+	x = -124.0
+	while x <= 124.01:
+		xw.append(x)
+		x += 2.0
+	xw.append_array(xs.slice(xs.size() - 10))
+	_wave = _flood_sheet(xw, zw)
 	_sea = ShaderMaterial.new()
 	_sea.shader = preload("res://shaders/cote_mer.gdshader")
 	_sea.set_shader_parameter("lq", Quality.level() == 0)

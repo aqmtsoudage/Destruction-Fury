@@ -5674,6 +5674,204 @@ Claude Code · `claude/kind-bell-jmdyqs` · suite de l'entrée précédente, `ma
 - **Tests sur le code fusionné** — Import Godot sans erreur ; `cote_plan.py` conforme ; épreuve `tsunami` Low, web et Godot : conforme, aucune erreur ; `ia.gd` et `ia_web.js` arènes 9, 10 et 11 : 0 écart ; `epaves_web.js` arène 10 et glace, `epaves.gd` glace : 0 écart ; `partie` : 0 sortie, 0 erreur, une voiture immobile plus de 4 s côté Godot. `epaves.gd` arène 10 : 1 écart, « sommeil false avant le choc », l'instabilité déjà consignée sur `main` (PR 238) ; 0 écart avant la fusion.
 - **Non rejoué** — xHigh et temps d'image, mesurés avant la fusion.
 
+## 24 décembre 2026 — Pacific Fury · Le tsunami couvre la zone tracée par le propriétaire
+
+Claude Code · `claude/kind-bell-jmdyqs` · base `main` à [426c0a1](https://github.com/aqmtsoudage/Destruction-Fury/commit/426c0a1) (PR 240) · Web et Godot
+
+- **Demande.** Sur le plan vu de dessus, le propriétaire a tracé une ligne rouge : « L'eau doit monter sur toute la zone rajouté en rouge ». Zone : toute la grande plage avec les deux creux entre les dunes, le couloir entre les dunes et l'enceinte ouest, puis le pied du talus du fond jusqu'au milieu de la carte.
+- **Avant.** Un niveau d'eau unique (1,2 m) : la vague s'arrêtait à 23 m du rivage environ. Le sol le long de la ligne monte de 1 à 3,2 m, un niveau plat ne pouvait pas la suivre.
+- **Règle.** Deux cartes communes aux deux jeux, 18 Ko en tout : distance au bord de l'inondation (pas de 2 m) et chemin de l'eau depuis le rivage (pas de 4 m), qui donne l'ordre d'arrivée. Un véhicule est pris s'il est du côté de l'eau quand le front a parcouru son chemin. La grande plage est couverte en 3 s, le bout du chemin (217 m) en 12,8 s ; la vague tient 14 s (4 avant) et se retire en 9 s (5 avant), le fond d'abord. 44 % de l'aire est inondée ; au sec : la dalle rocheuse de l'est, les dunes, le fond est. Alerte à 30 s et vague à 45 s inchangées.
+- **Textes.** « monte sur la roche ou sur les dunes » à l'alerte, « PRENDS DE LA HAUTEUR » au HUD : le fond de la plage n'est plus un abri.
+- **Eau.** Pendant la vague, nappe posée sur le sol ; chaque sommet porte l'épaisseur d'eau, le chemin et le sens du courant, sans texture de plus. Teinte sableuse, sable mouillé derrière le reflux. Les noyés suivent le courant au lieu d'être tirés tout droit vers le large.
+- **IA.** Elle vise le sec le plus proche. Défaut trouvé et corrigé : arrivée au sec, elle rentrait seule dans la vague, 85 fois en 206 parties web. Elle anticipe maintenant son élan sur 1,1 s et, le nez vers l'eau, freine puis recule : 5 fois en 135 parties.
+- **Réglages** — [tools/cote_plan.py](tools/cote_plan.py) : `TSU`, `FLOOD`, `flood_line`, `flood_e`, `flood_path`, `lookup`, `flood_maps`, contrôles dans `check`, sorties de `write_gd` et `js_block` ; `tsu_level` retiré. `scripts/arena/cote_data.gd` et bloc `COTE` régénérés. [tools/gen_cote_decor.py](tools/gen_cote_decor.py) : commentaire seul.
+- **Godot** — [scripts/arena/tsunami.gd](scripts/arena/tsunami.gd) : `edge`, `path`, `flow`, `depth`, `threat`, `away`, `dry`, `_drift` (nouveaux), `state`, `floods`, `_surf` ; `level`, `limit`, `pose` retirés. [ai_driver.gd](scripts/ai/ai_driver.gd) : `_look`, `think`. [cote_decor.gd](scripts/arena/cote_decor.gd) : `_flood_sheet`, `_build_sea`, `set_tsunami`. `cote_mer.gdshader`, `inc/cote_mer.gdshaderinc` (`tsu_at` en mer, `tsu_land` sur la plage).
+- **Web** — [docs/index.html](docs/index.html) : `tsuMap`, `tsuE`, `tsuA`, `tsuW`, `tsuDp`, `tsuBad`, `tsuOut`, `tsuDry`, `tsuDrift`, `flood` (nouveaux), `tsuState`, `tsuFl`, `tsuHit`, `tsuHud`, `tsuStep`, `tsuReset`, `ctTs`, `TLA`, shader de l'océan, `look`, `think` ; `tsuLv`, `tsuLim`, `tsuPose` retirés.
+- **Bancs** — `cote.gd` et `cote_web.js`, épreuve `tsunami` : quinze points lus sur les cartes, véhicules posés dans le creux des dunes, le couloir ouest, au fond et sur une dune, une IA lâchée au bout du couloir, vues `creux`, `ouest`, `fond`.
+- **Tests** — `cote_plan.py` : bord rendu à 0,09 m de la ligne, dalle au sec à 100 %. Épreuve `tsunami`, Low et xHigh : conforme dans les deux versions, cartes lues identiques, noyades au même centième de seconde (0,17 ; 3,05 ; 3,27 ; 7,70 s) ; captures relues. Six vraies parties Godot : 29 IA à l'alerte, 17 en zone, aucune noyée. `ia.gd` et `ia_web.js` arènes 9 et 10 : 0 écart. `cote_regles.gd` et `cote_regles_web.js` : OK. `epaves_web.js` arène 10 : OK. `epaves.gd` arène 10 : 1 passage sur 4 en écart, « sommeil false avant le choc », instabilité déjà notée sur `main`. Import Godot : 0 erreur. `partie`, 40 s : 0 sortie, 0 erreur dans les deux versions.
+- **Constaté, hors de ce changement** — `partie` Godot, 1 passage sur 3 : à 12 s, avant l'alerte, une voiture montée sur une autre contre l'enceinte ouest s'est élevée à 4,75 m et est restée 4,3 s en l'air. Non vu en deux passages sur `main` ; cause non recherchée.
+- **Performances, mer calme** (huit voitures à l'arrêt, 960 px, rendu logiciel, passages alternés avec `main`) — Low, moyennes : Godot rivage 284 → 279 ms, crête 283 → 275 ms ; web rivage 207 → 215 ms, crête 224 → 204 ms : pas d'écart au-delà du bruit. xHigh, un seul passage de 12 images : Godot rivage 1580 → 1357 ms, crête 1126 → 1091 ms ; web rivage 1175 → 1047 ms, crête 956 → 1080 ms, trop dispersé pour conclure mieux que « pas de surcoût net ».
+- **Performances, pendant la vague** (vue « plage », mer calme → vague) — Godot Low 156 → 142 ms, xHigh 695 → 773 ms (+11 %) ; web Low 132 → 145 ms (+10 %), xHigh 660 → 738 ms (+12 %).
+- **Non vérifié** — Aucun appareil réel ni carte graphique ; partie en ligne entre deux appareils ; sons non écoutés.
+- **Reprise** — Pull request ouverte vers `main`, fusion à la demande du propriétaire.
+
+## 24 décembre 2026 — Effe-560 (tw) · Refonte complète de la dépanneuse
+
+Claude Code · `refonte/ford-f650-tw` · base `main` à [426c0a1](https://github.com/aqmtsoudage/Destruction-Fury/commit/426c0a1) (travail commencé sur [8cbdced](https://github.com/aqmtsoudage/Destruction-Fury/commit/8cbdced)) · Web et Godot
+
+- **Demande.** Refaire entièrement `tw` d'après un Ford F-650 Super Duty 2017-2021, cabine simple, empattement 158 pouces, dépanneuse intégrée. Garder identifiant, nom, catégorie, personnalisations, masse, moteur et propulsion. Pas de remorquage jouable.
+- **Avant.** Modèle de la [PR 59](https://github.com/aqmtsoudage/Destruction-Fury/pull/59) : plateau à ridelles, grue simplifiée, pavillon trop bas de 11 cm environ, 75 objets et 33 matières, 29 044 et 85 236 triangles.
+- **Modèle** — [tools/blender/blend_cars.py](tools/blender/blend_cars.py), bloc `TW-BLOCK` : `TwNap`, `TwKit`, `TwCab`, `tw_coque`, `tw_flanc`, `hullfix_tw`, `tw_avant`, `tw_retros`, `tw_chassis`, `tw_arriere`, `rim_tw`, `tw_habitacle`, `tw_x` ; fiche `tw` de `SPEC0` et entrée `tw` de `GAME` réécrites. L'ancien `tw_hood` et ses relevés sont retirés. Détail, sources et cotes : [guides/tw.md](guides/tw.md).
+- **Paquets** — `docs/veh/{std,xq}/tw.dfv.gz`, `assets/vehicles/{,xq/}tw.glb`, bloc `tw` de `vehicles_meta.gd`, `rim_tw.jpg` (nouveau, `docs/tex` et `assets/textures`), fiches `docs/fiches/tw*.webp` et `assets/ui/fiches/tw*.res`. Aucun autre véhicule modifié : seul le bloc `tw` des métadonnées change.
+- **Web** — [docs/index.html](docs/index.html) : `TYPES.tw` (`rim:'tw'`, `cabH` 0,58 → 0,70, `cgF` 0,397 → 0,472), `SIL.tw` ; `FLUSH` reçoit `tw` (l'ouïe latérale passait sous le capot découpé) ; pupitres ajoutés par le jeu retirés, le modèle a les siens ; les gyrophares tombent avec la pièce `arceau` au lieu de `boom~1` ; `mixHide` efface aussi `arceau` et `levr` sous la livrée « Toupie béton ».
+- **Godot** — [vehicle_types.gd](scripts/data/vehicle_types.gd), [silhouettes.gd](scripts/ui/silhouettes.gd), [car_damage.gd](scripts/vehicle/car_damage.gd) (`FLUSH`, `arceau`), [car_extras.gd](scripts/vehicle/car_extras.gd) (`BRACES`, `mixer`) : mêmes changements.
+- **Données corrigées.** `cgF` place l'essieu avant à son porte-à-faux réel (1,026 m), `cabH` le pavillon à sa hauteur réelle. Effet au banc : cap 75° → 77°, dérive 6° → 7° ; accélérations, boue, marche arrière et arrêt inchangés. Aucune règle générale de physique modifiée.
+- **Résultat.** Standard 44 040 triangles, xHigh 122 928 ; 55 objets, 23 matières ; WHEELCLASH 0 dans les deux qualités (258 et 332 objets testés).
+- **Défauts trouvés et corrigés en jeu.** (1) L'arceau partait avec la grue : trop proches pour être séparés par le jeu, ils sont devenus deux pièces. (2) Vue cockpit à moitié masquée : la normale du pare-brise était faussée sur l'axe du véhicule, le verre était pris pour une vitre latérale ; la surface va maintenant d'un bord à l'autre.
+- **Tests Web** (Chromium, rendu logiciel) — Six chocs en Low, Standard et xHigh : 18 captures relues, 0 erreur de page ; parties Classique (Low), Nawak (Standard) et Fury (xHigh) avec `tw` en joueur et en IA, vue cockpit relue, bon paquet chargé à chaque qualité ; `pilote_web.js` Low, Standard, xHigh : 0 écart ; `drive_web.js` 55 véhicules : OK ; `ia_web.js` arènes 0 et 5 : 0 écart ; `test_dfv_packages.py` : 55 modèles valides par qualité ; livrée « Toupie béton » relue. Bancs du dépôt, sauf les chocs et les parties, lancés par des copies hors dépôt : `web_test.js` ne démarre plus depuis le chargement à la demande (défaut connu).
+- **Tests Godot** (4.7.2, copie d'essai du projet) — Import 0 erreur ; six chocs Low et xHigh (OpenGL logiciel), captures relues ; `drive.tscn`, `cockpit_fit`, `crush_box`, `wheel_damage` Low et xHigh : OK ; `pilote.gd` Low, Standard, xHigh : 0 écart ; `cockpit_match` Low Classique, Standard Nawak, xHigh Fury : OK ; `fury_match` High Fury et Nawak, xHigh Classique, `fury_kits` High et xHigh : OK ; `ia.gd` arènes 0 et 5 : 0 écart ; « Toupie béton » : grue, lève-roues et arceau masqués
+- **Échec déjà présent sur `main`** — `test_web_vehicle_packages.js` échoue à l'identique avant et après.
+- **Non certifié.** Recouvrement de 98,5 % et contours à 2 mm : aucun plan coté du véhicule complet, calage sur photos à 5 à 7,5 mm par pixel, contours à 4 à 12 mm de médiane (21 mm pour la vitre de porte vue de face). La carrosserie est raccourcie de 1,106 m par rapport au camion photographié, à empattement plus long.
+- **Non testé** — iPhone, PC, Mac et carte graphique réels, FPS réels, rendu Godot Mobile, partie en ligne à plusieurs.
+- **Reprise** — [PR 241](https://github.com/aqmtsoudage/Destruction-Fury/pull/241), fusion dans `main` demandée par le propriétaire. [Planche](guides/vehicules/tw.jpg). Prochaine action : essai sur iPhone et PC.
+
+## 24 décembre 2026 — Pacific Fury · Fusion de `main` (PR 241) dans la nouvelle zone du tsunami
+
+Claude Code · `claude/kind-bell-jmdyqs` · suite de l'entrée « Le tsunami couvre la zone tracée par le propriétaire », `main` à [c600551](https://github.com/aqmtsoudage/Destruction-Fury/commit/c600551) · Web et Godot
+
+- **Conflit.** Journal seul : les deux entrées gardées. Aucune règle de jeu modifiée.
+- **Tests sur le code fusionné** — Syntaxe web et import Godot sans erreur ; épreuve `tsunami` Low, web et Godot : conforme, aucune erreur. Le reste, mesuré avant la fusion, n'est pas rejoué.
+- **Reprise** — Fusion de la PR 244 demandée par le propriétaire.
+
+## 24 décembre 2026 — Le Réveil du Volcan · Nouvelle arène ouverte à tous, effondrements mortels (web et Godot)
+
+Claude Code · `claude/relaxed-einstein-2glodg` · base `7b6bd3a` (PR 232), puis avance rapide sur [7097af3](https://github.com/aqmtsoudage/Destruction-Fury/commit/7097af3) (PR 233 et 234 : départs au hasard, nouvelle IA, pilote, échappements) · Web et Godot
+
+- **Demande.** Une arène dans une ancienne carrière de basalte au pied d'un volcan actif, au crépuscule, pour toutes les catégories : caldeira, corniche, tunnel de lave, réveil en quatre phases synchronisé. Ajouts en cours de route : à 30 s, le sol s'effondre et la lave ressort ; une voiture prise dans un effondrement meurt et disparaît.
+- **Avant (`7b6bd3a`).** Dix arènes, numéros 0 à 10 sans le 4. Seule City avait un îlot dans son aire (`blocks`, itinéraires de l'IA) ; aucun plafond ; le sol d'une arène ne changeait jamais pendant un match.
+- **Arène 11, fichier `volcan`.** Numéro libre. Aire de 212 × 156 m au contour irrégulier. Trois zones sans impasse : la caldeira (gravier et dalles, ouverte), la corniche (jusqu'à 6,4 m, au bord d'une gorge de lave, versants sous 20 %), le tunnel (14,4 m de large, voûte à 8,4 m, courbe de 100 m de rayon). Tremplin naturel facultatif au sud-est. La lave extérieure reste derrière le relief et les glissières.
+- **Plan unique** — [tools/volcan_plan.py](tools/volcan_plan.py) (nouveau) écrit [scripts/arena/volcan_data.gd](scripts/arena/volcan_data.gd) et le bloc `/*VOLCAN<*/…/*>VOLCAN*/` de [docs/index.html](docs/index.html) (`VO`, `vo*`) ; `check()` refuse une pente, un passage ou un effondrement hors gabarit. Importé par les générateurs. Rien n'est repris de la géométrie d'Alaska ni de Pacific Fury ; seuls leurs outils génériques servent.
+- **Terrain, sol, textures, ciel** — [tools/gen_arenas.py](tools/gen_arenas.py) (`ArenaDef`, cas `A11`) → `assets/arenas/volcan.tres` ; [tools/gen_ground.py](tools/gen_ground.py) `paint_volcan` → `volcan_{c,b,rt}.webp` et `docs/maps/volcan_sol_*.webp` ; [tools/gen_volcan_tex.py](tools/gen_volcan_tex.py) (gravier, basalte, croûte de lave, bouffées de fumée, tout calculé) ; [tools/gen_volcan_sky.py](tools/gen_volcan_sky.py) (crépuscule unique).
+- **Décor** — [tools/gen_volcan_decor.py](tools/gen_volcan_decor.py) (nouveau, procédural) : relief jusqu'à 1,9 km, volcan de 245 m et ses coulées, chaînes de montagnes, orgues basaltiques, tunnel, rivière et chutes de lave, poste de contrôle, paddock, secours, projecteurs, signalétique. Format VCD1 décrit en tête : `docs/maps/volcan_decor.bin` et le même contenu dans `assets/arenas/volcan_decor_data.gd` (23 blocs, 2,5 Mo). Triangles dessinés : 91 000 en Low, 135 000 en Standard, 166 000 en High et xHigh ; Low garde volcan, coulées, falaises, tunnel et phases. Lecture : [scripts/arena/volcan_decor.gd](scripts/arena/volcan_decor.gd), shaders `volcan_*` et [ground_volcan.gdshader](shaders/ground_volcan.gdshader) ; web : `volcanDecor`, `volcanGround`, `voUpd`.
+- **Réveil** — `VolcanData.phase`, `voPh` : quatre phases selon l'horloge du match (`Car.sim_t`, `simT`), sans tirage au sort ; donc la même image chez tous les joueurs et dans les essais (`force`). Ni flash plein écran, ni secousse de caméra, ni effet sur l'adhérence.
+- **Effondrements** — [scripts/arena/volcan_pits.gd](scripts/arena/volcan_pits.gd) (`VolcanPits`, nouveau) ; web `VOP`, `voPit`, `voDig`, `voAt`, `voSwal`, `voSink`. Cinq trous de 15 à 18 m de large à 30, 32, 36, 48 et 63 s de jeu, lieux fixes loin de la corniche, du tunnel, du Tremplin et des objets. Fissures rougeoyantes et message 3 s avant, chute en 1,1 s, lave au fond jusqu'à la fin du match. La grande collision du sol est trouée une fois au chargement ; une petite collision par trou suit la chute, sans refaire la grande. Une voiture dont le milieu est au-dessus du trou est retirée de la physique, éliminée, coule en deux secondes et disparaît ; objets et débris brûlent. Une épave poussée dedans coule aussi ; le vainqueur déjà désigné coule sans être éliminé. En ligne, chaque joueur décide pour sa voiture, comme pour le gouffre d'Alaska.
+- **IA** — `AIDriver._clear` et `Car.clr` : distance libre de la nouvelle carte, moins les trous dont le pilote a vu les fissures (0,8 à 3,4 s de retard selon le pilote) ; `VolcanPits.flee`, `voFlee` : sortir du sol qui se fissure. `BLK` (web) généralise à toute arène à îlot les itinéraires qui ne valaient que pour City (`mkRoute`, `pickT`, `look`, `out`).
+- **Fichiers partagés, cas du volcan seulement** — [arena.gd](scripts/arena/arena.gd) (`setup`, `_ready`, `_grid_at`, `_build_ground`, `_build_wall`, `_build_volcan` ; la ressource de terrain est dupliquée pour rester entière), [arena_decor.gd](scripts/arena/arena_decor.gd), [arena_props.gd](scripts/arena/arena_props.gd) `placements`, [weather.gd](scripts/arena/weather.gd) (`SOLE`, `_volcan_step`, lumières du tunnel), [backdrop.gd](scripts/arena/backdrop.gd), [ground_marks.gd](scripts/arena/ground_marks.gd), [car_camera.gd](scripts/camera/car_camera.gd) `_under_roof` (la caméra reste sous la voûte), [fx.gd](scripts/fx/fx.gd) `drop_debris`, [pyro.gd](scripts/fx/pyro.gd), [car.gd](scripts/vehicle/car.gd) `sunk`, [car_fx.gd](scripts/vehicle/car_fx.gd) (poussière de cendre), [main.gd](scripts/main.gd) `_start_match`, `_on_eliminated`, `_rules`, [main_menu.gd](scripts/ui/main_menu.gd) `MAP_INFO`. Aucun coefficient de véhicule, aucun dégât, aucune autre arène modifiés.
+- **Bancs** — [volcan.gd](tools/regression/volcan.gd) et [volcan_web.js](tools/regression/volcan_web.js) (nouveaux) : captures, `tour`, `tour_inverse`, `gabarit`, `saut`, `trou`, `partie`, temps d'image. Arène 11 ajoutée à `departs.gd`, `departs_web.js`, `ia.gd`, `ia_web.js`.
+- **Tests à ce commit** (rendu logiciel). Import Godot : 0 `SCRIPT ERROR`. `node --check` : OK. Conduite en Low, sol entier, `g1`, `bs`, `mx`, `o8`, `o2`, `ji`, `u5`, `sp` dans les deux versions : `tour` 31 points sur 31 partout (46 à 61 s), `gabarit` 6 passages sur 6. `saut` à cinq vitesses : tous sur leurs roues, après mise à niveau du Tremplin en travers (avant, la toupie `mx` et Le Colosse `u5` se couchaient à la réception au-delà de 80 km/h sur le web). `trou` : dans les deux versions, une voiture garée dans le trou, une lancée à 40 km/h et une à 97 km/h sont englouties et disparaissent en 1,2 à 2,3 s ; celle arrêtée à 3 m du bord est intacte. `departs` et `ia` (arène 11), web et Godot : 0 écart ; web, 34 matchs de 66 s, chocs centre / milieu / extérieur 29/28/43 %.
+- **Reste à faire à ce commit.** Captures de toutes les zones, aperçu du menu, temps d'image, non-régression des autres arènes, planche, PR : voir l'entrée suivante.
+
+## 24 décembre 2026 — Le Réveil du Volcan · Plantage web corrigé, reflets, orgues et non-régression
+
+Claude Code · `claude/relaxed-einstein-2glodg` · base `13c123f8` (entrée précédente) · Web et Godot
+
+- **Plantage web corrigé.** `voPit` lisait la position de l'objet d'un débris posé, or `dbRest` a déjà fondu cet objet dans une page commune (`d.o` vaut `null`) : la page se figeait dès qu'un débris au repos se trouvait dans un trou. `dbRest` garde maintenant `d.x`, `d.z` et `voPit` les lit. Godot n'est pas concerné.
+- **Reflets web** — `voSpec` (nouveau) : `ctSpec` plus la même limite des reflets rasants sur le soleil direct, que le jeu calcule avec sa propre `RE_Direct_Physical`. Avant, dalles et bas du volcan blanchissaient en Standard et High, contrairement à Godot. Utilisé par `volcanGround` et `volcanDecor` seulement ; les autres arènes gardent `ctSpec`.
+- **Orgues** — [tools/gen_volcan_decor.py](tools/gen_volcan_decor.py) : dessus des colonnes plus sombres (ils semblaient flotter) ; la falaise encadre la chute de lave au lieu de la couper. Fichiers régénérés : `docs/maps/volcan_decor.bin`, `assets/arenas/volcan_decor_data.gd` (107 062 sommets, 1 033 colonnes).
+- **Poussière de cendre** — `Car.emit` et [car_fx.gd](scripts/vehicle/car_fx.gd) : bouffées plus nombreuses, plus petites et plus transparentes, mêmes valeurs dans les deux versions.
+- **Aperçu du menu** — `assets/ui/maps/volcan.webp` et sa copie `docs/maps/volcan.webp` (absente, la page demandait un fichier introuvable) ; [tools/gen_map_previews.gd](tools/gen_map_previews.gd) a sa propre caméra pour cette arène, celle du menu la déplaçait. Image faite avant la retouche des orgues, à refaire.
+- **Bancs** — `drive_web.js` : `A11` déclaré, la physique lue dans la page le demande (le banc s'arrêtait sur une erreur). `volcan_web.js` : `trou` pose deux débris, l'un qui tombe, l'autre fondu ; `__derby.DB` sert à cela. `volcan.gd` : quatre pas de physique avant une capture en caméra libre, les halos des phares restaient à l'ancienne place des rivaux. Guide [Arènes](guides/agents/arenes.md) : noms actuels des fonctions de l'IA.
+- **Tests** (rendu logiciel). Import Godot : 0 `SCRIPT ERROR`. Scripts de la page : syntaxe OK. `trou` web : 0 débris restant, voitures englouties et disparues, celle à 3 m du bord en vie. `partie` de 75 s, Low : web Classique, Fury et Nawak (deux fois), Godot Classique, Fury et Nawak : 0 erreur de page, 0 sortie, 0 à 4 arrêts de plus de 4 s.
+- **Non-régression.** `cote_regles` web 39/39 et Godot 38/38 ; `echappement` web (55 véhicules) et Godot : 0 écart ; `ia_web` (arènes 0, 7, 9, 10, 11) et `ia.gd` (0, 7, 10, 11) : 0 écart ; `departs.gd`, onze arènes : 0 écart ; `drive_web` 55 véhicules et `drive.gd` six véhicules : OK. `departs_web` : un écart à 100 tirages sur la répartition du joueur en Alaska, le hasard du tirage ; à 2 000 tirages, `main` et la branche donnent 0 écart et les mêmes quarts à deux points près. Vue de départ web Low des dix autres arènes, comparée à l'œil à `main` : mêmes décors.
+- **Temps d'image, Low** (moyenne au départ, 960 × 540, sans carte graphique : valeurs seulement comparatives). Godot, deux séries : volcan 245 et 229 ms, Pacific Fury 214 et 215, Alaska 211 et 243, City 230 et 274. Web, première série : volcan 212, Pacific Fury 223, Alaska 265, City 161.
+- **Web High, première série seulement** : volcan 908 ms, Pacific Fury 557, Alaska 1 197. Seconde série en cours, à lire avant de conclure.
+- **Non vérifié** — Aucun appareil réel (iPhone, Mac, PC), aucune partie en ligne entre deux appareils, `tour_inverse` non lancé, `trou` et chute de lave non revus dans Godot depuis la retouche des orgues.
+- **Reprise** — Reste : seconde série web High, essai alterné de `render_priority` pour le sol (règle de [Performances](guides/agents/performances.md)), aperçu refait, captures HD et planche `guides/arenes/volcan.jpg`, puis PR sans fusion.
+
+## 24 décembre 2026 — Le Réveil du Volcan · Éruptions et bombes de lave à 120 s, arène 12
+
+Claude Code · `claude/relaxed-einstein-2glodg` · base `6c167ca8` (entrée précédente) · Web et Godot
+
+- **Avant** — Le grand spectacle se limitait à un panache plus vif et une coulée neuve à 150 s. Demande du propriétaire : à 120 s, le volcan se réveille, des débris tombent au hasard sur la carte et abîment les véhicules proches de l'impact.
+- **Plan** — [tools/volcan_plan.py](tools/volcan_plan.py) : `PHASE` (grand spectacle à 123,6 s d'horloge, soit 120 s de jeu ; l'éruption monte à moitié à 50 s, entière à 123,6), `RAIN`, `RAIN_AT`, `BLAST`, `burst` / `voBu`, `bomb_at` / `voBp` ; régénère [volcan_data.gd](scripts/arena/volcan_data.gd) et le bloc `VOLCAN` du web.
+- **Bombes de lave** — [scripts/arena/volcan_bombs.gd](scripts/arena/volcan_bombs.gd) (`VolcanBombs`, nouveau), shaders `volcan_bombe`, `volcan_impact`, `volcan_roche` (nouveaux) ; web `VOB`, `voR`, `voOpen`, `voShoot`, `voSeen`, `voHit`, `voBang`, `voMark`, `voBomb`, `voBdr`, appelés par `voUpd`, `phys`, `newMatch`, `volcanDecor`. Une éruption toutes les 15 s, 9 bombes puis une de plus à chaque fois, 14 au plus, étalées sur 9 s. Lieux tirés au sort, hors du tunnel et des trous ; lueur au sol 2,6 s avant l'impact. Dégâts par `Car.hurt`, selon la distance à la carrosserie ; aucune secousse de caméra, aucun flash plein écran. Tirage à graine (mulberry32), prise dans le nom de la partie en ligne : mêmes impacts pour tous, chaque appareil calcule ses propres voitures. Le vainqueur désigné ne prend rien.
+- **IA** — [volcan_pits.gd](scripts/arena/volcan_pits.gd) `gap`, `_hole`, `flee`, `_out` ; web `voGap`, `voHole`, `voOut`, `voFlee` : les lueurs comptent comme les fissures, et un pilote ne fuit pas une bombe vers un trou (au premier essai, deux voitures y tombaient).
+- **Effondrements** — `VolcanPits.at` et `voAt` : une voiture arrêtée en équilibre sur le bord bascule et est engloutie (dans Godot, un fourgon y restait, nez au-dessus de la lave).
+- **Gerbe du cratère** — [volcan_lueur.gdshader](shaders/volcan_lueur.gdshader), `volcan_decor.gd` : plus haute et plus vive pendant une éruption.
+- **Low plus proche de xHigh** — [arena.gd](scripts/arena/arena.gd) `_build_ground` : flaques de lumière du sol à 0,5 hors High (le sol blanchissait). Web : filtrage anisotrope du sol ramené de 4 à 2, le vrai coût de l'image en High (une série : 785 ms contre 908). Un calcul des flaques aux sommets, essayé d'abord, ne gagnait rien et a été retiré. `render_priority` du sol, essai alterné : 0 gagne 5 % au départ (7 fois sur 7) ; règle notée dans [Performances](guides/agents/performances.md).
+- **Poussière** plus visible (`Car.emit`, [car_fx.gd](scripts/vehicle/car_fx.gd)). **Aperçu du menu** refait dans les deux copies.
+- **Numéro d'arène** — `main` a donné le 11 à « Une promenade dans les bois » : le volcan devient l'arène 12 (`Arena.VOLCAN`, web `A12`, listes des générateurs et des bancs). La fusion de `main` suit.
+- **Bancs** — `bombes` et `DEBUT=<s>` dans [volcan.gd](tools/regression/volcan.gd) et [volcan_web.js](tools/regression/volcan_web.js) ; deux images rendues avant une capture en caméra libre.
+- **Tests avant le changement de numéro** (rendu logiciel, Low). Import Godot : 0 `SCRIPT ERROR`. `bombes`, même graine : les 30 mêmes bombes aux mêmes endroits dans les deux versions entre 122 et 167 s, aucune hors de l'aire ; pertes sur 100 PV, web puis Godot : dessous 27 et 15, à 1,5 m 20 à 22 et 19, à 3 m 11 et 11, à 4,5 m 13 à 16 et 16, à 8 m (hors du souffle) 0. `trou` Godot : quatre voitures sur quatre englouties, celle à 3 m du bord en vie. `partie` avec `DEBUT=118` : Classique, Fury et Nawak dans les deux versions, 0 erreur de page, 0 sortie. `ia_web` (0, 7, 11) : 0 écart ; `ia.gd` : un match lu sur l'arène 11, bilan non lu.
+- **`tour_inverse`** : web `g1` et `mx`, Godot `g1`, 31 points sur 31 ; Godot `mx` non lu. **Menu web** (PC et téléphone) : carte, image et texte affichés, 0 erreur.
+- **Non vérifié** — Aucun appareil réel, aucune partie en ligne à deux appareils, rien encore de rejoué sous le numéro 12.
+- **Reprise** — Fusionner `main`, rejouer les bancs, refaire captures et planche, ouvrir la PR.
+
+## 24 décembre 2026 — Le Réveil du Volcan · Fusion de `main` (bois, ornières, épaves endormies, glace fragile)
+
+Claude Code · `claude/relaxed-einstein-2glodg` · fusion de `35a1b88a` · Web et Godot
+
+- **Conflits** — 25 fichiers, presque tous des listes d'arènes : les bois gardent le 11, le volcan suit au 12. [docs/index.html](docs/index.html) : `A11` et `A12` partout où une arène a son cas ; [arena.gd](scripts/arena/arena.gd), [weather.gd](scripts/arena/weather.gd), [arena_decor.gd](scripts/arena/arena_decor.gd), générateurs et bancs : les deux cas côte à côte. `assets/arenas/volcan.tres` régénéré : seul le numéro change. `gen_arenas.py 12` et `volcan_plan.py` redonnent les fichiers du dépôt.
+- **Épaves** — `Main._rules` et la boucle `rules` du web appliquent l'effondrement à toutes les voitures, épaves comprises : avant, seule une voiture encore en course était prise, contrairement à ce que disait l'entrée du 13c123f8. `VolcanPits.swallow` et `voSwal` réveillent d'abord l'épave (`Car._sleep(false)`, `wake`). `Car._physics_process` et la boucle web ne rendorment pas une voiture qui coule. Web : une fois sous la lave, elle n'est plus calculée (`abyss`) et ses vitres n'éclatent plus après coup. L'IA ignore une voiture engloutie (`AIDriver`, `free`).
+- **Bancs** — `trou` : une épave endormie sur le deuxième trou.
+- **Tests après la fusion** (rendu logiciel, Low). Import Godot : 0 `SCRIPT ERROR` ; scripts de la page : syntaxe OK. `trou` : 4 voitures sur 4 et l'épave endormie englouties et disparues dans les deux versions, celle à 3 m du bord en vie. `bombes` Godot : mêmes tirs et mêmes PV qu'avant la fusion. `departs.gd` (9, 10, 11, 12) et `departs_web` (0, 9, 11, 12) : 0 écart. `ia.gd` et `ia_web` (9, 11, 12) : 0 écart ; dans Godot, un seul match au volcan, long (206 s). `drive_web` : 55 véhicules OK. `partie` : Godot Classique du départ, Godot Nawak et web Classique à partir de 118 s, web Fury à partir de 60 s : 0 erreur de page, 0 sortie. `epaves` en Alaska, `glace`, web et Godot : OK. `epaves_web` au volcan : OK avec le réveil figé ; sinon le banc compte aussi les éclats des bombes comme pièces au sol. `epaves.gd` au volcan : 11 épaves sur 11 endormies, 2 écarts « pas encore rendormie avant le choc », le test instable déjà consigné.
+- **Artefact du banc** — Avec `DEBUT` après 30 s, les voitures partent sur leurs places habituelles alors que des trous sont déjà ouverts : celles qui s'y trouvent sont englouties à la première seconde.
+- **Reprise** — Captures finales, planche, temps d'image avec les bombes, PR.
+
+## 24 décembre 2026 — Le Réveil du Volcan · Lueur des bombes dans Godot, autres arènes et temps d'image
+
+Claude Code · `claude/relaxed-einstein-2glodg` · suite de `aea0a62a` · shader Godot, bancs
+
+- **Lueur au sol** — [volcan_impact.gdshader](shaders/volcan_impact.gdshader) : en rendu Mobile, l'image est convertie après le mélange, et l'anneau qui annonce une bombe se voyait à peine sur la cendre. Le shader ajoute maintenant l'écart entre un sol moyen et ce sol éclairé, comme le jeu web, qui mélange les couleurs affichées. En Compatibilité à pleine résolution, `post` vaut 0 : rien ne change. Vérifié en xHigh, avant et après, au même instant.
+- **Bancs** — `volcan.gd` : `DEBUT=132` avec `bombes` prend les seules images du deuxième impact (45 s de simulation en moins, utile en xHigh). `INSTANT=<s>` dans les deux versions : temps d'image à un autre moment du réveil. `guides/arenes/.gdignore` : Godot n'importe pas la planche et ne l'embarque pas dans les exports.
+- **Autres arènes, web** (Low, départ, même graine, page de la branche et page de `35a1b88a`) : décor identique à l'œil dans les onze arènes, mêmes avertissements de la console. Les adversaires tirés au sort et leurs places diffèrent, donc pas de comparaison au pixel.
+- **Temps d'image** (ms, rendu logiciel, 960 × 540, Low, vue de départ, deux séries, un seul moteur à la fois ; valable en relatif seulement) :
+
+| Version | Volcan calme (110 s) | Volcan, bombes en vol (133,3 s) | Pacific Fury | Alaska | Bois |
+|---|---|---|---|---|---|
+| Godot (Compatibilité) | 289 / 231 | 295 / 259 | 266 / 224 | 296 / 268 | 372 / 334 |
+| Web | 197 / 240 | 207 / 194 | 152 / 230 | 313 / 234 | 344 / 387 |
+
+  D'une série à l'autre, l'écart va jusqu'à 30 % : ces mesures situent le volcan parmi les autres arènes, elles ne chiffrent pas le coût exact des bombes. Aucun appareil réel mesuré.
+- **Reprise** — Fusionner `main` (neige sur les voitures en Alaska), planche, PR.
+
+## 24 décembre 2026 — Le Réveil du Volcan · Fusion de `main` (PR 239, neige sur les voitures en Alaska)
+
+Claude Code · `claude/relaxed-einstein-2glodg` · fusion de `8cbdced3` · Web et Godot
+
+- **Conflits** — `docs/index.html`, trois lignes : `wxStart`, `Car.die` (la neige qui fond d'abord, puis l'effondrement sous l'épave) et l'accès `__derby` ; les deux côtés gardés. `log.md` : les entrées des deux branches, l'Alaska puis le volcan.
+- **Tests après la fusion** (Low, rendu logiciel). Import Godot : 0 `SCRIPT ERROR`. `trou` dans les deux versions : 4 voitures sur 4 et l'épave endormie englouties, celle à 3 m du bord en vie. `bombes` web : 26, 17, 12, 16 et 0 PV perdus à 0, 1,5, 3, 4,5 et 8 m. `partie` web, Nawak à partir de 118 s : 0 erreur de page, 0 sortie. `alaska_web`, `toits` et `grille` avec `d1` : 0 échec. Le reste de la passe complète date d'avant cette fusion (entrées précédentes).
+- **Reprise** — Planche, PR.
+
+## 24 décembre 2026 — Le Réveil du Volcan · Planche et menus
+
+Claude Code · `claude/relaxed-einstein-2glodg` · documentation, aucun code
+
+- **Planche** — [guides/arenes/volcan.jpg](guides/arenes/volcan.jpg) : captures du jeu, seulement recadrées ; quatre phases au même cadrage, bombes, corniche, tunnel, Tremplin, mêlées pendant l'éruption, effondrements, voiture engloutie, gros plans, Low et xHigh, mesures. Godot xHigh en rendu Mobile, web High pour les mêlées, la voiture engloutie et la poussière. La voiture engloutie, la poussière et la mêlée de 57 s datent d'avant l'ajout des bombes.
+- **Menus** — Choix de l'arène et écran de départ capturés dans les deux versions (web PC et téléphone, Godot 1280 × 720) : 12 arènes, fiche et image du volcan, météo « Crépuscule volcanique », 0 erreur de page.
+- **Reprise** — PR.
+
+## 24 décembre 2026 — Le Réveil du Volcan · Fusion de `main` (PR 240, tsunami de Pacific Fury)
+
+Claude Code · `claude/relaxed-einstein-2glodg` · fusion de `426c0a13` · Web et Godot
+
+- **Conflits** — `docs/index.html`, six endroits : `wxStart`, `Car.die` (la vague, puis l'effondrement ; messages d'élimination des deux arènes), voisins de l'IA, boucle de jeu, voitures distantes (`wv`, `sk`), accès `__derby`. [main.gd](scripts/main.gd) `_on_eliminated` : les deux cas à la suite. [architecture.md](guides/agents/architecture.md) et `log.md` : les deux côtés gardés.
+- **Tests après la fusion** (Low, rendu logiciel). Import Godot : 0 `SCRIPT ERROR`. `trou` web : 4 voitures sur 4 et l'épave endormie englouties, celle à 3 m du bord en vie ; Godot : même résultat pour l'épave. `partie` web, Fury à partir de 118 s : 0 erreur de page, 0 sortie. `cote.gd tsunami` : conforme.
+- **`cote_web tsunami`** — 4 passages conformes sur 5 avec cette page (graines 4242 et 1 à 4), 15 sur 17 avec la page de `main` seule (graines 1 à 12, 4242 à 4245) : échecs avec 4242 ici, 6 et 10 sur `main`. À chaque échec, une IA partie du bord de l'eau est rattrapée par la vague. Le résultat change d'un passage à l'autre avec la même graine. Le défaut existe donc sans le volcan ; il n'est pas corrigé ici.
+- **Reprise** — PR ouverte vers `main`, fusion à la demande du propriétaire.
+
+## 24 décembre 2026 — Le Réveil du Volcan · Fusion de `main` (PR 241 et 244) avant la mise en production
+
+Claude Code · `claude/relaxed-einstein-2glodg` · fusion de `ab052603` · Web et Godot · [PR 242](https://github.com/aqmtsoudage/Destruction-Fury/pull/242), fusion demandée par le propriétaire
+
+- **Conflits** — `docs/index.html`, deux lignes : voisins de l'IA (`tsuBad` et `c.sk`) et accès `__derby` ; `log.md` : les deux côtés gardés.
+- **Tests après la fusion** (Low, rendu logiciel). Import Godot : 0 `SCRIPT ERROR` ; scripts de la page : syntaxe OK. `trou` web et Godot : 4 voitures sur 4 et l'épave endormie englouties, celle à 3 m du bord en vie. `partie` web à partir de 118 s avec la nouvelle dépanneuse (`tw`) : 0 erreur de page, 0 sortie. `drive_web` : 55 véhicules OK. `cote_web tsunami` : conforme, un passage. `cote.gd tsunami` pas rejoué après cette fusion.
+- **Points ouverts** — Aucun essai sur appareil réel ni en ligne entre deux appareils.
+- **Prochaine action** — Essai par le propriétaire sur iPhone et PC.
+
+## 24 décembre 2026 — Icarus 113 (`bs`) · Refonte complète d'après l'Ikarus 311.24 de 1971
+
+- **Mission** — Demande du propriétaire : refaire la modélisation de `bs`, sans changer l'identifiant, le nom, la catégorie, les personnalisations ni l'équilibre. Agent : Claude Code. Branche `refonte/ikarus-311-bs`, départ 35a1b88. Portée : Web et Godot.
+- **Avant** — Modèle de la PR #57 (commit 82a5f2f) : caisse assemblée par sections, 44 744 triangles en Standard, 212 255 en xHigh, jante commune. L'habitacle, rigide, ne suivait pas la tôle.
+- **`tools/blender/blend_cars.py`** — Bloc `BS-BEGIN` … `BS-END` : `BsSkin` (caisse en une surface continue), `bs_geo`, `hullfix_bs` (baies, portes, trappes, calandre), `bs_cadre`, `bs_tour`, `bs_jonc` (joints et baguettes balayés sur la tôle), `bs_cabine` (habitacle), `bs_x` (pièces), `rim_bs` (enjoliveur, remplace `rim_ik`). Fiche `bs` de `SPEC` et `RK` à 0,655.
+- **Paquets** — Seulement `bs` : `docs/veh/{std,xq}/bs.dfv.gz`, `assets/vehicles/bs.glb`, `assets/vehicles/xq/bs.glb`, bloc `bs` de `vehicles_meta.gd`. Échelle × 1,38 une seule fois. Fiches et silhouettes de `bs` refaites, `rim_bs.jpg` dans les deux jeux.
+- **`docs/index.html`** — `TYPES` (`rk` 0,655, `rim:'bs'`), `SIL`, `FLUSH`, `LONGF`. **Godot** : `vehicle_types.gd`, `silhouettes.gd`, `car_damage.gd` (`FLUSH`, `LONG_FRAME`). Raison : détails affleurants, et pièces longues coupées en tronçons de 90 cm qui plient avec la caisse.
+- **Inchangé** — Masse 3 800 kg, moteur, boîte, adhérence, points de vie, gabarit de choc. Écart de motorisation (jeu 145 ch et six cylindres, réel Csepel D-414 de 95 ch et quatre cylindres) documenté dans guides/bs.md, non corrigé.
+- **Défauts trouvés en jeu, corrigés dans le modèle** — Garniture crème visible à travers la tôle enfoncée : faces tournées vers l'extérieur et pièce rigide ; elle est retournée, affinée et attachée à la caisse, comme le plancher, les banquettes et le capot moteur. Vue cockpit : la girouette laissait un trou au-dessus du pare-brise ; caisson ajouté dans la matière des joints, car cette vue masque la garniture.
+- **Résultat** — Standard 49 344 triangles, xHigh 135 530, 46 maillages, 24 matières, WHEELCLASH 0 dans les deux qualités (131 objets).
+- **Fidélité** — 110 points triangulés sur cinq photos : distance médiane à la surface 7,3 mm, moyenne 17,8 mm, 90 % sous 30,2 mm. Superposition sur quatre photos calées, zébrures continues : contrôle visuel. IoU de 98,5 % et courbes à 800 px/m non calculés : aucun plan coté du 311 trouvé.
+- **Tests Web** (Chromium, rendu logiciel) — Six chocs en Low, Standard et xHigh, choc latéral comparé à l'ancien modèle au même cadrage. Parties entre `bs` (joueur conduit par l'IA, deux `bs` adverses), `ht`, `tr` et `u5` : Classique Standard, Nawak Low et Standard, Fury xHigh, avec vue cockpit ; 0 erreur de page. `test_dfv_packages.py`, `drive_web.js` (55 véhicules), `pilote_web.js` q 0, 1, 3, `echappement_web.js`, `epaves_web.js` : OK. Lots de dessin en Standard et en xHigh Fury : 0 écart sur 9 états.
+- **Tests Godot** (4.7.2, OpenGL logiciel ou sans affichage) — Six chocs en Low, Standard et xHigh. `pilote.gd` q 0, 1, 3, `fury_kits.gd` 2 et 3, `cockpit_fit.gd`, `cockpit_match.gd` (Classique, Fury, Nawak), `echappement.gd`, `roof_crush.gd`, `drive.tscn` (55 véhicules, 0 écart avec le web) : OK, 0 erreur de script.
+- **Bancs** — `test_web_vehicle_packages.js` échoue, à l'identique sur `main` : il attend tous les modèles chargés d'avance. `web_test.js` et `lots_web.js`, même cause, joués par des copies hors dépôt qui appellent `vehNeed(['bs'])` ; caméras reculées pour la taille du car.
+- **Non vérifié** — iPhone, Mac, carte graphique réelle, images par seconde, multijoueur.
+- **Prochaine action** — Essai par le propriétaire, puis décision de fusion.
+
+## 24 décembre 2026 — Icarus 113 (`bs`) · Fusion de `main` (PR 239 et 240) dans la refonte
+
+- **Mission** — Mettre la branche `refonte/ikarus-311-bs` à jour avant sa PR. Agent : Claude Code. Fusion de 426c0a1.
+- **Conflit** — `log.md` seulement : entrées des deux branches gardées. `docs/index.html` et `scripts/vehicle/car_damage.gd` fusionnés sans conflit. Par rapport à `main`, seuls les paquets et le bloc `bs` changent parmi les véhicules.
+- **Effet croisé** — Neige de l'Alaska et tsunami de Pacific Fury : arènes fermées à `bs`, propulsion ; aucune adaptation.
+- **Rejoué, OK** — Web : `test_dfv_packages.py`, `drive_web.js`, `pilote_web.js` q 0, 1, 3, `echappement_web.js`, `epaves_web.js`, `ia_web.js` arènes 0, 2, 10, partie Fury xHigh sans erreur de page. Godot : `pilote.gd` q 0, 1, 3, `fury_kits.gd` 2 et 3, `cockpit_fit.gd`, `cockpit_match.gd` dans les trois modes, `echappement.gd`, `roof_crush.gd`, `drive.tscn` (55 véhicules, 0 écart), `ia.gd` arènes 0, 2, 10, chocs latéral et gros en Standard.
+- **Limites** — Rendu logiciel seulement ; les six chocs dans les trois qualités ont été joués avant cette fusion.
+
+## 24 décembre 2026 — Icarus 113 (`bs`) · Fusion de `main` (PR 241, 242 et 244) avant intégration
+
+- **Mission** — Fusion de la PR 243 demandée par le propriétaire. Agent : Claude Code. Branche `refonte/ikarus-311-bs`, fusion de cab290d.
+- **Conflits** — `REPRISE.md`, `log.md` : textes des deux branches gardés. `docs/index.html` (`FLUSH`, `TYPES`, `SIL`), `vehicle_types.gd`, `silhouettes.gd`, `car_damage.gd` (`FLUSH`), `blend_cars.py` : dépanneuse `tw` de `main`, car `bs` de la branche. Ancien code des deux véhicules retiré.
+- **Paquets** — Inchangés : ceux de `main` pour `tw`, ceux de la branche pour `bs`. Réexport d'essai Standard hors dépôt avec l'outil fusionné : WHEELCLASH 0 et même taille pour les deux ; pas identique à l'octet (ordre des triangles et quelques sommets), non remplacé.
+- **Rejoué, OK** — Web : `test_dfv_packages.py`, `drive_web.js`, `pilote_web.js` q 0, 1, 3, `echappement_web.js`, `epaves_web.js`, `ia_web.js` arènes 0 et 12, partie Classique Standard sans erreur de page. Godot : `pilote.gd` q 0, 1, 3, `fury_kits.gd` 2 et 3, `cockpit_fit.gd`, `cockpit_match.gd` dans les trois modes, `echappement.gd`, `roof_crush.gd`, `drive.tscn` (55 véhicules, 0 écart).
+- **Limites** — Rendu logiciel seulement ; les six chocs n'ont pas été rejoués après cette fusion.
+
 ## 24 décembre 2026 — Renaud D 21 (tr) · Refonte complète d'après le Renault Trucks D 12 LOW
 
 Claude Code · `refonte/renault-d12-tr` · base `main` à [426c0a1](https://github.com/aqmtsoudage/Destruction-Fury/commit/426c0a1) (PR 240) · Web et Godot · suite de la PR 54 et de `d55f216`
@@ -5693,4 +5891,12 @@ Claude Code · `refonte/renault-d12-tr` · base `main` à [426c0a1](https://gith
 - **Ordre des essais** — Rugosité de la calandre changée pendant le match web Fury, seul essai web non rejoué ensuite. `SOFT_CAB` ajouté après : essais Godot avec image et bancs sans affichage rejoués.
 - **Échec déjà présent** — `test_web_vehicle_packages.js` : « PILP is not defined », à l'identique sur `main`. Non corrigé.
 - **Limites** — Courbes hors objectif (moyenne 6,3 et 6,4 mm pour 3, 85,5 et 86,1 % sous 10 mm pour 90). Arrière et caisse sans plan, non certifiés. `com9863_1.pdf` non lu (erreur TLS du serveur), annonce 74509 retirée du site. Aucun appareil réel, aucune mesure de FPS, pas de partie en ligne.
-- **Reprise** — Pull request ouverte vers `main`, fusion à la demande du propriétaire. Les PR 241 (`tw`) et 243 (`bs`) touchent aussi `blend_cars.py` et `vehicles_meta.gd` : garder les deux côtés.
+- **Reprise** — Pull request ouverte vers `main`, fusion à la demande du propriétaire.
+
+## 24 décembre 2026 — Renaud D 21 (`tr`) · Fusion de `main` (PR 241 à 244) dans la refonte
+
+Claude Code · `refonte/renault-d12-tr` · suite de l'entrée précédente, `main` à [c032d46](https://github.com/aqmtsoudage/Destruction-Fury/commit/c032d46) · Web et Godot
+
+- **Conflits.** [tools/blender/blend_cars.py](tools/blender/blend_cars.py) : blocs `tr`, `bs` et `tw` gardés tous les trois, réglage `TRSCAN` retiré ; `log.md` et `REPRISE.md` : les deux côtés. Hors documentation, seuls les fichiers de `tr`, `car_damage.gd` et `gen_parking_cars.py` diffèrent de `main`.
+- **Tests sur le code fusionné** — Export de `tr` rejoué : mêmes triangles que les paquets livrés (seul l'ordre des sommets change, paquets testés gardés), WHEELCLASH 0. `test_dfv_packages.py` 55 et 55. Import Godot 0 erreur. `pilote.gd`, `pilote_web.js`, `cockpit_match.gd`, `cockpit_fit.gd`, `fury_kits.gd`, `crush_box.gd` : OK. Match réel Classique Standard, web et Godot : 0 erreur.
+- **Non rejoué** — Six chocs, lots, Fury et Nawak avec image : faits avant la fusion.
