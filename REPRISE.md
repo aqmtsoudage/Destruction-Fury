@@ -2,11 +2,21 @@
 
 ## État livré · La Riviera, jouable sur Web et Godot
 
-24 décembre 2026. Voiture d'Old School, [PR 228](https://github.com/aqmtsoudage/Destruction-Fury/pull/228) vers `main`, non fusionnée ; à jour avec La Féline (`o1`), La Flèche (`o2`), La Précieuse (`o3`), La Diva (`o4`) et La Sauvage (`o7`). Standard 49 741 triangles, xHigh 146 900, 48 maillages, 25 matières, WHEELCLASH 0. Sources, mesures et limites dans guides/o5.md ; essais dans log.md.
+24 décembre 2026. Voiture d'Old School, [PR 228](https://github.com/aqmtsoudage/Destruction-Fury/pull/228) vers `main`, non fusionnée ; à jour avec La Féline (`o1`), La Flèche (`o2`), La Précieuse (`o3`), La Diva (`o4`), Le Gentleman (`o6`) et La Sauvage (`o7`). Standard 49 741 triangles, xHigh 146 900, 48 maillages, 25 matières, WHEELCLASH 0. Sources, mesures et limites dans guides/o5.md ; essais dans log.md.
 
 - Planche : guides/vehicules/o5.jpg. Contrôles : guides/vehicules/o5-controles.jpg.
 - Ouvert : silhouettes de 0,94 à 0,98 contre deux dessins qui se contredisent, seuil de 0,985 non atteint ; aucun essai sur appareil réel.
 - Prochaine action : essai par le propriétaire, puis décision de fusion.
+
+# o6 · feat/oldschool-aston-martin-db5
+
+## État livré · Le Gentleman, jouable sur Web et Godot
+
+24 décembre 2026. Aston Martin DB5 4.0 de 1964, sixième voiture d'Old School, PR 225, fusion demandée par le propriétaire. Standard 49 703 triangles, xHigh 148 769, 48 maillages, 23 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o6.md ; essais dans log.md.
+
+- Planche : guides/vehicules/o6.jpg.
+- Ouvert : face à 98,29 % pour 98,5 ; ouïes, phares, feux et calandre calés sur photos ; aucun essai sur appareil réel.
+- Prochaine action : essai par le propriétaire sur iPhone et PC.
 
 # o3 · feat/oldschool-porsche-911s
 
