@@ -88,6 +88,8 @@ func _build_jets() -> void:
 		# où il n'y a pas de barrière non plus, elle est posée au sol.
 		if cote and z < CoteData.shore_z(x):
 			continue
+		if arena.kind == Arena.ALASKA and AlaskaData.thin_d(x, z) > -1.0:      # Alaska : aucune barrière au large du lac
+			continue
 		var up := 1.2 if bank > 3.0 else bank + 1.1
 		if cote and x > 100.0 and z < 64.0:
 			up = 0.45

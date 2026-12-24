@@ -11,6 +11,7 @@ extends Node3D
 ## Le niveau de qualité règle le nombre de sapins détaillés, de flocons et les détails des constructions ; les
 ## montagnes, le glacier, l'aurore et la composition sont les mêmes en Low.
 
+const ICE_TEX := "res://assets/arenas/alaska_glace.webp"      # fissures de la glace fragile
 const K_FAR := 0
 const K_NEAR := 1
 const K_LIT := 2
@@ -43,6 +44,8 @@ var _compat := RenderingServer.get_current_rendering_method() == "gl_compatibili
 var _beam: ShaderMaterial
 var _tree_mats: Array[ShaderMaterial] = []
 var _tw := true
+## Rubalise, fissures et trous de la glace fragile.
+var thin: AlaskaThin
 
 
 func _init(p_decor: ArenaDecor) -> void:
@@ -170,6 +173,8 @@ func _ready() -> void:
 	if inst.has(K_SPRITE):
 		_sprites(inst[K_SPRITE])
 	_build_flakes(FLAKES[ql])
+	thin = AlaskaThin.new(self)
+	add_child(thin)
 	set_time(_tw)
 
 
@@ -195,8 +200,17 @@ func _far_material(sway: float) -> ShaderMaterial:
 	m.set_shader_parameter("moon_dir", AlaskaData.MOON)
 	m.set_shader_parameter("q_lv", Quality.level())
 	m.set_shader_parameter("sway", sway)
+	m.set_shader_parameter("ice_tex", load(ICE_TEX))
 	_far_mats.append(m)
 	return m
+
+
+## Matériau de la glace brisée et des fissures (AlaskaThin) : mêmes lumières que le lointain.
+func add_far_mat(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("moon_dir", AlaskaData.MOON)
+	m.set_shader_parameter("q_lv", Quality.level())
+	m.set_shader_parameter("ice_tex", load(ICE_TEX))
+	_far_mats.append(m)
 
 
 ## Crépuscule polaire (tw) ou nuit polaire : lumière du lointain et brume de la couleur de l'horizon (Weather).

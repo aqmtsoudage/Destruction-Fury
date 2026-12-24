@@ -36,6 +36,9 @@ var _alive: Runs
 var _sub: Label
 var _wxi: Label
 var _nohit: Label
+var _thin: VBoxContainer         # Alaska : alerte glace fragile (compte à rebours de la voiture du joueur)
+var _thin_bar: ColorRect
+var _thin_fill: ColorRect
 var _spd: Speedo
 var _itm: PanelContainer
 var _itm_i: Label
@@ -98,6 +101,7 @@ func _ready() -> void:
 		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tc.add_child(l)
 	add_child(tc)
+	_build_thin()
 
 	# --- en haut à droite : #trb (Vue, II)
 	var trb := HBoxContainer.new()
@@ -249,6 +253,43 @@ func _hud_button(text: String, cb: Callable) -> Button:
 	return b
 
 
+## Alerte glace fragile (#thn du jeu web) : titre, consigne et jauge qui se remplit jusqu'à la rupture.
+func _build_thin() -> void:
+	_thin = VBoxContainer.new()
+	_thin.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_thin.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_thin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_thin.add_theme_constant_override("separation", 2)
+	var a := UiTheme.hud_label("GLACE FRAGILE", 34, UiTheme.anton_lh(34))
+	var b := UiTheme.hud_label("Reviens derrière la rubalise !", 18, UiTheme.barlow_bold())
+	for l: Label in [a, b]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_thin.add_child(l)
+	_thin_bar = ColorRect.new()
+	_thin_bar.color = Color(0.0, 0.0, 0.0, 0.67)
+	_thin_bar.custom_minimum_size = Vector2(230, 12)
+	_thin_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_thin_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_thin_fill = ColorRect.new()
+	_thin_fill.position = Vector2(2, 2)
+	_thin_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_thin_bar.add_child(_thin_fill)
+	_thin.add_child(_thin_bar)
+	_thin.visible = false
+	add_child(_thin)
+
+
+func _update_thin(p: Car) -> void:
+	var on := false
+	if main.arena and main.arena.kind == Arena.ALASKA and p.alive and not spectating and main.state != Main.State.COUNT:
+		on = p.thin > 0.01 or AlaskaData.thin_d(p.global_position.x, p.global_position.z) > 0.5
+	_thin.visible = on
+	if on:
+		_thin.offset_top = size.y * 0.3
+		_thin_fill.size = Vector2(226.0 * p.thin, 8)
+		_thin_fill.color = UiTheme.ORG.lerp(Color(0.85, 0.12, 0.08), smoothstep(0.45, 0.8, p.thin))
+
+
 func _place_big() -> void:
 	_wait.position = Vector2(0, size.y * 0.34 + 30.0)
 	_wait.size = Vector2(size.x, 50)
@@ -390,6 +431,7 @@ func _process(dt: float) -> void:
 	var p := main.player
 	if p == null:
 		return
+	_update_thin(p)
 	if Main.game_mode == "nawak":
 		var k: String = p.item
 		if k != _itm_last:

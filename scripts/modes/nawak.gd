@@ -77,7 +77,7 @@ func _ready() -> void:
 			var hi := 150.0
 			for k in 18:
 				var m := (lo + hi) * 0.5
-				if arena.sdf(dx * m, dz * m) < -10.0:
+				if (arena.sdf(dx * m, dz * m) if arena.kind != Arena.ALASKA else arena.asdf(dx * m, dz * m)) < -10.0:      # pas de caisse sur la glace fragile
 					lo = m
 				else:
 					hi = m

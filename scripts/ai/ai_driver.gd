@@ -106,10 +106,13 @@ func think(cars: Array[Car], dt: float) -> void:
 	if car.item != "" and Nawak.inst:
 		_use_item(cars, d, nose, h, dt)
 
+	# Regard en avant (s) : sur la glace, la voiture lancée vers le large met bien plus longtemps à s'arrêter.
+	var look := 0.9 + (1.7 * car.ice * clampf(vz / 12.0, 0.0, 1.0) if arena.kind == Arena.ALASKA else 0.0)
+
 	# Temps passé collé à une autre voiture à basse vitesse.
 	var nd := 1e9
 	for c in cars:
-		if c == car:
+		if c == car or c.drowned:
 			continue
 		var q := Vector2(c.global_position.x - x, c.global_position.z - z).length() - c.rad - car.rad
 		nd = minf(nd, q)
@@ -131,14 +134,14 @@ func think(cars: Array[Car], dt: float) -> void:
 		if bo_rev:
 			var bx := x - sin(h) * (L * 0.5 + 3.0) + vx * 0.5
 			var bz := z - cos(h) * (L * 0.5 + 3.0) + vz * 0.5
-			if arena.psdf(bx, bz) > -2.0:
+			if arena.asdf(bx, bz) > -2.0:
 				bo = 0.0
 			_cmd(clampf(nose * gain * 0.8, -1.0, 1.0), 0.0, 1.0, false)
 		else:
-			var ax := x + vx * 0.9
-			var az := z + vz * 0.9
+			var ax := x + vx * look
+			var az := z + vz * look
 			var st := clampf(-nose * 0.25, -0.45, 0.45)
-			if arena.psdf(ax, az) > -4.0:
+			if arena.asdf(ax, az) > -4.0:
 				st = clampf(-_wrap((atan2(-x, -z) if (arena.blocks.is_empty() and not _near_rail(ax, az)) else _inward(ax, az)) - h) * 1.5, -1.0, 1.0)
 			_cmd(st, 0.9, 0.0, false)
 		if d > bo_d and absf(nose) < (0.6 if bo_rev else 1.2):
@@ -172,9 +175,15 @@ func think(cars: Array[Car], dt: float) -> void:
 			des = atan2(m.x - x, m.y - z)
 	# De temps en temps, un coup de cul pour ménager un moteur fatigué, si la cible est juste derrière.
 	var go_rev := rev and car.hp < rev_at and d < 9.0 and absf(nose) > 2.5
-	var ax2 := x + vx * 0.9
-	var az2 := z + vz * 0.9
-	if not go_rev and arena.psdf(ax2, az2) > -3.5 and (d > 10.0 or _wp_on):
+	var ax2 := x + vx * look
+	var az2 := z + vz * look
+	# Glace fragile (Alaska) : elle ne s'y engage pas, même pour finir une cible proche, et en sort au plus court.
+	var off := AlaskaData.thin_d(ax2, az2) if arena.kind == Arena.ALASKA else -1e9
+	if off > -3.0:
+		go_rev = false
+	if off > 1.0:
+		des = _inward(ax2, az2)
+	elif not go_rev and arena.asdf(ax2, az2) > -3.5 and (d > 10.0 or _wp_on):
 		var to_c := atan2(-x * 0.6, -z) if (arena.blocks.is_empty() and not _near_rail(ax2, az2)) else _inward(ax2, az2)
 		des += _wrap(to_c - des) * (0.7 if arena.blocks.is_empty() else 0.45)
 	# Casse auto, Parking : contourne l'obstacle fixe le plus proche sur la route (épaves, piliers).
@@ -223,7 +232,7 @@ func _near_rail(ax: float, az: float) -> bool:
 
 
 func _inward(ax: float, az: float) -> float:
-	var n := arena.psdf_normal(ax, az)
+	var n := arena.asdf_normal(ax, az)
 	return atan2(-n.x, -n.y)
 
 

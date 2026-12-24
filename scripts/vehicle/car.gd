@@ -26,10 +26,15 @@ const TETHER_K := 2.5     # force de la sangle de détente (multiple du ressort)
 const TETHER_R := 0.4     # course de détente supplémentaire (m)
 const ROLL_K := 0.55      # bras de levier des forces des pneus : 0,55 × hc sous le centre de rotation
 const TRIP_K := 0.3       # croche-pied du sol meuble en glissade latérale (TRIPK du jeu web)
-# Glace (Alaska seulement : Arena.ice_at vaut 0 ailleurs, les trois facteurs valent alors exactement 1) : adhérence
-# réduite, glissade latérale qui dure, pas de croche-pied (la glace ne retient pas le pneu). ICEK et ICED du jeu web.
-const ICE_SLIP := 0.45
-const ICE_DRIFT := 0.5
+# Glace (Alaska seulement : Arena.ice_at vaut 0 ailleurs, les facteurs valent alors exactement 1) : adhérence
+# réduite, glissade latérale qui dure, nez qui rentre bien plus vite que la trajectoire ne tourne (l'arrière part) et
+# rotation paresseuse à suivre le volant, freins et frein moteur presque sans prise, pas de croche-pied (la glace ne retient pas le pneu).
+# ICEK, ICED, ICEY, ICEL et ICEB du jeu web.
+const ICE_SLIP := 0.70
+const ICE_DRIFT := 0.9
+const ICE_YAW := 1.3
+const ICE_LAZY := 0.5
+const ICE_BRAKE := 0.78
 const LAYER_WORLD := 1
 const LAYER_CARS := 2
 const ZONE_K := [0.82, 0.42, 0.62, 0.62]   # part des dégâts d'une zone qui touche le moteur (hp)
@@ -96,6 +101,10 @@ var last_hit_t := 0.0     # dernier contact avec un adversaire (règle des 60 s)
 var last_by: Car = null
 var last_by_t := -99.0
 var fell := false          # Alaska : tombé dans le gouffre (main.gd, _rules)
+var thin := 0.0            # Alaska : usure de la glace fragile sous la voiture, 0 à 1 (elle cède ; main.gd, _rules)
+var drowned := false       # Alaska : passé sous la glace (drown)
+var _dr_t := 0.0           # date de la noyade (sim_t)
+var _dr_r := 0.0           # côté où elle donne de la bande en coulant
 var place := 0
 # --- modes (étape 5)
 var fury := false         # équipement Fury : bélier, blindage, pots à flammes
@@ -673,6 +682,9 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	if remote:
 		_net_follow(st)
 		return
+	if drowned:
+		_sink(st)
+		return
 	var dt := st.step
 	var xf := st.transform
 	var up := xf.basis.y
@@ -890,7 +902,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	var f_a := 0.0
 	if brake > 0.0 and not air:
 		var ft := (cap_fl + cap_rl) * 0.6 * brake_k * brake
-		var fm := m * 7.5 * brake_k * brake
+		var fm := m * 7.5 * brake_k * brake * (1.0 - ice * ICE_BRAKE)
 		var k := minf(1.0, spd * m / dt * 0.8 / (ft + fm))
 		var fb := -_sgn(vf) * ft * k
 		fx_f += fb * 0.6
@@ -911,7 +923,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	var crr := 0.016 + 0.055 * mud + wd_sum / 400.0 * 0.04 + lost_n * 0.16 + tfr_sum
 	var f_l := -crr * n_tot * clampf(vf / 0.6, -1.0, 1.0) + f_a
 	if act and drive < 0.05:
-		f_l += -vf * m * 0.3 * gnd   # frein moteur
+		f_l += -vf * m * 0.3 * gnd * (1.0 - ice * ICE_BRAKE)   # frein moteur
 	var f_o := f_l - cd * vf * spd
 
 	# ---------------------------------------------------------- forces latérales des pneus
@@ -964,10 +976,14 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		var ba := 1.0
 		if gear > 0 and vf > 0.0:
 			ba += -0.34 * (1.0 - s_f) + 0.05 * (1.0 - s_r) + (lift_off if lifted else 0.0) - (0.08 * tar if tar_grip < 1.3 else 0.0)
-		var w_max := mu * G * 1.7 * ba / maxf(spd, 2.5)
+		var w_max := mu * G * 1.7 * ba * (1.0 + ice * ICE_YAW) / maxf(spd, 2.5)
 		var w_k := clampf(-vf * tan(delta) / wb * ba, -w_max, w_max)
+		# Sur la glace, la dérive tenue plafonne vers 45° : au-delà, le volant ne la creuse plus (pas de tête-à-queue subi).
+		var v_s := lv.dot(rg)
+		if ice > 0.0 and w_k * v_s > 0.0:
+			w_k *= 1.0 - ice * smoothstep(0.5, 0.95, atan2(absf(v_s), absf(vf)))
 		var er := absf(w_k - yaw)
-		var ny := yaw + (w_k - yaw) * minf(1.0, dt * yaw_rate * (1.0 - 0.8 * wet) * clampf(1.4 - er * 0.3, 0.25, 1.0) * (1.0 - stun * 0.85))
+		var ny := yaw + (w_k - yaw) * minf(1.0, dt * yaw_rate * (1.0 - 0.8 * wet) * (1.0 - ice * ICE_LAZY) * clampf(1.4 - er * 0.3, 0.25, 1.0) * (1.0 - stun * 0.85))
 		av += gup * (ny - yaw)
 		yaw = ny
 	# La glissade latérale s'amortit (moins dans la boue, plus sur le goudron, moins si sonnée).
@@ -1119,6 +1135,11 @@ func _collect_contacts(st: PhysicsDirectBodyState3D) -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if drowned and drown_time() > 8.0:
+		if visible:                # au fond du lac
+			visible = false
+			freeze = true
+		return
 	_wheels_vis(dt)
 	_body_vis(dt)
 	# Tonneau (roulis au-delà de 1,75 rad) : le public applaudit, sauf au match des menus.
@@ -1495,7 +1516,8 @@ func die(dq := false) -> void:
 		return
 	alive = false
 	hp = 0.0
-	var by: Car = last_by if (last_by and last_by != self and sim_t - last_by_t < 5.0) else null
+	# Sous la glace, celui qui a poussé garde le crédit le temps que la glace cède.
+	var by: Car = last_by if (last_by and last_by != self and sim_t - last_by_t < (9.0 if drowned else 5.0)) else null
 	if by and not dq:
 		by.kills += 1
 	# Épave : les vitres éclatent, puis elle brûle et noircit (car_damage.gd).
@@ -1505,6 +1527,67 @@ func die(dq := false) -> void:
 		_label.modulate = Color(0.6, 0.6, 0.6)
 		_label.text = driver_name + " (HS)"
 	eliminated.emit(self, by, dq)
+
+
+# ================================================================ glace fragile (Alaska)
+
+## Compte à rebours derrière la rubalise (akThin dans docs/index.html) : il court au-delà de THIN[0] mètres, plus vite
+## en s'éloignant, et redescend dès que la voiture revient. Vrai quand la glace cède.
+func thin_step(dt: float) -> bool:
+	if drowned:
+		return false
+	var p := global_position
+	var d := AlaskaData.thin_d(p.x, p.z)
+	if d > AlaskaData.THIN[0] and p.y > 1.2:
+		return false               # en l'air (super saut) : rien ne pèse sur la glace
+	thin = clampf(thin + AlaskaData.thin_rate(d) * dt / AlaskaData.THIN[1], 0.0, 1.0)
+	return thin >= 1.0
+
+
+## La glace cède : plus aucune collision, l'eau freine la voiture, qui flotte un instant puis coule (_sink).
+func drown() -> void:
+	if drowned:
+		return
+	drowned = true
+	thin = 1.0
+	_dr_t = sim_t
+	_dr_r = randf_range(-0.3, 0.3)
+	collision_layer = 0
+	collision_mask = 0
+
+
+func drown_time() -> float:
+	return sim_t - _dr_t
+
+
+func _sink(st: PhysicsDirectBodyState3D) -> void:
+	contacts.clear()
+	_body_gnd = false
+	gnd = 0.0
+	in_air = false
+	ice = 0.0
+	mud = 0.0
+	var dt := st.step
+	var t := drown_time()
+	var xf := st.transform
+	var lv := st.linear_velocity
+	var k := exp(-3.0 * dt)
+	speed *= k
+	# Enfoncement : elle tombe dans l'eau, flotte en se dandinant, puis coule de plus en plus vite.
+	var dep := 0.55 * (1.0 - exp(-t * 6.0)) + 0.1 * sin(t * 5.0) * exp(-t) + 0.22 * t + 0.85 * pow(maxf(t - 1.5, 0.0), 1.7)
+	var y := -0.5 - dep
+	st.linear_velocity = Vector3(lv.x * k, clampf((y - xf.origin.y) * 8.0, -7.0, 4.0), lv.z * k)
+	# Le nez, où pèse le moteur, plonge le premier.
+	var fw := Vector3(xf.basis.z.x, 0.0, xf.basis.z.z).normalized()
+	if fw.length() < 0.5:
+		fw = Vector3(0.0, 0.0, 1.0)
+	var nose := 0.62 * smoothstep(0.2, 2.6, t) * (-1.0 if rear_engine else 1.0)
+	var tgt := Basis(Vector3.UP, atan2(fw.x, fw.z)) * Basis(Vector3.RIGHT, nose) * Basis(Vector3.BACK, _dr_r * smoothstep(0.0, 1.6, t))
+	var q := (tgt.get_rotation_quaternion() * xf.basis.get_rotation_quaternion().inverse()).normalized()
+	if q.w < 0.0:
+		q = -q
+	var ang := q.get_angle()
+	st.angular_velocity = (q.get_axis() * ang * 3.0).limit_length(3.0) if ang > 0.001 else Vector3.ZERO
 
 
 # ================================================================ multijoueur (étape 8)
@@ -1527,7 +1610,7 @@ func net_state() -> PackedFloat32Array:
 		| (8 if in_hb else 0) | (16 if (damage and sim_t < damage._ef_t) else 0)
 	return PackedFloat32Array([xf.origin.x, xf.origin.y, xf.origin.z, q.x, q.y, q.z, q.w, lv.x, lv.y, lv.z, av.x, av.y, av.z,
 		hp, 1.0 if alive else 0.0, zd[0], zd[1], zd[2], zd[3], lb, tc, rpm, engine_load, delta, gear, fl,
-		last_by.net_idx if (last_by and sim_t - last_by_t < 5.0) else -1, kills, dealt, dirt])
+		last_by.net_idx if (last_by and sim_t - last_by_t < (9.0 if drowned else 5.0)) else -1, kills, dealt, dirt])
 
 
 ## Applique l'état reçu d'une voiture calculée par un autre ordinateur.
@@ -1588,6 +1671,8 @@ func net_receive(s: PackedFloat32Array) -> void:
 		if bi >= 0 and bi < cars.size():
 			last_by = cars[bi]
 			last_by_t = sim_t
+		if thin > 0.6:             # Alaska : la glace a cédé chez son propriétaire
+			drown()
 		die()
 	elif alive:
 		hp = maxf(1.0, hp)
