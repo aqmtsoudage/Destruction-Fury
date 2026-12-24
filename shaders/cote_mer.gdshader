@@ -19,6 +19,8 @@ uniform vec3 light = vec3(1.0);                        // éclairement de l'eau 
 varying vec3 v_w;
 varying float v_crest;
 varying float v_tsu;           // bourrelet du tsunami (0 à 1)
+varying float v_sea;           // surface de la mer, sans la nappe d'inondation (m)
+varying vec4 v_fl;             // zone inondée : épaisseur d'eau au plus fort, chemin de l'eau, sens du courant (x < -8 : hors tsunami)
 
 float hs2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn2(vec2 p) {
@@ -42,6 +44,7 @@ vec2 roller(float s, float a, float t) {
 
 void vertex() {
 	vec2 p = VERTEX.xz;
+	float gy = VERTEX.y;                                // sol sous la nappe d'inondation
 	float s = shore_z(p.x) - p.y;
 	float lvl = sea_level(p.x, TIME);
 	vec2 r = roller(s, p.x, TIME);
@@ -51,6 +54,18 @@ void vertex() {
 	VERTEX.y = lvl + ts.x + r.x * 0.26 * sw + 0.05 * sin(p.x * 0.11 + p.y * 0.23 + TIME * 0.9) * smoothstep(6.0, 40.0, s);
 	v_crest = r.x * sw;
 	v_tsu = ts.y;
+	v_fl = vec4(-9.0, 0.0, 0.0, 1.0);
+	if (tsu.z < 9000.0) {
+		// Nappe d'inondation, posée sur le sol (gy) ; un film de 5 cm porte le sable mouillé derrière l'eau.
+		v_fl = vec4(UV, UV2);
+		vec2 tl = tsu_land(UV.x, UV.y);
+		float film = smoothstep(-2.0, 2.0, -UV.y - tsu.z) * smoothstep(-0.5, -0.25, UV.x);
+		v_sea = VERTEX.y;
+		VERTEX.y = max(VERTEX.y, gy + max(tl.x, mix(-0.4, 0.05, film)));
+		v_tsu = max(v_tsu, tl.y);
+	} else {
+		v_sea = VERTEX.y;
+	}
 	v_w = VERTEX;
 }
 
@@ -78,8 +93,14 @@ void fragment() {
 	vec2 p = v_w.xz;
 	float t = TIME;
 	float s = shore_z(p.x) - p.y;                       // m au large
-	float depth = v_w.y - sea_floor(p);                 // épaisseur d'eau (bornée)
+	float depth = v_sea - sea_floor(p);                 // épaisseur d'eau (bornée)
 	depth -= 0.35 * min(tsu.x, 0.0) * smoothstep(13.0, 21.0, s);        // mer retirée : au large, même teinte qu'au repos
+	float land = 0.0;                                   // 1 sur la nappe d'inondation
+	if (v_fl.x > -8.0) {
+		depth = max(depth, tsu_land(v_fl.x, v_fl.y).x);
+		land = smoothstep(0.0, 1.5, -s) * step(-0.49, v_fl.x);
+		s = mix(s, -v_fl.y, land);                      // l'écume suit le chemin de l'eau, pas la distance au rivage
+	}
 	vec3 v = normalize(v_w - CAMERA_POSITION_WORLD);
 	float dc = length(v_w - CAMERA_POSITION_WORLD);
 	// ---- vagues : pentes de trois trains croisés, puis clapot fin près de la caméra
@@ -97,7 +118,8 @@ void fragment() {
 	sl.y += (v_crest - 0.5) * v_crest * 0.5;
 	// Tsunami : la face de la vague prend sa pente (elle regarde la plage : moins de reflet, plus de couleur d'eau).
 	if (tsu.w + abs(tsu.y - tsu.x) > 0.001) {
-		sl.y -= tsu_at(s + 0.5, p.x).x - tsu_at(s - 0.5, p.x).x;
+		sl.y -= (tsu_at(s + 0.5, p.x).x - tsu_at(s - 0.5, p.x).x) * (1.0 - land);
+		sl += normalize(v_fl.zw + vec2(0.0, 0.001)) * (tsu_land(v_fl.x, v_fl.y + 0.5).x - tsu_land(v_fl.x, v_fl.y - 0.5).x) * land;
 	}
 	vec3 n = normalize(vec3(-sl.x, 1.0, -sl.y));
 	// ---- couleur de l'eau : transparente au bord, turquoise, puis bleu profond ; taches plus claires des hauts-fonds
@@ -107,6 +129,8 @@ void fragment() {
 	// Tsunami : la face d'une haute vague est sombre et profonde (tall : crête de plus de 1,5 m).
 	float tall = tsu_f * smoothstep(0.3, 1.5, tsu.w);
 	body = mix(body, vec3(0.010, 0.15, 0.21), 0.75 * tall * smoothstep(0.08, 0.6, v_tsu));
+	// Sur la plage, l'eau brassée se charge de sable.
+	body = mix(body, vec3(0.13, 0.30, 0.25), 0.55 * land);
 	body *= light;
 	// ---- reflet du ciel et soleil sur l'eau
 	vec3 rd = reflect(v, n);
@@ -158,6 +182,7 @@ void fragment() {
 	float edge = (1.0 - smoothstep(0.0, 0.03, depth)) + (1.0 - smoothstep(0.03, 0.22, depth)) * lace * (0.45 + 0.55 * patch);
 	float band = r0.x * (1.0 - smoothstep(18.0, 40.0, s)) * (0.55 + 0.45 * lace)
 		+ r0.y * (lace * (0.4 + 0.6 * patch) + patch * 0.18) * (1.0 - smoothstep(0.1, 0.6, depth) * 0.35);
+	band *= 1.0 - land * (0.55 + 0.45 * smoothstep(0.35, 0.6, vn2(p * 0.06 + vec2(t * 0.05, 9.0))));      // plage inondée : quelques remous, pas de rouleaux
 	// Tsunami : la haute vague porte une crête blanche et des filets d'écume sur sa face ; en courant sur le sable
 	// elle n'est plus qu'écume, et la nappe bouillonne derrière le front.
 	float surge = 0.0;
@@ -172,6 +197,13 @@ void fragment() {
 	float foam = clamp(edge + band + surge, 0.0, 1.0) * smoothstep(-0.003, 0.006, depth);
 	foam *= 1.0 - smoothstep(260.0, 520.0, abs(p.x));          // au loin, l'écume est peinte sur le rivage
 	col = mix(col, vec3(0.93, 0.95, 0.93) * (0.35 + 0.65 * light), foam * 0.92);
+	float al = clamp(smoothstep(0.0, 0.02, depth) * (0.22 + 0.78 * smoothstep(0.0, 0.42, depth)) + foam * 0.75, 0.0, 1.0);
+	// Sable mouillé là où l'eau est passée ; il sèche à la fin du reflux.
+	float wet = 0.34 * land * min(tsu_f * 2.5, 1.0) * smoothstep(-2.0, 2.0, -v_fl.y - tsu.z) * smoothstep(-0.12, 0.0, v_fl.x);
+	if (wet > al) {
+		col = mix(vec3(0.05, 0.036, 0.022) * light, col, al / wet);
+		al = wet;
+	}
 	ALBEDO = df_out(col);
-	ALPHA = clamp(smoothstep(0.0, 0.02, depth) * (0.22 + 0.78 * smoothstep(0.0, 0.42, depth)) + foam * 0.75, 0.0, 1.0);
+	ALPHA = al;
 }

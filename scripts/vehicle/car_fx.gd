@@ -22,6 +22,7 @@ var _coast := false            # Pacific Fury : le voile de sable suit le sable 
 var _wet := false              # Pacific Fury : la voiture roule dans la nappe d'eau
 var _wood := false            # Une promenade dans les bois : rivière
 var _wd := 0.0                # hauteur d'eau sous la voiture (m)
+var _ash := false              # Volcan : gravier et cendre, poussière gris-rose
 var _snow := false             # Alaska : gerbes et traînées de neige
 var _lv := 2
 var _dawn := false             # Clairière à l'aube : poussière sèche derrière les voitures
@@ -41,13 +42,14 @@ func _init(p_car: Car) -> void:
 	_sand = car.arena != null and (car.arena.kind == Arena.DOME or _coast)
 	_wood = car.arena != null and car.arena.kind == Arena.BOIS
 	_snow = car.arena != null and car.arena.kind == Arena.ALASKA
+	_ash = car.arena != null and car.arena.kind == Arena.VOLCAN
 	_lv = Quality.level()
 	_dawn = car.arena != null and car.arena.kind == Arena.CLAIRIERE and not Weather.night
 
 
 func _physics_process(dt: float) -> void:
 	var fx := Fx.inst
-	if fx == null or car.arena == null:
+	if fx == null or car.arena == null or car.sunk >= 0:
 		return
 	var xf := car.global_transform
 	var v := car.linear_velocity
@@ -74,7 +76,7 @@ func _physics_process(dt: float) -> void:
 			var p := xf * Vector3(float(w["x"]) + sd * 0.15, 0.0, w["z"])
 			var f := randf_range(1.5, 4.5)
 			var c := randf_range(0.7, 1.1)
-			var col := Color(0.72, 0.62, 0.45) if _sand else Color(0.9, 0.94, 1.0) if _snow else Color(0.5, 0.4, 0.26) if _dome else Color(0.34, 0.18, 0.11) if car.arena.kind == Arena.MAIS else (Color(0.22, 0.16, 0.1) if mud > 0.5 else Color(0.26, 0.21, 0.1))
+			var col := Color(0.72, 0.62, 0.45) if _sand else Color(0.9, 0.94, 1.0) if _snow else Color(0.27, 0.235, 0.23) if _ash else Color(0.5, 0.4, 0.26) if _dome else Color(0.34, 0.18, 0.11) if car.arena.kind == Arena.MAIS else (Color(0.22, 0.16, 0.1) if mud > 0.5 else Color(0.26, 0.21, 0.1))
 			fx.mud.emit(Vector3(p.x, gy + 0.12, p.z),
 				Vector3(v.x * 0.55, randf_range(1.5, 4.5) + spd * 0.06, v.z * 0.55) + lx * sd * f,
 				randf_range(0.5, 1.1), randf_range(0.05, 0.17), 0.0, Color(col.r * c, col.g * c, col.b * c, 1.0), 9.8)
@@ -158,7 +160,7 @@ func _physics_process(dt: float) -> void:
 					fx.smoke.emit(Vector3(p.x, gy + 0.25, p.z), Vector3(vel.x * 0.3, randf_range(0.6, 1.4) + spin, vel.z * 0.3),
 						randf_range(1.3, 2.1), randf_range(0.45, 0.75), 1.7, Color(1.0, 0.92, 0.75, 0.2), 0.55)
 				continue
-			var col := Color(0.5, 0.4, 0.26) if _dome else Color(0.34, 0.18, 0.11) if car.arena.kind == Arena.MAIS else (Color(0.2, 0.24, 0.1) if car.arena.mud_at(p.x, p.z) < 0.35 else Color(0.25, 0.18, 0.11))
+			var col := Color(0.27, 0.235, 0.23) if _ash else Color(0.5, 0.4, 0.26) if _dome else Color(0.34, 0.18, 0.11) if car.arena.kind == Arena.MAIS else (Color(0.2, 0.24, 0.1) if car.arena.mud_at(p.x, p.z) < 0.35 else Color(0.25, 0.18, 0.11))
 			fx.mud.emit(Vector3(p.x + randf_range(-0.2, 0.2), gy + 0.2, p.z + randf_range(-0.2, 0.2)),
 				Vector3(vel.x, randf_range(1.5, 3.5) + spin * 2.0, vel.z),
 				randf_range(0.9, 1.6), randf_range(0.08, 0.2), 0.0, Color(col.r * c, col.g * c, col.b * c, 1.0), 9.8)
@@ -187,6 +189,12 @@ func _physics_process(dt: float) -> void:
 		fx.smoke.emit(Vector3(dp.x, gy + 0.3, dp.z),
 			Vector3(v.x * 0.3 + randf_range(-0.6, 0.6), randf_range(0.3, 1.0), v.z * 0.3 + randf_range(-0.6, 0.6)),
 			randf_range(1.2, 2.0), randf_range(0.6, 0.9), 2.2, Color(0.62, 0.52, 0.38, 0.22), -0.05)
+	# Volcan : poussière de cendre et de scorie, plus rouge et plus dense là où le sol est meuble, presque rien sur les dalles.
+	elif _ash and not air and spd > 7.0 and randf() < dt * spd * (1.1 if _hq else 0.5 if _lv > 0 else 0.16) * (0.35 + 0.9 * mud) * (1.0 - 0.8 * tar):
+		var dp := xf * Vector3(randf_range(-0.5, 0.5) * _W, 0.0, -_L * 0.5)
+		fx.smoke.emit(Vector3(dp.x, gy + 0.3, dp.z),
+			Vector3(v.x * 0.3 + randf_range(-0.6, 0.6), randf_range(0.4, 1.1), v.z * 0.3 + randf_range(-0.6, 0.6)),
+			randf_range(1.3, 2.3), randf_range(0.45, 0.85), 2.8, Color(0.68, 0.5, 0.45, 0.26), 0.05)
 	# Clairière à l'aube : poussière sèche soulevée brièvement, chaude dans la lumière rasante ;
 	# légère et vite retombée, elle ne cache ni le virage suivant ni l'adversaire.
 	elif _dawn and not air and spd > 9.0 and randf() < dt * spd * (0.22 if _hq else 0.12):

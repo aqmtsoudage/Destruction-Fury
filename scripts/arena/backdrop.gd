@@ -34,6 +34,8 @@ const SKIES := {
 	# Une promenade dans les bois (tools/gen_bois_sky.py) : après-midi doré, puis dernières lueurs.
 	"bois": Color(0.8078, 0.8157, 0.6980),
 	"bois_soir": Color(0.8078, 0.5725, 0.4784),
+	# Le réveil du volcan (tools/gen_volcan_sky.py) : juste après le coucher du soleil, seul ciel de l'arène.
+	"volcan": Color(0.4078, 0.3216, 0.3922),
 }
 
 

@@ -2,12 +2,23 @@
 
 ## État livré · Icarus 113 refait, jouable sur Web et Godot
 
-24 décembre 2026. Refonte complète du modèle existant d'après l'Ikarus 311.24 de 1971, PR vers `main`, non fusionnée. Standard 49 344 triangles, xHigh 135 530 (212 255 avant), 46 maillages, 24 matières, WHEELCLASH 0. Sources, mesures et limites dans guides/bs.md ; essais dans log.md.
+24 décembre 2026. Refonte complète du modèle existant d'après l'Ikarus 311.24 de 1971, [PR 243](https://github.com/aqmtsoudage/Destruction-Fury/pull/243), fusion demandée par le propriétaire. Standard 49 344 triangles, xHigh 135 530 (212 255 avant), 46 maillages, 24 matières, WHEELCLASH 0. Sources, mesures et limites dans guides/bs.md ; essais dans log.md.
 
 - Planche : guides/vehicules/bs.jpg.
 - Ouvert : IoU et courbes non certifiables, faute de plan coté du 311 ; aucun essai sur appareil réel ni en multijoueur.
 - À décider par le propriétaire : moteur du jeu (145 ch, six cylindres) contre moteur réel (Csepel D-414, 95 ch, quatre cylindres), laissé tel quel.
-- Prochaine action : essai par le propriétaire sur iPhone et PC, puis décision de fusion.
+- Prochaine action : essai par le propriétaire sur iPhone et PC.
+
+# tw · refonte/ford-f650-tw
+
+## État livré · Effe-560 refaite, jouable sur Web et Godot
+
+24 décembre 2026. Refonte complète de la dépanneuse, d'après un Ford F-650 2017-2021 à cabine simple. [PR 241](https://github.com/aqmtsoudage/Destruction-Fury/pull/241) fusionnée dans `main` à la demande du propriétaire. Standard 44 040 triangles, xHigh 122 928, 55 objets, 23 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/tw.md ; essais dans log.md.
+
+- Planche : guides/vehicules/tw.jpg.
+- Pièces du jeu : `arceau` (tient les gyrophares), `boom` (grue), `levr` (lève-roues et béquilles).
+- Ouvert : recouvrement et contours non certifiés, faute de plan coté ; aucun essai sur appareil réel ni en multijoueur.
+- Prochaine action : essai par le propriétaire sur iPhone et PC.
 
 # o8 · feat/oldschool-citroen-ds21
 

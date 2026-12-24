@@ -45,8 +45,8 @@ func _ready() -> void:
 	# La caméra bouge à chaque image (et non à chaque pas de physique) : pas d'interpolation pour elle.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	near = 0.1
-	# Pacific Fury : le cap ferme la baie à 900 m
-	far = 780.0 if arena and (arena.kind == Arena.STADE_XL or arena.kind == Arena.ALASKA) else 1600.0 if arena and arena.kind == Arena.COTE else 1500.0 if arena and arena.kind == Arena.BOIS else 600.0
+	# Pacific Fury : le cap ferme la baie à 900 m ; volcan : le cratère est à 1 km, les dernières montagnes à 1,9 km
+	far = 780.0 if arena and (arena.kind == Arena.STADE_XL or arena.kind == Arena.ALASKA) else 1600.0 if arena and arena.kind == Arena.COTE else 1500.0 if arena and arena.kind == Arena.BOIS else 2600.0 if arena and arena.kind == Arena.VOLCAN else 600.0
 	fov = 60.0
 	if not Main.no_save:
 		SaveGame.load_game()
@@ -227,7 +227,8 @@ func _process(dt: float) -> void:
 		if arena:
 			# Reste dans l'arène (pendant un tour : le bras se raccourcit, sans passer dans la voiture).
 			# City : la caméra reste dans la rue, à 1,8 m des façades (hors des stores), jamais dans un immeuble.
-			var lim := 2.5 if arena.blocks.is_empty() else -1.8
+			# Volcan : à 1 m des parois du tunnel, libre au-dessus des glissières ailleurs.
+			var lim := 2.5 if arena.blocks.is_empty() else lerpf(-1.0, 1.6, smoothstep(-54.0, -44.0, tp.x)) if arena.kind == Arena.VOLCAN else -1.8
 			var s := arena.psdf(tp.x, tp.z)
 			if s > lim:
 				if _ob == Vector2.ZERO:
@@ -238,6 +239,7 @@ func _process(dt: float) -> void:
 					tp = _arm_in(c, tp, lim, L * 0.5 + 2.2)
 	if arena:
 		tp.y = maxf(tp.y, arena.height_at(tp.x, tp.z) + (1.3 if _ob == Vector2.ZERO else 0.7))
+		tp.y = _under_roof(tp, vm, 0.7)
 	if not _ready_once:
 		_pos = tp
 		_look = lp
@@ -264,11 +266,21 @@ func _process(dt: float) -> void:
 		var dm := L * 0.5 + 1.2
 		if dh < dm:
 			_pos.y = maxf(_pos.y, c.y + 0.9 + sqrt(dm * dm - dh * dh))
+	if arena:
+		_pos.y = _under_roof(_pos, vm, 0.45)
 	var sk := shake
 	global_position = _pos + Vector3(randf_range(-sk, sk), randf_range(-sk, sk) * 0.6, randf_range(-sk, sk))
 	shake *= exp(-dt * 7.0)
 	if global_position.distance_to(_look) > 0.01:
 		look_at(_look, Vector3.UP)
+
+
+## Volcan : hauteur de la caméra placée en p, ramenée sous la voûte du tunnel (marge m). La vue aérienne reste au-dessus : le
+## massif s'efface (VolcanDecor).
+func _under_roof(p: Vector3, vm: int, m: float) -> float:
+	if arena.kind != Arena.VOLCAN or vm == 2:
+		return p.y
+	return minf(p.y, arena.height_at(p.x, p.z) + VolcanData.roof(p.x, p.z) - m)
 
 
 ## Petite secousse quand la voiture suivie roule sur une jante (pneu arraché), au sol et à plus de 3 m/s.

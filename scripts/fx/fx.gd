@@ -250,6 +250,15 @@ func wind() -> float:
 	return _weather.c if _weather else 0.0
 
 
+## Retire les débris dont la place répond à la question posée (volcan : tombés dans la lave).
+func drop_debris(gone: Callable) -> void:
+	for d in _debris.duplicate():
+		var o: Node3D = d["o"]
+		if gone.call(o.global_position):
+			_debris.erase(d)
+			o.queue_free()
+
+
 func _update_debris(dt: float) -> void:
 	var life := Quality.debris_life
 	for i in range(_debris.size() - 1, -1, -1):

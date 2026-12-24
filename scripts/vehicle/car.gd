@@ -102,13 +102,14 @@ var dmg_tot := 0.0
 var last_hit_t := 0.0     # dernier contact avec un adversaire (règle des 60 s)
 var last_by: Car = null
 var last_by_t := -99.0
-var fell := false          # Alaska : tombé dans le gouffre (main.gd, _rules)
+var fell := false          # Alaska : tombé dans le gouffre ; volcan : englouti par la lave (main.gd, _rules)
 var fell_t := -1.0         # heure de cette chute (sim_t), épave poussée comprise ; -1 : pas tombé
 var thin := 0.0            # Alaska : usure de la glace fragile sous la voiture, 0 à 1 (elle cède ; main.gd, _rules)
 var drowned := false       # passé sous la glace en Alaska, ou emporté par le tsunami de Pacific Fury (drown)
 var swept := false         # emporté par le tsunami : Tsunami déplace la voiture à la place de _sink
 var _dr_t := 0.0           # date de la noyade (sim_t)
 var _dr_r := 0.0           # côté où elle donne de la bande en coulant
+var sunk := -1             # volcan : effondrement qui l'a englouti (VolcanPits), -1 sinon
 var place := 0
 # --- modes (étape 5)
 var fury := false         # équipement Fury : bélier, blindage, pots à flammes
@@ -697,6 +698,8 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		else:
 			st.linear_velocity = Vector3.ZERO     # pas de glissade imperceptible dans une pente : le corps se rendort
 			st.angular_velocity = Vector3.ZERO
+	if sunk >= 0:
+		return                     # dans la lave : VolcanPits la fait couler
 	if remote:
 		_net_follow(st)
 		return
@@ -1158,7 +1161,7 @@ func _physics_process(dt: float) -> void:
 		cool()                     # gyrophares, faisceaux et toupie arrêtés aussi
 		_sleep(true)
 		return
-	if cold and not drowned and _doze(dt):
+	if cold and not drowned and sunk < 0 and _doze(dt):
 		return
 	_wheels_vis(dt)
 	_body_vis(dt)

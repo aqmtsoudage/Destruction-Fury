@@ -26,7 +26,7 @@ func _ko(kind: int, t: String) -> void:
 
 
 func run() -> void:
-	var a := {"arene": "0,1,2,3,5,6,7,8,9,10,11", "lim": "20", "mode": "classic", "diff": "medium", "n": "8", "graine": "1"}
+	var a := {"arene": "0,1,2,3,5,6,7,8,9,10,11,12", "lim": "20", "mode": "classic", "diff": "medium", "n": "8", "graine": "1"}
 	for s in OS.get_cmdline_user_args():
 		a[s.get_slice("=", 0)] = s.get_slice("=", 1)
 	_car = load("res://scripts/vehicle/car.gd")
