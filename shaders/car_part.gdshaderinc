@@ -4,8 +4,9 @@
 //   3 lpos_off et dent_k (+ 2 si la pièce projette son ombre), 4 pfold, 5 couleur et métal, 6 émission (énergie comprise) et rugosité,
 //   7 occlusion (0 ou 1), image (0 aucune, 1 phare, 2 feu arrière ; 3 et 4 : les mêmes, ajoutées à l'émission), noircie en
 //     brûlant (0 ou 1 ; énergie de l'image si elle s'ajoute), métal des reflets de
-//     car_metal.gdshader (-1 : reflets de car_part ; -2 : sans reflet, StandardMaterial3D peu métallique).
+//     car_metal.gdshader (-1 : reflets de car_part, -1,25 : de même, et la neige s'y pose ; -2 : sans reflet, StandardMaterial3D peu métallique).
 #include "res://shaders/car_dent.gdshaderinc"
+#include "res://shaders/car_snow.gdshaderinc"
 #include "res://shaders/car_env.gdshaderinc"
 #include "res://shaders/car_fold.gdshaderinc"
 #ifdef LOT
@@ -20,6 +21,7 @@ varying flat vec4 v_opt;
 #else
 #include "res://shaders/cockpit_window.gdshaderinc"
 varying vec3 ck_pos;
+uniform bool snowy = false;                    // garniture extérieure : la neige s'y pose (Alaska)
 
 uniform vec3 albedo : source_color = vec3(0.5);
 uniform float metallic = 0.0;
@@ -31,6 +33,9 @@ uniform float burn = 0.0;
 uniform bool tex_on = false;                   // matériau à image (verre de phare) : couleur et émission
 uniform sampler2D tex : source_color, hint_default_white, filter_linear_mipmap;
 #endif
+
+uniform bool snow_fin = true;                  // faux en Low : un seul bruit
+varying vec3 v_sp;
 
 void vertex() {
 #ifdef LOT
@@ -61,6 +66,17 @@ void vertex() {
 			VERTEX = vec3(0.0);
 		}
 	}
+	v_snow = vec2(0.0);
+	v_sp = lp;
+#ifdef LOT
+	if (df_car_snow > 0.0 && v_opt.w < -1.1 && v_opt.w > -1.5) {
+		v_snow = vec2(snow_amount(lp, (MODEL_MATRIX * vec4(lq[li].y, lq[li + 1].y, lq[li + 2].y, 0.0)).xyz), NORMAL.y);
+	}
+#else
+	if (snowy && df_car_snow > 0.0) {
+		v_snow = vec2(snow_amount(lp, MODEL_MATRIX[1].xyz), NORMAL.y);
+	}
+#endif
 #ifdef LOT
 	vec4 v1 = vec4(VERTEX, 1.0);
 	vec4 r0 = lq[li];
@@ -91,9 +107,13 @@ void fragment() {
 #endif
 	float d = clamp(v_dmg, 0.0, 1.0);
 	vec3 c = albedo * tx * (occ ? COLOR.rgb : vec3(1.0));
-	ALBEDO = c * (1.0 - d * 0.35) * mix(vec3(1.0), vec3(0.06), brn);
-	METALLIC = metallic * (1.0 - d * 0.4);
-	ROUGHNESS = clamp(roughness + d * 0.3, 0.0, 1.0);
+	float sn = 0.0;
+	if (df_car_snow > 0.0 && v_snow.x > 0.0 && FRONT_FACING) {
+		sn = snow_cover(v_sp, v_snow.y, v_snow.x, snow_fin);
+	}
+	ALBEDO = mix(c * (1.0 - d * 0.35) * mix(vec3(1.0), vec3(0.06), brn), SNOW_COL, sn);
+	METALLIC = metallic * (1.0 - d * 0.4) * (1.0 - sn);
+	ROUGHNESS = mix(clamp(roughness + d * 0.3, 0.0, 1.0), 0.95, sn);
 #ifdef LOT
 	vec3 em = lens ? v_emi.rgb + tx * v_opt.z : v_emi.rgb * tx * (1.0 - brn);
 #else
@@ -121,7 +141,7 @@ void fragment() {
 		vec3 f0 = mix(vec3(0.04), c, m);
 		float x = 1.0 - clamp(dot(NORMAL, normalize(VIEW)), 0.0, 1.0);
 		float x5 = x * x * x * x * x;
-		vec3 f = (f0 + (vec3(1.0) - f0) * x5) * (1.0 - rg * 0.85) * (1.0 - brn) * ra;
+		vec3 f = (f0 + (vec3(1.0) - f0) * x5) * (1.0 - rg * 0.85) * (1.0 - brn) * ra * (1.0 - sn);
 		em += car_env(NORMAL, VIEW, INV_VIEW_MATRIX, rg * 4.0) * f * (m > 0.5 ? 1.6 : ENV_GAIN * 0.5) * env_k;
 	}
 	EMISSION = em;
