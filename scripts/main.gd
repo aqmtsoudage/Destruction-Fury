@@ -17,7 +17,7 @@ extends Node3D
 
 # ---------------------------------------------------------------- réglages du match
 ## Lus dans la sauvegarde au lancement de chaque match (voir _load_prefs).
-static var arena_kind := 0           # voir Arena (0 Stade … 7 City)
+static var arena_kind := 0           # voir Arena (0 Stade … 9 Alaska)
 static var player_car := "x4"        # voir scripts/data/vehicle_types.gd
 static var opponents := 7            # 3 à 11 (19 dans le Stade XL)
 static var difficulty := "medium"    # "easy", "medium" ou "hard"
@@ -113,6 +113,11 @@ func _ready() -> void:
 		game_mode = g["md"] if ["classic", "fury", "nawak"].has(g["md"]) else "classic"
 		difficulty = g["df"] if VehicleTypes.DIFFS.has(g["df"]) else "medium"
 		Weather.force = {"wx": g["wx"], "night": g["night"]}
+	# Arène réservée (Alaska : transmission intégrale) : un véhicule enregistré qui n'y est pas admis ne part pas,
+	# même sur une relance ; le menu rouvre sur le choix du véhicule, qui explique la règle.
+	if skip_menu and not net and not Arena.allows(arena_kind, player_car):
+		skip_menu = false
+		MainMenu.start_screen = "veh"
 	if not skip_menu:
 		_show_menu()
 		return
@@ -197,7 +202,7 @@ func _show_menu() -> void:
 	_mcam = Camera3D.new()
 	_mcam.name = "CameraMenu"
 	_mcam.fov = 60.0
-	_mcam.far = 600.0
+	_mcam.far = 780.0 if arena.kind == Arena.ALASKA else 600.0      # Alaska : les montagnes sont à 480 m
 	_mcam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_mcam)
 	_mcam.make_current()
@@ -224,6 +229,9 @@ func _show_menu() -> void:
 		get_tree().reload_current_scene())
 	menu.quit_game.connect(func() -> void: get_tree().quit())
 	menu.start.connect(func() -> void:
+		if not Arena.allows(Arena.valid(int(SaveGame.pref("arena"))), menu.vehicle()):
+			menu.go("veh")          # véhicule non admis dans cette arène : retour au choix, qui l'explique
+			return
 		skip_menu = true
 		get_tree().reload_current_scene())
 	_menu_scene()
@@ -488,8 +496,10 @@ func _spawn_cars(demo := false) -> void:
 	if net and not demo:
 		_spawn_net()
 		return
+	# Modèles admis dans l'arène (Alaska : transmission intégrale seulement) ; jamais plus d'adversaires que la
+	# capacité de l'arène, et la grille n'est jamais complétée par un modèle refusé.
+	var ids: Array = Arena.allowed_types(arena.kind)
 	var n := (12 if arena.kind == Arena.STADE_XL else 7) if demo else clampi(opponents, 1, arena.data.max_cars - 1) + 1
-	var ids: Array = VehicleTypes.TYPES.keys()
 	var pool: Array = []
 	while pool.size() < n:
 		var s := ids.duplicate()
@@ -770,11 +780,23 @@ func _feed(text: String, hot := false) -> void:
 
 
 func _on_eliminated(c: Car, by: Car, dq: bool) -> void:
+	# Alaska : détruite au-dessus du gouffre (choc contre la paroi d'en face, atterrissage), c'est une chute.
+	if arena.kind == Arena.ALASKA and AlaskaData.gorge_d(c.global_position.x, c.global_position.z) < -0.8:
+		c.fell = true
 	if state == State.MENU:
 		return                  # match d'IA des menus : ni message ni public
 	var msg: String
 	if dq:
 		msg = "Disqualifié : aucun contact en 60 s" if c.is_player else "%s disqualifié (aucun contact)" % c.driver_name
+	elif c.fell:
+		if by and c.is_player:
+			msg = "Poussé dans le gouffre par %s" % by.driver_name
+		elif by and by.is_player:
+			msg = "Tu as poussé %s dans le gouffre !" % c.driver_name
+		elif by:
+			msg = "%s a poussé %s dans le gouffre" % [by.driver_name, c.driver_name]
+		else:
+			msg = "Tombé dans le gouffre !" if c.is_player else "%s est tombé dans le gouffre" % c.driver_name
 	elif by:
 		if c.is_player:
 			msg = "Détruit par %s" % by.driver_name
@@ -1263,7 +1285,14 @@ func _rules() -> void:
 	var demo := state == State.MENU
 	for c in cars:
 		if c.alive and not c.remote:
+			# Alaska : un véhicule tombé dans le gouffre est détruit (même règle que akFell dans docs/index.html).
+			if arena.kind == Arena.ALASKA and state != State.COUNT and AlaskaData.fell(c.global_position):
+				c.fell = true
+				c.hp = 0.0
 			if c.hp <= 0.0:
+				# écrasé contre la paroi d'en face avant d'avoir touché le fond : c'est aussi une chute
+				if arena.kind == Arena.ALASKA and AlaskaData.gorge_d(c.global_position.x, c.global_position.z) < -0.8:
+					c.fell = true
 				c.die()
 			elif not demo and state != State.COUNT and state != State.END and Car.sim_t - c.last_hit_t > NO_HIT_LIMIT:
 				c.die(true)

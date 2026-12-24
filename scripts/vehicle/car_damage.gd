@@ -165,6 +165,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 
 	paint = ShaderMaterial.new()
 	paint.shader = preload("res://shaders/car_paint.gdshader")
+	paint.render_priority = 1      # après les autres pièces : la peinture, chère, échoue au test de profondeur là où elles la cachent
 	paint.set_shader_parameter("paint_color", car.paint_color)
 	# Usure et dégâts de la tôle : masques et plis, sauf en Textures « Simples ».
 	paint.set_shader_parameter("dmg_m", DMG_M)

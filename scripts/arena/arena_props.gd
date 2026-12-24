@@ -419,6 +419,13 @@ func _placements() -> Array:
 		if Quality.xq():
 			L.append_array(MaisData.PROPS_XQ)
 		return L
+	if kind == Arena.ALASKA:
+		# Liste de tools/alaska_plan.py (la même sur le Web) : toujours, part du réglage « Décors », puis xHigh.
+		L.append_array(AlaskaData.PROPS)
+		L.append_array(_thin(AlaskaData.PROPS_DC, Quality.amount("dc")))
+		if Quality.xq():
+			L.append_array(AlaskaData.PROPS_XQ)
+		return L
 	if kind == Arena.CITY:
 		# Mobilier du quartier : liste générée par tools/gen_city.py (la même sur le Web).
 		for e: Array in CityData.PROPS:

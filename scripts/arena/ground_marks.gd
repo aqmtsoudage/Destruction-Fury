@@ -16,6 +16,9 @@ extends Node
 ## le rendu (dep_tex, shaders/ground_dome.gdshader) lisent cette même carte ; le relief et la couleur
 ## peints ne reçoivent plus de sillons. Des lignes de course y sont déjà creusées au départ (DOME_LINES,
 ## même formule que tools/gen_arenas.py et docs/index.html).
+## Alaska : même carte de profondeur pour la neige (DQ_SNOW pixels par mètre, aire plus grande) : la roue tasse la
+## neige et s'y enfonce dès le premier passage, davantage dans la neige fraîche des chutes de neige (Weather.snow) ;
+## rien sur la glace vive. Rendu : shaders/ground_snow.gdshader.
 
 const RQ := 4                 # cases d'ornière par mètre
 const MAXS := 20              # traits par appel de dessin (voir ground_blit.gdshader)
@@ -23,6 +26,7 @@ const STAMP_DT := 1.0 / 30.0  # cadence des traces (stampAcc du jeu web)
 const MIP_DT := 0.2           # envoi des traces aux niveaux de détail (gUp du jeu web)
 const FLAT_DT := 0.4          # touffes couchées (tuftUpd du jeu web)
 const DQ := 12                # Dôme : pixels par mètre de la carte de profondeur
+const DQ_SNOW := 8            # Alaska : la même carte, à 8 pixels par mètre (aire de 204 x 160 m)
 const LQ := 16                # Dôme : pixels de dep par case de la carte grossière dlo
 const DOME_TRACK := 0.78      # demi-voie des lignes de course du départ (m)
 ## Lignes de course du départ : ellipse (cx, cz, a, b), profondeur de base (mm), ondes et phase.
@@ -53,6 +57,9 @@ var flat_img: Image
 var flat_tex: ImageTexture
 ## Dôme : carte de profondeur des ornières (mm), sa texture et son état au départ.
 var dome := false
+var snow := false           # Alaska : traces creusées dans la neige, rayures sur la glace
+var deep := false           # carte de profondeur (Dôme, Alaska)
+var dpx := DQ               # ses pixels par mètre
 var dw := 0
 var dh := 0
 var dep := PackedByteArray()
@@ -119,16 +126,20 @@ func setup(p_arena: Arena) -> void:
 	churn.resize(cw * ch)
 	rut.resize(rw * rh)
 	dome = arena.kind == Arena.DOME
-	if dome:
-		dw = cw * DQ
-		dh = ch * DQ
+	snow = arena.kind == Arena.ALASKA
+	deep = dome or snow
+	dpx = DQ_SNOW if snow else DQ
+	if deep:
+		dw = cw * dpx
+		dh = ch * dpx
 		dep.resize(dw * dh)
 		@warning_ignore("integer_division")
 		lw = dw / LQ
 		@warning_ignore("integer_division")
 		lh = dh / LQ
 		dlo.resize(lw * lh)
-		_dome_lines()
+		if dome:
+			_dome_lines()
 		_dep0 = dep.duplicate()
 		_dlo0 = dlo.duplicate()
 		_dlo_img = Image.create_from_data(lw, lh, false, Image.FORMAT_R8, dlo)
@@ -177,7 +188,7 @@ func clear() -> void:
 		t.generate_mipmaps()
 	churn.fill(0.0)
 	rut.fill(0.0)
-	if dome:
+	if deep:
 		dep = _dep0.duplicate()
 		dlo = _dlo0.duplicate()
 		_dep_dirty = true
@@ -198,9 +209,9 @@ func clear() -> void:
 
 ## Profondeur d'ornière (m), interpolée entre les cases (rutAt du jeu web).
 func rut_at(x: float, z: float) -> float:
-	if dome:
-		var gx := clampf((x + ox) * DQ - 0.5, 0.0, dw - 1.001)
-		var gz := clampf((z + oz) * DQ - 0.5, 0.0, dh - 1.001)
+	if deep:
+		var gx := clampf((x + ox) * dpx - 0.5, 0.0, dw - 1.001)
+		var gz := clampf((z + oz) * dpx - 0.5, 0.0, dh - 1.001)
 		var a := int(gx)
 		var b := int(gz)
 		var q := b * dw + a
@@ -322,6 +333,13 @@ func _stamp_car(c: Car) -> void:
 			if slip > 0.4:
 				_add(seg, Vector4(14.0 / 255.0, 14.0 / 255.0, 14.0 / 255.0, clampf((slip - 0.3) * 0.3, 0.0, 0.35)), Vector4(ww * 0.9, 0.0, 0.0, 0.0), ww * 0.9)
 			continue
+		if snow and arena.data.ice[ci] > 0.5:
+			# Glace (Alaska) : ni ornière ni neige retournée ; une rayure claire, plus large et plus blanche quand
+			# la roue patine ou glisse. Mêmes couleurs que stamp() de docs/index.html.
+			if sp > 1.0:
+				var iw := ww * (0.35 + minf(0.6, slip))
+				_add(seg, Vector4(225.0 / 255.0, 235.0 / 255.0, 245.0 / 255.0, 0.1 + minf(0.35, slip * 0.5)), Vector4(iw, 0.0, 0.0, 0.0), iw)
+			continue
 		# Terre : boue retournée, ornière, sillon (relief puis couleur).
 		var nc := minf(0.55, churn[ci] + 0.0016 * mf + slip * 0.012)
 		if _flat_on and churn[ci] <= 0.1 and nc > 0.1:
@@ -341,6 +359,33 @@ func _stamp_car(c: Car) -> void:
 				var d0 := float(dep[clampi(floori((q.y + oz) * DQ), 0, dh - 1) * dw + clampi(floori((q.x + ox) * DQ), 0, dw - 1)])
 				var dc := minf((0.03 + m * 0.075) * rutk * 1000.0, d0 + maxf(1.0, dq * 1000.0 * clampf(ln / 0.25, 0.17, 1.0)))
 				_dig(pr.x, pr.y, p.x, p.y, dc, c.ww * 0.42, 0.3 + 0.35 * clampf(slip * 0.8 + m * 0.5, 0.0, 1.0), mv)
+			continue
+		if snow:
+			# Neige (Alaska) : la roue tasse la neige et s'y enfonce. Premier passage : 12 mm sur la neige tassée,
+			# 30 mm dans la poudreuse, 60 mm de plus dans la neige fraîche des chutes de neige. Le creux
+			# s'approfondit ensuite à chaque passage (et sous une roue qui patine sur place) jusqu'au sol dur :
+			# 30 à 105 mm selon la neige, 80 mm de plus de neige fraîche, 150 mm au plus. Parois à 45°.
+			# Le creux est ouvert jusqu'au bord avant de l'appui de la roue, là où elle sera au prochain tampon
+			# (longueur parcourue + 0,2 m) : la roue avant roule dans son creux, pas devant. Rien sur la glace.
+			# Mêmes nombres que stamp() de docs/index.html.
+			var fs: float = Weather.snow
+			var ln := pr.distance_to(p)
+			if ln < 3.0:
+				var mv := ln > 0.05
+				var u := (p - pr) / ln if mv else Vector2.ZERO
+				var e := p + u * (ln + 0.2)
+				if arena.data.ice[clampi(floori(e.y + oz), 0, ch - 1) * cw + clampi(floori(e.x + ox), 0, cw - 1)] > 0.5:
+					e = p
+				var q := e + u * (1.5 / dpx)
+				var d0 := float(dep[clampi(floori((q.y + oz) * dpx), 0, dh - 1) * dw + clampi(floori((q.x + ox) * dpx), 0, dw - 1)])
+				var step := (1.6 + m * 6.5) * mf * (1.0 + slip * 1.6) * (1.6 if lost else 1.0)
+				var inc := maxf(1.0, step * clampf(ln / 0.25, 0.17, 1.0)) if mv else step * 0.17 * minf(1.0, slip * 3.0)
+				_dig(pr.x, pr.y, e.x, e.y, minf(minf(150.0, 30.0 + m * 75.0 + 80.0 * fs), maxf(12.0 + 18.0 * m + 60.0 * fs, d0 + inc)), c.ww * 0.42, 1.0, mv)
+			# Couleur : neige tassée bleu-gris au fond de la trace, liseré clair de neige rejetée.
+			var sa := clampf((0.06 + m * 0.1 + slip * 0.22) * mf, 0.0, 0.45) * (1.8 if lost else 1.0)
+			_add(seg, Vector4(236.0 / 255.0, 241.0 / 255.0, 248.0 / 255.0, sa * 0.5), Vector4(ww * 1.7, 0.0, 0.0, 0.0), ww * 1.7)
+			var sw := ww * (0.6 if lost else 1.0)
+			_add(seg, Vector4(150.0 / 255.0, 168.0 / 255.0, 196.0 / 255.0, sa) if m < 0.35 else Vector4(132.0 / 255.0, 152.0 / 255.0, 186.0 / 255.0, sa), Vector4(sw, 0.0, 0.0, 0.0), sw)
 			continue
 		var a := clampf((0.06 + m * 0.1 + slip * 0.22) * mf, 0.0, 0.45) * (1.8 if lost else 1.0)
 		_rut_line(pr.x, pr.y, p.x, p.y, (0.0016 + m * 0.0065) * rutk * mf * (1.0 + slip * 1.6) * (1.6 if lost else 1.0), (0.03 + m * 0.075) * rutk)
@@ -410,25 +455,25 @@ func _rut_line(x0: float, z0: float, x1: float, z1: float, d: float, mx: float) 
 	_rut_add(li, lj, d * 0.5 * mult, mx)
 
 
-## Dôme : creuse un tronçon de trace dans la carte de profondeur. Fond plat de demi-largeur hw (m) à la
+## Dôme, Alaska : creuse un tronçon de trace dans la carte de profondeur. Fond plat de demi-largeur hw (m) à la
 ## profondeur dc (mm), talus de pente sl (0,65 = 33°, angle de repos du sable) ; on garde le plus profond.
 ## Même calcul que dome_stamp (tools/gen_arenas.py) et dig (docs/index.html).
 func _dig(x0: float, z0: float, x1: float, z1: float, dc: float, hw: float, sl: float, butt := false) -> void:
 	var R := hw + dc / (1000.0 * sl)
-	var i0 := maxi(0, floori((minf(x0, x1) - R + ox) * DQ))
-	var i1 := mini(dw - 1, floori((maxf(x0, x1) + R + ox) * DQ))
-	var j0 := maxi(0, floori((minf(z0, z1) - R + oz) * DQ))
-	var j1 := mini(dh - 1, floori((maxf(z0, z1) + R + oz) * DQ))
+	var i0 := maxi(0, floori((minf(x0, x1) - R + ox) * dpx))
+	var i1 := mini(dw - 1, floori((maxf(x0, x1) + R + ox) * dpx))
+	var j0 := maxi(0, floori((minf(z0, z1) - R + oz) * dpx))
+	var j1 := mini(dh - 1, floori((maxf(z0, z1) + R + oz) * dpx))
 	var dx := x1 - x0
 	var dz := z1 - z0
 	var l2 := dx * dx + dz * dz
 	var il := 1.0 / l2 if l2 > 1e-9 else 0.0
 	var k := sl * 1000.0
 	for j in range(j0, j1 + 1):
-		var pz := (j + 0.5) / DQ - oz - z0
+		var pz := (j + 0.5) / dpx - oz - z0
 		var row := j * dw
 		for i in range(i0, i1 + 1):
-			var px := (i + 0.5) / DQ - ox - x0
+			var px := (i + 0.5) / dpx - ox - x0
 			var t := (px * dx + pz * dz) * il
 			if butt and t > 1.0:
 				continue             # bout franc à l'avant : la roue n'a pas encore creusé devant elle
