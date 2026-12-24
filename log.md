@@ -5095,6 +5095,40 @@ Claude Code · `feat/oldschool-ferrari-250-gt-lusso` · base `d2d4ceb` (branche 
 - **Non vérifié.** Carte graphique réelle, images par seconde, iPhone, Mac, multijoueur, autres arènes que le Stade et le Stade XL.
 - **Prochaine action.** Essai par le propriétaire sur iPhone et PC, puis décision de fusion.
 
+## 23 décembre 2026 — La Précieuse (o3), premier jalon · Coupé de 1967, paquets et raccordement aux deux jeux
+
+Claude Code · `feat/oldschool-porsche-911s` · base [07908c7](https://github.com/aqmtsoudage/Destruction-Fury/commit/07908c7f) (branche de La Féline, pas encore dans `main`) · Web et Godot
+
+- **Avant.** Aucune voiture à moteur arrière des années 1960 ; la catégorie Old School ne contenait que `o1`. L'identifiant `o3` était libre.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — Bloc `O3-BEGIN…END` : `O3Skin` (caisse continue), `O3Vit` (plan des vitres latérales), `O3Bump` (pare-chocs), `hullfix_o3` (ouvertures), `rim_o3` (jantes à cinq branches), `o3_x`, `o3_roue`, `o3_habitacle` (cinq cadrans, conduite à gauche), `o3_moteur` (six à plat sous le couvercle arrière, roue de secours et réservoir à l'avant). Fiche `SPEC0`, `GAME`, `RK`, `EXH` et une ligne dans `wheel`. Rien n'est repris de `rc`, aucun autre véhicule touché.
+- **Sources.** Fiche d'homologation FIA 547, plan coté d'usine, photos d'époque et de musée. Aucune image source dans le dépôt.
+- **Paquets** (`pack_veh.py`, `dfv_to_glb.py`, `IDS=o3`) — `docs/veh/{std,xq}/o3.dfv.gz`, `assets/vehicles/o3.glb`, `assets/vehicles/xq/o3.glb`, index et `vehicles_meta.gd`. Standard 41 783 triangles, xHigh 132 688, 47 maillages ; `WHEELCLASH` 0 dans les deux qualités.
+- **Raccordement** — `TYPES`, `VNAME`, `CATS`, `SIL`, `ENGP`, `FLUSH`, `UBR` ([docs/index.html](docs/index.html)) ; [vehicle_types.gd](scripts/data/vehicle_types.gd), [shop.gd](scripts/data/shop.gd), [silhouettes.gd](scripts/ui/silhouettes.gd), [sound.gd](scripts/core/sound.gd), `FLUSH` de [car_damage.gd](scripts/vehicle/car_damage.gd), `UB_REAR` de [car_extras.gd](scripts/vehicle/car_extras.gd) ; `DEFAULT_IDS` de [dfv_package.py](tools/dfv_package.py).
+- **Données de conduite** — 1 030 kg, 160 ch à 6 600 tr/min, 178 N·m à 5 200, 225 km/h, `eng` r, 42 % du poids sur l'avant (estimé). `armor` 1,08, `grip` 1,06, `steer` 0,9 : réglages de jeu.
+- **Moteur masqué après un choc** — La cloison et le panneau arrière du bac passaient devant le moteur au choc arrière du banc web. Cloison avancée sous la tablette, panneau abaissé : le moteur reste visible.
+- **Tests** — `test_dfv_packages.py` 49 + 49 et `test_web_vehicle_packages.js` : OK. `drive_web.js` : 49 véhicules OK (`o3` 0-50 en 1,69 s, 2,91 s dans la boue ; `a6` 1,48 et 3,30 ; `o1` 1,63 et 3,42). `drive.tscn` : 0 écart. Import Godot sans erreur. Chocs web avant, arrière et côté en Low, arrière en Standard.
+- **Reste à faire.** Fiche et vignette, dégâts xHigh et Godot, parties dans les trois modes, mesures finales, planche, guide, PR.
+
+## 24 décembre 2026 — La Précieuse (o3), deuxième jalon · Finitions, essais dans les deux jeux, fiche, planches et guide
+
+Claude Code · `feat/oldschool-porsche-911s` · base [744f5f5](https://github.com/aqmtsoudage/Destruction-Fury/commit/744f5f5c) · suite de l'entrée « premier jalon » · Web et Godot
+
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** (bloc `O3` seul) — `O3Skin` : marche d'un millimètre en bas d'aile avant (raccord à x = 0,36 m) remplacée par une transition progressive ; panneau de plaque creusé à partir du joint du capot moteur, sans marche dentelée. `o3_x` : joint du capot moteur d'un seul trait. `o3_habitacle` : tablier derrière la planche (on voyait l'arrière des phares par le pare-brise), cuir et casquette noirs mats.
+- **Paquets** — `o3` seul régénéré. Standard 41 805 triangles, xHigh 132 696, 47 maillages, 22 matières, `WHEELCLASH` 0 dans les deux qualités.
+- **Conduite** — `armor` 1,08 → 1,03 : nez un peu plus exposé que celui d'`o1`, comme demandé. `o3` passe avant `o1` dans `CATS` et `Shop.CATS` (ordre par masse à vide).
+- **Fiche, guides** — `docs/fiches/o3.webp`, `o3_v.webp`, `assets/ui/fiches/o3.res`, `o3_v.res` ; [guides/o3.md](guides/o3.md), planche et contrôles dans `guides/vehicules/` ; liste d'[Old School](guides/oldschool.md) ; 49 véhicules dans AGENTS.md et README.md.
+- **Contrôle** — IoU xHigh 0,9893 profil, 0,9947 dessus, 0,9896 face, 0,9896 dos ; Standard 0,9895 au moins . Écarts des courbes : médiane 1,25 mm, moyenne 3,02 mm (objectif 3), 95,4 % sous 10 mm. Non tenus : silhouettes de face et de dos, capot moteur vu de dos, phare vu de dessus ; détail dans le guide.
+- **Tests Web** (Chromium, rendu logiciel, avant la dernière retouche) — Choix par le menu (onglet Old School, carte, départ), puis 6 s de conduite : Low Nawak, Standard Classique et Fury, xHigh Classique, `o3` chargé depuis son propre paquet, 0 erreur. Chocs avant, arrière et côté en Low, arrière en Standard. `lots_web` Standard : 9 états, 0 écart. `paint_check_web` `fit` : aucune matière mal rangée. `drive_web.js` : 49 véhicules OK.
+- **Tests Godot** (4.7, OpenGL logiciel ou sans affichage) — Six chocs en Standard et xHigh, relus ; parties Low Classique, Standard Fury, xHigh Nawak avec le `o3.glb` de la bonne qualité ; `cockpit_fit`, `cockpit_match` Standard Nawak, `fury_kits` High : OK ; `drive.tscn` : 49 véhicules, 0 écart avec le web.
+- **Caractère** (banc web non versé) — Lever de pied à 60 km/h en virage : dérive de 15,6° contre 10,6° plein gaz ; `o1` 8,0 et 11,1, `e3` 11,1 et 12,9. Face contre `ct` à 40 km/h : 5,2 % de vie perdue (`o1` 5,0, `e3` 4,7) ; arrière 9,4 % ; côté 13,9 %.
+- **Refaits sur les paquets définitifs** — Web : parties xHigh Nawak, Standard Classique, Low Fury ; chocs avant, arrière et côté en Standard et xHigh ; `lots_web` Standard ; 0 erreur. Godot : import, six chocs en Standard et xHigh, trois parties, `cockpit_fit`, `cockpit_match`, `fury_kits`. Paquets : `test_dfv_packages.py` 49 Standard et 49 xHigh, `test_web_vehicle_packages.js`. Pas refaits après la retouche du joint arrière : `paint_check_web`, bancs de conduite et de caractère, dont les données n'ont pas bougé.
+- **Fusion de la branche de La Féline (b1ea57c, qui contient `main` avec Alaska)** — Conflits dans AGENTS.md, README.md (49 véhicules, 9 arènes) et ce journal (les deux côtés gardés). Refait après : import Godot, trois parties Godot (Low Fury, Standard Classique, xHigh Nawak), `drive.tscn` 49 véhicules à 0 écart, `drive_web.js` sur `o3`, `o1`, `e3`, `rc`, tests de paquets, parties web Standard Fury et xHigh Classique, `alaska_web.js acces` : 20 véhicules admis, `o3` (propulsion) refusée. Chocs, `lots_web`, cockpit et kits : pas refaits après la fusion.
+- **Constaté, non corrigé** — `tools/regression/paint_check.gd` ne compile plus : sa redéfinition d'`add_debris` ne suit plus la signature du jeu. Antérieur à cette branche, hors mission.
+- **Non vérifié** — iPhone, Mac, carte graphique réelle, images par seconde, mémoire, multijoueur, arènes autres que le Stade, partie jouée jusqu'au bout.
+- **Fusion de `main` (eb3e5dd : La Féline, La Diva, La Sauvage, Pacific Fury, feu et fumée)** — Conflits d'inscription : versions de `main` reprises, `o3` réinscrite dans `TYPES`, `VNAME`, `CATS`, `SIL`, `ENGP`, `FLUSH`, `UBR`, leurs pendants Godot, `DEFAULT_IDS`, les index et `vehicles_meta.gd`. Ordre d'Old School : `o3`, `o4`, `o1`, `o7`. 51 véhicules. Par rapport à `main`, seule `o3` s'ajoute ; ses paquets n'ont pas changé.
+- **Refait après cette fusion** — Paquets 51 Standard et 51 xHigh, `test_web_vehicle_packages.js` ; import Godot ; `drive_web.js` 51 véhicules OK et `drive.tscn` 0 écart ; parties Godot Low Fury, Standard Classique, xHigh Nawak ; parties web par le menu Low Nawak, Standard Fury, xHigh Classique, 0 erreur ; `cockpit_fit`, `fury_kits`. Pas refaits : chocs, `lots_web`, `cockpit_match`, `paint_check_web`, accès aux arènes réservées.
+- **Prochaine action** — Essai du propriétaire sur PC et iPhone. Fusion de la PR 223 dans `main` demandée par le propriétaire.
+
 ## 24 décembre 2026 — La Riviera (o5), premier jalon · Modèle Blender, paquets et raccordement aux deux jeux
 
 Claude Code · `feat/oldschool-mercedes-280sl` · base [55bae28](https://github.com/aqmtsoudage/Destruction-Fury/commit/55bae28) (branche de La Féline, non fusionnée) · suite des entrées « La Féline (o1) » · Web et Godot
@@ -5152,3 +5186,12 @@ Claude Code · `feat/oldschool-mercedes-280sl` · base [5e0b5d7](https://github.
 - **Tests Web** (Chromium, rendu logiciel) — Paquets 51 + 51 et 102, `drive_web.js` (`o1`, `o4`, `o5`, `o7`), départs en Low Nawak, Standard Classique et xHigh Fury, garage au clic en 393 × 760 et 1280 × 720 : 0 erreur. `cote_regles_web.js` 39/39.
 - **Tests Godot** (4.7, rendu logiciel) — Import, `drive.tscn` (mêmes quatre, 0 écart avec le web), mêmes trois départs, `cockpit_fit` : 0 erreur de script. `cote_regles.gd` 38/38.
 - **Limites** — Chocs et `cockpit_match` non refaits : le code des dégâts n'a reçu que les identifiants et le verre d'`o4`. Aucun appareil réel, ni FPS ni multijoueur.
+
+## 24 décembre 2026 — La Riviera (o5), sixième jalon · Fusion de `main` (La Précieuse)
+
+Claude Code · `feat/oldschool-mercedes-280sl` · base [5aeea2b](https://github.com/aqmtsoudage/Destruction-Fury/commit/5aeea2b), fusion de [f6a37fb](https://github.com/aqmtsoudage/Destruction-Fury/commit/f6a37fb) (PR 223 `o3`) · PR 228 · Web et Godot
+
+- **Conflits.** Mêmes listes qu'aux deux jalons précédents, `o3` et `o5` gardées, ordre du garage : `o3`, `o4`, `o1`, `o5`, `o7`. Paquets et modèles d'`o5` inchangés. `AGENTS.md`, `README.md` : 52 véhicules.
+- **Tests Web** (Chromium, rendu logiciel) — Paquets 52 + 52 et 104, `drive_web.js` (`o3`, `o5`, `o7`), départs en Low Nawak, Standard Classique et xHigh Fury, garage au clic en 393 × 760 et 1280 × 720 : 0 erreur. `cote_regles_web.js` 39/39.
+- **Tests Godot** (4.7, rendu logiciel) — Import, `drive.tscn` (mêmes trois, 0 écart avec le web), mêmes trois départs, `cockpit_fit` : 0 erreur de script. `cote_regles.gd` 38/38.
+- **Limites** — Chocs et `cockpit_match` non refaits : le code des dégâts n'a reçu que l'identifiant `o3`. Aucun appareil réel, ni FPS ni multijoueur.

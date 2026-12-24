@@ -2,11 +2,21 @@
 
 ## État livré · La Riviera, jouable sur Web et Godot
 
-24 décembre 2026. Voiture d'Old School, [PR 228](https://github.com/aqmtsoudage/Destruction-Fury/pull/228) vers `main`, non fusionnée ; à jour avec La Féline (`o1`), La Diva (`o4`) et La Sauvage (`o7`). Standard 49 741 triangles, xHigh 146 900, 48 maillages, 25 matières, WHEELCLASH 0. Sources, mesures et limites dans guides/o5.md ; essais dans log.md.
+24 décembre 2026. Voiture d'Old School, [PR 228](https://github.com/aqmtsoudage/Destruction-Fury/pull/228) vers `main`, non fusionnée ; à jour avec La Féline (`o1`), La Précieuse (`o3`), La Diva (`o4`) et La Sauvage (`o7`). Standard 49 741 triangles, xHigh 146 900, 48 maillages, 25 matières, WHEELCLASH 0. Sources, mesures et limites dans guides/o5.md ; essais dans log.md.
 
 - Planche : guides/vehicules/o5.jpg. Contrôles : guides/vehicules/o5-controles.jpg.
 - Ouvert : silhouettes de 0,94 à 0,98 contre deux dessins qui se contredisent, seuil de 0,985 non atteint ; aucun essai sur appareil réel.
 - Prochaine action : essai par le propriétaire, puis décision de fusion.
+
+# o3 · feat/oldschool-porsche-911s
+
+## État livré · La Précieuse, jouable sur Web et Godot
+
+24 décembre 2026. Quatrième voiture d'Old School, [PR 223](https://github.com/aqmtsoudage/Destruction-Fury/pull/223) fusionnée dans `main` à la demande du propriétaire. Standard 41 805 triangles, xHigh 132 696, 47 maillages, 22 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o3.md ; essais dans log.md.
+
+- Planche : guides/vehicules/o3.jpg. Contrôles : guides/vehicules/o3-controles.jpg.
+- Ouvert : silhouettes de face et de dos au-dessus de l'objectif en millimètres (le plan d'usine se contredit de 4 à 9 mm en largeur) ; aucun essai sur appareil réel.
+- Prochaine action : essai par le propriétaire sur PC et iPhone.
 
 # o7 · feat/oldschool-mustang-1967
 
