@@ -2,7 +2,7 @@
 
 ## État livré · La Riviera, jouable sur Web et Godot
 
-24 décembre 2026. Voiture d'Old School, [PR 228](https://github.com/aqmtsoudage/Destruction-Fury/pull/228) vers `main`, non fusionnée ; à jour avec La Féline (`o1`), La Précieuse (`o3`), La Diva (`o4`) et La Sauvage (`o7`). Standard 49 741 triangles, xHigh 146 900, 48 maillages, 25 matières, WHEELCLASH 0. Sources, mesures et limites dans guides/o5.md ; essais dans log.md.
+24 décembre 2026. Voiture d'Old School, [PR 228](https://github.com/aqmtsoudage/Destruction-Fury/pull/228) vers `main`, non fusionnée ; à jour avec La Féline (`o1`), La Flèche (`o2`), La Précieuse (`o3`), La Diva (`o4`) et La Sauvage (`o7`). Standard 49 741 triangles, xHigh 146 900, 48 maillages, 25 matières, WHEELCLASH 0. Sources, mesures et limites dans guides/o5.md ; essais dans log.md.
 
 - Planche : guides/vehicules/o5.jpg. Contrôles : guides/vehicules/o5-controles.jpg.
 - Ouvert : silhouettes de 0,94 à 0,98 contre deux dessins qui se contredisent, seuil de 0,985 non atteint ; aucun essai sur appareil réel.

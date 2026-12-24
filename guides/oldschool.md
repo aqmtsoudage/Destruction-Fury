@@ -17,7 +17,7 @@ Rien n'entre dans `CATS`, `TYPES`, `REAL` ou les index avant l'intégration comp
 | ID | Modèle | Profil voulu | Contrepartie attendue | État |
 |---|---|---|---|---|
 | `o1` | Jaguar Type E 3.8 | [La Féline](o1.md) : vitesse, élégance | nez vulnérable, arrière mobile, garde au sol | intégré |
-| `o2` | Alpine A110 1600 S | agilité | très légère, peu protégée | à faire |
+| `o2` | Alpine A110 1600 S | [La Flèche](o2.md) : agilité | très légère, peu protégée | intégré |
 | `o3` | Porsche 911 S 2.0 | [La Précieuse](o3.md) : vivacité, motricité arrière | décroche au lever de pied, peu protégée | intégré |
 | `o4` | Ferrari 250 GT Lusso | [La Diva](o4.md) : vitesse, reprises | fragile, peu de couple à bas régime | intégré |
 | `o5` | Mercedes 280 SL | [La Riviera](o5.md) : équilibre, masse, blindage | aucun point dominant, freinage plus long, vire moins | intégré |
