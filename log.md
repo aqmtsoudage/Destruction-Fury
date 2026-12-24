@@ -4603,3 +4603,14 @@ Claude Code · `perf/godot-pixel` · base [12f1755](https://github.com/aqmtsouda
 - **Constaté, non corrigé.** [tools/regression/paint_check.gd](tools/regression/paint_check.gd) ne compile plus sur `main` : son `FxStub.add_debris` n'a pas le paramètre `flat` ajouté à `Fx.add_debris`.
 - **Fusion de `main`** (`5f7a383`, Alaska et PR 214). Conflit dans `_build_ground` : le sol de neige d'Alaska (`ground_snow.gdshader`) suit la même règle, priorité 2. Image comparée en partie réelle, Low, trois vues : Alaska, Clairière et Parking identiques (0,12 % au plus, autant que le témoin) ; Champ de maïs 3 à 13 %, comme deux images de la même version (maïs dans le vent). Import sans erreur.
 - **Reprise.** Mission terminée, fusionnée à la demande du propriétaire ([PR 221](https://github.com/aqmtsoudage/Destruction-Fury/pull/221)). À faire : mesurer sur un vrai PC avec le compteur caché.
+
+## 24 décembre 2026 — La Flèche (o2) · fiche, planches, guide et reprise
+
+Claude Code · `feat/oldschool-alpine-a110` · après fusion de `main` (`bafed22`) · données et documentation, aucun code modifié
+
+- **Ajouts.** [guides/o2.md](guides/o2.md) (sources, mesures, limites, lignes exactes de raccord), planches `guides/vehicules/o2.jpg` et `o2-controles.jpg`, fiche et vignette du garage web et Godot.
+- **Raccord d'essai, copie non commise.** Le bloc mécanique commun (`UBR`, `UB_REAR`) dépassait sous le pare-chocs arrière : clé `ub:.22` ajoutée aux données de raccord. Catalogue, carte, vignette et silhouette bons sur le web.
+- **Essais refaits après la fusion.** Web : douze chocs (Low, xHigh), matchs Classique, Fury et Nawak en Low, sans erreur. Godot : quatre départs de match à huit voitures avec `o2` au volant (Classique Low et xHigh, Fury High, Nawak Standard), chocs en Low, banc de conduite sans écart avec le web.
+- **Constat hors périmètre.** `tools/damage_test/web_test.js` s'arrête sur « Qualité ou modèles non conformes » depuis le chargement à la demande : il attend tous les modèles en mémoire. Contourné dans la copie d'essai, non corrigé dans le dépôt.
+- **Décision.** La catégorie Old School n'est pas créée ici : elle vient du pilote Jaguar (`o1`), introuvable dans le dépôt.
+- **Prochaine action.** Une fois la catégorie sur `main`, appliquer la section « Raccord au catalogue » de [guides/o2.md](guides/o2.md) dans les deux jeux, puis refaire les bancs de conduite, de chocs et de match.
