@@ -9,6 +9,17 @@
 - Ouvert : arrière et dessus non certifiés, faute de plan ; face à 98,2 % et avant complet à 97,9 % pour 98,5 ; aucun essai sur appareil réel ni en multijoueur.
 - Prochaine action : relecture de la planche par le propriétaire, puis essai sur iPhone et PC.
 
+# bs · refonte/ikarus-311-bs
+
+## État livré · Icarus 113 refait, jouable sur Web et Godot
+
+24 décembre 2026. Refonte complète du modèle existant d'après l'Ikarus 311.24 de 1971, [PR 243](https://github.com/aqmtsoudage/Destruction-Fury/pull/243), fusion demandée par le propriétaire. Standard 49 344 triangles, xHigh 135 530 (212 255 avant), 46 maillages, 24 matières, WHEELCLASH 0. Sources, mesures et limites dans guides/bs.md ; essais dans log.md.
+
+- Planche : guides/vehicules/bs.jpg.
+- Ouvert : IoU et courbes non certifiables, faute de plan coté du 311 ; aucun essai sur appareil réel ni en multijoueur.
+- À décider par le propriétaire : moteur du jeu (145 ch, six cylindres) contre moteur réel (Csepel D-414, 95 ch, quatre cylindres), laissé tel quel.
+- Prochaine action : essai par le propriétaire sur iPhone et PC.
+
 # tw · refonte/ford-f650-tw
 
 ## État livré · Effe-560 refaite, jouable sur Web et Godot
