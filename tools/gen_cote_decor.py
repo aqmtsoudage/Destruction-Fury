@@ -509,7 +509,7 @@ FLOOR = (-320.0, -140.0, 640, 128)             # carte du fond : x et z du coin,
 
 def floor_map():
     """Carte du fond pour l'océan (écume, transparence du bord) : hauteur du sol, aire puis baie, bornée de -0,6 à
-    1,2 m (le tsunami monte à CoteData.TSU[2]).
+    1,2 m (sur la plage, la nappe du tsunami porte sa propre épaisseur d'eau : CoteDecor._flood_sheet).
     Bloc de type 2 du fichier : en-tête, puis x0, z0, pas, demi-amplitude (float32), puis 2 octets par point
     (poids fort, poids faible), hauteur linéaire : (h / 1,2 + 1) x 32767,5. Un pas vaut 0,04 mm : la plage est
     presque plate au ras de l'eau, et sur un octet (5 mm, puis 2 mm en racine) le bord de la nappe dessinait des
