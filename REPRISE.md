@@ -1,3 +1,13 @@
+# o6 · feat/oldschool-aston-martin-db5
+
+## État livré · Le Gentleman, modèle et paquets, non raccordé
+
+24 décembre 2026. Aston Martin DB5 4.0 de 1964, destinée à Old School. PR dédiée, non fusionnée. Standard 49 703 triangles, xHigh 148 769, 48 maillages, 23 matières, WHEELCLASH 0. Mesures, sources, limites et lignes de raccordement dans guides/o6.md ; essais dans log.md.
+
+- Planche : guides/vehicules/o6.jpg.
+- Ouvert : la catégorie Old School n'est pas sur main (PR 222), `o6` n'est donc pas inscrit au catalogue. Face à 98,29 % pour 98,5 ; ouïes, phares, feux et calandre calés sur photos ; aucun essai sur appareil réel.
+- Prochaine action : après fusion de la PR 222, fusionner main ici, appliquer « Raccordement réservé » de guides/o6.md, refaire les essais en jeu.
+
 # e3 · feat/classics-bmw-m3-e30
 
 ## État livré · Jouable sur Web et Godot

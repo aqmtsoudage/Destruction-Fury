@@ -4589,3 +4589,20 @@ Claude Code · `feat/oldschool-aston-martin-db5` · base [bafed22](https://githu
 - **Lignes intérieures** (800 px/m) : médiane 1,2 mm, moyenne 3,0, 89,6 % sous 10 mm (objectif 90). Portes, vitres, capot, coffre et passages de roue tiennent médiane et moyenne ; ouïe, phares, feux et calandre suivent les photos calées et le profil d'usine, que le plan contredit de 15 à 29 mm.
 - **Tests.** `test_dfv_packages.py` : 48 modèles par qualité validés. Chargeur web : `test_web_vehicle_packages.js` passe.
 - **Limites.** Rien n'apparaît encore dans les jeux : `TYPES`, `REAL`, `CATS` et le reste attendent la catégorie sur `main`.
+
+## 24 décembre 2026 — Le Gentleman (o6) : tôle régularisée, fiches, planche et documentation
+
+Claude Code · `feat/oldschool-aston-martin-db5` · base [79d96bd](https://github.com/aqmtsoudage/Destruction-Fury/commit/79d96bd) · suite de l'entrée précédente · modèle Blender, paquets web et Godot, aucun raccordement au catalogue
+
+- **Avant.** La tôle d'`o6` portait environ 750 triangles longs et fins (plancher, bandes le long des portes). `BodyMesh.refine` et `tess` les divisaient au chargement : 66 424 triangles en Low et 101 992 en Standard, contre 41 356 et 64 475 pour La Féline.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — `O6Skin.ferme` coupe les arêtes de plus de 30 cm (24 en xHigh) et bascule les autres quand les triangles y gagnent et que la nouvelle arête suit le galbe. `NT` passe à (34800, 6350). Propre à `o6`, aucune fonction commune modifiée.
+- **Essai écarté** : `beautify_fill` sans condition de galbe. Moins de triangles (37 674 en Low), mais reflets dentelés sur le flanc.
+- **Résultat.** 46 536 en Low, 71 792 en Standard, 135 572 en High, 292 448 en xHigh une fois affinée. Export : 49 703 et 148 769 triangles, `WHEELCLASH` 0. IoU inchangée : 0,9878, 0,9829, 0,9874, 0,9906.
+- **Paquets** — `docs/veh/{std,xq}/o6.dfv.gz`, `assets/vehicles/o6.glb`, `assets/vehicles/xq/o6.glb` refaits ; entrée `o6` de `vehicles_meta.gd` mise à jour.
+- **Jante** — `rim_o6` : le fond sombre s'arrêtait avant la jante et laissait un anneau gris derrière les rayons dans `rim_o6.jpg` ; porté au bord, texture refaite (web et Godot).
+- **Catalogue** — Fiche et vignette `docs/fiches/o6{,_v}.webp` et `assets/ui/fiches/o6{,_v}.res`, non lues tant que `o6` n'est pas inscrit.
+- **Documentation** — [guides/o6.md](guides/o6.md) (sources, mesures, limites, lignes de raccordement), planche [guides/vehicules/o6.jpg](guides/vehicules/o6.jpg), [REPRISE.md](REPRISE.md).
+- **Tests**, dans une copie de `feat/oldschool-jaguar-type-e` (`b1ea57c`) où `o6` est raccordé, rendu logiciel : paquets, conduite, parties réelles, chocs, habitacle, kits et lots. Détail dans [guides/o6.md](guides/o6.md).
+- **Banc.** `tools/damage_test/web_test.js` échoue sur `main` (« Qualité ou modèles non conformes ») : il attend tous les modèles d'un coup, or le jeu les charge à la demande. `lots_web.js` échoue par intermittence pour la même raison (« modèle absent »). Copie adaptée hors dépôt, bancs non corrigés ici.
+- **Limites.** Face sous l'objectif d'IoU ; ouïes, phares, feux et calandre non certifiés ; aucun appareil réel, aucune mesure de FPS, multijoueur non essayé.
+- **Prochaine action.** Quand Old School est sur `main` : fusionner `main`, appliquer « Raccordement réservé » de [guides/o6.md](guides/o6.md), refaire les essais.

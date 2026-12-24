@@ -18275,7 +18275,38 @@ O6_T=dict(   # courbes lisses (abscisse, valeur) en m
 O6_SM=dict(wx=.05,pm=.025,zh=.04,fh=.08,dy=.03,zf=.04,yf=.1,qf=.1,rv=.1,rs=.1,hs=.03,hw=.06,fc=.012,oc=.03,fw=.018,ow=.02,pr=.014,ou=.025,bt=.05,cb=.05,ck=.1,tr=.022,kr=.1,cv=.025,fv=.05,rc=.06)
 class O6Skin(EvSkin):
     """caisse : flancs, capot et ailes en creux doux entre eux, face avant et face arrière, cône du coffre dans le prolongement du pavillon"""
-    XF,XR,ZW=O6_XF,O6_XR,O6_ZW;BX=((-2.21,2.29),.88,(.15,1.355));NT=(37300,7550);H=(.0095,.0125);FARD=2.7;FAR=dict(f=2.7,r=2.7,s=1.3,t=1.8);thr=16.;croise=True
+    XF,XR,ZW=O6_XF,O6_XR,O6_ZW;BX=((-2.21,2.29),.88,(.15,1.355));NT=(34800,6350);H=(.0095,.0125);FARD=2.7;FAR=dict(f=2.7,r=2.7,s=1.3,t=1.8);thr=16.;croise=True
+    def ferme(s,bm,moitie=True):
+        """triangles réguliers : le jeu affine la tôle par les arêtes, un triangle long et fin s'y divise en dizaines d'autres. Arêtes longues coupées en deux sur la surface, puis arêtes basculées si le quadrilatère y gagne et si la nouvelle arête suit le galbe (distance et normale), sans quoi les reflets se dentellent"""
+        lm,dm,cm=(.24,.00025,math.cos(math.radians(.5))) if XQX else (.30,.0006,math.cos(math.radians(.6)))
+        same=lambda e:len(e.link_faces)==2 and e.link_faces[0].material_index==e.link_faces[1].material_index
+        for k in range(3):
+            E=[e for e in bm.edges if same(e) and e.calc_length()>lm]
+            if E:
+                n0=len(bm.verts);bmesh.ops.subdivide_edges(bm,edges=E,cuts=1,use_grid_fill=False);bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>3]);bm.verts.ensure_lookup_table();nv=bm.verts[n0:];P=np.array([tuple(v.co) for v in nv]);Q=s.snap(P,3)
+                for v,q,o in zip(nv,Q,np.abs(Q-P).max(1)<.006):
+                    if o and not v.is_boundary:v.co=q
+            for _ in range(5):
+                bm.normal_update();E=[];G=[]
+                for e in bm.edges:
+                    if not same(e) or e.calc_length()<.05:continue
+                    a,b=e.verts;c,d=[next(v for v in f.verts if v is not a and v is not b) for f in e.link_faces]
+                    if c is not d and bm.edges.get((c,d)) is None:E.append(e);G.append([tuple(v.co) for v in(a,b,c,d)])
+                if not E:break
+                A,B,C,D=np.array(G).transpose(1,0,2);U=lambda q:q/(np.linalg.norm(q,axis=-1,keepdims=True)+1e-12);ang=lambda o,p,q:(U(p-o)*U(q-o)).sum(-1)      # cosinus : le plus grand est l'angle le plus fermé
+                old=np.max([ang(A,B,C),ang(A,B,D),ang(B,A,C),ang(B,A,D),ang(C,A,B),ang(D,A,B)],0);new=np.max([ang(C,D,A),ang(D,C,A),ang(C,D,B),ang(D,C,B),ang(A,C,D),ang(B,C,D)],0)
+                n1,n2=np.cross(C-A,D-A),np.cross(D-B,C-B);conv=(U(n1)*U(n2)).sum(1)>.95;M_=(C+D)/2;Nm=U(s.nrm(C)+s.nrm(D))
+                ok=(new<old-.004)&conv&(np.abs(s(M_))<np.maximum(dm,np.abs(s((A+B)/2))+.0001))&((Nm*s.nrm(M_)).sum(1)>cm);vu=set();n=0
+                for i in np.argsort(new-old):
+                    if not ok[i]:continue
+                    e=E[i];F=set(e.link_faces)
+                    if F&vu:continue
+                    vu|=F
+                    for f in F:
+                        for q in f.edges:vu|=set(q.link_faces)
+                    bmesh.utils.edge_rotate(e,True);n+=1
+                if n<20:break
+        bm.normal_update()
     def __init__(s):
         s.t={k:EvTab([(-a,b) for a,b in v[:0:-1] if a>.0001]+[q for q in v if q[0]>=0] if k in('dy','oc','ou','cv') else v,O6_SM[k]) for k,v in O6_T.items()}
     def __call__(s,P):
@@ -18459,7 +18490,7 @@ def o6_fil(C,r,n=4):
     return out
 def rim_o6(x,y,r,wd,side,r0,dark):
     """roue à rayons chromée de 15 pouces : jante emboutie, soixante-douze rayons croisés sur deux nappes, moyeu cannelé et écrou central à trois oreilles"""
-    CH=M('chrome',(.9,.9,.92),1,.08);SA=M('rayon',(.74,.74,.75),1.,.20);f=y+side*(wd/2-.012);R=(math.pi/2,0,0);k=r0/.208;Y=lambda a,h,p:(x+p*k*math.cos(a),f+side*h,r+p*k*math.sin(a));cyl('rim',.152*k,.030,(x,f-side*.120,r),R,dark,40 if XQX else 20)
+    CH=M('chrome',(.9,.9,.92),1,.08);SA=M('rayon',(.74,.74,.75),1.,.20);f=y+side*(wd/2-.012);R=(math.pi/2,0,0);k=r0/.208;Y=lambda a,h,p:(x+p*k*math.cos(a),f+side*h,r+p*k*math.sin(a));cyl('rim',.180*k,.030,(x,f-side*.120,r),R,dark,40 if XQX else 20)
     lathe('rim',[(p*k,side*t) for p,t in((.2080,-.150),(.2080,-.010),(.2095,.000),(.2072,.006),(.2030,.005),(.2000,-.002),(.1978,-.016),(.1935,-.022),(.1880,-.030),(.1850,-.044),(.1825,-.056),(.1815,-.092),(.1890,-.104),(.1935,-.150))],CH,(x,f,r),'y',72 if XQX else 44)
     for i in range(36):
         a=math.tau*i/36;s=1 if i%2 else -1;rod('ray',Y(a+s*.66,.004 if i%4<2 else -.006,.0480),Y(a+s*.02,-.064,.1835),.0020,SA,6 if XQX else 4);rod('ray',Y(a+s*.54+.087,-.094 if i%4<2 else -.084,.0540),Y(a+.087-s*.02,-.080,.1835),.0020,SA,6 if XQX else 4)
