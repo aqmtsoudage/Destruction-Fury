@@ -5011,3 +5011,17 @@ Claude Code · `feat/oldschool-ferrari-250-gt-lusso` · base `4a68f78` · géné
 - **Méthode.** Surfaces ajustées sur cinq photos calées sur l'empattement de 2,400 m. Aucun plan quatre vues coté exploitable n'a été trouvé.
 - **Tests.** `EXPORT=1 CHECKW=1` : Standard 49 382 triangles, xHigh 146 503, 44 maillages, WHEELCLASH 0 dans les deux. Silhouettes contre les photos : 0,985 de profil, 0,979 de face, 0,980 de dos.
 - **Reste à faire.** Paquets, raccordement, essais, planche, guide.
+
+## 24 décembre 2026 — La Diva (o4), troisième jalon · Paquets et raccordement aux deux jeux
+
+Claude Code · `feat/oldschool-ferrari-250-gt-lusso` · base : fusion de `main` (`f236ace`, PR 214 à 227) et de La Féline (`b1ea57c`) · Web et Godot
+
+- **Avant.** Modèle Blender seul ; o4 absente des catalogues.
+- **Fusions.** Conflits dans `AGENTS.md`, `README.md`, [docs/index.html](docs/index.html) (`CATS`), [main_menu.gd](scripts/ui/main_menu.gd) (`_veh`) et ce journal : arènes réservées de `main` et sept onglets d'Old School gardés. `CAT_PL` et `CAT_PLURAL` reçoivent « Old School ».
+- **Paquets.** `docs/veh/{std,xq}/o4.dfv.gz` et index, `assets/vehicles/{,xq/}o4.glb`, `vehicles_meta.gd` (seule entrée ajoutée), jante `rim_o4.jpg`, fiche et vignette. Standard 49 382 triangles, xHigh 146 503, 44 maillages, 23 matières, WHEELCLASH 0.
+- **Raccordement.** Web : `TYPES`, `VNAME`, `SIL`, `ENGP`, `ENGL`, `FLUSH`, `CATS`. Godot : `REAL` et `NAMES` de [vehicle_types.gd](scripts/data/vehicle_types.gd), `Shop.CATS`, [silhouettes.gd](scripts/ui/silhouettes.gd), `ENGP` de [sound.gd](scripts/core/sound.gd), `FLUSH` de [car_damage.gd](scripts/vehicle/car_damage.gd). `DEFAULT_IDS` de [dfv_package.py](tools/dfv_package.py). o4 est placée avant o1 : masse à vide plus faible.
+- **Matières.** Le Web garde une matière par nom pour toutes les voitures (`VMAT`) : la première chargée l'emporte. Les antibrouillards d'o4 prenaient le `lgl` métallique de `ht`. Les matières d'o4 qui portaient un nom déjà utilisé avec d'autres valeurs ont un nom propre (`lglo4`, `rougeo4`, `echapo4`, `dasho4`) ; `buildV` et `car_damage.gd` traitent `lglo4` comme `lgl` (coupé par côté, part avec son support). Les autres véhicules concernés ne sont pas touchés.
+- **Conduite.** 1 125 kg (1 020 kg à vide du constructeur et pleins), 240 ch à 7 500 tr/min, 245 N·m à 5 000, rapports et pont tirés des vitesses de la brochure. Banc : 238 km/h, 0-50 en 2,14 s, 50-100 en 2,25 s, dérive de 17°. Départ retenu, meilleures reprises que `o1`, `e3`, `w2` et `a6`. `armor` 1,04, la plus basse du jeu.
+- **Tests Web** (Chromium, rendu logiciel). `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `drive_web.js` (49 véhicules) : OK. Six chocs et optique en Standard : 0 erreur de page. Gros plans Standard et xHigh regardés. `web_test.js` ne démarre plus depuis le chargement à la demande (PR 214) : copie hors dépôt qui demande le modèle par `vehNeed`.
+- **Tests Godot** (4.7). Import sans erreur. `cockpit_fit` High et xHigh, `cockpit_match`, `fury_kits` 2 et 3, `crush_box`, `drive.tscn` (0 écart avec le Web) : OK. Parties de 25 s, Low Classique, High Fury, xHigh Nawak et Classique : bon modèle, famille V12, 0 erreur de script.
+- **Reste à faire.** Captures de chocs Godot, `lots`, parties Web, planche, guide, pull request.

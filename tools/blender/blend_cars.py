@@ -18611,7 +18611,7 @@ def o4_corne(K,mat,X):
     return [loft_rings('bumper',[[tuple(v*np.array([1,sd,1])) for v in r] for r in R],mat) for sd in(1,-1)]
 def o4_x(S,m):
     """grand tourisme italien de 1963 : phares à lunette, antibrouillards, calandre à claire-voie, lame et cornes, prise d'air grillagée, cadres chromés, feux ronds, lame arrière enveloppante, quatre sorties ; aucun nom ni emblème réel"""
-    mm_(m);X=XQX and XQS>0;K=S['skin'];kit=S['kit'];C=O4_C;P=kit.patch;PA=m['PA'];CH=m['CH'];TR=m['TR'];DK=m['DK'];AM=m['LO'];LG=M('lgl',(.72,.73,.75),.1,.14,coat=1.);GB=M('grillebg',(.008,.008,.008),0,.6);A=lambda k:np.array(C[k],float);AL=M('aluo1',(.62,.62,.61),.9,.28)
+    mm_(m);X=XQX and XQS>0;K=S['skin'];kit=S['kit'];C=O4_C;P=kit.patch;PA=m['PA'];CH=m['CH'];TR=m['TR'];DK=m['DK'];AM=m['LO'];LG=M('lglo4',(.72,.73,.75),.1,.14,coat=1.);GB=M('grillebg',(.008,.008,.008),0,.6);A=lambda k:np.array(C[k],float);AL=M('aluo1',(.62,.62,.61),.9,.28)
     for k in('LH','LT','LO'):m[k].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=.05
     if not EXPORT:      # studio seulement : laque unie d'époque et verre clair (en jeu : peinture et vitrage du moteur)
         b=PA.node_tree.nodes['Principled BSDF'].inputs;b['Metallic'].default_value=0.;b['Roughness'].default_value=.45;b['Specular IOR Level'].default_value=.06;b['Coat Roughness'].default_value=.015;b=bpy.data.materials['glass'].node_tree.nodes['Principled BSDF'].inputs;b['Alpha'].default_value=.20;b['Base Color'].default_value=(.05,.07,.06,1)
@@ -18661,7 +18661,7 @@ def o4_x(S,m):
                 if f0*f1<0:L.append(p+(q-p)*f0/(f0-f1))
             if len(L)==2 and np.linalg.norm(L[0]-L[1])>.006:rod('ouie',(gx(*L[0]),L[0][0],L[0][1]),(gx(*L[1]),L[1][0],L[1][1]),.0009 if X else .0014,CH,3)
     # --- panneau arrière : feux ronds bicolores à catadioptre, serrure, éclaireurs, plaque inventée
-    xp=lambda y,z:float(K.hit([(0.,abs(y),z)],R_)[0][0]);TL=m['LT'];xl,zl=xp(.5390,.5850),.5850;CR=M('tlrouge',(.36,.006,.008),.1,.22,coat=1.)
+    xp=lambda y,z:float(K.hit([(0.,abs(y),z)],R_)[0][0]);TL=m['LT'];xl,zl=xp(.5390,.5850),.5850;CR=M('rougeo4',(.46,.010,.012),0,.20,coat=1.)
     for sd in(1,-1):
         y=sd*.5390;W=0.;lathe('tlb',[(.0640,.0200),(.0665,.0020),(.0665,-.0060),(.0640,-.0100),(.0605,-.0095),(.0590,-.0050)],CH,(xl,y,zl),'x',sg-8)
         nr,na=5,(24 if X else 16)
@@ -18670,7 +18670,8 @@ def o4_x(S,m):
             for i in range(nr):
                 r=.0200+(.0592-.0200)*i/(nr-1);h=.0085+.0130*(1-((r-.0200)/.0392)**2.2)
                 for j in range(na+1):t=a0+math.pi*j/na;V.append((xl-h,y+r*math.cos(t),zl+r*math.sin(t)+(.0006 if a0==0. else -.0006)))
-            orient_faces(mesh_from(nm,np.array(V),[(i*(na+1)+j,i*(na+1)+j+1,(i+1)*(na+1)+j+1,(i+1)*(na+1)+j) for i in range(nr-1) for j in range(na)],[mt],None,True),lambda c_,nn:-nn.x)
+            o=mesh_from(nm,np.array(V),[(i*(na+1)+j,i*(na+1)+j+1,(i+1)*(na+1)+j+1,(i+1)*(na+1)+j) for i in range(nr-1) for j in range(na)],[mt],None,True);orient_faces(o,lambda c_,nn:-nn.x)
+            if nm=='tl':ev_glow([o],(.359,.859))   # plage rouge de la texture des feux
         lathe('tlb',[(.0225,-.0200),(.0225,-.0235),(.0205,-.0245),(.0195,-.0225)],CH,(xl,y,zl),'x',20);lathe('tlb',[(.0200,-.0220),(.0120,-.0240),(.0005,-.0246)],CR,(xl,y,zl),'x',20)
         y=sd*.0830;x=xp(y,.4900);lathe('bumpr',[(.0005,-.0350),(.0120,-.0320),(.0190,-.0200),(.0200,-.0040),(.0215,.0100)],CH,(x,y,.4860),'x',16);box('bumpr',.004,.052,.016,(x-.001,y,.4760),CH,.003,seg=1)
     x=xp(0.,.7020);lathe('bumpr',[(.0005,-.0130),(.0100,-.0125),(.0125,-.0090),(.0175,-.0070),(.0190,-.0020),(.0190,.0100)],CH,(x,0,.7020),'x',20)
@@ -18680,7 +18681,7 @@ def o4_x(S,m):
     a=[(-1.586,.7930),(-1.690,.7940),(-1.790,.7900),(-1.885,.7770),(-1.965,.7550),(-2.035,.7190),(-2.088,.6690),(-2.126,.6010),(-2.151,.5160),(-2.167,.4170),(-2.178,.2980),(-2.186,.1500),(-2.189,0.)];o4_lame('bumpr',CH,[(x,y,.3690,.4530) for x,y in a+[(x,-y) for x,y in a[-2::-1]]],.043,75 if X else 47,11 if X else 7,(.12,.12))
     for sd in(1,-1):rod('bumpr',(-2.04,sd*.44,.405),(-2.140,sd*.445,.410),.014,DK,8);rod('bumpr',(-1.70,sd*.735,.410),(-1.70,sd*.775,.412),.010,DK,6)
     # --- quatre sorties d'échappement biseautées, silencieux, caisse dessous
-    EC=M('echap',(.30,.29,.28),.8,.38)
+    EC=M('echapo4',(.30,.29,.28),.8,.38)
     for sd in(1,-1):
         for y in(.4140,.4860):pk_tube('exh',CH,[(-1.900,sd*y,.2560),(-2.02,sd*y,.2640),(-2.12,sd*y,.2770),(-2.235,sd*y,.2920)],.0300,18 if X else 12,dark=GB)
         rod('exh',(-1.46,sd*.450,.2350),(-1.92,sd*.450,.2560),.036,EC,12);rod('exh',(-1.05,sd*.300,.2500),(-1.46,sd*.450,.2350),.024,EC,8);rod('exh',(-.40,sd*.230,.2150),(-1.05,sd*.300,.2500),.024,EC,8);rod('exh',(.10,sd*.230,.2050),(-.42,sd*.230,.2100),.050,EC,12);rod('exh',(.95,sd*.200,.2550),(.10,sd*.230,.2050),.024,EC,8);rod('trim',(K.XF,sd*.30,.300),(K.XF,sd*.585,K.ZW),.022,DK,8);rod('trim',(K.XR,sd*.18,K.ZW),(K.XR,sd*.585,K.ZW),.032,DK,8);box('trim',1.45,.060,.050,(.02,sd*.46,.222),DK,.008,seg=1)
@@ -18718,7 +18719,7 @@ def o4_baquet(mat,y):
     m=len(R[0]);V=np.array(R).reshape(-1,3);o=mesh_from('seat',V,[(i*m+k,i*m+k+1,(i+1)*m+k+1,(i+1)*m+k) for i in range(len(R)-1) for k in range(m-1)],[mat],None,True);return o
 def o4_habitacle(S,m):
     """deux baquets cognac à côtes, tunnel gainé, planche noire : cinq petits cadrans face au conducteur, compteur et compte-tours en nacelles au centre, volant bois à trois branches d'aluminium, plage arrière matelassée"""
-    CU=M('cuircog',(.300,.112,.034),0,.46,coat=.10);MQ=M('moqcog',(.150,.060,.022),0,.92);NO=M('dashm',(.016,.016,.017),0,.58);BO=M('boiso1',(.200,.072,.022),0,.20,coat=.8);AL=M('aluo1',(.62,.62,.61),.9,.28);CA=M('cadran',(.010,.010,.011),0,.35);AI=M('aiguille',(.80,.80,.76),0,.4);SUIT=M('suit',(.55,.1,.04),0,.75);HELM=M('helmet',(.8,.79,.75),.1,.22,coat=.8);CI=M('ciel',(.46,.40,.30),0,.9)
+    CU=M('cuircog',(.300,.112,.034),0,.46,coat=.10);MQ=M('moqcog',(.150,.060,.022),0,.92);NO=M('dasho4',(.016,.016,.017),0,.58);BO=M('boiso1',(.200,.072,.022),0,.20,coat=.8);AL=M('aluo1',(.62,.62,.61),.9,.28);CA=M('cadran',(.010,.010,.011),0,.35);AI=M('aiguille',(.80,.80,.76),0,.4);SUIT=M('suit',(.55,.1,.04),0,.75);HELM=M('helmet',(.8,.79,.75),.1,.22,coat=.8);CI=M('ciel',(.46,.40,.30),0,.9)
     CH=m['CH'];DK=m['DK'];X=XQX;q=QM;yd=.355;K=S['skin'];T_=(0,0,1)
     box('seat',1.28,1.26,.016,(-.14,0,.286),MQ,.004,seg=1);box('seat',.020,1.10,.40,(.500,0,.480),MQ,.004,seg=1)
     for s in(1,-1):
@@ -22749,7 +22750,7 @@ def SPEC0(id):
          topx=[(-2.18,.55,0),(-2.17,.772,.02),(-1.735,.896,.05),(-1.335,1.036,.1),(-.935,1.176,.2),(-.285,1.292,.3),(.030,1.268,.05),(.590,.936,.03),(.72,.905,.02),(1.0,.895,.1),(1.365,.865,.1),(1.765,.800,.1),(2.035,.700,.05),(2.13,.60,.02),(2.145,.48,0)],
          beltx=[(-2.18,.62),(-1.9,.78),(-1.4,.85),(-.7,.875),(.2,.875),(.7,.86),(1.1,.84),(1.5,.80),(1.85,.73),(2.05,.62),(2.145,.50)],botx=[(-2.18,.44),(-1.90,.335),(-1.465,.275),(-.585,.268),(.215,.236),(.785,.232),(1.865,.262),(2.05,.32),(2.145,.42)],widx=[(-2.18,.40),(-2.05,.655),(-1.9,.72),(-1.6,.79),(-1.1,.835),(-.5,.86),(.1,.875),(.7,.862),(1.3,.838),(1.7,.80),(1.95,.72),(2.08,.45),(2.145,.12)],
          seamsx=[.5588,-.5450],sidex=[(-.55,.32),(-1.21,-.66)],screenx=[(.03,.590),(-1.62,-.94)],ghx=(-1.60,.58),roofx=-.30,hoodhw=(.488,.375),
-         doorn=(-.05,.66,.175),exown=True,exh=(-2.235,.450,.292),partmap=dict(indb='indb'),interieur=o4_habitacle,intv=1,fusmat={('int','glace'):'chrome',('static','trim'):'dark',('int','aiguille'):'platetx',('int','cadran'):'dashm',('int','aluo1'):'chrome',('exh','dark'):'echap'},skinned=True,hullfix=hullfix_o4,extras=[o4_x])
+         doorn=(-.05,.66,.175),exown=True,exh=(-2.235,.450,.292),partmap=dict(indb='indb'),interieur=o4_habitacle,intv=1,fusmat={('int','glace'):'chrome',('static','trim'):'dark',('int','aiguille'):'platetx',('int','cadran'):'dasho4',('int','aluo1'):'chrome',('exh','dark'):'echapo4'},skinned=True,hullfix=hullfix_o4,extras=[o4_x])
     if id=='a6':   # La Fulgurante · coupé japonais trois portes à phares escamotables de 1983 : relevé, cotes et écarts dans guides/a6.md
         L=4.205
         return V2(L,1.625,col=(.32,)*3 if os.getenv('A6_GRAY') and not EXPORT else (.82,.82,.795),rim='a6',cam=37,tz=.62,camh=1.45,track=(1.355,1.345),noglass=True,flare=0.,lipw=0.,archx=[(.04,.035),(.035,.03)],
