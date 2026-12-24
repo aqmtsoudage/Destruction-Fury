@@ -55,6 +55,17 @@ const SFX = {
   toss(A) { nb(A, .01, .25, 'bandpass', 1800, 1, .25, sfxOut(A, .8, .2)); },
   launch(A) { const out = sfxOut(A, 1, .35); nb(A, .01, 1.2, 'bandpass', 520, .7, .55, out); nb(A, .01, .35, 'highpass', 2400, .6, .3, out); nb(A, .01, .18, 'lowpass', 260, .8, .6, out); },
   splash(A) { nb(A, .01, .35, 'highpass', 2200, .7, .3, sfxOut(A, .8, .3)); },
+  // glace du lac (Alaska) : claquement sec, puis l'onde qui file dans la glace en descendant (iceCrk du jeu web)
+  ice_crack(A) {
+    const C = A.C, out = sfxOut(A, .9, .9); nb(A, .01, .03, 'highpass', 3000, .7, .9, out); nb(A, .012, .09, 'bandpass', 1300, 1.2, .8, out);
+    [[.015, 2600, 210, .22, .3], [.06, 1900, 160, .3, .2], [.13, 3200, 260, .16, .12]].forEach(([t, f0, f1, d, v]) => { const o = C.createOscillator(), g = C.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); chain(o, g, out); o.start(t); o.stop(t + d + .02); });
+  },
+  // la glace cède : coup sourd, plaques qui se brisent, gerbe d'eau (iceBrk du jeu web)
+  ice_break(A) {
+    const C = A.C, out = sfxOut(A, 1, .7), o = C.createOscillator(), g = C.createGain(); o.frequency.setValueAtTime(105, .01); o.frequency.exponentialRampToValueAtTime(34, .5); g.gain.setValueAtTime(.9, .01); g.gain.exponentialRampToValueAtTime(.0001, .6); chain(o, g, out); o.start(.01); o.stop(.62);
+    for (let i = 0; i < 14; i++) nb(A, .01 + Math.pow(i / 14, 1.5) * .7, rnd(.03, .09), 'bandpass', rnd(700, 4200), rnd(1.5, 5), rnd(.35, .9), out);
+    nb(A, .1, 1.5, 'lowpass', 900, .5, .55, out); nb(A, .14, 1.1, 'highpass', 1700, .6, .4, out);
+  },
 };
 
 // Bruits en boucle (dérapage, roulement, frottement, vent, public, pluie), à gain 1.

@@ -4,7 +4,8 @@
 // niveaux. COLOR.a : ombre portée de la Lune (calculée) ; UV.x : dernier soleil du crépuscule sur les hauteurs
 // (calculé) ; UV.y : matière. 0 terrain : neige ou roche décidée ici, au pixel, selon la pente (COLOR.r : penchant
 // pour la roche, g : teinte de la neige, b : ombre du sous-bois) ; 2 glace du lac ; 3 glacier ; 4 sapin ;
-// 5 construction ; 6 fenêtre allumée (pour 2 à 6, COLOR.rgb est la couleur de la matière).
+// 5 construction ; 6 fenêtre allumée (pour 2 à 6, COLOR.rgb est la couleur de la matière) ; 7 glace fragile du lac,
+// derrière la rubalise (COLOR.r : distance à la rubalise, 16 m ; g : 1 au large, 0 où elle rejoint le lac ; b : rive).
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled, fog_disabled;
 #include "res://shaders/inc/rendu.gdshaderinc"
@@ -22,6 +23,7 @@ uniform float haze_k = 0.0011;
 uniform float aurora_k = 1.0;
 uniform float fresh = 0.0;                            // neige fraîche (Weather.snow) : roche, glace et sapins blanchissent
 uniform int q_lv = 3;
+uniform sampler2D ice_tex : filter_linear_mipmap_anisotropic, repeat_enable;      // fissures de la glace fragile (alaska_glace.webp)
 uniform float sway = 0.0;                             // sapins : branches que le vent fait à peine bouger (0 : immobile)
 global uniform vec4 df_sky;
 
@@ -61,7 +63,9 @@ void fragment() {
 	vec3 md = normalize(moon_dir);
 	float dcam = length(v_w - CAMERA_POSITION_WORLD);
 	vec3 c;
-	if (v_mat > 5.5) {
+	bool win = v_mat > 5.5 && v_mat < 6.5;
+	bool lake = v_mat > 1.5 && v_mat < 2.5 || v_mat > 6.5;
+	if (win) {
 		// Fenêtre allumée : sa propre lumière, un peu vivante (feu de cheminée).
 		c = alb * (0.9 + 0.1 * sin(df_sky.y * 1.7 + v_w.x * 3.0 + v_w.z * 1.3));
 	} else {
@@ -111,6 +115,19 @@ void fragment() {
 			sn = max(sn, fresh * 0.8);
 			alb = mix(alb, vec3(0.84, 0.875, 0.93), sn);
 			lit_k = sn;                     // dessous : part de neige (le reflet ne vaut que pour la glace vive)
+		} else if (v_mat > 6.5) {
+			// Glace fragile : mince, on voit l'eau noire dessous ; grandes fissures blanches, bulles prises dans la glace.
+			// Un filet de neige marque sa limite, au pied de la rubalise. La neige fraîche n'y tient que par plaques.
+			vec3 t1 = texture(ice_tex, v_w.xz / 19.0).rgb;
+			vec3 t2 = texture(ice_tex, vec2(v_w.x * 0.8 - v_w.z * 0.6, v_w.x * 0.6 + v_w.z * 0.8) / 47.0 + 0.37).rgb;
+			float open = COLOR.g;
+			alb = mix(vec3(0.115, 0.24, 0.35), vec3(0.03, 0.075, 0.115) * (0.6 + 0.8 * t1.b), open);
+			alb = mix(alb, vec3(0.80, 0.90, 0.96), clamp(max(t1.r * (0.45 + 0.75 * t2.b), t2.r * 0.75) + t1.g * 0.5, 0.0, 1.0) * mix(0.3, 0.92, open));
+			float edge = 1.0 - smoothstep(0.0, 0.05, COLOR.r + (n3 - 0.5) * 0.05 - 0.012);
+			float sn = max(edge, smoothstep(0.35, 0.8, COLOR.b + (n2 - 0.5) * 0.4));
+			sn = max(sn, smoothstep(0.35, 0.75, n2 * 0.65 + n1 * 0.35 + fresh * 0.42 - 0.18) * fresh * 0.8);
+			alb = mix(alb, vec3(0.84, 0.875, 0.93), sn);
+			lit_k = sn;
 		} else if (v_mat > 3.5 && v_mat < 4.5) {
 			alb = mix(alb, vec3(0.885, 0.912, 0.962), fresh * 0.45) * (0.93 + 0.12 * n1);
 		}
@@ -120,7 +137,7 @@ void fragment() {
 		L += twi_c * v_tw;
 		L += aur_c * (0.4 + 0.6 * max(n.z, 0.0)) * hem;
 		c = alb * L;
-		if (v_mat > 1.5 && v_mat < 2.5) {
+		if (lake) {
 			// Glace du lac : reflet du ciel selon l'angle, chemin de Lune, reflet de l'aurore.
 			vec3 vw = normalize(CAMERA_POSITION_WORLD - v_w);
 			vec3 nn = normalize(vec3((n2 - 0.5) * 0.05, 1.0, (n3 - 0.5) * 0.05));
@@ -136,6 +153,6 @@ void fragment() {
 	}
 	// Perspective atmosphérique : brume de la couleur de l'horizon, plus légère en altitude.
 	float fg = 1.0 - exp(-dcam * haze_k * mix(1.0, 0.5, smoothstep(30.0, 260.0, v_w.y)));
-	c = mix(c, haze, fg * (v_mat > 5.5 ? 0.5 : 1.0));
+	c = mix(c, haze, fg * (win ? 0.5 : 1.0));
 	ALBEDO = df_out(df_untonemap(min(c, vec3(0.95)), df_sky.w));
 }

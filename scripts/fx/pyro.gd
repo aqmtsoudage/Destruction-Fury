@@ -92,6 +92,8 @@ func _build_jets() -> void:
 		# Une promenade dans les bois : au sol, contre les troncs et les rochers du bord ; aucune dans la rivière.
 		if bois and BoisData.water(x, z, arena.height_at(x, z)) > 0.02:
 			continue
+		if arena.kind == Arena.ALASKA and AlaskaData.thin_d(x, z) > -1.0:      # Alaska : aucune barrière au large du lac
+			continue
 		var up := 1.2 if bank > 3.0 else bank + 1.1
 		if bois or (cote and x > 100.0 and z < 64.0):
 			up = 0.45

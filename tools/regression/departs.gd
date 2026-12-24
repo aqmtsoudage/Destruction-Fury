@@ -92,7 +92,7 @@ func _arena(m, kind: int, count: int) -> void:
 						for h in _hits(m, q):
 							_ko(kind, "place sur %s en %s" % [h, q])
 				for i in n:
-					wall = minf(wall, -ar.psdf(p[i].x, p[i].y))
+					wall = minf(wall, -ar.asdf(p[i].x, p[i].y))
 					for o in ar.obstacles:
 						wall = minf(wall, Vector2(o.x - p[i].x, o.y - p[i].y).length() - o.z)
 					for j in i:

@@ -22,7 +22,7 @@ async function essai(N) {
   for (const m of ['classic', 'nawak']) { mode = m; for (const n of [2, 8, MAXC]) for (let t = 0; t < N / 2; t++) {
     const t0 = performance.now(), P = starts(n); ms = Math.max(ms, performance.now() - t0);
     if (P.length !== n || JSON.stringify(P[0]) === JSON.stringify(grid(0, n))) { ko.push(`grille de secours pour ${n} voitures`); continue }
-    P.forEach((p, i) => { const d = Math.min(-wsdf(p[0], p[1]), ...OBST.map(o => Math.hypot(o[0] - p[0], o[1] - p[1]) - o[2])); worst = Math.min(worst, d);
+    P.forEach((p, i) => { const d = Math.min(-adf(p[0], p[1]), ...OBST.map(o => Math.hypot(o[0] - p[0], o[1] - p[1]) - o[2])); worst = Math.min(worst, d);
       if (!seen[key(p[0], p[1])]) ko.push(`place coupée du reste : ${p}`); for (const q of P.slice(0, i)) near = Math.min(near, Math.hypot(p[0] - q[0], p[1] - q[1])) });
     quart[(P[0][0] > 0 ? 1 : 0) + (P[0][1] > 0 ? 2 : 0)]++; pts.push(P[0]) } }
   if (worst < 4) ko.push(`place à ${worst.toFixed(1)} m d'un mur ou d'un obstacle`); if (near < 9) ko.push(`deux voitures à ${near.toFixed(1)} m`);

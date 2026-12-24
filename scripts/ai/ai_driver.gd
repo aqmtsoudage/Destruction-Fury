@@ -50,6 +50,7 @@ var near_d := 9.0         # écart à la voiture la plus proche, épaves compris
 var near_car: Car = null
 var left := 9             # voitures en course
 var roam := 0.0           # goût du large à cet instant
+var grip := 1.0           # adhérence sur laquelle compter, ici ou dans une seconde (glace d'Alaska ; 1 ailleurs)
 var wrecks: Array[Car] = []
 var lead_ok := 1.0        # 0 quand le point anticipé sort de l'aire
 var way_new := false      # route à revérifier
@@ -202,7 +203,7 @@ func _pick(cars: Array[Car], spd: float, any: bool) -> Car:
 func _free(a: float, spd: float, m: float) -> float:
 	var v := maxf(spd, 5.0)
 	var e := maxf(2.5, v * 0.22)
-	var w := minf(1.2, 8.0 / v) * e / v
+	var w := minf(1.2, 8.0 * grip / v) * e / v
 	var hw := float(VehicleTypes.TYPES[car.type_id]["W"]) * 0.5 + 0.7
 	var x := car.global_position.x
 	var z := car.global_position.z
@@ -252,7 +253,7 @@ func _way(a: float, spd: float, m: float) -> float:
 						way_a = q * k
 						if l >= m:
 							break
-				way_brk = b < m and b < (spd * spd - 25.0) / 14.0
+				way_brk = b < m and b < (spd * spd - 25.0) / (14.0 * grip)
 			way_s = signf(way_a)
 	return a + way_a
 
@@ -268,12 +269,13 @@ func _look(cars: Array[Car], spd: float) -> void:
 	near_d = 1e9
 	left = 1
 	wrecks.clear()
+	grip = minf(1.0 - 0.45 * car.ice, arena.grip_at(p.x + me.x, p.y + me.y))
 	var th: Car = null
 	var tt := 1.25
 	var qx := 0.0
 	var qz := 0.0
 	for c in cars:
-		if c == car:
+		if c == car or c.drowned:
 			continue
 		var r := _pos(c) - p
 		var d := r.length()
@@ -461,7 +463,7 @@ func think(cars: Array[Car], dt: float) -> void:
 				bo = 0.0
 			_cmd(clampf(bn * gain * 0.8, -1.0, 1.0), 0.0, 1.0, false)
 		else:
-			var a := _way(h + clampf(bn * 0.12, -0.2, 0.2), spd, 10.0 + spd * 1.4)
+			var a := _way(h + clampf(bn * 0.12, -0.2, 0.2), spd, 10.0 + spd * 1.4 / grip)
 			_cmd(clampf(-_wrap(a - h) * gain, -1.0, 1.0), 0.0 if way_brk else 0.9, 0.7 if way_brk else 0.0, false)
 		if b.length() > bo_d and (bo_wide or absf(bn) < (0.6 if bo_rev else 1.2)):
 			bo = 0.0
@@ -498,9 +500,19 @@ func think(cars: Array[Car], dt: float) -> void:
 		if v != Vector2.INF:
 			des = atan2(v.x - x, v.y - z)
 	# De temps en temps, un coup de cul pour ménager un moteur fatigué, si la cible est juste derrière.
-	var go_rev := not wide and rev and car.hp < rev_at and d < 9.0 and absf(nose) > 2.5
-	if not go_rev:
-		des = h + ev_s * 0.9 if ev > 0.0 else _way(des, spd, minf(m, 10.0 + spd * 1.4))
+	# Glace fragile (Alaska) : elle en sort au plus court, en marche arrière si le nez pointe au large.
+	var off := AlaskaData.thin_d(x + vx * 0.6, z + vz * 0.6) if arena.kind == Arena.ALASKA else -9.0
+	var go_rev := not wide and rev and off < -3.0 and car.hp < rev_at and d < 9.0 and absf(nose) > 2.5
+	if off > 0.0:
+		var n := arena.asdf_normal(x, z)
+		des = atan2(-n.x, -n.y)
+		go_rev = absf(_wrap(des - h)) > 1.5
+		way_brk = false
+		ev = 0.0
+	elif not go_rev:
+		if arena.kind == Arena.ALASKA:      # regarde aussi derrière une cible proche, sur ce qu'il lui faut pour ralentir à 14 m/s (réglage : 1,5 noyée sur 8 par partie environ)
+			m = maxf(m, (spd * spd - 196.0) / (14.0 * grip))
+		des = h + ev_s * 0.9 if ev > 0.0 else _way(des, spd, minf(m, 10.0 + spd * 1.4 / grip))
 	var diff := _wrap(des - (h + PI if go_rev else h))
 	if (car.in_thr > 0.5 or car.in_brk > 0.5) and spd < 1.1:
 		stuck += dt
@@ -519,7 +531,7 @@ func think(cars: Array[Car], dt: float) -> void:
 	if wide:
 		vmax = ring_v
 	elif a > 0.35 and d > 14.0:
-		vmax = maxf(8.0, sqrt(5.0 * d / sin(minf(a, 1.57))))
+		vmax = maxf(8.0, sqrt(5.0 * grip * d / sin(minf(a, 1.57))))
 	var brk := 0.0
 	if ev > 0.0:
 		brk = 1.0 if ev_brk else 0.0

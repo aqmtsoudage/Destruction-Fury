@@ -378,7 +378,7 @@ class ArenaDef:
         hgt = self.bump_fn(i / HR - ox, j / HR - oz)
         ice = alaska_plan.ice(x, z) if self.A9 else None      # glace : Alaska seulement (grille vide ailleurs)
         edge = alaska_plan.EDGE if self.A9 else bois_plan.EDGE if self.A11 else None      # distance au bord irrégulier, aux nœuds des cases
-        assert edge is None or edge.shape == (ch + 1, cw + 1)
+        assert edge is None or edge.shape == ((int(oz + alaska_plan.EDGE_N) if self.A9 else ch) + 1, cw + 1)      # Alaska : plus long au nord que les autres grilles
         return dict(ice=ice, edge=edge, ox=ox, oz=oz, cw=cw, ch=ch, hw=hw, hh=hh, height=hgt, mud=mud, tar=tar,
                     half_x=self.AX, half_z=self.AZ, corner_r=self.AR, bank=self.BANK)
 

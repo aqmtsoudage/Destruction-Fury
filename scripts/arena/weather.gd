@@ -90,10 +90,10 @@ static var low_sun := false
 static var force := {}
 static var wet := 0.0
 ## Alaska : neige fraîche, 0 à 1. Seule météo de l'arène : ciel dégagé au départ, puis de grosses chutes de neige après
-## SNOW_AT secondes (60 s de jeu, après les 3,6 s du décompte), pleines SNOW_RAMP secondes plus tard. L'adhérence passe
+## SNOW_AT secondes (30 s de jeu, après les 3,6 s du décompte), pleines SNOW_RAMP secondes plus tard. L'adhérence passe
 ## par wet, la même voie que la pluie (car.gd) : 10 % de moins à pleine neige, à tous les niveaux graphiques.
 static var snow := 0.0
-const SNOW_AT := 63.6
+const SNOW_AT := 33.6
 const SNOW_RAMP := 40.0
 var _snow_t := 0.0
 var _snow_said := false

@@ -7,7 +7,8 @@ lumière chaude. Tout est fait de boîtes, de cylindres et de pans coupés color
 
 Usage : aucun en direct ; `python3 tools/gen_alaska.py` appelle build() puis atlas().
 Sorties (par gen_alaska.py) : blocs « construction », « lumière », « nappe », « panneau » et « halos » du fichier
-AKD1 ; assets/arenas/alaska_atlas.webp et docs/maps/alaska_atlas.webp (textes des panneaux, polices du projet).
+AKD1 ; dans assets/arenas et docs/maps : alaska_atlas.webp (textes des panneaux, polices du projet),
+alaska_rubalise.webp (rubalise et panneau « Attention glace fragile »), alaska_glace.webp (fissures de la glace fragile).
 
 Charte : tons sourds et usés pour tout ce qui est fixe (les couleurs vives restent aux objets qui se renversent),
 aucune marque réelle, échelle des voitures du jeu (× 1,3 sur les véhicules, les personnages et les portes).
@@ -219,10 +220,12 @@ def chalet(G, M, rng, gy):
 
 def banners(G, M, gy):
     """Panneaux des partenaires (inventés), plantés au pied du talus de neige, face à la piste : deux piquets, une toile.
-    Aucun le long de la paroi de la montagne ni devant l'arche."""
+    Aucun le long de la paroi de la montagne, devant l'arche ni sur le lac, que borde la rubalise."""
     regs = ["rafale", "boulon", "fracas", "klaxon", "alaska", "depart"]
     rng = np.random.default_rng(77)
     for k, az in enumerate([-32.0, -8.0, 18.0, 46.0, 71.0, 85.0, 93.5, 232.0, 246.0, 259.0, 287.0, 301.0, 320.0]):
+        if az < 50 or az > 310:
+            continue
         th = np.radians(az)
         r = float(G.wall_radius(np.array([th]))[0]) - .1
         x, z = np.sin(th) * r, np.cos(th) * r
@@ -705,3 +708,120 @@ def atlas(root):
     out = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
     for p in (root / "assets" / "arenas" / "alaska_atlas.webp", root / "docs" / "maps" / "alaska_atlas.webp"):
         out.save(p, "WEBP", quality=90, method=6)
+
+
+def tape_atlas(root):
+    """Rubalise et panneau de la glace fragile (512 × 256). Lignes 0 à 63 : la bande, qui se répète en long (un motif :
+    1 m) ; lignes 64 à 255, colonnes 0 à 319 : le panneau (1,5 × 0,9 m) ; colonnes 336 à 511 : son dos en bois."""
+    fonts = root / "assets" / "fonts"
+    anton, barlow = str(fonts / "Anton-Regular.ttf"), str(fonts / "BarlowCondensed-Bold.ttf")
+    K = 4                                                    # dessin quatre fois plus grand, réduit à la fin
+    im = Image.new("RGB", (512 * K, 256 * K), (232, 230, 224))
+    dr = ImageDraw.Draw(im)
+    red, white, dark = (206, 26, 24), (240, 238, 232), (28, 22, 20)
+    dr.rectangle([0, 0, 512 * K, 64 * K], fill=white)
+    for a in (0, 384):                                       # deux bandes rouges penchées, le texte dans la partie blanche
+        dr.polygon([((a + 14) * K, 0), ((a + 58) * K, 0), ((a + 30) * K, 64 * K), ((a - 14) * K, 64 * K)], fill=red)
+    dr.polygon([(526 * K, 0), (570 * K, 0), (542 * K, 64 * K), (498 * K, 64 * K)], fill=red)      # raccord avec le motif suivant
+    dr.polygon([(454 * K, 0), (484 * K, 0), (456 * K, 64 * K), (426 * K, 64 * K)], fill=red)
+    f = ImageFont.truetype(barlow, 47 * K)
+    t = "ATTENTION GLACE FRAGILE"
+    w = dr.textlength(t, font=f)
+    tx = Image.new("L", (int(w), 64 * K), 0)
+    ImageDraw.Draw(tx).text((0, 32 * K), t, font=f, fill=255, anchor="lm")
+    tx = tx.resize((316 * K, 64 * K), Image.LANCZOS)
+    im.paste(Image.new("RGB", tx.size, dark), (52 * K, 0), tx)
+    # Panneau : fond blanc cassé, cadre rouge, triangle et glace fendue, texte.
+    x0, y0, x1, y1 = 0, 66 * K, 320 * K, 256 * K
+    dr.rectangle([x0, y0, x1, y1], fill=red)
+    dr.rectangle([x0 + 9 * K, y0 + 9 * K, x1 - 9 * K, y1 - 9 * K], fill=white)
+    cx, ty, by = 66 * K, y0 + 40 * K, y0 + 138 * K
+    dr.polygon([(cx, ty), (cx + 50 * K, by), (cx - 50 * K, by)], fill=red)
+    dr.polygon([(cx, ty + 24 * K), (cx + 33 * K, by - 10 * K), (cx - 33 * K, by - 10 * K)], fill=white)
+    dr.line([(cx - 27 * K, by - 25 * K), (cx - 9 * K, by - 25 * K)], fill=dark, width=5 * K)      # glace fendue
+    dr.line([(cx + 9 * K, by - 25 * K), (cx + 27 * K, by - 25 * K)], fill=dark, width=5 * K)
+    dr.line([(cx, ty + 44 * K), (cx - 7 * K, by - 38 * K), (cx + 6 * K, by - 30 * K), (cx - 2 * K, by - 14 * K)], fill=dark, width=5 * K)
+    for txt, font, yy, hh, col in (("ATTENTION", anton, 47, 50, red), ("GLACE", anton, 93, 50, dark), ("FRAGILE", anton, 139, 50, dark)):
+        sz = 10
+        while dr.textlength(txt, font=ImageFont.truetype(font, sz)) < 176 * K and sz < hh * K * .92:
+            sz += K
+        dr.text((213 * K, y0 + yy * K), txt, font=ImageFont.truetype(font, sz), fill=col, anchor="mm")
+    dr.rectangle([328 * K, 64 * K, 512 * K, 256 * K], fill=(112, 88, 66))
+    for k in range(4):
+        dr.rectangle([328 * K, (64 + 48 * k) * K, 512 * K, (66 + 48 * k) * K], fill=(70, 54, 40))
+    a = np.asarray(im.resize((512, 256), Image.LANCZOS), np.float64)
+    rng = np.random.default_rng(5)                           # givre et salissures
+    n = np.asarray(Image.fromarray((rng.uniform(0, 1, (33, 65)) * 255).astype(np.uint8)).resize((512, 256), Image.BICUBIC), np.float64) / 255
+    k = np.clip((n - .6) * 1.5, 0, 1)[..., None] * .3
+    a[66:] = (a * (1 - k) + np.array([206, 214, 226]) * k)[66:]
+    out = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    for p in (root / "assets" / "arenas" / "alaska_rubalise.webp", root / "docs" / "maps" / "alaska_rubalise.webp"):
+        out.save(p, "WEBP", quality=92, method=6)
+
+
+def ice_texture(root, n=512):
+    """Texture de la glace fragile, répétable (512 × 512). R : grandes fissures blanches, franches, avec leur voile d'un
+    côté (plan de fracture vu par transparence) ; V : fissures fines et bulles de gaz prises dans la glace ; B : teinte
+    de chaque plaque."""
+    rng = np.random.default_rng(1907)
+    gy, gx = (np.mgrid[0:n, 0:n] + .5) / n
+
+    def noise(f, seed):
+        g = np.random.default_rng(seed).uniform(-1, 1, (f, f))
+        u, v = gx * f, gy * f
+        i, j = np.floor(u).astype(int), np.floor(v).astype(int)
+        a, b = u - i, v - j
+        a, b = a * a * (3 - 2 * a), b * b * (3 - 2 * b)
+        G = lambda p, q: g[q % f, p % f]
+        return (G(i, j) * (1 - a) + G(i + 1, j) * a) * (1 - b) + (G(i, j + 1) * (1 - a) + G(i + 1, j + 1) * a) * b
+
+    def plates(c, seed, warp):
+        """Voronoï sur le tore : distance à la fissure la plus proche (en côtés de case), côté, tirage de la plaque."""
+        r = np.random.default_rng(seed)
+        pt, tone = r.uniform(.08, .92, (c, c, 2)), r.uniform(0, 1, (c, c))
+        u = (gx + warp * (noise(7, seed + 1) + .5 * noise(17, seed + 2))) * c
+        v = (gy + warp * (noise(7, seed + 3) + .5 * noise(17, seed + 4))) * c
+        iu, iv = np.floor(u).astype(int), np.floor(v).astype(int)
+        D, X, Y, T = [], [], [], []
+        for dj in range(-2, 3):
+            for di in range(-2, 3):
+                q = pt[(iv + dj) % c, (iu + di) % c]
+                x, y = iu + di + q[..., 0], iv + dj + q[..., 1]
+                D.append((x - u) ** 2 + (y - v) ** 2)
+                X.append(x), Y.append(y), T.append(tone[(iv + dj) % c, (iu + di) % c])
+        D, X, Y, T = map(np.array, (D, X, Y, T))
+        k = D.argmin(0)[None]
+        x0, y0, t0 = (np.take_along_axis(a, k, 0)[0] for a in (X, Y, T))
+        e, tn = np.full((n, n), 9.0), np.zeros((n, n))
+        for m in range(len(D)):
+            ex, ey = X[m] - x0, Y[m] - y0
+            l = np.hypot(ex, ey)
+            d = np.where(l > 1e-6, ((x0 + X[m]) / 2 - u) * ex / np.maximum(l, 1e-6) + ((y0 + Y[m]) / 2 - v) * ey / np.maximum(l, 1e-6), 9.0)
+            tn = np.where(d < e, T[m], tn)
+            e = np.minimum(e, d)
+        return e, t0 - tn, t0
+
+    def line(e, w, soft):
+        return np.exp(-(np.maximum(e - w, 0) / soft) ** 1.2)
+
+    px = 6.0 / n                                             # un pixel, en côtés de case, pour 6 cases
+    e, sd, tone = plates(6, 11, .035)
+    amp = np.clip(.72 + .5 * noise(5, 60), .35, 1)
+    big = line(e, px * .55, px * .8) * amp
+    big = np.maximum(big, .42 * np.exp(-e / .085) * np.clip(sd * 1.6, 0, 1) * (.6 + .4 * noise(40, 61)) * amp)
+    e2, sd2, _ = plates(15, 23, .03)
+    p2 = 15.0 / n
+    fine = line(e2, p2 * .2, p2 * .75) * np.clip(.15 + 1.1 * noise(6, 71), 0, .8)
+    fine = np.maximum(fine, .2 * np.exp(-e2 / .12) * np.clip(sd2, 0, 1))
+    for _ in range(70):                                      # chapelets de bulles
+        cx, cy = rng.uniform(0, 1, 2)
+        for _ in range(int(rng.integers(5, 16))):
+            x, y = (cx + rng.normal(0, .018)) % 1, (cy + rng.normal(0, .018)) % 1
+            rr = rng.uniform(.9, 3.4) / n
+            dx, dy = np.abs(gx - x), np.abs(gy - y)
+            d = np.hypot(np.minimum(dx, 1 - dx), np.minimum(dy, 1 - dy)) / rr
+            fine = np.maximum(fine, rng.uniform(.45, .95) * np.clip(1.5 - d, 0, 1))
+    b = np.clip(.5 + .42 * (tone - .5) + .2 * noise(9, 80) + .1 * noise(30, 81), 0, 1)
+    out = Image.fromarray(np.clip(np.stack([big, fine, b], -1) * 255, 0, 255).astype(np.uint8))
+    for p in (root / "assets" / "arenas" / "alaska_glace.webp", root / "docs" / "maps" / "alaska_glace.webp"):
+        out.save(p, "WEBP", quality=88, method=6)

@@ -794,6 +794,15 @@ func _on_eliminated(c: Car, by: Car, dq: bool) -> void:
 	var msg: String
 	if dq:
 		msg = "Disqualifié : aucun contact en 60 s" if c.is_player else "%s disqualifié (aucun contact)" % c.driver_name
+	elif c.drowned:
+		if by and c.is_player:
+			msg = "Envoyé sous la glace par %s" % by.driver_name
+		elif by and by.is_player:
+			msg = "Tu as envoyé %s sous la glace !" % c.driver_name
+		elif by:
+			msg = "%s a envoyé %s sous la glace" % [by.driver_name, c.driver_name]
+		else:
+			msg = "La glace a cédé sous toi !" if c.is_player else "%s est passé sous la glace" % c.driver_name
 	elif c.fell:
 		if by and c.is_player:
 			msg = "Poussé dans le gouffre par %s" % by.driver_name
@@ -824,7 +833,7 @@ func _on_eliminated(c: Car, by: Car, dq: bool) -> void:
 		_out_t = match_t
 		state = State.DEAD
 		_big("HS !")
-		get_tree().create_timer(1.8, false).timeout.connect(_dead_results)
+		get_tree().create_timer(3.2 if c.drowned else 1.8, false).timeout.connect(_dead_results)      # le temps de couler
 
 
 func _dead_results() -> void:
@@ -1289,7 +1298,13 @@ func _world_hit(p: Car, c: Dictionary) -> void:
 func _rules() -> void:
 	var last: Car = null
 	var demo := state == State.MENU
+	var thin_dt := get_physics_process_delta_time() if (arena.kind == Arena.ALASKA and state != State.COUNT) else 0.0
 	for c in cars:
+		# Alaska : derrière la rubalise la glace s'use sous chaque voiture, épaves comprises, puis cède. Une voiture en
+		# ligne encore vivante attend l'avis de son propriétaire (Car.net_receive).
+		if thin_dt > 0.0 and c.thin_step(thin_dt) and not (c.remote and c.alive):
+			c.drown()
+			c.hp = 0.0
 		if c.alive and not c.remote:
 			# Alaska : un véhicule tombé dans le gouffre est détruit (même règle que akFell dans docs/index.html).
 			if arena.kind == Arena.ALASKA and state != State.COUNT and AlaskaData.fell(c.global_position):
