@@ -1,3 +1,14 @@
+# tw · refonte/ford-f650-tw
+
+## État · Effe-560 refaite, à relire
+
+24 décembre 2026. Refonte complète de la dépanneuse, d'après un Ford F-650 2017-2021 à cabine simple. PR ouverte, non fusionnée. Standard 44 040 triangles, xHigh 122 928, 55 objets, 23 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/tw.md ; essais dans log.md.
+
+- Planche : guides/vehicules/tw.jpg.
+- Pièces du jeu : `arceau` (tient les gyrophares), `boom` (grue), `levr` (lève-roues et béquilles).
+- Ouvert : recouvrement et contours non certifiés, faute de plan coté ; aucun essai sur appareil réel ni en multijoueur.
+- Prochaine action : relecture de la planche et essai par le propriétaire sur iPhone et PC.
+
 # o8 · feat/oldschool-citroen-ds21
 
 ## État livré · La Déesse, jouable sur Web et Godot
