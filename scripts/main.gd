@@ -523,6 +523,8 @@ func _spawn_cars(demo := false) -> void:
 		car.difficulty = difficulty
 		var pname: String = SaveGame.profile()["name"] if not no_save else ""
 		car.driver_name = (pname if pname != "" else "Toi") if is_p else names[j % names.size()] + (" Jr" if j >= names.size() else "")
+		if no_save:
+			car.pilot = CarPilot.look_for(car.driver_name)
 		var id: String = player_car if is_p else pool[i]
 		# Décoration : celle du garage pour le joueur, au hasard pour les autres (étape 6).
 		var liv := Livery.player(game_mode, id) if is_p and not no_save else Livery.random(game_mode, int(cols[j % cols.size()]))
@@ -576,6 +578,7 @@ func _spawn_net() -> void:
 			# Chaque joueur garde la difficulté choisie sur son ordinateur (comme le jeu web).
 			car.difficulty = (str(SaveGame.pref("difficulty")) if not no_save else difficulty) if car.is_player else "medium"
 			car.driver_name = info["n"]
+			car.pilot = info["pk"]
 			car.setup(info["ty"], arena, Shop.color(liv["base"]), game_mode)
 			Livery.apply(car, liv, e["num"])
 			ShopKit.build(car, e["kit"], liv)

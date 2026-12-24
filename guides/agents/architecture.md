@@ -9,11 +9,11 @@ project.godot, export_presets.cfg   projet Godot et préréglages d'export (macO
 scenes/main.tscn                     scène principale
 scripts/main.gd                      boucle de match, apparition des véhicules
 scripts/core/                        Controls, Sound, Net (autoloads), Quality, SaveGame, warmup, render_adapt, diag, reflections
-scripts/vehicle/                     car.gd (physique), car_damage.gd (dégâts), car_lot.gd et car_lod.gd (pièces réunies, version de loin), body_mesh.gd, wheel_mesh.gd, car_cockpit.gd, livery*.gd, kits
+scripts/vehicle/                     car.gd (physique), car_damage.gd (dégâts), car_lot.gd et car_lod.gd (pièces réunies, version de loin), body_mesh.gd, wheel_mesh.gd, car_cockpit.gd, car_pilot.gd (pilote commun et sa tenue), livery*.gd, kits
 scripts/arena/                       arènes : terrain, décor, objets renversables, fond de paysage, météo, herbe, maïs, grange, lointain du Champ de maïs, plan et décor de l'Alaska (alaska_data.gd, alaska_decor.gd), décor et océan de Pacific Fury
 scripts/ai/ai_driver.gd              IA des adversaires
 scripts/modes/nawak.gd               mode Nawak (objets bonus)
-scripts/ui/                          menus, HUD, thème (ui_theme.gd), silhouettes des cartes
+scripts/ui/                          menus, HUD, thème (ui_theme.gd), silhouettes des cartes, dessin du pilote (pilot_art.gd)
 scripts/data/vehicle_types.gd        données des véhicules (REAL, NAMES, TYPES), DRV, DIFFS
 shaders/                             car_paint, car_glass, car_metal, car_part, car_dent.gdshaderinc (déformation), car_env, sky…
 assets/vehicles/                     modèles .glb des véhicules (+ xq/ pour xHigh) et vehicles_meta.gd : GÉNÉRÉS (section 6)

@@ -374,7 +374,13 @@ func setup(p_car: Car, model: Node3D) -> void:
 		# Vrai compartiment de charge : la boîte noire ne sert plus qu'aux chocs (boxes.cargo).
 		(def_mis["cargo"] as MeshInstance3D).visible = false
 	_setup_hid()
+	if car.pilot.is_empty():
+		car.pilot = CarPilot.mine() if car.is_player else CarPilot.look_for(car.driver_name)
+	var cab_node: Node3D = ints[0].get_parent() if not ints.is_empty() and sees_in(car.type_id) else null
+	var place := CarPilot.strip(car, ints) if cab_node else null
 	_merge_int(ints)
+	if place:
+		CarPilot.add(car, place, cab_node)
 	pn.resize(CarGlass.MAX)
 	pn.fill(Vector4.ZERO)
 	_pane_d.resize(_panes.size())
@@ -389,6 +395,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 		glass_set("cab", cv)
 		glass_set("cab_z", cb[1])
 		glass_set("cab_n", 12 if Quality.level() == 0 else 18)
+		glass_set("crew", CarPilot.tints(car.pilot))
 	if body_mi:
 		_support(body_mi, def_mis, stat_mis)
 	if _burn_pts.is_empty():

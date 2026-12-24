@@ -9,6 +9,7 @@ Lire avant de choisir les validations d'une mission puis vérifier les exigences
 - Véhicule : rendus Blender q, s, rq avant / après, planches de contrôle sur photos et plan coté, `WHEELCLASH 0`, capture en jeu.
 - Données ou loi de conduite : `node tools/regression/drive_web.js out=<json>`, puis `godot --headless --path . --fixed-fps 60 res://tools/regression/drive.tscn -- web=<json>` (1 min 30 ; `ids=` pour découper). Les deux doivent finir par OK. Pour l'équilibre, comparer aussi des matchs entre IA avant et après.
 - Feu, fumée ou compteur d'images (web) : `node tools/regression/fx_flow_web.js q=<0 à 3>` (une minute). Les flammes et la fumée doivent changer à chaque image, compteur caché puis affiché.
+- Pilote, habitacle, vitre ou nouveau véhicule : `node tools/regression/pilote_web.js q=<0 à 3>`, puis `godot --headless --path . --script tools/regression/pilote.gd -- q=<0 à 3>` (`ids=` ou `part=1/2` pour découper). Les deux doivent finir par OK, 0 écart.
 - Dégâts : scène de test des deux versions, Low et xHigh.
 - Décor : captures aérienne et de poursuite, Low et xHigh, jour et nuit.
 - Montre des captures avant / après quand le changement se voit. Dis ce qui n'a pas été vérifié et pourquoi.
