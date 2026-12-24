@@ -12,7 +12,7 @@
 const fs = require('fs'), path = require('path'), http = require('http');
 const { chromium } = require('playwright');
 const A = Object.fromEntries(process.argv.slice(2).map(a => { const i = a.indexOf('='); return [a.slice(0, i), a.slice(i + 1)]; }));
-const DOCS = A.docs || path.join(__dirname, '..', '..', 'docs'), LIST = (A.arene || '0,1,2,3,5,6,7,8,9,10').split(',').map(Number);
+const DOCS = A.docs || path.join(__dirname, '..', '..', 'docs'), LIST = (A.arene || '0,1,2,3,5,6,7,8,9,10,11').split(',').map(Number);
 const MIME = { html: 'text/html', json: 'application/json', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', js: 'text/javascript' };
 const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html'); fs.readFile(path.join(DOCS, u), (e, b) => {
   if (e) { r.writeHead(404); r.end(); return }
@@ -21,7 +21,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
 
 // Exécutés dans la page, avec accès aux variables du jeu.
 function carte() {
-  const ko = [], real = (x, z) => { let d = -adf(x, z); for (const [a, b, r] of OBST) d = Math.min(d, Math.hypot(x - a, z - b) - r); return d };
+  const ko = [], real = (x, z) => { let d = -(A11 ? Math.max(sdf(x, z), -boRs(x, z)) : adf(x, z)); for (const [a, b, r] of OBST) d = Math.min(d, Math.hypot(x - a, z - b) - r); return d };
   let worst = 0; for (let i = 0; i < 4000; i++) { const x = (i * .6180339887 % 1 * 2 - 1) * AX, z = (i * .7548776662 % 1 * 2 - 1) * AZ, d = real(x, z); if (d > .3 && d < 6) worst = Math.max(worst, Math.abs(clr(x, z) - d)) }
   if (worst > .6) ko.push(`carte : ${worst.toFixed(2)} m d'écart avec la vraie distance`);
   RNG.forEach((R, k) => R.forEach((p, i) => { const q = R[(i + 1) % R.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), d = real(p[0], p[1]);
