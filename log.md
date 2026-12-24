@@ -4577,3 +4577,15 @@ Claude Code · `perf/godot-pixel` · base [12f1755](https://github.com/aqmtsouda
 - **Constaté, non corrigé.** [tools/regression/paint_check.gd](tools/regression/paint_check.gd) ne compile plus sur `main` : son `FxStub.add_debris` n'a pas le paramètre `flat` ajouté à `Fx.add_debris`.
 - **Fusion de `main`** (`5f7a383`, Alaska et PR 214). Conflit dans `_build_ground` : le sol de neige d'Alaska (`ground_snow.gdshader`) suit la même règle, priorité 2. Image comparée en partie réelle, Low, trois vues : Alaska, Clairière et Parking identiques (0,12 % au plus, autant que le témoin) ; Champ de maïs 3 à 13 %, comme deux images de la même version (maïs dans le vent). Import sans erreur.
 - **Reprise.** Mission terminée, fusionnée à la demande du propriétaire ([PR 221](https://github.com/aqmtsoudage/Destruction-Fury/pull/221)). À faire : mesurer sur un vrai PC avec le compteur caché.
+
+## 24 décembre 2026 — Le Gentleman (o6) : modèle, paquets et jante
+
+Claude Code · `feat/oldschool-aston-martin-db5` · base [bafed22](https://github.com/aqmtsoudage/Destruction-Fury/commit/bafed22) (`main`) · modèle Blender, paquets web et Godot, aucun raccordement au catalogue
+
+- **Avant.** Identifiant `o6` libre dans `main` et sur la branche de La Féline ; catégorie Old School absente de `main`.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — Bloc `O6-BLOCK` (`O6_T`, `O6_C`, `O6Skin`, `o6_dense`, `hullfix_o6`, `o6_x`, habitacle, `rim_o6`), fiche `SPEC0` et ligne `style=='o6'` de `wheel`. Aucune fonction commune modifiée.
+- **Paquets** — `docs/veh/{std,xq}/o6.dfv.gz`, `assets/vehicles/o6.glb`, `assets/vehicles/xq/o6.glb`, jante `rim_o6.jpg` (web et Godot). Les deux index, `vehicles_meta.gd` et `DEFAULT_IDS` de [tools/dfv_package.py](tools/dfv_package.py) reçoivent la seule entrée `o6`.
+- **Mesures.** Standard 49 705 triangles, xHigh 149 177, 48 groupes, `WHEELCLASH` 0 dans les deux. IoU contre le plan : profil 0,9878, face 0,9829 (sous l'objectif de 0,985), dos 0,9874, dessus 0,9905.
+- **Lignes intérieures** (800 px/m) : médiane 1,2 mm, moyenne 3,0, 89,6 % sous 10 mm (objectif 90). Portes, vitres, capot, coffre et passages de roue tiennent médiane et moyenne ; ouïe, phares, feux et calandre suivent les photos calées et le profil d'usine, que le plan contredit de 15 à 29 mm.
+- **Tests.** `test_dfv_packages.py` : 48 modèles par qualité validés. Chargeur web : `test_web_vehicle_packages.js` passe.
+- **Limites.** Rien n'apparaît encore dans les jeux : `TYPES`, `REAL`, `CATS` et le reste attendent la catégorie sur `main`.
