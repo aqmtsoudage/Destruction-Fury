@@ -149,7 +149,7 @@ func run() -> void:
 	for c: Array in shop.CATS:
 		if not shop.cat_allowed(10, c[0]):
 			refused.append(c[1])
-	_check("onglets fermés : seulement les catégories sans véhicule admis (Utilitaires, Camions)", closed == refused and refused == ["Utilitaires", "Camions"], str(closed))
+	_check("onglets fermés : seulement les catégories sans véhicule admis (Old School, Utilitaires, Camions)", closed == refused and refused == ["Old School", "Utilitaires", "Camions"], str(closed))
 	_check("onglet Voitures ouvert : liste affichée, cinq véhicules refusés estompés", _card(menu, types["cp"]["name"]) != null and _dim_cards(menu) == 5, "%d estompés" % _dim_cards(menu))
 	if args.size() > 0:
 		await RenderingServer.frame_post_draw

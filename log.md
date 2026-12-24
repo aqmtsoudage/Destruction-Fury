@@ -5002,6 +5002,20 @@ Claude Code · `feat/oldschool-jaguar-type-e` · suite de l'entrée « troisièm
 - **Fusion de `main`** ([bafed22](https://github.com/aqmtsoudage/Destruction-Fury/commit/bafed22), PR 214, 217 et 221 : Alaska, voitures chargées à la demande, dessin Godot). Conflits dans `AGENTS.md`, `README.md` (48 véhicules, 7 catégories, 9 arènes), `main_menu.gd` `_veh` (règle d'accès de l'Alaska, puis les deux rangées d'onglets) et ce journal. Propulsion, `o1` n'est pas admis en Alaska : règle existante, rien à ajouter.
 - **Refait après cette fusion.** Godot : import, `drive.tscn` (`o1`, `e3`, `g1`, `u1`, 0 écart avec le web), départs Low Fury, Standard Classique, xHigh Nawak au Stade et Standard Classique à City avec `o1`, `cockpit_fit` (`o1`, `a6`, `tg`, `e3`) : 0 erreur. Web : tests des paquets, `drive_web.js` (mêmes quatre), `alaska_web.js` `acces` (0 échec), départs Low Fury, Standard Classique et xHigh Nawak avec `o1`, `u1` en Nawak, `ht` en Fury : 0 erreur.
 
+## 24 décembre 2026 — La Féline (o1), cinquième jalon · Fusion de `main` (Pacific Fury, feu et fumée)
+
+Claude Code · `feat/oldschool-jaguar-type-e` · base b1ea57c, fusion de [f236ace](https://github.com/aqmtsoudage/Destruction-Fury/commit/f236ace) (PR 226 et 227) · Web et Godot
+
+- **Conflits.** `AGENTS.md`, `README.md` (48 véhicules, 10 arènes), ce journal, `docs/index.html` (`CATS`), `main_menu.gd` `_veh`. Les deux côtés gardés : règles des deux arènes réservées, puis les sept onglets sur deux rangées.
+- **[docs/index.html](docs/index.html)** (`CAT_PL`) et **[scripts/data/shop.gd](scripts/data/shop.gd)** (`CAT_PLURAL`) — Ajout d'Old School, pour les textes d'une arène réservée.
+- **[tools/regression/cote_regles.gd](tools/regression/cote_regles.gd)** et **[cote_regles_web.js](tools/regression/cote_regles_web.js)** — La liste exacte des onglets fermés à Pacific Fury compte Old School en plus d'Utilitaires et Camions : `o1`, seule de sa catégorie, est une propulsion. La règle d'accès ne change pas, 20 véhicules admis comme avant.
+- **Tests Godot** (4.7.2) — Import, `cote_regles.gd` 38/38, `drive.tscn` (`o1`, `e3`, `g1`, `u1`, 0 écart avec le web), `cockpit_fit` (`o1`, `a6`, `tg`, `e3`), départs avec `o1` en Low Fury et xHigh Nawak au Stade, Standard Classique à City : 0 erreur de script.
+- **Tests Web** (Chromium, rendu logiciel) — `cote_regles_web.js` 39/39, `alaska_web.js` `acces` 0 échec, tests des paquets, `drive_web.js` (mêmes quatre), départs avec `o1` en Low Fury et Standard Classique : 0 erreur.
+- **Vues Godot relues** (rendu logiciel Vulkan) — `o1` en poursuite et en vue cockpit, Standard et xHigh ; six chocs en xHigh : volant à droite, aucune garniture ne flotte. `fury_kits.gd` en High et xHigh (`o1`) : OK.
+- **Menu Web relu** — Sept onglets sur deux rangées, `o1` chargée : 393 × 760 avant cette fusion, 844 × 390 après.
+- **[guides/vehicules/o1-controles.jpg](guides/vehicules/o1-controles.jpg)** — Planche de contrôles : vues orthographiques, superpositions, relevés, zébrures, gros plans, vues de jeu.
+- **Vu, non corrigé : reflets orange en xHigh (Godot).** Au Stade, soleil comme orage, le vernis prend un liseré orange au départ. Une sphère verte neutre posée à côté d'`o1` le prend aussi, et tout redevient vert quand la sonde de `scripts/core/reflections.gd` (`UPDATE_ONCE`) est recalculée : la première capture est en cause, pas le modèle ni la peinture. Fichier identique à `main`. Constaté sous rendu logiciel seulement, à vérifier sur une vraie carte graphique. L'image xHigh de la planche est prise après recalcul de la sonde. Hypothèses écartées : dirigeable (à 120 m de la sonde), nombre d'images dessinées avant la capture, boucle de rendu du banc.
+
 ## 24 décembre 2026 — La Diva (o4), deuxième jalon · Modèle Blender
 
 Claude Code · `feat/oldschool-ferrari-250-gt-lusso` · base `4a68f78` · générateur seulement, pas encore de paquet

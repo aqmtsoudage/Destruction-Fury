@@ -1409,7 +1409,7 @@ func _veh() -> void:
 						return
 				_set_pref("vehicle", pick, true)
 			else:
-				render(), tfs, 38 if two else (42 if _thin else 46))
+				render(), tfs, 38 if two else 46)
 		if not open:
 			b.modulate.a = 0.5
 		b.toggle_mode = true
