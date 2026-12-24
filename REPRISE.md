@@ -1,3 +1,13 @@
+# o6 · feat/oldschool-aston-martin-db5
+
+## État livré · Le Gentleman, jouable sur Web et Godot
+
+24 décembre 2026. Aston Martin DB5 4.0 de 1964, sixième voiture d'Old School, PR 225, fusion demandée par le propriétaire. Standard 49 703 triangles, xHigh 148 769, 48 maillages, 23 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o6.md ; essais dans log.md.
+
+- Planche : guides/vehicules/o6.jpg.
+- Ouvert : face à 98,29 % pour 98,5 ; ouïes, phares, feux et calandre calés sur photos ; aucun essai sur appareil réel.
+- Prochaine action : essai par le propriétaire sur iPhone et PC.
+
 # o3 · feat/oldschool-porsche-911s
 
 ## État livré · La Précieuse, jouable sur Web et Godot
