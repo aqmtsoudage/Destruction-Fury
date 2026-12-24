@@ -4,7 +4,8 @@ extends RefCounted
 ## dans reference/web/index.html) :
 ## - dessous de caisse : longerons, boîte, arbre de transmission, différentiels et réservoir (l. 1586-1599) ;
 ##   l'échappement est celui de chaque modèle 3D, les trains roulants sont dans car_corners.gd ;
-## - faisceaux des phares la nuit, avec un halo devant chaque phare (l. 1830, 479-482) ;
+## - faisceaux des phares la nuit, avec un halo devant chaque phare (l. 1830, 479-482), ceux de toutes les voitures
+##   dessinés en deux fois (BeamPool) ;
 ## - rampe de gyrophares des skins, gyrophares de toit et flashs de calandre qui clignotent
 ##   (l. 1564-1570 et 1839) ;
 ## - petits phares ronds (rampe de phares du garage).
@@ -23,6 +24,8 @@ const GRILLE := ["police", "gend", "ambu", "fire"]
 const OWN_TAIL := ["rd", "jp", "pk", "rm", "sd", "ji"]
 ## Châssis commun affiché plus haut (m) sous une caisse à garde au sol élevée, sans effet sur les dégâts (web : UBUP).
 const UB_UP := {"ji": 0.2, "cp": 0.2}
+## Moteur et boîte à l'arrière du dessous de caisse, réservoir devant, pas d'arbre de transmission (web : UBR).
+const UB_REAR := ["rc"]
 
 
 # ================================================================ dessous de caisse
@@ -91,9 +94,14 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 	var yt := maxf(yb - 0.01, float(bot) + 0.05 if bot != null else 0.0)
 	for z in [a * 0.85, -b * 0.6, (a - b) * 0.2]:
 		bx.call(W * 0.66, yt - yb + 0.09, 0.1, 0.0, (yt + yb - 0.09) * 0.5, z, DK)
-	bx.call(W * 0.32, 0.18, 0.62, 0.0, yb - 0.1, a - 0.05, GR)
-	bx.call(0.28, 0.16, 0.55, 0.0, yb - 0.08, a - 0.72, GR)
-	if t["drive"] != "fwd":
+	var ar := car.type_id in UB_REAR
+	if ar:
+		bx.call(W * 0.32, 0.18, 0.62, 0.0, yb - 0.01, -b - 0.83, GR)
+		bx.call(0.28, 0.16, 0.55, 0.0, yb - 0.05, -b + 0.12, GR)
+	else:
+		bx.call(W * 0.32, 0.18, 0.62, 0.0, yb - 0.1, a - 0.05, GR)
+		bx.call(0.28, 0.16, 0.55, 0.0, yb - 0.08, a - 0.72, GR)
+	if t["drive"] != "fwd" and not ar:
 		var z0 := a - 1.02
 		var z1 := -b + 0.14
 		cyl_z.call(0.045, z0 - z1, 0.0, minf(yb - 0.09, wr * 1.05), (z0 + z1) * 0.5, ST, 8)
@@ -108,7 +116,10 @@ static func _build_underbody(car: Car) -> ArrayMesh:
 			var yi: float = q["yi"]
 			k.cone(Vector3(-xi - 0.03, yi, z), Vector3.RIGHT, 0.07, 0.07, 2.0 * xi + 0.06, GR, 10)
 			bx.call(0.18, absf(yb - 0.04 - yi) + 0.12, 0.22, 0.0, (yb - 0.04 + yi) * 0.5, z, GR)
-	bx.call(W * 0.36, 0.2, 0.55, W * 0.16, yb - 0.1, -b + (1.2 if big else 0.75), BK)
+	if ar:
+		bx.call(W * 0.36, 0.2, 0.55, 0.0, yb - 0.1, a - 0.66, BK)
+	else:
+		bx.call(W * 0.36, 0.2, 0.55, W * 0.16, yb - 0.1, -b + (1.2 if big else 0.75), BK)
 	for q: Array in BRACES.get(car.type_id, []):
 		for sx: float in ([-1.0, 1.0] if q[6] else [1.0]):
 			# Mailles de 12 cm : le support se creuse avec ce qu'il porte (leviers de la dépanneuse).
@@ -145,24 +156,14 @@ static func beams(car: Car) -> void:
 			lft = l
 		if (l["mi"] as Node3D).position.x < (rgt["mi"] as Node3D).position.x:
 			rgt = l
-	if _beam_mesh == null:
-		_beam_mesh = _cone_mesh()
-		_beam_mat = ShaderMaterial.new()
-		_beam_mat.shader = load("res://shaders/car_beam.gdshader")
 	var bn := Beams.new()
 	bn.name = "Faisceaux"
 	bn.car = car
+	bn.add_to_group(BEAMS)
 	car.model.add_child(bn)
 	for l in ([lft] if lft == rgt else [lft, rgt]):
-		var b := MeshInstance3D.new()
-		b.mesh = _beam_mesh
-		b.material_override = _beam_mat
-		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var b := Node3D.new()
 		b.position = (l["mi"] as Node3D).position + Vector3(0.0, 0.0, 0.05)
-		b.sorting_offset = 4.0
-		var gl := glow(Color(1.0, 0.94, 0.78), 1.3)
-		gl.position = Vector3(0.0, 0.0, 0.08)
-		b.add_child(gl)
 		bn.add_child(b)
 		bn.items.append([b, l])
 	bn.refresh()
@@ -340,10 +341,17 @@ class Flash extends Node3D:
 				sp.transparency = 1.0 - k * (0.9 if Weather.night else 0.55)
 
 
-## Faisceaux de nuit : visibles tant que la voiture roule et que son phare est intact.
+## Faisceaux de nuit d'une voiture : visibles tant qu'elle roule et que son phare est intact.
 class Beams extends Node3D:
 	var car: Car
-	var items: Array = []         # [faisceau, phare]
+	var items: Array = []         # [place du faisceau, phare]
+
+	## Le dessin commun naît avec la première voiture entrée en scène (à sa construction, elle n'a pas encore de parent).
+	func _ready() -> void:
+		var host := car.get_parent()
+		if host and not host.has_meta(BEAMS):
+			host.set_meta(BEAMS, true)
+			host.add_child.call_deferred(BeamPool.new())
 
 	func refresh() -> void:
 		for it in items:
@@ -352,6 +360,65 @@ class Beams extends Node3D:
 	func _process(_dt: float) -> void:
 		if car:
 			refresh()
+
+
+## Groupe des faisceaux allumables (Beams), et marque du nœud qui porte leur dessin commun.
+const BEAMS := &"faisceaux"
+
+
+## Cônes et halos des phares de toutes les voitures, en deux dessins au lieu de quatre par voiture (bmUpd du jeu web).
+class BeamPool extends Node3D:
+	const MAX := 64
+	var cones: MultiMesh
+	var halos: MultiMesh
+
+	func _init() -> void:
+		name = "FaisceauxCommuns"
+		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF     # places déjà interpolées
+		process_priority = 10
+		if CarExtras._beam_mesh == null:
+			CarExtras._beam_mesh = CarExtras._cone_mesh()
+			CarExtras._beam_mat = ShaderMaterial.new()
+			CarExtras._beam_mat.shader = load("res://shaders/car_beam.gdshader")
+			CarExtras._beam_mat.render_priority = 1
+		cones = _pool(CarExtras._beam_mesh, CarExtras._beam_mat)
+		var gl := CarExtras.glow(Color(1.0, 0.94, 0.78), 1.3)
+		var gm := gl.material_override.duplicate() as StandardMaterial3D
+		gm.render_priority = 1
+		halos = _pool(gl.mesh, gm)
+		gl.free()
+
+	func _pool(mesh: Mesh, m: Material) -> MultiMesh:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = MAX
+		mm.visible_instance_count = 0
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.layers = Reflections.L_CARS                # pas dans la capture des reflets
+		mi.custom_aabb = AABB(Vector3(-200.0, -20.0, -200.0), Vector3(400.0, 60.0, 400.0))
+		add_child(mi)
+		return mm
+
+	func _process(_dt: float) -> void:
+		var n := 0
+		for bn: Beams in get_tree().get_nodes_in_group(BEAMS):
+			if not is_instance_valid(bn.car) or not bn.is_visible_in_tree():
+				continue
+			var xf := bn.car.get_global_transform_interpolated() * bn.car.global_transform.affine_inverse() * bn.global_transform
+			for it: Array in bn.items:
+				var b := it[0] as Node3D
+				if b.visible and n < MAX:
+					var t := xf * b.transform
+					cones.set_instance_transform(n, t)
+					halos.set_instance_transform(n, t.translated_local(Vector3(0.0, 0.0, 0.08)))
+					n += 1
+		cones.visible_instance_count = n
+		halos.visible_instance_count = n
+		visible = n > 0
 
 
 # ================================================================ toupie béton

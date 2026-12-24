@@ -1,5 +1,5 @@
 """City, « Le dernier rayon » : captures, temps par image et trace des voitures de la version Web.
-Banc jumeau de tools/regression/city.gd (mêmes vues, 960 x 540, graine fixe, jour clair).
+Banc jumeau de tools/regression/city.gd (mêmes vues, 960 x 540, graine fixe ; lumière unique de l'arène : <nuit> est sans effet).
 Prérequis (outil de test, pas une dépendance du jeu) : Chromium headless de Playwright, et three.js r128 dans
 FURY_CHECK_DIR (défaut /tmp/furycheck/three.min.js, par exemple `npm pack three@0.128.0`).
 Usage : python3 tools/regression/city_web.py <qualité 0-3> <nuit 0|1> <préfixe> <vues> [n_images] [sim_s]

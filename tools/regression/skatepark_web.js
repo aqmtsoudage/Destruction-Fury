@@ -3,6 +3,7 @@
 // Low en profil téléphone (?mob=1). Temps d'image : SwiftShader, valable en relatif seulement.
 // Usage (racine du projet ; Chromium et Playwright installés, three r128 local) :
 //   THREE_JS=/chemin/three.min.js [DOCS=/autre/docs] [NUIT=1] [TEMPS=rain] [FIGE=1] [DUREE=45] [ESSAIS=avant] node tools/regression/skatepark_web.js <qualité 0-3> <préfixe> <vues> [images_mesurées] [voiture] [largeur]
+// NUIT et TEMPS n'agissent qu'avec ARENE=0, 1 ou 6 (lumière unique ailleurs).
 // Vues : poses et caméras de skatepark.gd, « parcours », « essais », « saut », « partie » (ces quatre-là abîment la voiture :
 // à lancer à part des poses). FIGE=1 : temps d'image avec les voitures à l'arrêt.
 const { chromium } = require('playwright');

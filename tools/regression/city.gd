@@ -1,6 +1,6 @@
 extends SceneTree
 ## City, « Le dernier rayon » : captures, temps par image et trace des voitures de la version Godot.
-## Banc jumeau de tools/regression/city_web.py (mêmes vues, 960 x 540, graine fixe, jour clair, 8 voitures).
+## Banc jumeau de tools/regression/city_web.py (mêmes vues, 960 x 540, graine fixe, 8 voitures ; lumière unique de l'arène : <nuit> est sans effet).
 ## Usage : godot --rendering-driver opengl3 --path . --script tools/regression/city.gd -- <qualité 0-3> <nuit 0|1> <préfixe> <vues> [n_images] [sim_s]
 ## Vues (séparées par des virgules, « aucune » pour n'en prendre aucune) : poursuite, cockpit, place, aerien, rue, rue2,
 ## nord, courte, cine, est, ouest, toits. Variables : CITY_CAR (véhicule du joueur, « jp » par défaut), CITY_MODE

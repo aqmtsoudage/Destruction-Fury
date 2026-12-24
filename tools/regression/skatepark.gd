@@ -12,7 +12,7 @@ extends SceneTree
 ## ou retournées, sorties, trajectoires dans <préfixe>_partie.csv).
 ## « parcours », « essais », « saut » et « partie » abîment la voiture : à lancer à part des poses.
 ## TRACE=<nom> : ne joue que les essais dont le nom contient ce texte et imprime la trajectoire (10 lignes par seconde).
-## NUIT=1, TEMPS=rain|cloudy|fog : nuit et météo. FIGE=1 : temps d'image avec les voitures à l'arrêt.
+## NUIT=1, TEMPS=rain|cloudy|fog : nuit et météo, avec ARENE=0, 1 ou 6 seulement (lumière unique ailleurs). FIGE=1 : temps d'image avec les voitures à l'arrêt.
 ## Huit voitures, graine 4242, temps « clear », jour. Temps d'image : llvmpipe, valable en relatif seulement.
 
 ## Voiture du joueur : [x, z, cap, vitesse m/s] ; cap 0 = vers +z (le village), PI = vers la fresque.

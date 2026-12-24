@@ -18,6 +18,8 @@ extends SceneTree
 ## TRACES=1 : avec le temps d'image, seize traces de 6 cm creusées devant la caméra (de 6 m derrière le véhicule à
 ##   70 m devant) et la carte de profondeur renvoyée à la carte graphique comme pendant une mêlée (cas le plus lourd).
 ## SOL=rivage, sec ou dune : l'épreuve « traces » sur ce seul sol.
+## ABIME=1 : l'épreuve « sable » avec un véhicule abîmé (30 points de vie, quatre roues à 60 % de dégâts) : il doit
+##   encore partir de l'arrêt dans le sable le plus meuble.
 ## BRUME=0 : sans brume (son poids dans l'image). MER=0 : sans l'océan (le relief sous l'eau, les raccords du rivage).
 ## MELEE=1, avec « partie » : captures en caméra de poursuite aux premiers chocs reçus par le joueur.
 ## Huit 4x4 (les adversaires sont tirés dans la catégorie 4x4), graine 4242. Pacific Fury n'a qu'une heure et qu'un
@@ -466,6 +468,7 @@ func _saut(m: Node, car_id: String) -> void:
 		for v0: float in SAUT_V:
 			var hd := atan2(b[2] * dir, b[3] * dir)
 			var hp0: float = p.hp
+			p.last_hit_t = p.sim_t          # épreuve en solitaire : la règle du contact obligatoire (60 s) n'est pas en cause
 			_put(m, p, b[0] - 34.0 * dir * b[2], b[1] - 34.0 * dir * b[3], hd, v0)
 			Input.action_press("accelerate")
 			var air := 0
@@ -519,6 +522,11 @@ func _sable(m: Node, car_id: String) -> void:
 			c.global_position.y = -40.0
 	for s: Array in [["rivage compact", 52.0, -53.0], ["plage", 30.0, -22.0], ["sable sec", 12.0, 40.0]]:
 		_put(m, p, s[1], s[2], -PI * 0.5, 0.0)
+		p.last_hit_t = p.sim_t
+		if OS.get_environment("ABIME") == "1":
+			p.hp = 30.0
+			for k in 4:
+				p.wd[k] = 60.0
 		for f in 20:
 			await physics_frame
 		Input.action_press("accelerate")
@@ -568,6 +576,7 @@ func _traces(m: Node, prefix: String, car_id: String) -> void:
 		if OS.get_environment("SOL") not in ["", s[0]]:
 			continue
 		p.hold = false
+		p.last_hit_t = p.sim_t
 		_put(m, p, s[1], s[2], -PI * 0.5, 0.0)
 		for f in 20:
 			await physics_frame

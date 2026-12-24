@@ -5,11 +5,14 @@
 // Usage (racine du projet ; Chromium et Playwright installés, three r128 local) :
 //   THREE_JS=/chemin/three.min.js [DOCS=/autre/docs] [NUIT=1] [TEMPS=rain] [FIGE=1] [BRUME=0] node tools/regression/cote_web.js <qualité 0-3> <préfixe> <vues> [images_mesurées] [véhicule] [largeur]
 // « parcours », « saut » et « partie » abîment le véhicule : à lancer à part des poses. « partie » : le véhicule du joueur
-// reste au départ (personne ne le conduit) ; les arrêts ne comptent que les IA.
+// reste au départ (personne ne le conduit) et ses points de vie sont remis à 100 à chaque image, pour que les 40 s
+// se jouent en entier (immobile, il est détruit en quelques secondes) ; les arrêts et les points perdus ne comptent que les IA.
 // FIGE=1 : temps d'image avec les véhicules à l'arrêt (scène identique avant et après un changement).
 // TRACES=1 : avec le temps d'image, seize traces de 6 cm creusées devant la caméra (de 6 m derrière le véhicule à 70 m devant)
 //   et la carte de profondeur renvoyée à la carte graphique comme pendant une mêlée (cas le plus lourd).
 // SOL=rivage, sec ou dune : l'épreuve « traces » sur ce seul sol.
+// ABIME=1 : l'épreuve « sable » avec un véhicule abîmé (30 points de vie, quatre roues à 60 % de dégâts) : il doit
+//   encore partir de l'arrêt dans le sable le plus meuble.
 // Vues : poses et caméras de cote.gd, « accrochage », « parcours », « saut », « sable », « traces », « partie ».
 const { chromium } = require('playwright');
 const fs = require('fs'), http = require('http'), path = require('path');
@@ -81,15 +84,15 @@ const srv = http.createServer((rq, rs) => {
   }, [RIVALS]);
   if (views.includes('partie')) {
     const r = await p.evaluate(async BG => {
-      const D = window.__derby, cs = D.cars, rows = [], last = cs.map(c => [c.x, c.z]), z = { plage: 0, rivage: 0, eau: 0, dunes: 0, grande_dune: 0, roche: 0 }; let st = 0, out = 0, hm = 0, f = 0, flips = 0, am = 0; const hp0 = cs.reduce((a, c) => a + c.hp, 0);
+      const D = window.__derby, cs = D.cars, rows = [], last = cs.map(c => [c.x, c.z]), z = { plage: 0, rivage: 0, eau: 0, dunes: 0, grande_dune: 0, roche: 0 }; let st = 0, out = 0, hm = 0, f = 0, flips = 0, am = 0; const hp0 = cs.reduce((a, c) => a + (c === D.player ? 0 : c.hp), 0);
       const src = cs.find(c => c.ai); D.player.ai = Object.assign({}, src.ai); const P = D.player, stuck = cs.map(() => 0), air = cs.map(() => 0);
       const zone = c => { const t = c.z - D.CT.sh(c.x); if (D.CT.tar(c.x, c.z) > .4) return 'roche'; if (t < 0) return 'eau'; if (t < 13) return 'rivage'; const u = (c.x - BG[0]) * BG[2] + (c.z - BG[1]) * BG[3], v = (c.x - BG[0]) * BG[3] - (c.z - BG[1]) * BG[2];
         return Math.abs(u) < 42 && Math.abs(v) < 34 ? 'grande_dune' : D.CT.mud(c.x, c.z) > .48 ? 'dunes' : 'plage'; };
-      await new Promise(r => { window.__hook = () => { cs.forEach((c, i) => { if (!c.alive) return; const h = c.y - D.hgt(c.x, c.z); hm = Math.max(hm, h); if (D.sdf(c.x, c.z) > .5) out++; air[i] = c.air ? air[i] + 1 : 0; am = Math.max(am, air[i]);
+      await new Promise(r => { window.__hook = () => { P.hp = 100; cs.forEach((c, i) => { if (!c.alive) return; const h = c.y - D.hgt(c.x, c.z); hm = Math.max(hm, h); if (D.sdf(c.x, c.z) > .5) out++; air[i] = c.air ? air[i] + 1 : 0; am = Math.max(am, air[i]);
           if (f % 12 === 0) { rows.push([(f / 60).toFixed(2), i, i === 0 ? 'joueur' : 'ia', c.x.toFixed(2), c.z.toFixed(2), Math.hypot(c.vx, c.vz).toFixed(1), h.toFixed(2)].join(',')); z[zone(c)]++; if (Math.abs(c.rol) > 1.2 || Math.abs(c.pit) > 1.2) flips++; }
           if (f % 60 === 59 && c !== P) { if (Math.hypot(c.x - last[i][0], c.z - last[i][1]) < .6) { if (++stuck[i] === 4) st++; } else stuck[i] = 0; last[i] = [c.x, c.z]; } });
         if (++f >= 2400 || D.state !== 'play') { window.__hook = null; r(); } }; });
-      P.ai = null; return { rows, st, out, hm, z, flips, am, t: f / 60, types: cs.map(c => Object.keys(D.TYPES).find(k => D.TYPES[k] === c.T) || '?').join(' '), alive: cs.filter(c => c.alive).length, n: cs.length, dh: hp0 - cs.reduce((a, c) => a + Math.max(0, c.hp), 0) };
+      P.ai = null; return { rows, st, out, hm, z, flips, am, t: f / 60, types: cs.map(c => Object.keys(D.TYPES).find(k => D.TYPES[k] === c.T) || '?').join(' '), alive: cs.filter(c => c.alive).length, n: cs.length, dh: hp0 - cs.reduce((a, c) => a + (c === P ? 0 : Math.max(0, c.hp)), 0) };
     }, BIG);
     fs.writeFileSync(`${prefix}_partie.csv`, 't,vehicule,type,x,z,v,hauteur\n' + r.rows.join('\n') + '\n');
     console.log(`PARTIE duree=${r.t.toFixed(0)} s vehicules=${r.n} (${r.types}) vivants=${r.alive} arrets_4s=${r.st} sorties=${r.out} hauteur_max=${r.hm.toFixed(2)} plus_long_vol=${(r.am / 60).toFixed(2)} s retournes_x0.2s=${r.flips} pv_perdus=${r.dh.toFixed(0)} presence=${JSON.stringify(r.z)}`);
@@ -98,7 +101,7 @@ const srv = http.createServer((rq, rs) => {
   if (views.includes('sable')) {
     await park();
     for (const [nom, x, z] of [['rivage compact', 52, -53], ['plage', 30, -22], ['sable sec', 12, 40]]) {
-      await p.evaluate(([x, z]) => { const c = window.__derby.player; c.hold = false; window.__put(c, x, z, -Math.PI / 2, 0); }, [x, z]);
+      await p.evaluate(([x, z, ab]) => { const D = window.__derby, c = D.player; c.hold = false; window.__put(c, x, z, -Math.PI / 2, 0); c.lastHitT = D.simT; if (ab) { c.hp = 30; c.wd = [60, 60, 60, 60]; } }, [x, z, process.env.ABIME === '1']);
       await frames(20); await p.keyboard.down('ArrowUp');
       // mid : une roue arrière à mi-course (la trace qu'elle laisse) ; body : hauteur de la caisse sur le relief, dernière seconde
       const r = await p.evaluate(() => new Promise(r => { const D = window.__derby, c = D.player, v = []; let n = 0, m = 0, mid = null, body = 0; window.__hook = () => { m += D.CT.mud(c.x, c.z); if (++n % 100 === 0) v.push(Math.hypot(c.vx, c.vz)); if (n === 151) mid = window.__wheel(c, 2); if (n > 240) body += c.y - D.hgt(c.x, c.z);
@@ -113,7 +116,7 @@ const srv = http.createServer((rq, rs) => {
     await park();
     for (const [nom, x, z] of [['rivage', 40, -53], ['sec', 12, 40], ['dune', -18, 30]]) {
       if (process.env.SOL && process.env.SOL !== nom) continue;
-      await p.evaluate(([x, z]) => { const c = window.__derby.player; c.hold = false; window.__put(c, x, z, -Math.PI / 2, 0); }, [x, z]);
+      await p.evaluate(([x, z]) => { const D = window.__derby, c = D.player; c.hold = false; c.lastHitT = D.simT; window.__put(c, x, z, -Math.PI / 2, 0); }, [x, z]);
       await frames(20); await p.keyboard.down('ArrowUp');
       const mid = await p.evaluate(() => new Promise(r => { const c = window.__derby.player; let n = 0, mid = null; window.__hook = () => { if (++n === 76) mid = window.__wheel(c, 2); if (n >= 150) { window.__hook = null; r(mid); } }; }));
       await p.keyboard.up('ArrowUp');
@@ -134,7 +137,7 @@ const srv = http.createServer((rq, rs) => {
   if (views.includes('saut')) {
     await park();
     for (const dir of [1, -1]) for (const v0 of SAUT_V) {
-      const hp0 = await p.evaluate(([B, dir, v0]) => { const c = window.__derby.player; c.hold = false; window.__put(c, B[0] - 34 * dir * B[2], B[1] - 34 * dir * B[3], Math.atan2(B[2] * dir, B[3] * dir), v0); return c.hp; }, [BIG, dir, v0]);
+      const hp0 = await p.evaluate(([B, dir, v0]) => { const D = window.__derby, c = D.player; c.hold = false; c.lastHitT = D.simT; /* épreuve en solitaire : la règle du contact obligatoire (60 s) n'est pas en cause */ window.__put(c, B[0] - 34 * dir * B[2], B[1] - 34 * dir * B[3], Math.atan2(B[2] * dir, B[3] * dir), v0); return c.hp; }, [BIG, dir, v0]);
       await p.keyboard.down('ArrowUp');
       const r = await p.evaluate(([B, dir]) => new Promise(r => { const D = window.__derby, c = D.player; let n = 0, air = 0, am = 0, hm = 0, vt = 0, land = 0, pm = 0, pit = 0, was = false;
         window.__hook = () => { const u = ((c.x - B[0]) * B[2] + (c.z - B[1]) * B[3]) * dir, h = c.y - D.hgt(c.x, c.z); if (Math.abs(u) < 2) vt = Math.max(vt, Math.hypot(c.vx, c.vz));

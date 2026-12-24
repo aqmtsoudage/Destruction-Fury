@@ -99,7 +99,7 @@ func run() -> void:
 	save.load_game()
 	save.data["quality"] = load("res://scripts/core/quality.gd").preset(0)
 	save.data["profile"]["name"] = "Essai"
-	for kv in [["arena", 9], ["vehicle", "ht"], ["mode", "classic"], ["night", true], ["weather", "rain"], ["mpbots", 5]]:
+	for kv in [["arena", 9], ["vehicle", "cp"], ["mode", "classic"], ["night", true], ["weather", "rain"], ["mpbots", 5]]:
 		save.data["prefs"][kv[0]] = kv[1]
 	var ids: Array = shop.allowed_ids(9)
 	# La règle, recalculée ici : catégorie 4x4 du catalogue, ou transmission intégrale (awd) quelle que soit la catégorie.
@@ -111,16 +111,17 @@ func run() -> void:
 				want.append(id)
 			if c[0] == "x4":
 				x4_ok = x4_ok and shop.allowed(9, id)
-	_check("catalogue : les 4x4 et toutes les transmissions intégrales, rien d'autre", ids == want and x4_ok and ids.size() == 19, "%d admis" % ids.size())
-	_check("admis : 4x4 (rm), SUV 4x4 (dt), Voiture 4x4 (gt), Classic Intégrale (ec), Camion 6x6 (dp)", shop.allowed(9, "rm") and shop.allowed(9, "dt")
-		and shop.allowed(9, "gt") and shop.allowed(9, "ec") and shop.allowed(9, "dp"))
-	_check("refusés : traction (ht, tg), propulsion (x3, tw, g1), utilitaires (u4, u5)", not shop.allowed(9, "ht") and not shop.allowed(9, "tg")
-		and not shop.allowed(9, "x3") and not shop.allowed(9, "tw") and not shop.allowed(9, "g1") and not shop.allowed(9, "u4") and not shop.allowed(9, "u5"))
+	_check("catalogue : les 4x4 et toutes les transmissions intégrales, rien d'autre", ids == want and x4_ok and ids.size() == 20, "%d admis" % ids.size())
+	_check("admis : 4x4 (rm), SUV intégraux (dt, x3), Voitures intégrales (gt, ht), Classic intégrale (ec)", shop.allowed(9, "rm") and shop.allowed(9, "dt")
+		and shop.allowed(9, "x3") and shop.allowed(9, "gt") and shop.allowed(9, "ht") and shop.allowed(9, "ec"))
+	_check("refusés : traction (cp, tg, g1), propulsion (sp, tw), 6x4 (dp), utilitaires (u4, u5)", not shop.allowed(9, "cp") and not shop.allowed(9, "tg")
+		and not shop.allowed(9, "g1") and not shop.allowed(9, "sp") and not shop.allowed(9, "tw") and not shop.allowed(9, "dp") and not shop.allowed(9, "u4")
+		and not shop.allowed(9, "u5"))
 	_check("plus de catégorie Buggy", not shop.get_script_constant_map().has("CAT_BUGGY") and not shop.CAT_PLURAL.has("buggy")
 		and shop.arena_cats_text(9) == "4x4 et transmissions intégrales")
-	_check("proposition : même catégorie d'abord (ht → gt), sinon un 4x4 (u4 → ji)", shop.eligible(9, "ht") == "gt" and shop.eligible(9, "u4") == "ji"
-		and shop.eligible(9, "tw") == "dp" and shop.eligible(9, "rm") == "rm")
-	_check("autres arènes : tout le catalogue admis", shop.allowed(0, "ht") and shop.allowed(8, "tw") and not shop.arena_restricted(8))
+	_check("proposition : même catégorie d'abord (cp → ht), sinon un 4x4 (u4 → ji, tw → ji)", shop.eligible(9, "cp") == "ht" and shop.eligible(9, "u4") == "ji"
+		and shop.eligible(9, "tw") == "ji" and shop.eligible(9, "rm") == "rm")
+	_check("autres arènes : tout le catalogue admis", shop.allowed(0, "cp") and shop.allowed(8, "tw") and not shop.arena_restricted(8))
 
 	# 1. Étape Véhicule avec une Voiture en traction : refus expliqué, proposition, rien de remplacé.
 	menu_s.start_screen = "veh"
@@ -129,14 +130,14 @@ func run() -> void:
 	var m: Node = await _menu_ready()
 	var menu: Node = m.menu
 	_check("étape Véhicule affichée", menu.screen == "veh")
-	_check("véhicule du joueur inchangé (ht)", save.pref("vehicle") == "ht")
-	_check("message de refus affiché", _label(menu, "Pacific Fury : 4x4 et transmissions intégrales seulement") and _label(menu, "%s (traction) n'y est pas admis" % types["ht"]["name"]))
+	_check("véhicule du joueur inchangé (cp)", save.pref("vehicle") == "cp")
+	_check("message de refus affiché", _label(menu, "Pacific Fury : 4x4 et transmissions intégrales seulement") and _label(menu, "%s (traction) n'y est pas admis" % types["cp"]["name"]))
 	var pick_b := _button(menu, "Prendre ")
 	var pick := ""
 	for id: String in ids:
 		if pick_b and pick_b.text == "Prendre " + str(types[id]["name"]):
 			pick = id
-	_check("proposition d'un véhicule admis de la même catégorie", pick == "gt", pick_b.text if pick_b else "bouton absent")
+	_check("proposition d'un véhicule admis de la même catégorie", pick == "ht", pick_b.text if pick_b else "bouton absent")
 	var nx := _button(menu, "Suivant")
 	_check("« Suivant » inactif tant que le véhicule est refusé", nx != null and nx.disabled)
 	_check("« Changer d'arène » proposé", _button(menu, "Changer d'arène") != null)
@@ -148,8 +149,8 @@ func run() -> void:
 	for c: Array in shop.CATS:
 		if not shop.cat_allowed(9, c[0]):
 			refused.append(c[1])
-	_check("onglets fermés : seulement les catégories sans véhicule admis (Utilitaires)", closed == refused and refused == ["Utilitaires"], str(closed))
-	_check("onglet Voitures ouvert : liste affichée, six véhicules refusés estompés", _card(menu, types["ht"]["name"]) != null and _dim_cards(menu) == 6, "%d estompés" % _dim_cards(menu))
+	_check("onglets fermés : seulement les catégories sans véhicule admis (Utilitaires, Camions)", closed == refused and refused == ["Utilitaires", "Camions"], str(closed))
+	_check("onglet Voitures ouvert : liste affichée, cinq véhicules refusés estompés", _card(menu, types["cp"]["name"]) != null and _dim_cards(menu) == 5, "%d estompés" % _dim_cards(menu))
 	if args.size() > 0:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(args[0])
@@ -171,7 +172,7 @@ func run() -> void:
 	menu.start.emit()
 	for i in 6:
 		await process_frame
-	_check("lancement refusé : pas de match, menu ouvert", current_scene == m and m.state == 0 and not main_s.skip_menu and menu.screen == "veh" and save.pref("vehicle") == "ht")
+	_check("lancement refusé : pas de match, menu ouvert", current_scene == m and m.state == 0 and not main_s.skip_menu and menu.screen == "veh" and save.pref("vehicle") == "cp")
 
 	# 2. Lancement direct (rejouer, ligne de commande) avec un véhicule refusé : retour au menu, sans remplacement.
 	main_s.skip_menu = true
@@ -179,7 +180,7 @@ func run() -> void:
 	await scene_changed
 	m = await _menu_ready()
 	menu = m.menu
-	_check("lancement direct refusé : étape Véhicule, véhicule gardé", m.state == 0 and menu.screen == "veh" and not main_s.skip_menu and save.pref("vehicle") == "ht"
+	_check("lancement direct refusé : étape Véhicule, véhicule gardé", m.state == 0 and menu.screen == "veh" and not main_s.skip_menu and save.pref("vehicle") == "cp"
 		and _label(menu, "Pacific Fury : 4x4 et transmissions intégrales seulement"))
 
 	# 3. Le joueur prend le véhicule proposé : la suite du parcours s'ouvre.
@@ -198,7 +199,7 @@ func run() -> void:
 	# En Low la météo ne joue nulle part : on relance le choix du temps comme en High.
 	m.weather.hq = true
 	m.weather.start()
-	_check("heure et météo fixes : ni nuit ni pluie malgré les réglages", wx.fixed_sky(9) and not wx.fixed_sky(0) and not wx.night
+	_check("heure et météo fixes : ni nuit ni pluie malgré les réglages", wx.SOLE.has(9) and not wx.SOLE.has(0) and not wx.night
 		and m.weather.kind == "clear" and m.weather.r == 0.0, "nuit %s temps %s" % [wx.night, m.weather.kind])
 	m.weather.hq = false
 	m.weather.start()
@@ -208,19 +209,19 @@ func run() -> void:
 	menu.go("set")
 	for i in 3:
 		await process_frame
-	_check("paramètres, onglet Jeu : même mention, aucun réglage d'heure ni de météo", _label(menu, "Pacific Fury : fin d'après-midi, grand soleil")
+	_check("paramètres, onglet Jeu : même mention, aucun réglage d'heure ni de météo", _label(menu, "Fin d'après-midi, grand soleil")
 		and _button(menu, "☾ Nuit") == null and _button(menu, "Pluie") == null)
 	menu._stab = "gfx"
 	_check("réglages du joueur gardés pour les autres arènes", bool(save.pref("night")) and save.pref("weather") == "rain")
 	menu.go("veh")
-	# Onglet ouvert d'une autre catégorie : il prend son premier véhicule admis (Camions : la Benne 6x6, pas la Dépanneuse).
-	_button(menu, "Camions").pressed.emit()
+	# Onglet ouvert d'une autre catégorie : il prend son premier véhicule admis (Classics : La Tornade, pas La Gouaille).
+	_button(menu, "Classics").pressed.emit()
 	for i in 3:
 		await process_frame
 	nx = _button(menu, "Suivant")
-	_check("onglet Camions : premier véhicule admis pris (dp), « Suivant » actif", save.pref("vehicle") == "dp" and nx != null and not nx.disabled and _button(menu, "Changer d'arène") == null)
+	_check("onglet Classics : premier véhicule admis pris (ec), « Suivant » actif", save.pref("vehicle") == "ec" and nx != null and not nx.disabled and _button(menu, "Changer d'arène") == null)
 	# Le joueur touche un véhicule refusé de la liste : il est choisi, jamais remplacé, et le message revient.
-	var tw_card := _card(menu, types["tw"]["name"])
+	var tw_card := _card(menu, types["g1"]["name"])
 	var had_card := tw_card != null          # la carte est libérée par le rendu qui suit l'appui
 	if had_card:
 		tw_card.emit_signal("pressed")
@@ -228,18 +229,18 @@ func run() -> void:
 		await process_frame
 	nx = _button(menu, "Suivant")
 	var back_b := _button(menu, "Prendre ")
-	_check("véhicule refusé touché dans la liste : gardé, expliqué, « Suivant » inactif", had_card and save.pref("vehicle") == "tw" and nx != null and nx.disabled
-		and _label(menu, "%s (propulsion) n'y est pas admis" % types["tw"]["name"]) and back_b != null and back_b.text == "Prendre " + str(types["dp"]["name"]),
+	_check("véhicule refusé touché dans la liste : gardé, expliqué, « Suivant » inactif", had_card and save.pref("vehicle") == "g1" and nx != null and nx.disabled
+		and _label(menu, "%s (traction) n'y est pas admis" % types["g1"]["name"]) and back_b != null and back_b.text == "Prendre " + str(types["ec"]["name"]),
 		"carte %s, véhicule %s, bouton %s" % [had_card, save.pref("vehicle"), back_b.text if back_b else "absent"])
 	if back_b:
 		back_b.pressed.emit()
 	for i in 3:
 		await process_frame
-	_check("proposition prise : retour à un véhicule admis", save.pref("vehicle") == "dp")
+	_check("proposition prise : retour à un véhicule admis", save.pref("vehicle") == "ec")
 	_button(menu, "Utilitaires").pressed.emit()
 	for i in 3:
 		await process_frame
-	_check("onglet fermé avec un véhicule admis : véhicule gardé, retour proposé", save.pref("vehicle") == "dp" and _label(menu, "Cette catégorie n'y roule pas") and _button(menu, "Revenir à ") != null)
+	_check("onglet fermé avec un véhicule admis : véhicule gardé, retour proposé", save.pref("vehicle") == "ec" and _label(menu, "Cette catégorie n'y roule pas") and _button(menu, "Revenir à ") != null)
 	_button(menu, "Changer d'arène").pressed.emit()
 	for i in 3:
 		await process_frame
@@ -259,7 +260,7 @@ func run() -> void:
 	if not net.online():
 		print("NON EXECUTE salon multijoueur : hôte local impossible ici (%s)" % net.status)
 	else:
-		net.players[2] = net._clean_info({"n": "Invité", "ty": "ht"})
+		net.players[2] = net._clean_info({"n": "Invité", "ty": "cp"})
 		net.send_info()
 		_check("salon : invité en traction signalé", net.not_allowed() == ["Invité"], str(net.not_allowed()))
 		menu.go("mp")

@@ -282,7 +282,7 @@ func _vide_scan(c: Car) -> Array:
 		var P: PackedVector3Array = mt[0]
 		var I: PackedInt32Array = mt[1]
 		# caisse, vitres, benne, moteur et passages de roue / coffre vide (structure dévoilée sous l'ouvrant) : fixes
-		if nm.begins_with("def__paint") or nm.begins_with("def__glass") or nm.begins_with("def__cargo") or mi == dm._engine or nm.begins_with("cache_arch") or nm.begins_with("cache_trunkin"):
+		if nm.begins_with("def__paint") or nm.begins_with("def__glass") or nm.begins_with("def__cargo") or mi == dm._engine or nm.begins_with("cache_arch") or nm.begins_with("cache_trunkin") or nm.begins_with("cache_malle"):
 			var col := PackedColorArray()
 			if nm.begins_with("def__paint") and mi.mesh.get_surface_count() == 1:
 				var cc = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]

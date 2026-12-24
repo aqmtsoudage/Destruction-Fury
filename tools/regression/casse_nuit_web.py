@@ -1,4 +1,5 @@
-"""Casse auto de nuit (variante « après la pluie ») : captures et temps par image de la version Web.
+"""Casse auto, une nuit après la pluie : captures et temps par image de la version Web.
+L'arène a une seule lumière : le réglage nuit n'agit plus que sur une version antérieure (FURY_DOCS).
 Banc jumeau de tools/regression/casse_nuit.gd (mêmes vues, 960 x 540, graine fixe).
 Prérequis (outil de test, pas une dépendance du jeu) : Chromium headless de Playwright, et three.js r128 dans
 FURY_CHECK_DIR (défaut /tmp/furycheck/three.min.js, par exemple `npm pack three@0.128.0`).

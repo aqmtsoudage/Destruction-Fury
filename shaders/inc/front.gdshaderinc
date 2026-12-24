@@ -1,4 +1,4 @@
-// Passage du front orageux du Champ de maïs (scripts/arena/weather.gd, Weather._front) : ombre du nuage qui
+// Passage du front orageux du Champ de maïs (scripts/arena/weather.gd, Weather._front_step) : ombre du nuage qui
 // traverse l'arène et rafales par vagues. Mêmes formules que FRONTG dans docs/index.html. Ailleurs, df_front.z
 // et df_front.w restent à 0 : aucun effet.
 global uniform vec4 df_front;    // bord avant et bord arrière de l'ombre (m le long du vent), force de l'ombre, force des rafales
