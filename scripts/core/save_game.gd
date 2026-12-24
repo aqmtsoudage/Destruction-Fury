@@ -36,6 +36,10 @@ static func load_game() -> void:
 		for k in data:
 			if (d as Dictionary).get(k) is Dictionary:
 				(data[k] as Dictionary).merge(d[k], true)
+		# Sauvegarde d'avant le réglage « Pièces au sol » : la valeur du préréglage de ses matériaux.
+		var q: Variant = (d as Dictionary).get("quality")
+		if q is Dictionary and not (q as Dictionary).has("dl"):
+			data["quality"]["dl"] = Quality.preset(int((q as Dictionary).get("mat", 1)))["dl"]
 
 
 static func save() -> void:

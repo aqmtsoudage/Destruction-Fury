@@ -183,9 +183,9 @@ func dirty() -> void:
 	_dirty = true
 
 
-## Place chaque coin : à chaque image, seulement de près.
-func update() -> void:
-	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+## Place chaque coin : à chaque image, seulement de près. still : dernière fois avant le sommeil de l'épave (Car._sleep).
+func update(still := false) -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() and not still else null
 	var near := cam == null or cam.global_position.distance_squared_to(global_position) < pow(24.0 if Quality.level() == 0 else FAR, 2.0)
 	visible = near
 	if not near and not _dirty:
@@ -217,7 +217,7 @@ func update() -> void:
 			var k := _ground(top, hr + car.wr) - hr
 			var most := car.wr * 0.85
 			c["gd"] = k < most + 0.04
-			dr += (clampf(k, 0.0, most) - dr) * minf(1.0, get_physics_process_delta_time() * 14.0)
+			dr += (clampf(k, 0.0, most) - dr) * (1.0 if still else minf(1.0, get_physics_process_delta_time() * 14.0))
 			c["dr"] = dr
 			H.y = y0 - dr
 			rot.z = float(c["r0"]) - sx * (0.04 + atan(dr / float(c["n"])))

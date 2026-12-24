@@ -4686,6 +4686,8 @@ func _rim_sparks(dt: float, lv: Vector3, sp: float) -> void:
 
 
 func _emit(dt: float, t: float) -> void:
+	if car.cold:
+		return                     # épave éteinte : plus rien n'en sort
 	var fx := Fx.inst
 	var xf := car.global_transform
 	var vel := car.linear_velocity
@@ -4710,7 +4712,7 @@ func _emit(dt: float, t: float) -> void:
 
 	# Fumée moteur : vapeur claire, puis noire quand le moteur est en train de lâcher.
 	var qf := Quality.particles      # réglage Particules, compris dans le débit d'une épave
-	var sm := 6.0 * qf if not alive else ((55.0 - hp) / 55.0 * 14.0 if hp < 55.0 else (4.0 if float(car.zd[0]) > 60.0 else 0.0))
+	var sm := 6.0 * qf * clampf((55.0 - td) / 3.0, 0.0, 1.0) if not alive else ((55.0 - hp) / 55.0 * 14.0 if hp < 55.0 else (4.0 if float(car.zd[0]) > 60.0 else 0.0))
 	_s_acc += sm * dt
 	var n := 0
 	while _s_acc >= 1.0 and n < 6:
@@ -4781,3 +4783,6 @@ func _emit(dt: float, t: float) -> void:
 			_burn_g = sp * fd
 		elif td < 53.0:
 			paint.set_shader_parameter("glow", 0.0)
+		elif td > 55.0:
+			paint.set_shader_parameter("glow", 0.0)
+			car.cool()

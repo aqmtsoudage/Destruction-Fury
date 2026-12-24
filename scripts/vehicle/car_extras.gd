@@ -336,8 +336,8 @@ class Flash extends Node3D:
 				else:
 					k = 1.0 if f == int(ph) else 0.0
 			(it[0] as StandardMaterial3D).emission_energy_multiplier = 0.2 + k * 3.2
-			var sp: MeshInstance3D = it[3]
-			if sp and is_instance_valid(sp):
+			if is_instance_valid(it[3]):      # la pièce qui portait ce feu a pu être arrachée puis retirée (Fx._sink)
+				var sp: MeshInstance3D = it[3]
 				sp.transparency = 1.0 - k * (0.9 if Weather.night else 0.55)
 
 
