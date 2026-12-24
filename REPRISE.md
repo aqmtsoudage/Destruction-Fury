@@ -2,11 +2,11 @@
 
 ## État livré · La Féline, jouable sur Web et Godot
 
-24 décembre 2026. Première voiture de la catégorie Old School, [PR brouillon 222](https://github.com/aqmtsoudage/Destruction-Fury/pull/222), non fusionnée. Standard 49 974 triangles, xHigh 138 092, 46 maillages, 24 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o1.md ; méthode et liste des sept suivantes dans guides/oldschool.md ; essais dans log.md.
+24 décembre 2026. Première voiture de la catégorie Old School, [PR 222](https://github.com/aqmtsoudage/Destruction-Fury/pull/222), fusion demandée par le propriétaire. Standard 49 974 triangles, xHigh 138 092, 46 maillages, 24 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o1.md ; méthode et liste des sept suivantes dans guides/oldschool.md ; essais dans log.md.
 
 - Planche : guides/vehicules/o1.jpg. Contrôles : guides/vehicules/o1-controles.jpg.
 - Ouvert : face et dos non certifiables tant qu'aucun plan d'usine n'est trouvé ; phares, feux, lunette et hayon calés sur photos ; aucun essai sur appareil réel ; reflets orange de la sonde Godot en xHigh à vérifier sur une vraie carte graphique (log.md, cinquième jalon).
-- Prochaine action : essai par le propriétaire sur iPhone et PC, puis décision de fusion.
+- Prochaine action : essai par le propriétaire sur iPhone et PC.
 
 # e3 · feat/classics-bmw-m3-e30
 
