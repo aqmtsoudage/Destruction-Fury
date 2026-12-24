@@ -79,6 +79,10 @@ func _run() -> void:
 			# Champ de maïs : au-dessus des rangs du départ, vers la cuvette, le silo et le front.
 			cam.global_position = Vector3(-13.0, 13.5, -69.0)
 			cam.look_at(Vector3(4.0, 5.0, 10.0), Vector3.UP)
+		if kind == 9:
+			# Alaska : depuis la crête du plateau, vers la plaine, le lac gelé, le glacier et l'aurore.
+			cam.global_position = Vector3(-8.0, 12.0, -68.0)
+			cam.look_at(Vector3(4.0, 17.0, 200.0), Vector3.UP)
 		for i in 20:
 			await process_frame
 		await RenderingServer.frame_post_draw

@@ -6,7 +6,7 @@
 
 - Planche : guides/vehicules/o5.jpg. Contrôles : guides/vehicules/o5-controles.jpg.
 - Ouvert : silhouettes de 0,94 à 0,98 contre deux dessins qui se contredisent, seuil de 0,985 non atteint ; aucun essai sur appareil réel.
-- Prochaine action : fusion de La Féline dans `main`, puis reprise de `main` ici, nouveaux essais Web (chargement à la demande, PR 214) et décision de fusion par le propriétaire.
+- Prochaine action : essai par le propriétaire, fusion de La Féline (PR 222) dans `main`, puis de celle-ci.
 
 # o1 · feat/oldschool-jaguar-type-e
 

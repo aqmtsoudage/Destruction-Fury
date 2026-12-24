@@ -22,6 +22,8 @@ Arènes (numéro ARN du jeu web) :
     7 city       quartier de ville (tools/city_plan.py) : place pavée, boulevard, rues et trottoirs, îlots bâtis
     8 mais       champ de maïs (tools/mais_plan.py) : cuvette de terre rouge, couronne de maïs percée,
                  boucle extérieure (le maïs lui-même est planté par le jeu)
+    9 alaska     vallée glaciaire (tools/alaska_plan.py) : lac gelé, plaine de neige tassée, ravin et pont, montée
+                 vers le replat de la forêt ; seule arène à porter une carte de glace (« ice »)
 """
 import sys
 from pathlib import Path
@@ -30,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np
 
+import alaska_plan
 import city_plan
 import mais_plan
 import skate_plan
@@ -66,8 +69,8 @@ def fbm(x, y):
     return vnoise(x, y) * .55 + vnoise(x * 2.1 + 7.3, y * 2.1 + 3.1) * .28 + vnoise(x * 4.3 + 11.7, y * 4.3 + 5.9) * .17
 
 
-NAMES = ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking", "city", "mais"]
-TITLES = ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking", "City", "Champ de maïs"]
+NAMES = ["stade", "clairiere", "skatepark", "dome", "stade_xl", "casse", "parking", "city", "mais", "alaska"]
+TITLES = ["Stade", "Clairière", "Skatepark", "Dôme", "Stade XL", "Casse auto", "Parking", "City", "Champ de maïs", "Alaska"]
 
 
 # Dôme, « Pleins feux » : lignes de course déjà creusées au départ (tours et cercles de dérapage).
@@ -204,6 +207,7 @@ class ArenaDef:
         A2, A3, A4, XL = arn == 1, arn == 2, arn == 3, arn == 4
         A5, A6, A7, A8 = arn == 5, arn == 6, arn == 7, arn == 8
         self.A7, self.A8 = A7, A8
+        self.A9 = A9 = arn == 9
         self.A2, self.A3, self.A4, self.A5, self.A6 = A2, A3, A4, A5, A6
         self.SK = SK = A3 or A6 or A7  # sol dur partout (béton, asphalte, pavés)
         self.DIRT = DIRT = A4 or A5    # terre battue
@@ -211,12 +215,12 @@ class ArenaDef:
         A0 = arn == 0
         PS = .85 if A5 else 1.1 if (A0 or A2) else AS   # échelle des positions (Casse -15 %, Stade et Clairière +10 %)
         self.PS = PS
-        self.AX = [82.5, 70.5, skate_plan.AX, 66, 120, 66, 71, city_plan.AX, mais_plan.AX][arn]
-        self.AZ = [55, 70.5, skate_plan.AZ, 44, 80, 46, 46, city_plan.AZ, mais_plan.AZ][arn]
-        self.AR = [23.1, 70.5, skate_plan.AR, 24, 34, 15, 10, city_plan.AR, mais_plan.AR][arn]
+        self.AX = [82.5, 70.5, skate_plan.AX, 66, 120, 66, 71, city_plan.AX, mais_plan.AX, alaska_plan.AX][arn]
+        self.AZ = [55, 70.5, skate_plan.AZ, 44, 80, 46, 46, city_plan.AZ, mais_plan.AZ, alaska_plan.AZ][arn]
+        self.AR = [23.1, 70.5, skate_plan.AR, 24, 34, 15, 10, city_plan.AR, mais_plan.AR, alaska_plan.AR][arn]
         self.MAXC = 20 if XL else 12
-        self.BANK = 0 if (A2 or A6 or A7 or A8) else skate_plan.WALL if A3 else 3.3 if A4 else 1.4 if A5 else 2.6
-        self.TZ = [] if (A2 or SK or DIRT or A8) else [[v * PS for v in t] for t in [[0, 0, 15, 9.5, 4], [10, 33, 30, 3.5, 2], [-10, -33, 30, 3.5, 2]]]
+        self.BANK = 0 if (A2 or A6 or A7 or A8 or A9) else skate_plan.WALL if A3 else 3.3 if A4 else 1.4 if A5 else 2.6
+        self.TZ = [] if (A2 or SK or DIRT or A8 or A9) else [[v * PS for v in t] for t in [[0, 0, 15, 9.5, 4], [10, 33, 30, 3.5, 2], [-10, -33, 30, 3.5, 2]]]
         if A4:
             self.MOUNDS = [[-28, -13, 7, 7, .9], [28, 13, 7, 7, .9], [-18, 21, 5.6, 8, .7], [18, -21, 5.6, 8, .7], [-46, 8, 6, 6, .75], [46, -8, 6, 6, .75]]
         elif A5:
@@ -261,7 +265,7 @@ class ArenaDef:
         return lerp(11, 7.5, smooth(-6, 0, np.abs(x) - (self.AX - self.AR)) * smooth(-6, 0, np.abs(z) - (self.AZ - self.AR)))
 
     def bank_band(self, x, z):
-        if self.A2 or self.SK or self.DIRT or self.A8:
+        if self.A2 or self.SK or self.DIRT or self.A8 or self.A9:
             return np.zeros_like(x)
         w = self.bank_w(x, z)
         return smooth(-w - 1.6, -w - 1, self.sdf(x, z))
@@ -274,7 +278,7 @@ class ArenaDef:
     def tar_fn(self, x, z):
         if self.SK:
             return np.ones_like(x)
-        if self.DIRT:
+        if self.DIRT or self.A9:
             return np.zeros_like(x)
         if self.A2:
             return np.maximum(np.clip((self.TQ - fbm(x * .03 + 5.3, z * .03 + 1.7)) / .02 + .5, 0, 1), 1 - smooth(13 * self.PS, 15 * self.PS, np.hypot(x, z)))
@@ -289,6 +293,8 @@ class ArenaDef:
     def mud_base(self, x, z):
         if self.A8:
             return mais_plan.mud(x, z)
+        if self.A9:
+            return alaska_plan.mud(x, z)
         if self.DIRT:
             f = fbm(x * .06 + 7.3, z * .06 + 2.1)
             return np.clip(.22 + (f - .45) * 1.6, .12, .85) * (1 - smooth(-9, -4, self.sdf(x, z)) * .5)
@@ -320,6 +326,8 @@ class ArenaDef:
             return city_plan.height(x, z)      # trottoirs : 14 cm, rampe de 0,5 m
         if self.A8:
             return mais_plan.height(x, z)
+        if self.A9:
+            return alaska_plan.height(x, z)
         if self.A3:
             return skate_plan.height(x, z)     # tout le relief vient du plan : ni talus d'enceinte, ni pont
         if self.SK:
@@ -346,7 +354,10 @@ class ArenaDef:
         hw, hh = cw * HR + 1, ch * HR + 1
         j, i = np.mgrid[0:hh, 0:hw].astype(np.float64)
         hgt = self.bump_fn(i / HR - ox, j / HR - oz)
-        return dict(ox=ox, oz=oz, cw=cw, ch=ch, hw=hw, hh=hh, height=hgt, mud=mud, tar=tar,
+        ice = alaska_plan.ice(x, z) if self.A9 else None      # glace : Alaska seulement (grille vide ailleurs)
+        edge = alaska_plan.EDGE if self.A9 else None          # distance au bord irrégulier, aux nœuds des cases (Alaska seulement)
+        assert edge is None or edge.shape == (ch + 1, cw + 1)
+        return dict(ice=ice, edge=edge, ox=ox, oz=oz, cw=cw, ch=ch, hw=hw, hh=hh, height=hgt, mud=mud, tar=tar,
                     half_x=self.AX, half_z=self.AZ, corner_r=self.AR, bank=self.BANK)
 
 
@@ -379,8 +390,12 @@ def write_tres(arena, g, path):
         "height = " + packed(g["height"]),
         "mud = " + packed(g["mud"]),
         "tar = " + packed(g["tar"]),
-        "",
     ]
+    if g.get("ice") is not None:
+        lines.append("ice = " + packed(g["ice"]))
+    if g.get("edge") is not None:
+        lines.append("edge = " + packed(g["edge"]))
+    lines.append("")
     path.write_text("\n".join(lines))
 
 
@@ -388,7 +403,7 @@ def main():
     root = Path(__file__).resolve().parent.parent
     out = root / "assets" / "arenas"
     out.mkdir(parents=True, exist_ok=True)
-    for arn in ([int(a) for a in sys.argv[1:]] or [0, 1, 2, 3, 5, 6, 7, 8]):
+    for arn in ([int(a) for a in sys.argv[1:]] or [0, 1, 2, 3, 5, 6, 7, 8, 9]):
         arena = ArenaDef(arn)
         g = arena.grids()
         write_tres(arena, g, out / (arena.name + ".tres"))
