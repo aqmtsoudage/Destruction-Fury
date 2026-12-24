@@ -30,5 +30,8 @@ void fragment() {
 		float cr = texture(mat_tex, v_w / 5.0).b;
 		c = mix(vec3(0.85, 0.16, 0.03), vec3(1.0, 0.52, 0.14), f) * f * (1.0 - smoothstep(0.10, 0.45 + 0.5 * f, cr)) * exp(-r * r * 5.0) * 1.5;
 	}
-	ALBEDO = df_out(ak_ajout(min(c, vec3(0.95)), df_sky.w));
+	// Mélange avant la conversion de l'image (post = 1) : la même couleur ajoutée à un sol déjà clair s'y voyait à peine.
+	// On ajoute donc l'écart entre un sol moyen (0,38) et ce sol éclairé, comme le jeu web, qui mélange les couleurs affichées.
+	vec3 sol = vec3(0.38 * post);
+	ALBEDO = df_out(max(df_untonemap(min(sol + c, vec3(0.95)), df_sky.w) - post * df_untonemap(sol, df_sky.w), vec3(0.0)));
 }

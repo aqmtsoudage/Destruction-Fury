@@ -11,7 +11,7 @@ extends SceneTree
 ## (chaque véhicule traverse le tunnel dans les deux sens, à 0,8 m de chaque paroi), « trou » (cinq voitures garées, lancées ou
 ## arrêtées au bord du premier effondrement, une épave endormie sur le deuxième : qui est englouti, quand elle disparaît), « bombes » (cinq voitures arrêtées à une
 ## distance connue des premières bombes de lave : points de vie perdus, lieux et rythme des tirs), « partie » (75 s de jeu des
-## IA, les cinq effondrements compris ; DEBUT=<s> : la partie commence à cet instant du match, 118 pour le grand spectacle). Tour, saut et gabarit se courent sur le sol entier (réveil figé à 10 s).
+## IA, les cinq effondrements compris ; DEBUT=<s> : la partie commence à cet instant du match, 118 pour le grand spectacle ; DEBUT=132 avec « bombes » : captures seules). Tour, saut et gabarit se courent sur le sol entier (réveil figé à 10 s).
 ## [véhicules] : un ou plusieurs identifiants séparés par des virgules ; chacun passe toutes les épreuves de conduite.
 ## MODE=classic, fury ou nawak ; FIGE=1 : temps d'image avec les véhicules à l'arrêt ; ARENE=<n> : autre arène, même banc ;
 ## DEFILE=<n> : <n> captures de « film » le long du tour, une toutes les 0,5 s (mouvement, éclairage, tunnel).
@@ -166,11 +166,11 @@ func _session(car_id: String, quality: int, prefix: String, views: PackedStringA
 	await process_frame
 
 
-## Temps d'image : départ (caldeira et volcan), corniche, tunnel ; éruption en cours.
+## Temps d'image : départ (caldeira et volcan), corniche, tunnel ; éruption en cours (INSTANT=<s> : un autre instant du réveil).
 func _times(m: Node, quality: int, n: int) -> void:
 	for ph in ["depart", "corniche_e", "tunnel"]:
 		if m.arena.decor.volcan:
-			m.arena.decor.volcan.force = 160.0
+			m.arena.decor.volcan.force = float(OS.get_environment("INSTANT")) if OS.get_environment("INSTANT") != "" else 160.0
 		_rivals(m)
 		for c in m.cars:
 			c.hold = c != m.player
@@ -498,7 +498,9 @@ func _bombes(m: Node, prefix: String) -> void:
 			cs.append(c)
 	_rivals(m)
 	_put(m, m.player, 0.0, -66.0, 0.0, 0.0)
-	v.force = 122.0
+	# DEBUT=132 : seulement les images du deuxième impact (133,5 s), sans la suite des tirs
+	var t0 := float(OS.get_environment("DEBUT")) if OS.get_environment("DEBUT") != "" else 122.0
+	v.force = t0
 	await physics_frame
 	bo.draw_seed = 4242
 	bo._next = 0
@@ -510,14 +512,14 @@ func _bombes(m: Node, prefix: String) -> void:
 	m.add_child(free)
 	free.fov = 62.0
 	free.far = 2600.0
-	for f in 2700:
-		v.force = 122.0 + f / 60.0
+	for f in (2700 if t0 == 122.0 else 200):
+		v.force = t0 + f / 60.0
 		for c in m.cars:
 			c.last_hit_t = c.sim_t
 		for b in bo.list:
 			if not seen.has(b["t"]):
 				seen[b["t"]] = b
-		if f == 100:
+		if f == (100 if t0 == 122.0 else 10):
 			for k in cs.size():
 				var b: Dictionary = bo.list[k]
 				var p: Vector3 = b["p"]
@@ -526,7 +528,7 @@ func _bombes(m: Node, prefix: String) -> void:
 				hp0.append(cs[k].hp)
 				hits.append(b)
 		await physics_frame
-		if f > 100 and prefix != "-":
+		if hits.size() > 1 and prefix != "-":
 			var t1: float = hits[1]["t"]
 			for q: Array in [[t1 - 0.45, "lueur"], [t1 - 0.12, "chute"], [t1 + 0.2, "impact"], [t1 + 0.9, "apres"]]:
 				if absf(v.force - float(q[0])) < 0.5 / 60.0:

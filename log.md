@@ -5683,3 +5683,20 @@ Claude Code · `claude/relaxed-einstein-2glodg` · fusion de `35a1b88a` · Web e
 - **Tests après la fusion** (rendu logiciel, Low). Import Godot : 0 `SCRIPT ERROR` ; scripts de la page : syntaxe OK. `trou` : 4 voitures sur 4 et l'épave endormie englouties et disparues dans les deux versions, celle à 3 m du bord en vie. `bombes` Godot : mêmes tirs et mêmes PV qu'avant la fusion. `departs.gd` (9, 10, 11, 12) et `departs_web` (0, 9, 11, 12) : 0 écart. `ia.gd` et `ia_web` (9, 11, 12) : 0 écart ; dans Godot, un seul match au volcan, long (206 s). `drive_web` : 55 véhicules OK. `partie` : Godot Classique du départ, Godot Nawak et web Classique à partir de 118 s, web Fury à partir de 60 s : 0 erreur de page, 0 sortie. `epaves` en Alaska, `glace`, web et Godot : OK. `epaves_web` au volcan : OK avec le réveil figé ; sinon le banc compte aussi les éclats des bombes comme pièces au sol. `epaves.gd` au volcan : 11 épaves sur 11 endormies, 2 écarts « pas encore rendormie avant le choc », le test instable déjà consigné.
 - **Artefact du banc** — Avec `DEBUT` après 30 s, les voitures partent sur leurs places habituelles alors que des trous sont déjà ouverts : celles qui s'y trouvent sont englouties à la première seconde.
 - **Reprise** — Captures finales, planche, temps d'image avec les bombes, PR.
+
+## 24 décembre 2026 — Le Réveil du Volcan · Lueur des bombes dans Godot, autres arènes et temps d'image
+
+Claude Code · `claude/relaxed-einstein-2glodg` · suite de `aea0a62a` · shader Godot, bancs
+
+- **Lueur au sol** — [volcan_impact.gdshader](shaders/volcan_impact.gdshader) : en rendu Mobile, l'image est convertie après le mélange, et l'anneau qui annonce une bombe se voyait à peine sur la cendre. Le shader ajoute maintenant l'écart entre un sol moyen et ce sol éclairé, comme le jeu web, qui mélange les couleurs affichées. En Compatibilité à pleine résolution, `post` vaut 0 : rien ne change. Vérifié en xHigh, avant et après, au même instant.
+- **Bancs** — `volcan.gd` : `DEBUT=132` avec `bombes` prend les seules images du deuxième impact (45 s de simulation en moins, utile en xHigh). `INSTANT=<s>` dans les deux versions : temps d'image à un autre moment du réveil. `guides/arenes/.gdignore` : Godot n'importe pas la planche et ne l'embarque pas dans les exports.
+- **Autres arènes, web** (Low, départ, même graine, page de la branche et page de `35a1b88a`) : décor identique à l'œil dans les onze arènes, mêmes avertissements de la console. Les adversaires tirés au sort et leurs places diffèrent, donc pas de comparaison au pixel.
+- **Temps d'image** (ms, rendu logiciel, 960 × 540, Low, vue de départ, deux séries, un seul moteur à la fois ; valable en relatif seulement) :
+
+| Version | Volcan calme (110 s) | Volcan, bombes en vol (133,3 s) | Pacific Fury | Alaska | Bois |
+|---|---|---|---|---|---|
+| Godot (Compatibilité) | 289 / 231 | 295 / 259 | 266 / 224 | 296 / 268 | 372 / 334 |
+| Web | 197 / 240 | 207 / 194 | 152 / 230 | 313 / 234 | 344 / 387 |
+
+  D'une série à l'autre, l'écart va jusqu'à 30 % : ces mesures situent le volcan parmi les autres arènes, elles ne chiffrent pas le coût exact des bombes. Aucun appareil réel mesuré.
+- **Reprise** — Fusionner `main` (neige sur les voitures en Alaska), planche, PR.

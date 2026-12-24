@@ -6,7 +6,7 @@
 // Vues, séparées par des virgules : clé de POSES (suffixe « #a » : vue aérienne, « #k » : cockpit) ou de CAMS, suivie au besoin
 // de « @s » : instant du réveil figé (10 sommeil, 40 premiers signes, 75 réveil, 160 grand spectacle) ; « tour », « tour_inverse »,
 // « !x;y;z;tx;ty;tz » : caméra libre ; « saut », « gabarit », « trou », « bombes », « partie » : voir volcan.gd. [véhicules] : identifiants séparés par des virgules pour les épreuves de
-// conduite ; le premier sert aux poses et aux mesures. ARENE=<n> : temps d'image d'une autre arène, même banc (pose « depart »).
+// conduite ; le premier sert aux poses et aux mesures. ARENE=<n> : temps d'image d'une autre arène, même banc (pose « depart ») ; INSTANT=<s> : un autre instant du réveil que 160.
 const { chromium } = require('playwright');
 const fs = require('fs'), http = require('http'), path = require('path');
 const [q, prefix, views, nTime, ids, width] = [+process.argv[2], process.argv[3], process.argv[4].split(',').filter(Boolean), +(process.argv[5] || 0), (process.argv[6] || 'g1').split(','), +(process.argv[7] || 960)];
@@ -148,7 +148,7 @@ async function session(b, carId, first) {
     await p.evaluate(() => { window.__derby.DBG.cam = null; });
   }
   if (first && nTime) for (const ph of ARENE === 12 ? ['depart', 'corniche_e', 'tunnel'] : ['depart']) {
-    await p.evaluate(() => { const D = window.__derby; if (D.VOW) D.VOW.force = 160; window.__riv(); });
+    await p.evaluate(s => { const D = window.__derby; if (D.VOW) D.VOW.force = s; window.__riv(); }, +(process.env.INSTANT || 160));
     await p.evaluate(a => window.__pose(...a), [...POSES[ph], 0]);
     await p.evaluate(h => { window.__pin = h ? window.__riv : null; window.__draw = true; }, !!process.env.FIGE);
     await frames(6);
