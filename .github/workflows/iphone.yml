@@ -6,6 +6,11 @@ name: Application iPhone
 
 on:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Mac de GitHub (changer si l'attente dépasse 15 minutes, GitHub abandonne alors le lancement)
+        type: choice
+        options: [macos-26-intel, macos-26]
   push:
     branches: [claude/beautiful-darwin-3kydvx]
     paths: [.github/workflows/iphone.yml]
@@ -14,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: iphone-${{ github.ref }}
+  group: iphone-${{ github.ref }}-${{ inputs.mac || 'macos-26-intel' }}
   cancel-in-progress: true
 
 env:
@@ -22,8 +27,8 @@ env:
 
 jobs:
   ipa:
-    runs-on: macos-26
-    timeout-minutes: 90
+    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -89,7 +94,7 @@ jobs:
           set -uo pipefail
           sim="$RUNNER_TEMP/sim"; mkdir -p "$sim"; cd "$RUNNER_TEMP/xc"
           xcodebuild -project DestructionFury.xcodeproj -scheme DestructionFury -configuration Release -sdk iphonesimulator \
-            -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/dd" ARCHS="$(uname -m)" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > "$sim/xcode.log" 2>&1 \
             || { grep -E "error:|ld:|Undefined" "$sim/xcode.log" | head -40; exit 1; }
           app="$(find "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)"
