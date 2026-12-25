@@ -5920,3 +5920,14 @@ Claude Code · `refonte/renault-d12-tr` · suite de l'entrée précédente, `mai
 - **Conflit.** `log.md` seul, les deux côtés gardés. Aucun code modifié.
 - **Tests** — Import Godot 0 erreur ; `cockpit_match.gd` Standard Classique et Low Fury, `crush_box.gd` Low : OK ; match web Classique Standard avec 12 s d'IA : OK ; `test_dfv_packages.py` 55 et 55.
 - **Reprise** — [PR 245](https://github.com/aqmtsoudage/Destruction-Fury/pull/245) fusionnée à la demande du propriétaire. Prochaine action : essai sur iPhone et PC.
+
+## 25 décembre 2026 — Le Réveil du Volcan · Grand spectacle à 50 s
+
+Claude Code · `claude/relaxed-einstein-2glodg` · depuis `37242c5b` · Web et Godot · demande du propriétaire, suite de l'entrée « Grand spectacle à 70 s au lieu de 120 »
+
+- **Changement** — [volcan_plan.py](tools/volcan_plan.py) `PHASE` : (20, 36, 53, 73,6) devient (16, 30, 41, 53,6), en secondes de match, compte à rebours de 3,6 s compris. [volcan_data.gd](scripts/arena/volcan_data.gd) et le bloc `VOLCAN` de [docs/index.html](docs/index.html) régénérés. Effondrements, nombre de bombes et dégâts inchangés : celui de 63 s tombe maintenant pendant l'éruption.
+- **Bancs** — `bombes` de 52 à 97 s, `DEBUT=62` pour les seules captures, `DEBUT=48` pour une partie au début du grand spectacle ; instants types 10, 26, 45 et 110 s. Pour juger les effondrements, partir avant 30 s (`DEBUT=26`) : plus tard, des voitures sont posées sur des trous déjà ouverts.
+- **Planche** — [volcan.jpg](guides/arenes/volcan.jpg) : premiers signes, réveil et éruption recapturés, légendes corrigées. Les autres vues datent des réglages précédents.
+- **Tests** (Low, rendu logiciel). Import Godot : 0 `SCRIPT ERROR`. `bombes` : les mêmes 30 bombes dans les deux versions, première à 61,9 s de match, 0 hors de l'aire ; PV perdus web 24, 17, 13, 17, 0 et Godot 15, 19, 11, 16, 0. `ia_web` arène 12 : 21 matchs de 66 s, 0 écart. `partie` à partir de 26 s : 14 parties web, 9 voitures englouties sur 112 ; 6 parties web au réglage de 70 s, 9 sur 48 ; 3 parties Godot, 1 sur 24. Rien n'indique donc que l'éruption avancée pousse plus de voitures dans les trous. Parties lancées à 42 s : web Classique 0 engloutie, web Fury 1, Godot Classique 6 sur 8, dont 4 dans les 6 premières secondes, posées sur des trous déjà ouverts ; les deux autres à 64 s, dans le dernier effondrement. 0 sortie, 0 erreur de page (seuls les avertissements WebGL habituels sur les textures).
+- **Non vérifié** — Appareils réels, partie en ligne.
+- **Prochaine action** — Essai par le propriétaire ; fusion demandée.
