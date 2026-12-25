@@ -5949,3 +5949,43 @@ Claude Code · `claude/kind-bell-jmdyqs` · depuis `c8318bd` · Web et Godot · 
 - **Limites** — Le pire instant coûte plus cher qu'avant : + 20 % (Godot Low) à + 77 % (web xHigh) en rendu logiciel, à confirmer sur de vraies cartes graphiques.
 - **Non vérifié** — Appareils réels, partie en ligne à deux appareils, sons à l'oreille.
 - **Reprise** — Pull request ouverte vers `main`, fusion à la demande du propriétaire.
+
+## 24 décembre 2026 — Fusée Fighteur (dp) · Refonte complète du camion-benne
+
+Claude Code · `refonte/fuso-fighter-dp` · base `main` à [cab290d6](https://github.com/aqmtsoudage/Destruction-Fury/commit/cab290d6) (PR 242) · Web et Godot
+
+- **Demande.** Refaire entièrement le camion sur la base du Fuso Fighter FN2428K Euro 6, sans toucher aux autres véhicules ni à l'équilibrage. Fusion non demandée.
+- **Avant.** Modèle de la [PR 58](https://github.com/aqmtsoudage/Destruction-Fury/pull/58) (commit a79786fe) : 25 301 et 81 926 triangles, 52 objets, 28 matières, benne en caisse simple, pas d'habitacle propre, volant du jeu à gauche, tandem à 1,40 m au lieu de 1,32.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — Bloc `DP-BLOCK` (nouveau) : `DpSkin`, `DpBump`, `DP_C`, `dp_in`, `hullfix_dp`, `dp_face`, `dp_flancs`, `dp_x`, `dp_chassis`, `rim_dp`, `dp_benne`, `dp_usure`, `dp_habitacle` ; anciennes fonctions de `dp` retirées. `SPEC0` : fiche `dp`, dont `checkw_extra` (châssis, benne et garde-boue ajoutés au contrôle des roues). `GAME` : `tsp=1.32`. `ht_body` (commun) : une découpe revenue vide relance le calcul au lieu d'arrêter l'export ; sans effet sur les modèles qui passaient déjà.
+- **[docs/index.html](docs/index.html)** — `TYPES.dp` : `tsp:1.32`, `rhd:1`. `SIL.dp` tirée du nouveau modèle. Pose des roues : une paire jumelée de tandem suit la voie de son essieu (`wxa`), comme dans Godot ; `dp` est le seul dans ce cas.
+- **Godot** — [vehicle_types.gd](scripts/data/vehicle_types.gd) : `rim`, `tsp`, `rhd` de `dp`. [silhouettes.gd](scripts/ui/silhouettes.gd) : `dp`. [vehicles_meta.gd](assets/vehicles/vehicles_meta.gd) : bloc `dp` seul.
+- **Données régénérées** — Paquets DFV et GLB Standard et xHigh, `rim_dp.jpg` (web, et nouveau côté Godot), fiche et vignette (`docs/fiches`, `assets/ui/fiches`). Empreintes comparées : aucun fichier d'un autre véhicule ne change ; dans les métadonnées, 54 blocs sur 55 identiques.
+- **Export** — Standard 48 818 triangles, xHigh 147 160 ; 53 objets, 25 matières ; `CHECKW=1` : WHEELCLASH 0 sur 242 et 378 objets.
+- **Fidélité** — Cabine 99,2 % contre le plan constructeur de profil, avant complet 97,9 % ; face 98,2 % contre une photo recalée ; arrière et dessus non certifiés. Détail dans [guides/dp.md](guides/dp.md).
+- **Équilibrage** — Mêmes temps au banc de conduite web avant et après ; mêmes points de vie perdus sur les six chocs (49,2 / 25,2 / 37,2 / 54,12 / 0 / 77,9).
+- **Tests Web** (Chromium, rendu logiciel) — Six chocs en Low, Standard et xHigh ; du menu à la course contre sept adversaires de plusieurs catégories en Low et Standard, et cockpit en xHigh : 0 erreur de page. `pilote_web.js`, `echappement_web.js`, `drive_web.js` : OK. `lots_web.js` : 0 écart en xHigh ; en Standard un passage à 4 points pour un seuil de 3, puis 0 écart au suivant.
+- **Tests Godot** (4.7, OpenGL logiciel) — Import 0 erreur ; six chocs en Low, Standard et xHigh ; parties Low Classique, Low Fury, Standard Nawak et xHigh Fury contre six catégories ; `pilote.gd`, `cockpit_fit.gd`, `cockpit_match.gd`, `wheel_damage.gd`, `crush_box.gd`, `fury_kits.gd`, `echappement.gd`, `drive.tscn` : OK ; `lots.tscn` : 0 écart.
+- **Coût** — Huit camions très abîmés, rendu logiciel, relatif seulement : web Low 1,9 → 1,2 image/s, Standard 1,3 → 0,8. Dans la fourchette des autres véhicules (fourgon `u5` 0,9, toupie `mx` 1,5 en Low).
+- **Défauts déjà présents sur `main`, non corrigés** — `tools/damage_test/web_test.js` attend un démarrage qui n'arrive plus depuis le chargement des modèles à la demande : essais faits avec une copie adaptée, hors dépôt. `test_web_vehicle_packages.js` échoue à l'identique. Sur le web, les roues arrière jumelées de `tw` ignorent leur voie, 69 mm trop à l'extérieur par côté.
+- **Limites** — Planche de bord visible à travers la face après un choc frontal très violent. Aucun essai sur iPhone, PC ou carte graphique réels, ni en multijoueur.
+- **Reprise** — Pull request ouverte, fusion à la demande du propriétaire.
+
+## 24 décembre 2026 — Fusée Fighteur (dp) · Fusion de `main` (PR 243) avant la pull request
+
+Claude Code · `refonte/fuso-fighter-dp` · `main` à [c032d466](https://github.com/aqmtsoudage/Destruction-Fury/commit/c032d466) (Icarus 113) · Web et Godot
+
+- **Conflits** — [blend_cars.py](tools/blender/blend_cars.py) : l'ancien code de `dp` (retiré ici) et celui de `bs` (retiré sur `main`) se suivaient ; les deux partent. `RB_`, retirée par erreur avec l'ancien `dp`, est rétablie : la Citerne (`ct`) s'en sert. `log.md` et `REPRISE.md` : entrées des deux branches gardées.
+- **Portée** — Hors du bloc `dp`, le script ne diffère de `main` que par `GAME.dp` et la reprise de `ht_body`. Aucun fichier d'un autre véhicule ne change.
+- **Export refait après fusion** — `dp` : mêmes triangles, un à un, dans les deux qualités, WHEELCLASH 0 ; seul l'ordre des sommets varie d'un export à l'autre, comme pour `ct` et `ht`, exportés en témoins hors dépôt. Paquets déjà essayés conservés.
+- **Essais refaits sur la version fusionnée** — Web : course en Standard, `drive_web.js`, `pilote_web.js`. Godot : import, parties Low Classique et xHigh Fury, `wheel_damage.gd`, `crush_box.gd`, `echappement.gd`, `drive.tscn`. Paquets : `test_dfv_packages.py`. Tous OK.
+- **Non refait après fusion** — Six chocs (web : refaits sur l'export final, avant fusion ; Godot : faits avant la dernière retouche de l'usure du plancher de benne), `lots.tscn`, `fury_kits.gd`, `cockpit_match.gd`.
+
+## 25 décembre 2026 — Fusée Fighteur (dp) · Fusion de `main` (PR 245, 246, 248 et 249) avant la mise en production
+
+Claude Code · `refonte/fuso-fighter-dp` · `main` à [c1be5290](https://github.com/aqmtsoudage/Destruction-Fury/commit/c1be5290) (Renaud D 21, volcan, tsunami) · Web et Godot
+
+- **Demande.** Fusion de la [PR 247](https://github.com/aqmtsoudage/Destruction-Fury/pull/247) demandée par le propriétaire.
+- **Conflits** — [blend_cars.py](tools/blender/blend_cars.py) (`SPEC0`), [index.html](docs/index.html) (`SIL`) et [silhouettes.gd](scripts/ui/silhouettes.gd) : les lignes de `tr` viennent de `main`, celles de `dp` de cette branche. `log.md` et `REPRISE.md` : entrées des deux branches gardées.
+- **Export refait après fusion** — `dp` : mêmes triangles et mêmes métadonnées dans les deux qualités, WHEELCLASH 0. Paquets déjà essayés conservés.
+- **Essais refaits sur la version fusionnée** — Web, Standard : six chocs (mêmes points de vie perdus), course contre sept adversaires, 0 erreur de page. Godot : import, six chocs en Low et Standard, chocs avant, de côté et très violent en xHigh, parties Standard Classique et xHigh Fury, `wheel_damage.gd`, `fury_kits.gd`, `cockpit_match.gd`. Paquets : `test_dfv_packages.py`. Tous OK.
+- **Non refait** — `lots.tscn`, `lots_web.js`, et les arènes modifiées par `main`, essayées dans leurs propres pull requests.
