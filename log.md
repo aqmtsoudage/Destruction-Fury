@@ -6111,3 +6111,26 @@ Claude Code · `claude/relaxed-einstein-2glodg` · depuis `7f74ed21` · Web et G
 - **Planche** — [volcan.jpg](guides/arenes/volcan.jpg) : vue de l'éruption recapturée.
 - **Non vérifié** — Appareils réels, partie en ligne, temps par image (même nombre de bombes et de particules qu'avant).
 - **Prochaine action** — Fusion à la demande du propriétaire.
+
+## 25 décembre 2026 — Dégâts · Moins de petites pièces arrachées, meilleures pièces au sol
+
+Claude Code · `claude/charming-rubin-53hq4w` · base [c4e567a](https://github.com/aqmtsoudage/Destruction-Fury/commit/c4e567a) (`main`, PR 254 comprise ; mesures faites sur 7f74ed2) · Web et Godot, même comportement
+
+- **Demande** — Retirer les petites pièces dont le rendu est négligeable mais qui coûtent du calcul ; un peu moins de pièces, de meilleure qualité.
+- **Avant** — Les deux tiers des pièces au sol étaient des plaquettes sombres identiques, jusqu'à 8 par choc (web 896 sur 1 348, Godot 505 sur 770). Elles remplissaient la limite et chassaient les vraies pièces. Les vraies tombaient sur un rayon fixe : elles tenaient debout, flottaient ou s'enfonçaient, et continuaient de se froisser avec la voiture.
+- **Moins de pièces**
+  - Plaquettes de tôle et lambeaux de pneu : particules (`impactFx`, `rubberFx` ; `Fx.impact`, `Fx.rubber`). `MAT.chunk`, `CarMats.chunk` et leur préchauffage (`warmup.gd`) retirés.
+  - Pièce de moins de 20 cm, feu de moins de 25 cm : éclats, pas de débris (`detach`, `DBS`, `DBSL`, `lightTorn` ; `CarDamage._drop_part`, `_light_torn`, `DebrisShape.SMALL`, `SMALL_LAMP`).
+  - Rétroviseur en un seul morceau, avec cinq éclats de glace (`shed` remplace `splitMirror` ; `_split_mirror` retirée).
+  - Limite 130 → 80 ; au-delà de 40, les plus anciennes posées s'enfoncent (`DBMAX`, `DBSOFT`, `updDebris` ; `MAX_DEBRIS`, `SOFT_DEBRIS`, `_update_debris`). « Toujours » les garde.
+  - Ombre réservée aux morceaux de plus de 12 cm de rayon (web) ou 20 cm de long (Godot) ; Godot : un détail de moins de 40 cm n'est plus dessiné de loin (`SEEN`).
+- **Meilleures pièces**
+  - Forme figée au départ : `dbFrz`, `chPut`, `chPatch` ; `CarDamage.freeze`, `_put`. L'exception de l'aileron de `w2` dans `chApply` et `_push` n'a plus lieu d'être.
+  - Chute sur les points extrêmes, bosses et plis compris : `dbHull`, `dbExt`, `dbFlat`, `dbStep`, plis de `dispAt` (`chFold`, `chPl`) ; nouveau `scripts/fx/debris_shape.gd`, `Fx._fall`, `CarDamage.disp_in`, `_wrinkle`, `_pleat`. La pièce glisse, racle avec des étincelles, bascule sur sa face stable et se pose à plat dans la pente. `dropBig`, `_drop_big` et le paramètre `flat` retirés. Roues, pneus et roches du volcan inchangés.
+- **Mesures Web** (Low, matchs de 60 s, rendu coupé) — pièces par match 267 à 414 avant, 85 à 113 après ; présentes en moyenne 105, puis 21 à 36.
+- **Mesures Godot** (Low, sans affichage, trois matchs de 60 s, mêmes graines) — pièces 770 → 183 ; présentes en moyenne 55 → 20 ; dessins des pièces en moyenne 76 → 45. Calcul des débris par image : 52 à 60 µs avant, 52 à 69 après, 2 ms au pire contre 0,5. Un gros choc coûte en général moins de 1 ms de plus, 2,6 au pire (`ht` de face). Relevé des formes au montage : 34 ms par modèle, une seule fois.
+- **Contrôle du sol** — Écart réel entre chaque pièce posée et le sol, sommet par sommet. Web : 27 véhicules en Low, puis 13 en Standard et 14 en Low sur la version finale, aucune ne flotte (1 mm au plus), 5 % enfoncées de plus de 6 cm, 17 cm au pire. Godot : 590 pièces, 27 véhicules en Low et 27 en Standard, aucune ne flotte (4 mm au plus), 5 % enfoncées de plus de 6 à 7 cm, 14 au pire. Endroits les plus pentus de trois arènes (Godot : Clairière, Skatepark, Casse auto) : 2 cm au plus au-dessus ; près d'une marche, jusqu'à 44 cm dans le sol (Godot) et 1,64 m pour une pièce à cheval sur un rebord (web).
+- **Autres tests** — `epaves_web.js`, `lots_web.js` (`ht`, `rm`, `u3`), `crush_box.gd`, `wheel_damage.gd`, `test_dfv_packages.py` : réussis. `epaves.gd` : réussi, avec des échecs au hasard d'une épave réveillée, présents aussi avant (1 passage sur 4 avant, 3 sur 8 après ; les pièces ne touchent pas les voitures). Vide après choc : 26 cas sur 110 avant et après sur le web ; Godot, neuf véhicules, un seul cas, identique avant. Matchs Volcan, Alaska et Bois dans Godot : 0 erreur ; Bois sur le web : 0 erreur ; Volcan sur le web, projections de lave de la PR 254 comprises : parties entières, avec les cinq mêmes avertissements WebGL (« same sampler location ») que sur `main`. Captures avant/après en Standard : `rm` et `rc`, deux versions.
+- **Défauts vus, déjà sur `main`, non corrigés** — Rétroviseur gauche de `rm` à 7 à 16 cm de sa portière après un choc de côté (Godot). Les 26 cas de vide web, sur des véhicules refaits depuis le dernier contrôle, restent à trier. `epaves_web.js glace=1` et `epaves.gd … glace` échouent aussi sans ce changement.
+- **Non testé** — High et xHigh, iPhone et PC réels, multijoueur, `test_web_package_speed.py` (Playwright pour Python absent).
+- **Reprise** — Pull request à la demande du propriétaire.

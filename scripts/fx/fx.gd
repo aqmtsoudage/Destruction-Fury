@@ -13,7 +13,10 @@ extends Node3D
 ## décroît (explosion : 9 pendant 0,45 s), Fx.inst.fire_light(pos, puissance) à chaque image
 ## pour un feu qui scintille (jet de flammes : 2,2).
 
-const MAX_DEBRIS := 130
+const MAX_DEBRIS := 80
+const SOFT_DEBRIS := 40       # au-delà, les plus anciennes pièces posées s'enfoncent sans attendre
+const SEEN: Array[float] = [80.0, 120.0, 200.0, 300.0]   # par niveau : distance de vue d'un détail de pièce tombée, en fois sa taille
+const SHAPE_US := 1000      # temps par image (µs) pour relever la forme des pièces qui viennent de partir
 const DEBRIS_SINK := 1.5    # s pour qu'une pièce arrachée s'enfonce, en fin de vie
 const G := 9.81
 
@@ -36,7 +39,6 @@ var _fls: Array[Dictionary] = []      # éclairs en cours : {pos, i, t, t0}
 var _fires: Array[Dictionary] = []    # feux de l'image : {pos, i}
 var _hq := false
 var _weather: Weather
-static var _chunk_mesh: BoxMesh
 
 
 func _init(p_arena: Arena) -> void:
@@ -101,24 +103,33 @@ func _process(dt: float) -> void:
 
 # ---------------------------------------------------------------- débris
 
-## Détache un nœud de la voiture et le laisse tomber (r = rayon pour rebondir au sol).
+## Détache un nœud de la voiture et le laisse tomber (r = rayon d'une roue, pour rebondir au sol).
 ## kick : vitesse de départ (monde) d'une pièce arrachée par un choc ; sans elle, vitesse du jeu web.
-func add_debris(node: Node3D, r: float, car_vel: Vector3, wheel := false, kick := Vector3.ZERO, flat := Vector3.ZERO) -> void:
+## dmg : dégâts de la voiture ; la pièce garde la forme qu'elle avait en partant et se pose à plat (DebrisShape).
+func add_debris(node: Node3D, r: float, car_vel: Vector3, wheel := false, kick := Vector3.ZERO, dmg: CarDamage = null) -> void:
+	var shape: DebrisShape = null
+	if not wheel and dmg:
+		shape = DebrisShape.new(node, dmg, dmg.freeze(node))
 	var xf := node.global_transform
 	node.get_parent().remove_child(node)
 	add_child(node)
 	node.global_transform = xf
 	# Ombre seulement pour les grosses pièces (panneaux, roues, pare-chocs) : une ombre = un appel de dessin de plus.
 	var sh := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (wheel or r >= 0.2) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for mi in node.find_children("*", "GeometryInstance3D", true, false):
-		(mi as GeometryInstance3D).cast_shadow = sh
+	for q in node.find_children("*", "GeometryInstance3D", true, false):
+		var mi := q as GeometryInstance3D
+		var sz := mi.get_aabb().get_longest_axis_size()
+		mi.cast_shadow = sh if sz > 0.2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Détail (vis, feu, support) : de loin, il ne vaut pas un dessin.
+		if sz < 0.4:
+			mi.visibility_range_end = maxf(8.0, sz * SEEN[Quality.level()])
 	if node is GeometryInstance3D:
 		(node as GeometryInstance3D).cast_shadow = sh
 	if kick == Vector3.ZERO:
 		kick = Vector3(car_vel.x * 0.7 + randf_range(-2.5, 2.5), randf_range(2.0, 4.5), car_vel.z * 0.7 + randf_range(-2.5, 2.5))
 	throw(node, r, kick, wheel)
-	if flat != Vector3.ZERO:
-		_debris[-1]["flat"] = flat
+	if shape:
+		_debris[-1]["s"] = shape
 
 
 ## Lance un nœud déjà placé dans Fx avec la vitesse vel (addDebris du jeu web) : plus il part vite,
@@ -135,7 +146,7 @@ func throw(node: Node3D, r: float, vel: Vector3, wheel := false) -> void:
 # ---------------------------------------------------------------- chocs
 
 ## Choc d'intensité I (m/s) au point pos (impactFx du jeu web) : gerbe d'étincelles au ras du
-## sol (36 au plus) et, au-delà de 4, éclats de tôle qui volent puis restent par terre (8 au plus).
+## sol (36 au plus) et, au-delà de 4, éclats de tôle (8 au plus) : des particules, pas des débris.
 func impact(pos: Vector3, I: float) -> void:
 	var gy := arena.height_at(pos.x, pos.z)
 	if pos.y - gy > 2.5:
@@ -148,19 +159,12 @@ func impact(pos: Vector3, I: float) -> void:
 			randf_range(0.25, 0.55), randf_range(0.06, 0.13), -0.04, Color(1.0, randf_range(0.55, 0.85), randf_range(0.15, 0.35), 1.0), 9.8)
 	if I <= 4.0:
 		return
-	if _chunk_mesh == null:
-		_chunk_mesh = BoxMesh.new()
-		_chunk_mesh.size = Vector3(0.28, 0.07, 0.2)
 	for i in mini(8, int(I / 2.5)):
-		var m := MeshInstance3D.new()
-		m.mesh = _chunk_mesh
-		m.material_override = CarMats.chunk()
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(m)
-		m.global_position = Vector3(pos.x + randf_range(-0.4, 0.4), gy + 0.7, pos.z + randf_range(-0.4, 0.4))
 		var a := randf() * TAU
 		var s := randf_range(2.0, 6.0)
-		throw(m, 0.04, Vector3(cos(a) * s, randf_range(2.0, 5.0), sin(a) * s))
+		var k := randf_range(0.7, 1.2)
+		mud.emit(Vector3(pos.x + randf_range(-0.4, 0.4), gy + 0.7, pos.z + randf_range(-0.4, 0.4)), Vector3(cos(a) * s, randf_range(2.0, 5.0), sin(a) * s),
+			randf_range(1.6, 3.0), randf_range(0.07, 0.15), 0.0, Color(0.07 * k, 0.065 * k, 0.06 * k, 1.0), 9.8)
 
 
 ## Éclats de verre ou de plastique (phares, feux, vitres) : n petits morceaux de taille sz (m) qui
@@ -206,7 +210,7 @@ func tear(pos: Vector3, out: Vector3, k: float, col: Color) -> void:
 
 
 ## Pneu qui éclate (lambeaux de caoutchouc et fumée) ; big : il se déchire et quitte la jante,
-## avec quelques bandes de caoutchouc qui volent et restent sur la piste.
+## avec quelques lambeaux plus grands.
 func rubber(pos: Vector3, vel: Vector3, big: bool) -> void:
 	for i in (16 if big else 9):
 		var a := randf() * TAU
@@ -217,19 +221,11 @@ func rubber(pos: Vector3, vel: Vector3, big: bool) -> void:
 	for i in 6:
 		smoke.emit(pos, Vector3(randf_range(-1.0, 1.0), randf_range(0.5, 1.5), randf_range(-1.0, 1.0)),
 			randf_range(0.5, 0.9), 0.35, 1.2, Color(0.75, 0.75, 0.75, 0.3), -0.2)
-	if not big:
-		return
-	for i in 3:
-		var m := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(randf_range(0.12, 0.3), 0.02, randf_range(0.05, 0.1))
-		m.mesh = bm
-		m.material_override = CarMats.vrub()
-		add_child(m)
-		m.global_position = pos + Vector3(randf_range(-0.2, 0.2), 0.0, randf_range(-0.2, 0.2))
+	for i in 4 if big else 0:
 		var a := randf() * TAU
 		var s := randf_range(2.0, 5.0)
-		throw(m, 0.02, vel * 0.7 + Vector3(cos(a) * s, randf_range(2.0, 4.0), sin(a) * s))
+		mud.emit(pos + Vector3(randf_range(-0.2, 0.2), 0.0, randf_range(-0.2, 0.2)), vel * 0.7 + Vector3(cos(a) * s, randf_range(2.0, 4.0), sin(a) * s),
+			randf_range(2.0, 3.4), randf_range(0.13, 0.22), 0.0, Color(0.025, 0.025, 0.025, 1.0), 9.8)
 
 
 ## Étincelles d'un coin qui frotte contre le mur (walls du jeu web) ; t = direction du
@@ -261,14 +257,30 @@ func drop_debris(gone: Callable) -> void:
 
 func _update_debris(dt: float) -> void:
 	var life := Quality.debris_life
+	var end := Time.get_ticks_usec() + SHAPE_US
+	var extra := _debris.size() - SOFT_DEBRIS if life > 0.0 else 0      # « Toujours » : gardées
+	for d in _debris:
+		if extra <= 0:
+			break
+		if d["rest"]:
+			d["old"] = true
+			extra -= 1
 	for i in range(_debris.size() - 1, -1, -1):
 		var d := _debris[i]
 		if d["rest"]:
 			# Fin de vie (réglage « Pièces au sol ») : la pièce s'enfonce de toute sa hauteur, puis elle est retirée.
 			if life > 0.0 and dt > 0.0:
 				d["t"] = float(d.get("t", 0.0)) + dt
-				if float(d["t"]) > life and _sink(d, dt):
+				if (d.has("old") or float(d["t"]) > life) and _sink(d, dt):
 					_debris.remove_at(i)
+			continue
+		if d.has("s"):
+			var sh: DebrisShape = d["s"]
+			if not sh.ready:
+				sh.work(end)
+				if sh.ready:
+					end = 0                       # une forme finie par image
+			_fall(d, sh, dt)
 			continue
 		var o: Node3D = d["o"]
 		var v: Vector3 = d["v"]
@@ -284,26 +296,15 @@ func _update_debris(dt: float) -> void:
 			o.rotate_object_local(Vector3.RIGHT, av.x * dt)
 			o.rotate_object_local(Vector3.UP, av.y * dt)
 			o.rotate_object_local(Vector3.BACK, av.z * dt)
-		var fl: Vector3 = d.get("flat", Vector3.ZERO)
-		var lean := 0.0                  # grande plaque (porte de fourgon) : 0 à plat, 1 sur la tranche
-		if fl != Vector3.ZERO:
-			var n := o.global_basis.orthonormalized() * fl
-			lean = sqrt(maxf(0.0, 1.0 - n.y * n.y))
-			r = 0.12 + 0.75 * lean
 		var gy := arena.height_at(p.x, p.z) + r
 		if p.y < gy:
 			p.y = gy
-			if lean > 0.02:
-				# Elle bascule du côté où elle penche.
-				var n := o.global_basis.orthonormalized() * fl
-				var ax := n.cross(Vector3.UP * (1.0 if n.y >= 0.0 else -1.0))
-				o.global_rotate(ax.normalized() if ax.length_squared() > 1e-6 else Vector3.RIGHT, minf(asin(lean), dt * (1.0 + 5.0 * (1.0 - lean))))
 			v.y = -v.y * 0.3 if v.y < -1.5 else 0.0
 			var fr := 0.99 if wheel else 0.8
 			v.x *= fr
 			v.z *= fr
 			d["av"] = (d["av"] as Vector3) * 0.7
-			if Vector2(v.x, v.z).length() < 0.3 and v.y == 0.0 and lean < 0.03:
+			if Vector2(v.x, v.z).length() < 0.3 and v.y == 0.0:
 				d["rest"] = true
 				if wheel:
 					# Roue couchée à plat.
@@ -324,12 +325,94 @@ func _update_debris(dt: float) -> void:
 		o.global_position = p
 
 
+## Un pas d'une pièce arrachée de forme sh (dbStep du jeu web) : elle tourne autour de son centre, touche le sol par ses points
+## extrêmes, glisse, bascule vers sa face stable la plus proche et se pose à plat, dans la pente.
+func _fall(d: Dictionary, sh: DebrisShape, dt: float) -> void:
+	if dt <= 0.0:
+		return
+	var o: Node3D = d["o"]
+	var v: Vector3 = d["v"]
+	var av: Vector3 = d["av"]
+	var sc := o.scale
+	var b := o.global_basis.orthonormalized()
+	v.y -= G * dt
+	var c := o.global_position + b * sh.c + v * dt
+	b = b * Basis(Vector3.RIGHT, av.x * dt) * Basis(Vector3.UP, av.y * dt) * Basis(Vector3.BACK, av.z * dt)
+	var y0 := arena.height_at(c.x, c.z)
+	if c.y - y0 < sh.rad * 1.3 + 0.2:
+		var e := clampf(sh.rad * 0.7, 0.25, 1.0)
+		var gx := (arena.height_at(c.x + e, c.z) - arena.height_at(c.x - e, c.z)) / (2.0 * e)
+		var gz := (arena.height_at(c.x, c.z + e) - arena.height_at(c.x, c.z - e)) / (2.0 * e)
+		if gx * gx + gz * gz > 0.64:
+			gx = 0.0
+			gz = 0.0
+		var k := 1.0 / Vector3(gx, 1.0, gz).length()
+		var down := Vector3(gx * k, -k, gz * k)
+		var u := b.transposed() * down
+		var h := sh.low(u) / k
+		if c.y < y0 + h + (0.15 if d.get("g", false) else 0.0):
+			var hit := v.y < -1.5
+			var sp := Vector2(v.x, v.z).length()
+			if hit or sh.face == Vector3.ZERO:
+				sh.choose(u)
+			d["g"] = not hit
+			# Tôle qui racle : étincelles.
+			if sh.rad > 0.35 and (sp - v.y > 4.0 if hit else (sp > 3.0 and randf() < dt * 14.0)):
+				for i in 4 if hit else 1:
+					spark.emit(Vector3(c.x + randf_range(-0.2, 0.2), y0 + 0.05, c.z + randf_range(-0.2, 0.2)),
+						Vector3(v.x * 0.5 + randf_range(-1.5, 1.5), randf_range(0.5, 2.5), v.z * 0.5 + randf_range(-1.5, 1.5)),
+						randf_range(0.15, 0.4), randf_range(0.04, 0.08), 0.0, Color(1.0, randf_range(0.55, 0.85), randf_range(0.2, 0.4), 1.0), 9.8)
+			v.y = -v.y * 0.3 if hit else 0.0
+			var fr := maxf(0.0, 1.0 - (5.5 / maxf(sp, 0.01) + 1.2) * dt)
+			v.x *= fr
+			v.z *= fr
+			sp *= fr
+			av *= exp(-20.0 * dt)
+			var w := b * sh.face
+			var a := acos(clampf(w.dot(down), -1.0, 1.0))
+			if a > 1e-4:
+				var ax := w.cross(down)
+				ax = ax.normalized() if ax.length_squared() > 1e-8 else b.x
+				b = Basis(ax, minf(a, dt * sqrt(9.8 / sh.rad) * 1.3 * (1.2 - 0.95 * sin(minf(a, PI / 2.0))))) * b
+			h = sh.low(b.transposed() * down) / k
+			c.y = y0 + h if d["g"] else maxf(c.y, y0 + h)
+			if d["g"] and sp < 0.3 and a < 0.02 and sh.ready:
+				d["rest"] = true
+				# Sol bosselé : posée sur le plus haut de ses points d'appui.
+				var up := -0.5
+				var top := -1e9
+				for q in sh.pts:
+					var g := b * q
+					up = maxf(up, minf(0.25, arena.height_at(c.x + g.x, c.z + g.z) - c.y - g.y))
+					top = maxf(top, g.y)
+				c.y += up
+				d["top"] = c.y + top + 0.2      # marge : un pli entre deux points relevés peut dépasser
+				d.erase("s")
+		else:
+			d["g"] = false
+	# Mur d'enceinte.
+	var s := arena.sdf(c.x, c.z)
+	if s > -0.5:
+		var nn := arena.sdf_normal(c.x, c.z)
+		c.x -= nn.x * (s + 0.5)
+		c.z -= nn.y * (s + 0.5)
+		var vn := v.x * nn.x + v.z * nn.y
+		if vn > 0.0:
+			v.x -= 1.5 * vn * nn.x
+			v.z -= 1.5 * vn * nn.y
+	d["v"] = v
+	d["av"] = av
+	o.global_transform = Transform3D(b.orthonormalized().scaled_local(sc), c - b * sh.c)
+
+
 ## Enfonce la pièce d dans le sol en DEBRIS_SINK s ; vrai quand elle est retirée.
 func _sink(d: Dictionary, dt: float) -> bool:
 	var o: Node3D = d["o"]
 	if not d.has("sink"):
 		var top := o.global_position.y
-		for n: Node in [o] + o.find_children("*", "VisualInstance3D", true, false):
+		if d.has("top"):
+			top = d["top"]
+		for n: Node in ([] if d.has("top") else [o] + o.find_children("*", "VisualInstance3D", true, false)):
 			var v := n as VisualInstance3D
 			if v:
 				top = maxf(top, (v.global_transform * v.get_aabb()).end.y)

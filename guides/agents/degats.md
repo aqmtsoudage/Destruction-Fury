@@ -57,6 +57,7 @@ Contraintes :
 - Pas de nouveau recalcul de sommets par le processeur : la tôle reste déformée dans la carte graphique (car_dent.gdshaderinc).
 - Garde les performances en Low (Android abandonné, mais puces graphiques intégrées) : chaque amélioration doit pouvoir être réduite ou coupée selon la qualité (Low à xHigh).
 - Les pièces arrachées restent peu nombreuses à l'écran (durée de vie, limite par voiture) ; physique simple pour les débris.
+- Une pièce qui quitte la voiture est figée dans sa forme (`dbFrz` ; `CarDamage.freeze`, avec ses propres listes de bosses) et tombe sur ses points extrêmes, bosses et plis compris (`dbHull`, `dbStep` ; `DebrisShape`, `Fx._fall`). Une formule de déformation changée dans le shader se change aussi dans `dispAt` et `disp_at`, sinon les pièces flottent ou s'enfoncent. Godot : ne pas relire un maillage en pleine partie, `DebrisShape.prepare` le fait au montage.
 - Ne change pas les points de vie, les seuils d'élimination ni l'équilibre du jeu sans me le demander : on travaille l'aspect, pas les règles.
 - Blender : si une pièce doit être séparée, avoir un pivot (charnière) ou un intérieur visible, ajoute-la dans blend_cars.py pour tous les véhicules de la liste courante (30 actuellement ; vérifier le nombre avant un changement transversal), puis refais la chaîne d'export (EXPORT=1 puis XQ=1, pack_veh.py, dfv_to_glb.py).
 

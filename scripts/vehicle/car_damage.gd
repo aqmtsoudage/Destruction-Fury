@@ -44,7 +44,6 @@ const CLEAR := ["ra", "rm", "u6", "u7"]
 ## Cabine avancée : la planche de bord touche presque la face, l'habitacle suit donc l'écrasement de la tôle au lieu de
 ## passer au travers. Aspect seulement : ni les dégâts, ni les contacts n'en dépendent.
 const SOFT_CAB := ["tr"]
-const BIG_DOOR := 2.5                # hauteur (m) au-delà de laquelle une porte de fourgon tombe autour de son milieu
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
 const L_LOOSE := 24.0
@@ -123,6 +122,7 @@ var _pnl := PackedVector4Array()
 var _soot := 0.0
 var _soot_sent := 0.0
 var _dirty := false
+var _frz := {}                     # état figé et matières des pièces parties au dernier choc (freeze)
 var _chassis := Vector2.ZERO       # caisse de travers (tangage, roulis) due aux gros chocs
 var _last_lp := Vector3.ZERO
 
@@ -408,6 +408,12 @@ func setup(p_car: Car, model: Node3D) -> void:
 		_fit_part(p)
 	_setup_crush()
 	_push()
+	# Formes des pièces qui pourront tomber, relevées maintenant : rien à relire en pleine partie.
+	for p in _parts:
+		DebrisShape.prepare(p["m"])
+	for l in _lights + _lamps:
+		if is_instance_valid(l["mi"]):
+			DebrisShape.prepare(l["mi"])
 
 
 ## Copie d'un maillage dont aucune arête ne dépasse e (m), seulement dans le sens de la caisse si lengthwise.
@@ -1350,9 +1356,100 @@ func dent(l: Vector3, n: Vector3, depth: float, R: float, ding := false) -> bool
 	return true
 
 
-## Même calcul que dent_disp (car_dent.gdshaderinc), sans les plis :
+## Déformation en p dans l'état st (freeze), plis compris si wr (dent_wr) en a : forme d'une pièce arrachée (DebrisShape).
+func disp_in(st: Dictionary, p: Vector3, wr := Vector3.ZERO) -> Vector3:
+	var now := [_dc, _dv, _crush, _roof_x, _bend]
+	_dc = st["dc"]
+	_dv = st["dv"]
+	_crush = st["crush"]
+	_roof_x = st["roof_x"]
+	_bend = st["bend"]
+	var d := disp_at(p, wr)
+	_dc = now[0]
+	_dv = now[1]
+	_crush = now[2]
+	_roof_x = now[3]
+	_bend = now[4]
+	return d
+
+
+## La voiture continue de se froisser : la pièce node, qui la quitte, garde la forme qu'elle a. Ses matières déformables sont
+## copiées (mêmes shaders) avec l'état du moment, partagées tant que la voiture n'a pas changé. Renvoie cet état.
+func freeze(node: Node3D) -> Dictionary:
+	var k := hash([_dc, _dv, _crush, _roof_x, _bend])
+	if int(_frz.get("k", 0)) != k:
+		_frz = {"k": k, "m": {}, "dc": _dc.duplicate(), "dv": _dv.duplicate(), "crush": _crush, "roof_x": _roof_x, "bend": _bend}
+	var ms: Dictionary = _frz["m"]
+	for q: Node in [node] + node.find_children("*", "MeshInstance3D", true, false):
+		var mi := q as MeshInstance3D
+		var m := mi.material_override as ShaderMaterial if mi else null
+		if m == null or m.get_shader_parameter("dent_c") == null:
+			continue
+		if not ms.has(m):
+			ms[m] = m.duplicate()
+			_put(ms[m], _frz)
+		mi.material_override = ms[m]
+	return _frz
+
+
+## Écrit l'état st (freeze) dans la matière m. Il a ses propres listes de bosses : celles de la voiture, partagées avec ses
+## matières, changeraient aussi la pièce tombée au choc suivant.
+static func _put(m: ShaderMaterial, st: Dictionary) -> void:
+	var dc: PackedVector4Array = st["dc"]
+	var n := 0
+	for i in dc.size():
+		if dc[i].w > 0.0:
+			n = i + 1
+	m.set_shader_parameter("dent_c", dc)
+	m.set_shader_parameter("dent_v", st["dv"])
+	m.set_shader_parameter("dent_n", n)
+	m.set_shader_parameter("crush", st["crush"])
+	m.set_shader_parameter("roof_x", st["roof_x"])
+	m.set_shader_parameter("bend", st["bend"])
+
+
+# Bruits de car_dent.gdshaderinc (dh, dn, dr), pour quelques points d'une pièce qui tombe.
+static func _dh(p: Vector3) -> float:
+	p = (p * 0.1031).posmod(1.0)
+	var k := p.x * (p.z + 31.32) + p.y * (p.y + 31.32) + p.z * (p.x + 31.32)
+	return fposmod((p.x + p.y + 2.0 * k) * (p.z + k), 1.0)
+
+
+static func _dn(p: Vector3) -> float:
+	var i := p.floor()
+	var f := p - i
+	f = f * f * (Vector3(3.0, 3.0, 3.0) - 2.0 * f)
+	return lerpf(lerpf(lerpf(_dh(i), _dh(i + Vector3(1, 0, 0)), f.x), lerpf(_dh(i + Vector3(0, 1, 0)), _dh(i + Vector3(1, 1, 0)), f.x), f.y),
+		lerpf(lerpf(_dh(i + Vector3(0, 0, 1)), _dh(i + Vector3(1, 0, 1)), f.x), lerpf(_dh(i + Vector3(0, 1, 1)), _dh(i + Vector3(1, 1, 1)), f.x), f.y), f.z)
+
+
+## Crête (dr) centrée sur 0.
+static func _dr(p: Vector3) -> float:
+	return 0.5 - absf(2.0 * _dn(p) - 1.0)
+
+
+## Plis d'une bosse (wr dans dent_disp), en part de sa profondeur ; f : profil de la bosse, vn : sa direction.
+static func _wrinkle(wr: Vector3, f: float, vn: Vector3, q: Vector3, w: float) -> float:
+	var ring := f * (1.0 - f) * 4.0
+	var qq := q * wr.x + Vector3(w, w, w)
+	var tl := vn.cross(Vector3.UP if absf(vn.y) < 0.9 else Vector3.RIGHT).normalized()
+	var ph := (q.dot(tl.cross(vn)) + absf(q.dot(tl)) * 0.9) * wr.x * 0.62 + w
+	var r := (0.5 - absf(2.0 * fposmod(ph, 1.0) - 1.0)) * 0.95 + _dr(qq) * 0.3
+	if wr.z > 0.5:
+		r += _dr(qq * 2.3 + Vector3(3.7, 3.7, 3.7)) * 0.4
+	r += ((_dn(qq * 0.6 + Vector3(9, 9, 9)) - 0.5) * 0.35 + _dr(qq * 1.9 + Vector3(9, 9, 9)) * 0.45) * f * (1.0 - ring)
+	return 0.7 * wr.y * r * (ring + 0.25 * f)
+
+
+## Pli en travers d'une zone écrasée (pl dans dent_disp), centré sur 0 ; side : 0 devant, 1 derrière.
+static func _pleat(p: Vector3, t: float, side: float) -> float:
+	var g := _dn(Vector3(p.x * 2.4, p.y * 2.4, lerpf(1.7, 5.9, side))) - 0.5
+	return absf(fposmod(clampf(t * (1.0 + 0.3 * g), 0.0, 1.0) * 3.2 + 0.35 * g + p.x * 0.4 + side * 0.5, 1.0) - 0.5) * 2.0 - 0.5
+
+
+## Même calcul que dent_disp (car_dent.gdshaderinc), sans les plis (sauf wr : dent_wr) :
 ## sert à déplacer les pièces, phares et accessoires avec la tôle.
-func disp_at(p: Vector3) -> Vector3:
+func disp_at(p: Vector3, wr := Vector3.ZERO) -> Vector3:
 	# Même transition entre la baie et le pavillon que dans dent_disp.
 	var pane := smoothstep(_roof_front - 0.32, _roof_front, p.z) if _crush.z > 0.0 else 0.0
 	var panel := smoothstep(0.76, 1.0, (p.y - _crush_g.z) / maxf(0.1, _crush_h.x - _crush_g.z)) * (1.0 - pane) if _crush.z > 0.0 else 1.0
@@ -1380,6 +1477,8 @@ func disp_at(p: Vector3) -> Vector3:
 		var f := 1.0 - smoothstep(0.58, 0.95, s)
 		f = lerpf(f, pow(1.0 - minf(s, 1.0), 1.5), maxf(sw, sz) * smoothstep(0.45, 1.0, c.w) * 0.4)
 		var depth := a * f
+		if wr.y > 0.0 and f > 0.003 and f < 0.997:
+			f += _wrinkle(wr, f, v / maxf(a, 1e-4), q, w) * minf(a, 0.3) / maxf(a, 1e-4)
 		if s > 0.8 and s < 1.5:      # tôle qui bombe autour du creux (rim du shader)
 			f -= smoothstep(0.8, 1.0, s) * (1.0 - smoothstep(1.0, 1.5, s)) * 0.23 * minf(a, 0.3) / a
 		if sw > 0.0 and p.y < _frame_y + 0.25:
@@ -1392,14 +1491,14 @@ func disp_at(p: Vector3) -> Vector3:
 		var top := smoothstep(_crush_g.z - 0.2, _crush_g.z + 0.02, p.y)
 		var fold := (1.0 - absf(2.0 * t - 0.9) / 1.1) * smoothstep(0.0, 0.12, t)
 		d.z -= _crush.x * t
-		d.y += _crush.x * 0.45 * fold * top * 0.8
+		d.y += _crush.x * (0.36 + (0.16 * _pleat(p, t, 0.0) if wr.y > 0.0 else 0.0)) * fold * top
 		d.x += signf(p.x) * _crush.x * 0.28 * sin(PI * t) * smoothstep(_crush_h.y * 0.55, _crush_h.y * 0.92, absf(p.x)) * 1.05
 	if _crush.y > 0.0 and p.z < _crush_g.y:
 		var t := clampf((_crush_g.y - p.z) / (hl + _crush_g.y), 0.0, 1.0)
 		var top := smoothstep(_crush_g.z - 0.2, _crush_g.z + 0.02, p.y)
 		var fold := (1.0 - absf(2.0 * t - 0.9) / 1.1) * smoothstep(0.0, 0.12, t)
 		d.z += _crush.y * t
-		d.y += _crush.y * 0.4 * fold * top * 0.8
+		d.y += _crush.y * (0.32 + (0.16 * _pleat(p, t, 1.0) if wr.y > 0.0 else 0.0)) * fold * top
 		d.x += signf(p.x) * _crush.y * 0.26 * sin(PI * t) * smoothstep(_crush_h.y * 0.55, _crush_h.y * 0.92, absf(p.x)) * 1.05
 	if _crush.z > 0.0 and p.y > _crush_g.z:
 		var k := clampf((p.y - _crush_g.z) / maxf(0.1, _crush_h.x - _crush_g.z), 0.0, 1.0)
@@ -1786,8 +1885,8 @@ func _push() -> void:
 		car.corners.dirty()
 	# Pièces, phares et accessoires suivent la tôle.
 	for p in _parts:
-		if not p.has("p0") or (p["done"] and not (float(p["th"]) > 900.0 and p.get("hosted", false) and is_instance_valid(p["m"]))):
-			continue                                    # aileron de w2 : il suit encore les creux de sa malle quand elle est partie
+		if not p.has("p0") or p["done"]:
+			continue
 		if p.get("hosted", false):
 			if not p.has("lo") and _an_rip(p):
 				_drop_part(p)
@@ -2384,25 +2483,19 @@ func _drop_part(p: Dictionary, forced := Vector3.ZERO) -> void:
 			_tear_t = Car.sim_t
 			Sound.tear(pos, k)
 	_carry_off(p, m)
-	if String(p["key"]).begins_with("mir"):
-		_split_mirror(m, kick)
-	if p.has("lo") and p["lo"]["k"] in ["slide", "leaf"] and (p["box"] as AABB).size.y > BIG_DOOR:
-		_drop_big(p, kick)
+	var mir := String(p["key"]).begins_with("mir")
+	if mir:
+		Fx.inst.shards(m.global_position, car.linear_velocity * 0.5, 5, Color(0.55, 0.68, 0.75, 0.9), 0.03)      # la glace
+	var bx := DebrisShape.box(m)
+	if not mir and DebrisShape.size_of(bx) < DebrisShape.SMALL:
+		# Trop petite pour se voir au sol : des éclats, pas un débris.
+		Fx.inst.shards(m.global_transform * bx.get_center(), car.linear_velocity * 0.6, 4 + int(DebrisShape.size_of(bx) * 20.0), Color(0.09, 0.09, 0.095, 1.0), 0.05)
+		m.get_parent().remove_child(m)
+		m.queue_free()
 	else:
-		Fx.inst.add_debris(m, p["r"], car.linear_velocity, false, kick)
+		Fx.inst.add_debris(m, p["r"], car.linear_velocity, false, kick, self)
 	if p.has("hinge") and is_instance_valid(p["hinge"]):
 		(p["hinge"] as Node3D).queue_free()
-
-
-## Porte de fourgon de plus de BIG_DOOR de haut (u5) : elle tourne autour de son milieu, pas de sa charnière, et finit à plat au sol.
-func _drop_big(p: Dictionary, kick: Vector3) -> void:
-	var m: Node3D = p["m"]
-	var c := Node3D.new()
-	c.name = "porte"
-	m.get_parent().add_child(c)
-	c.transform = m.transform * Transform3D(Basis.IDENTITY, (p["mi"] as MeshInstance3D).mesh.get_aabb().get_center())
-	m.reparent(c, true)
-	Fx.inst.add_debris(c, p["r"], car.linear_velocity, false, kick, Vector3.BACK if p["lo"]["k"] == "leaf" else Vector3.RIGHT)
 
 
 ## Verres et clignotants du modèle (maillages fixes, d'un seul tenant) : coupés par côté et par bout pour qu'ils puissent partir
@@ -3939,24 +4032,6 @@ func _light_carry(l: Dictionary, m: Node3D) -> void:
 	_dirty = true
 
 
-## Rétroviseur arraché : la coque et le miroir (glace et bras sombres) tombent séparément, avec une vitesse un peu différente.
-func _split_mirror(m: Node3D, kick: Vector3) -> void:
-	var face: Node3D = null
-	for c in m.get_children():
-		if String(c.name).contains("__dark__"):
-			face = c
-	if face == null or m.get_child_count() < 2 or Fx.inst == null:
-		return
-	var g := Node3D.new()
-	g.name = "miroir"
-	m.get_parent().add_child(g)
-	g.global_transform = m.global_transform
-	face.reparent(g, true)
-	var k := kick * 0.7 if kick != Vector3.ZERO else Vector3(car.linear_velocity.x * 0.5, 2.0, car.linear_velocity.z * 0.5)
-	Fx.inst.add_debris(g, 0.05, car.linear_velocity, false, k + Vector3(randf_range(-1.8, 1.8), randf_range(0.0, 1.5), randf_range(-1.8, 1.8)))
-	Fx.inst.shards(g.global_position, car.linear_velocity * 0.5, 5, Color(0.55, 0.68, 0.75, 0.9), 0.03)
-
-
 ## Premier stade d'une pièce fixée : elle se tord ou se rabat.
 func _bend_part(p: Dictionary) -> void:
 	Diag.car(car, "pièce pliée")
@@ -4464,7 +4539,11 @@ func _light_torn(l: Dictionary) -> void:
 	l.erase("lens")
 	var pos := lens.global_position
 	l.erase("lens")
-	Fx.inst.add_debris(lens, 0.05, car.linear_velocity, false, _kick(_last_n, _last_dv, 0.8) if _last_dv > 0.0 else Vector3.ZERO)
+	if DebrisShape.size_of(DebrisShape.box(lens)) < DebrisShape.SMALL_LAMP:
+		lens.get_parent().remove_child(lens)      # petit feu : seulement ses éclats
+		lens.queue_free()
+	else:
+		Fx.inst.add_debris(lens, 0.2, car.linear_velocity, false, _kick(_last_n, _last_dv, 0.8) if _last_dv > 0.0 else Vector3.ZERO, self)
 	# Barre ou barrettes : ni douille ni fils, le boîtier du modèle reste seul.
 	var bare: bool = l["bar"] or l.get("multi", false)
 	if bare:
