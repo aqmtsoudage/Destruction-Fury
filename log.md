@@ -5939,3 +5939,11 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · base [37242c5](https://github
 - **Mémoire** (12 voitures, Clairière, Nawak, OpenGL logiciel) — Vidéo 232 Mo en Standard, 276 en High, 505 en xHigh ; objets et scripts 487 à 515 Mo. En rendu Mobile logiciel, le processus dépasse 6 Go : 379 programmes graphiques gardés par le pilote logiciel, pour 257 Mo de textures et de géométrie. Ne pas en lancer plusieurs à la fois dans un conteneur.
 - **Non vérifié** — Compilation dans Xcode, installation et jeu sur un vrai iPhone, fluidité, chauffe, durée du premier chargement, multijoueur depuis iOS.
 - **Reprise** — Construire depuis un Mac en suivant [Plateformes](guides/agents/plateformes.md), puis relever le compteur d'images (cinq appuis sur « Paramètres »).
+
+## 25 décembre 2026 — Application iPhone compilée sans Mac (GitHub Actions)
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · suite de l'entrée précédente, base [21e4569](https://github.com/aqmtsoudage/Destruction-Fury/commit/21e4569) · Godot uniquement
+
+- **Demande.** « Teste la voie sans avec pc Windows » : installer l'application sur l'iPhone sans Mac.
+- **Avant.** Le projet Xcode de Godot ne pouvait être compilé que sur le Mac du propriétaire ; aucun fichier `.github`.
+- **[.github/workflows/iphone.yml](.github/workflows/iphone.yml)** (nouveau) — Sur un Mac de GitHub : Godot 4.7.2 vérifié par somme SHA-512, import, export « iOS », compilation Xcode non signée, `.ipa` rendu en fichier du lancement (14 jours). Puis essai dans le simulateur d'iPhone (rendu OpenGL seulement, limite du simulateur). Lecture seule sur le dépôt, aucun secret, aucune action tierce hors `actions/*`. Lancé à la main depuis `main`, ou quand ce fichier change sur la branche de travail.

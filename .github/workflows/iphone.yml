@@ -1,0 +1,116 @@
+# Application iPhone sans Mac : GitHub exporte le jeu avec Godot, le compile avec Xcode et rend un .ipa non signé.
+# Lancement : onglet Actions > Application iPhone > Run workflow (une fois ce fichier sur main), ou en modifiant ce fichier
+# sur la branche ci-dessous. Résultats : fichiers « DestructionFury-ipa » et « essai-simulateur » en bas de la page du lancement.
+# Le .ipa s'installe depuis un PC : voir guides/agents/plateformes.md. Aucun compte Apple ni secret ici.
+name: Application iPhone
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/beautiful-darwin-3kydvx]
+    paths: [.github/workflows/iphone.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT: 4.7.2
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot et ses modèles d'export
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot/releases/download/$GODOT-stable"
+          mkdir -p "$RUNNER_TEMP/godot" && cd "$RUNNER_TEMP/godot"
+          ed="Godot_v$GODOT-stable_macos.universal.zip"; tp="Godot_v$GODOT-stable_export_templates.tpz"
+          curl -fsSL --retry 4 -O "$base/SHA512-SUMS.txt"
+          curl -fsSL --retry 4 -O "$base/$ed" & curl -fsSL --retry 4 -O "$base/$tp" & wait
+          grep -F -e "  $ed" -e "  $tp" SHA512-SUMS.txt > sommes.txt
+          test "$(wc -l < sommes.txt)" -eq 2
+          shasum -a 512 -c sommes.txt
+          unzip -q "$ed"
+          dst="$HOME/Library/Application Support/Godot/export_templates/$GODOT.stable"
+          mkdir -p "$dst"
+          unzip -q -j "$tp" templates/ios.zip templates/version.txt -d "$dst"
+          rm "$tp"
+          echo "GODOT_BIN=$PWD/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+          xcodebuild -version
+
+      - name: Import du projet
+        run: |
+          "$GODOT_BIN" --headless --path . --import > "$RUNNER_TEMP/import.log" 2>&1 || true
+          grep -c "ERROR" "$RUNNER_TEMP/import.log" || true
+          tail -3 "$RUNNER_TEMP/import.log"
+
+      - name: Export du projet Xcode
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/xc"
+          "$GODOT_BIN" --headless --path . --export-release iOS "$RUNNER_TEMP/xc/DestructionFury.ipa" > "$RUNNER_TEMP/export.log" 2>&1 || { tail -40 "$RUNNER_TEMP/export.log"; exit 1; }
+          grep -E "ERROR|WARNING" "$RUNNER_TEMP/export.log" || true
+          ls -la "$RUNNER_TEMP/xc"
+
+      - name: Compilation pour iPhone (non signée)
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/xc"
+          xcodebuild -project DestructionFury.xcodeproj -scheme DestructionFury -configuration Release -sdk iphoneos \
+            -destination generic/platform=iOS -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > "$RUNNER_TEMP/xcode.log" 2>&1 \
+            || { grep -E "error:|ld:|Undefined" "$RUNNER_TEMP/xcode.log" | head -40; tail -30 "$RUNNER_TEMP/xcode.log"; exit 1; }
+          app="$(find "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' | head -1)"
+          ls -la "$app"; file "$app/DestructionFury"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" && cp -R "$app" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa" && zip -qry DestructionFury.ipa Payload && ls -la DestructionFury.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DestructionFury-ipa
+          path: ${{ runner.temp }}/ipa/DestructionFury.ipa
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+
+      # Le simulateur d'Apple n'a que le rendu OpenGL de Godot : il contrôle le lancement, l'encoche et les menus, pas l'image finale.
+      - name: Essai dans le simulateur d'iPhone
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          set -uo pipefail
+          sim="$RUNNER_TEMP/sim"; mkdir -p "$sim"; cd "$RUNNER_TEMP/xc"
+          xcodebuild -project DestructionFury.xcodeproj -scheme DestructionFury -configuration Release -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > "$sim/xcode.log" 2>&1 \
+            || { grep -E "error:|ld:|Undefined" "$sim/xcode.log" | head -40; exit 1; }
+          app="$(find "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)"
+          xcrun simctl list devices available | grep -E "iPhone|--" | head -30
+          id="$(xcrun simctl list devices available | grep -E '^ +iPhone 1[67]' | head -1 | grep -oE '[0-9A-F-]{36}')"
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id"
+          xcrun simctl install "$id" "$app"
+          xcrun simctl launch --stdout="$sim/sortie.log" --stderr="$sim/erreurs.log" "$id" com.destructionfury.game
+          for i in 1 2 3 4 5 6 7 8; do
+            sleep 25; xcrun simctl io "$id" screenshot "$sim/ecran_$i.png"
+            xcrun simctl spawn "$id" launchctl list | grep destructionfury || { echo "application arrêtée"; break; }
+          done
+          cp ~/Library/Logs/DiagnosticReports/DestructionFury* "$sim/" 2>/dev/null || true
+          tail -40 "$sim/sortie.log" "$sim/erreurs.log"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: essai-simulateur
+          path: |
+            ${{ runner.temp }}/sim
+            ${{ runner.temp }}/*.log
+          retention-days: 14
+          if-no-files-found: warn
