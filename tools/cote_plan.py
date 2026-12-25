@@ -14,7 +14,9 @@ Repère : x vers l'est, z vers le nord ; l'océan est au sud, le niveau de la me
     - au sud, le rivage (shore_z) : sable mouillé compact sur une douzaine de mètres, la ligne rapide ; on roule dans
       l'eau jusqu'à la ligne de bouées (l'enceinte, 0,55 m de fond au plus), où le sable redevient mou ;
     - au centre, la grande plage ouverte, sable mi-ferme avec des plaques meubles : aucun obstacle ;
-    - au nord-ouest, le champ de dunes (DUNES) : pentes de 14 % au plus, sable sec et mou, cols entre les dunes ;
+    - au nord et à l'est, les refuges : derrière la limite du tsunami (FLOOD), le terrain monte de 3 m (rise_map), en
+      rampes de 19 % au plus ;
+    - au nord-ouest, le champ de dunes (DUNES) : sable sec et mou, cols entre les dunes ;
       la Saignée (CUT) coupe droit entre deux dunes dans un sable très mou, pour les véhicules légers ;
     - à l'est, la Grande Dune (BIG) : une crête nord-sud de 5 m, 10 % de chaque côté, piste damée dans l'axe ;
       élan depuis l'est, saut plein ouest vers l'arche, le cap et le soleil ; on la contourne par le rivage au sud
@@ -33,6 +35,8 @@ from pathlib import Path
 
 import numpy as np
 
+import cote_vague
+
 ROOT = Path(__file__).resolve().parent.parent
 AX, AZ, AR = 110.0, 72.0, 32.0         # enceinte : 220 x 144 m
 SHORE = (-60.0, 1.8, .071, .7, .9, .19, 2.1)    # rivage : z moyen, puis deux ondes (amplitude, fréquence, phase)
@@ -45,7 +49,7 @@ TRACK = (7.0, 10.5, .18)               # piste damée de la Grande Dune : demi-l
 DUNES = [
     [-24.0, 46.0, 27.0, 24.0, 2.7, .25],
     [-66.0, 40.0, 26.0, 25.0, 2.9, -.2],
-    [-99.0, 16.0, 21.0, 20.0, 1.9, .0],
+    [-86.0, 21.0, 17.0, 18.0, 1.2, .0],
     [-4.0, 66.0, 21.0, 19.5, 1.8, .1],
     [-46.0, 11.0, 15.0, 13.6, .9, .5],
     [-84.0, -6.0, 14.0, 12.0, .7, .2],
@@ -58,28 +62,34 @@ ROCKS = [
 ]
 ARCH = (-72.8, -21.0, 8.6, 7.4, .8)    # arche de l'épreuve, dans l'axe du saut : centre, demi-portée, hauteur, rayon des piles
 BANK = 8.0                             # largeur du talus au pied de l'enceinte (m)
-SPAWN = (-20.0, -23.0, 40.0, 16.0)     # ellipse des départs : centre et demi-axes
+SPAWN = (-24.0, -23.0, 40.0, 16.0)     # ellipse des départs : centre et demi-axes
+WAVE = (cote_vague.T0, cote_vague.DT, cote_vague.NT, cote_vague.NR, cote_vague.BACK, cote_vague.OUT, cote_vague.INN,
+        cote_vague.X0, cote_vague.XK, cote_vague.Y0, cote_vague.YK)
 SHOW = (-30.0, -30.0)                  # véhicule du garage : sur le sable mouillé, l'océan derrière
 SUN = (-87.9, 24.2, -41.0)             # vers le soleil : 14 degrés au-dessus de l'ouest-sud-ouest, sur le cap
 # Tsunami, une vague par match : alerte (s de jeu), délai avant la vague (s), niveau de l'eau au rivage (m), chemin le plus
 # long parcouru par l'eau depuis le rivage (m, contrôlé par check), niveau de la mer qui se retire pendant l'alerte (m),
 # durée de l'inondation puis du reflux (s), durée de la noyade avant l'extinction du véhicule (s), hauteur de la vague (m),
-# vitesse d'arrivée (m/s), niveau sur la dalle rocheuse de l'est (m).
+# vitesse d'arrivée (m/s), départ de la lèvre (s après l'arrivée au rivage), vitesse du
+# déferlement (1 : temps réel du profil ; en dessous, la lèvre plane plus longtemps).
+# Profil de la vague : tools/cote_vague.py.
 # Est noyé le véhicule qui se trouve du côté de la mer de la ligne FLOOD quand l'eau y arrive.
-TSU = (30.0, 15.0, 1.4, 217.0, -.5, 17.0, 9.0, 5.0, 14.0, 18.0, .27)
-# Limite de l'inondation, tracée par le propriétaire sur le plan vu de dessus : [x, z], de la dalle rocheuse au fond de la
-# plage. L'eau couvre la grande plage, le couloir entre les dunes et l'enceinte ouest, puis le pied du talus du fond.
+TSU = (30.0, 15.0, 1.5, 243.0, -.5, 25.0, 9.0, 5.0, 14.0, 14.0, -1.5, .85)
+# Limite de l'inondation : [x, z], de la dalle rocheuse au fond de la plage. Elle contient la zone tracée par le
+# propriétaire sur le plan vu de dessus (grande plage, couloir de l'ouest, pied du talus du fond) et mord sur le bas des
+# dunes. Derrière elle, le terrain monte de RISE mètres (rise_map) : l'eau meurt sur une vraie pente.
+RISE = 2.8                             # refuges : hauteur ajoutée au sol derrière la limite (m)
+RISE_G = (-120.0, -84.0, 61, 43, 4.0)  # carte de cette hauteur : coin, nombre de points, pas ; un octet par point, x RISE_Q
+RISE_Q = .0125
+SLOPE = .185                           # pente la plus forte des rampes qui mènent aux refuges
 FLOOD = [
-    [84.4, -61.5], [84.1, -58.8], [80.4, -52.4], [76.3, -45.3], [72.3, -38.5], [68.9, -32.2], [65.9, -28.9], [63.1, -27.3],
-    [58.1, -27.2], [52.6, -27.3], [47.6, -28.3], [41.3, -29.4], [35.1, -29.5], [28.9, -29.3], [22.5, -28.5], [16.1, -26.4],
-    [10.2, -23.1], [5.2, -19.3], [.4, -15.9], [-4.6, -12.6], [-7.7, -9.0], [-9.7, -3.8], [-11.9, 2.5], [-14.4, 10.0],
-    [-16.1, 15.7], [-19.3, 19.0], [-23.0, 20.1], [-28.6, 20.1], [-34.9, 19.8], [-37.6, 16.4], [-40.2, 11.6], [-42.3, 6.5],
-    [-43.5, 2.3], [-45.9, 1.9], [-49.7, 4.0], [-54.0, 8.8], [-58.3, 13.1], [-62.5, 15.8], [-68.7, 16.2], [-74.3, 16.1],
-    [-78.1, 14.8], [-80.0, 12.3], [-80.1, 5.1], [-80.1, -2.5], [-80.2, -8.1], [-81.8, -11.6], [-86.2, -11.9], [-90.0, -11.8],
-    [-94.5, -10.4], [-98.9, -7.1], [-102.3, -2.9], [-104.1, 2.5], [-104.6, 8.8], [-104.6, 17.6], [-104.6, 26.3], [-104.5, 33.6],
-    [-101.4, 36.6], [-96.3, 39.4], [-92.6, 41.7], [-90.6, 45.7], [-90.2, 52.6], [-90.1, 59.5], [-87.9, 63.1], [-83.6, 64.8],
-    [-74.9, 64.8], [-66.2, 64.8], [-60.0, 63.7], [-49.9, 61.7], [-39.9, 61.7], [-27.4, 61.7], [-20.0, 61.8], [-13.7, 62.2],
-    [-8.7, 63.5], [-3.8, 66.7], [-.2, 69.9], [1.0, 72.6], [.9, 76.3],
+    [118.0, -47.5], [106.0, -48.0], [96.0, -49.5], [88.0, -49.5], [81.0, -46.5], [76.0, -40.0], [72.0, -33.0], [67.0, -26.5],
+    [60.0, -21.0], [52.0, -17.0], [44.0, -15.0], [36.0, -14.0], [28.0, -13.8], [20.0, -12.5], [12.0, -8.5], [5.0, -3.0],
+    [-0.5, 3.5], [-3.5, 10.0], [-6.5, 16.5], [-12.0, 21.5], [-20.0, 23.5], [-29.0, 23.0], [-38.0, 21.5], [-47.0, 20.5],
+    [-56.0, 20.5], [-65.0, 20.5], [-73.0, 19.0], [-79.0, 14.5], [-82.5, 8.0], [-85.0, 3.0], [-90.0, 1.5], [-94.0, 5.0],
+    [-95.5, 12.0], [-96.0, 20.0], [-96.0, 28.0], [-94.5, 35.0], [-91.5, 41.0], [-88.5, 47.0], [-86.0, 53.0], [-81.0, 57.5],
+    [-74.0, 59.5], [-62.0, 60.0], [-50.0, 59.5], [-38.0, 59.5], [-27.0, 59.5], [-18.0, 59.5], [-9.0, 60.5], [-2.0, 63.0],
+    [3.0, 67.0], [5.5, 72.0], [6.0, 80.0],
 ]
 # Cartes de l'inondation recopiées dans les deux jeux (flood_maps) : coin, nombre de points, pas ; le bord, puis le chemin.
 FLOOD_E = (-112.0, -76.0, 113, 77, 2.0)
@@ -199,10 +209,67 @@ def bank(x, z, t):
     return hb * np.clip(1 + sdf(x, z) / BANK, 0, 1) ** 2.2 * smooth(4, 22, t)
 
 
+def beach(t):
+    """Profil de la plage (m), à t m du rivage."""
+    return -.55 * (1 - smooth(-13, 0, t)) + .36 * smooth(0, 15, t) + .5 * smooth(12, 26, t) + .25 * smooth(23, 75, t)
+
+
+_RISE = []
+
+
+def rise_map():
+    """Carte de la hauteur ajoutée aux refuges (RISE_G, octets) : RISE derrière la limite de l'inondation, en pente douce ; là
+    où la rampe s'ajoute au flanc d'une dune, le sable glisse jusqu'à ce que la pente totale tienne sous SLOPE."""
+    if not _RISE:
+        x0, z0, nx, nz, st = RISE_G
+        X, Z = np.meshgrid(np.arange(x0, x0 + (nx - 1) * st + .5, 1.0), np.arange(z0, z0 + (nz - 1) * st + .5, 1.0))
+        b = beach(Z - shore_z(X)) + dunes(X, Z) + big(X, Z)[0]
+        t = b + RISE * smooth(-9, 17, -flood_e(X, Z))
+        lim = SLOPE * .93
+        for _ in range(900):
+            m = np.zeros_like(t)
+            for ax in (0, 1):
+                d = np.diff(t, axis=ax)
+                f = np.sign(d) * np.maximum(np.abs(d) - lim * .75, 0) * .2       # .75 : les deux axes se composent
+                lo, hi = [slice(None)] * 2, [slice(None)] * 2
+                lo[ax], hi[ax] = slice(None, -1), slice(1, None)
+                m[tuple(lo)] += f
+                m[tuple(hi)] -= f
+            t += m
+        # Sommets arrondis : hors de la lèvre de la Grande Dune, aucune crête ne fait décoller sous 80 km/h.
+        _h, bu, bv = big(X, Z)
+        free = 1 - (1 - smooth(10, 16, np.abs(bu))) * (1 - smooth(30, 38, np.abs(bv)))
+        for _ in range(400):
+            for ax in (0, 1):
+                c = np.zeros_like(t)
+                mid = [slice(None)] * 2
+                mid[ax] = slice(1, -1)
+                c[tuple(mid)] = np.diff(t, 2, axis=ax)
+                t += .3 * np.minimum(c + .0165, 0) * free
+        u = t - b
+        k = np.exp(-.5 * (np.arange(-9, 10) / 3.0) ** 2)
+        for ax in (0, 1):
+            u = np.apply_along_axis(lambda v: np.convolve(np.pad(v, 9, "edge"), k / k.sum(), "valid"), ax, u)
+        _RISE.append(np.clip(np.round(u[::int(st), ::int(st)] / RISE_Q), 0, 255).astype(np.uint8))
+        assert _RISE[0].shape == (nz, nx)
+    return _RISE[0]
+
+
+def rise(x, z):
+    """Hauteur ajoutée aux refuges (m) : spline cubique (B-spline) sur la carte, sans arête."""
+    m = rise_map().astype(float) * RISE_Q
+    x0, z0, nx, nz, st = RISE_G
+    fx, fz = np.clip((np.asarray(x, float) - x0) / st, 1, nx - 2.001), np.clip((np.asarray(z, float) - z0) / st, 1, nz - 2.001)
+    i, j = fx.astype(int), fz.astype(int)
+    w = lambda t: ((1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t * t + 4) / 6, (-3 * t ** 3 + 3 * t * t + 3 * t + 1) / 6, t ** 3 / 6)
+    wx, wz = w(fx - i), w(fz - j)
+    return sum(wz[b] * sum(wx[a] * m[j + b - 1, i + a - 1] for a in range(4)) for b in range(4))
+
+
 def height(x, z):
-    """Relief (m), mer à 0. Hors de la lèvre de la Grande Dune, aucune crête ne fait décoller sous 80 km/h."""
+    """Relief (m), mer à 0. Hors de la lèvre de la Grande Dune, aucune crête ne fait décoller sous 75 km/h."""
     t = z - shore_z(x)
-    h = -.55 * (1 - smooth(-13, 0, t)) + .36 * smooth(0, 15, t) + .5 * smooth(12, 26, t) + .25 * smooth(23, 75, t)
+    h = beach(t) + rise(x, z)
     h = h + ((vnoise(x * .05 + 20, z * .05 + 4) - .5) * .22 + (vnoise(x * .13 + 7, z * .13 + 3) - .5) * .07) * smooth(6, 24, t)
     hd = dunes(x, z) + big(x, z)[0]
     hd = hd - .3 * (1 - smooth(1, 10, cut_d(x, z))) * np.clip(hd / 1.2, 0, 1)
@@ -237,31 +304,27 @@ def flood_line():
 
 
 def flood_e(x, z):
-    """Distance signée (m) à la limite de l'inondation : positive du côté de l'eau, négative au sec. Le sec est à droite
-    de la ligne et à plus de 0,5 m du rivage ; l'enceinte ne compte pas comme un refuge."""
+    """Distance signée (m) à la limite de l'inondation : positive du côté de l'eau, négative au sec, à droite de la ligne ;
+    l'enceinte ne compte pas comme un refuge."""
     x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float))
     ln = flood_line()
-    pl = np.concatenate([ln, [[ln[-1, 0], 95], [150, 95], [150, -95], [ln[0, 0], -95]]])
-    ins = np.zeros(x.shape, bool)
+    pl = np.concatenate([ln, [[ln[-1, 0], 120], [190, 120], [190, ln[0, 1]]]])
+    dry = np.zeros(x.shape, bool)
     for (x0, z0), (x1, z1) in zip(pl, np.roll(pl, -1, 0)):
         if z0 != z1:
-            ins ^= ((z0 > z) != (z1 > z)) & (x < (x1 - x0) * (z - z0) / (z1 - z0) + x0)
-    dry = ins & (z - shore_z(x) > .5)
+            dry ^= ((z0 > z) != (z1 > z)) & (x < (x1 - x0) * (z - z0) / (z1 - z0) + x0)
     d = np.full(x.shape, 1e9)
-    sx = np.arange(84.0, 150.0, 1.0)
-    sh = np.stack([sx, shore_z(sx) + .5], 1)               # à l'est de la ligne, le bord est le rivage
-    k = int(np.argmin(np.abs(ln[:, 1] - shore_z(ln[:, 0]) - .5) + 1e3 * (ln[:, 0] < 80)))
-    for L in (ln[k:], np.concatenate([ln[k:k + 1], sh[sh[:, 0] > ln[k, 0]]])):
-        for a, b in zip(L[:-1], L[1:]):
-            v = b - a
-            t = np.clip(((x - a[0]) * v[0] + (z - a[1]) * v[1]) / (v @ v), 0, 1)
-            d = np.minimum(d, np.hypot(x - a[0] - t * v[0], z - a[1] - t * v[1]))
+    for a, b in zip(ln[:-1], ln[1:]):
+        v = b - a
+        t = np.clip(((x - a[0]) * v[0] + (z - a[1]) * v[1]) / (v @ v), 0, 1)
+        d = np.minimum(d, np.hypot(x - a[0] - t * v[0], z - a[1] - t * v[1]))
     return np.where(dry, -d, d)
 
 
 def flood_path():
     """Chemin de l'eau (m) depuis le rivage sur une grille de 1 m, dans la zone inondée : plus courte distance qui contourne
-    les dunes (équation eikonale, balayages). Négatif au large ; prolongé hors de la zone par le point voisin."""
+    les dunes (équation eikonale, balayages). Sur les 12 derniers mètres avant la limite, un mètre en compte jusqu'à 3,2 :
+    l'eau ralentit en montant sur la rampe. Négatif au large ; prolongé hors de la zone par le point voisin."""
     gx, gz = np.arange(-116.0, 116.5, 1.0), np.arange(-80.0, 80.5, 1.0)
     X, Z = np.meshgrid(gx, gz)
     t = Z - shore_z(X)
@@ -272,18 +335,20 @@ def flood_path():
     nz, nx = A.shape
     U = [[far] * (nx + 2)] + [[far] + r + [far] for r in A.tolist()] + [[far] * (nx + 2)]
     F = fix.tolist()
+    G = (1 + 2.2 * (1 - smooth(0, 12, flood_e(X, Z)))).tolist()
     for _ in range(6):
         dm = 0.0
         for zs in (range(nz), range(nz - 1, -1, -1)):
             for xs in (range(nx), range(nx - 1, -1, -1)):
                 for j in zs:
-                    up, me, dn, fj = U[j], U[j + 1], U[j + 2], F[j]
+                    up, me, dn, fj, gj = U[j], U[j + 1], U[j + 2], F[j], G[j]
                     for i in xs:
                         if fj[i]:
                             continue
                         a, b = min(me[i], me[i + 2]), min(up[i + 1], dn[i + 1])
                         lo, hi = (a, b) if a < b else (b, a)
-                        v = lo + 1 if hi - lo >= 1 else (a + b + (2 - (a - b) ** 2) ** .5) / 2
+                        g = gj[i]
+                        v = lo + g if hi - lo >= g else (a + b + (2 * g * g - (a - b) ** 2) ** .5) / 2
                         if v < me[i + 1] - 1e-6:
                             dm = max(dm, min(me[i + 1], 1e3) - v)
                             me[i + 1] = v
@@ -373,7 +438,7 @@ def check():
     c0 = cur[sand & ~lip].max()
     k = int(np.argmax(np.where(sand & ~lip, cur, 0)))
     print("décollage au plus tôt à %.0f km/h hors de la lèvre, en (%.0f ; %.0f) ; sur la lèvre à %.0f km/h" % (3.6 * np.sqrt(9.81 / c0), x.ravel()[k], z.ravel()[k], 3.6 * np.sqrt(9.81 / cur[sand & lip].max())))
-    assert slope[sand].max() < .17, "pente trop forte sur le sable"
+    assert slope[sand].max() < .21, "pente trop forte sur le sable"
     assert 3.6 * np.sqrt(9.81 / c0) > 75, "une crête fait décoller hors de la Grande Dune"
     S = [spawn(q, 12) for q in range(12)]
     m = min(np.hypot(a[0] - b[0], a[1] - b[1]) for q, a in enumerate(S) for b in S[:q])
@@ -402,11 +467,13 @@ def check():
     bad = ins & ((e > 0) != (ex > 0))
     gap = float(np.abs(ex[bad]).max()) if bad.any() else 0.0
     reach = float(lookup(ma, FLOOD_A, x, z)[fl].max())
-    slab = ins & (rk > .5) & (x > 86) & (t > 1)
-    print("tsunami : %.0f %% de l'aire inondée, limite rendue à %.2f m près, chemin de l'eau %.1f m ; dalle rocheuse à l'est de x = 86 au sec à %.0f %% ; cartes : %d caractères" % (
+    slab = ins & (rk > .5) & (x > 86) & (t > 16)
+    b = ins & (s < -9) & (np.abs(ex) < .5)
+    print("refuges : sol de %.1f à %.1f m sur la limite de l'eau, %.1f m en moyenne au sec" % (h[b].min(), h[b].max(), h[ins & (ex < -14)].mean()))
+    print("tsunami : %.0f %% de l'aire inondée, limite rendue à %.2f m près, chemin de l'eau %.1f m ; dalle rocheuse à l'est de x = 86, au-delà de 16 m du rivage, au sec à %.0f %% ; cartes : %d caractères" % (
         100 * fl.sum() / ins.sum(), gap, reach, 100 * (~fl[slab]).mean(), len(b64)))
     assert gap < .5, "la carte de l'inondation ne suit plus la limite tracée"
-    assert abs(reach - TSU[3]) < 1.0, "TSU[3] doit être le plus long chemin de l'eau"
+    assert abs(reach - TSU[3]) < 1.0, "TSU[3] (%.1f) doit être le plus long chemin de l'eau" % reach
     assert not fl[slab].any(), "le tsunami recouvre la dalle rocheuse"
     # Refuge : en 15 s d'alerte, le sec doit rester à portée de tous, départs compris.
     print("tsunami : le sec est à %.0f m au plus" % e[fl & (t > 0)].max())
@@ -438,11 +505,13 @@ def write_gd():
          flat("PIERS", arch_piers()),
          flat("OBST", obstacles()) + "        # obstacles de l'IA : x, z, rayon",
          flat("SPAWN", SPAWN),
-         flat("TSU", TSU) + "        # tsunami : alerte, délai, niveau au rivage, chemin le plus long, retrait, inondation, reflux, noyade, crête, vitesse, niveau sur la roche",
+         flat("TSU", TSU) + "        # tsunami : alerte, délai, niveau au rivage, chemin le plus long, retrait, inondation, reflux, noyade, crête, vitesse, départ de la lèvre, vitesse du déferlement",
          flat("FLOOD_E", FLOOD_E) + "        # carte du bord de l'inondation : coin (x, z), points, pas",
          flat("FLOOD_A", FLOOD_A) + "        # carte du chemin de l'eau",
          "const FLOOD_EM := %.1f" % FLOOD_EM,
          "const FLOOD_B64 := \"%s\"        # les deux cartes (tools/cote_plan.py, flood_maps)" % flood_maps()[2],
+         flat("WAVE", WAVE) + "        # profil de la grande vague (tools/cote_vague.py) : premier instant (s), pas, instants, rangs, rangs de l'arrière, du dessus de la lèvre, du dessous ; codage x, y",
+         "const WAVE_B64 := \"%s\"" % cote_vague.coded(),
          "const SHOW := Vector2(%.1f, %.1f)" % SHOW,
          "const SUN := Vector3(%.1f, %.1f, %.1f)        # vers le soleil" % SUN,
          flat("PROPS", PROPS), flat("PROPS_DC", PROPS_DC), flat("PROPS_XQ", PROPS_XQ), "", "",
@@ -460,7 +529,8 @@ def write_gd():
 
 def js_block():
     d = dict(SH=f1(SHORE), BG=f1(BIG), TK=f1(TRACK), DN=f1(DUNES), CU=f1(CUT), RK=f1(ROCKS), AR=f1(ARCH), PI=f1(arch_piers()), OB=f1(obstacles()),
-             BK=BANK, SP=f1(SPAWN), TS=f1(TSU), FE=f1(FLOOD_E), FA=f1(FLOOD_A), FM=FLOOD_EM, FB=flood_maps()[2], SW=f1(SHOW), SN=f1(SUN), P0=f1(PROPS), P1=f1(PROPS_DC), P2=f1(PROPS_XQ))
+             BK=BANK, SP=f1(SPAWN), TS=f1(TSU), FE=f1(FLOOD_E), FA=f1(FLOOD_A), FM=FLOOD_EM, FB=flood_maps()[2], WV=f1(WAVE), WB=cote_vague.coded(), RG=f1(RISE_G), RQ=RISE_Q,
+             RB=base64.b64encode(rise_map().tobytes()).decode(), SW=f1(SHOW), SN=f1(SUN), P0=f1(PROPS), P1=f1(PROPS_DC), P2=f1(PROPS_XQ))
     data = "{" + ",".join("%s:%s" % (k, fmt(v)) for k, v in d.items()) + "}"
     return ("/*COTE<*/const CT=" + data + ",\n"
             " ctSh=x=>{const S=CT.SH;return S[0]+S[1]*Math.sin(x*S[2]+S[3])+S[4]*Math.sin(x*S[5]+S[6])},\n"
@@ -470,7 +540,10 @@ def js_block():
             " ctShelf=(x,z)=>{const n=vnoise(x*.09+41,z*.09+17);return Math.max(smooth(0,1,(x-67-6*Math.sin(z*.1+1)-7*(n-.5))/7)*(1-smooth(-2,12,z)),smooth(-7,-1,sdf(x,z))*smooth(60,85,x))},\n"
             " ctApron=(x,z)=>{let k=0;for(const[rx,rz,rr]of CT.RK)k=Math.max(k,1-smooth(rr+.4,rr+3.2,Math.hypot(x-rx,z-rz)));return k},ctRock=(x,z)=>Math.max(ctShelf(x,z),ctApron(x,z)),\n"
             " ctLedge=(x,z)=>{const q=fbm(x*.07+3,z*.07+9)*3.2,fl=Math.floor(q);return(fl+smooth(.3,.7,q-fl))/3.2},\n"
-            " ctH=(x,z)=>{const t=z-ctSh(x),n=smooth(20,50,z);let h=-.55*(1-smooth(-13,0,t))+.36*smooth(0,15,t)+.5*smooth(12,26,t)+.25*smooth(23,75,t);\n"
+            " CTR=Uint8Array.from(atob(CT.RB),c=>c.charCodeAt(0)),\n"
+            " ctRise=(x,z)=>{const[x0,z0,nx,nz,st]=CT.RG,fx=clamp((x-x0)/st,1,nx-2.001),fz=clamp((z-z0)/st,1,nz-2.001),i=Math.floor(fx),j=Math.floor(fz),w=t=>[(1-t)**3/6,(3*t**3-6*t*t+4)/6,(-3*t**3+3*t*t+3*t+1)/6,t**3/6],wx=w(fx-i),wz=w(fz-j);\n"
+            "  let h=0;for(let b=0;b<4;b++)for(let a=0;a<4;a++)h+=wz[b]*wx[a]*CTR[(j+b-1)*nx+i+a-1];return h*CT.RQ},\n"
+            " ctH=(x,z)=>{const t=z-ctSh(x),n=smooth(20,50,z);let h=ctRise(x,z)-.55*(1-smooth(-13,0,t))+.36*smooth(0,15,t)+.5*smooth(12,26,t)+.25*smooth(23,75,t);\n"
             "  h+=((vnoise(x*.05+20,z*.05+4)-.5)*.22+(vnoise(x*.13+7,z*.13+3)-.5)*.07)*smooth(6,24,t);let hd=ctDn(x,z)+ctBig(x,z)[0];hd-=.3*(1-smooth(1,10,ctCutD(x,z)))*clamp(hd/1.2,0,1);\n"
             "  return h+hd+ctShelf(x,z)*(.3+.42*ctLedge(x,z))+.14*ctApron(x,z)+(1.1+1.3*n+.6*smooth(70,95,x)*(1-n))*Math.pow(clamp(1+sdf(x,z)/CT.BK,0,1),2.2)*smooth(4,22,t)},\n"
             " ctMud=(x,z)=>{const t=z-ctSh(x),[hb,,v]=ctBig(x,z),k=clamp((ctDn(x,z)+hb)/2.4,0,1),T=CT.TK;let m=.05+.27*smooth(8,24,t)+.22*clamp((fbm(x*.045+3.1,z*.045+9.7)-.45)*2.4,0,1)*smooth(14,30,t);\n"
