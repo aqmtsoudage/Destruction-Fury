@@ -358,7 +358,6 @@ func setup(p_car: Car, model: Node3D) -> void:
 					break
 	for lm in lamp_mis:
 		_split_lamp(lm)
-	_step_link(groups)
 	_part_split(stat_mis)
 	_lim = aabb.size * 0.5
 	_top = aabb.end.y
@@ -409,30 +408,6 @@ func setup(p_car: Car, model: Node3D) -> void:
 		_fit_part(p)
 	_setup_crush()
 	_push()
-
-
-## Marchepieds de ct : la marche haute n'est reliée à rien dans le modèle ; une patte la tient au support de la marche basse.
-func _step_link(groups: Dictionary) -> void:
-	if car.type_id != "ct":
-		return
-	for s: float in [1.0, -1.0]:
-		var g: Node3D = groups.get("stepL" if s > 0.0 else "stepR")
-		if g == null or g.get_child_count() == 0:
-			continue
-		var bx := BoxMesh.new()
-		bx.size = Vector3(0.08, 0.035, 0.2)
-		var msh := ArrayMesh.new()
-		var arr := bx.get_mesh_arrays()
-		var P: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		for i in P.size():
-			P[i] += Vector3(s * 1.51, 0.955, 4.32) - g.position
-		arr[Mesh.ARRAY_VERTEX] = P
-		msh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		var mi := MeshInstance3D.new()
-		mi.name = "part__%s__patte__1" % g.name.trim_prefix("piece_")
-		mi.mesh = msh
-		mi.material_override = CarMats.shiny(CarMats.v_mat("greytrim", car.type_id))
-		g.add_child(mi)
 
 
 ## Copie d'un maillage dont aucune arête ne dépasse e (m), seulement dans le sens de la caisse si lengthwise.
