@@ -5990,6 +5990,54 @@ Claude Code · `refonte/fuso-fighter-dp` · `main` à [c1be5290](https://github.
 - **Essais refaits sur la version fusionnée** — Web, Standard : six chocs (mêmes points de vie perdus), course contre sept adversaires, 0 erreur de page. Godot : import, six chocs en Low et Standard, chocs avant, de côté et très violent en xHigh, parties Standard Classique et xHigh Fury, `wheel_damage.gd`, `fury_kits.gd`, `cockpit_match.gd`. Paquets : `test_dfv_packages.py`. Tous OK.
 - **Non refait** — `lots.tscn`, `lots_web.js`, et les arènes modifiées par `main`, essayées dans leurs propres pull requests.
 
+## 25 décembre 2026 — Pacific Fury · La vague du tsunami déferle lentement, relief accordé à l'eau
+
+Claude Code · `claude/kind-bell-jmdyqs` · depuis `24fe8cf` · Web et Godot · demande du propriétaire (« elle s'écrase trop vite et pas de façon réaliste, retravaille l'équilibre, grignote plus de terrain si nécessaire, reprends les élévations »), suite de la PR 249
+
+- **Avant** — Cinq profils dessinés à la main et fondus entre eux : la lèvre s'enroulait et retombait en une seconde environ, en se déformant plutôt qu'en tombant. La vague perdait les trois quarts de sa hauteur sur la plage et s'éteignait en une demi-seconde contre des dunes trop basses pour l'arrêter.
+- **Profil** — [cote_vague.py](tools/cote_vague.py) (nouveau) calcule la forme en travers, 51 instants et 49 points : la houle se cambre, la lèvre part à la vitesse de la crête et tombe en chute libre (2,7 s à l'écran), rejaillit au choc, puis roule en bourrelet d'écume. [cote_plan.py](tools/cote_plan.py) recopie la table dans [cote_data.gd](scripts/arena/cote_data.gd) (`WAVE`, `WAVE_B64`) et le bloc `COTE` de [docs/index.html](docs/index.html) (`CT.WV`, `CT.WB`).
+- **Dessin** — [cote_vague.gd](scripts/arena/cote_vague.gd) (`_load`, `point`, `lead`, `_build_mesh`, `_build_table`), [cote_vague.gdshader](shaders/cote_vague.gdshader), [cote_vague.gdshaderinc](shaders/inc/cote_vague.gdshaderinc) ; web : `VGT`, `vgPt`, `vgLd`, `vague`, `VGL`, `VGA`, `VGE`. Chaque colonne lit la table à son heure : la lèvre court le long de la crête. Rouleau de 8 m sur toute la plage et dans le couloir ouest ; sur les pentes, il s'affaisse puis s'étale au lieu de disparaître. `SHAPES`, `VGS` et la fusion des cinq profils retirés.
+- **Embruns, gouttes, ombre, nappe** — [cote_embrun.gdshader](shaders/cote_embrun.gdshader) : gerbe au moment du choc, effacée quand elle est vue par la tranche. `Tsunami._drops`, `tsuDrops` : gouttes tirées de la lèvre. [cote_decor.gd](scripts/arena/cote_decor.gd), `tsuStep` : l'ombre suit le rouleau jusqu'à 88 m. [cote_mer.gdshader](shaders/cote_mer.gdshader), [ground_cote.gdshader](shaders/ground_cote.gdshader), mer web : écume deux fois plus durable derrière le front ; niveau à part de la dalle rocheuse supprimé.
+- **Réglages** (`TSU`) — Hauteur 14 m inchangée, vitesse 18 → 14 m/s, inondation 17 → 25 s, chemin de l'eau 217 → 243 m. Alerte à 30 s, arrivée au rivage à 45 s, règle de noyade et reflux inchangés. La plage est traversée en 7 s au lieu de 4, le fond atteint en 24 s au lieu de 15.
+- **Terrain** — `FLOOD` repris : l'eau mord sur le pied des dunes et sur 16 m de dalle rocheuse, 44 → 53 % de l'aire. Derrière la limite, `rise_map` et `rise` (`ctRise`) relèvent les refuges jusqu'à 2,8 m (5,5 m de moyenne), pentes de 19 % au plus. Dune ouest déplacée, départs décalés de 4 m vers l'ouest. Le sec reste à 51 m au plus de tout point. Régénérés : `cote.tres`, sols et décor des deux jeux.
+- **Essais corrigés** — Pentes seulement limitées : crêtes vives qui faisaient décoller à 56 km/h, arrondies depuis (77 km/h). Hauteur coupée à la limite de l'eau : la vague disparaissait en 0,6 s.
+- **Bancs** — [cote.gd](tools/regression/cote.gd) et [cote_web.js](tools/regression/cote_web.js) : points de contrôle déplacés avec la limite, véhicule de la dalle à 16 m du rivage au lieu de 4. Hors `tsunami` et `partie`, la vague est repoussée : elle noyait le véhicule des autres épreuves après 45 s.
+- **Tests** (rendu logiciel). Import Godot : 0 `SCRIPT ERROR`, 0 `SHADER ERROR`. `tsunami` Low et xHigh, Web et Godot : conforme, mêmes instants de noyade, 0 erreur. Matchs d'IA avec tsunami : 89 web (389 voitures en course à l'alerte, 6 encore en zone inondable à l'arrivée), 2 Godot (0 sur 7). `ia_web` arènes 9 et 10, `ia` arène 10, `departs` et `departs_web` arène 10, `epaves` arène 10 : 0 écart. `cote_regles` 38/38, `cote_regles_web` 39/39. `parcours`, `saut`, `sable`, `partie` en Low, `main` puis branche : résultats équivalents, 26 points sur 26, 0 sortie.
+- **Temps d'image** — Médianes, 1280 × 720, vague plein écran, pire instant, `main` puis branche : Godot Low 81 et 87 ms, xHigh 353 et 421 ms ; web Low 152 et 169 ms, xHigh 635 et 741 ms. Mer calme : pas d'écart au-delà du bruit.
+- **Limites** — `parcours` web lancé à la suite de `saut` échoue au point 2, sur `main` aussi ; seul, il passe.
+- **Non vérifié** — Appareils réels, partie en ligne à deux appareils, sons à l'oreille.
+- **Reprise** — Pull request ouverte vers `main`, fusion à la demande du propriétaire.
+
+## 25 décembre 2026 — Izouzou Citerne (ct) · Refonte complète du porteur-citerne à eau
+
+Claude Code · `refonte/isuzu-fvz-ct` · base `main` à [24fe8cf6](https://github.com/aqmtsoudage/Destruction-Fury/commit/24fe8cf6) (PR 247) · Web et Godot
+
+- **Demande.** Refaire entièrement le camion sur la base de l'Isuzu Forward FVZ 260-300 MWB 6x4 Euro V, sans toucher aux autres véhicules ni à l'équilibrage. Pull request sans fusion.
+- **Avant.** Modèle de la [PR 62](https://github.com/aqmtsoudage/Destruction-Fury/pull/62) (commit d9800b0c) : 21 886 et 74 175 triangles, 54 objets, 30 matières ; citerne simple, volant du jeu à gauche, tandem à 1,40 m, marchepied haut tenu par une patte ajoutée par le code.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — Bloc `CT-BLOCK` (nouveau) : `CtSkin`, `CtBump`, `hullfix_ct`, `ct_face`, `ct_flancs`, `ct_x`, `ct_chassis`, `ct_citerne`, `ct_section`, `ct_tube`, `ct_arriere`, `ct_habitacle`, `rim_ct` ; ancien `ct_x` retiré. `SPEC0` : fiche `ct`, dont les pièces `gardec` (garde-corps), `echel` (échelle), `escal` (escalier) et le contrôle des roues élargi. `GAME['ct']` : `tsp=1.30`.
+- **[docs/index.html](docs/index.html)** — `TYPES.ct` : `tsp:1.3`, `rhd:1`. `SIL.ct` tirée du nouveau modèle. Retirés, car inutiles : le support ajouté sous le marchepied et la patte des marches de `ct`.
+- **Godot** — [vehicle_types.gd](scripts/data/vehicle_types.gd) : `rim`, `tsp`, `rhd` de `ct`. [car_damage.gd](scripts/vehicle/car_damage.gd) : `_step_link` retirée (elle ne servait qu'à `ct`). [car_extras.gd](scripts/vehicle/car_extras.gd) : support de `ct` retiré. [silhouettes.gd](scripts/ui/silhouettes.gd) et [vehicles_meta.gd](assets/vehicles/vehicles_meta.gd) : bloc `ct` seul.
+- **Données régénérées** — Paquets DFV et GLB Standard et xHigh, `rim_ct.jpg` (web, et nouveau côté Godot), fiche et vignette. Aucun fichier d'un autre véhicule ne change ; dans les métadonnées, 54 blocs sur 55 identiques.
+- **Donnée réelle corrigée** — Entraxe du tandem 1,30 m, d'après la fiche constructeur ; la demande citait 1,40 m. Essieux déplacés de 5 cm chacun à l'écran, centre du tandem inchangé, aucun effet sur la physique.
+- **Export** — Standard 49 608 triangles, xHigh 147 599 ; 55 objets, 24 matières ; `CHECKW=1` : WHEELCLASH 0 sur 326 et 437 objets.
+- **Fidélité** — Cabine contre les dessins constructeur : profil 98,9 %, face 99,2 %, arrière 98,6 %. Courbes à 800 px/m, dessus et citerne non certifiés. Détail dans [guides/ct.md](guides/ct.md).
+- **Attaches** — Corrigé pendant les essais : la bande jaune sortait de la tôle creusée (elle en fait maintenant partie, avec un anneau de sommets à chaque cerclage) ; l'échelle tombait sur un choc de côté (zone arrière désormais) ; un panneau noir restait pendu après la perte du pare-chocs (réduit au cadre du radiateur) ; citerne trop miroir sous Godot xHigh (métal satiné, rugosité 0,46) ; bord bas du panneau avant dentelé en gros plan (joint noir ajouté).
+- **Équilibrage** — Mêmes temps au banc de conduite web avant et après ; mêmes points de vie perdus sur les six chocs (49,2 / 25,2 / 37,2 / 54,12 / 0 / 77,9).
+- **Tests Web** (Chromium, rendu logiciel) — Six chocs en Low et xHigh sur le paquet final. Du menu à la course contre sept adversaires : Low Fury, Standard Classique, xHigh Nawak, cockpit compris, 0 erreur de page. `drive_web.js`, `pilote_web.js` (Standard et xHigh), `echappement_web.js` : OK. Ces essais-là datent d'avant l'ajout du joint du panneau avant.
+- **Tests Godot** (4.7, OpenGL logiciel) — Import 0 erreur ; six chocs en Low, Standard et xHigh, 0 `SCRIPT ERROR` (sur le paquet final : les six en Low, avant, arrière et côté en xHigh) ; parties Low Classique, Standard Nawak et xHigh Fury contre sept adversaires, paquet Standard puis xHigh bien chargé, rejouées sur le paquet final ; `cockpit_fit.gd`, `pilote.gd`, `wheel_damage.gd`, `crush_box.gd`, `echappement.gd`, `drive.tscn` : OK.
+- **Coût** — Huit camions très abîmés dans le champ, rendu logiciel, en images par seconde (relatif seulement) : web Low 1,7 → 1,3, Standard 1,4 → 0,8. Au niveau de `dp`.
+- **Limites** — Intérieur de la face visible après un choc frontal très violent. Aucun essai sur iPhone, PC ou carte graphique réels, ni en multijoueur.
+- **Reprise** — [PR 250](https://github.com/aqmtsoudage/Destruction-Fury/pull/250), fusion demandée par le propriétaire.
+
+## 25 décembre 2026 — Izouzou Citerne (ct) · Fusion de `main` (PR 251) avant la mise en production
+
+Claude Code · `refonte/isuzu-fvz-ct` · `main` à [cec52a85](https://github.com/aqmtsoudage/Destruction-Fury/commit/cec52a85) (tsunami) · Web et Godot
+
+- **Demande.** Fusion de la [PR 250](https://github.com/aqmtsoudage/Destruction-Fury/pull/250) demandée par le propriétaire.
+- **Conflits** — `log.md` seulement : entrées des deux branches gardées. Aucun fichier de véhicule touché par `main`, donc pas de nouvel export.
+- **Essais refaits sur la version fusionnée** — Web, Standard : six chocs (mêmes points de vie perdus), menu puis course contre sept adversaires et cockpit, 0 erreur de page. Godot : import, parties Standard Classique et xHigh Fury, 0 `SCRIPT ERROR`.
+- **Non refait** — Six chocs Godot, et l'arène Pacific Fury, essayée dans sa propre pull request.
+
 ## 25 décembre 2026 — Renaud Touille (mx) · Refonte complète de la toupie à béton
 
 Claude Code · `refonte/renault-c380-mx` · base `main` à [24fe8cf6](https://github.com/aqmtsoudage/Destruction-Fury/commit/24fe8cf6) (PR 247) · Web et Godot
@@ -6012,3 +6060,12 @@ Claude Code · `refonte/renault-c380-mx` · base `main` à [24fe8cf6](https://gi
 - **Défauts déjà présents sur `main`, non corrigés** — `test_web_vehicle_packages.js` échoue à l'identique ; `tools/damage_test/web_test.js` attend un démarrage qui n'arrive plus ; `paint_check_web.js` ne charge pas le modèle à la demande et `paint_check.gd` ne suit plus la signature de `add_debris`. Essais faits avec des copies adaptées, hors dépôt.
 - **Limites** — Aucun essai sur iPhone, PC ou carte graphique réels, ni en multijoueur.
 - **Reprise** — Pull request ouverte, fusion à la demande du propriétaire.
+
+## 25 décembre 2026 — Renaud Touille (mx) · Fusion de `main` (PR 250 et 251) avant la pull request
+
+Claude Code · `refonte/renault-c380-mx` · `main` à [2903b11f](https://github.com/aqmtsoudage/Destruction-Fury/commit/2903b11f) (Citerne, tsunami) · Web et Godot
+
+- **Conflits** — [blend_cars.py](tools/blender/blend_cars.py) : blocs `MX-BLOCK` et `CT-BLOCK` ajoutés au même endroit, les deux gardés. `log.md` et `REPRISE.md` : entrées des deux branches gardées.
+- **Export refait après fusion, hors dépôt** — `mx` et `ct`, Standard et xHigh : mêmes triangles, pièce par pièce, et mêmes métadonnées que les paquets du dépôt ; WHEELCLASH 0. Paquets déjà essayés conservés.
+- **Essais refaits sur la version fusionnée** — Web, Standard : six chocs (mêmes points de vie perdus), partie Fury contre sept adversaires, 0 erreur de page. Godot : import, six chocs en Standard, partie Standard Fury, 0 `SCRIPT ERROR`. Paquets : `test_dfv_packages.py`. Tous OK.
+- **Non refait** — Low et xHigh, cockpit, skin, `lots`, `paint_check`, et l'arène Pacific Fury, essayée dans sa propre pull request.

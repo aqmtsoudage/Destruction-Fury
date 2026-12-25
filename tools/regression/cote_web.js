@@ -99,13 +99,14 @@ const srv = http.createServer((rq, rs) => {
     fs.writeFileSync(`${prefix}_partie.csv`, 't,vehicule,type,x,z,v,hauteur\n' + r.rows.join('\n') + '\n');
     console.log(`PARTIE duree=${r.t.toFixed(0)} s vehicules=${r.n} (${r.types}) vivants=${r.alive} arrets_4s=${r.st} sorties=${r.out} hauteur_max=${r.hm.toFixed(2)} plus_long_vol=${(r.am / 60).toFixed(2)} s retournes_x0.2s=${r.flips} pv_perdus=${r.dh.toFixed(0)} presence=${JSON.stringify(r.z)}`);
   }
+  if (!views.includes('tsunami') && !views.includes('partie')) await p.evaluate(() => { const t = window.__derby.TSU; if (t) t.t = -1e6; });   // pas de vague pendant les autres épreuves : elle noierait le véhicule après 45 s
   if (views.includes('tsunami')) {
     // [x, distance au rivage vers la plage (m ; z absolu si abs), cap, noyé attendu, nom] : le joueur, puis les sept autres.
-    const SET = [[-20, 5, PI / 2, 1, 'sable à 5 m'], [-28, 14, PI / 2, 1, 'creux au pied des dunes', 1], [-107, 20, 0, 1, 'couloir ouest', 1], [-50, 67, PI / 2, 1, 'fond, pied du talus', 1], [92, 4, PI / 2, 0, 'dalle rocheuse à 4 m'],
+    const SET = [[-20, 5, PI / 2, 1, 'sable à 5 m'], [-28, 14, PI / 2, 1, 'creux au pied des dunes', 1], [-107, 20, 0, 1, 'couloir ouest', 1], [-50, 67, PI / 2, 1, 'fond, pied du talus', 1], [92, 16, PI / 2, 0, 'dalle rocheuse à 16 m'],
       [-60, 34, 0, 0, 'dune', 1], [22, 3, PI, 0, "IA au bord de l'eau"], [-104, 50, PI, 0, 'IA au bout du couloir ouest', 1]];
     // lecture des deux cartes : [x, z, inondé attendu], mêmes points que cote.gd
-    const PTS = [[-30, -20, 1], [40, -34, 1], [40, -24, 0], [-28, 17, 1], [-28, 24, 0], [-107, 0, 1], [-100, 20, 0], [-98, 50, 1], [-60, 58, 0], [-40, 66, 1], [-4, 70, 1], [10, 68, 0], [60, 60, 0], [78, -56, 1], [92, -50, 0]];
-    const VUES = { plage: [-46, 4.2, -42, -8, .4, -57], large: [-22, 20, -16, -12, 0, -64], roche: [70, 5, -24, 80, .3, -56], creux: [-2, 5, 8, -34, .5, -14], ouest: [-92, 7, 6, -109, 2.5, 30], fond: [-20, 8, 54, -62, 1, 69] };
+    const PTS = [[-30, -20, 1], [40, -34, 1], [40, -24, 1], [40, -8, 0], [-28, 17, 1], [-28, 24, 0], [-107, 0, 1], [-100, 20, 1], [-90, 20, 0], [-98, 50, 1], [-60, 58, 0], [-40, 66, 1], [-4, 70, 1], [10, 68, 0], [60, 60, 0], [78, -56, 1], [92, -54, 1], [92, -44, 0]];
+    const VUES = { plage: [-46, 4.2, -42, -8, .4, -57], large: [-22, 20, -16, -12, 0, -64], roche: [70, 8, -24, 80, .3, -56], creux: [-2, 5, 8, -34, .5, -14], ouest: [-92, 7, 6, -109, 2.5, 30], fond: [-20, 8, 54, -62, 1, 69] };
     let fails = 0; const bad = m => { fails++; console.log('TSUNAMI ECHEC : ' + m); };
     const lu = await p.evaluate(P => { const D = window.__derby; return P.map(([x, z]) => [x, z, D.tsuE(x, z), D.tsuA(x, z), D.tsuFl(x, z)]); }, PTS);
     console.log('TSUNAMI cartes (x;z bord chemin) : ' + lu.map(l => `${l[0]};${l[1]} ${l[2].toFixed(2)} ${l[3].toFixed(1)}`).join(' | '));

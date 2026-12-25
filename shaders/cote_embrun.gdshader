@@ -1,6 +1,6 @@
 // Embruns de la grande vague (scripts/arena/cote_vague.gd) : deux voiles continus, sans particules. Le premier part de la
-// crête, arraché vers le large par le vent ; le second se dresse devant la vague quand la lèvre retombe, puis précède le
-// rouleau. Bruit étiré qui défile, bords effilochés. Même calcul que vague() (docs/index.html).
+// crête, arraché vers le large par le vent ; le second jaillit quand la lèvre touche le sol, puis précède le
+// bourrelet. Bruit étiré qui défile, bords effilochés. Même calcul que vague() (docs/index.html).
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, unshaded, world_vertex_coords;
 #include "res://shaders/inc/rendu.gdshaderinc"
@@ -16,21 +16,24 @@ void vertex() {
 	float x = VERTEX.x, k = VERTEX.y, foot = VERTEX.z;
 	vec4 c = column(x);
 	float h = crest_h(x, c.y);
-	float st = stage_at(x);
+	float s = wave_t(x);
 	float zf = shore_z(x) + c.x;
-	float roll = smoothstep(2.5, 3.6, st);
+	float roll = smoothstep(2.3, 4.5, s);
 	vec3 q;
 	float amt;
 	if (foot < 0.5) {
-		// Voile de la crête : monte de 0,32 h et part de 1,1 h en arrière.
+		// Voile de la crête : le vent l'arrache et le couche vers le large.
+		vec2 p = prof_at(12.0, s).xy;
 		float up = 0.34 * (0.55 + 0.9 * vn2(vec2(x * 0.09, TIME * 0.5)));
-		q = vec3(x, mix(c.w, c.z, 0.6) + h * (mix(0.90, 0.72, roll) + up * k), zf - h * (0.10 + 0.25 * (1.0 - roll) + 0.75 * k));
-		amt = smoothstep(0.9, 1.8, st) * mix(1.0, 0.65, roll);
+		q = vec3(x, mix(c.w, c.z, 0.6) + h * (p.y - 0.04 + up * k), zf + h * (p.x + 0.12 - 0.75 * k));
+		amt = smoothstep(-1.0, 0.8, s) * mix(1.0, 0.6, roll);
 	} else {
-		// Voile du pied : gerbe sous la lèvre qui tombe, puis nuage devant le rouleau.
-		float up = mix(0.62, 0.52, roll) * (0.45 + 1.1 * vn2(vec2(x * 0.12 + 5.0, TIME * 0.8)));
-		q = vec3(x, c.z - 0.4 + h * up * k, zf + h * (mix(0.62, 0.20, roll) + 0.16 * k));
-		amt = smoothstep(2.1, 3.0, st);
+		// Voile du pied : gerbe qui jaillit au choc et retombe, puis nuage devant le bourrelet.
+		float hit = clamp((s - 2.1) / 2.4, 0.0, 1.0);
+		float up = (0.42 * smoothstep(0.0, 0.2, hit) + 2.4 * hit * (1.0 - hit) * (1.0 - hit)) * (0.6 + 0.8 * vn2(vec2(x * 0.12 + 5.0, TIME * 0.8)));
+		q = vec3(x, c.z - 0.4 + h * up * k, zf + h * (prof_at(28.0, s).x + 0.03 + 0.12 * k) + 0.4);
+		q.z += (vn2(vec2(x * 0.30, TIME * 1.1)) + 0.5 * vn2(vec2(x * 0.85, TIME * 1.7)) - 0.75) * 1.9 * min(h * 0.2, 1.0);      // les langues du pied (cote_vague)
+		amt = smoothstep(2.05, 2.4, s) * mix(1.0, 0.8, roll);
 	}
 	q.y = mix(-8.0, q.y, step(0.02, c.y));
 	VERTEX = q;
@@ -53,9 +56,10 @@ void fragment() {
 		vec2 p = vec2(v_w.x * 0.20, k * v_p.w * 0.17 - t * 1.3);
 		float n = fbm(p + (vn2(p * 2.1 + 3.0) - 0.5) * 1.1);
 		float m = fbm(vec2(v_w.x * 0.85 + 4.0, k * v_p.w * 0.62 - t * 2.6));
-		a = smoothstep(0.24 + 0.50 * k, 0.80, n * 0.70 + m * 0.36) * (1.0 - smoothstep(0.55, 1.0, k)) * smoothstep(0.0, 0.08, k) * 0.92;
+		a = smoothstep(0.12 + 0.56 * k, 0.72, n * 0.70 + m * 0.36) * (1.0 - smoothstep(0.55, 1.0, k)) * smoothstep(0.0, 0.08, k) * 0.92;
+		a *= smoothstep(0.15, 0.60, abs(v.z));      // vu par la tranche, le voile serait une feuille de papier
 	}
-	a *= v_p.z * smoothstep(2.0, 9.0, dc);
+	a *= v_p.z * smoothstep(4.0, 16.0, dc);
 	if (a < 0.004) {
 		discard;
 	}
