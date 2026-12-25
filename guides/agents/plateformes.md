@@ -27,6 +27,20 @@ Il faut un Mac avec Xcode, Godot 4.7.x et ses modèles d'export. Un compte Apple
 3. Brancher l'iPhone, activer Réglages > Confidentialité et sécurité > Mode développeur, le choisir en haut de Xcode, puis ▶.
 4. Au premier lancement avec un compte gratuit : Réglages > Général > VPN et gestion de l'appareil > faire confiance au développeur.
 
+#### Sans Mac, depuis un PC Windows
+
+GitHub compile l'application sur un de ses Mac ([.github/workflows/iphone.yml](../../.github/workflows/iphone.yml)), puis Sideloadly la signe avec un compte Apple et l'installe par câble. Sideloadly est un logiciel tiers, sans lien avec Apple ni avec le projet : il demande l'identifiant et le mot de passe Apple, d'où l'intérêt d'un compte Apple secondaire.
+
+1. Sur GitHub, onglet Actions > Application iPhone : ouvrir le dernier lancement réussi, télécharger « DestructionFury-ipa » en bas de page (compte GitHub nécessaire, fichier gardé 14 jours) et extraire `DestructionFury.ipa`. Nouveau lancement : bouton Run workflow, visible une fois le fichier sur `main`.
+2. Sur le PC, installer iTunes et iCloud depuis le site d'Apple, pas depuis le Microsoft Store (liens sur [sideloadly.io](https://sideloadly.io/)), puis Sideloadly.
+3. Brancher l'iPhone, le déverrouiller, accepter « Faire confiance à cet ordinateur ».
+4. Dans Sideloadly : déposer `DestructionFury.ipa`, saisir le compte Apple, lancer l'installation.
+5. Sur l'iPhone : Réglages > Confidentialité et sécurité > Mode développeur (l'iPhone redémarre), puis Réglages > Général > VPN et gestion de l'appareil > faire confiance au compte.
+
+Compte gratuit : l'application s'arrête au bout de 7 jours, et trois applications au plus par appareil. Réinstaller par-dessus avec le même compte, sans la supprimer, pour garder la progression.
+
+#### Réglages propres à l'application
+
 - `application/app_store_team_id` vaut `0000000000` : Godot refuse d'exporter sans identifiant, et Xcode le remplace à l'étape 2. Ne jamais commiter le vrai (dépôt public).
 - `scripts/core/phone.gd` (`Phone`) : échelle de l'écran, marges de sécurité, clavier. L'interface garde les tailles du jeu web (points) ; tout élément posé au bord de l'écran doit tenir compte de `Phone.margins()`. Paysage seulement.
 - Qualité : Standard au premier lancement, xHigh comprise (contrairement au jeu web sur mobile) : l'application n'a pas la limite de mémoire de Safari. 3D à 2 pixels par point, sans résolution automatique, comme dans le navigateur au tactile.

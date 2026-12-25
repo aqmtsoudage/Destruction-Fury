@@ -5947,3 +5947,5 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · suite de l'entrée précéden
 - **Demande.** « Teste la voie sans avec pc Windows » : installer l'application sur l'iPhone sans Mac.
 - **Avant.** Le projet Xcode de Godot ne pouvait être compilé que sur le Mac du propriétaire ; aucun fichier `.github`.
 - **[.github/workflows/iphone.yml](.github/workflows/iphone.yml)** (nouveau) — Sur un Mac de GitHub : Godot 4.7.2 vérifié par somme SHA-512, import, export « iOS », compilation Xcode non signée, `.ipa` rendu en fichier du lancement (14 jours). Puis essai dans le simulateur d'iPhone (rendu OpenGL seulement, limite du simulateur). Lecture seule sur le dépôt, aucun secret, aucune action tierce hors `actions/*`. Lancé à la main depuis `main`, ou quand ce fichier change sur la branche de travail.
+- **[guides/agents/plateformes.md](guides/agents/plateformes.md)** — Nouvelle partie « Sans Mac, depuis un PC Windows » : récupérer le `.ipa`, le signer et l'installer avec Sideloadly, limites du compte gratuit (d'après le site de Sideloadly).
+- **État.** Premier lancement sur GitHub en attente au moment de cette entrée : compilation et installation non vérifiées.
