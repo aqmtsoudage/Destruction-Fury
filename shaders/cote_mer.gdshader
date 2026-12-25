@@ -50,7 +50,7 @@ void vertex() {
 	vec2 r = roller(s, p.x, TIME);
 	// La crête se gonfle au large de la plage, puis s'efface en arrivant : la nappe reste plate au bord.
 	float sw = smoothstep(1.5, 9.0, s) * (1.0 - smoothstep(40.0, 120.0, s));
-	vec2 ts = tsu_at(s, p.x);
+	vec2 ts = tsu_at(s);
 	VERTEX.y = lvl + ts.x + r.x * 0.26 * sw + 0.05 * sin(p.x * 0.11 + p.y * 0.23 + TIME * 0.9) * smoothstep(6.0, 40.0, s);
 	v_crest = r.x * sw;
 	v_tsu = ts.y;
@@ -118,7 +118,7 @@ void fragment() {
 	sl.y += (v_crest - 0.5) * v_crest * 0.5;
 	// Tsunami : la face de la vague prend sa pente (elle regarde la plage : moins de reflet, plus de couleur d'eau).
 	if (tsu.w + abs(tsu.y - tsu.x) > 0.001) {
-		sl.y -= (tsu_at(s + 0.5, p.x).x - tsu_at(s - 0.5, p.x).x) * (1.0 - land);
+		sl.y -= (tsu_at(s + 0.5).x - tsu_at(s - 0.5).x) * (1.0 - land);
 		sl += normalize(v_fl.zw + vec2(0.0, 0.001)) * (tsu_land(v_fl.x, v_fl.y + 0.5).x - tsu_land(v_fl.x, v_fl.y - 0.5).x) * land;
 	}
 	vec3 n = normalize(vec3(-sl.x, 1.0, -sl.y));
@@ -179,11 +179,11 @@ void fragment() {
 	float surge = 0.0;
 	float relief = 1.0;                                 // creux de l'écume brassée
 	float q = s - tsu.z;                                // m derrière le front
-	if (tsu_f > 0.0 && tsu.z < 60.0 && q > -8.0 && q < 120.0) {
+	if (tsu_f > 0.0 && tsu.z < 60.0 && q > -8.0 && q < 180.0) {
 		vec2 fl = mix(vec2(0.0, 1.0), normalize(v_fl.zw + vec2(0.0, 0.001)), land);
 		vec2 pf = vec2(dot(p, vec2(fl.y, -fl.x)), dot(p, fl) * 0.55 - t * 1.1);
 		pf += (vec2(vn2(p * 0.35 + t * 0.12), vn2(p * 0.35 + vec2(7.0, -t * 0.10))) - 0.5) * 3.4;
-		float age = exp(-max(q, 0.0) / 20.0);           // l'écume se troue en s'éloignant du front
+		float age = exp(-max(q, 0.0) / 40.0);           // l'écume se troue en s'éloignant du front
 		float cv = vn2(pf * 0.20) * 0.50 + vn2(pf * 0.55 + 4.0) * 0.32 + vn2(pf * 1.6 + 8.0) * 0.18;
 		float sheet = smoothstep(0.0, 0.20, cv - mix(0.56, 0.20, age));
 		// Réseau aux mailles déformées et aux fils inégaux : ni carreaux, ni vitrail.
@@ -200,7 +200,7 @@ void fragment() {
 		float bore = v_tsu * smoothstep(0.0, 0.25, tsu.w);
 		relief = mix(1.0, 0.66 + 0.42 * smoothstep(0.22, 0.7, bub), max(bore, 0.5 * sheet));
 		surge = tsu_f * (smoothstep(0.10, 0.62, bore + (bub - 0.5) * 0.7 * step(0.01, bore))
-			+ smoothstep(-1.0, 1.0, q) * (1.0 - smoothstep(40.0, 120.0, q)) * fo * (1.0 - smoothstep(20.0, 60.0, tsu.z)));
+			+ smoothstep(-1.0, 1.0, q) * (1.0 - smoothstep(70.0, 180.0, q)) * fo * (1.0 - smoothstep(20.0, 60.0, tsu.z)));
 	}
 	float foam = clamp(edge + band + surge, 0.0, 1.0) * smoothstep(-0.003, 0.006, depth);
 	foam *= 1.0 - smoothstep(260.0, 520.0, abs(p.x));          // au loin, l'écume est peinte sur le rivage

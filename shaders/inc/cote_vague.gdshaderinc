@@ -1,5 +1,5 @@
 // La grande vague du tsunami de Pacific Fury, partie commune au ruban d'eau (cote_vague.gdshader) et au voile d'embruns
-// (cote_embrun.gdshader) : bruits, tracé du pied, hauteur de la crête, stade du déferlement.
+// (cote_embrun.gdshader) : bruits, tracé du pied, hauteur de la crête, heure du déferlement, profil en travers.
 uniform bool lq = false;
 uniform vec3 sun_dir = vec3(-0.879, 0.242, -0.410);
 uniform vec3 sun_col = vec3(1.0, 0.72, 0.42);
@@ -9,7 +9,10 @@ uniform vec3 shore_b = vec3(0.9, 0.19, 2.1);
 // Une colonne tous les 4 m, de x = -124 à 124 : avancée du pied depuis le rivage (m), part de la hauteur (0 à 1),
 // hauteur de l'eau ou du sol au pied, puis derrière la vague.
 uniform vec4 col[63];
-uniform vec4 vg = vec4(0.0);           // hauteur de la crête (m), stade (0 houle à 4 rouleau), part de terre (0 à 1), opacité
+uniform vec4 vg = vec4(0.0);           // hauteur de la crête (m), heure (s depuis le départ de la lèvre), part de terre (0 à 1), opacité
+// Profil en travers (CoteData.WAVE_B64) : un texel par rang et par instant, tous les quarts de seconde depuis -6 s.
+// Rangs : 0 à 12 l'arrière jusqu'à la crête, à 28 le dessus de la lèvre, à 34 son dessous, à 48 la face jusqu'au pied.
+uniform sampler2D prof : filter_nearest, repeat_disable;
 
 // Hasard sans sinus : plus rapide, et le même sur toutes les cartes graphiques (la vague déferle aux mêmes endroits).
 float hs2(vec2 p) {
@@ -59,8 +62,14 @@ float crest_h(float x, float k) {
 	return vg.x * k * (0.80 + 0.34 * vn2(vec2(x * 0.026 + 4.0, TIME * 0.10)) + 0.10 * vn2(vec2(x * 0.11, TIME * 0.22 + 3.0)));
 }
 
-// Stade à l'abscisse x (0 houle à 4 rouleau) : chaque tronçon déferle à son heure, la lèvre court le long de la crête.
-float stage_at(float x) {
-	float win = smoothstep(0.4, 1.4, vg.y) * (1.0 - smoothstep(3.2, 4.0, vg.y));
-	return clamp(vg.y + (vn2(vec2(x * 0.032 + 1.7, 5.0)) - 0.5) * 2.6 * win + (vn2(vec2(x * 0.13, 9.0)) - 0.5) * 0.7 * win, 0.0, 4.0);
+// Heure du déferlement à l'abscisse x (s ; la lèvre part à 0, touche le sol à 2,3) : elle court le long de la crête.
+float wave_t(float x) {
+	return vg.y + 0.72 * sin(x * 0.047 + 1.3) + 0.45 * sin(x * 0.101 + 4.0) + 0.22 * sin(x * 0.23 + 2.0);
+}
+
+// Point du profil au rang r à l'instant k, en hauteurs de crête (xy), et sa tangente (zw), de l'arrière vers le pied.
+vec4 prof_at(float r, float k) {
+	float f = clamp((k + 6.0) * 4.0, 0.0, 49.999);
+	int i = int(f), j = int(r + 0.5);
+	return mix(texelFetch(prof, ivec2(j, i), 0), texelFetch(prof, ivec2(j, i + 1), 0), f - float(i));
 }

@@ -148,7 +148,7 @@ void fragment() {
 	}
 
 	// ---- rivage : sable humide, film d'eau, fond sous la mer
-	float lvl = sea_level(p0.x, TIME) + tsu_at(shore_z(p0.x) - p0.y, p0.x).x;       // tsunami : le film d'eau suit la vague
+	float lvl = sea_level(p0.x, TIME) + tsu_at(shore_z(p0.x) - p0.y).x;       // tsunami : le film d'eau suit la vague
 	float up = wp.y - d - lvl;                               // hauteur au-dessus de l'eau (le fond d'une trace se noie d'abord)
 	float damp = (1.0 - smoothstep(0.03, 0.34, wp.y)) * (1.0 - rock * 0.5);
 	float film = 1.0 - smoothstep(0.0, 0.085, up);          // nappe qui vient de se retirer

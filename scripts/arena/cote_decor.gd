@@ -74,7 +74,7 @@ func set_tsunami(s: PackedFloat32Array) -> void:
 		if m:
 			m.set_shader_parameter("tsu", Vector4(s[1], s[2], s[3], s[4]))
 			m.set_shader_parameter("tsu_f", s[5])
-			m.set_shader_parameter("tsu_h", s[7] * (1.0 - smoothstep(34.0, 60.0, -s[3])))       # l'ombre suit la vague sur la grande plage
+			m.set_shader_parameter("tsu_h", s[7] * (1.0 - 0.38 * smoothstep(2.3, 6.5, s[8])) * (1.0 - smoothstep(56.0, 88.0, -s[3])))       # l'ombre suit la vague sur la plage
 	if _sea:
 		_sea.set_shader_parameter("tsu_r", s[6])
 		vague.update(s)
@@ -249,7 +249,7 @@ func _flood_sheet(xs: PackedFloat32Array, zs: PackedFloat32Array) -> ArrayMesh:
 			var d := minf(Tsunami.depth(e), (4.0 - sd) * 0.35)           # au-delà de l'enceinte, l'eau s'arrête à 4 m
 			var t := z - CoteData.shore_z(x)
 			if t < 0.0:
-				d = minf(d, lerpf(float(CoteData.TSU[2]), float(CoteData.TSU[10]), smoothstep(72.5, 88.5, x)) - h + 0.3 * t)      # la mer prend le relais
+				d = minf(d, float(CoteData.TSU[2]) - h + 0.3 * t)      # la mer prend le relais
 			pos[k].y = h
 			fl[k] = Vector2(maxf(d, -0.5), Tsunami.path(x, z))
 	var v := PackedVector3Array()
