@@ -126,6 +126,9 @@ func run() -> void:
 	if OS.get_environment("MER") == "0":
 		# Sans l'océan : pour voir le relief sous l'eau (raccords du rivage).
 		(m.find_child("Ocean", true, false) as Node3D).visible = false
+	var ts = load("res://scripts/arena/tsunami.gd").inst
+	if ts != null and not ("tsunami" in views or "partie" in views):
+		ts.t = -1e6                     # pas de vague pendant les autres épreuves : elle noierait le véhicule après 45 s
 	if "tsunami" in views:
 		await _tsunami(m, prefix, n_time)
 		unload_current_scene()
@@ -691,11 +694,11 @@ func _tsunami(m: Node, prefix: String, n_time: int) -> void:
 	var sh := func(x: float, d: float) -> float: return CoteData.shore_z(x) + d
 	var set_up := [[m.player, -20.0, sh.call(-20.0, 5.0), PI * 0.5, true, "sable à 5 m"], [others[0], -28.0, 14.0, PI * 0.5, true, "creux au pied des dunes"],
 		[others[1], -107.0, 20.0, 0.0, true, "couloir ouest"], [others[2], -50.0, 67.0, PI * 0.5, true, "fond, pied du talus"],
-		[others[3], 92.0, sh.call(92.0, 4.0), PI * 0.5, false, "dalle rocheuse à 4 m"], [others[4], -60.0, 34.0, 0.0, false, "dune"],
+		[others[3], 92.0, sh.call(92.0, 16.0), PI * 0.5, false, "dalle rocheuse à 16 m"], [others[4], -60.0, 34.0, 0.0, false, "dune"],
 		[others[5], 22.0, sh.call(22.0, 3.0), PI, false, "IA au bord de l'eau"], [others[6], -104.0, 50.0, PI, false, "IA au bout du couloir ouest"]]
 	# Lecture des deux cartes : [x, z, inondé attendu] ; mêmes points dans cote_web.js, mêmes valeurs attendues à l'écran.
-	var spots := [[-30.0, -20.0, true], [40.0, -34.0, true], [40.0, -24.0, false], [-28.0, 17.0, true], [-28.0, 24.0, false], [-107.0, 0.0, true], [-100.0, 20.0, false],
-		[-98.0, 50.0, true], [-60.0, 58.0, false], [-40.0, 66.0, true], [-4.0, 70.0, true], [10.0, 68.0, false], [60.0, 60.0, false], [78.0, -56.0, true], [92.0, -50.0, false]]
+	var spots := [[-30.0, -20.0, true], [40.0, -34.0, true], [40.0, -24.0, true], [40.0, -8.0, false], [-28.0, 17.0, true], [-28.0, 24.0, false], [-107.0, 0.0, true], [-100.0, 20.0, true], [-90.0, 20.0, false],
+		[-98.0, 50.0, true], [-60.0, 58.0, false], [-40.0, 66.0, true], [-4.0, 70.0, true], [10.0, 68.0, false], [60.0, 60.0, false], [78.0, -56.0, true], [92.0, -54.0, true], [92.0, -44.0, false]]
 	m.cam.mode = 0
 	m.cam._ready_once = false
 	for q: Array in set_up:
@@ -725,7 +728,7 @@ func _tsunami(m: Node, prefix: String, n_time: int) -> void:
 	free.fov = 62.0
 	free.far = 1600.0
 	var views := {"plage": [Vector3(-46.0, 4.2, -42.0), Vector3(-8.0, 0.4, -57.0)], "large": [Vector3(-22.0, 20.0, -16.0), Vector3(-12.0, 0.0, -64.0)],
-		"roche": [Vector3(70.0, 5.0, -24.0), Vector3(80.0, 0.3, -56.0)], "creux": [Vector3(-2.0, 5.0, 8.0), Vector3(-34.0, 0.5, -14.0)],
+		"roche": [Vector3(70.0, 8.0, -24.0), Vector3(80.0, 0.3, -56.0)], "creux": [Vector3(-2.0, 5.0, 8.0), Vector3(-34.0, 0.5, -14.0)],
 		"ouest": [Vector3(-92.0, 7.0, 6.0), Vector3(-109.0, 2.5, 30.0)], "fond": [Vector3(-20.0, 8.0, 54.0), Vector3(-62.0, 1.0, 69.0)]}
 	var snap := func(v: String, tag: String) -> void:
 		free.global_position = views[v][0]

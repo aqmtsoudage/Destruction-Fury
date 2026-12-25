@@ -16,6 +16,7 @@ extends Node
 const MARGIN := 6.0            # IA : marge gardée au-delà du bord de l'inondation (m)
 const DRAW_T := 5.0            # durée du retrait de la mer (s)
 const CALL_T := 1.1            # « ALERTE TSUNAMI ! » suit « L'EAU SE RETIRE ! » (durée du grand texte, s)
+const FALL := 2.3              # la lèvre touche le sol à cette heure du profil (FALL de tools/cote_vague.py)
 const EBB := 50.0              # reflux : longueur sur laquelle l'eau baisse, du fond de la plage vers la mer (m)
 
 static var inst: Tsunami
@@ -96,9 +97,10 @@ static func depth(e: float) -> float:
 
 ## État de la mer à l'instant t (s de jeu) : [phase, niveau devant le front, niveau derrière, position du front (m au
 ## large ; sur la plage, moins le chemin parcouru), bourrelet de la nappe (m), écume, queue du reflux (m de chemin),
-## hauteur de la grande vague (m), son stade (0 houle, 1 dressée, 2 enroulée, 3 lèvre tombée, 4 rouleau), sa part (0 à 1)].
-## La vague grandit et se dresse en approchant, s'enroule au rivage, traverse la plage en rouleau d'écume ; au-delà, la
-## nappe continue seule par le couloir et le fond. L'eau se retire, le fond de la plage d'abord.
+## hauteur de la grande vague (m), son heure dans le profil (s depuis le départ de la lèvre, négative avant), sa part (0 à 1)].
+## La vague grandit et se dresse en approchant ; sa lèvre part au rivage, tombe en 2,7 s, puis le bourrelet d'écume traverse
+## la plage en perdant peu à peu sa hauteur. Au bout du couloir de l'ouest, la nappe continue seule. L'eau se retire, le
+## fond de la plage d'abord.
 static func state(t: float) -> PackedFloat32Array:
 	var T: Array = CoteData.TSU
 	var a: float = t - float(T[0])
@@ -112,14 +114,13 @@ static func state(t: float) -> PackedFloat32Array:
 		var s0: float = -k * float(T[9])
 		var g := smoothstep(0.0, 2.5, a)                # la vague se lève au large, sans à-coup
 		return PackedFloat32Array([1.0, draw * smoothstep(0.0, DRAW_T, a), lerpf(lvl, 0.9, smoothstep(0.0, 60.0, s0)) * g, s0,
-			0.0, g, 9999.0, float(T[8]) * (0.34 + 0.66 * (1.0 - smoothstep(50.0, 250.0, s0))) * g,
-			1.0 - smoothstep(34.0, 120.0, s0) + 0.9 * (1.0 - smoothstep(2.0, 34.0, s0)), 1.0])
+			0.0, g, 9999.0, float(T[8]) * (0.34 + 0.66 * (1.0 - smoothstep(35.0, 210.0, s0))) * g, (k - float(T[10])) * float(T[11]), 1.0])
 	if k < float(T[5]):
-		var e := 1.0 - pow(1.0 - minf(k / (1.25 * reach / float(T[9])), 1.0), 1.25)      # arrive à T[9], s'arrête à reach
+		var e := 1.0 - pow(1.0 - minf(k / (1.4 * reach / float(T[9])), 1.0), 1.4)      # arrive à T[9], s'arrête à reach
 		var d := reach * e
 		return PackedFloat32Array([2.0, draw * (1.0 - smoothstep(0.0, 40.0, d)), lvl, -d,
-			2.6 * smoothstep(56.0, 78.0, d) * (1.0 - pow(e, 6.0)), 1.0, 9999.0, float(T[8]) * (1.0 - 0.74 * smoothstep(8.0, 80.0, d)),
-			1.9 + 0.5 * smoothstep(0.0, 14.0, d) + 1.6 * smoothstep(12.0, 40.0, d), 1.0 - smoothstep(62.0, 80.0, d)])
+			2.0 * smoothstep(96.0, 126.0, d) * (1.0 - pow(e, 6.0)), 1.0, 9999.0, float(T[8]) * (1.0 - 0.62 * smoothstep(40.0, 150.0, d)),
+			(k - float(T[10])) * float(T[11]), 1.0 - smoothstep(112.0, 136.0, d)])
 	var r: float = k - float(T[5])
 	if r < float(T[6]):
 		var e := smoothstep(0.0, float(T[6]), r)
@@ -283,19 +284,22 @@ func _drops(s: PackedFloat32Array, dt: float) -> void:
 	if fx == null or cam == null or s[3] > 40.0 or arena.decor == null or arena.decor.cote == null:
 		return
 	var c0 := cam.global_position
-	_fog += dt * 220.0 * smoothstep(1.3, 2.4, s[8]) * s[9]
+	_fog += dt * 260.0 * smoothstep(0.0, 1.5, s[8]) * s[9]
 	while _fog >= 1.0:
 		_fog -= 1.0
 		var x := clampf(c0.x + randf_range(-45.0, 45.0), -118.0, 80.0)
 		var c: Vector4 = arena.decor.cote.vague.at(x)
 		var h := s[7] * c.y
-		if h < 1.5:
+		var k := s[8] + CoteVague.lead(x)
+		if h < 1.5 or k < 0.3:
 			continue
+		# Le bout de la lèvre s'effiloche en tombant ; au choc, l'eau jaillit ; puis le bourrelet crache devant lui.
 		var w := randf_range(0.86, 1.0)
-		var up := randf()                          # 0 au pied, 1 au bout de la lèvre
-		fx.mud.emit(Vector3(x, c.z + h * lerpf(0.05, 0.75, up), CoteData.shore_z(x) + c.x + h * lerpf(0.15, 0.38, up)),
-			Vector3(randf_range(-2.5, 2.5), lerpf(randf_range(3.0, 10.0), randf_range(-2.0, 3.0), up), randf_range(12.0, 21.0)),
-			randf_range(0.7, 1.5), randf_range(0.08, 0.26), 0.0, Color(w, w, w, 1.0), 9.8)
+		var q := CoteVague.point(k, randi_range(20, 28) if k < FALL else randi_range(17, 27))
+		var hit := maxf(0.0, 1.0 - absf(k - FALL - 0.35) / 0.7)
+		fx.mud.emit(Vector3(x, c.z + maxf(q.y, 0.02) * h, CoteData.shore_z(x) + c.x + q.x * h),
+			Vector3(randf_range(-2.5, 2.5) * (1.0 + hit), randf_range(-2.0, 2.0) if k < FALL else randf_range(2.0, 7.0) + hit * randf_range(0.0, 9.0),
+				randf_range(9.0, 15.0)), randf_range(0.7, 1.5), randf_range(0.08, 0.26), 0.0, Color(w, w, w, 1.0), 9.8)
 
 
 ## Embruns du front qui court sur le sable, près de la caméra.
