@@ -6114,7 +6114,7 @@ Claude Code · `claude/relaxed-einstein-2glodg` · depuis `7f74ed21` · Web et G
 
 ## 25 décembre 2026 — Échappée belle (p9) · Refonte complète d'après la 205 GTI 1.9 de 1989
 
-Claude Code · `refonte/205-gti-p9` · base `main` à [2903b11](https://github.com/aqmtsoudage/Destruction-Fury/commit/2903b11) (PR 250) · Web et Godot · suite de la [PR 119](https://github.com/aqmtsoudage/Destruction-Fury/pull/119)
+Claude Code · `refonte/205-gti-p9` · base `main` à [2903b11](https://github.com/aqmtsoudage/Destruction-Fury/commit/2903b11) (PR 250) · Web et Godot · [PR 256](https://github.com/aqmtsoudage/Destruction-Fury/pull/256), suite de la [PR 119](https://github.com/aqmtsoudage/Destruction-Fury/pull/119)
 
 - **Demande.** Refaire p9 au niveau des derniers Classics, sans toucher aux autres véhicules, aux shaders communs, aux caméras, aux lumières ni aux réglages (un autre agent y travaille). Pull request sans fusion.
 - **Avant.** Caisse à sections : face plate, custode anguleuse, aile arrière bosselée, élargisseurs massifs, échappement à droite, jante commune du jeu au lieu de celle de la 1.9, numéro de portière traversant la baguette. 20 191 et 120 939 triangles, 47 objets.

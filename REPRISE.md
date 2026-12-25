@@ -2,11 +2,11 @@
 
 ## État livré · Échappée belle refaite, jouable sur Web et Godot
 
-25 décembre 2026. Refonte complète de la compacte Classics, d'après une Peugeot 205 GTI 1.9 de 1989. @@PR@@, sans fusion automatique. Standard 43 253 triangles, xHigh 115 369, 52 objets, 25 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/p9.md ; essais dans log.md.
+25 décembre 2026. Refonte complète de la compacte Classics, d'après une Peugeot 205 GTI 1.9 de 1989. [PR 256](https://github.com/aqmtsoudage/Destruction-Fury/pull/256), sans fusion automatique. Standard 43 253 triangles, xHigh 115 369, 52 objets, 25 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/p9.md ; essais dans log.md.
 
 - Planche : guides/vehicules/p9.jpg.
 - Jante de la 1.9 propre au véhicule (`rim_p9.jpg`), dans les deux jeux ; l'ancien modèle roulait sur la jante commune.
-- Ouvert : quatre vues et courbes intérieures non certifiées, faute de plan assez précis ; aucune photo strictement axiale ; graphite estimé ; aucun essai sur appareil réel ni en multijoueur.
+- Ouvert : quatre vues et courbes intérieures non certifiées, faute de plan assez précis ; aucune photo strictement axiale ; graphite estimé ; surcoût d'affichage mesuré en rendu logiciel (+ 5 % avec une p9 parmi huit voitures) ; erreur `Lot.make` vue une fois au garage web ; aucun essai sur appareil réel ni en multijoueur.
 - Prochaine action : essai par le propriétaire sur iPhone et PC, puis fusion s'il la demande.
 
 # mx · refonte/renault-c380-mx
