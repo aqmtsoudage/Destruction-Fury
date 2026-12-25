@@ -2,7 +2,7 @@
 
 ## État livré · Renaud Touille refait, jouable sur Web et Godot
 
-25 décembre 2026. Refonte complète de la toupie à béton 6x4, d'après un Renault Trucks C 380 à cabine courte et malaxeur Stetter de 7 m³. @PR@, sans fusion automatique. Standard 49 486 triangles, xHigh 145 197, 54 objets, 25 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/mx.md ; essais dans log.md.
+25 décembre 2026. Refonte complète de la toupie à béton 6x4, d'après un Renault Trucks C 380 à cabine courte et malaxeur Stetter de 7 m³. [PR 252](https://github.com/aqmtsoudage/Destruction-Fury/pull/252), sans fusion automatique. Standard 49 486 triangles, xHigh 145 197, 54 objets, 25 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/mx.md ; essais dans log.md.
 
 - Planche : guides/vehicules/mx.jpg.
 - Skin « Toupie béton » : cuve derrière la cabine et entre les ailes arrière (`mixcab`), dans les deux jeux.
