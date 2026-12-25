@@ -126,11 +126,8 @@ void fragment() {
 	float big = vn2(p * 0.011 + 3.0) * 0.6 + vn2(p * 0.037 - 1.0) * 0.4;
 	vec3 body = mix(vec3(0.085, 0.47, 0.44), vec3(0.020, 0.265, 0.38), smoothstep(5.0, 55.0, s + big * 26.0));
 	body = mix(body, vec3(0.006, 0.075, 0.20), smoothstep(60.0, 520.0, s + big * 170.0));
-	// Tsunami : la face d'une haute vague est sombre et profonde (tall : crête de plus de 1,5 m).
-	float tall = tsu_f * smoothstep(0.3, 1.5, tsu.w);
-	body = mix(body, vec3(0.010, 0.15, 0.21), 0.75 * tall * smoothstep(0.08, 0.6, v_tsu));
 	// Sur la plage, l'eau brassée se charge de sable.
-	body = mix(body, vec3(0.13, 0.30, 0.25), 0.55 * land);
+	body = mix(body, mix(vec3(0.115, 0.135, 0.090), vec3(0.075, 0.20, 0.165), big), 0.86 * land);
 	body *= light;
 	// ---- reflet du ciel et soleil sur l'eau
 	vec3 rd = reflect(v, n);
@@ -172,31 +169,42 @@ void fragment() {
 		lace = max(lace, (1.0 - smoothstep(0.03 * wv, 0.13 * wv + aa * 2.7, c2)) * 0.7 * (1.0 - smoothstep(25.0, 60.0, dc)));
 	}
 	lace *= cov * brk;
-	if (tsu_f > 0.0) {
-		// Dans la vague du tsunami, l'eau brassée remplace la dentelle : filets couchés dans le sens de la course.
-		float q = s - tsu.z;
-		float ch = smoothstep(0.36, 0.7, vn2(vec2(p.x * 1.7, q * 0.7 - t * 1.3)) * 0.6 + vn2(p * 3.3 + vec2(t * 0.4, t * 0.9)) * 0.4);
-		lace = mix(lace, ch * 0.8, 0.9 * tsu_f * smoothstep(-3.0, 0.0, q) * (1.0 - smoothstep(12.0, 40.0, q)));
-	}
 	float patch = smoothstep(0.42, 0.68, vn2(p * 0.55 + vec2(-t * 0.05, t * 0.21)));
 	float edge = (1.0 - smoothstep(0.0, 0.03, depth)) + (1.0 - smoothstep(0.03, 0.22, depth)) * lace * (0.45 + 0.55 * patch);
 	float band = r0.x * (1.0 - smoothstep(18.0, 40.0, s)) * (0.55 + 0.45 * lace)
 		+ r0.y * (lace * (0.4 + 0.6 * patch) + patch * 0.18) * (1.0 - smoothstep(0.1, 0.6, depth) * 0.35);
-	band *= 1.0 - land * (0.55 + 0.45 * smoothstep(0.35, 0.6, vn2(p * 0.06 + vec2(t * 0.05, 9.0))));      // plage inondée : quelques remous, pas de rouleaux
-	// Tsunami : la haute vague porte une crête blanche et des filets d'écume sur sa face ; en courant sur le sable
-	// elle n'est plus qu'écume, et la nappe bouillonne derrière le front.
+	band *= 1.0 - 0.94 * land;                          // plage inondée : pas de rouleaux
+	// Tsunami : derrière la grande vague, l'eau est couverte d'écume brassée, qui se troue puis se défait en réseaux
+	// étirés par le courant ; le bourrelet du front reste blanc.
 	float surge = 0.0;
-	if (tsu_f > 0.0) {
-		float q = s - tsu.z;
-		float nr = 1.0 - smoothstep(0.0, 40.0, tsu.z);          // 1 quand le front touche au rivage
-		float cap = smoothstep(0.62, 0.95, v_tsu) + v_tsu * 0.35 * lace;
-		float bore = v_tsu * (0.55 + 0.45 * lace) * smoothstep(0.0, 0.25, tsu.w + 0.25 * nr);
-		surge = tsu_f * (mix(bore, cap, smoothstep(0.3, 1.5, tsu.w))
-			+ step(0.0, q) * (1.0 - smoothstep(0.0, 26.0, q)) * (0.25 + 0.5 * lace) * nr);
+	float relief = 1.0;                                 // creux de l'écume brassée
+	float q = s - tsu.z;                                // m derrière le front
+	if (tsu_f > 0.0 && tsu.z < 60.0 && q > -8.0 && q < 120.0) {
+		vec2 fl = mix(vec2(0.0, 1.0), normalize(v_fl.zw + vec2(0.0, 0.001)), land);
+		vec2 pf = vec2(dot(p, vec2(fl.y, -fl.x)), dot(p, fl) * 0.55 - t * 1.1);
+		pf += (vec2(vn2(p * 0.35 + t * 0.12), vn2(p * 0.35 + vec2(7.0, -t * 0.10))) - 0.5) * 3.4;
+		float age = exp(-max(q, 0.0) / 20.0);           // l'écume se troue en s'éloignant du front
+		float cv = vn2(pf * 0.20) * 0.50 + vn2(pf * 0.55 + 4.0) * 0.32 + vn2(pf * 1.6 + 8.0) * 0.18;
+		float sheet = smoothstep(0.0, 0.20, cv - mix(0.56, 0.20, age));
+		// Réseau aux mailles déformées et aux fils inégaux : ni carreaux, ni vitrail.
+		vec2 pn = pw + (vec2(vn2(p * 0.95 + vec2(t * 0.16, 2.0)), vn2(p * 0.95 + vec2(6.0, -t * 0.14))) - 0.5) * 1.25;
+		float w1 = (0.06 + 0.44 * age) * (0.45 + 1.1 * vn2(p * 0.8 + 6.0));
+		float fo = 1.0 - smoothstep(w1 * 0.25, w1 + aa + 0.05, cells(pn * 0.80 + vec2(0.0, -t * 0.45), t * 0.6) + (vn2(p * 4.0 - t * 0.5) - 0.5) * 0.16);
+		if (!lq) {
+			fo = max(fo, (1.0 - smoothstep(w1 * 0.3, w1 * 1.2 + aa * 2.0 + 0.05, cells(pn * 2.3 + vec2(3.0, -t * 0.8), t * 0.9) + (vn2(p * 8.0 + t * 0.4) - 0.5) * 0.2)) * 0.8);
+			fo *= mix(0.55 + 0.65 * vn2(p * 13.0 + t * 0.4), 0.88, smoothstep(12.0, 40.0, dc));
+		}
+		fo = fo * (0.14 + 0.86 * sheet);
+		// Bourrelet de la nappe : écume épaisse, creusée, déchirée vers l'arrière.
+		float bub = vn2(pf * 1.1 + 2.0) * 0.6 + vn2(p * 3.1 - t * 0.7) * 0.4;
+		float bore = v_tsu * smoothstep(0.0, 0.25, tsu.w);
+		relief = mix(1.0, 0.66 + 0.42 * smoothstep(0.22, 0.7, bub), max(bore, 0.5 * sheet));
+		surge = tsu_f * (smoothstep(0.10, 0.62, bore + (bub - 0.5) * 0.7 * step(0.01, bore))
+			+ smoothstep(-1.0, 1.0, q) * (1.0 - smoothstep(40.0, 120.0, q)) * fo * (1.0 - smoothstep(20.0, 60.0, tsu.z)));
 	}
 	float foam = clamp(edge + band + surge, 0.0, 1.0) * smoothstep(-0.003, 0.006, depth);
 	foam *= 1.0 - smoothstep(260.0, 520.0, abs(p.x));          // au loin, l'écume est peinte sur le rivage
-	col = mix(col, vec3(0.93, 0.95, 0.93) * (0.35 + 0.65 * light), foam * 0.92);
+	col = mix(col, vec3(0.93, 0.95, 0.93) * (0.35 + 0.65 * light) * mix(vec3(0.62, 0.86, 0.90), vec3(1.0), relief) * min(relief + 0.12, 1.0), foam * 0.92);
 	float al = clamp(smoothstep(0.0, 0.02, depth) * (0.22 + 0.78 * smoothstep(0.0, 0.42, depth)) + foam * 0.75, 0.0, 1.0);
 	// Sable mouillé là où l'eau est passée ; il sèche à la fin du reflux.
 	float wet = 0.34 * land * min(tsu_f * 2.5, 1.0) * smoothstep(-2.0, 2.0, -v_fl.y - tsu.z) * smoothstep(-0.12, 0.0, v_fl.x);

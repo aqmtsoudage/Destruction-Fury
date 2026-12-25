@@ -2,12 +2,23 @@
 
 ## État livré · Fusée Fighteur refait, jouable sur Web et Godot
 
-24 décembre 2026. Refonte complète du camion-benne 6x4, d'après un Fuso Fighter FN2428K Euro 6. Pull request ouverte vers `main`, **non fusionnée** : fusion à la demande du propriétaire. Standard 48 818 triangles, xHigh 147 160, 53 objets, 25 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/dp.md ; essais dans log.md.
+24 décembre 2026. Refonte complète du camion-benne 6x4, d'après un Fuso Fighter FN2428K Euro 6. [PR 247](https://github.com/aqmtsoudage/Destruction-Fury/pull/247), fusion demandée par le propriétaire. Standard 48 818 triangles, xHigh 147 160, 53 objets, 25 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/dp.md ; essais dans log.md.
 
 - Planche : guides/vehicules/dp.jpg.
 - Tandem à 1,32 m, sa cote réelle (`tsp`), dans les deux jeux ; conduite à droite (`rhd`).
 - Ouvert : arrière et dessus non certifiés, faute de plan ; face à 98,2 % et avant complet à 97,9 % pour 98,5 ; aucun essai sur appareil réel ni en multijoueur.
-- Prochaine action : relecture de la planche par le propriétaire, puis essai sur iPhone et PC.
+- Prochaine action : essai par le propriétaire sur iPhone et PC.
+
+# tr · refonte/renault-d12-tr
+
+## État livré · Renaud D 21 refait, jouable sur Web et Godot
+
+24 décembre 2026. Camion existant refait d'après le Renault Trucks D 12 LOW, cabine courte et caisse fourgon, [PR 245](https://github.com/aqmtsoudage/Destruction-Fury/pull/245) fusionnée dans `main` à la demande du propriétaire. Standard 47 397 triangles, xHigh 132 861, 55 maillages, 24 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/tr.md ; essais dans log.md.
+
+- Planche : guides/vehicules/tr.jpg.
+- Ajout commun : `SOFT_CAB` dans `car_damage.gd` (Godot), `tr` seul : l'habitacle suit l'écrasement de la face.
+- Ouvert : courbes à 6,3 et 6,4 mm de moyenne pour 3 visés ; arrière et caisse sans plan ; aucun essai sur appareil réel ni en ligne.
+- Prochaine action : essai par le propriétaire sur iPhone et PC.
 
 # bs · refonte/ikarus-311-bs
 

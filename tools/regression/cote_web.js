@@ -144,6 +144,7 @@ const srv = http.createServer((rq, rs) => {
     await p.evaluate(SET => { const D = window.__derby; window.__ts.cs.forEach((c, i) => { const q = SET[i]; if (c.hold) window.__put(c, q[0], q[5] ? q[1] : D.CT.sh(q[0]) + q[1], q[2], 0); }); }, SET);
     await p.evaluate(() => { const c = window.__ts.cs[5]; c.vx = c.vy = c.vz = c.w = c.rw = c.pq = 0; c.sp = [c.x, c.y, c.z, c.h, c.rl, c.pit]; c.slp = 1; });   // sommeil forcé : sans dessin, ses lots de pièces ne finissent pas (doze)
     await until(t1 - 1.5); await snap('large', '3_approche'); await snap('plage', '3_approche');
+    const wall = nTime ? await ftime(Math.min(nTime, 40)) : 0;   // la grande vague occupe le haut de l'image
     await until(t1 - .4); await snap('plage', '4_deferle');
     console.log(`TSUNAMI épave endormie avant la vague : ${!!(await p.evaluate(() => window.__ts.cs[5].slp))}`);
     const ia = await p.evaluate(() => { const D = window.__derby; return [6, 7].map(k => { const c = window.__ts.cs[k]; c.hold = true; return [c.x, c.z, -D.tsuE(c.x, c.z), D.tsuFl(c.x, c.z)]; }); });   // la suite se joue véhicules à l'arrêt
@@ -151,19 +152,20 @@ const srv = http.createServer((rq, rs) => {
     await snap('roche', '4_deferle');
     // ---- la vague court sur le sable
     await until(t1 + .6); await snap('plage', '5_front');
+    if (!(await p.evaluate(() => { const D = window.__derby; return D.TSUN.vg.visible && D.tsuState(D.TSU.t)[9] > .99; }))) bad('la grande vague n\'est pas dessinée');
     await until(t1 + 1.9); await snap('plage', '6_inonde'); await snap('large', '6_inonde'); await snap('roche', '6_inonde');
-    if (nTime) console.log(`TSUNAMI TEMPS_IMAGE_MS mer calme ${calm.toFixed(1)}, vague sur le sable ${(await ftime(nTime)).toFixed(1)} (moyenne de ${nTime} images, vue « plage », ${width} px)`);
-    await until(t1 + 2.9); await snap('creux', '6_inonde'); await snap('ouest', '6_inonde'); await until(t1 + 8); await snap('fond', '6_inonde');
+    if (nTime) console.log(`TSUNAMI TEMPS_IMAGE_MS mer calme ${calm.toFixed(1)}, grande vague ${wall.toFixed(1)}, plage inondée ${(await ftime(nTime)).toFixed(1)} (moyenne de ${nTime} images, vue « plage », ${width} px)`);
+    await until(t1 + 2.9); await snap('creux', '6_inonde'); await until(t1 + 5); await snap('ouest', '6_inonde'); await until(t1 + 11); await snap('fond', '6_inonde');
     await until(t1 + T[5] + 6); await snap('creux', '7_reflux'); await snap('plage', '7_reflux');
     await p.waitForFunction('window.__derby.TSU.ph===4&&!window.__derby.TSU.sw.length', null, { timeout: 300000, polling: 50 }); await frames(150); await snap('plage', '8_apres'); await snap('large', '8_apres');
     // ---- bilan
     const end = await p.evaluate(SET => { const D = window.__derby, u = D.TSUN.uTs.value;
       return { cars: window.__ts.cs.map((c, i) => ({ wv: !!c.wv, slp: !!c.slp, alive: !!c.alive, vis: c.root.visible, hp: c.hp, g: D.hgt(SET[i][0], SET[i][5] ? SET[i][1] : D.CT.sh(SET[i][0]) + SET[i][1]), x: c.x, y: c.y, z: c.z, k: window.__ts.caught[i] })),
-        ph: D.TSU.ph, u: [u.x, u.y, u.z, u.w], f: D.TSUN.uTf.value, alive: D.cars.filter(c => c.alive).length, state: D.state, sw: D.TSU.sw.length }; }, SET);
+        ph: D.TSU.ph, u: [u.x, u.y, u.z, u.w], f: D.TSUN.uTf.value, alive: D.cars.filter(c => c.alive).length, state: D.state, sw: D.TSU.sw.length, vg: D.TSUN.vg.visible }; }, SET);
     end.cars.forEach((c, i) => { const q = SET[i], off = c.slp && !c.vis, ok = q[3] ? c.wv && off && !c.alive : !c.wv && c.alive && c.vis; if (!ok) fails++;
       console.log(`TSUNAMI ${q[4]} : ${c.wv ? `noyé ${c.k.toFixed(2)} s après le rivage, caché et éteint : ${off}` : 'épargné'}, pv ${c.hp.toFixed(0)}, sol ${c.g.toFixed(2)} m, position (${c.x.toFixed(1)} ; ${c.y.toFixed(1)} ; ${c.z.toFixed(1)})${ok ? '' : '   <-- ECHEC'}`); });
     console.log(`TSUNAMI fin : phase ${end.ph}, mer (${end.u.map(v => v.toFixed(2)).join(' ; ')}), écume ${end.f.toFixed(2)}, ${end.alive} véhicules en course, état du match ${end.state}, emportés encore animés ${end.sw}`);
-    if (end.ph !== 4 || end.u[2] < 9000 || Math.abs(end.u[0]) + Math.abs(end.u[1]) + Math.abs(end.u[3]) + end.f > 0 || end.alive !== 3 || end.sw) bad('fin de vague');
+    if (end.ph !== 4 || end.u[2] < 9000 || Math.abs(end.u[0]) + Math.abs(end.u[1]) + Math.abs(end.u[3]) + end.f > 0 || end.alive !== 3 || end.sw || end.vg) bad('fin de vague');
     console.log(fails ? `TSUNAMI ECHECS ${fails}` : 'TSUNAMI conforme');
     await p.evaluate(() => { window.__hook = null; });
     console.log('ERREURS', errs.length); for (const e of errs.slice(0, 6)) console.log('  ', e);

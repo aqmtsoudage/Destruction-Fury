@@ -160,6 +160,11 @@ void fragment() {
 	c *= 1.0 + 0.1 * clamp(length(gd) * 2.0, 0.0, 1.0) * (1.0 - pack) + 0.12 * berm;
 	c *= 1.0 - (rut_steps > 0 ? 0.14 : 0.3) * smoothstep(0.0, 0.08, dm);
 	c *= 1.0 - 0.65 * sh;
+	if (tsu_h > 0.0) {
+		// Ombre de la grande vague, couchée sur le sable devant elle (soleil bas, derrière l'eau).
+		float q = tsu.z - shore_z(p0.x) + p0.y;
+		c *= mix(vec3(1.0), vec3(0.46, 0.53, 0.62), smoothstep(-6.0, 0.0, q) * (1.0 - smoothstep(0.55 * tsu_h, 1.7 * tsu_h, q)) * (1.0 - smoothstep(40.0, 76.0, p0.x)));
+	}
 
 	ALBEDO = df_out(c * tint);
 	float rf = mix(rt.r, 0.7, damp * 0.75);

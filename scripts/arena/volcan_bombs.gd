@@ -1,6 +1,6 @@
 class_name VolcanBombs
 extends Node3D
-## « Le réveil du volcan » : grand spectacle. Après 120 s de match, le volcan entre en éruption toutes les RAIN[0] secondes et
+## « Le réveil du volcan » : grand spectacle. Après 50 s de jeu, le volcan entre en éruption toutes les RAIN[0] secondes et
 ## lance des bombes de lave qui retombent au hasard sur la carte. Une lueur au sol annonce chaque impact ; les véhicules
 ## proches prennent des dégâts selon leur distance.
 ## Le tirage vient d'une graine tirée à chaque match ; en ligne, elle vient de la description du match, donc tous les joueurs

@@ -788,6 +788,11 @@ func _tsunami(m: Node, prefix: String, n_time: int) -> void:
 	await step.call(t1 - 1.5 - ts.t)
 	await snap.call("large", "3_approche")
 	await snap.call("plage", "3_approche")
+	var wall := 0.0
+	if n_time > 0:                      # la grande vague occupe le haut de l'image
+		free.global_position = views["plage"][0]
+		free.look_at(views["plage"][1], Vector3.UP)
+		wall = await _frame_ms(free, n_time)
 	await step.call(t1 - 0.35 - ts.t)
 	await snap.call("plage", "4_deferle")
 	await snap.call("roche", "4_deferle")
@@ -802,6 +807,9 @@ func _tsunami(m: Node, prefix: String, n_time: int) -> void:
 	# ---- la vague court sur le sable
 	await step.call(t1 + 0.6 - ts.t)
 	await snap.call("plage", "5_front")
+	if not m.arena.decor.cote.vague.visible or tsu_class.state(ts.t)[9] < 0.99:
+		fails += 1
+		print("TSUNAMI ECHEC : la grande vague n'est pas dessinée")
 	await step.call(t1 + 1.9 - ts.t)
 	await snap.call("plage", "6_inonde")
 	await snap.call("large", "6_inonde")
@@ -810,11 +818,12 @@ func _tsunami(m: Node, prefix: String, n_time: int) -> void:
 		free.global_position = views["plage"][0]
 		free.look_at(views["plage"][1], Vector3.UP)
 		var wet: float = await _frame_ms(free, n_time)
-		print("TSUNAMI TEMPS_IMAGE_MS mer calme %.1f, vague sur le sable %.1f (médiane de %d images, vue « plage », jeu en pause)" % [calm, wet, n_time])
+		print("TSUNAMI TEMPS_IMAGE_MS mer calme %.1f, grande vague %.1f, plage inondée %.1f (médiane de %d images, vue « plage », jeu en pause)" % [calm, wall, wet, n_time])
 	await step.call(t1 + 2.9 - ts.t)
 	await snap.call("creux", "6_inonde")
+	await step.call(t1 + 5.0 - ts.t)
 	await snap.call("ouest", "6_inonde")
-	await step.call(t1 + 8.0 - ts.t)
+	await step.call(t1 + 11.0 - ts.t)
 	await snap.call("fond", "6_inonde")
 	await step.call(t1 + float(T[5]) + 6.0 - ts.t)
 	await snap.call("creux", "7_reflux")
@@ -839,7 +848,7 @@ func _tsunami(m: Node, prefix: String, n_time: int) -> void:
 		if c.alive:
 			alive += 1
 	print("TSUNAMI fin : phase %d, mer (%.2f ; %.2f ; %.0f ; %.2f), %d véhicules en course, état du match %d" % [ts.phase, u.x, u.y, u.z, u.w, alive, m.state])
-	if ts.phase != 4 or u.z < 9000.0 or absf(u.x) + absf(u.y) + absf(u.w) > 0.0 or alive != 3:
+	if ts.phase != 4 or u.z < 9000.0 or absf(u.x) + absf(u.y) + absf(u.w) > 0.0 or alive != 3 or m.arena.decor.cote.vague.visible:
 		fails += 1
 		print("TSUNAMI ECHEC : fin de vague")
 	print("TSUNAMI conforme" if fails == 0 else "TSUNAMI ECHECS %d" % fails)

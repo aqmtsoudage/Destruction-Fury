@@ -6,12 +6,12 @@ extends SceneTree
 ##   xvfb-run -a godot --rendering-driver opengl3 --path . --script tools/regression/volcan.gd -- <qualité 0-3> <préfixe> <vues> [images_mesurées] [véhicules] [largeur]
 ## Vues, séparées par des virgules : une clé de POSES (véhicule posé, une demi-seconde de roulage, caméra de poursuite ; suffixe
 ## « #a » : vue aérienne, « #k » : cockpit) ou de CAMS (caméra libre), suivie au besoin de « @s » : instant du réveil figé (s ;
-## VolcanData.PHASE : 10 sommeil, 40 premiers signes, 75 réveil, 160 grand spectacle) ; « tour » et « tour_inverse » (le véhicule suit
+## VolcanData.PHASE : 10 sommeil, 26 premiers signes, 45 réveil, 110 grand spectacle) ; « tour » et « tour_inverse » (le véhicule suit
 ## TOUR au pilote automatique : corniche, tunnel, caldeira, belvédère), « saut » (le tremplin à cinq vitesses), « gabarit »
 ## (chaque véhicule traverse le tunnel dans les deux sens, à 0,8 m de chaque paroi), « trou » (cinq voitures garées, lancées ou
 ## arrêtées au bord du premier effondrement, une épave endormie sur le deuxième : qui est englouti, quand elle disparaît), « bombes » (cinq voitures arrêtées à une
 ## distance connue des premières bombes de lave : points de vie perdus, lieux et rythme des tirs), « partie » (75 s de jeu des
-## IA, les cinq effondrements compris ; DEBUT=<s> : la partie commence à cet instant du match, 118 pour le grand spectacle ; DEBUT=132 avec « bombes » : captures seules). Tour, saut et gabarit se courent sur le sol entier (réveil figé à 10 s).
+## IA, les cinq effondrements compris ; DEBUT=<s> : la partie commence à cet instant du match, 48 pour le grand spectacle ; DEBUT=62 avec « bombes » : captures seules). Tour, saut et gabarit se courent sur le sol entier (réveil figé à 10 s).
 ## [véhicules] : un ou plusieurs identifiants séparés par des virgules ; chacun passe toutes les épreuves de conduite.
 ## MODE=classic, fury ou nawak ; FIGE=1 : temps d'image avec les véhicules à l'arrêt ; ARENE=<n> : autre arène, même banc ;
 ## DEFILE=<n> : <n> captures de « film » le long du tour, une toutes les 0,5 s (mouvement, éclairage, tunnel).
@@ -498,8 +498,8 @@ func _bombes(m: Node, prefix: String) -> void:
 			cs.append(c)
 	_rivals(m)
 	_put(m, m.player, 0.0, -66.0, 0.0, 0.0)
-	# DEBUT=132 : seulement les images du deuxième impact (133,5 s), sans la suite des tirs
-	var t0 := float(OS.get_environment("DEBUT")) if OS.get_environment("DEBUT") != "" else 122.0
+	# DEBUT=62 : seulement les images du deuxième impact (63,5 s), sans la suite des tirs
+	var t0 := float(OS.get_environment("DEBUT")) if OS.get_environment("DEBUT") != "" else 52.0
 	v.force = t0
 	await physics_frame
 	bo.draw_seed = 4242
@@ -512,14 +512,14 @@ func _bombes(m: Node, prefix: String) -> void:
 	m.add_child(free)
 	free.fov = 62.0
 	free.far = 2600.0
-	for f in (2700 if t0 == 122.0 else 200):
+	for f in (2700 if t0 == 52.0 else 200):
 		v.force = t0 + f / 60.0
 		for c in m.cars:
 			c.last_hit_t = c.sim_t
 		for b in bo.list:
 			if not seen.has(b["t"]):
 				seen[b["t"]] = b
-		if f == (100 if t0 == 122.0 else 10):
+		if f == (100 if t0 == 52.0 else 10):
 			for k in cs.size():
 				var b: Dictionary = bo.list[k]
 				var p: Vector3 = b["p"]
@@ -550,7 +550,7 @@ func _bombes(m: Node, prefix: String) -> void:
 			where += "%.1f(%.0f;%.0f) " % [t, p.x, p.z]
 		bad += 0 if bo.open(p.x, p.z) else 1
 		cald += 1 if p.y < 1.2 else 0
-	print("BOMBES n=%d de 122 a 167 s, hors de l'aire=%d, caldeira=%d : %s" % [seen.size(), bad, cald, where])
+	print("BOMBES n=%d de 52 a 97 s, hors de l'aire=%d, caldeira=%d : %s" % [seen.size(), bad, cald, where])
 	for c in m.cars:
 		c.hold = false
 	v.force = 10.0

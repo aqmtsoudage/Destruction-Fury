@@ -2,9 +2,9 @@
 // Huit véhicules, Math.random à graine 4242, pas fixe de 1/60 s (horloge virtuelle) ; Low en profil téléphone (?mob=1).
 // Temps d'image : SwiftShader, valable en relatif seulement.
 // Usage (racine du projet ; Chromium et Playwright installés, three r128 local) :
-//   THREE_JS=/chemin/three.min.js [DOCS=/autre/docs] [MODE=classic|fury|nawak] [ARENE=<n>] [FIGE=1] [TRACE=1] [DEBUT=118] [JS="réglage à essayer"] node tools/regression/volcan_web.js <qualité 0-3> <préfixe> <vues> [images_mesurées] [véhicules] [largeur]
+//   THREE_JS=/chemin/three.min.js [DOCS=/autre/docs] [MODE=classic|fury|nawak] [ARENE=<n>] [FIGE=1] [TRACE=1] [DEBUT=48] [JS="réglage à essayer"] node tools/regression/volcan_web.js <qualité 0-3> <préfixe> <vues> [images_mesurées] [véhicules] [largeur]
 // Vues, séparées par des virgules : clé de POSES (suffixe « #a » : vue aérienne, « #k » : cockpit) ou de CAMS, suivie au besoin
-// de « @s » : instant du réveil figé (10 sommeil, 40 premiers signes, 75 réveil, 160 grand spectacle) ; « tour », « tour_inverse »,
+// de « @s » : instant du réveil figé (10 sommeil, 26 premiers signes, 45 réveil, 110 grand spectacle) ; « tour », « tour_inverse »,
 // « !x;y;z;tx;ty;tz » : caméra libre ; « saut », « gabarit », « trou », « bombes », « partie » : voir volcan.gd. [véhicules] : identifiants séparés par des virgules pour les épreuves de
 // conduite ; le premier sert aux poses et aux mesures. ARENE=<n> : temps d'image d'une autre arène, même banc (pose « depart ») ; INSTANT=<s> : un autre instant du réveil que 160.
 const { chromium } = require('playwright');
@@ -79,17 +79,17 @@ async function session(b, carId, first) {
     const o = await p.evaluate(async L => {
       const D = window.__derby, B = D.VOB, cs = D.cars.filter(c => c !== D.player).slice(0, L.length), seen = new Map(), hits = [], hp0 = []; for (const c of D.cars) c.hold = true; window.__riv(); window.__put(D.player, 0, -66, 0, 0);
       const op = (x, z) => D.clr(x, z) >= 2.5 && D.voRf(x, z) >= 100 && !D.VO.PT.some(q => Math.hypot(x - q[0], z - q[1]) < q[2] * 1.2);
-      D.VOW.force = 110; const run = n => new Promise(r => { let f = 0; window.__hook = () => { if (f >= n) { window.__hook = null; return r(); } const t = D.VOW.force = window.__t0 + ++f / 60; for (const c of D.cars) c.lastHitT = D.simT; for (const b of B.L) seen.set(b.t, b);
-        if (!hits.length && t > 123.7) cs.forEach((c, k) => { const b = B.L[k], dx = L[k] ? L[k] + c.T.W / 2 : 0; hits.push(b); window.__put(c, b.x + (op(b.x + dx, b.z) ? dx : -dx), b.z, 0, 0); hp0.push(c.hp); }); }; });
+      D.VOW.force = 40; const run = n => new Promise(r => { let f = 0; window.__hook = () => { if (f >= n) { window.__hook = null; return r(); } const t = D.VOW.force = window.__t0 + ++f / 60; for (const c of D.cars) c.lastHitT = D.simT; for (const b of B.L) seen.set(b.t, b);
+        if (!hits.length && t > 53.7) cs.forEach((c, k) => { const b = B.L[k], dx = L[k] ? L[k] + c.T.W / 2 : 0; hits.push(b); window.__put(c, b.x + (op(b.x + dx, b.z) ? dx : -dx), b.z, 0, 0); hp0.push(c.hp); }); }; });
       window.__run = async (t0, n) => { window.__t0 = t0; await run(n); }; window.__bo = () => ({ hits: hits.map((b, k) => [Object.keys(D.TYPES).find(i => D.TYPES[i] === cs[k].T), L[k], b.r, b.t, hp0[k], cs[k].hp, cs[k].alive]), all: [...seen.values()].map(b => [b.t, b.x, b.z, b.y, op(b.x, b.z)]) });
-      B.t = 1e9; await window.__run(122, 1); B.sd = 4242; await window.__run(122.02, 150); return [hits[1].x, hits[1].y, hits[1].z, hits[1].t];
-    }, BOMBES), t1 = o[3]; let t = 122.02 + 150 / 60;
+      B.t = 1e9; await window.__run(52, 1); B.sd = 4242; await window.__run(52.02, 150); return [hits[1].x, hits[1].y, hits[1].z, hits[1].t];
+    }, BOMBES), t1 = o[3]; let t = 52.02 + 150 / 60;
     await p.evaluate(c => { window.__derby.DBG.cam = c; }, [o[0] + 7, o[1] + 3.4, o[2] - 13, o[0], o[1] + 2.6, o[2]]);
     for (const [q, n] of [[-.45, 'lueur'], [-.12, 'chute'], [.2, 'impact'], [.9, 'apres']]) { const k = Math.round((t1 + q - t) * 60); await p.evaluate(a => window.__run(...a), [t, k]); t += k / 60; if (prefix !== '-') await shot('bombe_' + n); }
-    await p.evaluate(a => window.__run(...a), [t, Math.round((167 - t) * 60)]);
+    await p.evaluate(a => window.__run(...a), [t, Math.round((97 - t) * 60)]);
     const r = await p.evaluate(() => { const D = window.__derby, r = window.__bo(); D.DBG.cam = null; D.VOW.force = 10; for (const c of D.cars) c.hold = false; return r; });
     for (const h of r.hits) console.log(`BOMBE voiture=${h[0]} distance=${h[1].toFixed(1)} m souffle=${h[2].toFixed(1)} m impact=${h[3].toFixed(1)} s pv ${h[4].toFixed(0)} -> ${h[5].toFixed(0)} vivante=${h[6]}`);
-    console.log(`BOMBES n=${r.all.length} de 122 a 167 s, hors de l'aire=${r.all.filter(a => !a[4]).length}, caldeira=${r.all.filter(a => a[3] < 1.2).length} : ` + r.all.slice(0, 26).map(a => `${a[0].toFixed(1)}(${a[1].toFixed(0)};${a[2].toFixed(0)})`).join(' '));
+    console.log(`BOMBES n=${r.all.length} de 52 a 97 s, hors de l'aire=${r.all.filter(a => !a[4]).length}, caldeira=${r.all.filter(a => a[3] < 1.2).length} : ` + r.all.slice(0, 26).map(a => `${a[0].toFixed(1)}(${a[1].toFixed(0)};${a[2].toFixed(0)})`).join(' '));
   }
   if (first && views.includes('partie')) {
     const r = await p.evaluate(async T0 => {

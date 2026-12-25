@@ -62,8 +62,8 @@ MASTS = [[-46.0, -78.5, 17.0], [31.0, -79.5, 17.0], [108.5, 12.0, 17.0], [80.0, 
 # Nappes des projecteurs au sol (x, z, rayon, force) : mêmes lampes que MASTS, dessinées par le sol.
 POOLS = [[-26.0, -44.0, 34.0, .8], [28.0, -46.0, 34.0, .8], [74.0, 8.0, 34.0, .8], [48.0, 40.0, 32.0, .8], [-26.0, 44.0, 32.0, .8], [4.0, 6.0, 42.0, .55]]
 # Réveil : fin du sommeil, premiers grondements, début de la coulée, grand spectacle (secondes de match, compte à rebours
-# de 3,6 s compris : le volcan se réveille pour de bon après 120 s de jeu).
-PHASE = (20.0, 50.0, 85.0, 123.6)
+# de 3,6 s compris : le volcan se réveille pour de bon après 50 s de jeu).
+PHASE = (16.0, 30.0, 41.0, 53.6)
 # Grand spectacle : une éruption toutes les RAIN[0] secondes. Chacune lance des bombes de lave : durée du vol (s), pesanteur
 # du vol (m/s²), lueur au sol avant l'impact (s), étalement des tirs d'une éruption (s), nombre à la première éruption,
 # puis au plus.
