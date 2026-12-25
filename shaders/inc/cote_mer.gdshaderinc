@@ -19,11 +19,12 @@ float sea_level(float x, float t) {
 }
 
 // Tsunami (scripts/arena/tsunami.gd) : niveau devant le front (la mer qui se retire), niveau derrière lui, position du
-// front (m au large ; sur la plage, moins le chemin parcouru), hauteur de la crête. Au repos : (0, 0, 9999, 0), sans écume.
+// front (m au large ; sur la plage, moins le chemin parcouru), bourrelet de la nappe (m). Au repos : (0, 0, 9999, 0), sans écume.
 uniform vec4 tsu = vec4(0.0, 0.0, 9999.0, 0.0);
 const float TSU_LV = 1.4;                                    // niveau de l'eau au rivage (CoteData.TSU[2])
 const float TSU_ROCK = 0.27;                                 // niveau sur la dalle rocheuse (CoteData.TSU[10])
 uniform float tsu_f = 0.0;                                   // écume du tsunami (0 à 1)
+uniform float tsu_h = 0.0;                                   // hauteur de la grande vague (m), pour son ombre sur le sable
 uniform float tsu_r = 9999.0;                                // queue du reflux (m de chemin)
 
 // Tsunami en mer, à s m au large, à l'abscisse x : x = hauteur ajoutée au niveau de la mer, y = bourrelet du front (0 à 1).
