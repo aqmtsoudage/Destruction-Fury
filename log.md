@@ -6037,3 +6037,17 @@ Claude Code · `refonte/isuzu-fvz-ct` · `main` à [cec52a85](https://github.com
 - **Conflits** — `log.md` seulement : entrées des deux branches gardées. Aucun fichier de véhicule touché par `main`, donc pas de nouvel export.
 - **Essais refaits sur la version fusionnée** — Web, Standard : six chocs (mêmes points de vie perdus), menu puis course contre sept adversaires et cockpit, 0 erreur de page. Godot : import, parties Standard Classique et xHigh Fury, 0 `SCRIPT ERROR`.
 - **Non refait** — Six chocs Godot, et l'arène Pacific Fury, essayée dans sa propre pull request.
+
+## 25 décembre 2026 — Échappée belle (p9) · Refonte complète d'après la 205 GTI 1.9 de 1989
+
+Claude Code · `refonte/205-gti-p9` · base `main` à [2903b11](https://github.com/aqmtsoudage/Destruction-Fury/commit/2903b11) (PR 250) · Web et Godot · suite de la [PR 119](https://github.com/aqmtsoudage/Destruction-Fury/pull/119)
+
+- **Demande.** Refaire p9 au niveau des derniers Classics, sans toucher aux autres véhicules, aux shaders communs, aux caméras, aux lumières ni aux réglages (un autre agent y travaille). Pull request sans fusion.
+- **Avant.** Caisse à sections : face plate, custode anguleuse, aile arrière bosselée, élargisseurs massifs, échappement à droite, jante commune du jeu au lieu de celle de la 1.9, numéro de portière traversant la baguette. 20 191 et 120 939 triangles, 47 objets.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — Bloc `P9-BLOCK` (nouveau) : `P9Skin`, `hullfix_p9`, `p9_mat`, `p9_nappe`, `p9_bouclier`, `p9_lettres`, `p9_x`, `rim_p9`, `p9_habitacle`. Anciens `p9_hull`, `p9_x` et `rim_p9` retirés. `SPEC0` : fiche `p9`. `RK['p9']` : rayon de jante visible. `EXH['p9']` : échappement propre au modèle, à gauche.
+- **Données de p9 dans les deux jeux** — `TYPES` / [vehicle_types.gd](scripts/data/vehicle_types.gd) : `rim`, `rk` (affichage de la roue seulement). `UBUP` / [car_extras.gd](scripts/vehicle/car_extras.gd) `UB_UP` : châssis commun remonté de 0,16 m, il dépassait sous le bouclier. `FLUSH` / [car_damage.gd](scripts/vehicle/car_damage.gd) : panneaux au ras de la tôle, ils cachaient le répétiteur. `NOSPF` (web) : pas d'autocollant sur la poignée ni le répétiteur. `SIL` / [silhouettes.gd](scripts/ui/silhouettes.gd) : silhouette tirée du nouveau modèle.
+- **Données régénérées** — Paquets DFV et GLB Standard et xHigh, bloc `p9` de [vehicles_meta.gd](assets/vehicles/vehicles_meta.gd), `rim_p9.jpg` (nouveau, identique pour les deux jeux), fiche et vignette. Aucun fichier d'un autre véhicule ne change.
+- **Export** — Standard 43 333 triangles, xHigh 115 817 ; 52 objets, 25 matières ; `CHECKW=1` : WHEELCLASH 0 sur 47 et 49 objets.
+- **Fidélité** — 28 points relevés sur photos : médiane 7 mm et 90 % sous 18 mm, contre 15 et 36 mm. Quatre vues et courbes intérieures non certifiées, faute de plan assez précis. Détail et sources dans [guides/p9.md](guides/p9.md).
+- **Essai abandonné** — Élargisseurs en relief dans la tôle : maillage déchiré autour des roues. Remplacés par une pièce balayée.
+- **Équilibrage** — Aucune donnée de conduite modifiée ; `drive_web.js` donne les mêmes temps avant et après.
