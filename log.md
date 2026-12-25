@@ -6038,6 +6038,80 @@ Claude Code · `refonte/isuzu-fvz-ct` · `main` à [cec52a85](https://github.com
 - **Essais refaits sur la version fusionnée** — Web, Standard : six chocs (mêmes points de vie perdus), menu puis course contre sept adversaires et cockpit, 0 erreur de page. Godot : import, parties Standard Classique et xHigh Fury, 0 `SCRIPT ERROR`.
 - **Non refait** — Six chocs Godot, et l'arène Pacific Fury, essayée dans sa propre pull request.
 
+## 25 décembre 2026 — Renaud Touille (mx) · Refonte complète de la toupie à béton
+
+Claude Code · `refonte/renault-c380-mx` · base `main` à [24fe8cf6](https://github.com/aqmtsoudage/Destruction-Fury/commit/24fe8cf6) (PR 247) · Web et Godot
+
+- **Demande.** Refaire entièrement le camion d'après un Renault Trucks C 380 6x4 à cabine courte, malaxeur de 7 m³, sans toucher aux autres véhicules, à l'équilibrage ni à la physique commune. Pull request sans fusion.
+- **Avant.** Modèle de la [PR 65](https://github.com/aqmtsoudage/Destruction-Fury/pull/65) (commit 488b291) : cabine de 2,3 m, malaxeur de 9 m³ adapté d'un 8x4, cuve en simple cylindre, 57 objets, 27 et 28 matières.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — Bloc `MX-BLOCK` (nouveau) : `MxSkin`, `MxBump`, `MX_C`, `hullfix_mx`, `mx_face`, `mx_flancs`, `mx_chassis`, `mx_malaxeur`, `mx_arriere`, `mx_habitacle`, `rim_mx`, `mx_x` et leurs aides. Anciennes fonctions `mx_drum`, `mx_x` et table `MXSCAN` retirées. `SPEC0.mx` refaite ; jante `mx` ajoutée au choix de style. Aucune fonction commune modifiée.
+- **[docs/index.html](docs/index.html)** — `TYPES.mx` : `rim:'mx'` et `mixcab:1`. `SIL.mx` tirée du nouveau modèle. Skin « Toupie béton » : `mixHide` lit le numéro de groupe même pour un morceau détaché par `partSplit` (« 12~1 »), sans quoi une rallonge de goulotte restait visible ; avec `mixcab`, la cuve part derrière la cabine, plateau et montants passent entre les ailes arrière, et les pièces fixes du châssis restent, comme dans Godot. Les autres camions gardent leurs valeurs.
+- **Godot** — [car_extras.gd](scripts/vehicle/car_extras.gd) `mixer` : mêmes réglages `mixcab`. [vehicle_types.gd](scripts/data/vehicle_types.gd) : `rim` et `mixcab` de `mx`. [silhouettes.gd](scripts/ui/silhouettes.gd) : `mx`. [vehicles_meta.gd](assets/vehicles/vehicles_meta.gd) : bloc `mx` seul.
+- **Données régénérées** — Quatre paquets DFV et GLB, `rim_mx.jpg` pour les deux jeux, fiche et vignette. Empreintes comparées avant et après : aucun fichier des 54 autres véhicules ne change.
+- **Export** — Standard 49 486 triangles, xHigh 145 197 ; 54 objets, 25 matières ; `CHECKW=1` : WHEELCLASH 0 sur 359 et 604 objets.
+- **Fidélité** — Contre les plans constructeur : cabine 99,65 % de profil, 98,5 % de face. Vitres (95,8 et 97,1 %) et bouclier (97,1 %) sous l'objectif de 98,5 %. Longueur non confirmée, arrière et dessus sans plan. Sources et courbes dans [guides/mx.md](guides/mx.md).
+- **Équilibrage** — Banc de conduite web identique à moins de 0,003 près ; mêmes points de vie perdus sur les six chocs (49,2 / 25,2 / 37,2 / 54,12 / 14 / 77,9) ; contacts de face et contre un mur aux mêmes distances à 3 cm près.
+- **Tests Web** (Chromium, rendu logiciel) — Six chocs en Low, Standard et xHigh ; parties contre sept adversaires de catégories différentes : Classique en Low et xHigh, Fury en Standard, Nawak en xHigh ; cockpit en Standard et xHigh ; skin en Low, Standard et xHigh, avec rotation et détachement : 0 erreur de page. `lots_web.js` (Low Fury, Standard, xHigh), `pilote_web.js`, `echappement_web.js`, `drive_web.js`, `ia_web.js` (arènes 0 et 3) : OK.
+- **Tests Godot** (4.7.2, OpenGL logiciel) — Faits dans une copie du dépôt, textures d'arènes réduites à 1 024 px et sans format mobile, pour raccourcir l'import. Import 0 erreur ; six chocs en Low, Standard et xHigh ; parties Low Classique, Low Fury, Standard Nawak, xHigh Fury ; skin en Low et Standard ; `pilote.gd`, `cockpit_fit.gd`, `cockpit_match.gd`, `wheel_damage.gd`, `crush_box.gd`, `fury_kits.gd`, `echappement.gd`, `drive.tscn` : OK.
+- **`lots.tscn`, deux défauts de géométrie trouvés et corrigés** — Manchon blanc de la barre anti-encastrement et bandes centrales du panneau arrière dans le même plan qu'une autre face. Après correction : 0 écart à neuf et après un choc ; il reste 12 à 22 points au-dessus du seuil après un choc arrière, nuance de reflet au bord du déversoir.
+- **Essais avant ces deux retouches, non refaits** — Six chocs xHigh, `pilote`, `cockpit_*`, `wheel_damage`, `fury_kits`, `drive`, et parties Godot Classique, Nawak et xHigh. Refaits après : six chocs web Standard et Godot Low, `lots`, `crush_box`, partie Godot Low Fury, `test_dfv_packages.py`. La retouche ne déplace que huit bandes et trois tubes.
+- **Coût** — Voir [guides/mx.md](guides/mx.md) : + 10 % de temps par image en Low et + 16 % en Standard pour huit camions très abîmés ; un cinquième de dessins en moins en Low, autant en Standard (web, rendu logiciel, relatif seulement).
+- **Peintures** (`paint_check`, `mode=fit`, Low, deux moteurs) — 0 surface orpheline ou mal peinte. Neuf mesures restent hors cible, contre six avec l'ancien modèle : le damier s'interrompt entre la cabine et l'échelle (18 à 23 % de la longueur, même cause que la bande latérale déjà acceptée) ; double bande et deux tons débordent de 2 à 6 % sur le web (3,5 à 5,3 % avant) ; le skin Rallye ne montre plus que sa couleur, ses dessins tombant hors de la cabine, plus courte et plus haute. Règles communes de pose non modifiées.
+- **Défauts déjà présents sur `main`, non corrigés** — `test_web_vehicle_packages.js` échoue à l'identique ; `tools/damage_test/web_test.js` attend un démarrage qui n'arrive plus ; `paint_check_web.js` ne charge pas le modèle à la demande et `paint_check.gd` ne suit plus la signature de `add_debris`. Essais faits avec des copies adaptées, hors dépôt.
+- **Limites** — Aucun essai sur iPhone, PC ou carte graphique réels, ni en multijoueur.
+- **Reprise** — Pull request ouverte, fusion à la demande du propriétaire.
+
+## 25 décembre 2026 — Renaud Touille (mx) · Fusion de `main` (PR 250 et 251) avant la pull request
+
+Claude Code · `refonte/renault-c380-mx` · `main` à [2903b11f](https://github.com/aqmtsoudage/Destruction-Fury/commit/2903b11f) (Citerne, tsunami) · Web et Godot
+
+- **Conflits** — [blend_cars.py](tools/blender/blend_cars.py) : blocs `MX-BLOCK` et `CT-BLOCK` ajoutés au même endroit, les deux gardés. `log.md` et `REPRISE.md` : entrées des deux branches gardées.
+- **Export refait après fusion, hors dépôt** — `mx` et `ct`, Standard et xHigh : mêmes triangles, pièce par pièce, et mêmes métadonnées que les paquets du dépôt ; WHEELCLASH 0. Paquets déjà essayés conservés.
+- **Essais refaits sur la version fusionnée** — Web, Standard : six chocs (mêmes points de vie perdus), partie Fury contre sept adversaires, 0 erreur de page. Godot : import, six chocs en Standard, partie Standard Fury, 0 `SCRIPT ERROR`. Paquets : `test_dfv_packages.py`. Tous OK.
+- **Non refait** — Low et xHigh, cockpit, skin, `lots`, `paint_check`, et l'arène Pacific Fury, essayée dans sa propre pull request.
+
+## 25 décembre 2026 — Alaska · La glace cède moins vite, l'IA pousse dans le ravin et sur la glace fragile
+
+Claude Code · `claude/quirky-curie-ypv4f3` · base : `main` [2903b11](https://github.com/aqmtsoudage/Destruction-Fury/commit/2903b11) · Web et Godot
+
+- **Avant** — La glace fragile cédait en 3 s. L'IA ne tenait aucun compte du gouffre ni du lac pour choisir ses cibles, et reculait après chaque contact. Demande du propriétaire : glace moins rapide, IA qui pousse plus et prend des risques.
+- **Glace** — `THIN` de `tools/alaska_plan.py` : 5 s au lieu de 3, accélération à partir de 9 m de la rubalise au lieu de 7, retour deux fois et demie plus vite que le temps réel. À plus de 5 s, une voiture lancée à 137 km/h atteindrait le bord physique avant la rupture.
+- **Corrigé, générateur** — `akWear` avait été ajoutée à la main dans le bloc généré de `docs/index.html` : relancer `alaska_plan.py` l'effaçait. Elle est maintenant dans le générateur ; bloc identique hors `TH`.
+- **IA** — `scripts/ai/ai_driver.gd` (`_hazard`, `_lure`, `_pick`, `_clear`, `_look`, `think`) et jeu web (`aiHz`, `lure`, `pickT`, `clr`, `look`, `think`), mêmes nombres :
+  - une cible à moins de 42 m du gouffre ou 26 m de la rubalise attire, surtout si l'IA est du bon côté pour l'y pousser ;
+  - elle passe du côté opposé au danger avant de charger, sans ralentir vers le gouffre ;
+  - cible proche et alignée : ni esquive, ni recul, elle pousse jusqu'au bout et freine tard au bord ;
+  - elle ose suivre sa cible 4 à 13 m derrière la rubalise tant que la glace est peu usée ;
+  - audace (`dare`, `da`) tirée par pilote, plus forte en difficile.
+- **Bancs** — `ia_web.js` et `ia.gd` comptent les chutes, les voitures sous la glace et celles qu'un autre a poussées. `alaska_web.js fragile` attend 5 s.
+- **Mesures Web** (`ia_web.js arene=9`, 8 voitures, Classique, moyen, par match) — chutes 0,17 avant (280 matchs), 0,49 après (320) ; sous la glace 1,46 puis 2,58 ; poussées par un autre, des deux façons, 1,2 puis 2,6. Match de 69 s puis 62 s.
+- **Mesures Godot** (`ia.gd arene=9`, mêmes réglages) — `main` 31 matchs, ici 35 : chutes 0,16 puis 0,63 ; sous la glace 1,8 puis 2,8 ; poussées 1,4 puis 2,7.
+- **Joueur** (`joueur=1`, 8 voitures) — Conduit : place moyenne 4,5 avant et 4,5 après, 8,5 puis 9 chocs par minute. À l'arrêt : 4,9 puis 4,0, et 6,6 puis 5,2 chocs par minute. Le jeu ne devient pas plus dur.
+- **Autres tests** — `ia_web.js` 12 arènes : 0 écart ; arène 9 Nawak difficile (1,3 chute et 4,8 sous la glace par match) et Fury facile : 0 écart ; `alaska_web.js` `fragile`, `gouffre`, `partie` ; `alaska.gd` `fragile`, `partie` ; import Godot 0 erreur.
+- **Défaut vu, non corrigé** — Dans une partie Godot, une `jp` lancée à 97 km/h a franchi le talus nord-est (vers x 72, z 40) et a continué hors de l'aire. Même coin sur `main` : une `pk` dehors en 19 matchs.
+- **Non testé** — iPhone, PC et Mac réels, partie en ligne, ressenti au volant.
+- **Reprise** — Pull request et fusion à la demande du propriétaire. Piste : talus nord-est à rehausser.
+
+## 25 décembre 2026 — Alaska · Fusion de `main` (PR 252, Renaud Touille) avant la mise en production
+
+Claude Code · `claude/quirky-curie-ypv4f3` · base : entrée précédente, fusion de [b519137](https://github.com/aqmtsoudage/Destruction-Fury/commit/b519137) · Web et Godot
+
+- **Conflit** — `log.md` seul, les deux côtés gardés. Aucun code modifié à la main.
+- **Tests** — Import Godot 0 erreur ; `ia_web.js` arènes 0 et 9, `ia.gd` arène 9 (3 matchs), `alaska_web.js` `fragile` et `gouffre` : 0 écart.
+- **Reprise** — Fusion demandée par le propriétaire. Piste : talus nord-est de l'Alaska à rehausser.
+
+## 25 décembre 2026 — Le Réveil du Volcan · Projections de lave continues
+
+Claude Code · `claude/relaxed-einstein-2glodg` · depuis `7f74ed21` · Web et Godot · demande du propriétaire : « les projections de lave durent au moins 60 s »
+
+- **Avant** — Gerbe du cratère forte pendant 3 à 5 s, puis faible jusqu'à l'éruption suivante, 15 s plus tard ; 16 bombes sur les pentes parties en 1,8 s, celles de l'arène en 9 s, puis une pause.
+- **Changement** — De 50 s de jeu à la fin du match, plus de pause. [volcan_plan.py](tools/volcan_plan.py) : tirs étalés sur les 15 s de la période (`RAIN[4]` de 9 à 15), gerbe jamais sous 0,7 de sa force (`KEEP`, `burst`, web `voBu`). [volcan_bombs.gd](scripts/arena/volcan_bombs.gd) `_shoot`, `_launch` et [docs/index.html](docs/index.html) `voShoot`, `voLa` : les bombes des pentes partent sur toute la période, serrées au début. [volcan_decor.gd](scripts/arena/volcan_decor.gd) `_step` et web `uFv` : la gerbe tremble moins quand elle est forte. Nombre de bombes, places, dégâts et souffle inchangés.
+- **Défaut corrigé** — Une bombe tirée occupait tout de suite l'emplacement d'une bombe encore en vol, qui disparaissait : 7 fois en 90 s. L'emplacement est maintenant pris au départ du tir.
+- **Tests** (Low, rendu logiciel). Page web, 90 s d'éruption, relevé à chaque image (avant → après) : gerbe au plus bas 0 → 0,70 ; bombes en vol vers les pentes, au moins 0 → 5 ; vols coupés 7 → 0. `bombes` : les mêmes 30 bombes dans les deux versions, première à 62,1 s de match, 0 hors de l'aire ; PV perdus web 17, 25, 18, 15, 0 et Godot 15, 19, 11, 16, 0 ; refait après la mise à jour depuis `main` (PR 253). Avant cette mise à jour : `ia_web` arène 12 : 0 écart. `partie` à partir de 26 s, Godot Classique et web Fury : 0 sortie, 0 engloutie, 0 erreur de page. Import Godot : 0 `SCRIPT ERROR`. Captures web de 54 à 114 s et Godot xHigh (Mobile) à 60,5 et 98 s regardées.
+- **Planche** — [volcan.jpg](guides/arenes/volcan.jpg) : vue de l'éruption recapturée.
+- **Non vérifié** — Appareils réels, partie en ligne, temps par image (même nombre de bombes et de particules qu'avant).
+- **Prochaine action** — Fusion à la demande du propriétaire.
+
 ## 25 décembre 2026 — Réalisme des véhicules en partie et anticrénelage · tous véhicules, toutes arènes
 
 Claude Code · `feat/realism-ingame` · base [2903b11](https://github.com/aqmtsoudage/Destruction-Fury/commit/2903b11) · Web et Godot

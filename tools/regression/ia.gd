@@ -53,7 +53,7 @@ func run() -> void:
 		var ids: Array = arena_script.allowed_types(kind)
 		if load("res://scripts/data/shop.gd").arena_restricted(kind):
 			ids = load("res://scripts/data/shop.gd").allowed_ids(kind)
-		var o := {"m": 0, "dur": 0.0, "n": 0, "v": 0.0, "stop": 0, "pos": [0, 0, 0], "hit": [0, 0, 0], "dq": 0, "fell": 0}
+		var o := {"m": 0, "dur": 0.0, "n": 0, "v": 0.0, "stop": 0, "pos": [0, 0, 0], "hit": [0, 0, 0], "dq": 0, "fell": 0, "sunk": 0, "pou": 0}
 		var t0 := Time.get_ticks_msec()
 		while Time.get_ticks_msec() - t0 < float(a["lim"]) * 1000.0:
 			seed(int(a["graine"]) * 7919 + o["m"] * 104729)
@@ -70,7 +70,7 @@ func run() -> void:
 		gap += float(h[0] - h[2]) / list.size()
 		most += (55.0 if kind == 7 or kind == 8 else 20.0) / list.size()
 		print("arène %2d : %d matchs de %.0f s · présence %s · chocs %s · %.0f km/h, arrêt %.0f %% · 60 s sans choc %d et chutes %d" % [kind, o["m"],
-			o["dur"] / o["m"], "/".join(_pc(o["pos"])), "/".join(h), o["v"] / o["n"] * 3.6, 100.0 * o["stop"] / o["n"], o["dq"], o["fell"]])
+			o["dur"] / o["m"], "/".join(_pc(o["pos"])), "/".join(h), o["v"] / o["n"] * 3.6, 100.0 * o["stop"] / o["n"], o["dq"], o["fell"]] + (", sous la glace %d (%d des deux, poussées par un autre)" % [o["sunk"], o["pou"]] if kind == 9 else ""))
 	if gap >= most:
 		_bad += 1
 		print("ECART : trop de chocs au centre")
@@ -134,6 +134,7 @@ func _match(m: Node, o: Dictionary) -> void:
 		wait += 1
 	seed(4242 + o["m"])
 	var ar: Node3D = m.arena
+	var kind9: bool = ar.kind == 9       # Alaska : chutes, glace fragile, et celles où un autre l'a poussée
 	var half := Vector2(ar.data.half_x, ar.data.half_z)
 	# Trois zones de même surface autour du centre.
 	var rr: Array[float] = []
@@ -160,7 +161,11 @@ func _match(m: Node, o: Dictionary) -> void:
 			if not c.alive:
 				if last.has(c):
 					o["dq"] += 1 if _car.sim_t - c.last_hit_t > 59.5 else 0
-					o["fell"] += 1 if c.global_position.y < -2.5 else 0
+					var f: bool = c.fell_t >= 0.0 if kind9 else c.global_position.y < -2.5
+					o["fell"] += 1 if f else 0
+					o["sunk"] += 1 if kind9 and c.drowned else 0
+					if kind9 and (f or c.drowned) and c.last_by and c.last_by != c and _car.sim_t - c.last_by_t < (9.0 if c.drowned else 5.0):
+						o["pou"] += 1
 					last.erase(c)
 				continue
 			left += 1

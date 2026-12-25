@@ -60,7 +60,7 @@ LAKE_N = (-4.0, 86.0, 72.0, 124.0)     # le lac continue au nord : x du milieu, 
 # Rubalise : z de ses piquets, un tous les TAPE_D mètres d'est en ouest à partir de x = TAPE_X.
 TAPE_C = [(-88.0, 59.5), (-80.0, 63.0), (-68.0, 67.5), (-52.0, 71.0), (-34.0, 70.0), (-14.0, 69.0), (6.0, 71.0), (26.0, 72.5), (44.0, 69.6), (56.0, 65.0), (68.0, 58.0)]
 TAPE_X, TAPE_D = -88.0, 4.0
-THIN = (2.5, 3.0, 7.0, 4.5, 1.5)       # glace fragile : marge derrière la rubalise (m), durée avant la rupture (s), distance où le compte s'accélère (m), distance qui ajoute une fois la vitesse (m), vitesse à laquelle il redescend
+THIN = (2.5, 5.0, 9.0, 2.5, 2.5)      # glace fragile : marge derrière la rubalise (m), durée avant la rupture (s), distance où le compte s'accélère (m), distance qui ajoute une fois la vitesse (m), vitesse à laquelle il redescend
 SIGNS = [5, 14, 23, 32]                # piquets qui portent un panneau « Attention glace fragile »
 RIDGE = (5.5, 44.0, 92.0, -58.0, -14.0, .5, 13.0, 1.4)   # plateau : hauteur, |x| du début et de la fin de la descente (côté ouest ; à l'est il va jusqu'au gouffre), z du haut et du pied de la montée, bourrelet de crête (hauteur, largeur), arrondi du sommet
 GAPS = [[0.0, 17.0], [-52.0, 4.5], [52.0, 4.5]]   # trouées dans la lisière : x du milieu, demi-largeur
@@ -666,6 +666,8 @@ def js_block():
             " /* thin ice: metres beyond the tape (positive behind it), speed of the countdown there (seconds per second) */\n"
             " akTh=(x,z)=>{const Z=AK.TZ,f=clamp((x-AK.TX)/AK.TD,0,Z.length-1.001),i=f|0,a=Z[i],b=Z[i+1];return(z-a-(b-a)*(f-i))*AK.TD/Math.hypot(AK.TD,b-a)},\n"
             " akTr=d=>{const T=AK.TH;return d>T[0]?1+Math.max(d-T[2],0)/T[3]:-T[4]},\n"
+            " /* thin ice: the countdown runs past TH[0] metres beyond the tape, faster further out, and falls back once the car returns; true when the ice gives way (Car.thin_step) */\n"
+            " akWear=(c,dt)=>{if(c.sunk)return false;const d=akTh(c.x,c.z);if(d>AK.TH[0]&&c.y>1.2)return false;c.wear=clamp((c.wear||0)+akTr(d)*dt/AK.TH[1],0,1);return c.wear>=1},\n"
             " akSn=(x,z)=>smooth(.5,.66,fbm(x*.05+9.1,z*.1+2.7))*(1-smooth(-1.5,.5,akTh(x,z))),\n"
             " akCk=(x,z)=>akSeg(x,z,AK.CK),\n"
             " /* chasm: distance to its rim (negative over the void); height of the plateau along z; a car this deep in it is destroyed */\n"
