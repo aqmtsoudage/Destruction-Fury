@@ -101,11 +101,11 @@ static func refresh_env() -> void:
 # ---------------------------------------------------------------- matériaux simples (MAT)
 
 static func dark(occ := true) -> StandardMaterial3D:
-	return _std("dark%d" % int(occ), Color.hex(0x1d1c1bff), 0.75, 0.35, occ)
+	return _std("dark%d" % int(occ), Color.hex(0x1d1c1bff), 0.72, 0.0, occ)
 
 
 static func chrome(occ := true) -> StandardMaterial3D:
-	return _std("chrome%d" % int(occ), Color.hex(0xb9b7b2ff), 0.25, 0.95, occ)
+	return _std("chrome%d" % int(occ), Color.hex(0xcfcfceff), 0.12, 1.0, occ)
 
 
 static func steel() -> StandardMaterial3D:
@@ -171,40 +171,41 @@ static func chunk() -> StandardMaterial3D:
 
 ## Garnitures, vitres fixes et caoutchouc des modèles (MAT.vtrim, vglass, vrub : couleurs linéaires).
 static func vtrim() -> StandardMaterial3D:
-	return _std("vtrim", lin(0.014, 0.014, 0.015), 0.5, 0.25, true)
+	return _std("vtrim", lin(0.018, 0.018, 0.019), 0.46, 0.0, true)
 
 
 static func vglass() -> StandardMaterial3D:
-	return _std("vglass", lin(0.012, 0.016, 0.02), 0.05, 0.4, true)
+	return _std("vglass", lin(0.012, 0.016, 0.02), 0.05, 0.0, true)
 
 
 static func vrub() -> StandardMaterial3D:
-	return _std("vrub", lin(0.025, 0.025, 0.025), 0.85, 0.0, true)
+	return _std("vrub", lin(0.02, 0.02, 0.02), 0.8, 0.0, true)
 
 
 static func amber() -> StandardMaterial3D:
-	if not _m.has("amber"):
-		var m := _std("amber", Color.hex(0xffa020ff), 1.0, 0.0)
+	var key := "amber%d" % int(Weather.night)
+	if not _m.has(key):
+		var m := _std(key, Color.hex(0xffa020ff), 0.16, 0.0)
 		m.emission_enabled = true
 		m.emission = Color.hex(0xff8a00ff)
-		m.emission_energy_multiplier = 1.3
-	return _m["amber"]
+		m.emission_energy_multiplier = 1.3 if Weather.night else 0.15
+	return _m[key]
 
 
 # ---------------------------------------------------------------- feux
 
-## Phares (MAT.head) : verre blanc, lamp_head.jpg en couleur et en émission, ×1,6 (×3 la nuit).
+## Phares (MAT.head) : verre lisse sur réflecteur, lamp_head.jpg en couleur et en émission, éteints de jour (×3 la nuit).
 static func head() -> StandardMaterial3D:
 	var key := "head%d" % int(Weather.night)
 	if not _m.has(key):
 		var t: Texture2D = load(TEX + "lamp_head.jpg")
-		var m := _std(key, Color.WHITE, 1.0, 0.0)
+		var m := _std(key, Color.hex(0xb4b8bcff), 0.12, 0.35)
 		m.albedo_texture = t
 		m.emission_enabled = true
 		m.emission = Color.hex(0xffe9b0ff)
 		m.emission_texture = t
 		# De jour la lampe est éteinte : on voit la cannelure du verre et le réflecteur, pas un aplat blanc.
-		m.emission_energy_multiplier = 3.0 if Weather.night else 0.55
+		m.emission_energy_multiplier = 3.0 if Weather.night else 0.12
 	return _m[key]
 
 
@@ -214,7 +215,7 @@ static func tail(own := false) -> StandardMaterial3D:
 	var key := "tail%d" % int(Weather.night)
 	if not _m.has(key):
 		var t: Texture2D = load(TEX + "lamp_tail.jpg")
-		var m := _std(key, Color.hex(0x7a0d0dff), 1.0, 0.0)
+		var m := _std(key, Color.hex(0xb02018ff), 0.16, 0.0)
 		m.albedo_texture = t
 		m.emission_enabled = true
 		m.emission = Color.hex(0xff2a14ff)
@@ -227,7 +228,7 @@ static func tail_energy(braking: bool) -> float:
 	if Weather.night:
 		return 2.0 * (2.8 if braking else 1.0)
 	# De jour les feux sont éteints (verre et réflecteur visibles), les stops restent bien vifs.
-	return 2.2 if braking else 0.6
+	return 2.2 if braking else 0.18
 
 
 ## Bloc optique éteint (ampoule morte, phare décroché ou arraché) : le verre et son réflecteur
@@ -242,12 +243,12 @@ static func lens_dead(front: bool) -> StandardMaterial3D:
 
 # ---------------------------------------------------------------- roues
 
-## Pneu (MAT.tire) : tire_a / tire_n (4K en Textures 4K), couleur 0,78, normales ×1,3, double face.
+## Pneu (MAT.tire) : tire_a / tire_n (4K en Textures 4K), couleur 0,42 (caoutchouc sombre et mat), normales ×1,3, double face.
 static func tire() -> StandardMaterial3D:
 	var z := "4k" if Quality.value("tx") >= 3 else ""
 	var key := "tire" + z
 	if not _m.has(key):
-		var m := _std(key, lin(0.78, 0.78, 0.78), 0.92, 0.0)
+		var m := _std(key, lin(0.42, 0.42, 0.43), 0.88, 0.0)
 		m.albedo_texture = load(TEX + "tire_a%s.jpg" % z)
 		m.normal_enabled = true
 		m.normal_texture = load(TEX + "tire_n%s.jpg" % z)

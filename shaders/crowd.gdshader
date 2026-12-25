@@ -4,8 +4,9 @@
 // jump : le public saute (uJ du jeu web : 0,035 + HYPE x 0,32) ; wave : la ola fait le tour des tribunes ;
 // t : temps du public (CROWDU.uT, arrêté en pause).
 shader_type spatial;
-render_mode cull_disabled, diffuse_lambert;
+render_mode cull_disabled, diffuse_lambert, alpha_to_coverage;
 #include "res://shaders/inc/rendu.gdshaderinc"
+global uniform float df_a2c;       // 1 : découpe répartie sur les échantillons du MSAA (Quality.a2c)
 
 uniform sampler2D atlas : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float jump = 0.04;
@@ -29,9 +30,11 @@ void vertex() {
 
 void fragment() {
 	vec4 tc = texture(atlas, UV);
-	if (tc.a < 0.5) {
-		discard;
-	}
+	// Découpe sur un pixel, répartie sur les échantillons du MSAA (a2c du jeu web) : 0,1 + 0,4 = bord à 0,5.
+	ALPHA = tc.a;
+	ALPHA_SCISSOR_THRESHOLD = df_a2c > 0.5 ? 0.1 : 0.5;      // sinon découpe franche au bord
+	ALPHA_ANTIALIASING_EDGE = 0.4;
+	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
 	float sk = smoothstep(0.7, 0.9, tc.b);
 	float hr = clamp(smoothstep(0.3, 0.45, tc.b) - sk, 0.0, 1.0);
 	vec3 pa = mix(vec3(0.04, 0.045, 0.06), vec3(0.08, 0.12, 0.24), step(0.45, fract(ph * 13.1)));
