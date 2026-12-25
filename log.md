@@ -6007,3 +6007,33 @@ Claude Code · `claude/kind-bell-jmdyqs` · depuis `24fe8cf` · Web et Godot · 
 - **Limites** — `parcours` web lancé à la suite de `saut` échoue au point 2, sur `main` aussi ; seul, il passe.
 - **Non vérifié** — Appareils réels, partie en ligne à deux appareils, sons à l'oreille.
 - **Reprise** — Pull request ouverte vers `main`, fusion à la demande du propriétaire.
+
+## 25 décembre 2026 — Izouzou Citerne (ct) · Refonte complète du porteur-citerne à eau
+
+Claude Code · `refonte/isuzu-fvz-ct` · base `main` à [24fe8cf6](https://github.com/aqmtsoudage/Destruction-Fury/commit/24fe8cf6) (PR 247) · Web et Godot
+
+- **Demande.** Refaire entièrement le camion sur la base de l'Isuzu Forward FVZ 260-300 MWB 6x4 Euro V, sans toucher aux autres véhicules ni à l'équilibrage. Pull request sans fusion.
+- **Avant.** Modèle de la [PR 62](https://github.com/aqmtsoudage/Destruction-Fury/pull/62) (commit d9800b0c) : 21 886 et 74 175 triangles, 54 objets, 30 matières ; citerne simple, volant du jeu à gauche, tandem à 1,40 m, marchepied haut tenu par une patte ajoutée par le code.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — Bloc `CT-BLOCK` (nouveau) : `CtSkin`, `CtBump`, `hullfix_ct`, `ct_face`, `ct_flancs`, `ct_x`, `ct_chassis`, `ct_citerne`, `ct_section`, `ct_tube`, `ct_arriere`, `ct_habitacle`, `rim_ct` ; ancien `ct_x` retiré. `SPEC0` : fiche `ct`, dont les pièces `gardec` (garde-corps), `echel` (échelle), `escal` (escalier) et le contrôle des roues élargi. `GAME['ct']` : `tsp=1.30`.
+- **[docs/index.html](docs/index.html)** — `TYPES.ct` : `tsp:1.3`, `rhd:1`. `SIL.ct` tirée du nouveau modèle. Retirés, car inutiles : le support ajouté sous le marchepied et la patte des marches de `ct`.
+- **Godot** — [vehicle_types.gd](scripts/data/vehicle_types.gd) : `rim`, `tsp`, `rhd` de `ct`. [car_damage.gd](scripts/vehicle/car_damage.gd) : `_step_link` retirée (elle ne servait qu'à `ct`). [car_extras.gd](scripts/vehicle/car_extras.gd) : support de `ct` retiré. [silhouettes.gd](scripts/ui/silhouettes.gd) et [vehicles_meta.gd](assets/vehicles/vehicles_meta.gd) : bloc `ct` seul.
+- **Données régénérées** — Paquets DFV et GLB Standard et xHigh, `rim_ct.jpg` (web, et nouveau côté Godot), fiche et vignette. Aucun fichier d'un autre véhicule ne change ; dans les métadonnées, 54 blocs sur 55 identiques.
+- **Donnée réelle corrigée** — Entraxe du tandem 1,30 m, d'après la fiche constructeur ; la demande citait 1,40 m. Essieux déplacés de 5 cm chacun à l'écran, centre du tandem inchangé, aucun effet sur la physique.
+- **Export** — Standard 49 608 triangles, xHigh 147 599 ; 55 objets, 24 matières ; `CHECKW=1` : WHEELCLASH 0 sur 326 et 437 objets.
+- **Fidélité** — Cabine contre les dessins constructeur : profil 98,9 %, face 99,2 %, arrière 98,6 %. Courbes à 800 px/m, dessus et citerne non certifiés. Détail dans [guides/ct.md](guides/ct.md).
+- **Attaches** — Corrigé pendant les essais : la bande jaune sortait de la tôle creusée (elle en fait maintenant partie, avec un anneau de sommets à chaque cerclage) ; l'échelle tombait sur un choc de côté (zone arrière désormais) ; un panneau noir restait pendu après la perte du pare-chocs (réduit au cadre du radiateur) ; citerne trop miroir sous Godot xHigh (métal satiné, rugosité 0,46) ; bord bas du panneau avant dentelé en gros plan (joint noir ajouté).
+- **Équilibrage** — Mêmes temps au banc de conduite web avant et après ; mêmes points de vie perdus sur les six chocs (49,2 / 25,2 / 37,2 / 54,12 / 0 / 77,9).
+- **Tests Web** (Chromium, rendu logiciel) — Six chocs en Low et xHigh sur le paquet final. Du menu à la course contre sept adversaires : Low Fury, Standard Classique, xHigh Nawak, cockpit compris, 0 erreur de page. `drive_web.js`, `pilote_web.js` (Standard et xHigh), `echappement_web.js` : OK. Ces essais-là datent d'avant l'ajout du joint du panneau avant.
+- **Tests Godot** (4.7, OpenGL logiciel) — Import 0 erreur ; six chocs en Low, Standard et xHigh, 0 `SCRIPT ERROR` (sur le paquet final : les six en Low, avant, arrière et côté en xHigh) ; parties Low Classique, Standard Nawak et xHigh Fury contre sept adversaires, paquet Standard puis xHigh bien chargé, rejouées sur le paquet final ; `cockpit_fit.gd`, `pilote.gd`, `wheel_damage.gd`, `crush_box.gd`, `echappement.gd`, `drive.tscn` : OK.
+- **Coût** — Huit camions très abîmés dans le champ, rendu logiciel, en images par seconde (relatif seulement) : web Low 1,7 → 1,3, Standard 1,4 → 0,8. Au niveau de `dp`.
+- **Limites** — Intérieur de la face visible après un choc frontal très violent. Aucun essai sur iPhone, PC ou carte graphique réels, ni en multijoueur.
+- **Reprise** — [PR 250](https://github.com/aqmtsoudage/Destruction-Fury/pull/250), fusion demandée par le propriétaire.
+
+## 25 décembre 2026 — Izouzou Citerne (ct) · Fusion de `main` (PR 251) avant la mise en production
+
+Claude Code · `refonte/isuzu-fvz-ct` · `main` à [cec52a85](https://github.com/aqmtsoudage/Destruction-Fury/commit/cec52a85) (tsunami) · Web et Godot
+
+- **Demande.** Fusion de la [PR 250](https://github.com/aqmtsoudage/Destruction-Fury/pull/250) demandée par le propriétaire.
+- **Conflits** — `log.md` seulement : entrées des deux branches gardées. Aucun fichier de véhicule touché par `main`, donc pas de nouvel export.
+- **Essais refaits sur la version fusionnée** — Web, Standard : six chocs (mêmes points de vie perdus), menu puis course contre sept adversaires et cockpit, 0 erreur de page. Godot : import, parties Standard Classique et xHigh Fury, 0 `SCRIPT ERROR`.
+- **Non refait** — Six chocs Godot, et l'arène Pacific Fury, essayée dans sa propre pull request.

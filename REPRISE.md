@@ -1,3 +1,14 @@
+# ct · refonte/isuzu-fvz-ct
+
+## État livré · Izouzou Citerne refaite, jouable sur Web et Godot
+
+25 décembre 2026. Refonte complète du porteur-citerne à eau 6x4, d'après un Isuzu Forward FVZ 260-300 MWB Euro V. [PR 250](https://github.com/aqmtsoudage/Destruction-Fury/pull/250), fusion demandée par le propriétaire. Standard 49 608 triangles, xHigh 147 599, 55 objets, 24 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/ct.md ; essais dans log.md.
+
+- Planche : guides/vehicules/ct.jpg.
+- Tandem à 1,30 m (`tsp`), cote de la fiche constructeur, et non 1,40 comme dans la demande ; conduite à droite (`rhd`).
+- Ouvert : vue de dessus, citerne et courbes à 800 px/m non certifiées, faute de plan assez précis ; aucun essai sur appareil réel ni en multijoueur.
+- Prochaine action : essai par le propriétaire sur iPhone et PC.
+
 # dp · refonte/fuso-fighter-dp
 
 ## État livré · Fusée Fighteur refait, jouable sur Web et Godot

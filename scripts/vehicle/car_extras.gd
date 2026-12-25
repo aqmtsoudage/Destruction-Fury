@@ -52,9 +52,8 @@ static func underbody(car: Car) -> void:
 
 
 ## Supports ajoutés sous la caisse, là où le modèle laisse un vide au repos : [largeur, hauteur, longueur, x, y, z, des deux côtés].
-## Console du marchepied de la citerne, barres des bavettes du bus.
+## Barres des bavettes du bus.
 const BRACES := {
-	"ct": [[0.25, 0.36, 0.3, 0.83, 0.82, 1.72, false]],
 	"bs": [[0.42, 0.04, 0.12, 1.25, 0.665, -2.8, true], [0.3, 0.04, 0.1, 1.33, 0.665, 3.55, true]],
 }
 
