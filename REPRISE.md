@@ -2,7 +2,7 @@
 
 ## État livré · La Catapulte (aq), dixième Classics, jouable sur Web et Godot
 
-25 décembre 2026. Nouveau véhicule d'après l'Audi Sport quattro de route de 1984, pull request, fusion à la demande du propriétaire. Standard 49 206 triangles, xHigh 144 538, 45 maillages, 25 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/aq.md ; essais dans log.md.
+25 décembre 2026. Nouveau véhicule d'après l'Audi Sport quattro de route de 1984, [PR 255](https://github.com/aqmtsoudage/Destruction-Fury/pull/255), fusion à la demande du propriétaire. Standard 49 206 triangles, xHigh 144 538, 45 maillages, 25 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/aq.md ; essais dans log.md.
 
 - Planche : guides/vehicules/aq.jpg.
 - Ajout commun : famille sonore `i5` (cinq cylindres), chargée par `aq` seule.
