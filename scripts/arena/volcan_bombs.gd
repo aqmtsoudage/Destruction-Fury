@@ -1,7 +1,7 @@
 class_name VolcanBombs
 extends Node3D
-## « Le réveil du volcan » : grand spectacle. Après 50 s de jeu, le volcan entre en éruption toutes les RAIN[0] secondes et
-## lance des bombes de lave qui retombent au hasard sur la carte. Une lueur au sol annonce chaque impact ; les véhicules
+## « Le réveil du volcan » : grand spectacle. Après 50 s de jeu, le volcan projette de la lave sans pause jusqu'à la fin du
+## match, avec une reprise toutes les RAIN[0] secondes ; ses bombes retombent au hasard sur la carte. Une lueur au sol annonce chaque impact ; les véhicules
 ## proches prennent des dégâts selon leur distance.
 ## Le tirage vient d'une graine tirée à chaque match ; en ligne, elle vient de la description du match, donc tous les joueurs
 ## voient les mêmes bombes aux mêmes endroits et chacun calcule les dégâts de sa voiture (Car.hurt). Rien ne tombe derrière
@@ -22,6 +22,7 @@ var _main: Main
 var _last := 1e9
 var _next := 0                   # prochaine éruption à tirer
 var _n := 0                      # bombes déjà tirées (emplacement suivant)
+var _shots: Array[Dictionary] = []    # tirs à venir : at départ, i emplacement, to, fly ; un emplacement ne resert qu'après l'impact
 var _a := 0
 var _to := PackedVector4Array()       # place et instant d'impact
 var _fly := PackedVector4Array()      # durée du vol, taille
@@ -170,10 +171,9 @@ func _shoot(k: int) -> void:
 			"r": float(VolcanData.BLAST[0]) + float(VolcanData.BLAST[1]) * s, "k": 0}
 		list.append(b)
 		var p: Vector3 = b["p"]
-		_to[_n % REAL] = Vector4(p.x, p.y, p.z, b["t"])
-		_fly[_n % REAL] = Vector4(rn[1], s, 0.0, 0.0)
+		_shots.append({"at": float(b["t"]) - float(rn[1]), "i": _n % REAL, "to": Vector4(p.x, p.y, p.z, b["t"]), "fly": Vector4(rn[1], s, 0.0, 0.0)})
 		_n += 1
-	# Gerbe du cratère : des bombes qui retombent sur les pentes du volcan.
+	# Gerbe du cratère : des bombes qui retombent sur les pentes du volcan, serrées au début puis jusqu'à la reprise suivante.
 	for j in SLOTS - REAL:
 		_a = (draw_seed + k * 7919 + j * 15485863 + 13) & M32
 		_r()
@@ -181,10 +181,23 @@ func _shoot(k: int) -> void:
 		var l := 110.0 + 330.0 * _r()
 		var d := 7.5 + 4.5 * _r()
 		var c := VolcanData.CRATER
-		_to[REAL + j] = Vector4(c.x + cos(an) * l, c.y - l * 0.6, c.z + sin(an) * l, t0 + 1.8 * _r() + d)
-		_fly[REAL + j] = Vector4(d, 4.0 + 4.0 * _r(), 0.0, 0.0)
-	_streak.set_shader_parameter("bomb", _to)
-	_streak.set_shader_parameter("fly", _fly)
+		var at := t0 + float(rn[0]) * pow((j + _r()) / (SLOTS - REAL), 1.6)
+		_shots.append({"at": at, "i": REAL + j, "to": Vector4(c.x + cos(an) * l, c.y - l * 0.6, c.z + sin(an) * l, at + d), "fly": Vector4(d, 4.0 + 4.0 * _r(), 0.0, 0.0)})
+
+
+## Confie au shader les tirs qui partent.
+func _launch(t: float) -> void:
+	var some := false
+	for i in range(_shots.size()):
+		var q := _shots[i]
+		if float(q["at"]) <= t:
+			_to[q["i"]] = q["to"]
+			_fly[q["i"]] = q["fly"]
+			some = true
+	if some:
+		_shots = _shots.filter(func(q: Dictionary) -> bool: return float(q["at"]) > t)
+		_streak.set_shader_parameter("bomb", _to)
+		_streak.set_shader_parameter("fly", _fly)
 
 
 ## Une bombe peut tomber ici : sur l'aire, hors du tunnel, de son îlot et des effondrements.
@@ -199,6 +212,7 @@ func open(x: float, z: float) -> bool:
 
 func _reset() -> void:
 	list.clear()
+	_shots.clear()
 	_next = 0
 	_n = 0
 	for i in SLOTS:
@@ -228,6 +242,7 @@ func _physics_process(_dt: float) -> void:
 	while _next <= k:
 		_shoot(_next)
 		_next += 1
+	_launch(t + 0.1)
 	var live := t - was < 1.0 and t > was      # ni bruit ni dégâts à un instant figé
 	if live and t >= t0 and floori((t - t0) / every) != floori((was - t0) / every):
 		Sound.play_flat("thunder", 1.0)

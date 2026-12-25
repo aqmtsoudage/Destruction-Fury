@@ -6099,3 +6099,15 @@ Claude Code · `claude/quirky-curie-ypv4f3` · base : entrée précédente, fusi
 - **Conflit** — `log.md` seul, les deux côtés gardés. Aucun code modifié à la main.
 - **Tests** — Import Godot 0 erreur ; `ia_web.js` arènes 0 et 9, `ia.gd` arène 9 (3 matchs), `alaska_web.js` `fragile` et `gouffre` : 0 écart.
 - **Reprise** — Fusion demandée par le propriétaire. Piste : talus nord-est de l'Alaska à rehausser.
+
+## 25 décembre 2026 — Le Réveil du Volcan · Projections de lave continues
+
+Claude Code · `claude/relaxed-einstein-2glodg` · depuis `7f74ed21` · Web et Godot · demande du propriétaire : « les projections de lave durent au moins 60 s »
+
+- **Avant** — Gerbe du cratère forte pendant 3 à 5 s, puis faible jusqu'à l'éruption suivante, 15 s plus tard ; 16 bombes sur les pentes parties en 1,8 s, celles de l'arène en 9 s, puis une pause.
+- **Changement** — De 50 s de jeu à la fin du match, plus de pause. [volcan_plan.py](tools/volcan_plan.py) : tirs étalés sur les 15 s de la période (`RAIN[4]` de 9 à 15), gerbe jamais sous 0,7 de sa force (`KEEP`, `burst`, web `voBu`). [volcan_bombs.gd](scripts/arena/volcan_bombs.gd) `_shoot`, `_launch` et [docs/index.html](docs/index.html) `voShoot`, `voLa` : les bombes des pentes partent sur toute la période, serrées au début. [volcan_decor.gd](scripts/arena/volcan_decor.gd) `_step` et web `uFv` : la gerbe tremble moins quand elle est forte. Nombre de bombes, places, dégâts et souffle inchangés.
+- **Défaut corrigé** — Une bombe tirée occupait tout de suite l'emplacement d'une bombe encore en vol, qui disparaissait : 7 fois en 90 s. L'emplacement est maintenant pris au départ du tir.
+- **Tests** (Low, rendu logiciel). Page web, 90 s d'éruption, relevé à chaque image (avant → après) : gerbe au plus bas 0 → 0,70 ; bombes en vol vers les pentes, au moins 0 → 5 ; vols coupés 7 → 0. `bombes` : les mêmes 30 bombes dans les deux versions, première à 62,1 s de match, 0 hors de l'aire ; PV perdus web 17, 25, 18, 15, 0 et Godot 15, 19, 11, 16, 0 ; refait après la mise à jour depuis `main` (PR 253). Avant cette mise à jour : `ia_web` arène 12 : 0 écart. `partie` à partir de 26 s, Godot Classique et web Fury : 0 sortie, 0 engloutie, 0 erreur de page. Import Godot : 0 `SCRIPT ERROR`. Captures web de 54 à 114 s et Godot xHigh (Mobile) à 60,5 et 98 s regardées.
+- **Planche** — [volcan.jpg](guides/arenes/volcan.jpg) : vue de l'éruption recapturée.
+- **Non vérifié** — Appareils réels, partie en ligne, temps par image (même nombre de bombes et de particules qu'avant).
+- **Prochaine action** — Fusion à la demande du propriétaire.
