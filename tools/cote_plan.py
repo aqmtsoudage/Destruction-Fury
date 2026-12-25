@@ -63,10 +63,10 @@ SHOW = (-30.0, -30.0)                  # véhicule du garage : sur le sable moui
 SUN = (-87.9, 24.2, -41.0)             # vers le soleil : 14 degrés au-dessus de l'ouest-sud-ouest, sur le cap
 # Tsunami, une vague par match : alerte (s de jeu), délai avant la vague (s), niveau de l'eau au rivage (m), chemin le plus
 # long parcouru par l'eau depuis le rivage (m, contrôlé par check), niveau de la mer qui se retire pendant l'alerte (m),
-# durée de l'inondation puis du reflux (s), durée de la noyade avant l'extinction du véhicule (s), crête au large (m),
+# durée de l'inondation puis du reflux (s), durée de la noyade avant l'extinction du véhicule (s), hauteur de la vague (m),
 # vitesse d'arrivée (m/s), niveau sur la dalle rocheuse de l'est (m).
 # Est noyé le véhicule qui se trouve du côté de la mer de la ligne FLOOD quand l'eau y arrive.
-TSU = (30.0, 15.0, 1.4, 217.0, -.5, 14.0, 9.0, 5.0, 4.5, 26.0, .27)
+TSU = (30.0, 15.0, 1.4, 217.0, -.5, 17.0, 9.0, 5.0, 14.0, 18.0, .27)
 # Limite de l'inondation, tracée par le propriétaire sur le plan vu de dessus : [x, z], de la dalle rocheuse au fond de la
 # plage. L'eau couvre la grande plage, le couloir entre les dunes et l'enceinte ouest, puis le pied du talus du fond.
 FLOOD = [
