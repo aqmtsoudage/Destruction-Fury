@@ -16907,7 +16907,7 @@ def hullfix_p9(body,S):
     return ht_body(S,body,list(body.data.materials)[:3])
 def p9_mat(k):
     """matières propres à la compacte ; le reste vient de la palette commune"""
-    return {'plast':lambda:M('p9_plast',(.040,.042,.045),0,.66),'jonc':lambda:M('p9_jonc',(.57,.011,.007),.04,.34,coat=.3),'moq':lambda:M('p9_velours',(.265,.008,.009),0,.90),'tissu':lambda:M('p9_tissu',(.150,.152,.160),0,.92),'cuir':lambda:M('seatm',(.026,.028,.030),0,.50),
+    return {'plast':lambda:M('p9_plast',(.040,.042,.045),0,.66),'jonc':lambda:M('p9_jonc',(.57,.011,.007),.04,.34,coat=.3),'moq':lambda:M('p9_velours',(.265,.008,.009),0,.90),'tissu':lambda:M('p9_tissu',(.120,.123,.130),0,.92),'cuir':lambda:M('seatm',(.026,.028,.030),0,.50),
       'plan':lambda:M('dashm',(.047,.050,.054),0,.60),'blanc':lambda:M('p9_blanc',(.74,.74,.71),.05,.22,coat=.6),'brun':lambda:M('p9_brouillard',(.80,.62,.10),.05,.16,coat=1.),'alu':lambda:M('p9_alu',(.40,.41,.42),.62,.34)}[k]()
 def p9_nappe(name,rows,mats,mi,sym=False,ang=30,caps=True):
     """nappe balayée : rows[i][j] = point (i le long du trajet, j le long de la section du haut vers le bas), répétée à droite ; sym : trajet parti de l'axe, soudé ; caps : bout fermé"""
@@ -16952,7 +16952,7 @@ def p9_lettres(name,mat,G,pose,n,w,h,u0,e=.0030):
             d=(b-a)/np.linalg.norm(b-a)*e;m=np.array((-d[1],d[0]));k=len(V);V+=[pose(*p) for p in(a-d-m,b+d-m,b+d+m,a-d+m)];F.append((k,k+1,k+2,k+3))
     return orient_faces(mesh_from(name,V,F,[mat],None,False),lambda c,q:q.dot(Vector(n)))
 def p9_x(S,m):
-    """compacte sportive de 1989 : boucliers et baguettes à jonc rouge, optiques, calandre à trois lames, antibrouillards, feux et bandeau strié, becquet, rétroviseurs, poignées, trappe à droite, essuie-glaces, joints ; aucun nom ni logo réel"""
+    """compacte sportive de 1989 : boucliers et baguettes à jonc rouge, optiques, calandre à trois lames, antibrouillards, feux et bandeau à sept lames, becquet, rétroviseurs, poignées, trappe à droite, essuie-glaces, joints ; aucun nom ni logo réel"""
     mm_(m);X=XQX and XQS>0;PA=m['PA'];TR=m['TR'];DK=m['DK'];GB=M('grillebg',(.008,.008,.008),0,.6);PLA=p9_mat('plast');RO=p9_mat('jonc');AL=p9_mat('alu');AM=m['LO'];PL=m['PL'];K=S['skin'];kit=S['kit'];C=P9_C;G=S['geo'];P=kit.patch;ps=kit.pts
     bs=PA.node_tree.nodes['Principled BSDF'].inputs;bs['Metallic'].default_value=.53;bs['Roughness'].default_value=.29;bs['Coat Roughness'].default_value=.115;PA.node_tree.nodes['Bump'].inputs['Distance'].default_value=.00018      # graphite métallisé, teinte estimée
     TR.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.020,.021,.023,1)
@@ -17014,15 +17014,18 @@ def p9_x(S,m):
     box('bumper',.040,.30,.060,(1.826,0,.400),DK,.004,seg=1)
     P('bumper',GB,G['anti'],F_,0,.08,grow=.003,along=.038);P('bumper',p9_mat('brun'),f([(.488,.307,.006),(.488,.370,.006),(.589,.370,.006),(.589,.307,.006)]),F_,-.0050,.022,skirt=.012);kit.ring('bumper',TR,f([(.488,.307,.006),(.488,.370,.006),(.589,.370,.006),(.589,.307,.006)]),F_,-.001,.0045,-.0045,-.0045,.02)
     ev_seam(kit,ps([(-.452,.306),(-.30,.303),(0,.302),(.30,.303),(.452,.306)],'f'),w=.0085,pair=False,name='bumper')
-    # --- feux arrière : rouge et recul au milieu, ambre sur l'angle ; bandeau strié et serrure
+    # --- feux arrière : rouge et recul au milieu, ambre sur l'angle ; bandeau à lames et serrure
     P('bezel',GB,G['feu'],P9_FD,0,.10,grow=.004,along=.026)
     ev_glow(P('tl',m['LT'],ps([(.5585,.6225),(.5610,.6830),(.6295,.6812),(.6295,.6225)],'r'),P9_FD,-.0010,.05,skirt=.014),(.359,.859));P('tlb',p9_mat('blanc'),ps([(.5455,.5525),(.5580,.6212),(.5985,.6212),(.5985,.5512)],'r'),P9_FD,-.0010,.05,skirt=.014)
     P('tlb',M('p9_feu',(.30,.006,.004),0,.18,coat=1.),ps([(.5998,.5510),(.5998,.6212),(.6295,.6212),(.6295,.5500)],'r'),P9_FD,-.0010,.05,skirt=.014)
     P('ind',AM,np.concatenate([ps([(.6310,.5500),(.6310,.6812)],'r'),ps([(-1.690,.6760),(-1.6585,.6720),(-1.6545,.6670),(-1.6500,.5535),(-1.6535,.5490),(-1.690,.5495)],'s')]),P9_FD,-.0010,.05,skirt=.014)
     P('tlb',PLA,G['pan'],R_,0,.12,pair=False,grow=.002,along=.010)
-    zz=np.linspace(.5530,.6830,(14 if X else 9)*2+1);ys=np.linspace(-1,1,17 if X else 11);R=[]
-    for i,z in enumerate(zz):b=.5235+(z-.548)*.046;H=K.hit([(0.,abs(b*t),z) for t in ys],R_);R.append([(h[0]-(.0030 if i%2 else -.0025),b*t,z) for h,t in zip(H,ys)])
-    n=len(ys);orient_faces(crisp(mesh_from('tlb',np.concatenate(R),[(i*n+j,i*n+j+1,(i+1)*n+j+1,(i+1)*n+j) for i in range(len(zz)-1) for j in range(n-1)],[p9_mat('tissu')],None,True),20),lambda c,nn:-nn.x)
+    ys=np.linspace(-1,1,17 if X else 11);n=len(ys);R=[];F=[]                  # sept lames en écailles, chacune en retrait en haut et en saillie en bas
+    for i in range(7):
+        zt=.6830-.0186*i
+        for z,o in((zt,.0012),(zt-.0164,.0052),(zt-.0168,-.0004)):b=.5235+(z-.548)*.046;H=K.hit([(0.,abs(b*t),z) for t in ys],R_);R.append([(h[0]-o,b*t,z) for h,t in zip(H,ys)])
+        F+=[(k*n+j,k*n+j+1,(k+1)*n+j+1,(k+1)*n+j) for k in(3*i,3*i+1) for j in range(n-1)]
+    orient_faces(crisp(mesh_from('tlb',np.concatenate(R),F,[p9_mat('tissu')],None,True),20),lambda c,nn:-nn.x)
     xl=float(K.hit([(0.,0.,.611)],R_)[0][0]);cyl('tlb',.0230,.012,(xl-.001,0,.611),(0,math.pi/2,0),TR,20,.002);cyl('tlb',.0095,.008,(xl-.0065,0,.611),(0,math.pi/2,0),AL,12)
     P('bumpr',PLA,p9_yz(ml_fil(C['catad'])),R_,.0012,.05,grow=.004,skirt=.006);P('bumpr',M('p9_feu',(.30,.006,.004),0,.18,coat=1.),p9_yz(ml_fil(C['catad'])),R_,.0030,.04,skirt=.004)
     xp=float(K.hit([(0.,0.,.405)],R_)[0][0]);plate(S,'plate',xp-.007,0,.3660,-1,.520,.110,PL,TR)
