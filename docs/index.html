@@ -3884,6 +3884,8 @@ const SKINS=[
  {id:'flames',n:'Hot rod',p:400,base:0x111111,dir:1,d:G=>G.flames()},
  {id:'mixer',n:'Toupie béton',p:500,base:0xf2f2ee,cat:'truck',bar:'orange',d:G=>{G.band(0,.2,'#ff7a00');G.band(.2,.25,'#5a5f66');for(const u of G.cab)G.text('BÉTON',u,.55,.2,'#ff7a00')}}];
 const SKN={};for(const k of SKINS)SKN[k.id]=k;
+/* SKB : baguette noire en travers des portes, [bas, haut] en hauteur de dessin ; l'inscription passe au-dessus, les bandes suivent (livery_art.gd STRIP) */
+const SKB={p9:[.43,.595]};
 const SKT={};function skinTex(S,T){const key=S.id+'_'+T.id;if(SKT[key])return SKT[key];const CW2=1024,CH2=256,SKK=XQ?(MOB?2:4):1,c=mkCv(CW2*SKK,CH2*SKK),x=c.getContext('2d'),Hv=T.H+T.cabH,L=T.L,hb=T.H,py=y=>CH2*(1-y*hb/Hv),px=u=>u*CW2,asp=(CW2/L)/(CH2/Hv);
  const G={cab:[1.6/L,1-1.6/L],band:(a,b,col)=>{x.fillStyle=col;x.fillRect(0,py(b),CW2,py(a)-py(b))},
   text:(t,u,v,sz,col)=>{x.save();x.translate(px(u),py(v));x.scale(asp,1);const f=sz*1.65*hb*CH2/Hv;x.font=`900 ${f}px "Arial Black",Impact,Arial,sans-serif`;x.textAlign='center';x.textBaseline='middle';const w=x.measureText(t).width,mw=CW2*.8/asp;if(w>mw){x.scale(mw/w,1)}x.lineWidth=f*.08;x.strokeStyle='rgba(0,0,0,.35)';x.strokeText(t,0,0);x.fillStyle=col;x.fillText(t,0,0);x.restore()},
@@ -3894,6 +3896,9 @@ const SKT={};function skinTex(S,T){const key=S.id+'_'+T.id;if(SKT[key])return SK
   dots:()=>{let sd=3;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=0;i<140;i++){x.fillStyle=['#fff','#7cc8e8','#ffd21a','#8bd17c'][i%4];x.fillRect(R()*CW2,py(.42+R()*.5),5*asp,5)}},
   flames:()=>{const g=x.createLinearGradient(CW2,0,CW2*.35,0);g.addColorStop(0,'#ffe14a');g.addColorStop(.45,'#ff8a00');g.addColorStop(1,'#d81e10');x.fillStyle=g;x.beginPath();const y0=py(.18),y1=py(.82);x.moveTo(CW2,y1);let sd=5;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
    for(let i=0;i<7;i++){const yt=y1+(y0-y1)*i/7,yb=y1+(y0-y1)*(i+1)/7,len=CW2*(.35+.3*R());x.quadraticCurveTo(CW2-len*.6,yt+(yb-yt)*.1,CW2-len,(yt+yb)/2);x.quadraticCurveTo(CW2-len*.55,yb,CW2-len*.25,yb)}x.lineTo(CW2,y0);x.closePath();x.fill();x.strokeStyle='#ffe9a0';x.lineWidth=3;x.stroke()}};
+ const SB=SKB[T.id];if(SB){let m=null;const R={cab:G.cab};for(const k in G)if(k!=='cab')R[k]=()=>{};R.text=(t,u,v,z)=>{if(!m&&u===.5&&v+.59*z>SB[0]&&v-.59*z<SB[1])m=[v-.59*z,1.18*z]};S.d(R);
+  if(m){const[t0,h0]=m,h=Math.min(h0,.23),b=SB[1]+.01,f=v=>v<=t0?v*SB[0]/t0:v<t0+h0?b+(v-t0)*h/h0:b+h+(v-t0-h0)*(1-b-h)/(1-t0-h0),{band,checker,hazard,text}=G;
+   G.band=(p,q,c)=>band(f(p),f(q),c);G.checker=(p,q,c,d)=>checker(f(p),f(q),c,d);G.hazard=(p,q)=>hazard(f(p),f(q));G.text=(t,u,v,z,c)=>text(t,u,f(v),v>t0&&v<t0+h0?z*h/h0:z,c)}}
  x.save();x.scale(SKK,SKK);S.d(G);x.restore();const t=new THREE.CanvasTexture(c);t.anisotropy=XQ?Math.min(16,renderer.capabilities.getMaxAnisotropy()):4;return SKT[key]=t}
 function mkLiv(fury,base){
  if(!fury&&Math.random()<.22){const S=pick(SKINS.filter(k=>!k.cat));return{base:S.base,t:0,c2:0,c3:0,sk:S.id}}
