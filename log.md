@@ -6037,3 +6037,25 @@ Claude Code · `refonte/isuzu-fvz-ct` · `main` à [cec52a85](https://github.com
 - **Conflits** — `log.md` seulement : entrées des deux branches gardées. Aucun fichier de véhicule touché par `main`, donc pas de nouvel export.
 - **Essais refaits sur la version fusionnée** — Web, Standard : six chocs (mêmes points de vie perdus), menu puis course contre sept adversaires et cockpit, 0 erreur de page. Godot : import, parties Standard Classique et xHigh Fury, 0 `SCRIPT ERROR`.
 - **Non refait** — Six chocs Godot, et l'arène Pacific Fury, essayée dans sa propre pull request.
+
+## 25 décembre 2026 — Alaska · La glace cède moins vite, l'IA pousse dans le ravin et sur la glace fragile
+
+Claude Code · `claude/quirky-curie-ypv4f3` · base : `main` [2903b11](https://github.com/aqmtsoudage/Destruction-Fury/commit/2903b11) · Web et Godot
+
+- **Avant** — La glace fragile cédait en 3 s. L'IA ne tenait aucun compte du gouffre ni du lac pour choisir ses cibles, et reculait après chaque contact. Demande du propriétaire : glace moins rapide, IA qui pousse plus et prend des risques.
+- **Glace** — `THIN` de `tools/alaska_plan.py` : 5 s au lieu de 3, accélération à partir de 9 m de la rubalise au lieu de 7, retour deux fois et demie plus vite que le temps réel. À plus de 5 s, une voiture lancée à 137 km/h atteindrait le bord physique avant la rupture.
+- **Corrigé, générateur** — `akWear` avait été ajoutée à la main dans le bloc généré de `docs/index.html` : relancer `alaska_plan.py` l'effaçait. Elle est maintenant dans le générateur ; bloc identique hors `TH`.
+- **IA** — `scripts/ai/ai_driver.gd` (`_hazard`, `_lure`, `_pick`, `_clear`, `_look`, `think`) et jeu web (`aiHz`, `lure`, `pickT`, `clr`, `look`, `think`), mêmes nombres :
+  - une cible à moins de 42 m du gouffre ou 26 m de la rubalise attire, surtout si l'IA est du bon côté pour l'y pousser ;
+  - elle passe du côté opposé au danger avant de charger, sans ralentir vers le gouffre ;
+  - cible proche et alignée : ni esquive, ni recul, elle pousse jusqu'au bout et freine tard au bord ;
+  - elle ose suivre sa cible 4 à 13 m derrière la rubalise tant que la glace est peu usée ;
+  - audace (`dare`, `da`) tirée par pilote, plus forte en difficile.
+- **Bancs** — `ia_web.js` et `ia.gd` comptent les chutes, les voitures sous la glace et celles qu'un autre a poussées. `alaska_web.js fragile` attend 5 s.
+- **Mesures Web** (`ia_web.js arene=9`, 8 voitures, Classique, moyen, par match) — chutes 0,17 avant (280 matchs), 0,49 après (320) ; sous la glace 1,46 puis 2,58 ; poussées par un autre, des deux façons, 1,2 puis 2,6. Match de 69 s puis 62 s.
+- **Mesures Godot** (`ia.gd arene=9`, mêmes réglages) — `main` 31 matchs, ici 35 : chutes 0,16 puis 0,63 ; sous la glace 1,8 puis 2,8 ; poussées 1,4 puis 2,7.
+- **Joueur** (`joueur=1`, 8 voitures) — Conduit : place moyenne 4,5 avant et 4,5 après, 8,5 puis 9 chocs par minute. À l'arrêt : 4,9 puis 4,0, et 6,6 puis 5,2 chocs par minute. Le jeu ne devient pas plus dur.
+- **Autres tests** — `ia_web.js` 12 arènes : 0 écart ; arène 9 Nawak difficile (1,3 chute et 4,8 sous la glace par match) et Fury facile : 0 écart ; `alaska_web.js` `fragile`, `gouffre`, `partie` ; `alaska.gd` `fragile`, `partie` ; import Godot 0 erreur.
+- **Défaut vu, non corrigé** — Dans une partie Godot, une `jp` lancée à 97 km/h a franchi le talus nord-est (vers x 72, z 40) et a continué hors de l'aire. Même coin sur `main` : une `pk` dehors en 19 matchs.
+- **Non testé** — iPhone, PC et Mac réels, partie en ligne, ressenti au volant.
+- **Reprise** — Pull request et fusion à la demande du propriétaire. Piste : talus nord-est à rehausser.
