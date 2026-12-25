@@ -1,0 +1,124 @@
+# TEMPORAIRE : contrôle de l'application déjà compilée (lancement 51696695945), à supprimer après l'essai.
+name: Essai iPhone
+on:
+  push:
+    branches: [claude/beautiful-darwin-3kydvx]
+    paths: [.github/workflows/essai-iphone.yml]
+permissions:
+  contents: read
+  actions: read
+env:
+  GODOT: 4.7.2
+  SOURCE: "51696695945"
+jobs:
+  metal:
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-15, macos-26]
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: DestructionFury-ipa, run-id: "${{ env.SOURCE }}", github-token: "${{ github.token }}", path: ipa }
+      - name: Jeu en Metal
+        run: |
+          set -uo pipefail
+          unzip -q ipa/DestructionFury.ipa -d app; pck="$(ls "$PWD"/app/Payload/*.app/*.pck)"; mkdir -p "$PWD/r"; out="$PWD/r"
+          curl -fsSL --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT-stable/Godot_v$GODOT-stable_macos.universal.zip"; unzip -q g.zip
+          system_profiler SPDisplaysDataType SPHardwareDataType | grep -E "Chip|Memory|Metal|Model" > "$out/mac.txt"; cat "$out/mac.txt"
+          cat > essai.gd <<'GD'
+          extends SceneTree
+          var t0 := 0
+          var last := ""
+          var dt := PackedFloat32Array()
+          func _initialize() -> void:
+          	run.call_deferred()
+          func _process(d: float) -> bool:
+          	dt.append(d)
+          	var l: Array = root.find_children("*", "LoadingScreen", true, false)
+          	var s := "" if l.is_empty() else str(l[0]._pct.text)
+          	if s != last:
+          		last = s; print("ESSAI %.1f s : %s" % [(Time.get_ticks_msec() - t0) / 1000.0, s if s != "" else "ecran de chargement ferme"])
+          	return false
+          func shot(n: String) -> void:
+          	await RenderingServer.frame_post_draw
+          	root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[0] + "/" + n + ".png")
+          func fps(n: String, sec: float) -> void:
+          	dt.clear(); await create_timer(sec, true, false, true).timeout
+          	var a := Array(dt); a.sort(); var P := Performance
+          	print("ESSAI %s : %d images, mediane %.1f ms, 95 %% %.1f ms, pire %.0f ms, video %d Mo, pilote %s" % [n, a.size(), a[a.size() / 2] * 1000, a[int(a.size() * 0.95)] * 1000, a[-1] * 1000, P.get_monitor(P.RENDER_VIDEO_MEM_USED) / 1e6, RenderingServer.get_current_rendering_driver_name()])
+          func run() -> void:
+          	print("ESSAI carte : ", RenderingServer.get_video_adapter_name(), " ", RenderingServer.get_video_adapter_api_version(), " ", RenderingServer.get_current_rendering_method(), " ", root.size)
+          	load("res://scripts/core/phone.gd").sim = PackedFloat32Array([2, 59, 0, 59, 21])
+          	var save := load("res://scripts/core/save_game.gd"); save.load_game()
+          	var main := load("res://scripts/main.gd"); main.no_save = true
+          	t0 = Time.get_ticks_msec()
+          	change_scene_to_file("res://scenes/main.tscn"); await scene_changed
+          	while root.find_children("*", "LoadingScreen", true, false).is_empty(): await process_frame
+          	while not root.find_children("*", "LoadingScreen", true, false).is_empty(): await process_frame
+          	await fps("menu", 4.0); await shot("menu")
+          	for k in [[1, 0, "classic"], [3, 9, "nawak"]]:
+          		save.data["quality"] = load("res://scripts/core/quality.gd").preset(k[0])
+          		main.skip_menu = true; main.game_mode = k[2]; main.player_car = "x4"; main.opponents = 7; main.arena_kind = k[1]
+          		t0 = Time.get_ticks_msec(); change_scene_to_file("res://scenes/main.tscn"); await scene_changed
+          		while current_scene.state != 2: await process_frame
+          		await fps("match q%d arene %d" % [k[0], k[1]], 15.0); await shot("match_q%d" % k[0])
+          	print("ESSAI FINI"); quit()
+          GD
+          Godot.app/Contents/MacOS/Godot --main-pack "$pck" --rendering-driver metal --rendering-method mobile --audio-driver Dummy --disable-vsync --resolution 1704x786 --script "$PWD/essai.gd" -- "$out" > "$out/jeu.log" 2>&1 & p=$!
+          for i in $(seq 1 60); do sleep 10; kill -0 $p 2>/dev/null || break; [ $((i % 9)) = 0 ] && sample $p 2 -file "$out/pile_$i.txt" >/dev/null 2>&1; done
+          kill $p 2>/dev/null; grep -aE "ESSAI|ERROR|WARNING|Metal" "$out/jeu.log" | head -80; cp ~/Library/Logs/DiagnosticReports/*odot* "$out/" 2>/dev/null; true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "metal-${{ matrix.mac }}", path: r, retention-days: 7 }
+
+  simulateur:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "export_presets.cfg\nassets/branding/icon_ios.png\n", sparse-checkout-cone-mode: false, path: d }
+      - uses: actions/download-artifact@v4
+        with: { name: DestructionFury-ipa, run-id: "${{ env.SOURCE }}", github-token: "${{ github.token }}", path: ipa }
+      - name: Application pour simulateur
+        run: |
+          set -euo pipefail
+          unzip -q ipa/DestructionFury.ipa -d app; pck="$(ls "$PWD"/app/Payload/*.app/*.pck)"
+          base="https://github.com/godotengine/godot/releases/download/$GODOT-stable"
+          curl -fsSL --retry 4 -o g.zip "$base/Godot_v$GODOT-stable_macos.universal.zip" & curl -fsSL --retry 4 -o t.zip "$base/Godot_v$GODOT-stable_export_templates.tpz" & wait
+          unzip -q g.zip; dst="$HOME/Library/Application Support/Godot/export_templates/$GODOT.stable"; mkdir -p "$dst"; unzip -q -j t.zip templates/ios.zip templates/version.txt -d "$dst"; rm t.zip
+          cat > d/project.godot <<'P'
+          config_version=5
+          [application]
+          config/name="Destruction Fury !"
+          run/main_scene="res://v.tscn"
+          [display]
+          window/handheld/orientation=4
+          [rendering]
+          renderer/rendering_method="mobile"
+          textures/vram_compression/import_etc2_astc=true
+          P
+          printf '[gd_scene format=3]\n[node name="v" type="Node"]\n' > d/v.tscn
+          mkdir xc; Godot.app/Contents/MacOS/Godot --headless --path d --import > i.log 2>&1 || true
+          Godot.app/Contents/MacOS/Godot --headless --path d --export-release iOS "$PWD/xc/DestructionFury.ipa" > e.log 2>&1 || { tail -30 e.log; exit 1; }
+          ls -la xc; cp "$pck" xc/DestructionFury.pck; cd xc
+          xcodebuild -project DestructionFury.xcodeproj -scheme DestructionFury -configuration Release -sdk iphonesimulator -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath ../dd ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > ../x.log 2>&1 || { grep -E "error:|ld:|Undefined" ../x.log | head -30; exit 1; }
+      - name: Lancement
+        run: |
+          set -uo pipefail
+          mkdir -p r; app="$(find dd/Build/Products/Release-iphonesimulator -maxdepth 1 -name '*.app' | head -1)"; ls -la "$app"
+          id="$(xcrun simctl list devices available | grep -E '^ +iPhone 1[67]' | head -1 | grep -oE '[0-9A-F-]{36}')"
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" > /dev/null; xcrun simctl install "$id" "$app"
+          pid="$(xcrun simctl launch "$id" com.destructionfury.game | awk '{print $2}')"; d0=$(date +%s); echo "pid $pid"
+          for i in $(seq 1 22); do
+            sleep 30; kill -0 "$pid" 2>/dev/null || { echo "arrêtée à $(( $(date +%s) - d0 )) s"; break; }
+            xcrun simctl io "$id" screenshot "r/e_$i.png" >/dev/null 2>&1; sample "$pid" 2 -file "r/pile_$i.txt" >/dev/null 2>&1
+            echo "$i : $(( $(date +%s) - d0 )) s, $(md5 -q "r/e_$i.png"), $(ps -o %cpu=,rss= -p "$pid")"
+          done
+          xcrun simctl spawn "$id" log show --last 15m --style compact --predicate 'process == "DestructionFury"' 2>/dev/null | tail -400 > r/journal.txt
+          cp ~/Library/Logs/DiagnosticReports/DestructionFury* r/ 2>/dev/null; true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: simulateur, path: r, retention-days: 7 }
