@@ -64,10 +64,12 @@ POOLS = [[-26.0, -44.0, 34.0, .8], [28.0, -46.0, 34.0, .8], [74.0, 8.0, 34.0, .8
 # Réveil : fin du sommeil, premiers grondements, début de la coulée, grand spectacle (secondes de match, compte à rebours
 # de 3,6 s compris : le volcan se réveille pour de bon après 50 s de jeu).
 PHASE = (16.0, 30.0, 41.0, 53.6)
-# Grand spectacle : une éruption toutes les RAIN[0] secondes. Chacune lance des bombes de lave : durée du vol (s), pesanteur
-# du vol (m/s²), lueur au sol avant l'impact (s), étalement des tirs d'une éruption (s), nombre à la première éruption,
-# puis au plus.
-RAIN = (15.0, 8.0, 17.0, 2.6, 9.0, 9, 14)
+# Grand spectacle : il dure jusqu'à la fin du match, avec une reprise toutes les RAIN[0] secondes. Entre deux reprises, la gerbe
+# du cratère garde la part KEEP de sa force. Chacune lance des bombes de lave : durée du vol (s), pesanteur
+# du vol (m/s²), lueur au sol avant l'impact (s), étalement des tirs (s ; égal à la période : aucune pause), nombre à la
+# première éruption, puis au plus.
+RAIN = (15.0, 8.0, 17.0, 2.6, 15.0, 9, 14)
+KEEP = .7
 # Où elles tombent : ellipse de la caldeira (centre, demi-axes), part des tirs qu'elle reçoit, demi-côtés du reste de la carte.
 RAIN_AT = (0.0, 6.0, 50.0, 38.0, .65, 96.0, 70.0)
 # Souffle : rayon (m) autour de l'impact et supplément par mètre de bombe, énergie du choc à bout portant (J), poussée (m/s).
@@ -501,12 +503,12 @@ def write_gd():
          "\tvar e := 0.5 * smoothstep(PHASE[1], PHASE[1] + 14.0, t) + 0.5 * smoothstep(PHASE[3], PHASE[3] + 1.6, t)",
          "\tvar f := clampf((t - PHASE[2]) / (PHASE[3] - PHASE[2]), 0.0, 1.0)",
          "\treturn Vector4(0.28 + 0.3 * a + 0.42 * e, e, f * (1.6 - 0.6 * f), 0.22 + 0.2 * a + 0.58 * e)", "", "",
-         "## Force de l'éruption en cours à l'instant t (0 à 1) : montée en une demi-seconde, puis retombée (voBu).",
+         "## Force de la gerbe à l'instant t (0 à 1) : pleine à chaque reprise, jamais sous %.1f entre deux (voBu)." % KEEP,
          "static func burst(t: float) -> float:",
          "\tif t < PHASE[3]:",
          "\t\treturn 0.0",
          "\tvar u: float = fposmod(t - PHASE[3], RAIN[0])",
-         "\treturn smoothstep(0.0, 0.5, u) * exp(-maxf(0.0, u - 0.8) / 3.0)", "", "",
+         "\treturn smoothstep(0.0, 0.5, t - PHASE[3]) * (%.1f + %.1f * smoothstep(0.0, 0.5, u) * exp(-maxf(0.0, u - 0.8) / 3.0))" % (KEEP, 1 - KEEP), "", "",
          "## Place d'une bombe s secondes après son départ du cratère, pour un vol de d secondes jusqu'à to (voBp).",
          "static func bomb_at(to: Vector3, d: float, s: float) -> Vector3:",
          "\tvar p := Vector3(CRATER.x, CRATER.y, CRATER.z).lerp(to, s / d)",
@@ -564,7 +566,7 @@ def js_block():
             " /* awakening at match time t: plume, eruption, progress of the new flow, crater glow (same as VolcanData.phase) */\n"
             " voPh=t=>{const P=VO.PH,a=smooth(P[0]-6,P[1]-8,t),e=.5*smooth(P[1],P[1]+14,t)+.5*smooth(P[3],P[3]+1.6,t),f=clamp((t-P[2])/(P[3]-P[2]),0,1);return[.28+.3*a+.42*e,e,f*(1.6-.6*f),.22+.2*a+.58*e]},\n"
             " /* strength of the eruption under way at time t (VolcanData.burst); place of a bomb s seconds after it left the crater, for a flight of d seconds to x,y,z (bomb_at) */\n"
-            " voBu=t=>{const P=VO.PH[3];if(t<P)return 0;const u=(t-P)%VO.RN[0];return smooth(0,.5,u)*Math.exp(-Math.max(0,u-.8)/3)},\n"
+            " voBu=t=>{const P=VO.PH[3];if(t<P)return 0;const u=(t-P)%VO.RN[0];return smooth(P,P+.5,t)*(" + fmt(KEEP) + "+" + fmt(round(1 - KEEP, 2)) + "*smooth(0,.5,u)*Math.exp(-Math.max(0,u-.8)/3))},\n"
             " voBp=(x,y,z,d,s)=>{const C=VO.CR,q=s/d;return[lerp(C[0],x,q),lerp(C[1],y,q)+.5*VO.RN[2]*s*(d-s),lerp(C[2],z,q)]},\n"
             " /* collapse i at match time t: fall, glowing cracks, level of the lava, seconds since the fall (VolcanData.pit_state); distance to its centre, 1 on its ragged rim (pit_r); height of the ground y once collapsed (pit_y) */\n"
             " voPs=(i,t)=>{const I=VO.PI,p=VO.PT[i],a=t-p[3];return[smooth(0,I[3],a),smooth(-I[2],-.3,a),p[5]-lerp(I[0],I[4],smooth(.5,5,a)),a]},\n"

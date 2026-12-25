@@ -23,7 +23,7 @@ const LAVA_Y := -5.50
 const MASTS := [[-46.0, -78.5, 17.0], [31.0, -79.5, 17.0], [108.5, 12.0, 17.0], [80.0, 71.0, 17.0], [-40.0, 80.5, 17.0]]
 const POOLS := [[-26.0, -44.0, 34.0, 0.8], [28.0, -46.0, 34.0, 0.8], [74.0, 8.0, 34.0, 0.8], [48.0, 40.0, 32.0, 0.8], [-26.0, 44.0, 32.0, 0.8], [4.0, 6.0, 42.0, 0.55]]
 const PHASE := [16.0, 30.0, 41.0, 53.6]        # réveil : fin du sommeil, grondements, coulée, grand spectacle (s)
-const RAIN := [15.0, 8.0, 17.0, 2.6, 9.0, 9.0, 14.0]        # bombes : période des éruptions, vol, pesanteur, lueur avant l'impact, étalement (s), nombre au début, au plus
+const RAIN := [15.0, 8.0, 17.0, 2.6, 15.0, 9.0, 14.0]        # bombes : période des éruptions, vol, pesanteur, lueur avant l'impact, étalement (s), nombre au début, au plus
 const RAIN_AT := [0.0, 6.0, 50.0, 38.0, 0.65, 96.0, 70.0]        # où elles tombent : ellipse (4), part des tirs, demi-côtés de la carte
 const BLAST := [4.0, 2.2, 130000.0, 2.2]        # souffle : rayon, supplément par mètre, énergie, poussée
 const STATION := Vector3(-70.0, 17.0, -1.0)        # x, hauteur, z
@@ -64,12 +64,12 @@ static func phase(t: float) -> Vector4:
 	return Vector4(0.28 + 0.3 * a + 0.42 * e, e, f * (1.6 - 0.6 * f), 0.22 + 0.2 * a + 0.58 * e)
 
 
-## Force de l'éruption en cours à l'instant t (0 à 1) : montée en une demi-seconde, puis retombée (voBu).
+## Force de la gerbe à l'instant t (0 à 1) : pleine à chaque reprise, jamais sous 0.7 entre deux (voBu).
 static func burst(t: float) -> float:
 	if t < PHASE[3]:
 		return 0.0
 	var u: float = fposmod(t - PHASE[3], RAIN[0])
-	return smoothstep(0.0, 0.5, u) * exp(-maxf(0.0, u - 0.8) / 3.0)
+	return smoothstep(0.0, 0.5, t - PHASE[3]) * (0.7 + 0.3 * smoothstep(0.0, 0.5, u) * exp(-maxf(0.0, u - 0.8) / 3.0))
 
 
 ## Place d'une bombe s secondes après son départ du cratère, pour un vol de d secondes jusqu'à to (voBp).
