@@ -2,12 +2,23 @@
 
 ## État livré · La Catapulte (aq), dixième Classics, jouable sur Web et Godot
 
-25 décembre 2026. Nouveau véhicule d'après l'Audi Sport quattro de route de 1984, pull request, fusion à la demande du propriétaire. Standard 49 162 triangles, xHigh 144 430, 45 maillages, 25 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/aq.md ; essais dans log.md.
+25 décembre 2026. Nouveau véhicule d'après l'Audi Sport quattro de route de 1984, pull request, fusion à la demande du propriétaire. Standard 49 206 triangles, xHigh 144 538, 45 maillages, 25 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/aq.md ; essais dans log.md.
 
 - Planche : guides/vehicules/aq.jpg.
 - Ajout commun : famille sonore `i5` (cinq cylindres), chargée par `aq` seule.
 - Ouvert : dessus non mesuré, faute de plan ou de photo zénithale ; teinte du rouge estimée ; son non jugé à l'oreille ; aucun essai sur appareil réel ni en multijoueur.
 - Prochaine action : essai par le propriétaire sur iPhone et PC.
+
+# mx · refonte/renault-c380-mx
+
+## État livré · Renaud Touille refait, jouable sur Web et Godot
+
+25 décembre 2026. Refonte complète de la toupie à béton 6x4, d'après un Renault Trucks C 380 à cabine courte et malaxeur Stetter de 7 m³. [PR 252](https://github.com/aqmtsoudage/Destruction-Fury/pull/252), sans fusion automatique. Standard 49 486 triangles, xHigh 145 197, 54 objets, 25 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/mx.md ; essais dans log.md.
+
+- Planche : guides/vehicules/mx.jpg.
+- Skin « Toupie béton » : cuve derrière la cabine et entre les ailes arrière (`mixcab`), dans les deux jeux.
+- Ouvert : longueur réelle non confirmée ; arrière et dessus sans plan ; vitres et bouclier sous 98,5 % ; aucun essai sur appareil réel ni en multijoueur.
+- Prochaine action : essai par le propriétaire sur iPhone et PC, puis fusion s'il la demande.
 
 # ct · refonte/isuzu-fvz-ct
 

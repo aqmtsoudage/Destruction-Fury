@@ -11,7 +11,7 @@ extends SceneTree
 ## (chaque véhicule traverse le tunnel dans les deux sens, à 0,8 m de chaque paroi), « trou » (cinq voitures garées, lancées ou
 ## arrêtées au bord du premier effondrement, une épave endormie sur le deuxième : qui est englouti, quand elle disparaît), « bombes » (cinq voitures arrêtées à une
 ## distance connue des premières bombes de lave : points de vie perdus, lieux et rythme des tirs), « partie » (75 s de jeu des
-## IA, les cinq effondrements compris ; DEBUT=<s> : la partie commence à cet instant du match, 48 pour le grand spectacle ; DEBUT=62 avec « bombes » : captures seules). Tour, saut et gabarit se courent sur le sol entier (réveil figé à 10 s).
+## IA, les cinq effondrements compris ; DEBUT=<s> : la partie commence à cet instant du match, 48 pour le grand spectacle ; DEBUT=63 avec « bombes » : captures seules). Tour, saut et gabarit se courent sur le sol entier (réveil figé à 10 s).
 ## [véhicules] : un ou plusieurs identifiants séparés par des virgules ; chacun passe toutes les épreuves de conduite.
 ## MODE=classic, fury ou nawak ; FIGE=1 : temps d'image avec les véhicules à l'arrêt ; ARENE=<n> : autre arène, même banc ;
 ## DEFILE=<n> : <n> captures de « film » le long du tour, une toutes les 0,5 s (mouvement, éclairage, tunnel).
@@ -498,7 +498,7 @@ func _bombes(m: Node, prefix: String) -> void:
 			cs.append(c)
 	_rivals(m)
 	_put(m, m.player, 0.0, -66.0, 0.0, 0.0)
-	# DEBUT=62 : seulement les images du deuxième impact (63,5 s), sans la suite des tirs
+	# DEBUT=63 : seulement les images du deuxième impact (64,8 s), sans la suite des tirs
 	var t0 := float(OS.get_environment("DEBUT")) if OS.get_environment("DEBUT") != "" else 52.0
 	v.force = t0
 	await physics_frame

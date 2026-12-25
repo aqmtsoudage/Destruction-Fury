@@ -6,8 +6,8 @@ Jouable sur Web et Godot en Low, Standard, High et xHigh, modes Classique, Fury 
 
 | Qualité | Triangles hors roues | Maillages | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 49 162 | 45 | 25 | 482 758 | 2 403 944 | 0 |
-| xHigh | 144 430 | 45 | 25 | 1 308 659 | 5 557 324 | 0 |
+| Standard | 49 206 | 45 | 25 | 483 325 | 2 408 048 | 0 (420 objets) |
+| xHigh | 144 538 | 45 | 25 | 1 309 293 | 5 561 812 | 0 (450 objets) |
 
 ![Planche](vehicules/aq.jpg)
 
