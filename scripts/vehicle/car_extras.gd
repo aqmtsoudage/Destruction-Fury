@@ -445,6 +445,13 @@ static func mixer(car: Car) -> void:
 	# Vitrages : groupe « glass » (caisse) ou « static » (vitres rapportées des modèles relevés sur photos).
 	var g: Array = bx.get("glass", bx.get("static", [0.0, 0.0, 0.0, 0.0, 0.0, L * 0.5]))
 	var z0: float = float(g[2]) - 0.1 - (0.2 if shape == "tow" else 0.0)
+	# mixcab : la toupie part derrière la cabine, pas derrière la dernière vitre ;
+	# plateau et montants tiennent entre les ailes arrière du modèle, qui restent.
+	var mixcab: bool = t.get("mixcab", false)
+	var wd := 0.42 if mixcab else 0.55
+	var wp := 0.22 if mixcab else 0.28
+	if mixcab and bx.has("paint"):
+		z0 = float(bx["paint"][2]) - 0.64
 	var z1 := -L * 0.5 + 0.25
 	var y0 := 2.0 * wr + (0.06 if shape == "dump" else 0.1)
 	var ld := z0 - z1
@@ -478,9 +485,9 @@ static func mixer(car: Car) -> void:
 	piv.add_child(drum)
 	# Châssis, supports, rouleau, goulotte et échelle.
 	var k := KitMesh.new()
-	k.box(Vector3(W * 0.55, 0.24, ld + 0.3), Transform3D(Basis(), Vector3(0.0, y0, zc)), KitMesh.DARK)
+	k.box(Vector3(W * wd, 0.24, ld + 0.3), Transform3D(Basis(), Vector3(0.0, y0, zc)), KitMesh.DARK)
 	for sx in [-1.0, 1.0]:
-		k.tube(Vector3(sx * W * 0.28, y0, z0 - 0.15), Vector3(sx * R * 0.3, y0 + R * 1.05, z0 - 0.35), 0.07, KitMesh.STEEL)
+		k.tube(Vector3(sx * W * wp, y0, z0 - 0.15), Vector3(sx * R * 0.3, y0 + R * 1.05, z0 - 0.35), 0.07, KitMesh.STEEL)
 		k.tube(Vector3(sx * W * 0.32, y0, z1 + 0.45), Vector3(sx * R * 0.5, y0 + R * 1.1 + 0.25, z1 + 0.55), 0.07, KitMesh.STEEL)
 	k.tube(Vector3(-W * 0.31, y0 + R * 1.75, z0 + 0.05), Vector3(W * 0.31, y0 + R * 1.75, z0 + 0.05), 0.22, KitMesh.STEEL)
 	k.tube(Vector3(0.0, y0 + R * 1.25 + 0.35, z1 + 0.05), Vector3(0.0, y0 + R * 0.55, z1 - 0.5), 0.11, KitMesh.STEEL)
