@@ -6037,3 +6037,26 @@ Claude Code · `refonte/isuzu-fvz-ct` · `main` à [cec52a85](https://github.com
 - **Conflits** — `log.md` seulement : entrées des deux branches gardées. Aucun fichier de véhicule touché par `main`, donc pas de nouvel export.
 - **Essais refaits sur la version fusionnée** — Web, Standard : six chocs (mêmes points de vie perdus), menu puis course contre sept adversaires et cockpit, 0 erreur de page. Godot : import, parties Standard Classique et xHigh Fury, 0 `SCRIPT ERROR`.
 - **Non refait** — Six chocs Godot, et l'arène Pacific Fury, essayée dans sa propre pull request.
+
+## 25 décembre 2026 — La Catapulte (aq) · Nouveau véhicule Classics, Audi Sport quattro de route de 1984
+
+Claude Code · `feat/classics-audi-sport-quattro` · base `main` à [2903b11](https://github.com/aqmtsoudage/Destruction-Fury/commit/2903b11) · Web et Godot
+
+- **Demande.** Dixième Classics : modèle complet, intégration dans les deux jeux, contrôles et planche. Pull request sans fusion.
+- **Avant.** 55 véhicules ; aucun moteur à cinq cylindres : la famille sonore serait retombée sur le quatre cylindres.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — Bloc `AQ-BLOCK` (nouveau) : `AQSkin`, `AQBump`, `hullfix_aq`, `aq_x`, `aq_habitacle`, `aq_uv`, `rim_aq`. `SPEC0`, `GAME`, `RK`, `EXH` et table des jantes : entrées `aq`. Aucune fonction commune modifiée.
+- **[docs/index.html](docs/index.html)** — `TYPES.aq`, `VNAME`, `CATS` (entre `ec` et `d1`, ordre des masses), `SIL.aq` tirée du modèle, `FLUSH`, `KITSP` (l'aileron de la boutique remplace celui du modèle), `ENGP`, `ENGL`, `ENGT.i5`, `ENGF` (`cyl===5` → `i5`).
+- **Godot** — [vehicle_types.gd](scripts/data/vehicle_types.gd) `NAMES`, `REAL` ; [shop.gd](scripts/data/shop.gd) `CATS` ; [silhouettes.gd](scripts/ui/silhouettes.gd) ; [car_damage.gd](scripts/vehicle/car_damage.gd) `FLUSH` ; [shop_kit.gd](scripts/vehicle/shop_kit.gd) `OWN_WING` ; [sound.gd](scripts/core/sound.gd) `ENGT.i5`, `ENGP`, `_family` ; [vehicles_meta.gd](assets/vehicles/vehicles_meta.gd) bloc `aq`.
+- **[tools/sounds/gen_i5.py](tools/sounds/gen_i5.py)** (nouveau) — `eng_i5.wav` tiré d'`eng_i6.wav` : cinq allumages gardés sur six à chaque cycle, écarts entre cylindres, sifflement de turbine en charge. L'ordre 2,5 domine ses voisins à tous les régimes. Le fichier n'est demandé que par un véhicule à cinq cylindres ; les autres sons ne changent pas.
+- **[tools/dfv_package.py](tools/dfv_package.py)** — `DEFAULT_IDS` : `aq`. Quatre paquets propres à `aq`, `rim_aq.jpg`, fiche et vignette. Aucun autre modèle régénéré.
+- **Équilibrage** — Données réelles de la version route et lois communes ; aucune règle modifiée.
+- **Export** — Standard 49 162 triangles, xHigh 144 430 ; 45 maillages, 25 matières ; `CHECKW=1` : WHEELCLASH 0 dans les deux qualités. Échelle × 1,38 appliquée une fois : 4,160 → 5,741 m.
+- **Fidélité** — Aucun plan de la version route : mesures sur photos calées. IoU au contour relevé à la main 99,0 et 99,3 % (profils), 98,5 % (face), 98,7 % (dos), contour lisible à 25 à 59 % ; détourage automatique 97,5 à 98,5 %. Courbes : médiane 1,9 à 3,4 mm, moyenne 2,4 à 5,0 mm, objectifs de 2 et 3 mm non atteints dans l'ensemble. Détail dans [guides/aq.md](guides/aq.md).
+- **Tests Web** (Chromium, rendu logiciel) — Parties réelles à huit voitures : Classique Standard (Stade), Nawak Low (Alaska), Fury xHigh (Stade), poursuite et cockpit, bon paquet et `eng_i5.wav` chargés, 0 erreur de page. Six chocs, perte de roue et arrachement en Low et xHigh relus (banc `web_test.js` joué par une copie hors dépôt, défaut de démarrage déjà consigné). `drive_web.js`, `pilote_web.js` (Standard, xHigh), `lots_web.js` (Standard Classique, xHigh Fury, 9 états, copie au chemin adapté) : 0 écart.
+- **Tests Godot** (4.7, OpenGL logiciel) — Import ; six chocs, perte de roue et démontage complet en Low, les mêmes sauf démontage en xHigh ; `drive.tscn` : 0 écart avec le Web ; `pilote.gd` xHigh, `cockpit_match.gd` (xHigh Fury), `lots.tscn` Standard (5 stades) : 0 écart.
+- **Parties Godot** — Huit voitures, `aq` en joueur : Low Nawak, Standard Fury, xHigh Classique ; perte de roue en Low et xHigh (`fury_match.gd` et `wheel_damage.gd`, copies hors dépôt visant `aq`) : OK.
+- **Menus Web** — Carte, fiche, garage et départ relus en Standard, 0 erreur de page. Menus Godot non relus à l'écran.
+- **Paquets** — `test_dfv_packages.py` : 56 modèles valides par qualité. `test_web_vehicle_packages.js` échoue, à l'identique sur `main` (« PILP is not defined »). `paint_check.py palette` signale deux couleurs Nawak gratuites et premium, déjà le cas avant.
+- **Coût** — Huit véhicules identiques dans le champ, Web Standard, 960 × 540, rendu logiciel, médiane de douze images : `aq` 872 et 879 ms, `ec` 922 ms ; 133 à 136 dessins des deux côtés. Relatif seulement, pas une mesure de fluidité sur appareil.
+- **Limites** — Aucun essai sur iPhone, Mac Intel, PC ou carte graphique réels, ni en multijoueur ; son non jugé à l'oreille ; rouge estimé d'après photos.
+- **Reprise** — pull request ouverte vers `main`, fusion à la demande du propriétaire.

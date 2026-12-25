@@ -1,3 +1,14 @@
+# aq · feat/classics-audi-sport-quattro
+
+## État livré · La Catapulte (aq), dixième Classics, jouable sur Web et Godot
+
+25 décembre 2026. Nouveau véhicule d'après l'Audi Sport quattro de route de 1984, pull request, fusion à la demande du propriétaire. Standard 49 162 triangles, xHigh 144 430, 45 maillages, 25 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/aq.md ; essais dans log.md.
+
+- Planche : guides/vehicules/aq.jpg.
+- Ajout commun : famille sonore `i5` (cinq cylindres), chargée par `aq` seule.
+- Ouvert : dessus non mesuré, faute de plan ou de photo zénithale ; teinte du rouge estimée ; son non jugé à l'oreille ; aucun essai sur appareil réel ni en multijoueur.
+- Prochaine action : essai par le propriétaire sur iPhone et PC.
+
 # ct · refonte/isuzu-fvz-ct
 
 ## État livré · Izouzou Citerne refaite, jouable sur Web et Godot
