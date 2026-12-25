@@ -6009,4 +6009,4 @@ Claude Code · `refonte/isuzu-fvz-ct` · base `main` à [24fe8cf6](https://githu
 - **Tests Godot** (4.7, OpenGL logiciel) — Import 0 erreur ; six chocs en Low, Standard et xHigh, 0 `SCRIPT ERROR` (sur le paquet final : les six en Low, avant, arrière et côté en xHigh) ; parties Low Classique, Standard Nawak et xHigh Fury contre sept adversaires, paquet Standard puis xHigh bien chargé, rejouées sur le paquet final ; `cockpit_fit.gd`, `pilote.gd`, `wheel_damage.gd`, `crush_box.gd`, `echappement.gd`, `drive.tscn` : OK.
 - **Coût** — Huit camions très abîmés dans le champ, rendu logiciel, en images par seconde (relatif seulement) : web Low 1,7 → 1,3, Standard 1,4 → 0,8. Au niveau de `dp`.
 - **Limites** — Intérieur de la face visible après un choc frontal très violent. Aucun essai sur iPhone, PC ou carte graphique réels, ni en multijoueur.
-- **Reprise** — Pull request ouverte, fusion à la demande du propriétaire.
+- **Reprise** — [PR 250](https://github.com/aqmtsoudage/Destruction-Fury/pull/250), fusion demandée par le propriétaire.
