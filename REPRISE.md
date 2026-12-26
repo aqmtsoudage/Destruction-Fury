@@ -2,7 +2,7 @@
 
 ## État livré · La Tranchante (hc), nouvelle Voiture, jouable sur Web et Godot
 
-26 décembre 2026. Nouveau véhicule d'après la Honda Civic Type R FL5 européenne de 2023. Pull request sans fusion automatique. Standard 49 145 triangles, xHigh 145 733, 52 objets, 25 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/hc.md ; essais dans log.md.
+26 décembre 2026. Nouveau véhicule d'après la Honda Civic Type R FL5 européenne de 2023. [PR 261](https://github.com/aqmtsoudage/Destruction-Fury/pull/261), sans fusion automatique. Standard 49 145 triangles, xHigh 145 733, 52 objets, 25 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/hc.md ; essais dans log.md.
 
 - Planche : guides/vehicules/hc.jpg.
 - Ajout commun : clé facultative `gaten` pour un hayon incliné ; `u8` inchangé.
