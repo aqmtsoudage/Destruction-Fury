@@ -130,6 +130,11 @@ static func door_fit(car: Car, d: Vector3) -> Vector3:
 	return d
 
 
+## Rugosité de la tôle : en Low, sans couche de vernis, elle baisse pour garder le reflet net du vernis (LQR du jeu web).
+static func _rgh(f: Dictionary, low: bool) -> float:
+	return maxf(0.12, float(f["r"]) * 0.38) if low and float(f["c"]) > 0.5 else float(f["r"])
+
+
 ## Pose une finition (Shop.FINISHES) sur le matériau de carrosserie : métal, rugosité, vernis,
 ## paillettes et second ton. Low : ni vernis, ni paillettes, ni second ton (pas de lecture de plus) ;
 ## Standard : vernis ; High et plus : paillettes et second ton. Le caisson (cargo, teinte tint) garde
@@ -140,11 +145,12 @@ static func finish(p: ShaderMaterial, fid: int, t2: int, fury: bool) -> void:
 	var low := Quality.level() == 0
 	var cf: Dictionary = Shop.FINISHES[Shop.PATINEE if fury else Shop.VERNIE]
 	p.set_shader_parameter("paint_metallic", f["m"])
-	p.set_shader_parameter("paint_roughness", f["r"])
+	p.set_shader_parameter("paint_roughness", _rgh(f, low))
+	p.set_shader_parameter("uni", 0.66 if float(f["m"]) < 0.1 and float(f["c"]) > 0.5 else 1.0)
 	p.set_shader_parameter("clearcoat_amount", 0.0 if low else float(f["c"]))
 	p.set_shader_parameter("coat_rough", f["cr"])
 	p.set_shader_parameter("env_fin", Vector2(f["es"], f["eb"]))
 	p.set_shader_parameter("flake", f["fl"])
 	p.set_shader_parameter("fin_shift", Vector2(f["s"], f["e"]) if t2 != 0 else Vector2.ZERO)
 	p.set_shader_parameter("tone2", Shop.color(t2))
-	p.set_shader_parameter("cargo_fin", Vector4(cf["m"], cf["r"], 0.0 if low else minf(float(cf["c"]), float(f["c"])), cf["fl"]))
+	p.set_shader_parameter("cargo_fin", Vector4(cf["m"], _rgh(cf, low), 0.0 if low else minf(float(cf["c"]), float(f["c"])), cf["fl"]))

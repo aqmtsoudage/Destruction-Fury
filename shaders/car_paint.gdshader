@@ -49,7 +49,8 @@ uniform float flake = 0.14;                     // paillettes (HQ) : force du br
 uniform vec2 fin_shift = vec2(0.0, 1.0);        // second ton (HQ) : quantité, exposant de l'angle rasant
 uniform vec3 tone2 : source_color = vec3(0.0);
 uniform vec2 env_fin = vec2(1.0, 0.38);         // faux reflets : force du reflet du vernis, rugosité du flou
-uniform vec4 cargo_fin = vec4(0.35, 0.38, 0.85, 0.14); // caisson : métal, rugosité, vernis, paillettes
+uniform vec4 cargo_fin = vec4(0.0, 0.45, 1.0, 0.0); // caisson : métal, rugosité, vernis, paillettes
+uniform float uni = 1.0;                        // teinte des unies (0,66) : gardée quand leur part de métal est passée au vernis
 uniform float burn = 0.0;
 uniform float glow = 0.0;
 uniform float rust_amount = 0.0;
@@ -227,8 +228,17 @@ vec4 crumple(vec3 q, vec3 n, vec3 w, float k) {
 	return vec4(normalize(n + t * k), h);
 }
 
+// Bord d'une bande : un pixel de fondu à toute distance (fwidth), sinon il fait des escaliers que le MSAA ne voit pas.
 float bnd(float v, float a, float b) {
-	return smoothstep(a - 0.006, a + 0.006, v) - smoothstep(b - 0.006, b + 0.006, v);
+	float e = clamp(fwidth(v) * 0.75, 0.004, 0.08);
+	return smoothstep(a - e, a + e, v) - smoothstep(b - e, b + e, v);
+}
+
+// Damier (cases de côté 1) moyenné sur le pixel.
+float chk(vec2 p) {
+	vec2 w = max(fwidth(p), vec2(0.001));
+	vec2 i = 2.0 * (abs(fract((p - 0.5 * w) * 0.5) - 0.5) - abs(fract((p + 0.5 * w) * 0.5) - 0.5)) / w;
+	return 0.5 - 0.5 * i.x * i.y;
 }
 
 // Un chiffre de l'image digits (10 cases côte à côte) ; q de 0 à 1.
@@ -263,13 +273,13 @@ vec3 livery(vec3 c, inout float rr) {
 		m2 = bnd(y, y0 + u.y + 0.03, y0 + u.y + 0.03 + u.w) * sd;
 	} else if (liv_t == 4) {
 		float yb = mix(yl, yh, u.y);
-		m1 = 1.0 - step(yb, y);
+		m1 = bnd(y, -9.0, yb);
 		m2 = bnd(y, yb, yb + u.w);
 	} else if (liv_t == 5) {
 		float q = u.y;
 		float y0 = mix(yl, yh, 0.35);
 		float inb = bnd(y, y0, y0 + 2.0 * q) * step(hw * 0.8, ax);
-		float ck = mod(floor(z / q) + floor((y - y0) / q), 2.0);
+		float ck = chk(vec2(z, y - y0) / q);
 		m1 = inb * ck;
 		m2 = inb * (1.0 - ck);
 	} else if (liv_t == 6) {
@@ -524,7 +534,7 @@ void fragment() {
 	// Creux : la tôle enfoncée est plus sombre (elle reflète le sol et l'ombre de la caisse), ce qui
 	// fait ressortir les bosses même sans reflets (Compatibility).
 	float cav = smoothstep(0.05, 0.35, dmg) * (1.0 - v_cov);
-	ALBEDO = pc * expo * mix(vec3(1.0), vec3(0.0232, 0.0185, 0.016), brn) * dl * (1.0 - 0.16 * cav);
+	ALBEDO = pc * expo * df_k(cargo ? (cargo_fin.x < 0.1 ? 0.66 : 1.0) : uni) * mix(vec3(1.0), vec3(0.0232, 0.0185, 0.016), brn) * dl * (1.0 - 0.16 * cav);
 	ao *= max(0.25, 1.0 - v_crs * 0.2 - vall * 0.45 - v_cov * 0.5 - cav * 0.25);
 	AO = clamp(ao * (1.0 - occ * 0.85) / dl, 0.0, 1.0);
 	AO_LIGHT_AFFECT = 0.0;
@@ -532,10 +542,19 @@ void fragment() {
 	ROUGHNESS = clamp(rgh, 0.0, 1.0);
 	CLEARCOAT = cc;
 	CLEARCOAT_ROUGHNESS = coat_rough;
+	float sv = cc * (1.0 - met);
+	if (env_k > 0.0) {
+		SPECULAR = 0.5 * (1.0 - sv);     // sous le vernis, plus d'interface avec l'air : un seul reflet, net (car_env)
+	} else {
+		// La sonde de reflets n'éclaire que la couche de base, jamais le vernis : le reflet net du vernis passe par elle.
+		ROUGHNESS = clamp(mix(rgh, coat_rough, sv), 0.0, 1.0);
+		SPECULAR = 0.5 - 0.08 * sv;      // un peu moins fort en rasant : même mesure que env_fin.x
+		CLEARCOAT = cc * met;
+	}
 	vec3 em = vec3(0.9, 0.28, 0.05) * glow;
 	if (env_k > 0.0 && FRONT_FACING) {
 		// Faux reflets (rendu sans sonde, car_env.gdshaderinc) : le vernis reflète le ciel de plus en plus
-		// vers l'incidence rasante, le fond métallique reflète en teinte de la peinture. Ni sur la tôle
+		// vers l'incidence rasante, le fond métallique reflète l'arène floue en teinte de la peinture. Ni sur la tôle
 		// rayée, écaillée, sale ou brûlée (gl), ni dans l'ombre de la caisse. La finition règle la force
 		// du reflet du vernis et son flou (env_fin : net sur le vernis, flou sur la satinée, nul sur la mate) ;
 		// les dégâts le floutent comme avant (rgh - p_rgh).
@@ -543,9 +562,13 @@ void fragment() {
 		float ra = clamp(ao * (1.0 - occ * 0.85), 0.0, 1.0);
 		// Le vernis est lisse au-dessus des paillettes : le reflet suit sa normale (n_cc), sans scintillement.
 		// (Au plus le ciel lui-même à l'angle rasant : un vernis ne renvoie jamais plus que ce qu'il reçoit.)
-		vec3 f = (vec3(min(car_fresnel(n_cc, VIEW, 0.04) * ENV_GAIN * p_env.x, 1.0))
-			+ mix(vec3(0.04), pc, met) * (1.0 - clamp(rgh, 0.0, 1.0)) * 0.6) * gl;
-		em += car_env(n_cc, VIEW, INV_VIEW_MATRIX, clamp(rgh - p_rgh + p_env.y, 0.0, 1.0) * 3.0) * f * ra * env_k;
+		vec3 f = vec3(min(car_fresnel(n_cc, VIEW, 0.04) * p_env.x, 1.0)) * gl;
+		vec3 rf = car_env(n_cc, VIEW, INV_VIEW_MATRIX, clamp(rgh - p_rgh + p_env.y, 0.0, 1.0) * 3.0) * f;
+		if (met > 0.05) {
+			// Fond métallisé : l'arène floue, dans la teinte de la peinture.
+			rf += car_env(n_cc, VIEW, INV_VIEW_MATRIX, 2.0 + clamp(rgh, 0.0, 1.0) * 5.0) * df_in(pc) * met * 0.65 * gl;
+		}
+		em = car_add(em, rf * ra * env_k);
 	}
 	EMISSION = em;
 	if (ck_cut && dent_k > 0.5 && lpos.y > ck_belt && lpos.z < ck_front.x - max(lpos.y - ck_front.z, 0.0) * ck_front.y

@@ -3,8 +3,9 @@
 // (flat_mask, tenu à jour par scripts/arena/ground_marks.gd) : abaissée de 4 cm, penchée de
 // 0,9 rad, hauteur × 0,35 (tuftUpd du jeu web).
 shader_type spatial;
-render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx, skip_vertex_transform;
+render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx, skip_vertex_transform, alpha_to_coverage;
 #include "res://shaders/inc/rendu.gdshaderinc"
+global uniform float df_a2c;       // 1 : découpe répartie sur les échantillons du MSAA (Quality.a2c)
 
 uniform sampler2D tuft_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D flat_mask : filter_nearest, repeat_disable;
@@ -40,8 +41,11 @@ void vertex() {
 void fragment() {
 	vec4 t = texture(tuft_tex, UV);
 	ALBEDO = df_out(df_in(t.rgb) * COLOR.rgb);
+	// Découpe sur un pixel, répartie sur les échantillons du MSAA (a2c du jeu web) : 0,1 + 0,4 = bord à 0,5.
 	ALPHA = t.a;
-	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	ALPHA_SCISSOR_THRESHOLD = df_a2c > 0.5 ? 0.1 : 0.5;      // sinon découpe franche au bord
+	ALPHA_ANTIALIASING_EDGE = 0.4;
+	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
 	ROUGHNESS = 0.9;
 	METALLIC = 0.0;
 	NORMAL = normalize(v_n);

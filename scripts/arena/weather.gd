@@ -12,7 +12,7 @@ extends Node3D
 ##   donne la couleur qui, après le tonemap de Godot, s'affiche pareil (untonemap).
 ## - Ciel : photos de ciels réels (sky.gdshader, tools/gen_sky.py) fondues selon les nuages et le
 ##   brouillard, éclairs, variables globales df_sky et df_sky2. Les reflets « Simples » viennent
-##   d'un cube tiré de la photo du temps de départ (Backdrop.sky_env_cube).
+##   d'une bande précalculée par arène et par moment (Backdrop.arena_cube).
 ## - Météo (High et xHigh seulement, comme le jeu web) : soleil, couvert, pluie, orage,
 ##   brouillard. En « Auto », elle change toute seule, aussi derrière le menu. La pluie mouille
 ##   le sol et fait glisser (Car._surf). Stade, Clairière et Parking seulement : les autres
@@ -186,8 +186,11 @@ var _hills: MeshInstance3D
 var _head: SpotLight3D
 var _head2: SpotLight3D
 var _lamp_pos := {}           # voiture → [hauteur, avant] de ses phares (hlY / hlZ du jeu web)
-## Cube de reflets peint à la main (reflets « Simples », voir Reflections).
+## Cube de reflets de l'arène (reflets « Simples », voir Reflections).
 var env_cube: Cubemap
+## Lumière du ciel de l'instant / celle de la bande de reflets (uniforme global df_env, sonde de Reflections).
+var env_gain := Vector3.ZERO
+var _env_ref := Color(1.0, 1.0, 1.0)   # lumière moyenne du ciel (linéaire) au départ
 
 
 func _init(p_arena: Arena, p_env: Environment, p_sun: DirectionalLight3D, p_sky: ShaderMaterial) -> void:
@@ -487,8 +490,9 @@ func _apply_time_of_day() -> void:
 		expo = _exposure * 1.08
 	_exposure = expo / 1.08
 	env.tonemap_exposure = _exposure
-	if dome:
-		env_cube = Backdrop.env_cube(true, 256 if hq else 128, true)
+	# Reflets « Simples » : la bande de l'arène et du moment, avec la lumière du ciel qu'elle représente.
+	env_cube = Backdrop.arena_cube(arena.kind, night, 256 if hq else 128)
+	_env_ref = (_hemi_s + _hemi_g) * 0.5 * _hemi_i
 	for l in _floods:
 		l.visible = night or dome
 	for b in _beams:
@@ -558,6 +562,13 @@ func _set_hemi(i: float) -> void:
 	hemi_dn.light_color = dc
 	hemi_up.light_energy = i
 	hemi_dn.light_energy = i
+	# Les reflets suivent la lumière du ciel (nuages, soir des bois, éclair), comme cenvK du jeu web.
+	var c0 := (_hemi_s + _hemi_g) * 0.5 * i
+	var g := Vector3(c0.r / maxf(_env_ref.r, 0.001), c0.g / maxf(_env_ref.g, 0.001), c0.b / maxf(_env_ref.b, 0.001)).clampf(0.2, 3.0)
+	if not g.is_equal_approx(env_gain):
+		env_gain = g
+		RenderingServer.global_shader_parameter_set("df_env", g)
+		Reflections.follow(g)
 
 
 ## Règle key_gain et l'applique tout de suite : sous High, _process ne repasse pas par _apply_weather.
@@ -663,16 +674,6 @@ func _bind_sky() -> void:
 	sky_mat.set_shader_parameter("aurora_k", (0.8 if _tw else 1.0) if _ak else 0.0)
 	# Étoiles scintillantes (High et xHigh) : la photo de nuit seulement ; au crépuscule elles sont dans la photo.
 	sky_mat.set_shader_parameter("sky_stars", 1.0 if night and hq and not _sole else 0.0)
-	# Reflets « Simples » : la photo qui domine au départ (le cube peint du jeu web au Dôme).
-	if not _dome():
-		var k := 0
-		if w.z > 0.5 and n[3] != "":
-			k = 3
-		elif w.y > maxf(w.x, 1.0 - w.x - w.y):
-			k = 2
-		elif w.x > 1.0 - w.x - w.y:
-			k = 1
-		env_cube = Backdrop.sky_env_cube(n[k], 256 if hq else 128)
 
 
 ## Projecteurs du stade (High et xHigh, allumés la nuit et toujours au Dôme, quel que soit le

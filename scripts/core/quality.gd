@@ -129,14 +129,17 @@ static func res_scale() -> float:
 	var lo := TOUCH_MIN_PX if touch else 0.5
 	if in_menu:
 		r = maxf(r, dpr_ceil)
-	return clampf(maxf(lo, r) / screen_scale, 0.1, 1.0)
+	return clampf(maxf(lo, r) / screen_scale, 0.1, maxf(1.0, dpr_max / screen_scale))
 
 
 # ---------------------------------------------------------------- résolution adaptative (jeu web)
 ## Le jeu web dessine en pixels « CSS » × dpr : dpr part de dprCap (au plus 2,5 millions de
 ## pixels, au plus 2, au moins 1) puis RenderAdapt le baisse de 0,25 quand les images dépassent
 ## 22 ms et le remonte quand elles restent sous 17,5 ms. Ici, pixels CSS = pixels / screen_scale
-## (2 sur un écran Retina de Mac). Sur un écran ordinaire (échelle 1), dpr reste à 1.
+## (2 sur un écran Retina de Mac). Sur un écran ordinaire (échelle 1), dpr reste à 1, sauf en xHigh :
+## jusqu'à SSAA_MAX (suréchantillonnage, SSA du jeu web), que RenderAdapt abaisse si le jeu ralentit.
+const SSAA_MAX := 1.5
+const SSAA_PIXELS := 5.0e6
 
 ## Facteur d'échelle de l'écran (devicePixelRatio du navigateur).
 static var screen_scale := 1.0
@@ -162,13 +165,18 @@ static func init_dpr() -> void:
 		if OS.get_name() == "Windows":
 			s = maxf(s, snappedf(DisplayServer.screen_get_dpi() / 96.0, 0.25))
 	screen_scale = clampf(s, 1.0, 4.0)
+	touch = OS.has_feature("web") and bool(JavaScriptBridge.eval("matchMedia('(pointer:coarse)').matches", true))
 	var dmax := minf(screen_scale, 2.0)
+	var pixels := 2.5e6
+	if xq() and not touch and screen_scale < 1.5 and DisplayServer.get_name() != "headless":
+		var sc := Vector2(DisplayServer.screen_get_size()) / screen_scale
+		pixels = SSAA_PIXELS
+		dmax = maxf(1.0, minf(SSAA_MAX, sqrt(SSAA_PIXELS / maxf(1.0, sc.x * sc.y))))
 	var ws := Vector2(DisplayServer.window_get_size()) if DisplayServer.get_name() != "headless" else Vector2(1280, 720)
 	var css := maxf(1.0, ws.x * ws.y) / (screen_scale * screen_scale)
-	dpr = maxf(1.0, minf(dmax, sqrt(2.5e6 / css)))
+	dpr = maxf(1.0, minf(dmax, sqrt(pixels / css)))
 	dpr_ceil = dmax
 	dpr_max = dmax
-	touch = OS.has_feature("web") and bool(JavaScriptBridge.eval("matchMedia('(pointer:coarse)').matches", true))
 
 
 ## Part du public ou des décors construits (cr, dc).
@@ -180,6 +188,17 @@ static func shadow_size() -> int:
 	return SHADOW_SIZES[clampi(value("sh"), 0, 5)]
 
 
+## Low : FXAA à la place du MSAA (MSAA 2× en rendu Compatibilité, qui n'a pas le FXAA).
+static func fxaa() -> bool:
+	return level() == 0 and RenderingServer.get_current_rendering_method() != "gl_compatibility"
+
+
+## Images découpées (feuillage, public, herbe, grillage) réparties sur les échantillons du MSAA. Le rendu
+## Compatibilité ignore alpha_to_coverage : il garde la découpe franche, sinon les feuilles y grossissent.
+static func a2c() -> bool:
+	return level() > 0 and RenderingServer.get_current_rendering_method() != "gl_compatibility"
+
+
 ## Applique résolution, anticrénelage, filtrage anisotrope et ombres (le reste est lu à la
 ## construction de l'arène et des effets). Jeu web : MSAA sauf en Low, ombres PCF douces en
 ## High et xHigh, une seule carte d'ombre de la taille du réglage Ombres.
@@ -187,9 +206,12 @@ static func apply_viewport(vp: Viewport, sun: DirectionalLight3D) -> void:
 	_cache()
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = res_scale()
-	# Anticrénelage : MSAA 4x partout sauf en Low sur ordinateur (jeu web) ; au tactile toujours (bords nets
-	# de la carrosserie et des gradins, que la 3D soit rendue à 2 pixels CSS).
-	vp.msaa_3d = Viewport.MSAA_DISABLED if (level() == 0 and not touch) else Viewport.MSAA_4X
+	# Anticrénelage (« Lissage » du jeu web, techniques comparées dans guides/agents/performances.md) : MSAA 4x
+	# partout, téléphone compris (presque gratuit sur un GPU à tuiles) ; Low sur ordinateur : FXAA, le moins cher,
+	# ou MSAA 2x en Compatibilité, qui n'a pas le FXAA. xHigh ajoute le suréchantillonnage (init_dpr).
+	vp.msaa_3d = Viewport.MSAA_DISABLED if fxaa() else (Viewport.MSAA_2X if level() == 0 and not touch else Viewport.MSAA_4X)
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if fxaa() else Viewport.SCREEN_SPACE_AA_DISABLED
+	RenderingServer.global_shader_parameter_set("df_a2c", 1.0 if a2c() else 0.0)
 	# Filtrage anisotrope du sol comme le web : 16x en Textures 4K, 8x en High+, 4x sinon.
 	vp.anisotropic_filtering_level = (Viewport.ANISOTROPY_16X if value("tx") >= 3
 		else Viewport.ANISOTROPY_8X if hq() else Viewport.ANISOTROPY_4X)

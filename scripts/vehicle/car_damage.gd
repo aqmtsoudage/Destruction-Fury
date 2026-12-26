@@ -190,7 +190,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 	# Vitres : opaques, sauf quand l'habitacle se voit (sees_in ; jeu web : TR). Teinte propre et rugosité (gClean).
 	glass_mat = ShaderMaterial.new()
 	glass_mat.shader = load("res://shaders/car_glass_xq.gdshader" if sees_in(car.type_id) else "res://shaders/car_glass.gdshader")
-	_g_clean = Vector4(0.03, 0.032, 0.03, 0.36) if car.fury else Vector4(0.015, 0.02, 0.028, 0.24)
+	_g_clean = Vector4(0.03, 0.032, 0.03, 0.3) if car.fury else Vector4(0.015, 0.02, 0.028, 0.07)
 	glass_mat.set_shader_parameter("g", _g_clean)
 	var zwr = _m.get("zWR")
 	win = Vector3(float(_m.get("zWF", float(_t["L"]) * 0.2)), float(zwr) if zwr != null else -99.0, 1.0 if zwr != null else 0.0)
@@ -206,7 +206,6 @@ func setup(p_car: Car, model: Node3D) -> void:
 	# Vitres fixes du modèle : le verre commun (CarMats.vglass), avec les mêmes états et la même transparence.
 	var glass_st := glass_mat.duplicate() as ShaderMaterial
 	glass_st.set_shader_parameter("g", Vector4(0.012, 0.016, 0.02, 0.05))
-	glass_st.set_shader_parameter("metal", 0.4)
 	glass_st.set_meta("cockpit_fixed_glass", true)
 	Reflections.give_env(glass_st)
 	_mats.append(glass_st)
