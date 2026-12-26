@@ -2,7 +2,7 @@
 
 ## État livré · cinquième vue du bouton « Vue », Web et Godot
 
-26 décembre 2026. Caméra plus basse et plus proche, focale plus longue, regard loin devant ; la vue de poursuite reste celle par défaut. Détail et essais dans log.md, cotes dans guides/agents/vehicules.md. Pull request vers `main`, sans fusion automatique.
+26 décembre 2026. Caméra plus basse et plus proche, focale plus longue, regard loin devant ; la vue de poursuite reste celle par défaut. Détail et essais dans log.md, cotes dans guides/agents/vehicules.md. Pull request [#263](https://github.com/aqmtsoudage/Destruction-Fury/pull/263), sans fusion automatique.
 
 - Ouvert : aucun essai sur appareil réel ni en multijoueur.
 - Prochaine action : avis du propriétaire en jeu. Décors du Stade et de la Clairière : chantier séparé, branche `claude/affectionate-sagan-iraedg`.
