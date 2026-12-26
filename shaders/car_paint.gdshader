@@ -458,7 +458,7 @@ void fragment() {
 		so *= 1.0 - sn;
 		brn *= 1.0 - sn;
 	}
-	float rgh = p_rgh + dirt * 0.1;
+	float rgh = p_rgh + dirt * 0.05;      // moitié moins : sous un ciel plus clair dans les reflets, les taches de rugosité se lisaient comme un défaut
 	rgh = mix(rgh, 0.55, scr * 0.6) + M.b * 0.08 * dmg;
 	rgh = mix(rgh, 0.62, chp);
 	rgh = mix(rgh, 0.28 + 0.25 * M.b, bare);

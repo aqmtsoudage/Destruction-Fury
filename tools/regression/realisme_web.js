@@ -27,7 +27,7 @@ const srv = http.createServer((rq, rs) => {
   // accès aux variables internes, sans rien changer au jeu
   if (f.endsWith('index.html')) return rs.end(fs.readFileSync(f, 'utf8').replace('window.__derby={', 'window.__R={set pool(v){nextPool=v},get ENV(){return ENV},get HEMI(){return HEMI},get sun(){return sun},get fill(){return fill},get QS(){return QS},QP,get cam(){return cam},get MAT(){return MAT},get MOB(){return MOB}};window.__derby={')
     .replace('mkLiv(fury,cols[i%cols.length]);', '(window.__seed(4242+i*7),mkLiv(fury,CLS[i%CLS.length]));window.__seed(977+i);')
-    .replace('if(FXA)FXA();', 'window.__inf=Object.assign({},renderer.info.render);if(FXA)FXA();')
+    .replace('if(PFX)PFX();if(FXA)FXA();', 'window.__inf=Object.assign({},renderer.info.render);if(PFX)PFX();if(FXA)FXA();')
     .replace('focusCar=getFocus();', 'focusCar=window.__focus||getFocus();')
     .replace('renderer.shadowMap.enabled=true;', m => E.CHARGE === '1' ? m : '{const r0=renderer.render,c0=renderer.compile;renderer.render=function(...a){if(window.__draw||this.getRenderTarget())return r0.apply(this,a)};renderer.compile=function(...a){if(window.__draw)return c0.apply(this,a)}}' + m));
   fs.createReadStream(f).pipe(rs);

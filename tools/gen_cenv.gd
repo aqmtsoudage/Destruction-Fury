@@ -142,8 +142,9 @@ func _write(w: Node, shots: Array[Image], masks: Array[Image], path: String) -> 
 				var v := lin[f][y * s + x]
 				if _sky(masks[f], x, y):
 					var l := _lum(v)
-					var k := g * pow(maxf(0.05, l / mean), 0.4)
-					v *= 1.15 * k / (1.0 + l * k / 2.0)
+					# × 1,7 : le ciel est la source la plus claire que renvoie une tôle vernie ; plafond relevé (3,9 au lieu de 2,3)
+					var k := 1.7 * g * pow(maxf(0.05, l / mean), 0.4)
+					v *= 1.15 * k / (1.0 + l * k / 3.4)
 				else:
 					var p := Vector2(x + 0.5, y + 0.5) / s * 2.0 - Vector2.ONE
 					var h := (1.0 if f == 3 else -1.0 if f == 2 else p.y) / sqrt(1.0 + p.length_squared())
