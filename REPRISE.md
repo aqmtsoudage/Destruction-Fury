@@ -2,7 +2,7 @@
 
 ## État livré · reflets du ciel sur les carrosseries, lumière du Parking, finition de l'image en High et xHigh
 
-26 décembre 2026. Ciel 1,7 fois plus clair dans les reflets des voitures (17 bandes régénérées par jeu), soleil du Parking à 30° avec ombres longues, halo et contraste de pellicule sur ordinateur en High et xHigh, Web et Godot. Pull request ouverte, non fusionnée. Contrôles indépendants, essais retirés et mesures dans log.md ; règles dans guides/agents/vehicules.md, performances.md, validation.md et arenes.md.
+26 décembre 2026. Ciel 1,7 fois plus clair dans les reflets des voitures (17 bandes régénérées par jeu), soleil du Parking à 30° avec ombres longues, halo et contraste de pellicule sur ordinateur en High et xHigh, Web et Godot. Pull request [#260](https://github.com/aqmtsoudage/Destruction-Fury/pull/260), non fusionnée. Contrôles indépendants, essais retirés et mesures dans log.md ; règles dans guides/agents/vehicules.md, performances.md, validation.md et arenes.md.
 
 - Verdict des contrôles : gain réel mais faible sur la vue de jeu ; ce qui sépare encore le jeu des références tient aux décors (arbres à facettes, bitume uniforme), aux livrées très saturées et à la caméra, hors de ce chantier.
 - Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels ; coût du halo de Godot non mesuré ; finition laissée hors téléphone ; caméra inchangée (cadrage « basse et longue » essayé au banc seulement) ; vidéo de partie non faite.
