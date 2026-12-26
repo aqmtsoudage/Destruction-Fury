@@ -42,6 +42,7 @@ Pourquoi : dans un destruction derby, les dégâts sont la récompense de chaque
 Références : cherche sur Wikimedia Commons des photos de vraies voitures accidentées et de démolition derby (catégories « Demolition derby », « Car crashes », « Wrecked cars »). Note l'URL, l'auteur et la licence de chaque photo, sans les commiter. Décris ce qu'elles montrent avant de coder : comment la tôle plie, ce qui part en premier, ce qui reste attaché.
 
 Attendu, élément par élément :
+- Résistance selon le mode, dans les deux versions : dégâts divisés par 1,125 en Classique, 1 en Fury, 3 en Nawak (`resOf` dans docs/index.html, `Car.CLASSIC_RES` et `Car.res`). C'est une règle de jeu : ne pas la changer sans demande.
 - Carrosserie : bosses à bord net et fond froissé, plis en V qui suivent la direction du choc, tôle qui se tend autour de la zone enfoncée ; avant et arrière qui se tassent en accordéon (le capot se plie en toit, les ailes gonflent) ; toit qui s'écrase en tonneau ; montants et cadres de vitres qui se déforment avec la caisse.
 - Peinture : rayures dans le sens du frottement, vernis puis apprêt puis métal nu sur les arêtes des plis, rouille légère, boue et suie.
 - Phares et feux arrière : verre fêlé, puis bloc qui pend par ses fils et clignote, puis arraché avec éclats de verre au sol, logement vide sombre (réflecteur cassé visible).

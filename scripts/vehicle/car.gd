@@ -39,6 +39,7 @@ const LAYER_WORLD := 1
 const LAYER_CARS := 2
 const ZONE_K := [0.82, 0.42, 0.62, 0.62]   # part des dégâts d'une zone qui touche le moteur (hp)
 const HP_RES := 1.15   # résistance de la santé (+15 % pour tous les véhicules) : seuls les PV sont concernés, pas la tôle
+const CLASSIC_RES := 1.125   # mode Classique : santé, zones, tôle et roues +12,5 % pour tous les véhicules (resOf du jeu web)
 const WHEEL_RIP := 60.0   # dégâts à la roue (d × (1,4 − distance) × 1,8) d'un seul choc qui l'arrachent d'un coup
 
 ## Émis quand la voiture est éliminée. by = responsable (ou null), dq = disqualifiée (règle des 60 s).
@@ -114,7 +115,8 @@ var place := 0
 # --- modes (étape 5)
 var fury := false         # équipement Fury : bélier, blindage, pots à flammes
 var nawak := false        # mode Nawak : bonus et armes
-var res := 1.0            # résistance générale : tous les dégâts sont divisés par res (3 en Nawak)
+var res := 1.0            # résistance générale : tous les dégâts sont divisés par res (3 en Nawak, CLASSIC_RES en Classique)
+var _burn_res := HP_RES   # même chose pour ce qui ronge le moteur sans choc (feu, moteur écrasé)
 var ram := false          # bélier encore en place
 var fury_frame: Array = []    # cadre Fury : [nœud, maillage complet, maillage sans la grille du pare-brise (vue cockpit)]
 var item := ""            # objet Nawak en réserve ("" = aucun)
@@ -259,7 +261,8 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 	type_id = id
 	fury = mode == "fury"
 	nawak = mode == "nawak"
-	res = 3.0 if nawak else 1.0
+	res = 3.0 if nawak else (1.0 if fury else CLASSIC_RES)
+	_burn_res = HP_RES * (1.0 if nawak or fury else CLASSIC_RES)
 	arena = p_arena
 	paint_color = color
 	var t: Dictionary = VehicleTypes.TYPES[id]
@@ -357,8 +360,6 @@ func setup(id: String, p_arena: Arena, color: Color, mode := "classic") -> void:
 		damage.paint.set_shader_parameter("paint_roughness", 0.7)
 		damage.paint.set_shader_parameter("clearcoat_amount", 0.0)
 		damage.paint.set_shader_parameter("rust_amount", 1.0)
-	elif nawak:
-		ModeKit.build_eyes(self)
 	if Weather.beams:
 		CarExtras.beams(self)
 	particles = CarFx.new(self)
@@ -719,7 +720,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 	_collect_contacts(st)
 	# Le feu moteur ronge le moteur (jeu web : 0,45 PV/s).
 	if alive and damage and sim_t < damage._ef_t and shield_t <= 0.0:
-		hp -= 0.45 * dt / HP_RES
+		hp -= 0.45 * dt / _burn_res
 
 	# ---------------------------------------------------------- suspension (un rayon par roue)
 	var ytop := wr + RAY_UP
@@ -1110,7 +1111,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 
 	# Moteur écrasé (zone avant au-delà de 80) : il perd peu à peu ses PV.
 	if alive and zd[0] > 80.0 and shield_t <= 0.0:
-		hp -= dt * 0.4 * (zd[0] - 80.0) / 20.0 / HP_RES
+		hp -= dt * 0.4 * (zd[0] - 80.0) / 20.0 / _burn_res
 
 	st.linear_velocity = lv
 	st.angular_velocity = av

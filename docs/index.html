@@ -3014,7 +3014,7 @@ const MAT={dark:new THREE.MeshStandardMaterial({color:C3(0x1d1c1b),roughness:.75
  olive:new THREE.MeshStandardMaterial({color:C3(0x4f5530),roughness:.7}),red:new THREE.MeshStandardMaterial({color:C3(0x8e1d16),roughness:.6,metalness:.2}),
  rim:new THREE.MeshStandardMaterial({color:C3(0x8d8b86),roughness:.35,metalness:.85}),chrome:new THREE.MeshStandardMaterial({color:C3(0xb9b7b2),roughness:.25,metalness:.95}),
  head:new THREE.MeshStandardMaterial({color:0xffffff,emissive:C3(0xffe9b0),emissiveIntensity:1.6}),tail:new THREE.MeshStandardMaterial({color:C3(0x7a0d0d),emissive:C3(0xff2a14),emissiveIntensity:1}),
- eye:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.25}),gold:new THREE.MeshStandardMaterial({color:C3(0xd4a017),metalness:.9,roughness:.28,envMap:ENV}),bone:new THREE.MeshStandardMaterial({color:C3(0xe6dcc2),roughness:.65}),
+ gold:new THREE.MeshStandardMaterial({color:C3(0xd4a017),metalness:.9,roughness:.28,envMap:ENV}),bone:new THREE.MeshStandardMaterial({color:C3(0xe6dcc2),roughness:.65}),
  off:new THREE.MeshStandardMaterial({color:C3(0x2c2a28),roughness:.6})};
 {const T=(w,h,f,srgb)=>{const c=mkCv(w,h),x=c.getContext('2d');f(x,w,h);const t=new THREE.CanvasTexture(c);if(srgb!==false)t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t};
  const tire=T(512,64,(x,w,h)=>{x.fillStyle='#1d1c1b';x.fillRect(0,0,w,h);x.fillStyle='#252321';x.fillRect(0,0,w,19);x.fillRect(0,45,w,19);
@@ -3835,7 +3835,8 @@ const PREM={classic:[[0xd4a017,'Or',1,0],[0x39e61a,'Vert néon',0,0],[0x5b2a86,'
 /* finition et second ton d'une couleur (Shop.finish) : ceux de la peinture premium, sinon Vernie (Patinée en Fury) */
 const finOf=(md,v)=>{const p=PREM[md].find(p=>p[0]===v);return p?[p[2],p[3]]:[md==='fury'?7:0,0]};
 /* Nawak: every vehicle is 200 % tougher (all damage divided by 3) */
-let RES=1;
+/* résistance générale : tous les dégâts sont divisés par RES (Nawak 3, Classique +12,5 %, Fury 1) ; BRES : part qui vaut aussi pour le feu et le moteur écrasé (Classique) */
+const resOf=m=>m==='nawak'?3:m==='classic'?1.125:1;let RES=1,BRES=1;
 const drvName=t=>DRV[t.dk].n;
 for(const k in TYPES)TYPES[k].id=k;
 /* Catalogue : catégories puis véhicules du plus léger au plus lourd (mass). */
@@ -4219,7 +4220,7 @@ const SPOT=(()=>{let T=null;return()=>{if(T)return T;const k=MOB?1:2,c=mkCv(1024
  const t=new THREE.CanvasTexture(c);t.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());return T=t}})();
 /* numéro des portières : rond crème et chiffres noirs (plus de numéro sur le toit) */
 function portNum(n){const c=mkCv(128,128),x=c.getContext('2d');x.fillStyle='#f3ead8';x.beginPath();x.arc(64,64,60,0,7);x.fill();x.fillStyle='#141210';x.font='80px Anton, Impact, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(n),64,70);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
-const studGeo={},NWEG={w:new THREE.SphereGeometry(.15,14,10),p:new THREE.SphereGeometry(.065,10,8)};NWEG.w.userData.keep=NWEG.p.userData.keep=true;
+const studGeo={};
 function mkStuds(r,ww){const pos=[],nor=[],N=14;for(let i=0;i<N;i++)for(const xo of[-ww*.22,ww*.22]){const g=new THREE.ConeGeometry(.032,.1,5).toNonIndexed();g.translate(0,r+.03,0);g.rotateX((i+(xo>0?.5:0))/N*Math.PI*2);g.translate(xo,0,0);for(const v of g.attributes.position.array)pos.push(v);for(const v of g.attributes.normal.array)nor.push(v)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.userData.keep=true;return g}
 if(HQ)for(const k of['rim','chrome','steel','dark','rust'])if(MAT[k]&&!MAT[k].envMap){MAT[k].envMap=ENV;MAT[k].envMapIntensity=k==='dark'||k==='rust'?.5:1.1}
@@ -4329,8 +4330,7 @@ class Car{
    if(KIT.has('plates'))for(const sd of[-1,1])for(const zz of[.26,-.26])add(new THREE.BoxGeometry(.05,Hh*.46,L*.2),MAT.rust,sd*(W/2+.06),rd+Hh*.42,zz*L,{z:sd>0?2:3,th:32,r:.05});
    if(KIT.has('skull')){const g=new THREE.Group(),cr=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),MAT.bone);cr.scale.set(1,.92,1.1);cr.position.y=.2;cr.castShadow=true;g.add(cr);
     const j=new THREE.Mesh(new THREE.BoxGeometry(.2,.09,.16),MAT.bone);j.position.set(0,.06,.04);g.add(j);for(const x of[-.065,.065]){const ey=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),MAT.dark);ey.position.set(x,.22,.15);g.add(ey)}
-    g.position.set(0,K.hood?K.hood[0]:roof[0],K.hood?K.fz-.42:roof[1]+.6);tilt.add(g);this.parts.push({m:g,z:0,th:30,r:.15})}}
-   if(this.nw){const c=K.cab,ey=(c?c.yt:roof[0])+.1,ez=c?c.zf-c.rf+.06:roof[1]+.5;for(const sx of[-1,1]){const g=new THREE.Group(),wh=new THREE.Mesh(NWEG.w,MAT.eye);wh.scale.set(1,1.15,.75);wh.castShadow=true;g.add(wh);const pu=new THREE.Mesh(NWEG.p,MAT.dark);pu.position.set(sx*.035,-.03,.1);g.add(pu);g.position.set(sx*.19,ey,ez);tilt.add(g);this.parts.push({m:g,z:0,th:20,r:.12})}}}
+    g.position.set(0,K.hood?K.hood[0]:roof[0],K.hood?K.fz-.42:roof[1]+.6);tilt.add(g);this.parts.push({m:g,z:0,th:30,r:.15})}}}
   this.engPos=eng;
   {const u=this.paint.userData.u;u.uNum.value=F||lv.sk?null:portNum(this.num);u.uDoor.value.set(VD.door[0],VD.door[1],VD.door[2],0);u.uL2.value.set(VD.L2[0],VD.L2[1],VD.L2[2],0);u.uDr.value.z=F||lv.sk?0:1;if(XQ&&!F&&!lv.sk){const a=Math.floor(Math.random()*4);u.uSp.value.set(1,a,(a+1+Math.floor(Math.random()*3))%4,NOSPF[T.id]||0)}if(lv.sk&&SKN[lv.sk]){const S=SKN[lv.sk];u.uSkT.value=skinTex(S,T);u.uSk.value.set(-L/2,L/2,rd,rd+Hh+cH);u.uSk2.value.set(1,S.dir?1:0,0,0)}}
   for(const p of this.parts)if(p.bump)p.lo={th:22,k:'bump',s:Math.random()<.5?1:-1,b:.22,a:.08,f:9}
@@ -4391,7 +4391,7 @@ class Car{
    M[c.i*2].set(x*k,ux*v,y*uz-z*uy,H[0],y*k,uy*v,z*ux-x*uz,H[1],z*k,uz*v,x*uy-y*ux,H[2],0,0,0,1);
    const s=-c.sx,cy=Math.cos(c.ry),sy=Math.sin(c.ry),cz=Math.cos(c.rz),sz=Math.sin(c.rz);
    M[c.i*2+1].set(s*cy*cz,-cy*sz,s*sy,H[0],s*sz,cz,0,H[1],-s*sy*cz,sy*sz,s*cy,H[2],w.lost?1:0,0,0,1)}C.d=0}
- step(dt){if(this.slp){if(!this.moved())return;this.wake()}if(this.sunk){this.sink(dt);return}if(this.alive&&simT<(this.efT||0)&&!(this.shT>0))this.hp-=.45*dt;
+ step(dt){if(this.slp){if(!this.moved())return;this.wake()}if(this.sunk){this.sink(dt);return}if(this.alive&&simT<(this.efT||0)&&!(this.shT>0))this.hp-=.45*dt/BRES;
   const T=this.T,ip=this.in,m=this.m,sh=Math.sin(this.h),ch=Math.cos(this.h),fwx=sh,fwz=ch,rgx=-ch,rgz=sh,gnd=this.gnd,air=gnd<.05;
   const vf=this.vx*fwx+this.vz*fwz,vr=this.vx*rgx+this.vz*rgz,spd=Math.abs(vf),act=this.alive&&!this.hold&&!(this.flip>0);
   {const q=T.yr*1.17*dt;this.steer+=clamp((act?ip.st:0)-this.steer,-q,q)}
@@ -4444,7 +4444,7 @@ class Car{
   {const Fl=Fo+T.cd*vf*spd,soft=clamp(this.mud+(1-this.tar)*.25,0,1)*(1-this.ice),trip=Math.sign(vr)*m*G*TRIPK*soft*clamp((Math.abs(vr)-4)/8,0,1)*this.hc*Math.min(1,gnd);
    this.vert(dt,ffx+frx+fwx*Fl+kfx,ffz+frz+fwz*Fl+kfz,trip,act&&air?ip.brk-ip.thr:0)}
   const axw=fx/m,azw=fz/m;this.axL+=(axw*fwx+azw*fwz-this.axL)*.08;this.ayX+=(axw*fwz-azw*fwx-this.ayX)*.08;this.vf=vf;
-  if(this.alive&&this.zd[0]>80&&!(this.shT>0))this.hp-=dt*.4*(this.zd[0]-80)/20;
+  if(this.alive&&this.zd[0]>80&&!(this.shT>0))this.hp-=dt*.4*(this.zd[0]-80)/20/BRES;
   if(this.isFocus&&this.thrP>.8&&ip.thr<.1&&this.rpm>T.red*.68&&T.cyl===4&&!T.diesel&&!T.ev&&this.alive)popSnd(this.x,this.z);this.thrP=ip.thr;
  }
  /* pièces du modèle remplacées par la toupie : cachées après supLate (V.sup est commun au modèle et doit les connaître), hors gabarit de tonneau (mh).
@@ -5787,7 +5787,7 @@ function propSnd(bale,x,z,I){if(!AU.C)return;const C=AU.C,t=C.currentTime;AU.pr=
 
 /* ---------- game state ---------- */
 const STATS={};let state='load',prevState='play',cars=[],player=null,focusCar=null,simT=0,matchT=0,count=0,lastCount=9,specIdx=0,endT=0,winner=null,attractT=0,acc=0;
-let pType=store.get('type','x4'),nOpp=store.get('opp',7),mode=store.get('mode','classic');if(!TYPES[pType])pType='x4';if(!['classic','fury','nawak'].includes(mode))mode='classic';RES=mode==='nawak'?3:1;
+let pType=store.get('type','x4'),nOpp=store.get('opp',7),mode=store.get('mode','classic');if(!TYPES[pType])pType='x4';if(!['classic','fury','nawak'].includes(mode))mode='classic';RES=resOf(mode);BRES=mode==='classic'?RES:1;
 const cam={p:new THREE.Vector3(0,30,-60),l:new THREE.Vector3(),mode:0,shake:0,orb:0};
 /* doigt caméra (CarCamera.orbit_drag de Godot) : lacet x et élévation y ajoutés à la vue, px py à l'image d'avant, id du doigt posé ;
    en vue cockpit, x tourne la tête du pilote, LOOK rad (80°) au plus de chaque côté : au-delà, la roue arrière est à nu */
@@ -6095,7 +6095,7 @@ $('menu').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(
 {let rt=0;addEventListener('resize',()=>{cancelAnimationFrame(rt);rt=requestAnimationFrame(()=>{if(!$('menu').hidden)render()})})}
 /* Zone où montrer le véhicule 3D (écran du menu affiché), en pixels CSS ; null sans véhicule. */
 function menuStage(){if($('menu').hidden||!CAR_SC.includes(screen))return null;const el=document.querySelector('#menu .sc:not([hidden]) .stage');if(!el)return null;const r=el.getBoundingClientRect();return r.width>20&&r.height>20?r:null}
-function setMode(m){if(m===mode)return;mode=m;RES=m==='nawak'?3:1;store.set('mode',mode);document.body.classList.toggle('fury',mode==='fury');document.body.classList.toggle('nawak',mode==='nawak');pend=null;render();if(custOpen)showGarage();else if(state==='attract')newMatch(true)}
+function setMode(m){if(m===mode)return;mode=m;RES=resOf(m);BRES=m==='classic'?RES:1;store.set('mode',mode);document.body.classList.toggle('fury',mode==='fury');document.body.classList.toggle('nawak',mode==='nawak');pend=null;render();if(custOpen)showGarage();else if(state==='attract')newMatch(true)}
 document.body.classList.toggle('fury',mode==='fury');document.body.classList.toggle('nawak',mode==='nawak');
 function reloadTo(h,n,art){try{localStorage.setItem('df_sw',JSON.stringify({h,n,art,t:Date.now()}))}catch(e){}LDT.on=true;LDT.p=0;ldShow(h,n,art);$('go').disabled=true;requestAnimationFrame(()=>requestAnimationFrame(()=>location.reload()))}
 /* réglages graphiques : clé, nom, min, max, pas, texte de la valeur, effet. Un texte seul ouvre un groupe. ↻ : pris en compte au rechargement */

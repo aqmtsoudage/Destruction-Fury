@@ -82,9 +82,10 @@ func _car(m, id: String):
 	return c
 
 
+## 20 cm au-dessus du sol : plus bas, le nez d'un camion un peu tassé touchait la pente du mur et bloquait la voiture sur place.
 func _put(m, c, z: float, h: float, v: float) -> void:
 	var b := Basis(Vector3.UP, h)
-	c.global_transform = Transform3D(b, Vector3(0.0, m.arena.height_at(0.0, z) + 0.12, z))
+	c.global_transform = Transform3D(b, Vector3(0.0, m.arena.height_at(0.0, z) + 0.2, z))
 	c.linear_velocity = b.z * v
 	c.angular_velocity = Vector3.ZERO
 	c.reset_physics_interpolation()

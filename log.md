@@ -6181,3 +6181,17 @@ Claude Code · `claude/charming-rubin-53hq4w` · base [7a077ff](https://github.c
 - **Tests** — `lots_web.js` (`ht`, `tw`, `dp`, puis `rm`, `u3`, `ji`) : 0 écart. `crush_box.gd`, `wheel_damage.gd` 0 et 1 : réussis. `epaves_web.js` : 5 échecs au hasard sur 48 passages, 4 sur 15 avec l'ancienne version. Deux de ces échecs, « points changés au réveil » (`u8` 478, `a6` 34), n'ont été vus qu'avec la nouvelle ; non reproduits en 36 passages de plus, cause non trouvée (piste : lot de loin refait entre les deux images).
 - **Non testé** — Temps par image sur carte graphique, iPhone et PC réels, Standard et au-dessus pour le temps par image, High et xHigh, multijoueur.
 - **Reprise** — Pull request à la demande du propriétaire. Piste pour un vrai gain web : regrouper aussi les tôles et pièces bosselées posées au sol.
+
+## 26 décembre 2026 — Nawak sans yeux, Classique plus résistant de 12,5 %
+
+Claude Code · `claude/charming-rubin-53hq4w` · base [302819b](https://github.com/aqmtsoudage/Destruction-Fury/commit/302819b5), `main` fusionné (PR 255, `aq`) · Web et Godot
+
+- **Demande du propriétaire** — Retirer les yeux posés par défaut en Nawak ; santé et résistance de tous les véhicules augmentées de 10 à 15 % en Classique. Changement d'équilibre demandé explicitement.
+- **Yeux** — Avant : deux gros yeux sur le toit de chaque voiture en Nawak. Retirés : [docs/index.html](docs/index.html) `Car.build`, `NWEG`, `MAT.eye` ; [mode_kit.gd](scripts/vehicle/mode_kit.gd) `build_eyes`, [car.gd](scripts/vehicle/car.gd) `setup`.
+- **Résistance** — En Classique, tous les dégâts sont divisés par 1,125 : points de vie, zones, roues et tôle (`resOf`, `RES` ; `CLASSIC_RES`, `res`). Le feu et le moteur écrasé rongent aussi 12,5 % moins vite (`BRES` ; `_burn_res`). Un seul facteur, pour ne pas cumuler santé et résistance. Fury (1) et Nawak (3) inchangés.
+- **Écart entre versions, déjà présent, non modifié** — Godot divise en plus les pertes de points de vie par 1,15 dans tous les modes (`HP_RES`, depuis `35be61a7`) ; le jeu web ne l'a jamais eu.
+- **Fusion de `main`** — Conflits sur `FLUSH`, `KITSP` et `HOODF` (docs/index.html) et sur ce journal : les deux côtés gardés.
+- **Bancs** — `fury_kits.gd` vérifie maintenant l'absence des yeux. `crush_box.gd` repose les voitures 20 cm au-dessus du sol au lieu de 12 : le nez de `cy` un peu tassé touchait la pente et la bloquait sur place. L'ancienne version échouait de même avec des chocs de 10,8 à 11,6 m/s ; seuil inchangé, ancienne et nouvelle versions réussies.
+- **Tests** (Low) — Même choc sur `x4`, `ht`, `ct`, `aq` dans les trois modes : web, Classique 23,8 → 21,2 PV (`x4`), Fury et Nawak identiques à avant ; Godot 18,4 PV, soit le même choc divisé par 1,15. Matchs de 40 à 50 s en Nawak et en Classique : 0 erreur dans les deux versions. Capture web Nawak : plus d'yeux. `aq`, six chocs : aucun élément dans le vide, web et Godot. `lots_web.js` (`aq`, `tw`, `ht`), `epaves_web.js` (2 passages), `crush_box.gd`, `wheel_damage.gd` 0 et 1 : réussis. `fury_kits.gd` 0 : un seul échec, « ancrage modifié », présent aussi avant.
+- **Non testé** — Durée moyenne des matchs, Standard et au-dessus (sauf `wheel_damage`), multijoueur entre deux versions différentes, appareils réels.
+- **Reprise** — Pull request et fusion demandées par le propriétaire.
