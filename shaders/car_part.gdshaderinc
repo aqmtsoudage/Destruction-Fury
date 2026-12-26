@@ -124,9 +124,9 @@ void fragment() {
 		// Pièce en métal brillant du rendu Compatibilité : mêmes reflets que car_metal.gdshader.
 		if (env_k > 0.0 && FRONT_FACING) {
 			float x = 1.0 - clamp(dot(NORMAL, normalize(VIEW)), 0.0, 1.0);
-			vec3 f0 = mix(vec3(0.04), c, v_opt.w);
+			vec3 f0 = mix(vec3(0.04), df_in(c), v_opt.w);
 			vec3 f = (f0 + (vec3(1.0) - f0) * x * x * x * x * x) * (1.0 - clamp(roughness, 0.0, 1.0) * 0.8);
-			em += car_env(NORMAL, VIEW, INV_VIEW_MATRIX, clamp(roughness, 0.0, 1.0) * 4.0) * f * 1.5 * env_k;
+			em = car_add(em, car_env(NORMAL, VIEW, INV_VIEW_MATRIX, clamp(roughness, 0.0, 1.0) * 4.0) * f * env_k);
 		}
 	}
 	if (v_opt.w < 0.0 && v_opt.w > -1.5 && env_k > 0.0 && FRONT_FACING) {
@@ -138,11 +138,11 @@ void fragment() {
 		float rg = clamp(roughness + d * 0.3, 0.0, 1.0);
 		float m = metallic * (1.0 - d * 0.4);
 		float ra = occ ? clamp(1.0 - (1.0 - COLOR.r) / 0.6 * 0.85, 0.0, 1.0) : 1.0;
-		vec3 f0 = mix(vec3(0.04), c, m);
+		vec3 f0 = mix(vec3(0.04), df_in(c), m);
 		float x = 1.0 - clamp(dot(NORMAL, normalize(VIEW)), 0.0, 1.0);
 		float x5 = x * x * x * x * x;
 		vec3 f = (f0 + (vec3(1.0) - f0) * x5) * (1.0 - rg * 0.85) * (1.0 - brn) * ra * (1.0 - sn);
-		em += car_env(NORMAL, VIEW, INV_VIEW_MATRIX, rg * 4.0) * f * (m > 0.5 ? 1.6 : ENV_GAIN * 0.5) * env_k;
+		em = car_add(em, car_env(NORMAL, VIEW, INV_VIEW_MATRIX, rg * 4.0) * f * (m > 0.5 ? 1.0 : ENV_GAIN) * env_k);
 	}
 	EMISSION = em;
 }

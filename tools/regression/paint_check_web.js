@@ -164,6 +164,7 @@ const WIT_A = 0xd8261c, WIT_B = 0x1c4fd8;
   if (MODE === 'arene') {
     const tag = A.tag || '', rf = await ev(() => QS.rf);
     for (const id of ids('ht,x3,tr')) {
+      await ev(id => vehNeed([id]).then(() => 0), id);     // modèles chargés à la demande
       await ev(([id]) => { clearMatch(); window.__seed(); const T = TYPES[id];
         for (let k = 0; k < 7; k++) { const liv = window.__liv(String(k)), c = new Car(id, { name: '', isP: false, liv, kit: [], fury: false, num: 0, cargo: 0xd2cab6 });
           c.x = (k - 3) * (T.W + 1.6); c.z = 0; c.y = c.gP = hgt(c.x, 0); c.h = 0; c.hold = true; cars.push(c) } state = 'garage' }, [id]);

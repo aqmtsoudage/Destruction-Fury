@@ -25,8 +25,8 @@ uniform vec4 cab = vec4(0.7, 0.9, 1.4, -1.5);   // habitacle : demi-largeur (< 0
 uniform vec3 cab_z = vec3(0.6, -1.2, 1.0);       // avant, bout arrière des vitres latérales, lunette (1) ou non
 uniform int cab_n = 18;                          // pas du regard dans l'habitacle (12 en Low)
 uniform vec4 crew[3];                            // tenue du pilote (CarPilot.tints) : combinaison, casque (w : motif), détails
-uniform vec4 g = vec4(0.015, 0.02, 0.028, 0.24);
-uniform float metal = 0.25;
+uniform vec4 g = vec4(0.015, 0.02, 0.028, 0.07);
+uniform float metal = 0.0;
 uniform vec2 l2 = vec2(0.2, 0.84);            // bas et haut de la caisse
 uniform float dirt = 0.0;
 uniform float burn = 0.0;
@@ -363,7 +363,7 @@ void fragment() {
 		// moins quand elle est brisée, sale ou brûlée.
 		float gl = (1.0 - hol) * (1.0 - gd * 1.5) * (1.0 - brkk * 0.6) * (1.0 - burn);
 		vec3 rc = car_env(NORMAL, VIEW, INV_VIEW_MATRIX, mix(g.w, 0.85, brkk) * 3.0);
-		EMISSION = rc * car_fresnel(NORMAL, VIEW, 0.07) * ENV_GAIN * 1.5 * clamp(gl, 0.0, 1.0) * env_k;
+		EMISSION = df_out(rc * car_fresnel(NORMAL, VIEW, 0.05) * ENV_GAIN * clamp(gl, 0.0, 1.0) * env_k);
 	}
 #ifdef GLASS_XQ
 	// Mélange prémultiplié : le verre voile le fond selon son opacité, les reflets s'y ajoutent sans pâlir avec elle.
