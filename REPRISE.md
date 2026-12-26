@@ -7,6 +7,27 @@
 - Verdict des contrôles : gain réel mais faible sur la vue de jeu ; ce qui sépare encore le jeu des références tient aux décors (arbres à facettes, bitume uniforme), aux livrées très saturées et à la caméra, hors de ce chantier.
 - Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels ; coût du halo de Godot non mesuré ; finition laissée hors téléphone ; caméra inchangée, nouvelle vue de poursuite proposée (valeurs dans log.md), en attente de la décision du propriétaire ; vidéo de partie non faite.
 - Prochaine action : avis du propriétaire sur la pull request, puis décision sur la caméra et sur un chantier décors.
+# hc · feat/honda-civic-type-r-fl5
+
+## État livré · La Tranchante (hc), nouvelle Voiture, jouable sur Web et Godot
+
+26 décembre 2026. Nouveau véhicule d'après la Honda Civic Type R FL5 européenne de 2023. [PR 261](https://github.com/aqmtsoudage/Destruction-Fury/pull/261), sans fusion automatique. Standard 49 145 triangles, xHigh 145 733, 52 objets, 25 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/hc.md ; essais dans log.md.
+
+- Planche : guides/vehicules/hc.jpg.
+- Ajout commun : clé facultative `gaten` pour un hayon incliné ; `u8` inchangé.
+- Ouvert : IoU de 98,5 % atteint de profil seulement, courbes au-dessus de 2 et 3 mm (le plan contredit la largeur Honda) ; blanc estimé ; lot Low de l'épave à 4 points d'écart pour 3 admis sous Godot ; aucun essai sur appareil réel ni en multijoueur.
+- Prochaine action : essai par le propriétaire sur iPhone et PC, puis fusion s'il la demande.
+
+# cz · feat/chevrolet-corvette-c8-z06
+
+## État livré · La Féroce (cz), neuvième Voitures, jouable sur Web et Godot
+
+26 décembre 2026. Nouveau véhicule d'après la Corvette C8 Z06 de route de 2023, sans Z07 ni carbone. [Pull request #259](https://github.com/aqmtsoudage/Destruction-Fury/pull/259), sans fusion automatique. Standard 49 699 triangles, xHigh 144 303, 48 maillages, 23 matières, WHEELCLASH 0. Mesures, sources et limites : [guides/cz.md](guides/cz.md).
+
+- Planche : guides/vehicules/cz.jpg.
+- Ajout commun : famille sonore `f8` (V8 à vilebrequin plat, clé `fp`), chargée par `cz` seule.
+- Ouvert : objectifs de fidélité chiffrés non atteints, faute de plan coté ; dessus non mesuré ; diamètre de roue unique (20 et 21 pouces en vrai) ; son non jugé à l'oreille ; aucun essai sur appareil réel ni en multijoueur.
+- Prochaine action : essai par le propriétaire sur iPhone et PC, puis fusion s'il la demande.
 
 # Réalisme en partie et anticrénelage · feat/realism-ingame
 
