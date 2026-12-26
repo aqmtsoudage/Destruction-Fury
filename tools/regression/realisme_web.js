@@ -5,7 +5,7 @@
 //   THREE_JS=/chemin/three.min.js [DOCS=/autre/docs] [NUIT=1] [TEMPS=rain] [MOB=1] [MODE=classic] [LARGEUR=1280] [QX='{"rf":0}'] \
 //     node tools/regression/realisme_web.js <arène> <qualité 0-3> <préfixe> <vues> [images_mesurées]
 // Vues : « g1 », « o1 », « e3 » (caméra de poursuite du jeu derrière ce véhicule, les deux autres devant) ; <id>_34, _peinture, _verre,
-//   _phares, _pneu, _profil, _arriere (gros plans dans l'arène) ; « cote » (g1 entre deux voitures à 3 m, flanc vu de près) ; « virage », « choc » (après trois chocs) ; « partie » (match des IA :
+//   _phares, _pneu, _profil, _arriere (gros plans dans l'arène) ; « cote » (g1 entre deux voitures à 3 m, flanc vu de près) ; « virage », « choc » (après trois chocs) ; « recul » (marche arrière au clavier : ligne RECUL, [image, vitesse avant, angle de la caméra autour de la voiture], et quatre captures) ; « partie » (match des IA :
 //   survivants, erreurs, mémoire) ; « film » (FILM_S secondes de partie d'une traite, 30 images par
 //   seconde, dans <préfixe>_film/ : la voiture du joueur est conduite au clavier, puis « Regarder la fin » si elle est éliminée ; compter 1,5 s par image).
 // Rendu et compilation coupés hors des captures (chargement six fois plus court) ; CHARGE=1 : chargement réel, à mesurer à part.
@@ -27,7 +27,7 @@ const srv = http.createServer((rq, rs) => {
   // accès aux variables internes, sans rien changer au jeu
   if (f.endsWith('index.html')) return rs.end(fs.readFileSync(f, 'utf8').replace('window.__derby={', 'window.__R={set pool(v){nextPool=v},get ENV(){return ENV},get HEMI(){return HEMI},get sun(){return sun},get fill(){return fill},get QS(){return QS},QP,get cam(){return cam},get MAT(){return MAT},get MOB(){return MOB}};window.__derby={')
     .replace('mkLiv(fury,cols[i%cols.length]);', '(window.__seed(4242+i*7),mkLiv(fury,CLS[i%CLS.length]));window.__seed(977+i);')
-    .replace('if(PFX)PFX();if(FXA)FXA();', 'window.__inf=Object.assign({},renderer.info.render);if(PFX)PFX();if(FXA)FXA();')
+    .replace('if(QS.fi)PFX();if(FXA)FXA();', 'window.__inf=Object.assign({},renderer.info.render);if(QS.fi)PFX();if(FXA)FXA();')
     .replace('focusCar=getFocus();', 'focusCar=window.__focus||getFocus();')
     .replace('renderer.shadowMap.enabled=true;', m => E.CHARGE === '1' ? m : '{const r0=renderer.render,c0=renderer.compile;renderer.render=function(...a){if(window.__draw||this.getRenderTarget())return r0.apply(this,a)};renderer.compile=function(...a){if(window.__draw)return c0.apply(this,a)}}' + m));
   fs.createReadStream(f).pipe(rs);
@@ -105,6 +105,13 @@ const srv = http.createServer((rq, rs) => {
       await p.evaluate(() => window.__scene('g1', 12, 0));
       await p.evaluate(() => { const D = window.__derby, f = D.cars.find(c => c.T.id === 'g1'), n = Math.cos(f.h), s = Math.sin(f.h); for (const [id, x, z] of [['o1', -3, .4], ['e3', 3.1, -.6]]) { const c = D.cars.find(k => k.T.id === id); window.__put(c, f.x + n * x + s * z, f.z - s * x + n * z, f.h, 0); } });
       await p.evaluate(c => window.__close('g1', c), CLOSE.cote); await frames(20); await shot('cote'); if (nTime) await time(v, nTime); await p.evaluate(() => { window.__derby.DBG.cam = null; }); cur = null;
+    } else if (v === 'recul') {   // marche arrière au clavier : angle de la caméra autour de la voiture (0 : derrière, 180 : demi-tour fait)
+      await p.evaluate(() => { const D = window.__derby; window.__hook = null; window.__focus = null; D.DBG.cam = null; for (const c of D.cars) c.hold = c !== D.player;
+        const K = {}, key = (c, on) => { if (!!K[c] === on) return; K[c] = on; window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: c, key: c })); };
+        let n = 0; window.__rev = []; window.__conduit = () => { n++; const P = D.player; key('ArrowUp', n < 40 || n > 330); key('ArrowDown', n >= 40 && n <= 330); key('ArrowLeft', n > 150 && n < 260);
+          if (n % 15 === 0) { const c = D.camera.position, a = Math.atan2(c.x - P.x, c.z - P.z) - (P.h + Math.PI), v = P.vx * Math.sin(P.h) + P.vz * Math.cos(P.h); window.__rev.push([n, +v.toFixed(1), Math.round(Math.atan2(Math.sin(a), Math.cos(a)) * 57.3)]); } }; });
+      await frames(130); await shot('recul_a'); await frames(60); await shot('recul_b'); await frames(110); await shot('recul_c'); await frames(120); await shot('recul_d');
+      console.log('RECUL', JSON.stringify(await p.evaluate(() => window.__rev))); await p.evaluate(() => { window.__conduit = null; });
     } else if (v === 'virage') { await p.evaluate(() => window.__scene('g1', 14, 1)); await shot(v); cur = null; }
     else if (v === 'choc') {
       await p.evaluate(() => window.__scene('g1', 12, 0));

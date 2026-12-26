@@ -336,6 +336,7 @@ func _stamp_car(c: Car) -> void:
 	var awd := c.drive_type == "awd"
 	var fwd := c.drive_type == "fwd"
 	var slip_r := minf(1.0, absf(c.slip_r) * 0.15)
+	var fw := c.linear_velocity.dot(xf.basis.z)      # vitesse vers l'avant (m/s)
 	var ww := c.ww * gs
 	for k in 4:
 		var w: Dictionary = c.wheels[k]
@@ -357,8 +358,12 @@ func _stamp_car(c: Car) -> void:
 			# Goudron : trait clair de la jante (pneu arraché), trace noire du pneu qui patine.
 			if c.tf[k] == 2 and not lost and sp > 2.0:
 				_add(seg, Vector4(205.0 / 255.0, 200.0 / 255.0, 190.0 / 255.0, 0.4), Vector4(0.1 * gs, 0.0, 0.0, 0.0), 0.1 * gs)
-			if slip > 0.4:
-				_add(seg, Vector4(14.0 / 255.0, 14.0 / 255.0, 14.0 / 255.0, clampf((slip - 0.3) * 0.3, 0.0, 0.35)), Vector4(ww * 0.9, 0.0, 0.0, 0.0), ww * 0.9)
+			# Gomme : patinage, glisse, et aussi freinage appuyé en marche avant ou frein à main (roues arrière).
+			var sb := slip
+			if fw > 5.0:
+				sb += (0.45 if c.in_brk > 0.6 else 0.0) + (0.6 if c.in_hb and k > 1 else 0.0)
+			if sb > 0.3:
+				_add(seg, Vector4(14.0 / 255.0, 14.0 / 255.0, 14.0 / 255.0, clampf((sb - 0.2) * 0.4, 0.0, 0.5)), Vector4(ww * 0.9, 0.0, 0.0, 0.0), ww * 0.9)
 			continue
 		if snow and arena.data.ice[ci] > 0.5:
 			# Glace (Alaska) : ni ornière ni neige retournée ; une rayure claire, plus large et plus blanche quand
@@ -646,7 +651,7 @@ func _update_blobs(cars: Array) -> void:
 			# Pacific Fury et boue : la voiture enfoncée est sous la surface du terrain ; l'ombre reste posée
 			# dessus (sinon son plan ressort du sable en arc net sur la moindre pente).
 			b.position.y = 0.05 - (up if cote or mire else maxf(0.0, up))
-			var op := (0.72 if c.alive else 0.5236) * clampf(1.0 - up / 3.5, 0.0, 1.0)
+			var op := (0.84 if c.alive else 0.61) * clampf(1.0 - up / 3.5, 0.0, 1.0)
 			if absf(op - float(_blob_op.get(c.get_instance_id(), -1.0))) > 0.004:
 				_blob_op[c.get_instance_id()] = op
 				b.set_instance_shader_parameter("opacity", op)

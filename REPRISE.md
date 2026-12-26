@@ -1,12 +1,20 @@
+# Réalisme en partie, troisième passe · feat/realism-ingame
+
+## État livré · caméra en marche arrière, sol, livrées, vitrages et chromes, réglage « Finition »
+
+26 décembre 2026. Pivot progressif de la caméra de poursuite en marche arrière, tache de contact plus dense, gomme au freinage, voile de terre sèche (Stade, Champ de maïs, Bois), livrées ramenées de 14 % vers le gris avec salissure de bas de caisse en partie, vitrages et chromes plus réfléchissants, cache de phare transparent rétabli dans Godot (o1, tw, o5, o6), réglage « Finition » activable à la main, Web et Godot. Pull request [#262](https://github.com/aqmtsoudage/Destruction-Fury/pull/262), sans fusion automatique. Détail, contrôle indépendant et mesures dans log.md ; règles dans guides/agents/vehicules.md et performances.md.
+
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels ; coût de la finition sur téléphone non mesuré ; nouveau cadrage de la vue de poursuite (valeurs dans l'entrée « seconde passe » de log.md) toujours en attente de la décision du propriétaire ; décors et lumière des autres arènes : état et propositions donnés, une conversation par arène à venir, rien de codé.
+- Prochaine action : avis du propriétaire sur la pull request ; puis arènes une par une (Dôme ou City en premier selon le contrôle).
+
 # Réalisme en partie, seconde passe · feat/realism-ingame
 
 ## État livré · reflets du ciel sur les carrosseries, lumière du Parking, finition de l'image en High et xHigh
 
-26 décembre 2026. Ciel 1,7 fois plus clair dans les reflets des voitures (17 bandes régénérées par jeu), soleil du Parking à 30° avec ombres longues, halo et contraste de pellicule sur ordinateur en High et xHigh, Web et Godot. Pull request [#260](https://github.com/aqmtsoudage/Destruction-Fury/pull/260), non fusionnée. Contrôles indépendants, essais retirés et mesures dans log.md ; règles dans guides/agents/vehicules.md, performances.md, validation.md et arenes.md.
+26 décembre 2026. Ciel 1,7 fois plus clair dans les reflets des voitures (17 bandes régénérées par jeu), soleil du Parking à 30° avec ombres longues, halo et contraste de pellicule sur ordinateur en High et xHigh, Web et Godot. Pull request [#260](https://github.com/aqmtsoudage/Destruction-Fury/pull/260), fusionnée le 26 décembre 2026 à la demande du propriétaire. Contrôles indépendants, essais retirés et mesures dans log.md ; règles dans guides/agents/vehicules.md, performances.md, validation.md et arenes.md.
 
 - Verdict des contrôles : gain réel mais faible sur la vue de jeu ; ce qui sépare encore le jeu des références tient aux décors (arbres à facettes, bitume uniforme), aux livrées très saturées et à la caméra, hors de ce chantier.
-- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels ; coût du halo de Godot non mesuré ; finition laissée hors téléphone ; caméra inchangée, nouvelle vue de poursuite proposée (valeurs dans log.md), en attente de la décision du propriétaire ; vidéo de partie non faite.
-- Prochaine action : avis du propriétaire sur la pull request, puis décision sur la caméra et sur un chantier décors.
+- Suite : troisième passe, section en tête de ce fichier.
 # hc · feat/honda-civic-type-r-fl5
 
 ## État livré · La Tranchante (hc), nouvelle Voiture, jouable sur Web et Godot

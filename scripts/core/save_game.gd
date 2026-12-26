@@ -40,6 +40,9 @@ static func load_game() -> void:
 		var q: Variant = (d as Dictionary).get("quality")
 		if q is Dictionary and not (q as Dictionary).has("dl"):
 			data["quality"]["dl"] = Quality.preset(int((q as Dictionary).get("mat", 1)))["dl"]
+		# Sauvegarde d'avant le réglage « Finition » : de même.
+		if q is Dictionary and not (q as Dictionary).has("fi"):
+			data["quality"]["fi"] = Quality.preset(int((q as Dictionary).get("mat", 1)))["fi"]
 
 
 static func save() -> void:

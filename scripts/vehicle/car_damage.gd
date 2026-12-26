@@ -192,7 +192,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 	# Vitres : opaques, sauf quand l'habitacle se voit (sees_in ; jeu web : TR). Teinte propre et rugosité (gClean).
 	glass_mat = ShaderMaterial.new()
 	glass_mat.shader = load("res://shaders/car_glass_xq.gdshader" if sees_in(car.type_id) else "res://shaders/car_glass.gdshader")
-	_g_clean = Vector4(0.03, 0.032, 0.03, 0.3) if car.fury else Vector4(0.015, 0.02, 0.028, 0.07)
+	_g_clean = Vector4(0.03, 0.032, 0.03, 0.3) if car.fury else Vector4(0.015, 0.02, 0.028, 0.04)
 	glass_mat.set_shader_parameter("g", _g_clean)
 	var zwr = _m.get("zWR")
 	win = Vector3(float(_m.get("zWF", float(_t["L"]) * 0.2)), float(zwr) if zwr != null else -99.0, 1.0 if zwr != null else 0.0)
@@ -245,6 +245,8 @@ func setup(p_car: Car, model: Node3D) -> void:
 				glass_mis.append(mi)
 			else:
 				mi.material_override = _part_mat(CarMats.v_mat(mat, car.type_id), true)
+				if Quality.level() == 0 and float((_m.get("mats", {}).get(mat, {}) as Dictionary).get("a", 1.0)) < 1.0:
+					mi.visible = false      # Low : verre de phare transparent non dessiné (comme le jeu web)
 		elif k == "int" and SOFT_CAB.has(car.type_id):
 			mi.material_override = _part_mat(CarMats.v_mat(mat, car.type_id))
 		elif k != "light":
@@ -668,7 +670,9 @@ func head_x() -> float:
 ## snowy : garniture extérieure, la neige s'y pose en Alaska (ni l'habitacle, ni le compartiment moteur).
 func _part_mat(src: Material, snowy := false) -> Material:
 	var sm := src as StandardMaterial3D
-	if sm == null:
+	# Verre transparent (cache de phare fixe : o1, tw, o5, o6) : gardé tel quel, car_part ne connaît pas la transparence
+	# et le rendait blanc opaque ; il ne suit pas les bosses, comme dans le jeu web.
+	if sm == null or sm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 		return src
 	snowy = snowy and car.arena != null and car.arena.kind == Arena.ALASKA
 	var key: Variant = [sm] if snowy else sm
@@ -3361,6 +3365,7 @@ func _sup_apply(mi: MeshInstance3D, k: String, S: Dictionary, tg: Array[Dictiona
 		s.name = "porte_%s_%d" % [k.validate_node_name(), i]
 		i += 1
 		s.mesh = e[1]
+		s.visible = mi.visible
 		s.cast_shadow = mi.cast_shadow
 		s.extra_cull_margin = mi.extra_cull_margin
 		var mat := mi.material_override

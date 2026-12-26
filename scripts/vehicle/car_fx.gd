@@ -25,6 +25,7 @@ var _wd := 0.0                # hauteur d'eau sous la voiture (m)
 var _ash := false              # Volcan : gravier et cendre, poussière gris-rose
 var _snow := false             # Alaska : gerbes et traînées de neige
 var _lv := 2
+var _earth := false            # Stade, Champ de maïs, Bois : voile de terre sèche à vive allure (rien en Low)
 var _dawn := false             # Clairière à l'aube : poussière sèche derrière les voitures
 var _L := 4.5
 var _W := 1.9
@@ -45,6 +46,7 @@ func _init(p_car: Car) -> void:
 	_ash = car.arena != null and car.arena.kind == Arena.VOLCAN
 	_lv = Quality.level()
 	_dawn = car.arena != null and car.arena.kind == Arena.CLAIRIERE and not Weather.night
+	_earth = car.arena != null and car.arena.kind in [Arena.STADE, Arena.STADE_XL, Arena.MAIS, Arena.BOIS] and _lv > 0
 
 
 func _physics_process(dt: float) -> void:
@@ -202,6 +204,12 @@ func _physics_process(dt: float) -> void:
 		fx.smoke.emit(Vector3(dp.x, gy + 0.25, dp.z),
 			Vector3(v.x * 0.25 + randf_range(-0.5, 0.5), randf_range(0.3, 0.8), v.z * 0.25 + randf_range(-0.5, 0.5)),
 			randf_range(0.8, 1.3), randf_range(0.45, 0.7), 1.8, Color(0.74, 0.6, 0.42, 0.16), -0.05)
+	# Stade, Champ de maïs, Bois : voile de terre sèche à vive allure, hors goudron et hors boue ; rare et bref.
+	elif _earth and not air and spd > 9.0 and randf() < dt * spd * (0.2 if _hq else 0.1) * (1.0 - tar) * (1.0 - smoothstep(0.12, 0.4, mud)) * (0.0 if _wet else 1.0 - smoothstep(0.1, 0.4, Weather.wet)):
+		var dp := xf * Vector3(randf_range(-0.5, 0.5) * _W, 0.0, -_L * 0.5)
+		fx.smoke.emit(Vector3(dp.x, gy + 0.25, dp.z),
+			Vector3(v.x * 0.25 + randf_range(-0.5, 0.5), randf_range(0.3, 0.8), v.z * 0.25 + randf_range(-0.5, 0.5)),
+			randf_range(0.8, 1.3), randf_range(0.45, 0.7), 1.8, Color(0.6, 0.5, 0.38, 0.14), -0.05)
 
 	# Jantes à nu : elles raclent le sol (beaucoup plus sur le goudron).
 	if spd > 3.0 and not air:

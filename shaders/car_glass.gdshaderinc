@@ -357,13 +357,13 @@ void fragment() {
 	METALLIC *= al;                           // l'habitacle vu au travers n'est pas du verre
 #endif
 	ROUGHNESS = mix(mix(g.w, 0.85, brkk), 0.95, gd);
-	SPECULAR = 0.5 * (1.0 - hol);
+	SPECULAR = 0.8 * (1.0 - hol);          // le vitrage renvoie le ciel plus nettement que la peinture
 	if (env_k > 0.0) {
 		// Faux reflets (rendu sans sonde) : la vitre sombre reflète le ciel, de plus en plus en rasant ;
 		// moins quand elle est brisée, sale ou brûlée.
 		float gl = (1.0 - hol) * (1.0 - gd * 1.5) * (1.0 - brkk * 0.6) * (1.0 - burn);
 		vec3 rc = car_env(NORMAL, VIEW, INV_VIEW_MATRIX, mix(g.w, 0.85, brkk) * 3.0);
-		EMISSION = df_out(rc * car_fresnel(NORMAL, VIEW, 0.05) * ENV_GAIN * clamp(gl, 0.0, 1.0) * env_k);
+		EMISSION = df_out(rc * car_fresnel(NORMAL, VIEW, 0.08) * ENV_GAIN * clamp(gl, 0.0, 1.0) * env_k);
 	}
 #ifdef GLASS_XQ
 	// Mélange prémultiplié : le verre voile le fond selon son opacité, les reflets s'y ajoutent sans pâlir avec elle.

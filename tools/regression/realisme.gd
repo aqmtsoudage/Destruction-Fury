@@ -4,7 +4,8 @@ extends SceneTree
 ## Usage (affichage virtuel, rendu logiciel) :
 ##   xvfb-run -a godot --rendering-method mobile|gl_compatibility --path . --script tools/regression/realisme.gd -- \
 ##     <arène> <qualité 0-3> <préfixe> <vues> [images_mesurées] [véhicule] [largeur]
-## Vues : poursuite, 34, peinture, verre, phares, pneu, profil, arriere. NUIT=1 ; TEMPS=rain (établi tout de suite) ; JOUR=<0 à 1> (bois) ;
+## Vues : poursuite, 34, peinture, verre, phares, pneu, profil, arriere, recul (marche arrière imposée : ligne RECUL,
+## [image, ms, angle de la caméra autour de la voiture]). FI=<0|1> force le réglage Finition. NUIT=1 ; TEMPS=rain (établi tout de suite) ; JOUR=<0 à 1> (bois) ;
 ## RF=<0 à 2> force le réglage Reflets. Temps d'image : llvmpipe ou lavapipe, valable en relatif seulement.
 
 const SPOTS := {5: [-3.0, 3.0, 1.2], 6: [-34.0, 0.0, 1.45], 7: [-50.0, 0.0, 1.57], 9: [-46.0, -34.0, 1.2], 10: [0.0, 0.0, 1.4], 11: [-46.0, -16.0, 1.2], 12: [-20.0, 0.0, 1.2]}
@@ -32,6 +33,8 @@ func run() -> void:
 	var pre: Dictionary = load("res://scripts/core/quality.gd").preset(quality)
 	if OS.get_environment("RF") != "":
 		pre["rf"] = int(OS.get_environment("RF"))
+	if OS.get_environment("FI") != "":
+		pre["fi"] = int(OS.get_environment("FI"))
 	save.data["quality"] = pre
 	save.data["prefs"]["night"] = OS.get_environment("NUIT") == "1"
 	save.data["prefs"]["weather"] = OS.get_environment("TEMPS") if OS.get_environment("TEMPS") != "" else "clear"
@@ -83,6 +86,25 @@ func run() -> void:
 	free.fov = 60.0
 	free.far = 1500.0
 	for v in views:
+		if v == "recul":
+			# Marche arrière : la voiture du joueur recule (6 m/s imposés), puis repart en avant ; angle de la caméra autour
+			# d'elle (0 : derrière, 180 : demi-tour fait), relevé toutes les 30 images avec le temps écoulé.
+			m.player.hold = false
+			var rel: Array = []
+			var t1 := Time.get_ticks_msec()
+			for i in 420:
+				var bz: Vector3 = m.player.global_transform.basis.z
+				var sp := -6.0 if i < 240 else 7.0
+				m.player.linear_velocity = Vector3(bz.x * sp, m.player.linear_velocity.y, bz.z * sp)
+				await physics_frame
+				if i % 30 == 29:
+					var d: Vector3 = m.cam.global_position - m.player.global_position
+					rel.append([i + 1, Time.get_ticks_msec() - t1, roundi(rad_to_deg(wrapf(atan2(d.x, d.z) - atan2(bz.x, bz.z) - PI, -PI, PI)))])
+				if i == 239:
+					await _shoot(m, m.cam, "%s_%s.png" % [prefix, v])
+			print("RECUL ", rel)
+			m.player.hold = true
+			continue
 		if v == "poursuite":
 			await _shoot(m, m.cam, "%s_%s.png" % [prefix, v])
 			continue

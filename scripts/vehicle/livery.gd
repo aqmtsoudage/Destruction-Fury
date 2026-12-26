@@ -65,9 +65,22 @@ static func player_kit(mode: String) -> Array:
 	return (SaveGame.cust(mode)["kit"] as Array).filter(func(id: String) -> bool: return SaveGame.owns(id))
 
 
+## Teinte d'une livrée en jeu : 14 % vers son gris, en linéaire (LC du jeu web). Une peinture réelle n'a jamais la
+## saturation d'un nuancier ; les pastilles du menu gardent la couleur choisie.
+static func tone(c: Color) -> Color:
+	var l := c.srgb_to_linear()
+	var g := 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b
+	return Color(lerpf(l.r, g, 0.14), lerpf(l.g, g, 0.14), lerpf(l.b, g, 0.14), c.a).linear_to_srgb()
+
+
 ## Applique la décoration et le numéro (0 = sans) au matériau de carrosserie de la voiture.
-static func apply(car: Car, liv: Dictionary, num: int) -> void:
+## road : salissure de route en bas de caisse (faux pour la voiture du menu).
+static func apply(car: Car, liv: Dictionary, num: int, road := true) -> void:
 	var p := car.damage.paint
+	# Salissure de route en bas de caisse, en partie seulement (uDr.w du jeu web) : la voiture du menu reste propre.
+	p.set_shader_parameter("grime", 0.24 if road else 0.0)
+	if car.arena != null and car.arena.kind == Arena.ALASKA:      # Alaska : neige collée, dès le départ (voir car.gd)
+		p.set_shader_parameter("dirt_col", Vector3(0.80, 0.85, 0.93))
 	var t: Dictionary = VehicleTypes.TYPES[car.type_id]
 	var m: Dictionary = VehicleTypes.meta(car.type_id)
 	var W: float = t["W"]
@@ -75,20 +88,20 @@ static func apply(car: Car, liv: Dictionary, num: int) -> void:
 	var rd: float = t["ride"]
 	var H: float = t["H"]
 	var lt: int = liv.get("t", 0)
-	p.set_shader_parameter("paint_color", Shop.color(liv["base"]))
-	car.paint_color = Shop.color(liv["base"])
+	p.set_shader_parameter("paint_color", tone(Shop.color(liv["base"])))
+	car.paint_color = tone(Shop.color(liv["base"]))
 	finish(p, int(liv.get("f", Shop.free_finish("fury" if car.fury else "classic"))), int(liv.get("t2", 0)), car.fury)
 	if lt == 9:
 		p.set_shader_parameter("war_style", int(liv.get("w", 0)))
-		p.set_shader_parameter("war_color", Shop.color(liv.get("c2", 0)))
+		p.set_shader_parameter("war_color", tone(Shop.color(liv.get("c2", 0))))
 	else:
 		p.set_shader_parameter("liv_t", lt)
 		var u := _lu(lt, W, 0)
 		if lt == 6 and t.has("band"):
 			u = Vector4(6, float(t["band"][0]) * VehicleTypes.SCALE, float(t["band"][1]) * VehicleTypes.SCALE, 0)
 		p.set_shader_parameter("liv_u", u)
-		p.set_shader_parameter("liv_c2", Shop.color(liv.get("c2", 0)))
-		p.set_shader_parameter("liv_c3", Shop.color(liv.get("c3", 0)))
+		p.set_shader_parameter("liv_c2", tone(Shop.color(liv.get("c2", 0))))
+		p.set_shader_parameter("liv_c3", tone(Shop.color(liv.get("c3", 0))))
 	var l2: Array = m.get("L2", [W * 0.5, rd, rd + H])
 	p.set_shader_parameter("liv_l2", Vector3(l2[0], l2[1], l2[2]))
 	var sk: String = liv.get("sk", "")
@@ -152,5 +165,5 @@ static func finish(p: ShaderMaterial, fid: int, t2: int, fury: bool) -> void:
 	p.set_shader_parameter("env_fin", Vector2(f["es"], f["eb"]))
 	p.set_shader_parameter("flake", f["fl"])
 	p.set_shader_parameter("fin_shift", Vector2(f["s"], f["e"]) if t2 != 0 else Vector2.ZERO)
-	p.set_shader_parameter("tone2", Shop.color(t2))
+	p.set_shader_parameter("tone2", tone(Shop.color(t2)))
 	p.set_shader_parameter("cargo_fin", Vector4(cf["m"], _rgh(cf, low), 0.0 if low else minf(float(cf["c"]), float(f["c"])), cf["fl"]))
