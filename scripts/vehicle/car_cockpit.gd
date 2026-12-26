@@ -881,8 +881,7 @@ static func _window(id: String) -> Dictionary:
 		var bits := String(mi.name).split("__")
 		if bits.size() < 3 or bits[2] != "glass" or mi.mesh == null or not (bits[0] == "static" or bits[0] == "def"):
 			continue
-		# g1 : verre déformable posé, lui aussi, sur une coque pleine.
-		_panes(mi.mesh, _rel(mi, root), bits[0] == "static" or id == "g1", panes)
+		_panes(mi.mesh, _rel(mi, root), bits[0] == "static", panes)
 	root.free()
 	# Pare-brise : la vitre la plus en avant de la cabine (et sa voisine : deux parties sur le car) ; phares, lunette
 	# et toit vitré exclus.

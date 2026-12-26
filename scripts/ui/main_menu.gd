@@ -1741,7 +1741,7 @@ func _g_paint(body: VBoxContainer, pw: float) -> void:
 		cols.push_front(VehicleTypes.REAL[vehicle()]["col"])      # couleur d'origine du véhicule
 	for col in cols:
 		var cv: int = col
-		free.add_child(_dot(Shop.color(cv), cv == c["base"] and not sk_on, func() -> void: _paint(cv), Shop.free_finish(md)))
+		free.add_child(_dot(Shop.color(cv), cv == c["base"] and not sk_on, func() -> void: _paint(cv), int(Shop.finish(md, cv, vehicle())[0])))
 	_sect(body, "Couleurs gratuites").add_child(free)
 	var prem := _grid(_cols(pw, 120.0, 8.0, 2, 3), 8)
 	for p in Shop.premium(md):
