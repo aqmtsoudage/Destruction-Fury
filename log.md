@@ -419,6 +419,60 @@ Codex sur `feat/classics-golf-1979`, PR #117, départ 849322c. Main vérifié à
 - `VehicleTypes` et TYPES, catalogues des menus et de la boutique, silhouettes et son. Classics est l’onglet classic. La famille car conserve le comportement de compacte pour les kits, le cockpit et les dégâts. Aucun changement de mode, de prix ou de réglage existant. Masse 810 kg (FIA 5731), quatre cylindres 1,6 l traction. Choix de jeu estimés pour cette compacte légère, couple arcade 295, cinq rapports, pont 3,94, grip 1,04 et boue 0,90. Le joueur conserve ses choix de peinture.
 - Le test de paquets Python valide 31 modèles par qualité. Le test Node vérifie 31 demandes en Standard, xHigh et mobile, puis le repli intentionnel de rc. Le contrôle Chromium à froid en Low a sélectionné la seule carte Classics, chargé g1 Standard en HTTP 200 par buildV et mesuré 5,2647 m pour 3,815 × 1,38. Déplacement 1,69 m sous accélération, quatre roues, cockpit 3. Après trois impacts frontaux de référence, pare-chocs, grille avec ses quatre sous-groupes, capot et ailes détachés. Rendu logiciel limité à une image active, Three r128 local et polices distantes bloquées. Aucun résultat de performance ni test Mac Intel.
 
+## 26 décembre 2026 — Classics · La Gouaille, refonte de g1
+
+Codex sur `refonte/golf-gti-g1`, départ `69233f5d` (#257), suite de #117. Golf I GTI 1600 trois portes, petits feux. Le vitrage opaque du modèle de jeu masquait l'habitacle et la calandre laissait apparaître le rouge entre les lamelles.
+
+- `tools/blender/blend_cars.py` uniquement pour g1. `g1_baies`, `g1_windows` et `g1_x` reprennent les ouvertures, joints, raccord du pavillon, nervures de capot, gouttières, essuie-glaces, dégivrage et soubassement. `g1_faces` ajoute fond sombre, lamelles et relief des optiques. `rim_g1` travaille l'embouti en studio. Les roues du jeu restent celles du système commun. `SPEC0` branche `g1_cabin` avec instruments, console et sellerie à carreaux en xHigh.
+- [Volkswagen 1976–83](https://www.volkswagen-newsroom.com/en/golf-1-gti-19761983-19498), [FIA 5731 p. 31](https://historicdb.fia.com/car/volkswagen-golf-gti-typ-17-0), [Benzin 1979](https://benzin.fr/en/auctions/show/golf-gti-1600-46k-kms-1979-645e173bd115c) vues 4 et 11, profil et détails. Droits des éditeurs, consultation seule. Repères en mm 3 815 × 1 630 × 1 395, axes 2 400, porte-à-faux 760/655, voies 1 404/1 372. Teinte estimée, profils manuels et dessus générique impropres à certifier les 98,5 % et 2 mm. Zébrures de contrôle hors dépôt.
+- Blender 4.5.18, `EXPORT=1 CHECKW=1` puis `XQ=1`, dossiers séparés, `IDS=g1` pour pack_veh et dfv_to_glb. Seule la conversion Standard fournit assets/vehicles/vehicles_meta.gd. Comparaison des 56 entrées, seule g1 change. Longueur après mise à l'échelle 5,2647 m (3,815 × 1,38). Aucun réglage de conduite, shader commun ou preset modifié.
+- Fiches docs/fiches et assets/ui/fiches g1 et g1_v régénérées. [Planche](guides/vehicules/g1.jpg) et [comparatif des fiches](guides/vehicules/g1-comparaison.jpg) issus de Blender avant la dernière remontée des longerons et la séparation du tissu du pilote.
+
+| Paquets g1 | Triangles avant → après | DFV octets docs/veh | GLB octets assets/vehicles | Groupes / matériaux | WHEELCLASH |
+|---|---:|---:|---:|---:|---:|
+| Standard | 22 361 → 22 772 | 184 317 → 185 433 | 1 064 484 → 1 138 932 | 41 / 16 | 0 sur 5 objets |
+| xHigh | 107 427 → 116 908 | 732 636 → 785 240 | 3 753 056 → 4 036 600 | 44 / 17 | 0 sur 5 objets |
+
+Contrôle Python des 112 paquets réussi. Chromium Low, garage, g1 chargée, quatre roues, cockpit actif, accélération, 60 s simulées avec élimination et relance à 100 PV, chocs avant, arrière, côté, coin, tonneau, gros choc et roue. Le test fonctionnel désactive le dessin. Les captures Web séparées utilisent le rendu logiciel Linux. Avertissements Three.js sur des géométries déjà non indexées. Ni iPhone ni Mac Intel testés.
+
+### Contrôles de la refonte
+
+- [Silhouettes](guides/vehicules/g1-controles.jpg) calculées sur les contours extérieurs des masques à 400 px/m. Les vitres traversantes ne sont pas des trous dans la silhouette. Masques de #117 conservés, antenne comprise dans le rendu. Le dessin ne fixe ni le dessus de cette GTI ni les galbes, les courbes intérieures à 800 px/m restent non validées.
+
+| IoU % | Profil droit | Gauche | Face | Arrière | Dessus Mk1 |
+|---|---:|---:|---:|---:|---:|
+| Ancien rendu archivé #117 recalé | 96,047 | 95,820 | 97,593 | 95,243 | 95,971 |
+| Refonte brute | 92,986 | 92,516 | 91,494 | 89,785 | 92,065 |
+| Refonte recalée | 95,994 | 95,755 | 97,473 | 95,298 | 95,971 |
+
+Les principaux écarts restent la pente et le pied du hayon, le bas des boucliers et les coins de caisse vus du dessus. Rehausser les éléments sous le plancher a fait remonter les profils depuis 94,165 et 93,927 % lors du premier passage de la refonte. Aucun seuil de fidélité certifié.
+
+- Après 78004aec, déclaration du tissu g1cloth dans la palette Standard que Godot utilise aussi pour le GLB xHigh. Pas de triangles supplémentaires. Paquet Standard et métadonnées régénérés.
+- Test Web du chargeur isolé en échec sur PILP non défini. Relance avec une promesse résolue pour le pilote dans un préchargement Node externe réussie, y compris les 112 paquets sans DecompressionStream. Le navigateur a utilisé le véritable chargeur. Sessions instrumentées hors dépôt sur 69233f5d, Low Classique et High de nuit au Parking, Standard Nawak en forêt et xHigh Fury au Parking. Déplacement confirmé en cockpit pour les quatre réglages. Low et xHigh, arrachement calandre et bouclier avant, bouclier arrière et échappement, rétro latéral, roue perdue. Insigne avant solidaire de la calandre par construction, arrière sur la coque, pas d'essai d'arrachement indépendant du hayon.
+- Godot 4.7.2, imports Linux de test sans compression ASTC. Comparateur de conduite du dépôt sans écart, traction 0–50 en 2,18 s. Low Classique, Parking, GLB g1, 810 kg, quatre roues, 8,73 m parcourus en cockpit. Simulation de 60 s avec élimination à 25,93 s et rechargement réussi à 100 PV. Ces essais de logique ne mesurent pas la fluidité. Les premiers tests Standard/Low ont précédé le complément de palette.
+- Godot, accélération en cockpit confirmée aussi en Standard Nawak en forêt (7,25 m), High Classique et xHigh Fury au Parking (8,73 m). Le dernier charge bien res://assets/vehicles/xq/g1.glb. Scènes de test instrumentées hors dépôt. La grille de comparaison utilise g1, o1, e3, x3, rd, d1, cp et ht.
+- Godot Low et xHigh, huit scénarios exécutés. Choc avant, calandre et pare-chocs détachés. Arrière, pare-chocs et échappement. Côté, rétro gauche. Les quatre zones de vitrage réagissent au tonneau, indice 0,28 côté Godot et 0,56 côté Web aux instants échantillonnés. La parité du bris reste à vérifier. Les sorties agrégées Godot ne prouvent pas à elles seules la casse locale du phare ou de la roue.
+- [Comparaison Web au Parking](guides/vehicules/g1-web.jpg), deux versions sur la même grille, Low 432 × 243, 163 appels chacune. Rendu logiciel sur deux configurations Chromium différentes, temps non comparables. Sur la vue de poursuite le changement est discret. Le studio présente davantage de détails que le Low, en particulier le verre et les roues.
+
+### Rendu et coût en partie
+
+[Comparatif Godot](guides/vehicules/g1-jeu.jpg) sur la base de #257. Rendus du jeu en Low, caméra de poursuite puis caméra de contrôle de realisme.gd, même grille, graine et livrée. L'ancienne version charge le GLB et les métadonnées de 69233f5d. Le nombre de triangles de l'intérieur passe de 1 764 à 9 088 en xHigh et reste à 964 en Standard. L'augmentation du modèle complet est de 1,84 % en Standard et de 8,83 % en xHigh.
+
+Mesures Linux Godot 4.7.2, Mesa llvmpipe logiciel sur deux CPU, écran 720 × 405, échelle interne 0,60 soit 432 × 243. Compteurs de scène en poursuite. Les temps proviennent de courtes séquences après six images de chauffe et incluent les effets de contention CPU. Les p95 sur 8 ou 12 images sont les maxima. Les séquences avec d'autres rendus simultanés ne permettent pas d'attribuer une différence de temps au modèle.
+
+| Low avant → après | Images | Médiane ms | p95 ms | Appels | Mémoire vidéo Mo | Chargement s |
+|---|---:|---:|---:|---:|---:|---:|
+| Parking partagé | 12 | 2 119,9 → 2 905,7 | 3 344,4 → 3 612,5 | 233 → 233 | 175 → 174 | 22,3 → 22,0 |
+| Forêt partagée | 12 | 3 661,1 → 4 803,8 | 4 736,2 → 7 496,8 | 348 → 348 | 244 → 243 | 30,5 → 36,9 |
+| Huit nouvelles g1, choc de coin à 99 sur chacune | 12 | 3 001,9 | 3 687,9 | 443 | 141 | 6,7 |
+| Parking de nuit partagé | 8 | 3 100,6 → 2 104,7 | 4 044,1 → 2 682,5 | 252 → 252 | 175 → 174 | 36,3 → 31,3 |
+| Parking isolé, ancienne puis refonte | 24 | 982,2 → 994,7 | 1 145,8 → 1 147,8 | 232 → 232 | 175 → 174 | 16,0 → 17,4 |
+| Parking isolé, refonte jouée en premier, colonnes toujours avant → après | 24 | 1 521,2 → 1 033,0 | 2 016,8 → 1 439,1 | 232 → 232 | 175 → 174 | 23,4 → 15,8 |
+
+Deux passages isolés en ordre inverse. L'écart de temps change de signe. La variation entre répétitions dépasse le premier écart de médiane (+1,3 %). Aucune conclusion de fluidité sur GPU mobile. Les primitives soumises passent de 810 131 à 802 677 au dernier échantillon de chaque paire, le nombre d'appels reste identique.
+
+[Contrôle Godot xHigh](guides/vehicules/g1-xhigh.jpg) avec livrée de partie, échelle interne 1,5. Dossier à carreaux visible derrière le pare-brise, pilote et vitrage en place, lamelles et optiques lisibles. Roues du jeu communes. La vue de nuit Standard interrompue sans fichier a été reprise en paire Low. Pas de comparaison chronométrée Web à moteur graphique identique, de parcours manuel intégral garage et boutique Godot, ni de minute ininterrompue au volant avant élimination. Vérification mobile et Mac Intel à faire. Les essais portent sur la base de #257, sans les changements ultérieurs de main. Compatibilité Git vérifiée avec b1a1e342 sans fusion.
+
 ## 21 décembre 2026 — Classics · conduite et cockpit de g1
 
 Codex, PR #117 en brouillon sur `feat/classics-golf-1979`, suite de 650e94b. La vérification en partie a révélé deux problèmes que le contrôle des paquets ne détectait pas.
