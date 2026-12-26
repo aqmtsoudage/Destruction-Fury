@@ -26,6 +26,7 @@ const srv = http.createServer((rq, rs) => {
   // accès aux variables internes, sans rien changer au jeu
   if (f.endsWith('index.html')) return rs.end(fs.readFileSync(f, 'utf8').replace('window.__derby={', 'window.__R={set pool(v){nextPool=v},get ENV(){return ENV},get HEMI(){return HEMI},get sun(){return sun},get fill(){return fill},get QS(){return QS},QP,get cam(){return cam},get MAT(){return MAT},get MOB(){return MOB}};window.__derby={')
     .replace('mkLiv(fury,cols[i%cols.length]);', '(window.__seed(4242+i*7),mkLiv(fury,CLS[i%CLS.length]));window.__seed(977+i);')
+    .replace('if(FXA)FXA();', 'window.__inf=Object.assign({},renderer.info.render);if(FXA)FXA();')
     .replace('focusCar=getFocus();', 'focusCar=window.__focus||getFocus();')
     .replace('renderer.shadowMap.enabled=true;', m => E.CHARGE === '1' ? m : '{const r0=renderer.render,c0=renderer.compile;renderer.render=function(...a){if(window.__draw||this.getRenderTarget())return r0.apply(this,a)};renderer.compile=function(...a){if(window.__draw)return c0.apply(this,a)}}' + m));
   fs.createReadStream(f).pipe(rs);
@@ -87,7 +88,7 @@ const srv = http.createServer((rq, rs) => {
   const time = async (name, n) => {
     await p.evaluate(() => { for (const c of window.__derby.cars) c.hold = true; window.__draw = true; }); await frames(6);
     const f0 = await p.evaluate(() => window.__ft.length); await frames(n);
-    const d = (await p.evaluate(([a, n]) => window.__ft.slice(a, a + n), [f0, n])).sort((a, b) => a - b), info = await p.evaluate(() => { const D = window.__derby, i = D.renderer.info.render, c = D.renderer.domElement; return [i.calls, i.triangles, c.width + 'x' + c.height]; });
+    const d = (await p.evaluate(([a, n]) => window.__ft.slice(a, a + n), [f0, n])).sort((a, b) => a - b), info = await p.evaluate(() => { const D = window.__derby, i = window.__inf || D.renderer.info.render, c = D.renderer.domElement; return [i.calls, i.triangles, c.width + 'x' + c.height]; });
     await p.evaluate(() => { window.__draw = false; });
     console.log(`TEMPS_IMAGE_MS arene=${arena} q=${q} vue=${name} mediane ${d[d.length >> 1].toFixed(1)} p95 ${d[Math.floor(d.length * .95)].toFixed(1)} moyenne ${(d.reduce((a, v) => a + v, 0) / n).toFixed(1)} (${n} images, ${info[2]}) dessins ${info[0]} triangles ${info[1]}`);
   };
@@ -106,7 +107,7 @@ const srv = http.createServer((rq, rs) => {
     } else if (v === 'virage') { await p.evaluate(() => window.__scene('g1', 14, 1)); await shot(v); cur = null; }
     else if (v === 'choc') {
       await p.evaluate(() => window.__scene('g1', 12, 0));
-      await p.evaluate(() => { const D = window.__derby; for (const id of ['g1', 'o1', 'e3']) { const c = D.cars.find(k => k.T.id === id), T = c.T; c.hold = false; for (const [x, z, nx, nz] of [[.3, .95, 0, -1], [.95, .1, -1, 0], [-.4, -.95, 0, 1]]) { const X = x * T.W / 2, Z = z * T.L / 2, s = Math.sin(c.h), k = Math.cos(c.h); c.hurt && c.hurt(14, c.x + k * X + s * Z, c.z - s * X + k * Z, k * nx + s * nz, -s * nx + k * nz, 13, null); } c.hold = true; } }).catch(e => console.log('CHOC', e.message.slice(0, 200)));
+      await p.evaluate(() => { const D = window.__derby; for (const id of ['g1', 'o1', 'e3']) { const c = D.cars.find(k => k.T.id === id), T = c.T; c.hold = false; for (const [x, z, nx, nz] of [[.3, .95, 0, -1], [.95, .1, -1, 0], [-.4, -.95, 0, 1]]) { const X = x * T.W / 2, Z = z * T.L / 2, s = Math.sin(c.h), k = Math.cos(c.h); c.hurt(c.x + k * X + s * Z, c.z - s * X + k * Z, k * nx + s * nz, -s * nx + k * nz, 70000, null, false, c.m * 6); } c.hold = true; } }).catch(e => console.log('CHOC', e.message.slice(0, 200)));
       await frames(50); await shot('choc'); await p.evaluate(c => window.__close('g1', c), CLOSE['34']); await shot('choc_g1'); await p.evaluate(() => { window.__derby.DBG.cam = null; }); cur = null;
     } else if (v === 'partie' || v === 'film') {
       const sec = +(E.FILM_S || 40), dir = `${prefix}_film`; if (v === 'film') fs.mkdirSync(dir, { recursive: true });

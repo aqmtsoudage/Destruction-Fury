@@ -188,7 +188,7 @@ static func shadow_size() -> int:
 	return SHADOW_SIZES[clampi(value("sh"), 0, 5)]
 
 
-## Low sur ordinateur : FXAA à la place du MSAA.
+## Low : FXAA à la place du MSAA (MSAA 2× en rendu Compatibilité, qui n'a pas le FXAA).
 static func fxaa() -> bool:
 	return level() == 0 and RenderingServer.get_current_rendering_method() != "gl_compatibility"
 

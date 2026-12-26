@@ -1,3 +1,14 @@
+# Réalisme en partie et anticrénelage · feat/realism-ingame
+
+## État livré · véhicules plus réalistes dans les arènes, bords lissés, Web et Godot
+
+25 décembre 2026. Reflets propres à chaque arène, peintures, verre, pneus et optiques revus, ombre pleine sous la caisse, anticrénelage choisi par préréglage après comparaison de six techniques. Pull request sur `feat/realism-ingame`, à ne fusionner que sur demande du propriétaire. Mesures et essais dans log.md, règles dans guides/agents/performances.md et vehicules.md.
+
+- Bancs : `tools/regression/realisme_web.js` et `realisme.gd` (mêmes poses, avant et après) ; bandes de reflets : `tools/gen_cenv_web.js` et `tools/gen_cenv.gd`, à relancer si le décor d'une arène change.
+- Ultra essayé puis retiré : 1,2 sur 255 d'écart avec xHigh.
+- Ouvert : aucun essai sur iPhone, Mac Intel, PC ou carte graphique réels (protocole court dans guides/agents/validation.md) ; caméra (hauteur, distance, champ de vision) laissée telle quelle, à décider par le propriétaire.
+- Prochaine action : essai par le propriétaire sur iPhone et Mac Intel, puis décision sur la caméra.
+
 # mx · refonte/renault-c380-mx
 
 ## État livré · Renaud Touille refait, jouable sur Web et Godot
