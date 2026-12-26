@@ -1405,8 +1405,15 @@ def rim_cp(x,y,r,wd,side,r0,dark):
 def rim_g1(x,y,z,width,side,dark):
     """Jante acier 5½J13. Dix ajours et quatre vis, gabarit d'après la galerie 1979."""
     steel=M('steel.g1',(.43,.45,.46),.59,.32)
-    rim=.1651
     face=y+side*(width*.5-.014)
+    # Nervure emboutie et gorge du voile acier, capuchon central et portées des écrous.
+    lathe('rim',[(r,side*t) for r,t in ((.075,-.016),(.080,-.010),(.085,-.009),(.091,-.019))],
+          steel,(x,face,z),'y',48)
+    lathe('rim',[(r,side*t) for r,t in ((.143,-.016),(.147,-.008),(.15,-.012))],
+          steel,(x,face,z),'y',48)
+    for a in np.linspace(0,2*math.pi,4,endpoint=False)+math.pi/4:
+        cyl('lug',.014,.004,(x+.047*math.cos(a),face+side*.004,z+.047*math.sin(a)),
+            (math.pi/2,0,0),dark,12)
     profile=[(.164,-.122),(.164,-.006),(.172,0),(.171,.004),
              (.159,.005),(.154,0),(.150,-.017),(.142,-.020),(.137,-.014)]
     lathe('rim',[(r,side*t) for r,t in profile],steel,(x,face,z),'y',48)
@@ -9682,8 +9689,77 @@ def cy_x(S,m):
     for yy in(.125,.330):
         for sd in(1,-1):
             x=surf(S,sd*yy,.40,-1);loft_rings('diff',[[(x+a,sd*yy+o,z) for a,z in((.06,.468),(.012,.462),(.004,.40),(.022,.326),(.06,.322))] for o in(-.006,.006)],BK)
+def g1_cabin(S,m):
+    """Type 17, planche basse et sièges à carreaux. Repère de conduite de l'habitacle commun."""
+    interior(S,m)
+    if EXPORT and not XQX:return
+    vinyl=M('dashm',(.022,.022,.024),0,.55)
+    cloth=M('seatm',(.05,.048,.046),0,.85)
+    scarlet=M('g1cloth',(.34,.021,.011),0,.83)
+    bright=m['CH']
+    def pad(x,y,z,l,w,h,mat=vinyl,r=.006,angle=0.,name='dash'):
+        return box(name,l,w,h,(x,y,z),mat,r,(0,angle,0),seg=1)
+    # Les dossiers sont inclinés de quatorze degrés. Le passepoil suit le repère du tissu.
+    tilt=math.radians(-14)
+    for s in (-1,1):
+        y=s*.354
+        def back(t,d):
+            return (-.722+math.sin(tilt)*t+math.cos(tilt)*d,.686+math.cos(tilt)*t-math.sin(tilt)*d)
+        def panel(t,d,w,h,mat,dy=0.,l=.005,r=0.):
+            a,b=back(t,d)
+            pad(a,y+dy,b,l,w,h,mat,r,tilt,'seat')
+        panel(.025,.065,.30,.53,cloth)
+        for k in (-1,1):
+            panel(.01,.056,.091,.545,cloth,k*.181,.133,.037)
+            pad(-.446,y+k*.19,.441,.43,.080,.098,cloth,.026,name='seat')
+            rod('seat',(-.786,y+k*.065,.949),(-.807,y+k*.065,1.116),.007,bright,8)
+        pad(-.819,y,1.12,.114,.254,.157,cloth,.034,tilt,'seat')
+        for k in range(-2,3):
+            panel(.02,.069,.014,.512,scarlet,k*.06)
+            pad(-.465,y+k*.06,.424,.406,.014,.004,scarlet,0,name='seat')
+        for k in range(-3,4):
+            panel(.024+k*.069,.072,.296,.009,scarlet)
+            panel(.039+k*.069,.073,.296,.004,vinyl)
+        pad(-.182,s*.703,.672,1.34,.04,.434,vinyl,.018)
+        pad(-.155,s*.668,.683,.39,.066,.049,cloth,.014)
+        pad(-.956,s*.676,.69,.66,.05,.403,vinyl,.01)
+    pad(-1.064,0,.50,.414,1.17,.145,cloth,.04,name='seat')
+    pad(-1.308,0,.716,.116,1.18,.514,cloth,.05,-.21,'seat')
+    pad(-1.492,0,.916,.316,1.14,.033,vinyl)
+    pad(-.32,0,.316,1.74,1.27,.046,vinyl)
+    pad(.389,.348,.904,.269,.408,.168,vinyl,.025)
+    pad(.254,.348,.894,.018,.377,.13,m['DK'])
+    for y in (.263,.433):
+        cyl('dash',.061,.012,(.239,y,.90),(0,math.pi/2,0),bright,24)
+        cyl('dash',.056,.012,(.231,y,.90),(0,math.pi/2,0),vinyl,24)
+        for a in np.linspace(-2.2,2.2,11):
+            rod('dash',(.222,y+.044*math.sin(a),.90+.044*math.cos(a)),
+                (.222,y+.052*math.sin(a),.90+.052*math.cos(a)),.0016,bright,4)
+        rod('dash',(.219,y,.9),(.219,y+.042,.888),.0027,scarlet,6)
+    for y in (-.533,-.068,.068,.554):
+        pad(.263,y,.836,.028,.113,.067,m['DK'])
+        for k in range(-2,3):pad(.247,y,.836+.011*k,.012,.104,.004,vinyl,0)
+    pad(.282,0,.639,.216,.247,.245,vinyl,.014,-.18)
+    pad(-.037,0,.416,.633,.175,.133,vinyl,.027)
+    rod('stcol',(-.09,0,.461),(-.135,0,.677),.012,bright)
+    cyl('stw',.038,.073,(-.135,0,.688),(0,0,0),vinyl,20,.029)
+    for y in (.226,.341,.454):pad(.336,y,.421,.028,.068,.092,vinyl,.008,-.36)
+    pad(-.043,.354,.861,.063,.272,.059,vinyl,.017)
+    for s in (-1,1):rod('stw',(-.042,.354,.866),(-.04,.354+s*.161,.858),.019,vinyl,8)
+    pad(-.073,.354,.861,.02,.133,.079,cloth,.013)
+    pad(.297,0,1.241,.046,.206,.063,vinyl,.013)
+    pad(.304,0,1.29,.032,.025,.062,vinyl)
+
 def g1_baies(body):
     """Aligner les bords de la baie avant et prolonger le galbe de la lunette."""
+    # Deux plis du capot, fond légèrement bombé entre les nervures et les ailes.
+    for v in body.data.vertices:
+        x,y,z=v.co
+        if .841<x<1.807 and z>.72 and abs(y)<.73:
+            t=(x-.841)/.966
+            fade=math.sin(math.pi*t)**.65
+            u=abs(y)
+            v.co.z+=fade*(.008*math.exp(-((u-.61)/.074)**2)-.005*math.exp(-((u-.48)/.12)**2)+.004*math.exp(-(u/.31)**2))
     rows={}
     for v in body.data.vertices:
         x,y,z=v.co
@@ -9715,13 +9791,13 @@ def g1_baies(body):
         # Distance à l'axe, flèche de la baie et hauteur du pied, en mètres.
         t=float(sstep((-x-1.346)/.42))
         w=.560+.126*t
-        drop=.048-.016*t
+        drop=.044-.013*t
         foot=min(.900-.008*t,top-drop-.025)
         edge=top-drop
         for sign in (-1,1):
             side=sorted((v for v in row if sign*v.co.y>0),key=lambda v:abs(v.co.y))
             sill=abs(side[4].co.y)
-            profile=[(.5*w,top-.009), (w-.042,top-.031),
+            profile=[(.5*w,top-.009), (w-.042,top-.026),
                      (w,edge), ((w+sill)/2,(edge+foot)/2), (sill,foot)]
             for v,(y,z) in zip(side,profile):
                 v.co.y=sign*y;v.co.z=z
@@ -9886,9 +9962,18 @@ def g1_faces(S,m,mars):
     # Tablier inférieur reculé derrière la lèvre, porte-plaque noir sobre.
     box('chin',.197,1.398,.119,(1.637,0,.337),dark,.022)
     box('plateF',.021,.520,.132,(1.849,0,.325),trim,.007)
-    grille=box('grille',.057,1.527,.229,(1.797,0,.645),dark,.012)
+    grille=box('grille',.056,1.527,.229,(1.798,0,.645),dark,.012)
+    for z in (.539,.751):
+        box('bar',.040,1.50,.014,(1.815,0,z),trim,.004,seg=1)
     for i in range(-7,8):
-        box('bar',.021,1.488,.0048,(1.828,0,.645+i*.0141),trim,.0016,seg=1)
+        z=.645+i*.0141
+        span=math.sqrt(max(0,.109**2-(z-.643)**2))
+        box('bar',.026,2*(.613-span),.0042,(1.822,0,z),trim,.0012 if XQX or not EXPORT else 0.,seg=1,rot=(0,.105,0))
+        for sd in (-1,1):
+            w=.744-.613-span
+            box('bar',.026,w,.0042,(1.822,sd*(.744-w/2),z),trim,0)
+    for y in (-.442,-.227,0,.227,.442):
+        box('bar',.009,.008,.201,(1.818,y,.645),trim,0)
     # Filet rouge continu et arrondi. Les bagues occultent ce qui passe derrière elles.
     surround=rpoly([(-.745,.573),(.745,.573),(.745,.737),(-.745,.737)],.025,n=8)
     path=[(1.838,y,z) for y,z in surround+[surround[0]]]
@@ -9905,7 +9990,19 @@ def g1_faces(S,m,mars):
         center=sign*.613
         ring_tube('bezel',1.814,center,.643,.099,.009,trim,1,44,.044)
         ring_tube('bezel',1.846,center,.643,.096,.0035,m['CH'],1,44,.008)
-        lens_round('lamp',1.855,center,.643,.096,.014,m['LH'] if mars or EXPORT else reflector,1,44)
+        if EXPORT:
+            lens_round('lamp',1.853,center,.643,.096,.014,m['LH'],1,36)
+        else:
+            # Cuve aluminisée, capsule et verre pressé à cannelures verticales.
+            lathe('bowl',[(.004,-.027),(.025,-.025),(.061,-.017),(.082,-.008),(.096,.002)],
+                  M('g1silver',(.79,.81,.82),.48,.24),(1.847,center,.643),'x',52)
+            cyl('bulb',.017,.026,(1.845,center,.643),(0,math.pi/2,0),reflector,24,.007)
+            crystal=thin_glass('glass.flute',(.96,.97,.99),1.48,.045)
+            lens_round('lamp',1.854,center,.643,.095,.003,crystal,1,48)
+            for k in range(-19,20):
+                dy=k*.0047
+                h=math.sqrt(.094**2-dy*dy)
+                rod('flute',(1.854,center+dy,.643-h),(1.854,center+dy,.643+h),.0014,crystal,6)
         box('indicator',.021,.150,.049,(1.897,sign*.690,.450),
             m['LO'] if mars or EXPORT else reflector,.005)
         # Blanc côté plaque, rouge au centre, ambre côté aile. Les trois surfaces ont le même galbe.
@@ -9916,6 +10013,12 @@ def g1_faces(S,m,mars):
         for a,b,mat in [(.459,.532,m['CH'] if EXPORT else reflector),(.536,.657,m['LT'] if mars or EXPORT else dark),
                         (.661,.746,m['LO'] if mars or EXPORT else trim)]:
             section('tail',mat,a,b,.646,.774,.024)
+            if not EXPORT or XQX:
+                section('rib',mat,a,b,.706,.711,.026)
+                for yy in np.arange(a+.006,b-.003,.009 if not EXPORT else .019):
+                    section('rib',mat,yy,yy+.0018,.651,.769,.0255)
+        for k in (-1,1):
+            cyl('indicator',.004,.003,(1.908,sign*.690+k*.065,.45),(0,math.pi/2,0),m['CH'],8)
     box('muffler',.292,.176,.107,(-1.563,.471,.250),dark,.032)
     cyl('lock',.014,.019,(surf(S,0,.875,-1)-.005,0,.875),(0,math.pi/2,0),trim,16,.003)
     plate_rear(S,m,.702,.534,.125)
@@ -9932,15 +10035,16 @@ def g1_wiper(name,pivot,knee,tip,mat):
     rod(name,start,end,.006,mat,8)
 
 
-def g1_studio_glass(S,m,windows):
-    """Ouvrir les deux baies pour le studio Blender et monter le verre dans un joint continu."""
+def g1_windows(S,m,windows):
+    """Ouvrir les six baies et monter le verre dans un joint continu."""
     body=S['body']
-    glass=thin_glass('glass.g1Studio',(.84,.89,.92),1.44,.095)
+    glass=thin_glass('glass.g1Studio',(.94,.97,.99),1.44,.065)
     nodes=glass.node_tree.nodes
     reflection=next(n for n in nodes if n.type in ('BSDF_GLOSSY','BSDF_ANISOTROPIC'))
     reflection.inputs['Color'].default_value=(.51,.56,.63,1.)
 
-    rubber=M('rubber.g1Seal',(.018,.017,.016),0,.64)
+    rubber=m['TR'] if EXPORT else M('rubber.g1Seal',(.018,.017,.016),0,.64)
+    if EXPORT:glass=m['GL']
     def point(x,y,lift):
         return (x,y,rtop(S,x,y)+lift)
     # Les essuie-glaces restent dans la zone balayée, à quelques millimètres du verre.
@@ -9951,22 +10055,15 @@ def g1_studio_glass(S,m,windows):
         for i in range(13):
             y=sign*(.258+i*.019)
             x=.923+.041*(abs(y)-.38)**2
-            box('cowlVent',.057,.008,.003,point(x,y,.0025),rubber,.001,rot=(0,.06,0),seg=1)
+            box('cowlVent',.057,.008,.003,point(x,y,.0025),rubber,0.,rot=(0,.06,0),seg=1)
     g1_wiper('rearwiper',point(-1.709,.130,.015),point(-1.611,.348,.015),
              point(-1.307,.442,.015),rubber)
-    for x in np.linspace(-1.594,-1.272,11):
+    for x in np.linspace(-1.594,-1.272,11) if not EXPORT or XQX else ():
         width=.481+(abs(x)-1.240)*.17
-        path=[point(x,y,.0028) for y in np.linspace(-width,width,27)]
+        path=[point(x,y,.0028) for y in np.linspace(-width,width,9)]
         sweepf('defrost',path,[(1,0,0)]*len(path),[(0,0,1)]*len(path),
                [(-.00029,0),(.00029,0),(.00029,.00022),(-.00029,.00022)],
-               M('defrost.g1',(.20,.074,.032),0,.54),caps=False)
-    for side in (-1,1):
-        for y in (.22,.42):
-            rod('headrestbars',(-.76,side*y,1.00),(-.765,side*y,1.124),.007,m['CH'],8)
-        box('headrest',.11,.229,.152,(-.767,side*.319,1.147),
-            M('seatm',(.053,.049,.043),0,.85),.03,rot=(0,-.13,0))
-    box('mirrorstem',.045,.019,.08,(.306,0,1.271),rubber,.004)
-    box('interiormirror',.041,.212,.059,(.287,0,1.238),m['TR'],.012)
+               rubber,caps=False)
     cutter_mat=M('g1_window_cut',(0,0,0))
     body.data.materials.append(cutter_mat)
     cut_index=len(body.data.materials)-1
@@ -9990,6 +10087,10 @@ def g1_studio_glass(S,m,windows):
         g1_glass(S,name,glass,inset(.48),.002)
         hole=inset(.28)
         cut(body,prism_z('window_cut',hole,.83,2.,cutter_mat,bev=0.))
+    # Coupe traversante, même contour que les vitres latérales, sous le joint.
+    for pts,radii in S['g1_side']:
+        poly=[(S['L']/2-d,z) for d,z in rpoly(pts,radii)]
+        cut(body,prism_y('side_cut',poly,-1.,1.,cutter_mat))
     # Les faces générées par le booléen ne constituent pas une paroi intérieure.
     opened=bmesh.new()
     opened.from_mesh(body.data)
@@ -9997,6 +10098,8 @@ def g1_studio_glass(S,m,windows):
     bmesh.ops.delete(opened,geom=removed,context='FACES')
     opened.to_mesh(body.data)
     opened.free()
+    body.data.materials.pop(index=cut_index)
+    bpy.data.materials.remove(cutter_mat)
     body.data.update()
 
 def g1_x(S,m):
@@ -10005,10 +10108,13 @@ def g1_x(S,m):
     if mars:g1_mars(m)
     trim,glass,dark=m['TR'],m['GL'],m['DK']
     # Les abscisses des vitrages latéraux sont les distances depuis le nez.
-    side_glass(S,'doorwin',glass,[(1.241,.923),(1.640,1.304),(2.325,1.318),(2.384,.923)],
-               r=[.035,.035,.025,.022],bez=trim,bw=.019,proud=.007)
-    side_glass(S,'quarter',glass,[(2.465,.923),(2.405,1.318),(2.968,1.289),(3.253,1.01),(3.187,.923)],
-               r=[.025,.025,.048,.095,.08],bez=trim,bw=.019)
+    S['g1_side']=[
+        ([(1.241,.923),(1.640,1.304),(2.325,1.318),(2.384,.923)],[.035,.035,.025,.022]),
+        ([(2.465,.923),(2.405,1.318),(2.968,1.289),(3.253,1.01),(3.187,.923)],[.025,.025,.048,.095,.08])]
+    if not EXPORT:glass=thin_glass('glass.g1Side',(.87,.93,.95),1.44,.075)
+    for name,(pts,radii) in zip(('doorwin','quarter'),S['g1_side']):
+        side_glass(S,name,glass,pts,r=radii,proud=.004,nr=64 if XQX else 44)
+        cseam_side(S,rpoly(pts,radii),.025,mat=trim,closed=True,off=.006,step=.022,name='seal')
     # Montant du déflecteur de porte, posé sur le vitrage.
     cseam_side(S,[(1.585,.925),(1.668,1.293)],.017,mat=trim,off=.012,step=.025,name='doorwin')
     windows=[]
@@ -10017,12 +10123,8 @@ def g1_x(S,m):
             x0,x1=S['L']/2-d0+edge,S['L']/2-d1-edge
             a,b=w0+edge,w1+edge
             P=rpoly([(x0,-a),(x0,a),(x1,b),(x1,-b)],.039+edge,n=6)
-            if not EXPORT:
-                if edge:outer=P
-                else:windows.append((name,outer,P))
-                continue
-            part=name+('seal' if edge else '')
-            g1_glass(S,part,mat,P,.0008 if edge else .0016)
+            if edge:outer=P
+            else:windows.append((name,outer,P))
     cseam_side(S,[(1.17,.891),(1.195,.336),(1.23,.312),(2.375,.312),(2.42,.352),(2.424,.905),(2.359,1.35)],.006,off=.006,step=.01)
     cseam_top(S,[(.121,0),(.125,.59),(.15,.633),(1.02,.669),(1.055,.61),(1.055,0)],.005,off=.006,step=.01)
     cseam_top(S,[(3.105,0),(3.105,.537),(3.683,.673)],.006,off=.006,step=.009)
@@ -10062,7 +10164,14 @@ def g1_x(S,m):
         box('mir',.054,.116,.032,(.479,sd*.732,.976),trim,.01,rot=(sd*.68,0,0))
         mirror_sweep(S,m,sd,trim,sections,ex=4.,gl=(.802,.054,.037,-.13))
     g1_faces(S,m,mars)
-    if not EXPORT:g1_studio_glass(S,m,windows)
+    for sd in (-1,1):
+        cseam_side(S,[(1.13,.934),(1.595,1.336),(1.69,1.35),(2.48,1.359),(3.07,1.334)],.009,mat=trim,off=.004,name='gutter')
+        box('chass',2.08,.082,.062,(-.047,sd*.478,.297),dark,.011,seg=1)
+        rod('chass',(-1.25,sd*.62,.294),(-.86,sd*.419,.302),.027,trim,8)
+    rod('chass',(-1.49,.47,.286),(.972,.211,.289),.020,m['CH'],10)
+    cyl('ant',.019,.025,(.925,.58,rtop(S,.925,.58)+.009),(0,0,0),trim,12)
+    rod('ant',(.925,.58,rtop(S,.925,.58)),(.733,.58,1.381),.0025,trim,6)
+    g1_windows(S,m,windows)
 
 
 # RV-BEGIN : Urus (rv), caisse et pièces posées sur le plan coté
@@ -27325,7 +27434,7 @@ def SPEC0(id):
          endF=(.165,.954,.016),endR=(.151,.96,.015),hcam=.032,hedge=.021,blackpillars=False,
          noglass=True,nogroove=True,seamsx=DX(L,[1.19,2.4]),sidex=DR(L,[(1.29,2.36),(2.43,3.23)]),
          screenx=DR(L,[(1.098,1.546),(3.161,3.580)]),ghx=(-1.668,.7825),roofx=-.45,
-         exx=-1.665,exl=.237,exr=.023,hullfix=g1_baies,extras=[g1_x],
+         exx=-1.665,exl=.237,exr=.023,hullfix=g1_baies,extras=[g1_x],interieur=g1_cabin,
          lampx=('tail',),partmap={'spoiler':'bumper','indicator':'bumper','plateF':'bumper'},
          glassx=('doorwin','quarter','rearwin','windshield'))
     if id=='u2':   # Le Bricoleur · fourgonnette tôlée courte, traction, 2001 : la caisse vient d'U2Skin ; les sections ci-dessous ne servent qu'à l'habitacle et aux métadonnées du jeu

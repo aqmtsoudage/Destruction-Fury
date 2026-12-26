@@ -419,6 +419,22 @@ Codex sur `feat/classics-golf-1979`, PR #117, départ 849322c. Main vérifié à
 - `VehicleTypes` et TYPES, catalogues des menus et de la boutique, silhouettes et son. Classics est l’onglet classic. La famille car conserve le comportement de compacte pour les kits, le cockpit et les dégâts. Aucun changement de mode, de prix ou de réglage existant. Masse 810 kg (FIA 5731), quatre cylindres 1,6 l traction. Choix de jeu estimés pour cette compacte légère, couple arcade 295, cinq rapports, pont 3,94, grip 1,04 et boue 0,90. Le joueur conserve ses choix de peinture.
 - Le test de paquets Python valide 31 modèles par qualité. Le test Node vérifie 31 demandes en Standard, xHigh et mobile, puis le repli intentionnel de rc. Le contrôle Chromium à froid en Low a sélectionné la seule carte Classics, chargé g1 Standard en HTTP 200 par buildV et mesuré 5,2647 m pour 3,815 × 1,38. Déplacement 1,69 m sous accélération, quatre roues, cockpit 3. Après trois impacts frontaux de référence, pare-chocs, grille avec ses quatre sous-groupes, capot et ailes détachés. Rendu logiciel limité à une image active, Three r128 local et polices distantes bloquées. Aucun résultat de performance ni test Mac Intel.
 
+## 26 décembre 2026 — Classics · La Gouaille, refonte de g1
+
+Codex sur `refonte/golf-gti-g1`, départ `69233f5d` (#257), suite de #117. Golf I GTI 1600 trois portes, petits feux. Le vitrage opaque du modèle de jeu masquait l'habitacle et la calandre laissait apparaître le rouge entre les lamelles.
+
+- `tools/blender/blend_cars.py` uniquement pour g1. `g1_baies`, `g1_windows` et `g1_x` reprennent les ouvertures, joints, raccord du pavillon, nervures de capot, gouttières, essuie-glaces, dégivrage et soubassement. `g1_faces` ajoute fond sombre, lamelles et relief des optiques. `rim_g1` travaille l'embouti en studio. Les roues du jeu restent celles du système commun. `SPEC0` branche `g1_cabin` avec instruments, console et sellerie à carreaux en xHigh.
+- [Volkswagen 1976–83](https://www.volkswagen-newsroom.com/en/golf-1-gti-19761983-19498), [FIA 5731 p. 31](https://historicdb.fia.com/car/volkswagen-golf-gti-typ-17-0), [Benzin 1979](https://benzin.fr/en/auctions/show/golf-gti-1600-46k-kms-1979-645e173bd115c) vues 4 et 11, profil et détails. Droits des éditeurs, consultation seule. Repères en mm 3 815 × 1 630 × 1 395, axes 2 400, porte-à-faux 760/655, voies 1 404/1 372. Teinte estimée, profils manuels et dessus générique impropres à certifier les 98,5 % et 2 mm. Zébrures de contrôle hors dépôt.
+- Blender 4.5.18, `EXPORT=1 CHECKW=1` puis `XQ=1`, dossiers séparés, `IDS=g1` pour pack_veh et dfv_to_glb. Seule la conversion Standard fournit assets/vehicles/vehicles_meta.gd. Comparaison des 56 entrées, seule g1 change. Longueur après mise à l'échelle 5,2647 m (3,815 × 1,38). Aucun réglage de conduite, shader commun ou preset modifié.
+- Fiches docs/fiches et assets/ui/fiches g1 et g1_v régénérées. [Planche](guides/vehicules/g1.jpg) et [comparatif des fiches](guides/vehicules/g1-comparaison.jpg) issus de Blender avant la dernière remontée des longerons et la séparation du tissu du pilote.
+
+| Paquets g1 | Triangles avant → après | DFV octets docs/veh | GLB octets assets/vehicles | Groupes / matériaux | WHEELCLASH |
+|---|---:|---:|---:|---:|---:|
+| Standard | 22 361 → 22 772 | 184 317 → 185 389 | 1 064 484 → 1 138 932 | 41 / 16 | 0 sur 5 objets |
+| xHigh | 107 427 → 116 908 | 732 636 → 785 240 | 3 753 056 → 4 036 600 | 44 / 17 | 0 sur 5 objets |
+
+Contrôle Python des 112 paquets réussi. Chromium Low, garage, g1 chargée, quatre roues, cockpit actif, accélération, 60 s simulées avec élimination et relance à 100 PV, chocs avant, arrière, côté, coin, tonneau, gros choc et roue. Le test fonctionnel désactive le dessin. Les captures Web séparées utilisent le rendu logiciel Linux. Avertissements Three.js sur des géométries déjà non indexées. Ni iPhone ni Mac Intel testés.
+
 ## 21 décembre 2026 — Classics · conduite et cockpit de g1
 
 Codex, PR #117 en brouillon sur `feat/classics-golf-1979`, suite de 650e94b. La vérification en partie a révélé deux problèmes que le contrôle des paquets ne détectait pas.

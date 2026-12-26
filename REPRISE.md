@@ -9,6 +9,10 @@
 - Ouvert : aucun essai sur iPhone, Mac Intel, PC ou carte graphique réels (protocole court dans guides/agents/validation.md) ; caméra (hauteur, distance, champ de vision) laissée telle quelle, à décider par le propriétaire.
 - Prochaine action : essai par le propriétaire sur iPhone et Mac Intel, puis décision sur la caméra.
 
+# g1 · refonte/golf-gti-g1
+
+26 décembre 2026, base 69233f5d. Modèle, fiches et quatre paquets générés. Preuves Linux dans /workspace/gwork (finalstd et finalxq/run.log, review, stripes, ortho, smokenew-6-0.log). Depuis la racine, relancer si nécessaire avec bash ../gwork/pack std puis bash ../gwork/pack xq. Voir le journal pour les chiffres et limites. Comparaisons des arènes et contrôles mobiles à compléter.
+
 # aq · feat/classics-audi-sport-quattro
 
 ## État livré · La Catapulte (aq), dixième Classics, jouable sur Web et Godot
