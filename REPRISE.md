@@ -1,10 +1,19 @@
+# Vue « Dynamique » · feat/realism-ingame
+
+## État livré · cinquième vue du bouton « Vue », Web et Godot
+
+26 décembre 2026. Caméra plus basse et plus proche, focale plus longue, regard loin devant ; la vue de poursuite reste celle par défaut. Détail et essais dans log.md, cotes dans guides/agents/vehicules.md. Pull request vers `main`, sans fusion automatique.
+
+- Ouvert : aucun essai sur appareil réel ni en multijoueur.
+- Prochaine action : avis du propriétaire en jeu. Décors du Stade et de la Clairière : chantier séparé, branche `claude/affectionate-sagan-iraedg`.
+
 # Réalisme en partie, troisième passe · feat/realism-ingame
 
 ## État livré · caméra en marche arrière, sol, livrées, vitrages et chromes, réglage « Finition »
 
-26 décembre 2026. Pivot progressif de la caméra de poursuite en marche arrière, tache de contact plus dense, gomme au freinage, voile de terre sèche (Stade, Champ de maïs, Bois), livrées ramenées de 14 % vers le gris avec salissure de bas de caisse en partie, vitrages et chromes plus réfléchissants, cache de phare transparent rétabli dans Godot (o1, tw, o5, o6), réglage « Finition » activable à la main, Web et Godot. Pull request [#262](https://github.com/aqmtsoudage/Destruction-Fury/pull/262), sans fusion automatique. Détail, contrôle indépendant et mesures dans log.md ; règles dans guides/agents/vehicules.md et performances.md.
+26 décembre 2026. Pivot progressif de la caméra de poursuite en marche arrière, tache de contact plus dense, gomme au freinage, voile de terre sèche (Stade, Champ de maïs, Bois), livrées ramenées de 14 % vers le gris avec salissure de bas de caisse en partie, vitrages et chromes plus réfléchissants, cache de phare transparent rétabli dans Godot (o1, tw, o5, o6), réglage « Finition » activable à la main, Web et Godot. Pull request [#262](https://github.com/aqmtsoudage/Destruction-Fury/pull/262), fusionnée le 26 décembre 2026 à la demande du propriétaire. Détail, contrôle indépendant et mesures dans log.md ; règles dans guides/agents/vehicules.md et performances.md.
 
-- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels ; coût de la finition sur téléphone non mesuré ; nouveau cadrage de la vue de poursuite (valeurs dans l'entrée « seconde passe » de log.md) toujours en attente de la décision du propriétaire ; décors et lumière des autres arènes : état et propositions donnés, une conversation par arène à venir, rien de codé.
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels ; coût de la finition sur téléphone non mesuré ; nouveau cadrage : intégré comme vue « Dynamique », section en tête ; décors et lumière des autres arènes : état et propositions donnés, une conversation par arène à venir, rien de codé.
 - Prochaine action : avis du propriétaire sur la pull request ; puis arènes une par une (Dôme ou City en premier selon le contrôle).
 
 # Réalisme en partie, seconde passe · feat/realism-ingame

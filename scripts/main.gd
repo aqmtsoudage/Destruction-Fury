@@ -465,7 +465,7 @@ func _start_match() -> void:
 	add_child(cam)
 	cam.make_current()
 	# La vue choisie est gardée d'un match à l'autre (clé « cam » du jeu web).
-	cam.mode = 0 if no_save else clampi(int(SaveGame.pref("cam")), 0, 3)
+	cam.mode = 0 if no_save else clampi(int(SaveGame.pref("cam")), 0, 4)
 	_cam_mode = cam.mode
 	player.set_interior_visible(cam.mode == 3)
 
