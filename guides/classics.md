@@ -16,3 +16,5 @@ Volkswagen Golf I GTI de 1979, trois portes, version européenne comme référen
 Le noyau est de six voitures, Golf comprise. La **Peugeot 205 GTI 1.9** vérifie que la méthode se transpose à une autre compacte avec son propre profil. La **Ford Escort RS Cosworth** éprouve les ailes et le grand aileron. Viennent aussi la Renault 5 GT Turbo, la BMW M3 E30 deux portes et la Lancia Delta HF Integrale Evoluzione. Leur ordre reste ouvert.
 
 Deux extensions possibles portent le total à huit. La Toyota Sprinter Trueno AE86 introduit les phares escamotables et l’Opel Manta B GSi un coupé à capot long. Ne pas lancer ces modèles en parallèle du pilote.
+
+Dixième Classics, livrée le 25 décembre 2026 : **La Catapulte** (`aq`), Audi Sport quattro de route de 1984. Mesures, sources et limites dans [aq.md](aq.md).

@@ -79,7 +79,7 @@ const WIN_POINTS := {"easy": 150, "medium": 300, "hard": 500}
 const KILL_POINTS := 50
 
 ## Catalogue du menu (CATS du jeu web) : catégories, puis véhicules du plus léger au plus lourd (mass).
-const CATS := [["car", "Voitures", ["sp", "cp", "ht", "rc", "gt", "mv", "sd", "mu"]], ["classic", "Classics", ["g1", "p9", "a6", "s5", "e3", "ec", "d1", "w2", "wg"]],
+const CATS := [["car", "Voitures", ["sp", "cp", "ht", "rc", "gt", "mv", "sd", "mu"]], ["classic", "Classics", ["g1", "p9", "a6", "s5", "e3", "ec", "aq", "d1", "w2", "wg"]],
 	["oldschool", "Old School", ["o2", "o3", "o4", "o1", "o8", "o5", "o7", "o6"]],
 	["suv", "SUV", ["dt", "tg", "ra", "my", "rv", "cy", "x3", "rr"]], ["x4", "4x4", ["ji", "pk", "jp", "mk", "x4", "rd", "rm", "ml"]],
 	["util", "Utilitaires", ["u8", "u1", "u2", "u3", "u4", "u7", "u6", "u5"]],
