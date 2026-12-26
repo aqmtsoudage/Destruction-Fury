@@ -1,6 +1,7 @@
 """Rangs de spectateurs (blend_tribune.py) : image du jeu, bords remplis (pas de liseré sombre aux découpes).
 Usage : python3 tools/blender/post_tribune.py <dossier de tribune.png>
-Sorties : docs/tex/ et assets/textures/ tribune2k.webp (2048 x 1024) et tribune1k.webp (1024 x 512), RVBA."""
+Sorties : docs/tex/ et assets/textures/ tribune2k.webp (2048 x 1024) et tribune1k.webp (1024 x 512), RVBA ;
+rendu de blend_tribune.py en RX=4096 : tribune4k.webp seul (préréglage PC)."""
 import sys
 from pathlib import Path
 import numpy as np
@@ -25,7 +26,7 @@ def fill(c, a):
 
 im = np.asarray(Image.open(Path(sys.argv[1]) / 'tribune.png').convert('RGBA'), np.float32) / 255
 c, a = lin(im[..., :3]), im[..., 3]
-for k in ('2k', '1k'):
+for k in (('4k',) if c.shape[1] > 2048 else ('2k', '1k')):      # rendu RX=4096 : image du préréglage PC seule
     o = np.concatenate([srgb(fill(c, a)), np.clip(a * 1.15, 0, 1)[..., None]], -1); im = Image.fromarray((np.clip(o, 0, 1) * 255 + .5).astype(np.uint8))
     for d in ('docs/tex', 'assets/textures'):
         f = ROOT / d / f'tribune{k}.webp'; im.save(f, quality=84, method=6, exact=True, alpha_quality=85)

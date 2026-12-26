@@ -138,7 +138,7 @@ func _screens(a: PackedFloat32Array) -> void:
 	_scr = ShaderMaterial.new()
 	_scr.shader = preload("res://shaders/skate_screen.gdshader")
 	if ResourceLoader.exists(ATLAS_A):
-		_scr.set_shader_parameter("atlas", load(ATLAS_A))
+		_scr.set_shader_parameter("atlas", atlas(ATLAS_A))
 	var mi := MeshInstance3D.new()
 	mi.name = "Ecrans"
 	mi.mesh = st.commit()

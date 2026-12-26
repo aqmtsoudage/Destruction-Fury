@@ -2,12 +2,13 @@
 (docs/index.html, shaders/ground.gdshader) par-dessus la peinture de l'arène et le grain de l'atlas.
 R : éclat de l'enrobé (128 = inchangé) : reprises, joints de pose, fissures, bitume de colmatage, gomme, fluides, poussière.
 V : rugosité de l'enrobé (128 = inchangée ; sombre = lisse).  B : herbe et terre (clair = touffes denses, sombre = ras ou nu).
-Usage : python3 tools/gen_usure.py    Sorties : docs/tex/ et assets/textures/ usure{2k,1k}.webp ; docs/tex/usure512.webp (web Low et Standard, mémoire du téléphone)"""
-import math, random
+Usage : python3 tools/gen_usure.py [4k]    Sorties : docs/tex/ et assets/textures/ usure{2k,1k}.webp ; docs/tex/usure512.webp (web Low et Standard, mémoire du téléphone)
+4k : le même dessin en 4096 pixels, fissures et joints deux fois plus fins : usure4k.webp seule (préréglage PC)"""
+import math, random, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-ROOT = Path(__file__).resolve().parents[1]; N, M = 2048, 32.0; K = N / M; R = random.Random(41); NR = np.random.default_rng(41)
+ROOT = Path(__file__).resolve().parents[1]; PC = '4k' in sys.argv[1:]; N, M = 4096 if PC else 2048, 32.0; K = N / M; R = random.Random(41); NR = np.random.default_rng(41)
 
 
 def fbm(f, o=5, g=.5):
@@ -21,7 +22,7 @@ def fbm(f, o=5, g=.5):
 def layer(fn, blur=0.0):
     """Masque dessiné une fois, reporté sur les bords opposés : le motif se raccorde."""
     im = Image.new('L', (3 * N, 3 * N)); fn(ImageDraw.Draw(im)); a = np.asarray(im, np.float32).reshape(3, N, 3, N).max((0, 2)) / 255
-    if blur: a = np.asarray(Image.fromarray((np.pad(a, 64, 'wrap') * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(blur)), np.float32)[64:-64, 64:-64] / 255
+    if blur: a = np.asarray(Image.fromarray((np.pad(a, 64, 'wrap') * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(blur * N / 2048)), np.float32)[64:-64, 64:-64] / 255
     return a
 
 
@@ -68,7 +69,7 @@ hu = layer(lambda d: [d.ellipse([*P(x - r, y - r * q), *P(x + r, y + r * q)], fi
 h1, h2, h3 = fbm(4, 4), fbm(32, 4, .6), fbm(256, 3, .7); her = .5 + (h1 - .5) * 1.1 + (h2 - .5) * .95 + (h3 - .5) * .5
 o = np.stack([tar * .5, .5 + rug * .5, her], -1); im = Image.fromarray((np.clip(o, 0, 1) * 255 + .5).astype(np.uint8))
 print('moyennes', o.mean((0, 1)).round(3))
-for k, n in (('2k', 2048), ('1k', 1024), ('512', 512)):
+for k, n in (('4k', 4096),) if PC else (('2k', 2048), ('1k', 1024), ('512', 512)):
     for d in ('docs/tex', 'assets/textures')[:1 if n == 512 else 2]:
         f = ROOT / d / f'usure{k}.webp'; im.resize((n, n), Image.BOX).save(f, quality=80, method=6)
     print(k, f.stat().st_size // 1024, 'Ko')

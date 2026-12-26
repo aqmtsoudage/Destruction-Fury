@@ -4,9 +4,9 @@
 //   jeu web, précalculés par tools/gen_ground.py) ; couleur et relief reçoivent les traces de
 //   pneus pendant le match (scripts/arena/ground_marks.gd) ;
 // - détail de l'atlas PBR (réglage Textures 1K à 4K) multiplié à la couleur, normalisé par la
-//   couleur moyenne de chaque case (uPM), répété tous les mètres (1,5 m pour la boue) avec un
-//   second échantillon tourné, fondu entre 28 et 80 m ; le canal bleu de l'atlas normal est la
-//   rugosité ;
+//   couleur moyenne de chaque case (uPM), répété tous les 1,5 à 2 m (RLT) avec un second
+//   échantillon tourné, fondu entre 28 et 80 m ; le canal bleu de l'atlas normal est la rugosité,
+//   l'alpha de l'atlas de couleur est la hauteur : relief et ombre propre (inc/relief.gdshaderinc) ;
 // - xHigh (xq) : pavage hexagonal du détail (psx) : chaque hexagone montre l'atlas décalé au
 //   hasard et tourné, avec un fondu aux frontières, au lieu des deux échantillons répétés
 //   toutes les cases (le damier de la boue et de l'herbe disparaît) ;
@@ -33,7 +33,7 @@ uniform vec2 g_size = vec2(154.0, 104.0);
 uniform bool hq = true;                       // matériaux High et xHigh (GHQ du jeu web)
 uniform bool pbr = true;                      // atlas chargé (Textures 1K, 2K ou 4K)
 uniform bool xq = false;                      // matériaux xHigh : détail de l'atlas sans répétition
-uniform float sand = 0.0;                     // Dôme : la boue prend la case « sable »
+uniform float sand = 0.0;                     // Stade, Clairière : la terre claire de la peinture prend la case « sable »
 // En Compatibility, les lectures textureGrad anisotropes de ces deux atlas
 // produisent des rangées de points noirs sur Mesa llvmpipe à angle rasant.
 // Garder les mipmaps et le relief, sans toucher au filtrage des traces de pneus.
@@ -49,7 +49,6 @@ uniform sampler2D asp_tex : filter_linear_mipmap_anisotropic, repeat_enable;    
 uniform float wet = 0.0;
 uniform float shade_k = 0.0;                  // ombre portée précalculée (forêt de la Clairière, rangs du Champ de maïs)
 uniform float grain = 1.0;                    // force du grain de l'enrobé (Skatepark : béton lissé, grain atténué)
-uniform float grain_t = 1.0;                  // taille de la case « enrobé » de l'atlas (m)
 uniform bool usure = false;                   // Stade, Stade XL, Clairière : usure répétée tous les 32 m (R éclat de l'enrobé, G rugosité, B herbe rase ou dense)
 uniform vec3 usure_c = vec3(1.9);
 uniform float gloss = 1.0;                    // reflet du sol sec (Parking de jour : 0,4, le soleil bas blanchissait le bitume et effaçait le marquage)
@@ -57,7 +56,7 @@ uniform float relief = 1.0;                   // force du petit relief et du ref
 uniform vec3 shade_tint = vec3(0.36, 0.42, 0.55);
 uniform vec2 shade_r = vec2(52.0, 66.0);     // elle prend le relais des vraies ombres entre ces deux distances (m)
 uniform float couvert = 0.0;                 // sous-bois : part du ciel cachée là où tombe cette ombre (le sol mouillé ne l'y reflète pas)
-uniform vec4 grain_r = vec4(28.0, 80.0, 0.25, 0.75);      // grain de l'atlas : fondu au loin (m), puis couture entre ses deux épaisseurs (étroite : une seule lecture presque partout)
+uniform vec4 grain_r = vec4(28.0, 80.0, 0.41, 0.59);      // grain de l'atlas : fondu au loin (m), puis couture entre ses deux épaisseurs (étroite : une seule lecture presque partout)
 uniform float lamp_k = 0.0;                   // City : force des lanternes au sol (0 : ailleurs)
 uniform float rain = 0.0;
 uniform bool ruts = false;                    // arène à boue : ornières creusées
@@ -84,10 +83,13 @@ uniform int hl_n = 0;
 uniform vec4 hl_pos[6];
 uniform vec4 hl_dir[6];
 
-const vec3 PM0 = vec3(0.09883856773376465, 0.1572263389825821, 0.03726542368531227);
-const vec3 PM1 = vec3(0.07777319103479385, 0.07600006461143494, 0.07652860134840012);
-const vec3 PM2 = vec3(0.18118281662464142, 0.12738390266895294, 0.07515972852706909);
-const vec3 PM3 = vec3(0.60889732837677, 0.4934120178222656, 0.3372800648212433);
+// Couleur moyenne de chaque case (tools/blender/post_tex.py) : herbe, enrobé, terre, sable.
+const vec3 PM0 = vec3(0.07521, 0.10342, 0.02536);
+const vec3 PM1 = vec3(0.06737, 0.06569, 0.064);
+const vec3 PM2 = vec3(0.14477, 0.10089, 0.06247);
+const vec3 PM3 = vec3(0.52197, 0.42302, 0.29009);
+const float RLT[4] = float[4](1.5, 1.5, 2.0, 2.0);                        // côté du carreau (m) : herbe, enrobé, terre, sable
+const float RLE[4] = float[4](0.0478, 0.0113, 0.0629, 0.0365);          // épaisseur de son relief (m)
 
 #include "res://shaders/inc/front.gdshaderinc"
 
@@ -166,29 +168,50 @@ vec2 a_uv(vec2 p, vec2 o, float h) {
 	return fy(clamp(u, vec2(h), vec2(0.5 - h)) + o);
 }
 
+// Hauteur 0 à 1 de la case o au point u (en carreaux).
+float rl_h(vec2 u, vec2 o, float lod) {
+	return clamp((textureLod(atlas_albedo, a_uv(u, o, min(exp2(lod) * 0.5 / float(textureSize(atlas_albedo, 0).x), 0.24)), lod).a - 0.4) * 1.6667, 0.0, 1.0);
+}
+#include "res://shaders/inc/relief.gdshaderinc"
+
+// À la limite de deux matières, la plus haute recouvre l'autre.
+float rl_w(float w, float a) {
+	a *= a;
+	return w > 0.97 ? 1.0 : 0.05 + a * a;
+}
+
 // Une case de l'atlas (macro PS du jeu web).
 void ps(float w, vec2 o, float t, vec3 pm, vec2 q1, vec2 q2, vec2 dx1, vec2 dy1, vec2 dx2, vec2 dy2, float bl,
-		inout vec3 al_s, inout vec3 nr_s, inout float ws) {
+		inout vec4 al_s, inout vec3 nr_s, inout float ws) {
 	if (w > 0.01) {
 		vec2 k = vec2(1.0, -1.0) * (0.4921875 / t);
 		float h1 = min(max(length(dx1 * k), length(dy1 * k)), 0.24);
 		float h2 = min(max(length(dx2 * k), length(dy2 * k)), 0.24);
 		vec2 a1 = a_uv(q1 / t, o, h1), a2 = a_uv(q2 / t, o, h2);
-		vec3 al = mix(textureGrad(atlas_albedo, a1, dx1 * k, dy1 * k).rgb, textureGrad(atlas_albedo, a2, dx2 * k, dy2 * k).rgb, bl);
-		vec3 nr = mix(textureGrad(atlas_normal, a1, dx1 * k, dy1 * k).rgb, textureGrad(atlas_normal, a2, dx2 * k, dy2 * k).rgb, bl);
-		al_s += w * pow(al, vec3(2.2)) / pm;
+		vec4 al = mix(textureGrad(atlas_albedo, a1, dx1 * k, dy1 * k), textureGrad(atlas_albedo, a2, dx2 * k, dy2 * k), bl);
+		vec3 n2 = textureGrad(atlas_normal, a2, dx2 * k, dy2 * k).rgb;
+		n2.xy = (n2.xy - 0.5) * RL_R + 0.5;      // pente ramenée dans le repère du monde
+		vec3 nr = mix(textureGrad(atlas_normal, a1, dx1 * k, dy1 * k).rgb, n2, bl);
+		w *= rl_w(w, al.a);
+		al_s += w * vec4(pow(al.rgb, vec3(2.2)) / pm, al.a);
 		nr_s += w * nr;
 		ws += w;
 	}
 }
 
 // La même, une seule des deux épaisseurs : hors de la couture, quand elle est étroite.
-void ps1(float w, vec2 o, float t, vec3 pm, vec2 q, vec2 dx, vec2 dy, inout vec3 al_s, inout vec3 nr_s, inout float ws) {
+void ps1(float w, vec2 o, float t, vec3 pm, vec2 q, vec2 dx, vec2 dy, bool un, inout vec4 al_s, inout vec3 nr_s, inout float ws) {
 	if (w > 0.01) {
 		vec2 k = vec2(1.0, -1.0) * (0.4921875 / t);
 		vec2 a = a_uv(q / t, o, min(max(length(dx * k), length(dy * k)), 0.24));
-		al_s += w * pow(textureGrad(atlas_albedo, a, dx * k, dy * k).rgb, vec3(2.2)) / pm;
-		nr_s += w * textureGrad(atlas_normal, a, dx * k, dy * k).rgb;
+		vec4 al = textureGrad(atlas_albedo, a, dx * k, dy * k);
+		vec3 nr = textureGrad(atlas_normal, a, dx * k, dy * k).rgb;
+		if (!un) {
+			nr.xy = (nr.xy - 0.5) * RL_R + 0.5;
+		}
+		w *= rl_w(w, al.a);
+		al_s += w * vec4(pow(al.rgb, vec3(2.2)) / pm, al.a);
+		nr_s += w * nr;
 		ws += w;
 	}
 }
@@ -228,15 +251,15 @@ vec2 hx_cen(vec2 v) {
 // Une lecture (un sommet) : albedo et normale (retournée de la rotation), pondérées par wt.
 // Toujours exécutée pour les 3 sommets : une lecture sautée quand son poids est faible
 // (branchement différent d'un pixel à l'autre) dessinait des points sombres le long des arêtes.
-void hx_tap(vec2 v, float wt, vec2 st, vec2 dsx, vec2 dsy, vec2 o, float h, inout vec3 al, inout vec3 nr) {
+void hx_tap(vec2 v, float wt, vec2 st, vec2 dsx, vec2 dsy, vec2 o, float h, inout vec4 al, inout vec3 nr) {
 	vec2 rnd = hx_hash(v);
 	vec2 hh = hx_hash(v + 17.3);
 	float a = (hh.x * 2.0 - 1.0) * 3.14159265;
 	float c = cos(a), s = sin(a);
 	mat2 r = mat2(vec2(c, s), vec2(-s, c));
-	// Un hexagone sur deux montre la case agrandie 2,3 fois (comme le second échantillon du
-	// détail ordinaire) : le détail reste lisible de loin et la taille des brins varie.
-	float zm = mix(1.0, 0.43, step(0.5, hh.y));
+	// Un hexagone sur deux montre la case agrandie 1,4 fois (comme le second échantillon du
+	// détail ordinaire) : la taille des brins et des granulats varie.
+	float zm = mix(1.0, 0.71, step(0.5, hh.y));
 	vec2 cen = hx_cen(v);
 	vec2 u = (r * (st - cen) + cen) * zm + rnd;
 	vec2 k = vec2(1.0, -1.0) * 0.4921875;
@@ -246,13 +269,13 @@ void hx_tap(vec2 v, float wt, vec2 st, vec2 dsx, vec2 dsy, vec2 o, float h, inou
 	vec3 n = textureGrad(atlas_normal, uv, gx, gy).rgb;
 	vec2 tn = n.rg * 2.0 - 1.0;
 	tn = vec2(c * tn.x + s * tn.y, -s * tn.x + c * tn.y);
-	al += wt * textureGrad(atlas_albedo, uv, gx, gy).rgb;
+	al += wt * textureGrad(atlas_albedo, uv, gx, gy);
 	nr += wt * vec3(tn * 0.5 + 0.5, n.b);
 }
 
 // Une case de l'atlas en pavage hexagonal (équivalent de ps()).
 void psx(float w, vec2 o, float t, vec3 pm, vec2 p, vec2 dpx, vec2 dpy,
-		inout vec3 al_s, inout vec3 nr_s, inout float ws) {
+		inout vec4 al_s, inout vec3 nr_s, inout float ws) {
 	if (w > 0.01) {
 		vec2 st = p / t;
 		vec2 dsx = dpx / t, dsy = dpy / t;
@@ -263,14 +286,46 @@ void psx(float w, vec2 o, float t, vec3 pm, vec2 p, vec2 dpx, vec2 dpy,
 		hx_grid(st, hw, v1, v2, v3);
 		vec3 wt = pow(hw, vec3(HX_EXP));
 		wt /= wt.x + wt.y + wt.z;
-		vec3 al = vec3(0.0), nr = vec3(0.0);
+		vec4 al = vec4(0.0);
+		vec3 nr = vec3(0.0);
 		hx_tap(v1, wt.x, st, dsx, dsy, o, h, al, nr);
 		hx_tap(v2, wt.y, st, dsx, dsy, o, h, al, nr);
 		hx_tap(v3, wt.z, st, dsx, dsy, o, h, al, nr);
-		al_s += w * pow(al, vec3(2.2)) / pm;
+		w *= rl_w(w, al.a);
+		al_s += w * vec4(pow(al.rgb, vec3(2.2)) / pm, al.a);
 		nr_s += w * nr;
 		ws += w;
 	}
+}
+
+// Matière et épaisseur qui dominent au point p : coin o de la case, côté t, épaisseur e, repère (J, c) du carreau ; rend la
+// force du relief, nulle sur les coutures.
+float rl_sel(vec2 p, vec4 m, float bl, out vec2 o, out float t, out float e, out mat2 J, out vec2 c) {
+	float w = m.x;
+	o = vec2(0.0, 0.5);
+	t = RLT[0];
+	e = RLE[0];
+	if (m.y > w) { w = m.y; o = vec2(0.5); t = RLT[1]; e = RLE[1]; }
+	if (m.z > w) { w = m.z; o = vec2(0.0); t = RLT[2]; e = RLE[2]; }
+	if (m.w > w) { w = m.w; o = vec2(0.5, 0.0); t = RLT[3]; e = RLE[3]; }
+	float k = smoothstep(0.5, 0.85, w);
+	if (xq) {
+		vec3 hw;
+		vec2 v1, v2, v3;
+		hx_grid(p / t, hw, v1, v2, v3);
+		float b = hw.x;
+		if (hw.y > b) { b = hw.y; v1 = v2; }
+		if (hw.z > b) { b = hw.z; v1 = v3; }
+		vec2 hh = hx_hash(v1 + 17.3), cen = hx_cen(v1);
+		float a = (hh.x * 2.0 - 1.0) * 3.14159265, zm = mix(1.0, 0.71, step(0.5, hh.y));
+		mat2 r = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
+		J = r * (zm / t);
+		c = (cen - r * cen) * zm + hx_hash(v1);
+		return k * smoothstep(0.36, 0.5, b);
+	}
+	J = bl < 0.5 ? mat2(vec2(1.0 / t, 0.0), vec2(0.0, 1.0 / t)) : RL_R * (0.71 / t);
+	c = bl < 0.5 ? vec2(0.0) : vec2(0.37 / t);
+	return k * smoothstep(0.0, 0.5, abs(bl * 2.0 - 1.0));
 }
 
 // Fissures du goudron (cellules de Voronoï, HQ).
@@ -374,35 +429,53 @@ void fragment() {
 	float md = (1.0 - gr) * (1.0 - v_tar);
 	float g_h = 0.0, g_wt = 0.0, g_ck = 0.0, g_am = 0.0, g_pr = 0.8, g_pf = 0.0;
 	vec2 g_pn = vec2(0.0);
+	float g_rs = 0.0;                   // ombre propre du relief
 	float dist = length(VERTEX);
+	vec3 c0 = c;                        // peinture seule, avant le grain
 	if (pbr) {
 		float fdd = 1.0 - smoothstep(grain_r.x, grain_r.y, dist);
-		vec3 al_s = vec3(0.0), nr_s = vec3(0.0);
+		vec4 al_s = vec4(0.0);
+		vec3 nr_s = vec3(0.0);
 		float ws = 0.0;
+		// ---- relief : p glisse jusqu'au point que le regard touche ; les dérivées restent celles du sol non déplacé (pas de couture)
+		float bl = smoothstep(grain_r.z, grain_r.w, vn2(p * 0.09 + 3.0));
+		float sa = sand * smoothstep(0.1, 0.2, dot(c, vec3(0.3333)));
+		float r_k = 0.0, r_t, r_e, r_lod = 0.0;
+		vec2 r_o, r_c, r_u;
+		mat2 r_j;
+		if (rl_steps + rl_sh > 0 && dist < rl_dist) {      // Casse auto : relief sans ombre propre (rl_sh = 0)
+			r_k = rl_sel(p, vec4(gr, v_tar, md * (1.0 - sa), md * sa), bl, r_o, r_t, r_e, r_j, r_c) * (1.0 - smoothstep(rl_dist * 0.45, rl_dist, dist));
+			r_u = r_j * p + r_c;
+			r_lod = max(log2(sqrt(length(ddx) * length(ddy)) * length(r_j[0]) * 0.4921875 * float(textureSize(atlas_albedo, 0).x)), 0.0);
+			if (rl_steps > 0 && r_k > 0.01) {
+				float h0;
+				p += rl_march(r_u, r_o, r_j, r_e * r_k, normalize(wp - CAMERA_POSITION_WORLD), r_lod, h0);
+				g_rs = rl_shadow(r_u, r_o, r_j, r_e, key_dir, h0, r_lod) * r_k;
+			}
+		}
 		if (xq) {
-			vec2 dpx = ddx, dpy = ddy;        // pentes du sol sans parallaxe : pas de couture sur les parois
 			if (fdd > 0.0) {
-				psx(gr, vec2(0.0, 0.5), 1.0, PM0, p, dpx, dpy, al_s, nr_s, ws);
-				psx(v_tar, vec2(0.5, 0.5), grain_t, PM1, p, dpx, dpy, al_s, nr_s, ws);
-				psx(md * (1.0 - sand), vec2(0.0, 0.0), 1.5, PM2, p, dpx, dpy, al_s, nr_s, ws);
-				psx(md * sand, vec2(0.5, 0.0), 1.0, PM3, p, dpx, dpy, al_s, nr_s, ws);
+				psx(gr, vec2(0.0, 0.5), RLT[0], PM0, p, ddx, ddy, al_s, nr_s, ws);
+				psx(v_tar, vec2(0.5, 0.5), RLT[1], PM1, p, ddx, ddy, al_s, nr_s, ws);
+				psx(md * (1.0 - sa), vec2(0.0, 0.0), RLT[2], PM2, p, ddx, ddy, al_s, nr_s, ws);
+				psx(md * sa, vec2(0.5, 0.0), RLT[3], PM3, p, ddx, ddy, al_s, nr_s, ws);
 			}
 		} else {
-			vec2 q1 = p, q2 = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * p * 0.43 + 0.37;
-			mat2 r43 = mat2(vec2(0.8, -0.6) * 0.43, vec2(0.6, 0.8) * 0.43);
-			vec2 dx1 = ddx, dy1 = ddy, dx2 = r43 * ddx, dy2 = r43 * ddy;
-			float bl = smoothstep(grain_r.z, grain_r.w, vn2(p * 0.09 + 3.0));
-			if (fdd > 0.0 && grain_r.w < 0.6 && (bl <= 0.0 || bl >= 1.0)) {
+			vec2 q1 = p, q2 = RL_R * p * 0.71 + 0.37;
+			mat2 r2 = RL_R * 0.71;
+			vec2 dx1 = ddx, dy1 = ddy, dx2 = r2 * ddx, dy2 = r2 * ddy;
+			if (fdd > 0.0 && (bl <= 0.0 || bl >= 1.0)) {
 				bool un = bl <= 0.0;
 				vec2 q = un ? q1 : q2, dx = un ? dx1 : dx2, dy = un ? dy1 : dy2;
-				ps1(gr, vec2(0.0, 0.5), 1.0, PM0, q, dx, dy, al_s, nr_s, ws);
-				ps1(v_tar, vec2(0.5, 0.5), grain_t, PM1, q, dx, dy, al_s, nr_s, ws);
-				ps1(md, vec2(0.0, 0.0), 1.5, PM2, q, dx, dy, al_s, nr_s, ws);
+				ps1(gr, vec2(0.0, 0.5), RLT[0], PM0, q, dx, dy, un, al_s, nr_s, ws);
+				ps1(v_tar, vec2(0.5, 0.5), RLT[1], PM1, q, dx, dy, un, al_s, nr_s, ws);
+				ps1(md * (1.0 - sa), vec2(0.0, 0.0), RLT[2], PM2, q, dx, dy, un, al_s, nr_s, ws);
+				ps1(md * sa, vec2(0.5, 0.0), RLT[3], PM3, q, dx, dy, un, al_s, nr_s, ws);
 			} else if (fdd > 0.0) {      // au-delà du fondu, plus rien à lire
-				ps(gr, vec2(0.0, 0.5), 1.0, PM0, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
-				ps(v_tar, vec2(0.5, 0.5), grain_t, PM1, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
-				ps(md * (1.0 - sand), vec2(0.0, 0.0), 1.5, PM2, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
-				ps(md * sand, vec2(0.5, 0.0), 1.0, PM3, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+				ps(gr, vec2(0.0, 0.5), RLT[0], PM0, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+				ps(v_tar, vec2(0.5, 0.5), RLT[1], PM1, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+				ps(md * (1.0 - sa), vec2(0.0, 0.0), RLT[2], PM2, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+				ps(md * sa, vec2(0.5, 0.0), RLT[3], PM3, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
 			}
 		}
 		al_s /= max(ws, 0.001);
@@ -410,7 +483,11 @@ void fragment() {
 		g_pn = (nr_s.rg * 2.0 - 1.0) * fdd * mix(1.0, grain, v_tar);
 		g_pr = nr_s.b;
 		g_pf = fdd;
-		c *= mix(vec3(1.0), clamp(al_s, 0.0, 3.0), fdd * 0.92 * mix(1.0, grain, v_tar));
+		c *= mix(vec3(1.0), clamp(al_s.rgb, 0.0, 3.0), fdd * 0.92 * mix(1.0, grain, v_tar));
+		if (rl_steps == 0 && r_k > 0.01) {      // Standard : une lecture vers le soleil, depuis la hauteur déjà lue
+			g_rs = rl_shadow(r_u, r_o, r_j, r_e, key_dir, clamp((al_s.a - 0.4) * 1.6667, 0.0, 1.0), r_lod) * r_k;
+		}
+		c *= 1.0 - 0.5 * g_rs;
 		if (hq) {
 			if (gr > 0.01) {
 				c *= mix(vec3(1.0), vec3(1.12, 1.05, 0.7), smoothstep(0.55, 0.8, vn2(p * 0.045 + 11.0)) * 0.4 * gr);
@@ -474,8 +551,9 @@ void fragment() {
 	if (usure) {
 		vec3 us = texture(asp_tex, mat2(vec2(0.96, -0.28), vec2(0.28, 0.96)) * p * 0.03125).rgb;
 		us_r = (us.g - 0.5) * v_tar;
-		float a = dot(c, vec3(0.3333));          // mouchetures de la peinture du sol resserrées (plus claires ici que dans le canvas du web : 0.72, 0.09, 0.2)
-		c *= mix(1.0, clamp(0.043 / max(a, 0.01), 0.4, 1.7), v_tar * 0.85 * (1.0 - smoothstep(0.12, 0.26, a)));
+		float a = dot(pbr ? c0 : c, vec3(0.3333));          // sur la peinture seule, sinon le grain de l'atlas serait aplani ; mouchetures de la peinture du sol resserrées (plus claires ici que dans le canvas du web : 0.72, 0.09, 0.2)
+		c *= mix(1.0, clamp(0.043 / max(a, 0.01), 0.4, 1.7), v_tar * mix(0.85, 0.96, g_pf) * (1.0 - smoothstep(0.12, 0.26, a)));
+		c *= mix(1.0, clamp(0.05 / max(a, 0.01), 0.35, 1.0), md * 0.8);      // taches claires de la terre atténuées
 		c *= mix(vec3(1.0), us.r * usure_c, v_tar) * mix(1.0, 0.72 + 0.56 * us.b, md);
 		vec3 gc = mix(c * vec3(0.68, 0.6, 0.62), vec3(dot(c, vec3(0.35, 0.6, 0.05))) * vec3(1.12, 0.88, 0.42), smoothstep(0.62, 0.2, us.b) * 0.6) * (0.56 + 0.8 * us.b);
 		c = mix(c, gc, gr);
@@ -528,6 +606,10 @@ void fragment() {
 	float hll = 0.05 * texture(ground_bump, uvg, gb).r;
 	float dbx = 0.05 * texture(ground_bump, uvg + dstx, gb).r - hll + dFdx(g_h) * (hq ? 0.036 : 0.022);
 	float dby = 0.05 * texture(ground_bump, uvg + dsty, gb).r - hll + dFdy(g_h) * (hq ? 0.036 : 0.022);
+	if (usure) {      // le grain et le relief viennent de l'atlas : bosses peintes (10 à 15 cm) effacées dessous
+		dbx *= 1.0 - 0.85 * v_tar * g_pf;
+		dby *= 1.0 - 0.85 * v_tar * g_pf;
+	}
 	vec3 n = normalize(NORMAL);
 	vec3 sx = dFdx(VERTEX), sy = dFdy(VERTEX);
 	vec3 r1 = cross(sy, n), r2 = cross(n, sx);

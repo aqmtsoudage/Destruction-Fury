@@ -1,9 +1,9 @@
 // Réalisme en partie, jeu web : captures identiques avant/après des trois véhicules pilotes (g1, o1, e3), gros plans, temps d'image,
-// mémoire et vidéo. Toutes les arènes, tous les préréglages. Grille de huit véhicules fixe, graine 4242, pas fixe de 1/60 s.
+// mémoire et vidéo. Toutes les arènes, tous les préréglages (4 : PC). Grille de huit véhicules fixe, graine 4242, pas fixe de 1/60 s.
 // Pendant Godot : realisme.gd (mêmes poses, mêmes cadrages). Low et Standard en profil téléphone (?mob=1) avec MOB=1.
 // Usage (racine du projet ; Chromium et Playwright installés, three r128 local) :
 //   THREE_JS=/chemin/three.min.js [DOCS=/autre/docs] [NUIT=1] [TEMPS=rain] [MOB=1] [MODE=classic] [LARGEUR=1280] [HAUT=720] [QX='{"rf":0}'] \
-//     node tools/regression/realisme_web.js <arène> <qualité 0-3> <préfixe> <vues> [images_mesurées]
+//     node tools/regression/realisme_web.js <arène> <qualité 0-4> <préfixe> <vues> [images_mesurées]
 // Vues : « g1 », « o1 », « e3 » (caméra de poursuite du jeu derrière ce véhicule, les deux autres devant) ; <id>_34, _peinture, _verre,
 //   _phares, _pneu, _profil, _arriere (gros plans dans l'arène) ; « cote » (g1 entre deux voitures à 3 m, flanc vu de près) ; « virage », « choc » (après trois chocs) ; « libre:x/y/z/X/Y/Z » (caméra posée, point visé) ; « recul » (marche arrière au clavier : ligne RECUL, [image, vitesse avant, angle de la caméra autour de la voiture], et quatre captures) ; « partie » (match des IA :
 //   survivants, erreurs, mémoire) ; « film » (FILM_S secondes de partie d'une traite, 30 images par
@@ -39,7 +39,7 @@ const srv = http.createServer((rq, rs) => {
   await ctx.addInitScript(([q, night, wx, arn, mode, qx, cam]) => {
     const set = (k, v) => localStorage.setItem('bf_' + k, JSON.stringify(v));
     const P = [{ mat: 0, res: 60, sh: 1, rf: 0, gr: 0, cr: 40, dc: 40, pt: 50, li: 0, tx: 0, lod: 3, al: 1, af: 2, fm: 50, dl: 1 }, { mat: 1, res: 100, sh: 3, rf: 0, gr: 0, cr: 80, dc: 70, pt: 75, li: 0, tx: 1, lod: 2, al: 2, af: 2, fm: 75, dl: 2 },
-      { mat: 2, res: 100, sh: 5, rf: 1, gr: 70, cr: 100, dc: 100, pt: 100, li: 2, tx: 2, lod: 2, al: 2, af: 2, fm: 100, dl: 3 }, { mat: 3, res: 100, sh: 5, rf: 2, gr: 100, cr: 100, dc: 100, pt: 100, li: 2, tx: 3, lod: 1, al: 2, af: 3, fm: 100, dl: 4 }];
+      { mat: 2, res: 100, sh: 5, rf: 1, gr: 70, cr: 100, dc: 100, pt: 100, li: 2, tx: 2, lod: 2, al: 2, af: 2, fm: 100, dl: 3 }, { mat: 3, res: 100, sh: 5, rf: 2, gr: 100, cr: 100, dc: 100, pt: 100, li: 2, tx: 3, lod: 1, al: 2, af: 3, fm: 100, dl: 4 }, { mat: 3, res: 100, sh: 5, rf: 2, gr: 100, cr: 100, dc: 100, pt: 100, li: 2, tx: 4, lod: 1, al: 2, af: 3, fm: 100, dl: 4 }];
     // résolution automatique coupée et pas de suréchantillonnage (xHigh : al 2 et non 3) : la même résolution interne dans chaque mesure
     set('qset', Object.assign({}, P[q], { ar: 0 }, qx)); set('arena', arn); set('mode', mode); set('night', night); set('wx', wx); set('cam', cam); set('opp', 7); set('type', 'g1');
     let s = 4242; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };

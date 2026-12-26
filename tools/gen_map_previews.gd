@@ -26,10 +26,6 @@ func _run() -> void:
 	var qu: GDScript = load("res://scripts/core/quality.gd")
 	sg.call("load_game")
 	var data: Dictionary = sg.get("data")
-	# Low avec ombres, décors et public (sans rien enregistrer) : rendu logiciel supportable.
-	var q: Dictionary = qu.call("preset", 0)
-	q.merge({"res": 100, "sh": 2, "cr": 70, "dc": 100, "tx": 1, "lod": 0}, true)
-	data["quality"] = q
 	var prefs: Dictionary = data["prefs"]
 	prefs["night"] = false
 	prefs["weather"] = "clear"
@@ -38,11 +34,18 @@ func _run() -> void:
 		profile["name"] = "Aperçu"
 	var files: Array = ar.get("FILES")
 	var only := OS.get_cmdline_user_args()
-	# Vue aérienne : toits et plafonds (Dôme, Skatepark) presque effacés, comme en jeu.
-	qu.set("far", true)
 	for kind in ar.get("KINDS"):
 		if not only.is_empty() and not only.has(String(files[kind])):
 			continue
+		# Vue aérienne : toits et plafonds (Dôme, Skatepark) presque effacés, comme en jeu. Stade et Clairière sont vus du bas des tribunes : toit entier.
+		var far: bool = kind > 1
+		qu.set("far", far)
+		# Low avec ombres, décors et public (sans rien enregistrer) : rendu logiciel supportable. Stade et Clairière en Standard : la
+		# lumière du ciel débouche les ombres, sinon noires au pied des madriers.
+		var q: Dictionary = qu.call("preset", 0 if far else 1)
+		q.merge({"res": 100, "sh": 2, "cr": 70, "dc": 100, "tx": 1, "lod": 0}, true)
+		data["quality"] = q
+		qu.call("_cache")
 		prefs["arena"] = kind
 		change_scene_to_file("res://scenes/main.tscn")
 		var t0 := Time.get_ticks_msec()
@@ -57,12 +60,20 @@ func _run() -> void:
 		var main: Node = current_scene
 		(main.get("menu") as CanvasItem).visible = false
 		main.set_process(false)
-		qu.set("far", true)
+		qu.set("far", far)
 		var cam: Camera3D = main.get("_mcam")
 		var s := 1.6 if kind == 4 else 1.0
 		cam.fov = 55.0
 		cam.global_position = Vector3(sin(ORBIT) * 74.0 * s, 42.0 * s, cos(ORBIT) * 58.0 * s)
 		cam.look_at(Vector3(0, -5.0, 0), Vector3.UP)
+		if kind == 0:
+			# Stade : au ras du premier gradin, vers le rond central, les tribunes et le toit.
+			cam.global_position = Vector3(50.0, 13.0, -30.0)
+			cam.look_at(Vector3(-30.0, 2.0, 10.0), Vector3.UP)
+		if kind == 1:
+			# Clairière : devant la tribune sud, vers la forêt, la brume et le soleil de l'aube.
+			cam.global_position = Vector3(-46.0, 13.0, -36.0)
+			cam.look_at(Vector3(30.0, 3.0, 34.0), Vector3.UP)
 		if kind == 7:
 			# City : depuis le boulevard, vers la place et le cinéma (la vue d'orbite ne montre que des toits).
 			cam.global_position = Vector3(-47.0, 31.0, 2.5)

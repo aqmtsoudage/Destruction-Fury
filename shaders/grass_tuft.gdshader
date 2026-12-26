@@ -43,7 +43,9 @@ void fragment() {
 	vec4 t = texture(tuft_tex, UV);
 	ALBEDO = df_out(df_in(t.rgb) * COLOR.rgb);
 	// Découpe sur un pixel, répartie sur les échantillons du MSAA (a2c du jeu web) : 0,1 + 0,4 = bord à 0,5.
-	ALPHA = t.a;
+	// De loin, l'opacité est relevée : les brins fins disparaissaient dans les petites tailles de l'image.
+	vec2 e = fwidth(UV) * vec2(textureSize(tuft_tex, 0));
+	ALPHA = min(t.a * (1.0 + 0.3 * clamp(log2(max(max(e.x, e.y), 1.0)), 0.0, 5.0)), 1.0);
 	ALPHA_SCISSOR_THRESHOLD = df_a2c > 0.5 ? 0.1 : 0.5;      // sinon découpe franche au bord
 	ALPHA_ANTIALIASING_EDGE = 0.4;
 	ALPHA_TEXTURE_COORDINATE = vec2(0.0);

@@ -510,7 +510,7 @@ func _apply_time_of_day() -> void:
 	if arena.decor:
 		arena.decor.set_night(night)
 	if arena.ground_mat:
-		if arena.marks.mire:       # ombre propre des ornières de la boue
+		if arena.kind != Arena.DOME and arena.kind != Arena.COTE:       # ombre propre du relief et des ornières (ces deux sols ont la leur)
 			arena.ground_mat.set_shader_parameter("key_dir", sd.normalized())
 		arena.ground_mat.set_shader_parameter("shade_k", 1.0 if dawn() or _fr else 0.0)
 		if arena.kind == Arena.PARKING or arena.kind in Tribune.KINDS:     # face au soleil bas, le bitume sec ne blanchit plus

@@ -105,6 +105,12 @@ func _boxes(a: PackedFloat32Array, m: Material, cast: bool) -> void:
 		mm.set_instance_color(k, _col(a, i + 8))
 
 
+## Atlas de couleur des façades, en 4096 pixels pour le préréglage PC.
+static func atlas(p: String) -> Texture2D:
+	var f := p.get_file().replace("_a.jpg", "_a4k.jpg")
+	return Tribune.tex(f) if Quality.pc() and ResourceLoader.exists("res://assets/textures/" + f) else load(p)
+
+
 ## Travées : x, y, z, lacet, largeur, hauteur, u0, v0, u1, v1, r, g, b. Un seul maillage, un seul matériau.
 ## tex_a, tex_e : atlas de couleur et de lumière (celui de City par défaut ; SkateDecor passe le sien).
 func _facades(a: PackedFloat32Array, tex_a := FAC_A, tex_e := FAC_E) -> void:
@@ -141,7 +147,7 @@ func _facades(a: PackedFloat32Array, tex_a := FAC_A, tex_e := FAC_E) -> void:
 	_fac.roughness = 0.9
 	_fac.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	if ResourceLoader.exists(tex_a):
-		_fac.albedo_texture = load(tex_a)
+		_fac.albedo_texture = atlas(tex_a)
 		_fac.emission_enabled = true
 		_fac.emission_texture = load(tex_e)
 		_fac.emission_energy_multiplier = 1.5

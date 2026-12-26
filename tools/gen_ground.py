@@ -6,18 +6,22 @@ ainsi que les petites textures procédurales du sol (GDET, ADET) et la texture d
 Usage :
     python3 tools/gen_ground.py          (depuis la racine du projet)
     python3 tools/gen_ground.py 0 3      (seulement certaines arènes)
+    python3 tools/gen_ground.py touffe   (texture des touffes d'herbe seule)
+    python3 tools/gen_ground.py pc       (préréglage PC : arènes à marques peintes, 24 pixels par mètre)
     python3 tools/gen_ground.py 8 essai  (compression rapide, pour régler la peinture ; ne pas versionner)
 
 Sorties dans assets/arenas/ground/ :
     <arène>_c.webp   couleur du sol (sRGB), GS pixels par mètre (12, ou 9 dans le Stade XL)
     <arène>_b.webp   relief (carte de bosses, gris), même taille
+    <arène>_{c,b}_pc.webp    les deux mêmes à 24 pixels par mètre, avec perte (Stade, Clairière, Skatepark, Parking, City ;
+                     Skatepark et City aussi dans docs/maps/<arène>_sol_{c,b}_pc.webp : le jeu web peint lui-même les autres)
     <arène>_rt.webp  4 pixels par mètre : R = rugosité (canvas rTex), G = goudron (tarFn ; City : 0 dans
                      les îlots, à plus de 0,6 m des façades, 1 ailleurs),
                      B = ombre portée sous le soleil rasant : forêt de la Clairière, rangs du Champ
                      de maïs ; City : lumière des lanternes, des vitrines et du cinéma (sinon 0)
     detail_g.webp    détail procédural du sol (GDET : R brins, G herbe sèche, B cailloux), 1024²
     detail_a.webp    détail procédural du goudron (ADET), 512²
-    tuft.webp        brins d'herbe des touffes (256 x 128, avec transparence)
+    tuft.webp        brins d'herbe des touffes (512 x 256, avec transparence ; docs/tex/touffe.webp dans le jeu web)
 Images en WebP sans perte.
 Pour le Dôme, City, le Champ de maïs, le Skatepark, l'Alaska et Pacific Fury, la même peinture est aussi écrite
 pour le jeu web dans docs/maps/<arène>_sol_{c,b,r}.webp (WebP avec perte). Alaska : dans <arène>_rt.webp, G est le
@@ -402,13 +406,17 @@ PKG = dict(
     wreck=[(28.55, 15.7), (-48.35, 21.3), (-45.05, 21.3), (-28.55, -15.7), (48.35, -21.3), (18.65, -21.3)],
 )
 
+PEINTS = (0, 1, 2, 6, 7)       # arènes à lignes et marques peintes : aussi à 24 pixels par mètre (préréglage PC)
+
+
 class Ground:
-    def __init__(self, arn, seed=0):
+    def __init__(self, arn, seed=0, k=1):
         A = ArenaDef(arn)
         self.A = A
         self.rng = np.random.default_rng(1000 + (9 if arn == 10 else arn) + seed)   # Pacific Fury : graine du numéro 9, celui de sa création (mêmes images)
         self.AS = A.AS
-        self.GS = 9 if A.AS > 1 else 12
+        self.K = k                    # 2 : même dessin deux fois plus fin (préréglage PC)
+        self.GS = (9 if A.AS > 1 else 12) * k
         self.OX, self.OZ = A.AX + 2, A.AZ + 2
         self.CW, self.CH = int(self.OX * 2), int(self.OZ * 2)
         self.GW, self.GH = self.CW * self.GS, self.CH * self.GS
@@ -553,7 +561,7 @@ class Ground:
         return np.asarray(img, np.float32)
 
     def paint(self):
-        A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
+        A, GS, OX, OZ, GW, GH, K = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH, self.K
         rng = self.rng
         if A.A7:
             return self.paint_city()
@@ -598,12 +606,12 @@ class Ground:
         h_c = np.where(grass, 2 + r2 * 2, s_m)
         a_c = np.where(grass, .3, .4)
         k = keep
-        fill_rects(gx, px[k], py[k], w_c[k], h_c[k], colc[k], a_c[k])
+        fill_rects(gx, px[k], py[k], w_c[k] * K, h_c[k] * K, colc[k], a_c[k])
         colb = np.where(grass, 255.0, l_m * 2)
         w_b = np.where(grass, 1.0, s_m)
         h_b = np.where(grass, 2.0, s_m)
         a_b = np.where(grass, .35, .3)
-        fill_rects(bx, px[k], py[k], w_b[k], h_b[k], colb[k], a_b[k])
+        fill_rects(bx, px[k], py[k], w_b[k] * K, h_b[k] * K, colb[k], a_b[k])
 
         # -- zones de goudron : asphalte, fissures, bordure blanche, logo et pointillés
         for zi, (cx, cz, hx, hz, r) in enumerate(A.TZ):
@@ -615,21 +623,21 @@ class Ground:
             blend(rough, c4, x4, y4, 0xd4, 1.0)
             clip = np.zeros((GH, GW), np.float32)
             clip[y0:y0 + cov.shape[0], x0:x0 + cov.shape[1]] = cov
-            n = int(W * Hh / 7)
+            n = int(W * Hh / 7 / K ** 2)
             qx = X + rng.random(n) * W
             qy = Y + rng.random(n) * Hh
             ra = rng.random(n)
             rb = rng.random(n)
             l = np.where(ra < .5, 30 + rb * 20, 80 + rb * 40)
             cc = np.stack([np.round(l), np.round(l), np.floor(l * .97)], -1)
-            one = np.full(n, 1.5)
+            one = np.full(n, 1.5 * K)
             fill_rects(gx, qx, qy, one, one, cc, np.full(n, .5), clip=clip)
             fill_rects(bx, qx, qy, one, one, np.minimum(255, np.round(l * 2)), np.full(n, .6), clip=clip)
             for _ in range(6):
                 p = [(X + rng.random() * W, Y + rng.random() * Hh)]
                 for _k in range(6):
-                    p.append((p[-1][0] + self.rnd(-20, 20), p[-1][1] + self.rnd(-20, 20)))
-                stroke(gx, [(p, False)], 1.2, (20, 20, 20), .5, clip=clip)
+                    p.append((p[-1][0] + self.rnd(-20, 20) * K, p[-1][1] + self.rnd(-20, 20) * K))
+                stroke(gx, [(self.fissure(p), False)], 1.2, (20, 20, 20), .5, clip=clip)
             lw = .22 * GS
             bc, bx0, by0 = rrect_stroke_cov(X + .7 * GS, Y + .7 * GS, W - 1.4 * GS, Hh - 1.4 * GS, max(4, R - .7 * GS), lw, GW, GH)
             bc = bc * clip[by0:by0 + bc.shape[0], bx0:bx0 + bc.shape[1]]
@@ -1721,6 +1729,20 @@ class Ground:
 
     # -- City, « Le dernier rayon » : chaussées rapiécées, bordures de pierre, trottoirs, place pavée.
     #    Tout vient du plan (tools/city_plan.py) ; le jeu web charge cette même image (docs/maps).
+    def fissure(self, p):
+        """Préréglage PC : fissure aussi fine que l'image le permet, au tracé brisé tous les 15 à 20 cm. Hasard à part : le reste
+        de la peinture ne change pas."""
+        if self.K < 2:
+            return p
+        r = np.random.default_rng(int(abs(p[0][0]) * 7 + abs(p[0][1]) * 13))
+        for _ in range(3):
+            q = [p[0]]
+            for a, b in zip(p, p[1:]):
+                dx, dy, k = b[0] - a[0], b[1] - a[1], r.uniform(-.2, .2)
+                q += [((a[0] + b[0]) / 2 - dy * k, (a[1] + b[1]) / 2 + dx * k), b]
+            p = q
+        return p
+
     def paint_city(self):
         A, GS, OX, OZ, GW, GH = self.A, self.GS, self.OX, self.OZ, self.GW, self.GH
         rng = self.rng
@@ -1865,8 +1887,9 @@ class Ground:
         for _ in range(40):
             p = [P(self.rnd(-68, 68), self.rnd(-44, 44))]
             for _k in range(7):
-                p.append((p[-1][0] + self.rnd(-16, 16), p[-1][1] + self.rnd(-16, 16)))
+                p.append((p[-1][0] + self.rnd(-16, 16) * self.K, p[-1][1] + self.rnd(-16, 16) * self.K))
             cracks.append((p, False))
+        cracks = [(self.fissure(p), q) for p, q in cracks]
         stroke(gx, cracks, 1.3, (18, 18, 18), .55, clip=road)
         stroke(bx, cracks, 1.6, 40, .6, clip=road)
         gx = np.asarray(gx, np.float64)
@@ -2211,10 +2234,10 @@ class Ground:
             t += 1.4
         stroke(gx, hat, .14 * GS, YEL, .7)
         # grain de l'enrobé par-dessus la peinture : la peinture est usée, l'enrobé ressort au travers
-        N = int(GW * GH / 40)
+        N = int(GW * GH / 40 / self.K ** 2)
         px, py = rng.random(N) * GW, rng.random(N) * GH
         l = 40 + rng.random(N) * 40
-        sz_ = 1 + rng.random(N) * 1.5
+        sz_ = (1 + rng.random(N) * 1.5) * self.K
         fill_rects(gx, px, py, sz_, sz_, np.stack([l, l, l * .97], -1), np.full(N, .45))
         fill_rects(bx, px, py, sz_, sz_, np.minimum(255, l * 2.4), np.full(N, .4))
 
@@ -2377,36 +2400,73 @@ def gen_adet(rng):
 
 
 def gen_tuft(rng):
-    """Texture des touffes : 110 brins courbes sur fond transparent (256 x 128)."""
-    W, H = 256, 128
-    rgb = np.zeros((H, W, 3), np.float32)
-    alpha = np.zeros((H, W), np.float32)
+    """Texture des touffes (512 x 256, avec transparence) : brins fins partant d'un même pied et s'ouvrant en éventail, pied dans
+    l'ombre, nervure, pointes sèches, quelques épis. Les pixels vides prennent la couleur des brins voisins (pas de liseré)."""
+    W, H, Q = 512, 256, 4
+    rgb = np.zeros((H * Q, W * Q, 3), np.float32)
+    alpha = np.zeros((H * Q, W * Q), np.float32)
     rnd = rng.random
+    yy, xx = np.mgrid[0:H * Q, 0:W * Q].astype(np.float32)
+    n = 210
+    for i in range(n):
+        back = 1 - i / n                                     # du fond vers l'avant
+        u = np.clip(rng.normal(0, .36), -1, 1)
+        x0 = W / 2 + u * 150
+        h = (105 + rnd() * 130) * (1 - .42 * abs(u)) * (.62 + .38 * back) * (1 if rnd() > .3 else .55)
+        ln = u * 75 + rng.normal(0, 26)
+        droop = max(0, rnd() - .55) * 60                      # brin qui retombe
+        w = 2.0 + rnd() * 2.6
+        t = np.linspace(0, 1, 26)
+        cx = x0 + ln * t ** 1.7
+        y0 = H + 2 - rnd() * 14 - 30 * u * u                  # pied en arrondi, irrégulier : pas de coupe droite au sol
+        cy = y0 - h * (t - droop / max(h, 1) * t ** 3)
+        ww = w * (1 - t) ** .62 * (1 + .25 * np.sin(t * 3.1))
+        dx, dy = np.gradient(cx), np.gradient(cy)
+        l = np.hypot(dx, dy) + 1e-6
+        nx, ny = -dy / l, dx / l
+        left = np.stack([cx + nx * ww, cy + ny * ww], 1)
+        right = np.stack([cx - nx * ww, cy - ny * ww], 1)
+        # Vert de l'ancienne texture, varié : jeune, mûr, sec.
+        g = 74 + rnd() * 62
+        k = rnd()
+        col = np.array((g * .86, g * .86, g * .42) if k < .14 else (g * .62, g * .84, g * .27) if k < .45 else (g * .48, g * .74, g * .26), np.float32)
+        tip = col * (1.2, 1.12, .9) if rnd() < .35 else col * 1.12
+        ombre = .72 + .28 * (1 - back)
+        x1, x2 = int(max(0, min(left[:, 0].min(), right[:, 0].min()) - 2) * Q), int(min(W, max(left[:, 0].max(), right[:, 0].max()) + 2) * Q)
+        y1 = int(max(0, min(left[:, 1].min(), right[:, 1].min()) - 2) * Q)
+        if x2 <= x1:
+            continue
+        for side, sh in ((left, 1.1), (right, .8)):
+            im = Image.new("L", (x2 - x1, H * Q - y1), 0)
+            poly = np.concatenate([side, np.stack([cx, cy], 1)[::-1]]) * Q - (x1, y1)
+            ImageDraw.Draw(im).polygon([tuple(q) for q in poly], fill=255)
+            m = np.asarray(im) > 0
+            tt = np.clip((H - yy[y1:, x1:x2] / Q) / max(h, 1), 0, 1)
+            c = (col + (tip - col) * tt[..., None] ** 2) * (sh * ombre * (.5 + .62 * np.clip(((H - yy[y1:, x1:x2] / Q) / 95), 0, 1) ** .8))[..., None]
+            rgb[y1:, x1:x2][m] = c[m]
+            alpha[y1:, x1:x2][m] = 1
+    def flou(a, r):
+        for ax, m in ((0, H), (1, W)):
+            c = np.concatenate([np.zeros_like(a.take([0], ax)), np.cumsum(a, ax, dtype=np.float64)], ax)
+            i = np.arange(m)
+            a = (c.take(np.minimum(i + r + 1, m), ax) - c.take(np.maximum(i - r, 0), ax)) / (2 * r + 1)
+        return a
 
-    def quad(p0, c, p1, n=16):
-        t = np.linspace(0, 1, n)[:, None]
-        return (1 - t) ** 2 * np.array(p0) + 2 * (1 - t) * t * np.array(c) + t * t * np.array(p1)
-
-    for _ in range(110):
-        x0 = 6 + rnd() * 244
-        h = 45 + rnd() * 80
-        ln = (rnd() - .5) * 44
-        w = 1.6 + rnd() * 2.6
-        g = int(60 + rnd() * 75)
-        yel = rnd() < .15
-        col = (int(g * .95), int(g * .85), int(g * .4)) if yel else (int(g * .5), int(g * .78), int(g * .27))
-        a = quad((x0 - w, 128), (x0 + ln * .3, 128 - h * .6), (x0 + ln, 128 - h))
-        b = quad((x0 + ln, 128 - h), (x0 + ln * .3 + w * .3, 128 - h * .6), (x0 + w, 128))
-        poly = np.concatenate([a, b[1:]]) * SS
-        im = Image.new("L", (W * SS, H * SS), 0)
-        ImageDraw.Draw(im).polygon([tuple(p) for p in poly], fill=255)
-        cov = np.asarray(im.reduce(SS), np.float32) / 255.0
-        na = cov + alpha * (1 - cov)
-        safe = np.maximum(na, 1e-6)[..., None]
-        rgb = (np.array(col, np.float32) * cov[..., None] + rgb * (alpha * (1 - cov))[..., None]) / safe
-        alpha = na
-    out = np.concatenate([np.round(rgb), np.round(alpha * 255)[..., None]], -1)
-    return np.clip(out, 0, 255).astype(np.uint8)
+    # Réduction en moyenne pondérée, puis couleur étalée dans le vide.
+    A = alpha.reshape(H, Q, W, Q).mean((1, 3))
+    C = (rgb * alpha[..., None]).reshape(H, Q, W, Q, 3).mean((1, 3)) / np.maximum(A, 1e-4)[..., None]
+    known = A > .02
+    fill, wt = C * known[..., None], known.astype(np.float32)
+    acc, aw = fill.copy(), wt.copy()
+    for r in (2, 4, 8, 16, 32, 64):
+        f, ww = flou(fill, r), flou(wt, r)
+        hole = aw < .5
+        ok = hole & (ww > .004)
+        acc[ok] = f[ok] / ww[ok][..., None]
+        aw[ok] = 1
+    acc[aw < .5] = C[known].mean(0)
+    C = np.where(known[..., None], C, acc)
+    return np.clip(np.concatenate([C, A[..., None] * 255], -1), 0, 255).astype(np.uint8)
 
 
 # ---------------------------------------------------------------- écriture
@@ -2422,7 +2482,20 @@ def save(arr, path, mode):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     args = [a for a in sys.argv[1:]]
-    arenas = [int(a) for a in args if a.isdigit()] or [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12]
+    arenas = [int(a) for a in args if a.isdigit()] or ([] if args == ["touffe"] else list(PEINTS) if "pc" in args else [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12])
+    if "pc" in args:
+        for arn in [a for a in arenas if a in PEINTS]:
+            g = Ground(arn, k=2)
+            col, bump, _r, _t = g.paint()
+            u = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
+            web = ROOT / "docs" / "maps"
+            for a, m, f, q in ((col, "RGB", "c", 88), (bump, "L", "b", 84)):
+                im = Image.fromarray(u(a), m)
+                im.save(OUT / ("%s_%s_pc.webp" % (g.A.name, f)), quality=q, method=6)
+                if arn in (2, 7):                    # peintes d'avance aussi dans le jeu web ; il dessine lui-même les autres
+                    im.save(web / ("%s_sol_%s_pc.webp" % (g.A.name, f)), quality=q, method=6)
+            print(g.A.name, g.GW, "x", g.GH, "px (PC)", [(OUT / ("%s_%s_pc.webp" % (g.A.name, f))).stat().st_size // 1024 for f in "cb"], "Ko")
+        return
     for arn in arenas:
         g = Ground(arn)
         print(g.A.name, g.GW, "x", g.GH, "px")
@@ -2502,7 +2575,10 @@ def main():
         rng = np.random.default_rng(77)
         save(gen_gdet(rng), OUT / "detail_g.webp", "RGB")
         save(gen_adet(rng), OUT / "detail_a.webp", "L")
-        save(gen_tuft(np.random.default_rng(78)), OUT / "tuft.webp", "RGBA")
+    if not args or "det" in args or "touffe" in args:
+        t = gen_tuft(np.random.default_rng(78))
+        save(t, OUT / "tuft.webp", "RGBA")
+        Image.fromarray(t, "RGBA").save(ROOT / "docs" / "tex" / "touffe.webp", quality=88, alpha_quality=95, method=6, exact=True)
 
 
 if __name__ == "__main__":

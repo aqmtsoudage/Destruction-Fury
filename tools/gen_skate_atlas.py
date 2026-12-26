@@ -7,6 +7,7 @@ mur nord, enseigne de l'arche, panneaux de partenaires inventés, bâches de la 
 Usage : python3 tools/gen_skate_atlas.py [planche.jpg]      (depuis la racine du projet)
 Sorties :
     assets/textures/skate_fac_a.jpg et docs/tex/skate_fac_a.jpg     couleur, 2048 x 2048 (8 x 8 tuiles)
+    assets/textures/skate_fac_a4k.jpg et docs/tex/skate_fac_a4k.jpg la même, 4096 x 4096 (préréglage PC)
     docs/tex/skate_fac_a1k.jpg                                       couleur, 1024 x 1024 (téléphones)
     assets/textures/skate_fac_e.jpg et docs/tex/skate_fac_e.jpg     lumières, 1024 x 1024
 Plan de l'atlas (colonne, rangée ; une tuile = 3,2 m sauf mention) :
@@ -456,7 +457,9 @@ def main():
     lim[7 * 256:, 2 * 256:6 * 256] = 255
     a2 = Image.fromarray(np.minimum(arr, lim).astype(np.uint8))
     e2 = E.filter(ImageFilter.GaussianBlur(2.0)).resize((1024, 1024), Image.LANCZOS)
+    a4 = Image.fromarray(np.minimum(np.asarray(A), lim.repeat(2, 0).repeat(2, 1).astype(np.uint8)))   # niveau PC : l'image de travail entière, 4096 x 4096
     for d in (ROOT / "assets" / "textures", ROOT / "docs" / "tex"):
+        a4.save(d / "skate_fac_a4k.jpg", quality=86, subsampling=1, optimize=True)
         a2.save(d / "skate_fac_a.jpg", quality=88, subsampling=1, optimize=True)
         e2.save(d / "skate_fac_e.jpg", quality=84, optimize=True)
     a2.resize((1024, 1024), Image.LANCZOS).save(ROOT / "docs" / "tex" / "skate_fac_a1k.jpg", quality=86, optimize=True)
@@ -465,7 +468,7 @@ def main():
         v.paste(a2.resize((1024, 1024)), (0, 0))
         v.paste(e2, (1024, 0))
         v.save(sys.argv[1], quality=88)
-    print("ok skate_fac_a 2048, skate_fac_a1k 1024, skate_fac_e 1024")
+    print("ok skate_fac_a4k 4096, skate_fac_a 2048, skate_fac_a1k 1024, skate_fac_e 1024")
 
 
 if __name__ == "__main__":

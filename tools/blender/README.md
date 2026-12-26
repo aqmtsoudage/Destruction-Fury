@@ -10,8 +10,8 @@ Lire [PROMPTS.md](PROMPTS.md) : index des modules spécialisés, avec le bloc co
 
 ## Sommaire
 
-1. `blend_tex.py` — Textures du sol (herbe, goudron, boue, sable) — rendu des passes albédo / normale / données, tuilables. Variables : RES, SPP, OUT.
-2. `post_tex.py` — Assemblage de l'atlas du sol 2×2 (ground_a/n 1K, 2K ; BIG=1 → 4K).
+1. `blend_tex.py` — Textures du sol (herbe, enrobé, terre, sable), modélisées en volume et rendues de dessus : passes albédo, normale et données (rugosité, hauteur, occlusion), raccordables. Variables : RES (2016 pour la version finale), SPP, OUT.
+2. `post_tex.py` — Assemblage de l'atlas du sol 2×2 (`ground_a`, hauteur dans l'alpha ; `ground_n`, rugosité dans le bleu ; 1K, 2K, 4K) et du sable répétable (`sable` 512, 1K, 2K : pentes et hauteur). Imprime les couleurs moyennes et les épaisseurs à reporter dans les shaders. Variable : RAW.
 3. `blend_more.py` — Béton et ondes de pluie (s'appuie sur blend_tex.py).
 4. `post_more.py` — Finalisation concrete.jpg / concrete2k.jpg et atlas ripples.png.
 5. `blend_sky.py` — Ciels jour / nuit (sky_day.jpg, sky_night.jpg).

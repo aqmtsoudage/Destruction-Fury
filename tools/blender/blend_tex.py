@@ -1,7 +1,9 @@
-"""Blender (bpy) generator for tileable ground materials: grass, asphalt, mud, sand.
-Each surface is a real 3D micro-scene (displaced soil + scattered blades / stones / straw),
-rendered top-down orthographic with Cycles in three passes: albedo, world normal, data (roughness, height, AO).
-Objects crossing the tile border are duplicated on the opposite side so the result tiles seamlessly."""
+"""Sols vus de dessus, raccordables : gazon, enrobé, terre, sable (Blender, bpy).
+Chaque sol est une vraie petite scène en volume (terrain bosselé, brins, granulats, mottes, paille), rendue à la verticale par
+Cycles en trois passes : couleur, normale du monde, données (rugosité, hauteur, occlusion). Ce qui dépasse du carreau est répété
+en face : aucun raccord visible.
+Usage : OUT=<dossier des rendus> RES=2016 python3 tools/blender/blend_tex.py -- [grass asphalt mud sand]
+Sorties : <sol>_{alb,nrm,dat}.png dans OUT, assemblées par tools/blender/post_tex.py."""
 import bpy, numpy as np, math, os, sys, time
 OUT = os.environ.get('OUT','/home/claude/tex/raw')
 os.makedirs(OUT, exist_ok=True)
@@ -133,10 +135,6 @@ def ico(lv=2):
         ICO[lv] = (np.array(V, np.float32), np.array(F, np.int32))
     return ICO[lv]
 
-def rot(rng):
-    q = rng.standard_normal(4); q /= np.linalg.norm(q); w, x, y, z = q
-    return np.array([[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)], [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)], [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]], np.float32)
-
 def wrap_copies(x, y, r, T):
     out = [(x, y)]
     for dx in (-T, 0, T):
@@ -145,6 +143,11 @@ def wrap_copies(x, y, r, T):
             nx, ny = x+dx, y+dy
             if -T/2-r < nx < T/2+r and -T/2-r < ny < T/2+r: out.append((nx, ny))
     return out
+
+# rot et rocks : utilisées par blend_more.py, qui charge ce fichier.
+def rot(rng):
+    q = rng.standard_normal(4); q /= np.linalg.norm(q); w, x, y, z = q
+    return np.array([[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)], [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)], [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]], np.float32)
 
 def rocks(name, T, count, size, H, colfn, roughfn, rng, flat=(.45, .8), sink=.35, jitter=.28, lv=2):
     V0, F0 = ico(lv); Vs = []; Fs = []; Cs = []; Rs = []; off = 0
@@ -162,31 +165,6 @@ def rocks(name, T, count, size, H, colfn, roughfn, rng, flat=(.45, .8), sink=.35
             Vs.append(Q); Fs.append(F0+off); off += len(Q)
             shade = (1-.25*(1-(P[:, 2]-P[:, 2].min())/(np.ptp(P[:, 2])+1e-6)))[:, None]
             Cs.append(np.clip(col*shade*(.9+.2*rng.random((len(Q), 1))), 0, 1)); Rs.append(np.full(len(Q), rgh, np.float32))
-    return mesh_obj(name, np.concatenate(Vs), np.concatenate(Fs), np.concatenate(Cs), np.concatenate(Rs))
-
-def blades(name, T, count, H, rng, Lr=(.03, .08), Wr=(.0025, .0045), seg=4, palette=None):
-    Vs = []; Fs = []; Cs = []; Rs = []; off = 0
-    for i in range(count):
-        x, y = rng.uniform(-T/2, T/2, 2); L = rng.uniform(*Lr); W = rng.uniform(*Wr)
-        th = rng.uniform(0, 2*np.pi); lean = rng.uniform(.35, 1.25); curl = rng.uniform(.2, .9)
-        d = np.array([np.cos(th), np.sin(th)]); side = np.array([-d[1], d[0]])
-        base, tip = palette(rng)
-        z0 = H((x+T/2)/T, (y+T/2)/T)
-        pts = []; cols = []
-        for k in range(seg+1):
-            t = k/seg; a = lean + curl*t*t
-            px = np.sin(a)*L*t; pz = np.cos(a)*L*t*.85
-            w = W*(1-t*.92)
-            for sgn in (-1, 1):
-                pts.append((px*d[0]+sgn*w*side[0], px*d[1]+sgn*w*side[1], pz))
-            c = base*(1-t)+tip*t; cols += [c, c]
-        P = np.array(pts, np.float32); C = np.array(cols, np.float32)
-        F = []
-        for k in range(seg):
-            a0 = 2*k; F += [(a0, a0+1, a0+3), (a0, a0+3, a0+2)]
-        F = np.array(F, np.int32)
-        for cx, cy in wrap_copies(x, y, L, T):
-            Vs.append(P+np.array([cx, cy, z0], np.float32)); Fs.append(F+off); off += len(P); Cs.append(C); Rs.append(np.full(len(P), .62, np.float32))
     return mesh_obj(name, np.concatenate(Vs), np.concatenate(Fs), np.concatenate(Cs), np.concatenate(Rs))
 
 def sticks(name, T, count, H, rng, Lr, R, colfn, rough):
@@ -214,98 +192,143 @@ def srgb2lin(c):
     c = np.asarray(c, np.float32); return np.where(c <= .04045, c/12.92, ((c+.055)/1.055)**2.4)
 
 # ---------------------------------------------------------------- surfaces
+def lame(x, lo, hi):
+    """passage adouci de 0 à 1 entre lo et hi (smoothstep)"""
+    t = np.clip((x-lo)/(hi-lo), 0, 1); return t*t*(3-2*t)
+
+def brins(name, T, H, x, y, L, W, th, lean, curl, base, tip, seg=4, rough=.6):
+    """brins d'herbe d'un seul maillage : tous les tableaux ont une valeur par brin (x, y au pied, L longueur, W demi-largeur,
+    th direction, lean inclinaison, curl courbure) ; ceux qui dépassent du carreau sont répétés en face"""
+    X, Y, I = [], [], []; k0 = np.arange(len(x))
+    for dx in (-T, 0, T):
+        for dy in (-T, 0, T):
+            k = (np.abs(x+dx) < T/2+L) & (np.abs(y+dy) < T/2+L)
+            X.append(x[k]+dx); Y.append(y[k]+dy); I.append(k0[k])
+    X, Y, I = np.concatenate(X), np.concatenate(Y), np.concatenate(I)
+    z0 = H((X+T/2)/T, (Y+T/2)/T); d = np.stack([np.cos(th), np.sin(th)], 1)[I]; L, W, lean, curl, base, tip = L[I], W[I], lean[I], curl[I], base[I], tip[I]
+    n = len(X); V = np.empty((n, 2*(seg+1), 3), np.float32); C = np.empty_like(V)
+    for k in range(seg+1):
+        t = k/seg; a = lean + curl*t*t; px = np.sin(a)*L*t; pz = np.cos(a)*L*t*.85; w = W*(1-t**1.6*.94)*(.75+.25*min(t*4, 1))
+        for j, sg in enumerate((-1, 1)):
+            V[:, 2*k+j, 0] = X+px*d[:, 0]-sg*w*d[:, 1]; V[:, 2*k+j, 1] = Y+px*d[:, 1]+sg*w*d[:, 0]; V[:, 2*k+j, 2] = z0+pz
+            C[:, 2*k+j] = (base*(1-t)+tip*t)*(.94 if sg < 0 else 1.06)
+    f = np.array([q for k in range(seg) for q in ((2*k, 2*k+1, 2*k+3), (2*k, 2*k+3, 2*k+2))], np.int32)
+    F = (f[None]+np.arange(n, dtype=np.int32)[:, None, None]*2*(seg+1)).reshape(-1, 3)
+    return mesh_obj(name, V.reshape(-1, 3), F, np.clip(C.reshape(-1, 3), 0, 1), np.full(n*2*(seg+1), rough, np.float32))
+
+def cailloux(name, T, H, x, y, s, col, rough, rng, flat=(.45, .8), sink=.35, jitter=.28, lv=1, cut=9., dirt=None):
+    """pierres, mottes ou gravillons d'un seul maillage (une valeur par pierre) ; cut : hauteur où le dessus est usé (en rayons),
+    dirt : couleur du pied, mêlée au flanc"""
+    V0, F0 = ico(lv); X, Y, I = [], [], []; k0 = np.arange(len(x))
+    for dx in (-T, 0, T):
+        for dy in (-T, 0, T):
+            k = (np.abs(x+dx) < T/2+s*1.6) & (np.abs(y+dy) < T/2+s*1.6)
+            X.append(x[k]+dx); Y.append(y[k]+dy); I.append(k0[k])
+    X, Y, I = np.concatenate(X), np.concatenate(Y), np.concatenate(I); m = len(V0); n = len(x)
+    q = rng.standard_normal((n, 4)); q /= np.linalg.norm(q, axis=1, keepdims=True); w, a, b, c = q.T
+    R = np.stack([1-2*(b*b+c*c), 2*(a*b-c*w), 2*(a*c+b*w), 2*(a*b+c*w), 1-2*(a*a+c*c), 2*(b*c-a*w), 2*(a*c-b*w), 2*(b*c+a*w), 1-2*(a*a+b*b)], 1).reshape(n, 3, 3)
+    P = V0[None]*(1+jitter*(rng.random((n, m, 1))-.5)); P = np.einsum('nij,nmj->nmi', R, P)      # tournée, puis aplatie : la pierre repose à plat
+    P *= np.stack([rng.uniform(.75, 1.3, n), rng.uniform(.75, 1.3, n), rng.uniform(*flat, n)], 1)[:, None]
+    P[:, :, 2] = np.minimum(P[:, :, 2], cut); P *= s[:, None, None]
+    zt = P[:, :, 2]; h = (zt-zt.min(1, keepdims=True))/(np.ptp(zt, axis=1)[:, None]+1e-9)
+    C = col[:, None]*(.74+.26*h[:, :, None])*(.9+.2*rng.random((n, m, 1)))
+    if dirt is not None: C = C*lame(h, .25, .6)[:, :, None]+np.asarray(dirt)*(1-lame(h, .25, .6))[:, :, None]
+    Q = P[I]; Q[:, :, 0] += X[:, None]; Q[:, :, 1] += Y[:, None]; Q[:, :, 2] += (H((X+T/2)/T, (Y+T/2)/T)+s[I]*(flat[1]*.5-sink))[:, None]
+    F = (F0[None]+np.arange(len(X), dtype=np.int32)[:, None, None]*m).reshape(-1, 3)
+    return mesh_obj(name, Q.reshape(-1, 3), F, np.clip(C[I].reshape(-1, 3), 0, 1), np.repeat(rough[I], m).astype(np.float32))
+
 def make_grass():
-    T = 1.0; rng = np.random.default_rng(11); reset(T)
-    h1 = fbm(256, 3.2, rng); h2 = fbm(256, 2.0, rng)
-    H = lambda u, v: sample(h1, u, v)*.004 + sample(h2, u, v)*.0012
-    soil = lambda u, v, z: np.stack([.16+.04*sample(h2, u, v), .12+.03*sample(h2, u, v), .07+0*u], 1)
-    ground(T, H, lambda u, v, z: np.clip(soil(u, v, z), 0, 1), lambda u, v, z: np.full(len(u), .9))
-    pal_rng = np.random.default_rng(5); patch = fbm(64, 3.0, pal_rng)
-    def pal(r):
-        k = r.random()
-        if k < .07: b, t = np.array([.20, .17, .07]), np.array([.55, .48, .22])      # dry straw blade
-        elif k < .1: b, t = np.array([.10, .08, .04]), np.array([.24, .18, .09])     # dead
-        else:
-            g = r.uniform(.75, 1.15); b = np.array([.035, .075, .02])*g; t = np.array([.16, .30, .06])*g*r.uniform(.85, 1.2)
-        return b.astype(np.float32), t.astype(np.float32)
-    blades('blades', T, 16000, H, rng, palette=pal)
-    # a few clover leaves and tiny stones
-    rocks('pebbles', T, 60, lambda r: r.uniform(.003, .008), H, lambda r: np.array([.32, .29, .25])*r.uniform(.7, 1.2), lambda r: .7, rng)
-    render_all('grass', -.01, .07, .02)
+    """gazon d'arène : touffes de 6 à 14 cm, brins courts entre elles, terre qui affleure par endroits, brins secs"""
+    T = 1.5; rng = np.random.default_rng(11); reset(T); g = lambda *a: rng.uniform(*a)
+    h1 = fbm(512, 3.2, rng); h2 = fbm(512, 2.0, rng); dens = fbm(256, 3.0, rng, lo=2.); hue = fbm(256, 2.6, rng, lo=2.)
+    nt = 760; tx, ty = g(-T/2, T/2, nt), g(-T/2, T/2, nt); tr = g(.03, .075, nt); keep = sample(dens, tx/T+.5, ty/T+.5) > -1.05; tx, ty, tr = tx[keep], ty[keep], tr[keep]; nt = len(tx)
+    # une petite butte sous chaque touffe : le volume qui se lit de loin
+    N = 512; gy, gx = np.meshgrid((np.arange(N)+.5)/N, (np.arange(N)+.5)/N, indexing='ij'); mound = np.zeros((N, N))
+    for x, y, r in zip(tx/T+.5, ty/T+.5, tr/T):
+        k = int(r*N*2.6)+2; i = (np.arange(int(y*N)-k, int(y*N)+k)) % N; j = (np.arange(int(x*N)-k, int(x*N)+k)) % N; ii, jj = np.meshgrid(i, j, indexing='ij')
+        du = (gx[ii, jj]-x+.5) % 1-.5; dv = (gy[ii, jj]-y+.5) % 1-.5; mound[ii, jj] = np.maximum(mound[ii, jj], np.exp(-(du*du+dv*dv)/(r*r))*r*T*.3)
+    H = lambda u, v: sample(h1, u, v)*.006 + sample(h2, u, v)*.0014 + sample(mound, u-.5/N, v-.5/N)
+    def soil(u, v, z):
+        a = sample(h2, u, v); w = lame(sample(mound, u, v), .002, .012)[:, None]
+        return np.clip(np.stack([.15+.035*a, .105+.026*a, .06+.012*a], 1)*(1-.45*w), 0, 1)
+    ground(T, H, soil, lambda u, v, z: np.full(len(u), .92), n=768)
+    def teinte(x, y, n):
+        t = sample(hue, x/T+.5, y/T+.5)[:, None]; k = rng.random(n)[:, None]; v = rng.uniform(.72, 1.22, n)[:, None]
+        b = np.array([.030, .058, .016])*v; e = np.array([.135, .235, .048])*v*rng.uniform(.8, 1.2, n)[:, None]
+        e = e*np.where(t > 0, 1+t*np.array([.22, .06, -.05]), 1+t*np.array([.13, .11, .12]))            # touffes jaunies, touffes plus sombres
+        sec = k < .07; mort = (k >= .07) & (k < .12)
+        return np.where(sec, [.17, .14, .06], np.where(mort, [.09, .07, .035], b)), np.clip(np.where(sec, np.array([.50, .42, .20])*v, np.where(mort, np.array([.22, .165, .08])*v, e)), 0, 1)
+    k = np.repeat(np.arange(nt), rng.integers(70, 130, nt)); n = len(k); a = g(0, 2*np.pi, n); r = tr[k]*np.sqrt(rng.random(n))
+    x, y = tx[k]+np.cos(a)*r, ty[k]+np.sin(a)*r; L = g(.028, .062, n)*(tr[k]/.052)**.5; b, e = teinte(x, y, n)
+    brins('touffes', T, H, x, y, L, g(.0011, .0024, n), a+g(-.7, .7, n), .18+.85*r/tr[k]*g(.6, 1.2, n), g(.2, 1.0, n), b, e)
+    n = 52000; x, y = g(-T/2, T/2, n), g(-T/2, T/2, n); k = sample(dens, x/T+.5, y/T+.5) > g(-1.5, -.5, n); x, y = x[k], y[k]; n = len(x); b, e = teinte(x, y, n)
+    brins('gazon', T, H, x, y, g(.014, .036, n), g(.0009, .002, n), g(0, 2*np.pi, n), g(.3, 1.25, n), g(.2, .9, n), b*.9, e*.92, seg=3)
+    n = 1500; x, y = g(-T/2, T/2, n), g(-T/2, T/2, n)                                                 # brins secs couchés
+    brins('paille', T, H, x, y, g(.03, .075, n), g(.0008, .0016, n), g(0, 2*np.pi, n), g(1.25, 1.5, n), g(0, .15, n), np.tile([.40, .33, .16], (n, 1))*g(.7, 1.1, (n, 1)), np.tile([.56, .48, .25], (n, 1))*g(.7, 1.1, (n, 1)), seg=3)
+    n = 260; x, y = g(-T/2, T/2, n), g(-T/2, T/2, n); cailloux('pierres', T, H, x, y, g(.002, .006, n), np.array([.30, .27, .23])*g(.6, 1.2, (n, 1)), np.full(n, .75), rng, dirt=[.12, .085, .05])
+    render_all('grass', -.02, .075, .035)
 
 def make_asphalt():
-    T = 1.0; rng = np.random.default_rng(23); reset(T)
-    h1 = fbm(256, 2.6, rng); h2 = fbm(256, 1.4, rng)
-    H = lambda u, v: sample(h1, u, v)*.0015 + sample(h2, u, v)*.0006
-    ground(T, H, lambda u, v, z: np.stack([.035+.01*sample(h2, u, v)]*3, 1)*np.array([1, 1, 1.05]), lambda u, v, z: np.clip(.72+.08*sample(h2, u, v), 0, 1))
-    def col(r):
-        k = r.random()
-        if k < .55: g = r.uniform(.16, .34); return np.array([g, g, g*1.04])
-        if k < .8: g = r.uniform(.30, .52); return np.array([g, g*.97, g*.92])
-        if k < .93: g = r.uniform(.08, .16); return np.array([g, g, g])
-        return np.array([.42, .33, .26])*r.uniform(.8, 1.2)
-    rocks('aggregate', T, 5200, lambda r: r.uniform(.0022, .0075)*(1.6 if r.random() < .08 else 1), H, col, lambda r: r.uniform(.45, .7), rng, flat=(.35, .6), sink=.55)
-    rocks('fines', T, 9000, lambda r: r.uniform(.0008, .0018), H, col, lambda r: .7, rng, flat=(.4, .7), sink=.4, lv=1)
-    render_all('asphalt', -.006, .006, .006)
+    """enrobé usé : granulats de 4 à 11 mm au dessus poli, presque à fleur d'un liant sombre, poussière dans les creux, granulats partis.
+    Ni fissure ni reprise ici (elles se répéteraient tous les 1,5 m) : elles viennent de l'usure et du shader."""
+    T = 1.5; rng = np.random.default_rng(23); reset(T); g = lambda *a: rng.uniform(*a)
+    h1 = fbm(512, 3.0, rng, lo=2.); h2 = fbm(1024, 1.7, rng); h3 = fbm(512, 2.4, rng, lo=8.); use = fbm(256, 2.6, rng, lo=2.)
+    H = lambda u, v: sample(h1, u, v)*.0020 + sample(h3, u, v)*.0009 + sample(h2, u, v)*.00035
+    def liant(u, v, z):
+        p = lame(sample(h2, u, v)*.7-sample(h3, u, v)*.6+sample(use, u, v)*.7, .1, 2.)[:, None]
+        return np.clip(np.array([.034, .034, .036])*(1-p)+np.array([.088, .080, .069])*p, 0, 1)
+    ground(T, H, liant, lambda u, v, z: np.clip(.86+.05*sample(h2, u, v), 0, 1), n=1280)
+    def col(n):
+        k = rng.random(n)[:, None]; v = rng.random((n, 1)); gris = np.array([1, .99, .97])
+        return np.where(k < .55, gris*(.075+.06*v), np.where(k < .82, gris*(.12+.07*v), np.where(k < .95, gris*(.045+.035*v), np.where(k < .985, np.array([.17, .14, .113])*(.8+.4*v), gris*(.21+.09*v)))))
+    def semis(nom, pas, lo, hi, trous, **kw):
+        m = int(T/pas); i, j = np.meshgrid(np.arange(m), np.arange(m)); x = ((i.ravel()+g(-.1, 1.1, m*m))/m-.5)*T; y = ((j.ravel()+g(-.1, 1.1, m*m))/m-.5)*T
+        u, v = x/T+.5, y/T+.5; k = rng.random(m*m) > trous+.35*lame(sample(use, u, v), .4, 1.8); x, y = x[k], y[k]; n = len(x)
+        cailloux(nom, T, H, x, y, lo*(hi/lo)**rng.random(n), col(n), g(.5, .78, n), rng, **kw)
+    semis('gros', .0118, .0030, .0060, .14, flat=(.5, .75), sink=.36, cut=.42, jitter=.6, dirt=[.040, .039, .037])
+    semis('moyens', .0074, .0015, .0031, .18, flat=(.5, .8), sink=.30, cut=.5, jitter=.6, dirt=[.040, .039, .037])
+    semis('fins', .0052, .0007, .0015, .3, flat=(.5, .9), sink=.16, lv=0)
+    render_all('asphalt', -.008, .008, .006)
 
 def make_mud():
-    T = 1.5; rng = np.random.default_rng(37); reset(T)
-    h1 = fbm(256, 3.4, rng); h2 = fbm(256, 2.2, rng); h3 = fbm(256, 1.6, rng)
-    clod = np.abs(fbm(256, 2.8, rng))
-    H = lambda u, v: sample(h1, u, v)*.018 + sample(clod, u, v)*.008 + sample(h2, u, v)*.003 + sample(h3, u, v)*.0008
+    """terre de derby : retournée puis séchée, mottes de 4 mm à 5 cm, croûte claire sur les hauts, creux humides et lisses, cailloux, brins de paille"""
+    T = 2.; rng = np.random.default_rng(37); reset(T); g = lambda *a: rng.uniform(*a)
+    h1 = fbm(512, 3.4, rng, lo=2.); h2 = fbm(512, 2.3, rng, lo=6.); h3 = fbm(1024, 1.7, rng); br = np.abs(fbm(512, 2.9, rng, lo=4.)); sec = fbm(512, 2.4, rng, lo=2.)
+    H = lambda u, v: sample(h1, u, v)*.011 + (.8-sample(br, u, v))*.0085 + sample(h2, u, v)*.0032 + sample(h3, u, v)*.0009
     def colf(u, v, z):
-        wet = np.clip((-z+.004)/.02, 0, 1)
-        base = np.stack([.20+.03*sample(h2, u, v), .14+.02*sample(h2, u, v), .085+0*u], 1)
-        dry = np.clip(sample(h3, u, v)*.5+.5, 0, 1)[:, None]*np.clip(z/.02, 0, 1)[:, None]
-        c = base*(1-.45*wet[:, None]) + np.array([.12, .09, .05])*dry*.6
-        return np.clip(c, 0, 1)
-    ground(T, H, colf, lambda u, v, z: np.clip(.85-.7*np.clip((-z+.002)/.012, 0, 1), .1, 1), n=448)
-    rocks('stones', T, 260, lambda r: r.uniform(.004, .016), H, lambda r: np.array([.30, .26, .21])*r.uniform(.6, 1.2), lambda r: .55, rng, sink=.5)
-    rocks('clods', T, 420, lambda r: r.uniform(.008, .03), H, lambda r: np.array([.19, .135, .08])*r.uniform(.75, 1.15), lambda r: r.uniform(.55, .9), rng, flat=(.35, .6), sink=.45, jitter=.6)
-    sticks('straw', T, 90, H, rng, (.03, .12), .0012, lambda r: np.array([.62, .52, .26])*r.uniform(.7, 1.1), .6)
-    render_all('mud', -.04, .045, .03)
+        w = lame(-z, .004, .022)[:, None]; s = np.clip(lame(z, -.004, .02)*.75+sample(sec, u, v)*.16, 0, 1)[:, None]; n = sample(h3, u, v)[:, None]
+        c = np.array([.150, .100, .060])*(1-s)+np.array([.30, .222, .148])*s
+        return np.clip(c*(1+.07*n)*(1-.42*w), 0, 1)
+    ground(T, H, colf, lambda u, v, z: np.clip(.92-.62*lame(-z, .010, .024), .15, 1), n=1024)
+    dc = lambda n: np.where(rng.random((n, 1)) < .55, np.array([.27, .20, .132]), np.array([.17, .117, .072]))*g(.75, 1.2, (n, 1))
+    for nom, n, lo, hi, lv, jit in (('mottes', 210, .014, .034, 3, .34), ('motteaux', 2600, .005, .014, 2, .5), ('miettes', 30000, .0014, .005, 1, .5)):
+        x, y = g(-T/2, T/2, n), g(-T/2, T/2, n); k = sample(sec, x/T+.5, y/T+.5) > g(-1.6, .6, n); x, y = x[k], y[k]; n = len(x)
+        s = lo*(hi/lo)**(rng.random(n)**2.2); cailloux(nom, T, H, x, y, s, dc(n), g(.82, .95, n), rng, flat=(.45, .75), sink=.3, jitter=jit, lv=lv)
+    n = 420; x, y = g(-T/2, T/2, n), g(-T/2, T/2, n); cailloux('pierres', T, H, x, y, .003*5**(rng.random(n)**2), np.array([.27, .245, .21])*g(.55, 1.25, (n, 1)), g(.5, .7, n), rng, sink=.4, lv=2, dirt=[.16, .11, .07])
+    sticks('paille', T, 110, H, rng, (.03, .11), .0011, lambda r: np.array([.52, .42, .22])*r.uniform(.7, 1.1), .65)
+    render_all('mud', -.045, .055, .035)
 
 def make_sand():
-    T = 1.0; rng = np.random.default_rng(41); reset(T)
-    h1 = fbm(256, 3.0, rng); h2 = fbm(512, .8, rng); warp = fbm(128, 3.5, rng)
-    def H(u, v):
-        ph = 2*np.pi*(3*u + 7*v) + sample(warp, u, v)*1.8
-        rip = (np.sin(ph) + .35*np.sin(2*ph+1.3))*.0022
-        return rip*np.clip(sample(h1, u, v)*.5+.8, 0, 1.2) + sample(h1, u, v)*.004 + sample(h2, u, v)*.00035
+    """sable d'arène, sec : ondulations molles, creux de pas à demi comblés, petites mottes humides émiettées, grain grossier, graviers.
+    Pas de rides de vent : les sols du Dôme et de Pacific Fury les dessinent eux-mêmes (un seul vent pour toute l'arène)."""
+    T = 2.; rng = np.random.default_rng(41); reset(T); g = lambda *a: rng.uniform(*a)
+    h1 = fbm(512, 3.3, rng, lo=2.); h2 = fbm(1024, 1.3, rng); h3 = fbm(512, 2.5, rng, lo=5.); tone = fbm(256, 2.6, rng, lo=2.)
+    N = 1024; gy, gx = np.meshgrid((np.arange(N)+.5)/N, (np.arange(N)+.5)/N, indexing='ij'); pas = np.zeros((N, N))
+    for _ in range(70):      # creux ovales de 5 à 13 cm, bourrelet au bord, adoucis par le vent
+        x, y, a = rng.random(), rng.random(), g(0, np.pi); rx = g(.016, .036); ry = rx*g(.45, .9); dp = g(.006, .016)
+        du = (gx-x+.5) % 1-.5; dv = (gy-y+.5) % 1-.5; r = np.hypot((du*np.cos(a)+dv*np.sin(a))/rx, (-du*np.sin(a)+dv*np.cos(a))/ry)
+        pas += -dp*np.exp(-r**2.6)+dp*.42*np.exp(-((r-1.35)/.33)**2)
+    H = lambda u, v: sample(h1, u, v)*.0062 + sample(h3, u, v)*.0019 + sample(h2, u, v)*.00045 + sample(pas, u-.5/N, v-.5/N)
     def colf(u, v, z):
-        g = sample(h2, u, v); c = np.stack([.62+.05*g, .50+.045*g, .34+.035*g], 1)
-        c *= (1+np.clip(z/.004, -1, 1)*.06)[:, None]
-        return np.clip(c, 0, 1)
-    ground(T, H, colf, lambda u, v, z: np.full(len(u), .92), n=512)
-    rocks('grains', T, 2600, lambda r: r.uniform(.0008, .0022), H, lambda r: (np.array([.7, .6, .45]) if r.random() < .6 else np.array([.3, .26, .22]))*r.uniform(.8, 1.15), lambda r: .7, rng, sink=.45, lv=1)
-    rocks('pebbles', T, 70, lambda r: r.uniform(.003, .009), H, lambda r: np.array([.5, .44, .36])*r.uniform(.6, 1.2), lambda r: .55, rng)
-    render_all('sand', -.012, .012, .008)
-
-def make_sand_dome():
-    """Sable du Dôme (« Pleins feux ») : tuile de 3 m (au lieu de 1 m), isotrope. Les rides de vent sont dessinées par
-    le shader du sol (un seul vent pour toute l'arène) : ici, seulement de molles ondulations, des cuvettes de pas, le
-    grain grossier et de rares gravillons. Usage : blender -b -P blend_tex.py -- sand_dome (RES=1008 pour le 2K,
-    RES=2032 pour le 4K) ; sorties sand_dome_{alb,nrm,dat}.png dans OUT, assemblées par post_tex_dome.py."""
-    T = 3.0; rng = np.random.default_rng(53); reset(T)
-    h1 = fbm(256, 3.2, rng, lo=2.0); h2 = fbm(512, 1.2, rng); h3 = fbm(256, 2.4, rng); tone = fbm(128, 2.6, rng)
-    # Cuvettes : petits creux ronds de 4 à 9 cm, périodiques (traces de pas et de gouttes d'arrosage).
-    pk = [(rng.random(), rng.random(), rng.uniform(.012, .03), rng.uniform(.002, .005)) for _ in range(46)]
-    def H(u, v):
-        z = sample(h1, u, v)*.0045 + sample(h3, u*2, v*2)*.0012 + sample(h2, u*3, v*3)*.0004
-        for cx, cy, r, d in pk:
-            du = (u - cx + .5) % 1.0 - .5; dv = (v - cy + .5) % 1.0 - .5
-            z = z - d*np.exp(-(du*du + dv*dv)/(r*r))
-        return z
-    def colf(u, v, z):
-        g = sample(h2, u*3, v*3); t = sample(tone, u, v)
-        c = np.stack([.63+.035*g+.03*t, .52+.03*g+.022*t, .37+.024*g+.012*t], 1)
-        c *= (1+np.clip(z/.006, -1, 1)*.07)[:, None]
-        return np.clip(c, 0, .8)
-    ground(T, H, colf, lambda u, v, z: np.clip(.9 + sample(h2, u*3, v*3)*.03, 0, 1), n=512)
-    quartz = lambda r: (np.array([.74, .66, .5]) if r.random() < .55 else (np.array([.8, .76, .68]) if r.random() < .5 else np.array([.34, .28, .22])))*r.uniform(.8, 1.1)
-    rocks('grains', T, 11000, lambda r: r.uniform(.0022, .0052), H, quartz, lambda r: .62 if r.random() < .3 else .8, rng)
-    rocks('gravel', T, 90, lambda r: r.uniform(.006, .013), H, lambda r: np.array([.52, .46, .38])*r.uniform(.6, 1.15), lambda r: .6, rng)
-    render_all('sand_dome', -.02, .016, .012)
+        n = sample(h2, u, v)[:, None]; t = sample(tone, u, v)[:, None]; hu = lame(z, -.012, .006)[:, None]
+        return np.clip((np.array([.44, .345, .225])*(1-hu)+np.array([.62, .505, .35])*hu)*(1+.05*n+.035*t), 0, .8)
+    ground(T, H, colf, lambda u, v, z: np.clip(.92+sample(h2, u, v)*.02, 0, 1), n=1280)
+    n = 46000; x, y = g(-T/2, T/2, n), g(-T/2, T/2, n); k = rng.random((n, 1))
+    cailloux('grains', T, H, x, y, g(.0008, .0019, n), np.where(k < .5, [.68, .58, .42], np.where(k < .8, [.70, .62, .49], [.34, .275, .20]))*g(.8, 1.12, (n, 1)), np.where(k[:, 0] < .5, .8, .6), rng, sink=.3, lv=0)
+    n = 5200; x, y = g(-T/2, T/2, n), g(-T/2, T/2, n); m = sample(tone, x/T+.5, y/T+.5) > g(-.6, 1.6, n); x, y = x[m], y[m]; n = len(x)
+    cailloux('mottes', T, H, x, y, .0016*6.5**(rng.random(n)**2.4), np.array([.50, .395, .26])*g(.82, 1.12, (n, 1)), np.full(n, .93), rng, flat=(.45, .75), sink=.3, jitter=.5, lv=1)
+    n = 170; x, y = g(-T/2, T/2, n), g(-T/2, T/2, n); cailloux('graviers', T, H, x, y, .0025*4**(rng.random(n)**2), np.array([.44, .385, .32])*g(.5, 1.2, (n, 1)), np.full(n, .6), rng, sink=.4, lv=2, dirt=[.5, .4, .27])
+    render_all('sand', -.032, .024, .022)
 
 for w in which:
     t = time.time(); globals()['make_'+w](); print('DONE', w, round(time.time()-t, 1), flush=True)

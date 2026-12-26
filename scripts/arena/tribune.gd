@@ -29,7 +29,7 @@ static var cache: Dictionary = {}
 static var _cache_tx := -1         # réglage Textures de ces copies
 
 
-## Texture avec ses niveaux de détail (l'import par défaut n'en fabrique pas toujours).
+## Texture avec ses niveaux de détail (l'import par défaut n'en fabrique pas toujours). n : nom sans extension (.webp), ou complet.
 static func tex(n: String) -> Texture2D:
 	var tx := Quality.value("tx")
 	if tx != _cache_tx:
@@ -37,7 +37,7 @@ static func tex(n: String) -> Texture2D:
 		_cache_tx = tx
 	if cache.has(n):
 		return cache[n]
-	var t := load("res://assets/textures/%s.webp" % n) as Texture2D
+	var t := load("res://assets/textures/" + (n if n.contains(".") else n + ".webp")) as Texture2D
 	var im := t.get_image()
 	if im != null and not im.has_mipmaps():
 		if im.is_compressed():
@@ -141,7 +141,7 @@ func _rows() -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	mat = ShaderMaterial.new()
 	mat.shader = preload("res://shaders/tribune.gdshader")
-	mat.set_shader_parameter("image", tex("tribune" + ("2k" if Quality.value("tx") >= 2 else "1k")))
+	mat.set_shader_parameter("image", tex("tribune" + ("4k" if Quality.pc() else "2k" if Quality.value("tx") >= 2 else "1k")))
 	var k_cr := dec.k_crowd * 100.0
 	mat.set_shader_parameter("part", minf(0.86, k_cr * 0.0095) if _open else minf(0.95, k_cr * 0.0115))
 	_add(mesh, mat, "Rangs")
