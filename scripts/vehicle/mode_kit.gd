@@ -3,8 +3,7 @@ extends RefCounted
 ## Accessoires ajoutés aux véhicules selon le mode (étape 5), repris de Car.build du jeu web :
 ## - Fury (façon Mad Max) : bélier à pointes devant, plaques de blindage rouillées sur les flancs,
 ##   pots verticaux qui crachent des flammes, grille sur le pare-brise,
-##   compresseur chromé sur le capot (celui du moteur, à l'arrière pour rc) ;
-## - Nawak : de gros yeux rigolos sur le toit.
+##   compresseur chromé sur le capot (celui du moteur, à l'arrière pour rc).
 ## Chaque groupe est un seul maillage, partagé par toutes les voitures du même modèle,
 ## et se détache comme les autres pièces (car_damage.gd).
 
@@ -291,31 +290,3 @@ static func build_fury(car: Car) -> void:
 		var b := _mi(car, d["blower"], false)
 		b.position = d["blower_pos"]
 		car.damage.add_part(b, 1 if b.position.z < 0.0 else 0, 48.0, 0.2)
-
-
-## Gros yeux rigolos sur le toit (mode Nawak).
-static func build_eyes(car: Car) -> void:
-	var key := "eyes_" + car.type_id
-	if not _cache.has(key):
-		var t: Dictionary = VehicleTypes.TYPES[car.type_id]
-		var m: Dictionary = VehicleTypes.meta(car.type_id)
-		var rd: float = t["ride"]
-		var ey: float
-		var ez: float
-		if m.has("cab"):
-			var c: Dictionary = m["cab"]
-			ey = float(c["yt"]) + 0.1
-			ez = float(c["zf"]) - float(c["rf"]) + 0.06
-		else:
-			ey = rd + float(t["H"]) + float(t["cabH"]) + 0.1
-			ez = 0.5
-		var k := KitMesh.new()
-		for sx in [-1.0, 1.0]:
-			var c0 := Vector3(sx * 0.19, ey, ez)
-			k.metal = 0.0
-			k.sphere(c0, Vector3(0.15, 0.1725, 0.1125), Color(1.0, 1.0, 1.0, 0.25))
-			k.metal = -1.0
-			k.sphere(c0 + Vector3(sx * 0.035, -0.03, 0.1), Vector3.ONE * 0.065, KitMesh.DARK, 8, 5)
-		_cache[key] = k.commit()
-	var mi := _mi(car, _cache[key], false)
-	car.damage.add_part(mi, 0, 20.0, 0.12)

@@ -82,7 +82,7 @@ func run() -> void:
 		var nawak = car_script.new()
 		nawak.setup(id, null, Color.WHITE, "nawak")
 		shop_kit.build(nawak, ["scoop"], {})
-		check(kit_parts(nawak, 20.0).size() == 1, id + " : yeux Nawak absents")
+		check(kit_parts(nawak, 20.0).is_empty(), id + " : yeux Nawak encore posés")
 		check(kit_parts(nawak, 40.0).size() == int(has_hood), id + " : prise d'air incorrecte")
 		nawak.free()
 		count += 1

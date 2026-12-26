@@ -64,7 +64,6 @@ static func run(main: Node, cam: Camera3D, ld: LoadingScreen, p0: float, p1: flo
 	cam.add_child(samples)
 	samples.position = Vector3(0.0, 0.0, -2.0)
 	CarMats.off()
-	CarMats.chunk()
 	var mats: Array[Material] = []
 	for m: Variant in CarMats._m.values():
 		if m is Material:

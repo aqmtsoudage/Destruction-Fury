@@ -164,11 +164,6 @@ static func off() -> StandardMaterial3D:
 	return _std("off", Color.hex(0x2c2a28ff), 0.6, 0.0)
 
 
-## Éclats de tôle des chocs (MAT.chunk).
-static func chunk() -> StandardMaterial3D:
-	return _std("chunk", Color.hex(0x3c3936ff), 0.7, 0.5)
-
-
 ## Garnitures, vitres fixes et caoutchouc des modèles (MAT.vtrim, vglass, vrub : couleurs linéaires).
 static func vtrim() -> StandardMaterial3D:
 	return _std("vtrim", lin(0.018, 0.018, 0.019), 0.46, 0.0, true)
