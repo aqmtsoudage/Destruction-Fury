@@ -2,7 +2,7 @@
 
 ## État livré · bitume, herbe, terre et sable en volume, cinquième onglet de qualité, Web et Godot
 
-26 décembre 2026. Sols refaits dans Blender avec leur hauteur : relief et ombre propre dans dix arènes (Alaska et volcan gardent leur matière), dosés par préréglage ; Low sans relief. Préréglage « PC », ordinateur seulement : marques du sol, ciels, façades, usure et public deux fois plus fins. Détail, mesures et contrôle indépendant dans log.md, règles dans guides/agents/arenes.md et performances.md. Branche posée sur la PR 263 : fusionner celle-ci d'abord.
+26 décembre 2026. Sols refaits dans Blender avec leur hauteur : relief et ombre propre dans dix arènes (Alaska et volcan gardent leur matière), dosés par préréglage ; Low sans relief. Préréglage « PC », ordinateur seulement : marques du sol, ciels, façades, usure et public deux fois plus fins. Détail, mesures et contrôle indépendant dans log.md, règles dans guides/agents/arenes.md et performances.md. Pull request [#265](https://github.com/aqmtsoudage/Destruction-Fury/pull/265), avec le Stade et la Clairière, sans fusion automatique. Branche posée sur la PR 263 : fusionner celle-ci d'abord.
 
 - Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; fluidité du préréglage PC inconnue. Godot : les nouvelles images de sol ne sont pas compressées en mémoire vidéo, faute de réglages d'import suivis par git (accord du propriétaire nécessaire).
 - Prochaine action : avis du propriétaire en jeu, puis les autres arènes une par une.
