@@ -6134,3 +6134,26 @@ Claude Code · `claude/charming-rubin-53hq4w` · base [c4e567a](https://github.c
 - **Défauts vus, déjà sur `main`, non corrigés** — Rétroviseur gauche de `rm` à 7 à 16 cm de sa portière après un choc de côté (Godot). Les 26 cas de vide web, sur des véhicules refaits depuis le dernier contrôle, restent à trier. `epaves_web.js glace=1` et `epaves.gd … glace` échouent aussi sans ce changement.
 - **Non testé** — High et xHigh, iPhone et PC réels, multijoueur, `test_web_package_speed.py` (Playwright pour Python absent).
 - **Reprise** — Pull request à la demande du propriétaire.
+
+## 26 décembre 2026 — Dégâts · Derniers éléments dans le vide, écran figé, mesure du temps par image
+
+Claude Code · `claude/charming-rubin-53hq4w` · base [7a077ff](https://github.com/aqmtsoudage/Destruction-Fury/commit/7a077ff5) (entrée « Moins de petites pièces arrachées ») · Web et Godot, sauf mention
+
+- **Demande** — Corriger les derniers points (26 cas de vide web, rétroviseur gauche de `rm` dans Godot), confirmer la qualité graphique et le gain en images par seconde.
+- **Tri des 26 cas web** — 23 étaient faux : l'outil de contrôle lisait les lots de dessin, dont les sommets ne sont pas déplacés. Lots coupés pendant le contrôle, il restait `tw`, `ji` et `rv`.
+- **Corrections, deux versions** ([docs/index.html](docs/index.html), [car_damage.gd](scripts/vehicle/car_damage.gd), [panel_cut.gd](scripts/vehicle/panel_cut.gd))
+  - `tw`, `ji` : bande de tôle restée devant ou à côté du capot parti. Capot prolongé jusqu'au bord avant, à la même pente (`HOODF`, `HOOD_FRONT`, `panDefs`, `_pan_defs`), et élargi de 5 cm sur `ji` (`HOODW`, `HOOD_SIDE`).
+  - `u4`, `u5` : les chants d'une porte battante partent avec elle (`cutPan`, `PanelCut._one`).
+  - `dp`, `o3` : toute la benne de `dp`, avec ses feux, était accrochée à une bavette. Une pièce rigide ne porte plus un morceau trois fois plus grand qu'elle ou à plus de 30 cm (`supFar`, `_sup_far`).
+  - `o7`, `rr`, `w2` : lamelles de calandre données au capot alors qu'elles ne touchent que la tôle qui recule avec lui ; elles restent sur la calandre (`supAway`, `_sup_away`). Les morceaux d'un pare-chocs restent sur lui (`ml`).
+  - Rétroviseurs : ils cassent à 5 cm d'écart entre leurs points d'accroche au lieu de 6 ; un grand rétroviseur de camion casse si un bras part à plus de 7 cm des autres (`anRip`, `_an_rip`). Aspect seul, aucun effet sur les points de vie.
+- **Godot** — `rm`, `u8` : un rétroviseur plié au moment où sa portière s'ouvre perdait son décalage et s'en écartait (`_carry`).
+- **Web, défaut déjà sur `main`** — Une pièce arrachée pendant le regroupement des dessins de sa voiture, étalé sur plusieurs images, laissait un repère vide : le rendu échouait ensuite à chaque image (`Cannot read properties of null (reading 'matrixWorld')`, `Lot.upd`), écran figé. `Lot.make` ignore maintenant une pièce partie. Même suite de chocs et même découpage : erreur avant, aucune après ; huit autres essais sans erreur.
+- **Vide après choc** (Low, 55 véhicules, chocs avant, arrière, côté, coin, gros, tonneau) — Web : `rc`, `rv`, `u4` (éclats de 3 à 9 cm), `mx` au tonneau (deux pattes de 15 cm sur le toit, bord de l'arceau). Godot : `ct` (17 cm), `rv`, `u4`, `o2`, `o8`, `w2` (2 à 8 cm), `tw` arrière (12 à 14 cm), `u5` (bout d'échappement, 9 cm d'écart). Usures peintes de `dp` et phare de `u4` pendu à ses fils : normaux. Standard, 12 véhicules web et 9 Godot : aucun autre cas.
+- **Défauts des modèles neufs, non corrigés** — Pièces déjà détachées sans choc : rétroviseurs de `tw`, `o1`, `p9`, bout d'échappement de `wg`, roue de secours de `rd`, baguette de `bs`, une pièce du moteur de `mu`.
+- **Temps par image** (Low, processeur seul, 4 cœurs, mesures croisées) — **Pas de gain mesurable.** Web, huit voitures, mêmes chocs, même caméra : dessiner les débris prend 0,83 ms par image contre 0,93 avant, sur environ 3 ms ; 270 à 274 dessins contre 288 ou 289. Matchs entiers : écart dans le bruit. Godot, matchs de 40 s sans affichage : 7,40 s de calcul avant et après.
+- **Où est le coût restant** — Web : environ 60 pièces au sol, tôles peintes et pièces bosselées, sont encore dessinées une par une, ombre comprise : un tiers des dessins après les chocs. `dbKey` ne regroupe que les pièces sans bosses.
+- **Aspect** — 55 voitures neuves, quatre vues, avant et après, Low : au plus 0,7 % des points diffèrent ; sur les huit plus touchées, l'ancienne version diffère autant d'elle-même (chargement des textures).
+- **Tests** — `lots_web.js` (`ht`, `tw`, `dp`, puis `rm`, `u3`, `ji`) : 0 écart. `crush_box.gd`, `wheel_damage.gd` 0 et 1 : réussis. `epaves_web.js` : 5 échecs au hasard sur 48 passages, 4 sur 15 avec l'ancienne version. Deux de ces échecs, « points changés au réveil » (`u8` 478, `a6` 34), n'ont été vus qu'avec la nouvelle ; non reproduits en 36 passages de plus, cause non trouvée (piste : lot de loin refait entre les deux images).
+- **Non testé** — Temps par image sur carte graphique, iPhone et PC réels, Standard et au-dessus pour le temps par image, High et xHigh, multijoueur.
+- **Reprise** — Pull request à la demande du propriétaire. Piste pour un vrai gain web : regrouper aussi les tôles et pièces bosselées posées au sol.

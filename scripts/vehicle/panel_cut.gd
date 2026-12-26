@@ -118,11 +118,14 @@ func _one(d: Dictionary, p: int, W: float) -> void:
 			_step(Vector3(s, 0.0, 0.0), -float(d["x0"]), false, EPS, 0)
 		else:
 			_step(Vector3(0.0, 0.0, -1.0), z1, false, EPS, 0)
+		# Les chants du panneau (creux de poignée, de plaque) sont dans sa zone : ils partent avec lui.
+		for t in _cand:
+			if _on[t] == 1:
+				zone[t] |= bit
 		_step(d["ax"], -float(d["nt"]), true, EPS_N, 0)
 		for t in _cand:
 			if _on[t] == 1:
 				pan[t] |= bit
-				zone[t] |= bit
 		_pass_on(n0, p)
 		return
 	_step(Vector3(0.0, 0.0, 1.0), -z0, false, EPS, 0)

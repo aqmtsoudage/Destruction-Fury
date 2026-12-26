@@ -37,7 +37,9 @@ const MAX_PNL := 12
 const FLUSH := ["u2", "o2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "w2", "ec", "dt", "cp", "u1", "u3", "u4", "ra", "u5", "u6", "u7", "u8", "o1", "o3", "o4", "o5", "o7", "o6", "o8", "bs", "tw"]
 ## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
 ## en l'air (web : HOODF).
-const HOOD_FRONT := {"rm": 3.1, "e3": 2.92, "d1": 2.72}
+const HOOD_FRONT := {"rm": 3.1, "e3": 2.92, "d1": 2.72, "tw": 4.15}
+## Largeur ajoutée au capot de chaque côté (m) : la bande de tôle entre lui et l'aile part avec lui (web : HOODW).
+const HOOD_SIDE := {"ji": 0.05}
 ## Verre vraiment transparent et habitacle du modèle visibles dès Standard au lieu de xHigh ; les autres modèles montrent
 ## l'habitacle calculé par car_glass.gdshaderinc (web : CLAIR).
 const CLEAR := ["ra", "rm", "u6", "u7"]
@@ -785,8 +787,16 @@ func _pan_defs() -> Array[Dictionary]:
 			"hx": _m.get("hy", [W * 0.39, W * 0.39]), "ax": Vector3.UP, "nt": 0.45, "hf": -1.0, "hs": 0.0, "top": true,
 			"part": {"z": 0, "th": 96.0, "r": 0.5, "cover": true, "lo": {"th": 30.0, "k": "hood", "b": 0.3, "a": 0.2, "f": 8.0}},
 			"push": Vector3(0.0, -0.2, 0.0)})
+		if HOOD_SIDE.has(car.type_id):
+			out[-1]["hx"] = (out[-1]["hx"] as Array).map(func(x: float) -> float: return x + float(HOOD_SIDE[car.type_id]))
 		if _m.has("hc"):
-			_top_contour(out[-1], _m["hc"], float(belt[1]) - 0.5)
+			var hc: Array = (_m["hc"] as Array).duplicate()
+			if HOOD_FRONT.has(car.type_id):      # même pente jusqu'au bord avant
+				var a: Array = hc[-2]
+				var b: Array = hc[-1]
+				var zf: float = HOOD_FRONT[car.type_id]
+				hc.append([zf, float(b[1]) + (float(b[1]) - float(a[1])) * (zf - float(b[0])) / (float(b[0]) - float(a[0]))])
+			_top_contour(out[-1], hc, float(belt[1]) - 0.5)
 	# Moteur arrière sans coffre (l'autocar) : trappe moteur sur la face arrière, articulée en haut.
 	var eng_a = _m.get("eng")
 	if tz == null and _m.get("hood") == null and eng_a != null and float(eng_a[2]) < -1.0:
@@ -1821,7 +1831,8 @@ func _an_rip(p: Dictionary) -> bool:
 	if not p.has("an") or p["key"] == "kit" or float(p["th"]) > 900.0:
 		return false
 	var an: PackedVector3Array = p["an"]
-	var mx := 0.06 if String(p["key"]).begins_with("mir") else 0.1      # un rétroviseur casse plus tôt
+	var mir := String(p["key"]).begins_with("mir")
+	var mx := 0.05 if mir else 0.1      # un rétroviseur casse plus tôt
 	var d := PackedVector3Array()
 	for a in an:
 		d.append(disp_at(a))
@@ -1839,6 +1850,14 @@ func _an_rip(p: Dictionary) -> bool:
 	for q in d:
 		if absf(q.x - mean) > lx:
 			return true
+	if mir:
+		# Grand rétroviseur de camion : un bras part de plus de 7 cm des autres.
+		var c := Vector3.ZERO
+		for q in d:
+			c += q / d.size()
+		for q in d:
+			if q.distance_to(c) > 0.07:
+				return true
 	if p.has("lo"):
 		return false
 	for i in an.size():
@@ -2792,12 +2811,14 @@ func _sup_build(root: Node, body_mi: MeshInstance3D, defs: Dictionary, items: Ar
 		if L == 0 and s[0] == 0 and not q.has("lo"):
 			L = _sup_host(S, tg, s, own)            # ne touche vraiment qu'une autre pièce : elle la suit
 		(S["p"] as Dictionary)[q["key"]] = L
-		if L == 0 and not String(q["key"]).begins_with("mir"):
-			# Pièce qui reste : ses morceaux posés sur un ouvrant (ouïes du capot d'une calandre) le suivent ; un rétroviseur part en entier.
+		if L == 0 and not q.has("lo") and not String(q["key"]).begins_with("mir"):
+			# Pièce qui reste : ses morceaux posés sur un ouvrant (ouïes du capot d'une calandre) le suivent ; ceux d'un
+			# pare-chocs restent sur lui, un rétroviseur part en entier.
 			for e in mts:
 				var mi: MeshInstance3D = e[0]
 				if mi.mesh.get_surface_count() == 1:
-					M["p:%s/%s" % [q["key"], mi.name]] = _sup_mesh(D, R, o, e[1][0], e[1][1], _sup_pieces(e[1][0], e[1][1]), nt, pnl, boxes, true, 0.25)
+					var pc := _sup_pieces(e[1][0], e[1][1])
+					M["p:%s/%s" % [q["key"], mi.name]] = _sup_away(_sup_mesh(D, R, o, e[1][0], e[1][1], pc, nt, pnl, boxes, true, 0.25), e[1][0], e[1][1], pc, tg, BP, BI)
 	_sup_chain(S, D, R, o, smt, lfl, nt, all, ab, hw, rig, rmt, tg, boxes, pnl)
 	# Grille des ouvrants seuls, gardée pour les pièces ajoutées après (kits, Fury) : _sup_late.
 	var gp := {}
@@ -3004,6 +3025,7 @@ static func _sup_chain(S: Dictionary, D: Dictionary, R: Dictionary, o: Vector3, 
 			var aw := ab if k == "def:btrim" and not _sup_mid((fl[j][2] as AABB).grow(-0.08), hw) else all
 			if c[0] > 0:
 				aw &= ~_sup_big(boxes, (fl[j][2] as AABB).grow(-0.08), pnl)
+			aw &= ~_sup_far(boxes, (fl[j][2] as AABB).grow(-0.08), pnl)
 			var L := _sup_pick(c, aw, vs.size(), 0.0)
 			if L == 0:
 				L = _sup_tight(R2, o, P, I, ts, nt, aw)
@@ -3392,6 +3414,9 @@ func _carry(p: Dictionary) -> void:
 		if q.get("sup") == h and not q["done"] and is_instance_valid(q["m"]):
 			var nd: Node3D = q.get("hinge", q["m"])
 			if nd.get_parent() != h:
+				# Pliée au même choc (_bend_part) : son décalage n'est pas encore appliqué (_push), sans lui elle quitterait l'ouvrant.
+				if q.has("dp") and q.has("p0") and not q.get("hosted", false):
+					nd.position = (q["h0"] if q.has("hinge") else q["p0"]) + (q.get("da", Vector3.ZERO) as Vector3) + (q["dp"] as Vector3)
 				nd.reparent(h, true)
 			q["hosted"] = true
 			if p.has("pid"):
@@ -3631,7 +3656,7 @@ static func _sup_mesh(D: Dictionary, R: Dictionary, o: Vector3, P: PackedVector3
 	for e: Array in pc["c"]:
 		var ts: PackedInt32Array = e[0]
 		var box: AABB = e[1]
-		allow = allow0 if side < 0 or _sup_mid(box, hw) else side
+		allow = (allow0 if side < 0 or _sup_mid(box, hw) else side) & ~_sup_far(boxes, box, pnl)
 		var a := PackedInt32Array()
 		a.resize(nt + 1)
 		for v: int in e[2]:
@@ -3796,6 +3821,64 @@ static func _sup_big(boxes: Array, b: AABB, pnl: int) -> int:
 	var m := 0
 	for i in range(1, boxes.size()):
 		if (pnl >> i) & 1 == 0 and (boxes[i] as AABB).get_longest_axis_size() < s:
+			m |= 1 << i
+	return m
+
+
+## Morceaux d'une pièce qui reste, donnés à un ouvrant dont la tôle visible (pt) est à plus de 5 cm : ils ne touchaient que
+## la tôle qui recule avec lui (lamelles de la calandre d'o7), la pièce les garde (web : supAway).
+static func _sup_away(out: PackedByteArray, P: PackedVector3Array, I: PackedInt32Array, pc: Dictionary, tg: Array[Dictionary], BP: PackedVector3Array, BI: PackedInt32Array) -> PackedByteArray:
+	if out.is_empty():
+		return out
+	var any := false
+	for e: Array in pc["c"]:
+		var by := {}
+		for t: int in e[0]:
+			var L: int = out[t]
+			if L == 0:
+				continue
+			var b: AABB = by.get(L, AABB(P[I[t * 3]], Vector3.ZERO))
+			by[L] = b.expand(P[I[t * 3]]).expand(P[I[t * 3 + 1]]).expand(P[I[t * 3 + 2]])
+		for L: int in by:
+			var b: AABB = (by[L] as AABB).grow(0.05)
+			var near := not tg[L - 1].has("pt")
+			if not near:
+				for u: int in tg[L - 1]["pt"]:
+					var x := BP[BI[u * 3]]
+					var y := BP[BI[u * 3 + 1]]
+					var z := BP[BI[u * 3 + 2]]
+					var hi := x.max(y).max(z)
+					var lo := x.min(y).min(z)
+					if hi.x < b.position.x or hi.y < b.position.y or hi.z < b.position.z or lo.x > b.end.x or lo.y > b.end.y or lo.z > b.end.z:
+						continue
+					# Un point du triangle, tous les 4 cm, dans la boîte.
+					var n := maxi(1, ceili(AABB(lo, hi - lo).get_longest_axis_size() / 0.04))
+					for i in n + 1:
+						for j in n + 1 - i:
+							if b.has_point((x * float(n - i - j) + y * float(i) + z * float(j)) / float(n)):
+								near = true
+								break
+						if near:
+							break
+					if near:
+						break
+			if near:
+				any = true
+			else:
+				for t: int in e[0]:
+					if out[t] == L:
+						out[t] = 0
+	return out if any else PackedByteArray()
+
+
+## Cibles rigides qui ne portent jamais un morceau de boîte b : trois fois plus petites que lui (une bavette ne tient pas
+## la benne) ou à plus de 30 cm (web : supFar).
+static func _sup_far(boxes: Array, b: AABB, pnl: int) -> int:
+	var s := b.get_longest_axis_size() / 3.0
+	var g := b.grow(0.3)
+	var m := 0
+	for i in range(1, boxes.size()):
+		if (pnl >> i) & 1 == 0 and ((boxes[i] as AABB).get_longest_axis_size() < s or not g.intersects(boxes[i])):
 			m |= 1 << i
 	return m
 
