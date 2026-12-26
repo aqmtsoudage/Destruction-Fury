@@ -6,7 +6,8 @@
 //     node tools/regression/realisme_web.js <arène> <qualité 0-3> <préfixe> <vues> [images_mesurées]
 // Vues : « g1 », « o1 », « e3 » (caméra de poursuite du jeu derrière ce véhicule, les deux autres devant) ; <id>_34, _peinture, _verre,
 //   _phares, _pneu, _profil, _arriere (gros plans dans l'arène) ; « cote » (g1 entre deux voitures à 3 m, flanc vu de près) ; « virage », « choc » (après trois chocs) ; « partie » (match des IA :
-//   survivants, erreurs, mémoire) ; « film » (FILM_S secondes de partie, une image sur deux, dans <préfixe>_film/).
+//   survivants, erreurs, mémoire) ; « film » (FILM_S secondes de partie d'une traite, 30 images par
+//   seconde, dans <préfixe>_film/ : la voiture du joueur est conduite au clavier, puis « Regarder la fin » si elle est éliminée ; compter 1,5 s par image).
 // Rendu et compilation coupés hors des captures (chargement six fois plus court) ; CHARGE=1 : chargement réel, à mesurer à part.
 // TEMPS : météo, dessinée à partir de High seulement. Temps d'image : SwiftShader, valable en relatif seulement (même machine, même scène, mesures alternées).
 const { chromium } = require('playwright');
@@ -44,7 +45,7 @@ const srv = http.createServer((rq, rs) => {
     let s = 4242; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     window.__seed = v => { s = v; };
     let vt = 0, last = performance.now(); window.__frames = 0; window.__ft = []; window.__draw = false;
-    window.requestAnimationFrame = cb => setTimeout(() => { const n = performance.now(); window.__ft.push(n - last); last = n; window.__frames++; vt += 1000 / 60; if (window.__hook) window.__hook(); cb(vt); }, 0);
+    window.__gate = 1e9; window.requestAnimationFrame = cb => setTimeout(function g() { if (window.__gate <= 0) return void setTimeout(g, 1); window.__gate--; const n = performance.now(); window.__ft.push(n - last); last = n; window.__frames++; vt += 1000 / 60; if (window.__hook) window.__hook(); if (window.__conduit) window.__conduit(); cb(vt); }, 0);
   }, [q, E.NUIT === '1', E.TEMPS || 'clear', arena, E.MODE || 'classic', JSON.parse(E.QX || '{}')]);
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push('PAGEERROR ' + e.message));
@@ -113,7 +114,23 @@ const srv = http.createServer((rq, rs) => {
       const sec = +(E.FILM_S || 40), dir = `${prefix}_film`; if (v === 'film') fs.mkdirSync(dir, { recursive: true });
       await p.evaluate(() => { const D = window.__derby; window.__hook = null; window.__focus = null; D.DBG.cam = null; const src = D.cars.find(c => c.ai); D.player.ai = Object.assign({}, src.ai); for (const c of D.cars) { c.hold = false; c.lastHitT = D.simT; } });
       const m0 = await mem(), n = sec * 60; let alive = 0;
-      if (v === 'film') { await p.evaluate(() => { window.__draw = false; }); for (let i = 0; i < n / 2; i++) { await p.evaluate(() => { window.__draw = false; }); await frames(1); await p.evaluate(() => { window.__draw = true; }); await frames(1); await p.screenshot({ path: `${dir}/${String(i).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 88, timeout: 300000 }); } await p.evaluate(() => { window.__draw = false; }); } else await frames(n);
+      if (v === 'film') {
+        await p.evaluate(() => {   // conducteur : mêmes touches qu'un joueur
+          const K = {}, key = (c, on) => { if (!!K[c] === on) return; K[c] = on; window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: c, key: c })); };
+          let calme = 0, rec = 0, but = null, tb = 0;
+          window.__conduit = () => { const D = window.__derby, P = D.player; if (!P || !P.alive || D.state !== 'play') { for (const c in K) key(c, false); return; }
+            const v = Math.hypot(P.vx, P.vz); tb--;
+            if (!but || !but.alive || tb < 0) { const o = D.cars.filter(c => c !== P && c.alive).map(c => [Math.hypot(c.x - P.x, c.z - P.z) + (c === but ? 25 : 0), c]).sort((a, b) => a[0] - b[0]); but = (o.find(q => q[0] > 9) || o[0] || [0, null])[1]; tb = 260; }
+            if (!but) return; const w = a => Math.atan2(Math.sin(a), Math.cos(a)), d = -w(Math.atan2(but.x + but.vx * .4 - P.x, but.z + but.vz * .4 - P.z) - P.h);
+            calme = v < 1.2 && !rec ? calme + 1 : 0; if (calme > 45) { rec = 80; calme = 0; tb = 0; } if (rec > 0) rec--;
+            key('ArrowUp', !rec); key('ArrowDown', rec > 0); const g = rec ? -d : d; key('ArrowRight', g > .07); key('ArrowLeft', g < -.07); }; });
+        const pas = (n, d) => p.evaluate(([n, d]) => new Promise(r => { window.__draw = d; window.__gate = n; const w = () => window.__gate <= 0 ? setTimeout(r, 0) : setTimeout(w, 1); w(); }), [n, d]);
+        for (let i = 0; i < n / 2; i++) {
+          await p.evaluate(() => { if (window.__derby.state === 'dead') document.getElementById('bWatch').click(); });
+          await pas(1, false); await pas(1, true); await p.screenshot({ path: `${dir}/${String(i).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 90, timeout: 300000 });
+        }
+        await p.evaluate(() => { window.__draw = false; window.__conduit = null; window.__gate = 1e9; });
+      } else await frames(n);
       alive = await p.evaluate(() => window.__derby.cars.filter(c => c.alive).length); console.log(`PARTIE ${sec} s vivants=${alive}/8 memoire ${JSON.stringify(m0)} -> ${JSON.stringify(await mem())}`);
     }
   }
