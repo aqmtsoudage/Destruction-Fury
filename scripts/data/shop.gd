@@ -18,19 +18,19 @@ const BODY := {
 ## Finitions de la peinture (FIN du jeu web) : métal, rugosité, vernis et rugosité du vernis, paillettes
 ## (force du bruit de normale, qualité High et plus), second ton (quantité et exposant de l'angle rasant,
 ## High et plus), faux reflets du rendu Compatibilité (force du reflet du vernis, rugosité du flou).
-## La Vernie garde le métal, la rugosité et le vernis d'avant la refonte ; la Patinée est celle du mode Fury.
-## Force des faux reflets calée sur les rendus Blender de référence (tools/regression/paint_check.py parite).
+## Une peinture unie ne contient pas de métal (Vernie, Mate) ; seules les métallisées en ont. Vernis lisse : reflet net.
+## La Patinée est celle du mode Fury. Force des faux reflets : 0,65 (tôle vernie), la même que le jeu web (envMapIntensity).
 const VERNIE := 0
 const PATINEE := 7
 const FINISHES := [
-	{"n": "Vernie", "m": 0.35, "r": 0.38, "c": 0.85, "cr": 0.12, "fl": 0.14, "s": 0.0, "e": 1.0, "es": 0.35, "eb": 0.38},
-	{"n": "Métallisée", "m": 0.62, "r": 0.3, "c": 1.0, "cr": 0.07, "fl": 0.32, "s": 0.0, "e": 1.0, "es": 0.4, "eb": 0.14},
-	{"n": "Nacrée", "m": 0.28, "r": 0.3, "c": 1.0, "cr": 0.07, "fl": 0.18, "s": 0.6, "e": 2.2, "es": 1.0, "eb": 0.18},
-	{"n": "Candy", "m": 0.7, "r": 0.2, "c": 1.0, "cr": 0.04, "fl": 0.22, "s": 0.75, "e": 1.4, "es": 1.5, "eb": 0.2},
-	{"n": "Satinée", "m": 0.18, "r": 0.56, "c": 0.3, "cr": 0.5, "fl": 0.0, "s": 0.0, "e": 1.0, "es": 0.19, "eb": 0.56},
-	{"n": "Mate", "m": 0.04, "r": 0.86, "c": 0.0, "cr": 0.5, "fl": 0.0, "s": 0.0, "e": 1.0, "es": 0.0, "eb": 0.86},
-	{"n": "Caméléon", "m": 0.55, "r": 0.24, "c": 1.0, "cr": 0.06, "fl": 0.26, "s": 1.0, "e": 1.0, "es": 1.25, "eb": 0.16},
-	{"n": "Patinée", "m": 0.3, "r": 0.7, "c": 0.0, "cr": 0.12, "fl": 0.14, "s": 0.0, "e": 1.0, "es": 1.0, "eb": 0.7},
+	{"n": "Vernie", "m": 0.0, "r": 0.45, "c": 1.0, "cr": 0.05, "fl": 0.0, "s": 0.0, "e": 1.0, "es": 0.65, "eb": 0.05},
+	{"n": "Métallisée", "m": 0.6, "r": 0.34, "c": 1.0, "cr": 0.05, "fl": 0.32, "s": 0.0, "e": 1.0, "es": 0.65, "eb": 0.05},
+	{"n": "Nacrée", "m": 0.3, "r": 0.34, "c": 1.0, "cr": 0.05, "fl": 0.18, "s": 0.6, "e": 2.2, "es": 0.65, "eb": 0.05},
+	{"n": "Candy", "m": 0.7, "r": 0.22, "c": 1.0, "cr": 0.04, "fl": 0.22, "s": 0.75, "e": 1.4, "es": 0.65, "eb": 0.05},
+	{"n": "Satinée", "m": 0.08, "r": 0.5, "c": 0.35, "cr": 0.42, "fl": 0.0, "s": 0.0, "e": 1.0, "es": 0.25, "eb": 0.42},
+	{"n": "Mate", "m": 0.0, "r": 0.86, "c": 0.0, "cr": 0.5, "fl": 0.0, "s": 0.0, "e": 1.0, "es": 0.0, "eb": 0.86},
+	{"n": "Caméléon", "m": 0.55, "r": 0.24, "c": 1.0, "cr": 0.06, "fl": 0.26, "s": 1.0, "e": 1.0, "es": 0.65, "eb": 0.06},
+	{"n": "Patinée", "m": 0.3, "r": 0.7, "c": 0.0, "cr": 0.12, "fl": 0.14, "s": 0.0, "e": 1.0, "es": 0.4, "eb": 0.7},
 ]
 ## Peintures premium (à acheter) : [couleur, nom, finition, second ton]. La couleur reste la clé d'achat
 ## (« col:<couleur> ») : unique par mode, jamais celle d'une couleur gratuite du même mode (sauf les deux
@@ -79,7 +79,7 @@ const WIN_POINTS := {"easy": 150, "medium": 300, "hard": 500}
 const KILL_POINTS := 50
 
 ## Catalogue du menu (CATS du jeu web) : catégories, puis véhicules du plus léger au plus lourd (mass).
-const CATS := [["car", "Voitures", ["sp", "cp", "ht", "rc", "gt", "mv", "sd", "mu"]], ["classic", "Classics", ["g1", "p9", "a6", "s5", "e3", "ec", "d1", "w2", "wg"]],
+const CATS := [["car", "Voitures", ["sp", "cp", "ht", "rc", "gt", "mv", "sd", "mu"]], ["classic", "Classics", ["g1", "p9", "a6", "s5", "e3", "ec", "aq", "d1", "w2", "wg"]],
 	["oldschool", "Old School", ["o2", "o3", "o4", "o1", "o8", "o5", "o7", "o6"]],
 	["suv", "SUV", ["dt", "tg", "ra", "my", "rv", "cy", "x3", "rr"]], ["x4", "4x4", ["ji", "pk", "jp", "mk", "x4", "rd", "rm", "ml"]],
 	["util", "Utilitaires", ["u8", "u1", "u2", "u3", "u4", "u7", "u6", "u5"]],

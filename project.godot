@@ -46,6 +46,14 @@ textures/vram_compression/import_etc2_astc=true
 
 [shader_globals]
 
+df_a2c={
+"type": "float",
+"value": 0.0
+}
+df_env={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
 df_car_snow={
 "type": "float",
 "value": 0.0

@@ -676,6 +676,11 @@ func _build_fence() -> void:
 	m.albedo_texture = tex
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	m.alpha_scissor_threshold = 0.5
+	if Quality.a2c():
+		# Fils du grillage répartis sur les échantillons du MSAA (a2c du jeu web) : 0,1 + 0,4 = bord à 0,5.
+		m.alpha_scissor_threshold = 0.1
+		m.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
+		m.alpha_antialiasing_edge = 0.4
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 0.6
 	m.metallic = 0.3
