@@ -1,9 +1,10 @@
 class_name Tribune
 extends Node3D
-## Tribunes du Stade, du Stade XL et de la Clairière : un rang continu de sièges et de spectateurs par gradin (rendu Blender de
+## Tribunes du Stade, du Stade XL, de la Clairière et du Dôme : un rang continu de sièges et de spectateurs par gradin (rendu Blender de
 ## 120 personnes, tools/blender/blend_tribune.py ; shaders/tribune.gdshader), travées, escaliers, bouches d'accès et
 ## garde-corps. Un seul dessin pour tout le public, moins de triangles que les figurines. Mêmes mesures que le bloc des rangs
-## (TB) de docs/index.html. Les autres arènes gardent les gradins d'ArenaDecor.
+## (RGS) de docs/index.html. Les autres arènes gardent les gradins d'ArenaDecor. KINDS : les arènes de stade (sol usé, murets,
+## lumière du jour) ; le Dôme a les mêmes rangs sans en faire partie.
 
 const SEAT := 0.55          # largeur d'une place (m)
 const VT := 4               # premier rang d'une bouche d'accès, qui en occupe trois
@@ -24,7 +25,7 @@ var _open := false          # gradins qui ne font pas le tour
 var _rng := RandomNumberGenerator.new()
 
 
-## Textures déjà préparées, gardées d'une partie à l'autre dans ces arènes ; ArenaDecor les libère dans les autres.
+## Textures déjà préparées, gardées d'une partie à l'autre dans ces arènes et au Dôme ; ArenaDecor les libère dans les autres.
 static var cache: Dictionary = {}
 static var _cache_tx := -1         # réglage Textures de ces copies
 
@@ -144,6 +145,8 @@ func _rows() -> void:
 	mat.set_shader_parameter("image", tex("tribune" + ("4k" if Quality.pc() else "2k" if Quality.value("tx") >= 2 else "1k")))
 	var k_cr := dec.k_crowd * 100.0
 	mat.set_shader_parameter("part", minf(0.86, k_cr * 0.0095) if _open else minf(0.95, k_cr * 0.0115))
+	if dec.kind == Arena.DOME:
+		mat.set_shader_parameter("gain", 0.74)      # gradins dans la pénombre, la piste ressort
 	_add(mesh, mat, "Rangs")
 
 
@@ -161,16 +164,24 @@ func _add(mesh: Mesh, m: Material, n: String) -> MeshInstance3D:
 func _stairs() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var top := dec.HB + dec.TR
+	var kf := float(dec.KS) / dec.NT
 	var gates: Array[Transform3D] = []
 	for k in _n:
 		var a := _at(dec.D0, _ax(k))
 		var b := _at(dec.DB, _ax(k))
+		var runs: Array = []
 		for s: Array in ([[0.0, float(VT) / dec.NT], [float(VT + 3) / dec.NT, 1.0]] if _has_gate(k) else [[0.0, 1.0]]):
+			# Dôme : la pente change au rang KS, l'escalier se plie au même endroit.
+			if float(s[0]) < kf and kf < float(s[1]):
+				runs.append([s[0], kf])
+				runs.append([kf, s[1]])
+			else:
+				runs.append(s)
+		for s: Array in runs:
 			var q: Array = []
 			for f: float in s:
 				for e: float in [-0.62, 0.62]:
-					q.append([Vector3(lerpf(a[0], b[0], f) - float(a[3]) * e, lerpf(dec.H0, top, f) + 0.03, lerpf(a[1], b[1], f) + float(a[2]) * e),
+					q.append([Vector3(lerpf(a[0], b[0], f) - float(a[3]) * e, dec.row_hf(f * dec.NT) + 0.03, lerpf(a[1], b[1], f) + float(a[2]) * e),
 						Vector2(1.0 if e > 0.0 else 0.0, -f * dec.NT)])
 			for i in [0, 2, 1, 1, 2, 3]:
 				st.set_uv(q[i][1])
@@ -182,7 +193,7 @@ func _stairs() -> void:
 		var y := dec.row_h(VT)
 		var d0: float = VT * dec.TD - 0.12
 		for c: Array in [[2.1, -1.45, y + 1.2, 0.45, 2.4, 4.2], [2.1, 1.45, y + 1.2, 0.45, 2.4, 4.2], [2.1, 0.0, y + 2.42, 3.35, 0.3, 4.2], [0.12, 0.0, y + 3.02, 3.35, 0.9, 0.16]]:
-			dec._box(a, d0 + float(c[0]), c[2], c[3], c[4], c[5], 0x8b867c, c[1])
+			dec._box(a, d0 + float(c[0]), c[2], c[3], c[4], c[5], 0x57524c if dec.kind == Arena.DOME else 0x8b867c, c[1])
 		var nrm := Vector3(a[2], 0.0, a[3])
 		gates.append(Transform3D(Basis(Vector3(-nrm.z, 0.0, nrm.x) * 1.25, Vector3.UP * 1.1, -nrm), Vector3(a[0], y + 1.1, a[1]) + nrm * (d0 + 0.9)))
 	var sm := ArenaDecor.std()

@@ -812,6 +812,7 @@ func _build_ground() -> void:
 			mat.set_shader_parameter("grain_r", Vector4(16.0, 44.0, 0.4665, 0.5335))
 	if kind == SKATEPARK:
 		mat.set_shader_parameter("grain", 0.35)      # béton coulé et lissé, pas un enrobé
+		mat.set_shader_parameter("fissures", false)  # ni faïençage : les dalles ont leurs joints sciés
 	if kind in Tribune.KINDS:
 		# Usure du circuit (tools/gen_usure.py), par-dessus le grain et le relief de l'atlas.
 		mat.set_shader_parameter("usure", true)

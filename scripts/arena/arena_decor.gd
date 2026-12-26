@@ -91,11 +91,12 @@ var _blimp_mat: StandardMaterial3D
 ## Pièces du toit qui s'effacent en vue aérienne : [matériau, opacité propre, nuanceur opaque].
 var _roof: Array = []
 var _roof_a := 1.0
+var _roof_wait := 0      # images où le toit reste entier : photo de la sonde de reflets (roof_hold)
 ## Pièces qui reçoivent les reflets (envMap du jeu web) : toit et voitures garées.
 var _reflect: Array[VisualInstance3D] = []
 ## Signes du public tenus par 1,5 % des spectateurs (HQ) : [position de la tête, nx, nz].
 var _cfl: Array = []
-## Stade, Stade XL, Clairière : rangs continus de sièges et de spectateurs (Tribune), null ailleurs.
+## Stade, Stade XL, Clairière, Dôme : rangs continus de sièges et de spectateurs (Tribune), null ailleurs.
 var trib: Tribune
 ## Forêt de la Clairière (Arbres), null ailleurs.
 var arbres: Arbres
@@ -118,7 +119,7 @@ func _init(p_arena: Arena) -> void:
 	k_decor = Quality.amount("dc")
 	hq = Quality.hq()
 	cn = arena.after_rain
-	if not is_stadium():
+	if not is_stadium() and kind != Arena.DOME:      # le Dôme a les mêmes rangs : ses images restent d'une partie à l'autre
 		Tribune.cache.clear()
 	AX = d.half_x
 	AZ = d.half_z
@@ -240,9 +241,9 @@ func _ready() -> void:
 	if pk:
 		zone = ParkingZone.new(self)
 		add_child(zone)
-	else:
+	elif kind != Arena.DOME:      # Dôme : la salle seule, rien dehors (ni sol, ni route, ni parkings, ni ville)
 		_build_outskirts()
-	if not pk and kind != Arena.CLAIRIERE:
+	if not pk and kind != Arena.CLAIRIERE and kind != Arena.DOME:
 		_build_trees()      # Parking : pas de sapins, la zone d'activités et ses hangars (ParkingZone)
 	if kind == Arena.CLAIRIERE:
 		_build_forest()
@@ -404,14 +405,37 @@ func _halo_order() -> void:
 			sp.material_override = m
 
 
-## Toit : s'efface à 8 % en vue aérienne (roofFade du jeu web), en 1/7 s environ.
+## Toit : s'efface à 8 % en vue aérienne (roofFade du jeu web), en 1/7 s environ. Dôme : aussi sous la
+## caméra des menus, posée au-dessus de lui ; effacé, il laisse voir la salle.
 func _roof_fade(dt: float, garage: bool) -> void:
-	var tgt := 0.08 if (Quality.far and not garage) else 1.0
+	if _roof_wait > 0:
+		_roof_wait -= 1
+		return
+	var menu := kind == Arena.DOME and _main != null and _main.state == Main.State.MENU
+	# Dôme en rendu Mobile ou Forward+ : le mélange se fait avant la courbe de l'image ; à 8 %, le dessus du toit en
+	# pleine lumière et ses lampes restaient bien visibles d'en haut (rayures, dalles blanches), et encore un peu à 1,5 %.
+	# Il s'y efface donc tout à fait.
+	var low := 0.0 if kind == Arena.DOME and not Quality.compat() else 0.08
+	var tgt := low if ((Quality.far or menu) and not garage) else 1.0
 	if _roof_a == tgt:
 		return
 	_roof_a += (tgt - _roof_a) * minf(1.0, dt * 7.0)
 	if absf(_roof_a - tgt) < 0.01:
 		_roof_a = tgt
+	_roof_apply()
+
+
+## Sonde de reflets (re)créée (Reflections) : le toit redevient entier tout de suite et le reste le temps de sa
+## photo, même effacé à l'écran (menu du Dôme, vue aérienne) ; sinon les voitures reflètent une salle sans plafond.
+## Jeu web : envCap et cenvShot le remettent entier le temps de la prise (roofSet).
+func roof_hold() -> void:
+	_roof_wait = 40
+	if _roof_a != 1.0:
+		_roof_a = 1.0
+		_roof_apply()
+
+
+func _roof_apply() -> void:
 	for e in _roof:
 		var m: Material = e[0]
 		var op: float = e[1]
@@ -424,6 +448,9 @@ func _roof_fade(dt: float, garage: bool) -> void:
 			var shm := m as ShaderMaterial
 			shm.shader = e[2] if a > 0.999 else preload("res://shaders/grime_fade.gdshader")
 			shm.set_shader_parameter("opacity", a)
+	if kind == Arena.DOME:
+		for sp in _halos:      # les halos des projecteurs partent avec eux
+			sp.visible = _roof_a > 0.5
 
 
 ## Skatepark : dans le jeu web, la verrière (transparente, sans écriture de profondeur) et les
@@ -729,7 +756,7 @@ func _build_stands() -> void:
 			mi.material_override = cap
 			mi.position = Vector3(s * (AR + 0.75 + ln * 0.5), (HB + 1.3) * 0.5, -0.25)
 			add_child(mi)
-	if tb:
+	if tb or kind == Arena.DOME:
 		trib = Tribune.new(self)
 		add_child(trib)
 	else:
@@ -807,6 +834,11 @@ func _box(p: Array, dn: float, y: float, sx: float, sy: float, sz: float, hex: i
 ## (bloc de béton, porte sombre, bandeau vert, parapets autour du palier du dessus).
 ## Hauteur du rang t : contremarches de TR jusqu'au rang KS, de TR2 au-delà.
 func row_h(t: int) -> float:
+	return row_hf(float(t))
+
+
+## La même entre deux rangs (t en rangs) : pente des escaliers.
+func row_hf(t: float) -> float:
 	return H0 + minf(t, KS) * TR + maxf(t - KS, 0.0) * TR2
 
 
@@ -1029,6 +1061,8 @@ func _build_roof() -> void:
 		lm.size = Vector3(2.4, 0.22, 0.9)
 		var lmat := no_recv(emissive_mat(0xfff0c8, 2.0))
 		_lamp_mats.append(lmat)
+		if kind == Arena.DOME:
+			_roof_add(lmat)      # suspendues au plafond : effacées avec lui (vue aérienne, menu)
 		var lamps := _multimesh(lm, lmat, pts.size())
 		for i in pts.size():
 			var v: Vector3 = pts[i]
@@ -1203,9 +1237,8 @@ func _build_screen() -> void:
 
 
 func _build_dome() -> void:
-	# Murs jusqu'au plafond, talus extérieur, plafond quadrillé et écran géant.
+	# Murs jusqu'au plafond, plafond quadrillé et écran géant. Rien dehors : la salle ne se voit que de l'intérieur.
 	sweep([[[DB + 0.5, HB + 1.3], [DB + 0.6, HB + 7.4]]], sm(0x2c2a28, 0.9), 4.0, true)
-	sweep([[[DB + 0.6, HB + 7.3], [DB + 20.0, 0.0]]], grime(0x3f5a26, 1.0, 0.4, 0.5, 0.0), 4.0, true)
 	var W := 2.0 * (AX + DB + 1.5)
 	var D := 2.0 * (AZ + DB + 1.5)
 	var pm := PlaneMesh.new()
@@ -1305,7 +1338,15 @@ func _build_dome() -> void:
 		g.add_child(mi)
 	for ch in g.get_children():
 		(ch as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_build_dome_boards(jm, frame, rgm)
+	# L'écran central et sa couronne s'effacent avec le toit, comme dans le jeu web (ROOF.push(bx2, lw), ROOF.push(rg)) ; les écrans de tribune
+	# et les panneaux gardent leurs propres matériaux.
+	var jm2 := jm.duplicate() as StandardMaterial3D
+	var frame2: Material = frame.duplicate()
+	var rgm2 := rgm.duplicate() as StandardMaterial3D
+	_roof_add(jm)
+	_roof_add(frame)
+	_roof_add(rgm)      # la couronne part avec l'écran sous lequel elle pend
+	_build_dome_boards(jm2, frame2, rgm2)
 
 
 ## Dôme : un écran géant de tribune par grand côté (13,4 x 6,7 m, dans un caisson qui prend les quatre
@@ -1580,6 +1621,8 @@ func _build_lights() -> void:
 	var pole_m := no_recv(mat(0x5a5a58, 0.6, 0.6, false))
 	var lamp_m := no_recv(emissive_mat(0xffb86a if kind == Arena.PARKING else 0xfff0c8, 2.0))   # Parking : sodium ambré
 	_lamp_mats.append(lamp_m)
+	if kind == Arena.DOME:
+		_roof_add(lamp_m)      # projecteurs suspendus au plafond : effacés avec lui
 	# Halo (sprite additif de 13 m, 26 m la nuit) : shaders/flood_glow.gdshader.
 	_glow_mat = ShaderMaterial.new()
 	_glow_mat.shader = preload("res://shaders/flood_glow.gdshader")
@@ -1731,9 +1774,9 @@ func _build_tires() -> void:
 # ---------------------------------------------------------------- alentours
 
 func _build_outskirts() -> void:
-	var city := kind == Arena.SKATEPARK or kind == Arena.DOME or kind == Arena.PARKING or kind == Arena.CITY
+	var city := kind == Arena.SKATEPARK or kind == Arena.PARKING or kind == Arena.CITY
 	var vil := kind == Arena.CLAIRIERE
-	var SD := DB + (21.0 if kind == Arena.DOME else 75.0 - DB if kind == Arena.CITY else 2.5)
+	var SD := DB + (75.0 - DB if kind == Arena.CITY else 2.5)
 
 	# Sol autour de l'arène.
 	var outer := PlaneMesh.new()
@@ -1796,7 +1839,7 @@ func _build_outskirts() -> void:
 			if city or rng.randf() < (0.0 if vil else 0.22):
 				var w := rng.randf_range(10.0, 15.0)
 				var dp := rng.randf_range(10.0, 15.0)
-				var h := rng.randf_range(12.0, 36.0 if kind == Arena.DOME else 28.0) if city else rng.randf_range(9.0, 15.0)
+				var h := rng.randf_range(12.0, 28.0) if city else rng.randf_range(9.0, 15.0)
 				B.append([x, z, w, dp, h, 0.0 if city else rng.randf_range(-0.2, 0.2)])
 				_occ.append([x, z, w / 2 + 2, dp / 2 + 2])
 			else:

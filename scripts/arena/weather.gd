@@ -239,7 +239,8 @@ func _ready() -> void:
 			_build_rain()
 		# Champ de maïs : de vraies pentes (MaisDecor) ; Skatepark : la ville ferme l'horizon (SkateDecor) ;
 		# Pacific Fury : la baie et le cap (CoteDecor) ; volcan : ses montagnes (VolcanDecor).
-		if arena.kind != Arena.MAIS and arena.kind != Arena.SKATEPARK and arena.kind != Arena.COTE and not _ak and not _bo and not _vo:
+		# Dôme : salle fermée, rien dehors.
+		if arena.kind != Arena.MAIS and arena.kind != Arena.SKATEPARK and arena.kind != Arena.COTE and arena.kind != Arena.DOME and not _ak and not _bo and not _vo:
 			_hills = Backdrop.build_hills(self, arena.kind == Arena.STADE_XL, night, arena.kind in Tribune.KINDS)
 	elif arena.kind == Arena.CLAIRIERE and Quality.level() > 0:      # Standard : le fond de la forêt a aussi ses crêtes
 		_hills = Backdrop.build_hills(self, false, night, true)
@@ -343,17 +344,17 @@ func _apply_time_of_day() -> void:
 		_f0 = 120.0
 		_f1 = 420.0
 		_hemi_s = Color.hex(0xbab6aeff)
-		_hemi_g = Color.hex(0x3a2e22ff)
-		_hemi_i = 0.5
+		_hemi_g = Color.hex(0x9a7850ff)      # le sable éclairé renvoie sa lumière au plafond et aux dessous
+		_hemi_i = 0.55
 		sun.light_color = lin(0xfff2e2)
 		# « Pleins feux » : la lumière principale est une rampe de projecteurs à 40° au-dessus du sable
 		# (Arena.DOME_KEY) au lieu d'un plafonnier vertical : les ornières et les rides portent une ombre.
-		# L'énergie compense l'incidence (cos 50° au lieu de cos 10°).
-		_sun_i = 2.6
+		# 2,6 blanchissait le sable et délavait les rouges.
+		_sun_i = 2.0
 		sd = Arena.DOME_KEY
 		fill.light_color = lin(0xfff0dd)
-		fill.light_energy = 0.35
-		expo = 1.1
+		fill.light_energy = 0.3
+		expo = 1.04
 	if _cn:
 		# Nuit au crépuscule : la dernière braise du couchant, basse à l'ouest, ourle d'orange les épaves, les gradins
 		# et les voitures ; le ciel bleu nuit éclaire les ombres. Le stade est éteint (ArenaDecor), seul l'atelier est
@@ -419,18 +420,19 @@ func _apply_time_of_day() -> void:
 		# Festival : la lumière qui fait les ombres vient des mâts de projecteurs (blanche, haute, du sud-est).
 		# Le ciel de l'heure bleue éclaire les ombres et la dernière lueur du couchant ourle les voitures
 		# d'ambre par l'ouest.
+		# 1,5 éclairait la place comme en plein jour : à 1,2, les fenêtres, les écrans et les phares ressortent.
 		sd = SkateData.SUN
-		sun.light_color = lin(0xf4f6ff)
-		_sun_i = 1.5
-		_f0 = 110.0
-		_f1 = 760.0
-		_hemi_s = Color.hex(0x6f88c8ff)
+		sun.light_color = lin(0xe6eeff)
+		_sun_i = 1.2
+		_f0 = 90.0
+		_f1 = 600.0
+		_hemi_s = Color.hex(0x5f7fd0ff)
 		_hemi_g = Color.hex(0x2e2c34ff)
-		_hemi_i = 0.5
-		fill.light_color = lin(0xff9a58)
-		fill.light_energy = 0.55
+		_hemi_i = 0.55
+		fill.light_color = lin(0xff8a40)
+		fill.light_energy = 1.0
 		fill_from = Vector3(SkateData.GLOW.x, 14.0, SkateData.GLOW.y)
-		expo = 1.12
+		expo = 1.08
 	if arena.kind == Arena.COTE:
 		# Pacific Fury : pas d'enceinte, on voit jusqu'au cap (850 m) et au large. La brume marine ne commence
 		# qu'après l'aire de jeu et n'efface le relief qu'à l'horizon.
@@ -614,7 +616,8 @@ func _apply_weather(fl: float) -> void:
 	env.fog_light_color = fl_lin.linear_to_srgb()
 	if arena.decor and arena.decor.arbres:
 		var hk := _hemi_i * (1.0 - 0.25 * c) * (1.0 - 0.38 * _kc) + fl * 1.6
-		arena.decor.arbres.light(sun.global_basis.z.normalized(), sun.light_color.srgb_to_linear() * (_sun_i * (1.0 - 0.58 * c) * (1.0 - 0.88 * _kc)),
+		# key_gain : au Skatepark les arbres suivent l'allumage des mâts (1 ailleurs).
+		arena.decor.arbres.light(sun.global_basis.z.normalized(), sun.light_color.srgb_to_linear() * (_sun_i * key_gain * (1.0 - 0.58 * c) * (1.0 - 0.88 * _kc)),
 			_hemi_s * hk, _hemi_g * hk, fill.light_color.srgb_to_linear() * fill.light_energy, hz * sqrt((1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * 1.5)), night)
 	RenderingServer.global_shader_parameter_set("df_sky", Vector4(c, _sky_t, -fl if _fr else fl * 0.8, _exposure))
 	RenderingServer.global_shader_parameter_set("df_sky2", Vector4(w.x, w.y, w.z, _strike))
@@ -681,7 +684,7 @@ func _bind_sky() -> void:
 	if arena.decor:
 		mats.append_array(arena.decor.sky_materials())
 	for i in 4:
-		var tex: Texture2D = Backdrop.sky_texture(n[i]) if need[i] and n[i] != "" else null
+		var tex: Texture2D = Backdrop.sky_texture(n[i]) if need[i] and n[i] != "" and not _dome() else null      # Dôme : fond noir, aucune photo
 		for m in mats:
 			m.set_shader_parameter(["sky_a", "sky_b", "sky_c", "sky_e"][i], tex)
 	for m in mats:

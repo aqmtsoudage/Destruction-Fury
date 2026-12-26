@@ -1,4 +1,4 @@
-// Rangs de sièges et de spectateurs du Stade, du Stade XL et de la Clairière (scripts/arena/tribune.gd) : une bande continue
+// Rangs de sièges et de spectateurs du Stade, du Stade XL, de la Clairière et du Dôme (scripts/arena/tribune.gd) : une bande continue
 // par rang, tirée d'un rendu Blender (tools/blender/blend_tribune.py : quatre bandes de 32 places de 0,55 m, sièges vides aux
 // places 30 et 31). Le public bouge place par place dans le pixel ; part : sièges occupés (réglage Public).
 // CUSTOM0 : bande + tirage du bloc, rang (0 à 1), place autour du stade (0 à 1). Même calcul dans docs/index.html ('rangs').
@@ -12,6 +12,7 @@ uniform float jump = 0.04;
 uniform float wave = 0.0;
 uniform float t = 0.0;
 uniform float part = 0.9;
+uniform float gain = 1.0;         // Dôme : 0,74, gradins dans la pénombre
 
 varying vec3 v_d;
 varying vec3 v_n;
@@ -32,7 +33,7 @@ void fragment() {
 	}
 	vec4 c = textureGrad(image, q, dFdx(UV), dFdy(UV));
 	vec3 a = df_in(c.rgb);
-	a = mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 0.86) * (1.02 + 0.5 * fract(h * 5.3)) * (1.0 - 0.3 * v_d.y);
+	a = mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 0.86) * (1.02 + 0.5 * fract(h * 5.3)) * (1.0 - 0.3 * v_d.y) * gain;
 	ALBEDO = df_out(a);
 	ALPHA = y0 > 2.12 ? 0.0 : c.a;
 	ALPHA_SCISSOR_THRESHOLD = df_a2c > 0.5 ? 0.1 : 0.45;      // sinon découpe franche au bord

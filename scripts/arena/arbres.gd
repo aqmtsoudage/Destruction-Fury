@@ -1,6 +1,6 @@
 class_name Arbres
 extends Node3D
-## Arbres de la Clairière : une carte de cinq rangs par arbre, ajustée à sa silhouette et tournée vers la caméra
+## Arbres de la Clairière, et arbres d'alignement du Skatepark (SkateDecor) : une carte de cinq rangs par arbre, ajustée à sa silhouette et tournée vers la caméra
 ## (shaders/arbre.gdshader), un seul dessin pour toute la forêt et un autre pour son ombre (shaders/arbre_ombre.gdshader,
 ## carte tournée vers le soleil). Huit arbres modélisés sous Blender (tools/blender/blend_arbres.py, post_arbres.py), couleur
 ## et lumière enregistrées. Même calcul que treeSet dans docs/index.html.
@@ -22,12 +22,15 @@ var _mm: MultiMesh
 var _mat: ShaderMaterial
 var _smat: ShaderMaterial
 var _sun := Vector3.ZERO
+var _petit := false
 
 
 ## list : [x, y, z, échelle, case (0 à 3 conifères, 4 à 7 feuillus), tirage].
-func _init(list: Array) -> void:
+## petit : peu d'arbres, vus de loin (Skatepark) : l'image de 1024 suffit quel que soit le niveau des textures.
+func _init(list: Array, petit := false) -> void:
 	name = "Arbres"
 	_l = list
+	_petit = petit
 	# Du centre vers l'extérieur : les arbres de devant cachent les autres avant qu'ils ne soient calculés.
 	_l.sort_custom(func(a: Array, b: Array) -> bool: return Vector2(a[0], a[2]).length_squared() < Vector2(b[0], b[2]).length_squared())
 	var lit := Quality.level() > 0
@@ -35,7 +38,7 @@ func _init(list: Array) -> void:
 	for r: Array in HULL:
 		for i in 5:
 			h.append(Vector2(r[i * 2], r[i * 2 + 1]))
-	var ta := Tribune.tex("arbres_a" + ("2k" if Quality.value("tx") >= 2 else "1k"))
+	var ta := Tribune.tex("arbres_a" + ("2k" if Quality.value("tx") >= 2 and not petit else "1k"))
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://shaders/arbre.gdshader")
 	_smat = ShaderMaterial.new()
@@ -98,7 +101,8 @@ func light(sd: Vector3, sun: Color, sky: Color, gnd: Color, fil: Color, hz: Colo
 	for p: Array in [["sun_c", sun], ["sky_c", sky], ["gnd_c", gnd], ["fil_c", fil]]:
 		_mat.set_shader_parameter(p[0], Vector3(p[1].r, p[1].g, p[1].b))
 	_mat.set_shader_parameter("brume", Vector3(hz.r * hz.r, hz.g * hz.g, hz.b * hz.b) * 1.6)
-	_mat.set_shader_parameter("brume_k", Vector3(0.002, 0.4, 0.0) if night else Vector3(0.0046, 0.5, 0.2))
+	# Arbres de ville : pas de brume de forêt entre eux.
+	_mat.set_shader_parameter("brume_k", Vector3(0.002, 0.4, 0.0) if night else Vector3(0.0015, 0.5, 0.0) if _petit else Vector3(0.0046, 0.5, 0.2))
 
 
 ## Hauteur sous laquelle chaque arbre est à l'ombre de ceux qui le séparent du soleil (au plus 70 m). Les arbres sont rangés

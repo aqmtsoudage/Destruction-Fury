@@ -16,7 +16,7 @@ Plan de l'atlas (colonne, rangée ; une tuile = 3,2 m sauf mention) :
     rangée 1        contemporain : 0 vitrage, 1 vitrage éclairé, 2 bardage, 3 stores, 4 bureau éclairé,
                     5 loggia, 6 bardage rouillé, 7 vitrage ambré
     rangées 2-3     colonnes 0 à 3 : verrières de la halle, une tuile de large sur deux de haut
-    rangée 2        4 et 5 tours du lointain, 6 toile de tente, 7 tôle ondulée
+    rangée 2        4 et 5 tours du lointain (logements, bureaux), 6 toile de tente, 7 tôle ondulée
     rangée 3        4 rideau métallique, 5 café éclairé, 6 porte de quai, 7 mur aux affiches
     rangées 4-5     fresque du mur nord, 8 tuiles sur 2
     rangée 6        0 à 5 enseigne de l'arche ; 6 et 7 : quatre panneaux de partenaires (demi-tuiles en hauteur)
@@ -118,6 +118,68 @@ def tower(t, cool):
             else:
                 g = int(rng.uniform(30, 52))
                 t.rect(x0, y0, x0 + .2, y0 + .12, (g, g + 6, g + 16), (0, 0, 0))
+
+
+def tour(A, E, col, bureaux):
+    """Tour du lointain, redessinée par-dessus celle de tower() (gardée telle quelle : ses tirages précèdent ceux des
+    tuiles suivantes, qui ne doivent pas bouger). Tirages à part. Une tuile couvre 34 m de haut : onze ou douze étages.
+    bureaux : mur-rideau, allèges sombres, vitrage qui reprend le ciel du soir, plateaux allumés par rangées ;
+    sinon logements : béton clair, fenêtres percées, deux colonnes de balcons, pièces allumées une à une."""
+    r = np.random.default_rng(4100 + col)
+    t = Tile(A, E, col, 2)
+    E.paste((0, 0, 0), (t.x0, t.y0, t.x0 + TP, t.y0 + TP))
+    if bureaux:
+        nx, ny = 8, 11
+        bw, fh = 3.2 / nx, 3.2 / ny
+        g = 40 + noise((TP, TP), 40, 3.0)
+        t.base(np.stack([g, g + 4, g + 13], -1))
+        for j in range(ny):
+            f = (j + .5) / ny
+            sky = [58 + 52 * f, 68 + 56 * f, 96 + 62 * f]
+            run = None
+            if r.random() < .36:
+                n = int(r.integers(2, nx + 1))
+                run = (int(r.integers(0, nx - n + 1)), n, COOL if r.random() < .7 else WARM2, r.uniform(.5, .9))
+            for i in range(nx):
+                x0, y0 = i * bw + .035, j * fh + fh * .3
+                x1, y1 = (i + 1) * bw - .035, (j + 1) * fh - .012
+                lit = run is not None and run[0] <= i < run[0] + run[1] and r.random() < .86
+                if lit or r.random() < .045:
+                    c, k = (run[2], run[3] * r.uniform(.8, 1.1)) if lit else ((WARM2, COOL)[int(r.random() < .5)], r.uniform(.4, .75))
+                    t.rect(x0, y0, x1, y1, tuple(int(v * k * .92) for v in c), tuple(int(min(255, v * k)) for v in c))
+                    if r.random() < .35:      # store à demi baissé
+                        t.rect(x0, y1 - (y1 - y0) * r.uniform(.3, .55), x1, y1, tuple(int(v * k * .5) for v in c), tuple(int(v * k * .42) for v in c))
+                else:
+                    k = r.uniform(.84, 1.12)
+                    t.rect(x0, y0, x1, y1, tuple(int(v * k) for v in sky), (0, 0, 0))
+        return
+    nx, ny = 6, 12
+    bw, fh = 3.2 / nx, 3.2 / ny
+    g = 124 + noise((TP, TP), 1.2, 2.5) + noise((TP, TP), 34, 6.0)
+    t.base(np.stack([g + 2, g, g - 5], -1))
+    for j in range(ny):
+        t.rect(0, max(0.0, j * fh - .008), 3.2, j * fh + .014, (92, 90, 86))                     # nez de dalle
+        for i in range(nx):
+            bal = i in (1, 4)
+            x0, x1 = i * bw + bw * (.14 if bal else .22), (i + 1) * bw - bw * (.14 if bal else .22)
+            y0, y1 = j * fh + fh * (.1 if bal else .3), j * fh + fh * .84
+            if r.random() < .3:
+                c = (WARM, WARM2, (255, 236, 204), WARM, COOL)[int(r.integers(0, 5))]
+                k = r.uniform(.38, .86)
+                t.rect(x0, y0, x1, y1, tuple(int(v * k * .9) for v in c), tuple(int(v * k) for v in c))
+                if r.random() < .4:           # rideau tiré sur une moitié
+                    xm = x0 + (x1 - x0) * r.uniform(.4, .6)
+                    a, b = (x0, xm) if r.random() < .5 else (xm, x1)
+                    t.rect(a, y0, b, y1, tuple(int(v * k * .55) for v in c), tuple(int(v * k * .5) for v in c))
+            else:
+                q = int(r.uniform(30, 50))
+                t.rect(x0, y0, x1, y1, (q, q + 7, q + 20), (0, 0, 0))
+            t.rect(x0 - .012, y0 - .02, x1 + .012, y0, (150, 147, 140))                 # appui
+            if bal:                                                                        # garde-corps plein et son ombre
+                t.rect(i * bw + .025, j * fh + .012, (i + 1) * bw - .025, j * fh + fh * .36, (98, 100, 104), (0, 0, 0))
+                t.rect(i * bw + .025, max(0.0, j * fh - .03), (i + 1) * bw - .025, j * fh + .012, (58, 58, 62), (0, 0, 0))      # jamais sous la tuile : la voisine du dessous est le rideau métallique
+    for i in (0, 3):
+        t.streak((i + .5) * bw + r.uniform(-.1, .1), 3.2, .32, r.uniform(1.4, 2.6), .86)
 
 
 def worn(img, k=.25, blur=22):
@@ -447,6 +509,10 @@ def main():
     t = Tile(A, E, 7, 7)
     g = noise((TP, TP), 1.0, 2.5) + noise((TP, TP), 26, 8.0) + 10 * np.sin(np.arange(TP) / TP * 3.2 / .5 * 2 * np.pi)[None, :]
     t.base(np.array([52, 66, 92], np.float32)[None, None, :] + g[..., None])
+
+    # Tours du lointain : dessin définitif, par-dessus celui de tower().
+    tour(A, E, 4, False)
+    tour(A, E, 5, True)
 
     A = A.filter(ImageFilter.GaussianBlur(.6))
     a2 = A.resize((2048, 2048), Image.LANCZOS)

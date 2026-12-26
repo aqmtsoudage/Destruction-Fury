@@ -1,3 +1,12 @@
+# Skatepark et Dôme · claude/affectionate-sagan-iraedg
+
+## État livré · public en rangs et lumière du Dôme ; tours, sol, arbres et crépuscule du Skatepark, Web et Godot
+
+26 décembre 2026. Dôme : les rangs du Stade (public rendu dans Blender, sièges, escaliers, bouches d'accès) remplacent les figurines, lumière principale ramenée de 2,6 à 2,0, plafond en bac acier clair. Skatepark : tours du lointain redessinées (logements et bureaux, étages en retrait), faïençage du sol retiré, lumière de crépuscule avec contre-jour ambre, feuillus de la Clairière à la place des boules à partir de Standard sur ordinateur. Détail, mesures et contrôle indépendant dans log.md, règles dans guides/agents/arenes.md. Ajouté à la pull request [#265](https://github.com/aqmtsoudage/Destruction-Fury/pull/265), sans fusion automatique. Dôme, à la demande du propriétaire : salle seule, plus rien dehors (ni ville, ni abords, ni ciel, ni météo), fond noir ; vu d'en haut (menu, vue aérienne), le toit, ses lampes, l'écran central et sa couronne s'effacent pour laisser voir la salle.
+
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ non vérifié sur ces deux arènes.
+- Prochaine action : avis du propriétaire en jeu, puis les deux arènes suivantes (Casse auto et Parking).
+
 # Relief des sols et préréglage « PC » · claude/affectionate-sagan-iraedg
 
 ## État livré · bitume, herbe, terre et sable en volume, cinquième onglet de qualité, Web et Godot
@@ -5,7 +14,7 @@
 26 décembre 2026. Sols refaits dans Blender avec leur hauteur : relief et ombre propre dans dix arènes (Alaska et volcan gardent leur matière), dosés par préréglage ; Low sans relief. Préréglage « PC », ordinateur seulement : marques du sol, ciels, façades, usure et public deux fois plus fins. Détail, mesures et contrôle indépendant dans log.md, règles dans guides/agents/arenes.md et performances.md. Pull request [#265](https://github.com/aqmtsoudage/Destruction-Fury/pull/265), avec le Stade et la Clairière, sans fusion automatique. Branche posée sur la PR 263 : fusionner celle-ci d'abord.
 
 - Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; fluidité du préréglage PC inconnue. Godot : l'atlas des sols et l'usure sont compressés en mémoire vidéo (fichiers `.import` suivis avec l'accord du propriétaire) ; le sable ne l'est pas, la compression adoucit son relief.
-- Prochaine action : avis du propriétaire en jeu, puis les autres arènes une par une.
+- Prochaine action : Skatepark et Dôme faits, section en tête.
 
 # Stade et Clairière · claude/affectionate-sagan-iraedg
 

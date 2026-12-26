@@ -64,7 +64,7 @@ func _shoot(m: Node, path: String, eye: Vector2) -> void:
 		if n is CanvasLayer or n in m.cars or n.get_script() == load("res://scripts/fx/fx.gd"):
 			n.visible = false
 	var env: Environment = m.weather.env
-	var photo: Material = env.sky.sky_material
+	var photo: Material = env.sky.sky_material if env.sky else null      # Dôme : salle fermée, ni ciel ni pixel de ciel
 	var flat := ShaderMaterial.new()
 	flat.shader = Shader.new()
 	flat.shader.code = "shader_type sky; void sky() { COLOR = vec3(1.0, 0.0, 1.0); }"
@@ -88,7 +88,8 @@ func _shoot(m: Node, path: String, eye: Vector2) -> void:
 	for f in 6:
 		cam.look_at(cam.position + LOOK[f][0], LOOK[f][1])
 		for sky: bool in [true, false]:       # la même vue sur fond uni, sans courbe, repère les pixels du ciel
-			env.sky.sky_material = photo if sky else flat
+			if env.sky:
+				env.sky.sky_material = photo if sky else flat
 			env.tonemap_mode = Environment.TONE_MAPPER_ACES if sky else Environment.TONE_MAPPER_LINEAR
 			for i in 3:
 				await RenderingServer.frame_post_draw

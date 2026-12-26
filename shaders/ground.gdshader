@@ -49,6 +49,7 @@ uniform sampler2D asp_tex : filter_linear_mipmap_anisotropic, repeat_enable;    
 uniform float wet = 0.0;
 uniform float shade_k = 0.0;                  // ombre portée précalculée (forêt de la Clairière, rangs du Champ de maïs)
 uniform float grain = 1.0;                    // force du grain de l'enrobé (Skatepark : béton lissé, grain atténué)
+uniform bool fissures = true;                 // faïençage de l'enrobé (HQ) ; faux au Skatepark : dalles de béton sciées
 uniform bool usure = false;                   // Stade, Stade XL, Clairière : usure répétée tous les 32 m (R éclat de l'enrobé, G rugosité, B herbe rase ou dense)
 uniform vec3 usure_c = vec3(1.9);
 uniform float gloss = 1.0;                    // reflet du sol sec (Parking de jour : 0,4, le soleil bas blanchissait le bitume et effaçait le marquage)
@@ -497,7 +498,7 @@ void fragment() {
 				c *= mix(1.0, 0.84, smoothstep(0.45, 0.7, vn2(p * 1.3 + 6.0)) * 0.4 * md);
 			}
 			if (v_tar > 0.01) {
-				g_ck = usure ? 0.0 : cracks(p);
+				g_ck = usure || !fissures ? 0.0 : cracks(p);
 				c *= 1.0 - g_ck * 0.45 * v_tar;
 				c *= 1.0 - smoothstep(0.62, 0.8, vn2(p * 0.37 + 9.0)) * 0.2 * v_tar;
 			}
@@ -538,7 +539,7 @@ void fragment() {
 			gc = mix(gc, vec3(0.8, 0.76, 0.5), step(0.987, hs2(floor(p * 9.0))) * fd * 0.45);
 			mc *= mix(1.0, 0.82, smoothstep(0.45, 0.7, vn2(p * 1.3 + 6.0)) * 0.5);
 			if (v_tar > 0.01) {
-				g_ck = usure ? 0.0 : cracks(p);
+				g_ck = usure || !fissures ? 0.0 : cracks(p);
 				ac *= (1.0 - g_ck * 0.45) * (1.0 - smoothstep(0.62, 0.8, vn2(p * 0.37 + 9.0)) * 0.2);
 				g_am = step(0.92, am) * fd;
 				ac += vec3(0.05) * g_am;

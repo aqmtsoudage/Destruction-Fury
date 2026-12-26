@@ -235,13 +235,14 @@ def blimp():
 
 
 def dome_ceil():
-    im = Image.new("RGBA", (256, 256), rgba("#26272a"))
+    # Bac acier clair : le plafond ne reçoit que la lumière renvoyée par le sable, un gris sombre y restait noir.
+    im = Image.new("RGBA", (256, 256), rgba("#74767c"))
     d = ImageDraw.Draw(im)
     for i in range(0, 257, 64):
-        d.rectangle([i - 3, 0, i + 2, 255], fill=rgba("#3c3e42"))
-        d.rectangle([0, i - 3, 255, i + 2], fill=rgba("#3c3e42"))
+        d.rectangle([i - 3, 0, i + 2, 255], fill=rgba("#8f9197"))
+        d.rectangle([0, i - 3, 255, i + 2], fill=rgba("#8f9197"))
     for i in range(0, 256, 16):
-        d.rectangle([i - 1, 0, i, 255], fill=rgba("#323438"))
+        d.rectangle([i - 1, 0, i, 255], fill=rgba("#5e6066"))
     save(im, "dome_ceil.png")
 
 
