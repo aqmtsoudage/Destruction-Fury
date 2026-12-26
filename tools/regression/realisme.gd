@@ -167,6 +167,6 @@ func _shoot(m: Node, cam: Camera3D, path: String) -> void:
 	for i in 4:
 		await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(path)
-	print("CAPTURE %s appels %d primitives %d" % [path.get_file(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+	print("CAPTURE %s appels %d primitives %d textures %d Mo" % [path.get_file(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576])
 	RenderingServer.render_loop_enabled = false
 	paused = false
