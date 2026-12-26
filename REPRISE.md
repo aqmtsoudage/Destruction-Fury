@@ -2,7 +2,7 @@
 
 ## État livré · La Féroce (cz), neuvième Voitures, jouable sur Web et Godot
 
-26 décembre 2026. Nouveau véhicule d'après la Corvette C8 Z06 de route de 2023, sans Z07 ni carbone. Pull request, sans fusion automatique. Standard 49 699 triangles, xHigh 144 303, 48 maillages, 23 matières, WHEELCLASH 0. Mesures, sources et limites : [guides/cz.md](guides/cz.md).
+26 décembre 2026. Nouveau véhicule d'après la Corvette C8 Z06 de route de 2023, sans Z07 ni carbone. [Pull request #259](https://github.com/aqmtsoudage/Destruction-Fury/pull/259), sans fusion automatique. Standard 49 699 triangles, xHigh 144 303, 48 maillages, 23 matières, WHEELCLASH 0. Mesures, sources et limites : [guides/cz.md](guides/cz.md).
 
 - Planche : guides/vehicules/cz.jpg.
 - Ajout commun : famille sonore `f8` (V8 à vilebrequin plat, clé `fp`), chargée par `cz` seule.

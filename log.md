@@ -6272,4 +6272,4 @@ Claude Code · `feat/chevrolet-corvette-c8-z06` · base `main` à [df67be2](http
 - **Pièces isolées après choc** — Contrôle automatique web, Standard et xHigh : seuls ressortent des éléments du châssis commun, jugés à leurs seuls coins ; aucun morceau de `cz`.
 - **Paquets** — `test_dfv_packages.py` : 57 modèles valides par qualité. `test_web_vehicle_packages.js` échoue, à l'identique sur `main`. `paint_check.py palette` : aucune erreur sur `cz`.
 - **Non testé** — iPhone, Mac Intel, PC ou carte graphique réels, multijoueur, High ; `test_web_browser.py` (Playwright pour Python absent) ; surcoût d’affichage non mesuré ; son non jugé à l'oreille ; accélérations non comparées à un essai réel.
-- **Reprise** — Pull request ouverte vers `main`, fusion à la demande du propriétaire.
+- **Reprise** — [Pull request #259](https://github.com/aqmtsoudage/Destruction-Fury/pull/259) ouverte vers `main`, fusion à la demande du propriétaire.
