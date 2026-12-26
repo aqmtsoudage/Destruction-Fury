@@ -466,6 +466,12 @@ Mesures Linux Godot 4.7.2, Mesa llvmpipe logiciel sur deux CPU, écran 720 × 40
 | Forêt partagée | 12 | 3 661,1 → 4 803,8 | 4 736,2 → 7 496,8 | 348 → 348 | 244 → 243 | 30,5 → 36,9 |
 | Huit nouvelles g1, choc de coin à 99 sur chacune | 12 | 3 001,9 | 3 687,9 | 443 | 141 | 6,7 |
 | Parking de nuit partagé | 8 | 3 100,6 → 2 104,7 | 4 044,1 → 2 682,5 | 252 → 252 | 175 → 174 | 36,3 → 31,3 |
+| Parking isolé, ancienne puis refonte | 24 | 982,2 → 994,7 | 1 145,8 → 1 147,8 | 232 → 232 | 175 → 174 | 16,0 → 17,4 |
+| Parking isolé, refonte jouée en premier, colonnes toujours avant → après | 24 | 1 521,2 → 1 033,0 | 2 016,8 → 1 439,1 | 232 → 232 | 175 → 174 | 23,4 → 15,8 |
+
+Deux passages isolés en ordre inverse. L'écart de temps change de signe. La variation entre répétitions dépasse le premier écart de médiane (+1,3 %). Aucune conclusion de fluidité sur GPU mobile. Les primitives soumises passent de 810 131 à 802 677 au dernier échantillon de chaque paire, le nombre d'appels reste identique.
+
+[Contrôle Godot xHigh](guides/vehicules/g1-xhigh.jpg) avec livrée de partie, échelle interne 1,5. Dossier à carreaux visible derrière le pare-brise, pilote et vitrage en place, lamelles et optiques lisibles. Roues du jeu communes. La vue de nuit Standard interrompue sans fichier a été reprise en paire Low. Pas de comparaison chronométrée Web à moteur graphique identique, de parcours manuel intégral garage et boutique Godot, ni de minute ininterrompue au volant avant élimination. Vérification mobile et Mac Intel à faire. Les essais portent sur la base de #257, sans les changements ultérieurs de main. Compatibilité Git vérifiée avec b1a1e342 sans fusion.
 
 ## 21 décembre 2026 — Classics · conduite et cockpit de g1
 
