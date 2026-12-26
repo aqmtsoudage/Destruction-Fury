@@ -13,6 +13,8 @@
 
 26 décembre 2026, base 69233f5d, premier lot 78004aec, [PR #264](https://github.com/aqmtsoudage/Destruction-Fury/pull/264). Modèle, fiches et quatre paquets générés. Preuves Linux dans /workspace/gwork (finalstd et finalxq/run.log, review, stripes, ortho, exterior-final.txt, smokenew-*.log, live*.log, damage*.log). Depuis la racine, relancer si nécessaire avec bash ../gwork/pack std puis bash ../gwork/pack xq. Pour les silhouettes, depuis le dossier externe, python mb.py avant apres. Voir le journal pour les chiffres et limites. Ne pas déduire un coût sur téléphone des essais logiciels.
 
+Deuxième lot 33d3edb8. Comparaisons des arènes sur les scripts de #257, copies de test dans game/. Commandes depuis /workspace/gwork : bash gbench old 6 0 puis bash gbench new 6 0, répéter avec 11, puis NUIT=1 au Parking. Captures vérifiées via arena.py. Tests fonctionnels live*.log (Godot sans affichage), smokenew*.log (Web sans dessin), chocs des deux qualités. La référence visuelle reste le comparatif de la branche et non un plan certifié.
+
 # aq · feat/classics-audi-sport-quattro
 
 ## État livré · La Catapulte (aq), dixième Classics, jouable sur Web et Godot

@@ -450,6 +450,22 @@ Les principaux écarts restent la pente et le pied du hayon, le bas des bouclier
 - Après 78004aec, déclaration du tissu g1cloth dans la palette Standard que Godot utilise aussi pour le GLB xHigh. Pas de triangles supplémentaires. Paquet Standard et métadonnées régénérés.
 - Test Web du chargeur isolé en échec sur PILP non défini. Relance avec une promesse résolue pour le pilote dans un préchargement Node externe réussie, y compris les 112 paquets sans DecompressionStream. Le navigateur a utilisé le véritable chargeur. Sessions instrumentées hors dépôt sur 69233f5d, Low Classique et High de nuit au Parking, Standard Nawak en forêt et xHigh Fury au Parking. Déplacement confirmé en cockpit pour les quatre réglages. Low et xHigh, arrachement calandre et bouclier avant, bouclier arrière et échappement, rétro latéral, roue perdue. Insigne avant solidaire de la calandre par construction, arrière sur la coque, pas d'essai d'arrachement indépendant du hayon.
 - Godot 4.7.2, imports Linux de test sans compression ASTC. Comparateur de conduite du dépôt sans écart, traction 0–50 en 2,18 s. Low Classique, Parking, GLB g1, 810 kg, quatre roues, 8,73 m parcourus en cockpit. Simulation de 60 s avec élimination à 25,93 s et rechargement réussi à 100 PV. Ces essais de logique ne mesurent pas la fluidité. Les premiers tests Standard/Low ont précédé le complément de palette.
+- Godot, accélération en cockpit confirmée aussi en Standard Nawak en forêt (7,25 m), High Classique et xHigh Fury au Parking (8,73 m). Le dernier charge bien res://assets/vehicles/xq/g1.glb. Scènes de test instrumentées hors dépôt. La grille de comparaison utilise g1, o1, e3, x3, rd, d1, cp et ht.
+- Godot Low et xHigh, huit scénarios exécutés. Choc avant, calandre et pare-chocs détachés. Arrière, pare-chocs et échappement. Côté, rétro gauche. Les quatre zones de vitrage réagissent au tonneau, indice 0,28 côté Godot et 0,56 côté Web aux instants échantillonnés. La parité du bris reste à vérifier. Les sorties agrégées Godot ne prouvent pas à elles seules la casse locale du phare ou de la roue.
+- [Comparaison Web au Parking](guides/vehicules/g1-web.jpg), deux versions sur la même grille, Low 432 × 243, 163 appels chacune. Rendu logiciel sur deux configurations Chromium différentes, temps non comparables. Sur la vue de poursuite le changement est discret. Le studio présente davantage de détails que le Low, en particulier le verre et les roues.
+
+### Rendu et coût en partie
+
+[Comparatif Godot](guides/vehicules/g1-jeu.jpg) sur la base de #257. Rendus du jeu en Low, caméra de poursuite puis caméra de contrôle de realisme.gd, même grille, graine et livrée. L'ancienne version charge le GLB et les métadonnées de 69233f5d. Le nombre de triangles de l'intérieur passe de 1 764 à 9 088 en xHigh et reste à 964 en Standard. L'augmentation du modèle complet est de 1,84 % en Standard et de 8,83 % en xHigh.
+
+Mesures Linux Godot 4.7.2, Mesa llvmpipe logiciel sur deux CPU, écran 720 × 405, échelle interne 0,60 soit 432 × 243. Compteurs de scène en poursuite. Les temps proviennent de courtes séquences après six images de chauffe et incluent les effets de contention CPU. Les p95 sur 8 ou 12 images sont les maxima. Les séquences avec d'autres rendus simultanés ne permettent pas d'attribuer une différence de temps au modèle.
+
+| Low avant → après | Images | Médiane ms | p95 ms | Appels | Mémoire vidéo Mo | Chargement s |
+|---|---:|---:|---:|---:|---:|---:|
+| Parking partagé | 12 | 2 119,9 → 2 905,7 | 3 344,4 → 3 612,5 | 233 → 233 | 175 → 174 | 22,3 → 22,0 |
+| Forêt partagée | 12 | 3 661,1 → 4 803,8 | 4 736,2 → 7 496,8 | 348 → 348 | 244 → 243 | 30,5 → 36,9 |
+| Huit nouvelles g1, choc de coin à 99 sur chacune | 12 | 3 001,9 | 3 687,9 | 443 | 141 | 6,7 |
+| Parking de nuit partagé | 8 | 3 100,6 → 2 104,7 | 4 044,1 → 2 682,5 | 252 → 252 | 175 → 174 | 36,3 → 31,3 |
 
 ## 21 décembre 2026 — Classics · conduite et cockpit de g1
 
