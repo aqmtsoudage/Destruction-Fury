@@ -49,6 +49,7 @@ uniform sampler2D asp_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float wet = 0.0;
 uniform float shade_k = 0.0;                  // ombre portée précalculée (forêt de la Clairière, rangs du Champ de maïs)
 uniform float grain = 1.0;                    // force du grain de l'enrobé (Skatepark : béton lissé, grain atténué)
+uniform float gloss = 1.0;                    // reflet du sol sec (Parking de jour : 0,4, le soleil bas blanchissait le bitume et effaçait le marquage)
 uniform float relief = 1.0;                   // force du petit relief et du reflet (Champ de maïs : terre poudreuse, soleil rasant)
 uniform vec3 shade_tint = vec3(0.36, 0.42, 0.55);
 uniform vec2 shade_r = vec2(52.0, 66.0);     // elle prend le relais des vraies ombres entre ces deux distances (m)
@@ -498,7 +499,7 @@ void fragment() {
 	rf = mix(rf, 0.13, g_wt);
 	ROUGHNESS = rf;
 	METALLIC = 0.0;
-	SPECULAR = 0.5 * relief * (1.0 - g_pd) * (1.0 - couvert * rt.b);      // flaque : son miroir est calculé plus bas
+	SPECULAR = 0.5 * relief * mix(gloss, 1.0, wet) * (1.0 - g_pd) * (1.0 - couvert * rt.b);      // flaque : son miroir est calculé plus bas
 
 	// Relief : carte de bosses (bumpScale 0,05) comme three.js (dHdxy_fwd, perturbNormalArb).
 	vec2 dstx = dFdx(uvg), dsty = dFdy(uvg);

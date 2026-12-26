@@ -390,6 +390,14 @@ func _apply_time_of_day() -> void:
 		fill.light_energy = 0.32
 		fill_from = Vector3(40.0, 80.0, 20.0)      # presque à la verticale : pas de reflet parasite au sol
 		expo = 1.1
+	if arena.kind == Arena.PARKING and not night:
+		# Parking de jour : soleil plus bas du côté de la lueur du ciel (30° au lieu de 49°), plus fort que le ciel :
+		# ombres longues, flancs modelés.
+		sd = Vector3(-74.0, 48.0, -37.0)
+		_sun_i = 2.6
+		sun.light_color = lin(0xffc890)
+		_hemi_i = 0.62
+		fill.light_energy = 0.4
 	if _pz:
 		# Heure bleue : lumière du ciel encore bleue et assez forte pour lire les silhouettes, pas de lune
 		# dure ; brume bleu marine qui commence loin (hangars en silhouette) ; rebond chaud des lampadaires.
@@ -503,6 +511,8 @@ func _apply_time_of_day() -> void:
 		if arena.marks.mire:       # ombre propre des ornières de la boue
 			arena.ground_mat.set_shader_parameter("key_dir", sd.normalized())
 		arena.ground_mat.set_shader_parameter("shade_k", 1.0 if dawn() or _fr else 0.0)
+		if arena.kind == Arena.PARKING:     # face au soleil bas, le bitume sec ne blanchit plus
+			arena.ground_mat.set_shader_parameter("gloss", 1.0 if night else 0.4)
 		if _dk:     # sol mouillé et lanternes : aspect seulement, l'adhérence (wet) ne change pas
 			arena.ground_mat.set_shader_parameter("wet", CITY_WET)
 			arena.ground_mat.set_shader_parameter("lamp_k", CITY_LAMP)
