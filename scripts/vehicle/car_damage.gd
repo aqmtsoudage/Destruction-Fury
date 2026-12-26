@@ -34,7 +34,7 @@ const MAX_DENTS := 24
 const MAX_PNL := 12
 ## Modèles dont les détails affleurent la tôle : panneau découpé posé au ras de la caisse
 ## et tôle cachée reculée de 12 mm ; sinon le panneau est 12 mm au-dessus (web : FLUSH).
-const FLUSH := ["u2", "o2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "p9", "w2", "ec", "dt", "cp", "u1", "u3", "u4", "ra", "u5", "u6", "u7", "u8", "o1", "o3", "o4", "o5", "o7", "o6", "o8", "aq", "cz", "bs", "tw"]
+const FLUSH := ["u2", "o2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "p9", "w2", "ec", "dt", "cp", "u1", "u3", "u4", "ra", "u5", "u6", "u7", "u8", "o1", "o3", "o4", "o5", "o7", "o6", "o8", "aq", "hc", "cz", "bs", "tw"]
 ## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
 ## en l'air (web : HOODF).
 const HOOD_FRONT := {"rm": 3.1, "e3": 2.92, "d1": 2.72, "tw": 4.15}
@@ -817,7 +817,8 @@ func _pan_defs() -> Array[Dictionary]:
 		for q: Array in hp:
 			hw = maxf(hw, q[1])
 		out.append({"s": 0.0, "z0": -L, "z1": float(gate[0]), "y0": float(hp[0][0]), "y1": float(hp[-1][0]),
-			"hx": [hw, hw], "hp": hp, "ax": Vector3(0.0, 0.0, -1.0), "nt": 0.45, "hf": 1.0, "hs": 0.0, "top": true,
+			"hx": [hw, hw], "hp": hp, "ax": Vector3(0.0, 0.0, -1.0), "nt": float(_m.get("gaten", 0.45)),   # hayon incliné (hc) : tout le contour
+			"hf": 1.0, "hs": 0.0, "top": true,
 			"part": {"z": 1, "th": 90.0, "r": 0.4, "lo": {"th": 30.0, "k": "trunk", "gate": true, "b": 0.36, "a": 0.24, "f": 7.0}},
 			"push": Vector3(0.0, 0.0, 0.2)})
 	# Couvercle horizontal au-dessus d'un moteur arrière (sp, web : V.lid).
