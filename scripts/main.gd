@@ -734,6 +734,19 @@ func apply_quality() -> void:
 	# Les reflets du ciel ne servent pas (voir Reflections) : le plus petit calcul possible.
 	if e and e.sky:
 		e.sky.radiance_size = Sky.RADIANCE_SIZE_32
+	# Finition de l'image, High et xHigh sur ordinateur (pendant de PFX du jeu web) : halo des lumières vives et contraste
+	# d'une pellicule. Rien sur téléphone, en Low et Standard, ni en rendu Compatibilité : aucune passe de plus pour eux.
+	if e:
+		var fin := Quality.hq() and not Quality.touch and not Quality.compat()
+		e.glow_enabled = fin
+		e.adjustment_enabled = fin
+		if fin:
+			e.glow_intensity = 0.35
+			e.glow_bloom = 0.0
+			e.glow_hdr_threshold = 1.0
+			e.glow_hdr_scale = 2.0
+			e.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+			e.adjustment_contrast = 1.05
 	if weather == null:
 		return
 	# Reflets (envMap du jeu web) : cube peint ou capture de l'arène selon le réglage, recréés
