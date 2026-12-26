@@ -105,7 +105,7 @@ static func dark(occ := true) -> StandardMaterial3D:
 
 
 static func chrome(occ := true) -> StandardMaterial3D:
-	return _std("chrome%d" % int(occ), Color.hex(0xcfcfceff), 0.12, 1.0, occ)
+	return _std("chrome%d" % int(occ), Color.hex(0xe6e6e8ff), 0.07, 1.0, occ)
 
 
 static func steel() -> StandardMaterial3D:

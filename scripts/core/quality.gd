@@ -5,14 +5,14 @@ extends RefCounted
 ## mat : matériaux (niveau Low à xHigh, appliqué au match suivant ; HQ = mat ≥ 2, XQ = mat ≥ 3)
 ## res : résolution 3D (%) · sh : ombres · rf : reflets · gr : herbe en touffes (%)
 ## cr : public (%) · dc : décors (%) · pt : particules (%) · li : éclairages · tx : textures
-## lod : allègement en vue aérienne · dl : temps au sol des pièces arrachées (DEBRIS_LIFE).
+## lod : allègement en vue aérienne · dl : temps au sol des pièces arrachées (DEBRIS_LIFE) · fi : finition de l'image.
 
 const NAMES := ["Low", "Standard", "High", "xHigh"]
 const PRESETS := [
-	{"mat": 0, "res": 60, "sh": 1, "rf": 0, "gr": 0, "cr": 40, "dc": 40, "pt": 50, "li": 0, "tx": 0, "lod": 3, "dl": 1},
-	{"mat": 1, "res": 100, "sh": 3, "rf": 0, "gr": 0, "cr": 80, "dc": 70, "pt": 75, "li": 0, "tx": 1, "lod": 2, "dl": 2},
-	{"mat": 2, "res": 100, "sh": 5, "rf": 1, "gr": 70, "cr": 100, "dc": 100, "pt": 100, "li": 2, "tx": 2, "lod": 2, "dl": 3},
-	{"mat": 3, "res": 100, "sh": 5, "rf": 2, "gr": 100, "cr": 100, "dc": 100, "pt": 100, "li": 2, "tx": 3, "lod": 1, "dl": 4},
+	{"mat": 0, "res": 60, "sh": 1, "rf": 0, "gr": 0, "cr": 40, "dc": 40, "pt": 50, "li": 0, "tx": 0, "lod": 3, "dl": 1, "fi": 0},
+	{"mat": 1, "res": 100, "sh": 3, "rf": 0, "gr": 0, "cr": 80, "dc": 70, "pt": 75, "li": 0, "tx": 1, "lod": 2, "dl": 2, "fi": 0},
+	{"mat": 2, "res": 100, "sh": 5, "rf": 1, "gr": 70, "cr": 100, "dc": 100, "pt": 100, "li": 2, "tx": 2, "lod": 2, "dl": 3, "fi": 1},
+	{"mat": 3, "res": 100, "sh": 5, "rf": 2, "gr": 100, "cr": 100, "dc": 100, "pt": 100, "li": 2, "tx": 3, "lod": 1, "dl": 4, "fi": 1},
 ]
 const SHADOW_SIZES := [0, 512, 1024, 2048, 3072, 4096]
 ## Secondes au sol d'une pièce arrachée avant de disparaître (0 : jamais) ; DLIFE du jeu web.
@@ -32,6 +32,7 @@ const SLIDERS := [
 	["tx", "Textures *", 0, 3, 1, ["Simples", "1K", "2K", "4K"]],
 	["lod", "Vue éloignée", 0, 4, 1, ["Pleine", "Allégée", "Allégée +", "Légère", "Très légère"]],
 	["dl", "Pièces au sol", 0, 5, 1, ["10 s", "20 s", "30 s", "1 min", "2 min", "Toujours"]],
+	["fi", "Finition", 0, 1, 1, ["Non", "Oui"]],
 ]
 
 ## Vue aérienne en cours (allège la résolution, voir res_scale).
@@ -51,7 +52,18 @@ static func default_preset() -> int:
 
 
 static func preset(i: int) -> Dictionary:
-	return (PRESETS[clampi(i, 0, 3)] as Dictionary).duplicate()
+	var p: Dictionary = (PRESETS[clampi(i, 0, 3)] as Dictionary).duplicate()
+	if _phone() or compat():      # finition coupée d'origine sur téléphone et en rendu Compatibilité : le joueur l'active lui-même
+		p["fi"] = 0
+	return p
+
+
+static var _phone_c := -1
+## Téléphone ou tablette dans le navigateur (même test que default_preset), lu une fois.
+static func _phone() -> bool:
+	if _phone_c < 0:
+		_phone_c = 1 if OS.has_feature("web") and bool(JavaScriptBridge.eval("matchMedia('(pointer:coarse)').matches", true)) else 0
+	return _phone_c == 1
 
 
 static func data() -> Dictionary:
@@ -97,8 +109,9 @@ static func use_preset(i: int) -> void:
 static func preset_index() -> int:
 	for i in PRESETS.size():
 		var same := true
-		for k in PRESETS[i]:
-			if value(k) != int(PRESETS[i][k]):
+		var p := preset(i)
+		for k in p:
+			if value(k) != int(p[k]):
 				same = false
 		if same:
 			return i
