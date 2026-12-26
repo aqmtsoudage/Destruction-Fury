@@ -240,7 +240,9 @@ func _ready() -> void:
 		# Champ de maïs : de vraies pentes (MaisDecor) ; Skatepark : la ville ferme l'horizon (SkateDecor) ;
 		# Pacific Fury : la baie et le cap (CoteDecor) ; volcan : ses montagnes (VolcanDecor).
 		if arena.kind != Arena.MAIS and arena.kind != Arena.SKATEPARK and arena.kind != Arena.COTE and not _ak and not _bo and not _vo:
-			_hills = Backdrop.build_hills(self, arena.kind == Arena.STADE_XL, night)
+			_hills = Backdrop.build_hills(self, arena.kind == Arena.STADE_XL, night, arena.kind in Tribune.KINDS)
+	elif arena.kind == Arena.CLAIRIERE and Quality.level() > 0:      # Standard : le fond de la forêt a aussi ses crêtes
+		_hills = Backdrop.build_hills(self, false, night, true)
 	start()
 	_apply_weather(0.0)
 
@@ -390,8 +392,8 @@ func _apply_time_of_day() -> void:
 		fill.light_energy = 0.32
 		fill_from = Vector3(40.0, 80.0, 20.0)      # presque à la verticale : pas de reflet parasite au sol
 		expo = 1.1
-	if arena.kind == Arena.PARKING and not night:
-		# Parking de jour : soleil plus bas du côté de la lueur du ciel (30° au lieu de 49°), plus fort que le ciel :
+	if (arena.kind == Arena.PARKING or arena.kind == Arena.STADE or arena.kind == Arena.STADE_XL) and not night:
+		# Parking, Stade et Stade XL de jour : soleil plus bas du côté de la lueur du ciel (30° au lieu de 49°), plus fort que le ciel :
 		# ombres longues, flancs modelés.
 		sd = Vector3(-74.0, 48.0, -37.0)
 		_sun_i = 2.6
@@ -511,7 +513,7 @@ func _apply_time_of_day() -> void:
 		if arena.marks.mire:       # ombre propre des ornières de la boue
 			arena.ground_mat.set_shader_parameter("key_dir", sd.normalized())
 		arena.ground_mat.set_shader_parameter("shade_k", 1.0 if dawn() or _fr else 0.0)
-		if arena.kind == Arena.PARKING:     # face au soleil bas, le bitume sec ne blanchit plus
+		if arena.kind == Arena.PARKING or arena.kind in Tribune.KINDS:     # face au soleil bas, le bitume sec ne blanchit plus
 			arena.ground_mat.set_shader_parameter("gloss", 1.0 if night else 0.4)
 		if _dk:     # sol mouillé et lanternes : aspect seulement, l'adhérence (wet) ne change pas
 			arena.ground_mat.set_shader_parameter("wet", CITY_WET)
@@ -610,6 +612,10 @@ func _apply_weather(fl: float) -> void:
 	var fl_lin := untonemap(hz, _exposure)
 	fl_lin *= (1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * (0.15 if _fr else 1.5))
 	env.fog_light_color = fl_lin.linear_to_srgb()
+	if arena.decor and arena.decor.arbres:
+		var hk := _hemi_i * (1.0 - 0.25 * c) * (1.0 - 0.38 * _kc) + fl * 1.6
+		arena.decor.arbres.light(sun.global_basis.z.normalized(), sun.light_color.srgb_to_linear() * (_sun_i * (1.0 - 0.58 * c) * (1.0 - 0.88 * _kc)),
+			_hemi_s * hk, _hemi_g * hk, fill.light_color.srgb_to_linear() * fill.light_energy, hz * sqrt((1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * 1.5)), night)
 	RenderingServer.global_shader_parameter_set("df_sky", Vector4(c, _sky_t, -fl if _fr else fl * 0.8, _exposure))
 	RenderingServer.global_shader_parameter_set("df_sky2", Vector4(w.x, w.y, w.z, _strike))
 

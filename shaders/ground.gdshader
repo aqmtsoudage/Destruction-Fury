@@ -45,10 +45,13 @@ uniform sampler2D atlas_albedo : filter_linear_mipmap_anisotropic, repeat_disabl
 uniform sampler2D atlas_normal : filter_linear_mipmap_anisotropic, repeat_disable;
 #endif
 uniform sampler2D det_tex : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D asp_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D asp_tex : filter_linear_mipmap_anisotropic, repeat_enable;      // grain de l'enrobé des textures « Simples » ; avec `usure`, l'usure du circuit (même place : pas de texture de plus)
 uniform float wet = 0.0;
 uniform float shade_k = 0.0;                  // ombre portée précalculée (forêt de la Clairière, rangs du Champ de maïs)
 uniform float grain = 1.0;                    // force du grain de l'enrobé (Skatepark : béton lissé, grain atténué)
+uniform float grain_t = 1.0;                  // taille de la case « enrobé » de l'atlas (m)
+uniform bool usure = false;                   // Stade, Stade XL, Clairière : usure répétée tous les 32 m (R éclat de l'enrobé, G rugosité, B herbe rase ou dense)
+uniform vec3 usure_c = vec3(1.9);
 uniform float gloss = 1.0;                    // reflet du sol sec (Parking de jour : 0,4, le soleil bas blanchissait le bitume et effaçait le marquage)
 uniform float relief = 1.0;                   // force du petit relief et du reflet (Champ de maïs : terre poudreuse, soleil rasant)
 uniform vec3 shade_tint = vec3(0.36, 0.42, 0.55);
@@ -380,7 +383,7 @@ void fragment() {
 			vec2 dpx = ddx, dpy = ddy;        // pentes du sol sans parallaxe : pas de couture sur les parois
 			if (fdd > 0.0) {
 				psx(gr, vec2(0.0, 0.5), 1.0, PM0, p, dpx, dpy, al_s, nr_s, ws);
-				psx(v_tar, vec2(0.5, 0.5), 1.0, PM1, p, dpx, dpy, al_s, nr_s, ws);
+				psx(v_tar, vec2(0.5, 0.5), grain_t, PM1, p, dpx, dpy, al_s, nr_s, ws);
 				psx(md * (1.0 - sand), vec2(0.0, 0.0), 1.5, PM2, p, dpx, dpy, al_s, nr_s, ws);
 				psx(md * sand, vec2(0.5, 0.0), 1.0, PM3, p, dpx, dpy, al_s, nr_s, ws);
 			}
@@ -393,11 +396,11 @@ void fragment() {
 				bool un = bl <= 0.0;
 				vec2 q = un ? q1 : q2, dx = un ? dx1 : dx2, dy = un ? dy1 : dy2;
 				ps1(gr, vec2(0.0, 0.5), 1.0, PM0, q, dx, dy, al_s, nr_s, ws);
-				ps1(v_tar, vec2(0.5, 0.5), 1.0, PM1, q, dx, dy, al_s, nr_s, ws);
+				ps1(v_tar, vec2(0.5, 0.5), grain_t, PM1, q, dx, dy, al_s, nr_s, ws);
 				ps1(md, vec2(0.0, 0.0), 1.5, PM2, q, dx, dy, al_s, nr_s, ws);
 			} else if (fdd > 0.0) {      // au-delà du fondu, plus rien à lire
 				ps(gr, vec2(0.0, 0.5), 1.0, PM0, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
-				ps(v_tar, vec2(0.5, 0.5), 1.0, PM1, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
+				ps(v_tar, vec2(0.5, 0.5), grain_t, PM1, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
 				ps(md * (1.0 - sand), vec2(0.0, 0.0), 1.5, PM2, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
 				ps(md * sand, vec2(0.5, 0.0), 1.0, PM3, q1, q2, dx1, dy1, dx2, dy2, bl, al_s, nr_s, ws);
 			}
@@ -417,7 +420,7 @@ void fragment() {
 				c *= mix(1.0, 0.84, smoothstep(0.45, 0.7, vn2(p * 1.3 + 6.0)) * 0.4 * md);
 			}
 			if (v_tar > 0.01) {
-				g_ck = cracks(p);
+				g_ck = usure ? 0.0 : cracks(p);
 				c *= 1.0 - g_ck * 0.45 * v_tar;
 				c *= 1.0 - smoothstep(0.62, 0.8, vn2(p * 0.37 + 9.0)) * 0.2 * v_tar;
 			}
@@ -434,14 +437,20 @@ void fragment() {
 			mi = texture(det_tex, fy(r2 / 0.85 + 0.13), db).rgb;
 			d = vn2(p * 1.7) * 0.5 + vn2(p * 4.3) * 0.3 + vn2(p * 11.0) * 0.2;
 		}
-		float as = texture(asp_tex, fy(p / 1.7), db).r * 0.6 + texture(asp_tex, fy(q / 4.3), db).r * 0.4;
+		float as, am;
+		if (usure) {      // le grain vient de la matière déjà lue
+			as = 0.5 + (dt.b - 0.49) * 1.65;
+			am = 0.5 + (mi.b - 0.49) * 1.65;
+		} else {
+			as = texture(asp_tex, fy(p / 1.7), db).r * 0.6 + texture(asp_tex, fy(q / 4.3), db).r * 0.4;
+			am = texture(asp_tex, fy(r2 / 0.55 + 0.71), db).r;
+		}
 		g_h = dt.r * gr + dt.b * md * 0.7 + as * v_tar * 0.5;
 		c *= mix(0.86 + 0.28 * d, mix(1.0, 0.62 + 0.76 * as, grain), v_tar);
 		c *= mix(1.0, 0.42 + 1.3 * dt.r, gr);
 		c = mix(c, c * vec3(1.4, 1.18, 0.5), dt.g * gr * 0.55);
 		c *= mix(1.0, 0.68 + 0.64 * dt.b, md);
 		float fd = 1.0 - smoothstep(5.0, 24.0, dist);
-		float am = texture(asp_tex, fy(r2 / 0.55 + 0.71), db).r;
 		vec3 gc = c * mix(1.0, 0.6 + 0.8 * mi.r, fd * 0.7);
 		vec3 mc = c * mix(1.0, 0.65 + 0.7 * mi.b, fd * 0.7);
 		vec3 ac = c * mix(1.0, 0.75 + 0.5 * am, fd * 0.8 * grain);
@@ -452,7 +461,7 @@ void fragment() {
 			gc = mix(gc, vec3(0.8, 0.76, 0.5), step(0.987, hs2(floor(p * 9.0))) * fd * 0.45);
 			mc *= mix(1.0, 0.82, smoothstep(0.45, 0.7, vn2(p * 1.3 + 6.0)) * 0.5);
 			if (v_tar > 0.01) {
-				g_ck = cracks(p);
+				g_ck = usure ? 0.0 : cracks(p);
 				ac *= (1.0 - g_ck * 0.45) * (1.0 - smoothstep(0.62, 0.8, vn2(p * 0.37 + 9.0)) * 0.2);
 				g_am = step(0.92, am) * fd;
 				ac += vec3(0.05) * g_am;
@@ -460,6 +469,16 @@ void fragment() {
 		}
 		c = (gc * gr + mc * md + ac * v_tar) / max(gr + md + v_tar, 0.001);
 		g_h += ((mi.r * gr + mi.b * md) * 0.55 + am * v_tar * 0.4) * fd - g_ck * v_tar * 0.5;
+	}
+	float us_r = 0.0;
+	if (usure) {
+		vec3 us = texture(asp_tex, mat2(vec2(0.96, -0.28), vec2(0.28, 0.96)) * p * 0.03125).rgb;
+		us_r = (us.g - 0.5) * v_tar;
+		float a = dot(c, vec3(0.3333));          // mouchetures de la peinture du sol resserrées (plus claires ici que dans le canvas du web : 0.72, 0.09, 0.2)
+		c *= mix(1.0, clamp(0.043 / max(a, 0.01), 0.4, 1.7), v_tar * 0.85 * (1.0 - smoothstep(0.12, 0.26, a)));
+		c *= mix(vec3(1.0), us.r * usure_c, v_tar) * mix(1.0, 0.72 + 0.56 * us.b, md);
+		vec3 gc = mix(c * vec3(0.68, 0.6, 0.62), vec3(dot(c, vec3(0.35, 0.6, 0.05))) * vec3(1.12, 0.88, 0.42), smoothstep(0.62, 0.2, us.b) * 0.6) * (0.56 + 0.8 * us.b);
+		c = mix(c, gc, gr);
 	}
 	float pm = wet > 0.0 ? smoothstep(0.52, 0.7, vn2(p * 0.09 + 7.0)) * wet : 0.0;
 	c *= 1.0 - 0.28 * wet - 0.22 * pm;
@@ -496,10 +515,13 @@ void fragment() {
 	rf = mix(rf, max(g_pr, 0.5), g_pf * 0.6);
 	rf = mix(rf, 1.0, g_ck * v_tar);
 	rf = mix(rf, 0.6, d_pk * 0.6 * step(0.99, relief));       // boue lissée au fond (pas la terre poudreuse du Champ de maïs)
+	if (usure) {
+		rf = clamp(rf + us_r, 0.3, 1.0);
+	}
 	rf = mix(rf, 0.13, g_wt);
 	ROUGHNESS = rf;
 	METALLIC = 0.0;
-	SPECULAR = 0.5 * relief * mix(gloss, 1.0, wet) * (1.0 - g_pd) * (1.0 - couvert * rt.b);      // flaque : son miroir est calculé plus bas
+	SPECULAR = 0.5 * relief * mix(gloss * (usure ? mix(0.3, 1.0, v_tar) : 1.0), 1.0, wet) * (1.0 - g_pd) * (1.0 - couvert * rt.b);      // flaque : son miroir est calculé plus bas
 
 	// Relief : carte de bosses (bumpScale 0,05) comme three.js (dHdxy_fwd, perturbNormalArb).
 	vec2 dstx = dFdx(uvg), dsty = dFdy(uvg);

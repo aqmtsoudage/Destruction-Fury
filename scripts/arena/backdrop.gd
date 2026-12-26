@@ -114,8 +114,8 @@ static func hills_image() -> Image:
 
 
 ## Cylindre ouvert de rayon 300 m (360 m dans le Stade XL), 64 m de haut, centré à y = 30.
-## Teinte 0x1a2030 la nuit (couleur linéaire de three.js r128).
-static func build_hills(parent: Node3D, xl: bool, night: bool) -> MeshInstance3D:
+## Teinte 0x1a2030 la nuit (couleur linéaire de three.js r128). wooded : quatre crêtes boisées (tools/gen_tribune_tex.py).
+static func build_hills(parent: Node3D, xl: bool, night: bool, wooded := false) -> MeshInstance3D:
 	var r := 300.0 * (1.2 if xl else 1.0)
 	const SEG := 96
 	var st := SurfaceTool.new()
@@ -134,7 +134,7 @@ static func build_hills(parent: Node3D, xl: bool, night: bool) -> MeshInstance3D
 			st.add_vertex(v[0])
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_texture = ImageTexture.create_from_image(hills_image())
+	m.albedo_texture = Tribune.tex("stade_collines") if wooded else ImageTexture.create_from_image(hills_image())
 	m.albedo_color = Color.WHITE if not night else Color.hex(0x1a2030ff).linear_to_srgb()
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED

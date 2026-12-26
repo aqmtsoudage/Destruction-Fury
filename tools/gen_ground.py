@@ -536,9 +536,9 @@ class Ground:
         cot = sl / DAWN_SUN[1]
         for x, z, con, k0, _rot, _c, _q in forest_layout(A.AR):
             if con:
-                prof = [(0.85, 2.2), (3.66, 1.54), (8.34, 0.12)]
+                prof = [(0.5, 1.7), (3.4, 1.25), (6.6, 0.6), (9.1, 0.05)]
             else:
-                prof = [(1.8 + 2.4 * (1 - np.cos(a)), 2.4 * np.sin(a)) for a in np.linspace(0.15, np.pi - 0.15, 7)]
+                prof = [(2.1 + 2.55 * (1 - np.cos(a)), 2.2 * np.sin(a)) for a in np.linspace(0.15, np.pi - 0.15, 7)]
             left, right = [], []
             for y, w in prof:
                 t = y * k0 * cot
@@ -547,7 +547,7 @@ class Ground:
                 left.append(((cx - uz * w + OX) * S, (cz + ux * w + OZ) * S))
                 right.append(((cx + uz * w + OX) * S, (cz - ux * w + OZ) * S))
             dr.polygon(left + right[::-1], fill=255)
-            t = (0.85 if con else 1.8) * k0 * cot
+            t = (0.5 if con else 2.1) * k0 * cot
             dr.line([((x + OX) * S, (z + OZ) * S), ((x + ux * t + OX) * S, (z + uz * t + OZ) * S)], fill=255, width=max(1, int(.5 * k0 * S)))
         img = img.resize((self.CW * 4, self.CH * 4), Image.BILINEAR).filter(ImageFilter.GaussianBlur(2.5))
         return np.asarray(img, np.float32)

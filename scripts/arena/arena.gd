@@ -225,7 +225,7 @@ func outer_ground_material() -> Material:
 	if kind == CITY:        # la ville continue : bitume sombre entre les immeubles du fond
 		return ArenaDecor.grime(0x2e2e30, 0.95, 0.3, 0.3, 0.5)
 	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/ground_outer.gdshader")
+	m.shader = preload("res://shaders/sousbois.gdshader") if kind == CLAIRIERE else preload("res://shaders/ground_outer.gdshader")
 	return m
 
 
@@ -805,6 +805,16 @@ func _build_ground() -> void:
 			mat.set_shader_parameter("grain_r", Vector4(16.0, 44.0, 0.4665, 0.5335))
 	if kind == SKATEPARK:
 		mat.set_shader_parameter("grain", 0.35)      # béton coulé et lissé, pas un enrobé
+	if kind in Tribune.KINDS:
+		# Usure du circuit (tools/gen_usure.py) et grain de l'enrobé plus fin et adouci.
+		mat.set_shader_parameter("usure", true)
+		mat.set_shader_parameter("asp_tex", Tribune.tex("usure" + ("2k" if tx >= 2 else "1k")))
+		mat.set_shader_parameter("usure_c", Vector3(1.52, 1.58, 1.68) if kind == CLAIRIERE else Vector3(1.9, 1.9, 1.9))
+		if tx >= 1:
+			mat.set_shader_parameter("grain", 0.55)
+			mat.set_shader_parameter("grain_t", 0.62)
+		if not Quality.hq():      # Standard : grain arrêté plus près, une seule lecture de l'atlas presque partout
+			mat.set_shader_parameter("grain_r", Vector4(22.0, 60.0, 0.41, 0.59))
 	ground_mat = mat
 	mesh.surface_set_material(0, mat)
 
@@ -896,12 +906,9 @@ func _build_wall() -> void:
 	if kind == MAIS:        # clôture basse en planches grises, lisse blanchie à la chaux (_fence)
 		red = Color.hex(0x8f7f68ff).srgb_to_linear()
 		white = Color.hex(0xa39378ff).srgb_to_linear()
-	if kind == STADE:       # charte : rouge brique sourd et gris clair (les couleurs vives vont à ce qui casse)
-		red = Color.hex(0x7a2e26ff).srgb_to_linear()
-		white = Color.hex(0xa9a49aff).srgb_to_linear()
-	if kind == CLAIRIERE:   # charte : barrière en bois, brun et bois clair
-		red = Color.hex(0x6b4a2eff).srgb_to_linear()
-		white = Color.hex(0x8a6a48ff).srgb_to_linear()
+	var tb := kind in Tribune.KINDS      # blocs de béton peints ou madriers (shaders/muret.gdshader)
+	var wr := RandomNumberGenerator.new()
+	wr.seed = 77
 	if kind == CITY:        # barrières de ville grises et blanches
 		red = Color.hex(0x7f8488ff).srgb_to_linear()
 		white = Color.hex(0xe8e6e0ff).srgb_to_linear()
@@ -916,10 +923,17 @@ func _build_wall() -> void:
 		var y0 := height_at(p0.x, p0.y) - 0.3
 		var y1 := height_at(p1.x, p1.y) - 0.3
 		st.set_color(red if i % 2 == 0 else white)
-		if kind == CLAIRIERE and _repaired((p0 + p1) * 0.5):
-			st.set_color(Color.hex(0xb08a5eff).srgb_to_linear())     # planches neuves d'une réparation
 		if kind == MAIS:
 			_fence(st, p0, p1, height_at(p0.x, p0.y), i, red if i % 3 == 0 else white)
+			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
+			u += seg
+			continue
+		if tb:
+			var c := wr.randf_range(0.44, 0.54)
+			st.set_color(Color(c * 1.8, c * 1.65, c * 1.35) if kind == CLAIRIERE and _repaired((p0 + p1) * 0.5) else Color(c, c, c))     # planches neuves d'une réparation
+			_block(st, [Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, top, p1.y), Vector3(p0.x, top, p0.y)], i % 4, [1.0 + (top - WALL_H - y0) / WALL_H, 1.0 + (top - WALL_H - y1) / WALL_H, 0.0, 0.0])
+			_block(st, [Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y), Vector3(o1.x, top, o1.y), Vector3(o0.x, top, o0.y)], i % 4, [0.02, 0.02, 0.1, 0.1])
+			_block(st, [Vector3(o0.x, top, o0.y), Vector3(o1.x, top, o1.y), Vector3(o1.x, 0.0, o1.y), Vector3(o0.x, 0.0, o0.y)], i % 4, [0.0, 0.0, top / WALL_H, top / WALL_H])
 			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
 			u += seg
 			continue
@@ -933,8 +947,10 @@ func _build_wall() -> void:
 			_quad(cst, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, ctop, p1.y), Vector3(p0.x, ctop, p0.y), u, seg)
 		u += seg
 	st.generate_normals()
+	if tb:
+		st.generate_tangents()
 	var mesh := st.commit()
-	mesh.surface_set_material(0, ArenaDecor.grime(0xffffff, 0.85, 1.1, 0.22, 0.85, false, true))
+	mesh.surface_set_material(0, _wall_material() if tb else ArenaDecor.grime(0xffffff, 0.85, 1.1, 0.22, 0.85, false, true))
 	var mi := MeshInstance3D.new()
 	mi.name = "Mur"
 	mi.mesh = mesh
@@ -983,6 +999,26 @@ func _fence(st: SurfaceTool, p0: Vector2, p1: Vector2, y: float, i: int, wood: C
 		if float(b[1]) < 1.0:
 			_quad(st, q[3], q[0], q[0] + up, q[3] + up, 0.0, 1.0)
 			_quad(st, q[1], q[2], q[2] + up, q[1] + up, 0.0, 1.0)
+
+
+## Un bloc du muret texturé : case k (0 à 3) de l'image en largeur, v (0 en haut, 1 au pied du bloc) à chaque sommet.
+func _block(st: SurfaceTool, q: Array, k: int, v: Array) -> void:
+	var uv := [Vector2(k * 0.25, v[0]), Vector2((k + 1) * 0.25, v[1]), Vector2((k + 1) * 0.25, v[2]), Vector2(k * 0.25, v[3])]
+	for i in [0, 2, 1, 0, 3, 2]:
+		st.set_uv(uv[i])
+		st.add_vertex(q[i])
+
+
+func _wall_material() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	var n := "barriere_" + ("bois" if kind == CLAIRIERE else "beton")
+	m.shader = preload("res://shaders/muret.gdshader")
+	m.set_shader_parameter("image", Tribune.tex(n + "_a"))
+	m.set_shader_parameter("relief", Quality.hq())
+	if Quality.hq():
+		m.set_shader_parameter("bosses", Tribune.tex(n + "_n"))
+	m.set_shader_parameter("roughness", 0.9 if kind == CLAIRIERE else 0.82)
+	return m
 
 
 ## Clairière : trois endroits de la barrière réparés avec du bois neuf (même règle que le jeu web).

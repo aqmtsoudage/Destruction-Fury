@@ -95,6 +95,10 @@ var _roof_a := 1.0
 var _reflect: Array[VisualInstance3D] = []
 ## Signes du public tenus par 1,5 % des spectateurs (HQ) : [position de la tête, nx, nz].
 var _cfl: Array = []
+## Stade, Stade XL, Clairière : rangs continus de sièges et de spectateurs (Tribune), null ailleurs.
+var trib: Tribune
+## Forêt de la Clairière (Arbres), null ailleurs.
+var arbres: Arbres
 ## Escaliers des gradins : [indice du segment d'anneau, fraction sur ce segment, avec vomitoire].
 var _aisles: Array = []
 ## Premier rang d'un vomitoire : palier devant la porte, les deux rangs suivants sont sous le bloc.
@@ -114,6 +118,8 @@ func _init(p_arena: Arena) -> void:
 	k_decor = Quality.amount("dc")
 	hq = Quality.hq()
 	cn = arena.after_rain
+	if not is_stadium():
+		Tribune.cache.clear()
 	AX = d.half_x
 	AZ = d.half_z
 	AR = d.corner_r
@@ -148,6 +154,11 @@ func _init(p_arena: Arena) -> void:
 	RF = RB + 1.1
 	RD = -10.2
 	OY = 0.0
+
+
+## Stade, Stade XL ou Clairière : tribunes, enrobé, muret et mâts refaits (TB du jeu web).
+func is_stadium() -> bool:
+	return kind in Tribune.KINDS
 
 
 func _ready() -> void:
@@ -231,7 +242,7 @@ func _ready() -> void:
 		add_child(zone)
 	else:
 		_build_outskirts()
-	if not pk:
+	if not pk and kind != Arena.CLAIRIERE:
 		_build_trees()      # Parking : pas de sapins, la zone d'activités et ses hangars (ParkingZone)
 	if kind == Arena.CLAIRIERE:
 		_build_forest()
@@ -339,16 +350,17 @@ func set_night(on: bool) -> void:
 		for m in _town_mats:
 			m.emission_energy_multiplier = 1.1
 		return
+	var tb := is_stadium()          # de jour les feux sont éteints : l'optique se lit par ses reflets
 	for m in _lamp_mats:
-		m.emission_energy_multiplier = 4.0 if on else (0.3 if dawn else 2.0)
+		m.emission_energy_multiplier = 4.0 if on else (0.12 if tb else 0.3 if dawn else 2.0)
 	for sp in _halos:
-		sp.visible = not dawn
+		sp.visible = not dawn and (on or not tb)
 	for nd in _dawn_nodes:
 		nd.visible = not on
 	if _sign_mat:
 		_sign_mat.emission_energy_multiplier = 0.95 if on else 0.35
 	if _fascia_mat:
-		_fascia_mat.emission_energy_multiplier = 3.0 if on else 1.8
+		_fascia_mat.emission_energy_multiplier = 3.0 if on else 0.12 if tb else 1.8
 	if _blimp_mat:
 		_blimp_mat.emission_energy_multiplier = 0.9 if on else 0.05
 	for m in _town_mats:
@@ -548,7 +560,9 @@ func sweep(segs: Array, mat: Material, u_scale: float, cast := false) -> MeshIns
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Double face : en rendu Compatibility, la tôle ouverte du toit ne portait sinon aucune ombre (elle en porte une sur le web).
+	var on := GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if is_stadium() else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	mi.cast_shadow = on if cast else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	return mi
 
@@ -676,7 +690,8 @@ func _build_stands() -> void:
 		sweep([[[0.75, H0], [DB + 0.5, H0]], [[DB + 0.5, H0], [DB + 0.5, 0.0]]], grime(0x77736b, 0.92, 0.9, 0.35, 1.0), 4.0)
 		return
 	sweep([[[0.75, BANK + 0.015], [D0, BANK + 0.015]]], sm(0x4d473f, 0.95), 4.0)
-	sweep([[[D0, 0.0], [D0, BANK]]], sm(0x5a544c, 0.9), 4.0)
+	var tb := is_stadium()
+	sweep([[[D0, 0.0], [D0, BANK]]], sm(0x7a756b if tb else 0x5a544c, 0.9), 4.0)
 	var ads := std()
 	ads.albedo_texture = preload("res://assets/textures/ads.png")
 	ads.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -695,16 +710,16 @@ func _build_stands() -> void:
 		tr.append([[dd, h], [dd + TD, h]])
 		if t < NT - 1:
 			rs.append([[dd + TD, h], [dd + TD, row_h(t + 1)]])
-	sweep(tr, sm(0x323845, 0.85), 4.0, true)
-	sweep(rs, sm(0x3c3935 if cn else 0x5e5852, 0.9), 4.0, true)    # Casse auto : contremarches moins claires, il fait nuit
+	sweep(tr, sm(0x6f6b63 if tb else 0x323845, 0.85), 4.0, true)
+	sweep(rs, sm(0x3c3935 if cn else 0x625e57 if tb else 0x5e5852, 0.9), 4.0, true)    # Casse auto : contremarches moins claires, il fait nuit
 	if kind == Arena.CITY:
 		return
 	# Mur du fond.
 	sweep([[[DB, HB], [DB, HB + 1.3]], [[DB, HB + 1.3], [DB + 0.5, HB + 1.3]], [[DB + 0.5, HB + 1.3], [DB + 0.5, OY]]],
-		sm(0x4b4038, 0.9), 4.0, true)
+		sm(0x7d786e if tb else 0x4b4038, 0.9), 4.0, true)
 	if kind == Arena.CLAIRIERE:
 		# Flancs des tribunes, là où elles s'arrêtent.
-		var cap := sm(0x4b4038, 0.9)
+		var cap := sm(0x7d786e, 0.9)
 		for s in [-1.0, 1.0]:
 			var ln := DB + 0.5 - 0.75
 			var bm := BoxMesh.new()
@@ -714,11 +729,15 @@ func _build_stands() -> void:
 			mi.material_override = cap
 			mi.position = Vector3(s * (AR + 0.75 + ln * 0.5), (HB + 1.3) * 0.5, -0.25)
 			add_child(mi)
-	_aisle_init()
-	_build_stairs()
-	_build_rail()
-	if not cn:
-		_build_seats()
+	if tb:
+		trib = Tribune.new(self)
+		add_child(trib)
+	else:
+		_aisle_init()
+		_build_stairs()
+		_build_rail()
+		if not cn:
+			_build_seats()
 	var dm := BoxMesh.new()
 	var det := _multimesh(dm, grime(0xffffff, 0.85, 0.7, 0.2, 0.6, false, true), _det.size(), true, false, true)
 	for i in _det.size():
@@ -740,8 +759,6 @@ func _aisle_init() -> void:
 			i += 1
 		var den := float(r[i + 1][4]) - float(r[i][4])
 		var f := clampf((s - float(r[i][4])) / den, 0.0, 1.0) if den > 0.0 else 0.0
-		if _north_cut(r[i][3]) or _north_cut(r[i + 1][3]):
-			continue
 		_aisles.append([i, f, k % 2 == 0])
 
 
@@ -836,10 +853,7 @@ func _build_rail() -> void:
 	var n := int(tot / 2.0)
 	var j := [0]
 	for k in n:
-		var p := ring_at(r, k * tot / n, j)
-		if _north_cut(p[3]):
-			continue
-		_box(p, 0.0, H0 + 0.5, 0.06, 1.0, 0.06, 0x8d9399)
+		_box(ring_at(r, k * tot / n, j), 0.0, H0 + 0.5, 0.06, 1.0, 0.06, 0x8d9399)
 
 
 ## Sièges en plastique (MultiMesh) : un tous les 55 cm sur chaque gradin, sauf dans les escaliers.
@@ -847,15 +861,12 @@ func _build_rail() -> void:
 func _build_seats() -> void:
 	# Les arènes sans sièges (City, Champ de maïs) quittent _build_stands avant cet appel.
 	var palettes := {
-		Arena.STADE: [0x1f4e8c, 0x8f9aa6],
-		Arena.CLAIRIERE: [0x356b33, 0x8c7d5c],
 		Arena.SKATEPARK: [0x1f7f7a, 0xb08a22],
 		Arena.DOME: [0x3a3f49, 0xb0540f],
-		Arena.STADE_XL: [0xa32a22, 0xa9a69d],
 		Arena.CASSE: [0x514b43, 0x80715c],
 		Arena.PARKING: [0x414a53, 0x88939c],
 	}
-	var pal: Array = palettes.get(kind, palettes[Arena.STADE])
+	var pal: Array = palettes[kind]
 	var c0 := srgb(pal[0])
 	var c1 := srgb(pal[1])
 	var xf: Array[Transform3D] = []
@@ -873,8 +884,6 @@ func _build_seats() -> void:
 			if _in_aisle(zones, s, jz, 0.3):
 				continue
 			var p := ring_at(r, s, j)
-			if _north_cut(p[3]):
-				continue
 			var nrm := Vector3(p[2], 0.0, p[3])
 			xf.append(Transform3D(Basis(Vector3(p[3], 0.0, -float(p[2])), Vector3.UP, nrm), Vector3(p[0], h, p[1])))
 			# Bloc : numéro de la zone suivante (jz), décalé si le siège est après elle.
@@ -921,6 +930,18 @@ static func _seat_mesh(lite: bool) -> ArrayMesh:
 	return st.commit()
 
 
+## Sous-face du toit : bacs acier, pannes et coulures (tools/gen_tribune_tex.py), à peine éclairée par le sol.
+func _under_mat() -> StandardMaterial3D:
+	var m := std()
+	m.albedo_texture = Tribune.tex("stade_toit")
+	m.emission_enabled = true
+	m.emission_texture = m.albedo_texture
+	m.emission_energy_multiplier = 0.06
+	m.roughness = 0.8
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
 func _build_roof() -> void:
 	# Toit en porte-à-faux : tôle ondulée, sous-face sombre, bandeau lumineux, poteaux et poutres.
 	var roof := std()
@@ -942,10 +963,10 @@ func _build_roof() -> void:
 	_reflect.append(sweep([[[DB + 0.6, RB], [RD, RF]]], roof, 1.6, cast))
 	_roof_add(roof, op)
 	if kind != Arena.SKATEPARK:
-		var under := sm(0x2e2b28, 0.8, 0.5)
+		var under: Material = _under_mat() if is_stadium() else sm(0x2e2b28, 0.8, 0.5)
 		sweep([[[DB + 0.6, RB - 0.32], [RD, RF - 0.32]]], under, 4.0)
 		_roof_add(under)
-	var frame := sm(0x26231f, 0.7)
+	var frame := sm(0x4a5560 if is_stadium() else 0x26231f, 0.7)
 	var frame_mi := sweep([[[RD, RF - 0.9], [RD, RF + 0.06]], [[RD, RF - 0.9], [RD + 0.5, RF - 0.9]]], frame, 4.0)
 	_over_sheet(frame_mi, frame)
 	_roof_add(frame)
@@ -963,8 +984,9 @@ func _build_roof() -> void:
 	var beam_mesh := BoxMesh.new()
 	beam_mesh.size = Vector3(0.32, 0.5, 1.0)
 	# Poteaux et poutres : ombres portées, pas reçues (comme le jeu web).
-	var beam_m := sm(0x3a3632, 0.6, 0.7, false)
-	var cols := _multimesh(col_mesh, sm(0x3a3632, 0.6, 0.7, false), n, false, false, true)
+	var steel := 0x8b9092 if is_stadium() else 0x3a3632
+	var beam_m := sm(steel, 0.6, 0.7, false)
+	var cols := _multimesh(col_mesh, sm(steel, 0.6, 0.7, false), n, false, false, true)
 	var beams := _multimesh(beam_mesh, beam_m, n * 2, false, false, true)
 	_over_sheet(get_child(get_child_count() - 1), beam_m)
 	_roof_add(beam_m)
@@ -1427,14 +1449,25 @@ func _build_terraces() -> void:
 
 
 func _build_crowd() -> void:
+	if trib:
+		crowd_points = trib.heads
+		_crowd_mats.append(trib.mat)
+		_time_mats.append(trib.mat)
+		for f: Array in trib.flags:
+			_cfl.append([f[0], f[1], f[2], false])
+		var xs: Array[Transform3D] = []
+		var no: Array[bool] = []
+		for g: Array in trib.signs:
+			xs.append(Transform3D(Basis(Vector3.UP, float(g[1])), g[0]))
+			no.append(false)
+		_build_crowd_signs(xs, no, 0.95, 0.75)
+		return
 	var TINTS := [0xc0392b, 0x2e5e8c, 0xe0b12b, 0xdedad0, 0x3f7a3a, 0x7a4a2a, 0x222222, 0xff6a13, 0x6b5b95, 0x1f8f8a]
 	var xf: Array[Transform3D] = []
 	var cols: Array[Color] = []
 	var signs: Array[Transform3D] = []
 	var sign_off: Array[bool] = []
-	# Stade XL : public moins serré hors HQ ; 12 500 spectateurs au plus (26 000 au Stade XL).
-	var spacing := 1.4 if (AS > 1.0 and not hq) else 1.0
-	var ncr := 26000 if AS > 1.0 else 12500
+	var ncr := 12500
 	var ci := 0
 	for t in NT:
 		var dd := D0 + t * TD + TD * 0.5
@@ -1447,11 +1480,11 @@ func _build_crowd() -> void:
 		var s := rng.randf_range(0.0, 0.6)
 		while s < tot and ci < ncr:
 			var here := s
-			s += rng.randf_range(0.56, 0.74) * spacing
+			s += rng.randf_range(0.56, 0.74)
 			if rng.randf() < 0.13 + t * 0.012 + (0.2 if kind == Arena.SKATEPARK else 0.0):
 				continue
 			var p := ring_at(r, here, j)
-			if _north_cut(p[3]) or (kind == Arena.MAIS and not MaisDecor.crowd_at(p[0], p[1])):
+			if kind == Arena.MAIS and not MaisDecor.crowd_at(p[0], p[1]):
 				continue
 			var up := 1.45 if (rng.randf() < 0.3 or kind == Arena.CITY or kind == Arena.MAIS or kind == Arena.PARKING) else 1.0
 			var yaw := atan2(-float(p[2]), -float(p[3])) + rng.randf_range(-0.3, 0.3)
@@ -1490,12 +1523,15 @@ func _build_crowd() -> void:
 		mm.set_instance_transform(i, xf[i])
 		mm.set_instance_color(i, cols[i])
 
-	# Pancartes : panneau + manche, case de l'atlas choisie par instance (plus grandes en HQ).
+	_build_crowd_signs(signs, sign_off, 1.6 if hq else 1.2, 0.85 if hq else 0.7)
+
+
+## Pancartes : panneau (W m de large, à S m au-dessus des têtes) + manche, case de l'atlas choisie par instance.
+## sign_off : place tirée mais laissée vide.
+func _build_crowd_signs(signs: Array[Transform3D], sign_off: Array[bool], W: float, S: float) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var W := 1.6 if hq else 1.2
 	var H := W * 0.5
-	var S := 0.85 if hq else 0.7
 	var board := [Vector3(-W / 2, S, 0.16), Vector3(W / 2, S, 0.16), Vector3(W / 2, S + H, 0.16), Vector3(-W / 2, S + H, 0.16)]
 	var buv := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
 	for i in [0, 2, 1, 0, 3, 2]:
@@ -1559,6 +1595,27 @@ func _build_lights() -> void:
 		_glow_far.render_priority = -101
 	var gq := QuadMesh.new()
 	gq.size = Vector2.ONE
+	var tb := is_stadium()
+	var lat_m: StandardMaterial3D
+	var case_m: ShaderMaterial
+	if tb:
+		# Mât en treillis (tôle découpée) et têtes à 18 optiques, comme latM et hdM du jeu web.
+		lat_m = std()
+		lat_m.albedo_texture = Tribune.tex("stade_treillis")
+		lat_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		lat_m.alpha_scissor_threshold = 0.45
+		if Quality.a2c():
+			lat_m.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
+			lat_m.alpha_antialiasing_edge = 0.3
+		lat_m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		lat_m.roughness = 0.55
+		lat_m.metallic = 0.4
+		lat_m.uv1_scale = Vector3(4.0, 28.0 * AS, 1.0)       # la hauteur d'un CylinderMesh n'occupe que la moitié de l'image
+		case_m = sm(0x3a3f44, 0.6, 0.7, false)
+		lamp_m.albedo_texture = Tribune.tex("stade_projo")
+		lamp_m.emission_texture = lamp_m.albedo_texture
+		lamp_m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		lamp_m.roughness = 0.35
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			var dome := kind == Arena.DOME
@@ -1576,12 +1633,31 @@ func _build_lights() -> void:
 				p.mesh = cyl
 				p.material_override = pole_m
 				p.position = Vector3(x, (9.0 if mast else 16.0 * k), z)
+				if tb:
+					cyl.top_radius = 0.62
+					cyl.bottom_radius = 1.15
+					cyl.radial_segments = 4
+					cyl.rings = 1
+					cyl.cap_top = false
+					cyl.cap_bottom = false
+					p.material_override = lat_m
+					p.rotation.y = atan2(x, z) + PI * 0.25
 				add_child(p)
 			var hb := BoxMesh.new()
-			hb.size = Vector3(2.6, 1.1, 0.4) if mast else Vector3(5.0, 2.4, 0.5)
+			hb.size = Vector3(2.6, 1.1, 0.4) if mast else Vector3(5.0, 2.9 if tb else 2.4, 0.5)
 			var hd := MeshInstance3D.new()
 			hd.mesh = hb
-			hd.material_override = lamp_m
+			hd.material_override = case_m if tb else lamp_m
+			if tb:
+				var fq := QuadMesh.new()
+				fq.size = Vector2(5.0, 2.9)
+				var fc := MeshInstance3D.new()
+				fc.mesh = fq
+				fc.material_override = lamp_m
+				fc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				fc.position.z = -0.26
+				fc.rotation.y = PI
+				hd.add_child(fc)
 			hd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(hd)
 			var tgt := Vector3(x * 0.3, 0.0, z * 0.3) if dome else Vector3.ZERO
@@ -2122,95 +2198,34 @@ static func forest_layout(ar: float, n := 1000) -> Array:
 			continue
 		if Vector2(x, z).distance_to(TOWER) < 5.0:
 			continue
-		var k0 := 0.75 + 0.6 * fh(i, 5)
-		if r < ar + 14.0:
-			k0 *= 1.15
+		var k0 := (0.75 + 0.6 * fh(i, 5)) * (1.15 if r < ar + 14.0 else 1.0 + 0.85 * smoothstep(10.0, 60.0, r - ar))
 		var t := [x, z, fh(i, 4) < 0.62, k0, fh(i, 6) * 6.283, int(fh(i, 7) * 5.0), fh(i, 8), r]
 		(edge if r < ar + 14.0 else rest).append(t)
 	rest.sort_custom(func(p: Array, q: Array) -> bool: return float(p[6]) < float(q[6]))
 	return edge + rest
 
 
-## Forêt de la Clairière, du côté nord : sapins et feuillus en bosquets, lisière plus haute avec
-## l'empattement des racines et de la mousse au pied des troncs, lointain plus froid et moins
-## contrasté (couleur de chaque arbre mêlée au gris-bleu du brouillard de l'aube).
+## Forêt de la Clairière, du côté nord : bosquets et clairières de forest_layout, puis une couronne d'arbres plus hauts qui
+## ferme le lointain (rien au sud à moins de 78 m du bord : tribunes et village). « Décors » garde la lisière d'abord, au
+## moins 30 % de la forêt. Mêmes places que le jeu web.
 func _build_forest() -> void:
-	var trees := forest_layout(AR)
-	trees = trees.slice(0, roundi(trees.size() * (0.3 + 0.7 * k_decor)))     # au moins 30 % de la forêt
-	var n := trees.size()
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.18
-	trunk.bottom_radius = 0.28
-	trunk.height = 3.0
-	trunk.radial_segments = 6
-	trunk.rings = 1
-	var con := CylinderMesh.new()
-	con.top_radius = 0.0
-	con.bottom_radius = 2.2
-	con.height = 5.5
-	con.radial_segments = 8
-	con.rings = 1
-	var root := CylinderMesh.new()
-	root.top_radius = 0.27
-	root.bottom_radius = 0.66
-	root.height = 0.55
-	root.radial_segments = 7
-	root.rings = 1
-	var moss := CylinderMesh.new()
-	moss.top_radius = 1.05
-	moss.bottom_radius = 1.3
-	moss.height = 0.06
-	moss.radial_segments = 10
-	moss.rings = 1
-	var leaf := _sway_mat(0xffffff, 0.95)      # couleur de chaque arbre (MultiMesh)
-	var trk := _multimesh(trunk, mat(0x4a3524, 1.0, 0.0, false), n, false, false, true)
-	var cm := _multimesh(con, leaf, n * 2, true, false, true)
-	var bm := _multimesh(_bush_mesh(2.4), leaf, n, true, false, true)
-	var rm := _multimesh(root, mat(0x3b2a1c, 1.0, 0.0, false), n)
-	var mm_mat := mat(0xffffff, 1.0, 0.0, false)
-	mm_mat.vertex_color_use_as_albedo = true
-	var mo := _multimesh(moss, mm_mat, n, true)
-	var gC := [0x1f3d1c, 0x2a4a22, 0x233a1a, 0x34562a, 0x1b331a]
-	var gR := [0x3e6b2c, 0x4f7a30, 0x5c7d2a, 0x6b8a33, 0x3a5e28]
-	var haze := srgb(0x56687a)
-	var nc := 0
-	var nr := 0
-	var nt := 0
-	var ne := 0
-	for t in trees:
-		var x: float = t[0]
-		var z: float = t[1]
-		var k0: float = t[3]
-		var rot: float = t[4]
-		var ci: int = t[5]
-		var r: float = t[7]
-		var far := smoothstep(AR + 18.0, AR + 72.0, r) * 0.42
-		trk.set_instance_transform(nt, Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * k0), Vector3(x, 1.5 * k0, z)))
-		nt += 1
-		if t[2]:
-			for k in 2:
-				var k2 := k0 * (1.0 - k * 0.3)
-				var b := Basis(Vector3.UP, rot + k * 1.3).scaled_local(Vector3(k2, k0 * (1.0 - k * 0.15), k2))
-				cm.set_instance_transform(nc, Transform3D(b, Vector3(x, (3.6 + k * 2.4) * k0, z)))
-				cm.set_instance_color(nc, srgb(gC[(ci + k) % 5]).lerp(haze, far))
-				nc += 1
-		else:
-			var b := Basis.from_euler(Vector3(sin(rot * 3.7) * 0.3, rot, 0.0))
-			b = b.scaled_local(Vector3(k0 * (1.05 + 0.15 * sin(rot * 5.1)), k0 * (0.97 + 0.12 * sin(rot * 2.3)), k0 * (1.05 + 0.15 * cos(rot * 4.3))))
-			bm.set_instance_transform(nr, Transform3D(b, Vector3(x, 4.2 * k0, z)))
-			bm.set_instance_color(nr, srgb(gR[ci]).lerp(haze, far))
-			nr += 1
-		if r < AR + 14.0:
-			rm.set_instance_transform(ne, Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * k0), Vector3(x, 0.24 * k0, z)))
-			var ms := k0 * (0.9 + 0.5 * fh(int(rot * 1000.0), 9))
-			mo.set_instance_transform(ne, Transform3D(Basis(Vector3.UP, rot).scaled_local(Vector3(ms, 1.0, ms * 0.8)), Vector3(x, 0.0, z)))
-			mo.set_instance_color(ne, srgb([0x3f5224, 0x4a5a26, 0x56602c][ci % 3]))
-			ne += 1
-	_fit(trk, nt)
-	_fit(cm, nc)
-	_fit(bm, nr)
-	_fit(rm, ne)
-	_fit(mo, ne)
+	var fl := forest_layout(AR)
+	var l: Array = []
+	for t: Array in fl.slice(0, roundi(fl.size() * (0.3 + 0.7 * k_decor))):
+		l.append([t[0], 0.0, t[1], float(t[3]) * 0.86, [0, 0, 1, 2, 3][t[5]] if t[2] else 4 + int([0, 1, 2, 3, 0][t[5]]), fh(int(float(t[4]) * 1000.0), 21)])
+	for i in roundi(260 * k_decor):
+		var a := fh(i + 7000, 1) * TAU
+		var r := AR + DB + 30.0 + fh(i + 7000, 2) * 88.0
+		var x := cos(a) * r
+		var z := sin(a) * r
+		if (z > 0.0 and r < AR + 78.0) or _occupied(x, z, 2.0):
+			continue
+		l.append([x, -0.03, z, 1.1 + 0.6 * fh(i + 7000, 3), int(fh(i + 7000, 4) * 8.0), fh(i + 7000, 5)])
+	arbres = Arbres.new(l)
+	add_child(arbres)
+	for m in arbres.materials():
+		_time_mats.append(m)
+		_wind_mats.append(m)
 	_build_dawn()
 
 
@@ -2241,6 +2256,7 @@ func _build_dawn() -> void:
 	var gm := ShaderMaterial.new()
 	gm.shader = preload("res://shaders/grass_tuft.gdshader")
 	gm.set_shader_parameter("tuft_tex", preload("res://assets/arenas/ground/tuft.webp"))
+	gm.set_shader_parameter("reflet", 0.12)
 	gm.set_shader_parameter("g_origin", Vector2(d.origin_x, d.origin_z))
 	gm.set_shader_parameter("g_size", Vector2(d.cells_x, d.cells_z))
 	if arena.marks:
@@ -2252,7 +2268,7 @@ func _build_dawn() -> void:
 		var h: float = g[2]
 		var b := Basis(Vector3.UP, h * 37.0).scaled(Vector3(2.0 + h, 3.0 + 1.6 * fh(j, 11), 2.0 + h))
 		gq.set_instance_transform(j, Transform3D(b, Vector3(g[0], -0.02, g[1])))
-		var c := Color(0.95, 1.0, 0.62).lerp(Color(1.15, 1.0, 0.55), fh(j, 12))
+		var c := Color(1.2, 0.95, 0.75).lerp(Color(1.55, 1.0, 0.8), fh(j, 12))
 		gq.set_instance_color(j, c)
 
 	# Pneus à moitié enterrés : une rangée plantée debout près de la tour, deux couchés plus loin.

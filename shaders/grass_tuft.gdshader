@@ -12,6 +12,7 @@ uniform sampler2D flat_mask : filter_nearest, repeat_disable;
 uniform vec2 g_origin = vec2(77.0, 52.0);
 uniform vec2 g_size = vec2(154.0, 104.0);
 uniform float wind = 0.3;
+uniform float reflet = 1.0;       // Stade, Clairière : soleil bas, le reflet rasant blanchissait l'herbe sèche
 
 varying vec3 v_n;
 
@@ -47,6 +48,7 @@ void fragment() {
 	ALPHA_ANTIALIASING_EDGE = 0.4;
 	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
 	ROUGHNESS = 0.9;
+	SPECULAR = 0.5 * reflet;
 	METALLIC = 0.0;
 	NORMAL = normalize(v_n);
 }

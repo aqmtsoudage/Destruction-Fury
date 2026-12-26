@@ -5,7 +5,7 @@
 //   THREE_JS=/chemin/three.min.js [DOCS=/autre/docs] [NUIT=1] [TEMPS=rain] [MOB=1] [MODE=classic] [LARGEUR=1280] [HAUT=720] [QX='{"rf":0}'] \
 //     node tools/regression/realisme_web.js <arène> <qualité 0-3> <préfixe> <vues> [images_mesurées]
 // Vues : « g1 », « o1 », « e3 » (caméra de poursuite du jeu derrière ce véhicule, les deux autres devant) ; <id>_34, _peinture, _verre,
-//   _phares, _pneu, _profil, _arriere (gros plans dans l'arène) ; « cote » (g1 entre deux voitures à 3 m, flanc vu de près) ; « virage », « choc » (après trois chocs) ; « recul » (marche arrière au clavier : ligne RECUL, [image, vitesse avant, angle de la caméra autour de la voiture], et quatre captures) ; « partie » (match des IA :
+//   _phares, _pneu, _profil, _arriere (gros plans dans l'arène) ; « cote » (g1 entre deux voitures à 3 m, flanc vu de près) ; « virage », « choc » (après trois chocs) ; « libre:x/y/z/X/Y/Z » (caméra posée, point visé) ; « recul » (marche arrière au clavier : ligne RECUL, [image, vitesse avant, angle de la caméra autour de la voiture], et quatre captures) ; « partie » (match des IA :
 //   survivants, erreurs, mémoire) ; « film » (FILM_S secondes de partie d'une traite, 30 images par
 //   seconde, dans <préfixe>_film/ : la voiture du joueur est conduite au clavier, puis « Regarder la fin » si elle est éliminée ; compter 1,5 s par image).
 // Rendu et compilation coupés hors des captures (chargement six fois plus court) ; CHARGE=1 : chargement réel, à mesurer à part.
@@ -101,6 +101,9 @@ const srv = http.createServer((rq, rs) => {
       if (kind) await p.evaluate(([id, c]) => window.__close(id, c), [id, CLOSE[kind]]);
       await shot(v); if (nTime && !kind) await time(v, nTime);
       await p.evaluate(() => { window.__derby.DBG.cam = null; });
+    } else if (v.startsWith('libre:')) {   // caméra posée : libre:x/y/z/X/Y/Z (place, point visé)
+      if (cur !== 'g1') { await p.evaluate(() => window.__scene('g1', 12, 0)); cur = 'g1'; }
+      await p.evaluate(c => { window.__derby.DBG.cam = c; }, v.slice(6).split('/').map(Number)); await shot('libre' + views.indexOf(v)); if (nTime) await time(v, nTime); await p.evaluate(() => { window.__derby.DBG.cam = null; });
     } else if (v === 'cote') {
       await p.evaluate(() => window.__scene('g1', 12, 0));
       await p.evaluate(() => { const D = window.__derby, f = D.cars.find(c => c.T.id === 'g1'), n = Math.cos(f.h), s = Math.sin(f.h); for (const [id, x, z] of [['o1', -3, .4], ['e3', 3.1, -.6]]) { const c = D.cars.find(k => k.T.id === id); window.__put(c, f.x + n * x + s * z, f.z - s * x + n * z, f.h, 0); } });

@@ -1,3 +1,12 @@
+# Stade et Clairière · claude/affectionate-sagan-iraedg
+
+## État livré · tribunes, forêt, muret, piste et lumière refaits, Web et Godot
+
+26 décembre 2026. Public de 120 personnes rendu dans Blender, tribunes couvertes, forêt en images éclairées par le soleil de l'heure, bitume usé, murets en béton et en bois. Détail, mesures et essais retirés dans log.md. Branche posée sur la PR 263 : fusionner celle-ci d'abord.
+
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ non vérifié sur ces deux arènes.
+- Prochaine action : relief des sols (bitume, herbe, terre, sable) dans toutes les arènes, puis onglet « PC » des réglages avec des textures plus fines.
+
 # Vue « Dynamique » · feat/realism-ingame
 
 ## État livré · cinquième vue du bouton « Vue », Web et Godot

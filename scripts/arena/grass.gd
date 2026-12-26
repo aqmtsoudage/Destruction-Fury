@@ -70,6 +70,10 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 	var AZ := d.half_z
 	var xl := arena.kind == Arena.STADE_XL
 	var wood := arena.kind == Arena.BOIS
+	# Teinte des touffes : vert moins vif au Stade et à la Clairière, assorti à leur sol.
+	var tb := arena.kind in Tribune.KINDS
+	var lo := Vector3(1.05, 0.8, 0.85) if tb else Vector3(0.85, 0.9, 0.75)
+	var hi := Vector3(1.4, 1.0, 1.05) if tb else Vector3(1.05, 1.1, 0.95)
 	var turf := PackedByteArray()
 	turf.resize(d.mud.size())
 	var ng := int((30000.0 if xl else 12000.0 if wood else 20000.0) * 1.5)
@@ -109,7 +113,7 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 		var b := Basis(Vector3.UP, r).scaled(Vector3(s, s * sy, s))
 		cid.append(clampi(int((x + AX) / CHUNK), 0, nx - 1) + clampi(int((z + AZ) / CHUNK), 0, nz - 1) * nx)
 		all.append_array([b.x.x, b.y.x, b.z.x, x, b.x.y, b.y.y, b.z.y, y, b.x.z, b.y.z, b.z.z, z,
-			rng.randf_range(0.85, 1.05), rng.randf_range(0.9, 1.1), rng.randf_range(0.75, 0.95), 1.0])
+			rng.randf_range(lo.x, hi.x), rng.randf_range(lo.y, hi.y), rng.randf_range(lo.z, hi.z), 1.0])
 		count += 1
 	# Regroupe les touffes par carré (un MultiMesh chacun).
 	var start := PackedInt32Array()
@@ -130,6 +134,7 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 	_tuft_mat = ShaderMaterial.new()
 	_tuft_mat.shader = preload("res://shaders/grass_tuft.gdshader")
 	_tuft_mat.set_shader_parameter("tuft_tex", preload("res://assets/arenas/ground/tuft.webp"))
+	_tuft_mat.set_shader_parameter("reflet", 0.12 if tb else 1.0)
 	_tuft_mat.set_shader_parameter("g_origin", Vector2(d.origin_x, d.origin_z))
 	_tuft_mat.set_shader_parameter("g_size", Vector2(d.cells_x, d.cells_z))
 	if arena.marks:

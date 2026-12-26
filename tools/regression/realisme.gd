@@ -4,7 +4,7 @@ extends SceneTree
 ## Usage (affichage virtuel, rendu logiciel) :
 ##   xvfb-run -a godot --rendering-method mobile|gl_compatibility --path . --script tools/regression/realisme.gd -- \
 ##     <arène> <qualité 0-3> <préfixe> <vues> [images_mesurées] [véhicule] [largeur]
-## Vues : poursuite, 34, peinture, verre, phares, pneu, profil, arriere, recul (marche arrière imposée : ligne RECUL,
+## Vues : libre:x/y/z/X/Y/Z (caméra posée, point visé ; image libre<rang>), poursuite, 34, peinture, verre, phares, pneu, profil, arriere, recul (marche arrière imposée : ligne RECUL,
 ## [image, ms, angle de la caméra autour de la voiture]). FI=<0|1> force le réglage Finition. CAM=<0 à 4> : vue (4 : dynamique). NUIT=1 ; TEMPS=rain (établi tout de suite) ; JOUR=<0 à 1> (bois) ;
 ## RF=<0 à 2> force le réglage Reflets. Temps d'image : llvmpipe ou lavapipe, valable en relatif seulement.
 
@@ -107,6 +107,12 @@ func run() -> void:
 			continue
 		if v == "poursuite":
 			await _shoot(m, m.cam, "%s_%s.png" % [prefix, v])
+			continue
+		if v.begins_with("libre:"):
+			var w3 := v.trim_prefix("libre:").split_floats("/")
+			free.global_position = Vector3(w3[0], w3[1], w3[2])
+			free.look_at(Vector3(w3[3], w3[4], w3[5]), Vector3.UP)
+			await _shoot(m, free, "%s_libre%d.png" % [prefix, views.find(v)])
 			continue
 		var t: Dictionary = load("res://scripts/data/vehicle_types.gd").TYPES[car_id]
 		var q: Array = CLOSE[v]
