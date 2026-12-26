@@ -52,6 +52,7 @@ uniform float grain = 1.0;                    // force du grain de l'enrobé (Sk
 uniform bool fissures = true;                 // faïençage de l'enrobé (HQ) ; faux au Skatepark : dalles de béton sciées
 uniform bool usure = false;                   // Stade, Stade XL, Clairière : usure répétée tous les 32 m (R éclat de l'enrobé, G rugosité, B herbe rase ou dense)
 uniform vec3 usure_c = vec3(1.9);
+uniform float usure_plat = 1.0;               // 0 au Parking : la peinture garde ses taches, ses brûlures et ses traces
 uniform float gloss = 1.0;                    // reflet du sol sec (Parking de jour : 0,4, le soleil bas blanchissait le bitume et effaçait le marquage)
 uniform float relief = 1.0;                   // force du petit relief et du reflet (Champ de maïs : terre poudreuse, soleil rasant)
 uniform vec3 shade_tint = vec3(0.36, 0.42, 0.55);
@@ -72,6 +73,8 @@ uniform sampler2D ripples : filter_linear, repeat_disable;
 // Casse auto après la pluie : aspect seulement, indépendant de `wet` (que la voiture lit pour
 // l'adhérence). spill : x, z, rayon et force du reflet chaud du hangar dans les flaques.
 uniform float after_rain = 0.0;
+// Casse auto, Standard et plus : pellicule d'huile par plaques dans les flaques (0 = sans).
+uniform float oil_film = 0.0;
 uniform vec4 spill = vec4(0.0);
 // Lampes de la Casse auto, calculées aux sommets (un tous les 0,5 m) au lieu de vraies lumières à chaque pixel :
 // projecteur (place, axe) et lampe d'atelier, posés par CasseNight avec les mêmes valeurs que ses lumières ; phares
@@ -553,7 +556,7 @@ void fragment() {
 		vec3 us = texture(asp_tex, mat2(vec2(0.96, -0.28), vec2(0.28, 0.96)) * p * 0.03125).rgb;
 		us_r = (us.g - 0.5) * v_tar;
 		float a = dot(pbr ? c0 : c, vec3(0.3333));          // sur la peinture seule, sinon le grain de l'atlas serait aplani ; mouchetures de la peinture du sol resserrées (plus claires ici que dans le canvas du web : 0.72, 0.09, 0.2)
-		c *= mix(1.0, clamp(0.043 / max(a, 0.01), 0.4, 1.7), v_tar * mix(0.85, 0.96, g_pf) * (1.0 - smoothstep(0.12, 0.26, a)));
+		c *= mix(1.0, clamp(0.043 / max(a, 0.01), 0.4, 1.7), v_tar * usure_plat * mix(0.85, 0.96, g_pf) * (1.0 - smoothstep(0.12, 0.26, a)));
 		c *= mix(1.0, clamp(0.05 / max(a, 0.01), 0.35, 1.0), md * 0.8);      // taches claires de la terre atténuées
 		c *= mix(vec3(1.0), us.r * usure_c, v_tar) * mix(1.0, 0.72 + 0.56 * us.b, md);
 		vec3 gc = mix(c * vec3(0.68, 0.6, 0.62), vec3(dot(c, vec3(0.35, 0.6, 0.05))) * vec3(1.12, 0.88, 0.42), smoothstep(0.62, 0.2, us.b) * 0.6) * (0.56 + 0.8 * us.b);
@@ -652,7 +655,15 @@ void fragment() {
 			vec3 vw = normalize(CAMERA_POSITION_WORLD - wp);
 			vec2 rg = vec2(g_nz.x - 0.5, g_nz.y * 0.3);
 			vec3 rs = reflect(-vw, normalize(vec3(rg.x * 0.05, 1.0, rg.y * 0.05)));
-			em += ember_sky(rs) * (0.04 + 0.96 * pow(1.0 - clamp(rs.y, 0.0, 1.0), 5.0)) * g_pd * (1.0 + rg.x);
+			// Pellicule d'huile : le miroir prend les couleurs du film, qui glissent avec le regard (mêmes chiffres que le jeu web).
+			vec3 fl = vec3(1.0);
+			if (oil_film > 0.5) {
+				float ol = g_pd * smoothstep(0.5, 0.68, vn2(p * 0.21 + 3.0));
+				if (ol > 0.01) {
+					fl = mix(fl, (0.5 + 0.5 * cos(6.2832 * (g_nz.x * 1.6 + (1.0 - vw.y) * 2.2 + vec3(0.0, 0.33, 0.67)))) * 1.8, ol * 0.8);
+				}
+			}
+			em += ember_sky(rs) * (0.04 + 0.96 * pow(1.0 - clamp(rs.y, 0.0, 1.0), 5.0)) * g_pd * (1.0 + rg.x) * fl;
 			float sp = smoothstep(spill.z, 0.0, length((p - spill.xy) * vec2(0.9, 0.55))) * spill.w;
 			em += vec3(1.0, 0.52, 0.18) * sp * (g_pd * 0.6 * pow(1.0 - clamp(vw.y, 0.0, 1.0), 1.6) + g_dm * 0.1);
 			if (hl_n > 0) {
@@ -668,7 +679,7 @@ void fragment() {
 					float dv = smoothstep(0.15, 0.7, dot(-ld, hl_dir[i].xyz));
 					sh += lobe * dv * hl_pos[i].w / (1.0 + dl * dl * 0.004);
 				}
-				em += vec3(1.0, 0.9, 0.72) * sh * 5.0 * (g_pd + g_dm * 0.18);
+				em += vec3(1.0, 0.9, 0.72) * sh * 5.0 * (g_pd + g_dm * 0.18) * fl;
 			}
 		}
 		EMISSION = df_out(em);

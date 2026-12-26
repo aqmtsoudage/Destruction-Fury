@@ -5,6 +5,8 @@ extends RefCounted
 ## Données : assets/arenas/casse_epaves_data.gd (même contenu que docs/maps/casse_epaves.bin, lu par le web).
 
 const DATA := preload("res://assets/arenas/casse_epaves_data.gd")
+## Les mêmes voitures en 260 triangles au plus : carcasses des terrasses (ArenaDecor), vues à 20 m et plus.
+const DATA_LOIN := preload("res://assets/arenas/casse_carcasses_data.gd")
 ## Couleur de sommet : 0 peinture (prend la couleur de l'instance), 1 bas de caisse, 2 vitre.
 const SHADE := [1.0, 0.1, 0.05]
 ## Emprise d'une épave : celle de la boîte de collision de la pile (arena.gd, _build_stacks).
@@ -12,16 +14,28 @@ const FOOT_L := 4.45
 const FOOT_W := 1.9
 
 static var _cache: Array[ArrayMesh] = []
+static var _cache_loin: Array[ArrayMesh] = []
 
 
 ## Une surface par voiture, ombrée à plat, ramenée dans l'emprise de la pile ; avant vers +Z, base au sol.
 static func meshes() -> Array[ArrayMesh]:
-	if not _cache.is_empty():
-		return _cache
-	var raw := Marshalls.base64_to_raw(DATA.B64)
+	if _cache.is_empty():
+		_decode(DATA.B64, _cache)
+	return _cache
+
+
+## Carcasses simplifiées des terrasses, mêmes cinq voitures, même emprise.
+static func carcasses() -> Array[ArrayMesh]:
+	if _cache_loin.is_empty():
+		_decode(DATA_LOIN.B64, _cache_loin)
+	return _cache_loin
+
+
+static func _decode(b64: String, out: Array[ArrayMesh]) -> void:
+	var raw := Marshalls.base64_to_raw(b64)
 	if raw.size() < 5 or raw.slice(0, 4).get_string_from_ascii() != "EPV1":
 		push_error("CasseEpaves : données illisibles")
-		return _cache
+		return
 	var n := raw.decode_u8(4)
 	var off := 5
 	for _c in n:
@@ -67,5 +81,4 @@ static func meshes() -> Array[ArrayMesh]:
 		arr[Mesh.ARRAY_COLOR] = col
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		_cache.append(m)
-	return _cache
+		out.append(m)

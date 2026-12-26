@@ -28,7 +28,7 @@ void vertex() {
 	float hv, row = UV.y;
 	vec2 uv;
 	vec2 to = CAMERA_POSITION_WORLD.xz - o.xz;
-	vec3 w = arbre(o, c, UV, to, CAMERA_POSITION_WORLD.y - o.y, rt, hv, uv);
+	vec3 w = arbre(o, c, UV, to, CAMERA_POSITION_WORLD.y - o.y, MODEL_MATRIX[1].xz, rt, hv, uv);
 	v_uv = uv;
 	VERTEX = w;
 	float fl = c.y > 0.5 ? -1.0 : 1.0, sx = dot(sun_dir, rt) * fl, sz = dot(sun_dir.xz, normalize(to));

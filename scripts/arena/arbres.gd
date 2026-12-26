@@ -1,6 +1,6 @@
 class_name Arbres
 extends Node3D
-## Arbres de la Clairière, et arbres d'alignement du Skatepark (SkateDecor) : une carte de cinq rangs par arbre, ajustée à sa silhouette et tournée vers la caméra
+## Arbres de la Clairière, arbres d'alignement du Skatepark (SkateDecor) et du Parking (ParkingZone) : une carte de cinq rangs par arbre, ajustée à sa silhouette et tournée vers la caméra
 ## (shaders/arbre.gdshader), un seul dessin pour toute la forêt et un autre pour son ombre (shaders/arbre_ombre.gdshader,
 ## carte tournée vers le soleil). Huit arbres modélisés sous Blender (tools/blender/blend_arbres.py, post_arbres.py), couleur
 ## et lumière enregistrées. Même calcul que treeSet dans docs/index.html.
@@ -80,6 +80,20 @@ func _init(list: Array, petit := false) -> void:
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if k == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		n.custom_aabb = AABB(Vector3(-260.0, -2.0, -260.0), Vector3(520.0, 40.0, 520.0))
 		add_child(n)
+
+
+## Rang de l'arbre planté en (x, z) : la liste est triée à la création. -1 s'il n'y en a pas.
+func indice(x: float, z: float) -> int:
+	for i in _l.size():
+		if absf(_l[i][0] - x) < 0.01 and absf(_l[i][2] - z) < 0.01:
+			return i
+	return -1
+
+
+## Penche l'arbre i de la pente t (x, z) : arbres d'îlot du Parking pliés par une voiture (ParkingZone). L'axe vertical de
+## l'instance porte la pente, lue par les deux shaders.
+func plier(i: int, t: Vector2) -> void:
+	_mm.set_instance_transform(i, Transform3D(Basis(Vector3.RIGHT, Vector3(t.x, 1.0, t.y), Vector3.BACK), Vector3(_l[i][0], _l[i][1], _l[i][2])))
 
 
 ## Matériaux animés par le temps et le vent (ArenaDecor).

@@ -9,7 +9,7 @@ void vertex() {
 	vec3 rt;
 	float hv;
 	vec2 uv;
-	VERTEX = arbre(MODEL_MATRIX[3].xyz, INSTANCE_CUSTOM, UV, sun_dir.xz, 0.0, rt, hv, uv);
+	VERTEX = arbre(MODEL_MATRIX[3].xyz, INSTANCE_CUSTOM, UV, sun_dir.xz, 0.0, MODEL_MATRIX[1].xz, rt, hv, uv);
 	v_uv = uv;
 }
 

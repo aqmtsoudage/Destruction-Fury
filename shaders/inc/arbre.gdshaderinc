@@ -8,7 +8,8 @@ uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);
 uniform float t = 0.0;
 uniform float wind = 0.3;
 
-vec3 arbre(vec3 o, vec4 c, vec2 r, vec2 to, float dy, out vec3 rt, out float hv, out vec2 uv) {
+// pli : pente donnée à l'arbre (x, z), nulle sauf pour un arbre d'îlot du Parking heurté par une voiture (Arbres.plier).
+vec3 arbre(vec3 o, vec4 c, vec2 r, vec2 to, float dy, vec2 pli, out vec3 rt, out float hv, out vec2 uv) {
 	int k = int(c.x + 0.5);
 	bool cn = k < 4;
 	vec2 wh = cn ? vec2(5.0, 11.25) : vec2(6.0, 10.5), h = hull[k * 5 + int(r.y + 0.5)];
@@ -18,7 +19,7 @@ vec3 arbre(vec3 o, vec4 c, vec2 r, vec2 to, float dy, out vec3 rt, out float hv,
 	hv = v * wh.y - 0.1;
 	uv = vec2((float(cn ? k : k - 4) + 0.5 + u) * 0.25, 1.0 - (cn ? 0.4375 + v * 0.5625 : v * 0.4375));
 	float a = clamp((dy - 4.0 * s) / l, 0.0, 1.2) * 0.4;          // vue de haut, la carte se couche un peu
-	vec3 w = o + (rt * (u * fl * wh.x) + normalize(vec3(-d.x * a, 1.0, -d.y * a)) * hv) * s;
+	vec3 w = o + (rt * (u * fl * wh.x) + normalize(vec3(-d.x * a + pli.x, 1.0, -d.y * a + pli.y)) * hv) * s;
 	float ph = o.x * 0.31 + o.z * 0.17, q = v * v * s * (0.05 + wind * 0.22);
 	w.x += sin(t * (1.1 + wind) + ph) * q;
 	w.z += cos(t * 0.9 + ph * 1.3) * q * 0.6;

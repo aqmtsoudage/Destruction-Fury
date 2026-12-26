@@ -30,6 +30,11 @@ var gy := 1.43                  # dessus de la dalle
 var _glow: ShaderMaterial
 var _tube_t := 4.0
 var _swing: Node3D
+## Brasero sous l'auvent et arc de soudure près de la carrosserie (Standard et plus) : plans tournés vers la caméra.
+var _fire: MeshInstance3D
+var _arc: MeshInstance3D
+var _arc_t := 3.0               # attente avant la prochaine salve de soudure
+var _arc_on := 0.0              # durée restante de la salve
 var _drips: Array = []
 var _t := 0.0
 ## Lampes fixes de l'atelier : [place, énergie, portée, décroissance], comme des OmniLight3D.
@@ -82,6 +87,8 @@ func _init(p_decor: ArenaDecor) -> void:
 		[Vector3(fx + 8.0, gy + 6.9, -4.5), 1.1, 9.0, 1.2],          # baladeuse
 		[Vector3(decor.AX - 3.5, 1.1, 0.0), 1.4, 15.0, 1.6],         # le sol mouillé devant la baie renvoie un peu de chaud
 	]
+	if Quality.level() > 0:
+		_lamps.append([Vector3(fx - 1.7, gy + 1.25, -10.4), 1.1, 7.0, 1.3])      # lueur du brasero, cuite avec les autres
 
 
 ## Épaves empilées : couleur de chaque instance (peinture passée), rouille mate par-dessus.
@@ -98,6 +105,7 @@ func _ready() -> void:
 	_build_exterior()
 	_commit()
 	_build_lights()
+	_build_fx()
 	set_process(true)
 
 
@@ -329,6 +337,19 @@ func _build_exterior() -> void:
 	var tilt := Basis(Vector3.BACK, 0.35)
 	_bx(head, Vector3(0.7, 0.5, 0.7), steel, tilt)
 	_lit(_shine, head + tilt * Vector3(-0.36, 0.0, 0.0), Vector3(0.04, 0.42, 0.62), 0xffb460, 9.0, tilt)
+	# Brasero sous l'auvent (Standard et plus) : fût percé de trois fentes, braises à la gueule.
+	if Quality.level() > 0:
+		var b := Vector3(fx - 1.7, gy, -10.4)
+		_cy(b + Vector3(0.0, 0.44, 0.0), 0.29, 0.88, _m(0x3a2a22, ROUILLE, 0.9), Basis(), 12)
+		var top := CylinderMesh.new()
+		top.top_radius = 0.25
+		top.bottom_radius = 0.25
+		top.height = 0.02
+		top.radial_segments = 10
+		top.rings = 0
+		_lit_mesh(_shine, top, Transform3D(Basis(), b + Vector3(0.0, 0.885, 0.0)), 0xff6a1a, 2.6)
+		for a: float in [0.4, 2.5, 4.6]:
+			_lit(_shine, b + Vector3(cos(a) * 0.292, 0.42, -sin(a) * 0.292), Vector3(0.012, 0.26, 0.09), 0xff5a10, 1.5, Basis(Vector3.UP, a))
 
 
 func _lamp_mat() -> ShaderMaterial:
@@ -413,8 +434,49 @@ func _build_lights() -> void:
 		_drips.append({"mi": mi, "x": fx - 2.8, "z": z, "t": _rng.randf() * 3.0, "period": 1.9 + 0.8 * i + 0.37 * sin(i * 4.1)})
 
 
+## Flammes du brasero et arc de soudure (Standard et plus) : deux plans additifs, tout se joue dans shaders/casse_feu.gdshader.
+func _build_fx() -> void:
+	if Quality.level() == 0:
+		return
+	_fire = _fx_quad("Brasero", Vector2(1.8, 2.4), 0, Vector3(fx - 1.7, gy + 0.885 + 0.96, -10.4))
+	_arc = _fx_quad("Soudure", Vector2(3.0, 3.0), 1, Vector3(fx + 9.24, gy + 1.3, 4.19))      # montant avant de la carrosserie, côté piste
+	_arc.visible = false
+
+
+func _fx_quad(n: String, size: Vector2, mode: int, pos: Vector3) -> MeshInstance3D:
+	var q := QuadMesh.new()
+	q.size = size
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/casse_feu.gdshader")
+	m.set_shader_parameter("mode", mode)
+	var mi := _draw(n, q, m, false)
+	mi.position = pos
+	return mi
+
+
 func _process(dt: float) -> void:
 	_t += dt
+	if _fire:
+		# L'arc part par salves de 1 à 2,6 s toutes les 7 à 16 s et vacille à chaque image.
+		var kk := 0.0
+		if _arc_on > 0.0:
+			_arc_on -= dt
+			if _arc_on > 0.0:
+				kk = 0.45 + 0.55 * _rng.randf()
+			else:
+				_arc_t = _rng.randf_range(7.0, 16.0)
+		else:
+			_arc_t -= dt
+			if _arc_t < 0.0:
+				_arc_on = _rng.randf_range(1.0, 2.6)
+		_arc.visible = kk > 0.0
+		var cam := get_viewport().get_camera_3d()
+		for q: MeshInstance3D in [_fire, _arc]:
+			var fm := q.material_override as ShaderMaterial
+			fm.set_shader_parameter("t", _t)
+			fm.set_shader_parameter("k", kk)
+			if cam:
+				q.rotation.y = atan2(cam.global_position.x - q.position.x, cam.global_position.z - q.position.z)
 	if _swing:
 		_swing.rotation.z = sin(_t * 0.85) * 0.055
 		_swing.rotation.x = sin(_t * 0.61 + 1.3) * 0.035

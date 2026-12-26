@@ -78,6 +78,8 @@ var _tuft_mm: MultiMesh
 var _trunk_mm: MultiMesh
 var _crown_mm: MultiMesh
 var _crown_b: Array[Basis] = []
+var _fumees: Array = []            # fumée : [matériau, teinte de jour, teinte de nuit]
+var _cartes: PackedInt32Array = []      # arbres en cartes (Standard et plus sur ordinateur) : rang de chaque arbre d'îlot dans Arbres
 var _t := 0.0
 var _flick_t := 0.0
 var _flick_on := 1.0
@@ -123,6 +125,7 @@ func _ready() -> void:
 	_build_emergency()
 	_build_wrecks()
 	_build_hangars()
+	_build_smoke()
 	_build_lamps()
 	_build_sky_band()
 	set_night(Weather.night)
@@ -169,6 +172,10 @@ func _physics_process(dt: float) -> void:
 			t = t.normalized() * 1.1
 		q["t"] = t
 		q["v"] = v
+		if _cartes.size() > k:
+			var ta := t.length()
+			decor.arbres.plier(_cartes[k], t * (tan(ta) / ta) if ta > 1e-4 else t)
+			continue
 		var b := _tilt(t)
 		_trunk_mm.set_instance_transform(k, Transform3D(b, q["p"]))
 		_crown_mm.set_instance_transform(k, Transform3D(b * _crown_b[k], q["p"]))
@@ -252,6 +259,8 @@ func _island_hit(car: Car) -> void:
 
 func set_night(on: bool) -> void:
 	_night = on
+	for f: Array in _fumees:
+		(f[0] as ShaderMaterial).set_shader_parameter("teinte", f[2] if on else f[1])
 	for m in _lamp_mats:
 		m.emission_energy_multiplier = 3.2 if on else 0.0
 	if _flick_mat:
@@ -326,7 +335,7 @@ func _multi(mesh: Mesh, m: Material, xf: Array, cols: Array = [], shadows := fal
 
 
 ## Quadrilatère vertical texturé de p0 à p1 (au sol), de y0 à y1 ; u en mètres / tu, v de 0 (haut) à 1.
-static func _wall_quad(st: SurfaceTool, p0: Vector2, p1: Vector2, y0: float, y1: float, tu: float, tv := 0.0) -> void:
+static func _wall_quad(st: SurfaceTool, p0: Vector2, p1: Vector2, y0: float, y1: float, tu: float, tv := 0.0, pied := false) -> void:
 	var n2 := Vector2(p1.y - p0.y, p0.x - p1.x).normalized()
 	var n := Vector3(n2.x, 0.0, n2.y)
 	var L := p0.distance_to(p1) / tu
@@ -335,7 +344,9 @@ static func _wall_quad(st: SurfaceTool, p0: Vector2, p1: Vector2, y0: float, y1:
 	var B := Vector3(p1.x, y0, p1.y)
 	var C := Vector3(p1.x, y1, p1.y)
 	var D := Vector3(p0.x, y1, p0.y)
-	for q in [[A, Vector2(0, V)], [C, Vector2(L, 0)], [B, Vector2(L, V)], [A, Vector2(0, V)], [D, Vector2(0, 0)], [C, Vector2(L, 0)]]:
+	var vb := 1.0 if pied else V      # pied : le bas de l'image au pied du mur (bardage des hangars)
+	var vt := 1.0 - V if pied else 0.0
+	for q in [[A, Vector2(0, vb)], [C, Vector2(L, vt)], [B, Vector2(L, vb)], [A, Vector2(0, vb)], [D, Vector2(0, vt)], [C, Vector2(L, vt)]]:
 		st.set_normal(n)
 		st.set_uv(q[1])
 		st.add_vertex(q[0])
@@ -584,6 +595,21 @@ static func _tri_dir(a: Vector3, b: Vector3, c: Vector3, dir: Vector3, col: Colo
 
 
 func _build_trees(at: Array) -> void:
+	# Standard et plus sur ordinateur : les feuillus de la Clairière, en cartes (Arbres), à la taille des arbres d'alignement.
+	# Low et téléphones gardent tronc et boules : aucune image de plus. Même choix que le jeu web (treeSet).
+	if Quality.level() > 0 and not Quality._phone():
+		var l: Array = []
+		for i in at.size():
+			var p: Vector3 = at[i]
+			l.append([p.x, p.y, p.z, 0.82 * (0.85 + 0.3 * h1(i, 1.0)), [4, 5, 7][i % 3], h1(i, 5.0)])
+		decor.arbres = Arbres.new(l, true)
+		add_child(decor.arbres)
+		for m in decor.arbres.materials():
+			decor._time_mats.append(m)
+			decor._wind_mats.append(m)
+		for k in ISL.size():
+			_cartes.append(decor.arbres.indice(at[k].x, at[k].z))
+		return
 	# Feuillus : tronc et houppier de trois boules à facettes (couleur de l'instance), qui ondulent en High.
 	var trunk: Array = []
 	ArenaDecor._cyl_tris(0.14, 0.2, 3.2, 7, Transform3D(Basis(), Vector3(0, 1.6, 0)), ArenaDecor.srgb(0x3b3026), trunk)
@@ -848,9 +874,9 @@ func _build_wrecks() -> void:
 	var C0 := ArenaDecor.srgb(0x1b1917)
 	var C1 := ArenaDecor.srgb(0x2c2723)
 	var R0 := ArenaDecor.srgb(0x4a3326)
-	var R1 := ArenaDecor.srgb(0x5e3f2b)
 	var ash := ArenaDecor.srgb(0x77716a)
 	var dk := ArenaDecor.srgb(0x161514)
+	var rb := ArenaDecor.srgb(0x8a5230)
 	for w in WRECKS:
 		var d: Array = _models[w[0]]
 		var pos: PackedVector3Array = d[0]
@@ -865,32 +891,106 @@ func _build_wrecks() -> void:
 			if cls[t] == 3:
 				for k in 3:
 					y0 = minf(y0, pos[tri[t * 3 + k]].y)
-		var out: Array = []
-		for t in cls.size():
+		# Tôle lissée (normales par sommet) et teintes en larges plages : suie, rouille à mi-hauteur, cendre sur le dessus.
+		# Les facettes tirées une à une faisaient un camouflage. Même calcul dans le jeu web.
+		var hs := (top - y0) * S
+		var vs := PackedVector3Array()
+		vs.resize(pos.size())
+		for i in pos.size():
+			vs[i] = Vector3(pos[i].x * S, (pos[i].y - y0) * S + 0.03, pos[i].z * S)
+		var nn := PackedVector3Array()
+		nn.resize(pos.size())
+		var keep := func(t: int) -> bool:
 			var k := int(cls[t])
-			if (t < nt and k != 0 and k != 1 and k != 3) or (t >= nt and k != 3):
+			return (k == 0 or k == 1 or k == 3) if t < nt else k == 3
+		for t in cls.size():
+			if not keep.call(t):
 				continue
-			var v: Array[Vector3] = []
+			var fn := (vs[tri[t * 3 + 2]] - vs[tri[t * 3 + 1]]).cross(vs[tri[t * 3]] - vs[tri[t * 3 + 1]])
 			for q in 3:
-				var p := pos[tri[t * 3 + q]]
-				v.append(Vector3(p.x * S, (p.y - y0) * S + 0.03, p.z * S))
-			var c := (v[0] + v[1] + v[2]) / 3.0
-			var nrm := (v[2] - v[1]).cross(v[0] - v[1]).normalized()
-			var hh := c.y / ((top - y0) * S)
-			var n1 := h1(c.x * 3.1 + c.z * 1.7, c.y * 5.3)
-			var n2 := h1(c.z * 2.3, c.x * 1.9)
-			var col := C0.lerp(C1, n1)
-			if t >= nt:
-				col = R0.lerp(dk, 0.5)
-			elif k != 0:
-				col = dk
-			elif nrm.y > 0.5 and n1 > 0.3:
-				col = ash.lerp(C1, n2 * 0.6)
-			elif n2 > 0.72 and hh > 0.25 and hh < 0.8:
-				col = R0.lerp(R1, n1)
-			out.append([v[0], v[1], v[2], col])
-		var mi := _mesh_node(ArenaDecor._flat_mesh(out), m, decor.hq)
+				nn[tri[t * 3 + q]] += fn
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var cv := PackedColorArray()      # teinte de la tôle : calculée une fois par sommet
+		cv.resize(pos.size())
+		var fait := PackedByteArray()
+		fait.resize(pos.size())
+		for t in cls.size():
+			if not keep.call(t):
+				continue
+			var k := int(cls[t])
+			# Ordre inverse pour Godot (faces visibles dans le sens horaire), comme ArenaDecor._flat_mesh : dans l'ordre du
+			# fichier, le matériau à deux faces retournait la normale et l'éclairage s'inversait.
+			for q: int in [0, 2, 1]:
+				var j := tri[t * 3 + q]
+				var p := vs[j]
+				var n := nn[j].normalized() if nn[j].length_squared() > 0.0 else Vector3.UP
+				var col := dk
+				if t >= nt:
+					col = R0.lerp(dk, 0.5)
+				elif k == 0:
+					if fait[j] == 0:
+						fait[j] = 1
+						var hh := p.y / hs
+						var n1 := _vn3(p * 1.6)
+						var n2 := _vn3(p * 0.9 + Vector3(7.0, 0.0, 3.0))
+						var n3 := _vn3(p * 4.5 + Vector3(0.0, 5.0, 0.0))
+						var c := C0.lerp(C1, n1)
+						c = c.lerp(R0.lerp(rb, n3), smoothstep(0.4, 0.56, n2) * smoothstep(0.08, 0.3, hh) * (1.0 - smoothstep(0.8, 0.98, hh)) * 0.95)
+						c = c.lerp(ash.lerp(C1, n3 * 0.5), smoothstep(0.35, 0.8, n.y) * smoothstep(0.25, 0.5, n1) * 0.85)
+						c = c * (0.72 + 0.28 * smoothstep(0.0, 0.3, hh))
+						c.a = 1.0
+						cv[j] = c
+					col = cv[j]
+				st.set_color(col)
+				st.set_normal(n)
+				st.add_vertex(p)
+		var mi := _mesh_node(st.commit(), m, decor.hq)
 		mi.transform = Transform3D(Basis(Vector3.UP, w[3]) * Basis(Vector3.RIGHT, w[7]) * Basis(Vector3.BACK, w[6]), Vector3(w[1], decor.OY, w[2]))
+
+
+## Fumée (Standard et plus) : panache de la cheminée, plan fixe tourné vers le parking, et filets au-dessus de trois épaves
+## brûlées, plans tournés vers la caméra par le shader (shaders/fumee.gdshader). Mêmes cotes que le jeu web.
+func _build_smoke() -> void:
+	if Quality.level() == 0:
+		return
+	var f := _smoke(Vector2(30.0, 50.0), Vector3(CHIMNEY.x, decor.OY + 44.6, CHIMNEY.y), 0.42, 0.5, false, Vector3(0.55, 0.56, 0.6), Vector3(0.035, 0.04, 0.055))
+	f.rotation.y = atan2(-CHIMNEY.x, -CHIMNEY.y)
+	for i: int in [0, 2, 4]:
+		var w: Array = WRECKS[i]
+		_smoke(Vector2(2.4, 6.5), Vector3(w[1], decor.OY + 0.9, w[2]), 0.3, 0.38, true, Vector3(0.17, 0.17, 0.18), Vector3(0.02, 0.02, 0.026))
+
+
+func _smoke(size: Vector2, pos: Vector3, k: float, a: float, carte: bool, jour: Vector3, nuit: Vector3) -> MeshInstance3D:
+	var q := QuadMesh.new()
+	q.size = size
+	q.center_offset = Vector3(0.0, size.y * 0.5, 0.0)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/fumee.gdshader")
+	m.set_shader_parameter("k", k)
+	m.set_shader_parameter("a", a)
+	m.set_shader_parameter("carte", carte)
+	m.set_shader_parameter("taille", size)
+	m.set_shader_parameter("teinte", jour)
+	var mi := _mesh_node(q, m)
+	mi.position = pos
+	mi.extra_cull_margin = size.x
+	decor._time_mats.append(m)
+	_fumees.append([m, jour, nuit])
+	return mi
+
+
+## Bruit lissé à trois dimensions (0 à 1), le même que vn3 du jeu web.
+static func _vn3(p: Vector3) -> float:
+	var i := p.floor()
+	var f := p - i
+	f = f * f * (Vector3(3.0, 3.0, 3.0) - 2.0 * f)
+	return lerpf(lerpf(lerpf(_h3(i.x, i.y, i.z), _h3(i.x + 1.0, i.y, i.z), f.x), lerpf(_h3(i.x, i.y + 1.0, i.z), _h3(i.x + 1.0, i.y + 1.0, i.z), f.x), f.y),
+		lerpf(lerpf(_h3(i.x, i.y, i.z + 1.0), _h3(i.x + 1.0, i.y, i.z + 1.0), f.x), lerpf(_h3(i.x, i.y + 1.0, i.z + 1.0), _h3(i.x + 1.0, i.y + 1.0, i.z + 1.0), f.x), f.y), f.z)
+
+
+static func _h3(a: float, b: float, c: float) -> float:
+	return fposmod(sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453, 1.0)
 
 
 # ---------------------------------------------------------------- hangars, cheminée
@@ -919,7 +1019,7 @@ func _build_hangars() -> void:
 		var H: float = h[4]
 		var c := [Vector2(cx - hx, cz - hz), Vector2(cx + hx, cz - hz), Vector2(cx + hx, cz + hz), Vector2(cx - hx, cz + hz)]
 		for k in 4:
-			_wall_quad(st, c[k], c[(k + 1) % 4], 0.0, H, 8.0, 8.0)
+			_wall_quad(st, c[k], c[(k + 1) % 4], 0.0, H, 8.0, 16.0, true)      # l'image couvre 16 m de haut
 		var kind: int = h[5]
 		if kind == 1:
 			var n := int(h[2] / 9.0)

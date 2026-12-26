@@ -1,3 +1,12 @@
+# Casse auto et Parking · claude/affectionate-sagan-iraedg
+
+## État livré · carcasses, brasero et soudure à la Casse ; arbres, épaves, sol usé, hangars et fumée au Parking ; objets percutables, Web et Godot
+
+26 décembre 2026. Casse auto : vraies carcasses sur les terrasses (les voitures du jeu simplifiées), film d'huile dans les flaques, brasero et arc de soudure à l'atelier, fûts, sièges et bidons à percuter. Parking : feuillus de la Clairière à partir de Standard sur ordinateur (ceux des îlots plient toujours), épaves brûlées lissées, couche d'usure du bitume, bardage des hangars refait, fumée de la cheminée et des épaves, bacs, séparateurs et panneaux à percuter. Détail, mesures, essais retirés et contrôle indépendant dans log.md ; règles dans guides/agents/arenes.md. Même branche et même PR 265 que les arènes précédentes.
+
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ et préréglage PC non vérifiés sur ces deux arènes. La lumière de nuit de la Casse n'a pas changé (essai d'ambiance plus claire non retenu).
+- Prochaine action : City et Champ de maïs, à la demande du propriétaire, avec la même exigence.
+
 # Skatepark et Dôme · claude/affectionate-sagan-iraedg
 
 ## État livré · public en rangs et lumière du Dôme ; tours, sol, arbres et crépuscule du Skatepark, Web et Godot
@@ -5,7 +14,7 @@
 26 décembre 2026. Dôme : les rangs du Stade (public rendu dans Blender, sièges, escaliers, bouches d'accès) remplacent les figurines, lumière principale ramenée de 2,6 à 2,0, plafond en bac acier clair. Skatepark : tours du lointain redessinées (logements et bureaux, étages en retrait), faïençage du sol retiré, lumière de crépuscule avec contre-jour ambre, feuillus de la Clairière à la place des boules à partir de Standard sur ordinateur. Détail, mesures et contrôle indépendant dans log.md, règles dans guides/agents/arenes.md. Ajouté à la pull request [#265](https://github.com/aqmtsoudage/Destruction-Fury/pull/265), sans fusion automatique. Dôme, à la demande du propriétaire : salle seule, plus rien dehors (ni ville, ni abords, ni ciel, ni météo), fond noir ; vu d'en haut (menu, vue aérienne), le toit, ses lampes, l'écran central et sa couronne s'effacent pour laisser voir la salle.
 
 - Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ non vérifié sur ces deux arènes.
-- Prochaine action : avis du propriétaire en jeu, puis les deux arènes suivantes (Casse auto et Parking).
+- Prochaine action : Casse auto et Parking faits, section en tête.
 
 # Relief des sols et préréglage « PC » · claude/affectionate-sagan-iraedg
 

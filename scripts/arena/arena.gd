@@ -779,6 +779,7 @@ func _build_ground() -> void:
 	mat.set_shader_parameter("sand", 1.0 if kind in Tribune.KINDS else 0.0)     # terre claire de la peinture : case « sable »
 	if after_rain:
 		mat.set_shader_parameter("after_rain", 1.0)
+		mat.set_shader_parameter("oil_film", 1.0 if Quality.level() > 0 else 0.0)
 		mat.set_shader_parameter("spill", Vector4(data.half_x - 3.0, 0.0, 22.0, 1.0))   # reflet chaud devant le hangar
 	# Réglage Textures : détail de l'atlas 1K, 2K ou 4K, ou détail procédural (« Simples »).
 	var tx := clampi(Quality.value("tx"), 0, 3)
@@ -820,6 +821,13 @@ func _build_ground() -> void:
 		mat.set_shader_parameter("usure_c", Vector3(1.52, 1.58, 1.68) if kind == CLAIRIERE else Vector3(1.9, 1.9, 1.9))
 		if not Quality.hq():      # Standard : grain arrêté plus près, une seule lecture de l'atlas presque partout
 			mat.set_shader_parameter("grain_r", Vector4(22.0, 60.0, 0.41, 0.59))
+	if kind == PARKING and Quality.level() > 0 and not Quality._phone():
+		# La même usure sur l'enrobé du parking, sans resserrer la peinture ; Low et téléphones : inchangés (aucune image de plus).
+		mat.set_shader_parameter("usure", true)
+		mat.set_shader_parameter("usure_plat", 0.0)
+		if not Quality.hq():      # Standard : grain arrêté plus près, comme au Stade et comme dans le jeu web
+			mat.set_shader_parameter("grain_r", Vector4(22.0, 60.0, 0.41, 0.59))
+		mat.set_shader_parameter("asp_tex", Tribune.tex("usure" + ("4k" if Quality.pc() else "2k" if tx >= 2 else "1k")))
 	ground_mat = mat
 	mesh.surface_set_material(0, mat)
 

@@ -277,19 +277,47 @@ def zone():
         d.rectangle([0, y, 255, y + 4], fill=col)
     fe.save(OUT / "zone_fence.png")
     fe.save(web / "zone_fence.png")
-    # Bardage nervuré 256 x 256, tuilable : nervures verticales, coulures et salissures au pied.
+    zone_clad()
+
+
+def zone_clad():
+    """Bardage des hangars du Parking (zone_clad.png)."""
+    web = ROOT / "docs" / "tex"
+    # Bardage nervuré 256 x 256 pour 8 m de large et 16 m de haut (aucun hangar n'est plus haut : pas de répétition
+    # verticale), tuilable en largeur : 24 nervures (une tous les 33 cm), joints de tôle tous les 4 m avec leurs vis,
+    # bandeau de couleur entre 7 et 8 m, coulures sous les joints et sous le bandeau, soubassement en béton sali sur le
+    # premier mètre. Le bas de l'image est le pied du mur.
     rnd = random.Random(7)
+    rg = np.random.default_rng(3)
     yy, xx = np.mgrid[0:256, 0:256].astype(np.float32)
-    rib = 0.5 + 0.5 * np.cos(xx / 256 * 2 * np.pi * 8)
-    base = 150 - 26 * rib ** 3
+    rib = 0.5 + 0.5 * np.cos(xx / 256 * 2 * np.pi * 24)
+    base = 158 - 30 * rib ** 2 + 10 * (1 - rib) ** 6
     a = np.stack([base * .86, base * .9, base * .95], -1)
-    for _ in range(40):
-        x0, w, ln = rnd.random() * 256, 1 + rnd.random() * 3, rnd.random() * 120
-        m = (np.abs(xx - x0) < w) & (yy < ln)
-        a[m] *= .88
-    dirt = np.clip((yy - 170) / 86, 0, 1)[..., None]
-    a = a * (1 - .35 * dirt) + np.array([70, 62, 50]) * .35 * dirt
-    a += (np.random.default_rng(3).random((256, 256, 1)) - .5) * 10
+    for k in range(8):                                   # tôles de teintes voisines (une par mètre)
+        a[:, k * 32:(k + 1) * 32] *= .95 + .1 * rnd.random()
+    band = ((yy >= 128) & (yy < 144))[..., None]         # bandeau entre 7 et 8 m
+    a = np.where(band, a * np.array([.42, .5, .62]), a)
+    a[143:145] *= .7
+    a[127:129] *= .8
+    for y0 in (63, 191):                                 # joints à 12 et 4 m, vis au-dessus
+        a[y0:y0 + 1] *= .62
+        a[y0 + 1:y0 + 2] *= 1.08
+        for x0 in range(5, 256, 32):
+            a[y0 - 2:y0 - 1, x0:x0 + 2] *= .6
+    for _ in range(80):                                  # coulures, quelques-unes rouillées
+        x0, w = rnd.random() * 256, 1 + rnd.random() * 2.5
+        y0 = rnd.choice((0, 64, 64, 145, 145, 145, 192))
+        ln = 8 + rnd.random() * 46
+        f = np.clip(1 - (yy - y0) / ln, 0, 1) * (np.abs(xx - x0) < w) * (yy >= y0)
+        tint = np.array([.78, .66, .52]) if rnd.random() < .3 else np.array([.84, .84, .84])
+        a = a * (1 - f[..., None] * (1 - tint))
+    foot = (yy >= 240)[..., None]                        # soubassement en béton
+    conc = 118 + 16 * rg.random((256, 256, 1)) - 26 * np.clip((yy - 247) / 9, 0, 1)[..., None]
+    a = np.where(foot, conc * np.array([1.0, .98, .93]), a)
+    a[239:241] *= .6
+    dirt = (np.clip((yy - 212) / 28, 0, 1) * (yy < 240))[..., None]
+    a = a * (1 - .3 * dirt) + np.array([70, 62, 50]) * .3 * dirt
+    a += (rg.random((256, 256, 1)) - .5) * 9
     cl = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB")
     cl.save(OUT / "zone_clad.png")
     cl.save(web / "zone_clad.png")

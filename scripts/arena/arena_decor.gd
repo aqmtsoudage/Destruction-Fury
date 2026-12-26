@@ -1449,6 +1449,16 @@ func _build_terraces() -> void:
 	var xf: Array[Transform3D] = []
 	var cols: Array[Color] = []
 	var pal := [0x4a4038, 0x3a3633, 0x504842, 0x2f3338, 0x5a4a3c, 0x3c3a36, 0x463a34, 0x58463a]
+	# Rangs garnis de vraies carcasses (les voitures du jeu simplifiées, CasseEpaves.carcasses) ; les autres rangs, et tout en
+	# Low, gardent les dalles. Mêmes rangs que le jeu web (CR) : un seul sur téléphone, deux en Standard, tous en High.
+	var cars: Array = [] if Quality.level() == 0 else ([1] if Quality._phone() else ([1, 4, 7, 10] if Quality.hq() else [1, 4]))
+	var paint := [0xa03a2a, 0x3a6490, 0xa8a8a0, 0x4f7a4a, 0xd0b840, 0xe4decf, 0x8a5230, 0x3a3d44]
+	var shapes := CasseEpaves.carcasses() if not cars.is_empty() else ([] as Array[ArrayMesh])
+	var per: Array = []     # par modèle : [transformation, couleur] de chaque carcasse
+	for _m in shapes.size():
+		per.append([])
+	var cr := RandomNumberGenerator.new()      # tirages propres aux carcasses : la suite de rng reste celle des dalles
+	cr.seed = 5150
 	for t: int in [1, 4, 7, 10]:
 		var dd := D0 + t * TD + TD * 0.5
 		var h := row_h(t)
@@ -1477,16 +1487,34 @@ func _build_terraces() -> void:
 				var roll := rng.randf_range(-0.05, 0.05)
 				var bs := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, roll)
 				var o := Vector3(p[0], h + 0.32 + k * 0.62, p[1]) + tg * rng.randf_range(-0.3, 0.3)
+				if t in cars and not shapes.is_empty():
+					# La caisse est modélisée avant vers +Z : couchée le long du rang, tête-bêche au hasard, tassée à 0,62 m.
+					var sg := -1.0 if cr.randf() < 0.5 else 1.0
+					var cb := Basis(bs * nrm * -sg, bs * Vector3.UP * 0.78, bs * tg * sg)
+					var pc := Color.hex((int(paint[cr.randi() % paint.size()]) << 8) | 0xff).srgb_to_linear().lerp(Color(0.2, 0.18, 0.16), 0.42) * 0.8
+					pc *= (1.0 - 0.6 * depth) * rng.randf_range(0.75, 1.15)
+					per[cr.randi() % shapes.size()].append([Transform3D(cb, o - Vector3(0.0, 0.28, 0.0)), pc.clamp()])
+					continue
 				var bt := Basis(bs * tg * 4.3, bs * Vector3.UP * 0.55, bs * nrm * 1.8)
 				xf.append(Transform3D(bt, o))
 				cols.append((col * rng.randf_range(0.75, 1.15)).clamp())
 				var ct := Basis(bs * tg * 2.0, bs * Vector3.UP * 0.4, bs * nrm * 1.55)
 				xf.append(Transform3D(ct, o + bs * (tg * -0.35 + Vector3.UP * 0.45)))
 				cols.append((col * 0.62).clamp())
-	var mm := _multimesh(BoxMesh.new(), CasseNight.stack_mat(), xf.size(), true, false, false)
-	for i in xf.size():
-		mm.set_instance_transform(i, xf[i])
-		mm.set_instance_color(i, cols[i])
+	var mat := CasseNight.stack_mat()
+	if not xf.is_empty():
+		var mm := _multimesh(BoxMesh.new(), mat, xf.size(), true, false, false)
+		for i in xf.size():
+			mm.set_instance_transform(i, xf[i])
+			mm.set_instance_color(i, cols[i])
+	for m in shapes.size():
+		var list: Array = per[m]
+		if list.is_empty():
+			continue
+		var cm := _multimesh(shapes[m], mat, list.size(), true, false, false)
+		for i in list.size():
+			cm.set_instance_transform(i, list[i][0])
+			cm.set_instance_color(i, list[i][1])
 
 
 func _build_crowd() -> void:
