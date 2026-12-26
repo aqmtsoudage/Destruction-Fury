@@ -430,10 +430,26 @@ Codex sur `refonte/golf-gti-g1`, départ `69233f5d` (#257), suite de #117. Golf 
 
 | Paquets g1 | Triangles avant → après | DFV octets docs/veh | GLB octets assets/vehicles | Groupes / matériaux | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|
-| Standard | 22 361 → 22 772 | 184 317 → 185 389 | 1 064 484 → 1 138 932 | 41 / 16 | 0 sur 5 objets |
+| Standard | 22 361 → 22 772 | 184 317 → 185 433 | 1 064 484 → 1 138 932 | 41 / 16 | 0 sur 5 objets |
 | xHigh | 107 427 → 116 908 | 732 636 → 785 240 | 3 753 056 → 4 036 600 | 44 / 17 | 0 sur 5 objets |
 
 Contrôle Python des 112 paquets réussi. Chromium Low, garage, g1 chargée, quatre roues, cockpit actif, accélération, 60 s simulées avec élimination et relance à 100 PV, chocs avant, arrière, côté, coin, tonneau, gros choc et roue. Le test fonctionnel désactive le dessin. Les captures Web séparées utilisent le rendu logiciel Linux. Avertissements Three.js sur des géométries déjà non indexées. Ni iPhone ni Mac Intel testés.
+
+### Contrôles de la refonte
+
+- [Silhouettes](guides/vehicules/g1-controles.jpg) calculées sur les contours extérieurs des masques à 400 px/m. Les vitres traversantes ne sont pas des trous dans la silhouette. Masques de #117 conservés, antenne comprise dans le rendu. Le dessin ne fixe ni le dessus de cette GTI ni les galbes, les courbes intérieures à 800 px/m restent non validées.
+
+| IoU % | Profil droit | Gauche | Face | Arrière | Dessus Mk1 |
+|---|---:|---:|---:|---:|---:|
+| Ancien rendu archivé #117 recalé | 96,047 | 95,820 | 97,593 | 95,243 | 95,971 |
+| Refonte brute | 92,986 | 92,516 | 91,494 | 89,785 | 92,065 |
+| Refonte recalée | 95,994 | 95,755 | 97,473 | 95,298 | 95,971 |
+
+Les principaux écarts restent la pente et le pied du hayon, le bas des boucliers et les coins de caisse vus du dessus. Rehausser les éléments sous le plancher a fait remonter les profils depuis 94,165 et 93,927 % lors du premier passage de la refonte. Aucun seuil de fidélité certifié.
+
+- Après 78004aec, déclaration du tissu g1cloth dans la palette Standard que Godot utilise aussi pour le GLB xHigh. Pas de triangles supplémentaires. Paquet Standard et métadonnées régénérés.
+- Test Web du chargeur isolé en échec sur PILP non défini. Relance avec une promesse résolue pour le pilote dans un préchargement Node externe réussie, y compris les 112 paquets sans DecompressionStream. Le navigateur a utilisé le véritable chargeur. Sessions instrumentées hors dépôt sur 69233f5d, Low Classique et High de nuit au Parking, Standard Nawak en forêt et xHigh Fury au Parking. Déplacement confirmé en cockpit pour les quatre réglages. Low et xHigh, arrachement calandre et bouclier avant, bouclier arrière et échappement, rétro latéral, roue perdue. Insigne avant solidaire de la calandre par construction, arrière sur la coque, pas d'essai d'arrachement indépendant du hayon.
+- Godot 4.7.2, imports Linux de test sans compression ASTC. Comparateur de conduite du dépôt sans écart, traction 0–50 en 2,18 s. Low Classique, Parking, GLB g1, 810 kg, quatre roues, 8,73 m parcourus en cockpit. Simulation de 60 s avec élimination à 25,93 s et rechargement réussi à 100 PV. Ces essais de logique ne mesurent pas la fluidité. Les premiers tests Standard/Low ont précédé le complément de palette.
 
 ## 21 décembre 2026 — Classics · conduite et cockpit de g1
 

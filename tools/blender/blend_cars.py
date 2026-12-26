@@ -9692,10 +9692,11 @@ def cy_x(S,m):
 def g1_cabin(S,m):
     """Type 17, planche basse et sièges à carreaux. Repère de conduite de l'habitacle commun."""
     interior(S,m)
+    # Godot lit la palette Standard même pour les sièges à carreaux xHigh.
+    scarlet=M('g1cloth',(.34,.021,.011),0,.83)
     if EXPORT and not XQX:return
     vinyl=M('dashm',(.022,.022,.024),0,.55)
     cloth=M('seatm',(.05,.048,.046),0,.85)
-    scarlet=M('g1cloth',(.34,.021,.011),0,.83)
     bright=m['CH']
     def pad(x,y,z,l,w,h,mat=vinyl,r=.006,angle=0.,name='dash'):
         return box(name,l,w,h,(x,y,z),mat,r,(0,angle,0),seg=1)
