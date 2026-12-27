@@ -1,3 +1,12 @@
+# Une promenade dans les bois et Le Réveil du Volcan · claude/affectionate-sagan-iraedg
+
+## État livré · ombres de troncs adoucies, nappes d'herbe fondues, brindilles et rochers détaillés aux Bois ; lueur remontée, colonnes cassées et dalles irrégulières au Volcan, Web et Godot
+
+27 décembre 2026. Bois : ombres peintes des troncs nettes au pied et floues au bout, bord doux des ombres calculées à partir de High, touffes d'herbe aux couleurs de la clairière peinte, brindilles et branches mortes dans le sous-bois, rochers du plan en pierre cassée à lichen et mousse. Volcan : dernière lueur à 1,4 dans les deux jeux, colonnes de basalte aux têtes cassées, arêtes arrondies, tronçons de teinte inégale et creux sombres, dalles en pavage irrégulier aux joints sombres et aux longues fissures. Colonnes cassées et rochers détaillés commencent à High sur ordinateur ; Low, Standard et les téléphones gardent les modèles d'origine. Collisions, dangers du volcan et règles de jeu inchangés. Détail, mesures, essais retirés et contrôle indépendant dans log.md ; règles dans guides/agents/arenes.md. Même branche et même PR 265 que les arènes précédentes : les douze arènes du chantier sont traitées.
+
+- Ouvert : aux orgues du plan, une colonne tronquée laisse voir sous certains angles l'arrière non dessiné d'un pan voisin (relevé par le contrôle, non retrouvé sur les captures) ; l'ambiance du volcan garde un nombre par jeu (0,6 Web, 0,84 Godot) ; les images de sol n'ont pas de numéro de version dans leur adresse ; aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ et préréglage PC non vérifiés sur ces deux arènes.
+- Prochaine action : aucune en attente.
+
 # Alaska et Pacific Fury · claude/affectionate-sagan-iraedg
 
 ## État livré · contre-jour rose, croûte de neige, sapins et rochers détaillés en Alaska ; falaise en strates, rochers de grès, pins et oyats à Pacific Fury, Web et Godot
@@ -5,7 +14,7 @@
 27 décembre 2026. Alaska : crépuscule en contre-jour rose (les voitures se détachent du bleu), croûte de neige en plaques hors des traces, sapins à branches dentelées près de l'aire, rochers de l'aire en granit fissuré coiffé de neige. Pacific Fury : falaise dont les strates sont calculées au pixel (plus d'étirement), lames et pyramides de sable de la paroi supprimées, rochers de l'aire en grès à bancs, pins sur le plateau, oyats blonds, moiré du sable réduit. Les détails ajoutés commencent à High sur ordinateur ; Low, Standard et les téléphones gardent les modèles d'origine. Collisions et règles de jeu inchangées. Détail, mesures, essais retirés et les trois contrôles indépendants dans log.md ; règles dans guides/agents/arenes.md. Même branche et même PR 265 que les arènes précédentes.
 
 - Ouvert : la « couture dans l'ombre » de Pacific Fury n'a pas été retrouvée (vues rapprochées avant et après, les deux jeux) : rien n'est corrigé sur ce point ; le pied de la falaise sort encore de l'eau en dents de scie au bout du promontoire, hors de l'aire (un essai de recalage sur le rivage a été retiré, détail dans log.md) ; à la jonction des deux dalles de la falaise, la dalle du promontoire passe par endroits devant l'autre (120 m², relevé par le contrôle de géométrie ; un essai de rideau à la lisière ouvrait une fente et a été retiré) ; aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ et préréglage PC non vérifiés sur ces deux arènes.
-- Prochaine action : aucune en attente ; arènes restantes non traitées dans ce chantier : Une promenade dans les bois, Le Réveil du Volcan.
+- Prochaine action : Bois et Volcan faits, section en tête.
 
 # City et Champ de maïs · claude/affectionate-sagan-iraedg
 

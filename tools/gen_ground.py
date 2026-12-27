@@ -1449,6 +1449,22 @@ class Ground:
         for ox_, oy_, k_, m_ in ((0, 0, .72, 1.0), (1, 0, .55, .62), (0, 1, .5, .5), (1, 1, .35, .3)):
             s_ = rng.random(len(PX)) < m_
             col[PY[s_] + oy_, PX[s_] + ox_] = col[PY[s_] + oy_, PX[s_] + ox_] * (1 - k_) + lp[s_] * k_
+        # Brindilles et branches mortes du sous-bois : traits fins, clairs ou sombres ; leur relief va dans l'image de bosses.
+        tw = Image.new("L", (GW, GH), 128)
+        dr = ImageDraw.Draw(tw)
+        rt_ = np.random.default_rng(1191)
+        for _i in range(int(GW * GH / GS ** 2 * .55)):
+            px_, pz_ = rt_.integers(2, GW - 2), rt_.integers(2, GH - 2)
+            if rt_.random() > (.9 - .8 * gk[pz_, px_]) * (1 - .7 * earth[pz_, px_]) * (1 - grav[pz_, px_]):
+                continue
+            a_, L_ = rt_.uniform(0, 6.283), rt_.uniform(.25, 1.3) * GS
+            mx_, mz_ = px_ + np.cos(a_) * L_ * .5 + rt_.uniform(-2, 2), pz_ + np.sin(a_) * L_ * .5 + rt_.uniform(-2, 2)
+            dr.line([(px_, pz_), (mx_, mz_), (px_ + np.cos(a_) * L_, pz_ + np.sin(a_) * L_)], fill=int(rt_.choice([226, 214, 60, 196])), width=1)
+        tw = (np.asarray(tw, np.float64) - 128) / 100
+        col = col * (1 + .5 * tw)[..., None]
+        lit = np.zeros((GH, GW))
+        lit[PY, PX] = 1
+        lit = lit * (1 - gk)
         # Trèfles et petites fleurs de la clairière.
         N = int(GW * GH / GS ** 2 * .9)
         PX, PY = (rng.random(N) * GW).astype(int), (rng.random(N) * GH).astype(int)
@@ -1456,6 +1472,7 @@ class Ground:
         col[PY[keep], PX[keep]] = col[PY[keep], PX[keep]] * .4 + np.where(rng.random(keep.sum())[:, None] < .6, C(214, 208, 176), C(206, 172, 60)) * .6
         col = np.minimum(col, 204.0)
         bump = 128 + (fbm(wx * .5 + 3.0, wz * .5 + 9.0) - .5) * 70 * (1 - rkc) + (n1 - .5) * 34 * (1 - earth * .5) - rutm * 46 - tm * 34 + root * 84
+        bump = bump + np.abs(tw) * 46 + lit * 22                                                 # brindilles et feuilles en relief
         bump = bump * (1 - grav) + (96 + st * 70 * np.clip(.4 + dome, 0, 1.2)) * grav
         bump = bump * (1 - rkc) + (136 + (n2 - .5) * 60 + (jc - .5) * 60 - crack * 90) * rkc
         bump = bump * (1 - dk) + 128 * dk
@@ -1481,19 +1498,31 @@ class Ground:
         a, b = (wx + P.SUN[0] * k + X) * res, (wz + P.SUN[2] * k + Z) * res
         ok = (a >= 0) & (b >= 0) & (a < m.shape[1]) & (b < m.shape[0])
         sh = np.where(ok, m[np.clip(b, 0, m.shape[0] - 1).astype(int), np.clip(a, 0, m.shape[1] - 1).astype(int)], 0)
-        im = Image.new("L", (self.CW * S * 2, self.CH * S * 2), 0)
-        dr = ImageDraw.Draw(im)
+        # Troncs : l'ombre est nette au pied et sa pénombre s'élargit avec la distance au tronc (écart type au sol de
+        # 0,08 m au pied à 1 m au bout, à 41 m). Douze tronçons de hauteur qui se recouvrent, chacun flouté à sa mesure :
+        # d'un tronçon au suivant le flou change trop peu pour que le raccord se voie.
         L = np.hypot(P.SUN[0], P.SUN[2])
         ux, uz, cot = -P.SUN[0] / L, -P.SUN[2] / L, L / P.SUN[1]
-        for tx, tz, r in P.TREES:
-            le, ri = [], []
-            for y0, f in ((0, .95), (3, .82), (10, .68), (24, .56)):
-                cx, cz, w = tx + ux * y0 * cot, tz + uz * y0 * cot, r * f
-                le.append(((cx - uz * w + self.OX) * S * 2, (cz + ux * w + self.OZ) * S * 2))
-                ri.append(((cx + uz * w + self.OX) * S * 2, (cz - ux * w + self.OZ) * S * 2))
-            dr.polygon(le + ri[::-1], fill=255)
-        tk = np.asarray(im.resize((self.CW * S, self.CH * S), Image.BOX), np.float64) / 255
-        sh = Image.fromarray((np.maximum(sh, tk) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.0))
+        hs, fs = np.array([0, 3, 10, 24.0]), np.array([.95, .82, .68, .56])
+        tk = np.zeros((self.CH * S, self.CW * S))
+        ye = 24.0 * (np.arange(13) / 12.0) ** 1.6
+        for i in range(12):
+            sg = .08 + .0225 * .5 * (ye[i] + ye[i + 1]) * cot
+            y0, y1 = max(ye[i] - 1.2 * sg / cot, 0.0), min(ye[i + 1] + 1.2 * sg / cot, 24.0)
+            im = Image.new("L", (self.CW * S * 2, self.CH * S * 2), 0)
+            dr = ImageDraw.Draw(im)
+            for tx, tz, r in P.TREES:
+                le, ri = [], []
+                for yy in (y0, y1):
+                    cx, cz, w = tx + ux * yy * cot, tz + uz * yy * cot, r * np.interp(yy, hs, fs)
+                    le.append(((cx - uz * w + self.OX) * S * 2, (cz + ux * w + self.OZ) * S * 2))
+                    ri.append(((cx + uz * w + self.OX) * S * 2, (cz - ux * w + self.OZ) * S * 2))
+                dr.polygon(le + ri[::-1], fill=255)
+            im = im.resize((self.CW * S, self.CH * S), Image.BOX).filter(ImageFilter.GaussianBlur(float(sg * S)))
+            tk = np.maximum(tk, np.asarray(im, np.float64) / 255)
+        # Houppiers : ils sont à plus de 20 m du sol, leur bord est flou (0,5 m).
+        sh = np.asarray(Image.fromarray((sh * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.5 * S)), np.float64) / 255
+        sh = Image.fromarray((np.maximum(sh, tk) * 255).astype(np.uint8))
         return np.asarray(sh, np.float64)
 
     # -- Le réveil du volcan : gravier de basalte roulé, scories rouges, langues de cendre, dalles en pavés de géants,
@@ -1585,18 +1614,31 @@ class Ground:
                 stone[PY[kk] + oy, PX[kk] + ox] = 1
         sh = PY - 1, PX + 3
         col[sh[0][big_], sh[1][big_]] *= .62
-        # Dalles : têtes de colonnes hexagonales (0,9 m), joints pleins de cendre, quelques pavés manquants ou vitrifiés.
+        # Dalles : têtes de colonnes de basalte inégales. Un grand pavage (2 m) donne les blocs : trois sur dix restent d'une
+        # pièce, les autres sont refendus en têtes de 0,7 m ou de 1 m. Joints creux et sombres, cendre claire par endroits,
+        # longues fissures qui courent d'une tête à l'autre ; quelques pavés vitrifiés. Écarts aux joints en mètres.
         ux, uz = wx + (n3 - .5) * 2.2 + (n1 - .5) * .22, wz + (n5 - .5) * 3.0 + (n2 - .5) * .12
-        j1, cid = cells(ux / .92, uz / .92, 3.0)
-        joint = 1 - smooth(.03, .13 + .05 * n2, j1)
-        dome = smooth(0, .5, j1)
+        jb, cb = cells(ux / 1.95 + 3.1, uz / 1.95 + 7.7, 5.0, .92)
+        ja, ca = cells(ux / .7, uz / .7, 3.0, .86)
+        jc, cc = cells(ux / 1.02 + 11.3, uz / 1.02 + 4.9, 9.0, .86)
+        whole, fa = cb < .3, (cb >= .3) & (cb < .64)
+        jm = np.where(whole, jb * 1.95, np.minimum(jb * 1.95, np.where(fa, ja * .7, jc * 1.02)))
+        cid = np.where(whole, np.modf(cb * 7.31 + .13)[0], np.where(fa, ca, cc))
+        del ja, jc, ca, cc
+        joint = 1 - smooth(.028, .12 + .045 * n2, jm)
+        dome = smooth(0, .45, jm)
+        jk, _c = cells((ux + (n2 - .5) * .5) / 6.3 + 1.7, (uz + (n4 - .5) * .5) / 6.3 + 9.2, 13.0, .95)
+        crk = (1 - smooth(.01, .12, jk * 6.3)) * smooth(.3, .55, vnoise(wx * .21 + 17, wz * .21 + 5))
+        del jb, cb, jk
         skey = sl + (cid - .5) * .55 + (n1 - .5) * .18
         slk = smooth(.42, .5, skey) * (1 - tn)                             # le bord de la dalle suit les pavés entiers
         glass = smooth(.8, .86, np.abs(np.modf(cid * 17.3)[0])) * slk
         rc = C(66, 64, 68) * (.8 + .42 * cid + (n2 - .5) * .22 + (n4 - .5) * .2 + (dome - .6) * .12)[..., None]
         rc = mix(rc, C(92, 70, 64), smooth(.55, .75, n3 + (cid - .5) * .5) * .5)
         rc = mix(rc, C(44, 44, 52), glass * .7)
-        rc = mix(rc, C(128, 119, 116), joint * (.45 + .4 * n1))
+        rc = mix(rc, C(31, 30, 34), joint * .82)
+        rc = mix(rc, C(124, 116, 112), joint * smooth(.5, .74, n1) * .7)                  # cendre retenue dans les joints
+        rc = rc * (1 - .55 * crk)[..., None]
         col = mix(col, rc, slk)
         # Langue de lave cordée du Tremplin : cordons courbes en travers de la pente, croûte fendue.
         hk, ku, kv = P.kick(wx, wz)
@@ -1669,7 +1711,7 @@ class Ground:
         col = col * (1 - .25 * tn)[..., None]
         col = np.clip(col, 6, 204.0)                 # albédo au plus 0,8
         bump = 128 + (fbm(wx * .3 + 3.0, wz * .3 + 9.0) - .5) * 90 * (1 - .5 * lane) + (n2 - .5) * 34 + (n4 - .5) * 20 + stone * 46 * (1 - ash) - tm * 34 + st * 18 * ash
-        bs = 128 + (cid - .5) * 96 + dome * 26 - joint * 84 + (n4 - .5) * 16
+        bs = 128 + (cid - .5) * 96 + dome * 26 - joint * 84 + (n4 - .5) * 16 - crk * 70
         bump = bump * (1 - slk) + bs * slk
         bump = bump * (1 - kk) + (128 + rope * 46 + (n2 - .5) * 30 - kcr * 60) * kk
         bump = bump * (1 - .5 * tn) + (128 + (n2 - .5) * 40) * .5 * tn

@@ -21,7 +21,7 @@ Sorties :
 
 Format « BOD1 » (petit-boutiste) : magie, uint16 nombre de blocs. Bloc : uint8 groupe (GROUPES), uint8 décalage des
 positions (unité = 1 / 2^d m), uint8 décalage des coordonnées de texture, uint8 qualité mini, uint8 qualité maxi, uint8
-drapeaux (1 : fait une ombre, 2 : s'efface au loin), uint16 repère (modèles animés), uint16 bloc dont on reprend le maillage
+drapeaux (1 : fait une ombre, 2 : s'efface au loin, 4 : sur téléphone, le jeu web le lit comme en Standard au plus), uint16 repère (modèles animés), uint16 bloc dont on reprend le maillage
 (65535 : le sien), uint16 nul, uint32 sommets, uint32 indices, uint32 instances.
 Sommet de 18 octets : int16 x, y, z ; int16 u, v ; uint8 r, v, b (sRGB), a ; int8 normale ; uint8 nul. a : mousse (écorce,
 roche, bois, humus), prise au vent (feuilles, toiles), lumière propre (uni), patte ou aile (bêtes).
@@ -64,8 +64,9 @@ STONE = C(136, 130, 120)
 class Mesh:
     """Maillage d'un groupe : sommets (position, texture, couleur et a, normale), triangles, instances."""
 
-    def __init__(self, group, shift=6, uvs=9, qmin=0, qmax=3, shadow=False, fade=False, tag=0):
-        self.g, self.shift, self.uvs, self.qmin, self.qmax, self.flags, self.tag = group, shift, uvs, qmin, qmax, int(shadow) | 2 * int(fade), tag
+    def __init__(self, group, shift=6, uvs=9, qmin=0, qmax=3, shadow=False, fade=False, tag=0, phone=False):
+        self.g, self.shift, self.uvs, self.qmin, self.qmax, self.tag = group, shift, uvs, qmin, qmax, tag
+        self.flags = int(shadow) | 2 * int(fade) | 4 * int(phone)
         self.v, self.t, self.uv, self.c, self.n = [], [], [], [], []
         self.nv, self.inst, self.ref = 0, [], None
 
@@ -537,6 +538,51 @@ def boulder(m, o, r, h, seed, sub=2, moss=1.0, col=STONE, sink=.3, square=.35):
     uv = np.stack([np.cos(an) * th + seed % 13, np.sin(an) * th], 1)
     c = col * (.8 + .36 * vn(v[:, 0] * 2 + seed, v[:, 2] * 2, seed + 1))[:, None] * (.55 + .45 * ss(-.05 * h, .4 * h, p[:, 1]))[:, None]
     m.smooth(p + np.asarray(o), uv, c, t, 255 * np.clip(moss * (.25 + .9 * ss(-.1, .7, v[:, 1])), 0, 1))
+
+
+def boulder_fine(m, o, r, h, seed, moss=1.0, col=STONE, sink=.3):
+    """Bloc détaillé (à partir de High) : pans cassés par des plans, strates, creux sombres, lichen clair, mousse sur le
+    dessus. Rayon borné à 1,06 r dans sa moitié basse (boulder() va jusqu'à 1,15 r) et sommet au plus à la hauteur h :
+    la collision du plan ne change pas."""
+    v, t = K.ico(3)
+    v = np.asarray(v, np.float64)
+    v = v / np.linalg.norm(v, axis=1, keepdims=True)
+    rg = np.random.default_rng(7000 + seed)
+    p = v * (1.07 + .2 * (fbm(v[:, 0] * 1.3 + seed * 3.1 + v[:, 1], v[:, 2] * 1.3 + v[:, 1] * 1.1, 3, seed) - .5))[:, None]
+    cutd = np.zeros(len(v))
+    for _i in range(8):                                               # pans cassés
+        n = rg.normal(size=3)
+        n[1] = abs(n[1]) * .5 + rg.uniform(-.15, .5)
+        n /= np.linalg.norm(n)
+        e = np.maximum(p @ n - rg.uniform(.7, .94), 0)
+        p -= np.outer(e, n)
+        cutd += e
+    f1, f2 = rg.uniform(7, 11), rg.uniform(0, 6.283)
+    p[:, [0, 2]] *= (1 + .045 * np.sin(p[:, 1] * f1 + f2 + 1.5 * np.sin(v[:, 0] * 2 + v[:, 2])))[:, None]          # strates
+    g = fbm(v[:, 0] * 4.2 + seed * 1.7, v[:, 2] * 4.2 + v[:, 1] * 3.1, 3, seed + 2) - .5
+    p *= (1 + .1 * g)[:, None]
+    # Emprise : rayon au plus 1,06 r là où une voiture le touche (sous le milieu du bloc), sommet au plus à h.
+    low = p[:, 1] < .15
+    lim = np.hypot(p[low, 0], p[low, 2]).max()
+    if lim > 1.06:
+        p[:, [0, 2]] *= 1.06 / lim
+    top = p[:, 1].max()
+    if top > 1:
+        p[:, 1] = np.where(p[:, 1] > 0, p[:, 1] / top, p[:, 1])
+    p[:, 0] *= r
+    p[:, 2] *= r
+    p[:, 1] = (p[:, 1] + 1 - 2 * sink) * h / (2 - 2 * sink)
+    an = np.arctan2(v[:, 2], v[:, 0])
+    th = np.arccos(np.clip(v[:, 1], -1, 1)) * (r + h) / 8
+    uv = np.stack([np.cos(an) * th + seed % 13, np.sin(an) * th], 1)
+    c = col * (.78 + .34 * vn(v[:, 0] * 2 + seed, v[:, 2] * 2, seed + 1))[:, None]
+    c = c * (.62 + .76 * ss(-.32, .3, g))[:, None]                                                  # creux sombres, bosses claires
+    c = c * (.82 + .18 * np.sin(p[:, 1] / max(h, .1) * f1 * 1.4 + f2))[:, None]                     # lits de la roche
+    li = ss(.56, .7, fbm(v[:, 0] * 3.1 + seed, v[:, 2] * 3.1 + v[:, 1] * 2.3, 3, seed + 5)) * ss(-.2, .5, v[:, 1])
+    c = c + (C(150, 150, 116) - c) * (li * .32)[:, None]                                             # lichen
+    c = c * (.5 + .5 * ss(-.05 * h, .4 * h, p[:, 1]))[:, None]
+    flat = ss(.01, .12, cutd) * ss(.2, .8, v[:, 1])                                                 # replats : la mousse s'y installe
+    m.smooth(p + np.asarray(o), uv, c, t, 255 * np.clip(moss * (.22 + .9 * ss(-.1, .7, v[:, 1]) + .25 * flat), 0, 1))
 
 
 # ---------------------------------------------------------------- arbres
@@ -1424,17 +1470,22 @@ def build():
     men = camp(bark2, wood, plain, sign, ra)
     trail_signs(wood, sign)
     # Rochers pleins du plan, support du tronc couché, seuils de la rivière.
+    # Deux versions : blocs arrondis (Low, Standard et téléphones) et blocs détaillés (à partir de High sur ordinateur).
+    rock_lo, rock_hi = Mesh(ROCK, 7, 9, qmax=1, shadow=True, phone=True), Mesh(ROCK, 7, 9, qmin=2, shadow=True, phone=True)
     for i, (x, z, rr, h) in enumerate(P.ROCKS):
-        boulder(rock, [x, gy(x, z) - .25, z], rr * 1.04, h + .25, 500 + i, 2, .9)
+        boulder(rock_lo, [x, gy(x, z) - .25, z], rr * 1.04, h + .25, 500 + i, 2, .9)
+        boulder_fine(rock_hi, [x, gy(x, z) - .25, z], rr * 1.04, h + .25, 500 + i, .9)
     for i, (x, z, rr, h) in enumerate(P.LOG_ST):
-        boulder(rock, [x, gy(x, z) - .4, z], rr * 1.05, h * .62, 520 + i, 2, 1.0, sink=.2)
-        boulder(rock, [x + .3, gy(x, z) + h * .5, z - .2], rr * .86, h * .55, 530 + i, 2, 1.0, sink=.2)
+        boulder(rock_lo, [x, gy(x, z) - .4, z], rr * 1.05, h * .62, 520 + i, 2, 1.0, sink=.2)
+        boulder(rock_lo, [x + .3, gy(x, z) + h * .5, z - .2], rr * .86, h * .55, 530 + i, 2, 1.0, sink=.2)
+        boulder_fine(rock_hi, [x, gy(x, z) - .4, z], rr * 1.05, h * .62, 520 + i, 1.0, sink=.2)
+        boulder_fine(rock_hi, [x + .3, gy(x, z) + h * .5, z - .2], rr * .86, h * .55, 530 + i, 1.0, sink=.2)
     for x, z, s in boulder_at:
         boulder(rock, [x, gy(x, z) - .1, z], s, s * 1.1, int(abs(x * 7 + z * 3)) % 900 + 1, 1, .6)
     rocks = []
     ek = Mesh(BARK, 7, 9, shadow=True)
     edge_fence(ek, rock, wood, None, rocks)
-    B += [bark2, wood, rock, rock2, plain, sign, moss, bark]
+    B += [bark2, wood, rock, rock_lo, rock_hi, rock2, plain, sign, moss, bark]
     B += cut(ek, 4)
 
     # Séquoias : ceux du plan (pleins), puis la futaie hors de l'aire, de plus en plus serrée et simple avec la distance.

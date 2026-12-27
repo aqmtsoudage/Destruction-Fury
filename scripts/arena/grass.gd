@@ -72,8 +72,9 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 	var wood := arena.kind == Arena.BOIS
 	# Teinte des touffes : vert moins vif au Stade et à la Clairière, assorti à leur sol.
 	var tb := arena.kind in Tribune.KINDS
-	var lo := Vector3(1.05, 0.8, 0.85) if tb else Vector3(0.85, 0.9, 0.75)
-	var hi := Vector3(1.4, 1.0, 1.05) if tb else Vector3(1.05, 1.1, 0.95)
+	# Bois : le vert jaune de la clairière peinte, pour que les nappes se fondent dans le sol.
+	var lo := Vector3(1.05, 0.8, 0.85) if tb else Vector3(1.25, 1.12, 0.8) if wood else Vector3(0.85, 0.9, 0.75)
+	var hi := Vector3(1.4, 1.0, 1.05) if tb else Vector3(1.6, 1.36, 1.0) if wood else Vector3(1.05, 1.1, 0.95)
 	var turf := PackedByteArray()
 	turf.resize(d.mud.size())
 	var ng := int((30000.0 if xl else 12000.0 if wood else 20000.0) * 1.5)
@@ -99,8 +100,10 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 				turf[ci] = 2 if BoisData.grassy(x, z) else 1
 			if turf[ci] == 1:
 				continue
-			tall = smoothstep(-0.12, 0.35, nap.get_noise_2d(x, z)) * (1.0 - smoothstep(0.85, 1.25, Vector2((x + 22.0) / 47.0, (z + 8.0) / 34.0).length()))
-			if rng.randf() > tall * 1.3:
+			# Bord large et fondu, quelques touffes isolées entre les nappes.
+			var ce := 1.0 - smoothstep(0.85, 1.25, Vector2((x + 22.0) / 47.0, (z + 8.0) / 34.0).length())
+			tall = smoothstep(-0.22, 0.45, nap.get_noise_2d(x, z)) * ce
+			if rng.randf() > maxf(tall * tall * 1.5, 0.035 * ce):
 				continue
 		if _tar(x, z) > 0.03:
 			continue
@@ -135,6 +138,8 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 	_tuft_mat.shader = preload("res://shaders/grass_tuft.gdshader")
 	_tuft_mat.set_shader_parameter("tuft_tex", preload("res://assets/arenas/ground/tuft.webp"))
 	_tuft_mat.set_shader_parameter("reflet", 0.12 if tb else 1.0)
+	if wood:
+		_tuft_mat.set_shader_parameter("pied", Vector4(0.1, 0.115, 0.035, 1.0))
 	_tuft_mat.set_shader_parameter("g_origin", Vector2(d.origin_x, d.origin_z))
 	_tuft_mat.set_shader_parameter("g_size", Vector2(d.cells_x, d.cells_z))
 	if arena.marks:

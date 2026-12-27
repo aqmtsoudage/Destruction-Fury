@@ -478,6 +478,8 @@ func _apply_time_of_day() -> void:
 		env.fog_depth_curve = 1.0
 		env.fog_density = 0.8
 		sun.directional_shadow_max_distance = maxf(sun.directional_shadow_max_distance, 70.0 if hq else 0.0)
+		if hq:
+			sun.shadow_blur = 2.4       # ombres des troncs au bord adouci (jeu web : boShadow, sur le sol)
 	if _vo:
 		# Crépuscule volcanique : le soleil vient de passer derrière la crête du nord-ouest. Sa dernière lueur, mauve et
 		# rose, fait les ombres ; le ciel bleu violacé éclaire le reste ; l'appoint vient du cratère, au nord, et monte avec
@@ -488,7 +490,7 @@ func _apply_time_of_day() -> void:
 		_hemi_g = Color.hex(0x54393cff)
 		_hemi_i = 0.84
 		sun.light_color = lin(0xe8b4c8)
-		_sun_i = 0.98
+		_sun_i = 1.4        # assez forte pour modeler les colonnes et les voitures (même valeur dans le jeu web)
 		sd = VolcanData.KEY
 		fill.light_color = lin(0xff6a2a)
 		fill.light_energy = 0.12

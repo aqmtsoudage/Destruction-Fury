@@ -50,7 +50,14 @@ func run() -> void:
 		print("prêt ", it)
 		if a == 11:
 			m.weather.day_force = 0.12
+			# La nuée s'envole au départ : pas d'oiseaux dans le ciel des reflets.
+			var bo: Object = m.get("arena").get("decor").get("bois")
+			bo.set("bird_t", -1.0)
+			var nuee: Node3D = bo.get("_birds_mi")
+			if nuee:
+				nuee.visible = false
 			await physics_frame
+			await process_frame
 		await _shoot(m, "res://assets/textures/env/cenv_%d_%d.jpg" % [a, int(night)], EYE.get(a, Vector2.ZERO))
 		RenderingServer.render_loop_enabled = true
 	unload_current_scene()
