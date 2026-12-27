@@ -5,7 +5,7 @@ extends SceneTree
 ##   xvfb-run -a godot --rendering-method mobile|gl_compatibility --path . --script tools/regression/realisme.gd -- \
 ##     <arène> <qualité 0-3> <préfixe> <vues> [images_mesurées] [véhicule] [largeur]
 ## Vues : poursuite, 34, peinture, verre, phares, pneu, profil, arriere, recul (marche arrière imposée : ligne RECUL,
-## [image, ms, angle de la caméra autour de la voiture]). FI=<0|1> force le réglage Finition. NUIT=1 ; TEMPS=rain (établi tout de suite) ; JOUR=<0 à 1> (bois) ;
+## [image, ms, angle de la caméra autour de la voiture]). FI=<0|1> force le réglage Finition. CAM=<0 à 4> : vue (4 : dynamique). NUIT=1 ; TEMPS=rain (établi tout de suite) ; JOUR=<0 à 1> (bois) ;
 ## RF=<0 à 2> force le réglage Reflets. Temps d'image : llvmpipe ou lavapipe, valable en relatif seulement.
 
 const SPOTS := {5: [-3.0, 3.0, 1.2], 6: [-34.0, 0.0, 1.45], 7: [-50.0, 0.0, 1.57], 9: [-46.0, -34.0, 1.2], 10: [0.0, 0.0, 1.4], 11: [-46.0, -16.0, 1.2], 12: [-20.0, 0.0, 1.2]}
@@ -75,7 +75,7 @@ func run() -> void:
 			_put(m, c, s, 14.0 + 7.0 * (k % 2), -14.0 + 5.0 * k, 2.0 + k)
 			k += 1
 	m.player.hold = false
-	m.cam.mode = 0
+	m.cam.mode = int(OS.get_environment("CAM")) if OS.get_environment("CAM") != "" else 0
 	_put(m, m.player, s, -12.0, 0.0, 0.0, 9.0)
 	m.cam._ready_once = false
 	for i in 70:
