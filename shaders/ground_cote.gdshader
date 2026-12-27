@@ -154,7 +154,7 @@ void fragment() {
 	// ---- rides de vent sur le sable meuble
 	float fw = max(abs(dot(ddx, WIND)), abs(dot(ddy, WIND)));
 	// Par plaques : le vent ne ride pas tout le sable de la même façon.
-	float rm = smoothstep(0.3, 0.7, loose) * intact * (1.0 - smoothstep(0.2, 0.45, fw * RIP * 0.159)) * (0.35 + 0.65 * smoothstep(0.3, 0.7, vn2(p * 0.07 + 11.0)));
+	float rm = smoothstep(0.3, 0.7, loose) * intact * (1.0 - smoothstep(0.07, 0.2, fw * RIP * 0.159)) * (0.35 + 0.65 * smoothstep(0.3, 0.7, vn2(p * 0.07 + 11.0)));
 	float rsl = 0.0;
 	if (rm > 0.0) {
 		float rs = dot(p, WIND) + (vn2(p * 0.23 + 5.0) - 0.5) * 1.6 + (vn2(p * 0.9 + 2.0) - 0.5) * 0.25;

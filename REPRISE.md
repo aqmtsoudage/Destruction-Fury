@@ -1,3 +1,12 @@
+# Alaska et Pacific Fury · claude/affectionate-sagan-iraedg
+
+## État livré · contre-jour rose, croûte de neige, sapins et rochers détaillés en Alaska ; falaise en strates, rochers de grès, pins et oyats à Pacific Fury, Web et Godot
+
+27 décembre 2026. Alaska : crépuscule en contre-jour rose (les voitures se détachent du bleu), croûte de neige en plaques hors des traces, sapins à branches dentelées près de l'aire, rochers de l'aire en granit fissuré coiffé de neige. Pacific Fury : falaise dont les strates sont calculées au pixel (plus d'étirement), lames et pyramides de sable de la paroi supprimées, rochers de l'aire en grès à bancs, pins sur le plateau, oyats blonds, moiré du sable réduit. Les détails ajoutés commencent à High sur ordinateur ; Low, Standard et les téléphones gardent les modèles d'origine. Collisions et règles de jeu inchangées. Détail, mesures, essais retirés et les trois contrôles indépendants dans log.md ; règles dans guides/agents/arenes.md. Même branche et même PR 265 que les arènes précédentes.
+
+- Ouvert : la « couture dans l'ombre » de Pacific Fury n'a pas été retrouvée (vues rapprochées avant et après, les deux jeux) : rien n'est corrigé sur ce point ; le pied de la falaise sort encore de l'eau en dents de scie au bout du promontoire, hors de l'aire (un essai de recalage sur le rivage a été retiré, détail dans log.md) ; à la jonction des deux dalles de la falaise, la dalle du promontoire passe par endroits devant l'autre (120 m², relevé par le contrôle de géométrie ; un essai de rideau à la lisière ouvrait une fente et a été retiré) ; aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ et préréglage PC non vérifiés sur ces deux arènes.
+- Prochaine action : aucune en attente ; arènes restantes non traitées dans ce chantier : Une promenade dans les bois, Le Réveil du Volcan.
+
 # City et Champ de maïs · claude/affectionate-sagan-iraedg
 
 ## État livré · arbres en images, vitrines en veilleuse, marquise animée et fumées à City ; arbres du lointain et terre au Champ de maïs ; objets percutables, Web et Godot

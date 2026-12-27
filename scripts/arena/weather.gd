@@ -461,12 +461,12 @@ func _apply_time_of_day() -> void:
 		_fc = Backdrop.SKIES["polar" if _tw else "polar_n"]
 		_hemi_s = Color.hex(0x6f80c4ff if _tw else 0x3a5596ff)
 		_hemi_g = Color.hex(0x464f7cff if _tw else 0x1e2b50ff)
-		_hemi_i = 0.62 if _tw else 0.46
+		_hemi_i = 0.52 if _tw else 0.46
 		sun.light_color = lin(0xc2d2ff if _tw else 0xc8d8ff)
 		_sun_i = 1.05 if _tw else 1.2
 		sd = AlaskaData.MOON
 		fill.light_color = lin(0xff9a8c if _tw else 0x5fe0b4)
-		fill.light_energy = 0.42 if _tw else 0.2
+		fill.light_energy = 1.3 if _tw else 0.2      # crépuscule : contre-jour rose franc, les voitures se détachent du bleu
 		fill_from = Vector3(AlaskaData.TWI.x, 0.22, AlaskaData.TWI.z) * 60.0 if _tw else Vector3(-10.0, 34.0, 60.0)
 		expo = 1.1
 		sun.directional_shadow_max_distance = maxf(sun.directional_shadow_max_distance, 100.0)
