@@ -15,7 +15,7 @@ extends Node3D
 ##
 ## Animé sans reconstruire de maillage : aiguilles (vitesse, régime, température, essence), volant
 ## et bras (braquage), témoins (moteur, huile, batterie, température, pneu, frein à main, phares, feu),
-## rétroéclairage la nuit : rotations de nœuds et paramètres de shaders seulement.
+## rétroéclairage la nuit et flexion des doigts (cible Ouverture).
 ## La tôle et les vitres de la voiture sont doublées par l'intérieur (même maillage, déformé par
 ## car_damage.gd) : garnitures (cockpit_liner) et verre vu de dedans, fissuré comme dehors
 ## (cockpit_glass, lit brk et dirt sans rien modifier), avec les gouttes de pluie en High et plus.
@@ -24,7 +24,7 @@ extends Node3D
 const TEX := "res://assets/vehicles/cockpit/"
 const LOCK_CAR := 1.75          # rotation du volant en butée (rad) : voitures, 4x4
 const LOCK_TRUCK := 2.6         # camions, car
-const ARM_U := 0.30             # bras et avant-bras (m)
+const ARM_U := 0.32             # bras et avant-bras (m)
 const ARM_F := 0.29
 
 ## Matériaux du kit (nom du matériau Blender) : couleur sRGB, rugosité, métal, texture de relief
@@ -128,12 +128,30 @@ var _face: ShaderMaterial       # tôle laquée de la planche rétro, à la coul
 var _shown := false
 var _extra: Array[MeshInstance3D] = []   # doublures de la tôle et des vitres (enfants des maillages de la voiture)
 var _hide: Array[MeshInstance3D] = []    # décors du modèle qui traversent l'habitacle (bandes...), cachés en vue cockpit
-var _spin: Node3D               # volant et gants (tourne avec le braquage)
+var _spin: Node3D               # volant (tourne avec le braquage)
 var _lock := LOCK_CAR
 var _needles: Array[Node3D] = []         # compte-tours, compteur, température, essence
 var _arms: Array[MeshInstance3D] = []    # bras G, avant-bras G, bras D, avant-bras D
 var _sh: Array[Vector3] = []             # épaules (repère de la voiture)
-var _wr: Array[Vector3] = []             # attaches des manches (repère du volant)
+var _hands: Array[Grip] = []
+var _radius := 0.18
+var _last := 0.0
+var _free := -1
+var _dx := 0.0
+var _dz := 0.0
+var _speed := 0.0
+var _shake := 0.0
+
+class Grip:
+	var mesh: MeshInstance3D
+	var sign_x: float
+	var a := 0.105
+	var open := 0.0
+	var lift := 0.0
+	var start := 0.0
+	var goal := 0.0
+	var t := 0.0
+
 var _gauge: ShaderMaterial
 var _warn: ShaderMaterial
 var _label: ShaderMaterial
@@ -206,7 +224,7 @@ func _ready() -> void:
 	for k in 4:
 		var nd := _add("needle", Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * (1.0 if k < 2 else 0.48)), dials[k]), bin)
 		_needles.append(nd)
-	# Volant : pivot incliné (haut vers l'avant), colonne fixe, volant et gants qui tournent.
+	# Volant : pivot incliné (haut vers l'avant), colonne fixe, gants indépendants de la rotation.
 	var wc := E + (Vector3(0.0, -0.42, 0.50) if truck else Vector3(0.0, -0.33 if x4 else -0.32, 0.56))
 	var tilt := deg_to_rad(38.0 if truck else (26.0 if x4 else 22.0))
 	var piv := Node3D.new()
@@ -217,16 +235,13 @@ func _ready() -> void:
 	piv.add_child(_spin)
 	var wk := "truck" if truck else "car"
 	_add("wheel_" + wk, Transform3D.IDENTITY, _spin)
-	_add("glove_%s_L" % wk, Transform3D.IDENTITY, _spin)
-	_add("glove_%s_R" % wk, Transform3D.IDENTITY, _spin)
-	# Bras : de l'épaule à la manchette du gant (pliés au coude à chaque pas, _arms_upd).
-	var R := 0.235 if truck else 0.18
+	_radius = 0.235 if truck else 0.18
 	for s in 2:
-		var th := deg_to_rad(6.0) if s == 0 else PI - deg_to_rad(6.0)
-		var out := Vector3(cos(th), sin(th), 0.0)
-		var tg := Vector3(-sin(th), cos(th), 0.0) if s == 0 else Vector3(sin(th), -cos(th), 0.0)
-		_wr.append(out * (R + 0.064) - tg * 0.008 + Vector3(0.0, 0.0, -0.12))
-		_sh.append(E + Vector3(0.19 if s == 0 else -0.19, -0.25, -0.06))
+		var hand := Grip.new()
+		hand.sign_x = 1.0 if s == 0 else -1.0
+		hand.mesh = _add("glove_%s_%s" % [wk, "L" if s == 0 else "R"], Transform3D.IDENTITY, piv)
+		_hands.append(hand)
+		_sh.append(E + Vector3(hand.sign_x * 0.19, -0.25, -0.035))
 		for j in 2:
 			var a := _add("sleeve", Transform3D.IDENTITY)
 			_arms.append(a)
@@ -266,7 +281,6 @@ func _ready() -> void:
 	_shadow(cage)
 	add_child(cage)
 	_line_body()
-	_arms_upd()
 	visible = false
 	set_physics_process(false)
 
@@ -294,8 +308,7 @@ func _physics_process(dt: float) -> void:
 	if not is_instance_valid(car):
 		return
 	# Volant et bras.
-	_spin.rotation.z = car.steer * _lock
-	_arms_upd()
+	_arms_upd(dt)
 	# Aiguilles : un peu d'inertie, comme de vraies aiguilles.
 	var k := minf(1.0, dt * 14.0) if dt > 0.0 else 1.0
 	var tg := [
@@ -386,14 +399,70 @@ func _bounce_upd() -> void:
 		m.set_shader_parameter("bounce", v)
 
 
-## Bras pliés au coude : de l'épaule (fixe) à la manchette (qui suit le volant).
-func _arms_upd() -> void:
-	var wx: Transform3D = (_spin.get_parent() as Node3D).transform * _spin.transform
+## Un seul gant en transfert. Le second accompagne la jante, avec glissement à la limite du poignet.
+func _grip(angle: float, dt: float) -> void:
+	var da := angle - _last
+	_last = angle
+	var candidate := -1
+	var score := 0.0
 	for s in 2:
-		var sh: Vector3 = _sh[s]
-		var wr: Vector3 = wx * _wr[s]
-		var pole := Vector3(0.7 if s == 0 else -0.7, -1.0, -0.1).normalized()
-		var el := _ik(sh, wr, pole)
+		var hand := _hands[s]
+		if s == _free:
+			hand.t = minf(1.0, hand.t + dt / 0.32)
+			var t := hand.t
+			hand.a = lerpf(hand.start, hand.goal, smoothstep(0.13, 0.87, t))
+			hand.open = smoothstep(0.0, 0.27, t) * smoothstep(0.0, 0.27, 1.0 - t)
+			hand.lift = sin(PI * t) ** 4 if t < 1.0 else 0.0
+			if t >= 1.0:
+				_free = -1
+			continue
+		var inc := clampf(da, -6.0 * dt, 6.0 * dt) * hand.sign_x
+		var room := 0.92 - hand.a if inc > 0 else hand.a + 0.72
+		hand.a += inc * clampf(room / 0.32, 0.0, 1.0)
+		var err := absf(hand.a - 0.105)
+		if (err > 0.56 or (absf(angle) < 0.065 and err > 0.045)) and err > score:
+			score = err
+			candidate = s
+	if _free < 0 and candidate >= 0:
+		_free = candidate
+		var hand := _hands[candidate]
+		hand.start = hand.a
+		hand.t = 0.0
+		hand.goal = 0.105
+		if absf(angle) > 0.6 and absf(da) > 0.0001:
+			hand.goal -= signf(da) * hand.sign_x * 0.28
+
+
+func _arms_upd(dt: float) -> void:
+	var angle := car.steer * _lock
+	var shake := CarCamera.inst.shake if is_instance_valid(CarCamera.inst) else 0.0
+	_spin.rotation.z = angle
+	if dt > 0.0:
+		var n := ceili(dt * 120.0)
+		var start := _last
+		for i in n:
+			_grip(lerpf(start, angle, float(i + 1) / n), dt / n)
+		var k := 1.0 - exp(-dt * 11.0)
+		var hit := clampf((_speed - car.speed) * 0.006 + maxf(0.0, shake - _shake) * 0.05, -0.04, 0.04)
+		_dx = lerpf(_dx, clampf(-car._ay_x * 0.0016 + car.slip_r * 0.001, -0.03, 0.03), k)
+		_dz = clampf(lerpf(_dz, clampf(-car._ax_l * 0.0016, -0.024, 0.024), k) + hit, -0.05, 0.05)
+	_shake = shake
+	_speed = car.speed
+	var pivot := (_spin.get_parent() as Node3D).transform
+	for s in 2:
+		var hand := _hands[s]
+		var b := hand.sign_x
+		var radius := _radius + 0.038 * hand.lift
+		var pos := Vector3(b * cos(hand.a) * radius, sin(hand.a) * radius, -0.043 * hand.lift)
+		var rot := Basis(Vector3.BACK, b * hand.a) * Basis(Vector3.UP, b * (0.22 * hand.a - 0.12 * hand.lift))
+		hand.mesh.transform = Transform3D(rot, pos)
+		hand.mesh.set_blend_shape_value(0, hand.open)
+		var wr := pivot * hand.mesh.transform * Vector3(0.043 * b, -0.009, -0.101)
+		var sh := _sh[s] + Vector3(_dx, 0.0, _dz)
+		# La clavicule avance avant l'extension complète, sans allonger les os.
+		var d := wr - sh
+		sh += d.normalized() * (d.length() - clampf(d.length(), 0.22, 0.59))
+		var el := _ik(sh, wr, Vector3(0.62 * b + _dx * 5.0, -1.0, -0.12))
 		_seg(_arms[s * 2], sh, el, 1.06)
 		_seg(_arms[s * 2 + 1], el, wr, 0.96)
 

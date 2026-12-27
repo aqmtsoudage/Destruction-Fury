@@ -14,7 +14,9 @@ const { chromium } = require('playwright');
 const fs = require('fs'), http = require('http'), path = require('path');
 const [arena, q, prefix, views, nTime] = [+process.argv[2], +process.argv[3], process.argv[4], (process.argv[5] || '').split(',').filter(Boolean), +(process.argv[6] || 0)];
 const E = process.env, W = +(E.LARGEUR || 1280), root = E.DOCS || path.join(__dirname, '..', '..', 'docs');
-const GRID = ['g1', 'o1', 'e3', 'x3', 'rd', 'd1', 'cp', 'ht'];
+// MOB=1 THREE_JS=... [BROWSER=... ANGLE_GL=1] node tools/regression/realisme_web.js 0 0 /tmp/bras mains 72
+const hands = views.length === 1 && views[0] === 'mains';
+const GRID = hands ? ['g1', 'o1', 'e3', 'jp', 'u2', 'dp', 'x3', 'ht'] : ['g1', 'o1', 'e3', 'x3', 'rd', 'd1', 'cp', 'ht'];
 // place de la scène dans l'arène : [x, z, cap] ; choisie dégagée, soleil de côté
 const SPOTS = { 0: [0, 0, 1.2], 1: [0, 0, 1.2], 5: [-3, 3, 1.2], 6: [-34, 0, 1.45], 7: [-50, 0, 1.57], 8: [0, 0, 1.2], 9: [-46, -34, 1.2], 10: [0, 0, 1.4], 11: [-46, -16, 1.2], 12: [-20, 0, 1.2], 2: [0, 0, 1.2], 3: [0, 0, 1.2] };
 // gros plans, repère de la voiture : [x, y, z caméra ; x, y, z visé], en fraction de la demi-largeur, de la hauteur et de la demi-longueur
@@ -25,28 +27,32 @@ const srv = http.createServer((rq, rs) => {
   if (!f.startsWith(root) || !fs.existsSync(f)) { if (!/favicon/.test(rq.url)) console.log('ABSENT', rq.url); rs.writeHead(404); return rs.end(); }
   rs.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' });
   // accès aux variables internes, sans rien changer au jeu
-  if (f.endsWith('index.html')) return rs.end(fs.readFileSync(f, 'utf8').replace('window.__derby={', 'window.__R={set pool(v){nextPool=v},get ENV(){return ENV},get HEMI(){return HEMI},get sun(){return sun},get fill(){return fill},get QS(){return QS},QP,get cam(){return cam},get MAT(){return MAT},get MOB(){return MOB}};window.__derby={')
+  if (f.endsWith('index.html')) return rs.end(fs.readFileSync(f, 'utf8').replace('window.__derby={', 'window.__R={vehNeed,set pool(v){nextPool=v},get ENV(){return ENV},get HEMI(){return HEMI},get sun(){return sun},get fill(){return fill},get QS(){return QS},QP,get cam(){return cam},get MAT(){return MAT},get MOB(){return MOB}};window.__derby={')
     .replace('mkLiv(fury,cols[i%cols.length]);', '(window.__seed(4242+i*7),mkLiv(fury,CLS[i%CLS.length]));window.__seed(977+i);')
     .replace('if(QS.fi)PFX();if(FXA)FXA();', 'window.__inf=Object.assign({},renderer.info.render);if(QS.fi)PFX();if(FXA)FXA();')
+    .replace('function newMatch(attract){clearMatch();', m => hands ? m + 'if(!attract)window.__seed(4242);' : m)
     .replace('focusCar=getFocus();', 'focusCar=window.__focus||getFocus();')
     .replace('renderer.shadowMap.enabled=true;', m => E.CHARGE === '1' ? m : '{const r0=renderer.render,c0=renderer.compile;renderer.render=function(...a){if(window.__draw||this.getRenderTarget())return r0.apply(this,a)};renderer.compile=function(...a){if(window.__draw)return c0.apply(this,a)}}' + m));
   fs.createReadStream(f).pipe(rs);
 });
 (async () => {
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
-  const b = await chromium.launch({ handleSIGTERM: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
+  const b = await chromium.launch({ executablePath: E.BROWSER || undefined, headless: !E.ANGLE_GL, handleSIGTERM: true, args: ['--use-gl=angle', E.ANGLE_GL ? '--use-angle=gl' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
   const ctx = await b.newContext({ viewport: { width: W, height: Math.round(W * 9 / 16) } });
-  await ctx.addInitScript(([q, night, wx, arn, mode, qx]) => {
+  await ctx.addInitScript(([q, night, wx, arn, mode, qx, hands]) => {
     const set = (k, v) => localStorage.setItem('bf_' + k, JSON.stringify(v));
     const P = [{ mat: 0, res: 60, sh: 1, rf: 0, gr: 0, cr: 40, dc: 40, pt: 50, li: 0, tx: 0, lod: 3, al: 1, af: 2, fm: 50, dl: 1 }, { mat: 1, res: 100, sh: 3, rf: 0, gr: 0, cr: 80, dc: 70, pt: 75, li: 0, tx: 1, lod: 2, al: 2, af: 2, fm: 75, dl: 2 },
       { mat: 2, res: 100, sh: 5, rf: 1, gr: 70, cr: 100, dc: 100, pt: 100, li: 2, tx: 2, lod: 2, al: 2, af: 2, fm: 100, dl: 3 }, { mat: 3, res: 100, sh: 5, rf: 2, gr: 100, cr: 100, dc: 100, pt: 100, li: 2, tx: 3, lod: 1, al: 2, af: 3, fm: 100, dl: 4 }];
     // résolution automatique coupée et pas de suréchantillonnage (xHigh : al 2 et non 3) : la même résolution interne dans chaque mesure
-    set('qset', Object.assign({}, P[q], { ar: 0 }, qx)); set('arena', arn); set('mode', mode); set('night', night); set('wx', wx); set('cam', 0); set('opp', 7); set('type', 'g1');
+    set('qset', Object.assign({}, P[q], { ar: 0 }, qx)); set('arena', arn); set('mode', mode); set('night', night); set('wx', wx); set('cam', hands ? 3 : 0); set('opp', 7); set('type', 'g1');
     let s = 4242; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     window.__seed = v => { s = v; };
     let vt = 0, last = performance.now(); window.__frames = 0; window.__ft = []; window.__draw = false;
-    window.__gate = 1e9; window.requestAnimationFrame = cb => setTimeout(function g() { if (window.__gate <= 0) return void setTimeout(g, 1); window.__gate--; const n = performance.now(); window.__ft.push(n - last); last = n; window.__frames++; vt += 1000 / 60; if (window.__hook) window.__hook(); if (window.__conduit) window.__conduit(); cb(vt); }, 0);
-  }, [q, E.NUIT === '1', E.TEMPS || 'clear', arena, E.MODE || 'classic', JSON.parse(E.QX || '{}')]);
+    window.__gate = 1e9; window.requestAnimationFrame = cb => setTimeout(function g() { if (window.__gate <= 0) return void setTimeout(g, 1); window.__gate--; const n = performance.now(); window.__ft.push(n - last); last = n; window.__frames++; vt += 1000 / 60; if (window.__hook) window.__hook(); if (window.__conduit) window.__conduit(); cb(vt);
+      if (window.__time) window.__time();
+      if (hands && window.__derby?.state === 'play' && !window.__started) { window.__started = true; window.__gate = 0; }
+    }, 0);
+  }, [q, E.NUIT === '1', E.TEMPS || 'clear', arena, E.MODE || 'classic', JSON.parse(E.QX || '{}'), hands]);
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push('PAGEERROR ' + e.message));
   p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/fonts|ERR_FAILED|GPU stall|willReadFrequently|AudioContext|favicon/.test(m.text())) errs.push(m.text().slice(0, 1500)); });
@@ -60,10 +66,56 @@ const srv = http.createServer((rq, rs) => {
   await p.goto(`http://127.0.0.1:${srv.address().port}/index.html${E.MOB === '1' ? '?mob=1' : ''}`, { timeout: 180000 });
   await p.waitForFunction("document.getElementById('ld').hidden && !document.getElementById('go').disabled", null, { timeout: 900000, polling: 300 });
   const tMenu = (Date.now() - t0) / 1000;
+  if (hands) await p.evaluate(async ids => { await window.__R.vehNeed(ids); window.__seed(4242); }, GRID);
   await p.evaluate(ids => { window.__R.pool = ids.slice(); window.__derby.startGame(); }, GRID);
   await p.waitForFunction("window.__derby.state==='play'", null, { timeout: 900000, polling: 100 });
   const mem = () => p.evaluate(() => { if (window.gc) gc(); const i = window.__derby.renderer.info; return { mo: Math.round(performance.memory.usedJSHeapSize / 1048576), geo: i.memory.geometries, tex: i.memory.textures, prog: i.programs.length }; });
   const ids = await p.evaluate(() => window.__derby.cars.map(c => c.T.id)); console.log(`CHARGEMENT_S menu ${tMenu.toFixed(1)} partie ${((Date.now() - t0) / 1000).toFixed(1)} arene=${arena} q=${q} grille=${ids.join(',')} memoire=${JSON.stringify(await mem())}`);
+  if (hands) {
+    // Mesure en vraie partie. Attendre la fin du dessin évite de mesurer seulement l'envoi au GPU.
+    if (String(ids) !== String(GRID)) throw Error('Grille de contrôle incomplète');
+    const pas = n => p.evaluate(n => new Promise(resolve => {
+      window.__draw = true; window.__gate = n;
+      const wait = () => window.__gate ? setTimeout(wait, 2) : resolve();
+      wait();
+    }), n);
+    await p.evaluate(() => {
+      let i = 0;
+      window.__conduit = () => {
+        for (const [k, on] of [['Up', true], ['Right', i >= 20 && i < 77 || i > 156], ['Left', i >= 77 && i < 142]]) {
+          const code = 'Arrow' + k;
+          window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, key: code }));
+        }
+        i++;
+      };
+    });
+    await pas(14); await mem(); await pas(4);
+    const result = await p.evaluate(n => new Promise(resolve => {
+      const D = window.__derby, gl = D.renderer.getContext(), pix = new Uint8Array(4), ms = [], calls = [];
+      let last = performance.now();
+      window.__time = () => {
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pix);
+        const t = performance.now();
+        ms.push(t - last); last = t; calls.push(window.__inf.calls);
+        if (ms.length === n) {
+          window.__time = null;
+          resolve({ cockpit: D.player.ck?.on, width: gl.drawingBufferWidth, height: gl.drawingBufferHeight, ms, calls });
+        }
+      };
+      window.__gate = n;
+    }), nTime || 72);
+    if (!result.cockpit) throw Error('Cockpit inactif');
+    result.memory = await mem();
+    fs.writeFileSync(prefix + '_mains.json', JSON.stringify(result));
+    const quantile = (a, q) => {
+      const sorted = a.slice().sort((x, y) => x - y), i = Math.ceil(a.length * q) - 1;
+      return q === .5 && a.length % 2 === 0 ? (sorted[i] + sorted[i + 1]) / 2 : sorted[i];
+    };
+    console.log('MAINS', result.width, result.height, 'ms médiane', quantile(result.ms, .5), 'p95', quantile(result.ms, .95), 'dessins', quantile(result.calls, .5), result.memory);
+    console.log('ERREURS', errs.length, errs.slice(0, 3));
+    await b.close(); srv.close(); process.exitCode = errs.length ? 1 : 0;
+    return;
+  }
   if (E.JOUR) await p.evaluate(j => { window.__derby.DBG.jour = j; }, +E.JOUR);
   const frames = n => p.evaluate(n => new Promise(r => { const f0 = window.__frames, w = () => window.__frames >= f0 + n ? r() : setTimeout(w, 2); w(); }), n);
   const ui = on => p.evaluate(on => { if (!on) { const c = document.getElementById('gl'); window.__hid = []; for (const e of document.querySelectorAll('body *')) if (e !== c && !e.contains(c) && getComputedStyle(e).visibility !== 'hidden') { window.__hid.push(e); e.style.visibility = 'hidden'; } } else for (const e of window.__hid || []) e.style.visibility = ''; }, on);

@@ -1,3 +1,9 @@
+# Cockpit · prises de volant · feat/cockpit-hands-realism
+
+27 décembre 2026, Codex. Base `b1a1e34`, branche proposée pour revue, sans fusion automatique. Gants à cinq doigts dans le GLB commun, ouverture par cible Blender, reprises alternées, bras de longueur fixe, réactions amorties. Web et Godot conservent les commandes, les instruments, les vitres, les dégâts et les tenues. Détail et limites dans la dernière entrée de log.md.
+
+[Planche, film, mesures et commandes](guides/cockpit/README.md). Huit véhicules contrôlés aux quatre qualités pour les tests pilote et à 15/30/60/120 Hz pour les prises. En Low logiciel à huit, 113,9 ms de médiane et 185,6 ms au p95 après modification. Aucune mesure sur iPhone. Prochaine étape sur appareil réel, comparer avant/après à résolution inchangée, puis relancer la partie et alterner cockpit/poursuite. À la prochaine synchronisation, vérifier les chevauchements avec les PR caméra #263 et Golf #264.
+
 # Réalisme en partie, troisième passe · feat/realism-ingame
 
 ## État livré · caméra en marche arrière, sol, livrées, vitrages et chromes, réglage « Finition »

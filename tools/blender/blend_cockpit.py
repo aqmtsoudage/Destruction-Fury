@@ -11,7 +11,7 @@ puis exporte assets/vehicles/cockpit/cockpit.glb, un nœud par pièce (et un fic
   needle       aiguille (pivot au centre du cadran, pointe vers +y)
   wheel_car    volant sport 3 branches (jante gainée, repère à midi, branches ajourées, moyeu)
   wheel_truck  grand volant de camion / car (bakélite, 4 branches)
-  glove_*_L/R  gants qui tiennent la jante (dans le repère du volant)
+  glove_*_L/R  origine sur la jante, cible relative Ouverture (une surface par gant)
   column       colonne de direction et commodos (dans le repère du volant, vers +z)
   sleeve       manche de combinaison plissée, bande cousue (longueur 1 suivant +z) : bras et avant-bras
   seat         siège baquet, harnais 5 points, buste et jambes du pilote
@@ -169,6 +169,19 @@ class Part:
                 i2 = (i + 1) % nu; j2 = (j + 1) % nv
                 fs.append(s.bm.faces.new((vs[i][j], vs[i2][j], vs[i2][j2], vs[i][j2])))
         s.tag(fs, mat)
+        if s.name.startswith('glove_') and closed_v:
+            # Une seule couture UV par tube. Éviter les sommets dupliqués à chaque
+            # changement de projection, y compris dans la cible de déformation.
+            u = [0.0]
+            for i in range(1, nu):
+                u.append(u[-1] + sum((a.co-b.co).length for a, b in zip(vs[i], vs[i-1])) / nv)
+            ring = vs[nu // 2]
+            dv = sum((v.co-ring[j-1].co).length for j, v in enumerate(ring)) / nv
+            for k, face in enumerate(fs):
+                i, j = divmod(k, nv)
+                # La correction des normales pourra retourner certaines faces.
+                coords = [(u[i], j*dv), (u[i+1], j*dv), (u[i+1], (j+1)*dv), (u[i], (j+1)*dv)]
+                s.uv[face] = dict(zip(face.verts, coords))
         return vs, fs
 
     def sweep(s, path, radius, mat, sides=10, caps=True, sec=None):
@@ -292,7 +305,8 @@ class Part:
         uvl = bm.loops.layers.uv.new('UVMap')
         for f in bm.faces:
             if f in s.uv:
-                for l, uv in zip(f.loops, s.uv[f]):
+                uvs = s.uv[f]
+                for l, uv in zip(f.loops, (uvs[v] for v in f.verts) if isinstance(uvs, dict) else uvs):
                     l[uvl].uv = uv
                 continue
             # projection sur la face la plus parallèle (coordonnées en mètres)
@@ -315,7 +329,7 @@ class Part:
             me.use_auto_smooth = True
             me.auto_smooth_angle = math.radians(42)
         elif hasattr(me, 'set_sharp_from_angle'):
-            me.set_sharp_from_angle(angle=math.radians(42))
+            me.set_sharp_from_angle(angle=math.radians(72 if s.name.startswith('glove_') else 42))
         if ao:
             me.color_attributes.new('AO', 'FLOAT_COLOR', 'POINT')
             me.color_attributes.active_color = me.color_attributes['AO']
@@ -765,38 +779,71 @@ def build_wheel_truck():
     return p
 
 
-def build_glove(kind, side):
-    """Gant (L : main gauche, à gauche du volant, côté +x) qui serre la jante. Repère du volant."""
+def build_glove(kind, side, opened=False):
+    """Deux poses de même topologie. Origine du gant au centre du tube de jante."""
     w = WHEELS[kind]
-    R, r = w['R'], max(w['r'], w['rz'])
-    th = GRIP_A if side == 'L' else math.pi - GRIP_A
+    sign = 1 if side == 'L' else -1
     p = Part('glove_%s_%s' % (kind, side))
-    c = Vector((math.cos(th) * R, math.sin(th) * R, 0))
-    out = Vector((math.cos(th), math.sin(th), 0))           # vers l'extérieur de la jante
-    t = Vector((-math.sin(th), math.cos(th), 0))             # le long de la jante (vers le haut à gauche)
-    if side == 'R':
-        t = -t
-    ax = Vector((0, 0, 1))                                    # vers le tableau de bord
-    rf = r + 0.0105                                           # rayon de l'axe des doigts autour de la jante
-    # 4 doigts enroulés : de l'extérieur-côté pilote, par l'avant, jusqu'à l'intérieur
-    for k in range(4):
-        o = t * (0.026 - k * 0.0175)
-        fr = 0.0098 - 0.0006 * abs(k - 1.5)
+    leather = 'ck_glove'
+
+    def point(x, y, z):
+        return Vector((sign * x, y, z)) * 0.001
+
+    # Dos bombé, talon de la paume et revers double. Sections en mm, suivant la longueur de la main.
+    profile = [(-120, 45, -11, 37, 39), (-116, 45, -11, 39, 41), (-110, 44, -10, 39, 41),
+               (-108, 44, -10, 35, 38), (-101, 43, -9, 36, 38), (-94, 43, -8, 32, 35),
+               (-90, 42, -7, 34, 36), (-86, 41, -6, 31, 34), (-74, 39, -4, 30, 35),
+               (-54, 34, -1, 28, 41), (-36, 31, 0, 25, 45), (-24, 33, 1, 21, 44),
+               (-12, 35, 2, 16, 41), (-5, 33, 2, 10, 37)]
+    rows = []
+    for z, x, y, a, b in profile:
+        rows.append([point(x + a * math.cos(t), y + b * math.sin(t), z + 2 * math.sin(2*t))
+                     for t in (math.tau*j/16 for j in range(16))])
+    vs, _ = p.grid(rows, leather, closed_v=True)
+    for row in (vs[0], vs[-1]):
+        p.tag([p.bm.faces.new(row)], leather)
+    # Passepoil et nervures cousues sur le dos (une seule matière, ombres de contact cuites).
+    for j in (2, 14):
+        p.sweep([row[j] for row in rows[5:-1]], .00135, leather, sides=5)
+    for j in (4, 12):
+        p.sweep([row[j] for row in rows[7:11]], .00155, leather, sides=5)
+    # Chaque phalange pivote à partir de la précédente. Les pulpes suivent la section ovale.
+    for k, (y, width, end) in enumerate(((30, 10, 172), (10, 10.4, 186), (-10, 9.8, 174), (-28, 8.6, 144))):
         path = []
-        for i in range(9):
-            phi = math.radians(-55 + (270 - 25 * (k == 3)) * i / 8)
-            path.append(c + o + (out * math.cos(phi) + ax * math.sin(phi)) * rf)
-        p.sweep(path, fr, 'ck_glove', sides=8)
-    # Dos de la main, paume, pouce, manchette
-    back = c + out * 0.030 - ax * 0.024 + t * 0.004
-    M = Matrix((out, t, ax)).transposed().to_4x4()
-    p.sphere(back, 1.0, 'ck_glove', seg=14, rings=8, scale=(0.027, 0.048, 0.030), rot=M)
-    p.sphere(c - out * 0.004 - ax * 0.027 - t * 0.012, 1.0, 'ck_glove', seg=12, rings=6, scale=(0.022, 0.034, 0.016), rot=M)
-    p.sweep([c + out * 0.018 - ax * 0.028 - t * 0.026, c - out * 0.010 - ax * 0.031 - t * 0.008, c - out * 0.024 - ax * 0.012 + t * 0.010],
-            [0.011, 0.010, 0.009], 'ck_glove', sides=8)
-    wrist = c + out * 0.052 - ax * 0.075 - t * 0.008
-    p.sweep([back - ax * 0.01, wrist, wrist + (out * 0.012 - ax * 0.045)], [0.030, 0.034, 0.040], 'ck_glove', sides=12)
-    return p, wrist
+        radii = []
+        for f, size in ((0, 1.15), (.18, 1.04), (.33, 1), (.39, 1.07), (.45, .94),
+                        (.64, .89), (.71, .96), (.78, .86), (.93, .8), (.98, .62), (1, .32)):
+            theta = math.radians(-26 + f * (end + 26))
+            x = (w['r']*1000 + width) * math.cos(theta) - y*y/(2000*w['R'])
+            z = (w['rz']*1000 + width) * math.sin(theta)
+            if opened:
+                # Déplier en gardant un léger crochet au bout et écarter les doigts.
+                x = 25 + 28 * math.sin(f*2.7) - 7*f
+                z = -13 + (end*.46)*f
+            path.append(point(x, y * (1 + .21*f*opened), z))
+            radii.append(width * size * .001)
+        p.sweep(path, radii, leather, sides=8)
+    # Éminence thénar et pouce opposable, dégagé côté pilote à l'ouverture.
+    thumb = [(34, 1, -56), (21, 10, -48), (9, 21, -39), (-5, 30, -34),
+             (-17, 34, -28), (-25, 34, -19), (-29, 33, -10), (-29, 32, -6)]
+    p.sweep([point(x-17*f*f, y+14*f, z-30*f) for i, (x, y, z) in enumerate(thumb)
+             for f in [i/7 if opened else 0]], [.021, .025, .022, .017, .014, .012, .010, .005], leather, sides=10)
+    return p
+
+
+def glove_object(kind, side, center, tilt):
+    a = GRIP_A if side == 'L' else -GRIP_A
+    offset = WHEELS[kind]['R'] * (1 if side == 'L' else -1)
+    loc = center + tilt.to_3x3() @ rz(a).to_3x3() @ Vector((offset, 0, 0))
+    glove = build_glove(kind, side).finish(loc, rot=tilt @ rz(a))
+    target = build_glove(kind, side, True).finish(ao=False)
+    glove.shape_key_add(name='Basis')
+    key = glove.shape_key_add(name='Ouverture')
+    assert len(key.data) == len(target.data.vertices)
+    for v, dest in zip(target.data.vertices, key.data):
+        dest.co = v.co
+    bpy.data.objects.remove(target, do_unlink=True)
+    return glove
 
 
 def build_column():
@@ -970,14 +1017,12 @@ def main():
     objs['wheel_car'] = build_wheel_car().finish(Wc, rot=Rw)
     objs['column'] = build_column().finish(Wc, rot=Rw)
     for s in ('L', 'R'):
-        g, _ = build_glove('car', s)
-        objs['glove_car_' + s] = g.finish(Wc, rot=Rw)
+        objs['glove_car_' + s] = glove_object('car', s, Wc, Rw)
     # Volant de camion et ses gants : à l'écart (cuisson isolée)
     off = Vector((3.0, 1.0, 0.0))
     objs['wheel_truck'] = build_wheel_truck().finish(off, rot=rx(math.radians(38)))
     for s in ('L', 'R'):
-        g, _ = build_glove('truck', s)
-        objs['glove_truck_' + s] = g.finish(off, rot=rx(math.radians(38)))
+        objs['glove_truck_' + s] = glove_object('truck', s, off, rx(math.radians(38)))
     objs['seat'] = build_seat().finish(E + Vector((0, -0.80, -0.22)), ao=True)
     objs['shifter'] = build_shifter().finish(Vector((0.02, FLOOR + 0.16, E.z + 0.42)))
     objs['mirror'] = build_mirror().finish(Vector((0, 1.34, 0.66)))
@@ -1032,6 +1077,13 @@ def main():
             if o in dashes:
                 a = 0.32 + 0.68 * a      # façades à l'ombre de la casquette et du combiné : garder la matière lisible
             d.color = (a, a, a, 1.0)
+        if o.name.startswith('glove_'):
+            # Revers en cuir teinté et bord surpiqué. Garder la même surface jusque sur téléphone.
+            for v, d in zip(o.data.vertices, o.data.color_attributes['AO'].data):
+                z = -v.co.y
+                if z < -0.084:
+                    a = min(1.0, d.color[0] * (1.55 if -0.096 < z < -0.092 else 0.46))
+                    d.color = (a, a, a, 1.0)
 
     if PREVIEW:
         cam = bpy.data.cameras.new('cam')
@@ -1083,7 +1135,7 @@ def main():
             o.hide_render = False
             o.select_set(k == fn if fn != 'cockpit' else not k.startswith('dash_'))
         path = os.path.join(OUT, fn + '.glb')
-        kw = dict(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_yup=True,
+        kw = dict(filepath=path, export_format='GLB', use_selection=True, export_apply=False, export_morph=True, export_try_sparse_sk=False, export_yup=True,
                   export_texcoords=True, export_normals=True, export_materials='EXPORT', export_extras=False)
         try:
             bpy.ops.export_scene.gltf(export_colors=True, **kw)

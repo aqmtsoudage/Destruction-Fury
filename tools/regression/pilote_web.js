@@ -1,5 +1,5 @@
 // Pilote (web) : mêmes contrôles que pilote.gd, sur tous les véhicules.
-// node tools/regression/pilote_web.js [q=1] [ids=ht,u7] [part=1/3 : un tiers des véhicules] [docs=/chemin/docs] [three=/chemin/three.min.js] [browser=/chemin/chrome]
+// node tools/regression/pilote_web.js [q=1] [hands=1] [ids=ht,u7] [part=1/3 : un tiers des véhicules] [docs=/chemin/docs] [three=/chemin/three.min.js] [browser=/chemin/chrome]
 // Tenues tirées du nom (mêmes valeurs que Godot), tenue reçue invalide corrigée, ancien pilote retiré partout, casque posé sur le
 // col et dans la cabine, une pièce de tissu et une de casque, cachées en vue cockpit ; vitre opaque : couleurs envoyées au shader.
 // Écran « Pilote » : chaque onglet change la tenue, « Enregistrer » la garde. Code de sortie 1 au premier écart.
@@ -31,6 +31,59 @@ function ecran() {
   if ($('pIn').value !== 'Zoé 27') ko.push('écran Pilote : pseudo effacé par un choix'); $('pSave').click();
   const kept = JSON.stringify(pilMe()); if (kept !== JSON.stringify(want)) ko.push('écran Pilote : enregistré ' + kept);
   if (JSON.stringify(old) !== JSON.stringify({ h: 0xff6a13, m: 1, s: 0x2f6fa8, a: 0xece6d8 })) ko.push('tenue de départ : ' + JSON.stringify(old));
+  return ko;
+}
+// Option hands=1. Exerce le vrai kit, les points de prise et les matrices des manches, sans rendu.
+async function mains(id) {
+  const c = window.__c, ko = [];
+  await ckPre(id);
+  const ck = cockpit(c);
+  ck.show(true);
+  // Vérifier aussi la peau du gant contre la section elliptique réelle du tore.
+  const truck = c.T.cat === 'truck', rx = truck ? .0135 : .0155, rz = truck ? .015 : .019;
+  const vertex = new THREE.Vector3();
+  function gap(mesh, flex) {
+    const g = mesh.geometry, P = g.attributes.position.array, D = g.morphAttributes.position[0].array;
+    if (!g.morphTargetsRelative || D.length !== P.length) return NaN;
+    let min = Infinity;
+    for (let j = 0; j < P.length; j += 3) {
+      vertex.set(P[j] + D[j] * flex, P[j+1] + D[j+1] * flex, P[j+2] + D[j+2] * flex).applyMatrix4(mesh.matrix);
+      const dr = Math.hypot(vertex.x, vertex.y) - ck.radius;
+      min = Math.min(min, (Math.hypot(dr/rx, vertex.z/rz) - 1) * rx);
+    }
+    return min;
+  }
+  for (const hz of [15, 30, 60, 120]) {
+    const dt = 1 / hz, last = ck.wr.map(w => w.clone()), opened = [false, false];
+    for (let i = 0; i < hz * 6; i++) {
+      const t = i * dt;
+      c.steer = t < 1 ? 1 : t < 2 ? -1 : t < 3.5 ? Math.sign(Math.sin(t * 19)) : 0;
+      c.vf = t < 2 ? 18 : 0; c.axL = t < 1 ? 7 : -8; c.ayX = 12 * c.steer; c.slipR = 4 * c.steer;
+      ck.upd(dt);
+      let contacts = 0;
+      for (let s = 0; s < 2; s++) {
+        const h = ck.hands[s], m = h.mesh, p = m.position, open = m.morphTargetInfluences[0];
+        if (!open && Math.abs(Math.hypot(p.x, p.y) - ck.radius) < 1e-5 && Math.abs(p.z) < 1e-5) contacts++;
+        if (open > .9 && m.geometry.morphAttributes.position[0].count > 0) opened[s] = true;
+        const upper = ck.arms[s * 2].matrix, fore = ck.arms[s * 2 + 1].matrix;
+        const a = new THREE.Vector3().setFromMatrixColumn(upper, 2), b = new THREE.Vector3().setFromMatrixColumn(fore, 2);
+        const elbow = new THREE.Vector3().setFromMatrixPosition(fore);
+        const at = id + ' ' + hz + ' Hz, image ' + i + ', main ' + s;
+        if (hz === 120) {
+          const d = gap(m, open);
+          if (!(d >= -.0025) || (!open && d > .001) || (h.lift > .98 && d < .025)) return [at + ' : écart gant/jante ' + d];
+        }
+        if (!(Math.abs(a.length() - .32) < 1e-5 && Math.abs(b.length() - .29) < 1e-5 && a.angleTo(b) < 2.45
+          && new THREE.Vector3().setFromMatrixPosition(upper).add(a).distanceTo(elbow) < 1e-5
+          && elbow.add(b).distanceTo(ck.wr[s]) < 1e-5)) return [at + ' : anatomie'];
+        if (!(last[s].distanceTo(ck.wr[s]) <= 2.3 * dt)) return [at + ' : discontinuité'];
+        last[s].copy(ck.wr[s]);
+      }
+      if (!contacts) return [id + ' : deux mains libres'];
+    }
+    if (!opened.every(Boolean) || ck.hands.some(h => Math.abs(h.a - .105) > .045 || h.open)) ko.push(id + ' : reprise ou recentrage à ' + hz + ' Hz');
+  }
+  ck.show(false);
   return ko;
 }
 async function voiture([id, k]) {
@@ -69,7 +122,7 @@ async function voiture([id, k]) {
   ko.push(...await ev(tenues, LOOKS));
   let ids = A.ids ? A.ids.split(',') : await ev(() => Object.keys(TYPES)), see = 0;
   if (A.part) { const [i, n] = A.part.split('/').map(Number); ids = ids.filter((_, k) => k % n === i - 1) }
-  for (let k = 0; k < ids.length; k++) { const [l, s] = await ev(voiture, [ids[k], k]); ko.push(...l); see += s ? 1 : 0 }
+  for (let k = 0; k < ids.length; k++) { const [l, s] = await ev(voiture, [ids[k], k]); ko.push(...l); if (A.hands) ko.push(...await ev(mains, ids[k])); see += s ? 1 : 0 }
   ko.push(...await ev(ecran));
   for (const l of ko) console.log('ECART', l);
   console.log(`PILOTE WEB ${ko.length ? 'ECHEC' : 'OK'} q=${Q} : ${ids.length} véhicules, ${see} habitacles modélisés, ${ko.length} écart(s)`);

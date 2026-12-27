@@ -55,6 +55,7 @@ func run() -> void:
 	for k in ids.size():
 		seen += 1 if _car(ids[k], arena, pal, k) else 0
 		await process_frame
+	arena.free()
 	print("PILOTE ", "OK" if _bad == 0 else "ECHEC", " q=", a.get("q", "1"), " : ", ids.size(), " véhicules, ", seen, " habitacles modélisés, ", _bad, " écart(s)")
 	quit(0 if _bad == 0 else 1)
 
