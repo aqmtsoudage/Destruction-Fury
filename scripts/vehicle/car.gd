@@ -1311,6 +1311,11 @@ func _wheels_vis(dt: float) -> void:
 			var cd: Vector3 = damage.chassis_at(Vector3(float(w["x"]), wr, float(w["z"])))
 			ox += cd.x
 			oz += cd.z
+			if damage.has_tub():
+				# Coque modelée : la roue repoussée bute au fond de son passage, elle n'entre pas dans l'habitacle (web : vis).
+				var f := 1.0 if w["front"] else -1.0
+				var cw: float = damage.chassis_at(Vector3(float(w["x"]) * 0.8, wr, float(w["z"]) - f * wr * 1.25)).z
+				oz = maxf(oz, cw - wr * 0.22) if w["front"] else minf(oz, cw + wr * 0.3)
 		for pivot in w["nodes"]:
 			var p: Node3D = pivot
 			p.position.y = wr + sy

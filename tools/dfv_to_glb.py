@@ -33,7 +33,7 @@ LAMP_TEX = {"head": "lamp_head.jpg", "tail": "lamp_tail.jpg"}
 SCALE = 1.38
 # Champs de l'en-tête exprimés en mètres (le reste : identifiants, seuils, matériaux, décalages binaires).
 METRIC = ("L", "W", "wx", "wxa", "axles", "roof", "hood", "fz", "door", "L2", "zWF", "zWR", "eng", "exh",
-          "seams", "belt", "hz", "tz", "side", "bot", "hy", "gate", "pan", "lid", "hc", "capm")
+          "seams", "belt", "hz", "tz", "side", "bot", "hy", "gate", "pan", "lid", "hc", "hcb", "hcr", "lat", "capm")
 
 
 def scaled(x, k):
@@ -54,6 +54,8 @@ def scale_header(v, k):
         v["vol"] = {f: scaled(b, k) for f, b in v["vol"].items()}
     if v.get("cab"):
         v["cab"] = {f: (x * k if f in ("w", "yb", "yt", "zf", "rf") and x is not None else x) for f, x in v["cab"].items()}
+    if v.get("mur"):      # peau de la caisse en cases : tout est en mètres, sauf le nombre de cases (n)
+        v["mur"] = {f: x if f == "n" else scaled(x, k) for f, x in v["mur"].items()}
     groups = []
     for grp in v["groups"]:
         grp = dict(grp)
