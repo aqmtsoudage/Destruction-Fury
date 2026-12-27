@@ -10,8 +10,8 @@ Lire [PROMPTS.md](PROMPTS.md) : index des modules spécialisés, avec le bloc co
 
 ## Sommaire
 
-1. `blend_tex.py` — Textures du sol (herbe, goudron, boue, sable) — rendu des passes albédo / normale / données, tuilables. Variables : RES, SPP, OUT.
-2. `post_tex.py` — Assemblage de l'atlas du sol 2×2 (ground_a/n 1K, 2K ; BIG=1 → 4K).
+1. `blend_tex.py` — Textures du sol (herbe, enrobé, terre, sable), modélisées en volume et rendues de dessus : passes albédo, normale et données (rugosité, hauteur, occlusion), raccordables. Variables : RES (2016 pour la version finale), SPP, OUT.
+2. `post_tex.py` — Assemblage de l'atlas du sol 2×2 (`ground_a`, hauteur dans l'alpha ; `ground_n`, rugosité dans le bleu ; 1K, 2K, 4K) et du sable répétable (`sable` 512, 1K, 2K : pentes et hauteur). Imprime les couleurs moyennes et les épaisseurs à reporter dans les shaders. Variable : RAW.
 3. `blend_more.py` — Béton et ondes de pluie (s'appuie sur blend_tex.py).
 4. `post_more.py` — Finalisation concrete.jpg / concrete2k.jpg et atlas ripples.png.
 5. `blend_sky.py` — Ciels jour / nuit (sky_day.jpg, sky_night.jpg).
@@ -30,5 +30,8 @@ Lire [PROMPTS.md](PROMPTS.md) : index des modules spécialisés, avec le bloc co
 18. `pack_veh.py` — Empaquetage individuel DFV1 gzip : `<id>.dfv.gz`, séparés par qualité dans `docs/veh/std/` et `docs/veh/xq/`. Variables : DF_VEXP, DF_VEH, IDS. `IDS=rc` ne réécrit que rc ; ne pas créer d’agrégat. Ouvre au passage la tôle collée derrière les vitres (`tools/open_windows.py`, utilisable seul sur des paquets existants).
 19. `add_hid.py` — Ajoute à un paquet existant (`docs/veh/std/<id>.dfv.gz` ou `docs/veh/xq/<id>.dfv.gz`) les groupes cachés « hid » d'un export (intérieurs de portes, coffre vide, passages de roue, montrés par les dégâts), sans toucher aux autres groupes : `python3 add_hid.py <répertoire de qualité ou paquet .dfv.gz> <DF_VEXP>`, puis `tools/dfv_to_glb.py`.
 20. `blend_pilote.py` — Le pilote commun aux deux jeux (casque, col, combinaison, harnais, gants, jambes ; rôles, motifs et occlusion par sommet) : écrit `assets/vehicles/cockpit/pilote.glb` et `docs/veh/pilote.glb`, identiques. Variables : OUT, SPP, PREVIEW.
+21. `blend_arbres.py`, puis `post_arbres.py` — Huit arbres des lisières (Clairière), modélisés branche par branche : couleur, découpe et lumière reçue de quatre côtés, assemblées en deux atlas (`arbres_a`, `arbres_l`) ; `post_arbres.py` imprime les contours à recopier dans `TRH` (docs/index.html) et `HULL` (scripts/arena/arbres.gd). Variables : OUT, ARBRES, RX, SPP.
+22. `blend_tribune.py`, puis `post_tribune.py` — Quatre rangs de 32 places (120 spectateurs différents, deux sièges vides par rang) pour les tribunes du Stade et de la Clairière (`tribune`). Variables : OUT, RX, SPP, GRAINE.
+23. `mains.py` — Mains gantées, manches et leurs 20 os par bras pour la vue cockpit : main modelée en champ de distance, trois niveaux de détail, prise calculée sur la section exacte des deux jantes, un gant par famille. À lancer après `blend_cockpit.py` et `post_cockpit.py` : réécrit `cockpit.glb` (les autres pièces ne changent pas), `bras.json` (os, poses et lois du mouvement de `mains_lois.json`, lus par les deux jeux), `ck_gl_*.jpg` et `ck_gn_*.jpg`, dans `assets/` et `docs/`. Bancs : `tools/regression/mains_web.js` et `mains.gd`.
 
 Chaque script est dans ce dossier (fichiers .py), tel qu'il était dans le document d'origine.

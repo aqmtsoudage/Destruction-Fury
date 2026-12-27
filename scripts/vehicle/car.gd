@@ -1496,6 +1496,8 @@ func hurt(p: Vector3, e: float, o: Car, wall: bool, j: float, n_in := Vector3.ZE
 	_vs_pv -= nl.z * dv * 0.035
 	_vs_rv += nl.x * dv * 0.03
 	_vs_yv += dv * 0.06
+	if cockpit and cockpit.visible:
+		cockpit.hit(nl.x, nl.z, dv)      # affichage : volant et bras
 	if o:
 		last_by = o
 		last_by_t = sim_t

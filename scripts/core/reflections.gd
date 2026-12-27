@@ -37,6 +37,8 @@ func _init(arena: Arena, cube: Cubemap) -> void:
 	probe.blend_distance = 4.0
 	probe.position = Vector3(0.0, y, 0.0)
 	if Quality.value("rf") >= 1:
+		if arena.decor != null:
+			arena.decor.roof_hold()      # la photo se prend toit entier
 		probe.size = sz
 		probe.cull_mask = 0xFFFFF & ~(L_CARS | L_ENV)
 		probe.max_distance = 900.0

@@ -2,22 +2,103 @@
 
 ## État livré · La Gouaille (g1), véhicule de référence du jeu, Web et Godot
 
-27 décembre 2026. Golf I GTI 1600 de 1979 entièrement refaite : caisse en une seule surface, habitacle et moteur modelés, coque étanche entre moteur, habitacle, coffre et roues, rouge métallisé. Standard 49 875 triangles, xHigh 149 772, 52 et 55 groupes, 24 et 25 matières, WHEELCLASH 0. IoU d'au moins 99,0 % sur les quatre vues dans les deux qualités. Mesures, sources et limites : [guides/g1.md](guides/g1.md) ; essais dans log.md, étapes 1 à 8.
+27 décembre 2026. Golf I GTI 1600 de 1979 entièrement refaite : caisse en une seule surface, habitacle et moteur modelés, coque étanche entre moteur, habitacle, coffre et roues, rouge métallisé. Standard 49 875 triangles, xHigh 149 772, 52 et 55 groupes, 24 et 25 matières, WHEELCLASH 0. IoU d'au moins 99,0 % sur les quatre vues dans les deux qualités. Mesures, sources et limites : [guides/g1.md](guides/g1.md) ; essais dans log.md, étapes 1 à 9.
 
 - Consigne tirée de ce travail, niveau exigé pour tout véhicule nouveau ou refait : [vehicule-de-reference.md](tools/blender/prompts/vehicule-de-reference.md).
 - Planche : guides/vehicules/g1.jpg.
 - Ajouts communs : clés `tient`, `fixe`, `lat`, `mur`, `pal`, `tab`, `rimp` et leurs voisines (guide Dégâts, « Coque étanche modelée »), jante en relief, banc `etancheite_web.js`. Sans ces clés, les 57 autres véhicules ne changent pas.
-- Git : la branche contient tout l'historique de `refonte/golf-gti-g1` (PR 264, tête `25ad1a3`), non modifiée ; `main` n'est pas touché.
+- Git : la branche contient tout l'historique de `refonte/golf-gti-g1` (PR 264, tête `25ad1a3`), non modifiée, et `main` au 27 décembre 2026 (`2f434ed`, PR 263, 265 et 267) ; `main` n'est pas touché.
 - Ouvert : médiane des lignes intérieures à 2,5 mm pour 2 visés (plan de la version de base de 1975, vues contradictoires de 8 à 14 mm) ; teinte choisie en jeu, pas mesurée ; aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur.
 - Prochaine action : avis du propriétaire sur cette version et sur la branche à fusionner (PR 264 ou nouvelle pull request), puis essai sur iPhone et PC.
+
+# Mains, bras et volant de la vue cockpit · claude/tender-turing-fzsdmw
+
+## État livré · gants articulés, bras à longueur constante, reprises et retours physiques, Web et Godot
+
+27 décembre 2026. Une main gantée à 20 os par bras, un gant par famille d'habitacle, trois niveaux de détail ; volant à ressort amorti, mains qui tiennent, glissent et reprennent, chocs transmis de la jante à l'épaule. Une seule loi dans les deux jeux (`brLaw`, `CarArms`), mêmes constantes (`tools/blender/mains_lois.json`). Affichage seulement. Mesures, limites et essais dans log.md, bancs `tools/regression/mains_web.js` et `mains.gd`.
+
+- Ouvert : essai sur iPhone et PC réels par le propriétaire ; au centre, les mains cachent une partie des deux petits cadrans latéraux ; camions : les deux mains sortent du cadre un dixième de seconde pendant un renversement complet du volant.
+- Prochaine action : avis du propriétaire sur la pull request.
+
+# Une promenade dans les bois et Le Réveil du Volcan · claude/affectionate-sagan-iraedg
+
+## État livré · ombres de troncs adoucies, nappes d'herbe fondues, brindilles et rochers détaillés aux Bois ; lueur remontée, colonnes cassées et dalles irrégulières au Volcan, Web et Godot
+
+27 décembre 2026. Bois : ombres peintes des troncs nettes au pied et floues au bout, bord doux des ombres calculées à partir de High, touffes d'herbe aux couleurs de la clairière peinte, brindilles et branches mortes dans le sous-bois, rochers du plan en pierre cassée à lichen et mousse. Volcan : dernière lueur à 1,4 dans les deux jeux, colonnes de basalte aux têtes cassées, arêtes arrondies, tronçons de teinte inégale et creux sombres, dalles en pavage irrégulier aux joints sombres et aux longues fissures. Colonnes cassées et rochers détaillés commencent à High sur ordinateur ; Low, Standard et les téléphones gardent les modèles d'origine. Collisions, dangers du volcan et règles de jeu inchangés. Détail, mesures, essais retirés et contrôle indépendant dans log.md ; règles dans guides/agents/arenes.md. Même branche et même PR 265 que les arènes précédentes : les douze arènes du chantier sont traitées.
+
+- Ouvert : aux orgues du plan, une colonne tronquée laisse voir sous certains angles l'arrière non dessiné d'un pan voisin (relevé par le contrôle, non retrouvé sur les captures) ; l'ambiance du volcan garde un nombre par jeu (0,6 Web, 0,84 Godot) ; les images de sol n'ont pas de numéro de version dans leur adresse ; aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ et préréglage PC non vérifiés sur ces deux arènes.
+- Prochaine action : aucune en attente.
+
+# Alaska et Pacific Fury · claude/affectionate-sagan-iraedg
+
+## État livré · contre-jour rose, croûte de neige, sapins et rochers détaillés en Alaska ; falaise en strates, rochers de grès, pins et oyats à Pacific Fury, Web et Godot
+
+27 décembre 2026. Alaska : crépuscule en contre-jour rose (les voitures se détachent du bleu), croûte de neige en plaques hors des traces, sapins à branches dentelées près de l'aire, rochers de l'aire en granit fissuré coiffé de neige. Pacific Fury : falaise dont les strates sont calculées au pixel (plus d'étirement), lames et pyramides de sable de la paroi supprimées, rochers de l'aire en grès à bancs, pins sur le plateau, oyats blonds, moiré du sable réduit. Les détails ajoutés commencent à High sur ordinateur ; Low, Standard et les téléphones gardent les modèles d'origine. Collisions et règles de jeu inchangées. Détail, mesures, essais retirés et les trois contrôles indépendants dans log.md ; règles dans guides/agents/arenes.md. Même branche et même PR 265 que les arènes précédentes.
+
+- Ouvert : la « couture dans l'ombre » de Pacific Fury n'a pas été retrouvée (vues rapprochées avant et après, les deux jeux) : rien n'est corrigé sur ce point ; le pied de la falaise sort encore de l'eau en dents de scie au bout du promontoire, hors de l'aire (un essai de recalage sur le rivage a été retiré, détail dans log.md) ; à la jonction des deux dalles de la falaise, la dalle du promontoire passe par endroits devant l'autre (120 m², relevé par le contrôle de géométrie ; un essai de rideau à la lisière ouvrait une fente et a été retiré) ; aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ et préréglage PC non vérifiés sur ces deux arènes.
+- Prochaine action : Bois et Volcan faits, section en tête.
+
+# City et Champ de maïs · claude/affectionate-sagan-iraedg
+
+## État livré · arbres en images, vitrines en veilleuse, marquise animée et fumées à City ; arbres du lointain et terre au Champ de maïs ; objets percutables, Web et Godot
+
+27 décembre 2026. City : feuillus de la Clairière le long des trottoirs à partir de Standard sur ordinateur, vitrines éteintes dont on devine l'intérieur, ampoules qui courent sous la marquise du cinéma, fumée de six cheminées, chevalets, jardinières, bacs et panneaux à percuter. Champ de maïs : arbres ronds du lointain en images (format `MSL2` du lointain), terre de la cuvette moins rouge et moins uniforme, bidons de lait, sacs de grain et brouettes à percuter. Détail, mesures, essais retirés et contrôle indépendant dans log.md ; règles dans guides/agents/arenes.md. Même branche et même PR 265 que les arènes précédentes.
+
+- Ouvert : le feu de chaume essayé au Champ de maïs est retiré (il se lisait comme une trombe ou ne se voyait pas, détail dans log.md) ; aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ et préréglage PC non vérifiés sur ces deux arènes ; le passage du front sur les arbres en images du maïs est relu, pas rendu à l'instant de l'éclair.
+- Prochaine action : aucune en attente ; arènes restantes non traitées dans ce chantier : Alaska, Pacific Fury, Une promenade dans les bois, Le Réveil du Volcan.
+
+# Casse auto et Parking · claude/affectionate-sagan-iraedg
+
+## État livré · carcasses, brasero et soudure à la Casse ; arbres, épaves, sol usé, hangars et fumée au Parking ; objets percutables, Web et Godot
+
+26 décembre 2026. Casse auto : vraies carcasses sur les terrasses (les voitures du jeu simplifiées), film d'huile dans les flaques, brasero et arc de soudure à l'atelier, fûts, sièges et bidons à percuter. Parking : feuillus de la Clairière à partir de Standard sur ordinateur (ceux des îlots plient toujours), épaves brûlées lissées, couche d'usure du bitume, bardage des hangars refait, fumée de la cheminée et des épaves, bacs, séparateurs et panneaux à percuter. Détail, mesures, essais retirés et contrôle indépendant dans log.md ; règles dans guides/agents/arenes.md. Même branche et même PR 265 que les arènes précédentes.
+
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ et préréglage PC non vérifiés sur ces deux arènes. La lumière de nuit de la Casse n'a pas changé (essai d'ambiance plus claire non retenu).
+- Prochaine action : City et Champ de maïs, à la demande du propriétaire, avec la même exigence.
+
+# Skatepark et Dôme · claude/affectionate-sagan-iraedg
+
+## État livré · public en rangs et lumière du Dôme ; tours, sol, arbres et crépuscule du Skatepark, Web et Godot
+
+26 décembre 2026. Dôme : les rangs du Stade (public rendu dans Blender, sièges, escaliers, bouches d'accès) remplacent les figurines, lumière principale ramenée de 2,6 à 2,0, plafond en bac acier clair. Skatepark : tours du lointain redessinées (logements et bureaux, étages en retrait), faïençage du sol retiré, lumière de crépuscule avec contre-jour ambre, feuillus de la Clairière à la place des boules à partir de Standard sur ordinateur. Détail, mesures et contrôle indépendant dans log.md, règles dans guides/agents/arenes.md. Ajouté à la pull request [#265](https://github.com/aqmtsoudage/Destruction-Fury/pull/265), sans fusion automatique. Dôme, à la demande du propriétaire : salle seule, plus rien dehors (ni ville, ni abords, ni ciel, ni météo), fond noir ; vu d'en haut (menu, vue aérienne), le toit, ses lampes, l'écran central et sa couronne s'effacent pour laisser voir la salle.
+
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ non vérifié sur ces deux arènes.
+- Prochaine action : Casse auto et Parking faits, section en tête.
+
+# Relief des sols et préréglage « PC » · claude/affectionate-sagan-iraedg
+
+## État livré · bitume, herbe, terre et sable en volume, cinquième onglet de qualité, Web et Godot
+
+26 décembre 2026. Sols refaits dans Blender avec leur hauteur : relief et ombre propre dans dix arènes (Alaska et volcan gardent leur matière), dosés par préréglage ; Low sans relief. Préréglage « PC », ordinateur seulement : marques du sol, ciels, façades, usure et public deux fois plus fins. Détail, mesures et contrôle indépendant dans log.md, règles dans guides/agents/arenes.md et performances.md. Pull request [#265](https://github.com/aqmtsoudage/Destruction-Fury/pull/265), avec le Stade et la Clairière, sans fusion automatique. Branche posée sur la PR 263 : fusionner celle-ci d'abord.
+
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; fluidité du préréglage PC inconnue. Godot : l'atlas des sols et l'usure sont compressés en mémoire vidéo (fichiers `.import` suivis avec l'accord du propriétaire) ; le sable ne l'est pas, la compression adoucit son relief.
+- Prochaine action : Skatepark et Dôme faits, section en tête.
+
+# Stade et Clairière · claude/affectionate-sagan-iraedg
+
+## État livré · tribunes, forêt, muret, piste et lumière refaits, Web et Godot
+
+26 décembre 2026. Public de 120 personnes rendu dans Blender, tribunes couvertes, forêt en images éclairées par le soleil de l'heure, bitume usé, murets en béton et en bois. Détail, mesures et essais retirés dans log.md. Branche posée sur la PR 263 : fusionner celle-ci d'abord.
+
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ non vérifié sur ces deux arènes.
+- Prochaine action : faite, section en tête.
+
+# Vue « Dynamique » · feat/realism-ingame
+
+## État livré · cinquième vue du bouton « Vue », Web et Godot
+
+26 décembre 2026. Caméra plus basse et plus proche, focale plus longue, regard loin devant ; la vue de poursuite reste celle par défaut. Détail et essais dans log.md, cotes dans guides/agents/vehicules.md. Pull request [#263](https://github.com/aqmtsoudage/Destruction-Fury/pull/263), sans fusion automatique.
+
+- Ouvert : aucun essai sur appareil réel ni en multijoueur.
+- Prochaine action : avis du propriétaire en jeu. Décors du Stade et de la Clairière : chantier séparé, branche `claude/affectionate-sagan-iraedg`.
 
 # Réalisme en partie, troisième passe · feat/realism-ingame
 
 ## État livré · caméra en marche arrière, sol, livrées, vitrages et chromes, réglage « Finition »
 
-26 décembre 2026. Pivot progressif de la caméra de poursuite en marche arrière, tache de contact plus dense, gomme au freinage, voile de terre sèche (Stade, Champ de maïs, Bois), livrées ramenées de 14 % vers le gris avec salissure de bas de caisse en partie, vitrages et chromes plus réfléchissants, cache de phare transparent rétabli dans Godot (o1, tw, o5, o6), réglage « Finition » activable à la main, Web et Godot. Pull request [#262](https://github.com/aqmtsoudage/Destruction-Fury/pull/262), sans fusion automatique. Détail, contrôle indépendant et mesures dans log.md ; règles dans guides/agents/vehicules.md et performances.md.
+26 décembre 2026. Pivot progressif de la caméra de poursuite en marche arrière, tache de contact plus dense, gomme au freinage, voile de terre sèche (Stade, Champ de maïs, Bois), livrées ramenées de 14 % vers le gris avec salissure de bas de caisse en partie, vitrages et chromes plus réfléchissants, cache de phare transparent rétabli dans Godot (o1, tw, o5, o6), réglage « Finition » activable à la main, Web et Godot. Pull request [#262](https://github.com/aqmtsoudage/Destruction-Fury/pull/262), fusionnée le 26 décembre 2026 à la demande du propriétaire. Détail, contrôle indépendant et mesures dans log.md ; règles dans guides/agents/vehicules.md et performances.md.
 
-- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels ; coût de la finition sur téléphone non mesuré ; nouveau cadrage de la vue de poursuite (valeurs dans l'entrée « seconde passe » de log.md) toujours en attente de la décision du propriétaire ; décors et lumière des autres arènes : état et propositions donnés, une conversation par arène à venir, rien de codé.
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels ; coût de la finition sur téléphone non mesuré ; nouveau cadrage : intégré comme vue « Dynamique », section en tête ; décors et lumière des autres arènes : état et propositions donnés, une conversation par arène à venir, rien de codé.
 - Prochaine action : avis du propriétaire sur la pull request ; puis arènes une par une (Dôme ou City en premier selon le contrôle).
 
 # Réalisme en partie, seconde passe · feat/realism-ingame

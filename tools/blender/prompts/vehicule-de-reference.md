@@ -35,7 +35,7 @@ Un seuil manqué se dit avec son chiffre et sa cause. Un bon IoU ne suffit pas :
 
 - **Attendu.** L'habitacle du modèle et de l'année, entier : planche, instruments, radio et commandes, volant, colonne et commodos, console, levier, frein à main, pédales, sièges, banquette, ceintures, garnitures de porte, ciel, pare-soleil, rétroviseur, tapis, coffre. Tissu, vinyle, métal et plastique distincts, motif net. Aucune pièce ouverte à l'arrière. Pilote assis, mains au volant. Visible dès Standard (`intv=1`).
 - **Exemple.** `g1_habitacle` (§ 6).
-- **Preuve.** Planche et sièges à côté des photos, vue cockpit, `pilote_web.js` et `pilote.gd` à 0 écart.
+- **Preuve.** Planche et sièges à côté des photos, `pilote_web.js` et `pilote.gd` à 0 écart. Vue cockpit : elle montre le poste de conduite commun à la famille d'habitacle ; vérifier que l'habitacle du modèle n'y dépasse pas.
 
 ### Étanchéité
 

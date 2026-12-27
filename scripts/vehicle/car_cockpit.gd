@@ -22,10 +22,6 @@ extends Node3D
 ## Low : sans textures ; Low et Standard : sans ombres portées.
 
 const TEX := "res://assets/vehicles/cockpit/"
-const LOCK_CAR := 1.75          # rotation du volant en butée (rad) : voitures, 4x4
-const LOCK_TRUCK := 2.6         # camions, car
-const ARM_U := 0.30             # bras et avant-bras (m)
-const ARM_F := 0.29
 
 ## Matériaux du kit (nom du matériau Blender) : couleur sRGB, rugosité, métal, texture de relief
 ## (« » : aucune), répétitions par mètre, force du relief, part de la rugosité texturée,
@@ -42,7 +38,6 @@ const MATS := {
 	"ck_fabric": [Color(0.2, 0.2, 0.24), 0.9, 0.0, "fabric", 9.0, 1.0, 0.5, Vector3(0, 1, 0), 0.6],
 	"ck_shell": [Color(0.16, 0.16, 0.18), 0.42, 0.0, "plastic", 4.0, 0.3, 0.3, Vector3(1, 0, 0), 0.3],
 	"ck_webbing": [Color(0.62, 0.07, 0.05), 0.85, 0.0, "fabric", 14.0, 0.8, 0.5, Vector3(0, 1, 0), 0.5],
-	"ck_glove": [Color(0.2, 0.2, 0.22), 0.6, 0.0, "grain", 12.0, 0.9, 0.6, Vector3.ZERO, 0.0],
 	"ck_suit": [Color(0.2, 0.26, 0.48), 0.88, 0.0, "fabric", 8.0, 1.0, 0.5, Vector3(0, 1, 0), 0.5],
 	"ck_foam": [Color(0.12, 0.12, 0.12), 0.95, 0.0, "fabric", 12.0, 0.6, 0.6, Vector3(0, 1, 0), 0.4],
 	"ck_mirror": [Color(0.42, 0.44, 0.46), 0.06, 1.0, "", 1.0, 0.0, 0.0, Vector3.ZERO, 0.0],
@@ -76,7 +71,6 @@ const FAMILIES := {
 		"ck_marker": [Color(0.93, 0.42, 0.07), 0.5, 0.0, "grain", 9.0, 0.8, 0.5, Vector3.ZERO, 0.0],
 		"ck_suit": [Color(0.36, 0.38, 0.26), 0.9, 0.0, "fabric", 6.0, 1.2, 0.5, Vector3(0, 1, 0), 0.55],
 		"ck_stripe": [Color(0.9, 0.42, 0.08), 0.85, 0.0, "fabric", 8.0, 1.0, 0.5, Vector3(0, 1, 0), 0.5],
-		"ck_glove": [Color(0.45, 0.34, 0.2), 0.68, 0.0, "grain", 8.0, 1.1, 0.6, Vector3(1, 0, 0), 0.3],
 	}},
 	"truck": {"inlay": false, "psew": false, "head": Color(0.52, 0.53, 0.53), "door": Color(0.38, 0.41, 0.43), "sew": Color(0.62, 0.68, 0.72), "mats": {
 		"ck_pillar": [Color(0.4, 0.42, 0.435), 0.74, 0.0, "grain", 5.0, 0.9, 0.4, Vector3(1, 0, 0), 0.1],
@@ -87,7 +81,6 @@ const FAMILIES := {
 		"ck_webbing": [Color(0.75, 0.42, 0.06), 0.85, 0.0, "fabric", 10.0, 1.0, 0.5, Vector3(0, 1, 0), 0.5],
 		"ck_suit": [Color(0.86, 0.36, 0.06), 0.88, 0.0, "fabric", 6.0, 1.2, 0.5, Vector3(0, 1, 0), 0.55],
 		"ck_stripe": [Color(0.78, 0.8, 0.76), 0.4, 0.2, "fabric", 8.0, 0.8, 0.4, Vector3(0, 1, 0), 0.4],
-		"ck_glove": [Color(0.3, 0.31, 0.32), 0.7, 0.0, "grain", 8.0, 1.1, 0.6, Vector3(1, 0, 0), 0.3],
 	}},
 	"classic": {"inlay": true, "psew": true, "head": Color(0.62, 0.58, 0.49), "door": Color(0.31, 0.18, 0.105), "sew": Color(0.84, 0.76, 0.6), "mats": {
 		"ck_pillar": [Color(0.33, 0.19, 0.115), 0.6, 0.0, "grain", 3.0, 1.3, 0.5, Vector3(1, 0, 0), 0.4],
@@ -102,7 +95,6 @@ const FAMILIES := {
 		"ck_webbing": [Color(0.13, 0.13, 0.15), 0.85, 0.0, "fabric", 10.0, 1.0, 0.5, Vector3(0, 1, 0), 0.5],
 		"ck_suit": [Color(0.74, 0.7, 0.6), 0.9, 0.0, "fabric", 6.0, 1.2, 0.5, Vector3(0, 1, 0), 0.5],
 		"ck_stripe": [Color(0.62, 0.1, 0.08), 0.85, 0.0, "fabric", 8.0, 1.0, 0.5, Vector3(0, 1, 0), 0.5],
-		"ck_glove": [Color(0.36, 0.2, 0.1), 0.55, 0.0, "grain", 8.0, 1.1, 0.6, Vector3(1, 0, 0), 0.3],
 	}},
 }
 const CLOTH := ["ck_fabric", "ck_suit", "ck_stripe", "ck_webbing", "ck_foam"]   # reflet rasant du tissu
@@ -128,12 +120,10 @@ var _face: ShaderMaterial       # tôle laquée de la planche rétro, à la coul
 var _shown := false
 var _extra: Array[MeshInstance3D] = []   # doublures de la tôle et des vitres (enfants des maillages de la voiture)
 var _hide: Array[MeshInstance3D] = []    # décors du modèle qui traversent l'habitacle (bandes...), cachés en vue cockpit
-var _spin: Node3D               # volant et gants (tourne avec le braquage)
-var _lock := LOCK_CAR
+var _spin: Node3D               # volant (tourne avec le braquage)
+var arms: CarArms               # mains, bras et angle du volant (lois du jeu web)
+var _rim_mats: Array[ShaderMaterial] = []   # jante : ombre de contact des mains
 var _needles: Array[Node3D] = []         # compte-tours, compteur, température, essence
-var _arms: Array[MeshInstance3D] = []    # bras G, avant-bras G, bras D, avant-bras D
-var _sh: Array[Vector3] = []             # épaules (repère de la voiture)
-var _wr: Array[Vector3] = []             # attaches des manches (repère du volant)
 var _gauge: ShaderMaterial
 var _warn: ShaderMaterial
 var _label: ShaderMaterial
@@ -185,7 +175,6 @@ func _ready() -> void:
 	truck = t["cat"] == "truck"
 	fam = family(car.type_id)
 	var x4: bool = t["cat"] == "x4" or t["cat"] == "suv"
-	_lock = LOCK_TRUCK if truck else LOCK_CAR
 	_tach_max = 8000.0 if car.red > 4000.0 else 4000.0
 	_spd_max = 140.0 if truck else 220.0
 	_load_kit("cockpit")
@@ -206,7 +195,7 @@ func _ready() -> void:
 	for k in 4:
 		var nd := _add("needle", Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * (1.0 if k < 2 else 0.48)), dials[k]), bin)
 		_needles.append(nd)
-	# Volant : pivot incliné (haut vers l'avant), colonne fixe, volant et gants qui tournent.
+	# Volant : pivot incliné (haut vers l'avant), colonne fixe, jante qui tourne et reçoit l'ombre des mains.
 	var wc := E + (Vector3(0.0, -0.42, 0.50) if truck else Vector3(0.0, -0.33 if x4 else -0.32, 0.56))
 	var tilt := deg_to_rad(38.0 if truck else (26.0 if x4 else 22.0))
 	var piv := Node3D.new()
@@ -216,20 +205,29 @@ func _ready() -> void:
 	_spin = Node3D.new()
 	piv.add_child(_spin)
 	var wk := "truck" if truck else "car"
-	_add("wheel_" + wk, Transform3D.IDENTITY, _spin)
-	_add("glove_%s_L" % wk, Transform3D.IDENTITY, _spin)
-	_add("glove_%s_R" % wk, Transform3D.IDENTITY, _spin)
-	# Bras : de l'épaule à la manchette du gant (pliés au coude à chaque pas, _arms_upd).
-	var R := 0.235 if truck else 0.18
-	for s in 2:
-		var th := deg_to_rad(6.0) if s == 0 else PI - deg_to_rad(6.0)
-		var out := Vector3(cos(th), sin(th), 0.0)
-		var tg := Vector3(-sin(th), cos(th), 0.0) if s == 0 else Vector3(sin(th), -cos(th), 0.0)
-		_wr.append(out * (R + 0.064) - tg * 0.008 + Vector3(0.0, 0.0, -0.12))
-		_sh.append(E + Vector3(0.19 if s == 0 else -0.19, -0.25, -0.06))
-		for j in 2:
-			var a := _add("sleeve", Transform3D.IDENTITY)
-			_arms.append(a)
+	var rim := _add("wheel_" + wk, Transform3D.IDENTITY, _spin)
+	for i in rim.mesh.get_surface_count():
+		var sm := rim.mesh.surface_get_material(i)
+		if sm and sm.resource_name in ["ck_leather", "ck_marker", "ck_bakelite", "ck_alu"]:
+			var m := (rim.get_surface_override_material(i) as ShaderMaterial).duplicate() as ShaderMaterial
+			m.set_shader_parameter("hands", true)
+			m.set_shader_parameter("hand_r", 0.235 if truck else 0.18)
+			rim.set_surface_override_material(i, m)
+			_rim_mats.append(m)
+	# Mains et bras du pilote : un maillage à squelette centré sur l'œil. Le coude reste en deçà de la portière.
+	arms = CarArms.new("truck" if truck else ("x4" if x4 else "car"))
+	var lod := "bras_" + (["lo", "md", "md", "hi"] as Array[String])[clampi(Quality.level(), 0, 3)]
+	arms.mesh = CarArms.arms_mesh(_kit[lod], lod)
+	for i in arms.mesh.get_surface_count():
+		arms.set_surface_override_material(i, _mat_for(arms.mesh.surface_get_material(i).resource_name))
+	var room := float(f["body_in"]) - 0.06
+	arms.lim = Vector2(minf(room - E.x, 0.42), minf(room + E.x, 0.42))
+	arms.position = E
+	_shadow(arms)
+	add_child(arms)
+	# Calculés à chaque image dessinée : pas d'interpolation du moteur par-dessus.
+	arms.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_spin.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	# Siège, harnais et pilote ; levier ; plancher.
 	_add("seat", Transform3D(Basis.IDENTITY, E + Vector3(0.0, -0.80, -0.22)))
 	_add("shifter", Transform3D(Basis.IDENTITY, Vector3(0.02, fl + 0.16, E.z + 0.42)))
@@ -266,8 +264,8 @@ func _ready() -> void:
 	_shadow(cage)
 	add_child(cage)
 	_line_body()
-	_arms_upd()
 	visible = false
+	set_process(false)
 	set_physics_process(false)
 
 
@@ -283,19 +281,56 @@ func set_shown(v: bool) -> void:
 	for mi in _hide:
 		if is_instance_valid(mi):
 			mi.visible = not v
+	set_process(v)
 	set_physics_process(v)
 	if v:
+		arms.attach()
+		arms.reset(car.steer)
+		_process(0.0)
 		_physics_process(0.0)
 
 
 # ================================================================ animation (pas de physique)
 
+## Volant, mains et bras (CarArms) : lit l'état de la voiture, n'y écrit rien.
+func _process(dt: float) -> void:
+	if not is_instance_valid(car):
+		return
+	var I := arms.drive
+	I.steer = car.steer
+	I.vf = car.speed
+	I.ax = car._ax_l
+	I.ay = car._ay_x
+	I.yv = car._vs_yv
+	I.mud = car.mud
+	I.tr = maxf(0.0, 1.0 - car.tar - car.ice)
+	I.slip = car.slip_r
+	I.pull = _pull(0) - _pull(1) + 0.3 * (_pull(2) - _pull(3))
+	I.sy_l = 0.0 if car.lost[0] else float(car.wheels[0]["sy"])
+	I.sy_r = 0.0 if car.lost[1] else float(car.wheels[1]["sy"])
+	I.alive = car.alive
+	arms.step(dt)
+	_spin.rotation.z = arms.th
+	var l := arms.hands[0]
+	var r := arms.hands[1]
+	var at := Vector4(l.a, PI - r.a, 1.0 - l.op, 1.0 - r.op)
+	for m in _rim_mats:
+		m.set_shader_parameter("hand_at", at)
+
+
+## Traînée d'une roue abîmée, qui tire le volant de son côté.
+func _pull(k: int) -> float:
+	return 1.0 if car.lost[k] else (0.6 if car.tf[k] == 2 else (0.2 if car.tf[k] == 1 else 0.0))
+
+
+## Choc reçu (Car.hurt) : direction dans le repère de la voiture, variation de vitesse (m/s).
+func hit(nx: float, nz: float, dv: float) -> void:
+	arms.hit(nx, nz, dv)
+
+
 func _physics_process(dt: float) -> void:
 	if not is_instance_valid(car):
 		return
-	# Volant et bras.
-	_spin.rotation.z = car.steer * _lock
-	_arms_upd()
 	# Aiguilles : un peu d'inertie, comme de vraies aiguilles.
 	var k := minf(1.0, dt * 14.0) if dt > 0.0 else 1.0
 	var tg := [
@@ -380,40 +415,10 @@ func _bounce_upd() -> void:
 		return
 	_bounce = b
 	var v := Vector3(b.r, b.g, b.b)
-	for m: ShaderMaterial in _mats.values() + [_suit, _stripe]:
+	for m: ShaderMaterial in _mats.values() + [_suit, _stripe] + _rim_mats:
 		m.set_shader_parameter("bounce", v)
 	for m in _liner_mats:
 		m.set_shader_parameter("bounce", v)
-
-
-## Bras pliés au coude : de l'épaule (fixe) à la manchette (qui suit le volant).
-func _arms_upd() -> void:
-	var wx: Transform3D = (_spin.get_parent() as Node3D).transform * _spin.transform
-	for s in 2:
-		var sh: Vector3 = _sh[s]
-		var wr: Vector3 = wx * _wr[s]
-		var pole := Vector3(0.7 if s == 0 else -0.7, -1.0, -0.1).normalized()
-		var el := _ik(sh, wr, pole)
-		_seg(_arms[s * 2], sh, el, 1.06)
-		_seg(_arms[s * 2 + 1], el, wr, 0.96)
-
-
-static func _ik(s: Vector3, w: Vector3, pole: Vector3) -> Vector3:
-	var d := w - s
-	var l := clampf(d.length(), 0.05, ARM_U + ARM_F - 0.002)
-	var dir := d.normalized()
-	var a := (ARM_U * ARM_U - ARM_F * ARM_F + l * l) / (2.0 * l)
-	var h := sqrt(maxf(ARM_U * ARM_U - a * a, 0.0))
-	var pn := (pole - dir * pole.dot(dir)).normalized()
-	return s + dir * a + pn * h
-
-
-## Manche (longueur 1 suivant +z dans le kit) étirée de a à b.
-static func _seg(mi: MeshInstance3D, a: Vector3, b: Vector3, r: float) -> void:
-	var d := b - a
-	var l := maxf(d.length(), 0.01)
-	var up := Vector3.UP if absf(d.normalized().y) < 0.95 else Vector3.FORWARD
-	mi.transform = Transform3D(Basis.looking_at(-d, up) * Basis.from_scale(Vector3(r, r, l)), a)
 
 
 # ================================================================ construction
@@ -472,7 +477,7 @@ static func _load_kit(file: String) -> void:
 static func _texture(n: String) -> Texture2D:
 	if not _tex.has(n):
 		var t: Texture2D = load(TEX + n)
-		if n.begins_with("ck_fab_") or n.begins_with("ck_in_"):
+		if n.begins_with("ck_fab_") or n.begins_with("ck_in_") or n.begins_with("ck_gl_") or n.begins_with("ck_gn_"):
 			# Importées avec les réglages par défaut (sans mipmaps) : les ajouter, sinon la trame scintille au loin.
 			var im := t.get_image()
 			if im and not im.has_mipmaps() and not im.is_compressed():
@@ -542,7 +547,29 @@ func _family_mats(sh: Shader, lv: int) -> Dictionary:
 			if lv >= 2 and k in DUSTY:
 				m.set_shader_parameter("dust", 1.0)
 		out[k] = m
+	out["ck_glove"] = _glove_mat(sh, lv)
 	return out
+
+
+## Gant de la famille : patron cousu (couleur ; relief et rugosité), ou trois teintes sans texture en Low.
+func _glove_mat(sh: Shader, lv: int) -> ShaderMaterial:
+	var c := CarArms.tints(fam)
+	var m := _shader_mat(sh, [Color(c[0][0], c[0][1], c[0][2]), 0.8, 0.0, "", 1.0, 1.15, 1.0, Vector3.ZERO, 0.0], lv)
+	m.set_shader_parameter("glove", true)
+	if lv >= 1:
+		m.set_shader_parameter("hq", true)
+		m.set_shader_parameter("nr_tex", _texture("ck_gn_%s.jpg" % fam))
+		m.set_shader_parameter("det_tex", _texture("ck_detail.jpg"))
+		m.set_shader_parameter("uv_scale", 1.0)
+		m.set_shader_parameter("nr_amt", 1.15)
+		m.set_shader_parameter("rough_tex", 1.0)
+		m.set_shader_parameter("tile", true)
+		m.set_shader_parameter("tile_scale", 1.0)
+		m.set_shader_parameter("tile_tex", _texture("ck_gl_%s.jpg" % fam))
+	else:
+		m.set_shader_parameter("glove_1", Color(c[1][0], c[1][1], c[1][2]))
+		m.set_shader_parameter("glove_2", Color(c[2][0], c[2][1], c[2][2]))
+	return m
 
 
 static func _shader_mat(sh: Shader, d: Array, lv: int) -> ShaderMaterial:

@@ -1,17 +1,17 @@
 // Réalisme en partie, jeu web : captures identiques avant/après des trois véhicules pilotes (g1, o1, e3), gros plans, temps d'image,
-// mémoire et vidéo. Toutes les arènes, tous les préréglages. Grille de huit véhicules fixe, graine 4242, pas fixe de 1/60 s.
+// mémoire et vidéo. Toutes les arènes, tous les préréglages (4 : PC). Grille de huit véhicules fixe, graine 4242, pas fixe de 1/60 s.
 // Pendant Godot : realisme.gd (mêmes poses, mêmes cadrages). Low et Standard en profil téléphone (?mob=1) avec MOB=1.
 // Usage (racine du projet ; Chromium et Playwright installés, three r128 local) :
-//   THREE_JS=/chemin/three.min.js [DOCS=/autre/docs] [NUIT=1] [TEMPS=rain] [MOB=1] [MODE=classic] [LARGEUR=1280] [QX='{"rf":0}'] \
-//     node tools/regression/realisme_web.js <arène> <qualité 0-3> <préfixe> <vues> [images_mesurées]
+//   THREE_JS=/chemin/three.min.js [DOCS=/autre/docs] [NUIT=1] [TEMPS=rain] [MOB=1] [MODE=classic] [LARGEUR=1280] [HAUT=720] [QX='{"rf":0}'] \
+//     node tools/regression/realisme_web.js <arène> <qualité 0-4> <préfixe> <vues> [images_mesurées]
 // Vues : « g1 », « o1 », « e3 » (caméra de poursuite du jeu derrière ce véhicule, les deux autres devant) ; <id>_34, _peinture, _verre,
-//   _phares, _pneu, _profil, _arriere (gros plans dans l'arène) ; « cote » (g1 entre deux voitures à 3 m, flanc vu de près) ; « virage », « choc » (après trois chocs) ; « recul » (marche arrière au clavier : ligne RECUL, [image, vitesse avant, angle de la caméra autour de la voiture], et quatre captures) ; « partie » (match des IA :
+//   _phares, _pneu, _profil, _arriere (gros plans dans l'arène) ; « cote » (g1 entre deux voitures à 3 m, flanc vu de près) ; « virage », « choc » (après trois chocs) ; « libre:x/y/z/X/Y/Z » (caméra posée, point visé) ; « recul » (marche arrière au clavier : ligne RECUL, [image, vitesse avant, angle de la caméra autour de la voiture], et quatre captures) ; « partie » (match des IA :
 //   survivants, erreurs, mémoire) ; « film » (FILM_S secondes de partie d'une traite, 30 images par
 //   seconde, dans <préfixe>_film/ : la voiture du joueur est conduite au clavier, puis « Regarder la fin » si elle est éliminée ; compter 1,5 s par image).
 // HUIT=<id> : huit fois ce véhicule, tous dans le champ (vue « g1 » : le premier, de poursuite) : coût d'un modèle au pire cas. Lire la
 //   moyenne et non la médiane : le rendu logiciel sort les images par paquets. Alterner avant et après (DOCS), machine au repos.
 // Rendu et compilation coupés hors des captures (chargement six fois plus court) ; CHARGE=1 : chargement réel, à mesurer à part.
-// TEMPS : météo, dessinée à partir de High seulement. Temps d'image : SwiftShader, valable en relatif seulement (même machine, même scène, mesures alternées).
+// CAM=<0 à 4> : vue du bouton « Vue » (4 : dynamique). TEMPS : météo, dessinée à partir de High seulement. Temps d'image : SwiftShader, valable en relatif seulement (même machine, même scène, mesures alternées).
 const { chromium } = require('playwright');
 const fs = require('fs'), http = require('http'), path = require('path');
 const [arena, q, prefix, views, nTime] = [+process.argv[2], +process.argv[3], process.argv[4], (process.argv[5] || '').split(',').filter(Boolean), +(process.argv[6] || 0)];
@@ -37,18 +37,18 @@ const srv = http.createServer((rq, rs) => {
 (async () => {
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const b = await chromium.launch({ handleSIGTERM: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
-  const ctx = await b.newContext({ viewport: { width: W, height: Math.round(W * 9 / 16) } });
-  await ctx.addInitScript(([q, night, wx, arn, mode, qx]) => {
+  const ctx = await b.newContext({ viewport: { width: W, height: +(E.HAUT || Math.round(W * 9 / 16)) } });
+  await ctx.addInitScript(([q, night, wx, arn, mode, qx, cam]) => {
     const set = (k, v) => localStorage.setItem('bf_' + k, JSON.stringify(v));
     const P = [{ mat: 0, res: 60, sh: 1, rf: 0, gr: 0, cr: 40, dc: 40, pt: 50, li: 0, tx: 0, lod: 3, al: 1, af: 2, fm: 50, dl: 1 }, { mat: 1, res: 100, sh: 3, rf: 0, gr: 0, cr: 80, dc: 70, pt: 75, li: 0, tx: 1, lod: 2, al: 2, af: 2, fm: 75, dl: 2 },
-      { mat: 2, res: 100, sh: 5, rf: 1, gr: 70, cr: 100, dc: 100, pt: 100, li: 2, tx: 2, lod: 2, al: 2, af: 2, fm: 100, dl: 3 }, { mat: 3, res: 100, sh: 5, rf: 2, gr: 100, cr: 100, dc: 100, pt: 100, li: 2, tx: 3, lod: 1, al: 2, af: 3, fm: 100, dl: 4 }];
+      { mat: 2, res: 100, sh: 5, rf: 1, gr: 70, cr: 100, dc: 100, pt: 100, li: 2, tx: 2, lod: 2, al: 2, af: 2, fm: 100, dl: 3 }, { mat: 3, res: 100, sh: 5, rf: 2, gr: 100, cr: 100, dc: 100, pt: 100, li: 2, tx: 3, lod: 1, al: 2, af: 3, fm: 100, dl: 4 }, { mat: 3, res: 100, sh: 5, rf: 2, gr: 100, cr: 100, dc: 100, pt: 100, li: 2, tx: 4, lod: 1, al: 2, af: 3, fm: 100, dl: 4 }];
     // résolution automatique coupée et pas de suréchantillonnage (xHigh : al 2 et non 3) : la même résolution interne dans chaque mesure
-    set('qset', Object.assign({}, P[q], { ar: 0 }, qx)); set('arena', arn); set('mode', mode); set('night', night); set('wx', wx); set('cam', 0); set('opp', 7); set('type', 'g1');
+    set('qset', Object.assign({}, P[q], { ar: 0 }, qx)); set('arena', arn); set('mode', mode); set('night', night); set('wx', wx); set('cam', cam); set('opp', 7); set('type', 'g1');
     let s = 4242; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     window.__seed = v => { s = v; };
     let vt = 0, last = performance.now(); window.__frames = 0; window.__ft = []; window.__draw = false;
     window.__gate = 1e9; window.requestAnimationFrame = cb => setTimeout(function g() { if (window.__gate <= 0) return void setTimeout(g, 1); window.__gate--; const n = performance.now(); window.__ft.push(n - last); last = n; window.__frames++; vt += 1000 / 60; if (window.__hook) window.__hook(); if (window.__conduit) window.__conduit(); cb(vt); }, 0);
-  }, [q, E.NUIT === '1', E.TEMPS || 'clear', arena, E.MODE || 'classic', JSON.parse(E.QX || '{}')]);
+  }, [q, E.NUIT === '1', E.TEMPS || 'clear', arena, E.MODE || 'classic', JSON.parse(E.QX || '{}'), +(E.CAM || 0)]);
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push('PAGEERROR ' + e.message));
   p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/fonts|ERR_FAILED|GPU stall|willReadFrequently|AudioContext|favicon/.test(m.text())) errs.push(m.text().slice(0, 1500)); });
@@ -103,6 +103,9 @@ const srv = http.createServer((rq, rs) => {
       if (kind) await p.evaluate(([id, c]) => window.__close(id, c), [id, CLOSE[kind]]);
       await shot(v); if (nTime && !kind) await time(v, nTime);
       await p.evaluate(() => { window.__derby.DBG.cam = null; });
+    } else if (v.startsWith('libre:')) {   // caméra posée : libre:x/y/z/X/Y/Z (place, point visé)
+      if (cur !== 'g1') { await p.evaluate(() => window.__scene('g1', 12, 0)); cur = 'g1'; }
+      await p.evaluate(c => { window.__derby.DBG.cam = c; }, v.slice(6).split('/').map(Number)); await shot('libre' + views.indexOf(v)); if (nTime) await time(v, nTime); await p.evaluate(() => { window.__derby.DBG.cam = null; });
     } else if (v === 'cote') {
       await p.evaluate(() => window.__scene('g1', 12, 0));
       await p.evaluate(() => { const D = window.__derby, f = D.cars.find(c => c.T.id === 'g1'), n = Math.cos(f.h), s = Math.sin(f.h); for (const [id, x, z] of [['o1', -3, .4], ['e3', 3.1, -.6]]) { const c = D.cars.find(k => k.T.id === id); window.__put(c, f.x + n * x + s * z, f.z - s * x + n * z, f.h, 0); } });

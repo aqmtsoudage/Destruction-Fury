@@ -28,6 +28,11 @@ def f(v):
     return ("%.3f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v)
 
 
+def _h01(a, b):
+    """Tirage fixe entre 0 et 1, lié à un point : n'avance pas le hasard commun."""
+    return (math.sin(a * 12.9898 + b * 78.233) * 43758.5453) % 1.0
+
+
 # ---------------------------------------------------------------- décor
 
 FL = 3.2          # hauteur d'un étage (m)
@@ -54,6 +59,10 @@ GROUND = {
     "arriere": [6, 7, 5, 6, 2, 7, 4, 6],
     "logis": [4, 7, 7, 0, 2, 4],
 }
+# Vitrines sombres : part de celles dont on devine l'intérieur (veilleuse, arrière-boutique), et leurs teintes.
+# Rouge sous 0,5 : les shaders (city_shop.gdshader, « glow » du jeu web) y reconnaissent une vitrine en veilleuse.
+DIM_PART = .45
+DIM = [(.34, .36, .42), (.44, .36, .26), (.32, .38, .36), (.40, .37, .33)]
 AWNING = [(.50, .16, .12), (.16, .30, .22), (.56, .44, .20), (.18, .22, .34), (.50, .42, .36), (.46, .24, .14)]
 ROOFC = {"tuile": (.46, .27, .20), "plat": (.30, .30, .31), "shed": (.33, .35, .36), "mansarde": (.24, .27, .31)}
 # Ambiance de chaque rue : style dominant, programme du rez-de-chaussée, part de stores, hauteur.
@@ -73,6 +82,7 @@ class Decor:
     def __init__(self):
         self.d = {k: [] for k in ("body", "bm", "bs", "bg", "bn", "quad", "cyl", "roof", "tree", "leaf", "car", "lamp", "awn")}
         self.fixed = []
+        self.chim = []                       # sommet de chaque cheminée : x, y, z (choix des fumées)
         self.rng = random.Random(20261221)
 
     def box(self, key, c, size, yaw, col, pitch=0.0):
@@ -203,7 +213,10 @@ def facade(D, p0, p1, n, lot, depth, detail=1.0, cast=True):
     for i, g in shops:
         t = (i + .5) * bw
         if g in (0, 1):
-            D.box("bg" if g == 1 else "bs", q(t, 1.75, .03), (bw * .78, 2.3, .05), yaw, (1.0, .78, .46) if g == 1 else (.09, .11, .13))
+            c0 = q(t, 1.75, .03)
+            dim = g == 0 and _h01(c0[0], c0[2]) < DIM_PART
+            D.box("bg" if g == 1 or dim else "bs", c0, (bw * .78, 2.3, .05), yaw,
+                  (1.0, .78, .46) if g == 1 else DIM[int(_h01(c0[2], c0[0]) * len(DIM))] if dim else (.09, .11, .13))
         if r.random() < lot["awn"]:
             c = lot["awc"] if r.random() < .7 else r.choice(AWNING)
             D.d["awn"] += [*q(t, 3.02, .78), bw * .86, 1.55, yaw, c[0], c[1], c[2], r.random()]
@@ -239,7 +252,10 @@ def facade(D, p0, p1, n, lot, depth, detail=1.0, cast=True):
             t = r.uniform(1.0, ln - 1.0) if ln > 2.4 else ln / 2
             o = -r.uniform(depth * .35, depth * .8)
             hc = r.uniform(1.3, 2.2)
-            D.box("bm", q(t, H2 + hc / 2 + (.9 if lot["roof"] != "plat" else 0), o), (.75, hc + 1.8, 1.0), yaw, (.44, .27, .21) if r.random() < .6 else (.52, .50, .46))
+            cc = q(t, H2 + hc / 2 + (.9 if lot["roof"] != "plat" else 0), o)
+            D.box("bm", cc, (.75, hc + 1.8, 1.0), yaw, (.44, .27, .21) if r.random() < .6 else (.52, .50, .46))
+            if detail >= 1.0:
+                D.chim.append((cc[0], cc[1] + (hc + 1.8) / 2, cc[2]))
     return H
 
 
@@ -550,6 +566,28 @@ def build_street_life(D):
     # Arrière-cours de la rue de l'Est : fûts, palettes, pneus.
     pr += [["barrel", 57.3, -12.0, 0.0], ["barrel", 57.4, -11.2, 0.0], ["barrel", 57.2, -24.0, 0.0], ["pallet", 57.4, 14.0, .2],
            ["crate", 57.4, 15.4, .4], ["tire", 57.3, 22.0, 0.0], ["tire", 57.5, 22.9, 0.0], ["crate", 57.3, 5.0, .1]]
+    # Mobilier en plus, tiré selon le réglage « Décors » : chevalets et jardinières devant les commerces et le cinéma,
+    # bacs roulants des arrière-cours et de la rue du Nord, panneaux du chantier. Tout est sur les trottoirs.
+    hp = math.pi / 2
+    D.props_dc = [["aboard", -46.5, -8.3, 0.0], ["aboard", -33.5, -8.3, 0.0], ["aboard", -46.5, 8.3, math.pi], ["aboard", -31.2, 8.3, math.pi],
+                  ["aboard", .5, 17.0, math.pi], ["aboard", 19.0, 17.0, math.pi],
+                  ["planter", -23.3, -16.7, 0.0], ["planter", -8.6, -16.7, 0.0], ["planter", 22.0, -8.7, hp], ["planter", 22.0, 8.7, hp],
+                  ["planter", -3.4, 17.1, 0.0], ["planter", 10.2, 17.1, 0.0],
+                  ["wbin", 57.4, -27.2, hp], ["wbin", 57.4, -26.1, hp], ["wbin", 57.4, 9.2, hp], ["wbin", 57.4, 28.4, hp],
+                  ["wbin", -46.0, -34.3, 0.0], ["wbin", -12.0, -34.3, 0.0], ["wbin", 38.0, -34.3, 0.0], ["wbin", 39.1, -34.4, 0.0],
+                  ["sign", -24.0, -44.3, 0.0], ["sign", -16.5, -34.4, math.pi]]
+    # Dernière série, en xHigh : rue du Sud et rue de l'Ouest.
+    D.props_xq = [["aboard", -36.0, 33.9, 0.0], ["aboard", 36.5, 33.9, 0.0], ["planter", -44.0, 33.9, 0.0], ["planter", 30.5, 33.9, 0.0],
+                  ["wbin", -57.4, -22.0, hp], ["wbin", -57.4, 12.0, hp]]
+    for k, x, z, _a in D.props_dc + D.props_xq:
+        assert float(P.walk(x, z)) > .5, ("hors trottoir", k, x, z)
+    # Fumées des cheminées (Standard et plus) : la cheminée la plus proche de chaque point choisi autour de la place
+    # et du boulevard. x, y (sommet), z.
+    seen = []
+    for tx, tz in ((-40.0, -16.0), (-12.0, -25.0), (30.0, -24.0), (32.0, 24.0), (-24.0, 25.0), (-46.0, 17.0)):
+        c = min((c for c in D.chim if c not in seen), key=lambda c: (c[0] - tx) ** 2 + (c[2] - tz) ** 2)
+        seen.append(c)
+        D.d["smoke"] = D.d.get("smoke", []) + [c[0], c[1], c[2]]
 
 
 def build_decor():
@@ -565,6 +603,8 @@ def build_decor():
     out = dict(D.d)
     out["_fixed"] = D.fixed
     out["_props"] = D.props
+    out["_props_dc"] = D.props_dc
+    out["_props_xq"] = D.props_xq
     return out
 
 
@@ -580,8 +620,9 @@ def gd_value(v):
     return f(v)
 
 
-def write_gd(decor, fixed, props):
+def write_gd(decor, fixed, props, props_dc, props_xq):
     v2 = lambda pts: "[" + ", ".join("Vector2(%s, %s)" % (f(float(a)), f(float(b))) for a, b in pts) + "]"
+    pl = lambda pr: "[" + ", ".join('["%s", %s, %s, %s]' % (k, f(float(x)), f(float(z)), f(float(y))) for k, x, z, y in pr) + "]"
     L = [
         "class_name CityData",
         "extends RefCounted",
@@ -599,7 +640,10 @@ def write_gd(decor, fixed, props):
         "## Obstacles fixes (arbres, voitures garées…) : x, z, rayon, hauteur.",
         "const FIXED := [" + ", ".join("[%s]" % ", ".join(f(float(x)) for x in o) for o in fixed) + "]",
         "## Mobilier renversable : genre, x, z, lacet (ArenaProps).",
-        "const PROPS := [" + ", ".join('["%s", %s, %s, %s]' % (k, f(float(x)), f(float(z)), f(float(y))) for k, x, z, y in props) + "]",
+        "const PROPS := " + pl(props),
+        "## En plus, selon le réglage « Décors » (même tirage que les autres arènes), puis en xHigh.",
+        "const PROPS_DC := " + pl(props_dc),
+        "const PROPS_XQ := " + pl(props_xq),
         "## Décor : listes à plat lues par CityDecor.",
         "const DECOR := " + gd_value(decor),
         "",
@@ -615,15 +659,16 @@ def write_gd(decor, fixed, props):
     (ROOT / "assets" / "arenas" / "city_data.gd").write_text("\n".join(L), encoding="utf-8")
 
 
-def write_web(decor, fixed, props):
+def write_web(decor, fixed, props, props_dc, props_xq):
     js = lambda polys: "[" + ",".join("[" + ",".join("[%s,%s]" % (f(float(a)), f(float(b))) for a, b in p) + "]" for p in polys) + "]"
-    const = "const CITY={AX:%s,AZ:%s,AR:%s,SW:%s,KB:%s,B:%s,NV:%s,SP:%s,ND:%s,LK:%s,GP:%s,IT:%s,FX:%s,PR:%s};" % (
+    pl = lambda pr: "[" + ",".join('["%s",%s,%s,%s]' % (k, f(float(x)), f(float(z)), f(float(y))) for k, x, z, y in pr) + "]"
+    const = "const CITY={AX:%s,AZ:%s,AR:%s,SW:%s,KB:%s,B:%s,NV:%s,SP:%s,ND:%s,LK:%s,GP:%s,IT:%s,FX:%s,PR:%s,P1:%s,P2:%s};" % (
         f(P.AX), f(P.AZ), f(P.AR), f(P.SIDE), f(P.KERB), js(P.BLOCKS), js(P.BLOCKS_NAV),
         "[" + ",".join("[%s]" % ",".join(f(float(x)) for x in s) for s in P.SPAWNS) + "]",
         js([P.NODES])[1:-1], json.dumps([list(l) for l in P.LINKS], separators=(",", ":")),
         json.dumps([[s, c, h] for s, c, h in P.GAPS], separators=(",", ":")), js([P.ITEMS])[1:-1],
         "[" + ",".join("[%s]" % ",".join(f(float(x)) for x in o) for o in fixed) + "]",
-        "[" + ",".join('["%s",%s,%s,%s]' % (k, f(float(x)), f(float(z)), f(float(y))) for k, x, z, y in props) + "]")
+        pl(props), pl(props_dc), pl(props_xq))
     p = ROOT / "docs" / "index.html"
     s = p.read_text(encoding="utf-8")
     m = re.search(r"/\*CITY<\*/.*?/\*>CITY\*/", s, re.S)
@@ -641,9 +686,10 @@ def main():
     decor = build_decor()
     fixed = decor.pop("_fixed", [])
     props = decor.pop("_props", [])
-    write_gd(decor, fixed, props)
-    write_web(decor, fixed, props)
-    print("ok city :", ", ".join("%s %d" % (k, len(v)) for k, v in decor.items()), "| fixes", len(fixed), "| mobilier", len(props))
+    props_dc, props_xq = decor.pop("_props_dc", []), decor.pop("_props_xq", [])
+    write_gd(decor, fixed, props, props_dc, props_xq)
+    write_web(decor, fixed, props, props_dc, props_xq)
+    print("ok city :", ", ".join("%s %d" % (k, len(v)) for k, v in decor.items()), "| fixes", len(fixed), "| mobilier", len(props), "+", len(props_dc), "+", len(props_xq))
 
 
 if __name__ == "__main__":

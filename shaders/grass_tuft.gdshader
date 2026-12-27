@@ -12,6 +12,8 @@ uniform sampler2D flat_mask : filter_nearest, repeat_disable;
 uniform vec2 g_origin = vec2(77.0, 52.0);
 uniform vec2 g_size = vec2(154.0, 104.0);
 uniform float wind = 0.3;
+uniform vec4 pied = vec4(0.0);    // bois : couleur linéaire du sol peint que prend le pied de la touffe (a : force)
+uniform float reflet = 1.0;       // Stade, Clairière : soleil bas, le reflet rasant blanchissait l'herbe sèche
 
 varying vec3 v_n;
 
@@ -40,13 +42,18 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(tuft_tex, UV);
-	ALBEDO = df_out(df_in(t.rgb) * COLOR.rgb);
+	vec3 c = df_in(t.rgb);
+	c = mix(c, mix(pied.rgb, c, 0.45 + 0.55 * smoothstep(0.0, 0.55, 1.0 - UV.y)), pied.a);
+	ALBEDO = df_out(c * COLOR.rgb);
 	// Découpe sur un pixel, répartie sur les échantillons du MSAA (a2c du jeu web) : 0,1 + 0,4 = bord à 0,5.
-	ALPHA = t.a;
+	// De loin, l'opacité est relevée : les brins fins disparaissaient dans les petites tailles de l'image.
+	vec2 e = fwidth(UV) * vec2(textureSize(tuft_tex, 0));
+	ALPHA = min(t.a * (1.0 + 0.3 * clamp(log2(max(max(e.x, e.y), 1.0)), 0.0, 5.0)), 1.0);
 	ALPHA_SCISSOR_THRESHOLD = df_a2c > 0.5 ? 0.1 : 0.5;      // sinon découpe franche au bord
 	ALPHA_ANTIALIASING_EDGE = 0.4;
 	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
 	ROUGHNESS = 0.9;
+	SPECULAR = 0.5 * reflet;
 	METALLIC = 0.0;
 	NORMAL = normalize(v_n);
 }

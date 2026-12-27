@@ -2378,7 +2378,7 @@ func _settings() -> void:
 func _s_gfx(v: VBoxContainer) -> void:
 	v.add_child(_cap("Préréglage"))
 	var qn: Array = []
-	for i in Quality.NAMES.size():
+	for i in Quality.NAMES.size() - (1 if OS.has_feature("web") else 0):      # « PC » : ordinateur seulement
 		qn.append([i, Quality.NAMES[i]])
 	var qseg := _seg(qn, Quality.preset_index(), func(val: Variant) -> void:
 		Quality.use_preset(int(val))
@@ -2405,7 +2405,7 @@ func _s_gfx(v: VBoxContainer) -> void:
 		h.add_child(lab)
 		var sl := HSlider.new()
 		sl.min_value = sd[2]
-		sl.max_value = sd[3]
+		sl.max_value = mini(sd[3], 3) if k == "tx" and OS.has_feature("web") else sd[3]
 		sl.step = sd[4]
 		sl.value = Quality.value(k)
 		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2473,7 +2473,7 @@ static func _q_flat(s: StyleBox) -> StyleBox:
 ## Matériaux changés : le jeu est rechargé (écran « Changement de qualité »).
 func _reload_quality() -> void:
 	start_screen = "set"
-	reload_with.emit("Changement de qualité", Quality.NAMES[Quality.level()], false)
+	reload_with.emit("Changement de qualité", Quality.NAMES[4 if Quality.xq() and Quality.pc() else Quality.level()], false)
 
 
 ## Met à jour les curseurs, le préréglage choisi et la note après un changement de qualité.

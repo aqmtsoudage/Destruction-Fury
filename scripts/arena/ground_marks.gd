@@ -171,9 +171,8 @@ func setup(p_arena: Arena) -> void:
 		dlo_tex = ImageTexture.create_from_image(_dlo_img)
 		_dep_img = Image.create_from_data(dw, dh, false, Image.FORMAT_R8, dep)
 		dep_tex = ImageTexture.create_from_image(_dep_img)
-	var f: String = Arena.FILES[arena.kind]
-	col_tex = _drawable(load("res://assets/arenas/ground/%s_c.webp" % f))
-	bump_tex = _drawable(load("res://assets/arenas/ground/%s_b.webp" % f))
+	col_tex = _drawable(_paint("c"))
+	bump_tex = _drawable(_paint("b"))
 	var im := Image.create(1, 1, false, Image.FORMAT_RGBA8)
 	im.fill(Color.WHITE)
 	_src = ImageTexture.create_from_image(im)
@@ -194,11 +193,23 @@ func setup(p_arena: Arena) -> void:
 	_blob_mat.render_priority = -1
 
 
+## Peinture du sol : « c » couleur, « b » relief ; à 24 pixels par mètre pour le préréglage PC, là où elle existe (arènes à
+## lignes et marques peintes, tools/gen_ground.py pc).
+func _paint(k: String) -> Texture2D:
+	var p := "res://assets/arenas/ground/%s_%s" % [Arena.FILES[arena.kind], k]
+	return load(p + ("_pc.webp" if Quality.pc() and ResourceLoader.exists(p + "_pc.webp") else ".webp"))
+
+
+## Filtre bicubique, seulement pour une image à agrandir.
+func _up_for(src: Texture2D) -> ShaderMaterial:
+	return _up if src.get_width() < gw else null
+
+
 ## Texture modifiable, remplie avec l'image précalculée (puis ses niveaux de détail).
 func _drawable(src: Texture2D) -> DrawableTexture2D:
 	var t := DrawableTexture2D.new()
 	t.setup(gw, gh, DrawableTexture2D.DRAWABLE_FORMAT_RGBA8, Color.BLACK, true)
-	t.blit_rect(Rect2i(0, 0, gw, gh), src, Color.WHITE, 0, _up)
+	t.blit_rect(Rect2i(0, 0, gw, gh), src, Color.WHITE, 0, _up_for(src))
 	t.generate_mipmaps()
 	return t
 
@@ -206,10 +217,10 @@ func _drawable(src: Texture2D) -> DrawableTexture2D:
 ## Efface tout ce que le match a laissé au sol (clearMatch du jeu web) : peinture d'origine,
 ## terre retournée, ornières, touffes redressées.
 func clear() -> void:
-	var f: String = Arena.FILES[arena.kind]
 	for p in [[col_tex, "c"], [bump_tex, "b"]]:
 		var t: DrawableTexture2D = p[0]
-		t.blit_rect(Rect2i(0, 0, gw, gh), load("res://assets/arenas/ground/%s_%s.webp" % [f, p[1]]), Color.WHITE, 0, _up)
+		var src := _paint(p[1])
+		t.blit_rect(Rect2i(0, 0, gw, gh), src, Color.WHITE, 0, _up_for(src))
 		t.generate_mipmaps()
 	churn.fill(0.0)
 	rut.fill(0.0)

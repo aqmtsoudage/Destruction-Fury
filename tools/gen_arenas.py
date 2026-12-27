@@ -166,7 +166,7 @@ def forest_layout(AR, n=1000):
     """Arbres de la Clairière : [x, z, sapin, échelle, rotation, couleur (0..4), tirage du réglage Décors].
     Arc nord (z > 0) de AR + 4 à AR + 76 m ; bosquets et clairières (bruit de 22 m) ; une trouée
     dans l'axe du soleil (les rayons de l'aube passent par là) ; rien autour de la tour de guet.
-    Lisière (moins de 14 m du mur) : arbres 15 % plus grands."""
+    Lisière (moins de 14 m du mur) : arbres 15 % plus grands ; derrière, jusqu'à 85 % à 60 m."""
     sl = np.hypot(DAWN_SUN[0], DAWN_SUN[2])
     ux, uz = DAWN_SUN[0] / sl, DAWN_SUN[2] / sl
     out = []
@@ -182,9 +182,8 @@ def forest_layout(AR, n=1000):
             continue
         if np.hypot(x - TOWER[0], z - TOWER[1]) < 5.0:
             continue
-        k0 = 0.75 + 0.6 * fh(i, 5)
-        if r < AR + 14.0:
-            k0 *= 1.15
+        # La forêt monte vers le fond sans allonger l'ombre au-delà de celle de la lisière (soleil à 15°).
+        k0 = (0.75 + 0.6 * fh(i, 5)) * (1.15 if r < AR + 14.0 else 1.0 + 0.85 * smooth(10.0, 60.0, r - AR))
         out.append([x, z, bool(fh(i, 4) < 0.62), float(k0), float(fh(i, 6) * 6.283), int(fh(i, 7) * 5), float(fh(i, 8))])
     return out
 

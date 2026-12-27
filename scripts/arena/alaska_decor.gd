@@ -14,6 +14,7 @@ extends Node3D
 const ICE_TEX := "res://assets/arenas/alaska_glace.webp"      # fissures de la glace fragile
 const K_FAR := 0
 const K_NEAR := 1
+const K_ROCK := 9                              # rochers de l'aire : variante 0 à facettes (Low, Standard), 1 détaillée (High et au-delà)
 const K_LIT := 2
 const K_TREE := 3
 const K_TREE_FAR := 4
@@ -25,6 +26,9 @@ const K_ADD := 8
 ## part des sapins lointains gardée, nombre de flocons.
 const TREE_NEAR := [14.0, 35.0, 60.0, 200.0]
 const TREE_KEEP := [0.62, 0.82, 1.0, 1.0]
+## Sapins à branches séparées (variantes 4 à 7 du fichier, High et au-delà) : ceux de l'aire, et ceux des alentours
+## jusqu'à cette distance de la barrière (m).
+const TREE_HERO := [0.0, 0.0, 14.0, 35.0]
 const FLAKES := [2400, 5200, 9000, 13000]      # flocons au plus fort des chutes de neige ; un sur quatre par temps clair
 ## Lumière du lointain, en couleur affichée : crépuscule polaire, puis nuit polaire.
 const LIGHT := [{
@@ -83,7 +87,10 @@ func _ready() -> void:
 	tree_mat.shader = preload("res://shaders/alaska_tree.gdshader")
 	tree_mat.set_shader_parameter("sway", 1.0 if ql >= 1 else 0.0)
 	_tree_mats.append(tree_mat)
-	var trees: Array[ArrayMesh] = [null, null, null, null]
+	var rock_mat := ShaderMaterial.new()
+	rock_mat.shader = preload("res://shaders/alaska_rock.gdshader")
+	_tree_mats.append(rock_mat)                 # reçoit la neige fraîche comme les sapins (set_snow)
+	var trees: Array[ArrayMesh] = [null, null, null, null, null, null, null, null]      # 4 à 7 : modèles détaillés
 	var trees_far: Array[ArrayMesh] = [null, null]
 	var inst := {}
 	var n: int = raw.decode_u32(4)
@@ -101,7 +108,7 @@ func _ready() -> void:
 		var oe := oc + nv * 4
 		var oi := oe + nv + (nv & 1)
 		o = oi + ni * 2
-		if lod > ql:
+		if lod > ql or (kind == K_ROCK and variant == 0 and ql >= 2):
 			continue
 		if kind == K_INST or kind == K_SPRITE:
 			inst[kind] = [raw, op, on, oc, oe, nv, sc]
@@ -128,7 +135,9 @@ func _ready() -> void:
 		else:
 			var col := PackedColorArray()
 			col.resize(nv)
-			var lin := kind == K_NEAR      # StandardMaterial3D : couleurs de sommets linéaires (voir Quality.srgb_colors)
+			# StandardMaterial3D : couleurs de sommets linéaires (voir Quality.srgb_colors). Les rochers détaillés ont leur
+			# shader, qui fait la conversion lui-même.
+			var lin := kind == K_NEAR or (kind == K_ROCK and variant == 0)
 			for i in nv:
 				var c := Color(raw.decode_u8(oc + i * 4) / 255.0, raw.decode_u8(oc + i * 4 + 1) / 255.0, raw.decode_u8(oc + i * 4 + 2) / 255.0, raw.decode_u8(oc + i * 4 + 3) / 255.0)
 				col[i] = c.srgb_to_linear() if lin else c
@@ -155,12 +164,14 @@ func _ready() -> void:
 			continue
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if kind == K_NEAR else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if kind == K_NEAR or kind == K_ROCK else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		match kind:
 			K_FAR:
 				mi.material_override = far_mat
 			K_NEAR:
 				mi.material_override = near_mat
+			K_ROCK:
+				mi.material_override = rock_mat if variant == 1 else near_mat
 			K_LIT:
 				mi.material_override = lit_mat
 			K_ADD:
@@ -245,7 +256,7 @@ func set_snow(s: float, hz: Color) -> void:
 func _trees(d: Array, trees: Array[ArrayMesh], trees_far: Array[ArrayMesh], tree_mat: ShaderMaterial, far_mat: ShaderMaterial, ql: int) -> void:
 	var raw: PackedByteArray = d[0]
 	var sc: float = d[6]
-	var lists: Array = [[], [], [], [], [], [], [], [], [], []]      # 0 à 3 : aire ; 4 à 7 : alentours détaillés ; 8, 9 : simplifiés
+	var lists: Array = [[], [], [], [], [], [], [], [], [], [], [], [], [], []]      # 0 à 3 : aire ; 4 à 7 : alentours détaillés ; 8, 9 : simplifiés ; 10 à 13 : alentours, branches séparées
 	for i: int in d[5]:
 		var variant: int = raw.decode_s8(d[2] + i * 3)
 		var yaw: float = raw.decode_s8(d[2] + i * 3 + 1) / 126.0 * TAU
@@ -256,6 +267,8 @@ func _trees(d: Array, trees: Array[ArrayMesh], trees_far: Array[ArrayMesh], tree
 		var t := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(size, size, size)), _p3(raw, d[1], i) * sc)
 		if cls == 0:
 			lists[variant & 3].append(t)
+		elif cls == 1 and dist < TREE_HERO[ql] and trees[4 + (variant & 3)] != null:
+			lists[10 + (variant & 3)].append(t)
 		elif cls == 1 and dist < TREE_NEAR[ql]:
 			lists[4 + (variant & 3)].append(t)
 		elif cls == 1 or rank < TREE_KEEP[ql]:
@@ -266,7 +279,12 @@ func _trees(d: Array, trees: Array[ArrayMesh], trees_far: Array[ArrayMesh], tree
 			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = trees[k & 3] if k < 8 else trees_far[k - 8]
+		if k < 4:
+			mm.mesh = trees[4 + k] if trees[4 + k] != null else trees[k]
+		elif k < 8:
+			mm.mesh = trees[k & 3]
+		else:
+			mm.mesh = trees_far[k - 8] if k < 10 else trees[k - 6]
 		mm.instance_count = l.size()
 		for i in l.size():
 			mm.set_instance_transform(i, l[i])
