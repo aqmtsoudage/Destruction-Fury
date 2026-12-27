@@ -35,6 +35,7 @@ uniform sampler2D tex : source_color, hint_default_white, filter_linear_mipmap;
 #endif
 
 uniform bool snow_fin = true;                  // faux en Low : un seul bruit
+uniform float tab_z = -100.0;                  // tablier d'une coque modelée : le moteur (dent_k + 4) s'écrase contre lui, jamais au travers
 varying vec3 v_sp;
 
 void vertex() {
@@ -42,27 +43,57 @@ void vertex() {
 	int li = int(UV2.y - 0.5) * 8;
 	vec4 l3 = lq[li + 3];
 	vec4 pf = lq[li + 4];
-	float dk = mod(l3.w, 2.0);
-	float vu = ombre > 0.5 && l3.w < 1.5 ? 0.0 : 1.0;
+	float kd = l3.w;
+	float vu = ombre > 0.5 && mod(l3.w, 4.0) < 1.5 ? 0.0 : 1.0;
 	vec3 lp = VERTEX + l3.xyz;
 	v_col = lq[li + 5];
 	v_emi = lq[li + 6];
 	v_opt = lq[li + 7];
 #else
 	vec4 pf = pfold;
-	float dk = dent_k;
+	float kd = dent_k;
 	vec3 lp = VERTEX + lpos_off;
 	ck_pos = lp;
 #endif
 	fold_vertex(VERTEX, NORMAL, pf);
 	v_dmg = 0.0;
 	v_crs = 0.0;
-	if (dk > 0.5) {
+	if (mod(kd, 2.0) > 0.5) {
+		vec3 vr = VERTEX;
 		vec2 dmc = dent_vertex(VERTEX, NORMAL, lp);
 		v_dmg = dmc.x;
 		v_crs = dmc.y;
+		if (kd > 3.5) {
+			float x1 = 0.0;
+			float x2 = 0.0;
+			// Un point retenu suit celui du tablier qu'il avait en face, de côté comme en long (même règle que CH_FW dans le jeu web).
+			// Marge : le tablier plie par facettes de 16 cm, sa tôle passe devant le point exact ; nulle au repos.
+			vec3 w = dent_disp(vec3(lp.xy, tab_z), x1, x2);
+			float z = tab_z + w.z + 0.7 * abs(w.z) + 0.035 * smoothstep(0.0, 0.05, vr.z - VERTEX.z + abs(w.z));
+			float t = smoothstep(0.0, 0.35, VERTEX.z - z);
+			VERTEX = vec3(mix(vr.xy + w.xy, VERTEX.xy, t), max(VERTEX.z, z));
+		}
+		// Habitacle d'une coque modelée (UV2.x : 4 + demi-largeur de la caisse, 8 + hauteur du toit) : jamais au travers de la
+		// tôle qui le couvre, si enfoncée soit-elle (même règle que CH_MUR dans le jeu web). Marge : 1 cm, un cinquième de l'écart
+		// au repos et un huitième de l'enfoncement, car la tôle fait des vagues entre deux points d'un panneau.
+		if (UV2.x > 3.0) {
+			float x1 = 0.0;
+			float x2 = 0.0;
+			if (UV2.x > 7.0) {
+				float w = UV2.x - 8.0;
+				float g = w - lp.y;
+				float q = dent_disp(vec3(lp.x, w, lp.z), x1, x2).y;
+				VERTEX.y = min(VERTEX.y, vr.y + q + 0.12 * min(q, 0.0) + g - min(g, 0.01 + 0.2 * g));
+			} else {
+				float s = lp.x < 0.0 ? -1.0 : 1.0;
+				float w = UV2.x - 4.0;
+				float g = w - abs(lp.x);
+				float q = s * dent_disp(vec3(s * w, lp.yz), x1, x2).x;
+				VERTEX.x = vr.x + s * min(s * (VERTEX.x - vr.x), q + 0.12 * min(q, 0.0) + g - min(g, 0.01 + 0.2 * g));
+			}
+		}
 		// Petit morceau tout au bout de la voiture (UV2.x : 1 devant, 2 derrière) : tombé quand ce bout est écrasé de plus de 30 cm.
-		if (UV2.x > 0.5 && (UV2.x < 1.5 ? crush.x : crush.y) > 0.3) {
+		if (UV2.x > 0.5 && UV2.x < 2.5 && (UV2.x < 1.5 ? crush.x : crush.y) > 0.3) {
 			VERTEX = vec3(0.0);
 		}
 	}
@@ -137,7 +168,8 @@ void fragment() {
 		// la teinte du métal ; un peu de vernis sur le reste. Rien sur la pièce brûlée.
 		float rg = clamp(roughness + d * 0.3, 0.0, 1.0);
 		float m = metallic * (1.0 - d * 0.4);
-		float ra = occ ? clamp(1.0 - (1.0 - COLOR.r) / 0.6 * 0.85, 0.0, 1.0) : 1.0;
+		float oc = COLOR.a < 0.998 ? COLOR.a : COLOR.r;      // moteur modelé : teinte dans les sommets, occlusion dans l'alpha
+		float ra = occ ? clamp(1.0 - (1.0 - oc) / 0.6 * 0.85, 0.0, 1.0) : 1.0;
 		vec3 f0 = mix(vec3(0.04), df_in(c), m);
 		float x = 1.0 - clamp(dot(NORMAL, normalize(VIEW)), 0.0, 1.0);
 		float x5 = x * x * x * x * x;

@@ -24,6 +24,8 @@ const GRILLE := ["police", "gend", "ambu", "fire"]
 const OWN_TAIL := ["rd", "jp", "pk", "rm", "sd", "ji"]
 ## Châssis commun affiché plus haut (m) sous une caisse à garde au sol élevée, sans effet sur les dégâts (web : UBUP).
 const UB_UP := {"ji": 0.2, "cp": 0.2, "p9": 0.16}
+## Dessous de caisse complet dans le modèle : châssis commun non dessiné (web : UBOWN).
+const OWN_UNDER := ["g1"]
 ## Moteur et boîte à l'arrière du dessous de caisse, réservoir devant, pas d'arbre de transmission (web : UBR).
 const UB_REAR := ["rc", "o2", "o3"]
 
@@ -33,6 +35,8 @@ const UB_REAR := ["rc", "o2", "o3"]
 ## Dessous de caisse (un seul maillage par modèle de véhicule, couleurs linéaires du jeu web).
 static func underbody(car: Car) -> void:
 	var id := car.type_id
+	if id in OWN_UNDER:
+		return
 	if not _ub.has(id):
 		_ub[id] = _build_underbody(car)
 		Quality.srgb_mesh(_ub[id])

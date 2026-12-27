@@ -48,7 +48,7 @@ static func player(mode: String, type_id: String) -> Dictionary:
 		var s := Shop.skin(sk)
 		if not s.is_empty() and (not s.has("cat") or s["cat"] == VehicleTypes.TYPES[type_id]["cat"]):
 			return {"base": s["base"], "t": 0, "c2": 0, "c3": 0, "sk": sk}
-	var fin := Shop.finish(mode, base)
+	var fin := Shop.finish(mode, base, type_id)
 	if mode == "fury":
 		return {"base": base, "t": 9, "w": c["w"], "c2": c["c2"], "c3": 0, "f": fin[0], "t2": fin[1]}
 	# Livrée d'origine (clé « band » : bas, haut en mètres réels, couleur) : gardée tant que le joueur garde la couleur

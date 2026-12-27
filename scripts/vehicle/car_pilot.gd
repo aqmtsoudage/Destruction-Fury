@@ -26,7 +26,7 @@ class Fit:
 	var hand := Vector3.ZERO      # écart des mains et des pieds (y, z) avec le pilote commun
 	var foot := Vector2.ZERO
 	var cut := {}                 # nœud de l'habitacle -> son maillage sans l'ancien pilote (null : plus rien)
-	var geo := []                 # [tissu, casque] : positions, normales, rôle et motif et occlusion, indices
+	var geo := []                 # [tissu, casque] : positions, normales, rôle et motif et occlusion, indices (et tôle qui couvre, mur)
 
 
 static var _fits := {}            # modèle et niveau -> Fit (null : modèle sans pilote)
@@ -107,12 +107,13 @@ static func strip(car: Car, ints: Array[MeshInstance3D]) -> Fit:
 
 
 ## Ajoute au modèle les deux pièces du pilote. Leur nom les range avec l'habitacle (Car._build_model).
-static func add(car: Car, f: Fit, to: Node3D) -> void:
+## mur : peau d'une coque modelée (CarDamage.wall_uv) ; le pilote plie alors avec son habitacle et reste sous la tôle enfoncée.
+static func add(car: Car, f: Fit, to: Node3D, mur := {}) -> void:
 	for i in 2:
 		var mi := MeshInstance3D.new()
 		mi.name = "int__pilote__" + ["tissu", "casque"][i]
-		mi.mesh = _mesh(f, i, car.pilot)
-		mi.material_override = _mat(i)
+		mi.mesh = _mesh(f, i, car.pilot, mur)
+		mi.material_override = _mat(i) if mur.is_empty() else car.damage._part_mat(_mat(i))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		to.add_child(mi)
 
@@ -127,7 +128,7 @@ static func _mat(i: int) -> StandardMaterial3D:
 	return _m[i]
 
 
-static func _mesh(f: Fit, i: int, look: Dictionary) -> ArrayMesh:
+static func _mesh(f: Fit, i: int, look: Dictionary, mur := {}) -> ArrayMesh:
 	# Le rendu Compatibilité lit les couleurs de sommets en sRGB, les autres en linéaire.
 	var srgb := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	var c: Array[Color] = [Shop.color(look["s"]), Shop.color(look["a"]), Shop.color(look["h"]),
@@ -151,6 +152,10 @@ static func _mesh(f: Fit, i: int, look: Dictionary) -> ArrayMesh:
 	arr[Mesh.ARRAY_NORMAL] = g[1]
 	arr[Mesh.ARRAY_COLOR] = col
 	arr[Mesh.ARRAY_INDEX] = g[4]
+	if not mur.is_empty():
+		if g.size() < 6:
+			g.append(CarDamage.wall_uv(g[0], mur))
+		arr[Mesh.ARRAY_TEX_UV2] = g[5]
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return m
