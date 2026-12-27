@@ -1,3 +1,12 @@
+# o6 · feat/o6-habitacle-moteur
+
+## En pull request · Le Gentleman, habitacle fermé et six cylindres de la DB5, Web et Godot
+
+27 décembre 2026. Une cellule toujours dessinée (tablier, coques de roue, plancher, cloisons) ferme l'habitacle et plie avec la caisse ; le moteur réel remplace le moteur commun ; le coffre s'ouvre. Standard 49 646 triangles, xHigh 149 771, 49 maillages, 24 matières, WHEELCLASH 0. Mesures avant et après, sources et limites dans guides/o6.md ; méthode dans guides/agents/degats.md ; essais dans log.md.
+
+- Ouvert : après neuf chocs cumulés et toutes les pièces ôtées, il reste des fentes et un ciel de toit qui dépasse ; `lots.tscn` q=1 à 3 dépasse son seuil de quelques points à l'état « épave » ; six défauts du code commun décrits dans log.md, non corrigés ; aucun essai sur iPhone, Mac ni carte graphique réels.
+- Prochaine action : avis du propriétaire sur la pull request en brouillon.
+
 # Mains, bras et volant de la vue cockpit · claude/tender-turing-fzsdmw
 
 ## État livré · gants articulés, bras à longueur constante, reprises et retours physiques, Web et Godot
@@ -242,7 +251,7 @@
 
 ## État livré · Le Gentleman, jouable sur Web et Godot
 
-24 décembre 2026. Aston Martin DB5 4.0 de 1964, sixième voiture d'Old School, PR 225, fusion demandée par le propriétaire. Standard 49 703 triangles, xHigh 148 769, 48 maillages, 23 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o6.md ; essais dans log.md.
+24 décembre 2026. Aston Martin DB5 4.0 de 1964, sixième voiture d'Old School, PR 225, fusion demandée par le propriétaire. Standard 49 703 triangles, xHigh 148 769, 48 maillages, 23 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o6.md ; essais dans log.md. Chiffres et habitacle remplacés : voir la section `feat/o6-habitacle-moteur`.
 
 - Planche : guides/vehicules/o6.jpg.
 - Ouvert : face à 98,29 % pour 98,5 ; ouïes, phares, feux et calandre calés sur photos ; aucun essai sur appareil réel.
