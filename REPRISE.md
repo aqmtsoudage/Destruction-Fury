@@ -1,4 +1,4 @@
-# g1 · claude/bold-bell-g30o3r (reprise de refonte/golf-gti-g1, PR 264)
+# g1 · refonte/golf-gti-g1 (PR 264)
 
 ## État livré · La Gouaille (g1), véhicule de référence du jeu, Web et Godot
 
@@ -7,9 +7,9 @@
 - Consigne tirée de ce travail, niveau exigé pour tout véhicule nouveau ou refait : [vehicule-de-reference.md](tools/blender/prompts/vehicule-de-reference.md).
 - Planche : guides/vehicules/g1.jpg.
 - Ajouts communs : clés `tient`, `fixe`, `lat`, `mur`, `pal`, `tab`, `rimp` et leurs voisines (guide Dégâts, « Coque étanche modelée »), jante en relief, banc `etancheite_web.js`. Sans ces clés, les 57 autres véhicules ne changent pas.
-- Git : la branche contient tout l'historique de `refonte/golf-gti-g1` (PR 264, tête `25ad1a3`), non modifiée, et `main` au 27 décembre 2026 (`2f434ed`, PR 263, 265 et 267) ; `main` n'est pas touché.
+- Git : travail fait sur `claude/bold-bell-g30o3r`, porté sans réécriture sur `refonte/golf-gti-g1` (tête précédente `25ad1a3`) ; fusion de la PR 264 dans `main` demandée par le propriétaire le 27 décembre 2026. `main` `2f434ed` (PR 263, 265 et 267) y est intégré.
 - Ouvert : médiane des lignes intérieures à 2,5 mm pour 2 visés (plan de la version de base de 1975, vues contradictoires de 8 à 14 mm) ; teinte choisie en jeu, pas mesurée ; aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur.
-- Prochaine action : avis du propriétaire sur cette version et sur la branche à fusionner (PR 264 ou nouvelle pull request), puis essai sur iPhone et PC.
+- Prochaine action : essai du propriétaire sur iPhone et PC, sur la version publiée.
 
 # Mains, bras et volant de la vue cockpit · claude/tender-turing-fzsdmw
 

@@ -6816,3 +6816,4 @@ Claude Code · `claude/bold-bell-g30o3r` · base `2fca126` et `main` `2f434ed` (
 - **Clone propre** de la branche poussée — import de Godot à froid, puis `pilote.gd` et captures au Parking en Standard et xHigh dans les deux jeux : OK, `g1` complet. Au tout premier import, 19 lignes d'erreur : les scripts sont lus avant la conversion de cinq images communes à tout le jeu ; aucune ensuite.
 - **Documentation** — [fiche de g1](guides/g1.md) et [consigne](tools/blender/prompts/vehicule-de-reference.md) : ce que montre la vue cockpit ; [REPRISE.md](REPRISE.md).
 - **Limites** — celles de l'étape 8 ; coût non remesuré après la fusion.
+- **État Git** — à la demande du propriétaire, `claude/bold-bell-g30o3r` portée sur `refonte/golf-gti-g1` (avance rapide depuis `25ad1a3`) et PR 264 fusionnée dans `main`, qui n'avait pas bougé depuis `2f434ed`.
