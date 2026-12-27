@@ -18,9 +18,9 @@ static var _cache := {}
 ## {tire, rim, hub} pour une roue de rayon r et de largeur w.
 ## rk : rayon de la jante / rayon du pneu (taille de jante du vrai véhicule).
 ## own : jante propre au véhicule (CarMats.rim_own), vide pour la jante commune.
-## prof : profil de la jante en relief (métadonnée « rimp »), vide pour la jante plate et son moyeu.
-static func parts(r: float, w: float, rk := 0.6, own := "", prof: Array = []) -> Dictionary:
-	var key := "%.3f_%.3f_%.3f%s%s" % [r, w, rk, own, "" if prof.is_empty() else "+"]
+## relief : profil de la jante en relief (métadonnée « rimp »), vide pour la jante plate et son moyeu.
+static func parts(r: float, w: float, rk := 0.6, own := "", relief: Array = []) -> Dictionary:
+	var key := "%.3f_%.3f_%.3f%s%s" % [r, w, rk, own, "" if relief.is_empty() else "+"]
 	if _cache.has(key):
 		return _cache[key]
 	var hw := w * 0.5
@@ -92,8 +92,8 @@ static func parts(r: float, w: float, rk := 0.6, own := "", prof: Array = []) ->
 	var hub := _cyl(r * 0.2, r * 0.16, w * 0.84 + 0.03, 10, false)
 	hub.surface_set_material(0, CarMats.shiny(CarMats.chrome(false)))
 	var out := {"tire": tire, "rim": rim, "hub": hub}
-	if not prof.is_empty():
-		out["rim"] = _relief(prof, r0)
+	if not relief.is_empty():
+		out["rim"] = _relief(relief, r0)
 		(out["rim"] as ArrayMesh).surface_set_material(0, rim.surface_get_material(0))
 		out.erase("hub")
 	if Reflections.env_k() > 0.0 and own.is_empty():

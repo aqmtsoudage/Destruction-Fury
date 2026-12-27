@@ -6396,3 +6396,13 @@ Claude Code · `claude/bold-bell-g30o3r` · base `fb27cb7` (reprise de la [PR 26
 - **Mesuré** (Standard, plan recalé, pièces que le plan ne dessine pas exclues de la vue : antenne, dessous, échappement, rétroviseurs, lèvre, essuie-glaces selon la vue) — IoU 99,27 / 99,17 / 99,18 / 99,34 %. Exports : 49 719 et 149 337 triangles, 51 et 52 groupes, `WHEELCLASH` 0.
 - **Vu en jeu web** (Stade, Standard et xHigh, rendu logiciel) — neuf vues sans erreur JavaScript.
 - **Pas encore fait** — Godot, chocs dans les deux jeux, contrôle des jours après dégâts, bancs communs, export par le script seul, guide et planche.
+
+## 27 décembre 2026 — La Gouaille (`g1`), étape 1 bis : jante en relief dans Godot, teinte d'origine
+
+Claude Code · `claude/bold-bell-g30o3r` · base `af4f4f3` · Web et Godot. Corrige l'entrée précédente : le commit `af4f4f3` ne se compilait pas dans Godot.
+
+- **Avant.** `wheel_mesh.gd` : le paramètre `prof` de `parts` portait le nom d'une variable locale déjà présente (« There is already a parameter named "prof" »), erreur d'analyse en cascade. Teinte d'origine `0xb81f24`, terne une fois désaturée par `LC` et `Livery.tone`.
+- **[scripts/vehicle/wheel_mesh.gd](scripts/vehicle/wheel_mesh.gd)** `parts` — paramètre renommé `relief`, aucun autre changement.
+- **[docs/index.html](docs/index.html)** `TYPES.g1` et **[scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd)** — `col` `0xc4141c` (métallisée, `colf` 1), choisie parmi trois rouges rendus au Stade (`b81f24`, `c4141c`, `d00f1a`).
+- **Tests** — Godot 4.7.2 : import, 0 erreur ; banc `damage_test` en Low, six chocs et pièces retirées, « VIDE g1 q0 : 0 morceau(x) ». Web, Standard : douze états abîmés, 0 erreur JavaScript.
+- **Limite trouvée** — Relevé par rayons sur la géométrie abîmée du jeu web : la coque n'est pas étanche une fois l'aile ou le capot partis (pied avant, tablier, passages de roue arrière : une seule face, tournée vers l'habitacle ; 0,06 % des rayons voiture neuve, 0,40 % après un choc avant). Correction à suivre.
