@@ -4261,7 +4261,7 @@ vec3 chMur(vec3 p,vec3 d){if(aMur<3.)return d;
  else{float s=p.x<0.?-1.:1.,w=aMur-4.,D=w-abs(p.x),q=s*chDisp(vec3(s*w,p.yz)).x;d.x=s*min(s*d.x,q+.12*min(q,0.)+D-min(D,.01+.2*D));}/* marge : 1 cm, un cinquième de l'écart au repos, un huitième de l'enfoncement (la tôle fait des vagues entre deux points d'un panneau) */
  return d;}
 `;
-const CH_FW='transformed.z=max(transformed.z,uFz+chDisp(vec3(opos.xy,uFz)).z+.015);';
+const CH_FW='{float fz=chDisp(vec3(opos.xy,uFz)).z;transformed.z=max(transformed.z,uFz+fz+.015+.25*abs(fz));}';/* le tablier plie par facettes de 16 cm : sa tôle passe un peu devant le point exact */
 /* parts: o, original position of the vertex; f, layer allowed (lots: per material) */
 function snPart(sh,o,f){sh.vertexShader=sh.vertexShader.replace('void main() {','varying vec3 vSp;\n'+SNV+'void main() {').replace('#include <begin_vertex>',`#include <begin_vertex>\nvSp=${o};snV(${o},objectNormal.y);${f||''}`);sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSp;\n'+SNF)
  .replace('#include <color_fragment>','#include <color_fragment>\nif(uSno>0.){gSw=snF(vSp,vSw.y,vSw.x);diffuseColor.rgb=mix(diffuseColor.rgb,'+SNC+',gSw);}').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.95,gSw);metalnessFactor*=1.-gSw;').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>'+SNN)}

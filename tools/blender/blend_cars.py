@@ -17149,7 +17149,7 @@ def g1_tour(name,mat,prof,c,n,sens=1,uv=None,ang=30):
     return o
 def g1_optique(c,m,X,R=.0878):
     """optique ronde : cuvette éclairée à cannelures, cache d'ampoule, glace claire bombée (cannelures en relief en xHigh, lisse en bas)"""
-    RF=M('g1_refl',(.80,.81,.82),1.,.12);GL=M('g1_optique',(.80,.84,.86),0,.05,coat=1.,alpha=.20)
+    RF=M('chrome',(.9,.9,.92),1,.08);GL=M('g1_optique',(.80,.84,.86),0,.05,coat=1.,alpha=.20)
     g1_tour('lamp',m['LH'],[(.0874,-.0180),(.0800,-.0310),(.0640,-.0440),(.0400,-.0540),(.0180,-.0585),(0.,-.0595)],c,20,uv=.0874)
     if not X:g1_tour('tlsub',GL,[(R,-.0175),(.0660,-.0091),(.0360,-.0040),(0.,-.0015)],c,20);return
     g1_tour('tlsub',RF,[(.0125,-.0585),(.0125,-.0380),(.0105,-.0350),(0.,-.0345)],c,8)
@@ -17301,7 +17301,7 @@ def g1_plaque(name,m,PN,x,z,fw,txt,X,w=.520,h=.110,inc=0.):
     g1_relief(name,PN,[r(w/2+.004,h/2+.004,.008)],at,-.006,.0002);g1_relief(name,m['PL'],[r(w/2,h/2,.007)],at,0.,.0022,.0004 if X else 0.);NO=M('g1_noir',(.016,.016,.017),0,.42)
     if X:
         a,b=[np.array(ml_fil([(-u,-v,c),(u,-v,c),(u,v,c),(-u,v,c)],.5)) for u,v,c in((w/2-.0035,h/2-.0035,.005),(w/2-.0070,h/2-.0070,.0035))];n=len(a);mesh_from(name,[at(u,v,.0025) for u,v in np.concatenate([a,b])],[(i,(i+1)%n,n+(i+1)%n,n+i)[::1 if fw>0 else -1] for i in range(n)],[NO],None,False);orient_faces(bpy.context.scene.objects[-1] if False else [o for o in bpy.context.scene.objects if o.name.split('.')[0]==name][-1],lambda c,q:q.x*fw)
-    g1_txt(name,NO,txt,at,w*.86,.075,.0032,.0020 if X else None,res=4 if X else 2,gras=.012)
+    g1_txt(name,NO,txt,at,w*.86,.075,.0032,.0020 if X else None,res=6 if X else 4,gras=.012)
 def g1_fonds(K):
     """panneau arrière sous le hayon : x du creux de plaque fx(y,z), et points du logement d'un feu pf(i,z), du creux au joint du flanc"""
     Y=(.4060,.5400,.6560,.6893);xs=K.hit(np.array([(0.,q,.72) for q in Y]),(-1,0,0))[:,0]-float(K.t['tl'](.72));return lambda y,z:K.dos(y,z)+K.creux(y,z),lambda i,z:(float(xs[i]+K.t['tl'](z))+(.0315,.0315,.0315,.0240)[i],Y[i] if i else float(g1_yfeu(z)),z)
