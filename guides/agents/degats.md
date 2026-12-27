@@ -57,7 +57,7 @@ Règles des deux jeux pour ces modèles :
 - Une roue repoussée bute au fond de son passage.
 - Une pièce du capot ou du hayon part entière : `lo.s` y est le côté de pli, tiré au sort, pas un côté d'appartenance.
 
-Une clé en mètres s'ajoute à `METRIC` (`tools/dfv_to_glb.py`) et à la liste de `vScale` (`docs/index.html`), sinon elle reste à l'échelle réelle. Contrôle : `node tools/regression/etancheite_web.js ids=<id> q=1`, puis `q=3`.
+Une clé en mètres s'ajoute à `METRIC` (`tools/dfv_to_glb.py`) et à la liste de `vScale` (`docs/index.html`), sinon elle reste à l'échelle réelle. Contrôle : `node tools/regression/etancheite_web.js ids=<id> q=1`, puis `q=3`, chacun sur trois tirages (`graine=4242`, `1111`, `7777`) : les plis dépendent du hasard.
 
 ## Module Dégâts réalistes des véhicules
 

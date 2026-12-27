@@ -2,7 +2,7 @@
 
 ## État livré · La Gouaille (g1), véhicule de référence du jeu, Web et Godot
 
-27 décembre 2026. Golf I GTI 1600 de 1979 entièrement refaite : caisse en une seule surface, habitacle et moteur modelés, coque étanche entre moteur, habitacle, coffre et roues, rouge métallisé. Standard 49 875 triangles, xHigh 149 772, 52 et 55 groupes, 24 et 25 matières, WHEELCLASH 0. IoU d'au moins 99,0 % sur les quatre vues dans les deux qualités. Mesures, sources et limites : [guides/g1.md](guides/g1.md) ; essais dans log.md, étapes 1 à 7.
+27 décembre 2026. Golf I GTI 1600 de 1979 entièrement refaite : caisse en une seule surface, habitacle et moteur modelés, coque étanche entre moteur, habitacle, coffre et roues, rouge métallisé. Standard 49 875 triangles, xHigh 149 772, 52 et 55 groupes, 24 et 25 matières, WHEELCLASH 0. IoU d'au moins 99,0 % sur les quatre vues dans les deux qualités. Mesures, sources et limites : [guides/g1.md](guides/g1.md) ; essais dans log.md, étapes 1 à 8.
 
 - Consigne tirée de ce travail, niveau exigé pour tout véhicule nouveau ou refait : [vehicule-de-reference.md](tools/blender/prompts/vehicule-de-reference.md).
 - Planche : guides/vehicules/g1.jpg.

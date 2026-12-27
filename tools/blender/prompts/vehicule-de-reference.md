@@ -16,7 +16,8 @@
 | Roues | `WHEELCLASH 0` | 0 / 0 | `CHECKW=1` |
 | Coque étanche | aucun jour entre habitacle, moteur, coffre et roues, neuf ou abîmé | OK / OK | `tools/regression/etancheite_web.js`, treize états |
 | Pilote | tête sous le toit, assis dans le siège, mains sur le volant | 0 écart | `pilote_web.js`, `pilote.gd` |
-| Jeu | 0 erreur, six chocs, Low à xHigh, deux jeux | validation en cours | `damage_test`, `web_test.js` |
+| Jeu | 0 erreur, six chocs sans jour, Low à xHigh, deux jeux | 0 erreur, aucun jour | `damage_test`, `web_test.js` |
+| Coût | au niveau des véhicules du même budget | huit dans le champ : Low 335 ms, pour 344 (`hc`) et 314 (`aq`) ; Standard 1 437, pour 1 422 et 1 267 | `HUIT=<id>`, `realisme_web.js` |
 
 Un seuil manqué se dit avec son chiffre et sa cause. Un bon IoU ne suffit pas : c'est le reflet, puis le gros plan dans le jeu, qui montrent une bosse ou une pièce mal posée.
 
@@ -209,6 +210,7 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 - `pilote_web.js` et `pilote.gd` acceptent un pilote plié avec son habitacle (`mur`).
 - `ZEBRA=1 ONLY=body` à passer dans les **deux** qualités : chaque simplification a ses propres défauts.
 - `DBGPY=<script>` : inspection de la scène construite, pour mesurer un jeu, un perçage ou le sens d'une face sans exporter.
+- `HUIT=<id>` de `tools/regression/realisme_web.js` : huit fois le même véhicule dans le champ, coût d'un modèle au pire cas. Se lit à la moyenne.
 - **Code commun modifié** (`export`, `ht_body`, `ev_zones`…) : exporter d'autres véhicules avec le script de `main` puis avec celui de la branche, et comparer les triangles et l'occlusion. Aucun écart admis sans la nouvelle clé. Sur `g1`, une garde trop large empêchait `mx` de s'exporter, sans aucun signe dans le jeu.
 
 ## 10. Contrôles
@@ -224,6 +226,8 @@ node tools/regression/etancheite_web.js ids=<id> q=3 rayons=160000        # puis
 # pilote, dans les deux jeux
 node tools/regression/pilote_web.js q=1 ids=<id>
 godot --headless --path . --script tools/regression/pilote.gd -- q=1 ids=<id>
+# coût au pire cas, avant (DOCS=<docs de main>) et après, en alternance, machine au repos
+HUIT=<id> MOB=1 LARGEUR=960 node tools/regression/realisme_web.js 6 1 <préfixe> g1 24
 ```
 
 - Faces retournées : tirer 500 000 rayons sur les triangles exportés, de dehors et depuis l'habitacle, puis sans le capot, sans le hayon et par-dessous. La première face touchée ne doit pas être vue de dos. Les 812 arêtes incohérentes de `g1` ne se voyaient ni dans Blender, qui dessine les deux côtés, ni de loin.
@@ -242,6 +246,7 @@ godot --headless --path . --script tools/regression/pilote.gd -- q=1 ids=<id>
 - **Côté de pli tiré au sort** (Godot, `lo.s` d'un capot ou d'un hayon) : ne pas s'en servir pour savoir à quel côté appartient une pièce.
 - **Étoiles sombres** sur une grande surface unie : l'occlusion d'un sommet isolé, étalée sur ses triangles. Clé `aolis`, pas plus de rayons.
 - **Phares blancs sur la fiche du menu** : la glace du phare éclaire (`emit`) ; `.22` suffit.
+- **Pare-brise en aplat gris sur la fiche du menu, vue de face** : il renvoyait la rampe du plafond du studio. `fiches.py` mesure ce reflet et décale la rampe pour cette seule vue (`reflet_rampe`) ; l'habitacle doit se voir à travers la vitre.
 - **Bande adhésive sur une rampe** : posée à plat, elle laisse percer la peinture au bout. Incliner ses sections comme le joint et la rampe (`g1_ruban`, option `bi`), puis mesurer l'écart à la tôle sur toute sa largeur.
 - **Retour de pare-chocs** : ses rangs rentrés restent 2,5 mm sous la tôle entre deux sections, pas seulement sur les sections (`g1_choc`).
 - **Bas de la paroi d'un passage de roue** : derrière la roue arrière, la tôle remonte. Une paroi à hauteur constante dépasse dessous en pointe noire de 2 cm, vue seulement de derrière et au ras du sol. Elle suit le dessous de la tôle (`g1_coque`).
