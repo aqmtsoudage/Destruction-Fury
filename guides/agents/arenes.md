@@ -98,6 +98,17 @@ Nouvelle arène : module « Charte graphique des nouvelles maps ». Ajoute-la pa
 - *Fumée, Standard et plus.* Panache de la cheminée (plan fixe tourné vers l'aire) et filets au-dessus de trois épaves (plans tournés vers la caméra par le shader) : `shaders/fumee.gdshader`, `FM` dans le jeu web ; teinte de jour et de nuit réglée par `set_night` / `pkSet`.
 - *Objets.* `wbin` (bac roulant), `sepa` (séparateur de voie), `sign` (panneau sur pied) ; listes `parkingExtras` / `parking_extras`.
 
+**City :**
+- *Arbres.* Standard et plus sur ordinateur : feuillus de la Clairière en pleine définition, vus de près depuis la chaussée, sans brume de forêt (`treeSet(L,2)`, `Arbres.new(l, false, true)`). Le tronc reste l'obstacle fixe du plan (`CITY.FX`). Low et téléphones gardent troncs et boules.
+- *Vitrines.* Parmi les vitrines éteintes, 45 % laissent deviner l'intérieur (veilleuse) : boîtes `bg` dont le rouge de la couleur d'instance est sous 0,5, tirées par `gen_city.py` (`DIM_PART`, `DIM`) ; même intérieur que les vitrines allumées, à la teinte de l'instance et trois fois moins vif (`city_shop.gdshader`, `glow` dans le jeu web).
+- *Animations.* Sauf en Low : ampoules de la sous-face de la marquise du cinéma, tous les 42 cm, une vague qui avance (même shader) ; fumée de six cheminées (`smoke` de `city.json` et de `CityData.DECOR` : x, sommet, z ; `FUMEE` dans le jeu web, `shaders/fumee.gdshader`).
+- *Objets.* `aboard` (chevalet de trottoir), `planter` (jardinière), plus `wbin` et `sign` du Parking ; listes `PROPS_DC` (part du réglage « Décors ») et `PROPS_XQ` (xHigh) de `CityData`, `P1` et `P2` du bloc `CITY`, toutes posées sur les trottoirs par `gen_city.py`.
+
+**Champ de maïs :**
+- *Arbres du lointain.* `mais_loin.bin` (format `MSL2`) range les arbres ronds à la fin des indices et donne leur pied et leur hauteur. Standard et plus sur ordinateur : les jeux s'arrêtent avant ces indices et posent les feuillus de la Clairière en petites images (`treeSet(L,1)`, `Arbres.new(l, true)`) ; les peupliers restent en volume. Ces arbres suivent l'ombre du nuage du front à leur pied (`frLight` dans `treeSet`, `front` dans `arbre.gdshader`) et ne portent pas d'ombre. Low et téléphones dessinent le maillage entier.
+- *Terre.* Rouge de terre cuite assourdi, plaques de poussière pâle et de terre plus humide de 8 à 25 m dans la cuvette (`paint_mais` de `gen_ground.py`).
+- *Objets.* `churn` (bidon de lait), `sack` (sac de grain, éclate au-delà de 6 m/s), `barrow` (brouette) ; listes `PROPS_DC` et `PROPS_XQ` de `mais_plan.py`.
+
 **Ornières de la boue (Stade, Clairière, Casse auto, Champ de maïs, Une promenade dans les bois) :** même carte de profondeur et même loi que le sable de Pacific Fury (`GroundMarks.mire`, `MR` dans le jeu web), dessinées dans le sol commun (`ground.gdshader`, `mudRut`). La profondeur suit la boue m ; là où tout le sol est en terre nue (`terre` : Casse auto, maïs, bois) elle suit 0,35 + 0,65 m, pour des ornières franches partout. L'adhérence et la résistance ne lisent que m : ne pas les brancher sur cette seconde valeur. Le creux s'arrête au goudron, au pont et à l'eau. Le sillon peint dans le relief ne reste que sur l'herbe et la terre ferme. Ombre propre vers le soleil de l'heure (`key_dir`, `SUNOFF`), absente à la Casse auto, éclairée par des lampes. Toute retouche de la loi vaut pour les six arènes et les deux jeux ; la contrôler avec `ornieres_web.js` et `ornieres.gd`.
 
 **Une promenade dans les bois (arène 11) :**

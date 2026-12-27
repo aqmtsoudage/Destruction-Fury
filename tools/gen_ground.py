@@ -840,15 +840,19 @@ class Ground:
         col = np.zeros((GH, GW, 3))
         mix = lambda a, c, t: a + (c - a) * t[..., None]
         tone = (1 + (n2 - .5) * .2 + (n1 - .5) * .16 + (n4 - .5) * .12)[..., None]
-        # Terre de la boucle, brun ocre ; terre rouge tassée au fond ; pente poudreuse, plus claire.
+        # Terre de la boucle, brun ocre ; terre rouge tassée au fond ; pente poudreuse, plus claire. Rouge de terre
+        # cuite assourdi (le soleil rasant le réchauffe déjà) ; plaques de poussière pâle et de terre plus humide
+        # de 8 à 25 m dans la cuvette, pour que le fond ne soit pas d'une seule teinte.
         col = col + C(146, 104, 70)
         col = mix(col, C(120, 84, 58), smooth(.45, .75, n3) * .6)
         floor = 1 - smooth(.44, .62, k + (n5 - .5) * .1)
         rim = smooth(.5, .72, k + (n5 - .5) * .14) * (1 - smooth(.98, 1.1, k + (n1 - .5) * .06))
         inb = 1 - smooth(.98, 1.1, k + (n5 - .5) * .06)
-        col = mix(col, C(148, 83, 53), inb)
-        col = mix(col, C(130, 69, 46), floor * .9)
-        col = mix(col, C(168, 109, 74), rim * smooth(.3, .7, n5) * .8)
+        col = mix(col, C(142, 90, 62), inb)
+        col = mix(col, C(124, 76, 54), floor * .9)
+        col = mix(col, C(166, 116, 84), rim * smooth(.3, .7, n5) * .8)
+        col = mix(col, C(170, 130, 96), inb * smooth(.52, .8, n3) * (.3 + .3 * n1))
+        col = mix(col, C(98, 64, 48), inb * smooth(.56, .82, 1 - n5) * (1 - smooth(.5, .7, n3)) * .4)
         powder = np.clip(rim * smooth(.3, .7, n5) + (1 - inb) * smooth(.55, .8, n5) * .5, 0, 1) * (cd > 0)
         packed = np.clip(floor * smooth(.25, .6, n3 * .5 + n5 * .5), 0, 1)
         # Boucle : deux voies tassées par les roues (elles suivent la clôture), poussière claire entre les deux.

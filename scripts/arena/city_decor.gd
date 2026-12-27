@@ -10,6 +10,7 @@ extends Node3D
 ## - "quad" : travées des façades, tuiles de l'atlas city_fac (tools/gen_city_facade.py), teintées ;
 ## - "roof" : toits à deux pans ; "awn" : stores en toile (l'un d'eux bouge un peu) ;
 ## - "cyl" : fûts ; "tree" : arbres d'alignement ; "car" : véhicules garés ; "lamp" : lanternes.
+## - "smoke" : cheminées qui fument (x, y du sommet, z).
 ## Formats : voir tools/gen_city.py (classe Decor). Les collisions (îlots, obstacles fixes) sont
 ## dans Arena._build_blocks : ce script ne pose que de l'image.
 ## Lumières du soir : la flaque de chaque lanterne est peinte dans le sol (canal B de city_rt.webp, gen_ground.py),
@@ -23,6 +24,8 @@ const FAC_E := "res://assets/textures/city_fac_e.jpg"
 var decor: ArenaDecor
 var _fac: StandardMaterial3D
 var _awn_mat: ShaderMaterial
+var _glow_mat: ShaderMaterial          # vitrines et marquise : ampoules qui courent (Standard et plus)
+var _fumees: Array[ShaderMaterial] = []
 var _t := 0.0
 
 
@@ -44,6 +47,9 @@ func _ready() -> void:
 	_boxes(_f(d, "bs"), satin, false)
 	var glow := ShaderMaterial.new()
 	glow.shader = preload("res://shaders/city_shop.gdshader")
+	if Quality.level() > 0:
+		glow.set_shader_parameter("anime", true)
+		_glow_mat = glow
 	_boxes(_f(d, "bg"), glow, false)
 	var lamp := ArenaDecor.std()
 	lamp.vertex_color_use_as_albedo = true
@@ -56,7 +62,11 @@ func _ready() -> void:
 	_roofs(_f(d, "roof"))
 	_awnings(_f(d, "awn"))
 	_cylinders(_f(d, "cyl"))
-	_trees(_f(d, "tree"), _f(d, "leaf"))
+	if Quality.level() > 0 and not Quality._phone():
+		_tree_cards(_f(d, "tree"), _f(d, "leaf"))
+	else:
+		_trees(_f(d, "tree"), _f(d, "leaf"))
+	_smoke(_f(d, "smoke"))
 	_cars(_f(d, "car"))
 	_lamps(_f(d, "lamp"))
 	_glows(_f(d, "lamp"))
@@ -70,6 +80,10 @@ func _process(dt: float) -> void:
 	_t += dt
 	if _awn_mat:
 		_awn_mat.set_shader_parameter("t", _t)
+	if _glow_mat:
+		_glow_mat.set_shader_parameter("t", _t)
+	for m: ShaderMaterial in _fumees:
+		m.set_shader_parameter("t", _t)
 
 
 func _mmi(mesh: Mesh, m: Material, n: int, cast: bool, colors := true, custom := false) -> MultiMesh:
@@ -227,6 +241,48 @@ func _cylinders(a: PackedFloat32Array) -> void:
 		var i := k * 8
 		mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3(a[i + 3], a[i + 4], a[i + 3])), Vector3(a[i], a[i + 1], a[i + 2])))
 		mm.set_instance_color(k, _col(a, i + 5))
+
+
+## Standard et plus sur ordinateur : les feuillus rendus dans Blender de la Clairière (Arbres), à la taille des arbres
+## d'alignement ; ils sont au bord de la chaussée, donc en pleine définition. Low et téléphones gardent troncs et
+## boules (aucune image de plus). Le tronc reste l'obstacle fixe de CityData.FIXED. Même choix que cityBuild
+## dans docs/index.html.
+func _tree_cards(a: PackedFloat32Array, lf: PackedFloat32Array) -> void:
+	var l: Array = []
+	for k in a.size() / 4:
+		var i := k * 4
+		l.append([a[i], a[i + 1], a[i + 2], (a[i + 3] + lf[k * 21 + 3] * 1.9) / 8.0, [4, 5, 7][k % 3], fmod(k * 0.618, 1.0)])
+	decor.arbres = Arbres.new(l, false, true)
+	decor.add_child(decor.arbres)
+	for m in decor.arbres.materials():
+		decor._time_mats.append(m)
+		decor._wind_mats.append(m)
+
+
+## Fumée de quelques cheminées (Standard et plus) : x, y du sommet, z. Plans tournés vers la caméra par le shader
+## (shaders/fumee.gdshader, celui du Parking), teinte du crépuscule. Mêmes cotes que le jeu web.
+func _smoke(a: PackedFloat32Array) -> void:
+	if Quality.level() == 0 or a.is_empty():
+		return
+	var q := QuadMesh.new()
+	q.size = Vector2(5.0, 11.0)
+	q.center_offset = Vector3(0.0, 5.5, 0.0)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/fumee.gdshader")
+	m.set_shader_parameter("k", 0.55)
+	m.set_shader_parameter("a", 0.5)
+	m.set_shader_parameter("carte", true)
+	m.set_shader_parameter("taille", q.size)
+	m.set_shader_parameter("teinte", Vector3(0.4, 0.34, 0.34))
+	_fumees.append(m)
+	for i in range(0, a.size(), 3):
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = Vector3(a[i], a[i + 1] - 0.3, a[i + 2])
+		mi.extra_cull_margin = 6.0
+		add_child(mi)
 
 
 ## Arbres d'alignement. Troncs : x, y, z, hauteur. Feuillage : x, y, z, taille, r, g, b (trois masses

@@ -2,8 +2,8 @@ shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, world_vertex_coords;
 #include "res://shaders/inc/rendu.gdshaderinc"
 // Parking : panache de la cheminée (plan fixe tourné vers le parking) et filets de fumée au-dessus des épaves brûlées
-// (plans tournés vers la caméra, carte = vrai). Le bruit monte, la colonne s'élargit et dérive avec la hauteur.
-// Mêmes formules que FUMG dans docs/index.html.
+// (plans tournés vers la caméra, carte = vrai) ; City : cheminées (CityDecor). Le bruit monte, la colonne s'élargit et
+// dérive avec la hauteur. Mêmes formules que FUMEE dans docs/index.html.
 
 uniform float t = 0.0;
 uniform float k = 0.42;                           // dérive au vent, en demi-largeurs du plan à son sommet

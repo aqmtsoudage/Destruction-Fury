@@ -1,6 +1,7 @@
 class_name Arbres
 extends Node3D
-## Arbres de la Clairière, arbres d'alignement du Skatepark (SkateDecor) et du Parking (ParkingZone) : une carte de cinq rangs par arbre, ajustée à sa silhouette et tournée vers la caméra
+## Arbres de la Clairière, arbres d'alignement du Skatepark (SkateDecor), du Parking (ParkingZone) et de City (CityDecor), arbres du
+## lointain du Champ de maïs (MaisDecor) : une carte de cinq rangs par arbre, ajustée à sa silhouette et tournée vers la caméra
 ## (shaders/arbre.gdshader), un seul dessin pour toute la forêt et un autre pour son ombre (shaders/arbre_ombre.gdshader,
 ## carte tournée vers le soleil). Huit arbres modélisés sous Blender (tools/blender/blend_arbres.py, post_arbres.py), couleur
 ## et lumière enregistrées. Même calcul que treeSet dans docs/index.html.
@@ -23,14 +24,17 @@ var _mat: ShaderMaterial
 var _smat: ShaderMaterial
 var _sun := Vector3.ZERO
 var _petit := false
+var _ville := false
 
 
 ## list : [x, y, z, échelle, case (0 à 3 conifères, 4 à 7 feuillus), tirage].
 ## petit : peu d'arbres, vus de loin (Skatepark) : l'image de 1024 suffit quel que soit le niveau des textures.
-func _init(list: Array, petit := false) -> void:
+## ville : arbres de rue vus de près (City) : pleine définition, sans brume de forêt.
+func _init(list: Array, petit := false, ville := false) -> void:
 	name = "Arbres"
 	_l = list
 	_petit = petit
+	_ville = ville
 	# Du centre vers l'extérieur : les arbres de devant cachent les autres avant qu'ils ne soient calculés.
 	_l.sort_custom(func(a: Array, b: Array) -> bool: return Vector2(a[0], a[2]).length_squared() < Vector2(b[0], b[2]).length_squared())
 	var lit := Quality.level() > 0
@@ -82,6 +86,16 @@ func _init(list: Array, petit := false) -> void:
 		add_child(n)
 
 
+## Arbres du lointain du Champ de maïs (hors de l'aire de jeu, les plus proches à une trentaine de mètres de son bord) :
+## chacun suit l'ombre du nuage à son pied
+## (shaders/inc/front.gdshaderinc, comme le maillage du lointain) et aucun ne porte d'ombre (le dessin des ombres est retiré).
+func lointain() -> void:
+	_mat.set_shader_parameter("front", true)
+	var n := get_child(1)
+	remove_child(n)
+	n.free()
+
+
 ## Rang de l'arbre planté en (x, z) : la liste est triée à la création. -1 s'il n'y en a pas.
 func indice(x: float, z: float) -> int:
 	for i in _l.size():
@@ -116,7 +130,7 @@ func light(sd: Vector3, sun: Color, sky: Color, gnd: Color, fil: Color, hz: Colo
 		_mat.set_shader_parameter(p[0], Vector3(p[1].r, p[1].g, p[1].b))
 	_mat.set_shader_parameter("brume", Vector3(hz.r * hz.r, hz.g * hz.g, hz.b * hz.b) * 1.6)
 	# Arbres de ville : pas de brume de forêt entre eux.
-	_mat.set_shader_parameter("brume_k", Vector3(0.002, 0.4, 0.0) if night else Vector3(0.0015, 0.5, 0.0) if _petit else Vector3(0.0046, 0.5, 0.2))
+	_mat.set_shader_parameter("brume_k", Vector3(0.002, 0.4, 0.0) if night else Vector3(0.0015, 0.5, 0.0) if _petit or _ville else Vector3(0.0046, 0.5, 0.2))
 
 
 ## Hauteur sous laquelle chaque arbre est à l'ombre de ceux qui le séparent du soleil (au plus 70 m). Les arbres sont rangés

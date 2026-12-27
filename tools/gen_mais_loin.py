@@ -12,9 +12,12 @@ Aucune collision : rien ici n'est dans l'enceinte.
 
 Sorties (mêmes données pour les deux versions du jeu) :
     docs/maps/mais_loin.bin et assets/arenas/mais_loin_data.gd (le même contenu en base64) :
-        « MSL1 », uint32 nombre de sommets, uint32 nombre d'indices, puis par sommet (14 octets, petit-boutiste)
-        int16 x, y, z (1/64 m), int8 normale x, y, z (1/127), uint8 prise au vent, uint8 r, v, b (sRGB), uint8 matière
-        (0 sol peint, 1 mat, 2 tôle, 3 masse de maïs) ; indices uint16, faces dans le sens direct (three.js).
+        « MSL2 », uint32 nombre de sommets, d'indices, d'indices avant les arbres ronds, d'arbres ronds, puis par
+        sommet (14 octets, petit-boutiste) int16 x, y, z (1/64 m), int8 normale x, y, z (1/127), uint8 prise au vent,
+        uint8 r, v, b (sRGB), uint8 matière (0 sol peint, 1 mat, 2 tôle, 3 masse de maïs) ; indices uint16, faces dans
+        le sens direct (three.js), les arbres ronds en dernier ; puis par arbre rond (8 octets) int16 x, y, z du pied
+        et uint16 hauteur (1/64 m). À partir de Standard sur ordinateur, les jeux s'arrêtent avant ces derniers
+        indices et posent à la place les feuillus rendus dans Blender de la Clairière ; les peupliers restent en volume.
     docs/maps/mais_loin.webp (1024) et assets/arenas/ground/mais_loin.webp (2048) : sol peint sur 700 m de côté ;
         alpha = 1 au soleil, 0,4 à l'ombre portée (arbres, silo), que les shaders effacent quand le nuage passe.
 """
@@ -289,10 +292,16 @@ def tree(m, sh, x, z, h, lump, sway=50):
             m.blob(x + np.cos(a) * r * .75, y + h * rng.uniform(.42, .55), z + np.sin(a) * r * .75, r * .72, h * .26, r * .72, col * rng.uniform(.9, 1.1), sd + 1, 6, 3, sway)
     if lump != 1:
         m.beam((x, y - .3, z), (x, y + h * .4, z), .035 * h, (70, 56, 42), 1, 4)
+    if lump:
+        CARDS.append((x, y, z, h))
     sh.append((x, z, h * (.13 if lump == 0 else .4), h))
 
 
-def build_trees(m, sh):
+CARDS = []                                     # arbres ronds : pied (x, y, z) et hauteur, pour les arbres en images
+
+
+def build_trees(m, mt, sh):
+    """Peupliers dans m ; arbres ronds dans mt, rangés à la fin des indices (les jeux peuvent s'en passer)."""
     def free(x, z):
         return sdf(x, z) > 16 and yard(x, z) > .15 and abs(x - road_x(z)) > 6
 
@@ -302,7 +311,7 @@ def build_trees(m, sh):
                 continue
             x, z = x0 + (x1 - x0) * t + rng.uniform(-jit, jit), z0 + (z1 - z0) * t + rng.uniform(-jit, jit)
             if free(x, z):
-                tree(m, sh, x, z, h * rng.uniform(.78, 1.18), lump)
+                tree(m if lump == 0 else mt, sh, x, z, h * rng.uniform(.78, 1.18), lump)
     line(58, 122, 120, 140, 9, 15, 0, .8)           # peupliers à gauche du silo (à l'est)
     line(-60, 118, -96, 108, 6, 9, 2)                # bosquet derrière le hangar
     line(122, 60, 134, -40, 13, 9.5, 2)              # haie est
@@ -312,7 +321,7 @@ def build_trees(m, sh):
     for _k in range(30):                             # ligne d'arbres au loin, sur les crêtes : bosquets de trois à cinq
         a0, r0 = rng.random() * 2 * np.pi, rng.uniform(235, 312)
         for j in range(int(rng.integers(3, 6))):
-            far_tree(m, sh, free, a0 + (j - 1.5) * rng.uniform(.016, .034), r0 + rng.uniform(-5, 5))
+            far_tree(mt, sh, free, a0 + (j - 1.5) * rng.uniform(.016, .034), r0 + rng.uniform(-5, 5))
 
 
 def far_tree(m, sh, free, a, r):
@@ -564,8 +573,9 @@ def paint(P, sh, n=2048):
     return Image.fromarray(np.dstack([np.clip(col, 0, 255), a]).astype(np.uint8), "RGBA")
 
 
-def pack(m):
-    V = np.array(m.v, float)
+def pack(m, mt):
+    nbase = len(m.v) // 3                      # triangles avant les arbres ronds
+    V = np.array(m.v + mt.v, float)
     n = V[:, 3:6] / np.maximum(np.linalg.norm(V[:, 3:6], axis=1), 1e-6)[:, None]
     # Contrôle : la normale et le sens des faces doivent s'accorder.
     A, B, C_ = V[0::3, :3], V[1::3, :3], V[2::3, :3]
@@ -583,19 +593,23 @@ def pack(m):
     R["k"] = V[:, 10]
     U, inv = np.unique(R, return_inverse=True)
     idx = inv.reshape(-1, 3)
+    nb = int(big[:nbase].sum()) * 3
     idx = idx[big]
     assert len(U) < 65536
-    print("sommets %d, indices %d" % (len(U), idx.size))
-    return b"MSL1" + struct.pack("<II", len(U), idx.size) + U.tobytes() + idx.astype("<u2").tobytes()
+    T = np.round(np.array(CARDS, float) * 64)
+    assert np.abs(T[:, :3]).max() < 32768 and T[:, 3].min() > 0
+    print("sommets %d, indices %d dont %d avant les arbres ronds, arbres ronds %d" % (len(U), idx.size, nb, len(T)))
+    tr = b"".join(struct.pack("<hhhH", int(a), int(b_), int(c), int(h)) for a, b_, c, h in T)
+    return b"MSL2" + struct.pack("<IIII", len(U), idx.size, nb, len(T)) + U.tobytes() + idx.astype("<u2").tobytes() + tr
 
 
 def main():
-    P, sh, m = parcels(), [], Mesh()
+    P, sh, m, mt = parcels(), [], Mesh(), Mesh()
     build_ground(m)
     build_corn(m, P)
-    build_trees(m, sh)
+    build_trees(m, mt, sh)
     build_farm(m, sh)
-    b = pack(m)
+    b = pack(m, mt)
     (ROOT / "docs/maps/mais_loin.bin").write_bytes(b)
     (ROOT / "assets/arenas/mais_loin_data.gd").write_text(
         "# Généré par tools/gen_mais_loin.py : ne pas modifier à la main.\nextends RefCounted\n\n"

@@ -1,3 +1,12 @@
+# City et Champ de maïs · claude/affectionate-sagan-iraedg
+
+## État livré · arbres en images, vitrines en veilleuse, marquise animée et fumées à City ; arbres du lointain et terre au Champ de maïs ; objets percutables, Web et Godot
+
+27 décembre 2026. City : feuillus de la Clairière le long des trottoirs à partir de Standard sur ordinateur, vitrines éteintes dont on devine l'intérieur, ampoules qui courent sous la marquise du cinéma, fumée de six cheminées, chevalets, jardinières, bacs et panneaux à percuter. Champ de maïs : arbres ronds du lointain en images (format `MSL2` du lointain), terre de la cuvette moins rouge et moins uniforme, bidons de lait, sacs de grain et brouettes à percuter. Détail, mesures, essais retirés et contrôle indépendant dans log.md ; règles dans guides/agents/arenes.md. Même branche et même PR 265 que les arènes précédentes.
+
+- Ouvert : le feu de chaume essayé au Champ de maïs est retiré (il se lisait comme une trombe ou ne se voyait pas, détail dans log.md) ; aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ et préréglage PC non vérifiés sur ces deux arènes ; le passage du front sur les arbres en images du maïs est relu, pas rendu à l'instant de l'éclair.
+- Prochaine action : aucune en attente ; arènes restantes non traitées dans ce chantier : Alaska, Pacific Fury, Une promenade dans les bois, Le Réveil du Volcan.
+
 # Casse auto et Parking · claude/affectionate-sagan-iraedg
 
 ## État livré · carcasses, brasero et soudure à la Casse ; arbres, épaves, sol usé, hangars et fumée au Parking ; objets percutables, Web et Godot

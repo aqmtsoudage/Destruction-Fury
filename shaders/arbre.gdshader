@@ -5,10 +5,12 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, world_vertex_coords, alpha_to_coverage;
 #include "res://shaders/inc/rendu.gdshaderinc"
 #include "res://shaders/inc/arbre.gdshaderinc"
+#include "res://shaders/inc/front.gdshaderinc"
 global uniform float df_a2c;       // 1 : découpe répartie sur les échantillons du MSAA (Quality.a2c)
 
 uniform sampler2D arbres_l : filter_linear_mipmap, repeat_disable;
 uniform bool lumiere = true;       // Low : volume approché, sans la seconde image
+uniform bool front = false;        // Champ de maïs : chaque arbre suit l'ombre du nuage à son pied (Arbres.lointain)
 uniform vec3 sun_c = vec3(1.0);    // soleil, ciel, sol, appoint : couleur x force (linéaire)
 uniform vec3 sky_c = vec3(0.5);
 uniform vec3 gnd_c = vec3(0.1);
@@ -37,6 +39,9 @@ void vertex() {
 	v_w.xy += sun_dir.y * sun_dir.y * 0.55;
 	float h = fract(c.y * 7.31);
 	v_t = mix(vec3(0.84, 0.94, 1.02), vec3(1.2, 1.06, 0.84), h) * (0.84 + 0.32 * fract(h * 9.7));
+	if (front) {
+		v_t *= front_light(o.xz);
+	}
 	v_s = vec2(smoothstep(c.z - 1.4, c.z + 1.8, hv * c.w + o.y), row * 0.25);
 	v_p = w - CAMERA_POSITION_WORLD;
 }

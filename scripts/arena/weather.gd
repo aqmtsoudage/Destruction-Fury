@@ -615,10 +615,10 @@ func _apply_weather(fl: float) -> void:
 	fl_lin *= (1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * (0.15 if _fr else 1.5))
 	env.fog_light_color = fl_lin.linear_to_srgb()
 	if arena.decor and arena.decor.arbres:
-		var hk := _hemi_i * (1.0 - 0.25 * c) * (1.0 - 0.38 * _kc) + fl * 1.6
+		var hk := _hemi_i * (1.0 - 0.25 * c) * (1.0 - 0.38 * _kc) + fl * (0.16 if _fr else 1.6)
 		# key_gain : au Skatepark les arbres suivent l'allumage des mâts (1 ailleurs).
 		arena.decor.arbres.light(sun.global_basis.z.normalized(), sun.light_color.srgb_to_linear() * (_sun_i * key_gain * (1.0 - 0.58 * c) * (1.0 - 0.88 * _kc)),
-			_hemi_s * hk, _hemi_g * hk, fill.light_color.srgb_to_linear() * fill.light_energy, hz * sqrt((1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * 1.5)), night)
+			_hemi_s * hk, _hemi_g * hk, fill.light_color.srgb_to_linear() * fill.light_energy, hz * sqrt((1.0 - 0.5 * smoothstep(0.82, 1.0, c)) * (1.0 + fl * (0.15 if _fr else 1.5))), night)
 	RenderingServer.global_shader_parameter_set("df_sky", Vector4(c, _sky_t, -fl if _fr else fl * 0.8, _exposure))
 	RenderingServer.global_shader_parameter_set("df_sky2", Vector4(w.x, w.y, w.z, _strike))
 
