@@ -1,3 +1,12 @@
+# Mains, bras et volant de la vue cockpit · claude/tender-turing-fzsdmw
+
+## État livré · gants articulés, bras à longueur constante, reprises et retours physiques, Web et Godot
+
+27 décembre 2026. Une main gantée à 20 os par bras, un gant par famille d'habitacle, trois niveaux de détail ; volant à ressort amorti, mains qui tiennent, glissent et reprennent, chocs transmis de la jante à l'épaule. Une seule loi dans les deux jeux (`brLaw`, `CarArms`), mêmes constantes (`tools/blender/mains_lois.json`). Affichage seulement. Mesures, limites et essais dans log.md, bancs `tools/regression/mains_web.js` et `mains.gd`.
+
+- Ouvert : essai sur iPhone et PC réels par le propriétaire ; au centre, les mains cachent une partie des deux petits cadrans latéraux ; camions : les deux mains sortent du cadre un dixième de seconde pendant un renversement complet du volant.
+- Prochaine action : avis du propriétaire sur la pull request.
+
 # Une promenade dans les bois et Le Réveil du Volcan · claude/affectionate-sagan-iraedg
 
 ## État livré · ombres de troncs adoucies, nappes d'herbe fondues, brindilles et rochers détaillés aux Bois ; lueur remontée, colonnes cassées et dalles irrégulières au Volcan, Web et Godot
