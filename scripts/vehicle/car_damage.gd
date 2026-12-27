@@ -407,7 +407,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 	var place := CarPilot.strip(car, ints) if cab_node else null
 	_merge_int(ints)
 	if place:
-		CarPilot.add(car, place, cab_node)
+		CarPilot.add(car, place, cab_node, _m.get("mur", {}))
 	pn.resize(CarGlass.MAX)
 	pn.fill(Vector4.ZERO)
 	_pane_d.resize(_panes.size())
@@ -728,7 +728,15 @@ func _part_mat(src: Material, snowy := false, hold := false) -> Material:
 ## l'empêche de passer au travers quand elle s'enfonce (murAttr dans le jeu web).
 static func _walled(src: Mesh, w: Dictionary) -> ArrayMesh:
 	var a := src.surface_get_arrays(0)
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	a[Mesh.ARRAY_TEX_UV2] = wall_uv(a[Mesh.ARRAY_VERTEX], w)
+	a[Mesh.ARRAY_TANGENT] = null
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return out
+
+
+## UV2 des points v (repère de la caisse) : la tôle w qui les couvre.
+static func wall_uv(v: PackedVector3Array, w: Dictionary) -> PackedVector2Array:
 	var o: Array = w["o"]
 	var p: float = w["p"]
 	var n: Array = w["n"]
@@ -747,11 +755,7 @@ static func _walled(src: Mesh, w: Dictionary) -> ArrayMesh:
 		var s := lerpf(lerpf(tb[k], tb[k + 1], fb), lerpf(tb[k + m], tb[k + m + 1], fb), fa)
 		if s - (q.y if up else absf(q.x)) > 0.004:
 			u2[i].x = (8.0 if up else 4.0) + s
-	a[Mesh.ARRAY_TEX_UV2] = u2
-	a[Mesh.ARRAY_TANGENT] = null
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return out
+	return u2
 
 
 ## Matière commune des pièces réunies (CarLot) : elle reçoit bosses, écrasement et brûlure comme les autres.
