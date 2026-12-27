@@ -66,9 +66,12 @@ void vertex() {
 		if (kd > 3.5) {
 			float x1 = 0.0;
 			float x2 = 0.0;
-			// le tablier plie par facettes de 16 cm : sa tôle passe un peu devant le point exact
-			float fz = dent_disp(vec3(lp.xy, tab_z), x1, x2).z;
-			VERTEX.z = max(VERTEX.z, tab_z + fz + 0.015 + 0.25 * abs(fz));
+			// Un point retenu suit celui du tablier qu'il avait en face, de côté comme en long (même règle que CH_FW dans le jeu web).
+			// Marge : le tablier plie par facettes de 16 cm, sa tôle passe devant le point exact ; nulle au repos.
+			vec3 w = dent_disp(vec3(lp.xy, tab_z), x1, x2);
+			float z = tab_z + w.z + 0.7 * abs(w.z) + 0.035 * smoothstep(0.0, 0.05, vr.z - VERTEX.z + abs(w.z));
+			float t = smoothstep(0.0, 0.35, VERTEX.z - z);
+			VERTEX = vec3(mix(vr.xy + w.xy, VERTEX.xy, t), max(VERTEX.z, z));
 		}
 		// Habitacle d'une coque modelée (UV2.x : 4 + demi-largeur de la caisse, 8 + hauteur du toit) : jamais au travers de la
 		// tôle qui le couvre, si enfoncée soit-elle (même règle que CH_MUR dans le jeu web). Marge : 1 cm, un cinquième de l'écart

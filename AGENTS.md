@@ -47,6 +47,8 @@ Un changement de gameplay, de dégâts, de véhicule ou d'arène se fait **dans 
 
 [Consignes complètes](guides/agents/vehicules.md).
 
+**Référence actuelle de la modélisation globale (extérieur, intérieur, étanchéité, moteur) : La Gouaille (`g1`)**, [attendus par domaine et consigne](tools/blender/prompts/vehicule-de-reference.md). Toute nouveauté qu'un véhicule apporte (méthode, clé, fonction, contrôle) s'ajoute à cette consigne et au guide du domaine, dans la même pull request.
+
 ## 6. Dégâts
 
 [Consignes complètes](guides/agents/degats.md).
@@ -100,11 +102,11 @@ En plus du parcours obligatoire, lire les guides correspondant aux domaines touc
 
 - Structure du dépôt : [Architecture](guides/agents/architecture.md).
 - Menus, HUD, charte : [Interface](guides/agents/interface.md).
-- Véhicule 3D : [Véhicules](guides/agents/vehicules.md), [Commun Blender](tools/blender/prompts/commun.md), [Modélisation](tools/blender/prompts/modelisation-vehicule.md), [Références](tools/blender/prompts/references-vehicules.md) et [Recouvrement](tools/blender/prompts/recouvrement-plan.md) pour voitures, 4x4, SUV et fourgons.
+- Véhicule 3D : [Véhicules](guides/agents/vehicules.md), [Véhicule de référence](tools/blender/prompts/vehicule-de-reference.md) (La Gouaille `g1` : attendus par domaine, nouveautés à reprendre), [Commun Blender](tools/blender/prompts/commun.md), [Modélisation](tools/blender/prompts/modelisation-vehicule.md), [Références](tools/blender/prompts/references-vehicules.md) et [Recouvrement](tools/blender/prompts/recouvrement-plan.md) pour voitures, 4x4, SUV et fourgons.
 - Utilitaire : en plus, [Utilitaires](guides/agents/utilitaires.md).
 - Old School (1960 à 1970) : en plus, [Old School](guides/oldschool.md).
-- Matériaux véhicule : [Rendu véhicule](tools/blender/prompts/rendu-vehicule.md), [Commun Blender](tools/blender/prompts/commun.md) si Blender, [Véhicules](guides/agents/vehicules.md) si intégration/export.
-- Dégâts : [Dégâts](guides/agents/degats.md) + [Performances](guides/agents/performances.md), guides de modélisation/export si géométrie ou pivots modifiés.
+- Matériaux véhicule : [Rendu véhicule](tools/blender/prompts/rendu-vehicule.md), [Véhicule de référence](tools/blender/prompts/vehicule-de-reference.md) (peinture et matières), [Commun Blender](tools/blender/prompts/commun.md) si Blender, [Véhicules](guides/agents/vehicules.md) si intégration/export.
+- Dégâts : [Dégâts](guides/agents/degats.md) + [Performances](guides/agents/performances.md), guides de modélisation/export si géométrie ou pivots modifiés, [Véhicule de référence](tools/blender/prompts/vehicule-de-reference.md) pour la coque étanche et le moteur.
 - Décors, arènes, textures, sons, ciels, animations : [Arènes](guides/agents/arenes.md) et modules de [PROMPTS.md](tools/blender/PROMPTS.md), dont [Nouvelle arène](tools/blender/prompts/nouvelle-arene.md) pour les créations.
 - Rendu, FPS, mémoire : [Performances](guides/agents/performances.md) et guide du système concerné.
 - Exports : [Plateformes](guides/agents/plateformes.md).

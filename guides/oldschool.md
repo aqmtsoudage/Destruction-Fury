@@ -1,6 +1,6 @@
 # Old School · catégorie et méthode
 
-Sportives et grandes automobiles de 1960 à 1970. Groupe du catalogue, distinct de Classics. Pilote : [La Féline (`o1`)](o1.md), référence de forme, de finition et d'intégration pour les suivantes.
+Sportives et grandes automobiles de 1960 à 1970. Groupe du catalogue, distinct de Classics. Pilote : [La Féline (`o1`)](o1.md), exemple de forme et d'intégration pour la catégorie. Pour une voiture nouvelle ou refaite, le niveau et la méthode de modélisation sont ceux de La Gouaille (`g1`) : [attendus par domaine](../tools/blender/prompts/vehicule-de-reference.md#2-attendus-par-domaine), extérieur, intérieur, étanchéité et moteur.
 
 ## Catalogue et famille physique
 
@@ -35,7 +35,7 @@ Aucun modèle ne cumule masse, vitesse et blindage. Le caractère vient des donn
 4. **Photos** : résoudre l'appareil sur les roues **et** le sommet du toit. Sur les seules roues, la distance de l'arrière d'`o1` était fausse de 25 %.
 5. **Tôle nue d'abord**, en gris : champ continu, zébrures `ONLY=body`, quatre vues, courbes intérieures. Aucune matière avant. Vérifier aussi les surfaces cachées sous le hayon et le tablier : elles se voient de profil.
 6. **Pièces dans des cavités** : phares, feux, bouche et plaque percés dans la tôle ; chromes séparés, tendus d'une seule pièce. Contours de vitres denses et lissés, bord extérieur sur le trait du plan.
-7. **Fiche `SPEC0`** : `glassx`, `lampx`, `partmap`, `interieur`, `intv=1` si le modèle tient dans les limites, `verres` pour un carénage transparent. `GAME`, `RK`, `EXH`, `rim_<id>`.
+7. **Fiche `SPEC0`** : `glassx`, `lampx`, `partmap`, `interieur`, `intv=1` si le modèle tient dans les limites, `verres` pour un carénage transparent. `GAME`, `RK`, `EXH`, `rim_<id>` et son relief `rimp`. Coque étanche, ouvrants tracés et moteur du modèle, d'après `g1` : `tient`, `mur`, `tab`, `lat`, `capot`, `gate` ([nouveautés à reprendre](../tools/blender/prompts/vehicule-de-reference.md#9-nouveautés-à-reprendre)). Un moteur à l'arrière (`o2`, `o3`) reste dans son compartiment (`trunkin`, `engar`).
 8. **Export et paquets** : [checklist](agents/vehicules.md), étapes 1 à 6. 50 000 et 150 000 triangles, 25 matières, 55 maillages, `WHEELCLASH` 0.
 9. **Inscription** : `TYPES`, `VNAME`, `SIL`, `ENGP`, `FLUSH`, `CATS` dans `docs/index.html` ; `NAMES`, `REAL`, `Shop.CATS`, `silhouettes.gd`, `ENGP` de `sound.gd`, `FLUSH` de `car_damage.gd` ; `DEFAULT_IDS` de `tools/dfv_package.py` ; jante (`jante.py`), fiche et vignette (`fiches.py`, `gen_fiches.gd`). Caisse basse : clé `ub` pour cacher la mécanique commune.
-10. **Essais** : `drive_web.js` puis `drive.tscn`, `cockpit_fit`, `cockpit_match`, `fury_kits`, `lots_web.js`, six chocs sur les deux jeux, une partie par mode et par qualité.
+10. **Essais** : `drive_web.js` puis `drive.tscn`, `cockpit_fit`, `cockpit_match`, `fury_kits`, `lots_web.js`, `etancheite_web.js` pour un modèle à coque, six chocs sur les deux jeux, une partie par mode et par qualité.

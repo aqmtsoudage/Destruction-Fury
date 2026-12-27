@@ -1,3 +1,16 @@
+# g1 · claude/bold-bell-g30o3r (reprise de refonte/golf-gti-g1, PR 264)
+
+## État livré · La Gouaille (g1), véhicule de référence du jeu, Web et Godot
+
+27 décembre 2026. Golf I GTI 1600 de 1979 entièrement refaite : caisse en une seule surface, habitacle et moteur modelés, coque étanche entre moteur, habitacle, coffre et roues, rouge métallisé. Standard 49 875 triangles, xHigh 149 772, 52 et 55 groupes, 24 et 25 matières, WHEELCLASH 0. IoU d'au moins 99,0 % sur les quatre vues dans les deux qualités. Mesures, sources et limites : [guides/g1.md](guides/g1.md) ; essais dans log.md, étapes 1 à 7.
+
+- Consigne tirée de ce travail, niveau exigé pour tout véhicule nouveau ou refait : [vehicule-de-reference.md](tools/blender/prompts/vehicule-de-reference.md).
+- Planche : guides/vehicules/g1.jpg.
+- Ajouts communs : clés `tient`, `fixe`, `lat`, `mur`, `pal`, `tab`, `rimp` et leurs voisines (guide Dégâts, « Coque étanche modelée »), jante en relief, banc `etancheite_web.js`. Sans ces clés, les 57 autres véhicules ne changent pas.
+- Git : la branche contient tout l'historique de `refonte/golf-gti-g1` (PR 264, tête `25ad1a3`), non modifiée ; `main` n'est pas touché.
+- Ouvert : médiane des lignes intérieures à 2,5 mm pour 2 visés (plan de la version de base de 1975, vues contradictoires de 8 à 14 mm) ; teinte choisie en jeu, pas mesurée ; aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur.
+- Prochaine action : avis du propriétaire sur cette version et sur la branche à fusionner (PR 264 ou nouvelle pull request), puis essai sur iPhone et PC.
+
 # Réalisme en partie, troisième passe · feat/realism-ingame
 
 ## État livré · caméra en marche arrière, sol, livrées, vitrages et chromes, réglage « Finition »
@@ -47,14 +60,6 @@
 - Ultra essayé puis retiré : 1,2 sur 255 d'écart avec xHigh.
 - Ouvert : aucun essai sur iPhone, Mac Intel, PC ou carte graphique réels (protocole court dans guides/agents/validation.md) ; caméra (hauteur, distance, champ de vision) laissée telle quelle, à décider par le propriétaire.
 - Prochaine action : essai par le propriétaire sur iPhone et Mac Intel, puis décision sur la caméra.
-
-# g1 · refonte/golf-gti-g1
-
-26 décembre 2026, base 69233f5d, premier lot 78004aec, [PR #264](https://github.com/aqmtsoudage/Destruction-Fury/pull/264). Modèle, fiches et quatre paquets générés. Preuves Linux dans /workspace/gwork (finalstd et finalxq/run.log, review, stripes, ortho, exterior-final.txt, smokenew-*.log, live*.log, damage*.log). Depuis la racine, relancer si nécessaire avec bash ../gwork/pack std puis bash ../gwork/pack xq. Pour les silhouettes, depuis le dossier externe, python mb.py avant apres. Voir le journal pour les chiffres et limites. Ne pas déduire un coût sur téléphone des essais logiciels.
-
-Deuxième lot 33d3edb8. Comparaisons des arènes sur les scripts de #257, copies de test dans game/. Commandes depuis /workspace/gwork : bash gbench old 6 0 puis bash gbench new 6 0, répéter avec 11, puis NUIT=1 au Parking. Captures vérifiées via arena.py. Tests fonctionnels live*.log (Godot sans affichage), smokenew*.log (Web sans dessin), chocs des deux qualités. La référence visuelle reste le comparatif de la branche et non un plan certifié.
-
-Planche et mesures des arènes b128c92d. Gros plans xHigh avec bash gbench xq 6 3 34,verre,phares 0. Essais de coût isolés avec OLD=1 bash gbench soloA 6 0 poursuite,34 24 puis bash gbench soloB 6 0 poursuite,34 24, et dans l'ordre inverse (C nouvelle, D ancienne). Refaire cette paire sur iPhone avant de conclure sur la fluidité mobile.
 
 # aq · feat/classics-audi-sport-quattro
 

@@ -58,9 +58,10 @@ def rendre(vid,B):
     pl=bpy.data.objects['Plane'];pl.is_shadow_catcher=True
     so=bpy.data.lights['sun'];so.angle=math.radians(12);bpy.data.objects['sun'].rotation_euler=(math.radians(18),0,math.radians(35))   # soleil haut : l'ombre reste sous la caisse
     pts=[]                                          # enveloppe du véhicule, pour un cadrage qui remplit chaque vue
+    brins=[o for o in sc.objects if o.type=='MESH' and o.name.split('.')[0]=='ant' and .15<max(o.dimensions)<=.4];z=[(o.matrix_world@Vector(c)).z for o in brins for c in o.bound_box];fouet=bool(z) and max(z)-min(z)>.4   # brins d'une antenne télescopique (g1) : un seul fouet, embout compris
     for o in sc.objects:
         if o.type!='MESH' or o is pl or o.hide_render:continue
-        if o.name.split('.')[0]=='ant' and max(o.dimensions)>.4:o.hide_render=True;continue   # antenne fouet : elle ferait dézoomer toute la fiche
+        if o.name.split('.')[0]=='ant' and (max(o.dimensions)>.4 or fouet and sum((o.matrix_world@Vector(c)).z for c in o.bound_box)/8>min(z)+.05):o.hide_render=True;continue   # antenne fouet : elle ferait dézoomer toute la fiche
         pts+=[o.matrix_world@Vector(c) for c in o.bound_box]
     lo=Vector([min(p[i] for p in pts) for i in range(3)]);hi=Vector([max(p[i] for p in pts) for i in range(3)]);ctr=(lo+hi)/2
     peint=[m.node_tree.nodes['Principled BSDF'] for m in bpy.data.materials if m.name.split('.')[0]=='paint' and m.use_nodes]
