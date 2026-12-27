@@ -2989,11 +2989,11 @@ const texChunk=mkTex(x=>{x.fillStyle='#fff';x.beginPath();for(let i=0;i<9;i++){c
 const texSpark=mkTex(x=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.2,'rgba(255,255,255,.8)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)});
 /* modèles à longs profilés d'un seul tenant (châssis, ridelles) : tronçons de 90 cm au plus, pour qu'ils plient */
 const HUBV=new THREE.Vector3(),LONGF={ct:1,dp:1,mx:1,tr:1,tw:1,pk:1,rm:1,rd:1,bs:1};
-const DISCG={},UBG={},CORNG={},GLK={};let UBM=null;
+const DISCG={},UBG={},CORNG={},GLK={},SPRN={g1:1}/* ressorts noirs d'origine, visibles entre le pneu et l'aile */;let UBM=null;
 /* essieu d'une voiture (car_corners.gd : axle) : drv moteur, live pont rigide, beam essieu simple ; xi, yi : accroche de la jambe sous la caisse */
 function cornAx(T,wx,front){const big=T.cat!=='car'&&T.cat!=='suv',drv=T.drive==='awd'||(front?T.drive==='fwd':T.drive==='rwd'),live=big&&drv,beam=!drv&&(big||!front),yb=T.ride-.01;
  return live||beam?{drv,live,beam,xi:live?.1:.02,yi:T.wr}:{drv,xi:T.W*.13,yi:clamp(yb-.05,T.wr-.07,T.wr+.07)}}
-function cornGeo(T,wx,ax,W,top){const P=[],n=[],yb=T.ride-.01,big=T.cat!=='car'&&T.cat!=='suv',s=big?1.35:1,DK=[.15,.15,.16],BK=[.05,.05,.053],ST=[.55,.54,.52],GR=[.24,.24,.24],RT=[.24,.12,.06],SP=[.42,.1,.05],Y=new THREE.Vector3(0,1,0),Q=new THREE.Quaternion(),O=new THREE.Vector3(1,1,1);let ci=0;
+function cornGeo(T,wx,ax,W,top){const P=[],n=[],yb=T.ride-.01,big=T.cat!=='car'&&T.cat!=='suv',s=big?1.35:1,DK=[.15,.15,.16],BK=[.05,.05,.053],ST=[.55,.54,.52],GR=[.24,.24,.24],RT=[.24,.12,.06],SP=SPRN[T.id]?[.045,.045,.048]:[.42,.1,.05],Y=new THREE.Vector3(0,1,0),Q=new THREE.Quaternion(),O=new THREE.Vector3(1,1,1);let ci=0;
  const add=(g,mx,c,hub,lost)=>{n.push([g.index?g.index.count:g.attributes.position.count,ci*2+(hub?1:0),lost||0]);P.push([g,mx,c])},
   rod=(a,b,r,c,sg,hub,lost,r2)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),l=d.length();Q.setFromUnitVectors(Y,d.multiplyScalar(1/l));add(new THREE.CylinderGeometry(r2||r,r,l,sg||8),new THREE.Matrix4().compose(A.add(B).multiplyScalar(.5),Q,O),c,hub,lost)},
   boot=(x0,x1,r0,r1)=>{const p=[];for(let i=0;i<=8;i++){const t=i/8;p.push(new THREE.Vector2(lerp(r0,r1,t)*(i&1?1.18:.86),lerp(x0,x1,t)))}add(new THREE.LatheGeometry(p,10),new THREE.Matrix4().makeRotationZ(-Math.PI/2),BK)},
@@ -4976,7 +4976,7 @@ class Car{
  /* tôle sous un ouvrant parti : elle recule de push (le bord de la zone reste en place) ou disparaît (dk 2) ; test : numéro (bit) de la zone, ou test de position des vieilles caisses */
  expose(M,test,push,dk){const g=M.geometry,a=g.attributes.position.array,o=g.userData.o,ad=g.attributes.aD.array,p=M.position,{zm,ze}=g.userData,z=typeof test==='number';let hit=false;
   for(let i=0;i<a.length;i+=3){if(z?!(zm[i/3]&test):!test(a[i]+p.x,a[i+1]+p.y,a[i+2]+p.z))continue;hit=true;if(!z||!(ze[i/3]&test))for(let k=0;k<3;k++){a[i+k]+=push[k];o[i+k]+=push[k]}ad[i/3]=Math.max(ad[i/3],dk)}
-  if(hit){g.attributes.aD.needsUpdate=true;if(push[0]||push[1]||push[2]){g.attributes.position.needsUpdate=true;(this.nq||(this.nq=new Set())).add(g)}}}
+  if(hit){g.attributes.aD.needsUpdate=true;if(push[0]||push[1]||push[2]){g.attributes.position.needsUpdate=true;if(!this.pV||!this.pV.nm/* nm : normales du modèle, la zone ne fait que glisser */)(this.nq||(this.nq=new Set())).add(g)}}}
  /* la zone de contact suit la tôle (car.gd : fit_crush, z_new, z_now) : hf et hr = demi-longueurs avant et arrière, réduites du tassement par paliers de 15 cm (rien à recalculer entre deux), sans passer en deçà des roues.
     uz : z touché sur la voiture abîmée → même endroit sur la voiture neuve (zones, roues et bosses inchangées) ; cz : l'inverse */
  fit(){const hl=this.L/2,r=this.T.wr,f=k=>Math.min(hl,Math.max(hl-Math.round(this.cru[k]/.15)*.15,this.zw[k]+r)),a=f(0),b=f(1);if(a===this.hf&&b===this.hr)return;this.hf=a;this.hr=b;for(const p of this.bp){if(p.length<4)p.push(p[2]);p[2]=this.cz(p[3])}}

@@ -9,6 +9,7 @@ extends MeshInstance3D
 
 const MAX := 6                       # coins au plus (camions à double essieu arrière)
 const FAR := 40.0                    # au-delà : caché (24 m en Low)
+const DARK_SPRING := {"g1": true}    # ressorts noirs d'origine, visibles entre le pneu et l'aile (web : SPRN)
 
 static var _geo := {}
 static var _discs := {}
@@ -394,7 +395,7 @@ static func _build(car_: Car, t: Dictionary, ax: Array) -> Dictionary:
 	var ST := Color(0.55, 0.54, 0.52)
 	var GR := Color(0.24, 0.24, 0.24)
 	var RT := Color(0.24, 0.12, 0.06)
-	var SP := Color(0.42, 0.1, 0.05)
+	var SP := Color(0.045, 0.045, 0.048) if DARK_SPRING.has(car_.type_id) else Color(0.42, 0.1, 0.05)
 	var wheel_disc: bool = WheelMesh.parts(wr, ww, float(t.get("rk", 0.6)), car_.rim_own()).has("disc")   # la roue a déjà le sien
 	var q2: Array[Vector2] = []
 	for e in ax:
