@@ -54,7 +54,10 @@ func _ready() -> void:
 	_facades(_f(d, "quad"), ATLAS_A, ATLAS_E)
 	_roofs(_f(d, "roof"))
 	_cylinders(_f(d, "cyl"))
-	_trees(_f(d, "tree"), _f(d, "leaf"))
+	if Quality.level() > 0 and not Quality._phone():
+		_tree_cards(_f(d, "tree"), _f(d, "leaf"))
+	else:
+		_trees(_f(d, "tree"), _f(d, "leaf"))
 	_cars(_f(d, "car"))
 	_screens(_f(d, "scr"))
 	_flags(_f(d, "flag"))
@@ -115,6 +118,22 @@ func _apply(on: Vector3) -> void:
 		m.weather.set_key(0.45 + 0.55 * on.z)
 
 
+## Standard et plus, hors téléphone : les feuillus rendus dans Blender de la Clairière (Arbres), à la taille des arbres
+## d'alignement, à la place des troncs et des boules de feuillage ; Low et les téléphones gardent ceux-ci (aucune image
+## de plus). Troncs : x, y, z, hauteur ; trois masses de feuillage par arbre, la première donne son rayon. Même choix
+## que cityBuild dans docs/index.html.
+func _tree_cards(a: PackedFloat32Array, lf: PackedFloat32Array) -> void:
+	var l: Array = []
+	for k in a.size() / 4:
+		var i := k * 4
+		l.append([a[i], a[i + 1], a[i + 2], (a[i + 3] + lf[k * 21 + 3] * 1.9) / 8.0, [4, 5, 7][k % 3], fmod(k * 0.618, 1.0)])
+	decor.arbres = Arbres.new(l, true)
+	decor.add_child(decor.arbres)
+	for m in decor.arbres.materials():
+		decor._time_mats.append(m)
+		decor._wind_mats.append(m)
+
+
 func _exit_tree() -> void:
 	Weather.key_gain = 1.0
 
@@ -138,7 +157,7 @@ func _screens(a: PackedFloat32Array) -> void:
 	_scr = ShaderMaterial.new()
 	_scr.shader = preload("res://shaders/skate_screen.gdshader")
 	if ResourceLoader.exists(ATLAS_A):
-		_scr.set_shader_parameter("atlas", load(ATLAS_A))
+		_scr.set_shader_parameter("atlas", atlas(ATLAS_A))
 	var mi := MeshInstance3D.new()
 	mi.name = "Ecrans"
 	mi.mesh = st.commit()

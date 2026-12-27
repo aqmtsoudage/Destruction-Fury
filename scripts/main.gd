@@ -683,8 +683,14 @@ func _build_environment() -> void:
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	sky.process_mode = Sky.PROCESS_MODE_QUALITY      # pas de recalcul de ses reflets (inutiles) à chaque image
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
+	if arena != null and arena.kind == Arena.DOME:
+		# Salle fermée : rien dehors, fond noir, aucun ciel (ni dessiné, ni chargé : weather.gd _bind_sky). Un ciel
+		# laissé dans l'Environment serait encore dessiné derrière le brouillard (fond blanc, ses photos manquant).
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color.BLACK
+	else:
+		env.background_mode = Environment.BG_SKY
+		env.sky = sky
 	# Hémisphère du jeu web : couleur ambiante + deux lumières (weather.gd). Pas de reflets du
 	# ciel : comme l'envMap du jeu web, ils viennent de la sonde (Reflections), et pas pour tous.
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR

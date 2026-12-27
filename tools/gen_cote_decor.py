@@ -20,13 +20,16 @@ Sorties :
 
 Format « CTD1 » (petit-boutiste) : magie, uint16 nombre de blocs. Bloc : uint8 type (0 maillage, 1 modèle répété,
 2 carte du fond marin, décrite dans floor_map),
-uint8 décalage (unité = 1 / 2^décalage m), uint8 qualité mini, uint8 qualité maxi, uint8 drapeaux (1 : deux faces),
+uint8 décalage (unité = 1 / 2^décalage m), uint8 qualité mini, uint8 qualité maxi, uint8 drapeaux (1 : deux faces ;
+2 : sur téléphone, le jeu web choisit ce bloc comme en Standard au plus, pour n'y montrer que les modèles d'origine),
 3 octets nuls, uint32 sommets, uint32 indices, uint32 instances ; sommets de 14 octets (int16 x, y, z ; int8 normale ;
 uint8 prise au vent ; uint8 r, v, b sRGB ; uint8 matière) ; indices uint16 (sens trigonométrique, three.js) ;
 instances de 12 octets (int16 x, y, z au 1/32 m ; uint8 cap ; uint8 échelle xz / 32 ; uint8 échelle y / 32 ; uint8
 teinte ; uint8 qualité mini ; un octet nul).
 Matières : 0 mat, 1 roche, 2 sable et sols, 3 feuillage (vent), 4 toile (vent), 5 banderole (r, v = coordonnées dans
-cote_pub.webp, b = clarté), 6 lampe (verre éteint : l'arène ne se joue que de jour), 7 métal.
+cote_pub.webp, b = clarté), 6 lampe (verre éteint : l'arène ne se joue que de jour), 7 métal, 8 falaise (roche dont
+les jeux calculent les strates au pixel : la couleur du sommet ne porte que la patine ; dalles fines de High et xHigh),
+9 rocher de l'aire en High et xHigh (rouge : ombrage, vert : rang du banc / 16, bleu : sable déposé ; boulder_hq).
 """
 import base64
 import math
@@ -44,6 +47,8 @@ ROOT = Path(__file__).resolve().parent.parent
 RX, RZ = P.AX + 2.0, P.AZ + 2.0                # demi-côtés du sol de l'aire (tools/gen_arenas.py)
 WIND = np.array([.45, .893])                   # vent du large, vers le nord-est
 MAT, ROCK, SAND, LEAF, CLOTH, PUB, LAMP, METAL = range(8)
+CLIFF = 8                                      # roche des dalles fines à partir de High : strates calculées au pixel
+BLOC = 9                                       # rocher de l'aire à partir de High : bancs au pixel, dans son propre pendage
 rng = np.random.default_rng(20261222)
 
 
@@ -193,6 +198,7 @@ def land(x, z):
 C = lambda r, g, b: np.array([r, g, b], np.float64)
 SAND_DRY, SAND_FIRM, SAND_DAMP, SAND_WET = C(204, 181, 138), C(184, 158, 116), C(160, 136, 100), C(126, 106, 80)
 ROCKS_C = [C(176, 136, 96), C(148, 108, 78), C(198, 160, 116), C(118, 88, 68), C(164, 124, 88), C(206, 172, 128)]
+ROCK_MEAN = sum(ROCKS_C) / len(ROCKS_C)        # teinte moyenne : celle que les strates au pixel modulent (ctSt, cliff_strata)
 
 
 def rock_col(x, y, z):
@@ -208,8 +214,9 @@ def rock_col(x, y, z):
     return c
 
 
-def land_col(x, y, z, rock, slope):
-    """Couleur sRGB du terrain."""
+def land_col(x, y, z, rock, slope, cliff=False, slope_w=None):
+    """Couleur sRGB du terrain. cliff : la roche ne reçoit que sa teinte moyenne et sa patine (matière CLIFF) ;
+    slope_w : pente la plus forte à 5 m à la ronde (l'herbe du plateau ne descend plus sur les replats de la falaise)."""
     t = z - shore(x)
     n = fbm(x * .035, z * .035, 3, 91)
     sand = SAND_FIRM + (SAND_DRY - SAND_FIRM) * ss(8, 30, t)[..., None]
@@ -222,15 +229,18 @@ def land_col(x, y, z, rock, slope):
     gcol = C(150, 142, 88) + (C(104, 112, 66) - C(150, 142, 88)) * fbm(x * .008, z * .008, 3, 93)[..., None]
     gcol = gcol + (C(126, 116, 92) - gcol) * ss(900, 1900, t)[..., None]
     # Plateau de l'est : herbe rase dorée par le soir.
-    top = ss(6, 24, x - cliff_x(z)) * ss(8, 16, y) * (1 - ss(.3, .7, slope)) * ss(-590, -500, z)
+    top = ss(6, 24, x - cliff_x(z)) * ss(8, 16, y) * (1 - ss(.3, .7, slope if slope_w is None else slope_w)) * ss(-590, -500, z)
     capt = ss(.9, .4, slope) * ss(30, 60, y) * (ridge(x, z, CAPE) > 20)
     veg = np.clip(np.maximum(veg, np.maximum(top, capt * .85)), 0, 1)
     c = sand + (gcol - sand) * veg[..., None]
     rk = np.clip(rock * ss(.25, .6, slope + rock * .35), 0, 1) * (1 - .8 * np.maximum(top, capt))
-    c = c + (rock_col(x, y, z) - c) * rk[..., None]
+    if cliff:                                        # un versant raide ne retient pas le sable : la roche y affleure
+        rk = np.maximum(rk, ss(1.0, 1.7, slope) * ss(.6, 2.5, y) * (1 - .8 * np.maximum(top, capt)))
+    rc = ROCK_MEAN * (.62 + .38 * ss(-.2, 3.2, y))[..., None] if cliff else rock_col(x, y, z)
+    c = c + (rc - c) * rk[..., None]
     # Sous l'eau : le fond s'assombrit, l'océan le recouvre.
     c = c * (1 - .5 * ss(0, -1.5, y))[..., None]
-    return np.clip(c, 0, 255), np.where(rk > .5, ROCK, SAND)
+    return np.clip(c, 0, 255), np.where(rk > .5, CLIFF if cliff else ROCK, SAND)
 
 
 _PAINT = None
@@ -276,6 +286,13 @@ class Mesh:
         self.t.append(np.asarray(tris, np.int64).reshape(-1, 3) + self.nv)
         self.nv += m
 
+    def extend(self, o):
+        """Ajoute le maillage o entier (les mêmes sommets et triangles, recopiés)."""
+        off = 0
+        for v, n, c, w, k, t in zip(o.v, o.n, o.c, o.w, o.k, o.t):
+            self.add(v, n, c, t - off, w, k)
+            off += len(v)
+
     def smooth(self, v, c, tris, w=0, k=MAT):
         v = np.asarray(v, np.float64).reshape(-1, 3)
         tris = np.asarray(tris, np.int64).reshape(-1, 3)
@@ -297,6 +314,31 @@ class Mesh:
         ww = np.broadcast_to(np.asarray(w, np.float64), (len(v),))[tris.ravel()]
         kk = np.broadcast_to(np.asarray(k, np.float64), (len(v),))[tris.ravel()]
         self.add(p, np.repeat(fn, 3, 0), cc, np.arange(len(p)).reshape(-1, 3), ww, kk)
+
+    def crease(self, v, c, tris, w=0, k=MAT, ang=38.0):
+        """Normales lissées sauf sur les arêtes de plus de ang degrés : les grands pans restent plans, les cassures
+        nettes ; sommets identiques réunis."""
+        v = np.asarray(v, np.float64).reshape(-1, 3)
+        tris = np.asarray(tris, np.int64).reshape(-1, 3)
+        c = np.broadcast_to(np.asarray(c, np.float64), (len(v), 3))
+        fa = np.cross(v[tris[:, 1]] - v[tris[:, 0]], v[tris[:, 2]] - v[tris[:, 0]])
+        fn = fa / np.maximum(np.linalg.norm(fa, axis=1, keepdims=True), 1e-12)
+        inc = [[] for _ in range(len(v))]
+        for fi, t in enumerate(tris):
+            for vi in t:
+                inc[vi].append(fi)
+        ca = math.cos(math.radians(ang))
+        cn = np.zeros((len(tris), 3, 3))
+        for fi, t in enumerate(tris):
+            for j, vi in enumerate(t):
+                fs = np.array(inc[vi])
+                cn[fi, j] = fa[fs[fn[fs] @ fn[fi] >= ca]].sum(0)
+        cn = cn.reshape(-1, 3)
+        cn /= np.maximum(np.linalg.norm(cn, axis=1, keepdims=True), 1e-12)
+        ci = tris.ravel()
+        key = np.concatenate([ci[:, None], np.round(cn * 127)], 1).astype(np.int64)
+        _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+        self.add(v[ci[first]], cn[first], c[ci[first]], inv.reshape(-1, 3), w, k)
 
     def quad(self, a, b, c, d, col, k=MAT, w=0):
         """Quadrilatère a, b, c, d (dans l'ordre du tour), une normale."""
@@ -401,8 +443,12 @@ def split(m, limit=60000):
     return out
 
 
-def grid(m, X, Z, lod_skirt=0.0, detail=None, min_y=-2.2):
-    """Dalle de terrain sur la grille X, Z (2D) : relief, couleurs, normales lissées ; bord abaissé de lod_skirt m."""
+def grid(m, X, Z, lod_skirt=0.0, detail=None, min_y=-2.2, cliff=False, skip=None, drop=0.0):
+    """Dalle de terrain sur la grille X, Z (2D) : relief, couleurs, normales lissées ; bord abaissé de lod_skirt m.
+    skip(x, z) : vrai là où une dalle plus fine porte déjà le relief à pleine hauteur ; les mailles qu'elle couvre en
+    entier ne sont pas tracées et les sommets qui s'y trouvent plongent de drop m : le bord de la découpe passe sous la
+    dalle fine au lieu de rester en l'air (les deux nappes n'ont pas le même pas, donc pas la même hauteur).
+    Rend les mailles tracées (tableau de booléens), la hauteur tracée des sommets et leur hauteur avant plongée."""
     H, R = land(X, Z)
     D = rect_sd(X, Z)
     if detail is not None:
@@ -414,13 +460,21 @@ def grid(m, X, Z, lod_skirt=0.0, detail=None, min_y=-2.2):
         H = np.where(e, H - lod_skirt, H)
     gx, gz = np.gradient(H, axis=1) / np.maximum(np.gradient(X, axis=1), 1e-6), np.gradient(H, axis=0) / np.maximum(np.gradient(Z, axis=0), 1e-6)
     slope = np.hypot(gx, gz)
-    col, kind = land_col(X, H, Z, R, slope)
+    sw = None
+    if cliff:                                        # pente la plus forte dans un carré de 5 x 5 mailles
+        pad = np.pad(slope, 2, mode="edge")
+        sw = np.max([pad[j:j + slope.shape[0], i:i + slope.shape[1]] for j in range(5) for i in range(5)], axis=0)
+    col, kind = land_col(X, H, Z, R, slope, cliff, sw)
     col = near_paint(col, X, Z)
     ny, nx = X.shape
     idx = np.arange(ny * nx).reshape(ny, nx)
     a, b, c, d = idx[:-1, :-1], idx[1:, :-1], idx[:-1, 1:], idx[1:, 1:]
     keep = (np.maximum(np.maximum(H[:-1, :-1], H[1:, :-1]), np.maximum(H[:-1, 1:], H[1:, 1:])) > min_y)
     keep &= np.maximum(np.maximum(D[:-1, :-1], D[1:, :-1]), np.maximum(D[:-1, 1:], D[1:, 1:])) > 0
+    H0 = H
+    if skip is not None:
+        keep &= ~cells_in(X, Z, skip)
+        H = np.where(skip(X, Z), H - drop, H)
     tr = np.concatenate([np.stack([a[keep], b[keep], c[keep]], 1), np.stack([c[keep], b[keep], d[keep]], 1)])
     v = np.stack([X.ravel(), np.maximum(H, min_y - 1).ravel(), Z.ravel()], 1)
     used = np.unique(tr)
@@ -431,9 +485,35 @@ def grid(m, X, Z, lod_skirt=0.0, detail=None, min_y=-2.2):
     mm.smooth(v, col.reshape(-1, 3), tr, 0, kind.ravel())
     n = np.concatenate(mm.n)
     m.add(vv, n[used], col.reshape(-1, 3)[used], remap[tr], 0, kind.ravel()[used])
+    return keep, H, H0
 
 
-PATCHES = [(104, 196, -112, 172), (150, 560, -640, -100), (-1160, -600, -770, 110), (-270, 215, 70, 186), (-270, -108, -112, 82)]
+# Dalles fines : rectangle, pas en High (doublé en Low et Standard), finesse des sommets. La dernière porte le bout de la
+# falaise qui avance dans la mer (laissé à l'anneau, il se dessinait en grandes lames étirées) ; elle recouvre la première
+# de 16 m, pour que les rangs de bord abaissés de l'une soient sous le plein de l'autre.
+PATCHES = [(96, 196, -112, 172), (150, 560, -640, -100), (-1160, -600, -770, 110), (-270, 215, 70, 186), (-270, -108, -112, 82), (84, 200, -216, -96)]
+PATCH_STEP = (2.5, 10.0, 10.0, 4.0, 5.0, 4.0)
+PATCH_SHIFT = (5, 4, 4, 5, 5, 5)
+PATCH_MESH = (0, 1, 2, 3, 4, 0)                # bloc qui porte la dalle : celle du promontoire va avec celle de la falaise
+PATCH_UNDER = {1: (0, 5)}                      # dalle grossière : dalles plus fines qui la recouvrent (voir full)
+UNDER_DROP = 8.0                               # m dont la dalle grossière plonge sous une dalle fine (elle la dépassait de 5,4 m au plus)
+
+
+def patch_axes(i, k=1.0):
+    """Rangs de sommets de la dalle i (k = 1 en High et xHigh, 2 en Low et Standard). Le dernier rang ne tombe pas
+    toujours sur le bord du rectangle."""
+    (x0, x1, z0, z1), s = PATCHES[i], PATCH_STEP[i] * k
+    return np.arange(x0, x1 + s * .5, s), np.arange(z0, z1 + s * .5, s)
+
+
+def full(x, z, only, k):
+    """Vrai là où une des dalles de la liste only porte le relief à sa pleine hauteur au niveau k : entre son deuxième
+    et son avant-dernier rang (le rang de bord est abaissé)."""
+    r = np.zeros(np.broadcast(x, z).shape, bool)
+    for i in only:
+        xs, zs = patch_axes(i, k)
+        r |= (x >= xs[1]) & (x <= xs[-2]) & (z >= zs[1]) & (z <= zs[-2])
+    return r
 
 
 def in_patch(x, z):
@@ -443,6 +523,25 @@ def in_patch(x, z):
         e = 14 if x1 - x0 < 500 else 34
         k = np.maximum(k, ss(x0, x0 + e, x) * ss(x1, x1 - e, x) * ss(z0, z0 + e, z) * ss(z1, z1 - e, z))
     return k
+
+
+def covered(x, z):
+    """Vrai là où, à chacun des deux niveaux de pas, une dalle porte le relief à sa pleine hauteur (voir full) : l'anneau
+    n'y sert à rien. Une marge d'un mètre de plus laissait, à la jonction de deux dalles, une maille de l'anneau dont un
+    seul sommet touchait la falaise : une lame de 3 m devant elle."""
+    al = range(len(PATCHES))
+    return full(x, z, al, 1.0) & full(x, z, al, 2.0)
+
+
+def cells_in(X, Z, fn):
+    """Mailles de la grille X, Z entièrement dans la zone fn(x, z) : coins, milieux des côtés et centre (une union de
+    rectangles n'est pas convexe)."""
+    cv = np.ones((X.shape[0] - 1, X.shape[1] - 1), bool)
+    for fa, fb in ((0, 0), (1, 0), (0, 1), (1, 1), (.5, 0), (.5, 1), (0, .5), (1, .5), (.5, .5)):
+        qx = (X[:-1, :-1] * (1 - fa) + X[1:, :-1] * fa) * (1 - fb) + (X[:-1, 1:] * (1 - fa) + X[1:, 1:] * fa) * fb
+        qz = (Z[:-1, :-1] * (1 - fa) + Z[1:, :-1] * fa) * (1 - fb) + (Z[:-1, 1:] * (1 - fa) + Z[1:, 1:] * fa) * fb
+        cv &= fn(qx, qz)
+    return cv
 
 
 def near_patch(x, z):
@@ -494,6 +593,10 @@ def ring_mesh(m, n_around=248):
     idx = np.arange(ny * nxx).reshape(ny, nxx)
     a, b, c, d = idx[:-1, :-1], idx[1:, :-1], idx[:-1, 1:], idx[1:, 1:]
     keep = np.maximum(np.maximum(H[:-1, :-1], H[1:, :-1]), np.maximum(H[:-1, 1:], H[1:, 1:])) > -2.4
+    # Sous une dalle fine, l'anneau ne sert à rien et, sur la falaise, ses grandes mailles ressortaient devant elle en
+    # lames et en pyramides couleur sable (3,2 m plus bas ne suffisent pas sur une paroi) : on ne trace pas les mailles
+    # entièrement couvertes.
+    keep &= ~cells_in(X, Z, covered)
     tr = np.concatenate([np.stack([a[keep], b[keep], c[keep]], 1), np.stack([c[keep], b[keep], d[keep]], 1)])
     v = np.stack([X.ravel(), np.maximum(H, -3.4).ravel(), Z.ravel()], 1)
     mm = Mesh()
@@ -518,7 +621,7 @@ def floor_map():
     X, Z = np.meshgrid(x0 + np.arange(w) + .5, z0 + np.arange(h) + .5)
     H, R = land(X, Z)
     fine = np.zeros_like(H)
-    for (a, b, c, d), stp in zip(PATCHES, (2.5, 10.0, 10.0, 4.0, 5.0)):
+    for (a, b, c, d), stp in zip(PATCHES, PATCH_STEP):
         if stp < 6:
             fine = np.maximum(fine, ((X >= a) & (X <= b) & (Z >= c) & (Z <= d)).astype(float))
     H = H + cliff_detail(X, Z, H, R) * ss(1.0, 8.0, rect_sd(X, Z)) * fine
@@ -600,6 +703,65 @@ def boulder(m, o, r, h, seed, sub=2, sink=.35, k=ROCK, col_shift=0.0):
     c = c * (.76 + .24 * ss(-.1, 1.0, (p[:, 1] - o[1]) / max(h, .1)))[:, None]
     c = c * np.where(hard, 1.0, .92)[:, None]
     m.flat(p, c, f, 0, k)
+
+
+def boulder_hq(m, o, r, h, seed, sink=.35):
+    """Rocher de l'aire, High et au-delà : même bloc que boulder() (mêmes tirages : même contour, dans le rayon de la
+    collision), mais des bancs en gradins francs, des diaclases en creux, des arêtes nettes et des pans lisses
+    (crease). La couleur du sommet ne porte pas la teinte : rouge = ombrage (pied, lits en retrait), vert = rang du
+    banc / 16 dans le pendage du rocher, bleu = sable déposé (replats, pied) ; les jeux en tirent les bancs au pixel."""
+    v, f = ico(3)
+    lr = np.random.default_rng(seed)
+    an = lr.uniform(0, 6.283)
+    rot_ = np.array([[math.cos(an), 0, math.sin(an)], [0, 1, 0], [-math.sin(an), 0, math.cos(an)]])
+    vr = v @ rot_
+    d = (vr / (np.abs(vr) ** 3.4).sum(1)[:, None] ** (1 / 3.4)) @ rot_.T
+    d = d * (.84 + .3 * fbm(d[:, 0] * 1.3 + seed, d[:, 2] * 1.3 + d[:, 1] * 1.7, 3, seed))[:, None]
+    for _ in range(9):
+        a = lr.normal(size=3)
+        a[1] *= .5
+        a /= np.linalg.norm(a)
+        over = d @ a - lr.uniform(.62, .95)
+        d = d - np.outer(np.maximum(over, 0), a)
+    y = d[:, 1]
+    dip = lr.uniform(-.3, .3, 2)
+    q = (y + d[:, 0] * dip[0] + d[:, 2] * dip[1]) * lr.uniform(1.6, 2.4) + seed * .37
+    q = q + .35 * vn(d[:, 0] * 1.5 + seed, d[:, 2] * 1.5, seed)
+    qi = np.floor(q).astype(np.int64)
+    fq = q - qi
+    hard = h2(qi, 0, seed) > .35
+    # Gradins : les lits durs avancent, les tendres reculent, bords francs ; fines lamines dans chaque banc.
+    lay = np.where(hard, .045, -.05) * ss(0, .1, fq) * ss(1, .88, fq)
+    lay = lay + .012 * np.sin(q * 31.4) * ss(.15, .3, fq) * ss(.9, .7, fq)
+    lay = lay + .02 * (ridged(d[:, 0] * 3.1 + seed, d[:, 2] * 3.1 + y * 2.2, 2, seed + 1) - .5)
+    # Diaclases : deux ou trois plans verticaux où la roche s'ouvre en sillon.
+    for _ in range(2 + seed % 2):
+        ja = lr.uniform(0, math.pi)
+        jd = d[:, 0] * math.cos(ja) + d[:, 2] * math.sin(ja) - lr.uniform(-.45, .45)
+        lay = lay - .07 * np.exp(-(jd / .05) ** 2) * ss(-.2, .1, y)
+    d[:, 0] *= 1 + lay
+    d[:, 2] *= 1 + lay
+    d[:, 1] = np.where(y > .5, .5 + (y - .5) * .5, y)
+    sc = np.minimum(1.0, 1.0 / np.maximum(np.hypot(d[:, 0], d[:, 2]), 1e-6))
+    d[:, 0] *= sc
+    d[:, 2] *= sc
+    p = d * [r, h * .8, r] + [0, h * (.5 - sink), 0]
+    p = p + np.asarray(o, np.float64)
+    hh = (p[:, 1] - o[1]) / max(h, .1)
+    # Normale approchée (lissée) pour le dépôt de sable : replats et pied.
+    tn = np.zeros_like(p)
+    fa = np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]])
+    for i in range(3):
+        np.add.at(tn, f[:, i], fa)
+    tn /= np.maximum(np.linalg.norm(tn, axis=1, keepdims=True), 1e-9)
+    if (tn * (p - p.mean(0))).sum() < 0:
+        tn = -tn
+    sand = np.clip(ss(.62, .95, tn[:, 1]) * (.55 + .6 * vn(p[:, 0] * .9, p[:, 2] * .9, seed + 5)) + ss(.16, .02, hh) * .8, 0, 1)
+    shade = (.72 + .28 * ss(-.05, .8, hh)) * np.where(hard, 1.0, .92)
+    q0 = math.floor(q.min()) - seed % 5
+    assert q.max() - q0 < 15.5, "trop de bancs pour un octet"
+    c = np.stack([shade, (q - q0) / 16.0, sand], 1) * 255.0
+    m.crease(p, c, f, 0, BLOC, 50.0)
 
 
 # ---------------------------------------------------------------- banderoles
@@ -966,8 +1128,8 @@ def tuft(m, seed, r=.34, h=.8, blades=8):
         mid = b0 + d * lean * .3 + [0, hh * .55, 0]
         tip = b0 + d * lean + np.array([WIND[0], 0, WIND[1]]) * hh * .22 + [0, hh, 0]
         v = np.array([b0 - s * wd, b0 + s * wd, mid - s * wd * .7, mid + s * wd * .7, tip])
-        g0 = C(118, 122, 70) * lr.uniform(.8, 1.1)
-        g1 = C(198, 186, 120) * lr.uniform(.85, 1.1)
+        g0 = C(150, 146, 84) * lr.uniform(.8, 1.1)       # paille verte au pied, blonde en pointe (soleil bas)
+        g1 = C(232, 214, 146) * lr.uniform(.85, 1.1)
         m.add(v, [0, 1, 0], [g0 * .7, g0 * .7, g0 + (g1 - g0) * .5, g0 + (g1 - g0) * .5, g1], [[0, 1, 2], [1, 3, 2], [2, 3, 4]], [0, 0, .4, .4, 1], LEAF)
 
 
@@ -1004,6 +1166,52 @@ def tree(m, x, z, h, seed):
         m.cyl(pts[-2], c - [0, h * .04, 0], .07 * h / 7, .04 * h / 7, 4, C(88, 72, 60), MAT, False)
 
 
+def pine(m, x, z, h, seed):
+    """Pin de côte couché par le vent (High et au-delà) : tronc penché, charpentières visibles, houppier en plateaux
+    faits de touffes serrées, claires dessus, sombres dessous, avec du jour entre elles."""
+    lr = np.random.default_rng(seed)
+    o = np.array([x, gy(x, z) - .2, z])
+    wv = np.array([WIND[0], 0, WIND[1]])
+    sd = np.cross(wv, [0, 1, 0])
+    bark = C(112, 84, 64)
+    r0 = .3 * h / 7
+    pts = [o]
+    for i in range(1, 6):
+        f = i / 5
+        pts.append(o + [0, h * .6 * f, 0] + wv * h * .36 * f ** 1.8 + lr.normal(0, .1, 3) * [1, 0, 1])
+    for i in range(5):
+        m.cyl(pts[i], pts[i + 1], r0 * (1 - .14 * i), r0 * (1 - .14 * (i + 1)), 7, bark * lr.uniform(.88, 1.06), MAT, False)
+    top = pts[-1]
+
+    lo, hi = C(34, 50, 36), C(102, 120, 62)
+
+    def blob(c, r, i, sub, flat):
+        """Masse d'aiguilles : boule bosselée, dessous aplati et sombre, dessus clair."""
+        v, f = ico(sub)
+        d = v * (.7 + .6 * fbm(v[:, 0] * 2.2 + seed + i * 3.1, v[:, 2] * 2.2 + v[:, 1] * 1.3, 2, seed + i))[:, None]
+        d[:, 1] = np.where(d[:, 1] > 0, d[:, 1], d[:, 1] * .5)
+        p = d * [r, r * flat, r] + c
+        col = lo + (hi - lo) * ss(-.35, .8, d[:, 1])[:, None]
+        m.smooth(p, col * lr.uniform(.82, 1.12), f, .22 + .26 * np.clip(d[:, 1], 0, 1), LEAF)
+
+    nb = 4 + seed % 2
+    for b in range(nb):
+        a = (b / (nb - 1) - .5) * 2.1 + lr.uniform(-.2, .2)
+        dh = wv * math.cos(a) + sd * math.sin(a)
+        ln = h * lr.uniform(.26, .4)
+        e = top + dh * ln + [0, h * lr.uniform(.07, .24), 0]
+        mid = top + dh * ln * .5 + [0, h * lr.uniform(.0, .06), 0]
+        m.cyl(top - [0, h * .03, 0], mid, r0 * .36, r0 * .25, 5, bark * .92, MAT, False)
+        m.cyl(mid, e, r0 * .25, r0 * .12, 5, bark * .86, MAT, False)
+        r = h * lr.uniform(.16, .21)
+        blob(e + [0, r * .2, 0], r, b * 11, 1, .6)
+        # Touffes au bord de la masse : la silhouette se découpe, on voit le ciel entre elles.
+        for j in range(7):
+            an = lr.uniform(0, 6.283)
+            off = np.array([math.cos(an), 0, math.sin(an)]) * r * lr.uniform(.7, 1.15) + wv * r * .25 + [0, r * lr.uniform(-.05, .5), 0]
+            blob(e + off, r * lr.uniform(.34, .52), b * 11 + j + 1, 0, .72)
+
+
 # ---------------------------------------------------------------- tour de l'enceinte
 
 def wall_points(step, off=.7):
@@ -1027,6 +1235,61 @@ def wall_points(step, off=.7):
     return out
 
 
+def tri_h(Hg, b, a, u, v):
+    """Hauteur dans la maille (rang b, colonne a) d'une dalle, à la fraction u en x et v en z, sur les deux triangles
+    tels que grid les trace (diagonale du coin x+ au coin z+)."""
+    h00, h01, h10, h11 = Hg[b, a], Hg[b, a + 1], Hg[b + 1, a], Hg[b + 1, a + 1]
+    return np.where(u + v <= 1, h00 + (h01 - h00) * u + (h10 - h00) * v, h11 + (h10 - h11) * (1 - u) + (h01 - h11) * (1 - v))
+
+
+def under_check(i, X, Z, keep, H, H0, zone, fines, min_y=-2.2):
+    """Contrôles de la découpe de la dalle grossière i sous les dalles fines (rangs, mailles tracées, hauteurs) :
+    1. toute la terre d'une maille retirée est sous une maille tracée d'une dalle fine, hors de son rang de bord ;
+    2. dans la zone des dalles fines, les triangles gardés de la dalle grossière (mailles de transition comprises)
+       ne dépassent nulle part ceux de la dalle fine de plus d'un mètre : 9 x 9 points par maille. À la lisière de la
+       zone la dalle grossière n'a pas encore plongé : les deux nappes s'y croisent, à l'écart d'échantillonnage près.
+    Rend le plus grand dépassement, en mètres (négatif : la dalle grossière reste partout dessous)."""
+    def cell(px, pz):                                  # le point est-il dans une maille fine tracée, hors rang de bord ?
+        ok = np.zeros(px.shape, bool)
+        for xs, zs, fk, _ in fines:
+            a, b = np.searchsorted(xs, px, side="right") - 1, np.searchsorted(zs, pz, side="right") - 1
+            ins = (a >= 1) & (b >= 1) & (a < fk.shape[1] - 1) & (b < fk.shape[0] - 1)
+            ok[ins] |= fk[b[ins], a[ins]]
+        return ok
+
+    def height(px, pz):                                # hauteur tracée de la dalle fine la plus haute, -inf hors des mailles tracées
+        h = np.full(px.shape, -np.inf)
+        for xs, zs, fk, fh in fines:
+            ins = (px >= xs[1]) & (px <= xs[-2]) & (pz >= zs[1]) & (pz <= zs[-2])
+            a = np.clip(np.searchsorted(xs, px[ins], side="right") - 1, 1, len(xs) - 3)
+            b = np.clip(np.searchsorted(zs, pz[ins], side="right") - 1, 1, len(zs) - 3)
+            u, v = (px[ins] - xs[a]) / (xs[a + 1] - xs[a]), (pz[ins] - zs[b]) / (zs[b + 1] - zs[b])
+            h[ins] = np.maximum(h[ins], np.where(fk[b, a], tri_h(np.maximum(fh, min_y - 1), b, a, u, v), -np.inf))
+        return h
+
+    land_cell = np.maximum(np.maximum(H0[:-1, :-1], H0[1:, :-1]), np.maximum(H0[:-1, 1:], H0[1:, 1:])) > min_y
+    gone = cells_in(X, Z, zone) & land_cell
+    bad = 0
+    for fa in (.1, .3, .5, .7, .9):
+        for fb in (.1, .3, .5, .7, .9):
+            px = ((X[:-1, :-1] * (1 - fa) + X[1:, :-1] * fa) * (1 - fb) + (X[:-1, 1:] * (1 - fa) + X[1:, 1:] * fa) * fb)[gone]
+            pz = ((Z[:-1, :-1] * (1 - fa) + Z[1:, :-1] * fa) * (1 - fb) + (Z[:-1, 1:] * (1 - fa) + Z[1:, 1:] * fa) * fb)[gone]
+            bad += int((~cell(px, pz) & (land(px, pz)[0] > -.5)).sum())
+    assert bad == 0, "dalle %d : %d points de terre sans dalle fine sous une maille retirée" % (i, bad)
+    low = zone(X, Z)
+    edge = keep & (low[:-1, :-1] | low[1:, :-1] | low[:-1, 1:] | low[1:, 1:])       # mailles gardées qui entrent dans la zone
+    jb, ia = np.nonzero(edge)
+    gap = [np.array([np.inf])]
+    for v in np.linspace(0, 1, 9):
+        for u in np.linspace(0, 1, 9):
+            px, pz = X[jb, ia] + (X[jb, ia + 1] - X[jb, ia]) * u, Z[jb, ia] + (Z[jb + 1, ia] - Z[jb, ia]) * v
+            g = height(px, pz) - tri_h(np.maximum(H, min_y - 1), jb, ia, u, v)
+            gap.append(g[zone(px, pz) & np.isfinite(g)])
+    over = -float(np.concatenate(gap).min())
+    assert over < 1.0, "dalle %d : dans la zone des dalles fines, la dalle grossière dépasse la fine de %.2f m" % (i, over)
+    return over
+
+
 def build():
     chunks = []
     # --- relief
@@ -1034,17 +1297,28 @@ def build():
     ring_mesh(ring)
     chunks.append(ring)
     for q0, q1, k in ((2, 3, 1.0), (0, 1, 2.0)):
-        for (x0, x1, z0, z1), stp, sh in zip(PATCHES, (2.5, 10.0, 10.0, 4.0, 5.0), (5, 4, 4, 5, 5)):
-            s = stp * k
-            xs, zs = np.arange(x0, x1 + s * .5, s), np.arange(z0, z1 + s * .5, s)
+        ms, kept = {}, {}
+        for i in sorted(range(len(PATCHES)), key=lambda j: j in PATCH_UNDER):      # les dalles fines d'abord
+            xs, zs = patch_axes(i, k)
             X, Z = np.meshgrid(xs, zs)
-            m = Mesh(shift=sh, qmin=q0, qmax=q1)
-            grid(m, X, Z, 3.4, cliff_detail)
-            chunks.append(m)
+            g = PATCH_MESH[i]
+            if g not in ms:
+                ms[g] = Mesh(shift=PATCH_SHIFT[g], qmin=q0, qmax=q1)
+            fine = PATCH_UNDER.get(i)
+            zone = (lambda x, z, f=fine, k=k: full(x, z, f, k)) if fine else None
+            keep, H, H0 = grid(ms[g], X, Z, 3.4, cliff_detail, cliff=q0 >= 2, skip=zone, drop=UNDER_DROP)
+            kept[i] = (xs, zs, keep, H)
+            if fine:
+                print("  dalle %d sous les dalles fines, pas x %d : dépassement maximal %.2f m" % (i, k, under_check(i, X, Z, keep, H, H0, zone, [kept[j] for j in fine])))
+        chunks += [ms[g] for g in sorted(ms)]
     # --- rochers pleins (mêmes centres, rayons et hauteurs que les collisions), éboulis, îlots
+    # Rochers de l'aire : facettes en Low et Standard, bancs au pixel au-delà ; chacun des deux blocs porte aussi les
+    # éboulis et les îlots (un seul dessin par niveau, comme avant). Drapeau 2 : les téléphones gardent les facettes.
     rocks = Mesh(shift=5)
+    rocks_lo, rocks_hi = Mesh(shift=5, qmax=1, flags=2), Mesh(shift=5, qmin=2, flags=2)
     for i, (x, z, r, h) in enumerate(P.ROCKS):
-        boulder(rocks, (x, float(P.height(x, z)), z), r, h + .5, 200 + i, 3, .22)
+        boulder(rocks_lo, (x, float(P.height(x, z)), z), r, h + .5, 200 + i, 3, .22)
+        boulder_hq(rocks_hi, (x, float(P.height(x, z)), z), r, h + .5, 200 + i, .22)
     lr = np.random.default_rng(5)
     for i in range(46):                                # éboulis au pied de la falaise, hors de l'aire
         z = lr.uniform(-84, 150)
@@ -1056,7 +1330,9 @@ def build():
     for i, (x, z) in enumerate([(106, -64), (112, -70), (118, -78), (101, -74), (126, -90), (140, -98), (-116, -66), (-126, -72)]):
         r = 1.6 + (i * 37 % 10) * .16
         boulder(rocks, (x, -.4, z), r, r * 1.3, 400 + i, 1, .25)
-    chunks.append(rocks)
+    rocks_lo.extend(rocks)
+    rocks_hi.extend(rocks)
+    chunks += [rocks_lo, rocks_hi]
     # Petits blocs répétés sur le plateau et au pied des rochers (sans collision : ils restent sous la garde au sol).
     for v in range(2):
         pr = Mesh(shift=8, kind=1)
@@ -1192,7 +1468,10 @@ def build():
         tp[(0, 1, 1, 2)[n % 4]].inst.append((x, y - .03, z, lr.uniform(0, 6.28), s, s * lr.uniform(.85, 1.2), lr.uniform(170, 255), q))
         n += 1
     chunks += tp
+    # Arbres : plateaux lisses en Standard, pins détaillés au-delà ; chaque bloc porte aussi les buissons (un seul dessin
+    # par niveau, comme avant). Drapeau 2 : les téléphones gardent les arbres d'origine.
     veg = Mesh(shift=5, qmin=1)
+    veg_lo, veg_hi = Mesh(shift=5, qmin=1, qmax=1, flags=2), Mesh(shift=5, qmin=2, flags=2)
     for i in range(150):
         x, z = lr.uniform(-320, 420), lr.uniform(84, 330)
         hh, rk = land(np.float64(x), np.float64(z))
@@ -1203,8 +1482,11 @@ def build():
         bush(veg, (x, float(hh) - .15, z), r, r * lr.uniform(.4, .65), 600 + i, C(92, 108, 62) * lr.uniform(.8, 1.15))
     for i, (x, z, h) in enumerate([(150, 96, 9), (162, 60, 11), (171, 18, 8), (158, -30, 10), (176, -64, 9), (148, 138, 12), (190, 110, 10), (-150, 150, 9), (-196, 166, 11), (-40, 172, 10),
                                    (60, 168, 12), (24, 176, 9), (210, 20, 11), (226, -40, 9), (-110, 176, 10), (110, 176, 11)]):
-        tree(veg, x, z, h, 700 + i)
-    chunks.append(veg)
+        tree(veg_lo, x, z, h, 700 + i)
+        pine(veg_hi, x, z, h, 700 + i)
+    veg_lo.extend(veg)
+    veg_hi.extend(veg)
+    chunks += [veg_lo, veg_hi]
     out = []
     for c in chunks:
         out += split(c) if c.nv > 60000 else [c]

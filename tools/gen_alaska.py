@@ -47,6 +47,7 @@ lerp = P.lerp
 
 ROOT = Path(__file__).resolve().parent.parent
 FAR, NEAR, GLOW, TREE, TREE_FAR, INST, SPRITE, PANEL, ADD = range(9)
+ROCK = 9                                        # rochers de l'aire : variante 0 à facettes (Low, Standard, téléphone), 1 détaillée (High et au-delà)
 MOON = np.array(P.MOON) / np.linalg.norm(P.MOON)
 TWI = np.array(P.TWI) / np.linalg.norm(P.TWI)
 LAKE_Y = -P.LAKE[4]
@@ -380,6 +381,49 @@ def rock(m, cx, cy, cz, r, h, seed, sub=2):
     m.flat(tris, col)
 
 
+def rock_hero(m, cx, cy, cz, r, h, seed):
+    """Rocher de l'aire, High et au-delà : le même bloc éclaté que rock() (mêmes tirages : même contour, celui de la
+    collision), maillé quatre fois plus fin, arêtes émoussées, relief sur deux échelles, pans lisses et cassures nettes
+    (normales par angle). La couleur du sommet ne porte que la roche (veines, pied sombre) : le grain, les fissures et
+    la neige posée sont calculés au pixel par les jeux (shaders/alaska_rock.gdshader, rockM et akRk dans docs/index.html)."""
+    v, f = icosphere(3)
+    rng = np.random.default_rng(900 + int(seed * 13) % 100000)
+    sx, sz = seed * 7.13, seed * 3.71
+    nk = 9 + int(rng.integers(0, 4))
+    az = rng.uniform(0, 2 * np.pi, nk)
+    el = np.concatenate([[rng.uniform(1.15, 1.4)], rng.uniform(-.15, .75, nk - 1)])
+    pn = np.stack([np.cos(el) * np.cos(az), np.sin(el), np.cos(el) * np.sin(az)], 1)
+    pc = np.concatenate([[rng.uniform(.62, .78)], rng.uniform(.66, .96, nk - 1)])
+    dn = np.clip(v @ pn.T, 1e-3, None)
+    dist = np.minimum(pc[None, :] / dn, 4.0)
+    d = np.minimum(-np.log(np.exp(-48.0 * dist).sum(1)) / 48.0, 1.0)          # minimum adouci : arêtes à peine émoussées
+    d = d * (1 + .07 * (fbm(v[:, 0] * 2.3 + sx, v[:, 2] * 2.3 + v[:, 1] * 1.7 + sz) - .5)
+             + .035 * (fbm(v[:, 0] * 7.1 + sz, v[:, 2] * 7.1 + v[:, 1] * 5.3 + sx) - .5))
+    q = v * d[:, None]
+    q[:, 1] = np.where(q[:, 1] > 0, q[:, 1], q[:, 1] * .45)
+    p = q * np.array([r * 1.12, h * 1.22, r * 1.12]) + np.array([cx, cy + h * .08, cz])
+    g = vnoise(p[:, 0] * .5 + sx, p[:, 1] * 3.4 + vnoise(p[:, 0] * .7 + sz, p[:, 2] * .7) * 2.0)
+    col = ROCK_C[0] * (1 - g[:, None]) + ROCK_C[1] * g[:, None]
+    col = col * (.66 + .34 * np.clip((p[:, 1] - cy) / h, 0, 1))[:, None]
+    # Normales : moyenne des faces voisines à moins de 30 degrés (pans lisses, cassures nettes).
+    fa = np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]])
+    fn = fa / np.maximum(np.linalg.norm(fa, axis=1, keepdims=True), 1e-12)
+    inc = [[] for _ in range(len(p))]
+    for fi, t in enumerate(f):
+        for vi in t:
+            inc[vi].append(fi)
+    ca = np.cos(np.radians(30.0))
+    cn = np.zeros((len(f), 3, 3))
+    for fi, t in enumerate(f):
+        for j, vi in enumerate(t):
+            fs = np.array(inc[vi])
+            cn[fi, j] = fa[fs[fn[fs] @ fn[fi] >= ca]].sum(0)
+    cn = cn.reshape(-1, 3)
+    cn /= np.maximum(np.linalg.norm(cn, axis=1, keepdims=True), 1e-12)
+    ci = np.asarray(f).ravel()
+    m.add(p[ci], cn, col[ci], np.arange(len(ci)))
+
+
 # ---------------------------------------------------------------- sapins
 
 def conifer(variant, far=False):
@@ -430,6 +474,83 @@ def conifer(variant, far=False):
                 idx2 += [n, i, (i + 1) % n]
             m.add(np.concatenate([ring, cpt]), np.tile([[0, -1, 0]], (n + 1, 1)), green0 * .55, idx2)
         y = yb + (ya - yb) * (.5 if not far else .56)
+    return m, H
+
+
+def conifer_hero(variant):
+    """Sapin proche détaillé (High et au-delà, sur ordinateur) : mêmes hauteur, envergure et tronc dégagé que conifer(),
+    mais des verticilles de branches séparées qui retombent sous la neige. Chaque branche porte un coussin de neige
+    (dessus lisse), une frange de rameaux sombres, en dents, qui pend de ses bords et un dessous à l'ombre ; un cône sombre ferme
+    le cœur de l'arbre. Vert et blanc alternent donc d'eux-mêmes, de près comme de loin."""
+    m = Mesh()
+    H, R0, _ = [(11.0, 2.5, 6), (13.5, 2.2, 7), (8.0, 2.4, 5), (10.0, 2.9, 5)][variant % 4]
+    rng = np.random.default_rng(140 + variant)
+    up = np.array([0.0, 1.0, 0.0])
+    green0, green1 = C(16, 38, 34), C(40, 72, 58)
+
+    def put(p, nn, cc, idx):
+        """Triangles tournés du côté de leurs normales (sens trigonométrique vu de l'extérieur)."""
+        t = np.asarray(idx).reshape(-1, 3)
+        gn = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
+        flip = (gn * nn[t].mean(1)).sum(1) < 0
+        t[flip] = t[flip][:, ::-1]
+        m.add(p, nn, cc, t.reshape(-1))
+
+    cyl(m, [0, -.3, 0], [0, H * .46, 0], .36, .2, C(58, 46, 40), 7, cap=False)
+    # Premier verticille plus haut que le premier étage de conifer() : ses branches retombent jusqu'à la même hauteur
+    # (tronc dégagé, les voitures passent dessous).
+    y0, y1 = H * .2 + R0 * .55, H * .95
+    # Cœur : on ne voit pas le ciel à travers l'arbre.
+    cyl(m, [0, y0 + .1, 0], [0, y1, 0], R0 * .36, .03, green0 * .5, 7, cap=False)
+    NW = int(round(H * .82)) + 2
+    for k in range(NW):
+        f = k / (NW - 1)
+        y = y0 + (y1 - y0) * f ** .9
+        Lk = R0 * (1 - f) ** .8 * .98 + .16
+        nb = int(round(8 - 3.6 * f))
+        a0 = rng.uniform(0, 2 * np.pi)
+        for b in range(nb):
+            a = a0 + (b + rng.uniform(-.2, .2)) / nb * 2 * np.pi
+            L = Lk * rng.uniform(.8, 1.12)
+            droop = L * rng.uniform(.22, .34) * (1 - .3 * f)
+            W = L * rng.uniform(.33, .43) * (1 + .35 * f)
+            hang = L * rng.uniform(.12, .19) + .05
+            d = np.array([np.cos(a), 0.0, np.sin(a)])
+            s = np.array([-np.sin(a), 0.0, np.cos(a)])
+            R = d * .1 + up * (y + L * .05)
+            M = d * L * .52 + up * (y + L * .07 - droop * .2)
+            T = d * L + up * (y - droop)
+            E = [d * L * .58 + s * (W * q) + up * (y - droop * .5 - W * .24) for q in (-1, 1)]
+            RL = d * .1 + up * (y - hang * .7)
+            F = [e - up * hang - d * L * .05 - s * (W * .1 * q) for e, q in zip(E, (-1, 1))]
+            FT = T - up * hang * .7 - d * L * .1
+            sn = SNOW * rng.uniform(.9, 1.0)
+            if rng.uniform() < .16:               # branche déchargée : sa neige est tombée, le vert reparaît
+                sn = sn * .5 + green1 * .62
+            tipc = sn * .7 + green1 * .3
+            edge = sn * .9
+            # Coussin de neige : quatre facettes lissées (normales vers le haut au faîte, vers l'extérieur aux bords).
+            p = np.array([R, M, T, E[0], E[1]])
+            nn = np.array([up, up * .95 + d * .2, up * .7 + d * .6, up * .72 - s * .68, up * .72 + s * .68])
+            nn /= np.linalg.norm(nn, axis=1, keepdims=True)
+            put(p, nn, np.array([sn * .96, sn, tipc, edge, edge]), [0, 3, 1, 1, 3, 2, 0, 1, 4, 1, 2, 4])
+            # Frange d'aiguilles : vert au bord de la neige, sombre en bas.
+            g = (green0 * (1 - f * .4) + green1 * (f * .4)) * rng.uniform(.85, 1.2)
+            # Quatre dents par bord, de longueurs inégales : de près, la branche se découpe en rameaux qui pendent au lieu
+            # de finir en tranche droite.
+            for q, e in ((-1, E[0]), (1, E[1])):
+                no = up * -.25 + s * q * .8 + d * .35
+                no /= np.linalg.norm(no)
+                out = (s * q * .7 + d * .3) * hang * .3
+                A = [R + (e - R) * .18, R + (e - R) * .62, e, e + (T - e) * .5, T]
+                ap = [(A[i] + A[i + 1]) / 2 - up * hang * u * rng.uniform(.75, 1.35) + out for i, u in enumerate((.7, 1.0, 1.1, .85))]
+                cc = np.array([g * 1.2 + SNOW * .1] * 5 + [g * .5] * 4)
+                put(np.array(A + ap), np.tile(no, (9, 1)), cc, [0, 1, 5, 1, 2, 6, 2, 3, 7, 3, 4, 8])
+            if f < .5:
+                # Dessous : à l'ombre, vu quand on passe sous les branches basses.
+                put(np.array([RL, F[0], FT, F[1]]), np.tile(-up, (4, 1)), np.tile(green0 * .42, (4, 1)), [0, 2, 1, 0, 3, 2])
+    # Flèche : la pointe enneigée.
+    cyl(m, [0, y1 - .5, 0], [0, H, 0], R0 * .085, .0, green1 * .8 + SNOW * .2, 5, cap=False, col_b=SNOW * .97)
     return m, H
 
 
@@ -710,8 +831,12 @@ def main():
     M = dict(near=Mesh(), hi=Mesh(), lit=Mesh(), add=Mesh(), panel=Mesh(), far_b=Mesh(), sprites=[])
     B.build(sys.modules[__name__], M)
     # Rochers fixes de l'aire, blocs épars hors de l'enceinte.
+    rk_lo, rk_hi = Mesh(), Mesh()
     for x, z, r, h, sd in P.ROCKS:
-        rock(M["near"], x, float(P.height(np.array(x), np.array(z))), z, r, h, sd)
+        rock(rk_lo, x, float(P.height(np.array(x), np.array(z))), z, r, h, sd)
+        rock_hero(rk_hi, x, float(P.height(np.array(x), np.array(z))), z, r, h, sd)
+    stats["rochers de l'aire (facettes)"] = (rk_lo.nv, sum(len(i) for i in rk_lo.i) // 3)
+    stats["rochers de l'aire (détaillés)"] = (rk_hi.nv, sum(len(i) for i in rk_hi.i) // 3)
     for i in range(46):
         a, d = rng.uniform(0, 6.28), rng.uniform(8.0, 70.0)
         rw = float(wall_radius(np.array([a]))[0])
@@ -729,6 +854,8 @@ def main():
     chunks += split(far, FAR, 0, 5)
     chunks += split(M["near"], NEAR, 0, 6)
     chunks += split(M["hi"], NEAR, 1, 6)
+    chunks += split(rk_lo, ROCK, 0, 6, 0)
+    chunks += split(rk_hi, ROCK, 2, 6, 1)
     chunks += split(M["lit"], GLOW, 0, 6)
     chunks += split(M["add"], ADD, 0, 5)
     chunks += split(M["panel"], PANEL, 0, 6)
@@ -739,6 +866,10 @@ def main():
         tm, H = conifer(v)
         chunks += split(tm, TREE, 0, 8, v)
         stats["sapin %d" % v] = (tm.nv, sum(len(i) for i in tm.i) // 3)
+    for v in range(4):                # modèles détaillés : variantes 4 à 7, à partir de High (les chargeurs s'en passent sinon)
+        tm, H = conifer_hero(v)
+        chunks += split(tm, TREE, 2, 8, 4 + v)
+        stats["sapin détaillé %d" % v] = (tm.nv, sum(len(i) for i in tm.i) // 3)
     for v in range(2):
         tm, H = conifer(v, True)
         chunks += split(tm, TREE_FAR, 0, 8, v)

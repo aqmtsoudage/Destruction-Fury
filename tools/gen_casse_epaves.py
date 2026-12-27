@@ -2,12 +2,15 @@
 """Cuit les épaves empilées de la Casse auto à partir des carrosseries du jeu.
 
 Usage :
-    python3 tools/gen_casse_epaves.py
+    python3 tools/gen_casse_epaves.py [piles|carcasses]      sans argument : les deux
+    Les sorties suivent les carrosseries du moment : ne refaire « piles » que si les épaves de l'aire de jeu doivent changer.
 
 Entrée : docs/veh/std/<id>.dfv.gz (cotes réelles, avant vers +Z, origine au sol).
 Sorties (le même contenu pour les deux versions du jeu) :
-    docs/maps/casse_epaves.bin             jeu web (lu par fetch)
+    docs/maps/casse_epaves.bin             jeu web (lu par fetch) : épaves des piles de l'aire de jeu
     assets/arenas/casse_epaves_data.gd     Godot (script : toujours inclus dans les exports)
+    docs/maps/casse_carcasses.bin          les mêmes voitures en CIBLE_LOIN triangles : carcasses des terrasses, vues de loin
+    assets/arenas/casse_carcasses_data.gd  Godot
 
 Pour chaque voiture : la caisse (peinture, bas de caisse, vitres, calandre), sans roues, ni intérieur,
 ni pièces détachables, est simplifiée par regroupement de sommets dans une grille (le pas est choisi pour
@@ -32,6 +35,7 @@ from dfv_to_glb import read_group         # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 IDS = ["ht", "wg", "sd", "jp", "x4"]      # compacte, break, berline, deux 4x4
 CIBLE = 900                               # triangles visés par voiture
+CIBLE_LOIN = 260                          # carcasses des terrasses : des centaines d'exemplaires, à 20 m et plus
 HAUT = 0.80                               # hauteur d'une épave écrasée (m) = un étage de pile (STACK_H 0,78 m) à 2 cm près
 # (type de groupe, matériau) -> 0 peinture, 1 bas de caisse sombre, 2 vitre
 GARDE = {("def", "paint"): 0, ("def", "btrim"): 1, ("def", "glass"): 2, ("static", "glass"): 2,
@@ -85,12 +89,12 @@ def simplifie(pos, tri, mat, h):
     return cp[used], remap[t], m
 
 
-def epave(ident):
+def epave(ident, cible=CIBLE):
     pos, tri, mat = charge(ident)
     best = None
     for h in np.arange(0.14, 0.60, 0.01):
         p, t, m = simplifie(pos, tri, mat, h)
-        if len(t) <= CIBLE:
+        if len(t) <= cible:
             best = (p, t, m, h)
             break
     if best is None:
@@ -103,25 +107,33 @@ def epave(ident):
     return p, t, m, h
 
 
-def main():
+def ecrit(nom, cible):
     out = bytearray(b"EPV1" + struct.pack("<B", len(IDS)))
     for ident in IDS:
-        p, t, m, h = epave(ident)
+        p, t, m, h = epave(ident, cible)
         q = np.clip(np.round(p * 2048.0), -32768, 32767).astype("<i2")
         out += ident.encode("ascii") + struct.pack("<HH", len(p), len(t))
         out += q.tobytes() + t.astype("<u2").tobytes() + m.astype("<u1").tobytes()
         print("%s : pas %.2f m, %d sommets, %d triangles, L %.2f l %.2f h %.2f" % (
             ident, h, len(p), len(t), np.ptp(p[:, 2]), np.ptp(p[:, 0]), np.ptp(p[:, 1])))
-    web = ROOT / "docs" / "maps" / "casse_epaves.bin"
+    web = ROOT / "docs" / "maps" / (nom + ".bin")
     web.write_bytes(bytes(out))
     # Godot : même contenu en base64 dans un script (les .bin ne sont pas exportés par défaut).
     # Un paquet par voiture pour que la lecture ne dépende pas de l'ordre.
     blob = base64.b64encode(bytes(out)).decode("ascii")
-    gd = ROOT / "assets" / "arenas" / "casse_epaves_data.gd"
+    gd = ROOT / "assets" / "arenas" / (nom + "_data.gd")
     gd.write_text("# Généré par tools/gen_casse_epaves.py : ne pas modifier à la main.\n"
-                  "extends RefCounted\n\n## Même contenu que docs/maps/casse_epaves.bin (format décrit dans le script).\n"
+                  "extends RefCounted\n\n## Même contenu que docs/maps/" + nom + ".bin (format décrit dans le script).\n"
                   "const B64 := \"" + blob + "\"\n")
     print("écrit", web.relative_to(ROOT), len(out), "octets ;", gd.relative_to(ROOT))
+
+
+def main():
+    quoi = sys.argv[1] if len(sys.argv) > 1 else ""
+    if quoi in ("", "piles"):
+        ecrit("casse_epaves", CIBLE)
+    if quoi in ("", "carcasses"):
+        ecrit("casse_carcasses", CIBLE_LOIN)
 
 
 if __name__ == "__main__":

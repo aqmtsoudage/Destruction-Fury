@@ -1,3 +1,66 @@
+# Une promenade dans les bois et Le Réveil du Volcan · claude/affectionate-sagan-iraedg
+
+## État livré · ombres de troncs adoucies, nappes d'herbe fondues, brindilles et rochers détaillés aux Bois ; lueur remontée, colonnes cassées et dalles irrégulières au Volcan, Web et Godot
+
+27 décembre 2026. Bois : ombres peintes des troncs nettes au pied et floues au bout, bord doux des ombres calculées à partir de High, touffes d'herbe aux couleurs de la clairière peinte, brindilles et branches mortes dans le sous-bois, rochers du plan en pierre cassée à lichen et mousse. Volcan : dernière lueur à 1,4 dans les deux jeux, colonnes de basalte aux têtes cassées, arêtes arrondies, tronçons de teinte inégale et creux sombres, dalles en pavage irrégulier aux joints sombres et aux longues fissures. Colonnes cassées et rochers détaillés commencent à High sur ordinateur ; Low, Standard et les téléphones gardent les modèles d'origine. Collisions, dangers du volcan et règles de jeu inchangés. Détail, mesures, essais retirés et contrôle indépendant dans log.md ; règles dans guides/agents/arenes.md. Même branche et même PR 265 que les arènes précédentes : les douze arènes du chantier sont traitées.
+
+- Ouvert : aux orgues du plan, une colonne tronquée laisse voir sous certains angles l'arrière non dessiné d'un pan voisin (relevé par le contrôle, non retrouvé sur les captures) ; l'ambiance du volcan garde un nombre par jeu (0,6 Web, 0,84 Godot) ; les images de sol n'ont pas de numéro de version dans leur adresse ; aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ et préréglage PC non vérifiés sur ces deux arènes.
+- Prochaine action : aucune en attente.
+
+# Alaska et Pacific Fury · claude/affectionate-sagan-iraedg
+
+## État livré · contre-jour rose, croûte de neige, sapins et rochers détaillés en Alaska ; falaise en strates, rochers de grès, pins et oyats à Pacific Fury, Web et Godot
+
+27 décembre 2026. Alaska : crépuscule en contre-jour rose (les voitures se détachent du bleu), croûte de neige en plaques hors des traces, sapins à branches dentelées près de l'aire, rochers de l'aire en granit fissuré coiffé de neige. Pacific Fury : falaise dont les strates sont calculées au pixel (plus d'étirement), lames et pyramides de sable de la paroi supprimées, rochers de l'aire en grès à bancs, pins sur le plateau, oyats blonds, moiré du sable réduit. Les détails ajoutés commencent à High sur ordinateur ; Low, Standard et les téléphones gardent les modèles d'origine. Collisions et règles de jeu inchangées. Détail, mesures, essais retirés et les trois contrôles indépendants dans log.md ; règles dans guides/agents/arenes.md. Même branche et même PR 265 que les arènes précédentes.
+
+- Ouvert : la « couture dans l'ombre » de Pacific Fury n'a pas été retrouvée (vues rapprochées avant et après, les deux jeux) : rien n'est corrigé sur ce point ; le pied de la falaise sort encore de l'eau en dents de scie au bout du promontoire, hors de l'aire (un essai de recalage sur le rivage a été retiré, détail dans log.md) ; à la jonction des deux dalles de la falaise, la dalle du promontoire passe par endroits devant l'autre (120 m², relevé par le contrôle de géométrie ; un essai de rideau à la lisière ouvrait une fente et a été retiré) ; aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ et préréglage PC non vérifiés sur ces deux arènes.
+- Prochaine action : Bois et Volcan faits, section en tête.
+
+# City et Champ de maïs · claude/affectionate-sagan-iraedg
+
+## État livré · arbres en images, vitrines en veilleuse, marquise animée et fumées à City ; arbres du lointain et terre au Champ de maïs ; objets percutables, Web et Godot
+
+27 décembre 2026. City : feuillus de la Clairière le long des trottoirs à partir de Standard sur ordinateur, vitrines éteintes dont on devine l'intérieur, ampoules qui courent sous la marquise du cinéma, fumée de six cheminées, chevalets, jardinières, bacs et panneaux à percuter. Champ de maïs : arbres ronds du lointain en images (format `MSL2` du lointain), terre de la cuvette moins rouge et moins uniforme, bidons de lait, sacs de grain et brouettes à percuter. Détail, mesures, essais retirés et contrôle indépendant dans log.md ; règles dans guides/agents/arenes.md. Même branche et même PR 265 que les arènes précédentes.
+
+- Ouvert : le feu de chaume essayé au Champ de maïs est retiré (il se lisait comme une trombe ou ne se voyait pas, détail dans log.md) ; aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ et préréglage PC non vérifiés sur ces deux arènes ; le passage du front sur les arbres en images du maïs est relu, pas rendu à l'instant de l'éclair.
+- Prochaine action : aucune en attente ; arènes restantes non traitées dans ce chantier : Alaska, Pacific Fury, Une promenade dans les bois, Le Réveil du Volcan.
+
+# Casse auto et Parking · claude/affectionate-sagan-iraedg
+
+## État livré · carcasses, brasero et soudure à la Casse ; arbres, épaves, sol usé, hangars et fumée au Parking ; objets percutables, Web et Godot
+
+26 décembre 2026. Casse auto : vraies carcasses sur les terrasses (les voitures du jeu simplifiées), film d'huile dans les flaques, brasero et arc de soudure à l'atelier, fûts, sièges et bidons à percuter. Parking : feuillus de la Clairière à partir de Standard sur ordinateur (ceux des îlots plient toujours), épaves brûlées lissées, couche d'usure du bitume, bardage des hangars refait, fumée de la cheminée et des épaves, bacs, séparateurs et panneaux à percuter. Détail, mesures, essais retirés et contrôle indépendant dans log.md ; règles dans guides/agents/arenes.md. Même branche et même PR 265 que les arènes précédentes.
+
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ et préréglage PC non vérifiés sur ces deux arènes. La lumière de nuit de la Casse n'a pas changé (essai d'ambiance plus claire non retenu).
+- Prochaine action : City et Champ de maïs, à la demande du propriétaire, avec la même exigence.
+
+# Skatepark et Dôme · claude/affectionate-sagan-iraedg
+
+## État livré · public en rangs et lumière du Dôme ; tours, sol, arbres et crépuscule du Skatepark, Web et Godot
+
+26 décembre 2026. Dôme : les rangs du Stade (public rendu dans Blender, sièges, escaliers, bouches d'accès) remplacent les figurines, lumière principale ramenée de 2,6 à 2,0, plafond en bac acier clair. Skatepark : tours du lointain redessinées (logements et bureaux, étages en retrait), faïençage du sol retiré, lumière de crépuscule avec contre-jour ambre, feuillus de la Clairière à la place des boules à partir de Standard sur ordinateur. Détail, mesures et contrôle indépendant dans log.md, règles dans guides/agents/arenes.md. Ajouté à la pull request [#265](https://github.com/aqmtsoudage/Destruction-Fury/pull/265), sans fusion automatique. Dôme, à la demande du propriétaire : salle seule, plus rien dehors (ni ville, ni abords, ni ciel, ni météo), fond noir ; vu d'en haut (menu, vue aérienne), le toit, ses lampes, l'écran central et sa couronne s'effacent pour laisser voir la salle.
+
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ non vérifié sur ces deux arènes.
+- Prochaine action : Casse auto et Parking faits, section en tête.
+
+# Relief des sols et préréglage « PC » · claude/affectionate-sagan-iraedg
+
+## État livré · bitume, herbe, terre et sable en volume, cinquième onglet de qualité, Web et Godot
+
+26 décembre 2026. Sols refaits dans Blender avec leur hauteur : relief et ombre propre dans dix arènes (Alaska et volcan gardent leur matière), dosés par préréglage ; Low sans relief. Préréglage « PC », ordinateur seulement : marques du sol, ciels, façades, usure et public deux fois plus fins. Détail, mesures et contrôle indépendant dans log.md, règles dans guides/agents/arenes.md et performances.md. Pull request [#265](https://github.com/aqmtsoudage/Destruction-Fury/pull/265), avec le Stade et la Clairière, sans fusion automatique. Branche posée sur la PR 263 : fusionner celle-ci d'abord.
+
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; fluidité du préréglage PC inconnue. Godot : l'atlas des sols et l'usure sont compressés en mémoire vidéo (fichiers `.import` suivis avec l'accord du propriétaire) ; le sable ne l'est pas, la compression adoucit son relief.
+- Prochaine action : Skatepark et Dôme faits, section en tête.
+
+# Stade et Clairière · claude/affectionate-sagan-iraedg
+
+## État livré · tribunes, forêt, muret, piste et lumière refaits, Web et Godot
+
+26 décembre 2026. Public de 120 personnes rendu dans Blender, tribunes couvertes, forêt en images éclairées par le soleil de l'heure, bitume usé, murets en béton et en bois. Détail, mesures et essais retirés dans log.md. Branche posée sur la PR 263 : fusionner celle-ci d'abord.
+
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur ; Forward+ non vérifié sur ces deux arènes.
+- Prochaine action : faite, section en tête.
+
 # Vue « Dynamique » · feat/realism-ingame
 
 ## État livré · cinquième vue du bouton « Vue », Web et Godot

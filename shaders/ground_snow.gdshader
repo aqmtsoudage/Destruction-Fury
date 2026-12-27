@@ -2,7 +2,8 @@
 // textures (peinture de tools/gen_ground.py paint_alaska, traces du match de scripts/arena/ground_marks.gd).
 // - ground_rt : R rugosité, G glace vive (0 neige, 1 glace), B ombre de contact (pied des rochers, des sapins, de la
 //   barrière, creux du ravin) ;
-// - neige : grain fin et grain moyen calculés (aucun atlas), ombres bleutées dans les creux, éclats cristallins qui
+// - neige : grain fin et grain moyen calculés (aucun atlas), croûte de vent en relief (High et plus), ombres bleutées
+//   dans les creux, éclats cristallins qui
 //   s'allument et s'éteignent avec le déplacement de la caméra (Standard et plus) ;
 // - glace : sombre et lisse, reflet du ciel selon l'angle (Fresnel), chemin de Lune étiré par le petit relief,
 //   reflet de l'aurore (Standard et plus) ;
@@ -58,6 +59,12 @@ float vn2(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hs2(i), hs2(i + vec2(1.0, 0.0)), f.x), mix(hs2(i + vec2(0.0, 1.0)), hs2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+// Bruit de valeur et ses deux dérivées (x : valeur ; yz : pente).
+vec3 vn2d(vec2 p) {
+	vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f), du = 6.0 * f * (1.0 - f);
+	float a = hs2(i), b = hs2(i + vec2(1.0, 0.0)), c = hs2(i + vec2(0.0, 1.0)), d = hs2(i + vec2(1.0, 1.0)), k = a - b - c + d;
+	return vec3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, du * vec2(b - a + k * u.y, c - a + k * u.x));
 }
 float rut(vec2 q) { return texture(rut_tex, (q + g_origin) / g_size).r * 0.255; }
 vec3 lin_srgb(vec3 c) {
@@ -119,6 +126,36 @@ void fragment() {
 	float grain = g1 * 0.55 + g2 * 0.45;
 	c *= mix(1.0, 0.88 + 0.24 * grain, near * (1.0 - ice) * 0.8);
 	c *= mix(1.0, 0.93 + 0.14 * g3, 1.0 - ice);
+	// Croûte de vent (High et au-delà) : longues congères et crêtes vives couchées dans le vent d'ouest. La pente va à
+	// la normale : la Lune et le crépuscule éclairent chacun leur versant. Chaque octave s'efface avant de passer sous
+	// le pixel ; la neige fraîche et les traces la lissent.
+	float crk = 0.0;
+	vec2 cg = vec2(0.0);
+	if (q_lv >= 2) {
+		float ck = (1.0 - ice) * (1.0 - rock) * (1.0 - 0.7 * fr_k) * (1.0 - smoothstep(0.0, 0.015, rd));
+		if (ck > 0.01) {
+			// Par plaques, et les crêtes serpentent.
+			ck *= 0.35 + 0.65 * smoothstep(0.3, 0.7, vn2(p * 0.045 + 21.0));
+			vec3 wv = vn2d(p * 0.05 + 13.0);
+			vec2 q = vec2(p.x + 0.17 * p.y, p.y - 0.17 * p.x + (wv.x - 0.5) * 3.0);
+			float fz = max(abs(ddx.y - 0.17 * ddx.x), abs(ddy.y - 0.17 * ddy.x));
+			float ka = ck * (1.0 - smoothstep(0.1, 0.28, fz * 0.8)), kn = 1.0 - smoothstep(0.1, 0.28, fz * 2.7), kb = ck * kn;
+			if (ka > 0.004) {
+				vec3 a = vn2d(q * vec2(0.19, 0.8) + 3.0);
+				float ra = 1.0 - abs(2.0 * a.x - 1.0);
+				float h = ra * ra * ka;
+				vec2 g = a.yz * vec2(0.19, 0.8) * (a.x > 0.5 ? -2.0 : 2.0) * 2.0 * ra * ka * 0.15;
+				if (kb > 0.004) {
+					vec3 b = vn2d(q * vec2(0.47, 2.7) + 7.0);
+					h = h * mix(1.0, 0.65, kn) + (1.0 - abs(2.0 * b.x - 1.0)) * 0.35 * kb;
+					g += b.yz * vec2(0.47, 2.7) * (b.x > 0.5 ? -2.0 : 2.0) * kb * 0.04;
+				}
+				cg = vec2(g.x - 0.17 * g.y, 0.17 * g.x + g.y) + g.y * wv.yz * 0.15;
+				crk = h;
+				c *= 1.0 + (h - 0.3 * ka) * 0.12;
+			}
+		}
+	}
 	// Ombres de contact : bleutées, jamais grises.
 	c *= mix(vec3(1.0), shade_tint, rt.b * 0.85 * (1.0 - 0.55 * fr_k));
 	c = mix(c, vec3(0.77, 0.81, 0.89), fr_k * 0.62);
@@ -138,7 +175,7 @@ void fragment() {
 	c *= snow_k;
 	ALBEDO = df_out(c);
 	float rf = rt.r;
-	rf = mix(rf, clamp(rf - 0.16 + 0.3 * g2, 0.3, 1.0), near * (1.0 - ice));
+	rf = mix(rf, clamp(rf - 0.16 + 0.3 * g2, 0.3, 1.0), near * (1.0 - ice)) - 0.14 * smoothstep(0.35, 0.8, crk);
 	ROUGHNESS = rf;
 	METALLIC = 0.0;
 	SPECULAR = mix(0.35, 0.6, ice);
@@ -149,8 +186,8 @@ void fragment() {
 	float gh = grain * near * (1.0 - ice);
 	float rgk = rut_steps > 0 ? 1.5 : 2.2;
 	float hll = 0.05 * textureGrad(ground_bump, uvg, gdx, gdy).r;
-	float dbx = 0.05 * textureGrad(ground_bump, uvg + dstx, gdx, gdy).r - hll + dFdx(gh) * (hq ? 0.02 : 0.012) - dot(rg, ddx) * rgk;
-	float dby = 0.05 * textureGrad(ground_bump, uvg + dsty, gdx, gdy).r - hll + dFdy(gh) * (hq ? 0.02 : 0.012) - dot(rg, ddy) * rgk;
+	float dbx = 0.05 * textureGrad(ground_bump, uvg + dstx, gdx, gdy).r - hll + dFdx(gh) * (hq ? 0.02 : 0.012) - dot(rg, ddx) * rgk + dot(cg, ddx);
+	float dby = 0.05 * textureGrad(ground_bump, uvg + dsty, gdx, gdy).r - hll + dFdy(gh) * (hq ? 0.02 : 0.012) - dot(rg, ddy) * rgk + dot(cg, ddy);
 	vec3 n = normalize(NORMAL);
 	vec3 sx = dFdx(VERTEX), sy = dFdy(VERTEX);
 	vec3 r1 = cross(sy, n), r2 = cross(n, sx);
