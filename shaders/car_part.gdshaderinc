@@ -163,7 +163,8 @@ void fragment() {
 		// la teinte du métal ; un peu de vernis sur le reste. Rien sur la pièce brûlée.
 		float rg = clamp(roughness + d * 0.3, 0.0, 1.0);
 		float m = metallic * (1.0 - d * 0.4);
-		float ra = occ ? clamp(1.0 - (1.0 - COLOR.r) / 0.6 * 0.85, 0.0, 1.0) : 1.0;
+		float oc = COLOR.a < 0.998 ? COLOR.a : COLOR.r;      // moteur modelé : teinte dans les sommets, occlusion dans l'alpha
+		float ra = occ ? clamp(1.0 - (1.0 - oc) / 0.6 * 0.85, 0.0, 1.0) : 1.0;
 		vec3 f0 = mix(vec3(0.04), df_in(c), m);
 		float x = 1.0 - clamp(dot(NORMAL, normalize(VIEW)), 0.0, 1.0);
 		float x5 = x * x * x * x * x;

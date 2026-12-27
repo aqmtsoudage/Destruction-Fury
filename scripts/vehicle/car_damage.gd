@@ -1111,14 +1111,24 @@ func _setup_engine(body_mi: MeshInstance3D, defs: Dictionary, stats: Array[MeshI
 	if hood.is_empty() or _hid.has("malle"):      # malle avant sous le capot : le moteur est derrière
 		return
 	var id: String = car.type_id
+	var own: bool = _hid.has("moteur")      # moteur modelé avec la voiture : déjà à sa place
+	if own and Quality.xq():
+		id += "_xq"
 	if not _engine_cache.has(id):
 		var rear: bool = hood["lo"]["k"] == "trunk"
-		if _m.has("tient") and not rear:
+		if own:
+			_engine_cache[id] = _own_engine(_hid["moteur"])
+		elif _m.has("tient") and not rear:
 			var cb := _coque_bay(body_mi.get_parent(), hood, stats)
 			_engine_cache[id] = EngineBay.build(cb[0], _m, _t, false, cb[2], cb[1])
 			_engine_cache[id]["tab"] = cb[3]
 		else:
 			_engine_cache[id] = EngineBay.build(hood["box"], _m, _t, rear, null if rear else _engine_shell(body_mi.get_parent(), hood["box"], defs, stats))
+	if own:
+		for mi: MeshInstance3D in _hid["moteur"]:
+			mi.get_parent().remove_child(mi)
+			mi.queue_free()
+		_hid.erase("moteur")
 	var d: Dictionary = _engine_cache[id]
 	_tab_z = d.get("tab", -100.0)
 	_engine = MeshInstance3D.new()
@@ -1126,10 +1136,32 @@ func _setup_engine(body_mi: MeshInstance3D, defs: Dictionary, stats: Array[MeshI
 	_engine.mesh = d["mesh"]
 	var ks: Array = d["mats"]
 	for i in ks.size():
-		_engine.set_surface_override_material(i, _part_mat(EngineBay.src_mat(ks[i]), false, d.has("tab")))
+		var sm := CarMats.v_mat(ks[i], car.type_id) if own else EngineBay.src_mat(ks[i])
+		_engine.set_surface_override_material(i, _part_mat(sm, false, d.has("tab")))
 	_engine.extra_cull_margin = 0.6
 	_engine.visible = false
 	body_mi.get_parent().add_child(_engine)
+
+
+## Moteur modelé avec la voiture (groupes hid « moteur », clé pal ; web : palGeo) : une surface par finition, teinte et
+## occlusion dans les sommets ; tab = z du tablier contre lequel il s'écrase.
+func _own_engine(ms: Array) -> Dictionary:
+	# Le rendu Compatibilité lit les couleurs de sommets en sRGB (Mobile : linéaires), comme dans _merge_hid.
+	var srgb := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	var mesh := ArrayMesh.new()
+	var ks: Array[String] = []
+	for mi: MeshInstance3D in ms:
+		var a := mi.mesh.surface_get_arrays(0)
+		if srgb:
+			var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+			for i in c.size():
+				var e := c[i].linear_to_srgb()
+				e.a = c[i].a
+				c[i] = e
+			a[Mesh.ARRAY_COLOR] = c
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		ks.append(String(mi.name).split("__")[2])
+	return {"mesh": mesh, "mats": ks, "tab": float(_m["tab"])}
 
 
 ## Compartiment modelé (coque, clé tient ; web : engBay) : le moteur se loge entre le tablier, les demi-blocs, le plancher et le
@@ -3000,7 +3032,8 @@ func _sup_build(root: Node, body_mi: MeshInstance3D, defs: Dictionary, items: Ar
 		if L == 0 and s[0] == 0 and not q.has("lo"):
 			L = _sup_host(S, tg, s, own)            # ne touche vraiment qu'une autre pièce : elle la suit
 		(S["p"] as Dictionary)[q["key"]] = L
-		if L == 0 and not q.has("lo") and not String(q["key"]).begins_with("mir"):
+		# Pièce rattachée par le modèle (tient ; calandre de g1 : elle reste sur la face avant) : entière, sans contact cherché.
+		if L == 0 and not q.has("lo") and not String(q["key"]).begins_with("mir") and not (_m.get("tient", {}) as Dictionary).has(q["key"]):
 			# Pièce qui reste : ses morceaux posés sur un ouvrant (ouïes du capot d'une calandre) le suivent ; ceux d'un
 			# pare-chocs restent sur lui, un rétroviseur part en entier.
 			for e in mts:
@@ -3033,7 +3066,8 @@ static func _sup_own(P: PackedVector3Array, I: PackedInt32Array, tg: Array[Dicti
 	for i in np:
 		var lo: Dictionary = tg[i]["lo"]
 		if lo["k"] == kind:
-			var s := float(lo.get("s", 0.0))
+			# Capot et hayon sont d'un seul tenant : s n'y est que le côté où ils se plient.
+			var s := 0.0 if kind in ["hood", "trunk"] else float(lo.get("s", 0.0))
 			if s >= 0.0:
 				l[0] = i + 1
 			if s <= 0.0:
