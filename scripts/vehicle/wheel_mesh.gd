@@ -18,8 +18,9 @@ static var _cache := {}
 ## {tire, rim, hub} pour une roue de rayon r et de largeur w.
 ## rk : rayon de la jante / rayon du pneu (taille de jante du vrai véhicule).
 ## own : jante propre au véhicule (CarMats.rim_own), vide pour la jante commune.
-static func parts(r: float, w: float, rk := 0.6, own := "") -> Dictionary:
-	var key := "%.3f_%.3f_%.3f%s" % [r, w, rk, own]
+## relief : profil de la jante en relief (métadonnée « rimp »), vide pour la jante plate et son moyeu.
+static func parts(r: float, w: float, rk := 0.6, own := "", relief: Array = []) -> Dictionary:
+	var key := "%.3f_%.3f_%.3f%s%s" % [r, w, rk, own, "" if relief.is_empty() else "+"]
 	if _cache.has(key):
 		return _cache[key]
 	var hw := w * 0.5
@@ -91,6 +92,10 @@ static func parts(r: float, w: float, rk := 0.6, own := "") -> Dictionary:
 	var hub := _cyl(r * 0.2, r * 0.16, w * 0.84 + 0.03, 10, false)
 	hub.surface_set_material(0, CarMats.shiny(CarMats.chrome(false)))
 	var out := {"tire": tire, "rim": rim, "hub": hub}
+	if not relief.is_empty():
+		out["rim"] = _relief(relief, r0)
+		(out["rim"] as ArrayMesh).surface_set_material(0, rim.surface_get_material(0))
+		out.erase("hub")
 	if Reflections.env_k() > 0.0 and own.is_empty():
 		# Disque de frein au milieu de la roue (on le voit par les trous des deux côtés) et étrier.
 		var disc := _cyl(r0 * 0.78, r0 * 0.78, maxf(0.02, w * 0.09), 28, true)
@@ -101,6 +106,44 @@ static func parts(r: float, w: float, rk := 0.6, own := "") -> Dictionary:
 		bm.material = CarMats.caliper()
 		out["caliper"] = bm
 	_cache[key] = out
+	return out
+
+
+## Jante en relief : profil de révolution [rayon, position le long de l'axe], en rayons de jante, du centre du côté
+## visible (+x) au côté caché. La texture cuite de face s'y projette. De loin, un secteur sur deux.
+static func _relief(prof: Array, r0: float) -> ArrayMesh:
+	var np := prof.size()
+	var pts: Array[Vector2] = []
+	for j in np:
+		var q: Array = prof[np - 1 - j]
+		pts.append(Vector2(float(q[0]), float(q[1])) * r0)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in SEG + 1:
+		var ph := TAU * i / SEG
+		var cs := cos(ph)
+		var sn := sin(ph)
+		for j in np:
+			var nn := Vector2.ZERO
+			for k in [j - 1, j]:
+				if k >= 0 and k < np - 1:
+					var d: Vector2 = pts[k + 1] - pts[k]
+					nn += Vector2(d.y, -d.x).normalized()
+			nn = nn.normalized()
+			st.set_uv(Vector2(0.5 + cs * pts[j].x / r0 * 0.5, 0.5 + sn * pts[j].x / r0 * 0.5))
+			st.set_normal(Vector3(nn.y, nn.x * cs, nn.x * sn).normalized())
+			st.add_vertex(Vector3(pts[j].y, pts[j].x * cs, pts[j].x * sn))
+	for i in SEG:
+		for j in np - 1:
+			_quad_idx(st, i * np + j, (i + 1) * np + j, (i + 1) * np + j + 1, i * np + j + 1)
+	var far_idx := PackedInt32Array()
+	for i in range(0, SEG, 2):
+		for j in np - 1:
+			var a0 := i * np + j
+			var b0 := (i + 2) * np + j
+			far_idx.append_array([a0, b0 + 1, b0, a0, a0 + 1, b0 + 1])
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays(), [], {maxf(0.03, r0 * 0.08): far_idx})
 	return out
 
 

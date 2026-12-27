@@ -1,0 +1,258 @@
+# Véhicule de référence : La Gouaille (`g1`)
+
+**Référence actuelle de la modélisation globale du jeu : extérieur, intérieur, étanchéité, moteur** (décision du propriétaire, 27 décembre 2026). Cette consigne vaut pour tout véhicule nouveau ou refait. Elle vient de la reprise complète de `g1` (Golf I GTI 1600 de 1979) : niveau, attendus par domaine, ordre de travail, nouveautés à reprendre, contrôles. Elle s'ajoute au [bloc commun](commun.md), à la [modélisation](modelisation-vehicule.md), au [recouvrement](recouvrement-plan.md), aux guides [Véhicules](../../../guides/agents/vehicules.md) et [Dégâts](../../../guides/agents/degats.md) ; si un seuil diffère, celui d'ici vaut. Mesures, sources et limites de `g1` : [sa fiche](../../../guides/g1.md).
+
+- Reprendre la méthode, les fonctions et les clés, jamais la géométrie. Les lettres « GTI » de `g1` sont une dérogation du propriétaire pour ce seul véhicule : ailleurs, ni marque, ni monogramme.
+- Un véhicule qui apporte une méthode, une clé, une fonction ou un contrôle l'ajoute ici (§ 9) et dans le guide du domaine, dans la même pull request.
+
+## 1. Niveau exigé
+
+| Point | Seuil | `g1`, Standard / xHigh | Contrôle |
+|---|---|---|---|
+| Silhouettes | IoU d'au moins 0,99 sur chacune des quatre vues | profil 99,25 / 99,24, face 99,08 / 99,10, arrière 99,21 / 99,17, dessus 99,38 / 99,36 % | `ORTHO=1 PPM=400`, plan recalé sur les cotes officielles |
+| Lignes intérieures | objectifs du [recouvrement](recouvrement-plan.md) : 3 mm de moyenne par pièce principale, médiane de 2 mm, 90 % des courbes sous 10 mm, chaque exception expliquée | médiane 2,5 mm, moyenne 3,6 mm, 61 courbes sur 63 sous 10 mm : médiane manquée de 0,5 mm (plan de la version de base, vues contradictoires) | `IDMAP=1 PPM=800 SPP=1` |
+| Reflets | bandes continues sur toute la tôle, aucune facette | oui / oui | `ZEBRA=1 ONLY=body`, trois vues, dans les deux qualités |
+| Poids | 50 000 / 150 000 triangles, 55 groupes, 25 matières | 49 875 / 149 772 triangles, 52 / 55 groupes, 24 / 25 matières | journal d'`EXPORT=1` |
+| Roues | `WHEELCLASH 0` | 0 / 0 | `CHECKW=1` |
+| Coque étanche | aucun jour entre habitacle, moteur, coffre et roues, neuf ou abîmé | OK / OK | `tools/regression/etancheite_web.js`, treize états |
+| Pilote | tête sous le toit, assis dans le siège, mains sur le volant | 0 écart | `pilote_web.js`, `pilote.gd` |
+| Jeu | 0 erreur, six chocs sans jour, Low à xHigh, deux jeux | 0 erreur, aucun jour | `damage_test`, `web_test.js` |
+| Coût | au niveau des véhicules du même budget | huit dans le champ : Low 335 ms, pour 344 (`hc`) et 314 (`aq`) ; Standard 1 437, pour 1 422 et 1 267 | `HUIT=<id>`, `realisme_web.js` |
+
+Un seuil manqué se dit avec son chiffre et sa cause. Un bon IoU ne suffit pas : c'est le reflet, puis le gros plan dans le jeu, qui montrent une bosse ou une pièce mal posée.
+
+## 2. Attendus par domaine
+
+À cocher dans la fiche `guides/<id>.md`, preuve à l'appui. Exemple en image : [planche](../../../guides/vehicules/g1.jpg), [contrôles](../../../guides/vehicules/g1-controles.jpg), [jeu](../../../guides/vehicules/g1-jeu.jpg).
+
+### Extérieur
+
+- **Attendu.** Caisse en une seule surface aux reflets continus. Vraies ouvertures : vitres, phares, calandre, creux de plaque, passages de roue. Phares à cuvette, cannelures, ampoule et glace ; feux en relief, une matière par couleur ; calandre à vraies lames ; pare-chocs, élargisseurs et lèvre en section réelle, sans jour derrière. Chromes, plastiques, caoutchoucs et verres modelés, une matière par aspect. Aucune petite pièce oubliée : rétroviseurs, poignées dans leur cuvette, serrures, trappe à carburant, essuie-glaces et gicleurs, antenne, plaques et éclaireurs, crochets, gouttières. Dessous complet, échappement percé au bout. Jante en relief.
+- **Exemple.** `G1Skin`, `g1_x`, `rim_g1` (§ 4 et 5).
+- **Preuve.** IoU des quatre vues, écart des lignes intérieures, zébrures dans les deux qualités, gros plans du phare, du feu, de la roue et de l'angle arrière.
+
+### Intérieur
+
+- **Attendu.** L'habitacle du modèle et de l'année, entier : planche, instruments, radio et commandes, volant, colonne et commodos, console, levier, frein à main, pédales, sièges, banquette, ceintures, garnitures de porte, ciel, pare-soleil, rétroviseur, tapis, coffre. Tissu, vinyle, métal et plastique distincts, motif net. Aucune pièce ouverte à l'arrière. Pilote assis, mains au volant. Visible dès Standard (`intv=1`).
+- **Exemple.** `g1_habitacle` (§ 6).
+- **Preuve.** Planche et sièges à côté des photos, `pilote_web.js` et `pilote.gd` à 0 écart. Vue cockpit : elle montre le poste de conduite commun à la famille d'habitacle ; vérifier que l'habitacle du modèle n'y dépasse pas.
+
+### Étanchéité
+
+- **Attendu.** Une coque fermée entre moteur, habitacle, coffre et passages de roue, qui touche la tôle partout et plie avec elle. Ni jour, ni tôle transparente : voiture neuve, ouvrants partis, après chaque choc. Rien ne traverse la tôle, ni siège, ni pilote, ni moteur.
+- **Exemple.** `g1_coque`, `g1_demibloc`, `g1_doublure`, `g1_cadres`, `g1_malle`, clés `tient`, `mur`, `tab` (§ 7).
+- **Preuve.** `etancheite_web.js` à OK dans les deux qualités, faces retournées à 0, six chocs regardés dans les deux jeux.
+
+### Moteur
+
+- **Attendu.** Le moteur du modèle, à sa place et dans son inclinaison : bloc, culasse, admission, allumage, courroie, alternateur, radiateur et ventilateur, durites, batterie, servofrein, faisceau. Compartiment couleur caisse : tablier, tours d'amortisseur, traverse. Dessous de capot nervuré. Rien sous le plancher du compartiment.
+- **Exemple.** `g1_moteur`, `g1_capot` (§ 8).
+- **Preuve.** Capot ouvert et parti à côté d'une photo ; au gros choc avant, le moteur reste devant le tablier.
+
+### Peinture et matières
+
+- **Attendu.** Couleur d'origine du modèle et sa finition, identiques dans les deux jeux. Ni étoile sombre, ni bande noire là où une pièce est partie, ni quadrillage d'ombre sur les flancs.
+- **Exemple.** Rouge `0xc4141c` Métallisée (`col`, `colf`) ; `aolis`, `aopart`, `aofix` (§ 9).
+- **Preuve.** `paint_check` dans les deux jeux, captures au Parking puis dans une arène sombre.
+
+### Dégâts et jeu
+
+- **Attendu.** Ouvrants découpés sur leurs vrais joints, chaque pièce rattachée au bon panneau, structure visible derrière chaque pièce partie. Même résultat dans les deux jeux, de Low à xHigh, sous les limites de poids.
+- **Exemple.** `capot`, `gate`, `lat`, `tient`, `fixe` (§ 8).
+- **Preuve.** Six chocs en Low et xHigh, lots, parties d'une minute sans erreur, coût avant et après.
+
+## 3. Ordre de travail
+
+1. **Sources.** Version exacte, cotes officielles, plan quatre vues, et une photo nette pour chaque zone que le plan ne dit pas : phare, calandre, feux, baie moteur, dessous de capot, coffre ouvert, planche, sièges, garnitures de porte, jante.
+2. **Plan recalé** sur les cotes officielles, courbes en millimètres dans un bloc de données du script. Vérifier sur photo quelle ligne est un joint et laquelle est une arête avant de s'y caler.
+3. **Caisse seule, en gris**, jusqu'à 0,99 sur les quatre vues, puis zébrures. Aucune pièce avant.
+4. **Ouvertures réelles** : baies, phares, calandre, creux de plaque, passages de roue.
+5. **Pièces extérieures**, mesurées trait par trait.
+6. **Habitacle complet**, pilote assis.
+7. **Coque étanche**, moteur, doublures d'ouvrants.
+8. **Ouvrants** découpés sur leurs vrais joints, pièces rattachées par clé.
+9. **Export, jeu, chocs, étanchéité**, puis retour à l'étape fautive.
+
+Contrôler après chaque étape : une erreur de caisse trouvée à l'étape 6 fait refaire toutes les pièces.
+
+## 4. Caisse
+
+- **Une seule surface** (`G1Skin`) : une fonction négative à l'intérieur, réunie par des maximums lissés (`_smax`) dont le rayon est le congé réel. Ni sections lissées, ni panneaux juxtaposés. Les normales viennent de la surface (`K.nrm`), jamais du maillage, et la clé `nm=1` les garde dans les deux jeux.
+- **Tables en millimètres** (`EvTab`), relevées sur le plan recalé. Un lissage de table déborde au-delà de son dernier point : le vérifier là où deux tables se rejoignent.
+- **Flanc** : de l'aile avant à l'aile arrière, l'azimut de la normale tourne toujours dans le même sens. Un aller-retour de 1 mm se lit comme un creux (`pn0`, entre aile et porte).
+- **Arêtes et pans coupés** : les déclarer dans la surface (`coupe`, `repli`), pas les ajouter dessus. Le bord d'une pièce noire suit l'arête, sinon elle se dédouble.
+- **Maillage** : densité par `NT`, contrôlée au zèbre dans les deux qualités. Autour d'un arrondi (rampe d'aile, passage de roue) et de chaque côté d'une arête (panneau du hayon, pan coupé), imposer des boucles de maillage parallèles (`kit.zone`, option `gd`) avant d'ajouter des triangles partout. La bande ne contient que ces boucles (`kit.vide`) : un seul sommet libre entre elles casse le reflet en zigzag.
+- **Pli qui bute sur un passage de roue** : la rampe et le pli ont chacun leurs rangées, imposées ensemble (`g1_rampe`). Sinon le reflet se brise à leur rencontre, derrière l'aile avant et devant l'aile arrière.
+- **Facettes repliées** : la simplification en laisse une ou deux par qualité. Les redresser (`ferme`) et refermer les fentes (`etanche`) avant toute découpe, sinon l'ouverture de roue sort sans sa paroi noire. `paroi` le vérifie à chaque découpe.
+
+## 5. Pièces extérieures
+
+Chaque pièce se pose sur la surface par projection (`kit.pts`, `kit.patch`, `kit.ring`), à 1 mm au moins de la tôle : en dessous, les paquets du jeu (positions au 1/2048 m) la font scintiller.
+
+| Pièce | Comment | Fonction |
+|---|---|---|
+| Phare | cuvette cannelée opaque (`lamp`), cache d'ampoule, glace bombée transparente nommée dans `verres` | `g1_optique` |
+| Feux | cabochon en relief, une matière par couleur, au fond de son logement | `g1_verre`, `g1_arriere` |
+| Calandre | vraies lames devant un fond noir, filet et emblème inventé en relief ; un filet coupé par le phare se coupe parallèle par parallèle, sinon il s'amincit au croisement | `g1_face`, `g1_cercles` |
+| Pare-chocs | section réelle balayée, dessus et dessous ramenés contre la caisse : aucun jour derrière. Le rang caché du dessous se pose sur le contour de la caisse à cette hauteur, toujours dans le même sens | `g1_choc` |
+| Élargisseurs | courbe de Lamé, à 1-3 mm de la tôle, retour dans le passage de roue. Derrière la roue arrière, ils finissent au ras du bas de caisse, à l'écart de l'échappement | `g1_ailes`, `g1_sup` |
+| Vitres | vraie ouverture, caoutchouc profilé, glace séparée en retrait (`glassx`) | `g1_vitres`, `g1_jonc` |
+| Reflet du verre | normales d'une seule courbure, calées sur le milieu de la baie : la tôle s'arrondit vers la ceinture, pas le verre | `g1_glace` |
+| Joints | ruban noir mat, occlusion imposée (`aofix`) | `g1_joints` |
+| Jante | modelée, rendue en texture par `jante.py`, profil de relief `rimp` | `rim_g1`, `g1_rimp` |
+| Dessous | longerons, réservoir, carter en tôle noire, boîte en alliage à la garde au sol du modèle, tuyau d'échappement percé au bout. Se juge au ras du sol, devant, derrière et derrière chaque roue | `g1_dessous`, `g1_tige` |
+
+## 6. Habitacle
+
+- Tout est modelé : planche, instruments, volant à trois branches, colonne, console, levier, pédales, sièges, banquette, ceintures, garnitures, ciel, pare-soleil, tapis, coffre. Les cotes viennent de photos, recoupées sur deux pièces connues.
+- **Tissu** : le motif est dans le maillage (`g1_ecossais`), une matière par fil, bord fermé par un jonc. Pas de texture floue.
+- **Galbes** : ajouter des points sur les arrondis (`g1_rond`). `odata` n'exporte pas les normales personnalisées : un coussin lisse dans Blender peut sortir à facettes dans le jeu.
+- **Pilote** : placer `helmet` et `suit` d'après le siège (`g1_pilote`), dos sur le dossier, 3 cm au moins sous le ciel de toit. Aucune autre pièce en matière `helmet` ou `suit`, rien à moins de 18 cm devant la tête.
+- **Pièces creuses fermées** : dos du combiné, dessus de la console, moyeu du volant, chant de la tablette, sangles à deux faces. Le pare-brise et le hayon ouvert montrent les faces qu'on croit cachées.
+- `intv=1` montre l'habitacle par les vitres dès Standard.
+
+## 7. Coque étanche
+
+Une coque fermée sépare le moteur, l'habitacle, le coffre et les roues : tablier, auvent, plancher, joues, bas de caisse, passages de roue, cloison arrière (`g1_coque`, `g1_demibloc`, `g1_doublure`, `g1_cadres`, `g1_malle`).
+
+- Elle **touche la tôle partout** et se déforme avec elle : même formule, mêmes bosses. Un jour invisible au repos s'ouvre au premier gros choc.
+- Elle est en matière `paint`, dans un groupe nommé par `tient` : le jeu la peint des deux côtés, sans décor. Une tôle d'une seule face devient transparente vue de l'autre côté.
+- Chaque ouvrant a son cadre à gradin, qui passe sous le bord du panneau, et sa doublure.
+- `mur` donne au jeu la peau de la caisse en cases de 10 cm : l'habitacle et le pilote restent derrière la tôle, si enfoncée soit-elle.
+- Le moteur s'écrase contre le tablier (`tab`), il ne le traverse pas : un point retenu suit celui du tablier qu'il avait en face, de côté comme en long.
+- Rien ne perce le plancher : réservoir, tunnel et longerons compris.
+
+**Sens des faces.** Les deux jeux ne dessinent pas une face vue de dos (la matière `paint` exceptée) : une face retournée est un trou. Orienter chaque pièce par morceau entier (`g1_sens`), pas face par face : aux arrondis, `orient_faces` se trompe.
+
+## 8. Ouvrants, doublures, moteur
+
+- **Découpe en jeu sur les vrais joints** : `capot`, `hcb`, `hcr`, `gate`, `gaten`, `lat`. Un joint dessiné et une découpe à 5 mm l'un de l'autre se voient dès que la porte part.
+- **Qui part avec quoi** : `tient={objet: (genre, clé, ouvrant)}` ; `fixe` pour une pièce qui touche un ouvrant et doit rester (calandre au bord du capot). Une antenne ou un feu posé à cheval sur un joint part avec le mauvais panneau : le poser franchement d'un côté.
+- **Dessous de capot** : cadre en caisson et nervures (`g1_capot`). Une tôle lisse et noire se voit à chaque capot ouvert.
+- **Moteur** : objet `moteur`, matières `mo_*`, clé `tab` ; l'export en fait deux finitions et une palette (`pal`), donc deux dessins quel que soit le nombre de teintes. Sans `tab`, un objet `moteur` reste une pièce ordinaire (`u8`, `dp`, `mx`, `ct`). Rien sous le plancher du compartiment : une boîte de vitesses qui dépasse coûte 0,6 point d'IoU de face. Chaque durite, fil ou tuyau part d'une pièce et arrive sur une autre : un bout en l'air se voit capot ouvert.
+
+Sens de chaque clé : [Dégâts](../../../guides/agents/degats.md#coque-étanche-modelée).
+
+## 9. Nouveautés à reprendre
+
+Ce que le chantier `g1` a ajouté au dépôt. Sans la clé ou l'inscription, un véhicule ne change pas ; un véhicule nouveau ou refait s'en sert.
+
+### Clés de la fiche `SPEC0`
+
+| Besoin | Clés | Effet |
+|---|---|---|
+| Reflets nets | `nm=1` | les deux jeux gardent les normales de la surface, arrondi fin (`nrm8`), même quand un ouvrant part |
+| Jante en relief | `rimp` | profil de révolution, du centre visible au côté caché, en rayons de jante ; la texture de face (`jante.py`) s'y projette ; plate de loin et en Fury |
+| Ouvrants sur leurs joints | `capot`, `hcb`, `hcr`, `gate`, `gaten`, `lat` | contours du modèle au lieu de rectangles déduits |
+| Qui part avec quoi | `tient`, `fixe`, matière de face « nom.clé » | plus de recherche de contact |
+| Étanchéité | `tient` en matière `paint`, `mur` | tôle de structure couleur caisse, habitacle retenu derrière la tôle |
+| Moteur modelé | objet `moteur`, matières `mo_*`, `tab` | deux finitions et une palette (`pal`, remplie par l'export), écrasé contre le tablier |
+| Habitacle dès Standard | `intv=1` | vitres transparentes et habitacle du modèle |
+| Glace d'optique | `verres` | transparente, non dessinée en Low |
+| Ombres propres | `aok`, `aolis`, `aofix`, `aopart`, `aonu`, `hidao` | rayons par sommet, étoiles sombres, joints, bande noire sous une pièce arrachée, tôle vue ouvrant parti, pièces cachées |
+| Moins de groupes | `fusmat` | matières voisines réunies |
+| Finition d'origine | `colf` (`TYPES`, `REAL`) | finition et second ton de `col` |
+
+Détail des clés de dégâts : [Dégâts](../../../guides/agents/degats.md#coque-étanche-modelée).
+
+### Outils du script Blender
+
+Fonctions du bloc `G1` sans cote de la Golf, à appeler telles quelles :
+
+| Pour | Fonction |
+|---|---|
+| Orienter une pièce par morceau entier | `g1_sens` |
+| Nappe aux normales imposées, nappe tournée vers un point | `g1_nap`, `g1_lame` |
+| Bande, joint ou caoutchouc le long d'une courbe | `g1_ruban` (`bi` : bouts en biais), `g1_jonc` |
+| Fil, tube, durite, soufflet, tuyau percé | `g1_tige`, `g1_tuyau` |
+| Pièce tournée, bloc chanfreiné, petit relief | `g1_tour`, `g1_rev`, `g1_pave`, `g1_bloc` |
+| Plaque, plaque percée, profil extrudé | `g1_plat`, `g1_perce`, `g1_extr` |
+| Texte ou motif en relief | `g1_txt`, `g1_relief` |
+| Phare rond, cabochon de feu | `g1_optique`, `g1_verre` |
+| Reflet d'une glace plane | `g1_glace` |
+| Cadran d'instrument | `g1_cadran` |
+| Coussin, arrondi, tissu à carreaux | `g1_coussin`, `g1_rond`, `g1_ecossais` |
+| Points ramenés sous la tôle | `g1_rentre` |
+| Peau de la caisse pour le jeu (`mur`) | `g1_mur` |
+| Courbe allégée à tolérance donnée | `g1_idx`, `g1_tri` |
+
+Caisse, code commun : `ev_zones` accepte dans `gd` des décalages, des boucles et des lignes ouvertes, et `kit.vide` réduit la bande à ces boucles ; `ferme` et `etanche` de la surface referment le maillage avant découpe ; `paroi` (m²) fait reprendre une découpe qui a perdu la paroi d'un passage de roue.
+
+### Comportements des deux jeux
+
+| Comportement | Web (`docs/index.html`) | Godot (`scripts/vehicle/`, `shaders/`) |
+|---|---|---|
+| Ouvrants tracés | `panDefs`, `cutPan` | `_pan_defs`, `_contour`, `_side_def`, `panel_cut.gd` |
+| Tôle de structure, deux faces, sans décor | `aRig` 2, `gStr` | `dent_k` + 4, `car_paint.gdshader` |
+| Pièce rattachée par clé | `supOwn` | `_own_of`, `_sup_own` |
+| Habitacle et pilote derrière la tôle | `murAttr`, `CH_MUR` | `wall_uv`, `car_part.gdshaderinc`, `CarPilot.add` |
+| Moteur du modèle, compartiment modelé | `palGeo`, `engBay`, `bayShell` | `_own_engine`, `_coque_bay`, `engine_bay.gd` |
+| Moteur retenu par le tablier | `CH_FW`, `uFz` | `tab_z` |
+| Feu broyé au-delà de 45 cm | `lightFlat` | `_light_flat` |
+| Roue arrêtée au fond de son passage | `vis` | `_wheels_vis` |
+| Jante en relief | `wheelGeo`, `wheelLod` | `WheelMesh._relief` |
+| Finition d'origine | `finOf` | `Shop.finish` |
+
+Tables à compléter par identifiant quand le modèle en a besoin :
+
+| Web | Godot | Quand |
+|---|---|---|
+| `UBOWN` | `CarExtras.OWN_UNDER` | dessous de caisse complet dans le modèle : le châssis commun n'est plus dessiné |
+| `ARMP` | `CarCorners.ARM_PIVOT` | passage de roue plus bas que le plancher : sinon le bras arrière s'arrête dans le vide |
+| `SPRN` | `CarCorners.DARK_SPRING` | ressorts noirs d'origine, visibles entre pneu et aile |
+| `FLUSH` | `CarDamage.FLUSH` | détails à fleur de tôle |
+| aucune | `CarDamage.SOFT_CAB` | garnitures à quelques millimètres de la tôle |
+| `shadowSide` dans `buildV` | aucune | grands flancs plats avec vitres transparentes : quadrillage d'ombre propre |
+
+### Contrôles nouveaux
+
+- `tools/regression/etancheite_web.js` : jours d'une coque modelée, treize états. Trois tirages au moins (`graine=`), les plis changent avec le hasard : sur `g1`, le premier passait et le deuxième montrait le moteur à travers le tablier.
+- `pilote_web.js` et `pilote.gd` acceptent un pilote plié avec son habitacle (`mur`).
+- `ZEBRA=1 ONLY=body` à passer dans les **deux** qualités : chaque simplification a ses propres défauts.
+- `DBGPY=<script>` : inspection de la scène construite, pour mesurer un jeu, un perçage ou le sens d'une face sans exporter.
+- `HUIT=<id>` de `tools/regression/realisme_web.js` : huit fois le même véhicule dans le champ, coût d'un modèle au pire cas. Se lit à la moyenne.
+- **Code commun modifié** (`export`, `ht_body`, `ev_zones`…) : exporter d'autres véhicules avec le script de `main` puis avec celui de la branche, et comparer les triangles et l'occlusion. Aucun écart admis sans la nouvelle clé. Sur `g1`, une garde trop large empêchait `mx` de s'exporter, sans aucun signe dans le jeu.
+
+## 10. Contrôles
+
+```bash
+# export des deux qualités, puis paquets et .glb : guides/agents/vehicules.md
+DF_TEX="$PWD/docs/tex" DF_VEXP="$work/std" EXPORT=1 CHECKW=1 XQ=0 python3 tools/blender/blend_cars.py -- <id>
+# reflets de la caisse seule
+ZEBRA=1 ONLY=body XQ=0 SPP=24 VIEWS=cam1,cam2,cam3 CAM_cam1="4.6,4.2,1.7,.2,.1,.62,50,1500,800" CAM_cam2="-4.6,4.2,1.7,-.2,.1,.62,50,1500,800" CAM_cam3="0,6.5,1.0,0,0,.70,55,1500,700" python3 tools/blender/blend_cars.py -- <id>
+# étanchéité, neuf et abîmé (Standard 10 min, xHigh 25 min en rendu logiciel)
+node tools/regression/etancheite_web.js ids=<id> q=1 rayons=160000
+node tools/regression/etancheite_web.js ids=<id> q=3 rayons=160000        # puis graine=1111 et graine=7777
+# pilote, dans les deux jeux
+node tools/regression/pilote_web.js q=1 ids=<id>
+godot --headless --path . --script tools/regression/pilote.gd -- q=1 ids=<id>
+# coût au pire cas, avant (DOCS=<docs de main>) et après, en alternance, machine au repos
+HUIT=<id> MOB=1 LARGEUR=960 node tools/regression/realisme_web.js 6 1 <préfixe> g1 24
+```
+
+- Faces retournées : tirer 500 000 rayons sur les triangles exportés, de dehors et depuis l'habitacle, puis sans le capot, sans le hayon et par-dessous. La première face touchée ne doit pas être vue de dos. Les 812 arêtes incohérentes de `g1` ne se voyaient ni dans Blender, qui dessine les deux côtés, ni de loin.
+- Structure vue de dehors : sur les mêmes triangles, voiture neuve, 500 000 rayons tirés de 0,1 à 2,6 m de haut. Une pièce de coque, de garniture, de doublure ou de moteur ne doit apparaître que par une vitre, la calandre ou une ouïe.
+- Vues à regarder dans chaque jeu, en Low, Standard et xHigh : trois-quarts avant et arrière, flanc rasant, phare, angle arrière, roue, vitre de porte, ouïes, capot ouvert et parti, hayon parti, portes parties, habitacle avant et arrière, puis les six chocs. **Au ras du sol** aussi (œil à 15-30 cm) : sous l'avant, sous le pare-chocs arrière, derrière chaque roue, bas de caisse. Quatre défauts de `g1` ne se voyaient que là.
+- Le banc d'étanchéité tire ses rayons sur la voiture pliée comme par la carte graphique. Les passages normaux (vitre, ouvrant parti et ce qu'il emporte) sont comptés à part ; un départ que le choc a poussé hors de la caisse est écarté et compté. `detail=1` donne le point d'entrée de chaque jour.
+- Comparer toujours les deux jeux : un défaut vu dans un seul vient de son code, pas du modèle.
+
+## 11. Pièges rencontrés sur `g1`
+
+- **Vues du plan contradictoires** (8 à 14 mm entre profil, face et dos) : prendre la moyenne, noter l'écart. Ne pas déformer la caisse pour une seule vue.
+- **Double trait** : le plan dessine souvent les deux bords d'une même bande. Suivre un bord, pas le milieu des deux.
+- **Caméra de dessus** : `0,0,300` et non `0,-0.05,300`, qui décale l'image de 5 cm.
+- **Pièces que le plan ne dessine pas** (antenne, échappement, lèvre) : les exclure de la vue, et donner aussi le chiffre avec toutes les pièces.
+- **Mosaïque sous le bouclier en Standard** : c'est la carte d'ombre du jeu (8 cm par point), pas la pièce. Vérifier en coupant les ombres avant de retoucher un maillage.
+- **Côté de pli tiré au sort** (Godot, `lo.s` d'un capot ou d'un hayon) : ne pas s'en servir pour savoir à quel côté appartient une pièce.
+- **Étoiles sombres** sur une grande surface unie : l'occlusion d'un sommet isolé, étalée sur ses triangles. Clé `aolis`, pas plus de rayons.
+- **Phares blancs sur la fiche du menu** : la glace du phare éclaire (`emit`) ; `.22` suffit.
+- **Pare-brise en aplat gris sur la fiche du menu, vue de face** : il renvoyait la rampe du plafond du studio. `fiches.py` mesure ce reflet et décale la rampe pour cette seule vue (`reflet_rampe`) ; l'habitacle doit se voir à travers la vitre.
+- **Bande adhésive sur une rampe** : posée à plat, elle laisse percer la peinture au bout. Incliner ses sections comme le joint et la rampe (`g1_ruban`, option `bi`), puis mesurer l'écart à la tôle sur toute sa largeur.
+- **Retour de pare-chocs** : ses rangs rentrés restent 2,5 mm sous la tôle entre deux sections, pas seulement sur les sections (`g1_choc`).
+- **Bas de la paroi d'un passage de roue** : derrière la roue arrière, la tôle remonte. Une paroi à hauteur constante dépasse dessous en pointe noire de 2 cm, vue seulement de derrière et au ras du sol. Elle suit le dessous de la tôle (`g1_coque`).
+- **Pièce cachée dans un passage de roue** : bac de batterie, coin de garniture. Le passage monte plus haut et plus loin que l'arc visible : vérifier ses limites avant de placer une pièce de compartiment ou d'habitacle à côté.
+- **Ouïes de capot** : la doublure peinte passe derrière leur fond noir, sinon un liseré couleur caisse brille entre les lames (`g1_capot`).
+- **Défaut dans une seule qualité** : la garniture des ailes avant ne manquait qu'en Standard. Regarder chaque vue du § 10 dans les deux, jamais une pour l'autre.
+- **Budget** : les triangles se prennent d'abord dans les pièces cachées (dessous, embases, serrures), puis dans la caisse tant que le zèbre reste continu, jamais dans les optiques.
+- **Bras du train arrière dans le vide**, sous la roue : le jeu l'accroche à la hauteur du plancher, absent quand le passage de roue descend plus bas. Donner son accroche (`ARMP`, `ARM_PIVOT`).
+- **Passage de roue verdâtre dans Godot en Compatibilité** : faux reflet du sol, commun à tous les véhicules dans ce rendu. Comparer à un autre véhicule avant de retoucher la matière.

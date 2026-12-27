@@ -1,6 +1,6 @@
 # Utilitaires
 
-Compléments à [Véhicules](vehicules.md) pour la catégorie Utilitaires. Pilote : [Le Facteur (`u1`)](../u1.md).
+Compléments à [Véhicules](vehicules.md) pour la catégorie Utilitaires. Pilote de la catégorie : [Le Facteur (`u1`)](../u1.md). Pour un utilitaire nouveau ou refait, le niveau et la méthode de modélisation sont ceux de La Gouaille (`g1`) : [attendus par domaine](../../tools/blender/prompts/vehicule-de-reference.md#2-attendus-par-domaine).
 
 ## Catalogue et famille physique
 
@@ -52,4 +52,5 @@ Chaque véhicule a au moins un avantage et un désavantage mesurables ; masse, v
 5. Portes arrière et hayon font partie de la caisse, comme sur les autres véhicules à hayon : ils se déforment, ils ne s'arrachent pas. Exception : la clé `gate` de la fiche (`u8`) découpe un hayon vertical d'une pièce, articulé en haut et arrachable dans les deux jeux ; il faut alors modéliser ce qu'il découvre et couper la livrée à son contour. La clé `pan` (`u4`, `u5`) trace sur leurs joints une porte coulissante et deux battants, arrachables dans les deux jeux ; elle demande des doublures (`din`) et une soute (`bay`). La clé `intv` montre l'habitacle par les vitres dès Standard. Portes avant, capot, boucliers, optiques et rétroviseurs s'arrachent.
 6. Centre de gravité : garder le rapport hauteur du centre / hauteur totale des voitures du catalogue (0,45 environ), un fourgon vide un peu moins (0,40).
 7. Motricité : donner la répartition de poids réelle à vide (`wf`), la puissance et le couple réels ; ne jamais monter le couple pour gagner en reprise. `cgF` suit la position des roues dans le modèle, ne pas s'en servir pour charger l'avant.
-8. Suite commune : [Véhicules](vehicules.md) (export, paquets, fiches, poids), puis essais Standard et xHigh sur les deux jeux, Fury, Nawak, cockpit, six chocs, Parking, Skatepark, témoin léger.
+8. Coque étanche (`tient`, `mur`, `tab`, [Dégâts](degats.md#coque-étanche-modelée)) : dans un fourgon, elle sépare aussi la cabine du chargement, et la soute est fermée derrière chaque porte arrachable. Moteur du modèle sous le capot, ou dans son coffre s'il est à l'arrière ou sous le plancher.
+9. Suite commune : [Véhicules](vehicules.md) (export, paquets, fiches, poids), puis essais Standard et xHigh sur les deux jeux, Fury, Nawak, cockpit, six chocs, Parking, Skatepark, témoin léger.

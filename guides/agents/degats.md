@@ -17,7 +17,7 @@ Le système existe et marche : on l'améliore, on ne le refait pas. Module déta
   - Moteur arrière sous un couvercle (`sp`) : `moteur` (position, d'où partent fumée et feu) et `lid` ensemble. Le moteur se modélise dans le groupe caché `trunkin`, la malle avant dans `malle`, montrée par le capot à la place du compartiment moteur commun. Sans `lid`, `moteur` seul retire le capot avant (`u3`, `u8`).
   - Groupe caché `bay` : compartiment commun à ces ouvrants, montré dès que l'un s'ouvre ; la boîte noire `cargo` n'est alors plus dessinée. `din` : doublure, rattachée à l'ouvrant dont le contour contient son centre.
   - Moteur arrière, capot et coffre ordinaires (`rc`) : `engar` donne la place du moteur (fumée, feu, suie) et garde les deux couvercles par défaut, sans `lid`. Moteur dans `trunkin`, coffre avant dans `malle` ; sans `malle` (`s5`), le jeu pose une roue de secours. `capm` : le compresseur Fury se pose sur le capot arrière. `hidao` : pièces cachées creuses, ombrées par leurs propres parois.
-  - Cloison d'un compartiment écrasable : la reculer loin derrière le moteur. Au gros choc, les pièces proches du pare-chocs avancent plus qu'elle et passent au travers (`rc_coffres`).
+  - Cloison d'un compartiment écrasable : donner la place du tablier (`tab`, référence `g1`), le moteur modelé s'écrase alors contre lui. Sans cette clé, la reculer loin derrière le moteur : au gros choc, les pièces proches du pare-chocs avancent plus qu'elle et passent au travers (`rc_coffres`).
   - `hidmat` : ramène les pièces cachées à des matières déjà employées, pour tenir la limite de 25. `verres` : matières de glace transparentes, exportées avec leur opacité `a`, non dessinées en Low.
 - Piège connu (Godot) : le rendu Compatibility lit les couleurs de sommets en sRGB, le rendu Mobile en linéaire. `_merge_hid` les convertit pour les modèles à clé `pan` seulement ; les autres gardent leur aspect.
 - Piège connu (Godot) : une tôle percée sans recul (`push` nul) se confond avec le panneau et scintille ; elle recule de 12 mm dans l'axe du panneau (`back`).
@@ -27,6 +27,37 @@ Le système existe et marche : on l'améliore, on ne le refait pas. Module déta
   - Godot : `godot --path . res://tools/damage_test/damage_test.tscn -- out=/tmp/dt q=0 ids=ht,cy,jp` (`q=3` pour xHigh, `fps=1` pour la mesure avec 8 voitures abîmées) ;
   - web : `node tools/damage_test/web_test.js out=/tmp/dw q=0 ids=ht,cy,jp three=/chemin/three.min.js` (Playwright, copie locale de three r128) ;
   - planche Godot | web : `python3 tools/damage_test/sheet.py <dossier_godot> <dossier_web> <préfixe> [ids]`.
+
+## Coque étanche modelée
+
+**Attendue pour tout véhicule nouveau ou refait** (demande du propriétaire : aucun trou ni espace vide entre l'habitacle et le coffre, le moteur ou les passages de roue, même après de gros dégâts). Référence : `g1`, [consigne](../../tools/blender/prompts/vehicule-de-reference.md#7-coque-étanche). Les modèles plus anciens gardent les parois communes jusqu'à leur reprise.
+
+Modèle à clé `tient` : une tôle de structure sépare le moteur, l'habitacle, le coffre et les roues, et aucun jour ne s'ouvre entre eux, même après de gros dégâts. Les deux jeux n'ajoutent alors plus leurs parois de remplacement (passages de roue, plancher, cloison et tourelles du compartiment moteur, structure d'aile). Sans la clé, rien ne change.
+
+| Clé de la fiche `SPEC0` | Sens |
+|---|---|
+| `tient` | `{objet: (genre, clé de groupe, ouvrant)}` : la pièce part avec `hood`, `trunk`, `door` ou `fender` ; `''` : elle reste sur la caisse. Le jeu ne cherche plus son contact. En matière `paint`, le groupe est une tôle de structure : couleur caisse des deux côtés, sans décor, pliée comme la caisse. |
+| `fixe` | pièces détachables gardées entières sur la caisse, même si elles touchent un ouvrant (calandre) |
+| `capot`, `hcb`, `hcr` | contour du capot vu de dessus ; hauteur basse de sa retombée avant ; bord arrière creux, `[[z, \|x\|], …]` du milieu au coin |
+| `gate`, `gaten` | contour du hayon ; seuil de normale de la tôle prise (`-2.` : toute la tôle du contour) |
+| `lat` | portes et ailes sur leurs vrais joints : `[genre, demi-largeur mini ou bord intérieur vu de dessus, z, y, z, y, …]`, contours convexes, dans l'ordre portes puis ailes |
+| `mur` | peau de la caisse en cases de 10 cm (`g1_mur`) : demi-largeurs du flanc et hauteurs du toit ; l'habitacle et le pilote restent derrière elle, si enfoncée soit-elle |
+| objet `moteur`, `pal`, `tab` | moteur modelé : matières `mo_*`, réduites à deux finitions et une palette ; `tab` est le x du tablier. Sans `tab`, l'objet `moteur` reste une pièce ordinaire (`u8`, `dp`, `mx`, `ct`) et le jeu pose le moteur commun entre les tôles du modèle. |
+| objet `capot` | doublure du capot, à déclarer dans `tient` |
+| `aonu`, `hidao` | occlusion d'une tôle vue seulement un ouvrant parti, calculée sans le panneau qui la couvre ; pièces cachées ombrées par leurs propres parois |
+| `aopart`, `aok`, `aofix`, `aolis` | part gardée de l'ombre des pièces détachables ; rayons par sommet ; occlusion imposée à un objet (joints) ; écart maximal d'un sommet isolé avec ses voisins (`.10`), contre les étoiles sombres au milieu des grands triangles |
+| `fusmat` | `{(début de clé de groupe, matière): matière}` : fusions qui font tenir le modèle sous 55 groupes |
+
+Attendu derrière chaque pièce partie : sous l'aile, le demi-bloc et le passage de roue ; sous la porte, la feuillure et l'habitacle ; sous le capot, le compartiment couleur caisse et le moteur ; sous le hayon, son cadre et le coffre garni ; derrière un feu, son logement fermé.
+
+Règles des deux jeux pour ces modèles :
+- Le moteur s'écrase contre le tablier et ne le traverse pas (`CH_FW` et `uFz` sur le web, `tab_z` dans Godot) : un point retenu suit celui du tablier qu'il avait en face, de côté comme en long, à 2,5 cm devant lui plus 0,7 fois son enfoncement. Cette marge couvre les facettes de 16 cm du tablier ; elle est nulle au repos, les durites et le faisceau y touchent donc la tôle.
+- L'habitacle et le pilote reculent avec la tôle (`murAttr` et `CH_MUR`, `CarDamage.wall_uv` et `car_part.gdshaderinc`).
+- Un phare ou un feu enfoncé de plus de 45 cm est broyé et disparaît (`lightFlat`, `_light_flat`).
+- Une roue repoussée bute au fond de son passage.
+- Une pièce du capot ou du hayon part entière : `lo.s` y est le côté de pli, tiré au sort, pas un côté d'appartenance.
+
+Une clé en mètres s'ajoute à `METRIC` (`tools/dfv_to_glb.py`) et à la liste de `vScale` (`docs/index.html`), sinon elle reste à l'échelle réelle. Contrôle : `node tools/regression/etancheite_web.js ids=<id> q=1`, puis `q=3`, chacun sur trois tirages (`graine=4242`, `1111`, `7777`) : les plis dépendent du hasard.
 
 ## Module Dégâts réalistes des véhicules
 
