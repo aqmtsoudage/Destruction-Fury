@@ -67,20 +67,20 @@ Habitacle peint en magenta, vitres opaques, 40 vues extérieures, 13 vues du coc
 |---|---|---|---|---|
 | Neuf | 1 561 → 0 | 1 228 → 0 | 1 280 → 0 | 1 122 → 1 |
 | Choc avant | 72 823 → 0 | 74 814 → 0 | 32 348 → 1 | 54 293 → 0 |
-| Choc arrière | 85 404 → 0 | 86 946 → 0 | 75 174 → 22 | 61 608 → 40 |
-| Choc de côté | 16 679 → 18 | 19 288 → 22 | 5 697 → 36 | 9 804 → 876 |
-| Choc de coin | 74 146 → 0 | 75 670 → 0 | 18 343 → 37 | 25 434 → 0 |
-| Toit | 1 884 → 1 | 1 407 → 1 | 1 372 → 16 | 1 235 → 22 |
-| Gros choc avant | 72 727 → 0 | 74 774 → 0 | 54 622 → 0 | 57 182 → 1 |
+| Choc arrière | 85 404 → 0 | 86 946 → 0 | 75 174 → 24 | 61 608 → 31 |
+| Choc de côté | 16 679 → 18 | 19 288 → 22 | 5 697 → 36 | 9 804 → 28 |
+| Choc de coin | 74 146 → 0 | 75 670 → 0 | 18 343 → 37 | 25 434 → 85 |
+| Toit | 1 884 → 1 | 1 407 → 1 | 1 372 → 14 | 1 235 → 23 |
+| Gros choc avant | 72 727 → 0 | 74 774 → 0 | 54 622 → 0 | 57 182 → 0 |
 | Tout décroché (`vide`) | 144 547 → 0 | 147 688 → 0 | 147 966 → 0 | 147 430 → 1 |
 | Capot ôté | 49 774 → 0 | 52 491 → 0 | 49 476 → 0 | 52 515 → 1 |
 | Hayon ôté | 75 635 → 0 | 76 125 → 0 | 78 856 → 0 | 75 605 → 1 |
-| Neuf chocs cumulés | 159 368 → 29 | 157 939 → 2 | 132 960 → 116 | 98 936 → 259 |
-| Cumul, tout ôté | 160 166 → 29 | 158 283 → 2 | 158 086 → 111 | 148 703 → 225 |
+| Neuf chocs cumulés | 159 368 → 29 | 157 939 → 2 | 132 960 → 115 | 98 936 → 104 |
+| Cumul, tout ôté | 160 166 → 29 | 158 283 → 2 | 158 086 → 113 | 148 703 → 457 |
 
 Temps d'image en rendu logiciel, avant et après, dans la même scène : aucun écart au-delà de la dispersion entre passages (détail dans log.md).
 
-Pixels d'habitacle vus du dehors, avant → après. Rayons traversants, voiture neuve : 12 863 → 0 (web Standard), 11 896 → 0 (web xHigh), 29 092 → 0 (Godot Standard), 31 275 → 14 (Godot xHigh, au joint des glaces). Moteur visible capot fermé : 0 pixel. Low et High : 0 pixel neuf dans les deux jeux ; au plus 18 (web High, choc de côté) et 108 (Godot High, cumul). Du poste de conduite, extérieur vu ailleurs que par les vitres : 0 ou 1 pixel neuf (50 en Low sur le web) ; au pire, après cumul, 688 sous Godot (High), 152 sur le web (991 en Low). Rayons au pire : 541 (Godot Low, choc de côté). Les plis de Godot sont tirés au hasard : les restes varient d'un passage à l'autre.
+Pixels d'habitacle vus du dehors, avant → après. Rayons traversants, voiture neuve : 12 863 → 0 (web Standard), 11 896 → 0 (web xHigh), 29 092 → 0 (Godot Standard), 31 275 → 25 (Godot xHigh, pixels isolés au bord des glaces). Moteur visible capot fermé : 0 pixel. Low et High : 0 pixel neuf dans les deux jeux ; au plus 18 (web High, choc de côté) et 108 (Godot High, cumul). Du poste de conduite, extérieur vu ailleurs que par les vitres : 0 ou 1 pixel neuf (50 en Low sur le web) ; au pire, après cumul, 688 sous Godot (High), 152 sur le web (991 en Low). Rayons au pire : 541 (Godot Low, choc de côté). Les plis de Godot sont tirés au hasard : les restes varient d'un passage à l'autre (xHigh : 0 à 85 au choc de coin, 104 à 259 au cumul, 225 à 457 tout ôté). Mesuré après fusion de la PR 277 en Standard et xHigh, avant elle en Low et High.
 
 ## Contrôle mesuré
 
@@ -115,7 +115,7 @@ Rendus orthographiques à 800 px/m, géométrie xHigh finale, contre le plan.
 
 ## Limites
 
-- Restes après choc : surtout le bord des glaces, dont le cadre plie alors que la vitre témoin reste en place ; plus quelques fentes de 1 à 37 pixels au pied du montant de pare-brise, à l'avant du pavillon et près des feux arrière.
+- Restes après choc : surtout le bord des glaces, dont le cadre plie alors que la vitre témoin reste en place ; plus de petites fentes au bord d'une porte partie (au pire 104 pixels, pied de porte avant gauche vu par le passage de roue, tout ôté après neuf chocs), au pied du montant de pare-brise, à l'avant du pavillon et près des feux arrière.
 - En Low sur le web, l'intérieur n'est pas affiché et les glaces n'ont qu'une face : les rayons lancés depuis l'habitacle les traversent, ce n'est pas un trou.
 - Gros choc : le bloc moteur reste rigide, mais ce qui dépasse au-dessus de lui plie avec la caisse.
 - Jantes noires : près de la pelouse, elles prennent le vert du sol, surtout sous Godot (reflet commun, visible aussi sur `u8` et `o6`).
