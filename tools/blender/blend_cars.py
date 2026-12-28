@@ -5105,7 +5105,7 @@ def x4_doublure(S,m,X):
     sa=av[(av[:,2]>1.18)&(av[:,0]>.38)];sa=sa[np.argsort(sa[:,2])];ws=W[W[:,1]>.55];ws=ws[np.argsort(ws[:,2])];f=lambda P,z:np.array([np.interp(z,P[:,2],P[:,k]) for k in range(3)])
     zz=np.linspace(0,1,7);S['x4a']=A=np.array([f(sa,1.19+(L[0][2]-1.19)*t) for t in zz]);C=np.array([f(ws,1.285+(1.748-1.285)*t) for t in zz]);D=(A+C)/2;D+=(np.array(vi)-D)*.020
     g1_lame(N,np.stack([A,D,C],1),CI,(-.2,0.,1.2));q=hb(.590);g1_lame(N,[[tuple(L[0]),tuple(C[-1])],[tuple(L[0]),q]],CI,(-.2,0.,1.2))
-    c=(X4_XT-.004,fl(X4_XT-.004,1.20,.006),1.20);g1_lame(N,[[c,tuple(A[0])],[(X4_XT-.004,.70,T(X4_XT,.70,.006)),tuple(C[0]+(-.006,0,-.016))]],NO,(0.,0.,1.2))
+    c=(X4_XT-.004,fl(X4_XT-.004,1.20,.006),1.20);g1_lame(N,[[c,tuple(A[0])],[(X4_XT-.004,.70,T(X4_XT,.70,.009)),tuple(C[0]+(-.008,0,-.021))]],NO,(0.,0.,1.2))
     # montant milieu : entre les deux cadres
     zz=[.665,.85,1.05,1.25,1.42,1.58,1.735];e=lambda P,x,z:(lambda q:np.array([x,np.interp(z,q[:,2],q[:,1]),z]))((lambda q:q[np.argsort(q[:,2])])(P[np.abs(P[:,0]-x)<.004]));xa,xr_=-.125,-.205
     A=np.array([e(av,xa,z) for z in zz]);C=np.array([e(ar,xr_,z) for z in zz]);D=(A+C)/2-np.array((0,.016,0));g1_lame(N,np.stack([A,D+(.022,0,0),D-(.022,0,0),C],1),CI,(-.16,0.,1.2));g1_lame(N,[[tuple(A[-1]),tuple(C[-1])],[next(tuple(p) for p in L if p[0]<=xa+.004),next(tuple(p) for p in L if p[0]<=xr_+.004)]],CI,(-.16,0.,1.2))
@@ -5186,6 +5186,35 @@ def x4_pilote(S,m):
     SUIT=M('suit',(.55,.1,.04),0,.75);HELM=M('helmet',(.8,.79,.75),.1,.22,coat=.8);DK=m['DK'];yd=X4_YD;xh,zh=-.395,1.675;xw,_,zw=X4_VOL
     box('drv',.22,.36,.47,(xh+.088,yd,zh-.42),SUIT,.08,(0,math.radians(-14),0),seg=1);bpy.ops.mesh.primitive_uv_sphere_add(radius=.125,location=(xh,yd,zh),segments=14,ring_count=8);o=bpy.context.object;o.name='helm';o.data.materials.append(HELM);bpy.ops.object.shade_smooth();box('visor',.06,.19,.070,(xh+.111,yd,zh+.005),DK,.02,seg=1)
     for s in(1,-1):rod('arm',(xh+.035,yd+s*.17,zh-.275),(xw-.02,yd+s*.17,zw+.05),.042,SUIT,8);box('leg',.44,.12,.12,(xh+.33,yd+s*.095,.955),SUIT,.03,seg=1);box('leg',.12,.11,.22,(.255,yd+s*.095,.79),SUIT,.03,seg=1)
+def x4_arches(S,X):
+    """cadres et doublures de porte tenus derrière la garniture des passages de roue : roue partie, rien n'y dépasse"""
+    from mathutils.bvhtree import BVHTree
+    V=[];F=[];W=S['wr'];g=.020 if X else .030
+    for o in bpy.data.objects:
+        if o.type=='MESH' and o.name.split('.')[0]=='body':
+            k=len(V);V+=[o.matrix_world@v.co for v in o.data.vertices];F+=[tuple(i+k for i in p.vertices) for p in o.data.polygons if o.data.materials[p.material_index].name in('trim','paint')]
+    b=BVHTree.FromPolygons(V,F)
+    for o in bpy.data.objects:
+        if o.type!='MESH' or o.name.split('.')[0] not in('coque','porte'):continue
+        for v in o.data.vertices:
+            p=o.matrix_world@v.co
+            if not .556<abs(p.y)<.90 or p.z<W+.05:continue
+            for xb in S['axles']:
+                d=Vector((p.x-xb,0,p.z-W));r=d.length
+                if r>.60 or r<.30:continue
+                d/=r;R=[h[3]+.44 for y in(-.012,0,.012) for h in[b.ray_cast(Vector((xb,p.y+y,W))+d*.44,d,.16)] if h[0]]
+                if R and r<max(R)+g:v.co=o.matrix_world.inverted()@(p+d*(max(R)+g-r))
+    # habillage des montants : son bord reste 4 mm derrière l'encadrement du pare-brise, sinon il dépasse devant lui
+    V=[];F=[]
+    for o in bpy.data.objects:
+        if o.type=='MESH' and o.name.split('.')[0] in('bezel','glassw'):
+            k=len(V);M_=o.matrix_world;V+=[M_@v.co for v in o.data.vertices];F+=[tuple(i+k for i in p.vertices) for p in o.data.polygons if (M_.to_3x3()@p.normal).x>.4]
+    b=BVHTree.FromPolygons(V,F)
+    for o in bpy.data.objects:
+        if o.type!='MESH' or o.name.split('.')[0]!='seat' or [q.name for q in o.data.materials]!=['ciel']:continue
+        for v in o.data.vertices:
+            p=o.matrix_world@v.co;h=b.find_nearest(p,.012)
+            if h[0] and (p-h[0]).dot(h[1])>-.004:v.co=o.matrix_world.inverted()@(p-h[1]*(.004+(p-h[0]).dot(h[1])))
 def x4_capot(S,m,X):
     """dessous du capot : tôle à 12 mm sous la peau, bord rentré, caissons, isolant noir ; il suit le capot"""
     K=S['x4k'];T=K.top;PA=m['PA'];NO=M('dashm',(.022,.022,.024),0,.55);N='capot';jy=lambda x:float(np.interp(x,[p[0] for p in X4_CAPOT],[p[1] for p in X4_CAPOT]))-.006
@@ -5458,7 +5487,7 @@ def x4_divers(S,m,X):
         A_=[np.pad(q,((a,1-a),(b,1-b),(0,0)),'edge') for a in(0,1) for b in(0,1)];o=sum(A_);o/=np.linalg.norm(o,axis=-1,keepdims=True);o/=np.maximum(np.min([(o*a).sum(-1,keepdims=True) for a in A_],0),.45)
         g1_lame(N,(P+o*h).tolist(),mat,(xs[len(xs)//2],.3,3.),ang=35)
     tapis([.890,.80,.70,.62,.545,.40,.20,.10,-.24,-.52,-.540],lambda x:[0.,.10,.13+.02*float(_ss((x-.2)/.5))-.004,.186+.012*float(_ss((x-.2)/.5)),.42,.602,fl(x,.93,.075)],GR,.0085)
-    tapis([-.552,-.700,-.7085],[0.,.28,.52,.60],GR,.005);tapis([-.725,-.80,-.87,-.938,-.943,-1.05,-1.30,-1.56,-1.80,-2.02],[0.,.28,.542],GR,.006);tapis([-.725,-.76,-.80],lambda x:[.542,.565,fl(x,.93,.068)],GR,.011);tapis([-1.565,-1.62,-1.75,-1.90,-2.02],lambda x:[.542,.565,fl(x,.93,.068)],GR,.006)      # l'arche entre les deux garde sa garniture noire
+    tapis([-.552,-.700,-.7085],[0.,.28,.52,.60],GR,.005);tapis([-.725,-.80,-.87,-.938,-.943,-1.05,-1.30,-1.56,-1.80,-2.02],[0.,.28,.542],GR,.006);tapis([-.715,-.735],lambda x:[.542,.565,fl(x,.93,.068)],GR,.011);tapis([-1.565,-1.62,-1.75,-1.90,-2.02],lambda x:[.542,.565,fl(x,.93,.068)],GR,.006)      # l'arche entre les deux garde sa garniture noire
     for s in(1,-1):
         for xs,a,b in(((.790,.70,.62,.545,.10),.215,.600),((-.24,-.52),.17,.60)):g1_lame('coque',[[(x,s*y,fz(x,y)+.020) for y in(a,(a+b)/2,b)] for x in xs],NO,(xs[0],s*.3,3.),pair=False)
         # pare-soleil et poignées
@@ -5495,8 +5524,8 @@ def x4_habitacle(S,m):
         if o.type=='MESH' and o.name.split('.')[0]=='coque':k=len(V);V+=[o.matrix_world@v.co for v in o.data.vertices];F+=[tuple(i+k for i in p.vertices) for p in o.data.polygons]
     from mathutils.bvhtree import BVHTree
     b=BVHTree.FromPolygons(V,F);S['x4k'].sol=lambda x,y:b.ray_cast(Vector((x,y+.0003,1.08)),Vector((0,0,-1)))[0].z
-    x4_linteaux(S,m,X);x4_doublure(S,m,X);x4_joints(S,m,X);x4_garnitures(S,m,X);x4_capot(S,m,X);x4_moteur(S,m,X);x4_planche(S,m,X);x4_volant(S,m,X);x4_console(S,m,X);x4_sieges(S,m,X);x4_divers(S,m,X);x4_pilote(S,m)
-    box('bay',.02,.30,.02,(-2.10,.35,.77),M('dashm',(.022,.022,.024),0,.55),0,seg=1)
+    x4_linteaux(S,m,X);x4_doublure(S,m,X);x4_joints(S,m,X);x4_garnitures(S,m,X);x4_capot(S,m,X);x4_moteur(S,m,X);x4_planche(S,m,X);x4_volant(S,m,X);x4_console(S,m,X);x4_sieges(S,m,X);x4_divers(S,m,X);x4_pilote(S,m);x4_arches(S,X)
+    box('bay',.02,.16,.02,(-2.105,.695,.757),M('dashm',(.022,.022,.024),0,.55),0,seg=1)
 # FIN-X4
 def _resamp(pts,n):
     P=np.array(pts,float);sl=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]);t=np.linspace(0,sl[-1],n)
