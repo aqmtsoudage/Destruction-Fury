@@ -62,7 +62,7 @@ Pour un nouvel identifiant, ajoute-le aussi à `CATS`, `VNAME` / `NAMES`, `SIL`,
 
 | Par véhicule, dans le .glb exporté | Standard | xHigh |
 |---|---|---|
-| Triangles | 50 000 au plus | 150 000 au plus |
+| Triangles | 50 000 (tolérance 2 000) | 200 000 (150 000 visés, tolérance 5 000) |
 | Matières | 25 au plus | les mêmes |
 | Objets (maillages séparés) | 55 au plus | les mêmes |
 

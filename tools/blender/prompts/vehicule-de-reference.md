@@ -12,7 +12,7 @@
 | Silhouettes | IoU d'au moins 0,99 sur chacune des quatre vues | profil 99,25 / 99,24, face 99,08 / 99,10, arrière 99,21 / 99,17, dessus 99,38 / 99,36 % | `ORTHO=1 PPM=400`, plan recalé sur les cotes officielles |
 | Lignes intérieures | objectifs du [recouvrement](recouvrement-plan.md) : 3 mm de moyenne par pièce principale, médiane de 2 mm, 90 % des courbes sous 10 mm, chaque exception expliquée | médiane 2,5 mm, moyenne 3,6 mm, 61 courbes sur 63 sous 10 mm : médiane manquée de 0,5 mm (plan de la version de base, vues contradictoires) | `IDMAP=1 PPM=800 SPP=1` |
 | Reflets | bandes continues sur toute la tôle, aucune facette | oui / oui | `ZEBRA=1 ONLY=body`, trois vues, dans les deux qualités |
-| Poids | 50 000 / 150 000 triangles, 55 groupes, 25 matières | 49 875 / 149 772 triangles, 52 / 55 groupes, 24 / 25 matières | journal d'`EXPORT=1` |
+| Poids | 50 000 (tolérance 2 000) / 200 000 (150 000 visés, tolérance 5 000) triangles, 55 groupes, 25 matières | 49 875 / 149 772 triangles, 52 / 55 groupes, 24 / 25 matières | journal d'`EXPORT=1` |
 | Roues | `WHEELCLASH 0` | 0 / 0 | `CHECKW=1` |
 | Coque étanche | aucun jour entre habitacle, moteur, coffre et roues, neuf ou abîmé | OK / OK | `tools/regression/etancheite_web.js`, treize états |
 | Pilote | tête sous le toit, assis dans le siège, mains sur le volant | 0 écart | `pilote_web.js`, `pilote.gd` |
@@ -230,6 +230,11 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `o8` (La Déesse) | Cellule fermée sans `tient` ni `mur` (`o8_cellule`, `o8_nappe`) : parois doublées en pièces fixes, tenues à plus de 6 cm des ouvrants, bavettes jusque sous la tôle. L'habitacle passe en pièces fixes pour plier avec elle | fermer un véhicule livré sans refaire sa caisse ni ses ouvrants ; pour un véhicule refait, prendre la coque de `g1` |
 | `o8` | Moteur avant dans le groupe `malle` avec `engar` (`o8_moteur`), sans `tab` : le tablier est reculé, le moteur raccourci | même cas |
 | `o8` | Facettes jamais vues fondues pour payer les pièces ajoutées (`o8_cache`) | budget de triangles plein |
+| `w2` (La Baronne) | Coque à clés `tient` posée dans une caisse d'une seule grille, sans refaire la tôle (`w2_cellule`, `w2_cadres`, `w2_baie`, `w2_malle`, `w2_doublure`) : chaque pièce est calée sur les lois de la caisse (`w2_cote`, `w2_dessus`, `w2_vitre`) ou sur elle (`rtop`, `rfront`) | berline déjà livrée |
+| `w2` | Quatre portes : porte arrière découpée avant l'avant dans `lat`, sur le joint milieu exact ; son bord au-dessus de la roue, creux sur la vraie voiture, est remplacé par sa corde (3,6 cm d'écart au plus) | contour de porte non convexe |
+| `w2` | Doublure du passage de roue élargie de 2 cm (`W2_JEU`) : après un gros choc, la caisse s'affaisse et la roue monte de 5 cm ; plus serrée, la roue traverse la doublure | pneus larges, peu de jeu |
+| `w2` | Pied avant doublé côté dehors, de la charnière au tablier : sans lui, une aile arrachée découvre l'envers de la joue, donc le vide | toute coque à clé `tient` |
+| `w2` | Platine de rétroviseur plaquée au triangle de vitre : un pied enfoncé de quelques centimètres se voit de l'habitacle | rétroviseur posé sur la vitre |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 

@@ -7229,3 +7229,18 @@ Claude Code · `claude/zealous-johnson-8xwgvh` · base `90e73d18` intégré · W
 - **Portée.** Hauteur mesurée 8 mm sous le plancher de chaque modèle. `rc` et `g1` n'en ont pas besoin. `mx` et `ct` laissés : le châssis s'y voit sous la benne et la citerne. Aucune donnée de jeu, aucun modèle modifié.
 - **Tests, web.** `chassis_web.js`, 58 véhicules en Standard et xHigh : plus aucun écart au-delà de 1 % du plancher et 1 cm ; `cz` garde 0,5 %. `sp` n'a pas de plancher, le châssis y reste seul visible. `web_test.js`, `vide` : 41 véhicules en Standard, 23 en xHigh ; 0 morceau en l'air sauf `mk` (1) et `u4` (4, Standard), à l'identique avant. `lots_web.js` (`ht`, `mv`, `rc`) : 0 écart. `enfoncement_web.js` (`ht`, `mv`, `rc`, `u8`) : OK. `gdparse` : OK.
 - **Non vérifié** : rendu Godot (moteur absent de la machine), iPhone et carte graphique réels.
+
+## 28 décembre 2026 — La Baronne (w2) : coque étanche, moteur et vue cockpit propres (en cours)
+
+Claude Code · `claude/pensive-mayer-jjvqef` · base `61a52a36` · Web et Godot
+
+- **Avant.** Ni clé `tient` ni moteur modelé, poste de conduite commun à la famille. `etancheite_web.js` refusait le véhicule ; mesuré avec une copie du banc sans ce refus, tirage 4242, voiture neuve : 847,6 ‰ de jours en Standard, 1,7 ‰ en xHigh, et 11,7 ‰ en xHigh après le gros choc.
+- **`tools/blender/blend_cars.py`, bloc W2.** Nouvelles fonctions : `w2_cellule`, `w2_cadres`, `w2_malle`, `w2_plage`, `w2_doublure`, `w2_volet`, `w2_baie` (coque, feuillures, coffre, garnitures, baie), `w2_moteur` (quatre cylindres en long), `w2_portes`, `w2_instruments`, `w2_equipement`, `w2_caches`. `w2_habitacle` : sièges sur embases, banquette entre les passages de roue, branches du volant affinées, colonne et commodos. `w2_x` : platine de rétroviseur plaquée à la vitre, poignées et sorties d'échappement allégées en Standard. Fiche : `tient`, `lat`, `capot`, `gate`, `tab`, `intv`, `hidfix`.
+- **`blend_cars.py`, commun.** `coussin` accepte `cols` (vide par défaut, sans effet ailleurs) ; `export` n'écrit plus `tz` quand la fiche a `gate`, condition limitée à `rc`, `sd` et `w2`. Autres véhicules non réexportés pour comparaison.
+- **`tools/blender/habitacle_ck.py`** : fiche `w2`. **`docs/index.html`** et **`scripts/data/vehicle_types.gd`** : clé `hab` de `w2`. Paquets, `.glb`, métadonnées et silhouette de `w2` seul refaits.
+- **Guides** : `guides/w2.md`, `vehicule-de-reference.md` (apports, limites de poids), `vehicules.md` (limites de poids).
+- **Poids.** Standard 49 968 → 51 795 triangles, xHigh 95 454 → 120 520 ; 55 objets, 21 matières. Tolérance utilisée en Standard : reprendre ces 1 795 triangles aurait touché la calandre, les boucliers ou la tôle.
+- **Tests passés.** `WHEELCLASH` 0 dans les deux qualités ; VIDE 0 morceau en Low et xHigh ; `enfoncement_web.js` et `enfoncement.tscn` en Low ; `mains`, `miroirs` et `pilote` web et Godot en q=1 ; `cockpit_fit`, `cockpit_match`, `crush_box` (Low, xHigh), `lots.tscn` (Low, xHigh), `roof_crush`, `echappement`, `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`. Silhouettes avant/après : recouvrement de 0,9998 au moins. Enfoncement, mains, miroirs, pilote et crush box ont tourné sur un export précédent de cette session, avant de petites retouches de la baie et de la console.
+- **En cours.** `etancheite_web.js`, 2 qualités × 3 tirages : commencé, aucun écart sur les états déjà mesurés, non terminé.
+- **Reste.** La colonne et les commodos sont dans le script mais pas encore dans les paquets ni dans `hab_w2`. Base à fusionner avec `main` (`a5fdfb2b`). Non faits : coût de huit exemplaires en xHigh, images finales, relecture indépendante, fiches du menu.
+- **Non vérifié** : appareils réels, rendu Mobile de Godot, multijoueur.
