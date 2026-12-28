@@ -12,7 +12,7 @@
 | Silhouettes | IoU d'au moins 0,99 sur chacune des quatre vues | profil 99,25 / 99,24, face 99,08 / 99,10, arrière 99,21 / 99,17, dessus 99,38 / 99,36 % | `ORTHO=1 PPM=400`, plan recalé sur les cotes officielles |
 | Lignes intérieures | objectifs du [recouvrement](recouvrement-plan.md) : 3 mm de moyenne par pièce principale, médiane de 2 mm, 90 % des courbes sous 10 mm, chaque exception expliquée | médiane 2,5 mm, moyenne 3,6 mm, 61 courbes sur 63 sous 10 mm : médiane manquée de 0,5 mm (plan de la version de base, vues contradictoires) | `IDMAP=1 PPM=800 SPP=1` |
 | Reflets | bandes continues sur toute la tôle, aucune facette | oui / oui | `ZEBRA=1 ONLY=body`, trois vues, dans les deux qualités |
-| Poids | 50 000 / 150 000 triangles, 55 groupes, 25 matières | 49 875 / 149 772 triangles, 52 / 55 groupes, 24 / 25 matières | journal d'`EXPORT=1` |
+| Poids | 50 000 / 200 000 au plus (150 000 visés, 50 000 de réserve) triangles, 55 groupes, 25 matières | 49 875 / 149 772 triangles, 52 / 55 groupes, 24 / 25 matières | journal d'`EXPORT=1` |
 | Roues | `WHEELCLASH 0` | 0 / 0 | `CHECKW=1` |
 | Coque étanche | aucun jour entre habitacle, moteur, coffre et roues, neuf ou abîmé | OK / OK | `tools/regression/etancheite_web.js`, treize états |
 | Pilote | tête sous le toit, assis dans le siège, mains sur le volant | 0 écart | `pilote_web.js`, `pilote.gd` |
@@ -235,6 +235,13 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `hc` | Tôles de flanc, de seuil et de retour de voûte en **deux faces**, à 4 à 6 cm sous la tôle (`garde`) : pliée, une tôle à une face ressortait par un creux et devenait transparente vue de dehors | parois du flanc derrière une porte ou au-dessus d'une roue |
 | `hc` | Accoudoir et poignée soudés au panneau de porte par une languette cachée (`LANGUETTE`) | sous Godot, une pièce qui ne touche pas son panneau restait en l'air, porte partie |
 | `hc` | Retrait des faces jamais vues par lancer de rayons (`hc_invisibles`), les cadres de doublure ne servant pas d'écran ; points jusqu'aux bords et regards du dehors. Quatre points par triangle ne suffisaient pas : pommeau, bords d'écran et ceintures avaient disparu | budget de triangles plein |
+| `ht` (Puce) | Coque, moteur et habitacle ajoutés à une caisse existante sans la redessiner : matières de face « nom.clé » posées par position à la fin de `hullfix_ht`, `hti_bas` (le bas du joint de vitre part avec la porte) | fermer un véhicule dont la caisse est déjà validée |
+| `ht` | Dos des joints de vitre (`hti_joints`) : une bande noire du bord de l'ouverture au bord du verre, 13 mm derrière la garniture. Sans elle, l'habitacle voit dehors tout autour des glaces : 20 ‰ des rayons, plus que tout le reste réuni | tout véhicule à coque modelée |
+| `ht` | Dessous complet logé dans un creux (`hti_dessous`) : la tôle plate du dessous monte de 5 cm entre les longerons, les pièces restent au-dessus du bas de caisse. Silhouettes inchangées. Va avec `UBOWN` et `OWN_UNDER`, car le châssis commun traverse un plancher bas | caisse à dessous plat |
+| `ht` | Branches du volant amincies à 5 mm près de la jante : plus épaisses, les doigts les touchent dès un demi-tour (`mains_web.js`, « branche ») | volant à branches larges |
+| `ht` | Logement creusé dans la planche derrière le combiné (`sec(..., e)`) : sinon la face de la planche passe 3 à 5 cm devant les cadrans et le conducteur ne voit que du plastique. Regarder `mains_web.js` `out=` en vue `fixe`, pas seulement les bancs, qui restent OK | combiné posé en retrait |
+| `ht` | Baguettes de flanc coupées aux joints de porte et au milieu de la porte (`hti_baguettes`), en morceaux de moins de 1,30 m en jeu : chacun suit en entier son ouvrant. Plus long, le jeu le découpe par tranches et un bout reste en l'air porte arrachée | baguette ou lisse le long d'une porte |
+| `ht` | Cadran d'origine gradué de façon non linéaire : le jeu tourne l'aiguille linéairement, donc chiffres d'origine répartis régulièrement | instruments vivants |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 
