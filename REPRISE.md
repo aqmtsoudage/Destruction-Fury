@@ -4,7 +4,7 @@
 
 27 décembre 2026. Une cellule toujours dessinée (tablier, coques de roue, plancher, cloisons) ferme l'habitacle et plie avec la caisse ; le moteur réel remplace le moteur commun ; le coffre s'ouvre. Standard 49 646 triangles, xHigh 149 771, 49 maillages, 24 matières, WHEELCLASH 0. Mesures avant et après, sources et limites dans guides/o6.md ; méthode dans guides/agents/degats.md ; essais dans log.md.
 
-- Ouvert : après neuf chocs cumulés et toutes les pièces ôtées, il reste des fentes et un ciel de toit qui dépasse ; `lots.tscn` q=1 à 3 dépasse son seuil de quelques points à l'état « épave » ; six défauts du code commun décrits dans log.md, non corrigés ; contrôles à rejouer depuis la fusion de la PR 264 ; clés `tient`, `mur` et `tab` de `g1` non reprises ; aucun essai sur iPhone, Mac ni carte graphique réels.
+- Ouvert : après neuf chocs cumulés et toutes les pièces ôtées, il reste des fentes et un ciel de toit qui dépasse ; `lots.tscn` q=1 à 3 dépasse son seuil de quelques points à l'état « épave » ; six défauts du code commun décrits dans log.md, non corrigés ; temps d'image de Godot trop variable en rendu logiciel pour conclure ; clés `tient`, `mur` et `tab` de `g1` non reprises ; aucun essai sur iPhone, Mac ni carte graphique réels.
 - Prochaine action : avis du propriétaire sur la pull request en brouillon.
 
 # g1 · refonte/golf-gti-g1 (PR 264)
