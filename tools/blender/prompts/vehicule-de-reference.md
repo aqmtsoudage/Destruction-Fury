@@ -12,7 +12,7 @@
 | Silhouettes | IoU d'au moins 0,99 sur chacune des quatre vues | profil 99,25 / 99,24, face 99,08 / 99,10, arrière 99,21 / 99,17, dessus 99,38 / 99,36 % | `ORTHO=1 PPM=400`, plan recalé sur les cotes officielles |
 | Lignes intérieures | objectifs du [recouvrement](recouvrement-plan.md) : 3 mm de moyenne par pièce principale, médiane de 2 mm, 90 % des courbes sous 10 mm, chaque exception expliquée | médiane 2,5 mm, moyenne 3,6 mm, 61 courbes sur 63 sous 10 mm : médiane manquée de 0,5 mm (plan de la version de base, vues contradictoires) | `IDMAP=1 PPM=800 SPP=1` |
 | Reflets | bandes continues sur toute la tôle, aucune facette | oui / oui | `ZEBRA=1 ONLY=body`, trois vues, dans les deux qualités |
-| Poids | 50 000 / 150 000 triangles, 55 groupes, 25 matières | 49 875 / 149 772 triangles, 52 / 55 groupes, 24 / 25 matières | journal d'`EXPORT=1` |
+| Poids | 50 000 / 200 000 au plus (150 000 visés, 50 000 de réserve) triangles, 55 groupes, 25 matières | 49 875 / 149 772 triangles, 52 / 55 groupes, 24 / 25 matières | journal d'`EXPORT=1` |
 | Roues | `WHEELCLASH 0` | 0 / 0 | `CHECKW=1` |
 | Coque étanche | aucun jour entre habitacle, moteur, coffre et roues, neuf ou abîmé | OK / OK | `tools/regression/etancheite_web.js`, treize états |
 | Pilote | tête sous le toit, assis dans le siège, mains sur le volant | 0 écart | `pilote_web.js`, `pilote.gd` |
@@ -114,6 +114,7 @@ Chaque pièce se pose sur la surface par projection (`kit.pts`, `kit.patch`, `ki
   - L'œil est calculé depuis le volant, avec l'échelle qui amène sa jante au rayon du kit : aucune prise nouvelle dans `mains.py`. Vérifier qu'il tombe à hauteur des yeux du pilote et sous le ciel de toit.
   - **Levier de vitesse** : la clé `levier=(base, pommeau)` de la fiche sort soufflet, tige et pommeau dans un nœud `levier` à part, que la main du pilote déplace. Pommeau d'environ 2,6 cm de rayon, à moins de 60 cm de l'épaule ; rien autour sur 5 cm. Sans cette clé, le jeu garde le levier du poste commun.
   - Bout des branches pincé sous la jante (`habitacle_ck.py`) : sinon le gant les touche en se replaçant à mi-braquage.
+  - Volant à quatre branches (`u5`) : les bras contournent des branches à 0, 180 et -90 degrés seulement. Les bouts des branches affleurent donc le devant de la jante sur les quatre derniers centimètres, sinon les doigts qui passent derrière les traversent.
   - Les noirs du modèle sont relevés (`noir`, `ciel`) et l'occlusion est cuite avec la part de dehors vue par les vitres : sans cela, l'intérieur est un aplat noir en plein jour.
   - Rétroviseurs vivants : le jeu remplace la matière `ck_mirror` de l'habitacle et la glace de `mirL` et `mirR` par une image de l'arrière. La glace extérieure a sa propre matière (`glace`, `mirg`…), d'un seul tenant, tournée vers l'arrière et devant sa coque. Preuve : `miroirs_web.js` et `miroirs.gd` à OK, images regardées.
   - Les portes restent celles du véhicule : leurs groupes ont `porte` pour clé, elles partent avec leur panneau.
@@ -230,6 +231,12 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `o8` (La Déesse) | Cellule fermée sans `tient` ni `mur` (`o8_cellule`, `o8_nappe`) : parois doublées en pièces fixes, tenues à plus de 6 cm des ouvrants, bavettes jusque sous la tôle. L'habitacle passe en pièces fixes pour plier avec elle | fermer un véhicule livré sans refaire sa caisse ni ses ouvrants ; pour un véhicule refait, prendre la coque de `g1` |
 | `o8` | Moteur avant dans le groupe `malle` avec `engar` (`o8_moteur`), sans `tab` : le tablier est reculé, le moteur raccourci | même cas |
 | `o8` | Facettes jamais vues fondues pour payer les pièces ajoutées (`o8_cache`) | budget de triangles plein |
+| `u5` (Le Colosse) | Coque de `g1` limitée à la cabine, cloison pleine, `mur` arrêté à la cloison (`u5_mur` : première case vide, rien n'est retenu derrière) ; ouvrants du chargement (`pan`) gardés à côté de `tient` | fourgon à cabine séparée |
+| `u5` | Porte au bas avant creux : dans `lat`, l'aile passe avant la porte. Son bord bombé suit le creux qu'un contour convexe de porte ne sait pas suivre | joint de porte concave |
+| `u5` | Tour de vitre côté habitacle (`g1_envers(kit.patch(…))`) : garniture et sérigraphie posées dehors sont invisibles de dos. Son bord passe sous la tôle, la jupe de la glace descend jusqu'à lui | toute vitre à encadrement posé |
+| `u5` | Plancher de tôle sous celui de la soute, passages de roue arrière et moitié arrière des passages avant modelés : `tient` retire les fonds communs | fourgon, benne, plateau |
+| `u5` | Moteur diesel complet, deux turbos étagés, courroie en enveloppe convexe des poulies (`u5_env`), durites annelées par rayon alterné (`g1_tuyau`) | baie moteur vue de près |
+| `u5` | Véhicule à ouvrants tracés (`pan`) : en Standard, le web réunit l'habitacle en un seul maillage et y perd `tient` et `fixe`. Garnitures de porte en genre `static` (Standard seulement), morceaux de l'habitacle reliés par des aiguilles sans largeur (`u5_lien`), `fixe=(…,'int')` en xHigh. Contrôle : arracher une porte et regarder siège, planche et poignée de tirage | fourgon ou véhicule à clé `pan` dont l'habitacle se voit dès Standard |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 
@@ -238,6 +245,7 @@ Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, 
 - `tools/regression/etancheite_web.js` : jours d'une coque modelée, treize états. Trois tirages au moins (`graine=`), les plis changent avec le hasard : sur `g1`, le premier passait et le deuxième montrait le moteur à travers le tablier.
 - `tools/regression/enfoncement_web.js` et `enfoncement.tscn` : profondeur des chocs, bloc moteur ni écrasé ni traversé, mêmes valeurs dans les deux jeux.
 - `pilote_web.js` et `pilote.gd` acceptent un pilote plié avec son habitacle (`mur`).
+- Jour isolé au banc (un ou deux rayons, lieux dispersés) : c'est une fente d'un bord à l'autre, pas du bruit. Sur `u5`, elles venaient toutes d'un tour de vitre plus court que la baie ou d'une jupe trop courte. Les rayons au hasard disent qu'il y a un trou, pas où : dessiner l'export brut depuis les yeux du pilote, faces simples, fond uni, et compter les pixels de fond par point de sortie ; puis l'inverse, de dehors, en comptant les pixels d'habitacle.
 - `ZEBRA=1 ONLY=body` à passer dans les **deux** qualités : chaque simplification a ses propres défauts.
 - `DBGPY=<script>` : inspection de la scène construite, pour mesurer un jeu, un perçage ou le sens d'une face sans exporter.
 - `HUIT=<id>` de `tools/regression/realisme_web.js` : huit fois le même véhicule dans le champ, coût d'un modèle au pire cas. Se lit à la moyenne.

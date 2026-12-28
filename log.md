@@ -7229,3 +7229,19 @@ Claude Code · `claude/zealous-johnson-8xwgvh` · base `90e73d18` intégré · W
 - **Portée.** Hauteur mesurée 8 mm sous le plancher de chaque modèle. `rc` et `g1` n'en ont pas besoin. `mx` et `ct` laissés : le châssis s'y voit sous la benne et la citerne. Aucune donnée de jeu, aucun modèle modifié.
 - **Tests, web.** `chassis_web.js`, 58 véhicules en Standard et xHigh : plus aucun écart au-delà de 1 % du plancher et 1 cm ; `cz` garde 0,5 %. `sp` n'a pas de plancher, le châssis y reste seul visible. `web_test.js`, `vide` : 41 véhicules en Standard, 23 en xHigh ; 0 morceau en l'air sauf `mk` (1) et `u4` (4, Standard), à l'identique avant. `lots_web.js` (`ht`, `mv`, `rc`) : 0 écart. `enfoncement_web.js` (`ht`, `mv`, `rc`, `u8`) : OK. `gdparse` : OK.
 - **Non vérifié** : rendu Godot (moteur absent de la machine), iPhone et carte graphique réels.
+
+## 28 décembre 2026 — Le Colosse (u5) : cabine étanche, moteur OM646 et habitacle du Sprinter 2008
+
+Claude Code · `claude/friendly-lovelace-llwn8r` · base `61a52a36` · Web et Godot · mission « étanchéité, moteur, intérieur » appliquée à `u5`, méthode de `g1`.
+
+- **Avant.** Cabine ouverte vers le moteur, les passages de roue et la soute (17 à 23 ‰ des rayons sortants, 13 états sur 13 en écart), aucun moteur modelé, cabine en boîtes, poste de conduite commun.
+- **`tools/blender/blend_cars.py`, bloc u5** : `u5_coque`, `u5_demibloc`, `u5_doublure` (coque), `u5_capot`, `u5_moteur`, `u5_habitacle` et ses pièces (`u5_garnitures`, `u5_siege`, `u5_planche`, `u5_volant`, `u5_divers`, `u5_pilote`), `u5_mur`, `u5_caches`. Remplace `u5_cabine`. Fiche : `tient`, `fixe`, `lat`, `capot`, `mur`, `tab`. Vitres : jupes plus longues, pour ne laisser aucun jour au joint.
+- **`u5_ancre`, `u5_lien`** : en Standard, le jeu web réunit l'habitacle des véhicules à clé `pan` en un seul maillage et y perd `tient` ; la garniture restait en l'air porte arrachée, ou la banquette partait avec la porte. Corrigé par la fiche et la géométrie, sans toucher au code commun.
+- **`tools/blender/habitacle_ck.py`** : fiche `u5`, vue cockpit `hab_u5` ; clé `hab` dans `docs/index.html` (`TYPES`) et `scripts/data/vehicle_types.gd`.
+- **Sorties** : paquets `u5` web et Godot, `hab_u5`, `vehicles_meta.gd` (bloc `u5` seul).
+- **Budget** : Standard 49 972 → 49 964 triangles, xHigh 149 664 → 175 294 (plafond porté à 200 000 dans les guides) ; 55 objets, 25 matières ; WHEELCLASH 0 dans les deux.
+- **Carrosserie fermée** : silhouette avant/après, IoU 0,9996 à 0,99999 ; écart maximal 7,5 mm en Standard (anneau de calandre), 2,5 mm en xHigh.
+- **Bancs sur la version finale** : `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check` OK ; `enfoncement_web.js` OK en Low et Standard.
+- **Écart antérieur, non corrigé** : `enfoncement_web.js` en xHigh, « flanc, choc moyen trop profond », 9 cm pour 8 admis ; mêmes chiffres sur main, `g1` est juste à la limite (8 cm). Loi commune de dégâts dans `docs/index.html`.
+- **Limite** : volant montré à 26° au lieu de 34°, seule inclinaison des lois de bras `x4`.
+- **État et reprise.** Prochaine action : finir les bancs étanchéité, dégâts, lots et Godot sur cette version, mesurer huit exemplaires en xHigh, relecture indépendante, fiches du menu, PR en brouillon.
