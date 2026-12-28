@@ -43,6 +43,7 @@
 
 27 décembre 2026. Golf I GTI 1600 de 1979 entièrement refaite : caisse en une seule surface, habitacle et moteur modelés, coque étanche entre moteur, habitacle, coffre et roues, rouge métallisé. Standard 49 875 triangles, xHigh 149 772, 52 et 55 groupes, 24 et 25 matières, WHEELCLASH 0. IoU d'au moins 99,0 % sur les quatre vues dans les deux qualités. Mesures, sources et limites : [guides/g1.md](guides/g1.md) ; essais dans log.md, étapes 1 à 9.
 
+- 28 décembre 2026 : la vue cockpit montre l'habitacle modelé (`hab_g1.glb`, clé `hab`, `tools/blender/habitacle_ck.py`) dans les deux jeux, à toutes les qualités ; branche `claude/bold-bell-g30o3r`, pull request et fusion demandées par le propriétaire. Les autres véhicules gardent le poste commun à leur famille.
 - Consigne tirée de ce travail, niveau exigé pour tout véhicule nouveau ou refait : [vehicule-de-reference.md](tools/blender/prompts/vehicule-de-reference.md).
 - Planche : guides/vehicules/g1.jpg.
 - Ajouts communs : clés `tient`, `fixe`, `lat`, `mur`, `pal`, `tab`, `rimp` et leurs voisines (guide Dégâts, « Coque étanche modelée »), jante en relief, banc `etancheite_web.js`. Sans ces clés, les 57 autres véhicules ne changent pas.
@@ -269,15 +270,15 @@
 - Ouvert : recouvrement et contours non certifiés, faute de plan coté ; aucun essai sur appareil réel ni en multijoueur.
 - Prochaine action : essai par le propriétaire sur iPhone et PC.
 
-# o8 · feat/oldschool-citroen-ds21
+# o8 · feat/oldschool-citroen-ds21-cellule-moteur
 
-## État livré · La Déesse, jouable sur Web et Godot
+## État livré · La Déesse, habitacle fermé et moteur 2 175 cm³ modélisé, Web et Godot
 
-24 décembre 2026. Huitième et dernière voiture prévue d'Old School, [PR 231](https://github.com/aqmtsoudage/Destruction-Fury/pull/231) fusionnée dans `main` à la demande du propriétaire. Standard 46 318 triangles, xHigh 134 793, 53 maillages, 24 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o8.md ; essais dans log.md.
+27 décembre 2026, [PR 268](https://github.com/aqmtsoudage/Destruction-Fury/pull/268), fusion demandée par le propriétaire le 28 décembre. Cellule fixe toujours dessinée (tablier, plancher, coques de roues, cloison, coffre) et vrai moteur sous le capot avant, à la place du moteur commun. Standard 49 905 triangles, xHigh 149 381, 25 matières, 53 et 54 maillages, WHEELCLASH 0 : budget presque plein. Carrosserie fermée inchangée. Voiture livrée le 24 décembre 2026 par la [PR 231](https://github.com/aqmtsoudage/Destruction-Fury/pull/231). Mesures, sources et limites dans guides/o8.md ; essais dans log.md.
 
+- Méthode réutilisable pour les autres véhicules : « Cellule fermée » dans guides/agents/degats.md ; fonctions `o8_cellule`, `o8_nappe`, `o8_moteur`, `o8_cache`.
 - Planche : guides/vehicules/o8.jpg.
-- Ajout commun : `wxa`, voies avant et arrière distinctes, sans effet sur les véhicules qui ne le portent pas.
-- Ouvert : IoU de face (97,23 %) et de dos (96,87 %), courbes (médiane 3,5 mm) sous les objectifs, faute de plan d'usine net ; `crush_box.gd` échoue au départ à 9 m du mur ; aucun essai sur appareil réel ni en multijoueur.
+- Ouvert : casque et bras du pilote commun à travers un toit ou un flanc très écrasé ; IoU de face (97,22 %) et de dos (96,83 %) sous l'objectif, faute de plan d'usine net ; aucun essai sur appareil réel ni en multijoueur.
 - Prochaine action : essai par le propriétaire sur iPhone et PC.
 
 # o5 · feat/oldschool-mercedes-280sl

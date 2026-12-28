@@ -4049,7 +4049,8 @@ function gunz(u){let p=10,o=0,b=0,n=0;const f=u[3];if(f&4)p+=2+u[p]+u[p+1]*256;i
   else{const a=bits(5)+257,d=bits(5)+1,c=bits(4)+4,C=Array(19).fill(0),L=[];for(let i=0;i<c;i++)C[[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15][i]]=bits(3);const H=huf(C);while(L.length<a+d){const q=sym(H);if(q<16)L.push(q);else{const v=q===16?L[L.length-1]:0;for(let k=q===16?3+bits(2):q===17?3+bits(3):11+bits(7);k>0;k--)L.push(v)}}A=huf(L.slice(0,a));D=huf(L.slice(a))}
   for(;;){const q=sym(A);if(q<256){out[o++]=q;continue}if(q===256)break;let k=LB[q-257]+bits(LX[q-257]);const d=sym(D),e=DB[d]+bits(dx(d));for(;k>0;k--,o++)out[o]=out[o-e]}}
  return out.buffer}
-let VEH=null;async function loadVehicle(id,tier){const r=await fetch(`veh/${tier}/${id}.dfv.gz`);if(!r.ok)throw Object.assign(Error(`${id} ${tier}: HTTP ${r.status}`),{st:r.status});let ab=await r.arrayBuffer(),u=new Uint8Array(ab);if(u[0]===0x1f&&u[1]===0x8b){ab=typeof DecompressionStream==='undefined'?gunz(u):await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
+const ungz=async ab=>{const u=new Uint8Array(ab);return u[0]!==0x1f||u[1]!==0x8b?ab:typeof DecompressionStream==='undefined'?gunz(u):new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()};
+let VEH=null;async function loadVehicle(id,tier){const r=await fetch(`veh/${tier}/${id}.dfv.gz`);if(!r.ok)throw Object.assign(Error(`${id} ${tier}: HTTP ${r.status}`),{st:r.status});const ab=await ungz(await r.arrayBuffer());
  const dv=new DataView(ab);if(dv.getUint32(0,true)!==0x31564644)throw Error('DFV1 invalide');const js=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,8,dv.getUint32(4,true))));if(js.v.length!==1||js.v[0].id!==id)throw Error('ID DFV1 incohérent');const m=js.v[0];m.buf=ab;m.gc={};vScale(m,VSC);return m}
 /* trois essais par qualité (un seul si le fichier n'existe pas), xHigh puis Standard ; null si rien n'arrive. Il n'y a pas de carrosserie de remplacement :
    une voiture n'est construite qu'avec son modèle (vehOk), et vehNeed redemande celui dont le garage ou une partie a besoin */
@@ -4155,7 +4156,7 @@ const TYPES={
  cp:{name:'Galet',cat:'car',col:0xc3c8cc,desc:'Coupé sportif compact · calandre à cadre unique, becquet rétractable',shape:'coupe',mass:1260,L:4.178,W:1.842,H:0.805,cabH:0.382,ride:0.165,wr:0.3145,ww:0.245,rk:0.804,rim:'cp',wb:2.468,cgF:0.5165,drive:'fwd',idle:900,red:6800,gears:[2.99,2.01,1.42,1.04,.799,.64],fin:4.5,cyl:4,irr:.16,wf:.59,ch:200,rp:5100,nm:280,rt:1800,lag:.2,vm:240,grip:1.1,mudGrip:.85,armor:1.2,steer:.8,cd:.31,hcg:0.69},
  ji:{name:'Chamois',cat:'x4',col:0xd2dc1e,desc:'Mini tout-terrain 2 portes · léger et vif',shape:'jeep',mass:1040,L:3.5855,W:1.475,H:0.925,cabH:0.595,ride:0.205,wr:0.3485,ww:0.19,rk:0.623,rim:'ji',wb:2.25,cgF:0.47095,drive:'awd',idle:800,red:7000,gears:[5.63,3.54,2.38,1.7,1.3],fin:4.3,cyl:3,irr:.4,tf:.5,wf:.53,ch:64,rp:6000,nm:96,rt:3500,lag:.2,vm:140,grip:1,mudGrip:1.16,armor:1.1,steer:.88,cd:.5,hcg:0.9},
  u2:{name:'Le Bricoleur',cat:'car',desc:'Fourgonnette tôlée de 2001 · 2 places, portes battantes',shape:'wagon',mass:1186,L:4.108,W:1.719,H:0.916,cabH:0.746,ride:0.14,wr:0.2916,ww:0.175,rk:0.67,rim:'u2',col:0xe8e1ce,wb:2.69,cgF:.53569,drive:'fwd',idle:800,red:4600,gears:[3.455,1.87,1.148,0.822,0.66],fin:3.79,cyl:4,irr:0.3,diesel:1,wf:.6,ch:90,rp:4000,nm:205,rt:1900,lag:.25,vm:160,grip:1.0,mudGrip:0.92,armor:1.15,steer:0.88,cd:0.66,hcg:0.7},
- g1:{name:'La Gouaille',cat:'car',col:0xc4141c,colf:[1,0],desc:'Compacte sportive de 1979 · 3 portes',shape:'hatch',mass:810,L:3.815,W:1.63,H:0.742,cabH:0.503,ride:0.15,wr:0.2876,ww:0.175,rk:0.6328,rim:'g1',wb:2.4,cgF:0.521875,drive:'fwd',idle:900.0,red:6800,gears:[3.45,2.12,1.44,1.13,0.91],fin:3.94,cyl:4,irr:0.22,wf:.62,ch:110,rp:6100,nm:140,rt:5000,vm:182,grip:1.04,mudGrip:0.9,armor:1.14,steer:0.87,cd:0.42,hcg:0.64},
+ g1:{name:'La Gouaille',cat:'car',col:0xc4141c,colf:[1,0],desc:'Compacte sportive de 1979 · 3 portes',shape:'hatch',mass:810,L:3.815,W:1.63,H:0.742,cabH:0.503,ride:0.15,wr:0.2876,ww:0.175,rk:0.6328,rim:'g1',hab:1,wb:2.4,cgF:0.521875,drive:'fwd',idle:900.0,red:6800,gears:[3.45,2.12,1.44,1.13,0.91],fin:3.94,cyl:4,irr:0.22,wf:.62,ch:110,rp:6100,nm:140,rt:5000,vm:182,grip:1.04,mudGrip:0.9,armor:1.14,steer:0.87,cd:0.42,hcg:0.64},
  p9:{name:"Échappée belle",cat:"car",col:0x3f4246,desc:"Compacte sportive de 1989 · 3 portes",shape:"hatch",mass:880,L:3.705,W:1.589,H:0.657,cabH:0.537,ride:0.155,wr:0.29225,ww:0.185,rk:0.70317,rim:'p9',wb:2.42,cgF:0.515495867768595,drive:'fwd',idle:900.0,red:6800,gears:[3.25, 1.85, 1.28, 0.97, 0.76],fin:3.69,cyl:4,irr:0.22,wf:.62,ch:130,rp:6000,nm:164,rt:4750,vm:206,grip:1.04,mudGrip:0.9,armor:1.13,steer:0.88,cd:0.34,hcg:0.64},
  s5:{name:'La Frondeuse',cat:'car',col:0x2458a6,desc:'Compacte à moteur central de 1983 · 3 portes',shape:'hatch',mass:970,L:3.664,W:1.752,H:0.695,cabH:0.478,ride:0.15,wr:0.289,ww:0.205,rk:0.66,rim:'s5',wb:2.43,xo:1,cgF:0.47489711934156376,drive:'rwd',idle:950.0,red:6500,gears:[3.36,2.06,1.38,1.06,0.87],fin:3.87,cyl:4,irr:0.2,eng:'c',wf:.4,ch:160,rp:6000,nm:221,rt:3250,lag:.55,vm:200,grip:1.08,mudGrip:0.85,armor:1.13,steer:0.86,cd:0.38,hcg:0.64},
  o2:{name:'La Flèche',cat:'car',col:0x0a4b85,desc:'Berlinette à moteur arrière de 1970 · quatre phares ronds',shape:'coupe',mass:685,L:3.845,W:1.52,H:0.635,cabH:0.35,ride:0.135,wr:0.29,ww:0.168,rk:0.6,rim:'o2',wb:2.1,ub:0.22,cgF:0.454048,drive:'rwd',wf:0.41,eng:'r',ch:125,rp:6000,nm:147,rt:5000,vm:215,idle:900,red:7000,gears:[3.61, 2.37, 1.7, 1.3, 1.03],fin:3.37,cyl:4,irr:0.22,grip:1.06,mudGrip:0.84,armor:1.1,steer:0.9,cd:0.34,hcg:0.5},
@@ -6769,7 +6770,7 @@ function glbRead(ab,sk){const dv=new DataView(ab),jl=dv.getUint32(12,true),J=JSO
      if(a.COLOR_0!=null){const c=acc(a.COLOR_0),k=c.length/n,q=c.BYTES_PER_ELEMENT===2?65535:c.BYTES_PER_ELEMENT===1?255:1;for(let i=0;i<n;i++){A[v0+i]=c[i*k]/q;W[v0+i]=c[i*k+1]/q;if(os){Z[(v0+i)*2]=c[i*k+1];Z[(v0+i)*2+1]=c[i*k+2]}}}if(os){SI.set(acc(a.JOINTS_0),v0*4);SW.set(acc(a.WEIGHTS_0),v0*4)}const ix=acc(p.indices);for(let i=0;i<ix.length;i++)I[i0+i]=ix[i]+v0;
      geo.addGroup(i0,ix.length,mats.length);mats.push(J.materials[p.material].name);v0+=n;i0+=ix.length}
     geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(N,3));geo.setAttribute('uv',new THREE.BufferAttribute(U,2));geo.setAttribute('ckao',new THREE.BufferAttribute(A,1));
-    geo.setIndex(new THREE.BufferAttribute(nv>65535?I:Uint16Array.from(I),1));geo.computeBoundingSphere();geo.userData.keep=true;geo.userData.mats=mats;geo.userData.w=W;if(os)geo.userData.os=[SI,SW,Z];K[nd.name]=geo}return K}
+    geo.setIndex(new THREE.BufferAttribute(nv>65535?I:Uint16Array.from(I),1));geo.computeBoundingSphere();geo.userData.keep=true;geo.userData.mats=mats;geo.userData.w=W;if(os)geo.userData.os=[SI,SW,Z];if(nd.matrix)geo.userData.nd=nd;K[nd.name]=geo;geo.userData.pm=pr.map(p=>J.materials[p.material].pbrMetallicRoughness)}return K}
 const CKP=(()=>{const dn=LDT.add(),
   names=[['gauges','ck_gauges.png',1,1],['drops','ck_drops.png',0,0]].concat(QL>=1?[['grain','ck_grain.jpg'],['plastic','ck_plastic.jpg'],['fabric','ck_fabric.jpg'],['detail','ck_detail.jpg']]:[]);
  const lod=QL>=3?'hi':QL?'md':'lo';
@@ -6777,7 +6778,12 @@ const CKP=(()=>{const dn=LDT.add(),
   CK.br=brLaw(b);CK.br.D=b;k.bras=brGeo(k['bras_'+lod]);delete k['bras_'+lod];CK.sk=brSk();CK.kit=k;return k})
   .catch(e=>{console.warn('cockpit',e);return null}).then(k=>{dn();return k})})();
 /* ambiance d'un véhicule : planche de bord, tissu, placage et gants (Low : planche seule), une fois par famille */
-function ckLoad(id){const k=ckFam(id),F=CK.fam[k]||(CK.fam[k]={});return F.p||(F.p=Promise.all([ckGlb('dash_'+k),QL>=1?ckTex('ck_fab_'+k+'.jpg'):null,QL>=1&&CKF[k].inl?ckTex('ck_in_'+k+'.jpg'):null,QL>=1?ckTex('ck_gl_'+k+'.jpg',0,1):null,QL>=1?ckTex('ck_gn_'+k+'.jpg',0,1):null])
+function ckLoad(id){return TYPES[id].hab?Promise.all([ckFamL(id),ckHabL(id)]):ckFamL(id)}
+/* habitacle modelé du véhicule (clé hab, tools/blender/habitacle_ck.py) : il remplace le poste de conduite commun ; HB[id].k : ses pièces, null tant qu'il manque */
+const CKHB={},ckHab=id=>CKHB[id]&&CKHB[id].k,ckRdy=id=>{const F=CK.fam[ckFam(id)];return!!(F&&F.ok&&(!TYPES[id].hab||ckHab(id)))};
+function ckHabL(id){const H=CKHB[id]||(CKHB[id]={});return H.p||(H.p=fetch('veh/hab_'+id+'.glb.gz').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer()}).then(ungz).then(ab=>{H.k=glbRead(ab)})
+ .catch(e=>console.warn('habitacle',id,e)).then(()=>{if(!H.k)setTimeout(()=>{H.p=null},3e3)}))}
+function ckFamL(id){const k=ckFam(id),F=CK.fam[k]||(CK.fam[k]={});return F.p||(F.p=Promise.all([ckGlb('dash_'+k),QL>=1?ckTex('ck_fab_'+k+'.jpg'):null,QL>=1&&CKF[k].inl?ckTex('ck_in_'+k+'.jpg'):null,QL>=1?ckTex('ck_gl_'+k+'.jpg',0,1):null,QL>=1?ckTex('ck_gn_'+k+'.jpg',0,1):null])
  .then(([g,a,b,c,n])=>{if(g){F.dash=g['dash_'+k];F.fab=a;F.inl=b;F.gl=c;F.gn=n;F.ok=true}}).catch(e=>console.warn('cockpit',k,e)).then(()=>{if(!F.ok)setTimeout(()=>{F.p=null},3e3)}/* échec : nouvel essai à la prochaine image en vue cockpit */))}
 const CKGL=`float ckH3(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 float ckN3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(ckH3(i),ckH3(i+vec3(1,0,0)),f.x),mix(ckH3(i+vec3(0,1,0)),ckH3(i+vec3(1,1,0)),f.x),f.y),mix(mix(ckH3(i+vec3(0,0,1)),ckH3(i+vec3(1,0,1)),f.x),mix(ckH3(i+vec3(0,1,1)),ckH3(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -6802,7 +6808,7 @@ function ckPatchK(sh){Object.assign(sh.uniforms,this.userData.U);
  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float ckao;varying float vAo;varying vec3 vCp,vCn;\n#ifdef CK_GLO\nattribute vec2 ckz;varying vec2 vCz;\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef CK_GLO\nvCz=ckz;\n#endif\nvAo=ckao;vCp=position;vCn=normal;')
   /* garniture posée sur une tôle bosselée : profondeur avancée de 2,5 cm vers l'œil, même place à l'écran */
   .replace('#include <project_vertex>','#include <project_vertex>\n#ifdef CK_NEAR\ngl_Position=projectionMatrix*vec4(mvPosition.xyz*(1.-.025/length(mvPosition.xyz)),1.);\n#endif');
- sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uS,uNa,uRt,uDa,uAo;uniform vec3 uCh;uniform sampler2D uDet;varying float vAo;varying vec3 vCp,vCn;\n#ifdef CK_TILE\nuniform sampler2D uTile;\n#endif\n#ifdef CK_SEW\nuniform vec3 uSew;\n'+CKSEW+'\n#endif\n'+CKHND)
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n#ifndef CK_DL\n#define CK_DL .15\n#endif\nuniform float uS,uNa,uRt,uDa,uAo;uniform vec3 uCh;uniform sampler2D uDet;varying float vAo;varying vec3 vCp,vCn;\n#ifdef CK_TILE\nuniform sampler2D uTile;\n#endif\n#ifdef CK_SEW\nuniform vec3 uSew;\n'+CKSEW+'\n#endif\n'+CKHND)
   .replace('#include <map_fragment>',`vec3 ckNr=vec3(.5,.5,roughness);float ckDet=.5;
 #if defined(CK_TRI)
 {vec3 w=pow(abs(vCn),vec3(4.));w/=(w.x+w.y+w.z);vec3 p=vCp*uS;vec3 d=texture2D(uDet,p.zy).rgb*w.x+texture2D(uDet,p.xz).rgb*w.y+texture2D(uDet,p.xy).rgb*w.z;ckDet=dot(d,uCh);}
@@ -6834,7 +6840,7 @@ diffuseColor.rgb*=1.+.9*pow(1.-clamp(abs(dot(normalize(vViewPosition),normalize(
   .replace('#include <metalnessmap_fragment>','float metalnessFactor=metalness;')
   .replace('#include <normal_fragment_maps>',`#if defined(CK_HQ)&&!defined(CK_TRI)
 {vec2 nx=ckNr.xy*2.-1.;normal=perturbNormal2Arb(-vViewPosition,normal,vec3(nx*uNa,sqrt(max(0.,1.-dot(nx,nx)))),faceDirection);}
-#endif`).replace('#include <aomap_fragment>',ckAO('vAo*uAo*ckH','.15','(.45-.3*metalnessFactor)'))}
+#endif`).replace('#include <aomap_fragment>',ckAO('vAo*uAo*ckH','CK_DL','(.45-.3*metalnessFactor)'))}
 function ckStd(d,tri,o){const hq=QL>=1&&(!!d[3]||tri),m=new THREE.MeshStandardMaterial({color:new THREE.Color(d[0][0],d[0][1],d[0][2]).convertSRGBToLinear(),roughness:d[1],metalness:d[2],envMap:CENV,envMapIntensity:.6});
  m.userData.U={uS:{value:d[4]},uNa:{value:d[5]},uRt:{value:d[6]},uCh:{value:new THREE.Vector3(d[7][0],d[7][1],d[7][2])},uDa:{value:d[8]},uAo:{value:.6},uDet:{value:CK.tex.detail||null}};
  m.defines={};if(hq&&tri)m.defines.CK_TRI='';else if(hq){m.defines.CK_HQ='';m.normalMap=CK.tex[d[3]]}
@@ -6928,7 +6934,7 @@ function ckFit(id){if(CK.fits[id])return CK.fits[id];const T=TYPES[id],V=VEH&&VE
  for(let i=0;i+8<PT.length;i+=9){const t=tri(PT,i),ey=(t[1]+t[4]+t[7])/3;if(ey<=y1-.15)continue;const ux=t[3]-t[0],uy=t[4]-t[1],uz=t[5]-t[2],vx=t[6]-t[0],vy=t[7]-t[1],vz=t[8]-t[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz);/* pas la tôle derrière le pare-brise : le ciel de toit descendrait devant */if(l>1e-9&&Math.abs(ny/l)>.7&&!W.hit((t[0]+t[3]+t[6])/3,ey,(t[2]+t[5]+t[8])/3)&&!(W.hit(t[0],t[1],t[2])&&W.hit(t[3],t[4],t[5])))rp.push(...t)}
  for(let i=0;i<PT.length;i+=3){const x=PT[i],y=PT[i+1],z=PT[i+2];if(Math.abs(z-ez)<.3&&Math.abs(x)<.3&&y>y0)roof=Math.max(roof,y);if(Math.abs(z-ez)<.25&&Math.abs(y-belt)<.12)bw=Math.max(bw,Math.abs(x));if(Math.abs(z-(zb-.15))<.2&&Math.abs(y-y0)<.15)cw=Math.max(cw,Math.abs(x))}
  if(roof<y1)roof=y1+.05;const roof_in=roof-.04,body_in=bw-.05,cowl_hw=cw>.3?Math.min(cw-.06,body_in):body_in,e=new THREE.Vector3(Math.min(cab.w*.21,body_in-.3)*ckSide(T),op?y0+(y1-y0)*.58:yb+(yt-yb)*.62,op?ez:Math.max(ez,zb-1.17));
- e.y=clamp(Math.min(e.y,roof_in-.14),y0+(op?Math.min(.12,(y1-y0)*.3):.12),roof_in-.08);const cat=T.cat,drop=cat==='truck'?1.25:cat==='x4'?1.06:cat==='suv'?1:.96,fl=Math.max(e.y-drop,(V&&V.bot!=null?V.bot:.2)+.05);
+ e.y=clamp(Math.min(e.y,roof_in-.14),y0+(op?Math.min(.12,(y1-y0)*.3):.12),roof_in-.08);if(T.hab)e.fromArray(ckHab(id).volant.userData.nd.extras.oeil);/* habitacle modelé : derrière son volant */const cat=T.cat,drop=cat==='truck'?1.25:cat==='x4'?1.06:cat==='suv'?1:.96,fl=Math.max(e.y-drop,(V&&V.bot!=null?V.bot:.2)+.05);
  return CK.fits[id]={eye:e,y0,y1,zb,zt,pb,pt,belt,side_x,side_zf,roof_in,body_in,cowl_hw,floor:fl,rp:new Float32Array(rp),
   /* pente du regard vers le haut du pare-brise (20 degrés au plus) : les pare-soleil restent au-dessus */up:Math.min(.36,Math.max(.1,(y1-e.y)/Math.max(.1,zt-e.z)))}}
 /* hauteur du ciel de toit en (x, z) : dessous du pavillon (tôle ou vitre) moins 15 mm, assez haut au-dessus de l'œil */
@@ -7164,7 +7170,7 @@ function ckPack(r,T,o,N){let D=r.D,lo=1e9,hi=-1e9;for(const d of D)if(d>-999){lo
  for(let n=0;n<4;n++){const E=D.slice();for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const i=y*N+x;if(D[i]>-999)continue;for(const k of[i-1,i+1,i-N,i+N])if(D[k]>-999){E[i]=D[k];break}}D=E;
   if(!n)for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const i=y*N+x;if(D[i]<-999)continue;let c=0;for(let b=0;b<4;b++)for(let a=0;a<4;a++)c+=r.C[(y*4+b)*N*4+x*4+a];T[i*4+o+1]=255*c/16}}
  for(let i=0;i<D.length;i++)T[i*4+o]=D[i]>-999?255*(D[i]-lo)/sp:0;r.C=null;return[lo,sp]}
-function cockpit(c){if(c.ck)return c.ck;if(!CK.kit)return null;const T=c.T,id=T.id,fam=ckFam(id),FM=CK.fam[fam],FC=CKF[fam];if(!FM||!FM.ok){ckLoad(id);return null}
+function cockpit(c){if(c.ck)return c.ck;if(!CK.kit)return null;const T=c.T,id=T.id,fam=ckFam(id),FM=CK.fam[fam],FC=CKF[fam];if(!ckRdy(id)){ckLoad(id);return null}const H=T.hab&&ckHab(id),HX=H?H.volant.userData.nd.extras:{echelle:1};
  const f=ckFit(id),truck=T.cat==='truck',x4=T.cat==='x4'||T.cat==='suv',SM=ckShared(fam),g=new THREE.Group(),E=f.eye,fl=f.floor,V3=(x,y,z)=>new THREE.Vector3(x,y,z),
   ck={g,on:false,lock:CK.br.KD[truck?'truck':'car'].lock,tach:T.red>4000?8000:4000,spd:truck?140:220,nv:[0,0,.5,.8],needles:[],extra:[],hide:[],int:[],own:[],flow:new THREE.Vector2(),lit:-1},
   own=m=>{ck.own.push(m);return m},pc=LC(c.color),cs=LC(c.color).convertLinearToSRGB(),
@@ -7181,19 +7187,29 @@ function cockpit(c){if(c.ck)return c.ck;if(!CK.kit)return null;const T=c.T,id=T.
   matFor=k=>k==='ck_suit'?suit:k==='ck_stripe'?stripe:k==='ck_gauge'?gauge:k==='ck_warn'?warn:k==='ck_label'?label:k==='ck_needle'?needle:k==='ck_cage'?cage:k==='ck_face'?face:SM[k]||SM.ck_plastic,
   add=(part,m,parent)=>{const geo=part==='dash'?FM.dash:CK.kit[part],me=new THREE.Mesh(geo,geo.userData.mats.map(matFor));me.name=part;if(m){me.matrixAutoUpdate=false;me.matrix.copy(m)}me.castShadow=HQ;(parent||g).add(me);return me},
   TRS=(p,rx,s)=>{const m=new THREE.Matrix4();if(rx)m.makeRotationX(rx);if(s)m.multiply(_ckM.makeScale(s[0],s[1],s[2]));return m.setPosition(p)};
+  const piv=new THREE.Group(),spin=new THREE.Group(),uH={uHd:{value:new THREE.Vector4()},uHr:{value:truck?.235:.18}},hand=m=>{const u=m.userData;m.userData={};const q=own(m.clone());m.userData=u;q.userData={U:Object.assign({},u.U,uH)};q.defines=Object.assign({CK_HND:''},m.defines);q.onBeforeCompile=ckPatchK;return q};g.add(piv);piv.add(spin);ck.piv=piv;ck.spin=spin;
+ if(H){/* habitacle modelé : pièces fixes, volant à l'échelle des mains, aiguilles, buste ; grain de la fiche CK.M du même nom, couleur et rugosité du modèle */
+  ck.mk=[];ck.dials=[];const HM={},hm=(n,p)=>{const k=n.split('.')[0];if(/^ck_(suit|stripe|webbing|needle|warn)$/.test(k))return matFor(k);if(HM[n])return HM[n];const d=(CK.M[k]||CK.M.ck_plastic).slice();if(!/chrome|alu|mirror/.test(k)){d[0]=new THREE.Color(...p.baseColorFactor).convertLinearToSRGB().toArray();d[1]=p.roughnessFactor}
+   const m=HM[n]=own(ckStd(d,false,k==='ck_fabric'?{cloth:1}:null));m.defines.CK_DL='.75';m.userData.U.uAo.value=.8;if(k==='ck_mark'){m.emissive.setRGB(.75,.9,.6).convertSRGBToLinear();m.emissiveIntensity=0;ck.mk.push(m)}return m},
+   put=(n,parent,at)=>{const G=H[n],me=new THREE.Mesh(G,G.userData.mats.map((q,i)=>hm(q,G.userData.pm[i])));me.name=n;if(at&&G.userData.nd){me.matrixAutoUpdate=false;me.matrix.fromArray(G.userData.nd.matrix)}me.castShadow=HQ;parent.add(me);return me},
+   pose=(o,n)=>{o.matrixAutoUpdate=false;o.matrix.fromArray(H[n].userData.nd.matrix)};
+  put('fixe',g);pose(piv,'volant');const v=put('volant',spin);v.material=v.material.map(hand);put('pilote',g,1);
+  for(const n in H)if(/^aig_/.test(n)){const p=new THREE.Group(),x=H[n].userData.nd.extras;pose(p,n);g.add(p);ck.dials.push({m:put(n,p),k:{rpm:0,kmh:1,temp:2}[n.slice(4)],max:x.max,a:x.a})}
+ }else{
  /* tableau de bord : du bas du pare-brise vers le pilote, élargi jusqu'aux portières */
  const cowl=V3(0,f.y0-.005,f.zb-.02),sz=clamp((f.zb-(E.z+.85))/.55,.42,1.5),sy=truck?clamp((cowl.y-fl-.05)/.62,.45,1.6):1;add('dash',TRS(cowl,0,[f.cowl_hw/.75,sy,sz]));
  /* combiné d'instruments, tourné vers l'œil */
  const Kp=E.clone().add(truck?V3(0,-.36,.8):V3(0,x4?-.31:-.3,.78)),bin=add('binnacle',TRS(Kp,Math.atan2(E.y-Kp.y,Kp.z-E.z)));
  [[.064,0,-.0015],[-.064,0,-.0015],[.156,-.0225,-.0015],[-.156,-.0225,-.0015]].forEach((p,k)=>{const n=add('needle',null,bin);n.position.set(p[0],p[1],p[2]);n.scale.setScalar(k<2?1:.48);ck.needles.push(n)});
  /* volant : pivot incliné (haut vers l'avant), colonne fixe, jante qui tourne et reçoit l'ombre des mains */
- const piv=new THREE.Group(),spin=new THREE.Group();piv.position.copy(E).add(truck?V3(0,-.42,.5):V3(0,x4?-.33:-.32,.56));piv.rotation.x=(truck?38:x4?26:22)*Math.PI/180;g.add(piv);add('column',null,piv);piv.add(spin);
- const wk=truck?'truck':'car',wh=add('wheel_'+wk,null,spin),uH={uHd:{value:new THREE.Vector4()},uHr:{value:truck?.235:.18}};
- wh.material=wh.material.map(m=>{if(!/^ck_(leather|marker|bakelite|alu)$/.test(Object.keys(SM).find(k=>SM[k]===m)||''))return m;const u=m.userData;m.userData={};const q=own(m.clone());m.userData=u;q.userData={U:Object.assign({},u.U,uH)};q.defines=Object.assign({CK_HND:''},m.defines);q.onBeforeCompile=ckPatchK;return q});ck.piv=piv;ck.spin=spin;
+ piv.position.copy(E).add(truck?V3(0,-.42,.5):V3(0,x4?-.33:-.32,.56));piv.rotation.x=(truck?38:x4?26:22)*Math.PI/180;add('column',null,piv);
+ const wk=truck?'truck':'car',wh=add('wheel_'+wk,null,spin);
+ wh.material=wh.material.map(m=>/^ck_(leather|marker|bakelite|alu)$/.test(Object.keys(SM).find(k=>SM[k]===m)||'')?hand(m):m)}
  /* mains et bras du pilote : un maillage à squelette centré sur l'œil (brLaw) ; matières à part : three r128 ne partage pas un programme entre pièces avec et sans os */
- {const bm=CK.kit.bras.userData.mats.map(k=>{const q=k==='ck_glove'?SM[k]:clo(k,k==='ck_suit'?c.pil.s:c.pil.a,k==='ck_suit'?.74:.9);q.skinning=true;return q}),m=new THREE.SkinnedMesh(CK.kit.bras,bm),L=[1,-1].map(s=>Math.min(f.body_in-.06-E.x*s,.42)),W=CK.br.nw(truck?'truck':x4?'x4':'car',L,CK.sk.boneMatrices),q=a=>[a[0]+E.x,a[1]+E.y,a[2]+E.z];
-  m.name='bras';m.bindMode='detached';m.skeleton=CK.sk;m.frustumCulled=false;m.castShadow=HQ;m.position.copy(E);m.updateMatrix();m.matrixAutoUpdate=false;g.add(m);
+ {const bm=CK.kit.bras.userData.mats.map(k=>{const q=k==='ck_glove'?SM[k]:clo(k,k==='ck_suit'?c.pil.s:c.pil.a,k==='ck_suit'?.74:.9);q.skinning=true;return q}),m=new THREE.SkinnedMesh(CK.kit.bras,bm),S=HX.echelle,L=[1,-1].map(s=>Math.min((f.body_in-.06-E.x*s)/S,.42)),W=CK.br.nw(HX.bras||(truck?'truck':x4?'x4':'car'),L,CK.sk.boneMatrices),q=a=>[a[0]*S+E.x,a[1]*S+E.y,a[2]*S+E.z];/* S : volant modelé plus grand, bras à la même échelle */
+  m.name='bras';m.bindMode='detached';m.skeleton=CK.sk;m.frustumCulled=false;m.castShadow=HQ;m.position.copy(E);m.scale.setScalar(S);m.updateMatrix();m.matrixAutoUpdate=false;g.add(m);
   ck.hd={S:W,h:W.h,mesh:m,bones:CK.sk.boneMatrices,uH:uH.uHd.value,hit:(x,z,v)=>CK.br.hit(W,x,z,v),pt:(s,n)=>n==='ax'?[...W.h[s].ax]:q(W.h[s][n])}}
+ if(!H){
  /* siège, harnais et pilote ; levier ; plancher */
  add('seat',TRS(E.clone().add(V3(0,-.8,-.22))));add('shifter',TRS(V3(.02,fl+.16,E.z+.42)));add('floor',TRS(V3(0,fl,E.z+.4),0,[f.body_in*2,1,2.3]));
  /* tablier : ferme le vide entre le plancher et le tableau de bord, en arrière des roues avant */
@@ -7206,21 +7222,22 @@ function cockpit(c){if(c.ck)return c.ck;if(!CK.kit)return null;const T=c.T,id=T.
  const sd=ckSide(T);add('net',TRS(V3((f.side_x-.07)*sd,f.belt+.03,Math.min(f.side_zf-.06,E.z+.42)),0,[sd,clamp((f.roof_in-f.belt-.1)/.32,.6,1),1]));
  /* demi-arceau, garniture des montants */
  {const m=new THREE.Mesh(ckCage(id),[cage,SM.ck_foam]);m.castShadow=HQ;g.add(m);const t=ckTrim(id);if(t){const q=new THREE.Mesh(t,SM.ck_pillar);q.castShadow=HQ;g.add(q)}}
+ }
  /* doublure intérieure de la tôle et verre vu de dedans : un enfant de chaque maillage de la caisse (même géométrie, déformée avec elle) */
  const axY=(fl+f.roof_in)/2,liner=own(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.55,metalness:.12,side:THREE.DoubleSide,envMap:CENV,envMapIntensity:.3}));
- const zB=new THREE.Vector3();{const lin=a=>new THREE.Color(...a).convertSRGBToLinear(),yb=fl+.1,yh=f.belt-.012,ax=VEH&&VEH[id]&&VEH[id].axles;
+ const HL=H&&[.13,.13,.135],CP=HL||FC.M.ck_pillar[0],zB=new THREE.Vector3();/* HL : tôle aperçue derrière les garnitures modelées */{const lin=a=>new THREE.Color(...a).convertSRGBToLinear(),yb=H&&!LQ?9:fl+.1,yh=f.belt-.012,ax=VEH&&VEH[id]&&VEH[id].axles;
   /* limite de l'habitacle vers l'avant : 8 cm derrière la ligne du pare-brise [z en bas, recul par mètre de hauteur, y du bas] */
   zB.set(f.zb-.08,Math.max(0,f.zb-f.zt)/Math.max(.1,f.y1-f.y0),f.y0);
-  liner.userData.U={uPl:{value:lin(FC.M.ck_pillar[0])},uZb:{value:zB},uBelt:{value:f.belt},uAxY:{value:axY},uHd:{value:lin(FC.head)},uDp:{value:lin(FC.door)},uFb:{value:lin(FC.M.ck_fabric[0])},uSew:{value:lin(FC.sew)},
+  liner.userData.U={uPl:{value:lin(CP)},uZb:{value:zB},uBelt:{value:f.belt},uAxY:{value:axY},uHd:{value:lin(HL||FC.head)},uDp:{value:lin(HL||FC.door)},uFb:{value:lin(FC.M.ck_fabric[0])},uSew:{value:lin(FC.sew)},
    uTr:{value:new THREE.Vector4(yb,Math.max(yh,yb+.05),E.z-.62,Math.min(E.z+1,ax?ax[0]-T.wr-.06:9))},uTx:{value:new THREE.Vector3(Math.min(f.body_in-.16,f.side_x-.1),f.y1-.012,.04)},uDet:{value:CK.tex.detail||null},uTile:{value:FM.fab}};
   liner.defines=QL>=1?{CK_HQ:''}:{};if(FM.fab)liner.defines.CK_TILE=''}
  liner.onBeforeCompile=ckPatchL;
  /* copie : clone() recopie userData en JSON (textures comprises) et remet defines à zéro */
  const liCl=x=>{const lu=liner.userData;liner.userData={};const m=own(liner.clone());liner.userData=lu;m.userData={U:Object.assign({},lu.U,x)};m.defines=Object.assign({},liner.defines);m.onBeforeCompile=ckPatchL;return m};
- const hg=ckHead(id);if(hg){const hl=liCl({uTx:{value:new THREE.Vector3(9,-9,0)}});const m=new THREE.Mesh(hg,hl);g.add(m)}
+ const hg=!H&&ckHead(id);if(hg){const hl=liCl({uTx:{value:new THREE.Vector3(9,-9,0)}});const m=new THREE.Mesh(hg,hl);g.add(m)}
  const u=c.paint.userData.u,glass=own(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.04,metalness:0,transparent:true,depthWrite:false,side:THREE.DoubleSide,envMap:CENV,envMapIntensity:1}));
  glass.userData.U={...c.pU,...c.chU,uW:u.uW,uRear:{value:VEH&&VEH[id]&&VEH[id].zWR!=null?1:0},uDirt:{value:0},uRain:{value:0},uFlow:{value:ck.flow},uDrops:{value:CK.tex.drops},uAxY:{value:axY}};glass.onBeforeCompile=ckPatchW;ck.glass=glass;
- const W=ckWin(id),win=W.U&&W,cu={value:false},cUn=win&&Object.assign({uCkCut:cu},win.U),done=new Set(),liC=win?liCl():liner,cTn={uCkT:{value:new THREE.Color(...FC.M.ck_pillar[0]).convertSRGBToLinear().multiplyScalar(.7)},uCkB:{value:f.belt-.14},uCkZ:{value:zB}},
+ const W=ckWin(id),win=W.U&&W,cu={value:false},cUn=win&&Object.assign({uCkCut:cu},win.U),done=new Set(),liC=win?liCl():liner,cTn={uCkT:{value:new THREE.Color(...CP).convertSRGBToLinear().multiplyScalar(.7)},uCkB:{value:f.belt-.14},uCkZ:{value:zB}},
   cutM=m=>{if(!win||!m||done.has(m))return;done.add(m);ckCut(m,cUn,'vCk',true)};
  if(win){ckCut(liC,cUn,'vLp');ckCut(glass,cUn,'vLp',false,true);for(const m of new Set([c.paint,c.pMat,c.glassMat]))if(m){done.add(m);ckCut(m,cUn,'vCk','+aRig*step(aRig,1.5)*1e3',false,m!==c.glassMat&&cTn)}
   for(const M of[c.cmapO,c.cmapL])if(M)for(const m of M.values())cutM(m)}
@@ -7232,7 +7249,7 @@ function cockpit(c){if(c.ck)return c.ck;if(!CK.kit)return null;const T=c.T,id=T.
  c.tilt.traverse(o=>{if(o===g||!o.isMesh||o.isInstancedMesh||!o.geometry||!o.geometry.attributes.position)return;ms.push(o)});
  const cls=o=>{if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();rel.multiplyMatrices(inv,o.matrixWorld);bx.copy(o.geometry.boundingBox).applyMatrix4(rel);
   if(o.userData.ckBar){ck.hide.push(o);if(ck.on)o.visible=false;return}
-  if(o.userData.ckInt){ck.int.push(o);if(ck.on)o.visible=false;return}
+  if(o.userData.ckInt){const gi=o.userData.gi;if(H&&(gi==null||((VEH[id].groups[parseInt(gi)]||{}).key==='porte')))return;/* garnitures de porte : elles suivent leur porte */ck.int.push(o);if(ck.on)o.visible=false;return}
   /* vitres fixes (presque tous les modèles) : elles restent, avec leur face intérieure */
   const gl=o.material===c.glassMat||[c.cmap,c.cmapO,c.cmapL].some(M=>M&&M.get(GLK)===o.material);if(win&&c.cmapL)for(const m of c.cmapL.values())if(o.material===m)cutM(m);
   if(o.userData.ckSt&&!gl){if((c.pV.groups[o.userData.gi]||{}).key==='cell')return;/* cellule fixe : toujours là */if(bx.intersectsBox(inner)&&Math.max(Math.abs(bx.min.x),Math.abs(bx.max.x))<bi){ck.hide.push(o);if(ck.on)o.visible=false}return}
@@ -7249,10 +7266,10 @@ function cockpit(c){if(c.ck)return c.ck;if(!CK.kit)return null;const T=c.T,id=T.
  return c.ck=ck}
 /* Préparation de la vue intérieure, hors de la partie : le premier passage en vue ne mesure, ne compile et n'envoie plus rien à la carte graphique.
    ckPre : ambiance, vitres et garnitures du modèle, une étape à la fois ; ckWarm : habitacle monté puis dessiné une fois, sous l'écran de chargement */
-async function ckPre(id){const w=t=>new Promise(r=>setTimeout(r,t));await Promise.race([ckLoad(id),w(5e3)]);/* réseau lent : la partie part, ckStep finira */if(CK.kit)try{for(const f of[ckWin,ckFit,ckTrim,ckHead,ckCage]){f(id);await w(0)}}catch(e){console.warn('cockpit',id,e)}}
+async function ckPre(id){const w=t=>new Promise(r=>setTimeout(r,t));await Promise.race([ckLoad(id),w(5e3)]);/* réseau lent : la partie part, ckStep finira */if(CK.kit&&ckRdy(id))try{for(const f of[ckWin,ckFit,ckTrim,ckHead,ckCage]){f(id);await w(0)}}catch(e){console.warn('cockpit',id,e)}}
 function ckWarm(c){const fc=[];try{const ck=c&&cockpit(c);if(!ck)return;ck.show(true);c.tilt.traverse(o=>{if(o.isMesh&&o.frustumCulled){fc.push(o);o.frustumCulled=false}});renderer.render(scene,camera);ck.show(false)}catch(e){console.warn('cockpit',e)}for(const o of fc)o.frustumCulled=true}
 /* autre voiture suivie en vue intérieure (spectateur) : une étape par image, vue de poursuite en attendant */
-function ckStep(c){const id=c.T.id,F=CK.fam[ckFam(id)];if(!CK.kit)return;if(!F||!F.ok)ckLoad(id);else if(!CK.wins[id])ckWin(id);else if(CK.trims[id]===undefined)ckTrim(id);else cockpit(c)}
+function ckStep(c){const id=c.T.id;if(!CK.kit)return;if(!ckRdy(id))ckLoad(id);else if(!CK.wins[id])ckWin(id);else if(CK.trims[id]===undefined)ckTrim(id);else cockpit(c)}
 /* volant, mains et bras (brLaw) : lit l'état de la voiture, n'y écrit rien */
 function ckArms(c,ck,dt){const I=_brI,H=ck.hd,S=H.S,w=c.wheels,k=i=>c.lost[i]?1:c.tf[i]===2?.6:c.tf[i]===1?.2:0;I.steer=c.steer;I.vf=c.vf||0;I.ax=c.axL;I.ay=c.ayX;I.yv=c.vs.yv;I.mud=c.mud;I.tr=Math.max(0,1-(c.tar||0)-(c.ice||0));I.slip=c.slipR;I.pull=k(0)-k(1)+.3*(k(2)-k(3));I.alive=c.alive;
  for(let i=0;i<w.length;i++)if(w[i].k===0)I.syL=w[i].lost?0:w[i].sy||0;else if(w[i].k===1)I.syR=w[i].lost?0:w[i].sy||0;
@@ -7260,13 +7277,14 @@ function ckArms(c,ck,dt){const I=_brI,H=ck.hd,S=H.S,w=c.wheels,k=i=>c.lost[i]?1:
 function ckUpd(c,ck,dt){ckArms(c,ck,dt);
  /* aiguilles : un peu d'inertie, comme de vraies aiguilles */
  const k=dt>0?Math.min(1,dt*14):1,tg=[c.alive?clamp(c.rpm/ck.tach,0,1.04):0,clamp(Math.abs(c.vf||0)*3.6/ck.spd,0,1.03),clamp(.48+(1-c.hp/100)*.6,0,1),clamp(.92-simT/900,.12,1)];
- for(let i=0;i<4;i++){ck.nv[i]+=(tg[i]-ck.nv[i])*(i<2?k:k*.1);ck.needles[i].rotation.z=(i<2?-135+270*ck.nv[i]:-60+120*ck.nv[i])*Math.PI/180}
+ for(let i=0;i<4;i++){ck.nv[i]+=(tg[i]-ck.nv[i])*(i<2?k:k*.1);if(!ck.dials)ck.needles[i].rotation.z=(i<2?-135+270*ck.nv[i]:-60+120*ck.nv[i])*Math.PI/180}
+ if(ck.dials)for(const d of ck.dials)d.m.rotation.z=(d.a[0]+(d.a[1]-d.a[0])*clamp(ck.nv[d.k]*[ck.tach,ck.spd,1][d.k]/d.max,0,1.02))*Math.PI/180;
  /* témoins (bits : moteur, huile, batterie, température, pneu, frein à main, phares, feu) */
  let w=0;if(simT<1.2)w=255;else{const hp=c.hp;if(hp<50||c.misT>0)w|=1;if(hp<25)w|=2;if(hp<15||!c.alive)w|=4;if(hp<35)w|=8;for(let i=0;i<4;i++)if(c.tf[i]>=1||c.lost[i])w|=16;if(c.in.hb)w|=32;if(NIGHT)w|=64;
   if((hp<10||simT<(c.efT||0))&&simT%.5<.3)w|=128}
  ck.warn.userData.U.uWarn.value=w;
  /* rétroéclairage la nuit */
- const lit=NIGHT?1:0;if(lit!==ck.lit){ck.lit=lit;ck.gauge.userData.U.uBack.value=lit;ck.needle.emissiveIntensity=2.2*lit}
+ const lit=NIGHT?1:0;if(lit!==ck.lit){ck.lit=lit;ck.gauge.userData.U.uBack.value=lit;ck.needle.emissiveIntensity=2.2*lit;for(const m of ck.mk||[])m.emissiveIntensity=.55*lit}
  /* vitres de dedans : boue, pluie qui coule et file avec la vitesse */
  const U=ck.glass.userData.U,rain=WX.r||0;U.uDirt.value=A9?0:c.dirt;U.uRain.value=rain;if(rain>.01){const v=Math.abs(c.vf||0);ck.flow.x=(ck.flow.x+(.05-v*.02)*dt)%64;ck.flow.y=(ck.flow.y+v*.025*dt)%64;if(ck.flow.x<0)ck.flow.x+=64}}
 /* vue cockpit : l'œil du pilote suit la caisse suspendue (tangage, roulis, rebonds). Pour le confort, la tête garde l'horizon à moitié droit

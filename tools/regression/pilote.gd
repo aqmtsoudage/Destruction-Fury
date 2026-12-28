@@ -109,8 +109,10 @@ func _car(id: String, arena: Node3D, pal: Array, k: int) -> bool:
 	if k < 2:
 		car.set_interior_visible(true)
 		for n in car.model.find_children("int__*", "MeshInstance3D", true, false):
-			if n.visible:
-				_ko("%s : %s visible en vue cockpit" % [id, n.name])
+			# habitacle modelé en vue cockpit (clé hab) : les garnitures de porte du véhicule restent, elles seules
+			var door: bool = load("res://scripts/data/vehicle_types.gd").TYPES[id].has("hab") and String(n.name).contains("int__porte")
+			if n.visible != door:
+				_ko("%s : %s %s en vue cockpit" % [id, n.name, "visible" if n.visible else "caché"])
 		car.set_interior_visible(false)
 	car.free()
 	if ref and ref.get_ref() != null:
