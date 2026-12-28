@@ -75,10 +75,10 @@ Habitacle peint en magenta, vitres opaques, 40 vues extérieures, 13 vues du coc
 | Tout décroché (`vide`) | 144 547 → 0 | 147 688 → 0 | 147 966 → 0 | 147 430 → 1 |
 | Capot ôté | 49 774 → 0 | 52 491 → 0 | 49 476 → 0 | 52 515 → 1 |
 | Hayon ôté | 75 635 → 0 | 76 125 → 0 | 78 856 → 0 | 75 605 → 1 |
-| Neuf chocs cumulés | 159 368 → 29 | 157 939 → 2 | 132 960 → 117 | 98 936 → 296 |
-| Cumul, tout ôté | 160 166 → 29 | 158 283 → 2 | 158 086 → 110 | 148 703 → 171 |
+| Neuf chocs cumulés | 159 368 → 29 | 157 939 → 2 | 132 960 → 116 | 98 936 → 259 |
+| Cumul, tout ôté | 160 166 → 29 | 158 283 → 2 | 158 086 → 111 | 148 703 → 225 |
 
-Pixels d'habitacle vus du dehors, avant → après. Rayons traversants, voiture neuve : 12 863 → 0 (web Standard), 11 896 → 0 (web xHigh), 29 092 → 0 (Godot Standard), 31 275 → 14 (Godot xHigh, au joint des glaces). Moteur visible capot fermé : 0 pixel. Les chocs Godot tirent des plis au hasard : les restes varient d'un passage à l'autre.
+Pixels d'habitacle vus du dehors, avant → après. Rayons traversants, voiture neuve : 12 863 → 0 (web Standard), 11 896 → 0 (web xHigh), 29 092 → 0 (Godot Standard), 31 275 → 14 (Godot xHigh, au joint des glaces). Moteur visible capot fermé : 0 pixel. Low et High : 0 pixel neuf dans les deux jeux ; au plus 18 (web High, choc de côté) et 108 (Godot High, cumul). Du poste de conduite, extérieur vu ailleurs que par les vitres : 0 ou 1 pixel neuf (50 en Low sur le web) ; au pire, après cumul, 688 sous Godot (High), 152 sur le web (991 en Low). Rayons au pire : 541 (Godot Low, choc de côté). Les plis de Godot sont tirés au hasard : les restes varient d'un passage à l'autre.
 
 ## Contrôle mesuré
 
@@ -118,5 +118,4 @@ Rendus orthographiques à 800 px/m, géométrie xHigh finale, contre le plan.
 - Gros choc : le bloc moteur reste rigide, mais ce qui dépasse au-dessus de lui plie avec la caisse.
 - Jantes noires : près de la pelouse, elles prennent le vert du sol, surtout sous Godot (reflet commun, visible aussi sur `u8` et `o6`).
 - Cockpit : planche commune du jeu, comme les autres véhicules ; l'habitacle propre à `hc` se voit de l'extérieur.
-- Lots Godot en Low : épave à 4 points d'écart pour 3 admis, sans différence visible.
 - Aucun essai sur iPhone, Mac Intel, PC ou carte graphique réels, ni en multijoueur.

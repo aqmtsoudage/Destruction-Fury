@@ -4,7 +4,7 @@
 
 28 décembre 2026. Cellule fermée toujours affichée et moteur K20C1 modelé, dans le bloc `HC-BLOCK` de `blend_cars.py` ; aucun code commun modifié, extérieur et équilibre inchangés. Description, mesures et limites : guides/hc.md ; détail dans log.md.
 
-- Ouvert : bancs de régression à rejouer sur la géométrie livrée, temps d'image, étanchéité Godot en Low et High.
+- Ouvert : temps d'image avant et après ; aucun essai sur iPhone, Mac ni carte graphique réels.
 - Git : brouillon de PR à ouvrir ; ne pas fusionner sans demande du propriétaire.
 - Prochaine action : finir les contrôles, puis essai du propriétaire.
 
