@@ -5525,7 +5525,7 @@ def x4_habitacle(S,m):
     from mathutils.bvhtree import BVHTree
     b=BVHTree.FromPolygons(V,F);S['x4k'].sol=lambda x,y:b.ray_cast(Vector((x,y+.0003,1.08)),Vector((0,0,-1)))[0].z
     x4_linteaux(S,m,X);x4_doublure(S,m,X);x4_joints(S,m,X);x4_garnitures(S,m,X);x4_capot(S,m,X);x4_moteur(S,m,X);x4_planche(S,m,X);x4_volant(S,m,X);x4_console(S,m,X);x4_sieges(S,m,X);x4_divers(S,m,X);x4_pilote(S,m);x4_arches(S,X)
-    box('bay',.02,.16,.02,(-2.105,.695,.757),M('dashm',(.022,.022,.024),0,.55),0,seg=1)
+    box('bay',.02,.07,.02,(-2.172,.695,.757),M('dashm',(.022,.022,.024),0,.55),0,seg=1)
 # FIN-X4
 def _resamp(pts,n):
     P=np.array(pts,float);sl=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]);t=np.linspace(0,sl[-1],n)
