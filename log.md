@@ -7086,3 +7086,10 @@ Claude Code · `claude/fervent-fermi-rysjc6` · base `f2486d88` · documentation
 - **Chocs regardés** — `o8` et `g1`, Standard et xHigh, avant, côté, tonneau, gros choc, dans les deux jeux ; tous ouvrants arrachés dans Godot (VIDE 0). `o8` au tonneau dans Godot : le casque perçait le toit sur `main`, plus maintenant.
 - **Vu aussi sur `main`, non traité** — `o8`, tonneau : taches de la couleur de caisse sur le toit clair écrasé, dans les deux jeux. Cela tient à l'enfoncement, repris sur une autre branche.
 - **Non vérifié** — iPhone, Mac, carte graphique réelle, rendu Mobile de Godot, export web de Godot, multijoueur. Les 55 autres véhicules n'ont pas été repassés à l'étanchéité après cette fusion, qui ne change ni leurs modèles ni le code de retenue ; `pilote.gd` les a tous repassés.
+
+## 28 décembre 2026 — Habitacle retenu sous la tôle, tous les véhicules : pull request et fusion
+
+Claude Code · `claude/fervent-fermi-rysjc6` · base `73af4aba` · documentation seulement
+
+- PR et fusion dans `main` demandées par le propriétaire. La branche contient tout le travail de la PR 269. `main` n'a pas bougé depuis `72c11f28` : le jeu fusionné est celui des essais de l'entrée précédente.
+- **[REPRISE.md](REPRISE.md)** — Les deux sections passent en « état livré » ; écart de lots d'`o6` et défauts du code commun retirés des points ouverts, corrigés dans cette branche.
