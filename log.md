@@ -7229,3 +7229,17 @@ Claude Code · `claude/zealous-johnson-8xwgvh` · base `90e73d18` intégré · W
 - **Portée.** Hauteur mesurée 8 mm sous le plancher de chaque modèle. `rc` et `g1` n'en ont pas besoin. `mx` et `ct` laissés : le châssis s'y voit sous la benne et la citerne. Aucune donnée de jeu, aucun modèle modifié.
 - **Tests, web.** `chassis_web.js`, 58 véhicules en Standard et xHigh : plus aucun écart au-delà de 1 % du plancher et 1 cm ; `cz` garde 0,5 %. `sp` n'a pas de plancher, le châssis y reste seul visible. `web_test.js`, `vide` : 41 véhicules en Standard, 23 en xHigh ; 0 morceau en l'air sauf `mk` (1) et `u4` (4, Standard), à l'identique avant. `lots_web.js` (`ht`, `mv`, `rc`) : 0 écart. `enfoncement_web.js` (`ht`, `mv`, `rc`, `u8`) : OK. `gdparse` : OK.
 - **Non vérifié** : rendu Godot (moteur absent de la machine), iPhone et carte graphique réels.
+
+## 28 décembre 2026 — La Précieuse (`o3`) : coque étanche, moteur, coffre et intérieur
+
+Claude Code · `claude/happy-cori-bwhp90` · base `61a52a36` · Web et Godot · suite de la création de `o3` (PR 223). **En cours** : essais finaux à compléter ci-dessous.
+
+- **Avant.** Pas de coque : on voyait la route et les roues depuis l'habitacle. Moteur et intérieur sommaires, tableau de bord commun en vue cockpit. Standard 41 805 triangles, xHigh 132 696.
+- **`tools/blender/blend_cars.py`**, bloc `O3` seulement : `o3_coque`, `o3_doublure`, `o3_feuillures`, `o3_capots` (coque et doublures) ; `o3_garnitures`, `o3_sieges`, `o3_pepita`, `o3_planche`, `o3_volant`, `o3_console` (intérieur) ; `o3_moteur` (six à plat dans `trunkin`, coffre dans `malle`) ; fiche : `tient`, `aonu`, `hcb`, `hcr`, `lat`, `lid`, `capot`, `intv`, `fusmat`.
+- **`o3_x`** : entourage chromé de la vitre de porte confié à la porte (`cadre`), il restait suspendu dans le vide. Carter et tôle de fond nommés `trim` au lieu de `skid` : rangés avec les pare-chocs, ils emportaient tableau de bord et sièges. Forme et place inchangées.
+- **`tools/blender/habitacle_ck.py`**, fiche `o3`, et `hab_o3.glb` ; clé `hab` dans `TYPES` (`docs/index.html`, `scripts/data/vehicle_types.gd`). Aucun autre code commun touché.
+- **Essais corrigés.** Feuillures larges de 17 mm : étanches voiture neuve, 1 ‰ de jours au tonneau en xHigh ; 45 mm les ferment. Coin de la paroi de baie dans l'habitacle, invisible pour `etancheite_web.js` : reculé derrière la cloison. Aile découpée au joint du capot : bande noire dans Godot, bord passé sur la crête.
+- **Défaut du code commun, non corrigé** : `car_damage.gd`, `_panel` (`back`) recule de 12 mm à l'horizontale la tôle cachée sous un panneau `FLUSH` ; sur le versant intérieur d'une aile galbée elle passe devant. Proposition : reculer le long de la normale du sommet.
+- **Consignes** : `vehicules.md` et `vehicule-de-reference.md` (200 000 triangles au plus en xHigh, apports de `o3`), `degats.md` (piège de l'aile), `guides/o3.md`.
+- **Mesuré à ce stade** : Standard 49 915 triangles, xHigh 176 243, 55 groupes, 24 matières, `WHEELCLASH` 0 ; `chassis_web.js` 0,0 %. Bancs web et Godot passés avant les dernières retouches, à rejouer.
+- **État et reprise** : pas encore de pull request. Prochaine action : étanchéité sur trois tirages, bancs rejoués sur l'export final, coût de huit exemplaires, relecture, pull request en brouillon.

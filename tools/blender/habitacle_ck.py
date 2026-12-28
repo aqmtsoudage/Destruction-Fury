@@ -37,6 +37,9 @@ FICHES = {
     'g1': dict(volant=((.305, .335, .875), 65.1, .1755), bras='x4', levier=((.245, 0., .338), (.250, .005, .606)), miroir=((.296, 0., 1.248), .13), noir=2.2, ciel=(1.13, 3.),
                mat={'g1_vinyle': 'ck_vinyl', 'g1_simili': 'ck_leather', 'g1_noir': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
                     'g1_tissu': 'ck_fabric', 'g1_creme': 'ck_fabric', 'suit': 'ck_red'}),
+    'o3': dict(volant=((.115, .340, .775), 68., .200), bras='car', levier=((.190, 0., .385), (.052, .004, .602)), miroir=((.205, 0., 1.205), .13), noir=2.2, ciel=(1.13, 2.4),
+               mat={'seatm': 'ck_vinyl', 'dashm': 'ck_vinyl', 'dark': 'ck_plastic', 'trim': 'ck_rubber', 'carpet': 'ck_fabric', 'o3_ciel': 'ck_fabric', 'chrome': 'ck_chrome',
+                    'alumsp': 'ck_alu', 'plate': 'ck_mark', 'o3_vert': 'ck_mark', 'tlred': 'ck_red', 'suit': 'ck_red'}),
 }
 
 

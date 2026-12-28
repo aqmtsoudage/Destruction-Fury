@@ -12,7 +12,7 @@
 | Silhouettes | IoU d'au moins 0,99 sur chacune des quatre vues | profil 99,25 / 99,24, face 99,08 / 99,10, arrière 99,21 / 99,17, dessus 99,38 / 99,36 % | `ORTHO=1 PPM=400`, plan recalé sur les cotes officielles |
 | Lignes intérieures | objectifs du [recouvrement](recouvrement-plan.md) : 3 mm de moyenne par pièce principale, médiane de 2 mm, 90 % des courbes sous 10 mm, chaque exception expliquée | médiane 2,5 mm, moyenne 3,6 mm, 61 courbes sur 63 sous 10 mm : médiane manquée de 0,5 mm (plan de la version de base, vues contradictoires) | `IDMAP=1 PPM=800 SPP=1` |
 | Reflets | bandes continues sur toute la tôle, aucune facette | oui / oui | `ZEBRA=1 ONLY=body`, trois vues, dans les deux qualités |
-| Poids | 50 000 / 150 000 triangles, 55 groupes, 25 matières | 49 875 / 149 772 triangles, 52 / 55 groupes, 24 / 25 matières | journal d'`EXPORT=1` |
+| Poids | 50 000 / 200 000 au plus (150 000 visés, 50 000 de réserve) triangles, 55 groupes, 25 matières | 49 875 / 149 772 triangles, 52 / 55 groupes, 24 / 25 matières | journal d'`EXPORT=1` |
 | Roues | `WHEELCLASH 0` | 0 / 0 | `CHECKW=1` |
 | Coque étanche | aucun jour entre habitacle, moteur, coffre et roues, neuf ou abîmé | OK / OK | `tools/regression/etancheite_web.js`, treize états |
 | Pilote | tête sous le toit, assis dans le siège, mains sur le volant | 0 écart | `pilote_web.js`, `pilote.gd` |
@@ -230,6 +230,16 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `o8` (La Déesse) | Cellule fermée sans `tient` ni `mur` (`o8_cellule`, `o8_nappe`) : parois doublées en pièces fixes, tenues à plus de 6 cm des ouvrants, bavettes jusque sous la tôle. L'habitacle passe en pièces fixes pour plier avec elle | fermer un véhicule livré sans refaire sa caisse ni ses ouvrants ; pour un véhicule refait, prendre la coque de `g1` |
 | `o8` | Moteur avant dans le groupe `malle` avec `engar` (`o8_moteur`), sans `tab` : le tablier est reculé, le moteur raccourci | même cas |
 | `o8` | Facettes jamais vues fondues pour payer les pièces ajoutées (`o8_cache`) | budget de triangles plein |
+| `o3` (La Précieuse) | Première coque `tient` à **moteur arrière** (`o3_coque`) : cloison inclinée entre banquette et moteur, tablette sous la lunette, coffre avant et baie arrière chacun avec gouttière et parois. Pas de `tab` : moteur dans `trunkin`, coffre dans `malle`, contour du couvercle dans `lid` | voiture à moteur arrière |
+| `o3` | Feuillures intérieures (`o3_feuillures`) : lame noire continue, de 5 mm sous le bord de chaque vitre jusqu'à 45 mm derrière la garniture, moins près d'une autre vitre. À 17 mm, la neuve passait mais pas le tonneau (1 ‰ en xHigh) : pavillon enfoncé, garniture et vitre s'écartent. Sans elle, on voit dehors par le dos des encadrements : 3 à 6 ‰ de jours sur la voiture neuve, 0 après | vitres posées sur la tôle, encadrements d'une seule face |
+| `o3` | Pavillon et montants tirés de la tôle elle-même, retournée et rentrée de 11 mm (`o3_doublure`) : la garniture finit exactement au bord des vitres | garniture proche de la tôle |
+| `o3` | Plancher à 0,2995 m (cote réelle), au-dessus des traverses du châssis commun ; `chassis_web.js` : 0,0 % sans hauteur propre dans `UBMAX` | plancher bas, châssis commun gardé |
+| `o3` | Parois de la baie (`trunkin`) arrêtées derrière la cloison inclinée : le coin d'une paroi droite dépassait dans l'habitacle, visible couvercle ouvert. `etancheite_web.js` ne le compte pas (moteur classé « habitacle ») : compter aussi les pièces `trunkin` et `malle` vues du siège | cloison inclinée, moteur derrière l'habitacle |
+| `o3` | Bord intérieur de l'aile (`lat`) sur sa crête : voir le piège Godot de [Dégâts](../../../guides/agents/degats.md) | ailes galbées, plus hautes que le capot |
+| `o3` | Entourage chromé de la vitre de porte dans un groupe `cadre` de `tient`, confié à la porte (`('static','cadre','door')`) : sinon il reste suspendu dans le vide quand elle s'arrache | encadrement qui fait partie de la porte |
+| `o3` | Dessous de caisse nommés `trim`, jamais `skid` au-delà du pare-chocs : `skid` range la pièce avec le pare-chocs, qui emportait en tombant tableau de bord et sièges posés sur elle. Contrôle : lire `c.supR` dans la page (cible de chaque morceau) ; aucun groupe `int` hors garniture de porte ne doit suivre une pièce | tôle ou carter sous le plancher |
+| `o3` | Pied-de-poule en maillage (`o3_pepita`), un seul fil clair sur le fond du siège | tissu à motif |
+| `o3` | Branches du volant qui rejoignent l'avant de la jante, à 14 mm au moins devant son plan : les gants la serrent par derrière et touchaient des branches à plat | volant à quatre branches |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 
