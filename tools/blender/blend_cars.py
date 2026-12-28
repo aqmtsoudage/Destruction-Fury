@@ -4596,12 +4596,15 @@ def wg_demibloc(S,m,X):
     g1_lame(N,[[(2.040,y,.690),(2.046,y,.732),(2.056,y,.742),(2.140,y,.7460),(K.av(y,.746)-.005,y,.7460)] for y in(0.,.20,.40,.56,.690)],PA,(1.7,0.,2.),lisse=False)
 def wg_caches(S):
     """comme g1_caches ; en plus, l'encadrement noir de la lunette (caisse) passe à l'objet « volet » : le jeu ne découpe que la tôle peinte, il restait en l'air une fois le hayon parti"""
-    g1_caches(S);o=next(o for o in bpy.data.objects if o.name.split('.')[0]=='body');me=o.data;k=[i for i,q in enumerate(me.materials) if q.name.split('.')[0] not in('paint','glass')];T={}
+    g1_caches(S);o=next(o for o in bpy.data.objects if o.name.split('.')[0]=='body');me=o.data;k=[i for i,q in enumerate(me.materials) if q.name.split('.')[0] not in('paint','glass')];T={};D=[]
     for f in me.polygons:
         x,y,z=f.center
         if f.material_index in k and x<-2.05 and abs(y)<.698 and 1.044<z<1.394:
             if f.material_index not in T:q=me.materials[f.material_index].copy();q.name=me.materials[f.material_index].name.split('.')[0]+'.volet';me.materials.append(q);T[f.material_index]=len(me.materials)-1
             f.material_index=T[f.material_index]
+            D.append(tuple(f.vertices))
+    # face intérieure : la caisse est dessinée des deux côtés, pas le hayon ; sans elle, on voit dehors au travers de l'encadrement
+    v=sorted({a for f in D for a in f});n={a:i for i,a in enumerate(v)};mesh_from('volet',[tuple(o.matrix_world@me.vertices[a].co+Vector((.0015,0,0))) for a in v],[tuple(n[a] for a in f[::-1]) for f in D],[next(q for q in bpy.data.materials if q.name.split('.')[0]=='trim' and not q.name.endswith('.volet'))],None,True)
 def wg_volets(S,m,X):
     """doublures : hayon (couronne de lunette, panneau garni) et capot (cadre en caisson, nervures en X et rond central) ; elles suivent leur ouvrant"""
     K=S['wgk'];PA=m['PA'];q=wg_mats(m);MO=q['MO'];N='volet';w=pchip([(z,b) for z,b in WG_HAYON[1:]]);f=lambda y,z,e:(K.ar(y,z)+e,y,z)
