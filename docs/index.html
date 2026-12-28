@@ -3605,6 +3605,7 @@ function* bayShell(L,zb,y0,y1,cq){const c=BSC,oy=y0-.09,oz=zb-.12,ny=Math.ceil((
  return{X(ya,yb,za,zz){let m=9;for(let j=Math.max(0,J(ya)-1);j<=Math.min(ny-1,J(yb)+1);j++)for(let i=Math.max(0,Z(za)-1);i<=Math.min(nz-1,Z(zz)+1);i++)m=Math.min(m,S[j*nz+i]);
    m-=BSM;while(m>0&&this.F(m,ya,yb)<zz)m-=c;return Math.max(0,m)},
   F(x,ya,yb){let m=9;const q=clamp(Math.floor(x/c),0,nx-1);for(let j=Math.max(0,J(ya)-1);j<=Math.min(ny-1,J(yb)+1);j++)for(let i=Math.max(0,q-1);i<=Math.min(nx-1,q+1);i++){const z=f[j*nx+i];if(z>-9)m=Math.min(m,z)}return m-BSM}}}
+const BAYC={};/* bloc du moteur commun, par modèle : coins, puis z de la cloison */
 function engBayGeo(hb,V,T,sh){const km={},M4=()=>new THREE.Matrix4(),V3=THREE.Vector3,mul=(...a)=>a.reduce((x,y)=>x.clone().multiply(y)),tr=(x,y,z)=>M4().makeTranslation(x,y,z),rz=a=>M4().makeRotationZ(a);
  const add=(k,g)=>{g.deleteAttribute('uv');(km[k]||(km[k]=[])).push(g.index?g.toNonIndexed():g)};
  const bx=(e,k,s,p,r)=>{const g=new THREE.BoxGeometry(s[0],s[1],s[2]);g.applyMatrix4(mul(e,tr(p[0],p[1],p[2]),r||M4()));add(k,g)};
@@ -3627,9 +3628,10 @@ function engBayGeo(hb,V,T,sh){const km={},M4=()=>new THREE.Matrix4(),V3=THREE.Ve
   if(diesel){tb(e,'alu',[.25*S,.32,-L*.2],[.25*S,.32,-L*.2+.16],.075,10);tb(e,'dark',[.25*S,.32,-L*.2+.16],[.1*S,.5,-L*.1],.035,6);tb(e,'red',[.2*S,.28,L*.15],[.2*S,.47,L*.15],.05,8)}}
  const zq=L/2;tb(e,'alu',[0,.2,zq],[0,.2,zq+.05],.075,10);tb(e,'alu',[-.12*S,.34,zq-.03],[-.12*S,.34,zq+.04],.05,8);tb(e,'iron',[.14*S,.34,zq-.14],[.14*S,.34,zq+.04],.055,8);
  tb(e,'dark',[0,.2,zq+.045],[.14*S,.34,zq+.045],.009,5);tb(e,'dark',[.14*S,.34,zq+.045],[-.12*S,.34,zq+.045],.009,5);tb(e,'dark',[-.12*S,.34,zq+.045],[0,.2,zq+.045],.009,5);
- if(!trans){const zk=ec-L/2,y=yb+.22*ky;tb(e0,'iron',[0,y,zk],[0,y,zk-.1],.17*ky,10);tb(e0,'iron',[0,y,zk-.1],[0,y,zb+.04],.12*ky,10)}else bx(e0,'iron',[.3,.3*ky,.3],[-(L*.5+.14),yb+.22*ky,ec]);
+ const core=()=>{const b=[9,9,9,-9,-9,-9];for(const k in km)for(const g of km[k]){const P=g.attributes.position.array;for(let i=0;i<P.length;i++){const e=i%3;b[e]=Math.min(b[e],P[i]);b[e+3]=Math.max(b[e+3],P[i])}}BAYC[T.id]=[...b,zb+.04]};
+ if(!trans){const zk=ec-L/2,y=yb+.22*ky;tb(e0,'iron',[0,y,zk],[0,y,zk-.1],.17*ky,10);core();tb(e0,'iron',[0,y,zk-.1],[0,y,zb+.04],.12*ky,10)}else bx(e0,'iron',[.3,.3*ky,.3],[-(L*.5+.14),yb+.22*ky,ec]);if(trans)core();
  /* moteur derrière les sièges (V.eng en arrière, s5) : rien de ce bloc à l'avant, la roue de secours prend sa place (engine_bay.gd : _spare) */
- const trunk=!!V.eng&&V.eng[2]<0;if(trunk){for(const k in km)delete km[k];const r=T.wr*.92,w=r*.42,yw=Math.max(ytop-.27,yfl+.03+w)-w,zw=zr-.12-r,E=mul(tr(0,yw,zw),M4().makeRotationX(.1)),c=(k,h0,h1,r0,sg,r1,x=0,z=0)=>tb(E,k,[x,h0,z],[x,h1,z],r0,sg,r1);
+ const trunk=!!V.eng&&V.eng[2]<0;if(trunk){delete BAYC[T.id];for(const k in km)delete km[k];const r=T.wr*.92,w=r*.42,yw=Math.max(ytop-.27,yfl+.03+w)-w,zw=zr-.12-r,E=mul(tr(0,yw,zw),M4().makeRotationX(.1)),c=(k,h0,h1,r0,sg,r1,x=0,z=0)=>tb(E,k,[x,h0,z],[x,h1,z],r0,sg,r1);
   tb(e0,'iron',[0,yfl,zw],[0,yw+.02,zw],r*.56,12,r*.46);c('dark',0,w*.2,r*.9,20,r);c('dark',w*.2,w*.8,r,20);c('dark',w*.8,w,r,20,r*.88);c('alu',w-.01,w+.008,r*.66,20);c('alu',w,w+.035,r*.36,16,r*.27);c('dark',w+.03,w+.038,r*.12,10);
   for(let i=0;i<8;i++){const a=i*Math.PI/4;c('dark',w,w+.011,r*.075,8,0,Math.cos(a)*r*.51,Math.sin(a)*r*.51)}for(let i=0;i<4;i++){const a=(i+.5)*Math.PI/2;c('chrome',w+.03,w+.046,.013,6,0,Math.cos(a)*r*.2,Math.sin(a)*r*.2)}}
  const rh=Math.max(.2,rt-rb),fy=(rt+rb)/2;
@@ -3646,6 +3648,11 @@ function engBayGeo(hb,V,T,sh){const km={},M4=()=>new THREE.Matrix4(),V3=THREE.Ve
  if(!cq)bx(e0,'dark',[2*(xs(yfl+.1,ytop,zb,zb+.04)+.012),ytop-yfl+.05,.03],[0,(ytop+yfl)/2+.02,zb+.025]);tb(e0,'iron',[-.22*S,ytop-.2,zb+.04],[-.22*S,ytop-.2,zb+.17],.09,8);tb(e0,'dark',[-.22*S,ytop-.2,zb+.17],[-.22*S,ytop-.2,zb+.28],.035,6);
  const out={};for(const k in km){let n=0;for(const g of km[k])n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3);let o=0;for(const g of km[k]){P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);o+=g.attributes.position.count;g.dispose()}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));/* longues pièces affinées : elles se creusent comme leurs voisines */g.setIndex([...Array(n).keys()]);tess(g,.35);const q=g.toNonIndexed();q.userData.keep=true;out[k]=q}return out}
+/* bloc d'un moteur modelé (moteur, trunkin sans coffre) : 6 à 94 % de la surface de ses tôles sur chaque axe, sans les grandes parois ; 7e valeur : le fond, derrière lui. Même calcul : _core_own (car_damage.gd) */
+function coreOf(V){const K=V.groups.some(g=>g.key==='moteur')?'moteur':V.eng&&V.groups.some(g=>g.key==='malle')?V.eng[2]<0?'trunkin':'malle':0;/* moteur avant et malle : le moteur modelé est dans malle (o8) */if(!K)return null;const T=[],B=[9,9,9,-9,-9,-9];
+ V.groups.forEach((g,gi)=>{if(g.k!=='hid'||g.key!==K)return;const G=vGeo(V,gi),P=G.attributes.position.array,I=G.index?G.index.array:null,n=(I?I.length:P.length/3);for(let t=0;t+2<n;t+=3){const p=[0,1,2].map(j=>{const i=(I?I[t+j]:t+j)*3;return[P[i],P[i+1],P[i+2]]}),l=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);if(Math.max(l(p[0],p[1]),l(p[1],p[2]),l(p[2],p[0]))>.55)continue;
+  const u=[0,1,2].map(e=>p[1][e]-p[0][e]),w=[0,1,2].map(e=>p[2][e]-p[0][e]),q=[0,1,2].map(e=>(p[0][e]+p[1][e]+p[2][e])/3);T.push([Math.hypot(u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]),...q]);for(let e=0;e<3;e++){B[e]=Math.min(B[e],q[e]);B[e+3]=Math.max(B[e+3],q[e])}}});
+ if(T.length<400)return null;/* bac à bagages : le moteur n'est pas là */let S=0;for(const t of T)S+=t[0];const o=[];for(let e=0;e<3;e++){T.sort((a,b)=>a[e+1]-b[e+1]);let c=0,a=null,b=null;for(const t of T){c+=t[0];if(a===null&&c>=.06*S)a=t[e+1];if(b===null&&c>=.94*S)b=t[e+1]}o[e]=a;o[e+3]=b}o[6]=o[2]>0?(V.tab!=null?V.tab:B[2]):B[5];return o}
 const YUP=new THREE.Vector3(0,1,0);
 function crackTex(seed){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,128,128);x.strokeStyle='#1a1a1a';x.lineWidth=1.5;let s=seed||7;const r=()=>(s=(s*16807)%2147483647)/2147483647;const cx=34+r()*60,cy=34+r()*60;
  for(let i=0;i<9;i++){let a=i/9*6.283+r()*.5,px=cx,py=cy;x.beginPath();x.moveTo(px,py);for(let k=0;k<5;k++){a+=(r()-.5)*.6;px+=Math.cos(a)*(12+r()*14);py+=Math.sin(a)*(12+r()*14);x.lineTo(px,py)}x.stroke()}
@@ -3830,7 +3837,7 @@ function dbHull(o,car){o.updateMatrixWorld(true);const iv=DBM[0].compose(o.posit
 function dbFlat(d,u){const H=d.H,t=d.t,go=(x,y,z)=>{for(let k=0,s=.35;k<40;k++,s*=.88){const h=dbSup(H,x,y,z),i=dbI,a=H[i]-h*x,b=H[i+1]-h*y,c=H[i+2]-h*z,l=Math.hypot(a,b,c);if(l<1e-4)break;x-=a/l*s;y-=b/l*s;z-=c/l*s;const m=1/Math.hypot(x,y,z);x*=m;y*=m;z*=m}return[x,y,z,dbSup(H,x,y,z)]},
   L=[go(u.x,u.y,u.z),go(t[0],t[1],t[2]),go(-t[0],-t[1],-t[2])],m=Math.min(L[0][3],L[1][3],L[2][3])*1.3+.02;let b=null,k=-2;for(const f of L){const s=f[0]*u.x+f[1]*u.y+f[2]*u.z;if(f[3]<=m&&s>k){k=s;b=f}}return b}
 /* la voiture continue de se froisser : la pièce partie garde la forme qu'elle avait. Mêmes shaders, réglages de déformation copiés, partagés tant que la voiture n'a pas changé */
-function dbFrz(o,car){const t=[...car.dV,...car.dC,...car.cru,...car.ch.b,car.ch.tw].reduce((a,b)=>a+b,0);let F=car.frz;if(!F||F.t!==t||!F.n)F=car.frz={t,n:0,U:car.chPut(chUni()),M:new Map()};F.n++;const sw=q=>{if(!(q._U===car.chU||q.userData&&q.userData.u&&q.userData.u.uDC===car.chU.uDC))return q;let c=F.M.get(q);if(c)return c;const u=q.userData,b=q.onBeforeCompile,k=q.customProgramCacheKey;q.userData={};c=q.clone();q.userData=u;c.userData={...u};if(q.defines)c.defines={...q.defines};
+function dbFrz(o,car){const t=[...car.dV,...car.dC,...car.cru,...car.er,...car.ch.b,car.ch.tw].reduce((a,b)=>a+b,0);let F=car.frz;if(!F||F.t!==t||!F.n)F=car.frz={t,n:0,U:car.chPut(chUni()),M:new Map()};F.n++;const sw=q=>{if(!(q._U===car.chU||q.userData&&q.userData.u&&q.userData.u.uDC===car.chU.uDC))return q;let c=F.M.get(q);if(c)return c;const u=q.userData,b=q.onBeforeCompile,k=q.customProgramCacheKey;q.userData={};c=q.clone();q.userData=u;c.userData={...u};if(q.defines)c.defines={...q.defines};
   c.onBeforeCompile=function(sh,r){b.call(this,sh,r);Object.assign(sh.uniforms,F.U)};c.customProgramCacheKey=()=>k.call(q);F.M.set(q,c);return c};o.traverse(m=>{if(m.isMesh)m.material=Array.isArray(m.material)?m.material.map(sw):sw(m.material)});return F}
 /* un pas d'une pièce arrachée */
 function dbStep(d,dt){const o=d.o,q=o.quaternion,H=d.H,[C,D,L,W]=DBV;C.copy(d.c).applyQuaternion(q).add(o.position);d.vy-=G*dt;C.x+=d.vx*dt;C.y+=d.vy*dt;C.z+=d.vz*dt;o.rotateX(d.ax*dt);o.rotateY(d.ay*dt);o.rotateZ(d.az*dt);
@@ -4468,18 +4475,32 @@ gWr.r=wr;`:'gWr=texture2D(uWear,q.zy).rgb*w.x+texture2D(uWear,q.xz).rgb*w.y+text
    milieu, banane vue de dessus, nez et queue qui piquent), calculées par la carte graphique à partir de la position
    d'origine du sommet. uTw = (vrille rad, y de la ceinture, demi-longueur, 0). Les pièces rigides (aRig = 1 : rétroviseurs,
    pare-chocs...) sont déplacées d'un bloc par le processeur (Car.chAt), comme les phares et les roues. aRig = 2 : tôle de structure d'une coque modelée. */
-const CH_GLSL=`uniform vec4 uBnd,uTw,uCr,uCg,uCh,uDW,uDC[24],uDV[24];uniform vec3 uLm;uniform float uDn,uRx;
+const CH_GLSL=`uniform vec4 uBnd,uTw,uCr,uCg,uCh,uDW,uDC[24],uDV[24];uniform vec3 uLm;uniform float uDn,uRx;uniform vec2 uKs;uniform vec4 uGn,uZk,uPo,uB0,uB1,uEr;
 float chh(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float chn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(chh(i),chh(i+vec3(1.,0.,0.)),f.x),mix(chh(i+vec3(0.,1.,0.)),chh(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(chh(i+vec3(0.,0.,1.)),chh(i+vec3(1.,0.,1.)),f.x),mix(chh(i+vec3(0.,1.,1.)),chh(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
 float chr(vec3 p){return 1.-abs(2.*chn(p)-1.);}
-vec3 chDisp(vec3 p,inout float dm,inout float cr){vec3 d=vec3(0.);float hl=max(uTw.z,.5);
+float chSat(float x,float c){float q=x*x/(c*c);return x/sqrt(sqrt(1.+q*q));}
+/* M : enfoncement voulu (bosses et tassement additionnés), W : plis, bourrelets, ailes gonflées. L'enfoncement sature en douceur (uZk : avant, arrière ; uGn.w : flancs), un peu plus tôt sur
+   les longerons et les montants (uPo) ; devant le bloc moteur (uB0, uB1 ; .w : tablier, sens) il s'arrête avant lui. Le bloc, d'un seul tenant, recule de uEr.x et pivote de uEr.y. Même calcul : chLimA, dent_limit, _limit */
+vec3 chLim(vec3 p,vec3 M,vec3 W){float hl=max(uTw.z,.5),tt=p.z>0.?clamp((p.z-uCg.x)/(hl-uCg.x),0.,1.):clamp((uCg.y-p.z)/(hl+uCg.y),0.,1.),C=p.z>0.?uZk.x:uZk.y;
+ vec4 q=1.-smoothstep(.06,.22,abs(vec4(p.z)-uPo));float po=1.-.35*max(max(q.x,q.y),max(q.z,q.w)),rl=1.-.3*(1.-smoothstep(.03,.2,abs(abs(p.x)-uZk.z)))*(1.-smoothstep(.08,.25,abs(p.y-uZk.w)));
+ M.x*=uGn.z*po;M.z*=mix(uGn.y,uGn.x,smoothstep(-.5,.5,p.z))*rl;float cx=uGn.w*po;
+ if(uB1.w==0.)return vec3(chSat(M.x,cx),M.y,chSat(M.z,(.05+C*tt)*rl))+W;
+ vec3 c=.5*(uB0.xyz+uB1.xyz),h=max(max(uB0.xyz-p,p-uB1.xyz),0.);float e=p.z>0.?1.:-1.,sg=uB1.w,r=uEr.x+uEr.y*(p.x-c.x),rI=e==sg?max(r,0.):0.,o=e>0.?p.z-uB1.z:uB0.z-p.z,up=p.y-uB1.y;
+ float kx=smoothstep(-.5,0.,o),wv=(1.-smoothstep(.45*kx,.3+.65*kx,h.x))*(1.-smoothstep(.4*kx,.25+.65*kx,uB0.y-p.y)),Cn=mix(C,min(C,rI+.85*max((e>0.?hl-uB1.z:hl+uB0.z)-.09,0.)),wv*(1.-smoothstep(.1,.5,up)));{float k=smoothstep(0.,.15,o);wv*=1.-smoothstep(.2*k,.08+.37*k,up);}
+ float cz=.05+Cn*tt;cz=mix(cz,min(cz,rI+.85*max(o-.09,0.))*(.75+.25*sin(p.x*6.5+p.y*4.1+1.)),wv)*rl+.002;M.z=chSat(M.z,cz);W.z=mix(W.z,chSat(W.z,.6*max(o-.08+rI-abs(M.z),0.)+.001),wv);
+ float wx=(1.-smoothstep(0.,.15,h.y))*(1.-smoothstep(0.,.15,h.z));M.x=chSat(M.x,mix(cx,min(cx,.78*h.x),wx)+.002);W.x=mix(W.x,chSat(W.x,.6*max(h.x-abs(M.x),0.)+.001),wx);
+ vec3 d=M+W;float z=p.z+d.z,wt=(1.-smoothstep(0.,.2,h.x))*(1.-smoothstep(0.,.2,max(max(uB0.z-z,z-uB1.z),0.)))*smoothstep(-.05,0.,up);if(d.y<0.)d.y=mix(d.y,chSat(d.y,.7*max(up,0.)+.002),wt);
+ float a=(p.z-uB0.w)*sg,k=clamp(a/max(sg>0.?uB0.z-uB0.w:uB0.w-uB1.z,.01),0.,1.);h.z=max(max(sg>0.?p.z-uB1.z:uB0.z-p.z,-a),0.);
+ return mix(d,vec3(sg*uEr.y*(p.z-c.z),0.,-sg*r)*k,1.-smoothstep(0.,.03,length(h)));}
+vec3 chDisp(vec3 p,inout float dm,inout float cr){vec3 d=vec3(0.),W=vec3(0.);float hl=max(uTw.z,.5),nz=min(uDW.y,1.);
  // En tonneau, réserver les bosses locales du dessus au pavillon. La baie suit le cadre.
  float pane=uCr.z>0.?smoothstep(uTw.w-.32,uTw.w,p.z):0.;
  float panel=uCr.z>0.?smoothstep(.76,1.,(p.y-uCg.z)/max(.1,uCh.x-uCg.z))*(1.-pane):1.;
  for(int i=0;i<24;i++){if(float(i)>=uDn)break;vec4 c=uDC[i],v=uDV[i];vec3 q=p-c.xyz;float a=length(v.xyz),R=c.w;vec3 vn=v.xyz/max(a,1e-4),an=abs(vn);
   float sw=smoothstep(.2,.7,an.x),sz=smoothstep(.5,.85,an.z);
   q.y*=mix(1.35,.9,sw);q.x*=mix(1.,mix(.72,.5,smoothstep(.6,1.2,R)),an.z);q.z*=mix(1.,mix(.72,.36,smoothstep(.5,1.1,R)),sw);
-  float r2=dot(q,q);if(r2>R*R*2.9)continue;float r=sqrt(r2);vec3 u=q/max(r,1e-4);
+  float r2=dot(q,q);if(r2>R*R*3.65)continue;float r=sqrt(r2);vec3 u=q/max(r,1e-4);
   float lob=1.+.17*sin(dot(u,vec3(2.9,1.7,3.3))*2.2+v.w)+.1*sin(dot(u,vec3(-1.3,3.1,2.1))*2.9+v.w*1.7);
   float s=r/(R*lob),f=1.-smoothstep(.58,.95,s);
   f=mix(f,pow(1.-min(s,1.),1.5),max(sw,sz)*smoothstep(.45,1.,R)*.4);
@@ -4489,20 +4510,21 @@ vec3 chDisp(vec3 p,inout float dm,inout float cr){vec3 d=vec3(0.);float hl=max(u
    wr=(ch-.5)*.95+(chr(qq)-.5)*.3;if(uDW.z>.5)wr+=(chr(qq*2.3+3.7)-.5)*.4;wr*=uDW.y;
    wr+=((chn(qq*.6+9.)-.5)*.35+(chr(qq*1.9+9.)-.5)*.45)*uDW.y*f*(1.-ring);}
   /* sous le plancher (uCr.w), le châssis cède moins que la tôle : il ne recule qu'au gros choc, assez pour que le bas de caisse ne le traverse pas ; tenu aux essieux, il plie au point d'impact */
-  float lo=1.,D=a*f;if(sw>0.&&p.y<uCr.w+.25){float e=uCh.y+sign(v.x)*p.x;lo=mix(1.,D>1e-3?min(1.,max(D-max(e-.1,0.),.45*max(D-.1,0.))/D)*(1.-.8*smoothstep(.2,.8,abs(p.z-uDC[i].z)/max(uTw.z,.5))):0.,sw*(1.-smoothstep(uCr.w,uCr.w+.25,p.y)));}
-  d+=lo*(v.xyz*f+vn*(min(a,.3)*(.7*wr*(ring+.25*f)-rim*(.18+.1*chn(u*5.+v.w)))))*(vn.y<-.9?panel:1.);
+  float lo=1.,D=a*f;if(sw>0.&&p.y<uCr.w+.25){D*=uGn.z;float e=uCh.y+sign(v.x)*p.x;lo=mix(1.,min(1.,max(D-max(e-.1,0.),.45*max(D-.1,0.))/max(D,.01))*(1.-.8*smoothstep(.2,.8,abs(p.z-uDC[i].z)/max(uTw.z,.5))),sw*(1.-smoothstep(uCr.w,uCr.w+.25,p.y)));}
+  lo*=vn.y<-.9?panel:1.;d+=lo*v.xyz*f;W+=vec3(.35+.64*smoothstep(.4,.6,a),1.,.5)*lo*vn*(min(a,.3)*(.7*wr*(ring+.25*f)-rim*(.23+.1*nz*(chn(u*5.+v.w)-.5))));
   float sp=s*(1.+.5*max(sw,sz)*smoothstep(.45,1.,R));
   dm+=(a+.04*(1.-exp(-a*40.)))*(1.-smoothstep(.5,1.25,sp))*3.2*(1.-.35*sw*(1.-smoothstep(.5,1.,R)));cr+=a*(ring*5.+f*2.5);}
- if(uCr.x>0.&&p.z>uCg.x){float k=uCr.x,rg=chn(vec3(p.x*2.4,p.y*2.4,1.7))-.5,t=clamp((p.z-uCg.x)/(hl-uCg.x),0.,1.),tt=clamp(t*(1.+.3*rg),0.,1.),fold=(1.-abs(2.*tt-.9)/1.1)*smoothstep(0.,.12,tt),top=smoothstep(uCg.z-.2,uCg.z+.02,p.y),sd=smoothstep(uCh.y*.55,uCh.y*.92,abs(p.x));
-  d.z-=k*t*(1.+.16*rg);d.y+=k*.45*fold*top*(.8+.5*(chn(vec3(p.x*2.2,3.3,.7))-.5));d.x+=sign(p.x)*k*.28*sin(3.1416*tt)*sd*(.6+.9*chn(vec3(tt*5.,p.y*4.,2.2)));
-  if(uDW.y>0.){float pl=abs(fract(tt*3.2+.35*rg+p.x*.4)-.5)*2.;d.y+=k*.16*(pl-.5)*fold*top*uDW.y;d.z+=k*.05*(pl-.5)*fold*uDW.y;vec3 qc=vec3(p.x,p.y,tt*3.)*uDW.x*.9;d.z+=k*.07*(chr(qc+4.)-.5)*sin(3.1416*tt)*uDW.y;d.y+=k*.04*(chr(qc*1.9+8.)-.5)*sin(3.1416*tt)*uDW.y*uDW.z;}
+ if(uCr.x>0.&&p.z>uCg.x){float k=uCr.x*uKs.x*(1.+uEr.z*clamp(p.x/uCh.y,-1.,1.)),rg=nz*(chn(vec3(p.x*2.4,p.y*2.4,1.7))-.5),t=clamp((p.z-uCg.x)/(hl-uCg.x),0.,1.),tt=clamp(t*(1.+.3*rg),0.,1.),fold=(1.-abs(2.*tt-.9)/1.1)*smoothstep(0.,.12,tt),top=smoothstep(uCg.z-.2,uCg.z+.02,p.y),sd=smoothstep(uCh.y*.55,uCh.y*.92,abs(p.x));
+  d.z-=k*t;W.y+=k*t*(.08-.17*abs(sin(p.x*3.3+.7))+.03*sin(p.x*11.+p.y*3.));W.z-=k*t*.2*rg;W.y+=k*.45*fold*top*(.8+.5*nz*(chn(vec3(p.x*2.2,3.3,.7))-.5));W.x+=sign(p.x)*k*.28*sin(3.1416*tt)*sd*(1.05+.9*nz*(chn(vec3(tt*5.,p.y*4.,2.2))-.5));
+  if(uDW.y>0.){float pl=abs(fract(tt*3.2+.35*rg+p.x*.4)-.5)*2.;W.y+=k*.16*(pl-.5)*fold*top*uDW.y;W.z+=k*.05*(pl-.5)*fold*uDW.y;vec3 qc=vec3(p.x,p.y,tt*3.)*uDW.x*.9;W.z+=k*.07*(chr(qc+4.)-.5)*sin(3.1416*tt)*uDW.y;W.y+=k*.04*(chr(qc*1.9+8.)-.5)*sin(3.1416*tt)*uDW.y*uDW.z;}
   dm+=k*t*1.5;cr+=k*sin(3.1416*tt)*4.;}
- if(uCr.y>0.&&p.z<uCg.y){float k=uCr.y,rg=chn(vec3(p.x*2.4,p.y*2.4,5.9))-.5,t=clamp((uCg.y-p.z)/(hl+uCg.y),0.,1.),tt=clamp(t*(1.+.3*rg),0.,1.),fold=(1.-abs(2.*tt-.9)/1.1)*smoothstep(0.,.12,tt),top=smoothstep(uCg.z-.2,uCg.z+.02,p.y),sd=smoothstep(uCh.y*.55,uCh.y*.92,abs(p.x));
-  d.z+=k*t*(1.+.16*rg);d.y+=k*.4*fold*top*(.8+.5*(chn(vec3(p.x*2.2,7.3,4.1))-.5));d.x+=sign(p.x)*k*.26*sin(3.1416*tt)*sd*(.6+.9*chn(vec3(tt*5.,p.y*4.,8.2)));
-  if(uDW.y>0.){float pl=abs(fract(tt*3.2+.35*rg+p.x*.4+.5)-.5)*2.;d.y+=k*.16*(pl-.5)*fold*top*uDW.y;d.z-=k*.05*(pl-.5)*fold*uDW.y;vec3 qc=vec3(p.x,p.y,tt*3.)*uDW.x*.9;d.z-=k*.07*(chr(qc+14.)-.5)*sin(3.1416*tt)*uDW.y;d.y+=k*.04*(chr(qc*1.9+18.)-.5)*sin(3.1416*tt)*uDW.y*uDW.z;}
+ if(uCr.y>0.&&p.z<uCg.y){float k=uCr.y*uKs.y*(1.+uEr.w*clamp(p.x/uCh.y,-1.,1.)),rg=nz*(chn(vec3(p.x*2.4,p.y*2.4,5.9))-.5),t=clamp((uCg.y-p.z)/(hl+uCg.y),0.,1.),tt=clamp(t*(1.+.3*rg),0.,1.),fold=(1.-abs(2.*tt-.9)/1.1)*smoothstep(0.,.12,tt),top=smoothstep(uCg.z-.2,uCg.z+.02,p.y),sd=smoothstep(uCh.y*.55,uCh.y*.92,abs(p.x));
+  d.z+=k*t;W.y+=k*t*(.08-.17*abs(sin(p.x*3.3+2.))+.03*sin(p.x*11.+p.y*3.));W.z+=k*t*.2*rg;W.y+=k*.4*fold*top*(.8+.5*nz*(chn(vec3(p.x*2.2,7.3,4.1))-.5));W.x+=sign(p.x)*k*.26*sin(3.1416*tt)*sd*(1.05+.9*nz*(chn(vec3(tt*5.,p.y*4.,8.2))-.5));
+  if(uDW.y>0.){float pl=abs(fract(tt*3.2+.35*rg+p.x*.4+.5)-.5)*2.;W.y+=k*.16*(pl-.5)*fold*top*uDW.y;W.z-=k*.05*(pl-.5)*fold*uDW.y;vec3 qc=vec3(p.x,p.y,tt*3.)*uDW.x*.9;W.z-=k*.07*(chr(qc+14.)-.5)*sin(3.1416*tt)*uDW.y;W.y+=k*.04*(chr(qc*1.9+18.)-.5)*sin(3.1416*tt)*uDW.y*uDW.z;}
   dm+=k*t*1.5;cr+=k*sin(3.1416*tt)*4.;}
+ if(uDn>.5||uCr.x+uCr.y>0.)d=chLim(p,d,W);
  if(uCr.z>0.&&p.y>uCg.z){float k=clamp((p.y-uCg.z)/max(.1,uCh.x-uCg.z),0.,1.);k*=smoothstep(uCh.z-.5,uCh.z+.1,p.z)*(1.-smoothstep(uCh.w-.1,uCh.w+.5,p.z));float mid=1.-smoothstep(0.,uCh.y*.9,abs(p.x));
-  d.y-=uCr.z*mix(pow(k,1.3)+.45*mid*k*k,k,pane);d.x+=uRx*k+(1.-pane)*sign(p.x)*(1.-mid)*uCr.z*.3*sin(3.1416*k)*(.7+.6*chn(vec3(p.z*2.,1.1,6.4)));
+  d.y-=uCr.z*mix(pow(k,1.3)+.45*mid*k*k,k,pane);d.x+=uRx*k+(1.-pane)*sign(p.x)*(1.-mid)*uCr.z*.3*sin(3.1416*k)*(1.+.6*nz*(chn(vec3(p.z*2.,1.1,6.4))-.5));
   if(uDW.y>0.){float rw=chr(vec3(p.x*1.6,p.z*uDW.x*.8,2.))-.5;rw+=(chr(vec3(p.x*uDW.x*.9,p.z*1.3,5.))-.5)*.6;d.y+=uCr.z*.3*rw*k*uDW.y*panel;}
   dm+=uCr.z*k*1.2;cr+=uCr.z*k*3.5;}
  if(uTw.x!=0.){float th=uTw.x*p.z/hl;d.x-=(p.y-uTw.y)*th;d.y+=p.x*th;}
@@ -4596,7 +4618,7 @@ const CH_FW='{vec3 w=chDisp(vec3(opos.xy,uFz));float z=uFz+w.z+.7*abs(w.z)+.035*
 function snPart(sh,o,f){sh.vertexShader=sh.vertexShader.replace('void main() {','varying vec3 vSp;\n'+SNV+'void main() {').replace('#include <begin_vertex>',`#include <begin_vertex>\nvSp=${o};snV(${o},objectNormal.y);${f||''}`);sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSp;\n'+SNF)
  .replace('#include <color_fragment>','#include <color_fragment>\nif(uSno>0.){gSw=snF(vSp,vSw.y,vSw.x);diffuseColor.rgb=mix(diffuseColor.rgb,'+SNC+',gSw);}').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.95,gSw);metalnessFactor*=1.-gSw;').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>'+SNN)}
 const lotU=s=>s.replace('return(modelMatrix*vec4(0.,1.,0.,0.)).xyz;','int i=int(aL.x+.5)*3;return(modelMatrix*vec4(uLp[i].y,uLp[i+1].y,uLp[i+2].y,0.)).xyz;');
-function chUni(){const A=()=>Array.from({length:24},()=>new THREE.Vector4(0,0,0,0));return{uBnd:{value:new THREE.Vector4(0,0,0,0)},uTw:{value:new THREE.Vector4(0,1,2,0)},uCr:{value:new THREE.Vector4(0,0,0,0)},uCg:{value:new THREE.Vector4(1,-1,.9,2.5)},uCh:{value:new THREE.Vector4(1.4,.9,-1,1)},uDW:{value:new THREE.Vector4(3.6,1,0,0)},uDC:{value:A()},uDV:{value:A()},uLm:{value:new THREE.Vector3(.5,.5,1.2)},uDn:{value:0},uRx:{value:0},uFz:{value:-9},...(A9?{uSno:SNU,uSnO:{value:new THREE.Vector4(0,0,0,0)}}:{})}}
+function chUni(){const A=()=>Array.from({length:24},()=>new THREE.Vector4(0,0,0,0));return{uBnd:{value:new THREE.Vector4(0,0,0,0)},uTw:{value:new THREE.Vector4(0,1,2,0)},uCr:{value:new THREE.Vector4(0,0,0,0)},uCg:{value:new THREE.Vector4(1,-1,.9,2.5)},uCh:{value:new THREE.Vector4(1.4,.9,-1,1)},uDW:{value:new THREE.Vector4(3.6,1,0,0)},uDC:{value:A()},uDV:{value:A()},uLm:{value:new THREE.Vector3(.5,.5,1.2)},uDn:{value:0},uRx:{value:0},uKs:{value:new THREE.Vector2(1,1)},uGn:{value:new THREE.Vector4(1,1,1,9)},uZk:{value:new THREE.Vector4(9,9,-9,0)},uPo:{value:new THREE.Vector4(99,99,99,99)},uB0:{value:new THREE.Vector4(0,0,0,0)},uB1:{value:new THREE.Vector4(0,0,0,0)},uEr:{value:new THREE.Vector4(0,0,0,0)},uFz:{value:-9},...(A9?{uSno:SNU,uSnO:{value:new THREE.Vector4(0,0,0,0)}}:{})}}
 function chPatch(m,U,useO,lite,eng){m._U=U;const sn=!!m.userData.sn,ob=m.onBeforeCompile,ck=m.customProgramCacheKey,k0=ck.call(m);
  m.onBeforeCompile=function(sh,r){ob.call(this,sh,r);Object.assign(sh.uniforms,U);sh.vertexShader=lite?sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 opos;attribute float aSm;'+(eng?'uniform float uFz;':'')+'\n'+CH_GLSL+CH_MUR).replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=chMur(opos,chDisp(opos));'+(eng?CH_FW:'if(aSm>.5&&(aSm<1.5?uCr.x:uCr.y)>.3)transformed=vec3(0.);'))
   :useO?sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 opos;\n'+CH_GLSL).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvec3 chD=chDisp(opos);objectNormal=chNrm(objectNormal,opos,chD);').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=chD;')
@@ -5237,7 +5259,7 @@ class Car{
   this.mkWires(l);
   const p=this.lightWorld(l);shardsFx(p.x,p.y,p.z,this.vx*.6,this.vz*.6,8,.03,l.front?[.86,.88,.9]:[.75,.12,.08]);this.flick(l,rnd(.7,2.4),true);this.lightPlace(l)}
  /* coque étanche modelée : un feu enfoncé de plus de 45 cm est broyé dans la tôle repliée, logement et fils compris (sinon il perce la cloison du coffre) */
- lightFlat(l){const o=l.sock||(l.st!==3?l.m:null),c=o&&!l.bar&&o.userData.c0;if(!c||Math.abs(c[2])<.45)return;this.lightInit(l);if(l.st!==3)this.lightTorn(l);if(l.sock){if(l.sock.parent)l.sock.parent.remove(l.sock);l.sock=null}if(l.wires){for(const w of l.wires)if(w.parent)w.parent.remove(w);l.wires=null}}
+ lightFlat(l){const o=l.sock||(l.st!==3?l.m:null),c=o&&!l.bar&&o.userData.c0;if(!c||!o.userData.an)return;this.anAt(o.userData.an);if(Math.abs(this.amz)<.45)return;/* recul avant réduction : même choc qu'avant */this.lightInit(l);if(l.st!==3)this.lightTorn(l);if(l.sock){if(l.sock.parent)l.sock.parent.remove(l.sock);l.sock=null}if(l.wires){for(const w of l.wires)if(w.parent)w.parent.remove(w);l.wires=null}}
  lightTorn(l){const was=!l.off,st=l.st;l.st=3;l.off=true;l.fl=null;this.lightInit(l);const m=l.m;if(l.bar){m.visible=false;return}
   if(st<2){this.mkSocket(l);this.mkWires(l)}l.cut=true;m.material=MAT.off;const p=this.lightWorld(l);
   detach(m,this,.05,false,this.lastDv>0?kickV(this,this.lastN[0],this.lastN[1],this.lastDv,.8):null,DBSL);
@@ -5312,7 +5334,9 @@ class Car{
   if(hit){g.attributes.aD.needsUpdate=true;if(push[0]||push[1]||push[2]){g.attributes.position.needsUpdate=true;if(!this.pV||!this.pV.nm/* nm : normales du modèle, la zone ne fait que glisser */)(this.nq||(this.nq=new Set())).add(g)}}}
  /* la zone de contact suit la tôle (car.gd : fit_crush, z_new, z_now) : hf et hr = demi-longueurs avant et arrière, réduites du tassement par paliers de 15 cm (rien à recalculer entre deux), sans passer en deçà des roues.
     uz : z touché sur la voiture abîmée → même endroit sur la voiture neuve (zones, roues et bosses inchangées) ; cz : l'inverse */
- fit(){const hl=this.L/2,r=this.T.wr,f=k=>Math.min(hl,Math.max(hl-Math.round(this.cru[k]/.15)*.15,this.zw[k]+r)),a=f(0),b=f(1);if(a===this.hf&&b===this.hr)return;this.hf=a;this.hr=b;for(const p of this.bp){if(p.length<4)p.push(p[2]);p[2]=this.cz(p[3])}}
+ /* recul visible du bout k (0 avant, 1 arrière) à hauteur de pare-chocs : la tôle la plus en avant touche la première */
+ nose(k){const hl=this.L/2,s=k?-1:1;let m=9;for(const x of[-.6,-.3,0,.3,.6])m=Math.min(m,-s*this.dispAt(x*this.W/2,this.T.ride+this.T.H*.5,s*hl)[2]);return Math.max(0,m)}
+ fit(){const hl=this.L/2,r=this.T.wr,f=k=>Math.min(hl,Math.max(hl-Math.round(this.nose(k)/.1)*.1,this.zw[k]+r)),a=f(0),b=f(1);if(a===this.hf&&b===this.hr)return;this.hf=a;this.hr=b;for(const p of this.bp){if(p.length<4)p.push(p[2]);p[2]=this.cz(p[3])}}
  uz(z){const hl=this.L/2,h=z>0?this.hf:this.hr,a=this.zw[z>0?0:1],s=Math.abs(z);return h===hl||s<=a?z:Math.sign(z)*(s>=h?Math.max(s,hl):a+(s-a)*(hl-a)/(h-a))}
  cz(z){const hl=this.L/2,h=z>0?this.hf:this.hr,a=this.zw[z>0?0:1],s=Math.abs(z);return h===hl||s<=a?z:Math.sign(z)*(s>=hl?s-hl+h:a+(s-a)*(h-a)/(hl-a))}
  zoneAt(px,pz){const sh=Math.sin(this.h),ch=Math.cos(this.h),dx=px-this.x,dz=pz-this.z,fz=this.uz(dx*sh+dz*ch)/(this.L/2),fx=(dx*ch-dz*sh)/(this.W/2);return Math.abs(fz)>Math.abs(fx)*.85?(fz>0?0:1):(fx>0?2:3)}
@@ -5333,7 +5357,7 @@ class Car{
   this.zd[zone]=Math.min(100,this.zd[zone]+d*1.5);this.dmgTot+=d;this.glass(zone,clamp((this.zd[zone]-20)/48,0,1));{const gc=clamp((this.dmgTot-15)/60,0,1),g0=this.gClean;this.paint.userData.u.uG.value.set(lerp(g0[0],.42,gc),lerp(g0[1],.46,gc),lerp(g0[2],.5,gc),lerp(g0[3],.65,gc))}
   for(let k=0;k<4;k++){const w=this.wl[k],dd=Math.hypot(lx-w.x,lz-w.z);if(dd<1.4){const inc=d*(1.4-dd)*1.8,sev=inc*(zone>=2?1:.45);this.wd[k]=Math.min(100,this.wd[k]+inc);if(inc>=60)this.wd[k]=100;if(!this.lost[k]&&this.tf[k]<2){const t=this.tf[k];if(t===0&&Math.random()<clamp((sev-10)/30,0,.9))this.tire(k,sev>42&&Math.random()<.5?2:1);else if(t===1&&Math.random()<clamp((sev-16)/30,0,.8))this.tire(k,2)}if(this.wd[k]>=100&&!this.lost[k])this.loseWheel(k,inx,inz,dv)}}
   const py=o?clamp(o.T.ride+o.T.H*.55,T.ride,T.ride+T.H+T.cabH):T.ride+.5,amt=Math.min(.95,d*.024)*(T.cat==='truck'?.75:1);
-  this.zv[zone]=Math.min(100,this.zv[zone]+d*(1+1.6*Math.exp(-d/8))*1.5);this.dentHit(lx,lz,nlx,nlz,d,py);this.crushStep();this.glassHit(lx,py,lz,d*(zone<2?1.15:1),zone<2?1.5:.8);
+  this.zv[zone]=Math.min(100,this.zv[zone]+d*(1+1.6*Math.exp(-d/8))*1.5);this.dentHit(lx,lz,nlx,nlz,d,py);this.crushStep(lx);this.glassHit(lx,py,lz,d*(zone<2?1.15:1),zone<2?1.5:.8);
   this.chHit(lx,lz,nlx,nlz,d,zone);this.hurtPanels(lx,py,lz,nlx,nlz,d,dv);
   for(const p of this.parts){if(p.done)continue;const lv=Math.max(this.zd[p.z],p.z2!=null?this.zd[p.z2]:0,p.ld||0);
    if(p.lo&&p.me&&!p.lo.gap&&lv>=p.lo.th*.55){p.lo.gap=true;this.carry(p);if(p.din)p.din.visible=true;if(!p.lo.on){p.lo.t=Math.random()*6;this.loose.push(p)}}
@@ -5372,7 +5396,7 @@ class Car{
  /* châssis plié par les gros chocs (car_damage.gd : on_hurt, chassis_at ; car.gd : _axle_yaw, _bent_pull) */
  chInit(){const T=this.T;for(const p of this.parts)if(p.bump&&!p.lo)p.lo={th:22,k:'bump',s:Math.random()<.5?1:-1,b:.22,a:.08,f:9};this.ch={tw:0,cp:0,cr:0,b:[0,0,0,0],w:[0,1,2,3].map(()=>({toe:0,camb:0,dx:0,dz:0}))};this.chYc=T.ride+T.H;this.chHl=T.L/2;this.dentInit();
   const U=this.chU=chUni(),lv=[this.paint,this.pMat,this.glassMat].filter(Boolean);
-  for(const m of lv)Object.assign(m.userData.u,U);U.uTw.value.set(0,this.chYc,this.chHl,this.roofFront);U.uCg.value.set(this.cg[0],this.cg[1],this.cg[2],this.chHl);U.uCh.value.fromArray(this.chH);U.uLm.value.set(...this.dLim);U.uFz.value=BAYZ[T.id]!=null?BAYZ[T.id]:-9;U.uDW.value.set(3.6+1.1*(LQ?0:XQ?2:1),1,XQ?1:0,0);
+  for(const m of lv)Object.assign(m.userData.u,U);U.uTw.value.set(0,this.chYc,this.chHl,this.roofFront);U.uCg.value.set(this.cg[0],this.cg[1],this.cg[2],this.chHl);U.uCh.value.fromArray(this.chH);U.uLm.value.set(...this.dLim);U.uFz.value=BAYZ[T.id]!=null?BAYZ[T.id]:-9;this.coreInit();U.uGn.value.fromArray(this.gn);U.uKs.value.fromArray(this.ks);U.uZk.value.fromArray(this.zk);U.uPo.value.fromArray(this.po);U.uB0.value.fromArray(this.b0);U.uB1.value.fromArray(this.b1);U.uDW.value.set(3.6+1.1*(LQ?0:XQ?2:1),1,XQ?1:0,0);
   this.cmap=new Map();this.cmapO=new Map();const rig=new Set();for(const p of this.parts)if(!p.me)rig.add(p.m);for(const l of this.lights)rig.add(l.m);
   const walk=(o,inRig)=>{for(const q of o.children){const r=inRig||rig.has(q);if(q.isMesh&&q.material&&!q.isInstancedMesh)this.chMat(q,r);walk(q,r)}};walk(this.tilt,false);this.chDirty=false}
  chMat(q,r){const m=q.material;
@@ -5380,11 +5404,11 @@ class Car{
   else if(!r&&!Array.isArray(m)){const hO=!!q.geometry.attributes.opos,lt=hO&&!!q.geometry.userData.lite,en=lt&&!!q.geometry.userData.eng,cm=en?(this.cmapE||(this.cmapE=new Map())):lt?(this.cmapL||(this.cmapL=new Map())):hO?this.cmapO:this.cmap,gp=m===MAT.vglass&&this.pd&&!!q.geometry.attributes.aP,sn=A9&&!gp&&m!==MAT.vglass&&(!!q.userData.ckSt||this.def.includes(q)),/* outside parts only: neither cabin nor engine bay */mk=gp?GLK:sn?snK(m):m;let c=cm.get(mk);if(!c){c=m.clone();c.userData=sn?{sn:1}:{};if(m.userData&&m.userData.occ)addOcc(c);chPatch(c,this.chU,hO,lt,en);if(gp)glsPatch(c,this.pU,hO);cm.set(mk,c)}q.material=c}}
  /* bosses, zones de déformation et toit écrasé (car_damage.gd : dent, _dent_hit, _dings, _crush_step, on_body_hit ; shader car_dent.gdshaderinc,
     porté dans CH_GLSL) : la carte graphique déforme la tôle, le processeur ne tient que la liste des bosses */
- dentInit(){const T=this.T,V=VEH&&VEH[T.id],hl=T.L/2,truck=T.cat==='truck',top=T.ride+T.H+T.cabH,zf=V&&V.hz?V.hz[0]+.05:hl-1,zr=V&&V.tz?V.tz[0]-.05:-hl+1,by=V&&V.belt?(V.belt[0]+V.belt[1])/2:T.ride+T.H;
+ dentInit(){const T=this.T,V=VEH&&VEH[T.id],hl=T.L/2,truck=T.cat==='truck',top=T.ride+T.H+T.cabH,cab=!!(V&&V.cabover),zf0=V&&V.hz?V.hz[0]+.05:hl-1,zr0=V&&V.tz?V.tz[0]-.05:-hl+1,zf=Math.min(zf0,hl-(cab?.6:.9)),zr=Math.max(zr0,-hl+.9),by=V&&V.belt?(V.belt[0]+V.belt[1])/2:T.ride+T.H;
   // Raccord des vitrages rapportés : amortir les plis avant la traverse. uTw.w porte sa cote.
   this.roofFront=(T.id==="cy"||T.id==="jp")&&Number.isFinite(V?.zWF)?V.zWF:hl+1;
-  this.dC=new Float32Array(96);this.dV=new Float32Array(96);this.cru=[0,0,0];this.roofX=0;this.zv=[0,0,0,0];this.cg=[zf,zr,by];this.chH=[top,T.W/2,zr,zf];/* dessus du châssis */this.yF=Math.max(T.ride,V&&V.bot!=null?V.bot:0)+(truck?.2:.1)+(T.ub||0);
-  this.cMax=[Math.min(.72,(hl-zf)*.6)*(truck?.7:1),Math.min(.68,(zr+hl)*.6)*(truck?.7:1)];this.roofMax=.248;this.dLim=[T.W*.25,(top-T.ride)*.25,T.L*.21]}
+  this.dC=new Float32Array(96);this.dV=new Float32Array(96);this.cru=[0,0,0];this.roofX=0;this.zv=[0,0,0,0];this.cg=[zf,zr,by];this.chH=[top,T.W/2,zr0,zf0];this.g0=[zf0,zr0];/* dessus du châssis */this.yF=Math.max(T.ride,V&&V.bot!=null?V.bot:0)+(truck?.2:.1)+(T.ub||0);
+  this.cMax=[Math.min(.72,(hl-zf0)*.6)*(truck?.7:1),Math.min(.68,(zr0+hl)*.6)*(truck?.7:1)];/* cru garde l'échelle d'origine (décrochages, petites pièces) ; ks : le tassement affiché occupe toute la zone élargie */this.ks=[Math.min(.72,(hl-zf)*.6)/Math.min(.72,(hl-zf0)*.6),Math.min(.68,(zr+hl)*.6)/Math.min(.68,(zr0+hl)*.6)];this.roofMax=.248;this.er=[0,0,0,0];this.eR=[0,0];/* part de l'enfoncement gardée (avant, arrière, flanc) et limite du flanc */const k=truck?.7:1;this.gn=[.225*(hl-zf),.225*(zr+hl),.136,.2*k];this.b1=[0,0,0,0];this.b0=[0,0,0,0];this.po=[99,99,99,99];this.zk=[.4*(hl-zf)*k,.4*(zr+hl)*k,T.W*.25,T.ride+T.H*.4];this.dLim=[T.W*.25,(top-T.ride)*.25,T.L*.21]}
  /* flancs en 4 sections (car_damage.gd : _flank_r, _flank_n) : fN = nombre de sections marquées selon la force du choc, fR = rayon de bosse qui couvre n sections */
  fN(dg){return dg<=8?1:dg<16?2:dg<26?3:4}
  fR(n){return n>3?9:.575*Math.pow(n*this.T.L/8,.6)}
@@ -5409,29 +5433,50 @@ class Car{
   if(Math.abs(lx)>hw*.6&&Math.abs(nx)>.25){nz*=.4;const l=Math.hypot(nx,nz);nx/=l;nz/=l}
   const sx=ss(.2,.7,Math.abs(nx));R=lerp(R,Math.min(lerp(.32,2,1-Math.exp(-dg/18)),this.fR(this.fN(dg))),sx);const sz=ss(.5,.85,Math.abs(nz));R=lerp(R,lerp(.3,1.5,1-Math.exp(-dg/22)),sz);
   if(this.dent(lx,py,lz,nx,0,nz,depth*lerp(1,1.3,sz),R)||sx<1||dg>8)this.dings(lx,py,lz,nx,nz,depth*lerp(1,1.3,sz),Math.min(R,1.2),dg)}
- crushStep(){const f=(z,m)=>Math.pow(clamp((Math.max(this.zd[z],this.zv[z])*1.35-3)/90,0,1),.75)*m,C=this.cru;let ch=false;const a=f(0,this.cMax[0]),b=f(1,this.cMax[1]);if(a>C[0]){C[0]=a;ch=true}if(b>C[1]){C[1]=b;ch=true}if(ch){this.chDirty=true;this.fit()}}
+ crushStep(lx=0){const f=(z,m)=>Math.pow(clamp((Math.max(this.zd[z],this.zv[z])*1.35-3)/90,0,1),.75)*m,C=this.cru;let ch=false;const a=f(0,this.cMax[0]),b=f(1,this.cMax[1]);/* choc de coin : le côté touché se tasse davantage */const n=[a,b],s=clamp(lx/(this.T.W*.5),-1,1)*.5;for(let i=0;i<2;i++)if(n[i]>C[i]){this.er[i+2]+=(s-this.er[i+2])*(n[i]-C[i])/n[i];C[i]=n[i];ch=true}this.coreUpd();if(ch)this.chDirty=true;this.fit()}
+ /* bloc moteur rigide : celui qui est affiché (BAYC : moteur commun ; coreOf : moteur modelé), à défaut une boîte autour de V.eng. b0, b1 : coins, .w = cloison derrière lui et sens (1 avant, -1 arrière) */
+ coreInit(){const T=this.T,V=this.pV,hl=T.L/2,own=V&&(V.engC!==undefined?V.engC:V.engC=coreOf(V)),q=own||this.eng&&BAYC[T.id],e=this.engPos,b=q||[e[0]-.35,e[1]-.3,e[2]-.4,e[0]+.35,e[1]+.3,e[2]+.4,e[2]-Math.sign(e[2])*.6],sg=b[2]+b[5]>0?1:-1;
+  this.b0=[b[0],b[1],b[2],b[6]];this.b1=[b[3],b[4],b[5],sg];this.eM=Math.min(.1,.6*Math.max(0,sg>0?b[2]-b[6]:b[6]-b[5]));this.zk[sg>0?1:0]*=1.25;/* côté sans moteur : moitié de la zone */
+  const L=[];for(const p of this.parts)if(p.box&&p.lo&&/^(door|slide)$/.test(p.lo.k))for(const z of[p.box[2],p.box[5]])if(L.length<4&&!L.some(v=>Math.abs(v-z)<.35))L.push(z);while(L.length<4)L.push(99);this.po=L}
+ /* le bloc recule quand la tôle bute sur lui : chaque côté selon la poussée devant lui, jamais en arrière */
+ coreUpd(){const a=this.b0,b=this.b1,sg=b[3];if(!sg)return;const hl=this.chHl,D=.85*Math.max(.05,(sg>0?hl-b[2]:hl+a[2])-.09),x=(b[0]-a[0])*.5,xc=(a[0]+b[0])/2,y=(a[1]+b[1])/2,R=this.eR;
+  for(let i=0;i<2;i++){this.dispAt(xc+(i?x:-x),y,sg*hl);const t=clamp((Math.abs(this.mz)*this.gn[sg>0?0:1]-.5*D)/D,0,1);R[i]=Math.max(R[i],this.eM*t*t*(3-2*t))}
+  this.er[1]=clamp((R[1]-R[0])/(2*x),-.05,.05);this.er[0]=(R[0]+R[1])/2}
+ chLimA(x,y,z,m,w){const ss=(a,b,t)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t)},st=(x,c)=>x/Math.sqrt(Math.sqrt(1+(x/c)**4)),g=this.cg,G=this.gn,Z=this.zk,A=this.b0,B=this.b1,E=this.er,hl=this.chHl,f=z>0,tt=f?clamp((z-g[0])/(hl-g[0]),0,1):clamp((g[1]-z)/(hl+g[1]),0,1),C=f?Z[0]:Z[1];
+  let q=0;for(const v of this.po)q=Math.max(q,1-ss(.06,.22,Math.abs(z-v)));const po=1-.35*q,rl=1-.3*(1-ss(.03,.2,Math.abs(Math.abs(x)-Z[2])))*(1-ss(.08,.25,Math.abs(y-Z[3]))),cx=G[3]*po;m[0]*=G[2]*po;m[2]*=lerp(G[1],G[0],ss(-.5,.5,z))*rl;
+  if(!B[3])return[st(m[0],cx)+w[0],m[1]+w[1],st(m[2],(.05+C*tt)*rl)+w[2]];
+  const xc=(A[0]+B[0])/2,zc=(A[2]+B[2])/2,hx=Math.max(A[0]-x,x-B[0],0),hy=Math.max(A[1]-y,y-B[1],0),hz=Math.max(A[2]-z,z-B[2],0),sg=B[3],r=E[0]+E[1]*(x-xc),rI=(f?1:-1)===sg?Math.max(r,0):0,o=f?z-B[2]:A[2]-z,up=y-B[1];
+  const kx=ss(-.5,0,o);let wv=(1-ss(.45*kx,.3+.65*kx,hx))*(1-ss(.4*kx,.25+.65*kx,A[1]-y));const Cn=lerp(C,Math.min(C,rI+.85*Math.max((f?hl-B[2]:hl+A[2])-.09,0)),wv*(1-ss(.1,.5,up)));{const k=ss(0,.15,o);wv*=1-ss(.2*k,.08+.37*k,up)}
+  let cz=.05+Cn*tt;cz=lerp(cz,Math.min(cz,rI+.85*Math.max(o-.09,0))*(.75+.25*Math.sin(x*6.5+y*4.1+1)),wv)*rl+.002;m[2]=st(m[2],cz);w[2]=lerp(w[2],st(w[2],.6*Math.max(o-.08+rI-Math.abs(m[2]),0)+.001),wv);
+  const wx=(1-ss(0,.15,hy))*(1-ss(0,.15,hz));m[0]=st(m[0],lerp(cx,Math.min(cx,.78*hx),wx)+.002);w[0]=lerp(w[0],st(w[0],.6*Math.max(hx-Math.abs(m[0]),0)+.001),wx);
+  const d=[m[0]+w[0],m[1]+w[1],m[2]+w[2]],z1=z+d[2],wt=(1-ss(0,.2,hx))*(1-ss(0,.2,Math.max(A[2]-z1,z1-B[2],0)))*ss(-.05,0,up);if(d[1]<0)d[1]=lerp(d[1],st(d[1],.7*Math.max(up,0)+.002),wt);
+  const a=(z-A[3])*sg,k=clamp(a/Math.max(sg>0?A[2]-A[3]:A[3]-B[2],.01),0,1),i=1-ss(0,.03,Math.hypot(hx,hy,Math.max(sg>0?z-B[2]:A[2]-z,-a,0)));return i?[lerp(d[0],sg*E[1]*(z-zc)*k,i),lerp(d[1],0,i),lerp(d[2],-sg*r*k,i)]:d}
  /* fo : avec les plis du shader (chDisp), pour la forme d'une pièce arrachée */
- dispAt(x,y,z,fo){const C=this.ch,hl=this.chHl,d=[0,0,0],dc=this.dC,dv=this.dV,ss=(a,b,t)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t)};
+ dispAt(x,y,z,fo){const C=this.ch,hl=this.chHl,m=[0,0,0],W=[0,0,0],w0=[0,0,0]/* recul avant réduction et limite : seuils de décrochage (ripAt) */,dc=this.dC,dv=this.dV,ss=(a,b,t)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t)};
   const pane=this.cru[2]>0?ss(this.roofFront-.32,this.roofFront,z):0,panel=this.cru[2]>0?ss(.76,1,(y-this.cg[2])/Math.max(.1,this.chH[0]-this.cg[2]))*(1-pane):1;
   for(let i=0;i<24;i++){const R=dc[i*4+3];if(R<=0)continue;const vx=dv[i*4],vy=dv[i*4+1],vz=dv[i*4+2],a=Math.hypot(vx,vy,vz),ax=Math.abs(vx)/Math.max(a,1e-4),az=Math.abs(vz)/Math.max(a,1e-4);
    let qx=x-dc[i*4],qy=y-dc[i*4+1],qz=z-dc[i*4+2];const sw=ss(.2,.7,ax),sz=ss(.5,.85,az);qy*=lerp(1.35,.9,sw);qx*=lerp(1,lerp(.72,.5,ss(.6,1.2,R)),az);qz*=lerp(1,lerp(.72,.36,ss(.5,1.1,R)),sw);
-   const r=Math.hypot(qx,qy,qz);if(r>R*1.7)continue;const ux=qx/Math.max(r,1e-4),uy=qy/Math.max(r,1e-4),uz=qz/Math.max(r,1e-4),w=dv[i*4+3],lob=1+.17*Math.sin((ux*2.9+uy*1.7+uz*3.3)*2.2+w)+.1*Math.sin((-ux*1.3+uy*3.1+uz*2.1)*2.9+w*1.7),sr=r/(R*lob);
-   let f=1-ss(.58,.95,sr);f=lerp(f,Math.pow(1-Math.min(sr,1),1.5),Math.max(sw,sz)*ss(.45,1,R)*.4);const D=a*f;if(fo&&f>.003&&f<.997)f+=chFold(this.chU.uDW.value,f,vx/a,vy/a,vz/a,qx,qy,qz,w)*Math.min(a,.3)/a;/* tôle qui bombe autour du creux (rim du shader) */if(sr>.8&&sr<1.5)f-=ss(.8,1,sr)*(1-ss(1,1.5,sr))*.23*Math.min(a,.3)/a;if(vy<-.9*a)f*=panel;
-   if(sw>0&&y<this.yF+.25){const e=this.chH[1]+Math.sign(vx)*x;f*=lerp(1,D>1e-3?Math.min(1,Math.max(D-Math.max(e-.1,0),.45*Math.max(D-.1,0))/D)*(1-.8*ss(.2,.8,Math.abs(z-dc[i*4+2])/hl)):0,sw*(1-ss(this.yF,this.yF+.25,y)))}d[0]+=vx*f;d[1]+=vy*f;d[2]+=vz*f}
+   const r=Math.hypot(qx,qy,qz);if(r>R*1.91)continue;const ux=qx/Math.max(r,1e-4),uy=qy/Math.max(r,1e-4),uz=qz/Math.max(r,1e-4),w=dv[i*4+3],lob=1+.17*Math.sin((ux*2.9+uy*1.7+uz*3.3)*2.2+w)+.1*Math.sin((-ux*1.3+uy*3.1+uz*2.1)*2.9+w*1.7),sr=r/(R*lob);
+   let f=1-ss(.58,.95,sr);f=lerp(f,Math.pow(1-Math.min(sr,1),1.5),Math.max(sw,sz)*ss(.45,1,R)*.4);const D=a*f*this.gn[2];let j=0,l=1;if(fo&&f>.003&&f<.997)j+=chFold(this.chU.uDW.value,f,vx/a,vy/a,vz/a,qx,qy,qz,w)*Math.min(a,.3)/a;/* tôle qui bombe autour du creux (rim du shader) */if(sr>.8&&sr<1.5)j-=ss(.8,1,sr)*(1-ss(1,1.5,sr))*.23*Math.min(a,.3)/a;if(vy<-.9*a)l*=panel;let l0=r>R*1.7?0:l;
+   if(sw>0&&y<this.yF+.25){const e=this.chH[1]+Math.sign(vx)*x;l*=lerp(1,Math.min(1,Math.max(D-Math.max(e-.1,0),.45*Math.max(D-.1,0))/Math.max(D,.01))*(1-.8*ss(.2,.8,Math.abs(z-dc[i*4+2])/hl)),sw*(1-ss(this.yF,this.yF+.25,y)));const D0=a*f;l0*=lerp(1,D0>1e-3?Math.min(1,Math.max(D0-Math.max(e-.1,0),.45*Math.max(D0-.1,0))/D0)*(1-.8*ss(.2,.8,Math.abs(z-dc[i*4+2])/hl)):0,sw*(1-ss(this.yF,this.yF+.25,y)))}const f0=(f+j)*l0;w0[0]+=vx*f0;w0[1]+=vy*f0;w0[2]+=vz*f0;f*=l;j*=l;m[0]+=vx*f;m[1]+=vy*f;m[2]+=vz*f;W[0]+=vx*j*(.35+.64*ss(.4,.6,a));W[1]+=vy*j;W[2]+=vz*j*.5}
   const K=this.cru,g=this.cg,H=this.chH;
-  if(K[0]>0&&z>g[0]){const t=clamp((z-g[0])/(hl-g[0]),0,1),top=ss(g[2]-.2,g[2]+.02,y),fold=(1-Math.abs(2*t-.9)/1.1)*ss(0,.12,t);d[2]-=K[0]*t;d[1]+=K[0]*.45*fold*top*.8;d[0]+=Math.sign(x)*K[0]*.28*Math.sin(Math.PI*t)*ss(H[1]*.55,H[1]*.92,Math.abs(x))*1.05;if(fo)d[1]+=K[0]*.16*chPl(x,y,t,0)*fold*top}
-  if(K[1]>0&&z<g[1]){const t=clamp((g[1]-z)/(hl+g[1]),0,1),top=ss(g[2]-.2,g[2]+.02,y),fold=(1-Math.abs(2*t-.9)/1.1)*ss(0,.12,t);d[2]+=K[1]*t;d[1]+=K[1]*.4*fold*top*.8;d[0]+=Math.sign(x)*K[1]*.26*Math.sin(Math.PI*t)*ss(H[1]*.55,H[1]*.92,Math.abs(x))*1.05;if(fo)d[1]+=K[1]*.16*chPl(x,y,t,1)*fold*top}
+  /* tassement d'un bout e : k en long, plis dans w ; aussi calculé sur la zone d'origine (g0), pour les décrochages */
+  const tas=(e,k,gz,w)=>{const t=clamp(e?(gz-z)/(hl+gz):(z-gz)/(hl-gz),0,1),top=ss(g[2]-.2,g[2]+.02,y),fold=(1-Math.abs(2*t-.9)/1.1)*ss(0,.12,t);w[1]+=k*(e?.4:.45)*fold*top*.8;w[0]+=Math.sign(x)*k*(e?.26:.28)*Math.sin(Math.PI*t)*ss(H[1]*.55,H[1]*.92,Math.abs(x))*1.05;if(w===W){w[1]+=k*t*(.08-.17*Math.abs(Math.sin(x*3.3+(e?2:.7)))+.03*Math.sin(x*11+y*3));/* pare-chocs et traverses se tordent */if(fo)w[1]+=k*.16*chPl(x,y,t,e)*fold*top}return(e?k:-k)*t};
+  for(let e=0;e<2;e++)if(K[e]>0){if(e?z<g[1]:z>g[0])m[2]+=tas(e,K[e]*this.ks[e]*(1+this.er[2+e]*clamp(x/H[1],-1,1)),g[e],W);if(e?z<this.g0[1]:z>this.g0[0])w0[2]+=tas(e,K[e],this.g0[e],w0)}
+  this.mz=m[2];const d=this.chLimA(x,y,z,m,W),dl=d.slice();
   if(K[2]>0&&y>g[2]){let k=clamp((y-g[2])/Math.max(.1,H[0]-g[2]),0,1);k*=ss(H[2]-.5,H[2]+.1,z)*(1-ss(H[3]-.1,H[3]+.5,z));const mid=1-ss(0,H[1]*.9,Math.abs(x));d[1]-=K[2]*lerp(Math.pow(k,1.3)+.45*mid*k*k,k,pane);d[0]+=this.roofX*k+(1-pane)*Math.sign(x)*(1-mid)*K[2]*.3*Math.sin(Math.PI*k)}
   if(C.tw){const th=C.tw*z/hl;d[0]-=(y-this.chYc)*th;d[1]+=x*th}
   const b=C.b;if(b[0]||b[1]||b[2]||b[3]){const zn=clamp(z/hl,-1,1),zp=Math.max(zn,0),zm=Math.max(-zn,0);d[1]+=b[0]*(1-zn*zn)-b[2]*zp*zp-b[3]*zm*zm;d[0]+=b[1]*(1-zn*zn)}
-  const L=this.dLim;return[clamp(d[0],-L[0],L[0]),clamp(d[1],-L[1],L[1]),clamp(d[2],-L[2],L[2])]}
+  const L=this.dLim;this.w0=w0.map((v,e)=>clamp(v+d[e]-dl[e],-L[e],L[e]));return[clamp(d[0],-L[0],L[0]),clamp(d[1],-L[1],L[1]),clamp(d[2],-L[2],L[2])]}
  chAt(x,y,z){return this.dispAt(x,y,z)}
+ /* recul avant limite : les pièces lâchent au même choc quelle que soit la profondeur affichée */
+ ripAt(a){this.dispAt(a[0],a[1],a[2]);return this.w0}
  /* petite pièce dont la tôle se déforme de plus de 10 cm entre ses points d'accroche : elle lâche */
- anRip(A,k,lo){const mir=/^mir/i.test(k||''),mx=mir?.05:.1;if(!A||A.length<2)return false;const D=A.map(a=>this.dispAt(a[0],a[1],a[2]));
+ anRip(A,k,lo){const mir=/^mir/i.test(k||''),mx=mir?.05:.1;if(!A||A.length<2)return false;const D=A.map(a=>this.ripAt(a));
   /* gros choc de côté : une accroche part de plus de 8 cm en travers des autres (3 cm pour une calandre large, dont le bout bouge davantage), la pièce rigide ne peut plus suivre */
   let m=0,x0=9,x1=-9;for(const d of D)m+=d[0]/D.length;for(const a of A){x0=Math.min(x0,a[0]);x1=Math.max(x1,a[0])}const lx=!lo&&x1-x0>1.2?.03:.08;if(D.some(d=>Math.abs(d[0]-m)>lx))return true;/* grand rétroviseur de camion : un bras part de plus de 7 cm des autres */if(mir){const c=[0,1,2].map(e=>D.reduce((a,d)=>a+d[e],0)/D.length);if(D.some(d=>Math.hypot(d[0]-c[0],d[1]-c[1],d[2]-c[2])>.07))return true}if(!lo)for(let i=1;i<A.length;i++)for(let j=0;j<i;j++)if(Math.hypot(A[i][0]-A[j][0],A[i][1]-A[j][1],A[i][2]-A[j][2])<.4&&Math.hypot(D[i][0]-D[j][0],D[i][1]-D[j][1],D[i][2]-D[j][2])>mx)return true;return false}
  /* feu en barrettes : l'une d'elles s'écarte de plus de 5 cm de son boîtier */
- lightRip(l){const A=l.m.userData.an,m=this.anAt(A);return!l.bar&&A.some(a=>{const d=this.dispAt(a[0],a[1],a[2]);return Math.hypot(d[0]-m[0],d[1]-m[1],d[2]-m[2])>.05})}
+ lightRip(l){const A=l.m.userData.an;if(l.bar||!A)return false;const D=A.map(a=>this.ripAt(a)),m=[0,1,2].map(e=>D.reduce((s,d)=>s+d[e],0)/D.length);return D.some(d=>{return Math.hypot(d[0]-m[0],d[1]-m[1],d[2]-m[2])>.05})}
  /* pièce rigide décalée de plus de 3 cm d'une de ses accroches : ce qui y est posé passe dans son groupe */
  anOff(A){const m=this.anAt(A);return !!m&&A.some(a=>{const d=this.dispAt(a[0],a[1],a[2]);return Math.hypot(d[0]-m[0],d[1]-m[1],d[2]-m[2])>.03})}
  dropRigid(p){p.done=true;if(p.lo&&p.lo.k==='bump')this.bumperCore(p);this.carryOff(p);this.shed(p);if(p.hinge){if(p.hinge.parent)p.hinge.parent.remove(p.hinge);p.hinge=null}
@@ -5462,7 +5507,7 @@ class Car{
   for(const r of R){for(let k=1;k<4;k++){if(!vi.has(r[k])){vi.set(r[k],F.V.length/3);F.V.push(O[r[k]],O[r[k]+1],O[r[k]+2])}F.T.push(vi.get(r[k]))}F.T.push(r[4],r[5],r[6])}
   for(const q of F.ms)q.J.forEach((i,j)=>{if(q.B[j])return;const l=[];for(let k=0;k<n;k++)l.push([k,1/((K[k*3]-q.P[i])**2+(K[k*3+2]-q.P[i+2])**2+.0009)]);l.sort((a,b)=>b[1]-a[1]);l.length=Math.min(4,n);const S=l.reduce((a,b)=>a+b[1],0);q.B[j]=l.map(e=>[e[0],e[1]/S])});return F}
  /* recul moyen de la tôle aux points d'accroche (supAnc) */
- anAt(A){if(!A)return null;const s=[0,0,0];for(const a of A){const d=this.dispAt(a[0],a[1],a[2]);for(let k=0;k<3;k++)s[k]+=d[k]/A.length}return s}
+ anAt(A){if(!A)return null;const s=[0,0,0];this.amz=0;for(const a of A){const d=this.dispAt(a[0],a[1],a[2]);this.amz+=this.w0[2]/A.length;for(let k=0;k<3;k++)s[k]+=d[k]/A.length}return s}
  chHit(lx,lz,nx,nz,d,zone){const T=this.T,C=this.ch;
   if(d>14){const k=(d-14)/40,corner=clamp(Math.abs(lz)/(T.L*.5),0,1)*clamp(Math.abs(lx)/(T.W*.5),.2,1);C.tw=clamp(C.tw+Math.sign(lx*lz+1e-4)*k*corner*.02,-.05,.05);
    const p=clamp(C.cp+(zone<2?-Math.sign(lz)*k*.015:0),-.045,.045),r=clamp(C.cr+(zone>=2?Math.sign(lx)*k*.02:Math.sign(lx)*k*.0075),-.05,.05);this.sag.p+=p-C.cp;this.sag.r+=r-C.cr;C.cp=p;C.cr=r}
@@ -5472,7 +5517,7 @@ class Car{
    if(dd<1.3&&d>12){const sb=(d-12)*(1.3-dd)*.003;q.dz=clamp(q.dz+nz*sb,-.14,.14);q.dx=clamp(q.dx+nx*sb*.5,-.06,.06)}}
   this.chDirty=true}
  /* état de la déformation, écrit dans U */
- chPut(U){const C=this.ch,V=this.chU;if(U!==V){for(const k of['uCg','uCh','uDW','uLm'])U[k]=V[k];U.uTw.value.copy(V.uTw.value);if(V.uSnO)U.uSnO.value.copy(V.uSnO.value)}U.uBnd.value.fromArray(C.b);U.uTw.value.x=C.tw;{let n=0;for(let i=0;i<24;i++){U.uDC.value[i].fromArray(this.dC,i*4);U.uDV.value[i].fromArray(this.dV,i*4);if(this.dC[i*4+3]>0)n=i+1}U.uDn.value=n;U.uCr.value.set(this.cru[0],this.cru[1],this.cru[2],this.yF);U.uRx.value=this.roofX}return U}
+ chPut(U){const C=this.ch,V=this.chU;if(U!==V){for(const k of['uCg','uCh','uDW','uLm','uKs','uGn','uZk','uPo','uB0','uB1'])U[k]=V[k];U.uTw.value.copy(V.uTw.value);if(V.uSnO)U.uSnO.value.copy(V.uSnO.value)}U.uBnd.value.fromArray(C.b);U.uTw.value.x=C.tw;{let n=0;for(let i=0;i<24;i++){U.uDC.value[i].fromArray(this.dC,i*4);U.uDV.value[i].fromArray(this.dV,i*4);if(this.dC[i*4+3]>0)n=i+1}U.uDn.value=n;U.uCr.value.set(this.cru[0],this.cru[1],this.cru[2],this.yF);U.uRx.value=this.roofX;U.uEr.value.fromArray(this.er)}return U}
  chApply(){this.chDirty=false;if(this.corn)this.corn.d=1;const C=this.ch;this.chPut(this.chU);
   /* porté par un ouvrant (non plié) : il en suit aussi les bosses */
   const ho=(o,h)=>h&&h.me&&o.parent===h.m&&o.userData.an&&!o.userData.fp;

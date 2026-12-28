@@ -50,7 +50,7 @@ Lire obligatoirement pour toute intervention sur la géométrie, les données, l
 | Extérieur | IoU d'au moins 0,99 sur les quatre vues, reflets continus, vraies ouvertures, toutes les pièces modelées | recouvrement, zébrures des deux qualités, gros plans |
 | Intérieur | habitacle complet du modèle, tissus nets, pilote assis, visible dès Standard | photos en regard, `pilote_web.js`, `pilote.gd` |
 | Étanchéité | aucun jour entre moteur, habitacle, coffre et roues, même après de gros dégâts | `etancheite_web.js` à OK en Standard et xHigh |
-| Moteur | moteur du modèle, compartiment couleur caisse, dessous de capot nervuré | capot ouvert et parti, gros choc avant |
+| Moteur | moteur du modèle, compartiment couleur caisse, dessous de capot nervuré ; bloc rigide, jamais écrasé ni traversé par la tôle | capot ouvert et parti, gros choc avant ; `enfoncement_web.js` et `enfoncement.tscn` à OK |
 
 Une nouveauté apportée par un véhicule (clé, fonction, comportement des jeux, contrôle) s'ajoute au § 9 de cette consigne et au guide du domaine.
 

@@ -51,7 +51,7 @@ Un changement de gameplay, de dégâts, de véhicule ou d'arène se fait **dans 
 
 ## 6. Dégâts
 
-[Consignes complètes](guides/agents/degats.md).
+[Consignes complètes](guides/agents/degats.md). La profondeur des chocs est limitée et le moteur reste rigide : lire « Enfoncement limité et moteur rigide » avant de toucher à la tôle, au moteur ou à un seuil de décrochage.
 
 ## 7. Textures, ciels, sons et arènes
 
