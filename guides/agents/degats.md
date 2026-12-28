@@ -66,7 +66,7 @@ Modèle à clé `tient` : une tôle de structure sépare le moteur, l'habitacle,
 | `capot`, `hcb`, `hcr` | contour du capot vu de dessus ; hauteur basse de sa retombée avant ; bord arrière creux, `[[z, \|x\|], …]` du milieu au coin |
 | `gate`, `gaten` | contour du hayon ; seuil de normale de la tôle prise (`-2.` : toute la tôle du contour) |
 | `lat` | portes et ailes sur leurs vrais joints : `[genre, demi-largeur mini ou bord intérieur vu de dessus, z, y, z, y, …]`, contours convexes, dans l'ordre portes puis ailes |
-| `mur` | peau de la caisse en cases de 10 cm (`g1_mur`) : demi-largeurs du flanc et hauteurs du toit ; l'habitacle et le pilote restent derrière elle, si enfoncée soit-elle. **Inutile dans la fiche** : elle est mesurée sur le modèle de chaque véhicule (voir ci-dessous) ; une fiche qui la déclare la garde. |
+| `mur` | peau de la caisse en cases de 10 cm (`g1_mur`) : demi-largeurs du flanc et hauteurs du toit ; l'habitacle et le pilote restent derrière elle, si enfoncée soit-elle. **Inutile dans la fiche** : elle est mesurée sur le modèle de chaque véhicule (voir ci-dessous) ; une fiche qui la déclare la garde. À déclarer si le toit ou les flancs sont en matière noire (`btrim`), que la mesure ignore (`rd_mur`) |
 | objet `moteur`, `pal`, `tab` | moteur modelé : matières `mo_*`, réduites à deux finitions et une palette ; `tab` est le x du tablier. Sans `tab`, l'objet `moteur` reste une pièce ordinaire (`u8`, `dp`, `mx`, `ct`) et le jeu pose le moteur commun entre les tôles du modèle. |
 | objet `capot` | doublure du capot, à déclarer dans `tient` |
 | `aonu`, `hidao` | occlusion d'une tôle vue seulement un ouvrant parti, calculée sans le panneau qui la couvre ; pièces cachées ombrées par leurs propres parois |

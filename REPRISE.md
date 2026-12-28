@@ -1,3 +1,13 @@
+# Baroudeur (rd) : coque étanche, moteur et habitacle · claude/cool-thompson-lqhhqv
+
+## État livré · `rd` seul, Web et Godot
+
+28 décembre 2026. Coque étanche, six cylindres en ligne, habitacle et vue cockpit propres au modèle. Aucune donnée de jeu changée. Mesures et limites : [guides/rd.md](guides/rd.md) et log.md.
+
+- Ouvert : essai sur iPhone et carte graphique réels ; `btrim` ignoré par la mesure de peau commune ; Standard à 49 997 triangles, sans marge.
+- Git : PR en brouillon, à ne pas fusionner sans accord du propriétaire.
+- Prochaine action : relecture du propriétaire.
+
 # Bras et avant-bras réalistes en vue cockpit · claude/tender-turing-fzsdmw
 
 ## État livré · 58 véhicules, Web et Godot
