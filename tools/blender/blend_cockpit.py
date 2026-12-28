@@ -19,7 +19,7 @@ puis exporte assets/vehicles/cockpit/cockpit.glb, un nœud par pièce (et un fic
   tube, pad, joint   arceau-cage : tube (longueur 1 suivant +z), mousse, nœud soudé
   net          filet de fenêtre côté pilote (0,62 x 0,32 m)
   floor        plancher et tunnel (1 x 1 m)
-Mains gantées et manches (bras_lo, bras_md, bras_hi) : ajoutées ensuite au même fichier par tools/blender/mains.py, à relancer après
+Mains gantées et manches : fichiers bras_<niveau>.glb, écrits par tools/blender/mains.py, à relancer après
 ce script.
 
 Repère des pièces : celui du jeu (x à gauche, y en haut, z vers l'avant), converti pour Blender

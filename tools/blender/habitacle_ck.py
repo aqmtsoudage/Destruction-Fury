@@ -9,6 +9,8 @@ Sorties : assets/vehicles/cockpit/hab_<id>.glb et la même en docs/veh/hab_<id>.
   volant    jante, branches et moyeu, au repère et à l'échelle du volant du kit (rayon 0,18) : les mains du jeu s'y posent sans
             nouvelle prise ; le nœud porte la place, l'inclinaison et l'échelle ; extras : œil, échelle, lois des bras, inclinaison
   pilote    buste, jambes et sangles du siège commun, au repère du volant
+  levier    levier de vitesses (soufflet, tige, pommeau), repère du véhicule : la main du jeu le déplace en le cisaillant depuis sa
+            base ; extras : base et centre du pommeau
   aig_*     aiguilles vivantes (rpm, kmh, temp) dans leur cadran ; extras : fin d'échelle, angles
 Matières : nom de la matière du kit (ck_*), couleur et rugosité du modèle dans le fichier. Occlusion par sommet (COLOR_0). Les
 triangles tournés à l'opposé de l'œil, où que soit la tête, sont retirés.
@@ -30,9 +32,9 @@ FIXE = ('dash', 'seat', 'stcol')
 PILOTE = ('drv', 'helm', 'visor', 'arm', 'leg')
 
 # Fiche d'un véhicule : volant (centre, inclinaison de l'axe sur l'horizontale, rayon ; m, axes de Blender), lois des bras
-# (bras.json : pivot et inclinaison), miroir (centre, rayon), noir (gain des matières sombres), ciel (hauteur, gain de plus au-dessus : sous le toit, seul le renvoi du sol éclaire) et correspondance matière du modèle -> matière du kit.
+# (bras.json : pivot et inclinaison), levier (base du soufflet et centre du pommeau), miroir (centre, rayon), noir (gain des matières sombres), ciel (hauteur, gain de plus au-dessus : sous le toit, seul le renvoi du sol éclaire) et correspondance matière du modèle -> matière du kit.
 FICHES = {
-    'g1': dict(volant=((.305, .335, .875), 65.1, .1755), bras='x4', miroir=((.296, 0., 1.248), .13), noir=2.2, ciel=(1.13, 3.),
+    'g1': dict(volant=((.305, .335, .875), 65.1, .1755), bras='x4', levier=((.245, 0., .338), (.250, .005, .606)), miroir=((.296, 0., 1.248), .13), noir=2.2, ciel=(1.13, 3.),
                mat={'g1_vinyle': 'ck_vinyl', 'g1_simili': 'ck_leather', 'g1_noir': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
                     'g1_tissu': 'ck_fabric', 'g1_creme': 'ck_fabric', 'suit': 'ck_red'}),
 }
@@ -255,6 +257,13 @@ def main():
     xf[:3, 3] = c
     print('œil', oeil.round(3), 'échelle', round(s, 4), 'inclinaison du modèle', round(math.degrees(t), 1), 'du jeu', K['inc'])
     fixe = Piece('fixe')
+    lb, lk = np.array(F['levier'][0]) * VSC, np.array(F['levier'][1]) * VSC      # axes de Blender
+    lev = Piece('levier', None, dict(base=[round(float(v), 4) for v in jeu(F['levier'][0])], pommeau=[round(float(v), 4) for v in jeu(F['levier'][1])]))
+
+    def du_levier(p):                                                     # sommets (jeu) dans le cône étroit qui entoure soufflet et tige
+        t = (p[..., 1] - lb[2]) / (lk[2] - lb[2])
+        a = lb + (lk - lb) * t[..., None]
+        return (t > -.002) & (np.hypot(p[..., 2] - a[..., 0], p[..., 0] - a[..., 1]) < VSC * (.072 - .036 * np.clip(t, 0, 1.2)))
     vol = Piece('volant', xf, dict(oeil=[round(float(v), 4) for v in oeil], echelle=round(s, 5), bras=F['bras'], inc=K['inc']))
     mir, mr = F['miroir'][0], F['miroir'][1] * VSC
     def teinte(m, k=None, g=1.):                                          # noirs relevés : l'œil s'habitue à la pénombre de l'habitacle
@@ -296,30 +305,33 @@ def main():
                 k = 'ck_plastic'
             haut = P[q][:, :, 1].min(1) > F['ciel'][0] * VSC
             for w, g in ((haut, F['ciel'][1] if max(m['c']) < .05 else .5 if k == 'ck_plastic' else 1.), (~haut, 1.)):
-                if w.any():
-                    a, b, uv, tt, _ = plis(P, N, q[w], np.zeros(w.sum(), int))
-                    fixe.add(teinte(m, k, g), a, b, uv, tt)
+                l = du_levier(P[q]).all(1) if nom == 'dash' else np.zeros(len(q), bool)
+                for piece, z in ((fixe, w & ~l), (lev, w & l)):
+                    if z.any():
+                        a, b, uv, tt, _ = plis(P, N, q[z], np.zeros(z.sum(), int))
+                        piece.add(teinte(m, k, g), a, b, uv, tt)
     v = next(m for nom, mats, *_ in R['O'] if nom == 'stw' for m in mats if F['mat'].get(m['n']) == 'ck_vinyl')
     vol.add(('ck_leather', teinte(v)[1], .55), *tore(KIT_R, KIT_r, KIT_rz))
     # ---- tri des faces : garder celles que l'œil peut voir, tête bougée de 9 cm
     coins = [oeil + np.array((x, y, z)) * .09 for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
     n0 = fixe.tri()
-    for i, (m, P, N, UV, T, ao) in enumerate(fixe.L):
-        n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
-        vu = np.zeros(len(T), bool)
-        for e in coins:
-            vu |= np.einsum('ij,ij->i', n, e - P[T[:, 0]]) > 0
-        T = T[vu]
-        u, inv = np.unique(T.ravel(), return_inverse=True)
-        fixe.L[i] = (m, P[u], N[u], UV[u], inv.reshape(-1, 3), None)
-    fixe.L = [q for q in fixe.L if len(q[4])]
-    print('fixe', n0, '->', fixe.tri(), 'triangles ; volant', vol.tri())
+    for piece in (fixe, lev):
+        for i, (m, P, N, UV, T, ao) in enumerate(piece.L):
+            n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+            vu = np.zeros(len(T), bool)
+            for e in coins:
+                vu |= np.einsum('ij,ij->i', n, e - P[T[:, 0]]) > 0
+            T = T[vu]
+            u, inv = np.unique(T.ravel(), return_inverse=True)
+            piece.L[i] = (m, P[u], N[u], UV[u], inv.reshape(-1, 3), None)
+        piece.L = [q for q in piece.L if len(q[4])]
+    print('fixe', n0, '->', fixe.tri(), 'triangles ; levier', lev.tri(), '; volant', vol.tri())
     # ---- occlusion (véhicule entier, vitres ôtées)
     from mathutils.bvhtree import BVHTree
     bvh = BVHTree.FromPolygons(np.concatenate(occ_v).tolist(), np.concatenate(occ_t).tolist(), all_triangles=True)
     import multiprocessing as mp
     global _tache
-    J = [(p, i) for p in (fixe, vol) for i in range(len(p.L))]
+    J = [(p, i) for p in (fixe, lev, vol) for i in range(len(p.L))]
 
     def _tache(k):
         p, i = J[k]
@@ -331,7 +343,7 @@ def main():
         for (p, i), a in zip(J, w.map(_appel, range(len(J)), chunksize=1)):
             p.L[i] = p.L[i][:5] + (a,)
     # ---- aiguilles et témoins
-    pieces = [fixe, vol]
+    pieces = [fixe, lev, vol]
     for k, a in R['aig'].items():
         C, h, f = [jeu(a[q]) for q in ('c', 'haut', 'face')]
         y = (h - C) / np.linalg.norm(h - C)

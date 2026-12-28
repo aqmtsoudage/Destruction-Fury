@@ -7,6 +7,8 @@
 // tile : couleur lue dans une tuile de 32 cm (tissu ou placage de la famille) ; sew : couture double le
 // long du ruban (UV.x en mètres, UV.y centré sur 1) ; dust : poussière sur le dessus ; cloth : reflet rasant.
 // glove : gants (tools/blender/mains.py), relief lu vers le bas de l'image, trois teintes par COLOR.gb en Low ;
+// gal : manche de la combinaison (tools/blender/manches.py), galon et coutures ; uv en mètres x 1,7, u depuis l'axe du galon,
+// COLOR.g : distance à la couture de dessous (1 pour 2 cm) ;
 // hands : jante du volant, ombre de contact des deux mains (car_arms.gd).
 shader_type spatial;
 render_mode cull_back;
@@ -38,6 +40,10 @@ uniform float cloth = 0.0;
 uniform bool glove = false;
 uniform vec3 glove_1 : source_color = vec3(0.1);
 uniform vec3 glove_2 : source_color = vec3(0.5, 0.1, 0.1);
+uniform bool gal = false;
+uniform vec3 gal_color : source_color = vec3(0.8);
+uniform float gal_rough = 0.85;
+uniform float gal_metal = 0.0;
 uniform bool hands = false;
 uniform vec4 hand_at = vec4(0.0);      // places autour de la jante (gauche, droite), puis forces
 uniform float hand_r = 0.18;
@@ -99,18 +105,32 @@ void fragment() {
 	} else if (glove) {
 		base = mix(mix(albedo, glove_1, COLOR.g), glove_2, COLOR.b);
 	}
+	float g = 0.0;
+	if (gal) {
+		float d = abs(UV.x) / 1.7 - 0.0125;
+		float w = max(fwidth(d), 1e-5);
+		g = 1.0 - smoothstep(-0.6 * w, 0.6 * w, d);
+		base = mix(base, gal_color, g);
+	}
 	float ao = COLOR.r * cab_ao;
 	vec3 c = base * mix(1.0, 0.55 + det * 0.9, det_amt);
 	if (sew) {
 		vec2 k = stitch(UV - vec2(0.0, 1.0));
 		c = mix(c * (1.0 - 0.65 * k.y), sew_color, k.x);
 	}
+	if (gal && hq) {
+		vec2 p = abs(UV) / 1.7;
+		vec2 k = stitch(vec2(p.y, p.x - 0.0125) * 2.0);
+		c = mix(c * (1.0 - 0.5 * k.y), mix(gal_color, albedo, mix(0.45, 0.4, g)), k.x);
+		k = stitch(vec2(p.y, COLOR.g * 0.02) * 2.0);
+		c = mix(c * (1.0 - 0.5 * k.y), albedo * 1.4, k.x * step(COLOR.g, 0.9));
+	}
 	if (hands) {
 		float k = contact(opos.xy);
 		ao *= k;
 		c *= mix(1.0, k, 0.45);
 	}
-	float r = mix(roughness, nr.b, rough_tex);
+	float r = mix(mix(roughness, nr.b, rough_tex), gal_rough, g * 0.6);
 	if (dust > 0.0) {
 		float q = smoothstep(0.35, 0.95, normalize(onrm).y) * (0.35 + 0.9 * texture(det_tex, UV * 1.3).r) * dust;
 		c = mix(c, vec3(0.17, 0.155, 0.13), q * 0.3);
@@ -119,7 +139,7 @@ void fragment() {
 	if (cloth > 0.0) {
 		c *= 1.0 + cloth * pow(1.0 - clamp(abs(dot(VIEW, NORMAL)), 0.0, 1.0), 3.0);
 	}
-	float m = metallic;
+	float m = mix(metallic, gal_metal, g);
 	ALBEDO = c;
 	ROUGHNESS = r;
 	METALLIC = m;
