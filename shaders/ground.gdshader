@@ -370,11 +370,11 @@ vec3 ember_sky(vec3 r) {
 
 float rut(vec2 p) { return texture(rut_tex, (p + g_origin) / g_size).r * 0.255; }
 
+const vec3 W = vec3(0.9, 0.3, -0.6);
 // Peinture du sol (8 cm par point) vue de près : le bord flou d'une ligne est recoupé entre les deux couleurs les plus
 // opposées à 17 cm autour (échelle W : blanc, jaune, orange et bleu s'écartent du gris), puis émietté par le grain.
-// Même calcul dans docs/index.html (map_fragment du sol).
-vec3 trait_net(vec3 c, vec2 uv, vec2 ex, vec2 ey, vec2 p, float px, float d0) {
-	const vec3 W = vec3(0.9, 0.3, -0.6);
+// gl : pente de la peinture par mètre, pour ne rien lire sur le bitume nu. Même calcul dans docs/index.html (map_fragment du sol).
+vec3 trait_net(vec3 c, float gl, vec2 uv, vec2 ex, vec2 ey, vec2 p, float px, float d0) {
 	vec3 hi = c, lo = c;
 	float l = dot(c, W), lh = l, ll = l;
 	for (int i = 0; i < 4; i++) {
@@ -384,7 +384,7 @@ vec3 trait_net(vec3 c, vec2 uv, vec2 ex, vec2 ey, vec2 p, float px, float d0) {
 		if (lq > lh) { lh = lq; hi = q; }
 		if (lq < ll) { ll = lq; lo = q; }
 	}
-	float k = smoothstep(0.05, 0.16, lh - ll) * (1.0 - smoothstep(20.0, 34.0, d0));
+	float k = gl * smoothstep(0.05, 0.16, lh - ll) * (1.0 - smoothstep(20.0, 34.0, d0));
 	if (k <= 0.0) {
 		return c;
 	}
@@ -469,8 +469,13 @@ void fragment() {
 		float gm = hq ? 1.0 : 1.5;                                     // même flou que gb
 		c = srgb_lin(textureGrad(ground_col, (p + g_origin) / g_size, ddx * gm / g_size, ddy * gm / g_size).rgb);
 	}
-	if (traits && !moved && v_tar > 0.3 && length(VERTEX) < 34.0) {
-		c = trait_net(c, uvg, ddx / g_size, ddy / g_size, p, px, length(VERTEX));
+	float gl = 0.0;
+	if (traits) {
+		float l0 = dot(c, W);
+		gl = smoothstep(0.07, 0.15, max(abs(dFdx(l0)) / max(length(dFdx(p0)), 1e-5), abs(dFdy(l0)) / max(length(dFdy(p0)), 1e-5)));
+	}
+	if (gl > 0.0 && !moved && v_tar > 0.3 && length(VERTEX) < 34.0) {
+		c = trait_net(c, gl, uvg, ddx / g_size, ddy / g_size, p, px, length(VERTEX));
 	}
 	if (bord_tar) {      // la peinture fond l'herbe et le bitume sur un mètre : gris d'un côté, herbe de l'autre
 		float q = smoothstep(0.97, 1.06, c.g / max(c.r, 0.002));

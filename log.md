@@ -6833,3 +6833,13 @@ Claude Code · `claude/affectionate-sagan-iraedg` · base `72425ab` (`main`, PR 
 - **Coût** — mesures avant et après en cours, résultat dans l'entrée suivante.
 - **Limites** — rendu logiciel seulement : aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur. Low change par les seules images de l'atlas, quand les textures y sont montées à 1K. La tache blanche au pied de certains phares, à la Casse, existait avant (halo de phare) ; non étudiée.
 - **État Git** — branche repartie de `main` après la fusion de la PR 265 ; pas de pull request. Le travail d'ambiance mis de côté est rangé à part, voir REPRISE.md.
+
+## 28 décembre 2026 — Textures de sol, suite : coût mesuré, bord des lignes calculé seulement là où il y a une ligne
+
+Claude Code · `claude/affectionate-sagan-iraedg` · base `d300e79` · Web et Godot. Suite de l'entrée précédente ; `bcf9dd9` range le travail d'ambiance, `d300e79` l'annule.
+
+- **Avant.** Quatre lectures de la peinture sur tout le bitume à moins de 34 m, même nu.
+- **[docs/index.html](docs/index.html)** (matériau du sol, `gl`) et **[shaders/ground.gdshader](shaders/ground.gdshader)** (`trait_net`, `gl`) — la pente de la peinture, en écart de couleur par mètre, décide : sous 0,07 aucune lecture ; de 0,07 à 0,15 l'effet entre en fondu. Même formule dans les deux jeux.
+- **Coût de l'entrée précédente**, web, rendu logiciel, `72425ab` et `cb08659` en alternance, six tranches chacun, médiane par image : Stade Low 376 → 373 ms, Stade Standard 1 818 → 1 825 ms, Champ de maïs High 2 231 → 2 165 ms, Stade High 2 637 → 2 972 ms (+ 13 %), ce qui a motivé cette correction. Dessins et triangles inchangés à 0,3 % près.
+- **Tests** — Stade en High, web et Godot (Compatibilité) : captures regardées, lignes aussi nettes, 0 erreur. Godot Mobile, Stade en High, avec les corrections de l'entrée précédente : 0 erreur, image conforme au web. Images de 3840 × 2160 (Stade, Champ de maïs) : 0 erreur, prises avant cette correction.
+- **Limites** — rendu logiciel seulement, aucun appareil réel. Les temps d'un rendu logiciel ne disent rien du nombre d'images par seconde sur une carte graphique.
