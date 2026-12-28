@@ -24,6 +24,7 @@ import struct
 import sys
 from pathlib import Path
 from dfv_package import read_dfv, read_index, safe_id
+from veh_mur import meta_mur
 
 LAMP_TEX = {"head": "lamp_head.jpg", "tail": "lamp_tail.jpg"}
 
@@ -192,6 +193,7 @@ def aabb(pos, off=(0, 0, 0)):
 
 
 def convert(raw, v, tex_dir, out_dir, sc=SCALE):
+    mur = v.get("mur") or meta_mur(raw, v, sc)      # peau de la caisse : celle du modèle, sinon mesurée sur lui
     v = scale_header(v, sc)
     g = Glb()
     mats = dict(v.get("mats", {}))
@@ -293,6 +295,8 @@ def convert(raw, v, tex_dir, out_dir, sc=SCALE):
     meta["mats"] = mats
     meta["boxes"] = boxes
     meta["parts"] = parts
+    if mur:
+        meta.setdefault("mur", mur)
     return meta
 
 

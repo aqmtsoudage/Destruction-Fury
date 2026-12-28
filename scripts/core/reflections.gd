@@ -33,7 +33,7 @@ func _init(arena: Arena, cube: Cubemap) -> void:
 	probe = ReflectionProbe.new()
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
 	probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
-	probe.reflection_mask = 0xFFFFF & ~(L_DECOR | L_ENV | Arena.NEAR_LAYER)
+	probe.reflection_mask = 0xFFFFF & ~(L_DECOR | L_ENV | Arena.NEAR_LAYER | CarMirrors.L_FIN)
 	probe.blend_distance = 4.0
 	probe.position = Vector3(0.0, y, 0.0)
 	if Quality.value("rf") >= 1:
@@ -102,7 +102,9 @@ static func tag(main: Node, arena: Arena) -> void:
 
 
 static func _set_layers(n: Node, l: int) -> void:
-	if n is VisualInstance3D:
+	if n is VisualInstance3D and (n as VisualInstance3D).layers != CarMirrors.L_CKPIT:      # habitacle : gardé hors des miroirs
+		if n.name == &"Cailloux":
+			l = CarMirrors.L_FIN      # décor aussi, mais absent des miroirs du cockpit
 		(n as VisualInstance3D).layers = l | (Arena.NEAR_LAYER if l == L_DECOR and n.get_meta("pres", false) else 0)
 	for ch in n.get_children():
 		_set_layers(ch, l)

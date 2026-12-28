@@ -139,8 +139,12 @@ static func run(main: Node, cam: Camera3D, ld: LoadingScreen, p0: float, p1: flo
 		var car := player as Car
 		car.set_interior_visible(true)
 		cam.global_transform = car.global_transform * Transform3D(Basis(Vector3.UP, PI), car.eye_position())
+		if car.cockpit:
+			car.cockpit.mirrors.warm(true)      # les trois miroirs, un par image
 		for f in 3:
 			await tree.process_frame
+		if car.cockpit:
+			car.cockpit.mirrors.warm(false)
 		car.set_interior_visible(cam is CarCamera and (cam as CarCamera).mode == 3)
 
 	if wave:

@@ -8,6 +8,35 @@
 - Ouvert : web 8 % plus lent en rendu logiciel avec huit épaves, à mesurer sur iPhone et carte graphique réels ; gros choc avant souvent à 20 % pour 22 visés, le bloc arrêtant la tôle ; aucun essai en multijoueur.
 - Prochaine action : avis du propriétaire sur la pull request en brouillon, sans fusion.
 
+# Miroirs de la vue cockpit · claude/tender-turing-fzsdmw
+
+## État livré · rétroviseur intérieur et deux extérieurs vivants, 58 véhicules, Web et Godot
+
+28 décembre 2026. Une petite image de l'arrière par miroir, une seule refaite par image affichée, qualité sous celle de la vue directe. Mêmes lois et mêmes constantes dans les deux jeux (`CKR` et ses fonctions, `CarMirrors`). Affichage seulement. Règles : guides/agents/vehicules.md et performances.md ; mesures et essais dans log.md ; bancs `tools/regression/miroirs_web.js` et `miroirs.gd`.
+
+- Ouvert : essai sur iPhone et PC réels par le propriétaire ; images par seconde sur carte graphique réelle non mesurées.
+- Git : PR 274, fusion demandée par le propriétaire le 28 décembre 2026.
+- Prochaine action : essai du propriétaire sur la version publiée.
+
+# Habitacle retenu sous la tôle, tous les véhicules · claude/fervent-fermi-rysjc6
+
+## État livré · 58 véhicules, Web et Godot ; Le Gentleman (o6) repris
+
+28 décembre 2026. La tôle qui couvre l'habitacle est mesurée sur chaque modèle (`tools/veh_mur.py`, `murOf`) : sièges, planche et pilote restent dessous après un choc, sans paquet refait. Le fond des passages de roue s'arrête avant l'habitacle. Clés d'export `cell` et `deux`, adoptées par `o6`. Règles dans guides/agents/degats.md, mesures et limites dans log.md. Contient la branche de la PR 269 ; `main` à `72c11f28` intégré.
+
+- Dégâts : une autre branche reprend les enfoncements. Rien n'est changé ici dans les formules, les profondeurs, les seuils ni les shaders de bosses ; si elle touche `setup` de `car_damage.gd` ou `buildV`, garder les deux côtés.
+- Ouvert : garnitures qui traversent déjà le passage de roue sur les modèles anciens (Blender) ; antenne de `g1` en l'air sur le web quand l'aile est partie ; aucun essai sur iPhone, Mac ni carte graphique réels.
+- Prochaine action : aucune en cours.
+
+# o6 · feat/o6-habitacle-moteur
+
+## État livré · Le Gentleman, habitacle fermé et six cylindres de la DB5, Web et Godot
+
+27 décembre 2026. Une cellule toujours dessinée (tablier, coques de roue, plancher, cloisons) ferme l'habitacle et plie avec la caisse ; le moteur réel remplace le moteur commun ; le coffre s'ouvre. Standard 49 994 triangles, xHigh 149 975, 51 maillages, 24 matières, WHEELCLASH 0. Mesures avant et après, sources et limites dans guides/o6.md ; méthode dans guides/agents/degats.md ; essais dans log.md.
+
+- Ouvert : après neuf chocs cumulés et toutes les pièces ôtées, il reste des fentes et un ciel de toit qui dépasse  ; temps d'image de Godot trop variable en rendu logiciel pour conclure ; clés `tient`, `mur` et `tab` de `g1` non reprises ; aucun essai sur iPhone, Mac ni carte graphique réels.
+- Prochaine action : aucune en cours.
+
 # Ambiance, décors et ciel · claude/affectionate-sagan-iraedg
 
 ## État livré · plein jour à cumulus, front d'orage déchiqueté, falaise photographiée, verdure et carcasses du Parking, maïs lointain en image, Web et Godot
@@ -26,6 +55,7 @@
 - Neige d'Alaska, sable du Dôme et de Pacific Fury, roche du Volcan repris le même jour au même niveau : `tools/gen_sols_scans.py`, `SABX` et `SABLES`. Lectures allégées après mesure (`TX2`, `deux_lectures.gdshaderinc`) : en High, l'Alaska coûtait 79 % de plus qu'avant et n'en coûte plus que 23 % ; téléphones à coût égal ; chiffres dans log.md.
 - Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels.
 - Prochaine action : aucune sur les sols.
+
 
 # g1 · refonte/golf-gti-g1 (PR 264)
 
@@ -48,7 +78,8 @@
 27 décembre 2026. Une main gantée à 20 os par bras, un gant par famille d'habitacle, trois niveaux de détail ; volant à ressort amorti, mains qui tiennent, glissent et reprennent, chocs transmis de la jante à l'épaule. Une seule loi dans les deux jeux (`brLaw`, `CarArms`), mêmes constantes (`tools/blender/mains_lois.json`). Affichage seulement. Mesures, limites et essais dans log.md, bancs `tools/regression/mains_web.js` et `mains.gd`.
 
 - Ouvert : essai sur iPhone et PC réels par le propriétaire ; au centre, les mains cachent une partie des deux petits cadrans latéraux ; camions : les deux mains sortent du cadre un dixième de seconde pendant un renversement complet du volant.
-- Prochaine action : avis du propriétaire sur la pull request.
+- Git : PR 267 fusionnée dans `main` (`2f434ed`).
+- Prochaine action : essai du propriétaire sur la version publiée.
 
 # Une promenade dans les bois et Le Réveil du Volcan · claude/affectionate-sagan-iraedg
 
@@ -268,7 +299,7 @@
 
 - Méthode réutilisable pour les autres véhicules : « Cellule fermée » dans guides/agents/degats.md ; fonctions `o8_cellule`, `o8_nappe`, `o8_moteur`, `o8_cache`.
 - Planche : guides/vehicules/o8.jpg.
-- Ouvert : casque et bras du pilote commun à travers un toit ou un flanc très écrasé ; IoU de face (97,22 %) et de dos (96,83 %) sous l'objectif, faute de plan d'usine net ; aucun essai sur appareil réel ni en multijoueur.
+- Ouvert : taches de la couleur de caisse sur le toit clair écrasé (tonneau) ; IoU de face (97,22 %) et de dos (96,83 %) sous l'objectif, faute de plan d'usine net ; aucun essai sur appareil réel ni en multijoueur.
 - Prochaine action : essai par le propriétaire sur iPhone et PC.
 
 # o5 · feat/oldschool-mercedes-280sl
@@ -285,7 +316,7 @@
 
 ## État livré · Le Gentleman, jouable sur Web et Godot
 
-24 décembre 2026. Aston Martin DB5 4.0 de 1964, sixième voiture d'Old School, PR 225, fusion demandée par le propriétaire. Standard 49 703 triangles, xHigh 148 769, 48 maillages, 23 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o6.md ; essais dans log.md.
+24 décembre 2026. Aston Martin DB5 4.0 de 1964, sixième voiture d'Old School, PR 225, fusion demandée par le propriétaire. Standard 49 703 triangles, xHigh 148 769, 48 maillages, 23 matières, WHEELCLASH 0. Mesures, sources et limites dans guides/o6.md ; essais dans log.md. Chiffres et habitacle remplacés : voir la section `feat/o6-habitacle-moteur`.
 
 - Planche : guides/vehicules/o6.jpg.
 - Ouvert : face à 98,29 % pour 98,5 ; ouïes, phares, feux et calandre calés sur photos ; aucun essai sur appareil réel.
