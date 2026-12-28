@@ -5794,7 +5794,7 @@ class Lot{
 function lotUpd(_r,_s,ca){if(!LOTK.on)return;for(const l of LOTS)l.upd(ca);const J=LOTK.job;
  if(J){const t0=performance.now();let r;do r=J.g.next();while(!r.done&&performance.now()-t0<1.5);if(r.done){LOTK.job=null;J.l.put(r.value);J.l.upd(ca)}return}
  for(const l of LOTS){if(!l.dirt&&l.far||!l.on||!l.c.root.parent||simT>=l.tQ&&simT-l.tQ<1.5&&(!l.dirt||simT-l.tD<3))continue;l.dirt=false;const cs=l.cs;l.cs=0;if(l.far&&!cs){const{F}=l.pick();let a=0;for(const L of F.values())if(L.length>1)for(const m of L)if(m.layers.mask===1)a++;if(a<4)continue}LOTK.job={l,g:l.make(true)};return}}
-scene.onBeforeRender=(r,s,c)=>{tuftOrd(c);ltFill(c);bmUpd();lotUpd(r,s,c)};renderer.domElement.addEventListener('webglcontextrestored',()=>{LOTK.job=null;for(const l of LOTS)l.now()});
+scene.onBeforeRender=(r,s,c)=>{ltFill(c);if(c.userData.mir)return;/* miroir du cockpit : lots et touffes de la vue principale */tuftOrd(c);bmUpd();lotUpd(r,s,c)};renderer.domElement.addEventListener('webglcontextrestored',()=>{LOTK.job=null;for(const l of LOTS)l.now()});
 
 /* ---------- collisions ---------- */
 const axesOf=c=>{const s=Math.sin(c.h),co=Math.cos(c.h);return{fx:s,fz:co,xx:co,xz:-s}};
@@ -7170,6 +7170,57 @@ function ckPack(r,T,o,N){let D=r.D,lo=1e9,hi=-1e9;for(const d of D)if(d>-999){lo
  for(let n=0;n<4;n++){const E=D.slice();for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const i=y*N+x;if(D[i]>-999)continue;for(const k of[i-1,i+1,i-N,i+N])if(D[k]>-999){E[i]=D[k];break}}D=E;
   if(!n)for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const i=y*N+x;if(D[i]<-999)continue;let c=0;for(let b=0;b<4;b++)for(let a=0;a<4;a++)c+=r.C[(y*4+b)*N*4+x*4+a];T[i*4+o+1]=255*c/16}}
  for(let i=0;i<D.length;i++)T[i*4+o]=D[i]>-999?255*(D[i]-lo)/sp:0;r.C=null;return[lo,sp]}
+/* Miroirs vivants de la vue cockpit (rétroviseur intérieur et deux extérieurs) : mêmes lois et mêmes constantes que scripts/vehicle/car_mirrors.gd.
+   Une petite image par miroir (CKR.px : pixels selon la qualité, bien moins que la vue directe), une seule refaite par image affichée, à tour de rôle parmi ceux qui sont
+   dans le champ (Low : une image sur deux). Entre deux, le shader relit l'image selon la direction réfléchie : elle reste calée sur le décor quand la voiture tourne.
+   La normale n'est pas celle de la glace modelée : c'est celle d'un miroir réglé par son pilote (vers l'arrière), bombé (rayon R) pour couvrir l'angle voulu.
+   Glace extérieure : ckGlace prend les triangles tournés vers l'arrière de la pièce mirL ou mirR ; la plaque est fille de la pièce : elle plie, tombe et disparaît avec elle. */
+const CKR={px:[[256,14e3],[320,22e3],[448,40e3],[512,56e3]][QL],wx:.56,vy:1.15,R:1.2,i:0,n:0,gl:{},re:/glac|mirg|mirr|reflec|trmir|lensc/,v:new THREE.Vector3(),d:new THREE.Vector3(),m:new THREE.Matrix4(),s:new THREE.Vector2()};
+function ckGlace(c,p){const K=c.T.id+p.key;if(CKR.gl[K]!==undefined)return CKR.gl[K];const R=[];
+ for(const m of p.m.children){const g=c.pV.groups[parseInt(m.userData.gi)];if(!m.isMesh||!g)continue;const P=m.geometry.attributes.position.array,I=m.geometry.index?m.geometry.index.array:null,n=(I?I.length:P.length/3)/3|0,T=[];
+  for(let t=0;t<n;t++){const q=[0,1,2].map(e=>{const v=(I?I[t*3+e]:t*3+e)*3;return[P[v],P[v+1],P[v+2]]}),[a,b,d]=q,u=b.map((v,i)=>v-a[i]),w=d.map((v,i)=>v-a[i]),N=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],A=Math.hypot(...N);if(A>1e-9)T.push({q,N,A,z:N[2]/A})}R.push([g.mat,T])}
+ const named=R.some(r=>CKR.re.test(r[0]))?1:R.some(r=>r[0]==='dark'&&r[1].reduce((s,t)=>s+(t.z<0?t.A/2:0),0)>.008)?2:0,C=[];
+ for(const[k,T]of R){if(named===1?!CKR.re.test(k):named?k!=='dark':k==='paint'&&R.length>1)continue;let S=T.filter(t=>t.z<-.55);if(named===1&&!S.length)S=T.filter(t=>Math.abs(t.z)>.55);
+  /* morceaux d'un seul tenant (sommets communs) : le plus grand et le plus plat ; matière de glace : tous les grands (rétroviseurs à deux vitres) */
+  const id=new Map(),pa=[],f=a=>{while(pa[a]!==a)a=pa[a]=pa[pa[a]];return a},G=new Map();for(const t of S)t.k=t.q.map(v=>{const s=v.map(x=>Math.round(x*5e3)).join();let j=id.get(s);if(j===undefined){id.set(s,j=pa.length);pa.push(j)}return j});
+  for(const t of S)for(const j of[t.k[1],t.k[2]]){const x=f(t.k[0]),y=f(j);if(x!==y)pa[y]=x}for(const t of S){const r=f(t.k[0]);G.has(r)?G.get(r).push(t):G.set(r,[t])}
+  for(const L of G.values()){const n=[0,0,0],o=[0,0,0];let A=0;for(const t of L){A+=t.A;for(let i=0;i<3;i++){n[i]+=t.N[i];o[i]+=(t.q[0][i]+t.q[1][i]+t.q[2][i])/3*t.A}}const l=Math.hypot(...n);let s=0;for(let i=0;i<3;i++){n[i]/=l;o[i]/=A}for(const t of L)for(const v of t.q)s+=((v[0]-o[0])*n[0]+(v[1]-o[1])*n[1]+(v[2]-o[2])*n[2])**2;
+   C.push({L,n,A:A/2,s:A*(k==='chrome'?2:1)*(named===1?1:Math.exp(-s/(L.length*3)/1.44e-4))})}}
+ if(!C.length)return CKR.gl[K]=null;C.sort((a,b)=>b.s-a.s);const P=[],lo=[9,9,9],hi=[-9,-9,-9],B=named===1?C.filter(a=>a.A>.25*C[0].A):[C[0]];
+ for(const a of B)for(const t of a.L)for(const v of t.q)for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],v[i]);hi[i]=Math.max(hi[i],v[i])}
+ /* coque un peu bombée devant la glace (a6, u8, w2 : 2 à 13 mm) : la plaque passe devant. Neuf points : face la plus en arrière de la pièce contre celle de la glace */
+ const zat=(L,x,y)=>{let z=9;for(const{q:[a,b,c]}of L){const d=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);if(Math.abs(d)<1e-10)continue;const u=((x-a[0])*(c[1]-a[1])-(y-a[1])*(c[0]-a[0]))/d,v=((b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]))/d;if(u>=0&&v>=0&&u+v<=1)z=Math.min(z,a[2]+u*(b[2]-a[2])+v*(c[2]-a[2]))}return z},gT=B.flatMap(a=>a.L),aT=R.flatMap(r=>r[1]);let nf=0,of=0;
+ for(const i of[.2,.5,.8])for(const j of[.2,.5,.8]){const x=lo[0]+(hi[0]-lo[0])*i,y=lo[1]+(hi[1]-lo[1])*j,g=zat(gT,x,y),q=g-zat(aT,x,y);if(g<9&&q>.001&&q<.015){nf++;of=Math.max(of,q)}}
+ of=.0015+(nf>3?of:0);lo.fill(9);hi.fill(-9);for(const a of B){const s=a.n[2]>0?-of:of;for(const t of a.L)for(const v of t.q)for(let i=0;i<3;i++){const x=v[i]+a.n[i]*s;P.push(x);lo[i]=Math.min(lo[i],x);hi[i]=Math.max(hi[i],x)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeBoundingSphere();g.userData.keep=true;return CKR.gl[K]={g,lo,hi}}
+/* un miroir : par = objet qui le porte, C = centre de la glace et k = échelle dans son repère, O = place au repos dans la voiture, w × h = taille (m), s = côté (0 : intérieur) */
+function ckMiroir(ck,E,par,C,k,O,w,h,s,near){const v=O.clone().sub(E),D=v.length();v.divideScalar(D);const R=s?CKR.R:2*w/Math.max(.2,CKR.wx-w/D),Rv=s?Math.max(R,2*h/Math.max(.1,CKR.vy-h/D)):R/* grande glace de camion : presque plate en hauteur */,ax=s*.25*(w/D+2*w/R),ay=(s?-.1:-.35)*(h/D+2*h/Rv),d=new THREE.Vector3(Math.sin(ax)*Math.cos(ay),Math.sin(ay),-Math.cos(ax)*Math.cos(ay)),n0=d.clone().sub(v).normalize(),
+  x=new THREE.Vector3(0,1,0).cross(d).normalize(),y=d.clone().cross(x),q=new THREE.Vector3(),n=new THREE.Vector3();let tx=0,ty=0;
+ for(const i of[-1,0,1])for(const j of[-1,0,1]){q.set(i*w/2,j*h/2,0);n.copy(n0);n.x+=q.x/R;n.y+=q.y/Rv;n.normalize();q.add(O).sub(E).normalize().reflect(n);const z=q.dot(d);tx=Math.max(tx,Math.abs(q.dot(x)/z));ty=Math.max(ty,Math.abs(q.dot(y)/z))}
+ tx*=1.15;ty*=1.15;const W=s?Math.sqrt(CKR.px[1]*tx/ty):CKR.px[0],rt=new THREE.WebGLRenderTarget(Math.round(W/4)*4,Math.round(W*ty/tx/4)*4,{minFilter:THREE.LinearFilter,generateMipmaps:false});rt.texture.encoding=THREE.sRGBEncoding;
+ const ca=new THREE.PerspectiveCamera(Math.atan(ty)*360/Math.PI,tx/ty,near,2700);ca.userData.mir=1;
+ const U={t:{value:rt.texture},uVP:{value:new THREE.Matrix4()},uC:{value:C},uN:{value:n0},uR:{value:new THREE.Vector3(1/R,1/Rv,0)},uOk:{value:0}},
+  m=new THREE.ShaderMaterial({uniforms:U,side:s?THREE.DoubleSide:THREE.FrontSide,vertexShader:'uniform vec3 uC,uN,uR;varying vec3 vW,vN;void main(){mat3 M=mat3(modelMatrix);vN=normalize(M*uN)+M*((position-uC)*uR);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+   fragmentShader:'uniform sampler2D t;uniform mat4 uVP;uniform float uOk;varying vec3 vW,vN;void main(){vec4 p=uVP*vec4(reflect(normalize(vW-cameraPosition),normalize(vN)),0.);vec3 c=p.w>0.?texture2D(t,clamp(p.xy/p.w*.5+.5,.002,.998)).rgb:vec3(.1);gl_FragColor=vec4(mix(vec3(.12,.13,.14),c*vec3(.86,.9,.91),uOk),1.);}'});
+ m.toneMapped=false;ck.own.push(m,rt);const u={U,m,rt,ca,par,C,n0,s,k};ck.mir.push(u);return u}
+/* monte les miroirs d'un habitacle : la glace du rétroviseur intérieur (matière ck_mirror de im, pièce du kit ou habitacle modelé) et celles des pièces mirL et mirR */
+function ckMirs(c,ck,E,im){ck.mir=[];const T=c.T,G=im.geometry,i=G.userData.mats.findIndex(n=>/^ck_mirror/.test(n)),r=G.groups.find(q=>q.materialIndex===i),e=new THREE.Vector3().setFromMatrixScale(im.matrix).x,B=new THREE.Box3(),C=new THREE.Vector3(),z=new THREE.Vector3();
+ for(let k=r.start;k<r.start+r.count;k++)B.expandByPoint(C.fromBufferAttribute(G.attributes.position,G.index.getX(k)));B.getCenter(C);B.getSize(z);const O=C.clone().applyMatrix4(im.matrix);
+ /* devant l'arrière de la voiture, rien n'est dessiné : ni habitacle, ni coffre, ni pilote */
+ im.material[i]=ckMiroir(ck,E,im,C,e,O,z.x*e,z.y*e,0,O.z+T.L/2+.08).m;
+ for(const p of c.parts){if(!/^mir[lr]$/i.test(p.key||''))continue;const G=ckGlace(c,p),g=G&&c.pV.groups[parseInt(p.m.children.find(m=>c.pV.groups[parseInt(m.userData.gi)]).userData.gi)];if(!G)continue;
+  const C=new THREE.Vector3(...G.lo.map((v,i)=>(v+G.hi[i])/2)),O=C.clone().add(new THREE.Vector3(...g.p)),u=ckMiroir(ck,E,p.m,C,1,O,G.hi[0]-G.lo[0],G.hi[1]-G.lo[1],O.x>0?1:-1,.07),me=new THREE.Mesh(G.g,u.m);me.visible=!!ck.on;u.me=me;me.renderOrder=-1;p.m.add(me);ck.extra.push(me)}}
+/* place la caméra d'un miroir et le dessine ; faux s'il tourne le dos à l'œil */
+function ckMirGo(c,ck,u){const v=CKR.v,d=CKR.d,M=u.par.matrixWorld,ca=u.ca,n=ca.position;v.copy(u.C).applyMatrix4(M);d.copy(u.n0).transformDirection(M);const x=v.x,y=v.y,z=v.z;v.sub(camera.position).normalize();if(v.dot(d)>-.05)return false;v.reflect(d);
+ n.set(x,y,z).addScaledVector(d,u.s?.03:0);CKR.m.lookAt(n,d.copy(n).add(v),d.clone().setFromMatrixColumn(c.tilt.matrixWorld,1));ca.quaternion.setFromRotationMatrix(CKR.m);ca.updateMatrixWorld();
+ const S=renderer.shadowMap,a=S.autoUpdate,H=[ck.g];if(!u.s)H.push(c.root);else for(const o of ck.mir)if(o.me)H.push(o.me);if(NFX.peb)H.push(NFX.peb.pm,NFX.peb.nr);/* cailloux : moins d'un point dans un miroir, jusqu'au quart de ses triangles */const on=H.map(o=>o.visible),P=PVP.value,px=P.x,py=P.y,sc=PSY.fw.mat.uniforms.scale.value,f=u.rt.height/(2*Math.tan(ca.fov*Math.PI/360));
+ for(const o of H)o.visible=false;S.autoUpdate=false;scene.autoUpdate=false;P.set(u.rt.width,u.rt.height);for(const k in PSY)PSY[k].mat.uniforms.scale.value=f;
+ try{renderer.setRenderTarget(u.rt);renderer.render(scene,ca)}finally{renderer.setRenderTarget(null);P.set(px,py);for(const k in PSY)PSY[k].mat.uniforms.scale.value=sc;S.autoUpdate=a;scene.autoUpdate=true;H.forEach((o,i)=>o.visible=on[i])}
+ /* image de face : une direction (w = 0) suffit, sans la place de la caméra */
+ u.U.uVP.value.multiplyMatrices(ca.projectionMatrix,ca.matrixWorldInverse);u.U.uOk.value=1;return true}
+/* après la vue principale (matrices, lots et ombres de cette image déjà prêts) ; all : tous, sous l'écran de chargement */
+function ckMirUpd(c,ck,all){const L=[];for(const u of ck.mir){let o=u.par;while(o&&o!==c.tilt)o=o.parent;if(u.me)u.me.visible=!!o;if(!o)continue;if(!all){const v=CKR.v.copy(u.C).applyMatrix4(u.par.matrixWorld).project(camera);if(v.z>1||Math.abs(v.x)>1.12||Math.abs(v.y)>1.15)continue;if(state==='pause'&&u.U.uOk.value)continue}L.push(u)}
+ if(all){for(const u of L)ckMirGo(c,ck,u);return}if(!L.length||!QL&&CKR.n++%2)return;const w=L.filter(u=>!u.U.uOk.value);for(let k=0;k<L.length;k++){const u=w.length?w[k%w.length]:L[CKR.i++%L.length];if(ckMirGo(c,ck,u))return}}
 function cockpit(c){if(c.ck)return c.ck;if(!CK.kit)return null;const T=c.T,id=T.id,fam=ckFam(id),FM=CK.fam[fam],FC=CKF[fam];if(!ckRdy(id)){ckLoad(id);return null}const H=T.hab&&ckHab(id),HX=H?H.volant.userData.nd.extras:{echelle:1};
  const f=ckFit(id),truck=T.cat==='truck',x4=T.cat==='x4'||T.cat==='suv',SM=ckShared(fam),g=new THREE.Group(),E=f.eye,fl=f.floor,V3=(x,y,z)=>new THREE.Vector3(x,y,z),
   ck={g,on:false,lock:CK.br.KD[truck?'truck':'car'].lock,tach:T.red>4000?8000:4000,spd:truck?140:220,nv:[0,0,.5,.8],needles:[],extra:[],hide:[],int:[],own:[],flow:new THREE.Vector2(),lit:-1},
@@ -7187,13 +7238,13 @@ function cockpit(c){if(c.ck)return c.ck;if(!CK.kit)return null;const T=c.T,id=T.
   matFor=k=>k==='ck_suit'?suit:k==='ck_stripe'?stripe:k==='ck_gauge'?gauge:k==='ck_warn'?warn:k==='ck_label'?label:k==='ck_needle'?needle:k==='ck_cage'?cage:k==='ck_face'?face:SM[k]||SM.ck_plastic,
   add=(part,m,parent)=>{const geo=part==='dash'?FM.dash:CK.kit[part],me=new THREE.Mesh(geo,geo.userData.mats.map(matFor));me.name=part;if(m){me.matrixAutoUpdate=false;me.matrix.copy(m)}me.castShadow=HQ;(parent||g).add(me);return me},
   TRS=(p,rx,s)=>{const m=new THREE.Matrix4();if(rx)m.makeRotationX(rx);if(s)m.multiply(_ckM.makeScale(s[0],s[1],s[2]));return m.setPosition(p)};
-  const piv=new THREE.Group(),spin=new THREE.Group(),uH={uHd:{value:new THREE.Vector4()},uHr:{value:truck?.235:.18}},hand=m=>{const u=m.userData;m.userData={};const q=own(m.clone());m.userData=u;q.userData={U:Object.assign({},u.U,uH)};q.defines=Object.assign({CK_HND:''},m.defines);q.onBeforeCompile=ckPatchK;return q};g.add(piv);piv.add(spin);ck.piv=piv;ck.spin=spin;
+  let im;const piv=new THREE.Group(),spin=new THREE.Group(),uH={uHd:{value:new THREE.Vector4()},uHr:{value:truck?.235:.18}},hand=m=>{const u=m.userData;m.userData={};const q=own(m.clone());m.userData=u;q.userData={U:Object.assign({},u.U,uH)};q.defines=Object.assign({CK_HND:''},m.defines);q.onBeforeCompile=ckPatchK;return q};g.add(piv);piv.add(spin);ck.piv=piv;ck.spin=spin;
  if(H){/* habitacle modelé : pièces fixes, volant à l'échelle des mains, aiguilles, buste ; grain de la fiche CK.M du même nom, couleur et rugosité du modèle */
   ck.mk=[];ck.dials=[];const HM={},hm=(n,p)=>{const k=n.split('.')[0];if(/^ck_(suit|stripe|webbing|needle|warn)$/.test(k))return matFor(k);if(HM[n])return HM[n];const d=(CK.M[k]||CK.M.ck_plastic).slice();if(!/chrome|alu|mirror/.test(k)){d[0]=new THREE.Color(...p.baseColorFactor).convertLinearToSRGB().toArray();d[1]=p.roughnessFactor}
    const m=HM[n]=own(ckStd(d,false,k==='ck_fabric'?{cloth:1}:null));m.defines.CK_DL='.75';m.userData.U.uAo.value=.8;if(k==='ck_mark'){m.emissive.setRGB(.75,.9,.6).convertSRGBToLinear();m.emissiveIntensity=0;ck.mk.push(m)}return m},
    put=(n,parent,at)=>{const G=H[n],me=new THREE.Mesh(G,G.userData.mats.map((q,i)=>hm(q,G.userData.pm[i])));me.name=n;if(at&&G.userData.nd){me.matrixAutoUpdate=false;me.matrix.fromArray(G.userData.nd.matrix)}me.castShadow=HQ;parent.add(me);return me},
    pose=(o,n)=>{o.matrixAutoUpdate=false;o.matrix.fromArray(H[n].userData.nd.matrix)};
-  put('fixe',g);pose(piv,'volant');const v=put('volant',spin);v.material=v.material.map(hand);put('pilote',g,1);
+  im=put('fixe',g);pose(piv,'volant');const v=put('volant',spin);v.material=v.material.map(hand);put('pilote',g,1);
   for(const n in H)if(/^aig_/.test(n)){const p=new THREE.Group(),x=H[n].userData.nd.extras;pose(p,n);g.add(p);ck.dials.push({m:put(n,p),k:{rpm:0,kmh:1,temp:2}[n.slice(4)],max:x.max,a:x.a})}
  }else{
  /* tableau de bord : du bas du pare-brise vers le pilote, élargi jusqu'aux portières */
@@ -7216,7 +7267,7 @@ function cockpit(c){if(c.ck)return c.ck;if(!CK.kit)return null;const T=c.T,id=T.
  {const ax=VEH&&VEH[id]&&VEH[id].axles,zk=Math.max(E.z+.95,Math.min(f.zb-.04,E.z+1.5,ax&&!truck?ax[0]-T.wr-.06:9));add('floor',TRS(V3(0,(fl+f.y0)/2,zk),-Math.PI/2,[f.body_in*2+.2,1,Math.max(.2,f.y0-fl)]))}
  /* rétroviseur au haut du pare-brise ; pare-soleil repliés sous le pavillon, seulement s'ils restent au-dessus du champ de vision */
  /* rétroviseur (7 cm de haut) devant le bandeau, son bas sur la ligne du haut du pare-brise ; 2 cm plus bas au plus sous un toit bas */
- const zm=f.zt-.12,ym=E.y+Math.max(.1,(f.y1-E.y)/Math.max(.1,f.zt-E.z))*(zm-E.z);add('mirror',TRS(V3(0,Math.max(Math.min(ckCeil(f,0,zm)-.005,ym+.068),ym+.045),zm),0,[.65,.65,.65]));
+ const zm=f.zt-.12,ym=E.y+Math.max(.1,(f.y1-E.y)/Math.max(.1,f.zt-E.z))*(zm-E.z);im=add('mirror',TRS(V3(0,Math.max(Math.min(ckCeil(f,0,zm)-.005,ym+.068),ym+.045),zm),0,[.65,.65,.65]));
  {const vz=f.zt-.07,vy=ckCeil(f,E.x,vz)-.005;if((vy-.07-E.y)/Math.max(.05,vz-E.z)>f.up)for(const sx of[1,-1])add('visor',TRS(V3(E.x*sx,ckCeil(f,E.x*sx,vz)-.005,vz)))}
  /* filet de la fenêtre du pilote, juste derrière la vitre */
  const sd=ckSide(T);add('net',TRS(V3((f.side_x-.07)*sd,f.belt+.03,Math.min(f.side_zf-.06,E.z+.42)),0,[sd,clamp((f.roof_in-f.belt-.1)/.32,.6,1),1]));
@@ -7260,14 +7311,14 @@ function cockpit(c){if(c.ck)return c.ck;if(!CK.kit)return null;const T=c.T,id=T.
  g.traverse(o=>{if(o.isMesh&&!(o.material.userData&&o.material.userData.U&&o.material.userData.U.uHd))o.renderOrder=-2});
  /* morceau de garniture coupé plus tard (supGo) : rangé comme les autres */
  ck.add=o=>{c.tilt.updateMatrixWorld(true);inv.copy(c.tilt.matrixWorld).invert();cls(o)};
- g.visible=false;c.tilt.add(g);
- ck.show=v=>{cu.value=v;ck.on=v;g.visible=v;for(const m of ck.extra)m.visible=v;for(const m of ck.hide)m.visible=!v;for(const m of ck.int)m.visible=!v;if(v){CK.br.reset(ck.hd.S,c.steer);ck.upd(0)}};
+ g.visible=false;c.tilt.add(g);ckMirs(c,ck,E,im);
+ ck.show=v=>{for(const u of ck.mir)u.U.uOk.value=0;cu.value=v;ck.on=v;g.visible=v;for(const m of ck.extra)m.visible=v;for(const m of ck.hide)m.visible=!v;for(const m of ck.int)m.visible=!v;if(v){CK.br.reset(ck.hd.S,c.steer);ck.upd(0)}};
  ck.upd=dt=>ckUpd(c,ck,dt);ck.dispose=()=>{for(const m of ck.own)m.dispose();for(const m of ck.extra)if(m.parent)m.parent.remove(m)};
  return c.ck=ck}
 /* Préparation de la vue intérieure, hors de la partie : le premier passage en vue ne mesure, ne compile et n'envoie plus rien à la carte graphique.
    ckPre : ambiance, vitres et garnitures du modèle, une étape à la fois ; ckWarm : habitacle monté puis dessiné une fois, sous l'écran de chargement */
 async function ckPre(id){const w=t=>new Promise(r=>setTimeout(r,t));await Promise.race([ckLoad(id),w(5e3)]);/* réseau lent : la partie part, ckStep finira */if(CK.kit&&ckRdy(id))try{for(const f of[ckWin,ckFit,ckTrim,ckHead,ckCage]){f(id);await w(0)}}catch(e){console.warn('cockpit',id,e)}}
-function ckWarm(c){const fc=[];try{const ck=c&&cockpit(c);if(!ck)return;ck.show(true);c.tilt.traverse(o=>{if(o.isMesh&&o.frustumCulled){fc.push(o);o.frustumCulled=false}});renderer.render(scene,camera);ck.show(false)}catch(e){console.warn('cockpit',e)}for(const o of fc)o.frustumCulled=true}
+function ckWarm(c){const fc=[];try{const ck=c&&cockpit(c);if(!ck)return;ck.show(true);c.tilt.traverse(o=>{if(o.isMesh&&o.frustumCulled){fc.push(o);o.frustumCulled=false}});renderer.render(scene,camera);ckMirUpd(c,ck,true);renderer.render(scene,camera);ck.show(false)}catch(e){console.warn('cockpit',e)}for(const o of fc)o.frustumCulled=true}
 /* autre voiture suivie en vue intérieure (spectateur) : une étape par image, vue de poursuite en attendant */
 function ckStep(c){const id=c.T.id;if(!CK.kit)return;if(!ckRdy(id))ckLoad(id);else if(!CK.wins[id])ckWin(id);else if(CK.trims[id]===undefined)ckTrim(id);else cockpit(c)}
 /* volant, mains et bras (brLaw) : lit l'état de la voiture, n'y écrit rien */
@@ -7371,7 +7422,7 @@ function loop(now){requestAnimationFrame(loop);/* « Images par seconde » : 30,
  /* cadre d'ombre 14 m devant la voiture, là où la caméra regarde */
  {let x=0,z=0;if(focusCar){camera.getWorldDirection(_v1);x=focusCar.x+_v1.x*14;z=focusCar.z+_v1.z*14}sun.shadow.ext=focusCar?QS.sd?CN?42:56:28:118*AS;sun.position.set(x+SUNOFF.x,SUNOFF.y,z+SUNOFF.z);sun.target.position.set(x,0,z);sun.target.updateMatrixWorld()}
  roofFade(dt);if(NIGHT&&!A7){headUpd();if(HEAD2)head2Upd()}fireLights(d);adapt(dt);
- if(FLOOR)floorUpd();cenvK();for(const c of cars)wheelLod(c,camera);renderer.render(scene,camera);if(QS.fi)PFX();if(FXA)FXA();if(state==='attract')warmSup();
+ if(FLOOR)floorUpd();cenvK();for(const c of cars)wheelLod(c,camera);renderer.render(scene,camera);if(QS.fi)PFX();if(FXA)FXA();if(ckF)ckMirUpd(focusCar,ckF);if(state==='attract')warmSup();
  for(let i=0;i<SV.length;i+=5){const c=SV[i];c.x=SV[i+1];c.y=SV[i+2];c.z=SV[i+3];c.h=SV[i+4]}}
 const SV=[];var roofA=1;
 function roofFade(dt){const t=(cam.mode===2&&focusCar||A4&&!focusCar/* Dôme : la caméra du menu est au-dessus du toit ; effacé, il laisse voir la salle */)&&state!=='garage'?.08:1;if(roofA===t)return;roofA+=(t-roofA)*Math.min(1,dt*7);if(Math.abs(roofA-t)<.01)roofA=t;roofSet(roofA)}

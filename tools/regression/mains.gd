@@ -165,8 +165,8 @@ func run() -> void:
 	save.load_game()
 	save.data["quality"] = load("res://scripts/core/quality.gd").preset(int(_a.get("q", "1")))
 	if _a.get("nuit", "0") == "1":
-		save.data["night"] = true
-	save.data["weather"] = "clear"
+		save.data["prefs"]["night"] = true
+	save.data["prefs"]["weather"] = "clear"
 	var main := load("res://scripts/main.gd")
 	main.skip_menu = true
 	main.no_save = true

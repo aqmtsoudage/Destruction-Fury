@@ -17,7 +17,7 @@ extends Node3D
 const HZ := 13.0
 const WET := preload("res://shaders/casse_wet.gdshader")
 ## Ce que les lampes de l'atelier et les phares éclairent vraiment : voitures, débris, épaves et barrière.
-const LAMP_MASK := 1 | Reflections.L_CARS | Arena.NEAR_LAYER
+const LAMP_MASK := 1 | Reflections.L_CARS | Arena.NEAR_LAYER | CarMirrors.L_CKPIT
 ## Matières de l'atelier (casse_atelier.gdshader).
 enum { TOLE, ROUILLE, BETON, ONDULEE }
 ## Côté des carreaux (m) des grandes faces éclairées par les lampes fixes, calculées aux sommets.

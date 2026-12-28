@@ -114,6 +114,7 @@ Chaque pièce se pose sur la surface par projection (`kit.pts`, `kit.patch`, `ki
   - L'œil est calculé depuis le volant, avec l'échelle qui amène sa jante au rayon du kit : aucune prise nouvelle dans `mains.py`. Vérifier qu'il tombe à hauteur des yeux du pilote et sous le ciel de toit.
   - Bout des branches pincé sous la jante (`habitacle_ck.py`) : sinon le gant les touche en se replaçant à mi-braquage.
   - Les noirs du modèle sont relevés (`noir`, `ciel`) et l'occlusion est cuite avec la part de dehors vue par les vitres : sans cela, l'intérieur est un aplat noir en plein jour.
+  - Rétroviseurs vivants : le jeu remplace la matière `ck_mirror` de l'habitacle et la glace de `mirL` et `mirR` par une image de l'arrière. La glace extérieure a sa propre matière (`glace`, `mirg`…), d'un seul tenant, tournée vers l'arrière et devant sa coque. Preuve : `miroirs_web.js` et `miroirs.gd` à OK, images regardées.
   - Les portes restent celles du véhicule : leurs groupes ont `porte` pour clé, elles partent avec leur panneau.
 
 ## 7. Coque étanche
