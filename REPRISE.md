@@ -1,12 +1,12 @@
 # Bras et passage des vitesses en vue cockpit · claude/tender-turing-fzsdmw
 
-## État en cours · gestes humains et levier animé, Web et Godot
+## Terminé sur la branche · gestes humains et levier animé, 58 véhicules, Web et Godot
 
 28 décembre 2026. Loi écrite dans les deux jeux (`brLaw`, `CarArms`), affichage seulement. Règles : guides/agents/vehicules.md et validation.md ; mesures, essais et limites dans log.md.
 
-- Ouvert : bancs sur les 58 véhicules et les quatre qualités ; coût par image ; essai sur iPhone et PC réels par le propriétaire.
+- Ouvert : essai sur iPhone et PC réels par le propriétaire ; le volant affiché peut attendre une main (0,5 s en voiture, 0,8 s en camion au plus) ; sur `g1`, levier bas, la main sort de l'image quand elle tient le pommeau.
 - Git : pas de pull request.
-- Prochaine action : finir les bancs.
+- Prochaine action : décision du propriétaire sur la pull request.
 
 # Miroirs de la vue cockpit · claude/tender-turing-fzsdmw
 

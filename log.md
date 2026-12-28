@@ -7125,3 +7125,15 @@ Claude Code · `claude/tender-turing-fzsdmw` · base `f5fce5c` · Web et Godot �
 - **Tests, loi finale** — Conduite aléatoire simulée, 5 à 6 fois une minute : torsion 96 degrés au plus (voiture), 83 (4x4), 61 (camion). `mains_web.js partie=16`, Standard : `g1` et `ht` OK. Avant la dernière retouche (main ouverte qui traîne un peu) : `partie=16` web `x4` et `tr` OK ; scénarios `ht`, `tr`, `x4` OK dans les deux jeux, écart 0,5 degré et 1,8 mm au plus. Images regardées : passage de vitesse (`ht`, Godot), braquage complet (`x4`, web).
 - **En cours** — `mains_web.js` sur les 58 véhicules en Standard. Pas encore faits sur la loi finale : `mains.gd` (58 véhicules et `partie`), Low, High et xHigh, `cockpit_fit`, `cockpit_match`, `miroirs`, `lots_web`, coût par image.
 - **Limites** — Le volant affiché peut attendre la main : 0,53 s au plus en voiture, 0,77 s en camion (0 et 0,37 s avant) ; les roues n'attendent pas. Sur `g1`, levier bas : la main sort par le bas de l'image quand elle tient le pommeau. Aucun essai sur iPhone, Mac ou carte graphique réels, ni en multijoueur.
+
+## 28 décembre 2026 — Vue cockpit : gestes des bras et passage des vitesses, résultats des essais
+
+Claude Code · `claude/tender-turing-fzsdmw` · base `045125b` · documentation seulement · suite de l'entrée précédente, même code
+
+- **58 véhicules, Standard** — `mains_web.js` : 58 OK. `mains.gd` : 58 OK, comparés au web aux mêmes instants, 0,23 degré (main), 0,48 degré (volant) et 2,6 mm d'écart au plus. Plus grandes valeurs, web : torsion 82 degrés (`s5`), poignet 25,5 en tenue et 39,5 en reprise, main 4,74 cm par image, poignet 3,33 m/s et 200 m/s², paume à 1,24 mm du pommeau. Aucun levier mû seul, aucun rapport manqué.
+- **Autres qualités, Low, High, xHigh** — Godot : `ht`, `x4`, `tr`, `g1`, `o6`, `mu`, `ct` OK. Web : `ht` et `g1` aux trois, `tr` en Low et xHigh, OK.
+- **Vraie partie**, Standard — Godot 20 s et web 16 s, `ht`, `x4`, `tr`, `g1` : OK. Torsion 92 degrés au plus, 5 à 12 passages de vitesse par partie, une main serrée à chaque image.
+- **Contrôles voisins** — `cockpit_fit` (`ht`, `x4`, `tr`, `g1`, `o6`), `cockpit_match` (`x4` Standard, `g1` xHigh), `miroirs.gd` (`ht`, `x4`, `tr`, `g1`), `miroirs_web.js` (`ht`, `g1`), `lots_web.js` (`x4`, `g1`) : OK.
+- **Coût** — Loi web seule, conduite simulée comprise, processeur de la machine d'essai : 0,030 → 0,042 ms par image (voiture), 0,017 → 0,019 (camion). Un maillage de plus sur `g1`, triangles inchangés. Images par seconde non mesurées ; coût de la loi dans Godot non mesuré.
+- **Images regardées dans Godot** — `g1`, et `o6` à volant à droite : la main gauche prend le levier.
+- **Non vérifié** — iPhone, Mac, carte graphique réelle, rendu Mobile de Godot, export web de Godot, multijoueur.
