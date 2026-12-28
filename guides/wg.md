@@ -1,6 +1,6 @@
 # Volvic 242 · wg
 
-Break familial de 1989-1990 (Volvo 240 GL break, code 245) : cinq portes, propulsion, quatre cylindres 2,3 l B230F de 116 ch, boîte manuelle cinq rapports, volant à gauche. Catégorie Classics. Emblème, volant et instruments sans marque.
+Break familial de 1989-1990 (Volvo 240 GL break, code 245) : cinq portes, propulsion, quatre cylindres 2,3 l de 116 ch (B230F, version B230FD), boîte manuelle cinq rapports, volant à gauche. Catégorie Classics. Emblème, volant et instruments sans marque.
 
 Méthode : [véhicule de référence](../tools/blender/prompts/vehicule-de-reference.md) (`g1`). La carrosserie fermée est celle d'avant ; coque étanche, moteur, habitacle et vue cockpit sont propres à ce véhicule.
 
@@ -10,12 +10,12 @@ Jouable sur Web et Godot, de Low à xHigh.
 
 | Qualité | Triangles, avant → après | Groupes | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 22 344 → 36 146 | 49 → 51 | 16 → 20 | 175 927 → 311 585 | 958 784 → 1 706 008 | 0 |
-| xHigh | 115 282 → 143 638 | 52 → 51 | 17 → 20 | 746 648 → 1 035 768 | 3 681 500 → 5 066 588 | 0 |
+| Standard | 22 344 → 35 650 | 49 → 52 | 16 → 20 | 175 927 → 308 398 | 958 784 → 1 692 872 | 0 |
+| xHigh | 115 282 → 143 078 | 52 → 52 | 17 → 20 | 746 648 → 1 032 314 | 3 681 500 → 5 048 076 | 0 |
 
-Vue cockpit, à part : `hab_wg.glb`, 12 290 triangles, 249 197 octets compressés.
+Vue cockpit, à part : `hab_wg.glb`, 11 909 triangles, 241 623 octets compressés.
 
-xHigh reste sous les 150 000 triangles visés, la réserve de 50 000 n'est pas entamée. Répartition xHigh / Standard : habitacle 20 572 / 10 702 (pilote compris), moteur 16 396 / 4 348, coque étanche 4 148 / 3 080, dessous du capot 4 512 / 576, habillage du hayon 204.
+xHigh reste sous les 150 000 triangles visés, la réserve de 50 000 n'est pas entamée. Répartition xHigh / Standard : habitacle 19 884 / 10 078 (pilote compris), moteur 16 500 / 4 452, coque étanche 4 148 / 3 080, dessous du capot 4 512 / 576, habillage du hayon 204, plus l'encadrement de lunette 1 284 / 88, repris de la caisse.
 
 ## Références
 
@@ -64,7 +64,7 @@ Vue cockpit : fiche `wg` de `tools/blender/habitacle_ck.py`, clé `hab` dans les
 - Rétroviseurs : Standard dans les deux jeux et xHigh dans Godot, OK ; Web xHigh à refaire (délai de chargement dépassé).
 - `cockpit_fit`, `cockpit_match`, `crush_box`, `echappement`, paquets, `veh_mur.py --check` : OK.
 - Enfoncement : Standard OK dans les deux jeux ; Web xHigh en échec, voir Limites.
-- Silhouettes fermées avant et après, quatre vues : 0 point d'écart.
+- Silhouettes (contour de la voiture fermée) avant et après, quatre vues : 0 point d'écart. Ce contrôle porte sur le contour, pas sur la surface : les petits carrés noirs aux joints de portes sont plus discrets qu'avant.
 - Chocs de Low à xHigh, lots, enfoncement et mains Godot en xHigh : en cours.
 
 ## Coût

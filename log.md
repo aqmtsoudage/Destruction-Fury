@@ -7211,3 +7211,13 @@ Claude Code · `claude/loving-noether-43bc1m` · base `90e73d18` (`main`) · Web
 - **Volant.** Quatre branches comme l'original, reculées et amincies près de la jante : les doigts les traversaient (`mains_web.js`).
 - **Carrosserie fermée inchangée.** Silhouettes avant et après, quatre vues, 400 px/m : 0 point d'écart dans les deux qualités (premier essai : le cadre du hayon dépassait de 7 mm à l'angle du toit).
 - **État.** Point d’étape : contrôles en cours, résultats dans l’entrée suivante.
+
+## 28 décembre 2026 — Volvic 242 (`wg`) : corrections de la relecture indépendante
+
+Claude Code · `claude/loving-noether-43bc1m` · base `0efff42d` · Web et Godot · suite de l'entrée précédente
+
+- **Avant.** Une relecture par un agent qui n'avait pas fait le travail a relevé : coque de planche côté passager tournée à l'envers, donc invisible ; encadrement noir de la lunette resté en l'air hayon parti ; hélice du ventilateur devant sa buse ; collecteur d'admission réduit à un tube ; deux appuie-tête arrière absents des photos ; buste du pilote dépassant du dossier ; haut-parleur noyé dans la garniture arrière ; pointes noires de baguette sur l'aile, porte arrière partie.
+- **`tools/blender/blend_cars.py`, bloc `WG-BLOCK`.** `wg_planche` : sens des faces pris depuis l'intérieur de la planche (le vote vers le milieu de l'habitacle suivait le dessus et le dessous, plus grands que la façade). `wg_caches` (nouvelle) : encadrement de lunette rangé dans « volet », il part avec le hayon ; le jeu ne découpe que la tôle peinte. `wg_moteur` : buse sur l'hélice, caisson et conduits d'admission, durite de dépression du servofrein, seconde durite de direction, arrivée du câble rouge, échappement moins cuivré. `wg_sieges` : appuie-tête arrière retirés. `wg_pilote` : buste avancé et incliné. `wg_portes` : haut-parleur devant la garniture. `wg_x` : baguette recoupée au droit des joints, sans la déplacer.
+- **Poids.** Standard 35 650 triangles, 52 groupes ; xHigh 143 078, 52 groupes ; `hab_wg.glb` 11 909.
+- **Contrôles faits.** Silhouettes fermées, quatre vues : 0 point d'écart dans les deux qualités. WHEELCLASH 0. Lancer de rayons depuis trois points de l'habitacle : la planche n'est plus rencontrée de dos.
+- **État.** Étanchéité, poste de conduite, chocs, lots et coût relancés sur cette version ; résultats dans l'entrée suivante.
