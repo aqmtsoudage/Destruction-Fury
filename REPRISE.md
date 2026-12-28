@@ -5,7 +5,7 @@
 28 décembre 2026. Cellule fermée toujours affichée et moteur K20C1 modelé, dans le bloc `HC-BLOCK` de `blend_cars.py` ; aucun code commun modifié, extérieur et équilibre inchangés. Description, mesures et limites : guides/hc.md ; détail dans log.md.
 
 - Ouvert : aucun essai sur iPhone, Mac ni carte graphique réels.
-- Git : brouillon de PR à ouvrir ; ne pas fusionner sans demande du propriétaire.
+- Git : PR 278 en brouillon ; ne pas fusionner sans demande du propriétaire.
 - Prochaine action : essai du propriétaire.
 
 # Bras et avant-bras réalistes en vue cockpit · claude/tender-turing-fzsdmw
