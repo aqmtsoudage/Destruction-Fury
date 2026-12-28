@@ -7335,3 +7335,15 @@ Claude Code · `claude/cool-thompson-lqhhqv` · base `90e73d18`, puis `main` `61
 - **Défauts communs, non corrigés** : `murOf` (`docs/index.html`) et `_peau` (`tools/veh_mur.py`) ne mesurent pas `btrim`, donc pas un toit noir ; ajouter cette matière. Hayon toujours articulé en haut, alors que la vraie porte arrière s'ouvre de côté. Moyeu nu quand une roue part.
 - **Non vérifié** : iPhone et carte graphique réels ; scintillement en mouvement (seul un calcul des faces confondues a été fait).
 - **État et reprise** : PR 280, fusion demandée par le propriétaire. `main` (PR 278 et 279) intégrée : `pilote`, `chassis_web`, paquets et `veh_mur.py --check` rejoués, OK. Prochaine action : essai du propriétaire sur la version publiée.
+
+## 28 décembre 2026 — Dégâts : vitres et cadres suspendus après une porte arrachée (tous véhicules)
+
+Claude Code · `claude/bold-heisenberg-zujdr0` · base `74a9844b` · suite du défaut signalé dans l'entrée Zouzouki Jimmi (ji) · Web et Godot
+
+- **Avant** — Porte arrachée, les éclats de sa vitre restaient en l'air sur `ji` et `rd`, seuls des 58 véhicules dont la porte emporte la vitre. Sur `rd`, le joint de la vitre arrière restait aussi, et tout ce qui est déclaré « porte » était rattaché à une seule des deux portes du côté : la première sur le web, la dernière sous Godot.
+- **[docs/index.html](docs/index.html)** — `panTakes` (nouvelle) dit si l'ouvrant contient toute la vitre ; `glassDrop` la fait alors disparaître sans reste ; `supCalc` rattache à la porte le joint d'un seul tenant qui fait le tour de cette vitre ; `supOwn` partage les pièces entre les portes d'un même côté selon la longueur.
+- **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** — Mêmes règles : `_takes_pane`, `_sup_seal`, `_sup_abreast` (nouvelles), `_glass_drop`, `_sup_own`, appel dans `_sup_build`.
+- **tools/regression/vitres_portes.js, .gd, .tscn** (nouveaux) — Chaque ouvrant latéral arraché à son tour ; le web cherche par rayons la tôle et les garnitures restées autour de la vitre, Godot compare ses états à ceux du web.
+- **Essai annulé** — Marquer le verre comme appartenant à la porte dans la grille des appuis : un morceau du toit de `rd` partait avec la porte avant.
+- **Contrôles** — `vitres_portes` Standard et xHigh : 58 véhicules, 0 écart, états identiques dans les deux jeux (avec `main` à `a5fdfb2b`). En Standard : `enfoncement_web.js` (`rd`, `ji`, `g1`), `pilote_web.js`, `lots_web.js`, `lots.tscn` (`rd`, `ji`) : 0 écart. Étanchéité de `rd` en Standard, états cote, nu, epave et neuf, 60 000 rayons : 0 écart avant et après (cote, dedans 0,00 → 0,03 ‰). Captures des deux jeux regardées.
+- **Limites** — Aucun changement d'équilibre ni de modèle. Le toit noir de `rd` perd toujours une bande au-dessus de la porte arrière quand elle part : défaut antérieur, non corrigé. Non vérifié : iPhone, Mac, carte graphique réelle, export web de Godot, multijoueur.

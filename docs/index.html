@@ -3472,6 +3472,8 @@ function archIn(V,geo){const T=TYPES[V.id];if(!T||V.tient/* coque modelée : pas
  for(let i=0;i<nv;i++)if(W[i]){const x=Math.abs(P[i*3]),d=M?clamp(x-cab(P[i*3+1],P[i*3+2])-.015,0,.27):.27;P[i*3]-=Math.sign(P[i*3])*d}}
 /* vitres d'un modèle (car_glass.gd) : chaque morceau d'un seul tenant est une vitre, V.pn = [{c centre, n normale, u, v axes, h demi-tailles, k genre}].
    aP par sommet : vitre*4+genre (0 trempée claire : côtés avant ; 1 pare-brise feuilleté ; 2 trempée teintée : côtés arrière, lunette, toit ; 3 cache de phare, jamais brisé), distance au cadre, position dans le plan (m) */
+/* la porte p emporte-t-elle toute la vitre o ? (car_damage.gd : _takes_pane) */
+function panTakes(p,o){const b=p.box;return/^(door|slide|leaf)$/.test(p.lo.k)&&[0,1,2].every(k=>o.c[k]>b[k]-.12&&o.c[k]<b[k+3]+.12)&&(p.lo.k==='leaf'?[0,1]:[1,2]).every(k=>o.lo[k]>b[k]-.03&&o.hi[k]<b[k+3]+.03)}
 function gPanes(V,geo){const P=geo.attributes.position.array,I=geo.index.array,nv=P.length/3,par=new Int32Array(nv),pk=new Map(),A=V.pn||(V.pn=[]),aP=new Float32Array(nv*4),f=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i};
  for(let i=0;i<nv;i++){const k=(Math.round(P[i*3]*500)+20000)*16e8+(Math.round(P[i*3+1]*500)+20000)*4e4+Math.round(P[i*3+2]*500)+20000,j=pk.get(k);if(j===undefined){pk.set(k,i);par[i]=i}else par[i]=j}
  const wd=Int32Array.from(par),C=new Map();for(let t=0;t<I.length;t+=3){const a=f(wd[I[t]]);for(const q of[1,2]){const b=f(wd[I[t+q]]);if(b!==a)par[b]=a}}for(let i=0;i<nv;i++)aP[i*4]=3;
@@ -3713,8 +3715,12 @@ function supBig(B,b,pnl){const s=Math.max(b[3]-b[0],b[4]-b[1],b[5]-b[2])/1.1;let
 function supFar(B,b,pnl){const L=b=>Math.max(b[3]-b[0],b[4]-b[1],b[5]-b[2]),s=L(b)/3;let m=0;for(let i=1;i<B.length;i++){const q=B[i];if(!((pnl>>>i)&1)&&(L(q)<s||[0,1,2].some(k=>b[k]>q[k+3]+.3||q[k]>b[k+3]+.3)))m|=1<<i}return m}
 /* morceaux d'une pièce qui reste, donnés à un ouvrant dont la tôle visible (pt) est à plus de 5 cm : ils ne touchaient que la tôle qui recule avec lui (lamelles de la calandre d'o7), la pièce les garde */
 /* cible de chaque triangle d'une pièce tenue par un genre d'ouvrant (V.tient) : celui de son côté, ou le seul du genre ; null : aucun, elle reste sur la caisse */
-function supOwn(g,tg,k){const P=g.attributes.position.array,I=g.index?g.index.array:null,n=(I?I.length:P.length/3)/3|0,o=new Int8Array(n),at=s=>tg.findIndex(p=>p.me&&p.lo.k===k&&(!p.lo.s||p.lo.s===s))+1,L=[at(1),at(-1)];if(!L[0]&&!L[1])return null;
- for(let t=0;t<n;t++){let x=0;for(let q=0;q<3;q++)x+=P[(I?I[t*3+q]:t*3+q)*3];o[t]=L[x>0?0:1]}return o}
+function* supOwn(g,tg,k){const P=g.attributes.position.array,I=g.index?g.index.array:null,n=(I?I.length:P.length/3)/3|0,o=new Int8Array(n),at=s=>{const l=[];tg.forEach((p,i)=>{if(p.me&&p.lo.k===k&&(!p.lo.s||p.lo.s===s))l.push(i+1)});return l},L=[at(1),at(-1)];if(!L[0].length&&!L[1].length)return null;
+ const V=(t,q)=>(I?I[t*3+q]:t*3+q)*3,sd=t=>P[V(t,0)]+P[V(t,1)]+P[V(t,2)]>0?0:1,zd=(i,z)=>Math.max(tg[i-1].box[2]-z,z-tg[i-1].box[5]),pk=(l,z)=>l.reduce((a,b)=>zd(b,z)<zd(a,z)?b:a);
+ if(L[0].length<2&&L[1].length<2){for(let t=0;t<n;t++)o[t]=L[sd(t)][0]||0;return o}
+ /* plusieurs portes du même côté : chaque morceau d'un seul tenant suit celle qui est à sa hauteur ; un morceau qui court sur deux portes est partagé au joint */
+ const{rt}=yield* supWeld(P,I),C=new Map();for(let t=0;t<n;t++){const c=rt[V(t,0)/3]*2+sd(t);let e=C.get(c);if(!e)C.set(c,e={a:1e9,b:-1e9});for(let q=0;q<3;q++){const z=P[V(t,q)+2];e.a=Math.min(e.a,z);e.b=Math.max(e.b,z)}}
+ for(let t=0;t<n;t++){const h=sd(t),l=L[h],e=C.get(rt[V(t,0)/3]*2+h);if(!l.length)continue;const i=pk(l,(e.a+e.b)/2),b=tg[i-1].box;o[t]=e.a>b[2]-.15&&e.b<b[5]+.15?i:pk(l,(P[V(t,0)+2]+P[V(t,1)+2]+P[V(t,2)+2])/3)}return o}
 function supAway(out,P,I,J,tg,BP,BI){const C=new Map();for(let t=0;t<out.length;t++)if(out[t]){const k=J.w.rt[I?I[t*3]:t*3]*64+out[t];let c=C.get(k);if(!c)C.set(k,c={L:out[t],t:[],b:[1e9,1e9,1e9,-1e9,-1e9,-1e9]});c.t.push(t);for(let q=0;q<3;q++){const i=(I?I[t*3+q]:t*3+q)*3;for(let e=0;e<3;e++){c.b[e]=Math.min(c.b[e],P[i+e]-.05);c.b[e+3]=Math.max(c.b[e+3],P[i+e]+.05)}}}
  for(const{L,t,b}of C.values()){const pt=tg[L-1].pt;if(pt&&!pt.some(u=>{const x=BI[u*3]*3,y=BI[u*3+1]*3,z=BI[u*3+2]*3;let l=0;for(let e=0;e<3;e++){const h=Math.max(BP[x+e],BP[y+e],BP[z+e]),w=Math.min(BP[x+e],BP[y+e],BP[z+e]);if(h<b[e]||w>b[e+3])return false;l=Math.max(l,h-w)}/* un point du triangle, tous les 4 cm, dans la boîte */const n=Math.ceil(l/.04)||1;for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++)if([0,1,2].every(e=>{const v=(BP[x+e]*(n-i-j)+BP[y+e]*i+BP[z+e]*j)/n;return v>=b[e]&&v<=b[e+3]}))return true;return false}))for(const u of t)out[u]=0}return out.some(x=>x)?out:null}
 function* supMesh(G,g,nt,allow,boxes,whole,minf,J,al,side,hw){const P=g.attributes.position.array,I=g.index?g.index.array:null,nv=P.length/3,ntri=(I?I.length:nv)/3|0,out=new Int8Array(ntri);
@@ -5084,8 +5090,8 @@ class Car{
  /* structure modelée derrière l'ouvrant (V.tient) : demi-bloc sous l'aile, feuillures et habitacle sous la porte ; la caisse s'ouvre vraiment */
  nuB(p){return!!(this.pV&&this.pV.tient&&p.lo&&(p.lo.k==='fender'||p.lo.k==='door'&&this.seeIn))}
  shW(){if(this.shWd)return;this.shWd=1;this.root.traverse(q=>{if(q.isMesh&&q.userData.csW)q.castShadow=true})}
- /* vitres trempées d'un ouvrant arraché : elles éclatent avec lui (hayon : dès qu'il s'ouvre, sans reste, le cadre part avec lui) */
- glassDrop(p){const G=this.pd,b=p.box,Z=p.lo&&p.lo.gate?2:1;if(!G||!b)return;let nb=0;this.pV.pn.forEach((o,i)=>{const q=this.pU.uPn.value[i];if(i>=G.length||q.z>=Z||o.k===1||![0,1,2].every(k=>o.c[k]>b[k]-.12&&o.c[k]<b[k+3]+.12))return;const w=q.z;q.z=Z;if(w<.85)this.glassOut(o,++nb)});if(nb&&state!=='attract')glassSnd(this.x,this.z)}
+ /* vitres trempées d'un ouvrant arraché : elles éclatent avec lui (hayon : dès qu'il s'ouvre, sans reste, le cadre part avec lui ; porte qui emporte toute sa vitre : sans reste non plus ; porte coupée sous la vitre : les éclats restent au cadre) */
+ glassDrop(p){const G=this.pd,b=p.box;if(!G||!b)return;let nb=0;this.pV.pn.forEach((o,i)=>{const q=this.pU.uPn.value[i],Z=p.lo&&(p.lo.gate||panTakes(p,o))?2:1;if(i>=G.length||q.z>=Z||o.k===1||![0,1,2].every(k=>o.c[k]>b[k]-.12&&o.c[k]<b[k+3]+.12))return;const w=q.z;q.z=Z;if(w<.85)this.glassOut(o,++nb)});if(nb&&state!=='attract')glassSnd(this.x,this.z)}
  dropPanel(p,kick){p.done=true;this.glassDrop(p);this.shW();this.def=this.def.filter(m=>m!==p.me);if(p.lo.k==='hood'&&(this.eng||p.rev))p.hole();/* percée avant d'être abaissée : la zone se teste sur la tôle en place */p.off();const hole=p.rev||p.lo.gate||this.nuB(p)||(p.lo.k==='hood'&&this.eng)||(this.seeIn&&p.lo.k==='door');if(p.rev)p.rev.visible=true;if(this.eng&&p.lo.k==='hood')this.eng.visible=true;if(hole)p.hole();
   const sh=Math.sin(this.h),ch=Math.cos(this.h),fresh=simT-(p.kt||-9)<.5;let kv=kick;
   if(!kv&&fresh){const k=clamp(p.ks/Math.max(p.th,1),.5,1.5),[nx,nz]=p.kn,wx=-(nx*ch+nz*sh),wz=-(-nx*sh+nz*ch),dv=p.kv||0,sp=clamp(dv*.55,1.2,8)*k;kv=[this.vx*.45+wx*sp*rnd(.35,.8)-wz*sp*rnd(-.7,.7),1.5+sp*.4+Math.random()*1.5,this.vz*.45+wz*sp*rnd(.35,.8)+wx*sp*rnd(-.7,.7)]}
@@ -5172,7 +5178,7 @@ class Car{
   const wj={},wJ=k=>wj[k]||(wj[k]={k}),sml=Object.assign([],{big:[],all:[]}),LB=box.filter((b,i)=>i&&!tg[i-1].me);S.sm={};for(const l of this.lights){const W=supW(l.m,ti),b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=0;i<W.length;i++){const k=i%3;b[k]=Math.min(b[k],W[i]);b[k+3]=Math.max(b[k+3],W[i])}LB.push(b)}
   /* V.tient : pièces rattachées par le modèle à la caisse ('') ou à un genre d'ouvrant, sans calcul de contact ; cell : cellule fixe de l'habitacle, toujours sur la caisse, sans coque modelée */
   const own=m=>{const g=V.groups[m.userData.gi],o=V.tient;return g&&g.key==='cell'?'':o&&g&&g.key in o?o[g.key]:null};
-  for(const m of st)if(own(m)!=null)S.m[key(m)]=own(m)?supOwn(m.geometry,tg,own(m)):null;
+  for(const m of st)if(own(m)!=null)S.m[key(m)]=own(m)?yield* supOwn(m.geometry,tg,own(m)):null;
   for(const m of st){const k=key(m);if(!wj[k]&&m.userData.ckSt&&!(k in S.m))yield* supSmall(m.geometry.attributes.position.array,m.geometry.index?m.geometry.index.array:null,wJ(k),this.T.L/2,sml)}
   /* un morceau qui touche d'autres garnitures (al) attend de savoir ce qu'elles suivent : J.df, étape « chaîne » */
   for(const m of st){const k=key(m);if(k in S.m)continue;/* une vitre reste entière (sinon dents au bas des vitres quand la porte bouge) */const e=!!m.userData.ckInt||!!m.userData.ckSt&&V.groups[m.userData.gi].mat==='glass';S.m[k]=yield* supMesh(G,m.geometry,nt,all,box,e,e?.5:.25,wJ(k),sml.all,k==='b'?ab:null,hw)}
@@ -5215,7 +5221,13 @@ class Car{
   /* grille des ouvrants seuls, gardée pour les pièces et feux ajoutés après (kits, Fury) : supLate */
   const gp=pan.length<16?new Uint16Array(G.m.length):new Int32Array(G.m.length);for(let i=0;i<gp.length;i++){gp[i]=G.m[i]&(pnl|1);if((i&65535)===65535)yield}S.gp={o:G.o,n:G.n,m:gp};
   /* pieds de l'aileron (th 999) : anFlex */
-  for(const q of this.parts)if(!q.me&&q.th>900&&S.a[q.key]&&S.p[q.key]){yield;const f=this.flexInit(q.m,S.a[q.key],tg[S.p[q.key]-1].me.geometry);if(f.ms.length){(S.fx||(S.fx={}))[q.key]=f;if(f.an)S.a[q.key]=f.an}}return S}
+  for(const q of this.parts)if(!q.me&&q.th>900&&S.a[q.key]&&S.p[q.key]){yield;const f=this.flexInit(q.m,S.a[q.key],tg[S.p[q.key]-1].me.geometry);if(f.ms.length){(S.fx||(S.fx={}))[q.key]=f;if(f.an)S.a[q.key]=f.an}}
+  /* joint d'une vitre qu'une porte emporte en entier : le morceau d'un seul tenant qui en fait le tour part avec elle (car_damage.gd : _sup_seal) */
+  const dv=[];pan.forEach((p,i)=>{for(const o of V.pn||[])if(o.k!==1&&panTakes(p,o))dv.push([o,i+1,p.lo.k==='leaf'?[0,1]:[1,2]])});
+  if(dv.length)for(const m of st){const k=key(m);if(own(m)!=null||!m.userData.ckSt)continue;const P=m.geometry.attributes.position.array,I=m.geometry.index?m.geometry.index.array:null,J=wJ(k),{rt}=J.w||(J.w=yield* supWeld(P,I)),v3=(t,q)=>I?I[t*3+q]:t*3+q,n=(I?I.length:P.length/3)/3|0,C=new Map();
+   for(let t=0;t<n;t++){const c=rt[v3(t,0)];let e=C.get(c);if(!e)C.set(c,e={t:[],lo:[1e9,1e9,1e9],hi:[-1e9,-1e9,-1e9]});e.t.push(t);for(let q=0;q<3;q++)for(let a=0;a<3;a++){const x=P[v3(t,q)*3+a];if(x<e.lo[a])e.lo[a]=x;if(x>e.hi[a])e.hi[a]=x}}yield;
+   for(const e of C.values()){const d=dv.find(([o,,ax])=>[0,1,2].every(a=>e.lo[a]>o.lo[a]-.09&&e.hi[a]<o.hi[a]+.09)&&ax.every(a=>e.lo[a]<o.lo[a]+.03&&e.hi[a]>o.hi[a]-.03));if(d){const O=S.m[k]||(S.m[k]=new Int8Array(n));for(const t of e.t)O[t]=d[1]}}}
+  return S}
  /* pièces et feux ajoutés après le modèle (kits, Fury) : posés sur un ouvrant (aileron sur le coffre, compresseur sur le capot), ils le suivent */
  supLate(){const S=this.supV&&this.supV.sup;if(!S||!this.supT)return;const pan=this.supT.slice(0,S.np),G=S.gp,ti=new THREE.Matrix4();this.tilt.updateMatrixWorld(true);ti.copy(this.tilt.matrixWorld).invert();
   const pick=o=>{const c=new Float64Array(pan.length+1);let n=0;o.traverse(q=>{if(q.isMesh){const W=supW(q,ti);n+=W.length/3;supCnt(G,W,c)}});const L=supPick(c,(1<<(pan.length+1))-2,n,.25);return L?pan[L-1]:null};
