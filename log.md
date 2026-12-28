@@ -7076,4 +7076,13 @@ Claude Code · `claude/fervent-fermi-rysjc6` · fusion de `72c11f28` (PR 268, 27
 - **Consignes** — `degats.md` et `vehicule-de-reference.md` disaient encore le pilote et le groupe `int` rigides dans Godot : corrigé, ils restent sous la tôle dans les deux jeux.
 - **Gaine d'`o6` allégée** (entrée précédente) — regardée capot ouvert, web xHigh : anneaux nets. `lots.tscn` xHigh : 5 états, 0 écart.
 - **Page web, chargement jusqu'au menu**, rendu logiciel, Standard, deux passages : avant cette branche 60,4 et 59,7 s ; cette branche sans `main` 64,9 et 61,6 ; `main` seul 61,3 et 62,6 ; réunis 63,8 et 63,2. Soit 1 à 3 s de plus, proche de l'écart entre deux passages. Calcul ajouté au montage : 6 ms (`murOf`, `murAttr`) ; 162 programmes de rendu au lieu de 160. `murOf` par modèle : 6 ms en moyenne en Standard, 11 en xHigh, découpé en tranches de 7 ms au plus.
-- **En cours à ce commit** — `pilote`, `lots`, `mains`, `cockpit_fit`, `cockpit_match`, `crush_box`, chocs et étanchéité d'`o8`, `g1` et `o6` sur le jeu fusionné. Aucun résultat acquis ici.
+
+## 28 décembre 2026 — Jeu fusionné (`72c11f28` intégré) : résultats des essais
+
+Claude Code · `claude/fervent-fermi-rysjc6` · base `f2486d88` · documentation seulement · suite de l'entrée précédente
+
+- **Étanchéité d'`o8` et `g1`**, `main` → fusionné, cinq états, banc hors dépôt, un seul tirage (pixels d'habitacle à travers la tôle) — `o8` Godot Standard : côté 1 172 → 16, tonneau 231 → 0, tout 334 → 49 ; Godot xHigh : 124 → 23, 217 → 0, 372 → 41 ; web Standard : côté 232 → 188, xHigh inchangé. `g1`, qui avait déjà sa retenue : web identique ; Godot, côté 319 → 319 et 391 → 270, tout 6 777 → 6 767 et 8 780 → 7 576. Aucun cas en hausse.
+- **Conformes** — `pilote.gd` 58 véhicules, Standard et xHigh ; `pilote_web.js` `o8`, `g1`, `o6`, Standard et xHigh ; `lots.tscn` `o8` de Low à xHigh, `g1` et `o6` Standard et xHigh, 0 écart ; `lots_web.js` les trois, Standard et xHigh ; `cockpit_fit` les trois ; `cockpit_match` `g1` et `o8` ; `crush_box` `o8` et `g1`, Standard et xHigh ; `mains` `g1` et `o8` dans les deux jeux, Standard ; `test_dfv_packages.py`, `test_web_vehicle_packages.js`.
+- **Chocs regardés** — `o8` et `g1`, Standard et xHigh, avant, côté, tonneau, gros choc, dans les deux jeux ; tous ouvrants arrachés dans Godot (VIDE 0). `o8` au tonneau dans Godot : le casque perçait le toit sur `main`, plus maintenant.
+- **Vu aussi sur `main`, non traité** — `o8`, tonneau : taches de la couleur de caisse sur le toit clair écrasé, dans les deux jeux. Cela tient à l'enfoncement, repris sur une autre branche.
+- **Non vérifié** — iPhone, Mac, carte graphique réelle, rendu Mobile de Godot, export web de Godot, multijoueur. Les 55 autres véhicules n'ont pas été repassés à l'étanchéité après cette fusion, qui ne change ni leurs modèles ni le code de retenue ; `pilote.gd` les a tous repassés.

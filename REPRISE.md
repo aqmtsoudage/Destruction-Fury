@@ -278,7 +278,7 @@
 
 - Méthode réutilisable pour les autres véhicules : « Cellule fermée » dans guides/agents/degats.md ; fonctions `o8_cellule`, `o8_nappe`, `o8_moteur`, `o8_cache`.
 - Planche : guides/vehicules/o8.jpg.
-- Ouvert : casque et bras du pilote commun à travers un toit ou un flanc très écrasé ; IoU de face (97,22 %) et de dos (96,83 %) sous l'objectif, faute de plan d'usine net ; aucun essai sur appareil réel ni en multijoueur.
+- Ouvert : taches de la couleur de caisse sur le toit clair écrasé (tonneau) ; IoU de face (97,22 %) et de dos (96,83 %) sous l'objectif, faute de plan d'usine net ; aucun essai sur appareil réel ni en multijoueur.
 - Prochaine action : essai par le propriétaire sur iPhone et PC.
 
 # o5 · feat/oldschool-mercedes-280sl
