@@ -141,7 +141,6 @@ func _leaf_mat(tex: Texture2D, shade: Texture2D, near: float, cloth: bool) -> Sh
 	m.set_shader_parameter("image", tex)
 	m.set_shader_parameter("loin", near)
 	m.set_shader_parameter("toile", cloth)
-	m.set_shader_parameter("olive", not cloth and Quality.level() > 0)
 	_leafy.append(m)
 	return m
 

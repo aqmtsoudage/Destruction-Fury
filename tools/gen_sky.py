@@ -28,7 +28,6 @@ Sorties dans assets/textures/sky/ :
                     « Simples » (Backdrop.env_cube) : le ciel au-dessus de l'horizon, le sol dessous ;
                     valeurs = luminance linéaire du ciel (couleur affichée « dé-tonemappée »)
                     encodée en sRGB, comme le lit shaders/env_box.gdshader.
-Le ciel « clear » (Stade, Parking) est aussi écrit pour le jeu web : docs/tex/sky_cumulus.jpg et sky_cumulus_4k.jpg.
 Les ciels « afterglow » (City) et « ember » (Casse auto) sont aussi écrits pour le jeu web : docs/tex/sky_<ciel>.jpg
 (2048 x 1024) et docs/tex/env_<ciel>.jpg (le même cube des reflets).
 Le script imprime la couleur moyenne de l'horizon de chaque ciel : à recopier dans
@@ -52,7 +51,6 @@ URL = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/%s_4k.hdr"
 S_MIN = 1.0 - 2.0 * np.pi * 3.0 / 16.0
 CAP = 0.95                     # blanc affiché le plus fort
 SUN_U = 0.5 + np.arctan2(-53.0, 36.0) / (2.0 * np.pi)       # soleil du jour, sd = (−53, 73, −36)
-DAY_U = 0.5 + np.arctan2(-74.0, 37.0) / (2.0 * np.pi)       # soleil de jour du Stade et du Parking, sd = (−74, 48, −37)
 MOON_U = 0.5 + np.arctan2(-20.0, 13.0) / (2.0 * np.pi)      # lumière de la nuit, sd = (−20, 92, −13)
 EVE_U = 0.5 + np.arctan2(-88.0, -19.0) / (2.0 * np.pi)      # ancien soleil bas de City (ciel evening)
 AFTER_U = 0.5 + np.arctan2(-90.0, 5.0) / (2.0 * np.pi)      # lueur du couchant de City : ouest, dans l'axe du boulevard
@@ -63,10 +61,8 @@ DAWN_U = 0.5 + np.arctan2(63.4, -29.6) / (2.0 * np.pi)      # aube de la Clairi�
 # lumineux), u voulu, exposition k, teinte (multiplie la luminance), saturation (affichée),
 # sol des reflets (couleur affichée).
 SKIES = {
-    # Stade et Parking, les deux jeux : petits cumulus sous un ciel pâle. Le soleil de la photo (43°) est ramené à la hauteur de
-    # celui du jeu (30°, sun_el) ; écarts de lumière adoucis, ciel un peu moins vert que la photo.
-    "clear": dict(hdr="sunflowers_puresky", src_u=None, u=DAY_U, k=0.72, soft=0.86, sun_el=(43.0, 30.0),
-                  tint=(1.03, 0.975, 1.06), sat=1.04, ground=(0.30, 0.27, 0.22), web=("cumulus", "4k")),
+    "clear": dict(hdr="kloofendal_48d_partly_cloudy_puresky", src_u=None, u=SUN_U, k=1.0,
+                  tint=(1.0, 1.0, 1.0), sat=1.0, ground=(0.30, 0.27, 0.22)),
     "cloudy": dict(hdr="farm_field_puresky", src_u=None, u=SUN_U, k=0.42,
                    tint=(1.0, 1.0, 1.0), sat=1.0, ground=(0.24, 0.22, 0.19)),
     "rain": dict(hdr="overcast_soil_puresky", src_u=None, u=SUN_U, k=0.3,
@@ -157,9 +153,9 @@ def smoothstep(a, b, x):
     return t * t * (3.0 - 2.0 * t)
 
 
-def to_pano(hdr, W, shift_u, ns=6, lift=0.0, sun_el=None):
+def to_pano(hdr, W, shift_u, ns=6, lift=0.0):
     """Reprojection équivalente (W x 3W/16), sur-échantillonnée en hauteur (ns sous-lignes) ; horizon remonté de
-    lift degrés (dessous : voir lift_haze) ; sun_el = (hauteur du soleil dans la photo, hauteur voulue)."""
+    lift degrés (dessous : voir lift_haze)."""
     Hs, Ws, _ = hdr.shape
     H = W * 3 // 16
     xs = ((np.arange(W, dtype=np.float32) + 0.5) / W + shift_u) * Ws - 0.5
@@ -169,8 +165,6 @@ def to_pano(hdr, W, shift_u, ns=6, lift=0.0, sun_el=None):
         el = np.degrees(np.arcsin(np.clip(s, -1.0, 1.0)))
         if lift:
             el = np.maximum((el - lift) * 90.0 / (90.0 - lift), 0.3)
-        if sun_el:
-            el = np.where(el > 0.0, np.interp(el, (0.0, sun_el[1], 90.0), (0.0, sun_el[0], 90.0)), el)
         ys = np.clip((90.0 - el) / 180.0 * Hs - 0.5, 0.0, Hs - 1.0)
         mx = np.broadcast_to(xs[None, :], (H, W)).astype(np.float32)
         my = np.broadcast_to(ys[:, None], (H, W)).astype(np.float32)
@@ -288,9 +282,9 @@ def add_stars(d, n, seed=11):
     return d + lay * smoothstep(0.42, 0.16, lum)[..., None]
 
 
-def save_web(name, d, q=88, we=2048):
-    """Jeu web : le même ciel en projection équirectangulaire (docs/tex, we x we / 2)."""
-    he = we // 2
+def save_web(name, d, q=88):
+    """Jeu web : le même ciel en projection équirectangulaire (docs/tex, 2048 x 1024)."""
+    he, we = 1024, 2048
     sin_e = np.sin((0.5 - (np.arange(he) + 0.5) / he) * np.pi)
     rows = np.clip((1.0 - sin_e) / (1.0 - S_MIN) * d.shape[0] - 0.5, 0, d.shape[0] - 1)
     src = cv2.resize(d, (we, d.shape[0]), interpolation=cv2.INTER_AREA)
@@ -374,7 +368,7 @@ def main():
         else:
             su = cfg["src_u"]
         print("%s : %s, soleil u = %.4f → %.4f" % (name, cfg["hdr"], su, cfg["u"]))
-        p = to_pano(hdr, 4096, su - cfg["u"], lift=cfg.get("lift", 0.0), sun_el=cfg.get("sun_el"))
+        p = to_pano(hdr, 4096, su - cfg["u"], lift=cfg.get("lift", 0.0))
         d, hz = grade(p, cfg)
         if "lift" in cfg:
             d = lift_haze(d, cfg["lift"])
@@ -387,10 +381,7 @@ def main():
         save_jpg(OUT / ("%s_2k.jpg" % name), d2, 90)
         save_jpg(OUT / ("%s_env.jpg" % name), env_strip(d, hz, cfg["ground"]), 90)
         print("  horizon : Color(%.4f, %.4f, %.4f)" % tuple(hz))
-        if isinstance(cfg.get("web"), tuple):      # (nom du jeu web, "4k" : image de l'onglet PC en plus) ; ses reflets viennent de cenv
-            save_web("sky_%s.jpg" % cfg["web"][0], d)
-            save_web("sky_%s_4k.jpg" % cfg["web"][0], d, we=4096)
-        elif "web" in cfg:
+        if "web" in cfg:
             save_web("sky_%s.jpg" % name, d)
             shutil.copyfile(OUT / ("%s_env.jpg" % name), ROOT / "docs" / "tex" / ("env_%s.jpg" % name))
 

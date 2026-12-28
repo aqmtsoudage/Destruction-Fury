@@ -12,7 +12,7 @@ extends RefCounted
 ## Couleur moyenne (affichée, sRGB) de l'horizon de chaque photo, imprimée par tools/gen_sky.py :
 ## le ciel la prend sous l'horizon, et le brouillard la reprend (perspective atmosphérique).
 const SKIES := {
-	"clear": Color(0.7029, 0.7151, 0.7131),
+	"clear": Color(0.7237, 0.7356, 0.7751),
 	"cloudy": Color(0.6679, 0.6862, 0.7040),
 	"rain": Color(0.5838, 0.5730, 0.5605),
 	"fog": Color(0.6873, 0.6853, 0.6954),
