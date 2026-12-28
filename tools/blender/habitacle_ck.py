@@ -37,6 +37,9 @@ FICHES = {
     'g1': dict(volant=((.305, .335, .875), 65.1, .1755), bras='x4', levier=((.245, 0., .338), (.250, .005, .606)), miroir=((.296, 0., 1.248), .13), noir=2.2, ciel=(1.13, 3.),
                mat={'g1_vinyle': 'ck_vinyl', 'g1_simili': 'ck_leather', 'g1_noir': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
                     'g1_tissu': 'ck_fabric', 'g1_creme': 'ck_fabric', 'suit': 'ck_red'}),
+    'ht': dict(volant=((.330, .360, .900), 66., .1725), bras='x4', levier=((.385, 0., .448), (.372, 0., .608)), miroir=((.262, 0., 1.262), .13), noir=2.4, ciel=(1.275, 3.),
+               mat={'ht_plas': 'ck_vinyl', 'ht_cuir': 'ck_leather', 'ht_moq': 'ck_fabric', 'ht_alu': 'ck_alu', 'ht_ecran': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
+                    'suit': 'ck_red', 'helmet': 'ck_plastic', 'dark': 'ck_plastic'}),
     'rd': dict(volant=((.455, .400, 1.275), 64., .186), bras='x4', levier=((.490, .088, 1.066), (.479, .088, 1.172)), miroir=((.560, 0., 1.688), .16), noir=2.2, ciel=(1.60, 3.),
                mat={'dashm': 'ck_vinyl', 'seatm': 'ck_leather', 'alu': 'ck_plastic', 'chrome': 'ck_chrome', 'ecran': 'ck_mark', 'ciel': 'ck_fabric', 'suit': 'ck_red'}),
     # boîte à touches, sans levier : la pièce « levier » est la touche D de la console (moins de 2 mm de course)
@@ -300,7 +303,7 @@ def main():
                 # bout des branches latérales un peu pincé : la main qui glisse sur la jante passe au-dessus sans la toucher
                 e = np.clip((np.abs(L[:, 0]) - .130) / .025, 0, 1) * (np.abs(L[:, 1]) < .045) * (L[:, 1] > 0) * (d < .163)
                 L[:, 1] *= 1 - .36 * e * e * (3 - 2 * e)
-                if d[q].min() > .160 and d[q].max() < .200 and len(q) > 400:
+                if d[q].min() > .150 and d[q].max() < .205 and len(q) > 400:
                     continue                                              # jante : refaite à la section du kit
                 k = 'ck_alu' if m['n'].startswith('chrome') else F['mat'][m['n']]
                 a, b, uv, tt, _ = plis(L, N @ RM, q, np.zeros(len(q), int))
