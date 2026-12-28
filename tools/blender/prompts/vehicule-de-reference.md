@@ -233,7 +233,8 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `ji` (Zouzouki Jimmi) | Envers des joints de vitre (fin de `ji_volets`) : un joint à une seule face est un trou vu de l'habitacle, même sur une coque étanche. Bande à 5 mm sous la peau, 17 mm sur la vitre, rangée avec l'ouvrant qui la porte | toute caisse à vitres creusées, avec `mur` et `tient` |
 | `ji` | Dessous de plancher et face extérieure du pied de montant avant : sans l'aile, une face tournée vers l'habitacle ne ferme rien de dehors | ailes amovibles |
 | `ji` | `ji_allege` avec `JI_TOL` : en Standard, chaque pièce rapportée perd les triangles qui ne changent pas sa forme, écart de surface mesuré dans les deux sens. Caisse, verre, coque et doublures exclus. Ici 64 300 triangles ramenés à moins de 50 000, caisse identique | budget Standard plein après ajout du moteur et de l'habitacle |
-| `ji` | Vue cockpit d'un modèle à volant à droite : centre du volant à y négatif dans la fiche `FICHES`, clés `hab` et `rhd` ; œil, pilote et main du levier suivent sans code commun | conduite à droite |
+| `ji` | Pièce portée par un ouvrant (roue de secours du hayon) déclarée dans `tient` avec son ouvrant : elle part avec lui au lieu de rester suspendue | roue de secours, échelle ou porte-bagages de hayon |
+| `ji` | `hcb` relevé au niveau du joint dessiné : plus bas, la découpe du capot mord sur la lèvre fixe et son bord se déchiquette | capot à retombée avant |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 

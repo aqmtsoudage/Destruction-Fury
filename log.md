@@ -7250,3 +7250,29 @@ Claude Code · `claude/zealous-johnson-8xwgvh` · base `90e73d18` intégré · W
 - **Portée.** Hauteur mesurée 8 mm sous le plancher de chaque modèle. `rc` et `g1` n'en ont pas besoin. `mx` et `ct` laissés : le châssis s'y voit sous la benne et la citerne. Aucune donnée de jeu, aucun modèle modifié.
 - **Tests, web.** `chassis_web.js`, 58 véhicules en Standard et xHigh : plus aucun écart au-delà de 1 % du plancher et 1 cm ; `cz` garde 0,5 %. `sp` n'a pas de plancher, le châssis y reste seul visible. `web_test.js`, `vide` : 41 véhicules en Standard, 23 en xHigh ; 0 morceau en l'air sauf `mk` (1) et `u4` (4, Standard), à l'identique avant. `lots_web.js` (`ht`, `mv`, `rc`) : 0 écart. `enfoncement_web.js` (`ht`, `mv`, `rc`, `u8`) : OK. `gdparse` : OK.
 - **Non vérifié** : rendu Godot (moteur absent de la machine), iPhone et carte graphique réels.
+
+## 28 décembre 2026 — Zouzouki Jimmi (ji) · Relecture indépendante, corrections et contrôles finaux
+
+Claude Code · `claude/bold-heisenberg-zujdr0` · base [f363f74](https://github.com/aqmtsoudage/Destruction-Fury/commit/f363f746), `main` intégré ([61a52a3](https://github.com/aqmtsoudage/Destruction-Fury/commit/61a52a36), PR 277, conflit dans `log.md` seulement) · Web et Godot · suite et fin de l'entrée « Coque étanche, moteur R06A, habitacle propre et vue cockpit (point d'étape) »
+
+- **Avant.** Hayon arraché, la roue de secours restait suspendue. Un relecteur qui n'avait pas fait le travail a trouvé en plus : dents noires au bord avant du compartiment, écran central gris-brun, bagues d'aérateur argentées, cadrans kaki, plénum trop court, bouchon d'huile absent, tablier sans isolant, ceintures arrière absentes, dos de banquette lisse, deux erreurs dans `guides/ji.md`. En vue cockpit, le cadre de porte dépassait la garniture du montant.
+- **`tools/blender/blend_cars.py`** — fiche `ji` : `spare` et `sparec` dans `tient` (ouvrant `trunk`), `hcb` 1,045 → 1,0512 (la découpe du capot mordait sur la lèvre fixe), `fusmat` ; `ji_coque` (isolant noir du tablier) ; `ji_demibloc` (traverse suivie en neuf points) ; `ji_moteur` (plénum jusqu'au vase de lave-glace, bouchon d'huile, boîtier d'échangeur, serrure) ; `ji_garnitures` (montant et bord du ciel) ; `ji_sieges` (appuie-tête, dos losangé, ceintures arrière en xHigh) ; `ji_ecr` (nouveau), `ji_planche` (dalle noire, tuiles verte et orange, cadrans gris, barre de droite alignée) ; `ji_console` (second porte-gobelet en xHigh) ; `ji_divers` (plafonnier clair) ; `JI_TOL` (moteur 3,4 mm, sièges 3,1 mm). Aucune fonction commune modifiée.
+- **Conduite à gauche**, demandée par le propriétaire pendant ce travail ; le modèle réel n'existe qu'à droite. `JI_YD`, `JI_KP` (nouveau) et `JI_VOL` ; `ji_planche`, `ji_garnitures`, `ji_console` (pédales, frein à main), `ji_moteur` (servofrein à gauche, bloc hydraulique à droite, tubes, faisceau) ; `rhd` retiré de `TYPES.ji` dans `docs/index.html` et `scripts/data/vehicle_types.gd` ; centre du volant de la fiche `ji` de `habitacle_ck.py`. Remplace la conduite à droite de l'entrée précédente.
+- **`tools/blender/habitacle_ck.py`** — matières de la fiche `ji`. **Données** : paquets, modèles, `hab_ji`, fiches du menu et entrée `ji` de `vehicles_meta.gd` refaits ; les 57 autres entrées et paquets sont ceux de `main`.
+- **Guides** — `guides/ji.md` (chiffres, pièges, erreurs corrigées), `vehicule-de-reference.md` (deux apports de plus).
+
+  | | Standard avant le chantier | final | xHigh avant | final | Limite |
+  |---|---:|---:|---:|---:|---:|
+  | Triangles | 49 805 | 49 987 | 138 642 | 172 132 | 50 000 / 200 000 |
+  | Objets | 54 | 55 | 55 | 55 | 55 |
+  | Matières | 24 | 25 | 25 | 25 | 25 |
+  | DFV gzip (octets) | 481 324 | 529 895 | 1 231 624 | 1 565 290 | |
+  | Décompression médiane | 3,2 ms | 3,5 ms | 6,8 ms | 9,3 ms | |
+  | Temps d'image, sept exemplaires et `g1` | 616 ms | 630 ms | 1 964 ms | 1 961 ms | + 10 % |
+
+- **Temps** — Processeur seul (quatre cœurs, sans carte graphique), 640 × 360, Stade ; moyennes de deux passages de 24 images en Standard, trois de 16 en xHigh ; en xHigh, les médianes vont de 1 880 à 1 951 ms (+ 4 %). Mesurés avant les retouches de cette entrée (822 triangles de plus en xHigh, 31 en Standard). Le fichier xHigh n'est chargé que sur ordinateur (`vehTry`, `XQ&&!MOB`).
+- **Contrôles** — EN COURS sur le modèle à conduite à gauche : étanchéité, enfoncement, cockpit, dégâts, lots, deux jeux. Résultats à inscrire ici avant la PR. `WHEELCLASH` 0 en Standard et xHigh.
+- **`miroirs_web.js` en xHigh** — le délai de chargement de 45 s du banc est trop court sans carte graphique : lancé depuis une copie à 300 s, mêmes critères.
+- **Défauts du code commun, non corrigés** — `glassDrop` (`docs/index.html`) et son équivalent dans `car_damage.gd` (`var z := 2.0 if p["lo"].has("gate") else 1.0`) : une porte arrachée laisse les éclats de sa vitre suspendus dans le vide ; correction proposée : passer la vitre à l'état 2 (disparue) aussi pour `door`. `enfoncement.tscn` sans affichage : erreurs de script `bulb_pop` et `add_debris` (`Fx` absent du banc), sans effet sur le résultat.
+- **Non vérifié** — iPhone, Mac, carte graphique réelle, export web de Godot, multijoueur ; scintillement en mouvement jugé par le calcul seulement.
+- **Passation** — PR à ouvrir en brouillon vers `main`. Contrôles finaux en cours. Après toute retouche de l'habitacle, refaire `hab_ji`.
