@@ -32,11 +32,15 @@ FIXE = ('dash', 'seat', 'stcol')
 PILOTE = ('drv', 'helm', 'visor', 'arm', 'leg')
 
 # Fiche d'un véhicule : volant (centre, inclinaison de l'axe sur l'horizontale, rayon ; m, axes de Blender), lois des bras
-# (bras.json : pivot et inclinaison), levier (base du soufflet et centre du pommeau), miroir (centre, rayon), noir (gain des matières sombres), ciel (hauteur, gain de plus au-dessus : sous le toit, seul le renvoi du sol éclaire) et correspondance matière du modèle -> matière du kit.
+# (bras.json : pivot et inclinaison), levier (base du soufflet et centre du pommeau), miroir (centre, rayon), noir (gain des matières sombres), ciel (hauteur, gain de plus au-dessus : sous le toit, seul le renvoi du sol éclaire), jante=1 (garder la jante du modèle : volant à méplat), auto=1 (sélecteur immobile : la main s'y pose, rien ne bouge) et correspondance matière du modèle -> matière du kit.
 FICHES = {
     'g1': dict(volant=((.305, .335, .875), 65.1, .1755), bras='x4', levier=((.245, 0., .338), (.250, .005, .606)), miroir=((.296, 0., 1.248), .13), noir=2.2, ciel=(1.13, 3.),
                mat={'g1_vinyle': 'ck_vinyl', 'g1_simili': 'ck_leather', 'g1_noir': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
                     'g1_tissu': 'ck_fabric', 'g1_creme': 'ck_fabric', 'suit': 'ck_red'}),
+    # Savane : volant à méplat, dont la jante du modèle est gardée (clé jante) ; sélecteur court à volet rouge en guise de levier
+    'rv': dict(volant=((.235, .385, 1.030), 66., .1755), bras='x4', levier=((.350, 0., .690), (.335, 0., .842)), miroir=((.455, 0., 1.480), .20), noir=1.8, ciel=(1.36, 2.4), jante=1, auto=1,
+               mat={'seatm': 'ck_leather', 'tissurv': 'ck_vinyl', 'noirv': 'ck_vinyl', 'dashm': 'ck_plastic', 'pianob': 'ck_plastic', 'alurv': 'ck_alu', 'chromes': 'ck_chrome',
+                    'ecranb': 'ck_mark', 'rougerv': 'ck_red', 'trim': 'ck_plastic'}),
 }
 
 
@@ -292,7 +296,7 @@ def main():
                 # bout des branches latérales un peu pincé : la main qui glisse sur la jante passe au-dessus sans la toucher
                 e = np.clip((np.abs(L[:, 0]) - .130) / .025, 0, 1) * (np.abs(L[:, 1]) < .045) * (L[:, 1] > 0) * (d < .163)
                 L[:, 1] *= 1 - .36 * e * e * (3 - 2 * e)
-                if d[q].min() > .160 and d[q].max() < .200 and len(q) > 400:
+                if not F.get('jante') and d[q].min() > .160 and d[q].max() < .200 and len(q) > 400:
                     continue                                              # jante : refaite à la section du kit
                 k = 'ck_alu' if m['n'].startswith('chrome') else F['mat'][m['n']]
                 a, b, uv, tt, _ = plis(L, N @ RM, q, np.zeros(len(q), int))
@@ -305,13 +309,17 @@ def main():
                 k = 'ck_plastic'
             haut = P[q][:, :, 1].min(1) > F['ciel'][0] * VSC
             for w, g in ((haut, F['ciel'][1] if max(m['c']) < .05 else .5 if k == 'ck_plastic' else 1.), (~haut, 1.)):
-                l = du_levier(P[q]).all(1) if nom == 'dash' else np.zeros(len(q), bool)
+                l = du_levier(P[q]).all(1) if nom == 'dash' and not F.get('auto') else np.zeros(len(q), bool)
                 for piece, z in ((fixe, w & ~l), (lev, w & l)):
                     if z.any():
                         a, b, uv, tt, _ = plis(P, N, q[z], np.zeros(z.sum(), int))
                         piece.add(teinte(m, k, g), a, b, uv, tt)
-    v = next(m for nom, mats, *_ in R['O'] if nom == 'stw' for m in mats if F['mat'].get(m['n']) == 'ck_vinyl')
-    vol.add(('ck_leather', teinte(v)[1], .55), *tore(KIT_R, KIT_r, KIT_rz))
+    if F.get('auto'):                                                     # nœud attendu par les jeux : un triangle d'un millimètre, enfoui sous le sélecteur
+        b = jeu(F['levier'][0]) - (0, .03, 0)
+        lev.add(('ck_plastic', (.02, .02, .02), .6), np.array([b, b + (0, 0, .001), b + (.001, 0, 0)]), np.array([[0, 1., 0]] * 3), np.zeros((3, 2)), np.array([[0, 1, 2]]))
+    if not F.get('jante'):                                                # jante : celle du modèle reste (méplat), à la section du kit dans blend_cars.py
+        v = next(m for nom, mats, *_ in R['O'] if nom == 'stw' for m in mats if F['mat'].get(m['n']) == 'ck_vinyl')
+        vol.add(('ck_leather', teinte(v)[1], .55), *tore(KIT_R, KIT_r, KIT_rz))
     # ---- tri des faces : garder celles que l'œil peut voir, tête bougée de 9 cm
     coins = [oeil + np.array((x, y, z)) * .09 for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
     n0 = fixe.tri()
