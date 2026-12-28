@@ -223,6 +223,7 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `o8` (La Déesse) | Cellule fermée sans `tient` ni `mur` (`o8_cellule`, `o8_nappe`) : parois doublées en pièces fixes, tenues à plus de 6 cm des ouvrants, bavettes jusque sous la tôle. L'habitacle passe en pièces fixes pour plier avec elle | fermer un véhicule livré sans refaire sa caisse ni ses ouvrants ; pour un véhicule refait, prendre la coque de `g1` |
 | `o8` | Moteur avant dans le groupe `malle` avec `engar` (`o8_moteur`), sans `tab` : le tablier est reculé, le moteur raccourci | même cas |
 | `o8` | Facettes jamais vues fondues pour payer les pièces ajoutées (`o8_cache`) | budget de triangles plein |
+| `o2` (La Flèche) | Moteur arrière et cellule complète : `o2_cellule` (cloison entre sièges et moteur, coques des quatre roues, cuves des deux coffres) avec `cell` et un `tient` minimal, qui fait buter les roues repoussées sans refaire la caisse | moteur arrière, ou cellule ajoutée à un véhicule livré |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 

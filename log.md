@@ -7111,3 +7111,14 @@ Claude Code · `claude/tender-turing-fzsdmw` · base `ee6c371` · Web et Godot �
 - **Essai écarté** — Mesure Godot en 480 × 270 : +45 %, faussée par une fenêtre à peine plus grande que le miroir. Miroirs sans soleil ni ombres : aucun gain mesurable, ombres gardées.
 - **Limites** — Rendu logiciel seulement : aucun essai sur iPhone, Mac ou carte graphique réels, ni en multijoueur. Images par seconde non mesurées. Un miroir ne montre pas l'intérieur de la voiture. Godot affiche parfois « 2 resources still in use at exit » à la fermeture du banc (2 passages) ; origine non cherchée.
 - **PR 274**, fusion demandée par le propriétaire. `main` intégré ([b5685a8](https://github.com/aqmtsoudage/Destruction-Fury/commit/b5685a8), PR 273), conflits dans `log.md` et `REPRISE.md` seulement, les deux côtés gardés. Rejoués sur le résultat, sans erreur : `miroirs_web.js` et `miroirs.gd` (`o6`, `g1`, `o8`), `mains.gd` et `lots_web.js` (`o6`).
+
+## 28 décembre 2026 — La Flèche (`o2`) : habitacle fermé, moteur contrôlé sur photos
+
+Claude Code · `claude/brave-johnson-cswp1b` · base `f5fce5cb` · **web et Godot** · modèle d'`o2` seul, aucun code commun modifié
+
+- **Avant** — Tablier, cloison arrière et coques de roue incomplets ou affichés seulement à l'ouverture : capots ou ailes retirés, l'habitacle se voyait du dehors, et la route se voyait du poste de conduite. Moteur schématique à couvercle noir.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — `o2_cellule` (nouvelle) : habitacle fermé par des parois à deux faces, toujours affichées, qui plient avec la caisse. `o2_coffres` : moteur refait d'après photos, coffre avant complété, bocal d'eau et bobine sur leur patte, jante de secours remise à l'endroit. `o2_tuyau` (nouvelle) : tubes allégés en Standard. `o2_habitacle` : ajusté à la cellule. `o2_x` : attaches du capot avant coupées au joint, le crochet part avec le capot. Fiche : `cell`, `tient` minimal.
+- **Paquets** — `docs/veh/{std,xq}/o2.dfv.gz`, `assets/vehicles/o2.glb`, `assets/vehicles/xq/o2.glb`, entrée `o2` de `vehicles_meta.gd`. Standard 47 007 → 49 968 triangles, xHigh 128 755 → 143 470, 45 groupes, WHEELCLASH 0.
+- **Consignes** — [guides/o2.md](guides/o2.md), `guides/agents/degats.md` (cellule avec `tient` minimal, joints, plis creux, contrôle de perçage), `vehicule-de-reference.md` (apport d'`o2`).
+- **Relecture indépendante** — Elle a trouvé une paroi de custode qui perçait la peinture en xHigh, corrigée, ainsi que les pattes manquantes et la jante.
+- **Essais** — Export, `veh_mur.py --check`, import Godot sans `SCRIPT ERROR`. Relevés d'étanchéité et bancs des deux jeux en cours sur cette version : résultats à l'entrée suivante.
