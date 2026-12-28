@@ -7221,4 +7221,5 @@ Claude Code · `claude/loving-noether-43bc1m` · base `0efff42d` · Web et Godot
 - **Essai corrigé.** Passé au hayon, l'encadrement n'était plus dessiné que d'une face : de l'intérieur, on voyait dehors au travers (`etancheite_web.js`, 0,8 ‰ voiture neuve). Face intérieure ajoutée, décalée de 1,5 mm : confondue avec l'autre, le banc la saute.
 - **Poids.** Standard 35 738 triangles, 52 groupes ; xHigh 144 362, 52 groupes ; `hab_wg.glb` 11 909.
 - **Contrôles faits.** Silhouettes fermées, quatre vues : 0 point d'écart dans les deux qualités. WHEELCLASH 0. Lancer de rayons depuis trois points de l'habitacle : la planche n'est plus rencontrée de dos.
+- **Fiches du menu** refaites (`docs/fiches`, `assets/ui/fiches`).
 - **État.** Étanchéité, poste de conduite, chocs, lots et coût relancés sur cette version ; résultats dans l'entrée suivante.
