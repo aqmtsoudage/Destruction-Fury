@@ -94,4 +94,4 @@ func _put(m, c, z: float, h: float, v: float) -> void:
 ## Nez visible : tôle tassée, ou roues avant si elle a reculé derrière elles.
 func _nose(c) -> float:
 	var hl: float = c.damage._crush_g.w
-	return maxf(hl - c.damage._crush.x, c.a + c.wr)
+	return maxf(hl - c.damage.nose(1.0), c.a + c.wr)

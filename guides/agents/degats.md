@@ -61,13 +61,30 @@ Modèle à clé `tient` : une tôle de structure sépare le moteur, l'habitacle,
 Attendu derrière chaque pièce partie : sous l'aile, le demi-bloc et le passage de roue ; sous la porte, la feuillure et l'habitacle ; sous le capot, le compartiment couleur caisse et le moteur ; sous le hayon, son cadre et le coffre garni ; derrière un feu, son logement fermé.
 
 Règles des deux jeux pour ces modèles :
-- Le moteur s'écrase contre le tablier et ne le traverse pas (`CH_FW` et `uFz` sur le web, `tab_z` dans Godot) : un point retenu suit celui du tablier qu'il avait en face, de côté comme en long, à 2,5 cm devant lui plus 0,7 fois son enfoncement. Cette marge couvre les facettes de 16 cm du tablier ; elle est nulle au repos, les durites et le faisceau y touchent donc la tôle.
+- Ce qui entoure le bloc moteur s'écrase contre le tablier et ne le traverse pas (`CH_FW` et `uFz` sur le web, `tab_z` dans Godot) : un point retenu suit celui du tablier qu'il avait en face, de côté comme en long, à 2,5 cm devant lui plus 0,7 fois son enfoncement. Cette marge couvre les facettes de 16 cm du tablier ; elle est nulle au repos, les durites et le faisceau y touchent donc la tôle.
 - L'habitacle et le pilote reculent avec la tôle (`murAttr` et `CH_MUR`, `CarDamage.wall_uv` et `car_part.gdshaderinc`).
-- Un phare ou un feu enfoncé de plus de 45 cm est broyé et disparaît (`lightFlat`, `_light_flat`).
+- Un phare ou un feu dont le recul avant réduction dépasse 45 cm (`amz`, `_an_mz`) est broyé et disparaît (`lightFlat`, `_light_flat`). La tôle visible recule bien moins : ne pas comparer ce seuil au recul affiché.
 - Une roue repoussée bute au fond de son passage.
 - Une pièce du capot ou du hayon part entière : `lo.s` y est le côté de pli, tiré au sort, pas un côté d'appartenance.
 
 Une clé en mètres s'ajoute à `METRIC` (`tools/dfv_to_glb.py`) et à la liste de `vScale` (`docs/index.html`), sinon elle reste à l'échelle réelle. Contrôle : `node tools/regression/etancheite_web.js ids=<id> q=1`, puis `q=3`, chacun sur trois tirages (`graine=4242`, `1111`, `7777`) : les plis dépendent du hasard.
+
+## Enfoncement limité et moteur rigide
+
+La déformation est écrite à quatre endroits, à modifier ensemble : `chDisp` et `chLim` (shader web), `dispAt` et `chLimA` (`docs/index.html`), `dent_disp` et `dent_limit` (`shaders/car_dent.gdshaderinc`), `disp_at` et `_limit` (`car_damage.gd`).
+
+- Deux parts séparées. L'enfoncement voulu (`M`, `m`) additionne bosses et tassement ; les plis, bourrelets, ailes gonflées et capot en toit (`W`, `w`) s'y ajoutent ensuite. Seul l'enfoncement est réduit et saturé. Un choc peu lisible se corrige sur les plis, pas sur la profondeur.
+- L'état des dégâts (`cru`, `_crush`, bosses) garde son ancienne échelle : peinture écaillée, petites pièces (0,3), feux et décrochages en dépendent et partent au même choc qu'avant. Il ne donne plus le recul de la tôle : pour cela, `nose(k)`, `CarDamage.nose` ou `dispAt`, `disp_at`. `ks`, `_crush_k` : rapport entre tassement affiché et état, différent de 1 sur les avants courts, dont la zone est élargie.
+- Un seuil qui décide d'un décrochage (`anRip`, `lightRip`, `lightFlat` ; `_an_rip`, `_light_rip`, `_light_flat`) lit le recul avant réduction (`ripAt`, `_rip_at`), calculé sur la zone d'origine (`g0`, `_zone0`), jamais le recul affiché : sinon les pièces tiennent plus longtemps à chaque baisse de profondeur.
+- Saturation `x / (1 + (x/c)^4)^¼` : presque linéaire au début, jamais de coupure. Limite au bout : 40 % de la distance entre le bout et la charnière du côté du moteur, 50 % de l'autre, 70 % de ces valeurs pour les camions ; flancs 20 cm. Zone d'au moins 0,9 m (0,6 m pour une cabine avancée), mêmes valeurs dans les deux jeux.
+- Longerons : bandes à la moitié de la demi-largeur, à 40 % de la hauteur de caisse, 30 % plus raides en long. Montants, aux bords des portes : 35 % plus raides de côté. Transitions sur 15 à 20 cm.
+- Bloc moteur (`b0`, `b1` ; `_core_a`, `_core_b`) : boîte prise au chargement sur le moteur affiché. Moteur commun : bloc et boîte de vitesses, sans l'arbre ni les accessoires (`engBayGeo`, `EngineBay.build`). Moteur modelé (`moteur` ; avec `malle` : `trunkin` si le moteur est derrière, `malle` s'il est devant, comme `o8`) : 6 à 94 % de la surface sur chaque axe (`coreOf`, `core_own`) ; moins de 400 triangles, c'est un bac à bagages. Sinon, boîte autour de `eng`.
+- Le bloc recule d'un seul tenant, 10 cm au plus, 60 % au plus de la place jusqu'à la cloison, et pivote de 0,05 rad au plus. La tôle s'arrête devant lui ; radiateur, ventilateur, batterie et durites, hors de la boîte, s'écrasent. Presque toute la largeur est retenue devant le bloc : les grands panneaux plats n'ont de sommets qu'à leurs bords et le couperaient sinon.
+- Pas de mur plat : la place devant le bloc ondule de 25 % en largeur, et pare-chocs et traverses se tordent en hauteur (`.08-.17*abs(sin…)`), même quand la tôle bute.
+- Choc de coin : le côté touché se tasse davantage (`er[2]`, `er[3]` ; `core_r.z`, `core_r.w`).
+- Bruits du shader multipliés par `nz` (0 quand les plis sont coupés) : sans plis, processeur et carte graphique donnent le même point.
+
+Contrôle, après toute retouche : `node tools/regression/enfoncement_web.js out=<json>` (`part=0/3` pour découper, sept minutes en trois parts), puis `enfoncement.tscn` avec `web=<json>` (une minute en trois parts, rendu OpenGL sous `xvfb-run`). Les 58 véhicules doivent finir par OK : cibles, bloc à 95 % au moins, tôle jamais au travers, processeur et carte graphique à moins de 5 mm, web et Godot à moins de 2 cm.
 
 ## Module Dégâts réalistes des véhicules
 

@@ -87,6 +87,7 @@ var _flick: Array[Dictionary] = []
 var _drag: Array[Dictionary] = []  # pièces qui pendent et peuvent racler le sol
 var _lim := Vector3.ONE            # demi-dimensions de la carrosserie (limite des déformations)
 var _eng := Vector3.ZERO           # position du moteur (fumée et flammes)
+var _core: Array = []              # bloc moteur affiché : coin bas, coin haut, z de la cloison (vide : aucun)
 var _tab_z := -100.0               # tablier d'une coque modelée : le moteur s'écrase contre lui, jamais au travers
 var _engine: MeshInstance3D        # moteur modélisé sous le capot (caché tant que le capot est en place, voir EngineBay)
 var _hid := {}                     # structure cachée du modèle (groupes hid de blend_cars.py) : clé -> maillage
@@ -121,6 +122,20 @@ var _roof_x := 0.0
 var _bend := Vector4.ZERO          # châssis fléchi : creux au milieu, banane, nez qui pique, queue qui pique (m)
 var _roof_max := 0.12
 var _crush_max := Vector2(0.4, 0.4)
+var _zone0 := Vector2(1.0, -1.0)   # début des zones d'origine (avant, arrière), sans élargissement
+var _crush_k := Vector2.ONE        # tassement affiché / _crush : il occupe toute la zone élargie des avants courts
+# Limites de l'enfoncement et bloc moteur rigide (mêmes noms dans car_dent.gdshaderinc, sans le tiret).
+var _dent_gain := Vector4(1.0, 1.0, 1.0, 9.0)
+var _dent_cap := Vector4(9.0, 9.0, -9.0, 0.0)
+var _posts := Vector4(99.0, 99.0, 99.0, 99.0)
+var _core_a := Vector4.ZERO
+var _core_b := Vector4.ZERO
+var _core_r := Vector4.ZERO
+var _core_max := 0.0               # recul possible du bloc (m)
+var _core_lr := Vector2.ZERO       # recul de chaque côté du bloc (m)
+var _an_mz := 0.0                  # _raw.z, moyenne des accroches (_an_at)
+var _raw := Vector3.ZERO          # recul au dernier point de disp_at, avant réduction et limite (_rip_at)
+var _mz := 0.0                     # poussée en long au dernier point de disp_at, avant limite
 var _zv := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])   # dégâts d'aspect par zone (comme car.zd, mais sans ménager celui qui fonce)
 var _pnl := PackedVector4Array()
 var _soot := 0.0
@@ -143,6 +158,7 @@ const DMG_N := preload("res://assets/textures/damage/car_dmg_n.png")
 static var _cache := {}
 static var _lens_info := {}
 static var _engine_cache := {}      # maillage du moteur par modèle
+static var _core_cache := {}
 static var _hid_cache := {}         # structure cachée par modèle : clé -> maillage fusionné (couleurs dans les sommets)
 static var _hid_src_m: StandardMaterial3D
 static var _sup_cache := {}         # support par modèle et niveau (_support)
@@ -430,6 +446,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 	for p in _parts:
 		_fit_part(p)
 	_setup_crush()
+	_setup_core()
 	_push()
 	# Formes des pièces qui pourront tomber, relevées maintenant : rien à relire en pleine partie.
 	for p in _parts:
@@ -1131,6 +1148,7 @@ func _setup_engine(body_mi: MeshInstance3D, defs: Dictionary, stats: Array[MeshI
 		_hid.erase("moteur")
 	var d: Dictionary = _engine_cache[id]
 	_tab_z = d.get("tab", -100.0)
+	_core = d.get("core", [])
 	_engine = MeshInstance3D.new()
 	_engine.name = "moteur"
 	_engine.mesh = d["mesh"]
@@ -1161,7 +1179,7 @@ func _own_engine(ms: Array) -> Dictionary:
 			a[Mesh.ARRAY_COLOR] = c
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		ks.append(String(mi.name).split("__")[2])
-	return {"mesh": mesh, "mats": ks, "tab": float(_m["tab"])}
+	return {"mesh": mesh, "mats": ks, "tab": float(_m["tab"]), "core": core_own(range(mesh.get_surface_count()).map(func(i: int) -> Array: return mesh.surface_get_arrays(i)), _m["tab"])}
 
 
 ## Compartiment modelé (coque, clé tient ; web : engBay) : le moteur se loge entre le tablier, les demi-blocs, le plancher et le
@@ -1236,6 +1254,11 @@ func _setup_hid() -> void:
 	if not _hid_cache.has(id):
 		_hid_cache[id] = _merge_hid(_hid)
 	var merged: Dictionary = _hid_cache[id]
+	var ek := "trunkin" if _eng.z < 0.0 else "malle"      # moteur modelé : derrière les sièges, ou dans malle s'il est devant (o8)
+	if merged.has(ek) and merged.has("malle"):
+		if not _core_cache.has(id):
+			_core_cache[id] = core_own([(merged[ek] as ArrayMesh).surface_get_arrays(0)])
+		_core = _core_cache[id]
 	var parent: Node = (_hid.values()[0] as Array)[0].get_parent()
 	for key: String in _hid:
 		for mi: MeshInstance3D in _hid[key]:
@@ -1463,9 +1486,12 @@ func _setup_crush() -> void:
 	var hz = _m.get("hz")
 	var tz = _m.get("tz")
 	var cab := bool(_m.get("cabover", false))
-	var zf := float(hz[0]) + 0.05 if hz != null else hl - (0.6 if cab else 1.0)
-	var zr := float(tz[0]) - 0.05 if tz != null else -hl + 1.0
+	var zf0 := float(hz[0]) + 0.05 if hz != null else hl - 1.0
+	var zr0 := float(tz[0]) - 0.05 if tz != null else -hl + 1.0
+	var zf := minf(zf0, hl - (0.6 if cab else 0.9))
+	var zr := maxf(zr0, -hl + 0.9)
 	_crush_g = Vector4(zf, zr, by, hl)
+	_zone0 = Vector2(zf0, zr0)
 	var boxes: Dictionary = _m.get("boxes", {})
 	var gb: Array = boxes.get("glass", [0.0, 0.0, -hl * 0.4, 0.0, 0.0, hl * 0.4])
 	_roof_front = float(_m["zWF"]) if car.type_id in ["cy", "jp"] and _m.get("zWF") != null else hl + 1.0
@@ -1473,11 +1499,119 @@ func _setup_crush() -> void:
 	var truck: bool = _t["cat"] == "truck"
 	var bot: Variant = _m.get("bot")
 	_frame_y = maxf(float(_t["ride"]), float(bot) if bot != null else 0.0) + (0.2 if truck else 0.1) + float(_t.get("ub", 0.0))
-	_crush_max = Vector2(minf(0.15 if cab else 0.72, (hl - zf) * 0.6), minf(0.68, (zr + hl) * 0.6)) * (0.7 if truck else 1.0)
+	# _crush garde l'échelle d'origine : décrochages et petites pièces en dépendent.
+	var c0 := Vector2(minf(0.72, (hl - zf0) * 0.6), minf(0.68, (zr0 + hl) * 0.6))
+	_crush_max = c0 * (0.7 if truck else 1.0)
+	_crush_k = Vector2(minf(0.72, (hl - zf) * 0.6), minf(0.68, (zr + hl) * 0.6)) / c0
+	# Part de l'enfoncement gardée et limites : 40 % de la zone côté moteur, 50 % de l'autre (_setup_core), 20 cm sur les flancs.
+	var tk := 0.7 if truck else 1.0
+	_dent_gain = Vector4(0.225 * (hl - zf), 0.225 * (zr + hl), 0.136, 0.2 * tk)
+	_dent_cap = Vector4(0.4 * (hl - zf) * tk, 0.4 * (zr + hl) * tk, float(_t["W"]) * 0.25, float(_t["ride"]) + float(_t["H"]) * 0.4)
 	# Toit : il s'arrête à 6 cm au-dessus des yeux du pilote (vue cockpit) ; le panneau s'affaisse
 	# encore de 45 % au milieu (car_dent.gdshaderinc), d'où le facteur 1,45.
 	var eye := CarCockpit.eye(car.type_id, false) # limite historique de déformation, indépendante du cadrage
 	_roof_max = clampf((_top - eye.y - 0.06) / 1.45, 0.05, 0.28)
+
+
+## Bloc moteur rigide : celui qui est affiché (moteur commun ou modelé, _engine_cache), à défaut une boîte autour de _m.eng.
+## Le côté sans moteur s'enfonce un peu plus ; les montants sont les bords des portes. Même calcul : coreInit (jeu web).
+func _setup_core() -> void:
+	var c: Array = _core
+	if c.is_empty():
+		c = [_eng - Vector3(0.35, 0.3, 0.4), _eng + Vector3(0.35, 0.3, 0.4), _eng.z - signf(_eng.z) * 0.6]
+	var a: Vector3 = c[0]
+	var b: Vector3 = c[1]
+	var sg := 1.0 if a.z + b.z > 0.0 else -1.0
+	_core_a = Vector4(a.x, a.y, a.z, c[2])
+	_core_b = Vector4(b.x, b.y, b.z, sg)
+	_core_max = minf(0.1, 0.6 * maxf(0.0, a.z - _core_a.w if sg > 0.0 else _core_a.w - b.z))
+	if sg > 0.0:
+		_dent_cap.y *= 1.25
+	else:
+		_dent_cap.x *= 1.25
+	var zs: Array[float] = []
+	for p in _parts:
+		if not p.has("box") or not p.has("lo") or not p["lo"]["k"] in ["door", "slide"]:
+			continue
+		var bx: AABB = p["box"]
+		for z: float in [bx.position.z, bx.end.z]:
+			if zs.size() < 4 and not zs.any(func(v: float) -> bool: return absf(v - z) < 0.35):
+				zs.append(z)
+	while zs.size() < 4:
+		zs.append(99.0)
+	_posts = Vector4(zs[0], zs[1], zs[2], zs[3])
+
+
+## Le bloc recule quand la tôle bute sur lui : chaque côté selon la poussée devant lui, jamais en arrière.
+func _core_step() -> void:
+	var sg := _core_b.w
+	if sg == 0.0:
+		return
+	var hl := _crush_g.w
+	var room := 0.85 * maxf(0.05, (hl - _core_b.z if sg > 0.0 else hl + _core_a.z) - 0.09)
+	var x := (_core_b.x - _core_a.x) * 0.5
+	var xc := (_core_a.x + _core_b.x) * 0.5
+	for i in 2:
+		disp_at(Vector3(xc + (x if i else -x), (_core_a.y + _core_b.y) * 0.5, sg * hl))
+		var s := absf(_mz) * (_dent_gain.x if sg > 0.0 else _dent_gain.y)
+		_core_lr[i] = maxf(_core_lr[i], _core_max * smoothstep(0.0, 1.0, (s - 0.5 * room) / room))
+	_core_r.x = (_core_lr.x + _core_lr.y) * 0.5
+	_core_r.y = clampf((_core_lr.y - _core_lr.x) / (2.0 * x), -0.05, 0.05)
+
+
+## Bloc d'un moteur modelé : 6 à 94 % de la surface de ses tôles sur chaque axe, sans les grandes parois (jeu web : coreOf).
+## ms : tableaux de maillages ; tab : z de la cloison, sinon le fond de la pièce. Renvoie [coin bas, coin haut, cloison].
+static func core_own(ms: Array, tab: Variant = null) -> Array:
+	var tri := PackedVector4Array()      # centre, surface
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	var sum := 0.0
+	for a: Array in ms:
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var ix := PackedInt32Array()
+		if a[Mesh.ARRAY_INDEX] != null:
+			ix = a[Mesh.ARRAY_INDEX]
+		var n := ix.size() if not ix.is_empty() else v.size()
+		for t in range(0, n - 2, 3):
+			var p := v[ix[t]] if not ix.is_empty() else v[t]
+			var q := v[ix[t + 1]] if not ix.is_empty() else v[t + 1]
+			var r := v[ix[t + 2]] if not ix.is_empty() else v[t + 2]
+			if maxf(p.distance_to(q), maxf(q.distance_to(r), r.distance_to(p))) > 0.55:
+				continue
+			var c := (p + q + r) / 3.0
+			var s := (q - p).cross(r - p).length()
+			tri.append(Vector4(c.x, c.y, c.z, s))
+			lo = lo.min(c)
+			hi = hi.max(c)
+			sum += s
+	if tri.size() < 400:      # bac à bagages : le moteur n'est pas là
+		return []
+	var a0 := Vector3.ZERO
+	var b0 := Vector3.ZERO
+	for e in 3:
+		var l := []
+		for t in tri:
+			l.append(Vector2(t[e], t.w))
+		l.sort()
+		var s := 0.0
+		var got := false
+		for t: Vector2 in l:
+			s += t.y
+			if not got and s >= 0.06 * sum:
+				a0[e] = t.x
+				got = true
+			if s >= 0.94 * sum:
+				b0[e] = t.x
+				break
+	return [a0, b0, (float(tab) if tab != null else lo.z) if a0.z > 0.0 else hi.z]
+
+
+## Recul visible du bout avant (side 1) ou arrière (-1) à hauteur de pare-chocs : la tôle la plus en avant touche la première.
+func nose(side: float) -> float:
+	var m := 9.0
+	for x: float in [-0.6, -0.3, 0.0, 0.3, 0.6]:
+		m = minf(m, -side * disp_at(Vector3(x * float(_t["W"]) * 0.5, float(_t["ride"]) + float(_t["H"]) * 0.5, side * _crush_g.w)).z)
+	return maxf(m, 0.0)
 
 
 # ================================================================ déformations
@@ -1558,27 +1692,29 @@ func dent(l: Vector3, n: Vector3, depth: float, R: float, ding := false) -> bool
 
 ## Déformation en p dans l'état st (freeze), plis compris si wr (dent_wr) en a : forme d'une pièce arrachée (DebrisShape).
 func disp_in(st: Dictionary, p: Vector3, wr := Vector3.ZERO) -> Vector3:
-	var now := [_dc, _dv, _crush, _roof_x, _bend]
+	var now := [_dc, _dv, _crush, _roof_x, _bend, _core_r]
 	_dc = st["dc"]
 	_dv = st["dv"]
 	_crush = st["crush"]
 	_roof_x = st["roof_x"]
 	_bend = st["bend"]
+	_core_r = st["core_r"]
 	var d := disp_at(p, wr)
 	_dc = now[0]
 	_dv = now[1]
 	_crush = now[2]
 	_roof_x = now[3]
 	_bend = now[4]
+	_core_r = now[5]
 	return d
 
 
 ## La voiture continue de se froisser : la pièce node, qui la quitte, garde la forme qu'elle a. Ses matières déformables sont
 ## copiées (mêmes shaders) avec l'état du moment, partagées tant que la voiture n'a pas changé. Renvoie cet état.
 func freeze(node: Node3D) -> Dictionary:
-	var k := hash([_dc, _dv, _crush, _roof_x, _bend])
+	var k := hash([_dc, _dv, _crush, _roof_x, _bend, _core_r])
 	if int(_frz.get("k", 0)) != k:
-		_frz = {"k": k, "m": {}, "dc": _dc.duplicate(), "dv": _dv.duplicate(), "crush": _crush, "roof_x": _roof_x, "bend": _bend}
+		_frz = {"k": k, "m": {}, "dc": _dc.duplicate(), "dv": _dv.duplicate(), "crush": _crush, "roof_x": _roof_x, "bend": _bend, "core_r": _core_r}
 	var ms: Dictionary = _frz["m"]
 	for q: Node in [node] + node.find_children("*", "MeshInstance3D", true, false):
 		var mi := q as MeshInstance3D
@@ -1606,6 +1742,7 @@ static func _put(m: ShaderMaterial, st: Dictionary) -> void:
 	m.set_shader_parameter("crush", st["crush"])
 	m.set_shader_parameter("roof_x", st["roof_x"])
 	m.set_shader_parameter("bend", st["bend"])
+	m.set_shader_parameter("core_r", st["core_r"])
 
 
 # Bruits de car_dent.gdshaderinc (dh, dn, dr), pour quelques points d'une pièce qui tombe.
@@ -1653,7 +1790,9 @@ func disp_at(p: Vector3, wr := Vector3.ZERO) -> Vector3:
 	# Même transition entre la baie et le pavillon que dans dent_disp.
 	var pane := smoothstep(_roof_front - 0.32, _roof_front, p.z) if _crush.z > 0.0 else 0.0
 	var panel := smoothstep(0.76, 1.0, (p.y - _crush_g.z) / maxf(0.1, _crush_h.x - _crush_g.z)) * (1.0 - pane) if _crush.z > 0.0 else 1.0
-	var d := Vector3.ZERO
+	var m := Vector3.ZERO      # enfoncement voulu
+	var o := Vector3.ZERO      # plis, bourrelets, ailes gonflées
+	var raw := Vector3.ZERO    # recul avant réduction et limite
 	for i in MAX_DENTS:
 		var c := _dc[i]
 		if c.w <= 0.0:
@@ -1668,7 +1807,7 @@ func disp_at(p: Vector3, wr := Vector3.ZERO) -> Vector3:
 		q.x *= lerpf(1.0, lerpf(0.72, 0.5, smoothstep(0.6, 1.2, c.w)), an.z)
 		q.z *= lerpf(1.0, lerpf(0.72, 0.36, smoothstep(0.5, 1.1, c.w)), sw)
 		var r := q.length()
-		if r > c.w * 1.7:
+		if r > c.w * 1.91:
 			continue
 		var u := q / maxf(r, 1e-4)
 		var w := _dv[i].w
@@ -1676,30 +1815,40 @@ func disp_at(p: Vector3, wr := Vector3.ZERO) -> Vector3:
 		var s := r / (c.w * lob)
 		var f := 1.0 - smoothstep(0.58, 0.95, s)
 		f = lerpf(f, pow(1.0 - minf(s, 1.0), 1.5), maxf(sw, sz) * smoothstep(0.45, 1.0, c.w) * 0.4)
-		var depth := a * f
+		var depth := a * f * _dent_gain.z
+		var j := 0.0
 		if wr.y > 0.0 and f > 0.003 and f < 0.997:
-			f += _wrinkle(wr, f, v / maxf(a, 1e-4), q, w) * minf(a, 0.3) / maxf(a, 1e-4)
+			j += _wrinkle(wr, f, v / maxf(a, 1e-4), q, w) * minf(a, 0.3) / maxf(a, 1e-4)
 		if s > 0.8 and s < 1.5:      # tôle qui bombe autour du creux (rim du shader)
-			f -= smoothstep(0.8, 1.0, s) * (1.0 - smoothstep(1.0, 1.5, s)) * 0.23 * minf(a, 0.3) / a
+			j -= smoothstep(0.8, 1.0, s) * (1.0 - smoothstep(1.0, 1.5, s)) * 0.23 * minf(a, 0.3) / a
+		var l := panel if v.y < -0.9 * a else 1.0
+		var l0 := 0.0 if r > c.w * 1.7 else l
 		if sw > 0.0 and p.y < _frame_y + 0.25:
 			var e := _crush_h.y + signf(v.x) * p.x
-			f *= lerpf(1.0, minf(1.0, maxf(depth - maxf(e - 0.1, 0.0), 0.45 * maxf(depth - 0.1, 0.0)) / depth) * (1.0 - 0.8 * smoothstep(0.2, 0.8, absf(p.z - c.z) / _crush_g.w)) if depth > 1e-3 else 0.0, sw * (1.0 - smoothstep(_frame_y, _frame_y + 0.25, p.y)))
-		d += v * f * (panel if v.y < -0.9 * a else 1.0)
+			var d0 := a * f
+			l0 *= lerpf(1.0, minf(1.0, maxf(d0 - maxf(e - 0.1, 0.0), 0.45 * maxf(d0 - 0.1, 0.0)) / d0) * (1.0 - 0.8 * smoothstep(0.2, 0.8, absf(p.z - c.z) / _crush_g.w)) if d0 > 0.001 else 0.0, sw * (1.0 - smoothstep(_frame_y, _frame_y + 0.25, p.y)))
+			l *= lerpf(1.0, minf(1.0, maxf(depth - maxf(e - 0.1, 0.0), 0.45 * maxf(depth - 0.1, 0.0)) / maxf(depth, 0.01)) * (1.0 - 0.8 * smoothstep(0.2, 0.8, absf(p.z - c.z) / _crush_g.w)), sw * (1.0 - smoothstep(_frame_y, _frame_y + 0.25, p.y)))
+		m += v * f * l
+		raw += v * (f + j) * l0
+		o += v * Vector3(0.35 + 0.64 * smoothstep(0.4, 0.6, a), 1.0, 0.5) * j * l
 	var hl := _crush_g.w
-	if _crush.x > 0.0 and p.z > _crush_g.x:
-		var t := clampf((p.z - _crush_g.x) / (hl - _crush_g.x), 0.0, 1.0)
-		var top := smoothstep(_crush_g.z - 0.2, _crush_g.z + 0.02, p.y)
-		var fold := (1.0 - absf(2.0 * t - 0.9) / 1.1) * smoothstep(0.0, 0.12, t)
-		d.z -= _crush.x * t
-		d.y += _crush.x * (0.36 + (0.16 * _pleat(p, t, 0.0) if wr.y > 0.0 else 0.0)) * fold * top
-		d.x += signf(p.x) * _crush.x * 0.28 * sin(PI * t) * smoothstep(_crush_h.y * 0.55, _crush_h.y * 0.92, absf(p.x)) * 1.05
-	if _crush.y > 0.0 and p.z < _crush_g.y:
-		var t := clampf((_crush_g.y - p.z) / (hl + _crush_g.y), 0.0, 1.0)
-		var top := smoothstep(_crush_g.z - 0.2, _crush_g.z + 0.02, p.y)
-		var fold := (1.0 - absf(2.0 * t - 0.9) / 1.1) * smoothstep(0.0, 0.12, t)
-		d.z += _crush.y * t
-		d.y += _crush.y * (0.32 + (0.16 * _pleat(p, t, 1.0) if wr.y > 0.0 else 0.0)) * fold * top
-		d.x += signf(p.x) * _crush.y * 0.26 * sin(PI * t) * smoothstep(_crush_h.y * 0.55, _crush_h.y * 0.92, absf(p.x)) * 1.05
+	# Tassement de zone ; pour les décrochages (raw), celui de la zone d'origine (_zone0).
+	for e in 2:
+		var sd := 1.0 if e == 0 else -1.0
+		var c := _crush[e]
+		if c <= 0.0:
+			continue
+		if sd * p.z > sd * _crush_g[e]:
+			var k: float = c * _crush_k[e] * (1.0 + _core_r[2 + e] * clampf(p.x / _crush_h.y, -1.0, 1.0))
+			m.z -= sd * k * _zone_t(p, e, _crush_g[e])
+			o += _zone_fold(p, e, k, _crush_g[e], wr.y > 0.0)
+			o.y += k * _zone_t(p, e, _crush_g[e]) * (0.08 - 0.17 * absf(sin(p.x * 3.3 + (0.7 if e == 0 else 2.0))) + 0.03 * sin(p.x * 11.0 + p.y * 3.0))      # pare-chocs et traverses se tordent
+		if sd * p.z > sd * _zone0[e]:
+			raw.z -= sd * c * _zone_t(p, e, _zone0[e])
+			raw += _zone_fold(p, e, c, _zone0[e], false)
+	_mz = m.z
+	var d := _limit(p, m, o)
+	raw -= d
 	if _crush.z > 0.0 and p.y > _crush_g.z:
 		var k := clampf((p.y - _crush_g.z) / maxf(0.1, _crush_h.x - _crush_g.z), 0.0, 1.0)
 		k *= smoothstep(_crush_h.z - 0.5, _crush_h.z + 0.1, p.z) * (1.0 - smoothstep(_crush_h.w - 0.1, _crush_h.w + 0.5, p.z))
@@ -1717,7 +1866,82 @@ func disp_at(p: Vector3, wr := Vector3.ZERO) -> Vector3:
 		d.y += _bend.x * (1.0 - zn * zn) - _bend.z * zp * zp - _bend.w * zm * zm
 		d.x += _bend.y * (1.0 - zn * zn)
 	var lim := Vector3(_lim.x * 0.5, _lim.y * 0.5, _lim.z * 0.42)
+	_raw = (raw + d).clamp(-lim, lim)
 	return d.clamp(-lim, lim)
+
+
+## Avancée dans la zone tassée e (0 avant, 1 arrière) qui commence en gz : 0 au début, 1 au bout.
+func _zone_t(p: Vector3, e: int, gz: float) -> float:
+	var hl := _crush_g.w
+	return clampf((p.z - gz) / (hl - gz) if e == 0 else (gz - p.z) / (hl + gz), 0.0, 1.0)
+
+
+## Capot en toit et ailes gonflées d'une zone tassée de k mètres.
+func _zone_fold(p: Vector3, e: int, k: float, gz: float, pleat: bool) -> Vector3:
+	var t := _zone_t(p, e, gz)
+	var top := smoothstep(_crush_g.z - 0.2, _crush_g.z + 0.02, p.y)
+	var fold := (1.0 - absf(2.0 * t - 0.9) / 1.1) * smoothstep(0.0, 0.12, t)
+	return Vector3(signf(p.x) * k * (0.28 if e == 0 else 0.26) * sin(PI * t) * smoothstep(_crush_h.y * 0.55, _crush_h.y * 0.92, absf(p.x)) * 1.05,
+		k * ((0.36 if e == 0 else 0.32) + (0.16 * _pleat(p, t, float(e)) if pleat else 0.0)) * fold * top, 0.0)
+
+
+## Recul avant limite : les pièces lâchent au même choc quelle que soit la profondeur affichée.
+func _rip_at(p: Vector3) -> Vector3:
+	disp_at(p)
+	return _raw
+
+
+static func _sat(x: float, c: float) -> float:
+	var q := x * x / (c * c)
+	return x / sqrt(sqrt(1.0 + q * q))
+
+
+## Même calcul que dent_limit (car_dent.gdshaderinc) : enfoncement voulu m réduit et saturé, plis w, bloc moteur rigide.
+func _limit(p: Vector3, m: Vector3, w: Vector3) -> Vector3:
+	var hl := _crush_g.w
+	var front := p.z > 0.0
+	var t := clampf((p.z - _crush_g.x) / (hl - _crush_g.x) if front else (_crush_g.y - p.z) / (hl + _crush_g.y), 0.0, 1.0)
+	var cap := _dent_cap.x if front else _dent_cap.y
+	var q := 0.0
+	for i in 4:
+		q = maxf(q, 1.0 - smoothstep(0.06, 0.22, absf(p.z - _posts[i])))
+	var post := 1.0 - 0.35 * q
+	var rail := 1.0 - 0.3 * (1.0 - smoothstep(0.03, 0.2, absf(absf(p.x) - _dent_cap.z))) * (1.0 - smoothstep(0.08, 0.25, absf(p.y - _dent_cap.w)))
+	m.x *= _dent_gain.z * post
+	m.z *= lerpf(_dent_gain.y, _dent_gain.x, smoothstep(-0.5, 0.5, p.z)) * rail
+	var cx := _dent_gain.w * post
+	if _core_b.w == 0.0:
+		return Vector3(_sat(m.x, cx), m.y, _sat(m.z, (0.05 + cap * t) * rail)) + w
+	var a := Vector3(_core_a.x, _core_a.y, _core_a.z)
+	var b := Vector3(_core_b.x, _core_b.y, _core_b.z)
+	var c := (a + b) * 0.5
+	var h := (a - p).max(p - b).max(Vector3.ZERO)
+	var sg := _core_b.w
+	var r := _core_r.x + _core_r.y * (p.x - c.x)
+	var ri := maxf(r, 0.0) if (1.0 if front else -1.0) == sg else 0.0
+	var o := p.z - b.z if front else a.z - p.z
+	var up := p.y - b.y
+	var kx := smoothstep(-0.5, 0.0, o)
+	var wv := (1.0 - smoothstep(0.45 * kx, 0.3 + 0.65 * kx, h.x)) * (1.0 - smoothstep(0.4 * kx, 0.25 + 0.65 * kx, a.y - p.y))
+	var cn := lerpf(cap, minf(cap, ri + 0.85 * maxf((hl - b.z if front else hl + a.z) - 0.09, 0.0)), wv * (1.0 - smoothstep(0.1, 0.5, up)))
+	var k := smoothstep(0.0, 0.15, o)
+	wv *= 1.0 - smoothstep(0.2 * k, 0.08 + 0.37 * k, up)
+	var cz := 0.05 + cn * t
+	cz = lerpf(cz, minf(cz, ri + 0.85 * maxf(o - 0.09, 0.0)) * (0.75 + 0.25 * sin(p.x * 6.5 + p.y * 4.1 + 1.0)), wv) * rail + 0.002
+	m.z = _sat(m.z, cz)
+	w.z = lerpf(w.z, _sat(w.z, 0.6 * maxf(o - 0.08 + ri - absf(m.z), 0.0) + 0.001), wv)
+	var wx := (1.0 - smoothstep(0.0, 0.15, h.y)) * (1.0 - smoothstep(0.0, 0.15, h.z))
+	m.x = _sat(m.x, lerpf(cx, minf(cx, 0.78 * h.x), wx) + 0.002)
+	w.x = lerpf(w.x, _sat(w.x, 0.6 * maxf(h.x - absf(m.x), 0.0) + 0.001), wx)
+	var d := m + w
+	var z := p.z + d.z
+	var wt := (1.0 - smoothstep(0.0, 0.2, h.x)) * (1.0 - smoothstep(0.0, 0.2, maxf(maxf(a.z - z, z - b.z), 0.0))) * smoothstep(-0.05, 0.0, up)
+	if d.y < 0.0:
+		d.y = lerpf(d.y, _sat(d.y, 0.7 * maxf(up, 0.0) + 0.002), wt)
+	var s := (p.z - _core_a.w) * sg
+	var l := a.z - _core_a.w if sg > 0.0 else _core_a.w - b.z
+	h.z = maxf(maxf(p.z - b.z if sg > 0.0 else a.z - p.z, -s), 0.0)
+	return d.lerp(Vector3(sg * _core_r.y * (p.z - c.z), 0.0, -sg * r) * clampf(s / maxf(l, 0.01), 0.0, 1.0), 1.0 - smoothstep(0.0, 0.03, h.length()))
 
 
 ## Part du châssis dans disp_at (vrille et flexion seulement, sans les bosses) : les roues la suivent
@@ -1741,11 +1965,15 @@ func chassis_at(p: Vector3) -> Vector3:
 ## Recul moyen de la tôle aux points d'accroche d'une pièce ou d'un feu (_sup_anc), à défaut à son pivot.
 func _an_at(e: Dictionary) -> Vector3:
 	if not e.has("an"):
-		return disp_at(e["p0"])
+		var d := disp_at(e["p0"])
+		_an_mz = _raw.z
+		return d
 	var s := Vector3.ZERO
+	_an_mz = 0.0
 	var an: PackedVector3Array = e["an"]
 	for a in an:
 		s += disp_at(a)
+		_an_mz += _raw.z / an.size()
 	return s / an.size()
 
 
@@ -2025,7 +2253,7 @@ func _an_rip(p: Dictionary) -> bool:
 	var mx := 0.05 if mir else 0.1      # un rétroviseur casse plus tôt
 	var d := PackedVector3Array()
 	for a in an:
-		d.append(disp_at(a))
+		d.append(_rip_at(a))
 	if an.size() < 2:
 		return false
 	var mean := 0.0
@@ -2059,19 +2287,24 @@ func _an_rip(p: Dictionary) -> bool:
 
 ## Feu en barrettes : l'une d'elles s'écarte de plus de 5 cm de son boîtier.
 func _light_rip(l: Dictionary) -> bool:
-	var m := _an_at(l)
+	var d := PackedVector3Array()
+	var m := Vector3.ZERO
 	for a: Vector3 in l["an"]:
-		if disp_at(a).distance_to(m) > 0.05:
+		d.append(_rip_at(a))
+		m += d[-1] / (l["an"] as PackedVector3Array).size()
+	for q in d:
+		if q.distance_to(m) > 0.05:
 			return true
 	return false
 
 
-## Coque étanche modelée : un feu enfoncé de plus de 45 cm est broyé dans la tôle repliée, logement et fils compris (sinon il
+## Coque étanche modelée : un feu dont le recul avant réduction (`_an_mz`) dépasse 45 cm est broyé dans la tôle repliée, logement et fils compris (sinon il
 ## perce la cloison du coffre) ; vrai s'il n'y a plus rien à placer.
 func _light_flat(l: Dictionary) -> bool:
 	if l.get("flat", false):
 		return true
-	if absf(_an_at(l).z) < 0.45:
+	_an_at(l)
+	if absf(_an_mz) < 0.45:      # recul avant réduction (_raw) : le feu est broyé au même choc qu'avant
 		return false
 	l["flat"] = true
 	if int(l["st"]) < 3:
@@ -2107,6 +2340,13 @@ func _push() -> void:
 		m.set_shader_parameter("roof_x", _roof_x)
 		m.set_shader_parameter("dent_lim", lim)
 		m.set_shader_parameter("bend", _bend)
+		m.set_shader_parameter("dent_gain", _dent_gain)
+		m.set_shader_parameter("crush_k", _crush_k)
+		m.set_shader_parameter("dent_cap", _dent_cap)
+		m.set_shader_parameter("posts", _posts)
+		m.set_shader_parameter("core_a", _core_a)
+		m.set_shader_parameter("core_b", _core_b)
+		m.set_shader_parameter("core_r", _core_r)
 		m.set_shader_parameter("snow_off", _snow_off)
 	paint.set_shader_parameter("pnl", _pnl)
 	if car.corners:
@@ -2223,7 +2463,7 @@ func on_hurt(lp: Vector3, n: Vector3, d: float, zone: int, zf: float, o: Car, dv
 	var dg := maxf(dvs * vis_gain(dvs), _floor_for(vi))
 	_zv[zone] = minf(100.0, _zv[zone] + dg * 1.5)
 	_dent_hit(lp, n, o, dg)
-	_crush_step()
+	_crush_step(lp.x)
 	_glass_hit(lp, dvs * (1.15 if zone < 2 else 1.0), 1.5 if zone < 2 else 0.8)
 	# Châssis : un gros choc dans un coin vrille la caisse et la fait pencher.
 	if d > 14.0:
@@ -2284,17 +2524,24 @@ func tap(lp: Vector3, n: Vector3, o: Car, zone: int, vi: float) -> void:
 		return
 	_zv[zone] = minf(100.0, _zv[zone] + dg * 1.5)
 	_dent_hit(lp, n, o, dg)
-	_crush_step()
+	_crush_step(lp.x)
 
 
 ## Zones de déformation : l'avant ou l'arrière se tasse dès les chocs légers, de plus en plus (la moitié du
 ## maximum à 28 de dégâts d'aspect, presque tout à 80).
-func _crush_step() -> void:
+## lx : côté du choc. Dans un coin, ce côté se tasse davantage et la voiture se déforme de travers.
+func _crush_step(lx := 0.0) -> void:
 	var cf := pow(clampf((maxf(float(car.zd[0]), _zv[0]) * 1.35 - 3.0) / 90.0, 0.0, 1.0), 0.75) * _crush_max.x
 	var cr := pow(clampf((maxf(float(car.zd[1]), _zv[1]) * 1.35 - 3.0) / 90.0, 0.0, 1.0), 0.75) * _crush_max.y
-	_crush.x = maxf(_crush.x, cf)
-	_crush.y = maxf(_crush.y, cr)
-	car.fit_crush(_crush.x, _crush.y)     # la zone de contact recule avec la tôle
+	var sk := clampf(lx / (float(_t["W"]) * 0.5), -1.0, 1.0) * 0.5
+	if cf > _crush.x:
+		_core_r.z += (sk - _core_r.z) * (cf - _crush.x) / cf
+		_crush.x = cf
+	if cr > _crush.y:
+		_core_r.w += (sk - _core_r.w) * (cr - _crush.y) / cr
+		_crush.y = cr
+	_core_step()
+	car.fit_crush(nose(1.0), nose(-1.0))     # la zone de contact recule avec la tôle visible
 
 
 ## Bosse d'un choc d'ampleur d'affichage dg : à la hauteur du pare-chocs de l'adversaire, nette,
@@ -2313,7 +2560,7 @@ func _dent_hit(lp: Vector3, n: Vector3, o: Car, dg: float) -> void:
 		nn = -Vector3(lp.x, 0.0, lp.z)
 	nn = nn.normalized()
 	# Profondeur qui sature : un choc courant (dg = 5 à 15) enfonce la tôle de 15 à 32 cm, lisible même
-	# de la caméra de poursuite à 10 m ; les très gros en sont à 45 cm. Le flanc reste raide pour se lire.
+	# de la caméra de poursuite à 10 m ; les plus gros sont ensuite bornés par `_limit`. Le flanc reste raide pour se lire.
 	var depth := 0.5 * (1.0 - exp(-dg / 14.0)) * (0.7 if truck else 1.0)
 	var R := 0.24 + minf(0.85, dg * 0.017)
 	var cen := Vector3(lp.x, py, lp.z)
