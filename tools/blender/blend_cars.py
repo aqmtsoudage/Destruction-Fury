@@ -24729,7 +24729,7 @@ def o3_capots(S,m,X):
     g1_pave(AL,(-1.985,0.,.6280),(.030,.044,.050),.004 if X else 0,0,0.,'volet');g1_pave(CH,(-1.945,0.,.652),(.060,.150,.032),.006 if X else 0,.004 if X else 0,.5,'volet')      # gâche et boîtier d'éclairage de plaque
 O3_GRY=.4200      # demi-largeur de la grille dans le capot moteur
 def o3_cache(S,a,ac,av):
-    """triangles repris dans l'habitacle, sans rien retirer : les facettes invisibles du dehors, portes ôtées et vitres transparentes comprises, sont fondues à a degrés près (principe d'o8_cache) ; les surfaces presque planes le sont partout, à ac degrés pour la garniture de pavillon et av pour le reste. Les bords gardent leurs sommets. La vue cockpit, tirée du modèle avant l'export, ne montre que ce que le conducteur voit"""
+    """triangles repris dans l'habitacle, sans rien retirer : les facettes invisibles du dehors, portes ôtées et vitres transparentes comprises, sont fondues à a degrés près (principe d'o8_cache) ; les surfaces presque planes le sont partout sauf la coque et les feuillures des vitres, à ac degrés pour la garniture de pavillon et av pour le reste. Les bords gardent leurs sommets. La vue cockpit, tirée du modèle avant l'export, ne montre que ce que le conducteur voit"""
     from mathutils.bvhtree import BVHTree
     bpy.context.view_layer.update();I=[o for n in S['o3int'] if (o:=bpy.data.objects.get(n)) and not o.modifiers and o.data.shape_keys is None];VV=[];FF=[]
     for o in bpy.context.scene.objects:
@@ -24759,14 +24759,14 @@ def o3_habitacle(S,m):
     for o in new:
         if o.name.split('.')[0] in('seat','dash','stw','stcol'):bpy.data.objects.remove(o)
         else:o.location.y+=.340-y0
-    o3_feuillures(S,X)
+    av_={o.name for o in bpy.data.objects};o3_feuillures(S,X);fe_={o.name for o in bpy.data.objects}-av_      # bords étanches des vitres : jamais allégés
     for f in(o3_doublure,o3_garnitures,o3_sieges,o3_planche,o3_volant,o3_console,o3_capots):f(S,m,X)
-    S['o3int']=[o.name for o in bpy.data.objects if o.name not in ext and o.name.split('.')[0] not in('helm','drv','visor','arm','leg','capot','volet')]
+    S['o3int']=[o.name for o in bpy.data.objects if o.name not in ext|fe_ and o.name.split('.')[0] not in('coque','cadre','helm','drv','visor','arm','leg','capot','volet')]
     S['mur']=g1_mur(K)
 def o3_moteur(S):
     """six cylindres à plat de 2 litres refroidi par air, en porte-à-faux derrière l'essieu, d'après photos du compartiment (version S de 1967, deux carburateurs triple corps) : turbine axiale verticale à onze pales claires dans son carénage rouge, tôles de cylindres rouges, deux conduits noirs réunis sur le filtre rond, prise d'air vers l'arrière droit, allumeur bas à gauche et ses six fils, tuyaux de chauffage, bocal et goulotte d'huile à droite, pompe à essence, bobine et régulateur sur la joue gauche.
     Pièce cachée 'trunkin', montrée par le capot arrière. 'malle' : coffre avant moquetté. Dimensions estimées : diamètre de turbine 245 mm, le reste mis à l'échelle sur elle"""
-    if XQX and not os.environ.get('BRUT'):o3_cache(S,30.,*[float(q) for q in os.environ.get('CA','9,10').split(',')])
+    if XQX and not os.environ.get('BRUT'):o3_cache(S,30.,*[float(q) for q in os.environ.get('CA','5,10').split(',')])
     X=XQX;K=S['skin'];C=o3_cote(S);tp=C.tp;Q=o3_mats(M_o3());DK=M('dark',(.008,.008,.008),0,.6);FE=M('bare',(.06,.058,.055),.45,.55);AL=Q['AL'];RO=M('o3turb',(.42,.022,.012),0,.38);OR=M('o3_or',(.46,.335,.175),.72,.42);GR=M('trim',(.02,.02,.02),0,.6);OG=M('amber',(.8,.25,.02),0,.3);BL=Q['BL'];CP=Q['CP'];PA=Q['PA'];N='trunkin';n=lambda a,b:a if X else b;g1_caches(S)
     rv=lambda mat,pr,c,d,k,ang=40,N=N:g1_rev(mat,pr,c,d,n(k,max(5,k*7//20)),ang,N);tu=lambda mat,T,R,k,m=6,ang=62,N=N:g1_tuyau(mat,T,R,n(k,max(4,k*7//20)),n(m,max(2,m//2)) if not isinstance(R,list) else m,ang,N);pv=lambda mat,c,d,r=0.,b=0.,rot=0.,N=N:g1_pave(mat,c,d,r if X else 0.,b if X else 0.,rot,N)
     # compartiment peint en noir : cloison, joues, tôle d'étanchéité au niveau des cylindres
