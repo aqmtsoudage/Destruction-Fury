@@ -23,6 +23,7 @@ uniform float rough_tex : hint_range(0.0, 1.0) = 0.5;
 uniform vec3 det_ch = vec3(0.0);
 uniform float det_amt = 0.0;
 uniform float cab_ao = 0.6;
+uniform float ao_light = 0.15;     // part de l'occlusion sur la lumière directe (habitacle modelé : 0.75, elle compte aussi le dehors vu par les vitres)
 uniform vec3 emission : source_color = vec3(0.0);
 uniform float emission_k = 0.0;
 uniform bool hq = true;
@@ -124,6 +125,6 @@ void fragment() {
 	METALLIC = m;
 	SPECULAR = specular;
 	AO = ao;
-	AO_LIGHT_AFFECT = 0.15;
+	AO_LIGHT_AFFECT = ao_light;
 	EMISSION = emission * emission_k + c * bounce * (1.1 * ao * (1.0 - 0.65 * m));
 }
