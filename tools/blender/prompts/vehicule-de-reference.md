@@ -240,6 +240,19 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `o3` | Dessous de caisse nommés `trim`, jamais `skid` au-delà du pare-chocs : `skid` range la pièce avec le pare-chocs, qui emportait en tombant tableau de bord et sièges posés sur elle. Contrôle : lire `c.supR` dans la page (cible de chaque morceau) ; aucun groupe `int` hors garniture de porte ne doit suivre une pièce | tôle ou carter sous le plancher |
 | `o3` | Pied-de-poule en maillage (`o3_pepita`), un seul fil clair sur le fond du siège | tissu à motif |
 | `o3` | Branches du volant qui rejoignent l'avant de la jante, à 14 mm au moins devant son plan : les gants la serrent par derrière et touchaient des branches à plat | volant à quatre branches |
+| `rd` (Baroudeur) | Toit et montants noirs tenus par les ouvrants (`rd_tole`) : `cutPan` ne découpe que la peinture. Le cadre noir devient une pièce à clé (`trim.cadre`, `trim.volet`), doublée d'une peau peinte cachée 4 mm dessous, que la porte ou le hayon emporte | bandeau de vitres, montants ou toit d'une autre couleur que la caisse |
+| `rd` | `mur` déclaré par le modèle (`rd_mur`) : `veh_mur.py` et `murOf` ne mesurent que la peinture, les vitres et la benne, donc pas un toit noir, et le pilote le traversait au tonneau | toit noir |
+| `rd` | Habitacle rattaché à la caisse : `tient` reçoit `dash`, `seat`, `stw`, `stcol`, `drv` et `helm` vers `int` sans ouvrant, et la planche a des sections serrées, à plus de 2 cm des garnitures. Sinon le jeu devine par contact et la planche part avec les portes. À contrôler portes retirées | habitacle modelé avec des garnitures de porte |
+| `rd` | Volant à quatre branches : `mains_web.js` refuse une branche basse à plus de 0,075 du centre ou dont le dos passe derrière la jante ; assise avant sans bourrelet au bout, sinon les manches la touchent braqué à fond | clé `hab` |
+| `hc` (La Tranchante) | Moteur modelé dans `moteur` avec `tab`, cellule avec `cell`, sans `tient` : le bloc rigide des deux jeux s'applique et le reste des comportements communs ne change pas | moteur avant d'un véhicule livré ; ne pas ajouter `tient` à moitié, elle retire les parois communes des roues |
+| `hc` | Doublure de la caisse (`hc_doublure`) : copie de la tôle finie, retournée, rentrée de 3 à 7 mm, réduite par l'erreur la plus faible, puis repoussée sous la tôle réelle point par point ; arêtes de pavillon de plus de 36 cm recoupées. Une réduction par angle passait au-dessus de la tôle dans les creux | fermer pavillon, montants et angles arrière |
+| `hc` | Tôles de flanc, de seuil et de retour de voûte en **deux faces**, à 4 à 6 cm sous la tôle (`garde`) : pliée, une tôle à une face ressortait par un creux et devenait transparente vue de dehors | parois du flanc derrière une porte ou au-dessus d'une roue |
+| `hc` | Accoudoir et poignée soudés au panneau de porte par une languette cachée (`LANGUETTE`) | sous Godot, une pièce qui ne touche pas son panneau restait en l'air, porte partie |
+| `hc` | Retrait des faces jamais vues par lancer de rayons (`hc_invisibles`), les cadres de doublure ne servant pas d'écran ; points jusqu'aux bords et regards du dehors. Quatre points par triangle ne suffisaient pas : pommeau, bords d'écran et ceintures avaient disparu | budget de triangles plein |
+| `sp` (La Comète) | Doublure tirée de la caisse elle-même (`sp_doublure`) : faces de la tôle et des noirs, décalées de 14 mm, retournées, puis allégées ; aucun jour au bord des vitres | ciel, montants et tours de vitre sans les redessiner |
+| `sp` | Peau interrogée par rayons (`SpPeau`) : chaque paroi de la coque s'arrête sous la tôle sans cote relevée à la main | véhicule déjà modelé auquel on ajoute une coque |
+| `sp` | Parois à deux faces écartées de 0,6 mm (`sp_envers`) au lieu de `deux` : deux faces confondues trompent le banc d'étanchéité | coque contrôlée par `etancheite_web.js` |
+| `sp` | Moteur central : `mur` à 0 dans la baie, derrière la cloison des sièges | moteur central ou arrière |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 
@@ -250,6 +263,10 @@ Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, 
 - `pilote_web.js` et `pilote.gd` acceptent un pilote plié avec son habitacle (`mur`).
 - `ZEBRA=1 ONLY=body` à passer dans les **deux** qualités : chaque simplification a ses propres défauts.
 - `DBGPY=<script>` : inspection de la scène construite, pour mesurer un jeu, un perçage ou le sens d'une face sans exporter.
+- **Silhouette après ajout de pièces cachées** : projeter tous les triangles des `.glb` avant et après sur trois plans. Sur `hc`, le fond du coffre dépassait de 2 cm sous la caisse, sans qu'aucun contrôle d'étanchéité ne le signale.
+- **Rien de neuf devant la peinture** : la silhouette ne suffit pas. Rendre les `.glb` avant et après en profondeur, tout autour, et compter les pixels où une pièce ajoutée passe devant l'ancienne tôle. Sur `hc`, une doublure réduite ressortait dans la gorge du hayon.
+- **Rien d'ancien disparu** : même comparaison depuis le poste de conduite et par les ouvrants partis.
+- **Traits fins sur la tôle en rendu logiciel** : une tôle perpendiculaire au flanc, vue exactement par la tranche, traverse la peinture sur un pixel avec l'anticrénelage de SwiftShader. Refaire la capture avec `antialias:false` ; si le trait disparaît, ce n'est pas le modèle.
 - `HUIT=<id>` de `tools/regression/realisme_web.js` : huit fois le même véhicule dans le champ, coût d'un modèle au pire cas. Se lit à la moyenne.
 - **Code commun modifié** (`export`, `ht_body`, `ev_zones`…) : exporter d'autres véhicules avec le script de `main` puis avec celui de la branche, et comparer les triangles et l'occlusion. Aucun écart admis sans la nouvelle clé. Sur `g1`, une garde trop large empêchait `mx` de s'exporter, sans aucun signe dans le jeu.
 
