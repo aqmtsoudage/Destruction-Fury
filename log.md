@@ -7151,3 +7151,92 @@ Claude Code · `claude/enfoncement-moteur-rigide` · base `f5fce5cb` intégré �
 - **Dégâts** (`guides/agents/degats.md`) : le bloc ne s'écrase plus contre le tablier, seuls ses accessoires le font ; portée du banc ; coût ; 58 véhicules au lieu de 30.
 - **Véhicules** (`guides/agents/vehicules.md`, `vehicule-de-reference.md`, `modelisation-vehicule.md`) : bloc à sa vraie distance de la calandre, groupe où le mettre, banc `enfoncement` parmi les contrôles.
 - **`guides/tr.md`** : mention de `SOFT_CAB`, liste retirée par la PR 273.
+
+## 28 décembre 2026 — Vue cockpit : gestes des bras et passage des vitesses (point d'étape)
+
+Claude Code · `claude/tender-turing-fzsdmw` · base `f5fce5c` · Web et Godot · suite des entrées « Mains, bras et volant » (PR 267) et « miroirs vivants » (PR 274)
+
+- **Avant.** Les mains allaient d'une place à l'autre à vitesse imposée, coude et épaule suivaient sans inertie, le levier de vitesses était fixe et ne servait pas. Demande du propriétaire : des bras plus réalistes, le geste du passage des vitesses, rien de désarticulé.
+- **`docs/index.html`** `brLaw` (`ha`, `brid`, `limb`, `slot`, `loin`, `box`, `turn`, `sub`, `pose`, `reset`, `step`) et **`scripts/vehicle/car_arms.gd`** (`_ha`, `_bridle`, `_limb`, `_slot`, `_way`, `_box`, `set_lever`, `lever_rest`), même loi — trajectoires à secousse minimale, accélération plafonnée ; coude et épaule avec inertie ; souffle et reprise d'appui des doigts ; main au levier (part un peu avant le changement, saisit, déplace, revient). Volant retenu : une main qui tient ne sort plus de sa portée, la jante affichée attend l'autre main.
+- **`docs/index.html`** `ckLevier`, `cockpit`, `ckUpd`, `glbRead` ; **`scripts/vehicle/car_cockpit.gd`** `_lever_mesh`, `_set_lever`, `_process` — levier à portée de la main, déplacé avec elle.
+- **`tools/blender/mains_lois.json`**, **`mains.py`** (`lever_frame`, `knob_d`, `solve_lever`), les deux `bras.json` — réglages du levier et prise du pommeau. **`tools/blender/habitacle_ck.py`** (clé `levier`), `hab_g1` refait dans les deux jeux : levier de 885 triangles dans son nœud, total inchangé.
+- **`tools/regression/mains_web.js`**, **`mains.gd`** — scénarios `vitesses` et `vitvirage`, limites du geste humain, option `pas`. En `partie`, le banc web divise par le temps avancé par la loi : une image de 16 pas en compte parfois 17, ce qui gonflait la vitesse de 6 % (5,05 cm lus pour 4,75). Seuil de 5 cm inchangé.
+- **Essai corrigé** — Une première version tordait le bras jusqu'à 144 degrés en conduite aléatoire, sans que les scénarios réglés le montrent : d'où le volant retenu.
+- **Tests, loi finale** — Conduite aléatoire simulée, 5 à 6 fois une minute : torsion 96 degrés au plus (voiture), 83 (4x4), 61 (camion). `mains_web.js partie=16`, Standard : `g1` et `ht` OK. Avant la dernière retouche (main ouverte qui traîne un peu) : `partie=16` web `x4` et `tr` OK ; scénarios `ht`, `tr`, `x4` OK dans les deux jeux, écart 0,5 degré et 1,8 mm au plus. Images regardées : passage de vitesse (`ht`, Godot), braquage complet (`x4`, web).
+- **En cours** — `mains_web.js` sur les 58 véhicules en Standard. Pas encore faits sur la loi finale : `mains.gd` (58 véhicules et `partie`), Low, High et xHigh, `cockpit_fit`, `cockpit_match`, `miroirs`, `lots_web`, coût par image.
+- **Limites** — Le volant affiché peut attendre la main : 0,53 s au plus en voiture, 0,77 s en camion (0 et 0,37 s avant) ; les roues n'attendent pas. Sur `g1`, levier bas : la main sort par le bas de l'image quand elle tient le pommeau. Aucun essai sur iPhone, Mac ou carte graphique réels, ni en multijoueur.
+
+## 28 décembre 2026 — Vue cockpit : gestes des bras et passage des vitesses, résultats des essais
+
+Claude Code · `claude/tender-turing-fzsdmw` · base `045125b` · documentation seulement · suite de l'entrée précédente, même code
+
+- **58 véhicules, Standard** — `mains_web.js` : 58 OK. `mains.gd` : 58 OK, comparés au web aux mêmes instants, 0,23 degré (main), 0,48 degré (volant) et 2,6 mm d'écart au plus. Plus grandes valeurs, web : torsion 82 degrés (`s5`), poignet 25,5 en tenue et 39,5 en reprise, main 4,74 cm par image, poignet 3,33 m/s et 200 m/s², paume à 1,24 mm du pommeau. Aucun levier mû seul, aucun rapport manqué.
+- **Autres qualités, Low, High, xHigh** — Godot : `ht`, `x4`, `tr`, `g1`, `o6`, `mu`, `ct` OK. Web : `ht` et `g1` aux trois, `tr` en Low et xHigh, OK.
+- **Vraie partie**, Standard — Godot 20 s et web 16 s, `ht`, `x4`, `tr`, `g1` : OK. Torsion 92 degrés au plus, 5 à 12 passages de vitesse par partie, une main serrée à chaque image.
+- **Contrôles voisins** — `cockpit_fit` (`ht`, `x4`, `tr`, `g1`, `o6`), `cockpit_match` (`x4` Standard, `g1` xHigh), `miroirs.gd` (`ht`, `x4`, `tr`, `g1`), `miroirs_web.js` (`ht`, `g1`), `lots_web.js` (`x4`, `g1`) : OK.
+- **Coût** — Loi web seule, conduite simulée comprise, processeur de la machine d'essai : 0,030 → 0,042 ms par image (voiture), 0,017 → 0,019 (camion). Un maillage de plus sur `g1`, triangles inchangés. Images par seconde non mesurées ; coût de la loi dans Godot non mesuré.
+- **Images regardées dans Godot** — `g1`, et `o6` à volant à droite : la main gauche prend le levier.
+- **Non vérifié** — iPhone, Mac, carte graphique réelle, rendu Mobile de Godot, export web de Godot, multijoueur.
+
+## 28 décembre 2026 — Vue cockpit : bras et avant-bras réalistes (point d'étape)
+
+Claude Code · `claude/tender-turing-fzsdmw` · base `41245f7` · Web et Godot · suite des entrées « gestes des bras et passage des vitesses »
+
+- **Avant.** Manche en tube à plis réguliers dessinés par une sinusoïde : bras gonflé, sans muscle ni coude, bande en zigzag, épaule ouverte. Demande du propriétaire : bras et avant-bras plus humains, rendu AAA ; jusqu'à 200 000 triangles en xHigh sur PC pour les bras, les mains et le corps du pilote.
+- **`tools/blender/manches.py`** (nouveau, sortie `manches.npz`) — bras anatomique (poignet plat, fléchisseurs, extenseurs, olécrane, biceps, triceps, deltoïde) et manche ample simulée dessus en tissu : fils, biais, raideur au pli, accroche à la peau, plis qui ne se traversent pas. Une forme au volant, quatre aux extrêmes (coude tendu, coude plié, torsion dans chaque sens). Os identiques à ceux du jeu, vérifié (écart 0).
+- **`tools/blender/mains.py`** `rangs`, `normales`, `ombre`, `sleeve`, `arm`, `ecrit`, `patch`, `main` ; `mains_lois.json` (`manche`) ; `bras_lo`, `bras_md`, `bras_hi`, `bras_xh` (nouveaux, assets et docs) ; `cockpit.glb` 967 → 536 Ko, les bras n'y sont plus ; `bras.json` — manche relue de la simulation, occlusion au creux des plis, galon droit, épaule fermée. Poses des mains et des doigts inchangées.
+- **`docs/index.html`** `glbRead`, `ckGlb`, `CKP`, `brGeo`, `brLaw` (`mc`), `ckCor`, `CKGAL`, `ckPatchK`, `brSuit`, `brDepth`, `cockpit` ; **`scripts/vehicle/car_arms.gd`** `arms_mesh`, `attach`, `_pose`, `_load` ; **`car_cockpit.gd`** `_add_arms`, `_sleeve_mat` ; **`shaders/cockpit.gdshader`** (`gal`) — un fichier par qualité, correctifs dosés par le coude et la torsion, ombre portée comprise ; galon et coutures dessinés dans le tissu, deux dessins au lieu de trois.
+- **Triangles, deux bras** — Low 3 480 → 3 928, Standard et High 7 568 → 12 064, xHigh sur téléphone et export web de Godot 15 880 → 30 952, xHigh sur PC 15 880 → 154 624.
+- **`tools/regression/mains_web.js`**, **`mains.gd`** — la manche est mesurée telle qu'affichée ; la dose des correctifs est comparée entre les deux jeux. Seuils existants inchangés.
+- **Essais corrigés** — Tissu de Blender écarté : trop lent à régler, et le bras le traversait. Frottement sans accroche : tout le tissu glissait au coude. Maille fine : plis en griffures. Positions enregistrées sur 16 bits au centième de millimètre : débordement au-delà de 33 cm, coude replié ; pas porté à 0,02 mm, avec contrôle.
+- **Tests faits** — `mains_web.js`, Standard : `ht`, `x4`, `tr`, `g1`, `o6` OK. `mains.gd`, `ht`, Standard, créneau et vitesses : OK. Images regardées : `ht` web Standard et xHigh, Godot Standard (Compatibilité), au repos, braqué, main au levier.
+- **En cours** — `mains_web.js` et `mains.gd` sur les 58 véhicules ; autres qualités, `partie`, `cockpit_fit`, `cockpit_match`, `miroirs`, `lots_web`, coût par image.
+- **Limites** — Aucun essai sur iPhone, Mac ou carte graphique réels, ni en multijoueur.
+- **Suite, même jour** — `manches.py` nettoyé (fonction inutilisée `depose` retirée, commentaires) : relancé, sortie identique au point près. Poses des mains comparées à la révision de départ : aucun écart. Images regardées en plus : web Low `ht`, Standard `tr`, xHigh `g1` ; Godot xHigh `ht`.
+
+## 28 décembre 2026 — Vue cockpit : bras et avant-bras réalistes, résultats des essais
+
+Claude Code · `claude/tender-turing-fzsdmw` · documentation seulement · suite de l'entrée précédente, même code
+
+- **58 véhicules, Standard** — `mains_web.js` : 58 OK, manche mesurée telle qu'affichée. `mains.gd` : 58 OK, comparés au web aux mêmes instants ; écart au plus 0,48 degré, 1,8 mm et 0,013 de dose des correctifs.
+- **Autres qualités, Low, High, xHigh** — Web : `ht`, `g1`, `tr` OK, et `ht` en xHigh mode téléphone. Godot : `ht`, `x4`, `tr`, `g1`, `o6`, `mu`, `ct` OK.
+- **Vraie partie**, Standard — web 16 s et Godot 20 s, `ht`, `x4`, `tr`, `g1` : OK.
+- **Contrôles voisins** — `cockpit_fit` (`ht`, `x4`, `tr`, `g1`, `o6`), `cockpit_match` (`x4` Standard, `g1` xHigh), `miroirs_web.js` et `miroirs.gd` (`ht`, `g1`), `lots_web.js` (`x4`, `g1`, 0 écart) : OK.
+- **Fichiers chargés**, vérifiés sur le web — ordinateur : lo, md, md, xh de Low à xHigh ; téléphone : lo en Low, hi en xHigh.
+- **Coût des bras** (image avec moins image sans, `ht`, Stade, web 640 × 360, processeur seul), avant puis après — Low 1,4 → 1,0 ms (images de 106 ms) ; Standard 9,9 → 6,2 ms (420 à 515 ms, 24 à 29 images) : pas de surcoût mesurable. xHigh sur PC 31 → 136 ms sur 2 700 à 3 080 ms, 5 images : ordre de grandeur seulement, le processeur y calcule les 154 624 triangles à la place d'une carte graphique. Loi et volant : 0,0145 → 0,015 à 0,017 ms par image. Deux dessins au lieu de trois.
+- **Images regardées en plus** — Godot Standard : `o6` en Compatibilité, volant à droite, main gauche au levier ; `ht` en rendu Mobile, celui du jeu sur PC.
+- **Non vérifié** — iPhone, Mac, carte graphique réelle, export web de Godot, multijoueur ; coût dans Godot non mesuré.
+- **Fusion demandée par le propriétaire** — `main` intégré ([45a90d5](https://github.com/aqmtsoudage/Destruction-Fury/commit/45a90d5), PR 275), conflits dans `log.md` et `REPRISE.md` seulement, les deux côtés gardés. Rejoués sur le résultat, Standard, sans erreur : `mains_web.js` et `mains.gd` (`ht`, `g1`, `tr`, comparés ; `partie` sur `ht` et `g1`), `cockpit_fit` (`ht`, `x4`, `tr`, `g1`, `o6`), `miroirs_web.js` (`g1`), `lots_web.js` (`x4`, `g1`, 0 écart), `enfoncement_web.js` et `enfoncement.gd` (`g1`, `x4`, `ht`).
+
+## 28 décembre 2026 — Fusée (rc) : habitacle fermé et moteur à plat complété
+
+Claude Code · `claude/zealous-johnson-8xwgvh` · base `45a90d5f` · données de `rc` seul, Web et Godot, aucun code commun modifié · demande du propriétaire : aucun trou entre l'habitacle et l'extérieur, et le moteur du vrai véhicule. Suite de « Enfoncement réduit, bloc moteur et longerons rigides ».
+
+- **Avant.** Pas de plancher, de coques de roues ni de cloison fixes : du siège on voyait le sol, et l'habitacle se voyait par les passages de roues. Moteur à plat déjà en place derrière l'essieu arrière, sans catalyseurs, ventilateurs ni accessoires.
+- **`tools/blender/blend_cars.py`**
+  - `rc_nappe`, `rc_cellule` (nouvelles, clé `cell`) : tablier, plancher, tunnel, bas de caisse, pieds, coques des quatre passages, cloison, tablette, petites places arrière, doublage des cadres de vitres, ciel de pavillon. Doublure d'aile commune (`archL`, `archR`) arrêtée au tablier et sous le nez, d'où elle dépassait aile partie.
+  - `rc_coffres` : catalyseurs accolés aux turbos, supports, faisceaux, alternateur et compresseur sur la courroie, deux ventilateurs ronds sur les échangeurs, huile et vase d'expansion à gauche avec patte et durite, admission noire. Cloison de baie sous la tablette. Coffre avant arrêté au pied du pare-brise, couvercle de batterie, pente avant.
+  - `rc_x` et fiche `rc` : contours des vitres (`S['vt']`, `S['baies']`), `cell`, `hidmat`, `dinn` réduit pour tenir le plafond Standard.
+- **Sorties** : `docs/veh/{std,xq}/rc.dfv.gz`, `assets/vehicles/rc.glb`, `assets/vehicles/xq/rc.glb`, `vehicles_meta.gd` (bloc de `rc`). Seuls les groupes cachés et la cellule sont remplacés : les 41 groupes visibles sont identiques au bit près dans les deux finitions. Guide `guides/agents/degats.md` : règles pour un moteur arrière.
+- **Sources du moteur** : dossier de presse Porsche Carrera S/4S 2020 (échangeurs au-dessus du moteur, supports dans les longerons) ; [Porsche Newsroom, moteur de la 992](https://newsroom.porsche.com/en_AU/2019/technology/porsche-911-carrera-type-992-powertrain-boxer-engine-16978.html) (filtres dans les ailes, turbos symétriques) ; [notice do88 LF-160](https://www.design911.co.uk/uploads/pdfs/LF-160-ST-66r.pdf) (ventilateurs, bouchons à gauche, catalyseurs, batterie). Estimés : place exacte de l'alternateur, du compresseur et du vase, dimensions du bloc, couleurs. Écart voulu : cache noir du moteur déposé. Données du jeu conformes (six cylindres, arrière, propulsion), inchangées.
+- **Étanchéité, web, 25 états × Standard et xHigh**, banc hors dépôt dérivé de `etancheite_web.js`, 80 000 rayons par sens, même protocole avant et après. Rayons sortants : 4 625 à 7 250 → 0 à 29. Rayons entrants : 0 à 143 → 0 à 5. Habitacle vu du dehors : jusqu'à 1 499 px → 0 à 9 px, sauf `nu` xHigh 18 et `epave` Standard 50 (11 à 56 selon le tirage). Fond vu du poste : 7 683 à 20 019 px → 0 à 37. Moteur vu capot fermé : 0.
+- **Restes** : pieds de rétroviseurs et dos du cadre noir des vitres en vue rasante ; tonneau, fente sous la lunette écrasée ; épave, raccords de tôles au pied du pare-brise et au coin de la banquette ; nez froissé, sol visible devant le coffre (147 px sur l'épave Standard, 175 avant), sans lien avec l'habitacle. Le zéro absolu demandé n'est donc pas atteint. En xHigh neuf, 9 rayons sur 80 000 (0,11 ‰) dépassent le seuil de 0,05 ‰ du banc du dépôt, qui n'accepte de toute façon que les véhicules à clé `tient`.
+- **Budget** : 46 753 → 49 983 triangles en Standard, 105 262 → 112 490 en xHigh ; 55 objets et 29 matières, inchangés (29 dépasse déjà la cible de 25). WHEELCLASH 0 dans les deux finitions.
+- **Bancs web, version finale, tous OK** : `web_test.js` Low à xHigh, six chocs et `vide` (VIDE 0) ; `enfoncement_web.js` (bloc 100 %, recul 6 cm) ; `lots_web.js` Low à xHigh (0 écart) ; `pilote_web.js` et `mains_web.js` Standard et xHigh ; `miroirs_web.js` ; `drive_web.js` ; `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check`, `gdparse`. `epaves_web.js` : 1 échec sur 3, jamais sur `rc` ; 2 sur 6 avec l'ancien modèle, même instabilité que déjà notée.
+- **Temps d'image** : `realisme_web.js`, Stade, sept `rc` et une `g1`, 480 × 270, rendu logiciel (Xeon 2,1 GHz, sans carte graphique), moyenne de deux passages. Low 153 → 156 ms, Standard 654 → 629, xHigh 1 940 → 1 819 : écarts dans le bruit.
+- **Relecture indépendante** faite sur une version antérieure : cloison visible sous la lunette, batterie dans l'habitacle, coques perçant la baie, accessoires flottants, banc qui excusait le capot moteur. Corrigés ; pas de seconde relecture.
+- **Défaut commun, non corrigé** : le châssis `underbody` de `docs/index.html` (vers l. 4832 à 4840, `UBR`, `ub`) entre dans l'habitacle de `rc` : longerons, poutre centrale, traverses et réservoir vers 0,325 m de haut. Le plancher passe par-dessus. Correction proposée : une hauteur maximale par véhicule.
+- **Non vérifié** : Godot absent de la machine, donc `damage_test.tscn`, `cockpit_fit.gd`, `cockpit_match.gd`, `crush_box.gd`, `lots` et `enfoncement.tscn` non lancés ; scintillement en mouvement ; iPhone et carte graphique réels.
+- **État et reprise** : pull request en brouillon, non fusionnée. Prochaine action : lancer les bancs Godot ci-dessus sur cette branche.
+
+## 28 décembre 2026 — Châssis commun tenu sous le plancher de l'habitacle (41 véhicules, deux jeux)
+
+Claude Code · `claude/zealous-johnson-8xwgvh` · base `90e73d18` intégré · Web et Godot · demande du propriétaire : corriger le défaut commun signalé dans « Fusée (rc) : habitacle fermé », puis PR et fusion. Remplace le « non corrigé » de cette entrée.
+
+- **Avant.** `underbody` pose longerons, poutre, traverses et réservoir à une hauteur tirée de `ride` et `ub`, sans regarder le plancher. Il dépassait dans l'habitacle de 40 véhicules sur 58, jusqu'à 20 cm (`u8`), sur un tiers du plancher de `ht`, `mv`, `e3`, `ec`, `dt`, `cp` ou `rr`.
+- **`docs/index.html`** : table `UBMAX` (hauteur maximale, de z à z) ; `underbody` rabat à cette hauteur les sommets qui la dépassent sur la longueur de l'habitacle.
+- **`scripts/vehicle/car_extras.gd`** : même table, `UB_MAX`, passée par `_build_underbody`. **`scripts/vehicle/car_damage.gd`** : `_fine` reçoit `cap`, vide par défaut, sans effet pour ses autres appels.
+- **`tools/regression/chassis_web.js`** (nouveau) : mesure et contrôle ; `out=` donne les hauteurs pour régler la table.
+- **Portée.** Hauteur mesurée 8 mm sous le plancher de chaque modèle. `rc` et `g1` n'en ont pas besoin. `mx` et `ct` laissés : le châssis s'y voit sous la benne et la citerne. Aucune donnée de jeu, aucun modèle modifié.
+- **Tests, web.** `chassis_web.js`, 58 véhicules en Standard et xHigh : plus aucun écart au-delà de 1 % du plancher et 1 cm ; `cz` garde 0,5 %. `sp` n'a pas de plancher, le châssis y reste seul visible. `web_test.js`, `vide` : 41 véhicules en Standard, 23 en xHigh ; 0 morceau en l'air sauf `mk` (1) et `u4` (4, Standard), à l'identique avant. `lots_web.js` (`ht`, `mv`, `rc`) : 0 écart. `enfoncement_web.js` (`ht`, `mv`, `rc`, `u8`) : OK. `gdparse` : OK.
+- **Non vérifié** : rendu Godot (moteur absent de la machine), iPhone et carte graphique réels.
