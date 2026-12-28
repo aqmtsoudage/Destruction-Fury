@@ -6,8 +6,7 @@ chaque case garde une marge répétée de 1/128 de sa largeur. Deux images par t
 - ground_a : couleur assombrie dans les creux (occlusion), et dans l'alpha la HAUTEUR du relief, de 0,4 (fond) à 1 (sommet) :
   le relief des sols (parallaxe, ombre propre) ne demande aucune texture de plus ;
 - ground_n : normale du monde en rouge et vert, rugosité en bleu (JPEG sans réduction des couleurs : le WebP mêlerait les deux pentes).
-Le sable sort aussi seul (sable : normale en rouge et vert, hauteur en bleu) pour les deux sols de sable, le Dôme et Pacific
-Fury : une seule image à lire, et la couleur de leur peinture.
+Le Dôme, Pacific Fury, l'Alaska et le Volcan ont leur propre image : tools/gen_sols_scans.py.
 Scans (dossier SCANS, facultatif : sans lui, les quatre sols viennent de blend_tex.py), 2K, tous CC0 :
 - asphalt_* : ambientCG Asphalt031 (https://ambientcg.com/view?id=Asphalt031) ;
 - mud_* : Poly Haven brown_mud_dry (https://polyhaven.com/a/brown_mud_dry) ;
@@ -16,7 +15,7 @@ Cinq images chacun : _d couleur, _n normale OpenGL, _r rugosité, _h hauteur, _a
 déduite de l'accord entre la hauteur et la normale.
 Usage (rendus de `blend_tex.py`, RES=2016) :
     RAW=<dossier des rendus> SCANS=<dossier des scans> python3 tools/blender/post_tex.py
-Sorties : assets/textures et docs/tex : ground_a{1k,2k,4k}.webp, ground_n{1k,2k,4k}.jpg, sable{512,1k,2k}.jpg ; sur la sortie standard, les couleurs
+Sorties : assets/textures et docs/tex : ground_a{1k,2k,4k}.webp, ground_n{1k,2k,4k}.jpg ; sur la sortie standard, les couleurs
 moyennes des cases (PM0 à PM3 de shaders/ground.gdshader, uPM de docs/index.html) et l'épaisseur de chaque relief en mètres
 (AMP des mêmes shaders)."""
 import os
@@ -133,8 +132,6 @@ def main():
     C, N = [], []
     for s in SOLS:
         c, h, n = sol(s)
-        if s == "sand":
-            sable = np.concatenate([n[:, :, :2], h[:, :, None]], 2)      # le sable du Dôme et de Pacific Fury reste celui de blend_tex.py
         if SCANS and s in TS:
             c, h, n = scan(s)
         c = marge(np.concatenate([c, (.4 + .6 * h)[:, :, None]], 2))
@@ -146,9 +143,6 @@ def main():
     tailles = [t for t in (4096, 2048, 1024) if t <= c.shape[0]]
     ecrire(c, "ground_a", tailles, 78)
     ecrire(n, "ground_n", tailles, 84, True)
-    k = sable.shape[0]
-    im = Image.fromarray((np.clip(sable, 0, 1) * 255 + .5).astype(np.uint8)).resize((k // 63 * 64,) * 2, Image.LANCZOS)
-    ecrire(np.asarray(im, np.float32) / 255, "sable", [t for t in (2048, 1024, 512) if t <= im.size[0]], 84, True)
 
 
 main()

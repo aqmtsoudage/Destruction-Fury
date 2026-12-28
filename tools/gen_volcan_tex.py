@@ -7,7 +7,8 @@ Usage :
 
 Sorties (assets/arenas/ et docs/maps/, mêmes fichiers) :
     volcan_mat.webp    1024 x 1024, raccordable dans les deux sens, trois reliefs indépendants (données, pas des couleurs) :
-                       R gravier (cailloux jointifs, trois tailles), V basalte (grain, bulles, cassures),
+                       R gravier (cailloux jointifs, trois tailles), V basalte (grain, bulles, cassures) : essais de départ,
+                       remplacés par des scans dans le jeu : relancer ensuite tools/gen_sols_scans.py, qui reprend le même bleu ;
                        B croûte de lave (0 au fond d'une fissure, 1 au milieu d'une plaque).
     volcan_puff.webp   1024 x 512, huit bouffées de fumée de 256 px : R éclairée d'en haut, V d'en bas, B de la gauche,
                        A densité. Volumes de bruit parcourus par la lumière : l'éclairage se règle dans le shader

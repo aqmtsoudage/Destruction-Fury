@@ -1,7 +1,8 @@
 // Sol du Réveil du volcan : gravier compact, scories rouges, cendre et dalles de basalte. Le jeu web porte les mêmes
 // formules (volcanGround dans docs/index.html).
 // - macro : peinture du sol (tools/gen_ground.py, paint_volcan) et traces du match (GroundMarks) ;
-// - micro : volcan_mat.webp (R gravier, V basalte), lu à deux échelles ; relief au toucher en High et xHigh ;
+// - micro : volcan_mat.webp (R scories, V croûte de basalte, tirés de scans : tools/gen_sols_scans.py), lu à deux échelles ;
+//   relief au toucher et parallaxe en High et xHigh, ombre propre dès Standard (rl_*, comme inc/relief.gdshaderinc) ;
 // - lumière : ground_rt.b porte la lumière chaude de la lave et des lampes du tunnel, cuite ; les nappes des projecteurs
 //   sont calculées quand les vraies lampes n'existent pas (Low, Standard) ; sous la voûte, le ciel n'éclaire presque plus ;
 // - effondrements (VolcanPits) : le maillage descend comme la collision ; fissures qui rougeoient, paroi rompue éclairée par
@@ -22,6 +23,7 @@ uniform bool hq = true;
 uniform vec4 pools[6];                        // nappes des projecteurs : x, z, rayon, force
 uniform float pool_k = 0.0;
 uniform vec3 tint = vec3(0.92);
+uniform vec3 key_dir = vec3(-0.545, 0.751, -0.370);      // vers le soleil (ombre propre du relief)
 
 global uniform vec4 df_sky;
 
@@ -42,6 +44,13 @@ vec3 srgb_lin(vec3 c) {
 	return mix(pow(c * 0.9478672986 + 0.0521327014, vec3(2.4)), c * 0.0773993808, vec3(lessThanEqual(c, vec3(0.04045))));
 }
 
+// Hauteur de la matière au point u (o.x : part de basalte), pour le relief commun.
+float rl_h(vec2 u, vec2 o, float lod) {
+	vec2 m = textureLod(mat_tex, u, lod).rg;
+	return clamp((mix(m.r, m.g, o.x) - 0.1) * 1.25, 0.0, 1.0);
+}
+#include "res://shaders/inc/relief.gdshaderinc"
+
 void fragment() {
 	vec2 p = wp.xz, uvg = (p + g_origin) / g_size;
 	float d = length(wp - CAMERA_POSITION_WORLD);
@@ -50,21 +59,37 @@ void fragment() {
 	float slab = smoothstep(0.35, 0.65, rt.g);
 	// Deux échelles non multiples et tournées : le pavage de la matière ne se lit pas.
 	vec2 q = p / 2.3, q2 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / 7.9;
-	vec3 m = texture(mat_tex, q).rgb, m2 = texture(mat_tex, q2).rgb;
+	vec2 gx = dFdx(q), gy = dFdy(q);
+	// Relief (4 cm pour les scories, 7 cm pour le basalte) : parallaxe et ombre propre, comme les autres sols.
+	float vsh = 0.0, kr = (1.0 - smoothstep(rl_dist * 0.45, rl_dist, d)) * smoothstep(0.0, 0.5, abs(slab * 2.0 - 1.0)) * step(y0 - wp.y, 0.02);
+	kr *= smoothstep(0.8, 0.96, (INV_VIEW_MATRIX * vec4(normalize(NORMAL), 0.0)).y);      // à plat seulement : pas d'étirement sur les rampes
+	if (rl_sh > 0 && kr > 0.01) {
+		mat2 J = mat2(vec2(1.0 / 2.3, 0.0), vec2(0.0, 1.0 / 2.3));
+		vec2 o = vec2(slab, 0.0);
+		float e = mix(0.04, 0.07, slab) * kr, h0, lod = max(log2(sqrt(length(gx) * length(gy)) * float(textureSize(mat_tex, 0).x)), 0.0);
+		if (rl_steps > 0) {
+			rl_march(q, o, J, e, (wp - CAMERA_POSITION_WORLD) / d, lod, h0);
+		} else {
+			h0 = rl_h(q, o, lod);
+		}
+		vsh = rl_shadow(q, o, J, e, key_dir, h0, lod) * kr;
+	}
+	float tu = in_tun(p);
+	vsh *= 1.0 - tu;                          // sous la voûte, pas de soleil
+	vec3 m = textureGrad(mat_tex, q, gx, gy).rgb, m2 = texture(mat_tex, q2).rgb;
 	float fd = 1.0 - smoothstep(22.0, 75.0, d);
 	float h = mix(m.r, m.g, slab);
-	c *= (1.0 + (h - 0.5) * 0.95 * fd) * (0.80 + 0.40 * mix(m2.r, m2.g, slab));
+	c *= (1.0 + (h - 0.5) * (rl_sh > 0 ? 1.15 : 0.95) * fd) * (0.80 + 0.40 * mix(m2.r, m2.g, slab)) * (1.0 - 0.5 * vsh);
 	vec2 px = 1.0 / vec2(textureSize(ground_bump, 0));
 	vec2 sl = vec2(texture(ground_bump, uvg + vec2(px.x, 0.0)).r - texture(ground_bump, uvg - vec2(px.x, 0.0)).r,
 		texture(ground_bump, uvg + vec2(0.0, px.y)).r - texture(ground_bump, uvg - vec2(0.0, px.y)).r) * 0.025 / (g_size * px);
 	vec2 tn = -sl * 1.7;
 	if (hq && fd > 0.0) {
-		vec3 e1 = texture(mat_tex, q + vec2(0.006, 0.0)).rgb, e2 = texture(mat_tex, q + vec2(0.0, 0.006)).rgb;
-		tn += vec2(h - mix(e1.r, e1.g, slab), h - mix(e2.r, e2.g, slab)) * mix(1.5, 1.1, slab) * fd;
+		vec3 e1 = textureGrad(mat_tex, q + vec2(0.004, 0.0), gx, gy).rgb, e2 = textureGrad(mat_tex, q + vec2(0.0, 0.004), gx, gy).rgb;
+		tn += vec2(h - mix(e1.r, e1.g, slab), h - mix(e2.r, e2.g, slab)) * mix(2.6, 2.2, slab) * fd;
 	}
 	NORMAL = normalize(normalize(NORMAL) + (VIEW_MATRIX * vec4(tn.x, 0.0, tn.y, 0.0)).xyz);
 
-	float tu = in_tun(p);
 	vec3 em = c * AMBER * rt.b * 3.1 * (1.0 - 0.1 * (1.0 - tu) * (1.0 - sin(t * 0.9 + p.x * 0.05)));
 	if (pool_k > 0.0) {
 		float s = 0.0;

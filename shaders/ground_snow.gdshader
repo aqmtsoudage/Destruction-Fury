@@ -2,7 +2,8 @@
 // textures (peinture de tools/gen_ground.py paint_alaska, traces du match de scripts/arena/ground_marks.gd).
 // - ground_rt : R rugosité, G glace vive (0 neige, 1 glace), B ombre de contact (pied des rochers, des sapins, de la
 //   barrière, creux du ravin) ;
-// - neige : grain fin et grain moyen calculés (aucun atlas), croûte de vent en relief (High et plus), ombres bleutées
+// - neige : croûte et grain d'un scan (inc/sable.gdshaderinc, image neige ; Low et Textures « Simples » : grain calculé),
+//   plaques tassées et neige meuble (macro.webp), croûte de vent en relief (High et plus), ombres bleutées
 //   dans les creux, éclats cristallins qui
 //   s'allument et s'éteignent avec le déplacement de la caméra (Standard et plus) ;
 // - glace : sombre et lisse, reflet du ciel selon l'angle (Fresnel), chemin de Lune étiré par le petit relief,
@@ -41,6 +42,7 @@ uniform float snow_k = 0.32;
 uniform float fresh = 0.0;                    // neige fraîche des chutes de neige (Weather.snow) : elle recouvre la glace et les traces
 uniform float pool_k = 0.0;                   // nappes peintes des projecteurs (0 quand les vraies lampes éclairent)
 uniform vec4 pools[6];                        // x, z, rayon, force
+uniform bool pbr = false;                     // image de neige chargée (réglage Textures, Standard et plus)
 global uniform vec4 df_sky;                   // y : temps · w : exposition
 
 const float RPX = 8.0;                        // pixels par mètre de rut_tex
@@ -66,6 +68,7 @@ vec3 vn2d(vec2 p) {
 	float a = hs2(i), b = hs2(i + vec2(1.0, 0.0)), c = hs2(i + vec2(0.0, 1.0)), d = hs2(i + vec2(1.0, 1.0)), k = a - b - c + d;
 	return vec3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, du * vec2(b - a + k * u.y, c - a + k * u.x));
 }
+#include "res://shaders/inc/sable.gdshaderinc"
 float rut(vec2 q) { return texture(rut_tex, (q + g_origin) / g_size).r * 0.255; }
 vec3 lin_srgb(vec3 c) {
 	c = max(c, vec3(0.0));
@@ -121,11 +124,32 @@ void fragment() {
 	ice *= 1.0 - rock;
 	float dist = length(VERTEX);
 	float near = 1.0 - smoothstep(14.0, 56.0, dist);
-	// Grain de la neige : fin (cristaux) et moyen (croûte soufflée), seulement près de la caméra.
-	float g1 = vn2(p * 6.3), g2 = vn2(p * 21.0 + 5.0), g3 = vn2(p * 1.1 + 9.0);
-	float grain = g1 * 0.55 + g2 * 0.45;
-	c *= mix(1.0, 0.88 + 0.24 * grain, near * (1.0 - ice) * 0.8);
-	c *= mix(1.0, 0.93 + 0.14 * g3, 1.0 - ice);
+	vec2 pg = p;                              // point avant le relief : les éclats y restent
+	float g2 = 0.5, grain = 0.5;
+	vec2 sn_n = vec2(0.0);
+	if (pbr) {
+		// Neige en relief (scan) : la roue la tasse, la glace et la roche n'en ont pas ; creux à l'ombre bleue, jamais grise.
+		float ks = (1.0 - ice) * (1.0 - rock) * (1.0 - 0.45 * fr_k) * (1.0 - 0.85 * smoothstep(0.0, 0.03, rd));
+		if (macro_on > 0.5) {
+			// Plaques tassées par le vent et neige meuble.
+			vec2 mq = sab_mac(p);
+			c *= 1.0 + 0.14 * mq.x * (1.0 - ice);
+			ks *= 1.0 - 0.5 * smoothstep(-0.05, 0.25, mq.y);
+		}
+		if (ks > 0.01) {
+			vec4 sb = sable(p, cv, ks, ddx, ddy, moon_dir);
+			sn_n = sb.xy * 1.25;
+			grain = clamp(0.5 + sb.z * 1.1, 0.0, 1.0);
+			g2 = grain;
+			c *= (1.0 + 0.6 * sb.z) * mix(vec3(1.0), vec3(0.6, 0.7, 0.9), sb.w * 0.6);
+		}
+	} else {
+		// Grain calculé : fin (cristaux) et moyen (croûte soufflée), seulement près de la caméra.
+		g2 = vn2(p * 21.0 + 5.0);
+		grain = vn2(p * 6.3) * 0.55 + g2 * 0.45;
+		c *= mix(1.0, 0.88 + 0.24 * grain, near * (1.0 - ice) * 0.8);
+	}
+	c *= mix(1.0, 0.93 + 0.14 * vn2(p * 1.1 + 9.0), 1.0 - ice);
 	// Croûte de vent (High et au-delà) : longues congères et crêtes vives couchées dans le vent d'ouest. La pente va à
 	// la normale : la Lune et le crépuscule éclairent chacun leur versant. Chaque octave s'efface avant de passer sous
 	// le pixel ; la neige fraîche et les traces la lissent.
@@ -183,7 +207,7 @@ void fragment() {
 	// Relief : carte de bosses (5 cm pour toute l'échelle), comme shaders/ground.gdshader, plus le grain et la
 	// pente des traces (renforcée en Low, où la parallaxe manque).
 	vec2 dstx = gdx, dsty = gdy;
-	float gh = grain * near * (1.0 - ice);
+	float gh = pbr ? 0.0 : grain * near * (1.0 - ice);
 	float rgk = rut_steps > 0 ? 1.5 : 2.2;
 	float hll = 0.05 * textureGrad(ground_bump, uvg, gdx, gdy).r;
 	float dbx = 0.05 * textureGrad(ground_bump, uvg + dstx, gdx, gdy).r - hll + dFdx(gh) * (hq ? 0.02 : 0.012) - dot(rg, ddx) * rgk + dot(cg, ddx);
@@ -193,7 +217,7 @@ void fragment() {
 	vec3 r1 = cross(sy, n), r2 = cross(n, sx);
 	float fdet = dot(sx, r1);
 	vec3 grad = sign(fdet) * (dbx * r1 + dby * r2);
-	n = normalize(abs(fdet) * n - grad);
+	n = normalize(normalize(abs(fdet) * n - grad) + (VIEW_MATRIX * vec4(sn_n.x, 0.0, sn_n.y, 0.0)).xyz);
 	NORMAL = n;
 
 	// Lumières affichées (ajoutées telles quelles : df_untonemap).
@@ -217,7 +241,7 @@ void fragment() {
 	float sn = (1.0 - ice) * (1.0 - rock);
 	em += moon_col * pow(max(dot(rw, md), 0.0), 14.0) * 0.07 * sn * (0.5 + grain);
 	if (q_lv >= 1 && sn > 0.05 && dist < 34.0) {
-		vec2 cell = floor(p * 58.0);
+		vec2 cell = floor(pg * 58.0);
 		float h = hs2(cell);
 		if (h > 0.93) {
 			vec3 fn = normalize(vec3(hs2(cell + 3.1) - 0.5, 0.45, hs2(cell + 8.7) - 0.5));

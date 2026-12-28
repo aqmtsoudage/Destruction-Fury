@@ -4,7 +4,8 @@
 
 28 décembre 2026. Demande du propriétaire : sols « AAA » d'après la référence Backyard, sols seulement. Atlas refait avec des scans libres (ambientCG, Poly Haven), taches larges lues dans une petite image au lieu de bruits calculés, lignes peintes recoupées au pixel et bord du bitume émietté à partir de High sur ordinateur, terre brune au Champ de maïs, touffes teintées et à contre-jour. Low garde son aspect. Règles de rendu : guides/agents/arenes.md, « Textures de sol » ; essais et mesures dans log.md.
 
-- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels ; neige d'Alaska, sable du Dôme et de Pacific Fury, roche du Volcan non repris (sols propres à ces arènes).
+- Neige d'Alaska, sable du Dôme et de Pacific Fury, roche du Volcan repris le même jour au même niveau : `tools/gen_sols_scans.py`, `SABX` et `SABLES`.
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels.
 - Prochaine action, déjà demandée par le propriétaire : ambiance, décors et ciel d'après la même référence. Un premier travail existe (ciel à cumulus, brume orientée vers le soleil, falaise photographiée de Pacific Fury, feuillages) : commit « Ambiance (mise de côté) » de cette branche, annulé aussitôt ; le reprendre en annulant son annulation.
 
 # g1 · refonte/golf-gti-g1 (PR 264)
