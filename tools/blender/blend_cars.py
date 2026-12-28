@@ -7483,7 +7483,7 @@ RM_PAR=[(.2900,1.900),(.0260,1.902),(-.4040,1.897),(-.5470,1.892),(-.5930,1.886)
 RM_HL=[(1.688,.806),(1.726,.866),(1.752,.894),(1.784,.910),(1.839,.917),(1.964,.916),(2.154,.905),(2.361,.888),(2.540,.871),(2.700,.8545)]      # joint du capot vu de dessus
 RM_TAB,RM_TAC=1.600,1.535      # tablier : milieu, côtés (derrière le passage de roue)
 RM_ZP,RM_ZB=.655,.462      # plancher de cabine, fond du compartiment moteur
-RM_GATE=(-2.904,(.7985,.789),(1.300,.789),(1.420,.785))      # hayon découpé en jeu : x limite, puis (z, demi-largeur)
+RM_GATE=(-2.888,(.7985,.789),(1.300,.789),(1.445,.780))      # hayon découpé en jeu : x limite, puis (z, demi-largeur)
 def rm_hcr():
     """bord arrière du capot, creux vu de dessus : (x, |y|) du milieu au coin, 30 mm devant le bas du pare-brise ; enveloppe concave, pour la découpe en jeu"""
     f=_tb(RM_X35,.03);P=[(float(f(v))+.030,v) for v in(0.,.13,.23,.33,.46,.56,.65,.74,.79)]+[RM_HL[0]];H=[]
@@ -7852,7 +7852,7 @@ def rm_sieges(S,m,X):
     for y,h in((.440,1.),(-.440,1.),(0.,.72)):
         g1_coussin(loft_rings(N,[[(xd(zt)+.022+.044*k*b,y+.125*k*a,zt+z*h) for a,b in sec] for k,z in((.82,.012),(1.,.040),(.98,.130),(.74,.172))],CU),62)
         if X:[rod(N,(xd(zt)+.012,y+g,zt-.03),(xd(zt)+.020,y+g,zt+.03),.006,CH,6) for g in(.05,-.05)]
-    g1_pave(NO,(-.255,0.,RM_ZP),(.42,1.30,zs-.108-RM_ZP),0,0,0,N);RO=M('suit',(.55,.1,.04),0,.75)
+    g1_pave(NO,(-.255,0.,RM_ZP),(.42,1.30,zs-.060-RM_ZP),0,0,0,N);RO=M('suit',(.55,.1,.04),0,.75)
     for y in((.215,-.205,-.255) if X else (.215,-.230)):g1_pave(NO,(xb+.135,y,zs-.010),(.024,.044,.052),0,0,0,N);g1_pave(RO,(xb+.135,y,zs+.042),(.012,.028,.004),0,0,0,N)
     if X:
         for y in(-.600,-.235-.045,.255,.600,.10,-.13):g1_tige(N,FI,[(xd(z)+(.078-.018*(z-zs)/.55)*.72+.004,y*(1-.055*_ss(((z-zs)/.55-.5)/.5)),z) for z in np.linspace(zs+.03,zt-.03,9)],.0016,4)
@@ -30360,7 +30360,7 @@ def SPEC0(id):
          endF=(.001,1.,.01),endR=(.001,1.,.01),hcam=.03,hedge=.03,blackpillars=False,
          seamsx=[],seamsm=DX(L,[1.57,2.74,3.80]),sidex=DR(L,[(1.62,3.71)]),screenx=DR(L,[(1.25,1.98)]),ghx=(L/2-3.71,L/2-1.25),roofx=L/2-2.8,
          seatdx=.3,exown=True,skinned=True,hullfix=hullfix_rm,hoodhw=(.918,.838),partmap=dict(tow='bumper'),interieur=rm_interieur,hidfix=rm_caches,checkw_extra=('coque','capot','porte','dash','seat','stw','moteur','drv','arm','leg','bumper','bumpr','trim','exh'),fusmat={('int','rmfil'):'plate',('porte','rmfil'):'plate',('int','rmnoir'):'bumpk',('int','rmtapis'):'bumpk',('porte','rmnoir'):'bumpk',('porte','rmtapis'):'bumpk',('porte','dark'):'bumpk',('coque','rmtapis'):'bumpk',('capot','rmtapis'):'bumpk',('static','trim'):'bumpk',('exh','dark'):'exhs'},intv=1,nm=1,glassx=('glassw','glassf'),clair=True,
-         capot=[(x,y) for x,y in RM_HL if x>1.72],hcr=rm_hcr(),hcb=1.2165,gate=RM_GATE,gaten=-2.,lat=rm_lat(),tab=RM_TAB,tient=dict(coque=('static','coque',''),capot=('static','capot','hood'),porte=('static','porte',None)),aonu=(('coque','paint'),),hidao=('moteur',),aolis=.10,aopart=.45,aok=96,aofix=dict(seam=1.),
+         capot=[(x,y) for x,y in RM_HL if x>1.72]+[(2.800,.842),(3.029,.800)],hcr=rm_hcr(),hcb=1.2165,gate=RM_GATE,gaten=-2.,lat=rm_lat(),tab=RM_TAB,tient=dict(coque=('static','coque',''),capot=('static','capot','hood'),porte=('static','porte',None)),aonu=(('coque','paint'),),hidao=('moteur',),aolis=.10,aopart=.45,aok=96,aofix=dict(seam=1.),
          hoodu=[.95,.90,.85,.80,.75,.70,.65,.60,.56,.52,.48,.44,.40,.30,.20,.10,0.],hoodf=hood_hl,extras=[rm_x])
     if id=='cy':   # Porsche Cayenne Turbo GT Coupé (2021-2023) : peau continue passant par les points relevés en 3D (caméras de 9 photos reconstituées ensemble)
         L=4.942

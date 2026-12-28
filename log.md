@@ -7260,3 +7260,12 @@ Claude Code · `claude/friendly-hopper-g11ej9` · base a5bef933 (branche, PR 277
 - **[tools/blender/prompts/vehicule-de-reference.md](tools/blender/prompts/vehicule-de-reference.md)** § 9 — apports de `rm`.
 - **Vérifié.** Attribution lue dans `supR` (Web) et `_sup_cache` (Godot), q1 et q3 : mêmes nombres, chaque garniture à sa porte ; reste sur la caisse un liseré noir à la place du joint. `WHEELCLASH` 0. Réussis : `enfoncement_web.js` et `enfoncement.tscn`, `lots` (Web q1 et q3, Godot q1), `mains`, `miroirs`, `pilote` q1 et q3, `cockpit_fit`, `cockpit_match`, `crush_box` q1 et q3, `roof_crush`, `echappement`, `chassis_web.js`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check`.
 - **Reste rouge.** `enfoncement_web.js` en q3 : flanc 23 cm. Même résultat sur `g1` (22 cm) et sur ce véhicule avant la mission : seuil réglé sur la qualité par défaut, non touché.
+
+## 28 décembre 2026 — Balèze (rm) · Capot et hayon arrachés en entier, socle de banquette
+
+Claude Code · `claude/friendly-hopper-g11ej9` · base = entrée précédente · Web et Godot · suite de « Garnitures tenues par leur porte… »
+
+- **Avant.** Capot arraché : seul le tiers arrière de la baie s'ouvrait, le reste de la tôle restait en place (déjà le cas avant la mission). Hayon arraché : sa face intérieure fermait encore la benne. En xHigh, 27 morceaux de banquette sans appui (`VIDE`). Aucun contrôle d'étanchéité ne pouvait le signaler ; vu sur les images.
+- **[docs/index.html](docs/index.html)** `HOODF` et **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** `HOOD_FRONT` — entrée `rm` retirée (limite de l'ancien capot, qui primait sur le contour de la fiche). Aucun autre véhicule concerné.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — fiche `rm` : `capot` prolongé jusqu'au bord avant (x 3,029) ; `RM_GATE` : limite à -2,888 et haut à 1,445. `rm_sieges` : socle de la banquette remonté de 5 cm.
+- **Vérifié.** `VIDE` q3 : 0 morceau. `WHEELCLASH` 0. Capot de 2,38 à 4,17 (repère du jeu) au lieu de 2,38 à 3,10. Contrôles complets relancés sur ce paquet, résultats dans l'entrée suivante.
