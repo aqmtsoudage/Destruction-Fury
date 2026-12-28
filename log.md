@@ -6967,3 +6967,14 @@ Claude Code · `claude/fervent-fermi-rysjc6` · base `23a2b224` · **Godot seul*
 - **[scripts/vehicle/car_pilot.gd](scripts/vehicle/car_pilot.gd)** `add` — Même règle pour le pilote.
 - **Effet attendu** — Aspect au repos d'avant l'entrée précédente ; `tr` et `g1`, déjà souples, perdent aussi ce reflet. Rien ne change en rendu Mobile, où il est nul.
 - **Contrôle visuel** — En cours à ce commit, non validé ; résultat à l'entrée suivante.
+
+## 28 décembre 2026 — Tous les véhicules · Résultats : intérieur au repos, web xHigh, banc du pilote
+
+Claude Code · `claude/fervent-fermi-rysjc6` · base `7bda1c8b` · **web et Godot** · suite des deux entrées précédentes
+
+- **Intérieur au repos (Godot xHigh, Compatibilité)** — Les 58 véhicules regardés côte à côte, avant (`5c9ae368`) et après : planches, sièges et pilote ont retrouvé leur aspect d'origine. Contrôle visuel, sans mesure par pixel : le ciel du banc change d'un passage à l'autre.
+- **Choc latéral (Godot xHigh)** — Mêmes 58 véhicules : sièges et pilote ne passent plus devant la portière enfoncée.
+- **Web xHigh, les 58, 290 cas** — Pixels d'habitacle à travers la tôle : neuf 19 140 → 16 551, choc latéral 58 850 → 40 009, gros choc 112 724 → 110 586, tonneau 18 461 → 15 671, tout 173 645 → 164 963. Aucun cas ne monte de plus de 10 %, aucune erreur de page.
+- **`o6` après chocs** — Neuf chocs, aucun morceau en l'air (`VIDE`) : Godot Low et Standard, web Low et Standard.
+- **[tools/regression/pilote.gd](tools/regression/pilote.gd)** `_car` — Le banc échouait depuis `7bda1c8b` (« matière non partagée ») : il demandait la matière pliée sans le paramètre `cab`. Appel aligné ; le contrôle, une matière par voiture, reste le même. Passage complet en cours à ce commit.
+- **Encore en cours** — `o6` High et xHigh, lots, contacts, conduite et étanchéité d'autres véhicules, chargement réel de la page.
