@@ -31,6 +31,9 @@ const KINDS := {
 	"storm": {"c": 1.0, "r": 1.0, "f": 0.38},
 	"fog": {"c": 0.45, "r": 0.0, "f": 1.0},
 }
+## Lumière du soleil diffusée par la brume (Environment.fog_sun_scatter), et sa part par arène (0,7 ailleurs).
+const BRUME_SOLEIL := 0.06
+const BRUME_ARENE := {Arena.CLAIRIERE: 1.0, Arena.SKATEPARK: 0.0, Arena.CASSE: 0.8, Arena.CITY: 0.8, Arena.MAIS: 0.8, Arena.COTE: 0.35, Arena.VOLCAN: 0.5}
 const NEXT := {"clear": ["cloudy", "fog"], "cloudy": ["clear", "rain"], "rain": ["cloudy", "storm"], "storm": ["rain"], "fog": ["clear", "cloudy"]}
 const MSG := {"clear": "Éclaircie !", "cloudy": "Le ciel se couvre", "rain": "La pluie arrive : ça glisse !", "storm": "Orage sur l'arène !", "fog": "Le brouillard tombe"}
 ## Choix du menu : [clé, texte].

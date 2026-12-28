@@ -40,6 +40,9 @@ func _ready() -> void:
 	for m: ShaderMaterial in [_mat, _mat_ds]:
 		m.set_shader_parameter("pub", pub)
 		m.set_shader_parameter("hq", Quality.level() >= 1)
+		m.set_shader_parameter("hq2", Quality.hq())
+		if Quality.level() >= 1:
+			m.set_shader_parameter("roche", load("res://assets/textures/falaise1k.webp"))
 	_build_meshes()
 	_build_sea()
 	set_light(_sun_c, _light_c, _gust)
