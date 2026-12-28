@@ -7217,3 +7217,15 @@ Claude Code · `claude/zealous-johnson-8xwgvh` · base `45a90d5f` · données de
 - **Défaut commun, non corrigé** : le châssis `underbody` de `docs/index.html` (vers l. 4832 à 4840, `UBR`, `ub`) entre dans l'habitacle de `rc` : longerons, poutre centrale, traverses et réservoir vers 0,325 m de haut. Le plancher passe par-dessus. Correction proposée : une hauteur maximale par véhicule.
 - **Non vérifié** : Godot absent de la machine, donc `damage_test.tscn`, `cockpit_fit.gd`, `cockpit_match.gd`, `crush_box.gd`, `lots` et `enfoncement.tscn` non lancés ; scintillement en mouvement ; iPhone et carte graphique réels.
 - **État et reprise** : pull request en brouillon, non fusionnée. Prochaine action : lancer les bancs Godot ci-dessus sur cette branche.
+
+## 28 décembre 2026 — Châssis commun tenu sous le plancher de l'habitacle (41 véhicules, deux jeux)
+
+Claude Code · `claude/zealous-johnson-8xwgvh` · base `90e73d18` intégré · Web et Godot · demande du propriétaire : corriger le défaut commun signalé dans « Fusée (rc) : habitacle fermé », puis PR et fusion. Remplace le « non corrigé » de cette entrée.
+
+- **Avant.** `underbody` pose longerons, poutre, traverses et réservoir à une hauteur tirée de `ride` et `ub`, sans regarder le plancher. Il dépassait dans l'habitacle de 40 véhicules sur 58, jusqu'à 20 cm (`u8`), sur un tiers du plancher de `ht`, `mv`, `e3`, `ec`, `dt`, `cp` ou `rr`.
+- **`docs/index.html`** : table `UBMAX` (hauteur maximale, de z à z) ; `underbody` rabat à cette hauteur les sommets qui la dépassent sur la longueur de l'habitacle.
+- **`scripts/vehicle/car_extras.gd`** : même table, `UB_MAX`, passée par `_build_underbody`. **`scripts/vehicle/car_damage.gd`** : `_fine` reçoit `cap`, vide par défaut, sans effet pour ses autres appels.
+- **`tools/regression/chassis_web.js`** (nouveau) : mesure et contrôle ; `out=` donne les hauteurs pour régler la table.
+- **Portée.** Hauteur mesurée 8 mm sous le plancher de chaque modèle. `rc` et `g1` n'en ont pas besoin. `mx` et `ct` laissés : le châssis s'y voit sous la benne et la citerne. Aucune donnée de jeu, aucun modèle modifié.
+- **Tests, web.** `chassis_web.js`, 58 véhicules en Standard et xHigh : plus aucun écart au-delà de 1 % du plancher et 1 cm ; `cz` garde 0,5 %. `sp` n'a pas de plancher, le châssis y reste seul visible. `web_test.js`, `vide` : 41 véhicules en Standard, 23 en xHigh ; 0 morceau en l'air sauf `mk` (1) et `u4` (4, Standard), à l'identique avant. `lots_web.js` (`ht`, `mv`, `rc`) : 0 écart. `enfoncement_web.js` (`ht`, `mv`, `rc`, `u8`) : OK. `gdparse` : OK.
+- **Non vérifié** : rendu Godot (moteur absent de la machine), iPhone et carte graphique réels.
