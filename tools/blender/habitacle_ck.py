@@ -40,6 +40,12 @@ FICHES = {
     'w2': dict(volant=((.245, .365, .800), 64., .192), bras='x4', levier=((.195, 0., .4285), (.180, 0., .570)), miroir=((.430, 0., 1.198), .13), noir=2.2, ciel=(1.13, 3.),
                mat={'dashm': 'ck_vinyl', 'seatm': 'ck_leather', 'dark': 'ck_plastic', 'trim': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'moquette': 'ck_fabric',
                     'cielw2': 'ck_fabric', 'boisw2': 'ck_bakelite', 'aiguille': 'ck_needle', 'suit': 'ck_red'}),
+    'rd': dict(volant=((.455, .400, 1.275), 64., .186), bras='x4', levier=((.490, .088, 1.066), (.479, .088, 1.172)), miroir=((.560, 0., 1.688), .16), noir=2.2, ciel=(1.60, 3.),
+               mat={'dashm': 'ck_vinyl', 'seatm': 'ck_leather', 'alu': 'ck_plastic', 'chrome': 'ck_chrome', 'ecran': 'ck_mark', 'ciel': 'ck_fabric', 'suit': 'ck_red'}),
+    # boîte à touches, sans levier : la pièce « levier » est la touche D de la console (moins de 2 mm de course)
+    'sp': dict(volant=((.050, .375, .740), 68., .172), bras='car', levier=((.150, .034, .5215), (.150, .034, .5765)), miroir=((.140, 0., 1.085), .14), noir=2.2, ciel=(1.09, 3.),
+               mat={'spcuir': 'ck_vinyl', 'sptissu': 'ck_fabric', 'alumsp': 'ck_alu', 'chrome': 'ck_mirror', 'pianosp': 'ck_plastic', 'spbleu': 'ck_stitch', 'spblanc': 'ck_mark',
+                    'reflsp': 'ck_red', 'dark': 'ck_plastic', 'bare': 'ck_plastic', 'dcard': 'ck_plastic'}),
 }
 
 

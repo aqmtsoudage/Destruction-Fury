@@ -25,7 +25,7 @@ const OWN_TAIL := ["rd", "jp", "pk", "rm", "sd", "ji"]
 ## Châssis commun affiché plus haut (m) sous une caisse à garde au sol élevée, sans effet sur les dégâts (web : UBUP).
 const UB_UP := {"ji": 0.2, "cp": 0.2, "p9": 0.16}
 ## Dessous de caisse complet dans le modèle : châssis commun non dessiné (web : UBOWN).
-const OWN_UNDER := ["g1"]
+const OWN_UNDER := ["g1", "sp"]
 ## Châssis commun tenu sous le plancher de l'habitacle : hauteur maximale (m), de z à z (web : UBMAX, mesurés par
 ## tools/regression/chassis_web.js).
 const UB_MAX := {
