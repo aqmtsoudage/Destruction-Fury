@@ -24110,10 +24110,10 @@ def o2_cellule(S,m):
     # --- cloison derrière les sièges, d'une custode à l'autre ; tablette sous la lunette, retour jusque sous la tôle devant le capot moteur
     yy=lambda x,z:(0.,.25,.497,fl(x,z)-.010);N([mir([(x,y,z) for y in yy(x,z)]) for x,z in((-.548,.200),(-.548,f0),(-.548,.45),(-.552,.665),(-.615,.705))]);N([mir([(x,y,.705) for y in yy(x,.705)]) for x in(-.615,-.85,-1.06,-1.262)])
     xr=lambda y:ip(y,((-1.278,0),(-1.277,.16),(-1.269,.30),(-1.262,.405),(-1.262,.9)));yn=np.linspace(0,.595,21 if X else 14);H=[(xr(y),y,sk(xr(y),y)) for y in yn]+[(-1.262,fl(-1.262,.730)-.008,.732)];N([mir([(-1.262,y,.705) for x,y,z in H[::2]]),mir([(x,y,z-.026) for x,y,z in H[::2]])],.5);N([mir([(x,y,z-.030) for x,y,z in H]),mir([(x,y,z-.002) for x,y,z in H]),mir([(x+.020,y,sk(x+.020,y)-.003) for x,y,z in H[:-1]]+[(H[-1][0]+.020,H[-1][1],H[-1][2])])],.5)
-    # --- compartiment moteur : joues, fond, panneau arrière
-    J=[(-.548,.497),(-.80,.497),(-1.02,.497),(-1.24,.500),(-1.262,.508),(-1.345,.520),(-1.50,.500),(-1.64,.470),(-1.780,.425),(-1.832,.395)];h=lambda x,y:.705 if x>-1.25 else sk(x,y)-.002;b0=lambda x:ip(x,((-.548,.300),(-1.240,.300),(-1.500,.350),(-1.832,max(.352,float(K.bt(np.array([-1.832]))[0])+.004))),0,1)      # le bas remonte vers la poupe : rien ne dépasse sous la caisse
+    # --- compartiment moteur : joues (hors du plan des flancs de pneu), fond, panneau arrière
+    J=[(-.548,.493),(-.80,.493),(-1.02,.493),(-1.24,.4955),(-1.262,.508),(-1.345,.520),(-1.50,.500),(-1.64,.470),(-1.780,.425),(-1.832,.395)];h=lambda x,y:.705 if x>-1.25 else sk(x,y)-.002;b0=lambda x:ip(x,((-.548,.300),(-1.240,.300),(-1.500,.350),(-1.832,max(.352,float(K.bt(np.array([-1.832]))[0])+.004))),0,1)      # le bas remonte vers la poupe : rien ne dépasse sous la caisse
     for sd in(1,-1):N([[(x,sd*y,b0(x)+(h(x,y)-b0(x))*t) for x,y in J] for t in(0.,.5,1.)])
-    N([mir([(-1.832,y,b0(-1.832)+(sk(-1.832,y)-.002-b0(-1.832))*t) for y in(0.,.20,.395)]) for t in(0.,.5,1.)]);N([mir([(x,0.,a_),(x,.252,a_),(x,.262,b0(x)),(x,y,b0(x))]) for x,y,a_ in[(x,y,.316) for x,y in J[:3]]+[(-1.150,.499,.316),(-1.158,.499,.352)]+[(x,y,max(.352,b0(x))) for x,y in J[5:]]],p_)      # relevé au-dessus du bloc commun que le jeu dessine sous la caisse
+    N([mir([(-1.832,y,b0(-1.832)+(sk(-1.832,y)-.002-b0(-1.832))*t) for y in(0.,.20,.395)]) for t in(0.,.5,1.)]);N([mir([(x,0.,a_),(x,.252,a_),(x,.262,b0(x)),(x,y,b0(x))]) for x,y,a_ in[(x,y,.316) for x,y in J[:3]]+[(-1.150,.4945,.316),(-1.158,.4945,.352)]+[(x,y,max(.352,b0(x))) for x,y in J[5:]]],p_)      # relevé au-dessus du bloc commun que le jeu dessine sous la caisse
     # --- coffre avant
     D=[(.768,.481),(.980,.462),(1.180,.432),(1.330,.402),(1.450,.375),(1.535,.330)];E=[(1.535,.330),(1.562,.230),(1.570,.110),(1.571,0.)]
     for sd in(1,-1):N([[(x,sd*y,.210+(sk(x,y)-.002-.210)*t) for x,y in D] for t in(0.,.4,.7,1.)])
@@ -24131,8 +24131,8 @@ def o2_cellule(S,m):
         if k=='wso':      # collerette au coin bas du pare-brise, contre le bord caché de la baie : bouche le jour que découvre l'aile partie
             j=[i for i in range(n) if V[i][0]>.40 and abs(V[i][1])>.44];W=[kit.on(np.array(poly_grow(Q,.0030)),d_,e1,e2,np.full(n,h_))[0] for h_ in(-.0010,-.0170)]
             for sd in(1,-1):q=sorted([i for i in j if sd*V[i][1]>0],key=lambda i:math.atan2(V[i][0]-.35,abs(V[i][1])-.25));q=[q[int(v)] for v in np.linspace(0,len(q)-1,min(len(q),24 if X else 8))];m_=len(q);[orient_faces(mesh_from('cadre',np.concatenate([W[0][q],W[1][q]]),[(i,i+1,m_+i+1,m_+i) for i in range(m_-1)],[PL],None,True),lambda c_,q_:u*q_.dot(c0-c_)) for u in(1,-1)]
-    # --- garnitures de porte : bords repliés vers la tôle ; chacune part avec sa porte
-    for sd in(1,-1):orient_faces(mesh_from('garniture',[(xd(z)*u-.318*(1-u)-.004,sd*(fl(xd(z)*u-.318*(1-u)-.004,z)-(e if 0<i<5 else .010)),z) for z,e in((.272,.010),(.286,.030),(.45,.034),(.62,.034),(.757,.026),(.768,.010)) for i,u in enumerate((0.,.012,.35,.68,.988,1.))],[(i*6+j,(i+1)*6+j,(i+1)*6+j+1,i*6+j+1) for i in range(5) for j in range(5)],[PL],None,True),lambda c,q:-sd*q.y)
+    # --- garnitures de porte : bords repliés vers la tôle, 3 mm derrière la garniture commune (dinL, dinR) qu'elles prolongent ; chacune part avec sa porte
+    for sd in(1,-1):orient_faces(mesh_from('garniture',[(xd(z)*u-.318*(1-u)-.004,sd*(fl(xd(z)*u-.318*(1-u)-.004,z)-(e if 0<i<5 else .010)),z) for z,e in((.272,.010),(.286,.030),(.45,.034),(.62,.031),(.757,.023),(.768,.010)) for i,u in enumerate((0.,.012,.35,.68,.988,1.))],[(i*6+j,(i+1)*6+j,(i+1)*6+j+1,i*6+j+1) for i in range(5) for j in range(5)],[PL],None,True),lambda c,q:-sd*q.y)
 def o2_tuyau(P,r,n,st):
     """anneaux d'un tube coudé allégé (Catmull-Rom, st pas par tronçon, n côtés)"""
     P=[Vector(p) for p in P];E=[P[0]*2-P[1]]+P+[P[-1]*2-P[-2]];Q=[];R=[];u=None

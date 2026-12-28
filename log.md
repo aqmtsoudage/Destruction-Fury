@@ -7240,3 +7240,12 @@ Claude Code · `claude/zealous-johnson-8xwgvh` · base `90e73d18` intégré · W
 - **Portée.** Hauteur mesurée 8 mm sous le plancher de chaque modèle. `rc` et `g1` n'en ont pas besoin. `mx` et `ct` laissés : le châssis s'y voit sous la benne et la citerne. Aucune donnée de jeu, aucun modèle modifié.
 - **Tests, web.** `chassis_web.js`, 58 véhicules en Standard et xHigh : plus aucun écart au-delà de 1 % du plancher et 1 cm ; `cz` garde 0,5 %. `sp` n'a pas de plancher, le châssis y reste seul visible. `web_test.js`, `vide` : 41 véhicules en Standard, 23 en xHigh ; 0 morceau en l'air sauf `mk` (1) et `u4` (4, Standard), à l'identique avant. `lots_web.js` (`ht`, `mv`, `rc`) : 0 écart. `enfoncement_web.js` (`ht`, `mv`, `rc`, `u8`) : OK. `gdparse` : OK.
 - **Non vérifié** : rendu Godot (moteur absent de la machine), iPhone et carte graphique réels.
+
+## 28 décembre 2026 — La Flèche (o2) · faces superposées supprimées
+
+Claude Code · `claude/brave-johnson-cswp1b` · base : fusion de `main` à `61a52a36` (PR 276 et 277) · Web et Godot, paquets `o2` seulement.
+
+- **Avant :** contrôle géométrique des faces de même sens à moins de 0,3 mm l'une de l'autre (elles peuvent scintiller) : la garniture de porte de la cellule croisait à angle rasant la garniture commune (`dinL0`, `dinR0`) juste sous la vitre, visible du cockpit ; les joues du compartiment moteur étaient dans le plan des flancs de pneu arrière.
+- **`tools/blender/blend_cars.py` · `o2_cellule` :** garniture reculée de 3 mm vers la tôle en haut (.034 → .031, .026 → .023) ; joues à 49,3 et 49,55 cm de l'axe au lieu de 49,7 et 50,0. Paquets, `.glb` et métadonnées d'`o2` régénérés.
+- **Mesure (surface superposée, voiture livrée avant le chantier → maintenant) :** Standard 739 → 44 cm², xHigh 706 → 50 cm² ; le reste est surtout la peinture contre la nappe noire dessous, déjà présent avant.
+- **Contrôles :** WHEELCLASH 0, 49 992 et 143 494 triangles (inchangés), châssis commun de la PR 277 : 0 dépassement avec le plancher de la voiture. Bancs des deux jeux relancés sur cette version : résultats à l'entrée suivante.
