@@ -39,6 +39,9 @@ void vertex() {
 	v_w.xy += sun_dir.y * sun_dir.y * 0.55;
 	float h = fract(c.y * 7.31);
 	v_t = mix(vec3(0.84, 0.94, 1.02), vec3(1.2, 1.06, 0.84), h) * (0.84 + 0.32 * fract(h * 9.7));
+	if (lumiere && c.x > 3.5 && fract(h * 3.17) > 0.9) {
+		v_t *= vec3(1.42, 0.8, 0.52);      // un feuillu sur dix a tourné
+	}
 	if (front) {
 		v_t *= front_light(o.xz);
 	}

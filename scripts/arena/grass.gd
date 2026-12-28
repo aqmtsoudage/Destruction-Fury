@@ -43,6 +43,13 @@ func _ready() -> void:
 	_weather = arena.get_parent().get("weather") if arena.get_parent() else null
 
 
+## Direction du soleil (Weather) : la lumière traverse les brins vus à contre-jour.
+func set_sun(d: Vector3) -> void:
+	if _tuft_mat:
+		_tuft_mat.set_shader_parameter("key_dir", d)
+		_wind = -1.0      # vent et force du soleil réglés de nouveau à la prochaine image
+
+
 func _process(_dt: float) -> void:
 	if _tufts.is_empty():
 		return
@@ -57,6 +64,7 @@ func _process(_dt: float) -> void:
 		if absf(w - _wind) > 0.01:
 			_wind = w
 			_tuft_mat.set_shader_parameter("wind", w)
+			_tuft_mat.set_shader_parameter("soleil", 0.0 if Weather.night else 1.0 - 0.58 * float(_weather.get("c")))
 
 
 # ---------------------------------------------------------------- touffes
@@ -81,6 +89,9 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 	var nap := FastNoiseLite.new()          # bois : herbe haute par nappes, qui raccourcit vers leur bord
 	nap.seed = 11
 	nap.frequency = 0.075
+	var sec := FastNoiseLite.new()          # stades : plaques d'herbe sèche
+	sec.seed = 31
+	sec.frequency = 0.09
 	var nx := ceili(2.0 * AX / CHUNK)
 	var nz := ceili(2.0 * AZ / CHUNK)
 	var all := PackedFloat32Array()
@@ -105,18 +116,23 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 			tall = smoothstep(-0.22, 0.45, nap.get_noise_2d(x, z)) * ce
 			if rng.randf() > maxf(tall * tall * 1.5, 0.035 * ce):
 				continue
-		if _tar(x, z) > 0.03:
+		var ta := _tar(x, z)      # l'herbe va jusqu'au bord émietté du bitume, plus courte
+		if ta > (0.42 if tb and Quality.level() > 0 else 0.03):
 			continue
 		if d.mud[arena._cell(x, z)] > (0.4 if wood else 0.26):
 			continue
 		var s := rng.randf_range(0.7, 1.35)
-		var sy := rng.randf_range(0.8, 1.3) * lerpf(0.4, 1.0, tall)
+		var sy := rng.randf_range(0.8, 1.3) * lerpf(0.4, 1.0, tall) * (1.0 - 1.3 * ta if Quality.level() > 0 else 1.0)
 		var r := rng.randf() * 6.28
 		var y := arena.height_at(x, z) - 0.02
 		var b := Basis(Vector3.UP, r).scaled(Vector3(s, s * sy, s))
+		var te := Vector3(rng.randf_range(lo.x, hi.x), rng.randf_range(lo.y, hi.y), rng.randf_range(lo.z, hi.z))
+		if tb and Quality.level() > 0:      # teinte par plaques : du vert à la paille (tuK du jeu web)
+			var pl := clampf((sec.get_noise_2d(x, z) * 0.5 + 0.08) * 2.6, 0.0, 1.0)
+			te = Vector3(1.2 + 0.6 * pl, 1.02 + 0.12 * pl, 0.86 - 0.16 * pl) * remap(te.y, lo.y, hi.y, 0.82, 1.18)
 		cid.append(clampi(int((x + AX) / CHUNK), 0, nx - 1) + clampi(int((z + AZ) / CHUNK), 0, nz - 1) * nx)
 		all.append_array([b.x.x, b.y.x, b.z.x, x, b.x.y, b.y.y, b.z.y, y, b.x.z, b.y.z, b.z.z, z,
-			rng.randf_range(lo.x, hi.x), rng.randf_range(lo.y, hi.y), rng.randf_range(lo.z, hi.z), 1.0])
+			te.x, te.y, te.z, 1.0])
 		count += 1
 	# Regroupe les touffes par carré (un MultiMesh chacun).
 	var start := PackedInt32Array()
@@ -137,6 +153,7 @@ func _build_tufts(rng: RandomNumberGenerator) -> void:
 	_tuft_mat = ShaderMaterial.new()
 	_tuft_mat.shader = preload("res://shaders/grass_tuft.gdshader")
 	_tuft_mat.set_shader_parameter("tuft_tex", preload("res://assets/arenas/ground/tuft.webp"))
+	_tuft_mat.set_shader_parameter("feuille", 1.0 if Quality.level() > 0 else 0.0)
 	_tuft_mat.set_shader_parameter("reflet", 0.12 if tb else 1.0)
 	if wood:
 		_tuft_mat.set_shader_parameter("pied", Vector4(0.1, 0.115, 0.035, 1.0))

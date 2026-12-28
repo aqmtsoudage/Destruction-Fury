@@ -31,6 +31,9 @@ const KINDS := {
 	"storm": {"c": 1.0, "r": 1.0, "f": 0.38},
 	"fog": {"c": 0.45, "r": 0.0, "f": 1.0},
 }
+## Lumière du soleil diffusée par la brume (Environment.fog_sun_scatter), et sa part par arène (0,7 ailleurs).
+const BRUME_SOLEIL := 0.06
+const BRUME_ARENE := {Arena.CLAIRIERE: 1.0, Arena.SKATEPARK: 0.0, Arena.CASSE: 0.8, Arena.CITY: 0.8, Arena.MAIS: 0.8, Arena.COTE: 0.35, Arena.VOLCAN: 0.5}
 const NEXT := {"clear": ["cloudy", "fog"], "cloudy": ["clear", "rain"], "rain": ["cloudy", "storm"], "storm": ["rain"], "fog": ["clear", "cloudy"]}
 const MSG := {"clear": "Éclaircie !", "cloudy": "Le ciel se couvre", "rain": "La pluie arrive : ça glisse !", "storm": "Orage sur l'arène !", "fog": "Le brouillard tombe"}
 ## Choix du menu : [clé, texte].
@@ -396,10 +399,13 @@ func _apply_time_of_day() -> void:
 	if (arena.kind == Arena.PARKING or arena.kind == Arena.STADE or arena.kind == Arena.STADE_XL) and not night:
 		# Parking, Stade et Stade XL de jour : soleil plus bas du côté de la lueur du ciel (30° au lieu de 49°), plus fort que le ciel :
 		# ombres longues, flancs modelés.
+		# Franc soleil sous des cumulus : lumière presque blanche, ombres bleutées par le ciel.
 		sd = Vector3(-74.0, 48.0, -37.0)
-		_sun_i = 2.6
-		sun.light_color = lin(0xffc890)
-		_hemi_i = 0.62
+		_sun_i = 3.5
+		sun.light_color = lin(0xffdcb0)
+		_hemi_s = Color.hex(0xa9c4ecff)
+		_hemi_g = Color.hex(0x4a4034ff)
+		_hemi_i = 0.78
 		fill.light_energy = 0.4
 	if _pz:
 		# Heure bleue : lumière du ciel encore bleue et assez forte pour lire les silhouettes, pas de lune
@@ -504,6 +510,11 @@ func _apply_time_of_day() -> void:
 		expo = _exposure * 1.08
 	_exposure = expo / 1.08
 	env.tonemap_exposure = _exposure
+	# Brume dorée du côté du soleil (FGW du jeu web) ; ni sous un toit, ni en pleine nuit (la Casse, City et le Volcan
+	# n'ont qu'une lumière et gardent la leur), ni en Low.
+	env.fog_sun_scatter = 0.0
+	if Quality.level() > 0 and not _dome() and not _ak and (not night or _sole):
+		env.fog_sun_scatter = BRUME_SOLEIL * float(BRUME_ARENE.get(arena.kind, 0.7))
 	# Reflets « Simples » : la bande de l'arène et du moment, avec la lumière du ciel qu'elle représente.
 	env_cube = Backdrop.arena_cube(arena.kind, night, 256 if hq else 128)
 	_env_ref = (_hemi_s + _hemi_g) * 0.5 * _hemi_i
@@ -513,6 +524,8 @@ func _apply_time_of_day() -> void:
 		b.visible = (night and not _pz) or dome
 	if arena.decor:
 		arena.decor.set_night(night)
+	if arena.grass:
+		arena.grass.set_sun(sd.normalized())
 	if arena.ground_mat:
 		if arena.kind != Arena.DOME and arena.kind != Arena.COTE:       # ombre propre du relief et des ornières (ces deux sols ont la leur)
 			arena.ground_mat.set_shader_parameter("key_dir", sd.normalized())
