@@ -144,6 +144,10 @@ Sens de chaque clé : [Dégâts](../../../guides/agents/degats.md#coque-étanche
 
 Ce que le chantier `g1` a ajouté au dépôt. Sans la clé ou l'inscription, un véhicule ne change pas ; un véhicule nouveau ou refait s'en sert.
 
+### Bras du pilote (tous les véhicules)
+
+La manche est un tissu simulé (`tools/blender/manches.py`) sur un bras anatomique, avec ses correctifs selon le coude et la torsion ; un véhicule n'a rien à fournir. Même méthode pour tout autre tissu porté par le pilote : simuler à la pose vue en jeu, garder l'écart aux poses extrêmes, laisser le jeu doser. Pièges rencontrés : un tissu qui ne fait que freiner sur la peau glisse et s'entasse au coude, il lui faut une accroche ; une grille trop fine donne des griffures, simuler vers 4 mm puis affiner en courbes ; un galon qui suit chaque glissement ondule, le redresser.
+
 ### Clés de la fiche `SPEC0`
 
 | Besoin | Clés | Effet |

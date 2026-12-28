@@ -296,10 +296,14 @@ func _ready() -> void:
 ## k : échelle du parent (volant du modèle), ramenée au bras réel dans les distances.
 func _add_arms(kind: String, E: Vector3, k: float, parent: Node3D) -> void:
 	arms = CarArms.new(kind)
-	var lod := "bras_" + (["lo", "md", "md", "hi"] as Array[String])[clampi(Quality.level(), 0, 3)]
+	# Un fichier par qualité ; xh (155 000 triangles) réservé au PC.
+	var pc := not (OS.has_feature("web") or OS.has_feature("mobile"))
+	var lod := "bras_" + (["lo", "md", "md", "xh" if pc else "hi"] as Array[String])[clampi(Quality.level(), 0, 3)]
+	_load_kit(lod)
 	arms.mesh = CarArms.arms_mesh(_kit[lod], lod)
 	for i in arms.mesh.get_surface_count():
-		arms.set_surface_override_material(i, _mat_for(arms.mesh.surface_get_material(i).resource_name))
+		var key := arms.mesh.surface_get_material(i).resource_name
+		arms.set_surface_override_material(i, _sleeve_mat() if key == "ck_suit" else _mat_for(key))
 	var room := float(f["body_in"]) - 0.06
 	arms.lim = Vector2(minf((room - E.x) / k, 0.42), minf((room + E.x) / k, 0.42))
 	_shadow(arms)
@@ -307,6 +311,16 @@ func _add_arms(kind: String, E: Vector3, k: float, parent: Node3D) -> void:
 	# Calculés à chaque image dessinée : pas d'interpolation du moteur par-dessus.
 	arms.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_spin.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+
+
+## Manche de la combinaison : tissu du pilote, galon à sa seconde couleur et coutures dessinés dans le tissu.
+func _sleeve_mat() -> ShaderMaterial:
+	var m := _suit.duplicate() as ShaderMaterial
+	m.set_shader_parameter("gal", true)
+	for k: Array in [["gal_color", "albedo"], ["gal_rough", "roughness"], ["gal_metal", "metallic"]]:
+		m.set_shader_parameter(k[0], _stripe.get_shader_parameter(k[1]))
+	m.set_shader_parameter("ao_light", 0.6)
+	return m
 
 
 ## Matière de la jante : reçoit l'ombre de contact des mains.

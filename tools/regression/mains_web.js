@@ -10,7 +10,8 @@
 // affiché reste dans la paume (2 mm), le levier ne bouge que tenu, chaque rapport est montré, la main serrée n'entre pas dans le pommeau (3 mm).
 // Geste humain, à chaque image : torsion de l'avant-bras 90 degrés au plus, coude plié de 20 à 155 degrés, poignet 3,4 m/s et 240 m/s² au plus
 // (90 m/s² pour la main du levier en ligne droite). Contacts mesurés aussi à l'aller, au pommeau et au retour (captures id_vitesses_*.jpg).
-// Fichier json : mêmes instants que mains.gd, qui compare (2 degrés et 5 mm au plus). Finit par « MAINS OK » ou « MAINS ECHEC n ».
+// Manche : mesurée avec ses correctifs (mc : dose de chacun, tools/blender/manches.py), comme la carte graphique l'affiche.
+// Fichier json : mêmes instants que mains.gd, qui compare (2 degrés, 5 mm et 0,05 de dose au plus). Finit par « MAINS OK » ou « MAINS ECHEC n ».
 const fs = require('fs'), path = require('path'), http = require('http');
 const { chromium } = require('playwright');
 const A = Object.fromEntries(process.argv.slice(2).map(a => { const i = a.indexOf('='); return [a.slice(0, i), a.slice(i + 1)]; }));
@@ -36,7 +37,7 @@ function pageSetup() {
 function pageProbe() {
   const c = player, ck = c.ck, r = a => a.map(v => +v.toFixed(5)), o = { w: ck.spin.rotation.z, st: c.steer, h: [] };
   /* longueurs à l'échelle du kit : un habitacle modelé (clé hab) agrandit volant et bras ensemble */
-  if (ck.hd) { const H = ck.hd, z = H.mesh.scale.x; o.t = H.S.t; const r = a => a.map(v => +(v / z).toFixed(5)); for (let s = 0; s < 2; s++) { const h = H.h[s]; o.h.push({ sh: r(H.pt(s, 'sh')), el: r(H.pt(s, 'el')), wr: r(H.pt(s, 'wr')), ax: H.pt(s, 'ax').map(v => +v.toFixed(5)), gp: r(H.pt(s, 'gp')), a: +h.wa.toFixed(5), g: +h.g.toFixed(4), m: h.m, psi: +h.psi.toFixed(5), sl: +h.sl.toFixed(5), ta: +(h.ta || 0).toFixed(4), u: +(h.u || 0).toFixed(4), gl: +(h.gl || 0).toFixed(4) }) }
+  if (ck.hd) { const H = ck.hd, z = H.mesh.scale.x; o.t = H.S.t; const r = a => a.map(v => +(v / z).toFixed(5)); for (let s = 0; s < 2; s++) { const h = H.h[s]; o.h.push({ sh: r(H.pt(s, 'sh')), el: r(H.pt(s, 'el')), wr: r(H.pt(s, 'wr')), ax: H.pt(s, 'ax').map(v => +v.toFixed(5)), gp: r(H.pt(s, 'gp')), a: +h.wa.toFixed(5), g: +h.g.toFixed(4), m: h.m, psi: +h.psi.toFixed(5), sl: +h.sl.toFixed(5), ta: +(h.ta || 0).toFixed(4), mc: h.mc && [...h.mc].map(v => +v.toFixed(4)), u: +(h.u || 0).toFixed(4), gl: +(h.gl || 0).toFixed(4) }) }
     if (ck.lev) { const l = ck.lev, S = H.S, i = S.L.i, B = H.bones, w = (i * 20 + 4) * 16, c = CK.br.D.levier.c, x = c[0] * (i ? -1 : 1), m = H.mesh.position, k = new THREE.Vector3(l.k.x, l.k.y, l.k.z).applyMatrix4(l.m.matrix); o.gs = S.gs; o.gk = [...S.gk]; o.li = i; o.pom = k.toArray().map(v => +(v / z).toFixed(5)); o.pau = [0, 1, 2].map(r => +((B[w + r] * x + B[w + 4 + r] * c[1] + B[w + 8 + r] * c[2] + B[w + 12 + r]) + [m.x, m.y, m.z][r] / z).toFixed(5)) }
     return o }
   ck.piv.updateMatrix(); ck.spin.updateMatrix(); const M = new THREE.Matrix4().multiplyMatrices(ck.piv.matrix, ck.spin.matrix), col = (m, k) => [m.elements[k * 4], m.elements[k * 4 + 1], m.elements[k * 4 + 2]], R = ck.lock > 2 ? .235 : .18;
@@ -61,7 +62,7 @@ function pageSkin() {
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (skin) skin(v, i, geo); if (m) v.applyMatrix4(m); P.push(v.x, v.y, v.z); S.push(skin ? geo.userData.sd[i] : m.sd || 0) }
     const ix = geo.index.array; for (const g of geo.groups) for (let i = g.start; i < g.start + g.count; i += 3) { I.push(ix[i] + v0, ix[i + 1] + v0, ix[i + 2] + v0); K.push(geo.userData.mats[g.materialIndex] === 'ck_glove' ? 0 : 1) } };
   if (ck.hd) { const H = ck.hd, m = new THREE.Matrix4().copy(H.mesh.matrix), B = H.bones, a = new THREE.Vector3(), b = new THREE.Vector3(), M = new THREE.Matrix4();
-    put(H.mesh.geometry, m, (v, i, g) => { const J = g.attributes.skinIndex.array, Q = g.attributes.skinWeight, q = [Q.getX(i), Q.getY(i), Q.getZ(i), Q.getW(i)].map(x => Q.normalized ? x / 255 : x); a.set(0, 0, 0); for (let k = 0; k < 4; k++) if (q[k] > 0) { M.fromArray(B, J[i * 4 + k] * 16); a.addScaledVector(b.copy(v).applyMatrix4(M), q[k]) } v.copy(a) }) }
+    put(H.mesh.geometry, m, (v, i, g) => { const J = g.attributes.skinIndex.array, Q = g.attributes.skinWeight, q = [Q.getX(i), Q.getY(i), Q.getZ(i), Q.getW(i)].map(x => Q.normalized ? x / 255 : x); /* correctifs de la manche, comme la carte graphique */ if (g.userData.cor) { const c = H.h[g.userData.sd[i]].mc; for (let k = 0; k < 4; k++) if (c[k] > 0) { const e = g.attributes['ckP' + k].array; for (let r = 0; r < 3; r++) v.setComponent(r, v.getComponent(r) + e[i * 4 + r] / 32767 * c[k]) } } a.set(0, 0, 0); for (let k = 0; k < 4; k++) if (q[k] > 0) { M.fromArray(B, J[i * 4 + k] * 16); a.addScaledVector(b.copy(v).applyMatrix4(M), q[k]) } v.copy(a) }) }
   else { ck.piv.updateMatrix(); ck.spin.updateMatrix(); const M = new THREE.Matrix4().multiplyMatrices(ck.piv.matrix, ck.spin.matrix); for (let s = 0; s < 2; s++) { M.sd = s; put(CK.kit['glove_' + (ck.lock > 2 ? 'truck' : 'car') + (s ? '_R' : '_L')], M); for (let j = 0; j < 2; j++) { const q = ck.arms[s * 2 + j].matrix; q.sd = s; put(ck.arms[0].geometry, q) } } }
   return { P: new Float32Array(P), I, K, S };
 }

@@ -6,7 +6,7 @@ extends SceneTree
 ## poignet, saut d'une main, main serrée présente, réponse du volant, jeu et pénétration de la main serrée sur la jante.
 ## partie=20 : en plus, vraie partie de 20 s en vue cockpit (gaz, gauche-droite, chocs réels et forcés) : mêmes critères.
 ## Passage des vitesses et geste humain : mêmes scénarios (vitesses, vitvirage) et mêmes seuils que mains_web.js.
-## web : fichier json de mains_web.js (même véhicule, même fps) ; écart de 2 degrés et 5 mm au plus aux mêmes instants.
+## web : fichier json de mains_web.js (même véhicule, même fps) ; écart de 2 degrés, 5 mm et 0,05 de dose des correctifs de la manche au plus.
 ## Branches, planche, portière et vue dégagée se mesurent sur le web : même maillage, mêmes os. Finit par « MAINS OK ».
 
 const SCEN := [
@@ -109,7 +109,7 @@ func _play(n: String, i0: int, count: int, dt: float, choc := -1) -> Array:
 		var at: Vector3 = ax.origin / ax.basis.get_scale().x	# longueurs à l'échelle du kit (habitacle modelé : volant et bras agrandis ensemble)
 		for h in arms.hands:
 			o["h"].append({"sh": h.sh + at, "el": h.el + at, "wr": h.wr + at, "ax": h.ax,
-				"gp": h.gp + at, "a": h.wa, "g": h.g, "m": h.m, "ta": h.ta, "u": h.u, "gl": h.gl})
+				"gp": h.gp + at, "a": h.wa, "g": h.g, "m": h.m, "ta": h.ta, "mc": Array(h.mc), "u": h.u, "gl": h.gl})
 		# Pommeau affiché et creux de la main qui le tient, repère de la voiture.
 		var li: int = arms.lever.i
 		var lv: Dictionary = _ck._lever
@@ -259,6 +259,7 @@ func run() -> void:
 	var da := 0.0
 	var dp := 0.0
 	var dw := 0.0
+	var dm := 0.0
 	var wheel := ""
 	var twist := 0.0
 	var flex := Vector2(180.0, 0.0)
@@ -348,6 +349,8 @@ func run() -> void:
 						if e > 5.0 and dp <= 5.0:
 							print("  premier écart : ", n, " image ", i, " main ", k, " ", q, " ", h, " web ", p)
 						dp = maxf(dp, e)
+					for r in 4:                   # manche : même dose de correctifs
+						dm = maxf(dm, absf(float(h["mc"][r]) - float(p["mc"][r])))
 					da = maxf(da, rad_to_deg((h["ax"] as Vector3).angle_to(_v3(p["ax"]))))
 		if n == "tenu":
 			var i0 := -1
@@ -397,9 +400,9 @@ func run() -> void:
 	if lone:
 		_ko("main serrée", lone)
 	if not web.is_empty():
-		print("  écart avec le web : %.2f degrés (main), %.2f degrés (volant), %.2f mm" % [da, dw, dp])
-		if da > 2.0 or dw > 2.0 or dp > 5.0:
-			_ko("écart web", [da, dw, dp])
+		print("  écart avec le web : %.2f degrés (main), %.2f degrés (volant), %.2f mm, %.3f (dose de la manche)" % [da, dw, dp, dm])
+		if da > 2.0 or dw > 2.0 or dp > 5.0 or dm > 0.05:
+			_ko("écart web", [da, dw, dp, dm])
 	if _a.has("partie"):
 		await _match(float(_a["partie"]))
 	print("MAINS ", "OK" if _bad == 0 else "ECHEC %d" % _bad)

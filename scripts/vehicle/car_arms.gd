@@ -70,6 +70,7 @@ class Hand:
 	var psi := 0.0
 	var wa := 0.0
 	var ta := 0.0
+	var mc := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])      # manche : dose des correctifs (coude tendu, plié, torsion vers le pouce, vers la paume)
 	var nx := 0.0
 	var u := 0.0                         # jante (0) à pommeau (1), vitesse, accélération, durée restante
 	var vu := 0.0
@@ -118,6 +119,7 @@ class Drive:
 
 
 static var _data := {}
+static var _sleeve := PackedFloat64Array()         # doses des correctifs : coude habituel, course tendu, course plié, torsion (degrés), maximum
 static var _kinds := {}                      # "car", "x4", "truck" -> Kind
 static var _nodes := PackedFloat64Array()    # places tabulées (degrés)
 static var _reach := 0.0
@@ -207,6 +209,7 @@ var _vb := Vector3.ZERO
 var _ps := PackedFloat64Array()
 var _fk: Array[Transform3D] = []
 var _sk := RID()
+var _shapes := false                 # maillage à correctifs (tous sauf Low)
 
 
 # ================================================================ données et maillage
@@ -224,6 +227,7 @@ static func _load() -> void:
 	_data = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	var L: Dictionary = _data["lois"]
 	_nodes = _pf(L["noeuds"])
+	_sleeve = _pf(L["manche"])
 	_reach = L["portee"]
 	_grip = L["g"]
 	for q: Array in L["ouvre"]:
@@ -302,11 +306,16 @@ static func tints(fam: String) -> Array:
 	return _data["teintes"][fam]
 
 
-## Les deux bras en un seul maillage : le bras gauche du kit (surfaces ck_glove, ck_suit, ck_stripe) et son miroir.
+## Les deux bras en un seul maillage : le bras gauche du kit (surfaces ck_glove, ck_suit) et son miroir. Les quatre formes de la
+## manche (tools/blender/manches.py) sont doublées : 0 à 3 pour le bras gauche, 4 à 7 pour le droit.
 static func arms_mesh(src: Mesh, key: String) -> ArrayMesh:
 	if _meshes.has(key):
 		return _meshes[key]
 	var out := ArrayMesh.new()
+	var shapes := (src as ArrayMesh).get_blend_shape_count()
+	out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	for i in shapes * 2:
+		out.add_blend_shape(String((src as ArrayMesh).get_blend_shape_name(i % shapes)) + ("_d" if i >= shapes else "_g"))
 	for s in src.get_surface_count():
 		var a := src.surface_get_arrays(s)
 		var arr := []
@@ -346,7 +355,27 @@ static func arms_mesh(src: Mesh, key: String) -> ArrayMesh:
 		arr[Mesh.ARRAY_BONES] = B + b2
 		arr[Mesh.ARRAY_WEIGHTS] = (a[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array) + (a[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array)
 		arr[Mesh.ARRAY_INDEX] = I + i2
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var bl: Array[Array] = []
+		var sb := src.surface_get_blend_shape_arrays(s)
+		for k in shapes * 2:
+			var sh: Array = sb[k % shapes]
+			var right := k >= shapes
+			var bv: PackedVector3Array = sh[Mesh.ARRAY_VERTEX]
+			var bn: PackedVector3Array = sh[Mesh.ARRAY_NORMAL]
+			var mv := bv.duplicate()
+			var mn := bn.duplicate()
+			if right:
+				for i in n:
+					mv[i] = bv[i] * flip
+					mn[i] = bn[i] * flip
+			var one := []
+			one.resize(3)
+			one[Mesh.ARRAY_VERTEX] = V + mv if right else bv + v2
+			one[Mesh.ARRAY_NORMAL] = N + mn if right else bn + n2
+			if not T.is_empty():
+				one[Mesh.ARRAY_TANGENT] = T + t2
+			bl.append(one)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, bl)
 		var sm := src.surface_get_material(s)
 		out.surface_set_material(s, sm)
 	_meshes[key] = out
@@ -370,6 +399,7 @@ func _ready() -> void:
 
 ## MeshInstance3D détache tout squelette en entrant dans l'arbre : à refaire ensuite.
 func attach() -> void:
+	_shapes = mesh != null and (mesh as ArrayMesh).get_blend_shape_count() == 8
 	RenderingServer.instance_attach_skeleton(get_instance(), _sk)
 
 
@@ -1029,6 +1059,16 @@ func _pose(i: int) -> void:
 	var ta := atan2(-M.basis.x.dot(zx), M.basis.x.dot(hx)) - _tau0
 	ta -= roundf(ta / TAU) * TAU
 	q.ta = ta
+	# Manche : part de chaque correctif, posée sur les formes du maillage (gauche 0 à 3, droite 4 à 7).
+	var fl := rad_to_deg(acos(clampf(v.dot(y), -1.0, 1.0)))
+	var tm := rad_to_deg(ta) / _sleeve[3]
+	q.mc[0] = clampf((_sleeve[0] - fl) / _sleeve[1], 0.0, _sleeve[4])
+	q.mc[1] = clampf((fl - _sleeve[0]) / _sleeve[2], 0.0, _sleeve[4])
+	q.mc[2] = clampf(tm, 0.0, _sleeve[4])
+	q.mc[3] = clampf(-tm, 0.0, _sleeve[4])
+	if _shapes:
+		for n in 4:
+			set_blend_shape_value(i * 4 + n, q.mc[n])
 	var wx := hx.cross(v)
 	var ct := cos(_tau0)
 	var sn0 := sin(_tau0)

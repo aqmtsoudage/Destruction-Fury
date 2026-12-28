@@ -7137,3 +7137,18 @@ Claude Code · `claude/tender-turing-fzsdmw` · base `045125b` · documentation 
 - **Coût** — Loi web seule, conduite simulée comprise, processeur de la machine d'essai : 0,030 → 0,042 ms par image (voiture), 0,017 → 0,019 (camion). Un maillage de plus sur `g1`, triangles inchangés. Images par seconde non mesurées ; coût de la loi dans Godot non mesuré.
 - **Images regardées dans Godot** — `g1`, et `o6` à volant à droite : la main gauche prend le levier.
 - **Non vérifié** — iPhone, Mac, carte graphique réelle, rendu Mobile de Godot, export web de Godot, multijoueur.
+
+## 28 décembre 2026 — Vue cockpit : bras et avant-bras réalistes (point d'étape)
+
+Claude Code · `claude/tender-turing-fzsdmw` · base `41245f7` · Web et Godot · suite des entrées « gestes des bras et passage des vitesses »
+
+- **Avant.** Manche en tube à plis réguliers dessinés par une sinusoïde : bras gonflé, sans muscle ni coude, bande en zigzag, épaule ouverte. Demande du propriétaire : bras et avant-bras plus humains, rendu AAA ; jusqu'à 200 000 triangles en xHigh sur PC pour les bras, les mains et le corps du pilote.
+- **`tools/blender/manches.py`** (nouveau, sortie `manches.npz`) — bras anatomique (poignet plat, fléchisseurs, extenseurs, olécrane, biceps, triceps, deltoïde) et manche ample simulée dessus en tissu : fils, biais, raideur au pli, accroche à la peau, plis qui ne se traversent pas. Une forme au volant, quatre aux extrêmes (coude tendu, coude plié, torsion dans chaque sens). Os identiques à ceux du jeu, vérifié (écart 0).
+- **`tools/blender/mains.py`** `rangs`, `normales`, `ombre`, `sleeve`, `arm`, `ecrit`, `patch`, `main` ; `mains_lois.json` (`manche`) ; `bras_lo`, `bras_md`, `bras_hi`, `bras_xh` (nouveaux, assets et docs) ; `cockpit.glb` 967 → 536 Ko, les bras n'y sont plus ; `bras.json` — manche relue de la simulation, occlusion au creux des plis, galon droit, épaule fermée. Poses des mains et des doigts inchangées.
+- **`docs/index.html`** `glbRead`, `ckGlb`, `CKP`, `brGeo`, `brLaw` (`mc`), `ckCor`, `CKGAL`, `ckPatchK`, `brSuit`, `brDepth`, `cockpit` ; **`scripts/vehicle/car_arms.gd`** `arms_mesh`, `attach`, `_pose`, `_load` ; **`car_cockpit.gd`** `_add_arms`, `_sleeve_mat` ; **`shaders/cockpit.gdshader`** (`gal`) — un fichier par qualité, correctifs dosés par le coude et la torsion, ombre portée comprise ; galon et coutures dessinés dans le tissu, deux dessins au lieu de trois.
+- **Triangles, deux bras** — Low 3 480 → 3 928, Standard et High 7 568 → 12 064, xHigh sur téléphone et export web de Godot 15 880 → 30 952, xHigh sur PC 15 880 → 154 624.
+- **`tools/regression/mains_web.js`**, **`mains.gd`** — la manche est mesurée telle qu'affichée ; la dose des correctifs est comparée entre les deux jeux. Seuils existants inchangés.
+- **Essais corrigés** — Tissu de Blender écarté : trop lent à régler, et le bras le traversait. Frottement sans accroche : tout le tissu glissait au coude. Maille fine : plis en griffures. Positions enregistrées sur 16 bits au centième de millimètre : débordement au-delà de 33 cm, coude replié ; pas porté à 0,02 mm, avec contrôle.
+- **Tests faits** — `mains_web.js`, Standard : `ht`, `x4`, `tr`, `g1`, `o6` OK. `mains.gd`, `ht`, Standard, créneau et vitesses : OK. Images regardées : `ht` web Standard et xHigh, Godot Standard (Compatibilité), au repos, braqué, main au levier.
+- **En cours** — `mains_web.js` et `mains.gd` sur les 58 véhicules ; autres qualités, `partie`, `cockpit_fit`, `cockpit_match`, `miroirs`, `lots_web`, coût par image.
+- **Limites** — Aucun essai sur iPhone, Mac ou carte graphique réels, ni en multijoueur.

@@ -6760,22 +6760,22 @@ const ckFam=id=>{const c=catalogOf(id);return c==='suv'?'x4':c==='oldschool'?'cl
 const ckTex=(n,srgb,clamp)=>new Promise(res=>{const t=new THREE.TextureLoader().load('tex/'+n,()=>res(t),undefined,()=>res(null));t.flipY=false;
    if(srgb)t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=clamp?THREE.ClampToEdgeWrapping:THREE.RepeatWrapping;t.anisotropy=4});
 /* fichier .glb du kit : une géométrie par pièce, un groupe par matériau, occlusion cuite dans ckao */
-const ckGlb=(n,sk)=>fetch('veh/'+n+'.glb').then(r=>r.ok?r.arrayBuffer():null).then(ab=>ab&&glbRead(ab,sk));
-/* sk : pièces laissées de côté (niveaux de détail des bras inutiles ici) ; JOINTS_0 et WEIGHTS_0 : os et poids (skinIndex, skinWeight) */
-function glbRead(ab,sk){const dv=new DataView(ab),jl=dv.getUint32(12,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,20,jl))),bin=20+jl+8,K={};
-   const acc=i=>{const a=J.accessors[i],v=J.bufferViews[a.bufferView],n={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type],C=a.componentType===5126?Float32Array:a.componentType===5125?Uint32Array:a.componentType===5121?Uint8Array:Uint16Array;return new C(ab,bin+(v.byteOffset||0)+(a.byteOffset||0),a.count*n)};
-   for(const nd of J.nodes){if(nd.mesh==null||sk&&sk.test(nd.name))continue;const pr=J.meshes[nd.mesh].primitives;let nv=0,ni=0;for(const p of pr){nv+=J.accessors[p.attributes.POSITION].count;ni+=J.accessors[p.indices].count}
-    const P=new Float32Array(nv*3),N=new Float32Array(nv*3),U=new Float32Array(nv*2),A=new Float32Array(nv).fill(1),W=new Float32Array(nv)/* 2e canal : pilote */,I=new Uint32Array(ni),geo=new THREE.BufferGeometry(),mats=[],os=pr[0].attributes.JOINTS_0!=null,SI=os&&new Uint8Array(nv*4),SW=os&&new Uint8Array(nv*4),Z=os&&new Uint8Array(nv*2);let v0=0,i0=0;
+const ckGlb=n=>fetch('veh/'+n+'.glb').then(r=>r.ok?r.arrayBuffer():null).then(ab=>ab&&glbRead(ab));
+/* JOINTS_0 et WEIGHTS_0 : os et poids (skinIndex, skinWeight) ; targets : correctifs des manches (positions int16, normales int8, quatre composantes) */
+function glbRead(ab){const dv=new DataView(ab),jl=dv.getUint32(12,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,20,jl))),bin=20+jl+8,K={};
+   const acc=i=>{const a=J.accessors[i],v=J.bufferViews[a.bufferView],n={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type],C={5126:Float32Array,5125:Uint32Array,5121:Uint8Array,5122:Int16Array,5120:Int8Array}[a.componentType]||Uint16Array;return new C(ab,bin+(v.byteOffset||0)+(a.byteOffset||0),a.count*(v.byteStride?v.byteStride/C.BYTES_PER_ELEMENT:n))};
+   for(const nd of J.nodes){if(nd.mesh==null)continue;const pr=J.meshes[nd.mesh].primitives;let nv=0,ni=0;for(const p of pr){nv+=J.accessors[p.attributes.POSITION].count;ni+=J.accessors[p.indices].count}
+    const P=new Float32Array(nv*3),N=new Float32Array(nv*3),U=new Float32Array(nv*2),A=new Float32Array(nv).fill(1),W=new Float32Array(nv)/* 2e canal : pilote */,I=new Uint32Array(ni),geo=new THREE.BufferGeometry(),mats=[],os=pr[0].attributes.JOINTS_0!=null,SI=os&&new Uint8Array(nv*4),SW=os&&new Uint8Array(nv*4),Z=os&&new Uint8Array(nv*2),cor=pr[0].targets&&pr[0].targets.map(()=>[new Int16Array(nv*4),new Int8Array(nv*4)]);let v0=0,i0=0;
     for(const p of pr){const a=p.attributes,pos=acc(a.POSITION),n=pos.length/3;P.set(pos,v0*3);N.set(acc(a.NORMAL),v0*3);if(a.TEXCOORD_0!=null)U.set(acc(a.TEXCOORD_0),v0*2);
-     if(a.COLOR_0!=null){const c=acc(a.COLOR_0),k=c.length/n,q=c.BYTES_PER_ELEMENT===2?65535:c.BYTES_PER_ELEMENT===1?255:1;for(let i=0;i<n;i++){A[v0+i]=c[i*k]/q;W[v0+i]=c[i*k+1]/q;if(os){Z[(v0+i)*2]=c[i*k+1];Z[(v0+i)*2+1]=c[i*k+2]}}}if(os){SI.set(acc(a.JOINTS_0),v0*4);SW.set(acc(a.WEIGHTS_0),v0*4)}const ix=acc(p.indices);for(let i=0;i<ix.length;i++)I[i0+i]=ix[i]+v0;
+     if(a.COLOR_0!=null){const c=acc(a.COLOR_0),k=c.length/n,q=c.BYTES_PER_ELEMENT===2?65535:c.BYTES_PER_ELEMENT===1?255:1;for(let i=0;i<n;i++){A[v0+i]=c[i*k]/q;W[v0+i]=c[i*k+1]/q;if(os){Z[(v0+i)*2]=c[i*k+1];Z[(v0+i)*2+1]=c[i*k+2]}}}if(os){SI.set(acc(a.JOINTS_0),v0*4);SW.set(acc(a.WEIGHTS_0),v0*4)}if(cor)p.targets.forEach((t,i)=>{cor[i][0].set(acc(t.POSITION),v0*4);cor[i][1].set(acc(t.NORMAL),v0*4)});const ix=acc(p.indices);for(let i=0;i<ix.length;i++)I[i0+i]=ix[i]+v0;
      geo.addGroup(i0,ix.length,mats.length);mats.push(J.materials[p.material].name);v0+=n;i0+=ix.length}
     geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(N,3));geo.setAttribute('uv',new THREE.BufferAttribute(U,2));geo.setAttribute('ckao',new THREE.BufferAttribute(A,1));
-    geo.setIndex(new THREE.BufferAttribute(nv>65535?I:Uint16Array.from(I),1));geo.computeBoundingSphere();geo.userData.keep=true;geo.userData.mats=mats;geo.userData.w=W;if(os)geo.userData.os=[SI,SW,Z];if(nd.matrix||nd.extras)geo.userData.nd=nd;K[nd.name]=geo;geo.userData.pm=pr.map(p=>J.materials[p.material].pbrMetallicRoughness)}return K}
+    geo.setIndex(new THREE.BufferAttribute(nv>65535?I:Uint16Array.from(I),1));geo.computeBoundingSphere();geo.userData.keep=true;geo.userData.mats=mats;geo.userData.w=W;if(os)geo.userData.os=[SI,SW,Z];if(cor)geo.userData.cor=cor;if(nd.matrix||nd.extras)geo.userData.nd=nd;K[nd.name]=geo;geo.userData.pm=pr.map(p=>J.materials[p.material].pbrMetallicRoughness)}return K}
 const CKP=(()=>{const dn=LDT.add(),
   names=[['gauges','ck_gauges.png',1,1],['drops','ck_drops.png',0,0]].concat(QL>=1?[['grain','ck_grain.jpg'],['plastic','ck_plastic.jpg'],['fabric','ck_fabric.jpg'],['detail','ck_detail.jpg']]:[]);
- const lod=QL>=3?'hi':QL?'md':'lo';
- return Promise.all([ckGlb('cockpit',new RegExp('^bras_(?!'+lod+')')),fetch('veh/bras.json').then(r=>r.ok?r.json():null),...names.map(n=>ckTex(n[1],n[2],n[3]))]).then(([k,b,...ts])=>{if(!k||!b||ts.some(t=>!t))return null;names.forEach((n,i)=>CK.tex[n[0]]=ts[i]);
-  CK.br=brLaw(b);CK.br.D=b;k.bras=brGeo(k['bras_'+lod]);delete k['bras_'+lod];CK.sk=brSk();CK.kit=k;return k})
+ const lod='bras_'+(XQ?MOB?'hi':'xh':QL?'md':'lo');/* bras : un fichier par qualité, xh réservé au PC */
+ return Promise.all([ckGlb('cockpit'),ckGlb(lod),fetch('veh/bras.json').then(r=>r.ok?r.json():null),...names.map(n=>ckTex(n[1],n[2],n[3]))]).then(([k,B,b,...ts])=>{if(!k||!B||!b||ts.some(t=>!t))return null;names.forEach((n,i)=>CK.tex[n[0]]=ts[i]);
+  CK.br=brLaw(b);CK.br.D=b;k.bras=brGeo(B[lod]);CK.sk=brSk();CK.kit=k;return k})
   .catch(e=>{console.warn('cockpit',e);return null}).then(k=>{dn();return k})})();
 /* ambiance d'un véhicule : planche de bord, tissu, placage et gants (Low : planche seule), une fois par famille */
 function ckLoad(id){return TYPES[id].hab?Promise.all([ckFamL(id),ckHabL(id)]):ckFamL(id)}
@@ -6802,13 +6802,21 @@ uniform vec3 uG1,uG2;varying vec2 vCz;
 uniform vec4 uHd;uniform float uHr;
 float ckHnd(){float a=atan(vCp.y,vCp.x);vec2 d=abs(mod(vec2(a)-uHd.xy+3.14159265,6.2831853)-3.14159265)*uHr,k=(1.-smoothstep(vec2(.030),vec2(.078),d))*uHd.zw*smoothstep(uHr-.05,uHr-.018,length(vCp.xy));return (1.-.72*k.x)*(1.-.72*k.y);}
 #endif`;
+/* correctifs des manches, avant le squelette : le tissu simulé au coude tendu, au coude plié et à la torsion (uMc : dose par bras) */
+const ckCor=sh=>{const m=n=>'{vec4 m=uMc[skinIndex.x>19.5?1:0];'+(n==='P'?'transformed':'objectNormal')+'+=ck'+n+'0*m.x+ck'+n+'1*m.y+ck'+n+'2*m.z+ck'+n+'3*m.w;}';
+ sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform vec4 uMc[2];\nattribute vec3 '+[0,1,2,3].map(i=>'ckP'+i+',ckN'+i).join()+';').replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+m('N')).replace('#include <begin_vertex>','#include <begin_vertex>\n'+m('P'))};
+/* galon et coutures de la manche, dessinés dans le tissu (uv en mètres x 1,7 : u depuis l'axe du galon ; vCz.x : distance à la couture de dessous, 2 cm) */
+const CKGAL=`#ifdef CK_GAL
+uniform vec3 uGa;uniform vec2 uGm;varying vec2 vCz;
+float ckGal(vec2 u){float d=abs(u.x)/1.7-.0125,w=max(fwidth(d),1e-5);return 1.-smoothstep(-.6*w,.6*w,d);}
+#endif`;
 /* pièces du kit : couleur × détail en niveaux de gris (ck_detail : R plastique rayé, G trame du tissu, B éclats), normale et rugosité de la
    texture (RG normale, B rugosité), occlusion cuite dans Blender ; tri : projection triplanaire (tubes de l'arceau) */
-function ckPatchK(sh){Object.assign(sh.uniforms,this.userData.U);
- sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float ckao;varying float vAo;varying vec3 vCp,vCn;\n#ifdef CK_GLO\nattribute vec2 ckz;varying vec2 vCz;\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef CK_GLO\nvCz=ckz;\n#endif\nvAo=ckao;vCp=position;vCn=normal;')
+function ckPatchK(sh){Object.assign(sh.uniforms,this.userData.U);if(this.defines.CK_MAN!=null)ckCor(sh);
+ sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float ckao;varying float vAo;varying vec3 vCp,vCn;\n#if defined(CK_GLO)||defined(CK_GAL)\nattribute vec2 ckz;varying vec2 vCz;\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\n#if defined(CK_GLO)||defined(CK_GAL)\nvCz=ckz;\n#endif\nvAo=ckao;vCp=position;vCn=normal;')
   /* garniture posée sur une tôle bosselée : profondeur avancée de 2,5 cm vers l'œil, même place à l'écran */
   .replace('#include <project_vertex>','#include <project_vertex>\n#ifdef CK_NEAR\ngl_Position=projectionMatrix*vec4(mvPosition.xyz*(1.-.025/length(mvPosition.xyz)),1.);\n#endif');
- sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n#ifndef CK_DL\n#define CK_DL .15\n#endif\nuniform float uS,uNa,uRt,uDa,uAo;uniform vec3 uCh;uniform sampler2D uDet;varying float vAo;varying vec3 vCp,vCn;\n#ifdef CK_TILE\nuniform sampler2D uTile;\n#endif\n#ifdef CK_SEW\nuniform vec3 uSew;\n'+CKSEW+'\n#endif\n'+CKHND)
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n#ifndef CK_DL\n#define CK_DL .15\n#endif\nuniform float uS,uNa,uRt,uDa,uAo;uniform vec3 uCh;uniform sampler2D uDet;varying float vAo;varying vec3 vCp,vCn;\n#ifdef CK_TILE\nuniform sampler2D uTile;\n#endif\n#ifdef CK_SEW\nuniform vec3 uSew;\n'+CKSEW+'\n#endif\n'+CKHND+'\n'+CKGAL)
   .replace('#include <map_fragment>',`vec3 ckNr=vec3(.5,.5,roughness);float ckDet=.5;
 #if defined(CK_TRI)
 {vec3 w=pow(abs(vCn),vec3(4.));w/=(w.x+w.y+w.z);vec3 p=vCp*uS;vec3 d=texture2D(uDet,p.zy).rgb*w.x+texture2D(uDet,p.xz).rgb*w.y+texture2D(uDet,p.xy).rgb*w.z;ckDet=dot(d,uCh);}
@@ -6821,14 +6829,20 @@ diffuseColor.rgb=pow(texture2D(uTile,vUv*CK_TILE).rgb,vec3(2.2));
 #ifdef CK_GLO
 diffuseColor.rgb=mix(mix(diffuseColor.rgb,uG1,vCz.x),uG2,vCz.y);
 #endif
+#ifdef CK_GAL
+float ckG=ckGal(vUv);diffuseColor.rgb=mix(diffuseColor.rgb,uGa,ckG);
+#endif
 #ifdef CK_HND
 float ckH=ckHnd();diffuseColor.rgb*=mix(1.,ckH,.45);
 #else
 #define ckH 1.
 #endif
 diffuseColor.rgb*=mix(1.,.55+ckDet*.9,uDa);
-#ifdef CK_SEW
+#if defined(CK_SEW)&&!defined(CK_GAL)
 {vec2 k=ckSew(vUv-vec2(0.,1.));diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.65*k.y),uSew,k.x);}
+#elif defined(CK_SEW)
+{vec2 p=abs(vUv)/1.7,k=ckSew(vec2(p.y,p.x-.0125)*2.);diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.5*k.y),mix(uGa,diffuse,mix(.45,.4,ckG)),k.x);
+k=ckSew(vec2(p.y,vCz.x*.02)*2.);diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.5*k.y),diffuse*1.4,k.x*step(vCz.x,.9));}
 #endif
 #if defined(CK_HQ)&&defined(CK_DUST)
 {float q=texture2D(uDet,vUv*1.3).r;q=smoothstep(.35,.95,vCn.y)*(.35+.9*q);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.155,.13),q*.3);ckNr.b=mix(ckNr.b,.95,q*.45);}
@@ -6836,8 +6850,8 @@ diffuseColor.rgb*=mix(1.,.55+ckDet*.9,uDa);
 #ifdef CK_CLOTH
 diffuseColor.rgb*=1.+.9*pow(1.-clamp(abs(dot(normalize(vViewPosition),normalize(vNormal))),0.,1.),3.);
 #endif`)
-  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,ckNr.b,uRt);')
-  .replace('#include <metalnessmap_fragment>','float metalnessFactor=metalness;')
+  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,ckNr.b,uRt);\n#ifdef CK_GAL\nroughnessFactor=mix(roughnessFactor,uGm.x,ckG*.6);\n#endif')
+  .replace('#include <metalnessmap_fragment>','float metalnessFactor=metalness;\n#ifdef CK_GAL\nmetalnessFactor=mix(metalness,uGm.y,ckG);\n#endif')
   .replace('#include <normal_fragment_maps>',`#if defined(CK_HQ)&&!defined(CK_TRI)
 {vec2 nx=ckNr.xy*2.-1.;normal=perturbNormal2Arb(-vViewPosition,normal,vec3(nx*uNa,sqrt(max(0.,1.-dot(nx,nx)))),faceDirection);}
 #endif`).replace('#include <aomap_fragment>',ckAO('vAo*uAo*ckH','CK_DL','(.45-.3*metalnessFactor)'))}
@@ -6972,9 +6986,9 @@ function brLaw(D){const G=Math.PI/180,L=D.lois,{sin,cos,abs,min,max,exp,hypot,at
  const mul=(A,i,B,j,o,k)=>{for(let c=0;c<4;c++)for(let r=0;r<3;r++)o[k+c*3+r]=A[i+r]*B[j+c*3]+A[i+3+r]*B[j+c*3+1]+A[i+6+r]*B[j+c*3+2]+(c===3?A[i+9+r]:0)};
  const T1=new Float64Array(12),MH=new Float64Array(12),v3=()=>new Float64Array(3);
  /* lev : { i : main du côté du levier, b : base du levier, k : pommeau au repos (repère de l'œil, x vers l'extérieur de cette main), n : rapports } */
- const nw=(kind,lim,B,lev)=>{const K=KD[kind],h=i=>({a:K.psi0[i],m:0,g:1,p:0,a0:0,m1:0,va:0,aa:0,t:0,sl:0,op:0,sp:0,psi:0,wa:0,ta:0,u:0,vu:0,au:0,D:0,gl:0,vg:0,vp:0,rl:0,qe:tab(K.co,K.psi0[i])*G,ve:0,so:v3(),vo:v3(),sh:v3(),el:v3(),wr:v3(),ax:v3(),gp:v3(),nx:0});
+ const nw=(kind,lim,B,lev)=>{const K=KD[kind],mc=new Float32Array(8),h=i=>({mc:mc.subarray(i*4,i*4+4),a:K.psi0[i],m:0,g:1,p:0,a0:0,m1:0,va:0,aa:0,t:0,sl:0,op:0,sp:0,psi:0,wa:0,ta:0,u:0,vu:0,au:0,D:0,gl:0,vg:0,vp:0,rl:0,qe:tab(K.co,K.psi0[i])*G,ve:0,so:v3(),vo:v3(),sh:v3(),el:v3(),wr:v3(),ax:v3(),gp:v3(),nx:0});
   if(lev)lev.F=lf(lev.k,new Float64Array(9));
-  return{K,lim,L:lev||null,gs:1,gi:1,gt:9,ur:0,dr:0,u0:0,d0:0,tg:0,dl:0,mv:-1,hur:1,ga:[0,0],gb:[0,0],gk:[0,0],gn:1,li:0,aT:0,ng:0,br:0,rg:3,rk:0,nr:0,rand:.4,x:0,v:0,d:0,dv:0,th:0,vr:0,f:-1,pz:0,tq:1,held:false,xh:0,t:0,s:0,e:0,nh:0,hp:0,dy:0,dead:0,mi:0,h:[h(0),h(1)],kW:v3(),vW:v3(),kE:v3(),vE:v3(),kS:v3(),vS:v3(),b:v3(),vb:v3(),B:B||new Float32Array(640)}};
+  return{K,lim,mc,L:lev||null,gs:1,gi:1,gt:9,ur:0,dr:0,u0:0,d0:0,tg:0,dl:0,mv:-1,hur:1,ga:[0,0],gb:[0,0],gk:[0,0],gn:1,li:0,aT:0,ng:0,br:0,rg:3,rk:0,nr:0,rand:.4,x:0,v:0,d:0,dv:0,th:0,vr:0,f:-1,pz:0,tq:1,held:false,xh:0,t:0,s:0,e:0,nh:0,hp:0,dy:0,dead:0,mi:0,h:[h(0),h(1)],kW:v3(),vW:v3(),kE:v3(),vE:v3(),kS:v3(),vS:v3(),b:v3(),vb:v3(),B:B||new Float32Array(640)}};
  /* place libre la plus proche sur la jante, hors des branches */
  const avoid=(K,a)=>{for(const b of K.br){let d=a-b;d-=Math.round(d/(2*Math.PI))*2*Math.PI;if(abs(d)<K.bl)return a+(d>=0?K.bl:-K.bl)-d}return a};
  const spoke=(K,a)=>{let m=9;for(const b of K.br){let d=a-b;d-=Math.round(d/(2*Math.PI))*2*Math.PI;m=min(m,abs(d))}return 1-ss((m/K.bl-.72)/.24)};
@@ -7084,6 +7098,8 @@ function brLaw(D){const G=Math.PI/180,L=D.lois,{sin,cos,abs,min,max,exp,hypot,at
   const yx=(M[9]-ex)/V,yy=(M[10]-ey)/V,yz=(M[11]-ez)/V,vx=(ex-sx)/U,vy=(ey-sy)/U,vz=(ez-sz)/U;let hx=vy*yz-vz*yy,hy=vz*yx-vx*yz,hz=vx*yy-vy*yx,hn=1/hypot(hx,hy,hz);hx*=hn;hy*=hn;hz*=hn;
   /* torsion de la main autour de l'avant-bras, répartie sur trois os */
   const zx=hy*yz-hz*yy,zy=hz*yx-hx*yz,zz=hx*yy-hy*yx;let ta=atan2(-(M[0]*zx+M[1]*zy+M[2]*zz),M[0]*hx+M[1]*hy+M[2]*hz)-L.tau0;ta-=Math.round(ta/(2*Math.PI))*2*Math.PI;q.ta=ta;
+  /* manche : part de chaque correctif (coude tendu, coude plié, torsion vers le pouce, vers la paume) */
+  {const N=L.manche,f=Math.acos(cl(vx*yx+vy*yy+vz*yz,-1,1))/G,t=ta/G/N[3];q.mc[0]=cl((N[0]-f)/N[1],0,N[4]);q.mc[1]=cl((f-N[0])/N[2],0,N[4]);q.mc[2]=cl(t,0,N[4]);q.mc[3]=cl(-t,0,N[4])}
   const put=(n,A,j)=>{const w=o0+n*16;B[w]=A[j];B[w+1]=g*A[j+1];B[w+2]=A[j+2];B[w+4]=g*A[j+3];B[w+5]=A[j+4];B[w+6]=A[j+5];B[w+8]=A[j+6];B[w+9]=A[j+7];B[w+10]=A[j+8];B[w+12]=g*A[j+9];B[w+13]=A[j+10];B[w+14]=A[j+11];B[w+15]=1;if(g<0){B[w+2]=-A[j+2];B[w+8]=-A[j+6]}};
   for(let n=0;n<4;n++){const t=L.tau0+(n?ta*L.torsion[n-1]:0),c=cos(t),s=sin(t);if(n){T1[0]=hx*c-zx*s;T1[1]=hy*c-zy*s;T1[2]=hz*c-zz*s;T1[3]=yx;T1[4]=yy;T1[5]=yz;T1[9]=M[9];T1[10]=M[10];T1[11]=M[11]}
    else{const wx=hy*vz-hz*vy,wy=hz*vx-hx*vz,wz=hx*vy-hy*vx;T1[0]=hx*c-wx*s;T1[1]=hy*c-wy*s;T1[2]=hz*c-wz*s;T1[3]=vx;T1[4]=vy;T1[5]=vz;T1[9]=ex+vx*V;T1[10]=ey+vy*V;T1[11]=ez+vz*V}
@@ -7095,15 +7111,20 @@ function brLaw(D){const G=Math.PI/180,L=D.lois,{sin,cos,abs,min,max,exp,hypot,at
  return{nw,reset,hit,step,KD}}
 /* maillage des deux bras : le bras gauche du kit et son miroir, une seule géométrie (trois dessins) ; zn et sd (zone de contact, côté) : contrôles */
 function brGeo(g){const n=g.attributes.position.count,[J,W,Z]=g.userData.os,P=g.attributes.position.array,N=g.attributes.normal.array,U=g.attributes.uv.array,A=g.attributes.ckao.array,I=g.index.array,o=new THREE.BufferGeometry(),d=(a,C)=>{const b=new C(a.length*2);b.set(a);b.set(a,a.length);return b},
-  p=d(P,Float32Array),q=d(N,Float32Array),j=d(J,Uint8Array),ix=new Uint16Array(I.length*2),sd=new Uint8Array(n*2).fill(1,n),zn=new Uint8Array(n*2);for(let i=n;i<n*2;i++){p[i*3]*=-1;q[i*3]*=-1;for(let k=0;k<4;k++)j[i*4+k]+=20}
+  p=d(P,Float32Array),q=d(N,Float32Array),j=d(J,Uint8Array),ix=new(n*2>65535?Uint32Array:Uint16Array)(I.length*2),cor=g.userData.cor,sd=new Uint8Array(n*2).fill(1,n),zn=new Uint8Array(n*2);for(let i=n;i<n*2;i++){p[i*3]*=-1;q[i*3]*=-1;for(let k=0;k<4;k++)j[i*4+k]+=20}
  for(let i=0;i<n*2;i++){const b=J[(i%n)*4];zn[i]=b<5?1:2+((b-5)/3|0)}let e=0;for(const r of g.groups){const s=e;for(let i=r.start;i<r.start+r.count;i++)ix[e++]=I[i];for(let i=r.start;i<r.start+r.count;i+=3){ix[e++]=I[i]+n;ix[e++]=I[i+2]+n;ix[e++]=I[i+1]+n}o.addGroup(s,e-s,r.materialIndex)}
  const at=(k,a,s,z)=>o.setAttribute(k,new THREE.BufferAttribute(a,s,z));at('position',p,3);at('normal',q,3);at('uv',d(U,Float32Array),2);at('ckao',d(A,Float32Array),1);at('ckz',d(Z,Uint8Array),2,true);at('skinIndex',j,4);at('skinWeight',d(W,Uint8Array),4,true);
- o.setIndex(new THREE.BufferAttribute(ix,1));o.boundingSphere=new THREE.Sphere(new THREE.Vector3(),2);g.dispose();Object.assign(o.userData,{keep:true,mats:g.userData.mats,sd,zn});return o}
+ if(cor)cor.forEach((c,t)=>c.forEach((a,m)=>{const b=d(a,m?Int8Array:Int16Array);for(let i=n;i<n*2;i++)b[i*4]*=-1;at('ck'+'PN'[m]+t,b,4,true)}));
+ o.setIndex(new THREE.BufferAttribute(ix,1));o.boundingSphere=new THREE.Sphere(new THREE.Vector3(),2);g.dispose();Object.assign(o.userData,{keep:true,mats:g.userData.mats,sd,zn,cor:!!cor});return o}
 /* squelette sans objets Bone : 40 matrices écrites par brLaw, lues par la carte graphique dans une texture (partagé : un seul habitacle affiché à la fois) */
 function brSk(){const b=new Float32Array(1024),t=new THREE.DataTexture(b,16,16,THREE.RGBAFormat,THREE.FloatType);return{frame:-1,boneMatrices:b,boneTexture:t,boneTextureSize:16,bones:{length:40},update(){t.needsUpdate=true},computeBoneTexture(){return this}}}
 /* gant de la famille : patron cousu (couleur ; relief et rugosité), ou trois teintes sans texture en Low */
 function brMat(k,A){const T=CK.br.D.teintes[k],hq=QL>=1&&A.gl&&A.gn,m=ckStd([T[0],.8,0,hq?'gn':'',1,1.15,1,[0,0,0],0],false,hq?{tile:A.gl}:null);if(hq){m.normalMap=A.gn;m.defines.CK_TILE='1.'}
  else{m.defines.CK_GLO='';for(const i of[1,2])m.userData.U['uG'+i]={value:new THREE.Color(...T[i]).convertSRGBToLinear()}}m.envMapIntensity=.45;m.skinning=true;return m}
+/* manche : tissu de la combinaison, galon à la seconde couleur du pilote ; mc : dose des correctifs, partagée avec l'ombre portée. Low : ni texture, ni couture, ni correctif */
+function brSuit(m,ga,d,mc,cor){m.skinning=true;m.extensions={derivatives:true};Object.assign(m.defines,{CK_GAL:'',USE_UV:'',CK_DL:'.6'});if(m.defines.CK_HQ!=null){m.defines.CK_SEW='';m.userData.U.uSew={value:ga}}if(cor)m.defines.CK_MAN='';
+ Object.assign(m.userData.U,{uGa:{value:ga},uGm:{value:new THREE.Vector2(d[1],d[2])},uMc:{value:mc}});return m}
+function brDepth(mc){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,skinning:true});m.onBeforeCompile=sh=>{sh.uniforms.uMc={value:mc};ckCor(sh)};return m}
 const _brI={steer:0,vf:0,ax:0,ay:0,yv:0,mud:0,tr:0,slip:0,pull:0,syL:0,syR:0,alive:true,gear:1,up:0,dn:0,thr:0};
 /* levier du poste commun (pièce shifter du kit) : soufflet et tige inclinés, tige allongée jusqu'au pommeau k, embase en b (repère de la voiture) */
 function ckLevier(g,b,k){const o=g.clone(),p=o.attributes.position,d=k.clone().sub(b),M=g.userData.mats,ix=g.index.array,vu=new Uint8Array(p.count);o.userData=Object.assign({},g.userData,{keep:false});
@@ -7315,8 +7336,9 @@ function cockpit(c){if(c.ck)return c.ck;if(!CK.kit)return null;const T=c.T,id=T.
  {/* levier : à portée de la main du côté du centre ; b sa base, k son pommeau */
   const BK=HX.bras||(truck?'truck':x4?'x4':'car'),LS=HX.echelle,li=E.x>0?1:0,lg=li?-1:1,q0=CK.br.D.lois.levier[BK],HL=H&&H.levier&&H.levier.userData.nd.extras,lk=HL?V3(...HL.pommeau):V3(E.x+lg*q0[0],E.y+q0[1],E.z+q0[2]),lb=HL?V3(...HL.base):V3(clamp(lk.x*.6,-.05,.05),fl+.16,E.z+.42),LK={i:li,n:T.gears.length,k:[(lk.x-E.x)*lg/LS,(lk.y-E.y)/LS,(lk.z-E.z)/LS]};
   let lm;if(HL)lm=put('levier',g);else{lm=add('shifter');lm.geometry=own(ckLevier(CK.kit.shifter,lb,lk))}lm.matrixAutoUpdate=false;lm.matrix.identity();ck.lev={m:lm,b:lb,k:lk,h:lk.y-lb.y,g:lg*LS,s:LS};
-  const bm=CK.kit.bras.userData.mats.map(k=>{const q=k==='ck_glove'?SM[k]:clo(k,k==='ck_suit'?c.pil.s:c.pil.a,k==='ck_suit'?.74:.9);q.skinning=true;return q}),m=new THREE.SkinnedMesh(CK.kit.bras,bm),S=HX.echelle,L=[1,-1].map(s=>Math.min((f.body_in-.06-E.x*s)/S,.42)),W=CK.br.nw(BK,L,CK.sk.boneMatrices,LK),q=a=>[a[0]*S+E.x,a[1]*S+E.y,a[2]*S+E.z];/* S : volant modelé plus grand, bras à la même échelle */
-  m.name='bras';m.bindMode='detached';m.skeleton=CK.sk;m.frustumCulled=false;m.castShadow=HQ;m.position.copy(E);m.scale.setScalar(S);m.updateMatrix();m.matrixAutoUpdate=false;g.add(m);
+  const S=HX.echelle,cb=CK.kit.bras,L=[1,-1].map(s=>Math.min((f.body_in-.06-E.x*s)/S,.42)),W=CK.br.nw(BK,L,CK.sk.boneMatrices,LK),q=a=>[a[0]*S+E.x,a[1]*S+E.y,a[2]*S+E.z],/* S : volant modelé plus grand, bras à la même échelle */
+   cor=cb.userData.cor,dg=FC.M.ck_stripe||CK.M.ck_stripe,m=new THREE.SkinnedMesh(cb,cb.userData.mats.map(k=>k==='ck_glove'?SM[k]:brSuit(clo(k,c.pil.s,.74),stripe.color,dg,W.mc,cor)));
+  if(cor&&HQ)m.customDepthMaterial=own(brDepth(W.mc));m.name='bras';m.bindMode='detached';m.skeleton=CK.sk;m.frustumCulled=false;m.castShadow=HQ;m.position.copy(E);m.scale.setScalar(S);m.updateMatrix();m.matrixAutoUpdate=false;g.add(m);
   ck.hd={S:W,h:W.h,mesh:m,bones:CK.sk.boneMatrices,uH:uH.uHd.value,hit:(x,z,v)=>CK.br.hit(W,x,z,v),pt:(s,n)=>n==='ax'?[...W.h[s].ax]:q(W.h[s][n])}}
  if(!H){
  /* siège, harnais et pilote ; levier ; plancher */

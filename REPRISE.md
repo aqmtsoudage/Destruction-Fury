@@ -1,3 +1,12 @@
+# Bras et avant-bras réalistes en vue cockpit · claude/tender-turing-fzsdmw
+
+## En cours · code et modèles en place dans les deux jeux, essais à finir
+
+28 décembre 2026. Manche simulée en tissu sur un bras anatomique (`tools/blender/manches.py`), correctifs dosés par le coude et la torsion, un fichier de bras par qualité, `bras_xh` réservé au PC en xHigh (155 000 triangles, plafond 200 000). Règles : guides/agents/vehicules.md ; mesures et limites dans log.md.
+
+- Reste : bancs sur les 58 véhicules et les quatre qualités, contrôles voisins, coût par image.
+- Git : pas de pull request.
+
 # Bras et passage des vitesses en vue cockpit · claude/tender-turing-fzsdmw
 
 ## Terminé sur la branche · gestes humains et levier animé, 58 véhicules, Web et Godot
