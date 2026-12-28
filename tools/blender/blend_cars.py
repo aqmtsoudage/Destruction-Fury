@@ -17740,13 +17740,17 @@ def g1_perce(name,mat,at,Q,T,h):
     for u,v,r,n in T:k=len(P);P+=[(u+r*math.cos(t),v+r*math.sin(t)) for t in np.linspace(0,math.tau,n,endpoint=False)];E+=[(k+i,k+(i+1)%n) for i in range(n)]
     r=delaunay_2d_cdt([Vector(p) for p in P],E,[list(range(len(Q)))],1,1e-7);W=[tuple(p) for p in r[0]];F=[f for f in r[2] if all(math.hypot(sum(W[i][0] for i in f)/3-u,sum(W[i][1] for i in f)/3-v)>q*.985 for u,v,q,_ in T)]
     d=Vector(at(0.,0.,1.))-Vector(at(0.,0.,0.));return g1_sens(mesh_from(name,[at(u,v,h) for u,v in W],[tuple(f) for f in F],[mat],None,False),lambda c,n:n.dot(d))
-def g1_cadran(name,at,u,v,r,n,X,prof=-.016,a0=225.,a1=-45.,tr=9,ai=None,fin=.62,mats=None,larg=.0021,col=None):
-    """cadran rond en creux : cône, fond noir, graduations dans le sens horaire vu du conducteur (u croît vers sa gauche), aiguille ai (0 à 1) et moyeu"""
+CK_AIG={}      # aiguilles vivantes : grandeur -> cadran (fin d'échelle, angles horaires depuis midi, longueur, axe), pour tools/blender/habitacle_ck.py
+def g1_cadran(name,at,u,v,r,n,X,prof=-.016,a0=225.,a1=-45.,tr=9,ai=None,fin=.62,mats=None,larg=.0021,col=None,src=None):
+    """cadran rond en creux : cône, fond noir, graduations dans le sens horaire vu du conducteur (u croît vers sa gauche), aiguille ai (0 à 1) et moyeu. src=(grandeur, valeur de fin d'échelle) : aiguille vivante de la vue cockpit (habitacle_ck.py)"""
     CO,FO,BL,AG=mats;c=lambda q,h:[at(u+q*math.cos(t),v+q*math.sin(t),h) for t in np.linspace(0,math.tau,n,endpoint=False)];C=Vector(at(u,v,0.));d=Vector(at(u,v,1.))-C;V=c(r,0.)+c(r*.93,prof)
     g1_sens(mesh_from(name,V,[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],[CO],None,True),lambda p,q:q.dot(C-p-d*(d.dot(C-p))));g1_plat(name,FO,at,[[(u+r*.93*math.cos(t),v+r*.93*math.sin(t)) for t in np.linspace(0,math.tau,n,endpoint=False)]],prof)
     w=lambda k:math.radians(a0+(a1-a0)*k);q=lambda k,ra,rb,l:[(u-math.cos(w(k))*a-math.sin(w(k))*b,v+math.sin(w(k))*a-math.cos(w(k))*b) for a,b in((ra,-l/2),(rb,-l/2),(rb,l/2),(ra,l/2))]
     g1_plat(name,BL,at,[q(i/(tr-1),r*.74,r*.87,larg) for i in range(tr)]+([q((i+.5)/(tr-1),r*.79,r*.87,larg*.5) for i in range(tr-1)] if X else []),prof+.0008)
-    if ai is not None:g1_plat(name,AG,at,[q(ai,-r*.12,r*fin,larg*1.05)],prof+.0022);g1_plat(name,CO,at,[[(u+r*.13*math.cos(t),v+r*.13*math.sin(t)) for t in np.linspace(0,math.tau,12 if X else 7,endpoint=False)]],prof+.0032)
+    if ai is not None:
+        o=g1_plat(name,AG,at,[q(ai,-r*.12,r*fin,larg*1.05)],prof+.0022)
+        if src:o['aig']=src[0];CK_AIG[src[0]]=dict(max=src[1],a=(90-a0,90-a1),r=r*fin,c=tuple(at(u,v,prof+.0022)),haut=tuple(at(u,v+1.,prof+.0022)),face=tuple(at(u,v,prof+1.0022)))
+        g1_plat(name,CO,at,[[(u+r*.13*math.cos(t),v+r*.13*math.sin(t)) for t in np.linspace(0,math.tau,12 if X else 7,endpoint=False)]],prof+.0032)
     return q
 def g1_bloc(name,mat,at,u,v,a,b,h0,h1,bis=0.):
     """petit bloc rectangulaire de demi-côtés a et b en relief sur un plan"""
@@ -17787,7 +17791,8 @@ def g1_planche(S,m,X):
     R=[[cb(u,v,h) for u,v in RR(a_,b_,.030)] for a_,b_,h in((.2500,.0780,-.105),(.2545,.0815,-.010),(.2545,.0815,.0060),(.2525,.0795,.0100),(.2460,.0730,.0100),(.2435,.0705,.0060),(.2425,.0695,-.0150))];d2=Vector(W_);C2=Vector(o2);g1_sens(mesh_from(N,R[0],[tuple(range(len(R[0])))],[NO],None,False),lambda c,q:-q.dot(d2));ob=loft_rings(N,R,NO,False)      # dos fermé : il dépasse de la planche, vu par le pare-brise
     g1_sens(ob,lambda c,q:(q.dot(d2) if abs(q.dot(d2))>.6 else q.dot((c-C2)-d2*d2.dot(c-C2))*(1 if max(abs((c-C2).y)/.2485,abs((c-C2).dot(Vector(U_)))/.0755)>1. else -1)));crisp(ob,38)
     n=40 if X else 20;D=((.1455,0.,.0565,n),(.0235,0.,.0565,n));g1_perce(N,NO,cb,RR(.2430,.0700,.030),D,-.0140);mt=(NO,PN,BL,BL);bs=lambda u,v,h:cb(u,v,h-.0140)
-    q1=g1_cadran(N,bs,.1455,0.,.0565,n,X,tr=8,ai=.12,mats=mt);g1_plat(N,RO,bs,[q1(k,.0565*.74,.0565*.87,.0050) for k in((.90,.94,.98) if X else (.92,.98))],-.0148);g1_cadran(N,bs,.0235,0.,.0565,n,X,a0=250.,a1=-50.,tr=12,ai=.0,mats=mt)
+    q1=g1_cadran(N,bs,.1455,0.,.0565,n,X,tr=8,ai=.12,mats=mt,src=('rpm',7000.));g1_plat(N,RO,bs,[q1(k,.0565*.74,.0565*.87,.0050) for k in((.90,.94,.98) if X else (.92,.98))],-.0148);g1_cadran(N,bs,.0235,0.,.0565,n,X,a0=250.,a1=-50.,tr=12,ai=.0,mats=mt,src=('kmh',220.))
+    S['ckw']=[[tuple(bs(.0845+.0125*(4-i-a),-.0555-.0125*b,.0012)) for a,b in((0,1),(1,1),(1,0),(0,0))] for i in range(8)]      # huit témoins de la vue cockpit, entre les cadrans et le bas de la façade
     if X:
         for i in range(1,8):w=math.radians(225.-270*i/7.);g1_txt(N,BL,str(i),lambda u,v,h,w=w:bs(.1455-math.cos(w)*.0325-u,math.sin(w)*.0325+v,h),.0045 if i>1 else .0026,.0072,-.0150,res=1)
         for i in range(1,12):w=math.radians(250.-300*i/11.);g1_txt(N,BL,str(20*i),lambda u,v,h,w=w:bs(.0235-math.cos(w)*.0320-u,math.sin(w)*.0325+v,h),.0100 if i>4 else .0070,.0058,-.0150,res=1)
@@ -17838,7 +17843,7 @@ def g1_console(S,m,X):
     d=np.array((.0450,0,.0680));d/=np.linalg.norm(d);w=np.array((-d[2],0,d[0]));o=np.array((.4895,0,.6000));at=lambda u,v,h:tuple(o+(0,u,0)+d*v+w*h);n=24 if X else 14
     for u,ai,sw in((.0410,.18,(225.,-45.)),(-.0410,.62,(90.,-270.))):
         R=[[at(u+r*math.cos(t),r*math.sin(t),h) for t in np.linspace(0,math.tau,n,endpoint=False)] for r,h in((.0300,-.004),(.0300,.0030),(.0285,.0045),(.0265,.0045),(.0258,.0020))];ob=loft_rings(N,R,CH if X else NO,False);D=Vector(w);C=Vector(at(u,0,0));g1_sens(ob,lambda p,q:q.dot(D) if abs(q.dot(D))>.5 else q.dot((p-C)-D*D.dot(p-C))*(1 if (p-C).length>.0275 else -1))
-        g1_cadran(N,lambda u_,v_,h:at(u_,v_,h+.0040),u,0.,.0258,n,X,prof=-.0035,a0=sw[0],a1=sw[1],tr=7 if sw[0]>100 else 13,ai=ai,mats=(NO,PN,BL,RO),larg=.0014,fin=.66)
+        g1_cadran(N,lambda u_,v_,h:at(u_,v_,h+.0040),u,0.,.0258,n,X,prof=-.0035,a0=sw[0],a1=sw[1],tr=7 if sw[0]>100 else 13,ai=ai,mats=(NO,PN,BL,RO),larg=.0014,fin=.66,src=('temp',1.) if ai<.5 else None)
     # soufflet de cuir plissé, tige et pommeau alvéolé
     R=[]
     for z,rx,ry,p,x0 in((.338,.066,.058,.05,.245),(.362,.062,.054,.10,.247),(.410,.042,.036,.24,.252),(.460,.022,.020,.22,.257),(.498,.0115,.0115,0.,.260),(.505,.0105,.0105,0.,.260)):

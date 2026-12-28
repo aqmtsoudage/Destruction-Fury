@@ -100,7 +100,12 @@ const FAMILIES := {
 const CLOTH := ["ck_fabric", "ck_suit", "ck_stripe", "ck_webbing", "ck_foam"]   # reflet rasant du tissu
 const DUSTY := ["ck_vinyl", "ck_stitch", "ck_rubber", "ck_plastic", "ck_panel"]  # poussière sur le dessus (High)
 
+## Habitacle du modèle (clé « hab » de VehicleTypes, hab_<id>.glb, tools/blender/habitacle_ck.py) : teinte de la doublure de tôle
+## derrière ses garnitures, et matières dont le noir du modèle est relevé (sinon illisible sous le toit).
+const HAB_LINER := Color(0.13, 0.13, 0.135)
+
 static var _kit := {}           # nom de pièce -> Mesh
+static var _habs := {}          # type de véhicule -> {pièce: {mesh, xf, x (extras)}} de son habitacle modelé
 static var _fits := {}          # type de véhicule -> mesures (voir _fit)
 static var _cages := {}         # type de véhicule -> ArrayMesh de l'arceau
 static var _trims := {}         # type de véhicule -> ArrayMesh de la garniture des montants (ou null)
@@ -137,6 +142,9 @@ var _g_dirt := -1.0
 var _g_rain := -1.0
 var _tach_max := 8000.0
 var _spd_max := 220.0
+var hab := {}                            # habitacle du modèle (_hab), vide : poste de conduite commun
+var _hab_mats := {}                      # ses matières : nom dans le fichier -> ShaderMaterial
+var _dials: Array[Dictionary] = []       # ses aiguilles : {n, k (rpm, kmh, temp), max, a (angles)}
 var _nv := [0.0, 0.0, 0.5, 0.8]          # positions affichées des aiguilles (0 à 1)
 var _flow := Vector2.ZERO
 var _lit := -1.0
@@ -160,6 +168,20 @@ static func eye(id: String, cockpit_fit := true) -> Vector3:
 	return _fit(id, cockpit_fit)["eye"]
 
 
+## Habitacle modelé du véhicule, lu une fois ; vide pour le poste de conduite commun.
+static func _hab(id: String) -> Dictionary:
+	if not VehicleTypes.TYPES[id].get("hab", false):
+		return {}
+	if not _habs.has(id):
+		var out := {}
+		var root := (load(TEX + "hab_%s.glb" % id) as PackedScene).instantiate()
+		for n in root.find_children("*", "MeshInstance3D", true, false):
+			out[String(n.name)] = {"mesh": (n as MeshInstance3D).mesh, "xf": (n as MeshInstance3D).transform, "x": n.get_meta("extras", {})}
+		root.free()
+		_habs[id] = out
+	return _habs[id]
+
+
 ## Ambiance d'intérieur d'un véhicule (clé de FAMILIES). Classics et Old School : listes du catalogue, comme au garage.
 static func family(id: String) -> String:
 	for c: Array in Shop.CATS:
@@ -178,9 +200,18 @@ func _ready() -> void:
 	_tach_max = 8000.0 if car.red > 4000.0 else 4000.0
 	_spd_max = 140.0 if truck else 220.0
 	_load_kit("cockpit")
-	_load_kit("dash_" + fam)
+	hab = _hab(car.type_id)
+	if hab.is_empty():
+		_load_kit("dash_" + fam)
 	_make_mats()
 	var E: Vector3 = f["eye"]
+	if not hab.is_empty():
+		_build_hab(E)
+		_line_body()
+		visible = false
+		set_process(false)
+		set_physics_process(false)
+		return
 	var fl: float = f["floor"]
 	# Tableau de bord : du bas du pare-brise vers le pilote, élargi jusqu'aux portières.
 	var cowl := Vector3(0.0, float(f["y0"]) - 0.005, float(f["zb"]) - 0.02)
@@ -209,25 +240,9 @@ func _ready() -> void:
 	for i in rim.mesh.get_surface_count():
 		var sm := rim.mesh.surface_get_material(i)
 		if sm and sm.resource_name in ["ck_leather", "ck_marker", "ck_bakelite", "ck_alu"]:
-			var m := (rim.get_surface_override_material(i) as ShaderMaterial).duplicate() as ShaderMaterial
-			m.set_shader_parameter("hands", true)
-			m.set_shader_parameter("hand_r", 0.235 if truck else 0.18)
-			rim.set_surface_override_material(i, m)
-			_rim_mats.append(m)
-	# Mains et bras du pilote : un maillage à squelette centré sur l'œil. Le coude reste en deçà de la portière.
-	arms = CarArms.new("truck" if truck else ("x4" if x4 else "car"))
-	var lod := "bras_" + (["lo", "md", "md", "hi"] as Array[String])[clampi(Quality.level(), 0, 3)]
-	arms.mesh = CarArms.arms_mesh(_kit[lod], lod)
-	for i in arms.mesh.get_surface_count():
-		arms.set_surface_override_material(i, _mat_for(arms.mesh.surface_get_material(i).resource_name))
-	var room := float(f["body_in"]) - 0.06
-	arms.lim = Vector2(minf(room - E.x, 0.42), minf(room + E.x, 0.42))
+			rim.set_surface_override_material(i, _hand_mat(rim.get_surface_override_material(i), 0.235 if truck else 0.18))
+	_add_arms("truck" if truck else ("x4" if x4 else "car"), E, 1.0, self)
 	arms.position = E
-	_shadow(arms)
-	add_child(arms)
-	# Calculés à chaque image dessinée : pas d'interpolation du moteur par-dessus.
-	arms.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_spin.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	# Siège, harnais et pilote ; levier ; plancher.
 	_add("seat", Transform3D(Basis.IDENTITY, E + Vector3(0.0, -0.80, -0.22)))
 	_add("shifter", Transform3D(Basis.IDENTITY, Vector3(0.02, fl + 0.16, E.z + 0.42)))
@@ -267,6 +282,97 @@ func _ready() -> void:
 	visible = false
 	set_process(false)
 	set_physics_process(false)
+
+
+## Mains et bras du pilote : un maillage à squelette centré sur l'œil. Le coude reste en deçà de la portière.
+## k : échelle du parent (volant du modèle), ramenée au bras réel dans les distances.
+func _add_arms(kind: String, E: Vector3, k: float, parent: Node3D) -> void:
+	arms = CarArms.new(kind)
+	var lod := "bras_" + (["lo", "md", "md", "hi"] as Array[String])[clampi(Quality.level(), 0, 3)]
+	arms.mesh = CarArms.arms_mesh(_kit[lod], lod)
+	for i in arms.mesh.get_surface_count():
+		arms.set_surface_override_material(i, _mat_for(arms.mesh.surface_get_material(i).resource_name))
+	var room := float(f["body_in"]) - 0.06
+	arms.lim = Vector2(minf((room - E.x) / k, 0.42), minf((room + E.x) / k, 0.42))
+	_shadow(arms)
+	parent.add_child(arms)
+	# Calculés à chaque image dessinée : pas d'interpolation du moteur par-dessus.
+	arms.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_spin.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+
+
+## Matière de la jante : reçoit l'ombre de contact des mains.
+func _hand_mat(src: ShaderMaterial, r: float) -> ShaderMaterial:
+	var m := src.duplicate() as ShaderMaterial
+	m.set_shader_parameter("hands", true)
+	m.set_shader_parameter("hand_r", r)
+	_rim_mats.append(m)
+	return m
+
+
+## Habitacle modelé du véhicule à la place du poste commun : pièces fixes, volant à l'échelle des mains, aiguilles, buste.
+func _build_hab(E: Vector3) -> void:
+	_add_hab("fixe", self)
+	var piv := Node3D.new()
+	piv.transform = hab["volant"]["xf"]
+	add_child(piv)
+	_spin = Node3D.new()
+	piv.add_child(_spin)
+	var rim := _add_hab("volant", _spin)
+	rim.transform = Transform3D.IDENTITY
+	for i in rim.mesh.get_surface_count():
+		rim.set_surface_override_material(i, _hand_mat(rim.get_surface_override_material(i), 0.18))
+	# Œil et bras : à l'échelle du volant modelé, les prises et les lois du volant commun restent justes.
+	var x: Dictionary = hab["volant"]["x"]
+	var k := float(x["echelle"])
+	var body := Node3D.new()
+	body.transform = Transform3D(Basis.from_scale(Vector3.ONE * k), E)
+	add_child(body)
+	_add_arms(x["bras"], E, k, body)
+	_add_hab("pilote", self)
+	for n: String in hab:
+		if n.begins_with("aig_"):
+			var d: Dictionary = hab[n]["x"]
+			var p := Node3D.new()
+			p.transform = hab[n]["xf"]
+			add_child(p)
+			var mi := _add_hab(n, p)
+			mi.transform = Transform3D.IDENTITY
+			_dials.append({"n": mi, "k": n.substr(4), "max": float(d["max"]), "a": d["a"]})
+
+
+func _add_hab(part: String, parent: Node3D) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = part
+	mi.mesh = hab[part]["mesh"]
+	mi.transform = hab[part]["xf"]
+	for i in mi.mesh.get_surface_count():
+		mi.set_surface_override_material(i, _hab_mat(mi.mesh.surface_get_material(i) as BaseMaterial3D))
+	_shadow(mi)
+	parent.add_child(mi)
+	return mi
+
+
+## Matière d'une pièce de l'habitacle modelé : grain de la fiche MATS du même nom, couleur et rugosité du modèle.
+func _hab_mat(src: BaseMaterial3D) -> Material:
+	var key := src.resource_name.get_slice(".", 0)
+	if key in ["ck_suit", "ck_stripe", "ck_webbing", "ck_needle", "ck_warn"]:
+		return _mat_for(key)
+	var id := src.resource_name
+	if not _hab_mats.has(id):
+		var d: Array = (MATS.get(key, MATS["ck_plastic"]) as Array).duplicate()
+		if key not in ["ck_chrome", "ck_alu", "ck_mirror"]:
+			d[0] = src.albedo_color
+			d[1] = src.roughness
+		var m := _shader_mat(load("res://shaders/cockpit.gdshader"), d, Quality.level())
+		m.set_shader_parameter("ao_light", 0.75)
+		m.set_shader_parameter("cab_ao", 0.8)
+		if key in CLOTH:
+			m.set_shader_parameter("cloth", 0.9)
+		if key == "ck_mark":                     # chiffres et graduations : rétroéclairés la nuit
+			m.set_shader_parameter("emission", Color(0.75, 0.9, 0.6))
+		_hab_mats[id] = m
+	return _hab_mats[id]
 
 
 ## Montre ou cache l'habitacle (vue cockpit de la voiture suivie).
@@ -341,8 +447,13 @@ func _physics_process(dt: float) -> void:
 	]
 	for i in 4:
 		_nv[i] += (float(tg[i]) - float(_nv[i])) * (k if i < 2 else k * 0.1)
+		if not hab.is_empty():
+			continue
 		var a := deg_to_rad(-135.0 + 270.0 * float(_nv[i])) if i < 2 else deg_to_rad(-60.0 + 120.0 * float(_nv[i]))
 		_needles[i].rotation.z = a
+	for d in _dials:
+		var v: float = [_nv[0] * _tach_max, _nv[1] * _spd_max, _nv[2]][["rpm", "kmh", "temp"].find(d["k"])]
+		(d["n"] as Node3D).rotation.z = deg_to_rad(lerpf(d["a"][0], d["a"][1], clampf(v / float(d["max"]), 0.0, 1.02)))
 	# Témoins (bits : moteur, huile, batterie, température, pneu, frein, phares, feu).
 	var w := 0
 	var t := Car.sim_t
@@ -376,6 +487,9 @@ func _physics_process(dt: float) -> void:
 		_gauge.set_shader_parameter("back", lit)
 		_label.set_shader_parameter("back", lit)
 		_needle_mat.set_shader_parameter("emission_k", 2.2 * lit)
+		for n: String in _hab_mats:
+			if n.begins_with("ck_mark"):
+				(_hab_mats[n] as ShaderMaterial).set_shader_parameter("emission_k", 0.55 * lit)
 	_bounce_upd()
 	# Vitres de dedans : fissures (brk), boue, pluie qui coule et file avec la vitesse.
 	if car.damage and not _glass_mats.is_empty():
@@ -415,7 +529,7 @@ func _bounce_upd() -> void:
 		return
 	_bounce = b
 	var v := Vector3(b.r, b.g, b.b)
-	for m: ShaderMaterial in _mats.values() + [_suit, _stripe] + _rim_mats:
+	for m: ShaderMaterial in _mats.values() + _hab_mats.values() + [_suit, _stripe] + _rim_mats:
 		m.set_shader_parameter("bounce", v)
 	for m in _liner_mats:
 		m.set_shader_parameter("bounce", v)
@@ -616,7 +730,7 @@ func _line_body() -> void:
 	liner.set_shader_parameter("axis_y", (float(f["floor"]) + float(f["roof_in"])) * 0.5)
 	# Garnitures de la famille : ciel de toit et panneau de portière (jusqu'à 6 cm du passage de roue avant).
 	var fd: Dictionary = FAMILIES[fam]
-	var pillar: Color = fd["mats"]["ck_pillar"][0]
+	var pillar: Color = fd["mats"]["ck_pillar"][0] if hab.is_empty() else HAB_LINER
 	# Limite de l'habitacle vers l'avant : 8 cm derrière la ligne du pare-brise [z en bas, recul par mètre de hauteur, y du bas].
 	var front := Vector3(float(f["zb"]) - 0.08, maxf(0.0, float(f["zb"]) - float(f["zt"])) / maxf(0.1, float(f["y1"]) - float(f["y0"])), float(f["y0"]))
 	liner.set_shader_parameter("front", front)
@@ -625,10 +739,12 @@ func _line_body() -> void:
 	var ez: float = (f["eye"] as Vector3).z
 	var ax: Array = VehicleTypes.meta(car.type_id).get("axles", [9.0])
 	var zf := minf(ez + 1.0, float(ax[0]) - float(VehicleTypes.TYPES[car.type_id]["wr"]) - 0.06)
+	if not hab.is_empty():
+		lo = 9.0                                 # garnitures de porte modelées : pas de panneau dessiné sur la tôle
 	liner.set_shader_parameter("door", Vector4(lo, maxf(float(f["belt"]) - 0.012, lo + 0.05), ez - 0.62, zf))
 	liner.set_shader_parameter("trim", Vector3(minf(float(f["body_in"]) - 0.16, float(f["side_x"]) - 0.1), float(f["y1"]) - 0.012, 0.04))
-	liner.set_shader_parameter("head_color", fd["head"])
-	liner.set_shader_parameter("door_color", fd["door"])
+	liner.set_shader_parameter("head_color", fd["head"] if hab.is_empty() else HAB_LINER)
+	liner.set_shader_parameter("door_color", fd["door"] if hab.is_empty() else HAB_LINER)
 	liner.set_shader_parameter("sew_color", fd["sew"])
 	liner.set_shader_parameter("fabric_color", fd["mats"]["ck_fabric"][0])
 	if Quality.level() >= 1:
@@ -658,7 +774,7 @@ func _line_body() -> void:
 			sm.set_shader_parameter("ck_front", front)
 			sm.set_shader_parameter("ck_belt", float(f["belt"]) - 0.14)
 		_cut_mats.append(sm)
-	var hm := _headliner(car.type_id)
+	var hm := _headliner(car.type_id) if hab.is_empty() else null
 	if hm:
 		var hl := MeshInstance3D.new()
 		hl.mesh = hm
@@ -868,6 +984,10 @@ static func _fit(id: String, cockpit_fit := true) -> Dictionary:
 	else:
 		e.z = maxf(e.z, zb - 1.17)
 		e.y = clampf(minf(e.y, roof_in - 0.14), y0 + 0.12, roof_in - 0.08)
+	var hx := _hab(id) if cockpit_fit else {}
+	if not hx.is_empty():                        # habitacle modelé : œil à sa place derrière le volant du modèle
+		var q: Array = hx["volant"]["x"]["oeil"]
+		e = Vector3(q[0], q[1], q[2])
 	var cat: String = t["cat"]
 	var drop := 1.25 if cat == "truck" else (1.06 if cat == "x4" else (1.0 if cat == "suv" else 0.96))
 	var fl := maxf(e.y - drop, float(m.get("bot", 0.2)) + 0.05)
