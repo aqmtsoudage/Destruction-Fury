@@ -1,3 +1,12 @@
+# Ambiance, décors et ciel · claude/affectionate-sagan-iraedg
+
+## État livré · plein jour à cumulus, front d'orage déchiqueté, falaise photographiée, verdure et carcasses du Parking, maïs lointain en image, Web et Godot
+
+28 décembre 2026. Demande du propriétaire : ambiances « sur la même base » que les sols (référence Backyard, méthodes seulement). Ciel et lumière de jour changent au Stade, au Stade XL et au Parking à tous les niveaux, à coût égal ; images, découpes et matières calculées à partir de Standard, sur ordinateur seulement. Règles de rendu : guides/agents/arenes.md, « Ambiance, décors et ciel » ; essais et mesures dans log.md.
+
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur.
+- Prochaine action : avis du propriétaire ; pas de pull request sans sa demande.
+
 # Textures de sol · claude/affectionate-sagan-iraedg
 
 ## État livré · bitume, terre et sable tirés de scans CC0, variation large, lignes et bords nets de près, touffes, Web et Godot
@@ -6,7 +15,7 @@
 
 - Neige d'Alaska, sable du Dôme et de Pacific Fury, roche du Volcan repris le même jour au même niveau : `tools/gen_sols_scans.py`, `SABX` et `SABLES`.
 - Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels.
-- Prochaine action, déjà demandée par le propriétaire : ambiance, décors et ciel d'après la même référence. Un premier travail existe (ciel à cumulus, brume orientée vers le soleil, falaise photographiée de Pacific Fury, feuillages) : commit « Ambiance (mise de côté) » de cette branche, annulé aussitôt ; le reprendre en annulant son annulation.
+- Prochaine action : aucune sur les sols.
 
 # g1 · refonte/golf-gti-g1 (PR 264)
 

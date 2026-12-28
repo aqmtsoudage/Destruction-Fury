@@ -66,13 +66,20 @@ func _ready() -> void:
 	_at.resize(_pos.size())
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/corn.gdshader")
-	var mesh := [_plant_mesh(rng, lv), _far_mesh()]
+	# Au-delà de Low et hors téléphones : la touffe lointaine porte l'image des mêmes plants (tools/gen_mais_carte.py).
+	var carte := lv > 0 and not Quality._phone()
+	var mat_loin := mat
+	if carte:
+		mat_loin = ShaderMaterial.new()
+		mat_loin.shader = preload("res://shaders/mais_carte.gdshader")
+		mat_loin.set_shader_parameter("image", preload("res://assets/textures/mais_carte.webp"))
+	var mesh := [_plant_mesh(rng, lv), _card_mesh() if carte else _far_mesh()]
 	var reach: float = [24.0, 32.0, 42.0, 58.0][lv]
 	for ck: Vector2i in chunks:
 		var ids: PackedInt32Array = chunks[ck]
 		var cen := Vector3((ck.x + 0.5) * CHUNK, 0.0, (ck.y + 0.5) * CHUNK)
 		var near := _chunk(ids, cen, mesh[0], mat, CHUNK)
-		var far := _chunk(ids, cen, mesh[1], mat, CHUNK)
+		var far := _chunk(ids, cen, mesh[1], mat_loin, CHUNK)
 		near.visibility_range_end = reach
 		far.visibility_range_begin = reach
 		for k in ids.size():
@@ -399,6 +406,21 @@ static func _far_mesh() -> ArrayMesh:
 		for k in 3:
 			var c := d * (k - 1) * 0.35
 			_tri(st, c - d * 0.19 + up * 1.45, c + d * 0.19 + up * 1.45, c * 1.15 + up * (2.32 - 0.14 * absf(k - 0.8)), mid, high, tassel, n)
+	return st.commit()
+
+
+## Touffe au loin en image : deux plans croisés de 1,6 × 2,4 m, chacun sur une moitié de mais_carte.webp (4 triangles).
+static func _card_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 2:
+		var a: float = [0.35, 1.9][i]
+		var d := Vector3(cos(a), 0.0, sin(a)) * 0.8
+		var n := Vector3(-sin(a) * 0.3, 0.95, cos(a) * 0.3)
+		for q: Array in [[-1.0, 0.0], [1.0, 0.0], [1.0, 2.4], [-1.0, 0.0], [1.0, 2.4], [-1.0, 2.4]]:
+			st.set_normal(n)
+			st.set_uv(Vector2(i * 0.5 + (q[0] + 1.0) * 0.25, 1.0 - q[1] / 2.4))
+			st.add_vertex(d * q[0] + Vector3(0.0, q[1], 0.0))
 	return st.commit()
 
 

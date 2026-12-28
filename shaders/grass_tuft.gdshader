@@ -8,7 +8,7 @@ render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx, skip_vertex_tr
 global uniform float df_a2c;       // 1 : découpe répartie sur les échantillons du MSAA (Quality.a2c)
 
 uniform sampler2D tuft_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D flat_mask : filter_nearest, repeat_disable;
+uniform sampler2D flat_mask : filter_nearest, repeat_disable, hint_default_black;      // sans image : aucune couchée
 uniform vec2 g_origin = vec2(77.0, 52.0);
 uniform vec2 g_size = vec2(154.0, 104.0);
 uniform float wind = 0.3;

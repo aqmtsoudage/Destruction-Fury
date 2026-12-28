@@ -75,6 +75,7 @@ var _tufts: Array = []            # {"i": îlot, "x", "z", "a", "s", "f": écras
 var _bend: Array = []             # arbres d'îlot : {"p": pied, "t": inclinaison, "v": vitesse, "perm": pli gardé, "cd"}
 var _hedge_mm: MultiMesh
 var _tuft_mm: MultiMesh
+var _tuft_mat: ShaderMaterial
 var _trunk_mm: MultiMesh
 var _crown_mm: MultiMesh
 var _crown_b: Array[Basis] = []
@@ -259,6 +260,9 @@ func _island_hit(car: Car) -> void:
 
 func set_night(on: bool) -> void:
 	_night = on
+	if _tuft_mat:
+		_tuft_mat.set_shader_parameter("key_dir", Vector3(-74.0, 48.0, -37.0).normalized())
+		_tuft_mat.set_shader_parameter("soleil", 0.0 if on else 1.0)
 	for f: Array in _fumees:
 		(f[0] as ShaderMaterial).set_shader_parameter("teinte", f[2] if on else f[1])
 	for m in _lamp_mats:
@@ -438,6 +442,19 @@ func _detail_mat(double := false) -> StandardMaterial3D:
 
 # ---------------------------------------------------------------- sol, îlots
 
+## Verdure en images (haies, pelouses, touffes) : au-delà de Low, hors téléphones (VERT du jeu web).
+static func _vert() -> bool:
+	return Quality.level() > 0 and not Quality._phone()
+
+
+static func _verdure(haie: bool) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/verdure.gdshader")
+	m.set_shader_parameter("vert_tex", load("res://assets/textures/vert.webp"))
+	m.set_shader_parameter("haie", haie)
+	return m
+
+
 func _build_ground() -> void:
 	# Enrobé de la zone (allées, rangées, abords) et gravier au-delà de la voie qui longe la clôture.
 	# Deux anneaux plats (rien sous le sol de l'enceinte ni sous l'enrobé : pas de pixels dessinés deux fois).
@@ -455,7 +472,7 @@ func _build_ground() -> void:
 			var z0: float = seg[0]
 			var z1: float = seg[1]
 			_box_tris(Vector3(sx * (XF - 2.0), 0.08, (z0 + z1) * 0.5), Vector3(3.0, 0.16, z1 - z0), 0.0, grass, tris)
-	var gm := ArenaDecor.grime(0xffffff, 1.0, 0.6, 0.45, 0.0, false, true)
+	var gm := _verdure(false) if _vert() else ArenaDecor.grime(0xffffff, 1.0, 0.6, 0.45, 0.0, false, true)
 	_mesh_node(ArenaDecor._flat_mesh(tris), gm)
 
 
@@ -487,8 +504,9 @@ func _build_islands() -> void:
 		var cx: float = c[0]
 		var cz: float = c[1]
 		var sg := signf(cz)
-		_kerb_tris(cx, cz, kc, kerb)
-		_box_tris(Vector3(cx, 0.17, cz), Vector3(2.0 * IHX - 0.3, 0.04, 2.0 * IHZ - 0.3), 0.0, lawn, top)
+		_kerb_tris(cx, cz, kc, kerb, lawn, top if _vert() else [])
+		if not _vert():
+			_box_tris(Vector3(cx, 0.17, cz), Vector3(2.0 * IHX - 0.3, 0.04, 2.0 * IHZ - 0.3), 0.0, lawn, top)
 		# Deux blocs de haie taillée au milieu de l'îlot (écrasables) : [x, z, demi-longueur z, hauteur].
 		for k in 2:
 			var z0: float = cz + sg * [-2.7, -0.1][k]
@@ -509,11 +527,11 @@ func _build_islands() -> void:
 			s += 0.45
 	var km := ArenaDecor.grime(0xffffff, 0.9, 1.4, 0.4, 0.8, false, true)
 	_mesh_node(ArenaDecor._flat_mesh(kerb), km, decor.hq)
-	_mesh_node(ArenaDecor._flat_mesh(top), ArenaDecor.grime(0xffffff, 1.0, 1.2, 0.5, 0.0, false, true))
+	_mesh_node(ArenaDecor._flat_mesh(top), _verdure(false) if _vert() else ArenaDecor.grime(0xffffff, 1.0, 1.2, 0.5, 0.0, false, true))
 	# Haies : un cube par bloc (MultiMesh), hauteur et couleur par instance.
 	var cube: Array = []
 	_box_tris(Vector3(0, 0.5, 0), Vector3.ONE, 0.0, Color.WHITE, cube)
-	var hm := ArenaDecor.grime(0xffffff, 1.0, 3.0, 0.55, 0.0, false, true)
+	var hm := _verdure(true) if _vert() else ArenaDecor.grime(0xffffff, 1.0, 3.0, 0.55, 0.0, false, true)
 	for hd in _hedges:
 		tl.append(_hedge_xf(hd))
 	_hedge_mm = _multi(ArenaDecor._flat_mesh(cube), hm, tl, _hedges.map(func(hd: Dictionary) -> Color: return hd["col"]), decor.hq).multimesh
@@ -527,9 +545,23 @@ func _build_islands() -> void:
 	var txf: Array = []
 	for t in _tufts:
 		txf.append(_tuft_xf(t))
-	var gm := _detail_mat(true)
-	gm.roughness = 0.95
-	_tuft_mm = _multi(ArenaDecor._flat_mesh(bl), gm, txf, tc).multimesh
+	if _vert():
+		# Au-delà de Low : les vraies touffes de la pelouse du Stade.
+		var tm := ShaderMaterial.new()
+		tm.shader = preload("res://shaders/grass_tuft.gdshader")
+		tm.set_shader_parameter("tuft_tex", preload("res://assets/arenas/ground/tuft.webp"))
+		tm.set_shader_parameter("feuille", 1.0)
+		tm.set_shader_parameter("reflet", 0.12)
+		_tuft_mat = tm
+		decor._wind_mats.append(tm)
+		for i in tc.size():
+			var t: Dictionary = _tufts[i]
+			tc[i] = Color(1.1 + 0.6 * h1(float(t["x"]) * 3.0, float(t["z"]) * 3.0), 1.02, 0.8)
+		_tuft_mm = _multi(ArenaGrass._tuft_mesh(), tm, txf, tc).multimesh
+	else:
+		var gm := _detail_mat(true)
+		gm.roughness = 0.95
+		_tuft_mm = _multi(ArenaDecor._flat_mesh(bl), gm, txf, tc).multimesh
 	# Un arbre par îlot, au bout opposé à l'allée centrale ; quelques arbres sur les bandes plantées.
 	var trees: Array = []
 	for c in ISL:
@@ -551,7 +583,7 @@ func _hedge_xf(hd: Dictionary) -> Transform3D:
 
 
 func _tuft_xf(t: Dictionary) -> Transform3D:
-	var sc: float = t["s"]
+	var sc: float = float(t["s"]) * (0.72 if _vert() else 1.0)
 	if t["f"]:
 		return Transform3D(Basis(Vector3.UP, t["a"]) * Basis.from_scale(Vector3(sc * 1.5, 0.18, sc * 1.5)), Vector3(t["x"], 0.195, t["z"]))
 	return Transform3D(Basis(Vector3.UP, t["a"]).scaled(Vector3(sc, sc, sc)), Vector3(t["x"], 0.19, t["z"]))
@@ -559,7 +591,7 @@ func _tuft_xf(t: Dictionary) -> Transform3D:
 
 ## Bordure haute d'un îlot : anneau de 0,24 m de large et 0,22 m de haut qui suit le rectangle arrondi
 ## (dessus, face extérieure, face intérieure), 6 pas par arrondi.
-static func _kerb_tris(cx: float, cz: float, col: Color, out: Array) -> void:
+static func _kerb_tris(cx: float, cz: float, col: Color, out: Array, lawn: Color, top: Array) -> void:
 	var o: Array[Vector3] = []
 	var n: Array[Vector3] = []
 	var corners := [[1.0, 1.0], [1.0, -1.0], [-1.0, -1.0], [-1.0, 1.0]]
@@ -578,6 +610,8 @@ static func _kerb_tris(cx: float, cz: float, col: Color, out: Array) -> void:
 		var ai := a - n[i] * 0.24
 		var bi := b - n[j] * 0.24
 		var h := Vector3(0.0, 0.22, 0.0)
+		var y := Vector3(0.0, 0.19, 0.0)      # pelouse : elle suit l'arrondi (le simple pavé de Low et des téléphones dépasse aux coins)
+		_tri_dir(Vector3(cx, 0.19, cz), a - n[i] * 0.12 + y, b - n[j] * 0.12 + y, Vector3.UP, lawn, top)
 		_tri_dir(a + h, b + h, bi + h, Vector3.UP, col, out)
 		_tri_dir(a + h, bi + h, ai + h, Vector3.UP, col, out)
 		_tri_dir(a, b, b + h, n[i] + n[j], col, out)
@@ -869,8 +903,13 @@ func _car_node(ms: Array, pmat: Material, dmat: Material, xf: Transform3D, bar: 
 ## posées sur les jantes, un peu de travers.
 ## Même construction que le bloc « burnt-out wrecks » de docs/index.html.
 func _build_wrecks() -> void:
-	var m := _detail_mat(true)
-	m.roughness = 0.95
+	var m: Material
+	if _vert():
+		m = ShaderMaterial.new()
+		(m as ShaderMaterial).shader = preload("res://shaders/tole_brulee.gdshader")
+	else:
+		m = _detail_mat(true)
+		(m as StandardMaterial3D).roughness = 0.95
 	var C0 := ArenaDecor.srgb(0x1b1917)
 	var C1 := ArenaDecor.srgb(0x2c2723)
 	var R0 := ArenaDecor.srgb(0x4a3326)

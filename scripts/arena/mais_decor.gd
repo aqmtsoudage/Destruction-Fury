@@ -82,6 +82,17 @@ func _build_far() -> void:
 		idx[i] = b.decode_u16(q + i * 2)
 		idx[i + 1] = b.decode_u16(q + i * 2 + 4)
 		idx[i + 2] = b.decode_u16(q + i * 2 + 2)
+	# Peupliers (seules faces mates qui bougent encore au vent) : à part, avec leur feuillage calculé.
+	var peupliers := PackedInt32Array()
+	if cartes:
+		var reste := PackedInt32Array()
+		for i in range(0, idx.size(), 3):
+			var w := uv[idx[i]]
+			if w.x > 0.0 and w.x < 0.25 and is_equal_approx(w.y, 1.0):      # au-delà : pan de bâche libre
+				peupliers.append_array(idx.slice(i, i + 3))
+			else:
+				reste.append_array(idx.slice(i, i + 3))
+		idx = reste
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v
@@ -101,6 +112,32 @@ func _build_far() -> void:
 	mi.material_override = _far
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	if cartes and not peupliers.is_empty():
+		var pv := PackedVector3Array()
+		var pn := PackedVector3Array()
+		var pc := PackedColorArray()
+		var pu := PackedVector2Array()
+		for i in peupliers:
+			pv.append(v[i])
+			pn.append(n[i])
+			pc.append(c[i])
+			pu.append(uv[i])
+		var pa := []
+		pa.resize(Mesh.ARRAY_MAX)
+		pa[Mesh.ARRAY_VERTEX] = pv
+		pa[Mesh.ARRAY_NORMAL] = pn
+		pa[Mesh.ARRAY_COLOR] = pc
+		pa[Mesh.ARRAY_TEX_UV] = pu
+		var pm := ArrayMesh.new()
+		pm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, pa)
+		var pi := MeshInstance3D.new()
+		pi.name = "Peupliers"
+		pi.mesh = pm
+		var ps := ShaderMaterial.new()
+		ps.shader = preload("res://shaders/mais_peuplier.gdshader")
+		pi.material_override = ps
+		pi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(pi)
 	if cartes:
 		var l: Array = []
 		var t := q + ni * 2
