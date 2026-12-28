@@ -126,7 +126,7 @@ Une coque fermée sépare le moteur, l'habitacle, le coffre et les roues : tabli
 - Elle est en matière `paint`, dans un groupe nommé par `tient` : le jeu la peint des deux côtés, sans décor. Une tôle d'une seule face devient transparente vue de l'autre côté.
 - Chaque ouvrant a son cadre à gradin, qui passe sous le bord du panneau, et sa doublure.
 - `mur` donne au jeu la peau de la caisse en cases de 10 cm : l'habitacle et le pilote restent derrière la tôle, si enfoncée soit-elle.
-- Le moteur s'écrase contre le tablier (`tab`), il ne le traverse pas : un point retenu suit celui du tablier qu'il avait en face, de côté comme en long.
+- Le bloc moteur reste rigide et recule de 10 cm au plus ; ce qui l'entoure s'écrase contre le tablier (`tab`) sans le traverser : un point retenu suit celui du tablier qu'il avait en face, de côté comme en long.
 - Rien ne perce le plancher : réservoir, tunnel et longerons compris.
 
 **Sens des faces.** Les deux jeux ne dessinent pas une face vue de dos (la matière `paint` exceptée) : une face retournée est un trou. Orienter chaque pièce par morceau entier (`g1_sens`), pas face par face : aux arrondis, `orient_faces` se trompe.
@@ -137,6 +137,8 @@ Une coque fermée sépare le moteur, l'habitacle, le coffre et les roues : tabli
 - **Qui part avec quoi** : `tient={objet: (genre, clé, ouvrant)}` ; `fixe` pour une pièce qui touche un ouvrant et doit rester (calandre au bord du capot). Une antenne ou un feu posé à cheval sur un joint part avec le mauvais panneau : le poser franchement d'un côté.
 - **Dessous de capot** : cadre en caisson et nervures (`g1_capot`). Une tôle lisse et noire se voit à chaque capot ouvert.
 - **Moteur** : objet `moteur`, matières `mo_*`, clé `tab` ; l'export en fait deux finitions et une palette (`pal`), donc deux dessins quel que soit le nombre de teintes. Sans `tab`, un objet `moteur` reste une pièce ordinaire (`u8`, `dp`, `mx`, `ct`). Rien sous le plancher du compartiment : une boîte de vitesses qui dépasse coûte 0,6 point d'IoU de face. Chaque durite, fil ou tuyau part d'une pièce et arrive sur une autre : un bout en l'air se voit capot ouvert.
+
+- **Place du bloc** : le jeu en tire seul une boîte rigide, devant laquelle la tôle bute. Le poser à sa vraie distance de la calandre et du pare-chocs : trop près, l'avant ne plie presque plus (`tw`, `jp`). Moteur modelé dans `moteur`, `trunkin` (arrière) ou `malle` (avant), 400 triangles au moins, sinon le jeu y voit un bac à bagages. Règles : [Dégâts](../../../guides/agents/degats.md#enfoncement-limité-et-moteur-rigide).
 
 Sens de chaque clé : [Dégâts](../../../guides/agents/degats.md#coque-étanche-modelée).
 
@@ -159,7 +161,7 @@ La manche est un tissu simulé (`tools/blender/manches.py`) sur un bras anatomiq
 | Étanchéité | `tient` en matière `paint` | tôle de structure couleur caisse ; l'habitacle est retenu derrière la tôle sur tous les véhicules, `mur` étant mesuré sur le modèle |
 | Cellule fixe sans coque complète | `cell` (exemple `o6`) | tablier, coques de roue, plancher et ciel restent sur la caisse, sous sa tôle, et affichés en vue cockpit |
 | Tôle mince vue des deux côtés | `deux` (exemple `o6`) | triangles doublés, retournés, à l'export |
-| Moteur modelé | objet `moteur`, matières `mo_*`, `tab` | deux finitions et une palette (`pal`, remplie par l'export), écrasé contre le tablier |
+| Moteur modelé | objet `moteur`, matières `mo_*`, `tab` | deux finitions et une palette (`pal`, remplie par l'export), bloc rigide, accessoires écrasés contre le tablier |
 | Habitacle dès Standard | `intv=1` | vitres transparentes et habitacle du modèle |
 | Glace d'optique | `verres` | transparente, non dessinée en Low |
 | Ombres propres | `aok`, `aolis`, `aofix`, `aopart`, `aonu`, `hidao` | rayons par sommet, étoiles sombres, joints, bande noire sous une pièce arrachée, tôle vue ouvrant parti, pièces cachées |
@@ -234,6 +236,7 @@ Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, 
 ### Contrôles nouveaux
 
 - `tools/regression/etancheite_web.js` : jours d'une coque modelée, treize états. Trois tirages au moins (`graine=`), les plis changent avec le hasard : sur `g1`, le premier passait et le deuxième montrait le moteur à travers le tablier.
+- `tools/regression/enfoncement_web.js` et `enfoncement.tscn` : profondeur des chocs, bloc moteur ni écrasé ni traversé, mêmes valeurs dans les deux jeux.
 - `pilote_web.js` et `pilote.gd` acceptent un pilote plié avec son habitacle (`mur`).
 - `ZEBRA=1 ONLY=body` à passer dans les **deux** qualités : chaque simplification a ses propres défauts.
 - `DBGPY=<script>` : inspection de la scène construite, pour mesurer un jeu, un perçage ou le sens d'une face sans exporter.
@@ -250,6 +253,9 @@ ZEBRA=1 ONLY=body XQ=0 SPP=24 VIEWS=cam1,cam2,cam3 CAM_cam1="4.6,4.2,1.7,.2,.1,.
 # étanchéité, neuf et abîmé (Standard 10 min, xHigh 25 min en rendu logiciel)
 node tools/regression/etancheite_web.js ids=<id> q=1 rayons=160000
 node tools/regression/etancheite_web.js ids=<id> q=3 rayons=160000        # puis graine=1111 et graine=7777
+# profondeur des chocs et bloc moteur, dans les deux jeux (Godot : avec affichage)
+node tools/regression/enfoncement_web.js ids=<id> out=<fichier>
+godot --path . --rendering-method gl_compatibility res://tools/regression/enfoncement.tscn -- ids=<id> web=<fichier>
 # pilote, dans les deux jeux
 node tools/regression/pilote_web.js q=1 ids=<id>
 godot --headless --path . --script tools/regression/pilote.gd -- q=1 ids=<id>

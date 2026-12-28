@@ -18,6 +18,17 @@
 - Git : pas de pull request.
 - Prochaine action : décision du propriétaire sur la pull request.
 
+# Enfoncement et moteur rigide · claude/enfoncement-moteur-rigide
+
+## État livré · carrosseries moins enfoncées, bloc moteur et longerons rigides, 58 véhicules, Web et Godot
+
+28 décembre 2026. Demande du propriétaire : les carrosseries s'enfonçaient trop et le moteur s'aplatissait. Aspect seulement : points de vie, zones et ordre des décrochages inchangés, vérifiés. Règles et constantes : guides/agents/degats.md, « Enfoncement limité et moteur rigide » ; mesures dans log.md ; bancs `tools/regression/enfoncement_web.js` et `enfoncement.tscn`.
+
+- Véhicule nouveau ou refait : rejouer les deux bancs. Le bloc se calcule seul sur le moteur affiché ; un moteur modelé doit être dans `moteur`, `trunkin` (arrière) ou `malle` (avant).
+- Ouvert : web 8 % plus lent en rendu logiciel avec huit épaves, à mesurer sur iPhone et carte graphique réels ; gros choc avant souvent à 20 % pour 22 visés, le bloc arrêtant la tôle ; aucun essai en multijoueur.
+- Git : PR 275, fusion demandée par le propriétaire le 28 décembre 2026.
+- Prochaine action : essai du propriétaire sur la version publiée.
+
 # Miroirs de la vue cockpit · claude/tender-turing-fzsdmw
 
 ## État livré · rétroviseur intérieur et deux extérieurs vivants, 58 véhicules, Web et Godot
