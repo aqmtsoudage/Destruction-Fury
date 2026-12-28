@@ -644,8 +644,10 @@ func _hub_spike() -> ArrayMesh:
 func set_interior_visible(v: bool) -> void:
 	if v:
 		_sleep(false)              # son épave vue de l'intérieur : elle calcule de nouveau (_doze)
+	# Habitacle modelé en vue cockpit (clé hab) : les garnitures de porte du véhicule restent, elles suivent leur porte.
+	var own: bool = VehicleTypes.TYPES[type_id].get("hab", false)
 	for n in interior:
-		n.visible = CarDamage.sees_in(type_id) and not v
+		n.visible = own and String(n.name).contains("int__porte") if v else CarDamage.sees_in(type_id)
 	if v and cockpit == null and model:
 		cockpit = CarCockpit.new(self)
 		model.add_child(cockpit)

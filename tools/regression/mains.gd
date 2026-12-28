@@ -64,15 +64,26 @@ func _play(n: String, i0: int, count: int, dt: float, choc := -1) -> Array:
 		_car._body_vis(dt)
 		_ck._process(dt)
 		var o := {"w": arms.th, "st": _car.steer, "h": []}
+		var ax: Transform3D = _in_ck(arms)
+		var at: Vector3 = ax.origin / ax.basis.get_scale().x	# longueurs à l'échelle du kit (habitacle modelé : volant et bras agrandis ensemble)
 		for h in arms.hands:
-			o["h"].append({"sh": h.sh + arms.position, "el": h.el + arms.position, "wr": h.wr + arms.position, "ax": h.ax,
-				"gp": h.gp + arms.position, "a": h.wa, "g": h.g, "m": h.m})
+			o["h"].append({"sh": h.sh + at, "el": h.el + at, "wr": h.wr + at, "ax": h.ax,
+				"gp": h.gp + at, "a": h.wa, "g": h.g, "m": h.m})
 		out.append(o)
 	return out
 
 
 static func _v3(a: Array) -> Vector3:
 	return Vector3(a[0], a[1], a[2])
+
+
+## Place d'un nœud dans le poste de conduite, quel que soit son parent.
+func _in_ck(n: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	while n != _ck:
+		t = n.transform * t
+		n = n.get_parent()
+	return t
 
 
 ## Distance signée (mm) du gant à la jante, par main et par zone (1 main, 2 + k doigt k). Chaque facette est mesurée à ses
@@ -82,7 +93,7 @@ func _rim(truck: bool) -> Array:
 	var R := 0.235 if truck else 0.18
 	var r := 0.0135 if truck else 0.0155
 	var rz := 0.015 if truck else 0.019
-	var inv: Transform3D = ((_ck._spin.get_parent() as Node3D).transform * _ck._spin.transform).affine_inverse() * arms.transform
+	var inv: Transform3D = _in_ck(_ck._spin).affine_inverse() * _in_ck(arms)
 	var out := [{}, {}]
 	var bones: Array[Transform3D] = arms.bones
 	for s in arms.mesh.get_surface_count():

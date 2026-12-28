@@ -35,7 +35,7 @@ Un seuil manqué se dit avec son chiffre et sa cause. Un bon IoU ne suffit pas :
 
 - **Attendu.** L'habitacle du modèle et de l'année, entier : planche, instruments, radio et commandes, volant, colonne et commodos, console, levier, frein à main, pédales, sièges, banquette, ceintures, garnitures de porte, ciel, pare-soleil, rétroviseur, tapis, coffre. Tissu, vinyle, métal et plastique distincts, motif net. Aucune pièce ouverte à l'arrière. Pilote assis, mains au volant. Visible dès Standard (`intv=1`).
 - **Exemple.** `g1_habitacle` (§ 6).
-- **Preuve.** Planche et sièges à côté des photos, `pilote_web.js` et `pilote.gd` à 0 écart. Vue cockpit : elle montre le poste de conduite commun à la famille d'habitacle ; vérifier que l'habitacle du modèle n'y dépasse pas.
+- **Preuve.** Planche et sièges à côté des photos, `pilote_web.js` et `pilote.gd` à 0 écart. **Vue cockpit : l'habitacle du modèle, pas le poste commun** (`habitacle_ck.py`, clé `hab`, § 6), instruments vivants, mains sur la jante du modèle : `mains_web.js` et `mains.gd` OK aux quatre qualités.
 
 ### Étanchéité
 
@@ -110,6 +110,11 @@ Chaque pièce se pose sur la surface par projection (`kit.pts`, `kit.patch`, `ki
 - **Pilote** : placer `helmet` et `suit` d'après le siège (`g1_pilote`), dos sur le dossier, 3 cm au moins sous le ciel de toit. Aucune autre pièce en matière `helmet` ou `suit`, rien à moins de 18 cm devant la tête.
 - **Pièces creuses fermées** : dos du combiné, dessus de la console, moyeu du volant, chant de la tablette, sangles à deux faces. Le pare-brise et le hayon ouvert montrent les faces qu'on croit cachées.
 - `intv=1` montre l'habitacle par les vitres dès Standard.
+- **Vue cockpit** : une fois le modèle fini, `tools/blender/habitacle_ck.py` en tire `hab_<id>.glb`, commun à toutes les qualités, et la clé `hab` de la fiche (`TYPES` web, `VehicleTypes.TYPES` Godot) le met à la place du poste commun. À préparer dans le modèle : `src=(grandeur, fin d'échelle)` sur chaque `g1_cadran` à aiguille vivante (`rpm`, `kmh`, `temp`) et `S['ckw']`, les places des huit témoins. À remplir dans `FICHES` : centre, inclinaison et rayon du volant, loi des bras, miroir, matières.
+  - L'œil est calculé depuis le volant, avec l'échelle qui amène sa jante au rayon du kit : aucune prise nouvelle dans `mains.py`. Vérifier qu'il tombe à hauteur des yeux du pilote et sous le ciel de toit.
+  - Bout des branches pincé sous la jante (`habitacle_ck.py`) : sinon le gant les touche en se replaçant à mi-braquage.
+  - Les noirs du modèle sont relevés (`noir`, `ciel`) et l'occlusion est cuite avec la part de dehors vue par les vitres : sans cela, l'intérieur est un aplat noir en plein jour.
+  - Les portes restent celles du véhicule : leurs groupes ont `porte` pour clé, elles partent avec leur panneau.
 
 ## 7. Coque étanche
 
@@ -155,6 +160,10 @@ Ce que le chantier `g1` a ajouté au dépôt. Sans la clé ou l'inscription, un 
 
 Détail des clés de dégâts : [Dégâts](../../../guides/agents/degats.md#coque-étanche-modelée).
 
+### Vue cockpit
+
+`tools/blender/habitacle_ck.py` (`FICHES`, § 6) ; clé `hab` ; `ckHab`, `ckRdy` et `cockpit` dans `docs/index.html`, `_build_hab` et `_hab_mat` dans `car_cockpit.gd`. Sans la clé, un véhicule garde le poste commun à sa famille.
+
 ### Outils du script Blender
 
 Fonctions du bloc `G1` sans cote de la Golf, à appeler telles quelles :
@@ -170,7 +179,7 @@ Fonctions du bloc `G1` sans cote de la Golf, à appeler telles quelles :
 | Texte ou motif en relief | `g1_txt`, `g1_relief` |
 | Phare rond, cabochon de feu | `g1_optique`, `g1_verre` |
 | Reflet d'une glace plane | `g1_glace` |
-| Cadran d'instrument | `g1_cadran` |
+| Cadran d'instrument, aiguille vivante en vue cockpit (`src`) | `g1_cadran` |
 | Coussin, arrondi, tissu à carreaux | `g1_coussin`, `g1_rond`, `g1_ecossais` |
 | Points ramenés sous la tôle | `g1_rentre` |
 | Peau de la caisse pour le jeu (`mur`) | `g1_mur` |
@@ -236,6 +245,10 @@ node tools/regression/etancheite_web.js ids=<id> q=3 rayons=160000        # puis
 # pilote, dans les deux jeux
 node tools/regression/pilote_web.js q=1 ids=<id>
 godot --headless --path . --script tools/regression/pilote.gd -- q=1 ids=<id>
+# habitacle de la vue cockpit (4 min), puis mains, bras et contacts dans les deux jeux
+XQ=1 python3 tools/blender/habitacle_ck.py -- <id>
+node tools/regression/mains_web.js ids=<id> q=1 json=<fichier>
+godot --headless --path . --fixed-fps 60 --script tools/regression/mains.gd -- id=<id> q=1 web=<fichier>
 # coût au pire cas, avant (DOCS=<docs de main>) et après, en alternance, machine au repos
 HUIT=<id> MOB=1 LARGEUR=960 node tools/regression/realisme_web.js 6 1 <préfixe> g1 24
 ```

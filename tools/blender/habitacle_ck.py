@@ -1,0 +1,374 @@
+"""Vue cockpit propre à un véhicule : l'habitacle modelé (blend_cars.py, niveau xHigh) mis au format du poste de conduite.
+
+À la place du poste commun de la famille (cockpit.glb, dash_*.glb), le jeu montre l'intérieur du modèle : planche, combiné,
+volant, console, sièges, garnitures et ciel. Les portes n'en font pas partie : elles restent celles du véhicule, qui s'ouvrent
+et s'arrachent. Lu par scripts/vehicle/car_cockpit.gd et par docs/index.html pour les véhicules à clé « hab ».
+
+Sorties : assets/vehicles/cockpit/hab_<id>.glb et la même en docs/veh/hab_<id>.glb.gz (jeu web), un nœud par pièce :
+  fixe      tout l'habitacle immobile, repère du véhicule en jeu (x à gauche, y en haut, z vers l'avant)
+  volant    jante, branches et moyeu, au repère et à l'échelle du volant du kit (rayon 0,18) : les mains du jeu s'y posent sans
+            nouvelle prise ; le nœud porte la place, l'inclinaison et l'échelle ; extras : œil, échelle, lois des bras, inclinaison
+  pilote    buste, jambes et sangles du siège commun, au repère du volant
+  aig_*     aiguilles vivantes (rpm, kmh, temp) dans leur cadran ; extras : fin d'échelle, angles
+Matières : nom de la matière du kit (ck_*), couleur et rugosité du modèle dans le fichier. Occlusion par sommet (COLOR_0). Les
+triangles tournés à l'opposé de l'œil, où que soit la tête, sont retirés.
+
+Usage : XQ=1 python3 tools/blender/habitacle_ck.py -- g1      (environ quatre minutes)
+Variable : BRUT=fichier.npz garde les maillages relevés, et les reprend s'il existe (mise au point).
+Dépendances : bpy, numpy.
+"""
+import gzip, json, math, os, pickle, struct, sys, time
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+CK = os.path.join(ROOT, 'assets', 'vehicles', 'cockpit')
+WEB = os.path.join(ROOT, 'docs', 'veh')
+VSC = 1.38                                       # échelle des véhicules en jeu
+KIT_R, KIT_r, KIT_rz = .180, .0155, .019         # volant du kit (mains.py, WHEELS['car'])
+FIXE = ('dash', 'seat', 'stcol')
+PILOTE = ('drv', 'helm', 'visor', 'arm', 'leg')
+
+# Fiche d'un véhicule : volant (centre, inclinaison de l'axe sur l'horizontale, rayon ; m, axes de Blender), lois des bras
+# (bras.json : pivot et inclinaison), miroir (centre, rayon), noir (gain des matières sombres), ciel (hauteur, gain de plus au-dessus : sous le toit, seul le renvoi du sol éclaire) et correspondance matière du modèle -> matière du kit.
+FICHES = {
+    'g1': dict(volant=((.305, .335, .875), 65.1, .1755), bras='x4', miroir=((.296, 0., 1.248), .13), noir=2.2, ciel=(1.13, 3.),
+               mat={'g1_vinyle': 'ck_vinyl', 'g1_simili': 'ck_leather', 'g1_noir': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
+                    'g1_tissu': 'ck_fabric', 'g1_creme': 'ck_fabric', 'suit': 'ck_red'}),
+}
+
+
+def releve(vid):
+    """Construit le véhicule et rend ses maillages : [nom, matières, P, N, T, FM, aiguille], aiguilles et témoins."""
+    src = os.path.join(HERE, 'blend_cars.py')
+    code = open(src).read()
+    k = '# ---------------------------------------------------------------- boucle principale'
+    i = code.index(k)
+    out = {}
+    os.environ.update(EXPORT='1', XQ='1')
+    argv, sys.argv = sys.argv, [src, '--', vid]
+    g = {'__name__': '__main__', '__file__': src, 'CK_OUT': out}
+    exec(compile(code[:i] + '''
+def export(S,vid):
+    dg=bpy.context.evaluated_depsgraph_get();O=[]
+    for o in list(bpy.context.scene.objects):
+        if o.type!='MESH' or o.name.startswith('Plane'):continue
+        P,N,UV,T,FM,FC=odata(o,dg,30,False)
+        if len(T):O.append([o.name.split('.')[0],[dict(matinfo(s.material),n=s.material.name.split('.')[0]) if s.material else dict(n='dark',c=[.02]*3,m=0,r=.6) for s in o.material_slots],P,N,T,FM,o.get('aig')])
+    CK_OUT.update(O=O,aig=CK_AIG,temoins=S.get('ckw'))
+''' + code[i:], src, 'exec'), g)
+    sys.argv = argv
+    return out
+
+
+def plis(P, N, T, M):
+    """UV en mètres, projetées sur l'axe dominant de chaque triangle (sommets dédoublés entre deux axes)."""
+    n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    ax = np.abs(n).argmax(1)
+    key = np.stack([T.ravel(), np.repeat(ax, 3), np.repeat(M, 3)], 1)
+    u, inv = np.unique(key, axis=0, return_inverse=True)
+    p = P[u[:, 0]]
+    uv = np.stack([np.where(u[:, 1] == 0, p[:, 2], p[:, 0]), np.where(u[:, 1] == 1, p[:, 2], p[:, 1])], 1)
+    return p, N[u[:, 0]], uv, inv.reshape(-1, 3), M
+
+
+class Piece:
+    """Pièce du fichier : triangles par matière (nom du kit, couleur linéaire, rugosité)."""
+
+    def __init__(s, nom, xf=None, extras=None):
+        s.nom, s.xf, s.extras, s.L = nom, xf, extras, []
+
+    def add(s, mat, P, N, UV, T, ao=None):
+        s.L.append((mat, P, N, UV, T, ao))
+
+    def tri(s):
+        return sum(len(q[4]) for q in s.L)
+
+
+def tore(R, r, rz, nu=72, nv=12):
+    """Jante du kit : même section que les mains. UV en mètres, x le long, y autour."""
+    P, N, UV, T = [], [], [], []
+    for i in range(nu + 1):
+        a = math.tau * i / nu
+        for j in range(nv + 1):
+            b = math.tau * j / nv
+            q = R + r * math.cos(b)
+            P.append((q * math.cos(a), q * math.sin(a), rz * math.sin(b)))
+            n = np.array((math.cos(b) / r * math.cos(a), math.cos(b) / r * math.sin(a), math.sin(b) / rz))
+            N.append(n / np.linalg.norm(n))
+            UV.append((a * R, b * r))
+    for i in range(nu):
+        for j in range(nv):
+            a, b = i * (nv + 1) + j, (i + 1) * (nv + 1) + j
+            T += [(a, b, b + 1), (a, b + 1, a + 1)]
+    return np.array(P), np.array(N), np.array(UV), np.array(T)
+
+
+def aiguille(l):
+    """Aiguille effilée pointée vers +y, à deux pans, devant le cadran (-z), et son moyeu."""
+    w, b, h = .034 * l, -.20 * l, -.03 * l
+    P = [(w, b, 0), (0, b, h), (-w, b, 0), (w * .28, l, 0), (0, l, h * .5), (-w * .28, l, 0)]
+    q = [(0, 1, 4), (0, 4, 3), (1, 2, 5), (1, 5, 4)]
+    n = 18
+    r = .16 * l
+    M = [(0, 0, h * 2.6)] + [(r * math.cos(math.tau * i / n), r * math.sin(math.tau * i / n), z) for z in (h * 2.6, 0) for i in range(n)]
+    m = [(0, 1 + (i + 1) % n, 1 + i) for i in range(n)] + [t for i in range(n) for t in ((1 + i, 1 + (i + 1) % n, 1 + n + i), (1 + (i + 1) % n, 1 + n + (i + 1) % n, 1 + n + i))]
+    return (np.array(P, float), np.array(q)), (np.array(M, float), np.array(m))
+
+
+def facettes(P, T, vers):
+    """Triangles à arêtes vives, tournés du côté de vers(centre)."""
+    p = P[T].reshape(-1, 3)
+    t = np.arange(len(p)).reshape(-1, 3)
+    n = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
+    f = np.einsum('ij,ij->i', n, vers(p[t].mean(1))) < 0
+    t[f] = t[f][:, ::-1]
+    n[f] *= -1
+    n /= np.maximum(1e-12, np.linalg.norm(n, axis=1, keepdims=True))
+    return p, np.repeat(n, 3, 0), np.zeros((len(p), 2)), t
+
+
+def lire_kit(nom):
+    """Pièce de cockpit.glb : {matière: (P, N, UV, T, ao)}."""
+    b = open(os.path.join(CK, 'cockpit.glb'), 'rb').read()
+    n = struct.unpack('<I', b[12:16])[0]
+    J = json.loads(b[20:20 + n])
+    B = b[28 + n:]
+
+    def acc(i):
+        a = J['accessors'][i]
+        v = J['bufferViews'][a['bufferView']]
+        c = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
+        d = {5126: np.float32, 5125: np.uint32, 5121: np.uint8, 5123: np.uint16}[a['componentType']]
+        x = np.frombuffer(B, d, a['count'] * c, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, c)
+        return x / {np.uint8: 255, np.uint16: 65535}[d] if a.get('normalized') else x
+    nd = next(q for q in J['nodes'] if q.get('name') == nom)
+    out = {}
+    for p in J['meshes'][nd['mesh']]['primitives']:
+        a = p['attributes']
+        out[J['materials'][p['material']]['name']] = (acc(a['POSITION']).astype(float), acc(a['NORMAL']).astype(float), acc(a['TEXCOORD_0']).astype(float),
+                                                     acc(p['indices']).reshape(-1, 3).astype(int), acc(a['COLOR_0'])[:, 0].astype(float))
+    return out
+
+
+def ecrire(pieces, fichiers):
+    """Fichier GLB du kit : positions et normales en flottants, occlusion sur 8 bits, une primitive par matière."""
+    J = dict(asset=dict(version='2.0', generator='habitacle_ck.py'), scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], materials=[], accessors=[], bufferViews=[])
+    B = bytearray()
+    mats = {}
+
+    def acc(x, typ, ct, target, **k):
+        while len(B) % 4:
+            B.append(0)
+        J['bufferViews'].append(dict(buffer=0, byteOffset=len(B), byteLength=x.nbytes, target=target))
+        B.extend(x.tobytes())
+        J['accessors'].append(dict(bufferView=len(J['bufferViews']) - 1, componentType=ct, count=len(x), type=typ, **k))
+        return len(J['accessors']) - 1
+    for p in pieces:
+        pr = []
+        by = {}
+        for q in p.L:
+            by.setdefault(q[0], []).append(q)
+        for mat, L in sorted(by.items()):
+            if mat not in mats:
+                mats[mat] = len(mats)
+                J['materials'].append(dict(name='%s.%03d' % (mat[0], mats[mat]), pbrMetallicRoughness=dict(baseColorFactor=[round(c, 4) for c in mat[1]] + [1.], metallicFactor=0., roughnessFactor=mat[2])))
+            o = np.cumsum([0] + [len(q[1]) for q in L])
+            P, N, UV = [np.concatenate([q[i] for q in L]).astype(np.float32) for i in (1, 2, 3)]
+            A = np.concatenate([np.ones(len(q[1])) if q[5] is None else q[5] for q in L])
+            C = np.full((len(A), 4), 255, np.uint8)
+            C[:, 0] = C[:, 1] = C[:, 2] = np.round(np.clip(A, 0, 1) * 255)
+            T = np.concatenate([q[4] + o[i] for i, q in enumerate(L)]).ravel()
+            pr.append(dict(material=mats[mat], attributes=dict(
+                POSITION=acc(P, 'VEC3', 5126, 34962, min=P.min(0).tolist(), max=P.max(0).tolist()), NORMAL=acc(N, 'VEC3', 5126, 34962),
+                TEXCOORD_0=acc(UV, 'VEC2', 5126, 34962), COLOR_0=acc(C, 'VEC4', 5121, 34962, normalized=True)),
+                indices=acc(T.astype(np.uint32 if len(P) > 65535 else np.uint16), 'SCALAR', 5125 if len(P) > 65535 else 5123, 34963)))
+        J['meshes'].append(dict(name=p.nom, primitives=pr))
+        nd = dict(name=p.nom, mesh=len(J['meshes']) - 1)
+        if p.xf is not None:
+            nd['matrix'] = [round(float(v), 7) for v in np.asarray(p.xf).T.ravel()]
+        if p.extras:
+            nd['extras'] = p.extras
+        J['scenes'][0]['nodes'].append(len(J['nodes']))
+        J['nodes'].append(nd)
+    while len(B) % 4:
+        B.append(0)
+    J['buffers'] = [dict(byteLength=len(B))]
+    j = json.dumps(J, separators=(',', ':'), ensure_ascii=False).encode()
+    j += b' ' * (-len(j) % 4)
+    d = struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(B)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(B), b'BIN\0') + bytes(B)
+    for f in fichiers:
+        with open(f, 'wb') as h:
+            h.write(gzip.compress(d, 9, mtime=0) if f.endswith('.gz') else d)
+        print(os.path.relpath(f, ROOT), os.path.getsize(f), 'octets')
+
+
+def occlusion(P, N, bvh, dmax=.30, K=64):
+    """Lumière reçue par chaque sommet (0 à 1) : creux proches (obstacles à moins de dmax), puis part du dehors vue par les vitres."""
+    from mathutils import Vector
+    rng = np.random.default_rng(5)
+    a, b = rng.random(K), rng.random(K) * math.tau
+    r = np.sqrt(a)
+    H = np.stack([r * np.cos(b), r * np.sin(b), np.sqrt(1 - a)], 1)
+    out = np.zeros(len(P))
+    for i in range(len(P)):
+        n = N[i]
+        t = np.cross(n, (1., 0, 0) if abs(n[0]) < .9 else (0, 1., 0))
+        t /= np.linalg.norm(t)
+        o = Vector(P[i] + n * .003)
+        s = v = 0.
+        for d in (H @ np.stack([t, np.cross(n, t), n])).tolist():
+            h = bvh.ray_cast(o, d, 6.)
+            if h[0] is None:
+                v += 1
+            elif h[3] < dmax:
+                s += 1 - (h[3] / dmax) ** 1.2
+        toit = n[1] > .5 and bvh.ray_cast(o, (0, 1, 0), .35)[0] is not None      # tablette sous la planche
+        out[i] = (.45 if toit else 1.) * min(1., 1.12 * (1 - s / K)) * (.4 + .6 * min(1., v / K / .22))
+    return np.clip(out, 0, 1)
+
+
+def main():
+    import bpy  # noqa: F401 (rend mathutils disponible)
+    vid = sys.argv[sys.argv.index('--') + 1]
+    F = FICHES[vid]
+    brut = os.environ.get('BRUT')
+    if brut and os.path.exists(brut):
+        R = pickle.load(open(brut, 'rb'))
+    else:
+        R = releve(vid)
+        if brut:
+            pickle.dump(dict(R), open(brut, 'wb'))
+    t0 = time.time()
+    jeu = lambda p: np.array((p[1], p[2], p[0]), float) * VSC           # axes de Blender -> jeu
+    # ---- repère du volant : centre, axe vers l'avant (z), échelle qui amène la jante au rayon du kit
+    lois = json.load(open(os.path.join(CK, 'bras.json')))['lois']
+    K = dict(lois['car'], **lois[F['bras']])
+    c = jeu(F['volant'][0])
+    s = F['volant'][2] * VSC / KIT_R
+    t = math.radians(90 - F['volant'][1])
+    rx = lambda a: np.array(((1, 0, 0), (0, math.cos(a), -math.sin(a)), (0, math.sin(a), math.cos(a))))
+    RM, RK = rx(t), rx(math.radians(K['inc']))                            # inclinaison du modèle, et celle des lois des bras
+    oeil = c - s * np.array((0, K['piv'][0], K['piv'][1]))
+    xf = np.eye(4)
+    xf[:3, :3] = RK * s
+    xf[:3, 3] = c
+    print('œil', oeil.round(3), 'échelle', round(s, 4), 'inclinaison du modèle', round(math.degrees(t), 1), 'du jeu', K['inc'])
+    fixe = Piece('fixe')
+    vol = Piece('volant', xf, dict(oeil=[round(float(v), 4) for v in oeil], echelle=round(s, 5), bras=F['bras'], inc=K['inc']))
+    mir, mr = F['miroir'][0], F['miroir'][1] * VSC
+    def teinte(m, k=None, g=1.):                                          # noirs relevés : l'œil s'habitue à la pénombre de l'habitacle
+        g *= F['noir'] if max(m['c']) < .05 else 1.
+        k = k or F['mat'][m['n']]
+        return k, tuple(round(x * g, 4) for x in m['c']), round(m['r'], 2)
+    occ_v, occ_t, no = [], [], 0
+    for nom, mats, P, N, T, FM, aig in R['O']:
+        if nom in PILOTE:
+            continue
+        P = np.asarray(P) * VSC
+        N = N / np.maximum(1e-9, np.linalg.norm(N, axis=1, keepdims=True))
+        if not all(m['n'].startswith('glass') for m in mats):
+            occ_v.append(P)
+            occ_t.append(T + no)
+            no += len(P)
+        if aig or nom not in FIXE + ('stw',):
+            continue
+        for i, m in enumerate(mats):
+            q = T[FM == i]
+            if not len(q):
+                continue
+            if nom == 'stw':
+                L = (P - c) @ RM / s
+                d = np.hypot(L[:, 0], L[:, 1])
+                # bout des branches latérales un peu pincé : la main qui glisse sur la jante passe au-dessus sans la toucher
+                e = np.clip((np.abs(L[:, 0]) - .130) / .025, 0, 1) * (np.abs(L[:, 1]) < .045) * (L[:, 1] > 0) * (d < .163)
+                L[:, 1] *= 1 - .36 * e * e * (3 - 2 * e)
+                if d[q].min() > .160 and d[q].max() < .200 and len(q) > 400:
+                    continue                                              # jante : refaite à la section du kit
+                k = 'ck_alu' if m['n'].startswith('chrome') else F['mat'][m['n']]
+                a, b, uv, tt, _ = plis(L, N @ RM, q, np.zeros(len(q), int))
+                vol.add(teinte(m, k), a, b, uv, tt)
+                continue
+            k = None
+            if m['n'].startswith('chrome') and np.linalg.norm(P[q].reshape(-1, 3).mean(0) - jeu(mir)) < mr:
+                k = 'ck_mirror'
+            if m['n'] == 'plate' and nom == 'seat':
+                k = 'ck_plastic'
+            haut = P[q][:, :, 1].min(1) > F['ciel'][0] * VSC
+            for w, g in ((haut, F['ciel'][1] if max(m['c']) < .05 else .5 if k == 'ck_plastic' else 1.), (~haut, 1.)):
+                if w.any():
+                    a, b, uv, tt, _ = plis(P, N, q[w], np.zeros(w.sum(), int))
+                    fixe.add(teinte(m, k, g), a, b, uv, tt)
+    v = next(m for nom, mats, *_ in R['O'] if nom == 'stw' for m in mats if F['mat'].get(m['n']) == 'ck_vinyl')
+    vol.add(('ck_leather', teinte(v)[1], .55), *tore(KIT_R, KIT_r, KIT_rz))
+    # ---- tri des faces : garder celles que l'œil peut voir, tête bougée de 9 cm
+    coins = [oeil + np.array((x, y, z)) * .09 for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
+    n0 = fixe.tri()
+    for i, (m, P, N, UV, T, ao) in enumerate(fixe.L):
+        n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+        vu = np.zeros(len(T), bool)
+        for e in coins:
+            vu |= np.einsum('ij,ij->i', n, e - P[T[:, 0]]) > 0
+        T = T[vu]
+        u, inv = np.unique(T.ravel(), return_inverse=True)
+        fixe.L[i] = (m, P[u], N[u], UV[u], inv.reshape(-1, 3), None)
+    fixe.L = [q for q in fixe.L if len(q[4])]
+    print('fixe', n0, '->', fixe.tri(), 'triangles ; volant', vol.tri())
+    # ---- occlusion (véhicule entier, vitres ôtées)
+    from mathutils.bvhtree import BVHTree
+    bvh = BVHTree.FromPolygons(np.concatenate(occ_v).tolist(), np.concatenate(occ_t).tolist(), all_triangles=True)
+    import multiprocessing as mp
+    global _tache
+    J = [(p, i) for p in (fixe, vol) for i in range(len(p.L))]
+
+    def _tache(k):
+        p, i = J[k]
+        P, N = p.L[i][1], p.L[i][2]
+        if p is vol:                                                      # volant : place du modèle, jante du kit comprise
+            P, N = P * s @ RM.T + c, N @ RM.T
+        return occlusion(P, N, bvh)
+    with mp.get_context('fork').Pool(4) as w:
+        for (p, i), a in zip(J, w.map(_appel, range(len(J)), chunksize=1)):
+            p.L[i] = p.L[i][:5] + (a,)
+    # ---- aiguilles et témoins
+    pieces = [fixe, vol]
+    for k, a in R['aig'].items():
+        C, h, f = [jeu(a[q]) for q in ('c', 'haut', 'face')]
+        y = (h - C) / np.linalg.norm(h - C)
+        z = -(f - C) / np.linalg.norm(f - C)
+        m = np.eye(4)
+        m[:3, :3] = np.stack([np.cross(y, z), y, z], 1)
+        m[:3, 3] = C - z * .0008
+        p = Piece('aig_' + k, m, dict(max=a['max'], a=[round(q, 1) for q in a['a']]))
+        A, M = aiguille(a['r'] * VSC)
+        p.add(('ck_needle', (1., .25, .05), .4), *facettes(*A, lambda q: np.tile((0, 0, -1.), (len(q), 1))))
+        p.add(('ck_plastic', (.02, .02, .02), .4), *facettes(*M, lambda q: q + (0, 0, -1e-4)))
+        pieces.append(p)
+    for k, q in enumerate(R['temoins'] or []):                            # rangée des témoins de l'atlas ck_gauges.png (128 px chacun)
+        P = np.array([jeu(p) for p in q])
+        n = np.cross(P[1] - P[0], P[2] - P[0])
+        T = np.array(((0, 1, 2), (0, 2, 3)))
+        if n @ (oeil - P[0]) < 0:
+            T, n = T[:, ::-1], -n
+        U = np.array(((k * 128, 960), (k * 128 + 128, 960), (k * 128 + 128, 832), (k * 128, 832))) / 1024.
+        fixe.add(('ck_warn', (1., 1., 1.), .3), P, np.tile(n / np.linalg.norm(n), (4, 1)), U, T)
+    # ---- buste et jambes du siège commun, dans le repère de l'œil (échelle du volant)
+    m = np.eye(4)
+    m[:3, :3] *= s
+    m[:3, 3] = oeil + s * np.array((0, -.80, -.20))
+    pil = Piece('pilote', m)
+    for k, q in lire_kit('seat').items():
+        if k in ('ck_suit', 'ck_stripe', 'ck_webbing'):
+            q[0][:, 1] += .085 * np.clip(q[0][:, 2] / .3, 0, 1)             # cuisses au-dessus de l'assise du modèle
+            pil.add((k, (.5, .5, .5), .9), *q)
+    pieces.append(pil)
+    print({p.nom: p.tri() for p in pieces}, 'total', sum(p.tri() for p in pieces), 'en', round(time.time() - t0, 1), 's')
+    ecrire(pieces, [os.path.join(CK, 'hab_%s.glb' % vid), os.path.join(WEB, 'hab_%s.glb.gz' % vid)])
+
+
+def _appel(k):
+    return _tache(k)
+
+
+if __name__ == '__main__':
+    main()

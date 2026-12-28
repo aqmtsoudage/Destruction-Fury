@@ -23,6 +23,7 @@
 
 27 décembre 2026. Golf I GTI 1600 de 1979 entièrement refaite : caisse en une seule surface, habitacle et moteur modelés, coque étanche entre moteur, habitacle, coffre et roues, rouge métallisé. Standard 49 875 triangles, xHigh 149 772, 52 et 55 groupes, 24 et 25 matières, WHEELCLASH 0. IoU d'au moins 99,0 % sur les quatre vues dans les deux qualités. Mesures, sources et limites : [guides/g1.md](guides/g1.md) ; essais dans log.md, étapes 1 à 9.
 
+- 28 décembre 2026 : la vue cockpit montre l'habitacle modelé (`hab_g1.glb`, clé `hab`, `tools/blender/habitacle_ck.py`) dans les deux jeux, à toutes les qualités ; branche `claude/bold-bell-g30o3r`, pull request et fusion demandées par le propriétaire. Les autres véhicules gardent le poste commun à leur famille.
 - Consigne tirée de ce travail, niveau exigé pour tout véhicule nouveau ou refait : [vehicule-de-reference.md](tools/blender/prompts/vehicule-de-reference.md).
 - Planche : guides/vehicules/g1.jpg.
 - Ajouts communs : clés `tient`, `fixe`, `lat`, `mur`, `pal`, `tab`, `rimp` et leurs voisines (guide Dégâts, « Coque étanche modelée »), jante en relief, banc `etancheite_web.js`. Sans ces clés, les 57 autres véhicules ne changent pas.
