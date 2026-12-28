@@ -1,3 +1,12 @@
+# Miroirs de la vue cockpit · claude/tender-turing-fzsdmw
+
+## État livré · rétroviseur intérieur et deux extérieurs vivants, 58 véhicules, Web et Godot
+
+28 décembre 2026. Une petite image de l'arrière par miroir, une seule refaite par image affichée, qualité sous celle de la vue directe. Mêmes lois et mêmes constantes dans les deux jeux (`CKR` et ses fonctions, `CarMirrors`). Affichage seulement. Règles : guides/agents/vehicules.md et performances.md ; mesures et essais dans log.md ; bancs `tools/regression/miroirs_web.js` et `miroirs.gd`.
+
+- Ouvert : essai sur iPhone et PC réels par le propriétaire ; images par seconde sur carte graphique réelle non mesurées.
+- Prochaine action : avis du propriétaire ; pas de pull request sans sa demande.
+
 # Ambiance, décors et ciel · claude/affectionate-sagan-iraedg
 
 ## État livré · plein jour à cumulus, front d'orage déchiqueté, falaise photographiée, verdure et carcasses du Parking, maïs lointain en image, Web et Godot
@@ -38,7 +47,8 @@
 27 décembre 2026. Une main gantée à 20 os par bras, un gant par famille d'habitacle, trois niveaux de détail ; volant à ressort amorti, mains qui tiennent, glissent et reprennent, chocs transmis de la jante à l'épaule. Une seule loi dans les deux jeux (`brLaw`, `CarArms`), mêmes constantes (`tools/blender/mains_lois.json`). Affichage seulement. Mesures, limites et essais dans log.md, bancs `tools/regression/mains_web.js` et `mains.gd`.
 
 - Ouvert : essai sur iPhone et PC réels par le propriétaire ; au centre, les mains cachent une partie des deux petits cadrans latéraux ; camions : les deux mains sortent du cadre un dixième de seconde pendant un renversement complet du volant.
-- Prochaine action : avis du propriétaire sur la pull request.
+- Git : PR 267 fusionnée dans `main` (`2f434ed`).
+- Prochaine action : essai du propriétaire sur la version publiée.
 
 # Une promenade dans les bois et Le Réveil du Volcan · claude/affectionate-sagan-iraedg
 

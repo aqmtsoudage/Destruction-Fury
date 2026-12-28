@@ -127,6 +127,7 @@ var _extra: Array[MeshInstance3D] = []   # doublures de la tôle et des vitres (
 var _hide: Array[MeshInstance3D] = []    # décors du modèle qui traversent l'habitacle (bandes...), cachés en vue cockpit
 var _spin: Node3D               # volant (tourne avec le braquage)
 var arms: CarArms               # mains, bras et angle du volant (lois du jeu web)
+var mirrors: CarMirrors          # miroirs vivants des rétroviseurs
 var _rim_mats: Array[ShaderMaterial] = []   # jante : ombre de contact des mains
 var _needles: Array[Node3D] = []         # compte-tours, compteur, température, essence
 var _gauge: ShaderMaterial
@@ -206,8 +207,9 @@ func _ready() -> void:
 	_make_mats()
 	var E: Vector3 = f["eye"]
 	if not hab.is_empty():
-		_build_hab(E)
+		var fixe := _build_hab(E)
 		_line_body()
+		_add_mirrors(E, fixe)
 		visible = false
 		set_process(false)
 		set_physics_process(false)
@@ -253,7 +255,7 @@ func _ready() -> void:
 	# sous un toit bas.
 	var zm := float(f["zt"]) - 0.12
 	var ym := E.y + maxf(0.1, (float(f["y1"]) - E.y) / maxf(0.1, float(f["zt"]) - E.z)) * (zm - E.z)
-	_add("mirror", Transform3D(Basis.from_scale(Vector3.ONE * 0.65), Vector3(0.0, maxf(minf(_ceil_at(f, 0.0, zm) - 0.005, ym + 0.068), ym + 0.045), zm)))
+	var mirror := _add("mirror", Transform3D(Basis.from_scale(Vector3.ONE * 0.65), Vector3(0.0, maxf(minf(_ceil_at(f, 0.0, zm) - 0.005, ym + 0.068), ym + 0.045), zm)))
 	var vz := float(f["zt"]) - 0.07
 	if (_ceil_at(f, E.x, vz) - 0.075 - E.y) / maxf(0.05, vz - E.z) > float(f["up"]):
 		for sx: float in [1.0, -1.0]:
@@ -279,6 +281,7 @@ func _ready() -> void:
 	_shadow(cage)
 	add_child(cage)
 	_line_body()
+	_add_mirrors(E, mirror)
 	visible = false
 	set_process(false)
 	set_physics_process(false)
@@ -311,8 +314,8 @@ func _hand_mat(src: ShaderMaterial, r: float) -> ShaderMaterial:
 
 
 ## Habitacle modelé du véhicule à la place du poste commun : pièces fixes, volant à l'échelle des mains, aiguilles, buste.
-func _build_hab(E: Vector3) -> void:
-	_add_hab("fixe", self)
+func _build_hab(E: Vector3) -> MeshInstance3D:
+	var fixe := _add_hab("fixe", self)
 	var piv := Node3D.new()
 	piv.transform = hab["volant"]["xf"]
 	add_child(piv)
@@ -339,6 +342,16 @@ func _build_hab(E: Vector3) -> void:
 			var mi := _add_hab(n, p)
 			mi.transform = Transform3D.IDENTITY
 			_dials.append({"n": mi, "k": n.substr(4), "max": float(d["max"]), "a": d["a"]})
+	return fixe
+
+
+## Miroirs vivants ; l'habitacle passe sur un calque qu'ils ne dessinent pas. inner : pièce qui porte la glace intérieure.
+func _add_mirrors(E: Vector3, inner: MeshInstance3D) -> void:
+	mirrors = CarMirrors.new(car)
+	add_child(mirrors)
+	mirrors.setup(E, inner)
+	for gi: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		gi.layers = CarMirrors.L_CKPIT
 
 
 func _add_hab(part: String, parent: Node3D) -> MeshInstance3D:
@@ -379,6 +392,7 @@ func _hab_mat(src: BaseMaterial3D) -> Material:
 func set_shown(v: bool) -> void:
 	_shown = v
 	visible = v
+	mirrors.set_shown(v)
 	for mat in _cut_mats:
 		mat.set_shader_parameter("ck_cut", v)
 	for mi in _extra:
