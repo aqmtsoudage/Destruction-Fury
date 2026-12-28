@@ -12,7 +12,7 @@
 
 ## En pull request · Le Gentleman, habitacle fermé et six cylindres de la DB5, Web et Godot
 
-27 décembre 2026. Une cellule toujours dessinée (tablier, coques de roue, plancher, cloisons) ferme l'habitacle et plie avec la caisse ; le moteur réel remplace le moteur commun ; le coffre s'ouvre. Standard 49 646 triangles, xHigh 149 771, 49 maillages, 24 matières, WHEELCLASH 0. Mesures avant et après, sources et limites dans guides/o6.md ; méthode dans guides/agents/degats.md ; essais dans log.md.
+27 décembre 2026. Une cellule toujours dessinée (tablier, coques de roue, plancher, cloisons) ferme l'habitacle et plie avec la caisse ; le moteur réel remplace le moteur commun ; le coffre s'ouvre. Standard 49 994 triangles, xHigh 149 975, 51 maillages, 24 matières, WHEELCLASH 0. Mesures avant et après, sources et limites dans guides/o6.md ; méthode dans guides/agents/degats.md ; essais dans log.md.
 
 - Ouvert : après neuf chocs cumulés et toutes les pièces ôtées, il reste des fentes et un ciel de toit qui dépasse ; `lots.tscn` q=1 à 3 dépasse son seuil de quelques points à l'état « épave » ; six défauts du code commun décrits dans log.md, repris sur `claude/fervent-fermi-rysjc6` ; temps d'image de Godot trop variable en rendu logiciel pour conclure ; clés `tient`, `mur` et `tab` de `g1` non reprises ; aucun essai sur iPhone, Mac ni carte graphique réels.
 - Prochaine action : avis du propriétaire sur la pull request en brouillon.

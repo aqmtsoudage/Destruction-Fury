@@ -6988,3 +6988,15 @@ Claude Code · `claude/fervent-fermi-rysjc6` · base `08b7c663` · **Godot seul*
 - **Essais** — `lots.tscn` : `o6` Low et Standard, cinq stades sans écart, « épave » comprise, qui dépassait le seuil depuis l'entrée du 27 décembre ; `g1` Standard, quatre stades sans écart, le cinquième coupé par le délai. Reste rejoué sur les autres véhicules et qualités, en cours à ce commit.
 - **Autres essais, sans écart** — Pilote Godot et web (58 véhicules, Standard et xHigh), étanchéité web de `g1` (Standard, xHigh), contacts (`crush_box`, `o6` quatre qualités ; `g1`, `tr`, `ra`, `u4`, `o1`, `jp` Low, Standard, xHigh), vue cockpit, mains et échappement de `o6` dans les deux jeux, `roof_crush`, `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`.
 - **`o6` après chocs** — Aucun morceau en l'air dans les quatre qualités des deux jeux ; images xHigh regardées.
+
+## 28 décembre 2026 — Le Gentleman (`o6`) · xHigh ramené sous 150 000 triangles ; essais des autres véhicules
+
+Claude Code · `claude/fervent-fermi-rysjc6` · base `04604e0f` · **web et Godot** · corrige l'export de l'entrée « Habitacle retenu sous la tôle », même date
+
+- **Avant** — xHigh 150 751 triangles, 751 de plus que la limite d'`agents/vehicules.md` : les anneaux de la gaine d'air, ajoutés dans la même entrée.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** `o6_moteur` — Gaine en xHigh : 8 pans et un anneau tous les 2,4 cm (10 pans et 1 cm). Standard inchangé. xHigh réexporté : **149 975** triangles, 51 groupes, WHEELCLASH 0. Paquet et GLB xHigh d'`o6` seuls refaits.
+- **[guides/o6.md](guides/o6.md)** — Poids, tableau d'étanchéité (21 états, quatre jeux) et restes refaits sur le modèle de cette branche ; mesure prise avant l'allègement de la gaine, qui ne touche pas l'habitacle. Pixels d'habitacle vus du dehors, avant cette branche → après : côté 704 → 207, 824 → 590, 676 → 393, 676 → 273 (Web Standard, Godot Standard, Web xHigh, Godot xHigh) ; tonneau 18 → 0, 96 → 2, 42 → 1, 64 → 2. Coin, Web Standard : 15 → 221 au tirage du banc, mais 268 → 198 en moyenne sur trois autres.
+- **Essais, `main` intégré** — Conduite : 58 véhicules, Godot comparé au web, aucun écart. Lots Godot : `o6` quatre qualités ; `g1`, `tr`, `ra`, `u4`, `rm`, `x3`, `mv`, `w2`, `o5`, `ht`, `pk`, `s5` Standard et xHigh ; `o1`, `hc`, `u8`, `jp`, `x4`, `ml` : sans écart. Lots web : `o6` quatre qualités, les douze mêmes Standard et xHigh, sauf ce qui suit.
+- **Écarts de lots restants** — `cz` épave, Godot High : 6 points sur 144 000, 3 avant, seuil 3 ; l'habitacle retenu touche presque le fond du passage de roue écrasé et trois points de plus dépendent de l'ordre de dessin. `u4`, web xHigh : 4 à 6 points sur un état, dans deux passages sur cinq. `pk` neuve, web xHigh : 10 points, à l'identique sur la base. Seuil laissé tel quel.
+- **Pilote** — `pilote.gd` : 58 véhicules, Standard et xHigh, aucun écart après l'alignement du banc.
+- **Non vérifié** — iPhone, Mac, carte graphique réelle, rendu Mobile de Godot, export web de Godot, multijoueur. Temps de chargement de la page et coût de `murOf` : en cours à ce commit.
