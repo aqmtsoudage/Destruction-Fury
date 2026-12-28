@@ -113,7 +113,7 @@ static func add(car: Car, f: Fit, to: Node3D, mur := {}) -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = "int__pilote__" + ["tissu", "casque"][i]
 		mi.mesh = _mesh(f, i, car.pilot, mur)
-		mi.material_override = _mat(i) if mur.is_empty() else car.damage._part_mat(_mat(i))
+		mi.material_override = _mat(i) if mur.is_empty() else car.damage._part_mat(_mat(i), false, false, true)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		to.add_child(mi)
 

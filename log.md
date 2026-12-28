@@ -6957,3 +6957,13 @@ Demande du propriétaire : « Reprend les points du plus important en premier »
 - **Reste ouvert** — Sur les modèles anciens, une garniture traverse déjà le fond du passage de roue voiture neuve : à corriger dans Blender, véhicule par véhicule. Web, `g1` : l'antenne reste en l'air quand l'aile avant est partie (`vide`, 3 morceaux), déjà sur `main`, absent de Godot ; laissé à la branche des dégâts.
 - **Équilibre** — Aucun changement : `TYPES`, masses, résistances, seuils, adhérence.
 - **Essais en cours à ce commit** — Web xHigh sur les 58 véhicules, suite complète de `o6` et contrôle visuel ; résultats à l'entrée suivante.
+
+## 28 décembre 2026 — Tous les véhicules · Intérieur sans reflet de ciel ni neige (Godot)
+
+Claude Code · `claude/fervent-fermi-rysjc6` · base `23a2b224` · **Godot seul** (défaut propre à `_part_mat`, absent du web) · corrige l'entrée précédente
+
+- **Avant** — La matière souple donnée à l'habitacle par l'entrée précédente ajoutait, en rendu Compatibilité, un faux reflet de ciel aux plastiques et au tissu : planches de bord brillantes au repos (`jp`, `x4`, `ml`), vu en comparant les 58 véhicules avant et après. La cellule de `o6` recevait aussi la neige d'Alaska.
+- **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** `_part_mat` — Paramètre `cab` : `env_k` nul quand le métal est sous 0,3 (même seuil que `CarMats.shiny`), matière à part dans `_pmats`. Pris par `setup` (`int`, `cell`) et `_merge_int`. `cell` ne prend plus la neige.
+- **[scripts/vehicle/car_pilot.gd](scripts/vehicle/car_pilot.gd)** `add` — Même règle pour le pilote.
+- **Effet attendu** — Aspect au repos d'avant l'entrée précédente ; `tr` et `g1`, déjà souples, perdent aussi ce reflet. Rien ne change en rendu Mobile, où il est nul.
+- **Contrôle visuel** — En cours à ce commit, non validé ; résultat à l'entrée suivante.

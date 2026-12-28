@@ -249,13 +249,14 @@ func setup(p_car: Car, model: Node3D) -> void:
 				mi.material_override = glass_st
 				glass_mis.append(mi)
 			else:
-				mi.material_override = _part_mat(CarMats.v_mat(mat, car.type_id), true)
+				# Cellule de l'habitacle : ni neige, ni faux reflet de ciel, comme le reste de l'intérieur.
+				mi.material_override = _part_mat(CarMats.v_mat(mat, car.type_id), key != "cell", false, key == "cell")
 				if Quality.level() == 0 and float((_m.get("mats", {}).get(mat, {}) as Dictionary).get("a", 1.0)) < 1.0:
 					mi.visible = false      # Low : verre de phare transparent non dessiné (comme le jeu web)
 		elif k == "int" and sees_in(car.type_id):
 			# Habitacle visible : il suit l'écrasement de la tôle et reste dessous (mur) au lieu de passer au travers.
 			# Aspect seulement : ni les dégâts, ni les contacts n'en dépendent.
-			mi.material_override = _part_mat(CarMats.v_mat(mat, car.type_id))
+			mi.material_override = _part_mat(CarMats.v_mat(mat, car.type_id), false, false, true)
 		elif k != "light":
 			mi.material_override = CarMats.shiny(CarMats.v_mat(mat, car.type_id))
 		if k == "int":
@@ -692,14 +693,16 @@ func head_x() -> float:
 ## Matériau d'une pièce fixe qui suit les déformations (un par voiture et par matériau d'origine).
 ## snowy : garniture extérieure, la neige s'y pose en Alaska (ni l'habitacle, ni le compartiment moteur).
 ## hold : moteur d'une coque modelée, retenu par le tablier (tab_z).
-func _part_mat(src: Material, snowy := false, hold := false) -> Material:
+## cab : habitacle ; sans faux reflet de ciel (rendu Compatibilité) hors métal, comme quand il était rigide.
+func _part_mat(src: Material, snowy := false, hold := false, cab := false) -> Material:
 	var sm := src as StandardMaterial3D
 	# Verre transparent (cache de phare fixe : o1, tw, o5, o6) : gardé tel quel, car_part ne connaît pas la transparence
 	# et le rendait blanc opaque ; il ne suit pas les bosses, comme dans le jeu web.
 	if sm == null or sm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 		return src
 	snowy = snowy and car.arena != null and car.arena.kind == Arena.ALASKA
-	var key: Variant = [sm, hold] if snowy or hold else sm
+	cab = cab and sm.metallic < 0.3
+	var key: Variant = [sm, hold, cab] if snowy or hold or cab else sm
 	if _pmats.has(key):
 		return _pmats[key]
 	var m := ShaderMaterial.new()
@@ -715,6 +718,8 @@ func _part_mat(src: Material, snowy := false, hold := false) -> Material:
 		m.set_shader_parameter("emission", sm.emission)
 		m.set_shader_parameter("emission_energy", sm.emission_energy_multiplier)
 	Reflections.give_env(m)
+	if cab:
+		m.set_shader_parameter("env_k", 0.0)
 	if snowy:
 		m.set_shader_parameter("snowy", true)
 		m.set_shader_parameter("snow_fin", Quality.level() > 0)
@@ -1300,7 +1305,7 @@ func _merge_int(ints: Array[MeshInstance3D]) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "int__int__mix"
 	mi.mesh = (_hid_cache[id] as Dictionary)["int"]
-	mi.material_override = _part_mat(_hid_src())
+	mi.material_override = _part_mat(_hid_src(), false, false, true)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ints[0].get_parent().add_child(mi)
 	car.interior.assign([mi])      # la vue cockpit le cache à la place des morceaux
