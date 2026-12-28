@@ -461,7 +461,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 
 
 ## Copie d'un maillage dont aucune arête ne dépasse e (m), seulement dans le sens de la caisse si lengthwise.
-static func _fine(src: Mesh, e: float, lengthwise := false) -> Mesh:
+static func _fine(src: Mesh, e: float, lengthwise := false, cap: Array = []) -> Mesh:
 	if src.get_surface_count() != 1:
 		return src
 	var arr := src.surface_get_arrays(0)
@@ -471,6 +471,12 @@ static func _fine(src: Mesh, e: float, lengthwise := false) -> Mesh:
 		col.fill(Color.WHITE)
 		arr[Mesh.ARRAY_COLOR] = col
 	arr = BodyMesh.refine(arr, e, 4, lengthwise)
+	if not cap.is_empty():      # [hauteur, z, z] : rien au-dessus de cette hauteur entre ces deux z
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for i in vs.size():
+			if vs[i].y > float(cap[0]) and vs[i].z > float(cap[1]) and vs[i].z < float(cap[2]):
+				vs[i].y = float(cap[0])
+		arr[Mesh.ARRAY_VERTEX] = vs
 	arr[Mesh.ARRAY_TANGENT] = null
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], CarLod.levels(arr))
