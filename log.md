@@ -7215,3 +7215,15 @@ Claude Code · `claude/x3-etancheite-moteur-interieur` · base [90e73d1](https:/
 - **Coût**, huit voitures dont sept `x3`, web, forêt, 960 × 540, rendu logiciel, quatre cœurs, deux mesures alternées — xHigh 2 993 → 3 102 ms (+ 3,6 %) ; Standard 1 011 → 1 152 ms (+ 13,9 %, habitacle visible par les vitres).
 - **Fiches du menu** refaites (`docs/fiches/x3*.webp`, `assets/ui/fiches/x3*.res`).
 - **Non vérifié** — Téléphone, Mac, carte graphique réelle, rendu Mobile de Godot, multijoueur.
+
+## 28 décembre 2026 — Rapace (x3) : garnitures et feux qui partent avec leur ouvrant
+
+Claude Code · `claude/x3-etancheite-moteur-interieur` · base [f74dee3f](https://github.com/aqmtsoudage/Destruction-Fury/commit/f74dee3f) · Web et Godot · suite de l'entrée précédente, après relecture par un agent indépendant
+
+- **Avant.** Portes arrachées : poignées, commandes, joncs et bandeaux de cuir restaient en l'air. Hayon arraché : la moitié intérieure des feux restait dans le vide. Les bancs de dégâts (« 0 morceau flottant ») ne le voyaient pas. Câble de batterie : départ 5 cm au-dessus de la batterie.
+- **Cause.** Garnitures tenues par contact : aucune ne touchait la porte 1,5 fois plus que la caisse, toutes étaient données à la caisse (168 pièces sur 168 en xHigh). Boîtier de feu d'un seul tenant entre aile et hayon.
+- **`tools/blender/blend_cars.py`** — `x3_garnitures` : caisson caché collé à la peau de porte, haut et bas de garniture réunis, bords de la garniture arrière écartés du bas de caisse et des montants ; jonc et panneau matelassé allégés en Standard pour payer ces pièces. `x3_x` : boîtier des feux coupé au joint du hayon (3 mm). `x3_moteur` : câble posé sur la batterie.
+- **Mesuré** (rattachement calculé par le jeu web) : toutes les garnitures suivent leur porte, Standard et xHigh ; feux du hayon et leur boîtier suivent le hayon.
+- **Essai annulé** — encadrement de vitres coupé en bas et arc : le filet bas touche autant la vitre que la porte et reste avec la vitre. Code commun, voir [guides/x3.md](guides/x3.md).
+- **Chiffres** — 49 952 et 173 558 triangles, 52 groupes, 23 matières, `WHEELCLASH` 0.
+- **Tests** — lot complet en cours à ce commit ; résultats au commit suivant.

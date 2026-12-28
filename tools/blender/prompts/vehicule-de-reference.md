@@ -234,6 +234,8 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `o8` | Facettes jamais vues fondues pour payer les pièces ajoutées (`o8_cache`) | budget de triangles plein |
 | `x3` (Rapace) | Feux réunis par projecteur (`x3_feux`) : un groupe par côté au lieu d'un par lampe, sept groupes en tout | limite de 55 objets atteinte |
 | `x3` | Garnitures de portes en pièces fixes tenues par contact : avec deux portes par côté, `tient` vers `door` désigne la première porte sur le web et la dernière dans Godot | berline, SUV, tout véhicule à quatre portes |
+| `x3` | Caisson caché collé à la peau de porte, derrière la garniture : il suit la porte et entraîne tout ce qu'elle porte ; bords de garniture à 3 cm du bas de caisse et des montants | portes arrachées : poignées et joncs restaient en l'air sans que les bancs de dégâts le voient |
+| `x3` | Boîtier de feu arrière coupé au joint du hayon (3 mm, comme le vrai joint) | la moitié portée par le hayon part avec lui |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 
