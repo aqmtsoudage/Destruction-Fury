@@ -8,6 +8,26 @@
 - Git : brouillon de PR à ouvrir ; ne pas fusionner sans demande du propriétaire.
 - Prochaine action : finir les contrôles, puis essai du propriétaire.
 
+# Bras et avant-bras réalistes en vue cockpit · claude/tender-turing-fzsdmw
+
+## État livré · 58 véhicules, Web et Godot
+
+28 décembre 2026. Manche simulée en tissu sur un bras anatomique (`tools/blender/manches.py`), correctifs dosés par le coude et la torsion, un fichier de bras par qualité, `bras_xh` réservé au PC en xHigh (155 000 triangles, plafond 200 000). Affichage seulement. Règles : guides/agents/vehicules.md et validation.md ; mesures, essais et limites dans log.md.
+
+- Ouvert : essai sur iPhone et PC réels par le propriétaire ; coût en xHigh sur carte graphique réelle non mesuré.
+- Git : PR 276, fusion demandée par le propriétaire le 28 décembre 2026.
+- Prochaine action : essai du propriétaire sur la version publiée.
+
+# Bras et passage des vitesses en vue cockpit · claude/tender-turing-fzsdmw
+
+## État livré · gestes humains et levier animé, 58 véhicules, Web et Godot
+
+28 décembre 2026. Loi écrite dans les deux jeux (`brLaw`, `CarArms`), affichage seulement. Règles : guides/agents/vehicules.md et validation.md ; mesures, essais et limites dans log.md.
+
+- Ouvert : essai sur iPhone et PC réels par le propriétaire ; le volant affiché peut attendre une main (0,5 s en voiture, 0,8 s en camion au plus) ; sur `g1`, levier bas, la main sort de l'image quand elle tient le pommeau.
+- Git : PR 276, fusion demandée par le propriétaire le 28 décembre 2026.
+- Prochaine action : essai du propriétaire sur la version publiée.
+
 # Enfoncement et moteur rigide · claude/enfoncement-moteur-rigide
 
 ## État livré · carrosseries moins enfoncées, bloc moteur et longerons rigides, 58 véhicules, Web et Godot

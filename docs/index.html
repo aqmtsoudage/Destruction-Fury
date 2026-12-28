@@ -3314,7 +3314,7 @@ function cornGeo(T,wx,ax,W,top){const P=[],n=[],yb=T.ride-.01,big=T.cat!=='car'&
 /* FLUSH : modèles dont les détails affleurent la tôle, panneaux découpés posés au ras (12 mm au-dessus sinon) ; OWNTAIL : arrière du châssis modelé, longerons communs arrêtés à l'essieu (car_damage.gd FLUSH, car_extras.gd OWN_TAIL) ; UBUP : châssis commun affiché plus haut (m), sans toucher aux dégâts (car_extras.gd UB_UP) ; UBOWN : dessous complet dans le modèle, châssis commun non dessiné (car_extras.gd OWN_UNDER) ; NOSPF : pas d'autocollant entre roue avant et porte (1, ouïe d'aile) ou entre porte et roue arrière (2, jonction cabine/benne), ou les deux (3, logo de portière en plus) */
 /* CLAIR : verre vraiment transparent et habitacle du modèle visibles dès Standard au lieu de xHigh ; les autres montrent l'habitacle calculé par GLS_F (car_damage.gd CLEAR) */
 const CLAIR={ra:1,rm:1,u6:1,u7:1};
-const FLUSH={u2:1,o2:1,rd:1,rv:1,sp:1,rc:1,ht:1,ml:1,mk:1,mv:1,jp:1,pk:1,mu:1,my:1,tg:1,rm:1,s5:1,e3:1,d1:1,x3:1,sd:1,ji:1,a6:1,p9:1,w2:1,ec:1,dt:1,cp:1,u1:1,u3:1,u4:1,ra:1,u5:1,u6:1,u7:1,u8:1,o1:1,o3:1,o4:1,o5:1,o7:1,o6:1,o8:1,aq:1,hc:1,cz:1,bs:1,tw:1,g1:1},OWNTAIL={rd:1,jp:1,pk:1,rm:1,sd:1,ji:1},UBUP={ji:.2,cp:.2,p9:.16},UBOWN={g1:1},UBR={rc:1,o2:1,o3:1}/* moteur et boîte à l'arrière du dessous de caisse, réservoir devant, pas d'arbre */,NOSPF={rd:1,rv:1,jp:1,pk:2,rm:3,s5:2,a6:3,p9:3,dt:1,cz:2},HOODF={rm:3.1,e3:2.92,d1:2.72,tw:4.15},HOODW={ji:.05},KITSP={ec:1,aq:2,hc:2,cz:2,w2:2,u8:1};/* KITSP : l'aileron de la boutique remplace celui du modèle (2 : retiré après supLate, V.sup est commun au modèle et doit connaître la pièce) ; HOODF : bord avant du capot (m) quand il dépasse la limite commune, HOODW : largeur ajoutée de chaque côté : sans cela la bande de tôle devant le capot, ou entre lui et l'aile, reste seule en l'air */
+const FLUSH={u2:1,o2:1,rd:1,rv:1,sp:1,rc:1,ht:1,ml:1,mk:1,mv:1,jp:1,pk:1,mu:1,my:1,tg:1,rm:1,s5:1,e3:1,d1:1,x3:1,sd:1,ji:1,a6:1,p9:1,w2:1,ec:1,dt:1,cp:1,u1:1,u3:1,u4:1,ra:1,u5:1,u6:1,u7:1,u8:1,o1:1,o3:1,o4:1,o5:1,o7:1,o6:1,o8:1,aq:1,hc:1,cz:1,bs:1,tw:1,g1:1},OWNTAIL={rd:1,jp:1,pk:1,rm:1,sd:1,ji:1},UBUP={ji:.2,cp:.2,p9:.16},UBMAX={a6:[.291,-1.13,1.34],cp:[.241,-1.21,1.21],cy:[.394,-2.1,1.51],cz:[.286,-1.0,1.42],d1:[.287,-2.07,1.31],dt:[.307,-1.25,1.25],e3:[.258,-.78,1.48],ec:[.241,-.98,1.39],gt:[.231,-1.32,1.32],ht:[.188,-1.05,1.35],jp:[.82,-.98,.93],mk:[.682,-1.88,1.48],ml:[.482,-1.61,1.72],mu:[.205,-1.38,1.38],mv:[.229,-1.18,1.29],my:[.302,-1.33,1.33],o1:[.358,-1.14,.6],o2:[.253,-.78,1.21],o3:[.392,-1.04,1.23],o5:[.375,-1.08,1.17],o6:[.326,-1.11,1.15],o7:[.417,-1.1,1.22],p9:[.303,-1.05,1.26],pk:[.739,-.51,1.76],ra:[.437,-1.79,1.51],rd:[.457,-.47,1.72],rr:[.334,-2.16,1.92],rv:[.355,-2.18,1.59],s5:[.193,-.97,1.31],sd:[.288,-1.39,1.39],sp:[.197,-.91,1.29],tg:[.402,-1.33,1.33],u1:[.282,-.58,1.64],u4:[.365,-1.93,2.13],u5:[.536,-1.69,2.67],u6:[.396,.51,2.57],u8:[.122,.06,1.9],w2:[.226,-1.82,1.61],wg:[.337,-1.63,1.4],x3:[.324,-1.37,1.37],x4:[.78,-1.8,1.53]}/* châssis commun tenu sous le plancher de l'habitacle : hauteur maximale, de z à z (tools/regression/chassis_web.js) */,UBOWN={g1:1},UBR={rc:1,o2:1,o3:1}/* moteur et boîte à l'arrière du dessous de caisse, réservoir devant, pas d'arbre */,NOSPF={rd:1,rv:1,jp:1,pk:2,rm:3,s5:2,a6:3,p9:3,dt:1,cz:2},HOODF={rm:3.1,e3:2.92,d1:2.72,tw:4.15},HOODW={ji:.05},KITSP={ec:1,aq:2,hc:2,cz:2,w2:2,u8:1};/* KITSP : l'aileron de la boutique remplace celui du modèle (2 : retiré après supLate, V.sup est commun au modèle et doit connaître la pièce) ; HOODF : bord avant du capot (m) quand il dépasse la limite commune, HOODW : largeur ajoutée de chaque côté : sans cela la bande de tôle devant le capot, ou entre lui et l'aile, reste seule en l'air */
 function mergeCol(parts){const Pp=[],Nn=[],Cc=[];for(const[g0,mx,c]of parts){const q=g0.index?g0.toNonIndexed():g0;q.applyMatrix4(mx);const p=q.attributes.position.array,nr=q.attributes.normal.array;for(let i=0;i<p.length;i++){Pp.push(p[i]);Nn.push(nr[i])}for(let i=0;i<p.length/3;i++)Cc.push(c[0],c[1],c[2]);g0.dispose();if(q!==g0)q.dispose()}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Pp,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.userData.keep=true;return g}
 class PS{
@@ -4843,7 +4843,8 @@ class Car{
    if(ar)box(W*.36,.2,.55,0,yb-.1,a-.66,BK);else box(W*.36,.2,.55,W*.16,yb-.1,-b+(big?1.2:.75),BK);
    /* supports ajoutés là où le modèle laisse un vide : barres des bavettes (bs) */
    for(const[w,h,l,x,y,z,m]of{bs:[[.42,.04,.12,1.25,.665,-2.8,1],[.3,.04,.1,1.33,.665,3.55,1]]}[T.id]||[])for(const s of m?[1,-1]:[1])add(new THREE.BoxGeometry(w,h,l,...[w,h,l].map(v=>Math.ceil(v/.12))),s*x,y,z,0,0,0,DK);/* mailles de 12 cm : elles se creusent avec ce qu'elles portent */
-   g=UBG[T.id]=mergeCol(P);if(!g.index)g.setIndex([...Array(g.attributes.position.count).keys()]);tess(g,.6,0,0,1)/* longerons, tunnel et arbre en tronçons : ils plient */}
+   g=UBG[T.id]=mergeCol(P);if(!g.index)g.setIndex([...Array(g.attributes.position.count).keys()]);tess(g,.6,0,0,1)/* longerons, tunnel et arbre en tronçons : ils plient */;
+   const mx=UBMAX[T.id];if(mx)for(let i=0,p=g.attributes.position;i<p.count;i++)if(p.getY(i)>mx[0]&&p.getZ(i)>mx[1]&&p.getZ(i)<mx[2])p.setY(i,mx[0])}
   const u=new THREE.Mesh(g,UBM||(UBM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:.35,envMap:CENV,envMapIntensity:.4})));this.tilt.add(u);this.defOwn(u);this.corners(wx,ax)}
  /* trains roulants (car_corners.gd) : un seul maillage par voiture, un coin par roue (arbre de roue à soufflets, ou essieu, bras, disque, moyeu).
     Deux matrices par coin : la jambe va du moyeu au point d'accroche sous la caisse, le moyeu suit la roue. Roue arrachée : le coin reste */
@@ -6805,22 +6806,22 @@ const ckFam=id=>{const c=catalogOf(id);return c==='suv'?'x4':c==='oldschool'?'cl
 const ckTex=(n,srgb,clamp)=>new Promise(res=>{const t=new THREE.TextureLoader().load('tex/'+n,()=>res(t),undefined,()=>res(null));t.flipY=false;
    if(srgb)t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=clamp?THREE.ClampToEdgeWrapping:THREE.RepeatWrapping;t.anisotropy=4});
 /* fichier .glb du kit : une géométrie par pièce, un groupe par matériau, occlusion cuite dans ckao */
-const ckGlb=(n,sk)=>fetch('veh/'+n+'.glb').then(r=>r.ok?r.arrayBuffer():null).then(ab=>ab&&glbRead(ab,sk));
-/* sk : pièces laissées de côté (niveaux de détail des bras inutiles ici) ; JOINTS_0 et WEIGHTS_0 : os et poids (skinIndex, skinWeight) */
-function glbRead(ab,sk){const dv=new DataView(ab),jl=dv.getUint32(12,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,20,jl))),bin=20+jl+8,K={};
-   const acc=i=>{const a=J.accessors[i],v=J.bufferViews[a.bufferView],n={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type],C=a.componentType===5126?Float32Array:a.componentType===5125?Uint32Array:a.componentType===5121?Uint8Array:Uint16Array;return new C(ab,bin+(v.byteOffset||0)+(a.byteOffset||0),a.count*n)};
-   for(const nd of J.nodes){if(nd.mesh==null||sk&&sk.test(nd.name))continue;const pr=J.meshes[nd.mesh].primitives;let nv=0,ni=0;for(const p of pr){nv+=J.accessors[p.attributes.POSITION].count;ni+=J.accessors[p.indices].count}
-    const P=new Float32Array(nv*3),N=new Float32Array(nv*3),U=new Float32Array(nv*2),A=new Float32Array(nv).fill(1),W=new Float32Array(nv)/* 2e canal : pilote */,I=new Uint32Array(ni),geo=new THREE.BufferGeometry(),mats=[],os=pr[0].attributes.JOINTS_0!=null,SI=os&&new Uint8Array(nv*4),SW=os&&new Uint8Array(nv*4),Z=os&&new Uint8Array(nv*2);let v0=0,i0=0;
+const ckGlb=n=>fetch('veh/'+n+'.glb').then(r=>r.ok?r.arrayBuffer():null).then(ab=>ab&&glbRead(ab));
+/* JOINTS_0 et WEIGHTS_0 : os et poids (skinIndex, skinWeight) ; targets : correctifs des manches (positions int16, normales int8, quatre composantes) */
+function glbRead(ab){const dv=new DataView(ab),jl=dv.getUint32(12,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,20,jl))),bin=20+jl+8,K={};
+   const acc=i=>{const a=J.accessors[i],v=J.bufferViews[a.bufferView],n={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type],C={5126:Float32Array,5125:Uint32Array,5121:Uint8Array,5122:Int16Array,5120:Int8Array}[a.componentType]||Uint16Array;return new C(ab,bin+(v.byteOffset||0)+(a.byteOffset||0),a.count*(v.byteStride?v.byteStride/C.BYTES_PER_ELEMENT:n))};
+   for(const nd of J.nodes){if(nd.mesh==null)continue;const pr=J.meshes[nd.mesh].primitives;let nv=0,ni=0;for(const p of pr){nv+=J.accessors[p.attributes.POSITION].count;ni+=J.accessors[p.indices].count}
+    const P=new Float32Array(nv*3),N=new Float32Array(nv*3),U=new Float32Array(nv*2),A=new Float32Array(nv).fill(1),W=new Float32Array(nv)/* 2e canal : pilote */,I=new Uint32Array(ni),geo=new THREE.BufferGeometry(),mats=[],os=pr[0].attributes.JOINTS_0!=null,SI=os&&new Uint8Array(nv*4),SW=os&&new Uint8Array(nv*4),Z=os&&new Uint8Array(nv*2),cor=pr[0].targets&&pr[0].targets.map(()=>[new Int16Array(nv*4),new Int8Array(nv*4)]);let v0=0,i0=0;
     for(const p of pr){const a=p.attributes,pos=acc(a.POSITION),n=pos.length/3;P.set(pos,v0*3);N.set(acc(a.NORMAL),v0*3);if(a.TEXCOORD_0!=null)U.set(acc(a.TEXCOORD_0),v0*2);
-     if(a.COLOR_0!=null){const c=acc(a.COLOR_0),k=c.length/n,q=c.BYTES_PER_ELEMENT===2?65535:c.BYTES_PER_ELEMENT===1?255:1;for(let i=0;i<n;i++){A[v0+i]=c[i*k]/q;W[v0+i]=c[i*k+1]/q;if(os){Z[(v0+i)*2]=c[i*k+1];Z[(v0+i)*2+1]=c[i*k+2]}}}if(os){SI.set(acc(a.JOINTS_0),v0*4);SW.set(acc(a.WEIGHTS_0),v0*4)}const ix=acc(p.indices);for(let i=0;i<ix.length;i++)I[i0+i]=ix[i]+v0;
+     if(a.COLOR_0!=null){const c=acc(a.COLOR_0),k=c.length/n,q=c.BYTES_PER_ELEMENT===2?65535:c.BYTES_PER_ELEMENT===1?255:1;for(let i=0;i<n;i++){A[v0+i]=c[i*k]/q;W[v0+i]=c[i*k+1]/q;if(os){Z[(v0+i)*2]=c[i*k+1];Z[(v0+i)*2+1]=c[i*k+2]}}}if(os){SI.set(acc(a.JOINTS_0),v0*4);SW.set(acc(a.WEIGHTS_0),v0*4)}if(cor)p.targets.forEach((t,i)=>{cor[i][0].set(acc(t.POSITION),v0*4);cor[i][1].set(acc(t.NORMAL),v0*4)});const ix=acc(p.indices);for(let i=0;i<ix.length;i++)I[i0+i]=ix[i]+v0;
      geo.addGroup(i0,ix.length,mats.length);mats.push(J.materials[p.material].name);v0+=n;i0+=ix.length}
     geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(N,3));geo.setAttribute('uv',new THREE.BufferAttribute(U,2));geo.setAttribute('ckao',new THREE.BufferAttribute(A,1));
-    geo.setIndex(new THREE.BufferAttribute(nv>65535?I:Uint16Array.from(I),1));geo.computeBoundingSphere();geo.userData.keep=true;geo.userData.mats=mats;geo.userData.w=W;if(os)geo.userData.os=[SI,SW,Z];if(nd.matrix)geo.userData.nd=nd;K[nd.name]=geo;geo.userData.pm=pr.map(p=>J.materials[p.material].pbrMetallicRoughness)}return K}
+    geo.setIndex(new THREE.BufferAttribute(nv>65535?I:Uint16Array.from(I),1));geo.computeBoundingSphere();geo.userData.keep=true;geo.userData.mats=mats;geo.userData.w=W;if(os)geo.userData.os=[SI,SW,Z];if(cor)geo.userData.cor=cor;if(nd.matrix||nd.extras)geo.userData.nd=nd;K[nd.name]=geo;geo.userData.pm=pr.map(p=>J.materials[p.material].pbrMetallicRoughness)}return K}
 const CKP=(()=>{const dn=LDT.add(),
   names=[['gauges','ck_gauges.png',1,1],['drops','ck_drops.png',0,0]].concat(QL>=1?[['grain','ck_grain.jpg'],['plastic','ck_plastic.jpg'],['fabric','ck_fabric.jpg'],['detail','ck_detail.jpg']]:[]);
- const lod=QL>=3?'hi':QL?'md':'lo';
- return Promise.all([ckGlb('cockpit',new RegExp('^bras_(?!'+lod+')')),fetch('veh/bras.json').then(r=>r.ok?r.json():null),...names.map(n=>ckTex(n[1],n[2],n[3]))]).then(([k,b,...ts])=>{if(!k||!b||ts.some(t=>!t))return null;names.forEach((n,i)=>CK.tex[n[0]]=ts[i]);
-  CK.br=brLaw(b);CK.br.D=b;k.bras=brGeo(k['bras_'+lod]);delete k['bras_'+lod];CK.sk=brSk();CK.kit=k;return k})
+ const lod='bras_'+(XQ?MOB?'hi':'xh':QL?'md':'lo');/* bras : un fichier par qualité, xh réservé au PC */
+ return Promise.all([ckGlb('cockpit'),ckGlb(lod),fetch('veh/bras.json').then(r=>r.ok?r.json():null),...names.map(n=>ckTex(n[1],n[2],n[3]))]).then(([k,B,b,...ts])=>{if(!k||!B||!b||ts.some(t=>!t))return null;names.forEach((n,i)=>CK.tex[n[0]]=ts[i]);
+  CK.br=brLaw(b);CK.br.D=b;k.bras=brGeo(B[lod]);CK.sk=brSk();CK.kit=k;return k})
   .catch(e=>{console.warn('cockpit',e);return null}).then(k=>{dn();return k})})();
 /* ambiance d'un véhicule : planche de bord, tissu, placage et gants (Low : planche seule), une fois par famille */
 function ckLoad(id){return TYPES[id].hab?Promise.all([ckFamL(id),ckHabL(id)]):ckFamL(id)}
@@ -6847,13 +6848,21 @@ uniform vec3 uG1,uG2;varying vec2 vCz;
 uniform vec4 uHd;uniform float uHr;
 float ckHnd(){float a=atan(vCp.y,vCp.x);vec2 d=abs(mod(vec2(a)-uHd.xy+3.14159265,6.2831853)-3.14159265)*uHr,k=(1.-smoothstep(vec2(.030),vec2(.078),d))*uHd.zw*smoothstep(uHr-.05,uHr-.018,length(vCp.xy));return (1.-.72*k.x)*(1.-.72*k.y);}
 #endif`;
+/* correctifs des manches, avant le squelette : le tissu simulé au coude tendu, au coude plié et à la torsion (uMc : dose par bras) */
+const ckCor=sh=>{const m=n=>'{vec4 m=uMc[skinIndex.x>19.5?1:0];'+(n==='P'?'transformed':'objectNormal')+'+=ck'+n+'0*m.x+ck'+n+'1*m.y+ck'+n+'2*m.z+ck'+n+'3*m.w;}';
+ sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform vec4 uMc[2];\nattribute vec3 '+[0,1,2,3].map(i=>'ckP'+i+',ckN'+i).join()+';').replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+m('N')).replace('#include <begin_vertex>','#include <begin_vertex>\n'+m('P'))};
+/* galon et coutures de la manche, dessinés dans le tissu (uv en mètres x 1,7 : u depuis l'axe du galon ; vCz.x : distance à la couture de dessous, 2 cm) */
+const CKGAL=`#ifdef CK_GAL
+uniform vec3 uGa;uniform vec2 uGm;varying vec2 vCz;
+float ckGal(vec2 u){float d=abs(u.x)/1.7-.0125,w=max(fwidth(d),1e-5);return 1.-smoothstep(-.6*w,.6*w,d);}
+#endif`;
 /* pièces du kit : couleur × détail en niveaux de gris (ck_detail : R plastique rayé, G trame du tissu, B éclats), normale et rugosité de la
    texture (RG normale, B rugosité), occlusion cuite dans Blender ; tri : projection triplanaire (tubes de l'arceau) */
-function ckPatchK(sh){Object.assign(sh.uniforms,this.userData.U);
- sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float ckao;varying float vAo;varying vec3 vCp,vCn;\n#ifdef CK_GLO\nattribute vec2 ckz;varying vec2 vCz;\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef CK_GLO\nvCz=ckz;\n#endif\nvAo=ckao;vCp=position;vCn=normal;')
+function ckPatchK(sh){Object.assign(sh.uniforms,this.userData.U);if(this.defines.CK_MAN!=null)ckCor(sh);
+ sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float ckao;varying float vAo;varying vec3 vCp,vCn;\n#if defined(CK_GLO)||defined(CK_GAL)\nattribute vec2 ckz;varying vec2 vCz;\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\n#if defined(CK_GLO)||defined(CK_GAL)\nvCz=ckz;\n#endif\nvAo=ckao;vCp=position;vCn=normal;')
   /* garniture posée sur une tôle bosselée : profondeur avancée de 2,5 cm vers l'œil, même place à l'écran */
   .replace('#include <project_vertex>','#include <project_vertex>\n#ifdef CK_NEAR\ngl_Position=projectionMatrix*vec4(mvPosition.xyz*(1.-.025/length(mvPosition.xyz)),1.);\n#endif');
- sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n#ifndef CK_DL\n#define CK_DL .15\n#endif\nuniform float uS,uNa,uRt,uDa,uAo;uniform vec3 uCh;uniform sampler2D uDet;varying float vAo;varying vec3 vCp,vCn;\n#ifdef CK_TILE\nuniform sampler2D uTile;\n#endif\n#ifdef CK_SEW\nuniform vec3 uSew;\n'+CKSEW+'\n#endif\n'+CKHND)
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n#ifndef CK_DL\n#define CK_DL .15\n#endif\nuniform float uS,uNa,uRt,uDa,uAo;uniform vec3 uCh;uniform sampler2D uDet;varying float vAo;varying vec3 vCp,vCn;\n#ifdef CK_TILE\nuniform sampler2D uTile;\n#endif\n#ifdef CK_SEW\nuniform vec3 uSew;\n'+CKSEW+'\n#endif\n'+CKHND+'\n'+CKGAL)
   .replace('#include <map_fragment>',`vec3 ckNr=vec3(.5,.5,roughness);float ckDet=.5;
 #if defined(CK_TRI)
 {vec3 w=pow(abs(vCn),vec3(4.));w/=(w.x+w.y+w.z);vec3 p=vCp*uS;vec3 d=texture2D(uDet,p.zy).rgb*w.x+texture2D(uDet,p.xz).rgb*w.y+texture2D(uDet,p.xy).rgb*w.z;ckDet=dot(d,uCh);}
@@ -6866,14 +6875,20 @@ diffuseColor.rgb=pow(texture2D(uTile,vUv*CK_TILE).rgb,vec3(2.2));
 #ifdef CK_GLO
 diffuseColor.rgb=mix(mix(diffuseColor.rgb,uG1,vCz.x),uG2,vCz.y);
 #endif
+#ifdef CK_GAL
+float ckG=ckGal(vUv);diffuseColor.rgb=mix(diffuseColor.rgb,uGa,ckG);
+#endif
 #ifdef CK_HND
 float ckH=ckHnd();diffuseColor.rgb*=mix(1.,ckH,.45);
 #else
 #define ckH 1.
 #endif
 diffuseColor.rgb*=mix(1.,.55+ckDet*.9,uDa);
-#ifdef CK_SEW
+#if defined(CK_SEW)&&!defined(CK_GAL)
 {vec2 k=ckSew(vUv-vec2(0.,1.));diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.65*k.y),uSew,k.x);}
+#elif defined(CK_SEW)
+{vec2 p=abs(vUv)/1.7,k=ckSew(vec2(p.y,p.x-.0125)*2.);diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.5*k.y),mix(uGa,diffuse,mix(.45,.4,ckG)),k.x);
+k=ckSew(vec2(p.y,vCz.x*.02)*2.);diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.5*k.y),diffuse*1.4,k.x*step(vCz.x,.9));}
 #endif
 #if defined(CK_HQ)&&defined(CK_DUST)
 {float q=texture2D(uDet,vUv*1.3).r;q=smoothstep(.35,.95,vCn.y)*(.35+.9*q);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.155,.13),q*.3);ckNr.b=mix(ckNr.b,.95,q*.45);}
@@ -6881,8 +6896,8 @@ diffuseColor.rgb*=mix(1.,.55+ckDet*.9,uDa);
 #ifdef CK_CLOTH
 diffuseColor.rgb*=1.+.9*pow(1.-clamp(abs(dot(normalize(vViewPosition),normalize(vNormal))),0.,1.),3.);
 #endif`)
-  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,ckNr.b,uRt);')
-  .replace('#include <metalnessmap_fragment>','float metalnessFactor=metalness;')
+  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,ckNr.b,uRt);\n#ifdef CK_GAL\nroughnessFactor=mix(roughnessFactor,uGm.x,ckG*.6);\n#endif')
+  .replace('#include <metalnessmap_fragment>','float metalnessFactor=metalness;\n#ifdef CK_GAL\nmetalnessFactor=mix(metalness,uGm.y,ckG);\n#endif')
   .replace('#include <normal_fragment_maps>',`#if defined(CK_HQ)&&!defined(CK_TRI)
 {vec2 nx=ckNr.xy*2.-1.;normal=perturbNormal2Arb(-vViewPosition,normal,vec3(nx*uNa,sqrt(max(0.,1.-dot(nx,nx)))),faceDirection);}
 #endif`).replace('#include <aomap_fragment>',ckAO('vAo*uAo*ckH','CK_DL','(.45-.3*metalnessFactor)'))}
@@ -6995,10 +7010,15 @@ function ckGeo(parts){const o=ckAcc(),geo=new THREE.BufferGeometry();let i0=0;pa
 /* Bras, mains et volant du pilote : mêmes lois et mêmes constantes (veh/bras.json, tools/blender/mains.py) que scripts/vehicle/car_arms.gd.
    Affichage seulement : lit l'état de la voiture, n'y écrit rien. Calcul à pas fixe (1/240 s au plus), aucune allocation par image.
    Chaque main est calculée comme une main gauche (x vers l'extérieur) ; ψ : sa place autour du volant (0 = 9 h, + vers le haut), a : son point
-   d'appui sur la jante (ψ = a + angle du volant). m : 0 tient, 1 glisse, 2 lâche et reprend ; une seule main libre à la fois (S.f). */
+   d'appui sur la jante (ψ = a + angle du volant). m : 0 tient, 1 glisse, 2 lâche et reprend, 3 au levier ; une seule main libre à la fois (S.f).
+   Geste humain : une main libre suit une trajectoire à secousse minimale, corrigée en route (Hoff et Arbib : j = 60 e/D³ - 36 v/D² - 9 a/D) ;
+   épaule et coude suivent avec leur inertie. Levier (S.L) : u va de 0 (jante) à 1 (pommeau), gl serre le pommeau, le levier ne bouge que tenu. */
 function brLaw(D){const G=Math.PI/180,L=D.lois,{sin,cos,abs,min,max,exp,hypot,atan2,sqrt}=Math,cl=(v,a,b)=>v<a?a:v>b?b:v,ss=t=>{t=cl(t,0,1);return t*t*(3-2*t)},
  fr=v=>v-Math.floor(v),rd=(S,k)=>fr(sin(S.nh*12.9898+k*78.233)*43758.5453)*2-1,KD={};
  for(const k of['car','x4','truck']){const q=KD[k]=Object.assign({},L.car,L[k]);for(const n of['inc','U','U2','UX','D','D2','cm','cd','bl'])q[n]*=G;q.psi0=q.psi0.map(v=>v*G);q.br=q.br.map(v=>v*G);q.ci=cos(q.inc);q.si=sin(q.inc);q.gr=D.prise[k==='truck'?'truck':'car']}
+ const LV=L.levier,PV=D.levier,mj=t=>{t=cl(t,0,1);return t*t*t*(10-15*t+6*t*t)};
+ /* main posée sur le pommeau : elle plonge plus vers un levier bas */
+ const lf=(k,o)=>{const a=LV.main[0]*G,b=(LV.main[1]+cl((atan2(k[1]+.25,k[2]+.04)/G-LV.main[3])*.85,-28,12))*G,c=LV.main[2]*G,y=[sin(a)*cos(b),sin(b),cos(a)*cos(b)],n=hypot(y[0],y[2]),x=[-y[2]/n,0,y[0]/n],z=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];for(let r=0;r<3;r++){o[r]=x[r]*cos(c)-z[r]*sin(c);o[3+r]=y[r];o[6+r]=z[r]*cos(c)+x[r]*sin(c)}return o};
  const tab=(T,p)=>{const N=L.noeuds,x=cl((p/G-N[0])/30,0,N.length-1.0001),i=x|0;return T[i]+(T[i+1]-T[i])*ss(x-i)};
  /* poses des doigts : repères de base, inverse de la pose de modelage */
  const F0=new Float64Array(180),FI=new Float64Array(180),FP=new Float64Array(180),P=new Float64Array(25),Q=new Float64Array(25);
@@ -7011,24 +7031,27 @@ function brLaw(D){const G=Math.PI/180,L=D.lois,{sin,cos,abs,min,max,exp,hypot,at
  for(let i=0;i<180;i+=12){for(let r=0;r<3;r++)for(let c=0;c<3;c++)FI[i+c*3+r]=F0[i+r*3+c];for(let r=0;r<3;r++)FI[i+9+r]=-(F0[i+r*3]*F0[i+9]+F0[i+r*3+1]*F0[i+10]+F0[i+r*3+2]*F0[i+11])}
  const mul=(A,i,B,j,o,k)=>{for(let c=0;c<4;c++)for(let r=0;r<3;r++)o[k+c*3+r]=A[i+r]*B[j+c*3]+A[i+3+r]*B[j+c*3+1]+A[i+6+r]*B[j+c*3+2]+(c===3?A[i+9+r]:0)};
  const T1=new Float64Array(12),MH=new Float64Array(12),v3=()=>new Float64Array(3);
- const nw=(kind,lim,B)=>{const K=KD[kind],h=i=>({a:K.psi0[i],m:0,g:1,p:0,a0:0,t:0,sl:0,op:0,sp:0,psi:0,wa:0,sh:v3(),el:v3(),wr:v3(),ax:v3(),gp:v3(),nx:0});
-  return{K,lim,x:0,v:0,d:0,dv:0,th:0,f:-1,pz:0,tq:1,held:false,xh:0,t:0,s:0,e:0,nh:0,hp:0,dy:0,dead:0,mi:0,h:[h(0),h(1)],kW:v3(),vW:v3(),kE:v3(),vE:v3(),kS:v3(),vS:v3(),b:v3(),vb:v3(),B:B||new Float32Array(640)}};
+ /* lev : { i : main du côté du levier, b : base du levier, k : pommeau au repos (repère de l'œil, x vers l'extérieur de cette main), n : rapports } */
+ const nw=(kind,lim,B,lev)=>{const K=KD[kind],mc=new Float32Array(8),h=i=>({mc:mc.subarray(i*4,i*4+4),a:K.psi0[i],m:0,g:1,p:0,a0:0,m1:0,va:0,aa:0,t:0,sl:0,op:0,sp:0,psi:0,wa:0,ta:0,u:0,vu:0,au:0,D:0,gl:0,vg:0,vp:0,rl:0,qe:tab(K.co,K.psi0[i])*G,ve:0,so:v3(),vo:v3(),sh:v3(),el:v3(),wr:v3(),ax:v3(),gp:v3(),nx:0});
+  if(lev)lev.F=lf(lev.k,new Float64Array(9));
+  return{K,lim,mc,L:lev||null,gs:1,gi:1,gt:9,ur:0,dr:0,u0:0,d0:0,tg:0,dl:0,mv:-1,hur:1,ga:[0,0],gb:[0,0],gk:[0,0],gn:1,li:0,aT:0,ng:0,br:0,rg:3,rk:0,nr:0,rand:.4,x:0,v:0,d:0,dv:0,th:0,vr:0,f:-1,pz:0,tq:1,held:false,xh:0,t:0,s:0,e:0,nh:0,hp:0,dy:0,dead:0,mi:0,h:[h(0),h(1)],kW:v3(),vW:v3(),kE:v3(),vE:v3(),kS:v3(),vS:v3(),b:v3(),vb:v3(),B:B||new Float32Array(640)}};
  /* place libre la plus proche sur la jante, hors des branches */
  const avoid=(K,a)=>{for(const b of K.br){let d=a-b;d-=Math.round(d/(2*Math.PI))*2*Math.PI;if(abs(d)<K.bl)return a+(d>=0?K.bl:-K.bl)-d}return a};
  const spoke=(K,a)=>{let m=9;for(const b of K.br){let d=a-b;d-=Math.round(d/(2*Math.PI))*2*Math.PI;m=min(m,abs(d))}return 1-ss((m/K.bl-.72)/.24)};
- function reset(S,steer){const K=S.K;S.x=steer*K.lock;S.v=S.d=S.dv=0;S.f=-1;S.pz=0;S.tq=1;S.held=false;S.e=S.hp=S.dy=S.dead=S.mi=0;for(const k of['kW','vW','kE','vE','kS','vS','b','vb'])S[k].fill(0);
-  for(let i=0;i<2;i++){const h=S.h[i],w=(i?-1:1)*S.x;h.a=max(min(K.psi0[i],K.U-w),K.D-w);h.m=0;h.g=1;h.p=h.sl=h.op=0;h.t=h.a}S.th=S.x}
+ function reset(S,steer,gear){const K=S.K;S.gs=S.gi=gear||1;S.gt=9;S.ur=S.dr=S.tg=S.dl=S.li=0;S.mv=-1;S.rg=3;if(S.L)slot(S,S.gs,S.gk);S.x=steer*K.lock;S.v=S.d=S.dv=S.vr=0;S.u0=-1;S.f=-1;S.pz=0;S.tq=1;S.held=false;S.e=S.hp=S.dy=S.dead=S.mi=0;for(const k of['kW','vW','kE','vE','kS','vS','b','vb'])S[k].fill(0);
+  for(let i=0;i<2;i++){const h=S.h[i],w=(i?-1:1)*S.x;h.a=max(min(K.psi0[i],K.U-w),K.D-w);h.m=h.m1=0;h.g=1;h.p=h.sl=h.op=h.va=h.aa=h.u=h.vu=h.au=h.gl=h.vg=h.vp=h.rl=h.ve=0;h.t=h.a;h.qe=tab(K.co,h.a+w)*G;h.so.fill(0);h.vo.fill(0)}S.th=S.x}
  function hit(S,nx,nz,dv){S.nh++;const m=min(dv,9)*(1+.18*rd(S,1));S.vW[0]-=nx*m*.27;S.vW[2]-=nz*m*.27;S.vW[1]+=m*.05*rd(S,2);S.dv+=(-nx*(.55+.2*rd(S,3))+nz*.32*(rd(S,4)>0?1:-1)*(1+.3*rd(S,5)))*m;S.e=min(1.2,S.e+m*.16)}
  function sub(S,h,I){const K=S.K;S.t+=h;const sp=abs(I.vf),live=I.alive;
   /* volant : ressort amorti derrière car.steer, puis écart dû à la route, à la boue, aux dérapages et aux chocs */
-  if(live){S.v+=(K.w*K.w*(I.steer*K.lock-S.x)-2*K.z*K.w*S.v)*h;S.dead=0}else{S.v*=exp(-h*9);S.dead=min(1,S.dead+h*1.4)}const v=S.v;S.x+=v*h;
+  if(live){S.v+=(K.w*K.w*(I.steer*K.lock-S.x)-2*K.z*K.w*S.v)*h;S.dead=0}else{S.v*=exp(-h*9);S.dead=min(1,S.dead+h*1.4)}let v=S.v;S.x+=v*h;const want=I.steer*K.lock;let vw=v;
   S.s+=min(sp,9)*h;const go=live?cl((sp-1.5)/5,0,1):0,s=S.s,dy=I.syL-I.syR;S.dy+=(dy-S.dy)*min(1,h*7);
   const rg=.0022+.016*I.mud+.004*I.tr,tk=S.K.lock>2?.7:1;
   let t=go*(rg*(sin(s*1.9)+.6*sin(s*3.7+1.3)+.35*sin(s*6.1+.4))+cl((dy-S.dy)*1.5,-.07,.07));
   t-=go*cl(I.steer*3,-1,1)*min(abs(I.slip),7)*.011;
   t+=go*(I.pull*.075+abs(I.pull)*.03*sin(s*3.03));
   S.mi+=((abs(I.steer)<.06&&live?go:0)-S.mi)*min(1,h*2.5);t+=S.mi*.0085*(sin(S.t*1.13)+.6*sin(S.t*2.31+.7)+.3*sin(S.t*3.9+2.1));
-  if(!live)t=0;S.dv+=(K.dw*K.dw*(t*tk-S.d)-2*K.dz*K.dw*S.dv)*h;S.d+=S.dv*h;if(abs(S.d)>.21){S.d=cl(S.d,-.21,.21);S.dv*=.5}{const l=2.85/K.R*h;S.th+=cl(S.x+S.d-S.th,-l,l)}/* la jante, donc la main qui la tient, ne dépasse pas 2,85 m/s */
+  if(!live)t=0;S.dv+=(K.dw*K.dw*(t*tk-S.d)-2*K.dz*K.dw*S.dv)*h;S.d+=S.dv*h;if(abs(S.d)>.21){S.d=cl(S.d,-.21,.21);S.dv*=.5}{/* une main qui tient garde le volant à sa portée : la jante attend que l'autre reprenne, le bras ne se tord pas */const lv=S.f>=0&&S.h[S.f].m===3,l=(lv?cl(3.2-.42*abs(S.h[S.f].vu),.9,2.1):2.85)/K.R*h,k=lv?.05:L.bute;let t=S.x+S.d;for(let i=0;i<2;i++){const q=S.h[i];if(q.m)continue;const g=i?-1:1,a=(K.D-k-q.a)*g,b=(K.UX+k-q.a)*g;t=cl(t,min(a,b),max(a,b))}
+   /* rattrapage sans à-coup : la jante accélère et ralentit, elle ne saute pas */const e=t-S.th,vt=S.v+S.dv,c=L.jante/K.R,m=sqrt(2*c*abs(e));let w=cl(vt*(t===S.x+S.d?1:0)+cl(e/h,-m,m),-l/h,l/h);w=S.vr+cl(w-S.vr,-4*c*h,4*c*h);S.vr=w;S.th+=w*h;if(live&&t!==S.x+S.d){/* volant retenu : il repart d'où il est, la main se replace vers l'avant du braquage */S.x=t-S.d;S.v=v=w;vw=cl((want-S.x)*8,-12,12)}}/* la jante, donc la main qui la tient, ne dépasse pas 2,85 m/s */
   /* effort : les doigts se crispent en braquant fort, en virage, dans la boue et aux chocs */
   const ef=live?min(1,abs(v)*.05+abs(I.ay)*.03+I.mud*.35+abs(I.slip)*.05+abs(S.dv)*.12):0;S.e+=(ef-S.e)*min(1,h*(ef>S.e?25:3));
   /* choc : jante, main, avant-bras, épaule, chacun entraîné par le précédent */
@@ -7036,27 +7059,66 @@ function brLaw(D){const G=Math.PI/180,L=D.lois,{sin,cos,abs,min,max,exp,hypot,at
   /* buste : moitié du mouvement de la tête (accélérations), rebonds de la caisse */
   for(let i=0;i<3;i++){const q=i===0?cl(-I.ay*.0022,-.03,.03):i===1?cl(-I.yv*.012,-.02,.02)-S.dead*.02:cl(-I.ax*.0018,-.03,.03);S.vb[i]+=(150*(q-S.b[i])-19*S.vb[i])*h;S.b[i]+=S.vb[i]*h}
   /* décisions */
-  if(abs(v)<.8)S.tq+=h;else S.tq=0;const slow=S.tq>.12;S.pz-=h;
+  if(abs(v)<.8)S.tq+=h;else S.tq=0;const slow=S.tq>.12&&abs(want-S.x)<.35;S.pz-=h;
   if(!S.held){if(slow&&abs(S.x)>.70)hold(S)}else if(abs(S.x)<.52||v*(S.x>0?1:-1)<-1.4)S.held=false;else if(slow&&abs(S.x-S.xh)>.35)hold(S);
-  for(let i=0;i<2;i++){const w=(i?-1:1)*S.x;S.h[i].nx=S.held?S.h[i].t:max(min(K.psi0[i],K.U2-w),K.D2-w)}
-  if(!live){S.f=-1;for(let i=0;i<2;i++){const q=S.h[i];q.m=0;q.a-=h*.16*(1-S.dead)}}
+  for(let i=0;i<2;i++){const w=(i?-1:1)*S.x,ww=(i?-1:1)*vw*L.devance;S.h[i].nx=S.held?S.h[i].t:max(min(K.psi0[i],K.U2-w-ww),K.D2-w-ww)}
+  if(S.L)box(S,h,I,live);
+  if(!live){if(!(S.f>=0&&S.h[S.f].m===3))S.f=-1;for(let i=0;i<2;i++){const q=S.h[i];if(q.m<3)q.m=0;q.a-=h*.16*(1-S.dead)}}
   else if(S.f<0&&S.pz<=0){let b=-1,sc=0;for(let i=0;i<2;i++){const q=S.h[i],g=i?-1:1,o=S.h[1-i];if(o.g<.9)continue;const p=q.a+g*S.x,e=q.nx-q.a,u=max(p-K.U2,K.D2-p);
     const c=u>.01?10+u:!S.held&&abs(e)>.01&&e*g*v<-.3*abs(e)?5-min(abs(e),2):slow&&abs(e)>.1?1+(g*S.x>0?.5:0):0;if(c>sc){sc=c;b=i}}
    if(b>=0){S.f=b;const q=S.h[b];q.p=0;q.a0=q.a;q.m=sc>=2?1:2}}
-  if(S.f>=0){const i=S.f,g=i?-1:1,q=S.h[i],o=S.h[1-i],w=g*S.x,p=q.a+w,e=q.nx-q.a;
-   const a0=q.a;if(q.m===1){const k=1-exp(-h/.03);if(p>K.U&&!S.held&&e<=.0){q.a-=max(0,p-K.U)*k}else if(p<K.D){q.a+=(K.D-p)*k}else{const l=(e*g*v<0?abs(v)*q.sl:0)*h+.9*h;q.a+=cl(e,-l,l)}
-    const p2=q.a+w,e2=q.nx-q.a,po=o.a-w,vo=-g*v;
+  if(S.f>=0&&S.h[S.f].m<3){const i=S.f,g=i?-1:1,q=S.h[i],o=S.h[1-i],w=g*S.x,p=q.a+w,e=q.nx-q.a;
+   const a0=q.a;q.m1=1;if(q.m===1){ha(q,q.nx,max(L.glisse,sqrt(5.8*abs(e)*K.R/95)),h,L.force/K.R);
+    const p2=q.a+w,e2=q.nx-q.a,vo=-g*v,po=o.a-w+vo*L.releve;
     if(po<K.D-.17&&vo<0||po>K.UX&&vo>0){q.m=0;S.f=-1}
     else if(slow&&abs(e2)>.15){q.m=2;q.p=0;q.a0=q.a}
-    else if(abs(v)<.8&&p2<=K.U2+.02&&p2>=K.D2-.02&&(abs(e2)<.004||S.held)||abs(e2)<.004&&p2<K.U-.02&&p2>K.D+.02){q.m=0;S.f=-1}}
-   else{const f=1+min(1.2,abs(v)*.3);q.p+=h/K.tr*f;const u=ss(q.p);if(q.p>=1){q.a=q.nx;q.m=0;S.f=-1;S.pz=.07}else{const n=q.a0+(q.nx-q.a0)*u;q.a+=n-q.a}}
-   /* main libre : 2,1 m/s au plus dans la voiture */const lv=2.1/K.R*h,r0=g*v*h;q.a=a0+cl(q.a-a0,min(-lv,r0)-r0,max(lv,r0)-r0);if(q.m===0&&abs(q.a-q.nx)>.01&&abs(v)<.8&&S.f<0){q.m=1;S.f=i}}
-  for(let i=0;i<2;i++){const q=S.h[i],tg=!live?.35:q.m===0?L.g+.07*min(1,S.e*1.4):q.m===1?.4:0,c=tg>q.g?.018:.030;q.g+=(tg-q.g)*(1-exp(-h/c));if(abs(tg-q.g)<.002)q.g=tg;
-   q.sl+=((q.m===1?1:0)-q.sl)*(1-exp(-h/.022));q.op+=((q.m===2?min(1,1.9*sin(Math.PI*min(1,q.p*1.08))):0)-q.op)*(1-exp(-h/.018));const k=spoke(K,q.a);q.sp+=((q.m?k:0)-q.sp)*(1-exp(-h/.02))}}
+    else if(abs(q.va)<.35&&(abs(v)<.8&&p2<=K.U2+.02&&p2>=K.D2-.02&&(abs(e2)<.006||S.held)||abs(e2)<.006&&p2<K.U-.02&&p2>K.D+.02)){q.m=0;S.f=-1}}
+   else{const f=1+min(1.2,abs(v)*.3);q.p+=h/K.tr*f;ha(q,q.nx,max(.06,K.tr/f*(1-q.p)),h,L.force/K.R);if(q.p>=1&&abs(q.a-q.nx)<.012){q.m=0;S.f=-1;S.pz=.07}}
+   brid(q,a0,2.1/K.R*h,g*S.vr*h,h,q.m===2?1-.15*(1-q.g):1/* main ouverte : elle traîne un peu */);if(q.m===0&&abs(q.a-q.nx)>.01&&abs(v)<.8&&S.f<0){q.m=1;S.f=i}}
+  /* souffle, reprise d'appui des doigts en ligne droite (une main puis l'autre) */
+  S.br+=h*(1.55+1.3*S.e);if(S.mi>.75&&S.f<0)S.rg-=h;if(S.rg<=0&&S.f<0){S.rg=4.5+3.5*S.rand;S.rk=1-S.rk;S.h[S.rk].rl=1;S.nr++;S.rand=fr(sin(S.nr*12.9898)*43758.5453)}
+  for(let i=0;i<2;i++){const q=S.h[i];if(!q.m&&!q.m1){/* la prise se referme en épousant la vitesse de la jante */q.aa=0;q.va*=exp(-h/L.prise);if(abs(q.va)<.01)q.va=0;const g=i?-1:1,l=2.85/K.R;q.a+=(cl(q.va+g*S.vr,-l,l)-g*S.vr)*h}q.m1=q.m;if(q.rl>0)q.rl=max(0,q.rl-h/.9);limb(S,q,i,h);
+   const tg=!live?.35:q.m===0||q.m===3&&!S.tg&&q.u<.10?L.g+.07*min(1,S.e*1.4)-.42*sin(Math.PI*mj(q.rl)):q.m===1?.4:0,c=tg>q.g?.018:.030;q.g+=(tg-q.g)*(1-exp(-h/c));if(abs(tg-q.g)<.002)q.g=tg;
+   q.sl+=((q.m===1?1:0)-q.sl)*(1-exp(-h/.022));{const w=q.m===3?46:70;q.vp+=(w*w*((q.m===2?min(1,1.9*sin(Math.PI*min(1,q.p*1.08))):q.m===3&&(S.tg||q.u>.16)?1:0)-q.op)-1.9*w*q.vp)*h;q.op+=q.vp*h}const k=spoke(K,q.a);q.sp+=((q.m?k:0)-q.sp)*(1-exp(-h/.02))}}
+/* pas d'une trajectoire à secousse minimale vers T, qu'il reste D secondes pour atteindre */
+ function ha(q,T,D,h,A){q.aa=cl(q.aa+(60*(T-q.a)/(D*D*D)-36*q.va/(D*D)-9*q.aa/D)*h,-A,A);q.va+=q.aa*h;q.a+=q.va*h}
+ /* main libre : 2,1 m/s au plus dans la voiture (lv, par pas ; r0 : ce que la jante l'emmène) */
+ function brid(q,a0,lv,r0,h,f=1){const d=cl(q.a-a0,min(-lv,r0*f)-r0,max(lv,r0*f)-r0);if(d!==q.a-a0){q.a=a0+d;q.va=d/h;q.aa=0}}
+ /* coude et épaule d'une main : visées selon sa place, suivies avec inertie */
+ function limb(S,q,i,h){const K=S.K,g=i?-1:1,psi=q.a+g*S.th,u=q.u,X=S.x/K.lock*g,up=ss((psi/G-10)/85)*(1-u),o=q.so,w=q.vo,s=LV.epaule,l=hypot(q.wr[0]*g-K.ep[0]-o[0],q.wr[1]-K.ep[1]-o[1],q.wr[2]-K.ep[2]-o[2]),r=L.corps,
+   e=(tab(K.co,psi+g*S.vr*.03)*(1-u)+LV.co*u)*G+cl((S.kE[0]*g*4.5+S.kE[2]*3)+S.b[0]*g*3.5+S.kE[1]*3,-.35,.35)-S.dead*.12+.0035*sin(S.br+i);
+  q.ve+=(r.wc*r.wc*(e-q.qe)-2*r.zc*r.wc*q.ve)*h;q.qe+=q.ve*h;const a=cl((l-r.tendu)/.06,0,1)*.018;
+  for(let k=0;k<3;k++){const t=k===0?-.008*up+s[0]*u:k===1?r.leve*up+s[1]*u+r.souffle*(1+.6*S.e)*sin(S.br+i*.35):r.pivot*X*(1-u)+s[2]*u+a+r.souffle*.5*sin(S.br);w[k]+=(r.we*r.we*(t-o[k])-2*r.ze*r.we*w[k])*h;o[k]+=w[k]*h}}
+ /* grille du levier : place du rapport k (m, x vers l'extérieur, z vers l'avant). En H jusqu'à six rapports, séquentiel au-delà, deux crans sans boîte */
+ function slot(S,k,o){const n=S.L.n,d=S.L.i?1:-1,[gx,gz]=LV.grille;o[0]=o[1]=0;if(n===1)o[1]=k<0?gz*.6:-gz*.6;else if(n<7){const r=k>0?k-1:n===6?-2:n,c=r>>1;o[0]=(c-1)*gx*d;o[1]=r&1?-gz:gz}}
+ /* chemin (m) du pommeau à la place psi de la jante : un trajet plus long prend plus de temps */
+ function loin(S,psi){const K=S.K,k=S.L.k,s=sin(psi)*K.R;return hypot(cos(psi)*K.R-k[0]-S.gk[0],K.piv[0]+s*K.ci-k[1],K.piv[1]+s*K.si-k[2]-S.gk[1])}
+ /* passage de vitesse : la main du côté du levier part un peu avant le changement s'il se voit venir au régime, sinon dès qu'il a lieu ; l'autre tient le volant */
+ function box(S,h,I,live){const C=S.L,i=C.i,q=S.h[i],o=S.h[1-i],K=S.K,go=i?1:-1,T=LV;S.gt+=h;if(I.gear!==S.gi){S.gi=I.gear;S.gt=0}
+  const lag=I.gear!==S.gs,tu=I.thr>.3&&I.gear>0&&I.gear<C.n&&S.ur>.02?max(0,1-I.up)/S.ur:9,td=I.gear>1&&S.dr<-.02?max(0,I.dn-1)/-S.dr:9,soon=min(tu,td),pw=o.a+go*S.x,pr=pw+go*(I.steer*K.lock-S.x),far=pr>K.UX-.12||pr<K.D+.05;
+  if(q.m!==3){if(live&&S.f<0&&S.pz<=0&&q.g>=.9&&o.g>=.9&&(lag&&S.gt<T.retard||soon<T.avance)&&!far&&abs(S.v)<5&&pw<K.UX-.35&&pw>K.D+.3){S.f=i;q.m=3;S.tg=1;S.ng++;q.D=max(T.aller*(1+.08*(fr(sin(S.ng*78.233)*43758.5453)*2-1)),.63*loin(S,q.a-go*S.x));S.dl=.05;S.li=0;S.mv=-1;S.hur=1;q.rl=0}return}
+  const on=q.u>.985&&q.gl>.8,seq=C.n>6;
+  if(S.mv<0){if(S.tg&&on&&lag){S.mv=0;S.hur=1;S.gn=I.gear;S.ga[0]=S.gk[0];S.ga[1]=S.gk[1];slot(S,S.gn,S.gb)}else if(S.tg&&live){if(on)S.li+=h;if(far&&(!lag||q.u<.93)||on&&!lag&&S.li>(soon<.9?1.4:T.pause)){S.tg=0;S.dl=on?.045:0;q.D=max(far?T.vite:T.retour,.63*loin(S,q.nx-go*S.x))}}}
+  else{if(far)S.hur=1.6;const a=S.ga,b=S.gb,k=S.gk,w=a[0]!==b[0];S.mv+=h*S.hur/(T.passe*(w?1.25:1));const t=S.mv;
+   if(seq)k[1]=(S.gn>S.gs?-1:1)*LV.grille[1]*(t<.42?mj(t/.42):1-mj((t-.42)/.58));
+   else if(w){k[0]=a[0]+(b[0]-a[0])*mj((t-.25)/.5);k[1]=t<.5?a[1]*(1-mj(t/.46)):b[1]*mj((t-.54)/.46)}
+   else k[1]=a[1]+(b[1]-a[1])*(.65*mj(t)+.35*(t<.5?.5*mj(t*2):.5+.5*mj(t*2-1)));
+   if(t>=1){S.mv=-1;S.gs=S.gn;S.li=0;k[0]=b[0];k[1]=b[1]}}
+  if(!live)S.tg=q.u>.5?1:0;
+  if(S.dl>0)S.dl-=h;else{const D=q.D=max(.04,q.D-h,S.tg?0:.6*q.u*loin(S,q.a-go*S.th));q.au+=(60*(S.tg-q.u)/(D*D*D)-36*q.vu/(D*D)-9*q.au/D)*h;q.vu+=q.au*h;q.u+=q.vu*h}
+  q.vg+=(3000*((S.tg&&q.u>.90?live?1:.5:0)-q.gl)-104*q.vg)*h;q.gl+=q.vg*h;
+  /* place visée sur la jante, figée en fin de retour : la main se pose à la vitesse de la jante */
+  if(S.tg||q.u>.35)S.aT=q.nx;const a0=q.a;ha(q,S.aT,.13,h,L.force/K.R);brid(q,a0,cl(3.2-.42*abs(q.vu),.9,2.1)/K.R*h,-go*S.vr*h,h);
+  if(!S.tg&&q.u<.004&&abs(q.vu)<.2){q.u=q.vu=q.au=0;q.m=0;S.f=-1;S.pz=.02}}
+ /* rotation de l'un à l'autre de deux repères (colonnes), t de 0 à 1 */
+ const Q1=new Float64Array(4),Q2=new Float64Array(4),qt=(M,o)=>{const t=M[0]+M[4]+M[8];if(t>0){const s=sqrt(t+1)*2;o[3]=s/4;o[0]=(M[5]-M[7])/s;o[1]=(M[6]-M[2])/s;o[2]=(M[1]-M[3])/s}else if(M[0]>M[4]&&M[0]>M[8]){const s=sqrt(1+M[0]-M[4]-M[8])*2;o[3]=(M[5]-M[7])/s;o[0]=s/4;o[1]=(M[3]+M[1])/s;o[2]=(M[6]+M[2])/s}else if(M[4]>M[8]){const s=sqrt(1+M[4]-M[0]-M[8])*2;o[3]=(M[6]-M[2])/s;o[0]=(M[3]+M[1])/s;o[1]=s/4;o[2]=(M[7]+M[5])/s}else{const s=sqrt(1+M[8]-M[0]-M[4])*2;o[3]=(M[1]-M[3])/s;o[0]=(M[6]+M[2])/s;o[1]=(M[7]+M[5])/s;o[2]=s/4}};
+ function turn(M,N,t){qt(M,Q1);qt(N,Q2);let d=0;for(let k=0;k<4;k++)d+=Q1[k]*Q2[k];const f=d<0?-1:1;d=min(1,d*f);const a=Math.acos(d),s=sin(a),A=s>1e-4?sin((1-t)*a)/s:1-t,B=(s>1e-4?sin(t*a)/s:t)*f;for(let k=0;k<4;k++)Q1[k]=Q1[k]*A+Q2[k]*B;
+  const[x,y,z,w]=Q1;M[0]=1-2*(y*y+z*z);M[1]=2*(x*y+z*w);M[2]=2*(x*z-y*w);M[3]=2*(x*y-z*w);M[4]=1-2*(x*x+z*z);M[5]=2*(y*z+x*w);M[6]=2*(x*z+y*w);M[7]=2*(y*z-x*w);M[8]=1-2*(x*x+y*y)}
  function hold(S){const K=S.K;S.held=true;S.xh=S.x;for(let i=0;i<2;i++){const q=S.h[i],w=(i?-1:1)*S.x,p=q.a+w,c=w>0?K.cm:K.cd,a=avoid(K,c-w);q.t=abs(p-c)<.36&&avoid(K,q.a)===q.a?q.a:a}}
- function step(S,dt,I){const n=max(1,Math.ceil(min(dt,.1)*240-1e-3)),h=min(dt,.1)/n;if(dt>0)for(let i=0;i<n;i++)sub(S,h,I);pose(S,0);pose(S,1)}
+ function step(S,dt,I){if(S.L&&dt>0){if(I.gear===S.gi&&S.u0>=0){const k=1-exp(-dt/.09);S.ur+=(cl((I.up-S.u0)/dt,-3,3)-S.ur)*k;S.dr+=(cl((I.dn-S.d0)/dt,-6,6)-S.dr)*k}else S.ur=S.dr=0;S.u0=I.up;S.d0=I.dn}
+  const n=max(1,Math.ceil(min(dt,.1)*240-1e-3)),h=min(dt,.1)/n;if(dt>0)for(let i=0;i<n;i++)sub(S,h,I);pose(S,0);pose(S,1)}
  /* chaîne épaule, coude, poignet, doigts d'une main : 20 matrices (repère de l'œil) */
- function pose(S,i){const K=S.K,q=S.h[i],g=i?-1:1,psi=q.psi=q.a+g*S.th,B=S.B,o0=i*320,kx=S.kW[0]*g,dd=S.dead;
+ function pose(S,i){const K=S.K,q=S.h[i],g=i?-1:1,psi=q.psi=q.a+g*S.th,B=S.B,o0=i*320,kx=S.kW[0]*g;
   let f=tab(K.fi,psi)+cl(S.kW[2]*170,-6,6)-S.b[2]*60,be=cl(tab(K.be,psi)+(i?1.5:-1)+cl(kx*190,-8,8)+S.mi*.8*sin(S.t*.7+i*2.1),0,32);f=cl(f,-30,30);
   /* pose de prise mêlée (obliquité x roulis) */
   const bx=cl((be-D.obl[0])/(D.obl[1]-D.obl[0]),0,1.99999),bi=bx|0,bt=bx-bi,fx=cl((f-D.roulis[0])/(D.roulis[1]-D.roulis[0]),0,1.99999),fi=fx|0,ft=fx-fi,g0=K.gr[bi],g1=K.gr[bi+1],w0=(1-bt)*(1-ft),w1=(1-bt)*ft,w2=bt*(1-ft),w3=bt*ft,
@@ -7065,20 +7127,25 @@ function brLaw(D){const G=Math.PI/180,L=D.lois,{sin,cos,abs,min,max,exp,hypot,at
   for(let k=0;k<5;k++){const A=g0[fi].a[k],B1=g0[fi+1].a[k],C=g1[fi].a[k],E=g1[fi+1].a[k],O=L.ouvre[k],r=k<4?1:0,wv=lo*r*1.6*sin(S.t*(.8+.13*k)+k*1.9+i*2.6)*S.mi;
    for(let j=0;j<5;j++){let v=A[j]*w0+B1[j]*w1+C[j]*w2+E[j]*w3;if(r){if(j===2)v+=-lo*(9+k)+wv-sl*4;else if(j===3)v=(v-lo*26)*(1-.18*sl);else if(j===4)v=(v-lo*22)*(1-.35*sl);if(sn>0&&j>1)v+=((j===2?30:j===3?24:6)-v)*sn}
      else{const s=min(1,lo*(lo>.12?1.1:.3)+sl*.25+sn*.4);v+=(O[j]-v)*s*.5}P[k*5+j]=v+(O[j]-v)*op}}
+  const uv=q.u;if(q.m===3){const s=ss(uv),c=.45+.55*q.gl;for(let k=0;k<5;k++)for(let j=0;j<5;j++){const v=PV.a[k][j];P[k*5+j]+=((j>1?v*c:v)-P[k*5+j])*s}}
   /* repère de la main sur la jante, dans le plan du volant puis dans la voiture */
   const F=f*G,b=be*G,cp=cos(psi),sp=sin(psi),cf=cos(F),sf=sin(F),cb=cos(b),sb=sin(b),nx=cp*cf,ny=sp*cf,nz=sf,ux=-cp*sf,uy=-sp*sf,uz=cf,tx=-sp,ty=cp,
-   Xx=tx*cb-ux*sb,Xy=ty*cb-uy*sb,Xz=-uz*sb,Yx=ux*cb+tx*sb,Yy=uy*cb+ty*sb,Yz=uz*cb,le=op*(q.m===2?1:1),hs=hypot(K.r*cf,K.rz*sf)+zp+le*L.leve[0],
+   Xx=tx*cb-ux*sb,Xy=ty*cb-uy*sb,Xz=-uz*sb,Yx=ux*cb+tx*sb,Yy=uy*cb+ty*sb,Yz=uz*cb,le=op,hs=hypot(K.r*cf,K.rz*sf)+zp+le*L.leve[0],
    px=cp*K.R+nx*hs-Yx*ky,py=sp*K.R+ny*hs-Yy*ky,pz=nz*hs-Yz*ky-le*L.leve[1],C=K.ci,Z=K.si,M=MH;
   M[0]=Xx;M[1]=Xy*C-Xz*Z;M[2]=Xy*Z+Xz*C;M[3]=Yx;M[4]=Yy*C-Yz*Z;M[5]=Yy*Z+Yz*C;M[6]=nx;M[7]=ny*C-nz*Z;M[8]=ny*Z+nz*C;M[9]=px;M[10]=K.piv[0]+py*C-pz*Z;M[11]=K.piv[1]+py*Z+pz*C;
+  if(q.m===3){/* pommeau tenu, main au-dessus tant qu'elle n'est pas serrée ; entre les deux, un arc vers le pilote */const n=LV.arc,LF=S.L.F,w=4*uv*(1-uv),c=PV.c,k=S.L.k,e=1-q.gl,x=c[0],y=c[1]+LV.pose[0]*e,z=c[2]-LV.pose[1]*e;
+   for(let r=0;r<3;r++){const p=k[r]+(r===0?S.gk[0]:r===2?S.gk[1]:0)-(LF[r]*x+LF[3+r]*y+LF[6+r]*z);M[9+r]+=(p-M[9+r])*uv+n[r]*w}turn(M,LF,uv)}
   /* épaule : assise, buste et choc ; elle avance (7 cm au plus) si le bras ne suffit pas, l'avant-bras et le bras gardent leur longueur */
-  const U=D.bras,V=D.avant,ks=S.kS;let sx=K.ep[0]+(S.b[0]+ks[0]*.8)*g,sy=K.ep[1]+S.b[1]+ks[1]*.8,sz=K.ep[2]+S.b[2]+ks[2]*.8,dx=M[9]-sx,dy=M[10]-sy,dz=M[11]-sz,l=hypot(dx,dy,dz),R=L.portee;
+  const U=D.bras,V=D.avant,ks=S.kS;let sx=K.ep[0]+(S.b[0]+ks[0]*.8)*g+q.so[0],sy=K.ep[1]+S.b[1]+ks[1]*.8+q.so[1],sz=K.ep[2]+S.b[2]+ks[2]*.8+q.so[2],dx=M[9]-sx,dy=M[10]-sy,dz=M[11]-sz,l=hypot(dx,dy,dz),R=L.portee;
   if(l>R-.03){const n=l>R+.03?R:R-(R+.03-l)*(R+.03-l)/.12,k=(l-n)/l;sx+=dx*k;sy+=dy*k;sz+=dz*k;l=n;dx=M[9]-sx;dy=M[10]-sy;dz=M[11]-sz}dx/=l;dy/=l;dz/=l;
   const a=(U*U-V*V+l*l)/(2*l),hh=sqrt(max(U*U-a*a,0)),en=hypot(dz,dx),e1x=-dz/en,e1z=dx/en,e2x=-e1z*dy,e2y=e1z*dx-e1x*dz,e2z=e1x*dy;
-  let qe=tab(K.co,psi)*G+cl((S.kE[0]*g*4.5+S.kE[2]*3)-S.b[0]*g*-3.5+S.kE[1]*3,-.35,.35)-dd*.12,ex=0,ey=0,ez=0;const lm=S.lim[i];
-  for(let n=0;n<7;n++){const c=cos(qe),s=sin(qe);ex=sx+dx*a+hh*(-e2x*c-e1x*s);ey=sy+dy*a-hh*e2y*c;ez=sz+dz*a+hh*(-e2z*c-e1z*s);if(ex<=lm)break;qe-=.14}
+  let qe=q.qe,ex=0,ey=0,ez=0;const lm=S.lim[i];
+  /* coude en deçà de la portière : l'angle qui l'y pose, sans à-coup */{const r=hh*hypot(e2x,e1x),f=atan2(-e1x,-e2x),t=(lm-sx-dx*a)/max(r,1e-6);if(cos(qe-f)>t)qe=f-Math.acos(cl(t,-1,1));const c=cos(qe),s=sin(qe);ex=sx+dx*a+hh*(-e2x*c-e1x*s);ey=sy+dy*a-hh*e2y*c;ez=sz+dz*a+hh*(-e2z*c-e1z*s)}
   const yx=(M[9]-ex)/V,yy=(M[10]-ey)/V,yz=(M[11]-ez)/V,vx=(ex-sx)/U,vy=(ey-sy)/U,vz=(ez-sz)/U;let hx=vy*yz-vz*yy,hy=vz*yx-vx*yz,hz=vx*yy-vy*yx,hn=1/hypot(hx,hy,hz);hx*=hn;hy*=hn;hz*=hn;
   /* torsion de la main autour de l'avant-bras, répartie sur trois os */
   const zx=hy*yz-hz*yy,zy=hz*yx-hx*yz,zz=hx*yy-hy*yx;let ta=atan2(-(M[0]*zx+M[1]*zy+M[2]*zz),M[0]*hx+M[1]*hy+M[2]*hz)-L.tau0;ta-=Math.round(ta/(2*Math.PI))*2*Math.PI;q.ta=ta;
+  /* manche : part de chaque correctif (coude tendu, coude plié, torsion vers le pouce, vers la paume) */
+  {const N=L.manche,f=Math.acos(cl(vx*yx+vy*yy+vz*yz,-1,1))/G,t=ta/G/N[3];q.mc[0]=cl((N[0]-f)/N[1],0,N[4]);q.mc[1]=cl((f-N[0])/N[2],0,N[4]);q.mc[2]=cl(t,0,N[4]);q.mc[3]=cl(-t,0,N[4])}
   const put=(n,A,j)=>{const w=o0+n*16;B[w]=A[j];B[w+1]=g*A[j+1];B[w+2]=A[j+2];B[w+4]=g*A[j+3];B[w+5]=A[j+4];B[w+6]=A[j+5];B[w+8]=A[j+6];B[w+9]=A[j+7];B[w+10]=A[j+8];B[w+12]=g*A[j+9];B[w+13]=A[j+10];B[w+14]=A[j+11];B[w+15]=1;if(g<0){B[w+2]=-A[j+2];B[w+8]=-A[j+6]}};
   for(let n=0;n<4;n++){const t=L.tau0+(n?ta*L.torsion[n-1]:0),c=cos(t),s=sin(t);if(n){T1[0]=hx*c-zx*s;T1[1]=hy*c-zy*s;T1[2]=hz*c-zz*s;T1[3]=yx;T1[4]=yy;T1[5]=yz;T1[9]=M[9];T1[10]=M[10];T1[11]=M[11]}
    else{const wx=hy*vz-hz*vy,wy=hz*vx-hx*vz,wz=hx*vy-hy*vx;T1[0]=hx*c-wx*s;T1[1]=hy*c-wy*s;T1[2]=hz*c-wz*s;T1[3]=vx;T1[4]=vy;T1[5]=vz;T1[9]=ex+vx*V;T1[10]=ey+vy*V;T1[11]=ez+vz*V}
@@ -7090,16 +7157,26 @@ function brLaw(D){const G=Math.PI/180,L=D.lois,{sin,cos,abs,min,max,exp,hypot,at
  return{nw,reset,hit,step,KD}}
 /* maillage des deux bras : le bras gauche du kit et son miroir, une seule géométrie (trois dessins) ; zn et sd (zone de contact, côté) : contrôles */
 function brGeo(g){const n=g.attributes.position.count,[J,W,Z]=g.userData.os,P=g.attributes.position.array,N=g.attributes.normal.array,U=g.attributes.uv.array,A=g.attributes.ckao.array,I=g.index.array,o=new THREE.BufferGeometry(),d=(a,C)=>{const b=new C(a.length*2);b.set(a);b.set(a,a.length);return b},
-  p=d(P,Float32Array),q=d(N,Float32Array),j=d(J,Uint8Array),ix=new Uint16Array(I.length*2),sd=new Uint8Array(n*2).fill(1,n),zn=new Uint8Array(n*2);for(let i=n;i<n*2;i++){p[i*3]*=-1;q[i*3]*=-1;for(let k=0;k<4;k++)j[i*4+k]+=20}
+  p=d(P,Float32Array),q=d(N,Float32Array),j=d(J,Uint8Array),ix=new(n*2>65535?Uint32Array:Uint16Array)(I.length*2),cor=g.userData.cor,sd=new Uint8Array(n*2).fill(1,n),zn=new Uint8Array(n*2);for(let i=n;i<n*2;i++){p[i*3]*=-1;q[i*3]*=-1;for(let k=0;k<4;k++)j[i*4+k]+=20}
  for(let i=0;i<n*2;i++){const b=J[(i%n)*4];zn[i]=b<5?1:2+((b-5)/3|0)}let e=0;for(const r of g.groups){const s=e;for(let i=r.start;i<r.start+r.count;i++)ix[e++]=I[i];for(let i=r.start;i<r.start+r.count;i+=3){ix[e++]=I[i]+n;ix[e++]=I[i+2]+n;ix[e++]=I[i+1]+n}o.addGroup(s,e-s,r.materialIndex)}
  const at=(k,a,s,z)=>o.setAttribute(k,new THREE.BufferAttribute(a,s,z));at('position',p,3);at('normal',q,3);at('uv',d(U,Float32Array),2);at('ckao',d(A,Float32Array),1);at('ckz',d(Z,Uint8Array),2,true);at('skinIndex',j,4);at('skinWeight',d(W,Uint8Array),4,true);
- o.setIndex(new THREE.BufferAttribute(ix,1));o.boundingSphere=new THREE.Sphere(new THREE.Vector3(),2);g.dispose();Object.assign(o.userData,{keep:true,mats:g.userData.mats,sd,zn});return o}
+ if(cor)cor.forEach((c,t)=>c.forEach((a,m)=>{const b=d(a,m?Int8Array:Int16Array);for(let i=n;i<n*2;i++)b[i*4]*=-1;at('ck'+'PN'[m]+t,b,4,true)}));
+ o.setIndex(new THREE.BufferAttribute(ix,1));o.boundingSphere=new THREE.Sphere(new THREE.Vector3(),2);g.dispose();Object.assign(o.userData,{keep:true,mats:g.userData.mats,sd,zn,cor:!!cor});return o}
 /* squelette sans objets Bone : 40 matrices écrites par brLaw, lues par la carte graphique dans une texture (partagé : un seul habitacle affiché à la fois) */
 function brSk(){const b=new Float32Array(1024),t=new THREE.DataTexture(b,16,16,THREE.RGBAFormat,THREE.FloatType);return{frame:-1,boneMatrices:b,boneTexture:t,boneTextureSize:16,bones:{length:40},update(){t.needsUpdate=true},computeBoneTexture(){return this}}}
 /* gant de la famille : patron cousu (couleur ; relief et rugosité), ou trois teintes sans texture en Low */
 function brMat(k,A){const T=CK.br.D.teintes[k],hq=QL>=1&&A.gl&&A.gn,m=ckStd([T[0],.8,0,hq?'gn':'',1,1.15,1,[0,0,0],0],false,hq?{tile:A.gl}:null);if(hq){m.normalMap=A.gn;m.defines.CK_TILE='1.'}
  else{m.defines.CK_GLO='';for(const i of[1,2])m.userData.U['uG'+i]={value:new THREE.Color(...T[i]).convertSRGBToLinear()}}m.envMapIntensity=.45;m.skinning=true;return m}
-const _brI={steer:0,vf:0,ax:0,ay:0,yv:0,mud:0,tr:0,slip:0,pull:0,syL:0,syR:0,alive:true};
+/* manche : tissu de la combinaison, galon à la seconde couleur du pilote ; mc : dose des correctifs, partagée avec l'ombre portée. Low : ni texture, ni couture, ni correctif */
+function brSuit(m,ga,d,mc,cor){m.skinning=true;m.extensions={derivatives:true};Object.assign(m.defines,{CK_GAL:'',USE_UV:'',CK_DL:'.6'});if(m.defines.CK_HQ!=null){m.defines.CK_SEW='';m.userData.U.uSew={value:ga}}if(cor)m.defines.CK_MAN='';
+ Object.assign(m.userData.U,{uGa:{value:ga},uGm:{value:new THREE.Vector2(d[1],d[2])},uMc:{value:mc}});return m}
+function brDepth(mc){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,skinning:true});m.onBeforeCompile=sh=>{sh.uniforms.uMc={value:mc};ckCor(sh)};return m}
+const _brI={steer:0,vf:0,ax:0,ay:0,yv:0,mud:0,tr:0,slip:0,pull:0,syL:0,syR:0,alive:true,gear:1,up:0,dn:0,thr:0};
+/* levier du poste commun (pièce shifter du kit) : soufflet et tige inclinés, tige allongée jusqu'au pommeau k, embase en b (repère de la voiture) */
+function ckLevier(g,b,k){const o=g.clone(),p=o.attributes.position,d=k.clone().sub(b),M=g.userData.mats,ix=g.index.array,vu=new Uint8Array(p.count);o.userData=Object.assign({},g.userData,{keep:false});
+ for(const r of g.groups){const m=M[r.materialIndex];for(let n=r.start;n<r.start+r.count;n++){const i=ix[n];if(vu[i])continue;vu[i]=1;let x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+  if(m==='ck_rubber'){x+=d.x*y/d.y;z+=d.z*y/d.y}else if(m==='ck_chrome'){const t=(y-.05)/.23;z+=.04*t;y=.05+t*(d.y-.06);x=x*1.2+d.x*y/d.y;z=z*1.2+d.z*y/d.y}else if(m==='ck_bakelite'){x+=d.x;y+=d.y-.295;z+=d.z+.043}
+  p.setXYZ(i,x+b.x,y+b.y,z+b.z)}}o.computeBoundingSphere();o.boundingSphere.radius+=.1;return o}
 const _ckF=new THREE.Vector3(0,0,-1),_ckO=new THREE.Vector3();
 /* tube (longueur 1 suivant +z dans le kit) étiré de a à b, épaisseur r */
 function ckSeg(a,b,r,m){const d=_ckO.subVectors(b,a),l=Math.max(d.length(),.01);m=m||new THREE.Matrix4();m.lookAt(d,new THREE.Vector3(),Math.abs(d.y/l)<.95?THREE.Object3D.DefaultUp:_ckF);
@@ -7284,11 +7361,11 @@ function cockpit(c){if(c.ck)return c.ck;if(!CK.kit)return null;const T=c.T,id=T.
   add=(part,m,parent)=>{const geo=part==='dash'?FM.dash:CK.kit[part],me=new THREE.Mesh(geo,geo.userData.mats.map(matFor));me.name=part;if(m){me.matrixAutoUpdate=false;me.matrix.copy(m)}me.castShadow=HQ;(parent||g).add(me);return me},
   TRS=(p,rx,s)=>{const m=new THREE.Matrix4();if(rx)m.makeRotationX(rx);if(s)m.multiply(_ckM.makeScale(s[0],s[1],s[2]));return m.setPosition(p)};
   let im;const piv=new THREE.Group(),spin=new THREE.Group(),uH={uHd:{value:new THREE.Vector4()},uHr:{value:truck?.235:.18}},hand=m=>{const u=m.userData;m.userData={};const q=own(m.clone());m.userData=u;q.userData={U:Object.assign({},u.U,uH)};q.defines=Object.assign({CK_HND:''},m.defines);q.onBeforeCompile=ckPatchK;return q};g.add(piv);piv.add(spin);ck.piv=piv;ck.spin=spin;
- if(H){/* habitacle modelé : pièces fixes, volant à l'échelle des mains, aiguilles, buste ; grain de la fiche CK.M du même nom, couleur et rugosité du modèle */
+ let put;if(H){/* habitacle modelé : pièces fixes, volant à l'échelle des mains, aiguilles, buste ; grain de la fiche CK.M du même nom, couleur et rugosité du modèle */
   ck.mk=[];ck.dials=[];const HM={},hm=(n,p)=>{const k=n.split('.')[0];if(/^ck_(suit|stripe|webbing|needle|warn)$/.test(k))return matFor(k);if(HM[n])return HM[n];const d=(CK.M[k]||CK.M.ck_plastic).slice();if(!/chrome|alu|mirror/.test(k)){d[0]=new THREE.Color(...p.baseColorFactor).convertLinearToSRGB().toArray();d[1]=p.roughnessFactor}
-   const m=HM[n]=own(ckStd(d,false,k==='ck_fabric'?{cloth:1}:null));m.defines.CK_DL='.75';m.userData.U.uAo.value=.8;if(k==='ck_mark'){m.emissive.setRGB(.75,.9,.6).convertSRGBToLinear();m.emissiveIntensity=0;ck.mk.push(m)}return m},
-   put=(n,parent,at)=>{const G=H[n],me=new THREE.Mesh(G,G.userData.mats.map((q,i)=>hm(q,G.userData.pm[i])));me.name=n;if(at&&G.userData.nd){me.matrixAutoUpdate=false;me.matrix.fromArray(G.userData.nd.matrix)}me.castShadow=HQ;parent.add(me);return me},
-   pose=(o,n)=>{o.matrixAutoUpdate=false;o.matrix.fromArray(H[n].userData.nd.matrix)};
+   const m=HM[n]=own(ckStd(d,false,k==='ck_fabric'?{cloth:1}:null));m.defines.CK_DL='.75';m.userData.U.uAo.value=.8;if(k==='ck_mark'){m.emissive.setRGB(.75,.9,.6).convertSRGBToLinear();m.emissiveIntensity=0;ck.mk.push(m)}return m};
+  put=(n,parent,at)=>{const G=H[n],me=new THREE.Mesh(G,G.userData.mats.map((q,i)=>hm(q,G.userData.pm[i])));me.name=n;if(at&&G.userData.nd&&G.userData.nd.matrix){me.matrixAutoUpdate=false;me.matrix.fromArray(G.userData.nd.matrix)}me.castShadow=HQ;parent.add(me);return me};
+  const pose=(o,n)=>{o.matrixAutoUpdate=false;o.matrix.fromArray(H[n].userData.nd.matrix)};
   im=put('fixe',g);pose(piv,'volant');const v=put('volant',spin);v.material=v.material.map(hand);put('pilote',g,1);
   for(const n in H)if(/^aig_/.test(n)){const p=new THREE.Group(),x=H[n].userData.nd.extras;pose(p,n);g.add(p);ck.dials.push({m:put(n,p),k:{rpm:0,kmh:1,temp:2}[n.slice(4)],max:x.max,a:x.a})}
  }else{
@@ -7302,12 +7379,16 @@ function cockpit(c){if(c.ck)return c.ck;if(!CK.kit)return null;const T=c.T,id=T.
  const wk=truck?'truck':'car',wh=add('wheel_'+wk,null,spin);
  wh.material=wh.material.map(m=>/^ck_(leather|marker|bakelite|alu)$/.test(Object.keys(SM).find(k=>SM[k]===m)||'')?hand(m):m)}
  /* mains et bras du pilote : un maillage à squelette centré sur l'œil (brLaw) ; matières à part : three r128 ne partage pas un programme entre pièces avec et sans os */
- {const bm=CK.kit.bras.userData.mats.map(k=>{const q=k==='ck_glove'?SM[k]:clo(k,k==='ck_suit'?c.pil.s:c.pil.a,k==='ck_suit'?.74:.9);q.skinning=true;return q}),m=new THREE.SkinnedMesh(CK.kit.bras,bm),S=HX.echelle,L=[1,-1].map(s=>Math.min((f.body_in-.06-E.x*s)/S,.42)),W=CK.br.nw(HX.bras||(truck?'truck':x4?'x4':'car'),L,CK.sk.boneMatrices),q=a=>[a[0]*S+E.x,a[1]*S+E.y,a[2]*S+E.z];/* S : volant modelé plus grand, bras à la même échelle */
-  m.name='bras';m.bindMode='detached';m.skeleton=CK.sk;m.frustumCulled=false;m.castShadow=HQ;m.position.copy(E);m.scale.setScalar(S);m.updateMatrix();m.matrixAutoUpdate=false;g.add(m);
+ {/* levier : à portée de la main du côté du centre ; b sa base, k son pommeau */
+  const BK=HX.bras||(truck?'truck':x4?'x4':'car'),LS=HX.echelle,li=E.x>0?1:0,lg=li?-1:1,q0=CK.br.D.lois.levier[BK],HL=H&&H.levier&&H.levier.userData.nd.extras,lk=HL?V3(...HL.pommeau):V3(E.x+lg*q0[0],E.y+q0[1],E.z+q0[2]),lb=HL?V3(...HL.base):V3(clamp(lk.x*.6,-.05,.05),fl+.16,E.z+.42),LK={i:li,n:T.gears.length,k:[(lk.x-E.x)*lg/LS,(lk.y-E.y)/LS,(lk.z-E.z)/LS]};
+  let lm;if(HL)lm=put('levier',g);else{lm=add('shifter');lm.geometry=own(ckLevier(CK.kit.shifter,lb,lk))}lm.matrixAutoUpdate=false;lm.matrix.identity();ck.lev={m:lm,b:lb,k:lk,h:lk.y-lb.y,g:lg*LS,s:LS};
+  const S=HX.echelle,cb=CK.kit.bras,L=[1,-1].map(s=>Math.min((f.body_in-.06-E.x*s)/S,.42)),W=CK.br.nw(BK,L,CK.sk.boneMatrices,LK),q=a=>[a[0]*S+E.x,a[1]*S+E.y,a[2]*S+E.z],/* S : volant modelé plus grand, bras à la même échelle */
+   cor=cb.userData.cor,dg=FC.M.ck_stripe||CK.M.ck_stripe,m=new THREE.SkinnedMesh(cb,cb.userData.mats.map(k=>k==='ck_glove'?SM[k]:brSuit(clo(k,c.pil.s,.74),stripe.color,dg,W.mc,cor)));
+  if(cor&&HQ)m.customDepthMaterial=own(brDepth(W.mc));m.name='bras';m.bindMode='detached';m.skeleton=CK.sk;m.frustumCulled=false;m.castShadow=HQ;m.position.copy(E);m.scale.setScalar(S);m.updateMatrix();m.matrixAutoUpdate=false;g.add(m);
   ck.hd={S:W,h:W.h,mesh:m,bones:CK.sk.boneMatrices,uH:uH.uHd.value,hit:(x,z,v)=>CK.br.hit(W,x,z,v),pt:(s,n)=>n==='ax'?[...W.h[s].ax]:q(W.h[s][n])}}
  if(!H){
  /* siège, harnais et pilote ; levier ; plancher */
- add('seat',TRS(E.clone().add(V3(0,-.8,-.22))));add('shifter',TRS(V3(.02,fl+.16,E.z+.42)));add('floor',TRS(V3(0,fl,E.z+.4),0,[f.body_in*2,1,2.3]));
+ add('seat',TRS(E.clone().add(V3(0,-.8,-.22))));add('floor',TRS(V3(0,fl,E.z+.4),0,[f.body_in*2,1,2.3]));
  /* tablier : ferme le vide entre le plancher et le tableau de bord, en arrière des roues avant */
  {const ax=VEH&&VEH[id]&&VEH[id].axles,zk=Math.max(E.z+.95,Math.min(f.zb-.04,E.z+1.5,ax&&!truck?ax[0]-T.wr-.06:9));add('floor',TRS(V3(0,(fl+f.y0)/2,zk),-Math.PI/2,[f.body_in*2+.2,1,Math.max(.2,f.y0-fl)]))}
  /* rétroviseur au haut du pare-brise ; pare-soleil repliés sous le pavillon, seulement s'ils restent au-dessus du champ de vision */
@@ -7357,7 +7438,7 @@ function cockpit(c){if(c.ck)return c.ck;if(!CK.kit)return null;const T=c.T,id=T.
  /* morceau de garniture coupé plus tard (supGo) : rangé comme les autres */
  ck.add=o=>{c.tilt.updateMatrixWorld(true);inv.copy(c.tilt.matrixWorld).invert();cls(o)};
  g.visible=false;c.tilt.add(g);ckMirs(c,ck,E,im);
- ck.show=v=>{for(const u of ck.mir)u.U.uOk.value=0;cu.value=v;ck.on=v;g.visible=v;for(const m of ck.extra)m.visible=v;for(const m of ck.hide)m.visible=!v;for(const m of ck.int)m.visible=!v;if(v){CK.br.reset(ck.hd.S,c.steer);ck.upd(0)}};
+ ck.show=v=>{for(const u of ck.mir)u.U.uOk.value=0;cu.value=v;ck.on=v;g.visible=v;for(const m of ck.extra)m.visible=v;for(const m of ck.hide)m.visible=!v;for(const m of ck.int)m.visible=!v;if(v){CK.br.reset(ck.hd.S,c.steer,c.gear);ck.upd(0)}};
  ck.upd=dt=>ckUpd(c,ck,dt);ck.dispose=()=>{for(const m of ck.own)m.dispose();for(const m of ck.extra)if(m.parent)m.parent.remove(m)};
  return c.ck=ck}
 /* Préparation de la vue intérieure, hors de la partie : le premier passage en vue ne mesure, ne compile et n'envoie plus rien à la carte graphique.
@@ -7369,7 +7450,9 @@ function ckStep(c){const id=c.T.id;if(!CK.kit)return;if(!ckRdy(id))ckLoad(id);el
 /* volant, mains et bras (brLaw) : lit l'état de la voiture, n'y écrit rien */
 function ckArms(c,ck,dt){const I=_brI,H=ck.hd,S=H.S,w=c.wheels,k=i=>c.lost[i]?1:c.tf[i]===2?.6:c.tf[i]===1?.2:0;I.steer=c.steer;I.vf=c.vf||0;I.ax=c.axL;I.ay=c.ayX;I.yv=c.vs.yv;I.mud=c.mud;I.tr=Math.max(0,1-(c.tar||0)-(c.ice||0));I.slip=c.slipR;I.pull=k(0)-k(1)+.3*(k(2)-k(3));I.alive=c.alive;
  for(let i=0;i<w.length;i++)if(w[i].k===0)I.syL=w[i].lost?0:w[i].sy||0;else if(w[i].k===1)I.syR=w[i].lost?0:w[i].sy||0;
- CK.br.step(S,dt,I);ck.spin.rotation.z=S.th;const[a,b]=S.h;H.uH.set(a.a,Math.PI-b.a,1-a.op,1-b.op)}
+ /* régime qu'impose la vitesse, rapporté aux seuils de la boîte : la main part avant le changement */
+ const T=c.T,sp=Math.abs(c.vf||0)/T.wr*T.fin*9.549/T.red*(c.gear>0?T.gears[c.gear-1]:0);I.gear=c.gear;I.up=sp/.92;I.dn=sp/.42;I.thr=c.in.thr;
+ CK.br.step(S,dt,I);ck.spin.rotation.z=S.th;{const l=ck.lev,e=l.m.matrix.elements,x=S.gk[0]*l.g/l.h,z=S.gk[1]*l.s/l.h;e[4]=x;e[6]=z;e[12]=-x*l.b.y;e[14]=-z*l.b.y}const[a,b]=S.h;H.uH.set(a.a,Math.PI-b.a,1-a.op,1-b.op)}
 function ckUpd(c,ck,dt){ckArms(c,ck,dt);
  /* aiguilles : un peu d'inertie, comme de vraies aiguilles */
  const k=dt>0?Math.min(1,dt*14):1,tg=[c.alive?clamp(c.rpm/ck.tach,0,1.04):0,clamp(Math.abs(c.vf||0)*3.6/ck.spd,0,1.03),clamp(.48+(1-c.hp/100)*.6,0,1),clamp(.92-simT/900,.12,1)];

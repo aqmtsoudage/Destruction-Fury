@@ -1,22 +1,28 @@
-"""Blender 5.3 (bpy) : gants et manches articulés de la vue cockpit, ajoutés à cockpit.glb.
+"""Blender 5.3 (bpy) : gants et manches articulés de la vue cockpit.
 
-Un seul bras (le gauche ; le jeu le recopie en miroir), 20 os, trois niveaux de détail :
-  bras_lo (Low), bras_md (Standard et High), bras_hi (xHigh) : surfaces ck_glove, ck_suit, ck_stripe.
+Un seul bras (le gauche ; le jeu le recopie en miroir), 20 os, un fichier par niveau de détail :
+  bras_lo (Low), bras_md (Standard et High), bras_hi (xHigh sur téléphone et en page web Godot), bras_xh (xHigh sur PC) :
+  surfaces ck_glove et ck_suit.
+Manche : tissu simulé sur un bras anatomique (manches.py) ; quatre correctifs (cibles de déformation : coude tendu, coude
+plié, avant-bras tordu dans chaque sens) que le jeu dose selon l'angle du coude et la torsion. Aucun en Low.
 Main modelée en champ de distance (phalanges, paume, éminence du pouce, manchette), maillée, réduite, dépliée en deux
 patrons (dos et paume, la couture du gant est leur bord), puis posée par calcul sur la section exacte de chaque jante.
-Sorties : cockpit.glb (anciens gants et manche retirés, autres pièces inchangées à l'octet près sauf l'ombre des
-anciens gants cuite sur le volant), bras.json (os, poses, lois du mouvement : lu par les deux jeux),
+Sorties : bras_<niveau>.glb, cockpit.glb (gants et manches retirés, autres pièces inchangées à l'octet près sauf l'ombre des
+anciens gants cuite sur le volant), bras.json (os, poses sur la jante et sur le pommeau du levier, lois du mouvement : lu par les deux jeux),
 ck_gl_<famille>.jpg et ck_gn_<famille>.jpg (couleur ; relief et rugosité : un dessin par famille).
 
 Repère de la main gauche : x vers le pouce, y vers le bout des doigts, z vers le dos ; origine au poignet.
 Os : 0 bras, 1 à 3 avant-bras (torsion répartie), 4 main, 5 à 7 index, 8 à 10 majeur, 11 à 13 annulaire,
 14 à 16 auriculaire, 17 à 19 pouce.
 
-Usage : python3 tools/blender/mains.py (après blend_cockpit.py et post_cockpit.py ; constantes du mouvement : mains_lois.json)
+Usage : python3 tools/blender/mains.py [bras=1 : fichiers bras_* seuls, poses inchangées] (après blend_cockpit.py, post_cockpit.py et manches.py ; constantes du mouvement : mains_lois.json)
 Dépendances : bpy, numpy, Pillow (celles du dossier). Durée : une minute.
 """
 import json, math, os, struct, sys
 import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import manches  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
@@ -37,7 +43,9 @@ WHEELS = {'car': dict(R=0.180, r=0.0155, rz=0.019), 'truck': dict(R=0.235, r=0.0
 BETAS = (0.0, 16.0, 32.0)                       # obliquité de la jante dans la paume (degrés)
 PHIS = (-30.0, 0.0, 30.0)                       # roulis de la main autour de la jante : 3 x 3 poses résolues par volant, mêlées en jeu
 KY = (0.0850, 0.0830, 0.0830)                   # hauteur du point de contact dans la paume, pour chaque obliquité
-LOD = {'hi': (5300, 60, 22), 'md': (2560, 34, 18), 'lo': (1180, 20, 14)}     # triangles du gant, anneaux et côtés de la manche
+LOD = {'xh': (24000, 236, 112), 'hi': (5300, 104, 48), 'md': (2560, 60, 28), 'lo': (1180, 26, 14)}     # triangles du gant, anneaux et côtés de la manche
+GALON = (25.0, 0.0125)                          # bande contrastée : direction (degrés, du pouce vers le dos : la face que voit le pilote), demi-largeur (m)
+FORMES = ('tendu', 'plie', 'pouce', 'paume')    # ordre des correctifs, lu par les deux jeux
 
 
 def norm(v):
@@ -357,52 +365,123 @@ def unfold(p, n):
     return (p[:, 0] + n[:, 0] * o + 0.082) * UVK, 0.985 - (p[:, 1] + n[:, 1] * o + 0.080) * UVK
 
 
-def sleeve(nu, nv):
-    """Manche : du bord intérieur de la manchette (y = -0,046) à l'épaule, plis en travers serrés au poignet et au coude."""
-    ys = -0.046 - 0.544 * np.linspace(0, 1, nu + 1) ** 1.35
-    P = []
-    for i, y in enumerate(ys):
-        a = 2 * math.pi * np.arange(nv + 1) / nv
-        t = -y
-        k = np.interp(t, (0.046, 0.064, 0.10, 0.17, 0.28, 0.36, 0.59), (0.0, 0.10, 0.45, 0.80, 1.0, 1.1, 1.35))
-        rx = 0.0335 + 0.0130 * k
-        rz = 0.0280 + 0.0175 * k
-        cr = 0.65 + 1.0 * math.exp(-((t - 0.095) / 0.035) ** 2) + 0.9 * math.exp(-((t - 0.28) / 0.06) ** 2)
-        cr *= min(1, max(0, (t - 0.062) / 0.012))
-        h = t * 104 + 2.3 * np.sin(a + 0.6) + 1.5 * np.sin(2 * a + 1.1) + 0.7 * np.sin(3 * a + t * 23)      # plis en biais, jamais en anneaux
-        f = 0.0046 * cr * (0.75 + 0.45 * np.sin(a + 2.2 + t * 9)) * (2 * np.abs(np.sin(h / 2)) ** 0.75 - 1.25) + 0.0014 * cr * np.sin(2 * a + t * 37)
-        P.append(np.stack([np.cos(a) * (rx + f), np.full(nv + 1, y), np.sin(a) * (rz + f)], 1))
-    P = np.array(P)
-    dv = np.gradient(P, axis=0)
-    du = np.empty_like(P)
-    du[:, 1:-1] = P[:, 2:] - P[:, :-2]
-    du[:, 0] = du[:, -1] = P[:, 1] - P[:, -2]
-    N = norm(np.cross(du, dv))
-    if (N[nu // 2, :, 0] * P[nu // 2, :, 0]).sum() < 0:
-        N = -N
-    uv = np.stack(np.broadcast_arrays(np.linspace(0, 1, nv + 1)[None] * 0.27 * 1.7, -ys[:, None] * 1.7), 2)
-    F, S = [], []
-    band = int(round(nv * 0.07))                 # bande contrastée : côté pouce, un peu vers le dos, la face que voit le pilote
-    for i in range(nu):
-        for j in range(nv):
-            q = [i * (nv + 1) + j, i * (nv + 1) + j + 1, (i + 1) * (nv + 1) + j + 1, (i + 1) * (nv + 1) + j]
-            n = np.cross(P.reshape(-1, 3)[q[1]] - P.reshape(-1, 3)[q[0]], P.reshape(-1, 3)[q[2]] - P.reshape(-1, 3)[q[0]])
-            if n.dot(N[i, j]) < 0:
-                q = q[::-1]
-            F += [(q[0], q[1], q[2]), (q[0], q[2], q[3])]
-            S += [j == band] * 2
-    P, N = P.reshape(-1, 3), N.reshape(-1, 3)
-    W = np.zeros((len(P), 20))
-    t = -P[:, 1]
-    sm = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
-    up = sm((t - ARM_F) / 0.10 + 0.5)
-    c = (0.042, 0.140, 0.238)                    # torsion répartie sur trois os
-    W[:, 3] = np.clip((c[1] - t) / (c[1] - c[0]), 0, 1)
-    W[:, 1] = np.clip((t - c[1]) / (c[2] - c[1]), 0, 1)
-    W[:, 2] = 1 - W[:, 3] - W[:, 1]
-    W[:, 1:4] *= (1 - up)[:, None]
-    W[:, 0] = up
-    return P, N, uv.reshape(-1, 2), np.array(F), np.array(S), top4(W)
+def rangs(nu):
+    """Distances au poignet des anneaux : serrés sur l'avant-bras et le coude, lâches vers l'épaule que le pilote ne voit pas."""
+    x = np.linspace(manches.T0, manches.T1, 600)
+    c = np.cumsum(np.interp(x, (.05, .36, .44, .60), (1.0, 1.0, .55, .35)))
+    return np.interp(np.linspace(c[0], c[-1], nu), c, x)
+
+
+def normales(P):
+    """Normales d'une grille (anneaux, côtés, 3) fermée en tour."""
+    n = np.cross(np.roll(P, -1, 1) - np.roll(P, 1, 1), np.gradient(P, axis=0))
+    n = norm(n)
+    return -n if ((P - P.mean(1, keepdims=True)) * n).sum() < 0 else n
+
+
+_ombre = {}
+
+
+def ombre(F, a0):
+    """Occlusion au creux des plis (rayons de 4 cm, pose habituelle au volant), sur la grille de la simulation."""
+    if 'a' not in _ombre:
+        from mathutils import Vector
+        from mathutils.bvhtree import BVHTree
+        G = F['base']
+        nu, nv, _ = G.shape
+        t = np.repeat(np.linspace(manches.T0, manches.T1, nu), nv)
+        P = manches.pose(G.reshape(-1, 3), manches.poids(t), manches.os_(*manches.BASE)).reshape(nu, nv, 3)
+        N = normales(P)
+        i, j = (v.ravel() for v in np.meshgrid(np.arange(nu - 1), np.arange(nv), indexing='ij'))
+        k = (j + 1) % nv
+        bv = BVHTree.FromPolygons([Vector(v) for v in P.reshape(-1, 3)], np.stack([i * nv + j, i * nv + k, (i + 1) * nv + k, (i + 1) * nv + j], 1).tolist())
+        q = np.arange(32) + 0.5
+        ph, th = np.arccos(1 - q / 32), 2 * math.pi * q * 2 / (1 + 5 ** 0.5)
+        d = np.stack([np.cos(th) * np.sin(ph), np.sin(th) * np.sin(ph), np.cos(ph)], 1)
+        o = np.empty(nu * nv)
+        for m, (p, n) in enumerate(zip(P.reshape(-1, 3), N.reshape(-1, 3))):
+            a = norm(np.cross(n, (0.31, 0.92, 0.23)))
+            b = Vector(p + n * 0.0008)
+            h = 0
+            for r in d @ np.stack([a, np.cross(n, a), n], 1).T:
+                z = bv.ray_cast(b, Vector(r), 0.04)
+                h += 0 if z[0] is None else 1 - z[3] / 0.04
+            o[m] = 1 - h / 32
+        _ombre['a'] = np.clip(o * 1.06, 0, 1).reshape(nu, nv, 1) ** 2
+    return _ombre['a']
+
+
+def sleeve(nu, nv, fin):
+    """Manche simulée (manches.npz) relue à nu anneaux de nv côtés : (P, N, uv, couleur, os, poids, triangles, correctifs (dP, dN)).
+    uv : u en travers depuis l'axe du galon, v le long du bras, en mètres x 1,7. Couleur : R occlusion, G distance à la couture
+    de dessous (255 pour 2 cm). fin : fronces le long des coutures."""
+    F = manches.lit()
+    a0 = GALON[0] * D
+    t = rangs(nu)
+    # le galon est cousu droit : ses colonnes compensent les petits glissements du tissu en travers (moyenne sur 9 cm)
+    tr = np.linspace(manches.T0, manches.T1, 300)
+    g = manches.affine(F['base'], tr, np.array([a0]))[:, 0]
+    g = np.unwrap(np.arctan2(g[:, 2], g[:, 0]))
+    k = np.exp(-((tr[:, None] - tr) / .045) ** 2)
+    A = a0 + 2 * math.pi * np.arange(nv) / nv + .85 * np.interp(t, tr, (k @ g) / k.sum(1) - g)[:, None]
+    per = np.interp(t, (.046, .10, .20, .30, .42, .60), (.215, .245, .295, .305, .335, .395))
+    x = np.minimum(np.arange(nv + 1), nv - np.arange(nv + 1))[None] / nv * per[:, None]      # distance au galon, le long du tissu
+    B = manches.poids(t)
+    P, N = {}, {}
+    for k, G in F.items():
+        p = manches.affine(G, t, A)
+        os_ = manches.os_(*(manches.BASE if k == 'base' else manches.POSES[k]))
+        M = np.einsum('uk,kij->uij', B, os_)
+        q = np.einsum('uij,uvj->uvi', M[:, :, :3], p) + M[:, None, :, 3]
+        n = normales(q)
+        if fin:                                   # fronces du fil : un demi-millimètre, serrées contre les coutures
+            e = x[:, :-1]
+            y = t[:, None] / 0.0125 * 2 * math.pi
+            f = lambda d, ph: np.exp(-(d / .0075) ** 2) * np.sin(y + ph + 1.3 * np.sin(y * .23)) * .00045
+            q = q + n * (f(np.abs(e - GALON[1]), 0) + f(per[:, None] / 2 - e, 2) - .0007 * np.exp(-(np.abs(e - GALON[1]) / .0016) ** 2))[..., None]
+            n = normales(q)
+        # épaule : le tube se ferme en dôme, hors de vue du pilote
+        c = q[-1].mean(0)
+        ax = norm(q[-1].mean(0) - q[-3].mean(0))
+        q = np.concatenate([q, [c + (q[-1] - c) * r + ax * h for r, h in ((.86, .014), (.5, .026), (.02, .031))]])
+        n = np.concatenate([n, [norm(n[-1] * r + ax * h) for r, h in ((.8, .5), (.4, .9), (0, 1))]])
+        Mi = np.linalg.inv(np.concatenate([M, np.repeat(M[-1:], 3, 0)])[:, :, :3])
+        T = np.concatenate([M, np.repeat(M[-1:], 3, 0)])[:, None, :, 3]
+        per_ = lambda a: np.concatenate([a, a[:, :1]], 1).reshape(-1, 3)
+        P[k] = per_(np.einsum('uij,uvj->uvi', Mi, q - T))
+        N[k] = per_(norm(np.einsum('uij,uvj->uvi', Mi, n)))
+    ao = manches.affine(ombre(F, a0), t, A)[..., 0]
+    ao = ao * np.clip((t - 0.052) / 0.028, 0.25, 1)[:, None]
+    ao = np.concatenate([ao, np.repeat(ao[-1:], 3, 0)])
+    ao = np.clip(np.concatenate([ao, ao[:, :1]], 1), 0, 1).ravel()
+    t3 = np.concatenate([t, t[-1] + np.array((.014, .030, .046))])
+    p3 = np.concatenate([per, per[-1] * np.array((.9, .6, .3))])
+    w = np.where(np.arange(nv + 1) <= nv / 2, np.arange(nv + 1), np.arange(nv + 1) - nv) / nv
+    u = w[None] * p3[:, None]
+    # la couture de dessous tombe sur une colonne : sommets doublés, u change de signe
+    h = nv // 2
+    order = list(range(h + 1)) + list(range(h, nv + 1))
+    pick = lambda a: a.reshape(nu + 3, nv + 1, -1)[:, order].reshape(-1, a.shape[-1] if a.ndim > 1 else 1)
+    u = u[:, order]
+    u[:, h + 1] = -p3 / 2
+    uv = np.stack([u, np.repeat(t3[:, None], nv + 2, 1)], 2) * 1.7
+    cou = np.clip((p3[:, None] / 2 - np.abs(u)) / 0.02, 0, 1).ravel()
+    W = np.zeros(((nu + 3) * (nv + 2), 20))
+    W[:, :4] = np.repeat(manches.poids(np.minimum(t3, manches.T1)), nv + 2, 0)
+    P, N = {k: pick(a) for k, a in P.items()}, {k: pick(a) for k, a in N.items()}
+    i, j = (v.ravel() for v in np.meshgrid(np.arange(nu + 2), [c for c in range(nv + 1) if c != h], indexing='ij'))
+    m = nv + 2
+    q = np.stack([i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j], 1)
+    p = P['base']
+    f = np.cross(p[q[:, 1]] - p[q[:, 0]], p[q[:, 2]] - p[q[:, 0]])
+    if (f * N['base'][q[:, 0]]).sum() < 0:
+        q = q[:, ::-1]
+    # chaque carreau est coupé suivant sa diagonale la plus courte : les plis en biais restent nets
+    d = np.linalg.norm(p[q[:, 0]] - p[q[:, 2]], axis=1) <= np.linalg.norm(p[q[:, 1]] - p[q[:, 3]], axis=1)
+    T = np.concatenate([np.where(d[:, None], q[:, [0, 1, 2]], q[:, [0, 1, 3]]), np.where(d[:, None], q[:, [0, 2, 3]], q[:, [1, 2, 3]])], 1).reshape(-1, 3)
+    col = np.stack([pick(ao[:, None])[:, 0], cou, cou * 0, cou * 0 + 1], 1)
+    J, w4 = top4(W)
+    return p, N['base'], uv.reshape(-1, 2), col, J, w4, T, [(P[k] - p, N[k] - N['base']) for k in FORMES]
 
 
 # ---------------------------------------------------------------- prise : pose des doigts sur la section exacte de la jante
@@ -459,6 +538,74 @@ def solve(P, J, w, W, beta, phi):
             best = (q, c)
     pose[4] = best[0]
     return pose, zp, best[1]
+
+
+def lever_frame(q):
+    """Repère de la main (colonnes x pouce, y doigts, z dos) posée sur le levier, dans la voiture (main gauche, levier vers +x) :
+    q = lacet vers l'extérieur, tangage, roulis du dos vers l'extérieur (degrés)."""
+    a, b, c = (v * D for v in q[:3])
+    y = np.array((math.sin(a) * math.cos(b), math.sin(b), math.cos(a) * math.cos(b)))
+    x0 = norm(np.cross(y, (0, 1.0, 0)))
+    z0 = np.cross(x0, y)
+    return np.stack([x0 * math.cos(c) - z0 * math.sin(c), y, z0 * math.cos(c) + x0 * math.sin(c)], 1)
+
+
+def knob_d(X, c, up, k):
+    """Distance signée (m) au pommeau (ellipsoïde de révolution d'axe up, centre c) et à sa tige."""
+    q = X - c
+    h = q @ up
+    r = np.linalg.norm(q - h[:, None] * up, axis=1)
+    e = ell2(r, h, k['r'], k['h'])
+    t = np.where(h < 0, r - k['tige'], np.hypot(r, h))
+    return np.minimum(e, t)
+
+
+def solve_lever(P, J, w, lev):
+    """Pose de la main sur le pommeau : paume et base des doigts au contact, doigts coulés autour, pouce du côté du pilote.
+    Rend 25 angles et le centre du pommeau dans le repère de la main."""
+    k = lev['pommeau']
+    up = lever_frame(lev['main']).T @ np.array((0, 1.0, 0))
+    dom = J[:, 0]
+    pose = np.zeros((5, 5))
+    pose[:, 0] = (-7, -1, 6, 13, 0)
+    pose[:4, 2:] = (30, 34, 18)
+    pose[4] = (-6, 0, 4, 12, 12)
+    pal = (dom == 4) & (P[:, 1] > 0.02)
+    lo, hi = 0.0, 0.09
+    at = lambda z: np.array((lev['paume'][0], lev['paume'][1], -z))
+    for _ in range(24):
+        z = (lo + hi) / 2
+        lo, hi = (z, hi) if knob_d(P[pal], at(z), up, k).min() < -0.0015 else (lo, z)
+    c = at(z)
+    prev = np.array((34.0, 40.0, 22.0))
+    for f in range(4):
+        sel = (dom >= 5 + 3 * f) & (dom <= 7 + 3 * f)
+        Ps, Js, ws, ds = P[sel], J[sel], w[sel], dom[sel] - 5 - 3 * f
+
+        def cost(q):
+            pose[f, 2:] = q
+            d = knob_d(skin(Ps, Js, ws, bones(pose)), c, up, k)
+            e = np.array([d[ds == j].min() for j in range(3)]) * 1e3 + 0.7
+            v = (np.minimum(e, 0) ** 2).sum() * 8 + (np.clip(e, 0, 14) ** 2 * (0.5, 0.9, 0.5)).sum() * 0.35
+            for a, (lo_, hi_) in zip(q, ((8, 80), (12, 85), (6, 55))):
+                v += max(0, lo_ - a, a - hi_) ** 2 * 0.6
+            return v + 0.02 * ((q - prev) ** 2).sum() + 0.02 * (q[2] - 0.6 * q[1]) ** 2
+        pose[f, 2:] = prev = min((nelder(cost, np.array(s0, float), 12.0, 130) for s0 in ((34, 40, 22), (55, 45, 25), (20, 60, 35))), key=lambda r: r[1])[0]
+    th = dom >= 17
+    Ti = skin(P[(dom >= 5) & (dom <= 10)], J[(dom >= 5) & (dom <= 10)], w[(dom >= 5) & (dom <= 10)], bones(pose))[::3]
+
+    def cost(q):
+        pose[4] = q
+        X = skin(P[th], J[th], w[th], bones(pose))
+        d = knob_d(X, c, up, k)
+        t = dom[th] == 19
+        e = math.sqrt(((X[::3, None] - Ti[None]) ** 2).sum(2).min())
+        v = (np.maximum(-0.0008 - d, 0).max() * 1e3) ** 2 * 6 + (abs(d[t].min() + 0.0005) * 1e3) ** 2 * 0.7 + max(0, 0.004 - e) * 6e3
+        for a, (lo_, hi_) in zip(q, ((-30, 30), (-40, 40), (-20, 40), (6, 50), (10, 50))):
+            v += max(0, lo_ - a, a - hi_) ** 2 * 0.5
+        return v + 0.012 * (q ** 2).sum()
+    pose[4] = min((nelder(cost, np.array(s0, float), 12.0, 200) for s0 in ((0, 0, 5, 14, 12), (15, 10, 20, 20, 15), (-15, -10, 5, 25, 20))), key=lambda r: r[1])[0]
+    return pose, c
 
 
 def nelder(f, x0, step, it):
@@ -790,7 +937,7 @@ def rim_mesh(W, beta, phi, K, zp, nu=40, nv=16):
     return V.reshape(-1, 3), F
 
 
-def arm(P, T, nu, nv, pose, zp):
+def arm(P, T, nu, nv, pose, zp, niveau):
     """Un bras complet, prêt pour le glb : liste de surfaces (matière, positions, normales, uv, couleur, os, poids, triangles)."""
     N = grad(P)
     J, w = weights(P)
@@ -810,16 +957,66 @@ def arm(P, T, nu, nv, pose, zp):
     pip = np.exp(-((flat[:, 1] + 0.0520) / 0.0080) ** 4)
     col = np.stack([ao[src], lea, pip, np.ones(len(src))], 1)
     S = [('ck_glove', P[src], N[src], uv, col, J[src], w[src], tris)]
-    p, nn, uv, F, st, (Js, ws) = sleeve(nu, nv)
-    a = np.clip((-p[:, 1] - 0.052) / 0.028, 0.25, 1)
-    col = np.stack([a, a * 0, a * 0, a * 0 + 1], 1)
-    for name, f in (('ck_suit', F[~st]), ('ck_stripe', F[st])):
-        uq, inv = np.unique(f, return_inverse=True)
-        S.append((name, p[uq], nn[uq], uv[uq], col[uq], Js[uq], ws[uq], inv.reshape(-1, 3)))
-    return S
+    m = sleeve(nu, nv, niveau == 'xh')
+    return S + [('ck_suit', *m[:7], m[7] if niveau != 'lo' else None)]
 
 
-def patch(arms):
+def ecrit(nom, S):
+    """Un bras dans son fichier, assets et docs : bras_<niveau>.glb. Correctifs : cibles de déformation, positions en int16 et normales en
+    int8 normalisés (KHR_mesh_quantization), quatre composantes par pas pour rester alignées."""
+    out, views, accs, prims, mats = bytearray(), [], [], [], []
+
+    def acc(a, ct, ty, target=34962, pas=0, **k):
+        while len(out) % 4:
+            out.append(0)
+        views.append(dict(buffer=0, byteOffset=len(out), byteLength=a.nbytes, target=target, **({'byteStride': pas} if pas else {})))
+        out.extend(a.tobytes())
+        accs.append(dict(bufferView=len(views) - 1, componentType=ct, count=len(a), type=ty, **k))
+        return len(accs) - 1
+    lim = lambda a: dict(min=[float(x) for x in a.min(0)], max=[float(x) for x in a.max(0)])
+    for mat, P, N, uv, col, J, w, T, *cor in S:
+        q = np.floor(w * 255 + 0.5).astype(int)
+        q[:, 0] += 255 - q.sum(1)
+        P = P.astype('<f4')
+        at = dict(POSITION=acc(P, 5126, 'VEC3', **lim(P)), NORMAL=acc(N.astype('<f4'), 5126, 'VEC3'), TEXCOORD_0=acc(uv.astype('<f4'), 5126, 'VEC2'),
+                  COLOR_0=acc((np.clip(col, 0, 1) * 255 + 0.5).astype('u1'), 5121, 'VEC4', normalized=True), JOINTS_0=acc(np.where(q > 0, J, 0).astype('u1'), 5121, 'VEC4'),
+                  WEIGHTS_0=acc(q.astype('u1'), 5121, 'VEC4', normalized=True))
+        c32 = len(P) > 65535
+        pr = dict(attributes=at, indices=acc(T.ravel().astype('<u4' if c32 else '<u2'), 5125 if c32 else 5123, 'SCALAR', 34963), material=len(mats))
+        mats.append(dict(name=mat))
+        if cor and cor[0]:
+            pr['targets'] = []
+            for dp, dn in cor[0]:
+                x = np.zeros((len(dp), 4), '<i2')
+                x[:, :3] = np.round(dp * 32767)
+                y = np.zeros((len(dp), 4), 'i1')
+                y[:, :3] = np.round(np.clip(dn, -1, 1) * 127)
+                b = x[:, :3] / 32767
+                pr['targets'].append(dict(POSITION=acc(x, 5122, 'VEC3', pas=8, normalized=True, **lim(b)), NORMAL=acc(y, 5120, 'VEC3', pas=4, normalized=True)))
+        prims.append(pr)
+    k = max(len(p.get('targets', ())) for p in prims)
+    for p in prims:                               # une cible par surface, même vide : le nombre doit être le même partout
+        if k and 'targets' not in p:
+            n = accs[p['attributes']['POSITION']]['count']
+            z = dict(POSITION=acc(np.zeros((n, 4), '<i2'), 5122, 'VEC3', pas=8, normalized=True, min=[0.0] * 3, max=[0.0] * 3), NORMAL=acc(np.zeros((n, 4), 'i1'), 5120, 'VEC3', pas=4, normalized=True))
+            p['targets'] = [z] * k
+    while len(out) % 4:
+        out.append(0)
+    m = dict(name=nom, primitives=prims, **(dict(weights=[0.0] * k, extras=dict(targetNames=list(FORMES))) if k else {}))
+    G = dict(asset=dict(version='2.0', generator='mains.py'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name=nom, mesh=0)], meshes=[m], materials=mats, accessors=accs,
+             bufferViews=views, buffers=[dict(byteLength=len(out))])
+    if k:
+        G['extensionsUsed'] = ['KHR_mesh_quantization']      # pas « required » : Godot lit ces formats, mais refuse le fichier s'il l'exige
+    js = json.dumps(G, separators=(',', ':')).encode()
+    js += b' ' * (-len(js) % 4)
+    b = struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(out)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(out), b'BIN\0') + bytes(out)
+    for p in (os.path.join(CK, nom + '.glb'), os.path.join(ROOT, 'docs', 'veh', nom + '.glb')):
+        open(p, 'wb').write(b)
+    return dict(octets=len(b), triangles=2 * sum(len(s_[7]) for s_ in S))
+
+
+def patch():
+    """cockpit.glb sans gants ni manches : ils ont leurs fichiers."""
     path = os.path.join(CK, 'cockpit.glb')
     b = open(path, 'rb').read()
     jl = struct.unpack('<I', b[12:16])[0]
@@ -853,28 +1050,6 @@ def patch(arms):
             p['indices'] = copy(p['indices'])
         meshes.append(m)
         nodes.append(dict(n, mesh=len(meshes) - 1))
-    mats = {m['name']: i for i, m in enumerate(G['materials'])}
-
-    def acc(a, ct, ty, norm_=False, mm=False, target=34962):
-        d = dict(bufferView=view(a.tobytes(), target), componentType=ct, count=len(a), type=ty)
-        if norm_:
-            d['normalized'] = True
-        if mm:
-            d.update(min=[float(x) for x in a.min(0)], max=[float(x) for x in a.max(0)])
-        accs.append(d)
-        return len(accs) - 1
-    for name, S in arms.items():
-        pr = []
-        for mat, P, N, uv, col, J, w, T in S:
-            q = np.floor(w * 255 + 0.5).astype(int)
-            q[:, 0] += 255 - q.sum(1)
-            j = np.where(q > 0, J, 0)
-            at = dict(POSITION=acc(P.astype('<f4'), 5126, 'VEC3', mm=True), NORMAL=acc(N.astype('<f4'), 5126, 'VEC3'), TEXCOORD_0=acc(uv.astype('<f4'), 5126, 'VEC2'),
-                      COLOR_0=acc((np.clip(col, 0, 1) * 255 + 0.5).astype('u1'), 5121, 'VEC4', True), JOINTS_0=acc(j.astype('u1'), 5121, 'VEC4'),
-                      WEIGHTS_0=acc(q.astype('u1'), 5121, 'VEC4', True))
-            pr.append(dict(attributes=at, indices=acc(T.ravel().astype('<u2'), 5123, 'SCALAR', target=34963), material=mats[mat]))
-        meshes.append(dict(name=name, primitives=pr))
-        nodes.append(dict(name=name, mesh=len(meshes) - 1))
     while len(out) % 4:
         out.append(0)
     G.update(nodes=nodes, meshes=meshes, accessors=accs, bufferViews=views, buffers=[dict(byteLength=len(out))])
@@ -924,6 +1099,11 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     V, Q = surface_nets(0.0014)
     L = {k: decimate(V, Q, n) for k, (n, _, _) in LOD.items()}
+    if 'bras=1' in sys.argv:                     # maillages seuls : poses reprises de bras.json
+        g = json.load(open(os.path.join(CK, 'bras.json'), encoding='utf-8'))['prise']['car'][1][1]
+        for k in LOD:
+            print('bras_' + k, ecrit('bras_' + k, arm(*L[k], LOD[k][1], LOD[k][2], np.array(g['a']), g['z'], k)), flush=True)
+        return
     P, T = L['hi']
     J, w = weights(P)
     keys = [(k, b, f) for k in WHEELS for b in BETAS for f in PHIS]
@@ -932,7 +1112,9 @@ def main():
     pose, zp, _ = R[('car', 16.0, 0.0)]
     u = np.concatenate([unfold(p, n) for p, n in [patron(V, grad(V), np.ones(len(V), bool))[1:]]])
     assert u.min() > 0.005 and u[0].max() < 0.497 and u[1].max() < 0.995, (u.min(1), u.max(1))
-    size = patch({'bras_' + k: arm(*L[k], LOD[k][1], LOD[k][2], pose, zp) for k in ('lo', 'md', 'hi')})
+    size = patch()
+    for k in LOD:
+        print('bras_' + k, ecrit('bras_' + k, arm(*L[k], LOD[k][1], LOD[k][2], pose, zp, k)), flush=True)
     paint(V, Q)
     r = lambda a, n=5: [r(x, n) for x in a] if isinstance(a, (list, tuple, np.ndarray)) else round(float(a), n)
     data = dict(bras=ARM_U, avant=ARM_F, doigts=[dict(p=r(f[1]), l=r(f[2]), b=r(base_frame(k).ravel())) for k, f in enumerate(FING)], repos=r(REST),
@@ -940,6 +1122,8 @@ def main():
                 obl=BETAS, roulis=PHIS, ky=KY,
                 prise={k: [[dict(z=r(R[(k, b, f)][1]), a=r(R[(k, b, f)][0], 2)) for f in PHIS] for b in BETAS] for k in WHEELS})
     data.update(json.load(open(os.path.join(HERE, 'mains_lois.json'), encoding='utf-8')))
+    pose, c = solve_lever(P, J, w, data['lois']['levier'])
+    data['levier'] = dict(a=r(pose, 2), c=r(c))
     js = json.dumps(data, separators=(',', ':'), ensure_ascii=False)
     for p in (os.path.join(CK, 'bras.json'), os.path.join(ROOT, 'docs', 'veh', 'bras.json')):
         open(p, 'w', encoding='utf-8').write(js)

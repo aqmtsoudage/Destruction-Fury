@@ -112,6 +112,7 @@ Chaque pièce se pose sur la surface par projection (`kit.pts`, `kit.patch`, `ki
 - `intv=1` montre l'habitacle par les vitres dès Standard.
 - **Vue cockpit** : une fois le modèle fini, `tools/blender/habitacle_ck.py` en tire `hab_<id>.glb`, commun à toutes les qualités, et la clé `hab` de la fiche (`TYPES` web, `VehicleTypes.TYPES` Godot) le met à la place du poste commun. À préparer dans le modèle : `src=(grandeur, fin d'échelle)` sur chaque `g1_cadran` à aiguille vivante (`rpm`, `kmh`, `temp`) et `S['ckw']`, les places des huit témoins. À remplir dans `FICHES` : centre, inclinaison et rayon du volant, loi des bras, miroir, matières.
   - L'œil est calculé depuis le volant, avec l'échelle qui amène sa jante au rayon du kit : aucune prise nouvelle dans `mains.py`. Vérifier qu'il tombe à hauteur des yeux du pilote et sous le ciel de toit.
+  - **Levier de vitesse** : la clé `levier=(base, pommeau)` de la fiche sort soufflet, tige et pommeau dans un nœud `levier` à part, que la main du pilote déplace. Pommeau d'environ 2,6 cm de rayon, à moins de 60 cm de l'épaule ; rien autour sur 5 cm. Sans cette clé, le jeu garde le levier du poste commun.
   - Bout des branches pincé sous la jante (`habitacle_ck.py`) : sinon le gant les touche en se replaçant à mi-braquage.
   - Les noirs du modèle sont relevés (`noir`, `ciel`) et l'occlusion est cuite avec la part de dehors vue par les vitres : sans cela, l'intérieur est un aplat noir en plein jour.
   - Rétroviseurs vivants : le jeu remplace la matière `ck_mirror` de l'habitacle et la glace de `mirL` et `mirR` par une image de l'arrière. La glace extérieure a sa propre matière (`glace`, `mirg`…), d'un seul tenant, tournée vers l'arrière et devant sa coque. Preuve : `miroirs_web.js` et `miroirs.gd` à OK, images regardées.
@@ -144,6 +145,10 @@ Sens de chaque clé : [Dégâts](../../../guides/agents/degats.md#coque-étanche
 ## 9. Nouveautés à reprendre
 
 Ce que le chantier `g1` a ajouté au dépôt. Sans la clé ou l'inscription, un véhicule ne change pas ; un véhicule nouveau ou refait s'en sert.
+
+### Bras du pilote (tous les véhicules)
+
+La manche est un tissu simulé (`tools/blender/manches.py`) sur un bras anatomique, avec ses correctifs selon le coude et la torsion ; un véhicule n'a rien à fournir. Même méthode pour tout autre tissu porté par le pilote : simuler à la pose vue en jeu, garder l'écart aux poses extrêmes, laisser le jeu doser. Pièges rencontrés : un tissu qui ne fait que freiner sur la peau glisse et s'entasse au coude, il lui faut une accroche ; une grille trop fine donne des griffures, simuler vers 4 mm puis affiner en courbes ; un galon qui suit chaque glissement ondule, le redresser.
 
 ### Clés de la fiche `SPEC0`
 
