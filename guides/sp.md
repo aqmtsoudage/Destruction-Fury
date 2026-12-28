@@ -35,3 +35,14 @@ Alpine A110 de 2017 à 2022, version de base (ni S ni GT), volant à gauche. Qua
 - Pas de clé pour une boîte à touches ou à palettes : la main quitte le volant pour la touche D à chaque rapport, alors que la vraie voiture passe seule ou aux palettes. À prévoir dans `box` et `ckHab` (`docs/index.html`), `_box` (`car_cockpit.gd`), avec une valeur de `hab` qui supprime le geste.
 - La jante de la vue cockpit est ronde, commune à tous (`tore` de `habitacle_ck.py`). Le méplat de l'A110 n'existe que sur le volant vu de dehors.
 - `etancheite_web.js` reprend son rayon 30 µm après une face vue de dos : il saute la jumelle d'une face doublée par `deux`. Correction proposée : dans `voir`, reprendre au même `t` en ignorant la seule face touchée.
+
+## Mesures
+
+| | Standard avant | Standard après | xHigh avant | xHigh après |
+|---|---|---|---|---|
+| Triangles | 48 981 | 49 815 | 98 336 | 119 281 |
+| Matières / objets | 25 / 50 | 25 / 52 | 25 / 51 | 25 / 53 |
+| Paquet web (octets) | 465 602 | 492 318 | 870 214 | 1 106 999 |
+| Temps d'image, sept `sp` (rendu logiciel) | 886 ms | 969 ms | pas de hausse mesurable | |
+
+Standard est à 185 triangles de sa limite et à celle de 25 matières : tout ajout se paie par un retrait.
