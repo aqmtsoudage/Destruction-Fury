@@ -7196,3 +7196,20 @@ Claude Code · `claude/tender-turing-fzsdmw` · documentation seulement · suite
 - **Images regardées en plus** — Godot Standard : `o6` en Compatibilité, volant à droite, main gauche au levier ; `ht` en rendu Mobile, celui du jeu sur PC.
 - **Non vérifié** — iPhone, Mac, carte graphique réelle, export web de Godot, multijoueur ; coût dans Godot non mesuré.
 - **Fusion demandée par le propriétaire** — `main` intégré ([45a90d5](https://github.com/aqmtsoudage/Destruction-Fury/commit/45a90d5), PR 275), conflits dans `log.md` et `REPRISE.md` seulement, les deux côtés gardés. Rejoués sur le résultat, Standard, sans erreur : `mains_web.js` et `mains.gd` (`ht`, `g1`, `tr`, comparés ; `partie` sur `ht` et `g1`), `cockpit_fit` (`ht`, `x4`, `tr`, `g1`, `o6`), `miroirs_web.js` (`g1`), `lots_web.js` (`x4`, `g1`, 0 écart), `enfoncement_web.js` et `enfoncement.gd` (`g1`, `x4`, `ht`).
+
+## 28 décembre 2026 — Balèze (rm) · Habitacle fermé, vrai moteur, intérieur et vue cockpit
+
+Claude Code · `claude/friendly-hopper-g11ej9` · base [90e73d18](https://github.com/aqmtsoudage/Destruction-Fury/commit/90e73d18) (`main`, PR 276) · Web et Godot · suite des PR 88, 180 et 203
+
+- **Avant.** Tablier et passages de roue ouverts sur l'habitacle : `etancheite_web.js` en échec sur les 13 états, dans les deux qualités (3 à 5 ‰ depuis les places). Moteur commun, sièges simplifiés, poste de conduite commun. Standard 49 821 triangles, 51 groupes ; xHigh 147 279, 51 groupes ; 24 matières.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `RM` et fiche `rm` seulement —
+  - Coque étanche : `rm_coque`, `rm_demibloc`, `rm_anneau`, `rm_capot`, `rm_hcr`, `rm_lat`, contour `RM_GATE`. Tablier, auvent, plancher, joues, quatre feuillures de porte, passages de roue avant, façade de radiateur, doublure du capot. La cabine et la benne étaient déjà des tôles fermées.
+  - Moteur : `rm_mat`, `rm_moteur`. V8 de 5,7 l longitudinal et ses organes ; radiateur, buse et ventilateur rangés dans `coque` pour s'écraser avec la face avant.
+  - Intérieur : `rm_interieur` et ses fonctions (`rm_planche`, `rm_volant`, `rm_console`, `rm_siege2`, `rm_sieges`, `rm_garnitures`, `rm_habillage`, `rm_divers`, `rm_pilote`). `rm_embrasure` : bande entre une vitre et la garniture. Remplacent `rm_cabine` et `rm_siege`.
+  - Allègement : `rm_cach` étendu, `rm_caches`, `rm_enfouies` retirent les facettes que rien ne montre. Ancien dessous lisse du nez retiré : il traversait le ventilateur.
+  - Fiche : `interieur`, `hidfix`, `intv`, `nm`, `tient`, `capot`, `hcb`, `hcr`, `gate`, `gaten`, `lat`, `tab`, `aonu`, `hidao`, `aolis`, `aopart`, `aok`, `aofix`, `fusmat`, `checkw_extra`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** — fiche `rm` ; clé facultative `molette` : commande de boîte ronde au lieu d'un levier. Sans elle, rien ne change (`g1`).
+- **[docs/index.html](docs/index.html)** (`TYPES.rm`, `hab:1`) et **[scripts/data/vehicle_types.gd](scripts/data/vehicle_types.gd)** (`rm`, `"hab": true`) — une clé chacun, aucun code commun ni donnée d'équilibre touchés.
+- **Paquets** (`IDS=rm`) — `docs/veh/{std,xq}/rm.dfv.gz`, `assets/vehicles/rm.glb`, `assets/vehicles/xq/rm.glb`, bloc `rm` de `vehicles_meta.gd`, `hab_rm.glb` et `docs/veh/hab_rm.glb.gz`.
+- **Guides** — limite xHigh portée à 200 000 triangles ([véhicules](guides/agents/vehicules.md), [véhicule de référence](tools/blender/prompts/vehicule-de-reference.md)).
+- **Point d'étape.** Paquets finaux faits. Réussis avant la dernière retouche du nez : `mains_web.js`, `mains.gd`, `miroirs`, `pilote` q1 et q3, `cockpit_fit`, `cockpit_match`, `lots`, `crush_box`, `roof_crush`, `echappement`. À rejouer sur la version intégrée : étanchéité, enfoncement, lots, bancs de dégâts. Résultats dans l'entrée suivante.
