@@ -78,6 +78,8 @@ Habitacle peint en magenta, vitres opaques, 40 vues extérieures, 13 vues du coc
 | Neuf chocs cumulés | 159 368 → 29 | 157 939 → 2 | 132 960 → 116 | 98 936 → 259 |
 | Cumul, tout ôté | 160 166 → 29 | 158 283 → 2 | 158 086 → 111 | 148 703 → 225 |
 
+Temps d'image en rendu logiciel, avant et après, dans la même scène : aucun écart au-delà de la dispersion entre passages (détail dans log.md).
+
 Pixels d'habitacle vus du dehors, avant → après. Rayons traversants, voiture neuve : 12 863 → 0 (web Standard), 11 896 → 0 (web xHigh), 29 092 → 0 (Godot Standard), 31 275 → 14 (Godot xHigh, au joint des glaces). Moteur visible capot fermé : 0 pixel. Low et High : 0 pixel neuf dans les deux jeux ; au plus 18 (web High, choc de côté) et 108 (Godot High, cumul). Du poste de conduite, extérieur vu ailleurs que par les vitres : 0 ou 1 pixel neuf (50 en Low sur le web) ; au pire, après cumul, 688 sous Godot (High), 152 sur le web (991 en Low). Rayons au pire : 541 (Godot Low, choc de côté). Les plis de Godot sont tirés au hasard : les restes varient d'un passage à l'autre.
 
 ## Contrôle mesuré
