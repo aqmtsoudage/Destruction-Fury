@@ -38,8 +38,8 @@ FICHES = {
                mat={'g1_vinyle': 'ck_vinyl', 'g1_simili': 'ck_leather', 'g1_noir': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
                     'g1_tissu': 'ck_fabric', 'g1_creme': 'ck_fabric', 'suit': 'ck_red'}),
     # Savane : volant à méplat, dont la jante du modèle est gardée (clé jante) ; sélecteur court à volet rouge en guise de levier
-    'rv': dict(volant=((.235, .385, 1.030), 66., .1755), bras='x4', levier=((.350, 0., .690), (.335, 0., .842)), miroir=((.455, 0., 1.480), .20), noir=1.8, ciel=(1.36, 2.4), jante=1, auto=1,
-               mat={'seatm': 'ck_leather', 'tissurv': 'ck_vinyl', 'noirv': 'ck_vinyl', 'dashm': 'ck_plastic', 'pianob': 'ck_plastic', 'alurv': 'ck_alu', 'chromes': 'ck_chrome',
+    'rv': dict(volant=((.235, .385, 1.030), 66., .1755), bras='x4', levier=((.350, 0., .690), (.335, 0., .842)), miroir=((.455, 0., 1.480), .20), noir=1.8, ciel=(1.45, 2.4), jante=1, auto=1,
+               mat={'seatm': 'ck_vinyl', 'tissurv': 'ck_vinyl', 'noirv': 'ck_vinyl', 'dashm': 'ck_plastic', 'pianob': 'ck_bakelite', 'alurv': 'ck_alu', 'chromes': 'ck_chrome',
                     'ecranb': 'ck_mark', 'rougerv': 'ck_red', 'trim': 'ck_plastic'}),
 }
 

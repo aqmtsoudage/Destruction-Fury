@@ -7212,3 +7212,14 @@ Claude Code · `claude/loving-meitner-9hygpv` · base `90e73d18` · Web et Godot
 - **Bancs déjà à OK** — `enfoncement_web.js` et `enfoncement.tscn` (bloc à 100 %), `pilote_web.js`, `pilote.gd`, `mains_web.js` et `mains.gd` (comparés) de Low à xHigh, `miroirs_web.js` et `miroirs.gd`, `cockpit_fit`, `cockpit_match` (Standard, xHigh), `crush_box`, `veh_mur --check`.
 - **En cours** — étanchéité sur trois tirages, dégâts de Low à xHigh, lots, échappement, paquets, coût, relecture indépendante.
 - **Défaut du code commun, non corrigé.** Pour une pièce `tient` de genre `door`, `supOwn` (`docs/index.html`) prend la première porte du côté et `_sup_own` (`car_damage.gd`) la dernière. Avec deux portes par côté, les deux garnitures suivent la même, et pas la même dans chaque jeu. Correction proposée : choisir la porte dont la boîte contient la pièce en longueur. Ici, garnitures nommées `porte`, sans `tient`.
+
+## 28 décembre 2026 — Savane (rv) · Corrections après relecture indépendante
+
+Claude Code · `claude/loving-meitner-9hygpv` · base `c29e8e7d` · Web et Godot · suite de l'entrée « Savane (rv) · Coque étanche, V8 biturbo, habitacle modelé et vue cockpit (point d'étape) »
+
+- **Relecture par un agent qui n'a pas fait le travail**, sur images et photos : seuils ouverts porte partie, tôle de la teinte à travers la planche, fenêtre dans le cache moteur, liserés de la teinte autour des portes, baie trop colorée, moyeu et appuie-tête.
+- **`rv_elague`** ([tools/blender/blend_cars.py](tools/blender/blend_cars.py)) — Une facette gauche, coupée en triangles, se cachait elle-même et disparaissait : fenêtre dans le cache moteur, dos de l'appuie-tête central. Le rayon ignore maintenant les triangles de sa propre facette.
+- **`rv_coque`, `rv_cadres`, `rv_volet`** — Flanc fermé du seuil jusqu'au plancher ; feuillures, dessus du seuil, coins d'auvent, tablier et doublures d'aile en noir ; lèvre du pied de pare-brise à deux faces écartées de 1,6 mm (0,6 mm auparavant : quelques rayons passaient en xHigh, tirage 7777).
+- **`rv_portes`, `rv_volant`, `rv_sieges`, `rv_moteur`** — Garnitures descendues sur le seuil, bandeau d'aluminium élargi, moyeu en cuir sans liseré, appuie-têtes galbés, filets argent couchés sur le cache.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)**, fiche `rv` — Cuir en `ck_vinyl`, laque en `ck_bakelite`, éclaircissement du ciel à partir de 1,45 m.
+- **Poids** — Standard 49 983 triangles, xHigh 120 710 ; 55 objets et 25 matières dans les deux ; WHEELCLASH 0 (426 et 449 objets).
