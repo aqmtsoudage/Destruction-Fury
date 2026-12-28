@@ -1,16 +1,18 @@
 extends SceneTree
 ## Mains, bras et volant de la vue cockpit, Godot : pendant de mains_web.js (mêmes scénarios, mêmes instants, même pas).
 ## godot --headless --path . --fixed-fps 60 --script tools/regression/mains.gd -- [id=ht] [q=1] [nuit=1] [arene=0] [fps=60] [web=/fichier.json]
-##   [out=/dossier hors dépôt : captures, sans --headless, avec --fixed-fps 60] [scenes=repos,creneau,tenu,avant,lateral] [film=1]
+##   [out=/dossier hors dépôt : captures, sans --headless, avec --fixed-fps 60] [scenes=repos,creneau,tenu,avant,lateral,vitesses] [film=1] [pas=2]
 ## La voiture est immobile, le braquage suit la loi du jeu (yr x 1,17 par seconde). Mesures : longueur des bras, angle du
 ## poignet, saut d'une main, main serrée présente, réponse du volant, jeu et pénétration de la main serrée sur la jante.
 ## partie=20 : en plus, vraie partie de 20 s en vue cockpit (gaz, gauche-droite, chocs réels et forcés) : mêmes critères.
+## Passage des vitesses et geste humain : mêmes scénarios (vitesses, vitvirage) et mêmes seuils que mains_web.js.
 ## web : fichier json de mains_web.js (même véhicule, même fps) ; écart de 2 degrés et 5 mm au plus aux mêmes instants.
 ## Branches, planche, portière et vue dégagée se mesurent sur le web : même maillage, mêmes os. Finit par « MAINS OK ».
 
 const SCEN := [
 	["repos", "fixe-1", 90], ["repos", "fixe-0.5", 90], ["repos", "fixe0", 90], ["repos", "fixe0.5", 90], ["repos", "fixe1", 90],
 	["creneau", "creneau", 150], ["tenu", "tenu", 210], ["avant", "avant", 75], ["lateral", "lateral", 75],
+	["vitesses", "vitesses", 384], ["vitesses", "vitvirage", 384],
 ]
 
 var _bad := 0
@@ -37,13 +39,50 @@ func _cmd(n: String, t: float) -> float:
 		return 0.0 if t < 0.1 else (-1.0 if t < 0.6 else (1.0 if t < 1.1 else (-1.0 if t < 1.35 else (1.0 if t < 1.6 else 0.0))))
 	if n == "tenu":
 		return 0.0 if t < 0.1 else (1.0 if t < 2.0 else 0.0)
+	if n == "vitvirage":
+		return 0.4 * sin(t * 2.6)
 	return 0.0
+
+
+## 1, 2, 3 en accélérant, 2, 1 en ralentissant, puis marche arrière : rapport et régime rapporté au seuil de montée.
+func _gear(t: float) -> void:
+	var g := 1
+	var u := 0.0
+	if t < 0.9:
+		u = 0.55 + 0.45 * t / 0.9
+	elif t < 2.1:
+		g = 2
+		u = 0.55 + 0.45 * (t - 0.9) / 1.2
+	elif t < 3.3:
+		g = 3
+		u = 0.62 - 0.1635 * (t - 2.1) / 1.2
+	elif t < 4.3:
+		g = 2
+		u = 0.75 - 0.2935 * (t - 3.3)
+	elif t < 5.0:
+		u = 0.6 - 0.4 * (t - 4.3) / 0.7
+	else:
+		g = -1
+	g = mini(g, _car.gears.size())
+	_car.gear = g
+	_car.in_thr = 1.0 if g > 0 else 0.0
+	_car.speed = u * 0.92 * _car.red * _car.wr / (_car.gears[g - 1] * _car.fin * 9.549) if g > 0 else -3.0
 
 
 func _setup() -> void:
 	_car.steer = 0.0
 	for p: String in ["speed", "_ax_l", "_ay_x", "_vs_p", "_vs_pv", "_vs_r", "_vs_rv", "_vs_y", "_vs_yv", "mud", "slip_r"]:
 		_car.set(p, 0.0)
+	_car.gear = 1
+	_car.in_thr = 0.0
+	# Mêmes horloges à chaque scénario et dans les deux jeux.
+	var A: Node = _ck.arms
+	A.reset(0.0, 1)
+	for p: String in ["_t", "_s", "_br"]:
+		A.set(p, 0.0)
+	for p: String in ["_rk", "_nr", "_ng"]:
+		A.set(p, 0)
+	A._rand = 0.4
 
 
 ## n images au pas dt à partir de l'image i0 ; choc = image du choc, ou -1.
@@ -61,16 +100,29 @@ func _play(n: String, i0: int, count: int, dt: float, choc := -1) -> Array:
 			_car._vs_yv += dv * 0.06
 			_ck.hit(nl.x, nl.z, dv)
 		_car.steer += clampf(_cmd(n, i * dt) - _car.steer, -q, q)
+		if n.begins_with("vit"):
+			_gear(i * dt)
 		_car._body_vis(dt)
 		_ck._process(dt)
-		var o := {"w": arms.th, "st": _car.steer, "h": []}
+		var o := {"w": arms.th, "st": _car.steer, "h": [], "gs": arms._gs, "gk": arms.gk}
 		var ax: Transform3D = _in_ck(arms)
 		var at: Vector3 = ax.origin / ax.basis.get_scale().x	# longueurs à l'échelle du kit (habitacle modelé : volant et bras agrandis ensemble)
 		for h in arms.hands:
 			o["h"].append({"sh": h.sh + at, "el": h.el + at, "wr": h.wr + at, "ax": h.ax,
-				"gp": h.gp + at, "a": h.wa, "g": h.g, "m": h.m})
+				"gp": h.gp + at, "a": h.wa, "g": h.g, "m": h.m, "ta": h.ta, "u": h.u, "gl": h.gl})
+		# Pommeau affiché et creux de la main qui le tient, repère de la voiture.
+		var li: int = arms.lever.i
+		var lv: Dictionary = _ck._lever
+		var kn: Vector3 = _ck.f["eye"] + arms.lever.k * Vector3(lv["x"], lv["z"], lv["z"])
+		o["li"] = li
+		o["pom"] = (lv["n"] as Node3D).transform * kn / float(lv["z"])
+		o["pau"] = (arms.bones[li * 20 + 4] as Transform3D) * (CarArms._lvc * Vector3(-1.0 if li else 1.0, 1.0, 1.0)) + at
 		out.append(o)
 	return out
+
+
+static func _wide(r: Vector2, v: float) -> Vector2:
+	return Vector2(minf(r.x, v), maxf(r.y, v))
 
 
 static func _v3(a: Array) -> Vector3:
@@ -208,6 +260,15 @@ func run() -> void:
 	var dp := 0.0
 	var dw := 0.0
 	var wheel := ""
+	var twist := 0.0
+	var flex := Vector2(180.0, 0.0)
+	var vit := 0.0
+	var acc := 0.0
+	var acl := 0.0
+	var palm := 0.0
+	var loose := 0
+	var trips := 0
+	var miss := 0
 	for sc: Array in SCEN:
 		if not only.is_empty() and not only.has(sc[0]):
 			continue
@@ -222,10 +283,11 @@ func run() -> void:
 			L = _play(n, 0, k, dt, choc)
 			await _shot(n)
 			L += _play(n, k, cnt - k, dt)
-		elif _a.get("film", "0") == "1" and n in ["creneau", "tenu"]:
-			for i in range(0, cnt, 2):
-				L += _play(n, i, 2, dt)
-				await _shot("%s_%03d" % [n, i / 2])
+		elif _a.get("film", "0") == "1" and n not in ["avant", "lateral"] and sc[0] != "repos":
+			var pas := int(_a.get("pas", "2"))
+			for i in range(0, cnt, pas):
+				L += _play(n, i, pas, dt)
+				await _shot("%s_%03d" % [n, i / pas])
 		else:
 			L = _play(n, 0, cnt, dt)
 		for i in L.size():
@@ -242,8 +304,36 @@ func run() -> void:
 					free = maxf(free, rad_to_deg(h["a"]))
 				tight = tight or (h["m"] == 0 and h["g"] >= 0.9)
 				if i:
-					jump = maxf(jump, (h["gp"] as Vector3).distance_to(L[i - 1]["h"][k]["gp"]) * 100.0 * fps / 60.0)
+					# Main au levier : son poignet, elle n'est plus sur la jante.
+					var q := "wr" if h["m"] == 3 or L[i - 1]["h"][k]["m"] == 3 else "gp"
+					jump = maxf(jump, (h[q] as Vector3).distance_to(L[i - 1]["h"][k][q]) * 100.0 * fps / 60.0)
 			lone += 0 if tight else 1
+			for k in 2:
+				var h: Dictionary = L[i]["h"][k]
+				flex = _wide(flex, 180.0 - rad_to_deg(((h["sh"] as Vector3) - h["el"]).angle_to((h["wr"] as Vector3) - h["el"])))
+				twist = maxf(twist, absf(rad_to_deg(h["ta"])))
+				if i > 1:
+					var p: Vector3 = L[i - 1]["h"][k]["wr"]
+					var c := ((h["wr"] as Vector3) - p * 2.0 + (L[i - 2]["h"][k]["wr"] as Vector3)).length() * fps * fps
+					vit = maxf(vit, (h["wr"] as Vector3).distance_to(p) * fps)
+					if n not in ["avant", "lateral"]:
+						acc = maxf(acc, c)
+					if n == "vitesses":
+						acl = maxf(acl, c)
+			var ho: Dictionary = L[i]["h"][L[i]["li"]]
+			var pr: Dictionary = L[maxi(i - 1, 0)]
+			if ho["gl"] > 0.95:
+				palm = maxf(palm, (L[i]["pom"] as Vector3).distance_to(L[i]["pau"]) * 1000.0)
+			if (L[i]["gk"] as Vector2).distance_to(pr["gk"]) > 1e-6 and (ho["gl"] < 0.75 or ho["u"] < 0.98):
+				loose += 1
+			if i and ho["m"] == 3 and pr["h"][L[i]["li"]]["m"] != 3:
+				trips += 1
+		if n == "vitesses":
+			for g: int in [2, 3, -1]:
+				if not L.any(func(o: Dictionary) -> bool: return o["gs"] == mini(g, _car.gears.size())):
+					miss += 1
+			if L[-1]["gs"] != -1:
+				miss += 1
 		if web.has(n):
 			var S: Array = web[n]
 			if S.size() != L.size():
@@ -290,6 +380,14 @@ func run() -> void:
 			await _shot(n)
 	print("MAINS %s q%s %s fps bras %.1f-%.1f avant-bras %.1f-%.1f mm, poignet %.1f tenue %.1f reprise, saut %.2f cm, sans main serrée %d%s" % [
 		id, _a.get("q", "1"), int(fps), up.x * 1000.0, up.y * 1000.0, fo.x * 1000.0, fo.y * 1000.0, hold, free, jump, lone, wheel])
+	print("  geste : torsion %.0f, coude %.0f-%.0f degrés, poignet %.2f m/s %.0f m/s² ; levier : %.0f m/s², paume %.2f mm, bougé seul %d, gestes %d, rapports manqués %d" % [
+		twist, flex.x, flex.y, vit, acc, acl, palm, loose, trips, miss])
+	if twist > 90.0 or flex.x < 20.0 or flex.y > 155.0:
+		_ko("articulations", [twist, flex])
+	if vit > 3.4 or acc > 240.0 or acl > 90.0:
+		_ko("mouvement", [vit, acc, acl])
+	if palm > 2.0 or loose or miss or (trips == 0 and (only.is_empty() or only.has("vitesses"))):
+		_ko("levier", [palm, loose, trips, miss])
 	if up.y / up.x > 1.01 or fo.y / fo.x > 1.01:
 		_ko("longueur", [up, fo])
 	if hold > 45.0 or free > 60.0:
@@ -328,11 +426,16 @@ func _match(sec: float) -> void:
 	var wrist := 0.0
 	var reach := 0.0
 	var speed := 0.0
+	var reach_l := 0.0                       # main au levier (m/s)
+	var tors := 0.0
 	var lone := 0
 	var gap := 0.0
 	var vmax := 0.0
 	var n0: int = arms._nh
 	var old: Array[Vector3] = [arms.hands[0].gp, arms.hands[1].gp]
+	var owr: Array[Vector3] = [arms.hands[0].wr, arms.hands[1].wr]
+	var om := [0, 0]
+	var trips := 0
 	while t < sec and _car.alive and _ck.visible:
 		var dt := root.get_process_delta_time()
 		t += dt
@@ -364,17 +467,24 @@ func _match(sec: float) -> void:
 				reach = maxf(reach, rad_to_deg(h.wa))
 			tight = tight or (h.m == 0 and h.g >= 0.9)
 			if dt > 0.004:
-				speed = maxf(speed, h.gp.distance_to(old[i]) / dt / 60.0 * 100.0)
+				if h.m == 3 or om[i] == 3:
+					reach_l = maxf(reach_l, h.wr.distance_to(owr[i]) / dt)
+				else:
+					speed = maxf(speed, h.gp.distance_to(old[i]) / dt / 60.0 * 100.0)
+			tors = maxf(tors, absf(rad_to_deg(h.ta)))
+			trips += 1 if h.m == 3 and om[i] != 3 else 0
 			old[i] = h.gp
+			owr[i] = h.wr
+			om[i] = h.m
 		lone += 0 if tight else 1
 		gap = maxf(gap, absf(arms.th - _car.steer * arms.K.lock))
 	for a: String in ["accelerate", "brake", "steer_left", "steer_right"]:
 		Input.action_release(a)
 	var hits: int = arms._nh - n0
-	print("  partie : %d images, %.1f s, %d chocs, %.0f km/h au plus, longueur %.4f m, poignet %.1f tenue %.1f reprise, main %.2f cm par image, sans main serrée %d, écart volant %.2f rad" % [
-		n, t, hits, vmax * 3.6, len_max, wrist, reach, speed, lone, gap])
-	if len_max > 0.003 or wrist > 45.0 or reach > 60.0 or lone or speed > 5.0 or hits == 0 or n < 100:
-		_ko("partie", [n, hits, len_max, wrist, reach, speed, lone])
+	print("  partie : %d images, %.1f s, %d chocs, %.0f km/h au plus, longueur %.4f m, poignet %.1f tenue %.1f reprise, main %.2f cm par image, sans main serrée %d, écart volant %.2f rad, passages de vitesse %d, torsion %.0f, main du levier %.2f m/s" % [
+		n, t, hits, vmax * 3.6, len_max, wrist, reach, speed, lone, gap, trips, tors, reach_l])
+	if len_max > 0.003 or wrist > 45.0 or reach > 60.0 or lone or speed > 5.0 or reach_l > 3.6 or tors > 105.0 or hits == 0 or n < 100:
+		_ko("partie", [n, hits, len_max, wrist, reach, speed, lone, reach_l, tors])
 
 
 func _press(a: String, on: bool) -> void:

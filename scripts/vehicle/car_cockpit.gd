@@ -127,6 +127,7 @@ var _extra: Array[MeshInstance3D] = []   # doublures de la tôle et des vitres (
 var _hide: Array[MeshInstance3D] = []    # décors du modèle qui traversent l'habitacle (bandes...), cachés en vue cockpit
 var _spin: Node3D               # volant (tourne avec le braquage)
 var arms: CarArms               # mains, bras et angle du volant (lois du jeu web)
+var _lever := {}                      # levier : nœud, base, hauteur, sens et échelle du déplacement
 var mirrors: CarMirrors          # miroirs vivants des rétroviseurs
 var _rim_mats: Array[ShaderMaterial] = []   # jante : ombre de contact des mains
 var _needles: Array[Node3D] = []         # compte-tours, compteur, température, essence
@@ -245,9 +246,13 @@ func _ready() -> void:
 			rim.set_surface_override_material(i, _hand_mat(rim.get_surface_override_material(i), 0.235 if truck else 0.18))
 	_add_arms("truck" if truck else ("x4" if x4 else "car"), E, 1.0, self)
 	arms.position = E
-	# Siège, harnais et pilote ; levier ; plancher.
+	# Siège, harnais et pilote ; levier, à portée de la main du côté du centre ; plancher.
 	_add("seat", Transform3D(Basis.IDENTITY, E + Vector3(0.0, -0.80, -0.22)))
-	_add("shifter", Transform3D(Basis.IDENTITY, Vector3(0.02, fl + 0.16, E.z + 0.42)))
+	var lk := E + CarArms.lever_rest("truck" if truck else ("x4" if x4 else "car")) * Vector3(-1.0 if E.x > 0.0 else 1.0, 1.0, 1.0)
+	var lb := Vector3(clampf(lk.x * 0.6, -0.05, 0.05), fl + 0.16, E.z + 0.42)
+	var lm := _add("shifter", Transform3D.IDENTITY)
+	lm.mesh = _lever_mesh(_kit["shifter"], lb, lk)
+	_set_lever(lm, lb, lk, E, 1.0)
 	var bw: float = f["body_in"]
 	_add("floor", Transform3D(Basis.from_scale(Vector3(bw * 2.0, 1.0, 2.3)), Vector3(0.0, fl, E.z + 0.4)))
 	# Rétroviseur au haut du pare-brise, pare-soleil repliés sous le pavillon.
@@ -333,6 +338,10 @@ func _build_hab(E: Vector3) -> MeshInstance3D:
 	add_child(body)
 	_add_arms(x["bras"], E, k, body)
 	_add_hab("pilote", self)
+	if hab.has("levier"):
+		var lx: Dictionary = hab["levier"]["x"]
+		_set_lever(_add_hab("levier", self), Vector3(lx["base"][0], lx["base"][1], lx["base"][2]),
+				Vector3(lx["pommeau"][0], lx["pommeau"][1], lx["pommeau"][2]), E, k)
 	for n: String in hab:
 		if n.begins_with("aig_"):
 			var d: Dictionary = hab[n]["x"]
@@ -343,6 +352,43 @@ func _build_hab(E: Vector3) -> MeshInstance3D:
 			mi.transform = Transform3D.IDENTITY
 			_dials.append({"n": mi, "k": n.substr(4), "max": float(d["max"]), "a": d["a"]})
 	return fixe
+
+
+## Levier du poste commun (pièce shifter du kit) : soufflet et tige inclinés, tige allongée jusqu'au pommeau k, embase en b
+## (repère de la voiture). Même déformation que ckLevier du jeu web.
+static func _lever_mesh(src: Mesh, b: Vector3, k: Vector3) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	var d := k - b
+	for s in src.get_surface_count():
+		var arr := src.surface_get_arrays(s)
+		var V: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var mat := src.surface_get_material(s)
+		for i in V.size():
+			var p := V[i]
+			match mat.resource_name:
+				"ck_rubber":
+					p += Vector3(d.x, 0.0, d.z) * (p.y / d.y)
+				"ck_chrome":
+					var t := (p.y - 0.05) / 0.23
+					p.z += 0.04 * t
+					p.y = 0.05 + t * (d.y - 0.06)
+					p = Vector3(p.x * 1.2 + d.x * p.y / d.y, p.y, p.z * 1.2 + d.z * p.y / d.y)
+				"ck_bakelite":
+					p += d - Vector3(0.0, 0.295, -0.043)
+			V[i] = p + b
+		arr[Mesh.ARRAY_VERTEX] = V
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out.surface_set_material(s, mat)
+	return out
+
+
+## Levier mi : base b et pommeau k (repère de la voiture), œil E, échelle s des bras. La main du côté du centre s'en sert.
+func _set_lever(mi: MeshInstance3D, b: Vector3, k: Vector3, E: Vector3, s: float) -> void:
+	var i := 1 if E.x > 0.0 else 0
+	var g := -1.0 if i else 1.0
+	arms.set_lever(i, (k - E) * Vector3(g, 1.0, 1.0) / s, car.gears.size())
+	mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_lever = {"n": mi, "b": b, "h": k.y - b.y, "x": g * s, "z": s}
 
 
 ## Miroirs vivants ; l'habitacle passe sur un calque qu'ils ne dessinent pas. inner : pièce qui porte la glace intérieure.
@@ -405,7 +451,7 @@ func set_shown(v: bool) -> void:
 	set_physics_process(v)
 	if v:
 		arms.attach()
-		arms.reset(car.steer)
+		arms.reset(car.steer, car.gear)
 		_process(0.0)
 		_physics_process(0.0)
 
@@ -429,8 +475,20 @@ func _process(dt: float) -> void:
 	I.sy_l = 0.0 if car.lost[0] else float(car.wheels[0]["sy"])
 	I.sy_r = 0.0 if car.lost[1] else float(car.wheels[1]["sy"])
 	I.alive = car.alive
+	# Régime qu'impose la vitesse, rapporté aux seuils de la boîte : la main part avant le changement.
+	var rw := absf(car.speed) / car.wr * car.fin * 9.549 / car.red * (float(car.gears[car.gear - 1]) if car.gear > 0 else 0.0)
+	I.gear = car.gear
+	I.up = rw / 0.92
+	I.dn = rw / 0.42
+	I.thr = car.in_thr
 	arms.step(dt)
 	_spin.rotation.z = arms.th
+	if not _lever.is_empty():
+		# Le levier penche depuis sa base (cisaillement) : le pommeau suit la main.
+		var lx: float = arms.gk.x * float(_lever["x"]) / float(_lever["h"])
+		var lz: float = arms.gk.y * float(_lever["z"]) / float(_lever["h"])
+		var ly: float = (_lever["b"] as Vector3).y
+		(_lever["n"] as Node3D).transform = Transform3D(Basis(Vector3.RIGHT, Vector3(lx, 1.0, lz), Vector3.BACK), Vector3(-lx * ly, 0.0, -lz * ly))
 	var l := arms.hands[0]
 	var r := arms.hands[1]
 	var at := Vector4(l.a, PI - r.a, 1.0 - l.op, 1.0 - r.op)

@@ -1,3 +1,13 @@
+# Bras et passage des vitesses en vue cockpit · claude/tender-turing-fzsdmw
+
+## État en cours · gestes humains et levier animé, Web et Godot
+
+28 décembre 2026. Loi écrite dans les deux jeux (`brLaw`, `CarArms`), affichage seulement. Règles : guides/agents/vehicules.md et validation.md ; mesures, essais et limites dans log.md.
+
+- Ouvert : bancs sur les 58 véhicules et les quatre qualités ; coût par image ; essai sur iPhone et PC réels par le propriétaire.
+- Git : pas de pull request.
+- Prochaine action : finir les bancs.
+
 # Miroirs de la vue cockpit · claude/tender-turing-fzsdmw
 
 ## État livré · rétroviseur intérieur et deux extérieurs vivants, 58 véhicules, Web et Godot

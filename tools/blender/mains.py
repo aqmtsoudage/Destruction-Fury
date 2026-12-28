@@ -5,7 +5,7 @@ Un seul bras (le gauche ; le jeu le recopie en miroir), 20 os, trois niveaux de 
 Main modelée en champ de distance (phalanges, paume, éminence du pouce, manchette), maillée, réduite, dépliée en deux
 patrons (dos et paume, la couture du gant est leur bord), puis posée par calcul sur la section exacte de chaque jante.
 Sorties : cockpit.glb (anciens gants et manche retirés, autres pièces inchangées à l'octet près sauf l'ombre des
-anciens gants cuite sur le volant), bras.json (os, poses, lois du mouvement : lu par les deux jeux),
+anciens gants cuite sur le volant), bras.json (os, poses sur la jante et sur le pommeau du levier, lois du mouvement : lu par les deux jeux),
 ck_gl_<famille>.jpg et ck_gn_<famille>.jpg (couleur ; relief et rugosité : un dessin par famille).
 
 Repère de la main gauche : x vers le pouce, y vers le bout des doigts, z vers le dos ; origine au poignet.
@@ -459,6 +459,74 @@ def solve(P, J, w, W, beta, phi):
             best = (q, c)
     pose[4] = best[0]
     return pose, zp, best[1]
+
+
+def lever_frame(q):
+    """Repère de la main (colonnes x pouce, y doigts, z dos) posée sur le levier, dans la voiture (main gauche, levier vers +x) :
+    q = lacet vers l'extérieur, tangage, roulis du dos vers l'extérieur (degrés)."""
+    a, b, c = (v * D for v in q[:3])
+    y = np.array((math.sin(a) * math.cos(b), math.sin(b), math.cos(a) * math.cos(b)))
+    x0 = norm(np.cross(y, (0, 1.0, 0)))
+    z0 = np.cross(x0, y)
+    return np.stack([x0 * math.cos(c) - z0 * math.sin(c), y, z0 * math.cos(c) + x0 * math.sin(c)], 1)
+
+
+def knob_d(X, c, up, k):
+    """Distance signée (m) au pommeau (ellipsoïde de révolution d'axe up, centre c) et à sa tige."""
+    q = X - c
+    h = q @ up
+    r = np.linalg.norm(q - h[:, None] * up, axis=1)
+    e = ell2(r, h, k['r'], k['h'])
+    t = np.where(h < 0, r - k['tige'], np.hypot(r, h))
+    return np.minimum(e, t)
+
+
+def solve_lever(P, J, w, lev):
+    """Pose de la main sur le pommeau : paume et base des doigts au contact, doigts coulés autour, pouce du côté du pilote.
+    Rend 25 angles et le centre du pommeau dans le repère de la main."""
+    k = lev['pommeau']
+    up = lever_frame(lev['main']).T @ np.array((0, 1.0, 0))
+    dom = J[:, 0]
+    pose = np.zeros((5, 5))
+    pose[:, 0] = (-7, -1, 6, 13, 0)
+    pose[:4, 2:] = (30, 34, 18)
+    pose[4] = (-6, 0, 4, 12, 12)
+    pal = (dom == 4) & (P[:, 1] > 0.02)
+    lo, hi = 0.0, 0.09
+    at = lambda z: np.array((lev['paume'][0], lev['paume'][1], -z))
+    for _ in range(24):
+        z = (lo + hi) / 2
+        lo, hi = (z, hi) if knob_d(P[pal], at(z), up, k).min() < -0.0015 else (lo, z)
+    c = at(z)
+    prev = np.array((34.0, 40.0, 22.0))
+    for f in range(4):
+        sel = (dom >= 5 + 3 * f) & (dom <= 7 + 3 * f)
+        Ps, Js, ws, ds = P[sel], J[sel], w[sel], dom[sel] - 5 - 3 * f
+
+        def cost(q):
+            pose[f, 2:] = q
+            d = knob_d(skin(Ps, Js, ws, bones(pose)), c, up, k)
+            e = np.array([d[ds == j].min() for j in range(3)]) * 1e3 + 0.7
+            v = (np.minimum(e, 0) ** 2).sum() * 8 + (np.clip(e, 0, 14) ** 2 * (0.5, 0.9, 0.5)).sum() * 0.35
+            for a, (lo_, hi_) in zip(q, ((8, 80), (12, 85), (6, 55))):
+                v += max(0, lo_ - a, a - hi_) ** 2 * 0.6
+            return v + 0.02 * ((q - prev) ** 2).sum() + 0.02 * (q[2] - 0.6 * q[1]) ** 2
+        pose[f, 2:] = prev = min((nelder(cost, np.array(s0, float), 12.0, 130) for s0 in ((34, 40, 22), (55, 45, 25), (20, 60, 35))), key=lambda r: r[1])[0]
+    th = dom >= 17
+    Ti = skin(P[(dom >= 5) & (dom <= 10)], J[(dom >= 5) & (dom <= 10)], w[(dom >= 5) & (dom <= 10)], bones(pose))[::3]
+
+    def cost(q):
+        pose[4] = q
+        X = skin(P[th], J[th], w[th], bones(pose))
+        d = knob_d(X, c, up, k)
+        t = dom[th] == 19
+        e = math.sqrt(((X[::3, None] - Ti[None]) ** 2).sum(2).min())
+        v = (np.maximum(-0.0008 - d, 0).max() * 1e3) ** 2 * 6 + (abs(d[t].min() + 0.0005) * 1e3) ** 2 * 0.7 + max(0, 0.004 - e) * 6e3
+        for a, (lo_, hi_) in zip(q, ((-30, 30), (-40, 40), (-20, 40), (6, 50), (10, 50))):
+            v += max(0, lo_ - a, a - hi_) ** 2 * 0.5
+        return v + 0.012 * (q ** 2).sum()
+    pose[4] = min((nelder(cost, np.array(s0, float), 12.0, 200) for s0 in ((0, 0, 5, 14, 12), (15, 10, 20, 20, 15), (-15, -10, 5, 25, 20))), key=lambda r: r[1])[0]
+    return pose, c
 
 
 def nelder(f, x0, step, it):
@@ -940,6 +1008,8 @@ def main():
                 obl=BETAS, roulis=PHIS, ky=KY,
                 prise={k: [[dict(z=r(R[(k, b, f)][1]), a=r(R[(k, b, f)][0], 2)) for f in PHIS] for b in BETAS] for k in WHEELS})
     data.update(json.load(open(os.path.join(HERE, 'mains_lois.json'), encoding='utf-8')))
+    pose, c = solve_lever(P, J, w, data['lois']['levier'])
+    data['levier'] = dict(a=r(pose, 2), c=r(c))
     js = json.dumps(data, separators=(',', ':'), ensure_ascii=False)
     for p in (os.path.join(CK, 'bras.json'), os.path.join(ROOT, 'docs', 'veh', 'bras.json')):
         open(p, 'w', encoding='utf-8').write(js)
