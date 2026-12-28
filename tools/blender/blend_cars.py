@@ -13853,7 +13853,7 @@ def x3_x(S,m):
         for x in np.r_[-1.705,-1.69,np.linspace(-1.66,.24,28 if XQX else 10),.285,.320]:
             c=float(np.interp(x,[-1.705,-.646,-.072,.139,.239,.326],[.5525,.584,.601,.615,.625,.637]));zb=float(K.hit([(x,c,0.)],(0,0,1))[0,2])-.006;t=min(1.,(x+1.705)/.05,(.320-x)/.10);zt=zb+.010+max(.004,min(.036,float(np.interp(x,[-1.70,-1.30,-1.15,-.85,-.40,-.25,-.10,.05,.20,.32],[1.706,1.740,1.749,1.7515,1.751,1.747,1.744,1.732,1.710,1.684]))-zb-.010))*max(0.,t);R.append([(x,sd*yy,z) for yy,z in((c-.017,zb),(c+.021,zb-.006),(c+.020,zt-.012),(c+.009,zt),(c-.007,zt),(c-.016,zt-.010))])
         loft_rings('rail',R,SM)
-    tz=lambda x:float(K.hit(np.array([(x,.0005,0.)]),(0,0,1),2.2)[0,2])-.010;A=[[(x,w*u,tz(x)+(1.700+h-tz(x))*v) for u,v in((-1,0),(-.62,.45),(-.2,1.),(.2,1.),(.62,.45),(1,0))] for x,w,h in((-1.397,.010,.036),(-1.414,.020,.037),(-1.448,.036,.052),(-1.484,.046,.063),(-1.520,.052,.069),(-1.561,.055,.071),(-1.588,.052,.062),(-1.605,.043,.039),(-1.624,.020,.012))];loft_rings('ant',A,SM)
+    tz=lambda x:float(K.hit(np.array([(x,.0005,0.)]),(0,0,1),2.2)[0,2])-.010;A=[[(x,w*u,tz(x)+(1.700+h-tz(x))*v) for u,v in((-1,0),(-.62,.45),(-.2,1.),(.2,1.),(.62,.45),(1,0))] for x,w,h in((-1.397,.010,.036),(-1.414,.020,.037),(-1.448,.036,.052),(-1.484,.046,.063),(-1.520,.052,.069),(-1.561,.055,.071),(-1.588,.052,.062),(-1.605,.043,.039),(-1.624,.020,.012))];sa=loft_rings('ant',A,SM);b=bmesh.new();b.from_mesh(sa.data);bmesh.ops.delete(b,geom=[f for f in b.faces if f.normal.z<-.7],context='FACES_ONLY');b.to_mesh(sa.data);b.free()      # sans dessous : il perçait le ciel quand le toit s'écrase
     ev_essuie(kit,TR,1.115,1.150)
     q=kit.pts([(.045,1.296),(-.02,1.306),(-.14,1.314),(-.30,1.318)],'r');n=K.nrm(q);q=q+n*np.array([[.006],[.011],[.010],[.009]])
     for a,b,r in((q[0],q[1],.012),(q[1],q[2],.009),(q[2],q[3],.006)):rod('wiper',tuple(a),tuple(b),r,TR,8)
@@ -14168,7 +14168,7 @@ def x3_console(S,m,X):
     a,b=[np.array(p) for p in X3_LV];d=b-a;e=lambda p,rx,ry:[tuple(p+np.array((rx*math.cos(k),ry*math.sin(k),0))) for k in np.linspace(0,math.tau,n(8,14),endpoint=False)]
     crisp(loft_rings(N,[e(a,.020,.017),e(a+d*.42,.013,.012)]+[e(a+d*.62,.016,.014)],AL),46);crisp(loft_rings(N,[e(a+d*k,rx,ry) for k,rx,ry in n(((.56,.018,.017),(.80,.025,.021),(1.06,.026,.022),(1.18,.016,.013)),((.56,.017,.016),(.68,.022,.019),(.86,.026,.022),(1.04,.027,.023),(1.14,.021,.018),(1.19,.010,.009)))],VI),60);g1_bloc(N,RO,lambda u,v,h:tuple(a+d*.74+np.array((-.0225-h,u,v))),0,0,.006,.009,0.,.0025)
     if X:g1_tige(N,RO,[tuple(a+d*(.62+.02*i)+np.array((0,.0*i+math.copysign(1,1)*float(np.interp(.62+.02*i,(.62,.86,1.04,1.18),(.0185,.0225,.0235,.012))),0))) for i in range(28)],.0009,4)
-    for s in(1,-1):coussin((-.300,s*.066,.735),(1.,0,0),(0,0,1.),.480,.126,.062,cotes=(),bout=(.05,.10),bord=.020,mat=CU,name='seat')      # accoudoir fendu
+    for s in(1,-1):coussin((-.300,s*.066,.718),(1.,0,0),(0,0,1.),.480,.126,.062,cotes=(),bout=(.05,.10),bord=.020,mat=CU,name='seat')      # accoudoir fendu
     for y,z,w_,h_,b_ in((.245,.515,.055,.170,.12),(.375,.560,.085,.075,0.),(.560,.500,.075,.210,.1)):      # accélérateur, frein, repose-pied
         A=x3_plan((.860+.03*(w_>.08),y,z),(0,-1.,0),(.45,0,1.));g1_bloc(N,AL,A,0,0,w_/2,h_/2,0.,.010,.004)
         if X:g1_relief(N,VI,[[(u-.0045,-h_*.40),(u+.0045,-h_*.40),(u+.0045,h_*.40),(u-.0045,h_*.40)] for u in((-.014,.014) if w_<.06 else (-.024,0.,.024))],A,.010,.0125,.001)
