@@ -313,19 +313,23 @@ static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false, sh: She
 	_tb(km, e, "dark", Vector3(0.0, 0.2, zq + 0.045), Vector3(0.14 * S, 0.34, zq + 0.045), 0.009, 5)
 	_tb(km, e, "dark", Vector3(0.14 * S, 0.34, zq + 0.045), Vector3(-0.12 * S, 0.34, zq + 0.045), 0.009, 5)
 	_tb(km, e, "dark", Vector3(-0.12 * S, 0.34, zq + 0.045), Vector3(0.0, 0.2, zq + 0.045), 0.009, 5)
-	# Cloche de boîte et arbre vers la cloison.
+	# Cloche de boîte et arbre vers la cloison. core : bloc rigide (moteur et boîte, sans l'arbre), voir CarDamage._setup_core.
+	var core: Array = []
 	if not trans:
 		var zk := ec - L * 0.5
 		_tb(km, e0, "iron", Vector3(0.0, yb + 0.22 * ky, zk), Vector3(0.0, yb + 0.22 * ky, zk - 0.1), 0.17 * ky, 10)
+		core = _core_box(km, e0 * Vector3(0.0, 0.0, zb + 0.04))
 		_tb(km, e0, "iron", Vector3(0.0, yb + 0.22 * ky, zk - 0.1), Vector3(0.0, yb + 0.22 * ky, zb + 0.04), 0.12 * ky, 10)
 	else:
 		_bx(km, e0, "iron", Vector3(0.3, 0.3 * ky, 0.3), Vector3(-(L * 0.5 + 0.14), yb + 0.22 * ky, ec))         # boîte transversale
+		core = _core_box(km, e0 * Vector3(0.0, 0.0, zb + 0.04))
 
 	# Moteur derrière les sièges : rien de ce bloc à l'avant, la roue de secours prend sa place.
 	var eng_a = m.get("eng")
 	var trunk: bool = not rear and eng_a != null and float(eng_a[2]) < 0.0
 	if trunk:
 		km.clear()
+		core = []
 		var rs: float = float(t["wr"]) * 0.92
 		_spare(km, rs, maxf(ytop - 0.27, yfl + 0.03 + rs * 0.42), zr - 0.12, yfl)
 
@@ -399,7 +403,18 @@ static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false, sh: She
 		kit.st.index()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, kit.st.commit_to_arrays())
 		mats.append(k)
-	return {"mesh": mesh, "mats": mats}
+	return {"mesh": mesh, "mats": mats, "core": core}
+
+
+## Boîte de tout ce qui est déjà dans km : [coin bas, coin haut, z de la cloison].
+static func _core_box(km: Dictionary, wall: Vector3) -> Array:
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	for k: String in km:
+		for v: Vector3 in (km[k] as KitMesh).st.commit_to_arrays()[Mesh.ARRAY_VERTEX]:
+			lo = lo.min(v)
+			hi = hi.max(v)
+	return [lo, hi, wall.z]
 
 
 ## Parois et plancher à l'avant : anneaux tous les 15 cm, chacun à la largeur de la caisse à cet endroit (xs) ;

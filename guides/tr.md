@@ -47,7 +47,7 @@ La brochure donne le châssis LOW sur roues de 17,5 pouces en 12 t avec le DTI 5
 - `tr_deflecteur` : déflecteur de pavillon et panneaux latéraux, pièce détachable `defl`.
 - `tr_caisse`, `tr_arriere` : panneaux de 0,58 m galbés de 3 mm entre joints creux, cornières rivetées, porte latérale droite dans son joint, deux vantaux, crémones, pentures, bandes réfléchissantes, feux, hayon replié sous le châssis.
 - `tr_chassis`, `rim_tr` : longerons, pont, réservoir, AdBlue, batteries, protection latérale, jantes acier à six goujons (d'après photos ; le plan en dessine huit).
-- `tr_habitacle` : planche, combiné, volant à plat, deux sièges, tunnel moteur, cloison. Clé `intv` : visible dès Standard. Tablier reculé et planche amincie vers l'avant. Sous Godot, l'habitacle suit l'écrasement de la face (`SOFT_CAB` de `car_damage.gd`, `tr` seul) : rigide, la planche passait au travers de la tôle.
+- `tr_habitacle` : planche, combiné, volant à plat, deux sièges, tunnel moteur, cloison. Clé `intv` : visible dès Standard. Tablier reculé et planche amincie vers l'avant. Sous Godot, l'habitacle suit l'écrasement de la face, comme désormais sur tous les véhicules : rigide, la planche passait au travers de la tôle.
 - Matières propres au modèle (`tralu`, `trgp`, `trmir`, `trseat`, `trdash`, `trdrl`) : le jeu web garde une seule matière par nom, tous véhicules confondus. `galva` et `cargo` restent partagées.
 - Rétroviseur d'accostage nommé `accost`, rangé dans les pièces fixes : sous le nom `mir`, la vue cockpit de Godot en cachait la coque et laissait la glace seule.
 - Portes, vantaux et hayon ne s'ouvrent pas, comme avant. Seuls les panneaux blancs se déforment avec la caisse ; pas de fond plein derrière les vantaux, il masquerait leur enfoncement.

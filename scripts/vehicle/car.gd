@@ -9,7 +9,7 @@ extends RigidBody3D
 
 const G := 9.81
 const S0 := 0.1           # tassement statique de la suspension (m)
-const CRUSH_STEP := 0.15   # palier de recul de la zone de contact quand la tôle s'enfonce (m)
+const CRUSH_STEP := 0.1   # palier de recul de la zone de contact quand la tôle s'enfonce (m)
 const RAY_UP := 0.35      # le rayon part 35 cm au-dessus du centre de la roue au repos
 ## Bosses à basse vitesse (jusqu'à 40 km/h, plus d'effet au-delà de 68 km/h : les sauts de rampe
 ## restent ceux du jeu web) : la butée de compression arrive plus tard et plus douce, et une sangle de
@@ -406,7 +406,7 @@ func _add_box(size: Vector3, pos: Vector3) -> void:
 	_boxes.append({"cs": cs, "box": box, "z0": pos.z - box.size.z * 0.5, "z1": pos.z + box.size.z * 0.5})
 
 
-## La zone de contact suit la tôle (jeu web : fit) : cf et cr = recul du nez et de la poupe (m, CarDamage._crush).
+## La zone de contact suit la tôle (jeu web : fit) : cf et cr = recul visible du nez et de la poupe (m, CarDamage.nose).
 ## Par paliers de CRUSH_STEP : les boîtes ne sont refaites que quelques fois par match, rien entre deux paliers.
 ## Elles ne passent pas en deçà des roues, qui restent en place. Masse, inertie et centre de gravité inchangés.
 func fit_crush(cf: float, cr: float) -> void:
