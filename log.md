@@ -7153,3 +7153,16 @@ Claude Code · `claude/tender-turing-fzsdmw` · base `41245f7` · Web et Godot �
 - **En cours** — `mains_web.js` et `mains.gd` sur les 58 véhicules ; autres qualités, `partie`, `cockpit_fit`, `cockpit_match`, `miroirs`, `lots_web`, coût par image.
 - **Limites** — Aucun essai sur iPhone, Mac ou carte graphique réels, ni en multijoueur.
 - **Suite, même jour** — `manches.py` nettoyé (fonction inutilisée `depose` retirée, commentaires) : relancé, sortie identique au point près. Poses des mains comparées à la révision de départ : aucun écart. Images regardées en plus : web Low `ht`, Standard `tr`, xHigh `g1` ; Godot xHigh `ht`.
+
+## 28 décembre 2026 — Vue cockpit : bras et avant-bras réalistes, résultats des essais
+
+Claude Code · `claude/tender-turing-fzsdmw` · documentation seulement · suite de l'entrée précédente, même code
+
+- **58 véhicules, Standard** — `mains_web.js` : 58 OK, manche mesurée telle qu'affichée. `mains.gd` : 58 OK, comparés au web aux mêmes instants ; écart au plus 0,48 degré, 1,8 mm et 0,013 de dose des correctifs.
+- **Autres qualités, Low, High, xHigh** — Web : `ht`, `g1`, `tr` OK, et `ht` en xHigh mode téléphone. Godot : `ht`, `x4`, `tr`, `g1`, `o6`, `mu`, `ct` OK.
+- **Vraie partie**, Standard — web 16 s et Godot 20 s, `ht`, `x4`, `tr`, `g1` : OK.
+- **Contrôles voisins** — `cockpit_fit` (`ht`, `x4`, `tr`, `g1`, `o6`), `cockpit_match` (`x4` Standard, `g1` xHigh), `miroirs_web.js` et `miroirs.gd` (`ht`, `g1`), `lots_web.js` (`x4`, `g1`, 0 écart) : OK.
+- **Fichiers chargés**, vérifiés sur le web — ordinateur : lo, md, md, xh de Low à xHigh ; téléphone : lo en Low, hi en xHigh.
+- **Coût des bras** (image avec moins image sans, `ht`, Stade, web 640 × 360, processeur seul), avant puis après — Low 1,4 → 1,0 ms (images de 106 ms) ; Standard 9,9 → 6,2 ms (420 à 515 ms, 24 à 29 images) : pas de surcoût mesurable. xHigh sur PC 31 → 136 ms sur 2 700 à 3 080 ms, 5 images : ordre de grandeur seulement, le processeur y calcule les 154 624 triangles à la place d'une carte graphique. Loi et volant : 0,0145 → 0,015 à 0,017 ms par image. Deux dessins au lieu de trois.
+- **Images regardées en plus** — Godot Standard : `o6` en Compatibilité, volant à droite, main gauche au levier ; `ht` en rendu Mobile, celui du jeu sur PC.
+- **Non vérifié** — iPhone, Mac, carte graphique réelle, export web de Godot, multijoueur ; coût dans Godot non mesuré.
