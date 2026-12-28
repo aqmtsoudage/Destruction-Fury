@@ -1,6 +1,6 @@
 # Bloc commun Blender
 
-À lire pour tout travail qui utilise Blender. Les exigences de ce bloc sont celles du prompt d'origine ; les exceptions explicites d'un module spécialisé restent applicables.
+À lire pour tout travail qui utilise Blender. Les exigences de ce bloc sont celles du prompt d'origine ; les exceptions explicites d'un module spécialisé restent applicables. Véhicule nouveau ou refait : le niveau attendu est celui de La Gouaille (`g1`), [consigne et attendus par domaine](vehicule-de-reference.md).
 
 ## Bloc commun (toujours en premier)
 

@@ -1,3 +1,35 @@
+# Ambiance, décors et ciel · claude/affectionate-sagan-iraedg
+
+## État livré · plein jour à cumulus, front d'orage déchiqueté, falaise photographiée, verdure et carcasses du Parking, maïs lointain en image, Web et Godot
+
+28 décembre 2026. Demande du propriétaire : ambiances « sur la même base » que les sols (référence Backyard, méthodes seulement). Ciel et lumière de jour changent au Stade, au Stade XL et au Parking à tous les niveaux, à coût égal ; images, découpes et matières calculées à partir de Standard, sur ordinateur seulement. Règles de rendu : guides/agents/arenes.md, « Ambiance, décors et ciel » ; essais et mesures dans log.md.
+
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur.
+- Prochaine action : avis du propriétaire ; pas de pull request sans sa demande.
+
+# Textures de sol · claude/affectionate-sagan-iraedg
+
+## État livré · bitume, terre et sable tirés de scans CC0, variation large, lignes et bords nets de près, touffes, Web et Godot
+
+28 décembre 2026. Demande du propriétaire : sols « AAA » d'après la référence Backyard, sols seulement. Atlas refait avec des scans libres (ambientCG, Poly Haven), taches larges lues dans une petite image au lieu de bruits calculés, lignes peintes recoupées au pixel et bord du bitume émietté à partir de High sur ordinateur, terre brune au Champ de maïs, touffes teintées et à contre-jour. Low garde son aspect. Règles de rendu : guides/agents/arenes.md, « Textures de sol » ; essais et mesures dans log.md.
+
+- Neige d'Alaska, sable du Dôme et de Pacific Fury, roche du Volcan repris le même jour au même niveau : `tools/gen_sols_scans.py`, `SABX` et `SABLES`. Lectures allégées après mesure (`TX2`, `deux_lectures.gdshaderinc`) : en High, l'Alaska coûtait 79 % de plus qu'avant et n'en coûte plus que 23 % ; téléphones à coût égal ; chiffres dans log.md.
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels.
+- Prochaine action : aucune sur les sols.
+
+# g1 · refonte/golf-gti-g1 (PR 264)
+
+## État livré · La Gouaille (g1), véhicule de référence du jeu, Web et Godot
+
+27 décembre 2026. Golf I GTI 1600 de 1979 entièrement refaite : caisse en une seule surface, habitacle et moteur modelés, coque étanche entre moteur, habitacle, coffre et roues, rouge métallisé. Standard 49 875 triangles, xHigh 149 772, 52 et 55 groupes, 24 et 25 matières, WHEELCLASH 0. IoU d'au moins 99,0 % sur les quatre vues dans les deux qualités. Mesures, sources et limites : [guides/g1.md](guides/g1.md) ; essais dans log.md, étapes 1 à 9.
+
+- Consigne tirée de ce travail, niveau exigé pour tout véhicule nouveau ou refait : [vehicule-de-reference.md](tools/blender/prompts/vehicule-de-reference.md).
+- Planche : guides/vehicules/g1.jpg.
+- Ajouts communs : clés `tient`, `fixe`, `lat`, `mur`, `pal`, `tab`, `rimp` et leurs voisines (guide Dégâts, « Coque étanche modelée »), jante en relief, banc `etancheite_web.js`. Sans ces clés, les 57 autres véhicules ne changent pas.
+- Git : travail fait sur `claude/bold-bell-g30o3r`, porté sans réécriture sur `refonte/golf-gti-g1` (tête précédente `25ad1a3`) ; fusion de la PR 264 dans `main` demandée par le propriétaire le 27 décembre 2026. `main` `2f434ed` (PR 263, 265 et 267) y est intégré.
+- Ouvert : médiane des lignes intérieures à 2,5 mm pour 2 visés (plan de la version de base de 1975, vues contradictoires de 8 à 14 mm) ; teinte choisie en jeu, pas mesurée ; aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur.
+- Prochaine action : essai du propriétaire sur iPhone et PC, sur la version publiée.
+
 # Mains, bras et volant de la vue cockpit · claude/tender-turing-fzsdmw
 
 ## État livré · gants articulés, bras à longueur constante, reprises et retours physiques, Web et Godot
@@ -219,14 +251,14 @@
 
 # o8 · feat/oldschool-citroen-ds21-cellule-moteur
 
-## État en brouillon · La Déesse, habitacle fermé et moteur 2 175 cm³ modélisé, Web et Godot
+## État livré · La Déesse, habitacle fermé et moteur 2 175 cm³ modélisé, Web et Godot
 
-27 décembre 2026. Cellule fixe toujours dessinée (tablier, plancher, coques de roues, cloison, coffre) et vrai moteur sous le capot avant, à la place du moteur commun. Standard 49 905 triangles, xHigh 149 381, 25 matières, 53 et 54 maillages, WHEELCLASH 0 : budget presque plein. Carrosserie fermée inchangée. Voiture livrée le 24 décembre 2026 par la [PR 231](https://github.com/aqmtsoudage/Destruction-Fury/pull/231). Mesures, sources et limites dans guides/o8.md ; essais dans log.md.
+27 décembre 2026, [PR 268](https://github.com/aqmtsoudage/Destruction-Fury/pull/268), fusion demandée par le propriétaire le 28 décembre. Cellule fixe toujours dessinée (tablier, plancher, coques de roues, cloison, coffre) et vrai moteur sous le capot avant, à la place du moteur commun. Standard 49 905 triangles, xHigh 149 381, 25 matières, 53 et 54 maillages, WHEELCLASH 0 : budget presque plein. Carrosserie fermée inchangée. Voiture livrée le 24 décembre 2026 par la [PR 231](https://github.com/aqmtsoudage/Destruction-Fury/pull/231). Mesures, sources et limites dans guides/o8.md ; essais dans log.md.
 
 - Méthode réutilisable pour les autres véhicules : « Cellule fermée » dans guides/agents/degats.md ; fonctions `o8_cellule`, `o8_nappe`, `o8_moteur`, `o8_cache`.
 - Planche : guides/vehicules/o8.jpg.
 - Ouvert : casque et bras du pilote commun à travers un toit ou un flanc très écrasé ; `lots.tscn` relève 5 à 8 points d'écart sur l'épave en Standard et High, autour des phares ; IoU de face (97,22 %) et de dos (96,83 %) sous l'objectif, faute de plan d'usine net ; aucun essai sur appareil réel ni en multijoueur.
-- Prochaine action : relecture de la PR en brouillon par le propriétaire.
+- Prochaine action : essai par le propriétaire sur iPhone et PC.
 
 # o5 · feat/oldschool-mercedes-280sl
 

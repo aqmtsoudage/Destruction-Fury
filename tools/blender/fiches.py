@@ -58,14 +58,32 @@ def rendre(vid,B):
     pl=bpy.data.objects['Plane'];pl.is_shadow_catcher=True
     so=bpy.data.lights['sun'];so.angle=math.radians(12);bpy.data.objects['sun'].rotation_euler=(math.radians(18),0,math.radians(35))   # soleil haut : l'ombre reste sous la caisse
     pts=[]                                          # enveloppe du véhicule, pour un cadrage qui remplit chaque vue
+    brins=[o for o in sc.objects if o.type=='MESH' and o.name.split('.')[0]=='ant' and .15<max(o.dimensions)<=.4];z=[(o.matrix_world@Vector(c)).z for o in brins for c in o.bound_box];fouet=bool(z) and max(z)-min(z)>.4   # brins d'une antenne télescopique (g1) : un seul fouet, embout compris
     for o in sc.objects:
         if o.type!='MESH' or o is pl or o.hide_render:continue
-        if o.name.split('.')[0]=='ant' and max(o.dimensions)>.4:o.hide_render=True;continue   # antenne fouet : elle ferait dézoomer toute la fiche
+        if o.name.split('.')[0]=='ant' and (max(o.dimensions)>.4 or fouet and sum((o.matrix_world@Vector(c)).z for c in o.bound_box)/8>min(z)+.05):o.hide_render=True;continue   # antenne fouet : elle ferait dézoomer toute la fiche
         pts+=[o.matrix_world@Vector(c) for c in o.bound_box]
     lo=Vector([min(p[i] for p in pts) for i in range(3)]);hi=Vector([max(p[i] for p in pts) for i in range(3)]);ctr=(lo+hi)/2
     peint=[m.node_tree.nodes['Principled BSDF'] for m in bpy.data.materials if m.name.split('.')[0]=='paint' and m.use_nodes]
     bande=[(b,tuple(b.inputs['Base Color'].default_value)) for b in (m.node_tree.nodes['Principled BSDF'] for m in bpy.data.materials if m.name.split('.')[0]=='paint_band' and m.use_nodes)]   # second ton d'origine (u7) : gris avec la coque
     mt=.2;PEINT=origine(vid)
+    rampe=bpy.data.objects['strip'];xr=rampe.location.x;zr=rampe.location.z;dr=rampe.data.size/2
+    def reflet_rampe(C,q,f,w,h):
+        """décalage en long de la rampe du plafond pour qu'elle sorte du reflet du pare-brise (vue de face) : sinon la vitre entière devient un aplat gris"""
+        dg=bpy.context.evaluated_depsgraph_get();X=[]
+        for i in range(25):
+            for j in range(25):
+                u=(i/24-.5)+cam.data.shift_x;t=(j/24-.5)*h/w+cam.data.shift_y;d=(q@Vector((u/f,t/f,-1.))).normalized()
+                ok,p,n,k,o,_m=sc.ray_cast(dg,C,d)
+                if not ok or not o.data.materials:continue
+                m=o.data.materials[min(o.data.polygons[k].material_index,len(o.data.materials)-1)] if k<len(o.data.polygons) else o.data.materials[0]
+                if m is None or not m.name.startswith('glass') or p.z<ctr.z:continue
+                r=d-2*d.dot(n)*n
+                if r.z>.05:X.append((p+r*((zr-p.z)/r.z)).x)
+        if len(X)<12:return 0.
+        X.sort();a,b=X[len(X)//20],X[-1-len(X)//20]
+        if b<xr-dr-.3 or a>xr+dr+.3:return 0.
+        return min((a-dr-.6-xr,b+dr+.6-xr),key=abs)
     for b in peint:b.inputs['Metallic'].default_value=mt
     for v,(az,el,ln,w,h,gris,_) in VUES.items():
         if v not in FAIRE:continue
@@ -80,6 +98,8 @@ def rendre(vid,B):
             r=max((max(X)-min(X))/.93,(max(Y)-min(Y))/(.90*h/w));d*=1+(r-1)*.9
             if abs(r-1)<.002:break
         cam.location=C;cam.rotation_euler=q.to_euler();cam.data.shift_x=(max(X)+min(X))/2;cam.data.shift_y=(max(Y)+min(Y))/2+.0
+        rampe.location.x=xr
+        if v=='av':bpy.context.view_layer.update();rampe.location.x=xr+reflet_rampe(cam.location,q,f,w,h);print('RAMPE',vid,'%.2f'%(rampe.location.x-xr),flush=True)
         sc.render.filepath=f'{OUT}/{vid}_{v}.png';bpy.ops.render.render(write_still=True)
     print('FICHE',vid,'%.3f %.3f %.3f'%tuple(hi-lo),flush=True)
 

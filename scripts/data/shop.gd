@@ -239,9 +239,13 @@ static func free_finish(mode: String) -> int:
 	return PATINEE if mode == "fury" else VERNIE
 
 
-## Finition et second ton d'une couleur de carrosserie : ceux de la peinture premium de cette couleur,
-## sinon la finition des couleurs gratuites du mode. Renvoie [finition, second ton].
-static func finish(mode: String, col: int) -> Array:
+## Finition et second ton d'une couleur de carrosserie : ceux de la peinture d'origine du véhicule (clé « colf »,
+## hors Fury), de la peinture premium de cette couleur, sinon la finition des couleurs gratuites du mode.
+## Renvoie [finition, second ton].
+static func finish(mode: String, col: int, type_id := "") -> Array:
+	var own: Dictionary = VehicleTypes.REAL.get(type_id, {})
+	if mode != "fury" and own.has("colf") and col == int(own["col"]):
+		return own["colf"]
 	for p in premium(mode):
 		if int(p[0]) == col:
 			return [int(p[2]), int(p[3])]

@@ -7,6 +7,7 @@ Lire [le bloc commun](commun.md) si la tâche utilise Blender. Lire aussi [Rendu
 Utilisation : coller le bloc commun, puis ce module. Les points 2 (chiffre du toit) et 4 (nouvelles peintures) décrivent des changements précis : si `log.md` montre qu'ils sont faits, ne garde que leur contrôle.
 État de départ décrit : 21 décembre 2026, 30 véhicules, 13 couleurs gratuites et 5 peintures premium en Classique (12 et 4 en Fury, 10 et 5 en Nawak).
 Référence : entrée « Audit, intervention 5 · Peinture Blender, véhicule témoin ht » de `log.md` ; bancs `tools/regression/material_witness_*` et `tools/damage_test`.
+Depuis le 27 décembre 2026, la couleur d'origine d'un véhicule peut avoir sa propre finition : clé `colf`, `[finition, second ton]`, à côté de `col` dans `TYPES` (web, lue par `finOf`) et `REAL` (Godot, lue par `Shop.finish`), hors Fury. Exemple : La Gouaille (`g1`), rouge métallisé d'origine. Contrôle : `paint_check` (mode `fit`) dans les deux jeux.
 
 ```
 Refais la peinture des carrosseries de Destruction-Fury (texture, reflets, finitions) dans le jeu Godot et dans la version web, avec des rendus de référence Blender. Retire le chiffre sur le toit, prouve que les peintures et décorations se posent bien sur toutes les carrosseries, et ajoute des peintures. Tout est cosmétique : aucun changement de masse, couple, adhérence, points de vie, ni du prix des peintures.

@@ -173,9 +173,12 @@ func run() -> void:
 	for i in 5:
 		await physics_frame
 	_car = _m.player
-	paused = true
 	_m.cam.mode = 3
 	_car.set_interior_visible(true)
+	# Les lots de pièces (CarLot) suivent à l'image d'après : figés avant, ils laissent l'habitacle du modèle dans les captures.
+	for i in 2:
+		await process_frame
+	paused = true
 	_ck = _car.cockpit
 	for c in root.find_children("*", "CanvasLayer", true, false):
 		c.visible = false

@@ -48,6 +48,26 @@ def wrap_blur(im, sx, sy):
     return cv2.GaussianBlur(np.concatenate([im[:, -p:], im, im[:, :p]], 1), (0, 0), sx, None, sy)[:, p:-p]
 
 
+def fbm(p, octaves=7, seed=11):
+    """Bruit de valeurs en 3D (direction du regard : pas de couture), de −0,5 à 0,5 environ."""
+    r = np.random.default_rng(seed)
+    out, amp, tot = 0.0, 1.0, 0.0
+    for o in range(octaves):
+        g = r.random((32, 32, 32)).astype(np.float32)
+        x = p * 1.93 ** o + r.random(3) * 32
+        i = np.floor(x).astype(int)
+        f = (x - i).astype(np.float32)
+        f = f * f * (3 - 2 * f)
+        v = 0.0
+        for c in range(8):
+            d = np.array([c & 1, c >> 1 & 1, c >> 2])
+            w = np.prod(np.where(d, f, 1 - f), -1)
+            j = (i + d) % 32
+            v = v + w * g[j[..., 0], j[..., 1], j[..., 2]]
+        out, tot, amp = out + amp * v, tot + amp, amp * .56
+    return out / tot - .5
+
+
 def compose(kind):
     el = G.row_elev(H)[:, None]                 # élévation (degrés)
     a = ((np.arange(W, dtype=np.float32) + .5) / W - .5) * 2 * np.pi
@@ -100,20 +120,28 @@ def compose(kind):
     deck = deck + C(232, 150, 92) * (under * np.clip(rel - .55, 0, 1) * (.62 if kind == "a" else .3))[..., None]
     fringe = np.exp(-(np.maximum(el - gap, 0) / 3.0) ** 2) * (.25 + .75 * near)
     deck = deck + C(210, 176, 140) * (fringe * .16)[..., None]
-    out = mix(strip, deck, ss(-1.6, 2.4, el - gap))
+    cov = ss(-1.6, 2.4, el - gap)
+    out = mix(strip, deck, cov)
     if kind == "a":
-        # Bord d'attaque : la nappe s'arrête en arc au-dessus de la tête ; derrière elle, le ciel du soir.
+        # Bord d'attaque : la nappe s'arrête en arc au-dessus de la tête ; derrière elle, le ciel du soir. Bord déchiqueté
+        # (bourgeons, lambeaux détachés), jamais un dégradé régulier : il est au milieu de l'image en partie.
         s = (dx * WIND[0] + dz * WIND[1]) / np.tan(np.radians(np.clip(el, .4, 89.6)))
-        t = np.degrees(np.arctan(s)) + 17 + n1 * 34
+        t = (np.degrees(np.arctan(s)) + 17) / 11
+        # Près de l'horizon, le bord se lit en azimut (sinon l'arc y tombe à pic).
+        dw = np.degrees(np.arccos(np.clip(-(dx * WIND[0] + dz * WIND[1]), -1, 1)))
+        low = ss(34, 6, el) * np.ones((1, W), np.float32)
+        ce, se = np.cos(np.radians(el)), np.sin(np.radians(el)) * np.ones((1, W))
+        # Au-dessus de la tête, des bourgeons ; près de l'horizon, des bancs couchés qui s'avancent loin dans le ciel clair.
+        n = fbm(np.stack([dx * ce, se * 1.8, dz * ce], -1) * 3.4)
+        nb = fbm(np.stack([dx * ce * 1.5, se * 17, dz * ce * 1.5], -1), seed=23)
+        q = (t + n * 4.2) * (1 - low) + ((dw - 93) / 26 + nb * 6.5 + n * 1.6) * low
         eve = photo("evening", M_TURN)
         eve = mix(eve, C(196, 190, 182), ss(14, 0, el) * .55 * np.ones((1, W), np.float32)) * .93
-        # Près de l'horizon, le bord devient un fondu large en azimut (sinon l'arc y tombe à pic).
-        dw = np.degrees(np.arccos(np.clip(-(dx * WIND[0] + dz * WIND[1]), -1, 1)))
-        low = ss(17, 3, el) * np.ones((1, W), np.float32)
-        k = ss(-5, 6, t) * (1 - low) + ss(66, 104, dw + n1 * 30) * low
-        lit = np.exp(-((t + 6) / 9) ** 2) * (1 - low)      # arcus : bord clair, puis ombre
-        out = out * (1 + .3 * lit * np.clip(rel, .6, 1.5))[..., None]
-        out = mix(out, eve, k)
+        k = ss(-.16, .3, q) * (.86 + .14 * ss(.3, 1.1, q))       # un voile dépasse du bord
+        rim = np.exp(-((q + .1) / .22) ** 2) * (.35 + .65 * near) + .5 * np.exp(-((q + .55) / .5) ** 2)
+        deck = deck * (1 + .42 * rim * np.clip(rel, .6, 1.5))[..., None] + C(236, 206, 170) * (rim * .10)[..., None]
+        # La bande de soleil rejoint le ciel du soir par un fondu large ; seule la nappe a un bord.
+        out = mix(mix(strip, eve, np.maximum(ss(58, 116, dw), ss(1, 9, el - gap))), deck, cov * (1 - k))
     return out
 
 

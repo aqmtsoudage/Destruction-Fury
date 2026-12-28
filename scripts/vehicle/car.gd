@@ -536,7 +536,8 @@ func rim_own() -> String:
 func _build_wheels(t: Dictionary) -> void:
 	# Roue du jeu web : pivot (braquage, carrossage) > tournant (pneu, jante, moyeu).
 	var rk := float(t.get("rk", 0.6))
-	var wm := WheelMesh.parts(wr, ww, rk, rim_own())
+	var prof: Array = [] if fury else VehicleTypes.meta(type_id).get("rimp", [])   # jante en relief
+	var wm := WheelMesh.parts(wr, ww, rk, rim_own(), prof)
 	var tandem: bool = t.get("tandem", false)
 	for i in 4:
 		var front := i < 2
@@ -573,6 +574,8 @@ func _build_wheels(t: Dictionary) -> void:
 			lod_range(rm)
 			if fury:
 				rm.material_override = CarMats.rim_shiny(true)
+			elif not prof.is_empty() and side < 0.0:
+				rm.rotation.y = PI     # le côté visible du relief regarde dehors
 			spn.add_child(rm)
 			if wm.has("disc"):
 				# Disque de frein (tourne avec la roue) et étrier (fixe, suit le braquage), vus par les trous.
@@ -590,11 +593,12 @@ func _build_wheels(t: Dictionary) -> void:
 					cm.position = Vector3(0.0, wr * 0.2, -wr * 0.38) * (rk / 0.6)
 					cm.rotation.x = ang
 					pivot.add_child(cm)
-			var hb := MeshInstance3D.new()
-			hb.mesh = wm["hub"]
-			hb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			lod_range(hb)
-			spn.add_child(hb)
+			if wm.has("hub"):
+				var hb := MeshInstance3D.new()
+				hb.mesh = wm["hub"]
+				hb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				lod_range(hb)
+				spn.add_child(hb)
 			if fury:
 				# Pointe de moyeu (Fury) : sur le pivot, elle ne tourne pas.
 				var sp := MeshInstance3D.new()
@@ -1307,6 +1311,11 @@ func _wheels_vis(dt: float) -> void:
 			var cd: Vector3 = damage.chassis_at(Vector3(float(w["x"]), wr, float(w["z"])))
 			ox += cd.x
 			oz += cd.z
+			if damage.has_tub():
+				# Coque modelée : la roue repoussée bute au fond de son passage, elle n'entre pas dans l'habitacle (web : vis).
+				var f := 1.0 if w["front"] else -1.0
+				var cw: float = damage.chassis_at(Vector3(float(w["x"]) * 0.8, wr, float(w["z"]) - f * wr * 1.25)).z
+				oz = maxf(oz, cw - wr * 0.22) if w["front"] else minf(oz, cw + wr * 0.3)
 		for pivot in w["nodes"]:
 			var p: Node3D = pivot
 			p.position.y = wr + sy

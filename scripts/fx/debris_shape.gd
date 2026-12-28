@@ -148,7 +148,7 @@ func _init(node: Node3D, dmg: CarDamage, st: Dictionary) -> void:
 			if v != null:
 				wr = v
 			v = mi.get_instance_shader_parameter("dent_k") if own else m.get_shader_parameter("dent_k")
-			dk = 1.0 if v == null and m.get_shader_parameter("dent_c") != null else (0.0 if v == null else float(v))
+			dk = 1.0 if v == null and m.get_shader_parameter("dent_c") != null else (0.0 if v == null else fmod(float(v), 4.0))      # + 4 : tôle de structure
 			v = mi.get_instance_shader_parameter("lpos_off") if own else m.get_shader_parameter("lpos_off")
 			if v != null:
 				off = v

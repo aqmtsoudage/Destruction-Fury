@@ -93,7 +93,8 @@ class Shell:
 					_put(p + v * (float(j) / mv))
 
 	## Cases sans tôle : passage de roue, entre deux tôles voisines ; devant la dernière tôle, on est dehors.
-	func close() -> void:
+	## coque : relevé sur la coque seule ; au-delà de ses tôles, comme la case ou la rangée voisine.
+	func close(coque := false) -> void:
 		for j in _ny:
 			var l := -1
 			for i in NZ:
@@ -104,7 +105,14 @@ class Shell:
 					_s[j * NZ + r] = _s[o] if l < 0 else lerpf(_s[j * NZ + l], _s[o], float(r - l) / float(i - l))
 				l = i
 			for r in range(l + 1, NZ):
-				_s[j * NZ + r] = 0.0
+				_s[j * NZ + r] = 0.0 if not coque else (-1.0 if l < 0 else _s[j * NZ + l])
+		if coque:
+			for o in [1, -1]:
+				for q in range(1, _ny):
+					var j := q if o > 0 else _ny - 1 - q
+					if _s[j * NZ] < 0.0:
+						for i in NZ:
+							_s[j * NZ + i] = _s[(j - o) * NZ + i]
 
 	## Demi-largeur sûre pour y de ya à yb et z de za à zz.
 	func x(ya: float, yb: float, za: float, zz: float) -> float:
@@ -204,9 +212,10 @@ static func floor_y(m: Dictionary) -> float:
 
 
 ## hb : boîte du capot, ou de la trappe arrière (repère du véhicule) ; m : métadonnées du modèle ; t : caractéristiques
-## (cylindres, transmission...) ; rear : moteur arrière, sous une trappe verticale ; sh : enveloppe de l'avant (null si rear).
+## (cylindres, transmission...) ; rear : moteur arrière, sous une trappe verticale ; sh : enveloppe de l'avant (null si rear) ;
+## fl : plancher d'une coque modelée (clé tient ; parois, plancher, cloison et tourelles sont dans le modèle), négatif sinon.
 ## Renvoie {"mesh": ArrayMesh, "mats": clés des matériaux surface par surface}.
-static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false, sh: Shell = null) -> Dictionary:
+static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false, sh: Shell = null, fl := -1.0) -> Dictionary:
 	var km := {}
 	# Le compartiment arrière se construit comme un compartiment avant (z vers la trappe), puis tourne d'un demi-tour.
 	var e0 := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) if rear else Transform3D()
@@ -218,7 +227,7 @@ static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false, sh: She
 		zf = -hb.position.z - 0.02
 		zb = zf - 1.5
 		ytop = hb.end.y - 0.08
-	var yfl := floor_y(m)
+	var yfl := floor_y(m) if fl < 0.0 else fl
 	var cyl := int(t.get("cyl", 6))
 	var v8 := cyl >= 8
 	var diesel := bool(t.get("diesel", false))
@@ -369,13 +378,14 @@ static func build(hb: AABB, m: Dictionary, t: Dictionary, rear := false, sh: She
 			for i in 4:      # paroi en quatre tronçons : elle suit les bosses comme ce qui s'y appuie
 				_bx(km, e0, wl, Vector3(0.025, ytop - yfl, (zf - zb - 0.02) * 0.25), Vector3(s * (hw - 0.012), (ytop + yfl) * 0.5, (zb + zf) * 0.5 + (zf - zb - 0.02) * (float(i) - 1.5) * 0.25))
 		_bx(km, e0, wl, Vector3(hw * 2.0, 0.02, zf - zb - 0.04), Vector3(0.0, yfl, (zb + zf) * 0.5))      # plancher
-	else:
+	elif fl < 0.0:
 		var xt: float = float(xs.call(yfl + 0.12, ytop - 0.1, ec - 0.1, ec + 0.1)) - 0.088
 		for s in [-1.0, 1.0]:
 			_tb(km, e0, "iron", Vector3(s * xt, yfl + 0.04, ec), Vector3(s * xt, ytop - 0.1, ec), 0.1, 8)   # tourelle d'amortisseur
 		_walls(km, sh, xs, yfl, ytop, zb, zf)
-	var xf: float = float(xs.call(yfl + 0.1, ytop, zb, zb + 0.04)) + 0.012
-	_bx(km, e0, wl, Vector3(xf * 2.0, ytop - yfl + 0.05, 0.03), Vector3(0.0, (ytop + yfl) * 0.5 + 0.02, zb + 0.025))   # cloison pare-feu
+	if fl < 0.0:
+		var xf: float = float(xs.call(yfl + 0.1, ytop, zb, zb + 0.04)) + 0.012
+		_bx(km, e0, wl, Vector3(xf * 2.0, ytop - yfl + 0.05, 0.03), Vector3(0.0, (ytop + yfl) * 0.5 + 0.02, zb + 0.025))   # cloison pare-feu
 	if not rear:
 		_tb(km, e0, "iron", Vector3(-0.22 * S, ytop - 0.2, zb + 0.04), Vector3(-0.22 * S, ytop - 0.2, zb + 0.17), 0.09, 8)      # servofrein
 		_tb(km, e0, "dark", Vector3(-0.22 * S, ytop - 0.2, zb + 0.17), Vector3(-0.22 * S, ytop - 0.2, zb + 0.28), 0.035, 6)

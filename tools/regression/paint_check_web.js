@@ -206,6 +206,7 @@ const WIT_A = 0xd8261c, WIT_B = 0x1c4fd8;
     await ev(() => { window.__vm = []; const f = vMat; vMat = function (k, car, V) { if (k === 'paint' || k === 'cargo') window.__vm.push(k); return f.apply(this, arguments) } });
     const all = ids('all') || await ev(() => Object.keys(TYPES));
     for (const id of all) {
+      await ev(id => vehNeed([id]).then(() => 0), id);     // modèles chargés à la demande
       const cat = await ev(([id]) => TYPES[id].cat, [id]);
       const rep = { id, q: Q };
       rep.mat = await ev(([id, A_]) => { const { sc, cube } = window.__W; window.__vm = []; const c = window.__mk(id, { base: A_, t: 0, c2: 0, c3: 0 }, false, 0); window.__env(c, cube);

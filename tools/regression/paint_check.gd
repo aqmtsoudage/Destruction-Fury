@@ -516,7 +516,7 @@ class FxStub extends Fx:
 	func _init() -> void:
 		super(null)
 
-	func add_debris(_node: Node3D, _r: float, _car_vel: Vector3, _wheel := false, _kick := Vector3.ZERO) -> void:
+	func add_debris(_node: Node3D, _r: float, _car_vel: Vector3, _wheel := false, _kick := Vector3.ZERO, _dmg: CarDamage = null) -> void:
 		pass
 
 	func shards(_pos: Vector3, _vel: Vector3, _n: int, _col: Color, _sz := 0.03) -> void:
