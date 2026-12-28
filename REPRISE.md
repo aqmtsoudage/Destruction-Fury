@@ -1,3 +1,13 @@
+# Baroudeur (rd) : coque étanche, moteur et habitacle · claude/cool-thompson-lqhhqv
+
+## État livré · `rd` seul, Web et Godot
+
+28 décembre 2026. Coque étanche, six cylindres en ligne, habitacle et vue cockpit propres au modèle. Aucune donnée de jeu changée. Mesures et limites : [guides/rd.md](guides/rd.md) et log.md.
+
+- Ouvert : essai sur iPhone et carte graphique réels ; `btrim` ignoré par la mesure de peau commune ; Standard à 49 997 triangles, sans marge.
+- Git : PR 280, fusion demandée par le propriétaire le 28 décembre 2026.
+- Prochaine action : relecture du propriétaire.
+
 # La Tranchante : habitacle fermé et moteur · claude/stoic-bell-tvwoqt
 
 ## En cours · `hc`, Web et Godot
