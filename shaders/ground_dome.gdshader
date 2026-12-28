@@ -124,11 +124,18 @@ void fragment() {
 	vec2 g_pn = vec2(0.0);
 	float g_pr = 0.8, g_pf = 0.0;
 	if (pbr) {
+		float dh = 0.0;
+		if (macro_on > 0.5) {
+			// Sable arrosé : sombre et ferme par endroits, sec et meuble ailleurs.
+			vec2 mq = sab_mac(p);
+			dh = smoothstep(-0.12, 0.3, mq.y + 0.5 * (0.5 - loose));
+			c *= (1.0 + 0.5 * mq.x) * mix(vec3(1.0), vec3(0.66, 0.6, 0.54), dh);
+		}
 		vec4 sb = sable(p, cv, flt * (1.0 - 0.75 * wet), ddx, ddy, key_dir);
-		g_pn = sb.xy;
-		g_pr = 0.9;
+		g_pn = sb.xy * (1.0 - 0.3 * dh);
+		g_pr = 0.92 - 0.2 * dh;
 		g_pf = 1.0 - smoothstep(28.0, 80.0, dist);
-		c *= (1.0 + 0.62 * sb.z) * (1.0 - 0.5 * sb.w);
+		c *= (1.0 + 0.85 * sb.z) * (1.0 - 0.6 * sb.w);
 	} else {
 		// Textures « Simples » : grain procédural, chaque octave fondue avant de passer sous le pixel.
 		float f1 = 1.0 - smoothstep(0.35, 0.9, fp * 38.0), f2 = 1.0 - smoothstep(0.35, 0.9, fp * 9.0);
@@ -147,7 +154,7 @@ void fragment() {
 	// Rides de vent : sable meuble seulement (carte de boue), jamais dans une trace.
 	// Fondu : empreinte du pixel mesurée en travers des rides (le long du vent), pas le long des crêtes.
 	float fw = max(abs(dot(ddx, WIND)), abs(dot(ddy, WIND)));
-	float rm = smoothstep(0.35, 0.75, loose) * (1.0 - smoothstep(0.0, 0.006, da)) * (1.0 - smoothstep(0.2, 0.45, fw * RIP * 0.159)) * flt;
+	float rm = smoothstep(0.35, 0.75, loose) * (1.0 - smoothstep(0.0, 0.006, da)) * (1.0 - smoothstep(0.2, 0.45, fw * RIP * 0.159)) * flt * (pbr ? 0.0 : 1.0);      // le scan porte son propre relief
 	float rsl = 0.0;
 	if (rm > 0.0) {
 		float rs = dot(p, WIND) + (vn2(p * 0.23 + 5.0) - 0.5) * 1.6 + (vn2(p * 0.9 + 2.0) - 0.5) * 0.25;
@@ -160,7 +167,7 @@ void fragment() {
 	c *= 1.0 + 0.1 * clamp(length(gd) * 2.0, 0.0, 1.0) * (1.0 - wet) + 0.12 * berm;
 	c *= 1.0 - (rut_steps > 0 ? 0.18 : 0.34) * smoothstep(0.0, 0.1, dm);
 	c *= 1.0 - 0.7 * sh;
-	c *= vec3(0.37, 0.31, 0.226);      // blond du sable (presque blanc avant : le relief ne se voyait pas), même teinte que domeGround dans docs/index.html
+	c *= pbr && hq ? vec3(0.3, 0.243, 0.17) : vec3(0.37, 0.31, 0.226);      // blond du sable (presque blanc avant : le relief ne se voyait pas), même teinte que domeGround dans docs/index.html
 	ALBEDO = df_out(c);
 
 	float rf = rt.r;
@@ -184,6 +191,6 @@ void fragment() {
 	float fdet = dot(sx, r1);
 	n = normalize(abs(fdet) * n - sign(fdet) * (dbx * r1 + dby * r2));
 	// Creux (pente vers le fond), bourrelet (pente inverse hors du creux), rides et grain.
-	vec2 tn = gd * rut_gain * mix(1.0, -0.6, out_k) - WIND * rsl + g_pn * (pbr ? 1.5 : 1.0);
+	vec2 tn = gd * rut_gain * mix(1.0, -0.6, out_k) - WIND * rsl + g_pn * (pbr ? 2.0 : 1.0);
 	NORMAL = normalize(n + (VIEW_MATRIX * vec4(tn.x, 0.0, tn.y, 0.0)).xyz);
 }

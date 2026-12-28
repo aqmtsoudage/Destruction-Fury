@@ -1,11 +1,41 @@
+# Habitacle retenu sous la tôle, tous les véhicules · claude/fervent-fermi-rysjc6
+
+## En cours · 58 véhicules, Web et Godot ; Le Gentleman (o6) repris
+
+28 décembre 2026. La tôle qui couvre l'habitacle est mesurée sur chaque modèle (`tools/veh_mur.py`, `murOf`) : sièges, planche et pilote restent dessous après un choc, sans paquet refait. Le fond des passages de roue s'arrête avant l'habitacle. Clés d'export `cell` et `deux`, adoptées par `o6`. Règles dans guides/agents/degats.md, mesures et limites dans log.md. Part de la branche de la PR 269, `main` à `6bf4a02a` intégré.
+
+- Dégâts : une autre branche reprend les enfoncements. Rien n'est changé ici dans les formules, les profondeurs, les seuils ni les shaders de bosses ; si elle touche `setup` de `car_damage.gd` ou `buildV`, garder les deux côtés.
+- Ouvert : garnitures qui traversent déjà le passage de roue sur les modèles anciens (Blender) ; antenne de `g1` en l'air sur le web quand l'aile est partie ; aucun essai sur iPhone, Mac ni carte graphique réels.
+- Prochaine action : avis du propriétaire.
+
 # o6 · feat/o6-habitacle-moteur
 
 ## En pull request · Le Gentleman, habitacle fermé et six cylindres de la DB5, Web et Godot
 
 27 décembre 2026. Une cellule toujours dessinée (tablier, coques de roue, plancher, cloisons) ferme l'habitacle et plie avec la caisse ; le moteur réel remplace le moteur commun ; le coffre s'ouvre. Standard 49 646 triangles, xHigh 149 771, 49 maillages, 24 matières, WHEELCLASH 0. Mesures avant et après, sources et limites dans guides/o6.md ; méthode dans guides/agents/degats.md ; essais dans log.md.
 
-- Ouvert : après neuf chocs cumulés et toutes les pièces ôtées, il reste des fentes et un ciel de toit qui dépasse ; `lots.tscn` q=1 à 3 dépasse son seuil de quelques points à l'état « épave » ; six défauts du code commun décrits dans log.md, non corrigés ; temps d'image de Godot trop variable en rendu logiciel pour conclure ; clés `tient`, `mur` et `tab` de `g1` non reprises ; aucun essai sur iPhone, Mac ni carte graphique réels.
+- Ouvert : après neuf chocs cumulés et toutes les pièces ôtées, il reste des fentes et un ciel de toit qui dépasse ; `lots.tscn` q=1 à 3 dépasse son seuil de quelques points à l'état « épave » ; six défauts du code commun décrits dans log.md, repris sur `claude/fervent-fermi-rysjc6` ; temps d'image de Godot trop variable en rendu logiciel pour conclure ; clés `tient`, `mur` et `tab` de `g1` non reprises ; aucun essai sur iPhone, Mac ni carte graphique réels.
 - Prochaine action : avis du propriétaire sur la pull request en brouillon.
+
+# Ambiance, décors et ciel · claude/affectionate-sagan-iraedg
+
+## État livré · plein jour à cumulus, front d'orage déchiqueté, falaise photographiée, verdure et carcasses du Parking, maïs lointain en image, Web et Godot
+
+28 décembre 2026. Demande du propriétaire : ambiances « sur la même base » que les sols (référence Backyard, méthodes seulement). Ciel et lumière de jour changent au Stade, au Stade XL et au Parking à tous les niveaux, à coût égal ; images, découpes et matières calculées à partir de Standard, sur ordinateur seulement. Règles de rendu : guides/agents/arenes.md, « Ambiance, décors et ciel » ; essais et mesures dans log.md.
+
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur.
+- Prochaine action : avis du propriétaire ; pas de pull request sans sa demande.
+
+# Textures de sol · claude/affectionate-sagan-iraedg
+
+## État livré · bitume, terre et sable tirés de scans CC0, variation large, lignes et bords nets de près, touffes, Web et Godot
+
+28 décembre 2026. Demande du propriétaire : sols « AAA » d'après la référence Backyard, sols seulement. Atlas refait avec des scans libres (ambientCG, Poly Haven), taches larges lues dans une petite image au lieu de bruits calculés, lignes peintes recoupées au pixel et bord du bitume émietté à partir de High sur ordinateur, terre brune au Champ de maïs, touffes teintées et à contre-jour. Low garde son aspect. Règles de rendu : guides/agents/arenes.md, « Textures de sol » ; essais et mesures dans log.md.
+
+- Neige d'Alaska, sable du Dôme et de Pacific Fury, roche du Volcan repris le même jour au même niveau : `tools/gen_sols_scans.py`, `SABX` et `SABLES`. Lectures allégées après mesure (`TX2`, `deux_lectures.gdshaderinc`) : en High, l'Alaska coûtait 79 % de plus qu'avant et n'en coûte plus que 23 % ; téléphones à coût égal ; chiffres dans log.md.
+- Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels.
+- Prochaine action : aucune sur les sols.
+
 
 # g1 · refonte/golf-gti-g1 (PR 264)
 

@@ -23,6 +23,9 @@ enum { STADE, CLAIRIERE, SKATEPARK, DOME, STADE_XL, CASSE, PARKING, CITY, MAIS, 
 ## Dôme : direction de la rampe de projecteurs (lumière principale, vers la source), assez basse (40°)
 ## pour que les ornières portent une ombre lisible. Lue par Weather et par le sol (ground_dome.gdshader).
 const DOME_KEY := Vector3(-40.0, 55.0, -52.0)
+## Sols en sable et en neige (inc/sable.gdshaderinc, tools/gen_sols_scans.py) : image, carreau (m), épaisseur du relief (m),
+## hauteur moyenne. Mêmes valeurs que SABX dans docs/index.html.
+const SABLES: Dictionary = {DOME: ["arene", 2.5, 0.0297, 0.53], COTE: ["sable", 1.9, 0.0242, 0.61], ALASKA: ["neige", 3.4, 0.031, 0.44]}
 ## City et Casse auto : couche d'affichage du sol. Ses lampes y sont peintes (City) ou calculées à ses sommets (Casse) :
 ## les lampes du décor et les phares ne l'éclairent pas une seconde fois.
 const GROUND_LAYER := 1 << 10
@@ -784,21 +787,45 @@ func _build_ground() -> void:
 	# Réglage Textures : détail de l'atlas 1K, 2K ou 4K, ou détail procédural (« Simples »).
 	var tx := clampi(Quality.value("tx"), 0, 3)
 	mat.set_shader_parameter("pbr", tx >= 1)
-	if kind == VOLCAN or kind == ALASKA:
-		pass                                   # matière propre au volcan, neige calculée : ni atlas ni textures de détail
+	if Quality.level() > 0 and kind != VOLCAN:
+		# Variation large du ton (le grain seul se répète à l'oeil) ; Low garde son sol.
+		mat.set_shader_parameter("macro_on", 1.0)
+		mat.set_shader_parameter("macro_tex", load("res://assets/textures/macro.webp"))
+		if SABLES.has(kind):
+			mat.set_shader_parameter("macro_2", Quality.hq() and not Quality._phone())      # seconde lecture, plus fine
+			mat.set_shader_parameter("sab_leger", kind == ALASKA and Quality._phone())      # neige sur téléphone : lectures réduites
+	if Quality.level() > 0 and not (dome or cote or kind == VOLCAN or kind == ALASKA):
+		if kind == SKATEPARK:
+			mat.set_shader_parameter("macro_k", Vector2(0.45, 0.0))      # béton taloché : à peine nuageux
+		mat.set_shader_parameter("gris", 0.75 if kind == PARKING else 0.0)
+		mat.set_shader_parameter("brune", kind == MAIS)
+		mat.set_shader_parameter("traits", Quality.hq() and kind != MAIS and not Quality._phone())
+		mat.set_shader_parameter("bord_tar", Quality.hq() and (kind in Tribune.KINDS or kind == BOIS))
+	if kind == ALASKA:
+		mat.set_shader_parameter("pbr", tx >= 1 and Quality.level() > 0)      # neige en relief dès Standard ; Low garde son grain calculé
+	if (kind == VOLCAN or kind == ALASKA) and Quality.level() == 0:
+		pass                                   # matière propre au volcan, neige calculée : ni atlas ni relief
+	elif kind == VOLCAN:
+		# La hauteur est dans volcan_mat, quel que soit le réglage Textures ; téléphones : sans relief ajouté.
+		var rv := Vector3(0.0, 0.0, 20.0) if Quality._phone() else Quality.relief()
+		mat.set_shader_parameter("rl_steps", int(rv.x))
+		mat.set_shader_parameter("rl_sh", int(rv.y))
+		mat.set_shader_parameter("rl_dist", rv.z)
 	elif tx >= 1:
 		# Hauteur dans l'image du sol : relief (parallaxe et ombre propre) selon le niveau des matériaux.
-		var rl := Quality.relief()
+		var rl := Vector3(0.0, 0.0, 20.0) if kind == ALASKA and Quality._phone() else Quality.relief()      # neige sur téléphone : ses pentes seules
 		mat.set_shader_parameter("rl_steps", int(rl.x))
 		mat.set_shader_parameter("rl_sh", 0 if kind == CASSE else int(rl.y))      # Casse auto : des lampes, pas de soleil
 		mat.set_shader_parameter("rl_dist", rl.z)
-		if dome or cote:
-			mat.set_shader_parameter("sable_tex", Tribune.tex("sable%s.jpg" % ["", "512", "1k", "2k"][tx]))
+		if SABLES.has(kind):
+			var sb: Array = SABLES[kind]
+			mat.set_shader_parameter("sable_tex", Tribune.tex("%s%s.jpg" % [sb[0], ["", "512", "1k", "2k"][tx]]))
+			mat.set_shader_parameter("sab", Vector3(sb[1], sb[2], sb[3]))
 		else:
 			var tz: String = ["", "1k", "2k", "4k"][tx]
 			mat.set_shader_parameter("atlas_albedo", Tribune.tex("ground_a%s.webp" % tz))
 			mat.set_shader_parameter("atlas_normal", load("res://assets/textures/ground_n%s.jpg" % tz))
-	elif not (dome or cote):
+	elif not SABLES.has(kind):
 		mat.set_shader_parameter("det_tex", load("res://assets/arenas/ground/detail_g.webp"))
 		mat.set_shader_parameter("asp_tex", load("res://assets/arenas/ground/detail_a.webp"))
 	mat.set_shader_parameter("ripples", load("res://assets/textures/ripples.png"))
@@ -812,7 +839,7 @@ func _build_ground() -> void:
 		if not Quality.hq():                         # Standard : le grain s'arrête plus près, ses deux épaisseurs ne se mêlent que sur une couture étroite
 			mat.set_shader_parameter("grain_r", Vector4(16.0, 44.0, 0.4665, 0.5335))
 	if kind == SKATEPARK:
-		mat.set_shader_parameter("grain", 0.35)      # béton coulé et lissé, pas un enrobé
+		mat.set_shader_parameter("grain", 0.65 if tx >= 1 else 0.35)      # béton coulé et lissé, pas un enrobé
 		mat.set_shader_parameter("fissures", false)  # ni faïençage : les dalles ont leurs joints sciés
 	if kind in Tribune.KINDS:
 		# Usure du circuit (tools/gen_usure.py), par-dessus le grain et le relief de l'atlas.

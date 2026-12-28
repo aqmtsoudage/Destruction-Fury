@@ -130,10 +130,16 @@ void fragment() {
 	if (pbr) {
 		ks = 1.0 - smoothstep(0.15, 0.55, rock);
 		float kw = ks * intact * smoothstep(0.03, 0.3, wp.y);
+		if (macro_on > 0.5) {
+			// Sable soufflé par endroits, tassé ailleurs.
+			vec2 mq = sab_mac(p);
+			c *= 1.0 + 0.26 * mq.x * ks;
+			kw *= 1.0 - 0.65 * smoothstep(-0.02, 0.24, mq.y);
+		}
 		if (kw > 0.01) {
 			vec4 sb = sable(p, cv, kw, ddx, ddy, key_dir);
-			c *= (1.0 + 0.5 * sb.z) * (1.0 - 0.45 * sb.w);
-			gn = sb.xy;
+			c *= (1.0 + 0.6 * sb.z) * (1.0 - 0.45 * sb.w);
+			gn = sb.xy * 1.15;
 		}
 	}
 	// ---- grain : chaque octave fondue avant de passer sous le pixel
@@ -153,10 +159,11 @@ void fragment() {
 
 	// ---- rides de vent sur le sable meuble
 	float fw = max(abs(dot(ddx, WIND)), abs(dot(ddy, WIND)));
-	// Par plaques : le vent ne ride pas tout le sable de la même façon.
-	float rm = smoothstep(0.3, 0.7, loose) * intact * (1.0 - smoothstep(0.07, 0.2, fw * RIP * 0.159)) * (0.35 + 0.65 * smoothstep(0.3, 0.7, vn2(p * 0.07 + 11.0)));
+	// Seulement sans l'image du sable : le scan porte son propre relief (les deux ensemble dessinaient une grille).
+	float rm = smoothstep(0.3, 0.7, loose) * intact * (1.0 - smoothstep(0.07, 0.2, fw * RIP * 0.159)) * (1.0 - ks);
 	float rsl = 0.0;
 	if (rm > 0.0) {
+		rm *= 0.35 + 0.65 * smoothstep(0.3, 0.7, vn2(p * 0.07 + 11.0));      // par plaques
 		float rs = dot(p, WIND) + (vn2(p * 0.23 + 5.0) - 0.5) * 1.6 + (vn2(p * 0.9 + 2.0) - 0.5) * 0.25;
 		float ph = rs * RIP;
 		rsl = cos(ph + 0.6 * sin(ph)) * (1.0 + 0.6 * cos(ph)) * 0.10 * rm;

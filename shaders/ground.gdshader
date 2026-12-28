@@ -87,13 +87,23 @@ uniform int hl_n = 0;
 uniform vec4 hl_pos[6];
 uniform vec4 hl_dir[6];
 
+// Variation large (macro.webp, tools/gen_macro.py, 48 m) : rouge le ton, vert le sec (+) ou l'humide (-), bleu les plaques
+// usées. Une lecture, deux à partir de High, à la place des bruits calculés ; aucune en Low (macro_on = 0).
+uniform sampler2D macro_tex : filter_linear_mipmap, repeat_enable;
+uniform float macro_on = 0.0;
+uniform vec2 macro_k = vec2(1.0);              // force du ton et de la teinte, force des plaques usées
+uniform bool traits = false;                   // High et au-delà : bord des lignes peintes recoupé de près
+uniform bool bord_tar = false;                 // High et au-delà, stades et bois : bord du bitume émietté
+uniform float gris = 0.0;                      // Parking : vieil enrobé gris clair, la peinture reste
+uniform bool brune = false;                    // Champ de maïs : terre brune, plus rouge brique
+
 // Couleur moyenne de chaque case (tools/blender/post_tex.py) : herbe, enrobé, terre, sable.
 const vec3 PM0 = vec3(0.07521, 0.10342, 0.02536);
-const vec3 PM1 = vec3(0.06737, 0.06569, 0.064);
-const vec3 PM2 = vec3(0.14477, 0.10089, 0.06247);
-const vec3 PM3 = vec3(0.52197, 0.42302, 0.29009);
-const float RLT[4] = float[4](1.5, 1.5, 2.0, 2.0);                        // côté du carreau (m) : herbe, enrobé, terre, sable
-const float RLE[4] = float[4](0.0478, 0.0113, 0.0629, 0.0365);          // épaisseur de son relief (m)
+const vec3 PM1 = vec3(0.19006, 0.19001, 0.18995);
+const vec3 PM2 = vec3(0.14815, 0.09193, 0.04224);
+const vec3 PM3 = vec3(0.28465, 0.21119, 0.12081);
+const float RLT[4] = float[4](1.5, 1.5, 1.5, 2.0);                        // côté du carreau (m) : herbe, enrobé, terre, sable
+const float RLE[4] = float[4](0.0478, 0.004, 0.0411, 0.0081);           // épaisseur de son relief (m)
 
 #include "res://shaders/inc/front.gdshaderinc"
 
@@ -360,6 +370,28 @@ vec3 ember_sky(vec3 r) {
 
 float rut(vec2 p) { return texture(rut_tex, (p + g_origin) / g_size).r * 0.255; }
 
+const vec3 W = vec3(0.9, 0.3, -0.6);
+// Peinture du sol (8 cm par point) vue de près : le bord flou d'une ligne est recoupé entre les deux couleurs les plus
+// opposées à 17 cm autour (échelle W : blanc, jaune, orange et bleu s'écartent du gris), puis émietté par le grain.
+// gl : pente de la peinture par mètre, pour ne rien lire sur le bitume nu. Même calcul dans docs/index.html (map_fragment du sol).
+vec3 trait_net(vec3 c, float gl, vec2 uv, vec2 ex, vec2 ey, vec2 p, float px, float d0) {
+	vec3 hi = c, lo = c;
+	float l = dot(c, W), lh = l, ll = l;
+	for (int i = 0; i < 4; i++) {
+		vec2 o = i < 2 ? vec2(float(i) * 2.0 - 1.0, 0.0) : vec2(0.0, float(i) * 2.0 - 5.0);
+		vec3 q = srgb_lin(textureGrad(ground_col, uv + o * 0.17 / g_size, ex, ey).rgb);
+		float lq = dot(q, W);
+		if (lq > lh) { lh = lq; hi = q; }
+		if (lq < ll) { ll = lq; lo = q; }
+	}
+	float k = gl * smoothstep(0.05, 0.16, lh - ll) * (1.0 - smoothstep(20.0, 34.0, d0));
+	if (k <= 0.0) {
+		return c;
+	}
+	float f = clamp(px * 4.0, 0.07, 0.5);
+	return mix(c, mix(lo, hi, smoothstep(0.5 - f, 0.5 + f, (l - ll) / (lh - ll) + (vn2(p * 47.0) - 0.5) * 0.2 + (vn2(p * 13.0) - 0.5) * 0.06)), k);
+}
+
 void fragment() {
 	// Matériaux Low et Standard : le jeu web peint le sol à 8 pixels par mètre (6 dans le XL)
 	// au lieu de 12 (9) et dessine ses textures de détail deux fois plus petites ; on lit les
@@ -371,6 +403,14 @@ void fragment() {
 	vec4 rt = texture(ground_rt, uvg);
 	float v_tar = lamp_k > 0.0 ? 1.0 : rt.g;      // City : tout est enrobé ou pierre, le canal G sert aux îlots
 	vec2 p = wp.xz, p0 = wp.xz;
+	float px = max(length(dFdx(p0)), length(dFdy(p0)));
+	float tar0 = v_tar;
+	if (bord_tar) {      // bord du bitume émietté sur quelques centimètres, au lieu d'un dégradé d'un mètre
+		float f = clamp(px, 0.1, 0.5);
+		if (tar0 > 0.002 && tar0 < 0.998) {
+			v_tar = smoothstep(0.5 - f, 0.5 + f, tar0 + ((vn2(p * 1.7) - 0.5) * 0.3 + (vn2(p * 7.0) - 0.5) * 0.3 + (vn2(p * 29.0) - 0.5) * 0.16) * min(1.0, 6.0 * tar0 * (1.0 - tar0)));
+		}
+	}
 	vec2 ddx = dFdx(p0), ddy = dFdy(p0);
 	// ---- ornières de la boue : rien à lire sur sol intact (carte grossière à 0), sur le goudron ou sous le pixel
 	float d_d = 0.0, d_m = 0.0, d_sh = 0.0, d_pk = 0.0, d_out = 1.0, d_in = 1.0, d_bm = 0.0;
@@ -428,6 +468,19 @@ void fragment() {
 	if (moved) {
 		float gm = hq ? 1.0 : 1.5;                                     // même flou que gb
 		c = srgb_lin(textureGrad(ground_col, (p + g_origin) / g_size, ddx * gm / g_size, ddy * gm / g_size).rgb);
+	}
+	float gl = 0.0;
+	if (traits) {
+		float l0 = dot(c, W);
+		gl = smoothstep(0.07, 0.15, max(abs(dFdx(l0)) / max(length(dFdx(p0)), 1e-5), abs(dFdy(l0)) / max(length(dFdy(p0)), 1e-5)));
+	}
+	if (gl > 0.0 && !moved && v_tar > 0.3 && length(VERTEX) < 34.0) {
+		c = trait_net(c, gl, uvg, ddx / g_size, ddy / g_size, p, px, length(VERTEX));
+	}
+	if (bord_tar) {      // la peinture fond l'herbe et le bitume sur un mètre : gris d'un côté, herbe de l'autre
+		float q = smoothstep(0.97, 1.06, c.g / max(c.r, 0.002));
+		c = mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))), v_tar * q);
+		c = mix(c, vec3(0.078, 0.112, 0.015), (1.0 - v_tar) * q * smoothstep(0.02, 0.4, tar0));
 	}
 	float gr = smoothstep(1.05, 1.32, c.g / max(c.r, 0.002)) * (1.0 - v_tar);
 	float md = (1.0 - gr) * (1.0 - v_tar);
@@ -492,19 +545,26 @@ void fragment() {
 			g_rs = rl_shadow(r_u, r_o, r_j, r_e, key_dir, clamp((al_s.a - 0.4) * 1.6667, 0.0, 1.0), r_lod) * r_k;
 		}
 		c *= 1.0 - 0.5 * g_rs;
-		if (hq) {
-			if (gr > 0.01) {
-				c *= mix(vec3(1.0), vec3(1.12, 1.05, 0.7), smoothstep(0.55, 0.8, vn2(p * 0.045 + 11.0)) * 0.4 * gr);
-				c *= mix(1.0, 0.82, smoothstep(0.5, 0.75, vn2(p * 0.31 + 4.0)) * 0.45 * gr);
+		if (macro_on > 0.5) {
+			vec3 mc = texture(macro_tex, p * 0.0208).rgb - vec3(0.5, 0.5, 0.0);
+			if (hq) {
+				mc.rg += (texture(macro_tex, mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * p * 0.079 + 0.31).rg - 0.5) * 0.55;
 			}
-			if (md > 0.01) {
-				c *= mix(1.0, 0.84, smoothstep(0.45, 0.7, vn2(p * 1.3 + 6.0)) * 0.4 * md);
+			mc *= macro_k.xxy;
+			float dr = clamp(mc.g * 2.4, 0.0, 1.0), fr = clamp(-mc.g * 2.4, 0.0, 1.0);
+			c *= 1.0 + mc.r * (gr * 0.95 + v_tar * 0.62 + md * 0.7);
+			c *= mix(vec3(1.0), mix(vec3(1.0), vec3(1.26, 1.07, 0.72), dr * 0.75) * mix(vec3(1.0), vec3(0.74, 0.9, 0.86), fr * 0.8), gr);
+			c *= mix(vec3(1.0), mix(vec3(1.0), vec3(1.09, 1.02, 0.92), dr) * mix(vec3(1.0), vec3(0.93, 0.99, 1.07), fr), v_tar);
+			c *= mix(vec3(1.0), mix(vec3(1.0), vec3(1.22, 1.17, 1.08), dr * 0.8) * mix(vec3(1.0), vec3(0.72, 0.72, 0.76), fr * 0.8), md);
+			c *= 1.0 - mc.b * (0.2 * gr + 0.13 * v_tar + 0.12 * md);
+			c *= 1.0 + gris * v_tar * (1.0 - smoothstep(0.08, 0.22, dot(c0, vec3(0.3333))));
+			if (brune) {
+				c = mix(vec3(dot(c, vec3(0.34, 0.55, 0.11))), c, 0.52) * vec3(1.08, 0.98, 0.76);
 			}
-			if (v_tar > 0.01) {
-				g_ck = usure || !fissures ? 0.0 : cracks(p);
-				c *= 1.0 - g_ck * 0.45 * v_tar;
-				c *= 1.0 - smoothstep(0.62, 0.8, vn2(p * 0.37 + 9.0)) * 0.2 * v_tar;
-			}
+		}
+		if (hq && v_tar > 0.01) {
+			g_ck = usure || !fissures ? 0.0 : cracks(p);
+			c *= 1.0 - g_ck * 0.45 * v_tar;
 		}
 	} else {
 		p = p0;
@@ -556,10 +616,10 @@ void fragment() {
 		vec3 us = texture(asp_tex, mat2(vec2(0.96, -0.28), vec2(0.28, 0.96)) * p * 0.03125).rgb;
 		us_r = (us.g - 0.5) * v_tar;
 		float a = dot(pbr ? c0 : c, vec3(0.3333));          // sur la peinture seule, sinon le grain de l'atlas serait aplani ; mouchetures de la peinture du sol resserrées (plus claires ici que dans le canvas du web : 0.72, 0.09, 0.2)
-		c *= mix(1.0, clamp(0.043 / max(a, 0.01), 0.4, 1.7), v_tar * usure_plat * mix(0.85, 0.96, g_pf) * (1.0 - smoothstep(0.12, 0.26, a)));
+		c *= mix(1.0, clamp(mix(0.043, 0.084, macro_on) / max(a, 0.01), 0.4, mix(1.7, 2.8, macro_on)), v_tar * usure_plat * mix(0.85, 0.96, g_pf) * (1.0 - smoothstep(0.12, 0.26, a)));
 		c *= mix(1.0, clamp(0.05 / max(a, 0.01), 0.35, 1.0), md * 0.8);      // taches claires de la terre atténuées
 		c *= mix(vec3(1.0), us.r * usure_c, v_tar) * mix(1.0, 0.72 + 0.56 * us.b, md);
-		vec3 gc = mix(c * vec3(0.68, 0.6, 0.62), vec3(dot(c, vec3(0.35, 0.6, 0.05))) * vec3(1.12, 0.88, 0.42), smoothstep(0.62, 0.2, us.b) * 0.6) * (0.56 + 0.8 * us.b);
+		vec3 gc = mix(mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, mix(1.0, 0.84, macro_on)) * mix(vec3(0.68, 0.6, 0.62), vec3(1.08, 1.02, 0.9), macro_on), vec3(dot(c, vec3(0.35, 0.6, 0.05))) * mix(vec3(1.12, 0.88, 0.42), vec3(1.42, 1.18, 0.6), macro_on), smoothstep(0.62, 0.2, us.b) * 0.6) * (0.56 + 0.8 * us.b);
 		c = mix(c, gc, gr);
 	}
 	float pm = wet > 0.0 ? smoothstep(0.52, 0.7, vn2(p * 0.09 + 7.0)) * wet : 0.0;
