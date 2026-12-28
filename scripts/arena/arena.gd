@@ -793,6 +793,7 @@ func _build_ground() -> void:
 		mat.set_shader_parameter("macro_tex", load("res://assets/textures/macro.webp"))
 		if SABLES.has(kind):
 			mat.set_shader_parameter("macro_2", Quality.hq() and not Quality._phone())      # seconde lecture, plus fine
+			mat.set_shader_parameter("sab_leger", kind == ALASKA and Quality._phone())      # neige sur téléphone : lectures réduites
 	if Quality.level() > 0 and not (dome or cote or kind == VOLCAN or kind == ALASKA):
 		if kind == SKATEPARK:
 			mat.set_shader_parameter("macro_k", Vector2(0.45, 0.0))      # béton taloché : à peine nuageux

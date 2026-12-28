@@ -13,7 +13,7 @@
 
 28 décembre 2026. Demande du propriétaire : sols « AAA » d'après la référence Backyard, sols seulement. Atlas refait avec des scans libres (ambientCG, Poly Haven), taches larges lues dans une petite image au lieu de bruits calculés, lignes peintes recoupées au pixel et bord du bitume émietté à partir de High sur ordinateur, terre brune au Champ de maïs, touffes teintées et à contre-jour. Low garde son aspect. Règles de rendu : guides/agents/arenes.md, « Textures de sol » ; essais et mesures dans log.md.
 
-- Neige d'Alaska, sable du Dôme et de Pacific Fury, roche du Volcan repris le même jour au même niveau : `tools/gen_sols_scans.py`, `SABX` et `SABLES`.
+- Neige d'Alaska, sable du Dôme et de Pacific Fury, roche du Volcan repris le même jour au même niveau : `tools/gen_sols_scans.py`, `SABX` et `SABLES`. Lectures allégées après mesure (`TX2`, `deux_lectures.gdshaderinc`) : en High, l'Alaska coûtait 79 % de plus qu'avant et n'en coûte plus que 23 % ; téléphones à coût égal ; chiffres dans log.md.
 - Ouvert : aucun essai sur iPhone, Mac Intel ou carte graphique réels.
 - Prochaine action : aucune sur les sols.
 

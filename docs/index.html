@@ -1457,18 +1457,26 @@ vec2 relief(vec2 p,float gr,float ta,float md,float sa,float bl,vec2 gx,vec2 gy)
  if(uRh>.5)gRs=smoothstep(.03,.24,relS(r,u+du*l,1.-l,lod,uRh))*r.k;return p+of*(l-.5);}
 `;
 /* sable du Dôme et de Pacific Fury, neige d'Alaska : une seule image tirée d'un scan (pentes, hauteur ; tools/gen_sols_scans.py), carreau lu à deux échelles qui ne se croisent que sur une couture étroite. Même relief que RELF ; rend la pente (x, z), la hauteur (écart à la moyenne) et l'ombre propre ; p suit le relief. k : force (0 sur la roche, dans les traces, sous l'eau) */
-/* image, tile (m), thickness of the relief (m), mean height; same values as SABLES in scripts/arena/arena.gd */const SABX=A4?['arene',2.5,.0297,.53]:A9?['neige',3.4,.031,.44]:['sable',1.9,.0242,.61],SABF=`uniform sampler2D tSb;uniform float uPbr,uRt,uRl,uRh,uRd;
+const TX2=`/* the long axis of the pixel in two reads, four when it is over twice the short one: as sharp as the anisotropic read with explicit gradients, far cheaper. i: 1/size of the picture */
+vec3 tx2(sampler2D t,vec2 u,vec2 gx,vec2 gy,float i){float a=dot(gx,gx),b=dot(gy,gy),L=sqrt(max(a,b)),m=abs(gx.x*gy.y-gx.y*gy.x)/max(L,1e-9);vec2 M=a>b?gx:gy;
+if(L<m*2.){float l=log2(max(m,L*.5)/i)-.25;return(textureLod(t,u-M*.25,l).rgb+textureLod(t,u+M*.25,l).rgb)*.5;}
+float l=log2(max(m,L*.25)/i)-.25;return(textureLod(t,u-M*.375,l).rgb+textureLod(t,u-M*.125,l).rgb+textureLod(t,u+M*.125,l).rgb+textureLod(t,u+M*.375,l).rgb)*.25;}
+`,/* image, tile (m), thickness of the relief (m), mean height; same values as SABLES in scripts/arena/arena.gd */SABX=A4?['arene',2.5,.0297,.53]:A9?['neige',3.4,.031,.44]:['sable',1.9,.0242,.61],/* phones, snow: no relief to follow, one read per scale and the seam taken from macro.webp (gMb, sbMac), already read: the cost of the computed grain it replaces */SABL=`uniform sampler2D tSb;uniform float uPbr,uRt;float gMb=0.;
+vec4 sable(inout vec2 p,float k,vec2 gx,vec2 gy){float fd=k*(1.-smoothstep(28.,80.,length(vWP-cameraPosition))),l=.5*log2(length(gx)*length(gy)*SBK*SBK/(uRt*uRt));vec3 n=vec3(0.);if(gMb<.996)n+=textureLod(tSb,p*SBK,l).rgb*(1.-gMb);
+ if(gMb>.004){vec3 m=textureLod(tSb,mat2(.8,-.6,.6,.8)*(.71*SBK)*p+.37,l-.494).rgb;m.xy=(m.xy-.5)*mat2(.8,-.6,.6,.8)+.5;n+=m*gMb;}
+ return vec4((n.xy*2.-1.)*fd,(n.z-SBM)*fd,0.);}
+`,SABF=(MOB&&A9?SABL:TX2+`uniform sampler2D tSb;uniform float uPbr,uRt,uRl,uRh,uRd;
 float sbH(vec2 u,float lod){return textureLod(tSb,u,lod).b;}
 vec4 sable(inout vec2 p,float k,vec2 gx,vec2 gy){vec3 v=vWP-cameraPosition;float dc=length(v),bl=smoothstep(.41,.59,vn2(p*.09+3.)),fd=k*(1.-smoothstep(28.,80.,dc)),kr=k*(1.-smoothstep(uRd*.45,uRd,dc))*smoothstep(0.,.5,abs(bl*2.-1.)),sh=0.,h0=0.;v/=dc;
- mat2 R=mat2(.8,-.6,.6,.8)*(.71*SBK),J=bl<.5?mat2(SBK):R;vec2 c=bl<.5?vec2(0.):vec2(.37),ld=J*uKey.xz*(SBE/max(uKey.y,.3*length(uKey)));float lod=max(log2(sqrt(length(gx)*length(gy))*length(J[0])/uRt),0.);
+ mat2 R=mat2(.8,-.6,.6,.8)*(.71*SBK),J=bl<.5?mat2(SBK):R;vec2 c=bl<.5?vec2(0.):vec2(.37),ld=J*uKey.xz*(SBE/max(uKey.y,.3*length(uKey)));float lod=log2(sqrt(length(gx)*length(gy))*length(J[0])/uRt);
  if(uRl>.5&&kr>.01){vec2 of=v.xz/max(-v.y,.17)*SBE*kr,du=J*of,u=J*p+c-du*.5;float n=ceil(uRl*mix(1.,.5,clamp(-v.y*1.3,0.,1.))),l=0.,pl=0.,pd=0.,d=1.-sbH(u,lod);
   for(int i=0;i<24;i++){if(l>=d||float(i)>=n)break;pl=l;pd=d;l+=1./n;d=1.-sbH(u+du*l,lod);}
   float a=pd-pl,b=l-d;l=mix(pl,l,clamp(a/max(a+b,.0001),0.,1.));p+=of*(l-.5);h0=1.-l;u+=du*l;ld*=1.-h0;if(uRh>.5){for(int i=1;i<=8;i++){float q=float(i)/uRh;if(q>1.01)break;sh=max(sh,(sbH(u+ld*q,lod)-h0-(1.-h0)*q)*(1.25-q));}sh=smoothstep(.03,.24,sh)*kr;}}
- vec3 n=vec3(0.);if(bl<.996)n+=textureGrad(tSb,p*SBK,gx*SBK,gy*SBK).rgb*(1.-bl);if(bl>.004){vec3 m=textureGrad(tSb,R*p+.37,R*gx,R*gy).rgb;m.xy=(m.xy-.5)*mat2(.8,-.6,.6,.8)+.5;n+=m*bl;}
- /* the grain at the wheels: the same picture five times smaller (High and above, 14 m) */if(uRl>.5){float fg=1.-smoothstep(5.,14.,dc);if(fg>0.){vec3 g=textureGrad(tSb,R*p*7.3,R*gx*7.3,R*gy*7.3).rgb-vec3(.5,.5,SBM);n+=vec3(g.xy*mat2(.8,-.6,.6,.8)*.8,g.z*.45)*fg;}}
+ vec3 n=vec3(0.);if(bl<.996)n+=tx2(tSb,p*SBK,gx*SBK,gy*SBK,uRt)*(1.-bl);if(bl>.004){vec3 m=tx2(tSb,R*p+.37,R*gx,R*gy,uRt);m.xy=(m.xy-.5)*mat2(.8,-.6,.6,.8)+.5;n+=m*bl;}
+ /* the grain at the wheels: the same picture five times smaller (High and above, 14 m) */if(uRl>.5){float fg=1.-smoothstep(5.,14.,dc);if(fg>0.){vec3 g=textureLod(tSb,R*p*7.3,lod+log2(bl<.5?5.183:7.3)).rgb-vec3(.5,.5,SBM);n+=vec3(g.xy*mat2(.8,-.6,.6,.8)*.8,g.z*.45)*fg;}}
  if(uRl<.5&&uRh>.5&&kr>.01){h0=n.z;sh=smoothstep(.02,.3,sbH(J*p+c+ld*(1.-h0)*.45,lod)-h0-(1.-h0)*.45)*kr;}
  return vec4((n.xy*2.-1.)*fd,(n.z-SBM)*fd,sh);}
-`.replace(/SBK/g,(1/SABX[1]).toFixed(5)).replace(/SBE/g,SABX[2].toFixed(5)).replace(/SBM/g,SABX[3].toFixed(3)),/* wide variation of the tone and of the damp (macro.webp, as on the common ground) */SABM='uniform sampler2D tMac;vec3 sbMac(vec2 p){vec3 m=texture2D(tMac,p*.0208).rgb-.5;'+(HQ&&!MOB?'m.rg+=(texture2D(tMac,mat2(.8,-.6,.6,.8)*p*.079+.31).rg-.5)*.55;':'')+'return m;}\n',SABU=()=>PBR.A?Object.assign({tMac:{value:MACT},tSb:PBR.uA,uRt:PBR.uT,uPbr:GU.uPbr},RELU):{};
+`).replace(/SBK/g,(1/SABX[1]).toFixed(5)).replace(/SBE/g,SABX[2].toFixed(5)).replace(/SBM/g,SABX[3].toFixed(3)),/* wide variation of the tone and of the damp (macro.webp, as on the common ground) */SABM='uniform sampler2D tMac;vec3 sbMac(vec2 p){vec3 m=texture2D(tMac,p*.0208).rgb-.5;'+(HQ&&!MOB?'m.rg+=(texture2D(tMac,mat2(.8,-.6,.6,.8)*p*.079+.31).rg-.5)*.55;':'')+(MOB&&A9?'gMb=smoothstep(-.1,.1,m.r-m.g);':'')+'return m;}\n',SABU=()=>PBR.A?Object.assign({tMac:{value:MACT},tSb:PBR.uA,uRt:PBR.uT,uPbr:GU.uPbr},RELU):{};
 /* corn field: the storm front (cloud shadow crossing the arena, gusts by waves), same maths as shaders/inc/front.gdshaderinc. uFr: leading and trailing edge of the shadow (m along the wind), shadow strength, gust strength; uFr2: wind (x, z), share of shadow already taken by the sun, gust clock */
 const FRONT={uFr:{value:new THREE.Vector4(-1000,-1000,0,0)},uFr2:{value:new THREE.Vector4(.24,-.97,0,0)}},FRONTG=`uniform vec4 uFr,uFr2;const vec3 FRT=vec3(.32,.39,.54);
 float frShade(vec2 p){float u=dot(p,uFr2.xy),s=dot(p,vec2(-uFr2.y,uFr2.x));u+=7.*sin(s*.055+1.)+3.*sin(s*.13);return uFr.z*(1.-smoothstep(uFr.x-13.,uFr.x+13.,u))*smoothstep(uFr.y-13.,uFr.y+13.,u);}
@@ -1586,7 +1594,7 @@ dD*=rk;float da=(dE+dW+dS+dN)*.25*rk;dm=(dD+da)*.5;dOut=1.-smoothstep(0.,.008,dD
  if(!A8)R('roughnessFactor=mix(roughnessFactor,.13,gWt);','roughnessFactor=mix(roughnessFactor,.6,dPk*.6);roughnessFactor=mix(roughnessFactor,.13,gWt);')}
 /* ---------- awakening volcano: state shared by the ground, the scenery, the lava, the smoke and the lights (shaders/inc/volcan.gdshaderinc, scripts/arena/volcan_decor.gd) ----------
    uPh: awakening (plume, eruption, progress of the new flow, crater glow); uVt: clock of the movements; uFv: three flashes in the plume and the flicker of the eruption; uEy: camera in the tunnel */
-const VOU=A12?{uPh:{value:new THREE.Vector4(.28,0,0,.22)},uVt:{value:0},uFv:{value:new THREE.Vector4(0,0,0,1)},uEy:{value:0},uPt:{value:VO.PT.map(q=>new THREE.Vector4(q[0],q[1],q[2],q[4]))},uPs:{value:VO.PT.map(()=>new THREE.Vector4(0,0,-9,-99))},tMat:{value:(()=>{const d=LDT.add(),t=new THREE.TextureLoader().load('maps/volcan_mat.webp?v=2',d,undefined,d);t.wrapS=t.wrapT=THREE.RepeatWrapping;/* read four times per pixel of ground: x4 cost a sixth of the frame in High, x1 (Godot) blurs the gravel at the wheels */t.anisotropy=LQ?1:2;return t})()}}:null,
+const VOU=A12?{uPh:{value:new THREE.Vector4(.28,0,0,.22)},uVt:{value:0},uFv:{value:new THREE.Vector4(0,0,0,1)},uEy:{value:0},uPt:{value:VO.PT.map(q=>new THREE.Vector4(q[0],q[1],q[2],q[4]))},uPs:{value:VO.PT.map(()=>new THREE.Vector4(0,0,-9,-99))},tMat:{value:(()=>{const d=LDT.add(),t=new THREE.TextureLoader().load('maps/volcan_mat.webp?v=2',d,undefined,d);t.wrapS=t.wrapT=THREE.RepeatWrapping;/* x4 cost a sixth of the frame in High, x1 (Godot) blurs the gravel at the wheels */t.anisotropy=LQ?1:2;return t})()}}:null,
  VOG=A12?(()=>{const T=VO.TU,f=v=>v.toFixed(3);return`uniform vec4 uPh,uFv,uPt[${VO.PT.length}],uPs[${VO.PT.length}];uniform float uVt,uEy;const vec3 AMB=vec3(1.,.4,.13);
 float ptR(vec4 q,vec2 p){vec2 d=p-q.xy;float a=atan(d.y,d.x);return length(d)/q.z*(1.+.11*sin(3.*a+q.w)+.06*sin(7.*a-2.*q.w));}
 float ptW(float r){return 1.-smoothstep(${f(VO.PI[1])},1.,r);}
@@ -1675,7 +1683,7 @@ function voUpd(dt){VOW.t+=dt;const mn=state==='attract'||state==='garage',c=VOW.
  if(ph[1]>.02&&!VOW.said&&dt){VOW.said=1;if(player&&state==='play')feed('Le volcan gronde…',0)}}
 /* volcano ground (shaders/ground_volcan.gdshader): packed gravel, red scoria, ash and basalt slabs; two reads of the material map, warm light of the lava and of the tunnel lamps baked in the blue of the roughness map, pools of the floodlights computed */
 /* same relief as RELF, on the material map: thickness 4 cm for the scoria, 7 cm for the basalt. Moves q (tiles) to the point the eye touches; returns the shadow the relief casts on itself (Standard: one read) */
-const VOREL=`uniform float uRl,uRh,uRd;uniform vec3 uKey;float voH(vec2 u,float lod){vec2 t=textureLod(tMat,u,lod).rg;return clamp((mix(t.r,t.g,vSl)-.1)*1.25,0.,1.);}
+const VOREL=TX2+`uniform float uRl,uRh,uRd;uniform vec3 uKey;float voH(vec2 u,float lod){vec2 t=textureLod(tMat,u,lod).rg;return clamp((mix(t.r,t.g,vSl)-.1)*1.25,0.,1.);}
 float voRel(inout vec2 q,vec2 gx,vec2 gy,float d){float kr=(1.-smoothstep(uRd*.45,uRd,d))*smoothstep(0.,.5,abs(vSl*2.-1.))*step(vY0-vWP.y,.02)*smoothstep(.8,.96,(vec4(normalize(vNormal),0.)*viewMatrix).y)/* flat ground only: no stretching on the ramps */;if(kr<.01)return 0.;float E=mix(.04,.07,vSl)*kr/2.3,lod=max(log2(sqrt(length(gx)*length(gy))*1024.),0.),h0,sh=0.;vec2 ld=uKey.xz*(E/max(uKey.y,.3*length(uKey)));
 if(uRl<.5){if(uRh<.5)return 0.;h0=voH(q,lod);return smoothstep(.02,.3,voH(q+ld*(1.-h0)*.45,lod)-h0-(1.-h0)*.45)*kr;}
 vec3 v=(vWP-cameraPosition)/d;vec2 du=v.xz/max(-v.y,.17)*E,u=q-du*.5;float n=ceil(uRl*mix(1.,.5,clamp(-v.y*1.3,0.,1.))),l=0.,pl=0.,pd=0.,e=1.-voH(u,lod);for(int i=0;i<24;i++){if(l>=e||float(i)>=n)break;pl=l;pd=e;l+=1./n;e=1.-voH(u+du*l,lod);}
@@ -1687,9 +1695,9 @@ vY0=transformed.z;{vec2 g=vec2(transformed.x,-transformed.y);for(int i=0;i<${VO.
  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+(LQ?'':'#define GREL\n')+'varying vec3 vWP;varying float vY0;float vWa=0.;uniform sampler2D tMat;uniform vec4 uPl['+VO.PL.length+'];uniform float uPk;float vSl=0.,vRo=1.,cSp=.3;vec2 vTn=vec2(0.);vec3 vEm=vec3(0.);\n'+VOG+(RL?VOREL:''))
   .replace('#include <map_fragment>',`vec4 texelColor=texture2D(map,vUv);diffuseColor*=mapTexelToLinear(texelColor);
 {vec2 p=vWP.xz;vec3 c=diffuseColor.rgb;float d=length(vWP-cameraPosition);vec4 rt=texture2D(roughnessMap,vUv);vSl=smoothstep(.35,.65,rt.g);
-vec2 q=p/2.3,q2=mat2(.8,.6,-.6,.8)*p/7.9;`+(RL?'vec2 gx=dFdx(q),gy=dFdy(q);float vSh=voRel(q,gx,gy,d);vec3 m=textureGrad(tMat,q,gx,gy).rgb':'float vSh=0.;vec3 m=texture2D(tMat,q).rgb')+`,m2=texture2D(tMat,q2).rgb;float fd=1.-smoothstep(22.,75.,d),h=mix(m.r,m.g,vSl),tu=voTun(p);vSh*=1.-tu;/* no sun under the vault */c*=(1.+(h-.5)*`+(RL?'1.15':'.95')+`*fd)*(.8+.4*mix(m2.r,m2.g,vSl))*(1.-.5*vSh);
+vec2 q=p/2.3,q2=mat2(.8,.6,-.6,.8)*p/7.9;`+(RL?'vec2 gx=dFdx(q),gy=dFdy(q);float lx=max(length(gx),length(gy)),lq=log2(max(abs(gx.x*gy.y-gx.y*gy.x)/max(lx,1e-9),lx*.5)*1024.),vSh=voRel(q,gx,gy,d);vec3 m='+(RELN[0]?'tx2(tMat,q,gx,gy,1./1024.)':'texture2D(tMat,q).rgb'):'float vSh=0.;vec3 m=texture2D(tMat,q).rgb')+`;vec3 m2=texture2D(tMat,q2).rgb;float fd=1.-smoothstep(22.,75.,d),h=mix(m.r,m.g,vSl),tu=voTun(p);vSh*=1.-tu;/* no sun under the vault */c*=(1.+(h-.5)*`+(RL?'1.15':'.95')+`*fd)*(.8+.4*mix(m2.r,m2.g,vSl))*(1.-.5*vSh);
 #ifdef GREL
-if(fd>0.){`+(RL?'vec3 e1=textureGrad(tMat,q+vec2(.004,0.),gx,gy).rgb,e2=textureGrad(tMat,q+vec2(0.,.004),gx,gy).rgb;':'vec3 e1=texture2D(tMat,q+vec2(.004,0.)).rgb,e2=texture2D(tMat,q+vec2(0.,.004)).rgb;')+`vTn=vec2(h-mix(e1.r,e1.g,vSl),h-mix(e2.r,e2.g,vSl))*mix(2.6,2.2,vSl)*fd;}
+if(fd>0.){`+(RL?'vec3 e0=textureLod(tMat,q,lq).rgb,e1=textureLod(tMat,q+vec2(.004,0.),lq).rgb,e2=textureLod(tMat,q+vec2(0.,.004),lq).rgb;float hs=mix(e0.r,e0.g,vSl);':'vec3 e1=texture2D(tMat,q+vec2(.004,0.)).rgb,e2=texture2D(tMat,q+vec2(0.,.004)).rgb;float hs=h;')+`vTn=vec2(hs-mix(e1.r,e1.g,vSl),hs-mix(e2.r,e2.g,vSl))*mix(2.6,2.2,vSl)*fd;}
 #endif
 vEm=c*AMB*rt.b*3.1*(1.-.1*(1.-tu)*(1.-sin(uVt*.9+p.x*.05)));float s=0.;for(int i=0;i<${VO.PL.length};i++){float r=length(p-uPl[i].xy)/uPl[i].z;s+=uPl[i].w*exp(-r*r*2.2);}vEm+=c*vec3(1.,.94,.84)*s*uPk*(1.-tu);
 c*=mix(1.+.8*uEy,.3,tu);
@@ -2543,7 +2551,7 @@ gRg=vec2(rut(dP+vec2(.1875,0.))-rut(dP-vec2(.1875,0.)),rut(dP+vec2(0.,.1875))-ru
 dUv=vec2((dP.x+uGO.x)/uGS.x,1.-(dP.y+uGO.y)/uGS.y);}`)
   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec2 tn=gRg*(uRS>.5?1.5:2.2)-gCg;'+(PBR.A?'tn+=gSn;':'')+'normal=normalize(normal+(viewMatrix*vec4(tn.x,0.,tn.y,0.)).xyz);}')
   .replace('#include <map_fragment>',`vec4 texelColor=${TG('map')};texelColor=mapTexelToLinear(texelColor);diffuseColor*=texelColor;
-{vec3 c=diffuseColor.rgb;vec4 rt=${TG('roughnessMap')};vec2 p=dP;float fk=smoothstep(0.,1.,uFresh*1.6-.6*vn2(p*.07+5.)),ice=rt.g*(1.-.72*fk),steep=1.-normalize(vWN).y,rock=smoothstep(.42,.62,steep+(vn2(p*.9+vWP.y*.7)-.5)*.22);ice*=1.-rock;
+{vec3 c=diffuseColor.rgb;vec4 rt=${TG('roughnessMap')};vec2 p=dP;float fk=0.;if(uFresh>0.)fk=smoothstep(0.,1.,uFresh*1.6-.6*vn2(p*.07+5.));float ice=rt.g*(1.-.72*fk),steep=1.-normalize(vWN).y,rock=smoothstep(.42,.62,steep+(vn2(p*.9+vWP.y*.7)-.5)*.22);ice*=1.-rock;
 vec2 wx=dFdx(vWP.xz),wy=dFdy(vWP.xz);float dist=length(vViewPosition),near=1.-smoothstep(14.,56.,dist),g2=.5,grain=.5;
 #ifdef GPBR
 /* snow in relief (scan): the wheel packs it, the ice and the rock have none; hollows in a blue shade, never grey */if(uPbr>.5){float ks=(1.-ice)*(1.-rock)*(1.-.45*fk)*(1.-.85*smoothstep(0.,.03,gRd));
@@ -2552,7 +2560,7 @@ vec2 wx=dFdx(vWP.xz),wy=dFdy(vWP.xz);float dist=length(vViewPosition),near=1.-sm
 #endif
 if(ks>.01){vec4 sb=sable(p,ks,wx,wy);gSn=sb.xy*1.25;grain=g2=clamp(.5+sb.z*1.1,0.,1.);c*=(1.+.6*sb.z)*mix(vec3(1.),vec3(.6,.7,.9),sb.w*.6);}}else
 #endif
-{g2=vn2(p*21.+5.);grain=vn2(p*6.3)*.55+g2*.45;c*=mix(1.,.88+.24*grain,near*(1.-ice)*.8);}c*=mix(1.,.93+.14*vn2(p*1.1+9.),1.-ice);
+{g2=vn2(p*21.+5.);grain=vn2(p*6.3)*.55+g2*.45;c*=mix(1.,.88+.24*grain,near*(1.-ice)*.8);}`+(MOB&&PBR.A?''/* macro.webp gives it */:'c*=mix(1.,.93+.14*vn2(p*1.1+9.),1.-ice);')+`
 /* wind crust (High and above, computers): long drifts and sharp ridges lying along the west wind; the slope goes to the normal, so the Moon and the twilight each light their own side. Each octave fades before it passes under the pixel; fresh snow and the tracks smooth it */
 float crk=0.;if(uCr>.5){float ck=(1.-ice)*(1.-rock)*(1.-.7*fk)*(1.-smoothstep(0.,.015,gRd));if(ck>.01){/* in patches, and the ridges wander */ck*=.35+.65*smoothstep(.3,.7,vn2(p*.045+21.));vec3 wv=vn2d(p*.05+13.);vec2 q=vec2(p.x+.17*p.y,p.y-.17*p.x+(wv.x-.5)*3.);float fz=max(abs(wx.y-.17*wx.x),abs(wy.y-.17*wy.x)),ka=ck*(1.-smoothstep(.1,.28,fz*.8)),kn=1.-smoothstep(.1,.28,fz*2.7),kb=ck*kn;
 if(ka>.004){vec3 a=vn2d(q*vec2(.19,.8)+3.);float ra=1.-abs(2.*a.x-1.),sa=a.x>.5?-2.:2.,h=ra*ra*ka;vec2 g=a.yz*vec2(.19,.8)*sa*2.*ra*ka*.15;

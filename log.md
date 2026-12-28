@@ -6879,3 +6879,30 @@ Claude Code · `claude/affectionate-sagan-iraedg` · base `7149149` · suite des
 - **Tests faits, web**, rendu logiciel, 0 erreur : Low (Stade, Stade XL, Parking, Maïs, Pacific Fury, Bois), Standard (cinq de ces arènes et la Clairière), xHigh (Stade, Maïs, Pacific Fury), téléphone simulé en High (cinq arènes), nuit (Stade, Stade XL, Clairière, Parking, Bois), pluie (Stade, Clairière, Parking), High (les sept autres arènes, plus vues rapprochées du Parking et du Champ de maïs). Captures regardées.
 - **Tests faits, Godot**, Compatibilité, High, 0 erreur de script ni de nuanceur : Parking (deux vues), Champ de maïs (deux vues), Pacific Fury, Bois, Casse. Import du projet : 0 erreur.
 - **Limites.** Rendu logiciel seulement : aucun essai sur iPhone, Mac Intel ou carte graphique réels, ni en multijoueur. Rendu Mobile de Godot et temps d'image, sols compris : entrée suivante.
+
+## 28 décembre 2026 — Sols propres à une arène : lectures allégées après mesure ; temps d'image des sols et des ambiances, rendu Mobile de Godot
+
+Claude Code · `claude/affectionate-sagan-iraedg` · base `d3a636c` · suite des deux entrées précédentes · Web et Godot
+
+- **Pourquoi.** Les mesures promises montraient deux régressions en High : Alaska +79 %, Volcan +53 %. Cause isolée par variantes (relief coupé, pentes à niveau fixe, ancien chemin) : non pas la parallaxe, qui ne coûte presque rien, mais les lectures `textureGrad` d'une image anisotrope, trois par pixel.
+- **`docs/index.html`** — `TX2` (`tx2`) : deux lectures à niveau fixe le long du grand axe du pixel, quatre quand il dépasse deux fois le petit ; utilisée par `SABF` et `VOREL`. `SABF` : grain des roues en une lecture. `volcanGround` : pentes sur trois lectures de même niveau. `akGround` : le bruit des plaques de neige fraîche n'est plus calculé quand il ne neige pas (image identique). Téléphones en Alaska : `SABL`, une lecture par échelle, couture tirée de `macro.webp`, déjà lue ; un bruit de ton en double retiré.
+- **Godot** — mêmes changements : **`shaders/inc/deux_lectures.gdshaderinc`** (nouveau, `tx2`), **`shaders/inc/sable.gdshaderinc`** (`sable`, `sable_leger`), **`shaders/ground_volcan.gdshader`**, **`shaders/ground_snow.gdshader`**, **`scripts/arena/arena.gd`** (`sab_leger`, neige sur téléphone).
+- **Contrôle indépendant (Opus)** — premier essai à deux lectures seulement : sable et neige plus lisses dès 15 m (−16 à −38 % de contraste), couture de netteté et pentes trop fortes au loin au Volcan, nom de paramètre en conflit qui empêchait le sol du Volcan de compiler dans Godot. Les quatre points sont corrigés ; contraste entre pixels voisins à moyenne distance, avant et après l'allègement : Pacific Fury 5,50 → 5,43, Alaska 4,74 → 4,72, Volcan 4,82 → 4,98.
+- **Temps d'image des sols**, web, rendu logiciel, 1280 × 720, huit voitures, état d'avant tous les travaux de sol (`72425ab`) et état livré en alternance (premier jet : `7149149`), médiane de six tranches :
+
+  | Arène, niveau | Avant | Premier jet | Livré |
+  |---|---|---|---|
+  | Alaska High | 1 305 ms | 2 407 ms | 1 603 ms (+23 %) |
+  | Volcan High | 1 147 ms | 1 769 ms | 1 335 ms (+16 %) |
+  | Pacific Fury High | 1 195 ms | 1 302 ms | 1 004 ms (−16 %) |
+  | Dôme High | 2 046 ms | non mesuré | 1 687 ms (−18 %) |
+  | Alaska Standard, ordinateur | 1 216 ms | non mesuré | 1 409 ms (+16 %) |
+  | Volcan Standard, ordinateur | 1 112 ms | non mesuré | 1 145 ms (+3 %) |
+  | Alaska Standard, téléphone simulé | 1 209 ms | non mesuré | 1 236 ms (+2 %) |
+  | Pacific Fury Standard, téléphone simulé | 1 007 ms | non mesuré | 803 ms (−20 %) |
+
+  Alaska High et Standard ordinateur mesurés avant le retrait du bruit des plaques, donc un peu au-dessus de l'état livré. Écart entre tranches d'une même version : jusqu'à 10 %.
+- **Temps d'image des ambiances**, même méthode, avant (`7149149`) et après (`d3a636c`) : Champ de maïs High 1 946 → 1 930 ms, Standard 1 558 → 1 574 ms (753 419 → 696 329 triangles) ; Parking High 2 096 → 2 124 ms (+1 %) ; Pacific Fury High 1 306 → 1 378 ms (+5 %, falaise en image) ; Stade Low 372 → 376 ms (+1 %).
+- **Tests faits, web** : Alaska, Pacific Fury, Volcan et Dôme en Low, Standard, High, xHigh, téléphone Standard et High ; Alaska sous la neige ; 25 captures, 0 erreur dans ces captures. Au banc de mesure, 24 messages « Two textures of different types use the same sampler location » en High, avant comme après, déjà consignés.
+- **Tests faits, Godot 4.7**, High, 0 erreur de script ni de nuanceur : version livrée en Compatibilité (Alaska, Dôme, Pacific Fury, Volcan, et l'Alaska en Standard par le chemin des téléphones, forcé dans une copie) et en Mobile (Alaska, Pacific Fury, Volcan). Ambiances de l'entrée précédente : Mobile au Parking, Compatibilité au Stade, à City et au Volcan. Captures regardées. Temps d'image de Godot non mesurés.
+- **Limites.** Rendu logiciel seulement : le rapport de coût entre les deux sortes de lecture n'est pas celui d'une carte graphique ; aucun essai sur iPhone, Mac Intel ou carte graphique réels. Scintillement en mouvement non contrôlé.

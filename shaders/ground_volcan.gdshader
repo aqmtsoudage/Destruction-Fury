@@ -50,6 +50,7 @@ float rl_h(vec2 u, vec2 o, float lod) {
 	return clamp((mix(m.r, m.g, o.x) - 0.1) * 1.25, 0.0, 1.0);
 }
 #include "res://shaders/inc/relief.gdshaderinc"
+#include "res://shaders/inc/deux_lectures.gdshaderinc"
 
 void fragment() {
 	vec2 p = wp.xz, uvg = (p + g_origin) / g_size;
@@ -60,13 +61,15 @@ void fragment() {
 	// Deux échelles non multiples et tournées : le pavage de la matière ne se lit pas.
 	vec2 q = p / 2.3, q2 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / 7.9;
 	vec2 gx = dFdx(q), gy = dFdy(q);
+	float px_n = float(textureSize(mat_tex, 0).x), lod = max(log2(sqrt(length(gx) * length(gy)) * px_n), 0.0);
+	vec3 m = texture(mat_tex, q).rgb;                 // Standard et Low : le point ne bouge pas
 	// Relief (4 cm pour les scories, 7 cm pour le basalte) : parallaxe et ombre propre, comme les autres sols.
 	float vsh = 0.0, kr = (1.0 - smoothstep(rl_dist * 0.45, rl_dist, d)) * smoothstep(0.0, 0.5, abs(slab * 2.0 - 1.0)) * step(y0 - wp.y, 0.02);
 	kr *= smoothstep(0.8, 0.96, (INV_VIEW_MATRIX * vec4(normalize(NORMAL), 0.0)).y);      // à plat seulement : pas d'étirement sur les rampes
 	if (rl_sh > 0 && kr > 0.01) {
 		mat2 J = mat2(vec2(1.0 / 2.3, 0.0), vec2(0.0, 1.0 / 2.3));
 		vec2 o = vec2(slab, 0.0);
-		float e = mix(0.04, 0.07, slab) * kr, h0, lod = max(log2(sqrt(length(gx) * length(gy)) * float(textureSize(mat_tex, 0).x)), 0.0);
+		float e = mix(0.04, 0.07, slab) * kr, h0;
 		if (rl_steps > 0) {
 			rl_march(q, o, J, e, (wp - CAMERA_POSITION_WORLD) / d, lod, h0);
 		} else {
@@ -76,7 +79,10 @@ void fragment() {
 	}
 	float tu = in_tun(p);
 	vsh *= 1.0 - tu;                          // sous la voûte, pas de soleil
-	vec3 m = textureGrad(mat_tex, q, gx, gy).rgb, m2 = texture(mat_tex, q2).rgb;
+	if (rl_steps > 0) {
+		m = tx2(mat_tex, q, gx, gy, px_n);
+	}
+	vec3 m2 = texture(mat_tex, q2).rgb;
 	float fd = 1.0 - smoothstep(22.0, 75.0, d);
 	float h = mix(m.r, m.g, slab);
 	c *= (1.0 + (h - 0.5) * (rl_sh > 0 ? 1.15 : 0.95) * fd) * (0.80 + 0.40 * mix(m2.r, m2.g, slab)) * (1.0 - 0.5 * vsh);
@@ -85,8 +91,11 @@ void fragment() {
 		texture(ground_bump, uvg + vec2(0.0, px.y)).r - texture(ground_bump, uvg - vec2(0.0, px.y)).r) * 0.025 / (g_size * px);
 	vec2 tn = -sl * 1.7;
 	if (hq && fd > 0.0) {
-		vec3 e1 = textureGrad(mat_tex, q + vec2(0.004, 0.0), gx, gy).rgb, e2 = textureGrad(mat_tex, q + vec2(0.0, 0.004), gx, gy).rgb;
-		tn += vec2(h - mix(e1.r, e1.g, slab), h - mix(e2.r, e2.g, slab)) * mix(2.6, 2.2, slab) * fd;
+		// Pentes : trois lectures au même niveau, celui de la moitié du grand axe (plus bas, elles scintilleraient au loin).
+		float lx = max(length(gx), length(gy)), ls = log2(max(abs(gx.x * gy.y - gx.y * gy.x) / max(lx, 1e-9), lx * 0.5) * px_n);
+		vec2 e0 = textureLod(mat_tex, q, ls).rg, e1 = textureLod(mat_tex, q + vec2(0.004, 0.0), ls).rg, e2 = textureLod(mat_tex, q + vec2(0.0, 0.004), ls).rg;
+		float hs = mix(e0.r, e0.g, slab);
+		tn += vec2(hs - mix(e1.r, e1.g, slab), hs - mix(e2.r, e2.g, slab)) * mix(2.6, 2.2, slab) * fd;
 	}
 	NORMAL = normalize(normalize(NORMAL) + (VIEW_MATRIX * vec4(tn.x, 0.0, tn.y, 0.0)).xyz);
 

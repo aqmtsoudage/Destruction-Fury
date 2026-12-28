@@ -116,7 +116,10 @@ void fragment() {
 	vec3 c = srgb_lin(textureGrad(ground_col, uvg, gdx * exp2(gb), gdy * exp2(gb)).rgb);
 	vec4 rt = textureGrad(ground_rt, uvg, gdx, gdy);
 	// Neige fraîche : en plaques d'abord, puis partout ; la glace vive ne garde que des fenêtres.
-	float fr_k = smoothstep(0.0, 1.0, fresh * 1.6 - 0.6 * vn2(wp.xz * 0.07 + 5.0));
+	float fr_k = 0.0;
+	if (fresh > 0.0) {
+		fr_k = smoothstep(0.0, 1.0, fresh * 1.6 - 0.6 * vn2(wp.xz * 0.07 + 5.0));
+	}
 	float ice = rt.g * (1.0 - 0.72 * fr_k);
 	// Parois du gouffre : roche en strates, glace bleue vers le fond, neige retenue sur les replats.
 	float steep = 1.0 - normalize(wn).y;
@@ -130,14 +133,16 @@ void fragment() {
 	if (pbr) {
 		// Neige en relief (scan) : la roue la tasse, la glace et la roche n'en ont pas ; creux à l'ombre bleue, jamais grise.
 		float ks = (1.0 - ice) * (1.0 - rock) * (1.0 - 0.45 * fr_k) * (1.0 - 0.85 * smoothstep(0.0, 0.03, rd));
+		float sab_bl = 0.0;
 		if (macro_on > 0.5) {
 			// Plaques tassées par le vent et neige meuble.
 			vec2 mq = sab_mac(p);
+			sab_bl = smoothstep(-0.1, 0.1, mq.x - mq.y);
 			c *= 1.0 + 0.14 * mq.x * (1.0 - ice);
 			ks *= 1.0 - 0.5 * smoothstep(-0.05, 0.25, mq.y);
 		}
 		if (ks > 0.01) {
-			vec4 sb = sable(p, cv, ks, ddx, ddy, moon_dir);
+			vec4 sb = sab_leger ? sable_leger(p, dcam, ks, ddx, ddy, sab_bl) : sable(p, cv, ks, ddx, ddy, moon_dir);
 			sn_n = sb.xy * 1.25;
 			grain = clamp(0.5 + sb.z * 1.1, 0.0, 1.0);
 			g2 = grain;
@@ -149,7 +154,9 @@ void fragment() {
 		grain = vn2(p * 6.3) * 0.55 + g2 * 0.45;
 		c *= mix(1.0, 0.88 + 0.24 * grain, near * (1.0 - ice) * 0.8);
 	}
-	c *= mix(1.0, 0.93 + 0.14 * vn2(p * 1.1 + 9.0), 1.0 - ice);
+	if (!(pbr && sab_leger)) {                // téléphones : macro.webp donne déjà cette variation
+		c *= mix(1.0, 0.93 + 0.14 * vn2(p * 1.1 + 9.0), 1.0 - ice);
+	}
 	// Croûte de vent (High et au-delà) : longues congères et crêtes vives couchées dans le vent d'ouest. La pente va à
 	// la normale : la Lune et le crépuscule éclairent chacun leur versant. Chaque octave s'efface avant de passer sous
 	// le pixel ; la neige fraîche et les traces la lissent.
