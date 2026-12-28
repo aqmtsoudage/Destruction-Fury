@@ -40,7 +40,23 @@ Vue cockpit : fiche `wg` de `tools/blender/habitacle_ck.py`, clé `hab` dans les
 
 `etancheite_web.js`, 160 000 rayons par état, 13 états, deux qualités, trois tirages (4242, 1111, 7777). En millièmes, depuis l'habitacle / depuis dehors / percé, le plus mauvais des trois :
 
-Série en cours, résultats à reporter ici.
+78 essais, aucun hors limite.
+
+| État | Standard | xHigh | Maximum admis |
+|---|---:|---:|---:|
+| Neuve | 0 / 0 / 0 | 0,01 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Capot parti | 0,01 / 0 / 0 | 0,01 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Hayon parti | 0 / 0 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Quatre portes parties | 0,01 / 0 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Ailes parties | 0,01 / 0,01 / 0 | 0,03 / 0,05 / 0 | 0,05 / 0,05 / 0 |
+| Tout retiré | 0,01 / 0 / 0 | 0,03 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Choc avant | 0,01 / 0,01 / 0 | 0,01 / 0,01 / 0 | 0,2 / 0,1 / 0,1 |
+| Très gros choc avant | 0,01 / 0,03 / 0 | 0,01 / 0,01 / 0 | 0,2 / 0,1 / 0,1 |
+| Choc de coin | 0,04 / 0,05 / 0 | 0,01 / 0,04 / 0 | 0,3 / 0,1 / 0,1 |
+| Tonneau | 0 / 0,03 / 0 | 0 / 0 / 0 | 0,2 / 0,2 / 0,5 |
+| Choc arrière | 0,04 / 0 / 0 | 0,03 / 0 / 0 | 0,2 / 0,1 / 0,1 |
+| Choc de côté | 0 / 0,01 / 0 | 0 / 0 / 0 | 0,5 / 3 / 3 |
+| Épave, quatorze chocs | 0,38 / 0,03 / 0 | 0,19 / 0,03 / 0 | 1,5 / 3 / 3,5 |
 
 ## Contrôles
 
