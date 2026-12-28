@@ -7245,3 +7245,13 @@ Claude Code · `claude/friendly-lovelace-llwn8r` · base `61a52a36` · Web et Go
 - **Écart antérieur, non corrigé** : `enfoncement_web.js` en xHigh, « flanc, choc moyen trop profond », 9 cm pour 8 admis ; mêmes chiffres sur main, `g1` est juste à la limite (8 cm). Loi commune de dégâts dans `docs/index.html`.
 - **Limite** : volant montré à 26° au lieu de 34°, seule inclinaison des lois de bras `x4`.
 - **État et reprise.** Prochaine action : finir les bancs étanchéité, dégâts, lots et Godot sur cette version, mesurer huit exemplaires en xHigh, relecture indépendante, fiches du menu, PR en brouillon.
+
+## 28 décembre 2026 — Le Colosse (u5) : corrections de la relecture indépendante
+
+Claude Code · `claude/friendly-lovelace-llwn8r` · base bf37f4ae · Web et Godot · suite de « Le Colosse (u5) : cabine étanche, moteur OM646 et habitacle du Sprinter 2008 ».
+
+- **Avant :** la relecture a trouvé deux pans de tôle devant les coins du grillage de calandre, le bout de planche ouvert en Standard, la grille de capot qui restait en l'air sans le capot, des tôles sous la caisse aux passages de roue arrière, une contremarche confondue avec celle de la soute, et des écarts avec les photos (bloc central, levier, sièges, prise d'air, filtre à air, traverse, lave-glace, volant).
+- **Changement :** `tools/blender/blend_cars.py`, `u5_demibloc` (fermeture 6 cm derrière la face avant dans la baie de calandre), `u5_coque` (joues de passage arrêtées à z = 0,462, contremarche avancée de 1 cm), `u5_mats` (gris clair et tissu plus foncés), `u5_planche` (joues de bout, bloc central monté au-dessus de la planche, ordre des commandes, aérateurs latéraux horizontaux, pied et embase du levier), `u5_volant`, `u5_siege` (motif serré), `u5_moteur` (gros conduit de prise d'air, pattes du filtre, traverse large, goulot de lave-glace), fiche (`vent` tenu par le capot, sol de la coque en `dashm`), `NT` Standard 5 860. Paquets, `hab_u5`, métadonnées et fiches du menu de `u5` régénérés ; aucun autre véhicule.
+- **Mesuré :** Standard 49 942 triangles, 55 objets, 25 matières ; xHigh 176 942, 55, 25 ; `hab_u5` 14 299. WHEELCLASH 0 dans les deux. Silhouette avant/après : 5 mm d'écart au plus. Images relues dans les deux qualités : les points ci-dessus sont corrigés. `enfoncement_web` q0 et q1 OK.
+- **En cours au moment du commit, donc non validé :** étanchéité, reste des bancs web, file Godot, huit exemplaires en xHigh.
+- **Prochaine action :** consigner ces résultats, puis PR en brouillon.

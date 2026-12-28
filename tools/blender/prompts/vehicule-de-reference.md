@@ -237,6 +237,7 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `u5` | Plancher de tôle sous celui de la soute, passages de roue arrière et moitié arrière des passages avant modelés : `tient` retire les fonds communs | fourgon, benne, plateau |
 | `u5` | Moteur diesel complet, deux turbos étagés, courroie en enveloppe convexe des poulies (`u5_env`), durites annelées par rayon alterné (`g1_tuyau`) | baie moteur vue de près |
 | `u5` | Véhicule à ouvrants tracés (`pan`) : en Standard, le web réunit l'habitacle en un seul maillage et y perd `tient` et `fixe`. Garnitures de porte en genre `static` (Standard seulement), morceaux de l'habitacle reliés par des aiguilles sans largeur (`u5_lien`), `fixe=(…,'int')` en xHigh. Contrôle : arracher une porte et regarder siège, planche et poignée de tirage | fourgon ou véhicule à clé `pan` dont l'habitacle se voit dès Standard |
+| `u5` | Fermeture avant des demi-blocs : derrière le grillage de calandre (6 cm), jamais à 1 cm sous le contour, sinon deux pans de tôle bouchent les coins de la grille. Tout ce qui est posé sur le capot (grille, ouïes) reçoit la clé `tient` du capot | toute calandre ajourée, tout capot à prises d'air |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 
