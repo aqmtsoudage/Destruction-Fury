@@ -24054,7 +24054,7 @@ def o2_coffres(S):
     for k in('archL','archR'):S['hidp'].pop(k,None)
     X=XQX;hp=S['hidp'];hp['trunkin']={};hp['malle']={};mt=lambda n:next(q for q in bpy.data.materials if q.name.split('.')[0]==n);DK,CH,FE,PL,AL,BL=[mt(n) for n in('dark','chrome','bare','dcard','satin','trim')];ry=math.pi/2;b_=lambda w:w if X else 0.;T='trunkin'
     bx=lambda sx,sy,sz,c,m_,b=.008,r=(0,0,0):box(T,sx,sy,sz,c,m_,b_(b),r,seg=1);cy=lambda r,d,c,m_,ax='x',v=16:cyl(T,r,d,c,{'x':(0,ry,0),'y':(ry,0,0),'z':(0,0,0)}[ax],m_,v if X else max(6,v//2));tb=lambda P,r,m_,n=10:pk_tube(T,m_,P,r,n) if X else loft_rings(T,o2_tuyau(P,r,4 if r<.007 else 7,2),m_,True)
-    def dome(R,m_):return crisp(loft_rings(T,[[(cx_+sx_*hx*(1-c_*q[0]),cy_+sy_*hy*(1-c_*q[1]*hx/hy),z) for sx_,sy_,q in((1,1,(0,1)),(1,1,(1,0)),(-1,1,(1,0)),(-1,1,(0,1)),(-1,-1,(0,1)),(-1,-1,(1,0)),(1,-1,(1,0)),(1,-1,(0,1)))] for cx_,cy_,hx,hy,c_,z in R],m_,True),38)
+    def dome(R,m_,dos=()):return crisp(loft_rings(T,[[(cx_+sx_*hx*(1-c_*q[0]),cy_+sy_*hy*(1-c_*q[1]*hx/hy),z) for sx_,sy_,q in((1,1,(0,1)),(1,1,(1,0)),(-1,1,(1,0)),(-1,1,(0,1)),*((-1,k,(0,0)) for k in dos),(-1,-1,(0,1)),(-1,-1,(1,0)),(1,-1,(1,0)),(1,-1,(0,1)))] for cx_,cy_,hx,hy,c_,z in R],m_,True),38)
     # ---- moteur : axe des cylindres à y 0, entraxe 89 mm (conduits de la fiche FIA), de l'avant (cloche) vers l'arrière (poulies)
     xm=-1.500;X4=[xm+.089*k for k in(1.5,.5,-.5,-1.5)]
     bx(.430,.200,.235,(xm,0,.4275),AL,.010);bx(.425,.250,.018,(xm,0,.372),AL,0);bx(.440,.225,.062,(xm,-.004,.576),AL,.008)      # bloc à chemises rapportées, plan de carter, culasse
@@ -24105,9 +24105,9 @@ def o2_coffres(S):
     T='malle'
     xs,zs,r=1.235,.405,.265;lathe(T,([(r*.62,-.062),(r*.80,-.070)] if X else [])+[(r*.95,-.058),(r,-.030),(r,.030),(r*.95,.058),(r*.80,.070),(r*.62,.062)],DK,(xs,0,zs),'z',36 if X else 16);lathe(T,[(r*.63,.050),(r*.60,.052),(r*.56,.010),(r*.40,-.004),(r*.33,.020),(r*.12,.026),(.0005,.026)],AL,(xs,0,zs),'z',32 if X else 16);cy(.034,.030,(xs,0,zs+.045),DK,'z',12)      # roue de secours, papillon
     for i in range(8):t=math.tau*(i+.5)/8;c=(xs+r*.48*math.cos(t),r*.48*math.sin(t));cy(.013,.004,(*c,zs+.0085),DK,'z',8) if X else mesh_from(T,[(c[0]+.013*math.cos(q),c[1]+.013*math.sin(q),zs+.0105) for q in np.linspace(0,math.tau,6,endpoint=False)],[tuple(range(6))],[DK],None,False)
-    dome([(.890,0,.070,.420,.40,.340),(.890,0,.078,.430,.40,.370),(.890,0,.078,.430,.40,.535),(.890,0,.060,.410,.45,.560)],DK)      # réservoir de tôle emboutie, en travers derrière la roue de secours
-    for y in((-.300,-.230,-.130,.060,.260,.330) if X else(-.270,.300)):bx(.080,.014,.007,(.890,y,.561),DK,0)
-    cy(.028,.012,(.895,-.030,.564),AL,'z',14);bx(.026,.022,.018,(.895,-.030,.576),PL,0);cy(.026,.040,(.868,.165,.572),DK,'z',12);cy(.034,.018,(.868,.165,.598),DK,'z',16);tb([(.895,-.030,.584),(.870,.060,.592),(.845,.200,.575),(.835,.400,.480)],.0045,DK,6)      # jauge, goulotte et bouchon, fil de jauge
+    dome([(.904,0,.054,.420,.40,.340),(.904,0,.060,.430,.40,.370),(.904,0,.060,.430,.40,.535),(.904,0,.046,.410,.45,.560)],DK,(.45,0.,-.45))      # réservoir de tôle emboutie, en travers derrière la roue de secours, à 6 cm du tablier, points intermédiaires au dos : il plie comme lui au lieu de le traverser à l'épave
+    for y in((-.300,-.230,-.130,.060,.260,.330) if X else(-.270,.300)):bx(.080,.014,.007,(.904,y,.561),DK,0)
+    cy(.028,.012,(.895,-.030,.564),AL,'z',14);bx(.026,.022,.018,(.895,-.030,.576),PL,0);cy(.026,.040,(.890,.165,.572),DK,'z',12);cy(.034,.018,(.890,.165,.598),DK,'z',16);tb([(.895,-.030,.584),(.875,.060,.592),(.862,.200,.575),(.850,.400,.480)],.0045,DK,6)      # jauge, goulotte et bouchon, fil de jauge
     bx(.150,.160,.165,(1.045,-.362,.4255),BL,.008);bx(.145,.155,.012,(1.045,-.362,.514),PL,.003)      # batterie, à droite
     for y in(-.310,-.415):cy(.010,.016,(1.075,y,.528),AL,'z',8)
     tb([(1.075,-.310,.532),(1.030,-.280,.570),(.965,-.300,.540),(.840,-.430,.440)],.006,DK,6);bx(.070,.085,.075,(1.035,.375,.455),AL,.008);cy(.024,.018,(1.035,.375,.501),DK,'z',12)      # câble, bocal de frein côté conducteur
