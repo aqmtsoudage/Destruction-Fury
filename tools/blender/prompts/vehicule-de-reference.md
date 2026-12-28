@@ -225,6 +225,11 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `o8` (La Déesse) | Cellule fermée sans `tient` ni `mur` (`o8_cellule`, `o8_nappe`) : parois doublées en pièces fixes, tenues à plus de 6 cm des ouvrants, bavettes jusque sous la tôle. L'habitacle passe en pièces fixes pour plier avec elle | fermer un véhicule livré sans refaire sa caisse ni ses ouvrants ; pour un véhicule refait, prendre la coque de `g1` |
 | `o8` | Moteur avant dans le groupe `malle` avec `engar` (`o8_moteur`), sans `tab` : le tablier est reculé, le moteur raccourci | même cas |
 | `o8` | Facettes jamais vues fondues pour payer les pièces ajoutées (`o8_cache`) | budget de triangles plein |
+| `hc` (La Tranchante) | Moteur modelé dans `moteur` avec `tab`, cellule avec `cell`, sans `tient` : le bloc rigide des deux jeux s'applique et le reste des comportements communs ne change pas | moteur avant d'un véhicule livré ; ne pas ajouter `tient` à moitié, elle retire les parois communes des roues |
+| `hc` | Doublure de la caisse (`hc_doublure`) : copie de la tôle finie, retournée, rentrée de 3 à 7 mm, réduite par l'erreur la plus faible, puis repoussée sous la tôle réelle point par point ; arêtes de pavillon de plus de 36 cm recoupées. Une réduction par angle passait au-dessus de la tôle dans les creux | fermer pavillon, montants et angles arrière |
+| `hc` | Tôles de flanc, de seuil et de retour de voûte en **deux faces**, à 4 à 6 cm sous la tôle (`garde`) : pliée, une tôle à une face ressortait par un creux et devenait transparente vue de dehors | parois du flanc derrière une porte ou au-dessus d'une roue |
+| `hc` | Accoudoir et poignée soudés au panneau de porte par une languette cachée (`LANGUETTE`) | sous Godot, une pièce qui ne touche pas son panneau restait en l'air, porte partie |
+| `hc` | Retrait des faces jamais vues par lancer de rayons (`hc_invisibles`), les cadres de doublure ne servant pas d'écran ; points jusqu'aux bords et regards du dehors. Quatre points par triangle ne suffisaient pas : pommeau, bords d'écran et ceintures avaient disparu | budget de triangles plein |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 
@@ -235,6 +240,10 @@ Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, 
 - `pilote_web.js` et `pilote.gd` acceptent un pilote plié avec son habitacle (`mur`).
 - `ZEBRA=1 ONLY=body` à passer dans les **deux** qualités : chaque simplification a ses propres défauts.
 - `DBGPY=<script>` : inspection de la scène construite, pour mesurer un jeu, un perçage ou le sens d'une face sans exporter.
+- **Silhouette après ajout de pièces cachées** : projeter tous les triangles des `.glb` avant et après sur trois plans. Sur `hc`, le fond du coffre dépassait de 2 cm sous la caisse, sans qu'aucun contrôle d'étanchéité ne le signale.
+- **Rien de neuf devant la peinture** : la silhouette ne suffit pas. Rendre les `.glb` avant et après en profondeur, tout autour, et compter les pixels où une pièce ajoutée passe devant l'ancienne tôle. Sur `hc`, une doublure réduite ressortait dans la gorge du hayon.
+- **Rien d'ancien disparu** : même comparaison depuis le poste de conduite et par les ouvrants partis.
+- **Traits fins sur la tôle en rendu logiciel** : une tôle perpendiculaire au flanc, vue exactement par la tranche, traverse la peinture sur un pixel avec l'anticrénelage de SwiftShader. Refaire la capture avec `antialias:false` ; si le trait disparaît, ce n'est pas le modèle.
 - `HUIT=<id>` de `tools/regression/realisme_web.js` : huit fois le même véhicule dans le champ, coût d'un modèle au pire cas. Se lit à la moyenne.
 - **Code commun modifié** (`export`, `ht_body`, `ev_zones`…) : exporter d'autres véhicules avec le script de `main` puis avec celui de la branche, et comparer les triangles et l'occlusion. Aucun écart admis sans la nouvelle clé. Sur `g1`, une garde trop large empêchait `mx` de s'exporter, sans aucun signe dans le jeu.
 

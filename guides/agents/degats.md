@@ -81,6 +81,16 @@ Règles des deux jeux pour ces modèles :
 
 Une clé en mètres s'ajoute à `METRIC` (`tools/dfv_to_glb.py`) et à la liste de `vScale` (`docs/index.html`), sinon elle reste à l'échelle réelle. Contrôle : `node tools/regression/etancheite_web.js ids=<id> q=1`, puis `q=3`, chacun sur trois tirages (`graine=4242`, `1111`, `7777`) : les plis dépendent du hasard.
 
+### Refermer un véhicule livré, sans `tient` (exemple `hc`)
+
+`cell` garde les parois sur la caisse et `moteur` avec `tab` donne le bloc rigide ; ne pas ajouter `tient` à moitié. Pièges mesurés :
+
+- Une tôle à une seule face qui ressort par un pli est vue de dos, donc transparente : deux faces, ou au moins 4 cm sous la tôle.
+- Les parois se recouvrent d'au moins 5 cm là où la caisse plie : retour de voûte derrière l'aile, seuil derrière la porte.
+- Un toit doublé par de grandes facettes s'ouvre quand il s'enfonce : recouper les arêtes longues.
+- Un contrôle sur la voiture pliée doit rendre opaques les vitres cassées et garder la vitre à sa place d'origine : sinon l'habitacle vu par la fenêtre compte comme un trou.
+- Mesurer dans les deux jeux : les fentes de `hc` au choc de côté n'existaient que sous Godot, où les plis tombent ailleurs.
+
 ## Habitacle retenu sous la tôle (tous les véhicules)
 
 Vaut pour les 58 véhicules, sans clé de fiche ni paquet refait, dès que l'habitacle est dessiné (xHigh, et Standard pour `intv` ou `CLEAR` : `sees_in` dans Godot, `seeInt` sur le web). Aspect seulement : ni les dégâts, ni les contacts n'en dépendent.

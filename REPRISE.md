@@ -1,3 +1,13 @@
+# La Tranchante : habitacle fermé et moteur · claude/stoic-bell-tvwoqt
+
+## En cours · `hc`, Web et Godot
+
+28 décembre 2026. Cellule fermée toujours affichée et moteur K20C1 modelé, dans le bloc `HC-BLOCK` de `blend_cars.py` ; aucun code commun modifié, extérieur et équilibre inchangés. Description, mesures et limites : guides/hc.md ; détail dans log.md.
+
+- Ouvert : bancs de régression à rejouer sur la géométrie livrée, temps d'image, étanchéité Godot en Low et High.
+- Git : brouillon de PR à ouvrir ; ne pas fusionner sans demande du propriétaire.
+- Prochaine action : finir les contrôles, puis essai du propriétaire.
+
 # Enfoncement et moteur rigide · claude/enfoncement-moteur-rigide
 
 ## État livré · carrosseries moins enfoncées, bloc moteur et longerons rigides, 58 véhicules, Web et Godot
