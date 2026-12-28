@@ -7769,6 +7769,11 @@ def rm_garnitures(S,m,X):
         for r in R:
             for j,k in((0,0),(-1,-1)):z=r[j][2];r.insert(len(r) if j else 0,p((xr if j else xa)(min(z,1.40))+(-.006 if j else .006),z,.008))
         R.insert(0,[(x,p(x,zb+.010,.010)[1],zb+.0095) for x,_,_ in R[0]]);R.append([(x,p(x,.580,.006)[1],.580) for x,_,_ in R[-1]]);g1_lame(N,R,NO,(.36 if av else -.2,0.,1.25),ang=42)
+        # ruban soudé au dos du panneau, invisible dans la porte : les deux jeux rattachent une garniture à ce que ses points touchent, et le cadre de caisse l'emportait
+        k_=n(26,104) if av else n(12,104);x0,x1=R[-1][3][0],R[-1][-4][0];B=[R[-1][2],R[-1][3]]+[p(x0+(x1-x0)*i/(k_-1),.66+.10*(i%2),.013) for i in range(k_)]
+        for sd in(1,-1):
+            mesh_from(N,[(x,y*sd,z) for x,y,z in B],[(i,i+1,i+2) for i in range(len(B)-2)],[NO],None,False)
+            if av:mesh_from(N,[tuple(np.array(q)*(1,sd,1)) for q in(p(1.180,1.360,.003),p(1.460,1.360,.003),R[-1][3])],[(0,1,2)],[NO],None,False)      # le triangle noir suit le panneau
         X0,X1=xa(1.2),xr(1.2);Lg=X0-X1;U=lambda t:X0-Lg*t;at=lambda e:(lambda u,v,h:p(u,v,e+h))
         # insert, filet chromé, cadre et palette de poignée
         t0,t1=(.24,.93) if av else (.20,.90);I=[(U(t0),1.275,.02),(U(t0)-.010,1.178,.02),(U(t1),1.182,.03),(U(t1),1.262,.03),(U(t0+.40),1.272,.01)];sg=lambda Q:[tuple(z) for z in ml_fil(Q,n(3.2,.5))]
@@ -7784,12 +7789,31 @@ def rm_garnitures(S,m,X):
                 for v in((-.009,.009) if av and X else (0.,)):g1_bloc(N,NO,h_,xs+a,v,.015,.0072,.0035,.0085,.0015 if X else 0)
             xt=U(.50);g1_relief(N,CH,[sg([(xt+.060,1.088,.006),(xt+.060,1.112,.006),(xt-.060,1.112,.006),(xt-.060,1.088,.006)])],lambda u,v,h:f(u,v,h,.154),-.004,.0045,.001 if X else 0)
             # haut-parleurs : aigus en haut devant, grave en bas devant, filets chromés
-            for Q,e in(([(U(.045),1.285,.02),(U(.030),1.155,.02),(U(.150),1.150,.03),(U(.175),1.270,.03)],.066 if 0 else .070),([(U(.035),.985,.03),(U(.045),.640,.05),(U(.30),.640,.06),(U(.27),.860,.08),(U(.12),.985,.05)],.074)) if av else (([(U(.70),.930,.05),(U(.74),.640,.05),(U(.965),.640,.04),(U(.955),.930,.05)],.074),):
+            for Q,e in(([(U(.045),1.285,.02),(U(.030),1.155,.02),(U(.150),1.150,.03),(U(.175),1.270,.03)],.066 if 0 else .070),([(U(.035),.985,.03),(U(.045),.640,.05),(U(.30),.640,.06),(U(.27),.860,.08),(U(.12),.985,.05)],.074)) if av else (([(U(.62),.930,.05),(U(.66),.640,.05),(U(.885),.640,.04),(U(.875),.930,.05)],.074),):
                 r2=rm_jonc(N,CH,sg(Q),lambda u,v,h:f(u,v,h,e),-.004,.0130,.006);g1_relief(N,TA,[r2],lambda u,v,h:f(u,v,h,e),.0125,.0128)
             if X:
                 for dz in(0.,.008):
                     ti=np.linspace(.03,.97,30);[g1_sens(mesh_from(N,[f(U(t)+a,1.3120+dz+b,.0012,.0815+.0009*(1 if dz else 0)) for t in ti[:-1] for a,b in((0,0),(-.55*Lg*(ti[1]-ti[0]),0),(-.55*Lg*(ti[1]-ti[0]),.0016),(0,.0016))],[(4*i,4*i+1,4*i+2,4*i+3) for i in range(len(ti)-1)],[FI],None,False),lambda c,q,sd=sd:-q.y*sd)]      # surpiqûre double
                 g1_relief(N,CH,[sg([(xh+.010+.004,1.300,.002),(xh+.010+.004,1.304,.002),(U(.92),1.300,.002),(U(.92),1.296,.002)])],f,.0165,.0190) if 0 else None
+    # éclat d'un cadre, coupé du reste là où il est le plus étroit : recousu, sinon il resterait en l'air sans la porte
+    for o in [o for o in bpy.context.scene.objects if o.type=='MESH' and o.name.split('.')[0]==N]:
+        bm=bmesh.new();bm.from_mesh(o.data);C=[];vu=set()
+        for v in bm.verts:
+            if v in vu:continue
+            q=[v];vu.add(v)
+            for a in q:
+                for e in a.link_edges:
+                    b=e.other_vert(a)
+                    if b not in vu:vu.add(b);q.append(b)
+            C.append(q)
+        G=max(C,key=len);h=0
+        for q in C:
+            if q is not G and 2<len(q)<12 and max((a.co-q[0].co).length for a in q)<.06:
+                a,b=min(((a,b) for a in q for b in G),key=lambda t:(t[0].co-t[1].co).length);e=min(a.link_edges,key=lambda e:e.calc_length())
+                if (a.co-b.co).length<.03:bm.faces.new((a,e.other_vert(a),b));h=1
+        if h:bm.to_mesh(o.data)
+        bm.free()
+
 def rm_siege2(m,X,yc,w,xb,xf,zs,zt,sd,q):
     """baquet : assise et dossier à boudins galbés, panneau central, appuie-tête sur deux tiges, socle et commandes ; surpiqûres claires en xHigh"""
     CU,NO,FI,CH=q['CU'],q['NO'],q['FI'],q['CH'];N='seat';S_=[(-1.,-.50),(-1.02,.10),(-.97,.62),(-.86,.86),(-.72,.80),(-.62,.50),(-.30,.44),(0.,.42),(.30,.44),(.62,.50),(.72,.80),(.86,.86),(.97,.62),(1.02,.10),(1.,-.50),(.60,-.62),(-.60,-.62)]
@@ -7821,10 +7845,10 @@ def rm_sieges(S,m,X):
     for sd in(1,-1):rm_siege2(m,X,sd*RM_YD,.262,.330,.875,1.005,1.590,sd,q)
     # banquette : section d'un flanc à l'autre, creux à chaque place, coupure 60/40 à droite du milieu
     ys=[(-.700,-.60),(-.705,.10),(-.690,.62),(-.640,.82),(-.570,.70),(-.520,.52),(-.300,.50),(-.245,.66),(-.2350,.40),(-.2250,.66),(-.150,.60),(.120,.60),(.215,.66),(.290,.50),(.520,.52),(.570,.70),(.640,.82),(.690,.62),(.705,.10),(.700,-.60)]
-    if not X:ys=[ys[i] for i in(0,2,3,5,6,7,8,9,12,13,14,16,17,19)]
+    if not X:ys=[ys[i] for i in(0,2,3,5,7,8,9,12,14,16,17,19)]
     xb,xf,zs,zt=-.545,-.030,1.010,1.560;A=[[(xb+(xf-xb)*k,y,zs-.105+.035*k+.095*(1-.42*_ss((k-.84)/.16))*(c+.60)/1.2+.004) for y,c in ys] for k in((0.,.25,.88,1.) if not X else np.linspace(0,1,9))];g1_coussin(loft_rings(N,A,CU),58)
     xd=lambda z:xb+.045-.215*(z-zs);D=[[(xd(z)+(.078-.018*k)*(1-.5*_ss((k-.93)/.07))*(c-.05)*1.15,y*(1-.055*_ss((k-.5)/.5)),z) for y,c in ys] for k,z in((k,zs-.05+(zt-zs+.05)*k) for k in((0.,.3,.92,1.) if not X else np.linspace(0,1,9)))];g1_coussin(loft_rings(N,D,CU),58)
-    sec=[(math.copysign(abs(math.cos(t))**.5,math.cos(t)),math.copysign(abs(math.sin(t))**.65,math.sin(t))) for t in np.linspace(0,math.tau,14 if X else 8,endpoint=False)+.25]
+    sec=[(math.copysign(abs(math.cos(t))**.5,math.cos(t)),math.copysign(abs(math.sin(t))**.65,math.sin(t))) for t in np.linspace(0,math.tau,14 if X else 6,endpoint=False)+.25]
     for y,h in((.440,1.),(-.440,1.),(0.,.72)):
         g1_coussin(loft_rings(N,[[(xd(zt)+.022+.044*k*b,y+.125*k*a,zt+z*h) for a,b in sec] for k,z in((.82,.012),(1.,.040),(.98,.130),(.74,.172))],CU),62)
         if X:[rod(N,(xd(zt)+.012,y+g,zt-.03),(xd(zt)+.020,y+g,zt+.03),.006,CH,6) for g in(.05,-.05)]

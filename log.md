@@ -7246,3 +7246,17 @@ Claude Code · `claude/zealous-johnson-8xwgvh` · base `90e73d18` intégré · W
 - **Portée.** Hauteur mesurée 8 mm sous le plancher de chaque modèle. `rc` et `g1` n'en ont pas besoin. `mx` et `ct` laissés : le châssis s'y voit sous la benne et la citerne. Aucune donnée de jeu, aucun modèle modifié.
 - **Tests, web.** `chassis_web.js`, 58 véhicules en Standard et xHigh : plus aucun écart au-delà de 1 % du plancher et 1 cm ; `cz` garde 0,5 %. `sp` n'a pas de plancher, le châssis y reste seul visible. `web_test.js`, `vide` : 41 véhicules en Standard, 23 en xHigh ; 0 morceau en l'air sauf `mk` (1) et `u4` (4, Standard), à l'identique avant. `lots_web.js` (`ht`, `mv`, `rc`) : 0 écart. `enfoncement_web.js` (`ht`, `mv`, `rc`, `u8`) : OK. `gdparse` : OK.
 - **Non vérifié** : rendu Godot (moteur absent de la machine), iPhone et carte graphique réels.
+
+## 28 décembre 2026 — Balèze (rm) · Garnitures tenues par leur porte, dessous du nez, fiche du menu
+
+Claude Code · `claude/friendly-hopper-g11ej9` · base a5bef933 (branche, PR 277 de `main` intégrée) · Web et Godot · suite de l'entrée « Balèze (rm) · Habitacle fermé… » du même jour
+
+- **Avant.** Une porte arrachée laissait l'essentiel de sa garniture en l'air, accroché à la caisse, dans les deux jeux (Standard : 1 403 triangles sur 1 604 du plastique, tout le chrome). Les contrôles d'étanchéité ne le voyaient pas : la garniture restée fermait l'ouverture. L'ancien dessous lisse du nez traversait le ventilateur en xHigh (« tôle sur le bloc », -12 cm).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `RM` seulement —
+  - `rm_garnitures` : ruban de points soudé au dos de chaque panneau, invisible, pour que la recherche de contact des deux jeux désigne la porte ; triangle du rétroviseur relié au panneau ; haut-parleur arrière avancé de 5 cm.
+  - `rm_demibloc` : le dessous du nez était coupé dans la caisse de référence, jamais exportée ; il l'est maintenant dans la caisse du jeu.
+  - `rm_sieges` : appuie-tête et banquette allégés en Standard ; `rm_moteur` : tubes allégés en Standard.
+- **Paquets** — `rm` seul réexporté. **Fiche du menu** : `docs/fiches/rm*.webp`, `assets/ui/fiches/rm*.res`.
+- **[tools/blender/prompts/vehicule-de-reference.md](tools/blender/prompts/vehicule-de-reference.md)** § 9 — apports de `rm`.
+- **Vérifié.** Attribution lue dans `supR` (Web) et `_sup_cache` (Godot), q1 et q3 : mêmes nombres, chaque garniture à sa porte ; reste sur la caisse un liseré noir à la place du joint. `WHEELCLASH` 0. Réussis : `enfoncement_web.js` et `enfoncement.tscn`, `lots` (Web q1 et q3, Godot q1), `mains`, `miroirs`, `pilote` q1 et q3, `cockpit_fit`, `cockpit_match`, `crush_box` q1 et q3, `roof_crush`, `echappement`, `chassis_web.js`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check`.
+- **Reste rouge.** `enfoncement_web.js` en q3 : flanc 23 cm. Même résultat sur `g1` (22 cm) et sur ce véhicule avant la mission : seuil réglé sur la qualité par défaut, non touché.

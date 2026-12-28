@@ -230,6 +230,11 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `o8` (La Déesse) | Cellule fermée sans `tient` ni `mur` (`o8_cellule`, `o8_nappe`) : parois doublées en pièces fixes, tenues à plus de 6 cm des ouvrants, bavettes jusque sous la tôle. L'habitacle passe en pièces fixes pour plier avec elle | fermer un véhicule livré sans refaire sa caisse ni ses ouvrants ; pour un véhicule refait, prendre la coque de `g1` |
 | `o8` | Moteur avant dans le groupe `malle` avec `engar` (`o8_moteur`), sans `tab` : le tablier est reculé, le moteur raccourci | même cas |
 | `o8` | Facettes jamais vues fondues pour payer les pièces ajoutées (`o8_cache`) | budget de triangles plein |
+| `rm` (Balèze) | Garnitures de quatre portes : `tient` avec `None` (recherche de contact), et un ruban de points soudé au dos de chaque panneau, à 13 mm sous la tôle. Avec le genre `door`, toutes les garnitures d'un côté suivent une seule porte ; sans ruban, elles restent sur la caisse quand la porte part. Compter les triangles par porte dans `supR` (web) et `_sup_cache` (Godot) | quatre portes et plus |
+| `rm` | Bande entre une vitre et sa garniture, des deux côtés, sur le contour même de la vitre (`rm_embrasure`) | jour autour d'un pare-brise, d'une lunette ou d'une glace de porte |
+| `rm` | Radiateur, buse et ventilateur dans l'objet `coque` : ils s'écrasent avec la face avant, hors du bloc rigide | moteur modelé proche de la calandre |
+| `rm` | Facettes couvertes par les pièces voisines du même ensemble retirées (`rm_enfouies`) | budget de triangles plein |
+| `rm` | Clé `molette` de `FICHES` : commande de boîte ronde au lieu d'un levier | vue cockpit d'une boîte à molette |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 
