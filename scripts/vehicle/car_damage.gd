@@ -4485,6 +4485,9 @@ func _bumper_core(p: Dictionary) -> void:
 			st.mesh = _box_at(Vector3(c.x + fx * sz.x, c.y, bk + sg * 0.02 - sg * ln * 0.5), Vector3(maxf(0.05, sz.x * 0.035), clampf(sz.y * 0.3, 0.06, 0.16), ln))
 			st.material_override = mb.material_override
 			core.add_child(st)
+	# Pliées par le shader, loin de leur boîte de départ : sans marge, leur ombre disparaissait hors du lot.
+	for mi: MeshInstance3D in core.get_children():
+		mi.extra_cull_margin = 0.6
 	p["core"] = core
 
 

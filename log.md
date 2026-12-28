@@ -6960,6 +6960,19 @@ Claude Code · `claude/bold-bell-g30o3r` · base `6bf4a02` · suite de la refont
 - **Coût**, web, vue cockpit au Parking, orientation de départ tirée au hasard : Standard 336 239 → 353 553 triangles, 193 → 179 appels ; xHigh 687 751 → 805 245 triangles, 202 → 194 appels. Essai sans ombre portée des pièces fixes en xHigh : annulé, le soleil éclairait les tablettes à travers la planche.
 - **Limites.** L'habitacle ne se déforme pas avec les chocs, sauf les portes ; montre, autoradio et totalisateur fixes ; niveau High non passé aux bancs. Rendu logiciel seulement : aucun essai sur iPhone, Mac ou carte graphique réels, ni en multijoueur. Images par seconde non mesurées.
 
+## 28 décembre 2026 — Godot : ombre de la poutre de pare-chocs perdue après un gros choc (écart de `lots.tscn` sur `o8`)
+
+Claude Code · `claude/focused-dirac-6u0t9a` · base [efd216f9](https://github.com/aqmtsoudage/Destruction-Fury/commit/efd216f9) · Godot seulement · suite des deux entrées « La Déesse (o8) » des 27 et 28 décembre 2026
+
+- **Avant.** `lots.tscn` relevait sur l'épave de `o8` 8 points d'écart en Standard et 5 en High, pour 3 admis. Les entrées précédentes le plaçaient dans les phares : c'était faux.
+- **Cause.** L'ombre de la poutre posée derrière le pare-chocs (`_bumper_core`). Le shader la plie avec la caisse, mais Godot la croit restée à sa place de départ et écarte son ombre. Réunie aux autres pièces, elle prend la boîte de la voiture entière et garde son ombre. En jeu, l'ombre manquait donc tant que la poutre n'était pas réunie (1,2 s après le dernier choc) et en vue cockpit.
+- **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)**, `_bumper_core` : `extra_cull_margin` de 0,6 m sur la mousse, la poutre et les deux tubes, comme les autres pièces pliées. Code commun à tous les véhicules ; aspect seulement.
+- **Consignes** : piège ajouté à `guides/agents/degats.md` ; limite retirée de `guides/o8.md` et de `REPRISE.md`.
+- **Tests** (Compatibility, rendu logiciel) — `lots.tscn` `o8` : 0 écart de Low à xHigh, 0 à 1 point sur l'épave, écart maximal 62 → 3 en Standard, 57 → 3 en High. Aussi sans écart : `o8` Fury (Standard) et Nawak (xHigh) ; `g1`, `ht`, `tr` Fury ; `hc`, `g1`, `ra`, `o5`, `u8`, `aq`, `x4`, `ec`, `mu` en Standard ; `pk` en xHigh. `damage_test.tscn` `o8` Standard, cinq chocs : VIDE 0, 0 erreur.
+- **Écarts restants, présents aussi sans ce changement** — `o1` : 7 points sur l'épave. `rc` : 8 à 10 points jusqu'au premier choc quand le banc la passe après `hc`, 0 quand elle est seule. Non traités.
+- **Non testé** — Rendu Mobile, carte graphique réelle, autres véhicules. Web non concerné : `lots_web.js` était sans écart.
+- **PR 272**, fusion demandée par le propriétaire. `main` intégré ([ee6c3715](https://github.com/aqmtsoudage/Destruction-Fury/commit/ee6c3715), PR 271), conflit dans ce journal : les deux côtés gardés. Rejoué ensuite : `lots.tscn` `o8` de Low à xHigh et `g1` en Standard, 0 écart ; `damage_test.tscn` `o8` Standard, trois chocs, VIDE 0, 0 erreur.
+
 ## 28 décembre 2026 — Vue cockpit : miroirs vivants dans les trois rétroviseurs
 
 Claude Code · `claude/tender-turing-fzsdmw` · base `ee6c371` · Web et Godot · suite des entrées « Mains, bras et volant » (PR 267) et « La Gouaille (g1) : vue cockpit dans l'habitacle modelé »
