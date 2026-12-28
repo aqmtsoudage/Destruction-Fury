@@ -7196,3 +7196,18 @@ Claude Code · `claude/tender-turing-fzsdmw` · documentation seulement · suite
 - **Images regardées en plus** — Godot Standard : `o6` en Compatibilité, volant à droite, main gauche au levier ; `ht` en rendu Mobile, celui du jeu sur PC.
 - **Non vérifié** — iPhone, Mac, carte graphique réelle, export web de Godot, multijoueur ; coût dans Godot non mesuré.
 - **Fusion demandée par le propriétaire** — `main` intégré ([45a90d5](https://github.com/aqmtsoudage/Destruction-Fury/commit/45a90d5), PR 275), conflits dans `log.md` et `REPRISE.md` seulement, les deux côtés gardés. Rejoués sur le résultat, Standard, sans erreur : `mains_web.js` et `mains.gd` (`ht`, `g1`, `tr`, comparés ; `partie` sur `ht` et `g1`), `cockpit_fit` (`ht`, `x4`, `tr`, `g1`, `o6`), `miroirs_web.js` (`g1`), `lots_web.js` (`x4`, `g1`, 0 écart), `enfoncement_web.js` et `enfoncement.gd` (`g1`, `x4`, `ht`).
+
+## 28 décembre 2026 — Volvic 242 (`wg`) : coque étanche, moteur B230F, habitacle et vue cockpit propres
+
+Claude Code · `claude/loving-noether-43bc1m` · base `90e73d18` (`main`) · Web et Godot · demande du propriétaire : aucun trou, vrai moteur, vrai intérieur, limite xHigh à 200 000 triangles. Suite des entrées `wg` précédentes (reprise du modèle, allègement et sièges, PR 210).
+
+- **Avant.** Habitacle simplifié (sièges modelés depuis la PR 210), pas de coque (`etancheite_web.js` : « coque non modelée »), moteur commun, vitres opaques en Standard, poste de conduite commun en vue cockpit.
+- **`tools/blender/blend_cars.py`.** Bloc `WG-BLOCK` : `WgPeau`, `wg_mats`, `wg_mur`, `wg_coque`, `wg_cadres`, `wg_demibloc`, `wg_volets`, `wg_ciel`, `wg_habitacle`, `wg_moteur`, `wg_interieur` et ses pièces (`wg_planche`, `wg_console`, `wg_volant`, `wg_sieges`, `wg_portes`, `wg_divers`, `wg_pilote`). Fiche `wg` : `capot`, `hcb`, `gate`, `gaten`, `lat`, `fixe`, `tab`, `tient`, `hidao`, `aonu`, `aolis`, `intv`, `hidfix`, `checkw_extra`. Méthode et fonctions de `g1`, aucune de ses cotes.
+- **`tools/blender/habitacle_ck.py`** : fiche `wg`, `hab_wg.glb` (12 290 triangles). **`docs/index.html`** (`TYPES.wg`) et **`scripts/data/vehicle_types.gd`** (`REAL.wg`) : clé `hab` seule. Aucun code commun modifié.
+- **Consignes.** `vehicules.md` et `vehicule-de-reference.md` : budget xHigh « 200 000 au plus (150 000 visés, 50 000 de réserve) » ; § 9, apports de `wg`.
+- **Poids.** Standard 22 344 → 36 146 triangles, 49 → 51 groupes ; xHigh 115 282 → 143 638, 52 → 51 groupes ; 20 matières. Réserve non entamée.
+- **Garnitures de quatre portes.** `supOwn` (web) et `_sup_own` (Godot) ne rattachent une pièce nommée qu'à une porte par côté : accoudoirs et manivelles restaient en l'air. `porte=('int','porte',None)` et accessoires posés à 4,5 mm de la tôle.
+- **Teintes.** Le Web garde par nom la première teinte chargée (`VMAT`, `vMat`) : avec `seatm`, le plancher prenait celle d'un autre véhicule et sortait presque blanc au soleil. Matières nommées `wg_*`.
+- **Volant.** Quatre branches comme l'original, reculées et amincies près de la jante : les doigts les traversaient (`mains_web.js`).
+- **Carrosserie fermée inchangée.** Silhouettes avant et après, quatre vues, 400 px/m : 0 point d'écart dans les deux qualités (premier essai : le cadre du hayon dépassait de 7 mm à l'angle du toit).
+- **État.** Point d’étape : contrôles en cours, résultats dans l’entrée suivante.
