@@ -7229,3 +7229,14 @@ Claude Code · `claude/zealous-johnson-8xwgvh` · base `90e73d18` intégré · W
 - **Portée.** Hauteur mesurée 8 mm sous le plancher de chaque modèle. `rc` et `g1` n'en ont pas besoin. `mx` et `ct` laissés : le châssis s'y voit sous la benne et la citerne. Aucune donnée de jeu, aucun modèle modifié.
 - **Tests, web.** `chassis_web.js`, 58 véhicules en Standard et xHigh : plus aucun écart au-delà de 1 % du plancher et 1 cm ; `cz` garde 0,5 %. `sp` n'a pas de plancher, le châssis y reste seul visible. `web_test.js`, `vide` : 41 véhicules en Standard, 23 en xHigh ; 0 morceau en l'air sauf `mk` (1) et `u4` (4, Standard), à l'identique avant. `lots_web.js` (`ht`, `mv`, `rc`) : 0 écart. `enfoncement_web.js` (`ht`, `mv`, `rc`, `u8`) : OK. `gdparse` : OK.
 - **Non vérifié** : rendu Godot (moteur absent de la machine), iPhone et carte graphique réels.
+
+## 28 décembre 2026 — Galet (cp) : coque étanche, quatre cylindres turbo, habitacle et vue cockpit propres
+
+Claude Code · `claude/determined-hopper-6macy4` · base [61a52a3](https://github.com/aqmtsoudage/Destruction-Fury/commit/61a52a36) · suite de l'entrée du 22 décembre (caisse refaite sur plan) · Web et Godot
+
+- **Avant.** Coque non modelée (clés `tient` et `mur` absentes, `etancheite_web.js` refuse le véhicule), aucun moteur propre, habitacle et pilote communs de 1 052 triangles, vue cockpit commune. Standard 49 800 triangles, 54 objets, 24 matières ; xHigh 120 295, 54 objets, 24 matières.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, de `# CP-BLOC` à `# CP-BLOC-FIN` : `cp_coque`, `cp_baie`, `cp_volet`, `cp_capot` (tablier, auvent, plancher, tunnel, joues, voûtes, cloison et coffre, cadres et doublures), `cp_envers` (dos de la tôle et tranche au bord des vitres), `cp_moteur`, `cp_habitacle` et ses fonctions. Fiche `cp` : clés `tient`, `fixe`, `mur`, `tab`, `capot`, `gate`, `lat`, `intv`, `interieur`, `hab`.
+- **`cp_dessous`** : argument facultatif `puit`, valeur par défaut inchangée pour les autres véhicules. `cp_x` : niche d'échappement bornée, elle s'étirait jusqu'à la roue (`WHEELCLASH` 14 avant, 0 après).
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `cp` et clé facultative `meplat` (la jante à méplat du modèle est remplacée par la jante ronde du kit). `hab` activé dans `docs/index.html` et `vehicle_types.gd`, `cp` seulement.
+- **Après.** Standard 49 948 triangles, 55 objets, 23 matières ; xHigh moins de 153 000, 55 objets, 23 matières. Silhouettes avant/après : IoU de 0,9992 à 0,9999.
+- **Tests à ce commit.** `WHEELCLASH` 0 dans les deux qualités ; contrôle maison des faces de dos et des surfaces confondues. Bancs du dépôt rejoués après la fusion de `main` : voir l'entrée suivante. Aucune donnée d'équilibre changée.
