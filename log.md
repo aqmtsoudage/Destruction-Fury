@@ -6942,3 +6942,15 @@ Claude Code · `feat/oldschool-citroen-ds21-cellule-moteur` · fusion de [6bf4a0
 - **Étanchéité rejouée** — Mêmes pixels à l'unité près en Standard, 0 rayon sous Godot. Choc de côté : 2 753 à 6 380 pixels selon l'ordre des états, donc le tirage des plis.
 - **Essai écarté** — Première série Godot lancée avec des fichiers d'import remis à leur version du dépôt : `mais_carte.webp` ne se chargeait pas. Série relancée en entier après import.
 - **Non testé** — `etancheite_web.js`, prévu pour les coques à clés `tient` et `mur`, que `o8` n'a pas ; matériel réel, multijoueur, son.
+
+## 28 décembre 2026 — Godot : ombre de la poutre de pare-chocs perdue après un gros choc (écart de `lots.tscn` sur `o8`)
+
+Claude Code · `claude/focused-dirac-6u0t9a` · base [efd216f9](https://github.com/aqmtsoudage/Destruction-Fury/commit/efd216f9) · Godot seulement · suite des deux entrées « La Déesse (o8) » des 27 et 28 décembre 2026
+
+- **Avant.** `lots.tscn` relevait sur l'épave de `o8` 8 points d'écart en Standard et 5 en High, pour 3 admis. Les entrées précédentes le plaçaient dans les phares : c'était faux.
+- **Cause.** L'ombre de la poutre posée derrière le pare-chocs (`_bumper_core`). Le shader la plie avec la caisse, mais Godot la croit restée à sa place de départ et écarte son ombre. Réunie aux autres pièces, elle prend la boîte de la voiture entière et garde son ombre. En jeu, l'ombre manquait donc tant que la poutre n'était pas réunie (1,2 s après le dernier choc) et en vue cockpit.
+- **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)**, `_bumper_core` : `extra_cull_margin` de 0,6 m sur la mousse, la poutre et les deux tubes, comme les autres pièces pliées. Code commun à tous les véhicules ; aspect seulement.
+- **Consignes** : piège ajouté à `guides/agents/degats.md` ; limite retirée de `guides/o8.md` et de `REPRISE.md`.
+- **Tests** (Compatibility, rendu logiciel) — `lots.tscn` `o8` : 0 écart de Low à xHigh, 0 à 1 point sur l'épave, écart maximal 62 → 3 en Standard, 57 → 3 en High. Aussi sans écart : `o8` Fury (Standard) et Nawak (xHigh) ; `g1`, `ht`, `tr` Fury ; `hc`, `g1`, `ra`, `o5`, `u8`, `aq`, `x4`, `ec`, `mu` en Standard ; `pk` en xHigh. `damage_test.tscn` `o8` Standard, cinq chocs : VIDE 0, 0 erreur.
+- **Écarts restants, présents aussi sans ce changement** — `o1` : 7 points sur l'épave. `rc` : 8 à 10 points jusqu'au premier choc quand le banc la passe après `hc`, 0 quand elle est seule. Non traités.
+- **Non testé** — Rendu Mobile, carte graphique réelle, autres véhicules. Web non concerné : `lots_web.js` était sans écart.
