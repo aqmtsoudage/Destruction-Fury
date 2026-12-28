@@ -43,10 +43,6 @@ const HOOD_SIDE := {"ji": 0.05}
 ## Verre vraiment transparent et habitacle du modèle visibles dès Standard au lieu de xHigh ; les autres modèles montrent
 ## l'habitacle calculé par car_glass.gdshaderinc (web : CLAIR).
 const CLEAR := ["ra", "rm", "u6", "u7"]
-## Cabine avancée (tr) : la planche de bord touche presque la face ; habitacle fermé par une coque étanche (g1) : garnitures
-## posées à quelques millimètres d'elle. L'habitacle suit donc l'écrasement de la tôle au lieu de passer au travers.
-## Aspect seulement : ni les dégâts, ni les contacts n'en dépendent.
-const SOFT_CAB := ["tr", "g1"]
 ## Phares : dégâts locaux (même échelle que zd) pour fêler, décrocher, arracher.
 const L_CRACK := 9.0
 const L_LOOSE := 24.0
@@ -256,12 +252,14 @@ func setup(p_car: Car, model: Node3D) -> void:
 				mi.material_override = _part_mat(CarMats.v_mat(mat, car.type_id), true)
 				if Quality.level() == 0 and float((_m.get("mats", {}).get(mat, {}) as Dictionary).get("a", 1.0)) < 1.0:
 					mi.visible = false      # Low : verre de phare transparent non dessiné (comme le jeu web)
-		elif k == "int" and SOFT_CAB.has(car.type_id):
+		elif k == "int" and sees_in(car.type_id):
+			# Habitacle visible : il suit l'écrasement de la tôle et reste dessous (mur) au lieu de passer au travers.
+			# Aspect seulement : ni les dégâts, ni les contacts n'en dépendent.
 			mi.material_override = _part_mat(CarMats.v_mat(mat, car.type_id))
 		elif k != "light":
 			mi.material_override = CarMats.shiny(CarMats.v_mat(mat, car.type_id))
 		if k == "int":
-			if _m.has("mur"):
+			if _m.has("mur") and sees_in(car.type_id):
 				var wk := "mur#%s%s#%s" % [car.type_id, "_xq" if Quality.xq() else "", mi.name]
 				if not _cache.has(wk):
 					_cache[wk] = _walled(mi.mesh, _m["mur"])
@@ -282,10 +280,10 @@ func setup(p_car: Car, model: Node3D) -> void:
 			mi.extra_cull_margin = 0.6
 			def_mis[key] = mi
 			if key == "btrim":
-				var bk := "btrim#%s%s" % [car.type_id, "_xq" if Quality.xq() else ""]
+				var bk := "btrim#%s%s%s" % [car.type_id, "_xq" if Quality.xq() else "", "_vu" if sees_in(car.type_id) else ""]
 				if not _cache.has(bk):
 					# Coque modelée (tient) : ses passages de roue sont en place et ferment l'habitacle.
-					_cache[bk] = mi.mesh if _m.has("tient") else CarCorners.arch_in(car, mi.mesh)
+					_cache[bk] = mi.mesh if _m.has("tient") else CarCorners.arch_in(car, mi.mesh, _m.get("mur", {}) if sees_in(car.type_id) else {})
 				mi.mesh = _cache[bk]
 			elif key == "cargo":
 				# Caisse de camion à très grands triangles : elle se creuse comme ses charnières et ses feux.
@@ -302,7 +300,12 @@ func setup(p_car: Car, model: Node3D) -> void:
 			first = false
 		elif k == "static":
 			mi.extra_cull_margin = 0.6
-			if mat == "paint":
+			if key == "cell" and _m.has("mur"):
+				var ck := "mur#%s%s#%s" % [car.type_id, "_xq" if Quality.xq() else "", mi.name]
+				if not _cache.has(ck):
+					_cache[ck] = _walled(mi.mesh, _m["mur"])
+				mi.mesh = _cache[ck]
+			elif mat == "paint":
 				# Tôle fixe (cabine de tw) : même finesse que la carrosserie, pour ce qui est posé dessus.
 				var fk := "stat#%s#%s%s" % [mi.name, car.type_id, "_xq" if Quality.xq() else ""]
 				if not _cache.has(fk):
@@ -723,7 +726,7 @@ func _part_mat(src: Material, snowy := false, hold := false) -> Material:
 	return m
 
 
-## Habitacle d'une coque modelée (mur : peau de la caisse en cases de p m, l demi-largeur, t hauteur du dessus) : chaque point
+## Habitacle (mur : peau de la caisse en cases de p m, l demi-largeur, t hauteur du dessus, tools/veh_mur.py) : chaque point
 ## retient la tôle qui le couvre, UV2.x = 4 + demi-largeur sous la ceinture, 8 + hauteur au-dessus. car_part.gdshader
 ## l'empêche de passer au travers quand elle s'enfonce (murAttr dans le jeu web).
 static func _walled(src: Mesh, w: Dictionary) -> ArrayMesh:
@@ -737,18 +740,21 @@ static func _walled(src: Mesh, w: Dictionary) -> ArrayMesh:
 
 ## UV2 des points v (repère de la caisse) : la tôle w qui les couvre.
 static func wall_uv(v: PackedVector3Array, w: Dictionary) -> PackedVector2Array:
-	var o: Array = w["o"]
 	var p: float = w["p"]
 	var n: Array = w["n"]
+	var o := PackedFloat64Array(w["o"])
+	var tt := PackedFloat32Array(w["t"])
+	var tl := PackedFloat32Array(w["l"])
+	var nz := int(n[0]) - 1.001
 	var u2 := PackedVector2Array()
 	u2.resize(v.size())
 	for i in v.size():
 		var q := v[i]
-		var up := q.y > float(o[2])
-		var tb: Array = w["t"] if up else w["l"]
+		var up := q.y > o[2]
+		var tb := tt if up else tl
 		var m := int(n[2] if up else n[1])
-		var fa := clampf((q.z - float(o[0])) / p, 0.0, int(n[0]) - 1.001)
-		var fb := clampf(absf(q.x) / p if up else (q.y - float(o[1])) / p, 0.0, m - 1.001)
+		var fa := clampf((q.z - o[0]) / p, 0.0, nz)
+		var fb := clampf(absf(q.x) / p if up else (q.y - o[1]) / p, 0.0, m - 1.001)
 		var k := int(fa) * m + int(fb)
 		fa -= int(fa)
 		fb -= int(fb)
@@ -1294,7 +1300,7 @@ func _merge_int(ints: Array[MeshInstance3D]) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "int__int__mix"
 	mi.mesh = (_hid_cache[id] as Dictionary)["int"]
-	mi.material_override = _hid_src()
+	mi.material_override = _part_mat(_hid_src())
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ints[0].get_parent().add_child(mi)
 	car.interior.assign([mi])      # la vue cockpit le cache à la place des morceaux
@@ -1325,6 +1331,7 @@ func _merge_hid(src: Dictionary) -> Dictionary:
 		var nrm := PackedVector3Array()
 		var col := PackedColorArray()
 		var idx := PackedInt32Array()
+		var wall := PackedVector2Array()      # habitacle : la tôle qui le couvre (_walled)
 		for mi: MeshInstance3D in src[key]:
 			var mat := String(mi.name).split("__")[2]
 			var ca: Array = (mats.get(mat, {}) as Dictionary).get("c", [0.04, 0.04, 0.04])
@@ -1336,6 +1343,9 @@ func _merge_hid(src: Dictionary) -> Dictionary:
 			var C = a[Mesh.ARRAY_COLOR]
 			var I = a[Mesh.ARRAY_INDEX]
 			var o := pos.size()
+			if a[Mesh.ARRAY_TEX_UV2] != null:
+				wall.resize(o)
+				wall.append_array(a[Mesh.ARRAY_TEX_UV2])
 			var xf := mi.transform
 			for i in P.size():
 				pos.append(xf * P[i])
@@ -1362,6 +1372,9 @@ func _merge_hid(src: Dictionary) -> Dictionary:
 		arr[Mesh.ARRAY_NORMAL] = nrm
 		arr[Mesh.ARRAY_COLOR] = col
 		arr[Mesh.ARRAY_INDEX] = idx
+		if not wall.is_empty():
+			wall.resize(pos.size())
+			arr[Mesh.ARRAY_TEX_UV2] = wall
 		if key.begins_with("din"):
 			arr = BodyMesh.refine(arr, 0.2)      # l'habillage de porte se creuse comme ce qui est posé dessus
 		var mesh := ArrayMesh.new()
@@ -1397,6 +1410,8 @@ func _bare(p: Dictionary) -> bool:
 ## il reste sur la caisse (coque) ; null : à déduire des contacts (_sup_build).
 func _own_of(k: String) -> Variant:
 	var bits := k.split("__")
+	if bits.size() >= 3 and bits[1] == "cell":
+		return ""      # cellule fixe de l'habitacle : toujours sur la caisse, sans coque modelée
 	return (_m.get("tient", {}) as Dictionary).get(bits[1]) if bits.size() >= 3 and bits[0] in ["static", "int"] else null
 
 

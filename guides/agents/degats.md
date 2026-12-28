@@ -53,7 +53,7 @@ Modèle à clé `tient` : une tôle de structure sépare le moteur, l'habitacle,
 | `capot`, `hcb`, `hcr` | contour du capot vu de dessus ; hauteur basse de sa retombée avant ; bord arrière creux, `[[z, \|x\|], …]` du milieu au coin |
 | `gate`, `gaten` | contour du hayon ; seuil de normale de la tôle prise (`-2.` : toute la tôle du contour) |
 | `lat` | portes et ailes sur leurs vrais joints : `[genre, demi-largeur mini ou bord intérieur vu de dessus, z, y, z, y, …]`, contours convexes, dans l'ordre portes puis ailes |
-| `mur` | peau de la caisse en cases de 10 cm (`g1_mur`) : demi-largeurs du flanc et hauteurs du toit ; l'habitacle et le pilote restent derrière elle, si enfoncée soit-elle |
+| `mur` | peau de la caisse en cases de 10 cm (`g1_mur`) : demi-largeurs du flanc et hauteurs du toit ; l'habitacle et le pilote restent derrière elle, si enfoncée soit-elle. **Inutile dans la fiche** : elle est mesurée sur le modèle de chaque véhicule (voir ci-dessous) ; une fiche qui la déclare la garde. |
 | objet `moteur`, `pal`, `tab` | moteur modelé : matières `mo_*`, réduites à deux finitions et une palette ; `tab` est le x du tablier. Sans `tab`, l'objet `moteur` reste une pièce ordinaire (`u8`, `dp`, `mx`, `ct`) et le jeu pose le moteur commun entre les tôles du modèle. |
 | objet `capot` | doublure du capot, à déclarer dans `tient` |
 | `aonu`, `hidao` | occlusion d'une tôle vue seulement un ouvrant parti, calculée sans le panneau qui la couvre ; pièces cachées ombrées par leurs propres parois |
@@ -70,6 +70,17 @@ Règles des deux jeux pour ces modèles :
 - Une pièce du capot ou du hayon part entière : `lo.s` y est le côté de pli, tiré au sort, pas un côté d'appartenance.
 
 Une clé en mètres s'ajoute à `METRIC` (`tools/dfv_to_glb.py`) et à la liste de `vScale` (`docs/index.html`), sinon elle reste à l'échelle réelle. Contrôle : `node tools/regression/etancheite_web.js ids=<id> q=1`, puis `q=3`, chacun sur trois tirages (`graine=4242`, `1111`, `7777`) : les plis dépendent du hasard.
+
+## Habitacle retenu sous la tôle (tous les véhicules)
+
+Vaut pour les 58 véhicules, sans clé de fiche ni paquet refait, dès que l'habitacle est dessiné (xHigh, et Standard pour `intv` ou `CLEAR` : `sees_in` dans Godot, `seeInt` sur le web). Aspect seulement : ni les dégâts, ni les contacts n'en dépendent.
+
+- **Peau mesurée.** `tools/veh_mur.py` relève la tôle et les vitres du modèle et l'encombrement de l'habitacle (`h`). `dfv_to_glb.py` l'écrit dans `vehicles_meta.gd` ; le web refait le même calcul au premier montage (`murOf`). Changer l'un impose de changer l'autre. Contrôle : `python3 tools/veh_mur.py --check`, qui doit finir par `MUR OK`.
+- **Habitacle souple.** Dans Godot, le groupe `int` suit la tôle comme sur le web, siège, planche et pilote compris. L'ancienne liste `SOFT_CAB` n'existe plus.
+- **Fond des passages de roue** (`arch_in`, `archIn`) : il recule de 27 cm pour montrer l'arbre et le bras, mais s'arrête à 1,5 cm de l'habitacle. Il ne va jamais plus loin vers la roue que dans le modèle.
+- **Clé `cell`** : `cell=('objet', …)` dans la fiche `SPEC0`. Tablier, coques de roue, plancher, ciel : la pièce reste sur la caisse quel que soit l'ouvrant qui la touche, passe sous la peau et reste affichée en vue cockpit. À prendre quand le modèle n'a pas la coque complète de `tient`. Exemple : `o6_cellule`. Une garniture de porte ou un cadre de vitre n'y va pas : il doit partir avec sa porte.
+- **Clé `deux`** : `deux=('objet', …)`. Une matière de paquet n'a qu'une face ; l'export double les triangles de ces objets, retournés. Pour une tôle mince vue des deux côtés seulement : elle coûte le double.
+- **Limite** : une garniture qui traverse déjà la tôle du passage de roue sur le modèle neuf reste visible. Cela se corrige dans Blender.
 
 ## Module Dégâts réalistes des véhicules
 
