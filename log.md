@@ -6818,6 +6818,29 @@ Claude Code · `claude/bold-bell-g30o3r` · base `2fca126` et `main` `2f434ed` (
 - **Limites** — celles de l'étape 8 ; coût non remesuré après la fusion.
 - **État Git** — à la demande du propriétaire, `claude/bold-bell-g30o3r` portée sur `refonte/golf-gti-g1` (avance rapide depuis `25ad1a3`) et PR 264 fusionnée dans `main`, qui n'avait pas bougé depuis `2f434ed`.
 
+## 27 décembre 2026 — Le Gentleman (`o6`) · Habitacle fermé et six cylindres de la DB5
+
+Claude Code · `feat/o6-habitacle-moteur` · base `2f434ed` (`main`, PR 267 comprise) · **modèle et fiche : web et Godot** · suite de l'entrée « Le Gentleman » du 24 décembre (PR 225)
+
+- **Avant (mesuré)** — Rien ne séparait l'habitacle des passages de roue, de la baie moteur ni du coffre. Voiture neuve, 33 vues extérieures : 43 713 pixels d'habitacle visibles et 150 rayons sur 276 480 sortant de l'habitacle (Web Standard), 37 252 et 3 372 (Godot Standard). Sous le capot, le moteur commun, à 1,435 m en avant du centre. Le coffre ne s'ouvrait pas.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), bloc `O6-BLOCK`** — `o6_releve`, `o6_lu`, `o6_flanc`, `o6_haut`, `o6_bas` : relevé de la tôle, pour poser les cloisons à distance connue. `o6_nappe` : tôle à une ou deux faces. `o6_arche` : coque fermée d'un passage de roue. `o6_cellule` : tablier, pieds, bas de caisse, plancher, tunnel, cloison, plage, coffre, joues d'aile et façade avant, toujours dessinés et pliés avec la caisse. `o6_moteur` : six cylindres en ligne à double arbre (groupe `malle`). `o6_invisibles` : ôte les faces qu'aucun regard n'atteint. `o6_habitacle` : sièges, rétroviseur et bouts de planche sortis du groupe `int`, rigide dans Godot (`banq`, `retro`, `planche`). Fiche `o6` : `lid`, `engar`, `malle`.
+- **`docs/veh/{std,xq}/o6.dfv.gz`, `assets/vehicles/{,xq/}o6.glb`, entrée `o6` de `vehicles_meta.gd`** — Régénérés pour `o6` seul. Aucun autre paquet ni aucune autre entrée ne change.
+- **[guides/agents/degats.md](guides/agents/degats.md)** — Méthode « Habitacle fermé », avec ses pièges. **[guides/o6.md](guides/o6.md)** — Cellule, moteur, sources, contrôle mesuré, limites. **[REPRISE.md](REPRISE.md)** — Section de reprise.
+- **Poids** — Standard 49 703 → 49 646 triangles, xHigh 148 769 → 149 771 ; 48 → 49 maillages, 23 → 24 matières ; DFV 450 460 → 473 765 et 1 283 641 → 1 342 414 octets ; GLB 2 162 304 → 2 215 496 et 5 330 260 → 5 499 944 octets.
+- **Essais annulés** — Tôles vues de l'habitacle en cuir : la vue cockpit cache cette matière, un trou s'ouvrait dans les voûtes arrière sous Godot (2 610 pixels) ; elles sont noires. Retour d'auvent et de lunette posés sur un relevé interpolé : ils perçaient la peinture de 1 à 3 mm ; hauteur exacte.
+- **Relecture indépendante, deux passages** — Un sous-agent qui n'avait pas fait le travail a vu images et chiffres. Corrigé ensuite : façade avant qui partait avec le capot (radiateur sans faisceau), planche de bord qui sortait au pied du pare-brise dans Godot, siège visible dans le passage de roue après choc latéral (125 → 12 pixels), dents de scie au plancher du coffre, roue de secours dessinée à l'envers, démarreur traversé par le collecteur, aluminium trop clair ; au second passage, façade de planche réapparue dans la vue cockpit, servofrein et plaque écartés du tablier. Restent : bougies équidistantes (par paires sur la photo), bouchon du couvre-arbre droit absent.
+- **Contrôle d'étanchéité** (même banc hors dépôt avant et après, 21 états, Web et Godot, Standard et xHigh) — Voiture neuve : 43 713 → 0, 37 252 → 1, 43 738 → 0 et 36 723 → 1 pixel ; rayons 150, 3 372, 146 et 3 373 → 0. Gros choc : 58 187 → 17, 49 928 → 2, 59 447 → 16, 49 659 → 3. Pièces retirées une par une : 0 à 3 pixels. Moteur capot fermé : 0 pixel. Tableau complet et explication de chaque reste dans [guides/o6.md](guides/o6.md).
+- **Restes** — Choc latéral, porte arrachée : 676 à 818 pixels, siège et garniture dans l'ouverture de la porte. Neuf chocs puis tout retiré : 388 à 3 534 pixels, ciel de toit au bord du pavillon et fentes d'un à deux pixels, non fermés. Tonneau dans Godot : casque du pilote commun au-dessus du toit.
+- **Tests réussis, modèle définitif, `main` à `2f434ed` puis à `72425ab`** — WHEELCLASH 0 en Standard et xHigh. `damage_test.tscn` (`oneframe=1`) et `web_test.js` en Low, Standard, High et xHigh, chocs avant, arrière, côté, coin, tonneau, gros, roue, arrachement, et ouvrants arrachés dans Godot : VIDE 0 morceau dans les quatre qualités, aucune erreur JavaScript. `cockpit_fit.gd`, `cockpit_match.gd` (Low et High en Nawak, xHigh en Fury), `crush_box.gd` q=0 à 3, `pilote.gd` et `pilote_web.js` q=1 et 3, `echappement.gd` et `echappement_web.js`, `mains_web.js` et `mains.gd` q=1 et 3 (écart Web–Godot 0,03 mm), `lots_web.js` q=0 à 3, `lots.tscn` q=0, `test_dfv_packages.py` (58 modèles par qualité). Extérieur neuf comparé image contre image, 12 vues rapprochées en Standard et xHigh : tôle identique.
+- **Tests en échec** — `lots.tscn` q=1 à 3, état « épave » : 7 à 11 points sombres au-dessus du seuil pour 3 admis, sur 480 × 300, invisibles à l'œil ; `o6` d'avant passait, `o1` échoue de la même façon sur `main` (7 points). `test_web_vehicle_packages.js` échoue sur `main` intact, sans ce travail : le chargement à la demande renvoie une liste vide là où le test attend les 58 modèles.
+- **`main` intégré** — PR 264 (`g1`, `72425ab`) fusionnée ensuite dans la branche ; seuls conflits : `log.md` et `REPRISE.md`, les deux côtés gardés. Elle modifie le code commun des dégâts : contrôle d'étanchéité rejoué en entier sur la version fusionnée : mêmes chiffres sur le Web, quelques points d'écart dans Godot (tableau de la fiche). Tous les tests ci-dessus rejoués aussi, mêmes réussites et mêmes deux échecs.
+- **Clés de `g1` non reprises** — `tient`, `mur` et `tab` sont arrivées après la construction de cette cellule, qui passe par `malle`, `lid` et `engar`. `etancheite_web.js` ne vaut que pour les modèles à `tient` et `mur` : non applicable à `o6` en l'état.
+- **Temps d'image** — Huit `o6` très abîmées au Stade, 480 × 300, 4 cœurs sans carte graphique (SwiftShader et llvmpipe), même code (`main` à `72425ab`), deux passages alternés avant et après, en images par seconde. Web : Standard 0,54 et 0,50 avant, 0,55 et 0,55 après ; xHigh 0,20 et 0,18 avant, 0,20 et 0,19 après. Godot : Standard 0,23 et 0,14 avant, 0,21 et 0,18 après ; xHigh 0,050 et 0,051 avant, 0,06 et 0,049 après. Aucun écart sur le Web ; dans Godot, les passages varient trop entre eux pour conclure. Banc `fps=1` raccourci hors dépôt (20 et 24 images mesurées).
+- **[guides/vehicules/o6.jpg](guides/vehicules/o6.jpg)** — Chiffres et vue de l'habitacle refaits ; les vues extérieures sont celles du 24 décembre, la tôle n'a pas changé.
+- **Équilibre** — Aucun changement : `TYPES`, masses, résistances, seuils et adhérence identiques.
+- **Code commun, relevé sans être modifié** (lignes de `2f434ed`, avant la PR 264 ; celle-ci apporte `mur` pour le point 1 et `tient` ou `fixe` pour le point 3, aux modèles qui portent ces clés) — (1) Godot : le groupe `int` reste rigide sauf pour les véhicules de `SOFT_CAB` (`car_damage.gd:48` et `250`, `tr` seul), et le pilote commun passe au-dessus d'un toit écrasé ; proposition : faire suivre au pilote l'affaissement du toit. (2) `CarCorners.arch_in` (`car_corners.gd:74` à 126) et `archIn` (`docs/index.html:3387`) rentrent les passages de roue de 0,27 sans regarder l'habitacle ; proposition : borner ce retrait par une clé de fiche. (3) `_support` (`car_damage.gd:2570`) et `supMesh` (`docs/index.html`) donnent à l'aile ou au capot une tôle isolée qui les touche ; proposition : une clé de fiche qui laisse une matière ou un groupe à la caisse. (4) `vMat` (`docs/index.html:3309`) : matières de paquet à une seule face, d'où des tôles doublées et leur coût en triangles ; proposition : un indicateur deux faces par matière. (5) Vue cockpit : masquage jugé par objet entier (`docs/index.html:7095`, `car_cockpit.gd:688`) ; proposition : une liste de matières cachées dans la fiche. (6) `tools/damage_test/web_test.js:9` : le choc `vide` est dans la liste sans être traité et arrête le banc ; ligne 36, le nombre de modèles chargés est comparé à l'index entier malgré le chargement à la demande. Banc joué ici dans une copie sans `vide` ni cette comparaison.
+- **Non testé** — iPhone, Mac, carte graphique réelle ; multijoueur ; rendu Godot Mobile en captures ; export Web de Godot.
+
 ## 28 décembre 2026 — Textures de sol : scans CC0, variation large, lignes et bords nets de près, touffes
 
 Claude Code · `claude/affectionate-sagan-iraedg` · base `72425ab` (`main`, PR 264) · Web et Godot. Suite du relief des sols du 26 décembre. Demande du propriétaire : sols « AAA » d'après la référence Backyard, sols seulement ; décors, ambiance et ciel plus tard.
@@ -6973,6 +6996,104 @@ Claude Code · `claude/focused-dirac-6u0t9a` · base [efd216f9](https://github.c
 - **Non testé** — Rendu Mobile, carte graphique réelle, autres véhicules. Web non concerné : `lots_web.js` était sans écart.
 - **PR 272**, fusion demandée par le propriétaire. `main` intégré ([ee6c3715](https://github.com/aqmtsoudage/Destruction-Fury/commit/ee6c3715), PR 271), conflit dans ce journal : les deux côtés gardés. Rejoué ensuite : `lots.tscn` `o8` de Low à xHigh et `g1` en Standard, 0 écart ; `damage_test.tscn` `o8` Standard, trois chocs, VIDE 0, 0 erreur.
 
+## 28 décembre 2026 — Tous les véhicules · Habitacle retenu sous la tôle, passages de roue bornés, clés `cell` et `deux` ; Le Gentleman (`o6`) repris
+
+Claude Code · `claude/fervent-fermi-rysjc6` · base `5c9ae368` (`feat/o6-habitacle-moteur`, PR 269), `main` à `6bf4a02a` intégré · **web et Godot** · suite de l'entrée « Le Gentleman (`o6`) » du 27 décembre : ses six points de code commun et ses restes de modèle, du plus important au moins important
+
+Demande du propriétaire : « Reprend les points du plus important en premier », puis « applicable à la totalité des véhicules sans que ça génère de défaut dans le code et visuel ». Le même jour : « un travail de reprise des dégâts et de leurs enfoncements est en cours sur une autre branche ». **Aucune formule de choc, profondeur d'enfoncement, seuil ni shader de bosses n'est donc touché ici** ; les fuites qui viennent de l'enfoncement lui-même sont laissées à cette branche.
+
+- **Avant** — Godot : l'habitacle (`int`) restait rigide sauf pour `tr` et `g1` (`SOFT_CAB`) ; sièges, planche et casque traversaient la tôle enfoncée. Les deux jeux : la peau `mur` n'existait que pour `g1` ; le fond des passages de roue reculait de 27 cm sans regarder l'habitacle.
+- **[tools/veh_mur.py](tools/veh_mur.py)** (nouveau), `mur_of`, `meta_mur`, `_coupe`, `_dans` — Mesure sur le paquet la tôle qui couvre l'habitacle et l'encombrement de celui-ci (`h`), en cases de 10 cm. `--check` compare `vehicles_meta.gd` aux paquets. Écart à la peau déclarée de `g1` : environ 1 cm. Aucun paquet de véhicule n'est refait pour cela.
+- **[tools/dfv_to_glb.py](tools/dfv_to_glb.py)** `convert` — Écrit `mur` dans `vehicles_meta.gd` ; une peau déclarée par la fiche est gardée. `vehicles_meta.gd` gagne `mur` pour 57 véhicules, le reste est identique.
+- **[docs/index.html](docs/index.html)** — `murOf` (même calcul, au premier montage), `seeInt` ; `archIn` borne le recul à 1,5 cm de l'habitacle ; `mergeMix` garde `aMur` ; `buildV`, `own` et `cockpit` connaissent `cell` ; `vScale` met `h` à l'échelle.
+- **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** — `SOFT_CAB` retiré ; `setup` : `int` prend la matière souple et la peau dès que l'habitacle se voit (`sees_in`), `cell` aussi ; `wall_uv` en tableaux compacts ; `_merge_int`, `_merge_hid` gardent la peau ; `_own_of` laisse `cell` à la caisse.
+- **[scripts/vehicle/car_corners.gd](scripts/vehicle/car_corners.gd)** `arch_in`, `_cabin` ; **[car_cockpit.gd](scripts/vehicle/car_cockpit.gd)** `_line_body` — Mêmes règles que sur le web.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** `export` — Clés de fiche `cell` (cellule fixe sur la caisse) et `deux` (tôle mince à deux faces). `g1` et `o4` exportés avec le script de départ et le nouveau : mêmes triangles et même occlusion dans tous les groupes. L'ordre d'écriture, lui, change d'un export à l'autre, déjà avec le script de départ : comparer les triangles, pas les octets.
+- **`o6`** — `o6_cellule` et `o6_habitacle` : cellule en `cell`, façade en `deux`, garnitures de porte et cadres de vitre à part, banquette, planche et rétroviseur rendus au groupe `int`. `o6_moteur` : bougies rapprochées deux par deux, bouchon du couvre-arbre droit, gaine d'air à anneaux plus fins. Standard 49 994 triangles, xHigh 150 751, 51 groupes à l'export, WHEELCLASH 0.
+- **[tools/damage_test/web_test.js](tools/damage_test/web_test.js)** — Choc `vide` ajouté (`VIDE_SCAN`, mêmes règles que `_vide_scan` de Godot) ; modèles réclamés à la demande ; `oneframe=1` relance la partie de fond, sinon le banc attendait sans fin depuis le chargement à la demande. **[tools/test_web_vehicle_packages.js](tools/test_web_vehicle_packages.js)** : `PILP` manquait au banc, il échouait sur `main`.
+- **Mesures** — Pixels d'habitacle vus à travers la tôle, 13 vues par état, même graine avant (`5c9ae368`) et après, rendu logiciel. Le banc est hors dépôt.
+
+| Jeu, qualité, véhicules | Neuf | Choc latéral | Gros choc avant | Tonneau | Tout, pièces ôtées |
+|---|---|---|---|---|---|
+| Godot Standard, 25 à habitacle visible | 5 813 → 4 848 | 52 259 → 15 224 | 45 353 → 32 954 | 19 366 → 5 119 | 126 468 → 61 655 |
+| Godot xHigh, les 58 | 21 178 → 18 100 | 127 586 → 45 350 | 123 606 → 107 250 | 40 276 → 18 403 | 426 423 → 256 297 |
+| Web Standard, 25 à habitacle visible | 4 624 → 4 227 | 25 262 → 20 380 | 37 061 → 36 850 | 4 529 → 4 022 | 50 180 → 48 235 |
+
+- **Hausses regardées une à une** — Godot xHigh : 13 cas sur 290 montent. Rejoués sur trois autres graines dans les deux versions, `u3`, `u8`, `g1`, `rm`, `u4`, `u6`, `tg` et `o5` tiennent au tirage de la calandre, du capot ou du hayon perdus, qui varie autant avant. `w2` (gros choc, tonneau, vu de dessous) monte à chaque fois : son plancher dépasse déjà sous la tôle voiture neuve (2 935 pixels) ; la tôle seule bougeait et le cachait, les deux bougent maintenant ensemble. Web Standard : `u5` « tout » (tirage), `ra` choc latéral (+82 pixels, garniture de porte dans le passage arrière).
+- **Reste ouvert** — Sur les modèles anciens, une garniture traverse déjà le fond du passage de roue voiture neuve : à corriger dans Blender, véhicule par véhicule. Web, `g1` : l'antenne reste en l'air quand l'aile avant est partie (`vide`, 3 morceaux), déjà sur `main`, absent de Godot ; laissé à la branche des dégâts.
+- **Équilibre** — Aucun changement : `TYPES`, masses, résistances, seuils, adhérence.
+- **Essais en cours à ce commit** — Web xHigh sur les 58 véhicules, suite complète de `o6` et contrôle visuel ; résultats à l'entrée suivante.
+
+## 28 décembre 2026 — Tous les véhicules · Intérieur sans reflet de ciel ni neige (Godot)
+
+Claude Code · `claude/fervent-fermi-rysjc6` · base `23a2b224` · **Godot seul** (défaut propre à `_part_mat`, absent du web) · corrige l'entrée précédente
+
+- **Avant** — La matière souple donnée à l'habitacle par l'entrée précédente ajoutait, en rendu Compatibilité, un faux reflet de ciel aux plastiques et au tissu : planches de bord brillantes au repos (`jp`, `x4`, `ml`), vu en comparant les 58 véhicules avant et après. La cellule de `o6` recevait aussi la neige d'Alaska.
+- **[scripts/vehicle/car_damage.gd](scripts/vehicle/car_damage.gd)** `_part_mat` — Paramètre `cab` : `env_k` nul quand le métal est sous 0,3 (même seuil que `CarMats.shiny`), matière à part dans `_pmats`. Pris par `setup` (`int`, `cell`) et `_merge_int`. `cell` ne prend plus la neige.
+- **[scripts/vehicle/car_pilot.gd](scripts/vehicle/car_pilot.gd)** `add` — Même règle pour le pilote.
+- **Effet attendu** — Aspect au repos d'avant l'entrée précédente ; `tr` et `g1`, déjà souples, perdent aussi ce reflet. Rien ne change en rendu Mobile, où il est nul.
+- **Contrôle visuel** — En cours à ce commit, non validé ; résultat à l'entrée suivante.
+
+## 28 décembre 2026 — Tous les véhicules · Résultats : intérieur au repos, web xHigh, banc du pilote
+
+Claude Code · `claude/fervent-fermi-rysjc6` · base `7bda1c8b` · **web et Godot** · suite des deux entrées précédentes
+
+- **Intérieur au repos (Godot xHigh, Compatibilité)** — Les 58 véhicules regardés côte à côte, avant (`5c9ae368`) et après : planches, sièges et pilote ont retrouvé leur aspect d'origine. Contrôle visuel, sans mesure par pixel : le ciel du banc change d'un passage à l'autre.
+- **Choc latéral (Godot xHigh)** — Mêmes 58 véhicules : sièges et pilote ne passent plus devant la portière enfoncée.
+- **Web xHigh, les 58, 290 cas** — Pixels d'habitacle à travers la tôle : neuf 19 140 → 16 551, choc latéral 58 850 → 40 009, gros choc 112 724 → 110 586, tonneau 18 461 → 15 671, tout 173 645 → 164 963. Aucun cas ne monte de plus de 10 %, aucune erreur de page.
+- **`o6` après chocs** — Neuf chocs, aucun morceau en l'air (`VIDE`) : Godot Low et Standard, web Low et Standard.
+- **[tools/regression/pilote.gd](tools/regression/pilote.gd)** `_car` — Le banc échouait depuis `7bda1c8b` (« matière non partagée ») : il demandait la matière pliée sans le paramètre `cab`. Appel aligné ; le contrôle, une matière par voiture, reste le même. Passage complet en cours à ce commit.
+- **Encore en cours** — `o6` High et xHigh, lots, contacts, conduite et étanchéité d'autres véhicules, chargement réel de la page.
+
+## 28 décembre 2026 — Tous les véhicules · Lots : l'intérieur reste sans reflet de ciel (Godot)
+
+Claude Code · `claude/fervent-fermi-rysjc6` · base `08b7c663` · **Godot seul** · corrige l'entrée « Intérieur sans reflet de ciel ni neige »
+
+- **Avant** — Un lot n'a qu'un `env_k` pour toutes ses pièces : une pièce d'habitacle réunie retrouvait le reflet que `cab` venait de lui retirer, et l'image changeait selon qu'elle était réunie ou non. `lots.tscn` : écart sur `o6` en Low, Standard et High, `g1`, `tr` et `ra` en Standard (jusqu'à 602 points sur 480 × 300).
+- **[scripts/vehicle/car_lot.gd](scripts/vehicle/car_lot.gd)** `_look` — Matière `car_part` à `env_k` nul : mode « sans reflet » (-2), qui existait déjà pour les matières simples. La neige (-1,25) garde la priorité. **[shaders/car_part.gdshaderinc](shaders/car_part.gdshaderinc)** : commentaire seulement.
+- **Essais** — `lots.tscn` : `o6` Low et Standard, cinq stades sans écart, « épave » comprise, qui dépassait le seuil depuis l'entrée du 27 décembre ; `g1` Standard, quatre stades sans écart, le cinquième coupé par le délai. Reste rejoué sur les autres véhicules et qualités, en cours à ce commit.
+- **Autres essais, sans écart** — Pilote Godot et web (58 véhicules, Standard et xHigh), étanchéité web de `g1` (Standard, xHigh), contacts (`crush_box`, `o6` quatre qualités ; `g1`, `tr`, `ra`, `u4`, `o1`, `jp` Low, Standard, xHigh), vue cockpit, mains et échappement de `o6` dans les deux jeux, `roof_crush`, `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`.
+- **`o6` après chocs** — Aucun morceau en l'air dans les quatre qualités des deux jeux ; images xHigh regardées.
+
+## 28 décembre 2026 — Le Gentleman (`o6`) · xHigh ramené sous 150 000 triangles ; essais des autres véhicules
+
+Claude Code · `claude/fervent-fermi-rysjc6` · base `04604e0f` · **web et Godot** · corrige l'export de l'entrée « Habitacle retenu sous la tôle », même date
+
+- **Avant** — xHigh 150 751 triangles, 751 de plus que la limite d'`agents/vehicules.md` : les anneaux de la gaine d'air, ajoutés dans la même entrée.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** `o6_moteur` — Gaine en xHigh : 8 pans et un anneau tous les 2,4 cm (10 pans et 1 cm). Standard inchangé. xHigh réexporté : **149 975** triangles, 51 groupes, WHEELCLASH 0. Paquet et GLB xHigh d'`o6` seuls refaits.
+- **[guides/o6.md](guides/o6.md)** — Poids, tableau d'étanchéité (21 états, quatre jeux) et restes refaits sur le modèle de cette branche ; mesure prise avant l'allègement de la gaine, qui ne touche pas l'habitacle. Pixels d'habitacle vus du dehors, avant cette branche → après : côté 704 → 207, 824 → 590, 676 → 393, 676 → 273 (Web Standard, Godot Standard, Web xHigh, Godot xHigh) ; tonneau 18 → 0, 96 → 2, 42 → 1, 64 → 2. Coin, Web Standard : 15 → 221 au tirage du banc, mais 268 → 198 en moyenne sur trois autres.
+- **Essais, `main` intégré** — Conduite : 58 véhicules, Godot comparé au web, aucun écart. Lots Godot : `o6` quatre qualités ; `g1`, `tr`, `ra`, `u4`, `rm`, `x3`, `mv`, `w2`, `o5`, `ht`, `pk`, `s5` Standard et xHigh ; `o1`, `hc`, `u8`, `jp`, `x4`, `ml` : sans écart. Lots web : `o6` quatre qualités, les douze mêmes Standard et xHigh, sauf ce qui suit.
+- **Écarts de lots restants** — `cz` épave, Godot High : 6 points sur 144 000, 3 avant, seuil 3 ; l'habitacle retenu touche presque le fond du passage de roue écrasé et trois points de plus dépendent de l'ordre de dessin. `u4`, web xHigh : 4 à 6 points sur un état, dans deux passages sur cinq. `pk` neuve, web xHigh : 10 points, à l'identique sur la base. Seuil laissé tel quel.
+- **Pilote** — `pilote.gd` : 58 véhicules, Standard et xHigh, aucun écart après l'alignement du banc.
+- **Non vérifié** — iPhone, Mac, carte graphique réelle, rendu Mobile de Godot, export web de Godot, multijoueur. Temps de chargement de la page et coût de `murOf` : en cours à ce commit.
+
+## 28 décembre 2026 — `main` intégré (`72c11f28`) : La Déesse (`o8`), cockpit de La Gouaille (`g1`), ombre de poutre
+
+Claude Code · `claude/fervent-fermi-rysjc6` · fusion de `72c11f28` (PR 268, 271, 272) dans `7f0e158d` · **web et Godot**
+
+- **Conflits** — `log.md`, `guides/agents/degats.md`, `guides/agents/validation.md` : les deux côtés gardés. Aucun conflit dans le code.
+- **`assets/vehicles/vehicles_meta.gd`** — `veh_mur.py --check` signalait la peau d'`o8` périmée, son paquet ayant changé sur `main` : refaite (`veh_mur.py o8`), `MUR OK`. Le web la mesure au chargement.
+- **Consignes** — `degats.md` et `vehicule-de-reference.md` disaient encore le pilote et le groupe `int` rigides dans Godot : corrigé, ils restent sous la tôle dans les deux jeux.
+- **Gaine d'`o6` allégée** (entrée précédente) — regardée capot ouvert, web xHigh : anneaux nets. `lots.tscn` xHigh : 5 états, 0 écart.
+- **Page web, chargement jusqu'au menu**, rendu logiciel, Standard, deux passages : avant cette branche 60,4 et 59,7 s ; cette branche sans `main` 64,9 et 61,6 ; `main` seul 61,3 et 62,6 ; réunis 63,8 et 63,2. Soit 1 à 3 s de plus, proche de l'écart entre deux passages. Calcul ajouté au montage : 6 ms (`murOf`, `murAttr`) ; 162 programmes de rendu au lieu de 160. `murOf` par modèle : 6 ms en moyenne en Standard, 11 en xHigh, découpé en tranches de 7 ms au plus.
+
+## 28 décembre 2026 — Jeu fusionné (`72c11f28` intégré) : résultats des essais
+
+Claude Code · `claude/fervent-fermi-rysjc6` · base `f2486d88` · documentation seulement · suite de l'entrée précédente
+
+- **Étanchéité d'`o8` et `g1`**, `main` → fusionné, cinq états, banc hors dépôt, un seul tirage (pixels d'habitacle à travers la tôle) — `o8` Godot Standard : côté 1 172 → 16, tonneau 231 → 0, tout 334 → 49 ; Godot xHigh : 124 → 23, 217 → 0, 372 → 41 ; web Standard : côté 232 → 188, xHigh inchangé. `g1`, qui avait déjà sa retenue : web identique ; Godot, côté 319 → 319 et 391 → 270, tout 6 777 → 6 767 et 8 780 → 7 576. Aucun cas en hausse.
+- **Conformes** — `pilote.gd` 58 véhicules, Standard et xHigh ; `pilote_web.js` `o8`, `g1`, `o6`, Standard et xHigh ; `lots.tscn` `o8` de Low à xHigh, `g1` et `o6` Standard et xHigh, 0 écart ; `lots_web.js` les trois, Standard et xHigh ; `cockpit_fit` les trois ; `cockpit_match` `g1` et `o8` ; `crush_box` `o8` et `g1`, Standard et xHigh ; `mains` `g1` et `o8` dans les deux jeux, Standard ; `test_dfv_packages.py`, `test_web_vehicle_packages.js`.
+- **Chocs regardés** — `o8` et `g1`, Standard et xHigh, avant, côté, tonneau, gros choc, dans les deux jeux ; tous ouvrants arrachés dans Godot (VIDE 0). `o8` au tonneau dans Godot : le casque perçait le toit sur `main`, plus maintenant.
+- **Vu aussi sur `main`, non traité** — `o8`, tonneau : taches de la couleur de caisse sur le toit clair écrasé, dans les deux jeux. Cela tient à l'enfoncement, repris sur une autre branche.
+- **Non vérifié** — iPhone, Mac, carte graphique réelle, rendu Mobile de Godot, export web de Godot, multijoueur. Les 55 autres véhicules n'ont pas été repassés à l'étanchéité après cette fusion, qui ne change ni leurs modèles ni le code de retenue ; `pilote.gd` les a tous repassés.
+
+## 28 décembre 2026 — Habitacle retenu sous la tôle, tous les véhicules : pull request et fusion
+
+Claude Code · `claude/fervent-fermi-rysjc6` · base `73af4aba` · documentation seulement
+
+- PR et fusion dans `main` demandées par le propriétaire. La branche contient tout le travail de la PR 269. `main` n'a pas bougé depuis `72c11f28` : le jeu fusionné est celui des essais de l'entrée précédente.
+- **[REPRISE.md](REPRISE.md)** — Les deux sections passent en « état livré » ; écart de lots d'`o6` et défauts du code commun retirés des points ouverts, corrigés dans cette branche.
+
 ## 28 décembre 2026 — Vue cockpit : miroirs vivants dans les trois rétroviseurs
 
 Claude Code · `claude/tender-turing-fzsdmw` · base `ee6c371` · Web et Godot · suite des entrées « Mains, bras et volant » (PR 267) et « La Gouaille (g1) : vue cockpit dans l'habitacle modelé »
@@ -6989,3 +7110,4 @@ Claude Code · `claude/tender-turing-fzsdmw` · base `ee6c371` · Web et Godot �
 - **Coût**, `x4` ou `ht`, dessins et milliers de triangles par miroir, vue directe entre parenthèses — Web Low 59 à 82 et 242 à 317 (185 et 478) ; Standard 53 à 89 et 187 à 231 (202 et 528) ; xHigh 69 à 96 et 524 à 700 (213 et 866) ; Godot Mobile Standard, ombres comprises, 66 à 101 et 587 à 613 (196 et 682). Temps d'image médian, sans puis avec, processeur seul : web 960 × 540, Low 471 → 510 ms (avant l'allègement), Standard 1 162 → 1 238 ms ; Godot Compatibilité 1280 × 720, image où un miroir est refait, Low 1 433 → 1 556 et 1 601 ms, Standard 3 945 → 4 163 et 4 621 ms. Peu d'images par cas (4 à 41) : ordre de grandeur.
 - **Essai écarté** — Mesure Godot en 480 × 270 : +45 %, faussée par une fenêtre à peine plus grande que le miroir. Miroirs sans soleil ni ombres : aucun gain mesurable, ombres gardées.
 - **Limites** — Rendu logiciel seulement : aucun essai sur iPhone, Mac ou carte graphique réels, ni en multijoueur. Images par seconde non mesurées. Un miroir ne montre pas l'intérieur de la voiture. Godot affiche parfois « 2 resources still in use at exit » à la fermeture du banc (2 passages) ; origine non cherchée.
+- **PR 274**, fusion demandée par le propriétaire. `main` intégré ([b5685a8](https://github.com/aqmtsoudage/Destruction-Fury/commit/b5685a8), PR 273), conflits dans `log.md` et `REPRISE.md` seulement, les deux côtés gardés. Rejoués sur le résultat, sans erreur : `miroirs_web.js` et `miroirs.gd` (`o6`, `g1`, `o8`), `mains.gd` et `lots_web.js` (`o6`).

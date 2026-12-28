@@ -813,6 +813,8 @@ func _line_body() -> void:
 			continue
 		var fixed_glass: bool = fixed and mi.material_override != null and mi.material_override.get_meta("cockpit_fixed_glass", false) == true
 		if not fixed_glass and String(mi.name).begins_with("static__"):
+			if String(mi.name).begins_with("static__cell__"):
+				continue      # cellule fixe de l'habitacle : toujours là
 			# Décor posé sur la tôle qui traverse l'habitacle (bande de capot du coupé...).
 			var sb := _rel(mi, car.model) * mi.get_aabb()
 			if sb.intersects(inner) and maxf(absf(sb.position.x), absf(sb.end.x)) < bi:

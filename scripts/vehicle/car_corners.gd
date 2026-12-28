@@ -71,9 +71,24 @@ static func axles(car_: Car, t: Dictionary) -> Array:
 	return [[car_.a, true], [-car_.b, false]]
 
 
+## Demi-largeur de l'habitacle autour du point p : la plus grande des neuf cases voisines.
+static func _cabin(mur: Dictionary, p: Vector3) -> float:
+	var n: Array = mur["n"]
+	var h: Array = mur["h"]
+	var i := floori((p.z - float(mur["o"][0])) / float(mur["p"]))
+	var j := floori((p.y - float(mur["o"][1])) / float(mur["p"]))
+	var out := 0.0
+	for a in range(maxi(0, i - 1), mini(int(n[0]) - 1, i + 1) + 1):
+		for b in range(maxi(0, j - 1), mini(int(n[1]) - 1, j + 1) + 1):
+			out = maxf(out, h[a * int(n[1]) + b])
+	return out
+
+
 ## Fond des passages de roue d'une voiture (garniture btrim) reculé vers l'intérieur : l'arbre de roue et le bras se voient.
 ## Un passage modélisé à l'envers d'un côté est retourné vers la roue. Rend src s'il n'y a rien à faire.
-static func arch_in(car_: Car, src: Mesh) -> Mesh:
+## mur : peau et encombrement de l'habitacle (tools/veh_mur.py) quand celui-ci est dessiné ; le fond s'arrête à 1,5 cm de lui,
+## sinon les garnitures sortent dans le passage de roue.
+static func arch_in(car_: Car, src: Mesh, mur := {}) -> Mesh:
 	var t: Dictionary = VehicleTypes.TYPES[car_.type_id]
 	if (t["cat"] != "car" and t["cat"] != "suv") or src.get_surface_count() != 1:
 		return src
@@ -126,7 +141,7 @@ static func arch_in(car_: Car, src: Mesh) -> Mesh:
 			N[i] = -N[i]
 	for i in nv:
 		if wl[i]:
-			P[i].x -= signf(P[i].x) * 0.27
+			P[i].x -= signf(P[i].x) * (0.27 if not mur.has("h") else clampf(absf(P[i].x) - _cabin(mur, P[i]) - 0.015, 0.0, 0.27))
 	arr[Mesh.ARRAY_VERTEX] = P
 	arr[Mesh.ARRAY_NORMAL] = N
 	arr[Mesh.ARRAY_INDEX] = I
