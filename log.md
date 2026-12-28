@@ -7308,3 +7308,16 @@ Claude Code · `claude/cool-thompson-lqhhqv` · base `90e73d18`, puis `main` `61
 - **Défauts communs, non corrigés** : `murOf` (`docs/index.html`) et `_peau` (`tools/veh_mur.py`) ne mesurent pas `btrim`, donc pas un toit noir ; ajouter cette matière. Hayon toujours articulé en haut, alors que la vraie porte arrière s'ouvre de côté. Moyeu nu quand une roue part.
 - **Non vérifié** : iPhone et carte graphique réels ; scintillement en mouvement (seul un calcul des faces confondues a été fait).
 - **État et reprise** : PR 280, fusion demandée par le propriétaire. `main` (PR 278 et 279) intégrée : `pilote`, `chassis_web`, paquets et `veh_mur.py --check` rejoués, OK. Prochaine action : essai du propriétaire sur la version publiée.
+
+## 28 décembre 2026 — La Flèche (o2) · résultats finaux de l'habitacle fermé
+
+Claude Code · `claude/brave-johnson-cswp1b` · base : `main` à `a5fdfb2b` (PR 278 à 280 fusionnées) · suite de « faces superposées supprimées » · documentation seulement, paquets `o2` inchangés.
+
+- **Bancs des deux jeux, Low à xHigh, sur la version livrée (avant la fusion des PR 278 à 280) :** matchs, chocs, lots, pilote, miroirs, châssis, enfoncement : tous bons, aucun `SCRIPT ERROR`. VIDE 0 aux quatre qualités dans les deux jeux, WHEELCLASH 0.
+- **Étanchéité web, pixels témoins du dehors, avant → après :** gros choc 66 667 → 4 en Standard, 87 332 → 1 en xHigh ; neuf 63 → 1 et 14 641 → 0 ; épave 5 233 → 418 et 17 071 → 349. Tableau complet dans [guides/o2.md](guides/o2.md).
+- **Temps d'image web** (arène 0, huit `o2`, 1280 × 720, trois tours alternés de 60 images, rendu logiciel) : Standard 1 734 → 1 857 ms, xHigh 5 161 → 5 044 ms. Écarts proches du bruit entre tours ; valeurs relatives seulement.
+- **Après la fusion :** export d'`o2` refait avec le générateur fusionné : 49 992 et 143 494 triangles, WHEELCLASH 0, tailles des `.glb` identiques ; les paquets validés sont gardés. Bancs de jeu non relancés après cette fusion, dont le code partagé ne touche que `rd`, `sp` et `hc`.
+- **Échec :** `etancheite_web.js` refuse `o2` aux six lancements (départs calés sur `g1`, faces doubles, vitrage dans la peinture) ; outil non modifié.
+- **Code commun, signalé sans correction :** bassin du pilote sous le plancher (`pilGeo`, `pilFit`, `car_pilot.gd`) ; ombre quadrillée en Standard web (`paint.shadowSide` réservé à `u5` et `g1`) ; tête du ressort visible aile partie (`cornGeo`).
+- **Documents :** `guides/o2.md`, `guides/agents/degats.md` (faces superposées, organe long contre une paroi), `REPRISE.md`.
+- **Non vérifié :** iPhone, carte graphique réelle, Godot Mobile sur appareil, partie complète à la main ; étanchéité Godot non remesurée après la retouche de 3 à 5 mm.

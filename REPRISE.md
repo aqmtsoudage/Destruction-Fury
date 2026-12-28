@@ -1,3 +1,13 @@
+# La Flèche (o2) : habitacle fermé et moteur · claude/brave-johnson-cswp1b
+
+## État livré · `o2` seul, Web et Godot
+
+28 décembre 2026. Cellule fermée dans les deux qualités, moteur 1600 S contrôlé sur photos. Aucune donnée de jeu ni code commun changés. Mesures et limites : [guides/o2.md](guides/o2.md) et log.md.
+
+- Ouvert : jours restants à l'épave ; `etancheite_web.js` refuse encore le modèle ; pilote commun 16 cm sous le plancher ; ombre quadrillée en Standard web ; essais sur iPhone et carte graphique réels.
+- Git : pull request en brouillon, ne pas fusionner sans demande du propriétaire.
+- Prochaine action : relecture du propriétaire.
+
 # Baroudeur (rd) : coque étanche, moteur et habitacle · claude/cool-thompson-lqhhqv
 
 ## État livré · `rd` seul, Web et Godot
