@@ -12,7 +12,7 @@
 | Silhouettes | IoU d'au moins 0,99 sur chacune des quatre vues | profil 99,25 / 99,24, face 99,08 / 99,10, arrière 99,21 / 99,17, dessus 99,38 / 99,36 % | `ORTHO=1 PPM=400`, plan recalé sur les cotes officielles |
 | Lignes intérieures | objectifs du [recouvrement](recouvrement-plan.md) : 3 mm de moyenne par pièce principale, médiane de 2 mm, 90 % des courbes sous 10 mm, chaque exception expliquée | médiane 2,5 mm, moyenne 3,6 mm, 61 courbes sur 63 sous 10 mm : médiane manquée de 0,5 mm (plan de la version de base, vues contradictoires) | `IDMAP=1 PPM=800 SPP=1` |
 | Reflets | bandes continues sur toute la tôle, aucune facette | oui / oui | `ZEBRA=1 ONLY=body`, trois vues, dans les deux qualités |
-| Poids | 50 000 / 150 000 triangles, 55 groupes, 25 matières | 49 875 / 149 772 triangles, 52 / 55 groupes, 24 / 25 matières | journal d'`EXPORT=1` |
+| Poids | 50 000 / 200 000 au plus (150 000 visés, 50 000 de réserve) triangles, 55 groupes, 25 matières | 49 875 / 149 772 triangles, 52 / 55 groupes, 24 / 25 matières | journal d'`EXPORT=1` |
 | Roues | `WHEELCLASH 0` | 0 / 0 | `CHECKW=1` |
 | Coque étanche | aucun jour entre habitacle, moteur, coffre et roues, neuf ou abîmé | OK / OK | `tools/regression/etancheite_web.js`, treize états |
 | Pilote | tête sous le toit, assis dans le siège, mains sur le volant | 0 écart | `pilote_web.js`, `pilote.gd` |
@@ -230,6 +230,10 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `o8` (La Déesse) | Cellule fermée sans `tient` ni `mur` (`o8_cellule`, `o8_nappe`) : parois doublées en pièces fixes, tenues à plus de 6 cm des ouvrants, bavettes jusque sous la tôle. L'habitacle passe en pièces fixes pour plier avec elle | fermer un véhicule livré sans refaire sa caisse ni ses ouvrants ; pour un véhicule refait, prendre la coque de `g1` |
 | `o8` | Moteur avant dans le groupe `malle` avec `engar` (`o8_moteur`), sans `tab` : le tablier est reculé, le moteur raccourci | même cas |
 | `o8` | Facettes jamais vues fondues pour payer les pièces ajoutées (`o8_cache`) | budget de triangles plein |
+| `ji` (Zouzouki Jimmi) | Envers des joints de vitre (fin de `ji_volets`) : un joint à une seule face est un trou vu de l'habitacle, même sur une coque étanche. Bande à 5 mm sous la peau, 17 mm sur la vitre, rangée avec l'ouvrant qui la porte | toute caisse à vitres creusées, avec `mur` et `tient` |
+| `ji` | Dessous de plancher et face extérieure du pied de montant avant : sans l'aile, une face tournée vers l'habitacle ne ferme rien de dehors | ailes amovibles |
+| `ji` | `ji_allege` avec `JI_TOL` : en Standard, chaque pièce rapportée perd les triangles qui ne changent pas sa forme, écart de surface mesuré dans les deux sens. Caisse, verre, coque et doublures exclus. Ici 64 300 triangles ramenés à moins de 50 000, caisse identique | budget Standard plein après ajout du moteur et de l'habitacle |
+| `ji` | Vue cockpit d'un modèle à volant à droite : centre du volant à y négatif dans la fiche `FICHES`, clés `hab` et `rhd` ; œil, pilote et main du levier suivent sans code commun | conduite à droite |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 

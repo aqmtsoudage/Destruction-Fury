@@ -7196,3 +7196,24 @@ Claude Code · `claude/tender-turing-fzsdmw` · documentation seulement · suite
 - **Images regardées en plus** — Godot Standard : `o6` en Compatibilité, volant à droite, main gauche au levier ; `ht` en rendu Mobile, celui du jeu sur PC.
 - **Non vérifié** — iPhone, Mac, carte graphique réelle, export web de Godot, multijoueur ; coût dans Godot non mesuré.
 - **Fusion demandée par le propriétaire** — `main` intégré ([45a90d5](https://github.com/aqmtsoudage/Destruction-Fury/commit/45a90d5), PR 275), conflits dans `log.md` et `REPRISE.md` seulement, les deux côtés gardés. Rejoués sur le résultat, Standard, sans erreur : `mains_web.js` et `mains.gd` (`ht`, `g1`, `tr`, comparés ; `partie` sur `ht` et `g1`), `cockpit_fit` (`ht`, `x4`, `tr`, `g1`, `o6`), `miroirs_web.js` (`g1`), `lots_web.js` (`x4`, `g1`, 0 écart), `enfoncement_web.js` et `enfoncement.gd` (`g1`, `x4`, `ht`).
+
+## 28 décembre 2026 — Zouzouki Jimmi (ji) · Coque étanche, moteur R06A, habitacle propre et vue cockpit (point d'étape)
+
+Claude Code · `claude/bold-heisenberg-zujdr0` · base [90e73d1](https://github.com/aqmtsoudage/Destruction-Fury/commit/90e73d1) (`main`) · Web et Godot · suite de l'entrée « Zouzouki Jimmi (ji) · Modèle sous les limites de poids » ; méthode de `g1`
+
+- **Demande du propriétaire.** Aucun jour entre l'habitacle et l'extérieur, neuf ou accidenté ; le vrai moteur au bon endroit ; l'intérieur propre au modèle, jusqu'à la vue cockpit ; xHigh porté à 200 000 triangles (150 000 visés).
+- **Avant.** Pas de coque : le banc d'étanchéité refusait le véhicule, et une version du banc sans ce refus comptait 743 à 865 rayons perdus sur mille en Standard, 12 à 23 en xHigh, dans les treize états. Moteur commun, sièges et bloc de planche simples, poste de conduite commun à gauche alors que le modèle réel est à droite.
+- **`tools/blender/blend_cars.py`** — `ji_habitacle` refait et découpé : `ji_fl`, `ji_to`, `ji_fa`, `ji_arche`, `ji_bride`, `ji_porte`, `ji_coque`, `ji_demibloc`, `ji_volets`, `ji_capot`, `ji_moteur`, `ji_garnitures`, `ji_sieges`, `ji_planche`, `ji_volant`, `ji_console`, `ji_divers`, `ji_pilote`, `ji_interieur` ; `ji_allege`, `JI_TOL` et `ji_caches` (Standard) ; fiche `ji` (`tient`, `tab`, `capot`, `gate`, `lat`, `intv`, `fusmat`, `hidfix`) ; `ji_x` : pied de rétroviseur arrêté dans l'épaisseur de la porte. Aucune fonction commune modifiée.
+- **`tools/blender/habitacle_ck.py`** — fiche `ji` de `FICHES`. **`docs/index.html`** (`TYPES.ji`) et **`scripts/data/vehicle_types.gd`** (`ji`) — clés `rhd` et `hab` seulement.
+- **Données** — paquets et modèles `ji` des deux jeux, `hab_ji`, `vehicles_meta.gd` (seule l'entrée `ji` change). Les paquets des 57 autres véhicules sont identiques.
+- **Guides** — `guides/ji.md` (nouveau), `vehicules.md` et `vehicule-de-reference.md` : limite xHigh, apports de `ji`.
+- **Moteur** — R06A turbo, trois cylindres 658 cm³ en long, d'après [Car Watch](https://car.watch.impress.co.jp/docs/news/1131616.html) et [Motor Fan](https://motor-fan.jp/article/1263739/). Les données de jeu correspondent, rien n'est changé.
+
+  | | Standard avant | après | xHigh avant | après | Limite |
+  |---|---:|---:|---:|---:|---:|
+  | Triangles | 49 805 | 49 956 | 138 642 | 171 310 | 50 000 / 200 000 |
+  | Objets | 54 | 55 | 55 | 55 | 55 |
+  | Matières | 24 | 25 | 25 | 25 | 25 |
+  | DFV gzip (octets) | 481 324 | 529 600 | 1 231 624 | 1 559 258 | |
+
+- **Essais corrigés** — Joints de vitre à une face (8 à 13 ‰ de rayons perdus à eux seuls) ; leur envers posé trop près de la peau (0,1 à 0,4 ‰) ; pied de rétroviseur visible de l'intérieur ; plancher et pied de montant sans face extérieure (0,06 à 0,10 ‰ sans les ailes) ; branches du volant trop larges, traversées par les doigts.
