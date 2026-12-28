@@ -278,6 +278,8 @@ static func _look(m: Material) -> Array[Vector4]:
 			burns = 1.0
 			if s.get_shader_parameter("snowy"):
 				env = -1.25                # garniture extérieure : la neige s'y pose (Alaska)
+			elif _num(s, "env_k", -1.0) == 0.0:
+				env = -2.0                 # habitacle (CarDamage._part_mat, cab) : sans faux reflet de ciel
 			en = _num(s, "emission_energy", 0.0)
 			if en > 0.0:
 				e = s.get_shader_parameter("emission")

@@ -6978,3 +6978,13 @@ Claude Code · `claude/fervent-fermi-rysjc6` · base `7bda1c8b` · **web et Godo
 - **`o6` après chocs** — Neuf chocs, aucun morceau en l'air (`VIDE`) : Godot Low et Standard, web Low et Standard.
 - **[tools/regression/pilote.gd](tools/regression/pilote.gd)** `_car` — Le banc échouait depuis `7bda1c8b` (« matière non partagée ») : il demandait la matière pliée sans le paramètre `cab`. Appel aligné ; le contrôle, une matière par voiture, reste le même. Passage complet en cours à ce commit.
 - **Encore en cours** — `o6` High et xHigh, lots, contacts, conduite et étanchéité d'autres véhicules, chargement réel de la page.
+
+## 28 décembre 2026 — Tous les véhicules · Lots : l'intérieur reste sans reflet de ciel (Godot)
+
+Claude Code · `claude/fervent-fermi-rysjc6` · base `08b7c663` · **Godot seul** · corrige l'entrée « Intérieur sans reflet de ciel ni neige »
+
+- **Avant** — Un lot n'a qu'un `env_k` pour toutes ses pièces : une pièce d'habitacle réunie retrouvait le reflet que `cab` venait de lui retirer, et l'image changeait selon qu'elle était réunie ou non. `lots.tscn` : écart sur `o6` en Low, Standard et High, `g1`, `tr` et `ra` en Standard (jusqu'à 602 points sur 480 × 300).
+- **[scripts/vehicle/car_lot.gd](scripts/vehicle/car_lot.gd)** `_look` — Matière `car_part` à `env_k` nul : mode « sans reflet » (-2), qui existait déjà pour les matières simples. La neige (-1,25) garde la priorité. **[shaders/car_part.gdshaderinc](shaders/car_part.gdshaderinc)** : commentaire seulement.
+- **Essais** — `lots.tscn` : `o6` Low et Standard, cinq stades sans écart, « épave » comprise, qui dépassait le seuil depuis l'entrée du 27 décembre ; `g1` Standard, quatre stades sans écart, le cinquième coupé par le délai. Reste rejoué sur les autres véhicules et qualités, en cours à ce commit.
+- **Autres essais, sans écart** — Pilote Godot et web (58 véhicules, Standard et xHigh), étanchéité web de `g1` (Standard, xHigh), contacts (`crush_box`, `o6` quatre qualités ; `g1`, `tr`, `ra`, `u4`, `o1`, `jp` Low, Standard, xHigh), vue cockpit, mains et échappement de `o6` dans les deux jeux, `roof_crush`, `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`.
+- **`o6` après chocs** — Aucun morceau en l'air dans les quatre qualités des deux jeux ; images xHigh regardées.
