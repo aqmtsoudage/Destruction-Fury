@@ -513,6 +513,8 @@ func _apply_time_of_day() -> void:
 		b.visible = (night and not _pz) or dome
 	if arena.decor:
 		arena.decor.set_night(night)
+	if arena.grass:
+		arena.grass.set_sun(sd.normalized())
 	if arena.ground_mat:
 		if arena.kind != Arena.DOME and arena.kind != Arena.COTE:       # ombre propre du relief et des ornières (ces deux sols ont la leur)
 			arena.ground_mat.set_shader_parameter("key_dir", sd.normalized())
