@@ -7319,5 +7319,6 @@ Claude Code · `claude/brave-johnson-cswp1b` · base : `main` à `a5fdfb2b` (PR 
 - **Après la fusion :** export d'`o2` refait avec le générateur fusionné : 49 992 et 143 494 triangles, WHEELCLASH 0, tailles des `.glb` identiques ; les paquets validés sont gardés. Bancs de jeu non relancés après cette fusion, dont le code partagé ne touche que `rd`, `sp` et `hc`.
 - **Échec :** `etancheite_web.js` refuse `o2` aux six lancements (départs calés sur `g1`, faces doubles, vitrage dans la peinture) ; outil non modifié.
 - **Code commun, signalé sans correction :** bassin du pilote sous le plancher (`pilGeo`, `pilFit`, `car_pilot.gd`) ; ombre quadrillée en Standard web (`paint.shadowSide` réservé à `u5` et `g1`) ; tête du ressort visible aile partie (`cornGeo`).
+- **Régression vue sur la planche finale, non corrigée :** en vue cockpit, le panneau de porte de la cellule cache la garniture écossaise commune. Correction dans le code commun (`cls` web, `_line_body` Godot), proposée dans `guides/o2.md`.
 - **Documents :** `guides/o2.md`, `guides/agents/degats.md` (faces superposées, organe long contre une paroi), `REPRISE.md`.
 - **Non vérifié :** iPhone, carte graphique réelle, Godot Mobile sur appareil, partie complète à la main ; étanchéité Godot non remesurée après la retouche de 3 à 5 mm.
