@@ -250,6 +250,8 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `sp` | Peau interrogée par rayons (`SpPeau`) : chaque paroi de la coque s'arrête sous la tôle sans cote relevée à la main | véhicule déjà modelé auquel on ajoute une coque |
 | `sp` | Parois à deux faces écartées de 0,6 mm (`sp_envers`) au lieu de `deux` : deux faces confondues trompent le banc d'étanchéité | coque contrôlée par `etancheite_web.js` |
 | `sp` | Moteur central : `mur` à 0 dans la baie, derrière la cloison des sièges | moteur central ou arrière |
+| `x4` (Land Croiseur 67) | Envers des encadrements de vitre (`x4_joints`) : leurs facettes tournées vers le dehors, retournées et rentrées de 1,5 mm, ferment la fente entre garniture et verre. Jamais au même plan : le banc et le jeu perdraient la face d'origine | rayons « dedans vide » d'`etancheite_web.js` au coin d'une vitre |
+| `x4` | Portes et battants coupés à la ceinture (`x4_sous`) ; doublures des battants qui les suivent ; support de roue de secours aux sommets serrés contre le battant, pour que la roue parte avec lui | break à battants arrière (`pan`, genre `leaf`) |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 
