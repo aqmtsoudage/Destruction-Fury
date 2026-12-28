@@ -7152,3 +7152,4 @@ Claude Code · `claude/tender-turing-fzsdmw` · base `41245f7` · Web et Godot �
 - **Tests faits** — `mains_web.js`, Standard : `ht`, `x4`, `tr`, `g1`, `o6` OK. `mains.gd`, `ht`, Standard, créneau et vitesses : OK. Images regardées : `ht` web Standard et xHigh, Godot Standard (Compatibilité), au repos, braqué, main au levier.
 - **En cours** — `mains_web.js` et `mains.gd` sur les 58 véhicules ; autres qualités, `partie`, `cockpit_fit`, `cockpit_match`, `miroirs`, `lots_web`, coût par image.
 - **Limites** — Aucun essai sur iPhone, Mac ou carte graphique réels, ni en multijoueur.
+- **Suite, même jour** — `manches.py` nettoyé (fonction inutilisée `depose` retirée, commentaires) : relancé, sortie identique au point près. Poses des mains comparées à la révision de départ : aucun écart. Images regardées en plus : web Low `ht`, Standard `tr`, xHigh `g1` ; Godot xHigh `ht`.

@@ -7,7 +7,7 @@ tordu dans chaque sens. Ramenées au repos des os, ces formes deviennent la manc
 mêle selon l'angle du coude et la torsion, les plis se font et se défont avec le geste.
 
 Sortie : manches.npz (grille de NU x NV points par forme, pas de 0,02 mm, repère du bras gauche au repos), lu par mains.py.
-Usage : python3 tools/blender/manches.py [essai=1 : une seule forme, grille grossière]   Durée : quelques minutes.
+Usage : python3 tools/blender/manches.py [essai=1 : coude plié seul]   Durée : 45 s environ, quatre calculs en parallèle.
 Dépendance : numpy.
 """
 import math, os, sys, time
@@ -25,9 +25,10 @@ BASE = (55.0, 0.0)                              # coude, torsion (degrés)
 POSES = dict(tendu=(28.0, 0.0), plie=(95.0, 0.0), pouce=(55.0, 65.0), paume=(55.0, -65.0))
 
 LON, LARG = (1.24, 1.17), 1.08                  # tissu en trop : en long (avant-bras, bras), en tour
-GRAINE, FROI, AIS = 4, .009, 1.05                      # froissé de départ (m)
-PLI, RAID, VIF = .022, .10, .25                           # raideur au pli : portée (m) et force ; fixe la largeur des plis
-EPAIS, FROT, ACCR, AMOR, SOI = .0022, .5, .002, .985, .0036            # épaisseur, adhérence au bras (force, portée en m), amortissement, écart entre deux plis
+GRAINE, FROI, AIS = 4, .009, 1.05               # froissé de départ : tirage, hauteur (m), ampleur générale
+PLI, RAID, VIF = .022, .10, .25                 # raideur au pli : portée (m) et force ; fixe la largeur des plis
+# épaisseur, adhérence au bras (force, portée en m), amortissement, écart entre deux plis
+EPAIS, FROT, ACCR, AMOR, SOI = .0022, .5, .002, .985, .0036
 
 
 def sm(x):
@@ -63,11 +64,6 @@ def os_(flex, tors):
 def pose(P, W, B):
     M = np.einsum('nk,kij->nij', W, B)
     return np.einsum('nij,nj->ni', M[:, :, :3], P) + M[:, :, 3]
-
-
-def depose(P, W, B):
-    M = np.einsum('nk,kij->nij', W, B)
-    return np.einsum('nij,nj->ni', np.linalg.inv(M[:, :, :3]), P - M[:, :, 3])
 
 
 def bras(t, a, flex=55.0):
