@@ -24539,7 +24539,7 @@ def o3_garnitures(S,m,X):
     g1_lame(N,[[(x+.006,y,z) for y in(.523,.60,9.) for y in(min(y,fl(x,min(z,.84),.030)),)] for x,z in((-1.147,.680),(-1.175,.734),(-1.205,.800),(-1.235,.866))],NO,(-.4,0.,1.2),lisse=False)
 def o3_pepita(P,y0,hw,o,Q,X,cr=.006):
     """milieu de siège en pied-de-poule noir et blanc à trame beige, piqué en long : le motif est dans le maillage ; P : profil (x, z), o : côté visible"""
-    q=ev_lisse(P,.010,170.,False);s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];c=.0118 if X else .0450;n=int(round(2*hw/c));n+=n%2;k=int(round(s[-1]/c));k+=k%2;t=np.gradient(q,axis=0);t/=np.linalg.norm(t,axis=1,keepdims=True);nr=np.c_[-t[:,1],t[:,0]];nr*=np.sign((nr*np.array(o)).sum(1,keepdims=True))
+    q=ev_lisse(P,.010,170.,False);s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];c=.0145 if X else .0450;n=int(round(2*hw/c));n+=n%2;k=int(round(s[-1]/c));k+=k%2;t=np.gradient(q,axis=0);t/=np.linalg.norm(t,axis=1,keepdims=True);nr=np.c_[-t[:,1],t[:,0]];nr*=np.sign((nr*np.array(o)).sum(1,keepdims=True))
     def pt(i,j):
         u=s[-1]*i/k;v=-hw+2*hw*j/n;e=cr*(1-(v/hw)**2)-(.0030*(1-abs(math.sin(math.pi*3*(v/hw+1)))**.5) if X else 0.);return (np.interp(u,s,q[:,0])+np.interp(u,s,nr[:,0])*e,y0+v,np.interp(u,s,q[:,1])+np.interp(u,s,nr[:,1])*e)
     V=[];F=[];M_=[];I={}
@@ -24728,6 +24728,31 @@ def o3_capots(S,m,X):
     g1_sens(mesh_from('volet',V,F,[BL],None,False),lambda c,n:-n.z)
     g1_pave(AL,(-1.985,0.,.6280),(.030,.044,.050),.004 if X else 0,0,0.,'volet');g1_pave(CH,(-1.945,0.,.652),(.060,.150,.032),.006 if X else 0,.004 if X else 0,.5,'volet')      # gâche et boîtier d'éclairage de plaque
 O3_GRY=.4200      # demi-largeur de la grille dans le capot moteur
+def o3_cache(S,a,ac,av):
+    """triangles repris dans l'habitacle, sans rien retirer : les facettes invisibles du dehors, portes ôtées et vitres transparentes comprises, sont fondues à a degrés près (principe d'o8_cache) ; les surfaces presque planes le sont partout, à ac degrés pour la garniture de pavillon et av pour le reste. Les bords gardent leurs sommets. La vue cockpit, tirée du modèle avant l'export, ne montre que ce que le conducteur voit"""
+    from mathutils.bvhtree import BVHTree
+    bpy.context.view_layer.update();I=[o for n in S['o3int'] if (o:=bpy.data.objects.get(n)) and not o.modifiers and o.data.shape_keys is None];VV=[];FF=[]
+    for o in bpy.context.scene.objects:
+        q=o.name.split('.')[0]
+        if o.type!='MESH' or q.startswith(('Plane','body_ref','lamp','hl','tl','drv','helm','visor','arm','leg','porte','cadre','mir','bump','exh','wheel','tyre','rim')):continue
+        M_=np.array(o.matrix_world);n=len(VV);V=np.array([tuple(v.co) for v in o.data.vertices]).reshape(-1,3)@M_[:3,:3].T+M_[:3,3];VV+=V.tolist()
+        for f in o.data.polygons:
+            mt=o.data.materials[f.material_index].name if o.data.materials else ''
+            c=V[list(f.vertices)].mean(0)
+            if mt.startswith('glass') or q=='body' and -.56<c[0]<.69 and abs(c[1])>.60 and c[2]>.28:continue
+            FF.append(tuple(i+n for i in f.vertices))
+    T=BVHTree.FromPolygons(VV,FF);i=np.arange(96)+.5;ph=np.arccos(1-i/48);th=math.pi*(1+5**.5)*i;D=np.stack([np.cos(th)*np.sin(ph),np.sin(th)*np.sin(ph),np.cos(ph)],1);n0=n1=0;Z_={}
+    for o in I:
+        bm=bmesh.new();bm.from_mesh(o.data);bm.normal_update();R=np.array(o.matrix_world.to_3x3());n0+=sum(len(f.verts)-2 for f in bm.faces);ci=o.data.materials[0].name.startswith('o3_ciel');hid=set()
+        for f in bm.faces:
+            c=np.array(o.matrix_world@f.calc_center_median());q=R@np.array(f.normal);k=D@q
+            if not any(e>.02 and T.ray_cast(Vector(c+q*.0008),Vector(d),9.)[0] is None for d,e in zip(D,k)):hid.add(f)
+        see=set(bm.faces)-hid;hid-={f for f in hid if any(q in see and q.normal.dot(f.normal)>.6 for v in f.verts for q in v.link_faces)}
+        for H,an in((hid,a),(set(bm.faces),ac if ci else av)):
+            H={f for f in H if f.is_valid};V=[v for v in bm.verts if v.link_faces and all(q in H for q in v.link_faces)];E=[e for e in bm.edges if e.link_faces and all(q in H for q in e.link_faces)]
+            if E:bmesh.ops.dissolve_limit(bm,angle_limit=math.radians(an),use_dissolve_boundaries=False,verts=V,edges=E,delimit={'MATERIAL'});bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4])
+        k_=sum(len(f.verts)-2 for f in bm.faces);n1+=k_;m_=o.name.split('.')[0]+'/'+o.data.materials[0].name.split('.')[0];Z_[m_]=Z_.get(m_,0)+k_;bm.to_mesh(o.data);o.data.update();bm.free()
+    print(sorted(Z_.items(),key=lambda q:-q[1])[:14]);print('O3CACHE',n0,'->',n1,flush=True)
 def o3_habitacle(S,m):
     """habitacle 1967, noir, conduite à gauche ; le pilote commun garde sa place, assis dans le siège modelé"""
     ext={o.name for o in bpy.data.objects};interior(S,m);X=XQX;K=S['skin'];new=[o for o in bpy.data.objects if o.name not in ext];hm=next(o for o in new if o.name.split('.')[0]=='helm');y0=hm.location.y
@@ -24736,10 +24761,12 @@ def o3_habitacle(S,m):
         else:o.location.y+=.340-y0
     o3_feuillures(S,X)
     for f in(o3_doublure,o3_garnitures,o3_sieges,o3_planche,o3_volant,o3_console,o3_capots):f(S,m,X)
+    S['o3int']=[o.name for o in bpy.data.objects if o.name not in ext and o.name.split('.')[0] not in('helm','drv','visor','arm','leg','capot','volet')]
     S['mur']=g1_mur(K)
 def o3_moteur(S):
     """six cylindres à plat de 2 litres refroidi par air, en porte-à-faux derrière l'essieu, d'après photos du compartiment (version S de 1967, deux carburateurs triple corps) : turbine axiale verticale à onze pales claires dans son carénage rouge, tôles de cylindres rouges, deux conduits noirs réunis sur le filtre rond, prise d'air vers l'arrière droit, allumeur bas à gauche et ses six fils, tuyaux de chauffage, bocal et goulotte d'huile à droite, pompe à essence, bobine et régulateur sur la joue gauche.
     Pièce cachée 'trunkin', montrée par le capot arrière. 'malle' : coffre avant moquetté. Dimensions estimées : diamètre de turbine 245 mm, le reste mis à l'échelle sur elle"""
+    if XQX and not os.environ.get('BRUT'):o3_cache(S,30.,*[float(q) for q in os.environ.get('CA','9,10').split(',')])
     X=XQX;K=S['skin'];C=o3_cote(S);tp=C.tp;Q=o3_mats(M_o3());DK=M('dark',(.008,.008,.008),0,.6);FE=M('bare',(.06,.058,.055),.45,.55);AL=Q['AL'];RO=M('o3turb',(.42,.022,.012),0,.38);OR=M('o3_or',(.46,.335,.175),.72,.42);GR=M('trim',(.02,.02,.02),0,.6);OG=M('amber',(.8,.25,.02),0,.3);BL=Q['BL'];CP=Q['CP'];PA=Q['PA'];N='trunkin';n=lambda a,b:a if X else b;g1_caches(S)
     rv=lambda mat,pr,c,d,k,ang=40,N=N:g1_rev(mat,pr,c,d,n(k,max(5,k*7//20)),ang,N);tu=lambda mat,T,R,k,m=6,ang=62,N=N:g1_tuyau(mat,T,R,n(k,max(4,k*7//20)),n(m,max(2,m//2)) if not isinstance(R,list) else m,ang,N);pv=lambda mat,c,d,r=0.,b=0.,rot=0.,N=N:g1_pave(mat,c,d,r if X else 0.,b if X else 0.,rot,N)
     # compartiment peint en noir : cloison, joues, tôle d'étanchéité au niveau des cylindres
