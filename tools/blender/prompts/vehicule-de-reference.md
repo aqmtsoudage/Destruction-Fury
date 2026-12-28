@@ -213,6 +213,16 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | aucune | `CarDamage.SOFT_CAB` | garnitures à quelques millimètres de la tôle |
 | `shadowSide` dans `buildV` | aucune | grands flancs plats avec vitres transparentes : quadrillage d'ombre propre |
 
+### Apports d'autres véhicules
+
+| Véhicule | Apport | Quand |
+|---|---|---|
+| `o8` (La Déesse) | Cellule fermée sans `tient` ni `mur` (`o8_cellule`, `o8_nappe`) : parois doublées en pièces fixes, tenues à plus de 6 cm des ouvrants, bavettes jusque sous la tôle. L'habitacle passe en pièces fixes pour plier avec elle | fermer un véhicule livré sans refaire sa caisse ni ses ouvrants ; pour un véhicule refait, prendre la coque de `g1` |
+| `o8` | Moteur avant dans le groupe `malle` avec `engar` (`o8_moteur`), sans `tab` : le tablier est reculé, le moteur raccourci | même cas |
+| `o8` | Facettes jamais vues fondues pour payer les pièces ajoutées (`o8_cache`) | budget de triangles plein |
+
+Le pilote reste rigide sans `mur` : il dépasse encore d'un toit ou d'un flanc très écrasé. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
+
 ### Contrôles nouveaux
 
 - `tools/regression/etancheite_web.js` : jours d'une coque modelée, treize états. Trois tirages au moins (`graine=`), les plis changent avec le hasard : sur `g1`, le premier passait et le deuxième montrait le moteur à travers le tablier.
