@@ -21,7 +21,7 @@ assets/arenas/                       terrains .tres et peinture du sol : GÉNÉR
 assets/textures, sounds, fonts, ui   textures (dont damage/), sons, polices, aperçus des arènes
 docs/index.html                      jeu web complet
 docs/veh/std/, docs/veh/xq/         paquets DFV1 individuels par véhicule, source des .glb Godot
-tools/                               générateurs Python, tests, conversion des véhicules, préparation de l'export Web
+tools/                               générateurs Python, tests, conversion des véhicules (dfv_to_glb.py, peau de caisse veh_mur.py), préparation de l'export Web
 tools/blender/                       scripts Blender (textures, ciels, véhicules, cockpit) et PROMPTS.md (modules de travail, dont prompts/vehicule-de-reference.md : niveau et attendus d'un véhicule)
 ```
 

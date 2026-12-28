@@ -3395,7 +3395,7 @@ function* vGeoJ(V,gi){if(V.gc[gi])return V.gc[gi];const g=V.groups[gi],ab=V.buf,
  if(g.on!=null){const N=new Int8Array(ab,b+g.on,g.nv*3),n=new Float32Array(g.nv*3);for(let i=0;i<n.length;i++)n[i]=N[i]/127;geo.setAttribute('normal',new THREE.BufferAttribute(n,3))}
  if(g.ou!=null){const U=new Uint16Array(ab,b+g.ou,g.nv*2),t=new Float32Array(g.nv*2);for(let i=0;i<t.length;i++)t[i]=U[i]/65535;geo.setAttribute('uv',new THREE.BufferAttribute(t,2))}
  if(g.oa!=null)geo.setAttribute('aOcc',new THREE.BufferAttribute(new Uint8Array(ab,b+g.oa,g.nv).slice(),1,true));
- geo.setIndex(new THREE.BufferAttribute((g.i32?new Uint32Array(ab,b+g.oi,g.ni):new Uint16Array(ab,b+g.oi,g.ni)).slice(),1));if(g.k==='int'){const c=pilFit(V)&&V.pil.cut.get(gi);if(c)geo.setIndex(new THREE.BufferAttribute(new(g.i32?Uint32Array:Uint16Array)(c),1))}yield;if(g.on==null)vNorm(geo);yield;geo.computeBoundingSphere();geo.userData.keep=true;if(V.gc[gi])return V.gc[gi];if((g.k==='static'||g.k==='def')&&(g.mat==='glass'||g.key==='glass'))gPanes(V,geo);if(g.k==='def'&&g.key==='btrim')archIn(V,geo);if(g.k==='def'&&g.key!=='glass'&&g.key!=='btrim'){geo.computeBoundingBox();const B=geo.boundingBox;if(g.key==='paint'){tess(geo,.35);if(!V.nm)vNorm(geo);yield;yield* cutPan(V,geo);if(V.gc[gi])return V.gc[gi]}else tess(geo,1,.5,Math.max(-B.min.z,B.max.z)-1.6)}if(V.id==='ji'&&g.k==='static'&&g.mat==='seamk'){/* bout de joint de 3 cm enfermé dans le pare-chocs arrière : retiré, il resterait seul une fois celui-ci tombé */const I=geo.index.array,q=geo.attributes.position.array,O=[],h=i=>Math.abs(q[i*3])>.95&&q[i*3+1]<.6&&q[i*3+2]<-2.11&&q[i*3+2]>-2.19;for(let t=0;t<I.length;t+=3)if(!(h(I[t])&&h(I[t+1])&&h(I[t+2])))O.push(I[t],I[t+1],I[t+2]);geo.setIndex(O)}
+ geo.setIndex(new THREE.BufferAttribute((g.i32?new Uint32Array(ab,b+g.oi,g.ni):new Uint16Array(ab,b+g.oi,g.ni)).slice(),1));if(g.k==='int'){const c=pilFit(V)&&V.pil.cut.get(gi);if(c)geo.setIndex(new THREE.BufferAttribute(new(g.i32?Uint32Array:Uint16Array)(c),1))}yield;if(g.on==null)vNorm(geo);yield;geo.computeBoundingSphere();geo.userData.keep=true;if(V.gc[gi])return V.gc[gi];if((g.k==='static'||g.k==='def')&&(g.mat==='glass'||g.key==='glass'))gPanes(V,geo);if(g.k==='def'&&g.key==='btrim'){if(V.mur==null&&seeInt(V)){yield* murOf(V);if(V.gc[gi])return V.gc[gi]}archIn(V,geo)}if(g.k==='def'&&g.key!=='glass'&&g.key!=='btrim'){geo.computeBoundingBox();const B=geo.boundingBox;if(g.key==='paint'){tess(geo,.35);if(!V.nm)vNorm(geo);yield;yield* cutPan(V,geo);if(V.gc[gi])return V.gc[gi]}else tess(geo,1,.5,Math.max(-B.min.z,B.max.z)-1.6)}if(V.id==='ji'&&g.k==='static'&&g.mat==='seamk'){/* bout de joint de 3 cm enfermé dans le pare-chocs arrière : retiré, il resterait seul une fois celui-ci tombé */const I=geo.index.array,q=geo.attributes.position.array,O=[],h=i=>Math.abs(q[i*3])>.95&&q[i*3+1]<.6&&q[i*3+2]<-2.11&&q[i*3+2]>-2.19;for(let t=0;t<I.length;t+=3)if(!(h(I[t])&&h(I[t+1])&&h(I[t+2])))O.push(I[t],I[t+1],I[t+2]);geo.setIndex(O)}
  if(g.k==='static'&&g.mat==='paint')tess(geo,.35);else if(g.k==='static'&&g.mat!=='glass'&&LONGF[V.id])tess(geo,.9,0,0,1);if(g.k==='hid'&&/^din/.test(g.key)){if(V.id==='rr'&&g.mat==='dark'&&/0$/.test(g.key)){/* haut-parleur des portes arrière à 9 cm de la garniture dans le modèle : retiré */const I=geo.index.array,q=geo.attributes.position.array,O=[];for(let t=0;t<I.length;t+=3)if(q[I[t]*3+2]>=-1.4)O.push(I[t],I[t+1],I[t+2]);geo.setIndex(O)}tess(geo,.2)}else if(g.k==='hid'&&/^arch/.test(g.key))tess(geo,.2);/* joue d'aile : elle suit la même courbe que la jambe de suspension qu'elle tient */return V.gc[gi]=geo}
 /* ouvrants découpés dans la tôle d'un modèle (car_damage.gd : _pan_defs) : zone en z, y et x, sens de la tôle prise */
 function panDefs(V){const W=V.W,L=V.L,belt=V.belt,bot=V.bot,R=[];
@@ -3467,7 +3467,9 @@ function archIn(V,geo){const T=TYPES[V.id];if(!T||V.tient/* coque modelée : pas
  /* passage de roue modélisé à l'envers d'un côté : faces retournées vers la roue */
  const bad=[0,0,0,0],T4=[[],[],[],[]];for(let t=0;t<I.length;t+=3){const i=I[t],j=I[t+1],k=I[t+2],c=C[i];if(c<0||C[j]!==c||C[k]!==c||!(W[i]||W[j]||W[k]))continue;T4[c].push(t);if(W[i]&&W[j]&&W[k]){const a=i*3,b=j*3,d=k*3,nx=(P[b+1]-P[a+1])*(P[d+2]-P[a+2])-(P[b+2]-P[a+2])*(P[d+1]-P[a+1]);bad[c]+=c&1?-nx:nx}}
  for(let c=0;c<4;c++)if(bad[c]>0){const s=new Set();for(const t of T4[c]){const x=I[t+1];I[t+1]=I[t+2];I[t+2]=x;s.add(I[t]).add(x).add(I[t+1])}for(const i of s)for(let e=0;e<3;e++)N[i*3+e]*=-1}
- for(let i=0;i<nv;i++)if(W[i])P[i*3]-=Math.sign(P[i*3])*.27}
+ /* habitacle visible : le fond s'arrête à 1,5 cm de lui (V.mur.h), sinon les garnitures sortent dans le passage */
+ const M=seeInt(V)&&V.mur&&V.mur.h?V.mur:null,cab=(y,z)=>{let r=0;const i=Math.floor((z-M.o[0])/M.p),j=Math.floor((y-M.o[1])/M.p);for(let a=Math.max(0,i-1);a<=Math.min(M.n[0]-1,i+1);a++)for(let b=Math.max(0,j-1);b<=Math.min(M.n[1]-1,j+1);b++)r=Math.max(r,M.h[a*M.n[1]+b]);return r};
+ for(let i=0;i<nv;i++)if(W[i]){const x=Math.abs(P[i*3]),d=M?clamp(x-cab(P[i*3+1],P[i*3+2])-.015,0,.27):.27;P[i*3]-=Math.sign(P[i*3])*d}}
 /* vitres d'un modèle (car_glass.gd) : chaque morceau d'un seul tenant est une vitre, V.pn = [{c centre, n normale, u, v axes, h demi-tailles, k genre}].
    aP par sommet : vitre*4+genre (0 trempée claire : côtés avant ; 1 pare-brise feuilleté ; 2 trempée teintée : côtés arrière, lunette, toit ; 3 cache de phare, jamais brisé), distance au cadre, position dans le plan (m) */
 function gPanes(V,geo){const P=geo.attributes.position.array,I=geo.index.array,nv=P.length/3,par=new Int32Array(nv),pk=new Map(),A=V.pn||(V.pn=[]),aP=new Float32Array(nv*4),f=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i};
@@ -3546,7 +3548,8 @@ const BAYG={},BAYM={},BAYZ={};/* BAYZ : z du tablier des coques modelées */
 function mixMat(){return BAYM.mix||(BAYM.mix=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7,metalness:.25,envMap:CENV}))}
 function mergeMix(list){let n=0;const gs=list.map(([g,c])=>{const q=g.index?g.toNonIndexed():g;n+=q.attributes.position.count;return[q,c,q!==g]});const P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3);let o=0;
  for(const[g,c,tmp]of gs){const m=g.attributes.position.count,oc=g.attributes.aOcc,cl=g.attributes.color&&g.attributes.color.array,os=oc&&oc.normalized&&oc.array instanceof Uint8Array?1/255:1;P.set(g.attributes.position.array,o*3);if(g.attributes.normal)N.set(g.attributes.normal.array,o*3);for(let i=0;i<m;i++){const k=oc?1-oc.array[i]*os*.5:1;C[(o+i)*3]=c.r*k;C[(o+i)*3+1]=c.g*k;C[(o+i)*3+2]=c.b*k;if(cl)for(let e=0;e<3;e++)C[(o+i)*3+e]*=cl[i*3+e]}o+=m;if(tmp)g.dispose()}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));return g}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));
+ if(gs.some(([g])=>g.attributes.aMur)){const M=new Float32Array(n);o=0;for(const[g]of gs){if(g.attributes.aMur)M.set(g.attributes.aMur.array,o);o+=g.attributes.position.count}g.setAttribute('aMur',new THREE.BufferAttribute(M,1))}/* habitacle : la tôle qui le couvre */return g}
 /* ---------- pilote : un seul modèle pour tous les véhicules (veh/pilote.glb, tools/blender/blend_pilote.py), peint aux couleurs de chacun ----------
    Tenue {h casque, m motif du casque (PILM), s combinaison, a détails : liserés et motif}. Vitres opaques : aucune géométrie, gCab le dessine d'après uPl.
    Habitacle modélisé : il remplace le pilote simplifié du véhicule (suit, helmet, visière), retiré au chargement, à la place relevée sur lui (pilFit) ;
@@ -3760,7 +3763,31 @@ function* supDrop(L,LB,S){const hit=supHit;if(L.length>1500)return;
  for(const[J,m]of by){const rt=J.w.rt,a=new Uint8Array(rt.length);for(let i=0;i<a.length;i++)a[i]=m.get(rt[i])||0;S[J.k]=a;yield}}
 /* triangles tris d'un maillage (posé en o0 dans le véhicule) copiés à part, origine déplacée en h ; opos garde la position d'origine
    dans le véhicule (bosses, chPatch léger) */
-/* peau de la caisse d'une coque modelée (V.mur : cases de p m, l demi-largeur, t hauteur du dessus) : chaque point de l'habitacle retient la tôle qui le couvre,
+/* peau de la caisse mesurée sur le modèle au premier montage (mêmes calculs que tools/veh_mur.py, qui l'écrit pour Godot) : tôle et vitres qui couvrent l'habitacle,
+   en cases de 10 cm réels, du côté le plus serré ; un modèle qui déclare la sienne (g1) la garde */
+function* murOf(V){const k=V.sc||1,p=.1*k,f=k/2048,sk=[],din=[],lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];let xm=0,w=0;
+ for(const g of V.groups){const P=new Int16Array(V.buf,V.b+g.op,g.nv*3);if(g.k==='int'||g.k==='static'&&g.key==='cell'){for(let i=0;i<P.length;i+=3){for(let e=0;e<3;e++){const v=P[i+e]*f;if(v<lo[e])lo[e]=v;if(v>hi[e])hi[e]=v}xm=Math.max(xm,Math.abs(P[i])*f)}}
+  if(g.k==='int'||g.k==='static'&&g.key==='cell')din.push([P,new(g.i32?Uint32Array:Uint16Array)(V.buf,V.b+g.oi,g.ni)]);
+  else if(g.k==='def'&&/^(paint|glass|cargo)$/.test(g.key)||g.k==='static'&&g.key==='static'&&/^(paint|glass|cargo)$/.test(g.mat))sk.push([P,new(g.i32?Uint32Array:Uint16Array)(V.buf,V.b+g.oi,g.ni),g.mat==='glass'||g.key==='glass'])}
+ if(!xm||!sk.length){V.mur=0;return}
+ /* ceinture : bas des vitres de côté, à hauteur d'habitacle ; sans vitre de côté, aux trois cinquièmes */
+ const q=[];for(const[P,I,g]of sk)if(g)for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,z=(P[a+2]+P[b+2]+P[c+2])*f/3;if(z<=lo[2]||z>=hi[2])continue;
+   const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],nx=Math.abs(uy*vz-uz*vy);if(nx>.7*Math.hypot(nx,uz*vx-ux*vz,ux*vy-uy*vx)){q.push([Math.min(P[a+1],P[b+1],P[c+1])*f,nx]);w+=nx}}
+ let ct=lo[1]+.6*(hi[1]-lo[1]);q.sort((a,b)=>a[0]-b[0]);{let s=0;for(const[y,n]of q){s+=n;if(s>=.05*w){ct=y;break}}}
+ const o=[Math.floor((lo[2]-p)/p)*p,Math.max(p/2,Math.floor((lo[1]-p)/p)*p),ct],n=[Math.ceil((hi[2]+p-o[0])/p)+1,Math.max(2,Math.ceil((ct+p/2-o[1])/p)+1),Math.ceil((xm+p)/p)+1];yield;
+ /* plus grande valeur (axe v) de la tôle au-dessus de chaque case (long × axe u), côté par côté */
+ const cut=function*(m,u,u0,v,h){const T=[new Float32Array(n[0]*m),new Float32Array(n[0]*m)],e=1e-4*k;let c=0;for(const[P,I]of sk)for(let t=0;t<I.length;t+=3){if((++c&8191)===0)yield;const a=I[t]*3,b=I[t+1]*3,d=I[t+2]*3,az=P[a+2]*f-e,bz=P[b+2]*f-e,dz=P[d+2]*f-e,i0=Math.max(0,Math.ceil((Math.min(az,bz,dz)-o[0])/p)),i1=Math.min(n[0]-1,Math.floor((Math.max(az,bz,dz)-o[0])/p));if(i1<i0)continue;
+    for(let s=0;s<2;s++){const g=s?-1:1,au=P[a+u]*f*(u?1:g)-e,bu=P[b+u]*f*(u?1:g)-e,du=P[d+u]*f*(u?1:g)-e,j0=Math.max(0,Math.ceil((Math.min(au,bu,du)-u0)/p)),j1=Math.min(m-1,Math.floor((Math.max(au,bu,du)-u0)/p));if(j1<j0)continue;const D=(bu-du)*(az-dz)+(dz-bz)*(au-du);if(Math.abs(D)<1e-12)continue;const y=v?1:g;
+     for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const Z=o[0]+i*p,U=u0+j*p,l=((bu-du)*(Z-dz)+(dz-bz)*(U-du))/D,r=((du-au)*(Z-dz)+(az-dz)*(U-du))/D;if(l<-1e-6||r<-1e-6||l+r>1.000001)continue;const x=(l*P[a+v]+r*P[b+v]+(1-l-r)*P[d+v])*f*y;if(x>h&&x>T[s][i*m+j])T[s][i*m+j]=x}}}
+   let R=T[0].map((x,i)=>x>0&&T[1][i]>0?Math.min(x,T[1][i]):Math.max(x,T[1][i]));
+   for(let r=0;r<2;r++)R=R.map((x,i)=>{if(x>0)return x;const j=i%m;let b=1e9;for(const y of[i>=m?R[i-m]:0,i+m<R.length?R[i+m]:0,j?R[i-1]:0,j<m-1?R[i+1]:0])if(y>0&&y<b)b=y;return b<1e9?b:x});return R};
+ /* h : encombrement de l'habitacle, demi-largeur la plus grande dans chaque case (long × hauteur) */
+ const h=new Float32Array(n[0]*n[1]);for(const[P,I]of din){yield;for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,d=I[t+2]*3,L=(i,j)=>Math.hypot(P[i]-P[j],P[i+1]-P[j+1],P[i+2]-P[j+2]),m=Math.max(1,Math.min(60,Math.ceil(Math.max(L(a,b),L(b,d),L(d,a))*f/(p/2))));
+   for(let u=0;u<=m;u++)for(let v=0;v<=m-u;v++){const w=m-u-v,e=q=>(P[a+q]*w+P[b+q]*u+P[d+q]*v)*f/m,i=Math.floor((e(2)-o[0])/p),j=Math.floor((e(1)-o[1])/p);if(i<0||j<0||i>=n[0]||j>=n[1])continue;const x=Math.abs(e(0));if(x>h[i*n[1]+j])h[i*n[1]+j]=x}}}
+ V.mur={o,p,n,l:yield* cut(n[1],1,o[1],0,0),t:yield* cut(n[2],0,0,1,o[1]),h}}
+/* habitacle dessiné à ce niveau de qualité : xHigh, ou dès Standard pour certains modèles (sees_in de car_damage.gd) */
+const seeInt=V=>XQ||!LQ&&(!!V.intv||CLAIR[V.id]===1);
+/* peau de la caisse (V.mur : cases de p m, l demi-largeur, t hauteur du dessus) : chaque point de l'habitacle retient la tôle qui le couvre,
    aMur = 4 + demi-largeur sous la ceinture, 8 + hauteur au-dessus ; CH_MUR l'empêche de passer au travers quand elle s'enfonce */
 function murAttr(V,g){const M=V.mur;if(!M||g.attributes.aMur)return;const P=g.attributes.position.array,n=P.length/3,R=new Float32Array(n),
  at=(T,m,u,v)=>{const a=clamp(u,0,M.n[0]-1.001),b=clamp(v,0,m-1.001),i=a|0,j=b|0,f=a-i,h=b-j,k=i*m+j;return(T[k]*(1-h)+T[k+1]*h)*(1-f)+(T[k+m]*(1-h)+T[k+m+1]*h)*f};
@@ -4006,7 +4033,7 @@ const ENGT={"v8":[[700.0,1,0,18900],[1500.0,1,18900,19404],[2599.98,1,38304,2035
 function vBoxes(V){if(V.bx)return V.bx;const B=V.bx={};V.groups.forEach((g,gi)=>{if(g.k!=='def'&&!(g.k==='static'&&g.mat==='glass'))return;const geo=vGeo(V,gi);if(!geo.boundingBox)geo.computeBoundingBox();const b=geo.boundingBox,o=B[g.key],n=[b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z];B[g.key]=o?n.map((v,i)=>i<3?Math.min(o[i],v):Math.max(o[i],v)):n});for(const k in V.vol||{}){const n=V.vol[k],o=B[k]||n;B[k]=n.map((v,i)=>i<3?Math.min(o[i],v):Math.max(o[i],v))}return B}
 function vScale(m,k){const S=v=>Array.isArray(v)?v.map(S):typeof v==='number'?v*k:v;m.sc=k;
  for(const f of['L','W','wx','wxa','axles','roof','hood','fz','door','L2','zWF','zWR','eng','seams','belt','hz','tz','side','bot','hy','gate','pan','lid','hc','hcb','hcr','lat','capm','tab'])if(m[f]!=null)m[f]=S(m[f]);
- if(m.vol)for(const k in m.vol)m.vol[k]=S(m.vol[k]);if(m.mur)for(const k of['o','p','l','t'])m.mur[k]=S(m.mur[k]);
+ if(m.vol)for(const k in m.vol)m.vol[k]=S(m.vol[k]);if(m.mur)for(const k of['o','p','l','t','h'])if(m.mur[k]!=null)m.mur[k]=S(m.mur[k]);
  if(m.cab)for(const f of['w','yb','yt','zf','rf'])if(m.cab[f]!=null)m.cab[f]*=k;
  for(const g of m.groups){if(g.p)g.p=S(g.p);if(g.r!=null)g.r*=k}}
 // Un paquet indépendant par modèle et qualité ; pas d'agrégat ni de base64.
@@ -4889,7 +4916,7 @@ class Car{
   u.uW.value.set(0,0,V.zWF+.36,V.zWR!=null?V.zWR-.28:-99);u.uW2.value.set(0,0,0,0);u.uW3.value.set(1,V.zWR!=null?1:0,0,0);
   const livAttr=(geo,c,off)=>{const a=geo.attributes.position.array,n=a.length/3,col=new Float32Array(n*3),op=new Float32Array(n*3);for(let i=0;i<n;i++){col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;op[i*3]=a[i*3]+off[0];op[i*3+1]=a[i*3+1]+off[1];op[i*3+2]=a[i*3+2]+off[2]}
    geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('opos',new THREE.BufferAttribute(op,3));const ad=new THREE.BufferAttribute(new Float32Array(n),1);ad.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('aD',ad)};
-  const PF=TR&&pilFit(V);for(let gi=0;gi<V.groups.length;gi++){const g=V.groups[gi];yield;if(g.k==='int'&&(!TR||PF&&PF.cut.has(gi)&&!PF.cut.get(gi).length)||g.key==='spoiler'&&KITSP[T.id]===1&&this.kit.has('spoiler'))continue;const base=yield* vGeoJ(V,gi);
+  if(V.mur==null&&(TR||V.groups.some(g=>g.key==='cell')))yield* murOf(V);const PF=TR&&pilFit(V);for(let gi=0;gi<V.groups.length;gi++){const g=V.groups[gi];yield;if(g.k==='int'&&(!TR||PF&&PF.cut.has(gi)&&!PF.cut.get(gi).length)||g.key==='spoiler'&&KITSP[T.id]===1&&this.kit.has('spoiler'))continue;const base=yield* vGeoJ(V,gi);
    if(g.k==='def'){const geo=new THREE.BufferGeometry(),a=Float32Array.from(base.attributes.position.array);geo.setAttribute('position',new THREE.BufferAttribute(a,3));geo.setIndex(new THREE.BufferAttribute(base.index.array.slice(),1));if(base.attributes.aOcc)geo.setAttribute('aOcc',base.attributes.aOcc.clone());if(base.attributes.aP)geo.setAttribute('aP',base.attributes.aP.clone());
     livAttr(geo,g.key==='cargo'?cc:pc,[0,0,0]);const bu=base.userData;geo.userData.dup=bu.dup||[];if(bu.pd)Object.assign(geo.userData,{pd:bu.pd,pt:bu.pt,zt:bu.zt,zm:bu.zm,ze:bu.ze});yield;if(V.nm||bu.pd)geo.setAttribute('normal',base.attributes.normal.clone());else vNorm(geo);/* nm : normales du modèle gardées (sp) ; pd : déjà calculées avant la coupe des ouvrants */geo.userData.o=Float32Array.from(a);geo.computeBoundingBox();bb.union(geo.boundingBox);
     const m=new THREE.Mesh(geo,g.key==='glass'?gm:g.key==='btrim'?(IN?MAT.vtrim2||(MAT.vtrim2=addOcc(Object.assign(MAT.vtrim.clone(),{side:THREE.DoubleSide,userData:{}}))):addOcc(MAT.vtrim)):this.paint);m.castShadow=m.receiveShadow=true;tilt.add(m);this.def.push(m);defs.push(geo);D[g.key]=m;continue}
@@ -4902,7 +4929,7 @@ class Car{
    const m=new THREE.Mesh(geo,mat);
    if(g.k==='light'){m.position.fromArray(g.p);tilt.add(m);this.lights.push({m,front:!!g.front,k:g.key});continue}
    if(LQ&&(V.mats[g.mat]||{}).a)continue;/* Low : verre de phare transparent non dessiné */
-   if(g.k==='int')murAttr(V,geo);if(g.k==='int'&&!XQ&&V.pan){ints.push([geo,vMat(g.mat,this,V).color]);continue}/* un seul maillage, plus bas */
+   if(g.k==='int'||g.key==='cell')murAttr(V,geo);if(g.k==='int'&&!XQ&&V.pan){ints.push([geo,vMat(g.mat,this,V).color]);continue}/* un seul maillage, plus bas */
    if(g.k==='lsub'){const l=this.lights.find(l=>l.k===g.key);if(l){m.receiveShadow=true;l.m.add(m)}continue} /* pièce portée par un feu (recul) : elle pend et part avec lui */
    m.castShadow=g.k!=='int';
    if(g.k==='part'){let G=PG[g.key];if(!G){G=PG[g.key]=new THREE.Group();G.position.fromArray(g.p);tilt.add(G);const pr={m:G,z:g.z,th:g.th,r:g.r,key:g.key};if(g.bump)pr.bump=1;this.parts.push(pr)}m.userData.gi=gi;G.add(m);continue}
@@ -5120,8 +5147,8 @@ class Car{
   const all=nt>=30?0x7ffffffe:((1<<(nt+1))-2),S={m:{},l:[],p:{},g:{},a:{},la:[],lr:[],np:pan.length},ab=pan.reduce((a,p,i)=>/^(hood|trunk|slide|leaf)$/.test(p.lo.k)?a&~(1<<(i+1)):a,all),hw=this.T.W*.36; /* ab : passages de roue, jamais tenus par le capot ou le coffre ; un morceau noir du milieu (sortie d'air de capot), si */
  
   const wj={},wJ=k=>wj[k]||(wj[k]={k}),sml=Object.assign([],{big:[],all:[]}),LB=box.filter((b,i)=>i&&!tg[i-1].me);S.sm={};for(const l of this.lights){const W=supW(l.m,ti),b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=0;i<W.length;i++){const k=i%3;b[k]=Math.min(b[k],W[i]);b[k+3]=Math.max(b[k+3],W[i])}LB.push(b)}
-  /* V.tient : pièces rattachées par le modèle à la caisse ('') ou à un genre d'ouvrant, sans calcul de contact */
-  const own=m=>{const g=V.groups[m.userData.gi],o=V.tient;return o&&g&&g.key in o?o[g.key]:null};
+  /* V.tient : pièces rattachées par le modèle à la caisse ('') ou à un genre d'ouvrant, sans calcul de contact ; cell : cellule fixe de l'habitacle, toujours sur la caisse, sans coque modelée */
+  const own=m=>{const g=V.groups[m.userData.gi],o=V.tient;return g&&g.key==='cell'?'':o&&g&&g.key in o?o[g.key]:null};
   for(const m of st)if(own(m)!=null)S.m[key(m)]=own(m)?supOwn(m.geometry,tg,own(m)):null;
   for(const m of st){const k=key(m);if(!wj[k]&&m.userData.ckSt&&!(k in S.m))yield* supSmall(m.geometry.attributes.position.array,m.geometry.index?m.geometry.index.array:null,wJ(k),this.T.L/2,sml)}
   /* un morceau qui touche d'autres garnitures (al) attend de savoir ce qu'elles suivent : J.df, étape « chaîne » */
@@ -7225,7 +7252,7 @@ function cockpit(c){if(c.ck)return c.ck;if(!CK.kit)return null;const T=c.T,id=T.
   if(o.userData.ckInt){const gi=o.userData.gi;if(H&&(gi==null||((VEH[id].groups[parseInt(gi)]||{}).key==='porte')))return;/* garnitures de porte : elles suivent leur porte */ck.int.push(o);if(ck.on)o.visible=false;return}
   /* vitres fixes (presque tous les modèles) : elles restent, avec leur face intérieure */
   const gl=o.material===c.glassMat||[c.cmap,c.cmapO,c.cmapL].some(M=>M&&M.get(GLK)===o.material);if(win&&c.cmapL)for(const m of c.cmapL.values())if(o.material===m)cutM(m);
-  if(o.userData.ckSt&&!gl){if(bx.intersectsBox(inner)&&Math.max(Math.abs(bx.min.x),Math.abs(bx.max.x))<bi){ck.hide.push(o);if(ck.on)o.visible=false}return}
+  if(o.userData.ckSt&&!gl){if((c.pV.groups[o.userData.gi]||{}).key==='cell')return;/* cellule fixe : toujours là */if(bx.intersectsBox(inner)&&Math.max(Math.abs(bx.min.x),Math.abs(bx.max.x))<bi){ck.hide.push(o);if(ck.on)o.visible=false}return}
   const mat=o.material===c.paint||o.material===c.pMat?liC:gl?glass:null;if(!mat||!o.visible||!bx.intersectsBox(cab)||!o.geometry.attributes.opos)return;
   if(mir.has(o)||mir.has(o.parent))return;const d=new THREE.Mesh(o.geometry,mat);d.visible=!!ck.on;d.renderOrder=mat===glass?3:0;o.add(d);ck.extra.push(d)};
  for(const o of ms)cls(o);

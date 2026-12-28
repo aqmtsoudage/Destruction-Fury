@@ -150,7 +150,9 @@ Ce que le chantier `g1` a ajouté au dépôt. Sans la clé ou l'inscription, un 
 | Jante en relief | `rimp` | profil de révolution, du centre visible au côté caché, en rayons de jante ; la texture de face (`jante.py`) s'y projette ; plate de loin et en Fury |
 | Ouvrants sur leurs joints | `capot`, `hcb`, `hcr`, `gate`, `gaten`, `lat` | contours du modèle au lieu de rectangles déduits |
 | Qui part avec quoi | `tient`, `fixe`, matière de face « nom.clé » | plus de recherche de contact |
-| Étanchéité | `tient` en matière `paint`, `mur` | tôle de structure couleur caisse, habitacle retenu derrière la tôle |
+| Étanchéité | `tient` en matière `paint` | tôle de structure couleur caisse ; l'habitacle est retenu derrière la tôle sur tous les véhicules, `mur` étant mesuré sur le modèle |
+| Cellule fixe sans coque complète | `cell` (exemple `o6`) | tablier, coques de roue, plancher et ciel restent sur la caisse, sous sa tôle, et affichés en vue cockpit |
+| Tôle mince vue des deux côtés | `deux` (exemple `o6`) | triangles doublés, retournés, à l'export |
 | Moteur modelé | objet `moteur`, matières `mo_*`, `tab` | deux finitions et une palette (`pal`, remplie par l'export), écrasé contre le tablier |
 | Habitacle dès Standard | `intv=1` | vitres transparentes et habitacle du modèle |
 | Glace d'optique | `verres` | transparente, non dessinée en Low |
@@ -194,7 +196,8 @@ Caisse, code commun : `ev_zones` accepte dans `gd` des décalages, des boucles e
 | Ouvrants tracés | `panDefs`, `cutPan` | `_pan_defs`, `_contour`, `_side_def`, `panel_cut.gd` |
 | Tôle de structure, deux faces, sans décor | `aRig` 2, `gStr` | `dent_k` + 4, `car_paint.gdshader` |
 | Pièce rattachée par clé | `supOwn` | `_own_of`, `_sup_own` |
-| Habitacle et pilote derrière la tôle | `murAttr`, `CH_MUR` | `wall_uv`, `car_part.gdshaderinc`, `CarPilot.add` |
+| Habitacle et pilote derrière la tôle, tous les véhicules | `murOf`, `murAttr`, `CH_MUR` | `tools/veh_mur.py`, `wall_uv`, `car_part.gdshaderinc`, `CarPilot.add` |
+| Fond de passage de roue arrêté avant l'habitacle | `archIn` | `CarCorners.arch_in` |
 | Moteur du modèle, compartiment modelé | `palGeo`, `engBay`, `bayShell` | `_own_engine`, `_coque_bay`, `engine_bay.gd` |
 | Moteur retenu par le tablier | `CH_FW`, `uFz` | `tab_z` |
 | Feu broyé au-delà de 45 cm | `lightFlat` | `_light_flat` |
@@ -210,7 +213,6 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `ARMP` | `CarCorners.ARM_PIVOT` | passage de roue plus bas que le plancher : sinon le bras arrière s'arrête dans le vide |
 | `SPRN` | `CarCorners.DARK_SPRING` | ressorts noirs d'origine, visibles entre pneu et aile |
 | `FLUSH` | `CarDamage.FLUSH` | détails à fleur de tôle |
-| aucune | `CarDamage.SOFT_CAB` | garnitures à quelques millimètres de la tôle |
 | `shadowSide` dans `buildV` | aucune | grands flancs plats avec vitres transparentes : quadrillage d'ombre propre |
 
 ### Apports d'autres véhicules
@@ -221,7 +223,7 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `o8` | Moteur avant dans le groupe `malle` avec `engar` (`o8_moteur`), sans `tab` : le tablier est reculé, le moteur raccourci | même cas |
 | `o8` | Facettes jamais vues fondues pour payer les pièces ajoutées (`o8_cache`) | budget de triangles plein |
 
-Le pilote reste rigide sans `mur` : il dépasse encore d'un toit ou d'un flanc très écrasé. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
+Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 
 ### Contrôles nouveaux
 

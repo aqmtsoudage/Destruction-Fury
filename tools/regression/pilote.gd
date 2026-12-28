@@ -92,7 +92,7 @@ func _car(id: String, arena: Node3D, pal: Array, k: int) -> bool:
 				_ko("%s : %s hors de l'habitacle, visible en vue cockpit" % [id, n])
 			var mat: Material = load("res://scripts/vehicle/car_pilot.gd")._mat(0 if n == "tissu" else 1)
 			if car.damage._m.has("mur"):      # retenu sous la tôle : la matière pliée de l'habitacle, une seule par voiture
-				mat = car.damage._part_mat(mat)
+				mat = car.damage._part_mat(mat, false, false, true)
 			if parts[n].material_override != mat:
 				_ko("%s : matière de %s non partagée" % [id, n])
 		if tris != TRIS:

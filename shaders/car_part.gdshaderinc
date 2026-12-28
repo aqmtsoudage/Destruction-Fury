@@ -4,7 +4,7 @@
 //   3 lpos_off et dent_k (+ 2 si la pièce projette son ombre), 4 pfold, 5 couleur et métal, 6 émission (énergie comprise) et rugosité,
 //   7 occlusion (0 ou 1), image (0 aucune, 1 phare, 2 feu arrière ; 3 et 4 : les mêmes, ajoutées à l'émission), noircie en
 //     brûlant (0 ou 1 ; énergie de l'image si elle s'ajoute), métal des reflets de
-//     car_metal.gdshader (-1 : reflets de car_part, -1,25 : de même, et la neige s'y pose ; -2 : sans reflet, StandardMaterial3D peu métallique).
+//     car_metal.gdshader (-1 : reflets de car_part, -1,25 : de même, et la neige s'y pose ; -2 : sans reflet, StandardMaterial3D peu métallique ou habitacle).
 #include "res://shaders/car_dent.gdshaderinc"
 #include "res://shaders/car_snow.gdshaderinc"
 #include "res://shaders/car_env.gdshaderinc"
