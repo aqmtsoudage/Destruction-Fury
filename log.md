@@ -7196,3 +7196,22 @@ Claude Code · `claude/tender-turing-fzsdmw` · documentation seulement · suite
 - **Images regardées en plus** — Godot Standard : `o6` en Compatibilité, volant à droite, main gauche au levier ; `ht` en rendu Mobile, celui du jeu sur PC.
 - **Non vérifié** — iPhone, Mac, carte graphique réelle, export web de Godot, multijoueur ; coût dans Godot non mesuré.
 - **Fusion demandée par le propriétaire** — `main` intégré ([45a90d5](https://github.com/aqmtsoudage/Destruction-Fury/commit/45a90d5), PR 275), conflits dans `log.md` et `REPRISE.md` seulement, les deux côtés gardés. Rejoués sur le résultat, Standard, sans erreur : `mains_web.js` et `mains.gd` (`ht`, `g1`, `tr`, comparés ; `partie` sur `ht` et `g1`), `cockpit_fit` (`ht`, `x4`, `tr`, `g1`, `o6`), `miroirs_web.js` (`g1`), `lots_web.js` (`x4`, `g1`, 0 écart), `enfoncement_web.js` et `enfoncement.gd` (`g1`, `x4`, `ht`).
+
+## 28 décembre 2026 — La Turinoise (d1) : habitacle étanche, moteur et intérieur propres au véhicule
+
+Claude Code · `claude/intelligent-hypatia-x4uf2y` · base `90e73d18` · `d1` seul, Web et Godot, aucun code commun modifié · demande du propriétaire : aucun trou, vrai moteur, vrai intérieur, plafond xHigh porté à 200 000 triangles. Suite de l'allègement de `d1` (PR 204) et de la méthode de `g1`.
+
+- **Avant.** Moteur commun, pas de coque : du siège on voyait dehors (881 ‰ des rayons en Standard, 2,3 ‰ en xHigh, voiture neuve). Vue cockpit : poste commun.
+- **`tools/blender/blend_cars.py`**
+  - `D1Peau`, `d1_contours`, `d1_tole`, `d1_coupe`, `d1_long`, `d1_coque`, `d1_demibloc`, `d1_capot`, `d1_volet` (nouvelles) : coque posée sur la tôle finie, quatre portes, capot, hayon, passages de roue, coffre.
+  - `d1_moteur` (nouvelle) : quatre cylindres en travers, turbo, échangeur, boîte, accessoires et faisceaux.
+  - `d1_matieres`, `d1_matelas`, `d1_sieges`, `d1_planche`, `d1_volant`, `d1_console`, `d1_divers`, `d1_portes`, `d1_pilote` : habitacle relevé sur photos.
+  - `d1_x`, `d1_caches`, `d1_lat`, `d1_spec` : raccordement, clés `capot`, `hcb`, `hcr`, `gate`, `gaten`, `lat`, `tab`, `tient`, `fixe`, `mur`, `intv`, `fusmat`. Contour de l'aile descendu au bas de caisse : un triangle de tôle restait en l'air, aile partie.
+- **`tools/blender/habitacle_ck.py`** `FICHES['d1']` ; clé `hab` dans `docs/index.html` (`TYPES`) et `scripts/data/vehicle_types.gd`.
+- **Sorties** : `docs/veh/{std,xq}/d1.dfv.gz`, `assets/vehicles/d1.glb`, `assets/vehicles/xq/d1.glb`, `vehicles_meta.gd` (bloc de `d1`), `hab_d1.glb` et `hab_d1.glb.gz` (nouveaux), fiches du menu.
+- **Guides** : `d1.md`, `vehicule-de-reference.md` (apports de `d1`), plafond xHigh dans `vehicules.md` et `vehicule-de-reference.md`.
+- **Budget** : Standard 40 662 → 49 652 triangles, 54 objets, 24 matières ; xHigh 141 426 → 167 843, 55 objets, 25 matières. WHEELCLASH 0.
+- **Étanchéité, `etancheite_web.js`**, 13 états, Standard et xHigh, graines 4242, 1111 et 7777 : 13 écarts sur 13 par tirage avant ; 78 états sur 78 à OK après.
+- **Essais corrigés** — Joint du hayon droit : un rayon rasant passait dans l'angle, lèvre croisée avec la jupe. Marque de cadran en matière `helmet` : tête du pilote mal placée. Bout de planche à moins de 3 cm d'une porte : il partait avec elle. Pilote trop haut : casque à travers le toit écrasé, descendu de 22 mm.
+- **Tests, OK** — Godot : `pilote.gd` Low à xHigh, `mains.gd` et `miroirs.gd` Low et xHigh, `cockpit_fit.gd`, `cockpit_match.gd`, `crush_box.gd`, `echappement.gd`, `damage_test.tscn` Low à xHigh, `lots.tscn` Standard et xHigh. Web : `web_test.js` Low à xHigh, `lots_web.js` Standard et xHigh, `echappement_web.js`, `pilote_web.js`. VIDE 0. `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check`. `roof_crush.gd` lancé sans erreur de script. Recouvrement du plan inchangé sur les quatre vues.
+- **`g1` réexporté** avec le script modifié : géométrie identique.
