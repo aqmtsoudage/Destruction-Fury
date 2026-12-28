@@ -12,7 +12,7 @@
 | Silhouettes | IoU d'au moins 0,99 sur chacune des quatre vues | profil 99,25 / 99,24, face 99,08 / 99,10, arrière 99,21 / 99,17, dessus 99,38 / 99,36 % | `ORTHO=1 PPM=400`, plan recalé sur les cotes officielles |
 | Lignes intérieures | objectifs du [recouvrement](recouvrement-plan.md) : 3 mm de moyenne par pièce principale, médiane de 2 mm, 90 % des courbes sous 10 mm, chaque exception expliquée | médiane 2,5 mm, moyenne 3,6 mm, 61 courbes sur 63 sous 10 mm : médiane manquée de 0,5 mm (plan de la version de base, vues contradictoires) | `IDMAP=1 PPM=800 SPP=1` |
 | Reflets | bandes continues sur toute la tôle, aucune facette | oui / oui | `ZEBRA=1 ONLY=body`, trois vues, dans les deux qualités |
-| Poids | 50 000 / 150 000 triangles, 55 groupes, 25 matières | 49 875 / 149 772 triangles, 52 / 55 groupes, 24 / 25 matières | journal d'`EXPORT=1` |
+| Poids | 50 000 / 200 000 au plus (150 000 visés, 50 000 de réserve) triangles, 55 groupes, 25 matières | 49 875 / 149 772 triangles, 52 / 55 groupes, 24 / 25 matières | journal d'`EXPORT=1` |
 | Roues | `WHEELCLASH 0` | 0 / 0 | `CHECKW=1` |
 | Coque étanche | aucun jour entre habitacle, moteur, coffre et roues, neuf ou abîmé | OK / OK | `tools/regression/etancheite_web.js`, treize états |
 | Pilote | tête sous le toit, assis dans le siège, mains sur le volant | 0 écart | `pilote_web.js`, `pilote.gd` |
@@ -235,6 +235,10 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `hc` | Tôles de flanc, de seuil et de retour de voûte en **deux faces**, à 4 à 6 cm sous la tôle (`garde`) : pliée, une tôle à une face ressortait par un creux et devenait transparente vue de dehors | parois du flanc derrière une porte ou au-dessus d'une roue |
 | `hc` | Accoudoir et poignée soudés au panneau de porte par une languette cachée (`LANGUETTE`) | sous Godot, une pièce qui ne touche pas son panneau restait en l'air, porte partie |
 | `hc` | Retrait des faces jamais vues par lancer de rayons (`hc_invisibles`), les cadres de doublure ne servant pas d'écran ; points jusqu'aux bords et regards du dehors. Quatre points par triangle ne suffisaient pas : pommeau, bords d'écran et ceintures avaient disparu | budget de triangles plein |
+| `sp` (La Comète) | Doublure tirée de la caisse elle-même (`sp_doublure`) : faces de la tôle et des noirs, décalées de 14 mm, retournées, puis allégées ; aucun jour au bord des vitres | ciel, montants et tours de vitre sans les redessiner |
+| `sp` | Peau interrogée par rayons (`SpPeau`) : chaque paroi de la coque s'arrête sous la tôle sans cote relevée à la main | véhicule déjà modelé auquel on ajoute une coque |
+| `sp` | Parois à deux faces écartées de 0,6 mm (`sp_envers`) au lieu de `deux` : deux faces confondues trompent le banc d'étanchéité | coque contrôlée par `etancheite_web.js` |
+| `sp` | Moteur central : `mur` à 0 dans la baie, derrière la cloison des sièges | moteur central ou arrière |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 
