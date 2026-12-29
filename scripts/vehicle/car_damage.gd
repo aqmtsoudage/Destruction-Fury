@@ -461,7 +461,7 @@ func setup(p_car: Car, model: Node3D) -> void:
 
 
 ## Copie d'un maillage dont aucune arête ne dépasse e (m), seulement dans le sens de la caisse si lengthwise.
-static func _fine(src: Mesh, e: float, lengthwise := false) -> Mesh:
+static func _fine(src: Mesh, e: float, lengthwise := false, cap: Array = []) -> Mesh:
 	if src.get_surface_count() != 1:
 		return src
 	var arr := src.surface_get_arrays(0)
@@ -471,6 +471,12 @@ static func _fine(src: Mesh, e: float, lengthwise := false) -> Mesh:
 		col.fill(Color.WHITE)
 		arr[Mesh.ARRAY_COLOR] = col
 	arr = BodyMesh.refine(arr, e, 4, lengthwise)
+	if not cap.is_empty():      # [hauteur, z, z] : rien au-dessus de cette hauteur entre ces deux z
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for i in vs.size():
+			if vs[i].y > float(cap[0]) and vs[i].z > float(cap[1]) and vs[i].z < float(cap[2]):
+				vs[i].y = float(cap[0])
+		arr[Mesh.ARRAY_VERTEX] = vs
 	arr[Mesh.ARRAY_TANGENT] = null
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], CarLod.levels(arr))
@@ -2824,20 +2830,40 @@ func _glass_out(o: Dictionary, nb: int) -> void:
 			Fx.inst.spark.emit(p, vel, randf_range(0.35, 0.8), randf_range(0.035, 0.07), 0.0, Color(0.8, 0.93, 1.0, 1.0), 9.8)
 
 
-## Ouvrant arraché : sa vitre éclate avec lui (hayon : dès qu'il s'ouvre, et sans reste, car le cadre part avec lui).
+## La porte p emporte-t-elle toute la vitre o ? Alors aucun éclat ne reste au cadre, parti avec elle. Une porte coupée sous la
+## vitre laisse le cadre sur la caisse : les éclats y restent (web : glassDrop).
+static func _takes_pane(p: Dictionary, o: Dictionary) -> bool:
+	var k: String = p["lo"]["k"]
+	if not (k in ["door", "slide", "leaf"]):
+		return false
+	var b: AABB = p["box"]
+	if not b.grow(0.12).has_point(o["c"]):
+		return false
+	var lo: Vector3 = o["lo"]
+	var hi: Vector3 = o["hi"]
+	for a: int in ([0, 1] if k == "leaf" else [1, 2]):
+		if lo[a] < b.position[a] - 0.03 or hi[a] > b.end[a] + 0.03:
+			return false
+	return true
+
+
+## Ouvrant arraché : sa vitre éclate avec lui (hayon : dès qu'il s'ouvre, et sans reste, car le cadre part avec lui ; porte :
+## sans reste si elle emporte toute sa vitre).
 func _glass_drop(p: Dictionary) -> void:
 	var b := (p["box"] as AABB).grow(0.12)
 	var nb := 0
-	var z := 2.0 if p["lo"].has("gate") else 1.0
+	var gone := false
 	for i in _panes.size():
 		var o := _panes[i]
+		var z := 2.0 if p["lo"].has("gate") or _takes_pane(p, o) else 1.0
 		if pn[i].z < z and o["k"] != 1 and b.has_point(o["c"]):
 			var was := pn[i].z
 			pn[i].z = z
+			gone = true
 			if was < 0.85:
 				nb += 1
 				_glass_out(o, nb)
-	if nb > 0 or z > 1.0:
+	if gone:
 		pn_v += 1
 		glass_set("pn", pn)
 	if nb > 0:
@@ -3309,6 +3335,7 @@ func _sup_build(root: Node, body_mi: MeshInstance3D, defs: Dictionary, items: Ar
 					var pc := _sup_pieces(e[1][0], e[1][1])
 					M["p:%s/%s" % [q["key"], mi.name]] = _sup_away(_sup_mesh(D, R, o, e[1][0], e[1][1], pc, nt, pnl, boxes, true, 0.25), e[1][0], e[1][1], pc, tg, BP, BI)
 	_sup_chain(S, D, R, o, smt, lfl, nt, all, ab, hw, rig, rmt, tg, boxes, pnl)
+	_sup_seal(M, smt, held, tg, np)
 	# Grille des ouvrants seuls, gardée pour les pièces ajoutées après (kits, Fury) : _sup_late.
 	var gp := {}
 	for k: int in D:
@@ -3325,26 +3352,90 @@ func _sup_build(root: Node, body_mi: MeshInstance3D, defs: Dictionary, items: Ar
 	return S
 
 
+## Joint d'une vitre qu'une porte emporte en entier : le morceau d'un seul tenant qui en fait le tour part avec elle (web : supCalc).
+func _sup_seal(M: Dictionary, smt: Dictionary, held: Dictionary, tg: Array[Dictionary], np: int) -> void:
+	for i in np:
+		var ax: Array = [0, 1] if tg[i]["lo"]["k"] == "leaf" else [1, 2]
+		for q in _panes:
+			if q["k"] == 1 or not _takes_pane(tg[i], q):
+				continue
+			var lo: Vector3 = q["lo"]
+			var hi: Vector3 = q["hi"]
+			var out := AABB(lo, hi - lo).grow(0.09)
+			for k: String in smt:
+				if held.has(k) or not k.begins_with("static__"):
+					continue
+				for e: Array in smt[k][2]["c"]:
+					var b: AABB = e[1]
+					if not out.encloses(b) or not ax.all(func(a: int) -> bool: return b.position[a] < lo[a] + 0.03 and b.end[a] > hi[a] - 0.03):
+						continue
+					var own: PackedByteArray = M[k]
+					if own.is_empty():
+						own.resize((smt[k][1] as PackedInt32Array).size() / 3)
+					for t: int in e[0]:
+						own[t] = i + 1
+					M[k] = own
+
+
 ## Cible de chaque triangle d'une pièce tenue par un genre d'ouvrant (clé tient) : celui de son côté, ou le seul du genre ;
 ## vide : aucun, elle reste sur la caisse.
 static func _sup_own(P: PackedVector3Array, I: PackedInt32Array, tg: Array[Dictionary], np: int, kind: String) -> PackedByteArray:
 	var out := PackedByteArray()
-	var l := PackedInt32Array([0, 0])      # à gauche, à droite
+	var l: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]      # à gauche, à droite
 	for i in np:
 		var lo: Dictionary = tg[i]["lo"]
 		if lo["k"] == kind:
 			# Capot et hayon sont d'un seul tenant : s n'y est que le côté où ils se plient.
 			var s := 0.0 if kind in ["hood", "trunk"] else float(lo.get("s", 0.0))
 			if s >= 0.0:
-				l[0] = i + 1
+				l[0].append(i + 1)
 			if s <= 0.0:
-				l[1] = i + 1
-	if l[0] == 0 and l[1] == 0:
+				l[1].append(i + 1)
+	if l[0].is_empty() and l[1].is_empty():
 		return out
 	out.resize(I.size() / 3)
-	for t in out.size():
-		out[t] = l[0 if P[I[t * 3]].x + P[I[t * 3 + 1]].x + P[I[t * 3 + 2]].x > 0.0 else 1]
+	if l[0].size() < 2 and l[1].size() < 2:
+		for t in out.size():
+			var c := l[0 if P[I[t * 3]].x + P[I[t * 3 + 1]].x + P[I[t * 3 + 2]].x > 0.0 else 1]
+			out[t] = 0 if c.is_empty() else c[0]
+		return out
+	# Plusieurs portes du même côté : chaque morceau d'un seul tenant suit celle qui est à sa hauteur ; un morceau qui court sur
+	# deux portes est partagé au joint.
+	for e: Array in _sup_pieces(P, I)["c"]:
+		for h in 2:
+			if l[h].is_empty():
+				continue
+			var ts := PackedInt32Array()
+			var a := 1e9
+			var b := -1e9
+			for t: int in e[0]:
+				if (P[I[t * 3]].x + P[I[t * 3 + 1]].x + P[I[t * 3 + 2]].x > 0.0) != (h == 0):
+					continue
+				ts.append(t)
+				for q in 3:
+					a = minf(a, P[I[t * 3 + q]].z)
+					b = maxf(b, P[I[t * 3 + q]].z)
+			if ts.is_empty():
+				continue
+			var k := _sup_abreast(tg, l[h], (a + b) * 0.5)
+			var bx: AABB = tg[k - 1]["box"]
+			var whole := a > bx.position.z - 0.15 and b < bx.end.z + 0.15
+			for t in ts:
+				out[t] = k if whole else _sup_abreast(tg, l[h], (P[I[t * 3]].z + P[I[t * 3 + 1]].z + P[I[t * 3 + 2]].z) / 3.0)
 	return out
+
+
+## Ouvrant de la liste l (cibles, à partir de 1) le plus proche de la longueur z.
+static func _sup_abreast(tg: Array[Dictionary], l: PackedInt32Array, z: float) -> int:
+	var k := l[0]
+	var d := 1e9
+	for i in l:
+		var b: AABB = tg[i - 1]["box"]
+		var e := maxf(b.position.z - z, z - b.end.z)
+		if e < d:
+			d = e
+			k = i
+	return k
 
 
 ## Cible la plus touchée (s : contacts serrés) qui ne dépend pas elle-même de la pièce own ; 0 si aucune.
