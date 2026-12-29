@@ -8090,3 +8090,22 @@ Claude Code · `claude/admiring-gauss-7bctoe` · fusion de `origin/main` (PR 301
 - Conflits dans `log.md`, `tools/blender/habitacle_ck.py` et `vehicule-de-reference.md` : les deux côtés gardés.
 - `u1` réexporté sur l'arbre fusionné : mêmes triangles (seul leur ordre varie), exports d'avant fusion conservés.
 - Bancs à relancer sur cet arbre.
+
+## 29 décembre 2026 — Le Facteur (u1) · Corrections de la relecture et des photos d'intérieur
+
+Claude Code · `claude/admiring-gauss-7bctoe` · suite des deux entrées précédentes · Web et Godot
+
+- **Avant.** Relecture indépendante : sous le plancher de chargement, rien côté porte coulissante arrachée ; jante du volant devant les graduations 60 à 120 ; bandeau noir des vantaux resté en l'air vantaux arrachés ; fentes de 3 à 4 cm entre doublures et cadres ; combiné arrière commun visible dans le chargement, surtout roue partie ; conduit d'admission à 28 mm de la traverse. Aucune photo d'intérieur n'avait servi de référence.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, fonctions `u1_*` :
+  - `u1_coque` : contremarche sous le plancher à droite ; coupelles des combinés arrière élargies et décalées (le ressort monte jusqu'à y 0,69 roue partie, mesuré dans le jeu : 0 sommet hors tôle, roues présentes et perdues) ; maillage fin des garnitures de montants en xHigh ; copie noire prolongée au pied du pare-brise (liseré jaune).
+  - `u1_ouvrants` : retrait des doublures coulissante et vantaux 24 et 22 → 7 mm ; garnitures noires et poignées sur la moitié basse des vantaux, emportées avec eux.
+  - `u1_x` : bandeau noir bas rangé dans l'objet `vant` ; trous ronds du bouclier dans la matière du bouclier (libère un objet, 55 au total).
+  - `u1_planche` : combiné et casquette abaissés de 28 mm (les onze graduations et l'aiguille visibles depuis l'œil, par lancer de rayons), graduations 0 à 200, totalisateur rouge.
+  - `u1_volant` : grand coussin trapézoïdal, trois branches.
+  - `u1_mats` : vinyle et drap gris bleuté, d'après les photos.
+  - `u1_moteur` : boîtier de filtre avec plaque et répartiteur dessous, bouchon d'huile jaune, vase d'expansion à gauche, durites refaites, conduit d'admission posé sur la traverse, jauge d'huile raccordée au bloc ; quelques révolutions cachées allégées pour le budget Standard.
+- **Corrections des entrées précédentes.** La disposition du moteur ne venait pas du manuel : elle vient maintenant d'une photo de baie 1.9 D. « Surfaces confondues (aucune) » était trop fort (quelques cm² restaient) : le contrôle donne 0 sur cette version, Standard et xHigh.
+- **Références** (hors dépôt) : annonces AutoScout24 de Kangoo phase 1 à volant à gauche, liens dans [guides/u1.md](guides/u1.md). La graduation 0 à 200 vient d'un break 1.4 RTE ; celle du fourgon n'est pas vérifiée.
+- **Exports** — `u1` seul : paquets, `.glb`, `vehicles_meta.gd` (entrée `u1`), `hab_u1.glb`.
+- **Budget.** Standard 51 946 triangles, 55 objets, 20 matières ; xHigh 181 261, 55, 20. La tolérance Standard (1 946) sert à la coque, au moteur et à l'habitacle : la tôle visible n'est pas allégée davantage.
+- **Vérifié à ce commit.** `WHEELCLASH` 0, surfaces confondues 0, 42 durites reliées aux deux bouts, faces vues par l'envers 31 (Standard) et 27 (xHigh) sur les rayons de contrôle. Suite complète des bancs en cours.
