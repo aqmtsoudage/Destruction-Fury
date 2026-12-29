@@ -18060,7 +18060,7 @@ def u3_coque(S,m,X):
     L(N,[[(.645-(.010 if z in(.95,1.200) else 0.),y,z) for y in(0.,.30,.60)]+[(.645,fy(.645,z),z)] for z in(U3_PL,.62,.800,.950,1.059,1.132,1.200,1.300)],PA,(1.5,0.,1.))
     L(N,[[(.645+a,y,1.300+b) for a,b in((0.,-.018),(.014,-.012),(.014,.010),(-.014,.010),(-.014,-.012),(0.,-.018))] for y in(0.,.45,fy(.645,1.31))],PA,(.645,0.,9.))
     # --- plancher de chargement et marche de la porte coulissante, contremarche, plate-forme au-dessus du moteur percée de sa trappe
-    xs=[.645,.42,.20,0.,-.20,-.42,-.64,-.780,-.900];L(N,[[(x,0.,U3_PL),(x,.38,U3_PL),(x,fy(x,.40,.050),U3_PL),(x,fy(x,.40,.050),.366),(x,fy(x,.362),.366)] for x in xs],PA,(-.2,0.,2.))
+    xs=[.645,.42,.20,0.,-.20,-.42,-.64,-.780,-.900];L(N,[[(x,0.,U3_PL),(x,.38,U3_PL),(x,fy(x,.40,.080),U3_PL),(x,fy(x,.40,.080),.366),(x,fy(x,.362),.366)] for x in xs],PA,(-.2,0.,2.))
     L(N,[[(x,y,z) for x,z in((-.900,U3_PL),(-.900,U3_PL),(-.936,.546),(-.972,.637),(-1.005,.720),(-1.005,U3_PR))] for y in(0.,.38)]+[[(x,fy(x,z,-.0005),z) for x,z in((-.900,.366),(-.900,U3_PL),(-.936,.546),(-.972,.637),(-1.005,.720),(-1.005,U3_PR))]],PA,(3.,0.,1.2))
     xt=(-1.400,-2.105);ry=lambda y:fr(y,.800,.030);L(N,[[(x,y,U3_PR) for y in(0.,.26,.520)]+[(x,fy(x,U3_PR),U3_PR)] for x in(-1.005,-1.20,xt[0])],PA,(-1.2,0.,3.))
     L(N,[[(x,.520,U3_PR),(x,.68,U3_PR),(x,fy(x,U3_PR),U3_PR)] for x in(xt[0],-1.60,-1.80,-1.97,xt[1])],PA,(-1.7,0.,3.))
@@ -18069,29 +18069,30 @@ def u3_coque(S,m,X):
     t=[(xt[0],0.),(xt[0],.26),(xt[0],.520),(-1.60,.520),(-1.80,.520),(-1.97,.520),(xt[1],.520),(xt[1],.26),(xt[1],0.)];L(N,[[(x,y,U3_PR),(x,y,U3_PR-.022),(x+(.016 if x<-2.1 else -.016 if x>-1.41 else 0.),y-(.016 if y>.5 else 0.),U3_PR-.022)] for x,y in t],PA,(-1.75,0.,.9))
     L(N,[[(x,y,z) for z in(float(K.zb(np.float64(x)))+.003,.52,.66,U3_PR-.004)] for x,y in((-1.005,.550),(-1.25,.550),(-1.50,.550),(-1.725,.550),(-1.725,.70),(-1.725,fy(-1.725,.50)))],PA,(-1.6,0.,.6))
     # --- montants (oméga contre la peau), ceinture au dos du rail de la coulissante, longerons de pavillon, traverses de toit
-    zz=[.80,1.00,1.059,1.095,1.132,1.300,1.55,1.775]
-    def om(xa,xb,ep,zs,cotes=(1,-1)):
-        for sd in cotes:L(N,[[(x,fy(x,z,e),z) for x,e in((xa,.004),(xa-.010,ep),(xb+.010,ep),(xb,.004))] if sd>0 else [(x,-fy(x,z,e),z) for x,e in((xa,.004),(xa-.010,ep),(xb+.010,ep),(xb,.004))] for z in zs],PA,((xa+xb)/2,0.,1.2),pair=False)
-    om(.678,.607,.040,[U3_PL,.70]+zz);om(-.612,-.690,.045,[U3_PL,.70]+zz[1:]);om(.035,-.035,.030,[U3_PL,.70]+zz[1:],(1,));om(-1.150,-1.215,.035,zz)
-    def ce(xs,sd,ep):L(N,[[(x,sd*fy(x,z,e),z) for z,e in((1.010,.004),(1.022,ep if j else .024),(1.170,ep if j else .024),(1.182,.004))] for x,j in [(xs[0],0)]+[(x,1) for x in xs]+[(xs[-1],0)]],PA,(xs[len(xs)//2],0.,1.1),pair=False)
-    ce([.607,.35,.10,-.20,-.45,-.612],1,.028);ce([-.690,-.92,-1.150],1,.028);ce([-1.215,-1.40,-1.60,-1.80],1,.028);ce([-.690,-.92,-1.150,-1.215,-1.40,-1.60,-1.80],-1,.047)
+    # semelles à 45 mm de la peau et points serrés : plus près, elles traversent la tôle froissée ; mailler sous 15 cm n'y change rien. Contre une baie (ea), la semelle touche son cadre
+    zz=[.80,.90,1.00,1.059,1.095,1.132,1.21,1.300,1.42,1.55,1.66,1.775]
+    def om(xa,xb,ep,zs,cotes=(1,-1),ea=.045):
+        for sd in cotes:L(N,[[(x,fy(x,z,e),z) for x,e in((xa,ea),(xa-.010,ep),(xb+.010,ep),(xb,.045))] if sd>0 else [(x,-fy(x,z,e),z) for x,e in((xa,ea),(xa-.010,ep),(xb+.010,ep),(xb,.045))] for z in zs],PA,((xa+xb)/2,0.,1.2),pair=False)
+    bz=[U3_PL,.58,.70];om(.678,.607,.066,bz+zz,ea=.004);om(-.612,-.690,.068,bz+zz,(-1,),ea=.004);om(-.612,-.690,.068,bz+zz,(1,));om(.035,-.035,.066,bz+zz,(1,));om(-1.150,-1.215,.068,zz)
+    def ce(xs,sd,ep):L(N,[[(x,sd*fy(x,z,e),z) for z,e in((1.010,.045),(1.022,ep if j else .050),(1.170,ep if j else .050),(1.182,.045))] for x,j in [(xs[0],0)]+[(x,1) for x in xs]+[(xs[-1],0)]],PA,(xs[len(xs)//2],0.,1.1),pair=False)
+    pas=lambda a,b_:list(np.linspace(a,b_,max(2,int(round((a-b_)/.13))+1)));ce(pas(.607,-.612),1,.062);ce(pas(-.690,-1.150),1,.062);ce(pas(-1.215,-1.80),1,.062);ce(pas(-.690,-1.80),-1,.056)
     xs=[1.50,1.20,.90,.645,.30,0.,-.30,-.62,-.95,-1.25,-1.55,-1.80];L(N,[[(x,fy(x,1.770,.004),1.770),(x,fy(x,1.770,.045),1.785),(x,.610,ft(x,.610,.042)),(x,.575,ft(x,.575,.004))] for x in xs],PA,AX)
-    for x in(.645,.0,-.62,-1.25):L(N,[[(x+a,y,ft(x+a,y,e)) for a,e in((.045,.004),(.030,.036),(-.030,.036),(-.045,.004))] for y in(0.,.30,.600)],PA,(x,0.,1.0))
+    for x in(.645,.0,-.62,-1.25):L(N,[[(x+a,y,ft(x+a,y,e)) for a,e in((.045,.050),(.030,.074),(-.030,.074),(-.045,.050))] for y in(0.,.30,.600)],PA,(x,0.,1.0))
     # --- doublure peinte des flancs et du toit entre les nervures : la peau vue de dos est noire en jeu
     gx,gz=np.meshgrid(np.linspace(-.10,.10,9),np.linspace(-.14,.14,9))
-    def yd(x,z):      # profondeur de la doublure : 26 mm sous la peau ; derrière le creux des ouïes, sous son point le plus rentré ; au plancher, jusqu'à son bord
-        if abs(z-U3_PL)<1e-6:return fy(x,z,.052)
+    def yd(x,z):      # profondeur de la doublure : 55 mm sous la peau ; derrière le creux des ouïes, sous son point le plus rentré ; au plancher, jusqu'à son bord
+        if abs(z-U3_PL)<1e-6:return fy(x,z,.082)
         if x<-1.60 and z>1.20:
-            h=K.hit(np.stack([x+gx.ravel(),0*gx.ravel(),np.minimum(z+gz.ravel(),1.768)],1),(0,1,0))[:,1];h=h[np.isfinite(h)&(h>fy(x,z,.055))];return min(float(h.min())-.030,fy(x,z,.026)) if z>1.25 else (float(h.min())-.030+fy(x,z,.026))/2
-        return fy(x,z,.026)
+            h=K.hit(np.stack([x+gx.ravel(),0*gx.ravel(),np.minimum(z+gz.ravel(),1.768)],1),(0,1,0))[:,1];h=h[np.isfinite(h)&(h>fy(x,z,.055))];return min(float(h.min())-.030,fy(x,z,.055)) if z>1.25 else (float(h.min())-.030+fy(x,z,.055))/2
+        return fy(x,z,.055)
     def xb(x,z):      # bord avant du passage de roue arrière ; dernière colonne au dos du cadre de hayon
         if x==-1.005 and z<.720:return float(np.interp(z,(.455,.546,.637,.720),(-.895,-.931,-.967,-1.000)))
         return x if x>-1.50 else fr(.60,z,.085) if x<-2.01 else max(x,fr(.60,z,.085))
     def dou(sd,xs,zs):L(N,[[(xb(x,z),sd*(fy(xb(x,z),z,.008) if x<-2.04 else yd(xb(x,z),z)),z) for z in[max(a,(U3_PL if x>-1.01 else U3_PR)+.001*i) for i,a in enumerate(zs)]] for x in xs],PA,(xs[len(xs)//2],0.,1.1),pair=False)
     ar=[-1.02,-1.13,-1.25,-1.37,-1.48,-1.58,-1.68,-1.79,-1.87,-1.94,-2.00,-2.05];bas=(.40,.546,.637,.720,.80,.90,1.012);haut=(1.180,1.24,1.300,1.38,1.46,1.55,1.66,1.768)
-    dou(1,[.640,.30,0.,-.30,-.65,-.83,-1.005]+ar,bas+(1.059,1.132)+haut)
-    dou(-1,[-.690,-.83,-1.005]+ar,bas);dou(-1,[-.690,-.83,-1.005]+ar,haut);dou(-1,ar[7:],(1.012,1.059,1.132,1.180))      # à droite, le dos du rail ferme la bande du milieu
-    L(N,[[(x,y,ft(x,y,.026)) for y in(0.,.15,.30,.45,.590)] for x in(.645,.30,0.,-.30,-.62,-.80,-.95,-1.10,-1.25,-1.40,-1.55,-1.68,-1.80,-1.90)],PA,(-.6,0.,1.0))
+    dou(1,pas(.640,-1.005)+ar,bas+(1.059,1.132)+haut)
+    dou(-1,[-.690,-.79,-.90,-1.005]+ar,bas);dou(-1,[-.690,-.79,-.90,-1.005]+ar,haut);dou(-1,ar[7:],(1.012,1.059,1.132,1.180))      # à droite, le dos du rail ferme la bande du milieu
+    L(N,[[(x,y,ft(x,y,.060)) for y in(0.,.15,.30,.45,.590)] for x in(.645,.30,0.,-.30,-.62,-.80,-.95,-1.10,-1.25,-1.40,-1.55,-1.68,-1.80,-1.90)],PA,(-.6,0.,1.0))
     # --- marchepied : du bord du plancher au bas de la porte, au nu intérieur du cadre
     B_=[(1.000,.7750),(1.240,.7600),(1.350,.7225),(1.4255,.652),(1.4725,.563),(1.500,.470),(1.525,.436),(1.70,.448),(1.868,.460)];L(N,[[(x,fy(x,q,e),q) for q,e in((zf,.003),(zf-.004,.034),(min(z-.006,zf-.006),.034))] for x,z in B_ for zf in[U3_PA if x<1.476 else .600]],PA,(1.4,3.,.60))
     # --- cadres des ouvrants : bord de la tôle, retour, fond contre la peau. Porte avant, coulissante (à droite), hayon
@@ -18128,7 +18129,7 @@ def u3_ouvrants(S,m,X):
     for y in(-.42,.42):box('volet',.045,.070,.010,(b+.055,y,z+.011),NS,.003,seg=1)
     # portes : caisson de tôle peinte autour de la vitre, garniture de vinyle rainurée dessus, commandes
     P_=[(.707,1.763),(1.522,1.763),(1.853,1.325),(1.877,1.230),(1.872,.900),(1.850,.484),(1.545,.462),(1.494,.578),(1.407,.7125),(1.247,.783),(1.00,.798),(.866,.7985),(.707,.860)]
-    u3_pan(S,'porte',PA,u3_ct(P_,.30),'s',.040,hole=S['geo']['dgi'])
+    u3_pan(S,'porte',PA,u3_ct(P_,.30),'s',.040,hole=S['geo']['dgi'],h=.30 if X else .17)
     fx=lambda x,z,e:float(kit.K.hit(np.array([(x,0.,z)]),(0,1,0))[0][1])-e
     zr=[.875,.945,1.015,1.085,1.155,1.215];xg=[.745,1.02,1.29,1.56,1.82];zs=[(.850,.041)]+[(.856,.060)]+([(z+a,e) for z in zr[1:-1] for a,e in((-.006,.062),(0.,.058),(.006,.062))] if X else [(1.015,.062),(1.130,.070)])+[(1.225,.062),(1.232,.041)]
     u3_lame('porte',[[(x+(.006 if i==1 else -.006 if i==len(xg)-2 else 0.),fx(x,min(z,1.24),e),z) for z,e in zs] for i,x in enumerate([xg[0]-.001]+xg+[xg[-1]+.001])],VN,(1.2,0.,1.05))
@@ -18139,7 +18140,7 @@ def u3_ouvrants(S,m,X):
         cyl('porte',.021,.022,(1.330,y(1.330,.965,.072),.965),(math.pi/2,0,0),VN,14 if X else 8);g1_tige_([(1.330,y(1.33,.965,.084),.965),(1.250,y(1.25,.945,.094),.945)],.008);cyl('porte',.011,.030,(1.246,y(1.246,.944,.108),.944),(math.pi/2,0,0),VN,10 if X else 6)      # manivelle
     u3_lame('porte',[[(x,fx(x,z,.0045),z) for z in(1.334,1.430,1.530,1.630,1.720)] for x in(1.403,1.451)],VN,(1.42,0.,1.5))      # montant de la vitre de custode, vu de dedans
     # coulissante : caisson de tôle, cadre embouti
-    u3_pan(S,'coul',PA,u3_ct([(-.580,1.762),(-.580,.374),(.575,.374),(.575,1.762)],.35),'s',.038,cotes=(-1,))
+    u3_pan(S,'coul',PA,u3_ct([(-.580,1.762),(-.580,.374),(.575,.374),(.575,1.762)],.35),'s',.038,cotes=(-1,),h=.30 if X else .17)
     for za,zb in((.42,.98),(1.20,1.72)):
         F_=[(-.52,za),(.515,za),(.515,zb),(-.52,zb)];o=[]
         for (x0,z0),(x1,z1) in zip(F_,F_[1:]+F_[:1]):pass

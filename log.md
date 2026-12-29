@@ -7416,3 +7416,10 @@ Même branche · révision de départ `8cc7ad43`
 - **Essais annulés** — doublure à 9 puis 21 mm avec des points espacés : la tôle froissée la traversait.
 - **Triangles** — Standard 48 348, xHigh 166 820 (intérieur 14 775, moteur 7 766, coque et doublures 7 144 ; le reste, carrosserie, roues, dessous et optiques, 137 123). `WHEELCLASH` 0. Matières et objets inchangés.
 - **Limite de ce commit** : bancs à rejouer sur ce modèle, après fusion de `main`.
+
+#### Doublure reculée après les images de Godot
+
+- **Défaut** — Godot, choc latéral : la doublure et les nervures traversaient la tôle froissée. Script temporaire hors dépôt, sur `CarDamage.disp_at` : 4,5 % du flanc percé ; `g1`, mesuré de même, 7 %.
+- **`u3_coque`** — doublure à 55 mm (toit 60), semelles des nervures à 45 mm au lieu de 4, points tous les 13 cm sur les flancs ; plancher raccordé à la doublure. **`u3_ouvrants`** — panneaux de porte et de coulissante maillés à 17 cm en Standard. Résultat : 1,7 % du flanc. Le reste vient du shader commun, cause et correction proposée dans [guides/u3.md](guides/u3.md).
+- **Essai annulé** — maille de 12 cm (530 triangles de plus) : aucun gain, les plis dépendent de la profondeur au centre du choc.
+- **Triangles** — Standard 49 020, xHigh 167 346 (intérieur 14 775, moteur 7 766, coque et doublures 7 670). `WHEELCLASH` 0. Seule l'entrée `u3` des métadonnées diffère de `main`.
