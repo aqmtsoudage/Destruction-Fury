@@ -7749,3 +7749,13 @@ Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `d0f0ba8a` · Web
 - **Données.** `docs/fiches/bs*.webp` et `assets/ui/fiches/bs*.res` régénérés (`fiches.py`, `gen_fiches.gd`) ; extérieur inchangé, 0,3 % des points diffèrent.
 - **Vérifié sur l'export de `d0f0ba8a`.** `etancheite_web.js` q1 et q3, trois tirages, et `salle=6.0` : 0 écart, 0 percé. `enfoncement` (Web et Godot) : OK. Moteur : aucun sommet visible de dehors. Six chocs vus avec `web_test.js` et `damage_test.tscn` en Low et xHigh.
 - **Limites.** Passages de roue identiques à `7ca8e0e0` : ils étaient déjà fermés. Relecture indépendante en cours à ce commit.
+
+## 29 décembre 2026 — Icarus 113 (bs) · Corrections après relecture indépendante
+
+Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `1f35338e` · Web et Godot
+
+- **Avant.** Au choc de coin, l'intérieur se voyait par l'ouverture de calandre ; la paroi du puits moteur barrait le radiateur ; pompe d'injection du mauvais côté ; cadrans qui se traversaient ; grille des vitesses vide ; Godot ne prenait pas le moteur modelé comme bloc rigide.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), `bs_moteur`, `bs_coque`, `bs_poste`, fiche `bs`** — cloison avant pleine largeur et maillée ; puits, capot et plancher arrêtés à la cloison ; moteur rangé dans le groupe `malle` (clé `tab` retirée), avec les matières existantes, pompe et admission côté convoyeur ; cinq petits cadrans séparés ; grille des vitesses dessinée ; chapeaux des tirettes.
+- **Données.** Paquets, `.glb` et `hab_bs.glb` de `bs` : Standard 51 760 triangles, xHigh 167 180, 23 matières, 53 objets, `WHEELCLASH` 0.
+- **Vérifié à ce commit.** Silhouette et profondeur vues de dehors identiques à `7ca8e0e0` ; moteur jamais visible de dehors ; `mains_web` OK.
+- **Limites à ce commit.** Étanchéité, autres bancs et chocs à repasser sur cet export.

@@ -79,9 +79,9 @@ Aucun rayon « percé ». Le banc ne sondait que le poste : l'argument `salle=6.
 
 ## Moteur
 
-Csepel D-414 : quatre cylindres en ligne diesel à préchambre, atmosphérique, refroidi par eau, 5 517 cm³, 95 ch à 2 300 tr/min, monté en long à l'avant entre le conducteur et le convoyeur, sous un capot matelassé. Boîte à cinq rapports au milieu du car, reliée par un arbre. Sources : [essai origo.hu](https://origo.hu/auto/20120704-retro-mobil-ikarus-311-1969-veteran-teszt.html), [rollingtons.hu](https://rollingtons.hu/2020/10/09/allolampas-trambusz/). Estimé : alésage et course, côté des collecteurs et de la pompe d'injection, radiateur, filtre à air, batteries et toutes les cotes des organes.
+Csepel D-414 : quatre cylindres en ligne diesel à préchambre, atmosphérique, refroidi par eau, 5 517 cm³, 95 ch à 2 300 tr/min, monté en long à l'avant entre le conducteur et le convoyeur, sous un capot matelassé. Pompe d'injection et tuyaux côté convoyeur, filtre à air côté conducteur, d'après photo. Boîte à cinq rapports au milieu du car, reliée par un arbre. Sources : [essai origo.hu](https://origo.hu/auto/20120704-retro-mobil-ikarus-311-1969-veteran-teszt.html), [rollingtons.hu](https://rollingtons.hu/2020/10/09/allolampas-trambusz/). Estimé : alésage et course, tracé des collecteurs, radiateur, filtre à air, batteries et toutes les cotes des organes.
 
-Le jeu n'affiche un moteur modelé qu'avec un capot (`engBay` dans `docs/index.html`, `_setup_engine` dans `car_damage.gd`) : sur cet autocar il n'est donc jamais dessiné ; il sert de bloc rigide, et fumée et feu partent de sa place. Code commun, non modifié. Le fond continu le cache de toute façon de l'extérieur.
+Rangé dans le groupe `malle` (moteur avant sans capot) : les deux jeux en tirent le bloc rigide, et fumée et feu partent de sa place. Aucun ne le dessine (`coreOf`, `_setup_hid`) : sur cet autocar, sans capot, il ne se voit pas en jeu. Radiateur, cloison avant et boîte à vitesses sont des pièces ordinaires ; la boîte, l'arbre et les batteries, entre le fond et le plancher, ne sont visibles de nulle part.
 
 ## Habitacle et vue cockpit
 
