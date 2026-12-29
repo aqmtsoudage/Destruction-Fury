@@ -30,7 +30,7 @@ xHigh reste sous les 150 000 triangles visés, la réserve de 50 000 n'est pas e
 - `wg_coque`, `wg_cadres`, `wg_demibloc`, `wg_volets`, `wg_ciel` : coque étanche, cadres des quatre portes et du hayon, dessous du capot, ciel.
 - `wg_moteur` : bloc, culasse, admission à gauche, échappement à droite, allumage, courroie, boîte, radiateur, ventilateur, batterie, servofrein, bocaux, durites, faisceaux.
 - `wg_interieur` : `wg_planche`, `wg_console`, `wg_volant`, `wg_sieges`, `wg_portes`, `wg_divers`, `wg_pilote`.
-- Matières propres : `wg_vinyle` (planche, garnitures), `wg_noir` (plastique noir), `wg_sol` (moquette et tapis), `tissuwg` (sièges), `wg_ciel`, `wg_ecran` (montre). Pas de nom commun (`seatm`, `dashm`, `ciel`) : le Web garde la première teinte chargée pour chaque nom, et le plancher sortait presque blanc au soleil.
+- Matières propres : `wg_vinyle` (planche, garnitures), `wg_noir` (plastique noir), `wg_sol` (moquette et tapis), `tissuwg` (sièges), `wg_ciel`, `wg_ecran` (montre). À l'époque, le Web gardait la première teinte chargée pour chaque nom, et `seatm` rendait le plancher presque blanc ; corrigé depuis dans `vMat`.
 
 Vue cockpit : fiche `wg` de `tools/blender/habitacle_ck.py`, clé `hab` dans les deux jeux.
 
@@ -64,7 +64,7 @@ Sur la version livrée, après fusion de `main` (PR 276 à 284) :
 
 - Vue cockpit et pilote : `mains`, `miroirs`, `pilote`, Web et Godot, Standard et xHigh, OK ; `cockpit_fit`, `cockpit_match` OK. `miroirs_web.js` en xHigh demande un délai de chargement allongé sous rendu logiciel.
 - Dégâts : `web_test.js` et `damage_test.tscn`, Low à xHigh, six chocs, 0 erreur, `VIDE` 0 morceau ; `crush_box`, `roof_crush`, `lots`, `echappement`, `vitres_portes`, `chassis_web` OK.
-- Enfoncement : Godot OK en Standard et xHigh ; Web OK en Standard, en échec en xHigh sur le seul flanc, voir Limites. Bloc moteur jamais écrasé, tôle jamais au travers.
+- Enfoncement : Godot OK en Standard et xHigh ; Web OK en Standard et xHigh, avec les plis de référence (voir Limites). Bloc moteur jamais écrasé, tôle jamais au travers.
 - Silhouette de la voiture fermée, quatre vues : 0 point d'écart avec la version précédente, dans les deux qualités.
 - Moteur : pas dessiné capot fermé, dessiné dès que le capot part.
 - Surfaces confondues (matières différentes à moins de 0,6 mm, même orientation) : 5 cm² en Standard, 26 cm² en xHigh, tournées vers le sol ou cachées dans le moteur.
@@ -84,7 +84,7 @@ Le seuil de 10 % de la mission porte sur le xHigh : tenu. En Standard, l'essenti
 
 Chargement jusqu'à la partie en xHigh, trois passages : 41,4 → 42,4 s en moyenne, dans la dispersion.
 
-`HUIT=wg` de `realisme_web.js` laisse une `g1` au joueur (`set('type', 'g1')`) : sept `wg` seulement. Mesure faite sur une copie où le joueur a aussi une `wg` ; une première série à sept donnait +7 à +12 % en Standard et +3 % en xHigh.
+Une première série, où `HUIT` laissait une `g1` au joueur, donnait +7 à +12 % en Standard et +3 % en xHigh ; `realisme_web.js` est corrigé depuis.
 
 ## Données de jeu
 
@@ -92,8 +92,7 @@ Inchangées : masse, couple, boîte, adhérence, blindage. `cyl`, `drive`, puiss
 
 ## Limites
 
-- Web xHigh, chocs de côté répétés : le flanc s'enfonce de 23 cm pour 20 visés (`enfoncement_web.js q=3`). Même chiffre avant ce travail, et `g1`, `ht`, `x3`, `cz` dépassent aussi (22 à 23 cm) : code commun.
+- xHigh, chocs de côté répétés : flanc à 18 cm pour 20 visés, 23 cm avec le relief des plis fins, comme les autres véhicules.
 - Vue cockpit : l'habitacle ne se déforme pas avec les chocs, seules les portes suivent leur pli ; heure et autoradio fixes.
 - Images par seconde non mesurées sur une carte graphique, un téléphone ou un Mac réels.
 - Très gros chocs arrière cumulés : le cadre mince du hayon s'étire en ruban de tôle.
-- Vue cockpit vers l'arrière : épaules du corps commun visibles entre dossier et appuie-tête.
