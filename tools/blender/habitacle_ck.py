@@ -33,6 +33,7 @@ PILOTE = ('drv', 'helm', 'visor', 'arm', 'leg')
 
 # Fiche d'un véhicule : volant (centre, inclinaison de l'axe sur l'horizontale, rayon ; m, axes de Blender), lois des bras
 # (bras.json : pivot et inclinaison), levier (base du soufflet et centre du pommeau), miroir (centre, rayon), noir (gain des matières sombres), ciel (hauteur, gain de plus au-dessus : sous le toit, seul le renvoi du sol éclaire), jante=1 (garder la jante du modèle : volant à méplat), auto=1 (sélecteur immobile : la main s'y pose, rien ne bouge), meplat=(distance du centre au plat, rayon de raccord, place la plus basse des mains en degrés ; repère du kit) : la jante refaite suit ce méplat et les mains s'arrêtent avant son coin, et correspondance matière du modèle -> matière du kit.
+# molette (facultatif) : commande de boîte ronde à la place du levier : centre sur le panneau, axe vers le conducteur, rayon, avancées mini et maxi.
 FICHES = {
     'g1': dict(volant=((.305, .335, .875), 65.1, .1755), bras='x4', levier=((.245, 0., .338), (.250, .005, .606)), miroir=((.296, 0., 1.248), .13), noir=2.2, ciel=(1.13, 3.),
                mat={'g1_vinyle': 'ck_vinyl', 'g1_simili': 'ck_leather', 'g1_noir': 'ck_plastic', 'chrome': 'ck_chrome', 'plate': 'ck_mark',
@@ -67,6 +68,11 @@ FICHES = {
                mat={'u3skai': 'ck_vinyl', 'u3noir': 'ck_plastic', 'u3tissu': 'ck_fabric', 'u3ciel': 'ck_fabric', 'plate': 'ck_mark', 'chrome': 'ck_chrome', 'u3rouge': 'ck_red'}),
     'x4': dict(volant=((.180, .355, 1.275), 65., .176), bras='x4', levier=((.145, -.015, .930), (.100, -.015, 1.100)), miroir=((.450, 0., 1.690), .13), noir=2.2, ciel=(1.66, 1.),
                mat={'dashm': 'ck_vinyl', 'tissux4': 'ck_vinyl', 'silver': 'ck_alu', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'ciel': 'ck_fabric', 'bois': 'ck_plastic', 'suit': 'ck_red'}),
+    # Balèze : pas de levier, une molette au tableau ; la main s'y pose (pommeau, devant la molette) et la bascule à peine (base au milieu)
+    'rm': dict(volant=((1.035, .420, 1.300), 65., .185), bras='x4', levier=((1.150, .219, 1.128), (1.056, .216, 1.202)), molette=((1.1588, .220, 1.1301), (-.991, -.080, .100), .034, (.0045, .040)),
+               miroir=((1.090, 0., 1.748), .15), noir=2.2, ciel=(1.62, 3.),
+               mat={'rmnoir': 'ck_vinyl', 'rmcuir': 'ck_leather', 'rmtapis': 'ck_fabric', 'rmchamp': 'ck_plastic', 'dark': 'ck_plastic', 'dark.hl': 'ck_plastic', 'chromeb': 'ck_chrome',
+                    'plate': 'ck_mark', 'rmecran': 'ck_mark', 'rmfil': 'ck_fabric', 'rmglace': 'ck_mirror', 'suit': 'ck_red'}),
 }
 
 
@@ -309,6 +315,11 @@ def main():
     lev = Piece('levier', None, dict(base=[round(float(v), 4) for v in jeu(F['levier'][0])], pommeau=[round(float(v), 4) for v in jeu(F['levier'][1])]))
 
     def du_levier(p):                                                     # sommets (jeu) dans le cône étroit qui entoure soufflet et tige
+        if F.get('molette'):                                              # ou dans le cylindre de la molette
+            o, d, r, h = F['molette']
+            q = p[..., (2, 0, 1)] / VSC - np.array(o)
+            e = q @ (np.array(d) / np.linalg.norm(d))
+            return (e > h[0]) & (e < h[1]) & ((q * q).sum(-1) - e * e < r * r)
         t = (p[..., 1] - lb[2]) / (lk[2] - lb[2])
         a = lb + (lk - lb) * t[..., None]
         return (t > -.002) & (np.hypot(p[..., 2] - a[..., 0], p[..., 0] - a[..., 1]) < VSC * (.072 - .036 * np.clip(t, 0, 1.2)))
