@@ -25639,13 +25639,13 @@ def o3_feuillures(S,X):
             L.append(q)
         bm.verts.ensure_lookup_table();P=np.array([tuple(g.matrix_world@bm.verts[i].co) for i in L]);bm.free();k=len(P)
         if not X:     # un point sur deux, sauf dans les angles
-            t=[(P[(i+1)%k]-P[i])/max(np.linalg.norm(P[(i+1)%k]-P[i]),1e-6) for i in range(k)];s=[i for i in range(k) if 'glassq' in g.name and P[i][0]<-.94 or i%(2 if 'glassq' in g.name else 4)==0 or t[i]@t[i-1]<.94];P=P[s];k=len(P)
+            t=[(P[(i+1)%k]-P[i])/max(np.linalg.norm(P[(i+1)%k]-P[i]),1e-6) for i in range(k)];s=[i for i in range(k) if 'glassq' in g.name and P[i][0]<-.94 or i%(2 if 'glassq' in g.name else 4)==0 or t[i]@t[i-1]<(.94 if 'glassr' not in g.name else .992)];P=P[s];k=len(P)
         N_=K.nrm(P);T=np.roll(P,-1,0)-np.roll(P,1,0);T/=np.linalg.norm(T,axis=1)[:,None];O=np.cross(T,N_);c=P.mean(0)
         if ((P-c)*O).sum()<0:O=-O
         AU=np.concatenate([q for j,q in enumerate(PG) if j!=ig]);W_=np.full(k,.045)      # bord caché : jusqu'à 45 mm derrière la garniture, sans jamais approcher une autre vitre
         for i in range(k):
             while W_[i]>.018 and np.linalg.norm(AU-(P[i]+O[i]*W_[i]),axis=1).min()<.016:W_[i]-=.003
-        A=P-O*.0050-N_*.0012;B=K.snap(P+O*W_[:,None],6);B=B-K.nrm(B)*.0062;lo=[];hi=[]
+        A=P-O*.0050-N_*.0012;B=K.snap(P+O*W_[:,None],6);B=B-K.nrm(B)*(.0012+.11*W_)[:,None];lo=[];hi=[]
         for i in range(k):
             j=(i+1)%k;(lo if 'glassd' in g.name and (P[i][2]+P[j][2])/2<.897 else hi).append((i,j,k+j,k+i))
         V=[tuple(q) for q in np.r_[A,B]];G=np.array((c[0]*.4-.10,0.,.95))
