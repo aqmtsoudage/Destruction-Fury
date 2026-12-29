@@ -7418,3 +7418,14 @@ Claude Code · `claude/loving-noether-43bc1m` · base `0efff42d` · Web et Godot
 - **Contrôles faits.** Silhouettes fermées, quatre vues : 0 point d'écart dans les deux qualités. WHEELCLASH 0. Lancer de rayons depuis trois points de l'habitacle : la planche n'est plus rencontrée de dos.
 - **Fiches du menu** refaites (`docs/fiches`, `assets/ui/fiches`).
 - **État.** Étanchéité, poste de conduite, chocs, lots et coût relancés sur cette version ; résultats dans l'entrée suivante.
+
+## 29 décembre 2026 — Volvic 242 (`wg`) : surfaces confondues écartées, `main` fusionné
+
+Claude Code · `claude/loving-noether-43bc1m` · base : fusion de `main` à `558bb5a4` (PR 276 à 284) · Web et Godot · suite des deux entrées `wg` du 28 décembre
+
+- **Fusion.** Fiches `ht`, `x4` et `wg` gardées dans `docs/index.html`, `vehicle_types.gd` et `habitacle_ck.py` ; seules les données de `wg` diffèrent de `main`. Le rattachement des accessoires de porte par hauteur (PR 284) règle dans le code commun ce que `porte=('int','porte',None)` contournait ; les deux vont ensemble.
+- **Avant.** Des faces de matières différentes étaient posées au même plan, donc instables à l'écran : flancs des dossiers avant en Standard, dos de la banquette contre son panneau, glace du rétroviseur, cuvettes de poignée, repères de planche. Mesure sur le modèle exporté (projection sur une grille de 4 mm, écart sous 0,6 mm, même orientation) : 193 cm² en Standard, 173 cm² en xHigh.
+- **`tools/blender/blend_cars.py`, bloc `WG-BLOCK`.** `wg_planche`, `wg_console`, `wg_bouton` : repères et zones rouges à 0,8 mm au moins de leur fond ; `wg_sieges` : un rang de plus à la coque Standard, panneau de banquette 6 mm plus étroit ; `wg_portes` : cuvette à 1,7 mm ; `wg_divers` : glace à 1,8 mm ; `wg_moteur` : courroies 1,2 mm plus épaisses que les poulies. `hab_wg.glb` régénéré.
+- **Après.** 5 cm² en Standard, 26 cm² en xHigh, tournés vers le sol ou cachés dans le moteur. WHEELCLASH 0.
+- **Moteur capot fermé.** Web, Standard et xHigh : le moteur n'est pas dessiné capot fermé, il l'est dès que le capot part.
+- **État.** Étanchéité, poste de conduite, chocs et lots relancés sur cette version, dans les deux jeux ; résultats dans l'entrée suivante.

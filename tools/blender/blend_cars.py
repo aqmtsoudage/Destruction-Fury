@@ -4801,7 +4801,7 @@ def wg_moteur(S,m,X):
                 while len(h)>1 and (h[-1][0]-h[-2][0])*(p[1]-h[-2][1])-(h[-1][1]-h[-2][1])*(p[0]-h[-2][0])<=0:h.pop()
                 h.append(p)
             H+=h[:-1]
-        H=np.array(H)[::n(3,1)];ce=H.mean(0);u=(H-ce)/np.linalg.norm(H-ce,axis=1,keepdims=True);nb_=len(H);crisp(loft_rings(N,[[(x+dx,*(h+v*d)) for dx,d in((-.005,0),(.005,0),(.005,.006),(-.005,.006))] for h,v in zip(H,u)]+[[(x+dx,*(H[0]+u[0]*d)) for dx,d in((-.005,0),(.005,0),(.005,.006),(-.005,.006))]],CA,False),40)
+        H=np.array(H)[::n(3,1)];ce=H.mean(0);u=(H-ce)/np.linalg.norm(H-ce,axis=1,keepdims=True);nb_=len(H);crisp(loft_rings(N,[[(x+dx,*(h+v*d)) for dx,d in((-.005,0),(.005,0),(.005,.0072),(-.005,.0072))] for h,v in zip(H,u)]+[[(x+dx,*(H[0]+u[0]*d)) for dx,d in((-.005,0),(.005,0),(.005,.0072),(-.005,.0072))]],CA,False),40)
     # admission à gauche : quatre conduits, plénum, papillon, soufflet, débitmètre et boîtier de filtre
     pl=lambda x:W(x,.243,.338);PL_=[(.206,.300),(.264,.294),(.284,.312),(.284,.362),(.264,.380),(.214,.378),(.200,.362),(.200,.316)];co(AL,PL_,[(1.112,.985),(1.122,1),(1.540,1),(1.550,.985)],40,.338)
     if X:[co(AL,[(u-.004,.376),(u+.004,.376),(u+.003,.385),(u-.003,.385)],[(1.150,1),(1.510,1)]) for u in(.226,.254)]
@@ -4861,7 +4861,7 @@ def wg_aerateur(N,at,u,v,a,b,mats,X,nl=5,nv=2):
 def wg_bouton(N,mat,at,u,v,r,h,X,rep=None):
     """bouton tournant, repère blanc"""
     k=14 if X else 8;C=lambda q,e:[at(u+q*math.cos(t),v+q*math.sin(t),e) for t in np.linspace(0,math.tau,k,endpoint=False)];crisp(loft_rings(N,[C(r*1.12,0.),C(r*1.08,h*.25),C(r,h*.30),C(r*.92,h*.92),C(r*.82,h)],mat),40)
-    if rep:g1_plat(N,rep,at,[[(u-.0007,v+r*.15),(u+.0007,v+r*.15),(u+.0007,v+r*.75),(u-.0007,v+r*.75)]],h+.0004)
+    if rep:g1_plat(N,rep,at,[[(u-.0007,v+r*.15),(u+.0007,v+r*.15),(u+.0007,v+r*.75),(u-.0007,v+r*.75)]],h+.0014)
 def wg_planche(S,m,X):
     """planche : casquette couvrant combiné et pile centrale, coin droit arrondi, façade de boîte à gants plus basse, bandeau, aérateurs d'angle ; montre, radio-cassette"""
     q=wg_mats(m);VI,NO,CH,BL=q['VI'],q['NO'],q['CH'],q['BL'];RO=M('suit',(.55,.1,.04),0,.75);EC=M('wg_ecran',(.20,.24,.20),0,.35);N='dash';yd=.375;ve=(-.5,0.,.86)
@@ -4877,7 +4877,7 @@ def wg_planche(S,m,X):
     # combiné rectangulaire à bords évasés, fond noir en retrait
     zc=.862;C=lambda u,v,h:(.690-h,yd+u,zc+v);rr=lambda a,b,r:[tuple(p) for p in ml_fil([(-a,-b,r),(a,-b,r),(a,b,r),(-a,b,r)],.6)] if X else [(-a,-b),(a,-b),(a,b),(-a,b)]
     F=[[C(u,v,h) for u,v in rr(a_,b_,.004)] for a_,b_,h in((.1745,.0745,.036),(.1745,.0745,.0460),(.1735,.0735,.0470),(.1660,.0670,.0470),(.1640,.0650,.0440),(.1430,.0540,.0005))];crisp(g1_sens(loft_rings(N,F,NO,False),lambda c,n:-n.x if abs(n.x)>.7 else n.dot(Vector((c.x,yd,zc))-c)),30);g1_plat(N,NO,C,[rr(.1440,.0550,.004)],.0008)
-    w=math.radians;h=.0016;pt=lambda u0,v0,r,t:(u0-r*math.cos(w(t)),v0+r*math.sin(w(t)))
+    w=math.radians;h=.0020;pt=lambda u0,v0,r,t:(u0-r*math.cos(w(t)),v0+r*math.sin(w(t)))
     def grad(u,v,r,T,l,e,ra=None):
         out=[]
         for t in T:c,s=math.cos(w(t)),math.sin(w(t));out.append([(u-c*a-s*b,v+s*a-c*b) for a,b in(((ra or r)-l,-e/2),(ra or r,-e/2),(ra or r,e/2),((ra or r)-l,e/2))])
@@ -4885,17 +4885,17 @@ def wg_planche(S,m,X):
     def cercle(u,v,r):
         k=36 if X else 18;T=np.linspace(0,math.tau,k,endpoint=False);P=lambda q,e:[C(u+q*math.cos(t),v+q*math.sin(t),e) for t in T];g1_sens(loft_rings(N,[P(r,.0010),P(r-.0008,.0022),P(r-.0016,.0010)],VI,False),lambda c,n:-n.x)
     def aig(u,v,r,a0,a1,ai,src):
-        o=g1_plat(N,RO,C,[[(u+(p[0]-u),p[1]) for p in(lambda t:(lambda c,s:[(u-c*a-s*b,v+s*a-c*b) for a,b in((-r*.14,-.0013),(r,-.0008),(r,.0008),(-r*.14,.0013))])(math.cos(w(t)),math.sin(w(t))))(a0+(a1-a0)*ai)]],h+.0016);o['aig']=src[0]
-        CK_AIG[src[0]]=dict(max=src[1],a=(90-a0,90-a1),r=r,c=C(u,v,h+.0016),haut=C(u,v+1.,h+.0016),face=C(u,v,h+1.0016))
-        g1_plat(N,VI,C,[[(u+.0052*math.cos(t),v+.0052*math.sin(t)) for t in np.linspace(0,math.tau,12 if X else 7,endpoint=False)]],h+.0026)
+        o=g1_plat(N,RO,C,[[(u+(p[0]-u),p[1]) for p in(lambda t:(lambda c,s:[(u-c*a-s*b,v+s*a-c*b) for a,b in((-r*.14,-.0013),(r,-.0008),(r,.0008),(-r*.14,.0013))])(math.cos(w(t)),math.sin(w(t))))(a0+(a1-a0)*ai)]],h+.0018);o['aig']=src[0]
+        CK_AIG[src[0]]=dict(max=src[1],a=(90-a0,90-a1),r=r,c=C(u,v,h+.0018),haut=C(u,v+1.,h+.0018),face=C(u,v,h+1.0018))
+        g1_plat(N,VI,C,[[(u+.0052*math.cos(t),v+.0052*math.sin(t)) for t in np.linspace(0,math.tau,12 if X else 7,endpoint=False)]],h+.0030)
     vt=.004;tx=lambda s,u,v,l,b:g1_txt(N,BL,s,lambda p,q,e:C(u-p,v+q,e),l,b,h,res=1)
     cercle(.0850,vt,.0350);tk=[213-246*i/7 for i in range(8)];grad(.0850,vt,.0270,tk,.0050,.0010);aig(.0850,vt,.0245,213.,-33.,.12,('rpm',7000.))
-    g1_plat(N,BL,C,[[pt(.0850,vt,r_,t) for r_,t in((.0215,tk[6]),(.0272,tk[6]),(.0272,tk[7]),(.0215,tk[7]))]],h+.0002)
+    g1_plat(N,BL,C,[[pt(.0850,vt,r_,t) for r_,t in((.0215,tk[6]),(.0272,tk[6]),(.0272,tk[7]),(.0215,tk[7]))]],h+.0010)
     cercle(0.,vt,.0430);sp=[228-278*i/9 for i in range(10)];grad(0.,vt,.0310,sp,.0048,.0011);aig(0.,vt,.0290,258.9,-50.,.0,('kmh',200.))
     cercle(-.0830,vt,.0340);tw=[np.linspace(150,206,7),np.linspace(30,-26,7)]
     for T_,u0 in zip(tw,(-.0700,-.0960)):
-        g1_plat(N,BL,C,[[pt(u0,vt-.001,r_,t) for r_,t in((.0168,T_[i]),(.0196,T_[i]),(.0196,T_[i+1]),(.0168,T_[i+1]))] for i in range(1,6)],h);g1_plat(N,RO,C,[[pt(u0,vt-.001,r_,t) for r_,t in((.0168,T_[i]),(.0196,T_[i]),(.0196,T_[i+1]),(.0168,T_[i+1]))] for i in((0,) if u0>-.08 else (5,))],h+.0002)
-    aig(-.0700,vt-.001,.0160,206.,150.,.45,('temp',1.));g1_plat(N,RO,C,[[pt(-.0960,vt-.001,.0160,-6),pt(-.0960,vt-.001,.0018,84),pt(-.0960,vt-.001,.0018,-96)]],h+.0016)
+        g1_plat(N,BL,C,[[pt(u0,vt-.001,r_,t) for r_,t in((.0168,T_[i]),(.0196,T_[i]),(.0196,T_[i+1]),(.0168,T_[i+1]))] for i in range(1,6)],h);g1_plat(N,RO,C,[[pt(u0,vt-.001,r_,t) for r_,t in((.0168,T_[i]),(.0196,T_[i]),(.0196,T_[i+1]),(.0168,T_[i+1]))] for i in((0,) if u0>-.08 else (5,))],h+.0010)
+    aig(-.0700,vt-.001,.0160,206.,150.,.45,('temp',1.));g1_plat(N,RO,C,[[pt(-.0960,vt-.001,.0160,-6),pt(-.0960,vt-.001,.0018,84),pt(-.0960,vt-.001,.0018,-96)]],h+.0018)
     S['ckw']=[[C(.0840-.0135*(i+a),-.0405-.0095*b,h) for a,b in((0,1),(.86,1),(.86,0),(0,0))] for i in range(8)][:8]
     g1_plat(N,VI,C,[[(.0840-.0135*(i+.86),-.0500),(.0840-.0135*i,-.0500),(.0840-.0135*i,-.0405),(.0840-.0135*(i+.86),-.0405)] for i in range(8 if not X else 0,12)],h)
     if X:
@@ -4913,11 +4913,11 @@ def wg_planche(S,m,X):
     B_=lambda u,v,h_:A(.010+u,.886+v,h_);g1_bloc(N,NO,B_,0.,0.,.1060,.0320,-.002,.0025,.001 if X else 0);g1_bloc(N,VI,B_,0.,0.,.0910,.0260,.0025,.0075,.001 if X else 0);wg_bouton(N,NO,lambda u,v,h_:B_(u,v,h_+.0075),.0740,.0080,.0085,.012,X,BL);g1_bloc(N,NO,B_,.0060,.0125,.0500,.0070,.0075,.0085);g1_bloc(N,EC,B_,.0260,-.0110,.0250,.0075,.0075,.0083)
     for i in range(4 if X else 2):
         for j in range(3 if X else 1):g1_bloc(N,NO,B_,(-.0160-.0170*i) if X else -.030-.035*i,(-.0170+.0090*j) if X else -.010,.0065 if X else .015,.0030 if X else .009,.0075,.0095)
-    if X:[g1_bloc(N,NO,B_,.0800-.0100*i,-.0130,.0030,.0085,.0075,.0098) for i in range(2)];g1_plat(N,BL,B_,[[(.0350,.0190),(.0050,.0190),(.0050,.0205),(.0350,.0205)]],.0079)
+    if X:[g1_bloc(N,NO,B_,.0800-.0100*i,-.0130,.0030,.0085,.0075,.0098) for i in range(2)];g1_plat(N,BL,B_,[[(.0350,.0208),(.0050,.0208),(.0050,.0222),(.0350,.0222)]],.0088)
     for u in(.0560,-.0500):wg_aerateur(N,A,u,.815,.0470,.0230,(VI,NO,CH),X,6,4);g1_bloc(N,CH,A,u+.0530,.815,.0016,.0170,0.,.0050)
     # boîte à gants : volet, serrure ronde
     g1_relief(N,VI,[rr(.2240,.0345,.006)],lambda u,v,h_:Ap(-.4150+u,.8180+v,h_),-.003,.0050,.0015 if X else 0);k=18 if X else 10;G=lambda u,v,h_:Ap(-.4150+u,.8180+v,h_+.0050)
-    ob=loft_rings(N,[[G(r*math.cos(t),r*math.sin(t),e) for t in np.linspace(0,math.tau,k,endpoint=False)] for r,e in((.0250,0.),(.0235,.0030),(.0200,.0030),(.0180,.0006))],NO,False);g1_sens(ob,lambda c,n:-n.x);g1_plat(N,NO,G,[[(.0185*math.cos(t),.0185*math.sin(t)) for t in np.linspace(0,math.tau,k,endpoint=False)]],.0008);loft_rings(N,[[G(r*math.cos(t),r*math.sin(t),e) for t in np.linspace(0,math.tau,k,endpoint=False)] for r,e in((.0125,.0006),(.0120,.0060),(.0100,.0070))],CH);g1_plat(N,NO,G,[[(-.0010,-.0060),(.0010,-.0060),(.0010,.0060),(-.0010,.0060)]],.0074)
+    ob=loft_rings(N,[[G(r*math.cos(t),r*math.sin(t),e) for t in np.linspace(0,math.tau,k,endpoint=False)] for r,e in((.0250,0.),(.0235,.0030),(.0200,.0030),(.0180,.0006))],NO,False);g1_sens(ob,lambda c,n:-n.x);g1_plat(N,NO,G,[[(.0185*math.cos(t),.0185*math.sin(t)) for t in np.linspace(0,math.tau,k,endpoint=False)]],.0008);loft_rings(N,[[G(r*math.cos(t),r*math.sin(t),e) for t in np.linspace(0,math.tau,k,endpoint=False)] for r,e in((.0125,-.0020),(.0120,.0060),(.0100,.0070))],CH);g1_plat(N,NO,G,[[(-.0010,-.0060),(.0010,-.0060),(.0010,.0060),(-.0010,.0060)]],.0074)
 def wg_console(S,m,X):
     """console trapézoïdale à cadre rembourré : allume-cigare, interrupteurs, témoin de ceinture, chauffage, vide-poches ouvert ; levier à soufflet étagé, frein à main entre les sièges"""
     q=wg_mats(m);VI,NO,CH,BL,MO=q['VI'],q['NO'],q['CH'],q['BL'],q['MO'];RO=M('suit',(.55,.1,.04),0,.75);N='dash';w=lambda z:.158+.034*(z-.452)/.30
@@ -4928,10 +4928,10 @@ def wg_console(S,m,X):
     A=lambda u,v,h:(.603+(v-.576)*.064-h,u,v)
     g1_bloc(N,NO,A,0.,.6735,.1460,.0235,-.001,.0022);g1_bloc(N,NO,A,0.,.6120,.1420,.0310,-.001,.0018);B=lambda u,v,h:A(u,v,h+.0022)
     wg_bouton(N,VI,B,.1180,.6735,.0125,.0170,X,BL)
-    for u,mt in((.0430,NO),(-.0160,RO),(-.0480,CH)):g1_bloc(N,VI,B,u,.6735,.0120,.0190,0.,.0060,.001 if X else 0);g1_plat(N,BL if mt is CH else mt if mt is RO else BL,B,[[(u-.0040,.6640),(u+.0040,.6640),(u+.0040,.6700),(u-.0040,.6700)]],.0066)
+    for u,mt in((.0430,NO),(-.0160,RO),(-.0480,CH)):g1_bloc(N,VI,B,u,.6735,.0120,.0190,0.,.0060,.001 if X else 0);g1_plat(N,BL if mt is CH else mt if mt is RO else BL,B,[[(u-.0040,.6640),(u+.0040,.6640),(u+.0040,.6700),(u-.0040,.6700)]],.0074)
     g1_bloc(N,RO,B,-.0880,.6735,.0130,.0200,0.,.0025)
     if X:[g1_bloc(N,VI,B,u,.6735,.0008,.0230,0.,.0010) for u in(.0800,.0130,-.0680,-.1110)]
-    for u,v,l,mt in((.0850,.6240,.036,NO),(.0850,.6030,.036,NO),(-.0180,.6250,.030,RO),(-.0180,.6050,.030,RO)):g1_bloc(N,VI,B,u,v,l,.0026,0.,.0010);g1_plat(N,mt if mt is RO else BL,B,[[(u-l,v+.0040),(u+l,v+.0040),(u+l,v+.0050),(u-l,v+.0050)]],.0003);g1_bloc(N,VI,B,u+l*(.8 if mt is NO else -.2),v,.0042,.0062,0.,.0095,.001 if X else 0)
+    for u,v,l,mt in((.0850,.6240,.036,NO),(.0850,.6030,.036,NO),(-.0180,.6250,.030,RO),(-.0180,.6050,.030,RO)):g1_bloc(N,VI,B,u,v,l,.0026,0.,.0010);g1_plat(N,mt if mt is RO else BL,B,[[(u-l,v+.0040),(u+l,v+.0040),(u+l,v+.0050),(u-l,v+.0050)]],.0014);g1_bloc(N,VI,B,u+l*(.8 if mt is NO else -.2),v,.0042,.0062,0.,.0095,.001 if X else 0)
     wg_bouton(N,VI,B,-.0960,.6120,.0130,.0180,X,BL)
     # levier : soufflet carré étagé, tige chromée, pommeau rond
     base=np.array((.392,0.,.440));top=np.array((.358,.004,.615));ax=lambda t:base+(top-base)*t;carre=lambda c,a,z:[(c[0]+x*a,c[1]+y*a,z) for x,y in(ml_fil([(-1,-1,.30),(1,-1,.30),(1,1,.30),(-1,1,.30)],.6) if X else [(-1,-1),(1,-1),(1,1),(-1,1)])];E=[]
@@ -4961,7 +4961,7 @@ def wg_sieges(S,m,X):
     q=wg_mats(m);TI,VI,MO,NO,CH=q['TI'],q['VI'],q['MO'],q['NO'],q['CH'];SUIT=M('suit',(.55,.1,.04),0,.75);yd=.375;N='seat'
     def coque(o,l,n,lg,la,taille,bout,R,u1=1.,bord=None):
         o,l,n=[np.array(v,float) for v in (o,l,n)];tw=pchip(taille);H=[]
-        for u in((0,bout[0]*.25,bout[0],.35,.65,*(x for x in(1-bout[1],1-bout[1]*.4,1.) if x<u1),u1) if X else (0,bout[0],.65,u1)):
+        for u in((0,bout[0]*.25,bout[0],.35,.65,*(x for x in(1-bout[1],1-bout[1]*.4,1.) if x<u1),u1) if X else (0,bout[0],.28,.65,u1)):
             e=max(0.,(bout[0]-u)/bout[0],(u-1+bout[1])/bout[1]);co=math.sqrt(max(0.,1-e*e*.96));w=la/2*float(tw(u));H.append((lg*u+(-.007 if u==0 else .007 if u==1 else 0),(w-bord*.8*(1-co) if bord else w*(.62+.38*co))+.007))
         P=[(u,-w) for u,w in H]+[(u,w) for u,w in H[::-1]];c=lg*u1/2;loft_rings(N,[[tuple(o+l*(c+(u-c)*e)+np.array([0,1.,0])*w*e+n*h) for u,w in P] for h,e in R],VI,True)
     dos=((0,.93),(.25,1.),(.60,.98),(.86,.88),(1,.80));jd=((0,.7),(.3,1.15),(.65,1.),(.9,.4),(1,.2));ass=((0,.93),(.45,1.),(1,.98));tt=((0,.90),(.5,1.),(1,.93));pl=2 if X else 0
@@ -4981,7 +4981,7 @@ def wg_sieges(S,m,X):
     coussin((-.965,0,.385),la,na,.500,1.180,.115,taille=((0,.98),(1,1.)),bout=(.08,.14),mat=TI,cotes=(.14,.56) if X else (),bord=.055,creux=(.025,.18));coque((-.965,0,.385),la,na,.500,1.180,((0,.98),(1,1.)),(.08,.14),[(-.070,.95),(-.055,.985),(.016,1.)],1.,.055)
     coussin(o,l,n,.545,1.190,.105,taille=((0,.985),(1,1.)),bout=(.08,.12),mat=TI,cotes=(.17,.56) if X else (),bord=.050)
     if X:coussin(P(.150,.082),l,n,.300,.165,.040,0,0,((0,.96),(1,1.)),(.12,.14),mat=TI)
-    loft_rings(N,[[P(u,h,w) for u,w in((-.02,-.592),(.530,-.592),(.530,.592),(-.02,.592))] for h in(-.030,.030)],MO,True,False)
+    loft_rings(N,[[P(u,h,w) for u,w in((-.02,-.586),(.530,-.586),(.530,.586),(-.02,.586))] for h in(-.030,.030)],MO,True,False)
     for s in(1,-1):
         box(N,.030,.022,.070,(-.900,s*.105,.545),VI,0);box(N,.018,.020,.010,(-.900,s*.105,.585),SUIT,0)
         K=S['wgk'];T=[(-1.035,s*K.y(-1.035,1.27,.036),1.27),(-1.020,s*K.y(-1.02,1.10,.036),1.10),(-1.010,s*K.y(-1.01,.965,.040),.965)];crisp(loft_rings(N,[[(x+a,y_-s*b,z) for a,b in((-.023,0.),(.023,0.),(.023,.0022),(-.023,.0022))][::s] for x,y_,z in T],NO),30)
@@ -5023,7 +5023,7 @@ def wg_portes(S,m,X):
                 bl([(-.700,.700,.030,.030),(-.680,.700,.046,.032),(-.500,.708,.044,.026),(-.470,.708,.030,.024)]);px,pz=-.405,.815;cx,cz=-.300,.585
                 k=18 if X else 10;ob=loft_rings(N,[[at(-.330+r*math.cos(t),.470+r*math.sin(t),h) for t in np.linspace(0,math.tau,k,endpoint=False)] for r,h in((.056,BA),(.056,.001),(.055,.012),(.049,.013),(.046,.008),(.001,.008))],NO,False);g1_sens(ob,lambda c,v,sd=sd:-v.y*sd)
             # palette d'ouverture dans sa cuvette
-            f=rec(px-.048,px+.048,pz-.030,pz+.030);rel(VI,f,BA,.0065,.002);rel(NO,rec(px-.040,px+.040,pz-.022,pz+.022),BA,.0072);rel(CH,rec(px-.006,px+.006,pz-.017,pz+.017),BA,.0110,.002)
+            f=rec(px-.048,px+.048,pz-.030,pz+.030);rel(VI,f,BA,.0065,.002);rel(NO,rec(px-.040,px+.040,pz-.022,pz+.022),BA,.0082);rel(CH,rec(px-.006,px+.006,pz-.017,pz+.017),BA,.0110,.002)
             # manivelle
             g1_rev(VI,[(.024,BA),(.024,-.004),(.022,.012),(.012,.018)],at(cx,cz,0.),(0,-sd,0),14 if X else 8,45,N);g1_tuyau(VI,[at(cx,cz,BA),at(cx,cz,.014),at(cx-.045,cz+.022,.020),at(cx-.092,cz+.046,.022),at(cx-.092,cz+.046,.046)],[(0.,.0085),(.18,.0085),(.36,.0085),(.60,.0072),(.80,.0068),(.84,.0110),(1.,.0095)],10 if X else 6,nom=N)
             a_,b_=bord(.900);x=(a_+.035) if not av else a_+.055;y=K.y(x,.930,.045);g1_tige(N,NO,[(x,sd*K.y(x,.900,.0045),.900),(x,sd*K.y(x,.905,.020),.905),(x,sd*(y-.004),.925),(x,sd*y,.975)],.0045,8 if X else 5)
@@ -5039,7 +5039,7 @@ def wg_divers(S,m,X):
     for s in(1,-1):wg_nappe('seat',[[(x,y,.3085) for y in(s*.160,s*.590)] for x in(-.12,-.46)],q['MO'],(-.3,0.,1.5))
     # rétroviseur
     c=np.array((.372,0.,1.262));yw=.17;fx=np.array((math.cos(yw),-math.sin(yw),0));ly=np.array((math.sin(yw),math.cos(yw),0));Q=[tuple(p) for p in ml_fil([(-.112,-.028,.012),(.112,-.028,.012),(.112,.030,.012),(-.112,.030,.012)],.5 if X else .9)];L_=lambda u,v,h:tuple(c+ly*u+fx*h+np.array((0,0,1.))*v)
-    crisp(loft_rings(N,[[L_(u*k,v*k,h) for u,v in Q] for h,k in((-.004,.96),(-.002,1.),(.010,.98),(.026,.78))],NO),40);g1_plat(N,CH,lambda u,v,h:L_(u*.93,v*.90,-.0040-h),[Q],.0006);zc=lambda x,y,e:K.z(x,y,.022)-e;rod(N,tuple(c+(.020,0,.010)),(.420,0.,zc(.420,0,.004)),.0065,NO,8 if X else 5);box(N,.044,.036,.012,(.420,0.,zc(.420,0,.004)),NO,.003 if X else 0,seg=1)
+    crisp(loft_rings(N,[[L_(u*k,v*k,h) for u,v in Q] for h,k in((-.004,.96),(-.002,1.),(.010,.98),(.026,.78))],NO),40);g1_plat(N,CH,lambda u,v,h:L_(u*.93,v*.90,-.0040-h),[Q],.0018);zc=lambda x,y,e:K.z(x,y,.022)-e;rod(N,tuple(c+(.020,0,.010)),(.420,0.,zc(.420,0,.004)),.0065,NO,8 if X else 5);box(N,.044,.036,.012,(.420,0.,zc(.420,0,.004)),NO,.003 if X else 0,seg=1)
     for y0,y1 in((.110,.560),(-.560,-.110)):
         G_=[[(x,y,zc(x,y,e)) for x,e in((.412,.006),(.418,.016),(.408,.025),(.330,.023),(.262,.022),(.250,.014),(.262,.005),(.330,.0055))] for y in np.r_[y0,np.linspace(y0+.012,y1-.012,5 if X else 3),y1]]
         for j in(0,-1):G_[j]=[(x+(.334-x)*.12,y,z) for x,y,z in G_[j]]
