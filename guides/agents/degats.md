@@ -66,7 +66,7 @@ Modèle à clé `tient` : une tôle de structure sépare le moteur, l'habitacle,
 | `capot`, `hcb`, `hcr` | contour du capot vu de dessus ; hauteur basse de sa retombée avant ; bord arrière creux, `[[z, \|x\|], …]` du milieu au coin |
 | `gate`, `gaten` | contour du hayon ; seuil de normale de la tôle prise (`-2.` : toute la tôle du contour) |
 | `lat` | portes et ailes sur leurs vrais joints : `[genre, demi-largeur mini ou bord intérieur vu de dessus, z, y, z, y, …]`, contours convexes, dans l'ordre portes puis ailes |
-| `mur` | peau de la caisse en cases de 10 cm (`g1_mur`) : demi-largeurs du flanc et hauteurs du toit ; l'habitacle et le pilote restent derrière elle, si enfoncée soit-elle. **Inutile dans la fiche** : elle est mesurée sur le modèle de chaque véhicule (voir ci-dessous) ; une fiche qui la déclare la garde. |
+| `mur` | peau de la caisse en cases de 10 cm (`g1_mur`) : demi-largeurs du flanc et hauteurs du toit ; l'habitacle et le pilote restent derrière elle, si enfoncée soit-elle. **Inutile dans la fiche** : elle est mesurée sur le modèle de chaque véhicule (voir ci-dessous) ; une fiche qui la déclare la garde. À déclarer si le toit ou les flancs sont en matière noire (`btrim`), que la mesure ignore (`rd_mur`) |
 | objet `moteur`, `pal`, `tab` | moteur modelé : matières `mo_*`, réduites à deux finitions et une palette ; `tab` est le x du tablier. Sans `tab`, l'objet `moteur` reste une pièce ordinaire (`u8`, `dp`, `mx`, `ct`) et le jeu pose le moteur commun entre les tôles du modèle. |
 | objet `capot` | doublure du capot, à déclarer dans `tient` |
 | `aonu`, `hidao` | occlusion d'une tôle vue seulement un ouvrant parti, calculée sans le panneau qui la couvre ; pièces cachées ombrées par leurs propres parois |
@@ -81,8 +81,20 @@ Règles des deux jeux pour ces modèles :
 - Un phare ou un feu dont le recul avant réduction dépasse 45 cm (`amz`, `_an_mz`) est broyé et disparaît (`lightFlat`, `_light_flat`). La tôle visible recule bien moins : ne pas comparer ce seuil au recul affiché.
 - Une roue repoussée bute au fond de son passage.
 - Une pièce du capot ou du hayon part entière : `lo.s` y est le côté de pli, tiré au sort, pas un côté d'appartenance.
+- **Vitre emportée par une porte** : quand le contour de l'ouvrant monte jusqu'au toit (`lat`), la vitre part en entier avec la porte, sans éclats suspendus, et le joint d'un seul tenant qui en fait le tour la suit (`panTakes`, `_takes_pane`, `_sup_seal`). Une porte coupée sous la vitre laisse le cadre sur la caisse : la vitre y reste.
+- **Quatre portes** : une matière déclarée `door` dans `tient` est partagée entre les portes d'un même côté, morceau par morceau, selon la longueur (`supOwn`, `_sup_own`).
 
 Une clé en mètres s'ajoute à `METRIC` (`tools/dfv_to_glb.py`) et à la liste de `vScale` (`docs/index.html`), sinon elle reste à l'échelle réelle. Contrôle : `node tools/regression/etancheite_web.js ids=<id> q=1`, puis `q=3`, chacun sur trois tirages (`graine=4242`, `1111`, `7777`) : les plis dépendent du hasard.
+
+### Refermer un véhicule livré, sans `tient` (exemple `hc`)
+
+`cell` garde les parois sur la caisse et `moteur` avec `tab` donne le bloc rigide ; ne pas ajouter `tient` à moitié. Pièges mesurés :
+
+- Une tôle à une seule face qui ressort par un pli est vue de dos, donc transparente : deux faces, ou au moins 4 cm sous la tôle.
+- Les parois se recouvrent d'au moins 5 cm là où la caisse plie : retour de voûte derrière l'aile, seuil derrière la porte.
+- Un toit doublé par de grandes facettes s'ouvre quand il s'enfonce : recouper les arêtes longues.
+- Un contrôle sur la voiture pliée doit rendre opaques les vitres cassées et garder la vitre à sa place d'origine : sinon l'habitacle vu par la fenêtre compte comme un trou.
+- Mesurer dans les deux jeux : les fentes de `hc` au choc de côté n'existaient que sous Godot, où les plis tombent ailleurs.
 
 ## Habitacle retenu sous la tôle (tous les véhicules)
 

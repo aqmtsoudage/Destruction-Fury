@@ -4457,14 +4457,22 @@ def hullfix_ht(body,S=None):
     kit.hole(G['tl'],HT_TLD,GB,.02,grow=.003);kit.hole(G['pk'],R_,PA,.013,pair=False)
     kit.hole(G['sl0'],R_,PA,.03,pair=False);kit.hole(G['sl1'],R_,PA,.03);kit.hole(G['vent'],R_,PA,.025);kit.hole(G['hd'],Y_,PA,.013)
     kit.cut.append(dict(Q=kit.flat(G['ex'],R_)[0],fr=ht_fr(R_),t=(1.90,2.2),rim=PA,depth=.03,pair=True,zmin=None))
-    return ht_body(S,body,list(body.data.materials)[:3])
+    r=ht_body(S,body,list(body.data.materials)[:3]);me=body.data;nm=[q.name.split('.')[0] for q in me.materials];n=len(nm)
+    # habillage des ouvertures qui part avec un ouvrant (clé tient) : garniture d'aile, retour du bas de vitre de porte, retour de la lunette
+    for q,k in((body.data.materials[2],'aile'),(GB,'porte'),(GB,'volet')):c=q.copy();c.name=q.name.split('.')[0]+'.'+k;me.materials.append(c)
+    for f in me.polygons:
+        x,y,z=f.center;a=nm[f.material_index]
+        if a=='trim' and .78<x<1.63 and abs(y)>.578:f.material_index=n
+        elif a=='grillebg' and -.40<x<.67 and abs(y)>.60 and z<.930:f.material_index=n+1
+        elif a=='grillebg' and x<-1.50 and abs(y)<.69 and z>.93:f.material_index=n+2
+    return r
 def ht_x(S,m):
     """Golf IV R32 : vitrages au contour exact dans leur baie, optiques encastrées, calandre à lames, trois prises d'air, feux enveloppants, sorties d'échappement
     dans leur découpe, plaque, lignes d'ouvrants ; toutes les cotes viennent du dessin the-blueprints 7558 (HT_C), l'aspect des photos"""
     mm_(m);L=S['L'];X_=lambda d:L/2-d;PA=m['PA'];GL=m['GL'];CH=m['CH'];TR=m['TR'];GB=M('grillebg',(.008,.008,.008),0,.6);K=S['skin'];kit=S['kit'];G=S['geo'];F_,R_,Y_,T_=(1,0,0),(-1,0,0),(0,1,0),(.45,0,.89);P=kit.patch;hx=lambda y,z,v='f':float(kit.pts([(y,z)],v)[0][{'f':0,'r':0,'s':1,'t':2}[v]])
     # --- vitrages : joint noir au ras de la caisse, verre bordé
     for o,i,d,pr,h in(('wso','wsi',T_,False,.10),('rgo','rgi',R_,False,.055),('dgo','dgi',Y_,True,.09),('qgo','qgi',Y_,True,.09)):
-        P('trim',GB,G[o],d,-.003,h,grow=.002,pair=pr,hole=G[i]);P('glassw' if o=='wso' else 'glass'+o[0],GL,G[i],d,-.0015,h,pair=pr,skirt=.004)
+        ob_=P('trim',GB,G[o],d,-.003,h,grow=.002,pair=pr,hole=G[i]);hti_bas(ob_) if o=='dgo' and S.get('tient') else None;P('glassw' if o=='wso' else 'glass'+o[0],GL,G[i],d,-.0015,h,pair=pr,skirt=.004)
     # --- optiques avant : cuvelage argenté, deux projecteurs cerclés, clignotant entre les deux
     LG=M('lgl',(.62,.63,.65),1,.22);D=(.92,.39,0)
     P('bezel',LG,G['lamp'],D,-.007,.035,skirt=.02);P('bezel',GB,G['lamp'],D,0,.10,grow=.008,along=.044)      # fond de l'ouverture : sans lui on voit à travers la voiture par le jeu autour de l'optique
@@ -4520,7 +4528,7 @@ def ht_x(S,m):
     ys=np.linspace(-.545,.545,41 if XQX else 27);rings=[]
     for y in ys:
         t=abs(y)/.545;f=1-float(_ss((t-.84)/.16));x0=-1.49-.02*t;zt=hx(x0,y,'t');xt=-1.672+.05*t**2.2;xt=x0+(xt-x0)*(.45+.55*f);sl=-.105;zz=lambda x:zt+sl*(x0-x)-.020*(1-f)*((x0-x)/(x0-xt))
-        rings.append([(x0,y,zt-.010),(x0-.01,y,zt+.0015*f),((x0+xt)/2,y,zz((x0+xt)/2)+.003*f),(xt+.014,y,zz(xt)+.001),(xt+.003,y,zz(xt)-.004),(xt,y,zz(xt)-.011),(xt+.006,y,zz(xt)-.020*f-.004),(xt+.05,y,zz(xt)-.026*f-.006),(x0-.05,y,zt-.040)])
+        rings.append([(x0,y,zt-.010),(x0-.01,y,zt+.0015*f),((x0+xt)/2,y,zz((x0+xt)/2)+.003*f),(xt+.014,y,zz(xt)+.001),(xt+.003,y,zz(xt)-.004),(xt,y,zz(xt)-.011),(xt+.006,y,zz(xt)-.020*f-.004),(xt+.05,y,max(zz(xt)-.026*f-.006,hx(xt+.05,y,'t')-.007)),(x0-.05,y,max(zt-.040,hx(x0-.05,y,'t')-.030))])      # dos noyé à 30 mm sous la tôle : il ne descend pas dans l'habitacle
     loft_rings('spoiler',rings,PA);lens_rect('tl',-1.6745,0,1.3565,.24,.010,.006,m['LT'],-1,None,.001,.0)
     # --- essuie-glaces, antenne
     a=kit.pts([(0,1.0)],'r')[0];b=kit.pts([(-.40,1.022)],'r')[0];rod('wip',(a[0]-.020,.02,1.004),(b[0]-.016,-.40,1.022),.007,TR,6);cyl('wip',.014,.03,(a[0]-.008,.02,1.004),(0,math.pi/2,0),TR,12)
@@ -4543,7 +4551,7 @@ def ht_x(S,m):
         for x in(-.415,-.25):cyl('hdl',.012,.03,(x,sd*(y-.002),.799),(math.pi/2,0,0),PA,10)
     seam_side(S,[(L/2+1.5475-.080*math.cos(t),.8325+.080*math.sin(t)) for t in np.linspace(0,2*math.pi,28,endpoint=False)],w=.005,off=.0015,step=.03,closed=True,sides=(-1,))
     for sd in(1,-1):
-        MS=[(0.798,0.513,0.024,0.959,0.0315),(0.806,0.516,0.042,0.963,0.0495),(0.828,0.517,0.052,0.965,0.0585),(0.85,0.518,0.06,0.966,0.0645),(0.89,0.515,0.062,0.967,0.0665),(0.93,0.508,0.058,0.966,0.0645),(0.962,0.499,0.048,0.963,0.0575),(0.984,0.489,0.032,0.959,0.0435),(0.994,0.483,0.014,0.955,0.0235)];mirror_sweep(S,m,sd,PA,MS,ex=3.0,n=24 if XQX else 18);mirror_glace(sd,m['DK'],MS,3.0,.818,.976)
+        MS=[(0.798,0.513,0.024,0.959,0.0315),(0.806,0.516,0.042,0.963,0.0495),(0.828,0.517,0.052,0.965,0.0585),(0.85,0.518,0.06,0.966,0.0645),(0.89,0.515,0.062,0.967,0.0665),(0.93,0.508,0.058,0.966,0.0645),(0.962,0.499,0.048,0.963,0.0575),(0.984,0.489,0.032,0.959,0.0435),(0.994,0.483,0.014,0.955,0.0235)];mirror_sweep(S,m,sd,PA,MS,ex=3.0,n=24 if XQX else 18);mirror_glace(sd,M('ht_glace',(.30,.32,.35),.9,.06),MS,3.0,.818,.976,nu=12 if XQX else 8,nv=8 if XQX else 4)
         mirror_foot(S,sd,TR,.485,.60,[(.775,.900,.955,1.),(.80,.905,.955,.9),(.835,.925,.955,.6)],name='mir')      # 'arm' serait rangé dans l'habitacle, masqué hors xHigh
 VBUMP=[(-.012,-.085),(.07,-.09),(.10,-.07),(.108,-.02),(.108,.03),(.10,.07),(.06,.085),(-.012,.08)]
 def wg_x(S,m):
@@ -4938,40 +4946,594 @@ def x4_ouvre(S,L_):
         for p in c.data.polygons:p.material_index=k
         cut(b,c)
     bm=bmesh.new();bm.from_mesh(b.data);bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.material_index==k],context='FACES');bm.to_mesh(b.data);bm.free();b.data.materials.pop(index=k);b.data.update();bpy.data.materials.remove(t)
-def x4_habitacle(S,m):
-    """Habitacle du Land Cruiser 76 AX d'après photos (webCG, catalogue du constructeur) : deux sièges avant à grand appuie-tête séparé, banquette arrière 60/40 à trois appuie-tête,
-    milieu en tissu gris, flancs en simili noir. Planche, volant et pilote : ceux de interior. Banquette tenue entre les passages de roue (paroi à .561 m de l'axe, arche à .898 m du sol) ;
-    pied du dossier à .835 m du seuil de coffre (cote du constructeur). En Standard, où le jeu n'affiche pas l'intérieur, simples blocs"""
-    interior(S,m)
-    for o in [o for o in bpy.data.objects if o.name.split('.')[0]=='seat']:bpy.data.objects.remove(o)
-    SE=M('seatm',(.020,.021,.023),0,.58);TI=M('tissux4',(.095,.092,.100),0,.92);MO=M('dashm',(.022,.022,.024),0,.55)
-    ax=lambda d:((-math.sin(math.radians(d)),0,math.cos(math.radians(d))),(math.cos(math.radians(d)),0,math.sin(math.radians(d))))
-    up,av=ax(14);h,f=ax(9);u2,a2=ax(17);h2,f2=ax(12);n1,l1=ax(7);n2,l2=ax(5);yv,ya,yd=.355,.325,.340
-    if not XQX:
-        T=np.array((0,1.,0));B=[((-1.300,0,.750),l2,n2,.480,1.040,.110),((-1.335,0,.880),u2,a2,.530,1.110,.100)]+[((-1.500,y,1.410),h2,f2,.130,.250,.070) for y in(yd,0,-yd)]
-        for s in(1,-1):B+=[((-.655,s*yv,.735),l1,n1,.530,.500,.110),((-.700,s*yv,.810),up,av,.600,.480,.110),((-.835,s*yv,1.420),h,f,.240,.260,.090)]
-        for o,l,n,lg,la,ep in B:
-            o,l,n=[np.array(q,float) for q in(o,l,n)];solid('seat',[o+l*lg*a+T*la/2*b+n*ep*c for c in(0,1) for a,b in((0,-1),(1,-1),(1,1),(0,1))],[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],SE,False)
-        return
-    dos=((0,.90),(.25,1.),(.60,.98),(.85,.86),(1,.72));tet=((0,.92),(.35,1.),(.80,.92),(1,.84))
+# X4-COQUE
+X4_AVD=[(.885,.625),(.885,1.215),(.640,1.470),(.475,1.688),(.400,1.722),(.280,1.748),(-.165,1.776),(-.165,.625)]      # porte avant : contour convexe (x, z) sur ses joints, cadre de vitre compris, sous la gouttière
+X4_ARD=[(-.165,.625),(-.165,1.776),(-.600,1.790),(-1.075,1.800),(-1.075,.930),(-.690,.625)]      # porte arrière : le bas suit le passage de roue
+X4_BAT=[(.695,.755),(.700,1.300),(.600,1.838)]      # portes arrière battantes : bord extérieur (|y|, z) ; joint du milieu décalé à gauche
+X4_JM=.136
+X4_CAPOT=[(.945,.690),(.985,.7370),(1.500,.7265),(2.125,.7030),(2.260,.6900)]      # capot : (x, demi-largeur) sur le joint
+X4_ZB,X4_ZA=1.238,1.280      # ceinture : la tôle arrachée s'arrête sous les vitres, leur cadre reste en place avec ses éclats (comme g1)
+def x4_sous(P,z):
+    """contour convexe (x, z) coupé à la hauteur z, dessous gardé"""
+    o=[]
+    for a,b in zip(P,P[1:]+P[:1]):
+        if a[1]<=z:o.append(a)
+        if (a[1]-z)*(b[1]-z)<0:o.append((a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]),z))
+    return o
+X4_LAT=[['door',.560]+[v for p in x4_sous(X4_AVD,X4_ZB) for v in p],['door',.560]+[v for p in x4_sous(X4_ARD,X4_ZB) for v in p],['fender',[.880,.745,.985,.7370,1.500,.7265,2.125,.7030,2.200,.6950]]+[v for p in((.885,.580),(2.150,.580),(2.150,1.100),(2.060,1.250),(.885,1.262)) for v in p]]
+X4_PAN=[['leafL']+[v for p in x4_sous([(X4_JM,.755)]+X4_BAT+[(X4_JM,1.838)],X4_ZA) for v in p],['leafR']+[v for p in x4_sous([(X4_JM,.755)]+[(-y,z) for y,z in X4_BAT]+[(X4_JM,1.838)],X4_ZA) for v in p]]
+X4_XT,X4_ZF,X4_RP=.930,.610,.4915      # tablier, plancher, rayon des coques de roue
+class x4_peau:
+    """lectures sur la caisse et ses vitres : flanc, dessus, arrière, avant"""
+    def __init__(s,S):
+        from mathutils.bvhtree import BVHTree
+        V=[];F=[]
+        for o in bpy.data.objects:
+            if o.type=='MESH' and o.name.split('.')[0] in('body','glassd','glassq','glassr','glassw'):k=len(V);V+=[o.matrix_world@v.co for v in o.data.vertices];F+=[tuple(i+k for i in p.vertices) for p in o.data.polygons]
+        s.b=BVHTree.FromPolygons(V,F);s.c={}
+    def r(s,o,d):
+        h=s.b.ray_cast(Vector(o),Vector(d));return (h[0],h[1]) if h[0] is not None else (None,None)
+    def fl(s,x,z,e=0.):
+        """demi-largeur du flanc ; au droit d'une roue, celle de la tôle au-dessus de l'arche"""
+        k=(round(x,4),round(z,4))
+        if k not in s.c:
+            q=z;y=None
+            for _ in range(60):
+                p,n=s.r((x,1.3,q),(0,-1,0))
+                if p is not None and (p.y>.62 or q>1.20):y=p.y;break
+                q+=.02 if q<1.3 else -.02
+            s.c[k]=y if y is not None else .60
+        return s.c[k]-e
+    def top(s,x,y,e=0.):
+        for d in(0,-.004,.004,-.010,-.020,-.035,-.06):
+            p,n=s.r((x,max(abs(y)+d,0.),2.6),(0,0,-1))
+            if p is not None and p.z>.95:return p.z-e/max(.35,abs(n.z))
+        return 1.2-e
+    def ar(s,y,z,e=0.):
+        for d in(0,-.004,-.01,-.02,-.035,-.05):
+            p,n=s.r((-3.2,abs(y)+d,z),(1,0,0))
+            if p is not None and p.x<-1.7:return p.x+e
+        return -2.0+e
+    def av(s,y,z,e=0.):
+        p,n=s.r((3.2,abs(y),z),(-1,0,0));return (p.x if p is not None else 2.2)-e
+def x4_bord(name,sd=1):
+    """contour d'une vitre (bord libre du verre), points rangés"""
+    o=[o for o in bpy.data.objects if o.name.split('.')[0]==name];o=max(o,key=lambda o:0.) if len(o)==1 else o
+    return [x4_boucle(q) for q in(o if isinstance(o,list) else [o])]
+def x4_boucle(o):
+    me=o.data;c={}
+    for p in me.polygons:
+        for a,b in p.edge_keys:c[(a,b)]=c.get((a,b),0)+1
+    adj={}
+    for (a,b),n in c.items():
+        if n==1:adj.setdefault(a,[]).append(b);adj.setdefault(b,[]).append(a)
+    s=next(iter(adj));L=[s];p=None;q=s
+    while 1:
+        n=[w for w in adj[q] if w!=p][0];p,q=q,n
+        if q==s:break
+        L.append(q)
+    return np.array([o.matrix_world@me.vertices[i].co for i in L])
+def x4_retrait(C,d):
+    """contour convexe rentré de d[i] (m) sur le côté i (du point i au suivant)"""
+    C=np.array(C,float);n=len(C);g=np.sign(sum(C[i][0]*C[(i+1)%n][1]-C[(i+1)%n][0]*C[i][1] for i in range(n)));L=[]
+    for i in range(n):u=C[(i+1)%n]-C[i];u/=np.linalg.norm(u);N=g*np.array((-u[1],u[0]));L.append((N,N@C[i]+d[i]))
+    return np.array([np.linalg.solve(np.array([L[i-1][0],L[i][0]]),np.array([L[i-1][1],L[i][1]])) for i in range(n)])
+def x4_pas(C,D,p):
+    """mêmes subdivisions sur chaque côté des contours D, au pas p mesuré sur C"""
+    C=np.array(C);n=len(C);k=[max(1,round(np.linalg.norm(C[(i+1)%n]-C[i])/p)) for i in range(n)]
+    return [np.array([Q[i]*(1-t)+Q[(i+1)%n]*t for i in range(n) for t in np.arange(k[i])/k[i]]) for Q in D]
+def x4_tour(R,ferme=True):return [list(map(tuple,r))+([tuple(r[0])] if ferme else []) for r in R]
+def x4_coque(S,m,X):
+    """coque étanche : tablier, auvent, plancher et tunnel, bas de caisse, demi-blocs et passages de roue avant, façade, passages arrière, coffre, cadres des quatre portes et des battants. Tout touche la tôle, à 4 mm dessous, et plie avec elle"""
+    K=S['x4k']=x4_peau(S);PA=m['PA'];NO=M('dashm',(.022,.022,.024),0,.55);N='coque';XT,ZF,RP=X4_XT,X4_ZF,X4_RP;fl,T=K.fl,K.top;pp=.16 if X else .30
+    # tablier : tôle côté moteur, isolant noir côté habitacle
+    ys=[0.,.17,.34,.52,.66,.725];zs=[ZF,.80,1.0,1.14];R=[[(XT,y,z) for y in ys]+[(XT,fl(XT,z,.004),z)] for z in zs]
+    R.append([(XT,y,T(XT,y,.005)) for y in ys]+[(XT,.757,T(XT,.757,.005))]);R[-1][-1]=(XT,fl(XT,1.215,.004),1.215)
+    g1_lame(N,R,PA,(3.,0,.8),lisse=False);g1_lame(N,[[(x-.005,y,z) for x,y,z in r] for r in R[1:]],NO,(-.6,0,.8),lisse=False)
+    # auvent : du tablier au bas du pare-brise, vu de l'habitacle
+    W=S['x4w']=x4_boucle(next(o for o in bpy.data.objects if o.name.split('.')[0]=='glassw'));b=W[(W[:,2]<1.32)&(W[:,1]>=-.02)];b=b[np.argsort(b[:,1])];bb=lambda y:(float(np.interp(y,b[:,1],b[:,0])),y,float(np.interp(y,b[:,1],b[:,2]))-.002)
+    ya=[0.,.17,.34,.52,.62,.665];g1_lame(N,[[(XT-.005,y,T(XT,y,.0055)) for y in ya],[(.5*(XT+bb(y)[0]),y,T(XT,y)-.030) for y in ya],[bb(y) for y in ya]],NO,(.3,0,.5),lisse=False)
+    # plancher : tunnel, côtés ; pente du repose-pied
+    tn=lambda x,av:(.13+.02*_ss((x-.2)/.5),.765+.045*_ss((x-.35)/.45)) if av else (.13,ZF+.004)
+    for xs in([XT-.005,.80,.62,.30,0.,-.30,-.545],[-.545,-.7030,-.7170,-.940]):
+        R=[]
+        for x in xs:w,h=tn(x,xs[0]>0);z0=ZF+.004+(.165*_ss((x-.70)/.215));h=max(h,z0+.02) if xs[0]>0 else h;R.append([(x,0.,h),(x,w-.02,h),(x,w+.022,z0),(x,.40,z0),(x,.60 if x>-.711 else .53,z0),(x,.715 if x>-.711 else .549,z0)])
+        g1_lame(N,R,NO,(-.2,0.,3.),lisse=False)
+    g1_lame(N,[[(-.545,y,z) for y in(0.,.11,.153)] for z in(ZF+.004,.765)],NO,(-2.,0.,.8),lisse=False)
+    # passages de roue avant : joue, voûte ; façade derrière la calandre, traverse supérieure ; plancher du compartiment
+    def arc(x,xc,r=RP):u=r*r-(x-xc)**2;return max(ZF,S['wr']+math.sqrt(u)) if u>0 else ZF
+    xa,xb=S['axles'];ps=lambda xc,n:[xc+RP*.9025*math.cos(t) for t in np.linspace(0,math.pi,n)]      # .9025 : l'arche coupe le plancher
+    jy=lambda x:float(np.interp(x,[p[0] for p in X4_CAPOT],[p[1] for p in X4_CAPOT]))
+    def sec(x):
+        j=jy(x);zr=arc(x,xa);o=j+.0075;z=[T(x,o,.0045),T(x,j,.012),T(x,j-.022,.013),T(x,j-.055,.040)]
+        return [(o,z[0]),(j,z[1]),(j-.022,z[2]),(j-.040,z[3]),(.628,z[3]-.075),(.612,max(zr+.045,.93)),(.600,max(zr+.004,.80)),(.572,max(zr,.76)),(.549,max(zr-.022,ZF+.03)),(.549,ZF)]
+    XF=2.105;xs=sorted([XT,.985,1.035]+ps(xa,15 if X else 9)+[XF],reverse=True);R=[[(x,y,z) for y,z in sec(x)] for x in xs];g1_lame(N,R,PA,(1.5,0.,1.6),ang=38)
+    g1_lame(N,[[(x,y,arc(x,xa)) for y in(.572,.66)]+[(x,fl(x,max(arc(x,xa),.60),.010),arc(x,xa))] for x in ps(xa,19 if X else 11)],PA,(xa,1.,3.),ang=38)
+    for x0,x1 in((XT,xa-RP*.9025),(xa+RP*.9025,XF)):g1_lame(N,[[(x,.549,ZF),(x,.66,ZF),(x,fl(x,.62,.008),ZF)] for x in(x0,x1)],PA,(1.5,.6,3.),lisse=False)
+    g1_lame(N,[[(x,y,ZF) for y in(0.,.27,.549)] for x in(XT,1.35,1.75,XF)],PA,(1.5,0.,3.),lisse=False)
+    zt=1.111;g1_lame(N,[[(XF,y,z) for y in(0.,.20,.40,.549,.66)]+[(XF,fl(XF,z,.005),z)] for z in(ZF,.80,1.0,zt)],PA,(1.4,0.,.9),lisse=False)
+    yy=[0.,.20,.40,.55,.66,.690];g1_lame(N,[[(XF,y,zt) for y in yy],[(XF+.05,y,zt+.004) for y in yy],[(K.av(y,zt+.004,.006),y,zt+.004) for y in yy]],PA,(1.9,0.,3.),lisse=False)
+    g1_lame(N,[[(XF,.66,zt),(XF,.690,zt)],[(XF,.66,zt),(XF,jy(XF)-.040,sec(XF)[3][1])],],PA,(1.4,0.,.9),lisse=False)
+    g1_lame(N,[[(XF,.660,zt),(XF,fl(XF,zt,.005),zt)],[(XF,sec(XF)[2][0],sec(XF)[2][1]),(XF,sec(XF)[0][0],sec(XF)[0][1])]],PA,(1.4,0.,.9),lisse=False)
+    # passages de roue arrière et coffre
+    CP=NO;zc=S['x4zc']=.735;xs=ps(xb,19 if X else 11);R=[]
+    for x in xs:z=arc(x,xb);R.append([(x,.549,ZF+.004),(x,.549,max(ZF+.004,z-.020)),(x,.572,z),(x,.66,z),(x,fl(x,max(z,.60),.010),z)])
+    g1_lame(N,R,CP,(xb,0.,1.5),ang=38)
+    xg=[-.940,-1.20,-1.45,xs[-1]];g1_lame(N,[[(x,y,zc) for y in(0.,.27,.549)] for x in xg],CP,(-1.5,0.,3.),lisse=False);g1_lame(N,[[(-.940,y,z) for y in(0.,.27,.549)] for z in(ZF+.004,zc)],CP,(0.,0.,.8),lisse=False)
+    xg=[xs[-1],-1.80,-1.98,-2.108];g1_lame(N,[[(x,y,zc) for y in(0.,.27,.549)]+[(x,min(fl(x,zc,.006),.700 if x<-2.0 else 9),zc)] for x in xg],CP,(-1.5,0.,3.),lisse=False)
+    i=next(k for k,x in enumerate(xs) if arc(x,xb)<zc and x<xb);g1_lame(N,[[(xs[-1],.549,z),(xs[-1],fl(xs[-1],zc,.006),z)] for z in(ZF,zc)],CP,(-1.2,.6,.7),lisse=False)
+    # cadres des portes : sous le bord de la tôle, gradin de 24 mm, retour vers l'habitacle
+    S['x4c']={}
+    for k,C,d in(('av',X4_AVD,[.030,.012,.012,.010,.010,.010,.040,.040]),('ar',X4_ARD,[.040,.010,.010,.040,.030,.040])):
+        D=[x4_retrait(C,[-.004]*len(C)),x4_retrait(C,[.002]*len(C)),x4_retrait(C,d),x4_retrait(C,d)]
+        if k=='av':D[0][-2:,0]=-.165
+        else:D[0][:2,0]=-.165
+        Q=x4_pas(C,D,pp);R=[[(x,fl(x,z,e),z) for x,z in q] for q,e in zip(Q,(.0045,.0240,.0260,.0560))];g1_lame(N,x4_tour(R),PA,(np.mean([p[0] for p in C]),1.6,1.2),lisse=False);S['x4c'][k]=np.array(R[-1])
+    xs=[.855,.60,.30,0.,-.30,-.60,-.700];sb=lambda x:next((p[2] for p in sorted(np.concatenate(list(S['x4c'].values())),key=lambda p:abs(p[0]-x)+(9 if p[2]>.75 else 0))),.665)
+    g1_lame(N,[[(x,.700,ZF+.004),(x,fl(x,.665,.056),.665)] for x in xs],PA,(0.,0.,1.),lisse=False)      # face intérieure du bas de caisse
+    # pied avant, entre le tablier et le cadre de porte ; seuil arrière jusqu'à l'arche
+    c=S['x4c']['av'];zz=[ZF+.004,.665,.80,.95,1.10,1.195];g1_lame(N,[[(XT-.005,fl(XT-.005,z,.005),z),(.900,fl(.90,z,.050),z),(.855,fl(.855,z,.056),z)] for z in zz],NO,(-.2,0.,.9),lisse=False)
+    # cadre des battants arrière
+    C=[(X4_BAT[0][0],X4_BAT[0][1]),X4_BAT[1],X4_BAT[2],(-X4_BAT[2][0],X4_BAT[2][1]),(-X4_BAT[1][0],X4_BAT[1][1]),(-X4_BAT[0][0],X4_BAT[0][1])];d=[.030,.028,.018,.028,.030,.016]
+    D=[x4_retrait(C,[-.004]*6),x4_retrait(C,[.002]*6),x4_retrait(C,d),x4_retrait(C,d)];Q=x4_pas(C,D,pp);R=[[(K.ar(y,z,e),y,z) for y,z in q] for q,e in zip(Q,(.0050,.0300,.0320,.0750))]
+    g1_lame(N,x4_tour(R),PA,(-3.2,0.,1.3),pair=False,lisse=False);S['x4c']['bat']=np.array(R[-1])
+    r=R[-1];q=[p for p in r if p[2]<.80 and p[1]>=-1e-6];q.sort(key=lambda p:p[1]);q=[np.array((q[0][0],0.,q[0][2]))]+q;g1_lame(N,[[(p[0],p[1],p[2]) for p in q],[(-2.108,p[1],zc) for p in q]],CP,(3.,0.,.76),lisse=False)
+def x4_nappe(name,R,mats,fm,vers,pair=True,ang=40):
+    """comme g1_lame, matière choisie face par face : fm(i,j) rang dans mats"""
+    A=np.array(R,float);n,k=A.shape[:2];V=A.reshape(-1,3);F=[];Q=[];out=[]
+    for i in range(n-1):
+        for j in range(k-1):
+            f=[i*k+j,(i+1)*k+j,(i+1)*k+j+1,i*k+j+1];g=[];[g.append(a) for a in f if not any(np.abs(V[a]-V[q]).max()<1e-6 for q in g)]
+            if len(g)>2:F.append(tuple(g));Q.append(fm(i,j))
+    for sd in((1,-1) if pair else (1,)):o=mesh_from(name,V*(1,sd,1),F,mats,Q,True);g1_sens(o,lambda p,q,sd=sd:q.dot(Vector((vers[0],sd*vers[1],vers[2]))-p));out.append(crisp(o,ang))
+    return out
+def x4_couronne(O,I,n):
+    """deux contours fermés rééchantillonnés selon l'angle autour du milieu du contour intérieur, coins du contour extérieur gardés"""
+    O=np.array(O,float);I=np.array(I,float);c=(I.min(0)+I.max(0))/2;h=np.maximum((I.max(0)-I.min(0))/2,1e-6);an=lambda P:np.arctan2((P[:,2]-c[2])/h[2],(P[:,0]-c[0])/h[0])
+    def f(P):
+        a=an(P);k=np.argsort(a);a,P=a[k],P[k];a=np.r_[a[-1]-math.tau,a,a[0]+math.tau];P=np.r_[P[-1:],P,P[:1]];return lambda t:np.array([np.interp(t,a,P[:,i]) for i in range(3)]).T
+    t=np.unique(np.r_[np.linspace(-math.pi,math.pi,n,endpoint=False),an(O)]);return f(O)(t),f(I)(t)
+def x4_rev(nom,mat,prof,c,d,n):
+    """pièce de révolution, comme g1_rev, dans l'objet nom"""
+    o=g1_rev(mat,prof,c,d,n);o.name=nom;return o
+def x4_doublure(S,m,X):
+    """habillage intérieur : ciel et montants gris clair, garnitures de coffre noires, d'un bord d'ouverture à l'autre"""
+    K=S['x4k'];fl,T=K.fl,K.top;CI=M('ciel',(.32,.31,.29),0,.95);NO=M('dashm',(.022,.022,.024),0,.55);N='seat';av,ar,bat=(S['x4c'][k] for k in('av','ar','bat'));W=S['x4w'];zc=S['x4zc'];vi=(-.5,0.,1.25)
+    # contour intérieur du dessus des portes, puis de la vitre arrière, jusqu'au cadre des battants
+    ha=av[(av[:,2]>1.60)&(av[:,0]<.480)];hr=ar[(ar[:,2]>1.60)];ha=ha[np.argsort(-ha[:,0])];hr=hr[np.argsort(-hr[:,0])];hr=hr[hr[:,2]>1.74];bs=bat[(bat[:,1]>.45)];bs=bs[np.argsort(bs[:,2])];bz=lambda z:np.array([np.interp(z,bs[:,2],bs[:,k]) for k in range(3)])
+    ki=int(np.argmax(bs[:,2]));bt=bs[ki];L=[tuple(p) for p in ha if p[2]>1.66]+[tuple(p) for p in hr];xq=[-1.25,-1.48,-1.70,-1.88];z0=L[-1][2]
+    for x in xq:t=(x+1.035)/(bt[0]+1.035);z=z0+(bt[2]-z0)*t;L.append((x,fl(x,min(z,1.79),.040),z))
+    # ciel
+    b=[0.,.18,.36,.50];wt=W[(W[:,2]>1.70)&(W[:,1]>-.03)];wt=wt[np.argsort(wt[:,1])];hb=lambda y:(float(np.interp(y,wt[:,1],wt[:,0])),y,float(np.interp(y,wt[:,1],wt[:,2]))-.001);tb=bat[(bat[:,2]>bt[2]-.03)&(bat[:,1]>-.03)];tb=tb[np.argsort(tb[:,1])]
+    R=[[hb(y) for y in b+[.590]]+[tuple(L[0])]]
+    R+=[[(x,y,T(x,y,.034)) for y in b]+[(x,.565,min(T(x,.565,.030),(T(x,.50,.034)+z)/2+.012)),(x,yy,z)] for x,yy,z in L[1:]]
+    R.append([(float(np.interp(y,tb[:,1],tb[:,0])),y,float(np.interp(y,tb[:,1],tb[:,2]))) for y in b+[.56]]+[tuple(bt)])
+    g1_lame(N,R,CI,(-.5,0.,.9));S['x4ciel']=np.array(R)
+    # montant de pare-brise : du cadre de porte au bord du verre
+    sa=av[(av[:,2]>1.18)&(av[:,0]>.38)];sa=sa[np.argsort(sa[:,2])];ws=W[W[:,1]>.55];ws=ws[np.argsort(ws[:,2])];f=lambda P,z:np.array([np.interp(z,P[:,2],P[:,k]) for k in range(3)])
+    zz=np.linspace(0,1,7);S['x4a']=A=np.array([f(sa,1.19+(L[0][2]-1.19)*t) for t in zz]);C=np.array([f(ws,1.285+(1.748-1.285)*t) for t in zz]);D=(A+C)/2;D+=(np.array(vi)-D)*.020
+    g1_lame(N,np.stack([A,D,C],1),CI,(-.2,0.,1.2));q=hb(.590);g1_lame(N,[[tuple(L[0]),tuple(C[-1])],[tuple(L[0]),q]],CI,(-.2,0.,1.2))
+    c=(X4_XT-.004,fl(X4_XT-.004,1.20,.006),1.20);g1_lame(N,[[c,tuple(A[0])],[(X4_XT-.004,.70,T(X4_XT,.70,.009)),tuple(C[0]+(-.008,0,-.021))]],NO,(0.,0.,1.2))
+    # montant milieu : entre les deux cadres
+    zz=[.665,.85,1.05,1.25,1.42,1.58,1.735];e=lambda P,x,z:(lambda q:np.array([x,np.interp(z,q[:,2],q[:,1]),z]))((lambda q:q[np.argsort(q[:,2])])(P[np.abs(P[:,0]-x)<.004]));xa,xr_=-.125,-.205
+    A=np.array([e(av,xa,z) for z in zz]);C=np.array([e(ar,xr_,z) for z in zz]);D=(A+C)/2-np.array((0,.016,0));g1_lame(N,np.stack([A,D+(.022,0,0),D-(.022,0,0),C],1),CI,(-.16,0.,1.2));g1_lame(N,[[tuple(A[-1]),tuple(C[-1])],[next(tuple(p) for p in L if p[0]<=xa+.004),next(tuple(p) for p in L if p[0]<=xr_+.004)]],CI,(-.16,0.,1.2))
+    # flanc arrière : couronne autour de la vitre, garniture du coffre dessous
+    G=x4_boucle(next(o for o in bpy.data.objects if o.name.split('.')[0]=='glassq' and (o.matrix_world@o.data.vertices[0].co).y>0));zb=1.235;ed=ar[np.abs(ar[:,0]+1.035)<.004];ed=ed[np.argsort(ed[:,2])]
+    O=[p for p in ed if p[2]>zb+.02]+[p for p in L if p[0]<-1.04]+[bz(z) for z in(1.76,1.62,1.45,1.32)]+[bz(zb)]+[(x,fl(x,zb,.056),zb) for x in(-1.90,-1.65,-1.40,-1.20)]+[(-1.035,fl(-1.035,zb,.056),zb)]
+    o_,i_=x4_couronne(O,G-(0,.004,0),40 if X else 24);g=(o_*.45+i_*.55);g[:,1]-=.010;R=np.stack([o_,g,i_]);R=np.concatenate([R,R[:,:1]],1);g1_lame(N,R,CI,(-1.55,-.3,1.5))
+    xb=S['axles'][1];ac=lambda x:S['wr']+math.sqrt(max(0.,X4_RP**2-(x-xb)**2));R=[]
+    for x in(-1.035,-1.20,-1.38,-1.52,-1.59,-1.75,-1.90,None):
+        r=[]
+        for t in(1.,.97,.62,.30,0.):
+            zl=max(ac(x),zc) if x and x>-1.63 else zc;z=zl+(zb-zl)*t;p=bz(max(z,.76)) if x is None else (x,fl(x,max(z,.93),.056 if t==1. else .064),z);r.append((float(p[0]),float(p[1]),z))
+        R.append(r)
+    x4_nappe(N,R,[NO,CI],lambda i,j:1 if j==0 else 0,(-1.55,-.3,1.0))
+    s=[p for p in ar if p[0]<-.60 and p[2]<1.02 and p[0]>-1.036];s.sort(key=lambda p:p[0]);g1_lame('coque',[[tuple(p),(p[0],p[1],max(ac(p[0]),X4_ZF))] for p in s]+[[tuple(s[-1]),(s[-1][0],s[-1][1],X4_ZF)]],NO,(-.9,0.,1.4))
+def x4_joints(S,m,X):
+    """dos des joints de vitre : bande noire vue de l'habitacle, du bord de la garniture au verre ; montant de la vitre arrière coulissante"""
+    NO=M('dashm',(.022,.022,.024),0,.55);c0=np.array((-.6,0.,1.35))
+    for o in [o for o in bpy.data.objects if o.type=='MESH' and o.name.split('.')[0] in('glassw','glassd','glassq','glassr')]:
+        L=np.array(x4_boucle(o));c=L.mean(0);n=np.cross(L-c,np.roll(L,-1,0)-c).sum(0);n/=np.linalg.norm(n);n=n if n@(c0-c)>0 else -n;d=L-c;l=np.linalg.norm(d,axis=1,keepdims=True);d/=l
+        g1_lame('seat',[[tuple(q) for q in np.vstack([A,A[:1]])] for A in(L+d*.022+n*.003,L-d*.010+n*.0045)],NO,tuple(c+n*2),pair=False,lisse=False)
+    # envers des encadrements : les facettes tournées vers le dehors, retournées sur place, ferment la fente entre garniture et verre
+    for o in [o for o in bpy.data.objects if o.type=='MESH' and o.name.split('.')[0]=='bezel']:
+        M_=o.matrix_world;P=np.array([M_@v.co for v in o.data.vertices])
+        if len(P)<60 or np.ptp(P[:,2])<.40:continue
+        F=[tuple(reversed(p.vertices)) for p in o.data.polygons if (M_.to_3x3()@p.normal).dot(Vector(c0)-M_@p.center)<0]
+        u=sorted({i for f in F for i in f});k={i:j for j,i in enumerate(u)};N_=np.zeros_like(P)
+        for p in o.data.polygons:
+            for i in p.vertices:N_[i]+=np.array(M_.to_3x3()@p.normal)
+        P=P-N_/np.maximum(np.linalg.norm(N_,axis=1,keepdims=True),1e-9)*.0015;mesh_from('seat',[tuple(P[i]) for i in u],[tuple(k[i] for i in f) for f in F],[NO],None,False)
+    K=S['x4k'];g1_lame('seat',[[(x,K.fl(x,z,.004+.004*k),z) for k,x in((0,-.726),(1,-.692),(0,-.660))] for z in np.linspace(1.275,1.795,4)],NO,(-.69,0.,1.5))
+def x4_garnitures(S,m,X):
+    """portes : tôle intérieure couleur caisse en haut et autour, panneau noir à nervures, accoudoir, poignée, lève-vitres ; battants arrière à panneau noir en creux et poignée encastrée"""
+    K=S['x4k'];fl=K.fl;PA=m['PA'];NO=M('dashm',(.022,.022,.024),0,.55);AR=M('silver',(.62,.63,.65),.6,.35);N='porte';Z=[.631,.671,.674,.79,.92,1.05,1.140,1.143,1.220,1.2340]
+    for C,k in((X4_AVD,0),(X4_ARD,1)):
+        def bo(z):
+            x=[]
+            for a,b in zip(C,C[1:]+C[:1]):
+                if (a[1]-z)*(b[1]-z)<0:x.append(a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]))
+            return min(x),max(x)
+        R=[]
+        for i,z in enumerate(Z):
+            a,b=bo(z);b=min(b,.885);w=(.0045,.020,.056)[min(i,2)] if i<3 else .056 if i<7 else .030 if i<9 else .012;U=[(.006,.0045),(.046,.020),(.050,9)]+[None]*3+[(-.050,9),(-.046,.020),(-.006,.0045)];r=[]
+            for j,u in enumerate(U):
+                x=a+.05+(b-a-.10)*(j-2)/4 if u is None else a+u[0] if j<3 else b+u[0];r.append((x,fl(x,z,min(w,u[1] if u else 9)),z))
+            R.append(r)
+        x4_nappe(N,R,[NO,PA],lambda i,j:1 if i<2 or i>6 or j<2 or j>5 else 0,(.3 if k==0 else -.6,-.3,.95),ang=30)
+        xm=.36 if k==0 else -.60;u=lambda x,z,h:(x,fl(x,z,.056+h),z)
+        for sd in(1,-1):
+            q=lambda x,z,h:(lambda p:(p[0],sd*p[1],p[2]))(u(x,z,h));v=lambda a,z0,h:q(a,z0,h)
+            xa,xb_=(.02,.60) if k==0 else (-.90,-.36)
+            crisp(loft_rings(N,[[v(x,z,h*s_) for z,h in((.985,-.004),(.960,.030),(.985,.058),(1.020,.058),(1.032,.040),(1.040,-.004))][::sd] for x,s_ in((xa,.5),(xa+.04,1.),(xb_-.06,1.),(xb_,.4))],NO),45)      # accoudoir
+            f=lambda a,b,h:q(xm+.10+a,1.095+b,h);g1_sens(mesh_from(N,[f(a,b,h) for h,s_ in((-.002,1.),(.012,.94)) for a,b in((-.055*s_,-.036*s_),(.055*s_,-.036*s_),(.055*s_,.036*s_),(-.055*s_,.036*s_))],[(4,5,6,7)]+[(i,(i+1)%4,(i+1)%4+4,i+4) for i in range(4)],[AR],None,False),lambda c,n,sd=sd:-n.y*sd+.0)      # cadre satiné de la poignée
+            g1_sens(mesh_from(N,[f(a,b,.0145) for a,b in((-.040,-.022),(.040,-.022),(.040,.022),(-.040,.022))],[(0,1,2,3)],[NO],None,False),lambda c,n,sd=sd:-n.y*sd)
+            if k==0 and sd>0 or X:      # platine des lève-vitres sur l'accoudoir : quatre au conducteur, une ailleurs
+                for i in range(4 if k==0 and sd>0 else 1):x=xb_-.10-.036*(i//2);z=1.034;p=q(x,1.0,.030+.020*(i%2));box(N,.026,.015,.010,(p[0],p[1],z-.008),NO,0,seg=1)
+            if X:
+                for z in(.735,.765,.795):o=[q(x,z+dz,h) for x in np.linspace(xa-.02,xb_+.06 if k==0 else xb_,5) for dz,h in((-.004,-.001),(0,.005),(.004,-.001))];g1_sens(mesh_from(N,o,[(3*i+j,3*i+3+j,3*i+4+j,3*i+1+j) for i in range(4) for j in(0,1)],[NO],None,False),lambda c,n,sd=sd:-n.y*sd)      # nervures
+                if k==0:c=np.array(q(.70,.80,.0));lathe(N,[(.072,.002*sd),(.070,-sd*.008),(.062,-sd*.010),(.058,-sd*.006),(0.,-sd*.010)],NO,tuple(c),'y',24)      # haut-parleur
+    # battants arrière
+    for a,b,sd in((X4_JM,None,1),(X4_JM,None,-1)):
+        bo=lambda z:float(np.interp(z,[p[1] for p in X4_BAT],[p[0] for p in X4_BAT]));R=[]
+        for i,z in enumerate((.7575,.800,.803,.850,.853,.97,1.09,1.190,1.193,1.236,1.2500)):
+            y1=bo(z);y0=X4_JM if sd>0 else -X4_JM;w=[.0050,.024,.030,.030,.044,.044,.044,.044,.030,.030,.012][i];U=[(.006,.0050),(.036,.024),(.038,9),(.075,.030),(.078,9)]+[None]*2+[(-.078,9),(-.075,.030),(-.038,9),(-.036,.024),(-.006,.0050)];r=[]
+            for j,q in enumerate(U):y=y0+.078+(y1-y0-.156)*(j-4)/3 if q is None else y0+q[0] if j<5 else y1+q[0];r.append((K.ar(y,z,min(w,q[1] if q else 9)),sd*y,z))
+            R.append(r)
+        x4_nappe(N,R,[NO,PA],lambda i,j:0 if 3<=i<=7 and 3<=j<=7 else 1,(0.,sd*.2,1.0),pair=False,ang=30)
+        yh=.24 if sd>0 else .02;hh=lambda a,b,h:(K.ar(abs(yh+a),1.13+b,.044+h),yh+a,1.13+b)
+        g1_sens(mesh_from(N,[hh(a*s_,b*s_,h) for h,s_ in((-.002,1.),(.010,.93)) for a,b in((-.05,-.034),(.05,-.034),(.05,.034),(-.05,.034))],[(4,5,6,7)]+[(i,(i+1)%4,(i+1)%4+4,i+4) for i in range(4)],[AR],None,False),lambda c,n:n.x);g1_sens(mesh_from(N,[hh(a,b,.0125) for a,b in((-.036,-.02),(.036,-.02),(.036,.02),(-.036,.02))],[(0,1,2,3)],[NO],None,False),lambda c,n:n.x)
+def x4_linteaux(S,m,X):
+    """tôle à la ceinture, sous le cadre de vitre qui reste quand la porte part"""
+    K=S['x4k'];PA=m['PA']
+    for a,b in((-.158,.862),(-1.070,-.172)):g1_lame('coque',[[(x,K.fl(x,z,e),z) for z,e in((X4_ZB+.003,.004),(X4_ZB+.003,.050),(X4_ZB+.030,.056))] for x in np.linspace(a,b,9 if X else 5)],PA,(0.,.6,1.1))
+    for y0,y1 in((-.690,.128),(.144,.690)):g1_lame('coque',[[(K.ar(y,z,e),y,z) for z,e in((X4_ZA+.003,.004),(X4_ZA+.003,.040),(X4_ZA+.030,.046))] for y in np.linspace(y0,y1,7 if X else 4)],PA,(-1.9,0.,1.1),pair=False)
+def x4_pilote(S,m):
+    """place du pilote commun, à gauche : tête, dos, mains et pieds lus par les deux jeux"""
+    if not EXPORT and not os.environ.get('JEU'):return
+    SUIT=M('suit',(.55,.1,.04),0,.75);HELM=M('helmet',(.8,.79,.75),.1,.22,coat=.8);DK=m['DK'];yd=X4_YD;xh,zh=-.395,1.675;xw,_,zw=X4_VOL
+    box('drv',.22,.36,.47,(xh+.088,yd,zh-.42),SUIT,.08,(0,math.radians(-14),0),seg=1);bpy.ops.mesh.primitive_uv_sphere_add(radius=.125,location=(xh,yd,zh),segments=14,ring_count=8);o=bpy.context.object;o.name='helm';o.data.materials.append(HELM);bpy.ops.object.shade_smooth();box('visor',.06,.19,.070,(xh+.111,yd,zh+.005),DK,.02,seg=1)
+    for s in(1,-1):rod('arm',(xh+.035,yd+s*.17,zh-.275),(xw-.02,yd+s*.17,zw+.05),.042,SUIT,8);box('leg',.44,.12,.12,(xh+.33,yd+s*.095,.955),SUIT,.03,seg=1);box('leg',.12,.11,.22,(.255,yd+s*.095,.79),SUIT,.03,seg=1)
+def x4_arches(S,X):
+    """cadres et doublures de porte tenus derrière la garniture des passages de roue : roue partie, rien n'y dépasse"""
+    from mathutils.bvhtree import BVHTree
+    V=[];F=[];W=S['wr'];g=.020 if X else .030
+    for o in bpy.data.objects:
+        if o.type=='MESH' and o.name.split('.')[0]=='body':
+            k=len(V);V+=[o.matrix_world@v.co for v in o.data.vertices];F+=[tuple(i+k for i in p.vertices) for p in o.data.polygons if o.data.materials[p.material_index].name in('trim','paint')]
+    b=BVHTree.FromPolygons(V,F)
+    for o in bpy.data.objects:
+        if o.type!='MESH' or o.name.split('.')[0] not in('coque','porte'):continue
+        for v in o.data.vertices:
+            p=o.matrix_world@v.co
+            if not .556<abs(p.y)<.90 or p.z<W+.05:continue
+            for xb in S['axles']:
+                d=Vector((p.x-xb,0,p.z-W));r=d.length
+                if r>.60 or r<.30:continue
+                d/=r;R=[h[3]+.44 for y in(-.012,0,.012) for h in[b.ray_cast(Vector((xb,p.y+y,W))+d*.44,d,.16)] if h[0]]
+                if R and r<max(R)+g:v.co=o.matrix_world.inverted()@(p+d*(max(R)+g-r))
+    # habillage des montants : son bord reste 4 mm derrière l'encadrement du pare-brise, sinon il dépasse devant lui
+    V=[];F=[]
+    for o in bpy.data.objects:
+        if o.type=='MESH' and o.name.split('.')[0] in('bezel','glassw'):
+            k=len(V);M_=o.matrix_world;V+=[M_@v.co for v in o.data.vertices];F+=[tuple(i+k for i in p.vertices) for p in o.data.polygons if (M_.to_3x3()@p.normal).x>.4]
+    b=BVHTree.FromPolygons(V,F)
+    for o in bpy.data.objects:
+        if o.type!='MESH' or o.name.split('.')[0]!='seat' or [q.name for q in o.data.materials]!=['ciel']:continue
+        for v in o.data.vertices:
+            p=o.matrix_world@v.co;h=b.find_nearest(p,.012)
+            if h[0] and (p-h[0]).dot(h[1])>-.004:v.co=o.matrix_world.inverted()@(p-h[1]*(.004+(p-h[0]).dot(h[1])))
+def x4_capot(S,m,X):
+    """dessous du capot : tôle à 12 mm sous la peau, bord rentré, caissons, isolant noir ; il suit le capot"""
+    K=S['x4k'];T=K.top;PA=m['PA'];NO=M('dashm',(.022,.022,.024),0,.55);N='capot';jy=lambda x:float(np.interp(x,[p[0] for p in X4_CAPOT],[p[1] for p in X4_CAPOT]))-.006
+    xs=[.952,.985,1.03,1.25,1.50,1.75,1.95,2.09,2.150];R=[]
+    for x in xs:
+        w=jy(x)-(0 if x>.98 else .004);e=.0045 if x in(xs[0],xs[-1]) else .014 if x in(xs[1],) else .022;R.append([(x,y,T(x,y,e)) for y in(0.,.18,.36,.54)]+[(x,w-.055,T(x,w-.055,e)),(x,w-.030,T(x,w-.030,min(e,.012))),(x,w,T(x,w,.0045))])
+    g1_lame(N,R,PA,(1.5,0.,.3),lisse=False)
+    R=[[(x,y,T(x,y,.0300)) for y in(0.,.18,.36,.52,.60)] for x in(1.10,1.30,1.50,1.70,1.88)];g1_lame(N,R,NO,(1.5,0.,.3),lisse=False)      # isolant
+    r=[p for q in(R[0],[q[-1] for q in R[1:-1]],R[-1][::-1]) for p in q];g1_lame(N,[r,[(x,y,z+.009) for x,y,z in r]],NO,(1.5,1.6,1.2),lisse=False)
+    if X:
+        for y in(.10,.30,.47):g1_lame(N,[[(x,y+d,T(x,y,.0300)-h) for d,h in((-.018,-.001),(-.010,.007),(.010,.007),(.018,-.001))] for x in(1.13,1.35,1.60,1.85)],NO,(1.5,y,.2),lisse=False)
+def x4_moteur(S,m,X):
+    """1GD-FTV : quatre cylindres en ligne longitudinal, diesel, turbo à droite, échangeur air-eau posé dessus, admission à gauche ; ventilateur, réservoirs, filtre à air avant droit, batterie avant gauche. D'après photos du compartiment (webCG, Man of Many). Conduite à gauche : servofrein et ABS à gauche, filtre à gazole et moteur d'essuie-glace à droite (miroir, estimé)"""
+    AL=M('mo_alu',(.50,.50,.48),.8,.42);AF=M('mo_carter',(.26,.26,.25),.7,.5);FO=M('mo_fonte',(.060,.063,.066),.5,.5);ZN=M('mo_zinc',(.55,.50,.36),.8,.35);AC=M('mo_acier',(.42,.42,.41),.8,.4)
+    NO=M('mo_noir',(.0145,.0145,.0155),0,.5);CA=M('mo_caout',(.026,.027,.029),0,.5);GR=M('mo_durite',(.050,.055,.064),0,.5);BL=M('mo_blanc',(.70,.70,.66),0,.5);VE=M('mo_vert',(.42,.52,.36),0,.5);RG=M('mo_rouge',(.36,.02,.018),0,.5);JA=M('mo_jaune',(.75,.42,.02),0,.5);RO=M('mo_rose',(.62,.25,.33),0,.5);TO=M('mo_tole',(.17,.16,.145),.7,.5)
+    N='moteur';n=lambda a,b:b if X else a;P=g1_pave;Y=(0,1.,0);x_=(1.,0,0);z_=(0,0,1.);tu=lambda mat,T,r,a=5,b=9,k=6,l=10:g1_tuyau(mat,T,r,n(a,b),n(k,l))
+    def bride(p,d,r,mat=AC):
+        if X:g1_rev(mat,[(r-.002,-.005),(r,-.005),(r,.005),(r-.002,.005)],p,d,14)
+    # bas moteur : bloc, carter, cloche et avant de boîte, carter de distribution
+    P(FO,(1.395,0.,.700),(.530,.250,.215),.02 if X else 0,.006 if X else 0);P(FO,(1.420,0.,.612),(.460,.215,.090),.03 if X else 0);P(AL,(1.395,-.005,.914),(.530,.290,.095),.02 if X else 0,.006 if X else 0);P(AF,(1.690,0.,.640),(.060,.300,.370),.04 if X else 0,.004 if X else 0)
+    g1_rev(AF,n([(.185,0),(.115,.190)],[(.190,0),(.190,.016),(.178,.018),(.150,.080),(.112,.190)]),(1.130,0.,.770),(-1.,0,0),n(10,20))
+    # couvre-culasse noir, bouchon d'huile, jauge, injecteurs et leur rampe
+    P(NO,(1.395,-.020,1.009),(.515,.250,.052),.03 if X else 0,.012 if X else 0)
+    g1_rev(NO,n([(.032,0),(.030,.026)],[(.034,0),(.034,.010),(.028,.012),(.028,.026),(.022,.030)]),(1.585,-.060,1.060),z_,n(8,16));P(NO,(1.585,-.060,1.086),(.046,.011,.012))
+    for x in(1.20,1.315,1.43,1.545):
+        g1_rev(AC,n([(.013,0),(.011,.034)],[(.016,0),(.016,.010),(.011,.012),(.011,.036)]),(x,.045,1.058),z_,n(6,10));tu(ZN,[(x,.045,1.086),(x+.010,.085,1.092),(x,.125,1.050),(x,.140,1.020)],.0042,4,6,3,7)
+    g1_rev(AC,[(.016,-.215),(.016,.215)],(1.375,.147,1.012),x_,n(6,10))
+    tu(JA,[(1.600,.138,.925),(1.600,.160,.96),(1.612,.176,1.05),(1.622,.182,1.112)],.0045,4,6,2,5);R=[(1.622+0*a,.182+.016*math.cos(a),1.127+.016*math.sin(a)) for a in np.linspace(-math.pi/2,1.5*math.pi,n(7,13))];g1_tuyau(JA,R,.0045,n(4,6),n(6,12))
+    # échangeur : bloc d'aluminium nervuré dans son caisson noir, au-dessus de l'arrière du moteur
+    P(NO,(1.205,-.010,1.062),(.310,.400,.052),.02 if X else 0,.006 if X else 0);P(AL,(1.205,-.030,1.112),(.255,.215,.078),.012 if X else 0,.004 if X else 0)
+    for i in range(n(5,11)):y=-.030+(i-(n(5,11)-1)/2)*n(.040,.0185);P(AF if X else AL,(1.205,y,1.188),(.235,n(.012,.006),.004))
+    for i in range(n(4,8)):P(NO,(1.08+i*n(.08,.036),.135,1.112),(n(.020,.010),.110,.050),0,.0)      # ailettes du caisson
+    for sd in(1,-1):P(NO,(1.205,-.030+sd*.120,1.112),(.270,.022,.070),0,.004 if X else 0)
+    # turbo et échappement, côté droit
+    c=(1.440,-.245,.905);g1_rev(TO,n([(.045,-.04),(.078,-.030),(.078,.018),(.040,.030)],[(.040,-.045),(.066,-.040),(.080,-.022),(.080,.010),(.066,.026),(.040,.032)]),(1.375,-.245,.905),x_,n(9,18));g1_rev(AL,n([(.045,-.02),(.074,-.012),(.074,.022),(.042,.050)],[(.040,-.024),(.066,-.020),(.077,-.004),(.077,.014),(.060,.030),(.044,.034),(.044,.056)]),(1.470,-.245,.905),x_,n(9,18));P(TO,(1.345,-.185,.86),(.330,.090,.085),0,.010 if X else 0)
+    tu(TO,[(1.335,-.250,.900),(1.26,-.262,.870),(1.19,-.262,.77),(1.15,-.25,.66),(1.10,-.25,.585)],.034,7,12,4,8)
+    # air : soufflet du filtre au turbo, turbo vers échangeur, échangeur vers admission
+    k=n(5,11);g1_tuyau(CA,[(1.735,-.440,1.015),(1.690,-.410,1.018),(1.630,-.355,1.005),(1.580,-.290,.955),(1.520,-.248,.908)],[(i/(2*k),.050-.012*(i/(2*k))-(.007 if i%2 else 0.)) for i in range(2*k+1)],n(8,14),ang=n(70,48));bride((1.732,-.438,1.0155),(1,.6,0),.053);bride((1.522,-.249,.910),(1,-.5,.6),.041)
+    tu(CA,[(1.475,-.312,.900),(1.500,-.345,.960),(1.470,-.340,1.060),(1.390,-.270,1.125),(1.330,-.185,1.140),(1.300,-.130,1.140)],.036,8,14,7,16);bride((1.345,-.205,1.137),(-.6,.8,0),.039);bride((1.496,-.345,.975),(0,0,1),.039)
+    tu(CA,[(1.300,.060,1.140),(1.360,.130,1.145),(1.450,.200,1.130),(1.530,.235,1.060),(1.555,.235,.960)],.036,8,14,7,16);bride((1.352,.122,1.145),(.6,.8,0),.039);bride((1.553,.236,.985),(0,0,1),.039)
+    P(AF,(1.555,.235,.880),(.085,.080,.080),0,.008 if X else 0);P(NO,(1.360,.195,.865),(.420,.110,.120),.02 if X else 0,.014 if X else 0)
+    for x in(1.20,1.315,1.43):P(NO,(x,.155,.935),(.055,.075,.050),0,.006 if X else 0)
+    # faisceau de tubes d'eau zingués et leur patte
+    for i in range(n(3,4)):y=.022*i;tu(ZN,[(1.345,-.150+y,1.125),(1.385,-.130+y,1.134),(1.460,-.060+y,1.128),(1.520,-.020+y,1.112),(1.590,.020+y,1.100),(1.640,.035+y,1.075)],.0085,5,8,5,11)
+    P(ZN,(1.500,-.010,1.120),(.030,.105,.005));P(ZN,(1.620,.055,1.060),(.045,.100,.006))
+    tu(GR,[(1.640,.080,1.075),(1.690,.110,1.080),(1.760,.160,1.050),(1.820,.215,1.030)],.013,6,10,4,9);tu(GR,[(1.640,.058,1.075),(1.690,.030,1.095),(1.700,-.080,1.105),(1.680,-.200,1.085),(1.600,-.290,1.060),(1.480,-.370,1.055)],.013,6,10,7,14)
+    tu(GR,[(1.345,-.150,1.125),(1.300,-.215,1.110),(1.180,-.300,1.080),(1.05,-.330,1.060),(.945,-.300,1.060)],.012,6,10,5,10);tu(GR,[(1.345,-.128,1.128),(1.290,-.240,1.118),(1.180,-.330,1.090),(1.04,-.370,1.090),(.945,-.350,1.095)],.012,6,10,5,10)
+    # distribution auxiliaire : poulies, courroie, alternateur, compresseur, pompe ; ventilateur
+    D=((1.735,0.,.725,.078),(1.735,0.,.905,.060),(1.735,-.165,.950,.032),(1.735,.165,.760,.060),(1.735,.130,.925,.034));q=lambda p,r,h,mat,k_:g1_rev(mat,n([(r,0),(r,h)],[(r-.004,0),(r,.003),(r,h-.003),(r-.004,h),(r*.55,h-.002),(r*.5,h-.010)]),p,x_,n(9,18))
+    for x,y,z,r in D:q((x-.012,y,z),r,.026,AF,0)
+    A=[(D[i][1:3],D[i][3]) for i in(0,3,4,1,2)];A=[A[0],A[1],A[2],A[4]];be=[]
+    for i in range(len(A)):
+        (c0,r0),(c1,r1)=A[i],A[(i+1)%len(A)];c0,c1=np.array(c0),np.array(c1);d=c1-c0;l=np.linalg.norm(d);a=math.atan2(d[1],d[0]);b=math.asin(max(-1,min(1,(r0-r1)/l)));u=np.array((math.sin(a+b),-math.cos(a+b)));be+=[c0+u*(r0+.002),c1+u*(r1+.002)]
+    be=np.array(be);g1_sens(mesh_from(N,[(x,y,z) for x in(1.728,1.744) for y,z in be],[(i,(i+1)%len(be),(i+1)%len(be)+len(be),i+len(be)) for i in range(len(be))],[CA],None,False),lambda p,k_:k_.dot(p-Vector((p.x,.03,.83))))
+    g1_rev(AL,n([(.058,0),(.058,.125)],[(.048,0),(.060,.010),(.060,.115),(.050,.125)]),(1.595,.205,.760),x_,n(8,16));g1_rev(AF,n([(.055,0),(.055,.140)],[(.045,0),(.057,.012),(.057,.130),(.045,.140)]),(1.580,-.190,.735),x_,n(8,16))
+    g1_rev(NO,n([(.070,0),(.055,.050)],[(.072,0),(.072,.020),(.055,.028),(.045,.050)]),(1.755,0.,.905),x_,n(9,18));k=n(7,9);V=[];F=[]
+    for i in range(k):
+        a=math.tau*i/k;e=np.array((0,math.cos(a),math.sin(a)));f=np.array((0,-math.sin(a),math.cos(a)));o=np.array((1.790,0.,.880));j=len(V);V+=[tuple(o+e*r+f*w+np.array((h,0,0))) for r,w,h in((.050,-.022,.014),(.050,.022,-.010),(.215,.050,-.014),(.215,-.030,.020))];F.append((j,j+1,j+2,j+3))
+    for s_ in(1,-1):g1_sens(mesh_from(N,V,F,[NO],None,False),lambda p,k_,s_=s_:k_.x*s_)
+    # durites de radiateur, thermostat
+    g1_rev(AL,[(.034,0),(.034,.050)],(1.715,.030,1.000),(.6,0,.8),n(8,12));tu(GR,[(1.735,.030,1.035),(1.790,.035,1.066),(1.850,.060,1.066),(1.905,.110,1.055),(1.955,.150,1.050)],.031,8,14,5,12);bride((1.755,.031,1.050),(.8,0,.5),.034);bride((1.938,.137,1.052),(.8,.6,0),.034)
+    tu(GR,[(1.745,-.09,.76),(1.82,-.16,.70),(1.90,-.23,.69),(1.955,-.26,.70)],.026,7,12,4,8);P(AL,(1.735,-.080,.735),(.050,.070,.060))
+    # vases : refroidissement (blanc, avant droit), circuit de l'échangeur (rose, avant gauche)
+    P(BL,(1.888,-.185,1.012),(.105,.310,.080),.03 if X else 0,.018);g1_rev(BL,[(.026,0),(.026,.022)],(1.888,-.290,1.090),z_,n(8,14));g1_rev(NO,n([(.031,0),(.029,.020)],[(.032,0),(.032,.016),(.026,.021)]),(1.888,-.290,1.106),z_,n(8,16));tu(CA,[(1.888,-.040,1.050),(1.860,.000,1.055),(1.80,.020,1.050),(1.765,.030,1.040)],.009,5,8,3,7)
+    P(RO,(1.880,.250,.975),(.095,.095,.045),.012 if X else 0,.0);P(BL,(1.880,.250,1.020),(.095,.095,.060),.012 if X else 0,.014);g1_rev(NO,n([(.026,0),(.024,.022)],[(.027,0),(.027,.018),(.021,.023)]),(1.880,.250,1.078),z_,n(8,16))
+    tu(CA,[(1.840,.215,1.030),(1.80,.200,1.03),(1.76,.160,1.045)],.012,5,8,2,4)
+    # boîtier de filtre à air (avant droit), batterie (avant gauche)
+    P(NO,(1.855,-.478,.840),(.250,.215,.120),.02 if X else 0);P(CA,(1.855,-.478,.960),(.262,.227,.018),.02 if X else 0);P(NO,(1.855,-.478,.978),(.250,.215,.090),.03 if X else 0,.030)
+    if X:
+        for i in range(5):P(NO,(1.785+.035*i,-.478,1.066),(.010,.150,.006))
+    P(NO,(1.840,.470,.800),(.300,.190,.022));P(CA,(1.840,.470,.822),(.262,.172,.165),.006 if X else 0);P(NO,(1.840,.470,.987),(.262,.172,.028),.006 if X else 0,.004 if X else 0);P(RG,(1.745,.440,1.005),(.080,.100,.045),.010 if X else 0,.012);g1_rev(AC,[(.010,0),(.009,.020)],(1.930,.510,1.013),z_,n(6,10));P(CA,(1.840,.470,1.017),(.022,.180,.008))
+    if X:P(BL,(1.86,.470,1.0152),(.080,.110,.0008));P(ZN,(1.930,.510,1.022),(.030,.020,.012))
+    tu(CA,[(1.930,.505,1.030),(1.960,.430,1.020),(1.955,.375,.95),(1.90,.385,.808)],.009,5,8,4,8);tu(CA,[(1.720,.430,1.015),(1.670,.380,.99),(1.640,.300,.90),(1.620,.225,.82)],.010,5,8,4,8)
+    # servofrein, maître-cylindre, bocal, bloc ABS, boîtes à relais (à gauche)
+    g1_rev(NO,n([(.120,0),(.128,.040),(.090,.095)],[(.110,0),(.130,.012),(.130,.045),(.118,.060),(.085,.095),(.050,.100)]),(.936,.395,1.030),x_,n(12,24));g1_rev(AF,[(.026,0),(.022,.130)],(1.030,.395,1.030),x_,n(7,12));P(VE,(1.112,.395,1.058),(.135,.092,.082),.014 if X else 0,.012);g1_rev(NO,n([(.026,0),(.024,.018)],[(.027,0),(.027,.014),(.021,.019)]),(1.105,.395,1.120),z_,n(8,14))
+    P(AL,(1.270,.460,.900),(.100,.110,.085));P(NO,(1.270,.460,.985),(.120,.120,.055),0,.006 if X else 0);P(NO,(1.475,.490,.960),(.200,.130,.075),.012 if X else 0,.010 if X else 0);P(CA,(1.475,.490,1.034),(.150,.090,.012),0,.003 if X else 0)
+    for i in range(n(2,5)):y=.425+.018*i*n(2,1);tu(ZN,[(1.150,.395,1.040-.004*i),(1.190,y,1.060),(1.245,y,1.056),(1.262,y,1.035)],.0036,4,5,3,6)
+    # filtre à gazole et sa pompe d'amorçage, moteur d'essuie-glace, boîtier électronique (à droite)
+    g1_rev(NO,n([(.052,0),(.052,.110)],[(.044,0),(.054,.010),(.054,.105),(.048,.112)]),(1.290,-.450,.900),z_,n(9,18));P(AF,(1.290,-.450,1.010),(.130,.110,.030),.02 if X else 0);g1_rev(CA,n([(.036,0),(.030,.032)],[(.038,0),(.038,.014),(.030,.032),(.012,.036)]),(1.290,-.450,1.040),z_,n(8,16));P(TO,(1.290,-.545,.88),(.110,.012,.160))
+    for y in(-.42,-.48):tu(CA,[(1.340,y,1.025),(1.400,y+.02,1.050),(1.440,-.36,1.050),(1.420,-.24,1.055),(1.395,-.130,1.040)],.0075,5,7,5,10)
+    g1_rev(NO,n([(.036,0),(.036,.095)],[(.030,0),(.037,.008),(.037,.090),(.028,.096)]),(.985,-.480,1.155),Y,n(8,14));P(AF,(.965,-.405,1.120),(.060,.070,.060));P(NO,(1.080,-.500,.985),(.170,.120,.050),.010 if X else 0,.006 if X else 0)
+    # faisceaux : du boîtier de relais au moteur, le long du tablier, vers la façade
+    tu(CA,[(1.475,.450,1.020),(1.440,.380,1.075),(1.380,.270,1.060),(1.320,.200,1.000)],.012,5,8,5,10);tu(CA,[(1.570,.490,1.000),(1.640,.480,1.010),(1.690,.480,1.000),(1.710,.470,.985)],.010,5,7,3,6)
+    tu(CA,[(.944,-.300,1.195),(.952,-.150,1.205),(.952,.050,1.205),(.950,.250,1.195),(.990,.420,1.170),(1.120,.520,1.080),(1.380,.540,1.010)],.012,5,8,7,16);tu(CA,[(1.150,-.500,.990),(1.185,-.512,1.012),(1.240,-.548,1.03),(1.380,-.545,1.02),(1.55,-.560,1.00),(1.70,-.560,.98),(1.750,-.540,.95)],.010,5,7,7,14)
+    # radiateur, buse, cache de façade : pièces de la coque, elles cèdent avec la face avant
+    DN=M('dashm',(.022,.022,.024),0,.55);N='coque';box(N,.055,.740,.400,(1.985,0,.850),DN,0,seg=1);box(N,.075,.780,.045,(1.985,0,1.072),DN,.010 if X else 0,seg=1);R=[[(x,r*math.cos(a),.880+r*math.sin(a)*.95) for a in np.linspace(0,math.tau,n(14,28),endpoint=False)] for x,r in((1.955,.250),(1.905,.232))]
+    for s_ in(1,-1):g1_sens(loft_rings(N,R,DN,False),lambda p,k_,s_=s_:s_*k_.dot(Vector((0,p.y,p.z-.88))))
+    K=S['x4k'];g1_lame(N,[[(x,y,z) for y in(0.,.18,.36,.52)] for x,z in((1.945,1.100),(1.960,1.106),(2.110,1.121),(2.170,1.121))],DN,(1.9,0.,3.),lisse=False)
+    if X:
+        for y in(.09,.27,.44):g1_lame(N,[[(x,y+d,1.1065+(x-1.96)*.1+h) for d,h in((-.012,-.001),(-.007,.005),(.007,.005),(.012,-.001))] for x in(1.975,2.095)],DN,(1.9,y,3.),lisse=False)
+def x4_boite(N,mat,x0,x1,y0,y1,z0,z1,X=0,b=.004):
+    """petit bloc aligné sur les axes, arêtes cassées en xHigh"""
+    return box(N,abs(x1-x0),abs(y1-y0),abs(z1-z0),((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),mat,b if X else 0,seg=1)
+def x4_planche(S,m,X):
+    """planche de l'AX : quatre aérateurs ronds, combiné sous casquette, écran 2-DIN, trois curseurs de chauffage, tablette, contacteurs, boîte à gants ; photos webCG et Man of Many, disposition retournée pour la conduite à gauche"""
+    K=S['x4k'];fl=K.fl;NO=M('dashm',(.022,.022,.024),0,.55);GR=M('tissux4',(.055,.054,.060),0,.92);AR=M('silver',(.62,.63,.65),.6,.35);CI=M('ciel',(.32,.31,.29),0,.95);BL=m['PL'];RO=M('suit',(.55,.1,.04),0,.75);N='dash';n=lambda a,b:b if X else a;yd=X4_YD
+    ye=lambda x,z:fl(x,max(z,.93),.080)-.004
+    P=[(.868,1.258),(.700,1.262),(.600,1.258),(.555,1.246),(.538,1.222),(.541,1.102),(.552,1.096),(.558,1.012),(.548,1.006),(.556,.930),(.585,.848),(.640,.815),(.900,.830)];c0,c1=yd-.172,yd+.172
+    Pc=P[:2]+[(.660,1.259),(.655,1.090),(.545,1.080)]+P[6:]      # sous le combiné : creux
+    for y0,y1,p in((None,-.235,P),(-.235,.175,P[:7]+[(.560,1.018),(.612,1.012),(.612,.925),(.625,.880),(.650,.850),(.900,.850)]),(.175,c0,P),(c0,c1,Pc),(c1,None,P)):
+        A=[(x,(-ye(x,z) if y0 is None else y0),z) for x,z in p];B=[(x,(ye(x,z) if y1 is None else y1),z) for x,z in p];g1_lame(N,[A,B],GR,(-3.,(A[4][1]+B[4][1])/2,1.6),pair=False,ang=30)
+        for q,e in((A,y0),(B,y1)):
+            if e is None or e in(-.235,.175):s_=-1 if q is A else 1;s_=s_ if e is None else (1 if q is A else -1) if y0!=-.235 and y1!=.175 else -s_;
+            if e is None:g1_sens(mesh_from(N,q,[tuple(range(len(q)))],[GR],None,False),lambda c,k,s_=s_:k.y*s_)
+    for y,s_ in((-.235,1),(.175,-1)):g1_sens(mesh_from(N,[(x,y,z) for x,z in((.553,1.018),(.548,1.006),(.556,.930),(.585,.848),(.640,.815),(.900,.830),(.900,.850),(.650,.850),(.625,.880),(.612,.925),(.612,1.012))],[tuple(range(11))],[GR],None,False),lambda c,k,s_=s_:k.y*s_)
+    F=lambda u,v,h:(.538+(1.222-v)*.025-h if v>1.099 else .552+(1.096-v)*.07-h,u,v);Ft=lambda u,v,h:F(-u,v,h)      # façade ; Ft : sens de lecture
+    # aérateurs ronds : bague grise, fond noir, trois lames
+    for y in(-.628,-.185,.125,.628):
+        c=(.545,y,1.205);x4_rev(N,GR,n([(.055,-.05),(.055,.011),(.043,.009),(.041,-.012)],[(.055,-.05),(.055,.006),(.052,.011),(.046,.012),(.043,.008),(.041,-.016)]),c,(-1.,0,0),n(14,30));x4_rev(N,NO,[(.0415,-.012),(0.,-.012)],c,(-1.,0,0),n(14,30))
+        for k in(-1,0,1):w=.039*math.sqrt(1-(k*.42)**2);box(N,.022,2*w,.0035,(c[0]-.004,y,c[2]+k*.0170),NO,0,(0,.35,0),seg=1)
+        box(N,.006,.006,.060,(c[0]-.014,y,c[2]),NO,0,seg=1)
+    # casquette et combiné
+    C=[(-.158,1.084),(-.160,1.195),(-.147,1.252),(-.112,1.284),(-.055,1.299),(0.,1.302),(.055,1.299),(.112,1.284),(.147,1.252),(.160,1.195),(.158,1.084)];c=np.array((0,1.18));g_=lambda k,dz=0.:[(u*k,1.18+(z-1.18)*k+dz) for u,z in C]
+    r=lambda x,Q:[(x,yd+u,z) for u,z in Q];o=lambda x,Q:[(x+(1.30-z)*.12,yd+u,z) for u,z in Q]
+    g1_lame(N,[r(.80,[(u*1.09,min(z,1.258)) for u,z in g_(1.)]),r(.68,g_(1.075)),o(.520,g_(1.085)),o(.505,g_(1.065))],GR,(.62,yd,3.),pair=False);g_i=lambda q:g1_sens(q,lambda p,k:k.dot(Vector((.55,yd,1.18))-p))
+    g1_lame(N,[o(.505,g_(1.065)),o(.507,g_(1.)),[(.606+(z-1.18)*.24,yd+u*.985,z) for u,z in g_(.985)]],NO,(.55,yd,1.18),pair=False)
+    g1_sens(mesh_from(N,[(.507+.026,yd+.158,1.084),(.507+.026,yd-.158,1.084),(.583,yd-.153,1.086),(.583,yd+.153,1.086)],[(0,1,2,3)],[NO],None,False),lambda c,k:k.z)
+    D=lambda u,v,h:(.606+.24*v-.97*h,yd+u,1.180+.97*v+.24*h);Dt=lambda u,v,h:D(-u,v,h);g1_plat(N,NO,D,[[(u*.985,(z-1.18)*.985) for u,z in C]],.0010)
+    t4=(NO,NO,BL,RO)
+    def nombres(u,v,r_,a0,a1,L,h,w=.62):
+        for i,t in enumerate(L):a=math.radians(a0+(a1-a0)*i/(len(L)-1));g1_txt(N,BL,t,(lambda p,q,e,a=a:Dt(-u+r_*math.cos(a)+p,v+r_*math.sin(a)+q,e)),h*w*len(t),h,.0026,res=1)
+    g1_cadran(N,D,0.,.004,.041,n(18,36),X,prof=.0018,a0=200.,a1=-20.,tr=11,ai=0.,fin=.80,mats=t4,larg=.0012,src=('kmh',200.));g1_cadran(N,D,.103,-.004,.030,n(14,28),X,prof=.0018,a0=205.,a1=35.,tr=7,ai=.12,fin=.80,mats=t4,larg=.0011,src=('rpm',6000.))
+    R=[[D(-(q*math.cos(a)),.004+q*math.sin(a)*.92,.0030) for q in(.0585,.0625)] for a in np.linspace(math.radians(200),math.radians(-20),n(12,28))];g1_sens(g1_lame(N,R,AR,(-1.,yd,1.5),pair=False)[0],lambda c,k:-k.x)      # arc argenté du compteur
+    if X:nombres(0.,.004,.0500,200.,-20.,[str(i) for i in range(0,201,20)],.0068);nombres(.103,-.004,.0365,205.,35.,list('0123456'),.0065)
+    else:nombres(0.,.004,.0500,200.,-20.,['0','100','200'],.0070)
+    for i,u in enumerate((.118,.076,.034,-.008)):g1_cadran(N,D,u,-.064,.0165,n(10,20),X,prof=.0018,a0=160.,a1=20.,tr=3,ai=(.5,.7,.45,.55)[i],fin=.75,mats=t4,larg=.0010,src=('temp',1.) if i==0 else None)
+    g1_bloc(N,NO,Dt,.108,.006,.030,.038,.001,.0035);g1_plat(N,GR,Dt,[[(.081,-.028),(.135,-.028),(.135,.040),(.081,.040)]],.0042);g1_txt(N,BL,'21°C',lambda u,v,h:Dt(u+.108,v+.026,h),.030,.008,.0052,res=1);g1_txt(N,BL,'12:00' if X else '12',lambda u,v,h:Dt(u+.108,v-.018,h),.030,.008,.0052,res=1)      # écran d'informations
+    if X:g1_plat(N,CI,Dt,[[(.101,-.006),(.115,-.006),(.111,.016),(.105,.016)]],.0052)
+    S['ckw']=[[D(u+a*.0055,v+b*.0055,.0036) for a,b in((1,-1),(-1,-1),(-1,1),(1,1))] for u,v in((.140,.046),(.122,.050),(.104,.050),(.086,.050),(-.074,.058),(-.090,.058),(-.106,.058),(-.122,.058))]
+    # console centrale : horloge, détresse, écran, chauffage
+    yc=-.030;Q=lambda u,v,h:F(yc-u,v,h);g1_bloc(N,NO,Q,.010,1.2085,.036,.0085,-.002,.003,.001 if X else 0);g1_txt(N,CI,'12:00',lambda u,v,h:Q(u+.010,v+1.2085,h),.030,.009,.0042,res=1);g1_bloc(N,NO,Q,-.055,1.2085,.016,.0095,-.002,.0045,.001 if X else 0);g1_plat(N,RO,Q,[[(-.062,1.2035),(-.048,1.2035),(-.055,1.2145)]],.0054)
+    g1_bloc(N,NO,Q,0.,1.146,.0955,.0495,-.002,.009,.003 if X else 0);g1_plat(N,GR,Q,[[(-.088,1.103),(.062,1.103),(.062,1.189),(-.088,1.189)]],.0098)
+    for i in range(3):
+        for j in range(2):
+            if X or j==0:g1_plat(N,CI if (i+j)%2==0 else BL,Q,[[(-.066+.047*i+a*.020,1.119+.036*j+b*.013) for a,b in((0,0),(1,0),(1,1),(0,1))]],.0106)
+    for j in range(n(3,5)):g1_bloc(N,GR,Q,.079,1.180-j*n(.034,.017),.010,.0055,.009,.0108)
+    g1_bloc(N,NO,Q,0.,1.056,.104,.0285,-.002,.005,.002 if X else 0)
+    for v,a,b,M_ in((1.069,-.050,.030,CI),(1.045,-.050,-.012,CI),(1.045,-.010,.030,RO)):g1_plat(N,M_,Q,[[(a,v-.0016),(b,v-.0016),(b,v+.0016),(a,v+.0016)]],.0058)
+    for u,v in((-.058,1.069),(-.050,1.045),(-.008,1.045)):g1_bloc(N,AR,Q,u,v,.0065,.0080,.005,.021,.002 if X else 0)
+    x4_rev(N,NO,n([(.0185,0),(.0165,.016),(0.,.016)],[(.020,0),(.0195,.004),(.0170,.006),(.0160,.018),(.0140,.020),(0.,.020)]),Q(.066,1.056,.004),(-1.,0,0),n(12,24));g1_plat(N,BL,Q,[[(.0645,1.058),(.0675,1.058),(.0675,1.071),(.0645,1.071)]],.0250)
+    # tablette et contacteurs
+    x4_boite(N,NO,.500,.612,-.232,.172,1.004,1.016,X)
+    for y0,y1 in((.085,.168),(-.232,-.100),(-.040,-.030)):x4_boite(N,NO,.530,.612,y0,y1,.928,1.006,X)
+    x4_boite(N,NO,.540,.612,-.232,.172,.918,.930,X);G=lambda u,v,h:(.530-h,-u,v)
+    for i in range(3):
+        for j in range(2):g1_bloc(N,NO,G,.120+.035*i+(.008 if i==2 else 0),.985-.034*j,.0145,.0140,-.001,.005,.0015 if X else 0);g1_plat(N,CI,G,[[(.120+.035*i+(.008 if i==2 else 0)+a*.006,.985-.034*j+b*.0035) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))]],.0056) if X or j==0 else None
+    for i in(0,1):g1_bloc(N,GR,G,-.140+.022*i,.985,.0085,.006,-.001,.0025)
+    x4_rev(N,NO,[(.014,0),(.014,.006),(0.,.006)],(.530,.132,.952),(-1.,0,0),n(10,18))
+    # boîte à gants, vide-poche ouvert, contacteurs côté porte
+    g1_relief(N,GR,[[(-.585,.862),(-.260,.862),(-.260,1.000),(-.585,1.000)]],lambda u,v,h:((.549+(1.006-v)*.10 if v>.93 else .556+(.93-v)*.354)-h,u,v),-.002,.006,.003 if X else 0);g1_bloc(N,AR,lambda u,v,h:(.5505-h,-.42-u,v),0.,.966,.030,.010,.004,.0095,.002 if X else 0);g1_bloc(N,NO,lambda u,v,h:(.5505-h,-.42-u,v),0.,.966,.020,.0045,.009,.0102)
+    g1_bloc(N,NO,Ft,.640,1.122,.036,.0165,-.001,.0016)
+    for v,k in((1.128,2),(1.070,2)):
+        for i in range(k):g1_bloc(N,NO,Ft,-.560-.036*i-.005,v if v>1.1 else 1.066,.0150,.0170,-.001,.005,.0015 if X else 0)
+    g1_txt(N,NO,'BRUTE',lambda u,v,h:Ft(u+.40,v+1.150,h),.110,.016,.0012,-.001,res=n(1,2)) if X else None
+    # dessous : panneau de genoux, pédalier (freinage large, accélérateur, repose-pied)
+    fz=K.sol
+    for y,w,h in((yd+.010,.100,.060),(yd-.120,.052,.110)):
+        z=fz(.800,y)+.075;box(N,.014,w,h,(.790,y,z),NO,.003 if X else 0,(0,.55,0),seg=1);g1_tige(N,NO,[(.797,y,z+.01),(.850,y,z+.080),(.880,y,z+.170)],.0075,n(5,8))
+        if X:[box(N,.004,w*.85,.004,(.7815+(i-1)*.009,y,z+(i-1)*.017),GR,0,(0,.55,0),seg=1) for i in range(3)]
+    z=fz(.80,.560);box(N,.016,.070,.150,(.800,.560,z+.055),NO,.004 if X else 0,(0,.75,0),seg=1)
+def x4_volant(S,m,X):
+    """volant à trois branches : coussin trapézoïdal, touches, branche basse argentée en U, tiers haut de la jante en bois"""
+    NO=M('dashm',(.022,.022,.024),0,.55);AR=M('silver',(.62,.63,.65),.6,.35);BO=M('bois',(.055,.022,.010),0,.35);GR=M('tissux4',(.055,.054,.060),0,.92);CI=M('ciel',(.32,.31,.29),0,.95);n=lambda a,b:b if X else a;N='stw';c=np.array(X4_VOL);t=math.radians(X4_INC);up=np.array((math.cos(t),0,math.sin(t)));nr=np.array((-math.sin(t),0,math.cos(t)));lc=lambda a,b,h:tuple(c+(0,a,0)+up*b+nr*h);lt=lambda a,b,h:lc(-a,b,h);R_=X4_RJ
+    N_=n(27,60);k=n(7,12);R=[[lc((R_+.0165*math.cos(w))*math.cos(q),(R_+.0165*math.cos(w))*math.sin(q),.0165*math.sin(w)) for w in np.linspace(0,math.tau,k,endpoint=False)] for q in np.linspace(-math.pi/6,math.tau-math.pi/6,N_+1)];a_=lambda i:math.degrees(-math.pi/6+math.tau*(i+.5)/N_)
+    V=[p for q in R[:-1] for p in q];F=[];Q=[]
+    for i in range(N_):
+        for j in range(k):F.append((i*k+j,((i+1)%N_)*k+j,((i+1)%N_)*k+(j+1)%k,i*k+(j+1)%k));Q.append(1 if 35<a_(i)<145 else 0)
+    o=mesh_from(N,V,F,[NO,BO],Q,True);C=Vector(c);g=Vector(nr)
+    def dehors(p,k_):
+        d=p-C;h=d.dot(g);e=d-g*h;return k_.dot(d-e.normalized()*R_)
+    crisp(g1_sens(o,dehors),70)
+    if X:      # bois : placage à part, un peu plus épais que la jante ; la vue cockpit le garde sur la jante du kit
+        for p in o.data.polygons:p.material_index=0
+        L=[[lc((R_+.0178*math.cos(w))*math.cos(q),(R_+.0178*math.cos(w))*math.sin(q),.0190*math.sin(w)) for w in np.linspace(0,math.tau,9,endpoint=False)] for q in np.linspace(math.radians(35),math.radians(145),21)];crisp(g1_sens(loft_rings(N,L,BO,False),dehors),70)
+    # coussin gonflable et emblème inventé
+    P=[(-.074,.050),(.074,.050),(.084,.030),(.080,-.030),(.062,-.076),(.040,-.084),(-.040,-.084),(-.062,-.076),(-.080,-.030),(-.084,.030)];g=np.array(P)
+    q=[[lt(u*s_,v*s_,h) for u,v in(ml_fil([(u,v,.012) for u,v in P],.6) if X else P)] for s_,h in((.90,-.055),(1.,-.030),(1.,.002),(.95,.014),(.60,.022))];o=crisp(loft_rings(N,q,NO),35);g1_txt(N,AR,'BRUTE',lambda u,v,h:lt(u,v+.004,h),.046,.012,.0250 if X else .0245,.018,res=n(1,3))
+    # branches latérales et touches
     for s in(1,-1):
-        # siège avant : assise large à nez arrondi, dossier effilé vers le haut, grand appuie-tête sur deux tiges, socle
-        y=s*yv;coussin((-.655,y,.735),l1,n1,.535,.500,.110,.032,2,((0,.90),(.35,1.),(.80,1.),(1,.90)),(.08,.17),((0,.7),(.5,1.),(1,.5)),SE,centre=TI,mi=.54)
-        coussin((-.700,y,.810),up,av,.605,.480,.100,.046,2,dos,(.06,.12),((0,.5),(.30,1.1),(.60,1.),(.85,.45),(1,.15)),SE,centre=TI,mi=.54)
-        coussin((-.838,y,1.415),h,f,.255,.285,.095,0,0,tet,(.20,.24),mat=SE)
-        for d in(-.050,.050):rod('seat',(-.790,y+d,1.370),(-.797,y+d,1.450),.0065,MO,6)
-        box('seat',.44,.40,.11,(-.400,y,.690),MO,.02,(0,-math.radians(7),0),seg=1)
-        # banquette : places extérieures à milieu en tissu
-        coussin((-1.300,s*ya,.750),l2,n2,.480,.400,.108,.012,2,((0,1.),(.8,1.),(1,.95)),(.07,.14),mat=SE,centre=TI,mi=.62)
-        coussin((-1.335,s*yd,.880),u2,a2,.535,.430,.092,.020,2,((0,.84),(.22,1.),(.75,1.),(1,.88)),(.06,.12),((0,.6),(.5,1.),(1,.5)),SE,centre=TI,mi=.60)
-        coussin((-1.497,s*yd,1.408),h2,f2,.140,.265,.080,0,0,tet,(.28,.32),mat=SE)
-    # place du milieu, étroite et lisse
-    coussin((-1.300,0,.750),l2,n2,.470,.246,.108,cotes=(.55,),bout=(.08,.12),bord=.020,mat=SE);coussin((-1.335,0,.880),u2,a2,.530,.236,.094,cotes=(.55,),bout=(.06,.10),bord=.020,mat=SE)
-    coussin((-1.497,0,1.402),h2,f2,.130,.235,.075,0,0,tet,(.28,.32),mat=SE)
-    box('seat',.34,.960,.12,(-1.060,0,.690),MO,.02,seg=1)      # piètement de la banquette
-    mesh_from('seat',[(x,s*w,z) for x,z,w in((.760,.800,.500),(.640,.640,.500),(-.900,.640,.500),(-.940,.735,.500),(-1.700,.735,.500)) for s in(1,-1)],[(2*i,2*i+2,2*i+3,2*i+1) for i in range(4)],[MO],None,False)      # tablier, plancher et plancher de coffre, entre les passages de roue
-    # console centrale : accoudoir, tunnel du levier
-    box('dash',.36,.190,.20,(-.420,0,.780),MO,.018,seg=1);box('dash',.62,.150,.12,(.060,0,.710),MO,.018,seg=1);rod('dash',(.200,0,.760),(.170,0,.930),.016,MO,8);box('dash',.055,.050,.075,(.166,0,.955),MO,.014,seg=1)
+        crisp(loft_rings(N,[[lt(s*u,v,h) for v,h in((a,h0),(a,h1),(b,h1),(b,h0))] for u,a,b,h1,h0 in((.070,-.040,.024,-.002,-.022),(.112,-.035,.018,-.002,-.022),(.134,-.019,.012,-.004,-.015),(.148,-.012,.009,-.004,-.010),(.166,-.008,.007,-.003,-.009))],NO),35)
+        for i,(u,v,a,b) in enumerate(((.098,.004,.0095,.010),(.1185,.005,.0085,.008),(.1185,-.012,.0085,.006),(.1025,-.023,.012,.0050))):g1_bloc(N,NO,lt,s*u,v,a,b,-.003,.0025,.0012 if X else 0);X and g1_plat(N,CI,lt,[[(s*u+p*.003,v+r*.0025) for p,r in((-1,-1),(1,-1),(1,1),(-1,1))]],.0031)
+        g1_relief(N,AR,[[(s*u,v) for u,v in((.080,-.036),(.071,-.058),(.0495,-.120),(.0425,-.166),(.0265,-.171),(.0285,-.128),(.036,-.090),(.052,-.074))]],lt,-.012,.0045,.0015 if X else 0)
+    g1_relief(N,AR,[[(-.0310,-.1295),(.0310,-.1295),(.0280,-.170),(0.,-.1745),(-.0280,-.170)]],lt,-.012,.0040,.0015 if X else 0)
+    # colonne, carter, commodos, contacteur
+    ax=lambda s_,a,b:tuple(c-nr*s_+(0,a,0)+up*b);crisp(loft_rings('stcol',[[ax(s_,a*k1,b*k1-dz) for a,b in((-.040,-.048),(.040,-.048),(.050,-.010),(.042,.028),(-.042,.028),(-.050,-.010))] for s_,k1,dz in((.052,.80,0.),(.066,1.,0.),(.200,1.05,.004),(.400,1.05,.010))],NO),40)
+    for s,L in((1,((.045,.0,.095),(.085,.004,.080),(.150,.010,.070))),(-1,((.045,.0,.095),(.085,.004,.080),(.150,.010,.070)))):
+        g1_tige('stcol',NO,[ax(h,s*a,b) for a,b,h in L],.0060,n(5,8),.0085)
+    g1_tige('stcol',NO,[ax(.105,-.040,-.030),ax(.085,-.075,-.050),ax(.075,-.110,-.058)],.0060,n(5,8),.0090);lathe('stcol',[(.011,0),(.011,-.006),(0.,-.006)],AR,ax(.130,-.050,-.020),'y',n(8,14))
+def x4_console(S,m,X):
+    """console haute, sélecteur gainé de cuir et sa grille, levier de boîte de transfert à soufflet, bac, porte-gobelets, accoudoir, frein à main"""
+    K=S['x4k'];fz=K.sol;NO=M('dashm',(.022,.022,.024),0,.55);AR=M('silver',(.62,.63,.65),.6,.35);GR=M('tissux4',(.055,.054,.060),0,.92);CI=M('ciel',(.32,.31,.29),0,.95);RO=M('suit',(.55,.1,.04),0,.75);n=lambda a,b:b if X else a;N='dash';y0=-.015;w=.074
+    P=[(.555,.905),(.300,.930),(.030,.922),(.010,.905),(.005,.80),(.005,.70),(.555,.70)];crisp(loft_rings(N,[[(x,y0+s*b,z-d) for x,z in P] for s,b,d in((-1,w,.006),(-1,w-.006,0.),(1,w-.006,0.),(1,w,.006))],NO),35)
+    T=lambda u,v,h:(v,y0-u,(.930-(.300-v)*.0296 if v<.30 else .930-(v-.30)*.098)+h);g1_bloc(N,NO,T,0.,.150,.056,.110,.0005,.0045,.002 if X else 0);g1_plat(N,NO,T,[[(-.050,.07),(-.022,.07),(-.022,.235),(-.050,.235)]],.0050)
+    for i,t in enumerate('PRNDM' if X else 'PD'):g1_txt(N,CI,t,lambda u,v,h,i=i:T(u-.041,.215-i*n(.09,.030)+v,h),.008,.011,.0056,res=1)
+    B=np.array(X4_LEV[0]);H=np.array(X4_LEV[1]);k=n(8,16);R=[]
+    for q,rx,ry,p in((0.,.058,.036,.03),(.16,.046,.030,.14),(.36,.034,.026,.18),(.58,.026,.022,.10),(.74,.020,.018,0.)):
+        o=B+(H-B)*q;R.append([(o[0]+rx*(1-p*(j%2))*math.cos(t),o[1]+.004+ry*(1-p*(j%2))*math.sin(t),o[2]+.004) for j,t in enumerate(np.linspace(0,math.tau,k,endpoint=False))])
+    crisp(loft_rings(N,R,NO),60);R=[]
+    for z,a,b,dx in((-.034,.018,.017,.002),(-.018,.026,.022,.001),(.004,.031,.0245,-.002),(.018,.028,.022,-.004),(.026,.018,.014,-.005)):R.append([(H[0]+dx+a*math.cos(t),H[1]+b*math.sin(t),H[2]+z) for t in np.linspace(0,math.tau,n(9,18),endpoint=False)])
+    crisp(loft_rings(N,R,NO),50);R=[[(H[0]+dx+a*1.03*math.cos(t),H[1]+b*1.03*math.sin(t),H[2]+z) for t in np.linspace(0,math.tau,n(9,18),endpoint=False)] for z,a,b,dx in((-.022,.0245,.0212,.001),(-.012,.0275,.0230,0.))];crisp(loft_rings(N,R,AR,False),60)
+    # bac, porte-gobelets et accoudoir derrière le sélecteur
+    for a,b,z in((-.075,-.063,.850),(.033,.045,.850)):x4_boite(N,NO,.010,-.165,y0+a+.015,y0+b+.015,.70,z,X)
+    x4_boite(N,NO,.010,-.165,y0-.060,y0+.060,.70,.790);g1_plat(N,GR,lambda u,v,h:(v,y0-u,.790+h),[[(-.046,-.155),(.046,-.155),(.046,.004),(-.046,.004)]],.001)
+    crisp(loft_rings(N,[[(x,y0+s*b,z) for x,z in((-.160+d,.72),(-.160+d,.945-d),(-.175+d,.958-d),(-.470-d,.958-d),(-.485-d,.945-d),(-.485-d,.72))] for s,b,d in((-1,.078,-.008),(-1,.072,0.),(1,.072,0.),(1,.078,-.008))],NO),35)
+    for x in(-.03,-.11):
+        if X:x4_rev(N,NO,[(.036,0),(.036,.012),(.031,.012),(.031,.001)],(x,y0,.791),(0,0,1.),20)
+    # levier de boîte de transfert : quatre plis, pommeau rond
+    b=np.array((.395,.112,fz(.395,.112)));h=np.array((.350,.112,.985));R=[]
+    for q,r in((0.,.062),(.10,.060),(.13,.048),(.24,.052),(.27,.040),(.38,.044),(.41,.032),(.52,.035),(.55,.022),(.66,.013)) if X else ((0.,.062),(.14,.050),(.28,.048),(.42,.036),(.56,.030),(.66,.013)):o=b+(h-b)*q;R.append([(o[0]+r*math.cos(t),o[1]+r*.82*math.sin(t),o[2]) for t in np.linspace(0,math.tau,n(8,18),endpoint=False)])
+    crisp(loft_rings(N,R,NO),40);rod(N,tuple(b+(h-b)*.62),tuple(h),.0065,NO,n(5,8));bpy.ops.mesh.primitive_uv_sphere_add(radius=.022,location=tuple(h),segments=n(8,16),ring_count=n(5,10));o=bpy.context.object;o.name=N;o.data.materials.append(NO);bpy.ops.object.shade_smooth()
+    # frein à main, contre le siège du conducteur
+    g1_tige(N,NO,[(-.300,.090,.800),(-.150,.088,.848),(-.020,.086,.888)],.0100,n(6,10));g1_tige(N,NO,[(-.030,.086,.885),(.080,.084,.918)],.0165,n(7,12));x4_rev(N,AR,[(.0085,0),(.0085,.010),(0.,.010)],(.080,.084,.918),(.96,0,.28),n(6,10));x4_boite(N,NO,-.340,-.240,.070,.108,.70,.815,X)
+def x4_sieges(S,m,X):
+    """sièges de l'AX : flancs en simili noir, milieu gris façon daim, surpiqûres claires, grands appuie-tête ; banquette 60/40 à trois places ; ceintures"""
+    K=S['x4k'];fl=K.fl;fz=K.sol;NO=M('dashm',(.022,.022,.024),0,.55);TI=M('tissux4',(.055,.054,.060),0,.92);AR=M('silver',(.62,.63,.65),.6,.35);CI=M('ciel',(.32,.31,.29),0,.95);RO=M('suit',(.55,.1,.04),0,.75);N='seat';n=lambda a,b:b if X else a
+    ax=lambda d:(np.array((-math.sin(math.radians(d)),0,math.cos(math.radians(d)))),np.array((math.cos(math.radians(d)),0,math.sin(math.radians(d)))));up,av=ax(14);h,f=ax(9);u2,a2=ax(17);h2,f2=ax(12);n1,l1=ax(7);n2,l2=ax(5);ya=.325;yv=X4_YD
+    dos=((0,.90),(.25,1.),(.60,.98),(.85,.86),(1,.72));tet=((0,.92),(.35,1.),(.80,.92),(1,.84))
+    def bloc(o,l,nn,lg,la,ep,mi,joue,prof=((0,.90),(.3,1.),(.8,1.),(1,.90))):
+        """coussin allégé du Standard : sections en travers, milieu en tissu"""
+        o=np.array(o,float);pw=pchip(prof);V=[];F=[];Q=[];W=(-1,-.96,-.82,-mi,mi,.82,.96,1);H=(0.,.55,1.,1.,1.,1.,.55,0.);J=(0,.3,1,.0,.0,1,.3,0);U=((0.,.10,.0),(.05,.80,.6),(.18,1.,1.),(.80,1.,1.),(.95,.80,.6),(1.,.10,.0))
+        for u,e,j in U:
+            for a,b,q in zip(W,H,J):V.append(tuple(o+l*lg*u+np.array((0,la/2*a*float(pw(u)),0))+nn*(ep*b*e+joue*q*j)))
+        k=len(W)
+        for i in range(len(U)-1):
+            for j in range(k-1):F.append((i*k+j,(i+1)*k+j,(i+1)*k+j+1,i*k+j+1));Q.append(1 if j==3 and 0<i<4 else 0)
+        b_=len(V);V+=[tuple(o+l*lg*u+np.array((0,la/2*a*float(pw(u)),0))) for u,a in((0,-1),(1,-1),(1,1),(0,1))];F.append((b_,b_+1,b_+2,b_+3));Q.append(0);c=Vector(o+l*lg/2+nn*ep*.45);return crisp(g1_sens(mesh_from(N,V,F,[NO,TI],Q,True),lambda p,q:q.dot(p-c)),40)
+    def tete(o,l,nn,lg,la,ep):
+        if X:return coussin(o,l,nn,lg,la,ep,0,0,tet,(.20,.24),mat=NO)
+        o=np.array(o,float);return crisp(loft_rings(N,[[tuple(o+l*lg*u+np.array((0,la/2*b*a,0))+nn*(ep*(.5+c*e))) for a,c in((-1,-.3),(-.85,-.5),(.85,-.5),(1,-.3),(1,.3),(.85,.5),(-.85,.5),(-1,.3))] for u,b,e in((0.,.86,.6),(.12,.98,1.),(.80,.94,1.),(1.,.80,.5))],NO),50)
+    def piq(o,l,nn,lg,la,ep,mi,joue):      # surpiqûre claire, en xHigh
+        o=np.array(o,float)
+        for s in(1,-1):g1_tige(N,CI,[tuple(o+l*lg*u+np.array((0,s*la/2*(mi+.075),0))+nn*(ep+joue*.42+.004)) for u in(.16,.35,.55,.72,.84)],.0011,3)
+    for s in(1,-1):
+        y=s*yv;av_={o_.name for o_ in bpy.data.objects}
+        for o,l,nn,lg,la,ep,j,mi,pr in(((-.655,y,.735),l1,n1,.535,.500,.110,.032,.54,((0,.90),(.35,1.),(.80,1.),(1,.90))),((-.700,y,.810),up,av,.605,.480,.100,.046,.54,dos)):
+            if X:coussin(o,l,nn,lg,la,ep,j,2,pr,(.07,.15),((0,.6),(.4,1.),(.75,.9),(1,.3)),NO,centre=TI,mi=mi);piq(o,l,nn,lg,la,ep,mi,j)
+            else:bloc(o,l,nn,lg,la,ep,mi,j,pr)
+        # dos du dossier, tiges, socle et glissières, molette
+        o=np.array((-.700,y,.810));crisp(loft_rings(N,[[tuple(o+up*.605*u+np.array((0,a*.24*b,0))+av*(q)) for a,q in((-1.,.012),(-.88,-.030*e),(.88,-.030*e),(1.,.012))] for u,b,e in((.02,.90,.3),(.12,.96,1.),(.60,.97,1.),(.90,.80,1.),(.985,.70,.2))],NO),40);tete((-.838,y,1.415),h,f,.255,.285,.095)
+        for d in(-.050,.050):rod(N,(-.790,y+d,1.370),(-.797,y+d,1.450),.0065,AR,n(5,8))
+        box(N,.42,.40,.050,(-.400,y,.728),NO,0,(0,-math.radians(7),0),seg=1)
+        for d in(-.18,.18):x4_boite(N,NO,-.62,-.16,y+d-.016,y+d+.016,.612,.722)
+        o=y+s*.258;lathe(N,[(.036,-s*.004),(.036,s*.012),(.026,s*.018),(0.,s*.018)],NO,(-.655,o,.800),'y',n(9,18))
+        bpy.context.view_layer.update()
+        for o_ in bpy.data.objects:      # siège reculé au montant milieu, dossier au dos du pilote
+            if o_.name not in av_ and o_.type=='MESH':o_.location.x+=X4_SX
+        # banquette : place extérieure
+        for o,l,nn,lg,la,ep,j,mi,pr in(((-1.300,s*ya,.750),l2,n2,.480,.400,.108,.012,.62,((0,1.),(.8,1.),(1,.95))),((-1.335,s*.340,.880),u2,a2,.535,.430,.092,.020,.60,((0,.84),(.22,1.),(.75,1.),(1,.88)))):
+            if X:coussin(o,l,nn,lg,la,ep,j,2,pr,(.07,.13),mat=NO,centre=TI,mi=mi);piq(o,l,nn,lg,la,ep,mi,j)
+            else:bloc(o,l,nn,lg,la,ep,mi,j,pr)
+        tete((-1.497,s*.340,1.408),h2,f2,.140,.265,.080)
+        # ceintures : avant sur le montant, arrière sur le flanc
+        for xa,z0,z1,xb_ in((-.165,1.600,.760,-.165),(-1.075,1.640,1.000,-1.120)):
+            q=lambda x,z,e:(x,s*(fl(x,z,.056)-e),z);A=[q(xa,z0,.030),q((xa*2+xb_)/3,z0*.6+z1*.4,.034),q(xb_,z1,.030)];V=[(x+d,y_,z) for x,y_,z in A for d in(-.023,.023)];Fc=[(0,1,3,2),(2,3,5,4)];g1_sens(mesh_from(N,V,Fc,[NO],None,True),lambda c,k,s=s:-s*k.y);g1_sens(mesh_from(N,np.array(V)+(0,s*.002,0),Fc,[NO],None,True),lambda c,k,s=s:s*k.y);p=q(xa,z0+.02,.016);box(N,.070,.030,.060,p,NO,.006 if X else 0,seg=1);p=q(xb_,z1-.03,.018);box(N,.075,.045,.100,p,NO,.006 if X else 0,seg=1)
+        for x,y_,z in((-.590+X4_SX,s*.096,.900),(-1.215,s*.128,.900)):rod(N,(x-.03,y_,.760),(x,y_,z-.02),.008,NO,n(5,8));box(N,.026,.022,.062,(x,y_,z),NO,.004 if X else 0,(0,.2,0),seg=1);box(N,.014,.016,.004,(x+.005,y_,z+.033),RO,0,(0,.2,0),seg=1)
+        # dos de banquette, pieds basculants
+        o=np.array((-1.335,s*.340,.880));crisp(loft_rings(N,[[tuple(o+u2*.535*u+np.array((0,a*.215*b,0))+a2*q) for a,q in((-1.,.010),(-.92,-.022*e),(.92,-.022*e),(1.,.010))] for u,b,e in((.02,.84,.3),(.10,.94,1.),(.85,.96,1.),(.98,.88,.3))],NO),40)
+        for d in(-.13,.13):x4_boite(N,NO,-1.36,-1.24,s*.34+d-.022,s*.34+d+.022,.738,.900,X)
+    for o,l,nn,lg,la,ep in(((-1.300,0,.750),l2,n2,.470,.246,.108),((-1.335,0,.880),u2,a2,.530,.236,.094)):
+        if X:coussin(o,l,nn,lg,la,ep,cotes=(.55,),bout=(.08,.12),bord=.020,mat=NO)
+        else:
+            o=np.array(o,float);crisp(loft_rings(N,[[tuple(o+l*lg*u+np.array((0,a*la/2,0))+nn*ep*c) for a,c in((-1,0.),(-1,.8*e),(-.85,1.*e),(.85,1.*e),(1,.8*e),(1,0.))] for u,e in((0.,.5),(.10,1.),(.9,1.),(1.,.5))],NO),40)
+    tete((-1.497,0,1.402),h2,f2,.130,.235,.075);crisp(loft_rings(N,[[tuple(np.array((-1.335,0,.880))+u2*.53*u+np.array((0,a*.118,0))+a2*q) for a,q in((-1.,.010),(-.8,-.014),(.8,-.014),(1.,.010))] for u in(.03,.97)],NO),40);x4_boite(N,NO,-1.23,-.89,-.48,.48,.690,.752)
+def x4_divers(S,m,X):
+    """moquette, tapis, pare-soleil, rétroviseur et son boîtier de caméra, poignées de maintien, plafonnier, garnitures du coffre"""
+    K=S['x4k'];fl,T,fz=K.fl,K.top,K.sol;NO=M('dashm',(.022,.022,.024),0,.55);GR=M('tissux4',(.055,.054,.060),0,.92);AR=M('silver',(.62,.63,.65),.6,.35);CI=M('ciel',(.32,.31,.29),0,.95);N='seat';n=lambda a,b:b if X else a
+    def tapis(xs,ys,mat,h):
+        """posé à h du plancher, perpendiculairement : une marche verticale garde son écart, sans surfaces confondues"""
+        P=np.array([[(x,y,fz(x,y)) for y in(ys(x) if callable(ys) else ys)] for x in xs]);U=np.diff(P,axis=0);V_=np.diff(P,axis=1);q=np.cross(U[:,:-1]+U[:,1:],V_[:-1]+V_[1:]);q*=np.where(q[...,2:]<0,-1,1);q/=np.maximum(np.linalg.norm(q,axis=-1,keepdims=True),1e-9)
+        A_=[np.pad(q,((a,1-a),(b,1-b),(0,0)),'edge') for a in(0,1) for b in(0,1)];o=sum(A_);o/=np.linalg.norm(o,axis=-1,keepdims=True);o/=np.maximum(np.min([(o*a).sum(-1,keepdims=True) for a in A_],0),.45)
+        g1_lame(N,(P+o*h).tolist(),mat,(xs[len(xs)//2],.3,3.),ang=35)
+    tapis([.890,.80,.70,.62,.545,.40,.20,.10,-.24,-.52,-.540],lambda x:[0.,.10,.13+.02*float(_ss((x-.2)/.5))-.004,.186+.012*float(_ss((x-.2)/.5)),.42,.602,fl(x,.93,.075)],GR,.0085)
+    tapis([-.552,-.700,-.7085],[0.,.28,.52,.60],GR,.005);tapis([-.725,-.80,-.87,-.938,-.943,-1.05,-1.30,-1.56,-1.80,-2.02],[0.,.28,.542],GR,.006);tapis([-.715,-.735],lambda x:[.542,.565,fl(x,.93,.068)],GR,.011);tapis([-1.565,-1.62,-1.75,-1.90,-2.02],lambda x:[.542,.565,fl(x,.93,.068)],GR,.006)      # l'arche entre les deux garde sa garniture noire
+    for s in(1,-1):
+        for xs,a,b in(((.790,.70,.62,.545,.10),.215,.600),((-.24,-.52),.17,.60)):g1_lame('coque',[[(x,s*y,fz(x,y)+.020) for y in(a,(a+b)/2,b)] for x in xs],NO,(xs[0],s*.3,3.),pair=False)
+        # pare-soleil et poignées
+        zc=lambda x,y:T(x,abs(y),.034)-.006;xa,xb_=.500,.350;R=[]
+        for y in(.105,.115,.30,.485,.495):e=.55 if y in(.105,.495) else 1.;R.append([(x,s*y,zc(min(x,.47),y)-.004-d*e) for x,d in((xa,.004),(xa-.01,.014),((xa+xb_)/2,.015),(xb_+.01,.014),(xb_,.006),(xb_+.01,.0005),(xa-.01,.0005))])
+        crisp(loft_rings(N,R,CI),40);q=lambda x,z,e:(x,s*(fl(x,z,.056)-e),z)
+        for x0 in(-.42,-.72) if X else(-.60,):g1_tige(N,CI,[(x0,s*(.595),1.752),(x0+.025,s*.575,1.722),(x0+.145,s*.575,1.722),(x0+.17,s*.595,1.752)],.0085,n(5,8))
+        A=S['x4a'];p=[A[i] for i in(2,4)];g1_tige(N,CI,[(x-d,s*(y-e),z) for (x,y,z),d,e in((p[0],0.,.002),(p[0]*.8+p[1]*.2,.022,.024),(p[0]*.2+p[1]*.8,.022,.024),(p[1],0.,.002))],.0100,n(6,9))      # poignée de montant
+        # coffre : haut-parleur, grille, trappe
+        g=lambda u,v,h:(-u,s*(fl(-u,v,.064)-h),v)
+        c=g(1.47,1.10,.0);lathe(N,[(.066,.004*s),(.066,-s*.008),(.056,-s*.011),(.050,-s*.006),(0.,-s*.009)],NO,c,'y',n(12,26))
+        g1_bloc(N,NO,g,1.80,1.13,.060,.030,-.002,.006,.002 if X else 0)
+        for i in range(n(2,4)):g1_bloc(N,GR,g,1.80,1.13+(i-n(.5,1.5))*n(.024,.012),.052,.0030,.005,.009)
+        g1_bloc(N,NO,g,1.83,.95,.080,.070,-.002,.004,.002 if X else 0)
+    # support de la roue de secours, entre la roue et la tôle du battant droit : il tient la roue au battant, qui l'emporte
+    MS=bpy.data.objects['sparec'].data.materials[0];ys,zs=X4_SPA;xb=min(S['x4k'].ar(ys+d*.13,zs+e*.13,0.) for d in(-1,0,1) for e in(-1,0,1));k=n(40,56)
+    for r0,r1,h in((.165,.150,.012),(.105,.090,.055)):lathe('sparec',[(r1*.8,-.001),(r0,-.001),(r0,-h),(r1,-h-.004),(r1*.8,-h-.004)],MS,(xb-.0020,ys,zs),'x',k)
+    # rétroviseur intérieur, boîtier de caméra, plafonnier
+    c=np.array(X4_MIR);yw=.20;fx=np.array((math.cos(yw),-math.sin(yw),0));ly=np.array((math.sin(yw),math.cos(yw),0));L_=lambda u,v,h:tuple(c+ly*u+fx*h+np.array((0,0,1.))*v);Q=[tuple(p) for p in ml_fil([(-.110,-.028,.014),(.110,-.028,.014),(.112,.030,.014),(-.112,.030,.014)],.5 if X else .9)];CH=m['CHM'] if 'CHM' in m else M('chrome',(.8,.8,.8),1.,.1)
+    crisp(loft_rings('dash',[[L_(u*k,v*k,h) for u,v in Q] for h,k in((-.004,.95),(-.002,1.),(.012,.98),(.026,.78))],NO),40);g1_plat('dash',CH,lambda u,v,h:L_(u*.93,v*.88,-.0040-h),[Q],.0020);b=(.555,0.,1.722);g1_tige('dash',NO,[tuple(c+(.020,0,.004)),(c[0]+.045,0,c[2]+.020),b],.0080,n(6,9))
+    crisp(loft_rings('dash',[[(x,s_*w,z) for s_,z in((-1,z0),(1,z0),(1,z1),(-1,z1))] for x,w,z0,z1 in((.480,.050,1.742,1.760),(.545,.056,1.708,1.752),(.590,.050,1.690,1.700))],NO),40)
+    box(N,.060,.150,.016,(.330,0.,T(.330,0.,.034)-.008),CI,.004 if X else 0,seg=1);box(N,.075,.110,.012,(-1.00,0.,T(-1.0,0.,.034)-.006),CI,.004 if X else 0,seg=1)
+X4_SPA=(-.300,1.060)      # support de la roue de secours, sur le battant droit
+X4_YD=.355      # axe du conducteur
+X4_VOL,X4_INC,X4_RJ=(.180,X4_YD,1.275),65.,.176      # volant : centre, inclinaison, rayon moyen de la jante
+X4_SX=.235      # avance des sièges avant
+X4_LEV=((.145,-.015,.930),(.100,-.015,1.100))      # sélecteur : pied, pommeau
+X4_MIR=(.450,0.,1.690)      # rétroviseur intérieur
+def x4_habitacle(S,m):
+    """habitacle, moteur et coque du Land Cruiser 76 AX"""
+    X=XQX and XQS>0;mm_(m);x4_coque(S,m,X)
+    V=[];F=[]
+    for o in bpy.data.objects:
+        if o.type=='MESH' and o.name.split('.')[0]=='coque':k=len(V);V+=[o.matrix_world@v.co for v in o.data.vertices];F+=[tuple(i+k for i in p.vertices) for p in o.data.polygons]
+    from mathutils.bvhtree import BVHTree
+    b=BVHTree.FromPolygons(V,F);S['x4k'].sol=lambda x,y:b.ray_cast(Vector((x,y+.0003,1.08)),Vector((0,0,-1)))[0].z
+    x4_linteaux(S,m,X);x4_doublure(S,m,X);x4_joints(S,m,X);x4_garnitures(S,m,X);x4_capot(S,m,X);x4_moteur(S,m,X);x4_planche(S,m,X);x4_volant(S,m,X);x4_console(S,m,X);x4_sieges(S,m,X);x4_divers(S,m,X);x4_pilote(S,m);x4_arches(S,X)
+    box('bay',.02,.07,.02,(-2.172,.695,.757),M('dashm',(.022,.022,.024),0,.55),0,seg=1)
 # FIN-X4
 def _resamp(pts,n):
     P=np.array(pts,float);sl=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]);t=np.linspace(0,sl[-1],n)
@@ -5483,76 +6045,579 @@ def rd_ouvre(S):
             F=[f for f in g['geom'] if isinstance(f,bmesh.types.BMFace) and (f.calc_center_median()-co).dot(n)>0]
         bmesh.ops.delete(bm,geom=F,context='FACES')
     bm.to_mesh(o.data);bm.free();o.data.update()
-def rd_habitacle(S,m):
-    """Habitacle d'après photos (carbuyer.co.uk et km77.com) : deux sièges avant à bourrelets, panneau en arche à trois nervures et gros appuie-tête ; banquette 60/40, assise d'une pièce,
-    deux panneaux en arche et milieu lisse, trois appuie-tête ; poutre claire entre deux boudins, écran, casquette, module à deux molettes, montants clairs, console à accoudoir,
-    volant à quatre branches (emblème inventé), plancher de coffre. Standard : blocs simples, l'intérieur n'y est pas affiché"""
-    CU=M('seatm',(.050,.051,.053),0,.55);PL=M('dashm',(.020,.020,.022),0,.60);AL=M('alu',(.62,.63,.64),.6,.35);SUIT=M('suit',(.55,.1,.04),0,.75);HELM=M('helmet',(.8,.79,.75),.1,.22,coat=.8)
-    yd=.400;c=Vector((.455,yd,1.275));t=math.radians(64);zf=.640;xs=-.045;zh=1.660;zsh=zh-.27
-    fl=[(1.060,.900),(.900,zf),(-.560,zf),(-.640,.800),(-2.020,.800)];mesh_from('seat',[(x,s*(.52 if x<-.6 else .66),z) for x,z in fl for s in(1,-1)],[(2*i,2*i+2,2*i+3,2*i+1) for i in range(len(fl)-1)],[PL],None,False)
-    if QM==1:
-        for s in(1,-1):
-            for x,z,l,w,h,a in((.000,.900,.52,.52,.16,-.10),(-.340,1.220,.11,.52,.62,-.30),(-.470,1.640,.10,.27,.19,-.18),(-1.390,1.630,.08,.25,.17,-.18)):box('seat',l,w,h,(x,s*yd,z),CU,0,(0,a,0))
-        box('seat',.50,1.28,.16,(-.900,0,.920),CU,0,(0,-.08,0));box('seat',.11,1.28,.58,(-1.240,0,1.230),CU,0,(0,-.30,0))
-        box('dash',.40,1.40,.20,(.800,0,1.230),PL,0);box('dash',.90,.26,.36,(.250,0,.800),PL,0);box('stw',.030,.330,.330,tuple(c),PL,0,(0,t-math.pi/2,0));box('drv',.230,.380,.460,(xs-.060,yd,1.190),SUIT,0);box('helm',.260,.240,.270,(xs-.040,yd,zh),HELM,0);return
-    ass=((0,.92),(.5,1.),(.85,1.),(1,.93));dos=((0,.90),(.25,1.),(.55,1.),(.82,.88),(1,.72));jd=((0,.8),(.3,1.2),(.6,1.),(.85,.5),(1,.2));tet=((0,.90),(.5,1.),(1,.94));sn=lambda a:((-math.sin(a),0,math.cos(a)),(math.cos(a),0,math.sin(a)))
+# RD-BLOCK : coque étanche, ouvrants, moteur et habitacle du Baroudeur (méthode de g1, géométrie propre)
+RD_CAPOT=[(1.129,.6350),(1.459,.6135),(1.909,.5800),(2.159,.5600),(2.259,.5490),(2.330,.5390),(2.400,.5250),(2.520,.4950)]      # capot découpé en jeu : (x, demi-largeur) sur le joint
+RD_HB=1.0400      # bas de la retombée avant du capot, au ras du cadre de calandre
+RD_JP=[(1.0240,.6340),(1.0240,1.2550),(.6000,1.7225),(-.1190,1.7225),(-.1190,.6340)]      # joint de la porte avant (x, z) ; elle emporte le cadre de sa vitre
+RD_JR=[(-.1190,.6340),(-.1190,1.7225),(-1.1935,1.7225),(-1.2260,1.1700),(-1.1910,1.0500),(-1.1210,.9550),(-.8805,.6340)]      # joint de la porte arrière
+RD_HAY=[(0.,.7700),(.5800,.7700),(.5800,1.3380),(.4990,1.7400),(.4820,1.7760),(.4500,1.8000),(.4150,1.8080),(0.,1.8080)]      # joint de la porte de coffre (|y|, z)
+RD_LAT=[['door',.52]+[v for x,z in RD_JP[1:4]+[(-.1190,.6000),(1.0240,.6000)] for v in(x,z)],['door',.52]+[v for x,z in RD_JR[1:6]+[(-.8550,.6000),(-.1190,.6000)] for v in(x,z)],
+    ['fender',[v for p in((1.0200,.8800),(1.1290,.6350),(2.2600,.5490)) for v in p]]+[v for p in((1.0240,.6000),(2.2050,.6000),(2.2050,1.3300),(1.0240,1.3300)) for v in p]]      # portes et aile (x, z) ; l'aile prend ce que la porte et le capot laissent
+RD_XT,RD_YB,RD_ZB,RD_ZF,RD_ZC=1.100,.503,.400,.640,.800      # tablier, joue et fond du compartiment, plancher de cabine, plancher de coffre
+def rd_k(S):
+    """tôle non percée : fl(x,z) demi-largeur, ht(x,y) dessus, ar(y,z) face arrière, op(x) dessus du passage de roue"""
+    from mathutils.bvhtree import BVHTree
+    bm=bmesh.new();bm.from_mesh(S['body'].data);bv=BVHTree.FromBMesh(bm);bm.free();H=S['H'];L=S['L']
+    def r(o,d,k,s):h=bv.ray_cast(Vector(o),Vector(d),12.)[0];return h[k] if h else s
+    op=lambda x:H.opening(L/2-x)
+    return dict(fl=lambda x,z:r((x,6.,max(z,op(x)+.003 if op(x) else 0.)),(0,-1,0),1,.5),ht=lambda x,y:r((x,max(abs(y),.0005),6.),(0,0,-1),2,1.),ar=lambda y,z:r((-6.,max(abs(y),.0005),z),(1,0,0),0,-2.),op=op)
+def rd_pas(P,h,ferme=False):
+    """polyligne redécoupée : pas de plus de h, sommets gardés"""
+    P=[np.array(p,float) for p in P];Q=[]
+    for a,b in zip(P,(P[1:]+P[:1]) if ferme else P[1:]):n=max(1,int(math.ceil(np.linalg.norm(b-a)/h-1e-6)));Q+=[a+(b-a)*i/n for i in range(n)]
+    return np.array(Q+([] if ferme else [P[-1]]))
+def rd_biais(P,c,ferme):
+    """normales en biais d'un contour, tournées à l'opposé du point c"""
+    P=np.array(P,float);n=len(P);N=[]
+    for i in range(n):
+        a=P[(i-1)%n] if ferme or i else None;b=P[(i+1)%n] if ferme or i<n-1 else None;t=[]
+        for u,v in((a,P[i]),(P[i],b)):
+            if u is not None and v is not None:d=(v-u)/np.linalg.norm(v-u);t.append(np.array((-d[1],d[0])))
+        m=sum(t)/len(t);m/=m@t[0];N.append(m)
+    N=np.array(N);return N*np.sign(((P-np.array(c))*N).sum())
+def rd_trace(name,mat,Q,T,at,vers,ang=40,pts=()):
+    """garniture triangulée d'un contour Q percé des contours T (u,v), posée par at(u,v) ; face tournée vers vers"""
+    from mathutils.geometry import delaunay_2d_cdt
+    P=[];E=[]
+    for C in[Q]+list(T):k=len(P);n=len(C);P+=[Vector(tuple(p)) for p in C];E+=[(k+i,k+(i+1)%n) for i in range(n)]
+    P+=[Vector(p) for p in pts];r=delaunay_2d_cdt(P,E,[],0,1e-6);W=[tuple(p) for p in r[0]]
+    def dans(C,u,v):
+        k=False
+        for (a,b),(c,d) in zip(C,np.roll(np.array(C),-1,0)):
+            if (b>v)!=(d>v) and u<(c-a)*(v-b)/(d-b)+a:k=not k
+        return k
+    F=[f for f in r[2] if (lambda u,v:dans(Q,u,v) and not any(dans(C,u,v) for C in T))(sum(W[i][0] for i in f)/len(f),sum(W[i][1] for i in f)/len(f))]
+    c=Vector(vers)
+    for sd in(1,-1):o=mesh_from(name,[(x,sd*y,z) for x,y,z in(at(u,v) for u,v in W)],[tuple(f) for f in F],[mat],None,True);g1_sens(o,lambda p,q,sd=sd:q.dot(Vector((c.x,sd*c.y,c.z))-p));crisp(o,ang)
+def rd_vitre(S,k):
+    """contours des trous de vitre du flanc gauche dans le plan (x,z) : 0 porte avant, 1 porte arrière, 2 custode"""
+    return [np.array(C) for fr,C in S['rdtrous'] if abs(fr[1].y)>.9 and fr[1].y>0][k]
+def rd_tole(S):
+    """cadres noirs des vitres de porte et de la porte de coffre : la tôle est coupée sur le vrai joint et rattachée à son ouvrant (matière « trim.cadre », « trim.volet ») ; une peau peinte cachée 4 mm dessous fait suivre
+    la découpe du jeu jusqu'en haut du cadre. Le dessus des passages de roue avant part avec l'aile, leur joue devient celle de la coque"""
+    o=S['body'];me=o.data;TR=[i for i,q in enumerate(me.materials) if q.name.split('.')[0]=='trim'][0];ix={}
+    for k in('cadre','volet','aile'):
+        b_='flarem' if k=='aile' else 'trim';q=bpy.data.materials.get(b_+'.'+k)      # la doublure de passage de roue prend la matière des élargisseurs : un seul objet
+        if q is None:q=(M('flarem',(.035,.035,.037),0,.75) if k=='aile' else me.materials[TR]).copy();q.name=b_+'.'+k
+        me.materials.append(q);ix[k]=len(me.materials)-1
+    bm=bmesh.new();bm.from_mesh(me);H=S['H'];L=S['L'];dup=[]
+    def coupe(C,uv,co3,nd,ok,key):
+        """faces noires du contour convexe C, coupées sur son bord"""
+        C=np.array(C,float)
+        if np.sum(C[:,0]*np.roll(C[:,1],-1)-np.roll(C[:,0],-1)*C[:,1])<0:C=C[::-1]
+        bm.normal_update();F=[f for f in bm.faces if f.material_index==TR and ok(f) and all(max(q[i] for q in(uv(v.co) for v in f.verts))>C[:,i].min() and min(q[i] for q in(uv(v.co) for v in f.verts))<C[:,i].max() for i in(0,1))]
+        for a,b in zip(C,np.roll(C,-1,0)):
+            t=(b-a)/np.linalg.norm(b-a);co=Vector(co3(*a));n=Vector(co3(*(a+np.array((-t[1],t[0])))))-co;n=n.normalized()
+            g=bmesh.ops.bisect_plane(bm,geom=list({x for f in F for x in[f,*f.edges,*f.verts]}),dist=1e-5,plane_co=co,plane_no=n)
+            F=[f for f in g['geom'] if isinstance(f,bmesh.types.BMFace) and (f.calc_center_median()-co).dot(n)>0]
+        for f in F:f.material_index=ix[key]
+        dup.extend(F)
+    for J in([(.9515,1.3350)]+RD_JP[2:4]+[(-.1190,1.3350)],RD_JR[1:3]+[(-1.2163,1.3350),(-.1190,1.3350)]):
+        for sd in(1,-1):coupe(J,lambda p:(p.x,p.z),lambda u,v:(u,0.,v),0,lambda f,sd=sd:f.normal.y*sd>.3 and f.calc_center_median().y*sd>.5,'cadre')
+    h=[p for p in RD_HAY[2:-1]];coupe([(-y,z) for y,z in h[::-1]][::1]+[(y,z) for y,z in h],lambda p:(p.y,p.z),lambda u,v:(0.,u,v),0,lambda f:f.normal.x<-.3 and f.calc_center_median().x<-1.9,'volet')
+    bm.normal_update();N={v:v.normal.copy() for f in dup for v in f.verts};V={}      # peau peinte
+    for f in dup:
+        q=[]
+        for v in f.verts:
+            if v not in V:V[v]=bm.verts.new(v.co-N[v]*.004)
+            q.append(V[v])
+        bm.faces.new(q).material_index=0
+    xa=S['axles'][0];rm=[]
+    for f in bm.faces:
+        if f.material_index!=TR:continue
+        c=f.calc_center_median();r=L/2-c.x-(L/2-xa)
+        if H.ARF[0][0]-.001<r<H.ARF[-1][0]+.001 and .40<c.z<H.opening(L/2-c.x)+.004:
+            if abs(f.normal.y)>.7 and abs(c.y)<S['inner']+.004:rm.append(f)
+            elif abs(c.y)>S['inner']-.002:f.material_index=ix['aile']
+    bmesh.ops.delete(bm,geom=rm,context='FACES')
+    # toit noir : le jeu ne redécoupe que la tôle peinte ; cinq rangs de points de plus pour qu'il suive un tonneau
+    for co in[(x,0,0) for x in(.42,.19,-.05,-.25,-.46)]:
+        F=[f for f in bm.faces if f.material_index==TR and all(v.co.z>1.79 for v in f.verts)];bmesh.ops.bisect_plane(bm,geom=list({x for f in F for x in[f,*f.edges,*f.verts]}),dist=1e-4,plane_co=co,plane_no=(1,0,0))
+    bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4]);bm.to_mesh(me);bm.free();me.update()
+def rd_boucle(S,J,c,ferme=True,rg=((.0045,.0046),(-.0020,.0240),(-.0240,.0260),(-.0300,.0460))):
+    """feuillure à gradin le long d'un joint du flanc : points (décalage, retrait sous la tôle) ; renvoie son arête intérieure"""
+    K=S['rdk'];N=rd_biais(J,c,ferme);R=[]
+    for p,n in zip(J,N):
+        r=[]
+        for a,e in rg:x,z=p+n*a;r.append((x,K['fl'](x,z)-e,z))
+        R.append(r)
+    I=[r[-1] for r in R];g1_lame('coque',R+([R[0]] if ferme else []),S['rdm']['PA'],(float(c[0]),3.,float(c[1])),ang=30,lisse=False);return I
+def rd_coque(S,X):
+    """coque étanche : tablier, plancher, seuils, feuillures des quatre portes, passages arrière, coffre, montants et ciel"""
+    K=S['rdk'];fl,ht,ar=K['fl'],K['ht'],K['ar'];op=lambda x:max(K['op'](x+e) or 0. for e in(-.022,0.,.022));PA=S['rdm']['PA'];NO=M('dashm',(.020,.020,.022),0,.60);CI=M('ciel',(.42,.41,.38),0,.85);N='coque';h=.12 if X else .32
+    tun=lambda y:.700 if y<.14 else RD_ZF+(.0 if y>.165 else (.165-y)*2.4)
+    # tablier : tôle côté moteur, puis garniture inclinée côté pieds
+    ys=[0.,.17,.34,.503,.67,.82];zt=lambda x,y:ht(x,y)-.0045;zc=1.293;R=[]
+    for z in(.385,.52,.66,.80,.94,1.08,1.20,None):R.append([(RD_XT,y,z if z else zt(RD_XT,y)) for y in ys]+[(RD_XT,fl(RD_XT,z or zc)-.0105,z or zc)])
+    R[-1].insert(6,(RD_XT,.872,zt(RD_XT,.872)));[r.insert(6,(RD_XT,.872,r[0][2])) for r in R[:-1]];g1_lame(N,R,PA,(3.,0.,.7),lisse=False)
+    pc=[(.900,.6405),(1.000,.790),(1.060,.900),(1.094,.965),(1.094,1.10),(1.094,1.22)];R=[]
+    for x,z in pc:R.append([(x,y,max(z,tun(y)) if x<.95 else z) for y in(0.,.139,.17,.34,.503,.67,.82)]+[(x,fl(x,max(z,.66))-(.046 if x<1.03 else .0125),z)])
+    R.append([(1.094,y,zt(1.094,y)-.001) for y in(0.,.139,.17,.34,.503,.67,.82)]+[(1.094,fl(1.094,zc)-.0125,zc)]);g1_lame(N,R,NO,(-.6,0.,.9),lisse=False)
+    # plancher de cabine, talon, plancher de coffre et passages de roue arrière
+    xs=[.900,.72,.54,.36,.18,0.,-.18,-.36,-.545];g1_lame(N,[[(x,y,z) for y,z in((0.,.700),(.139,.700),(.165,.640),(.45,.640),(.800,.640),(.822,.655))]+[(x,fl(x,.664)-.0455,.664)] for x in xs],NO,(-.1,0.,3.),lisse=False)
+    g1_lame(N,[[(-.545,0.,.700),(-.545,.139,.700),(-.545,.165,.640),(-.545,.45,.640),(-.545,.640,.640)],[(-.625,y,.800) for y in(0.,.139,.165,.45,.640)]],NO,(.6,0.,1.4),lisse=False)
+    g1_lame(N,[[(-.545,.640,.640),(-.545,.800,.640),(-.545,.822,.655),(-.545,fl(-.545,.664)-.0455,.664)],[(-.625,.640,.800),(-.625,.800,.700),(-.625,.822,.690),(-.625,fl(-.625,.664)-.0455,.664)]],NO,(.6,0.,1.4),lisse=False)
+    xs=[-.625,-.76,-.88,-.915,-.93,-.955,-.99,-1.03,-1.09,-1.15,-1.24,-1.36,-1.47,-1.59,-1.66,-1.72,-1.765,-1.795,-1.812,-1.90,-1.985];R=[]
+    if not X:xs=[x for x in xs if x not in(-.955,-1.15,-1.66,-1.765,-1.90)]
+    for x in xs:
+        za=op(x);zt_=max(RD_ZC,za+.030) if za else RD_ZC;zo=za+.012 if za else 0.;dp=x>-1.235;zb=.664 if x>-.90 else max(.664,za+.040)
+        w=fl(x,max(zb,.70))-.0455 if dp else fl(x,max(zt_,.86))-.070;yo=.652;r=[(x,0.,RD_ZC),(x,.30,RD_ZC),(x,.640,RD_ZC)]
+        if x>-.90:r+=[(x,.660,.800),(x,.800,.700),(x,.822,.690),(x,w,.664)]
+        else:r+=[(x,yo,max(RD_ZC,zt_-.03)) ,(x,yo+.014,zt_),(x,.80,zt_),(x,w,max(zt_,zb) if dp else zt_)]
+        R.append(r)
+    g1_lame(N,R,NO,(-1.2,-.3,3.),ang=35)
+    # dessous des passages de roue arrière, contre la tôle : ferme la joue entre le plancher et le bas de caisse
+    xq=[x for x in xs if -1.806<x<-.905];g1_lame(N,[[(x,.6585,min(RD_ZC,op(x)+.012)-.001),(x,.6600,op(x)+.0120),(x,.80,op(x)+.0120),(x,fl(x,op(x)+.02)-.0060,op(x)+.0120)] for x in xq],NO,(-1.36,.6,4.),lisse=False)
+    g1_lame(N,[[(x,.6560,z) for z in(.6600,.330)] for x in(-.900,-1.812)],NO,(-1.36,3.,.5),lisse=False)      # bavette sous la joue arrière
+    # feuillures : portes, coffre
+    J=rd_pas(RD_JP,h,True);A=rd_boucle(S,J,(.42,1.15));q=[]
+    for p in rd_pas(RD_JR,h,True):q.append((p[0],max(p[1],op(p[0])+.008)))
+    B=rd_boucle(S,np.array(q),(-.62,1.15));S['rdj']=(J,np.array(q));S['rdi']=(A,B)
+    zz=rd_pas([(0,.664),(0,1.6925)],h)[:,1];g1_lame(N,[[(x,fl(x,z)-e,z) for x,e in((-.0885,.0450),(-.1495,.0450))] for z in zz],PA,(-.12,3.,1.2),lisse=False)      # pied milieu, dehors
+    g1_lame(N,[[(x,fl(x,z)-e,z) for x,e in((-.0880,.0440),(-.0880,.0780),(-.1000,.0850),(-.1380,.0850),(-.1500,.0780),(-.1500,.0440))] for z in[.600]+list(zz[1:])],NO,(-.12,0.,1.1),ang=50)
+    C=rd_pas(RD_HAY,h);n=rd_biais(C,(0.,1.25),False);R=[]
+    n[0]=(0.,-1.);n[-1]=(0.,1.)
+    for p,d in zip(C,n):
+        r=[]
+        for a,e in((.0045,.0046),(-.0020,.0240),(-.0240,.0260),(-.0300,.0500)):y,z=p+d*a;y=max(y,0.);r.append((ar(y,z)+e,y,z))
+        R.append(r)
+    g1_lame(N,R,PA,(-4.,0.,1.25),ang=30,lisse=False);I=[r[-1] for r in R]
+    # coffre : seuil, montants arrière, flancs garnis
+    b=[p for p in I if p[2]<.81];g1_lame(N,[[(-1.985,y,RD_ZC),(p[0],y,.7995),p] for p in b for y in[p[1]]],NO,(-1.6,0.,2.),lisse=False)
+    wb=lambda x,z:fl(x,z)-(.070 if z<1.33 else .070-.040*min(1.,(z-1.33)/.05));xe=-1.985
+    v=[p for p in I if p[2]>.79 and p[1]>.40];g1_lame(N,[[p,((p[0]+xe)/2,(p[1]+wb(xe,p[2]))/2+.02,p[2]),(xe,wb(xe,min(p[2],1.74)),min(p[2],1.76))] for p in v],NO,(-1.5,0.,1.2),ang=50)
+    b=[p for p in I if p[2]<.81][-1];g1_lame(N,[[(b[0],b[1],.7995),((b[0]+xe)/2,(b[1]+wb(xe,.8))/2,.7995),(xe,wb(xe,.86),.7995)],[(xe,0.3,.7995),(xe,.5,.7995),(xe,wb(xe,.86),.7995)]],NO,(-1.5,0.,2.),lisse=False)
+    # garniture de custode, percée de sa vitre ; panneau plein devant elle
+    G=rd_vitre(S,2);G=G if X else G[::2];x0=-1.236
+    Q=rd_pas([(x0,.80),(x0,1.340),(x0+.02,1.6925),(xe,1.6925),(xe,1.340),(xe,.80)],.16 if X else .34,True);zi=lambda x:max(.80,op(x)+.030) if op(x) else .80
+    Q=np.array([(x,zi(x)) if z<.801 else (x,z) for x,z in Q]);d2=lambda u,v:min(np.linalg.norm(G-(u,v),axis=1).min(),1.)
+    rd_trace(N,NO,Q,[G],lambda u,v:(u,fl(u,v)-(.0030 if d2(u,v)<1e-4 else .070 if v<1.33 else .032),v),(-1.6,0.,1.2))
+    g1_lame(N,[[(x0+.030-.0*z,fl(x0,z)-.0440,z),(x0,fl(x0,z)-(.070 if z<1.335 else .032),z)] for z in rd_pas([(0,.955),(0,1.6925)],h)[:,1]],NO,(-.8,0.,1.2),lisse=False)
+    # ciel de toit, retombées latérales, traverses
+    xs=np.r_[.560,rd_pas([(.42,0),(-.75,0)],.13 if X else .17)[:,0],rd_pas([(-.75,0),(-1.93,0)],.20 if X else .40)[1:,0]];sec=lambda x:[(x,y,ht(x,y)-.028) for y in(0.,.14,.28,.42,.55,.64)]+[(x,fl(x,1.755)-.050,1.755),(x,fl(x,1.6925)-.0455,1.6925)]
+    Rc=[sec(x) for x in xs];g1_lame(N,Rc,CI,(-.6,0.,.9),ang=45);S['rdciel']=Rc
+    t=[p for p in I if p[2]>1.70];yq=np.array([p[1] for p in t]);o_=np.argsort(yq);t=[t[i] for i in o_];L_=np.array(Rc[-1])
+    def bord(L_,y):return tuple(float(np.interp(y,L_[:,1],L_[:,k])) for k in range(3))
+    g1_lame(N,[[p,(lambda q:(q[0],p[1],q[2]))(bord(L_[:7],p[1]))] for p in t],CI,(-1.4,0.,.9),lisse=False)
+    g1_lame(N,[[(t[-1][0],t[-1][1],t[-1][2]),(xe,wb(xe,1.74),min(1.76,t[-1][2]))],[(lambda q:(q[0],t[-1][1],q[2]))(bord(L_[:7],t[-1][1])),tuple(L_[-1])]],CI,(-1.4,0.,.9),lisse=False)
+    # pare-brise : traverse haute, montants, bas
+    (O,d,e1,e2),C=[q for q in S['rdtrous'] if q[0][1].x>.2][0];body=S['rdk'];P=[]
+    for u,v in C:
+        p=O+e1*float(u)+e2*float(v);P.append((p.x,p.y,p.z))
+    P=[p for p in P if p[1]>=-1e-6];S['rdpb']=P=np.array(P);
+    zz=[1.352,1.42,1.50,1.58,1.66,1.725];cote=P[(P[:,1]>.55)];cote=cote[np.argsort(cote[:,2])]
+    f=lambda z:np.array([np.interp(z,cote[:,2],cote[:,k]) for k in range(3)]);A_=np.array([p for p in A if p[0]>.55 and p[2]>1.0]);A_=A_[np.argsort(A_[:,2])]
+    g_=lambda z:np.array([np.interp(z,A_[:,2],A_[:,k]) for k in range(3)]);R=[]
+    for z in zz:a,b=f(z)-(.004,0,.003),g_(min(z,1.69));m=(a+b)/2;m[1]-=.018;m[0]-=.010;R.append([tuple(a),tuple(m),tuple(b)])
+    g1_lame(N,R,NO,(-.2,0.,1.3),ang=60);S['rdmont']=R
+    haut=P[(P[:,2]>1.70)];haut=haut[np.argsort(haut[:,1])];L0=np.array(Rc[0]);R=[]
+    for y in np.linspace(0.,float(haut[-1,1]),5):p=[float(np.interp(y,haut[:,1],haut[:,k])) for k in range(3)];q=bord(L0[:7],y);R.append([(p[0]-.003,y,p[2]-.004),((p[0]+q[0])/2,y,min(p[2],q[2])-.012),(q[0],y,q[2])])
+    g1_lame(N,R,CI,(-.2,0.,1.0),ang=60);m=R[-1];b=S['rdmont'][-1];z_=np.array([m[0],m[2],tuple(L0[-2]),tuple(L0[-1]),b[2],b[1],b[0]]);
+    for sd in(1,-1):q=[(x,sd*y,z) for x,y,z in z_]+[tuple(z_.mean(0)*(1,sd,1))];n=len(q)-1;g1_sens(mesh_from(N,q,[(i,(i+1)%n,n) for i in range(n)],[CI],None,False),lambda c,k:k.dot(Vector((-.2,0,1.2))-c))
+    bas=P[(P[:,2]<1.40)];bas=bas[np.argsort(bas[:,1])];R=[]
+    for y in np.linspace(0.,float(bas[-1,1]),6):p=[float(np.interp(y,bas[:,1],bas[:,k])) for k in range(3)];R.append([(p[0]-.002,y,p[2]-.005),(1.0935,y,zt(1.094,y)-.003)])
+    b=R[-1];R.append([(b[0][0]-.01,.80,1.336),(1.0935,.872,zt(1.094,.872)-.003)]);R.append([tuple(S['rdmont'][0][2]),(1.0935,fl(1.094,zc)-.013,zc)]);g1_lame(N,R,NO,(.4,0.,1.1),lisse=False)
+    Q=[[(q[0][0]+.0050,q[0][1],q[0][2]-.0035),(RD_XT-.0005,q[1][1],q[1][2]+.0005)] for q in R];g1_lame(N,Q,PA,(3.,0.,2.),lisse=False)      # même bande en tôle, vue du dehors : aile et capot partis, l'avant plié ne découvre plus la planche
+    # pied avant, côté pieds : de la feuillure au tablier
+    zz=rd_pas([(0,.664),(0,1.25)],h)[:,1];g1_lame(N,[[(.9945,fl(.9945,z)-.0455,z),(1.0935,fl(1.0935,z)-.0480,z)] for z in zz],NO,(.6,0.,.9),lisse=False)
+    g1_lame(N,[[(x,fl(x,z)-e,z) for x,e in((1.1000,.0105),(1.0600,.0100),(1.0285,.0047))] for z in[.600]+list(zz[1:])+[1.290]],PA,(1.05,3.,1.),lisse=False)
+def rd_demibloc(S,X):
+    """demi-blocs avant : gouttière d'aile, joue, dessus du passage de roue, tour d'amortisseur, fond ; traverse avant et cache noir au-dessus de la calandre"""
+    K=S['rdk'];fl,ht,op=K['fl'],K['ht'],K['op'];PA=S['rdm']['PA'];NO=M('dashm',(.020,.020,.022),0,.60);N='coque';hw=lambda x:float(np.interp(x,*zip(*RD_CAPOT)))
+    xs=[1.100,1.129,1.20,1.236,1.262,1.30,1.36,1.43,1.51,1.60,1.69,1.78,1.87,1.95,2.02,2.07,2.106,2.135,2.200]
+    if not X:xs=[x for x in xs if x not in(1.129,1.262,1.43,1.60,1.78,1.95,2.07)]
+    R=[]
+    for x in xs:
+        w=hw(max(x,1.129));o=op(x);zs=max(o+.014 if o else 0.,.80);b=ht(x,w-.010);R.append([(x,w+.034,ht(x,w+.034)-.0085),(x,w-.010,b-.0115),(x,w-.022,b-.052),(x,w-.036,zs+.050),(x,.530,zs+.008),(x,RD_YB,zs-.022),(x,RD_YB,.62),(x,RD_YB,RD_ZB)])
+    g1_lame(N,R,PA,(1.6,0.,1.0),ang=38)
+    xq=[x for x in xs if op(x)]
+    g1_lame(N,[[(x,RD_YB+.004,op(x)+.0060),(x,.600,op(x)+.0080),(x,.6780,op(x)+.0080)] for x in xq],NO,(1.66,.7,0.),lisse=False)
+    g1_lame(N,[[(x,y,RD_ZB) for y in(0.,.25,RD_YB)] for x in(1.0995,1.35,1.62,1.90,2.200,2.400)],PA,(1.6,0.,3.),lisse=False)
+    g1_lame(N,[[(x,RD_YB+.005,z) for z in(max((op(x) or .80)+.004,.62),.62,.330)] for x in xs if x>1.11],NO,(1.66,3.,.6),lisse=False)      # joue noire, vue du passage de roue
+    g1_lame(N,[[(RD_XT+.005,y,z) for y in(RD_YB+.004,.70,fl(RD_XT,max(z,.62))-.014)] for z in(.390,.62,.86)],NO,(2.,.7,.6),lisse=False)
+    # cloison devant la roue, derrière l'optique et l'angle du bouclier
+    ys=[RD_YB,.60,.70,.80];zz=[RD_ZB,.62,.80,.98]
+    def cl(y,z):return (2.200,y,z)
+    R=[]
+    for z in zz+[None]:
+        r=[]
+        for y in ys:r.append((2.200,y,min(z,ht(2.200,y)-.008) if z else ht(2.200,y)-.008))
+        ye=fl(2.200,z if z else 1.05)-.008;r.append((2.200,ye,z if z else 1.05));R.append(r)
+    g1_lame(N,R,PA,(1.6,.6,.8),lisse=False)
+    g1_lame(N,[[(2.1950,y,z) for y in(RD_YB+.005,.70,fl(2.2,max(z,.62))-.012)] for z in(RD_ZB,.62,.80,.93)],NO,(1.6,.7,.7),lisse=False)
+    g1_lame(N,[[(2.200,RD_YB,z),(2.330,RD_YB-.010,z),(2.400,RD_YB-.030,z)] for z in(RD_ZB,.62,.80,.98,1.095)],PA,(2.3,0.,.8),lisse=False)
+    w=hw(2.2);R=[[(2.200,w-.022,ht(2.2,w-.01)-.052),(2.330,.500,1.125),(2.440,.455,1.065)],[(2.200,w+.034,ht(2.2,w+.034)-.0120),(2.330,.562,ht(2.33,.562)-.0170),(2.392,.524,1.050)]]
+    g1_lame(N,R,PA,(2.3,.4,3.),lisse=False)
+    g1_lame(N,[[(2.200,RD_YB,1.095),(2.330,.500,1.095),(2.400,.470,1.060)],[(2.200,w-.022,ht(2.2,w-.01)-.052),(2.330,.500,1.125),(2.440,.455,1.065)]],PA,(2.3,0.,.9),lisse=False)
+    # cache noir de la traverse : deux paliers, encoche de serrure, agrafes
+    zc=lambda x,y:min(ht(x,y)-.045,1.150-.25*max(0.,x-2.30));P=[(2.165,-.030),(2.172,0.),(2.225,.004),(2.240,.012),(2.330,.012),(2.345,0.),(2.440,0.),(2.462,-.030)] if X else [(2.165,-.030),(2.172,0.),(2.240,.010),(2.340,.010),(2.440,0.),(2.462,-.030)]
+    g1_lame(N,[[(x,y,zc(x,y)+a) for y in(0.,.045,.15,.29,.41,.47,.505 if x<2.35 else .475)] for x,a in P],NO,(2.3,0.,3.),ang=30)
+    if X:
+        for x,y in((2.20,.12),(2.20,.36),(2.41,.20),(2.41,.40)):
+            for sd in(1,-1):g1_rev(NO,[(.012,-.004),(.012,.004),(.008,.007)],(x,sd*y,zc(x,y)),(0,0,1),12,nom=N)
+    # tours d'amortisseur
+    for sd in(1,-1):
+        T=[(.112,S['rdk']['op'](1.65)+.010),(.112,1.030),(.100,1.052),(.052,1.060),(.048,1.052),(0.,1.052)] if X else [(.112,S['rdk']['op'](1.65)+.010),(.112,1.030),(.092,1.056),(0.,1.058)];g1_rev(PA,T,(1.650,sd*.535,0.),(0,0,1),20 if X else 10,ang=34,nom=N)
+def rd_doublures(S,X):
+    """doublures du capot, couleur caisse : caisson de bordure, deux nervures et une traverse au ras de la tôle"""
+    K=S['rdk'];ht=K['ht'];PA=S['rdm']['PA'];hw=lambda x:float(np.interp(x,*zip(*RD_CAPOT)));xf=2.440;xr=1.1365
+    lo=[(0,.005),(.012,.005),(.026,.027),(.085,.027),(.100,.007)] if X else [(0,.005),(.022,.027),(.085,.027),(.100,.007)];L_=xf-xr;tx=[(a,e) for a,e in lo]+[(.42*L_,.007),(.43*L_,.022),(.47*L_,.022),(.48*L_,.007),(.74*L_,.007)]+[(L_-a,e*(1. if a>0 else .8)) for a,e in lo[::-1]]
+    ty=[(0.,.007,0),(.17,.007,0),(.185,.024,0),(.235,.024,0),(.250,.007,0),(.110,.007,1),(.095,.027,1),(.030,.027,1),(.014,.005,1),(.0045,.005,1)] if X else [(0.,.007,0),(.17,.007,0),(.185,.024,0),(.235,.024,0),(.250,.007,0),(.105,.007,1),(.090,.027,1),(.026,.027,1),(.0045,.005,1)]
+    R=[]
+    for a,ex in tx:
+        x=xr+a;w=hw(max(x,1.129));r=[]
+        for b,ey,k in ty:
+            y=w-b if k else b;e=max(ex,ey) if not(a in(0,L_) or k and b<.02) else .005;e=min(e,.010) if y>.38 and x>2.36 else e;r.append((x,y,ht(x,y)-e))
+        R.append(r)
+    g1_lame('capot',R,PA,(1.8,0.,-3.),lisse=True,ang=24)
+def rd_volet(S,X):
+    """porte de coffre : chants, panneau noir percé de la lunette, vide-poche et poignée ; elle suit l'ouvrant"""
+    K=S['rdk'];ar=K['ar'];TR=S['rdm']['TR'];N='volet';C=rd_pas(RD_HAY,.14 if X else .26);n=rd_biais(C,(0.,1.25),False);n[0]=(0.,-1.);n[-1]=(0.,1.);Q=C-n*.0370;Q[:,0]=np.maximum(Q[:,0],0.)
+    Q[0,0]=Q[-1,0]=0.;g1_lame(N,[[(ar(y,z)+e,y,z) for e in(.0040,.0360)] for y,z in Q],TR,(-2.1,3.,1.25),lisse=False)
+    G=[np.array(c) for fr,c in S['rdtrous'] if fr[1].x<-.5][0];G=np.array([(p[0],p[1]) for p in G]);U=[tuple(q) for q in Q]+[(-y,z) for y,z in Q[-2:0:-1]];G=rd_pas(G,.16 if X else .3,True)
+    from mathutils.geometry import delaunay_2d_cdt
+    P=[Vector(p) for p in U]+[Vector(tuple(p)) for p in G];a,b=len(U),len(G);r=delaunay_2d_cdt(P,[(i,(i+1)%a) for i in range(a)]+[(a+i,a+(i+1)%b) for i in range(b)],[],0,1e-6);W=[tuple(p) for p in r[0]]
+    y0,y1,z0,z1=G[:,0].min(),G[:,0].max(),G[:,1].min(),G[:,1].max();bo=lambda y,z:np.linalg.norm(G-(y,z),axis=1).min()<1e-4
+    def dans(C_,u,v):
+        k=False
+        for (a_,b_),(c,d) in zip(C_,np.roll(np.array(C_),-1,0)):
+            if (b_>v)!=(d>v) and u<(c-a_)*(v-b_)/(d-b_)+a_:k=not k
+        return k
+    F=[f for f in r[2] if (lambda u,v:dans(U,u,v) and not dans(G,u,v))(sum(W[i][0] for i in f)/len(f),sum(W[i][1] for i in f)/len(f))]
+    o=mesh_from(N,[(ar(y,z)+(.0040 if bo(y,z) else .0360),y,z) for y,z in W],[tuple(f) for f in F],[TR],None,True);g1_sens(o,lambda c,q:q.x);crisp(o,40)
+    at=lambda u,v,h:(ar(u,v)+.0360+h,u,v)
+    q=lambda a,b,c,d,r_:[tuple(p) for p in rpoly([(a,c),(b,c),(b,d),(a,d)],r_,3 if X else 1)]
+    g1_relief(N,TR,[q(-.500,.500,.830,1.270,.05)],at,-.002,.016,.006 if X else 0.);g1_relief(N,TR,[q(-.420,.420,.880,1.080,.03)],at,.012,.040,.008 if X else 0.)
+    g1_relief(N,TR,[q(.300,.470,1.150,1.200,.012)],at,.012,.036,.004 if X else 0.)
+    if X:
+        for i in range(9):g1_bloc(N,TR,at,0.,.905+.0185*i,.385,.0045,.039,.043)
+        for y in(-.47,.47):
+            for z in(.86,1.04,1.24):g1_rev(TR,[(.010,.0),(.010,.004),(.006,.006)],at(y,z,.015),(1,0,0),10,nom=N)
+def rd_mur(S,p=.10,o=(-1.98,.45,1.350),n=(33,10,10)):
+    """peau de la caisse en cases de p m (clé mur), déclarée par la fiche : la mesure commune ne lit que la tôle peinte et manque le toit et les cadres noirs, le pilote traversait le toit écrasé"""
+    K=S['rdk'];r=lambda q:[round(float(v),3) for v in q];X=[o[0]+p*i for i in range(n[0])]
+    return dict(o=list(o),p=p,n=list(n),l=r(K['fl'](x,o[1]+p*j) for x in X for j in range(n[1])),t=r(K['ht'](x,min(p*j,.72))-.045 for x in X for j in range(n[2])))
+def rd_dehors(ob):
+    """retourne une nappe orientée vers son centre"""
+    for o in ob:bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.reverse_faces(bm,faces=bm.faces[:]);bm.to_mesh(o.data);bm.free()
+    return ob
+def rd_plaque(name,mat,Q,T,at,p,fond=None):
+    """plaque plane de contour Q creusée de logements T (contours u,v), profondeur p, posée par at(u,v,h) ; fond : matière du fond"""
+    from mathutils.geometry import delaunay_2d_cdt
+    P=[];E=[];d=Vector(at(0.,0.,1.))-Vector(at(0.,0.,0.))
+    for C in[Q]+list(T):k=len(P);n=len(C);P+=[Vector(tuple(q)) for q in C];E+=[(k+i,k+(i+1)%n) for i in range(n)]
+    r=delaunay_2d_cdt(P,E,[],0,1e-6);W=[tuple(q) for q in r[0]]
+    def dans(C,u,v):
+        k=False
+        for (a,b),(c,e) in zip(C,np.roll(np.array(C),-1,0)):
+            if (b>v)!=(e>v) and u<(c-a)*(v-b)/(e-b)+a:k=not k
+        return k
+    g=lambda f:(sum(W[i][0] for i in f)/len(f),sum(W[i][1] for i in f)/len(f));F=[tuple(f) for f in r[2] if dans(Q,*g(f)) and not any(dans(C,*g(f)) for C in T)]
+    g1_sens(mesh_from(name,[at(u,v,0.) for u,v in W],F,[mat],None,False),lambda c,n:n.dot(d))
+    for C in T:
+        n=len(C);c=Vector(at(*np.mean(np.array(C),0),0.));V=[at(u,v,h) for h in(0.,-p) for u,v in C];o=mesh_from(name,V,[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],[mat],None,True);g1_sens(o,lambda q,k:k.dot(c-q));crisp(o,40);g1_plat(name,fond or mat,at,[[tuple(q) for q in C]],-p)
+def rd_moteur(S,m):
+    """D300 : six cylindres en ligne longitudinal 3,0 l diesel, deux turbos en série côté droit, alterno-démarreur 48 V, sous son cache d'insonorisation ; compartiment d'après photos (capot ouvert) et vue officielle du moteur seul.
+    Une matière par teinte ; l'export les réunit en deux finitions et une palette"""
+    X=XQX and XQS>0;N='moteur';n=lambda a,b:b if X else a;K=S['rdk'];ht=K['ht']
+    AL=M('mo_alu',(.50,.50,.49),.8,.42);AF=M('mo_carter',(.25,.25,.25),.7,.5);FO=M('mo_fonte',(.055,.057,.060),.5,.5);AC=M('mo_acier',(.44,.44,.43),.8,.4);RA=M('mo_rad',(.085,.087,.090),.5,.5);LA=M('mo_laiton',(.52,.40,.16),.8,.4)
+    NO=M('mo_noir',(.0145,.0145,.0155),0,.5);CP=M('mo_cache',(.030,.031,.034),0,.5);CA=M('mo_caout',(.024,.025,.027),0,.5);BL=M('mo_blanc',(.62,.62,.57),0,.5);JA=M('mo_jaune',(.76,.50,.02),0,.5);BE=M('mo_bleu',(.012,.20,.55),0,.5);RG=M('mo_rouge',(.46,.03,.02),0,.5);RO=M('mo_rouille',(.12,.062,.040),0,.5);VE=M('mo_vert',(.02,.22,.10),0,.5);PO=M('mo_ombre',(.006,.006,.007),0,.5)
+    ex=lambda mat,Q,R,ang=40:crisp(loft_rings(N,[[(x,y*k,z) for y,z in Q] for x,k in R],mat),ang)
+    # carter, bloc, culasse, couvre-culasse
+    ex(NO,[(-.125,.415),(.125,.415),(.150,.450),(.155,.545),(-.155,.545),(-.150,.450)],[(1.300,.90),(1.320,1),(1.880,1),(1.900,.90)]);ex(AL,[(-.160,.545),(.160,.545),(.168,.620),(.128,.740),(.128,.865),(-.128,.865),(-.128,.740),(-.168,.620)],[(1.262,1),(1.950,1)])
+    ex(AL,[(-.150,.865),(.150,.865),(.158,.890),(.150,.985),(-.150,.985),(-.158,.890)],[(1.268,1),(1.945,1)]);ex(NO,[(-.156,.985),(.156,.985),(.150,1.045),(.120,1.070),(-.120,1.070),(-.150,1.045)],[(1.262,.96),(1.276,1),(1.936,1),(1.950,.96)])
+    if X:
+        for x in np.linspace(1.325,1.885,6):
+            for sd in(1,-1):ex(AL,[(sd*y,z) for y,z in((.126,.745),(.140,.745),(.140,.860),(.126,.860))],[(x-.006,1),(x+.006,1)])      # nervures du bloc, une par cylindre
+        for x in np.linspace(1.300,1.915,7):
+            for sd in(1,-1):g1_rev(AC,[(.0075,0),(.0068,.008)],(x,sd*.159,.560),(0,sd,0),6)
+    # carter d'embrayage et boîte automatique, coupés par le tablier ; tôle alvéolée au dos du moteur
+    dm=lambda r,x,k=n(9,20):[(x,r*math.cos(a),max(.412,.640+r*math.sin(a))) for a in np.linspace(0,math.tau,k,endpoint=False)]
+    crisp(loft_rings(N,[dm(*q) for q in n([(.225,1.262),(.225,1.225),(.170,1.106)],[(.226,1.264),(.226,1.240),(.214,1.234),(.206,1.190),(.176,1.140),(.168,1.106)])],AF),40);g1_pave(NO,(1.245,0,.880),(.030,.270,.190),n(0,.02),n(0,.004))
+    if X:
+        for a in np.arange(10)*math.tau/10+.15:g1_rev(AC,[(.0105,0),(.0095,.010)],(1.241,.217*math.cos(a),max(.43,.640+.217*math.sin(a))),(-1,0,0),6)
+    # façade avant : amortisseur de vilebrequin, pompe à eau, galets, alterno-démarreur 48 V, compresseur de climatisation, courroie
+    P_=[(0.,.600,.084),(.205,.735,.040),(.115,.842,.036),(-.070,.800,.062),(-.205,.610,.056)];ex(NO,[(-.140,.560),(.140,.560),(.150,.840),(.090,.960),(-.090,.960),(-.150,.840)],[(1.946,1),(1.966,.97)])
+    for y,z,r in P_:g1_rev(AF if r<.08 else FO,n([(r,-.018),(r,.018)],[(r*.55,-.026),(r+.004,-.019),(r+.004,-.016),(r,-.015),(r,.015),(r+.004,.016),(r+.004,.019),(r*.72,.019),(r*.68,.010),(.018,.010),(.015,.022)]),(1.994,y,z),(1,0,0),n(8,22))
+    g1_rev(AL,n([(.078,-.200),(.082,-.030)],[(.060,-.206),(.080,-.196),(.082,-.150),(.076,-.146),(.076,-.136),(.082,-.132),(.082,-.050),(.062,-.032),(.030,-.024)]),(1.994,.205,.735),(1,0,0),n(9,20));g1_rev(AL,n([(.062,-.200),(.062,-.030)],[(.050,-.206),(.062,-.196),(.062,-.110),(.066,-.106),(.066,-.030),(.040,-.022)]),(1.994,-.205,.610),(1,0,0),n(8,18))
+    from mathutils.geometry import convex_hull_2d
+    C=[Vector((y+(r+.003)*math.cos(a),z+(r+.003)*math.sin(a))) for y,z,r in P_ for a in np.linspace(0,math.tau,n(8,20),endpoint=False)];H_=[C[i] for i in convex_hull_2d(C)];c=sum(H_,Vector((0,0)))/len(H_)
+    crisp(loft_rings(N,[[(x,*(p+(p-c).normalized()*e)) for p in H_] for x,e in((1.982,0),(1.982,.006),(2.006,.006),(2.006,0),(1.982,0))],CA,False),40)
+    # échappement côté droit : collecteur sous écrans, deux turbos, descente, refroidisseur de gaz recyclés
+    ex(AC,[(-.158,.850),(-.232,.838),(-.262,.872),(-.252,.938),(-.205,.968),(-.158,.960)],[(1.330,.94),(1.345,1),(1.700,1),(1.716,.94)]) ; g1_tuyau(RO,[(1.70,-.205,.900),(1.750,-.232,.892),(1.790,-.252,.868)],.034,n(6,12),n(2,5))
+    def turbo(c,r,k):
+        x,y,z=c;V=[];g1_rev(FO,n([(r*.72,-.050),(r,-.034),(r,.004),(r*.6,.012)],[(r*.60,-.054),(r*.86,-.048),(r,-.032),(r*1.02,-.014),(r*.9,.002),(r*.58,.010)]),(x,y,z),(1,0,0),n(8,22));g1_rev(AF,[(r*.50,.008),(r*.50,.050)],(x,y,z),(1,0,0),n(7,14))
+        g1_rev(AL,n([(r*.7,.048),(r*1.08,.062),(r*1.08,.096),(r*.55,.108),(r*.55,.135)],[(r*.60,.046),(r*.98,.052),(r*1.10,.068),(r*1.12,.082),(r*1.02,.098),(r*.62,.106),(r*.56,.112),(r*.56,.140),(r*.46,.140),(r*.44,.116)]),(x,y,z),(1,0,0),n(9,24))
+        if X:
+            g1_rev(AC,[(r*.66,-.002),(r*.70,.002),(r*.70,.012),(r*.66,.016)],(x,y,z),(1,0,0),18);g1_rev(LA,[(.021,0),(.024,.006),(.024,.030),(.018,.038)],(x+.030,y-.030*k,z+r*1.05),(0,0,1),12);g1_tige(N,AC,[(x+.030,y-.030*k,z+r*1.05),(x-.012,y-.040*k,z+r*.72)],.0035,6)
+    turbo((1.800,-.262,.800),.078,1);turbo((1.560,-.300,.930),.056,1)
+    g1_tuyau(AL,[(1.700,-.300,.930),(1.752,-.300,.930),(1.800,-.290,.950),(1.858,-.268,.905)],n(.026,[(0,.031),(.1,.027),(.5,.027),(.9,.027),(1,.032)]),n(5,13),n(4,6));g1_tuyau(RO,[(1.745,-.262,.800),(1.690,-.268,.790),(1.650,-.275,.720),(1.640,-.275,.600),(1.600,-.270,.480)],.040,n(5,13),n(4,9))
+    g1_tuyau(AC,[(1.340,-.215,.765),(1.450,-.215,.760),(1.590,-.215,.752)],n(.036,[(0,.022),(.06,.036),(.94,.036),(1,.022)]),n(6,12),1);g1_tuyau(AC,n([(1.590,-.215,.752),(1.640,-.190,.800),(1.660,-.170,.850)],[(1.590,-.215,.752),(1.620,-.210,.765),(1.645,-.190,.805),(1.660,-.165,.850)]),n(.018,[(i/14,.020 if i%2 else .0165) for i in range(15)]),n(5,11),2)
+    if X:
+        g1_pave(AC,(1.520,-.232,.962),(.230,.080,.006),.012,.002);[g1_rev(AF,[(.0078,0),(.0070,.007)],(x,y,.967),(0,0,1),6) for x in(1.42,1.62) for y in(-.205,-.255)]
+        for z in(.955,.700):g1_rev(AC,[(.0445,-.006),(.0445,.006)],(1.640,-.275,z) if z<.8 else (1.858,-.268,.905),(0,.08,1) if z<.8 else (.5,.2,-.85),16)
+    # admission côté gauche : répartiteur noir, boîtier papillon, rampe commune, pompe haute pression, filtres
+    ex(NO,[(.150,.905),(.235,.900),(.268,.930),(.268,1.010),(.235,1.045),(.150,1.040)],[(1.320,.95),(1.335,1),(1.850,1),(1.868,.95)]);g1_rev(AL,n([(.046,0),(.046,.060)],[(.050,0),(.050,.010),(.043,.013),(.043,.048),(.050,.052),(.050,.062)]),(1.862,.210,.975),(1,0,0),n(8,18));g1_pave(NO,(1.895,.262,.950),(.050,.036,.060),n(0,.006),n(0,.004))
+    g1_rev(NO,n([(.042,0),(.042,.110),(.030,.125)],[(.036,0),(.042,.006),(.042,.095),(.047,.100),(.047,.116),(.030,.126)]),(1.560,.225,.690),(0,.25,1),n(8,18));g1_pave(AF,(1.380,.195,.690),(.120,.090,.110),n(0,.012),n(0,.006))
+    if X:
+        for x in np.linspace(1.375,1.815,6):ex(NO,[(.262,.915),(.276,.930),(.276,1.008),(.262,1.026)],[(x-.007,1),(x+.007,1)])
+        g1_tige(N,AC,[(1.330,.172,1.072),(1.880,.172,1.072)],.0105,10)
+        for x in np.linspace(1.355,1.855,6):g1_tuyau(AC,[(x,.172,1.080),(x+.010,.140,1.098),(x+.012,.095,1.082)],.0034,6,5)
+        g1_tuyau(AC,[(1.380,.195,.798),(1.350,.255,.870),(1.318,.262,1.000),(1.325,.200,1.066),(1.335,.172,1.072)],.0040,6,9)
+    # cache d'insonorisation : jupe et épaules, dessus creusé (puits du bouchon d'huile, quatre fentes, cartouche nu)
+    zt=1.158;R=[]
+    for x,a,e in n([(1.236,.94,-.020),(1.262,1.,0.),(1.90,.96,0.),(1.985,.90,-.034)],[(1.228,.90,-.034),(1.236,.96,-.012),(1.262,1.,0.),(1.580,1.,0.),(1.90,.96,0.),(1.955,.93,-.009),(1.978,.91,-.024),(1.986,.89,-.042)]):
+        for_=[(0.,0.),(.175,0.),(.186,-.006),(.196,-.016),(.262,-.028),(.284,-.040),(.290,-.060),(.290,-.105)] if X else [(0.,0.),(.186,-.003),(.205,-.018),(.284,-.036),(.290,-.105)]
+        R.append([(x,y*a,zt+e+z-(.0045 if y<.18 and 1.25<x<1.93 else 0.)) for y,z in for_])
+    rd_dehors(g1_lame(N,R,CP,(1.6,0.,.60),ang=34))
+    g1_lame(N,[[(1.228,y,zt-.034+z*.9) for y,z in((0.,0.),(.20,-.016),(.255,-.030))],[(1.228,y,1.050) for y in(0.,.20,.255)]],CP,(-3.,0.,1.1),lisse=False);g1_lame(N,[[(1.986,y,zt-.042+z*.9) for y,z in((0.,0.),(.20,-.016),(.255,-.030))],[(1.980,y,1.050) for y in(0.,.20,.255)]],CP,(9.,0.,1.1),lisse=False)
+    q=[(1.268,-.150),(1.268,.150),(1.600,.166),(1.880,.128),(1.905,.090),(1.905,-.090),(1.880,-.128),(1.600,-.166)];q=[tuple(p) for p in ml_fil([(*p,.03) for p in q],n(.9,.3))];cr=[(1.390+.056*math.cos(a),.045+.066*math.sin(a)) for a in np.linspace(0,math.tau,n(10,28),endpoint=False)];at=lambda u,v,h:(u,v,zt+h)
+    T=[cr]+[[(x-.006,-w),(x+.006,-w),(x+.006,w),(x-.006,w)] for x,w in((1.560,.090),(1.602,.088),(1.644,.085),(1.686,.081))]+[[(1.745,-.082),(1.790,-.079),(1.790,.079),(1.745,.082)]];rd_plaque(N,CP,q,T if X else T[:1]+T[1:4:2],at,.0040,PO);crisp(loft_rings(N,[[(*p,zt-h) for p in q] for h in(0.,.006)],CP,False),50)
+    g1_rev(NO,[(.034,-.003),(.034,.006),(.028,.010)],(1.390,.045,zt),(0,0,1),n(8,18));g1_pave(JA,(1.390,.045,zt+.008),(.014,.044,.010),0,n(0,.002))
+    # boîte à air à l'avant gauche, manchon et collier jusqu'au turbo
+    bx=lambda a,b,c,d,z,r=.022:[(u,v,z) for u,v in ml_fil([(a,c,r),(b,c,r),(b,d,r),(a,d,r)],n(1.6,.5))]
+    crisp(loft_rings(N,[bx(1.880,2.120,.290,.485,.760),bx(1.872,2.128,.282,.488,1.020),bx(1.866,2.132,.278,.490,1.024),bx(1.866,2.132,.278,.490,1.036),bx(1.880,2.120,.292,.486,1.090),bx(1.895,2.105,.305,.474,1.100)],CP),40)
+    if X:
+        for i in range(8):g1_pave(CP,(1.905+.026*i,.2795,.800),(.007,.010,.215))
+        for x in(1.92,2.08):g1_pave(AC,(x,.276,1.004),(.018,.006,.044),0,.001)
+    k=n(3,7);g1_tuyau(CA,[(1.930,.300,1.045),(1.940,.250,1.050),(1.955,.180,1.052)],[(i/(2*k),.052 if i%2 else .045) for i in range(2*k+1)],n(9,20),ang=n(70,46));g1_rev(AC,[(.0500,-.006),(.0500,.006)],(1.952,.190,1.052),(.2,-1,0),n(8,22));g1_tuyau(NO,[(1.952,.195,1.052),(1.975,.090,1.050),(2.010,-.040,1.030),(2.030,-.160,.970),(2.010,-.245,.880),(1.940,-.264,.806)],.043,n(8,16),n(6,16))
+    # façade de refroidissement : buse et ventilateur, radiateur, échangeur air-air devant, vase d'expansion à bouchon jaune, lave-glace bleu
+    crisp(loft_rings(N,[[(x,y,z) for y,z in ml_fil([(-w,.470,.05),(w,.470,.05),(w,h,.05),(-w,h,.05)],n(1.6,.4))] for x,w,h in((2.150,.350,1.085),(2.172,.372,1.100))],NO),40);g1_rev(NO,n([(.262,0),(.262,.034)],[(.262,0),(.268,.030),(.262,.036),(.250,.036)]),(2.150,0,.775),(-1,0,0),n(12,32));g1_rev(PO,[(.246,.0362),(.246,.0366)],(2.150,0,.775),(-1,0,0),n(12,32));g1_rev(NO,n([(.068,.034),(.060,.050)],[(.072,.034),(.072,.044),(.062,.052),(.030,.054)]),(2.150,0,.775),(-1,0,0),n(9,20))
+    for a in np.arange(n(5,9))*math.tau/n(5,9):
+        w=.42 if X else .5;f=lambda r,t:(r*math.cos(a+t),.775+r*math.sin(a+t));Q=[(*f(.066,0),0),(*f(.150,.10),0),(*f(.240,.24),0),(*f(.240,.24+w*.62),1),(*f(.150,.10+w),1),(*f(.066,w*1.3),1)];g1_sens(mesh_from(N,[(2.1115-.012*k,y,z) for y,z,k in Q],[(0,1,4,5),(1,2,3,4)],[CP],None,True),lambda c,q:-q.x)
+    g1_pave(RA,(2.196,0,.455),(.032,.700,.640));[g1_pave(NO,(2.196,sd*.370,.450),(.044,.044,.655),n(0,.008),n(0,.004)) for sd in(1,-1)];g1_pave(RA,(2.262,0,.450),(.040,.640,.300));[g1_pave(NO,(2.262,sd*.345,.445),(.050,.052,.312),n(0,.008),n(0,.004)) for sd in(1,-1)]
+    crisp(loft_rings(N,[bx(2.040,2.122,.130,.232,z,.02) if e==0 else bx(2.040+e,2.122-e,.130+e,.232-e,z,.018) for z,e in((.930,.006),(.945,0),(1.035,0),(1.052,.010))],NO),50);g1_rev(NO,[(.030,0),(.030,.012)],(2.081,.181,1.050),(0,0,1),n(9,18));g1_rev(JA,n([(.036,.010),(.036,.026)],[(.036,.010),(.036,.024),(.032,.028)]),(2.081,.181,1.050),(0,0,1),n(8,22))
+    g1_tuyau(NO,[(2.040,-.420,.820),(2.050,-.425,.940),(2.060,-.420,1.050)],n(.026,[(0,.024),(.9,.024),(.92,.032),(1,.032)]),n(7,14),2);g1_rev(BE,n([(.040,0),(.040,.012),(.028,.020)],[(.041,0),(.041,.010),(.036,.018),(.018,.021)]),(2.060,-.420,1.052),(0,0,1),n(9,20));g1_pave(BE,(2.030,-.392,1.056),(.040,.030,.008),n(0,.008))
+    # durites d'eau, d'air de suralimentation et de chauffage : chacune relie deux organes
+    g1_tuyau(CA,[(2.176,.350,1.030),(2.130,.300,.985),(2.060,.262,.940),(2.000,.150,.930),(1.960,.070,.915)],.0200,n(5,13),n(5,12));g1_tuyau(CA,[(2.176,-.352,.520),(2.120,-.330,.540),(2.060,-.250,.700),(2.030,-.130,.790),(2.012,-.080,.800)],.0200,n(5,13),n(5,12))
+    g1_tuyau(CA,[(1.632,-.352,.900),(1.700,-.372,.800),(1.840,-.372,.690),(1.950,-.372,.640),(2.060,-.420,.600),(2.170,-.440,.560),(2.250,-.400,.560),(2.262,-.360,.600)],.0290,n(5,14),n(4,13));g1_tuyau(CA,[(2.262,.360,.600),(2.240,.420,.590),(2.150,.440,.640),(2.040,.360,.740),(1.975,.250,.880),(1.925,.210,.972)],.0290,n(5,14),n(4,13));g1_tuyau(CA,[(2.060,.232,.960),(2.020,.262,.900),(2.010,.180,.860),(1.990,.110,.850)],.0110,n(4,9),n(4,9))
+    g1_tuyau(CA,[(1.268,-.090,.955),(1.215,-.115,.990),(1.160,-.120,1.000),(1.102,-.120,.995)],.0125,n(3,9),n(3,8));g1_tuyau(CA,[(1.268,-.040,.930),(1.215,-.060,.950),(1.160,-.070,.960),(1.102,-.070,.955)],.0125,n(3,9),n(3,8))
+    # assistance de freinage électrique et bocal à gauche du tablier, boîtiers électroniques et bornes d'appoint à droite
+    g1_rev(FO,n([(.092,0),(.092,.070),(.050,.110)],[(.080,0),(.094,.008),(.094,.030),(.100,.034),(.100,.044),(.094,.048),(.086,.080),(.050,.104)]),(1.102,.350,.930),(1,0,0),n(8,22));g1_tuyau(AL,[(1.200,.350,.930),(1.330,.350,.930)],.0220,n(6,12),1);g1_pave(NO,(1.250,.400,.890),(.110,.070,.090),n(0,.010),n(0,.005));crisp(loft_rings(N,[bx(1.220,1.330,.318,.392,.955,.018),bx(1.216,1.334,.314,.396,1.010,.018),bx(1.226,1.324,.324,.386,1.020,.016)],BL),50);g1_rev(NO,[(.027,0),(.025,.016)],(1.275,.355,1.018),(0,0,1),n(8,16))
+    g1_pave(AL,(1.820,-.415,.985),(.110,.120,.036),n(0,.006),n(0,.004));g1_pave(NO,(1.900,-.430,.760),(.120,.100,.260),n(0,.010),n(0,.006));g1_pave(NO,(1.300,-.420,.980),(.190,.130,.120),n(0,.012),n(0,.008))
+    for x in(1.255,1.345):g1_pave(RG,(x,-.420,1.098),(.062,.046,.030),n(0,.008),n(0,.004))
+    g1_tuyau(RG,[(1.345,-.400,1.105),(1.420,-.385,1.085),(1.480,-.330,1.040),(1.500,-.262,1.000)],.0070,n(4,7),n(4,8))
+    # jambes de force du tablier aux tourelles, écran thermique gaufré, bac d'auvent, faisceaux, jauge d'huile
+    for sd in(1,-1):
+        g1_tuyau(NO,[(1.690,sd*.470,1.066),(1.104,sd*.210,1.196)],.0135,n(5,8),1);g1_pave(NO,(1.106,sd*.210,1.196),(.010,.074,.062),0,0) if X else None;g1_rev(AF,n([(.050,1.058),(.046,1.072)],[(.052,1.058),(.052,1.066),(.044,1.070),(.030,1.071),(.022,1.082),(.016,1.082)]),(1.650,sd*.480,0.),(0,0,1),n(9,18))
+        if X:
+            for a in(.5,2.6,4.7):g1_rev(AC,[(.0085,1.057),(.0085,1.068),(.0048,1.069),(.0048,1.084)],(1.650+.074*math.cos(a),sd*(.500+.058*math.sin(a)),0.),(0,0,1),7)
+    ys=np.linspace(-.330,.090,n(6,22));crisp(loft_rings(N,[[(1.178+a+(.003*(-1)**i if X else 0.),y,z) for a,z in((0.,1.090),(.004,1.090),(.012,1.150),(.034,1.176),(.030,1.180),(.006,1.154))] for i,y in enumerate(ys)],AC),50)
+    ys=np.linspace(-.590,.590,n(5,13));g1_sens(crisp(mesh_from(N,[(x,y,ht(1.135,y)-e) for y in ys for x,e in((1.103,.052),(1.128,.046),(1.206,.052),(1.212,.130))],[(4*i+j,4*i+4+j,4*i+5+j,4*i+1+j) for i in range(len(ys)-1) for j in range(3)],[NO],None,True),50),lambda c,q:q.z+.4*q.x)
+    if X:
+        for i in range(26):
+            y=-.560+.0448*i
+            if abs(y)<.55:g1_pave(PO,(1.150,y,ht(1.135,y)-.0505),(.030,.030,.0012))
+    T=[(1.125,-.520,1.150),(1.120,-.300,1.120),(1.118,0.,1.112),(1.120,.300,1.120),(1.125,.500,1.140),(1.300,.485,1.060),(1.500,.460,1.000)];g1_tuyau(CA,T,.0110,n(3,8),n(5,18));g1_tuyau(CA,[(1.820,-.380,1.010),(1.780,-.300,1.030),(1.720,-.230,1.050),(1.640,-.170,1.052)],.0100,n(3,8),n(3,9));g1_tuyau(CA,[(1.395,-.420,1.040),(1.480,-.440,1.050),(1.700,-.395,.990),(1.780,-.415,1.000)],.0120,n(3,8),n(3,9))
+    g1_tuyau(JA,[(1.760,.270,.900),(1.762,.292,1.020),(1.764,.306,1.078)],.0040,n(4,6),2);g1_rev(JA,[(.013,-.004),(.013,.004)],(1.764,.308,1.090),(1,0,0),n(7,14))
+    if X:
+        g1_tuyau(AL,[(1.910,-.205,.660),(1.960,-.330,.720),(2.060,-.462,.860),(2.140,-.440,.960),(2.180,-.390,1.000)],.0085,8,12);g1_tuyau(AL,[(1.860,-.205,.665),(1.800,-.380,.900),(1.560,-.400,1.040),(1.300,-.330,1.060),(1.102,-.300,1.050)],.0095,8,14);g1_rev(VE,[(.012,0),(.012,.020),(.008,.026)],(1.560,-.400,1.048),(0,0,1),10)
+        for sd,mt in((1,VE),(-1,BE)):g1_tuyau(CA,[(1.560,sd*.440,1.056),(1.545,sd*.440,1.110),(1.470,sd*.450,1.095),(1.350,sd*.480,1.030),(1.300,sd*.495,.960)],.0050,6,10)
+        for x,y in((1.300,.300),(1.420,.296),(1.540,.298)):g1_pave(JA if y<.299 else NO,(x,y-.018,1.046),(.026,.020,.022),0,.003)
+        g1_tuyau(CA,[(1.300,.284,1.040),(1.480,.292,1.034),(1.700,.292,1.028),(1.860,.268,1.000)],.0080,7,9);g1_tuyau(CA,[(1.994-.09,.205,.822),(1.880,.262,.850),(1.800,.300,.800),(1.500,.300,.640),(1.300,.260,.560)],.0100,7,12)
+        for sd in(1,-1):g1_tige('moteur',NO,[(1.215,sd*.470,1.085),(1.375,sd*.474,1.070)],.0100,10);g1_tige('moteur',AC,[(1.375,sd*.474,1.070),(1.500,sd*.477,1.058)],.0045,8);[g1_rev(NO,[(.0110,-.012),(.0110,.012)],(x,sd*.472,z),(0,1,0),10) for x,z in((1.215,1.085),(1.500,1.058))]      # vérins de capot, repliés le long des joues
+        # étiquette nue de la traverse avant
+        z=min(ht(2.24,-.2)-.045,1.150)+.0135;g1_pave(NO,(2.292,.215,z),(.034,.110,.0012));g1_pave(JA,(2.292,.262,z+.0012),(.022,.040,.0008))
+def rd_mats():
+    return M('seatm',(.128,.130,.106),0,.62),M('dashm',(.020,.020,.022),0,.60),M('alu',(.62,.63,.64),.6,.35),M('ciel',(.42,.41,.38),0,.85),M('ecran',(.50,.62,.72),0,.35,emit=(.50,.62,.72),es=.7),M('suit',(.55,.1,.04),0,.75),M('helmet',(.8,.79,.75),.1,.22,coat=.8)
+def rd_boudin(name,mat,T,p,ang=60):
+    """boudin posé le long de T (x,y,z) : profil p [(vers l'arrière, vers le haut)], bouts fermés"""
+    return crisp(loft_rings(name,[[(x-a,y,z+b) for a,b in p] for x,y,z in T],mat),ang)
+def rd_portes(S,X):
+    """garnitures des quatre portes : chants, bandeau rembourré, jonc clair vissé, accoudoir, poignée, haut-parleur, bac ; elles partent avec la porte"""
+    KH,NO,AL,CI,EC,SU,HE=rd_mats();fl=S['rdk']['fl'];N='porte'
+    for k,(J,c) in enumerate(zip(S['rdj'],((.42,1.05),(-.62,1.10)))):
+        n=rd_biais(J,c,True);A,B=J-n*.0080,J-n*.0400;m=len(J)
+        def e_(z):return .050 if z<1.330 else .034
+        R=[[(p[0],fl(*p)-e,p[1]) for p,e in((a,.0045),(a,.0190),(b,.0190),(b,e_(b[1])))] for a,b in zip(A,B)];R.append(R[0]);g1_lame(N,R,NO,(float(c[0]),-9.,1.),lisse=False,ang=30)
+        G=rd_vitre(S,k);G=G if X else G[::2];x0,x1=B[:,0].min(),B[:,0].max();xs=np.linspace(x0+.05,x1-.05,6 if X else 5);I=[(x,z) for z in((1.327,1.20,1.0,.80) if X else (1.327,1.215,1.0)) for x in xs];C=[tuple(p) for p in B];I=[p for p in I if np.linalg.norm(B-p,axis=1).min()>.035 and rd_dans(C,*p)]
+        g=lambda u,v:np.linalg.norm(G-(u,v),axis=1).min()<1e-4;rd_trace(N,NO,B,[G],lambda u,v:(u,fl(u,v)-(.0032 if g(u,v) else e_(v)),v),(float(c[0]),-3.,1.0),pts=I)
+        xa,xb=(-.055,.900) if k==0 else (-1.130,-.185)
+        for sd in(1,-1):
+            at=lambda u,v,h:(u,sd*(fl(u,v)-.050-h),v);r=lambda a,b,q,d,r_=.02:[tuple(p) for p in rpoly([(a,q),(b,q),(b,d),(a,d)],r_,2 if X else 0 or 1)]
+            g1_relief(N,KH,[r(xa,xb,1.232,1.318,.018)],at,-.004,.020,.006 if X else .004);g1_relief(N,AL,[[(xa,1.206),(xb,1.206),(xb,1.222),(xa,1.222)]],at,-.004,.010,.002 if X else 0.)
+            u=(xa+xb)/2+(.0 if k else -.06);g1_relief(N,KH,[r(u-.23,u+.23,.985,1.075,.03)],at,-.004,.058,.012);g1_relief(N,NO,[r(u+.05,u+.19,1.100,1.150,.015)],at,-.004,.030,.006 if X else 0.)
+            if k==0:g1_relief(N,NO,[r(.62,.84,.735,.930,.05)],at,-.004,.012,.004)
+            g1_relief(N,NO,[r(xa+.05 if k==0 else -.86,.56 if k==0 else -.24,.715,.850,.03)],at,-.004,.036,.010)
+            if X:
+                for x in np.linspace(xa+.06,xb-.06,5):g1_rev(AL,[(.0085,.0),(.0085,.004),(.005,.0045)],at(x,1.178,-.001),(0,-sd,0),10,nom=N)
+                g1_relief(N,AL,[r(u-.20,u-.12,1.118,1.140,.008)],at,-.002,.012,.003)      # tirette d'ouverture
+                g1_relief(N,NO,[r(u-.21,u+.21,1.076,1.086,.004)],at,.010,.050,.002)
+                if k==0:
+                    for i in range(7):g1_bloc(N,NO,at,.73,.765+.022*i,.085,.0035,.010,.0155)
+                    for i in range(4):g1_bloc(N,NO,at,u+.02+.035*i,1.088,.011,.007,.040,.056,.002)
+def rd_dans(C,u,v):
+    """point (u,v) dans le contour C"""
+    k=False
+    for (a,b),(c,e) in zip(C,np.roll(np.array(C),-1,0)):
+        if (b>v)!=(e>v) and u<(c-a)*(v-b)/(e-b)+a:k=not k
+    return k
+def rd_sieges(S,X):
+    """deux sièges avant à bourrelets, panneau en arche à trois nervures et gros appuie-tête ; banquette 60/40 à deux panneaux en arche, trois appuie-tête ; ceintures, boucles, glissières"""
+    KH,NO,AL,CI,EC,SU,HE=rd_mats();yd=.400;N='seat';sn=lambda a:((-math.sin(a),0,math.cos(a)),(math.cos(a),0,math.sin(a)));a,b=sn(math.radians(17));e,f=sn(math.radians(20));g,h=sn(.18)
+    def bl(o,lo,no,lg,la,ep,ta,mat=KH,bo=.06):
+        """bloc simple du niveau Standard : bouts rentrés, dessus rabattu"""
+        o,lo,no=[np.array(q,float) for q in(o,lo,no)];y=np.array((0,1.,0));R=[]
+        for u,k,z in((0.,.94,.72),(bo,1.,1.),(1-bo*2,1.,1.),(1.,.92,.66)):
+            w=la/2*k*float(np.interp(u,*zip(*ta)));R.append([tuple(o+lo*lg*u+y*v*w+no*ep*q*z) for v,q in((-1,0.),(-1,.62),(-.80,1.),(.80,1.),(1,.62),(1,0.))])
+        return g1_coussin(loft_rings(N,R,mat),72)
+    ass=((0,.92),(.5,1.),(.85,1.),(1,.93));dos=((0,.90),(.25,1.),(.55,1.),(.82,.88),(1,.72));jd=((0,.8),(.3,1.2),(.6,1.),(.85,.5),(1,.2));tet=((0,.90),(.5,1.),(1,.94))
     def nerv(o,lo,no,lg,ep,u0,u1,w):
-        """surpiqûre en arche et trois nervures du panneau central (rubans posés sur le coussin)"""
-        o,lo,no=[np.array(q,float) for q in(o,lo,no)];y_=np.array((0,1.,0));P=lambda u,y:o+lo*lg*u+y_*y+no*(ep+.002);R=[]
-        ar=[(u0,-w),(u1-.16,-w),(u1-.05,-w*.86),(u1,-w*.55),(u1,w*.55),(u1-.05,w*.86),(u1-.16,w),(u0,w)]
-        for Q,e in[(ar,.0035)]+[([(u0+.05,k*w*.46),(u1-.12,k*w*.46)],.0075) for k in(-1,0,1)]:
+        """surpiqûre en arche et trois nervures du panneau central"""
+        o,lo,no=[np.array(q,float) for q in(o,lo,no)];y_=np.array((0,1.,0));P=lambda u,y:o+lo*lg*u+y_*y+no*(ep+.002);ar=[(u0,-w),(u1-.16,-w),(u1-.05,-w*.86),(u1,-w*.55),(u1,w*.55),(u1-.05,w*.86),(u1-.16,w),(u0,w)]
+        for Q,q_ in([(ar,.0035)]+[([(u0+.05,k*w*.46),(u1-.12,k*w*.46)],.0075) for k in(-1,0,1)]) if X else []:
             Q=[P(*q) for q in Q];V=[];n=len(Q)
-            for i in range(n):g=Q[min(i+1,n-1)]-Q[max(i-1,0)];q=np.cross(no,g);q*=e/np.linalg.norm(q);V+=[Q[i]-q,Q[i]+q]
-            r_=mesh_from('seat',[tuple(v) for v in V],[(2*i,2*i+2,2*i+3,2*i+1) for i in range(n-1)],[PL],None,False);r_.data.update()
-            if r_.data.polygons[0].normal.dot(Vector(no))<0:r_.data.flip_normals()
-    a,b=sn(math.radians(17));e,f=sn(math.radians(20));g,h=sn(.18)
+            for i in range(n):t=Q[min(i+1,n-1)]-Q[max(i-1,0)];q=np.cross(no,t);q*=q_/np.linalg.norm(q);V+=[Q[i]-q,Q[i]+q]
+            g1_sens(mesh_from(N,[tuple(v) for v in V],[(2*i,2*i+2,2*i+3,2*i+1) for i in range(n-1)],[NO],None,False),lambda c,q:q.dot(Vector(no)))
     for s in(1,-1):
-        for o_,lo,no,lg,la,ep,jo,ta,bo,bj,arc in(((-.255,s*yd,.850),(.990,0,.14),(-.14,0,.990),.530,.530,.130,.040,ass,(.08,.16),((0,1.),(1,.9)),(.14,.62,.125)),((-.255,s*yd,.930),a,b,.640,.530,.110,.060,dos,(.06,.13),jd,(.14,.62,.115)),
-            ((-1.150,s*.390,.950),e,f,.590,.470,.100,.022,((0,.96),(.6,1.),(.85,.95),(1,.84)),(.05,.12),((0,.6),(.5,1.),(1,.4)),(.12,.70,.110))):
-            coussin(o_,lo,no,lg,la,ep,jo,1,ta,bo,bj,mat=CU);nerv(o_,lo,no,lg,ep*.99,*arc)
-        coussin((-.480,s*yd,1.560),g,h,.205,.285,.115,0,0,tet,(.26,.30),mat=CU);coussin((-1.375,s*.390,1.545),g,h,.175,.255,.090,0,0,tet,(.26,.30),mat=CU)
-        for x,y0,z in((-.440,yd,1.560),(-1.340,.390,1.530)):
-            for y in(-.06,.06):rod('seat',(x+.004,s*y0+y,z-.050),(x-.006,s*y0+y,z+.030),.007,AL,4)
-        box('seat',.46,.44,.15,(-.010,s*yd,.755),PL,0,(0,-.10,0))
-    coussin((-1.150,0,.840),(.995,0,.10),(-.10,0,.995),.520,1.290,.140,cotes=(.32,),bout=(.08,.14),bord=.045,mat=CU);box('seat',.40,1.18,.20,(-.920,0,.760),PL,0)
-    coussin((-1.150,0,.950),e,f,.560,.300,.090,cotes=(),bout=(.05,.10),bord=.020,mat=CU);coussin((-1.378,0,1.520),g,h,.130,.230,.080,0,0,tet,(.26,.30),mat=CU)
-    # planche : tablette, poutre claire en retrait entre deux boudins, casquette des compteurs, écran, bouts clairs
-    pr=[(1.000,1.310),(.760,1.330),(.640,1.334),(.612,1.322),(.606,1.304),(.616,1.286),(.660,1.280),(.660,1.180),(.606,1.172),(.592,1.150),(.598,1.112),(.640,1.090),(.720,1.000),(1.000,.980)];loft_rings('dash',[[(x,y,z) for x,z in pr] for y in(-.720,.720)],PL,True,False)
-    box('dash',.012,.700,.090,(.655,-.360,1.230),AL,0);box('dash',.012,.150,.090,(.655,.640,1.230),AL,0)
-    for s in(1,-1):prism_x('dash',rpoly([(s*.700,1.316),(s*.740,1.316),(s*.740,1.080),(s*.690,1.080)][::s],.012,2),.600,.660,AL,bev=0)
-    loft_rings('dash',[[(x,yd+y,z) for y,z in((-.205,1.300),(-.185,1.368),(-.120,1.394),(.120,1.394),(.185,1.368),(.205,1.300))] for x in(.590,.760)],PL,True,False);box('dash',.010,.330,.110,(.588,yd,1.318),CU,0)
-    box('dash',.016,.290,.128,(.598,0,1.236),PL,.006,seg=1);box('dash',.004,.262,.100,(.589,0,1.238),CU,0)
-    for y in(-.055,.055,-.640):box('dash',.110,.090,.006,(.700,y,1.336),CU,0)
-    # module de commandes, montants clairs, console et accoudoir
-    pm=[(.640,1.120),(.560,1.110),(.470,1.045),(.480,1.010),(.640,.990)];loft_rings('dash',[[(x,y,z) for x,z in pm] for y in(-.175,.175)],PL,True,False)
-    q=Vector((-.585,0,.811))
-    for y in(-.085,-.005):
-        o=Vector((.512,y,1.078));k=[2*math.pi*i/14 for i in range(14)];up=Vector((.811,0,.585));loft_rings('dash',[[tuple(o+q*h_+Vector((0,1,0))*r*math.cos(w)+up*r*math.sin(w)) for w in k] for h_,r in((0.,.031),(.018,.031),(.020,.026))],AL,True,False);loft_rings('dash',[[tuple(o+q*h_+Vector((0,1,0))*r*math.cos(w)+up*r*math.sin(w)) for w in k] for h_,r in((.018,.024),(.022,.023))],PL,True,False)
-    rod('dash',(.520,.090,1.070),(.490,.090,1.150),.012,PL,6);box('dash',.050,.044,.080,(.484,.090,1.175),PL,.012,(0,-.30,0),seg=1)
-    for s in(1,-1):loft_rings('dash',[[(x+w_,s*y,z) for w_,y in((-.030,y0-.012),(.030,y0-.012),(.030,y0),(-.030,y0))] for x,y0,z in((.590,.185,1.020),(.500,.170,.900),(.400,.150,.800))],AL,True,False)
-    loft_rings('dash',[[(x,-w,zf),(x,-w,z-.016),(x,-w+.016,z),(x,w-.016,z),(x,w,z-.016),(x,w,zf)] for x,z,w in((.700,.860,.150),(.420,.860,.135),(.080,.880,.130))],PL,True,False)
-    loft_rings('dash',[[(x,-w,zf),(x,-w,z-.035),(x,-w+.024,z),(x,w-.024,z),(x,w,z-.035),(x,w,zf)] for x,z,w in((.085,.960,.118),(.050,1.000,.125),(-.330,1.000,.125),(-.365,.975,.120))],CU,True,False)
-    for y in(-.050,.050):box('dash',.090,.078,.006,(.190,y,.876),AL,0);box('dash',.074,.062,.008,(.190,y,.877),PL,0)
-    # volant : jante, moyeu, deux branches latérales, deux branches basses en V, emblème inventé ; colonne
-    bpy.ops.mesh.primitive_torus_add(major_radius=.186,minor_radius=.0165,location=c,rotation=(0,-t,0),major_segments=32,minor_segments=6);o=bpy.context.object;o.name='stw';o.data.materials.append(PL);bpy.ops.object.shade_smooth()
-    up=Vector((math.cos(t),0,math.sin(t)));nr=Vector((-math.sin(t),0,math.cos(t)));loc=lambda a,b,h:tuple(c+Vector((0,1,0))*a+up*b+nr*h)
-    hub=rpoly([(-.082,.036),(.082,.036),(.074,-.034),(.040,-.062),(-.040,-.062),(-.074,-.034)],.012,2);loft_rings('stw',[[loc(a_*e_,b_*e_,h_) for a_,b_ in hub] for h_,e_ in((-.030,.88),(.010,1.),(.022,.90))],PL,True)
+        for i,(o_,lo,no,lg,la,ep,jo,ta,bo,bj,arc) in enumerate((((-.255,s*yd,.850),(.990,0,.14),(-.14,0,.990),.530,.530,.130,.040,ass,(.08,.16),((0,1.),(.45,.7),(.70,.05),(1,.05)),(.14,.62,.125)),((-.255,s*yd,.930),a,b,.640,.530,.110,.060,dos,(.06,.13),jd,(.14,.62,.115)),
+            ((-1.150,s*.390,.950),e,f,.590,.470,.100,.022,((0,.96),(.6,1.),(.85,.95),(1,.84)),(.05,.12),((0,.6),(.5,1.),(1,.4)),(.12,.70,.110)))):
+            if X:coussin(o_,lo,no,lg,la,ep,jo,1,ta,bo,bj,mat=KH);nerv(o_,lo,no,lg,ep*.99,*arc)
+            else:bl(o_,lo,no,lg,la,ep,ta)
+        for o_,lg,la,ep in(((-.480,s*yd,1.560),.205,.285,.115),((-1.375,s*.390,1.545),.175,.255,.090)):
+            if X:coussin(o_,g,h,lg,la,ep,0,0,tet,(.26,.30),mat=KH)
+            else:bl(o_,g,h,lg,la,ep,tet,bo=.16)
+        if X:
+            for x,y0,z in((-.440,yd,1.560),(-1.340,.390,1.530)):
+                for y in(-.06,.06):rod(N,(x+.004,s*y0+y,z-.050),(x-.006,s*y0+y,z+.030),.007,AL,4)
+            for y in(-1,1):g1_rev(NO,[(.018,0),(.018,.006),(.012,.008)],(-.415,s*yd+y*.139,1.665),(0,y,0),12,nom=N)
+            u,w=np.array(a),np.array(b);o=np.array((-.255,s*yd,.930));bk=lambda p,v,q:tuple(o+u*v+np.array((0,1.,0))*p-w*q);g1_relief(N,NO,[[tuple(p) for p in rpoly([(-.215,.05),(.215,.05),(.200,.50),(-.200,.50)],.05,3)]],bk,-.004,.010,.004)      # vide-poche au dos
+        g1_pave(NO,(-.010,s*yd,.736),(.460,.440,.242),0,.02 if X else 0,.0,nom=N)
+        for v in(-.18,.18):
+            if X:g1_pave(NO,(-.010,s*yd+v,.640),(.560,.034,.052),0,.004,nom=N)
+        # ceinture : sangle sur le pied milieu, enrouleur bas, boucle près de la console
+        fl=S['rdk']['fl'];x=-.119;q=[(x,s*(fl(x,z)-.0905),z) for z in(1.640,1.30,.95,.72)]
+        for q_,m_ in((q,NO),):o=mesh_from(N,[(p[0]+d,p[1],p[2]) for p in q_ for d in(-.024,.024)],[(2*i,2*i+1,2*i+3,2*i+2) for i in range(3)],[m_],None,True);g1_sens(o,lambda c,n,s=s:-s*n.y)
+        if X:g1_pave(NO,(x,s*(fl(x,1.62)-.100),1.600),(.060,.024,.060),.01,.004,nom=N);g1_pave(NO,(x,s*(fl(x,.72)-.105),.690),(.080,.030,.100),.01,.006,nom=N)
+        g1_pave(NO,(-.190,s*.180,.880),(.026,.034,.100),0,.004 if X else 0,nom=N)
+    if X:coussin((-1.150,0,.840),(.995,0,.10),(-.10,0,.995),.520,1.290,.140,cotes=(.32,),bout=(.08,.14),bord=.045,mat=KH);coussin((-1.150,0,.950),e,f,.560,.300,.090,cotes=(),bout=(.05,.10),bord=.020,mat=KH);coussin((-1.378,0,1.520),g,h,.130,.230,.080,0,0,tet,(.26,.30),mat=KH)
+    else:bl((-1.150,0,.840),(.995,0,.10),(-.10,0,.995),.520,1.290,.140,((0,1.),(1,1.)));bl((-1.150,0,.950),e,f,.560,.300,.086,((0,1.),(1,1.)));bl((-1.378,0,1.520),g,h,.130,.230,.080,tet,bo=.16)
+    g1_pave(NO,(-.890,0,.660),(.480,1.200,.190),0,.02 if X else 0,nom=N);u,w=np.array(e),np.array(f);o=np.array((-1.150,0,.950));bk=lambda p,v,q:tuple(o+u*v+np.array((0,1.,0))*p-w*q)
+    g1_relief(N,NO,[[(-.615,-.14),(.615,-.14),(.600,.552),(-.600,.552)]],bk,-.030,.0095,.006);g1_lame(N,[[(-1.172,y,z) for y in(0.,.655)] for z in(.798,.985)],NO,(-3.,0.,.9),lisse=False)      # dos de banquette, côté coffre
+    if X:
+        for y in(-.30,-.10,.10,.30):g1_pave(NO,(-1.055,y,1.000),(.030,.026,.050),0,.004,nom=N)
+        for y in(-.235,.235):g1_relief(N,NO,[[(y-.004,.0),(y+.004,.0),(y+.004,.55),(y-.004,.55)]],bk,.004,.009)
+def rd_planche(S,X):
+    """planche : tablette à aérateurs, bandeau rembourré qui passe en casquette au-dessus du combiné, poutre claire apparente, écran central, bandeau bas, boîte à gants, montants clairs, module de commandes"""
+    KH,NO,AL,CI,EC,SU,HE=rd_mats();fl=S['rdk']['fl'];N='dash';yd=.400;n=lambda a,b:b if X else a;w=lambda x,z:min(fl(x,max(z,.9)),fl(x,1.25))-(.080 if x<.985 else .054)
+    pr=[(1.090,1.292),(1.000,1.312),(.760,1.330),(.640,1.330),(.640,1.284),(.664,1.280),(.664,1.180),(.640,1.172),(.640,1.110),(.690,1.040),(.780,.985),(1.075,.960)]
+    cr=[(1.090,1.292),(1.000,1.312),(.772,1.328),(.745,1.254),(.640,1.254),(.664,1.250)]+pr[6:]      # creux du combiné
+    crisp(loft_rings(N,[[(x,k*w(x,z) if abs(k)>.9 else k,z) for x,z in(cr if .23<k<.57 else pr)] for k in((-1.,-.68,-.56,-.40,-.24,-.08,.08,.226,.234,.400,.566,.574,.68,1.) if X else (-1.,-.45,0.,.226,.234,.566,.574,1.))],NO,True),40)      # sections serrées : le jeu compte les points tenus par le tablier et ceux près des portes, la planche doit rester sur la caisse
+    # bandeau haut et casquette : une seule ligne
+    W_=w(.62,1.30)-.022;bo=lambda y:1.300+.088*(float(_ss((y-.150)/.075))-float(_ss((y-.575)/.075)));ys=sorted({round(float(v),4) for v in np.r_[np.linspace(-W_,.13,n(2,7)),np.linspace(.150,.225,n(2,6)),np.linspace(.235,.565,n(2,5)),np.linspace(.575,.650,n(2,6)),W_]});pa=[(.000,-.020),(.034,-.018),(.044,-.006),(.044,.010),(.032,.022),(.000,.026)] if X else [(0.,-.020),(.040,-.016),(.044,.012),(0.,.026)]
+    rd_boudin(N,KH,[(.640,y,bo(y)) for y in ys],pa);h=[y for y in ys if .14<y<.66];o=mesh_from(N,[p for y in h for p in((.640,y,bo(y)+.0255),(.800,y,1.326+(bo(y)-1.300)*.55),(.920,y,1.316))],[(3*i+j,3*i+3+j,3*i+4+j,3*i+1+j) for i in range(len(h)-1) for j in(0,1)],[NO],None,True);g1_sens(o,lambda c,q:q.z)
+    o=mesh_from(N,[p for y in h for p in((.6395,y,bo(y)-.019),(.712,y,min(bo(y)-.010,1.372)),(.735,y,1.258))],[(3*i+j,3*i+3+j,3*i+4+j,3*i+1+j) for i in range(len(h)-1) for j in(0,1)],[NO],None,True);g1_sens(o,lambda c,q:-q.x-.3*q.z);yb,yc=.232,.568
+    # poutre claire, bandeau bas, montants
+    for a,b in((-w(.66,1.23)+.022,.205),(.600,w(.66,1.23)-.022)):g1_pave(AL,(.660,(a+b)/2,1.184),(.014,b-a,.092),0,n(0,.003),nom=N)
+    if X:g1_txt(N,NO,'BAROUDEUR',lambda u,v,h:(.6530-h,-.470-u,1.230+v),.330,.026,.0010,-.001,res=1)
+    W2=w(.61,1.14)-.022;rd_boudin(N,KH,[(.642,y,1.140) for y in(-W2,-.30,.30,W2)],[(0.,-.034),(.040,-.030),(.050,-.012),(.050,.012),(.040,.030),(0.,.034)] if X else [(0.,-.034),(.048,-.022),(.048,.022),(0.,.034)])
     for s in(1,-1):
-        for Q in(((.070,.010,.026),(.130,.012,.024),(.176,.012,.016)),((.052,-.046,.014),(.080,-.100,.011),(.104,-.148,.014))):
+        y=w(.62,1.2)-.012;crisp(loft_rings(N if X else 'coque',[[(x+a,s*(y+b),z) for a,b in((-.016,-.012),(.030,-.012),(.030,.012),(-.016,.012))] for x,z in((.606,1.324),(.590,1.286),(.588,1.130),(.636,1.040),(.720,.990))],AL if X else CI),40)      # Standard : habitacle en un seul maillage, le montant collé à la porte partait avec elle
+    # combiné : dalle, deux cadrans vivants, jauge ; écran central
+    ti=math.radians(12);c=np.array((.690,yd,1.318));nr=np.array((-math.cos(ti),0,math.sin(ti)));up=np.array((math.sin(ti),0,math.cos(ti)));at=lambda u,v,h:tuple(c+np.array((0,1.,0))*u+up*v+nr*h)
+    g1_relief(N,NO,[[tuple(p) for p in rpoly([(-.158,-.056),(.158,-.056),(.158,.050),(-.158,.050)],.012,n(1,3))]],at,-.010,.003)
+    for u,g_,mx,tr in((.092,'kmh',260.,14),(-.092,'rpm',5000.,6)):
+        g1_cadran(N,lambda a,b,h:at(a,b,h+.0056),u,-.003,.046,n(10,36),X,-.0016,tr=n(7,tr),ai=.02 if g_=='kmh' else .16,mats=(NO,NO,EC,EC),larg=.0022,src=(g_,mx));ra=np.linspace(math.radians(-45),math.radians(225),n(8,28));V=[at(u+q*math.cos(t),-.003+q*math.sin(t),.0052) for t in ra for q in(.0425,.0438)];g1_sens(mesh_from(N,V,[(2*i,2*i+1,2*i+3,2*i+2) for i in range(len(ra)-1)],[EC],None,False),lambda c_,q:q.dot(Vector(nr)))
+    g1_cadran(N,lambda a,b,h:at(a,b,h+.0056),0.,-.036,.016,n(6,20),X,-.0016,150.,30.,3,.5,mats=(NO,NO,EC,EC),larg=.0014,src=('temp',1.))
+    S['ckw']=[[tuple(at(-.036+.0100*i+a*.0070,.038+b*.0070,.0046)) for a,b in((0,1),(1,1),(1,0),(0,0))] for i in range(8)]
+    if X:g1_plat(N,EC,at,[[(-.030,.004),(.030,.004),(.030,.005),(-.030,.005)],[(-.012,.012),(.012,.012),(.010,.026),(-.010,.026)]],.0042)
+    ae=lambda u,v,h:(.640-h,-u,1.234+v);g1_relief(N,NO,[[tuple(p) for p in rpoly([(-.142,-.062),(.142,-.062),(.142,.062),(-.142,.062)],.010,n(1,3))]],ae,-.020,.012,n(0,.002))
+    Q=lambda u,v,a,b:[(u-a,v-b),(u+a,v-b),(u+a,v+b),(u-a,v+b)];J=[(-.076,.012,.034,.036),(.000,.012,.034,.036),(.076,.012,.034,.036)];L=lambda u,v,a,b,e=.0006:[Q(u,v+b,a,e),Q(u,v-b,a,e),Q(u-a,v,e,b),Q(u+a,v,e,b)]      # écran éteint-allumé : trois tuiles sombres cernées, un trait et un repère chacune, barre du bas
+    g1_plat(N,EC,ae,([q for j_ in J for q in L(*j_)]+[Q(u,-.010,.022,.0010) for u in(-.076,0.,.076)]+[Q(u,.018,.0075,.0075) for u in(-.076,0.,.076)]+[Q(-.090+.036*i,-.045,.0050,.0030) for i in range(6)]) if X else [Q(u,.012,.012,.010) for u in(-.076,0.,.076)]+[Q(0.,-.042,.080,.0015)],.0140)
+    # aérateurs, module à deux molettes, sélecteur, bouton de démarrage
+    for y in(-.055,.055):
+        g1_pave(NO,(.705,y+0.,1.326),(.105,.094,.016),0,n(0,.004),nom=N)
+        if X:[g1_pave(NO,(.668+.024*i,y,1.341),(.007,.080,.006),0,.001,nom=N) for i in range(4)]
+    for s in(1,-1):g1_pave(NO,(.700,s*(w(.7,1.32)-.075),1.322),(.100,.080,.018),0,n(0,.004),nom=N)
+    pm=[(.655,1.112),(.560,1.104),(.470,1.040),(.478,1.008),(.655,.985)];crisp(loft_rings(N,[[(x,y,z) for x,z in pm] for y in(-.176,.176)],NO),40);q=np.array((-.585,0,.811));u2=np.array((.811,0,.585));ap=lambda a,b,h:tuple(np.array((.512,0,1.0700))+np.array((0,-1.,0))*a+u2*b+q*h)
+    for u in(.012,.092):
+        if X:lathe_=[(.034,0.),(.034,.016),(.031,.020),(.026,.0205)]
+        else:lathe_=[(.034,0.),(.032,.020)]
+        g1_rev(AL,lathe_,ap(u,0.,0.),q,n(10,26),nom=N);g1_rev(NO,[(.0255,.0),(.0255,.0215)],ap(u,0.,0.),q,n(8,20),nom=N)
+        if X:g1_plat(N,EC,ap,[Q(u-.006,0.,.0035,.007),Q(u+.006,0.,.0035,.007)],.0222)
+    g1_rev(AL,n([(.013,0),(.013,.006)],[(.014,0),(.014,.005),(.011,.007)]),ap(.152,.010,0.),q,n(7,16),nom=N);
+    if X:g1_rev(AL,[(.014,0),(.014,.005),(.011,.007)],ap(.152,-.026,0.),q,16,nom=N)
+    g1_rev(NO,[(.026,0),(.022,.010)],ap(-.085,.0,0.),q,n(8,18),nom=N)
+    g1_tige(N,NO,[ap(-.085,0.,.004),(.488,.088,1.120)],.0090,n(5,10));R=[[(x_+a,.088+b,z_) for a,b in((-d,-.8*l),(d,-.8*l),(d*1.1,.0),(d,.8*l),(-d,.8*l),(-d*1.1,.0))] for x_,z_,d,l in((.490,1.112,.013,.018),(.486,1.128,.021,.026),(.480,1.170,.023,.025),(.478,1.192,.019,.022),(.478,1.198,.010,.014))];crisp(loft_rings(N,R if X else R[1:4],NO),50)
+    if X:g1_pave(EC,(.470,.088,1.1983),(.008,.008,.0008),0,0,nom=N)
+    for i in range(n(0,6)):g1_plat(N,EC,ap,[Q(-.030+.022*i,-.042,.005,.0016)],.0012)
+    # boîte à gants et genouillère
+    bg=lambda u,v,h:(.668+.62*max(0.,1.085-v)-.9*h,-u,v);g1_relief(N,NO,[[(.215,1.020),(.690,1.020),(.690,1.092),(.215,1.092)]],bg,-.010,.010,.004)
+    if X:g1_relief(N,NO,[[(.400,1.044),(.505,1.044),(.505,1.070),(.400,1.070)]],bg,.008,.018,.003)
+def rd_console(S,X):
+    """console : joues claires, prises, tapis de caoutchouc nervuré, deux porte-gobelets, coffre à accoudoir rembourré à vis apparentes ; pédales, tapis, rétroviseur intérieur"""
+    KH,NO,AL,CI,EC,SU,HE=rd_mats();N='dash';zf=.640;n=lambda a,b:b if X else a
+    for s in(1,-1):crisp(loft_rings(N,[[(x+a,s*y,z) for a,y in((-.030,y0-.012),(.030,y0-.012),(.030,y0),(-.030,y0))] for x,y0,z in((.600,.188,1.030),(.500,.174,.900),(.400,.156,.800))],AL,True,False),40)
+    crisp(loft_rings(N,[[(x,-w,zf),(x,-w,z-.016),(x,-w+.016,z),(x,w-.016,z),(x,w,z-.016),(x,w,zf)] for x,z,w in((.700,.880,.150),(.420,.860,.140),(.080,.880,.136))],NO),40);crisp(loft_rings(N,[[(x,-w,zf),(x,-w,.955),(x,w,.955),(x,w,zf)] for x,w in((.085,.128),(-.360,.128))],NO),40)
+    rg=lambda x,z,w,e:[(x,-w,z-e),(x,-w,z-.030),(x,-w+.022,z),(x,w-.022,z),(x,w,z-.030),(x,w,z-e)];crisp(loft_rings(N,[rg(*q) for q in n([(.092,.985,.122,.045),(-.365,1.010,.124,.060)],[(.095,.975,.112,.022),(.080,1.000,.122,.050),(.0,1.010,.126,.056),(-.330,1.012,.126,.056),(-.362,1.004,.124,.050),(-.375,.980,.112,.026)])],KH),46)
+    for y in(-.050,.050):
+        g1_rev(AL,n([(.041,0),(.039,.005)],[(.042,0),(.042,.004),(.036,.006)]),(.175,y,.874),(0,0,1),n(8,22),nom=N);g1_rev(NO,[(.0345,0),(.0345,.0078)],(.175,y,.874),(0,0,1),n(8,20),nom=N)
+    g1_pave(NO,(.360,0,.862),(.200,.210,.006),0,n(0,.002),nom=N)
+    if X:
+        for i in range(9):g1_pave(NO,(.360,-.088+.022*i,.867),(.180,.007,.004),0,.001,nom=N)
+        for y in(-.060,.0,.060):g1_pave(NO,(.560,y,.900),(.010,.034,.020),0,.002,nom=N)
+        for s in(1,-1):
+            for x in(.02,-.16,-.31):g1_rev(AL,[(.012,0),(.012,.003),(.007,.0035)],(x,s*.1285,.900),(0,s,0),12,nom=N)
+    # pédales de boîte automatique, repose-pied
+    for y,w,h,z in((.375,.105,.066,.800),(.235,.050,.120,.775)):
+        g1_sens(box(N,.014,w,h,(.905,y,z),NO,0,(0,.45,0)),lambda c_,q:1) if False else box(N,.014,w,h,(.905,y,z),NO,0,(0,.45,0));g1_tige(N,NO,[(.915,y,z+.02),(1.000,y,z+.150),(1.080,y,z+.235)],.008,n(4,8))
+        if X:[box(N,.006,w*.86,.006,(.8945+.0065*i,y,z-.018+.0135*i),AL,0,(0,.45,0)) for i in range(4 if h<.1 else 5)]
+    # rétroviseur intérieur et son pied
+    c=np.array((.560,0.,1.688));yw=.22;fx=np.array((math.cos(yw),-math.sin(yw),0));ly=np.array((math.sin(yw),math.cos(yw),0));L_=lambda u,v,h:tuple(c+ly*u+fx*h+np.array((0,0,1.))*v);Q=[tuple(p) for p in rpoly([(-.122,-.030),(.122,-.030),(.128,.030),(-.128,.030)],.014,n(1,4))];crisp(loft_rings(N,[[L_(u*k,v*k,h) for u,v in Q] for h,k in((0.,1.),(.012,1.),(.024,.80))],NO),40);g1_plat(N,M('chrome',(.62,.63,.64),.6,.30),lambda u,v,h:L_(u*.96,v*.92,-.0010-h),[Q],0.);rod(N,tuple(c+(.018,0,.012)),(.610,0.,1.752),.008,NO,n(4,8))
+    # tapis de sol et du coffre
+    for a,b,x0,x1,z in((.190,.640,.250,.860,.644),(-.640,-.190,.250,.860,.644),(-.600,.600,-.520,-.300,.7035)):
+        if z>.70:continue
+        g1_pave(NO,((x0+x1)/2,(a+b)/2,zf),(x1-x0,b-a,.007),n(0,.03),n(0,.002),nom=N)
+        if X:[g1_pave(NO,((x0+x1)/2,a+.06+(b-a-.12)*i/8,zf+.007),(x1-x0-.12,.010,.004),0,.001,nom=N) for i in range(9)]
+    g1_pave(NO,(-1.590,0,.800),(.760,1.180,.008),n(0,.04),n(0,.003),nom='seat')
+    if X:[g1_pave(NO,(-1.590,-.500+.0835*i,.808),(.660,.016,.004),0,.001,nom='seat') for i in range(13)]
+def rd_volant(S,X):
+    """volant à moyeu rectangulaire, deux branches latérales à commandes et deux branches basses en V, sans emblème ; colonne, commodos"""
+    KH,NO,AL,CI,EC,SU,HE=rd_mats();c=np.array((.455,.400,1.275));t=math.radians(64);up=np.array((math.cos(t),0,math.sin(t)));nr=np.array((-math.sin(t),0,math.cos(t)));loc=lambda a,b,h:tuple(c+np.array((0,1.,0))*a+up*b+nr*h);N='stw';n=lambda a,b:b if X else a
+    NQ=n(18,48);k=n(5,12);R=[[loc((.186+.0165*math.cos(w))*math.cos(q),(.186+.0165*math.cos(w))*math.sin(q),.0165*math.sin(w)) for w in np.linspace(0,math.tau,k,endpoint=False)] for q in np.linspace(0,math.tau,NQ+1)];crisp(loft_rings(N,R,NO,False),75)
+    hub=[tuple(p) for p in rpoly([(-.082,.036),(.082,.036),(.074,-.034),(.040,-.062),(-.040,-.062),(-.074,-.034)],.012,n(1,3))];crisp(loft_rings(N,[[loc(a*e,b*e,h) for a,b in hub] for h,e in n(((-.030,.88),(.010,1.),(.022,.90)),((-.030,.88),(.006,1.),(.016,.985),(.022,.93),(.0245,.80)))],NO),34)
+    for s in(1,-1):
+        for Q in(((.070,.010,.026),(.130,.008,.018),(.178,.006,.012)),((.050,-.046,.014),(.064,-.105,.009),(.078,-.168,.009))):
             R=[]
-            for i,(a_,b_,w) in enumerate(Q):j,k=Q[max(i-1,0)],Q[min(i+1,2)];d_=np.array((k[0]-j[0],k[1]-j[1]));d_/=np.hypot(*d_);R.append([loc(s*(a_-d_[1]*w*u),b_+d_[0]*w*u,.002+v) for u,v in((-1,-.006),(1,-.006),(1,.006),(-1,.006))])
-            loft_rings('stw',R,AL,True,False)
-    fake_badge('stw',lambda u,v,h_:loc(-u,v-.010,.0225+h_),tuple(nr),.066,AL,PL);rod('stcol',tuple(c-nr*.020),(.640,yd,1.160),.040,PL,6)
-    # rétroviseur intérieur ; pilote
-    box('dash',.022,.240,.062,(.540,0,1.690),PL,.008,seg=1)
-    box('drv',.23,.38,.480,(xs-.055,yd,1.185),SUIT,.08,(0,math.radians(-14),0),seg=1);bpy.ops.mesh.primitive_uv_sphere_add(radius=.135,location=(xs-.045,yd,zh),segments=14,ring_count=8);o=bpy.context.object;o.name='helm';o.data.materials.append(HELM);bpy.ops.object.shade_smooth()
-    box('visor',.06,.2,.075,(xs+.075,yd,zh+.005),PL,.02,seg=1)
+            for i,(a,b,w) in enumerate(Q):j,l=Q[max(i-1,0)],Q[min(i+1,2)];d=np.array((l[0]-j[0],l[1]-j[1]));d/=np.hypot(*d);R.append([loc(s*(a-d[1]*w*u),b+d[0]*w*u,(.002 if b>0 or not i else .0075)+v*(1. if b>0 or not i else .7)) for u,v in((-1,-.006),(1,-.006),(1,.006),(-1,.006))])
+            crisp(loft_rings(N,R,AL),40)
+        g1_relief(N,NO,[[tuple(p) for p in rpoly([(s*.108-.028,-.006),(s*.108+.026,-.006),(s*.108+.022,.024),(s*.108-.028,.026)],.006,n(1,3))]],loc,.004,.0145,n(0,.002))
+        if X:g1_plat(N,EC,loc,[[(s*.110+a-.0035,.012+b-.0012),(s*.110+a+.0035,.012+b-.0012),(s*.110+a+.0035,.012+b+.0012),(s*.110+a-.0035,.012+b+.0012)] for a,b in((0,.010),(0,-.010),(-.016,0),(.016,0))],.0152)
+    if X:g1_relief(N,AL,[[(-.046,.010),(.046,.010),(.046,.017),(-.046,.017)]],loc,.020,.0262,.0008)
+    ax=lambda s_,a_,b_:tuple(c-nr*s_+np.array((0,a_,0))+up*b_);crisp(loft_rings('stcol',[[ax(s_,a_*k1,b_*k1) for a_,b_ in((-.040,-.046),(.040,-.046),(.048,-.010),(.040,.026),(-.040,.026),(-.048,-.010))] for s_,k1 in((.040,.88),(.056,1.),(.150,1.05),(.255,1.05))],NO),40)
+    for sd in(1,-1):g1_tige('stcol',NO,[ax(.080,sd*.040,.006),ax(.074,sd*.105,.012),ax(.064,sd*.172,.018)],.0060,n(4,8),.0085)
+def rd_plafond(S,X):
+    """pare-soleil, console de pavillon, poignées : posés sur la coque, ils suivent le toit"""
+    KH,NO,AL,CI,EC,SU,HE=rd_mats();R=np.array(S['rdciel']);N='coque'
+    zc=lambda x,y:float(min(S['rdk']['ht'](x,y)-.028,9.))
+    for y0,y1 in((.150,.560),(-.560,-.150)):
+        g1_relief(N,CI,[[(y0,.392),(y1,.392),(y1-.02,.545),(y0+.02,.545)]],lambda u,v,h:(v,u,zc(v,u)-.004-h),-.003,.016,.005 if X else 0.)
+    for o in [o for o in bpy.data.objects if o.name.startswith('mir') and o.type=='MESH']:      # pied de rétroviseur coupé au ras de la vitre : son bout dépassait dans l'habitacle
+        o.data.transform(o.matrix_world);o.matrix_world.identity();sd=1 if sum(v.co.y for v in o.data.vertices)>0 else -1;bm=bmesh.new();bm.from_mesh(o.data);y=S['rdk']['fl'](.76,1.37)-.006;bmesh.ops.bisect_plane(bm,geom=bm.faces[:]+bm.edges[:]+bm.verts[:],plane_co=(0,sd*y,0),plane_no=(0,-sd,0),clear_outer=True);bmesh.ops.holes_fill(bm,edges=[] if not X else [e for e in bm.edges if e.is_boundary and all(abs(v.co.y-sd*y)<1e-4 for v in e.verts)],sides=0);bm.to_mesh(o.data);bm.free()
+    if X:
+        g1_relief(N,CI,[[tuple(p) for p in rpoly([(-.100,.330),(.100,.330),(.085,.520),(-.085,.520)],.03,3)]],lambda u,v,h:(v,u,zc(v,u)-h),-.004,.022,.008)
+        for x0 in(.25,-.80):
+            for s in(1,-1):
+                if x0>0 and s>0:continue
+                y=lambda x:S['rdk']['fl'](x,1.735)-.050;g1_tige(N,CI,[(x0,s*y(x0),1.750),(x0-.020,s*(y(x0)-.030),1.728),(x0-.180,s*(y(x0-.18)-.030),1.728),(x0-.200,s*y(x0-.2),1.750)],.009,8)
+def rd_pilote(S):
+    """place du pilote commun : ce volume simple donne aux deux jeux la tête, le dos, les mains et les pieds"""
+    KH,NO,AL,CI,EC,SUIT,HELM=rd_mats();yd=.400;xs=-.045;zh=1.628;zsh=zh-.27;c=Vector((.455,yd,1.275))
+    if QM==1:box('drv',.230,.380,.460,(xs-.060,yd,1.160),SUIT,0);box('helm',.260,.240,.270,(xs-.040,yd,zh),HELM,0);return
+    box('drv',.23,.38,.480,(xs-.055,yd,1.155),SUIT,.08,(0,math.radians(-14),0),seg=1);bpy.ops.mesh.primitive_uv_sphere_add(radius=.135,location=(xs-.045,yd,zh),segments=14,ring_count=8);o=bpy.context.object;o.name='helm';o.data.materials.append(HELM);bpy.ops.object.shade_smooth()
+    box('visor',.06,.2,.075,(xs+.075,yd,zh+.005),NO,.02,seg=1)
     for s in(1,-1):rod('arm',(xs-.040,yd+s*.18,zsh-.02),(c.x-.02,yd+s*.17,c.z+.03),.045,SUIT,8);box('leg',.44,.13,.13,(xs+.25,yd+s*.1,1.030),SUIT,0,(0,math.radians(-5),0));rod('leg',(xs+.44,yd+s*.1,1.030),(xs+.70,yd+s*.1,.730),.052,SUIT,7)
+def rd_habitacle(S,m):
+    """habitacle d'après photos (carbuyer.co.uk, km77.com), sans emblème sur le volant ni les instruments"""
+    X=XQX and XQS>0
+    for f in(rd_sieges,rd_planche,rd_console,rd_volant):f(S,X)
+    rd_pilote(S)
+# RD-BLOCK-END
 def rd_x(S,m):
     """Defender 110 (L663, 2020-2024), sans marque. Cotes de face relevées sur photo (échelle de la plaque, hauteurs recoupées avec la planche de profil) :
     module central en avant des optiques, phares ronds coupés en haut dans leur boîtier, deux carrés de jour, calandre à barre, fente, grille à mailles,
     sabot alu et platines perforées ; arrière : porte latérale, colonnes noires à deux feux carrés, deux petits feux carrés, pare-chocs alu, silencieux transversal"""
-    mm_(m);L=S['L'];H=S['H'];GB=M('grillebg',(.008,.008,.008),0,.6);X_=lambda d:L/2-d;PA=m['PA'];GL=m['GL'];TR=m['TR'];PL=m['PL']
+    mm_(m);L=S['L'];H=S['H'];S['rdm']=m;S['rdk']=rd_k(S);GB=M('grillebg',(.008,.008,.008),0,.6);X_=lambda d:L/2-d;PA=m['PA'];GL=m['GL'];TR=m['TR'];PL=m['PL']
     FL=M('flarem',(.035,.035,.037),0,.75);AL=M('alu',(.62,.63,.64),.6,.35);DRL=M('drl',(.95,.96,1.),0,.15,emit=(1,1,1),es=1.2);GR=M('lensg',(.20,.21,.22),.3,.12)
     RDK=M('redd',(.30,.008,.01),0,.12);RR=M('red',(.6,.02,.02),0,.3);ST=M('steel',(.42,.40,.37),.75,.42);DF=H.dfront;DB=H.drear
     # ================= vitrages et montants (planche cam1)
@@ -5645,7 +6710,7 @@ def rd_x(S,m):
         for k,d in enumerate(ds_):
             a=.655+.010*k/11;b=a+.012+.118*k/11
             for q in range(4):y=a+.010+(b-a)*q/3;V.append((X_(d),sd*y,(rtop(S,X_(d),sd*y) or 1.2)+.006))
-        F=[(i*4+j,i*4+j+1,i*4+j+5,i*4+j+4) if sd<0 else (i*4+j,i*4+j+4,i*4+j+5,i*4+j+1) for i in range(11) for j in range(3)];o=mesh_from('grille',V,F,[TR],None,True)
+        F=[(i*4+j,i*4+j+1,i*4+j+5,i*4+j+4) if sd<0 else (i*4+j,i*4+j+4,i*4+j+5,i*4+j+1) for i in range(11) for j in range(3)];o=mesh_from('aile',V,F,[FL],None,True)      # plaque posée sur l'aile : elle part avec elle
         if o.data.polygons[0].normal.z<0:o.data.flip_normals()
     side_g('vent',GB,[(1.321,1.193),(1.471,1.192),(1.464,.803),(1.345,.854)],.02,bez=TR,bw=.012)
     for k in range(6):side_g('vent',TR,[(1.335,1.15-k*.05),(1.455,1.15-k*.05),(1.455,1.160-k*.05),(1.335,1.160-k*.05)],.002,proud=.009)
@@ -5662,13 +6727,13 @@ def rd_x(S,m):
             for (i0,i1),(o0,o1) in zip(sm(I),sm(O)):
                 for f,pr in((0.,-.03),(0.,.012),(.10,.018),(.88,.018),(1.,.010),(1.,-.012)):
                     d=da+i0+(o0-i0)*f;z=i1+(o1-i1)*f;V.append((X_(d),sd*(H.corner(d)*H.yside(d,max(z,.36))+pr),z))
-            F=[(i*6+j,(i+1)*6+j,(i+1)*6+(j+1)%6,i*6+(j+1)%6) for i in range(33) for j in range(6)]+[tuple(range(6)),tuple(33*6+j for j in range(5,-1,-1))];solid('flare',V,F,FL)
-    for sd in(1,-1):side_strip(S,'trim',X_(3.36),X_(1.335),.46,.05,sd,FL,.016,.10)
+            F=[(i*6+j,(i+1)*6+j,(i+1)*6+(j+1)%6,i*6+(j+1)%6) for i in range(33) for j in range(6)]+[tuple(range(6)),tuple(33*6+j for j in range(5,-1,-1))];solid('aile' if xa>0 else 'coque',V,F,FL)      # l'élargisseur avant part avec l'aile, l'arrière reste sur la caisse
+    for sd in(1,-1):side_strip(S,'coque',X_(3.36),X_(1.335),.46,.05,sd,FL,.016,.10)
     box('chassis',2.15,1.15,.10,(X_(2.36),0,.30),m['DK'],.02,seg=1);box('chassis',.62,.9,.10,(X_(4.155),0,.44),m['DK'],.02,seg=1)
     # ================= rétroviseurs (bloc arrondi), poignées, trappe
     for sd in(1,-1):
-        box('mir',.165,.23,.185,(X_(1.885),sd*.94,1.412),TR,.042,seg=3);box('mir',.006,.18,.135,(X_(1.969),sd*.94,1.415),m['DK'],0,seg=1)
-        box('arm',.09,.14,.035,(X_(1.86),sd*.89,1.327),TR,.012,seg=2)
+        box('mir',.165,.23,.185,(X_(1.885),sd*.94,1.412),TR,.042,seg=3);g1_plat('mir',M('mirg',(.34,.36,.38),.9,.10),lambda u,v,h:(X_(1.969)-.003-h,sd*.94+u,1.415+v),[[tuple(p) for p in rpoly([(-.090,-.0675),(.090,-.0675),(.090,.0675),(-.090,.0675)],.022,4 if XQX else 2)]])      # glace d'un seul tenant : miroir vivant de la vue cockpit
+        box('mir',.09,.14,.035,(X_(1.86),sd*.89,1.327),TR,.012,seg=2)
     for d in(2.41,3.37):
         for sd in(1,-1):
             y=rside(S,X_(d),1.112,sd)
@@ -5677,7 +6742,7 @@ def rd_x(S,m):
     # ================= pavillon
     roof_rail(S,m,X_(4.42),X_(2.62),.60,TR,r=.016,lift=.024)
     z=rtop(S,X_(4.22),0)
-    if z:solid('ant',[(X_(4.10),0,z),(X_(4.27),.035,z-.004),(X_(4.27),-.035,z-.004),(X_(4.27),.012,z+.06),(X_(4.27),-.012,z+.06),(X_(4.24),0,z+.066)],[(0,1,3,5),(0,5,4,2),(1,2,4,3),(3,4,5),(0,2,1)],TR,False)
+    if z:solid('trim',[(X_(4.10),0,z),(X_(4.27),.035,z-.004),(X_(4.27),-.035,z-.004),(X_(4.27),.012,z+.06),(X_(4.27),-.012,z+.06),(X_(4.24),0,z+.066)],[(0,1,3,5),(0,5,4,2),(1,2,4,3),(3,4,5),(0,2,1)],TR,False)
     # ================= face arrière
     R=lambda *a,**k:fpanel(S,*a,fwd=-1,**k)
     def tg_(yb,z0,zm,yt,zt):
@@ -5738,7 +6803,9 @@ def rd_x(S,m):
     for sd in(1,-1):fake_badge('trim',lambda u,v,h:(X_(3.905)+u,sd*(rside(S,X_(3.905)+u,1.425+v,sd)+.0065+h),1.425+v),(0,sd,0),.075,AL,GB)
     fake_text('trim','BAROUDEUR',lambda u,v,h:(X_(DB(.455-u,.871+v)+.0015+h),.455-u,.871+v),(-1,0,0),.195,.024,AL)
     fake_badge('sparec',lambda u,v,h:(xb-.0005-h,-u,zs+v),(-1,0,0),r0*.20,AL,GB)
-    rd_ouvre(S)
+    S['rdtrous']=list(S['trous']);rd_ouvre(S);rd_tole(S)
+    for f in(rd_coque,rd_demibloc,rd_doublures,rd_volet):f(S,XQX and XQS>0)
+    rd_moteur(S,m);rd_portes(S,XQX and XQS>0);rd_plafond(S,XQX and XQS>0);S['mur']=rd_mur(S)
     # arêtes vives comme à l'export (30 degrés, 50 pour la caisse)
     if not EXPORT:
         for o in bpy.context.scene.objects:
@@ -6933,7 +8000,8 @@ def ji_x(S,m):
     mr=lambda Q,k:np.stack([(.7225+(q-Q[:,k].min())*.2175/(np.ptp(Q[:,k]))) if j==k else q for j,q in enumerate(Q.T)],1);st_,gl_=mirsec(mr(PL('top26'),1),mr(PL('front16'),0),14,.0015)
     for sd in(1,-1):
         mirror_sweep(S,m,sd,PB,st_,2.8,24 if XQX else 16);q=[t[0] for t in st_];mirror_glace(sd,DK,st_,2.8,q[0]+.12*(q[-1]-q[0]),q[0]+.92*(q[-1]-q[0]))
-        mirror_foot(S,sd,PB,.4080,.5420,[(.690,1.098,1.160,.70),(.725,1.098,1.156,.9),(.760,1.104,1.150,1.),(.795,1.120,1.150,.9)],name='mir')
+        o=mirror_foot(S,sd,PB,.4080,.5420,[(.690,1.098,1.160,.70),(.725,1.098,1.156,.9),(.760,1.104,1.150,1.),(.795,1.120,1.150,.9)],name='mir')
+        for v in o.data.vertices:v.co.y=sd*max(abs(v.co.y),ji_fl(S,v.co.x,v.co.z,.0030))      # le pied s'arrête dans l'épaisseur de la porte : enfoncé davantage, il se voyait de l'habitacle
     # --- dessous : ponts, châssis, réservoir, échappement
     AXP=[(-.560,.312),(-.497,.312),(-.470,.291),(-.266,.291),(-.229,.271),(.229,.271),(.266,.291),(.470,.291),(.497,.312),(.560,.312),(.560,.400),(-.560,.400)];prism_x('under',AXP,-.420,-.380,SK,False,.004)
     U17=[tuple(q) for q in sorted(PL('side17').tolist()) if -.725<q[0]<.862];prism_y('under',[(-.725,.395)]+[(x,max(z,.252)) for x,z in U17]+[(.862,.395)],-.2300,.2300,SK)
@@ -6947,33 +8015,486 @@ def ji_x(S,m):
     body=bpy.data.objects['body'];bm=bmesh.new();bm.from_mesh(body.data);assert body.data.materials[0]==PA
     for o in [o for o in bpy.data.objects if o.name.split('.')[0]=='cuv']:o.data.transform(o.matrix_world);bm.from_mesh(o.data);bpy.data.objects.remove(o)
     bm.to_mesh(body.data);bm.free();body.data.update()
-def ji_habitacle(S,m):
-    """Habitacle du Jimny d'après photos (constructeur et Commons) : deux sièges avant à haut appuie-tête, banquette arrière à deux dossiers, milieu en tissu clair et flancs sombres.
-    Planche, volant et pilote : ceux de interior. En Standard, où le jeu n'affiche pas l'intérieur, les sièges sont de simples blocs"""
-    interior(S,m)
-    for o in [o for o in bpy.data.objects if o.name.split('.')[0]=='seat']:bpy.data.objects.remove(o)
-    SE=M('seatm',(.020,.020,.021),0,.92);TI=M('tissuji',(.072,.072,.055),0,.92);MO=M('dashm',(.022,.022,.024),0,.55);ax=lambda d:((-math.sin(math.radians(d)),0,math.cos(math.radians(d))),(math.cos(math.radians(d)),0,math.sin(math.radians(d))))
+# Coque étanche, moteur R06A et habitacle du JB64 : méthode de g1 (tools/blender/prompts/vehicule-de-reference.md), géométrie relevée sur photos (sources et cotes dans guides/ji.md)
+JI_TAB=.820;JI_TAP=.7380;JI_YP=.4655      # tablier au milieu, tablier côté roue, joue intérieure des passages de roue
+JI_HOOD=[(.7680,.6930),(.8260,.7150),(.9660,.7130),(1.0750,.7090),(1.1740,.7035),(1.2820,.6970),(1.4190,.6860),(1.5430,.6745),(1.5830,.6700)]      # joint latéral du capot, vu de dessus (x, |y|)
+JI_HOODR=[(.8960,0.),(.8955,.066),(.892,.19),(.885,.303),(.875,.402),(.864,.466),(.853,.505),(.841,.525),(.809,.546),(.794,.559),(.786,.583),(.776,.625),(.768,.665),(.767,.690)]      # bord arrière du capot
+JI_GATE=[(.690,.6298),(.8170,.6290),(.9460,.6270),(1.0640,.6240),(1.1710,.6200),(1.2590,.6150),(1.3670,.6070),(1.4980,.5970),(1.6620,.5825),(1.6780,.5700),(1.6800,.5550),(1.6805,.3000)]      # joint du hayon (z, |y|)
+JI_LAT=[['door',.560]+[v for p in((-.541,1.642),(-.541,.810),(-.536,.711),(-.525,.631),(-.506,.553),(-.483,.503),(-.452,.471),(-.412,.454),(-.354,.447),(.335,.446),(.562,.448),(.605,.461),(.628,.493),(.645,.557),(.658,.637),(.661,.702),(.661,.988),(.655,1.038),(.633,1.092),(.611,1.137),(.572,1.213),(.345,1.637)) for v in p],
+    ['fender',[.640,.560,1.500,.560,1.585,.600,1.660,.665]]+[v for p in((.640,.380),(1.700,.380),(1.700,1.0480),(.640,1.0480)) for v in p]]      # portes et ailes découpées en jeu sur leurs joints : genre, demi-largeur mini ou bord intérieur vu de dessus, contour convexe (x, z)
+def ji_fl(S,x,z,e=0.):
+    """demi-largeur de la peau en (x, z), moins e"""
+    k=(round(float(x),5),round(float(z),5));T=S.setdefault('jifl',{})
+    if k not in T:T[k]=float(S['skin'].hit(np.array([(k[0],0.,k[1])]),(0,1,0))[0,1])
+    return T[k]-e
+def ji_to(S,x,y,e=0.):
+    """hauteur de la peau en (x, y), moins e"""
+    k=(round(float(x),5),round(max(abs(float(y)),.0005),5));T=S.setdefault('jito',{})
+    if k not in T:T[k]=float(S['skin'].hit(np.array([(k[0],k[1],.60)]),(0,0,1))[0,2])
+    return T[k]-e
+def ji_fa(S,y,z,d,e=0.):
+    """abscisse de la peau en (y, z) vers l'avant (d=1) ou l'arrière (d=-1), ramenée de e vers l'intérieur"""
+    return float(S['skin'].hit(np.array([(-1. if d<0 else 1.2,max(abs(float(y)),.0005),float(z))]),(d,0,0))[0,0])-d*e
+def ji_arche(S,i,g,zb):
+    """contour d'un passage de roue écarté de g, au-dessus de zb : [(x, z)] de l'avant vers l'arrière"""
+    A=np.array(S['skin'].arches[i]);Q=np.array(poly_grow(A,g));Q=Q if Q[0][0]>Q[-1][0] else Q[::-1];Q=[tuple(q) for q in Q]
+    k0=next(j for j,q in enumerate(Q) if q[1]>zb);k1=max(j for j,q in enumerate(Q) if q[1]>zb);f=lambda a,b:(a[0]+(b[0]-a[0])*(zb-a[1])/(b[1]-a[1]),zb)
+    return [f(Q[k0-1],Q[k0])]+Q[k0:k1+1]+[f(Q[k1],Q[k1+1])]
+def ji_bride(S,nom,mat,C,v,prof,vers,g=None,pair=True):
+    """feuillure à gradin le long du joint C (vue v : 's' (x, z) d'un flanc, 'r' (y, z) de l'arrière) : prof=[(écart vers l'ouvrant, profondeur sous la tôle)]"""
+    C=np.array(C,float);T=np.gradient(C,axis=0);T/=np.linalg.norm(T,axis=1,keepdims=True);N=np.c_[-T[:,1],T[:,0]];c=np.array(g if g is not None else C.mean(0));N*=np.sign(((c-C)*N).sum(1,keepdims=True));R=[]
+    for p,n in zip(C,N):
+        r=[]
+        for o,d in prof:
+            q=p+n*o
+            if v=='s':r.append((q[0],ji_fl(S,q[0],q[1],d),q[1]))
+            else:r.append((ji_fa(S,q[0],q[1],-1,d),q[0],q[1]))
+        R.append(r)
+    return g1_lame(nom,R,mat,vers,pair=pair,lisse=False)
+def ji_porte(S):
+    """joint de porte complet (x, z), du haut du montant avant au haut du montant milieu"""
+    P=PL('side13')[::-1];P=ji_fin(P,.0006 if XQX else .0016,.30);return P
+def ji_coque(S,m,X):
+    """coque étanche : tablier double, auvent, plancher, bas de caisse, passages de roue, demi-blocs avant, plancher et traverse du compartiment, fond de coffre ; elle touche la tôle partout"""
+    PA=m['PA'];NO=M('dashm',(.022,.022,.024),0,.55);N='coque';fl=lambda x,z,e=.004:ji_fl(S,x,z,e);to=lambda x,y,e=.0045:ji_to(S,x,y,e);G=S['geo']
+    # tablier : deux nappes, tôle devant, isolant derrière ; il avance au milieu et recule derrière la roue
+    ys=[0.,.16,.32,.4550,.4680,.58];xt=lambda y:JI_TAB if y<.46 else JI_TAP;zs=[.4050,.53,.66,.79,.92,1.045];R=[]
+    for z in zs:R.append([(xt(y),y,z) for y in ys]+[(JI_TAP,fl(JI_TAP,z),z)])
+    yh=min(.690,fl(JI_TAP,1.10));R.append([(xt(y),y,to(xt(y),y)) for y in ys]+[(JI_TAP,yh,to(JI_TAP,yh))]);R.insert(-1,[(xt(y),y,1.10) for y in ys]+[(JI_TAP,fl(JI_TAP,1.10),1.10)])
+    g1_lame(N,R,PA,(3.,0,.8),lisse=False);g1_lame(N,[[(x-.0040,y,z) for x,y,z in r] for r in R],NO,(-.6,0,.9),lisse=False)
+    g1_lame(N,[[(x+.0040,y,z) for x,y,z in r[:4]] for r in R[(2 if X else 3):-1]],NO,(3.,0,.8),lisse=False)      # isolant noir côté moteur, sur les points du tablier : il plie avec lui
+    # auvent : du haut du tablier au bord rentré du pare-brise
+    W=np.array(G['wso'])-np.array(JI_WD)/np.linalg.norm(JI_WD)*.0110;b=W[(W[:,2]<1.225)&(W[:,1]>=-1e-6)];b=b[np.argsort(b[:,1])];q=[0.,.16,.32,.455,.468,.58,.6255];B=[tuple(np.interp(y,b[:,1],b[:,k]) for k in range(3)) for y in q]
+    g1_lame(N,[[(p[0]-.004,p[1],p[2]) for p in R[-1]],B],NO,(.2,0,.6),lisse=False)
+    # pied de montant avant : entre le tablier, la tôle et le pare-brise
+    zc=np.array([.4700,.53,.66,.79,.92,1.045,1.10,1.150,1.190,1.222]);A=[(JI_TAP-.002,fl(JI_TAP,min(z,1.150),.0025),min(z,to(JI_TAP,yh))) for z in zc];C_=[(float(np.interp(z,[1.045,1.222],[.6600,W[np.argmin(abs(W[:,2]-1.222)+(W[:,1]<.6)),0]-.004])),fl(.66,z,.0455 if z<1.2 else .040),z) for z in zc]
+    g1_lame(N,[A,C_],NO,(-.4,0,.8),lisse=False)
+    k_=range(len(zc)) if X else(0,2,4,6,9);g1_lame(N,[[(x,y+.002,z) for x,y,z in(Q[i] for i in k_)] for Q in(A,C_)],PA,(2.4,3.,.8),lisse=False)      # face extérieure du pied, visible sans l'aile
+    # plancher avant, tunnel, bas de caisse
+    zf=.4450;xs=[JI_TAB-.002,.70,.45,.20,-.05,-.30,-.50,-.590]
+    g1_lame(N,[[(x,y,z+zf) for y,z in((0.,.075),(.085,.075),(.125,.004),(.24,0.),(.36,0.),(JI_YP,0.))] for x in xs],NO,(.1,0,2.),lisse=False)
+    g1_lame(N,[[(JI_TAB-.002,.125,zf),(JI_TAB-.002,.085,zf+.075),(JI_TAB-.002,0.,zf+.075)],[(JI_TAB-.002,.125,.402),(JI_TAB-.002,.085,.402),(JI_TAB-.002,0.,.402)]],NO,(-.5,0,.9),lisse=False)
+    # dessous du plancher : sans lui, le plancher à une face laissait voir l'habitacle par un passage de roue sans aile
+    g1_lame(N,[[(x,0.,zf-.004),(x,JI_YP,zf-.004),(x,.600,zf-.004),(x,fl(x,.4720,.0035),.4690)] for x in(JI_TAP-.001,.25,-.25,-.604)],NO,(.1,0,-2.),lisse=False)
+    xs=[JI_TAP-.002,.665,.50,.25,.0,-.25,-.45,-.545,-.602]
+    g1_lame(N,[[(x,JI_YP,zf),(x,.600,zf),(x,.612,.4700),(x,fl(x,.4700,.046),.4720),(x,fl(x,.4720,.0045 if x>.66 or x<-.54 else .024),.4720)] for x in xs],NO,(.1,-.2,2.),lisse=False)
+    # marche sous la banquette, plancher arrière et de coffre
+    P=[(-.590,.445),(-.655,.445),(-.700,.600),(-1.020,.600),(-1.060,.690),(-1.30,.690),(-1.5745,.690)];y4=[0.,.16,.32,JI_YP]
+    g1_lame(N,[[(x if x>-1.5 else ji_fa(S,y,.692,-1,.0045),y,z) for y in y4] for x,z in P],NO,(-.8,0,2.5),lisse=False)
+    # passages de roue : nappe tendue sur le contour écarté de 12 mm, joue intérieure jusqu'au plancher
+    zpl=lambda x:float(np.interp(-x,[-P[0][0]]+[-p[0] for p in P[1:]],[P[0][1]]+[p[1] for p in P[1:]]))
+    ar=ji_fin(ji_arche(S,1,.0120,.4460),.0012 if X else .0035,.16);R=[]
+    for x,z in ar:z=max(z,zpl(x) if x<-1.02 else .4455);R.append([(x,JI_YP,min(zpl(x),z)),(x,JI_YP,max(zpl(x),z-.022)),(x,JI_YP+.020,z),(x,.60,z),(x,fl(x,z,.0040),z)])
+    g1_lame(N,R,NO,(-1.0,-.3,1.6),ang=35);xe=ar[-1][0];x1=ar[0][0]
+    g1_lame(N,[[(x,JI_YP,.690),(x,.56,.690),(x,fl(max(x,-1.545),.692,.010) if x>-1.55 else .640,.690)] for x in(xe+.002,ji_fa(S,.60,.692,-1,.006))],NO,(-1.2,0,2.),lisse=False)      # plancher derrière la roue
+    # bavette avant du passage arrière : elle ferme la porte au ras du plancher
+    g1_lame(N,[[(-.602,JI_YP,zf),(-.602,.600,zf),(-.602,.612,.470),(-.602,fl(-.602,.472),.472)],[(x1,JI_YP,.4455),(x1,.60,.4455),(x1,.612,.4455),(x1,fl(x1,.4455),.4455)]],NO,(-.3,0,2.),lisse=False)
+    ji_demibloc(S,m,X)
+    # feuillures : portes puis hayon
+    J=ji_porte(S);prof=[(-.0045,.0048),(.0030,.0050),(.0035,.0230),(.0200,.0250),(.0225,.0400),(-.0060,.0440)];S['jiJ']=J
+    ji_bride(S,N,PA,J,'s',prof,(.05,2.2,1.0),g=(.05,1.0))
+    H=[(y,z) for z,y in JI_GATE][:-1]+[(0.,1.6805)];Q=[(0.,.690),(.32,.690),(.55,.690)]+H;S['jiH']=np.array(Q)
+    ji_bride(S,N,PA,ji_fin(np.array(Q),.0008 if X else .002,.30),'r',[(-.0045,.0048),(.0030,.0050),(.0035,.0240),(.0180,.0260),(.0205,.0420),(-.0060,.0460)],(-2.4,0,1.1),g=(0.,1.1))
+def ji_demibloc(S,m,X):
+    """compartiment moteur couleur caisse : passages de roue avant, tôle d'auvent d'aile jusque sous le capot, plancher, traverse supérieure et façade"""
+    PA=m['PA'];N='coque';fl=lambda x,z,e=.004:ji_fl(S,x,z,e);zf=.4200;av=lambda y,z,e=.006:ji_fa(S,y,z,1,e)
+    ar=ji_fin(ji_arche(S,0,.0120,.4200),.0012 if X else .0035,.16);ar=[p for p in ar if p[0]>JI_TAP-.001 and p[0]<1.60];ar=[(max(p[0],JI_TAP),p[1]) for p in ar]
+    zp=lambda x:zf if x<1.3985 else .7220
+    R=[]
+    for x,z in ar:z=max(z,zp(x)+.002);R.append([(x,JI_YP,min(zp(x),z)),(x,JI_YP,max(zp(x),z-.024)),(x,JI_YP+.022,z),(x,.585,z),(x,fl(x,z),z)])
+    g1_lame(N,R,PA,(1.2,-.1,1.7),ang=35)
+    zt=lambda x:max(float(np.interp(-x,[-p[0] for p in sorted(ar,reverse=True)],[p[1] for p in sorted(ar,reverse=True)])),zp(x))
+    xs=[JI_TAP,.80,.88,.98,1.10,1.22,1.34,1.44,1.53,1.585,1.630]
+    def sec(x):
+        z0=zt(x)-.002 if x<1.60 else .7220;h=1.0360;yo=fl(x,h,.0045);q=[(yo,h),(yo-.030,h+.004),(yo-.052,h-.004),(yo-.064,h-.040)]
+        return [(x,y,z) for y,z in q]+[(x,.600,max(z0+.07,.90)),(x,.588,z0+.02),(x,.585,z0)]
+    A_=[sec(x) for x in xs];g1_lame(N,A_,PA,(1.2,-.1,1.4),ang=38)
+    # plancher : bas entre les longerons, relevé derrière la calandre
+    P=[(JI_TAB,zf),(1.05,zf),(1.3980,zf),(1.3990,.7220),(1.52,.7220),(1.630,.7220)];g1_lame(N,[[(x,y,z) for y in(0.,.16,.32,JI_YP)] for x,z in P],PA,(1.0,0.,2.4),lisse=False)
+    g1_lame(N,[[(JI_TAP,y,zf) for y in(.455,JI_YP)],[(JI_TAB,y,zf) for y in(.455,JI_YP)]],PA,(.8,.46,2.),lisse=False)
+    g1_lame(N,[[(x,y,.7220) for y in(JI_YP,.585)] for x in(ar[-1][0] if ar[-1][0]>1.5 else 1.58,1.630)],PA,(1.6,0.,2.),lisse=False)
+    # façade, derrière la calandre, et traverse supérieure où s'accroche le capot
+    ys=[0.,.17,.33,.48,.585];g1_lame(N,[[(1.630 if y<.5 else 1.622,y,z) for y in ys] for z in(.7220,.86,1.000)],PA,(1.0,0.,.9),lisse=False)
+    ys=[0.,.17,.33,.44,.50,.54,.575,.600,.622];f=lambda y,z,e:av(y,z,e+(.004 if e<.01 else 0.));g1_lame(N,[[p(y) for p in(lambda y:(f(y,1.045,.006),y,1.045),lambda y:(f(y,1.045,.030),y,1.052),lambda y:(1.590-.10*max(0,y-.45),y,1.054),lambda y:(1.578-.10*max(0,y-.45),y,1.046),lambda y:(1.578-.10*max(0,y-.45),y,.990),lambda y:(1.600-.10*max(0,y-.45),y,.986))] for y in ys],PA,(1.60,0.,2.2),lisse=False)
+def ji_volets(S,m,X):
+    """doublures des ouvrants, tôle intérieure couleur caisse : portes et hayon, percées de leur vitre ; elles partent avec eux"""
+    kit=S['kit'];PA=m['PA'];G=S['geo'];C=JI_C;Y_,R_=(0,1,0),(-1,0,0);h=.16 if not X else .17
+    J=np.array(S['jiJ']);Q=np.array(poly_grow(J,-.0070));g1_envers(kit.patch('porte',PA,kit.pts(Q,'s'),Y_,-.0300,h,hole=G['dgo'],skirt=-.0250))
+    H=S['jiH'][:-1];Q=np.concatenate([H,(H*(-1,1))[::-1]]);Q=Q[np.r_[True,np.abs(np.diff(Q,axis=0)).max(1)>1e-6]];Q=np.array(poly_grow(Q[:-1] if np.allclose(Q[0],Q[-1]) else Q,-.0075));g1_envers(kit.patch('volet',PA,kit.pts(Q,'r'),R_,-.0290,h,hole=G['rgo'],skirt=-.0240,pair=False))
+    q=ml_fil([(-1.5000,.7050,.02),(-.5500,.7050,.02),(-.5480,1.6300,.02),(-1.4300,1.6300,.06),(-1.4850,1.55,.06)]);g1_envers(kit.patch('coque',PA,kit.pts(q,'s'),Y_,-.0300,h,hole=G['qgi'],skirt=-.0270))
+    # envers des joints de vitre : vus de l'habitacle, ils ferment la bande entre la vitre et la tôle ; chacun part avec son ouvrant
+    NO=M('dashm',(.022,.022,.024),0,.55);rs=lambda q:ht_step(q,.05,11. if X else 17.)
+    for N,o,q,g_,v,d,pr in(('coque','wso',ml_half(C['wsi']),-.017,'f',JI_WD,False),('volet','rgo',ml_fil(C['rgi']),-.017,'r',R_,False),('porte','dgo',ml_fil(C['dgi']),-.017,'s',Y_,True),('coque','qgi',ml_fil(C['qgi']),-.029,'s',Y_,True)):g1_envers(kit.patch(N,NO,G[o],d,-.0050,.12,grow=.0015,pair=pr,hole=kit.pts(rs(poly_grow(q,g_)),v)))
+def ji_capot(S,m,X):
+    """dessous du capot couleur caisse : tôle de doublure et cadre nervuré en relief, retombée comprise ; il suit le capot"""
+    kit=S['kit'];PA=m['PA'];T_=(.01,0,1);b=[(x,y) for x,y in JI_HOODR]+[(x,y) for x,y in JI_HOOD[1:]];b+= [(1.608,.655),(1.632,.600),(1.660,.483),(1.674,.386),(1.6815,.26),(1.6855,0.)]
+    b=np.array(b);b[:,1]=np.minimum(b[:,1],.6900);Q=np.concatenate([b,(b[1:-1]*(1,-1))[::-1]]);Q=np.array(poly_grow(Q,-.0140))
+    g1_envers(kit.patch('capot',PA,kit.pts(Q,'t'),T_,-.0105,.15,pair=False,skirt=-.0050))
+    r=lambda P,e=.030:ml_fil([(*p,e) for p in P],.5 if X else .9)
+    T=[r([(1.60,-.10),(1.60,.10),(.985,.10),(.985,-.10)])]
+    for s in(1,-1):T+=[r([(1.590,s*.15),(1.555,s*.47),(1.17,s*.30),(1.17,s*.15)][::s]),r([(1.500,s*.50),(1.460,s*.61),(.880,s*.615),(.960,s*.33),(1.10,s*.33)][::s])]
+    Q2=np.array(poly_grow(Q,-.012));g1_envers(kit.patch('capot',PA,kit.pts(Q2,'t'),T_,-.0270,.15,pair=False,skirt=-.0160,hole=[kit.pts(t,'t') for t in T]))
+def ji_moteur(S,m,X):
+    """moteur R06A à turbo (trois cylindres en ligne, 658 cm3) monté en long, d'après deux photos (baie ouverte, moteur seul) : bloc, culasse, couvre-culasse, carter de distribution, boîtier de filtre au-dessus, plénum et trois conduits, turbo et catalyseur à gauche, échangeur à l'avant droit, radiateur, ventilateur et accessoires. Une matière par teinte ; l'export les réunit en deux finitions et une palette"""
+    AL=M('mo_alu',(.50,.50,.48),.8,.42);AF=M('mo_carter',(.26,.26,.25),.7,.5);AC=M('mo_acier',(.42,.42,.41),.8,.4);ZN=M('mo_zinc',(.52,.40,.16),.8,.4);NO=M('mo_noir',(.0145,.0145,.0155),0,.5);CA=M('mo_caout',(.026,.027,.029),0,.5);GR=M('mo_durite',(.055,.057,.060),0,.5);BL=M('mo_blanc',(.70,.70,.66),0,.5);BE=M('mo_bleu',(.05,.30,.52),0,.5);RO=M('mo_rouille',(.13,.062,.036),0,.5);RG=M('mo_rouge',(.42,.03,.02),0,.5);JA=M('mo_bocal',(.74,.53,.10),0,.5);VE=M('mo_vert',(.03,.42,.07),0,.5)
+    N='moteur';n=lambda a,b:b if X else a;P=g1_pave;T=g1_tuyau;V=g1_rev;zc=.575
+    co=lambda mat,Q,R,ang=40:crisp(loft_rings(N,[[(x,y*k,zz+(z-zz)*k) for y,z in Q] for x,k,zz in R],mat),ang)
+    b=lambda x0,x1,z,e=.012:n([(x0,1,z),(x1,1,z)],[(x0,.95,z),(x0+e,1,z),(x1-e,1,z),(x1,.95,z)])
+    # bloc en aluminium, carter d'huile, culasse, couvre-culasse, cloche et boîte
+    co(AL,[(-.085,.432),(.085,.432),(.112,.455),(.118,.530),(-.118,.530),(-.112,.455)],b(1.000,1.325,.48));co(AF,[(-.118,.530),(.118,.530),(.126,.560),(.112,.640),(.112,.735),(-.112,.735),(-.112,.640),(-.126,.560)],b(.990,1.330,.64,.006));co(AL,[(-.112,.735),(.112,.735),(.132,.760),(.132,.850),(.124,.862),(-.124,.862),(-.132,.850),(-.132,.760)],b(.992,1.330,.80,.006))
+    co(NO,[(-.128,.862),(.128,.862),(.126,.878),(.108,.908),(.070,.922),(-.070,.922),(-.108,.908),(-.126,.878)],b(.985,1.334,.88))
+    q=[(math.cos(a),math.sin(a)) for a in np.linspace(0,math.tau,n(8,16),endpoint=False)];crisp(loft_rings(N,[[(x,r*c,zc+max(r*s,-.150)) for c,s in q] for x,r in((.990,.150),(.955,.140),(.900,.098),(.826,.090))],AL),40)
+    if X:
+        for y in(-.122,.122):
+            for x in np.linspace(1.01,1.31,6):V(ZN,[(.0062,0),(.0058,.0075)],(x,y,.866),(0,0,1),6)
+        for x in np.linspace(1.03,1.30,5):co(AF,[(.112,.640),(.119,.644),(.119,.728),(.112,.732)],[(x-.004,1,.68),(x+.004,1,.68)]);co(AF,[(-.112,.732),(-.119,.728),(-.119,.644),(-.112,.640)],[(x-.004,1,.68),(x+.004,1,.68)])
+        for a in np.linspace(.3,2.84,6):V(ZN,[(.0075,0),(.0070,.012)],(.968,.137*math.cos(a),zc+.137*math.sin(a)),(1,0,0),6)
+        for x in(1.045,1.150,1.255):P(NO,(x,-.02,.918),(.058,.050,.020),.008,.003);P(GR,(x+.006,-.060,.920),(.026,.030,.016),0,.002)      # bobines et leurs prises
+    # carter de distribution noir, poulies et courroie d'accessoires
+    co(NO,[(-.118,.470),(.118,.470),(.128,.560),(.126,.700),(.134,.760),(.134,.880),(.096,.922),(-.096,.922),(-.134,.880),(-.134,.760),(-.126,.700),(-.128,.560)],n([(1.330,1,.70),(1.372,.96,.70)],[(1.330,1,.70),(1.362,1,.70),(1.372,.95,.70)]))
+    PU=[(0.,zc,.064),(-.158,.535,.050),(-.168,.735,.034),(.030,.735,.050)]
+    for y,z,r in PU:V(NO if r<.06 else AF,n([(r,0),(r,.024),(r*.55,.024)],[(r,0),(r,.004),(r*.955,.006),(r*.955,.018),(r,.020),(r,.024),(r*.80,.024),(r*.72,.014),(r*.30,.014),(r*.26,.026)]),(1.374,y,z),(1,0,0),n(10,24))
+    H=[(y+(r+.002)*math.cos(a),z+(r+.002)*math.sin(a)) for y,z,r in PU for a in np.linspace(0,math.tau,n(14,36),endpoint=False)];H=sorted(set((round(y,5),round(z,5)) for y,z in H));cx=lambda A,B,C:(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0]);h=[]
+    for S_ in(H,H[::-1]):
+        k=len(h)
+        for p in S_:
+            while len(h)-k>1 and cx(h[-2],h[-1],p)<=0:h.pop()
+            h.append(p)
+        h.pop()
+    k=len(h);Q=[(x,y,z) for x in(1.377,1.395) for y,z in h];g1_sens(mesh_from(N,Q,[(i,(i+1)%k,k+(i+1)%k,k+i) for i in range(k)],[CA],None,True),lambda c,q:q.y*(c.y+.07)+q.z*(c.z-.64))
+    V(AL,n([(.058,0),(.058,.095)],[(.050,0),(.060,.012),(.060,.040),(.052,.044),(.060,.048),(.060,.085),(.052,.095)]),(1.276,-.168,.735),(1,0,0),n(8,18));V(AF,n([(.050,0),(.054,.110)],[(.044,0),(.052,.014),(.052,.070),(.058,.076),(.058,.108),(.044,.110)]),(1.262,-.158,.535),(1,0,0),n(8,18))      # alternateur, compresseur
+    # boîtier de filtre à air : bac, couvercle à rebord bombé, attaches
+    f=lambda x0,x1,y0,y1,r:[tuple(p) for p in ml_fil([(x0,y0,r),(x1,y0,r),(x1,y1,r),(x0,y1,r)],n(1.6,.40))];lv=lambda L,ma:crisp(loft_rings(N,[[(x,y,z+s*(x-1.02)) for x,y in q_] for q_,z,s in L],ma),38);BX=(.905,1.150,-.165,.125)
+    g=lambda e:f(BX[0]+e,BX[1]-e,BX[2]+e,BX[3]-e,.036);lv([(g(.040),.945,0),(g(.012),.985,-.05),(g(.004),1.012,-.08)],NO);lv(n([(g(-.004),1.012,-.08),(g(-.004),1.022,-.08),(g(.006),1.034,-.08),(g(.020),1.078,-.10),(g(.036),1.086,-.10)],[(g(-.006),1.010,-.08),(g(-.006),1.022,-.08),(g(.004),1.026,-.08),(g(.008),1.050,-.09),(g(.016),1.074,-.10),(g(.026),1.083,-.10),(g(.040),1.087,-.10)]),NO)
+    if X:
+        lv([(g(.052),1.0865,-.10),(g(.054),1.0890,-.10),(g(.060),1.0890,-.10)],NO)
+        for x,y in((1.02,-.171),(.95,.131),(1.10,.131),(1.156,-.02)):P(AC,(x,y,.998),(.022,.007,.030) if abs(y)>.1 else (.007,.022,.030),0,.002)
+    # conduit d'air annelé : du filtre au turbo, à gauche
+    k=n(4,9);T(CA,[(.965,.110,1.030),(.975,.170,1.052),(1.000,.222,1.055),(1.040,.258,1.035),(1.075,.274,1.000)],[(i/(2*k),.0335 if i%2 else .0400) for i in range(2*k+1)],n(8,14),ang=n(70,48));T(NO,[(1.072,.273,1.004),(1.105,.283,.955),(1.140,.284,.890),(1.180,.268,.825),(1.205,.248,.775)],.0365,n(8,14),n(4,10))
+    if X:
+        for u,v in(((1.092,.280,.975),(.45,.13,-.88)),((1.128,.285,.912),(.45,.02,-.89)),((1.165,.276,.850),(.50,-.2,-.84))):V(NO,[(.0405,-.006),(.0405,.006)],u,v,14)
+    # turbo, écran thermique, catalyseur et descente d'échappement
+    co(AL,[(.128,.760),(.185,.742),(.222,.700),(.232,.660),(.222,.655),(.206,.690),(.172,.722),(.128,.738)],n([(1.030,1,.70),(1.170,1,.70)],[(1.020,.96,.70),(1.034,1,.70),(1.086,1,.70),(1.092,.985,.70),(1.098,1,.70),(1.156,1,.70),(1.170,.96,.70)]),34)
+    V(AL,n([(.030,0),(.056,.010),(.056,.040),(.034,.052)],[(.026,0),(.050,.004),(.058,.016),(.058,.032),(.050,.044),(.036,.050),(.034,.066)]),(1.205,.212,.705),(.35,.45,.82),n(9,20));V(RO,n([(.050,0),(.050,.045)],[(.036,0),(.050,.008),(.054,.022),(.050,.038),(.036,.046)]),(1.172,.190,.665),(.35,.45,.82),n(8,18));V(AF,[(.030,0),(.030,.060)],(1.185,.198,.690),(.35,.45,.82),n(6,12))
+    V(AF,n([(.034,0),(.056,.030),(.056,.150),(.036,.180)],[(.030,0),(.036,.006),(.057,.032),(.057,.070),(.060,.074),(.060,.084),(.057,.088),(.057,.146),(.036,.174),(.036,.186)]),(1.085,.225,.480),(0,0,1),n(8,18));T(AF,[(1.150,.200,.655),(1.115,.215,.672),(1.085,.225,.660)],.030,n(7,12),n(2,5))
+    if X:V(ZN,[(.0085,0),(.0085,.022),(.0060,.024),(.0060,.050)],(1.140,.236,.640),(.2,.8,.5),7);T(GR,[(1.152,.283,.669),(1.120,.300,.740),(1.060,.250,.850),(1.030,.135,.905)],.0035,5,9)
+    # échangeur air-air à l'avant droit, ses deux durites et le tuyau d'aluminium vers le turbo
+    P(AL,(1.470,-.505,.775),(.075,.135,.165),0,n(0,.002));P(NO,(1.455,-.495,.938),(.128,.168,.046),n(0,.012),.010);P(AC,(1.550,-.165,1.008),(.022,.050,.034),0,n(0,.003));P(NO,(1.470,-.505,.752),(.088,.150,.026),n(0,.012),n(0,.004))
+    if X:
+        for i in range(12):P(AF,(1.4335+.0062*i,-.505,.780),(.0015,.139,.155))
+        P(BL,(1.478,-.555,.974),(.026,.026,.014),.008,.003)
+    T(CA,[(1.440,-.480,.958),(1.390,-.430,.985),(1.300,-.350,1.000),(1.200,-.290,.992),(1.110,-.235,.975),(1.050,-.175,.968)],n(.030,[(0,.033),(.05,.033),(.06,.029),(.94,.029),(.95,.033),(1,.033)]),n(8,14),n(5,12))
+    T(CA,[(1.440,-.480,.762),(1.418,-.400,.775),(1.420,-.260,.815),(1.418,-.080,.845),(1.412,.060,.846),(1.380,.160,.812)],n(.025,[(0,.027),(.05,.027),(.06,.0235),(.94,.0235),(.95,.027),(1,.027)]),n(7,14),n(6,16));T(AL,[(1.385,.150,.816),(1.340,.205,.775),(1.290,.240,.735),(1.250,.232,.715)],.0225,n(7,12),n(3,8))
+    if X:
+        for p,d,r in(((1.425,-.467,.966),(-.8,.6,.35),.034),((1.064,-.190,.969),(.6,.7,.05),.034),((1.392,.140,.822),(-.4,.8,-.35),.028),((1.066,.268,1.010),(.5,.3,-.8),.0415)):V(AC,[(r,-.0045),(r,.0045)],p,d,14)
+    # papillon, coude, plénum en travers et trois conduits
+    P(AF,(1.045,-.150,.932),(.070,.060,.072),n(0,.008),n(0,.004));T(NO,[(1.070,-.135,.966),(1.130,-.112,.982),(1.180,-.062,.980),(1.228,.005,.968),(1.268,.080,.950),(1.306,.165,.932),(1.345,.262,.918)],n(.037,[(0,.034),(.10,.036),(.30,.0355),(.60,.038),(.94,.041),(1,.036)]),n(8,16),n(5,12))
+    for i in range(3):x,y=1.158+.046*i,-.070+.068*i;T(NO,[(x+.012,y,.980),(x-.022,y+.020,1.000),(x-.062,y+.030,.985),(x-.082,y+.032,.935),(x-.086,y+.032,.905)],n(.024,[(0,.026),(.3,.025),(1,.0225)]),n(6,12),n(3,8))
+    V(NO,n([(.043,0),(.040,.020)],[(.041,-.004),(.046,0),(.046,.014),(.040,.020),(.020,.021)]),(1.342,.255,.919),(.37,.92,-.13),n(8,18));V(CA,n([(.024,0),(.022,.020)],[(.022,0),(.026,.004),(.026,.016),(.020,.021),(.008,.022)]),(1.300,-.075,.918),(0,0,1),n(8,16))
+    T(JA,[(1.262,.110,.885),(1.268,.130,.950),(1.266,.128,.985)],.0045,n(4,6),n(2,5));q=[(1.266,.128+.013*math.sin(a),.998-.013*math.cos(a)) for a in np.linspace(0,math.tau,n(6,12))];T(JA,q,.0045,n(4,6),n(5,11))      # jauge d'huile
+    # tuyau de climatisation argent devant le moteur, ses flexibles
+    T(AL,[(1.250,-.330,.930),(1.310,-.215,.985),(1.372,-.090,1.000),(1.405,.060,.985),(1.440,.215,.972),(1.450,.300,.955),(1.420,.345,.920),(1.340,.352,.890)],.0105,n(6,10),n(7,18));T(GR,[(1.270,-.300,.946),(1.210,-.360,.915),(1.180,-.330,.820),(1.235,-.215,.640),(1.262,-.175,.560)],.0125,n(6,9),n(4,12));T(GR,[(1.342,.352,.890),(1.180,.400,.860),(.980,.430,.770),(.826,.400,.740)],.0125,n(6,9),n(3,9))
+    if X:P(NO,(1.372,-.090,.984),(.030,.026,.032),.004,.003);P(NO,(1.440,.215,.956),(.030,.026,.032),.004,.003)
+    # radiateur, buse et ventilateur, bouchon rouge, bac à bouchon vert
+    P(AL,(1.545,0,.7245),(.034,.560,.255));P(NO,(1.545,0,.975),(.052,.580,.034),n(0,.010),n(0,.006))
+    if X:
+        for i in range(27):P(AF,(1.5272,-.270+.0207*i,.728),(.0024,.0030,.246))
+    w=np.linspace(0,math.tau,n(12,32),endpoint=False);c0=np.array((0.,.845));RR=[[(1.527,-.285,.728),(1.527,.285,.728),(1.527,.285,.972),(1.527,-.285,.972)]]
+    fr=lambda a:(lambda c,s:min(.283/max(abs(c),1e-6),(.125 if s>0 else .119)/max(abs(s),1e-6)))(math.cos(a),math.sin(a));R=[[(1.526,math.cos(a)*fr(a),.847+math.sin(a)*fr(a)) for a in w],[(1.492,math.cos(a)*min(.150,fr(a)),.847+math.sin(a)*min(.150,fr(a))) for a in w],[(1.462,math.cos(a)*min(.150,fr(a)),.847+math.sin(a)*min(.150,fr(a))) for a in w]];k=len(w);o=mesh_from(N,[p for r in R for p in r],[(i*k+j,i*k+(j+1)%k,(i+1)*k+(j+1)%k,(i+1)*k+j) for i in(0,1) for j in range(k)],[NO],None,False);g1_sens(o,lambda c,q:-q.x*(1 if c.x>1.50 else 0)+(0 if c.x>1.50 else q.y*c.y+q.z*(c.z-.847)))
+    V(AF,n([(.036,0),(.030,.030)],[(.040,0),(.040,.012),(.030,.030),(.012,.034)]),(1.432,0,.847),(1,0,0),n(8,16))
+    for i in range(n(5,7)):
+        a=math.tau*i/n(5,7);e=np.array((0,math.cos(a),math.sin(a)));t_=np.array((0,-math.sin(a),math.cos(a)));p=np.array((1.446,0,.847));q=[p+e*.030-t_*.014-(.008,0,0),p+e*.030+t_*.014+(.008,0,0),p+e*.112+t_*.036+(.009,0,0),p+e*.116-t_*.020-(.009,0,0)];o=mesh_from(N,[tuple(v) for v in q]+[tuple(v-np.array((.0025,0,0))) for v in q],[(0,1,2,3),(4,5,6,7)],[NO],None,False);g1_sens(o,lambda c,z:0.);bm=bmesh.new();bm.from_mesh(o.data);bm.faces.ensure_lookup_table()
+        for f_,sg in zip(bm.faces,(1,-1)):
+            f_.normal_update()
+            if f_.normal.x*sg<0:f_.normal_flip()
+        bm.to_mesh(o.data);bm.free()
+    V(AL,[(.016,0),(.016,.010)],(1.545,-.060,1.007),(0,0,1),n(8,14));V(RG,n([(.029,0),(.026,.014)],[(.024,-.002),(.030,0),(.030,.008),(.026,.013),(.010,.014)]),(1.545,-.060,1.016),(0,0,1),n(10,18));V(BL,[(.020,0),(.020,.030)],(1.545,.060,1.002),(0,0,1),n(8,14));V(VE,n([(.026,0),(.022,.018)],[(.027,0),(.027,.012),(.020,.018),(.008,.019)]),(1.545,.060,1.030),(0,0,1),n(8,16))
+    T(CA,[(1.545,-.060,1.012),(1.520,-.075,1.020),(1.500,-.100,1.000),(1.470,-.130,.955),(1.385,-.100,.905),(1.330,-.080,.880)],n(.016,[(0,.009),(.12,.009),(.14,.018),(.94,.018),(1,.020)]),n(6,12),n(5,14));T(CA,[(1.545,.036,1.012),(1.530,.000,1.022),(1.545,-.042,1.012)],.005,n(4,7),n(2,6))
+    # batterie et son capuchon rouge, boîte à fusibles, faisceau
+    P(BL,(1.030,-.523,.800),(.190,.120,.115),0,0);P(NO,(1.030,-.523,.915),(.192,.122,.062),0,n(.003,.004));P(RG,(.962,-.500,.976),(.050,.060,.032),n(0,.008),.005);V(AC,[(.009,0),(.009,.014)],(1.098,-.500,.976),(0,0,1),n(6,10));P(AC,(1.030,-.523,.978),(.014,.128,.004));P(NO,(1.150,-.430,.800),(.075,.085,.150),n(0,.006),.006)
+    if X:P(JA,(1.040,-.545,.9775),(.060,.030,.001));P(NO,(1.150,-.430,.950),(.079,.089,.012),.006,.004);[T(AC,[(1.030,-.523+s*.062,.978),(1.030,-.523+s*.064,.900),(1.030,-.523+s*.064,.805)],.0030,5,2) for s in(1,-1)]
+    T(NO,[(.962,-.500,1.000),(1.010,-.450,1.000),(1.090,-.425,.985),(1.150,-.430,.945)],.0085,n(5,8),n(3,8));T(GR,[(1.100,-.500,.986),(1.170,-.480,.960),(1.215,-.500,.880),(1.215,-.592,.850)],.0075,n(5,8),n(3,8));T(NO,[(1.150,-.410,.935),(1.060,-.330,.960),(.930,-.300,1.000),(.850,-.200,1.050),(.842,0,1.062),(.846,.250,1.058),(.852,.440,1.046),(.885,.570,1.005),(.900,.650,.965)],n(.0105,[(i/60,.0115 if i%2 else .0095) for i in range(61)]),n(5,8),n(8,18),ang=70)
+    for x,y in((1.045,-.100),(1.150,-.080),(1.255,-.060)):T(GR,[(x+.006,-.070,.930),(x-.010,-.110,.950),(x-.020,-.150,.930),(1.000,-.210,.950),(.930,-.300,1.000)],.0045,n(3,6),n(3,9))
+    # servofrein à gauche (volant à gauche), maître-cylindre et bocal ; bloc hydraulique à droite et ses tubes rigides
+    V(NO,n([(.092,0),(.098,.030),(.060,.066)],[(.086,0),(.098,.006),(.100,.030),(.094,.036),(.078,.054),(.040,.066)]),(.8215,.360,.905),(1,0,0),n(10,22));V(AL,[(.024,.0),(.022,.105),(.014,.112)],(.884,.360,.905),(1,0,0),n(7,14));P(BL,(.945,.360,.930),(.085,.066,.046),n(0,.010),.004);V(NO,[(.026,0),(.025,.016)],(.945,.360,.976),(0,0,1),n(8,14))
+    P(AF,(.905,-.405,.880),(.085,.085,.075),0,n(0,.003));V(AL,[(.030,0),(.030,.052),(.022,.058)],(.948,-.405,.918),(1,0,0),n(8,16));P(NO,(.862,-.405,.882),(.030,.090,.070),0,n(0,.003));P(AF,(.905,-.405,.802),(.060,.060,.080))
+    for i in range(n(3,6)):
+        d=.0095*(i-n(1,2.5));z=1.000+d*1.4;T(ZN if i%2 else AC,[(.880+.011*i,-.380-.009*i,.954),(.880+.008*i,-.380-.006*i,.985),(.846+abs(d)*.3,-.350,z),(.835,-.250,z+.030),(.835,.080,z+.034),(.838,.240,z+.006),(.905+.02*(i%2),.330,.935 if i%2 else .925),(.930+.02*(i%2),.345,.915)],.0033,n(3,6),n(7,18))
+    # vase de lave-glace blanc à bouchon bleu, pompes
+    q=f(1.285,1.530,.468,.578,.018);crisp(loft_rings(N,[[(x,y,z) for x,y in np.array(q)*(1,1)+(np.array((1.407,.523))-q)*e] for e,z in((.10,.770),(0.,.800),(0.,.965),(.06,.985))],BL),36);V(BL,[(.034,0),(.034,.012)],(1.360,.523,.982),(0,0,1),n(8,16));V(BE,n([(.038,0),(.034,.012)],[(.036,-.002),(.039,.002),(.039,.009),(.032,.013),(.010,.013)]),(1.360,.523,.994),(0,0,1),n(9,18))
+    T(CA,[(1.396,.520,.998),(1.450,.500,1.004),(1.520,.460,.990),(1.540,.380,.950),(1.542,.284,.900)],.006,n(4,7),n(3,9));P(NO,(1.505,.450,.800),(.040,.030,.075),n(0,.006),n(0,.004))
+    if X:
+        for x in(1.32,1.40,1.48):P(BL,(x,.4672,.800),(.010,.004,.160))
+        for y in(.470,.440):T(GR,[(1.505,y-.005,.872),(1.480,y-.030,.915),(1.440,y-.060,.900),(1.400,.360,.880)],.004,5,8)
+JI_VOL=((.185,.335,1.095),64.,.180);JI_LEV=((.205,0.,.628),(.128,0.,.905));JI_YD=.335;JI_KP=-1 if JI_YD>0 else 1      # JI_KP : côté du passager ; volant (centre, inclinaison, rayon), levier (base, pommeau), axe du conducteur : conduite à gauche, choix du propriétaire (le modèle réel n'existe qu'à droite)
+def ji_ecr():
+    return M('ji_ecran',(.0025,.0026,.0030),0,.16),M('ji_vert',(.02,.22,.17),0,.4),M('ji_orange',(.55,.22,.02),0,.4),M('ji_cadran',(.15,.15,.16),.2,.45)
+def ji_mats():
+    return M('dashm',(.022,.022,.024),0,.55),M('seatm',(.020,.020,.021),0,.92),M('tissuji',(.072,.072,.055),0,.92),M('ji_ciel',(.42,.42,.40),0,.92),M('ji_bronze',(.21,.16,.115),.6,.42),M('suit',(.55,.1,.04),0,.75)
+def ji_anneau(name,mat,at,u,v,T,n,ang=34):
+    """bague tournée sur une face : T = [(rayon, hauteur)] du dehors vers le dedans"""
+    D=Vector(at(0.,0.,1.))-Vector(at(0.,0.,0.));C=Vector(at(u,v,0.));t=np.linspace(0,math.tau,n,endpoint=False);V=[at(u+r*math.cos(a),v+r*math.sin(a),h) for r,h in T for a in t];rm=max(T,key=lambda q:q[1])[0]
+    F=[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(len(T)-1) for j in range(n)];return crisp(g1_sens(mesh_from(name,V,F,[mat],None,True),lambda c,q:q.dot(D) if abs(q.dot(D))>.35 else (lambda w:q.dot(w)*(1 if w.length>rm else -1))((c-C)-D*D.dot(c-C))),ang)
+def ji_garnitures(S,m,X):
+    """habillage : ciel clair, montants, joues de custode noires, garnitures de porte à poignée hexagonale, barre d'appui, bac et haut-parleur ; bas du hayon"""
+    NO,SE,TI,CI,BR,RO=ji_mats();kit=S['kit'];K=S['skin'];CH=m['CH'];Y_,R_=(0,1,0),(-1,0,0);h=.16 if not X else .17;to=lambda x,y,e:ji_to(S,x,y,e);fl=lambda x,z,e:ji_fl(S,x,z,e)
+    # ciel : il descend en cavet jusqu'au-dessus des vitres
+    ys=[0.,.16,.32,.46,.545];xs=[.440,.380,.25,.05,-.15,-.35,-.55,-.75,-.95,-1.15,-1.33,-1.462];g1_lame('seat',[[(x,y,to(x,y,.018)) for y in ys]+[(x,fl(x,1.640,.064),1.640),(x,fl(x,1.600,.0520),1.600),(x,fl(x,1.574,.0490),1.574)] for x in xs],CI,(-.4,0,.9),ang=60)
+    W=np.array(S['geo']['wsi']);t=W[(W[:,2]>1.575)&(W[:,1]>=-1e-6)];t=t[np.argsort(t[:,1])];g1_lame('seat',[[(float(np.interp(y,t[:,1],t[:,0]))-.010,y,1.579) for y in ys],[(.440,y,to(.440,y,.018)) for y in ys]],CI,(-.4,0,.9),lisse=False)
+    # montants de pare-brise, clairs, du vitrage au cadre de porte
+    z=np.linspace(1.200,1.574,6);w=W[(W[:,1]>.55)];w=w[np.argsort(w[:,2])];J=np.array(S['jiJ']);j=J[(J[:,0]>.3)&(J[:,1]>1.15)];j=j[np.argsort(j[:,1])]
+    A=[(float(np.interp(q,w[:,2],w[:,0]))-.012,float(np.interp(q,w[:,2],w[:,1]))+.002,q) for q in z];C=[(float(np.interp(q,j[:,1],j[:,0]))-.030,fl(float(np.interp(q,j[:,1],j[:,0]))-.030,q,.0490),q) for q in z];B=[((a[0]+c[0])/2-.014,min(a[1],c[1])-.012,a[2]) for a,c in zip(A,C)];g1_lame('seat',[A,B,C],CI,(-.5,0,1.2),ang=60)
+    # montant milieu : gaine noire, sangle et enrouleur
+    q=ml_fil([(-.650,.520,.02),(-.556,.520,.02),(-.556,1.570,.02),(-.625,1.570,.02)],.5 if X else 1.2);g1_envers(kit.patch('seat',NO,kit.pts(q,'s'),Y_,-.0440,h,skirt=-.0330))
+    # custodes : panneau noir nervuré sous la vitre
+    q=ml_fil([(-1.470,.712,.02),(-.664,.712,.02),(-.664,1.092,.03),(-1.470,1.092,.03)],.5 if X else 1.2);g1_envers(kit.patch('seat',NO,kit.pts(q,'s'),Y_,-.0520,h,skirt=-.0315))
+    if X:
+        for i in range(8):zz=.90+.018*i;g1_envers(g1_ruban(kit,'seat',NO,kit.pts([(a,zz) for a in np.linspace(-1.42,-1.24,3)],'s'),[(.0045,-.0525),(.0030,-.0575),(-.0030,-.0575),(-.0045,-.0525)],.1,.004))
+    # portes : grand panneau noir, renfoncement haut, bac et haut-parleur
+    q=ml_fil([(-.505,.545,.05),(-.490,1.085,.02),(.560,1.085,.03),(.610,1.000,.03),(.612,.560,.06),(.440,.520,.05)],.45 if X else .9)[::1];g1_envers(kit.patch('porte',NO,kit.pts(q,'s'),Y_,-.0480,h,skirt=-.0320))
+    q=ml_fil([(-.420,.985,.02),(-.420,1.050,.02),(.500,1.050,.02),(.500,1.010,.02),(.210,.975,.03)],.5 if X else 1.);g1_envers(kit.patch('porte',NO,kit.pts(q,'s'),Y_,-.0560,h,skirt=-.0470))
+    for sd in(1,-1):
+        yy=lambda x,z,e:sd*fl(x,z,e);at=lambda u,v,k,sd=sd:(u,yy(u,v,.0480+k),v)
+        # poignée d'ouverture chromée dans sa cuvette hexagonale
+        hx=lambda a,b,c=(.375,.960):[(c[0]+a*p,c[1]+b*r) for p,r in((-1,0),(-.72,-1),(.72,-1),(1,0),(.72,1),(-.72,1))][::1]
+        g1_relief('porte',NO,[hx(.062,.034)],at,-.002,.0125,.002 if X else 0.);g1_relief('porte',SE,[hx(.050,.025)],at,.0125,.0131);g1_relief('porte',CH,[[(.338,.950),(.402,.950),(.402,.966),(.338,.962)]],at,.0125,.0220,.0015 if X else 0.)
+        # barre d'appui horizontale à deux têtes de vis, accoudoir
+        crisp(loft_rings('porte',[[(x,yy(x,.930,.046+a*k),.930+b) for a,b in((0.,-.020),(.85,-.020),(1.,-.008),(1.,.010),(.85,.020),(0.,.020))][::sd] for x,k in((-.330,.020),(-.305,.050),(-.255,.056),(.170,.056),(.215,.050),(.240,.020))],NO),40)
+        for x in(-.268,.186):lathe('porte',[(.0105,0.),(.0105,-sd*.003),(.0070,-sd*.003),(.0060,-sd*.0010),(0.,-sd*.0010)] if X else [(.0105,0.),(.0095,-sd*.003),(0.,-sd*.003)],CH if X else SE,(x,yy(x,.930,.1020),.930),'y',14 if X else 8)
+        # bac de porte et grille du haut-parleur
+        crisp(loft_rings('porte',[[(x,yy(x,z,e),z+dz) for z,e,dz in((.560,.046,0.),(.560,.080,0.),(.610,.086,0.),(.668,.086,k),(.668,.078,k),(.615,.078,0.),(.600,.050,0.))][::sd] for x,k in((-.455,0.),(-.440,0.),(.180,0.),(.240,.045),(.262,.045))],NO),36)
+        lathe('porte',[(.078,0.),(.078,-sd*.006),(.070,-sd*.010),(.067,-sd*.004),(0.,-sd*.006)] if X else [(.078,0.),(.072,-sd*.008),(0.,-sd*.008)],SE,(.435,yy(.435,.640,.047),.640),'y',28 if X else 12)
+        if X:
+            for i in range(7):g1_relief('porte',NO,[[(.435-.060,.640-.045+.015*i-.002),(.435+.060,.640-.045+.015*i-.002),(.435+.060,.640-.045+.015*i+.002),(.435-.060,.640-.045+.015*i+.002)]],at,.004,.0072)
+        # platine des lève-vitres côté conducteur
+        if sd==-JI_KP:g1_relief('porte',NO,[[(-.040,.952),(.120,.952),(.120,.990),(-.040,.990)]],at,.004,.018,.002 if X else 0.);[g1_relief('porte',SE,[[(x-.022,.960),(x+.022,.960),(x+.022,.982),(x-.022,.982)]],at,.018,.023,.001 if X else 0.) for x in(.004,.076)]
+        # ceinture : sangle du renvoi à l'enrouleur
+        A=[np.array(p) for p in((-.566,sd*fl(-.566,1.420,.064),1.420),(-.572,sd*fl(-.572,1.10,.060),1.10),(-.578,sd*fl(-.578,.74,.060),.74),(-.582,sd*fl(-.582,.560,.060),.560))];V=[tuple(p+np.array((d,0,0))) for p in A for d in(-.022,.022)]
+        g1_sens(mesh_from('seat',V,[(2*i,2*i+1,2*i+3,2*i+2) for i in range(3)],[SE],None,True),lambda c,n,sd=sd:-sd*n.y);box('seat',.040,.022,.060,(-.566,sd*fl(-.566,1.425,.056),1.425),NO,.006 if X else 0,seg=1);box('seat',.070,.040,.110,(-.590,sd*fl(-.590,.560,.066),.560),NO,.008 if X else 0,seg=1)
+        # poignée de maintien au pavillon et appuie-pouce de custode
+        for x0,x1 in(((-.33,-.13),) if sd==-JI_KP else((.05,.25),)):z_=1.600;y=lambda x:fl(x,z_,.040);g1_tige('seat',NO,[(x0,sd*y(x0),z_+.012),(x0+.02,sd*(y(x0)-.030),z_-.004),(x1-.02,sd*(y(x1)-.030),z_-.004),(x1,sd*y(x1),z_+.012)],.0080,8 if X else 5)
+    # hayon : panneau noir sous la vitre
+    q=[(y,z) for y,z in ml_fil([(-.575,.735,.03),(.575,.735,.03),(.560,1.085,.05),(-.560,1.085,.05)],.5 if X else 1.2)];g1_envers(kit.patch('volet',NO,kit.pts(q,'r'),R_,-.0500,h,skirt=-.0300,pair=False))
+    if X:q=[(y,z) for y,z in ml_fil([(-.40,.800,.03),(.40,.800,.03),(.40,1.000,.03),(-.40,1.000,.03)],.5)];g1_envers(kit.patch('volet',NO,kit.pts(q,'r'),R_,-.0560,h,skirt=-.0490,pair=False))
+def ji_sieges(S,m,X):
+    """deux sièges avant à flancs sombres et milieu clair, appuie-tête trapézoïdal ; banquette en deux parts ; plancher de coffre"""
+    NO,SE,TI,CI,BR,RO=ji_mats();CH=m['CH'];N='seat';ax=lambda d:((-math.sin(math.radians(d)),0,math.cos(math.radians(d))),(math.cos(math.radians(d)),0,math.sin(math.radians(d))));lat=np.array((0,1.,0))
+    def bloc(o,lon,nor,secs,prof,mi):
+        """coussin : secs = [(distance, demi-largeur, relief des bords)], prof = [(fraction de largeur, hauteur)] du dessous au dessus"""
+        o,lon,nor=[np.array(q,float) for q in(o,lon,nor)];R=[]
+        for l,w,b,hh in secs:R.append([tuple(o+lon*l+lat*(v*w)+nor*(h*hh+b*r)) for v,h,r in prof]+[tuple(o+lon*l-lat*(v*w)+nor*(h*hh+b*r)) for v,h,r in prof[::-1] if v])
+        ob=loft_rings(N,R,SE);ob.data.materials.append(TI);k=len(R[0])
+        for p in ob.data.polygons:
+            c=p.center;q=np.array(c)-o;u=q@lon;
+            if len(p.vertices)==4 and abs(q[1])<mi and q@nor>.03 and secs[0][0]+.035<u<secs[-1][0]-.03 and max(abs(ob.data.vertices[i].co.y-o[1]) for i in p.vertices)<mi+.004:p.material_index=1
+        return g1_coussin(ob,72)
+    A=[(1.,-.02,0.),(1.,.055,0.),(.955,.090,.6),(.80,.105,1.),(.62,.092,.35),(.58,.080,0.),(0.,.086,0.)] if not X else [(.96,-.02,0.),(1.,.0,0.),(1.,.055,0.),(.985,.078,.35),(.92,.098,.8),(.82,.107,1.),(.70,.101,.7),(.61,.088,.1),(.585,.079,0.),(.575,.084,0.),(.30,.086,0.),(0.,.087,0.)]
     for s in(1,-1):
-        y,yr=s*.335,s*.236;up,av=ax(20);h,f=ax(12);u2,a2=ax(22);n1,l1=ax(8);n2,l2=ax(5)
-        if not XQX:
-            for o,l,n,lg,la,ep in(((-.30,y,.60),l1,n1,.52,.50,.12),((-.38,y,.68),up,av,.58,.50,.11),((-.555,y,1.265),h,f,.24,.23,.08),((-1.16,yr,.64),l2,n2,.48,.455,.12),((-1.25,yr,.72),u2,a2,.50,.455,.10)):
-                o,l,n=[np.array(q,float) for q in(o,l,n)];t=np.array((0,1.,0));solid('seat',[o+l*lg*a+t*la/2*b+n*ep*c for c in(0,1) for a,b in((0,-1),(1,-1),(1,1),(0,1))],[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],SE,False)
-            continue
-        # siège avant : assise, dossier, appuie-tête en écusson sur deux tiges, socle et flanc en plastique
-        coussin((-.30,y,.60),l1,n1,.52,.50,.115,.035,2,((0,.90),(.35,1.),(.80,1.),(1,.90)),(.08,.16),((0,.7),(.5,1.),(1,.6)),SE,centre=TI,mi=.60)
-        coussin((-.38,y,.68),up,av,.585,.50,.105,.050,2,((0,.86),(.28,1.),(.55,1.),(.80,.90),(1,.70)),(.06,.14),((0,.5),(.30,1.15),(.60,1.),(.85,.45),(1,.15)),SE,centre=TI,mi=.56)
-        coussin((-.560,y,1.262),h,f,.250,.250,.085,0,0,((0,.98),(.35,1.),(.75,.88),(1,.72)),(.24,.30),mat=SE)
-        for d in(-.045,.045):rod('seat',(-.540,y+d,1.215),(-.532,y+d,1.300),.0065,MO,6)
-        box('seat',.44,.42,.13,(-.055,y,.545),MO,.025,(0,-math.radians(8),0),seg=1);prism_y('seat',[(-.400,.520),(-.300,.500),(.150,.520),(.190,.580),(.170,.660),(-.200,.635),(-.260,.700),(-.360,.720),(-.420,.660)],y+s*.236,y+s*.262,MO)
-        # banquette : assise large, dossiers séparés, appuie-tête en équerre qui coiffe le dossier
-        coussin((-1.16,yr,.64),l2,n2,.48,.462,.118,.010,2,((0,1.),(.8,1.),(1,.97)),(.07,.13),mat=SE,centre=TI,mi=.68)
-        coussin((-1.25,yr,.72),u2,a2,.500,.452,.098,.012,2,((0,.97),(.6,1.),(1,.93)),(.05,.12),((0,.6),(.5,1.),(1,.5)),SE,centre=TI,mi=.60)
-        b,u,v=[np.array(q,float) for q in((-1.25,yr,.72),u2,a2)];Q=np.array(rpoly([(.020,.515),(.092,.512),(.108,.380),(.155,.372),(.180,.480),(.165,.572),(.050,.580)],.022,3));c=Q.mean(0)
-        loft_rings('seat',[[tuple(b+v*p+u*q+np.array((0,w,0))) for p,q in c+(Q-c)*e] for w,e in((-.128,.72),(-.120,.90),(-.100,1.),(.100,1.),(.120,.90),(.128,.72))],SE,True)
-    if XQX:
-        box('seat',.40,.900,.170,(-.93,0,.555),SE,.02,seg=1)      # marche du plancher sous la banquette
-        box('seat',1.24,1.300,.016,(.02,0,.470),MO,.004,seg=1);box('seat',.86,.920,.016,(-1.03,0,.470),MO,.004,seg=1)      # plancher
-        box('seat',.62,.120,.120,(-.05,0,.545),MO,.02,seg=1)      # console centrale
+        y=s*.335;l1,n1=ax(8)[1],ax(8)[0];up,av=ax(20)
+        bloc((-.300,y,.585),l1,n1,[(0.,.215,0.,.75),(.030,.232,.010,.97),(.20,.240,.018,1.),(.38,.240,.014,1.03),(.47,.234,.006,1.),(.510,.220,0.,.80),(.522,.205,0.,.45)],A,.148)
+        bloc((-.375,y,.665),up,av,[(0.,.205,.0,.9),(.04,.225,.012,1.),(.20,.240,.034,1.),(.36,.238,.030,1.),(.48,.215,.012,.95),(.560,.180,0.,.85),(.585,.150,0.,.5)],A,.148)
+        c=np.array((-.549,y,1.226));u,w=[np.array(q) for q in ax(12)];H=[tuple(c+u*h+lat*(v*b)+w*q*t) for h,b,t in((0.,.088,.7),(.018,.106,1.),(.120,.114,1.),(.205,.092,1.),(.225,.074,.6)) for v,q in((-1.,0.),(-.80,.040),(0.,.050),(.80,.040),(1.,0.),(.80,-.032),(-.80,-.032))];g1_coussin(loft_rings(N,[H[i:i+7] for i in range(0,35,7)],SE),78)
+        for d in(-.045,.045):rod(N,(-.560,y+d,1.195),(-.548,y+d,1.262),.0060,CH,8 if X else 5)
+        # assise : embase, glissières, commande de rehausse, boucle
+        box(N,.42,.400,.090,(-.070,y,.545),NO,.010 if X else 0,(0,-math.radians(6),0),seg=1)
+        for d in(-.17,.17):box(N,.50,.036,.062,(-.080,y+d,.476),NO,0,seg=1)
+        if X:prism_y(N,[(-.380,.560),(-.330,.525),(.130,.545),(.180,.590),(.150,.640),(-.240,.612),(-.300,.660),(-.370,.690)],y+s*.238,y+s*.254,NO);rod(N,(-.160,y+s*.262,.590),(.030,y+s*.262,.612),.0095,NO,8)
+        rod(N,(-.250,y-s*.262,.520),(-.225,y-s*.250,.690),.0080,NO,5);box(N,.030,.026,.060,(-.222,y-s*.249,.705),NO,.004 if X else 0,seg=1);box(N,.014,.018,.004,(-.222,y-s*.249,.7365),RO,0,seg=1)
+        # banquette : une assise et un dossier par place, appuie-tête en équerre
+        yr=s*.2315;l2,n2=ax(5)[1],ax(5)[0];u2,a2=ax(20);B=[(1.,-.02,0.),(1.,.060,0.),(.94,.092,.5),(.70,.094,.4),(.655,.085,0.),(0.,.090,0.)] if not X else [(.97,-.02,0.),(1.,0.,0.),(1.,.060,0.),(.98,.082,.3),(.90,.096,.6),(.74,.095,.5),(.67,.088,.1),(.655,.084,0.),(.64,.088,0.),(0.,.091,0.)]
+        bloc((-1.110,yr,.625),l2,n2,[(0.,.222,0.,.9),(.03,.226,.006,1.),(.36,.227,.008,1.02),(.43,.222,.002,.95),(.455,.212,0.,.6)],B,.158)
+        bloc((-1.165,yr,.700),u2,a2,[(0.,.218,0.,.9),(.03,.224,.004,1.),(.30,.226,.010,1.),(.450,.220,.004,.95),(.485,.206,0.,.6)],B,.158)
+        b,u,v=[np.array(q,float) for q in((-1.165,yr,.700),u2,a2)];Q=np.array([(.020,.495),(.092,.492),(.104,.380),(.150,.372),(.176,.470),(.160,.560),(.055,.570),(.022,.548)]);c=Q.mean(0);g1_coussin(loft_rings(N,[[tuple(b+v*p+u*q+np.array((0,w,0))) for p,q in c+(Q-c)*e] for w,e in((-.122,.80),(-.112,.98),(.112,.98),(.122,.80))],SE),60)
+        # dos de banquette, vu du coffre
+        g1_lame(N,[[tuple(np.array((-1.165,0,.700))+np.array(u2)*h+np.array(a2)*-.022+lat*(s*q)) for q in(0.,.23,.455)] for h in(-.005,.25,.470)],NO,(-3.,0,1.5),pair=False,lisse=False)
+    if X:
+        A0,U_,V_=[np.array(q,float) for q in((-1.165,0,.700),u2,a2)]
+        for s in(1,-1):
+            for i in range(9):
+                for sg in(1,-1):
+                    h0,h1=.030,.440;a_=.02+.05*i+(0. if sg>0 else .10);b_=a_+sg*.10;a_,b_=[min(.440,max(.012,q)) for q in(a_,b_)]
+                    if abs(a_-b_)>.06:g1_sens(mesh_from(N,[tuple(A0+U_*h+V_*-.0232+lat*(s*q)) for q,h in((a_-.0016,h0),(b_-.0016,h1),(b_+.0016,h1),(a_+.0016,h0))],[(0,1,2,3)],[SE],None,False),lambda c,n:-n.x)
+            box(N,.012,.080,.024,tuple(A0+U_*.445+V_*-.026+lat*(s*.33)),NO,.003,seg=1)      # poignée de rabattement
+            L_=[(-1.425,s*ji_fl(S,-1.425,z,.062),z) for z in(1.440,1.150,.830)];g1_sens(mesh_from(N,[(x+d,y,z) for x,y,z in L_ for d in(-.022,.022)],[(2*i,2*i+1,2*i+3,2*i+2) for i in range(2)],[SE],None,True),lambda c,n,s=s:-s*n.y)      # ceinture arrière
+            box(N,.040,.022,.056,(-1.425,s*ji_fl(S,-1.425,1.445,.054),1.445),NO,.006,seg=1)
+    # joues entre la banquette et les passages de roue, plancher de coffre à losanges
+    g1_lame(N,[[(x,y,z) for y in(.455,.60,.655)] for x,z in((-.700,.780),(-1.000,.785),(-1.470,.782))],NO,(-1.,0,3.),lisse=False);g1_lame(N,[[(x,.4560,z) for z in(.600,.782)] for x in(-.700,-1.000,-1.470)],NO,(-1.,0.,.7),lisse=False);g1_lame(N,[[(-.700,y,z) for z in(.600,.780)] for y in(.455,.655)],NO,(1.,0.,.7),lisse=False)
+    g1_lame(N,[[(x,y,.7030) for y in(0.,.23,.4545)] for x in(-1.225,-1.40,-1.545)],SE,(-1.4,0,3.),lisse=False);g1_lame(N,[[(-1.545,y,z) for y in(0.,.23,.4545)] for z in(.7030,.690)],SE,(-3.,0,.7),lisse=False)
+    if X:
+        for i in range(-5,6):
+            for sg in(1,-1):y0=.08*i;a=np.array((-1.250,y0));b=np.array((-1.535,y0+sg*.16));d=np.array((b-a)[::-1]*(1,-1));d=d/np.linalg.norm(d)*.0016;P=[(p[0],max(-.450,min(.450,p[1])),.7038) for p in(a-d,b-d,b+d,a+d)];g1_sens(mesh_from(N,P,[(0,1,2,3)],[NO],None,False),lambda c,n:n.z)
+def ji_planche(S,m,X):
+    """planche verticale et plate : casquette, écran central, deux grands cadrans dans des cadres carrés vissés, barre de maintien, tablette ouverte, boîte à gants, aérateurs ronds cerclés de bronze, climatisation à trois molettes, rangée d'interrupteurs"""
+    NO,SE,TI,CI,BR,RO=ji_mats();SE=m['DK'];CH=m['CH'];BL=m['PL'];N='dash';D=JI_YD;KP=JI_KP;mq=lambda P:[(KP*p[0],*p[1:]) for p in P][::KP];W=np.array(S['geo']['wsi'])
+    b=W[(W[:,2]<1.250)&(W[:,1]>=-1e-6)];b=b[np.argsort(b[:,1])];wx=lambda y:float(np.interp(abs(y),b[:,1],b[:,0]))-.012
+    bas=[(.4320,.7600),(.4700,.7350),(.6400,.7300)]
+    def sec(y,vp,k=0.):
+        x0=wx(min(abs(y),.585));q=[(x0,1.2260),(x0-.045,1.2160),(.520,1.2020),(.4700,1.1880),(.4420,1.1600),(.4280,1.1100),(.4300,1.0640)]
+        q+=([(.4460,1.0530),(.5650,1.0500),(.5650,.9720),(.4500,.9620),(.4260,.9540)] if vp else [(.4300,1.0520),(.4300,1.0350),(.4300,1.0000),(.4300,.9700),(.4260,.9540)])+[(.4180,.9000),(.4180,.8200)]+bas
+        return [(x+k*(x<.55),y,z-k*.4*(z>1.15)+k*.4*(z<.80)) for x,z in q]
+    st=[(-.6480,0,.012),(-.6400,0,0.),(-.36,0,0.),(-.1360,0,0.),(.1360,0,0.),(.1366,1,0.),(.38,1,0.),(.5980,1,0.),(.5986,0,0.),(.6400,0,0.),(.6480,0,.012)]
+    st=[(KP*a,*b_) for a,*b_ in st][::KP]      # tablette et boîte à gants du côté du passager
+    crisp(loft_rings(N,[sec(*s) for s in st],NO),32);bd=lambda u,v,h:(.4300-h,u,v);bg=lambda u,v,h:(.4180-h,u,v)
+    # barre de maintien du passager et son rappel du côté de la porte, têtes de vis creuses
+    def barre(y0,y1,z,x=.4170):
+        y0,y1=sorted((KP*y0,KP*y1))
+        P=[tuple(p) for p in ml_fil([(-.024,-.024,.009),(.026,-.024,.012),(.026,.024,.012),(-.024,.024,.009)],.5 if X else 1.4)];crisp(loft_rings(N,[[(x-a*k,y,z+c*k) for a,c in P] for y,k in((y0,.86),(y0+.006,1.),(y1-.006,1.),(y1,.86))],NO),40)
+        for y in((y0+.034,y1-.034) if y1-y0>.2 else((y0+y1)/2,)):ji_anneau(N,SE,lambda u,v,h:(x-.0262-h,u,v),y,z,[(.0125,-.001),(.0125,.0030),(.0080,.0030),(.0070,-.0004)] if X else [(.0125,-.001),(.0110,.0030),(.0050,.0030)],16 if X else 9)
+    barre(.1420,.6420,1.0280);barre(-.6420,-.5220,1.0280)
+    # boîte à gants : porte et poignée, trait d'airbag
+    g1_relief(N,NO,[ml_fil(mq([(.1700,.7700,.012),(.6150,.7700,.012),(.6150,.9300,.012),(.1700,.9300,.012)]),.5 if X else 1.6)],bg,-.002,.0050,.002 if X else 0.);g1_bloc(N,SE,bg,KP*.3900,.9000,.0420,.0140,.0050,.0056);g1_bloc(N,NO,bg,KP*.3900,.9060,.0380,.0060,.0056,.0110,.001 if X else 0.)
+    if X:g1_bloc(N,SE,lambda u,v,h:(.4335-h*.95,u,1.1100+v),KP*.4500,.0190,.0350,.0024,0.,.0008)
+    # aérateurs d'extrémité : bague de bronze à six encoches, volet rond à lame
+    a=math.radians(12.);e=np.array((math.sin(a),0,math.cos(a)));w=np.array((-math.cos(a),0,math.sin(a)));n=30 if X else 16
+    for s in(1,-1):
+        o=np.array((.4260,s*.5820,1.1330));at=lambda u,v,h,o=o:tuple(o+(0,u,0)+e*v+w*h);ji_anneau(N,NO,at,0.,0.,[(.0600,-.030),(.0590,.0060),(.0560,.0100),(.0520,.0100)],n)
+        ji_anneau(N,BR,at,0.,0.,[(.0540,.0060),(.0540,.0150),(.0510,.0180),(.0450,.0180),(.0420,.0140),(.0420,.0020)],n);g1_plat(N,SE,at,[[(.0420*math.cos(t),.0420*math.sin(t)) for t in np.linspace(0,math.tau,n,endpoint=False)]],.0040)
+        for r in(-.0190,0.,.0190):l=math.sqrt(.0400**2-r*r);g1_bloc(N,NO,at,0.,r,l,.0070 if r else .0045,.0040,.0085 if r else .0130,.001 if X else 0.)
+        if X:
+            for i in range(6):t=math.tau*i/6+.26;d=np.array((math.cos(t),math.sin(t)));f=np.array((-d[1],d[0]));g1_relief(N,NO,[[tuple(d*r+f*q) for r,q in((.0445,-.0030),(.0545,-.0036),(.0545,.0036),(.0445,.0030))]],at,.0130,.0188)
+    # écran central : bloc épais à coins coupés, dalle noire, heure et repères clairs, touches dessous
+    a=math.radians(9.);e2=np.array((math.sin(a),0,math.cos(a)));w2=np.array((-math.cos(a),0,math.sin(a)));o2=np.array((.4080,0.,1.1650));sc=lambda u,v,h:tuple(o2+(0,u,0)+e2*v+w2*h);cc=lambda A,B,c:[(-A+c,-B),(A-c,-B),(A,-B+c),(A,B-c),(A-c,B),(-A+c,B),(-A,B-c),(-A,-B+c)]
+    crisp(loft_rings(N,[[sc(u,v,h) for u,v in cc(A,B,.012)] for A,B,h in((.1080,.0740,-.060),(.1200,.0850,-.024),(.1200,.0850,.0060),(.1170,.0820,.0100))],NO),30);EC,VT,OG,GC=ji_ecr();g1_plat(N,EC,sc,[cc(.1090,.0740,.006)],.0106)
+    g1_txt(N,BL,'10:00',lambda u,v,h:sc(-u,v+.018,h),.0420,.0150,.0112,res=1) if X else g1_plat(N,BL,sc,[[(-.020,.012),(.020,.012),(.020,.024),(-.020,.024)]],.0112)
+    g1_plat(N,BL,sc,[[(-.030,-.0065),(.030,-.0065),(.030,-.0053),(-.030,-.0053)]]+([[(u-.004,-.066),(u+.004,-.066),(u+.004,-.0645),(u-.004,-.0645)] for u in np.linspace(-.078,.078,7)] if X else []),.0112)
+    for s in(1,-1):g1_plat(N,VT if s>0 else OG,sc,[[(s*.066+u,v+.008) for u,v in cc(.0260,.0400,.003)]],.0112)
+    # face centrale : aérateurs à cadre chromé, feux de détresse rouges
+    bc=lambda u,v,h:(.4240-h,u,v);g1_relief(N,NO,[ml_fil([(-.1300,.9150,.014),(.1300,.9150,.014),(.1300,1.0560,.014),(-.1300,1.0560,.014)],.5 if X else 1.6)],bc,-.012,.0070,.003 if X else 0.)
+    for s in(1,-1):
+        g1_bloc(N,SE,bc,s*.0700,1.0240,.0470,.0230,.0070,.0076);q=[(-.0470,-.0230),(.0470,-.0230),(.0470,.0230),(-.0470,.0230)]
+        for v in((-.012,0.,.012) if X else(0.,)):g1_bloc(N,NO,bc,s*.0700,1.0240+v,.0450,.0024,.0070,.0120)
+        g1_relief(N,CH,[[(s*.0700-.0150,1.0180),(s*.0700+.0150,1.0180),(s*.0700+.0150,1.0300),(s*.0700-.0150,1.0300)]],bc,.0100,.0150,.001 if X else 0.);g1_bloc(N,SE,bc,s*.0700,1.0240,.0120,.0035,.0150,.0154)
+    g1_bloc(N,RO,bc,0.,1.0240,.0110,.0260,.0070,.0120,.002 if X else 0.);g1_plat(N,BL,bc,[[(-.0050,1.0200),(.0050,1.0200),(0.,1.0290)]],.0124)
+    # climatisation : trois molettes à bague chromée
+    for u in(.0800,0.,-.0800):
+        ji_anneau(N,NO,bc,u,.9480,[(.0350,.004),(.0345,.0160),(.0320,.0190),(.0300,.0190)],22 if X else 12);ji_anneau(N,CH,bc,u,.9480,[(.0300,.0170),(.0298,.0225),(.0275,.0235),(.0258,.0220),(.0256,.0190)],22 if X else 12);g1_plat(N,SE,bc,[[(u+.0258*math.cos(t),.9480+.0258*math.sin(t)) for t in np.linspace(0,math.tau,22 if X else 12,endpoint=False)]],.0205)
+        g1_plat(N,RO if u==0. else BL,bc,[[(u-.0080,.9440),(u+.0080,.9440),(u+.0080,.9515),(u-.0080,.9515)]] if u==0. or not X else [[(u+.0195*math.cos(t)-.0011,.9480+.0195*math.sin(t)-.0011),(u+.0195*math.cos(t)+.0011,.9480+.0195*math.sin(t)-.0011),(u+.0195*math.cos(t)+.0011,.9480+.0195*math.sin(t)+.0011),(u+.0195*math.cos(t)-.0011,.9480+.0195*math.sin(t)+.0011)] for t in np.linspace(-.7,3.84,9)],.0210)
+    # interrupteurs à bascule dans leur cadre, prise et vide-poche
+    a=math.radians(20.);e3=np.array((math.sin(a),0,math.cos(a)));w3=np.array((-math.cos(a),0,math.sin(a)));o3=np.array((.4080,0.,.8700));sw=lambda u,v,h:tuple(o3+(0,u,0)+e3*v+w3*h);g1_relief(N,NO,[ml_fil([(-.0960,-.0300,.006),(.0960,-.0300,.006),(.0960,.0300,.006),(-.0960,.0300,.006)],.6 if X else 1.6)],sw,-.030,.0080,.002 if X else 0.)
+    for i in range(4):u=-.0660+.0440*i;g1_bloc(N,SE,sw,u,0.,.0180,.0240,.0080,.0086);g1_relief(N,NO,[[(u-.0160,-.0180),(u+.0160,-.0180),(u+.0160,.0180),(u-.0160,.0180)]],sw,.0086,.0150,.003 if X else 0.);g1_plat(N,BL,sw,[[(u-.0045,.0030),(u+.0045,.0030),(u+.0045,.0060),(u-.0045,.0060)]],.0154)
+    for i in range(5 if X else 0):u=-.0880+.0440*i;g1_relief(N,NO,[[(u-.0032,-.0290),(u+.0032,-.0290),(u+.0032,.0290),(u-.0032,.0290)]],sw,.0080,.0200,.0015)
+    ji_anneau(N,NO,bg,.0450,.8080,[(.0155,-.002),(.0155,.0060),(.0125,.0070),(.0110,.0020)],14 if X else 8);g1_bloc(N,SE,bg,-.0300,.8080,.0230,.0085,-.002,.0040)
+    # combiné : casquette, façade noire, deux cadres carrés vissés, écran entre les deux
+    a=math.radians(17.);U=np.array((math.sin(a),0,math.cos(a)));H=np.array((-math.cos(a),0,math.sin(a)));o=np.array((.3900,D,1.1080));cb=lambda u,v,h:tuple(o+(0,u,0)+U*v+H*h);RR=lambda A,B,r:[tuple(p) for p in ml_fil([(-A,-B,r),(A,-B,r),(A,B,r),(-A,B,r)],.4 if X else .9)];G=[[cb(u,v,h) for u,v in RR(A,B,.016)] for A,B,h in((.1720,.0660,-.090),(.1820,.0800,-.040),(.1820,.0800,.0330),(.1795,.0775,.0360),(.1740,.0720,.0360),(.1715,.0695,.0300),(.1700,.0680,.0010))]
+    d=Vector(H);C=Vector(o);ob=loft_rings(N,G,NO,False);g1_sens(ob,lambda c,q:q.dot(d) if abs(q.dot(d))>.6 else (lambda p:q.dot(p)*(1 if max(abs(p.y)/.1755,abs(p.dot(Vector(U)))/.0735)>1. else -1))((c-C)-d*d.dot(c-C)));crisp(ob,34)
+    n=44 if X else 22;R=.0555;DX=.0985;g1_perce(N,SE,cb,RR(.1705,.0685,.016),((DX,0.,R,n),(-DX,0.,R,n)),.0020);bs=lambda u,v,h:cb(u,v,h+.0020)
+    for s in(1,-1):
+        ji_anneau(N,CH,bs,s*DX,0.,[(R+.0030,0.),(R+.0026,.0030),(R,.0030),(R-.0012,-.002)],n)
+        for x,y in((-.0560,-.0560),(.0560,-.0560),(.0560,.0560),(-.0560,.0560)):ji_anneau(N,NO,bs,s*DX+x,y,[(.0072,0.),(.0068,.0030),(.0040,.0030),(.0034,.0006)] if X else [(.0072,0.),(.0060,.0030),(.0020,.0030)],12 if X else 6)
+        if X:g1_ruban_plat(N,CH,bs,[(s*DX+x,y) for x,y in((-.0655,-.0660),(.0655,-.0660),(.0655,.0660),(-.0655,.0660))],.0010,.0006)
+    mt=(NO,SE,RO,RO);q1=g1_cadran(N,bs,DX,0.,R,n,X,prof=-.0140,a0=218.,a1=-8.,tr=10,ai=.10,mats=mt,larg=.0019,src=('rpm',9000.));q2=g1_cadran(N,bs,-DX,0.,R,n,X,prof=-.0140,a0=218.,a1=-38.,tr=8,ai=0.,mats=mt,larg=.0019,src=('kmh',140.));disc=lambda u,v,r,k:[(u+r*math.cos(t),v+r*math.sin(t)) for t in np.linspace(0,math.tau,k,endpoint=False)]
+    g1_plat(N,RO,bs,[q1(k,R*.76,R*.90,.0024) for k in np.linspace(.79,.99,9 if X else 4)],-.0130)
+    for s in(1,-1):g1_plat(N,GC,bs,[disc(s*DX,0.,R*.50,24 if X else 12)],-.0132)
+    g1_plat(N,RO,bs,[[(-DX-.0300+x_,-.0370+y_) for x_,y_ in((-.0020,-.0015),(.0060,.0040),(.0050,.0050),(-.0030,0.))]],-.0130)
+    if X:
+        for k in range(10):w_=math.radians(218.-226.*k/9.);g1_txt(N,RO,str(k),lambda u,v,h,w_=w_:bs(DX-math.cos(w_)*.0335-u,math.sin(w_)*.0335+v,h),.0042 if k!=1 else .0024,.0066,-.0131,res=1)
+        for k in range(8):w_=math.radians(218.-256.*k/7.);g1_txt(N,RO,str(20*k),lambda u,v,h,w_=w_:bs(-DX-math.cos(w_)*.0325-u,math.sin(w_)*.0325+v,h),.0040 if k==0 else .0072 if k<5 else .0098,.0058,-.0131,res=1)
+        g1_txt(N,BL,'x1000r/min',lambda u,v,h:bs(DX-u,-.0220+v,h),.0170,.0028,-.0130,res=1);g1_txt(N,BL,'km/h',lambda u,v,h:bs(-DX-u,-.0180+v,h),.0100,.0036,-.0130,res=1)
+    g1_plat(N,EC,bs,[[(-.0300,-.0560),(.0300,-.0560),(.0300,.0560),(-.0300,.0560)]],.0006);g1_plat(N,BL,bs,[[(-.0220,.0220),(.0220,.0220),(.0220,.0228),(-.0220,.0228)],[(-.0055,-.0140),(.0055,-.0140),(.0055,.0080),(-.0055,.0080)]],.0010)
+    if X:g1_txt(N,BL,'10:00',lambda u,v,h:bs(.0100-u,.0360+v,h),.0170,.0062,.0010,res=1);g1_txt(N,BL,'1234km',lambda u,v,h:bs(-u,-.0480+v,h),.0220,.0050,.0010,res=1);g1_txt(N,BL,'25C',lambda u,v,h:bs(-.0060-u,-.0380+v,h),.0100,.0050,.0010,res=1)
+    S['ckw']=[[tuple(bs(s_*DX+.0190-.0125*i+.0110*a_-.0055,-.0400+.0110*b_,-.0128)) for a_,b_ in((1,0),(0,0),(0,1),(1,1))] for s_ in(1,-1) for i in range(4)]
+    # genouillère et boutons du côté de la porte, trappe
+    bk=lambda u,v,h:(.4180-h,u,v)
+    for i in range(3):g1_relief(N,NO,[mq([(-.6060+.036*i,.9000),(-.5750+.036*i,.9000),(-.5750+.036*i,.9400),(-.6060+.036*i,.9400)])],bk,-.001,.0060,.002 if X else 0.);g1_plat(N,BL,bk,[mq([(-.5940+.036*i,.9180),(-.5870+.036*i,.9180),(-.5870+.036*i,.9220),(-.5940+.036*i,.9220)])],.0064)
+    g1_relief(N,NO,[ml_fil(mq([(-.6150,.7750,.01),(-.1700,.7750,.01),(-.1700,.8850,.01),(-.6150,.8850,.01)]),.6 if X else 1.6)],bk,-.002,.0040,.002 if X else 0.)
+    # sous la planche : fond fermé, vu depuis les pieds
+    g1_lame(N,[[(.6400,y,.7300) for y in(-.640,0.,.640)],[(.7300,y,.8000) for y in(-.640,0.,.640)]],NO,(.3,0,.3),pair=False,lisse=False)
+def g1_ruban_plat(name,mat,at,Q,l,h):
+    """filet fermé de largeur l à la hauteur h, sur le contour Q d'une face"""
+    A=np.array(Q,float);B=np.array(poly_grow(A,-l));k=len(A);V=[at(*p,h) for p in A]+[at(*p,h) for p in B];d=Vector(at(0.,0.,1.))-Vector(at(0.,0.,0.));return g1_sens(mesh_from(name,V,[(i,(i+1)%k,k+(i+1)%k,k+i) for i in range(k)],[mat],None,False),lambda c,n:n.dot(d))
+def ji_volant(S,m,X):
+    """volant gainé à trois branches, inserts clairs, moyeu rond cerclé et emblème inventé ; colonne et commodos (clignotant à droite)"""
+    NO,SE,TI,CI,BR,RO=ji_mats();SE=m['DK'];CH=m['CH'];BL=m['PL'];(c,inc,R0)=JI_VOL;c=np.array(c);t=math.radians(inc);up=np.array((math.cos(t),0,math.sin(t)));nr=np.array((-math.sin(t),0,math.cos(t)));lc=lambda a,b,h:tuple(c+(0,a,0)+up*b+nr*h);N='stw';G=SE
+    n=48 if X else 26;k=12 if X else 7;r1=.0150;crisp(loft_rings(N,[[lc((R0+r1*1.05*math.cos(w))*math.cos(q),(R0+r1*1.05*math.cos(w))*math.sin(q),r1*math.sin(w)) for w in np.linspace(0,math.tau,k,endpoint=False)] for q in np.linspace(0,math.tau,n+1)],G,False),70)
+    H=lambda r:-.026+.026*float(_ss((r-.055)/.095))
+    def lame(P,ma,h0,h1,bis):g1_relief(N,ma,[P],lambda u,v,h:lc(u,v,H(math.hypot(u,v))+h),h0,h1,bis)
+    for s in(1,-1):
+        lame([(s*a,b) for a,b in((.040,-.046),(.095,-.036),(.128,-.026),(.170,-.020),(.172,.012),(.132,.020),(.100,.034),(.040,.050))],NO,-.010,.004,.003 if X else 0.)
+        lame([(s*a,b) for a,b in((.066,-.018),(.108,-.017),(.146,-.009),(.145,.009),(.108,.018),(.066,.022))],SE,.004,.0072,.0012 if X else 0.)
+        lame([(s*a,b) for a,b in((.062,-.0240),(.108,-.0225),(.150,-.0140),(.149,-.0100),(.108,-.0180),(.062,-.0195))],CH,.004,.0068,0.)
+        if X:lame([(s*a,b) for a,b in((.095,-.006),(.119,-.006),(.119,.007),(.095,.007))],NO,.0072,.0105,.0015);[lame([(s*(a+x_),.0005+y_) for x_,y_ in((-.0025,-.0012),(.0025,-.0012),(.0025,.0012),(-.0025,.0012))],BL,.0074,.0076,0.) for a in(.080,.134)]
+    lame([(-.046,-.040),(-.036,-.100),(-.021,-.140),(-.019,-.168),(.019,-.168),(.021,-.140),(.036,-.100),(.046,-.040)][::-1],NO,-.012,.002,.003 if X else 0.);lame([(-.030,-.066),(-.022,-.104),(-.012,-.140),(.012,-.140),(.022,-.104),(.030,-.066)][::-1],TI,.002,.0050,.0015 if X else 0.)
+    k=40 if X else 18;ji_anneau(N,NO,lc,0.,0.,[(.0660,-.052),(.0700,-.020),(.0690,.0040),(.0640,.0120),(.0520,.0160),(.0400,.0170)] if X else [(.0660,-.052),(.0700,-.010),(.0640,.0120),(.0400,.0170)],k,50);ji_anneau(N,CH,lc,0.,0.,[(.0420,.0160),(.0415,.0190),(.0385,.0195),(.0370,.0170)],k);g1_plat(N,NO,lc,[[(.0375*math.cos(a),.0375*math.sin(a)) for a in np.linspace(0,math.tau,k,endpoint=False)]],.0174)
+    # emblème inventé : tête de chamois schématique (deux cornes, un museau)
+    for P in([(-.0035,.0020),(-.0075,.0090),(-.0145,.0150),(-.0200,.0120),(-.0170,.0190),(-.0085,.0185),(-.0010,.0060)],[(.0035,.0020),(.0075,.0090),(.0145,.0150),(.0200,.0120),(.0170,.0190),(.0085,.0185),(.0010,.0060)][::-1],[(-.0085,.0015),(-.0030,-.0190),(.0030,-.0190),(.0085,.0015),(0.,.0030)]):g1_relief(N,CH,[P],lc,.0170,.0192)
+    ax=lambda s_,a_,b_:tuple(c-nr*s_+(0,a_,0)+up*b_);crisp(loft_rings('stcol',[[ax(s_,a_*k1,b_*k1-dz) for a_,b_ in((-.036,-.042),(.036,-.042),(.046,-.010),(.040,.024),(-.040,.024),(-.046,-.010))] for s_,k1,dz in((.050,.86,.004),(.064,1.,.004),(.150,1.08,.008),(.270,1.08,.014))],NO),40)
+    for s,l in((1,.165),(-1,.165)):
+        g1_tige('stcol',NO,[ax(.078,s*.038,.004),ax(.072,s*.095,.010),ax(.062,s*l,.014)],.0062,8 if X else 5,.0092)
+        if X:g1_plat('stcol',BL,lambda u,v,h,s=s:ax(.0575-h,s*(.128+u),.0140+v),[[(-.012,-.0010),(.010,-.0010),(.010,.0010),(-.012,.0010)]],0.)
+    ji_anneau('stcol',CH,lambda u,v,h:(c[0]+.150-h,c[1]+u,c[2]-.090+v),-.065,0.,[(.0125,-.004),(.0125,.0030),(.0080,.0030)],12 if X else 7)
+def ji_console(S,m,X):
+    """console : levier de vitesses à pommeau noir et soufflet à gradins, levier de transfert 2H 4H 4L, frein à main, porte-gobelets ; pédalier, tapis"""
+    NO,SE,TI,CI,BR,RO=ji_mats();CH=m['CH'];BL=m['PL'];N='dash'
+    crisp(loft_rings(N,[[(x,y*b,z) for y,z in((-1.,.4600),(-1.,h-.014),(-.90,h),(.90,h),(1.,h-.014),(1.,.4600))] for x,b,h in((.4300,.110,.790),(.4000,.108,.735),(.3400,.104,.660),(.2900,.100,.632),(.1200,.098,.622),(.0850,.090,.610),(-.1350,.088,.604),(-.1500,.086,.560))],NO),32);top=lambda u,v,h:(v,u,.6240+h)
+    # soufflet du levier : quatre gradins rectangulaires, tige, pommeau
+    b,k=JI_LEV;b=np.array(b);k=np.array(k);RC=lambda A,B,r:[tuple(p) for p in ml_fil([(-A,-B,r),(A,-B,r),(A,B,r),(-A,B,r)],.55 if X else 1.6)];R=[]
+    L=[(0.,.0540,.0480),(.0140,.0530,.0470),(.0150,.0480,.0410),(.0310,.0460,.0390),(.0320,.0370,.0310),(.0480,.0350,.0290),(.0490,.0270,.0220),(.0650,.0240,.0190),(.0660,.0130,.0120),(.0860,.0100,.0095)]
+    for h,A,B in L:p=b+(k-b)*(h/(k-b)[2]);R.append([(p[0]+u,p[1]+v,p[2]) for u,v in RC(A,B,.010 if A>.02 else A*.6)])
+    crisp(loft_rings(N,R,NO),36);d=(k-b)/np.linalg.norm(k-b);rod(N,tuple(b+(k-b)*.28),tuple(k-d*.018),.0062,CH if X else NO,10 if X else 6)
+    pf=[(0.,-.036),(.0110,-.036),(.0140,-.024),(.0215,-.008),(.0250,.006),(.0235,.018),(.0160,.0265),(.0060,.0290),(0.,.0292)] if X else [(0.,-.034),(.0120,-.034),(.0240,-.002),(.0220,.016),(.0100,.028),(0.,.029)];g1_rev(NO,pf,tuple(k),tuple(d),18 if X else 9,60,N);v=np.array((0,1.,0));w=np.cross(d,v);w=w/np.linalg.norm(w);w=w if w[0]<0 else -w;po=lambda u_,v_,h:tuple(k+d*(.0275+h)+v*u_+(-w)*v_)
+    g1_plat(N,BL,po,[[(-.0004+x,-.007),(.0004+x,-.007),(.0004+x,.007),(-.0004+x,.007)] for x in(-.006,0.,.006)]+[[(-.0064,-.0004),(.0064,-.0004),(.0064,.0004),(-.0064,.0004)]],.0022)
+    # levier de transfert
+    g1_relief(N,NO,[[(-.045,-.075),(.045,-.075),(.045,.045),(-.045,.045)]],lambda u,v_,h:(v_,u,.604+h),-.004,.010,.003 if X else 0.);R=[[(x+a,y_,z) for a,y_ in RC(A,B,.008)] for x,z,A,B in((-.020,.612,.040,.032),(-.021,.630,.036,.028),(-.022,.632,.027,.021),(-.024,.650,.024,.018),(-.025,.652,.015,.012),(-.028,.675,.008,.008))];crisp(loft_rings(N,R,NO),36);rod(N,(-.028,0.,.670),(-.034,0.,.715),.0055,NO,6);g1_rev(NO,[(0.,-.022),(.010,-.022),(.0185,-.004),(.0185,.008),(.0100,.0170),(0.,.0175)],(-.036,0.,.733),(-.13,0.,1.),16 if X else 8,60,N)
+    g1_plat(N,BL,lambda u,v_,h:(-.036-.0022+v_,u,.733+.0178+h),[[(-.0010,-.007),(.0010,-.007),(.0010,.007),(-.0010,.007)],[(-.006,-.0008),(.0,-.0008),(.0,.0008),(-.006,.0008)]],.0008)
+    # frein à main à bouton argent, porte-gobelets
+    g1_relief('seat',NO,[[(-.085,-.480),(.085,-.480),(.085,-.150),(-.085,-.150)]],lambda u,v_,h:(v_,u,.560+h),-.10,.006,.006 if X else 0.);g1_tige('seat',NO,[(-.350,-.048,.570),(-.290,-.048,.608),(-.230,-.048,.632)],.0090,8 if X else 5);g1_tige('seat',NO,[(-.235,-.048,.630),(-.170,-.048,.655),(-.095,-.048,.683)],.0150,10 if X else 6);rod('seat',(-.097,-.048,.6825),(-.084,-.048,.6875),.0085,CH,10 if X else 6)
+    for y,x_ in((.042,-.260),(.042,-.345))[:2 if X else 1]:ji_anneau('seat',NO,lambda u,v_,h:(x_+v_,y+u,.566+h),0.,0.,[(.0370,0.),(.0370,.0060),(.0330,.0060),(.0320,-.0350)],20 if X else 10);g1_plat('seat',SE,lambda u,v_,h:(x_+v_,y+u,.566+h),[[(.0320*math.cos(a),.0320*math.sin(a)) for a in np.linspace(0,math.tau,20 if X else 10,endpoint=False)]],.0010)
+    # pédales : embrayage, frein, accélérateur, de gauche à droite
+    for y,wd,h,x,z in((.425,.062,.052,.640,.610),(.325,.066,.052,.640,.610),(.215,.046,.105,.670,.590)):
+        box(N,.012,wd,h,(x,y,z),SE,.003 if X else 0,(0,.40,0),seg=1);g1_tige(N,NO,[(x+.008,y,z+.012),(x+.045,y,z+.100),(x+.055,y,z+.200)],.0060,8 if X else 5)
+        if X:
+            for i in range(5):box(N,.004,wd*.90,.0040,(x-.0070+(i-2)*(h/5)*.40,y,z+(i-2)*(h/5)*.92),NO,0,(0,.40,0),seg=1)
+    for a,b_ in((.13,.455),(-.455,-.13)):g1_lame('seat',[[(x,y,z) for y in(a,(a+b_)/2,b_)] for x,z in((.800,.560),(.740,.470),(.660,.4530),(.22,.4530))],SE,(-.2,0.,1.5),pair=False)
+def ji_divers(S,m,X):
+    """rétroviseur, pare-soleil clairs, plafonnier"""
+    NO,SE,TI,CI,BR,RO=ji_mats();CH=m['CH'];BL=m['PL'];N='dash';to=lambda x,y,e:ji_to(S,x,y,e);s=JI_YD/abs(JI_YD);c=np.array((.375,0.,1.520));yw=.16*-s;fx=np.array((math.cos(yw),-math.sin(yw),0));ly=np.array((math.sin(yw),math.cos(yw),0));Q=[tuple(p) for p in ml_fil([(-.110,-.028,.018),(.110,-.028,.018),(.110,.028,.018),(-.110,.028,.018)],.5 if X else .9)];L_=lambda u,v,h:tuple(c+ly*u+fx*h+np.array((0,0,1.))*v)
+    crisp(loft_rings(N,[[L_(u*k,v*k,h) for u,v in Q] for h,k in((-.004,.96),(-.002,1.),(.012,.98),(.028,.76))],NO),40);g1_plat(N,CH,lambda u,v,h:L_(u*.94,v*.91,-.0040-h),[Q],.0006);rod(N,tuple(c+(.022,0,.010)),(.444,0.,1.592),.0070,NO,8 if X else 5);box(N,.050,.040,.012,(.438,0.,1.600),NO,.003 if X else 0,(0,.4,0),seg=1)
+    for y0,y1 in((.110,.500),(-.500,-.110)):
+        G_=[[(x,y,to(x,y,.020)-e) for x,e in((.415,.004),(.420,.012),(.410,.020),(.340,.021),(.265,.020),(.255,.011),(.265,.004),(.340,.005))] for y in np.r_[y0,np.linspace(y0+.012,y1-.012,6 if X else 4),y1]]
+        for j in(0,-1):G_[j]=[(x+(.338-x)*.10,y,z) for x,y,z in G_[j]]
+        crisp(loft_rings('seat',G_,CI),40)
+    box('seat',.090,.130,.018,(.300,0.,to(.300,0.,.026)),CI,.004 if X else 0,seg=1);box('seat',.036,.082,.012,(-.300,0.,to(-.300,0.,.024)),BL,.003 if X else 0,seg=1)
+def ji_pilote(S,m,X):
+    """place du pilote commun (droite) : tête, dos, mains et pieds lus par les deux jeux"""
+    SUIT=M('suit',(.55,.1,.04),0,.75);HELM=M('helmet',(.8,.79,.75),.1,.22,coat=.8);DK=m['DK'];yd=JI_YD;xh,zh=-.345,1.425;(xw,_,zw)=JI_VOL[0]
+    box('drv',.22,.36,.47,(xh+.088,yd,zh-.42),SUIT,.08,(0,math.radians(-16),0),seg=1);bpy.ops.mesh.primitive_uv_sphere_add(radius=.125,location=(xh,yd,zh),segments=14,ring_count=8);o=bpy.context.object;o.name='helm';o.data.materials.append(HELM);bpy.ops.object.shade_smooth();box('visor',.06,.19,.070,(xh+.111,yd,zh+.005),DK,.02,seg=1)
+    for s in(1,-1):rod('arm',(xh+.035,yd+s*.17,zh-.275),(xw-.02,yd+s*.165,zw+.03),.042,SUIT,8);box('leg',.42,.12,.12,(xh+.31,yd+s*.095,.765),SUIT,.03,seg=1);box('leg',.12,.11,.26,(.420,yd+s*.095,.590),SUIT,.03,seg=1)
+def ji_interieur(S,m,X):
+    for f in(ji_garnitures,ji_sieges,ji_planche,ji_volant,ji_console,ji_divers):f(S,m,X)
+    if EXPORT or os.environ.get('JEU'):ji_pilote(S,m,X)
+JI_TOL=dict(bumper=.0020,bumpr=.0013,gframe=.0020,rail=.0018,bar=.0020,spare=.0022,moteur=.0034,seat=.0031,dash=.0012,stw=.0015,stcol=.0015,capot=.0015,seam=.0010,wiper=.0010,tlb=.0010,badge=.0007)      # écart toléré par pièce (m), un millimètre à défaut
+def ji_allege(S):
+    """Standard (téléphones, Low) : les pièces rapportées perdent les triangles qui ne changent pas leur forme, l'écart de surface, mesuré dans les deux sens, restant sous JI_TOL ; ni la caisse ni la coque étanche, qui doivent plier ensemble"""
+    from mathutils.bvhtree import BVHTree
+    def pt(me):
+        me.calc_loop_triangles();P=np.array([v.co for v in me.vertices]);T=np.array([t.vertices for t in me.loop_triangles]).reshape(-1,3);A,B,C=P[T[:,0]],P[T[:,1]],P[T[:,2]];return np.concatenate([P,(A+B+C)/3,(A+B)/2,(B+C)/2,(C+A)/2]),P,T
+    def ec(a,b,t):
+        for (q,_,_),(_,P,T) in((a,b),(b,a)):
+            if not len(T):return False
+            h=BVHTree.FromPolygons(P.tolist(),T.tolist(),all_triangles=True)
+            if any(h.find_nearest(p,t)[0] is None for p in q[::max(1,len(q)//1000)]):return False
+        return True
+    dg=lambda:bpy.context.evaluated_depsgraph_get();n0=n1=0
+    for o in list(bpy.context.scene.objects):
+        b=o.name.split('.')[0]
+        if o.type!='MESH' or b in('body','coque','volet','porte','helm','drv','arm','leg','visor','Plane') or b.startswith('glass') or o.get('aig'):continue
+        me=bpy.data.meshes.new_from_object(o.evaluated_get(dg()));k=sum(len(p.vertices)-2 for p in me.polygons);n0+=k
+        if k<36:n1+=k;continue
+        o.modifiers.clear();o.data=me;md=o.modifiers.new('d','DECIMATE');a=pt(me);t=JI_TOL.get(b,.0010);lo,hi=.15,1.
+        for _ in range(5):
+            q=(lo+hi)/2;md.ratio=q;bpy.context.view_layer.update();w=bpy.data.meshes.new_from_object(o.evaluated_get(dg()))
+            if ec(a,pt(w),t):hi=q
+            else:lo=q
+            bpy.data.meshes.remove(w)
+        md.ratio=hi;bpy.context.view_layer.update();w=bpy.data.meshes.new_from_object(o.evaluated_get(dg()));o.modifiers.clear();o.data=w;n1+=sum(len(p.vertices)-2 for p in w.polygons)
+    print('ALLEGE ji',n0,'->',n1)
+def ji_caches(S):
+    g1_caches(S)
+    if not XQX:ji_allege(S)
+def ji_habitacle(S,m):
+    """coque étanche, ouvrants doublés, moteur et habitacle du Jimny JB64 (conduite à droite)"""
+    mm_(m)
+    for f in(ji_coque,ji_volets,ji_capot,ji_moteur,ji_interieur):f(S,m,XQX)
 # FIN-JI
 # ---------------------------------------------------------------- rm (Ram 1500 Crew Cab DT) : carrosserie en surfaces continues
 # Même méthode que la Bouseux (pk) : chaque volume est le niveau zéro d'un champ. Le nez et l'arrière sont des contours en plan relevés à plusieurs hauteurs et nappés ;
@@ -8364,7 +9885,10 @@ def sp_near(S,p):
     return sp_nl(S,S['skinT'][0].find_nearest(Vector(p)))
 def sp_rib(S,name,mat,PN,w,off=.002,h=.004,closed=False):
     """ruban conforme (joint, liseré, bande lumineuse) centré sur la courbe : w = largeur ou liste, off = saillie, h = épaisseur"""
-    P,N=PN;n=len(P);V=[];F=[]
+    P,N=PN
+    if not XQX and len(P)>8:      # Standard : points superflus ôtés, flèche sous 0,7 mm
+        k=g1_idx(np.array([tuple(p) for p in P]),.0007,.14);P,N=[P[i] for i in k],[N[i] for i in k];w=[w[i] for i in k] if hasattr(w,'__len__') else w
+    n=len(P);V=[];F=[]
     for i in range(n):
         a,b=(P[i-1],P[(i+1)%n]) if closed else (P[max(i-1,0)],P[min(i+1,n-1)]);t=(b-a).normalized();s=N[i].cross(t).normalized();wi=(w[i] if hasattr(w,'__len__') else w)/2
         for u,q in((-wi,off-h),(-wi,off),(wi,off),(wi,off-h)):V.append(P[i]+s*u+N[i]*q)
@@ -8538,12 +10062,12 @@ def sp_shell(S,mats):
     # creux de plaque : paroi raide sous l'arc, fond qui remonte jusqu'au pli du bouclier
     for q in {w for f in faces(lambda d,y,z,n:(d>3.9)&sp_in(C['PLQ'],y,z)&(n[:,0]<0)) for w in f.verts}:
         q.co.x+=float(sp_plq(np.array([q.co.y]),np.array([q.co.z]))[0])
-    # dessous : ourlet, voûtes et parois des passages de roue, fond plat
-    bm.edges.ensure_lookup_table();bd=[e for e in bm.edges if len(e.link_faces)==1];ho={};mi={};fl={};yi=.50;zf=.150
+    # dessous : ourlet du bord bas ; voûtes et fond plat à part (sp_dessous)
+    bm.edges.ensure_lookup_table();bd=[e for e in bm.edges if len(e.link_faces)==1];ho={};ar={}
     def arch(v):return any(abs(math.hypot((L/2-v.co.x-c[0])/c[2],(v.co.z-c[1])/c[3])-1)<.02 for c in C['ARC']) and v.co.z>.17 and abs(v.co.y)>.6
     for v in {v for e in bd for v in e.verts}:
         s=1 if v.co.y>0 else -1;y=abs(v.co.y);a=arch(v);n=v.normal;h=Vector((n.x,n.y,0));h=h.normalized()*.014 if h.length>1e-4 else Vector((0,0,0))
-        p=v.co-(Vector((0,s*.016,0)) if a else h);ho[v]=bm.verts.new(p);yk=min(abs(p.y),yi);mi[v]=bm.verts.new((p.x,s*yk if abs(p.y)>1e-5 else 0.,p.z+(0 if a else .004)));fl[v]=bm.verts.new((p.x,s*yk,zf)) if a else mi[v]
+        p=v.co-(Vector((0,s*.016,0)) if a else h);ho[v]=bm.verts.new(p);ar[v]=a
     def face(vs,mt):
         q=[a for i,a in enumerate(vs) if a!=vs[i-1]]
         if len(set(q))<3:return
@@ -8552,15 +10076,14 @@ def sp_shell(S,mats):
     nx={}
     for e in bd:
         l=e.link_loops[0];a,b=l.vert,l.link_loop_next.vert;nx[b]=a                                     # sens opposé à la face existante
-        face([b,a,ho[a],ho[b]],0);face([ho[b],ho[a],mi[a],mi[b]],2);face([mi[b],mi[a],fl[a],fl[b]],2)
+        face([b,a,ho[a],ho[b]],0)
     st=next(iter(nx));lp=[st];q=nx[st]
     while q!=st and len(lp)<=len(nx):lp.append(q);q=nx[q]
-    P=[]
-    for v in lp:
-        if not P or (fl[v].co-P[-1].co).length>1e-5:P.append(fl[v])
-    from mathutils.geometry import tessellate_polygon
-    for t in tessellate_polygon([[Vector((v.co.x,v.co.y,0)) for v in P]]):face([P[i] for i in t],2)
-    bmesh.ops.remove_doubles(bm,verts=list(set(ho.values())|set(mi.values())|set(fl.values())),dist=2e-5);bmesh.ops.dissolve_degenerate(bm,edges=bm.edges[:],dist=1e-5)
+    S['bas']=[(tuple(ho[v].co),ar[v]) for v in lp]                                                      # bord bas de la caisse : voûtes et dessous s'y raccordent (sp_dessous)
+    if not XQX:                                                                                         # Standard : fonds noirs des creux de la face avant, points des parties plates ôtés
+        vs=[v for v in bm.verts if v.co.x>1.2 and v.link_faces and all(f.material_index==2 for f in v.link_faces) and not v.is_boundary];es=[e for e in bm.edges if all(f.material_index==2 for f in e.link_faces) and len(e.link_faces)==2 and min(v.co.x for v in e.verts)>1.2]
+        bmesh.ops.dissolve_limit(bm,angle_limit=math.radians(5),use_dissolve_boundaries=False,verts=vs,edges=es,delimit={'MATERIAL'});bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4])
+    bmesh.ops.remove_doubles(bm,verts=list(set(ho.values())),dist=2e-5);bmesh.ops.dissolve_degenerate(bm,edges=bm.edges[:],dist=1e-5)
     bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]);bm.to_mesh(o.data);bm.free();o.data.update()
     print('SPSHELL sommets',len(o.data.vertices),'faces',len(o.data.polygons),'bord ouvert',len(lp),'/',len(nx),flush=True)
     for p in o.data.polygons:p.use_smooth=True
@@ -8576,20 +10099,20 @@ def sp_x(S,m):
         e1=Vector((0,0,1)).cross(n).normalized();return e1,n.cross(e1)
     def ann(name,mat,c,n,r0,r1,h,a0=0.,a1=360.,k=36,lim=None):
         """anneau (ou arc) de rayons r0-r1 et d'épaisseur h, face tournée vers n"""
-        e1,e2=axes(n);k=int(k*QM);V=[];F=[];full=a1-a0>=359.9;N_=k if full else k+1
+        z_=6 if XQX else 4;e1,e2=axes(n);k=int(k*QM*(1 if XQX else .62));V=[];F=[];full=a1-a0>=359.9;N_=k if full else k+1
         for i in range(N_):
             t=math.radians(a0+(a1-a0)*i/k);u=e1*math.cos(t)+e2*math.sin(t);R1=r1
             if lim:                                                    # couronne arrêtée au contour de l'optique
                 w=np.linspace(r0+.001,r1,40);q_=[c+u*float(r) for r in w];g=sp_in(lim,np.array([abs(p.y) for p in q_]),np.array([p.z for p in q_]));R1=float(w[max(int(np.argmin(g))-1,0)]) if not g.all() else r1
-            for r,q in((R1,-h),(R1,-h*.25),(R1-(R1-r0)*.25,0),(r0+(r1-r0)*.25,0),(r0,-h*.25),(r0,-h)):V.append(c+u*r+n*q)
+            for r,q in(((R1,-h),(R1,-h*.25),(R1-(R1-r0)*.25,0),(r0+(r1-r0)*.25,0),(r0,-h*.25),(r0,-h)) if XQX else((R1,-h),(R1,-h*.12),(r0,-h*.12),(r0,-h))):V.append(c+u*r+n*q)
         for i in range(k if full else k):
             j=(i+1)%N_
-            for p in range(5):F.append((6*i+p,6*j+p,6*j+p+1,6*i+p+1))
-        if not full:F+=[tuple(range(6)),tuple(range(6*N_-1,6*N_-7,-1))]
+            for p in range(z_-1):F.append((z_*i+p,z_*j+p,z_*j+p+1,z_*i+p+1))
+        if not full:F+=[tuple(range(z_)),tuple(range(z_*N_-1,z_*N_-z_-1,-1))]
         cm=c-n*h*.5;return orient_faces(mesh_from(name,V,F,[mat],None,True),lambda q,nn:nn.dot(n)*2+nn.dot((q-cm)-n*(q-cm).dot(n))*0+(0 if abs(nn.dot(n))>.3 else nn.dot((q-cm).normalized())*(1 if (q-cm).length>(r0+r1)/2 else -1)))
     def ball(name,mat,c,n,r,h):
         """lentille bombée (calotte de flèche h)"""
-        e1,e2=axes(n);k=int(24*QM);V=[c+n*h];F=[]
+        e1,e2=axes(n);k=int(24*QM*(1 if XQX else .67));V=[c+n*h];F=[]
         for q in(.45,.8,1.):
             for i in range(k):t=2*math.pi*i/k;V.append(c+(e1*math.cos(t)+e2*math.sin(t))*r*q+n*h*(1-q*q))
         for i in range(k):F.append((0,1+i,1+(i+1)%k))
@@ -8641,7 +10164,9 @@ def sp_x(S,m):
             p,_=sp_pj(S,'f',y,.33,sd);box('bar',.03,w,.135,(p.x-.045,sd*y,.330),GB,0,seg=1)
     p,_=sp_pj(S,'f',0,.45);plate(S,'plate',p.x-.006,0,.394,1,.498,.100,PLK,TR)
     # ================= joints : capot, boucliers, portes, trappe, capot moteur =================
-    sm=lambda v,P,w=.0045,sides=(1,-1),cl=False:[sp_rib(S,'seam',SM,sp_c3(S,v,P,sd,.02,cl),w,.0018,.004,cl) for sd in sides]
+    def jt(PN):      # joint : points superflus ôtés
+        P,N=PN;k=g1_idx(np.array([tuple(p) for p in P]),.00012,.12);return [P[i] for i in k],[N[i] for i in k]
+    sm=lambda v,P,w=.0045,sides=(1,-1),cl=False:[sp_rib(S,'seam',SM,jt(sp_c3(S,v,P,sd,.02,cl)) if XQX else sp_c3(S,v,P,sd,.02,cl),w,.0018,.004,cl) for sd in sides]
     sm('t',C['CAPOT']);sm('f',[(.763,.666),(.796,.648),(.842,.625),(.872,.606),(.886,.592)]);sm('s',C['PORTE'],.005);sm('t',[(2.6965,.838),(2.6945,.815),(2.688,.782),(2.676,.746),(2.660,.716)],.005)
     sm('s',[(1.27,.200),(1.395,.205)]);sm('s',[(2.555,.285),(2.70,.292),(2.85,.297),(2.965,.300)])
     sm('s',[(1.205+.076*math.cos(2*math.pi*k/28),.738+.076*math.sin(2*math.pi*k/28)) for k in range(28)],.004,(-1,),True)            # trappe de carburant (côté droit)
@@ -8668,7 +10193,7 @@ def sp_x(S,m):
         F=np.array(dens(B,.002,False),float);n=len(F);G=np.vstack([2*F[0]-F[n-1:0:-1],F,2*F[-1]-F[n-2::-1]]);t=np.arange(-n+1,n)*.002;w=np.exp(-.5*(t/sg)**2);w/=w.sum()
         Q=np.column_stack([np.convolve(G[:,k],w,'same')[n-1:2*n-1] for k in(0,1)]);m=max(2,int(round((n-1)*.002/st)));return [tuple(Q[int(round(i*(n-1)/m))]) for i in range(m+1)]
     for sd in(1,-1):
-        TLI=inset_poly(C['TL'],.004);P,N=sp_c3(S,'r',TLI,sd,.012,True);sp_pat(S,'tl',TS,P,.003,.012,.007,.002)
+        TLI=inset_poly(C['TL'],.004);P,N=sp_c3(S,'r',TLI,sd,.012,True);sp_pat(S,'tl',TS,P,.003,.012 if XQX else .024,.007,.002)
         A=[]
         for B,W in(([(.3640,.7445),(.4152,.7415),(.4755,.7373),(.4908,.7356),(.5060,.7303),(.5212,.7228),(.5366,.7204),(.5757,.7197),(.5915,.7223),(.6075,.7250),(.6237,.7268),(.6481,.7241),(.6729,.7189),(.6944,.7131),(.7060,.7105)],(0.0169,0.0181,0.0175,0.0169,0.0156,0.0144,0.0131,0.0131,0.0131,0.0131,0.0131,0.0131,0.0137,0.0137,0.0088)),
                    ([(.4235,.7022),(.4369,.6977),(.4519,.6924),(.4745,.6892),(.4897,.6897),(.5051,.6953),(.5283,.7015),(.5595,.7024),(.5829,.7005),(.5986,.6957),(.6143,.6895),(.6304,.6854),(.6627,.6845),(.6927,.6876)],(0.0044,0.0106,0.0156,0.0181,0.0156,0.0137,0.0106,0.0106,0.0106,0.0119,0.0119,0.0119,0.0119,0.0069))):
@@ -8723,33 +10248,354 @@ def sp_x(S,m):
     def exo(q,nn,d):                                                                                                    # face du liseré vers l'arrière, chant extérieur vers dehors, chant intérieur vers l'axe
         r=nn.y*q.y+nn.z*(q.z-cz);e=float(sp_dl(np.vstack([EO,EO[:1]]),np.array([q.y]),np.array([q.z]))[0]);return -nn.x*1.5 if d>4.1685 else r if abs(e)<.009 else -r
     orient_faces(loft_rings('exh',[RG(EO,4.03,.97),RG(EO,4.150),mixr(.04,4.168),mixr(.14,4.1755),mixr(.55,4.177),mixr(.86,4.1755),mixr(.97,4.169),mixr(1.,4.158),mixr(1.05,4.130)],AL,caps=False),lambda q,nn:exo(q,nn,L/2-q.x+.024-.30*(q.z-cz)))
-    orient_faces(loft_rings('exh',[mixr(1.04,4.145),RG(EI,4.02,.94)],GB,caps=False),lambda q,nn:-(nn.y*q.y+nn.z*(q.z-cz)))
+    orient_faces(loft_rings('exh',[mixr(1.05,4.1305),RG(EI,4.02,.94)],GB,caps=False),lambda q,nn:-(nn.y*q.y+nn.z*(q.z-cz)))
     B=RG(EI,4.02,.94);k=len(B);orient_faces(mesh_from('exh',B+[(X_(4.02),0,cz)],[(i,(i+1)%k,k) for i in range(k)],[GB],None,True),lambda q,nn:-nn.x)
+# ---- structure et habitacle de l'A110 (guides/sp.md)
+SP_VO=((.050,.375,.740),68.,.172)      # volant : centre, inclinaison du plan de la jante, rayon (repris par habitacle_ck.py)
+class SpPeau:
+    """peau de la caisse interrogée par rayons : demi-largeur du flanc, hauteur du dessus, intérieur ou non"""
+    def __init__(s,S):s.T=S['skinT'][0]
+    def fl(s,x,z,e=0.):h=s.T.ray_cast(Vector((x,2.,z)),Vector((0,-1,0)))[0];return (h.y if h is not None and h.y>0 else 0.)-e
+    def to(s,x,y,e=0.):h=s.T.ray_cast(Vector((x,y,3.)),Vector((0,0,-1)))[0];return (h.z if h is not None else 0.)-e
+    def mur(s,p=.10,o=(-1.80,.25,.90),n=(28,12,9)):
+        """clé mur du jeu : demi-largeur l[x][z], hauteur t[x][|y|] (même format que g1_mur)"""
+        r=lambda v:round(max(0.,float(v)),3);bai=lambda i,j:o[0]+p*i<-.75 and o[1]+p*j<.90      # moteur central : la baie, derrière la cloison des sièges, n'est pas l'habitacle
+        return dict(o=list(o),p=p,n=list(n),l=[0. if bai(i,j) else r(s.fl(o[0]+p*i,o[1]+p*j)) for i in range(n[0]) for j in range(n[1])],t=[r(s.to(o[0]+p*i,p*j)) for i in range(n[0]) for j in range(n[2])])
+SP_PF=[(.629,.857),(.659,.820),(.679,.75),(.699,.65),(.704,.50),(.704,.35),(.702,.25),(.694,.205)]      # joint avant de porte (x, z)
+SP_PB=[(.694,.205),(.489,.210),(.289,.215),(-.011,.225),(-.331,.232),(-.401,.238),(-.436,.252)]           # joint bas
+SP_PR=[(-.436,.252),(-.459,.274),(-.484,.320),(-.510,.380),(-.523,.417),(-.549,.497),(-.571,.5825),(-.5875,.658),(-.601,.733),(-.6075,.805),(-.603,.845),(-.588,.870),(-.566,.890)]      # joint arrière
+def sp_env(P):
+    """enveloppe convexe (x, z) d'un ouvrant : le jeu ne découpe que des contours convexes"""
+    P=sorted(set(P));H=[]
+    for Q in(P,P[::-1]):
+        h=[]
+        for p in Q:
+            while len(h)>1 and (h[-1][0]-h[-2][0])*(p[1]-h[-2][1])-(h[-1][1]-h[-2][1])*(p[0]-h[-2][0])<=1e-9:h.pop()
+            h.append(p)
+        H+=h[:-1]
+    return H
+SP_LAT=[['door',.52]+[v for p in sp_env(SP_PF+SP_PB+SP_PR+[(.604,.888)]) for v in p],['fender',.60]+[v for p in sp_env([(.705,.198),(.835,.198),(1.394,.590),(1.600,.664),(1.620,.760),(1.450,.830),(.900,.900),(.650,.880),(.655,.822)]) for v in p]]
+sp_xf=lambda z:float(np.interp(z,[p[1] for p in SP_PF[::-1]],[p[0] for p in SP_PF[::-1]]));sp_xr=lambda z:float(np.interp(z,[p[1] for p in SP_PR],[p[0] for p in SP_PR]));sp_zb=lambda x:float(np.interp(x,[p[0] for p in SP_PB[::-1]],[p[1] for p in SP_PB[::-1]]))
+sp_xb=lambda z:-.655-.231*(z-.172)                                                                      # cloison derrière les sièges
+def sp_m():return dict(CU=M('spcuir',(.014,.014,.015),0,.60),TI=M('sptissu',(.0135,.0135,.0145),0,.95),AL=M('alumsp',(.20,.205,.21),.7,.48),PI=M('pianosp',(.01,.01,.011),0,.12,coat=1.),BL=M('spbleu',(.012,.11,.36),0,.55),BC=M('spblanc',(.78,.80,.82),0,.45),RO=M('reflsp',(.45,.02,.02),0,.3,emit=(1,.05,.02),es=.15),DK=M('dark',(.008,.008,.008),0,.6))
+def sp_dessous(S,tol):
+    """voûtes et parois des passages de roue, dessous plat : une seule tôle noire vue des deux côtés (objet coqd, envers posé par sp_envers), raccordée à l'ourlet de la caisse"""
+    from mathutils.geometry import tessellate_polygon
+    P=np.array([p for p,_ in S['bas']]);A=[a for _,a in S['bas']];n=len(P);i0=next(i for i in range(n) if A[i]!=A[i-1]);ix=[(i0+i)%n for i in range(n)];K=[];r=[]
+    for k in range(n+1):
+        if k==n or r and A[ix[k]]!=A[r[-1]]:K+=[r[j] for j in g1_idx(P[r],tol,.17)];r=[]
+        if k<n:r.append(ix[k])
+    sg=lambda i:1. if P[i][1]>0 else -1.;mi=[(P[i][0],sg(i)*min(abs(P[i][1]),.50),P[i][2]+(0 if A[i] else .004)) for i in K];fl=[(q[0],q[1],.150) if A[i] else q for i,q in zip(K,mi)];m=len(K);V=[tuple(P[i]) for i in K]+mi+fl;F=[]
+    for a in range(m):
+        b=(a+1)%m;F.append((a,b,m+b,m+a))
+        if A[K[a]] or A[K[b]]:F.append((m+a,m+b,2*m+b,2*m+a))
+    F=[f for f in(tuple(dict.fromkeys(f)) for f in F) if len(f)>2];mesh_from('coqd',V,F,[M('dark',(.008,.008,.008),0,.6)],None,False)
+    Q=[k for k in range(m) if (Vector(fl[k])-Vector(fl[k-1])).length>1e-4];T=tessellate_polygon([[Vector((fl[k][0],fl[k][1],0)) for k in Q]]);orient_faces(mesh_from('coque',[fl[k] for k in Q],[tuple(t) for t in T],[M('dark',(.008,.008,.008),0,.6)],None,False),lambda c,nn:-nn.z)
+def sp_coque(S,m,X):
+    """coque étanche : tablier, auvent, plancher, bas de caisse, joues, cloison derrière les sièges, plage au-dessus du moteur, baie moteur, doublures d'aile ; noire et vue des deux côtés (coqd). Cadres de porte couleur caisse (coque)"""
+    K=S['K'];DK=M('dark',(.008,.008,.008),0,.6);PA=m['PA'];N='coqd';fl,to=K.fl,K.to;L=S['L'];nap=lambda R,lisse=False:g1_lame(N,R,DK,lisse=lisse)
+    wsb=sorted([(y,L/2-d) for d,y in SPC['WSB']]);xw=lambda y:float(np.interp(y,[p[0] for p in wsb],[p[1] for p in wsb]))
+    ys=[0.,.17,.34,.50,.60,.697];zs=[.172,.35,.50,.65,.80]
+    nap([[(.80,y,z) for y in ys]+[(.80,fl(.80,z,.004),z)] for z in zs]);nap([[(.80,y,.80) for y in ys],[(xw(y)-.004,y,to(xw(y)-.004,y,.005)) for y in ys]])      # tablier, auvent
+    ye=fl(.80,.80,.004);T=[(.80,.697,.80),(.80,ye,.80),(.80,ye-.02,to(.80,ye-.02,.004)),(.80,.75,to(.80,.75,.004)),(.80,.697,to(.80,.697,.004))];b=(xw(.697)-.004,.697,to(xw(.697)-.004,.697,.005));nap([T[:3],[T[0],T[3],T[2]]]);nap([[T[0],T[3]],[T[4],T[3]]]);nap([[T[0],T[4]],[b,b]])
+    # plancher, bas de caisse ; pieds avant et milieu : intérieur noir à 75 mm de la tôle
+    xs=[.80,.55,.25,-.05,-.35,-.655];nap([[(x,y,.172) for y in(0.,.30,.60)] for x in xs])
+    xs=[.80,.672,.45,.20,-.05,-.28,-.405,-.52,-.655];nap([[(x,.60,.172),(x,.640,.300),(x,fl(x,.300,.075),.302)] for x in xs])
+    zq=[.302,.40,.52,.64,.76,.845];xi=lambda z:sp_xf(z)-.028;nap([[(x_,fl(x_,min(z,to(x_,.80)-.01),.075),min(z,to(x_,.74,.006))) for x_ in(.80,(.80+xi(z))/2,xi(z))] for z in zq])
+    zq=[.302,.42,.55,.68,.80];R=[]
+    for z in zq:a,c=sp_xr(z)+.030,sp_xb(z);R.append([(a+(c-a)*t,fl(a+(c-a)*t,z,.075+.010*t),z) for t in(0.,.5,1.)])
+    for z,e in((.87,.050),(.9022,.004)):a,c=sp_xr(min(z,.86))+.030,-.80;a=a if z<.9 else -.505;R.append([(a+(c-a)*t,fl(a+(c-a)*t,z,e),z) for t in(0.,.5,1.)])
+    nap(R);nap([[(x,.60,.172),(x,.640,.300),(x,fl(x,.300,.085),.302)] for x in(-.655,sp_xb(.302))])
+    # cloison derrière les sièges, plage au-dessus du moteur jusqu'au bord bas de la lunette
+    nap([[(sp_xb(z),y,z) for y in(0.,.30,.60)]+[(sp_xb(z),fl(sp_xb(z),z,.085),z)] for z in(.172,.302,.42,.55,.68,.80)])
+    rw=[(L/2-d,y) for d,y in SPC['RW'] if d>3.19];yr=lambda x:float(np.interp(-x,[-p[0] for p in rw],[p[1] for p in rw])) if x<-1.11 else 0.;R=[[(-.80,0.,.80),(-.80,.30,.80),(-.80,.60,.80),(-.80,fl(-.80,.80,.085),.80),(-.80,fl(-.80,.87,.050),.87),(-.80,fl(-.80,.9022,.004),.9022)]]
+    zp=lambda x:float(np.interp(-x,[.86,1.30,1.50],[.858,.850,.845]))
+    for x in(-.86,-.95,-1.05,-1.15,-1.25,-1.35,-1.43,-1.50):ye=max(fl(x,.9022),yr(x)+.014);R.append([(x,k*ye,min(zp(x),to(x,k*ye,.05))) for k in(0.,.36,.70,.86)]+[(x,.945*ye,min(zp(x)+.012,to(x,.945*ye,.022))),(x,ye,to(x,ye,.004))])
+    e=[(3.7215,0.),(3.7115,.17),(3.6985,.33),(3.676,.42),(3.656,.462),(3.612,.512)];R.append([(L/2-d,y,to(L/2-d,y,.0045)) for d,y in e]);nap(R)
+    # baie moteur : joues, fond, paroi arrière ; elle finit sous la plage et sous le bord du couvercle
+    X_=[-.86,-1.05,-1.25,-1.45,-1.62,-1.80,-1.955];fz=lambda x:float(np.interp(-x,[.72,1.55,1.955],[.178,.182,.385]));nap([[(x,.470,fz(x)),(x,.470,.60),(x,.470,min(.846,to(x,.470,.006)))] for x in X_]);nap([[(x,y,fz(x)) for y in(0.,.235,.470)] for x in[-.655]+X_]);nap([[(x,.470,z) for z in(.18,.40,.60,.80)] for x in(-.86,-.80)][:1]+[[(sp_xb(z),.470,z) for z in(.18,.40,.60,.80)]])
+    nap([[(-1.955,y,.385) for y in(0.,.235,.470)],[(-1.965,y,.66) for y in(0.,.235,.470)],[(min(-1.985,x_),y,to(min(-1.985,x_),y,.006)) for x_,y in((-2.052,0.),(-2.045,.20),(-1.985,.470))]])
+    # doublures d'aile et cloisons avant, derrière la malle : l'aile ou le bouclier partis, on voit une joue noire et non le vide
+    XA=[.80,.95,1.18,1.40,1.59];nap([[(x,.485,z) for z in(.156,.42,.62)]+[(x,.485,to(x,.485,.055))] for x in XA]);nap([[(1.59,.485+(fl(1.59,z,.005)-.485)*t,z) for t in(0.,.5,1.)] for z in(.17,.35,.52,.66)]+[[(1.59,.485,to(1.59,.485,.055)),(1.59,.60,to(1.59,.60,.006)),(1.59,.70,to(1.59,.70,.006))]]);nap([[(1.59,y,z) for y in(0.,.485)] for z in(.17,.445)])
+    # cadres de porte, couleur caisse : gradin sous le bord de la porte, tout autour de l'ouverture
+    N='coque';G=[(.0030,.0046),(-.0025,.0235),(-.0220,.0255),(-.0280,.0750)];zz=[.2050,.25,.32,.42,.54,.66,.76,.82,.857] if X else [.2050,.25,.36,.50,.66,.78,.857];zm=lambda x,z,e:(x,fl(x,z,e),min(z,to(x,fl(x,z,e),.003)))
+    g1_lame(N,[[zm(.798,z,.0055),zm(.785,z,.030),zm(sp_xf(z)+.016,z,.030),zm(sp_xf(z)+.012,z,.0046)]+[zm(sp_xf(z)+a,z,e) for a,e in G] for z in zz],PA,(.50,2.4,.62),lisse=False)
+    zz=[.252,.32,.40,.50,.60,.70,.77,.82,.86,.887] if X else [.252,.32,.44,.58,.70,.80,.86,.887]
+    g1_lame(N,[[(sp_xr(z)-a,fl(sp_xr(z)-a,z,e),z) for a,e in G] for z in zz],PA,(.05,2.4,.62),lisse=False)
+    xs=[.700,.60,.45,.25,.05,-.15,-.33,-.405,-.440];xs=xs if not X else sorted(xs+[.65,.35,.15,-.05,-.24,-.37],reverse=True);zb=lambda x:sp_zb(min(x,.694))
+    g1_lame(N,[[(x,fl(x,zb(x)-.003,.0046),zb(x)-.003),(x,fl(x,zb(x)+.002,.0235),zb(x)+.002),(x,fl(x,zb(x)+.022,.0255),zb(x)+.022),(x,fl(x,.303,.0290),max(.303,zb(x)+.030)),(x,fl(x,.303,.080),max(.303,zb(x)+.030))] for x in xs],[PA,DK],(.1,2.4,1.6),lisse=False,mi=[0,0,0,1])
+    x0=[(.629,.700),(.60,.690)]
+def sp_doublure(S,m,X):
+    """ciel, montants et tours de vitre : la caisse vue de dedans, 14 mm sous la tôle, de bord de vitre à bord de vitre (aucun jour), en tissu noir"""
+    b=bpy.data.objects['body'];q=sp_m();bm=bmesh.new();bm.from_mesh(b.data);L=S['L'];bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(0,0,.893),plane_no=(0,0,1));bm.normal_update();ws=SPC['WS']+SPC['WSB'][1:];wl=ws+[(a,-y) for a,y in ws[-2:0:-1]]
+    c=np.array([f.calc_center_median() for f in bm.faces]);mt=np.array([f.material_index for f in bm.faces]);nz=np.array([f.normal.z for f in bm.faces]);d=L/2-c[:,0];y=np.abs(c[:,1])
+    k=(mt!=1)&(c[:,0]<.80)&(((c[:,2]>.893)&(c[:,0]>-1.02))|((mt==2)&(c[:,2]>.835)&(nz>.3)&(c[:,0]<-.8)&(c[:,0]>-1.625))|((mt==2)&(c[:,2]>.874)&(y>.55)&(c[:,0]<.62)&(c[:,0]>-.90))|((c[:,2]>.80)&(c[:,0]>.60)&(y>.69)))&((d>1.385)|(y>.69)|sp_in(wl,d,c[:,1]))&(np.abs(nz)>-1)
+    bmesh.ops.delete(bm,geom=[f for f,g in zip(list(bm.faces),k) if not g],context='FACES');bm.normal_update();bo={v for e in bm.edges if len(e.link_faces)==1 for v in e.verts};no={v:v.normal.copy() for v in bm.verts}
+    for v in bm.verts:v.co-=no[v]*(.0035 if v in bo else .014)
+    bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
+    for f in bm.faces:f.material_index=0
+    me=bpy.data.meshes.new('seat');bm.to_mesh(me);bm.free();o=bpy.data.objects.new('seat',me);link(o);me.materials.append(q['TI']);n=sum(len(p.vertices)-2 for p in me.polygons);a=o.modifiers.new('d','DECIMATE');a.ratio=min(1.,(4200 if X else 620)/n);a.use_symmetry=True;a.symmetry_axis='Y'
+    for p in me.polygons:p.use_smooth=True
+def sp_tole(S,name,mat,xs,w,sec,cote=-1.):
+    """doublure emboutie sous une tôle de dessus : rangs xs, demi-largeur w(x), sec(u,t) profondeur sous la peau (u travers, t long, 0 à 1)"""
+    K=S['K'];us=[0.,.16,.32,.46,.60,.72,.80,.88,.94,.985,1.];R=[]
+    for i,x in enumerate(xs):
+        t=i/(len(xs)-1);R.append([(x,u*w(x),K.to(x,u*w(x),sec(u,t))) for u in us])
+    return g1_lame(name,R,mat,(xs[len(xs)//2],0.,-3.),ang=50)
+def sp_ouvrants(S,m,X):
+    """dessous du capot avant et du couvercle arrière, couleur caisse, et leurs gouttières à joint de caoutchouc"""
+    K=S['K'];PA=m['PA'];DK=M('dark',(.008,.008,.008),0,.6);L=S['L']
+    hw=pchip([(L/2-d,y) for d,y in sorted(((1.210,.672),(1.180,.681),(1.050,.670),(.900,.635),(.700,.580),(.500,.515),(.400,.480),(.300,.410),(.235,.300)),reverse=True)])
+    def cr(u,t):      # cadre en caisson de 60 mm, deux nervures en V, champ au ras de la tôle
+        e=min(1-u,.9*min(t,1-t)*2);f=.0050 if e<.02 else .026 if e<.17 else .0065;v=abs(u-(.62-.34*t));return max(f,.022 if v<.07 and .06<t<.94 else 0.)
+    xs=np.linspace(1.030,1.840,17 if X else 11);sp_tole(S,'capot',PA,[float(x) for x in xs],lambda x:float(hw(x))-.010,cr)
+    lw=pchip([(-2.011,.317),(-1.911,.356),(-1.811,.394),(-1.761,.411),(-1.711,.425),(-1.661,.432),(-1.576,.427)]);xs=np.linspace(-2.000,-1.632,13 if X else 8)
+    def cl(u,t):
+        e=min(1-u,1.6*min(t,1-t));return .0050 if e<.03 else .030 if e<.24 else .010
+    sp_tole(S,'volet',PA,[float(x) for x in xs],lambda x:float(lw(x))-.010,cl)
+    # gouttière du couvercle : sous le trait du joint, puis lèvre et joint de caoutchouc
+    J=[(-1.627,0.),(-1.620,.14),(-1.607,.30),(-1.590,.385),(-1.585,.425)]+[(float(x),float(lw(x))) for x in np.linspace(-1.661,-2.000,7)]+[(-2.026,.290),(-2.040,.22),(-2.046,.11),(-2.048,0.)];c=np.array((-1.82,0.));R=[]
+    for x,y in J:p=np.array((x,y));u=c-p;u=u/np.linalg.norm(u);r=[];[r.append((float((p+u*e)[0]),max(0.,float((p+u*e)[1])) if y else 0.,K.to(float((p+u*e)[0]),max(0.,float((p+u*e)[1])),h))) for e,h in((-.004,.0035),(.012,.022),(.040,.026),(.043,.050),(.047,.050))];R.append(r)
+    g1_lame('coque',[r[:4] for r in R],PA,(-1.82,0.,3.),lisse=False);g1_lame('coque',[[(x,y,z+h) for (x,y,z),h in((r[2],.001),(r[2],.014),(r[4],.040),(r[4],0.))] for r in R],DK,(-1.82,0.,3.),lisse=False)
+def sp_porte(S,m,X):
+    """garniture de porte de l'A110 : panneau noir, bandeau couleur caisse à triangle matelassé, poignée chromée dans sa cuvette, sangle de tirage en cuir, accoudoir, haut-parleur rond à lames"""
+    K=S['K'];q=sp_m();PA=m['PA'];CU,TI,AL,BL,DK=[q[k] for k in('CU','TI','AL','BL','DK')];fl=K.fl;N='porte';vis=(0.,-.2,.62)
+    a_=lambda z:sp_xf(max(z,.21))-.013;b_=lambda z:sp_xr(z)+.013;X_=lambda u,z:a_(z)+(b_(z)-a_(z))*u;zb=lambda u:sp_zb(X_(u,.25))+.030;ep=lambda z:float(np.interp(z,[.23,.30,.36,.46,.60,.70,.80,.862,.884],[.034,.042,.052,.050,.044,.050,.054,.060,.017]));zl=lambda u:float(np.interp(u,[.10,.35,.90],[.800,.745,.665]))
+    P=lambda u,z,e=0.:(X_(u,z),fl(X_(u,z),z,ep(z)+e),z);U1=[0.,.05,.10];U2=[.10,.22,.36,.50,.64,.78,.90];U3=[.90,.955,1.];n=3 if not X else 5
+    bas=lambda u,z1:[P(u,zb(u)+(z1-zb(u))*t) for t in np.linspace(0,1,n)];ht=lambda u,z0:[P(u,z0+(.862-z0)*t) for t in((0.,.5,1.) if not X else (0.,.33,.66,1.))]
+    app=lambda u:[P(u,.862),(X_(u,.862),fl(X_(u,.862),.862,.060),.880),(X_(u,.862),fl(X_(u,.862),.884,.0045),.884)]      # appui de vitre
+    for UU in(U1,U3):g1_lame(N,[bas(u,zl(u) if UU is U3 else .80) for u in UU],CU,vis,ang=50);g1_lame(N,[ht(u,zl(u) if UU is U3 else .80) for u in UU],CU,vis,ang=50)
+    g1_lame(N,[bas(u,zl(u)) for u in U2],CU,vis,ang=50);g1_lame(N,[[P(u,zl(u))]+[P(u,zl(u)+(.862-zl(u))*t,.006*(t<.99)) for t in((.03,.5,1.) if not X else (.03,.33,.66,1.))] for u in U2],PA,vis,ang=50);g1_lame(N,[app(u) for u in U1+U2[1:-1]+U3],CU,(0.,.2,1.6),ang=50)
+    zc=[.262,.36,.50,.64,.76,.862,.884];ed=lambda x_,z,e:(x_(z),fl(x_(z),z,e),z)      # chants, couleur caisse
+    for x_,v in((a_,(2.,0.,.6)),(b_,(-2.,0.,.6))):g1_lame(N,[[ed(x_,z,.0040),ed(x_,z,ep(z))] for z in zc],PA,v,lisse=False)
+    g1_lame(N,[[(X_(u,.25),fl(X_(u,.25),zb(u),e),zb(u)) for e in(.0040,.036)] for u in np.linspace(0,1,7)],PA,(0.,.6,-1.5),lisse=False)
+    pose=lambda sd:(lambda x,z,h:(x,sd*fl(x,z,ep(z)+h),z))
+    for sd in(1,-1):
+        at=pose(sd);fe=lambda Q,mat,h0,h1,bis=0.:g1_relief(N,mat,[Q],at,h0,h1,bis)
+        T=[(P(.40,.80)[0],.800),(P(.86,.80)[0],.842),(P(.86,.72)[0],.722),(P(.47,.77)[0],.762)]
+        # triangle matelassé : nappe qui suit la courbe du panneau (un plan laisserait passer le bandeau couleur caisse)
+        if sd>0:
+            B=np.array(T,float);ga=lambda s,t:(B[0]*(1-s)+B[1]*s)*(1-t)+(B[3]*(1-s)+B[2]*s)*t;s_=[0.,.03]+list(np.linspace(0,1,10 if X else 6)[1:-1])+[.97,1.];t_=[0.,.06]+list(np.linspace(0,1,5 if X else 4)[1:-1])+[.94,1.]
+            g1_lame(N,[[at(*ga(a,b),.0125 if 0<i<len(s_)-1 and 0<j<len(t_)-1 else .0030) for j,b in enumerate(t_)] for i,a in enumerate(s_)],CU,vis,ang=40)
+        if X:      # losanges piqués
+            c=.034;x0,x1=min(t[0] for t in T),max(t[0] for t in T);D=[]
+            for i in range(-1,14):
+                for j in range(-1,8):
+                    u,v=x1-(i+.5*(j%2))*c*1.15,.70+j*c*.5;Q=[(u-c*.52,v),(u,v-c*.44),(u+c*.52,v),(u,v+c*.44)]
+                    if sp_in(inset_poly(T,.004),np.array([p[0] for p in Q]),np.array([p[1] for p in Q])).all():D.append(Q)
+            for Q in D:
+                u,v=np.mean(Q,0);o=mesh_from(N,[at(a,b,.0128) for a,b in Q]+[at(u,v,.0154)],[(i,(i+1)%4,4) for i in range(4)],[CU],None,False);g1_sens(o,lambda p,n_,sd=sd:-sd*n_.y)
+        xh=X_(.17,.81);H=[(xh+.052,.800),(xh+.040,.823),(xh-.030,.832),(xh-.062,.816),(xh-.034,.796),(xh+.034,.786)];fe(H,DK,.0065,.0080);fe([(xh-.045,.812),(xh+.030,.803),(xh+.034,.811),(xh-.040,.823)],AL,.006,.021,.002)      # poignée d'ouverture
+        xs=X_(.24,.56);SG=[(.655,.004),(.640,.030),(.575,.038),(.505,.032),(.478,.004)];V=[at(xs+dx-.020*(z-.56)/.1,z,h) for z,h in SG for dx in(-.018,.018)];o=mesh_from(N,V+[at(xs+dx-.020*(z-.56)/.1,z,h-.005) for z,h in SG for dx in(-.018,.018)],[(2*i,2*i+1,2*i+3,2*i+2) for i in range(4)]+[(10+2*i+2,10+2*i+3,10+2*i+1,10+2*i) for i in range(4)]+[(2*i+s,2*i+2+s,12+2*i+s,10+2*i+s) for i in range(4) for s in(0,1)]+[(0,1,11,10),(8,9,19,18)],[CU],None,False)
+        bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]);bm.to_mesh(o.data);bm.free()      # sangle de tirage
+        for z in(.660,.474):fe([(xs-.024-.020*(z-.56)/.1,z-.007),(xs+.024-.020*(z-.56)/.1,z-.007),(xs+.024-.020*(z-.56)/.1,z+.007),(xs-.024-.020*(z-.56)/.1,z+.007)],AL,0.,.008,.002)
+        x0,x1=X_(.40,.53),X_(.84,.53);crisp(loft_rings(N,[[at(x_,z_+dz,h) for h,dz in((-.004,-.045*k),(.030*k,-.038*k),(.044*k,.004),(.034*k,.022),(-.004,.024))] for x_,z_,k in((x0,.505,.4),(x0-.03,.507,1.),(x1+.05,.522,1.),(x1,.525,.5))],CU),50)      # accoudoir
+        if X:g1_relief(N,BL,[[(x0-.03,.5305),(x1+.05,.5455),(x1+.05,.5475),(x0-.03,.5325)]],lambda x,z,h:at(x,z,h),.030,.0365)
+        c=(X_(.115,.36),.375);r=.078;k=26 if X else 14;fe([(c[0]+r*math.cos(t),c[1]+r*math.sin(t)) for t in np.linspace(0,math.tau,k,endpoint=False)],CU,0.,.012,.004);fe([(c[0]+r*.86*math.cos(t),c[1]+r*.86*math.sin(t)) for t in np.linspace(0,math.tau,k,endpoint=False)],DK,.010,.0138)      # haut-parleur
+        for i in((-2,-1,0,1,2) if X else (-1,0,1)):
+            e=np.array((math.cos(1.15),math.sin(1.15)));f=np.array((-e[1],e[0]));l=math.sqrt(max(0.,(r*.84)**2-(i*.026*(1 if X else 1.4))**2));p=np.array(c)+f*i*.026*(1 if X else 1.4);g1_relief(N,AL if i==0 else CU,[[tuple(p-e*l-f*.007),tuple(p+e*l-f*.007),tuple(p+e*l+f*.007),tuple(p-e*l+f*.007)]],at,.012,.0190,.0015)
+def sp_sieges(S,m,X):
+    """sièges baquets monocoques de l'A110 : milieu en microfibre, bourrelets de cuir matelassés en losanges, passage de sangle cerclé d'aluminium, appuie-tête intégré, surpiqûres bleues, supports ajourés, ceintures"""
+    q=sp_m();CU,TI,AL,BL,DK,RO=[q[k] for k in('CU','TI','AL','BL','DK','RO')];N='seat';a=math.radians(23.);u=np.array((-math.sin(a),0,math.cos(a)));w=np.array((math.cos(a),0,math.sin(a)));it=lambda h,A:float(np.interp(h,[r[0] for r in A],[r[1] for r in A]))
+    # dossier : (hauteur, demi-largeur, demi-largeur du milieu, saillie du bourrelet, dos)
+    D=[(0.,.225,.120,.030,-.030),(.06,.240,.128,.060,-.045),(.20,.248,.132,.078,-.050),(.36,.256,.140,.070,-.050),(.48,.270,.150,.040,-.048),(.545,.262,.150,.022,-.046),(.600,.215,.120,.016,-.044),(.655,.158,.092,.014,-.042),(.740,.136,.080,.014,-.040),(.820,.126,.074,.012,-.036),(.868,.104,.060,.006,-.024),(.886,.070,.040,.000,-.004)]
+    dj=lambda h,j:float(np.interp(h,[r[0] for r in D],[r[j] for r in D]));fq=lambda h:float(np.interp(h,[0.,.10,.30,.50,.62,.80,.868,.886],[.050,.060,.062,.054,.046,.060,.050,.030]))
+    def rang(h):W,c,J,e=[dj(h,j) for j in(1,2,3,4)];f=fq(h);return [(0.,f),(c,f),(c+.30*(W-c),f+.62*J),(W-.036,f+J),(W-.010,f+.72*J),(W,f-.028),(W-.022,e),(0.,e)]
+    # assise : (x, dessus, demi-largeur, saillie)
+    A=[(-.505,.300,.235,.060),(-.430,.303,.246,.074),(-.300,.312,.250,.070),(-.170,.326,.250,.054),(-.070,.340,.246,.036),(-.018,.342,.236,.020),(.004,.322,.222,.004),(.006,.296,.205,.000)]
+    aj=lambda x,j:float(np.interp(x,[r[0] for r in A],[r[j] for r in A]))
+    def rangA(x):z,W,J=[aj(x,j) for j in(1,2,3)];c=.150;b=min(z-.030,.225+.07*max(0.,(x+.10)/.11));return [(0.,z),(c,z),(c+.35*(W-c),z+.66*J),(W-.034,z+J),(W-.010,z+.74*J),(W,z-.020),(W-.030,b),(0.,b)]
+    tour=lambda R:[(v,k) for v,k in R]+[(-v,k) for v,k in R[-2:0:-1]]
+    hs=[r[0] for r in D] if not X else sorted([r[0] for r in D]+[.03,.13,.28,.42,.515,.575,.63,.70,.78,.846]);xa=[r[0] for r in A] if not X else sorted([r[0] for r in A]+[-.47,-.365,-.235,-.12,-.042,-.006])
+    def coin(rg):return [[tuple(p) for p in r] for r in(g1_rond(rg,(2,3,4,11,12,13)) if X else rg)]
+    for sd in(1,-1):
+        y0=sd*.375;b0=np.array((-.410,y0,.285));B=lambda h,v,k:tuple(b0+u*h+w*k+np.array((0,v,0)));C=lambda x,v,z:(x,y0+v,z)
+        g1_coussin(loft_rings(N,coin([[B(h,v,k) for v,k in tour(rang(h))] for h in hs]),CU),66);g1_coussin(loft_rings(N,coin([[C(x,v,z) for v,z in tour(rangA(x))] for x in xa]),CU),66)
+        # milieu en microfibre, posé sur le cuir
+        nd=5 if not X else 9;t=[-1.,-.5,0.,.5,1.] if X else [-1.,0.,1.];ho=lambda h:dj(h,2)*.97
+        for h0,h1 in((.015,.572),(.690,.860)):g1_lame(N,[[B(h,v*ho(h),fq(h)+.0030) for v in t] for h in np.linspace(h0,h1,nd if h0<.1 else 4)],TI,(.6,y0,.9),pair=False,ang=60)
+        g1_lame(N,[[C(x,v*.146,aj(x,1)+.0030) for v in t] for x in np.linspace(-.480,-.020,nd)],TI,(-.2,y0,2.),pair=False,ang=60)
+        # passage de sangle : cadre d'aluminium à six pans et fond noir
+        H=lambda k:[(sx*.112*k,.632+(z_-.632)*k) for sx,z_ in((-1,.640),(-.62,.668),(-.30,.655),(.30,.655),(.62,.668),(1,.640),(.80,.610),(.42,.600),(.28,.616),(-.28,.616),(-.42,.600),(-.80,.610))];ab=lambda v,h,k:B(h,v,fq(h)+k);n=12
+        o=mesh_from(N,[ab(*p,e_) for k,e_ in((1.,.0005),(.97,.0090),(.78,.0080),(.74,.0012)) for p in H(k)],[(i+n*r,(i+1)%n+n*r,(i+1)%n+n*(r+1),i+n*(r+1)) for r in range(3) for i in range(n)],[AL],None,False);z_=Vector(w);g1_sens(o,lambda p,q_:q_.dot(z_));g1_plat(N,DK,ab,[H(.75)],.0040)
+        for s in(1,-1):
+            br=lambda h,t,e=0.:(lambda R:(lambda i,f:B(h,s*(R[i][0]*(1-f)+R[i+1][0]*f),R[i][1]*(1-f)+R[i+1][1]*f+e))(1+min(int(t*2),1),t*2-min(int(t*2),1)))(rang(h));ba=lambda x,t,e=0.:(lambda R:(lambda i,f:C(x,s*(R[i][0]*(1-f)+R[i+1][0]*f),R[i][1]*(1-f)+R[i+1][1]*f+e))(1+min(int(t*2),1),t*2-min(int(t*2),1)))(rangA(x))
+            if X:      # losanges piqués des bourrelets
+                for f_,a0,a1,nl in((br,.030,.470,9),(ba,-.440,-.060,8)):
+                    p=(a1-a0)/nl
+                    for i in range(nl):
+                        for j in range(3):
+                            c0=a0+(i+.5)*p;t0=.16+.29*j
+                            for e_,g in((0.,0.),(.5,.145)):
+                                a_,t_=c0+e_*p,t0+g
+                                if a_>a1 or t_>.90 or f_ is br and .285<a_<.40 and t_<.55:continue
+                                Q=[f_(a_-p*.48,t_,.0022),f_(a_,max(.03,t_-.139),.0022),f_(a_+p*.48,t_,.0022),f_(a_,min(.99,t_+.139),.0022)];o=mesh_from(N,Q+[f_(a_,t_,.0085)],[(i_,(i_+1)%4,4) for i_ in range(4)],[CU],None,False);d=Vector(w) if f_ is br else Vector((0,0,1));g1_sens(o,lambda p_,q_,d=d,s=s:q_.dot(d-Vector((0,s*.4,0))))
+                g1_tige(N,BL,[B(h,s*(dj(h,1)-.034),rang(h)[3][1]+.0016) for h in np.linspace(.03,.86,20)],.0013,4);g1_tige(N,BL,[C(x,s*(aj(x,2)-.032),aj(x,1)+aj(x,3)+.0014) for x in np.linspace(-.49,-.02,12)],.0013,4)
+            g1_sens(mesh_from(N,[br(h,t,.0050) for h,t in((.300,.10),(.375,.10),(.385,.42),(.325,.46))],[(0,1,2,3)],[AL],None,False),lambda p_,q_:q_.dot(Vector(w)))      # insert d'aluminium
+            P=[(-.490,.176),(-.090,.176),(-.060,.205),(-.110,.236),(-.440,.240),(-.500,.215)];solid(N,[(x,y0+s*(.196+e_),z) for e_ in(0.,.007) for x,z in P],[tuple(range(6)),tuple(range(11,5,-1))]+[(i,(i+1)%6,6+(i+1)%6,6+i) for i in range(6)],DK,False)      # supports ajourés
+            if X:g1_sens(mesh_from(N,[(x,y0+s*.2045,z) for x,z in((-.40,.190),(-.24,.190),(-.21,.222),(-.37,.224))],[(0,1,2,3)],[AL],None,False),lambda p_,q_:s*q_.y);cyl(N,.010,.006,(-.140,y0+s*.2050,.208),(math.pi/2,0,0),AL,8)
+        # ceinture : sangle du montant milieu à l'assise, boucle rouge côté console
+        T=np.array([(-.640,y0+sd*.300,.930),(-.655,y0+sd*.292,.70),(-.600,y0+sd*.285,.42),(-.500,y0+sd*.268,.215)]);o=mesh_from(N,[tuple(p+np.array((dx,0,0))) for p in T for dx in(-.022,.022)]+[tuple(p+np.array((dx,-sd*.003,0))) for p in T for dx in(-.022,.022)],[(2*i,2*i+1,2*i+3,2*i+2) for i in range(3)]+[(8+2*i+2,8+2*i+3,8+2*i+1,8+2*i) for i in range(3)],[TI],None,False);g1_sens(o,lambda p_,q_,y=y0:q_.y*(-1 if abs(p_.y)<abs(np.interp(-p_.z,-T[:,2],T[:,1]))-.0015 else 1)*(1 if p_.y>0 else -1))
+        box(N,.030,.020,.075,(-.395,y0-sd*.268,.330),CU,.004,(0,-.35,0),seg=1);box(N,.026,.017,.014,(-.383,y0-sd*.268,.368),RO,.002,(0,-.35,0),seg=1)
+def sp_rep(c,n):
+    """repère d'une face tournée vers le conducteur : u vers la gauche, v vers le haut, h vers l'œil"""
+    n=np.array(n,float);n/=np.linalg.norm(n);c=np.array(c,float);e=np.array((0,1.,0));v=np.cross(n,e);v=v if v[2]>0 else -v;v/=np.linalg.norm(v);return lambda a,b,h:tuple(c+e*a+v*b+n*h)
+def sp_ov(a,b,r,n,c=(0.,0.)):return [(c[0]+x,c[1]+y) for x,y in ml_fil([(-a,-b,r),(a,-b,r),(a,b,r),(-a,b,r)],1.6/n)]      # rectangle arrondi (demi-côtés)
+def sp_planche(S,m,X):
+    """planche de l'A110 : dessus gainé à surpiqûres bleues, bouches rondes à étoile, filet d'aluminium devant le passager, écran de sept pouces et ses cinq bascules, aérateurs centraux, commande de climatisation ; combiné numérique à deux cadrans sous sa casquette claire"""
+    K=S['K'];q=sp_m();CU,TI,AL,PI,BL,BC,RO,DK=[q[k] for k in('CU','TI','AL','PI','BL','BC','RO','DK')];N='dash';L=S['L'];wsb=sorted([(y,L/2-d) for d,y in SPC['WSB']]);xw=lambda y:float(np.interp(abs(y),[p[0] for p in wsb],[p[1] for p in wsb]))
+    PR=[(.560,.892),(.500,.884),(.440,.858),(.398,.818),(.374,.770),(.366,.734),(.372,.727),(.372,.716),(.356,.712),(.352,.690),(.360,.678),(.370,.636),(.400,.576),(.460,.536),(.620,.530),(.785,.600)]
+    def sec(y):
+        x0=min(xw(y)-.014,.858);k=max(0.,abs(y)-.60)/.14;c=float(np.exp(-(y/.17)**4));dr=.030*c;P=[(x0,K.to(x0,abs(y),.016)),((x0+.560)/2+.02,min(.898,K.to((x0+.56)/2+.02,abs(y),.018)))]+[(x-dr*(z<.885)*(z>.6)+.050*k*k,z-.030*k*k*(z>.75)) for x,z in PR];return [(x,y,min(z,K.to(x,abs(y),.016))) for x,z in P]
+    ys=[-.738,-.700,-.62,-.48,-.30,-.18,-.11,0.,.11,.18,.30,.48,.62,.700,.738];ys=ys if not X else sorted(ys+[-.66,-.55,-.39,-.24,-.145,-.055,.055,.145,.24,.39,.55,.66]);bout=lambda y,k:[(.60+(x-.60)*k,y,.72+(z-.72)*k) for x,_,z in sec(math.copysign(.738,y))];crisp(loft_rings(N,[bout(-.7455,.45),bout(-.7445,.90)]+[sec(y) for y in ys]+[bout(.7445,.90),bout(.7455,.45)],CU),40)      # joues arrondies
+    xf=lambda y,z:float(np.interp(z,[p[2] for p in sec(y)[2:12]][::-1],[p[0] for p in sec(y)[2:12]][::-1]))
+    for y0,y1 in((-.715,-.135),(.575,.715)):      # filet d'aluminium et surpiqûre
+        Y=np.linspace(y0,y1,9 if X else 5);g1_sens(mesh_from(N,[(xf(y,z)-e,y,z) for y in Y for z,e in((.7245,-.004),(.7235,.0060),(.7135,.0062),(.7125,-.004))],[(4*i+k,4*i+k+1,4*i+5+k,4*i+4+k) for i in range(len(Y)-1) for k in range(3)],[AL],None,False),lambda p,n_:-n_.x+.01*n_.z)
+        if X:g1_tige(N,BL,[(xf(y,.742)-.0012,y,.742) for y in Y],.0014,4)
+    if X:
+        for y in(-.52,-.335,-.150):g1_tige(N,DK,[tuple(np.array(p)+(0,0,.0004)) if i<3 else (p[0]-.0006,p[1],p[2]) for i,p in enumerate(sec(y)[1:7])],.0013,4)      # coutures du dessus
+    # bouches d'air rondes : bague laquée, disque et étoile à quatre branches
+    for y in(.622,-.622):
+        at=sp_rep((xf(y,.800)-.012,y,.800),(-.90,0.,.30));k=28 if X else 14;c=lambda r:[(r*math.cos(t),r*math.sin(t)) for t in np.linspace(0,math.tau,k,endpoint=False)]
+        g1_sens(mesh_from(N,[at(*p,h) for r,h in((.060,-.050),(.060,.004),(.054,.012),(.046,.010),(.044,-.012)) for p in c(r)],[(i+k*r,(i+1)%k+k*r,(i+1)%k+k*(r+1),i+k*(r+1)) for r in range(4) for i in range(k)],[AL],None,True),lambda p,n_,at=at:(lambda C,d:n_.dot(d) if abs(n_.dot(d))>.3 else n_.dot(p-C)*(1 if (p-C).length>.052 else -1))(Vector(at(0,0,0)),Vector(at(0,0,1))-Vector(at(0,0,0))));g1_plat(N,DK,at,[c(.0445)],-.012)
+        for i in range(4):
+            t=math.pi/4+i*math.pi/2;e=np.array((math.cos(t),math.sin(t)));f=np.array((-e[1],e[0]));g1_relief(N,PI,[[tuple(e*.004-f*.004),tuple(e*.042-f*.012),tuple(e*.044),tuple(e*.042+f*.012),tuple(e*.004+f*.004)]],at,-.011,.001,.001 if X else 0.)
+        g1_relief(N,PI,[[(.011*math.cos(t),.011*math.sin(t)) for t in np.linspace(0,math.tau,10,endpoint=False)]],at,-.011,.004)
+    # écran central, bascules, aérateurs, climatisation
+    at=sp_rep((.322,0.,.808),(-.96,0.,.27));at2=lambda a,b,h:at(-a,b,h);g1_relief(N,CU,[sp_ov(.097,.066,.012,3 if X else 1)],at,-.050,.004,.003);g1_relief(N,AL,[sp_ov(.093,.062,.009,3 if X else 1)],at,.002,.0062);g1_relief(N,PI,[sp_ov(.0905,.0595,.008,3 if X else 1)],at,.005,.0074)
+    k=20 if X else 10;ci=lambda r,cx=0.,cy=0.,n=k,a0=0.,a1=math.tau:[(cx+r*math.cos(t),cy+r*math.sin(t)) for t in np.linspace(a0,a1,n,endpoint=False)]
+    g1_plat(N,BL,at,[ci(.022,0.,.002)],.0090);g1_plat(N,DK,at,[ci(.0165,0.,.002)],.0105);g1_plat(N,BC,at,[[(x0,y0),(x1,y0),(x1,y0+.0022),(x0,y0+.0022)] for x0,x1,y0 in((.040,.074,.030),(.040,.066,.018),(.040,.070,.006),(-.074,-.044,.030),(-.066,-.044,.018),(-.012,.012,.046))+(((.040,.060,-.012),(-.072,-.044,.006),(-.060,-.044,-.012),(-.074,.074,-.036)) if X else ())],.0090)
+    a3=sp_rep((.312,0.,.726),(-.90,0.,.42))
+    for i in range(5):
+        y=(i-2)*.0375;g1_relief(N,AL,[[(y-.0165,-.011),(y+.0165,-.011),(y+.0150,.011),(y-.0150,.011)]],a3,-.03,.004);g1_relief(N,RO if i==2 else CU,[[(y-.0130,-.0085),(y+.0130,-.0085),(y+.0120,.0085),(y-.0120,.0085)]],a3,.003,.0085,.0015)
+    a4=sp_rep((.326,0.,.676),(-1.,0.,.05));g1_relief(N,CU,[sp_ov(.106,.032,.022,3 if X else 1)],a4,-.05,.004,.004);g1_plat(N,DK,a4,[sp_ov(.090,.024,.016,3 if X else 1)],.0046)
+    for z in((-.012,0.,.012) if X else (-.008,.008)):g1_relief(N,CU,[[(-.082,z-.0022),(.082,z-.0022),(.082,z+.0022),(-.082,z+.0022)]],a4,.0044,.0120)
+    a5=sp_rep((.334,0.,.606),(-.97,0.,.22));g1_relief(N,CU,[sp_ov(.112,.036,.030,3 if X else 1)],a5,-.06,.003,.004);g1_relief(N,PI,[sp_ov(.100,.027,.025,4 if X else 2)],a5,.002,.0052)
+    for y in(.074,-.074):g1_relief(N,AL,[ci(.0215,y)],a5,.005,.0130,.0012);g1_relief(N,DK,[ci(.0165,y)],a5,.012,.0165,.001);g1_plat(N,BC,a5,[[(y-.0010,.008),(y+.0010,.008),(y+.0010,.0150),(y-.0010,.0150)]],.0178)
+    g1_relief(N,CU,[[(y-.0078,z-.0062),(y+.0078,z-.0062),(y+.0078,z+.0062),(y-.0078,z+.0062)] for y in(-.036,-.018,0.,.018,.036) for z in((-.008,.008) if X else (0.,))],a5,.005,.0076)
+    if X:g1_plat(N,BC,a5,[[(y-.003,z-.001),(y+.003,z-.001),(y+.003,z+.001),(y-.003,z+.001)] for y in(-.036,-.018,0.,.018,.036) for z in(-.008,.008)],.0082)
+    # combiné : casquette, écran à deux cadrans, jonc chromé
+    c0=(.330,.375,.777);nn=(-.942,0.,.335);at=sp_rep(c0,nn);H=[(.142,-.020),(.140,.014),(.122,.044),(.092,.060),(.056,.062),(.024,.053),(0.,.050)];Q=H+[(-a,b) for a,b in H[-2::-1]]+[(-.128,-.046),(-.090,-.056),(.090,-.056),(.128,-.046)];n=len(Q);g=lambda e:[tuple(p) for p in poly_grow(np.array(Q[::-1]),e)][::-1]
+    def bague(L_,mat):
+        A=[np.array(p) for p,_ in L_];o=mesh_from(N,[at(*p,h) for A_,h in zip(A,[h for _,h in L_]) for p in A_],[(i+n*r,(i+1)%n+n*r,(i+1)%n+n*(r+1),i+n*(r+1)) for r in range(len(L_)-1) for i in range(n)],[mat],None,True);return o
+    C_=Vector(at(0.,0.,0.));d_=Vector(at(0.,0.,1.))-C_
+    g1_sens(bague([(Q,0.),(g(.004),.046)],DK),lambda p,n_:n_.dot(C_-p));g1_sens(bague([(Q,-.0010),(g(-.004),.0030),(g(-.007),.0008)],AL),lambda p,n_:n_.dot(d_));g1_sens(bague([(g(.004),.046),(g(.013),.047),(g(.020),.030),(g(.022),-.070)],CU),lambda p,n_:n_.dot(d_)*3*(n_.dot(d_)>.4)+n_.dot(p-C_));g1_plat(N,PI,at,[Q],0.)
+    P=[(.158,.018),(.146,.050),(.108,.078),(.056,.086),(0.,.082),(-.056,.086),(-.108,.078),(-.146,.050),(-.158,.018)];V=[at(a*k_,b*k_+j,h) for k_,j,h in((1.,0.,.058),(1.05,.004,.045),(1.04,.006,-.045),(1.,-.004,-.045),(.97,-.004,.052)) for a,b in P];o=mesh_from(N,V,[(9*r+i,9*r+i+1,9*((r+1)%5)+i+1,9*((r+1)%5)+i) for r in range(5) for i in range(8)]+[(0,9,18,27,36),(44,35,26,17,8)],[AL],None,False);bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]);bm.to_mesh(o.data);bm.free();crisp(o,40)      # lame claire de la casquette
+    G=(PI,DK,BC,RO);kw=dict(n=30 if X else 14,X=X,prof=-.0012,mats=G,fin=.74);g1_plat(N,DK,at,[[(u_+.0525*math.cos(t),v_+.0525*math.sin(t)) for t in np.linspace(0,math.tau,30 if X else 14,endpoint=False)] for u_,v_ in((.074,.002),(-.074,.002))],.0010)
+    for u_,tr,src,ai in((.074,9,('rpm',8000.),.12),(-.074,14,('kmh',260.),0.)):g1_cadran(N,lambda a,b,h:at(a,b,h+.0030),u_,.002,.050,a0=220.,a1=-40.,tr=tr,ai=ai,src=src,larg=.0018,**kw)
+    r_=lambda k_,ra,rb:[(.074-math.cos(math.radians(220-260*k_+s*13))*r,.002+math.sin(math.radians(220-260*k_+s*13))*r) for r,s in((ra,-1),(rb,-1),(rb,1),(ra,1))][::1];g1_plat(N,RO,at,[r_(.90,.0445,.0485)],.0028)      # zone rouge
+    if X:
+        at2=lambda a,b,h:at(-a,b,h)
+        for u_,L_,k_ in((.074,[str(i) for i in range(9)],.68),(-.074,[str(i) for i in range(0,261,40)],.62)):
+            for i,t_ in enumerate(L_):
+                f=i/(len(L_)-1) if u_>0 else i*40/260;w_=math.radians(220-260*f);r=.050*k_;g1_txt(N,BC,t_,lambda a,b,h,u_=u_,w_=w_,r=r:at2(a-u_+math.cos(w_)*r,b+.002+math.sin(w_)*r,h),.0036*len(t_)+.001,.0058,.0030,res=1)
+    g1_plat(N,BL,at,[[(-.012,-.030),(.012,-.030),(.012,.020),(-.012,.020)]],.0018);g1_plat(N,BC,at,[[(a-.007,b),(a+.007,b),(a+.007,b+.0018),(a-.007,b+.0018)] for a,b in((0.,.010),(0.,-.004),(0.,-.018))],.0034)
+def sp_volant(S,m,X):
+    """volant à trois branches et méplat de l'A110 : jante de cuir, repère bleu à midi, branches d'aluminium, branche basse en V, moyeu rond sans marque, bouton rouge, palettes fixes ; colonne et commodos"""
+    q=sp_m();CU,AL,PI,BL,BC,RO,DK=[q[k] for k in('CU','AL','PI','BL','BC','RO','DK')];(c,inc,R)=SP_VO;c=np.array(c);t=math.radians(inc);up=np.array((math.cos(t),0,math.sin(t)));nr=np.array((-math.sin(t),0,math.cos(t)));lc=lambda a,b,h:tuple(c+(0,a,0)+up*b+nr*h);N='stw'
+    n=48 if X else 26;k=10 if X else 6;me=lambda r,w:(r*math.cos(w),max(r*math.sin(w),-.152-.9*(r-R)))
+    crisp(loft_rings('arm',[[lc(*me(R+.0148*math.cos(v),w),.0165*math.sin(v)) for v in np.linspace(0,math.tau,k,endpoint=False)] for w in np.linspace(0,math.tau,n+1)],CU,False),75)      # jante : la vue cockpit pose la sienne, à la section tenue par les mains
+    g1_sens(mesh_from(N,[lc((R+.0168*math.cos(v))*math.sin(w),(R+.0168*math.cos(v))*math.cos(w),.0188*math.sin(v)) for w in(-.045,.045) for v in np.linspace(0,math.tau,10,endpoint=False)],[(i,(i+1)%10,10+(i+1)%10,10+i) for i in range(10)],[BL],None,True),lambda p,n_:n_.dot(p-Vector(lc(0.,R,0.))))
+    fe=lambda Q,mat,h0,h1,b=0.:g1_relief(N,mat,[Q],lc,h0,h1,b);ci=lambda r,cx=0.,cy=0.,n=24 if X else 12:[(cx+r*math.cos(w),cy+r*math.sin(w)) for w in np.linspace(0,math.tau,n,endpoint=False)]
+    for s in(1,-1):
+        fe([(s*a,b) for a,b in((.045,.030),(.095,.032),(.118,.020),(.134,.004),(.134,-.020),(.120,-.025),(.100,-.030),(.045,-.028))],AL,-.012,.0050,.003);fe([(s*a,b) for a,b in((.130,.000),(.1600,-.006),(.1600,-.020),(.130,-.021))],AL,-.0085,.0000,.002);fe([(s*a,b) for a,b in((.118,-.0215),(.134,-.0185),(.134,-.0255),(.104,-.0350),(.060,-.040),(.060,-.030),(.100,-.0265))],AL,-.012,.0075,.0015)
+        fe([(s*a,b) for a,b in((.058,.012),(.108,.016),(.112,-.004),(.060,-.006))],PI,.004,.0085,.001)
+        fe([(s*a,b) for a,b in((.006,-.050),(.040,-.050),(.040,-.100),(.030,-.1445),(0.,-.1445),(0.,-.118),(.013,-.116),(.017,-.100),(.012,-.066))],AL,-.012,.0040,.0015)      # branche basse en V
+        g1_relief(N,AL,[[(s*a,b) for a,b in((.062,-.012),(.110,.008),(.120,.054),(.108,.062),(.094,.032),(.060,.016))]],lc,-.045,-.040,.001)      # palettes
+    crisp(lathe_sp(N,CU,lc,[(.030,-.050),(.060,-.046),(.0640,-.006),(.0600,.010),(.0480,.0150),(.0300,.0165)],28 if X else 14),50);fe(ci(.0305),AL,.012,.0185,.0012);fe(ci(.0265),BL,.018,.0200,.001)
+    fe(ci(.0105,-.066,-.058,12 if X else 8),AL,-.006,.0040);fe(ci(.0088,-.066,-.058,12 if X else 8),RO,.003,.0066,.001);fe([(-.074,-.066),(-.058,-.066),(-.046,-.040),(-.060,-.040)],CU,-.010,-.001)
+    # colonne, carter, commodos
+    N='stcol';e=np.array(lc(0.,0.,-.05));rod(N,tuple(e),tuple(np.array(lc(0.,-.010,-.330))),.030,CU,10);box(N,.140,.105,.100,tuple(np.array(lc(0.,-.012,-.135))),CU,.018,(0,math.radians(90-inc),0),seg=1)
+    for s in(1,-1):g1_tige(N,CU,[lc(s*.045,.006,-.085),lc(s*.105,.016,-.080),lc(s*.160,.024,-.070)],.0065,8 if X else 5,.0085);g1_tige(N,DK,[lc(s*.160,.024,-.070),lc(s*.178,.027,-.066)],.0105,8 if X else 5)
+def lathe_sp(name,mat,at,prof,n):
+    """révolution autour de l'axe h du repère at : prof [(rayon, h)], fermée au bout, tournée vers l'extérieur"""
+    V=[at(r*math.cos(w),r*math.sin(w),h) for r,h in prof for w in np.linspace(0,math.tau,n,endpoint=False)];F=[(i+n*k,(i+1)%n+n*k,(i+1)%n+n*(k+1),i+n*(k+1)) for k in range(len(prof)-1) for i in range(n)]+[tuple(range(n*(len(prof)-1),n*len(prof)))];o=mesh_from(name,V,F,[mat],None,True);C=Vector(at(0,0,prof[0][1]));return g1_sens(o,lambda p,q:q.dot(p-C))
+def sp_console(S,m,X):
+    """console flottante de l'A110 : pont gainé de cuir, touches rondes D, N et R (boîte à double embrayage, sans levier), lève-vitres, démarreur rouge, frein électrique ; bac bas, jambes d'aluminium, porte-gobelet, pédalier et repose-pieds"""
+    q=sp_m();CU,TI,AL,PI,BL,BC,RO,DK=[q[k] for k in('CU','TI','AL','PI','BL','BC','RO','DK')];N='dash'
+    zt=pchip([(-.440,.432),(-.300,.448),(-.100,.476),(.080,.506),(.220,.528),(.330,.520),(.400,.490)]);hw=pchip([(-.440,.076),(-.10,.082),(.18,.090),(.40,.094)]);xs=[-.440,-.425,-.30,-.10,.08,.22,.32,.40];xs=xs if not X else sorted(xs+[-.36,-.20,-.01,.15,.27,.36])
+    crisp(loft_rings(N,[[(x,y*k,z) for y,z in((h,z0-.052),(h,z0-.016),(h-.008,z0-.004),(h-.022,z0),(-h+.022,z0),(-h+.008,z0-.004),(-h,z0-.016),(-h,z0-.052),(-h+.020,z0-.068),(h-.020,z0-.068))] for x in xs for h,z0,k in[(float(hw(x)),float(zt(x))-(.012 if x<-.43 else 0),1.)]],CU),42)
+    at=lambda u,v,h:(v,u,float(zt(v))+h);at2=lambda a,b,h,v0=0.:at(-a,v0+b,h)
+    g1_lame(N,[[(x,y,float(zt(x))+.0022) for y in(-(float(hw(x))-.026),0.,float(hw(x))-.026)] for x in((-.150,-.02,.10,.20,.262) if not X else (-.150,-.08,-.02,.04,.10,.15,.20,.262))],PI,(0.,0.,3.),pair=False,lisse=True)
+    if X:
+        for s in(1,-1):g1_tige(N,BL,[(x,s*(float(hw(x))-.0085),float(zt(x))-.0030) for x in np.linspace(-.42,.37,16)],.0013,4)
+    k=22 if X else 12;ci=lambda r,y,x:[(y+r*math.cos(w),x+r*math.sin(w)) for w in np.linspace(0,math.tau,k,endpoint=False)]
+    for t_,y,x in(('N',0.,.186),('D',.034,.150),('R',-.034,.150)):
+        g1_relief(N,AL,[ci(.0190,y,x)],at,.001,.0085,.0012);g1_relief(N,PI,[ci(.0158,y,x)],at,.0080,.0098)
+        if X:g1_txt(N,BC,t_,lambda a,b,h,y=y,x=x:at(y-a,x+b,h),.0072,.0095,.0118,res=2)
+        else:g1_plat(N,BC,at,[[(y-.003,x-.004),(y+.003,x-.004),(y+.003,x+.004),(y-.003,x+.004)]],.0118)
+    for y in(.013,-.013):g1_relief(N,CU,[[(y-.011,.080),(y+.011,.080),(y+.011,.104),(y-.011,.104)]],at,.002,.0095,.002)
+    g1_relief(N,AL,[ci(.0215,0.,.030)],at,.001,.0060,.001);g1_relief(N,RO,[ci(.0185,0.,.030)],at,.005,.0100,.0015);g1_relief(N,CU,[[(-.013,-.052),(.013,-.052),(.013,-.018),(-.013,-.018)]],at,.002,.0120,.003);g1_relief(N,DK,[[(-.020,-.120),(.020,-.120),(.020,-.075),(-.020,-.075)]],at,.002,.0050,.001)
+    # bac bas et tunnel, jambes d'aluminium, prises
+    crisp(loft_rings(N,[[(x,y,z) for y,z in((h,.174),(h,z0-.02),(h-.014,z0),(h-.024,z0-.004),(h-.030,z0-.034),(-h+.030,z0-.034),(-h+.024,z0-.004),(-h+.014,z0),(-h,z0-.02),(-h,.174))] for x,h,z0 in((-.640,.105,.330),(-.420,.108,.320),(-.10,.110,.290),(.20,.112,.290),(.34,.114,.330),(.46,.116,.420),(.560,.116,.530))],CU),40)
+    for s in(1,-1):
+        P=[(.150,.292),(.215,.292),(.330,.430),(.365,.500),(.300,.500),(.262,.440)];solid(N,[(x,s*(.1135+e),z) for e in(0.,.006) for x,z in P],[tuple(range(6)),tuple(range(11,5,-1))]+[(i,(i+1)%6,6+(i+1)%6,6+i) for i in range(6)],AL,False)
+        P=[(-.445,.318),(-.360,.318),(-.330,.398),(-.400,.400)];solid(N,[(x,s*(.066+e),z) for e in(0.,.008) for x,z in P],[(0,1,2,3),(7,6,5,4)]+[(i,(i+1)%4,4+(i+1)%4,4+i) for i in range(4)],AL,False)
+    box(N,.055,.070,.006,(.090,0.,.262),AL,.001,(0,-.10,0),seg=1);box(N,.030,.060,.008,(.025,0.,.262),PI,.002,seg=1)
+    lathe(N,[(.046,.030),(.046,.038),(.040,.038),(.037,-.020),(0.,-.020)],DK,(-.555,0.,.315),'z',12 if X else 8)      # porte-gobelet
+    # pédales d'aluminium percées, repose-pied, plaque ajourée du passager
+    def plaque(c,d,rx,tr,name=N):
+        a=math.radians(rx);e=np.array((math.sin(a),0,math.cos(a)));n_=np.array((-math.cos(a),0,math.sin(a)));p=lambda u,v,h:tuple(np.array(c)+(0,u,0)+e*v+n_*h);g1_relief(name,AL,[[(-d[0],-d[1]),(d[0],-d[1]),(d[0],d[1]),(-d[0],d[1])]],p,-.006,.002,.0015)
+        if tr:g1_plat(name,DK,p,[[(u-.0045,v-.0045),(u+.0045,v-.0045),(u+.0045,v+.0045),(u-.0045,v+.0045)] for u,v in tr],.0026)
+        return p
+    gr=lambda a,b,s,j=0:[(i*s+(s/2 if j and k%2 else 0),k*s) for k in range(-int(b/s),int(b/s)+1) for i in range(-int(a/s),int(a/s)+1) if abs(i*s+(s/2 if j and k%2 else 0))<a-.004]
+    for c_,d,r in(((.600,.375,.330),(.036,.026),22),((.605,.292,.295),(.021,.070),28),((.660,.520,.300),(.036,.095),36)):plaque(c_,d,r,gr(d[0]-.006,d[1]-.010,.020) if X else [(0.,0.),(0.,.014),(0.,-.014)])
+    for y,z in((.375,.345),(.292,.330)):g1_tige(N,DK,[(.612,y,z),(.680,y,.44),(.780,y,.52)],.008,6)
+    plaque((.640,-.390,.300),(.125,.115),40,gr(.112,.100,.020,1) if X else gr(.10,.09,.040,1));box(N,.020,.24,.10,(.735,-.390,.225),DK,.003,seg=1)
+    g1_lame(N,[[(x,y,.1775) for y in(.130,.350,.585)] for x in(.60,.20,-.20,-.60)],TI,(0.,0.,3.),lisse=False)      # tapis
+def sp_divers(S,m,X):
+    """pare-soleil, plafonnier, rétroviseur intérieur sans cadre, lunette des ceintures"""
+    K=S['K'];q=sp_m();CU,TI,AL,PI,BC,DK=[q[k] for k in('CU','TI','AL','PI','BC','DK')];N='seat'
+    for sd in(1,-1):
+        zz=lambda x,y,e:K.to(x,abs(y),e);Y=[.080,.24,.42];Xx=[.150,.085,.015];V=[(x,sd*y,zz(x,y,.0165+h)) for h in(0.,.0105) for x in Xx for y in Y];f=lambda i,j,k:9*k+3*i+j;F=[(f(i,j,k),f(i+1,j,k),f(i+1,j+1,k),f(i,j+1,k)) for k in(0,1) for i in(0,1) for j in(0,1)];b=[0,1,2,5,8,7,6,3];F+=[(b[i],b[(i+1)%8],b[(i+1)%8]+9,b[i]+9) for i in range(8)];solid(N,V,F,TI,False)
+    box(N,.085,.050,.012,(-.070,0.,K.to(-.070,0.,.024)),CU,.004,seg=1);box(N,.034,.028,.008,(-.082,0.,K.to(-.082,0.,.033)),BC,.002,seg=1)
+    z0=K.to(.150,0.,.020);g1_tige(N,CU,[(.165,0.,z0),(.170,0.,z0-.030),(.158,0.,z0-.062)],.017 if X else .015,10 if X else 6);at=sp_rep((.140,0.,z0-.080),(-.985,.10,-.14))
+    Q=[(.108,-.012),(.102,.020),(.080,.028),(-.080,.028),(-.102,.020),(-.108,-.012),(-.090,-.027),(.090,-.027)];g1_relief(N,CU,[Q],at,-.026,0.,.004);g1_plat(N,CU,lambda a,b,h:at(-a,b,-.026-h),[Q],0.);g1_plat(N,M('chrome',(.62,.63,.65),1.,.08),at,[[(a*.95,b*.93) for a,b in Q]],.0012)
+def sp_pilote(S,m):
+    """place du pilote commun (à gauche) : volume simple dont les deux jeux tirent la tête, le dos, les mains et les pieds (même rôle que g1_pilote)"""
+    if not EXPORT and not os.environ.get('JEU'):return
+    SUIT=M('suit',(.55,.1,.04),0,.75);HELM=M('helmet',(.8,.79,.75),.1,.22,coat=.8);DK=m['DK'];yd=.375;xh,zh=-.460,1.030;xw,_,zw=SP_VO[0]
+    box('drv',.22,.36,.45,(xh+.100,yd,zh-.42),SUIT,.08,(0,math.radians(-18),0),seg=1);bpy.ops.mesh.primitive_uv_sphere_add(radius=.125,location=(xh,yd,zh),segments=14,ring_count=8);o=bpy.context.object;o.name='helm';o.data.materials.append(HELM);bpy.ops.object.shade_smooth();box('visor',.06,.19,.070,(xh+.111,yd,zh+.005),DK,.02,seg=1)
+    for s in(1,-1):rod('arm',(xh+.035,yd+s*.17,zh-.275),(xw-.02,yd+s*.165,zw+.03),.042,SUIT,8);box('leg',.42,.12,.12,(xh+.32,yd+s*.090,.405),SUIT,.03,seg=1);box('leg',.12,.11,.20,(.420,yd+s*.080,.310),SUIT,.03,seg=1)
+def sp_envers():
+    """envers des parois de la coque (coqd) : même nappe retournée, 0,6 mm derrière ; deux faces confondues tromperaient le banc d'étanchéité, qui saute 30 µm après une face vue de dos"""
+    for o in[o for o in bpy.context.scene.objects if o.name.split('.')[0]=='coqd']:
+        me=o.data;n=len(me.vertices);V=[v.co.copy() for v in me.vertices];W=[v.co-v.normal*.0006 for v in me.vertices];F=[tuple(p.vertices) for p in me.polygons];mt=list(me.materials);bpy.data.objects.remove(o);mesh_from('coqd',[tuple(v) for v in V+W],F+[tuple(n+i for i in f[::-1]) for f in F],mt,None,False)
+def sp_habitacle(S,m):
+    """structure et habitacle de l'A110"""
+    X=XQX;mm_(m);S['K']=SpPeau(S);S['mur']=S['K'].mur();sp_dessous(S,.0008 if X else .0065)
+    for f in(sp_coque,sp_doublure,sp_ouvrants,sp_porte,sp_sieges,sp_planche,sp_volant,sp_console,sp_divers):f(S,m,X)
+    sp_envers();sp_pilote(S,m)
 def sp_moteur(S):
     """moteur central arrière de l'A110 (manuel d'utilisation, « compartiment moteur arrière ») : quatre cylindres turbo transversal derrière les sièges, boîte à gauche, silencieux
     devant le bouclier ; pièce cachée 'trunkin', montrée quand le couvercle du coffre (clé lid) s'ouvre ou part. Le bac du coffre est laissé de côté, il cacherait le moteur.
     'malle' : malle avant vide sous le capot. xHigh : cache moteur noir, prises d'air de la cloison et ventilateurs jumeaux, visibles par la lunette"""
-    T=S['skinT'][0];L=S['L'];DK=M('dark',(.008,.008,.008),0,.6);FE=M('bare',(.06,.058,.055),.45,.55);PL=M('dcard',(.045,.043,.041),0,.75);AL=M('alumsp',(.30,.31,.32),.7,.42);N='trunkin';ry=math.pi/2
+    g1_caches(S);T=S['skinT'][0];L=S['L'];DK=M('dark',(.008,.008,.008),0,.6);FE=M('bare',(.06,.058,.055),.45,.55);PL=M('dcard',(.045,.043,.041),0,.75);AL=M('alumsp',(.20,.205,.21),.7,.48);N='trunkin';ry=math.pi/2
     def sk(x,y):
         h=T.ray_cast(Vector((x,y,3)),Vector((0,0,-1)))[0];return h.z if h else .75
     bx=lambda sx,sy,sz,c,mt,b=.008,r=(0,0,0),n=N:box(n,sx,sy,sz,c,mt,b,r,seg=1)
     tb=lambda P,r,mt,n=10:pk_tube(N,mt,P,r,n)
     cy=lambda r,d,c,mt,ax='y',v=16,n=N:cyl(n,r,d,c,{'x':(0,ry,0),'y':(ry,0,0),'z':(0,0,0)}[ax],mt,v)
-    # ---- bac : cloison, joues le long des passages de roue, fond qui monte au-dessus du diffuseur, paroi arrière
-    X=[-.72,-.86,-1.05,-1.25,-1.45,-1.62,-1.80,-1.93];fl=lambda x:float(np.interp(-x,[.72,1.55,1.93],[.175,.18,.37]));yw=.470;V=[];F=[]
-    for x in X:V+=[(x,sd*yw,z) for sd in(-1,1) for z in(fl(x),(fl(x)+sk(x,yw))/2,sk(x,yw)-.030)]
-    for i in range(len(X)-1):
-        a,b=6*i,6*i+6;F+=[(a,b,b+1,a+1),(a+1,b+1,b+2,a+2),(a+4,b+4,b+3,a+3),(a+5,b+5,b+4,a+4),(a,a+3,b+3,b)]
-    k=len(V)-6;q=len(V);V+=[(x,sd*y,z) for sd in(-1,1) for x,y,z in((-1.955,.450,.66),(-2.018,.420,.765))];F+=[(k,k+3,q+2,q),(q,q+2,q+3,q+1),(k+2,k,q),(k+2,q,q+1),(k+5,q+2,k+3),(k+5,q+3,q+2)]
-    c0=len(V);V+=[(-.72,sd*yw,z) for sd in(-1,1) for z in(.175,.95)];F.append((c0,c0+1,c0+3,c0+2));mid=Vector((-1.35,0,.60))
-    orient_faces(mesh_from(N,V,F,[DK],None,False),lambda c,nn:nn.dot(mid-c))
-    bx(.008,1.16,.76,(-.711,0,.550),DK,0)                                                                            # cloison côté habitacle : sans elle le moteur se voit par le pare-brise
     # ---- bloc, culasse, cache en plastique nervuré, carter d'huile
     xm=-1.005;bx(.27,.50,.30,(xm,-.170,.400),FE,.012);bx(.23,.44,.07,(xm,-.170,.225),AL,.010);bx(.25,.49,.105,(xm-.005,-.170,.600),AL,.010)
     for i in range(5):bx(.018,.012,.24,(xm-.140,-.375+.1025*i,.405),FE,0)                                              # nervures du bloc, côté arrière
     bx(.29,.46,.070,(xm+.005,-.170,.690),PL,.022,(0,math.radians(-4),0))
     for i in range(4):bx(.21,.030,.016,(xm+.005,-.320+.10*i,.730),DK,.006,(0,math.radians(-4),0))
     cy(.030,.030,(xm-.085,.010,.735),DK,'z',10);bx(.05,.045,.34,(xm,-.440,.47),PL,.010);cy(.062,.020,(xm-.02,-.455,.300),FE,v=18);cy(.036,.020,(xm-.10,-.455,.440),AL,v=12);cy(.030,.020,(xm+.06,-.455,.520),AL,v=12)      # bouchon, distribution, poulies
+    # ---- courroie d'accessoires autour des trois poulies, alternateur, collecteur d'admission et rampe d'injection côté cloison, collecteur d'échappement, faisceau
+    pu=[(xm-.02,.300,.062),(xm+.06,.520,.030),(xm-.10,.440,.036)];Q=[(x+r_*math.cos(t),z+r_*math.sin(t)) for x,z,r_ in pu for t in np.linspace(0,math.tau,12 if XQX else 8,endpoint=False)]
+    Q=sp_env(Q);n=len(Q);c=Vector((np.mean([q[0] for q in Q]),0,np.mean([q[1] for q in Q])));g=poly_grow(np.array(Q),.005);V=[(x,y,z) for K_,ys in((poly_grow(np.array(Q),.0012),(-.463,-.447)),(g,(-.447,-.463))) for y in ys for x,z in K_]
+    orient_faces(mesh_from(N,V,[(i+n*k,(i+1)%n+n*k,(i+1)%n+n*((k+1)%4),i+n*((k+1)%4)) for k in range(4) for i in range(n)],[DK],None,False),lambda q,nn:nn.y*(-1 if q.y<-.462 else 1)+(nn.x*(q.x-c.x)+nn.z*(q.z-c.z))*1e-3 if abs(nn.y)>.5 else (nn.x*(q.x-c.x)+nn.z*(q.z-c.z))*(1 if any(math.hypot(q.x-a,q.z-b)<.0025+.004 for a,b in[((g[i][0]+g[(i+1)%n][0])/2,(g[i][1]+g[(i+1)%n][1])/2) for i in range(n)]) else -1))
+    cy(.056,.110,(-.885,-.385,.395),AL,v=14);cy(.030,.018,(-.885,-.450,.395),FE,v=12)
+    cy(.032,.40,(-.850,-.170,.640),PL,v=12)
+    for i in range(4):y=-.320+.10*i;tb([(-.850,y,.640),(-.868,y,.612),(-.900,y,.600)],.017,PL,8);tb([(-1.120,y,.590),(-1.165,y,.570),(-1.200,-.185+.35*(y+.170),.560)],.017,FE,8)
+    if XQX:
+        cy(.008,.40,(-1.135,-.170,.664),FE,v=8);tb([(-1.125,-.390,.655),(-1.128,-.170,.652),(-1.120,.060,.660),(-1.060,.200,.610),(-1.020,.300,.592)],.0065,DK,6)
+        for i in range(4):bx(.020,.018,.030,(-1.128,-.320+.10*i,.650),DK,.003);tb([(-1.100,-.320+.10*i,.728),(-1.122,-.300+.10*i,.715),(-1.127,-.290+.10*i,.654)],.0045,DK,6)
+    # ---- face avant : radiateur et ses deux ventilateurs, échangeur devant, durites vers l'arrière (positions estimées)
+    bx(.030,.66,.215,(1.700,0,.300),FE,0,n='coque');bx(.022,.60,.090,(1.735,0,.250),FE,0,n='coque');bx(.016,.66,.215,(1.676,0,.300),DK,0,n='coque')
+    for y in(-.165,.165):cyl('coque',.092,.010,(1.664,y,.300),(0,ry,0),FE,16 if XQX else 10);cyl('coque',.030,.016,(1.660,y,.300),(0,ry,0),DK,8)
+    for sd in(1,-1):pk_tube('coque',DK,[(1.690,sd*.335,.36 if sd>0 else .24),(1.650,sd*.400,.30),(1.560,sd*.440,.24)],.017,8 if XQX else 6)
     # ---- boîte à double embrayage à gauche, différentiel, arbres de roue, traverse et amortisseurs
     cy(.175,.10,(xm-.01,.130,.390),AL,v=20);bx(.27,.23,.27,(xm-.045,.290,.375),AL,.030);bx(.15,.12,.09,(xm-.02,.300,.545),PL,.012);cy(.105,.17,(-1.225,.150,.330),AL,v=18)
     for sd in(1,-1):
@@ -8765,7 +10611,7 @@ def sp_moteur(S):
     tb([(-1.800,0,.435),(-1.870,0,.385),(-1.925,0,.345)],.045,AL)
     # ---- admission : boîtier de filtre, conduits, durites
     bx(.20,.22,.15,(-.900,.330,.690),PL,.018);bx(.21,.23,.012,(-.900,.330,.7705),DK,.004);tb([(-1.000,.330,.700),(-1.110,.250,.705),(-1.195,.080,.665),(-1.205,-.020,.575)],.034,DK,12)
-    tb([(-1.205,-.080,.500),(-1.260,.020,.440),(-1.330,.240,.430),(-1.350,.440,.455)],.030,AL);tb([(-1.120,-.400,.620),(-1.260,-.420,.700),(-1.420,-.300,.690),(-1.520,-.100,.640),(-1.540,.200,.560),(-1.480,.440,.480)],.019,DK,8);tb([(-1.120,.080,.500),(-1.150,.180,.560),(-1.080,.300,.600)],.014,DK,8)
+    tb([(-1.205,-.080,.500),(-1.260,.020,.440),(-1.330,.240,.430),(-1.350,.469,.455)],.030,AL);tb([(-1.120,-.400,.620),(-1.260,-.420,.700),(-1.420,-.300,.690),(-1.520,-.100,.640),(-1.540,.200,.560),(-1.480,.440,.480)],.019,DK,8);tb([(-1.120,.080,.500),(-1.150,.180,.560),(-1.080,.300,.600)],.014,DK,8)
     # ---- malle avant sous le capot : habillage noir qui suit la tôle, bac moquetté, joint, trousse de gonflage, bouchon de lave-glace
     N='malle';CP=M('carpet',(.03,.029,.028),0,.95);xo=[.800,.900,1.040,1.160,1.290,1.420,1.560,1.680,1.800,1.900,1.985];yo=[-.735,-.64,-.52,-.400,-.20,0,.20,.400,.52,.64,.735];nx,ny=len(xo),len(yo);i0,i1,j0,j1=2,6,3,7
     def nez(x):                                                                                                         # demi-largeur de l'habillage : il se resserre avec le nez
@@ -8780,18 +10626,16 @@ def sp_moteur(S):
     V=[tuple(p) for p in P]+[(g.x,g.y,zb) for g in G];orient_faces(mesh_from(N,V,[(i,(i+1)%k,k+(i+1)%k,k+i) for i in range(k)]+[tuple(range(k,2*k))],[CP],None,False),lambda q,nn:nn.z if q.z<zb+.001 else nn.dot(c-q))
     pk_tube(N,PL,[p+Vector((0,0,.006)) for p in P]+[P[0]+Vector((0,0,.006))],.011,8)                                          # joint d'étanchéité
     bx(.17,.34,.085,(1.445,-.150,zb+.045),PL,.022,n=N);bx(.176,.030,.092,(1.445,-.240,zb+.045),AL,.004,n=N);bx(.176,.030,.092,(1.445,-.060,zb+.045),AL,.004,n=N)      # trousse de gonflage et ses sangles
+    zt=sk(.955,-.52)-.045;bx(.150,.200,.040,(.955,-.520,zt),PL,.006,n=N);bx(.110,.030,.012,(.955,-.520,zt+.025),DK,.002,n=N)                                              # batterie sous son couvercle, à droite (position estimée)
+    for x_ in(.905,1.005):cy(.010,.012,(x_,-.460,zt+.026),AL,'z',8,N)
     cy(.032,.030,(.955,.560,sk(.955,.56)-.040),PL,'z',14,N);bx(.050,.10,.022,(1.850,0,sk(1.85,0)-.050),AL,.006,n=N)                                                    # bouchon de lave-glace, gâche du capot
-    if not XQX:return
-    # ---- sous la lunette : cache moteur, cloison et ses deux prises d'air, ventilateurs
-    xs=np.linspace(-1.36,-.725,9);ys=np.linspace(-.56,.56,13);z=lambda x,y:min(.855+.05*float(sstep((abs(y)-.40)/.16)),sk(x,y)-.05);V=[(float(x),float(y),z(x,y)) for x in xs for y in ys];n=len(ys)
-    orient_faces(mesh_from('seat',V,[(i*n+j,i*n+j+1,i*n+n+j+1,i*n+n+j) for i in range(len(xs)-1) for j in range(n-1)],[PL],None,True),lambda c,nn:nn.z)
-    bx(.36,.62,.012,(-1.02,0,.862),CP,.004,n='seat');bx(.022,1.10,.150,(-.722,0,.925),DK,.006,n='seat')
+    # ---- sous la lunette, sur la plage de la coque : deux prises d'air à six pans derrière les sièges, ventilateurs jumeaux
     for y in(-.115,.115):
-        for r,h,mt in((.066,.020,FE),(.052,.024,DK)):cyl('seat',r,h,(-.738,y,.935),(0,ry,0),mt,3)
+        for r,h,mt in((.060,.016,PL),(.048,.019,DK)):cyl('seat',r,h,(-.930,y,.862),(0,0,0),mt,3)
     for sd in(1,-1):
         c=Vector((-1.475,sd*.150,sk(-1.475,.15)-.085));a=math.atan2(sk(-1.40,.15)-sk(-1.55,.15),.15);n_=Vector((-math.sin(a),0,math.cos(a)));u=Vector((math.cos(a),0,math.sin(a)));bx(.250,.285,.016,tuple(c-n_*.014),DK,.004,(0,-a,0),'seat')
-        for r0,r1 in((.104,.112),(.070,.074),(.036,.040)):
-            R=[[tuple(c+u*(r*math.cos(t))+Vector((0,1,0))*(r*math.sin(t))+n_*h) for t in np.linspace(0,2*math.pi,32,endpoint=False)] for r,h in((r1,0),(r1,.010),(r0,.010),(r0,0))];loft_rings('seat',R,FE,caps=False)
+        for r0,r1 in((.104,.112),(.070,.074),(.036,.040)) if XQX else((.104,.112),):
+            R=[[tuple(c+u*(r*math.cos(t))+Vector((0,1,0))*(r*math.sin(t))+n_*h) for t in np.linspace(0,2*math.pi,32 if XQX else 14,endpoint=False)] for r,h in((r1,0),(r1,.010),(r0,.010),(r0,0))];loft_rings('seat',R,FE,caps=False)
         for i in range(9):
             t=2*math.pi*i/9;e=u*math.cos(t)+Vector((0,1,0))*math.sin(t);w=n_.cross(e);solid('seat',[tuple(c+e*r+w*(q+.25*r)+n_*h) for r in(.020,.106) for q,h in((-.004,.001),(.004,.001),(.004,.008),(-.004,.008))],[(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7),(4,5,6,7),(3,2,1,0)],FE,False)
         cyl('seat',.026,.018,tuple(c+n_*.006),(0,-a,0),FE,8)
@@ -18675,6 +20519,645 @@ def g1_capot(S,m,X):
         R.append(r)
     g1_lame('capot',R,m['PA'],(1.2,0.,-3.),lisse=True,ang=24)
 # G1-BLOCK-END
+# HTI-BLOCK-BEGIN
+# ---------------------------------------------------------------- la Puce (ht), compacte sportive trois portes de 2003 : coque étanche, compartiment moteur, V6 étroit transversal et habitacle
+# La carrosserie (HtSkin, ht_x) ne change pas. Méthode et outils de g1 (g1_lame, g1_relief…), géométrie propre, relevée sur une trentaine de photos d'une trois portes à volant à gauche, calées sur les cotes de la caisse.
+# Repère : x vers le nez, origine au milieu de la longueur, y vers la gauche, z en haut, sol à z = 0
+HTI_TAB,HTI_ZF=.845,.225      # tablier (x) et plancher (z)
+HTI_CAPOT=[(.860,.7220),(1.200,.7120),(1.600,.6920),(1.780,.6740),(1.825,.6670),(2.020,.6400)]      # capot découpé en jeu : (x, demi-largeur), sur le joint dessiné
+HTI_OX=[(0.,1.0030),(.15,1.0010),(.30,.9930),(.38,.9820),(.46,.9680),(.58,.9290),(.655,.8860)]      # bord arrière du capot, devant le joint du pare-brise : (|y|, x)
+HTI_JAV=[(.2700,.7450),(.2850,.7620),(.5500,.7730),(.8600,.7700),(.9100,.7580)]      # joints avant et arrière de porte (z, x), du bas de porte à la vitre
+HTI_JAR=[(.2700,-.3600),(.2800,-.4100),(.3150,-.4550),(.4000,-.4870),(.5200,-.5010),(.8000,-.5060),(.9000,-.5250),(.9280,-.5250)]
+HTI_HAY=[(.905,-1.776),(.975,-1.762),(1.30,-1.575),(1.335,-1.545)]      # joint du hayon sur le flanc (z, x)
+HTI_BAS=[(.6120,.4550),(.6220,.4780),(.6400,.4920),(.6900,.5060),(.7750,.5130),(.8580,.5300),(.8860,.5480)]      # bord du hayon entre les feux (z, demi-largeur)
+def hti_capar():
+    """bord arrière du capot, creux vu de dessus : (x, |y|) du milieu au coin, enveloppe concave"""
+    f=pchip(HTI_OX);P=[(float(f(v)),v) for v in(0.,.15,.25,.32,.38,.44,.50,.55,.60,.655)]+[(.860,.7220)];H=[]
+    for p in P:
+        while len(H)>1 and (H[-1][0]-H[-2][0])*(p[1]-H[-2][1])<=(p[0]-H[-2][0])*(H[-1][1]-H[-2][1]):H.pop()
+        H.append(p)
+    return H
+def hti_flanc(K):
+    """demi-largeur de la caisse à (x, z), par dichotomie dans le champ ; valeurs gardées en mémoire"""
+    C={}
+    def f(x,z,e=0.):
+        k=(round(float(x),5),round(float(z),5))
+        if k not in C:
+            y=np.arange(.95,.30,-.01);v=K(np.stack([0*y+k[0],y,0*y+k[1]],1))<0;i=int(v.argmax()) if v.any() else 0;a,b=y[i],y[max(i-1,0)]
+            for _ in range(16):m_=(a+b)/2;a,b=(m_,b) if float(K(np.array([(k[0],m_,k[1])]))[0])<0 else (a,m_)
+            C[k]=a
+        return C[k]-e
+    return f
+def hti_gate(S=None,K=None):
+    """hayon découpé en jeu : x limite, puis (hauteur, demi-largeur) de bas en haut, sur les joints dessinés"""
+    K=K or HtSkin();fl=hti_flanc(K);jx=lambda z:float(np.interp(z,*zip(*HTI_HAY)));P=[(z,y) for z,y in HTI_BAS[:4]]+[(z,round(fl(jx(z),z),4)) for z in(.905,.975,1.05,1.14,1.22,1.30,1.335)];t=lambda y:float(K.hit(np.array([(-1.49,max(y,.0005),0.)]),(0,0,1))[0,2])
+    P=[(P[0][0]-.0015,P[0][1])]+P[1:]+[(round(t(y),4),y) for y in(.545,.525,.45,.30,.15)];Q=[]      # contour convexe, hauteurs croissantes
+    for p in P:
+        if Q and p[0]<=Q[-1][0]+1e-4:continue
+        while len(Q)>1 and (Q[-1][0]-Q[-2][0])*(p[1]-Q[-2][1])-(p[0]-Q[-2][0])*(Q[-1][1]-Q[-2][1])>=0:Q.pop()
+        Q.append(p)
+    return (-1.4900,)+tuple(Q)
+HTI_LAT=[['door',.560]+[v for z,x in HTI_JAV+HTI_JAR[::-1] for v in(x,z)],
+ ['fender',[v for p in((.7600,.7480),(.8000,.7330),(.8600,.7215),(1.825,.6665),(1.960,.6550)) for v in p]]+[v for p in((.7500,.5450),(1.8450,.6085),(1.9300,.6300),(1.9550,.7000),(1.9000,.7900),(1.7000,.9000),(1.2000,.9700),(.7500,.9700)) for v in p]]
+def hti_mats(m):
+    """matières de l'habitacle : plastique grené, cuir, moquette, aluminium brossé, écran éteint, noir brillant"""
+    return dict(P=M('ht_plas',(.0165,.0165,.0175),0,.82),C=M('ht_cuir',(.0200,.0200,.0210),0,.50),Q=M('ht_moq',(.0200,.0205,.0220),0,.97),A=M('ht_alu',(.40,.41,.42),.80,.42),E=M('ht_ecran',(.050,.105,.070),0,.30),R=M('suit',(.55,.1,.04),0,.75),W=m['PL'],H=m['CH'],PA=m['PA'])
+def hti_mi(obs,mat,fn):
+    """deuxième matière sur les faces que fn(centre) désigne"""
+    for o in obs:
+        o.data.materials.append(mat);k=len(o.data.materials)-1
+        for f in o.data.polygons:
+            if fn(f.center):f.material_index=k
+    return obs
+def hti_bords(S):
+    """bords rentrés des ouvertures (arête intérieure), fonctions de la hauteur ou de la longueur : la doublure s'y raccorde sans jour"""
+    G=S['geo'];kit=S['kit']
+    def dens(C,d):Q,d,e1,e2=kit.flat(C,d,0.,.012);return kit.on(Q,d,e1,e2,0.)[0]-d*.0095
+    v=dens(G['dgo'],(0,1,0));c=dens(G['qgo'],(0,1,0));p=dens(G['wso'],(.45,0,.89));l=dens(G['rgo'],(-1,0,0))
+    S['htd']=dict(dgo=v,qgo=c,wso=p,rgo=l)
+    def br(P,ok,k):
+        Q=P[ok];Q=Q[np.argsort(Q[:,k],kind='stable')];Q=Q[np.r_[True,np.diff(Q[:,k])>1e-4]];return lambda t:np.array([np.interp(t,Q[:,k],Q[:,a]) for a in range(3)]).T
+    return dict(vav=br(v,(v[:,0]>.066)&(v[:,2]>.8885),2),var=br(v,(v[:,0]<-.394)&(v[:,2]<1.345),2),vha=br(v,(v[:,2]>1.300)&(v[:,0]<.07),0),vba=br(v,(v[:,2]<.9155)&(v[:,0]>-.40),0),
+        cav=br(c,(c[:,0]>-.568)&(c[:,2]<1.345),2),car=br(c,(c[:,0]<-1.245)&(c[:,2]>.968),2),cha=br(c,(c[:,2]>1.31)&(c[:,0]<-.57),0),cba=br(c,(c[:,2]<.968)&(c[:,0]>-1.36),0),
+        pco=br(p,(p[:,1]>.566)&(p[:,0]<.800),2),pha=br(p,(p[:,1]>=-1e-6)&(p[:,0]<.300)&(p[:,1]<.553),1),pba=br(p,(p[:,1]>=-1e-6)&(p[:,0]>.790),1),
+        lco=br(l,(l[:,1]>.47)&(l[:,2]>.985)&(l[:,2]<1.325),2),lha=br(l,(l[:,1]>=-1e-6)&(l[:,2]>1.30),1),lba=br(l,(l[:,1]>=-1e-6)&(l[:,2]<.985),1))
+def hti_coque(S,m,X):
+    """coque étanche entre moteur, habitacle, roues et coffre : tablier, bac d'auvent, plancher, tunnel, joues, bas de caisse, passages arrière ; elle touche la tôle partout et plie avec elle"""
+    K=S['skin'];Z=S['htm']=hti_mats(m);PL,MO,PA=Z['P'],Z['Q'],Z['PA'];B=S['htb']=hti_bords(S);fl=S['htf']=hti_flanc(K);N='coque';zf=HTI_ZF;T=lambda x,y:float(K.hit(np.array([(x,max(y,.0005),0.)]),(0,0,1))[0,2]);ds=lambda x,y:float(K.hit(np.array([(x,max(y,.0005),0.)]),(0,0,-1))[0,2])
+    # tablier, puis bac d'auvent qui avance sous le capot jusqu'au joint et remonte au bord du pare-brise ; au droit des ailes, le tablier recule derrière le passage de roue
+    xs_=lambda y:1.104-.045*float(_ss((y-.42)/.25));A=[]
+    for y in(0.,.15,.30,.44,.553):
+        g=B['pba'](np.float64(y));x=xs_(y);A.append([(HTI_TAB,y,zf-.006),(HTI_TAB,y,.50),(HTI_TAB,y,.715),(1.000,y,.765),(x-.014,y,.800),(x,y,T(x,y)-.034),(x-.055,y,T(x-.055,y)-.030),((x-.055+g[0])/2+.004,y,(T(x-.055,y)-.030+g[2])/2-.004),tuple(g)])
+    for y in(.565,.640,.700):
+        g=B['pba'](np.float64(min(y,.706)));A.append([(.8000,y,zf-.006),(.8000,y,.50),(.8000,y,.715),(.8020,y,.790),(.8040,y,.845),(.812,y,.868),(max(.830,g[0]*.6+.812*.4),y,.880),(g[0]*.75+.812*.25+.004,y,min(g[2]-.008,.900)),tuple(g)])
+    hti_mi(g1_lame(N,A,PA,(3.,0,1.0),lisse=False),PL,lambda c:c.x>.95 and c.z>.79 or c.x>.83 and c.z>.862);g1_lame(N,[[(x-.0040,y,z-.0030) for x,y,z in r[:-1]]+[r[-1]] for r in A],PL,(.1,0,.85),lisse=False)
+    zz=[zf-.006,.35,.50,.65,.790,.845,.868];e=[(.8000,fl(.8000,z,.0040),z) for z in zz];r=[(q[0],.700,q[2]) for q in((.80,0,zf-.006),(.80,0,.35),(.80,0,.50),(.80,0,.65),(.802,0,.790),(.804,0,.845),(.812,0,.868))]
+    g1_lame(N,[r,e],PA,(3.,0.,.6),lisse=False);g1_lame(N,[[(x-.004,y,z) for x,y,z in q] for q in(r,e)],PL,(-.6,0.,.6),lisse=False)
+    # pied de montant, contre la tôle : du haut du tablier au bas du montant
+    zc=[.868,.885,.900,.912,.922];a=np.array([(.796,fl(.796,min(z,.905),.0042),min(z,.905)) for z in zc]);c=np.array([(.812,.700,.868),A[-1][6],A[-1][7],A[-1][8],tuple(B['pco'](np.float64(.924)))]);L=[a*(1-t)+c*t for t in(0.,.35,.70,1.)];L[1:3]=list(g1_rentre(K,np.array(L[1:3]),.0042))
+    g1_lame(N,[[tuple(q) for q in r] for r in np.stack(L,1)],PL,(-.4,0,.4),lisse=False);g1_lame(N,[[tuple(q) for q in r] for r in np.stack(L,1)],PA,(1.6,0.,.75),lisse=False)
+    zp=[.905,.920,.935,.950];P0=np.array([(.796,fl(.796,z,.0042),z) for z in zp]);P1=np.array([tuple(B['pco'](np.float64(max(z,.924)))) for z in zp]);g1_lame(N,[[tuple(q) for q in r] for r in np.stack([P0,g1_rentre(K,(P0+P1)/2,.0042),P1],1)],PL,(-.4,0.,.4),lisse=False)
+    # plancher, tunnel de transmission, bas de caisse ; passages de roue arrière
+    xs=[.842,.66,.46,.26,.06,-.14,-.34,-.54,-.74,-.930] if X else [.842,.700,.460,-.240,-.930];tz=lambda x:.100+.030*float(_ss((x-.45)/.30))
+    g1_lame(N,[[(x,0.,zf+tz(x)),(x,.075,zf+tz(x)-.006),(x,.112,zf+.030),(x,.128,zf),(x,.30,zf),(x,.553,zf)] for x in xs],MO,(-.1,.33,2.),lisse=True,ang=30)
+    xs=[.797,.752,.700,.45,.20,-.05,-.28,-.445,-.505,-.70,-.930];sb=lambda x:fl(x,.302)-(.030 if -.50<x<.755 else .0060)
+    g1_lame(N,[[(x,.553,zf),(x,.640,zf),(x,.700,zf+.002),(x,.712,.292),(x,.726,.302),(x,sb(x),.302)] for x in xs],MO,(-.1,-.3,2.),lisse=False)
+    xw,rw=-1.3084,(.386,.378);ar=lambda x:HtSkin.ZW+rw[1]*math.sqrt(max(0.,1-((x-xw)/rw[0])**2));R=[]
+    for x in(-.930,-.9335,-.950,-.985,-1.04,-1.12,-1.21,-1.3084,-1.41,-1.50,-1.58,-1.640,-1.680,-1.6935,-1.6945):zt=max(ar(x),zf);b=lambda y:max(zt,ds(x,y)+.006) if x<-1.66 else zt;R.append([(x,.553,zf),(x,.557,max(zf,zt-.030)),(x,.576,b(.576)),(x,.68,b(.68)),(x,fl(x,max(zt,.302),.0040),b(.74))])
+    g1_lame(N,R,MO,(-1.3,-.4,2.),lisse=True,ang=35)
+    q=lambda y:float(np.interp(y,(.553,.640,.700,.712,.726,.90),(zf,zf,zf+.002,.292,.302,.302)));g1_lame(N,[[(-.930,y,q(y)-.001),(-.930,y,max(ar(-.930),zf)+.002)] for y in(.553,.640,.700,.712,.726,fl(-.930,.302,.0075))],MO,(.6,.3,.8),lisse=False)      # contremarche devant la roue arrière
+    hti_cadres(S,m,X);hti_demibloc(S,m,X)
+def hti_demibloc(S,m,X):
+    """demi-blocs avant couleur caisse : dessus du passage de roue, tour d'amortisseur, gouttière sous le bord du capot, plancher du compartiment ; à l'avant, traverse noire, radiateur et ses deux ventilateurs"""
+    K=S['skin'];Z=S['htm'];PA=Z['PA'];PL=Z['P'];N='coque';fl=S['htf'];zb=.205;T=lambda x,y:float(K.hit(np.array([(x,y,0.)]),(0,0,1))[0,2]);av=lambda y,z:float(K.hit(np.array([(0.,max(y,.0005),z)]),(1,0,0))[0,0]);xc,zc=HtSkin.XF,HtSkin.ZW
+    def zr(x):u=1-((x-xc)/.4045)**2;return max(zb+.002,zc+.3885*math.sqrt(u)) if u>0 else zb+.002      # 12 mm au-dessus de la garniture de l'aile
+    yj=lambda x:float(np.interp(x,*zip(*HTI_CAPOT)))
+    def sec(x,t):      # t : 0 passage de roue, 1 devant la roue, sinon demi-largeur de la tour à ce niveau
+        j=max(yj(x),.600);b=T(x,j-.022)-.020;P=[(j+.028,T(x,min(j+.028,fl(x,.70)-.02))-.0085),(j-.016,b)];z=zr(x);b2=min(b-.045,.800)
+        if t==0:return P+[(j-.024,b2),(j-.034,max(z+.040,.520)),(j-.050,max(z+.012,.470)),(.600,z+.004),(.576,z-.020),(.572,zb)]
+        if t==1:return P+[(j-.030,b2-.01),(j-.040,.60),(j-.050,.50),(.612,.42),(.580,.38),(.572,zb)]
+        return P+[(j-.026,min(b2,.800)),(j-.066,.806),(t+.058,.800),(t+.014,.768),(t,.700),(.572,zb)]
+    V=[(.8010,0),(.850,0),(.910,0),(.980,0),(1.060,0),(1.092,0),(1.104,.548),(1.140,.528),(1.2086,.516),(1.277,.528),(1.313,.548),(1.325,0),(1.385,0),(1.450,0),(1.515,0),(1.570,0),(1.602,0),(1.6140,0),(1.6200,1),(1.700,1),(1.775,1)]
+    if not X:V=[q for q in V if q[0] not in(.910,1.092,1.140,1.277,1.325,1.385,1.515,1.602)]
+    if X:V=sorted(V+[(.88,0),(.945,0),(1.02,0),(1.120,.537),(1.172,.520),(1.245,.520),(1.296,.537),(1.355,0),(1.418,0),(1.482,0),(1.544,0),(1.588,0),(1.66,1),(1.74,1)])
+    R=[[(x,y,z) for y,z in sec(x,t)] for x,t in V];g1_lame(N,R,PA,(1.25,2.,.75),ang=38)
+    g1_lame(N,[[(x,y,zb) for y in(0.,.285,.572)] for x in(HTI_TAB,1.15,1.50,1.80,1.930)],PA,(1.3,0.,2.),lisse=False)
+    g1_lame(N,[[(x,y,zb+.0005) for y in(.550,.572)] for x in(.8005,.850)],PA,(.8,.5,2.),lisse=False)
+    # face avant du compartiment, vue de l'arrière : radiateur entre ses joues, logements d'optiques
+    xa=lambda y:1.930-.40*max(y-.42,0.)**1.3;g1_lame(N,[[(xa(y),y,z) for z in(zb,.40,.58,.7050)] for y in(0.,.36,.44,.572)],PL,(1.2,0.,.6),lisse=False)
+    g1_lame(N,[[(xa(.572),.572,z) for z in(zb,.40,.58,.7050)],[(1.775,sec(1.775,1)[7-k][0] if k else .572,z) for k,z in enumerate((zb,.38,.60,.7050))]],PL,(1.2,0.,.6),lisse=False)
+    # traverse supérieure noire : du bord du capot à l'arrière du radiateur, puis retombée
+    xf=lambda y:min(av(y,.7170)-.012,1.972-1.05*max(y-.36,0.)**1.25-(.055*float(_ss((y-.37)/.05))));Y=(0.,.10,.20,.30,.372,.41,.50,.58,.645) if X else (0.,.20,.36,.42,.54,.645)
+    g1_lame(N,[[(xf(y),y,.7060),(xf(y)-.004,y,.7130),(xf(y)-.055,y,.7200),(1.818-.05*float(_ss((y-.40)/.2)),y,.7290),(1.806-.05*float(_ss((y-.40)/.2)),y,.7220),(1.806-.05*float(_ss((y-.40)/.2)),y,.6800)] for y in Y],PL,(1.72,0.,1.6),lisse=False)
+    # radiateur et ventilateurs
+    g1_pave(S['htm']['P'],(1.898,0.,.262),(.036,.690,.415),nom=N)
+    for y,r in((.155,.168),(-.190,.140)):
+        g1_rev(PL,[(r+.010,-.036),(r+.010,-.004),(r+.004,0.)] if X else [(r+.010,-.036),(r+.004,0.)],(1.882,y,.468),(-1,0,0),28 if X else 14,nom=N)
+        g1_rev(Z['E'] if 0 else PL,[(.052,.0),(.052,.014),(.040,.022)],(1.878,y,.468),(-1,0,0),16 if X else 8,nom=N)
+        if X:
+            for a in np.arange(7)*math.tau/7:
+                q=[(.050,-.018),(r-.004,-.034),(r-.004,.030),(.050,.016)];g1_relief(N,PL,[[(u*math.cos(a)-v*math.sin(a),u*math.sin(a)+v*math.cos(a)) for u,v in q]],lambda u,v,h,y=y:(1.876-h,y+u,.468+v),0.,.010)
+def hti_hc(S):
+    """arête intérieure du cadre du hayon au-dessus des feux, fonctions de la hauteur : x et demi-largeur, 34 mm derrière le joint"""
+    fl=S['htf'];jx=lambda z:float(np.interp(z,*zip(*HTI_HAY)));return (lambda z:jx(z)+.0340),(lambda z:fl(jx(z),z)-.0110)
+def hti_cadres(S,m,X):
+    """feuillures à gradin sous le bord des ouvrants : pied avant avec sa face extérieure, montant milieu, seuil, cadre du hayon"""
+    K=S['skin'];Z=S['htm'];PA=Z['PA'];PL=Z['P'];N='coque';fl=S['htf'];ja=lambda z:float(np.interp(z,*zip(*HTI_JAV)));jr=lambda z:float(np.interp(z,*zip(*HTI_JAR)))
+    z1=[.2700,.3000,.40,.52,.64,.76,.86,.9090] if not X else [.2700,.3000,.37,.44,.51,.58,.65,.72,.79,.86,.9090]
+    g1_lame(N,[[(x,fl(x,z,e),z) for x,e in((.8000,.0042),(ja(z)+.0045,.0046),(ja(z)-.0015,.0260),(.7300,.0280),(.7240,.0560))] for z in z1],PA,(.45,2.,.62),lisse=False)
+    g1_lame(N,[[(x,fl(x,z,.056),z) for z in(.302,.45,.62,.78,.900)] for x in(.7240,.7600,.7960)],PL,(.4,0.,.6),lisse=False)
+    g1_lame(N,[[(x,fl(x,z,e),z) for x,e in((jr(z)-.0045,.0046),(jr(z)+.0015,.0260),(jr(z)+.032,.0280),(jr(z)+.038,.0560))] for z in z1[1:]],PA,(.1,2.,.62),lisse=False)
+    for x0,x1,z in((.660,.772,.9080),(-.400,-.520,.9170)):g1_lame(N,[[(x,fl(x,z,.0042),z),(x,fl(x,z,.0480),z)] for x in(x0,x1)],PA,(.1,.6,.2),lisse=False)      # pied des montants de vitre, au-dessus de la porte
+    xs=[.752,.700,.45,.20,-.05,-.28,-.445];xs=xs if not X else sorted(xs+[.575,.325,.075,-.165,-.37],reverse=True)
+    g1_lame(N,[[(x,fl(x,.2695,.0046),.2695),(x,fl(x,.2710,.0260),.2710),(x,fl(x,.3000,.0280),.3000),(x,fl(x,.302,.034),.3022)] for x in xs],PA,(.1,2.,1.4),lisse=False)
+    # cadre du hayon : bas du seuil au coin, entre les feux, au-dessus des feux, montants, toit
+    hx,hy=hti_hc(S);dos=lambda y,z:float(K.hit(np.array([(0.,max(y,.0005),z)]),(-1,0,0))[0,0]);jx=lambda z:float(np.interp(z,*zip(*HTI_HAY)));J=[];I=[];xj=HTI_XJ
+    for z,y in HTI_BAS:J.append((dos(y,z)+.0040,y+.0015,z));I.append((xj,min(y-.006,.500+.35*max(0,z-.70)),z+.004*(z<.62)))
+    for y,z in((.600,.8990),(.670,.9010)):J.append((dos(y,z)+.0040,y,z));I.append((xj+(y-.548)*.75,y-.030,z+.004))
+    for z in(.905,.94,.975,1.05,1.14,1.22,1.30,1.325):p=np.array([(jx(z),fl(jx(z),z),z)]);J.append(tuple(p[0]+K.nrm(p)[0]*.0004+(.0016,0,0)));I.append((hx(z),hy(z),z))
+    for y in(.540,.500,.40,.27,.13,0.):x=-1.4895 if y<.53 else -1.505;p=K.hit(np.array([(x,max(y,.0005),0.)]),(0,0,1));J.append(tuple(p[0]+K.nrm(p)[0]*.0004));I.append((x+.0040,y,float(p[0,2])-.0250))
+    J=np.array(J);I=np.array(I);J[-1,1]=I[-1,1]=0.;S['htcad']=(J,I);k=[i for i in range(len(J)) if i<len(HTI_BAS)+2];g1_lame(N,[[tuple(a),tuple((a+b)/2),tuple(b)] for a,b in zip(J,I)],PA,(-2.05,0.,.95),lisse=False)
+    R=[]
+    for y in(0.,.20,.40,.455):x=dos(y,.6105);R.append([(x+.0035,y,.6100),(x+.008,y,.6160),(x+.030,y,.6170),(xj-.004,y,.6190),(xj,y,.6150)])
+    g1_lame(N,R,PA,(-1.95,0.,1.4),lisse=False)      # seuil de chargement
+def hti_joints(S,m,X):
+    """dos des joints de vitre, vu de l'habitacle : bande noire du bord rentré de l'ouverture au bord du verre ; elle suit la porte, le hayon ou la caisse"""
+    G=S['geo'];Z=S['htm'];kit=S['kit'];D=dict(dgo=(0,1.,0),qgo=(0,1.,0),wso=(.45,0,.89),rgo=(-1.,0,0))
+    for o,d in D.items():
+        d=np.array(d)/np.linalg.norm(d);A=S['htd'][o];q_=kit.flat(G[o[:2]+'i'],D[o],0.,.012);i=kit.on(*q_,0.)[0]-d*.0045;pair=o in('dgo','qgo');s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.r_[A,A[:1]],axis=0),axis=1))];n=int(s[-1]/(.05 if X else .125));k=np.unique(np.searchsorted(s,np.linspace(0,s[-1],n,endpoint=False)))%len(A)
+        t=np.roll(A,-3,0)-np.roll(A,3,0);t/=np.linalg.norm(t,axis=1,keepdims=True);c=np.abs((np.roll(t,-4,0)*np.roll(t,4,0)).sum(1));k=np.unique(np.r_[k,[j for j in range(len(A)) if c[j]<.93 and c[j]<=c[np.arange(j-5,j+6)%len(A)].min()]]).astype(int)      # coins gardés
+        ii=np.concatenate([i+(np.roll(i,-1,0)-i)*q for q in np.linspace(0,1,12,endpoint=False)]);B=np.array([ii[np.linalg.norm(ii-(a-d*.0),axis=1).argmin()] for a in A[k]]);A=A[k];w=(A-B)/np.linalg.norm(A-B,axis=1,keepdims=True);B=B-w*.008;A=A+w*.013-d*.001;m_=len(k)      # large de 9 mm derrière la garniture
+        for sd in((1,-1) if pair else (1,)):
+            for nom,ok in(('porte',lambda p:p[2]<.929 and -.42<p[0]<.700),('coque',lambda p:not(p[2]<.929 and -.42<p[0]<.700))) if o=='dgo' else ((('volet',lambda p:True),) if o=='rgo' else (('coque',lambda p:True),)):
+                F=[(j,(j+1)%m_,m_+(j+1)%m_,m_+j) for j in range(m_) if ok((A[j]+A[(j+1)%m_])/2)]
+                if F:g1_sens(mesh_from(nom,np.r_[A,B]*(1,sd,1),F,[Z['P']],None,False),lambda c_,q,sd=sd:-q.dot(Vector((d[0],sd*d[1],d[2]))))
+HTI_XJ=-1.9250      # jupe arrière : x
+def hti_bas(obs,z=.9290):
+    """joint de la vitre de porte sous la hauteur z : objet « porte » à part, qui part avec elle"""
+    for o in obs if isinstance(obs,(list,tuple)) else [obs]:
+        bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],dist=1e-6,plane_co=(0,0,z),plane_no=(0,0,1));bm.to_mesh(o.data);bm.free();q=o.copy();q.data=o.data.copy();q.name='porte';bpy.context.scene.collection.objects.link(q)
+        for ob,bas in((o,False),(q,True)):bm=bmesh.new();bm.from_mesh(ob.data);bmesh.ops.delete(bm,geom=[f for f in bm.faces if (f.calc_center_median().z<z and -.42<f.calc_center_median().x<.700)!=bas],context='FACES');bm.to_mesh(ob.data);bm.free();ob.data.update()
+def hti_doublure(S,m,X):
+    """habillage intérieur, d'un bord d'ouverture à l'autre : montants, longerons de toit, cadre du hayon ; ciel et montants noirs"""
+    K=S['skin'];B=S['htb'];Z=S['htm'];NO=Z['P'];N='seat';fl=S['htf']
+    def ruban(A,C,e,vers=(-.25,0.,.95),k=(0.,.5,1.)):
+        A=np.array(A,float);C=np.array(C,float);d=np.array(vers)-(A+C)/2;t=np.gradient(A+C,axis=0);n_=np.cross(t,C-A);n_/=np.maximum(np.linalg.norm(n_,axis=1,keepdims=True),1e-9);n_*=np.sign((n_*d).sum(1,keepdims=True));g1_lame(N,np.stack([A*(1-q)+C*q+n_*e*(4*q*(1-q)) for q in k],1),NO,vers)
+    def eventail(c,vers):
+        for sd in(1,-1):
+            P=[(x,sd*y,z) for x,y,z in c];q=tuple(np.mean(P,0));g1_sens(mesh_from(N,P+[q],[(i,(i+1)%len(P),len(P)) for i in range(len(P))],[NO],None,False),lambda p,n_:n_.dot(Vector((vers[0],sd*vers[1],vers[2]))-p))
+    k3=(0.,.2,.5,.8,1.) if X else (0.,.5,1.)
+    z=np.array([.915,.95,1.0,1.06,1.12,1.18,1.235,1.280]);ruban(B['vav'](z),B['pco'](z+.012),.010,k=k3)      # montant avant
+    z=np.array([.9275,.96,1.02,1.10,1.18,1.26,1.320]);ruban(B['var'](z),B['cav'](z),.014,k=k3)      # montant milieu
+    # longeron de toit
+    x=np.array([.062,-.02,-.12,-.24,-.36,-.44,-.50,-.565,-.70,-.85,-1.0,-1.12,-1.205]);h=lambda q:B['vha'](q) if q>-.445 else B['cha'](q) if q<-.60 else B['vha'](-.445)*(q+.60)/.155+B['cha'](-.60)*(-.445-q)/.155;E_=np.array([h(q) for q in x])
+    T=K.hit(np.c_[x,np.full(len(x),.505),0*x],(0,0,1));T=T-K.nrm(T)*.022;T[:,1]=.500;ruban(E_,T,.004,(-.25,0.,.90))
+    eventail([tuple(B['var'](np.float64(1.320))),tuple(E_[5]),tuple(E_[6]),tuple(E_[7]),tuple(B['cha'](np.float64(-.600))),tuple(B['cav'](np.float64(1.320)))],(-.4,0,.7))
+    # ciel : du haut du pare-brise au cadre du hayon
+    b=np.array([0.,.10,.20,.30,.40,.500]);a=[.215,.13,.02,-.12,-.30,-.50,-.70,-.90,-1.08,-1.25,-1.38,-1.462];av=B['pha'](b);R=[[tuple(p) for p in av]]
+    for q in a:P=K.hit(np.c_[np.full(6,q),np.maximum(b,.0005),0*b],(0,0,1));P=P-K.nrm(P)*(.018 if q>.1 else .022);P[:,1]=b;R.append([tuple(p) for p in P])
+    g1_lame(N,R,NO,(-.3,0.,.3));S['htciel']=np.array(R);J,I=S['htcad'];k=[i for i in range(len(J)) if J[i,2]>1.33 and I[i,1]<=.501][::-1]
+    g1_lame(N,[[tuple(I[i]),tuple(np.array([np.interp(I[i,1],b,np.array(R[-1])[:,e]) for e in range(3)]))] for i in k],NO,(-1.25,0.,0.),lisse=False)
+    # coin du pare-brise ; coin arrière du toit
+    eventail([tuple(E_[0]),tuple(B['vav'](np.float64(1.318))),tuple(B['vav'](np.float64(1.280))),tuple(B['pco'](np.float64(1.292))),tuple(B['pco'](np.float64(1.300))),tuple(av[-1]),tuple(R[1][-1]),tuple(R[2][-1]),tuple(T[0])],(-.25,0,.7))
+    hx,hy=hti_hc(S);z=np.array([.970,1.0,1.05,1.11,1.17,1.23,1.285]);C=np.stack([[hx(q+.012) for q in z],[hy(q+.012) for q in z],z+.012],1)
+    for e,v in((.012,(-.6,0.,1.)),(-.010,(-1.6,2.2,1.3))):ruban(B['car'](z),C,e,v,k=k3)      # montant arrière, deux faces
+    i0=max(i for i in range(len(J)) if I[i,2]<1.31 and I[i,2]>1.25);eventail([tuple(B['car'](np.float64(1.285))),tuple(B['cha'](np.float64(-1.228))),tuple(E_[-1]),tuple(T[-1]),tuple(R[-3][-1]),tuple(R[-2][-1]),tuple(R[-1][-1])]+[tuple(I[i]) for i in range(len(J)-5,i0-1,-1)]+[tuple(C[-1])],(-.7,0,.7))
+def hti_volet(S,m,X):
+    """doublure du hayon : couronne autour de la lunette et panneau bas à poignée ; elle suit le hayon"""
+    K=S['skin'];B=S['htb'];Z=S['htm'];PL=Z['P'];N='volet';f=lambda y,z,e=.032:(float(K.hit(np.array([(0.,max(y,.0005),z)]),(-1,0,0))[0,0])+e,y,z);hx,hy=hti_hc(S);b=lambda z,e=.004:(hx(z)-e,hy(z)-e,z);yb=lambda z:float(np.interp(z,*zip(*HTI_BAS)))-.012
+    zr=[.990,1.05,1.12,1.19,1.25,1.300];A=[tuple(B['lba'](np.float64(y))) for y in(0.,.20,.40,.58)]+[tuple(B['lco'](np.float64(z))) for z in zr]+[tuple(B['lha'](np.float64(y))+(.006,0.,-.0110)) for y in(.475,.42,.30,.15,0.)]
+    y=np.array([.505,.455,.34,.17,.0005]);T=K.hit(np.stack([0*y-1.4925,y,0*y],1),(0,0,1))-np.stack([0*y,0*y,np.where(y>.44,.0560,np.where(y>.26,.0510,.0430))],1);T[-1,1]=0.      # sous la semelle du becquet, qui descend de 4 cm dans le hayon
+    C=[f(y_,.925) for y_ in(0.,.20,.40)]+[f(.60,.925,.040)]+[b(max(z-.030,.94) if z<1.02 else z+.012 if z<1.28 else 1.304) for z in zr]+[tuple(q) for q in T];A[0]=(A[0][0],0.,A[0][2]);A[-1]=(A[-1][0],0.,A[-1][2])
+    g1_lame(N,[[a_,tuple((np.array(a_)+np.array(c_))/2+((.004,0,0) if a_[2]<1.29 or a_[1]>.45 else (.004,0,-.0120))),c_] for a_,c_ in zip(A,C)],PL,(-.9,0.,.95),lisse=False)
+    y=np.array([.530,.400,.200,0.]);t=K.hit(np.stack([0*y-1.4925,np.maximum(y,.0005),0*y],1),(0,0,1));g1_lame(N,[[(-1.4925,a_,q[2]-.0600),(-1.4925,a_,q[2]-.0060)] for a_,q in zip(y,t)],PL,(-.7,0.,1.2),lisse=False)      # rebord haut, contre la tôle
+    q=t[0];g1_lame(N,[[tuple(T[0]),(-1.4925,.530,q[2]-.0600)],[(b(1.304)[0]+.002,b(1.304)[1]+.004,1.300),(hx(1.325)-.002,hy(1.325)+.002,1.325)]],PL,(-.9,0.,.95),lisse=False)      # coin haut
+    g1_lame(N,[[f(u*(.60 if z>.9 else yb(z)),z,.032 if u<1 else .024) for u in(0.,.35,.68,1.)] for z in(.925,.880,.820,.740,.680,.630)],PL,(-1.2,0.,.80),lisse=False)
+    g1_lame(N,[[f(.60,.925,.040),f(.62,.915,.030)],[b(.940),b(.910)]],PL,(-1.2,0.,.95),lisse=False)
+    if X:
+        x0=f(0.,.665)[0];g1_relief(N,Z['P'],[[tuple(p) for p in ml_fil([(-.060,-.020,.014),(.060,-.020,.014),(.060,.020,.014),(-.060,.020,.014)],.5)]],lambda u,v,h:(x0+h,-.18+u,.690+v),0.,.010,.003)
+def hti_malle(S,m,X):
+    """coffre : moquette gris foncé, garnitures, passages de roue, jupe, dos de banquette fractionné à trois ancrages ; partie de la coque, donc toujours là"""
+    K=S['skin'];Z=S['htm'];CP=Z['Q'];PL=Z['P'];PA=Z['PA'];N='coque';fl=S['htf'];zf=.5000;xj=HTI_XJ;J,I=S['htcad'];xd=lambda z:-1.180-.36*(z-zf)
+    def yi(x,z,e):Y=np.linspace(.40,fl(x,z),110);q=K(np.stack([0*Y+x,Y,0*Y+z],1))<-e;return float(Y[q].max()) if q.any() else .40
+    xs=[-1.180,-1.32,-1.46,-1.60,-1.75,xj];g1_lame(N,[[(x,y,zf) for y in(0.,.18,.36,.494)] for x in xs],CP,(-1.5,0.,2.),lisse=False)
+    ar=lambda x:HtSkin.ZW+.392*math.sqrt(max(0.,1-((x+1.3084)/.402)**2));R=[]
+    for x in(-1.180,-1.25,-1.3084,-1.38,-1.45,-1.52,-1.58,-1.625,-1.648,-1.70,-1.77,-1.83,-1.885,xj):
+        if not X and x in(-1.77,-1.885):continue
+        zt=max(ar(x),zf);k=float(_ss((-1.68-x)/.235));w=lambda z,x=x,k=k:min(yi(x,z,.030),fl(x,z)-.034)*(1-k)+(.500+.10*max(0.,z-.80)/.10*(1-0))*k if k>0 else min(yi(x,z,.030),fl(x,z,.034))
+        R.append([(x,.494,zf),(x,.505,max(zf,zt-.030)),(x,max(.505,min(.530,w(zt))),zt),(x,min(w(zt),.790) if zt<.66 else w(zt),zt),(x,w(max(.68,zt)),max(.68,zt)),(x,w(.80),.80),(x,w(.900),.9000),(x,w(.945),.9450)])
+    g1_lame(N,R,CP,(-1.50,0.,1.2),ang=35)
+    y_=lambda z:.505 if z<.70 else .66;g1_lame(N,[[(xd(z),y,z) for y in(0.,.22,.42,y_(z))] for z in(zf,.6999,.7001,.82,.945)],CP,(-1.7,0.,.8),lisse=False)      # dos du dossier
+    g1_lame(N,[[(xd(z)+.004,y,z) for y in(0.,.22,.42,y_(z))] for z in(zf,.6999,.7001,.82,.945)],PL,(-.4,0.,.8),lisse=False)
+    g1_lame(N,[[(xj,y,z) for y in(0.,.18,.36,.500)] for z in(zf,.56,.6150)],PL,(-1.5,0.,.9),lisse=False);g1_lame(N,[[(xj-.004,y,z) for y in(0.,.18,.36,.500)] for z in(zf,.56,.6150)],PA,(-2.6,0.,.9),lisse=False)
+    # raccord des garnitures au cadre du hayon, au-dessus des feux et le long du montant
+    k=[i for i in range(len(J)) if I[i,2]<.985];q=[tuple(I[i]) for i in k];g1_lame(N,[[p,(max(p[0]+.035,-1.905 if p[2]<.88 else -9.),min(p[1]+.020,fl(max(p[0]+.03,-1.9),p[2])-.030),p[2]+.003)] for p in q],PL,(-1.45,0.,.8),lisse=False)
+    e=lambda y,z:tuple(np.array((xd(z)-.0015,y,z)));g1_plat(N,PL,lambda u,v,h:(xd(v)-h,u,v),[[(.172,.505),(.180,.505),(.180,.940),(.172,.940)]],.002)      # coupe du dossier, petite part à gauche
+    for y in(-.43,-.12,.33):g1_relief(N,PL,[[(y-.030,.850),(y+.030,.850),(y+.030,.885),(y-.030,.885)]],lambda u,v,h:(xd(v)-h,u,v),0.,.008,.002 if X else 0.)
+    if X:
+        for i in range(14):g1_relief(N,PL,[[(-.40+.0615*i,xj+.004),(-.392+.0615*i,xj+.004),(-.392+.0615*i,xj+.050),(-.40+.0615*i,xj+.050)]],lambda u,v,h:(v,u,.5005+h),0.,.003)
+def hti_garnitures(S,m,X):
+    """portes : tôle intérieure couleur caisse, panneau noir à bandeau, creux d'accoudoir en cuir, poignée d'aluminium (accoudoir côté conducteur, barre oblique côté passager), haut-parleur, bac, catadioptre ; flancs arrière assortis, tablette"""
+    K=S['skin'];kit=S['kit'];B=S['htb'];Z=S['htm'];PL,CU,AL,PA,RO,BL=Z['P'],Z['C'],Z['A'],Z['PA'],Z['R'],Z['W'];fl=S['htf'];N='porte';vis=(-.2,-.2,.62);ZB=.8780
+    xs=np.linspace(.715,-.440,8 if X else 6)
+    ep=lambda x,z:.052+.016*float(_ss((z-.800)/.02)*(1-_ss((z-.868)/.02)))+.022*float(_ss((z-.300)/.03)*(1-_ss((z-.52)/.05)))      # épaisseur du panneau : bandeau haut et bas de porte saillants
+    zt=lambda x:float(B['vba'](np.float64(np.clip(x,-.38,.655)))[2]);R=[]
+    for x in(np.r_[.728,xs,-.472] if X else xs):
+        zc=zt(x)-.006;bv=B['vba'](np.float64(x)) if -.385<x<.655 else np.array((x,fl(x,zc,.012),zc+.004));z_=[zc-.004,zc-.018,.838,.812,.796,.700,.600,.545,.510,.420,.335,.316,.3060] if X else [zc-.004,.830,.800,.600,.535,.330,.3060]
+        R.append([tuple(bv)]+[(x,fl(x,z,(.034 if i==0 else ep(x,z)) if z>.31 else .030),z) for i,z in enumerate(z_)])
+    g1_lame(N,R,PL,vis,ang=30)
+    for x,v in((R[0][0][0],(1.6,0.,.6)),(R[-1][0][0],(-1.6,0.,.6))):q=R[0] if x>0 else R[-1];g1_lame(N,[[p,(x,fl(x,p[2],.0040),p[2])] for p in q[1:]],PA,v,lisse=False)      # chants
+    if X:      # joints de porte : lèvres noires qui couvrent la tôle peinte entre la garniture, le montant et la planche
+        for x0,x1 in((-.470,-.513),(.726,.748)):g1_lame(N,[[(x,fl(x,z,d_),z) for z in(.900,.840,.72,.60,.48,.36)] for x,d_ in((x0,.050),(x1,.047))],PL,vis,ang=30)
+    g1_lame(N,[[(x,fl(x,.3055,e),.3055) for e in(.0040,.031)] for x in np.r_[R[0][0][0],xs[1:-1],R[-1][0][0]]],PA,(0.,.6,-1.),lisse=False)
+    at=lambda sd:(lambda u,v,h:(u,sd*(fl(u,min(v,.876))-ep(u,v)-h),v))
+    for sd in(1,-1):
+        A=at(sd);w=lambda Q,r,da=.5:[tuple(p) for p in ml_fil([(*q,r) for q in Q],da if X else 1.6)]
+        Q=[(-.405,.560),(.300,.590),(.520,.640),(.545,.735),(.505,.768),(-.405,.752)];V=[A(u,v,.0) for u,v in w(Q,.030)];n=len(V);c=[A(u,v,-.0) for u,v in w(Q,.030)]
+        g1_relief(N,CU,[w(Q,.034)],A,-.006,.006,.004 if X else 0.)      # médaillon de cuir
+        crisp(loft_rings(N,[[A(x,.606+.0002*(i_%2)+a*k+.045*max(0,x-.10)/.4,b*k+(.006 if b else -.004)) for i_,(a,b) in enumerate(((-.034,0.),(-.020,.030),(.010,.040),(.030,.024),(.036,0.)))][::sd] for x,k in((-.400,.30),(-.375,.85),(-.30,1.),(-.10,1.),(.12,1.),(.26,.75),(.33,.25))],CU),45)      # accoudoir
+        if sd>0:
+            q=w([(.010,.655),(.400,.690),(.408,.728),(.360,.738),(.010,.700)],.012);g1_relief(N,AL,[q],A,.0,.036,.004 if X else 0.);g1_relief(N,PL,[w([(.045,.672),(.190,.685),(.190,.712),(.045,.700)],.010)],A,.034,.0375)
+            for u in(.265,.315):g1_relief(N,PL,[[(u-.018,.696),(u+.018,.699),(u+.018,.723),(u-.018,.720)]],A,.034,.042,.003 if X else 0.)
+        else:
+            a,b=np.array(A(.330,.745,.030)),np.array(A(.090,.632,.036));g1_tige(N,PL,[A(.345,.752,-.002),tuple(a),tuple(b),A(.075,.625,.0)],.0130,8 if X else 6);g1_tige(N,AL,[tuple(a*.97+b*.03+(0,.004,0)),tuple((a+b)/2+(0,.006,0)),tuple(a*.03+b*.97+(0,.004,0))],.0145,10 if X else 6)
+        g1_relief(N,PL,[w([(.330,.798),(.455,.798),(.455,.848),(.330,.848)],.012)],A,-.002,.004,.002 if X else 0.);g1_relief(N,AL,[w([(.350,.812),(.408,.812),(.408,.836),(.350,.836)],.007)],A,.003,.011,.003 if X else 0.)      # poignée d'ouverture
+        c=(.560,.425);T=lambda r,k:[(c[0]+r*math.cos(t),c[1]+r*math.sin(t)) for t in np.linspace(0,math.tau,k,endpoint=False)];k=26 if X else 8;g1_relief(N,PL,[T(.092,k)],A,-.004,.007,.004 if X else 0.);g1_relief(N,CU,[T(.076,k)],A,.006,.0085)      # haut-parleur
+        g1_relief(N,PL,[w([(-.050,.375),(.430,.395),(.440,.470),(.400,.500),(.020,.455)],.025)],A,-.004,.026,.006 if X else 0.);g1_plat(N,CU,A,[w([(-.010,.420),(.418,.440),(.424,.468),(.395,.488),(.035,.446)],.020)],.0266)      # bac
+        g1_relief(N,RO,[w([(-.415,.345),(-.350,.348),(-.350,.366),(-.415,.363)],.006)],A,-.002,.003)      # catadioptre
+        rod(N,tuple(A(-.395,.872,.004)),tuple(np.array(A(-.395,.872,.004))+(0,0,.050)),.0045,PL,8 if X else 5)
+        g1_sens(mesh_from(N,[tuple(np.array(p)*(1,sd,1)) for p in((.660,.7270,.868),(.650,.7280,.938),(.560,.712,1.005),(.350,.7340,.912),(.350,.7270,.868))],[(0,1,2,3,4)],[PL],None,False),lambda c_,n_,sd=sd:-sd*n_.y)      # écoinçon du rétroviseur
+    # flancs arrière : du montant milieu au dossier
+    N='seat';E=lambda z:.040+.014*float(_ss((z-.830)/.02))+.010*float(1-_ss((z-.60)/.05));zq=[.900,.862,.840,.822,.60,.52,.302] if X else [.895,.835,.60,.302];xq=[-.530,-.62,-.76,-.88,-.925]
+    g1_lame(N,[[tuple(B['cba'](np.float64(min(q,-.552))) if q<-.55 else np.array((q,fl(q,.921,.011),.921)))]+[(q,fl(q,z,E(z)),z) for z in zq] for q in xq],PL,vis,ang=30)
+    xq=[-.925,-1.02,-1.12,-1.22,-1.340];g1_lame(N,[[tuple(B['cba'](np.float64(q)))]+[(q,fl(q,z,E(z)),z) for z in zq if z>.70]+[(q,fl(q,.690,.050),.690)] for q in xq],PL,(-1.0,-.2,.8),ang=30)
+    for sd in(1,-1):
+        A=lambda u,v,h,sd=sd:(u,sd*(fl(u,v)-E(v)-h),v);g1_relief(N,CU,[[tuple(p) for p in ml_fil([(-1.060,.645,.04),(-.560,.600,.03),(-.560,.770,.03),(-1.060,.795,.04)],.5 if X else 1.1)]],A,-.004,.005,.004 if X else 0.)
+        T=[(-.640+.070*math.cos(t),.505+.070*math.sin(t)) for t in np.linspace(0,math.tau,22 if X else 6,endpoint=False)];g1_relief(N,PL,[T],A,-.004,.006,.003 if X else 0.)
+    g1_lame(N,[[(-1.135-.36*(z-.5),y_,z) for y_ in(.540,.640)]+[(-1.135-.36*(z-.5),fl(-1.135-.36*(z-.5),z,.030),z)] for z in(.670,.76,.85,.938)],PL,(-.4,0.,.9),lisse=False)      # joue entre dossier et flanc
+    # tablette feutrée
+    CP=Z['Q'];T=[(-1.336,.948),(-1.350,.956),(-1.55,.954),(-1.74,.950),(-1.880,.944),(-1.892,.938)];yt=lambda x,z:min(fl(x,z)-.036,.700 if x>-1.6 else .700-.55*(-1.6-x))
+    g1_lame(N,[[(x,y_*yt(x,.948),z) for y_ in((0.,.33,.66,1.) if X else (0.,1.))] for x,z in T],CP,(-1.5,0.,3.),lisse=False);g1_lame(N,[[(x,y_*yt(x,.948),z-(.014 if 0<k<5 else 0.)) for y_ in((0.,.33,.66,1.) if X else (0.,1.))] for k,(x,z) in enumerate(T)],CP,(-1.5,0.,-3.),lisse=False)
+    g1_lame(N,[[(x,yt(x,.948),z),(x,yt(x,.948),z-.014)] for x,z in T[1:-1]],CP,(-1.5,9.,.9),lisse=False)
+    for v in((3.,0.,1.),(-4.,0.,1.)):g1_lame(N,[[(-1.336,y_*.70,.948),(-1.300,y_*.70,.900)] for y_ in((0.,.33,.66,1.) if X else (0.,1.))],CP,v,lisse=False)      # retour dans le dossier
+def hti_sieges(S,m,X):
+    """baquets avant à appuie-tête intégré, gros bourrelets et panneau d'épaules ovale ; banquette trois places à trois appuie-tête ; ceintures"""
+    Z=S['htm'];CU,PL,CH,RO,AL=Z['C'],Z['P'],Z['H'],Z['R'],Z['A'];r=math.radians;N='seat';fl=S['htf'];lat=np.array((0,1.,0));zf=HTI_ZF
+    def bloc(rg,mat=CU,deg=72,col=(),row=()):return g1_coussin(loft_rings(N,[[tuple(p) for p in q] for q in(g1_rond(rg,col,row) if X else rg)],mat),deg)
+    a=r(22.);u=np.array((-math.sin(a),0,math.cos(a)));w=np.array((math.cos(a),0,math.sin(a)))
+    for sd in(1,-1):
+        y=sd*.360;R=[]
+        for x,zt,h,b in((-.215,.415,.55,.94),(-.170,.434,1.,1.),(0.,.452,1.,1.),(.160,.476,.95,1.),(.265,.494,.70,.98),(.318,.480,.40,.94),(.336,.440,.15,.90)):
+            if not X and x==0.:continue
+            z0=.345 if x<.30 else .375;R.append([(x,y+v*b,z) for v,z in((-.150,zt-.004),(0.,zt-.006),(.150,zt-.004),(.166,zt+.014*h),(.206,zt+.046*h),(.242,zt+.030*h),(.262,zt-.030),(.254,z0),(-.254,z0),(-.262,zt-.030),(-.242,zt+.030*h),(-.206,zt+.046*h),(-.166,zt+.014*h))])
+        bloc(R,col=(3,4,5,9,10,11),row=(3,4,5))
+        b0=np.array((-.180,y,.405));R=[]
+        for h,b,j,e,f in((0.,.92,.45,-.040,.060),(.06,1.,.90,-.054,.062),(.20,1.04,1.,-.058,.062),(.34,1.05,.92,-.056,.062),(.45,1.09,.70,-.052,.060),(.53,1.07,.42,-.048,.058),(.590,.86,.20,-.046,.058),(.645,.67,.10,-.044,.064),(.720,.60,.06,-.038,.074),(.785,.55,.03,-.024,.074),(.822,.42,0.,-.002,.060)):
+            if not X and h in(.06,.645,.785):continue
+            R.append([tuple(b0+u*h+w*q+lat*(v*b)) for v,q in((-.140,f),(0.,f),(.140,f),(.164,f+.022*j),(.204,f+.058*j),(.238,f+.032*j),(.252,f-.034),(.236,e+.014),(.196,e),(-.196,e),(-.236,e+.014),(-.252,f-.034),(-.238,f+.032*j),(-.204,f+.058*j),(-.164,f+.022*j))])
+        bloc(R,col=(3,4,5,6,7,9,10,11,12,13),row=(2,3,4,5,6,7,8,9))
+        at=lambda v_,h,q:tuple(b0+u*h+w*(.0615+q)+lat*v_)
+        P=[(-.118,.330),(.118,.330),(.126,.440),(.112,.505),(.078,.545),(0.,.560),(-.078,.545),(-.112,.505),(-.126,.440)];P=[tuple(p) for p in ev_lisse(P,.02,60.)] if X else P;g1_coussin(g1_relief(N,CU,[P],at,-.008,.0085,.012 if X else .008)[0],80)      # panneau d'épaules, sans marque
+        g1_relief(N,PL,[[(-.136,.318),(.136,.318),(.136,.3215),(-.136,.3215)]],at,-.002,.0016)      # couture horizontale
+        g1_relief(N,CU,[[(-.150,.080),(.150,.080),(.158,.430),(-.158,.430)]],lambda v_,h,q:tuple(b0+u*h-w*(.054+q)+lat*v_),-.004,.006,.005 if X else 0.)      # panneau du dos
+        for v in(1,-1):
+            q=b0+w*.004+u*(-.018)+lat*(v*.266);g1_rev(PL,[(.047,0.),(.047,.014),(.036,.022)] if X else [(.047,0.),(.040,.020)],q,(0,v,0),20 if X else 8,nom=N)
+        g1_tige(N,AL,[tuple(b0+u*.520+w*.006+lat*(sd*.255)),tuple(b0+u*.545-w*.004+lat*(sd*.283)),tuple(b0+u*.500-w*.010+lat*(sd*.290)),tuple(b0+u*.470+w*.002+lat*(sd*.258))],.0048,6 if X else 4)      # poignée de basculement
+        box(N,.450,.400,.060,(.050,y,.318),PL,.006 if X else 0,seg=1)
+        for v in(-.180,.180) if X else():box(N,.470,.030,.070,(.050,y+v,.258),PL,0,seg=1)
+        # ceinture avant : renvoi au montant, sangle, enrouleur, boucle rouge près du tunnel
+        A=[np.array(q_) for q_ in((-.545,sd*.640,1.150),(-.560,sd*.700,.960),(-.565,sd*.738,.780),(-.560,sd*.742,.400))];V=[tuple(q_+np.array((d_,0,0))) for q_ in A for d_ in(-.024,.024)]
+        for o_,k_ in((0.,-1.),(sd*.0016,1.)):g1_sens(mesh_from(N,np.array(V)+(0.,o_,0.),[(2*i,2*i+1,2*i+3,2*i+2) for i in range(3)],[PL],None,True),lambda c_,n_,sd=sd,k_=k_:k_*sd*n_.y)
+        g1_rev(PL,[(.0,-.012),(.022,-.010),(.024,0.)][::-1] if X else [(.024,0.),(.018,-.011)],(-.545,sd*.640,1.150),(0,sd,0),12 if X else 6,nom=N);rod(N,(-.175,sd*.100,.285),(-.150,sd*.100,.415),.0085,PL,6 if X else 4);box(N,.030,.034,.078,(-.140,sd*.100,.448),PL,.004 if X else 0,(0,r(12),0),seg=1);box(N,.013,.021,.0040,(-.1300,sd*.100,.4880),RO,0,(0,r(12),0),seg=1)
+    # banquette : assise à deux creux, dossier fractionné, trois appuie-tête
+    a2=r(20.);u2=np.array((-math.sin(a2),0,math.cos(a2)));w2=np.array((math.cos(a2),0,math.sin(a2)));b2=np.array((-1.085,0.,.430))
+    for sd in(1,-1):
+        R=[]
+        for x,zt,z0 in((-.640,.385,.285),(-.648,.438,.262),(-.685,.470,.255),(-.800,.462,.255),*(((-.925,.446,.255),) if X else ()),(-1.090,.436,.255)):R.append([(x,sd*v,z) for v,z in((0.,z0),(0.,zt+.008),(.100,zt+.010),(.130,zt+.002),(.180,zt-.010),(.420,zt-.010),(.470,zt+.004),(.520 if x>-.93 else .505,zt+.006),(.545,zt-.022),(.548,z0))][::sd])
+        bloc(R,row=(1,2) if X else ());box(N,.265,.115,.160,(-.780,sd*.600,.372),CU,.018,seg=1);R=[]
+        for v,j,h1,h0 in((0.,-.004,.520,0.),(.095,-.002,.522,0.),(.118,.012,.524,0.),(.180,-.006,.526,0.),(.390,-.006,.526,0.),(.450,.014,.524,0.),(.520,.020,.520,.0),(.532,.018,.518,.295),(.590,.010,.508,.295),(.640,-.012,.480,.295),(.656,-.034,.455,.295)):
+            if not X and v in(.095,.450):continue
+            R.append([tuple(b2+lat*(sd*v)+u2*h+w2*q) for h,q in((h0,-.030),(h0+.03,.062+j),(max(.25,h0+.07),.064+j),(h1-.070,.056+j),(h1-.020,.036+j),(h1,.004),(h1-.010,-.034))])
+        bloc(R[::sd])
+    for y in(-.330,0.,.330):
+        c=b2+u2*.625+w2*.012+lat*y;H=[]
+        for h,b,t0,t1 in((-.078,.84,.020,-.028),(-.060,.97,.036,-.036),(0.,1.,.040,-.040),(.052,.95,.030,-.034),(.074,.82,.006,-.024))[0 if X else 1:]:H.append([tuple(c+u2*h+lat*(v*b*.120)+w2*q) for v,q in((-1.,.3*(t0+t1)),(-.86,t0),(0.,t0+.004),(.86,t0),(1.,.3*(t0+t1)),(.80,t1),(-.80,t1))])
+        bloc(H,CU,80,range(7) if X else (),range(4) if X else ())
+        for v in(-.050,.050):rod(N,tuple(b2+u2*.505+w2*.012+lat*(y+v)),tuple(c-u2*.070+lat*v),.0050,CH,8 if X else 4)
+    if X:
+        for y0,y1 in((.215,.150),(-.200,-.150),(-.500,-.440)):      # sangles arrière et boucles
+            g1_lame(N,[[tuple(b2+u2*h+w2*(.070+q)+lat*(y+d)) for d in(-.021,.021)] for h,q,y in((.515,.004,y0),(.30,.008,(y0+y1)/2),(.045,.012,y1))],PL,(.5,y1,1.0),pair=False);box(N,.030,.032,.060,tuple(b2+u2*.045+w2*.100+lat*(y1+.045)),PL,.004,seg=1);box(N,.012,.020,.006,tuple(b2+u2*.075+w2*.110+lat*(y1+.045)),RO,0,seg=1)
+def hti_cadran(name,bs,u0,v0,R,n,X,maj,mi,Z,ai,src=None,rouge=(),fin=.74,txt=(),h=.0062):
+    """cadran rond : cerclage métallique, fond noir, graduations aux angles relevés (degrés horaires depuis midi), chiffres, aiguille rouge à moyeu gris"""
+    p=lambda w,r:(u0-r*math.sin(math.radians(w)),v0+r*math.cos(math.radians(w)));c=lambda q,h_:[bs(u0+q*math.cos(t),v0+q*math.sin(t),h_) for t in np.linspace(0,math.tau,n,endpoint=False)]
+    rg=[(R,.0),(R,.0050),(R*.965,.0056),(R*.945,.0040),(R*.94,-.004)] if X else [(R,0.),(R*.975,.0052),(R*.94,-.004)];C=Vector(bs(u0,v0,0.));d=Vector(bs(u0,v0,1.))-C;V=[q for a,b in rg for q in c(a,b)];k=len(rg)
+    g1_sens(mesh_from(name,V,[(i*n+j,(i+1)*n+j,(i+1)*n+(j+1)%n,i*n+(j+1)%n) for i in range(k-1) for j in range(n)],[Z['H']],None,True),lambda q,n_:n_.dot(d) if abs(n_.dot(d))>.25 else n_.dot((q-C)-d*d.dot(q-C))*(1 if ((q-C)-d*d.dot(q-C)).length>R*.96 else -1))
+    g1_plat(name,Z['P'],bs,[[(u0+R*.945*math.cos(t),v0+R*.945*math.sin(t)) for t in np.linspace(0,math.tau,n,endpoint=False)]],-.0040)
+    def tr(w,a,b,l):s,c_=math.sin(math.radians(w)),math.cos(math.radians(w));return [(u0-s*q-c_*e,v0+c_*q-s*e) for q,e in((a,-l/2),(b,-l/2),(b,l/2),(a,l/2))]
+    g1_plat(name,Z['W'],bs,[tr(w,R*.80,R*.905,R*.030) for w in maj]+([tr(w,R*.85,R*.905,R*.016) for w in mi] if X else []),-.0034)
+    if rouge:g1_plat(name,Z['R'],bs,[tr(w,R*.86,R*.925,R*.095) for w in np.arange(rouge[0]+3,rouge[1],6.)],-.0030)
+    if X:
+        for w,t,q in txt:a,b=p(w,R*(.66 if len(t)<3 else .635));g1_txt(name,Z['W'],t,lambda u,v,h_,a=a,b=b:bs(a-u,b+v,h_),R*q*len(t)*.62,R*q,-.0034,res=1)
+    o=g1_plat(name,Z['R'],bs,[tr(ai,-R*.12,R*fin,R*.040)],-.0010)
+    if src:o['aig']=src[0];CK_AIG[src[0]]=dict(max=src[1],a=src[2],r=R*fin,c=tuple(bs(u0,v0,-.0010)),haut=tuple(bs(u0,v0+1.,-.0010)),face=tuple(bs(u0,v0,.9990)))
+    g1_rev(Z['A'],[(R*.13,-.001),(R*.12,.0016)],bs(u0,v0,0.),d,12 if X else 6,nom=name)
+def hti_aer(N,at,u0,u1,v0,v1,Z,X,k=0):
+    """aérateur : cadre, fond noir, lames"""
+    PL=Z['P'];U,V=(u0+u1)/2,(v0+v1)/2;a,b=(u1-u0)/2,(v1-v0)/2;e=.006;k=k or (5 if X else 4)
+    for q in([(-a,-b),(a,-b),(a,-b+e),(-a,-b+e)],[(-a,b-e),(a,b-e),(a,b),(-a,b)],[(-a,-b),(-a+e,-b),(-a+e,b),(-a,b)],[(a-e,-b),(a,-b),(a,b),(a-e,b)]):g1_relief(N,Z['C'],[[(U+x,V+y) for x,y in q]],at,-.004,.0052,.001 if X else 0.)
+    g1_plat(N,PL,at,[[(u0,v0),(u1,v0),(u1,v1),(u0,v1)]],.0006)
+    for i in range(k):g1_bloc(N,Z['C'],at,U,v0+e+(2*b-2*e)*(i+.5)/k,a-e,.0016 if X else .0024,.0010,.0046)
+    if X:g1_bloc(N,PL,at,U,V,.007,.0045,.0040,.0085,.001)
+def hti_planche(S,m,X):
+    """planche de bord : dessus grené, casquette, combiné à deux cadrans, aérateurs, rangée de boutons, encadrement d'aluminium avec autoradio double hauteur et climatisation, boîte à gants"""
+    K=S['skin'];B=S['htb'];Z=S['htm'];PL,CU,AL,EC,RO,BL,CH=[Z[k] for k in 'PCAERWH'];N='dash';T=lambda x,y:float(K.hit(np.array([(x,max(abs(y),.0005),0.)]),(0,0,1))[0,2])
+    def sec(y,k=0.,p=0.,e=0.):      # e : logement du combiné, creusé derrière ses cadrans
+        f=B['pba'](np.float64(min(abs(y),.690)));xf,zf=float(f[0]),float(f[2]);c=lambda x,z:(x,min(z,T(x,y)-.030));bz=.930-.10*_ss((abs(y)-.60)/.12)*0
+        q=[(xf-.010,zf-.012),c(xf-.050,zf+.004),c(max(.80,xf*.5+.33),.953),c(.735,.958),(.672,.952),(.640,.936),(.620-p*.010,.900),(.612-p*.022,.860),(.610-p*.020,.810),(.614-p*.006,.778),(.624,.770),(.634,.640),(.655,.590),(.690,.570),(.800,.580),(.835,.700)]
+        if e:q[4:7]=[(.712,.950),(.712,.934),(.712,.866)]
+        return [(x+k*(x<.70),y,z-k*.5*(z>.9)+k*.5*(z<.62)) for x,z in q]
+    st=[(-.712,.012,0.),(-.700,0.,0.),(-.560,0.,.8),(-.350,0.,1.),(-.170,0.,.5),(-.135,0.,.0),(.135,0.,0.),(.152,0.,0.,1.),(.568,0.,0.,1.),(.570,0.,0.),(.700,0.,0.),(.712,.012,0.)]
+    if X:st=sorted(st+[(-.64,0.,.45),(-.45,0.,1.),(-.25,0.,.85),(0.,0.,0.),(.25,0.,0.,1.),(.36,0.,0.,1.),(.47,0.,0.,1.),(.65,0.,0.)])
+    crisp(loft_rings(N,[sec(*q) for q in st],PL),38)
+    fa=lambda u,v,h:(.6105-h,u,v)
+    # dégivrage : fente centrale et petites grilles de bout
+    to=lambda x0:(lambda u,v,h:(x0+v,u,.9565+h));g1_relief(N,CU,[[(-.170,-.012),(.170,-.012),(.170,.012),(-.170,.012)]],to(.800),-.004,.0014)
+    for i in range(26 if X else 6):g1_bloc(N,PL,to(.800),-.160+.320*(i+.5)/(26 if X else 6),0.,.0022,.0095,.001,.0038)
+    for sd in(1,-1):
+        e=lambda u,v,h,sd=sd:(.742+v,sd*.585+u,.9540+h);g1_relief(N,CU,[[(.040*math.cos(t),.020*math.sin(t)) for t in np.linspace(0,math.tau,18 if X else 9,endpoint=False)]],e,-.006,.004)
+        if X:[g1_bloc(N,PL,e,-.024+.012*i,0.,.0018,.014,.003,.0065) for i in range(5)]
+    # aérateurs et commandes : centre, bouts, bouton des phares à gauche
+    hti_aer(N,fa,.018,.124,.836,.900,Z,X);hti_aer(N,fa,-.124,-.018,.836,.900,Z,X)
+    for u in(.007,-.007):g1_bloc(N,CU,fa,u,.868,.0045,.026,-.002,.0070,.0015 if X else 0.)
+    for sd in(1,-1):hti_aer(N,(lambda u,v,h:(.6165-h,u,v)) if sd>0 else (lambda u,v,h:(.6060-h,u,v)),*sorted((sd*.590,sd*.690)),.812,.880,Z,X)
+    for i,u in enumerate((.104,.052,0.,-.052,-.104)):
+        g1_bloc(N,CU,fa,u,.806,.0235,.0145,-.004,.0050,.002 if X else 0.)
+        if i==2:g1_plat(N,RO,fa,[[(u-.0085,.7995),(u+.0085,.7995),(u,.8130)]],.0056)
+        else:g1_plat(N,BL,fa,[[(u-.0045,.8050),(u+.0045,.8050),(u+.0045,.8066),(u-.0045,.8066)]],.0056)
+    g=lambda u,v,h:(.6175-h,u,v);g1_rev(CU,[(.034,-.004),(.034,.004),(.029,.008)],g(.640,.770,0.),(-1,0,0),20 if X else 8,nom=N);g1_rev(PL,[(.022,.006),(.020,.022),(.017,.024)][::1 if X else 2],g(.640,.770,0.),(-1,0,0),14 if X else 8,nom=N);g1_bloc(N,CU,g,.640,.770,.0035,.019,.020,.030);g1_bloc(N,PL,g,.574,.782,.012,.016,-.002,.004)
+    # encadrement d'aluminium, autoradio, climatisation
+    d=np.array((-.046,0,-.232));d/=np.linalg.norm(d);w=np.array((-d[2],0,d[0]))*-1.;w=w if w[0]<0 else -w;o=np.array((.6060,0,.7760));ce=lambda u,v,h:tuple(o+(0,u,0)-d*v+w*h)      # v : hauteur sous le haut, négative vers le bas
+    prism(N,[(.720,.786),(.6080,.782),(.5605,.540),(.540,.505),(.720,.440)],-.1235,.1235,PL,'y',.004 if X else 0.)
+    for q in([(-.116,-.028),(.116,-.028),(.116,0.),(-.116,0.)],[(-.112,-.236),(.112,-.236),(.112,-.222),(-.112,-.222)],[(-.116,-.028),(-.112,-.236),(-.094,-.236),(-.097,-.028)],[(.097,-.028),(.094,-.236),(.112,-.236),(.116,-.028)],[(-.096,-.160),(.096,-.160),(.096,-.150),(-.096,-.150)]):g1_relief(N,AL,[q],ce,-.004,.0050,.0015 if X else 0.)
+    g1_relief(N,CU,[[(-.0915,-.1485),(.0915,-.1485),(.0915,-.0300),(-.0915,-.0300)]],ce,-.002,.0030);g1_relief(N,EC,[[(-.036,-.076),(.040,-.076),(.040,-.048),(-.036,-.048)]],ce,.002,.0036);g1_bloc(N,PL,ce,0.,-.039,.066,.0028,.002,.0036)
+    for sd in(1,-1):g1_rev(PL,[(.0105,.002),(.0095,.014),(.0075,.015)] if X else [(.0105,.002),(.0090,.015)],ce(sd*.070,-.056,0.),tuple(w),14 if X else 6,nom=N)
+    for i in range(6):g1_bloc(N,PL,ce,.050-.020*i,-.092,.0088,.0062,.002,.0052,.001 if X else 0.)
+    if X:
+        for i in range(6):g1_txt(N,BL,str(i+1),lambda u,v,h,i=i:ce(.050-.020*i-u,-.0905+v,h),.0032 if i else .0016,.0050,.0055,res=1)
+        for i in range(5):g1_rev(PL,[(.0055,.002),(.0048,.010)],ce(.044-.020*i,-.1240,0.),tuple(w),9,nom=N)
+        for sd in(1,-1):
+            for k in range(4):g1_bloc(N,PL,ce,sd*.076,-.084-.0165*k,.0100,.0060,.002,.0050);g1_plat(N,BL,ce,[[(sd*.076-.0045,-.0845-.0165*k),(sd*.076+.0045,-.0845-.0165*k),(sd*.076+.0045,-.0833-.0165*k),(sd*.076-.0045,-.0833-.0165*k)]],.0056)
+    else:g1_plat(N,BL,ce,[[(-.050,-.0905),(.050,-.0905),(.050,-.0895),(-.050,-.0895)]],.0056)
+    g1_relief(N,CU,[[(-.0925,-.2205),(.0925,-.2205),(.0925,-.1615),(-.0925,-.1615)]],ce,-.002,.0030);g1_relief(N,EC,[[(-.052,-.187),(.052,-.187),(.052,-.170),(-.052,-.170)]],ce,.002,.0036)
+    for i in range(8 if X else 4):u=.076-.152*i/(7 if X else 3);g1_bloc(N,PL,ce,u,-.206,.0080,.0062,.002,.0052);g1_plat(N,RO if i==5 else BL,ce,[[(u-.003,-.2070),(u+.003,-.2070),(u+.003,-.2055),(u-.003,-.2055)]],.0056)
+    # boîte à gants, genouillère, serrure
+    bg=lambda u,v,h:(.6290-.05*(v-.70)*0-h,u,v);g1_relief(N,PL,[[tuple(p) for p in ml_fil([(-.655,.600,.02),(-.150,.600,.02),(-.150,.758,.01),(-.655,.758,.01)],.5 if X else 1.6)]],bg,-.01,.012,.004 if X else 0.);g1_bloc(N,CU,bg,-.400,.726,.046,.013,.011,.015,.002 if X else 0.);g1_rev(CH,[(.0055,.013),(.005,.017)],bg(-.400,.728,0.),(-1,0,0),8,nom=N)
+    # combiné sous sa casquette
+    a=math.radians(14.);U_=np.array((math.sin(a),0,math.cos(a)));W_=np.array((-math.cos(a),0,math.sin(a)));o2=np.array((.6480,.3600,.9430));cb=lambda u,v,h:tuple(o2+(0,u,0)+U_*v+W_*h);d2=Vector(W_);C2=Vector(o2)
+    def tour(k,g):return [tuple(p) for p in ml_fil([(-.205*k,-.085-g*.3,.012),(.205*k,-.085-g*.3,.012),(.192*k,.074+g,.075),(-.192*k,.074+g,.075)],.22 if X else .50)]
+    R=[]
+    for k,g,h in((1.10,.004,-.150),(1.08,.014,-.060),(1.055,.016,.020),(1.045,.014,.048),(1.025,.008,.052),(1.005,.002,.046),(.985,-.004,.0),(.975,-.006,-.016)):
+        if not X and k in(1.055,.985):continue
+        R.append([cb(u,v,h+(.026*float(_ss((v+.02)/.09)) if h>.01 else 0.)-(.030*float(1-_ss((v+.09)/.05)) if h>.01 else 0.)) for u,v in tour(k,g)])
+    g1_sens(mesh_from(N,R[0],[tuple(range(len(R[0])))],[PL],None,False),lambda c,q:-q.dot(d2));ob=loft_rings(N,R,PL,False);g1_sens(ob,lambda c,q:q.dot((c-C2)-d2*d2.dot(c-C2)-Vector(U_)*-.01)*(1 if (c-C2).dot(d2)<.02 and max(abs((c-C2).y)/.207,((c-C2).dot(Vector(U_))+.0)/.080)>1. else -1));crisp(ob,40)
+    bs=lambda u,v,h:cb(u,v,h-.0130);g1_plat(N,PL,bs,[tour(.985,-.003)],-.0052);n=36 if X else 12
+    mj=[(0,-130),(10,-95),(20,-61),(30,-27),(40,9),(50,43),(60,77),(70,110)];hti_cadran(N,bs,.0800,-.0060,.0525,n,X,[w_ for _,w_ in mj]+[129],[(a_+b_)/2 for (_,a_),(_,b_) in zip(mj,mj[1:])],Z,-104.,('rpm',7500.,(-130.,129.)),(95,129),txt=[(w_,str(k),.150) for k,w_ in mj if k])
+    vk=[(k,-128+260*k/300) for k in(0,20,40,60,80,100,140,180,220,260,300)];hti_cadran(N,bs,-.0800,-.0060,.0525,n,X,[w_ for _,w_ in vk],[(a_+b_)/2 for (_,a_),(_,b_) in zip(vk,vk[1:])],Z,-128.,('kmh',300.,(-128.,132.)),txt=[(w_,str(k),.128) for k,w_ in vk])      # chiffres du cadran européen, répartis régulièrement : le jeu tourne l'aiguille linéairement
+    for u,ai,src,rg in((.0205,2.,('temp',1.,(-48.,54.)),(38,54)),(-.0205,18.,None,(-52,-40))):hti_cadran(N,bs,u,.0420,.0195,18 if X else 8,X,(-45,0,45),(-22,22),Z,ai,src,rg,fin=.70)
+    g1_relief(N,CU,[[(-.0235,-.040),(.0235,-.040),(.0235,.018),(-.0235,.018)]],bs,-.0052,.0016);g1_plat(N,RO,bs,[[(-.0120,-.004),(.0120,-.004),(.0120,-.0012),(-.0120,-.0012)],[(-.0160,-.018),(.0100,-.018),(.0100,-.0155),(-.0160,-.0155)]],.0022)
+    for sd in(1,-1):g1_relief(N,EC,[[(sd*.080-.0150,-.0425),(sd*.080+.0150,-.0425),(sd*.080+.0150,-.0325),(sd*.080-.0150,-.0325)]],bs,-.0036,-.0026);g1_tige(N,PL,[bs(sd*.013,-.058,0.),bs(sd*.013,-.060,.018)],.0032,6 if X else 4)
+    S['ckw']=[[tuple(bs(.0095*(4-i-a_),-.0505-.0095*b_,.0024)) for a_,b_ in((0,1),(1,1),(1,0),(0,0))] for i in range(8)]
+HTI_VOL=((.330,.360,.900),66.,.1725)      # volant : centre, inclinaison de son plan sur l'horizontale, rayon de la jante
+def hti_volant(S,m,X):
+    """volant à trois branches gainé de cuir, renflements à 10 h 10, coussin rond sans marque, insert métallique en bas ; colonne, commodos, contacteur"""
+    Z=S['htm'];PL,CU,AL,CH=Z['P'],Z['C'],Z['A'],Z['H'];c=np.array(HTI_VOL[0]);t=math.radians(HTI_VOL[1]);R0=HTI_VOL[2];up=np.array((math.cos(t),0,math.sin(t)));nr=np.array((-math.sin(t),0,math.cos(t)));lc=lambda a,b,h:tuple(c+(0,a,0)+up*b+nr*h);N='stw';g=Vector(nr);z0=Vector(c)
+    n=54 if X else 24;k=12 if X else 6;R=[]
+    for q in np.linspace(0,math.tau,n+1):
+        e=1+.20*max(math.exp(-((q-math.pi*.17)/.16)**2),math.exp(-((q-math.pi*.83)/.16)**2));R.append([lc((R0+.0150*e*math.cos(w)-.004*(e-1)*5)*math.cos(q),(R0+.0150*e*math.cos(w)-.004*(e-1)*5)*math.sin(q),.0155*e*math.sin(w)) for w in np.linspace(0,math.tau,k,endpoint=False)])
+    crisp(loft_rings(N,R,CU,False),70)
+    for q,w0,w1 in((0.,.040,.022),(math.pi,.040,.022),(-math.pi/2,.044,.026)):
+        d=np.array((math.cos(q),math.sin(q)));e=np.array((-d[1],d[0]));dv=.018 if q!=-math.pi/2 else 0.;L=[(.050,w0*1.2,-.030,.000),(.085,w0,-.026,.004),(.112,(w0+w1)/2*1.02,-.017,.004),(.138,w1*.98,-.0065,.0038),(.150,w1*.90,-.0050,.0035),(.166,w1*.86,-.0045,.0035)]      # bout mince : les doigts passent derrière
+        crisp(loft_rings(N,[[lc(*(d*r+e*(s_*w_)+np.array((0.,dv*max(0.,1-(r-.05)/.10)))),h) for s_,h in((-1.,(a+b)/2),(-.80,b),(.80,b),(1.,(a+b)/2),(.80,a),(-.80,a))] for r,w_,a,b in L],PL),50)
+    T=[(.0400,-.052),(.0740,-.040),(.0800,-.020),(.0780,-.004),(.0680,.0060),(.0500,.0115),(.0480,.0098),(.0460,.0120),(.0280,.0145),(0.,.0150)] if X else [(.0400,-.052),(.0780,-.030),(.0780,-.004),(.0600,.0090),(.0300,.0140),(0.,.0150)];n=36 if X else 12;V=[];F=[];r0=[]
+    for r,h in T:
+        if r:r0.append(range(len(V),len(V)+n));V+=[lc(r*1.04*math.cos(w),r*.96*math.sin(w)-.004,h) for w in np.linspace(0,math.tau,n,endpoint=False)]
+        else:r0.append([len(V)]*n);V.append(lc(0,-.004,h))
+    for a,b in zip(r0,r0[1:]):
+        for j in range(n):f=[a[j],a[(j+1)%n],b[(j+1)%n],b[j]];g_=[];[g_.append(i) for i in f if i not in g_];F.append(tuple(g_))
+    crisp(g1_sens(mesh_from(N,V,F,[PL],None,True),lambda p,n_:n_.dot((p-z0)+g*.03)),40)
+    g1_rev(CH,[(.0300,.010),(.0300,.0165),(.0270,.0178)],lc(0,-.004,0),tuple(nr),24 if X else 9,nom=N);g1_rev(PL,[(.0262,.0170),(.0250,.0188)],lc(0,-.004,0),tuple(nr),20 if X else 9,nom=N)      # pastille ronde, sans emblème
+    g1_relief(N,AL,[[(-.0165,-.152),(.0165,-.152),(.0180,-.134),(-.0180,-.134)]],lc,.002,.0075,.002 if X else 0.)
+    ax=lambda s_,a_,b_:tuple(c-nr*s_+(0,a_,0)+up*b_);crisp(loft_rings('stcol',[[ax(s_,a_*k1,b_*k2) for a_,b_ in((-.050,-.052),(.050,-.052),(.060,-.010),(.050,.028),(-.050,.028),(-.060,-.010))] for s_,k1,k2 in((.052,.84,.84),(.066,1.,1.),(.170,1.05,1.05),(.300,1.02,1.02))],PL),40)
+    for sd in(1,-1):
+        g1_tige('stcol',PL,[ax(.086,sd*.045,.004),ax(.080,sd*.115,.010),ax(.070,sd*.172,.018)],.0060,8 if X else 5,.0085);g1_rev(PL,[(.0105,0.),(.0100,.020)],ax(.070,sd*.166,.017),(0,sd,0),10 if X else 6,nom='stcol')
+    g1_rev(CH,[(.0140,0.),(.0140,.008),(.0100,.010)],ax(.150,-.064,-.022),(-.5,-.8,0),12 if X else 7,nom='stcol')
+HTI_LEV=((.385,0.,.4480),(.372,0.,.6080))      # levier : base du soufflet, centre du pommeau
+def hti_console(S,m,X):
+    """console centrale : volet d'aluminium, cadre et soufflet de cuir, pommeau à bague métallique, frein à main décalé vers le conducteur, porte-gobelets"""
+    Z=S['htm'];PL,CU,AL,CH,RO,BL=Z['P'],Z['C'],Z['A'],Z['H'],Z['R'],Z['W'];N='dash';P=[(.640,.560),(.560,.538),(.5200,.4880),(.4750,.4560),(.4550,.4500),(.3000,.4150),(.2700,.4060),(.2000,.3780),(.0400,.3560),(.0400,.230),(.640,.230)]
+    crisp(loft_rings(N,[[(x,y,z-(.014 if k else 0.)*(z>.24)) for x,z in P] for y,k in((-.104,1),(-.096,0),(.096,0),(.104,1))],PL),36)
+    d=np.array((-.110,0,-.0855));d/=np.linalg.norm(d);w=np.array((d[2],0,-d[0]));w=w if w[2]>0 else -w;vo=lambda u,v,h:tuple(np.array((.5600,u,.5380))+d*v+w*h);g1_relief(N,AL,[[tuple(p) for p in ml_fil([(-.078,.006,.008),(.078,.006,.008),(.070,.124,.012),(-.070,.124,.012)],.5 if X else 1.6)]],vo,-.012,.0040,.0015 if X else 0.)
+    d3=np.array((-.155,0,-.035));d3/=np.linalg.norm(d3);w3=np.array((d3[2],0,-d3[0]));w3=w3 if w3[2]>0 else -w3;q0=np.array((.385,0.,.4342));pf=lambda u,v,h:tuple(q0+(0,u,0)+d3*v+w3*h);C=lambda a,b,r:[tuple(p) for p in ml_fil([(-a,-b,r),(a,-b,r),(a*.94,b,r*1.4),(-a*.94,b,r*1.4)],.4 if X else 1.0)]
+    n_=len(C(.0770,.0850,.024));V=[pf(u,v,h) for a,b,h in((.0770,.0850,0.),(.0755,.0835,.0085),(.0700,.0780,.0085),(.0690,.0770,.0010)) for u,v in C(a,b,.024)];D=Vector(w3);Q=Vector(q0);g1_sens(crisp(mesh_from(N,V,[(i*n_+j,(i+1)*n_+j,(i+1)*n_+(j+1)%n_,i*n_+(j+1)%n_) for i in range(3) for j in range(n_)],[AL],None,True),35),lambda p,q:q.dot(D) if abs(q.dot(D))>.5 else q.dot((p-Q)-D*D.dot(p-Q))*(1 if abs((p-Q).y)>.0725 or abs((p-Q).x)>.080 else -1))
+    b,k=[np.array(q) for q in HTI_LEV];R=[];m_=20 if X else 8
+    for t_,rx,ry,p in((-.10,.071,.066,.04),(.02,.066,.061,.08),(.16,.050,.046,.14),(.36,.032,.030,.16),(.54,.020,.020,.10),(.62,.0165,.0165,0.),(.66,.0160,.0160,0.)):c=b+(k-b)*t_;R.append([(c[0]+rx*(1-p*(j%2))*math.cos(a),c[1]+ry*(1-p*(j%2))*math.sin(a),c[2]) for j,a in enumerate(np.linspace(0,math.tau,m_,endpoint=False))])
+    crisp(loft_rings(N,R,CU),58);e=(k-b)/np.linalg.norm(k-b);n=20 if X else 8;q=lambda t_:tuple(b+(k-b)*t_)
+    g1_rev(AL,[(.0185,0.),(.0195,.004),(.0185,.009)] if X else [(.0190,0.),(.0190,.009)],q(.655),e,n,nom=N);g1_rev(CU,[(.0165,.0),(.0180,.018),(.0225,.036),(.0245,.047)] if X else [(.0165,0.),(.0240,.045)],q(.70),e,n,nom=N);g1_rev(AL,[(.0252,-.004),(.0265,.001),(.0250,.008),(.0215,.0125)] if X else [(.0260,-.004),(.0225,.011)],q(1.0),e,n,nom=N);g1_rev(PL,[(.0205,.0110),(.0150,.0155),(.0,.0172)] if X else [(.0205,.0105),(.0,.0160)],q(1.0),e,n,nom=N)
+    if X:
+        z=tuple(np.array(q(1.0))+e*.0166);u1=np.array((0,-1.,0));v1=np.array((.98,0,.10));g1_plat(N,BL,lambda u,v,h:tuple(np.array(z)+u1*u+v1*v+e*h),[[(a-.0005,-.007),(a+.0005,-.007),(a+.0005,.007),(a-.0005,.007)] for a in(-.0066,0.,.0066)]+[[(-.0100,-.0005),(.0066,-.0005),(.0066,.0005),(-.0100,.0005)]],.0)
+    # arrière de console, frein à main, porte-gobelets
+    N='seat';crisp(loft_rings(N,[[(x,v*b_,z) for v,z in((-1.,.250),(-.90,h),(.90,h),(1.,.250))] for x,b_,h in((.050,.100,.3560),(-.12,.098,.350),(-.360,.092,.345),(-.420,.088,.300))],PL),30)
+    g1_tige(N,PL,[(-.215,.042,.350),(-.150,.042,.374),(-.070,.042,.400)],.0125,8 if X else 6);g1_tige(N,CU,[(-.095,.042,.392),(-.010,.042,.420),(.080,.042,.449)],.0165,12 if X else 6);g1_rev(CH,[(.0085,0.),(.0080,.013)],(.080,.042,.449),(.95,0,.30),9 if X else 6,nom=N)
+    for x,r in((.005,.034),(-.300,.032)):
+        for a,b_,h in((r+.006,r,.0045),):n=20 if X else 10;zc=.352 if x>0 else .3465;y=-.045 if x>0 else 0.;V=[(x+q*math.cos(t),y+q*math.sin(t),zc+z) for q,z in((a,0.),(a,h),(b_,h),(b_-.002,.0014)) for t in np.linspace(0,math.tau,n,endpoint=False)];C_=Vector((x,y,zc));g1_sens(mesh_from(N,V,[(i*n+j,(i+1)*n+j,(i+1)*n+(j+1)%n,i*n+(j+1)%n) for i in range(3) for j in range(n)],[CU],None,True),lambda p,q:q.z if abs(q.z)>.5 else q.dot(p-C_)*(1 if (p-C_).length>r+.003 else -1));g1_plat(N,CU,lambda u,v,h_:(x+u,y+v,zc+h_),[[(r*math.cos(t),r*math.sin(t)) for t in np.linspace(0,math.tau,n,endpoint=False)]],.0012)
+def hti_divers(S,m,X):
+    """pédales et grand repose-pied d'aluminium à découpes, rétroviseur, pare-soleil, plafonnier, poignées, tapis à liseré, passages de seuil"""
+    K=S['skin'];Z=S['htm'];PL,CU,AL,CH,BL,MO=Z['P'],Z['C'],Z['A'],Z['H'],Z['W'],Z['Q'];N='dash';fl=S['htf'];zf=HTI_ZF
+    for y,w,h,z,x,y1 in((.4350,.074,.062,.385,.705,.420),(.3300,.074,.062,.385,.705,.340),(.2320,.056,.110,.350,.735,.225)):
+        a=.42;pe=lambda u,v,e,y=y,z=z,x=x:(x+v*math.sin(a)-e*math.cos(a),y+u,z+v*math.cos(a)+e*math.sin(a));g1_relief(N,AL,[[tuple(p) for p in ml_fil([(-w/2,-h/2,.010),(w/2,-h/2,.010),(w/2,h/2,.010),(-w/2,h/2,.010)],.5 if X else 1.6)]],pe,-.006,.004,.0015 if X else 0.)
+        Q=[(i*.022-.011*(j%2)+.0055,(j-(1 if h<.1 else 1.5))*.022) for i in range(-1,2) for j in range(3 if h<.1 else 4)];g1_relief(N,PL,[[(u-.0075,v-.0045),(u+.0045,v-.0045),(u+.0075,v+.0045),(u-.0045,v+.0045)] for u,v in Q if abs(u)<w/2-.010] if X else [[(-w*.32,-.006),(w*.32,-.006),(w*.32,.006),(-w*.32,.006)]],pe,.003,.0052)
+        g1_tige(N,PL,[(x+.012,y,z+h*.3),(x+.055,(y+y1)/2,z+.120),(.828,y1,z+.250)],.0070,8 if X else 5)
+    rp=lambda u,v,e:(.700+.110*v/.26-e*.92,u,zf+.030+v+e*.39);g1_relief(N,AL,[[(.500,0.),(.585,0.),(.600,.245),(.572,.262),(.512,.255),(.495,.05)]],rp,-.006,.004,.002 if X else 0.);g1_relief(N,PL,[[(u-.009,v-.006),(u+.005,v-.006),(u+.009,v+.006),(u-.005,v+.006)] for u,v in [(.522+.026*i+.008*(j%2),.030+.031*j) for i in range(3) for j in range(7)]] if X else [[(.515,v),(.580,v),(.580,v+.012),(.515,v+.012)] for v in(.05,.12,.19)],rp,.003,.0052)
+    for a,b in((.150,.665),(-.665,-.150)):
+        g1_lame('seat',[[(x,y,z) for y in(a,(a+b)/2,b)] for x,z in((.832,.420),(.780,.300),(.700,.240),(.360,zf+.007))],CU,(-.2,0.,1.5),pair=False);t=.007;L=[(.835,.421),(.782,.302),(.702,.242),(.360,zf+.0085)]
+        for y in(a+t,b-t):g1_lame('seat',[[(x,y-t/2,z+.0012),(x,y+t/2,z+.0012)] for x,z in L],AL,(-.2,0.,1.5),pair=False)
+    # rétroviseur, plafonnier, pare-soleil
+    c=np.array((.262,0.,1.262));yw=.16;fx=np.array((math.cos(yw),-math.sin(yw),0));ly=np.array((math.sin(yw),math.cos(yw),0));Q=[tuple(p) for p in ml_fil([(-.118,-.030,.024),(.118,-.032,.024),(.122,.032,.028),(-.122,.034,.028)],.45 if X else .9)];L_=lambda u,v,h:tuple(c+ly*u+fx*h+np.array((0,0,1.))*v);crisp(loft_rings(N,[[L_(u*k,v*k,h) for u,v in Q] for h,k in((-.006,.965),(-.003,1.),(.012,.98),(.030,.70))],PL),40);g1_plat(N,CH,lambda u,v,h:L_(u*.94,v*.92,-.0060-h),[Q],.0006);g1_tige(N,PL,[tuple(c+(.022,0,.012)),(.292,0.,1.300),(.300,0.,1.322)],.0080,8 if X else 5)
+    zc=lambda x,y:float(K.hit(np.array([(x,max(abs(y),.0005),0.)]),(0,0,1))[0,2])-.024;N='seat'
+    for y0,y1 in((.110,.500),(-.500,-.110)):
+        G_=[[(x,y,zc(x,y)-e) for x,e in(((.180,.004),(.190,.013),(.178,.021),(.140,.021),(.095,.019),(.050,.018),(.036,.010),(.050,.003),(.095,.0033),(.140,.0036)) if X else ((.180,.004),(.190,.013),(.178,.021),(.110,.020),(.050,.018),(.036,.010),(.050,.003),(.110,.0035)))] for y in np.r_[y0,np.linspace(y0+.012,y1-.012,7 if X else 2),y1]]
+        for j in(0,-1):G_[j]=[(x+(.112-x)*.12,y,z) for x,y,z in G_[j]]
+        crisp(loft_rings(N,G_,CU),40)
+    crisp(loft_rings(N,[[(x,v*b,zc(x,0.)-e) for v,e in((-1.,.0),(-.92,h),(.92,h),(1.,.0))] for x,b,h in((.150,.070,.010),(.110,.085,.024),(-.010,.085,.024),(-.060,.072,.010))],PL),35);box(N,.060,.040,.004,(.020,0.,zc(.02,0.)-.0255),BL,0,seg=1)
+    for x0,x1,ss in((-.090,.050,(-1,)),(-.900,-.740,(1,-1))):
+        for sd in ss:y=lambda x:fl(x,1.330)-.036;g1_tige(N,PL,[(x0,sd*y(x0),1.350),(x0+.020,sd*(y(x0)-.024),1.330),(x1-.020,sd*(y(x1)-.024),1.330),(x1,sd*y(x1),1.350)],.0080,8 if X else 4)
+    g1_lame(N,[[(x,fl(x,.302)-.120,.3035),(x,fl(x,.302)-.060,.3035)] for x in(.560,.10,-.36)],AL,(.1,.5,2.),lisse=False)      # plaques de seuil
+def hti_pilote(S,m):
+    """place du pilote commun (gauche) : volumes simples dont les deux jeux tirent tête, dos, mains et pieds ; dos appuyé sur le dossier incliné, cuisses sur l'assise"""
+    if not EXPORT and not os.environ.get('JEU'):return
+    SUIT=M('suit',(.55,.1,.04),0,.75);HELM=M('helmet',(.8,.79,.75),.1,.22,coat=.8);DK=m['DK'];yd=.360;xh,zh=-.235,1.170;xw,zw=HTI_VOL[0][0],HTI_VOL[0][2]
+    box('drv',.22,.36,.47,(xh+.088,yd,zh-.42),SUIT,0,(0,math.radians(-16),0),seg=1);bpy.ops.mesh.primitive_uv_sphere_add(radius=.125,location=(xh,yd,zh),segments=8,ring_count=5);o=bpy.context.object;o.name='helm';o.data.materials.append(HELM);bpy.ops.object.shade_smooth();box('visor',.06,.19,.070,(xh+.111,yd,zh+.005),DK,0,seg=1)
+    for s in(1,-1):rod('arm',(xh+.035,yd+s*.17,zh-.275),(xw-.02,yd+s*.165,zw+.03),.042,SUIT,5);box('leg',.42,.12,.12,(xh+.31,yd+s*.095,.525),SUIT,0,seg=1);box('leg',.12,.11,.20,(.540,yd+s*.095,.385),SUIT,0,seg=1)
+def hti_baguettes():
+    """baguettes de flanc coupées aux deux joints de porte (jour de 2,4 mm) et au milieu de la porte (2,4 mm de recouvrement, invisible) : chaque morceau fait moins de 1,30 m en jeu, il suit donc en entier l'ouvrant qui le porte et rien ne dépasse dans l'ouverture"""
+    k=0;X=[(float(np.interp(.543,*zip(*HTI_JAR))),.0012),(.130,-.0012),(float(np.interp(.543,*zip(*HTI_JAV))),.0012)]
+    for o in list(bpy.context.scene.objects):
+        if o.type!='MESH' or not len(o.data.vertices):continue
+        P=np.array([o.matrix_world@v.co for v in o.data.vertices])
+        if not(P[:,2].min()>.50 and P[:,2].max()<.60 and abs(P[:,1]).min()>.80 and P[:,0].min()<-.70 and P[:,0].max()>.80):continue
+        M=o.matrix_world.copy();iv=M.inverted();k+=1
+        for x,e in X:
+            bm=bmesh.new();bm.from_mesh(o.data);g=bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],dist=1e-5,plane_co=iv@Vector((x,0,0)),plane_no=(M.to_3x3().transposed()@Vector((1,0,0))))
+            bmesh.ops.split_edges(bm,edges=[q for q in g['geom_cut'] if isinstance(q,bmesh.types.BMEdge)])
+            for v in bm.verts:
+                w=M@v.co
+                if abs(w.x-x)<2e-5 and v.link_faces:w.x+=e if (M@v.link_faces[0].calc_center_median()).x>x else -e;v.co=iv@w
+            bm.to_mesh(o.data);bm.free()
+    if not k:print('BAGUETTES ht : non trouvées')
+def hti_alleger():
+    """xHigh : huit exemplaires à l'écran coûtaient 11 % de temps d'image de plus. Sièges, banquette et jante réduits de moitié (la vue cockpit remplace la jante), faces enfouies entre pièces fixes de l'habitacle retirées"""
+    from mathutils.bvhtree import BVHTree
+    L=[o for o in bpy.context.scene.objects if o.type=='MESH' and len(o.data.polygons) and o.name.split('.')[0] in('seat','dash','stw','stcol')]
+    for o in L:
+        n=sum(len(p.vertices)-2 for p in o.data.polygons);b=o.name.split('.')[0]
+        if b=='dash' or n<140:continue
+        bpy.context.view_layer.objects.active=o;q=o.modifiers.new('a','DECIMATE');q.ratio=.40 if b=='stw' and n>900 else .5;q.use_collapse_triangulate=True;bpy.ops.object.modifier_apply(modifier='a')
+    V=[];F=[];k=0
+    for o in L:
+        o.data.calc_loop_triangles();P=[o.matrix_world@v.co for v in o.data.vertices];V+=P;F+=[tuple(k+i for i in t.vertices) for t in o.data.loop_triangles];k+=len(P)
+    B=BVHTree.FromPolygons(V,F);R=np.random.default_rng(1).normal(size=(48,3));R=[Vector(r/np.linalg.norm(r)) for r in R]
+    for o in L:
+        M=o.matrix_world;N3=M.to_3x3();bm=bmesh.new();bm.from_mesh(o.data);bas=[]
+        for f in bm.faces:
+            n=(N3@f.normal).normalized();c=M@f.calc_center_median();vu=n.length<.5
+            for p in [c]+[c.lerp(M@v.co,.8) for v in f.verts]:
+                if vu:break
+                p=p+n*2e-4
+                for d in R:
+                    if B.ray_cast(p,d if d.dot(n)>0 else -d,.12)[0] is None:vu=True;break
+            if not vu:bas.append(f)
+        bmesh.ops.delete(bm,geom=bas,context='FACES');bm.to_mesh(o.data);bm.free()
+def hti_habitacle(S,m):
+    """habitacle de la Puce"""
+    X=XQX and XQS>0;mm_(m);hti_coque(S,m,X)
+    for f in(hti_joints,hti_doublure,hti_volet,hti_malle,hti_garnitures,hti_sieges,hti_planche,hti_volant,hti_console,hti_divers):f(S,m,X)
+    hti_pilote(S,m);hti_capot(S,m,X);hti_moteur(S,m,X);hti_dessous(S,m,X);hti_baguettes()
+    if X:hti_alleger()
+def hti_capot(S,m,X):
+    """dessous du capot : champ au ras de la tôle, cadre embouti couleur caisse, feutre noir insonorisant presque complet et son plissé ; il suit le capot"""
+    K=S['skin'];Z=S['htm'];q=HTI_OX+[(.7220,.8600)];f=lambda y:float(np.interp(y,*zip(*q)));w=lambda x:float(np.interp(x,*zip(*HTI_CAPOT)));T=lambda x,y:float(K.hit(np.array([(x,max(y,.0005),0.)]),(0,0,1))[0,2])
+    def fr(y):
+        a,b=1.70,2.04
+        for _ in range(14):c=(a+b)/2;a,b=(c,b) if T(c,y)>.7235 else (a,c)
+        return a-.006
+    fy=np.linspace(0,.66,12);fx=[fr(y) for y in fy];F=lambda y:float(np.interp(y,fy,fx))
+    dx=[(0,.006,.0045),(0,.030,.0060),(0,.046,.0200),(0,.070,.0215),(0,.082,.0140)]+[(1,t,.0125) for t in(np.linspace(0,1,8)[1:-1] if X else (.5,))]+[(2,.082,.0140),(2,.070,.0200),(2,.040,.0100),(2,.0,.0045)]
+    dy=[(1,0.,.0125),(1,.25,.0125),(1,.50,.0125),(1,.75,.0125),(1,1.,.0140),(2,.066,.0210),(2,.034,.0200),(2,.020,.0060),(2,.0,.0045)];A=[]
+    for k,d,h in dx:
+        r=[]
+        for c,e,g in dy:
+            x=1.4
+            for _ in range(7):
+                W=w(x)-.0065;y=e*(W-.082) if c==1 else W-e;xr,xf=f(y),F(min(y,.655));x=xr+d if k==0 else xf-d if k==2 else xr+.082+(xf-xr-.164)*d
+            e_=min(max(h,g) if (k==1 or c==1) else min(max(h,g),.021),.0045 if h<.005 or g<.005 else 9.);r.append((x,y,min(e_,max(.0045,T(x,y)-.7330)) if x>1.80 else e_))
+        A.append(r)
+    P=np.array(A);Q=K.hit(np.stack([P[...,0].ravel(),np.maximum(P[...,1].ravel(),.0005),0*P[...,0].ravel()],1),(0,0,1)).reshape(P.shape);Q[...,1]=P[...,1];Q[...,2]-=P[...,2];g=P[...,1]
+    o=g1_lame('capot',[[tuple(p) for p in q_] for q_ in Q],Z['PA'],(1.3,0.,-3.),lisse=True,ang=30)
+    hti_mi(o if isinstance(o,(list,tuple)) else [o],Z['Q'],lambda c:abs(c.y)<w(c.x)-.0065-.080 and f(abs(c.y))+.080<c.x<F(min(abs(c.y),.655))-.080)
+def hti_moteur(S,m,X):
+    """V6 étroit de 3,2 l (15 degrés, une seule culasse, 24 soupapes) posé en travers, boîte à gauche, courroie à droite, et ses organes d'après photos : cache noir en U, six conduits et répartiteur gris argent, capuchons de bougie rouges, papillon, débitmètre et boîtier de filtre, batterie sous coffret, servofrein, bocaux, durites et faisceaux. Aucun nom ni emblème"""
+    K=S['skin'];AL=M('mo_alu',(.50,.50,.48),.8,.42);AF=M('mo_carter',(.26,.26,.25),.7,.5);FO=M('mo_fonte',(.060,.063,.066),.5,.5);ZN=M('mo_zinc',(.52,.40,.16),.8,.4);AC=M('mo_acier',(.42,.42,.41),.8,.4);AG=M('mo_argent',(.44,.455,.47),.8,.42)
+    NO=M('mo_noir',(.0145,.0145,.0155),0,.5);CA=M('mo_caout',(.026,.027,.029),0,.5);GR=M('mo_durite',(.055,.057,.060),0,.5);BL=M('mo_blanc',(.70,.70,.66),0,.5);JA=M('mo_bocal',(.74,.53,.20),0,.5);BE=M('mo_bleu',(.026,.042,.14),0,.5);CY=M('mo_ciel',(.05,.30,.58),0,.5);VE=M('mo_vert',(.10,.22,.07),0,.5);RO=M('mo_rouille',(.13,.062,.036),0,.5);RG=M('mo_rouge',(.50,.015,.015),0,.5);OR=M('mo_orange',(.80,.26,.01),0,.5)
+    N='moteur';n=lambda a,b:b if X else a;Tz=lambda x,y:float(K.hit(np.array([(x,max(abs(y),.0005),0.)]),(0,0,1))[0,2]);cv=lambda x,y,h:(x,y,.8780-.180*(x-1.19)+h);ro=lambda Q,r:[tuple(p) for p in ml_fil([(*q,r) for q in Q],.5)] if X else Q
+    pr=lambda mat,Q,R,ang=40:crisp(loft_rings(N,[[(x,y,z) for x,z in Q] for y in R],mat),ang)      # profil (x,z) tiré le long du vilebrequin
+    # bas moteur : bloc en fonte, carter d'huile, culasse unique, couvre-culasse ; boîte de vitesses, cloche, renvoi d'angle
+    pr(FO,[(1.300,.330),(1.500,.330),(1.545,.420),(1.565,.600),(1.265,.600),(1.270,.420)],(-.405,.055));pr(AL,[(1.310,.232),(1.470,.232),(1.500,.330),(1.300,.330)],(-.395,.040));pr(AL,[(1.265,.600),(1.565,.600),(1.580,.622),(1.580,.720),(1.255,.720),(1.255,.622)],(-.400,.062));pr(NO,[(1.262,.720),(1.574,.720),(1.556,.768),(1.290,.786)],(-.396,.058))
+    g1_rev(AL,[(.150,0.),(.155,.030),(.128,.090),(.112,.200),(.100,.300),(.074,.330)],(1.400,.055,.400),(0,1,0),n(9,24));g1_rev(AF,[(.085,0.),(.085,.150),(.060,.170)],(1.245,.100,.345),(0,1,0),n(7,18));X and g1_pave(AF,(1.420,.270,.480),(.130,.150,.070),n(0,.02),.012)
+    if X:
+        for i in range(7):y=-.360+.062*i;pr(FO,[(1.545,.430),(1.560,.430),(1.576,.592),(1.561,.592)],(y-.006,y+.006))
+        for a in np.arange(9)*math.tau/9:g1_rev(ZN,[(.0085,0.),(.0080,.012)],(1.400+.142*math.cos(a),.083,.400+.142*math.sin(a)),(0,1,0),6)
+        for i in range(6):y=.170+.034*i;g1_rev(AL,[(.1185-.05*max(0,i-3)*.08,-.003),(.1185-.05*max(0,i-3)*.08,.003)],(1.400,y,.400),(0,1,0),22)
+        for i in range(6):
+            for x in(1.262,1.576):g1_rev(ZN,[(.0065,0.),(.006,.009)],(x,-.360+.078*i,.7205),(0,0,1),6)
+    # échappement, contre le tablier : deux collecteurs et leurs descentes
+    for k,(ys,yc) in enumerate((((-.345,-.275,-.205),-.250),((-.120,-.050,.020),-.080))):
+        for y in ys:g1_tuyau(RO,[(1.262,y,.660),(1.225,y,.655),(1.185,(y+yc)/2,.610),(1.165,yc,.545)],.0185,n(5,10),n(2,7))
+        g1_tuyau(RO,[(1.166,yc,.560),(1.140,yc,.440),(1.080,yc*.75,.330),(.985,yc*.55,.262),(.890,yc*.5,.240)],.0260,n(6,14),n(4,12))
+        if X:g1_tuyau(AC,[(1.225,yc-.100,.690),(1.196,yc-.03,.676),(1.196,yc+.03,.676),(1.225,yc+.100,.690)],.004,6,6)
+    # face courroie, à droite : poulies, courroie, galet tendeur, alternateur, pompe de direction, compresseur
+    P=[(1.400,.360,.078),(1.590,.330,.058),(1.640,.510,.032),(1.560,.665,.050),(1.330,.610,.040)];C=np.mean([(x,z) for x,z,_ in P],0);H=[]
+    from mathutils.geometry import convex_hull_2d
+    B_=[(x+(r+.003)*math.cos(a),z+(r+.003)*math.sin(a)) for x,z,r in P for a in np.linspace(0,math.tau,n(8,28),endpoint=False)];H=[B_[i] for i in convex_hull_2d([Vector(b) for b in B_])]
+    V=[(x,y,z) for y in(-.448,-.424) for x,z in H];k=len(H);C3=Vector((C[0],-.436,C[1]))
+    for sg in(1,-1):g1_sens(mesh_from(N,[(C[0]+(x-C[0])*(1 if sg>0 else .985),y,C[1]+(z-C[1])*(1 if sg>0 else .985)) for x,y,z in V],[(i,(i+1)%k,k+(i+1)%k,k+i) for i in range(k)],[CA],None,True),lambda c,q,sg=sg:sg*q.dot(c-C3))
+    for x,z,r in P:g1_rev(AF if r!=.032 else AC,n([(r,0.),(r,.028)],[(r*.9,0.),(r,.002),(r,.029),(r*.90,.031),(r*.80,.020),(r*.34,.018),(r*.30,.034),(r*.12,.035)]),(x,-.421,z),(0,-1,0),n(9,28))
+    g1_rev(AL,[(.060,0.),(.066,.012),(.066,.105),(.050,.122)],(1.640,-.290,.510),(0,-1,0),n(8,22));X and g1_rev(AF,[(.056,0.),(.056,.150)],(1.590,-.262,.330),(0,-1,0),n(8,20));g1_rev(AF,[(.040,0.),(.044,.090)],(1.560,-.320,.665),(0,-1,0),n(6,16));g1_pave(AL,(1.480,-.418,.440),(.060,.020,.130),0,.006)
+    X and g1_rev(NO,[(.041,0.),(.041,.110),(.034,.120)],(1.600,-.120,.360),(.25,0,1.),n(6,16))      # filtre à huile, à l'avant
+    # cache noir en U, posé sur ses côtés ; plancher de couvre-culasse entre les conduits
+    U=ro([(1.190,-.330),(1.250,-.440),(1.330,-.462),(1.640,-.462),(1.700,-.430),(1.700,-.372)],.022)+[(1.500,-.332),(1.262,-.300),(1.262,.072),(1.500,.092)]+ro([(1.690,.118),(1.690,.180),(1.640,.205),(1.330,.205),(1.250,.180),(1.190,.080)],.022);g1_relief(N,NO,[U],cv,-.115,.0,n(.008,.014))
+    if X:g1_relief(N,NO,[ro([(1.200,-.100),(1.248,-.085),(1.248,.000),(1.200,.015)],.012)],cv,-.004,.004,.003)
+    g1_plat(N,NO,cv,[[(1.262,-.302),(1.500,-.334),(1.500,.094),(1.262,.074)]],-.052)
+    # six conduits qui s'ouvrent en éventail vers l'avant, au pied desquels sortent les capuchons de bougie
+    for i in range(6):
+        y0,y1=-.262+.0590*i,-.290+.0660*i;f=lambda t:y0+(y1-y0)*float(_ss(t))
+        R=[]
+        for t in n((0.,.5,1.),np.linspace(0,1,9)):
+            x=1.255+.255*t;a=.0262-.0022*math.sin(math.pi*t);h=-.012-.010*(1-t)-.006*t;R.append([cv(x,f(t)+u*a,h+v) for u,v in(n([(-1.,-.034),(-1.,-.008),(-.55,.004),(.55,.004),(1.,-.008),(1.,-.034)],[(-1.,-.034),(-1.,-.012),(-.88,-.004),(-.55,.003),(0.,.005),(.55,.003),(.88,-.004),(1.,-.012),(1.,-.034)]))])
+        crisp(loft_rings(N,R,AG),n(50,60))
+        x=1.470 if i%2 else 1.440;y=f((x-1.255)/.255)-.0330;g1_tuyau(RG,[cv(x-.030,y,-.044),cv(x,y,-.026),cv(x+.022,y,-.012)],.0105,n(5,10),n(1,3))
+        if X:g1_tuyau(RG,[cv(x+.016,y,-.015),cv(x+.030,y,-.008)],.0085,8,1)
+    g1_relief(N,NO,[[(1.494,-.352),(1.524,-.356),(1.524,.106),(1.494,.102)]],cv,-.03,-.002,.003)      # barrette
+    Q=[(1.527,-.350),(1.660,-.372),(1.660,.116),(1.527,.098)];g1_relief(N,AG,[ro(Q,.010)],cv,-.05,.0045,.004);g1_relief(N,AG,[ro([(1.540,-.310),(1.612,-.322),(1.612,.068),(1.540,.056)],.012)],cv,.003,.0075,.0025) if X else None      # capot du répartiteur, nu
+    for i in range(6):
+        y=-.332+.0815*i;b=.0385;R=[]
+        for x,h in n(((1.655,.0005),(1.738,-.008),(1.775,-.070)),((1.655,.0005),(1.690,.001),(1.722,-.004),(1.748,-.014),(1.765,-.030),(1.773,-.052),(1.775,-.078))):
+            c=np.array(cv(x,0,h));d=np.array((-.6,0,-.8)) if h<-.01 else np.array((0,0,-1.));R.append([tuple(c+d*v+np.array((0,y+u*b,0))) for u,v in n([(-1.,.030),(-.80,.002),(.80,.002),(1.,.030)],[(-1.,.030),(-.98,.010),(-.86,.003),(-.5,0.),(.5,0.),(.86,.003),(.98,.010),(1.,.030)])])
+        crisp(loft_rings(N,R,AG),60)
+    g1_tuyau(AG,[(1.735,-.382,.722),(1.735,.128,.722)],.040,n(7,18),1);g1_rev(NO,[(.034,0.),(.030,.012)],(1.735,.128,.722),(0,1,0),n(8,16))
+    # pastille ronde muette à droite, bouchon d'huile à gauche, anneau de jauge
+    up=(.177,0.,.984);g1_rev(AC,[(.040,-.004),(.040,.0045),(.036,.0060)],cv(1.560,-.412,0.),up,n(10,32));g1_rev(NO,[(.0355,.0040),(.034,.0066)],cv(1.560,-.412,0.),up,n(10,28));g1_rev(NO,[(.041,-.004),(.041,.007),(.037,.010)],cv(1.545,.150,0.),up,n(10,30));g1_relief(N,NO,[[(1.512,.142),(1.578,.142),(1.578,.158),(1.512,.158)]],cv,.009,.0165,n(0.,.004))
+    c=np.array((1.790,-.130,.762));k=n(6,16);g1_tuyau(OR,[tuple(c+np.array((0,.0125*math.sin(a),-.0125*math.cos(a)))) for a in np.linspace(.15,math.tau-.15,k)],.0036,n(3,8),k);g1_tige(N,OR,[tuple(c-(0,0,.012)),(1.786,-.130,.715)],.0045,n(4,8));g1_tige(N,AC,[(1.786,-.130,.716),(1.760,-.130,.560),(1.640,-.130,.420)],.0042,n(4,7))
+    # papillon, soufflet annelé vers la gauche, débitmètre, boîtier de filtre nervuré
+    g1_rev(AL,n([(.036,0.),(.040,.050)],[(.036,0.),(.043,.004),(.043,.012),(.036,.015),(.036,.046),(.041,.050)]),(1.166,.032,.832),(.25,.95,0.),n(10,22));g1_pave(AL,(1.150,.055,.862),(.036,.052,.022),n(0,.006),.003);X and g1_rev(AC,[(.018,0.),(.015,.016)],(1.152,.055,.884),(0,0,1),n(8,14))
+    p=[(1.178,.080,.833),(1.215,.150,.822),(1.285,.235,.795),(1.352,.300,.772)];an=[(i/22,.0405+(.0045 if i%2 else 0.)) for i in range(23)] if X else [(0,.041),(.5,.044),(1.,.041)];g1_tuyau(NO,p,an,n(8,18),ang=80);g1_tuyau(NO,[(1.348,.296,.7735),(1.372,.322,.762)],.0475,n(8,18),1)
+    b=ro([(1.342,.318),(1.342,.572),(1.522,.572),(1.522,.318)],.014);bx=lambda x,y,h:(x,y,.800-.12*(x-1.342)+h);g1_relief(N,NO,[b],bx,-.180,-.060,.003);g1_relief(N,NO,[ro([(1.336,.312),(1.336,.578),(1.528,.578),(1.528,.312)],.014)],bx,-.066,-.052);g1_relief(N,NO,[b],bx,-.054,-.006,.008)
+    for i in range(n(5,11)):x=1.352+.160*(i+.5)/n(5,11);g1_relief(N,NO,[[(x-.0042,.330),(x+.0042,.330),(x+.0042,.560),(x-.0042,.560)]],bx,-.008,.0005,n(0.,.0015))
+    if X:
+        for x in(1.362,1.500):g1_pave(AC,bx(x,.312,-.076),(.012,.005,.034),0,.001)
+    # batterie sous coffret noir à carré central
+    b=ro([(1.560,.300),(1.560,.560),(1.752,.560),(1.752,.300)],.020);g1_relief(N,CA,[b],lambda x,y,h:(x,y,h),.420,.655,0.);g1_relief(N,NO,[ro([(1.552,.292),(1.552,.566),(1.760,.566),(1.760,.292)],.024)],lambda x,y,h:(x,y,h-.10*(x-1.552)),.655,.760,n(.012,.018));g1_relief(N,NO,[ro([(1.606,.372),(1.606,.488),(1.704,.488),(1.704,.372)],.012)],lambda x,y,h:(x,y,h-.10*(x-1.552)),.755,.7650,.003)
+    # servofrein, maître-cylindre, bocal, boîtier de relais, pièce en quart de cylindre
+    g1_rev(NO,n([(.085,0.),(.125,.040),(.125,.070),(.050,.110)],[(.080,0.),(.118,.020),(.126,.045),(.126,.066),(.112,.084),(.060,.104),(.034,.112)]),(.850,.360,.600),(1,0,0),n(11,30));g1_rev(AL,[(.024,0.),(.022,.130)],(.950,.360,.600),(1,0,0),n(7,14));g1_pave(BL,(1.075,.350,.640),(.120,.080,.080),n(0,.012),.010);g1_rev(JA,n([(.030,0.),(.028,.022)],[(.030,0.),(.0315,.004),(.0315,.018),(.027,.024)]),(1.085,.350,.720),(0,0,1),n(10,20))
+    g1_pave(NO,(1.170,.400,.700),(.090,.080,.125),n(0,.008),.008);q=[(1.150,.700)]+[(1.150+.110*math.cos(a),.700+.130*math.sin(a)) for a in np.linspace(0,math.pi/2,n(5,12))];crisp(loft_rings(N,[[(x,y,z) for x,z in q] for y in(.452,.506)],NO),40)
+    # à droite : vase d'expansion à bouchon bleu, bocal de direction à bouchon vert, lave-glace à bouchon bleu clair
+    e=(1.392,-.548,.745);g1_rev(BL,[(.058*math.cos(a)+.010,.055*math.sin(a)) for a in np.linspace(-1.35,1.25,n(4,14))],e,(0,0,1),n(10,26),60);X and g1_rev(BL,[(.0705,-.004),(.0705,.004)],e,(0,0,1),26);g1_rev(BE,n([(.030,.045),(.029,.076)],[(.030,.046),(.032,.050),(.032,.070),(.027,.077)]),e,(0,0,1),n(8,22))
+    g1_rev(NO,[(.030,0.),(.034,.010),(.034,.085),(.026,.092)],(1.500,-.512,.680),(0,0,1),n(7,20));g1_rev(VE,n([(.027,0.),(.024,.016)],[(.027,0.),(.027,.012),(.022,.017)]),(1.500,-.512,.772),(0,0,1),n(7,18))
+    b=ro([(1.585,-.590),(1.585,-.488),(1.720,-.488),(1.720,-.572)],.022);g1_relief(N,BL,[b],lambda x,y,h:(x,y,h),.520,.728,.012);g1_rev(BL,[(.024,0.),(.024,.020)],(1.640,-.535,.727),(0,0,1),n(8,16));g1_rev(CY,n([(.032,.014),(.027,.028)],[(.034,.014),(.034,.022),(.026,.030)]),(1.640,-.535,.727),(0,0,1),n(9,20))
+    # tours d'amortisseur : coupelles et leurs écrous
+    for sd in(1,-1):g1_rev(CA,n([(.040,0.),(.034,.024)],[(.046,0.),(.046,.006),(.038,.010),(.036,.024),(.020,.030),(.010,.031)]),(1.2086,sd*.600,.800),(0,0,1),n(8,24))
+    # durites : chacune relie deux pièces
+    g1_tuyau(GR,[(1.560,.030,.655),(1.640,.110,.670),(1.760,.250,.640),(1.892,.265,.640)],.0185,n(5,12),n(4,14));g1_tuyau(GR,[(1.560,-.030,.400),(1.680,-.120,.300),(1.800,-.262,.292),(1.892,-.268,.300)],.0185,n(5,12),n(4,14));g1_tuyau(GR,[(1.392,-.500,.700),(1.370,-.470,.660),(1.360,-.440,.560),(1.400,-.390,.500)],.0125,n(5,10),n(4,10))
+    g1_tuyau(GR,[(1.415,-.500,.772),(1.300,-.480,.800),(1.180,-.360,.790),(1.150,-.120,.790),(1.160,.010,.815)],.0060,n(3,8),n(4,14));g1_tuyau(GR,[(1.500,-.500,.690),(1.530,-.450,.670),(1.560,-.380,.668)],.0100,n(5,9),n(2,6));g1_tuyau(GR,[(.958,.310,.660),(1.050,.240,.760),(1.130,.120,.800),(1.170,.050,.812)],.0085,n(4,9),n(3,12))
+    for y in(-.045,.045):g1_tuyau(GR,[(.846,y-.12,.520),(.960,y-.12,.560),(1.100,y+.02,.640),(1.262,y+.02,.700)],.0110,n(4,9),n(3,10))      # chauffage
+    # faisceaux : batterie, relais, débitmètre, alternateur, bobines
+    g1_tuyau(CA,[(1.560,.330,.640),(1.470,.285,.610),(1.300,.260,.640),(1.180,.360,.740)],.0085,n(3,8),n(4,12));g1_tuyau(CA,[(1.600,.292,.640),(1.680,.160,.600),(1.700,-.150,.560),(1.660,-.300,.560)],.0070,n(3,8),n(4,12))
+    if X:
+        g1_tuyau(CA,[(1.170,.360,.780),(1.180,.270,.770),(1.230,.190,.765),(1.270,.060,.765)],.0085,8,10);g1_tuyau(CA,[(1.365,.322,.800),(1.330,.350,.806),(1.260,.400,.790),(1.214,.400,.775)],.0045,7,10);g1_tuyau(RG,[(1.700,.292,.650),(1.740,.200,.560),(1.700,.050,.500),(1.480,.040,.470)],.0055,7,12);g1_tuyau(CA,[(1.660,.535,.700),(1.500,.590,.690),(1.300,.500,.690),(1.170,.440,.730)],.0060,7,12)
+        for i in range(3):g1_tuyau(AC,[(1.070,.390+.012*i,.625),(1.120,.440,.600-.015*i),(1.090,.530,.560-.015*i),(.900,.550,.520-.015*i)],.0028,5,10)      # tuyaux de frein
+    # vérin de capot, à gauche ; joint d'auvent ; grilles d'auvent ; serrure
+    a=np.array((1.440,.640,Tz(1.440,.640)-.070));b=np.array((1.020,.636,Tz(1.020,.636)-.066));g1_tige(N,NO,[tuple(a),tuple(a*.42+b*.58)],.0095,n(6,12));g1_tige(N,AC,[tuple(a*.44+b*.56),tuple(b)],.0050,n(5,9))
+    for p in(a,b) if X else ():g1_rev(NO,[(.012,-.016),(.012,.006),(.007,.012)],tuple(p),(0,0,1),n(6,12),nom=N)
+    ya=np.linspace(-.52,.52,n(7,21));g1_tige('coque',S['htm']['C'],[(1.098-.045*float(_ss((abs(y)-.42)/.25)),y,Tz(1.098-.045*float(_ss((abs(y)-.42)/.25)),y)-.0320) for y in ya],.0085,n(4,8))
+    for y0,y1 in((-.42,-.06),(.06,.42)):
+        k=n(9,30);V=[];F=[]
+        for i in range(k):
+            y=y0+(y1-y0)*(i+.5)/k;z=lambda x:Tz(x,y)-.0290
+            if not X:F.append((len(V),len(V)+1,len(V)+2,len(V)+3));V+=[(1.028,y-.006,z(1.028)),(1.064,y-.006,z(1.064)),(1.064,y+.006,z(1.064)),(1.028,y+.006,z(1.028))]
+            else:j=len(V);V+=[(x,y+e,z(x)+h) for x in(1.026,1.066) for e,h in((-.0028,-.004),(-.0022,.003),(.0022,.003),(.0028,-.004))];F+=[(j+a_,j+a_+1,j+a_+5,j+a_+4) for a_ in range(3)]+[(j,j+1,j+2,j+3),(j+4,j+5,j+6,j+7)]
+        c0=(y0+y1)/2;g1_sens(mesh_from('coque',V,F,[S['htm']['E'] if 0 else S['htm']['C']],None,False),lambda c,q:q.z if abs(q.z)>.3 else 0.)
+    g1_pave(S['htm']['P'],(1.870,0.,.7215),(.052,.070,.016),n(0,.008),.003,nom='coque');g1_tige('coque',S['htm']['A'],[(1.862,-.018,.735),(1.862,-.018,.748),(1.862,.018,.748),(1.862,.018,.735)],.0035,n(4,7))
+def hti_dessous(S,m,X):
+    """dessous propre au modèle, d'après photos du pont : carter et boîte d'aluminium, berceau noir, catalyseur, ligne et silencieux transversal, arbre de transmission, différentiel arrière et son coupleur ; il remplace le châssis commun (UBOWN, OWN_UNDER)"""
+    TR=m['TR'];LG=M('lgl',(.62,.63,.65),1,.22);N='dessous';n=lambda a,b:b if X else a;H=.190;Z0=.1455;av={o.name for o in bpy.data.objects}
+    # creux : la tôle plate du dessous monte de 5 cm entre les longerons ; tout ce qui suit s'y loge et rien ne dépasse de la silhouette
+    o=bpy.data.objects['body'];b=bmesh.new();b.from_mesh(o.data);F=[f for f in b.faces if f.normal.z<-.9 and max(v.co.z for v in f.verts)<.160 and max(abs(v.co.y) for v in f.verts)<.500 and -1.60<min(v.co.x for v in f.verts) and max(v.co.x for v in f.verts)<1.56]
+    q=bmesh.ops.extrude_face_region(b,geom=F)['geom'];[setattr(v.co,'z',H) for v in q if isinstance(v,bmesh.types.BMVert)];bmesh.ops.delete(b,geom=[f for f in F if f.is_valid],context='FACES');b.to_mesh(o.data);b.free()
+    def cuve(mat,Q,z,b):zz=[H+.006]*len(Q);c=np.mean(Q,0);crisp(loft_rings(N,[[(x,y,h) for (x,y),h in zip(Q,zz)],[(x,y,z+.010) for x,y in Q],[(c[0]+(x-c[0])*b,c[1]+(y-c[1])*b,z) for x,y in Q]],mat),40)
+    cuve(LG,[(1.300,-.370),(1.500,-.370),(1.500,-.020),(1.300,-.020)],.108,.86);cuve(LG,[(1.270,.020),(1.470,.020),(1.450,.360),(1.300,.360)],.118,.82);cuve(TR,[(1.000,-.420),(1.110,-.460),(1.110,.460),(1.000,.420)],.128,.94);cuve(TR,[(-1.190,-.440),(-1.110,-.460),(-1.110,.460),(-1.190,.440)],.128,.94)
+    r=lambda mat,q,c,d,k:g1_rev(mat,q,c,d,k,nom=N)
+    r(LG,n([(.030,0.),(.058,.050),(.058,.230),(.030,.280)],[(.028,0.),(.050,.030),(.060,.060),(.060,.220),(.050,.250),(.028,.280)]),(.840,-.060,.158),(-1,0,0),n(8,20));r(TR,[(.026,0.),(.026,1.690)],(.900,.040,.150),(-1,0,0),n(6,14))
+    g1_tuyau(LG,[(.565,-.060,.150),(.300,-.080,.146),(-.700,-.080,.146),(-1.050,.030,.150),(-1.300,.130,.165),(-1.560,.130,.185)],.0270,n(6,14),n(7,20),nom=N);r(LG,n([(.055,0.),(.078,.020),(.078,.840),(.055,.860)],[(.050,0.),(.072,.010),(.080,.030),(.080,.830),(.072,.850),(.050,.860)]),(-1.690,-.430,.225),(0,1,0),n(9,26))
+    r(LG,n([(.050,0.),(.086,.050),(.086,.170),(.050,.260)],[(.045,0.),(.075,.020),(.088,.050),(.088,.170),(.070,.200),(.048,.260)]),(-1.180,-.030,.195),(-1,0,0),n(8,20))
+    if X:
+        for i in range(6):r(LG,[(.092,-.004),(.092,.004)],(-1.225-.022*i,-.030,.195),(-1,0,0),20)
+        for x in(.40,-.20,-.75):r(TR,[(.036,0.),(.036,.030)],(x,.040,.150),(-1,0,0),14)
+        for y in(-.300,.300):g1_tuyau(TR,[(1.040,y,.150),(1.140,y*1.35,.160),(1.2086,y*1.80,.190)],.018,8,6,nom=N)
+    for o in bpy.data.objects:      # chaque pièce relevée au-dessus du bas de caisse, et aplatie si elle toucherait le plancher
+        if o.type=='MESH' and o.name not in av:
+            z=[v.co.z for v in o.data.vertices];a,c=min(z),max(z);x=sum(v.co.x for v in o.data.vertices)/len(z);z0=Z0 if x>-1.55 else .180;d=max(a,z0);e=max(c,d+.03) if x<-1. else min(max(c+d-a,d+.03),.215)
+            if a<z0 or e<c:
+                for v in o.data.vertices:v.co.z=d+(v.co.z-a)/max(1e-6,c-a)*(e-d)
+# HTI-BLOCK-END
+
 # O7-BLOCK-BEGIN
 class O7Nappe:
     """nappe lisse v(a,b) donnée par une grille de points relevés : cubiques monotones dans les deux sens, lissage gaussien (sa, sb), table au pas st et interpolation cubique ; valeur et pentes"""
@@ -23815,8 +26298,8 @@ def hc_habitacle(S,m):
     """habitacle : planche horizontale à grille en nid d'abeilles sur toute la largeur, combiné numérique sous casquette, écran central posé, volant à trois branches, console à plateau métallisé et levier à pommeau d'aluminium, pédalier, baquets rouges à passages de harnais, banquette noire à deux places ; positions relevées sur les photos calées"""
     RO=M('tissurg',(.42,.010,.014),0,.88);RC=M('tissurg2',(.27,.007,.010),0,.95);NO=M('dashm',(.016,.016,.017),0,.60);AC=M('noirsat',(.013,.013,.014),0,.36);AL=M('inoxbr',(.36,.35,.34),.9,.30);SUIT=M('suit',(.55,.1,.04),0,.75);HELM=M('helmet',(.8,.79,.75),.1,.22,coat=.8);EC=M('ecranhc',(.010,.014,.030),0,.10,coat=1.,emit=(.10,.16,.42),es=.10);LU=M('lensc',(.72,.73,.75),.1,.14);RL=M('rougehc',(.50,.010,.014),0,.22)
     DK=m['DK'];X=XQX;q=QM;yd=.370;K=S['skin'];T_=(0,0,1)
-    # plancher rouge, tablier, tunnel, fond du coffre
-    box('seat',1.36,1.56,.016,(.240,0,.232),RC,.004,seg=1);box('seat',1.40,1.12,.016,(-1.10,0,.262),NO,.004,seg=1);box('seat',.014,1.56,.72,(.920,0,.585),NO,0,seg=1);loft_rings('seat',[[(x,b*w,z) for b,z in((-1,.23),(-.8,h),(.8,h),(1,.23))] for x,w,h in((-.45,.12,.34),(.90,.14,.40))],NO,True)
+    # moquette rouge posée sur le plancher de la cellule, mêmes plis que lui, tunnel
+    o6_nappe('seat',RC,[[(x,y,.231) for y in(-.735,-.37,0,.37,.735)] for x in(.915,.50,.10,-.26,-.45)],(0,0,1));loft_rings('seat',[[(x,b*w,z) for b,z in((-1,.23),(-.8,h),(.8,h),(1,.23))] for x,w,h in((-.45,.12,.34),(.90,.14,.40))],NO,True)
     # sièges avant : assise, dossier à épaules, appui-tête intégré, coque noire, passages de harnais
     a=math.radians(20);u=np.array((-math.sin(a),0,math.cos(a)));w=np.array((math.cos(a),0,math.sin(a)));lat=np.array((0,1.,0))
     for s in(1,-1):
@@ -23826,15 +26309,15 @@ def hc_habitacle(S,m):
         loft_rings('seat',[[tuple(b0+u*h+w*e+lat*(b*wi)) for b,e in((-1,.045),(-.92,-.020),(-.5,-.052),(.5,-.052),(.92,-.020),(1,.045))] for h,wi in((-.03,.235),(.22,.275),(.42,.268),(.56,.225),(.64,.150),(.78,.142),(.845,.100))],NO,True)
         for d in(1,-1):
             Q=[b0+u*h+w*(.142-.25*(h-.515))+lat*d*b for b,h in((.105,.600),(.205,.560),(.190,.515),(.110,.540))];n=len(Q);solid('seat',[tuple(p+w*.006) for p in Q]+[tuple(p-w*.09) for p in Q],[(0,1,2,3),(4,5,6,7)]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)],DK,False)
-        rod('seat',(-.300,s*.630,1.200),(-.270,s*.735,.330),.016,RO,5)
+        P=[(-.312,s*.610,1.195),(-.310,s*.655,.930),(-.305,s*.672,.640),(-.300,s*.680,.345)];[rod('seat',a_,b_,.014,RO,5) for a_,b_ in zip(P,P[1:])]
         # banquette : deux places noires, appuis-tête, ceintures rouges
-        coussin((-.950,s*.300,.410),(.985,0,.17),(-.17,0,.985),.500,.590,.130,.025,3 if X else 1,mat=AC);c_=math.radians(26);v=np.array((-math.sin(c_),0,math.cos(c_)));n_=np.array((math.cos(c_),0,math.sin(c_)));b1=np.array((-.955,s*.300,.490));coussin(tuple(b1),tuple(v),tuple(n_),.560,.580,.120,.030,4 if X else 2,((0,1.),(.7,1.),(1,.90)),(.06,.12),mat=AC);coussin(tuple(b1+v*.565+n_*.02),tuple(v),tuple(n_),.150,.250,.080,.004,0,((0,.95),(1,.80)),(.2,.3),mat=AC);rod('seat',tuple(b1+v*.62+lat*s*.26+n_*.05),tuple(b1+v*.03+lat*s*.26+n_*.13),.014,RO,5)
-    box('seat',.20,.16,.02,(-.560,0,.560),DK,.006,seg=1);loft_rings('seat',[[(x,b*w_,z+e) for b,e in((-1,-.02),(-1,0),(1,0),(1,-.02))] for x,w_,z in((-1.245,.640,.965),(-1.60,.640,.965),(-1.90,.560,.950))],NO,True)
+        coussin((-.950,s*.300,.410),(.985,0,.17),(-.17,0,.985),.500,.590,.130,.025,2 if X else 1,mat=AC);c_=math.radians(26);v=np.array((-math.sin(c_),0,math.cos(c_)));n_=np.array((math.cos(c_),0,math.sin(c_)));b1=np.array((-.955,s*.300,.490));coussin(tuple(b1),tuple(v),tuple(n_),.560,.580,.120,.030,3 if X else 1,((0,1.),(.7,1.),(1,.90)),(.06,.12),mat=AC);tr=ml_fil([(-.040,-.125,.03),(.040,-.125,.03),(.040,.125,.03),(-.040,.125,.03)],1. if X else .6);loft_rings('seat',[[tuple(b1+v*h+n_*(.02+a_*k_)+lat*b_*k_) for a_,b_ in tr] for h,k_ in((.560,.80),(.585,.95),(.665,.92),(.700,.80),(.715,.55))],AC,True);rod('seat',tuple(b1+v*.62+lat*s*.26+n_*.05),tuple(b1+v*.03+lat*s*.26+n_*.13),.014,RO,5)
+    box('seat',.20,.16,.02,(-.560,0,.560),DK,.006,seg=1)
     # planche de bord : dessus tendu, bandeau de grille, casquette du combiné
-    R=[];ys=np.linspace(-.755,.755,31 if X else 17)
+    R=[];ys=np.linspace(-.732,.732,31 if X else 17)
     for y in ys:
         e=.035*max(0,(abs(y)-.56)/.195)**2;cq=_ss((.205-abs(y-yd))/.05);zt=.925+.034*cq;x=.640-.045*cq+e
-        R.append([(1.000-.20*(abs(y)/.75)**2,y,.918),(x+.180,y,zt+.004*(1-cq)),(x+.040,y,zt),(x+.010,y,zt-.008),(x,y,zt-.022),(x+.012+.055*cq,y,zt-.036),(.668+e,y,.872),(.662+e,y,.862),(.678+e,y,.858),(.678+e,y,.806),(.655+e,y,.800),(.650+e,y,.785),(.690+e,y,.740),(.740+e,y,.640),(.860,y,.600)])
+        R.append([(.942-.15*(abs(y)/.75)**2,y,.918),(x+.180,y,zt+.004*(1-cq)),(x+.040,y,zt),(x+.010,y,zt-.008),(x,y,zt-.022),(x+.012+.055*cq,y,zt-.036),(.668+e,y,.872),(.662+e,y,.862),(.678+e,y,.858),(.678+e,y,.806),(.655+e,y,.800),(.650+e,y,.785),(.690+e,y,.740),(.740+e,y,.640),(.860,y,.600)])
     crisp(loft_rings('dash',R,NO,True),40);xg=.6765
     for z in(.8590,.8045):loft_rings('dash',[[(.660+.035*max(0,(abs(y)-.56)/.195)**2+dx,y,z+dz) for dx,dz in((0,-.0018),(0,.0018),(.010,.0018),(.010,-.0018))] for y in ys[1:-1]],AL,True)
     V=[];F=[];p=.0165 if X else .0330;h=.0170 if X else .0260;hw=.0011 if X else .0016;E={}      # grille : maillons plats
@@ -23873,19 +26356,353 @@ def hc_habitacle(S,m):
         loft_rings('stw',[[tuple(lc(s*a_,b_+v_,h_+k_)) for v_,k_ in((.018*g_,-.007),(.018*g_,.005),(-.018*g_,.005),(-.018*g_,-.007))] for a_,b_,h_,g_ in((.055,.006,-.012,1.15),(.115,.010,-.006,1.),(.168,.018,0.,.85))],DK,True,False);box('stw',.004,.046,.022,tuple(lc(s*.100,.010,.001)),NO,.002,(0,math.pi/2-t,0),seg=1)
         loft_rings('stw',[[tuple(lc(s*a_+v_*.009,b_,h_+k_)) for v_,k_ in((1,-.006),(1,.005),(-1,.005),(-1,-.006))] for a_,b_,h_ in((.026,-.050,-.014),(.040,-.166,-.001))],AL,True,False);rod('stcol',tuple(lc(s*.05,.02,-.070)),tuple(lc(s*.185,.030,-.055)),.0075,NO,6)
     hc_embleme('stw',RL,AL,NO,lambda a_,b_,h_:tuple(lc(-a_,b_,h_+.006)),.026);rod('stcol',tuple(lc(0,0,-.06)),(.730,yd,.735),.034,NO,12)
-    # garnitures de portes, montants, pavillon, rétroviseur
-    pp=[(.795,.945),(.775,.950),(.758,.935),(.760,.850),(.735,.760),(.728,.640),(.755,.480),(.775,.300)]
+    # garnitures de portes arrière et accoudoirs, montants, rétroviseur ; portes avant : hc_cellule, le pavillon est la face intérieure de la tôle
+    pp=[(.772,.945),(.760,.950),(.748,.935),(.750,.850),(.728,.760),(.721,.640),(.745,.480),(.756,.300)]
     for s in(1,-1):
-        loft_rings('seat',[[(x,s*(y+e),z) for y,z in pp] for x,e in((.80,.012),(.74,.002),(.30,0.),(-.18,0.),(-.225,.004),(-.300,.004),(-.36,0.),(-.92,0.),(-1.02,.012))],NO,True)
-        for x0,x1 in((.62,-.12),(-.40,-.90)):
-            box('seat',abs(x1-x0),.012,.110,((x0+x1)/2,s*.733,.800),AC,.004,seg=1);box('seat',abs(x1-x0)*.80,.060,.045,((x0+x1)/2-.03,s*.712,.680),NO,.012,seg=1);box('seat',abs(x1-x0)*.55,.006,.006,(x0-.22,s*.752,.880),AL,0,seg=1);box('seat',.080,.010,.026,(x0-.07,s*.750,.882),AL,.003,seg=1)
-        loft_rings('seat',[[(x,s*(y_-e),z) for y_,z in((.775,.965),(.745,.965),(.690,.850),(.645,.690),(.740,.690))] for x,e in((-1.00,0.),(-1.35,.010),(-1.60,.030))],NO,True)
-    a_=np.linspace(-1.12,.210,13);b_=np.linspace(-.540,.540,9);G=np.array([(x,y,0.) for x in a_ for y in b_]);H=K.hit(np.c_[G[:,0],np.abs(G[:,1]),G[:,2]],T_);N=K.nrm(H);H=(H-N*.026)*np.c_[np.ones(len(G)),np.where(G[:,1]<0,-1,1),np.ones(len(G))];n=len(b_);orient_faces(mesh_from('seat',H,[(i*n+j,i*n+j+1,(i+1)*n+j+1,(i+1)*n+j) for i in range(len(a_)-1) for j in range(n-1)],[NO]),lambda c_,nn:-nn.z)
+        hc_ouvre(loft_rings('seat',[[(x,s*(y+e),z) for y,z in pp] for x,e in((-.275,.004),(-.36,.004),(-.52,.004),(-.68,.004),(-.80,.004),(-.90,-.004),(-.972,-.012))],NO,True))
+        for x0,x1,nom,a_,b_,c_ in((.62,-.12,'garniture',m['TR'],m['TR'],m['CH']),(-.40,-.90,'seat',AC,NO,AL)):
+            box(nom,abs(x1-x0),.012,.110,((x0+x1)/2,s*.733,.800),a_,.004*X,seg=1);box(nom,abs(x1-x0)*.80,.060,.045,((x0+x1)/2-.03,s*.712,.680),b_,.012,seg=1);box(nom,abs(x1-x0)*.55,.006,.006,(x0-.26,s*.752,.880),c_,0,seg=1);box(nom,.080,.010,.026,(x0-.15,s*.750,.882),c_,.003*X,seg=1)
     box('dash',.022,.235,.060,(.395,0,1.215),DK,.012,(0,.22,0),seg=1);box('dash',.004,.215,.046,(.3825,0,1.2125),AL,.006,(0,.22,0),seg=1);rod('dash',(.405,0,1.240),(.430,0,1.285),.007,DK,6)
     if not EXPORT and not os.environ.get('JEU'):return
     xs=.105;zh=1.135;zsh=zh-.255;zhip=zh-.60;xw,zw=c.x,c.z
     box('drv',.22,.36,zsh-zhip+.10,(xs-.040,yd,(zsh+zhip)/2+.02),SUIT,.08,(0,math.radians(-16),0),seg=1);bpy.ops.mesh.primitive_uv_sphere_add(radius=.125,location=(xs-.065,yd,zh),segments=14,ring_count=8);o=bpy.context.object;o.name='helm';o.data.materials.append(HELM);bpy.ops.object.shade_smooth();box('visor',.06,.19,.070,(xs+.046,yd,zh+.005),DK,.02,seg=1)
     for s in(1,-1):rod('arm',(xs-.03,yd+s*.17,zsh-.02),(xw-.02,yd+s*.17,zw+.03),.042,SUIT,8);box('leg',.42,.12,.12,(xs+.25,yd+s*.095,.500),SUIT,.03,seg=1);box('leg',.12,.11,.20,(xs+.48,yd+s*.095,.400),SUIT,.03,seg=1)
+HC_VIT=([0,.10,.267,.418,.58,.668,.95],[1.034,1.030,1.012,.980,.920,.868,.80])      # bord bas du pare-brise, x selon |y|
+HC_AUV=([0,.178,.340,.476,.591,.668,.95],[1.195,1.187,1.165,1.128,1.077,1.023,1.02])      # bord avant de l'auvent
+def hc_ouvre(o):
+    """ôte le dos d'une garniture de porte : un seul panneau plat de haut en bas, que la tôle enfoncée laissait passer"""
+    bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.delete(bm,geom=[f for f in bm.faces if max(v.co.z for v in f.verts)-min(v.co.z for v in f.verts)>.5 and max(v.co.x for v in f.verts)-min(v.co.x for v in f.verts)>.03],context='FACES');bm.to_mesh(o.data);bm.free()
+def hc_voute(C,xc,d,n,zb=.205):
+    """contour d'un passage de roue agrandi de d, en n points, arrêté au plancher zb"""
+    P=np.array([p for p in C if p[1]>.15],float);P=ev_lisse(P,.02,200.,False);t=np.gradient(P,axis=0);t/=np.linalg.norm(t,axis=1,keepdims=True);nn=np.c_[t[:,1],-t[:,0]];nn*=np.sign((nn*(P-(xc,.33))).sum(1))[:,None];P=P+nn*d;s=np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))];q=np.linspace(0,s[-1],n);P=np.stack([np.interp(q,s,P[:,k]) for k in(0,1)],1);P[:,1]=np.maximum(P[:,1],zb);P[[0,-1],1]=zb;return P
+def hc_hayon(P,g=0.):
+    """distance approchée au contour du hayon, positive dehors (découpe du jeu : clé gate)"""
+    x,y,z=P[:,0],np.abs(P[:,1]),P[:,2];q=np.array(HC_HAYON[1:]);return np.maximum(np.maximum(x-HC_HAYON[0],y-np.interp(z,q[:,0],q[:,1])),np.maximum(q[0,0]-z,z-q[-1,0]))-g
+def hc_doublure(nom,mt,garde,coupe,but,plat=4.,dec=.002,haut=0.):
+    """face intérieure de la tôle : triangles de la caisse retenus par garde(centres, normales, matières), coupés net sur coupe(points) >= 0, retournés et rentrés de dec ; même maillage que la peau, donc mêmes plis, ramené à but triangles par l'erreur la plus faible (une fusion par angle passait au-dessus de la tôle dans les creux)"""
+    b=bpy.data.objects['body'];dg=bpy.context.evaluated_depsgraph_get();me=b.evaluated_get(dg).to_mesh();me.calc_loop_triangles();V=np.array([tuple(b.matrix_world@v.co) for v in me.vertices]);N=np.array([tuple(v.normal) for v in me.vertices]);T=np.array([t.vertices[:] for t in me.loop_triangles]);ms=[(s.material.name.split('.')[0] if s.material else '') for s in b.material_slots];mi=np.array([ms[t.material_index] for t in me.loop_triangles]);b.evaluated_get(dg).to_mesh_clear()
+    A=V[T];n=np.cross(A[:,1]-A[:,0],A[:,2]-A[:,0]);n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12);T=T[garde(A.mean(1),n,mi)&(mi!='glass')]
+    f=coupe(V) if coupe else np.ones(len(V));W=[tuple(p) for p in V-N*dec];F=[];E={}
+    def mil(a,b):
+        k=(min(a,b),max(a,b))
+        if k not in E:t=f[a]/(f[a]-f[b]);E[k]=len(W);W.append(tuple(np.array(W[a])*(1-t)+np.array(W[b])*t))
+        return E[k]
+    for t in T:
+        o=[]
+        for a,b in zip(t,np.roll(t,-1)):
+            if f[a]>=0:o.append(int(a))
+            if (f[a]>=0)!=(f[b]>=0):o.append(mil(a,b))
+        if len(o)>2:F.append(tuple(o[::-1]))
+    u=sorted({i for q in F for i in q});r={i:k for k,i in enumerate(u)};bm=bmesh.new();vs=[bm.verts.new(W[i]) for i in u]
+    for q in F:
+        try:bm.faces.new([vs[r[i]] for i in q])
+        except ValueError:pass
+    bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=.0006)
+    for _ in range(3):      # points presque alignés le long d'un bord
+        w=[];pris=set()
+        for v in bm.verts:
+            if len(v.link_edges)!=2:continue
+            a,c=[e.other_vert(v) for e in v.link_edges]
+            if a in pris or c in pris or (v.co-a.co).angle(c.co-v.co,0.)>math.radians(plat):continue
+            w.append(v);pris.add(v)
+        if not w:break
+        bmesh.ops.dissolve_verts(bm,verts=w)
+    bmesh.ops.triangulate(bm,faces=bm.faces[:]);me=bpy.data.meshes.new(nom);bm.to_mesh(me);bm.free();me.materials.append(mt);o=bpy.data.objects.new(nom,me);bpy.context.scene.collection.objects.link(o);o['doublure']=1;n=len(me.polygons)
+    if n>but:
+        z=o.modifiers.new('d','DECIMATE');z.ratio=but/n;z.use_symmetry=False;bpy.context.view_layer.update();me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()));o.modifiers.clear();o.data=me
+        if haut:      # pavillon : arêtes longues recoupées, sinon une facette plate se décolle de ses voisines quand le toit s'enfonce
+            bm=bmesh.new();bm.from_mesh(me);bmesh.ops.subdivide_edges(bm,edges=[e for e in bm.edges if e.calc_length()>haut and (e.verts[0].co.z+e.verts[1].co.z)>2.3],cuts=1);bmesh.ops.triangulate(bm,faces=bm.faces[:]);bm.to_mesh(me);bm.free()
+    from mathutils.bvhtree import BVHTree      # habillage du hayon : aucune facette devant la tôle, la réduction tend des cordes au-dessus des creux
+    A=BVHTree.FromPolygons(V.tolist(),T.tolist(),all_triangles=True);me=o.data;co_=np.array([tuple(v.co) for v in me.vertices]);BA=[(a,b,1-a-b) for a in(0,.25,.5,.75,1) for b in(0,.25,.5,.75,1) if a+b<=1]
+    zo=lambda Q:nom!='cellule' or (Q[:,0].max()<-1.45 and Q[:,2].max()<.93)      # le long des glaces, la doublure de la cellule reste jointe
+    F_=[list(p.vertices) for p in me.polygons]
+    for tour in range(60):
+        D_=np.zeros_like(co_);n_=np.zeros(len(co_));k_=0;env=[]
+        for f_,v in enumerate(F_):
+            Q=co_[v]
+            if not zo(Q):continue
+            nf=np.cross(Q[1]-Q[0],Q[2]-Q[0]);nf/=np.linalg.norm(nf)+1e-12;m_=0
+            for a_ in BA:
+                q=np.array(a_)@Q;r_=A.find_nearest(Vector(q))
+                if r_[0] is None or r_[3]>.04:continue
+                nn=np.array(r_[1]);h=(q-np.array(r_[0]))@nn;m_+=nn@nf>.5
+                if h>-.0012:
+                    d=nn*min(h+.0025,.004);k_+=1
+                    for w_,i in zip(a_,v):D_[i]-=d*w_;n_[i]+=w_
+            if m_>len(BA)*.6:env.append(f_)      # facette retournée
+        if not k_:break
+        co_=co_+D_/np.maximum(n_,1e-9)[:,None]*1.3
+    print('DOUBLURE',nom,'tours',tour,'points devant la tôle',k_,'retournées',len(env),flush=True)
+    if nom=='cellule':q=(co_[:,0]<-1.84)&(np.abs(co_[:,2]-.8)<.006);co_[q]-=np.c_[-.010*np.ones(q.sum()),.014*np.sign(co_[q,1]),np.zeros(q.sum())]      # tablette des feux : son bord est sous le bouclier, pas sous la caisse
+    for v,p in zip(me.vertices,co_):v.co=p
+    if env:
+        bm=bmesh.new();bm.from_mesh(me);bm.faces.ensure_lookup_table();bmesh.ops.delete(bm,geom=[bm.faces[i] for i in env],context='FACES');bm.to_mesh(me);bm.free()
+    me.update()
+    if os.environ.get('HC_MES'):
+        h=[]
+        for p in o.data.polygons:
+            Q=[o.data.vertices[k].co for k in p.vertices]
+            for a_ in((.34,.33,.33),(.5,.5,0),(0,.5,.5),(.5,0,.5)):
+                q=Q[0]*a_[0]+Q[1]*a_[1]+Q[2]*a_[2];r_=A.find_nearest(q)
+                if r_[0] is not None:h.append((q-r_[0]).dot(r_[1]))
+        print('DOUBLURE',nom,n,'->',len(o.data.polygons),'hors tôle max mm',round(max(h)*1e3,1),'points > 0 :',sum(k>0 for k in h),'/',len(h),flush=True)
+    return o
+def hc_cadre(S,nom,mt,o,i,d,h,larg=.020,rec=.0062):
+    """encadrement intérieur d'une grande glace : ferme, vu du dedans, la bande noire et ses joints ; du verre à larg au-delà de l'ouverture"""
+    kit=S['kit'];G=S['geo'];tr=None
+    if i:Q,e,e1,e2=kit.flat(G[i],d,-.003,.05);tr=kit.on(Q,e,e1,e2,np.zeros(len(Q)))[0]
+    av=set(bpy.data.objects.keys());kit.patch(nom,mt,G[o],d,-rec,h,grow=larg,pair=False,hole=tr)
+    for b in bpy.data.objects:
+        if b.name not in av:
+            bm=bmesh.new();bm.from_mesh(b.data);bmesh.ops.reverse_faces(bm,faces=bm.faces[:]);bm.to_mesh(b.data);bm.free();b['doublure']=1
+def hc_cellule(S):
+    """cellule fermée, toujours affichée (clé cell) : tablier de bord à bord, auvent, plancher, bas de caisse, pieds de porte, coques des quatre roues, baie moteur, cloison et plage arrière, coffre, face intérieure de la tôle. Elle plie avec la caisse, reste sous sa tôle et ne part avec aucun ouvrant. Les parois vues des deux côtés ont deux nappes opposées, que hc_invisibles allège séparément. Avec l'habillage du hayon (cadre) et des portes avant (garniture), qui partent avec eux"""
+    K=S['skin'];KV=HCVol();X=XQX;DC=M('dcard',(.045,.043,.041),0,.75);BR=M('bare',(.060,.058,.055),.45,.55);DK=next(k for k in bpy.data.materials if k.name.split('.')[0]=='dark');q=2 if X else 1;N='cellule';D=(N,);A=np.asarray
+    def fl(x,z,k=K):x,z=np.broadcast_arrays(A(x,float),A(z,float));return k.hit(np.c_[x.ravel(),0*x.ravel(),z.ravel()],(0,1,0))[:,1].reshape(x.shape)
+    def ht(x,y):x,y=np.broadcast_arrays(A(x,float),A(y,float));return K.hit(np.c_[x.ravel(),np.abs(y).ravel(),0*x.ravel()],(0,0,1))[:,2].reshape(x.shape)
+    def nap(nom,mt,x,y,z,v,ep=0.,dos=None,pair=False,lisse=False,garde=0):
+        """nappe x, y, z (grilles) tournée vers v ; dos : seconde face d'une autre matière, à ep derrière ; garde : ne servent qu'une fois la tôle pliée, hc_invisibles n'y touche pas"""
+        G=np.stack(np.broadcast_arrays(A(x,float),A(y,float),A(z,float)),-1);v=A(v,float);v/=np.linalg.norm(v)
+        deux=isinstance(nom,tuple);nom=nom[0] if deux else nom
+        for sd in((1,-1) if pair else (1,)):
+            s=(1,sd,1);o6_nappe(nom,mt,G*s,v*s,0.,lisse)['garde']=garde
+            if deux:o6_nappe(nom,mt,G*s,-v*s,0.,lisse)['garde']=garde
+            if dos:o6_nappe(nom,dos,(G-v*ep)*s,-v*s,0.,lisse)
+    zp=.222;u=np.linspace(-1,1,13 if X else 9)
+    # --- passages de roue : voûte jusque sous l'aile, joue pleine jusqu'au plancher ; côté roue plastique noir
+    HV={}
+    for nom,C,xc,yi,mt in(('av',HC_ARF,1.3474,.545,BR),('ar',HC_ARR,-1.3876,.565,DC)):
+        P=HV[nom]=hc_voute(C,xc,.016,20 if X else 12);bas=np.where((nom=='ar')&(P[:,0]<-1.2),.217,.205);P[:,1]=np.maximum(P[:,1],bas);x,z=P[:,0],P[:,1];k,kv=fl(x,np.maximum(z,.24)),fl(x,np.maximum(z,.24),KV);k=np.where(np.isfinite(k),k,0);yo=kv-np.where(kv-k>.004,.042,.026)
+        w=np.linspace(0,1,4);y=yi+(yo[:,None]-yi)*w;c=np.c_[x-xc,z-.33];c/=np.linalg.norm(c,axis=1,keepdims=True)
+        for sd in(1,-1):
+            for g,mm in((0.,DC),(.008,mt)):
+                G=np.stack([x[:,None]+c[:,:1]*g+0*y,y*sd,z[:,None]+c[:,1:]*g+0*y],-1);o=o6_nappe(N,mm,G,(0,0,1),0.,True);orient_faces(o,lambda p,n,g=g:((p.x-xc)*n.x+(p.z-.33)*n.z)*(1 if g else -1))
+        v=np.linspace(0,1,4 if X else 3);xw,zw=x+c[:,0]*.011,np.maximum(z+c[:,1]*.011,bas-.002);b_=bas[:,None]-.005;nap(N,mt,xw[:,None],yi,b_+(zw[:,None]-b_)*v,(0,-1,0),.007,DC,True)      # la joue dépasse la voûte de 3 mm : pas de jour entre ses deux faces
+        # retour vers le haut derrière la tôle : la paroi du flanc et la voûte glissent l'une sur l'autre sans s'ouvrir quand la caisse plie ; devant, seulement au pied de l'aile
+        i=np.where((x>-9) if nom=='ar' else (x<xc-.24))[0];r=np.array((-.003,.050));xr_,zr=x[i][:,None]+c[i,:1]*r,np.maximum(z[i][:,None]+c[i,1:]*r,bas[i,None]);nap(D,DC,xr_,np.minimum(fl(xr_,np.maximum(zr,.24))-.055,.790 if nom=='ar' else 9),zr,(0,-1,0),pair=True,garde=1)
+    zv=lambda x,k:np.where((A(x)>HV[k][:,0].min())&(A(x)<HV[k][:,0].max()),np.interp(x,*HV[k][np.argsort(HV[k][:,0])].T),0.)      # hauteur de la voûte
+    # --- tablier, du plancher à la base du pare-brise, puis auvent sous la tôle
+    xr=lambda y:np.maximum(.972,np.interp(np.abs(y),*HC_VIT)+.004);R=[(.925,.200),(.928,.33),(.930,.47),(.934,.60),(.940,.72),(.946,.84)];xa,za=A(R).T
+    ye=fl(xa,za)-.026;yh=float(fl(.965,.905))-.022;G=[[(a,b*v,c) for v in u] for a,b,c in zip(xa,ye,za)]+[[(float(xr(v*yh)),v*yh,0.) for v in u]];G=A(G);G[-1,:,2]=ht(G[-1,:,0],G[-1,:,1])-.009;nap(N,BR,G[...,0],G[...,1],G[...,2],(1,0,0),.012,DC)
+    y=u*.738;a=xr(y)-.006;b=np.maximum(np.interp(np.abs(y),*HC_AUV)-.012,a+.03);t=np.array((0,.5,1.));x=a[:,None]+(b-a)[:,None]*t;z=ht(x,y[:,None])-.0085;x=np.c_[x,b-.004,0*b+.938];z=np.c_[z,z[:,-1]-.085,0*b+.838];nap(D,DC,x,y[:,None],z,(1,0,1.5))
+    # --- baie : gouttière sous le bord du capot, doublures d'aile posées sur les voûtes, façade avant ; une seule bande, d'un pied de pare-brise à l'autre
+    Q=ev_lisse([(.945,.655),(.990,.716)]+[p for p in HC_CAPOT[1:]]+[(2.135,0.)],.02,200.,False);s=np.r_[0,np.cumsum(np.hypot(*np.diff(Q,axis=0).T))];w=np.linspace(0,s[-1],19 if X else 14);p=HV['av'][:,0];i=Q[:,0].argmax();p=np.interp(p[(p>.99)&(p<1.80)],Q[:len(Q)//2,0],s[:len(Q)//2]);w=np.sort(np.r_[p,[v for v in w if np.abs(p-v).min()>(.045 if X else .075)]]);Q=np.stack([np.interp(w,s,Q[:,k]) for k in(0,1)],1);Q=np.concatenate([Q[:-1],(Q*(1,-1))[::-1]]);t=np.gradient(Q,axis=0);t/=np.linalg.norm(t,axis=1,keepdims=True);nn=np.c_[-t[:,1],t[:,0]];nn*=np.sign((nn*(Q-(1.2,0))).sum(1))[:,None]
+    a=Q+nn*.014;b=Q-nn*.016;ha=ht(*a.T)-.0075;hb=ht(*b.T)-.050;x2=np.minimum(b[:,0],2.022);yl=np.interp(x2,[1.755,1.80],[.700,.572]);y2=np.sign(b[:,1])*np.minimum(np.abs(b[:,1]),yl);z2=np.minimum(hb-.09,.72+.10*_ss((1.75-x2)/.3));z3=np.maximum(zv(x2,'av')-.006,.200);v=np.linspace(0,1,4 if X else 3)
+    L=[np.c_[a,ha],np.c_[b,hb]]+[np.c_[x2,y2,z2+(z3-z2)*e] for e in v];G=np.stack(L,1);g1_lame(N,G,BR,(1.45,0,.55),False,True,35);g1_lame(N,G,BR,(1.45,0,.55),False,True,35)[0].data.flip_normals()
+    x=np.r_[np.linspace(.93,1.715,4*q),1.740,1.80,2.020];nap(N,BR,x[:,None],np.array((-1,-.5,0,.5,1))*np.interp(x,[1.715,1.74,1.80,1.9],[.560,.715,.715,.60])[:,None],.232,(0,0,1))
+    for sd in(1,-1):      # tours d'amortisseur : trois goujons, coupelle noire
+        ce=(1.290,.560*sd);zt=.792;m_=16 if X else 9;tr=lambda r,z,mt:crisp(loft_rings(N,[[(ce[0]+q_*math.cos(a),ce[1]+q_*math.sin(a),h) for a in np.linspace(0,math.tau,m_,endpoint=False)] for q_,h in zip(r,z)],mt,False),40)
+        o=tr((.100,.092,.084,.036),(.640,zt-.014,zt,zt),BR);orient_faces(o,lambda p,k:(p.x-ce[0])*k.x+(p.y-ce[1])*k.y+k.z);o=tr((.036,.036,.020,.001),(zt-.002,zt+.008,zt+.020,zt+.022),DK);orient_faces(o,lambda p,k:(p.x-ce[0])*k.x+(p.y-ce[1])*k.y+k.z)
+        for a in(.3,2.4,4.5):
+            if X:o=crisp(loft_rings(N,[[(ce[0]+.060*math.cos(a)+r*math.cos(b),ce[1]+.060*math.sin(a)+r*math.sin(b),z) for b in np.linspace(0,math.tau,5,endpoint=False)] for r,z in((.009,zt),(.009,zt+.008),(.005,zt+.009),(.005,zt+.022),(.0005,zt+.022))],BR,False),40);orient_faces(o,lambda p,k,q=(ce[0]+.060*math.cos(a),ce[1]+.060*math.sin(a)):(p.x-q[0])*k.x+(p.y-q[1])*k.y+k.z)
+    # --- plancher, bas de caisse, pied avant et montant derrière la porte
+    x,z=A([(.935,zp),(.50,zp),(.10,zp),(-.26,zp),(-.60,zp),(-.655,.325),(-.990,.335)]).T;nap(N,DC,x[:,None],np.linspace(-1,1,4*q+1)*.772,z[:,None],(0,0,1))
+    nap(D,DC,np.array((.72,.945))[:,None],fl(np.array((.72,.945)),.240)[:,None]*np.array((-1,-.5,0,.5,1))-np.array((-1,0,0,0,1))*.012,np.array((.216,.208))[:,None],(0,0,-1))      # dessous du plancher devant : vu par le passage de roue quand l'aile est partie
+    x=np.linspace(.862,-.995,16 if X else 7);f=fl(x,.250);nap(D,DC,x[:,None],np.stack([0*x+.770,0*x+.770,f-.030,fl(x,.268)-.036],1),np.array((.205,.262,.250,.268)),(0,-1,1),pair=True,garde=1)
+    x=A((.785,.870,.955))[:,None];y=np.c_[0*x,0*x+.775,A((.765,.735,.715))];z=np.c_[0*x+.885,ht(x[:,0],y[:,1])-.016,ht(x[:,0],y[:,2])-.016];y[:,0]=fl(x[:,0],.885)-.020;y[:,1]=fl(x[:,0],z[:,1])-.020;nap(D,DC,x,y,z,(0,-1,0),pair=True,garde=1)      # pied du montant de pare-brise
+    z=np.linspace(.205,.938,11 if X else 5);nap(D,DC,np.array((.936,.846)),.7715,z[:,None],(0,-1,0),pair=True)
+    z=np.linspace(.212,.938,11 if X else 5);f=fl(.846,np.maximum(z,.24))-.028-.008*(z<.34);nap(D,DC,np.array((.846,.846,.846,.823)),np.stack([0*z+.769,(f+.769)/2,f,fl(.823,z)-.036-.008*(z<.34)],1),z[:,None],(-1,-.3,0),pair=True)
+    z=np.linspace(.212,.955,11 if X else 5);f=fl(-.256,np.maximum(z,.24))-.028;nap(D,DC,np.array((-.256,-.256,-.256,-.217)),np.stack([0*z+.700,(f+.700)/2,f,fl(-.217,z)-.036],1),z[:,None],(1,-.3,0),pair=True)
+    # --- garniture de porte avant : bords repliés jusqu'à la tôle ; elle part avec la porte
+    TR=next(k for k in bpy.data.materials if k.name.split('.')[0]=='trim');pp=[(0,.9400),(.796,.941),(.776,.941),(.758,.924),(.760,.850),(.735,.760),(.728,.640),(.755,.480),(.774,.330),(.790,.272),(0,.2600)];R=[]
+    for x,e in((.8285,1),(.8225,1),(.8225,0),(.50,0),(.18,0),(-.10,0),(-.2125,0),(-.2125,1),(-.2205,1)):f=fl(x,[p[1] for p in pp])-(.0095 if X else .0140);R.append([(x,o if e or not y else min(y,o-.004),z) for o,(y,z) in zip(f,pp)])
+    g1_lame('garniture',R,TR,(.3,0,.65),True,True,40)
+    G=A([[R[i][j] for j in(2,4,6,8,9)] for i in(2,3,4,5,6)],float)      # dos du panneau, sur ses propres sommets
+    for sd in(1,-1):o6_nappe('garniture',TR,G*(1,sd,1),(0,sd,0),0.,False)
+    bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();G=[]      # platine et accoudoir soudés au panneau par une languette cachée derrière eux : le jeu détache une garniture par morceaux, une pièce sans contact avec la tôle restait en l'air
+    for o in bpy.data.objects:
+        if o.name.split('.')[0]=='garniture' and o.data.materials[0]==TR:G.append(np.array([tuple(o.matrix_world@v.co) for v in o.evaluated_get(dg).data.vertices]))
+    for sd in(1,-1):
+        L=sorted([p for p in G if p[0,1]*sd>0],key=lambda p:-np.ptp(p[:,2]))
+        for b in L[1:]:
+            i=np.argsort(-np.abs(b[:,1])+.02*np.abs(b[:,0]-b[:,0].mean()))[:2];d=np.linalg.norm(L[0]-b[i[0]],axis=1)+(np.abs(L[0][:,1])<np.abs(b[i[0],1]))*9;V=[tuple(b[i[0]]),tuple(b[i[1]]),tuple(L[0][d.argmin()])];mesh_from('garniture',V,[(0,1,2)],[TR],None,False);print('LANGUETTE',np.round(V,3).tolist())
+    x,y=A([(.934,.560),(.905,.655),(.835,.735),(.790,.7735)]).T;nap(N,DC,np.stack([x,x,x*.6+.934*.4],1),np.stack([y,y,y*.6+.7735*.4],1),np.array((.215,.600,.680)),(-1,-.8,.2),pair=True)      # joue des pieds : la roue reculée par un gros choc reste derrière
+    # --- flancs arrière, au-dessus des voûtes
+    x=np.unique(np.r_[np.linspace(-.262,-1.72,13 if X else 8),HV['ar'][:,0].max()-.001,HV['ar'][:,0].max()+.001]);zb=np.maximum(zv(x,'ar')-.008,.250);v=np.linspace(0,1,4 if X else 3);zh=np.interp(x,[-1.45,-1.25,-1.05,-.85],[1.010,.994,.979,.973]);z=zb[:,None]+(zh-zb)[:,None]*v;nap(D,DC,x[:,None],np.minimum(fl(x[:,None],z)-.045,.800),z,(0,-1,0),pair=True,garde=1)      # deux faces : une facette qui ressort par un pli de la tôle n'ouvre pas de jour
+    # --- cloison derrière la banquette, plage, coffre
+    x,z=A([(-.975,.300),(-1.025,.420),(-1.066,.514),(-1.067,.516),(-1.160,.730),(-1.274,.956)]).T;y=np.r_[[.577]*3,fl(x[3:],z[3:])-.030];nap(D,DC,x[:,None],y[:,None]*np.linspace(-1,1,11 if X else 7),z[:,None],(-1,0,.4))
+    x=np.linspace(-1.262,-2.085,7 if X else 5);y=fl(x,.945)-.032;nap(D,DC,x[:,None],y[:,None]*np.linspace(-1,1,7 if X else 5),.950-.006*(x[:,None]+1.262)/-.8,(0,0,1))
+    y=fl(-2.02,.965)*np.linspace(-1,1,9 if X else 7);xa=lambda z:K.hit(np.c_[0*y-1.2,y,0*y+z],(-1,0,0))[:,0];x=xa(.970)+.050;nap(D,DC,np.stack([x,x],1),y[:,None],np.array((.940,.992)),(-1,0,0),pair=True)      # rebord de la plage, jusque sous la lunette
+    from mathutils.bvhtree import BVHTree
+    b_=bpy.data.objects['body'];dg=bpy.context.evaluated_depsgraph_get();BT=BVHTree.FromObject(b_,dg);iv=b_.matrix_world.inverted();rx=lambda y,z:max((BT.ray_cast(iv@Vector((-1.93,yy,zz)),Vector((-1,0,0)))[0] or Vector((-2.12,0,0))).x for yy in(y-.02,y,y+.02) for zz in(z-.012,z,z+.012))
+    for s in(1,-1):y=s*np.linspace(.16,.56,2*q+1);nap('cadre',DK,A([[rx(v,.966),rx(v,1.)] for v in y])+.0060,y[:,None],np.array((.966,1.)),(-1,0,.4))      # sous la lunette, derrière le joint
+    y=np.linspace(-1,1,5 if X else 3)*.585;nap('cadre',DK,A([[rx(v,.645)+e for e in(.010,.012,.030)] for v in y]),y[:,None],np.array((.652,.625,.572)),(1,0,0))      # pied du hayon : la gorge du joint n'est pas doublée, une paroi droite la ferme
+    x=np.r_[np.linspace(-.980,-1.755,4*q),-1.80,-1.90,-2.010];y=np.where(x<-1.77,fl(x,.33)-.006,.577);nap(N,DC,x[:,None],np.array((-1,-.5,0,.5,1))*y[:,None],.330-.030*_ss((-1.0-x)/.15)[:,None],(0,0,1))
+    x=A((-1.150,-1.30,-1.45,-1.60,-1.72,-1.775,-1.86,-1.93,-1.985));zb=np.where(x>-1.773,zv(x,'ar')-.014,.296);zh=np.where(x>-1.262,.72+(-1.15-x)*2.0,.9445);v=np.linspace(0,1,3);z=zb[:,None]+(zh-zb)[:,None]*v;y=np.where(x[:,None]>-1.78,.5610,np.minimum(fl(x[:,None],np.maximum(z,.31))-.045,A((9,9,9,9,9,9,.610,.645,.668))[:,None]));nap(N,DC,x[:,None],y,z,(0,-1,0),pair=True)
+    nap(D,DC,-2.008,np.linspace(-1,1,4*q+1)*.600,np.array((.290,.44,.578))[:,None],(1,0,0))
+    # --- face intérieure de la tôle : pavillon, montants, encadrements, angles arrière ; celle du hayon part avec lui
+    ga=lambda c,n,mi:((c[:,2]>.890)&(c[:,0]<1.20)|(c[:,0]<-1.66)&(c[:,2]>.30))&~((mi=='trim')&(c[:,2]<.72)&(np.abs(n[:,2])<.98)&(c[:,0]>-1.82)&(np.abs(n[:,1])<.98)&(np.hypot(c[:,0]+1.3876,c[:,2]-.33)<.46))
+    hc_doublure(N,DC,ga,lambda P:np.minimum(hc_hayon(P)+.012,xr(P[:,1])+.010-P[:,0]),740 if X else 256,dec=.003,haut=.36)      # 12 mm de feuillure sous le hayon
+    hc_doublure('cadre',DK,lambda c,n,mi:(c[:,0]<-1.15)&(c[:,2]>.50),lambda P:np.minimum(-hc_hayon(P),P[:,2]-.632),500 if X else 220,dec=.0070)
+    hc_cadre(S,N,DC,'wso','wsi',HC_WD,.13 if X else .09,.070);hc_cadre(S,'cadre',DK,'rgo','rgi',HC_RD,.14 if X else .09);hc_cadre(S,'cadre',DK,'bar',None,(-1,0,0),.14,.010,.0200)
+
+def hc_invisibles(S):
+    """ôte les faces qu'aucun regard n'atteint, dehors comme depuis l'habitacle, portes, capot, hayon, ailes, boucliers, feux et roues partis : dos de sièges, dessous du moteur, doubles parois ; les triangles rendus paient la cellule et le moteur. La caisse n'est pas touchée ; doublure et encadrements n'écrantent rien (un triangle caché aux trois quarts laisserait un jour en partant). La cellule est jugée sans le mobilier ni le moteur (le Low ne dessine pas l'intérieur), un bouclier ou un rétroviseur sur ses seules pièces (il vole seul). Normales gardées"""
+    from mathutils.bvhtree import BVHTree
+    bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();MO=('moteur','seat','dash','stw','stcol','leg');PI=('bumper','bumpr','mir');AU=('bezel','tlb','tlsub','wiper');FX=('body','cellule','trim','exh','recess','hnd');W={k:[[],[],0] for k in('tout','nu')+PI};L=[];HC=np.array(HC_CAPOT)
+    for o in [o for o in bpy.context.scene.objects if o.type=='MESH']:
+        b=o.name.split('.')[0]
+        if b not in MO+PI+FX+AU:continue
+        me=o.data if not o.modifiers else bpy.data.meshes.new_from_object(o.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg);M_=o.matrix_world;P=np.array([tuple(M_@v.co) for v in me.vertices]);me.calc_loop_triangles();T=np.array([t.vertices[:] for t in me.loop_triangles]);J=np.array([t.polygon_index for t in me.loop_triangles])
+        if not len(T):continue
+        vit=np.array([(q.material.name if q.material else '').startswith('glass') for q in o.material_slots])[np.array([p.material_index for p in me.polygons])[J]];c=P[T].mean(1);x,y,z=c[:,0],np.abs(c[:,1]),c[:,2];ou=vit.copy()
+        if b in('body','trim'):ou|=(y>.66)&(x>-.24)&(x<.85)&(z>.25)|(y>.70)&(x>.88)&(x<2.10)&(z>.18)&(z<.95)|(z>.6)&(x>.95)&(y<np.interp(x,HC[:,0],HC[:,1])+.01)|(hc_hayon(c)<.01)|(b=='trim')&(z>.93)&(x<1.1)
+        if b in MO+PI+AU+('cellule','exh','recess') and not o.get('garde'):L.append((o,b,me,P,T,J,vit|(b=='cellule')&(x>.95)&(z>.90)&(y<.75)))      # auvent : vu en frise sous le pare-brise
+        for k in() if b in AU or o.get('doublure') else((b,) if b in PI else ('tout',) if b in MO else ('tout','nu')):w=W[k];w[0].append(P);w[1].append(T[~ou]+w[2]);w[2]+=len(P)
+    B={k:BVHTree.FromPolygons(np.concatenate(w[0]).tolist(),np.concatenate(w[1]).tolist(),all_triangles=True) for k,w in W.items() if w[0]};r=np.random.default_rng(1).normal(size=(170,3));D=[Vector(d) for d in r/np.linalg.norm(r,axis=1,keepdims=True)];DH=[d for d in D if d.z>-.42];O=[Vector(p) for p in((.10,.37,1.05),(.02,.37,1.10),(.10,-.37,1.05),(-.6,0,1.05),(.55,0,1.0),(-1.6,0,.8))];OC=O+[Vector((x,y,z)) for x in(-1.7,-1.25,-.75,-.35,0.,.4,.75) for y in(-.60,-.2,.25,.62) for z in(.42,.62,.90)];OE=[Vector((d_*math.cos(a),d_*math.sin(a),z)) for d_,z in((3.6,.6),(3.6,1.5),(3.0,2.6),(2.7,1.15)) for a in np.linspace(0,math.tau,20,endpoint=False)];O=O+OE;OC=OC+OE[::2];R={}
+    BC={k:np.array([(1/3,1/3,1/3)]+[(.94,.03,.03),(.03,.94,.03),(.03,.03,.94)]+[((i+.5)/k,(j+.5)/k,1-(i+j+1)/k) for i in range(k) for j in range(k-i) if k>1 and i+j+1<=k]) for k in range(1,6)}
+    for o,b,me,P,T,J,ga in L:
+        bvh=B[b if b in PI else 'tout' if b in MO else 'nu'];vu=np.zeros(len(me.polygons),bool);vu[J[ga]]=True
+        # sens de chaque morceau : tourné vers le dehors, à l'envers (on le voit par son dos) ou feuille ouverte (les deux côtés)
+        k_=np.unique(P.round(4),axis=0,return_inverse=True)[1].reshape(-1);pr=np.arange(k_.max()+1)
+        for a,b_,d in k_[T]:
+            for u_ in(b_,d):
+                x,y=a,u_
+                while pr[x]!=x:pr[x]=pr[pr[x]];x=pr[x]
+                while pr[y]!=y:pr[y]=pr[pr[y]];y=pr[y]
+                pr[y]=x
+        for q in range(len(pr)):
+            while pr[q]!=pr[pr[q]]:pr[q]=pr[pr[q]]
+        g_=pr[k_[T[:,0]]];C_=P[T].mean(1);N_=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]);ar=np.linalg.norm(N_,axis=1);sens=np.zeros(len(T),int)
+        for q in np.unique(g_):
+            m=g_==q;m0=(C_[m]*ar[m,None]).sum(0)/max(ar[m].sum(),1e-12);d_=C_[m]-m0;v_=(d_*N_[m]).sum()/max((np.linalg.norm(d_,axis=1)*ar[m]).sum(),1e-12);sens[m]=1 if v_>.06 else -1 if v_<-.06 else 0
+        if b in('cellule','moteur'):sens[sens==0]=1
+        if b=='cellule':sens[:]=1
+        if (sens<0).any():R['envers '+b]=R.get('envers '+b,0)+int((sens<0).sum())
+        for t,j,s_ in zip(T,J,sens):
+            if vu[j]:continue
+            A=P[t];nn=np.cross(A[1]-A[0],A[2]-A[0]);l=np.linalg.norm(nn)
+            if l<1e-12:continue
+            for nn in((Vector(nn/l*s_),) if s_ else (Vector(nn/l),Vector(-nn/l))):      # le pommeau du levier, tourné à l'envers, avait disparu
+                pt=[Vector(q_)+nn*.0008 for q_ in BC[min(5,max(1,math.ceil(math.sqrt(l)/.035)))]@A]
+                for w,d in enumerate(D if b in PI else DH):      # sous la voiture, seuls les regards rasants comptent
+                    if d.dot(nn)<=0:
+                        if b not in PI and d.z>.42:continue
+                        d=-d
+                    if bvh.ray_cast(pt[w%len(pt)],d,6.)[0] is None:vu[j]=True;break
+                if vu[j] or b in PI:
+                    if vu[j]:break
+                    continue
+                for p in pt:
+                    for e in(OC if b=='cellule' else O):
+                        d=e-p;u=d.length
+                        if d.dot(nn)>0 and bvh.ray_cast(p,d/u,u)[0] is None:vu[j]=True;break
+                    if vu[j]:break
+                if vu[j]:break
+        if vu.all():continue
+        R[b]=R.get(b,0)+int((~vu[J]).sum());ni=np.array([tuple(k.vector) for k in me.corner_normals]);li=np.repeat(vu,[p.loop_total for p in me.polygons]);bm=bmesh.new();bm.from_mesh(me);bm.faces.ensure_lookup_table();bmesh.ops.delete(bm,geom=[bm.faces[i] for i in np.where(~vu)[0]],context='FACES');bm.to_mesh(me);bm.free()
+        if me is not o.data:o.modifiers.clear();o.data=me
+        me.update()
+        if len(me.polygons):me.normals_split_custom_set(ni[li].tolist())
+    print('FACES INVISIBLES',S['id'],'triangles ôtés',sum(R.values()),R,flush=True)
+HC_MO=(1.445,.385,-.045)      # axe du vilebrequin (x, z) et inclinaison vers le tablier
+def hc_moteur(S):
+    """groupe K20C1 et ses organes, capot ouvert, d'après photos : quatre cylindres en ligne transversal, distribution par chaîne à droite, boîte à gauche, collecteur d'échappement fondu dans la culasse, turbo unique vers la calandre, compresseur à droite, catalyseur sous son écran au milieu, conduit d'air passant sous la plaque noire, admission vers le tablier ; radiateur à un ventilateur, échangeur air-air, boîte à air et son entonnoir ouvert, batterie, vase d'expansion, maître-cylindre, faisceau. Une matière par teinte ; l'export les réunit en deux finitions et une palette (clé tab)"""
+    X=XQX;N='moteur';n=lambda a,b:b if X else a;AL=M('mo_alu',(.46,.46,.45),.8,.42);AF=M('mo_carter',(.25,.25,.245),.7,.5);FO=M('mo_fonte',(.075,.070,.066),.5,.5);AC=M('mo_acier',(.40,.40,.39),.8,.4);EC=M('mo_ecran',(.34,.335,.32),.8,.4);NO=M('mo_noir',(.0145,.0145,.0155),0,.5);CA=M('mo_caout',(.026,.027,.029),0,.5);CB=M('mo_carbone',(.034,.035,.038),0,.5);RG=M('mo_rouge',(.44,.012,.014),0,.5);BL=M('mo_bocal',(.62,.60,.49),0,.5);BU=M('mo_bleu',(.02,.07,.32),0,.5);RP=M('mo_plus',(.52,.03,.02),0,.5)
+    c_,s_=math.cos(HC_MO[2]),math.sin(HC_MO[2]);W=lambda u,y,v:(HC_MO[0]+u*c_+v*s_,y,HC_MO[1]-u*s_+v*c_);ax=(s_,0.,c_);Y_=(0,1,0)
+    ro=lambda Q,r:[tuple(p) for p in ml_fil([(*q,r) for q in Q],.5)] if X else Q
+    co=lambda mat,Q,R,ang=40,vo=.30,bi=0.:crisp(loft_rings(N,[[W(u*k,y-(bi*u if i==len(R)-1 and bi>0 else -bi*u if not i and bi<0 else 0.),vo+(v-vo)*k) for u,v in Q] for i,(y,k) in enumerate(R)],mat),ang)      # bi : dernier (> 0) ou premier (< 0) bout coupé en biais
+    pl=lambda mat,Q,z0,z1,b=0.:crisp(loft_rings(N,[[(x,y,z0) for x,y in Q],[(x,y,z1-b) for x,y in Q]]+([[(x*(1-e)+cx*e,y*(1-e)+cy*e,z1) for x,y in Q] for cx,cy,e in[(sum(p[0] for p in Q)/len(Q),sum(p[1] for p in Q)/len(Q),.06)]] if b else []),mat),40)
+    # bloc, carter d'huile, culasse, couvre-culasse rouge et sa bande noire en biais, bouchon, plaques noires
+    co(AF,[(-.115,-.115),(.105,-.115),(.130,-.060),(.128,.070),(.108,.212),(-.108,.212),(-.128,.070),(-.130,-.060)],[(-.340,1),(.105,1)]);co(AL,[(-.118,.212),(.118,.212),(.130,.236),(.130,.322),(-.130,.322),(-.130,.236)],[(-.345,1),(.112,1)])
+    Q=[(-.150,.318),(.150,.318),(.150,.348),(.139,.388),(.112,.406),(-.112,.410),(-.139,.392),(-.150,.348)];co(RG,ro(Q,.010),n([(-.336,.94),(-.328,1),(-.035,1)],[(-.340,.92),(-.336,.97),(-.326,1),(-.035,1)]),34,.30,.62)
+    R=[]
+    for y,bi,lim,k in n([(-.041,.62,.160,1),(.030,.40,.155,1),(.080,.12,.040,1),(.206,0,.005,.86)],[(-.041,.62,.160,1),(.010,.48,.158,1),(.040,.34,.130,1),(.062,.22,.070,1),(.086,.12,.036,1),(.150,0,.018,.965),(.196,0,.006,.92),(.208,0,-.006,.82)]):R.append([W(min(u*1.012,lim)*k,y-bi*u,.30+(v+.0022-.30)*k) for u,v in ro(Q,.010)])
+    crisp(loft_rings(N,R,CB),34);co(AF,[(.004,.318),(.128,.318),(.128,.352),(.112,.366),(.004,.366)],[(.030,1),(.104,1)])
+    for y in n((.075,),(.062,.088)):g1_rev(NO,[(.017,0),(.017,.020),(.011,.024)],W(.066,y,.366),ax,n(6,9))
+    g1_tuyau(CA,[W(.060,.090,.392),W(.095,.125,.380),W(.120,.160,.330),W(.110,.190,.270)],.0085,n(5,8),n(3,6))
+    top=lambda u:.4085-.002*u/.11;pq=lambda mt,P,e,h=.0035:crisp(loft_rings(N,[[W(u,y,top(u)-.003) for u,y in P],[W(u,y,top(u)+h) for u,y in P]],mt),40)
+    pq(NO,[(-.088,-.318),(-.012,-.318),(-.052,-.060),(-.060,-.042),(-.088,-.030)],0)
+    if X:pq(AC,[(-.0905,-.316),(-.0885,-.316),(-.0885,-.032),(-.0905,-.032)],0,.0042);pq(AC,[(-.0120,-.316),(-.0096,-.316),(-.0500,-.060),(-.0524,-.060)],0,.0042)
+    g1_rev(NO,n([(.034,-.004),(.034,.004)],[(.036,-.004),(.036,.0035),(.029,.0035),(.027,.008),(.018,.008)]),W(.064,-.225,.406),ax,n(8,12));g1_pave(NO,W(.018,-.120,.403),(.036,.046,.0085),0,.004)
+    if X:
+        for y in(-.318,-.230,-.135,-.040,.066):
+            for u in(-.143,.143):g1_rev(AC,[(.0072,0),(.0062,.0075)],W(u,y,.350),ax,5)
+        for y in(-.300,-.205,-.110,-.015,.070):
+            for u in(.128,-.134):co(AL,[(u,.236),(u+.008,.236),(u+.008,.318),(u,.318)],[(y-.0045,1),(y+.0045,1)])
+        for y in(-.29,-.19,-.09,.01):co(AF,[(.112,-.05),(.137,-.05),(.137,.06),(.112,.18)],[(y-.005,1),(y+.005,1)])      # nervures du bloc
+    for i in range(5):u=-.108+.025*i;crisp(loft_rings(N,[[W(u+a,y,h+(.4118 if X else .4104)-.0042*(y>.08)-.030*max(0.,-u-.085)) for a,h in((-.006,-.006),(-.006,.0022),(.006,.0022),(.006,-.006))] for y in(.050,.096)],NO),40) if X or i%2==0 else None
+    P=[(.156,-.345),(.270,-.345),(.290,-.325),(.290,-.075),(.270,-.052),(.156,-.052)];pv=lambda u:.352-.30*(u-.15);crisp(loft_rings(N,[[W(u,y,pv(u)+h) for u,y in P] for h in(-.006,.006)],CB),40)      # plaque au-dessus du turbo
+    if X:
+        crisp(loft_rings(N,[[W(.223+(u-.223)*k,-.1985+(y+.1985)*k,pv(.223+(u-.223)*k)+h) for u,y in P] for k,h in((.93,.004),(.93,.0085),(.90,.0085),(.90,.006))],CB,False),40)
+        for u,y in((.166,-.332),(.166,-.198),(.166,-.064),(.279,-.320),(.282,-.198),(.279,-.079)):g1_rev(AC,[(.0072,0),(.0060,.0045)],W(u,y,pv(u)+.006),ax,6)
+    # distribution à droite : carter de chaîne, poulies et courroie d'accessoires, alternateur, compresseur de climatisation, support
+    co(AF,ro([(-.110,-.110),(.110,-.110),(.140,-.030),(.140,.200),(.128,.322),(-.128,.322),(-.140,.180),(-.135,-.030)],.02),[(-.392,.96),(-.385,1),(-.335,1)],40,.1)
+    if X:co(AF,[(-.075,.05),(.085,.05),(.085,.27),(-.075,.27)],[(-.400,.9),(-.390,1)],40,.16)
+    PO=[((0,0),.078,NO),((.185,.030),.030,AC),((.205,-.100),.056,NO),((-.090,.120),.040,NO),((.075,.150),.030,AC)]
+    for (u,v),r,mt in PO:g1_rev(mt,n([(r,-.028),(r,0),(r*.35,.004)],[(r*.90,-.030),(r,-.028),(r,-.002),(r*.82,0),(r*.78,-.008),(r*.34,-.008),(r*.30,.005)]),W(u,-.402,v),(0,-1,0),n(9,14))
+    P=[(u+(r+.001)*math.cos(t),v+(r+.001)*math.sin(t)) for (u,v),r,_ in PO[:4] for t in np.linspace(0,math.tau,n(6,11),endpoint=False)];H=[];P.sort()
+    for G_ in(P,P[::-1]):
+        L=[]
+        for p in G_:
+            while len(L)>1 and _x2((L[-1][0]-L[-2][0],L[-1][1]-L[-2][1]),(p[0]-L[-2][0],p[1]-L[-2][1]))<=0:L.pop()
+            L.append(p)
+        H+=L[:-1]
+    c=np.mean(H,0);crisp(loft_rings(N,[[W(*(np.array(p)+(np.array(p)-c)/np.linalg.norm(np.array(p)-c)*e)[[0]],y,(np.array(p)+(np.array(p)-c)/np.linalg.norm(np.array(p)-c)*e)[1]) for p in H] for y,e in((-.424,0),(-.424,.005),(-.406,.005),(-.406,0))],CA,False),50)
+    g1_rev(AL,n([(.050,0),(.062,.012),(.062,.120),(.046,.132)],[(.046,0),(.062,.010),(.062,.050),(.058,.054),(.058,.062),(.062,.066),(.062,.118),(.046,.132)]),W(.185,-.388,.030),Y_,n(9,14));g1_rev(AL,[(.058,0),(.062,.020),(.056,.150),(.040,.165)],W(.205,-.392,-.100),Y_,n(8,13))
+    g1_pave(AL,W(-.020,-.440,.165),(.120,.110,.040),0,.008);g1_rev(CA,[(.045,0),(.045,.040)],(1.425,-.500,.545),(0,0,1),n(8,13));g1_pave(AF,(1.425,-.500,.450),(.150,.090,.105),0,.012)
+    # turbo contre la culasse : compresseur à droite, actionneur électrique devant lui ; catalyseur sous un écran d'aluminium embouti, au milieu
+    t0=W(.238,0,.165);tb=lambda y:(t0[0],y,t0[2]);xc=t0[0]+.034;g1_pave(AL,W(.150,-.180,.125),(.060,.130,.085));g1_rev(AF,[(.036,0),(.036,.070)],tb(-.285),Y_,n(8,11))
+    g1_rev(AL,n([(.040,0),(.072,.018),(.074,.052),(.050,.066)],[(.036,0),(.044,.012),(.066,.018),(.077,.030),(.077,.050),(.068,.062),(.050,.068)]),tb(-.350),Y_,n(10,17));g1_rev(AF,n([(.037,0),(.034,.085)],[(.038,0),(.038,.060),(.030,.066),(.030,.088)]),(t0[0]+.088,-.355,t0[2]+.006),Y_,n(8,13));g1_pave(NO,(t0[0]+.088,-.262,t0[2]-.030),(.062,.040,.072),0,.008);g1_tuyau(AC,[(t0[0]+.075,-.330,t0[2]-.030),(t0[0]+.080,-.260,t0[2]-.055),(t0[0]+.075,-.200,t0[2]-.050)],.0050,n(4,6),n(1,3))
+    R=[];L=n([(.640,.62),(.618,.95),(.560,1.),(.420,1.),(.360,.84)],[(.644,.55),(.636,.80),(.618,.95),(.590,1.),(.505,1.),(.498,.975),(.484,.975),(.477,1.),(.462,1.),(.455,.975),(.441,.975),(.434,1.),(.405,.99),(.360,.84)])
+    for z,k in L:R.append([(xc+.012+u*k,-.115+v*k,z) for u,v in ml_fil([(-.080,-.108,.03),(.082,-.108,.045),(.082,.108,.055),(-.080,.108,.03)],1. if X else 1.6)])
+    crisp(loft_rings(N,R,EC),38)
+    if X:
+        for k in range(3):g1_pave(NO,(xc+.0925,-.165,.522+.020*k),(.004,.046,.007))
+        for k in range(3):g1_pave(NO,(xc+.030-.018*k,-.150,.638),(.008,.040,.0075))
+    g1_rev(AC,n([(.013,0),(.009,.040)],[(.016,0),(.016,.010),(.010,.012),(.010,.034),(.006,.038)]),(xc+.050,-.052,.620),(.5,.25,1),n(6,9));g1_tuyau(CA,[(xc+.070,-.042,.660),(xc+.085,.010,.640),(1.745,.060,.560),(1.700,.080,.500)],.0045,n(4,5),n(3,6))
+    g1_tuyau(FO,[(xc,-.115,.370),(xc-.020,-.100,.300),(xc-.110,-.060,.262)],.030,n(6,9),n(2,4))
+    # admission vers le tablier : plénum, quatre conduits, papillon ; rampe et pompe haute pression
+    g1_tuyau(AF,[(1.165,-.318,.690),(1.165,-.120,.692),(1.165,.092,.692)],n([(0,.036),(.05,.050),(.96,.050),(1,.036)],[(0,.026),(.015,.040),(.05,.050),(.5,.052),(.96,.050),(1,.038)]),n(8,13))
+    for y in(-.278,-.180,-.082,.016):g1_tuyau(AF,[(1.180,y,.660),(1.196,y,.606),(1.236,y,.590),W(-.128,y,.268)],n(.023,.0235),n(6,9),n(2,6))
+    g1_rev(AL,[(.036,0),(.042,.004),(.042,.040),(.036,.046)],(1.165,.086,.692),Y_,n(9,14));g1_pave(NO,(1.150,.110,.728),(.060,.050,.032),0,.005);g1_tuyau(AC,[W(-.140,-.300,.306),W(-.140,.075,.306)],.0085,n(5,8),1);g1_rev(AC,[(.026,0),(.026,.030),(.017,.034),(.017,.056)],W(-.075,.140,.330),ax,n(7,11))
+    # boîte de vitesses à gauche : cloche, carter, différentiel, câbles, support
+    bc=(1.430,.390);g1_rev(AF,n([(.158,0),(.152,.040),(.112,.075),(.102,.230),(.070,.262)],[(.162,0),(.162,.010),(.150,.016),(.146,.044),(.114,.074),(.110,.150),(.104,.156),(.102,.232),(.088,.254),(.060,.264)]),(bc[0],.108,bc[1]),Y_,n(9,14));g1_rev(AF,[(.105,0),(.105,.070),(.060,.105)],(1.335,.170,.348),Y_,n(8,13))
+    if X:
+        for a in np.arange(9)*math.tau/9+.2:g1_rev(AC,[(.0085,0),(.0080,.016)],(bc[0]+.154*math.cos(a),.112,bc[1]+.154*math.sin(a)),Y_,6)
+        for a in(.5,1.2,1.9,2.6):crisp(loft_rings(N,[[(bc[0]+r_*math.cos(a+d_),y,bc[1]+r_*math.sin(a+d_)) for r_,d_ in((r-.004,-.035),(r+.007,-.022),(r+.007,.022),(r-.004,.035))] for y,r in((.185,.110),(.335,.102))],AF),40)
+    g1_pave(AL,(1.480,.330,.490),(.110,.130,.028),0,.006);g1_rev(CA,[(.040,0),(.040,.034)],(1.480,.352,.516),(0,0,1),n(8,11));g1_pave(AF,(1.380,.250,.494),(.070,.070,.030),0,.006)
+    for k in range(2):g1_tuyau(CA,[(1.375+.03*k,.245,.526),(1.290+.02*k,.215,.590),(1.150,.140+.03*k,.600),(1.020,.080+.03*k,.560),(.958,.060+.03*k,.540)],.0085,n(4,7),n(4,8))
+    # radiateur, buse à un seul ventilateur qui laisse un tiers du faisceau libre, échangeur, traverse ; tuyaux d'air : aluminium et durites
+    g1_pave(FO,(1.927,0,.262),(.030,.640,.400));[g1_pave(CA,(1.927,y,.255),(.046,.046,.415),0,.006) for y in(-.342,.342)]
+    crisp(loft_rings(N,[[(x,y*k,z) for y,z in((-.315,.262),(.105,.262),(.105,.655),(-.315,.655))] for x,k in((1.912,1.),(1.884,1.),(1.878,.98))],CA),40)
+    for y in(-.105,):
+        g1_rev(NO,n([(.186,-.004),(.186,.012)],[(.190,-.004),(.190,.012),(.181,.012),(.181,.003)]),(1.878,y,.458),(-1,0,0),n(14,26));g1_rev(CA,n([(.050,0),(.040,.030)],[(.052,0),(.050,.018),(.040,.024),(.038,.034)]),(1.876,y,.458),(-1,0,0),n(8,13))
+        for i in range(n(5,9)):
+            a=i*math.tau/n(5,9);q=[(r*math.cos(a+d_),r*math.sin(a+d_),h) for r,d_,h in((.048,-.16,.006),(.177,.02,.004),(.177,.22,.012),(.048,.30,.013))];g1_sens(mesh_from(N,[(1.878-h-.003,y+u,.458+v) for u,v,h in q],[(0,1,2,3)],[AF],None,False),lambda c,k:-k.x)
+    g1_pave(AL,(1.985,0,.265),(.034,.560,.215));[g1_pave(AF,(1.985,y,.258),(.044,.050,.230),0,.008) for y in(-.305,.305)]
+    if X:
+        for i in range(9):g1_pave(FO,(1.9665,0,.274+.0225*i),(.004,.556,.010))
+    crisp(loft_rings(N,[[(x,y,z-(.030 if abs(y)>.45 else 0.)) for x,z in((1.880+e,.676+.020*(e>0)),(1.905+e*.95,.692+.006*(e>0)),(1.985,.700),(2.012,.690),(2.012,.660),(1.880+e,.660))] for y,e in((-.500,0),(-.440,0),(-.12,0),(.12,0),(.185,0),(.190,.085),(.462,.085),(.467,0),(.500,0))],NO),40);g1_pave(AC,(1.985,0,.697),(.040,.080,.016),0,.004)
+    g1_tuyau(AL,[(t0[0]+.045,-.310,t0[2]-.050),(1.740,-.318,.430),(1.810,-.325,.350),(1.900,-.322,.325),(1.965,-.312,.345)],.0290,n(7,10),n(4,7));g1_tuyau(AL,[(1.965,.312,.350),(1.880,.330,.345),(1.780,.338,.365),(1.680,.335,.410),(1.600,.300,.440),(1.555,.265,.505),(1.480,.243,.585),(1.420,.232,.625),(1.340,.226,.660),(1.255,.206,.688),(1.165,.176,.692),(1.165,.132,.692)],.0310,n(7,9),n(8,11))
+    for p,d in(((1.250,.205,.689),(.9,.25,-.05)),((1.555,.265,.505),(.72,.28,-.62)),((1.810,-.325,.350),(.75,-.06,-.5)))[:n(2,3)]:g1_rev(CA,n([(.0365,-.032),(.0365,.032)],[(.034,-.034),(.0375,-.030),(.0375,.030),(.034,.034)]),p,d,n(8,11));[g1_rev(AC,[(.039,-.004),(.039,.004)],np.array(p)+np.array(d)/np.linalg.norm(d)*e,d,14) for e in(-.021,.021)] if X else None
+    # boîte à air derrière son conduit ouvert, durite annelée droite jusqu'au compresseur
+    pl(NO,ro([(1.600,.238),(1.785,.238),(1.785,.432),(1.600,.432)],.016),.505,.640);pl(NO,ro([(1.594,.232),(1.791,.232),(1.791,.438),(1.594,.438)],.016),.640,.712,.026)
+    if X:[g1_pave(NO,(1.692,y,.700),(.150,.010,.022),0,.003) for y in(.285,.335,.385)]
+    R=[];zf=n([.660,.676],[.652,.660,.676])
+    for i,(x,z,w_) in enumerate(zip(n((1.788,1.960),(1.788,1.860,1.960)),zf,n((.092,.130),(.092,.106,.130)))):h=min(.716,float(S['skin'].hit(np.array([(x,.46,0.)]),(0,0,1))[0,2])-.030);R.append([(x,.326-w_,h),(x,.326-w_*.84,z-.005),(x,.326+w_*.84,z-.005),(x,.326+w_,h),(x,.326+w_-.007,h),(x,.326+w_*.84-.006,z),(x,.326-w_*.84+.006,z),(x,.326-w_+.007,h)])
+    crisp(loft_rings(N,R,NO),40);g1_pave(CA,(1.7875,.326,.6535),(.004,.130,.042))
+    k=n(3,6);za=t0[2]+.112;g1_tuyau(CA,[(1.695,.250,.662),(1.690,.200,.664),(1.680,.150,.668)],[(i/(2*k),.0385 if i%2 else .0465) for i in range(2*k+1)],n(9,14),ang=70);g1_tuyau(NO,[(1.680,.155,.668),(1.688,.090,.664),(1.668,.020,.670),(1.655,-.020,za)],n([(0,.039),(.3,.047),(.7,.045),(1,.036)],[(0,.036),(.08,.042),(.3,.048),(.55,.048),(.85,.040),(1,.036)]),n(9,14))
+    g1_tuyau(AL,[(1.660,-.005,za),(1.652,-.100,za),(1.652,-.290,za),(1.656,-.355,za-.006),(1.664,-.392,za-.036),(t0[0],-.396,t0[2]+.030),(t0[0],-.374,t0[2]),(t0[0],-.345,t0[2])],.0335,n(8,11),n(7,11))
+    if X:[g1_rev(AC,[(.0475,-.0045),(.0475,.0045)],p,d,16) for p,d in(((1.692,.228,.663),(.05,1,0)),((1.681,.153,.668),(.12,1,-.04)))]
+    # batterie, coffret de fusibles, maître-cylindre et bocal, vase d'expansion, lave-glace, bloc d'antiblocage
+    g1_pave(NO,(1.290,.359,.478),(.262,.184,.030));g1_pave(CB,(1.290,.359,.505),(.242,.170,.172),0,.004);g1_pave(NO,(1.290,.359,.676),(.246,.174,.022),0,.005);g1_pave(RP,(1.365,.310,.695),(.062,.050,.026),0,.006);g1_rev(AC,[(.011,0),(.010,.018)],(1.210,.310,.696),(0,0,1),n(6,10));g1_pave(AC,(1.290,.359,.698),(.018,.184,.007))
+    g1_pave(NO,(1.600,.503,.540),(.245,.110,.110),0,.006);g1_pave(CB,(1.600,.503,.650),(.252,.118,.034),0,.010)
+    g1_rev(NO,n([(.062,0),(.062,.030),(.036,.052)],[(.064,0),(.064,.026),(.054,.040),(.036,.052)]),(.9445,.245,.655),(1,0,0),n(9,14));g1_tuyau(AL,[(.990,.245,.655),(1.105,.245,.655)],.021,n(6,9),1);g1_pave(BL,(1.050,.245,.676),(.098,.066,.062),0,.012);g1_rev(NO,[(.024,0),(.022,.016)],(1.058,.245,.738),(0,0,1),n(8,11))
+    crisp(loft_rings(N,[[(1.476+u*k,-.468+v*k,z+.012) for u,v in ro([(-.084,-.064),(.084,-.064),(.084,.064),(-.084,.064)],.026)] for z,k in n([(.600,.92),(.640,1.),(.735,.98),(.750,.86)],[(.600,.88),(.612,.97),(.640,1.),(.668,1.),(.671,1.03),(.677,1.03),(.680,1.),(.734,.98),(.750,.86)])],BL),40);g1_rev(NO,n([(.029,0),(.027,.026)],[(.031,0),(.031,.018),(.024,.026)]),(1.445,-.468,.760),(0,0,1),n(8,13))
+    g1_tuyau(CA,[(1.180,-.520,.560),(1.160,-.545,.660),(1.140,-.562,.760)],.0165,n(6,10),n(2,4));g1_rev(BU,n([(.031,0),(.027,.020)],[(.033,0),(.033,.010),(.026,.021)]),(1.139,-.563,.757),(-.12,-.1,1),n(9,14));g1_pave(AL,(1.030,-.330,.560),(.100,.125,.080),0,.005);g1_pave(NO,(1.030,-.330,.640),(.092,.105,.036),0,.005)
+    # durites d'eau, climatisation, faisceaux
+    g1_tuyau(CA,[W(.120,.080,.200),(1.660,.095,.585),(1.745,.115,.600),(1.810,.125,.585),(1.870,.150,.590),(1.925,.170,.600)],.0205,n(6,9),n(4,7));g1_tuyau(CA,[(1.925,-.330,.330),(1.840,-.345,.320),(1.700,-.400,.330),W(.130,-.300,-.030)],.0185,n(6,9),n(4,9));g1_tuyau(CA,[(1.476,-.402,.690),(1.482,-.365,.686),(1.560,-.356,.660),W(.130,-.348,.250)],.0100,n(5,9),n(5,9))
+    g1_tuyau(AL,[W(.205,-.300,-.040),(1.770,-.385,.480),(1.750,-.480,.640),(1.660,-.500,.695),(1.590,-.440,.722),(1.545,-.385,.742),(1.420,-.375,.750),(1.200,-.376,.748),(1.040,-.376,.738),(.925,-.370,.722)],.0095,n(4,6),n(7,10));g1_tuyau(AL,[(.985,.245,.640),(.975,.160,.625),(.975,-.120,.625),(.990,-.280,.610)],.0055,n(3,6),n(3,8))
+    fa=[(1.520,.450,.655),(1.450,.330,.715),W(-.020,.205,.340),W(-.158,.100,.352),W(-.162,-.120,.352),W(-.158,-.320,.330)];g1_tuyau(NO,fa,.0125,n(5,8),n(6,10));g1_tuyau(NO,[(1.420,.445,.610),(1.440,.215,.560),(1.060,.200,.600),(.955,.180,.610)],.0140,n(5,8),n(4,9));g1_tuyau(RP,[(1.365,.310,.712),(1.430,.320,.728),(1.480,.440,.700),(1.500,.475,.670)],.0070,n(4,7),n(3,8))
+    if X:
+        for i,y in enumerate((-.278,-.180,-.082,.016)):g1_tuyau(NO,[W(-.160,y,.350),W(-.150,y+.01,.330),W(-.140,y+.012,.312)],.0050,5,2)
+        g1_tuyau(CA,[(1.330,-.470,.650),(1.180,-.420,.560),(1.090,-.250,.540),(.958,-.200,.540)],.0110,9,9);g1_tuyau(CA,[(1.905,-.330,.640),(1.830,-.400,.660),(1.720,-.450,.610)],.0070,6,7)
+def hc_fin(S):
+    """derniers travaux (clé hidfix) : doublures de porte et structure d'aile communes remplacées par la garniture et la cellule, moteur, faces invisibles"""
+    for o in [o for o in bpy.data.objects if o.name.startswith(('din','archL','archR'))]:bpy.data.objects.remove(o,do_unlink=True)
+    for k in [k for k in S['hidp'] if k.startswith(('din','arch'))]:del S['hidp'][k]
+    hc_cellule(S);hc_moteur(S);hc_invisibles(S)
 # HC-BLOCK-END
 
 # CZ-BLOCK-BEGIN
@@ -24948,7 +27765,7 @@ def o3_habitacle(S,m):
 def o3_moteur(S):
     """six cylindres à plat refroidi par air, en porte-à-faux derrière l'essieu (photos du compartiment) : turbine verticale dans son carénage rouge, deux rampes de carburateurs, filtres noirs ; pièce cachée 'trunkin' montrée par le couvercle arrière.
     'malle' : bac avant moquetté, roue de secours et réservoir. Dimensions estimées d'après la place mesurée dans la caisse"""
-    K=S['skin'];DK=M('dark',(.008,.008,.008),0,.6);FE=M('bare',(.06,.058,.055),.45,.55);AL=M('alumsp',(.30,.31,.32),.7,.42);RO=M('o3turb',(.42,.022,.012),0,.38);CP=M('carpet',(.03,.029,.028),0,.95);X=XQX;h_=math.pi/2;n=lambda a,b:a if X else b
+    K=S['skin'];DK=M('dark',(.008,.008,.008),0,.6);FE=M('bare',(.06,.058,.055),.45,.55);AL=M('chrome.sp',(.30,.31,.32),.7,.42);RO=M('o3turb',(.42,.022,.012),0,.38);CP=M('carpet',(.03,.029,.028),0,.95);X=XQX;h_=math.pi/2;n=lambda a,b:a if X else b
     def sk(x,y):
         h=K.hit(np.array([[x,y,0.]]),(0,0,1),1.8)[0,2];return .60 if np.isnan(h) else float(h)
     bx=lambda sx,sy,sz,c,mt,b=0,r=(0,0,0),N='trunkin':box(N,sx,sy,sz,c,mt,b if X else 0,r,seg=1)
@@ -30308,7 +33125,7 @@ def SPEC0(id):
          topx=[(-2.297,.50,0),(-2.17,.98,.02),(-2.03,1.036,.05),(-1.565,1.211,.10),(-1.056,1.357,.15),(-.44,1.407,.3),(.17,1.373,.10),(.36,1.325,.06),(1.04,.949,.04),(1.40,.927,.2),(1.95,.849,.10),(2.28,.69,.02),(2.297,.50,0)],
          beltx=[(-2.297,.80),(-2.1,.93),(-1.5,.99),(-1.2,.965),(-.5,.950),(.5,.930),(1.2,.86),(1.9,.76),(2.297,.62)],botx=[(-2.297,.30),(-1.85,.230),(-1.4,.205),(1.4,.195),(1.85,.205),(2.297,.24)],widx=[(-2.297,.70),(-2.0,.83),(-1.388,.943),(-.5,.893),(.6,.893),(1.347,.944),(1.9,.86),(2.297,.60)],
          seamsx=[.86,-.25],sidex=[(.70,-.23),(-.27,-1.20)],screenx=[(.26,1.04),(-2.02,-1.25)],ghx=(-2.03,1.04),roofx=-.45,hoodhw=(.79,.60),
-         doorn=(-.05,.62,.175),checkw_extra=HC_CK,exown=True,exh=(-2.24,0.,.267),interieur=hc_habitacle,intv=1,capot=HC_CAPOT,gate=HC_HAYON,gaten=-2.,partprop={'spoiler':dict(th=999)},glassx=('glassw','glassr','glassd','glassq'),fusmat={('mir','dark'):'noirlaq',('mir','trim'):'noirlaq',('din','dark'):'dcard',('din','bare'):'dcard',('arch','dark'):'bare',('bumpR','trim'):'noirlaq',('bumpF','trim'):'noirlaq',('bumpF','dashm'):'dark',('spoiler','noirsat'):'noirlaq',('static','noirsat'):'trim',('int','dark'):'dashm'},verres=('glasslens',),skinned=True,hullfix=hullfix_hc,extras=[hc_x])
+         doorn=(-.05,.62,.175),checkw_extra=HC_CK,exown=True,exh=(-2.24,0.,.267),interieur=hc_habitacle,intv=1,cell=('cellule',),aonu=(('cell','bare'),),tab=.946,hidao=('moteur',),hidfix=hc_fin,capot=HC_CAPOT,gate=HC_HAYON,gaten=-2.,partprop={'spoiler':dict(th=999)},glassx=('glassw','glassr','glassd','glassq'),fusmat={('mir','dark'):'noirlaq',('mir','trim'):'noirlaq',('bumpR','trim'):'noirlaq',('bumpF','trim'):'noirlaq',('bumpF','dashm'):'dark',('spoiler','noirsat'):'noirlaq',('static','noirsat'):'trim',('int','dark'):'dashm'},verres=('glasslens',),skinned=True,hullfix=hullfix_hc,extras=[hc_x])
     if id=='aq':   # La Catapulte · coupé quatre roues motrices de 1984 : la caisse vient d'AQSkin ; les sections ci-dessous ne servent qu'à l'habitacle et aux métadonnées du jeu (guides/aq.md)
         L=4.160
         return V2(L,1.790,col=(.33,)*3 if os.getenv('AQ_GRIS') and not EXPORT else (.44,.0060,.0095),rim='aq',cam=37,tz=.62,camh=1.40,track=(1.516,1.492),voies=1,noglass=True,flare=0.,lipw=0.,archx=[(.040,.030),(.040,.030)],
@@ -30515,6 +33332,9 @@ def SPEC0(id):
          stx=DX(L,[.01,.02,.037,.052,.068,.093,.115,.15,4.02,4.052,4.076,4.1,4.106,4.109,4.12,4.13,4.14,4.155,4.165]),
          seamsx=DX(L,[1.335,2.623]),skinned=True,sidex=DR(L,[(1.50,2.50),(2.63,3.40)]),screenx=DR(L,[(1.26,1.92),(3.76,4.02)]),ghx=(L/2-4.0,L/2-1.28),roofx=L/2-2.5,
          hoodu=[.94,.88,.82,.76,.68,.60,.52,.44,.36,.24,.12,0.],hoodf=hood_gg,hullfix=hullfix_ht,extras=[ht_x],
+         interieur=hti_habitacle,hidfix=g1_caches,intv=1,nm=1,capot=HTI_CAPOT,hcr=hti_capar(),hcb=.7165,gate=hti_gate(),gaten=-2.,lat=HTI_LAT,tab=HTI_TAB,tient=dict(coque=('static','coque',''),aile=('static','aile','fender'),volet=('static','volet','trunk'),capot=('static','capot','hood'),porte=('int','porte','door'),tlb=('static','coque','')),fixe=('grille',),
+         fusmat={('int','chrome'):'ht_alu',('int','dark'):'ht_plas',('int','ht_moq'):'ht_plas',('porte','dark'):'ht_plas',('static','trim'):'dark',('coque','ht_cuir'):'ht_plas',('coque','ht_alu'):'ht_plas',('coque','dark'):'ht_plas',('volet','dark'):'ht_plas',('bumpF','dark'):'trim'},
+         aonu=(('coque','paint'),),hidao=('moteur',),aolis=.10,aopart=.45,aok=96,glassx=('glassw','glassd','glassq','glassr'),checkw_extra=('coque','porte','volet','capot','dash','seat','stcol','stw','mir','dessous'),
          ugr=DS(L,[(0,0.),(3.2,0.),(3.6,.30),(3.9,.42),(4.176,.42)]))   # montants arrière : arête de toit arrondie (vue arrière du dessin 7558, photos c5/d1)
     if id=='wg':   # Volvo 240 break (245) : caisse carrée, long capot plat à plateau, calandre droite, gros pare-chocs noirs, hayon presque vertical
         L=4.785
@@ -30530,8 +33350,9 @@ def SPEC0(id):
          xqfin=lambda x,y,z:abs(y)>.80 and abs(z-(.725+.11*(L/2-.11-x)/4.58))<.075)      # tôle sous la baguette de flanc : plus grossière, elle s'y creuse et la baguette traverse la porte dans Godot
     if id=='x4':   # Toyota Land Cruiser 76 break 5 portes (2023, AX) : caisse étroite (1,57 m aux portes) de 4,43 m ; 4,89 m du pare-chocs à la roue de secours
         L=4.89
-        return V2(L,1.87,col=(.86,.86,.84),cam=37,tz=1.0,camh=1.9,loftL=4.43,loftX=.025,flare=.004,lipw=.022,track=(1.555,1.46),noglass=True,rim='ax',archgx=.09,archgz=.12,exown=True,capfull=True,rearpane=-1.965,hoodhw=(.7505,.7025),z5x=.655,xqmix=2.5,glassx=('glassw','glassd','glassq','glassr'),clair=1,interieur=x4_habitacle,
-         fusmat={('din','dark'):'dcard',('arch','dark'):'bare',('int','dark'):'dashm',('static','trim'):'dark',('step','trim'):'bumpg',('spare','dark'):'bumpg',('grille','bumpg'):'dark',('grille','chrome'):'silver'},      # objets fixes joints à leur support, noirs presque identiques
+        return V2(L,1.87,col=(.86,.86,.84),cam=37,tz=1.0,camh=1.9,loftL=4.43,loftX=.025,flare=.004,lipw=.022,track=(1.555,1.46),noglass=True,rim='ax',archgx=.09,archgz=.12,exown=True,capfull=True,rearpane=-1.965,hoodhw=(.7505,.7025),z5x=.655,xqmix=2.5,glassx=('glassw','glassd','glassq','glassr'),clair=1,interieur=x4_habitacle,hidfix=g1_caches,intv=1,
+         tient=dict(coque=('static','coque',''),capot=('static','capot','hood'),porte=('int','porte',None)),lat=X4_LAT,pan=X4_PAN,tab=X4_XT,hidao=('moteur','bay'),aonu=(('coque','paint'),),capot=X4_CAPOT,hcb=1.1180,checkw_extra=('coque','capot','porte','dash','seat','stcol'),
+         fusmat={('int','dark'):'dashm',('int','plate'):'ciel',('int','chrome'):'silver',('static','silver'):'chrome',('bumpR','dark'):'bumpg',('flapL','trim'):'dark',('flapR','trim'):'dark',('static','trim'):'dark',('step','trim'):'bumpg',('spare','dark'):'bumpg',('grille','bumpg'):'dark',('grille','chrome'):'silver'},      # objets fixes joints à leur support, noirs presque identiques
         
          topx=DS(L,[(.205,.50,0),(.209,1.085,.012),(.285,1.186,.03),(.50,1.215,.5),(.95,1.247,.6),(1.560,1.262,.02),(1.926,1.818,.05),(2.10,1.848,.3),(2.445,1.872,.6),(2.945,1.893,.6),(3.445,1.907,.6),(4.2,1.920,.3),(4.398,1.914,.04),(4.590,1.30,.2),(4.622,1.02,.1),(4.635,.93,0)]),
          beltx=DS(L,[(.205,.98),(.30,1.135),(.5,1.170),(1.0,1.205),(1.5,1.222),(2.6,1.250),(3.5,1.278),(4.635,1.295)]),
@@ -30561,8 +33382,10 @@ def SPEC0(id):
          widx=[(-1.602,.70),(-1.58,.715),(-1.53,.716),(-1.48,.732),(-1.42,.737),(1.45,.737),(1.533,.729),(1.572,.724),(1.603,.715),(1.625,.701),(1.643,.683),(1.665,.67),(1.69,.64),(1.70,.62),(1.749,.55)],
          roofw=.88,crown=.083,roofsec=[(1.015,0.),(.97,.52),(.78,.91),(0.,1.)],tuck=.06,shl=.02,tw=.6,rwid=.07,dsill=.008,endF=(.001,1.,.002),endR=(.001,1.,.01),hcam=.03,hedge=.02,gh0=.25,gh1=.35,
          archx=[(.085,.12),(.085,.12)],
-         seamsx=[.655,-.541],sidex=[(-1.322,-.639),(-.45,.40)],screenx=[(.446,.724)],ghx=(-1.55,.5),roofx=-.5,skinned=True,hullfix=hullfix_ji,exown=True,hoodhw=(.7095,.6640),extras=[ji_x],glassx=('glassw','glassr','glassd','glassq'),interieur=ji_habitacle,seatdx=.26,
-         fusmat={('static','trim'):'dark',('static','skidk'):'dashm',('spare','skidk'):'dark',('din','dcard'):'seatm',('int','dark'):'dashm'})
+         seamsx=[.655,-.541],sidex=[(-1.322,-.639),(-.45,.40)],screenx=[(.446,.724)],ghx=(-1.55,.5),roofx=-.5,skinned=True,hullfix=hullfix_ji,exown=True,hoodhw=(.7095,.6640),extras=[ji_x],glassx=('glassw','glassr','glassd','glassq'),interieur=ji_habitacle,hidfix=ji_caches,intv=1,
+         capot=JI_HOOD+[(1.6860,.6550)],gate=(-1.4000,*JI_GATE),gaten=-2.,lat=JI_LAT,hcb=1.0512,hcr=JI_HOODR,tient=dict(coque=('static','coque',''),volet=('static','volet','trunk'),spare=('static','roue','trunk'),sparec=('static','roue','trunk'),capot=('static','capot','hood'),porte=('int','porte','door')),aonu=(('coque','paint'),),hidao=('moteur',),tab=JI_TAB,aolis=.10,aopart=.45,aok=96,
+         checkw_extra=('coque','porte','volet','capot','dash','seat','stcol','stw'),
+         fusmat={('static','trim'):'dark',('static','skidk'):'dashm',('spare','skidk'):'dark',('roue','skidk'):'dark',('int','dark'):'dashm',('static','tlamb'):'amber',('static','satin'):'chrome',('static','jiem'):'chrome',('grille','jiem'):'chrome',('grille','dark'):'mesh',('porte','seatm'):'dashm',('int','ji_ecran'):'dashm',('int','ji_vert'):'tissuji',('int','ji_orange'):'tissuji',('int','ji_cadran'):'tissuji'})
     if id=='rd':   # Land Rover Defender 110 (L663, 2020-2024) : sections, faces et ouvrants relevés sur photos (caméra reconstituée), cotes JLR ; caisse = HullRD
         L=5.018
         return V2(L,1.996,col=(.30,.36,.31),cam=37,tz=1.0,camh=1.9,loftL=4.67,loftX=L/2-.03-2.335,noglass=True,rim='rd',track=1.704,
@@ -30570,8 +33393,9 @@ def SPEC0(id):
          beltx=DS(L,[(0,1.06),(.10,1.12),(.40,1.20),(1.0,1.245),(1.42,1.29),(1.62,1.325),(4.70,1.33)]),
          botx=DS(L,[(0,.33),(.075,.30),(.20,.262),(.29,.258),(.36,.330),(1.30,.335),(3.40,.345),(4.32,.44),(4.45,.46),(4.70,.47)]),
          widx=DS(L,[(0,.94),(.10,.962),(.35,.965),(4.4,.965),(4.70,.955)]),
-         seamsx=[],seamsm=DX(L,[1.485,2.628]),sidex=DR(L,[(1.68,2.53),(2.63,3.26),(3.96,4.40)]),screenx=DR(L,[(1.42,1.90),(4.60,4.617)]),ghx=(L/2-4.47,L/2-1.44),roofx=L/2-3.0,extras=[rd_x],interieur=rd_habitacle,glassx=('glassw','glassd','glassq','glassr'),xqmix=(1.6,.25),
-         fusmat={('din','dark'):'dcard',('arch','dark'):'bare',('mir','dark'):'trim',('bumpF','trim'):'dark',('bumpR','trim'):'dark',('spare','dark'):'trim',('spare','pocket'):'trim',('spare','capm'):'trim'})
+         seamsx=[],seamsm=DX(L,[1.485,2.628]),sidex=DR(L,[(1.68,2.53),(2.63,3.26),(3.96,4.40)]),screenx=DR(L,[(1.42,1.90),(4.60,4.617)]),ghx=(L/2-4.47,L/2-1.44),roofx=L/2-3.0,extras=[rd_x],hidfix=g1_caches,capot=RD_CAPOT,hcb=RD_HB,gate=(-1.95,(.7650,.5800),(.7700,.5800),(1.3380,.5800),(1.7400,.4990),(1.7760,.4820),(1.8000,.4500),(1.8080,.4150)),gaten=-2.,lat=RD_LAT,intv=1,hidao=('moteur',),tab=RD_XT,aolis=.10,
+         tient=dict(coque=('static','coque',''),aile=('static','aile','fender'),cadre=('static','cadre','door'),volet=('static','volet','trunk'),capot=('static','capot','hood'),porte=('int','porte','door'),dash=('int','int',''),seat=('int','int',''),stw=('int','int',''),stcol=('int','int',''),drv=('int','int',''),helm=('int','int','')),fixe=('grille',),aonu=(('coque','paint'),('coque','dashm')),interieur=rd_habitacle,glassx=('glassw','glassd','glassq','glassr'),xqmix=(1.6,.25),
+         fusmat={('din','dark'):'dcard',('arch','dark'):'bare',('bumpF','trim'):'dark',('bumpR','trim'):'dark',('spare','dark'):'trim',('spare','pocket'):'trim',('spare','capm'):'trim',('static','stripe'):'plate',('exh','dark'):'steel',('exh','chrome'):'steel',('bumpR','steel'):'alu',('grille','trim'):'dark',('bumpF','flarem'):'dark',('int','chrome'):'ciel',('int','alu'):'ciel',('porte','alu'):'ciel',('int','trim'):'dashm'})
     if id=='pk':   # Toyota Hilux simple cabine 4x4 (5e génération, LN106, 1988-1991, avant restylage) : plan coté équivalent (kit 4WD à caisse courte, étiré de 0,235 m) recalé sur les cotes officielles du châssis long, photos pour les optiques, la calandre et les jantes acier
         L=4.690;dn=.09;dc=2.515
         return V2(L,1.690,col=(.80,.80,.78),cam=36,tz=.95,camh=1.9,loftL=dc-dn,loftX=L/2-(dn+dc)/2,noglass=True,rim='hl',flare=.024,lipw=.014,track=(1.42,1.40),
@@ -30668,8 +33492,9 @@ def SPEC0(id):
          hcam=DS(L,[(0,0),(1.3,-.01),(2.8,.02),(3.4,.08),(4.0,.11),(4.18,.09)]),
          crown=.05,tuck=.07,archx=[(.055,.06),(.055,.06)],dkz=(L/2-3.75,.23),stx=[round(L/2-3.30-.04*k,4) for k in range(21)],gh0=.02,gh1=.30,endF=(.65,.30,.05,2.0),endR=(.60,.45,.05,2.0),hedge=.02,
          seamsx=DX(L,[1.38,2.52]),sidex=DR(L,[(1.43,2.52),(2.60,3.0)]),screenx=DR(L,[(1.30,1.98),(2.85,3.60)]),ghx=(L/2-3.6,L/2-1.32),roofx=L/2-2.3,
-         shell=sp_shell,nlis=sp_nlis,dashw=.60,dashdx=-.12,dashdz=-.07,extras=[sp_x],hidfix=sp_moteur,moteur=(0.,.60,-1.02),
-         fusmat={('static','trim'):'dark',('malle','carpet'):'dcard',('malle','alumsp'):'dark',('int','dcard'):'dashm',('int','carpet'):'dashm',('int','dark'):'dashm'},
+         shell=sp_shell,nlis=sp_nlis,extras=[sp_x],interieur=sp_habitacle,hidfix=sp_moteur,moteur=(0.,.60,-1.02),intv=1,lat=SP_LAT,
+         tient=dict(coque=('static','coque',''),coqd=('static','coque',''),volet=('static','volet','trunk'),capot=('static','capot','hood'),porte=('int','porte','door')),aonu=(('coque','paint'),),checkw_extra=('coque','coqd','volet','capot','porte','dash','seat','stw','stcol'),
+         fusmat={('static','trim'):'dark',('malle','carpet'):'dcard',('malle','alumsp'):'dark',('coque','alumsp'):'bare',('int','dcard'):'spcuir',('int','carpet'):'sptissu',('int','dark'):'pianosp',('int','bare'):'spcuir',('porte','sptissu'):'spcuir',('porte','pianosp'):'dark',('grille','bumpsp'):'dark',('static','diffsp'):'dark',('static','platesp'):'difeds'},
          lid=[(L/2-d,y) for d,y in((4.100,.317),(4.000,.356),(3.900,.394),(3.850,.411),(3.800,.425),(3.750,.432),(3.665,.427))],
          capot=[(L/2-d,y) for d,y in((1.210,.672),(1.180,.681),(1.050,.670),(.900,.635),(.700,.580),(.500,.515),(.400,.480),(.350,.450),(.300,.410),(.235,.300),(.180,.160),(.155,0.))])      # moteur : position (fumée, feu) ; lid, capot : couvercle du coffre et capot découpés sur leur joint
     if id=='mk':   # Ford Bronco 4 portes (U725, 2021-2024) : profil, face et arrière recalés sur le plan coté (4 portes Base 2021, getoutlines), détails relevés sur trois vues calibrées, cotes Ford
