@@ -8156,3 +8156,12 @@ Claude Code · `claude/sharp-shannon-1f2uzd` · base [7ca8e0e](https://github.co
 - **Passation — Prochaine action.** Validation du propriétaire sur la PR en brouillon ; ne pas fusionner sans demande.
 - **Après fusion de `main`** (`b4f0868c`). Ré-export de `pk` : mêmes triangles, seul l'ordre des données varie, fichiers gardés. Tous les bancs rejoués, mêmes résultats ; `lots_web.js` : 0 écart en Standard, 15 points en xHigh (bord avant du capot).
 
+
+## 29 décembre 2026 — Duchesse (rr) · Coque étanche modelée
+
+Claude Code · `claude/nice-goldberg-55kdao` · base `0fca0d9` · Web et Godot (fiche Blender ; paquets exportés au dernier commit de la série)
+
+- **Avant.** `rr` n'avait ni coque ni habitacle propre : parois d'arches et dessous posés à la va-vite dans `rr_body`, et le banc d'étanchéité refusait la fiche (clés `tient` et `mur` absentes). Avec la clé ajoutée pour la mesure : 4,7 ‰ de jour voiture neuve, 8,2 ‰ capot ôté (q=3, tirage 4242, 60 000 rayons).
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — `rr_body` : les parois d'arches et le plancher provisoires sont retirés. Nouveau bloc `RR-COQUE` : `rr_coque` (tablier, auvent, planchers, tunnel, seuils, quatre passages de roue, baie avant, dessous, coffre, cadres de porte et de hayon), `rr_doublure` (ciel, montants, flancs, hayon, gardes devant les joues de l'aileron), `rr_capot_dessous`, `rr_porte_tags` (les tours de vitre noirs suivent leur porte, avec une feuille au revers), `rr_copie` (doublure tirée de la tôle, facettes fondues sans toucher aux bords : une réduction par nombre ou une dissolution des bords ouvrait des jours au ras du verre). Fiche : `interieur=rr_habitacle`, `intv`, `tab`, `capot`, `hcb`, `hcr`, `gate`, `lat`, `fixe`, `tient`, `hidfix=g1_caches`. Rétroviseurs : pied raccourci pour ne plus entrer dans l'habitacle.
+- **Contrôle.** `etancheite_web.js ids=rr`, tirage 4242, 40 000 rayons : q=1, les treize états sous les maxima (neuf et capot à 0,00 ‰) ; q=3, neuf, capot, gros et épave sous les maxima. WHEELCLASH 0.
+- **Restant.** Moteur, habitacle, vue cockpit, budgets, les trois tirages à 160 000 rayons et les autres bancs : pas encore faits.
