@@ -5,7 +5,7 @@
 28 décembre 2026. Coque étanche à quatre portes, moteur seize soupapes en travers, intérieur relevé sur photos et affiché en vue cockpit. Standard 49 822 triangles, xHigh 168 477. Règles et sources : guides/d1.md ; mesures et essais dans log.md.
 
 - Ouvert : essai sur iPhone et PC réels par le propriétaire ; en xHigh, `enfoncement_web.js` trouve le flanc à 22 cm pour 20 permis, comme sur `g1` et `ht` (loi commune, non touchée).
-- Git : pull request en brouillon, à ne pas fusionner sans demande du propriétaire.
+- Git : PR 285 en brouillon, à ne pas fusionner sans demande du propriétaire.
 - Prochaine action : avis du propriétaire sur la planche avant/après.
 
 # Baroudeur (rd) : coque étanche, moteur et habitacle · claude/cool-thompson-lqhhqv
