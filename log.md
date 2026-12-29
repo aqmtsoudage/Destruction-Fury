@@ -7283,3 +7283,15 @@ Claude Code · `feat/combi-u3-coque-moteur-interieur` · base `61a52a36`, puis `
 - **Triangles, matières, objets** — Standard 49 147 / 23 / 53 → 46 704 / 23 / 53 ; xHigh 145 183 / 24 / 54 → 164 800 / 24 / 54. Les 14 800 triangles au-delà de 150 000 sont dans l'intérieur (14 075), le moteur (7 766), la coque et les doublures (5 708). `WHEELCLASH` 0 dans les deux qualités.
 - **Essais corrigés** — cadre de pare-brise calé sur un autre contour que le verre : jour de 1 cm. Dessus de planche trop près de la tôle : il perçait au gros choc, reculé de 24 mm. Assise 10 cm trop haute, contact des manches : siège abaissé, volant remonté de 25 mm d'après photos.
 - **Limite de ce commit** : contrôles chiffrés en cours, images finales et relecture non faites.
+
+### Suite du 29 décembre 2026 — Reprises après les premières images et la relecture
+
+Même branche · révision de départ `8cc7ad43`
+
+- **Défauts trouvés** (images du jeu, puis relecture par un agent qui n'avait pas fait le travail) : joint des portes en pointillé ; fil noir en travers du hayon parti ; montant de déflecteur resté en l'air ; tôle noire vue de l'intérieur ; montants noirs en vue cockpit ; dos du creux des ouïes qui dépassait la tôle de 19 mm, voiture fermée ; colonne de direction et deux pédales arrêtées à 5 et 8 cm de leur appui.
+- **`blend_cars.py`, bloc `U3-BLOCK`** — `u3_retrait` (nouvelle) : contour d'ouvrant rentré de 4 mm, la découpe passe au bord intérieur du ruban du joint (`gate`, `lat`, `pan`). `hullfix_u3` : bords des vitres d'ouvrant en `paint`, que le jeu découpe. `u3_coque` : doublure peinte des flancs et du toit à 26 mm de la peau, points tous les 10 à 15 cm à l'arrière, passant derrière les ouïes (l'ancien panneau est retiré) ; marchepied ; plate-forme arrière prolongée ; plancher jusqu'à la doublure ; rail de coulissante fermé aux bouts. `u3_volant` : colonne et soufflet jusqu'au plancher, tiges de pédales jusque sous la planche. `u3_garnitures` : pare-soleil minces, ciel prolongé jusqu'au cadre de pare-brise. `u3_moteur` : aluminium plus sombre, admission noire, d'après photos.
+- **`blend_cars.py`, commun** — clé facultative `aomax` : plafonne l'ombre calculée par objet et matière. Sans la clé, rien ne change.
+- **[vehicule-de-reference.md](tools/blender/prompts/vehicule-de-reference.md)** — ces méthodes et la clé `aomax` notées pour les autres véhicules.
+- **Essais annulés** — doublure à 9 puis 21 mm avec des points espacés : la tôle froissée la traversait.
+- **Triangles** — Standard 48 348, xHigh 166 820 (intérieur 14 775, moteur 7 766, coque et doublures 7 144 ; le reste, carrosserie, roues, dessous et optiques, 137 123). `WHEELCLASH` 0. Matières et objets inchangés.
+- **Limite de ce commit** : bancs à rejouer sur ce modèle, après fusion de `main`.
