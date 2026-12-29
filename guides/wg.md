@@ -10,12 +10,12 @@ Jouable sur Web et Godot, de Low à xHigh.
 
 | Qualité | Triangles, avant → après | Groupes | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 22 344 → 35 738 | 49 → 52 | 16 → 20 | 175 927 → 309 427 | 958 784 → 1 697 400 | 0 |
-| xHigh | 115 282 → 142 094 | 52 → 52 | 17 → 20 | 746 648 → 1 025 835 | 3 681 500 → 5 020 696 | 0 |
+| Standard | 22 344 → 35 806 | 49 → 52 | 16 → 20 | 175 927 → 310 037 | 958 784 → 1 700 292 | 0 |
+| xHigh | 115 282 → 142 094 | 52 → 52 | 17 → 20 | 746 648 → 1 025 833 | 3 681 500 → 5 020 700 | 0 |
 
-Vue cockpit, à part : `hab_wg.glb`, 11 909 triangles, 241 623 octets compressés.
+Vue cockpit, à part : `hab_wg.glb`, 11 909 triangles, 241 599 octets compressés.
 
-xHigh reste sous les 150 000 triangles visés, la réserve de 50 000 n'est pas entamée. Répartition xHigh / Standard : habitacle 19 884 / 10 078 (pilote compris), moteur 16 500 / 4 452, coque étanche 4 148 / 3 080, dessous du capot 2 244 / 576, habillage du hayon 204, plus l'encadrement de lunette 2 568 / 176, dont une moitié reprise de la caisse.
+xHigh reste sous les 150 000 triangles visés, la réserve de 50 000 n'est pas entamée. Répartition xHigh / Standard : habitacle 19 884 / 10 146 (pilote compris), moteur 16 500 / 4 452, coque étanche 4 148 / 3 080, dessous du capot 2 244 / 576, habillage du hayon 204, plus l'encadrement de lunette 2 568 / 176, dont une moitié reprise de la caisse.
 
 ## Références
 
@@ -46,30 +46,41 @@ Vue cockpit : fiche `wg` de `tools/blender/habitacle_ck.py`, clé `hab` dans les
 |---|---:|---:|---:|
 | Neuve | 0,01 / 0 / 0 | 0,03 / 0 / 0 | 0,05 / 0,05 / 0 |
 | Capot parti | 0,04 / 0 / 0 | 0,03 / 0 / 0 | 0,05 / 0,05 / 0 |
-| Hayon parti | 0 / 0 / 0 | 0 / 0 / 0 | 0,05 / 0,05 / 0 |
+| Hayon parti | 0 / 0 / 0 | 0 / 0,01 / 0 | 0,05 / 0,05 / 0 |
 | Quatre portes parties | 0,03 / 0 / 0 | 0,05 / 0 / 0 | 0,05 / 0,05 / 0 |
-| Ailes parties | 0,03 / 0,01 / 0 | 0,01 / 0,04 / 0 | 0,05 / 0,05 / 0 |
+| Ailes parties | 0,01 / 0 / 0 | 0,03 / 0,01 / 0 | 0,05 / 0,05 / 0 |
 | Tout retiré | 0,01 / 0 / 0 | 0,01 / 0,01 / 0 | 0,05 / 0,05 / 0 |
-| Choc avant | 0,03 / 0,01 / 0 | 0,06 / 0,05 / 0 | 0,2 / 0,1 / 0,1 |
-| Très gros choc avant | 0,03 / 0 / 0 | 0,03 / 0,05 / 0 | 0,2 / 0,1 / 0,1 |
-| Choc de coin | 0,07 / 0,03 / 0 | 0,04 / 0,04 / 0 | 0,3 / 0,1 / 0,1 |
-| Tonneau | 0,03 / 0,01 / 0 | 0 / 0,01 / 0 | 0,2 / 0,2 / 0,5 |
+| Choc avant | 0,04 / 0,01 / 0 | 0,06 / 0,05 / 0 | 0,2 / 0,1 / 0,1 |
+| Très gros choc avant | 0,01 / 0,01 / 0 | 0,03 / 0,05 / 0 | 0,2 / 0,1 / 0,1 |
+| Choc de coin | 0,07 / 0,04 / 0 | 0,04 / 0,04 / 0 | 0,3 / 0,1 / 0,1 |
+| Tonneau | 0,01 / 0 / 0 | 0 / 0,01 / 0 | 0,2 / 0,2 / 0,5 |
 | Choc arrière | 0 / 0 / 0 | 0 / 0 / 0 | 0,2 / 0,1 / 0,1 |
-| Choc de côté | 0,07 / 0,04 / 0 | 0,01 / 0 / 0 | 0,5 / 3 / 3 |
+| Choc de côté | 0,07 / 0,01 / 0 | 0,01 / 0 / 0 | 0,5 / 3 / 3 |
 | Épave, quatorze chocs | 0,23 / 0,04 / 0 | 0,29 / 0 / 0 | 1,5 / 3 / 3,5 |
 
 ## Contrôles
 
-- Mains : Web en Standard et xHigh, Godot en Standard, OK. Pilote : deux jeux, Standard et xHigh, 0 écart.
-- Rétroviseurs : Standard dans les deux jeux et xHigh dans Godot, OK ; Web xHigh à refaire (délai de chargement dépassé).
-- `cockpit_fit`, `cockpit_match`, `crush_box`, `echappement`, paquets, `veh_mur.py --check` : OK.
-- Enfoncement : Standard OK dans les deux jeux ; Web xHigh en échec, voir Limites.
-- Silhouettes (contour de la voiture fermée) avant et après, quatre vues : 0 point d'écart. Ce contrôle porte sur le contour, pas sur la surface : les petits carrés noirs aux joints de portes sont plus discrets qu'avant.
-- Chocs de Low à xHigh, lots, enfoncement et mains Godot en xHigh : en cours.
+Sur la version livrée, après fusion de `main` (PR 276 à 284) :
+
+- Vue cockpit et pilote : `mains`, `miroirs`, `pilote`, Web et Godot, Standard et xHigh, OK ; `cockpit_fit`, `cockpit_match` OK. `miroirs_web.js` en xHigh demande un délai de chargement allongé sous rendu logiciel.
+- Dégâts : `web_test.js` et `damage_test.tscn`, Low à xHigh, six chocs, 0 erreur, `VIDE` 0 morceau ; `crush_box`, `roof_crush`, `lots`, `echappement`, `vitres_portes`, `chassis_web` OK.
+- Enfoncement : Godot OK en Standard et xHigh ; Web OK en Standard, en échec en xHigh sur le seul flanc, voir Limites. Bloc moteur jamais écrasé, tôle jamais au travers.
+- Silhouette de la voiture fermée, quatre vues : 0 point d'écart avec la version précédente, dans les deux qualités.
+- Moteur : pas dessiné capot fermé, dessiné dès que le capot part.
+- Surfaces confondues (matières différentes à moins de 0,6 mm, même orientation) : 5 cm² en Standard, 26 cm² en xHigh, tournées vers le sol ou cachées dans le moteur.
+- Paquets, `veh_mur.py --check`, `WHEELCLASH` : OK.
 
 ## Coût
 
-Non mesuré à ce stade.
+Huit `wg` dans le champ, Parking, Web, 960 × 540, Chromium en rendu logiciel, quatre cœurs, sans carte graphique, passages alternés. Les écarts comptent, pas les valeurs. Low et Standard mesurés juste avant les dernières retouches (moins de 100 triangles d'écart).
+
+| Qualité | Avant (ms) | Après (ms) | Écart |
+|---|---:|---:|---:|
+| Low | 174 | 186 | +7 % |
+| Standard | 1 097 | 1 178 | +7 % |
+| xHigh | 2 685 | 2 760 | +3 % |
+
+Habitacle visible par les vitres (`intv`) en Standard : 1 105 → 1 249 ms, soit +13 % à lui seul. Chargement jusqu'à la partie en xHigh, deux passages : 43 et 46 s → 42 et 50 s, pas d'écart au-delà de la dispersion.
 
 ## Données de jeu
 
@@ -80,3 +91,5 @@ Inchangées : masse, couple, boîte, adhérence, blindage. `cyl`, `drive`, puiss
 - Web xHigh, chocs de côté répétés : le flanc s'enfonce de 23 cm pour 20 visés (`enfoncement_web.js q=3`). Même chiffre avant ce travail, et `g1`, `ht`, `x3`, `cz` dépassent aussi (22 à 23 cm) : code commun.
 - Vue cockpit : l'habitacle ne se déforme pas avec les chocs, seules les portes suivent leur pli ; heure et autoradio fixes.
 - Images par seconde non mesurées sur une carte graphique, un téléphone ou un Mac réels.
+- Très gros chocs arrière cumulés : le cadre mince du hayon s'étire en ruban de tôle.
+- Vue cockpit vers l'arrière : épaules du corps commun visibles entre dossier et appuie-tête.
