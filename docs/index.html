@@ -2540,11 +2540,11 @@ if(A11)BOD.tick=dt=>{if(!dt)return;const S=BOD.s,U=BOD.U,run=['play','count','sp
 /*>BOISD*/
 function akGround(sh){const W2=renderer.capabilities.isWebGL2,TG=(t)=>W2?`textureGrad(${t},dUv,gdx,gdy)`:`texture2D(${t},dUv)`;Object.assign(sh.uniforms,AKU,{tDep:{value:dTex},tDlo:{value:dLo},uGO:{value:new THREE.Vector2(OX,OZ)},uGS:{value:new THREE.Vector2(CW,CH)},uRS:{value:W2?[0,6,10,16][QL]:0},uCr:{value:QL>1&&!MOB?1:0},uKey:AKU.uMoon},SABU());
  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
- sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;uniform float uFresh,uAk,uT,uQ,uPoolK;uniform vec3 uMoon,uMoonC,uSkLo,uSkHi;uniform vec4 uPools[6];float gIce=0.,gRock=0.,gGrain=0.,gRf=1.;vec3 gCd=vec3(0.);uniform sampler2D tDep,tDlo;uniform vec2 uGO,uGS;uniform float uRS,uCr;vec2 dUv,dP,gdx,gdy,gRg=vec2(0.),gCg=vec2(0.);float gRd=0.;float rut(vec2 p){return texture2D(tDep,(p+uGO)/uGS).r*.255;}\n'+AKN+AUR+AKUN+'\n'+(PBR.A?'#define GPBR\nuniform vec3 uKey;vec2 gSn=vec2(0.);\n'+SABF+(MACT?'#define GMAC\n'+SABM:''):''))
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;uniform float uFresh,uAk,uT,uQ,uPoolK;uniform vec3 uMoon,uMoonC,uSkLo,uSkHi;uniform vec4 uPools[6];float gIce=0.,gRock=0.,gGrain=0.,gRf=1.;vec3 gCd=vec3(0.);uniform sampler2D tDep,tDlo;uniform vec2 uGO,uGS;uniform float uRS,uCr;vec2 dUv,dP,gdx,gdy,gRg=vec2(0.),gCg=vec2(0.);float gRd=0.,gFoot=0.;float rut(vec2 p){return texture2D(tDep,(p+uGO)/uGS).r*.255;}\n'+AKN+AUR+AKUN+'\n'+(PBR.A?'#define GPBR\nuniform vec3 uKey;vec2 gSn=vec2(0.);\n'+SABF+(MACT?'#define GMAC\n'+SABM:''):''))
   .replace('#include <bumpmap_pars_fragment>',THREE.ShaderChunk.bumpmap_pars_fragment.replace(/bumpMap, vUv/g,'bumpMap, dUv'))
   .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
 /* dug tracks: untouched snow (coarse map at 0) reads no depth; else short parallax (Standard and above), then the slope of the hollow */
-{vec2 p0=vWP.xz,ddx=dFdx(p0),ddy=dFdy(p0);gdx=vec2(ddx.x/uGS.x,-ddx.y/uGS.y);gdy=vec2(ddy.x/uGS.x,-ddy.y/uGS.y);dP=p0;
+{vec2 p0=vWP.xz,ddx=dFdx(p0),ddy=dFdy(p0);gdx=vec2(ddx.x/uGS.x,-ddx.y/uGS.y);gdy=vec2(ddy.x/uGS.x,-ddy.y/uGS.y);dP=p0;gFoot=max(length(ddx),length(ddy))*58.;
 if(texture2D(tDlo,(p0+uGO)/uGS).r>0.){gRd=rut(dP);vec3 cv=vWP-cameraPosition;float dc=length(cv);
 if(uRS>.5&&gRd>.002&&dc<26.){vec3 v=cv/dc;vec2 off=v.xz/max(-v.y,.07)*(1.-smoothstep(18.,26.,dc))*smoothstep(.8,.96,normalize(vWN).y);float dl=.16/uRS,l=0.,pl=0.,pd=gRd,dd=gRd;for(int i=0;i<20;i++){if(float(i)>=uRS)break;l+=dl;dd=rut(p0+off*l);if(l>=dd)break;pl=l;pd=dd;}float a=pd-pl,b=l-dd;dP=p0+off*mix(pl,l,clamp(a/max(a+b,.00001),0.,1.));gRd=rut(dP);}
 gRg=vec2(rut(dP+vec2(.1875,0.))-rut(dP-vec2(.1875,0.)),rut(dP+vec2(0.,.1875))-rut(dP-vec2(0.,.1875)))/.375;}
@@ -2558,7 +2558,7 @@ vec2 wx=dFdx(vWP.xz),wy=dFdy(vWP.xz);float dist=length(vViewPosition),near=1.-sm
 #ifdef GMAC
 /* wind-packed plates and loose snow */{vec3 m=sbMac(p);c*=1.+.14*m.r*(1.-ice);ks*=1.-.5*smoothstep(-.05,.25,m.g);}
 #endif
-if(ks>.01){vec4 sb=sable(p,ks,wx,wy);gSn=sb.xy*1.25;grain=g2=clamp(.5+sb.z*1.1,0.,1.);c*=(1.+.6*sb.z)*mix(vec3(1.),vec3(.6,.7,.9),sb.w*.6);}}else
+if(ks>.01){vec4 sb=sable(p,ks,wx,wy);gSn=sb.xy*.85;grain=g2=clamp(.5+sb.z*1.1,0.,1.);c*=(1.+.36*sb.z)*mix(vec3(1.),vec3(.6,.7,.9),sb.w*.35);}}else
 #endif
 {g2=vn2(p*21.+5.);grain=vn2(p*6.3)*.55+g2*.45;c*=mix(1.,.88+.24*grain,near*(1.-ice)*.8);}`+(MOB&&PBR.A?''/* macro.webp gives it */:'c*=mix(1.,.93+.14*vn2(p*1.1+9.),1.-ice);')+`
 /* wind crust (High and above, computers): long drifts and sharp ridges lying along the west wind; the slope goes to the normal, so the Moon and the twilight each light their own side. Each octave fades before it passes under the pixel; fresh snow and the tracks smooth it */
@@ -2567,6 +2567,8 @@ if(ka>.004){vec3 a=vn2d(q*vec2(.19,.8)+3.);float ra=1.-abs(2.*a.x-1.),sa=a.x>.5?
 if(kb>.004){vec3 b=vn2d(q*vec2(.47,2.7)+7.);float rb=1.-abs(2.*b.x-1.);h=h*mix(1.,.65,kn)+rb*.35*kb;g+=b.yz*vec2(.47,2.7)*(b.x>.5?-2.:2.)*kb*.04;}
 gCg=vec2(g.x-.17*g.y,.17*g.x+g.y)+g.y*wv.yz*.15;crk=h;c*=1.+(h-.3*ka)*.12;}}}
 c*=mix(vec3(1.),vec3(.5,.62,.9),rt.b*.85*(1.-.55*fk));c=mix(c,vec3(.77,.81,.89),fk*.62);
+/* a slight cool tint for snow; ice and rock keep their own colours */
+c*=mix(vec3(1.),vec3(.97,1.,1.06),(1.-ice)*(1.-rock)*.55);
 /* track: packed snow at the bottom (denser, bluish), banks in the shade of the sky */
 c*=mix(vec3(1.),vec3(.72,.81,.96),smoothstep(0.,.02,gRd)*(.5+.5*smoothstep(.02,.1,gRd)));c*=1.-.32*smoothstep(.04,.4,length(gRg));
 if(rock>.001){float st=vn2(vec2(vWP.y*1.3+vn2(p*.11)*3.,dot(p,vec2(.06,.035))));vec3 rk=mix(vec3(.29,.275,.314),vec3(.408,.376,.392),st)*(.82+.26*vn2(p*.8+vWP.y*.6));rk=mix(rk,vec3(.3,.47,.62),(1.-smoothstep(-15.,-4.,vWP.y))*(.35+.5*vn2(vec2(dot(p,vec2(.7,.4)),vWP.y*.12))));c=mix(c,akSL(rk)/.32,rock);}
@@ -2575,8 +2577,8 @@ gCd=akLS(c);diffuseColor.rgb=c*.32;gIce=ice;gRock=rock;gGrain=grain;gRf=mix(rt.r
   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 {vec3 nw=inverseTransformDirection(normal,viewMatrix),vw=normalize(cameraPosition-vWP),md=normalize(uMoon),rw=reflect(-vw,nw),em=vec3(0.);vec2 p=dP;float fr=pow(1.-clamp(dot(nw,vw),0.,1.),4.),dist=length(vViewPosition),lb=max(dot(rw,md),0.);
 if(gIce>.02){vec3 sk=mix(uSkLo,uSkHi,smoothstep(0.,.6,rw.y));if(uQ>.5&&uAk>0.)sk+=akAur(normalize(vec3(rw.x,abs(rw.y)+.02,rw.z)),uT)*uAk*.8;em+=(sk*(.05+.75*fr)+vec3(.055,.065,.13)+uMoonC*(pow(lb,380.)*1.1+pow(lb,40.)*.1))*gIce;}
-float sn=(1.-gIce)*(1.-gRock);em+=uMoonC*pow(lb,14.)*.07*sn*(.5+gGrain);
-if(uQ>.5&&sn>.05&&dist<34.){vec2 cell=floor(p*58.);if(hs2(cell)>.93){vec3 fn=normalize(vec3(hs2(cell+3.1)-.5,.45,hs2(cell+8.7)-.5));em+=uMoonC*pow(max(dot(reflect(-vw,fn),md),0.),90.)*2.4*sn*(1.-smoothstep(16.,34.,dist))*step(.5,max(dot(nw,md),0.)+.5);}}
+float sn=(1.-gIce)*(1.-gRock);em+=uMoonC*pow(lb,14.)*.08*sn*(.5+gGrain);
+if(uQ>.5&&sn>.05&&dist<34.){vec2 pg=vWP.xz,cell=floor(pg*58.);if(hs2(cell)>.93){vec3 fn=normalize(vec3(hs2(cell+3.1)-.5,.45,hs2(cell+8.7)-.5));em+=uMoonC*pow(max(dot(reflect(-vw,fn),md),0.),64.)*2.4*sn*(1.-smoothstep(.75,1.5,gFoot))*(1.-smoothstep(16.,34.,dist))*step(.5,max(dot(nw,md),0.)+.5);}}
 if(uPoolK>0.){float pl=0.;for(int i=0;i<6;i++){float t=1.-smoothstep(0.,uPools[i].z,length(p-uPools[i].xy));pl+=t*t*uPools[i].w;}em+=gCd*vec3(.97,.98,1.)*min(pl,1.25)*.3*uPoolK;}
 totalEmissiveRadiance+=akUn(min(em,vec3(.95)));}`)}
 const akTex=f=>{const t=new THREE.TextureLoader().load('maps/alaska_'+f+'.webp');t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t};

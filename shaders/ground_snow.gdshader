@@ -127,7 +127,7 @@ void fragment() {
 	ice *= 1.0 - rock;
 	float dist = length(VERTEX);
 	float near = 1.0 - smoothstep(14.0, 56.0, dist);
-	vec2 pg = p;                              // point avant le relief : les éclats y restent
+	vec2 pg = p0;                             // coordonnées monde fixes, indépendantes de la parallaxe des traces
 	float g2 = 0.5, grain = 0.5;
 	vec2 sn_n = vec2(0.0);
 	if (pbr) {
@@ -143,10 +143,10 @@ void fragment() {
 		}
 		if (ks > 0.01) {
 			vec4 sb = sab_leger ? sable_leger(p, dcam, ks, ddx, ddy, sab_bl) : sable(p, cv, ks, ddx, ddy, moon_dir);
-			sn_n = sb.xy * 1.25;
+			sn_n = sb.xy * 0.85;
 			grain = clamp(0.5 + sb.z * 1.1, 0.0, 1.0);
 			g2 = grain;
-			c *= (1.0 + 0.6 * sb.z) * mix(vec3(1.0), vec3(0.6, 0.7, 0.9), sb.w * 0.6);
+			c *= (1.0 + 0.36 * sb.z) * mix(vec3(1.0), vec3(0.6, 0.7, 0.9), sb.w * 0.35);
 		}
 	} else {
 		// Grain calculé : fin (cristaux) et moyen (croûte soufflée), seulement près de la caméra.
@@ -190,6 +190,8 @@ void fragment() {
 	// Ombres de contact : bleutées, jamais grises.
 	c *= mix(vec3(1.0), shade_tint, rt.b * 0.85 * (1.0 - 0.55 * fr_k));
 	c = mix(c, vec3(0.77, 0.81, 0.89), fr_k * 0.62);
+	// Légère teinte froide de la neige, sans modifier la glace ni la roche.
+	c *= mix(vec3(1.0), vec3(0.97, 1.0, 1.06), (1.0 - ice) * (1.0 - rock) * 0.55);
 	// Trace : neige tassée au fond (plus dense, bleutée), parois à l'ombre du ciel.
 	float tk = smoothstep(0.0, 0.02, rd);
 	float wall_k = smoothstep(0.04, 0.4, length(rg));
@@ -246,13 +248,15 @@ void fragment() {
 	}
 	// Neige : lueur rasante de la Lune sur la croûte, éclats cristallins près de la caméra.
 	float sn = (1.0 - ice) * (1.0 - rock);
-	em += moon_col * pow(max(dot(rw, md), 0.0), 14.0) * 0.07 * sn * (0.5 + grain);
+	em += moon_col * pow(max(dot(rw, md), 0.0), 14.0) * 0.08 * sn * (0.5 + grain);
 	if (q_lv >= 1 && sn > 0.05 && dist < 34.0) {
 		vec2 cell = floor(pg * 58.0);
 		float h = hs2(cell);
+		float footprint = max(length(ddx), length(ddy)) * 58.0;
 		if (h > 0.93) {
 			vec3 fn = normalize(vec3(hs2(cell + 3.1) - 0.5, 0.45, hs2(cell + 8.7) - 0.5));
-			float s = pow(max(dot(reflect(-vw, fn), md), 0.0), 90.0);
+			float s = pow(max(dot(reflect(-vw, fn), md), 0.0), 64.0);
+			s *= 1.0 - smoothstep(0.75, 1.5, footprint);
 			em += moon_col * s * 2.4 * sn * (1.0 - smoothstep(16.0, 34.0, dist)) * step(0.5, max(dot(nw, md), 0.0) + 0.5);
 		}
 	}
