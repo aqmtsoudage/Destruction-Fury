@@ -131,7 +131,7 @@ Web, rendu logiciel, huit camions très abîmés dans le champ, valable en relat
 | Standard, temps par image | 2 609 ms | 3 035 ms |
 | Standard, dessins | 319 | 319 |
 
-Cabine fermée contre PR 252, huit camions abîmés en xHigh, rendu logiciel (4 cœurs, SwiftShader), moyenne de trois paires : 4 705 → 5 124 ms par image (+8,9 %), 339 → 329 dessins ; lecture du paquet xHigh 35 → 33 ms (médiane, écart dans le bruit). Pour rester sous +10 %, le moteur est maillé sans chanfreins et à sections courtes. Au-delà de 150 000 triangles en xHigh : moteur, habitacle, coque et tours de vitre.
+Cabine fermée contre PR 252, huit camions abîmés en xHigh, rendu logiciel (4 cœurs, SwiftShader), moyenne de trois paires : 4 705 → 5 124 ms par image (+8,9 %), 339 → 329 dessins ; lecture du paquet xHigh 35 → 33 ms (médiane, écart dans le bruit). Pour rester sous +10 %, le moteur est maillé sans chanfreins et à sections courtes. Au-delà de 150 000 triangles en xHigh : moteur, habitacle, coque et tours de vitre. Parts générées en Standard → xHigh : moteur 3 000 → 10 600, habitacle 6 200 → 21 300, coque 2 000 → 4 100.
 
 Aucune mesure sur appareil réel.
 
