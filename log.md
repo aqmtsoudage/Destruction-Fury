@@ -7725,3 +7725,14 @@ Claude Code · `refonte/mx-habitacle-moteur` · suite de « Moteur allégé pour
 - **Après.** Standard 48 943 triangles, xHigh 162 545 ; 55 objets, 25 matières ; WHEELCLASH 0 ; `mains_web.js` OK.
 - **Images.** Six chocs Web et Godot (Godot en `gl_compatibility`), Low et xHigh ; vues avant/après depuis `7ca8e0e`.
 - **Non vérifié à ce commit** (en cours) — tous les autres bancs sur cette géométrie, relecture indépendante, fiches du menu.
+
+## 29 décembre 2026 — Toupie (mx) · Corrections de la relecture, fiches du menu, contrôles finaux
+
+Claude Code · `refonte/mx-habitacle-moteur` · suite de « Combiné lisible en vue cockpit » · Web et Godot · `mx` seul exporté
+
+- **Avant.** Relecture indépendante des images : porte arrachée, les faces noires du tour de vitre restaient en l'air (le jeu ne découpe que la peinture) ; combiné différent du vrai (compteur à aiguille au lieu de trois petites jauges et d'un écran) ; compte-tours rogné à droite ; ailettes du radiateur cachées par la face lisse de l'échangeur.
+- **`tools/blender/blend_cars.py`.** `mx_tour_de_porte` (nouveau) : faces non peintes du contour de portière en matière `nom.portg`, elles partent avec la porte ; `fusmat` `('porte','trim')`. `mx_habitacle` : compte-tours 5 à 25, jauges carburant, air et température (aiguille vivante `temp`), écran à bandeau et lignes, logement élargi. `mx_moteur` : ailettes sur la face de l'échangeur.
+- **Fiches** `docs/fiches/mx*.webp`, `assets/ui/fiches/mx*.res` ; planche `guides/vehicules/mx-avant-apres.jpg` ; `guides/mx.md` ; deux lignes dans `vehicule-de-reference.md`.
+- **Après.** Standard 49 191 triangles, xHigh 162 585 ; 55 objets, 25 matières ; WHEELCLASH 0.
+- **Vérifié sur la géométrie finale.** `etancheite_web.js` 0 écart (q 1 et 3, graines 4242, 1111, 7777) ; `enfoncement_web.js`, `enfoncement.tscn`, `mains` et `miroirs` et `pilote` (Web et Godot), `cockpit_fit.gd`, `cockpit_match.gd`, `crush_box.gd`, `roof_crush.gd`, `echappement.gd`, `lots` Web et Godot, `VIDE` 0 (q 1 et 3), `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check` : OK. Surfaces confondues 0. Rayons vus de dos : 1 059 (envers de garnitures vus par les vitres, chants de tôles ouvertes, optiques sans verre). Huit camions en xHigh, SwiftShader, trois paires : 4 705 → 5 124 ms (+8,9 %).
+- **Limites.** Vitesse chiffrée non animée (code commun) ; zone verte absente (26e matière) ; montant avant gauche mal raccordé en vue cockpit ; portière entrouverte après un gros choc ; les six chocs n'ont pas été recapturés après ces dernières retouches ; aucun essai sur matériel réel ni en multijoueur.

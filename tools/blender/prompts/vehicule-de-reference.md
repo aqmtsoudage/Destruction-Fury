@@ -302,6 +302,8 @@ Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, 
 | `mx` (Renaud Touille) | Peau maillée à part (`ml_shell`) sortie entièrement à l'envers : `mx_endroit` retourne chaque morceau dont la face regarde dans sa peau | bouclier ou capot rapporté ; à vérifier par rayons de face, aucun autre banc ne le voit |
 | `mx` | Camion à cabine avancée avec `hab` : la jante est celle du kit, pas la jante de camion (`mains.gd`, `mains_web.js`) | volant de camion modelé |
 | `mx` | Sans capot, l'objet `moteur` reste sans `tab` (il serait masqué) et `engar` donne le bloc rigide | moteur sous cabine |
+| `mx` | `mx_tour_de_porte` : avec des portières `lat`, le jeu ne découpe que la peinture ; les faces noires du tour de vitre (`btrim`) restaient en l'air porte arrachée. Matière « nom.portg » : elles partent avec la porte | tout véhicule à `lat` dont la tôle porte des faces non peintes dans le contour de porte |
+| `mx` | Combiné : un fond incliné ou une casquette basse cache les cadrans sans qu'aucun banc ne le voie ; contrôler par un rayon de l'œil vers le haut de chaque cadran | toute vue cockpit modelée |
 
 ### Contrôles nouveaux
 

@@ -34655,7 +34655,7 @@ def rim_mx(x,y,r,wd,side,r0,dark):
     else:
         lathe('cap',P([(.455,-.010+dz),(.450,.060+dz),(.432,.078+dz),(.400,.082+dz),(.385,.125+dz),(.355,.138+dz),(.0,.140+dz)]),HB,(x,yf,r),'y',36 if X else 20)
         for i in range(10):t=2*math.pi*i/10;dp_cyl('lug',.0085,.012,(x+R*.418*math.cos(t),yf+side*(.086+dz),r+R*.418*math.sin(t)),(math.pi/2,0,0),NU,6)
-MX_SEG=dict(zip('01257',('abcdef','bc','abged','afgcd','abc')))      # chiffres des deux cadrans, à sept segments
+MX_SEG=dict(zip('01258',('abcdef','bc','abged','afgcd','abcdefg')))      # chiffres des cadrans, à sept segments
 def mx_chiffres(mat,txt,x,y,z,h=.0095,l=.0048,e=.0007):
     """nombre posé sur un cadran vu vers l'avant : la droite du lecteur est -y"""
     P=dict(a=((0,1),(1,1)),b=((1,1),(1,.5)),c=((1,.5),(1,0)),d=((0,0),(1,0)),e=((0,.5),(0,0)),f=((0,1),(0,.5)),g=((0,.5),(1,.5)));L_=len(txt)*l*1.45-l*.45
@@ -34670,7 +34670,7 @@ def mx_habitacle(S,m):
     # planche
     st=[(-.99,.470,2.040),(-.95,.500,2.062),(-.72,.560,2.070),(-.50,.600,2.074),(-.25,.690,2.080),(-.06,.835,2.085),(.03,.815,2.095),(.225,.640,2.100),(.250,.600,2.135),(.300,.520,2.185),(.400,.480,2.232),(.500,.472,2.242),(.600,.480,2.232),(.700,.510,2.185),(.750,.540,2.120),(.85,.520,2.075),(.99,.480,2.045)];R=[]
     for y,dr,zt in st:
-        a,b=fx(y,1.96)+.035,fx(y,2.10)+.035;R.append([(X_(max(dr-.20,.36)),y,1.700),(X_(a),y,1.900),(X_(b),y,min(zt-.01,2.085)),(X_(max(b+.05,dr-.22)),y,min(zt,2.10)),(X_(dr-.10),y,zt),(X_(dr-.020),y,zt-.006),(X_(dr),y,zt-.028),(X_(dr-.008),y,zt-.060),(X_(dr-(.10 if .28<y<.72 else .016)),y,zt-.10),(X_(dr-(.085 if .28<y<.72 else .010)),y,1.860),(X_(dr-.05),y,1.700),(X_(dr-.12),y,1.520),(X_(max(dr-.22,.34)),y,1.500)])
+        a,b=fx(y,1.96)+.035,fx(y,2.10)+.035;R.append([(X_(max(dr-.20,.36)),y,1.700),(X_(a),y,1.900),(X_(b),y,min(zt-.01,2.085)),(X_(max(b+.05,dr-.22)),y,min(zt,2.10)),(X_(dr-.10),y,zt),(X_(dr-.020),y,zt-.006),(X_(dr),y,zt-.028),(X_(dr-.008),y,zt-.060),(X_(dr-(.10 if .20<y<.78 else .016)),y,zt-.10),(X_(dr-(.085 if .20<y<.78 else .010)),y,1.860),(X_(dr-.05),y,1.700),(X_(dr-.12),y,1.520),(X_(max(dr-.22,.34)),y,1.500)])
     crisp(loft_rings('dash',R,DA),34)
     # façade de console, tournée d'environ 43 degrés vers le conducteur
     a,b=np.array((X_(.842),-.055)),np.array((X_(.606),.245));u=(b-a)/np.linalg.norm(b-a);nn=np.array((-u[1],u[0]));nn*=-np.sign(nn@np.array((1.,0)));rz=math.atan2(u[1],u[0])-math.pi/2;co=lambda s,z,h:(MX_L/2-((a+(b-a)*s+nn*h)[0]),float((a+(b-a)*s+nn*h)[1]),z);L_=float(np.linalg.norm(b-a))
@@ -34683,15 +34683,22 @@ def mx_habitacle(S,m):
     mx_details(S,m,fac,T_,yd)
     # instruments : deux cadrans et écran, aérateurs, boîte à gants
     dq=.402;T_(dq-.004,yd,2.075,.010,.400,.140,NO)
-    for y,a_ in((yd-.125,-2.2),(yd+.125,-2.2)):
-        c=np.array((X_(dq),y,2.075));lathe('dash',[(.062,.004),(.062,-.006),(.058,-.009),(.056,-.004)],AG,tuple(c),'x',26 if X else 12)
-        for w in np.linspace(-.7,3.84,11 if X else 5):dp_rod('dash',(c[0]-.0045,y-.050*math.cos(w),c[2]+.050*math.sin(w)),(c[0]-.0045,y-.041*math.cos(w),c[2]+.041*math.sin(w)),.0016,M('plate',(.82,.82,.78),0,.5),3)
-        if X:
-            for k_,t_ in enumerate(('0','5','10','15','20','25') if y<yd else ('0','25','50','75','100','125')):
-                w=3.84-4.54*k_/5;mx_chiffres(M('plate',(.82,.82,.78),0,.5),t_,c[0]-.0052,y-.029*math.cos(w),c[2]+.029*math.sin(w))
-        o=dp_rod('dash',(c[0]-.007,y,c[2]),(c[0]-.007,y+.042*math.sin(a_),c[2]+.042*math.cos(a_)),.0020,RG,4)
-        g_,mx_=('rpm',2500.) if y<yd else ('kmh',125.);o['aig']=g_;CK_AIG[g_]=dict(max=mx_,a=(-130.,130.),r=.044,c=(c[0]-.007,y,c[2]),haut=(c[0]-.007,y,c[2]+1.),face=(c[0]-1.007,y,c[2]))      # aiguilles vivantes de la vue cockpit
-    T_(dq+.006,yd,2.080,.006,.110,.085,EC)
+    # compte-tours à droite (5 à 25, x100), trois petites jauges à gauche (carburant, air, température), vitesse et messages à l'écran central
+    def cadran(y,z,r,a0,a1,n,g_,mx_,a_):
+        c=np.array((X_(dq),y,z));pt=lambda w,k:(c[0]-.0045,y-k*r*math.sin(w),z+k*r*math.cos(w))
+        lathe('dash',[(r,.004),(r,-.006),(r*.94,-.009),(r*.90,-.004)],AG,tuple(c),'x',26 if X and r>.04 else 12)
+        for w in np.linspace(a0,a1,n):dp_rod('dash',pt(w,.66),pt(w,.81),.0016 if r>.04 else .0009,AI,3)
+        o=dp_rod('dash',(c[0]-.007,y,z),(c[0]-.007,y-.68*r*math.sin(a_),z+.68*r*math.cos(a_)),.0020 if r>.04 else .0012,RG,4)
+        if g_:o['aig']=g_;CK_AIG[g_]=dict(max=mx_,a=(math.degrees(a0),math.degrees(a1)),r=.7*r,c=(c[0]-.007,y,z),haut=(c[0]-.007,y,z+1.),face=(c[0]-1.007,y,z))      # aiguille vivante de la vue cockpit
+    A=math.radians(130);cadran(yd-.108,2.068,.056,-A,A,11 if X else 5,'rpm',2500.,-.72*A)
+    if X:
+        for k_,t_ in enumerate(('5','10','15','20','25'),1):
+            w=-A+2*A*k_/5;mx_chiffres(M('plate',(.82,.82,.78),0,.5),t_,X_(dq)-.0052,yd-.108-.027*math.sin(w),2.068+.027*math.cos(w),.0085,.0044)
+    for y,z,g_,a_,txt in((yd+.100,2.092,None,.20,(('1',.030,.008),)),(yd+.128,2.060,None,-.10,(('8',-.012,.018),('12',.012,.018))),(yd+.087,2.034,'temp',-.20,())):
+        cadran(y,z,.027,-1.15,1.15,7 if X else 3,g_,1.,a_)
+        for t_,dy,dz in(txt if X else()):mx_chiffres(M('plate',(.82,.82,.78),0,.5),t_,X_(dq)-.0052,y-dy,z+dz-.004,.006,.0032,.0005)
+    T_(dq+.006,yd,2.072,.006,.096,.092,EC)
+    for z,l,e in((2.102,.080,.012),(2.082,.062,.004),(2.062,.080,.002),(2.044,.052,.003)):T_(dq+.010,yd,z,.002,l,e,M('plate',(.82,.82,.78),0,.5))      # bandeau clair et lignes de texte
     for y,d in((.855,.512),(-.80,.538),(-.38,.640)):lathe('dash',[(.052,.006),(.052,-.008),(.044,-.010),(.040,.004),(0,.004)],NO,(X_(d+.004),y,1.985),'x',20 if X else 10);T_(d+.010,y,1.985,.004,.080,.008,AG)
     T_(.562,-.64,1.840,.012,.420,.190,NO,0,.004);T_(.570,-.64,1.910,.008,.090,.018,AG)
     # colonne, volant à quatre branches, commodos
@@ -34880,6 +34887,7 @@ def mx_moteur(S,m,D):
     for i in range(12 if X else 4):
         z=.615+.600*(i+.5)/(12 if X else 4);B(N,AL,(.480,.485),(-.498,.498),(z-.004,z+.004),0)
     B(N,AL,(.390,.440),(-.465,.465),(.610,1.140),.004)
+    for i in range(14 if X else 0):B(N,DK,(.386,.390),(-.450,.450),(.628+.036*i,.640+.036*i),0)      # ailettes de l'échangeur, visibles calandre arrachée
     for sd in(1,-1):B(N,AL,(.380,.450),sorted((sd*.465,sd*.580)),(.600,1.150),.02)
     # durites d'eau, vase d'expansion, câble de batterie, faisceaux
     tube([(.930,.090,1.140),(.860,.150,1.215),(.700,.220,1.250),(.540,.240,1.240)],.040,DK)      # thermostat -> boîte à eau haute
@@ -34923,7 +34931,23 @@ def mx_x(S,m):
         for ob in P('porte' if pr else 'seat',M('noirp',(.014,.014,.015),0,.55),G[o],d,-.007,h,grow=.006,pair=pr,hole=G[i]):dp_retourne(ob)      # le tour de vitre, vu de l'habitacle
         for ob in kit.ring('porte' if pr else 'seat',M('noirp',(.014,.014,.015),0,.55),G[i],d,-.022,.018,-.009,-.009,.045,pair=pr):dp_retourne(ob)      # joint intérieur à cheval sur le bord du verre
     for fn in(mx_face,mx_flancs,mx_chassis,mx_malaxeur,mx_arriere):fn(S,m,D)
-    bpy.context.view_layer.update();mx_joindre(('lamp','tl'))
+    bpy.context.view_layer.update();mx_joindre(('lamp','tl'));mx_tour_de_porte()
+def mx_tour_de_porte():
+    """faces de tôle non peintes du contour de portière (tour de vitre noir) : matière « nom.portg », elles partent avec la porte (le jeu ne découpe que la peinture)"""
+    Q=mx_hull(MX_PORTE);dans=lambda x,z:all((q[0]-p[0])*(z-p[1])-(q[1]-p[1])*(x-p[0])>-1e-4 for p,q in zip(Q,Q[1:]+Q[:1]));n=0
+    for o in list(bpy.context.scene.objects):
+        if o.type!='MESH' or o.name.split('.')[0]!='body':continue
+        M_=o.matrix_world;rang={}
+        for f in o.data.polygons:
+            mat=o.material_slots[f.material_index].material
+            if mat is None or mat.name.split('.')[0] in('paint','glass','box') or '.portg' in mat.name:continue
+            P=[M_@o.data.vertices[i].co for i in f.vertices]
+            if not all(abs(v.y)>1.0 and dans(v.x,v.z) for v in P):continue
+            i=f.material_index
+            if i not in rang:
+                c=mat.copy();c.name=mat.name.split('.')[0]+'.portg';o.data.materials.append(c);rang[i]=len(o.data.materials)-1
+            f.material_index=rang[i];n+=1
+    print('TOUR DE PORTE',n,'faces')
 # MX-BLOCK-END
 # CT-BLOCK-BEGIN
 # ---------------------------------------------------------------- ct (Izouzou Citerne) : porteur 6x4 à cabine avancée, citerne à eau, conduite à droite (guides/ct.md)
@@ -36027,7 +36051,7 @@ def SPEC0(id):
          topx=DS(L,[(1.772,3.18,0),(1.74,3.210,.04),(.70,3.176,.30),(.35,2.962,.08),(.178,2.143,.06),(.045,1.97,0)]),beltx=DS(L,[(1.772,2.33),(1.35,2.33),(1.0,2.18),(.45,2.12),(.178,2.143),(.04,1.80)]),
          botx=DS(L,[(1.772,1.40),(1.42,1.38),(1.145,1.331),(.35,1.275),(.28,1.34),(.04,1.34)]),widx=DS(L,[(1.772,1.20),(1.70,1.21),(.96,1.185),(.46,1.11),(.265,1.02),(.04,.90)]),
          roofw=.92,crown=.03,tuck=.02,shl=.02,tw=.3,gdepth_in=.01,seamsx=DX(L,[1.43]),sidex=[],lat=mx_lat(),engar=(0.,1.0,2.74),fixe=('int','static'),tient=dict(coque=('static','coque',''),nerv=('static','coque',''),porte=('int','porte','door'),portg=('static','porte','door'),hnd=('static','porte','door')),screenx=DR(L,[(.17,.36)]),ghx=(L/2-1.72,L/2-.40),roofx=L/2-1.1,hedge=.03,skinned=True,hullfix=hullfix_mx,interieur=mx_habitacle,intv=1,voies=1,glassx=('glassw','glassd'),exown=True,exh=(L/2-2.190,-1.00,3.545),
-         fusmat={('bumpF','dark'):'plast',('arceau','rubber'):'chassis',('arceau','plast'):'chassis',('arceau','dark'):'chassis',('arceau','reflec'):'alubr',('levr','chassis'):'alubr',('beacons','chassis'):'plast',('exh','chassis'):'dark',('defl','chassis'):'plast',('bumpR','plast'):'chassis',('bumpR','alubr'):'plate',('bumpR','mxtole'):'plate',('flap','rubber'):'dark',('porte','dark'):'plast',('porte','noirp'):'plast',('int','seatm'):'noirp',('int','plate'):'alubr'},
+         fusmat={('bumpF','dark'):'plast',('arceau','rubber'):'chassis',('arceau','plast'):'chassis',('arceau','dark'):'chassis',('arceau','reflec'):'alubr',('levr','chassis'):'alubr',('beacons','chassis'):'plast',('exh','chassis'):'dark',('defl','chassis'):'plast',('bumpR','plast'):'chassis',('bumpR','alubr'):'plate',('bumpR','mxtole'):'plate',('flap','rubber'):'dark',('porte','dark'):'plast',('porte','noirp'):'plast',('porte','trim'):'plast',('int','seatm'):'noirp',('int','plate'):'alubr'},
          local_parts=[(('mxacc','mxint'),'arceau',dict(z=1,th=999,r=.3)),(('rallonge',),'levr',dict(z=1,th=70,r=.4))],
          checkw_extra=('bumper','skid','jupe','step','aile','garde','flap','lame','pont','bielle','arbre','moteur','cuve','coffre','air','boite','scr','exh','sangle','xmem','fxch','lisse','bumpr','tl','tlhs','bac','extinc','rallonge','mxacc','mxint','snork','sousbloc'),extras=[] if os.environ.get('HULLONLY') else [mx_x])
     if id=='mu':   # berline électrique liftback (restylage 2021+) : profil, dessus, face et arrière relevés sur le plan coté (dimensions.com), cotes constructeur
