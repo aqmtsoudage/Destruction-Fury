@@ -25625,7 +25625,7 @@ def o3_doublure(S,m,X):
     bm.to_mesh(o.data);bm.free();g1_sens(o,lambda c,q:q.dot(Vector((-.3,0,.7))-c));crisp(o,40);return o
 def o3_feuillures(S,X):
     """feuillures intérieures : lame noire continue qui part de 5 mm sous le bord de chaque vitre et finit derrière la garniture. Sans elle, le regard passe entre la vitre et la garniture, par le dos des encadrements"""
-    K=S['skin'];NO=M('dashm',(.017,.016,.016),0,.8)
+    K=S['skin'];GR_=M('trim',(.02,.02,.02),0,.6)      # même groupe que les joints : elle se plie avec la vitre et la tôle, pas avec l'habitacle
     GL=[o for o in bpy.data.objects if o.name.split('.')[0] in('glassd','glassq','glassr','glassw')];PG=[np.array([tuple(o.matrix_world@v.co) for v in o.data.vertices]) for o in GL]
     for ig,g in enumerate(GL):
         bm=bmesh.new();bm.from_mesh(g.data);bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=1e-5);ed={}
@@ -25639,7 +25639,7 @@ def o3_feuillures(S,X):
             L.append(q)
         bm.verts.ensure_lookup_table();P=np.array([tuple(g.matrix_world@bm.verts[i].co) for i in L]);bm.free();k=len(P)
         if not X:     # un point sur deux, sauf dans les angles
-            t=[(P[(i+1)%k]-P[i])/max(np.linalg.norm(P[(i+1)%k]-P[i]),1e-6) for i in range(k)];s=[i for i in range(k) if 'glassq' in g.name and P[i][0]<-.94 or i%(2 if 'glassq' in g.name else 4)==0 or t[i]@t[i-1]<(.94 if 'glassr' not in g.name else .992)];P=P[s];k=len(P)
+            t=[(P[(i+1)%k]-P[i])/max(np.linalg.norm(P[(i+1)%k]-P[i]),1e-6) for i in range(k)];s=[i for i in range(k) if 'glassq' in g.name and P[i][0]<-.94 or i%(1 if 'glassq' in g.name else 4)==0 or t[i]@t[i-1]<(.94 if 'glassr' not in g.name else .992)];P=P[s];k=len(P)
         N_=K.nrm(P);T=np.roll(P,-1,0)-np.roll(P,1,0);T/=np.linalg.norm(T,axis=1)[:,None];O=np.cross(T,N_);c=P.mean(0)
         if ((P-c)*O).sum()<0:O=-O
         AU=np.concatenate([q for j,q in enumerate(PG) if j!=ig]);W_=np.full(k,.045)      # bord caché : jusqu'à 45 mm derrière la garniture, sans jamais approcher une autre vitre
@@ -25649,8 +25649,8 @@ def o3_feuillures(S,X):
         for i in range(k):
             j=(i+1)%k;(lo if 'glassd' in g.name and (P[i][2]+P[j][2])/2<.897 else hi).append((i,j,k+j,k+i))
         V=[tuple(q) for q in np.r_[A,B]];G=np.array((c[0]*.4-.10,0.,.95))
-        for nm,F in(('porte',lo),('seat',hi)):
-            if F:g1_sens(mesh_from(nm,V,F,[SEAT_O3() if nm=='porte' else NO],None,True),lambda q,n:n.dot(Vector(tuple(G))-q))
+        for nm,F in(('porte',lo),('trim',hi)):
+            if F:g1_sens(mesh_from(nm,V,F,[SEAT_O3() if nm=='porte' else GR_],None,True),lambda q,n:n.dot(Vector(tuple(G))-q))
 # --- habitacle 1967 (conduite à gauche) : planche à cinq cadrans, volant à quatre branches, sièges au milieu pied-de-poule, garnitures de porte
 def o3_mats(m):
     mm_(m);return dict(NO=M('seatm',(.022,.021,.021),0,.68),DA=M('dashm',(.014,.014,.015),0,.82),DK=m['DK'],CP=M('carpet',(.013,.0128,.0125),0,.95),CH=m['CH'],AL=M('alumsp',(.30,.31,.32),.7,.42),BL=m['PL'],VE=M('o3_vert',(.085,.42,.15),0,.6),CI=M('o3_ciel',(.330,.270,.195),0,.88),PA=m['PA'],RO=M('tlred',(.45,.01,.01),0,.3))
@@ -25701,7 +25701,7 @@ def o3_garnitures(S,m,X):
     g1_lame(N,[[(x+.006,y,z) for y in(.523,.60,9.) for y in(min(y,fl(x,min(z,.84),.030)),)] for x,z in((-1.147,.680),(-1.175,.734),(-1.205,.800),(-1.235,.866))],NO,(-.4,0.,1.2),lisse=False)
 def o3_pepita(P,y0,hw,o,Q,X,cr=.006):
     """milieu de siège en pied-de-poule noir et blanc à trame beige, piqué en long : le motif est dans le maillage ; P : profil (x, z), o : côté visible"""
-    q=ev_lisse(P,.010,170.,False);s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];c=.0145 if X else .0450;n=int(round(2*hw/c));n+=n%2;k=int(round(s[-1]/c));k+=k%2;t=np.gradient(q,axis=0);t/=np.linalg.norm(t,axis=1,keepdims=True);nr=np.c_[-t[:,1],t[:,0]];nr*=np.sign((nr*np.array(o)).sum(1,keepdims=True))
+    q=ev_lisse(P,.010,170.,False);s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];c=.0145 if X else .0520;n=int(round(2*hw/c));n+=n%2;k=int(round(s[-1]/c));k+=k%2;t=np.gradient(q,axis=0);t/=np.linalg.norm(t,axis=1,keepdims=True);nr=np.c_[-t[:,1],t[:,0]];nr*=np.sign((nr*np.array(o)).sum(1,keepdims=True))
     def pt(i,j):
         u=s[-1]*i/k;v=-hw+2*hw*j/n;e=cr*(1-(v/hw)**2)-(.0030*(1-abs(math.sin(math.pi*3*(v/hw+1)))**.5) if X else 0.);return (np.interp(u,s,q[:,0])+np.interp(u,s,nr[:,0])*e,y0+v,np.interp(u,s,q[:,1])+np.interp(u,s,nr[:,1])*e)
     if X:      # fond clair à colonnes beiges, dents noires posées 1,2 mm au-dessus : pas de 17 mm
