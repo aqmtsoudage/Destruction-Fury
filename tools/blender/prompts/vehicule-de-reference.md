@@ -295,6 +295,17 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `u3` | Contour d'ouvrant rentré de 4 mm (`u3_retrait`) : la découpe passe au bord intérieur du ruban noir du joint, qui reste entier sur la caisse. Au milieu du ruban, un triangle sur deux partait avec la porte et le joint se voyait en pointillé | joint dessiné par un ruban |
 | `u3` | Bord de l'ouverture d'une vitre d'ouvrant en matière `paint` : noir (`btrim`), le jeu ne le découpe pas et il reste en l'air, hayon parti | vitre dans un hayon ou une porte à contour tracé |
 | `u3` | Clé `aomax={(objet, matière): plafond}` : ombre calculée plafonnée sur les tôles de structure ; sinon les montants sont noirs en vue cockpit | habitacle à tôle apparente |
+| `u1` (Le Facteur) | Auvent mené jusqu'à 12 mm sous le bord arrière du capot (`u1_coque`, `U1_CAPAR`) : capot ôté, on voyait la planche d'en haut par la bande entre le capot et le tablier | capot au bord arrière creux, cabine avancée |
+| `u1` | Planche tenue à 3 cm devant le tablier et tablier à mailles de 7 cm : au choc, la tôle pliée à grosses facettes laissait passer la planche | tablier proche de la planche |
+| `u1` | Caissons de coin autour du retour d'arche du bouclier arrière, plancher mené jusqu'au coin | bouclier qui remonte dans le passage de roue |
+| `u1` | Coque mince courbe remise à l'endroit par son volume signé (`u1_endroit`) : après `loft_rings`, le recalcul des normales la retourne parfois | casquette, visière |
+| `u1` | Long joint plat sur une façade galbée coupé en tronçons : d'un seul tenant, sa corde rejoint la surface et les deux faces se confondent | joint de boîte à gants, baguette sur planche |
+| `u1` | Pied de rétroviseur posé 2 mm hors de la tôle (`u1_pose`) : confondu avec elle, il se voyait de l'habitacle (banc en xHigh seulement) | pied à bout plat |
+| `u1` | Joint de vitre, anneaux et cache triangulaire de porte dans le groupe `porte`, et bord de la découpe de vitre en tôle (matière peinte) : porte arrachée, rien ne reste en l'air (`lat` n'emporte que la tôle) | portes découpées par `lat` |
+| `u1` | Coupelle et bossage de tôle sur les combinés arrière : le ressort dessiné par `car_damage`/`cornGeo` monte 3 cm au-dessus de la voûte et déborde de la paroi | chargement ou coffre ouvert au-dessus des roues |
+| `u1` | Devant le dos peint du pourtour de pare-brise : ciel en haut, garnitures de montants, copie noire de la tôle au pied, rangée dans le statique (le jeu masque au poste les petits statiques de la coque) ; insonorisant sous la planche | vue cockpit |
+| `u1` | Joint de porte reculé sur le montant là où son contour tombe sur le pare-brise (`u1_jamb`, clé `ym`) : sinon il barre la vitre et épaissit le montant au poste | pare-brise enveloppant |
+| `u1` | Contour du capot mené jusque devant la face : une coupe tangente à la tôle laisse une lèvre déchiquetée capot arraché | face avant plongeante |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
 
