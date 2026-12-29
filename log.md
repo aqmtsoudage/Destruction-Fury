@@ -7413,3 +7413,12 @@ Claude Code · `claude/determined-hopper-6macy4` · base `239ebefb` · suite de 
 - **Après.** Standard 49 958 triangles, xHigh 152 925 ; 55 objets, 23 matières ; `WHEELCLASH` 0 dans les deux. Silhouettes avant/après : IoU de 0,9992 à 0,9999.
 - **Sorties** : paquets et .glb de `cp`, `hab_cp.glb`, `hab_cp.glb.gz`. **Consigne** : quatre lignes `cp` dans `vehicule-de-reference.md`.
 - **Tests à ce commit.** Contrôles de construction ci-dessus et rayons depuis l'œil du pilote. `enfoncement_web.js` : OK en q=0 et q=1, ÉCHEC en q=3 (flanc, déjà présent avant ce travail). Les autres bancs sont relancés après la fusion de `main` (PR 281, 282, 284) : résultats dans l'entrée suivante.
+
+## 29 décembre 2026 — Galet (cp) : jour derrière l'aile absente
+
+Claude Code · `claude/determined-hopper-6macy4` · base `badd8c41` (PR 281, 282 et 284 intégrées) · données de `cp` seul, Web et Godot
+
+- **Avant.** `etancheite_web.js`, aile partie : 0,09 à 0,15 ‰ des rayons venus du dehors atteignaient le pilote, dans les deux qualités (0,05 admis). Cause : le fond du chant de porte, passé en garniture noire dans l'entrée précédente, n'a qu'une face.
+- **`tools/blender/blend_cars.py`, `cp_coque`** : garniture noire derrière la porte seulement ; devant, tôle vue des deux côtés.
+- **Après.** 49 958 et 152 925 triangles, 55 objets, 23 matières, `WHEELCLASH` 0.
+- **Tests à ce commit.** `etancheite_web.js`, tirage 4242, états portes, ailes, avant, coin, gros : 0 écart en q=1 et q=3. Sur la version précédente, fusion comprise : enfoncement (Godot q=0, 1, 3 ; web q=0 et 1), mains, miroirs, pilote, lots, châssis, échappement, `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, paquets et `veh_mur.py --check` OK ; `enfoncement_web.js` q=3 en ÉCHEC sur le flanc, comme avant ce travail. Batterie complète relancée sur cette version : résultats dans l'entrée suivante.
