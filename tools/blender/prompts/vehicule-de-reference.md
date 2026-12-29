@@ -12,7 +12,7 @@
 | Silhouettes | IoU d'au moins 0,99 sur chacune des quatre vues | profil 99,25 / 99,24, face 99,08 / 99,10, arrière 99,21 / 99,17, dessus 99,38 / 99,36 % | `ORTHO=1 PPM=400`, plan recalé sur les cotes officielles |
 | Lignes intérieures | objectifs du [recouvrement](recouvrement-plan.md) : 3 mm de moyenne par pièce principale, médiane de 2 mm, 90 % des courbes sous 10 mm, chaque exception expliquée | médiane 2,5 mm, moyenne 3,6 mm, 61 courbes sur 63 sous 10 mm : médiane manquée de 0,5 mm (plan de la version de base, vues contradictoires) | `IDMAP=1 PPM=800 SPP=1` |
 | Reflets | bandes continues sur toute la tôle, aucune facette | oui / oui | `ZEBRA=1 ONLY=body`, trois vues, dans les deux qualités |
-| Poids | 50 000 / 200 000 au plus (150 000 visés, 50 000 de réserve) triangles, 55 groupes, 25 matières | 49 875 / 149 772 triangles, 52 / 55 groupes, 24 / 25 matières | journal d'`EXPORT=1` |
+| Poids | 50 000 (tolérance 2 000) / 200 000 (150 000 visés, tolérance 5 000) triangles, 55 groupes, 25 matières | 49 875 / 149 772 triangles, 52 / 55 groupes, 24 / 25 matières | journal d'`EXPORT=1` |
 | Roues | `WHEELCLASH 0` | 0 / 0 | `CHECKW=1` |
 | Coque étanche | aucun jour entre habitacle, moteur, coffre et roues, neuf ou abîmé | OK / OK | `tools/regression/etancheite_web.js`, treize états |
 | Pilote | tête sous le toit, assis dans le siège, mains sur le volant | 0 écart | `pilote_web.js`, `pilote.gd` |

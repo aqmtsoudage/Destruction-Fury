@@ -43,6 +43,9 @@ FICHES = {
     'sp': dict(volant=((.050, .375, .740), 68., .172), bras='car', levier=((.150, .034, .5215), (.150, .034, .5765)), miroir=((.140, 0., 1.085), .14), noir=2.2, ciel=(1.09, 3.),
                mat={'spcuir': 'ck_vinyl', 'sptissu': 'ck_fabric', 'alumsp': 'ck_alu', 'chrome': 'ck_mirror', 'pianosp': 'ck_plastic', 'spbleu': 'ck_stitch', 'spblanc': 'ck_mark',
                     'reflsp': 'ck_red', 'dark': 'ck_plastic', 'bare': 'ck_plastic', 'dcard': 'ck_plastic'}),
+    'sd': dict(volant=((.235, .385, .880), 66., .1780), bras='x4', levier=((.225, 0., .566), (.214, 0., .708)), miroir=((.300, 0., 1.262), .13), noir=2.2, ciel=(1.17, 3.),
+               mat={'sd_vinyle': 'ck_vinyl', 'sd_simili': 'ck_leather', 'sd_cuir': 'ck_leather', 'logo': 'ck_alu', 'noirlaq': 'ck_plastic', 'plate': 'ck_mark',
+                    'suit': 'ck_red'}),
 }
 
 

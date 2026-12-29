@@ -7288,3 +7288,14 @@ Claude Code · `claude/cool-thompson-lqhhqv` · base `90e73d18`, puis `main` `61
 - **Défauts communs, non corrigés** : `murOf` (`docs/index.html`) et `_peau` (`tools/veh_mur.py`) ne mesurent pas `btrim`, donc pas un toit noir ; ajouter cette matière. Hayon toujours articulé en haut, alors que la vraie porte arrière s'ouvre de côté. Moyeu nu quand une roue part.
 - **Non vérifié** : iPhone et carte graphique réels ; scintillement en mouvement (seul un calcul des faces confondues a été fait).
 - **État et reprise** : PR 280, fusion demandée par le propriétaire. `main` (PR 278 et 279) intégrée : `pilote`, `chassis_web`, paquets et `veh_mur.py --check` rejoués, OK. Prochaine action : essai du propriétaire sur la version publiée.
+
+## 28 décembre 2026 — Paquebot (sd) · Coque étanche, V8 à compresseur modelé, habitacle et vue cockpit de la Challenger
+
+Claude Code · `claude/upbeat-mayer-cjt1vo` · base `61a52a36` (PR 277), puis `main` `a5fdfb2b` (PR 278 à 280) intégrée · Web et Godot, `sd` seulement · suite de « Paquebot (sd) · Caisse en surface continue » du 22 décembre
+
+- **Avant.** Pas de coque : banc d'étanchéité refusé (« coque non modelée ») ; contrôle contourné, 951 à 983 ‰ des rayons partis de l'habitacle sortaient en Standard (tirage 4242, cinq états). Moteur commun du jeu, habitacle de 1 052 triangles, vue cockpit de la famille, 57 objets et 29 matières.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, fin du bloc `SD` (nouveau) : `SdChamp`, `sd_mats`, `sd_coque`, `sd_demibloc`, `sd_cadres`, `sd_coffre`, `sd_porte`, `sd_volet`, `sd_moteur`, `sd_garnitures`, `sd_sellerie`, `sd_dash`, `sd_volant`, `sd_console`, `sd_divers`, `sd_pilote`, `sd_habitacle`, `sd_caches`, `sd_capar`, `sd_enveloppe`, `SD_LID`, `SD_LAT` ; rôles dans [guides/sd.md](guides/sd.md). Fiche `sd` : `tient`, `fixe`, `capot`, `hcb`, `hcr`, `lid`, `lat`, `tab`, `aonu`, `hidao`, `hidfix`, `intv`, `interieur`, `fusmat`. `SdSkin.NT` : caisse Standard allégée (14 000 → 5 300) pour payer la structure. `export` : `tz` non écrit quand la fiche a `lid` ; `rc` et `w2`, seuls autres véhicules de cette ligne, n'en ont pas.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `sd`. **[docs/index.html](docs/index.html)** (`TYPES.sd`, `hab:1`) et **[vehicle_types.gd](scripts/data/vehicle_types.gd)** (`"hab": true`). Aucune autre ligne de code commun ; aucune donnée de conduite, de dégâts ou de son changée.
+- **Guides** : `guides/sd.md` (nouveau) ; limites de triangles et tolérances dans `vehicules.md` et `vehicule-de-reference.md`, à la demande du propriétaire.
+- **Budget** — Standard 49 947 → 49 795 triangles, xHigh 107 920 → 148 518 ; 24 matières, 54 objets, `WHEELCLASH` 0 dans les deux qualités.
+- **Contrôles chiffrés déjà passés** — étanchéité 78 essais sur 78 ; détail dans l'entrée de validation à venir. Rendu final et relecture indépendante : pas encore faits à ce commit.
