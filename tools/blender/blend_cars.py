@@ -8997,6 +8997,8 @@ def rm_x(S,m):
     # --- dessous : châssis à longerons, pont arrière, bras avant, ressorts, transmission, réservoir, ligne d'échappement
     for sd in(1,-1):[prism('chassis',q,sd*.46-.035,sd*.46+.035,FRM,'y') for q in([(2.55,.62),(1.62,.605),(1.62,.505),(2.55,.52)],[(-.80,.55),(-1.10,.55),(-1.42,.700),(-2.30,.700),(-2.86,.62),(-2.86,.53),(-2.30,.600),(-1.36,.600),(-1.04,.460),(-.80,.460)])]      # longerons : ce que la cabine fermée ne cache pas
     g1_lame('chassis',[[(x,.505,.488),(x,.505,.376),(x,.415,.376)] for x in(2.500,2.782)],FRM,(2.6,3.,-3.),lisse=False)      # bout de longeron, sous le bouclier
+    for z in np.linspace(.76,1.13,7):box('chassis',.012,.80,.014,(2.812,0,float(z)),FRM,0,seg=1)      # condenseur et traverse, vus calandre partie
+    box('chassis',.030,1.10,.075,(2.815,0,.665),FRM,0,seg=1)
     for x,z in((2.45,.56),(-.90,.52),(-1.40,.650),(-2.34,.650)):box('chassis',.07,.90,.06,(x,0,z),FRM,0,seg=1)
     pk_tube('axle',FRM,[(xr,-.80,.374),(xr,-.30,.374),(xr,.30,.374),(xr,.80,.374)],.033)
     for sd in(1,-1):
@@ -9043,11 +9045,11 @@ def rm_coque(S,m,X):
     """coque étanche entre moteur, cabine et roues : tablier, auvent, plancher, joues, passages de roue avant, façade de radiateur et cadres des quatre portes ; elle touche la tôle partout et se plie avec elle.
     La cabine et la benne sont chacune une tôle fermée (dos de cabine, plancher, parois et dessus de roue de benne compris) : la coque ferme le dessous, l'avant et les ouvrants"""
     K=S['skin'];PA=m['PA'];TR=M('rmnoir',(.018,.018,.019),0,.62);TA=M('rmtapis',(.022,.021,.021),0,.95);N='coque';y_=lambda x,z,e=.004:rm_y(K,x,z,e);z_=lambda x,y,e=.0045:rm_z(K,x,y,e)
-    # tablier et auvent : devant couleur caisse, derrière isolant noir
+    # tablier et auvent : isolant noir des deux côtés
     xw=lambda y:float(K.x35(y))+.013;ys=[0.,.15,.30,.45,.585,.597,.70,.80];xt=lambda y:RM_TAB if y<.59 else RM_TAC;zs=[RM_ZB,.655,.85,1.05,1.26];R=[]
     for z in zs:R.append([(xt(y),y,z) for y in ys]+[(RM_TAC,y_(RM_TAC,z),z)])
     R.append([(xt(y)+.050,y,1.320) for y in ys]+[(RM_TAC+.030,y_(RM_TAC+.030,1.320),1.320)]);R.append([(xw(y),y,z_(xw(y),y)) for y in ys]+[(xw(.86),.86,z_(xw(.86),.86))])
-    g1_lame(N,R,PA,(3.,0.,.9),lisse=False);g1_lame(N,[[(x-.004,y,z) for x,y,z in r] for r in R[1:5]],TA,(.3,0.,1.),lisse=False)
+    g1_lame(N,R,M('bumpk',(.016,.016,.018),0,.6),(3.,0.,.9),lisse=False);g1_lame(N,[[(x-.004,y,z) for x,y,z in r] for r in R[1:5]],TA,(.3,0.,1.),lisse=False)
     # joue entre le bord du tablier et le pied de montant, contre la tôle ; son dessous ferme derrière la roue
     f=lambda z:.004 if z<.8 else .062 if z<1.3 else .140 if z<1.45 else .085 if z<1.5 else .035
     g1_lame(N,[[(RM_TAC+f(z),y_(RM_TAC+f(z),z,.014),z),(1.488,y_(1.488,z,.011),z),(1.462 if z>.7 else 1.440,y_(1.462 if z>.7 else 1.440,z,.0050),z)] for z in(.452,.620,.85,1.05,1.26,1.40,1.470,1.512)],PA,(1.6,3.,1.),lisse=False)
@@ -9068,7 +9070,7 @@ def rm_demibloc(S,m,X):
     for x in X_:
         a=ysm(x);dans=1.552<x<2.630;z=rm_ar(x) if dans else (RM_ZB if x<1.56 else .800);xt=max(x,float(K.x35(a))+.013)      # le haut suit le bas du pare-brise : pas de tôle au-dessus derrière lui
         z=max(z,RM_ZB if x<2.49 else .800);b=T(xt,a-.024)-.012;c=min(b-.045,1.36);R.append([(xt,a+.030,T(xt,a+.030)-.0085),(xt,a-.022,b),(max(x,xt-.03),a-.032,c),(x,.800,max(z+.050,1.10 if x>1.60 else 1.05)),(x,.772,max(z+.004,.52)),(x,.610,z+.001),(x,.588,max(z-.022,RM_ZB)),(x,.588,RM_ZB)])
-    g1_lame(N,R,PA,(2.05,2.6,.62),ang=38)
+    g1_lame(N,R,[PA,BP],(2.05,2.6,.62),ang=38,mi=[0]+[1]*(len(R[0])-2))      # bord d'aile peint, joue et pare-boue noirs
     y0=[0.,.20,.40,.588];g1_lame(N,[[(x,y,RM_ZB) for y in y0] for x in(RM_TAB,1.85,2.10,2.36,2.60)]+[[(xb(y),y,RM_ZB) for y in y0]],BP,(2.2,0.,3.),lisse=False);g1_lame(N,[[(x,y,RM_ZB) for y in(.555,.588)] for x in(RM_TAC,RM_TAB)],PA,(1.55,.57,3.),lisse=False)
     # l'ancien dessous lisse du nez traverserait le ventilateur et retiendrait la tôle contre le moteur : recoupé, puis retiré
     for b in [o for o in bpy.context.scene.objects if o.type=='MESH' and o.name.split('.')[0]=='body']:
@@ -9130,7 +9132,7 @@ def rm_moteur(S,m,X):
             tu(NI,T,n([(0,.025),(.45,.028),(1,.030)],[(0,.024),(.35,.026),(.8,.027),(.9,.031),(1,.031)]),5,13,9,4)
     g1_rev(AL,n([(.050,0),(.050,.080)],[(.056,0),(.056,.010),(.050,.012),(.050,.070),(.056,.072),(.056,.082)]),W(.235,0.,.385),ax,n(6,20));g1_pave(AL,W(.275,.066,.350),(.066,.044,.070),.008 if X else 0,.006 if X else 0);g1_pave(NO,W(.275,.100,.362),(.040,.026,.036),0,0)
     # conduit d'air : coude devant le papillon, tube vers la droite, soufflet et colliers, boîte à air
-    zt=W(.317,0.,.385)[2];tb=[(2.292,0.,zt),(2.352,-.004,zt+.012),(2.392,-.052,zt+.030),(2.390,-.130,zt+.045),(2.360,-.225,zt+.052),(2.322,-.300,zt+.056)];tu(PL,tb,n(.050,[(0,.050),(.04,.053),(.06,.053),(.08,.050),(.92,.050),(.94,.053),(1,.053)]),9,22,14,7)
+    zt=W(.317,0.,.385)[2];tb=[(2.292,0.,zt),(2.352,-.004,zt+.012),(2.392,-.052,zt+.030),(2.390,-.130,zt+.045),(2.360,-.225,zt+.052),(2.322,-.300,zt+.056)];tu(PL,tb,n(.052,[(0,.052),(.04,.056),(.06,.056),(.08,.052)]+[(float(u),.052) for u in np.linspace(.15,.86,11)]+[(.92,.052),(.94,.055),(1,.055)]),9,22,14,8)      # anneaux serrés : sans eux le coude se vrille
     if X:g1_rev(PL,[(.017,0),(.017,.022),(.013,.026)],(2.372,-.170,zt+.092),(0,0,1),14)
     a,b=np.array((2.330,-.284,zt+.055)),np.array((2.246,-.424,zt+.052));k=n(2,9);R=[(i/(2*k),.049 if i%2==0 else .058) for i in range(2*k+1)];g1_tuyau(CA,[tuple(a),tuple((a+b)/2),tuple(b)],R,n(6,16),6,28)
     for t in(.03,.95):p=a+(b-a)*t;g1_rev(BL if t>.5 else ZN,[(.0600,0),(.0600,.011)],tuple(p),b-a,n(6,20))
@@ -9149,7 +9151,7 @@ def rm_moteur(S,m,X):
     if X:
         for sg in(1,-1):g1_tuyau(PL,[at(-.150,sg*.115,.045),at(-.02,sg*.145,.052),at(.095,sg*.110,.050)],.0060,6,8)
         g1_tuyau(PL,[at(-.150,.0,.058),at(.0,0.,.066),at(.120,0.,.056)],.0060,6,8)
-    g1_rev(NO,n([(.036,0),(.030,.014)],[(.046,-.004),(.046,.006),(.038,.008),(.030,.0085),(.028,.018),(.020,.020)]),at(.045,-.165,.040),(0,0,1),n(6,20))
+    g1_rev(NO,n([(.036,0),(.030,.014)],[(.046,-.014),(.046,.006),(.038,.008),(.030,.0085),(.028,.018),(.020,.020)]),at(.045,-.165,n(.040,.052)),(0,0,1),n(6,20))
     # alternateur ventilé, à gauche du papillon
     c=np.array((2.252,.150,1.075));g1_rev(AL,n([(.058,0),(.072,.020),(.072,.110),(.050,.128)],[(.050,0),(.064,.006),(.072,.022),(.072,.050),(.069,.053),(.069,.072),(.072,.075),(.072,.104),(.062,.120),(.034,.128)]),tuple(c),(1,0,0),n(6,28),30)
     if X:
@@ -9224,7 +9226,7 @@ def rm_moteur(S,m,X):
 RM_YD=.42;RM_VO=((1.035,.42,1.300),25.,.185)      # place du pilote ; volant : centre, inclinaison de l'axe sur l'horizontale (degrés), rayon
 def rm_mi():
     """matières de l'habitacle Laramie : vinyle, cuir et moquette noirs, cadres champagne, noir brillant, chrome satiné, écrans"""
-    return dict(NO=M('rmnoir',(.018,.018,.019),0,.62),CU=M('rmcuir',(.021,.0205,.020),0,.44),TA=M('rmtapis',(.022,.021,.021),0,.95),BE=M('rmchamp',(.40,.335,.26),.15,.45),PN=M('dark.hl',(.008,.010,.014),0,.08,coat=1.),CH=M('chromeb',(.42,.425,.433),.5,.17),EC=M('rmecran',(.045,.030,.150),0,.22,emit=(.045,.030,.150),es=.5),FI=M('rmfil',(.42,.40,.37),0,.7))
+    return dict(NO=M('rmnoir',(.018,.018,.019),0,.62),CU=M('rmcuir',(.021,.0205,.020),0,.58),TA=M('rmtapis',(.022,.021,.021),0,.95),BE=M('rmchamp',(.40,.335,.26),.15,.45),PN=M('dark.hl',(.008,.010,.014),0,.08,coat=1.),CH=M('chromeb',(.42,.425,.433),.5,.17),EC=M('rmecran',(.045,.030,.150),0,.22,emit=(.045,.030,.150),es=.5),FI=M('rmfil',(.24,.235,.225),0,.7))
 def rm_plan_(o,v,h,s=1.):
     """repère d'un panneau : at(u,v,h), u vers la gauche du véhicule (s=1), v le long du panneau, h vers l'observateur"""
     o,v,h=(np.array(q,float) for q in(o,v,h));v/=np.linalg.norm(v);h/=np.linalg.norm(h);u=np.array((0.,s,0.));return lambda a,b,c:tuple(o+u*a+v*b+h*c)
@@ -9396,7 +9398,7 @@ def rm_planche(S,m,X):
     q=rm_mi();NO,CU,TA,BE,PN,CH,EC,FI=[q[k] for k in('NO','CU','TA','BE','PN','CH','EC','FI')];BL=m['PL'];RO=M('suit',(.55,.1,.04),0,.75);K=S['skin'];N='dash';n=lambda a,b:b if X else a
     g=lambda y:float(K.x35(min(abs(y),.80)))-1.8205
     P_=[(1.752,1.468,1.),(1.600,1.458,.8),(1.420,1.446,.45),(1.265,1.432,.12),(1.226,1.420,.10),(1.208,1.392,.10),(1.214,1.334,.10),(1.234,1.328,.10),(1.228,1.238,.10),(1.196,1.230,.10),(1.168,1.208,.10),(1.166,1.172,.10),(1.196,1.128,.10),(1.226,1.112,.10),(1.262,1.010,.10),(1.318,.932,.10),(1.480,.918,.2)]
-    V_=[(1.752,1.468,1.),(1.600,1.458,.8),(1.420,1.452,.45),(1.262,1.455,.12),(1.205,1.448,.10),(1.188,1.432,.10),(1.200,1.420,.10),(1.312,1.402,.10),(1.262,1.212,.10),(1.196,1.222,.10),(1.172,1.206,.10),(1.172,1.172,.10),(1.196,1.128,.10),(1.226,1.100,.10),(1.262,1.010,.10),(1.318,.932,.10),(1.480,.918,.2)]
+    V_=[(1.752,1.468,1.),(1.600,1.458,.8),(1.420,1.452,.45),(1.262,1.455,.12),(1.205,1.448,.10),(1.188,1.432,.10),(1.200,1.420,.10),(1.336,1.402,.10),(1.290,1.212,.10),(1.196,1.222,.10),(1.172,1.206,.10),(1.172,1.172,.10),(1.196,1.128,.10),(1.226,1.100,.10),(1.262,1.010,.10),(1.318,.932,.10),(1.480,.918,.2)]
     F_=[(1.752,1.468,1.),(1.600,1.458,.8),(1.420,1.452,.45),(1.262,1.452,.12),(1.205,1.442,.10),(1.188,1.426,.10),(1.186,1.410,.10),(1.184,1.340,.10),(1.180,1.262,.10),(1.180,1.232,.10),(1.172,1.206,.10),(1.172,1.172,.10),(1.196,1.128,.10),(1.226,1.100,.10),(1.262,1.010,.10),(1.318,.932,.10),(1.480,.918,.2)]
     if not X:P_,V_,F_=[[q for i,q in enumerate(Q) if i not in(1,8,10,13)] for Q in(P_,V_,F_)]
     def sec(y,k):Q={'p':P_,'v':V_,'f':F_}[k];b=.030*_ss((abs(y)-.60)/.24);return [(x+g(y)*c+b*(c<.3),y,z-.018*_ss((abs(y)-.62)/.22)*(z>1.2)) for x,z,c in Q]
@@ -9565,6 +9567,7 @@ def rm_enfouies(noms,bas):
     dg=bpy.context.evaluated_depsgraph_get();O=[o for o in bpy.context.scene.objects if o.type=='MESH' and o.name.split('.')[0] in noms];V=[];F=[];n=0
     for o in O:
         if o.modifiers:me=bpy.data.meshes.new_from_object(o.evaluated_get(dg));o.modifiers.clear();o.data=me
+        bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.triangulate(bm,faces=bm.faces[:]);bm.to_mesh(o.data);bm.free()      # le centre d'une facette gauche tombe sous sa propre surface : elle se croirait couverte
         V+=[tuple(o.matrix_world@v.co) for v in o.data.vertices];F+=[tuple(i+n for i in f.vertices) for f in o.data.polygons];n+=len(o.data.vertices)
     T=BVHTree.FromPolygons(V,F);D=[Vector((math.cos(t)*math.cos(e),math.sin(t)*math.cos(e),math.sin(e))) for e in np.arange(bas,1.5,.38) for t in np.arange(max(5,int(18*math.cos(e))))*math.tau/max(5,int(18*math.cos(e)))+e]
     for o in O:

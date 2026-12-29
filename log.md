@@ -7440,3 +7440,12 @@ Claude Code · `claude/friendly-hopper-g11ej9` · base = entrée précédente ·
 - **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — `rm_cach` : une facette n'est retirée que si son centre, ses coins et le milieu de ses bords sont cachés (Standard : tolérance pour une fente ou moins de 8 mm²). Fiche `rm` : `('exh','dark')` n'est plus fondu ; `('porte','rmfil')` rejoint `chromeb` pour rester à 55 objets. `rm_allege` (nouveau, Standard seul) : pièces intérieures et moteur de moins de 80 cm ramenées à 66 % de leurs triangles, pour rester sous 50 000.
 - **Vérifié.** Seize vues extérieures, matière et profondeur de chaque point (437 000) comparées à la version de `main` : hors passages de roue, fermés volontairement, environ 0,1 % de points différents en xHigh, tous sur des arêtes ou des joints. Standard 49 688 triangles, 25 matières, 55 objets ; xHigh 172 619, 25, 55 ; `WHEELCLASH` 0. Autres contrôles relancés ensuite.
 
+## 29 décembre 2026 — Balèze (rm) · Corrections de la relecture indépendante
+
+Claude Code · `claude/friendly-hopper-g11ej9` · base = fusion de `main` du 29 décembre · Web et Godot · suite de l'entrée précédente
+
+- **Relevé par un relecteur sur images et photos, puis vérifié par rayons.** Conduit d'admission vrillé, trou de 10 cm dans le dessus de planche, déchirure du cache moteur, graduations du combiné masquées, baie et passages de roue couleur caisse, façade avant nue une fois la calandre partie.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — `rm_enfouies` : facettes triangulées avant l'essai ; le centre d'un quadrilatère gauche tombait sous sa propre surface et la facette, visible, était retirée. `rm_moteur` : anneaux serrés sur le conduit d'admission, bouchon d'huile relevé. `rm_planche` : logement du combiné reculé de 2,5 cm. `rm_coque`, `rm_demibloc` : tablier, joues et pare-boue noirs, seul le bord d'aile reste peint. `rm_x` : condenseur à lames et traverse derrière la calandre. Cuir plus mat, surpiqûres plus discrètes.
+- **`hab_rm.glb`** régénéré : 16 608 triangles, 401 708 octets compressés.
+- **Vérifié.** Standard 49 753 triangles, xHigh 172 837, 25 matières et 55 objets dans les deux ; `WHEELCLASH` 0 ; extérieur identique à `main` hors passages de roue (seize vues). Le plancher blanc portes arrachées vient du soleil rasant : il disparaît soleil éteint.
+

@@ -260,7 +260,7 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `rm` (Balèze) | Garnitures de quatre portes : `tient` avec `None` (recherche de contact), et un ruban de points soudé au dos de chaque panneau, à 13 mm sous la tôle. Avec le genre `door`, toutes les garnitures d'un côté suivent une seule porte ; sans ruban, elles restent sur la caisse quand la porte part. Compter les triangles par porte dans `supR` (web) et `_sup_cache` (Godot) | quatre portes et plus |
 | `rm` | Bande entre une vitre et sa garniture, des deux côtés, sur le contour même de la vitre (`rm_embrasure`) | jour autour d'un pare-brise, d'une lunette ou d'une glace de porte |
 | `rm` | Radiateur, buse et ventilateur dans l'objet `coque` : ils s'écrasent avec la face avant, hors du bloc rigide | moteur modelé proche de la calandre |
-| `rm` | Facettes couvertes par les pièces voisines du même ensemble retirées (`rm_enfouies`) | budget de triangles plein |
+| `rm` | Facettes couvertes par les pièces voisines du même ensemble retirées (`rm_enfouies`). Trianguler avant l'essai, et juger une facette sur ses coins et ses bords, pas sur son seul centre ; sinon des faces visibles partent. Comparer ensuite l'extérieur à `main` par rayons, matière et profondeur : la silhouette seule ne montre rien | budget de triangles plein |
 | `rm` | Clé `molette` de `FICHES` : commande de boîte ronde au lieu d'un levier | vue cockpit d'une boîte à molette |
 
 Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, `mur` étant mesuré sur le paquet par `veh_mur.py` ; les sièges passés en pièces fixes n'ont cette retenue qu'avec la clé `cell`. Détail et contrôle : [Dégâts](../../../guides/agents/degats.md), « Cellule fermée ».
