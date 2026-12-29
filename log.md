@@ -7268,6 +7268,8 @@ Claude Code · `claude/happy-cori-bwhp90` · base `61a52a36` · Web et Godot · 
 - **Essai corrigé** : `o3_cache` aplatissait le fond du tissu au-dessus des dents noires ; objet marqué `garde`, jamais allégé.
 - **Pointe de la vitre de custode** : la feuillure, étroite à cet endroit, penchait de 15° et montrait son dos au regard rasant du conducteur ; pente liée à sa largeur. Standard, 800 000 rayons : 0,01 à 0,02 ‰.
 - **Tonneau en Standard, 0,23 ‰ pour 0,20 admis** : la feuillure, rangée avec l'habitacle, restait en place quand la vitre et son joint descendaient avec la tôle. Élargir la lame, serrer ses points ou affiner la garniture n'y changeaient rien. Rangée avec les joints (`trim`, groupe fixe) : 0,05 à 0,08 ‰.
+- **Scintillement** : recherche des faces de même sens à moins de 0,3 mm l'une de l'autre dans le .glb. L'allègement avait amené la tôle de porte contre son panneau (3 600 cm²) : portes exclues d'`o3_cache`. Joue de baie reculée de 3 mm, dos du moyeu de turbine de 4 mm. Les paires restantes sont d'avant ce travail (bas de caisse et pare-chocs) ou de même teinte. 164 182 triangles en xHigh.
+- **Coût final** (`HUIT=o3`, trois mesures de chaque, alternées, à 162 463 triangles) : 3 431 → 3 441 ms, +0,3 %, dans la dispersion ; entrée en partie 41,1 → 43,0 s. Rendu logiciel, quatre cœurs, sans carte graphique.
 - **État et reprise** : pas encore de pull request. Prochaine action : étanchéité sur trois tirages, bancs rejoués sur l'export final, coût de huit exemplaires, relecture, pull request en brouillon.
 
 ## 28 décembre 2026 — Zouzouki Jimmi (ji) · Relecture indépendante, corrections et contrôles finaux

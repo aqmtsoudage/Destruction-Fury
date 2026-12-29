@@ -27586,7 +27586,7 @@ def o3_habitacle(S,m):
         else:o.location.y+=.340-y0
     av_={o.name for o in bpy.data.objects};o3_feuillures(S,X);fe_={o.name for o in bpy.data.objects}-av_      # bords étanches des vitres : jamais allégés
     for f in(o3_doublure,o3_garnitures,o3_sieges,o3_planche,o3_volant,o3_console,o3_capots):f(S,m,X)
-    S['o3int']=[o.name for o in bpy.data.objects if o.name not in ext|fe_ and o.name.split('.')[0] not in('coque','cadre','helm','drv','visor','arm','leg','capot','volet')]
+    S['o3int']=[o.name for o in bpy.data.objects if o.name not in ext|fe_ and o.name.split('.')[0] not in('coque','cadre','porte','helm','drv','visor','arm','leg','capot','volet')]
     S['mur']=g1_mur(K)
 def o3_moteur(S):
     """six cylindres à plat de 2 litres refroidi par air, en porte-à-faux derrière l'essieu, d'après photos du compartiment (version S de 1967, deux carburateurs triple corps) : turbine axiale verticale à onze pales claires dans son carénage rouge, tôles de cylindres rouges, deux conduits noirs réunis sur le filtre rond, prise d'air vers l'arrière droit, allumeur bas à gauche et ses six fils, tuyaux de chauffage, bocal et goulotte d'huile à droite, pompe à essence, bobine et régulateur sur la joue gauche.
@@ -27595,7 +27595,7 @@ def o3_moteur(S):
     X=XQX;K=S['skin'];C=o3_cote(S);tp=C.tp;Q=o3_mats(M_o3());DK=M('dark',(.008,.008,.008),0,.6);FE=M('bare',(.06,.058,.055),.45,.55);AL=Q['AL'];RO=M('o3turb',(.250,.013,.008),0,.42);OR=M('o3_or',(.46,.335,.175),.72,.42);GR=M('trim',(.02,.02,.02),0,.6);OG=M('o3_og',(.640,.120,.028),0,.55);GS=M('o3_gris',(.115,.113,.108),0,.85);BL=Q['BL'];CP=Q['CP'];PA=Q['PA'];N='trunkin';n=lambda a,b:a if X else b;g1_caches(S)
     rv=lambda mat,pr,c,d,k,ang=40,N=N:g1_rev(mat,pr,c,d,n(k,max(5,k*7//20)),ang,N);tu=lambda mat,T,R,k,m=6,ang=62,N=N:g1_tuyau(mat,T,R,n(k,max(4,k*7//20)),n(m,max(2,m//2)) if not isinstance(R,list) else m,ang,N);pv=lambda mat,c,d,r=0.,b=0.,rot=0.,N=N:g1_pave(mat,c,d,r if X else 0.,b if X else 0.,rot,N)
     # compartiment peint en noir : cloison, joues, tôle d'étanchéité au niveau des cylindres
-    mid=(-1.62,0.,.66);yb=lambda x:float(np.interp(-x,[1.44,1.60,1.80,1.93],[.535,.520,.485,.430]))-.0040;ly=lambda x:float(np.interp(-x,[-p[0] for p in O3_LV],[p[1] for p in O3_LV]))
+    mid=(-1.62,0.,.66);yb=lambda x:float(np.interp(-x,[1.44,1.60,1.80,1.93],[.535,.520,.485,.430]))-.0070;ly=lambda x:float(np.interp(-x,[-p[0] for p in O3_LV],[p[1] for p in O3_LV]))
     g1_lame(N,[[(x,y,z) for y in(0.,.27,.531)] for x,z in((-1.1140,.5600),(-1.1610,.6700),(-1.2190,.7980),(-1.2490,.8660))],DK,mid,lisse=False);g1_lame(N,[[(x,y,.8640) for y in(0.,.27,.500)] for x in(-1.2380,-1.4540)],DK,mid,lisse=False)
     g1_lame(N,[[(x if k else -1.1140-(z-.560)*.430,.531,min(z,C.tp(x,.531)-.03)) for z in(.560,.700,.850)] for k,x in enumerate((-1.1100,-1.2600,-1.4400))],DK,mid,lisse=False)
     g1_lame(N,[[(x,ly(x)-.0225,tp(x,ly(x)-.0225,.0330)),(x,yb(x),.4700),(x,yb(x),.4300)] for x in((-1.4560,-1.56,-1.68,-1.80,-1.90) if X else (-1.4560,-1.68,-1.90))]+[],DK,mid,lisse=False)
@@ -27629,7 +27629,7 @@ def o3_moteur(S):
     T=[(.1130,.030),(.1240,.028),(.1290,.006),(.1310,-.026),(.1285,-.036),(.1240,-.036),(.1205,-.028),(.1150,.004),(.1130,.030)];cf=c+(-.0480,0,0);V=[];F=[]
     for r_,h in T[:-1]:V+=[(cf[0]+h,cf[1]+r_*math.cos(a),cf[2]+r_*math.sin(a)) for a in an]
     k=len(T)-1;F=[(i*m_+j,i*m_+(j+1)%m_,((i+1)%k)*m_+(j+1)%m_,((i+1)%k)*m_+j) for i in range(k) for j in range(m_)];o=mesh_from(N,V,F,[OR],None,True);bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]);bm.to_mesh(o.data);bm.free();crisp(o,40)
-    rv(OR,[(.050,-.030),(.066,-.018),(.070,.004),(.062,.026),(.048,.036),(.047,.046)] if X else [(.066,-.020),(.070,.004),(.048,.040)],cf,(-1,0,0),32,50);rv(AL,[(.060,.030),(.064,.050),(.064,.105),(.050,.115)],cf,(1,0,0),20);rv(DK,[(.112,0.),(.110,.004)],cf+(.030,0,0),(-1,0,0),24)
+    rv(OR,[(.050,-.026),(.066,-.018),(.070,.004),(.062,.026),(.048,.036),(.047,.046)] if X else [(.066,-.020),(.070,.004),(.048,.040)],cf,(-1,0,0),32,50);rv(AL,[(.060,.030),(.064,.050),(.064,.105),(.050,.115)],cf,(1,0,0),20);rv(DK,[(.112,0.),(.110,.004)],cf+(.030,0,0),(-1,0,0),24)
     nb=11
     for i in range(nb):
         a=2*math.pi*i/nb;V=[]
