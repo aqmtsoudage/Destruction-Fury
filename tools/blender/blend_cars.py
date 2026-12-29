@@ -13560,7 +13560,7 @@ class X3Skin(EvSkin):
         """Standard : caisse ramenée à 29 800 triangles, garniture et vitres comprises ; xHigh inchangé"""
         if not XQX:x3_allege(body,19600)
         # bord rentré de la tôle autour des feux, côté hayon : tenu par la doublure du hayon (« nom.clé »), il part avec lui
-        me=body.data;tr={i for i,q in enumerate(me.materials) if q.name.split('.')[0]=='trim'};q=M('x3_vinyle',(.020,.020,.021),0,.82).copy();q.name='x3_vinyle.volet';me.materials.append(q);k=len(me.materials)-1
+        me=body.data;tr={i for i,q in enumerate(me.materials) if q.name.split('.')[0] not in('paint','glass','box')};q=M('x3_vinyle',(.020,.020,.021),0,.82).copy();q.name='x3_vinyle.volet';me.materials.append(q);k=len(me.materials)-1
         for p in me.polygons:
             c=p.center
             if p.material_index in tr and c.x<-2.10 and .30<abs(c.y)<.6835 and .97<c.z<1.215:p.material_index=k
