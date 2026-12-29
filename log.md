@@ -7733,3 +7733,11 @@ Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `8882855a` · Web
 - **Données.** Paquets, `.glb` et `hab_bs.glb` de `bs` réexportés ; triangles inchangés (51 580 et 165 824), `WHEELCLASH` 0.
 - **Vérifié.** `mains`, `miroirs`, `pilote`, `enfoncement` (Web et Godot), `cockpit_fit`, `cockpit_match` : OK.
 - **Limites à ce commit.** `etancheite_web.js` relancé sur cet export, pas encore terminé ; relecture non faite.
+
+## 29 décembre 2026 — Icarus 113 (bs) · Radiateur visible derrière la calandre
+
+Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `3e519156` · Web et Godot
+
+- **Avant.** Au gros choc, calandre arrachée, la tôle de façade noire masquait le radiateur.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), `bs_moteur`** — tôle de façade passée derrière le radiateur, ailettes du côté calandre ; paquets et `.glb` de `bs` réexportés, triangles inchangés, `WHEELCLASH` 0.
+- **Limites à ce commit.** `etancheite_web.js` et `enfoncement` à repasser sur cet export ; relecture non faite.

@@ -33167,14 +33167,14 @@ def bs_moteur(S,m,X):
     cy(.055,.13,(3.52,yc-.215,.845),(0,0,0),NO,None,.01);tu([(3.36,yc-.17,.90),(3.36,yc-.20,1.02),(3.345,yc-.215,1.20)],.006,AL,6 if X else 4);cy(.014,.018,(3.344,yc-.215,1.212),(0,0,0),CU,8 if X else 5)
     tu([(3.26,yc-.10,1.22),(3.19,yc-.17,1.20),(3.17,yc-.20,.95),(3.16,yc-.19,.75)],.014,CA,6 if X else 4)
     tu([(3.68,yc-.31,.95),(3.55,yc-.30,1.10),(3.22,yc-.30,.98),(3.18,yc-.265,.72)],.008,CA,6 if X else 4);tu([(3.17,yc-.235,.70),(2.95,yc-.20,.60),(2.66,.28,.56),(2.46,.40,.66)],.011,CA,6 if X else 4)
-    # tôle de façade derrière la calandre, deux faces : la face avant enfoncée, on ne voit pas le poste depuis la route
-    for x_,s_ in((4.068,1.),(4.060,-1.)):bs_quad('coque',m['DK'],[(x_,-.52,.60),(x_,.52,.60),(x_,.52,1.45),(x_,-.52,1.45)],(x_+s_,0.,1.))
+    # tôle de façade derrière le radiateur, deux faces : calandre arrachée ou face enfoncée, on voit le radiateur, pas le poste
+    for x_,s_ in((3.948,1.),(3.940,-1.)):bs_quad('coque',m['DK'],[(x_,-.52,.60),(x_,.52,.60),(x_,.52,1.45),(x_,-.52,1.45)],(x_+s_,0.,1.))
     # radiateur, batteries, boîte de vitesses au milieu du car et arbres de transmission : sous la caisse ou sous le capot
     DK=m['DK'];AB=M('alub',(.55,.56,.57),.75,.34);G='garni';bg=lambda v:v if X else 0.
     box(G,.050,.60,.56,(4.000,yc,.985),DK,0.);box(G,.075,.64,.075,(4.000,yc,1.300),DK,bg(.02),seg=1);box(G,.075,.64,.075,(4.000,yc,.680),DK,bg(.02),seg=1)
     for s in(1,-1):box(G,.060,.030,.60,(4.000,yc+s*.315,.99),AB,0.)
     if X:
-        for z in np.linspace(.74,1.24,26):box(G,.004,.58,.006,(3.972,yc,float(z)),AB,0.)
+        for z in np.linspace(.74,1.24,26):box(G,.004,.58,.006,(4.028,yc,float(z)),AB,0.)      # ailettes, côté calandre
     cyl(G,.030,.025,(4.000,yc+.18,1.350),(0,0,0),AB,12 if X else 6,seg=1)
     for y in(.36,.57):
         box(G,.30,.175,.21,(2.35,y,.580),DK,bg(.012),seg=1)
