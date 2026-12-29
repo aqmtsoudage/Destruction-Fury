@@ -37,7 +37,7 @@ const MAX_PNL := 12
 const FLUSH := ["u2", "o2", "rd", "rv", "sp", "rc", "ht", "ml", "mk", "mv", "jp", "pk", "mu", "my", "tg", "rm", "s5", "e3", "x3", "sd", "ji", "d1", "a6", "p9", "w2", "ec", "dt", "cp", "u1", "u3", "u4", "ra", "u5", "u6", "u7", "u8", "o1", "o3", "o4", "o5", "o7", "o6", "o8", "aq", "hc", "cz", "bs", "tw", "g1"]
 ## Bord avant du capot (m) quand il dépasse la limite commune : sans cela la bande de tôle devant le capot reste seule
 ## en l'air (web : HOODF).
-const HOOD_FRONT := {"rm": 3.1, "e3": 2.92, "d1": 2.72, "tw": 4.15}
+const HOOD_FRONT := {"e3": 2.92, "d1": 2.72, "tw": 4.15}
 ## Largeur ajoutée au capot de chaque côté (m) : la bande de tôle entre lui et l'aile part avec lui (web : HOODW).
 const HOOD_SIDE := {"ji": 0.05}
 ## Verre vraiment transparent et habitacle du modèle visibles dès Standard au lieu de xHigh ; les autres modèles montrent
