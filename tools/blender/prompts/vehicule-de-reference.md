@@ -114,6 +114,7 @@ Chaque pièce se pose sur la surface par projection (`kit.pts`, `kit.patch`, `ki
   - L'œil est calculé depuis le volant, avec l'échelle qui amène sa jante au rayon du kit : aucune prise nouvelle dans `mains.py`. Vérifier qu'il tombe à hauteur des yeux du pilote et sous le ciel de toit.
   - **Levier de vitesse** : la clé `levier=(base, pommeau)` de la fiche sort soufflet, tige et pommeau dans un nœud `levier` à part, que la main du pilote déplace. Pommeau d'environ 2,6 cm de rayon, à moins de 60 cm de l'épaule ; rien autour sur 5 cm. Sans cette clé, le jeu garde le levier du poste commun.
   - Bout des branches pincé sous la jante (`habitacle_ck.py`) : sinon le gant les touche en se replaçant à mi-braquage.
+  - Deux clés de fiche venues de la Savane (`rv`) : `jante=1` garde la jante du modèle au lieu de l'anneau rond (volant à méplat ; section de 15 à 18 mm de rayon, méplat à moins de 1 cm du cercle, sinon la main le touche en tournant) ; `auto=1` laisse un sélecteur de boîte automatique immobile, la main se pose dessus sans le déplacer.
   - Les noirs du modèle sont relevés (`noir`, `ciel`) et l'occlusion est cuite avec la part de dehors vue par les vitres : sans cela, l'intérieur est un aplat noir en plein jour.
   - Rétroviseurs vivants : le jeu remplace la matière `ck_mirror` de l'habitacle et la glace de `mirL` et `mirR` par une image de l'arrière. La glace extérieure a sa propre matière (`glace`, `mirg`…), d'un seul tenant, tournée vers l'arrière et devant sa coque. Preuve : `miroirs_web.js` et `miroirs.gd` à OK, images regardées.
   - Les portes restent celles du véhicule : leurs groupes ont `porte` pour clé, elles partent avec leur panneau.
@@ -130,6 +131,15 @@ Une coque fermée sépare le moteur, l'habitacle, le coffre et les roues : tabli
 - Rien ne perce le plancher : réservoir, tunnel et longerons compris.
 
 **Sens des faces.** Les deux jeux ne dessinent pas une face vue de dos (la matière `paint` exceptée) : une face retournée est un trou. Orienter chaque pièce par morceau entier (`g1_sens`), pas face par face : aux arrondis, `orient_faces` se trompe.
+
+**Ajouts de la Savane (`rv`)**
+
+- **Envers d'une tôle fine** : le décaler de 1,2 mm au moins (`rv_revers`). Les positions des paquets sont au 1/2048 m, environ un demi-millimètre : plus près, les deux faces se confondent. L'envers garde le nom d'objet de l'endroit, sinon ils se séparent au premier choc.
+- **`g1_lame` choisit le sens d'un morceau à la majorité des aires** vers le point `vers` : une pièce en caisson peut basculer d'un bloc. Prendre un point lointain du côté regardé, puis contrôler capot et hayon retirés.
+- **Une pièce `static` posée au-dessus de l'auvent part avec le capot** : le masque du bas de pare-brise va dans `coque`.
+- **Budget Standard** : `rv_elague` retire les faces qu'on ne voit ni de dehors, panneaux retirés, ni depuis l'habitacle, puis fusionne les facettes presque coplanaires (ni la peinture ni la coque). Prévoir les deux familles de points de vue : du dehors seul, il retirait la garniture du coffre. Une facette gauche, coupée en triangles, se cache elle-même : ignorer ses propres triangles dans le rayon, sinon une facette bien visible disparaît (fenêtre dans le cache moteur).
+- **Couleur de caisse vue du poste de conduite** : les feuillures de porte, le dessus du seuil et les coins d'auvent sont noirs du côté de l'habitacle, sinon un liseré de la teinte entoure les portes fermées.
+- **Garnitures de deux portes d'un même côté** : les nommer `porte`, pas dans `tient`. Avec le genre `door`, le web les rattache à la première porte du côté et Godot à la dernière.
 
 ## 8. Ouvrants, doublures, moteur
 
@@ -230,6 +240,10 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `o8` (La Déesse) | Cellule fermée sans `tient` ni `mur` (`o8_cellule`, `o8_nappe`) : parois doublées en pièces fixes, tenues à plus de 6 cm des ouvrants, bavettes jusque sous la tôle. L'habitacle passe en pièces fixes pour plier avec elle | fermer un véhicule livré sans refaire sa caisse ni ses ouvrants ; pour un véhicule refait, prendre la coque de `g1` |
 | `o8` | Moteur avant dans le groupe `malle` avec `engar` (`o8_moteur`), sans `tab` : le tablier est reculé, le moteur raccourci | même cas |
 | `o8` | Facettes jamais vues fondues pour payer les pièces ajoutées (`o8_cache`) | budget de triangles plein |
+| `d1` (La Turinoise) | Coque à quatre portes : quatre entrées `door` dans `lat`, une par porte (`d1_lat`, `d1_contours`). La clé `porte` reste absente de `tient` (valeur `None`) : `tient` rend une pièce au premier ouvrant de son côté, la garniture arrière partirait avec la porte avant. Chaque garniture touche donc sa porte à moins de 3 cm et tout le reste (planche, sièges) en est à plus de 4 cm ; l'écart est comblé par des joues prises dans `coque` | carrosserie à plus de deux portes |
+| `d1` | Tôle interrogée par rayons (`D1Peau`) : la coque se pose sur la peau finie, sans recopier sa loi de forme | caisse sans fonction de surface |
+| `d1` | Lèvre de joint croisée avec la jupe du hayon (`d1_coque`, `d1_volet`) : une fente droite de 4 mm laisse passer un rayon rasant dans l'angle | jour dans l'angle d'un ouvrant |
+| `d1` | Matières `helmet` et `suit` réservées au pilote : une marque de cadran dans l'une d'elles déplace la tête et les mains en jeu (`pilFit`) | combiné modelé |
 | `ji` (Zouzouki Jimmi) | Envers des joints de vitre (fin de `ji_volets`) : un joint à une seule face est un trou vu de l'habitacle, même sur une coque étanche. Bande à 5 mm sous la peau, 17 mm sur la vitre, rangée avec l'ouvrant qui la porte | toute caisse à vitres creusées, avec `mur` et `tient` |
 | `ji` | Dessous de plancher et face extérieure du pied de montant avant : sans l'aile, une face tournée vers l'habitacle ne ferme rien de dehors | ailes amovibles |
 | `ji` | `ji_allege` avec `JI_TOL` : en Standard, chaque pièce rapportée perd les triangles qui ne changent pas sa forme, écart de surface mesuré dans les deux sens. Caisse, verre, coque et doublures exclus. Ici 64 300 triangles ramenés à moins de 50 000, caisse identique | budget Standard plein après ajout du moteur et de l'habitacle |
@@ -255,6 +269,7 @@ Tables à compléter par identifiant quand le modèle en a besoin :
 | `sp` | Peau interrogée par rayons (`SpPeau`) : chaque paroi de la coque s'arrête sous la tôle sans cote relevée à la main | véhicule déjà modelé auquel on ajoute une coque |
 | `sp` | Parois à deux faces écartées de 0,6 mm (`sp_envers`) au lieu de `deux` : deux faces confondues trompent le banc d'étanchéité | coque contrôlée par `etancheite_web.js` |
 | `sp` | Moteur central : `mur` à 0 dans la baie, derrière la cloison des sièges | moteur central ou arrière |
+| `d1` | Garniture de porte rattachée par contact : patte et liens cachés (`d1_patte`, `d1_lien`) dont les sommets ne touchent que la porte. À contrôler ouvrant par ouvrant, à gauche et à droite : la grille du jeu n'est pas symétrique | porte arrachée, garniture restée en l'air |
 | `x4` (Land Croiseur 67) | Envers des encadrements de vitre (`x4_joints`) : leurs facettes tournées vers le dehors, retournées et rentrées de 1,5 mm, ferment la fente entre garniture et verre. Jamais au même plan : le banc et le jeu perdraient la face d'origine | rayons « dedans vide » d'`etancheite_web.js` au coin d'une vitre |
 | `x4` | Portes et battants coupés à la ceinture (`x4_sous`) ; doublures des battants qui les suivent ; support de roue de secours aux sommets serrés contre le battant, pour que la roue parte avec lui | break à battants arrière (`pan`, genre `leaf`) |
 | `u3` (Le Combi) | Fourgon à moteur arrière : coque à trois niveaux de plancher, trappe et puits du moteur, portes et coulissante doublées (`u3_coque`, `u3_ouvrants`, `u3_pan`) | fourgon, porte coulissante, moteur sous un plancher de charge |
