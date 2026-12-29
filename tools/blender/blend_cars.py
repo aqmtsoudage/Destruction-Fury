@@ -18223,8 +18223,8 @@ def u3_volant(S,m,X):
     q=u3_mats(m);NO,SK,CH=q['NO'],q['SK'],q['CH'];c=np.array((1.505,U3_YS,1.260));t=math.radians(U3_VOL);up=np.array((math.cos(t),0,math.sin(t)));nr=np.array((-math.sin(t),0,math.cos(t)));lc=lambda a,b,h:tuple(c+(0,a,0)+up*b+nr*h);N='stw';Ro=.195
     n=56 if X else 28;k=12 if X else 6;R=[[lc((Ro+.0135*math.cos(w))*math.cos(z),(Ro+.0135*math.cos(w))*math.sin(z),.0140*math.sin(w)) for w in np.linspace(0,math.tau,k,endpoint=False)] for z in np.linspace(0,math.tau,n+1)];crisp(loft_rings(N,R,SK,False),70)
     # une seule barre en fuseau, de jante à jante ; panneaux bordés d'un filet, plaque centrale à peine en relief ; moyeu dessous
-    D=[(0.,.036,-.007,.84),(.050,.034,-.008,.84),(.095,.029,-.011,.80),(.140,.023,-.0135,.70),(.188,.0165,-.0065,.70)];H=lambda u:float(np.interp(abs(u),[d[0] for d in D],[d[2] for d in D]))+.008
-    crisp(loft_rings(N,[[lc(r,b-.004,h) for b,h in((-w,z_-.009),(w,z_-.009),(w,z_+.004),(w*e,z_+.008),(-w*e,z_+.008),(-w,z_+.004))] for r,w,z_,e in [(-d[0],*d[1:]) for d in D[:0:-1]]+D],SK),40)
+    D=[(0.,.036,-.007,.84),(.050,.034,-.008,.84),(.095,.029,-.011,.80),(.140,.023,-.0095,.75),(.163,.020,-.0055,.70),(.188,.0165,-.0045,.70)];H=lambda u:float(np.interp(abs(u),[d[0] for d in D],[d[2] for d in D]))+.008
+    crisp(loft_rings(N,[[lc(r,b-.004,h) for b,h in((-w,z_-.007),(w,z_-.007),(w,z_+.004),(w*e,z_+.008),(-w*e,z_+.008),(-w,z_+.004))] for r,w,z_,e in [(-d[0],*d[1:]) for d in D[:0:-1]]+D],SK),40)
     W=lambda a,b,r:[tuple(p) for p in ml_fil([(-a,-b,r),(a,-b,r),(a,b,r),(-a,b,r)],.4 if X else .9)];crisp(loft_rings(N,[[lc(u,v-.006,h) for u,v in W(a,b,.018)] for a,b,h in((.050,.036,-.060),(.066,.034,-.030),(.066,.030,-.014))],SK),40)
     g1_relief(N,NO,[W(.044,.027,.005)],lambda u,v,h:lc(u,v-.004,h+H(u)),-.001,.0030,.0010 if X else 0.)
     if X:

@@ -7427,15 +7427,16 @@ Même branche · révision de départ `8cc7ad43`
 #### Volant d'après photos, contrôles et relecture finale
 
 - **Défaut** (relecture finale par un second agent neuf) : le volant avait un bloc central rapporté ; les photos montrent une barre pleine en fuseau, de jante à jante, avec une plaque centrale à peine en relief.
-- **`blend_cars.py`, `u3_volant`** — barre d'une seule pièce, deux panneaux bordés d'un filet en xHigh, plaque centrale, moyeu dessous. Premier essai refusé par `mains_web.js` (`branche` 6 en Standard, 15 en xHigh, volant au quart) : bouts de barre abaissés de 3 mm et arrondis.
-- **Triangles livrés** — Standard 49 012 (53 objets, 23 matières), xHigh 167 446 (54, 24) ; intérieur 14 875, moteur 7 766, coque et doublures 7 670.
+- **`blend_cars.py`, `u3_volant`** — barre d'une seule pièce, deux panneaux bordés d'un filet en xHigh, plaque centrale, moyeu dessous. Premiers essais refusés par `mains_web.js` (`branche` 6 à 18, volant au quart). Abaisser les bouts de barre aggravait : les doigts se referment derrière la jante et touchent le dessous de la barre. Bouts remontés de 3 mm : contact 0.
+- **Triangles livrés** — Standard 49 036 (53 objets, 23 matières), xHigh 167 470 (54, 24) ; intérieur 14 899, moteur 7 766, coque et doublures 7 670.
 - **Tests** — machine sans carte graphique, rendu logiciel.
   - `etancheite_web.js` : écarts 0, erreurs 0 en q=1 et q=3, tirages 4242, 1111 et 7777. Avant : 13 états sur 13 en écart. Joué avant la retouche du volant, qui ne touche pas la coque.
   - Bancs touchés par le volant (mains, miroirs, pilote, cockpit, lots, enfoncement) : relancés sur le modèle livré, en cours à ce commit.
   - Même remarque (joués avant le volant) : `echappement` et `vitres_portes` web et Godot, `chassis_web.js` q=1, `crush_box.gd` q=0 et q=3, `roof_crush.gd`, VIDE 0 morceau en q=1 et q=3 dans les deux jeux : OK.
   - `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check` : OK. `WHEELCLASH` 0.
-  - Temps d'image web, huit véhicules dont sept `u3`, City, xHigh, 960 × 540, SwiftShader sur 4 cœurs, trois paires alternées : 3 835 → 3 889 ms (+ 1,4 %). Chargement jusqu'à la partie, hors dessin : 43,4 → 44,5 s. Mesuré à 166 820 triangles, pas refait à 167 446.
+  - Temps d'image web, huit véhicules dont sept `u3`, City, xHigh, 960 × 540, SwiftShader sur 4 cœurs, trois paires alternées : 3 835 → 3 889 ms (+ 1,4 %). Chargement jusqu'à la partie, hors dessin : 43,4 → 44,5 s. Mesuré à 166 820 triangles, pas refait à 167 470.
 - **Images** — six chocs Web et Godot en Low et xHigh, ouvrants retirés, cockpit ; [planche avant/après](guides/vehicules/u3-avant-apres.jpg). Fiches du menu refaites.
 - **Relecture** — aucun défaut bloquant. Restent, dans le code commun et décrits dans [guides/u3.md](guides/u3.md) : habitacle absent du Web en Low, structure au travers de la tôle très froissée dans Godot, assise traversée par le pilote au choc latéral, cadre de porte noir et volant redressé en vue cockpit.
-- **Non vérifié** — enfoncement en xHigh (échoue aussi sur `g1`, cause commune), lots Godot en xHigh, étanchéité en Low, vue cockpit après choc, ouvrants retirés dans Godot en image, appareil réel, scintillement en mouvement, chargement avec dessin complet.
+- **En écart** — `enfoncement_web.js` q=3 : flanc, choc moyen, 9 cm pour 8 admis ; même défaut déjà consigné pour `g1`, `ht` et `sp`. `enfoncement.tscn` q=3 : OK.
+- **Non vérifié** — lots Godot en xHigh, étanchéité en Low, vue cockpit après choc, ouvrants retirés dans Godot en image, appareil réel, scintillement en mouvement, chargement avec dessin complet.
 - **Reprise** — branche `feat/combi-u3-coque-moteur-interieur`, PR en brouillon, non fusionnée. Rien à finir sur `u3` ; prochaine action : essai du propriétaire sur un vrai ordinateur et un iPhone, puis sa décision de fusion.
