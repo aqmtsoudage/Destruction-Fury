@@ -2,6 +2,7 @@ extends SceneTree
 ## Ornières de la boue (GroundMarks.mire, même loi que le sable de Pacific Fury) : creux mesuré, sortie et image. Pendant
 ## de ornieres_web.js, dans la vraie arène : la bande la plus boueuse de 26 m, plate, loin des murs, du goudron et de l'eau.
 ## godot --headless --path . --fixed-fps 60 --script tools/regression/ornieres.gd -- arene=5 [ids=ht,sp,tr]
+## Alaska : arene=9, chaque roue doit s'enfoncer d'au moins 10 cm à l'arrêt et au premier passage sur neige.
 ## Avec image (sans --headless) : … -- arene=5 ids=ht q=1 vues=/tmp/orn [nuit=1] [temps=rain]
 ## Par véhicule : creux sous les roues (mm) après un passage à 40 km/h puis cinq ; temps pour 24 m, départ arrêté plein
 ## gaz, sur sol vierge ; secondes pour s'écarter d'un mètre, arrêté dans ses ornières au plafond, volant à fond.
@@ -48,8 +49,16 @@ func run() -> void:
 	m.cars.clear()
 	var o = _car("ht")
 	o.hold = true
+	if int(a["arene"]) == 9:
+		o.freeze = true
+		m.weather.set_process(false)
+		m.weather.snow = 0.0
 	for id in ids:
+		if int(a["arene"]) == 9:
+			o.last_hit_t = 1e9
 		var p = _car(id)
+		if int(a["arene"]) == 9:
+			p.last_hit_t = 1e9
 		m.player = p
 		p.is_player = true
 		await process_frame
@@ -58,6 +67,7 @@ func run() -> void:
 		far.clear()
 		var d: PackedStringArray = []
 		var d1 := 0.0
+		var mini_roue := INF
 		for n in 5:
 			if n == 0:
 				m.arena.marks.clear()
@@ -67,10 +77,24 @@ func run() -> void:
 				d.append("%.0f" % e)
 				if n == 0:
 					d1 = e
+					if int(a["arene"]) == 9:
+						for w: Dictionary in p.wheels:
+							var wp: Vector3 = p.global_transform * Vector3(float(w["x"]), 0.0, float(w["z"]))
+							mini_roue = minf(mini_roue, m.arena.rut_at(wp.x, wp.z) * 1000.0)
 		m.arena.marks.clear()
 		_put(p, -11.0, 0.0, bh, 0.0)
-		for i in 40:
+		if int(a["arene"]) == 9:
+			p.hold = true
+		for i in 120 if int(a["arene"]) == 9 else 40:
 			await physics_frame
+		if int(a["arene"]) == 9:
+			var mini_arret := INF
+			for w: Dictionary in p.wheels:
+				var wp: Vector3 = p.global_transform * Vector3(float(w["x"]), 0.0, float(w["z"]))
+				mini_arret = minf(mini_arret, m.arena.rut_at(wp.x, wp.z) * 1000.0)
+			print("NEIGE %s roue_min arrêt %.2f mm, roulage %.2f mm" % [id, mini_arret, mini_roue])
+			ok = ok and mini_arret >= 99.999 and mini_roue >= 99.999
+		p.hold = false
 		var t24 := 0.0
 		Input.action_press("accelerate")
 		for i in 240:
@@ -208,7 +232,7 @@ func _bande() -> bool:
 					var px := x + sin(h) * t
 					var pz := z + cos(h) * t
 					var y: float = ar.height_at(px, pz)
-					if ar.tar_at(px, pz) > 0.3 or ar.clearance(px, pz) < 3.5 or (ar.kind == 11 and load("res://scripts/arena/bois_data.gd").no_marks(px, pz, y + 0.3)):
+					if ar.tar_at(px, pz) > 0.3 or ar.ice_at(px, pz) > 0.5 or ar.clearance(px, pz) < 3.5 or (ar.kind == 11 and load("res://scripts/arena/bois_data.gd").no_marks(px, pz, y + 0.3)):
 						good = false
 						break
 					sum += _boue(px, pz)

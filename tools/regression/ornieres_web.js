@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Ornières du jeu web : la vraie physique (Car.step, Car.vert) roule dans les vraies traces (stamp, dig, rutAt), lues dans
 // docs/index.html et jouées sans navigateur, sur un sol plat de boue uniforme. Pendant Godot : ornieres.gd.
-// node tools/regression/ornieres_web.js [ids=ht,mv|all] [boue=.8] [arene=5 (boue) ou 10 (sable de Pacific Fury)] [html=docs/index.html]
+// node tools/regression/ornieres_web.js [ids=ht,mv|all|awd] [boue=.8] [arene=5 (boue), 9 (Alaska) ou 10 (sable de Pacific Fury)] [html=docs/index.html]
 // Par véhicule :
 //  - creux : profondeur sous les roues (mm) après un passage à 40 km/h, puis après cinq dans la même trace ;
 //  - départ : distance en 4 s, arrêt puis plein gaz, sur sol plat (témoin) puis en creusant ses ornières ;
@@ -32,7 +32,7 @@ function method(a) {
 const META = (() => { const m = fs.readFileSync(path.join(ROOT, 'assets', 'vehicles', 'vehicles_meta.gd'), 'utf8'); return JSON.parse(m.slice(m.indexOf('{'), m.lastIndexOf('}') + 1)); })();
 const jeu = arn => new Function('META', 'ARN', `
  ${line('const clamp=(v,a,b)=>')}
- const G=9.81,H=1/120,HQ=1,state='play',TRIPK=.3,NW={pud:[]},WX={wet:0},ICE=null;let simT=0;
+ const G=9.81,H=1/120,HQ=1,state='play',TRIPK=.3,NW={pud:[]},WX={wet:0},ICE=ARN===9?new Float32Array(64*128):null;let simT=0;
  ${line('const smooth=')}
  ${line('const wrapA=')}
  ${upTo('const ICEK=', ';')}
@@ -44,7 +44,7 @@ const jeu = arn => new Function('META', 'ARN', `
  ${line('const DRV={')}
  ${line('const TFK=[')}
  /* terrain : le sol plat d'une arène à boue (Casse auto), 64 x 128 m, partout la même boue ; stamp, dig et rutAt sont ceux du jeu */
- const A2=false,A3=false,A4=false,A5=ARN===5,A6=false,A7=false,A8=false,A9=false,A10=ARN===10,A11=false,DIRT=A5;
+ const A2=false,A3=false,A4=false,A5=ARN===5,A6=false,A7=false,A8=false,A9=ARN===9,A10=ARN===10,A11=false,A12=false,DIRT=A5;
  const OX=32,OZ=64,CW=64,CH=128,MUD=new Float32Array(CW*CH),CHURN=new Float32Array(CW*CH),TAR=new Float32Array(CW*CH),AKW={s:0};
  ${line('const cell=(x,z)=>')}
  ${line('const RUTK=')}
@@ -67,7 +67,7 @@ const jeu = arn => new Function('META', 'ARN', `
  bentPull(){return 0} land(){} bodyHit(){} w2(){return[0,0,0]}
  ${method(' step(dt){if(this.slp)')}
  ${method(' vert(dt,ftx,ftz')}}
- return{Car,TYPES,DRV,MUD,CHURN,RUT,DEP:typeof DEP==='undefined'?null:DEP,cars,stamp,dig,rutAt,rutLine,mudAt,tick:()=>{simT+=H}};`)(META, arn);
+ return{Car,TYPES,DRV,MUD,CHURN,RUT,ICE,DEP:typeof DEP==='undefined'?null:DEP,cars,stamp,dig,rutAt,rutLine,mudAt,tick:()=>{simT+=H}};`)(META, arn);
 
 const H = 1 / 120, P = jeu(+(A.arene || 5)), BOUE = +(A.boue || .8), PLAFOND = 110, bad = [];
 let traces = true;
@@ -89,8 +89,8 @@ const sous = c => roues(c).reduce((a, p) => a + P.rutAt(...p), 0) * 250;
 /* tranchée au plafond, posée par le code du jeu (carte de profondeur, ou ancienne grille de 4 cases par mètre) */
 const creuse = (x0, z0, x1, z1, hw) => { if (P.DEP) P.dig(x0, z0, x1, z1, PLAFOND, hw, .45, false); else for (let i = 0; i < 9; i++) P.rutLine(x0, z0, x1, z1, .2, PLAFOND / 1000); };
 function passages(id) {
-  const c = pose(id, 0, -40, 0, 11); let un = 0;
-  for (let n = 0; n < 5; n++) { if (n) remet(c, 0, -40, 0, 11); let s = 0, m = 0; for (let i = 0; i < 360; i++) { c.vz = 11; c.vx = 0; c.h = 0; c.x = 0; pas(c, {}); if (i > 180) { s += sous(c); m++; } } if (!n) un = s / m; else if (n === 4) return [un, s / m]; }
+  const c = pose(id, 0, -40, 0, 11); let un = 0, roueMin = Infinity;
+  for (let n = 0; n < 5; n++) { if (n) remet(c, 0, -40, 0, 11); let s = 0, m = 0; for (let i = 0; i < 360; i++) { c.vz = 11; c.vx = 0; c.h = 0; c.x = 0; pas(c, {}); if (i > 180) { s += sous(c); m++; if (!n) roueMin = Math.min(roueMin, ...roues(c).map(p => P.rutAt(...p) * 1000)); } } if (!n) un = s / m; else if (n === 4) return [un, s / m, roueMin]; }
 }
 function depart(id, t) {
   traces = t; const c = pose(id, 0, -40, 0, 0); for (let i = 0; i < 60; i++) pas(c, { brk: 1, hb: true });
@@ -107,15 +107,21 @@ function travers(id) {
     for (let i = 0; i < 300; i++) { pas(c, { thr: .5 }); vy = Math.max(vy, Math.abs(c.vy)); inc = Math.max(inc, Math.abs(c.pit), Math.abs(c.rl)); } toit = toit || Math.cos(c.rl) * Math.cos(c.pit) < .5; traces = true; }
   return [vy, inc * 57.296, toit];
 }
-const ids = !A.ids || A.ids === 'all' ? Object.keys(P.TYPES) : A.ids.split(','), f = (v, d, w) => v.toFixed(d).padStart(w), T = [];
+const minimaArret = [], minimaRoulement = [];
+const ids = !A.ids || A.ids === 'all' ? Object.keys(P.TYPES) : A.ids === 'awd' ? Object.keys(P.TYPES).filter(id => P.TYPES[id].drive === 'awd') : A.ids.split(','), f = (v, d, w) => v.toFixed(d).padStart(w), T = [];
 console.log(`boue ${BOUE}, plafond ${PLAFOND} mm\nid     kg | creux 1  creux 5 | témoin départ   % | sortie | travers  vy  incl.`);
 for (const id of ids) {
-  const [a, b] = passages(id), t0 = depart(id, false), t1 = depart(id, true), so = sortie(id), [vy, inc, toit] = travers(id), r = t1 / t0 * 100; T.push([a, b, r, so, vy, inc]);
+  let immobilise = 0;
+  if (+A.arene === 9) { const c = pose(id, 0, -40, 0, 0); for (let i = 0; i < 240; i++) pas(c, { brk: 1, hb: true }); immobilise = Math.min(...roues(c).map(p => P.rutAt(...p))) * 1000; minimaArret.push(immobilise); if (immobilise < 99.999) bad.push(`${id} : roue à l'arrêt ${immobilise.toFixed(1)} mm`);
+    P.ICE.fill(1); const glace = pose(id, 0, -40, 0, 0); for (let i = 0; i < 240; i++) pas(glace, { brk: 1, hb: true }); if (P.DEP.some(v => v !== 0)) bad.push(`${id} : trace à l'arrêt sur glace`); P.ICE.fill(0); }
+  const [a, b, roueMin] = passages(id), t0 = depart(id, false), t1 = depart(id, true), so = sortie(id), [vy, inc, toit] = travers(id), r = t1 / t0 * 100; T.push([a, b, r, so, vy, inc]);
+  if (+A.arene === 9) { minimaRoulement.push(roueMin); if (roueMin < 99.999) bad.push(`${id} : roue au premier passage ${roueMin.toFixed(1)} mm`); }
   console.log(id, f(P.TYPES[id].mass, 0, 6), '|', f(a, 0, 7), f(b, 0, 8), '|', f(t0, 1, 6), f(t1, 1, 6), f(r, 0, 3), '|', so === 99 ? '     -' : f(so, 2, 6), '|', f(vy, 2, 11), f(inc, 1, 6));
   if (!(a > 5)) bad.push(`${id} : pas de creux`); if (r < 60) bad.push(`${id} : ${r.toFixed(0)} % du témoin au départ`); if (so === 99) bad.push(`${id} : reste dans l'ornière`); if (toit) bad.push(`${id} : finit sur le toit`);
 }
 const med = i => T.map(t => t[i]).sort((x, y) => x - y)[T.length >> 1];
 console.log(`MEDIANES creux ${med(0).toFixed(0)} puis ${med(1).toFixed(0)} mm, départ ${med(2).toFixed(0)} % du témoin, sortie ${med(3).toFixed(2)} s, travers ${med(4).toFixed(2)} m/s et ${med(5).toFixed(1)}°`);
+if (+A.arene === 9) console.log(`MINIMA pneus : arrêt ${Math.min(...minimaArret).toFixed(2)} mm, roulement ${Math.min(...minimaRoulement).toFixed(2)} mm ; glace à l'arrêt 0 mm`);
 bad.forEach(m => console.log('ECART', m));
 console.log('ORNIERES WEB', bad.length ? `${bad.length} ECART(S)` : 'OK', `(${ids.length} véhicules)`);
 process.exit(bad.length ? 1 : 0);
