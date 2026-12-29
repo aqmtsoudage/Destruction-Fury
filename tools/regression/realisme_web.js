@@ -38,17 +38,17 @@ const srv = http.createServer((rq, rs) => {
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const b = await chromium.launch({ handleSIGTERM: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
   const ctx = await b.newContext({ viewport: { width: W, height: +(E.HAUT || Math.round(W * 9 / 16)) } });
-  await ctx.addInitScript(([q, night, wx, arn, mode, qx, cam]) => {
+  await ctx.addInitScript(([q, night, wx, arn, mode, qx, cam, type]) => {
     const set = (k, v) => localStorage.setItem('bf_' + k, JSON.stringify(v));
     const P = [{ mat: 0, res: 60, sh: 1, rf: 0, gr: 0, cr: 40, dc: 40, pt: 50, li: 0, tx: 0, lod: 3, al: 1, af: 2, fm: 50, dl: 1 }, { mat: 1, res: 100, sh: 3, rf: 0, gr: 0, cr: 80, dc: 70, pt: 75, li: 0, tx: 1, lod: 2, al: 2, af: 2, fm: 75, dl: 2 },
       { mat: 2, res: 100, sh: 5, rf: 1, gr: 70, cr: 100, dc: 100, pt: 100, li: 2, tx: 2, lod: 2, al: 2, af: 2, fm: 100, dl: 3 }, { mat: 3, res: 100, sh: 5, rf: 2, gr: 100, cr: 100, dc: 100, pt: 100, li: 2, tx: 3, lod: 1, al: 2, af: 3, fm: 100, dl: 4 }, { mat: 3, res: 100, sh: 5, rf: 2, gr: 100, cr: 100, dc: 100, pt: 100, li: 2, tx: 4, lod: 1, al: 2, af: 3, fm: 100, dl: 4 }];
     // résolution automatique coupée et pas de suréchantillonnage (xHigh : al 2 et non 3) : la même résolution interne dans chaque mesure
-    set('qset', Object.assign({}, P[q], { ar: 0 }, qx)); set('arena', arn); set('mode', mode); set('night', night); set('wx', wx); set('cam', cam); set('opp', 7); set('type', 'g1');
+    set('qset', Object.assign({}, P[q], { ar: 0 }, qx)); set('arena', arn); set('mode', mode); set('night', night); set('wx', wx); set('cam', cam); set('opp', 7); set('type', type);
     let s = 4242; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     window.__seed = v => { s = v; };
     let vt = 0, last = performance.now(); window.__frames = 0; window.__ft = []; window.__draw = false;
     window.__gate = 1e9; window.requestAnimationFrame = cb => setTimeout(function g() { if (window.__gate <= 0) return void setTimeout(g, 1); window.__gate--; const n = performance.now(); window.__ft.push(n - last); last = n; window.__frames++; vt += 1000 / 60; if (window.__hook) window.__hook(); if (window.__conduit) window.__conduit(); cb(vt); }, 0);
-  }, [q, E.NUIT === '1', E.TEMPS || 'clear', arena, E.MODE || 'classic', JSON.parse(E.QX || '{}'), +(E.CAM || 0)]);
+  }, [q, E.NUIT === '1', E.TEMPS || 'clear', arena, E.MODE || 'classic', JSON.parse(E.QX || '{}'), +(E.CAM || 0), E.HUIT || 'g1']);
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push('PAGEERROR ' + e.message));
   p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/fonts|ERR_FAILED|GPU stall|willReadFrequently|AudioContext|favicon/.test(m.text())) errs.push(m.text().slice(0, 1500)); });
