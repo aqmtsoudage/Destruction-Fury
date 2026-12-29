@@ -68,6 +68,9 @@ FICHES = {
                mat={'u3skai': 'ck_vinyl', 'u3noir': 'ck_plastic', 'u3tissu': 'ck_fabric', 'u3ciel': 'ck_fabric', 'plate': 'ck_mark', 'chrome': 'ck_chrome', 'u3rouge': 'ck_red'}),
     'x4': dict(volant=((.180, .355, 1.275), 65., .176), bras='x4', levier=((.145, -.015, .930), (.100, -.015, 1.100)), miroir=((.450, 0., 1.690), .13), noir=2.2, ciel=(1.66, 1.),
                mat={'dashm': 'ck_vinyl', 'tissux4': 'ck_vinyl', 'silver': 'ck_alu', 'chrome': 'ck_chrome', 'plate': 'ck_mark', 'ciel': 'ck_fabric', 'bois': 'ck_plastic', 'suit': 'ck_red'}),
+    # Bouseux : volant à quatre branches dont la jante du modèle est gardée (grise, pas de jante du kit), levier de boîte au plancher
+    'pk': dict(volant=((.445, .370, 1.115), 58., .190), bras='x4', levier=((.605, .015, .700), (.470, .045, 1.010)), miroir=((.515, 0., 1.610), .13), noir=2.2, ciel=(1.62, 3.), jante=1,
+               mat={'dashm': 'ck_dark', 'seatm': 'ck_vinyl', 'dark': 'ck_rubber', 'trim': 'ck_rubber', 'plate': 'ck_mark', 'satin': 'ck_alu', 'suit': 'ck_red'}),
     # Balèze : pas de levier, une molette au tableau ; la main s'y pose (pommeau, devant la molette) et la bascule à peine (base au milieu)
     'rm': dict(volant=((1.035, .420, 1.300), 65., .185), bras='x4', levier=((1.150, .219, 1.128), (1.056, .216, 1.202)), molette=((1.1588, .220, 1.1301), (-.991, -.080, .100), .034, (.0045, .040)),
                miroir=((1.090, 0., 1.748), .15), noir=2.2, ciel=(1.62, 3.),

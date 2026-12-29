@@ -7687,3 +7687,42 @@ Claude Code · `claude/friendly-hopper-g11ej9` · base = `main` avec la PR 285 �
 - **Vérifié sur `rm`, Standard.** Mêmes nombres dans les deux jeux : 369 triangles de plastique et 152 de chrome par porte avant, 332 et 107 par porte arrière ; 82 restent sur la caisse (joint).
 - **Après fusion de `main`.** `lots` Web et Godot, `mains_web.js`, `web_test.js` q1 (`arrach`, `cote`, `VIDE` 0), `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check` : OK. `etancheite_web.js`, 13 états, Standard et xHigh, un tirage : 0 écart.
 
+
+## 29 décembre 2026 — Hilouxe (pk) · Habitacle étanche, moteur 3L, intérieur et vue cockpit propres
+
+Claude Code · `claude/sharp-shannon-1f2uzd` · base [7ca8e0e](https://github.com/aqmtsoudage/Destruction-Fury/commit/7ca8e0e) (`main`) · Web et Godot, `pk` seul · suite de « Hilouxe (pk) · Modèle sous les limites de poids, vitrage de caisse, vrais sièges »
+
+- **Demande du propriétaire.** Aucun trou entre habitacle et extérieur, neuf ou très abîmé ; le vrai moteur à sa place ; un intérieur propre au véhicule (vitres, porte arrachée, vue cockpit) ; 200 000 triangles en xHigh.
+- **Avant.** Pas de coque : `etancheite_web.js` en écart sur tous les états (voiture neuve : 618 à 628 ‰ depuis l'habitacle en Standard). Moteur commun du jeu. Intérieur de 120 triangles en Standard, 8 092 en xHigh. Pas de vue cockpit propre.
+
+  | | Avant | Après | Limite |
+  |---|---:|---:|---:|
+  | Triangles Standard | 49 356 | 51 055 | 50 000 (tolérance 2 000) |
+  | Triangles xHigh | 136 401 | 176 920 | 200 000 (150 000 visés) |
+  | Objets | 48 | 53 | 55 |
+  | Matières | 25 | 25 | 25 |
+  | Paquet web Standard / xHigh (octets) | 448 718 / 1 141 223 | 489 962 / 1 506 445 | |
+  | .glb Standard / xHigh (octets) | 2 246 072 / 4 915 472 | 2 472 484 / 6 506 628 | |
+
+  - **Tolérance Standard (1 055 triangles).** Coque et moteur, visibles capot et portes arrachés, déjà réduits au plus juste ; les rogner encore se verrait.
+  - **Au-delà de 150 000 en xHigh (26 920).** Moteur 20 032, coque 11 550, intérieur 21 469.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, bloc `PK` seul :
+  - `pk_coque`, `PkDbl`, `pk_lect`, `pk_poly`, `pk_coupe`, `pk_baie`, `pk_cadres`, `pk_lat`, `pk_tun`, constantes `PK_*` (nouveaux) : coque étanche, ouvrants découpés sur leurs joints, cadres, doublures, passages de roue, fond de benne.
+  - `pk_moteur` (nouveau) : moteur 3L diesel longitudinal et son compartiment.
+  - `pk_habitacle` (réécrit) : intérieur complet d'après photos, pilote replacé.
+  - `pk_x`, `pk_chassis` : arrondis et subdivisions allégés en Standard seul ; raccord cabine-benne en deux prismes fermés ; disque de la roue de secours retourné (il était vu de dos par-dessous, déjà avant).
+  - Fiche `pk` : `hidfix`, `intv`, `capot`, `hcr`, `hcb`, `gate`, `gaten`, `lat`, `tab`, `fixe`, `aonu`, `hidao`, `aopart`, `aolis`, `tient`, `fusmat`.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `pk` (volant, levier, miroir, matières).
+- **[docs/index.html](docs/index.html)** `TYPES.pk`, **[vehicle_types.gd](scripts/data/vehicle_types.gd)** : clé `hab`. Aucune donnée de jeu changée.
+- **Effet en jeu.** Le hayon devient une pièce qui s'arrache (`trunk`) ; avant, seuls capot, portes, ailes, pare-chocs et bavettes partaient.
+- **Sorties** : paquets web et .glb de `pk`, `hab_pk`, bloc `pk` de `vehicles_meta.gd`, fiches du menu. Guide [pk.md](guides/pk.md) créé.
+- **Sources.** Moteur : Wikipedia « Toyota L engine », fiche Schaeffler LN106, plaque et compartiment d'un Hilux 1990 (ottoex.com). Intérieur : Hilux SR 1990 (ottoex.com, volant à droite, inversé). Aucune photo dans le dépôt. Estimés : servofrein, émetteur d'embrayage, filtre à gazole.
+- **Étanchéité.** `etancheite_web.js`, 13 états, Standard et xHigh, tirages 4242, 1111 et 7777 : 0 écart sur les six lancements. Avant : 13 états sur 13 en échec sur les six.
+- **Tests réussis.** `enfoncement_web.js` et `enfoncement.tscn` (bloc à 100 %, 4 cm d'écart) ; `mains`, `miroirs`, `pilote` (Web et Godot), six rendus de chocs en Low et xHigh dans les deux jeux ; `cockpit_fit`, `cockpit_match` ; `crush_box` (Low et xHigh), `roof_crush`, `echappement.gd`, `lots.tscn` (rendu Mobile logiciel) ; `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js` ; `WHEELCLASH` 0 ; `VIDE` 0 dans les deux qualités ; aucune face confondue nouvelle (24 sur le châssis, comme avant) ; moteur à 8,8 cm sous le capot fermé.
+- **Faces vues de dos.** Rayons sur la géométrie du jeu, voiture neuve, hors vitres : 110 sur 375 000 (`g1` : 58), tranches de tôle doublées par la tôle juste derrière.
+- **`lots_web.js`.** 4 à 15 points d'écart (51 au plus sur 255), sur la ligne d'anticrénelage du bord avant du capot. Avant : 0 en Standard, 10 points en xHigh.
+- **Coût.** Huit `pk`, arène 6, 960 × 540, SwiftShader, Xeon quatre cœurs 2,60 GHz, avant et après en alternance : image xHigh 4 037 → 4 152 ms en médiane (+2,8 % ; moyenne +9,9 %), trois séries de 12 images ; image Standard 1 389 → 1 493 ms (+7,5 %), cinq séries de 40 images (une première mesure sur trois séries de 12 images donnait +15 %, dans la dispersion) ; chargement +12 % en xHigh, +8 % en Standard. Poids web +9 % en Standard, +32 % en xHigh.
+- **Non vérifié.** Puce graphique, Mac et téléphone réels ; export Web de Godot ; images cockpit avec la tête tournée à gauche et à droite.
+- **Relecture indépendante, puis corrections.** Ciel et montants repris dans le fichier du poste (la vue cockpit masque la doublure fixe) ; tablier côté cabine monté jusqu'à l'auvent (la face peinte se voyait en dents) ; découpe du hayon relevée à .805 et plis du bord des feux peints (liseré noir au plancher de benne et traces après arrachement) ; chevrons affinés ; compteurs chiffrés et dégagés ; bouton de détresse, aérateurs d'extrémité, socle de banquette, volant à branches épaisses, conduit d'admission visible, pare-soleil replacés. Les dents violettes vues sur l'aile avant (Godot xHigh, choc de côté) : envers de la doublure d'aile peinte, laissé.
+- **Code commun, signalé et non modifié.** En xHigh, `ckFit` (`docs/index.html`) et `_fit` (Godot) prennent le haut d'un pare-brise très incliné pour une vitre de toit et descendent le ciel de 35 mm au plus. Correction proposée : ne compter comme vitre de toit qu'une vitre dont la normale est à moins de 30° de la verticale.
+- **Passation — Prochaine action.** Validation du propriétaire sur la PR en brouillon ; ne pas fusionner sans demande.
