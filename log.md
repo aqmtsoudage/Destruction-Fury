@@ -7431,3 +7431,14 @@ Claude Code · `claude/friendly-lovelace-llwn8r` · base d61a0781, `main` 558bb5
 - **En cours au moment du commit, donc non validé :** les mêmes bancs sur cette version finale.
 - **Code commun, non modifié :** le web réunit l'habitacle Standard des véhicules `pan` et y perd `tient` ; `_vide_scan` de `damage_test.gd` ignore `cache_bay` (13 morceaux en q1, 26 en q3, déjà 13 avant) ; seuil de flanc xHigh de `enfoncement_web.js` ; lois de bras limitées à un volant à 26° (34° sur le vrai).
 - **Prochaine action :** consigner les bancs de la version finale, puis relecture du propriétaire.
+
+## 29 décembre 2026 — Le Colosse (u5) : bancs de la version finale
+
+Claude Code · `claude/friendly-lovelace-llwn8r` · base c0abcf06 · Web et Godot · complète « Le Colosse (u5) : fusion de `main` et cadre de vitre emporté par la porte » ; journal seul, aucun code modifié.
+
+- **Validé sur c0abcf06, web :** étanchéité q1 et q3 sur trois tirages, 0 écart ; `vitres_portes` q1 et q3 ; `enfoncement_web` q0 et q1 ; miroirs, mains, pilote q1 et q3, lots, châssis ; `web_test` q0 à q3, huit chocs, 0 erreur.
+- **Validé sur c0abcf06, Godot :** import, `crush_box` q0 et q3, `roof_crush`, échappement, pilote et miroirs q3, mains, `cockpit_fit`, `cockpit_match` q1 et q3, `vitres_portes` q1 et q3, `damage_test` q0, q1 et q3, enfoncement q0, q1 et q3, lots q1 et q3.
+- **Paquets :** `test_dfv_packages.py` (58 modèles), `test_web_vehicle_packages.js` et `veh_mur.py --check` passés.
+- **Écarts restants :** `enfoncement_web` q3, flanc 9 cm au choc moyen pour 8 admis, identique sur `main` ; VIDE Godot 13 morceaux en q1 et 26 en q3, tous `cache_bay`, que `_vide_scan` ne reconnaît pas.
+- **Non vérifié :** iPhone, Mac, GPU réel, multijoueur, scintillement en mouvement, recouvrement chiffré avec les plans, seconde relecture indépendante, `damage_test` Godot en High (q2).
+- **Prochaine action :** relecture du propriétaire.
