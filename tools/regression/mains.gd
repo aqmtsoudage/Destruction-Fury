@@ -397,7 +397,7 @@ func run() -> void:
 			if i1 != i0 or (b - a) * 1000.0 / fps > (120.0 if truck else 80.0) or hi > 1.05:
 				_ko("volant", wheel)
 		if sc[0] == "repos":
-			var z := _rim(truck)
+			var z := _rim(truck and _ck.hab.is_empty())      # habitacle modelé : jante du kit, même sur un camion
 			for k in 2:
 				var h: Dictionary = L[-1]["h"][k]
 				var lo: float = (z[k] as Dictionary).values().min()

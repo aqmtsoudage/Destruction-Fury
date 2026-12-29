@@ -7687,3 +7687,18 @@ Claude Code · `claude/friendly-hopper-g11ej9` · base = `main` avec la PR 285 �
 - **Vérifié sur `rm`, Standard.** Mêmes nombres dans les deux jeux : 369 triangles de plastique et 152 de chrome par porte avant, 332 et 107 par porte arrière ; 82 restent sur la caisse (joint).
 - **Après fusion de `main`.** `lots` Web et Godot, `mains_web.js`, `web_test.js` q1 (`arrach`, `cote`, `VIDE` 0), `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check` : OK. `etancheite_web.js`, 13 états, Standard et xHigh, un tirage : 0 écart.
 
+
+## 29 décembre 2026 — Toupie (mx) · Cabine fermée, moteur, habitacle et vue cockpit
+
+Claude Code · `refonte/mx-habitacle-moteur` · base `7ca8e0e` (PR 252 fusionnée) · Web et Godot · `mx` seul exporté
+
+- **Avant.** `etancheite_web.js` en écart dans tous les états (environ 5,3 ‰), moteur commun de substitution absent faute de capot (aucun moteur), poste de conduite commun aux camions. Standard 49 486 triangles / 54 objets, xHigh 145 197 / 54, 25 matières.
+- **`tools/blender/blend_cars.py` (bloc `MX-BLOCK`).** `mx_coque`, `mx_mur`, `mx_lat`, clés `tient`, `lat`, `mur`, `fixe`, `engar` : cabine fermée, portes doublées et découpées sur leur joint. `mx_moteur` : 6 cylindres en ligne DTI 11 sous la cabine. `mx_details` : combiné, écran de caméra, console, sélecteur, ceintures, plafonniers, tapis.
+- **`mx_endroit`.** Le bouclier avant sortait entièrement à l'envers, donc invisible dans les deux jeux, depuis la PR 252. Il est retourné.
+- **Aussi.** Faces confondues supprimées (supports de filtres, poulie, pare-soleil, plafonnier, socle de siège, barre arrière, miroirs, coulures de béton) ; bas de la garniture de dos, colliers du filtre à air et soufflet de colonne corrigés.
+- **Vue cockpit.** `tools/blender/habitacle_ck.py` : fiche `mx`, clé nouvelle `glace` (écran de caméra en miroir vivant) ; `hab_mx.glb` ; `hab: true` dans `docs/index.html` et `scripts/data/vehicle_types.gd`.
+- **Bancs `tools/regression/mains.gd` et `mains_web.js`.** Un camion à habitacle modelé a la jante du kit, pas la jante de camion : le banc mesurait le mauvais rayon.
+- **Après.** Standard 49 471 triangles / 55 objets / 25 matières, xHigh 179 451 / 55 / 25, WHEELCLASH 0. Au-delà de 150 000 : moteur, habitacle, coque et tours de vitre.
+- **Vérifié sur la géométrie finale.** Surfaces confondues 0 (std et xHigh) ; `veh_mur.py --check` OK ; `mains.gd`, `miroirs.gd`, `pilote.gd`, `cockpit_fit.gd`, `pilote_web.js`, `enfoncement_web.js` OK. Rayons vus de dos : environ 1 060, contre 14 000 avant ; restent des envers de garnitures vus à travers les vitres, des chants de tôles ouvertes (trémie, bavette, échappement) et les optiques sans leur verre.
+- **Non vérifié à ce commit** (bancs en cours sur la géométrie finale) — `etancheite_web.js` (six tirages), `mains_web.js`, `miroirs_web.js`, `echappement`, `cockpit_match.gd`, `crush_box.gd`, `roof_crush.gd`, `enfoncement.tscn`, `lots`, `VIDE`, tests de paquets ; coût d'affichage et temps de chargement ; images finales et relecture ; fiches du menu.
+- **Estimé.** Parenté DTI 11 = D11K, implantation des accessoires du moteur, place du sélecteur.

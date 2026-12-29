@@ -51,10 +51,29 @@ Documents et photos sous droits réservés, licences non relevées : ils ont ser
 - `mx_chassis` : longerons, traverses, deux ponts, ressorts, arbres de transmission, réservoirs de gazole et d'air, batteries, ligne d'échappement verticale sous tôle ajourée, ailes, bavettes, protections latérales.
 - `mx_malaxeur` : cône avant, cylindre, cône arrière et goulot, spires et soudures, chemin de roulement, galets et berceaux, réducteur, réservoir d'eau, pupitre.
 - `mx_arriere` : montants, trémie, déversoir, goulotte repliée, rallonges, échelle, plateforme, garde-corps, feux, panneau rouge et jaune, barre anti-encastrement.
-- `mx_habitacle` : planche, instruments, volant, sièges, console ; pilote commun.
+- `mx_habitacle`, `mx_details` : planche, combiné (compte-tours, cadran multiple, écran), écran de caméra, console, sélecteur, volant, sièges, ceintures rouges, plafonniers, tapis ; pilote commun.
+- `mx_coque` : feuillures, marche et seuil couleur caisse ; montants, joues, dos, rails de pavillon ; doublure, accoudoir, haut-parleur et poignée de chaque porte. `mx_mur` : peau de la cabine en cases.
+- `mx_moteur` : six cylindres en ligne avec ses accessoires (voir Moteur).
+- `mx_endroit` : retourne les morceaux du bouclier avant, qui sortait entièrement à l'envers (invisible dans les deux jeux).
 - `rim_mx` et `rim_mx.jpg` : jante acier à dix perçages et dix goujons.
 
 Pièces arrachables : bouclier, pare-soleil, calandre, rétroviseurs, marches, échappement, bavettes, gyrophares, optiques, rallonges de goulotte, équipement du malaxeur. La cuve se déforme (`cargo`).
+
+## Cabine fermée
+
+Clés `tient` (`coque`, `nerv`, `porte`, `portg`, `hnd`), `lat=mx_lat()` (portière découpée sur son joint), `mur=mx_mur(...)`, `fixe=('int','static')`. Les vitres sont bordées d'une bande côté cabine.
+
+## Moteur
+
+Renault Trucks DTI 11 Euro VI : 6 cylindres en ligne, 10,8 l, diesel à rampe commune, turbo, en long sous la cabine basculante, radiateur et échangeur devant. Modelé : bloc, culasse, cache-culbuteurs, admission à gauche, collecteur et turbo à droite, filtre à air et sa prise, filtres, démarreur, compresseur, poulies, courroie, alternateur, ventilateur, radiateur, échangeur, durites, faisceaux, supports, écran thermique.
+
+- Sources : [fiche Volvo D11K380](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/D11K380,%20EU6SCR_Eng_01_310348085.pdf) (10,8 l, 123 × 152 mm, distribution arrière), [brochure Renault Trucks C et K](https://www.renault-trucks.co.uk/sites/default/files/2022-02/Renault%20Trucks%20C%20and%20K%20leaflet.pdf) (moteur en long sous la cabine), [essai L'argus](https://www.largus.fr/actualite-automobile/le-renault-t-11-litres-a-lessai-4299379.html) (DTI 11 de 10,8 l).
+- **Estimé** : parenté DTI 11 = D11K, cotes extérieures et implantation des accessoires, côtés du turbo et de l'admission.
+- L'objet `moteur` n'a pas de `tab` : sans capot, les deux jeux le masqueraient. Le bloc rigide vient de `engar=(0, 1.0, 2.74)`. Aucun moteur commun n'est ajouté à un camion sans capot.
+
+## Habitacle et vue cockpit
+
+`hab: true`, `hab_mx.glb` (`habitacle_ck.py`, fiche `mx`) : instruments vivants (compte-tours 0 à 2 500, température), mains sur la jante, rétroviseurs gauche et droit, écran de caméra en troisième miroir (clé `glace`). Disposition d'après les photos d'un C de série ; la place du sélecteur est **estimée**.
 
 ## Skin « Toupie béton »
 
