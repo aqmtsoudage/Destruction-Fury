@@ -7712,3 +7712,16 @@ Claude Code · `refonte/mx-habitacle-moteur` · suite de « Cabine fermée, mote
 - **`tools/blender/blend_cars.py`, `mx_moteur`.** Sans chanfreins, cylindres et durites à sections plus courtes, moins de lames de radiateur ; un support remonté de 3 mm (face confondue née du retrait des chanfreins).
 - **Après.** Standard 48 943 triangles, xHigh 161 681 ; 55 objets, 25 matières ; WHEELCLASH 0 ; surfaces confondues 0 ; `veh_mur.py --check` OK. Temps d'image +9,6 % (4 716 → 5 170 ms, moyenne de trois paires, SwiftShader), marge faible devant le bruit de mesure.
 - **Non vérifié à ce commit** (bancs relancés, en cours) — étanchéité, enfoncement, `lots`, `VIDE`, mains, `crush_box`, `cockpit_fit`, paquets ; images finales, relecture, fiches du menu.
+
+## 29 décembre 2026 — Toupie (mx) · Combiné lisible en vue cockpit (images finales)
+
+Claude Code · `refonte/mx-habitacle-moteur` · suite de « Moteur allégé pour le temps d'image » · Web et Godot · `mx` seul exporté
+
+- **Bancs relancés de l'entrée précédente, terminés sur sa géométrie.** Étanchéité, enfoncement, `lots`, `VIDE`, mains, `crush_box`, `cockpit_fit`, paquets : OK.
+- **Avant.** Images finales : en vue cockpit, le combiné était presque entièrement caché (fond incliné passant devant les cadrans, casquette basse, moyeu haut), sans chiffres ni compteur de vitesse. Aucun banc ne le signalait.
+- **`tools/blender/blend_cars.py`, `mx_habitacle`, `mx_chiffres` (nouveau).** Fond du combiné et écran verticaux, casquette relevée d'environ 3 cm, moyeu abaissé ; chiffres à sept segments ; le cadran gauche devient le compteur de vitesse 0 à 125 km/h (aiguille `kmh`), le droit reste le compte-tours.
+- **`tools/blender/habitacle_ck.py`, fiche `mx`.** Matière `plate` → `ck_mark` (graduations et chiffres rétroéclairés).
+- **Guide.** `guides/mx.md` à jour, planche `guides/vehicules/mx-avant-apres.jpg`.
+- **Après.** Standard 48 943 triangles, xHigh 162 545 ; 55 objets, 25 matières ; WHEELCLASH 0 ; `mains_web.js` OK.
+- **Images.** Six chocs Web et Godot (Godot en `gl_compatibility`), Low et xHigh ; vues avant/après depuis `7ca8e0e`.
+- **Non vérifié à ce commit** (en cours) — tous les autres bancs sur cette géométrie, relecture indépendante, fiches du menu.

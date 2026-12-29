@@ -4,14 +4,18 @@ Toupie à béton de chantier : Renault Trucks C 380 6x4, cabine courte (2013-202
 
 ![Planche](vehicules/mx.jpg)
 
+Avant et après la cabine fermée, le moteur et l'habitacle (vues du jeu web, xHigh) :
+
+![Avant / après](vehicules/mx-avant-apres.jpg)
+
 ## État
 
 Refonte complète de la géométrie, dans les deux jeux. Identifiant, nom, catégorie, couleur, personnalisations, masse, moteur et transmission inchangés.
 
 | Qualité | Triangles | Objets | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 48 943 | 55 | 25 | 491 592 | 2 637 824 | 0 (566 objets testés) |
-| xHigh | 161 681 | 55 | 25 | 1 449 571 | 6 788 584 | 0 (749 objets testés) |
+| Standard | 48 943 | 55 | 25 | 491 598 | 2 637 864 | 0 (566 objets testés) |
+| xHigh | 162 545 | 55 | 25 | 1 458 850 | 6 871 568 | 0 (749 objets testés) |
 | Avant la cabine fermée (PR 252), Standard | 49 486 | 54 | 25 | 486 019 | 2 491 836 | 0 |
 | Avant la cabine fermée (PR 252), xHigh | 145 197 | 54 | 25 | 1 286 499 | 5 930 824 | 0 |
 | Ancien, Standard | | 57 | 27 | 175 739 | 1 309 516 | |
@@ -53,7 +57,7 @@ Documents et photos sous droits réservés, licences non relevées : ils ont ser
 - `mx_chassis` : longerons, traverses, deux ponts, ressorts, arbres de transmission, réservoirs de gazole et d'air, batteries, ligne d'échappement verticale sous tôle ajourée, ailes, bavettes, protections latérales.
 - `mx_malaxeur` : cône avant, cylindre, cône arrière et goulot, spires et soudures, chemin de roulement, galets et berceaux, réducteur, réservoir d'eau, pupitre.
 - `mx_arriere` : montants, trémie, déversoir, goulotte repliée, rallonges, échelle, plateforme, garde-corps, feux, panneau rouge et jaune, barre anti-encastrement.
-- `mx_habitacle`, `mx_details` : planche, combiné (compte-tours, cadran multiple, écran), écran de caméra, console, sélecteur, volant, sièges, ceintures rouges, plafonniers, tapis ; pilote commun.
+- `mx_habitacle`, `mx_details` : planche, combiné (compteur de vitesse, compte-tours à chiffres, écran), écran de caméra, console, sélecteur, volant, sièges, ceintures rouges, plafonniers, tapis ; pilote commun.
 - `mx_coque` : feuillures, marche et seuil couleur caisse ; montants, joues, dos, rails de pavillon ; doublure, accoudoir, haut-parleur et poignée de chaque porte. `mx_mur` : peau de la cabine en cases.
 - `mx_moteur` : six cylindres en ligne avec ses accessoires (voir Moteur).
 - `mx_endroit` : retourne les morceaux du bouclier avant, qui sortait entièrement à l'envers (invisible dans les deux jeux).
@@ -75,7 +79,7 @@ Renault Trucks DTI 11 Euro VI : 6 cylindres en ligne, 10,8 l, diesel à rampe co
 
 ## Habitacle et vue cockpit
 
-`hab: true`, `hab_mx.glb` (`habitacle_ck.py`, fiche `mx`) : instruments vivants (compte-tours 0 à 2 500, température), mains sur la jante, rétroviseurs gauche et droit, écran de caméra en troisième miroir (clé `glace`). Disposition d'après les photos d'un C de série ; la place du sélecteur est **estimée**.
+`hab: true`, `hab_mx.glb` (`habitacle_ck.py`, fiche `mx`) : instruments vivants (vitesse 0 à 125 km/h à gauche, compte-tours 0 à 2 500 à droite, chiffres à sept segments en matière `plate`, rétroéclairés la nuit), mains sur la jante, rétroviseurs gauche et droit, écran de caméra en troisième miroir (clé `glace`). Disposition d'après les photos d'un C de série ; la place du sélecteur est **estimée**. Le fond du combiné reste vertical : incliné, il passait devant la moitié haute des cadrans, ce qu'aucun banc ne voit (contrôler par un lancer de rayon de l'œil vers le haut de chaque cadran).
 
 ## Skin « Toupie béton »
 
