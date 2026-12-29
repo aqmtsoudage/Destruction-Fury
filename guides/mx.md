@@ -4,14 +4,20 @@ Toupie à béton de chantier : Renault Trucks C 380 6x4, cabine courte (2013-202
 
 ![Planche](vehicules/mx.jpg)
 
+Avant et après la cabine fermée, le moteur et l'habitacle (vues du jeu web, xHigh) :
+
+![Avant / après](vehicules/mx-avant-apres.jpg)
+
 ## État
 
 Refonte complète de la géométrie, dans les deux jeux. Identifiant, nom, catégorie, couleur, personnalisations, masse, moteur et transmission inchangés.
 
 | Qualité | Triangles | Objets | Matières | DFV gzip (octets) | GLB (octets) | WHEELCLASH |
 |---|---:|---:|---:|---:|---:|---:|
-| Standard | 49 486 | 54 | 25 | 486 019 | 2 491 836 | 0 (359 objets testés) |
-| xHigh | 145 197 | 54 | 25 | 1 286 499 | 5 930 824 | 0 (604 objets testés) |
+| Standard | 49 167 | 55 | 25 | 493 837 | 2 652 768 | 0 (566 objets testés) |
+| xHigh | 162 561 | 55 | 25 | 1 458 499 | 6 865 460 | 0 (749 objets testés) |
+| Avant la cabine fermée (PR 252), Standard | 49 486 | 54 | 25 | 486 019 | 2 491 836 | 0 |
+| Avant la cabine fermée (PR 252), xHigh | 145 197 | 54 | 25 | 1 286 499 | 5 930 824 | 0 |
 | Ancien, Standard | | 57 | 27 | 175 739 | 1 309 516 | |
 | Ancien, xHigh | | 57 | 28 | 545 464 | 3 059 652 | |
 
@@ -51,10 +57,31 @@ Documents et photos sous droits réservés, licences non relevées : ils ont ser
 - `mx_chassis` : longerons, traverses, deux ponts, ressorts, arbres de transmission, réservoirs de gazole et d'air, batteries, ligne d'échappement verticale sous tôle ajourée, ailes, bavettes, protections latérales.
 - `mx_malaxeur` : cône avant, cylindre, cône arrière et goulot, spires et soudures, chemin de roulement, galets et berceaux, réducteur, réservoir d'eau, pupitre.
 - `mx_arriere` : montants, trémie, déversoir, goulotte repliée, rallonges, échelle, plateforme, garde-corps, feux, panneau rouge et jaune, barre anti-encastrement.
-- `mx_habitacle` : planche, instruments, volant, sièges, console ; pilote commun.
+- `mx_habitacle`, `mx_details` : planche, combiné (trois petites jauges, écran, compte-tours), écran de caméra, console, sélecteur, volant, sièges, ceintures rouges, plafonniers, tapis ; pilote commun.
+- `mx_coque` : feuillures, marche et seuil couleur caisse ; montants, joues, dos, rails de pavillon ; doublure, accoudoir, haut-parleur et poignée de chaque porte. `mx_mur` : peau de la cabine en cases.
+- `mx_moteur` : six cylindres en ligne avec ses accessoires (voir Moteur).
+- `mx_endroit` : retourne les morceaux du bouclier avant, qui sortait entièrement à l'envers (invisible dans les deux jeux).
 - `rim_mx` et `rim_mx.jpg` : jante acier à dix perçages et dix goujons.
 
 Pièces arrachables : bouclier, pare-soleil, calandre, rétroviseurs, marches, échappement, bavettes, gyrophares, optiques, rallonges de goulotte, équipement du malaxeur. La cuve se déforme (`cargo`).
+
+## Cabine fermée
+
+Clés `tient` (`coque`, `nerv`, `porte`, `portg`, `hnd`), `lat=mx_lat()` (portière découpée sur son joint), `mur=mx_mur(...)`, `fixe=('int','static')`. Les vitres sont bordées d'une bande côté cabine.
+
+## Moteur
+
+Renault Trucks DTI 11 Euro VI : 6 cylindres en ligne, 10,8 l, diesel à rampe commune, turbo, en long sous la cabine basculante, radiateur et échangeur devant. Modelé : bloc, culasse, cache-culbuteurs, admission à gauche, collecteur et turbo à droite, filtre à air et sa prise, filtres, démarreur, compresseur, poulies, courroie, alternateur, ventilateur, radiateur, échangeur, durites, faisceaux, supports, écran thermique.
+
+- Sources : [fiche Volvo D11K380](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/D11K380,%20EU6SCR_Eng_01_310348085.pdf) (10,8 l, 123 × 152 mm, distribution arrière), [brochure Renault Trucks C et K](https://www.renault-trucks.co.uk/sites/default/files/2022-02/Renault%20Trucks%20C%20and%20K%20leaflet.pdf) (moteur en long sous la cabine), [essai L'argus](https://www.largus.fr/actualite-automobile/le-renault-t-11-litres-a-lessai-4299379.html) (DTI 11 de 10,8 l).
+- **Estimé** : parenté DTI 11 = D11K, cotes extérieures et implantation des accessoires, côtés du turbo et de l'admission.
+- L'objet `moteur` n'a pas de `tab` : sans capot, les deux jeux le masqueraient. Le bloc rigide vient de `engar=(0, 1.0, 2.74)`. Aucun moteur commun n'est ajouté à un camion sans capot.
+
+## Habitacle et vue cockpit
+
+`hab: true`, `hab_mx.glb` (`habitacle_ck.py`, fiche `mx`) : combiné d'après photo : compte-tours 5 à 25 (×100) à droite et température, aiguilles vivantes ; carburant et pression d'air fixes ; écran central avec la vitesse chiffrée animée (`S['ckn']`) ; mains sur la jante, rétroviseurs gauche et droit, écran de caméra en troisième miroir (clé `glace`). Disposition d'après les photos d'un C de série ; la place du sélecteur est **estimée**. Le fond du combiné reste vertical : incliné, il passait devant la moitié haute des cadrans, ce qu'aucun banc ne voit (contrôler par un lancer de rayon de l'œil vers le haut de chaque cadran). **Non fait** : zone verte du compte-tours (26e matière).
+
+Les faces noires du tour de vitre partent avec la porte (`mx_tour_de_porte`, matière « nom.portg »).
 
 ## Skin « Toupie béton »
 
@@ -85,7 +112,7 @@ Coque xHigh contre les plans constructeur, 800 px/m :
 
 ## Données de jeu
 
-Seules clés ajoutées : `rim` et `mixcab`. Masse 4 600 kg, 6x4, diesel, couple, adhérence, blindage et centre de gravité inchangés.
+Clés ajoutées : `rim`, `mixcab`, puis `tient`, `lat`, `mur`, `fixe`, `engar` et `hab`. Masse 4 600 kg, 6x4, diesel, couple, adhérence, blindage et centre de gravité inchangés.
 
 | Banc, avant puis après | Résultat |
 |---|---|
@@ -104,6 +131,8 @@ Web, rendu logiciel, huit camions très abîmés dans le champ, valable en relat
 | Standard, temps par image | 2 609 ms | 3 035 ms |
 | Standard, dessins | 319 | 319 |
 
+Cabine fermée contre PR 252, huit camions abîmés en xHigh, rendu logiciel (4 cœurs, SwiftShader), moyenne de trois paires : 4 705 → 5 124 ms par image (+8,9 %), 339 → 329 dessins ; lecture du paquet xHigh 35 → 33 ms (médiane, écart dans le bruit). Pour rester sous +10 %, le moteur est maillé sans chanfreins et à sections courtes. Au-delà de 150 000 triangles en xHigh : moteur, habitacle, coque et tours de vitre. Parts générées en Standard → xHigh : moteur 3 000 → 10 600, habitacle 6 200 → 21 300, coque 2 000 → 4 100.
+
 Aucune mesure sur appareil réel.
 
 ## Limites
@@ -112,4 +141,6 @@ Aucune mesure sur appareil réel.
 - Godot, après un choc arrière : 12 à 22 points de l'image (480 × 300) changent de nuance sur le bord intérieur du déversoir selon que les pièces sont réunies ou non. Invisible à l'œil, mais au-dessus du seuil de `lots.tscn`.
 - Skin « Toupie béton » : les barreaux d'échelle communs à tous les camions flottent derrière la cuve, comme avant.
 - Skin Rallye : seule la couleur de base se voit, les dessins tombent hors de la cabine. Le damier s'interrompt entre la cabine et l'échelle. Règles de pose communes, non modifiées.
+- Vue cockpit : montant avant gauche en plusieurs pièces mal raccordées ; la console est sous le cadrage en regardant droit devant.
+- Après un gros choc, la portière s'entrouvre sur son joint et laisse voir l'habitacle fini.
 - Aucun essai sur iPhone, PC ou carte graphique réels, ni en multijoueur.
