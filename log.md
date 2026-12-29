@@ -7910,3 +7910,29 @@ Claude Code · `claude/friendly-lovelace-llwn8r` · base eab968ce (`main` fc3b28
 - **Reste :** antenne de `g1` en trois morceaux au choc `vide`, dans les deux jeux, non corrigée.
 - **Non vérifié :** Low, High et xHigh après la fusion ; iPhone, Mac, GPU réel, multijoueur.
 - **Prochaine action :** aucune ; fusion demandée par le propriétaire.
+
+## 29 décembre 2026 — Effe-560 (tw) · Coque étanche, moteur, intérieur et vue cockpit : premier état
+
+Claude Code · `feat/tw-etancheite-moteur-interieur` · base `7ca8e0e0` · Web et Godot · suite de la refonte de `tw` (PR 241)
+
+- **Avant** — aucune coque modelée : étanchéité en échec sur les 13 états, deux qualités et trois tirages (neuf 0,07 à 0,25 ‰ dedans, 7 à 8 ‰ dehors ; épave jusqu'à 0,70 et 15 ‰). Moteur commun du jeu, 0 triangle propre. Habitacle de 2 974 et 11 506 triangles, poste de conduite commun.
+- **`tools/blender/blend_cars.py`, bloc TW** — `tw_ouvrants`, `tw_mur`, `tw_etanche`, `tw_anneau`, `tw_capotd` : coque de cabine, joints et cadres des ouvrants, dessous de capot. `tw_moteur` : V8 diesel et ses organes. `tw_garnissage`, `tw_portes`, `tw_planche`, `tw_volantm`, `tw_sieges`, `tw_pilote` : habitacle, à la place de `tw_habitacle`.
+- **`tools/blender/habitacle_ck.py`** — fiche `tw` ; clés `roue='truck'` (grande jante du kit camion) et `colonne=1` (levier au volant pris dans la colonne, `du_volant`). Les autres fiches ne changent pas de résultat.
+- **`docs/index.html` et `scripts/data/vehicle_types.gd`** — clé `hab` de `tw`, rien d'autre.
+- **Reste** — bancs complets sur la base fusionnée, images finales, relecture indépendante, guide et fiches du menu.
+
+## 29 décembre 2026 — Effe-560 (tw) · Coque étanche, moteur, intérieur et vue cockpit : version contrôlée
+
+Claude Code · `feat/tw-etancheite-moteur-interieur` · base `7ca8e0e0`, `main` fusionnée jusqu'à `794a406c` · Web et Godot · suite du « premier état »
+
+- **Avant** — la planche de bord traversait le tablier ; facettes manquantes en dents de scie sur les cerclages et les sièges ; tube de pont arrière flottant au choc `vide` ; poignée de montant détachée, coin de tôle visible en haut du pare-brise en vue cockpit ; conduites passant dans le soufflet d'air.
+- **`tools/blender/blend_cars.py`, bloc TW** — `tw_planche` : face avant reculée derrière le tablier, boîte à gants et bas de console plus sombres et affleurants, chiffre « 1 » du compte-tours. `tw_enfouies` (nouvelle) : ne retire une facette que si coins et bords sont couverts aussi. `tw_garnissage` : traverse, montant à deux faces, poignées. `tw_moteur` : conduites, colliers, volute du turbo, faisceau de tablier, organes écartés de la joue d'aile. `tw_etanche` : faisceau de radiateur, traverse à retour, recouvrement joue et demi-bloc. Châssis : selles de ressort, pont en trois tronçons. Matière `twmiroir` pour la glace du rétroviseur.
+- **`tools/blender/habitacle_ck.py`** — conflit de commentaire avec `main` : les clés `roue`, `colonne` et `curseur` sont toutes gardées.
+- **Triangles** — Standard 44 040 → 50 118 (118 au-dessus de la limite de 50 000, dans la tolérance de 2 000) ; xHigh 122 928 → 173 145 (limite 200 000, tolérance non utilisée), les 23 000 au-delà de 150 000 vont au moteur (32 500 en tout). 55 objets, 24 matières. Habitacle de cockpit 16 885.
+- **Validé, version finale** — `etancheite_web.js` : 78 sur 78 (13 états, q=1 et q=3, tirages 4242, 1111, 7777), pire cas 0,03 ‰ dedans et 0,06 ‰ dehors. `enfoncement_web.js` q=0, 1, 3 et `enfoncement.tscn` ; `mains_web.js`, `miroirs_web.js`, `pilote_web.js` q=1 et 3 ; `mains.gd`, `miroirs.gd`, `pilote.gd` q=1 et 3 ; `cockpit_fit.gd`, `cockpit_match.gd` (Clairière, Nawak) ; `crush_box.gd`, `roof_crush.gd`, `echappement.gd`, `lots.tscn` ; VIDE 0 en q=0, 1, 3 ; WHEELCLASH 0 ; `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check`. Seul `tw` change dans les métadonnées.
+- **Miroirs en xHigh web** — `miroirs_web.js` dépasse son délai de 45 s au chargement en rendu logiciel ; OK avec le même banc, délai porté à 300 s dans une copie hors dépôt. Le banc n'est pas modifié.
+- **Images** — six chocs et vues avant/après, Low et xHigh, Web et Godot, regardées ; relecture indépendante, défauts propres au véhicule corrigés, vues refaites. Planche : `guides/vehicules/tw-etancheite.jpg`.
+- **Coût, huit `tw`, web, SwiftShader, quatre cœurs Xeon 2,1 GHz** — xHigh 5,60 → 5,76 s par image (+ 3 %, dispersion 10 %) ; Standard 1,88 → 2,10 s (+ 12 %). DFV 388 634 → 473 352 et 996 312 → 1 488 814 octets.
+- **Reste** — Low, porte arrachée : habitacle masqué par une plaque (règle commune `seeIn` / `sees_in`, non touchée). Deux coins de tôle sous l'auvent, capot parti. Sept faces d'un triangle confondues dans le moteur, sept dans l'habitacle, en xHigh.
+- **Non vérifié** — iPhone, PC et Mac réels, images par seconde sur carte graphique, multijoueur, recouvrement avec un plan coté (aucun plan complet trouvé).
+- **Prochaine action** — essai et décision de fusion par le propriétaire.

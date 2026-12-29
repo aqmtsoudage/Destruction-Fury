@@ -28,11 +28,14 @@ CK = os.path.join(ROOT, 'assets', 'vehicles', 'cockpit')
 WEB = os.path.join(ROOT, 'docs', 'veh')
 VSC = 1.38                                       # échelle des véhicules en jeu
 KIT_R, KIT_r, KIT_rz = .180, .0155, .019         # volant du kit (mains.py, WHEELS['car'])
+JANTE_CAMION = .235, .0135, .015                 # le même pour la catégorie « truck » (WHEELS['truck']), clé roue='truck'
 FIXE = ('dash', 'seat', 'stcol')
 PILOTE = ('drv', 'helm', 'visor', 'arm', 'leg')
 
 # Fiche d'un véhicule : volant (centre, inclinaison de l'axe sur l'horizontale, rayon ; m, axes de Blender), lois des bras
 # (bras.json : pivot et inclinaison), levier (base du soufflet et centre du pommeau), miroir (centre, rayon), noir (gain des matières sombres), ciel (hauteur, gain de plus au-dessus : sous le toit, seul le renvoi du sol éclaire), jante=1 (garder la jante du modèle : volant à méplat), auto=1 (sélecteur immobile : la main s'y pose, rien ne bouge), meplat=(distance du centre au plat, rayon de raccord, place la plus basse des mains en degrés ; repère du kit) : la jante refaite suit ce méplat et les mains s'arrêtent avant son coin, et correspondance matière du modèle -> matière du kit, curseur=1 (instruments à écran : un repère remplace l'aiguille).
+# roue='truck' (facultatif, avec bras='truck') : catégorie camion du jeu ; ses mains serrent la grande jante fine du kit, pas celle des voitures.
+# colonne=1 (facultatif) : levier de boîte au volant, pris dans la colonne (« stcol ») : les morceaux tenus tout entiers autour du trait base-pommeau.
 # molette (facultatif) : commande de boîte ronde à la place du levier : centre sur le panneau, axe vers le conducteur, rayon, avancées mini et maxi.
 FICHES = {
     'g1': dict(volant=((.305, .335, .875), 65.1, .1755), bras='x4', levier=((.245, 0., .338), (.250, .005, .606)), miroir=((.296, 0., 1.248), .13), noir=2.2, ciel=(1.13, 3.),
@@ -85,6 +88,10 @@ FICHES = {
                miroir=((1.090, 0., 1.748), .15), noir=2.2, ciel=(1.62, 3.),
                mat={'rmnoir': 'ck_vinyl', 'rmcuir': 'ck_leather', 'rmtapis': 'ck_fabric', 'rmchamp': 'ck_plastic', 'dark': 'ck_plastic', 'dark.hl': 'ck_plastic', 'chromeb': 'ck_chrome',
                     'plate': 'ck_mark', 'rmecran': 'ck_mark', 'rmfil': 'ck_fabric', 'rmglace': 'ck_mirror', 'suit': 'ck_red'}),
+    # porteur américain : levier de boîte au volant (colonne=1)
+    'tw': dict(volant=((1.150, .451, 1.745), 62., .205), bras='truck', roue='truck', levier=((1.247, .406, 1.693), (1.200, .194, 1.770)), colonne=1, miroir=((1.085, 0., 2.165), .15), noir=2.2, ciel=(2.20, 2.4),
+               mat={'dashm': 'ck_vinyl', 'grisc': 'ck_vinyl', 'seatm': 'ck_vinyl', 'twtissu': 'ck_fabric', 'twtapis': 'ck_plastic', 'twargent': 'ck_alu', 'chromtw': 'ck_chrome', 'plate': 'ck_mark',
+                    'twbrillant': 'ck_plastic', 'twecran': 'ck_mark', 'twaiguille': 'ck_needle', 'twrouge': 'ck_red', 'twjaune': 'ck_mark', 'twmiroir': 'ck_mirror', 'trim': 'ck_plastic', 'dark': 'ck_plastic', 'suit': 'ck_red'}),
 }
 
 
@@ -307,6 +314,9 @@ def main():
     import bpy  # noqa: F401 (rend mathutils disponible)
     vid = sys.argv[sys.argv.index('--') + 1]
     F = FICHES[vid]
+    global KIT_R, KIT_r, KIT_rz
+    if F.get('roue') == 'truck':
+        KIT_R, KIT_r, KIT_rz = JANTE_CAMION
     brut = os.environ.get('BRUT')
     if brut and os.path.exists(brut):
         R = pickle.load(open(brut, 'rb'))
@@ -342,6 +352,22 @@ def main():
         t = (p[..., 1] - lb[2]) / (lk[2] - lb[2])
         a = lb + (lk - lb) * t[..., None]
         return (t > -.002) & (np.hypot(p[..., 2] - a[..., 0], p[..., 0] - a[..., 1]) < VSC * (.072 - .036 * np.clip(t, 0, 1.2)))
+    def du_volant(p, t):                                                  # levier au volant : morceaux d'un seul tenant, à moins de 4 cm du trait base-pommeau
+        _, g = np.unique(p.round(5), axis=0, return_inverse=True)
+        g = g.ravel()[t]
+        c = np.arange(g.max() + 1)
+        while True:                                                       # plus petit numéro du morceau, de proche en proche
+            m = c[g].min(1)
+            d = c.copy()
+            np.minimum.at(d, g.ravel(), np.repeat(m, 3))
+            if (d == c).all():
+                break
+            c = d
+        u = lk - lb
+        q = p[t][..., (2, 0, 1)] - lb
+        a = np.clip((q @ u) / (u @ u), 0, 1.3)
+        loin = (np.linalg.norm(q - a[..., None] * u, axis=-1) > .04 * VSC).any(1)
+        return ~np.isin(c[g[:, 0]], c[g[loin, 0]])
     vol = Piece('volant', xf, dict(oeil=[round(float(v), 4) for v in oeil], echelle=round(s, 5), bras=F['bras'], inc=K['inc'], **(dict(meplat=list(F['meplat'])) if 'meplat' in F else {})))
     mir, mr = F['miroir'][0], F['miroir'][1] * VSC
     def teinte(m, k=None, g=1.):                                          # noirs relevés : l'œil s'habitue à la pénombre de l'habitacle
@@ -368,9 +394,10 @@ def main():
                 L = (P - c) @ RM / s
                 d = np.hypot(L[:, 0], L[:, 1])
                 # bout des branches latérales un peu pincé : la main qui glisse sur la jante passe au-dessus sans la toucher
-                e = np.clip((np.abs(L[:, 0]) - .130) / .025, 0, 1) * (np.abs(L[:, 1]) < .045) * (L[:, 1] > 0) * (d < .163)
-                L[:, 1] *= 1 - .36 * e * e * (3 - 2 * e)
-                if not F.get('jante') and d[q].min() > (F['meplat'][0] - .025 if 'meplat' in F else .150) and d[q].max() < .205 and len(q) > 400:
+                g = KIT_R / .180                                          # cotes ci-dessous : jante de voiture
+                e = np.clip((np.abs(L[:, 0]) - .130 * g) / (.025 * g), 0, 1) * (np.abs(L[:, 1]) < .045 * g) * (L[:, 1] > 0) * (d < .163 * g)
+                L[:, 1] *= 1 - (.36 if g == 1 else .60) * e * e * (3 - 2 * e)
+                if not F.get('jante') and d[q].min() > (F['meplat'][0] - .025 if 'meplat' in F else .150 * g) and d[q].max() < .205 * g and len(q) > 400:
                     continue                                              # jante : refaite à la section du kit
                 k = 'ck_alu' if m['n'].startswith('chrome') else F['mat'][m['n']]
                 a, b, uv, tt, _ = plis(L, N @ RM, q, np.zeros(len(q), int))
@@ -381,9 +408,10 @@ def main():
                 k = 'ck_mirror'
             if m['n'] == 'plate' and nom == 'seat':
                 k = 'ck_plastic'
+            pris = du_volant(P, q) if nom == 'stcol' and F.get('colonne') else None
             haut = P[q][:, :, 1].min(1) > F['ciel'][0] * VSC
             for w, g in ((haut, F['ciel'][1] if max(m['c']) < .05 else .5 if k == 'ck_plastic' else 1.), (~haut, 1.)):
-                l = du_levier(P[q]).all(1) if nom == 'dash' and not F.get('auto') else np.zeros(len(q), bool)
+                l = du_levier(P[q]).all(1) if nom == 'dash' and not F.get('auto') else np.zeros(len(q), bool) if pris is None else pris
                 for piece, z in ((fixe, w & ~l), (lev, w & l)):
                     if z.any():
                         a, b, uv, tt, _ = plis(P, N, q[z], np.zeros(z.sum(), int))

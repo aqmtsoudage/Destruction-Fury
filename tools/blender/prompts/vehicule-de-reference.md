@@ -116,6 +116,7 @@ Chaque pièce se pose sur la surface par projection (`kit.pts`, `kit.patch`, `ki
   - Bout des branches pincé sous la jante (`habitacle_ck.py`) : sinon le gant les touche en se replaçant à mi-braquage.
   - Volant à quatre branches (`u5`) : les bras contournent des branches à 0, 180 et -90 degrés seulement. Les bouts des branches affleurent donc le devant de la jante sur les quatre derniers centimètres, sinon les doigts qui passent derrière les traversent.
   - Deux clés de fiche venues de la Savane (`rv`) : `jante=1` garde la jante du modèle au lieu de l'anneau rond (volant à méplat ; section de 15 à 18 mm de rayon, méplat à moins de 1 cm du cercle, sinon la main le touche en tournant) ; `auto=1` laisse un sélecteur de boîte automatique immobile, la main se pose dessus sans le déplacer.
+  - Deux clés de fiche venues de l'Effe-560 (`tw`). `roue='truck'`, avec `bras='truck'`, pour toute la catégorie Camions : le jeu y serre une jante de 47 cm et de 27 mm de section, l'œil est plus haut et les bras plus ouverts ; avec la jante des voitures, les mains la traversent de 8 mm. `colonne=1` : levier de boîte au volant, pris dans `stcol` par morceaux entiers à moins de 4 cm du trait base-pommeau ; il suit la main. Le nom des autres commodos et de la colonne ne change pas, mais aucun ne doit entrer dans ces 4 cm.
   - Clé `meplat=(distance du centre au plat, rayon de raccord, place la plus basse des mains en degrés)`, venue du Galet (`cp`) : la jante du kit est refaite avec un vrai méplat, sans limite de profondeur, et les mains ne descendent pas jusqu'au coin. À préférer à `jante=1` dès que le méplat s'écarte de plus de 1 cm du cercle. `mains_web.js` et `mains.gd` mesurent le contact sur ce contour.
   - Les noirs du modèle sont relevés (`noir`, `ciel`) et l'occlusion est cuite avec la part de dehors vue par les vitres : sans cela, l'intérieur est un aplat noir en plein jour.
   - Rétroviseurs vivants : le jeu remplace la matière `ck_mirror` de l'habitacle et la glace de `mirL` et `mirR` par une image de l'arrière. La glace extérieure a sa propre matière (`glace`, `mirg`…), d'un seul tenant, tournée vers l'arrière et devant sa coque. Preuve : `miroirs_web.js` et `miroirs.gd` à OK, images regardées.
@@ -337,6 +338,18 @@ Pilote et groupe `int` restent sous la tôle écrasée sur tous les véhicules, 
 - **Traits fins sur la tôle en rendu logiciel** : une tôle perpendiculaire au flanc, vue exactement par la tranche, traverse la peinture sur un pixel avec l'anticrénelage de SwiftShader. Refaire la capture avec `antialias:false` ; si le trait disparaît, ce n'est pas le modèle.
 - `HUIT=<id>` de `tools/regression/realisme_web.js` : huit fois le même véhicule dans le champ, coût d'un modèle au pire cas. Se lit à la moyenne.
 - **Code commun modifié** (`export`, `ht_body`, `ev_zones`…) : exporter d'autres véhicules avec le script de `main` puis avec celui de la branche, et comparer les triangles et l'occlusion. Aucun écart admis sans la nouvelle clé. Sur `g1`, une garde trop large empêchait `mx` de s'exporter, sans aucun signe dans le jeu.
+
+Venues de l'Effe-560 (`tw`), camion à capot et cabine courte :
+
+- **`mur` sur la seule cabine** : l'arrière d'une dépanneuse n'est pas un volume habitable. `tw_mur` ne garde que la peau de la cabine, prend dans chaque case la hauteur et la demi-largeur les plus faibles, et décale l'origine pour que le dos tombe entre deux cases. Sinon le banc sème des départs entre la lunette et la cloison.
+- **Verre un peu plus grand que son ouverture** : 4 mm sous la tôle, 10 mm à la lunette. Le filet de jour entre verre et tôle disparaît, le dessin extérieur ne bouge pas.
+- **Cadre de porte à plat sous le pavillon** (`tw_anneau`) : enfoncé suivant la normale, il descendait de 5 cm devant le haut de la vitre latérale. `cockpit_fit.gd -- <id>` le voit (« vitres latérales fermées par la tôle », 3 % au plus). Le retour vers l'ouverture se limite à 12 mm.
+- **Auvent et cadre, aux bouts** : ne jamais passer en avant du montant de pare-brise. Comparer les quatre vues avant et après, objet par objet (« gagné », « perdu »), en plus de l'IoU.
+- **Organes sur les joues de passage de roue** : dans un camion, filtre à air, vases, batterie de freins sont loin du bloc. Leur donner des pieds jusqu'à la joue, sinon ils flottent capot ouvert (`pieds`, dans `tw_moteur`).
+- **Planche contre tablier** : lancer des rayons depuis le compartiment, capot ôté, sur toute la hauteur du tablier. La planche de `tw` le traversait et aucun banc ne le voyait : elle ferme aussi bien le jour que la tôle.
+- **Facettes enfouies** (`tw_enfouies`) : n'enlever une facette que si ses coins et le milieu de ses bords sont couverts comme son centre. Avec le centre seul, un cerclage posé sur un panneau garde des dents.
+- **Garniture vue de dos** : porte arrachée, on voit l'envers de la garniture de montant. Sans seconde face, elle disparaît et la poignée flotte.
+- **Plaques en série** (faisceau de radiateur) : au moins 25 mm devant le fond, sinon le choc les fait passer au travers.
 
 ## 10. Contrôles
 
