@@ -7563,6 +7563,68 @@ Même branche · révision de départ `8cc7ad43`
 - **Après fusion de `main` (`660cb185`, PR 285 et 287)** — conflit de `log.md` seul, les deux côtés gardés ; seule l'entrée `u3` des métadonnées diffère de `main`. Rejoués à OK : `enfoncement_web.js` q=1, `pilote_web.js` q=1 (`u3`, `rv`), `cockpit_fit.gd`, paquets, `veh_mur.py --check`. Aucun `SCRIPT ERROR` dans les bancs Godot.
 - **Reprise** — branche `feat/combi-u3-coque-moteur-interieur`, [PR 293](https://github.com/aqmtsoudage/Destruction-Fury/pull/293), fusion demandée par le propriétaire. Rien à finir sur `u3` ; prochaine action : essai sur un vrai ordinateur et un iPhone.
 
+## 28 décembre 2026 — Galet (cp) : coque étanche, quatre cylindres turbo, habitacle et vue cockpit propres
+
+Claude Code · `claude/determined-hopper-6macy4` · base [61a52a3](https://github.com/aqmtsoudage/Destruction-Fury/commit/61a52a36) · suite de l'entrée du 22 décembre (caisse refaite sur plan) · Web et Godot
+
+- **Avant.** Coque non modelée (clés `tient` et `mur` absentes, `etancheite_web.js` refuse le véhicule), aucun moteur propre, habitacle et pilote communs de 1 052 triangles, vue cockpit commune. Standard 49 800 triangles, 54 objets, 24 matières ; xHigh 120 295, 54 objets, 24 matières.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)**, de `# CP-BLOC` à `# CP-BLOC-FIN` : `cp_coque`, `cp_baie`, `cp_volet`, `cp_capot` (tablier, auvent, plancher, tunnel, joues, voûtes, cloison et coffre, cadres et doublures), `cp_envers` (dos de la tôle et tranche au bord des vitres), `cp_moteur`, `cp_habitacle` et ses fonctions. Fiche `cp` : clés `tient`, `fixe`, `mur`, `tab`, `capot`, `gate`, `lat`, `intv`, `interieur`, `hab`.
+- **`cp_dessous`** : argument facultatif `puit`, valeur par défaut inchangée pour les autres véhicules. `cp_x` : niche d'échappement bornée, elle s'étirait jusqu'à la roue (`WHEELCLASH` 14 avant, 0 après).
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : fiche `cp` et clé facultative `meplat` (la jante à méplat du modèle est remplacée par la jante ronde du kit). `hab` activé dans `docs/index.html` et `vehicle_types.gd`, `cp` seulement.
+- **Après.** Standard 49 948 triangles, 55 objets, 23 matières ; xHigh moins de 153 000, 55 objets, 23 matières. Silhouettes avant/après : IoU de 0,9992 à 0,9999.
+- **Tests à ce commit.** `WHEELCLASH` 0 dans les deux qualités ; contrôle maison des faces de dos et des surfaces confondues. Bancs du dépôt rejoués après la fusion de `main` : voir l'entrée suivante. Aucune donnée d'équilibre changée.
+
+## 29 décembre 2026 — Galet (cp) : instruments en retrait, cache moteur, auvent, ressorts enfermés
+
+Claude Code · `claude/determined-hopper-6macy4` · base `239ebefb` · suite de l'entrée précédente · données de `cp` seul, Web et Godot
+
+- **Avant.** Fonds des aérateurs, cadrans et autoradio 14 à 30 mm derrière une planche pleine, donc invisibles du pilote ; moitié droite de la planche rabattue sur l'axe ; ressorts de suspension du jeu traversant le compartiment moteur et le coffre ; logement de phare noir au-dessus de la doublure par endroits ; emblème inventé sur le volant.
+- **`tools/blender/blend_cars.py`, `CP-BLOC`** : `cp_pose` et `cp_nappe` (signe du côté droit) ; `cp_perce` (nouveau) et `cp_planche` (creux réels, autoradio avancé) ; `cp_za`, `cp_coque`, `cp_baie` (voûte arrière plus haute de 8 mm, parois creusées autour des ressorts, joues relevées au droit des phares, façade noire derrière la calandre, chant de porte garni) ; `cp_moteur` (plaque claire sur toute la largeur du cache, cartouche sans inscription, auvent jusqu'aux ailes) ; `cp_volant` (emblème retiré) ; `cp_sieges`, `cp_divers` (dossiers arrière et pare-soleil arrondis, moquette mate).
+- **Raison.** Comparaison avec les photos du vrai véhicule et relecture indépendante des images.
+- **Après.** Standard 49 958 triangles, xHigh 152 925 ; 55 objets, 23 matières ; `WHEELCLASH` 0 dans les deux. Silhouettes avant/après : IoU de 0,9992 à 0,9999.
+- **Sorties** : paquets et .glb de `cp`, `hab_cp.glb`, `hab_cp.glb.gz`. **Consigne** : quatre lignes `cp` dans `vehicule-de-reference.md`.
+- **Tests à ce commit.** Contrôles de construction ci-dessus et rayons depuis l'œil du pilote. `enfoncement_web.js` : OK en q=0 et q=1, ÉCHEC en q=3 (flanc, déjà présent avant ce travail). Les autres bancs sont relancés après la fusion de `main` (PR 281, 282, 284) : résultats dans l'entrée suivante.
+
+## 29 décembre 2026 — Galet (cp) : jour derrière l'aile absente
+
+Claude Code · `claude/determined-hopper-6macy4` · base `badd8c41` (PR 281, 282 et 284 intégrées) · données de `cp` seul, Web et Godot
+
+- **Avant.** `etancheite_web.js`, aile partie : 0,09 à 0,15 ‰ des rayons venus du dehors atteignaient le pilote, dans les deux qualités (0,05 admis). Cause : le fond du chant de porte, passé en garniture noire dans l'entrée précédente, n'a qu'une face.
+- **`tools/blender/blend_cars.py`, `cp_coque`** : garniture noire derrière la porte seulement ; devant, tôle vue des deux côtés.
+- **Après.** 49 958 et 152 925 triangles, 55 objets, 23 matières, `WHEELCLASH` 0.
+- **Tests à ce commit.** `etancheite_web.js`, tirage 4242, états portes, ailes, avant, coin, gros : 0 écart en q=1 et q=3. Sur la version précédente, fusion comprise : enfoncement (Godot q=0, 1, 3 ; web q=0 et 1), mains, miroirs, pilote, lots, châssis, échappement, `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, paquets et `veh_mur.py --check` OK ; `enfoncement_web.js` q=3 en ÉCHEC sur le flanc, comme avant ce travail. Batterie complète relancée sur cette version : résultats dans l'entrée suivante.
+
+## 29 décembre 2026 — Galet (cp) : contrôles finaux, guide et fiches du menu
+
+Claude Code · `claude/determined-hopper-6macy4` · base : l'entrée précédente, sans changement de géométrie · Web et Godot · détail et tableau : [guides/cp.md](guides/cp.md)
+
+- **Fichiers** : `guides/cp.md` (nouveau) ; `docs/fiches/cp.webp`, `cp_v.webp`, `assets/ui/fiches/cp.res`, `cp_v.res` refaits.
+- **Étanchéité** : 13 états, q=1 et q=3, tirages 4242, 1111 et 7777, 160 000 rayons : 78 contrôles sur 78 sans écart.
+- **Web, OK** : enfoncement q=0 et q=1, mains, miroirs, pilote, lots, échappement, châssis, vitres des portes, VIDE 0 (q=0, 1, 3), paquets (deux contrôles), `veh_mur.py --check`. **ÉCHEC** : `enfoncement_web.js` q=3, « flanc, choc moyen trop profond » (4, 9, 12 et 23 cm ; 4, 9, 11 et 23 avant ce travail).
+- **Godot, OK** : pilote, mains, miroirs, enfoncement (q=0, 1, 3), `cockpit_fit`, `cockpit_match`, `crush_box`, `roof_crush`, échappement, lots, VIDE 0 (q=0, 1, 3).
+- **Images** : six chocs Low et xHigh dans les deux jeux, sans trou ni pièce suspendue. Relecture indépendante faite sur la série précédente, avant les corrections ; pas de seconde relecture.
+- **Temps d'image**, sept `cp` et une `g1`, Stade, 960 × 540, rendu logiciel, trois paires alternées de 40 images : Standard 1 276 → 1 308 ms (+2,5 %), xHigh 3 582 → 3 731 ms (+4,2 %). Chargement 43,2 → 44,8 s en xHigh. `vehTry` ne charge le paquet xHigh que hors mobile.
+- **Budget** : 49 958 et 152 925 triangles ; les 2 925 au-delà de 150 000 vont au relief de la planche et aux parois autour des ressorts. Tolérances non utilisées.
+- **Limites** : manques du code commun listés dans le guide ; plancher du coffre clair en lumière rasante (matière noire commune).
+- **Non vérifié** : iPhone et carte graphique réels, temps d'image dans Godot, scintillement en mouvement.
+- **Prochaine action** : relecture de la PR par le propriétaire.
+
+## 29 décembre 2026 — Galet (cp) : volant à méplat dans la vue cockpit
+
+Claude Code · `claude/determined-hopper-6macy4` · base : l'entrée précédente, après fusion de main (PR 285 et 287) · Web et Godot · suite de « Galet (cp) : coque étanche, quatre cylindres turbo, habitacle et vue cockpit propres »
+
+- **Avant** : la jante à méplat du modèle était remplacée par la jante ronde commune. Volant braqué à fond, les mains descendaient à 61° sous l'horizontale de la jante, là où commence le coin du plat.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** : `tore` accepte `meplat` (contour de `cp_volant`, section du kit) ; la clé `meplat` de la fiche `cp` devient (distance, raccord, place la plus basse des mains) et part dans les données du volant. Sorties `hab_cp.glb` et `docs/veh/hab_cp.glb.gz`.
+- **[docs/index.html](docs/index.html)** (`brLaw` : `nw`, `reset`, `hold`, `sub` ; appel dans `cockpit`) et **[car_arms.gd](scripts/vehicle/car_arms.gd)** (`low`, `reset`, `_hold`, pas de calcul), **[car_cockpit.gd](scripts/vehicle/car_cockpit.gd)** (`_build_hab`) : les mains ne visent aucune place plus basse que cette limite. Sans la clé, la limite est hors d'atteinte : rien ne change pour les autres véhicules.
+- **[mains_web.js](tools/regression/mains_web.js)** et **[mains.gd](tools/regression/mains.gd)** : contact gant et jante mesuré sur le contour à méplat quand il existe. Seuils inchangés.
+- **Fusion de main** : `log.md` et `habitacle_ck.py` en conflit, les deux côtés gardés (`jante`, `auto` de la Savane et `meplat`).  Seconde fusion (Le Combi `u3`, La Baronne `w2`) : ajouts des deux côtés gardés ; `cockpit_fit`, `mains_web.js` (repos) et paquets relancés après elle, OK.
+- **Web, OK** : `mains_web.js` q=1 (`cp`, `g1`, `rv`, et `cp` en 420 × 910), `miroirs_web.js` q=1, paquets (deux contrôles), `veh_mur.py --check`. Étanchéité `cp` après fusion, q=1, tirage 4242, 160 000 rayons : 13 états sur 13 sans écart. Un premier passage des miroirs a dépassé son délai, machine chargée ; relancé seul avec succès.
+- **Godot, OK** : `mains.gd` q=1 (`cp` comparé au web : 0,19° et 1,75 mm d'écart au plus ; `g1`), `miroirs.gd`, `cockpit_fit`, `cockpit_match`.
+- **Autres véhicules** : `hab_g1` régénéré, identique à l'octet. Seules les données `cp` diffèrent de main.
+- **Limites** : en paysage, le bas du volant droit est sous le cadre ; le méplat se voit volant tourné, ou en portrait. Le défaut `enfoncement_web.js` q=3 de l'entrée précédente demeure.
+- **Non vérifié** : iPhone et carte graphique réels ; bancs de dégâts non rejoués, la carrosserie n'a pas changé.
+- **Prochaine action** : fusion de la PR 290, demandée par le propriétaire.
+
 ## 28 décembre 2026 — Balèze (rm) · Garnitures tenues par leur porte, dessous du nez, fiche du menu
 
 Claude Code · `claude/friendly-hopper-g11ej9` · base a5bef933 (branche, PR 277 de `main` intégrée) · Web et Godot · suite de l'entrée « Balèze (rm) · Habitacle fermé… » du même jour
