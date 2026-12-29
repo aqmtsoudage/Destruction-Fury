@@ -120,7 +120,7 @@ class Drive:
 
 static var _data := {}
 static var _sleeve := PackedFloat64Array()         # doses des correctifs : coude habituel, course tendu, course plié, torsion (degrés), maximum
-static var _kinds := {}                      # "car", "x4", "truck" -> Kind
+static var _kinds := {}                      # "car", "x4", "fourgon", "truck" -> Kind
 static var _nodes := PackedFloat64Array()    # places tabulées (degrés)
 static var _reach := 0.0
 static var _grip := 0.0
@@ -267,7 +267,7 @@ static func _load() -> void:
 	_fingers(rest, o)
 	for x in o:
 		_fi.append(x.affine_inverse())
-	for n: String in ["car", "x4", "truck"]:
+	for n: String in ["car", "x4", "fourgon", "truck"]:
 		var q: Dictionary = (L["car"] as Dictionary).duplicate()
 		q.merge(L[n], true)
 		var k := Kind.new()

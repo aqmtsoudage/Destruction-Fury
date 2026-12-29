@@ -1,3 +1,23 @@
+# Effe-560 (tw) : coque étanche, moteur, intérieur et vue cockpit · feat/tw-etancheite-moteur-interieur
+
+## État livré · `tw` seul, Web et Godot
+
+29 décembre 2026. Cabine étanche, V8 diesel, habitacle et vue cockpit propres. Standard 50 118 triangles, xHigh 173 145. Mesures, sources et limites : guides/tw.md ; essais dans log.md.
+
+- Ouvert : essai sur iPhone et carte graphique réels ; en Low, porte arrachée, l'habitacle reste masqué (règle commune).
+- Git : PR en brouillon ; ne pas fusionner sans demande du propriétaire.
+- Prochaine action : essai du propriétaire.
+
+# Paquebot (sd) : coque étanche, moteur et habitacle · claude/upbeat-mayer-cjt1vo
+
+## État livré · `sd` seul, Web et Godot
+
+29 décembre 2026. Coque étanche, V8 à compresseur, coffre, habitacle et vue cockpit propres au modèle. Extérieur fermé et équilibre inchangés. Mesures et limites : [guides/sd.md](guides/sd.md) et log.md.
+
+- Ouvert : essai sur iPhone et carte graphique réels.
+- Git : PR en brouillon ; ne pas fusionner sans demande du propriétaire.
+- Prochaine action : relecture du propriétaire.
+
 # La Baronne (w2) : coque étanche, moteur, intérieur et vue cockpit · claude/pensive-mayer-jjvqef
 
 ## État livré · `w2` seul, Web et Godot
