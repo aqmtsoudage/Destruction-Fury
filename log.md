@@ -8100,3 +8100,18 @@ Claude Code · `claude/beautiful-darwin-3kydvx` · main `eeb990e2` · Web et God
 
 - **Conflits.** `export_presets.cfg` : `bras.json` (main) et l'exclusion de `guides/` et `archive/` (branche) gardés ensemble ; `bras.json` ajouté aussi au préréglage « iOS », que `main` ne connaît pas (sans lui, pas de bras en vue cockpit). `quality.gd`, `init_dpr` : `touch` posé en tête comme dans `main`, avec `Phone.app()` ; l'application ne prend donc pas le suréchantillonnage de xHigh. `plateformes.md`, `validation.md`, `log.md` : les deux côtés.
 - **Reste ouvert.** `Quality._phone()` (versions allégées des sols et des décors) ne reconnaît que le navigateur : l'application iPhone garde les versions d'ordinateur. À décider pendant l'allègement du xHigh sur téléphone.
+
+## 29 décembre 2026 — Essai de performance sur téléphone (web)
+
+Claude Code · `claude/beautiful-darwin-3kydvx` · départ `f13c5b8a` · Web seulement (outil de mesure ; Godot suivra avec l'allègement du xHigh)
+
+- **Mission.** Tenir 30 à 40 images/s en xHigh sur iPhone. Constat du propriétaire (iPhone 16, Stade, Nawak, 8 voitures) : 35 à 40 au départ, 13 en mêlée abîmée, résolution déjà au minimum (393×852). Rien ne disait quel élément coûte ce temps : d'où cet essai, à lancer sur l'appareil.
+- **Avant.** Compteur caché seul : une valeur globale, jamais la même scène.
+- **`docs/essai.js` (nouveau, `dfEssai`).** Même grille, même casse (hasard fixé), voitures immobiles, 3 épaves en feu, un moteur en feu, fumée du joueur renvoyée vers la caméra comme en roulant. Mesures de 3,4 s : voitures neuves, mêlée abîmée (quatre fois), puis sans feu ni fumée, sans ombres, sans ombre des voitures, sans les 7 autres voitures, sans herbe, sans public, sans décor, sol uni, deux voitures de moins, image deux fois moins fine, sans finition, et enfin avec des chocs en continu. Résolution fixée à 1 point, météo claire. Tableau à capturer, puis tout est remis en place.
+- **`docs/index.html`.** `ESB` : ce que l'essai lit et pilote ; `loop` l'appelle en début et en fin d'image s'il existe (deux tests par image sinon) ; `fpsSet` montre la ligne « Essai de performance » avec le compteur ; `essB` charge le fichier à l'appui.
+- **`tools/regression/essai_web.js` (nouveau).** Fichier non chargé avant l'appui, étapes complètes, dessins et triangles qui baissent quand on retire un élément, tableau sans défilement ni texte sous 15 px, réglages, sauvegarde et fonctions de rendu remis, arrêt en cours de route.
+- **Mesuré ici (rendu logiciel, dessins et triangles seulement).** Stade xHigh : neuves 228 dessins et 1 107 k triangles, abîmées 325 et 1 296 k, dont ombre des voitures 320 k. Parking : 246 et 921 k, puis 357 et 1 097 k, dont ombre des voitures 332 k.
+- **Vérifié.** `essai_web.js` : Stade q3, Parking q3, Alaska q1, Pacific q0. Étapes regardées en image au Stade q3. `fx_flow_web.js q=1`. `node --check docs/essai.js`. Godot, pour la fusion de `main` qui précède : import complet et `tools/regression/iphone.gd`, tout OK.
+- **Écart antérieur, non corrigé.** `epaves_web.js q=1` : 8 à 27 points changés au réveil d'une épave (seuil 4) selon les véhicules tirés ; vu aussi sur `f13c5b8a`, avant ce travail, deux tirages sur trois. Le reste du banc passe.
+- **Non vérifié.** Aucune durée sur un vrai téléphone : c'est l'objet de l'essai. Écran gardé allumé (`wakeLock`) non contrôlé sous Safari.
+- **Suite.** Lire le tableau de l'iPhone 16 au Stade et au Parking, puis alléger dans l'ordre des gains.
