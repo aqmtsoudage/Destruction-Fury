@@ -7841,6 +7841,40 @@ Claude Code · `claude/friendly-hopper-g11ej9` · base = `main` avec la PR 285 �
 - **Après fusion de `main`.** `lots` Web et Godot, `mains_web.js`, `web_test.js` q1 (`arrach`, `cote`, `VIDE` 0), `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check` : OK. `etancheite_web.js`, 13 états, Standard et xHigh, un tirage : 0 écart.
 
 
+## 29 décembre 2026 — Bahut (bs) · Coque étanche, moteur Csepel D-414, habitacle et poste propres
+
+Claude Code · `claude/fervent-bell-ego59e` · base = `main` 7ca8e0e0 · Web et Godot
+
+- **Avant.** Pas de coque : de 2,7 à 3,2 ‰ des rayons de l'habitacle voyaient dehors, 13 états sur 13 en écart. Aucun moteur propre. Habitacle d'environ 3 300 triangles en Standard et poste de conduite commun en vue cockpit. 49 344 / 135 530 triangles, 46 objets, 24 matières.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** (bloc `BS`) — `bs_cabine` remplacé par `bs_habitacle` : `bs_paroi`, `bs_tableau`, `bs_cellule` (garniture continue et parois peintes), `bs_salon`, `bs_capot`, `bs_moteur` (quatre cylindres en ligne, boîte, radiateur, durites, batteries), `bs_poste`, `bs_siege`. `hullfix_bs` : dessous ouvert sous le moteur et la boîte. Fiche : `intv=1`, `cell`, `tient`, `fusmat`, matière `vertbs` ; `eng` au centre du vrai moteur.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** — fiche `bs` ; clé facultative `kit` (rayon et section du volant du kit), défaut inchangé pour les autres véhicules. `hab` activé (`docs/index.html`, `scripts/data/vehicle_types.gd`), `hab_bs.glb` produit (6 192 triangles).
+- **Paquets** — `bs` seul exporté : `docs/veh/{std,xq}/bs.dfv.gz`, `assets/vehicles/{,xq/}bs.glb`, bloc `bs` de `vehicles_meta.gd`.
+- **Budget.** Standard 51 138 triangles (1 138 des 2 000 tolérés : en dessous, les contours de baie laissaient des jours autour des glaces), xHigh 164 726 (14 726 au-delà des 150 000 visés : moteur 8 400, salle 17 000, poste 7 900) ; 55 objets et 25 matières dans les deux.
+- **Étanchéité** — `etancheite_web.js`, 13 états, q1 et q3, tirages 4242, 1111, 7777 : 0 écart ; pire 0,10 ‰ depuis l'habitacle, 0,05 ‰ depuis dehors, 0 percé.
+- **Tests réussis** — `enfoncement_web.js` et `enfoncement.tscn` (bloc modelé à 100 %, recul 4 cm, mesuré avec ses cotes passées à `boites`), `mains`, `miroirs`, `pilote` (Web et Godot), `cockpit_fit`, `cockpit_match` (Nawak Standard, Classique xHigh), `crush_box` (Low, xHigh), `roof_crush`, `echappement.gd`, `lots` (q1), `VIDE` 0 (Standard et xHigh), `WHEELCLASH` 0, `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`. Aucune nouvelle surface confondue. Carrosserie fermée : profondeurs comparées sous 13 angles, écarts limités aux passages de roue (fermés), à la calandre et au dessous ouvert.
+- **Coût** — huit `bs` en xHigh, SwiftShader, quatre cœurs, sans puce graphique : image +8,7 % en moyenne (5 086 → 5 527 ms), +5,7 % en médiane ; chargement 41,4 → 42,1 s. DFV xHigh 1 154 440 → 1 410 357 octets, Standard 457 278 → 473 312.
+- **Signalé, non modifié** — sans pièce `hood`, `docs/index.html` (appel à `engBay`, saut de la clé `moteur`) n'affiche jamais l'objet `moteur` : moteur laissé en géométrie fixe ; correction possible : afficher `moteur` quand le véhicule a `tient` sans capot. Données de jeu contraires au vrai car : `cyl` 6 (réel 4), 145 ch et 490 N·m (réels 95 ch, environ 335 N·m).
+- **Limites** — aucune porte ni trappe ne s'arrache, comme avant ; disposition des accessoires du moteur estimée ; ni puce graphique, ni Mac, ni téléphone réels.
+
+## 29 décembre 2026 — Bahut (bs) · Défauts vus au rendu final
+
+Claude Code · `claude/fervent-bell-ego59e` · base = entrée précédente · Web et Godot
+
+- **Vu sur les images, aucun banc ne le signalait.** Faux plafond plat à z 2,25 sur toute la longueur (`loft_rings` referme chaque anneau) ; socle du siège conducteur, pied du frein à main et bord du tapis dans le passage de roue avant gauche ; contremarches rouges ; tours de baie crème au lieu de joints noirs.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — `bs_salon` : berceau construit ouvert, contremarches brunes à nez d'aluminium. `bs_poste` : socle posé sur le caisson (dessus à 1,06), frein à main et tapis sortis du passage de roue. `bs_paroi` : tableaux de baie en `dark`, 8 mm plus larges en Standard.
+- **Vérifié.** Standard 51 126 triangles, xHigh 164 810, 55 objets, 25 matières, `WHEELCLASH` 0 ; rayons de côté dans les quatre passages de roue : plus aucune pièce d'habitacle visible. `etancheite_web.js` (q1 et q3, trois tirages) : 0 écart, pire 0,10 ‰ / 0,05 ‰ / 0. Relancés et réussis : `mains`, `miroirs`, `pilote`, `cockpit_fit`, `cockpit_match`, `enfoncement`, `crush_box`, `roof_crush`, `echappement.gd`, `lots`, `VIDE` 0, `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`. `hab_bs.glb` régénéré (6 240 triangles). Le coût en image de l'entrée précédente n'a pas été remesuré (84 triangles de plus en xHigh).
+
+## 29 décembre 2026 — Bahut (bs) · Corrections après relecture indépendante
+
+Claude Code · `claude/fervent-bell-ego59e` · base 3b293f54 · Web et Godot
+
+- **Relevé par un relecteur qui n'avait pas fait le travail.** Plafond en facettes et « feuilles » au-dessus du pare-brise ; cadrans coupés par le bas en 1920 × 1080 et noirs virés au taupe ; planche de bord en morceaux ; disque du rétroviseur sur le montant ; liseré bleu sur le capot moteur intérieur ; moteur trop blanc.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — `bs_salon` : voûte rentrée selon la normale de la tôle (elle traversait la paroi aux bouts), caisson de girouette retiré. `bs_cellule` : parois du compartiment moteur abaissées de 1,40 à 1,35 (elles perçaient le chanfrein du capot). `bs_poste` : instruments remontés de 8 cm, tablette prolongée d'un montant à l'autre, platine argentée, voyants ronds turquoise, orange, turquoise, rétroviseur plus petit au-dessus de la baie. `bs_moteur` : caches-culbuteurs, boîte et radiateur sombres. Sièges plus foncés, aluminium moins clair. Nervures rouges du pavillon rentrées comme la voûte (elle les recouvrait), tapis de marche resté vert.
+- **[tools/blender/habitacle_ck.py](tools/blender/habitacle_ck.py)** — nouvelle clé facultative `rug` (rugosité imposée par matière ; sans elle rien ne change), ajoutée à la consigne de référence ; fiche `bs` : cadrans mats (`rug`), `noir` 2,2 → 0,4, aluminium rendu en plastique satiné, centre du rétroviseur.
+- **Vérifié.** Standard 51 148, xHigh 164 966, 55 objets, 25 matières, `WHEELCLASH` 0, `VIDE` 0 (web et Godot). `etancheite_web.js` q1 et q3, trois tirages : 78 mesures, 0 écart, pire 0,10 ‰ / 0,03 ‰ / 0. Réussis : `mains`, `miroirs`, `pilote` (web et Godot, q0 et q3), `cockpit_fit`, `cockpit_match`, `enfoncement` (bloc 100 %, recul 4 cm), `crush_box`, `roof_crush`, `echappement.gd`, `lots`, `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`. `miroirs_web` q3 : OK en 146 s avec le délai d'attente porté à 300 s sur une copie du banc (45 s dépassées en rendu logiciel).
+- **Fiche du menu** `bs` régénérée (`fiches.py`, `gen_fiches.gd`).
+- **Reste.** Arêtes au raccord plafond-paroi avant gauche ; carrés d'ombre sur la garniture (carte d'ombres commune). Coût en image non remesuré depuis l'entrée « Coque étanche » (+8,7 % à huit cars, sous le seuil de 10 %).
+
 ## 29 décembre 2026 — Toupie (mx) · Cabine fermée, moteur, habitacle et vue cockpit
 
 Claude Code · `refonte/mx-habitacle-moteur` · base `7ca8e0e` (PR 252 fusionnée) · Web et Godot · `mx` seul exporté
@@ -8016,3 +8050,11 @@ Claude Code · `refonte/mx-habitacle-moteur` · suite de « Contrôles sur l'arb
 Claude Code · `refonte/mx-habitacle-moteur` · journal seul
 
 - `mx`, toute la série (étanchéité 6/6, enfoncement, VIDE, lots, mains, miroirs, pilote, cockpit, crush, toit, échappement, paquets) : OK. `mains` de `g1` et `tw`, Web et Godot : OK.
+
+## 29 décembre 2026 — Bahut (bs) · Fusion de main
+
+Claude Code · `claude/fervent-bell-ego59e` · main eeb990e2 · Web et Godot
+
+- **Conflits.** `docs/index.html`, `vehicle_types.gd` : `hab` de `tw` (main) et de `bs` (branche) gardés. `habitacle_ck.py` : les deux fiches gardées ; `main` a ajouté `roue='truck'`, qui fait le travail de la clé `kit` de la branche : `kit` retirée, `bs` passe à `roue='truck'`. Journal : les deux côtés.
+- **Rebâti** avec l'outillage fusionné : mêmes 55 pièces du car et 19 du poste (triangles, aires, boîtes), 51 148 et 164 966 triangles.
+- **Vérifié après fusion.** `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check`, `mains`, `miroirs`, `pilote` (Godot q0 et q3), `pilote_web`, `miroirs_web` (q3 avec 300 s d'attente), `cockpit_fit`, `cockpit_match`, `enfoncement` web et Godot, `etancheite_web.js` q1 et q3 (un tirage, 7777) : tous réussis.
