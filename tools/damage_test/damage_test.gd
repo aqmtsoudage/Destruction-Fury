@@ -323,8 +323,8 @@ func _vide_scan(c: Car) -> Array:
 			while par[r] != r:
 				r = par[r]
 			if not cm.has(r):
-				cm[r] = {"k": "%s#%d" % [String(root.get_path_to(mi)), t], "t": PackedInt32Array(), "P": P, "I": I}
-			(cm[r]["t"] as PackedInt32Array).append(t)
+				cm[r] = {"k": "%s#%d" % [String(root.get_path_to(mi)), t], "t": [], "P": P, "I": I}
+			(cm[r]["t"] as Array).append(t)   # Array : un tableau compact serait copié par « as », le morceau resterait vide
 		comps.append_array(cm.values())
 	var ch := true
 	var left: Array = comps
