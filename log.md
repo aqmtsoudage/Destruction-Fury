@@ -7741,3 +7741,11 @@ Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `3e519156` · Web
 - **Avant.** Au gros choc, calandre arrachée, la tôle de façade noire masquait le radiateur.
 - **[tools/blender/blend_cars.py](tools/blender/blend_cars.py), `bs_moteur`** — tôle de façade passée derrière le radiateur, ailettes du côté calandre ; paquets et `.glb` de `bs` réexportés, triangles inchangés, `WHEELCLASH` 0.
 - **Limites à ce commit.** `etancheite_web.js` et `enfoncement` à repasser sur cet export ; relecture non faite.
+
+## 29 décembre 2026 — Icarus 113 (bs) · Fiche du menu et contrôles sur l'export final
+
+Claude Code · `refonte/bs-coque-moteur-interieur` · suite de `d0f0ba8a` · Web et Godot
+
+- **Données.** `docs/fiches/bs*.webp` et `assets/ui/fiches/bs*.res` régénérés (`fiches.py`, `gen_fiches.gd`) ; extérieur inchangé, 0,3 % des points diffèrent.
+- **Vérifié sur l'export de `d0f0ba8a`.** `etancheite_web.js` q1 et q3, trois tirages, et `salle=6.0` : 0 écart, 0 percé. `enfoncement` (Web et Godot) : OK. Moteur : aucun sommet visible de dehors. Six chocs vus avec `web_test.js` et `damage_test.tscn` en Low et xHigh.
+- **Limites.** Passages de roue identiques à `7ca8e0e0` : ils étaient déjà fermés. Relecture indépendante en cours à ce commit.
