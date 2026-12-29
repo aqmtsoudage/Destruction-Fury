@@ -32834,11 +32834,11 @@ def bs_paroi(S,m,trous,zb,zt,e,LI,AL,coupe):
         if bad:bmesh.ops.reverse_faces(bm,faces=bad)
         bm.to_mesh(o.data);bm.free()
     for q in trous:      # tableaux des baies : de la paroi au verre
-        q=bs_dense(q,.10 if XQX else (.20 if np.abs(q[:,0]).max()>3.2 else .50));bs_tableau(K,q,.010,e+.008,LI)
+        q=bs_dense(q,.10 if XQX else (.20 if np.abs(q[:,0]).max()>3.2 else .50));bs_tableau(K,q,.010,e+.008,m['DK'])
 def bs_tableau(K,q,e0,e1,mat,name='cellule'):
     """bande entre deux profondeurs le long d'un contour de la tôle, visible depuis l'intérieur de l'ouverture ; son bord e0 rentre de 2 à 3 cm sous le joint et le verre"""
     T=np.roll(q,-1,0)-np.roll(q,1,0);B=np.cross(K.nrm(q),T);B/=np.maximum(np.linalg.norm(B,axis=1,keepdims=True),1e-9);B*=1 if ((q.mean(0)-q)*B).sum()>0 else -1
-    a,b=bs_in(K,q+B*(.022 if XQX else .034),e0+.003),bs_in(K,q,e1);n=len(q);c=Vector(bs_in(K,q,(e0+e1)/2).mean(0))
+    a,b=bs_in(K,q+B*(.022 if XQX else .042),e0+.003),bs_in(K,q,e1);n=len(q);c=Vector(bs_in(K,q,(e0+e1)/2).mean(0))
     o=mesh_from(name,np.concatenate([a,b]),[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],[mat],None,False);orient_faces(o,lambda c_,n_:n_.dot(c-c_));return o
 def bs_B(name,x0,x1,y0,y1,z0,z1,mat,bev=0.,rot=(0,0,0)):
     return box(name,x1-x0,y1-y0,z1-z0,((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),mat,bev if XQX else 0.,rot,1)
@@ -32972,7 +32972,7 @@ def bs_salon(S,m):
         for i,t in enumerate(T):
             d=np.array((0,math.cos(t),math.sin(t)));p=K.hit(P[i:i+1],tuple(d),1.8)[0];l=np.linalg.norm(p-P[i]);ok.append(tuple(P[i]+d*(l-(.030 if i in(0,len(T)-1) else .06))))
         R.append(ok)
-    o=loft_rings('cellule',R,LI,False,True);orient_faces(o,lambda c_,n_:n_.dot(Vector((max(-3.2,min(3.2,c_.x)),0,1.85))-c_))
+    n_=len(R[0]);o=solid('cellule',np.concatenate([np.asarray(q,float) for q in R]),[(i*n_+j,(i+1)*n_+j,(i+1)*n_+j+1,i*n_+j+1) for i in range(len(R)-1) for j in range(n_-1)],LI,True);orient_faces(o,lambda c_,n_:n_.dot(Vector((max(-3.2,min(3.2,c_.x)),0,1.85))-c_))
     for i,vx in((0,3.0),(-1,-3.0)):bs_quad('cellule',LI,[R[i]],(vx,0,2.45))
     bs_quad('cellule',LI,[[(q[0]+.006,q[1],q[2]) for q in R[0]]],(9,0,2.45))      # dos du fond avant de la voûte, sous la casquette
     TR=[]
@@ -33021,7 +33021,8 @@ def bs_salon(S,m):
     for z0,z1,ya,yb in((.66,.905,.62,.88),(.455,.66,.88,1.16)):
         yo=[min(yb,yd_(x,z0)) for x in(x0,x1)]
         bs_quad('cellule',FL,[[(x0,-ya,z0),(x1,-ya,z0),(x1,-yo[1],z0),(x0,-yo[0],z0)]],(1.8,-.9,2.0))
-        bs_quad('cellule',RG,[[(x0,-ya,z0),(x1,-ya,z0),(x1,-ya,z1),(x0,-ya,z1)]],(1.8,-1.4,z0))
+        bs_quad('cellule',FL,[[(x0,-ya,z0),(x1,-ya,z0),(x1,-ya,z1),(x0,-ya,z1)]],(1.8,-1.4,z0))
+        bs_quad('cellule',AL,[[(x0,-ya,z1+.004),(x1,-ya,z1+.004),(x1,-ya-.03,z1+.004),(x0,-ya-.03,z1+.004)]],(1.8,-.9,2.0))
         if X:
             for i in range(5):y=-ya-.035-.045*i;bs_B('cellule',x0+.06,x1-.06,y-.012,y+.012,z0,z0+.008,VT)
         else:bs_quad('cellule',VT,[[(x0+.06,-ya-.03,z0+.004),(x1-.06,-ya-.03,z0+.004),(x1-.06,-ya-.22,z0+.004),(x0+.06,-ya-.22,z0+.004)]],(1.8,-.9,2.0))
@@ -33107,8 +33108,8 @@ def bs_poste(S,m):
     # levier de vitesses long à pommeau, près du capot moteur ; frein à main ; pédales sur tapis
     rod('dash',(3.39,0.34,zf),(3.32,0.345,1.385),.011,DK,10 if X else 5);bpy.ops.mesh.primitive_uv_sphere_add(radius=.032,location=(3.32,0.345,1.4),segments=16 if X else 8,ring_count=10 if X else 5);o=bpy.context.object;o.name='dash';o.data.materials.append(DK);bpy.ops.object.shade_smooth()
     rod('dash',(3.39,0.34,zf),(3.385,0.34,zf+.09),.040,RB,14 if X else 6)
-    rod('dash',(3.05,1.00,zf),(3.17,.985,1.40),.014,DK,10 if X else 5);rod('dash',(3.17,.985,1.40),(3.20,.982,1.50),.020,RB,10 if X else 5)
-    bs_B('dash',3.55,3.98,.30,.98,zf,zf+.008,RB)
+    rod('dash',(3.087,.995,1.062),(3.17,.985,1.40),.014,DK,10 if X else 5);rod('dash',(3.17,.985,1.40),(3.20,.982,1.50),.020,RB,10 if X else 5)
+    bs_B('dash',3.78,3.98,.30,.98,zf,zf+.008,RB)
     for y,w_,h_ in((.46,.035,.09),(.61,.055,.055),(.78,.055,.055)):
         box('dash',.025,w_*2,h_*2,(3.775,y,1.06 if y>.5 else 1.02),RB,.008 if X else 0.,(0,r(-35),0),seg=1);rod('dash',(3.79,y,1.05 if y>.5 else 1.01),(3.90,y,zf),.010,DK,6 if X else 4)
     # pare-soleil du conducteur et rétroviseur intérieur
@@ -33118,7 +33119,7 @@ def bs_poste(S,m):
     # siège du conducteur : armature tubulaire sur caisson brun à cornière, passepoil
     xs=2.93;zh=2.115
     box('seat',.46,.50,.13,(xs+.05,yd,1.36),VI,.04 if X else 0.,(0,r(-4),0),seg=1);box('seat',.11,.48,.56,(xs-.23,yd,1.66),VI,.04 if X else 0.,(0,r(-10),0),seg=1)
-    bs_B('seat',xs-.20,xs+.22,yd-.23,yd+.23,zf,1.12,VI,.015);bs_B('seat',xs-.215,xs+.235,yd-.245,yd+.245,1.11,1.135,AL,.006)
+    bs_B('seat',xs-.20,xs+.22,yd-.23,.535,zf,1.12,VI,.015);bs_B('seat',xs-.20,xs+.22,.535,yd+.23,1.058,1.12,VI,.015);bs_B('seat',xs-.215,xs+.235,yd-.245,yd+.245,1.11,1.135,AL,.006)
     T=[[(xs+.20,yd+s*.21,1.13),(xs+.22,yd+s*.23,1.30),(xs-.20,yd+s*.23,1.30),(xs-.18,yd+s*.21,1.13)] for s in(1,-1)]
     bs_tube('seat',T,.014,CH,10 if X else 4,False)
     if X:

@@ -7702,3 +7702,11 @@ Claude Code · `claude/fervent-bell-ego59e` · base = `main` 7ca8e0e0 · Web et 
 - **Coût** — huit `bs` en xHigh, SwiftShader, quatre cœurs, sans puce graphique : image +8,7 % en moyenne (5 086 → 5 527 ms), +5,7 % en médiane ; chargement 41,4 → 42,1 s. DFV xHigh 1 154 440 → 1 410 357 octets, Standard 457 278 → 473 312.
 - **Signalé, non modifié** — sans pièce `hood`, `docs/index.html` (appel à `engBay`, saut de la clé `moteur`) n'affiche jamais l'objet `moteur` : moteur laissé en géométrie fixe ; correction possible : afficher `moteur` quand le véhicule a `tient` sans capot. Données de jeu contraires au vrai car : `cyl` 6 (réel 4), 145 ch et 490 N·m (réels 95 ch, environ 335 N·m).
 - **Limites** — aucune porte ni trappe ne s'arrache, comme avant ; disposition des accessoires du moteur estimée ; ni puce graphique, ni Mac, ni téléphone réels.
+
+## 29 décembre 2026 — Bahut (bs) · Défauts vus au rendu final
+
+Claude Code · `claude/fervent-bell-ego59e` · base = entrée précédente · Web et Godot
+
+- **Vu sur les images, aucun banc ne le signalait.** Faux plafond plat à z 2,25 sur toute la longueur (`loft_rings` referme chaque anneau) ; socle du siège conducteur, pied du frein à main et bord du tapis dans le passage de roue avant gauche ; contremarches rouges ; tours de baie crème au lieu de joints noirs.
+- **[tools/blender/blend_cars.py](tools/blender/blend_cars.py)** — `bs_salon` : berceau construit ouvert, contremarches brunes à nez d'aluminium. `bs_poste` : socle posé sur le caisson (dessus à 1,06), frein à main et tapis sortis du passage de roue. `bs_paroi` : tableaux de baie en `dark`, 8 mm plus larges en Standard.
+- **Vérifié.** Standard 51 126 triangles, xHigh 164 810, 55 objets, 25 matières, `WHEELCLASH` 0 ; rayons de côté dans les quatre passages de roue : plus aucune pièce d'habitacle visible. `etancheite_web.js` (q1 et q3, trois tirages) : 0 écart, pire 0,10 ‰ / 0,05 ‰ / 0. Relancés et réussis : `mains`, `miroirs`, `pilote`, `cockpit_fit`, `cockpit_match`, `enfoncement`, `crush_box`, `roof_crush`, `echappement.gd`, `lots`, `VIDE` 0, `veh_mur.py --check`, `test_dfv_packages.py`, `test_web_vehicle_packages.js`. `hab_bs.glb` régénéré (6 240 triangles). Le coût en image de l'entrée précédente n'a pas été remesuré (84 triangles de plus en xHigh).
