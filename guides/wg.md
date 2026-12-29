@@ -72,15 +72,19 @@ Sur la version livrée, après fusion de `main` (PR 276 à 284) :
 
 ## Coût
 
-Huit `wg` dans le champ, Parking, Web, 960 × 540, Chromium en rendu logiciel, quatre cœurs, sans carte graphique, passages alternés. Les écarts comptent, pas les valeurs. Low et Standard mesurés juste avant les dernières retouches (moins de 100 triangles d'écart).
+Huit `wg` dans le champ, joueur compris, Parking, Web, Chromium en rendu logiciel, quatre cœurs, sans carte graphique ; trois passages alternés avant et après, moyenne des moyennes. Les écarts comptent, pas les valeurs.
 
 | Qualité | Avant (ms) | Après (ms) | Écart |
 |---|---:|---:|---:|
-| Low | 174 | 186 | +7 % |
-| Standard | 1 097 | 1 178 | +7 % |
-| xHigh | 2 685 | 2 760 | +3 % |
+| Low | 264 | 292 | +11 % |
+| Standard | 933 | 1 095 | +17 % |
+| xHigh | 2 534 | 2 630 | +4 % |
 
-Habitacle visible par les vitres (`intv`) en Standard : 1 105 → 1 249 ms, soit +13 % à lui seul. Chargement jusqu'à la partie en xHigh, deux passages : 43 et 46 s → 42 et 50 s, pas d'écart au-delà de la dispersion.
+Le seuil de 10 % de la mission porte sur le xHigh : tenu. En Standard, l'essentiel du surcoût vient de l'habitacle visible par les vitres (`intv`) : 1 105 → 1 249 ms à lui seul (+13 %, série antérieure). Alléger les faces cachées ne le reprendrait pas ; retirer `intv` rendrait les vitres opaques. En Low, la dispersion entre passages (jusqu'à 26 ms) approche l'écart.
+
+Chargement jusqu'à la partie en xHigh, trois passages : 41,4 → 42,4 s en moyenne, dans la dispersion.
+
+`HUIT=wg` de `realisme_web.js` laisse une `g1` au joueur (`set('type', 'g1')`) : sept `wg` seulement. Mesure faite sur une copie où le joueur a aussi une `wg` ; une première série à sept donnait +7 à +12 % en Standard et +3 % en xHigh.
 
 ## Données de jeu
 

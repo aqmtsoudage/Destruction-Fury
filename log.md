@@ -7429,3 +7429,17 @@ Claude Code · `claude/loving-noether-43bc1m` · base : fusion de `main` à `558
 - **Après.** 5 cm² en Standard, 26 cm² en xHigh, tournés vers le sol ou cachés dans le moteur. WHEELCLASH 0.
 - **Moteur capot fermé.** Web, Standard et xHigh : le moteur n'est pas dessiné capot fermé, il l'est dès que le capot part.
 - **État.** Étanchéité, poste de conduite, chocs et lots relancés sur cette version, dans les deux jeux ; résultats dans l'entrée suivante.
+
+## 29 décembre 2026 — Volvic 242 (`wg`) : résultats des contrôles et passation
+
+Claude Code · `claude/loving-noether-43bc1m` · Web et Godot · suite de l'entrée précédente, aucun code ni modèle modifié
+
+- **Étanchéité.** `etancheite_web.js`, Standard et xHigh, trois tirages : 78 essais, 0 écart.
+- **Poste de conduite.** `mains`, `miroirs`, `pilote`, Web et Godot, Standard et xHigh : OK ; `cockpit_fit`, `cockpit_match` (Nawak et Classique) : OK. `miroirs_web.js` en xHigh : délai de chargement allongé.
+- **Dégâts.** `web_test.js` et `damage_test.tscn`, six chocs, Low à xHigh : 0 erreur, `VIDE` 0 morceau, WHEELCLASH 0. `crush_box`, `roof_crush`, `lots`, `echappement`, `vitres_portes`, `chassis_web` : OK. `enfoncement` : OK dans Godot et en Web Standard ; **échec en Web xHigh**, flanc à 23 cm pour 20 visés, même chiffre sur `main`, et `g1`, `ht`, `x3`, `cz` dépassent aussi.
+- **Paquets.** `test_dfv_packages.py`, `test_web_vehicle_packages.js`, `veh_mur.py --check` : OK. Seules les données de `wg` diffèrent de `main`.
+- **Poids, avant → après.** Standard 22 344 → 35 806 triangles, 49 → 52 groupes ; xHigh 115 282 → 142 094, 52 groupes. `docs/veh` : 176 → 310 ko et 747 → 1 026 ko.
+- **Coût, huit `wg`, rendu logiciel.** Low +11 %, Standard +17 %, xHigh +4 % (seuil de 10 % tenu en xHigh). Le Standard paie surtout l'habitacle vu par les vitres (`intv`). Corrige la première série, faite avec sept `wg` et une `g1`.
+- **Code commun, à corriger à part.** `vMat` (web) : la première teinte chargée sous un nom de matière gagne ; clé à étendre aux paramètres. `realisme_web.js` : `HUIT` ne s'applique pas au joueur ; remplacer `'g1'` par `HUIT || 'g1'`. Profondeur du flanc en Web xHigh. `cockpitAR` : épaules du corps commun visibles vers l'arrière. xHigh Web : 24 avertissements WebGL de textures sur un même emplacement, identiques avant.
+- **Non vérifié.** Carte graphique, téléphone et Mac réels, multijoueur, export Web de Godot.
+- **État et reprise.** [PR 294](https://github.com/aqmtsoudage/Destruction-Fury/pull/294), en brouillon ; fusion à la demande du propriétaire. Prochaine action : images par seconde du Standard sur un téléphone.
