@@ -30,7 +30,7 @@ Dodge Challenger SRT Hellcat de 2015 à 2023, caisse étroite, volant à gauche.
 - **Pas de batterie dans le compartiment** : elle est dans le coffre, sous le plancher. Les bornes de secours sont modelées sous le capot.
 - **Pas de frein à main au centre** : le frein de stationnement est une pédale, à gauche.
 - **Habitacle rattaché à la caisse** : `tient` envoie `dash`, `seat`, `stw`, `stcol`, `drv` et `helm` vers `int` sans ouvrant, comme `rd`.
-- **Vue cockpit** : `hab_sd.glb`, fiche `sd` de `habitacle_ck.py`. Trois pièces changent quand l'outil construit l'habitacle (`'CK_OUT' in globals()`) : jante ronde, glace du rétroviseur en `chrome`, poignée en T raccourcie.
+- **Vue cockpit** : `hab_sd.glb`, fiche `sd` de `habitacle_ck.py`. Trois pièces changent quand l'outil construit l'habitacle (`'CK_OUT' in globals()`) : jante ronde (l'outil la remplace par la sienne, à méplat, clé `meplat`), glace du rétroviseur en `chrome`, poignée en T raccourcie.
 
 - **Coffre** : `lid` va avec un groupe `trunkin` (tapis et bras de charnière). Sans lui, le jeu enfonce la tôle du couvercle dans le coffre au lieu de la percer.
 - **Baguette sous la vitre** : matière « trim.bande », rattachée à la porte par `tient`. Son envers est rangé dans `porte` ; il la déborde de 4 à 7 mm, 3 mm au pied de montant. Sans ce débord, un jour reste au ras du verre.
@@ -49,7 +49,7 @@ Dodge Challenger SRT Hellcat de 2015 à 2023, caisse étroite, volant à gauche.
 | Paquet web | 463 ko | 486 ko | 942 ko | 1 329 ko |
 | `.glb` Godot | 2 027 ko | 2 403 ko | 3 736 ko | 5 553 ko |
 
-Parts en xHigh : moteur 16 942, habitacle 18 100 environ, enveloppe et garnitures de porte 8 900 environ. La réserve au-delà de 150 000 n'a pas servi. Vue cockpit : 13 565 triangles, 287 ko compressés. Silhouettes, avant et après : recouvrement de 0,999 en Standard et 1,000 en xHigh.
+Parts en xHigh : moteur 16 942, habitacle 18 100 environ, enveloppe et garnitures de porte 8 900 environ. La réserve au-delà de 150 000 n'a pas servi. Vue cockpit : 14 717 triangles, 298 ko compressés. Silhouettes, avant et après : recouvrement de 0,999 en Standard et 1,000 en xHigh.
 
 ### Étanchéité
 
@@ -75,7 +75,7 @@ Parts en xHigh : moteur 16 942, habitacle 18 100 environ, enveloppe et garniture
 
 ### Autres bancs
 
-- Web, OK : `vitres_portes`, `mains_web`, `miroirs_web`, `pilote_web`, `enfoncement_web` en Standard (bloc à 100 %, recul 5 cm), `lots_web`, `chassis_web`, `echappement_web`, `test_web_vehicle_packages.js`, `test_dfv_packages.py`, VIDE à 0 morceau dans les deux qualités.
+- Web, OK : `vitres_portes`, `mains_web`, `miroirs_web`, `pilote_web`, `enfoncement_web` dans les deux qualités (bloc à 100 %, recul 5 cm), `lots_web`, `chassis_web`, `echappement_web`, `test_web_vehicle_packages.js`, `test_dfv_packages.py`, VIDE à 0 morceau dans les deux qualités.
 - Godot, OK : `mains`, `miroirs`, `pilote`, `cockpit_fit`, `cockpit_match`, `enfoncement` (0,2 cm d'écart avec le web), `crush_box`, `roof_crush`, `lots`, `echappement`, `vitres_portes`, VIDE à 0 morceau.
 - `WHEELCLASH` 0 ; moteur : aucun croisement avec le capot, la face avant ni la caisse.
 - Faces vues de dos, 500 000 rayons depuis dehors : 0,5 %, toutes derrière une vitre ou une grille (garnitures à face simple) ; depuis l'habitacle, 0,1 % (joints de pavillon). Capot entièrement ôté : 4,8 % ; couvercle de coffre ôté : 2,5 % (l'essai enlève aussi la doublure, le jeu non).
@@ -93,9 +93,7 @@ En Standard, la troisième passe « après » chevauchait un autre calcul ; sans
 
 ## Manques du code commun
 
-- **Jante de la vue cockpit** : toujours ronde (`tore` de `habitacle_ck.py`). Le méplat bas n'existe que sur le volant vu de dehors. Correction proposée : un rayon par angle, lu aussi par la loi des mains (`brLaw`, `CarArms`).
 - **Pommeau de la vue cockpit** : `du_levier` ne détache que ce qui tient dans un cône de 36 mm de rayon au sommet. Une poignée en T entière laisse ses bouts dans la planche. Correction proposée : un rayon de pommeau dans la fiche.
-- **`enfoncement_web.js q=3`** : « flanc, choc moyen trop profond », 9 cm pour 8 admis. La révision de départ échoue à l'identique, comme `g1`, `ht` et `sp`.
 
 ## Limites
 

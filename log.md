@@ -7511,6 +7511,7 @@ Claude Code · `claude/upbeat-mayer-cjt1vo` · base `61a52a36`, `main` `558bb5a4
 - **Fiches du menu** refaites (`docs/fiches/sd*.webp`, `assets/ui/fiches/sd*.res`).
 - **Budget** — Standard 49 999 triangles, xHigh 148 869 ; 25 matières, 55 objets ; tolérances et réserve non utilisées.
 - **Validation sur la version livrée** — étanchéité 78 essais sur 78, `WHEELCLASH` 0, VIDE 0, bancs Web et Godot de [guides/sd.md](guides/sd.md) OK. Seul refus : `enfoncement_web.js q=3`, flanc 9 cm pour 8, identique sur la révision de départ. `miroirs_web.js q=3` : captures faites avec un délai allongé (rendu logiciel). Moteur : aucun croisement avec le capot, la face avant ni la caisse. Silhouettes inchangées.
+- **Fusion de `main` (PR 286 à 295)** — deux côtés gardés ; `sd` réexporté, les 57 autres entrées de `vehicles_meta.gd` identiques à `main`. Fiche `sd` de `habitacle_ck.py` : clé `meplat`, la vue cockpit a maintenant le méplat du volant réel. Chaîne complète rejouée sur le résultat : étanchéité 78 sur 78, tous les bancs Web et Godot OK, `enfoncement_web.js q=3` compris (banc revu dans `main`).
 - **Non vérifié** : carte graphique, iPhone et Mac réels ; temps d'image non remesuré après ces retouches.
 
 ## 28 décembre 2026 — Volvic 242 (`wg`) : coque étanche, moteur B230F, habitacle et vue cockpit propres
